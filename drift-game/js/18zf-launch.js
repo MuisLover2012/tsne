@@ -296,6 +296,7 @@ const LAUM = {
   say: [0, 0, 0], // and what it says (0 to 1)
   ease: [3, 6, 0.35],
   cord: [6.8, 33.25, 1.45], // where the cord hangs from: the ceiling
+  glass: [6.9, 33.78, 0.66], // where the box's light shows in her front pane, mirrored
   bits: [], // its pieces, each so far down it
   a: [0, 0], // how far it hangs back, and to the right (radians), and how fast that changes
   v: [0, 0],
@@ -323,6 +324,7 @@ function lauDashSet() {
     ["charmcord", 0.27],
     ["charmwasher", 0.38],
   ].map(([m, down]) => Object.assign(put(m, ...LAUM.cord), { down }));
+  LAUM.glint = put("launchglint", ...LAUM.glass);
   lauDash(0);
 }
 // each frame: where they stand
@@ -342,6 +344,8 @@ function lauDash(dt) {
     LAUM.v[i] += ((to - LAUM.a[i]) * LAUM.swing - LAUM.v[i] * LAUM.drag + jump * 60) * dt;
     LAUM.a[i] += LAUM.v[i] * dt;
   });
+  // the box blinking at your back, with nobody else aboard: her glass gives it back to you
+  if (LAUM.glint) LAUM.glint.x = AMBU.fate === "box" && lauBlink() ? LAUM.glass[0] : -99;
   const [x, y, z] = LAUM.cord;
   for (const b of LAUM.bits) {
     b.x = x + Math.sin(LAUM.a[0]) * b.down;
@@ -831,6 +835,7 @@ on("lit", ({ hands }) => {
   // the glow of her dials: on your hands, and on whoever stands by them; on the burn it is all the light there is
   if (hands || LANE.st === "burn" || LAU.st !== "fly" || LAU.t < 14)
     lights.push({ at: [ex + 0.14, ey - 0.06, 0.52], r: hands ? 0.8 : 1.25, k: hands ? 1.5 : 1, cold: true });
+  if (AMBU.fate === "box" && lauBlink()) lights.push({ at: [ex + 0.36, ey + 0.2, 0.58], r: 0.6, k: 1.7 }); // (and a breath of it on the console)
   if (!hands && AMBU.fate !== "box") for (const l of lights) l.broad = true; // (the man by your shoulder reads as a man, not as gravel)
   hullLight(lights, hands ? FB_BOX : undefined);
 });

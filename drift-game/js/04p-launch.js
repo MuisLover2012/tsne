@@ -108,6 +108,20 @@ PROP_M.launchdial = model(
   },
   128,
 );
+// what her glass gives back of the box's light behind you: a small warm square, thin enough to see space through
+PROP_M.launchglint = model(
+  12,
+  2,
+  12,
+  k => {
+    for (let x = 0; x < 12; x++)
+      for (let z = 0; z < 12; z++) {
+        const edge = x < 2 || x > 9 || z < 2 || z > 9;
+        if ((x + z) % 2 === 0 && (!edge || x % 3 !== 0)) k.box(x, x, 0, 0, z, z, edge ? 3 : 19);
+      }
+  },
+  128,
+);
 // a needle of hers at NEEDLES places from one end of its dial to the other, leaning back with the board; lit
 const NEEDLES = 25;
 for (let i = 0; i < NEEDLES; i++)
