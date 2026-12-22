@@ -6,7 +6,8 @@
 //   ties     [{ to: mind key, kind: "partner" | "boss" | "crew" | "debtor" | "rival" }]
 //   secrets  [{ id, n what it is, hint what Focus 9 sees, proof the item that proves it, where it is found }]
 //   tells    [what Focus 3 notices, what Focus 6 understands]: their own, over the plain ones
-//   lines    { fight: [...], flee: [...] }: what they shout when they snap
+//   lines    { fight: [...], flee: [...], caught: [...] }: what they shout when they snap, or feel a hand in their coat
+//   pockets  [{ k: an item or loot kind, n, depth 1..3 }]: what a hand behind them can lift, shallowest first (js/18wg-hands.js)
 // addMindKind(name pattern, def): what everyone of a kind shares; each still has feelings and a memory of their own.
 // Not here: the pawn keeper's back room and the gun (content/quests/intro-gun.js); this only says who he is.
 addMind("hesk", {
@@ -36,6 +37,10 @@ addMind("kord", {
   ],
   tells: ["His thumb never stops tapping.", "Short fuse. Push slowly or not at all."],
   lines: { fight: ["Out of my office, runner!", "You'll owe me teeth."] },
+  pockets: [
+    { k: "cells", n: 9, depth: 1 },
+    { k: "kordLedger", depth: 3 }, // the second ledger: proof of the skim
+  ],
 });
 addMind("ysa", {
   who: ["Ysa"],
@@ -43,6 +48,7 @@ addMind("ysa", {
   faction: "krediet",
   ties: [{ to: "brug", kind: "crew" }],
   tells: ["She hasn't blinked yet.", "Nothing you say leaves this room unless she wants it to."],
+  pockets: [{ k: "ysaCard", depth: 2 }], // the loan office safe's keycard
 });
 addMind("brug", {
   who: ["Brug"],
@@ -71,6 +77,16 @@ addMind("ketch", {
   who: ["Ketch"],
   traits: { greed: 70, pride: 40, nerve: 35, temper: 45, loyal: 20, wary: 85 },
   tells: ["He counts with his back to the wall.", "He will feel a hand in his pocket before it gets there."],
+  pockets: [
+    { k: "cells", n: 14, depth: 1 }, // what he is counting
+    { k: "pick1", depth: 2 },
+  ],
+  lines: { caught: ["Those are counted, thief!"] },
+});
+addMind("barkeep", {
+  who: ["Barkeep"],
+  traits: { greed: 50, pride: 40, nerve: 55, temper: 35, loyal: 40, wary: 55 },
+  pockets: [{ k: "dryKey", depth: 1 }], // the toilets key, on a loop of wire
 });
 addMind("hob", {
   who: ["Hob"],

@@ -393,6 +393,7 @@
     h: H,
     rects,
     doors: [[4, 21]],
+    panels: [{ x: 12.5, y: 20.3, tier: 2, does: "lights", n: "Fitter's panel" }], // the shorting panel she works at (js/18wg-hands.js)
     doorStyle: "frame",
     doorTex: { "*": "K" },
     tiles,

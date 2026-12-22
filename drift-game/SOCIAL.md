@@ -37,6 +37,30 @@ Three rules everywhere:
 - Crimes: anyone may `emit("crime", { kind, sev, x, y, victim })` (victim: the person or speaker wronged); 18wf listens.
 - Saved as "minds" (feelings, memory, evidence).
 
+## Hands: js/18wg-hands.js (built)
+- **Pockets**: crouched behind anyone with a mind (level people and life cast, via `MINDS.seen`), hold E (pad A). Attention =
+  what they do (walking 40, talking/idle 25, busy 15, alert 80) + max(trait wary, feeling wary)/2, + 4 a second per depth while
+  the hand is in, + 60 if they turn to you. Over `pocketLimit()` = 60 + 3 x Reflex (`stat("pocketCalm")`) they notice:
+  `mindRemember(p,"caught")`, `mindProvoke(p,"caught")`, a shout (`lines.caught`), `crime {kind:"pickpocket", sev 1, victim}`.
+  Hold time depth x 1.2 s / (1 + Reflex/10). What they carry: `pockets: [{k, n, depth}]` on the mind (content/minds.js:
+  Ketch 14 cells + bent picks, Kord 9 cells + `kordLedger`, Ysa `ysaCard`, the barkeep `dryKey`); others a few cells. A lift a
+  third person sees is a crime too (`by`). Focus 3: what it is, and a meter (`#handsMeter`).
+- **Locks**: `locks` on doors and exits, `lock` on chests (content/README.md). Key/keycard/known code opens at once
+  (`lockHave`). Picks: tier ≤ Reflex/2 + grade (`lockCant`). One ring per tier, sweet spot `lockSpot(L, i)` fixed per lock,
+  half width `lockWidth()` (Reflex, grade). In the spot: a click (sfx, rumble). A miss: scrape, `stealthNoise`, ring back one,
+  `crime {kind:"lockpick", sev 2, by}` if a mind sees you (`handsWitness`); the third miss snaps the pick. Walk off: cancelled.
+- **Panels**: `panels` with `does` "door x y" | "lights" (`lightsOut`) | "records <faction>" (`wipeRecord` if it exists). Grid
+  `panelGrid(pn)` fixed per panel; budget = cheapest + max(0, Focus/2 + 3 − tier); costs all shown at Focus ≥ 2 x tier − 1.
+  Needs a `jack`, tier ≤ Focus/2 + 2. Out of budget: `crime {kind:"hack", sev 1}`, `panelalarm {x, y}`, locked out. Done:
+  `hack {pn, does}`.
+- Items (`HAND_ITEMS`, also LOOT_KINDS and GOODS): `pick1..3`, `jack` (Hesk sells pick1, pick2, jack), `dryKey`, `ysaCard`,
+  `kordLedger` (gainEvidence on taking). Saved as "hands" (items, pockets emptied, locks opened, panels fried, codes).
+- In the station: Dry Cell toilets (tier 1, key with the barkeep), two shut berths in Berth Row (tier 1, 2; a footlocker with
+  bent picks), the Hiring Hall's back room (tier 1, code 0419 on its notice board) and its records panel (tier 2, "records
+  wacht"), the store's wire cage (tier 2), the loan safe (tier 4, Ysa's keycard), the docks gate (tier 5) and its panel (tier 4),
+  the docks fitter's panel (tier 2, lights).
+- Not yet: planting, shooting a lock open, a hand pose for the work (the overlay is the lock face only).
+
 ## What is still to build
 - **18we-sway.js, actions in talk**: haggling (replaces the `Math.random` in 18wc-trade's `tradeOffer`: a fixed floor from greed
   and trust; offers at or above it land, below it a counter halfway and patience lost; competitor info, a real flaw seen with
@@ -49,8 +73,4 @@ Three rules everywhere:
   wacht, kade, krediet), wanted levels 1–3 (questioned, shops refuse, stopped on sight), spread to allies (krediet → wacht ½,
   kade → wacht ¼, after a shift), ways back (fines, wiping records at a terminal, bribing witnesses, a new disguise); respect
   and fear per faction. Lifting life cast into real people when they snap.
-- **18wg-hands.js, hands**: pickpocketing (attention meter, item depth, hold E behind them, Reflex), locks (tier 1–5, try up to
-  Reflex/2 + pick quality, ring minigame with fixed sweet spots, a click heard by guards on a miss; keys, codes, panels or
-  shooting the lock as other ways), panel hacking (node grid, fixed per tier, Focus = move budget; a silent alarm sends a
-  warden). Lockpicks (3 grades) and a jack as items.
 - **In the station**: the people, secrets, locks, panels and price boards listed in the design.

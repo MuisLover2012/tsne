@@ -1450,3 +1450,12 @@ body.qcard #toast { max-width: calc(32 * var(--vw) / var(--tS)); }
 .rdBar.maybe > i:first-child { background: rgb(230 170 70 / 0.65); }
 .rdBar.short > i:first-child { background: rgb(220 90 80 / 0.6); }
 .thought { font-style: italic; opacity: 0.85; }
+/* hands (js/18wg-hands.js): the lock face and the panel grid in a small box beside the crosshair, the attention meter over a back */
+.handsBox { display: none; z-index: 30; text-shadow: none; }
+#handsUi { left: 50%; top: 50%; transform: translate(-50%, -42%); width: 250px; padding: 12px 15px 10px; background: var(--uBg); border: 1px solid var(--uLine); border-radius: 10px; backdrop-filter: blur(6px); }
+#handsUi .hT { display: block; font: 500 13px var(--uSans); color: var(--uInk); margin-bottom: 4px; }
+#handsUi canvas { display: block; width: 220px; height: 220px; }
+#handsUi .hF { display: block; font: 400 10px/1.5 var(--uMono); color: var(--uDim); margin-top: 4px; }
+#handsMeter { left: 50%; top: 38%; transform: translateX(-50%); width: 64px; height: 5px; background: rgb(var(--ink) / 0.14); border-radius: 1px; }
+#handsMeter .hm { display: block; height: 100%; background: rgb(230 170 70 / 0.75); }
+#handsMeter .hm.hot { background: rgb(220 90 80 / 0.85); }

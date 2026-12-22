@@ -70,7 +70,7 @@
   addTrader("store", {
     who: "Hesk",
     shop: "The store room",
-    sells: { rattle: 4, seal: 2 },
+    sells: { rattle: 4, seal: 2, pick1: 2, pick2: 1, jack: 1 }, // picks and a jack: js/18wg-hands.js
     buys: ["rattle", "seal", "packs"],
     floor: 0.75,
     give: 0.35,
