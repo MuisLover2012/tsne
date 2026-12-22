@@ -50,14 +50,14 @@ function updThrown(dt) {
     let hit = 0;
     const nx = t.x + t.vx * dt,
       ny = t.y + t.vy * dt;
-    if (solid(nx, t.y) || propHit(nx, t.y, t.z)) {
+    if (solid(nx, t.y) || propHit(nx, t.y, t.z) || zOver(t.z, t.x, t.y, nx, t.y) < 0) {
       hit = Math.abs(t.vx);
       t.vx *= -0.45;
-    } else t.x = nx;
-    if (solid(t.x, ny) || propHit(t.x, ny, t.z)) {
+    } else ((t.z = zOver(t.z, t.x, t.y, nx, t.y)), (t.x = nx));
+    if (solid(t.x, ny) || propHit(t.x, ny, t.z) || zOver(t.z, t.x, t.y, t.x, ny) < 0) {
       hit = Math.max(hit, Math.abs(t.vy));
       t.vy *= -0.45;
-    } else t.y = ny;
+    } else ((t.z = zOver(t.z, t.x, t.y, t.x, ny)), (t.y = ny));
     t.z += t.vz * dt;
     // the floor, or the top of a crate it lands on
     let floor = 0.03;

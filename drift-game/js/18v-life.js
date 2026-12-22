@@ -291,7 +291,7 @@ function lifeLines(L, was) {
     if (L.part && q.who === CHAT.id) continue; // what they say to you: the talk shows it (13k)
     const a = sc.actors[q.who];
     if (L.story && (q.off || q.who === "you")) {
-      say(a.name, q.text, { you: q.who === "you", voice: a.voice }); // you yourself, a radio: a caption (09b)
+      say(a.name, q.text, { you: q.who === "you", voice: a.voice, now: q.now }); // you yourself, a radio: a caption (09b)
       continue;
     }
     const sp = lifeSpeaker(L, q.who);
@@ -338,12 +338,9 @@ function lifeDoors(L) {
       d = list[list.length - 1],
       D = DOORS[key];
     if (!D) {
-      // a closet's door (18r): swung by the script, or held where the game puts it (L.closet, 18z)
+      // a closet's door (18r), swung by the script
       const from = list.length > 1 ? (list[list.length - 2].to ?? 0) : 1 - d.to;
-      L.sc.closets = {
-        ...(L.sc.closets || {}),
-        [key]: L.closet !== undefined ? L.closet : from + (d.to - from) * ramp01(L.t, d.t0, d.d),
-      };
+      L.sc.closets = { ...(L.sc.closets || {}), [key]: from + (d.to - from) * ramp01(L.t, d.t0, d.d) };
       continue;
     }
     if (L.hold0[key] === undefined) L.hold0[key] = D.hold ?? D.open;

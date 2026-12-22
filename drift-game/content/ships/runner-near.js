@@ -6,6 +6,8 @@
 // berth-four.js, all of it is 12 further east and 1.6 higher). Two fits for the hall: her engine pods are
 // 0.1 further out than in space (so the gangway passes), and her wings and pod pylons sit 0.14 higher (so they pass over your head).
 // The hatch leaf is tagged "hatch" (`anim.hatch`: swing it open with pose.hatch, radians).
+// `parts`: what can be shot off her (the names of SHIPS.runner.spots) and the tags of its boxes; a box tagged "stub:NAME" is only there
+// once that part is gone (the yard draws her so with `torn`, js/13v-yard.js).
 globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
 (() => {
   const S = 3.75,
@@ -163,10 +165,13 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   bell(14.1, 15.4, 17.6, 2.16, 3.82);
   // ---- the engine pods on their pylons ----
   const P = { x0: 13.45, x1: 21.7, y0: 10.31, y1: 12.94, z0: 1.675, z1: 3.9 };
+  // all boxes made since the n-th are this part's
+  const tag = (n, name) => boxes.slice(n).forEach(b => (b[7] = b[7] || name));
   for (const [y0, y1, out, k] of [
     [P.y0, P.y1, -1, 41],
     [2 * MID[1] - P.y1, 2 * MID[1] - P.y0, 1, 61],
   ]) {
+    const n = boxes.length;
     put(P.x0 + 0.5, P.x1, y0 + 0.06, y1 - 0.06, P.z0 + 0.06, P.z1 - 0.06, 0);
     skin(1, y0, -1, P.x0, P.x1, [P.z0, 2.35, 3.25, P.z1], out < 0 ? 1.9 : 1.1, k);
     skin(1, y1, 1, P.x0, P.x1, [P.z0, 2.35, 3.25, P.z1], out < 0 ? 1.1 : 1.9, k + 2);
@@ -192,6 +197,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     // soot behind the drive
     put(14.96, 15.9, y0 - 0.065, y0 - 0.05, 2.1, 3.5, 0);
     put(14.96, 16.3, y0 + 0.4, y1 - 0.5, 3.955, 3.965, 0);
+    tag(n, out < 0 ? "podN" : "podS");
   }
   // ---- the pylons and the wings, over your head ----
   both(16.45, 20.2, 12.9, 14.46, 3.34, 3.78, 15);
@@ -208,11 +214,13 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   put(20.2, 20.95, 6.68, 6.94, 3.45, 3.68, 18, "blink");
   put(20.2, 20.95, 26.06, 26.32, 3.45, 3.68, 22, "blink");
   // the guns, slung under the wings
+  const guns = boxes.length;
   both(22.45, 28.45, 12.06, 12.94, 2.18, 2.8, 15);
   both(23.4, 24, 12.3, 12.7, 2.78, 3.28, 14);
   both(26.6, 27.1, 12.3, 12.7, 2.78, 3.28, 14);
   both(28.45, 31.45, 12.3, 12.62, 2.35, 2.61, 14);
   both(31.2, 31.45, 12.24, 12.68, 2.3, 2.66, 0);
+  for (const b of boxes.slice(guns)) b[7] = b[2] < 0 ? "gunN" : "gunS";
   // the blocks on her back over the drives
   both(16.45, 18.7, 17.63, 18.4, 4.3, 4.68, 15);
   // the orange band along her flanks, worn through
@@ -332,7 +340,8 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   for (let i = 0; i < 6; i++)
     put(19.34 + i * 0.026, 19.39 + i * 0.026, F - 0.022, F - 0.015, 2.8 - i * 0.055, 2.86 - i * 0.055, 12);
   // ---- the pods' inner sides, at your left shoulder on the gangway ----
-  const Q = P.y1 + 0.062;
+  const Q = P.y1 + 0.062,
+    side = boxes.length;
   bolts(15.2, 21.4, 0.42, Q, 2.3, 1);
   bolts(15.4, 21.4, 0.58, Q, 3.28, 1);
   put(17.9, 18.95, Q, Q + 0.015, 2.5, 3.1, 0); // a vent
@@ -358,6 +367,24 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   put(14.48, 14.86, C, C + 0.02, 2.48, 2.8, 13);
   for (const z of [2.56, 2.66]) put(14.53, 14.81, C + 0.02, C + 0.024, z, z + 0.035, 15);
   put(13.85, 14.2, C, C + 0.03, 2.35, 2.95, 15);
+  tag(side, "podN");
+  // ---- what is left on her where the north engine and the north gun were torn off: bent ribs, black plate, cut feeds, edges still hot ----
+  const torn = boxes.length;
+  for (let i = 0; i < 17; i++) {
+    const x = 16.5 + i * 0.36,
+      y = 11.9 + rnd(i, 71) * 0.95,
+      drop = 0.12 + rnd(i, 72) ** 2 * 0.85;
+    put(x, x + 0.1 + rnd(i, 73) * 0.2, y, y + 0.05 + rnd(i, 74) * 0.12, 3.34 - drop, 3.4, i % 3 ? 15 : 0);
+    if (i % 4 === 1) put(x + 0.02, x + 0.12, y + 0.01, y + 0.06, 3.32 - drop, 3.36 - drop, 17);
+  }
+  put(16.4, 20.6, 11.7, 13, 3.3, 3.345, 0); // burnt black from under
+  for (const [x, y, z] of [[17.1, 12.4, 2.05], [17.24, 12.52, 2.4], [19.1, 12.2, 1.75], [19.7, 12.7, 2.6]]) (put(x, x + 0.05, y, y + 0.05, z, 3.32, 15), put(x - 0.01, x + 0.06, y - 0.01, y + 0.06, z - 0.05, z, 13)); // prettier-ignore
+  tag(torn, "stub:engineR");
+  const spar = boxes.length;
+  put(23.5, 23.85, 12.36, 12.64, 2.95, 3.28, 0);
+  put(26.65, 27, 12.36, 12.62, 3.06, 3.28, 0);
+  put(23.6, 23.72, 12.44, 12.52, 2.9, 2.96, 17);
+  tag(spar, "stub:gunR");
   // ---- the ladder up to the canopy, on the north side of the step ----
   for (let z = 2.1; z < 4.2; z += 0.27) put(29.55, 30.05, 14.76, 14.82, z, z + 0.05, 13);
   for (const x of [29.55, 30]) {
@@ -372,6 +399,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     scale: S,
     mid: MID,
     boxes,
+    parts: { engineR: "podN", engineL: "podS", gunR: "gunN", gunL: "gunS" },
     anim: { hatch: { p: [(19 - MID[0]) / S, (14.45 - MID[1]) / S, 0], ax: [0, 0, 1], key: "hatch" } },
   };
 })();

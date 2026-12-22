@@ -40,7 +40,7 @@ let NAV = null,
 function wallCell(x, y) {
   if (x < 0 || y < 0 || x >= MW || y >= MH) return true;
   const t = MAP[y | 0][x | 0];
-  return t !== "." && t !== "D";
+  return (t !== "." && t !== "D") || (!!CUR.leap && riseAt(x, y) > CUR.leap + MOVE.stepH); // (or something standing on the deck, 13y)
 }
 // build the nav grid for the room: a fine cell is blocked if a guard's body there would touch a wall or a prop
 function navReset() {
@@ -746,8 +746,8 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
         (1 - Math.min(1, P.vis)) * 0.12), // harder to hit in the dark
     an = Math.atan2(ty - e.y, tx - e.x) + sp + missAngle(e, d), // at your eye: when you lean out, that's all they can hit
     v = 14, // fast enough that you can't sidestep a bolt you see coming
-    tz = CH - 0.1, // your chest
-    z0 = gz; // from the muzzle: a guard stands up out of cover to fire over it
+    tz = CH - 0.1 + (CUR.leap ? riseAt(P.x, P.y) - riseAt(e.x, e.y) : 0), // your chest (13y: on another floor than theirs)
+    z0 = gz + (e.lift || 0); // from the muzzle: a guard stands up out of cover to fire over it
   BOLTS.push({
     x: gx,
     y: gy,
@@ -833,9 +833,9 @@ function updBolts(dt, CH) {
   for (let i = BOLTS.length - 1; i >= 0; i--) {
     const b = BOLTS[i];
     hazeLine(b.x, b.y, b.x + b.vx * dt, b.y + b.vy * dt, HAZE.trail); // its trail hangs in the air (05d-haze)
+    b.z = zOver(b.z + b.vz * dt, b.x, b.y, b.x + b.vx * dt, b.y + b.vy * dt); // (over the floor under it: 13y)
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    b.z += b.vz * dt;
     const pr = propHit(b.x, b.y, b.z);
     if (solid(b.x, b.y) || b.z < 0 || b.z > (CUR.ceil || 1) || pr) {
       if (pr) hitProp(pr, b.x, b.y, b.z, b.vx / 14, b.vy / 14, BOLT_DMG, b.by || "guard");

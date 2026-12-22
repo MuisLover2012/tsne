@@ -368,7 +368,8 @@ function compileCue(sc, c) {
     const o = optsOf(w.slice(2), bad);
     if (o.text === undefined) bad('say needs the words in quotes: say pell "Hello."');
     c.t1 = c.t0 + (o.for ?? sayDur(o.text));
-    return sc.says.push({ t0: c.t0, t1: c.t1, who: w[1], text: o.text, ln: c.ln, off: !!o.off, to: o.to }); // off: heard, not seen (a radio); to: who they say it to (they look at them, 18t)
+    // off: heard, not seen (a radio); now: it cuts in on the caption before it (18v); to: who they say it to (they look at them, 18t)
+    return sc.says.push({ t0: c.t0, t1: c.t1, who: w[1], text: o.text, ln: c.ln, off: !!o.off, now: !!o.now, to: o.to });
   }
   if (k === "fade" || k === "bars") {
     const on = k === "fade" ? w[1] === "out" : w[1] === "on";

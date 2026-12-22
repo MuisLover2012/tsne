@@ -59,12 +59,10 @@ const STAGE = {
     poolI: 2.3,
     aim: 4,
   }, // glare: the wash over the frame when one shines in your eyes; pool, poolI: how wide and strong the light lies round a spot on the deck it is held on; aim: held on something further off, it reaches this many times as far
-  // the louvres before your eyes: few, thin (your eye is close to them; near: how many when you lean in), top: how much of the gap you look
-  // through lies above the horizon (the rest is below it, where things happen), lit: their lips under a torch, rattle: how far they jump when
-  // the door is hit (part of the gap)
+  // the louvres before your eyes: few, thin (your eye is close to them), top: how much of the gap you look through lies above the horizon (the
+  // rest is below it, where things happen), lit: their lips under a torch
   slats: {
     n: 3.4,
-    near: 2.2,
     open: 0.92,
     top: 0.36,
     body: [5, 6, 9],
@@ -72,7 +70,6 @@ const STAGE = {
     redRim: [110, 30, 30],
     lit: [215, 224, 236],
     edge: 0.06,
-    rattle: 0.09,
   },
   rim: { cold: [62, 78, 104], red: [150, 34, 30], redK: 0.4, k: 0.9, depth: 0.8 }, // the rim light on the cast: colours, strength, how much further the background must be
   swing: 1.5,
@@ -755,9 +752,8 @@ function stageClosets(sc) {
 }
 // the camera shot playing now
 const shotNow = sc => [...sc.cam].reverse().find(q => q.t0 <= CUT.t);
-// how much the louvres of a hiding place are over the view (0..1): a cutscene's shot with slats, or the life scene's own
-// (sc.slats, set by the hold that has you in the closet, 18z)
-const stageSlats = sc => (sc.life ? sc.slats || 0 : shotNow(sc) && shotNow(sc).o.slats ? 1 : 0);
+// whether the louvres of a hiding place are over the view: a cutscene's shot with slats
+const stageSlats = sc => (!sc.life && shotNow(sc) && shotNow(sc).o.slats ? 1 : 0);
 // a broken panel: bursts of sparks at moments laid out by the clock, smoke curling up, warm light flickering with them
 function sparkPanel(sp, t, lights) {
   const S = STAGE.spark,
@@ -1242,10 +1238,8 @@ function washLight(k, hu, room = false) {
 // their lower edges catching the room's light, softly out of focus, the edges of the door frame dark
 function slatMask(sc, t, red, k, glare = 0) {
   const L = STAGE.slats,
-    near = sc.slatsNear || 0, // your face right at them: fewer and further apart
-    pitch = H / (L.n - (L.n - L.near) * near),
-    shake = (sc.rattle || 0) * Math.sin(TIME * 74) * pitch * L.rattle, // something hits the door
-    off = HZ - pitch * L.top + shake, // a gap level with the eyes, where faces are
+    pitch = H / L.n,
+    off = HZ - pitch * L.top, // a gap level with the eyes, where faces are
     rim = L.rim.map((v, i) => v + (L.redRim[i] - v) * red + (L.lit[i] - v) * glare), // the lips catch a torch that finds the door
     soft = 0.08,
     g0 = L.open,

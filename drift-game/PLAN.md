@@ -174,7 +174,8 @@ Each layer only uses the ones below it.
     notice on your door; the man in the cloak is talked about in the Well, is busy when you find him (a runner turned away, the
     package under his hand, the tuck under his cloak: `18uc-meet`), and tests you before he hires you (a talk tree with stat
     checks and remarks on your side jobs, `INTRO_DATA.meet`).
-  - The boarding in first person: wider louvres, torch glare on the slats, the package readable, the two-person lift.
+  - The boarding is played with your head your own, on your own ship: one shot from their tower throws you onto the floor of your bridge and him to
+    its door; you lie there awake under a rack and see them take him (`18zd-taken`; the old one, hidden in the closet on his orders, is gone).
   - Real stairs (`05e-stairs`), walked in the stair gait by you, the guards, the market's people and the people of a scene
     (`stairWalk`: the dynamo hands on the Well's stair); open shop doors show the room behind them (`13r-inside`); the five
     shops rebuilt round a lit focal point with one thing to read in each (`18wa-reads`, `04k-shopware`); worn cargo cases in

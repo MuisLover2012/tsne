@@ -56,6 +56,7 @@ const ROOMS = {
 };
 // a room's acoustics from what it's made of and its size in cells (w by l, ceiling h in storeys)
 function deriveRoom(kind, w, l, h) {
+  if (kind === "vacuum") return kind; // (outside: 17u)
   const K = KINDS[kind] || { surface: kind in SURFACES ? kind : "metal" },
     S0 = SURFACES[K.surface] || SURFACES.metal,
     H = h * (K.height || 1),

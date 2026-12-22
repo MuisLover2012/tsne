@@ -1201,8 +1201,9 @@ you, more so if they were close.
 | 04i-ship | ship interior props at real scale for Runner Seven (`PROP_M`: hullPad, lowBulk, cargoRack, shipBunk, shipCabinet, shipPlant, machineYel, machineTank, deskScreens, holoPlant, floorClutter, pipeRiser; sizes in content/README.md, "Ship props"); try them in `content/levels/runner.js` |
 | 04k-shopware | props of the Well's shops (`PROP_M`): `hullSuitRack` (your pawned hull suit on its rack), `hangGoods`, `tagRow`, `dripStand`, `toolTray`, `safeBox`, `wireCage`, `wireHatch`; all but the hanging ones are `noVault` |
 | 04m-plates | fittings on the plain hull plate (`FITTINGS`: hatch, louvre, cable loom, dials, stencil, ribs) and bits in the concrete floors (`FLOOR_BITS`: crack, drain, ring bolt, patch, joint), added to the Well's wall set and the hallway tiles (`alts`: a tile's looks, picked by cell) |
+| 04o-wrecked | what one shot does to a bridge, as props: the console burst open (`dashBurst`), the seat bent back (`seatTorn`), the ceiling's rack come down (`rackDown`), the star of cracks in the glass (`glassStar`) |
 | 13r-inside | the rooms behind open doors: `INSIDE` (the tuning table), `insideBake` (once per door, the first time it is in view: the shop's own walls, floor and ceiling textures lit by its lamps, and up to 5 depth layers of its props' front-most voxels), `insidePixel` (the eye ray against the layers then the box, per doorway pixel: texel colour 254 in `unitDoorOpen`, called from `drawWalls`). Nothing runs for frames without an open door |
-| 13s-hands | your hands in first person: voxel forearms (`forearm`, the very voxels `gunArms` builds round a gun, 04c `armKit`) and hand shapes (`handShape`, `HAND_FORMS`), the things they hold (`HELD`, the magazine cut from the gun by `gunKitOfHands`), and every action as keyframes (`HANDS`: stim, throw, vault, wall hang, gun butt, punch, hauling a body, sprinting empty-handed). `handsAction` says which is on, `handsDraw` plays it with the gun (`drawViewmodel`); nothing on: the gun is drawn as ever. Reloads are in 13v. Bandaging (15i) uses the same arms. `node tools/hands.js [name ...]` writes contact sheets of each (`--list`; `reload-KIND:N` for a type's variant N, `cycle-sniper`, `cycle-scatter`) |
+| 13s-hands | your hands in first person: voxel forearms (`forearm`, the very voxels `gunArms` builds round a gun, 04c `armKit`) and hand shapes (`handShape`, `HAND_FORMS`), the things they hold (`HELD`, the magazine cut from the gun by `gunKitOfHands`), and every action as keyframes (`HANDS`: stim, throw, vault, wall hang, gun butt, punch, hauling a body, sprinting empty-handed, lying on the deck: a hold of your whole body has your hands through `HS.hold = { name, at(side) }`). `handsAction` says which is on, `handsDraw` plays it with the gun (`drawViewmodel`); nothing on: the gun is drawn as ever. Reloads are in 13v. Bandaging (15i) uses the same arms. `node tools/hands.js [name ...]` writes contact sheets of each (`--list`; `reload-KIND:N` for a type's variant N, `cycle-sniper`, `cycle-scatter`) |
 | 13v-reloads | reloading, one recipe per way a gun is loaded (`RELOADS`, added to `HANDS`): `reloadKind` picks by the body, then the type (16 recipes for the forty guns). Moving parts (slide, cylinder, break barrels, pump, bolt, charging handle, top cover) are cut out of the gun (`PARTS`, `cutParts`) and warmed with the hands; the bolt and the pump are worked after a shot (`CYCLES`), inside the fire cooldown; a sound per step, once each (`reloadSounds`); in third person your body uses the guards' reload poses over its own legs (`reloadBody`) |
 | 13x-handover | your own hands giving, taking and showing (`HANDOVER`): `handGive(things, at, done)` and `handTake` (you step up, a hand or both go to the place `at` in the world, `done` at the touch, so a thing is never seen twice), `handShow` (your sidearm, turned over on your open palm). `handing()` is true until it changed hands: the talk's next line and the scene's next part wait for it. The moves are `HANDS.give`, `take`, `show` (13s) |
 | 13u-holds | the pictures of holding people: the limp body over your shoulder (`slingModel`, `slungAt`), the dragged one (`towModel`), a held guard's stumbling steps and struggle (`heldModel`, `stumbleLegs`, `chokeLegs`), easing pick-up and put-down (`holdEase`). Look: `node tools/poses.js carry drag shield choke --bright` |
@@ -1230,7 +1231,7 @@ you, more so if they were close.
 | 18za-kit | the story's kit: you own what you woke with, bought, found or took (`KIT`, saved). `kitStart` on the event `story` puts the demo's kit away (no rounds, stims, noise-makers, armour or suit; build `none`), `kitGun` / `kitStow` move the sidearm (on you from its sale, into the footlocker aboard, out of it with spare rounds), `kitSecond` is a boarder's gun off a body (the loot kind `sidegun`), `kitKeep` / `kitBack`: going down puts you back with what you came into the room with, not a build's kit. The suit menu lists only what is yours (`kitOwns`, else "Nothing"; quick slots `kitSlot`), the HUD leaves out what you have none of (`HUD_BARE`, 09-ui), keys that need the thing do nothing without it (`KIT_MAY`), the lock stays shut without a suit or a gun (event `lockout`, 17-eva), the Character screen says who you are (`BACKGROUND`, 18b). Start over gives the demo's kit back (`kitStop`). Numbers and words: `AMBUSH_DATA.kit` |
 | 18zc-boarding | walking aboard with the man behind you (`BOARDING`, saved): he follows you over the docks (`boardFollow`), acts as a life scene in the hall (`boardHall`), you open her hatch (`boardHatch`) and it shuts on you both (`boardShut`); data `AMBUSH_DATA.dock`; `#ambush=berth` |
 | 18zb-hold | how the first story ends: the shut door on the raiders' ship, the speaker's warning, guns down in the hold, what you tell Oru (`ambFate`) and the ending (`holdEnd`); data `AMBUSH_DATA.hold` |
-| 18zd-taken | boarded: your ship on their deck, the scene of it played round you while you keep the controls (`ambBlast`, `ambHoldTick`; what has you now is `AMBU.hold.phase`: seat, rise, free, in, hid, step, flat), seen or knocked flat (`ambSeen`, `ambFlat`), out of the closet onto someone's back (`ambPounce`); data `AMBUSH_DATA.blast` |
+| 18zd-taken | boarded: one shot throws you onto the floor of your bridge and you see them take him, awake (`ambBlast`, `ambHoldTick`; what has you now is `AMBU.hold.phase`: thrown, down, flat, up), the way your eyes go (`alongRows`), your hands on the deck (`ambHandAt`), the rack over your legs (`ambRack`, `ambShove`), the one who looks whether you live (`ambWatched`), knocked out (`ambFlat`), put there at once (`ambLeftThere`); data `AMBUSH_DATA.blast` |
 | 18y-title | the title over the live docks (`TITLE`), the prologue's lines, Continue (`titleSave`), checkpoints (`CHECK`) |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeRun`, `lifeDraw`), what they do for each line of a talk with you (`part`, `lifePart`, `partTick`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18v-focus | a life scene's `focus` cue: your view eases toward the action and holds there softly (closer in, the rest hushed, a touch slower; a hard flick breaks free), and the watched scene is acted every frame (`ATTN`, `focusCue`, `focusTick`, `lifeHush`). Guide: `LIFE.md` ("Focus") |
@@ -1501,27 +1502,29 @@ flight`) lasts 11 to 25 s of fighting; a bot with no input lasts until the flak.
 At zero hull, or when you gave up, their ship catches her (17o; `ambTaken`; what is said meanwhile: scenes `ambush-snare`, `ambush-yield`) and
 `ambBlast` runs once: the boarding.
 
-**Boarded** (`js/18zd-taken.js`, scene `ambush-blast` in `content/life/ambush.js`, numbers in `AMBUSH_DATA.blast`; about 70 s, and the controls stay
-yours). The picture never cuts: from the lines pulling her down you are in the same seat, looking where you looked, in `runner-boarded` (cold, a few dim
-red pools, the hit jammed her inner doors open, a low bulkhead `lowBulk`). What you do in it is `AMBU.hold.phase`:
-- **In your seat** (`seat`): your head is free, and through the glass is their deck (`outsideDraw`, `bigHold`). Two of them ride the lines down over your
-  nose and land on your roof (`boots` over your head, dust from the plates), five more come over the deck with lamps on (`crewDraw`, 17s; `deck` in the
-  data). He counts them with you. Any step, or E, gets you up (`rise`, `free`).
-- **The closet:** he goes aft and opens it for you ("The gear closet. Go."); a hint and the compass mark it. E hides you (`in`, `hid`), early if you like;
-  the scene waits at its gate `hide` for `wait` s while he presses you (`nag`). Inside, the louvres cover the view (`sc.slats`), you look about
-  (`look`), lean in to them with forward (`lean`), and step out when you like, except while he lies against the door (`blocked`).
-- **What happens in front of you:** they cut in at the lock; "I carry cargo for the Concord. You know whose." "We know." A finger to his mouth, to you,
-  and the charge goes at `bang` (the sound dips: `dimBang`): he is blown against your door and slides down it, breathes "Stay.", is hauled up by two,
-  thrown down two steps away and held there, a knee on his back; the box skids to your feet. "Where's your runner?" "There was only me." One takes the
-  box and looks in through your louvres (`peer`: lean in then, and he finds your eyes). Their captain calls, and the two drag him out, his face to you
-  until the door shuts. Every hand on him is a `touch`, his body goes from pose to pose (`body`, 18tb).
-- **When it goes wrong:** not hidden at the charge, stepping out while they are there, or leaning in at the wrong moment: black (`flat`), the scene runs on
-  without you, and you come to by the helm where they dragged you (`flat.at`), the four at their posts, no fail screen.
-- **After:** the four who stayed are the level's guards. One stands with his back to your closet: E takes him from behind, straight out of it
-  (`ambPrey`, `ambPounce`, the choke of 13l), and nobody else hears it. Or step out and do it your way.
+**Boarded** (`js/18zd-taken.js`, scene `ambush-blast` in `content/life/ambush.js`, numbers in `AMBUSH_DATA.blast`; 53 s, your head your own all the
+way). It is your ship: nobody tells you what to do on it. While their lines pull her down the gun on their tower lights up in front of your glass
+(`SNARE.gun`, 17o) and puts one shot into her nose. The white clears and you are in the air, in `runner-boarded`: the console burst open, the seat bent
+back, the glass starred, the ceiling's rack down (props in `js/04o-wrecked.js`), a few dim red pools, the inner doors jammed open. What has you is
+`AMBU.hold.phase`:
+- **Thrown** (`thrown`): your eyes follow `thrown.path` out of the seat, over, under the ceiling and down onto the deck (`P.spin` turns the picture), your
+  own look on top of it. The same hit throws him past you: blown, down on his side by the door, the box sliding to a stop between you.
+- **On the floor of your bridge** (`down`): awake, looking down the ship at him, a little closer than usual (`P.fovK`), your hands flat on the deck before
+  you (`HS.hold`, `ambHandAt`). Look about; forward stretches your left hand out toward him; E shoves at the rack over your legs, twice while he and you
+  talk (it gives a little), the third time only when they have gone.
+- **What you see:** he comes to, props himself on an elbow, sees that you live ("Runner." "Still here."). Boots over your head, sparks at the far lock: "They
+  came for me. Not for you." He drags himself to the box; two come up the ship at a run, haul him off it, throw him down and hold him there. "Where's your
+  runner?" "Dead. Your gun did that." One picks the box up right in front of you ("It's warm."). Every hand on him is a `touch`, his body goes from pose to
+  pose (`body`, 18tb).
+- **One looks whether you live** (`check`): he bends down until his visor fills the picture. Lie still, or turn your eyes slower than `check.slow`, and he
+  says "Not breathing."; move, and he makes sure (`flat`): black, and you come to where you lay with all of them gone. No fail screen.
+- **Taken:** their captain calls, and the two drag him off backwards, his face and one hand to you all the way down the ship.
+- **Up** (`up`): the last shove, onto your knees and into a crouch; nothing holds you any more. The four who stayed are the level's guards, each where the
+  scene left them; the nearest has his back to you, and getting up makes no sound. A save made while you lie there starts from the shot again.
 
-The look: dark air with hard light (`air dark`): their torches, held on him and on each other, are the key light; the emergency light is a few dim
-pools (`STAGE.red`), the red rim on people is faint (`STAGE.rim.redK`). `#ambush=blast` starts it, `#ambush=ship` puts you in the closet after it.
+The look: dark air with hard light (`air dark`); the emergency light is a few dim pools (`STAGE.red`), the red rim on people is faint
+(`STAGE.rim.redK`). Lamps this close to people stay weak (power .1 to .2, and no `torch at` right beside them): a strong pool washes the shape out of
+everyone. `#ambush=blast` starts it, `#ambush=ship` puts you on the floor after it.
 **What you carry** (`js/18za-kit.js`, numbers in `AMBUSH_DATA.kit`): nothing from the demo. You come to with your clothes and your
 cells. The gun stays away until E on the footlocker ("take your sidearm"; the footlocker is out of use while they come aboard, a
 thing's `off`): it is the one you got in the Well (the pawn counter's

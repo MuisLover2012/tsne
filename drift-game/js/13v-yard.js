@@ -6,7 +6,8 @@
 // side has pools of light. Boxes are tested against ZBUF: walls, rails, props and people hide them and are hidden by them.
 //   yard: { models: [{ kit, a | ship | near | boxes, at: [x, y, z], yaw, scale, room, live, move }], lamps: [{ at, r, i, c, blink }], amb }
 //   kit: a builder of 13w-yardkit with its settings `a`; ship: a name in SHIPS; near: a name in NEAR_SHIPS (content/ships: made to
-//   stand next to, with its own scale; `only` or `less`: just its boxes with that tag, or all but those); room: true: lit by the
+//   stand next to, with its own scale; `only` or `less`: just its boxes with that tag, or all but those; `torn`: without the parts she
+//   lost in the last fight); over: true: it hangs over a deck you leap on (13y); room: true: lit by the
 //   level's own LAMPS (a thing in the room), not by the yard's lamps; live: true: those lamps' flicker (`fl`) shows on it too,
 //   and gain: how strongly they light it (1: as they light the room);
 //   move: { by: [x, y, z], time, wait } slides it there and back, { key, by, then } is a leaf that goes `by` and then along
@@ -249,11 +250,24 @@ function yardMix(faces, lit) {
     for (let k = 0; k < gs.length; k++) if (gs[k] && lit[k] > 0) for (let i = 0; i < g.length; i++) g[i] += gs[k][i] * lit[k];
   }
 }
-// the boxes of a ship made to stand next to: all of them, or `only` the ones with a tag, or all `less` those
-const nearBoxes = m => NEAR_SHIPS[m.near].boxes.filter(b => (m.only ? b[7] === m.only : !m.less || b[7] !== m.less));
+// the boxes of a ship made to stand next to: all of them, or `only` the ones with a tag, or all `less` those. `torn`: without the parts
+// that were shot off her (SHIP_ST.gone, 17g), and with the stubs they left
+function nearBoxes(m) {
+  const N = NEAR_SHIPS[m.near],
+    gone = (m.torn && SHIP_ST.gone) || [],
+    off = gone.map(n => (N.parts || {})[n]),
+    stub = gone.map(n => "stub:" + n);
+  return N.boxes.filter(({ 7: t }) =>
+    m.only
+      ? t === m.only
+      : (!m.less || t !== m.less) && !off.includes(t ?? 0) && (!t || !t.startsWith("stub:") || stub.includes(t)),
+  );
+}
+// the boxes of a ship in space, or only those that pass `keep(box)`
+const shipBoxes = m => (m.keep ? SHIPS[m.ship].boxes.filter(m.keep) : SHIPS[m.ship].boxes);
 // one model's boxes as faces in the world
 function yardFaces(m, lamps) {
-  const M = m.kit ? YARD_KIT[m.kit](m.a || {}) : m.ship ? SHIPS[m.ship].boxes : m.near ? nearBoxes(m) : m.boxes,
+  const M = m.kit ? YARD_KIT[m.kit](m.a || {}) : m.ship ? shipBoxes(m) : m.near ? nearBoxes(m) : m.boxes,
     k = m.scale || (m.near && NEAR_SHIPS[m.near].scale) || 1,
     co = Math.cos(m.yaw || 0),
     si = Math.sin(m.yaw || 0),
@@ -282,7 +296,10 @@ function yardFaces(m, lamps) {
           gh = Math.max(1, Math.ceil(lv / step)),
           pic = b[9] && b[9].d === d && b[9].s === s ? b[9] : null; // this face is a picture: painted by a function of the place
         const mid = [0, 1, 2].map(q => o[q] + (U[q] * lu + V[q] * lv) / 2),
-          dim = n[2] < -0.5 ? 0.45 : n[2] > 0.5 ? -0.2 : Math.abs(n[0]) > 0.5 ? 0.12 : 0; // undersides are darker, tops catch the starlight
+          key = LEVEL.yard && LEVEL.yard.key, // a far light: [x, y, z (where it comes from), how strong]
+          dim =
+            (n[2] < -0.5 ? 0.45 : n[2] > 0.5 ? -0.2 : Math.abs(n[0]) > 0.5 ? 0.12 : 0) - // undersides are darker, tops catch the starlight
+            (key ? key[3] * Math.max(0, n[0] * key[0] + n[1] * key[1] + n[2] * key[2]) : 0);
         const f = { m, o, n, U, V, lu, lv, sc, gw, gh, mid, two, c: b[6], look: b[7], tx: pic ? yardPicture(pic, b, k) : YTEX[name], pic: !!pic, dim, seed: i * 7 + d, far: 0, rad: Math.hypot(lu, lv) / 2 }; // prettier-ignore
         f.g = yardGrid(f, lamps);
         out.push(f);

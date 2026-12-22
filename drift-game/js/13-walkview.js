@@ -89,9 +89,11 @@ function renderWalk() {
     FK = CUR.fog || 0.1;
   FHV = CUR.fh;
   CHV = CUR.ch;
-  PF = FHV ? fhAt(CX, CY) : 0;
+  PF = !FHV ? 0 : CUR.leap && cam.tk <= 0 ? fhAt(P.x, P.y) : fhAt(CX, CY); // (13y: leaning out over an edge you still stand on top)
   const CE = (CUR.ceil || 1) - PF;
-  if (CUR.out) outsideDraw(); // the inside of your ship: the world outside, for her glass (17p)
+  if (CUR.out)
+    outsideDraw(); // the inside of your ship: the world outside, for her glass (17p)
+  else if (CUR.sky) hullSky(); // out on a hull: space all round you (17u)
   drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
   drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
   if (LEVEL.yard) yardDraw(); // ships, piers and cranes outside the glass, and big things in the room (13v)
@@ -318,7 +320,8 @@ function drawWorldSprites() {
 // the floors and ceilings in the rows the walls left open (rx0..rx1, ry0..ry1: the rays at the screen's left and right edges)
 function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
   if (CUR.shell) {
-    for (let i = 0; i < W * H; i++) if (!COVER[i]) FB[i] = 0; // the yard's hall is painted over this (13v)
+    const sky = CUR.sky; // the yard's hall is painted over this (13v), or it is the open sky (17u)
+    for (let i = 0; i < W * H; i++) if (!COVER[i]) FB[i] = sky ? sky[i] : 0;
     return;
   }
   // locals for the shared tables: this runs for every open pixel
@@ -654,7 +657,9 @@ function drawWalls(CE, FK) {
   COVER.fill(0);
   if (CUR.view) viewFrame();
   else if (CUR.out) VIEWZ.fill(0);
-  const SZ = FHV ? CUR.stairs : null; // the level's small steps (05e-stairs), where the floor is walked as a ramp
+  const SZ = FHV ? CUR.stairs : null, // the level's small steps (05e-stairs), where the floor is walked as a ramp
+    NOW = CUR.nowalk,
+    YF = CUR.yfloor; // raised cells whose top and sides the yard draws (13v)
   for (let x = 0; x < W; x++) {
     const cam = (2 * x) / W - 1,
       rdx = DX + PX * cam,
@@ -967,8 +972,14 @@ function drawWalls(CE, FK) {
       if (FHV) {
         const sk = SZ ? SZ.idx[(side === 0 ? my : my - sy) * MW + (side === 0 ? mx - sx : mx)] : 0;
         if (sk) treads(sk - 1, side === 0 ? mx - sx : mx, side === 0 ? my : my - sy, perp);
-        floorSpan(x, rdx, rdy, pe, perp, hp, vdk);
-        pe = perp;
+        // cells of one height in a row are one piece of floor, drawn where it ends
+        const i0 = (side === 0 ? my : my - sy) * MW + (side === 0 ? mx - sx : mx),
+          i1 = my * MW + mx,
+          on = !sk && mx >= 0 && my >= 0 && mx < MW && my < MH && MAP[my][mx] === "." && FHV[i1] === FHV[i0];
+        if (!on || (SZ && SZ.idx[i1]) || (NOW && NOW[i1] !== NOW[i0]) || (YF && YF[i1] !== YF[i0])) {
+          if (!(YF && YF[i0])) floorSpan(x, rdx, rdy, pe, perp, hp, vdk);
+          pe = perp;
+        }
       }
       if (CHV) {
         if (Math.abs(CE - hc) > 0.01) ceilSpan(x, rdx, rdy, pc, perp, hc); // only a cell under a ceiling of its own height: the level's own is drawn row by row (drawFloors)
@@ -984,7 +995,8 @@ function drawWalls(CE, FK) {
         hn = FHV ? FHV[my * MW + mx] - PF : 0;
       if (FHV) vdk = CUR.nowalk && CUR.nowalk[my * MW + mx] ? 0.5 : 0;
       if (t === "." || t === "D") {
-        if (FHV) face(perp, k1 ? hn + treadOff(SZ, k1 - 1, CX + rdx * perp - mx, CY + rdy * perp - my) : hn);
+        if (YF && YF[my * MW + mx]) hp = hn;
+        else if (FHV) face(perp, k1 ? hn + treadOff(SZ, k1 - 1, CX + rdx * perp - mx, CY + rdy * perp - my) : hn);
         if (CHV) soffit(perp, CHV[my * MW + mx] - PF);
       }
       if (t === ".") continue;
@@ -1109,7 +1121,7 @@ function walkPost() {
   for (const L of glowLamps()) {
     const dx = L.x - CX,
       dy = L.y - CY;
-    if (dx * dx + dy * dy > (CUR.ceil > 1 ? 900 : 256)) continue;
+    if (dx * dx + dy * dy > (CUR.sky ? 6400 : CUR.ceil > 1 ? 900 : 256)) continue;
     const q = proj3(L.x, L.y, L.z != null ? L.z : CUR.ceil - 0.07);
     if (!q || q[2] < 0.25) continue;
     const R0 = Math.min(46 * RS, (((A.hr || 0.55) * FV) / q[2]) * Math.min(1.4, 0.5 + L.r / 6));
@@ -1129,6 +1141,7 @@ function walkPost() {
   hs.sort((a, b) => a.z - b.z);
   POST.halos = hs.slice(0, 14);
   if (CUR.out) POST.halos.push(...outsideGlows()); // the lights outside her glass (17p)
+  if (CUR.sky) POST.halos.push(...hullGlows()); // the lights in the sky over a hull (17u)
   if (LEVEL.yard) POST.halos.push(...YARD.glows.sort((a, b) => a.z - b.z).slice(0, 14)); // the lamps outside (13v)
 }
 // lingering lines in the world: beams from energy guns, arcs jumping between guards. pts: [x, y, z] points; c: colour

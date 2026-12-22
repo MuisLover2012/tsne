@@ -5,7 +5,8 @@
 // plays the one that is on; while none is, the gun is drawn as ever with its arms built in.
 // Places are in voxels (1/300 of a cell) and turns in radians [yaw: nose right, pitch: nose up, roll: right side down].
 // "View space" below is [forward, right, up] from your eye, in cells.
-const HS = { name: null, k: 0, t: 0, blend: 1, from: null, last: null, down: 0, timed: null, models: new Map() };
+// hold: a hold of your whole body has them (18zd): { name (of a table), at(side): where in the world that hand lies: [x, y, z, facing, ex, ey, ez: its elbow] }
+const HS = { name: null, k: 0, t: 0, blend: 1, from: null, last: null, down: 0, timed: null, hold: null, models: new Map() };
 const HVOX = 1 / 300,
   VIEW = [
     [0, HVOX, 0],
@@ -521,6 +522,13 @@ const HANDS = {
       [1, "eye", [58, -46, -112], [0.2, 0, 0], "open"],
     ],
   },
+  // flat on the deck, your arms out in front of you: each hand lies where HS.hold says, in the world (18zd)
+  lie: {
+    loop: true,
+    shade: 0.5, // the light is ahead of you: the side of them you see is dark
+    L: [[0, "deck", null, [0, 0.12, 0.1], "open"]],
+    R: [[0, "deck", null, [0, 0.02, -0.1], "open"]],
+  },
   // sprinting with empty hands: the fists pump at the lower edges (the key's place swings in handsPose)
   run: {
     loop: true,
@@ -543,7 +551,7 @@ const ELBOW = { "-1": [10, -62, -80], 1: [10, 66, -80] };
 function handsPlay(name, can) {
   HS.timed = { name, t0: TIME, dur: HANDS[name].dur, can };
 }
-on("reset", () => Object.assign(HS, { name: null, blend: 1, last: null, down: 0, timed: null }));
+on("reset", () => Object.assign(HS, { name: null, blend: 1, last: null, down: 0, timed: null, hold: null }));
 // the action the hands are in this frame and how far through it (HS.k), or null
 function handsAction() {
   const t = HS.timed,
@@ -552,6 +560,7 @@ function handsAction() {
   const down = busy || (P.wall && P.wall.kind === "hang") ? 1 : 0;
   if (HS.down !== down) HS.down = clamp(HS.down + Math.sign(down - HS.down) * FDT * 6, 0, 1);
   if (busy) return null;
+  if (HS.hold) return ((HS.k = 0), HS.hold.name);
   if (P.vault) return ((HS.k = P.vault.t / P.vault.T), "vault");
   if (P.wall && P.wall.kind === "hang") return ((HS.k = Math.min(1, P.wall.t / 0.2)), "hang");
   if (HS.timed) return ((HS.k = (TIME - HS.timed.t0) / HS.timed.dur), HS.timed.name);
@@ -585,10 +594,11 @@ function keyPose(key, side, ctx) {
     sh = shape === "cup" ? cell.shape : shape;
   let A, pos, elbow;
   if (VIEW_AT[at]) {
-    const base = VIEW_AT[at](side);
-    A = turned(VIEW, turn || [0, 0, 0]);
+    const base = VIEW_AT[at](side),
+      [yaw, pitch, roll] = turn || [0, 0, 0];
+    A = turned(VIEW, [yaw + (base.yaw || 0), pitch, roll]);
     pos = [0, 1, 2].map(i => (base[i] + o[i]) * HVOX);
-    elbow = ctx.elbow[side].map(v => v * HVOX);
+    elbow = (base.elbow || ctx.elbow[side]).map(v => v * HVOX);
   } else {
     const lh = gun.lh,
       rest = armRest(side, lh),
@@ -630,7 +640,22 @@ function keyPose(key, side, ctx) {
   };
 }
 // the places in view a hand can go to, by name: a point in front of your eye (voxels) for the hand of that side
-const VIEW_AT = { eye: () => ZERO3, ledge: () => ledgePoint(), there: side => therePoint(side) };
+const VIEW_AT = { eye: () => ZERO3, ledge: () => ledgePoint(), there: side => therePoint(side), deck: side => deckPoint(side) };
+// a place in the world as seen from your eye, in cells: [forward, right, up]. Your hands are drawn as if you looked straight ahead (handsOpen, the
+// gun's place), so how far you look up or down is taken out of it
+function viewPoint(x, y, z) {
+  const dx = x - CX,
+    dy = y - CY,
+    f = dx * DX + dy * DY;
+  return [f, dy * DX - dx * DY, z - CHt - (P.pitch * RS * f) / FV];
+}
+// where a hold of your body has the hand of that side (HS.hold): it lies there while you look round, its arm with it
+function deckPoint(side) {
+  const [x, y, z, way, ex, ey, ez] = HS.hold ? HS.hold.at(side) : HS.lay[side],
+    vox = q => q.map(v => v / HVOX);
+  HS.lay = { ...HS.lay, [side]: [x, y, z, way, ex, ey, ez] }; // (still there while the hands ease out of it)
+  return Object.assign(vox(viewPoint(x, y, z)), { yaw: angDiff(P.a, way), elbow: vox(viewPoint(ex, ey, ez)) });
+}
 // the key pair round t in a table, and how far between them (eased)
 function keysAt(keys, t, ease) {
   let i = 0;
@@ -813,7 +838,8 @@ function handsDraw(place, name) {
       can: HS.timed && HS.timed.can,
     },
     arms = {};
-  const l = place ? handLight(place.x, place.y, place.d) : handLight(CX + DX * 0.3, CY + DY * 0.3, 0.3),
+  const lit = place ? handLight(place.x, place.y, place.d) : handLight(CX + DX * 0.3, CY + DY * 0.3, 0.3),
+    l = act && act.shade ? Math.max(0, lit) + act.shade : lit,
     free = gun && (act || from), // the left arm moves by itself; else both stay built into the gun
     rightFree = (act && act.R) || (from && from.R); // and so does the right one
   const parts = gun && (act || from) ? partState(act, t, from && from.parts, u) : null;

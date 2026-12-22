@@ -743,8 +743,6 @@ body.cut #cap, body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealt
 #hud, #ammo { transition: opacity 0.5s; }
 body.calm #hud { opacity: 0; }
 body.flying #prompt { bottom: 15%; }
-body.hid #prompt { bottom: 1.2%; padding: 4px 13px 4px 5px; font-size: 12px; opacity: 0.75; } /* in the gear closet: clear of what you watch */
-body.hid #stealth { visibility: hidden; } /* (nobody can see you in there) */
 body.flying #cap { bottom: 3.5%; } /* (at the helm: under your ship, not over it) */
 #cap { display: none; left: 50%; bottom: max(11.5%, 86px); text-align: center; font: 300 19px/1.4 var(--uSans); color: var(--uInk); pointer-events: none; }
 #cutSkip { display: none; right: 24px; top: 20px; font: 400 11px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase;

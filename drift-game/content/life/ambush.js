@@ -2,8 +2,9 @@
 // No cutscenes: you are the one standing there. berth: he comes into the hall behind you, looks at your ship from the balcony, follows
 // you down to her hatch and steps in after you. aboard: out of her lock and up to the helm. ride: he stands at your shoulder while you wake
 // her, fly her out and burn for the Concord (its gates are opened by what you do: 18z). snare: she is hit for the last time and their big ship
-// hauls her in, red light, sparks, he holds on to the glass; yield: you did as they asked, and it takes her as she is. blast: they board her
-// (18zd), and four of them stay to strip her, ending on the guards' spots of content/ambush.js, which spawns them when this scene ends.
+// hauls her in, red light, sparks, he holds on to the glass; yield: you did as they asked, and it takes her as she is. Both end as the gun on their
+// bridge fires. blast: thrown across your own bridge, you see them take him (18zd), and four of them stay to strip her, ending on the guards' spots
+// of content/ambush.js, which spawns them when this scene ends. She is your ship: he asks, he fears, he never gives you orders.
 // Everyone keeps to the walkway (y 5.9 to 7.1).
 const AMBUSH_MAN = `look "{'suit':14,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}"`;
 // the boarders who stay are the guards of content/ambush.js, in the same clothes
@@ -128,16 +129,16 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 50.6  gate pass
 50.8  say radio "Runner Seven. Cut your drive. We only want what he carries." off for 3
 54.1  man look at 22.8 6.5 .62 over .3
-54.3  say man "Don't answer that." for 1.2
+54.3  say man "It's your ship, runner." for 1.4
 55.7  man look ahead over .4
 56    gate lights
-56.2  say man "Stay out of their lights." for 1.5
+56.2  say man "Their lights. They are looking for us." for 1.7
 58    gate hurt
 58.1  man touch R 22.99 7.25 .4 grip over .2
 58.3  say man "They shoot at the drive. They want her whole." for 2.6
 61.2  gate engine
 61.4  say you "Engine's gone. She's pulling over." for 1.7
-63.4  say man "Then pull back." for 1.1
+63.4  say man "Can you hold her?" for 1.1
 64.8  man look ahead over .4
 `);
 // she is hit for the last time, and their big ship hauls her in (js/17o-snare.js: over you at 6 s, lines from 5.1, the pulls from 6.8,
@@ -157,12 +158,14 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
       hit 1.2 from S
 0.3   say you "That was the drive." for 1.2
 0.5   man touch R 22.99 7.25 .4 grip over .35
-1.9   man look at 40 6 2.6 over .5
-2     say man "There. That is what put it out." for 2
-4.5   say radio "Lines. All four." off for 1.1
-6.6   man look at 22.8 6.5 .62 over .4
-6.8   say man "Let go of the stick. You are only tearing her." for 2.4
-9.2   man look ahead over .3
+2.8   man look at 40 6 2.6 over .5
+3.1   say man "There. That is what put it out." for 1.8
+5     say radio "Lines. All four." off for 1.1
+5.8   man look at 22.8 6.5 .62 over .4
+6.7   say radio "She's still pulling. Kill her helm." off now for 1.8
+7.5   man look at 40 6.4 2.6 over .4
+8.6   say you "Down! Get down!" now for .8
+8.8   man react startle for .6
 `);
 // you cut your drive, and nobody shoots: the same ship, the same lines, and he knows what you have just given them
 addLifeScene(`
@@ -174,280 +177,195 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 0     man hold pkg cloak
       man feel wary .7
 0.2   say radio "Good. Hold still, and you both live." off for 2
-2.4   man look at 22.8 6.5 .62 over .4
-2.6   say man "You do not know what you just gave them." for 2.2
-4.6   man look at 40 6 2.6 over .5
+4     man look at 22.8 6.5 .62 over .4
+4.3   say man "You do not know what you just gave them." for 2.2
 5     man touch R 22.99 7.25 .4 grip over .3
-6.4   say you "It's six guns to one." for 1.3
-8.2   say man "It always is." for 1
-9.3   man look ahead over .3
+6.6   man look at 40 6 2.6 over .5
+6.7   say radio "She's down. Now kill her helm." off now for 1.8
+8.6   say you "Down! Get down!" now for .8
+8.8   man react startle for .6
 `);
-// the boarding (what has you, and what you may do, is js/18zd-taken.js; every time the game itself needs is in AMBUSH_DATA.blast). You sit at the
-// dead helm on their deck, he beside you; their lamps come over the deck, boots land on the hull; he goes aft and opens the gear closet (the scene
-// waits at gate `hide` for you). Then, seen through the louvres: they cut in at the lock, he speaks to them, the charge blows him against your door; two
-// pull him off it and slam him down, the box skids out of his coat to your feet; he lies for you; one takes the box and looks at the louvres;
-// their captain calls, and the two drag him off, his face to you all the way. The four who stay go to their posts.
+// the boarding (what has you, and what you may do, is js/18zd-taken.js; every time the game itself needs is in AMBUSH_DATA.blast). The shot throws
+// him past you, down onto his side by the door; you lie on the deck in front of him and he sees that you live. They cut in at the lock, far down the
+// ship; he drags himself to the box that slid between you; two haul him off it and hold him down. He tells them you are dead. One picks up the box right
+// in front of your face; one bends over you to see. Then their captain calls, and the two drag him off backwards, his face to you all the way. The four
+// who stay go to their posts.
 (() => {
   const B = AMBUSH_DATA.blast,
-    at = n => +(B.gate + n).toFixed(2); // a time after the gate
+    [c0, c1] = B.check.at; // he bends over you from c0 to c1
   addLifeScene(`
-scene ambush-blast "Boarded"
+scene ambush-blast "Taken"
 cast pkg = item package at 22.8 7.12
-cast you = look "{'suit':14}" at 22.75 6.5 hidden name "You"
-cast charge = item charge at 8.9 6.55 hidden
-cast c1 = look "{'suit':14,'dark':0,'acc':2,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high'}" at 5.2 6.5 face E hidden armed name "Spacer"
-cast c2 = look "{'suit':14,'dark':15,'acc':2,'belt':15,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0}" at 4 6.5 face E hidden name "Spacer"
-cast c3 = look "{'suit':14,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0}" at 4 6.5 face E hidden armed name "Spacer"
+cast you = look "{'suit':14}" at 21.2 6.55 hidden name "You"
+cast c1 = ${AMBUSH_G[2]} at 4.2 6.5 face E hidden armed name "Spacer" voice muffled
+cast c2 = ${AMBUSH_G[1]} at 4 6.5 face E hidden name "Spacer" voice muffled
+cast c3 = ${AMBUSH_G[0]} at 4 6.5 face E hidden armed name "Spacer" voice muffled
 # (declared after those who handle him: the checker then leaves their gripping hands to the touch measure)
-cast man = ${AMBUSH_MAN} at 22.8 7.12 face E name "Stranger" voice muffled
-cast g1 = ${AMBUSH_G[0]} at 4 6.5 face E hidden armed torch name "Spacer"
-cast g2 = ${AMBUSH_G[1]} at 4 6.5 face E hidden armed torch name "Spacer"
-cast g3 = ${AMBUSH_G[2]} at 4 6.5 face E hidden armed name "Spacer"
-cast g4 = ${AMBUSH_G[3]} at 4 6.5 face E hidden armed name "Spacer"
-cast radio = look "{'suit':14}" at 14 6.8 hidden voice radio name "Radio"
-# 1. in your seat, on their deck: the emergency light catches, a panel sparks; he stands at your shoulder and looks out
+cast man = ${AMBUSH_MAN} at 22.4 7.05 face E name "Stranger" voice muffled
+cast g1 = ${AMBUSH_G[0]} at 4 6.5 face E hidden armed torch name "Spacer" voice muffled
+cast g2 = ${AMBUSH_G[1]} at 4 6.5 face E hidden armed torch name "Spacer" voice muffled
+cast g3 = ${AMBUSH_G[2]} at 4 6.5 face E hidden armed name "Spacer" voice muffled
+cast g4 = ${AMBUSH_G[3]} at 4 6.5 face E hidden armed name "Spacer" voice muffled
+cast radio = look "{'suit':14}" at 19 6.6 hidden voice radio name "Radio"
+# 1. the shot: he flies past you and lands on his side by the door; the box comes to a stop between you
 0     door 3 6 shut
       door 8 6 open
       door 14 6 open
       door 18 6 open
-      lights red over .9
-      air dark .55 over 1.2
-      sparks 22.5 5.02 1.0
-      smoke 21 6.5 .9 haze
-      lamp 19.8 6.45 0.9 radius 1.8 power 1.1 red
-      lamp 22.3 7 0.9 radius 1.6 power 0.5 cold unseen keep for 12
-      man hold pkg cloak
-      man feel afraid .5
-      man touch R 22.99 7.25 .4 grip over .1
-0.4   sfx clank vol 1.4
-0.5   sfx boom vol .8
-1.5   say man "Still. Be still." for 1.2
-1.3   man release R over .3
-1.6   man touch R 22.94 6.88 .5 flat over .4
-2.4   man touch R 22.94 6.89 .5 flat over .25
-3     man release R over .3
-3.4   man touch L 23.12 6.98 .57 flat over .4
-      man look at 30.4 13.5 -.8 over .4
-4.7   man release L over .4
-2     man look at 40 5 3 over .5
-2.2   sfx clank vol 1.6
-3.5   say man "There." for .7
-5     say you "I count seven." for 1.1
-6.5   say man "They know one face here. Mine." for 1.9
-6.5   man look at you over .5
-      man face 280 over .6
-7.1   man touch R 22.82 7.03 .5 flat palm S over .4
-# 2. boots on the hull over your heads, going aft; he sends you to hide and goes ahead of you
-7.6   boots 23.6 6.7 to 9 6.5 over 9.5
-7.7   man look at 23.4 6.6 1.6 over .3
-      man release R over .3
-      man lean back .3 over .3
-8.1   boots 23.8 6.2 to 5 6.4 over 12
-8.8   man look at 20.5 6.5 1.5 over 1
-9.4   say man "They do not know yours. Keep it so." for 2
-9.2   man face 272 over .4
-      man look at you over .4
-      man lean in .8 over .5
-9.9   man look ahead over .4
-      man lean straight over .4
-10.2  man walk to 21.4 7, 20.6 6.6, 18.5 6.5, 15.2 6.5, 13.9 6.6, 13.2 7.2, 13.12 7.72 over 7.8 face E
-11.8  say man "The gear closet. Go." for 1.4
-11.8  man pose point
-      man glance at you for .9
-13    man pose idle
-18    man touch R 13.42 7.72 .5 grip over .35
-18.3  door closet open over .5
-      lamp 13.3 7.3 .95 radius 3.2 power 1.6 cold keep for ${(at(11.42) - 18.3).toFixed(2)}
-18.6  say man "In. Whatever you hear." for 1.6
-18.9  man release R over .3
-      man pose explain
-      man look at 13.88 7.72 .6 over .3
-19.9  man pose idle
-      man look at 8 6.5 .6 over .4
-19    man walk to 12.95 7.4, 12.62 7.1 over 1.2 back ease inout
-# the scene waits here for you to hide
-${B.gate}   gate hide for ${B.wait}
-# 3. they cut in at the lock, far aft; he calls into the dark, and somebody answers
-${at(0.2)}   breach 3 6 for 3.4 from W
-      air dark 1 over 3
-${[0.3, 0.75, 1.2, 1.65, 2.1, 2.55, 3].map(n => at(n) + "   sfx cutter vol .7 at 3.5 6.5").join("\n")}
-${at(0.4)}   man face W over .6
-${at(1.4)}   man walk to 12.3 6.88 over .8 face W
-${at(2.3)}   man hold pkg chest over 1.0
-${at(3.6)}   sfx bang vol 1 at 3.5 6.5
-${at(4.1)}   sfx hatch vol 1 at 3.5 6.5
-${at(4.7)}   say man "I carry cargo for the Concord. You know whose." for 3.2
-${at(4.7)}   man hold pkg under left over .5
-      man touch R 12.08 6.74 .63 flat palm W over .5
-      man lean back .5 over .6
-${at(7.6)}   man release R over .5
-      man lean straight over .5
-      man hold pkg chest over .6
-${at(8.3)}   say c1 "We know." for .8
-# 4. a charge rolls in; he turns his back on it, arms round the box, and looks at your door; it goes, and he hits the door
-${at(9)}   charge show
-      charge slide to 11.7 6.95 0 over 1.2 ease out
-      sfx clatter vol .5 at 9.6 6.6
-${at(9.4)}   man look at 11.7 6.95 0.1 over .3
-${at(9.9)}   man face 29 over .45
-      man look at 13.88 7.72 .6 over .35
-      man feel afraid 1 over .5
-${at(10.1)}   man hold pkg under left over .35
-      man pose hush
-${at(10.3)}   say man "Not a sound." for .9
-${at(11.4)}   hit 1.5 from W
-      blast 11.7 6.95 .1
+      lights red over .5
+      air dark .5 over 1.5
+      hit 1.5 from E
+      blast 23.5 6.55 .5
       sfx blast vol 1.4
-      charge hide
+      sparks 23.1 6.7 .5
+      smoke 22.6 6.6 .8 haze
+      lamp 21.6 6.6 .95 radius 2 power 1 red
+      lamp 19.2 6.7 .95 radius 1.7 power .9 red
+# (the console burns behind you: its light on him, for as long as you talk)
+      lamp 20.4 7 .5 radius 1.9 power .16 warm unseen keep stutter for 21
       man hold pkg cloak
-      man pose idle
-      man body flung at 13.08 7.44 face E over .32 ease linear up .05
-${at(11.5)}   smoke 9.6 6.5 .9 haze
-${at(11.72)}   man body splat at 13.36 7.66 face E over .08 ease hit
-${at(11.78)}   sfx thud vol 1.2 at 13.4 7.6
-      sfx clank vol .8 at 13.4 7.6
-${at(11.8)}   lamp 13.35 7.5 .85 radius 1.7 power 1.3 cold unseen keep stutter
-${at(12.4)}   man body sunk at 13.3 7.66 face E over 1.3
-${at(14.3)}   man body sunklook over .5
-${at(14.7)}   say man "Stay." for .6
-${at(15.8)}   man body sunk over .5
-# 5. three come in through the smoke, fast; two take him by the collar and the arm, off the door, and down
-${at(13)}   c1 at 4.2 6.5 face E
+      man body blown at 20.15 6.95 face E over .3 ease linear up .12
+0.1   man drop pkg to 20.27 7.0 over .85
+0.3   man body landing at 19.56 6.95 face E over .22 ease fall
+0.52  man body onside at 19.45 6.95 face E over .7 ease hit
+0.5   sfx thud vol 1.2 at 19.5 6.9
+0.82  sfx thud vol 1 at 21.3 6.5
+1.1   sfx clatter vol .6 at 21.8 6.5
+# 2. he moves, he sees you, he sees that you live
+3.2   man body cough at 19.45 6.95 face E over .18 ease hit
+3.42  man body onside at 19.45 6.95 face E over .3
+3.74  man body cough at 19.45 6.95 face E over .18 ease hit
+3.95  man body rising at 19.45 6.95 face E over .6
+4.6   man body propped at 19.45 6.95 face E over .8
+8.45  man body proppedup at 19.45 6.95 face E over .45
+9.15  man body propped at 19.45 6.95 face E over .5
+9.95  man body proppedback at 19.45 6.95 face E over .5
+10.85 man body propped at 19.45 6.95 face E over .6
+4.6   man look at you over .5
+4.9   say man "Runner." for .7
+5.9   say you "Still here." for .8
+7.1   say man "I am sorry about your ship." for 1.7
+8.3   boots 23.6 6.7 to 9 6.5 over 7
+8.8   boots 23.8 6.2 to 5 6.4 over 8
+# 3. they cut in at the lock, far aft
+9.6   breach 3 6 for 3.4 from W
+      air dark .8 over 3
+${[9.7, 10.2, 10.7, 11.2, 11.7, 12.2, 12.7].map(t => t + "   sfx cutter vol .7 at 3.5 6.5").join("\n")}
+11.1  say man "They came for me. Not for you." for 1.8
+13.1  sfx bang vol 1 at 3.5 6.5
+13.6  sfx hatch vol 1 at 3.5 6.5
+13.35 man body rollover at 19.55 6.92 face E over .55
+13.9  man body crawlL at 19.68 6.9 face E over .65
+14.65 man body crawlR at 19.8 6.9 face E over .65
+15.4  man body crawlL at 19.88 6.89 face E over .6
+16.1  man body reach at 19.93 6.88 face E over .7
+16.3  man touch R 20.23 6.98 .1 flat over .5
+17.15 man body plea at 19.93 6.88 face E over .55
+# 4. two come up the ship at a run, and are on him; he is hauled back off the box, and thrown down
+13.6  c1 at 4.2 6.5 face E
       c1 show
       c1 torch sweep
-      c1 walk to 8.4 6.6, 11.2 6.9, 12.3 7.5, 12.86 7.7 over 4.1 face E
-${at(13.4)}   c3 at 4 6.35 face E
+      c1 walk to 8.4 6.55, 14.5 6.55, 18.4 6.5, 19.1 6.36, 20.1 6.42 over 6 face S
+14    c3 at 4 6.35 face E
       c3 show
       c3 torch on
-      c3 walk to 8.4 6.4, 11.6 6.35, 12.6 6.7, 12.96 7.12 over 4 face 58
-${at(14.6)}   c2 at 4 6.6 face E
-      c2 show
-      c2 walk to 8.4 6.5, 10.6 6.4 over 4 face E
-${at(17.2)}   c3 torch off
+      c3 walk to 8.4 6.45, 14.5 6.45, 18.5 6.55, 19.02 7.1, 19.5 7.36, 20.12 7.38 over 6.2 face N
+17.2  say man "I carry cargo for the Concord! You know whose!" for 2.4
+19.9  say c1 "We know." for .7
+19.6  c1 body stoop at 20.08 6.49 face 96 over .55
+      c3 body stoop at 20.1 7.28 face 264 over .55
+20.2  c3 torch off
       c1 torch off
-      c1 walk to 13.05 7.62 over .3 face E
-      c3 walk to 13.1 7.21 over .3 face 60
-      c1 touch R man.shoulderR flat over .3
-      c3 touch R man.armL grip over .35
-      sfx rustle vol .8 at 13.2 7.6
-${at(17.6)}   man body hauled at 12.95 7.42 face E over .4 ease inout
-      c1 walk to 12.62 7.55 back over .4 ease inout face E
-      c3 walk to 12.74 6.94 back over .4 ease inout face 60
-${at(18)}   man body hauled at 12.35 7.15 face E over .35 ease linear
-      c1 walk to 12.02 7.34 back over .38 ease linear face E
-      c3 walk to 12.12 6.66 back over .38 ease linear face 60
-${at(18.35)}   man body pitched at 12.05 7.08 face E over .22 ease fall
-      c1 release R over .25
-      c3 release R over .25
-      c1 pose reachBar
-      c3 pose reachBar
-      c1 lean in .9 over .2
-      c3 lean in .9 over .2
-${at(18.4)}   c1 walk to 12.55 7.1, 12.4 6.9 over .75 face S
-      c3 walk to 12.0 6.66 over .5 face S
-${at(18.57)}   man body prone at 11.95 7.05 face E over .13 ease linear
-${at(18.67)}   sfx thud vol 1.3 at 12 7
-${at(18.68)}   man drop pkg to 12.92 7.22 over .62
-${at(18.8)}   sfx clatter vol .6 at 12.8 7.2
-# 6. held down: his hand goes for the box, a knee comes down on his back
-${at(18.9)}   c1 stow
+      c3 touch L man.shoulderR flat over .3
+      c1 touch R man.armL grip over .3
+      sfx rustle vol .8 at 19.6 6.9
+# (a short pull, a stop, then up onto his knees, and thrown down)
+20.45 man release R over .15
+      man body tug at 19.93 6.88 face E over .3 ease hit
+20.9  man body hauled at 19.93 6.89 face E over .6 ease inout
+      c1 body heave at 20.04 6.52 face 96 over .6
+      c3 body heave at 20.06 7.24 face 264 over .6
+21.45 c1 release R over .15
+      c3 release L over .15
+21.6  man body pitched at 19.78 6.9 face E over .25 ease fall
+21.85 man body prone at 19.6 6.9 face E over .16 ease linear
+22    sfx thud vol 1.3 at 19.6 6.9
+      c1 stow
       c3 stow
-      c1 pose idle
-      c3 pose idle
-      c1 lean straight over .5
-      c3 lean straight over .5
-${at(19.2)}   man body reach over .7
-${at(19.3)}   c1 body kneelby at 12.36 6.86 face 100 over .7
-      c3 body kneelon at 11.96 6.89 face 80 over .7
-${at(19.8)}   c3 touch R man.wristR grip over .4
-      c3 touch L man.back flat over .5
+22.1  c1 body kneelby at 19.93 6.5 face 100 over .7
+      c3 body kneelon at 19.59 7.06 face 260 over .7
+22.4  c3 touch R man.wristR grip over .4
       man body pinned over .45
-${at(19.9)}   c1 torch at 12.42 7.05 .1
-${at(20.3)}   say c1 "Where's your runner?" for 1.2
-${at(21.8)}   say man "There was only me." for 1.3
-${at(22.9)}   c1 touch L man.head flat over .4
-${at(23.3)}   man body pinnedup over .45
-${at(23.4)}   say c1 "Somebody flew her." for 1.2
-${at(24.9)}   say man "I flew her. Badly." for 1.5
-${at(26.6)}   say c1 "That I believe." for 1
-${at(27.2)}   c1 release L over .3
+# (a light held on his face, weak: their torches' own pools would wash the shape out of everyone this near)
+22.5  lamp 20.1 6.9 .4 radius 1.1 power .12 cold unseen keep for 15.8
+22.8  say c1 "Where's your runner?" for 1.2
+24    c1 touch L man.head flat over .4
+24.2  man body pinnedup over .45
+24.6  say man "Dead. Your gun did that." for 1.7
+26.5  c1 release L over .3
       man body pinned over .25 ease fall
-# others go through to search her
-${at(15.8)}   g1 at 4 6.5 face E
+# 5. the box, right in front of you
+20.6  c2 at 4 6.5 face E
+      c2 show
+      c2 walk to 8.4 6.5, 14.5 6.5, 18.4 6.45, 19.1 6.24, 20 6.22, 20.4 6.64 over 6.4 face S
+27.1  c2 take pkg cradle over 1.6
+28.7  say c2 "It's warm." for .8
+29.6  say c1 "Then don't wake it." for 1.1
+30    c2 walk to 20 6.22, 19.1 6.24, 18.4 6.45, 14.5 6.5, 8.4 6.4, 3.6 6.5 over 12 face W
+# 6. one comes to look at you
+21.5  g1 at 4 6.5 face E
       g1 show
       g1 torch sweep
-      g1 walk to 8.4 6.5, 10.7 6.3 over 4 face E
-${at(20)}   g1 walk to 11.6 6.1, 12.6 6.4, 14.5 6.5, 18.5 6.5, 20.9 6.8 over 7.6 face E
-${at(19.5)}   g2 at 4 6.6 face E
+      g1 walk to 8.4 6.5, 14.5 6.5, 17.2 6.5 over 6.5 face E
+31.2  say c1 "Look." for .4
+31.6  g1 walk to 18.4 6.45, 19.1 6.24, 20 6.22, 20.4 6.52 over 1.9 face E
+33.4  g1 stow
+      g1 body bendclose at 20.4 6.52 face E over .7
+${c0}  lamp 20.85 6.55 .3 radius .9 power .16 cold unseen keep for ${c1 - c0 + 0.3}
+${c0 + 1}  g1 touch R 20.76 6.65 .12 flat over .3
+${c0 + 1.3}  sfx rustle vol .8 at 21.2 6.55
+${c0 + 1.6}  g1 release R over .4
+${c1 + 0.2}  say g1 "Not breathing." for 1
+${c1 + 0.3}  g1 body off over .7
+37.8  say radio "Leave it. We're turning. Bring him up." off for 2.2
+${c1 + 1.1}  g1 walk to 20.35 6.24 over .8 face 160
+# 7. dragged off
+38.4  c3 release both over .35
+      c3 body off over .8
+38.7  c1 body off over .8
+39.4  c3 walk to 19.6 7.12 over .5 face W
+39.6  c1 walk to 19.62 6.68 over .6 face W
+40.3  c1 touch L man.armL flat over .5
+      c3 touch R man.armR flat over .5
+# (up onto his knees between them first, then back onto his heels)
+40.55 man body hauled at 19.6 6.9 face E over .75
+41.35 man body dragged by c1 c3 over .9
+# (his pose changes only while they stand: a new pose taken up on the move would hang back)
+# (the one with the box is through the lock by now)
+42.2  c2 hide
+42.3  man body draggedlook by c1 c3 over .5
+42.9  man body draggedreach by c1 c3 over .7
+43.9  c1 walk to 19.1 6.44, 18.4 6.3, 14.5 6.3, 10.6 6.46, 9.2 6.46, 8.4 6.3, 3.4 6.3 over 8.7 face W
+      c3 walk to 19.0 6.92, 18.4 6.7, 14.5 6.7, 10.6 6.88, 9.2 6.88, 8.4 6.7, 3.4 6.7 over 8.7 face W
+52.7  man hide
+      c1 hide
+      c3 hide
+# 8. the four who stay
+24    g2 at 4 6.6 face E
       g2 show
       g2 torch sweep
       g2 walk to 8.4 6.5, 9.7 6.3 over 4.2 face N
-${at(21)}   g3 at 4 6.5 face E
+26    g3 at 4 6.5 face E
       g3 show
-      g3 walk to 5.4 6, 6.4 5.9 over 2.4 face E
-${at(23)}   g4 at 4 6.5 face E
+      g3 walk to 5.5 6.1 over 1.4 face N
+28    g4 at 4 6.5 face E
       g4 show
       g4 walk to 4.5 5.95 over .8 face W
-# 7. the box: the second one picks it up in front of your louvres, and looks up at them
-${at(23)}   c2 walk to 11.6 6.15, 12.6 6.45, 12.98 6.86 over 2 face S
-${at(25.2)}   c2 take pkg cradle over 1.6
-${at(27.0)}   c2 look at pkg over .6
-${at(27.8)}   say c2 "It's warm." for .9
-${at(28.4)}   c2 hold pkg chest over .6
-${at(29)}   say c1 "Then don't wake it." for 1.3
-${at(30.2)}   c2 walk to 13.1 7.2 over .7 face 65
-${at(30.5)}   c2 look at 13.88 7.72 .6 over 1.1
-      c2 lean in .7 over 1.4
-${at(30.6)}   c1 face 5 over .5
-${at(31.2)}   say g1 "Helm's empty." for 1
-${at(32.8)}   say radio "Leave it. We're turning. Bring him up." off for 2.2
-${at(33.4)}   c2 look ahead over .4
-      c2 lean straight over .4
-${at(33.7)}   c2 walk to 12.75 6.35, 10.8 6.2, 8.4 6.4, 3.6 6.5 over 10 face W
-# 8. hauled up by the arms and dragged off backwards: he looks at your door until the dark has him
-${at(33.8)}   c1 torch off
-      c3 release both over .35
-      c3 body off over .8
-${at(34.1)}   c1 body off over .8
-${at(34.6)}   c3 walk to 12.0 6.83 over .5 face W
-${at(34.9)}   c1 walk to 12.6 6.9, 12.5 7.3, 11.97 7.31 over .7 face W
-${at(35.4)}   c1 touch R man.armR flat over .5
-      c3 touch L man.armL flat over .5
-${at(35.7)}   man body dragged by c1 c3 over 1.6
-${at(37)}   c1 walk to 10.9 7.01, 9.6 6.79, 8.4 6.74, 6 6.74, 3.4 6.74 over 8 face W
-      c3 walk to 10.9 6.47, 9.6 6.25, 8.4 6.21, 6 6.21, 3.4 6.21 over 8 face W
-${at(37.4)}   man body draggedlook by c1 c3 over .6
-${at(38.2)}   man body draggedreach by c1 c3 over .7
-${at(39.7)}   man body draggedlook by c1 c3 over .9
-${at(41.5)}   man body dragged by c1 c3 over 1
-${at(45)}   man hide
-      c1 hide
-      c2 hide
-      c3 hide
-# 9. the four who stay: to their posts, one with his back to your closet
-# (the first comes back from the helm and holds his light on them till the door shuts on them, then turns his back on your closet)
-${at(30.4)}   g1 walk to 18.5 6.5, 15.2 6.45, 13.3 6.2 over 5.6 face W
-${at(34)}   g1 torch at man .5
-${at(43.4)}   g1 torch on
-      g1 walk to 12.95 6.6, 12.62 7.2 over 1.6 face W
-${at(33)}   g2 walk to 8.4 6.5, 7.2 5.68 over 2.4 face E
-      g2 torch at man .5
-${at(44)}   g2 torch on
-${at(45.4)}   g2 walk to 7.9 6.4, 9 6.4, 9.7 6.3 over 2 face N
-${at(43.2)}   door 8 6 auto
-      door 3 6 auto
-${at(43.6)}   air dark 0 over 3.6
-${at(45)}   say g3 "Strip it. All of it." for 1.7
-${at(45.2)}   g3 walk to 5.5 6.1 over .8 face N
-      g4 walk to 2.6 6.5 over 1.6 face W
-${at(45.7)}   door 8 6 open
-${at(47.3)}   door 8 6 auto
-# the end: the four are the level's guards now (ambHoldOver), on these spots
-${at(47.4)}   g1 hide
-      g2 hide
-      g3 hide
-      g4 hide
-      end
+46.2  g1 stow off
+46.5  g1 torch sweep
+      g1 walk to 19.4 6.3, 18.4 6.45, 16.6 6.5 over 3.6 face W
+49.8  say g3 "Strip it. All of it." for 1.7
+53  end
 `);
 })();
 addLife("berth-four", [{ scene: "board-berth", event: "board-berth", story: true, skip: true, ear: 40 }]);

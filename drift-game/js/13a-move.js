@@ -142,12 +142,14 @@ function slipPast() {
 function pushOut(o, r) {
   const fh = CUR.fh,
     own = fh ? fh[clamp(o.y | 0, 0, MH - 1) * MW + clamp(o.x | 0, 0, MW - 1)] : 0;
+  if (CUR.leap) leapCarry(o, own);
   for (let cy = Math.floor(o.y - r); cy <= Math.floor(o.y + r); cy++)
     for (let cx = Math.floor(o.x - r); cx <= Math.floor(o.x + r); cx++) {
       const d = CUR.dframe && MAP[cy] && MAP[cy][cx] === "D" && DOORS[cy * MW + cx];
       if (d) pushDoor(o, r, d, cx, cy);
       else if (solid(cx + 0.5, cy + 0.5)) pushBox(o, r, cx, cy, cx + 1, cy + 1);
-      else if (fh && Math.abs(fh[cy * MW + cx] - own) > MOVE.stepH) pushBox(o, r, cx, cy, cx + 1, cy + 1); // a ledge up or down
+      else if (fh && (CUR.leap ? leapBlocks(o, fh[cy * MW + cx] - own) : Math.abs(fh[cy * MW + cx] - own) > MOVE.stepH))
+        pushBox(o, r, cx, cy, cx + 1, cy + 1); // a ledge up or down (or a thing you can leap onto, 13y)
     }
   if (o === P)
     for (const b of BLOCKERS) {
@@ -391,7 +393,8 @@ function updWalk(dt) {
   lootTick();
   peopleTick(dt);
   if (updEnemies(dt)) return;
-  if (P.held || (TALK.p && talkFacing())) return void setPrompt(null); // a system holds you in place (18z), or E is for whoever you talk to (13k)
+  if (TALK.p && talkFacing()) return void setPrompt(null); // E is for whoever you talk to (13k)
+  if (P.held) return askPrompt(); // a system holds you in place (18zd): E is for what it offers
   const tk = takedownTarget(),
     u = levelThing(),
     pp = !u && talkTarget(),
@@ -406,14 +409,16 @@ function updWalk(dt) {
     bodyPrompt(dg); // search it, drag it or hide it (13m)
   else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));
   else if (tk) setPrompt("Hold: silent takedown", null, holdKey());
-  else {
-    PROMPT_ASK.t = PROMPT_ASK.cb = null; // nothing here: a system may offer something ("prompt": 15g's human shield)
-    emit("prompt", PROMPT_ASK);
-    setPrompt(PROMPT_ASK.t, PROMPT_ASK.cb);
-  }
+  else askPrompt();
 }
 // what a system offers to do on E when nothing else is near ({ t: the words, cb: what E does }), filled by "prompt"
 const PROMPT_ASK = { t: null, cb: null };
+// nothing here: a system may offer something ("prompt": 15g's human shield)
+function askPrompt() {
+  PROMPT_ASK.t = PROMPT_ASK.cb = null;
+  emit("prompt", PROMPT_ASK);
+  setPrompt(PROMPT_ASK.t, PROMPT_ASK.cb);
+}
 // a wall or tall cover where your head would be at (x, y)
 const headBlocked = (x, y) =>
   solid(x, y) ||
@@ -603,7 +608,7 @@ function wallNormal() {
 // rise and fall; true while you're off the deck. Landing dips the view by how hard you came down, and thuds
 function jumpTick(dt) {
   if (P.jz <= 0 && P.jv <= 0) return false;
-  P.jv -= MOVE.grav * dt;
+  P.jv -= stat("grav", MOVE.grav) * dt; // grav: how hard the place pulls at you (17u: on a hull outside, weakly)
   P.jz += P.jv * dt;
   // the ceiling: your head bumps it and you drop back (chained wall jumps would otherwise carry you through)
   const top = (CUR.ch ? ceilAt(P.x, P.y) : CUR.ceil || 9) - EYE - 0.18;

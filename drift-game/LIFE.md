@@ -38,10 +38,12 @@ and the level file says `life: "berth-row"`.
   scene ends. Doors held open at the start are the level's `holds: [[x, y, 0..1]]`.
 - **Speech:** a `say` is a bark over the speaker's head and a mumble voice (02c) placed in the room, only when you are within
   `LIFE.ear` (9 cells). A speaker behind a door is heard muffled and not seen: cast them `hidden` with `voice muffled`.
+  In a `story` scene your own lines and a radio's (`say radio "..." off`) are captions (09b): each stays until it can be read (1.3 s after its last
+  word) and the next waits for it, so leave room between them; `now` cuts in on the one before (`say you "Down!" now`).
 - **Sounds:** `sfx NAME [vol V] [at X Y]` plays from the scene's anchor (its `near` point, else its first person), louder when you are near, or from X Y placed by the room's own hearing (a cutter at the far lock).
 - **Staging:** a scene that uses `lights`, `air`, `lamp`, `sparks`, `smoke`, `breach`, `blast`, `boots` or a `torch` is staged like a cutscene (`lifeStage`, 18v: the red light and wash, sparks, smoke, torch beams, the hit's flash). Its light stays as it ended when the scene is over; while it runs it clears the level's particles every frame, so keep one staged scene at a time. `hit` throws everyone standing and flashes (the camera shake is yours: a hold does it). `held: true` on the level's `addLife` entry: you are held in place while it plays, so it never waits for you.
-- **Gates:** `T gate NAME [for D]` stops the scene's clock at T until the game opens it (`lifeGo(sceneId, NAME)`, which emits `lifegate { scene, name, timeout }`) or D seconds have passed. A scene that waits for the player to do something (the boarding waits for you to hide: `gate hide for 24`) uses one; everything after it is clocked from the opening.
-- **Closets and louvres:** `door closet open|shut` works in life scenes too (the swing is the script's, or `L.closet` 0..1 when the game holds it); the game sets `sc.slats` (0..1) to draw the louvre mask over the view while you are in the closet (`stageSlats`, 18r), and `P.fovK` draws the view in a little.
+- **Gates:** `T gate NAME [for D]` stops the scene's clock at T until the game opens it (`lifeGo(sceneId, NAME)`, which emits `lifegate { scene, name, timeout }`) or D seconds have passed. A scene that waits for the player to do something (the walk aboard waits for you to open her hatch: `gate hatch`) uses one; everything after it is clocked from the opening.
+- **Closets:** `door closet open|shut` works in life scenes too.
 - **Music:** `music TUNE at X Y [vol V] [muffled]` loops one of the cutscene tunes (`TUNES` in `js/18o-cutsound.js`: `smoky`, a band;
   `tired`, one slow horn alone) from that spot while the scene runs (`lifeMusic`, laid a loop at a time a little ahead). It is louder
   near the spot, panned by where it is from you, quieter and dull behind a wall, and gone beyond 22 cells or when you leave the room.

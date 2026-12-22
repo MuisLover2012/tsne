@@ -43,15 +43,24 @@ function bakeMore(ms) {
 function bakeTile(cx0, cy0, cx1, cy1) {
   const S = BAKE.sol,
     sol = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH || S[y * MW + x] === 1;
-  const clear = (ax, ay, bx, by) => {
+  // what stands on a deck (13y `leap`) shades it as high as it is: za, zb: the lamp's height and the lit spot's
+  const lift = CUR.leap ? (x, y) => riseAt(x, y) : null;
+  const clear = (ax, ay, bx, by, z) => {
     const d = Math.hypot(bx - ax, by - ay),
-      n = Math.ceil(d / 0.08);
+      n = Math.ceil(d / 0.08),
+      za = lift && lift(ax, ay) + (z ?? CUR.ceil),
+      zb = lift && lift(bx, by) + 0.03;
     for (let i = 1; i < n; i++) {
-      const t = i / n;
-      if (sol(Math.floor(ax + (bx - ax) * t), Math.floor(ay + (by - ay) * t))) return false;
+      const t = i / n,
+        x = ax + (bx - ax) * t,
+        y = ay + (by - ay) * t;
+      if (sol(Math.floor(x), Math.floor(y))) return false;
+      if (lift && lift(x, y) > za + (zb - za) * t) return false;
     }
     return true;
   };
+  // is the next cell a wall to this one, for the dark that gathers in corners
+  const wall = lift ? (x, y, cx, cy) => sol(x, y) || lift(x, y) - lift(cx, cy) > MOVE.stepH : sol;
   const A = d => Math.max(0, 1 - d / 0.42),
     I0 = cx0 * LR,
     I1 = cx1 * LR,
@@ -70,14 +79,14 @@ function bakeTile(cx0, cy0, cx1, cy1) {
       const fx = x - cx,
         fy = y - cy;
       let ao = 0;
-      if (sol(cx - 1, cy)) ao += A(fx);
-      if (sol(cx + 1, cy)) ao += A(1 - fx);
-      if (sol(cx, cy - 1)) ao += A(fy);
-      if (sol(cx, cy + 1)) ao += A(1 - fy);
-      if (sol(cx - 1, cy - 1)) ao += A(Math.hypot(fx, fy)) * 0.5;
-      if (sol(cx + 1, cy - 1)) ao += A(Math.hypot(1 - fx, fy)) * 0.5;
-      if (sol(cx - 1, cy + 1)) ao += A(Math.hypot(fx, 1 - fy)) * 0.5;
-      if (sol(cx + 1, cy + 1)) ao += A(Math.hypot(1 - fx, 1 - fy)) * 0.5;
+      if (wall(cx - 1, cy, cx, cy)) ao += A(fx);
+      if (wall(cx + 1, cy, cx, cy)) ao += A(1 - fx);
+      if (wall(cx, cy - 1, cx, cy)) ao += A(fy);
+      if (wall(cx, cy + 1, cx, cy)) ao += A(1 - fy);
+      if (wall(cx - 1, cy - 1, cx, cy)) ao += A(Math.hypot(fx, fy)) * 0.5;
+      if (wall(cx + 1, cy - 1, cx, cy)) ao += A(Math.hypot(1 - fx, fy)) * 0.5;
+      if (wall(cx - 1, cy + 1, cx, cy)) ao += A(Math.hypot(fx, 1 - fy)) * 0.5;
+      if (wall(cx + 1, cy + 1, cx, cy)) ao += A(Math.hypot(1 - fx, 1 - fy)) * 0.5;
       LMS[k] = -ao * 0.32 + (vnz(x * 1.6, y * 1.6, 5) - 0.5) * 0.22;
     } // world-space grime, so no two floor plates match
   const box = (x0, y0, x1, y1, f) => {
@@ -98,7 +107,7 @@ function bakeTile(cx0, cy0, cx1, cy1) {
       const hu = lampHue(l);
       box(l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r, (k, x, y) => {
         const d = Math.hypot(x - l.x, y - l.y);
-        if (d >= l.r || !clear(l.x, l.y, x, y)) return;
+        if (d >= l.r || !clear(l.x, l.y, x, y, l.z)) return;
         const v = l.i * 1.15 * (1 - d / l.r) ** 1.6;
         if (hu) for (let c = 0; c < 4; c++) LMC.sum[k * 4 + c] += v * v * hu[c]; // squared: where two lamps meet the nearer wins, not a grey mix
         if (l.bk) (l.bk.push(k, v), (LMS[k] += v));
