@@ -17,7 +17,7 @@ const LAUNCH = {
   dark: [0.55, 3.6], // the box: seconds from their light going out to every light on them, and until it is all back
   near: 0.8, // this share of the burn done, and the Concord is no longer a light
   lamps: 0.7, // and from here the lane has its lamps again
-  dock: { top: 26, draw: [34, 74], ease: 3.5, foot: 3.2, shut: 175 }, // the last stretch: her top speed; the dock draws her in by itself, faster while you thrust (cells a second), after so many seconds; how far its arm reaches (in the Concord's radii), and how far before the mouth the light has you
+  dock: { top: 26, draw: [46, 74], ease: 3.5, foot: 3.2, shut: 175 }, // the last stretch: her top speed; the dock draws her in by itself, faster while you thrust (cells a second), after so many seconds; how far its arm reaches (in the Concord's radii), and how far before the mouth the light has you
   blink: [0, 0.18, 0.42, 0.6], // the box: on, off, on, off
 };
 const LAU = {
@@ -106,16 +106,15 @@ function lauSpace() {
   CUR.view = null;
   BRG.seen = 1;
 }
+on("newgame", () => Object.assign(LAU, { st: "", held: false, pat: null, end: null }));
 // a ship's model at another size (made once)
 const LAU_M = {};
 const lauModel = (m, k) =>
   (LAU_M[m + k] ||= { boxes: SHIPS[m].boxes.map(b => b.map((v, i) => (i < 6 ? v * k : v))), tile: (SHIPS[m].tile || 1) * k });
 // their deck made afresh: no launch yet, its belted package out of sight
 on("built", () => {
-  LAU.belt = null;
+  Object.assign(LAU, { st: "", held: false, pat: null, belt: null });
   if (!LEVEL.launch) return;
-  LAU.st = "";
-  LAU.held = false;
   LEVEL.bridge = null;
   CUR.out = null;
   LAU.belt = PROPS.find(p => p.m === "packageBelt") || null;
@@ -334,7 +333,7 @@ on("lane", d => {
 });
 // where the dock's arm ends: the lit mouth
 function lauMouth() {
-  const C = concordAt(spaceWorld()),
+  const C = concordAt(Object.assign(spaceWorld(), laneSky())),
     d = norm3(spaceWorld().concord.dock);
   return [C.x, C.y, C.z].map((v, i) => v + d[i] * C.r * LAUNCH.dock.foot);
 }

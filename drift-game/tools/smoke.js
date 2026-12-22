@@ -5788,8 +5788,8 @@ hide people
       return r;
     });
     check("a gate holds a life scene's clock until it is opened", stg.held && stg.opens, stg);
-    // how the first story ends (18zb): the hold's door opens unseen, Oru's line knows how many lie on the deck, each answer has its
-    // ending, the choice is kept in a save, and you end up free by the airlock
+    // how the first story ends (18zb): the hold's door opens unseen, Oru's line knows how many lie on the deck, each answer has its own
+    // way to the launch and way home, the choice is kept in a save, and Oru leads you on at once (no black screen)
     const hold = await ev(() => {
       const r = {},
         step = n => {
@@ -5808,9 +5808,9 @@ hide people
       S.armed = true;
       for (const [x, y] of [
         [6.3, 20.6],
-        [4.4, 21.8],
+        [5.3, 20.45],
       ]) {
-        Object.assign(P, { x, y, a: 2.3 });
+        Object.assign(P, { x, y, a: Math.PI });
         step(15);
       }
       r.gunDown = !S.armed && lifeOf("their-hold").state === "run";
@@ -5818,7 +5818,9 @@ hide people
       const live = ENEMIES;
       for (const e of live) e.dead = true;
       r.all = CHATS["hold-oru"]().text === H.all.replace("%", "Seven");
-      r.ends = ["both", "man", "box"].every(k => H.end[k].length === 3 && H.say[k]);
+      r.ends = ["both", "man", "box"].every(
+        k => lifeOf("hold-go-" + k) && lifeOf("launch-ride-" + k) && H.say[k] && AMBUSH_DATA.launch.home[k].text,
+      );
       for (const e of live) e.dead = false;
       const f = chatFind();
       chatStart(f);
@@ -5831,10 +5833,12 @@ hide people
       talkPick(0);
       r.chose = AMBU.fate === "man" && !TALK.p;
       r.saved = SAVERS.ambush.save().fate === "man";
-      step(Math.ceil((H.fade * 2 + H.line * 3 + H.card + 0.5) * 60));
-      r.over = AMBU.ended && AMBU.endT < 0 && INTRO.fade === 0 && P.x < 6 && P.y < 3 && !ENEMIES.length && holdDoor().hold === 0;
+      step(60);
+      const go = lifeOf("hold-go-man");
+      r.leads = LAU.st === "go" && go.state === "run" && go.t > 0.5 && lifeOf("their-hold").hidden && !(INTRO.fade > 0);
+      r.savedGo = SAVERS.ambush.save().launch === "go";
       emit("newgame");
-      r.fresh = !AMBU.fate && !AMBU.stage;
+      r.fresh = !AMBU.fate && !AMBU.stage && !LAU.st;
       useLevel("training");
       resetRoom(0);
       return r;
@@ -5843,6 +5847,63 @@ hide people
       "the raiders' hold: the door opens when no one hunts you, guns down, Oru counts the fallen, your choice is the ending",
       Object.values(hold).every(Boolean),
       hold,
+    );
+    // the way home in their launch (18zf), flown to its end: strap the package down, sit, let go of the clamps, their lamps go out, the
+    // patrol's light finds you and what is aboard answers it, the burn, the dock's light, the card, and your own room, paid
+    const home = await ev(() => {
+      const r = {},
+        step = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
+        },
+        until = (sec, f) => {
+          for (let i = 0; i < sec * 60 && !f(); i++) step(1);
+          return !!f();
+        },
+        stick = () => CUR.things.find(t => t.n === AMBUSH_DATA.launch.seat.n),
+        D = AMBUSH_DATA.launch;
+      let ended = 0;
+      on("story", d => d.at === "ended" && ended++);
+      ambushTry("launch");
+      step(5);
+      r.aboard = LAU.st === "board" && LAU.held && !!LEVEL.bridge && CUR.out === OUTB && SAVERS.ambush.save().launch === "board";
+      stick().f();
+      r.handsFull = LAU.st === "board";
+      Object.assign(P, { x: D.strap.x + 0.6, y: D.strap.y - 0.7, a: 2.3 });
+      step(3);
+      promptCB();
+      r.strapped = until(4, () => !LAU.held) && PROPS.includes(LAU.belt) && !HS.hold;
+      stick().f();
+      r.sits = MODE === "ship" && LAU.st === "seat" && lifeOf("launch-ride-both").state === "run";
+      step(70);
+      promptCB();
+      r.loose = until(3, () => LAU.st === "fly") && !BRG.held;
+      r.lampsOut = until(9, () => LAU.rows === D.rows.length) && !Object.keys(BIG.lit).length;
+      [SH.x, SH.y, SH.z] = toWorld(LAU.from, basis3(D.yaw, 0), [D.found + 1, 0, 0]);
+      step(2);
+      r.found = LAU.pat && LAU.pat.st === "ask" && LAU.pat.beam === 1;
+      r.answered = until(14, () => LAU.pat.st === "dark" && !LAU.pat.lit) && LAU.pat.beam === 0;
+      r.letGo = until(20, () => LAU.pat.st === "gone");
+      step(2);
+      promptCB();
+      r.burns = LANE.st === "burn" && !BIG.on;
+      r.arrives = until(24, () => LAU.st === "home");
+      keys.KeyW = true;
+      r.docks = until(30, () => LAU.st === "light");
+      keys.KeyW = false;
+      const cr = S.cr;
+      r.home = until(8, () => AMBU.ended) && LEVEL.id === D.home.level && MODE === "walk" && !BRG.on && S.cr === cr + D.home.both.pay;
+      r.once = ended === 1 && SAVERS.ambush.save().ended === true;
+      r.card = $("cutTitle").textContent === D.card;
+      r.free = until(9, () => !LAU.end) && $("cutTitle").style.display === "none" && INTRO.fade === 0;
+      emit("newgame");
+      useLevel("training");
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "the way home in their launch: strapped down, let go, lamps out, the patrol answered, the burn, her dock, home and paid",
+      Object.values(home).every(Boolean),
+      home,
     );
     // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)
     const sky = await ev(() => {
