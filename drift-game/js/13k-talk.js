@@ -165,7 +165,7 @@ function talkNode(p, node) {
     return {
       text:
         "Three more shifts and I've saved enough for a berth on the next hauler out. " +
-        (p.gift ? "Thanks to you, maybe two." : "Somewhere with a sky."),
+        (p.gift ? "Thanks to you, maybe two." : "Somewhere with a window."),
       opts: [
         S.cr >= 10 && [
           "Here, 10 power cells for the berth.",

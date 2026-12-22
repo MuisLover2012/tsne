@@ -210,7 +210,7 @@ function calmPerson(p, dt) {
     const sweep = k.act === "watch" ? 1 : k.act === "look" ? 0.4 : 0.15;
     turnTo(p, s.fa + Math.sin(TIME * 0.6 + p.sd) * sweep, 1.5, dt);
     // now and then a call out to the market (the vendor's wares, the warden's word, the citizen's mutter)
-    if ((p.callT -= dt) <= 0 && d < 8) {
+    if ((p.callT -= dt) <= 0 && d < 8 && !DEAL.id) {
       p.callT = 12 + Math.random() * 10;
       const c = p.calls || CALLS[p.role];
       bark(p, c[(Math.random() * c.length) | 0]);
