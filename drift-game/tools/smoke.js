@@ -8667,7 +8667,7 @@ hide people
       dealRush();
       talk("well-cook", ["Here. Two, from Pim."]);
       dealRush();
-      BK.took = questOf("bowls").out === "took" && S.cr === 8 && /nothing left/.test(talk("q-pim", [])[0]);
+      B.took = questOf("bowls").out === "took" && S.cr === 8 && /nothing left/.test(talk("q-pim", [])[0]);
       fresh();
       talk("well-cook", ["What boy?", "I'll pay his two."]);
       dealRush();
@@ -8696,7 +8696,7 @@ hide people
           talkPick(i);
           return true;
         },
-        room = () => {
+        enter = () => {
           seatDrop();
           SEAT.rise = null;
           emit("newgame");
@@ -8706,7 +8706,7 @@ hide people
           Object.assign(P, { x: 10.6, y: 7.9 });
         },
         toTable = () => {
-          room();
+          enter();
           if (!say("Deal me in.") || !until(() => DEAL.id === "walk_table")) return false;
           until(() => lifeOf("walk_table").t > 5);
           Object.assign(P, { x: 12.3, y: 7.3 });
@@ -8718,8 +8718,8 @@ hide people
         },
         press = t => DEALS[DEAL.id].asks.loop.find(q => q.t === t).on(),
         gateAt = name => DEAL.id && lifeOf(DEAL.id).gates.some(g => g.name === name && g.there && !g.open),
-        take = name => until(() => gateAt(name)) && lifeGo(DEAL.id, name),
-        first = () => toTable() && (press("Turn your card"), take("take-six")) && until(() => !DEAL.id) && S.cr === 10;
+        pass = name => until(() => gateAt(name)) && lifeGo(DEAL.id, name),
+        first = () => toTable() && (press("Turn your card"), pass("take-six")) && until(() => !DEAL.id) && S.cr === 10;
       const told = [],
         off = on("barman", d => told.push(d.how));
       C.lostAll =
@@ -8729,7 +8729,7 @@ hide people
         (press("Turn your card"), until(() => !DEAL.id)) &&
         say("All of it.") &&
         until(() => DEAL.id === "bcturnall") &&
-        (press("Turn your card"), take("take-one")) &&
+        (press("Turn your card"), pass("take-one")) &&
         until(() => !DEAL.id) &&
         questOf("cards").out === "lost" &&
         S.cr === 1;
@@ -8745,8 +8745,8 @@ hide people
         (press("Turn your card"), until(() => !DEAL.id)) &&
         say("All of it.") &&
         until(() => DEAL.id === "bcturnall") &&
-        (press("Look at his sleeve"), press("Use it (lift his wrist, take it)"), take("face")) &&
-        take("take-six") &&
+        (press("Look at his sleeve"), press("Use it (lift his wrist, take it)"), pass("face")) &&
+        pass("take-six") &&
         until(() => !DEAL.id) &&
         questOf("cards").out === "won" &&
         S.cr === 18;
@@ -8760,10 +8760,10 @@ hide people
         (emit("manready"), until(() => !DEAL.id)) &&
         !SEAT.on &&
         questOf("cards").out === "gun";
-      room();
+      enter();
       seatSit("chairD");
       C.waits = say("I'm waiting for someone.") && until(() => told.at(-1) === "wait", 40);
-      room();
+      enter();
       Object.assign(P, { x: 3, y: 6.5 });
       C.ignored = until(() => told.at(-1) === "wait", 95);
       C.loaded = toTable() && (applySave(saveData()), sim(0.5), !BAR.stage && !SEAT.on && !DEAL.id && P.x < 13 && S.cr === 8);
