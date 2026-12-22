@@ -301,6 +301,7 @@ const PS = 1.27,
   PCX = 16.5, // where the plan's middle (11.5, 11) lands in the grid; the head is moved by the same whole steps
   PCY = 19;
 // how high a standing person's neck (where the head starts) and the top of their head are, in the world
+const FLOOR_DROP = 19.5; // how far a body sitting on the deck sits below standing
 const PERCH_DROP = 2; // how far a body up on a bar stool sits below standing, in plan voxels (its seat is 0.28 high)
 const NECK_Z = 42 * PS * VS,
   TOP_Z = 51 * PS * VS;
@@ -484,7 +485,11 @@ function voxPerson(o, name, arms, head, rig) {
     Y = VY + 2 * GPY,
     raw = { X, Y, Z: VZ, g, px: GPX, py: GPY }; // raw: for menu renders (px, py: a posed body's wider grid)
   GPX = GPY = 0;
-  return vmodel(g, X, Y, VZ, VS, { raw, limbs }, UP, true, fine);
+  const m = vmodel(g, X, Y, VZ, VS, { raw, limbs }, UP, true, fine);
+  // a child (look.size): the same body drawn smaller about the feet. Everything measured from the model (hands, touches, what they
+  // hold, clipping) goes by its voxels' size, so it follows by itself
+  if (o.size) for (const q of [m, m.lo]) if (q) q.s *= o.size;
+  return m;
 }
 // drawing tools that take the body plan's numbers (x across, y forward, z up, as on the 24 x 22 x 54 plan) and draw
 // them PS times finer into the grid: the body's shapes stay smooth at the finer size
@@ -699,6 +704,11 @@ const POSES = {
   kickA: { legs: [[-1.2, 6.5, 7.5], [0.4, -0.5, 2.6]], sq: 0.6, bare: true },
   kickB: { legs: [[-0.4, 1.5, 2.6], [1.4, -3.5, 8]], sq: 0.6, bare: true },
   sag: { legs: [[-1.4, 5.5, 2.6], [1.2, 4, 2.6]], sq: 1.4, bare: true },
+  // sitting on the deck, the back against something, the knees up and the boots out in front (arms: ARM_POSES as for any body)
+  floor: { legs: [[-0.9, 9.5, 2.6], [1.1, 10.5, 2.6]], sq: FLOOR_DROP, sp: [-0.14, 0, 0], wide: true },
+  // getting up from there, and half up and down again: two moments between it and standing
+  floorhalf: { legs: [[-0.7, 6, 2.6], [0.8, 6.8, 2.6]], sq: FLOOR_DROP * 0.65, sp: [0.15, 0, 0], wide: true },
+  floorup: { legs: [[-0.3, 2.5, 2.6], [0.4, 3, 2.6]], sq: FLOOR_DROP * 0.3, sp: [0.3, 0, 0], wide: true },
 };
 // hanging on a wall (15e): the legs swing a little and the chest rises with a breath; the hands stay where they grip
 const HANG = [
@@ -1060,6 +1070,8 @@ const ARM_POSES = {
   explain: [[-6.8, 0, 33.5], [-7, 0, 27], [7, 1.5, 33.5], [5.6, 7, 34.5]],
   think: [[-6.4, 2.6, 33], [3.5, 4.6, 34.5], [5.5, 4, 35], [1.5, 5, 44]],
   sit: [[-6.6, 0.5, 31.5], [-4.2, 4.5, 24], [6.6, 0.5, 31.5], [4.2, 4.5, 24]],
+  // sitting on the deck (POSES.floor), the hands together low over the lap
+  lap: [[-7.4, 1.5, 31.5], [-3, 7, 28], [7.4, 1.5, 31.5], [3, 7, 28]],
   // at the bar (18n opening1), the heights for someone up on a stool (perch: the bar top is at 34 in their frame):
   // perch, hands resting on the thighs; bar, both forearms on the bar; slump, chin propped on the right hand, bored;
   // reachBar, both hands out to something on the bar; deal, the right hand out to shake on a deal

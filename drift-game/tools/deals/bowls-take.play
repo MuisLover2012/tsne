@@ -1,0 +1,42 @@
+# Pim opens his fist, you take the cells, pay Tamsa with them and eat the bowl (took)
+level well
+quest bowls 1
+run document.head.insertAdjacentHTML("beforeend","<style>#toast{display:none!important}</style>")
+at 10.05 9.25
+look pim.pm
+wait 0.5
+talk
+wait 4
+pick Give me two cells
+wait 3
+still hello
+look 9.3 9.1 0.1
+wait 6
+still fist
+do Take the cells
+wait 1.5
+look 9.22 9.08 0.2
+until over
+wait 1
+still after-take
+at 11.35 14.4
+look 11.47 15.2 0.45
+wait 1
+talk
+wait 3
+pick Here. Two, from Pim
+look 11.47 15.15 0.42
+wait 3
+still paid
+wait 4.5
+still bowl
+do Eat
+wait 3.5
+still ate
+look pim.pm
+wait 1.5
+still pim-looks
+until over
+wait 1
+look 11.47 15.1 0.42
+still left
