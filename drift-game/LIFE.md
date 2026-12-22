@@ -102,6 +102,11 @@ For someone who matters, the scene says what they do for each line of the talk. 
 - **Something changes hands in a talk:** the answer calls `handGive`, `handTake` or `handShow` (13x) and your own hands do it; the next line and the
   next part wait for the touch by themselves.
 
+- **A scene that goes round** (a loop without a gate) can have parts too: put them after its end, then a `part` with no name and `wait 0.05`. They are played
+  from wherever the loop is and it goes on from there; the jump is eased (`lifeHop`, 18wb), so begin a part in about the loop's own pose, in the same place.
+- `part NAME then OTHER`: it leaves them in the middle of something (a hand held out); the part OTHER goes on from there, whatever is said next.
+- **What you chose, played out** (cells paid, a gun taken, a card turned): a deal, `js/18wb-deals.js`; watch it with `tools/deal.js`.
+
 ## A thing you take yourself
 A gate named `take-ID` waits with someone holding out the thing `ID` of the cast (`hob hold cells offer`, then `34.60 gate take-cells`): in reach
 of it the prompt offers "Take ..." (`TAKE_WORDS`, 18v), your hand goes there (`handTake`), and the gate opens at the touch. Hide the thing 0.01 s

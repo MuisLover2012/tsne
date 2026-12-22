@@ -282,8 +282,9 @@ function stageCue(sc, c) {
     // gate NAME [for D]: a life scene's clock waits here (18v lifeGate) until the game opens it (lifeGo), or D s have passed
     st.gates.push({ t0, name: w[1], max: optsOf(w.slice(2), bad).for ?? 0, ln: c.ln });
   } else if (k === "part") {
-    // part [NAME]: from here to the next part is what they do for one line of a talk with you (18v lifePart); no name: the end of them
-    st.parts.push({ t0, name: w[1], ln: c.ln });
+    // part [NAME [then OTHER]]: from here to the next part is what they do for one line of a talk with you (18v lifePart); no name: the
+    // end of them. then: it leaves them in the middle of something (a hand held out), and the part OTHER, or one more, goes on from there
+    st.parts.push({ t0, name: w[1], then: w[2] === "then" ? w.slice(3).filter(q => q !== ",") : null, ln: c.ln });
   } else if (k === "lights") {
     // lights red|off|on [over D]: the lamps stutter and die, the red emergency light comes up (or back to normal)
     if (!["red", "off", "on"].includes(w[1])) bad("lights red, lights off or lights on");

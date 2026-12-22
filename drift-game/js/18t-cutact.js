@@ -23,6 +23,7 @@ const ACT = {
   rate: 30, // bodies are worked out this many times a second (their place and facing every frame)
   keep: 300, // models kept per person
   pose: 0.5, // seconds to ease into a pose
+  hop: 0.45, // seconds to ease from one scene, or one moment of it, to another (18wb lifeHop)
   kneel: 0.6, // seconds to go down on one knee, or get up again
   look: 0.45, // seconds to turn the head
   reach: 0.55, // seconds for a hand to reach what it touches
@@ -1285,8 +1286,22 @@ function actPose(sc, a, s, t, bare) {
     }
   }
   if (s.raw) Object.assign(rig, s.raw);
+  if (a.hop && !bare) rows = actHop(a, rows, head, rig);
   const B = actBuild(a, legs, rows, s.raw && s.raw.head ? s.raw.head : head, rig, !!rig.touch);
   return B && step && step.k ? { ...B, oz: B.oz - (STAIR.rise / 2) * step.k } : B; // on steps the body sits half a riser under the ramp: the lower foot on its tread
+}
+// someone whose scene jumped to another moment, or handed them over to another scene (18wb lifeHop): from the numbers they stood in then
+// (a.hop) to where they are now, in ACT.hop seconds. Changes head and rig, returns the arms
+function actHop(a, rows, head, rig) {
+  const { act: was, t0 } = a.hop,
+    k = smooth01((TIME - t0) / ACT.hop),
+    mix = (to, from) => to.forEach((v, i) => (to[i] = from[i] + (v - from[i]) * k));
+  if (k >= 1 || TIME < t0) return ((a.hop = null), rows);
+  mix(head, was.head);
+  for (const q of ["spine", "hip", "shrug"]) mix(rig[q], was.rig[q]);
+  rig.squat = (was.rig.squat || 0) + ((rig.squat || 0) - (was.rig.squat || 0)) * k;
+  if (k < 0.5) rig.hands = was.rig.hands;
+  return rows || was.rows ? mixArms(was.rows || ARM_POSES.down, rows || ARM_POSES.down, k) : rows;
 }
 // the model for these legs, arms, head and rig: kept by what it shows, the oldest dropped. Numbers are rounded to
 // what a voxel can show, so a body that barely moves isn't rebuilt
