@@ -1,0 +1,14 @@
+# Orrin's thirty, straight: ten put down on the bar, he drinks to you
+level dry-cell
+quest orrin 2
+cells 12
+at 6.25 6.05
+look 6.85 5.55 0.42 over 0.6
+wait 1.5
+talk bd
+pick He sent ten
+look 7.04 5.62 0.5 over 0.8
+wait 4
+look 6.85 5.55 0.55 over 1.2
+until over
+wait 1.5

@@ -1,0 +1,17 @@
+# Orrin's thirty, tipoff: five for never being found, and he is gone up the stair
+level well
+quest orrin 1
+cells 7
+at 20.4 10.25
+look dace.dc over 0.6
+wait 1.5
+talk dc
+pick Pay, he says
+pick Five. I never
+do Take the cells
+wait 1
+look dace.dc over 0.8
+wait 8
+wait 8
+until over
+wait 2

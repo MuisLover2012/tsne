@@ -39,7 +39,15 @@ function dealHookDoor() {
 function dealPlay(id) {
   dealHookDoor();
   const L = lifeOf(id),
-    was = DEAL.id && lifeOf(DEAL.id);
+    old = DEAL.id && DEALS[DEAL.id],
+    from = [].concat(DEALS[id].from);
+  let was = DEAL.id && lifeOf(DEAL.id);
+  // someone else's still waits: what was agreed there is done, and they go back to what they were doing
+  if (was && from.length && !from.some(q => [].concat(old.from).includes(q))) {
+    dealRush();
+    dealBack(was, old);
+    was = null;
+  }
   if (DEAL.id && !was) dealRush();
   Object.assign(DEAL, { id, did: [] });
   if (!L) return dealRush();
@@ -83,15 +91,19 @@ on("lifedone", d => {
   const L = lifeOf(d.name),
     D = DEALS[d.name];
   DEAL.id = null;
-  L.hidden = true;
   if (D.done) D.done();
+  dealBack(L, D);
+});
+// the deal's scene `L` goes, and the looped scenes it stood in for start over
+function dealBack(L, D) {
+  L.hidden = true;
   for (const F of dealFrom(D)) {
     if (!lifeWhen(F)) continue;
     F.hidden = false;
     F.t = 0;
     lifeHop(L, F);
   }
-});
+}
 // the gate the deal waits at
 function dealGate() {
   const L = DEAL.id && lifeOf(DEAL.id),

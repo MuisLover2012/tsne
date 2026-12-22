@@ -93,13 +93,69 @@ ${talkLines(
   8,
 )}
 `);
-  // Dace by the parts shop, keeping an eye on the bar door (Orrin's thirty)
+  // Dace by the parts shop, keeping an eye on the bar door (Orrin's thirty). The parts after the loop: `near` (you are close), and
+  // one for each line of his talk (content/quests/intro-side.js); what comes of it is in content/life/side-orrin.js
   addLifeScene(`
 scene dace "Dace keeps his head down"
 cast dc = ${look.dace} at 21.3 10.2 face W name "Dace" voice low pose cross chat q-dace
 0     dc feel wary .7
-${talkLines(6, [["dc", "...Don't look at me."]], 8)}
+0     dc look at 16.0 2.3 0.7 over .6
+6     say dc "...Don't look at me." for 2
+9     dc glance at 14.0 10.0 0.6 for 1.2
+14.0  part near
+14.0  dc look at you over .6
+14.5  dc lean back .5 over .7
+15.6  part hello
+15.6  dc look at you over .2
+15.6  dc lean back .5 over .2
+16.2  dc react scoff
+17.0  dc lean straight over .8
+17.0  dc look free over .5
+18.0  part thirty
+18.0  dc look at you over .3
+18.6  dc react sigh
+19.8  dc react shake
+21.0  dc look at 21.0 8.0 0.4 over .6
+21.0  dc touch R dc.chest flat over .6
+22.6  dc release R over .6
+22.8  dc look free over .7
+24.0  dc react nod
+24.8  part what
+24.8  dc look at you over .2
+24.9  dc react startle
+25.2  dc pose shrug
+25.4  dc lean in .7 over .4
+26.6  dc pose idle
+26.8  dc lean straight over .6
+27.0  dc look at 16.0 2.3 0.7 over .5
+28.4  dc look free over .4
+28.6  dc lean in .5 over .6
+29.6  dc pose deal
+31.2  dc pose cross
+31.2  dc lean straight over .6
+31.4  part fine
+31.4  dc look at you over .2
+31.5  dc react sigh
+33.0  dc look down over .6
+34.0  dc look free over .6
+35.0  part goon
+35.0  dc look at you over .2
+35.6  dc react nod
+36.0  dc glance at 16.0 2.3 0.7 for 1.1
+37.6  part wait
+37.6  dc glance at 16.0 2.3 0.7 for 1.2
+39.2  part
+39.2  wait 0.05
 `);
+  // he only looks at you once you are close: then his weight goes to his back foot
+  on("tick", () => {
+    const L = LEVEL.id === "well" && lifeOf("dace");
+    if (!L || L.hidden || L.state !== "run" || TALK.p) return;
+    const d = Math.hypot(P.x - 21.3, P.y - 10.2),
+      now = (L.next ? L.next.part : L.part) || null;
+    if (d < 2.4 && !now) lifePart(L, "near");
+    else if (d > 3 && now && now.name === "near") lifePart(L, null);
+  });
   // Pim crouched by the pillar with an empty bowl (the noodle cook's two bowls)
   addLifeScene(`
 scene pim "Pim with an empty bowl"
@@ -137,7 +193,7 @@ ${talkLines(8, [["pm", "...Still hungry."]], 8)}
     { scene: "cloaktalk", near: [13.1, 4.6, 9], loop: true },
     { scene: "berthsold", near: [24.3, 19.8, 8], loop: true },
     { scene: "rumour", near: [18, 9.3, 8], loop: true },
-    { scene: "dace", always: true, loop: true },
+    { scene: "dace", always: true, loop: true, when: () => typeof questOf !== "function" || questOf("orrin").out !== "tipoff" },
     { scene: "pim", always: true, loop: true },
   ]);
 })();

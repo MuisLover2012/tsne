@@ -8489,27 +8489,32 @@ hide people
       introGo("dry-cell");
       // Orrin: carry his word to Dace, bring Dace's ten back: three ways to end it
       const O = R.orrin;
-      O.start =
-        /Two for your legs/.test(talk("dc-drinker", ["What turn?", "I'll tell him."]).pop()) &&
-        questOf("orrin").at === 1 &&
-        S.cr === 10;
+      // (the deal is in the room: it takes its time, so it is rushed here; "orrin's deals" below plays them by hand)
+      const orrin = (id, picks) => {
+        const said = talk(id, picks);
+        if (DEAL.id) dealRush();
+        for (const L of LIFE.list) if (L.event) L.hidden = true;
+        return said;
+      };
+      orrin("dc-drinker", ["What turn?", "I'll tell him."]);
+      O.start = questOf("orrin").at === 1 && S.cr === 10;
       O.inLog = QUEST_LOG.some(q => q.side && q.n === "Orrin's thirty");
       introGo("well");
       O.daceMarked = !!lifeSpot("dace", "dc");
-      talk("q-dace", ["Orrin. He wants his thirty.", "I'll take it to him."]);
+      orrin("q-dace", ["Orrin. He wants his thirty.", "I'll take it to him."]);
       O.ten = questOf("orrin").at === 2 && S.cr === 20;
       introGo("dry-cell");
       [P.x, P.y] = [6, 3.5];
-      talk("dc-drinker", ["He sent ten. Here."]);
+      orrin("dc-drinker", ["He sent ten. Here."]);
       O.straight = questOf("orrin").out === "straight" && S.cr === 10 && /Straight runner/.test(talk("dc-drinker", [])[0]);
       fresh();
-      talk("dc-drinker", ["What turn?", "I'll tell him."]);
-      talk("q-dace", ["Orrin. He wants his thirty.", "I'll take it to him."]);
-      talk("dc-drinker", ["He says he's broke. Nothing."]);
+      orrin("dc-drinker", ["What turn?", "I'll tell him."]);
+      orrin("q-dace", ["Orrin. He wants his thirty.", "I'll take it to him."]);
+      orrin("dc-drinker", ["He says he's broke. Nothing."]);
       O.pocket = questOf("orrin").out === "pocket" && S.cr === 20;
       fresh();
-      talk("dc-drinker", ["What turn?", "I'll tell him."]);
-      talk("q-dace", ["Pay, he says, or he tells the collectors about the cargo straps.", "Five. I never found you."]);
+      orrin("dc-drinker", ["What turn?", "I'll tell him."]);
+      orrin("q-dace", ["Pay, he says, or he tells the collectors about the cargo straps.", "Five. I never found you."]);
       O.tipoff = questOf("orrin").out === "tipoff" && S.cr === 15 && /Someone warned him/.test(talk("dc-drinker", [])[0]);
       introGo("well");
       O.daceGone = lifeOf("dace").hidden;
@@ -8590,6 +8595,55 @@ hide people
       ["talk", "overheard talk: new conversations in Berth Row, the Well and the Dry Cell, looping, checked"],
     ])
       check("intro: " + what, Object.values(side[k]).every(Boolean), side[k]);
+    const orrinDeals = await iv(() => {
+      const R = {};
+      // play one to its end: your hands do each gate when it offers or asks
+      const play = (id, x, y) => {
+        Object.assign(P, { x, y, vx: 0, vy: 0 });
+        dealPlay(id);
+        for (let i = 0; i < 400 && DEAL.id; i++)
+          sim(0.25, () => {
+            const W = dealGate();
+            if (!W) return;
+            const at = dealAt(W.L, W.D.asks[W.g.name] ? W.D.asks[W.g.name][0].at : W.g.name.split("-")[1]);
+            P.a = Math.atan2(at[1] - P.y, at[0] - P.x);
+            P.pitch = 0;
+            MODES.walk.draw(1 / 60); // (your eye's place, which asks are aimed from, is set as the frame is drawn)
+            if (promptCB && /^Take/.test(PROMPT_ASK.t)) promptCB();
+          });
+        return !DEAL.id;
+      };
+      introHalt();
+      Object.assign(INTRO, { on: true, step: 3, met: false, docks: 0 });
+      for (const [lv, ids, x, y] of [
+        ["dry-cell", ["orrintwo", "orrinten", "orrinbroke"], 6.4, 6.1],
+        ["well", ["daceten", "dacefive"], 20.5, 10.25],
+      ]) {
+        introGo(lv);
+        for (const id of ids) {
+          for (const k in QS) delete QS[k];
+          S.cr = 20;
+          const clean = !cutCheck(id, undefined, lifeOf(id).sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length;
+          R[id] = { clean, done: play(id, x, y), cr: S.cr, q: questOf("orrin").out || questOf("orrin").at };
+        }
+      }
+      for (const k in QS) delete QS[k];
+      questLog();
+      return R;
+    });
+    check(
+      "intro: Orrin's thirty is played out: its deals are in their rooms, clean, and end by hand with the right cells and step",
+      Object.values(orrinDeals).every(d => d.clean && d.done) &&
+        orrinDeals.orrintwo.cr === 22 &&
+        orrinDeals.orrintwo.q === 1 &&
+        orrinDeals.orrinten.cr === 10 &&
+        orrinDeals.orrinten.q === "straight" &&
+        orrinDeals.daceten.cr === 30 &&
+        orrinDeals.daceten.q === 2 &&
+        orrinDeals.dacefive.cr === 25 &&
+        orrinDeals.dacefive.q === "tipoff",
+      orrinDeals,
+    );
     const looks = await iv(() => {
       const r = {},
         w = LEVELS["berth-row"].people.find(p => p.id === "hob").wear;
