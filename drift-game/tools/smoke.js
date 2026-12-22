@@ -10628,6 +10628,8 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       promptCB();
       keys.KeyE = true;
       r.pulls = run(1) && CROSS.pulled > 0.2 && HS.hold !== null && !S.armed;
+      // your hands are on two posts of the glass, the inner one higher
+      r.posts = Math.abs(crossFrameAt(-1)[2] - crossFrameAt(1)[2]) > 0.1;
       keys.KeyE = false;
       r.lets = run(0.1) && !CROSS.pull && !HS.hold;
       put(wx, wy, -0.5);
@@ -10637,6 +10639,9 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.free =
         run(4, () => CROSS.helped) && run(0.3) && lifeOf("deck-wreck").part.name === "free" && saveData().parts.crossing.helped;
       keys.KeyE = false;
+      // he is hauled out of the glass and laid on the deck, drawn all the way
+      const hauled = () => actorAt(lifeOf("deck-wreck").sc, "pilot", lifeOf("deck-wreck").t);
+      r.out = [0.6, 0.9, 1, 1.5].every(s => run(s) && (MODES.walk.draw(1 / 60), !!hauled().body)) && hauled().hz < 0.15;
       put(107, 31);
       r.held =
         run(C.door.shut) &&
