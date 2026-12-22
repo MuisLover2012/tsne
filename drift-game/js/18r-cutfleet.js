@@ -532,7 +532,7 @@ function drawConcord(sc, t, light, halos) {
   if (!C) return;
   const s = drawSphere(C);
   for (const g of CONCORD_RINGS) drawConcordRing(C, g, t);
-  const D = norm3([-0.35, -0.93, -0.1]);
+  const D = norm3(sc.concord.dock || [-0.35, -0.93, -0.1]); // (which way its dock's arm points)
   if (s && s.rp < 24) return void halos.push(concordGlow(sc, s)); // too far to make out its dock
   if (!sc.dockM || sc.dockM.R !== C.r) sc.dockM = { ...dockModel(C.r), R: C.r };
   drawModel(

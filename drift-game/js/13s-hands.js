@@ -235,6 +235,20 @@ const HELD = {
         }
     },
   ],
+  // the brown package, a forearm long (04-props `package`): cloth, one strap of pale cord, a red seal
+  package: [
+    [28, 42, 18],
+    set => {
+      set(0, 27, 0, 41, 0, 17, 3);
+      for (const x of [0, 27]) for (const y of [0, 41]) set(x, x, y, y, 0, 17, -1);
+      set(0, 27, 0, 41, 0, 3, 15);
+      set(0, 27, 24, 28, 0, 17, 13);
+      set(9, 17, 23, 29, 17, 17, 2);
+    },
+    null,
+    0,
+    3.6, // (its cloth is dark brown: drawn this much darker, as 04-props does)
+  ],
   // the roll of bandage cloth
   roll: [
     [6, 5, 5],
@@ -268,6 +282,7 @@ function heldThing(name) {
   const [size, build] = HELD[name] || HELD.can,
     m = handCached("held:" + name, ...size, build);
   m.pivot = [size[0] / 2, size[1] / 2, size[2] / 2];
+  m.dk = (HELD[name] || [])[4] || 0;
   return m;
 }
 // per gun model, what the hands need of it (made on first use, kept on it): the gun without its magazine and with your
@@ -551,6 +566,12 @@ const HANDS = {
     L: [[0, "deck", null, [0.12, 0.5, 0.35], "fist"]],
     R: [[0, "deck", null, [-0.12, 0.5, -0.35], "fist"]],
   },
+  // a parcel carried in both hands in front of you, low (HS.hold, 18zf)
+  parcel: {
+    loop: true,
+    L: [[0, "eye", [112, -26, -44], [0.35, 0.25, -0.5], "open"]],
+    R: [[0, "eye", [110, 8, -40], [-0.3, 0.1, 0.3], "open", "package"]],
+  },
   // sprinting with empty hands: the fists pump at the lower edges (the key's place swings in handsPose)
   run: {
     loop: true,
@@ -771,7 +792,7 @@ function drawHeld(m, at, A, l) {
       up = n[2] / len;
     shades.push(up > 0.5 ? -0.3 : up < -0.5 ? 1.25 : 0.32 + ((n[0] * 0.55 + n[1] * 0.83) / len) * 0.62);
   }
-  fillFaces(m.faces, N, shades, l);
+  fillFaces(m.faces, N, shades, l + (m.dk || 0));
 }
 const QUAD = [
   [0, 0, 0],

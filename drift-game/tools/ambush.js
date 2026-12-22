@@ -397,7 +397,7 @@ const SHOTS = process.argv.includes("--shots");
     Object.assign(P, { x: 4.4, y: 21.8 });
     run(4);
   });
-  check("the choice: the ending's words, then the card", await ev(() => AMBU.endT > 0 && $("cutTitle").style.display === "flex"));
+  check("the choice: Oru goes ahead to their launch", await ev(() => LAU.st === "go" && lifeOf("hold-go-both").state === "run"));
   check("no page errors", !errs.length, errs.slice(0, 3));
   await b.close();
   console.log(fails ? fails + " FAILED" : "PASS");

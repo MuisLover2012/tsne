@@ -9,7 +9,9 @@
 // then none; the drive lets go and what waits there is ahead of you. Nothing here knows the fight itself.
 // A lane is { holdfast: { at, yaw, len, seed, open: [out, half, foot, head, deep] of the hole her berth stands in },
 //             buoys: { from, step, spread, dead, mid: [y, z] of the lane's middle },
-//             burn: { from: how far out you may light it (x), to: where it ends (x), dist, speed, left, passed, lit, n } }
+//             burn: { from: how far out you may light it (x), to: where it ends (x), dist, speed, left, passed, lit, n,
+//                     near: [a, b] how many times bigger the Concord looks at its start and its end }, ask: a story's own prompts (burnPrompt) }
+// A lane with no holdfast (null) begins in the open.
 // Things of the lane are placed in its own measure: LANE.off is how much further you have come than her place in space says
 const LANE = {
   on: false,
@@ -275,11 +277,13 @@ function laneStart() {
     side: [0, 0],
     left: D ? D.burn.left : 0,
   });
-  if (D && (!LANE.M || LANE.src !== D)) Object.assign(LANE, { M: holdModel(D.holdfast), src: D });
+  if (D && (!LANE.M || LANE.src !== D)) Object.assign(LANE, { M: D.holdfast ? holdModel(D.holdfast) : NO_HOLD, src: D });
 }
 // clear of the Holdfast, by hand among the lamps: the prompt that lights the long burn (updFlight); true when it shows
 function burnPrompt(key) {
-  const D = laneOf();
+  const D = laneOf(),
+    own = LANE.on && D && D.ask && D.ask(); // (a story's own prompts on the way: [what, what it does], or true for none now)
+  if (own) return (own === true ? setPrompt(null) : setPrompt(own[0], own[1], key), true);
   if (!LANE.on || !D || LANE.st !== "lane" || SH.x < D.burn.from || BTH.st === "free") return false;
   setPrompt(D.burn.n, burnStart, key);
   return true;
@@ -354,30 +358,38 @@ function burnEnd() {
   sfx("hiss", 0.7);
   emit("lane", { st: "done" });
 }
-// how much further ahead than their own place the things at the end of the lane are (Infinity: not in sight yet)
+// how much further ahead than their own place the things at the end of the lane are (Infinity: not in sight yet; 0: right here, also
+// where a lane begins in the open, with no Holdfast)
 const laneAhead = () =>
-  !LANE.on || LANE.st === "done" ? 0 : LANE.st === "burn" && LANE.ahead < LANE.gone ? LANE.ahead : Infinity;
+  !LANE.on || LANE.st === "done" || (LANE.st === "lane" && !laneOf().holdfast)
+    ? 0
+    : LANE.st === "burn" && LANE.ahead < LANE.gone
+      ? LANE.ahead
+      : Infinity;
 // the sky for this moment of the lane: the Concord's size, how far the ships of the fleet have slid past, and how thin they have
 // become (`empty` of its burn: from which share of the way to which; past it you are alone out there, as long as a big ship is, 17s)
 function laneSky() {
   if (!LANE.on) return BIG.on ? DARK_SKY : LANE_SKY;
   const D = laneOf(),
     k = D ? LANE.s / D.burn.dist : 1,
-    E = D && D.burn.empty;
+    E = D && D.burn.empty,
+    N = D && D.burn.near; // [at its start, at its end]: how many times bigger the Concord looks, as something you come nearer to does
   return {
-    near: Math.round((LANE.near + (1 - LANE.near) * k) * 50) / 50,
+    near: N ? N[0] / (1 - k * (1 - N[0] / N[1])) : Math.round((LANE.near + (1 - LANE.near) * k) * 50) / 50,
     slide: LANE.off * LANE.fleet,
     thin: E ? clamp((k - E[0]) / (E[1] - E[0]), 0, 1) : 0,
   };
 }
 const LANE_SKY = { near: 1, slide: 0, thin: 0 },
   DARK_SKY = { ...LANE_SKY, thin: 1 };
-// where the Holdfast lies now (it slides astern on the long burn), and how it is turned
-const holdPlace = () => {
-    const at = laneOf().holdfast.at;
+// where the Holdfast lies now (it slides astern on the long burn), and how it is turned; a lane that begins in the open has none: a speck
+// far out of the way
+const NO_HOLD = { at: [-1e6, 0, 0], yaw: 0, boxes: [[0, 0, 0, 0, 0, 0, 0]] },
+  holdPlace = () => {
+    const at = (laneOf().holdfast || NO_HOLD).at;
     return [at[0] - LANE.off, at[1], at[2]];
   },
-  holdBasis = () => basis3(laneOf().holdfast.yaw, 0);
+  holdBasis = () => basis3((laneOf().holdfast || NO_HOLD).yaw, 0);
 // the Holdfast, the buoys and their lamps; returns glows for the bloom
 function laneDraw() {
   const D = laneOf(),
@@ -386,8 +398,9 @@ function laneDraw() {
   const H = D.holdfast,
     c = holdPlace(),
     far = Math.hypot(c[0] - EC.x, c[1] - EC.y, c[2] - EC.z);
-  if (far < LANE.gone && inView(c, H.len * 0.6))
+  if (H && far < LANE.gone && inView(c, H.len * 0.6))
     drawModel(LANE.M, c, holdBasis(), { dark: LANE.look.dark + far / LANE.gone, time: TIME });
+  emit("lanedraw", { halos }); // whatever else a story has out here (18zf)
   // the buoys, every `step` along the lane: lit ones, then dead ones, then none
   const N = D.burn,
     Y = D.buoys,
