@@ -67,6 +67,7 @@ function introHud(dt) {
 // messages time out and the red hit flash fades (every mode calls this once a frame)
 function fadeUi(dt) {
   sayTick(); // captions (09b)
+  emit("ui", { dt }); // systems with things on the screen keep their clocks here (18yb quest cards)
   if (toastT > 0) {
     toastT -= dt;
     if (toastT <= 0) $("toast").style.display = "none";

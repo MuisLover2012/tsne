@@ -230,6 +230,7 @@ else if (!location.hash && !navigator.webdriver && !RESUMED) {
   startPickShow();
 }
 if (location.hash.startsWith("#ambush")) ambushTry(location.hash.split("=")[1]); // the ambush after the intro, or one part of it (18z)
+if (location.hash === "#cards") qcDemo(); // the quest cards one after another on the training deck (18yb)
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
 // index.html#cut=NAME (or #cut=NAME&t=4 to start four seconds in) plays a cutscene straight away (18m)
 const CUT_HASH = location.hash.match(/cut=([\w-]+)(?:&t=([\d.]+))?/);
