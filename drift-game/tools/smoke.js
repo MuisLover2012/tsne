@@ -10576,6 +10576,8 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       promptCB();
       r.wave = CROSS.waved && is("walk", 3) && !HOSTILE;
       put(24, 33.4);
+      // a sled of crates over the middle way: its crew stops for you, and goes on
+      r.sled = run(2, () => CROSS.sled === 1) && lifeOf("sled-over").state === "run" && run(7) && lifeOf("sled-over").t > 5.5;
       r.found = is("found", 40) && CROSS.hit > 0 && P.disguise.blown && S.armed;
       applySave(saveData());
       r.saved = CROSS.st === "found" && Math.hypot(P.x - C.again.found[0], P.y - C.again.found[1]) < 0.1;
@@ -10583,8 +10585,28 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.hail = is("hail", 15) && is("battle", 9) && !HOSTILE && FLICKER.deck(TIME + 6, 70) === 0;
       playerDown();
       r.again = run(9, () => !(P.down > 0) && CROSS.st === "battle" && Math.abs(P.x - C.again.battle[0]) < 1);
+      // the one at the wreck: hold E beside them, the pilot comes out, and nobody shuts the airlock on you; saved. Then as if you had walked on
+      const W = C.wreck,
+        [wx, wy] = (run(20, () => crossWreckOn()), crossWreckAt([W.stand[0] - 0.9, W.stand[1] + 0.5]));
+      put(wx, wy, -0.5);
+      r.asks = run(3, () => promptCB && $("prompt").textContent.includes(W.n)) && !CROSS.helped;
+      promptCB();
+      keys.KeyE = true;
+      r.pulls = run(1) && CROSS.pulled > 0.2 && HS.hold !== null && !S.armed;
+      keys.KeyE = false;
+      r.lets = run(0.1) && !CROSS.pull && !HS.hold;
+      put(wx, wy, -0.5);
+      run(0.2);
+      promptCB();
+      keys.KeyE = true;
+      r.free = run(4, () => CROSS.helped) && run(0.3) && lifeOf("deck-wreck").part.name === "free" && saveData().parts.crossing.helped;
+      keys.KeyE = false;
+      put(107, 31);
+      r.held =
+        run(C.door.shut) && CROSS.st === "battle" && !solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5) && lifeOf("deck-held").t > 4;
+      CROSS.helped = false;
       put(106, 30.5);
-      r.shut = is("shut", 9) && run(2) && solid(C.door.cell[0] + 0.5, C.door.at[1]);
+      r.shut = is("shut", 9) && run(2) && solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5);
       put(...C.door.at);
       promptCB();
       keys.KeyE = true;
@@ -10598,6 +10620,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       keys.KeyW = true;
       r.in = run(9, () => LEVEL.id === AMBUSH_DATA.deck.level) && AMBU.stage === 4 && !HD.on;
       keys.KeyW = false;
+      r.thuds = run(4, () => CROSS.thud > TIME + 2) && AMB < LEVEL.amb; // the fight goes on over your head
       return r;
     });
     check(

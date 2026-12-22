@@ -147,7 +147,7 @@
   for (const [x, y, z] of AMBUSH_DATA.cross.beams.at) lamp(x - 0.4, y, z, COLD, 1.6, 7, { fl: "hunt" }); // the tower's searchlights
   lamp(110.6, HER[1], 1.6, COLD, 1.5, 5.5);
   lamp(113.6, HER[1], 1.1, COLD, 1.1, 3); // inside their lock
-  lamp(HATCH[0] + 0.5, HATCH[1] + 2.6, LOCK + 1, [255, 150, 92], 3.4, 5); // and the emergency lamp on the back wall of yours
+  lamp(HATCH[0] + 0.5, HATCH[1] + 2.55, 0.86, [255, 158, 92], 3.1, 4.6, { fl: "lock" }); // the emergency lamp on the back wall of yours (18ze)
   // what she stands in and hangs from: cradles under her, clamps at her tail, hoses; the work lamps on her
   for (const [x, y, , m, fa] of STANDS) put(m, x, y, fa, -1.5); // (from the top of its cell)
   put("b4Hose", 30.5, 34.4, 0.4);
@@ -158,7 +158,7 @@
   };
   flood(37.2, 24.2, 2.7);
   flood(37.2, 36.8, -2.7);
-  flood(25.4, 15.2, 2.9);
+  flood(21.8, 16.6, -2.43); // (at the cutters, its back to your hatch: they stand dark before what they cut)
   flood(9.5, 22.4, 0.9);
   // the leaf of their airlock: a thick plate with ribs and a small dark pane; and the wheel on its housing that you wind it open by
   const LEAF = [
@@ -182,6 +182,75 @@
       [-0.02, 0.1, -0.026, 0.026, -0.026, 0.026, 13],
       [-0.01, 0.006, -WH.r, WH.r, -0.012, 0.012, 3],
       [-0.01, 0.006, -0.012, 0.012, -WH.r, WH.r, 3],
+    ];
+  // a ring of boxes standing across the way you look, round x, z: r wide, from y0 to y1 deep
+  const ring = (x, z, r, y0, y1, w, c, n = 14) =>
+    [...Array(n)].map((_, i) => {
+      const a = (i / n) * Math.PI * 2,
+        u = x + Math.cos(a) * r,
+        v = z + Math.sin(a) * r;
+      return [u - w, u + w, y0, y1, v - w, v + w, c];
+    });
+  // your own lock from the inside (from the middle of the hatch's sill: x along it, y in from the leaf, z up). What is on the leaf goes with it:
+  // ribs, a worn edge, the hand wheel, and a small pane with their work lamps in it
+  const LEAFIN = [
+      [-0.49, 0.49, 0, 0.012, 0.02, 1.08, 14, "plate", 0.6],
+      ...[-0.4, 0.33].map(x => [x, x + 0.07, 0, 0.055, 0.03, 1.07, 13, "plate", 0.6]),
+      ...[0.1, 0.52, 0.95].map(z => [-0.33, 0.33, 0, 0.04, z, z + 0.055, 13, "plate", 0.6]),
+      [-0.49, -0.42, 0.012, 0.03, 0.02, 1.08, 4, "hazard", 0.5],
+      [0.42, 0.49, 0.012, 0.03, 0.02, 1.08, 4, "hazard", 0.5],
+      // the pane, its frame and four bolts
+      [-0.19, 0.19, 0.012, 0.05, 0.64, 0.9, 15],
+      [-0.13, 0.13, 0.05, 0.053, 0.69, 0.85, 8],
+      [-0.13, 0.02, 0.053, 0.055, 0.69, 0.725, 9],
+      [0.05, 0.075, 0.053, 0.056, 0.76, 0.78, 28],
+      [-0.075, -0.06, 0.053, 0.056, 0.775, 0.788, 20],
+      [-0.03, -0.018, 0.053, 0.056, 0.8, 0.81, 20],
+      ...[-0.165, 0.165].flatMap(x => [0.665, 0.875].map(z => [x - 0.012, x + 0.012, 0.05, 0.062, z - 0.012, z + 0.012, 13])),
+      // the wheel, on its housing
+      [-0.07, 0.07, 0.012, 0.055, 0.29, 0.43, 15],
+      [-0.022, 0.022, 0.055, 0.095, 0.338, 0.382, 13],
+      ...ring(0, 0.36, 0.125, 0.075, 0.095, 0.017, 3),
+      [-0.12, 0.12, 0.079, 0.091, 0.352, 0.368, 3],
+      [-0.008, 0.008, 0.079, 0.091, 0.24, 0.48, 3],
+      // a plate with what is left of its paint, a grab bar
+      [0.12, 0.31, 0.012, 0.018, 0.24, 0.42, 2],
+      [0.14, 0.24, 0.018, 0.02, 0.3, 0.36, 3],
+      [-0.29, -0.265, 0.04, 0.075, 0.2, 0.48, 4],
+    ],
+    // and the lock round you: a rail and the hoses on one side, bottles and the works of the hatch on the other, a tray of cables overhead
+    LOCKIN = [
+      [-0.47, -0.445, 0.5, 2.3, 0.44, 0.468, 4],
+      ...[0.55, 1.35, 2.2].map(y => [-0.5, -0.445, y, y + 0.03, 0.43, 0.478, 13]),
+      [-0.5, -0.462, 0.6, 0.64, 0.5, 1.1, 2],
+      [-0.5, -0.47, 0.67, 0.7, 0.5, 1.1, 13],
+      [-0.5, -0.455, 0.58, 0.72, 0.62, 0.66, 15],
+      [-0.5, -0.4, 1.75, 2.42, 0.01, 0.4, 15, "plate", 0.6],
+      [-0.4, -0.39, 1.78, 2.07, 0.04, 0.37, 14, "plate", 0.6],
+      [-0.4, -0.39, 2.1, 2.39, 0.04, 0.37, 14, "plate", 0.6],
+      [-0.5, -0.41, 1.75, 2.42, 0.55, 0.57, 14],
+      // the hatch's works: a box with two small lights, its pipes, a lever
+      [0.44, 0.5, 0.34, 0.62, 0.5, 0.82, 14, "plate", 0.5],
+      [0.432, 0.44, 0.4, 0.44, 0.7, 0.74, 20],
+      [0.434, 0.44, 0.48, 0.52, 0.7, 0.74, 2],
+      [0.42, 0.44, 0.53, 0.56, 0.54, 0.66, 3],
+      [0.465, 0.5, 0.45, 0.485, 0.82, 1.1, 13],
+      [0.465, 0.5, 0.52, 0.555, 0.02, 0.5, 13],
+      // two bottles in their rack
+      ...[1.05, 1.24].flatMap((y, i) => [
+        [0.39, 0.5, y, y + 0.12, 0.05, 0.52, i ? 13 : 7],
+        [0.415, 0.475, y + 0.03, y + 0.09, 0.52, 0.57, 15],
+        [0.385, 0.39, y, y + 0.12, 0.36, 0.4, 4],
+      ]),
+      [0.38, 0.5, 1.02, 1.39, 0.2, 0.225, 15],
+      [0.38, 0.5, 1.02, 1.39, 0.01, 0.05, 15],
+      [0.455, 0.5, 1.6, 2.35, 0.44, 0.468, 4],
+      // overhead and underfoot
+      [-0.16, 0.16, 0.2, 2.45, 1.05, 1.1, 15, "plate", 0.6],
+      [-0.1, -0.075, 0.2, 2.45, 1.03, 1.05, 2],
+      [-0.05, -0.03, 0.2, 2.45, 1.035, 1.05, 13],
+      [0.04, 0.07, 0.2, 2.45, 1.03, 1.05, 4],
+      [-0.42, 0.42, 0.1, 0.18, 0, 0.007, 4, "hazard", 0.5],
     ];
   addLevel({
     id: "their-deck",
@@ -227,6 +296,8 @@
         { kit: "cargo", a: { blocks: [...CARGO, ...ROWS], base: DECK, h: BOX }, at: [0, 0, 0], room: true },
         { near: "runner", less: "hatch", at: [HER[0], HER[1], Z(REST[2])], room: true, torn: true },
         { near: "runner", only: "hatch", at: [HER[0], HER[1], Z(REST[2])], room: true, torn: true, move: { key: "hatch", by: [0, 0.2, 0], then: [-1.04, 0, 0] } }, // prettier-ignore
+        { boxes: LEAFIN, at: [HATCH[0] + 0.5, HATCH[1] + 0.5, LOCK], room: true, live: true, gain: 1.5, move: { key: "hatch", by: [0, 0.2, 0], then: [-1.04, 0, 0] } }, // prettier-ignore
+        { boxes: LOCKIN, at: [HATCH[0] + 0.5, HATCH[1] + 0.5, LOCK], room: true, live: true, gain: 1.5 },
         // the tower's front, round their airlock
         { kit: "towerfront", a: { half: 33.75, high: Z(11) - DECK, slit: [24, 27.75], w: 26.25, door: [0.5, 1.25, 2.6] }, at: [FACE, HER[1], DECK], room: true }, // prettier-ignore
         {

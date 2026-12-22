@@ -312,8 +312,9 @@
       level: "their-deck",
       // your own side hatch, from the inside: where you use it, its cell, how long it takes; below `out` you have left the lock
       hatch: { x: 14.5, y: 28.5, n: "Side hatch", a: "open her up", cell: [14, 28], over: 1.6 },
-      // higher than `gap` over the deck you keep this side of her engine; in the lock you `hear` them on the radio after a moment: what they `say`
-      lock: { cells: [28, 30], air: [14, 28, 14, 30], out: 27.9, gap: 1.9, pod: 27.35, hear: 1.8, say: "deck-talk-man" },
+      // in the lock you `hear` them on the radio after a moment: what they `say`; `gust`: the last air going out past you as the hatch comes loose
+      // (from and to this part of its way; where the gap is: x, y; puffs a second, how fast)
+      lock: { cells: [28, 30], air: [14, 28, 14, 30], out: 27.9, hear: 1.8, say: "deck-talk-man", gust: { from: 0.1, to: 0.62, at: [14.93, 28.75], n: 240, v: 3.4 } }, // prettier-ignore
       // the deck boss asks who stands at the lock, `ask` after you have come down; so long you have to answer (`wave.for`)
       ask: 1.6,
       wave: { a: "Wave", for: 13, by: 29, seen: 1.1 }, // (or until you are past x `by`; so long after you wave they answer)
@@ -329,6 +330,20 @@
         leap: 1.7,
         finds: 2.2,
         say: [4.2, "Go on in. Get warm, if you can find warm."], // the first says it as you pass each other, so near
+      },
+      // two of them with a sled of crates over the middle way: they set off once you are past `near`, along this `x`, `from` there to the `stop` where they
+      // let you pass, and on `to` its place; how far each stands from its middle (the one before it, the one behind), and the way they run `off` once the alarm goes
+      sled: {
+        near: 22.5,
+        x: 35.6,
+        from: 38.2,
+        stop: 32.2,
+        to: 21.2,
+        gap: [0.82, 0.68],
+        off: [
+          [31.5, 14.5],
+          [29.5, 6.5],
+        ],
       },
       late: [43, 48], // past this x they have found them, however far the two have come (the second: while somebody is talking on the radio)
       // what the crew says on the radio while you cross: past this x, this scene
@@ -391,6 +406,13 @@
       // a patrol ship comes down across the middle way: past this x (or after so long), but not before `wait`; it meets the deck `at`, slides to `rest`
       // and turns by `turn` degrees as it does. For `quiet` seconds no run comes
       crash: { x: 66, wait: 0.9, after: 13, quiet: 6.4, at: [73, 17], rest: [96, 30], turn: 20 },
+      // one of them at its canopy, getting the pilot out (scene deck-wreck): where they `stand` in the wreck's own frame (cells ahead of its middle, cells
+      // to its right) and the `frame` they pull at (ahead, right, over the deck); so near you can pull with them, for `pull` seconds, at arm's `reach`; a run
+      // of fire keeps `miss` cells off you there; `heard`: how near you hear them call, and call you; the way they drag him to the airlock, and who comes to help: from where
+      wreck: { stand: [10.4, 1.86], frame: [10.4, 1.6, 0.72], near: 1.9, reach: 0.4, n: "The canopy", a: "pull with them <small>(hold)</small>", pull: 3, miss: 3.4, heard: [17, 6], from: [103.4, 42.4], off: [[101.9, 41.4], [104, 42.9], [107.5, 42.7], [109.6, 38], [110.7, 32], [113.2, 30.5]] }, // prettier-ignore
+      // inside, on the way to the hold: a blow through the hull every so many seconds, how loud, how much it shakes, how far the light sinks, how much
+      // dust comes down and from how `high`
+      inside: { every: [3.2, 6], vol: 0.45, shake: 0.09, dip: 0.38, dust: 26, high: 0.98 },
       // where you start again if you go down: once they have found you, once the battle has begun (x, y, which way)
       again: { found: [48.8, 35.4, 0], battle: [62, 30.5, 0] },
       // their airlock: its cell and the place before it; the crew shuts it when you are this near, or after so long; then you wind it open by hand
@@ -432,6 +454,7 @@
       none: "You walked past my whole crew, and nobody is dead. So you can listen. I'm Oru. This is my ship.",
       some: "%. I counted them on the speaker. You could have kept going, and you stopped. I'm Oru. This is my ship.",
       all: "%. I counted them on the speaker, one by one. There's nobody left to send. I'm Oru. This is my ship.",
+      helped: " And there's a Concord pilot breathing in our sick bay. They say you had hold of the frame.", // (you stopped at the wreck)
       say: {
         both: "Then carry this too: in ten days this lamp goes out. Take our launch. Nobody will stop you.",
         man: "...That's not what he said you'd do. Take our launch. And runner? If it wakes up, I'll tell it who left it here.",

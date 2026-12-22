@@ -238,12 +238,12 @@ function lifeTick(dt) {
 on("tick", d => lifeTick(d.dt));
 // a frame of a running scene: its clock (gates, what it leaves out), its lines, its doors, its end
 function lifeRun(L, dt) {
-  const was = L.t,
-    ps = L.parts;
+  const ps = L.parts;
+  let was = L.t;
   L.t += dt * (L.pace || 1);
   if (L.skip) lifeSkip(L, was);
   lifeGate(L, dt);
-  if (ps.length && was <= ps[0].t0 && L.t > ps[0].t0) L.t += ps[ps.length - 1].t1 - ps[0].t0; // past the talk's parts
+  if (ps.length && was <= ps[0].t0 && L.t > ps[0].t0) was = L.t += ps[ps.length - 1].t1 - ps[0].t0; // past the talk's parts, and what is said in them
   lifeLines(L, was);
   lifeDoors(L);
   if (L.t < L.dur) return;
