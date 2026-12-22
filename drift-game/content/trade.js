@@ -2,8 +2,9 @@
 // GOODS: n name, d what it does (on the ledger card), cr what it is worth in cells, model (18c ITEM_MODELS), has() how many you carry,
 // give() / take() one more or one fewer, ok() a reason you can't have it now, service: a job done for you, never out of stock.
 // A keeper: who, shop, sells { good: how many on the shelf }, buys [goods], and their own numbers (18wc TRADE_DEF): mark (their mark-up),
-// floor (the least they take, a share of the worth), give (how readily they give way), patience (misses a visit), buyAt / buyTop (what
-// they pay for your things, first and at most), flaws { good: [what you say (Nerve), what they answer ({p}: the new price)] }, lines.
+// floor (the least they take, a share of the worth, before their mind moves it: 18we tradeFloor), patience (pips of it; it lives in
+// their mind), buyAt / buyTop (what they pay for your things, first and at most), flaws { good: [what you say (seen with a read of 4+),
+// what they answer ({p}: the new price)] }, lines.
 // tradeTalk(chat id, keeper) puts the trade in front of the keeper's own talk (content/life/shops.js).
 (() => {
   // one fewer of a count of yours, never under none
@@ -73,11 +74,10 @@
     sells: { rattle: 4, seal: 2 },
     buys: ["rattle", "seal", "packs"],
     floor: 0.75,
-    give: 0.35,
     patience: 2,
     flaws: {
-      rattle: ["(Nerve) Half those bolts are rust.", "{shrug} Rust rattles too. ...{p}."],
-      seal: ["(Nerve) That seal's been opened.", "{sigh} Once. A little. {p}, and you didn't hear it from me."],
+      rattle: ["(Eye) Half those bolts are rust.", "{shrug} Rust rattles too. ...{p}."],
+      seal: ["(Eye) That seal's been opened.", "{sigh} Once. A little. {p}, and you didn't hear it from me."],
     },
     lines: {
       list: ["Tins are counted, not sold. Rattles and sealant I sell.", "Look with your eyes. Hands are for paying."],
@@ -99,11 +99,10 @@
     sells: { stim: 3, patch: 1 },
     buys: ["stim"],
     floor: 0.85,
-    give: 0.4,
     patience: 3,
     buyAt: 0.5,
     buyTop: 0.7,
-    flaws: { stim: ["(Nerve) That batch is past its date.", "{wary} ...The date's a guess anyway. {p}. Use it soon."] },
+    flaws: { stim: ["(Eye) That batch is past its date.", "{wary} ...The date's a guess anyway. {p}. Use it soon."] },
     lines: {
       list: ["Stims, or I patch you. Pay first.", "What hurts?"],
       pick: ["{n}. {p} cells.", "{n}. {p}. It's medicine, not a stall."],
@@ -125,13 +124,12 @@
     buys: ["stim", "rattle", "seal", "packs", "wrap"],
     mark: 0.9,
     floor: 0.6,
-    give: 0.5,
     patience: 3,
     buyAt: 0.35,
     buyTop: 0.55,
     flaws: {
-      wrap: ["(Nerve) There's a hole in it. A round one.", "{shrug} He didn't need it after. You might. {p}."],
-      packs: ["(Nerve) Those were in the damp.", "{nod} They were. {p}."],
+      wrap: ["(Eye) There's a hole in it. A round one.", "{shrug} He didn't need it after. You might. {p}."],
+      packs: ["(Eye) Those were in the damp.", "{nod} They were. {p}."],
     },
     hello: () =>
       tradeDebt() ? `{wary} Name... yours. ${tradeDebt()} cells, to Ysa. In my book already. Paid, it comes out.` : null,
@@ -158,11 +156,10 @@
     buys: ["stim", "rattle", "seal", "packs", "wrap"],
     mark: 1.1,
     floor: 0.7,
-    give: 0.45,
     patience: 3,
     buyAt: 0.45,
     buyTop: 0.7,
-    flaws: { seal: ["(Nerve) That can's dented.", "{shrug} Dented holds. ...{p}."] },
+    flaws: { seal: ["(Eye) That can's dented.", "{shrug} Dented holds. ...{p}."] },
     lines: {
       list: ["Boots, tools, regrets. The regrets aren't for sale.", "Unredeemed. All of it. Look."],
       pick: ["{n}. {p} cells. Tagged.", "{n}. {p}. The tag says so."],

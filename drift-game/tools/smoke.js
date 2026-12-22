@@ -7198,10 +7198,14 @@ hide people
     // ---- trade in the shops (js/18wc-trade.js, content/trade.js): buy, haggle, sell, a loan the debt collector knows, the ledger card ----
     const trade = await iv(() => {
       const r = {},
-        was = Math.random,
         cr = S.cr,
+        nrv = SK.stat.nrv,
         stuff = [S.decoys, S.armor, S.hp];
       INTRO.on = false;
+      SK.stat.nrv = 0;
+      applySkills();
+      MINDS.st = {};
+      Object.assign(SWAY, { comp: {}, holds: {}, done: {} });
       INTRO.lock = null;
       // talk to a keeper of a shop's life scene, and pick the answer that matches
       const talk = (lvl, scene, id) => {
@@ -7227,17 +7231,20 @@ hide people
       pick(/^Show me/);
       emit("ui", { dt: 0.016 });
       r.card = $("trade").style.display !== "none" && $("trName").textContent === "Rattle tin";
+      swayLearn("Kord", { rattle: 2 }); // (a word overheard: Kord sells tins for 2)
       pick(/^Rattle tin/);
-      Math.random = () => 0; // the offer lands
+      // no dice: Hesk's floor for a tin is 3 at Nerve 0, so 2 misses and costs patience (twice the same); a rival's price brings her down
+      r.read = TALK.opts.some(o => /^\(Haggle\)/.test(o[0]) && o[2] && o[2].k);
       pick(/^\(Haggle\)/);
+      r.missed = TRADE.h.ask === 3 && tradePat("store") < 100 && tradePat("store") > 0;
+      pick(/^\(Rival\) Kord/);
       emit("ui", { dt: 0.016 });
       r.haggled = TRADE.h.ask === 2 && /<s>3<\/s>/.test($("trPrice").innerHTML);
       pick(/^Buy it/);
       r.bought = S.cr === 18 && S.decoys === 1 && tradeSt("store").stock.rattle === 3;
-      Math.random = () => 0.99; // a lowball under the floor insults; a miss costs patience
-      pick(/^Suit sealant/);
+      pick(/^Suit sealant/); // a lowball far under the floor insults: the rest of her patience goes
       pick(/^\(Lowball\)/);
-      r.insulted = tradeSt("store").pat === 0 && tradeSt("store").mood < 0.5 && !TALK.opts.some(o => /^\(Haggle\)/.test(o[0]));
+      r.insulted = tradePat("store") <= 0 && tradeSt("store").mood < 0.5 && !TALK.opts.some(o => /^\(Haggle\)/.test(o[0]));
       pick(/^Something else/);
       pick(/^I've got something/);
       pick(/^Rattle tin/);
@@ -7252,14 +7259,17 @@ hide people
       r.kordKnows = /12 cells, to Ysa/.test(TALK.p.chatLine);
       endTalk();
       r.saved = applySave(saveData()) !== false && tradeDebt() === 12;
-      Math.random = was;
       Object.assign(TRADE, { st: {}, debt: null, h: null });
+      Object.assign(SWAY, { comp: {}, holds: {}, done: {} });
+      MINDS.st = {};
+      SK.stat.nrv = nrv;
+      applySkills();
       S.cr = cr;
       [S.decoys, S.armor, S.hp] = stuff;
       return r;
     });
     check(
-      "trade: a keeper's talk opens their stock with a ledger card; a haggle lowers the price (struck through), buying takes cells and stock, a lowball under the floor insults, selling pays, a loan is owed and the debt collector knows it, and it saves",
+      "trade: a keeper's talk opens their stock with a ledger card; a haggle under the floor misses and tires them, a rival's price lowers it (struck through), buying takes cells and stock, a lowball under the floor insults, selling pays, a loan is owed and the debt collector knows it, and it saves",
       Object.values(trade).every(Boolean),
       trade,
     );
@@ -7311,6 +7321,119 @@ hide people
       "minds: written and worked-out traits stay the same, Focus narrows the read band round the truth and shows more tells, memory sets a grudge, an insult alone sets nobody off but a hot one pushed fights and a skittish one runs, the talk box shows tells, and it saves",
       Object.values(minds).every(Boolean),
       minds,
+    );
+    // ---- sway (js/18we-sway.js, content/sway.js): bribes, appeals, threats, blackmail and holds, all Resist vs Lever ----
+    const sway = await iv(() => {
+      const r = {},
+        was = { nrv: SK.stat.nrv, cr: S.cr, armed: S.armed, debt: TRADE.debt },
+        crimes = [],
+        off = on("crime", d => crimes.push(d));
+      const fresh = () => ((MINDS.st = {}), (MINDS.ev = {}), Object.assign(SWAY, { comp: {}, holds: {}, done: {} }));
+      const nerve = n => ((SK.stat.nrv = n), applySkills());
+      const talk = (lvl, scene, id) => {
+        if (LEVEL.id !== lvl) introGo(lvl);
+        const L = lifeOf(scene),
+          q = actorAt(L.sc, id, L.t);
+        Object.assign(P, { x: q.x, y: q.y + 1 });
+        chatStart({ L, id, q });
+        return lifeSpeaker(L, id);
+      };
+      const has = re => TALK.opts.some(o => re.test(o[0]));
+      const pick = re => {
+        const i = TALK.opts.findIndex(o => re.test(o[0]));
+        if (i < 0) return null;
+        talkSkip();
+        talkSel(i);
+        talkPick(i);
+        return TALK.p ? TALK.p.chatLine : "";
+      };
+      INTRO.on = false;
+      INTRO.lock = null;
+      fresh();
+      nerve(0);
+      S.armed = false;
+      // the Dock warden: 3 cells is not enough for him, 6 is; the gate opens and stays open
+      const dg = talk("well", "dockgate", "dg"),
+        gate = DOORS[25 * MW + WELL_GEO.dock.gate[0]];
+      S.cr = 10;
+      r.ask = has(/^\(Ask\)/);
+      pick(/^\(Ask\)/);
+      r.bars = TALK.opts.filter(o => o[2] && o[2].k).length >= 6 && has(/^\(Gain\)/) && has(/^\(Threaten\)/);
+      pick(/^\(Bribe\) 3/);
+      r.bribeNo = S.cr === 10 && !has(/^\(Bribe\) 3/) && has(/^\(Bribe\) 6/) && mindOf(dg).s.pat < 100;
+      pick(/^\(Bribe\) 6/);
+      r.bribeYes = S.cr === 4 && gate.hold === 1 && SWAY.done.dockgate === 1;
+      endTalk();
+      introGo("well");
+      r.stays = DOORS[25 * MW + WELL_GEO.dock.gate[0]].hold === 1;
+      // persuasion: the same appeal fails at Nerve 0 and lands at Nerve 2, and again the same way; everyone has an appeal that fits
+      fresh();
+      r.persuade = !swayPush(dg, "persuade", "greed") && (fresh(), nerve(2), swayPush(dg, "persuade", "greed"));
+      fresh();
+      r.same =
+        swayPush(dg, "persuade", "greed") &&
+        JSON.stringify(swayWeigh(dg, "bribe", 3)) === JSON.stringify(swayWeigh(dg, "bribe", 3));
+      r.fits = Array.from({ length: 30 }, (_, i) => ({ id: "stranger" + i })).every(
+        q => Math.max(...Object.values(swayFit(q))) >= 60,
+      );
+      // a threat: a drawn gun and Body weigh in
+      nerve(0);
+      const t0 = swayWeigh(dg, "intimidate").lev;
+      S.armed = true;
+      r.threat = swayWeigh(dg, "intimidate").lev === t0 + 30;
+      S.armed = false;
+      // a failed bribe to someone loyal is a crime
+      fresh();
+      const sef = { id: "Sef", name: "Sef" };
+      r.crime = !swayPush(sef, "bribe", 6) && crimes.some(c => c.kind === "bribe" && c.victim === sef);
+      // rival prices: Hesk's board and the clinic patient's word
+      emit("read", LEVELS["shop-store"].reads[0]);
+      r.board = SWAY.comp.seal && SWAY.comp.seal.p === 5 && SWAY.comp.rattle.who === "Hesk";
+      talk("shop-clinic", "clinicIn", "pt");
+      pick(/^Where's a rattle/);
+      r.gossip = SWAY.comp.rattle.p === 2 && SWAY.comp.rattle.who === "Kord";
+      endTalk();
+      // Kord: no blackmail without proof; with his ledger it fails at Nerve 0 (and he goes for you), lands at Nerve 4 and wins a hold:
+      // a free tin, then his book wiped
+      fresh();
+      let kord = talk("shop-debt", "debtIn", "kord");
+      r.noProof = !has(/^\(Blackmail\)/);
+      endTalk();
+      gainEvidence("kordLedger", 2);
+      kord = talk("shop-debt", "debtIn", "kord");
+      pick(/^\(Blackmail\)/);
+      r.bmFail = !swayHold(kord) && mindOf(kord).s.last === "fight" && mindOf(kord).s.anger > 50;
+      endTalk();
+      MINDS.st = {};
+      nerve(4);
+      kord = talk("shop-debt", "debtIn", "kord");
+      pick(/^\(Blackmail\)/);
+      r.hold = !!swayHold(kord) && mindRemembers(kord, "blackmailed");
+      S.cr = 0;
+      pick(/^Show me/);
+      pick(/^Rattle tin/);
+      pick(/^\(Hold\)/);
+      r.free = !!TRADE.h && TRADE.h.ask === 0 && (pick(/^Buy it/), tradeSt("debt").stock.rattle === 0);
+      endTalk();
+      TRADE.debt = { to: "loan", owed: 12, took: 10 };
+      kord = talk("shop-debt", "debtIn", "kord");
+      pick(/^\(Ask\)/);
+      pick(/^\(Hold\)/);
+      r.favour = !TRADE.debt && swayHold(kord).n === 2;
+      endTalk();
+      r.saved = applySave(saveData()) !== false && swayHold(kord) && SWAY.done.kordBook === 1;
+      off();
+      fresh();
+      Object.assign(TRADE, { st: {}, debt: was.debt, h: null });
+      nerve(was.nrv);
+      S.cr = was.cr;
+      S.armed = was.armed;
+      return r;
+    });
+    check(
+      "sway: the Dock warden takes 6 cells but not 3 and the gate stays open, appeals land by Nerve and the same way twice, everyone has an appeal that fits, a gun weighs in a threat, a failed bribe to the loyal is a crime, a price board and gossip teach rival prices, blackmailing Kord fails and makes him fight at Nerve 0 but wins a hold at Nerve 4 (a free tin, his book wiped), and it saves",
+      Object.values(sway).every(Boolean),
+      sway,
     );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
@@ -7844,7 +7967,7 @@ hide people
         !!w &&
         Math.hypot(w.x - D.gate[0], w.y - D.gate[1]) < 2 &&
         L.state === "run" &&
-        /closed/i.test((CHATS[(LIFE_CHAT.dockgate || {}).dg] || {}).text || "");
+        /closed/i.test([CHATS[(LIFE_CHAT.dockgate || {}).dg]].map(c => (typeof c === "function" ? c() : c) || {})[0].text || ""); // (a function since 18we gives him a favour)
       // people come out of it: the dynamo hands start their walk inside the corridor
       const dy = LIFE.list.find(l => l.id === "dynamo"),
         d1 = actorAt(dy.sc, "d1", 0.01),

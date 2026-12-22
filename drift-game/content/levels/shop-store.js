@@ -67,6 +67,7 @@
         y: 1.7,
         ask: "Read the board",
         note: "Today: rattle tins, 3. Sealant, 5. Tins: not for you. Water: none till second bell. Filters: don't ask.",
+        learn: ["Hesk", { rattle: 3, seal: 5 }], // her prices, to hold other keepers to (js/18we-sway.js)
       },
     ],
     fx: [{ k: "drip", x: 1.4, y: 2.9, z: 0.8, every: [1.1, 2.2] }], // the tank's leak, into its puddle

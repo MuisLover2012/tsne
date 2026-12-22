@@ -233,7 +233,7 @@ function mindsAbout() {
     if (!L.sc || !L.sc.actors) continue;
     for (const id in L.sc.actors) {
       const a = L.sc.actors[id];
-      if (!a.name || a.hidden) continue;
+      if (!a.name || a.hidden || a.prop || a.item || a.ship) continue; // (things are not people)
       const w = actorAt(L.sc, id, L.t || 0);
       if (w && Math.hypot(w.x - P.x, w.y - P.y) < MIND.see * 2)
         out.push({ p: lifeSpeaker(L, id), x: w.x, y: w.y, fa: w.fa || 0, L, id });

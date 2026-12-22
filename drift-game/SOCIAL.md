@@ -37,12 +37,31 @@ Three rules everywhere:
 - Crimes: anyone may `emit("crime", { kind, sev, x, y, victim })` (victim: the person or speaker wronged); 18wf listens.
 - Saved as "minds" (feelings, memory, evidence).
 
+## Sway: js/18we-sway.js (built)
+Talk actions, all Resist vs Lever, each answer with a read bar; a failure costs 25 patience, moves feelings and says why (`mindThought`).
+- **Haggling** (18wc calls these): `tradeFloor(tid, g)` worth × mark-up × floor, × (1 + (greed−50)/250 − (trust−45)/300 −
+  persuade/500), then a rival's price you named (`h.comp`) and a flaw (`h.flaw`, offered at `readLevel() ≥ 4`). Offer ≥ floor lands;
+  under it a counter halfway and `tradeTire(tid, pips)` by the gap; under 0.6 × floor insults (`mindProvoke "insult"`). Patience is
+  the keeper's mind `s.pat` (`tradePat`), shown as pips; at none they stop and trust drops. `tradeCeil` the same for selling.
+  `tradeMood` also moves the keeper's mind trust. `tradeMind(tid)` is the keeper's person (the one you talk to, or a stand-in).
+- **Rival prices**: `swayLearn(who, { good: price }, thought)`; a level read with `learn: [who, prices]` (18wa emits `read`), or
+  `swayGossip(chatId, answer, reply, who, prices, thought)`. Known in `SWAY.comp`.
+- **Pushes**: `swayWeigh(p, way, arg)` → `{ res, lev, why }`, `swayRead(p, way, arg)`, `swayPush(p, way, arg)` → true/false.
+  bribe (arg cells): res 20 + .7 loyal + .3 pride + .2 wary − .2 trust + .3 anger, lev cells × (4 + greed/10) + 4 speech; a failed
+  bribe to loyal ≥ 70 emits `crime {kind: "bribe", sev: 1}`. persuade (arg greed | pride | fear | loyal, `swayFit`: their best appeal
+  lifted to 60): res 30 + .4 wary + .2 nerve + .5 anger + .3 wary-now, lev 6 speech + .6 persuade + .6 fit + .3 trust. intimidate:
+  res nerve + pride/2 + 20 per warden or ally within 7 cells (`swayHelp`), lev 10 + 8 Body + 30 drawn gun + 15 if they remember a
+  threat + fear/2. blackmail (needs `secretFor`): res pride + loyal/2 + 20 if anyone is within 4 cells + anger/4, lev 30 × proof + 5
+  speech; failing it provokes `threatFail` and `exposed` and is the likeliest way to make someone fight.
+- **Holds**: `SWAY.holds[key] = { s: proof, n: demands }`, `swayHold(p)`, `swayDemand(p)`: each demand adds 25/s desperation; past
+  100 with pride/2 the hold breaks and they turn on you. In a trade: **(Hold)** half off (rumour) or free (proof ≥ 2).
+- **In a talk**: a chat def with `sway: { id, want, give(p), ways, when(p), ask, lines, bribe }` (or `swayChat(id, sway)` from
+  content) gets "(Ask) I need you to WANT." opening the approaches; a keeper's talk (`keeper` set by `tradeTalk`) gets (Blackmail)
+  when you hold proof. 18we wraps `chatTalk` for this. Saved as `sway` (rival prices, holds, favours done).
+- **In the station** (`content/sway.js`): the Dock warden lets you through the docks gate for 6 cells or the right words; Kord,
+  once you hold his ledger (`kordLedger`) and win a hold, wipes your debt; Hesk's board and the clinic patient teach rival prices.
+
 ## What is still to build
-- **18we-sway.js, actions in talk**: haggling (replaces the `Math.random` in 18wc-trade's `tradeOffer`: a fixed floor from greed
-  and trust; offers at or above it land, below it a counter halfway and patience lost; competitor info, a real flaw seen with
-  Focus, a blackmail hold lower the floor), bribe, persuade (four appeals: greed, pride, fear of others, loyalty; at least one
-  fits each person), intimidate (Body + drawn gun + fear rep vs nerve + pride + help nearby), blackmail (a secret + its proof
-  item; a hold gives discounts, free goods, favours; failure is the likeliest way to make a calm person attack).
 - **18wf-crime.js, consequences**: crimes with a severity (pickpocket 1, trespass 1, lockpick seen 2, assault 3, takedown 4,
   kill 5), witnesses who remember with a certainty, decide to report (certainty + loyalty + severity − fear; bribed or
   blackmailed never), walk to a warden (20–90 s to stop them) or gossip along ties; heat per faction (`content/factions.js`:

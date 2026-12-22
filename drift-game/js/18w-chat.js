@@ -215,8 +215,8 @@ actorAt = (sc, id, t) => {
 // whatever the scene's part for it has them do, and the reactions and moods the line begins with. t: the scene's clock
 function chatActs(s, t) {
   const q = TALK.say,
-    age = TIME - q.t0;
-  if (age < 0) return;
+    age = q ? TIME - q.t0 : -1;
+  if (age < 0) return; // (nothing said yet: a read bar may ask where everyone stands before the first line)
   if (TIME < q.t1 && !s.talk) Object.assign(s, { talk: age, left: q.t1 - TIME, seed: textSeed(q.text) % 97, q });
   for (const name of (q.act || "").split(" ")) {
     const R = REACTS[name];

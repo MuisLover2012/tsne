@@ -4,7 +4,7 @@
 //   traits   any of greed, pride, nerve, temper, loyal, wary (0..100); the rest are worked out from the key
 //   faction  "wacht" (the wardens), "kade" (the docks), "krediet" (the lenders and collectors): who they report to, whose heat they raise
 //   ties     [{ to: mind key, kind: "partner" | "boss" | "crew" | "debtor" | "rival" }]
-//   secrets  [{ id, n what it is, hint what Focus 9 sees, proof the item that proves it, where it is found }]
+//   secrets  [{ id, n what it is, hint what Focus 9 sees, proof the item that proves it, where it is found, say: your blackmail line }]
 //   tells    [what Focus 3 notices, what Focus 6 understands]: their own, over the plain ones
 //   lines    { fight: [...], flee: [...] }: what they shout when they snap
 // addMindKind(name pattern, def): what everyone of a kind shares; each still has feelings and a memory of their own.
@@ -32,6 +32,7 @@ addMind("kord", {
       hint: "Two ledgers on the desk, and he keeps one closed.",
       proof: "kordLedger",
       where: "his second ledger, under the counter",
+      say: "I've read your other ledger. So has nobody else. Yet.",
     },
   ],
   tells: ["His thumb never stops tapping.", "Short fuse. Push slowly or not at all."],
@@ -63,6 +64,7 @@ addMind("pawn", {
       hint: "He checks his console like someone waiting for a message.",
       proof: "pawnMessage",
       where: "a message on the console behind his counter",
+      say: "Who's the message from, Tamo? Does your partner know?",
     },
   ],
   tells: ["He sweats when you lean on the counter.", "Greedy and scared. Easy to squeeze, easy to spook."],
