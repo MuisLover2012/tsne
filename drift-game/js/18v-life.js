@@ -54,27 +54,29 @@ function lifeInit() {
   LIFE.speakers = [];
   LIFE.fx = (LEVEL.fx || []).map(f => ({ ...f, st: {}, t: Math.random() * 2 }));
   for (const [x, y, v] of LEVEL.holds || []) if (DOORS[y * MW + x]) DOORS[y * MW + x].hold = v;
-  for (const e of LIFE_SETS[LEVEL.life] || []) {
-    const sc = compileScene(e.scene, LIFE_SRC[e.scene]);
-    sc.life = true; // its walks turn into their way and out of it (18t walkFacing)
-    sc.acted = !!e.acted;
-    sceneWarm(sc);
-    const first = sc.actors[sc.order[0]] && sc.actors[sc.order[0]].init;
-    LIFE.list.push({
-      ...e,
-      id: e.scene,
-      sc,
-      t: 0,
-      dur: sc.dur,
-      state: e.always ? "run" : "wait",
-      hidden: !!e.event, // a scene that waits for an event shows nobody until it starts
-      at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
-      hold0: {},
-      gates: sc.stage.gates.map(g => ({ ...g, open: false, wait: 0 })),
-      parts: lifeParts(sc),
-      staged: lifeStaged(sc),
-    });
-  }
+  for (const e of LIFE_SETS[LEVEL.life] || []) LIFE.list.push(lifeEntry(e));
+}
+// one scene of a level, compiled and ready (also to put one that was rebuilt in its place, 18uc)
+function lifeEntry(e) {
+  const sc = compileScene(e.scene, LIFE_SRC[e.scene]);
+  sc.life = true; // its walks turn into their way and out of it (18t walkFacing)
+  sc.acted = !!e.acted;
+  sceneWarm(sc);
+  const first = sc.actors[sc.order[0]] && sc.actors[sc.order[0]].init;
+  return {
+    ...e,
+    id: e.scene,
+    sc,
+    t: 0,
+    dur: sc.dur,
+    state: e.always ? "run" : "wait",
+    hidden: !!e.event, // a scene that waits for an event shows nobody until it starts
+    at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
+    hold0: {},
+    gates: sc.stage.gates.map(g => ({ ...g, open: false, wait: 0 })),
+    parts: lifeParts(sc),
+    staged: lifeStaged(sc),
+  };
 }
 on("reset", lifeInit);
 // the level's shut doors you can use: E on an unlocked one slides it open (it shuts again when you are away), E on the rest says Locked

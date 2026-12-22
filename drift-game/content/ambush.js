@@ -75,15 +75,14 @@
       later: { res: 40, stims: 1, decoys: 2 }, // a test start past the boarded ship: what you would have by then
       cells: 6, // your cells when a test starts the story at the ambush
     },
-    // from the docks to the inside of your ship, on foot, him behind you (js/18zc-boarding.js): your answer to "Which one is yours?" and
-    // his word after it ([line, seconds]); `level` the docks, `hall` where she lies, `scene` what he does there; how far behind you he
+    // from the docks to the inside of your ship, on foot, him behind you (js/18zc-boarding.js): his word after your answer to "Which one is
+    // yours?" ([line, seconds]); `level` the docks, `hall` where she lies, `scene` what he does there; how far behind you he
     // walks (`gap`), his two paces and from how `far` behind he hurries (in the hall his scene runs `hurry` times as fast); how far off
     // he may be when you go through the hall's door (`lost`: you are told `alone`)
     dock: {
       level: "docks",
       hall: "berth-four",
       scene: "board-berth",
-      answer: "Berth four. The small one, with the patches.",
       lead: "Lead on.",
       talk: "Not here. On your ship.",
       alone: "Not without him.",

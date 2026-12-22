@@ -45,6 +45,7 @@
       buy: "You bought the pawn counter's old sidearm for ten cells.",
       haggle: "You talked the pawn keeper down to eight cells for the old sidearm.",
       stolen: "You bought a warden's sidearm off the books for four cells. It was never his to sell.",
+      lie: "You told the man you were armed. You weren't.",
     },
   });
   // the pawn keeper: the price is ten; with some Nerve it is eight

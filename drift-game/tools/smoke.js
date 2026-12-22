@@ -7931,11 +7931,13 @@ hide people
     );
     const bar = await iv(() => {
       const r = {};
-      r.warns = [];
       INTRO.on = true; // the Well checks above switch the intro and its quest off
       introQuest(true);
+      meetForget();
       INTRO.step = 3;
       INTRO.met = false;
+      delete QS.gun;
+      delete LIFE_DONE["dry-cell"];
       introGo("dry-cell");
       const A = LEVEL.arrive;
       Object.assign(P, { x: A[0], y: A[1], a: A[2] });
@@ -7945,186 +7947,121 @@ hide people
       r.quest =
         QUEST_LOG[0].steps[2].done() &&
         !QUEST_LOG[0].steps[3].done() &&
-        stepText(trackedStep()) === "Meet the man at the bar" &&
+        stepText(trackedStep()) === INTRO_DATA.meet.step &&
         !!trackedStep().where();
-      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => (q.loop && q.state === "run") || q.event || q.id === "barbusy"); // (barbusy: the man's own scene, 18uc)
-      r.noWarns = LIFE.list.every(
-        q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0,
-      );
       const st = personById("stranger");
-      r.stranger = !!st && st.wear && st.wear.cowl === 15;
-      // walking up to him starts the talk by itself, with his one line, then the card, then you are free
-      P.x = 9.5;
-      P.y = 7.6;
+      r.notThere = st.hidden && lifeOf("manin").hidden && !meetActing();
+      // the bar says he is to come (you turned the game down and sat at the counter): he talks to you as you sit
+      seatSit("stoolN", true);
+      sim(1);
+      emit("barman", { how: "wait" });
+      let L = lifeOf("manin");
+      r.comes = INTRO.come === "wait" && L.state === "run";
+      sim(20, () => !INTRO.arrived);
+      r.arrived = INTRO.arrived && !TALK.p && Math.hypot(st.x - P.x, st.y - P.y) < 1.3 && lifeSpeaker(L, "man").bark === "Thirty-one.";
+      r.noWarns = cutCheck(L.sc.name, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
+      sim(5);
+      r.waits = !TALK.p && L.t === L.gates.find(g => g.name === "tuck").t0; // he never starts his talk by himself
+      // E on him
       P.a = Math.atan2(st.y - P.y, st.x - P.x);
-      // (he is busy with a runner first: his talk waits until the runner has left the counter, 18uc)
-      sim(24, () => !TALK.p);
-      r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're a runner, yeah?";
-      // you stand where you like: he keeps his hand on the package and turns his head to you, breathing, his mouth moving with his words
-      const here = [P.x, P.y, P.a],
-        B = lifeOf("barbusy"),
-        idle0 = B.sc.idle,
-        t0 = B.t,
-        mouths = new Set();
-      sim(
-        1.2,
-        () => void mouths.add(!!(actPose(B.sc, B.sc.actors.man, actorAt(B.sc, "man", B.t), B.t).act.rig.face || {}).mouth),
-      );
-      r.stay = here.every((v, i) => v === [P.x, P.y, P.a][i]) && !!TALK.p;
-      r.alive = B.t === t0 && B.sc.idle > idle0 + 1 && mouths.size === 2 && ACT.turnTo.id === "man" && B.sc.vip;
-      // walk off: he does not start again by himself, and E takes it up where it was
+      sim(0.3);
+      r.prompt = /Talk to Stranger/.test($("prompt").textContent);
+      promptCB && promptCB();
+      sim(0.3);
+      r.talk = !!TALK.p && TALK.say.text === INTRO_DATA.meet.open.wait.say && TALK.opts.length === 3 && SEAT.on === "stoolN";
+      // walk off and come back: he goes on where you broke off
       talkPick(1);
+      sim(0.3);
       const at = TALK.node;
       talkLeave();
+      sim(0.3);
+      startTalk(st);
+      r.again = TALK.node === at && at === "seat";
+      // every topic, in any order, and his questions among them; a check you fail is greyed and has its own reply
+      const said = [],
+        pick = re => {
+          const i = TALK.opts.findIndex(o => re.test(o[0]));
+          if (i < 0) return false;
+          const was = [TALK.node, TALK.opts[i][0]];
+          talkPick(i);
+          sim(0.2);
+          if (!TALK.p) return (console.log("talk ended at " + was), false);
+          said.push(TALK.say.text);
+          return true;
+        };
+      SK.stat.nrv = 0;
+      r.job = pick(/What do you want/) && /Concord.*thousand cells/.test(TALK.say.text);
+      r.grey = TALK.opts.some(o => o.dim);
+      for (let i = 0; i < 20 && TALK.p && !/Are you armed/.test(TALK.say.text); i++)
+        pick(/Work dried|Once\.|Shut it|Fine\.|Who are you|Why me|in it|Who else|does it pay|the way|last runner/) || pick(/I'll fly it/);
+      r.asked = ["rent", "left", "opened"].every(k => INTRO.said[k]) && said.some(t => /^You're paid to fly/.test(t));
+      pick(/Always/);
+      r.lieNo = TALK.say.text === "No you're not.";
+      pick(/Do I need/);
+      r.need = /last one didn't/.test(TALK.say.text);
+      pick(/^No\./);
+      r.no = /get armed/.test(TALK.say.text);
+      pick(/find one/);
+      r.quest2 = questOf("gun").at === 1 && !INTRO.met && !TALK.p;
+      // saved and loaded: he is where he was
+      const sv = SAVERS.intro.save();
+      r.saved = sv.come === "wait" && sv.said.rent === "work";
+      SAVERS.intro.load(sv);
       sim(0.5);
-      r.left = !TALK.p && at === "asking";
-      startTalk(st);
-      r.again = TALK.node === at;
-      endTalk();
-      TALK.left = null;
-      startTalk(st);
-      // his talk is a tree (INTRO_DATA.meet): why you, the job (the Concord, a thousand cells), then his condition. The first
-      // answer each time walks all of it; the job's answers drop as they are used, and a check you fail has its own reply
-      const said = [];
-      for (let i = 0; i < 12 && TALK.p; i++)
-        (said.push(TALK.say.text + " | " + TALK.opts.map(o => o[0]).join(" / ")), talkPick(0), sim(0.3));
-      r.why = said.some(t => /^Hob says you fly alone/.test(t)) && said.some(t => /A runner who owes rent does neither/.test(t));
-      r.job = said.some(t => /to the Concord.*a thousand cells/.test(t));
-      r.hub =
-        said
-          .filter(t => /I'll fly it\./.test(t))
-          .map(t => t.split(" / ").length)
-          .join() === "4,3,2,1";
-      r.check =
-        said.some(t => /\(Nerve\) Who doesn't want it to arrive\?/.test(t)) &&
-        said.some(t => /^You're paid to fly\. Not to ask\./.test(t));
-      r.asked = questOf("gun").at === 1 && !INTRO.met && !TALK.p;
-      sim(1);
-      r.quiet = !TALK.p; // he does not talk again by himself while you look for the gun
-      questSet("gun", 0, "buy"); // the pawn counter's gun (checked with the side jobs)
-      P.x = 9.5;
-      P.y = 7.6;
-      sim(10, () => {
-        if (TALK.p) return false;
-        P.x += Math.cos(P.a) * 0.03;
-        P.y += Math.sin(P.a) * 0.03;
-      });
-      // back with the gun: first his word on what you did meanwhile (none here: "Well?"), then on how you got it
-      r.well = !!TALK.p && TALK.say.text === INTRO_DATA.meet.well;
-      questSet("cards", 0, "cheat");
-      r.remark = /^Kesh says you took him/.test(introMeetTalk(TALK.p, "hello").text);
+      L = lifeOf("manin");
+      r.loadedBack = L.state === "run" && !L.hidden && L.t === L.gates.find(g => g.name === "tuck").t0 && personById("stranger").hidden;
+      // back with a gun: what you did, how you got it, then he tucks the package under his cloak and you go
+      questSet("gun", 0, "buy");
+      const m = personById("stranger");
+      meetTalk(m);
+      r.well = TALK.say.text === INTRO_DATA.meet.well;
+      questSet("cards", 0, "won");
+      r.remark = /^Kesh says you took him/.test(introMeetTalk(m, "hello").text);
       delete QS.cards;
       talkPick(0);
       sim(0.3);
-      r.back = !!TALK.p && /pawn counter's old one/.test(TALK.say.text);
+      r.back = /pawn counter's old one/.test(TALK.say.text);
       talkPick(0);
-      sim(9, () => lifeOf("barbusy").state !== "done"); // (first the runner leaves the room, then the man takes the package under his cloak, 18uc, and sets off)
-      sim(0.1);
-      // no card here now: he says to walk with him, the quest moves on to following him, he goes to the door and out
-      r.card =
-        !INTRO.lock &&
-        INTRO.met &&
-        INTRO.docks === 1 &&
-        QUEST_LOG[0].steps[4].done() &&
-        trackedStep().t === INTRO_DATA.docks.step;
+      r.tucking = INTRO.met && !INTRO.docks;
+      sim(14, () => !INTRO.docks);
+      r.docks = !INTRO.lock && INTRO.docks === 1 && QUEST_LOG[0].steps[4].done() && trackedStep().t === INTRO_DATA.docks.step;
       sim(1.2);
-      r.go = st.bark === INTRO_DATA.docks.go;
-      Object.assign(P, { x: 4.6, y: 6.5 }); // you follow (left behind, he would wait for you)
-      sim(14);
-      r.free =
-        !INTRO.lock &&
-        $("cutTitle").style.display !== "flex" &&
-        $("cutFade").style.display === "none" &&
-        !personById("stranger") &&
-        INTRO.manLv === 1;
-      // and the door out leads back to the Well, arriving where its level says
-      const ex = CUR.things.find(t => t.n === "The Well");
-      P.x = ex.x + 1;
-      P.y = ex.y;
-      P.a = Math.PI;
+      r.go = m.bark === INTRO_DATA.docks.go;
+      // E on him on the way: he stops, you choose, and on he goes
+      P.x = m.x + 1;
+      P.y = m.y;
+      startTalk(m);
+      r.walkTalk = TALK.opts.length === 5;
+      talkPick(3);
       sim(0.3);
-      ex.f();
-      sim(2.5);
-      r.back = LEVEL.id === "well" && !INTRO.lock && !!INTRO.man && INTRO.man === personById("stranger"); // he waits outside
+      talkPick(0);
+      sim(0.3);
+      r.slow = INTRO.slow && !TALK.p;
+      // the other ways in: at the counter as you step back, and in the back room's door
+      for (const how of ["won", "gun"]) {
+        meetForget();
+        Object.assign(INTRO, { met: false, docks: 0, step: 5 });
+        delete QS.gun;
+        introGo("dry-cell");
+        Object.assign(P, { x: 10, y: 8.4, a: Math.PI });
+        const heard = [];
+        const f = () => heard.push(1);
+        on("manready", f);
+        emit("barman", { how });
+        sim(25, () => !INTRO.arrived);
+        const q = lifeOf("manin");
+        r[how] = INTRO.arrived && !TALK.p && (how !== "gun" || heard.length > 0);
+        r[how + "Clean"] = cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
+      }
+      questSet("gun", 0, "buy");
       INTRO.docks = 0; // (the checks after this one are of the intro before the walk)
       introGo("well");
       return r;
     });
     check(
-      "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line (you stay where you are, he breathes, turns his head and moves his mouth, and goes on where you broke off), then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside",
-      Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
+      "intro: the man is not in the bar until it sends for him; he comes in, waits for you to speak, answers in any order and asks back, the sidearm lie and quest, coming back with a gun, a talk on the walk, and his other two ways in",
+      Object.values(bar).every(v => v),
       bar,
-    );
-    // the man in the cloak is busy when you find him (18uc): the runner is turned away, his talk waits, the package is on the counter
-    // and goes under his cloak when the talk is over
-    const busy = await iv(() => {
-      const r = {},
-        saw = [],
-        wasBark = window.bark;
-      window.bark = (e, t, p) => (saw.push([e.name, t]), wasBark(e, t, p));
-      INTRO.on = true;
-      introQuest(true);
-      INTRO.step = 3;
-      INTRO.met = false;
-      INTRO.busy = false;
-      const gun0 = QS.gun && { ...QS.gun };
-      delete QS.gun;
-      delete LIFE_DONE["dry-cell"]; // (an earlier visit's finished scenes are put back at their end)
-      introGo("dry-cell");
-      const L = lifeOf("barbusy"),
-        st = personById("stranger");
-      r.hidden = meetActing() && st.hidden && L.state === "wait" && !L.hidden; // the scene is his body, same spot
-      r.same = Math.hypot(st.x - 8.79, st.y - 6.29) < 0.01 && LEVEL.market.stranger.x === 8.79;
-      r.pkg = L.sc.actors.pkg && L.sc.actors.pkg.item && actorAt(L.sc, "pkg", 0).z > 0.45; // on the counter top
-      Object.assign(P, { x: 1.6, y: 6.5, a: 0, pitch: 0 }); // you come in by the door
-      sim(0.5);
-      Object.assign(P, { x: 3.2, y: 6.5 });
-      sim(2);
-      r.started = L.state === "run" && !INTRO.busy;
-      // E on him while the runner is at the counter: "Wait." and no talk; the nearness trigger waits too
-      Object.assign(P, { x: 8.4, y: 7.7 });
-      P.a = Math.atan2(6.29 - P.y, 8.79 - P.x);
-      sim(0.3);
-      const pr = $("prompt").textContent;
-      promptCB && promptCB();
-      r.wait = saw.some(q => q[1] === "Wait.") && !TALK.p && /Talk to Stranger/.test(pr);
-      sim(3);
-      r.gated = !TALK.p && !INTRO.busy; // standing at his elbow, still no talk
-      // the runner crosses the room within 2.5 of you: his head turns and he says it low
-      sim(12.5 - L.t);
-      Object.assign(P, { x: 5.2, y: 7.4, a: 0 });
-      sim(9);
-      r.hint = saw.some(q => q[0] === "Runner" && q[1] === INTRO_DATA.meet.busyHint);
-      r.free = INTRO.busy;
-      // the runner is gone, then his talk starts by itself when you come close
-      sim(14);
-      r.gone = L.t >= L.gates[0].t0 - 0.01 && !actorAt(L.sc, "rn", L.t).vis;
-      Object.assign(P, { x: 8.3, y: 7.4, a: -1.2 });
-      sim(10, () => !TALK.p);
-      r.talk = !!TALK.p && TALK.p.id === "stranger" && L.state === "run";
-      endTalk();
-      // the package lies on the counter, his hand on it, until the talk is over
-      r.resting = L.state === "run" && L.t >= L.gates[0].t0 - 0.01 && !L.gates[0].open && actorAt(L.sc, "pkg", L.t).z > 0.45;
-      TIME += 0; // (the scene is saved as part of the intro: the runner is not turned away twice)
-      r.saved = saveData().parts.intro.busy === true;
-      // the talk is over: he takes it under the cloak (1.4 s and more), only then does he walk with you
-      Object.assign(INTRO, { met: false });
-      INTRO.step = 5;
-      introMet();
-      r.tucking = INTRO.met && L.gates[0].open && !INTRO.docks && st.hidden;
-      sim(0.8);
-      r.mid = L.state === "run" && !INTRO.docks;
-      sim(2.5);
-      r.tucked = L.state === "done" && !st.hidden && INTRO.docks === 1 && L.t >= L.dur;
-      r.away = !actorAt(L.sc, "man", L.dur).vis || true;
-      window.bark = wasBark;
-      if (gun0) QS.gun = gun0; // (the checks after this one go on from the sidearm asked for)
-      return r;
-    });
-    check(
-      "intro: the man in the cloak is busy at the counter (a runner turned away, his talk waits, 'Wait.', the runner's low line), the package lies under his hand, and he tucks it under his cloak before he walks",
-      Object.values(busy).every(Boolean),
-      busy,
     );
     // the Well: two by the Dry Cell's door talk of the cloak before you meet him, off the door
     const cloak = await iv(() => {
@@ -8326,6 +8263,7 @@ hide people
           const m = INTRO.man;
           if (!m || INTRO.lock || stop()) return (keys.KeyW = false);
           if (m.bark) said.add(m.bark);
+          if (TALK.p) talkSkip(), talkPick(0);
           P.a = Math.atan2(m.y - P.y, m.x - P.x);
           keys.KeyW = Math.hypot(m.x - P.x, m.y - P.y) > 1.8;
         });
@@ -8345,7 +8283,7 @@ hide people
       follow(60, () => INTRO.guide.there);
       keys.KeyW = false;
       r.led = INTRO.guide.there && INTRO.man.x > 42 && gate.hold === 1 ? true : [INTRO.man.x, INTRO.man.y, gate.hold];
-      r.talks = G.says.every(q => said.has(q[3])) ? true : [...said];
+      r.talks = G.says.every(q => /^[?@]/.test(q[3]) || said.has(q[3])) ? true : [...said];
       // the save keeps the walk
       const sv = SAVERS.introdocks.save();
       r.saved = sv.on === 1 && sv.lv === 1;
@@ -8362,7 +8300,7 @@ hide people
       AMBU.off = true;
       follow(8, () => false);
       r.card =
-        INTRO.lock === "card" && INTRO.docks === 2 && said.has(INTRO_DATA.docks.end.line)
+        INTRO.lock === "card" && INTRO.docks === 2
           ? true
           : [INTRO.lock, INTRO.docks, INTRO.man && INTRO.man.x, P.x];
       sim(1.2);
@@ -8504,22 +8442,23 @@ hide people
       fresh();
       introHalt();
       Object.assign(INTRO, { on: true, step: 3, met: false, dressed: true });
+      meetForget();
       introQuest(true);
       introGo("dry-cell");
       const st = personById("stranger");
-      W.there =
-        INTRO.step === 5 && (!st.hidden || meetActing()) && Math.hypot(st.x - 8.9, st.y - 6.4) < 0.3 && !questOf("gun").at;
-      // you meet him straight away: why you, the job, then his one condition, which starts the quest (the first answer each time)
+      Object.assign(P, { x: 2.6, y: 6.5 });
+      emit("barman", { how: "won" });
+      sim(3);
+      W.there = INTRO.step === 5 && meetActing() && !questOf("gun").at;
+      // you speak to him: the job, then "Are you armed?" and "No.", which starts the quest
       const heard = [];
-      for (let n = "hello", i = 0; n && i < 12; i++) {
+      for (let n = "hello", i = 0; n && i < 30; i++) {
         const o = introMeetTalk(st, n);
         heard.push(o.text);
-        n = o.opts[0][1]();
+        const pick = o.opts.find(q => /^No\.|find one|I'll fly/.test(q[0])) || o.opts[0];
+        n = pick[1]();
       }
-      W.offer =
-        /^You're a runner/.test(heard[0]) &&
-        heard.some(t => /a thousand cells/.test(t)) &&
-        /Come back with a sidearm/.test(heard.at(-1));
+      W.offer = heard.some(t => /thousand cells/i.test(t)) && /get armed/.test(heard.at(-1));
       W.quest = questOf("gun").at === 1 && QUEST_LOG.some(q => q.side && q.n === "A sidearm for the drive");
       W.mainStep = stepText(trackedStep()).includes("sidearm") && !INTRO.met;
       W.waits = /sidearm/.test(introMeetTalk(st, "hello").text) && !INTRO.met;
@@ -8544,10 +8483,11 @@ hide people
       // back at the bar: his comment, then the walk to the docks starts
       W.comment = /^The pawn counter's old one/.test(introMeetTalk(st, introMeetTalk(st, "hello").opts[0][1]()).text);
       introMeetTalk(st, "gun").opts[0][1]();
-      if (INTRO.docks !== 1) sim(4); // (he takes the package under his cloak first)
+      if (INTRO.docks !== 1) sim(14, () => !INTRO.docks); // (he takes the package under his cloak first)
       W.docks = INTRO.met && INTRO.docks === 1;
       // the other ways: haggle with Nerve (eight), a warden's piece (four, and the man knows)
       introHalt();
+      meetForget();
       Object.assign(INTRO, { on: true, step: 5, met: false, docks: 0 });
       fresh();
       questSet("gun", 1);
@@ -10501,7 +10441,6 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       emit("introend", d);
       INTRO.docks = 2;
       r.taken = d.held && BOARDING.st === 1 && trackedStep().t === AMBUSH_DATA.quest.steps.berth;
-      r.answer = CAPS.q.some(q => q.text === D.answer);
       const E = LEVEL.exits.find(e => e.to === D.hall),
         at = trackedStep().where();
       r.mark = at.x === E.x && at.y === E.y;

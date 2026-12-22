@@ -113,99 +113,210 @@ const INTRO_DATA = {
     far: 5.5,
     wait: ["Keep up, runner.", "This way.", "I will not wait long."],
     waitEvery: 9,
-    talk: "We talk at the ship. Walk.",
+    // E on him while he walks: he stops, and this is what you can ask; then he goes on. `slow`: the answer that makes him walk slower
+    talk: {
+      say: "What.",
+      opts: [
+        ["What's in the box?", "Mine.", null],
+        ["Who's after you?", "People with time on their hands. Don't give them yours.", null],
+        ["What happened to the last one?", "Lane two. He had questions.", null],
+        ["Slow down.", "Fine.", "slow"],
+        ["(Nothing. Go on.)", null],
+      ],
+      on: "(Go on.)",
+    },
+    slowPace: 1.3,
+    // what he asks you on the way: he stops and waits for your answer (a `says` line of a level's guide that reads "?name")
+    asks: {
+      air: {
+        say: "Your ship. Does she hold air?",
+        opts: [
+          ["Mostly.", "Mostly will do. Three lanes is short."],
+          ["Better than me.", "Good. Something should."],
+          ["(Shrug.)", "I'll hold my breath."],
+        ],
+      },
+    },
+    // one thing he says from what you told him at the bar (a "@recall" line of a guide): the first of these that you answered
+    recall: {
+      opened: {
+        shut: "You said you'd shut it. Keep that.",
+        look: "You said you'd look. Don't.",
+        run: "You said you'd run. Run toward the Concord.",
+      },
+      left: {
+        once: "You left someone once. Don't make it twice.",
+        no: "You've never left anyone. Don't start today.",
+        quiet: "You didn't answer about leaving. That's an answer.",
+      },
+      rent: {
+        work: "Work's come back, for one day.",
+        cards: "No cards where we're going.",
+        mine: "Keep your own counsel. It suits you.",
+      },
+    },
+    recallNone: "You're quiet. Good.",
+    lieLine: "Your coat hangs light for an armed runner.",
     end: {
       near: 3.2,
       line: "So, runner. Which one is yours?",
+      opts: ["Berth four. The small one, with the patches.", "The patched one. Don't laugh.", "(Point at berth four.)"],
       pause: 3.4,
       card: "To be continued",
       time: 4.5,
       after: "I will wait here. Not long.",
     },
   },
-  // the man at the bar is expected (Hob told him): you meet him as you come in (js/18u-intro.js introMeetTalk). His talk is a small
-  // tree, `nodes`: what he says (`say`) and your answers `[words, next node, check]`; a node with `hub` takes the `hub` answers
-  // that are not used yet. A check is `[stat, rank, the node if you lack it]`; the stat's name shows in front of the words.
-  // He says why you (alone, no crew, behind on the rent), what the job is (sem's own: the Concord, a thousand cells) and his one
-  // condition (`arm`; the answer that leads to `go` starts the quest "A sidearm for the drive", content/quests/intro-gun.js).
-  // `wait` is his line while you look for one. When you come back: `remarks` is what he has heard of your side jobs
-  // ([quest, outcome, line], the first that fits, else `well`), your answer `show`, then `back[outcome]` on how you got the gun
-  // and your answer `follow`
+  // the man at the bar is expected (Hob told him), but he is not there when you come down: the bar brings him (event `barman`, 18uc).
+  // His talk is a small tree. `open[how]` is its start by how he came (`line[how]`: what he says over his head as he gets to you);
+  // `nodes`: what he says (`say`) and your answers `[words, next, check]`; a node with `hub` takes the topics that are not used yet, in any
+  // order. After the 2nd, 4th and 6th topic he asks you one of `asks` in the same breath (`[words, what is kept in INTRO.said, his
+  // reply]`). A check is `[stat, rank, the node if you lack it]`; the stat's name shows in front of the words, greyed if you lack it.
+  // `next` "go" starts the quest "A sidearm for the drive" (content/quests/intro-gun.js), "lie" ends it as `lie`, "met" you set off.
+  // `part`: what he does (content/life/dry-cell-meet.js), the node's name if not said. When you come back with a gun: `remarks` is what
+  // he has heard of your side jobs ([quest, outcome, line], the first that fits, else `well`), your answer `show`, then `back[outcome]`
   meet: {
     level: "dry-cell", // where he is: from anywhere else the compass shows the way there
-    start: "hello",
+    step: "Wait for Hob's man (take a stool)",
+    line: {
+      won: "Hob's runner. I've been looking for you.",
+      lost: "Hob's runner. I've been looking for you.",
+      out: "Hob's runner. I've been looking for you.",
+    },
+    open: {
+      wait: {
+        say: "Thirty-one. Hob's runner.",
+        part: "hello",
+        opts: [
+          ["You're Hob's man?", "yes"],
+          ["Seat's taken.", "seat"],
+          ["(Wait.)", "silent"],
+        ],
+      },
+      found: {
+        say: "Hob's runner. I've been looking for you.",
+        part: "hello",
+        opts: [
+          ["Who told you where?", "told"],
+          ["I was busy.", "busy"],
+          ["(Wait.)", "silent"],
+        ],
+      },
+      gun: {
+        say: "Sit if you like. Not long. That was an expensive room.",
+        part: "hello",
+        opts: [
+          ["You paid him.", "paid"],
+          ["I had it handled.", "handled"],
+          ["(Wait.)", "silent"],
+        ],
+      },
+    },
     nodes: {
-      hello: {
-        say: "You're a runner, yeah?",
-        opts: [
-          ["(Nod.)", "alone"],
-          ["Depends who's asking.", "asking"],
-        ],
+      yes: {
+        say: "Hob's? No. I'm the man with the load. Hob sold me a berth number.",
+        part: "asking",
+        opts: [["And the load?", "job"]],
       },
-      asking: {
-        say: "A man with a load and no ship. Hob gave me a berth number, not a name. I didn't ask for one.",
-        opts: [["Thirty-one. That's me.", "alone"]],
+      seat: { say: "Yes. By me.", part: "armNo", opts: [["What do you want?", "job"]] },
+      silent: { say: "Good. You wait well. Few do.", part: "alone", opts: [["What's the job?", "job"]] },
+      told: { say: "Hob. He talks to whoever keeps his row lit.", part: "whyHob", opts: [["What's the job?", "job"]] },
+      busy: { say: "You were. I watched the door.", part: "wait", opts: [["What's the job?", "job"]] },
+      paid: { say: "I did. It comes off yours. A hundred.", part: "wait", opts: [["What's the job?", "job"]] },
+      handled: {
+        say: "You had a gun in your face. It comes off yours. A hundred.",
+        part: "whyHob",
+        opts: [["What's the job?", "job"]],
       },
-      alone: {
-        say: "Hob says you fly alone. No crew. No flag. Three weeks behind on a bed.",
-        opts: [
-          ["That a problem?", "why"],
-          ["Hob talks too much.", "whyHob"],
-        ],
-      },
-      why: {
-        say: "It's the point. A crew talks. A flag asks whose cargo. A runner who owes rent does neither.",
-        opts: [["What's the load?", "job"]],
-      },
-      whyHob: {
-        say: "He talks to whoever keeps his row lit. Today that's me. A crew talks more. A flag asks whose cargo. You owe rent. You'll do neither.",
-        opts: [["What's the load?", "job"]],
-      },
-      job: { say: "This. I need to get this to the Concord. It, and me. Three lanes out. I'll pay a thousand cells.", hub: true },
-      price: {
-        say: "Yes. Paid on the Concord's dock. Not a cell before. You've counted it twice already. I watched you do it.",
-        hub: true,
-      },
-      who: {
-        say: "...People who'd rather it stayed lost. They don't know it moves today. That's what a thousand buys. Today.",
-        hub: true,
-      },
-      whoNo: { say: "You're paid to fly. Not to ask.", hub: true },
+      job: { say: "This. It goes to the Concord. It, and me. Three lanes. A thousand cells.", hub: true },
+      more: { say: "Ask.", part: "wait", hub: true },
+      man: { say: "A man with a load and no ship.", part: "asking", hub: true },
+      why: { say: "You fly alone. No crew. No flag. Three weeks behind on a bed. A crew talks.", part: "why", hub: true },
       inIt: { say: "Mine.", hub: true },
-      arm: {
-        say: "One thing. I don't take an unarmed runner through the lanes. Not twice. Come back with a sidearm. I'll be here.",
+      wants: { say: "...People who'd rather it stayed lost. They don't know it moves today.", part: "who", hub: true },
+      wantsNo: { say: "You're paid to fly. Not to ask.", part: "whoNo", hub: true },
+      price: {
+        say: "A thousand. Paid on the Concord's dock. Not a cell before.",
+        sayGun: "Nine hundred. Paid on the Concord's dock. I paid Kesh for you already.",
+        part: "price",
         opts: [
-          ["...I'll find one.", "go"],
-          ["I don't need one.", "armBody", ["body", 2, "armNo"]],
+          ["Half now.", "half", ["nrv", 1, "halfNo"]],
+          ["Fine.", "more"],
         ],
       },
-      armBody: {
-        say: "I can see that. The big ones die surprised. A sidearm. I'll be here.",
-        opts: [["...I'll find one.", "go"]],
+      half: { say: "Fifty. Not a cell more.", part: "job", hub: true },
+      halfNo: { say: "No.", part: "whoNo", hub: true },
+      way: {
+        say: "Three lanes. The first is watched. The second is worse. The third is long. We take the third.",
+        part: "who",
+        hub: true,
       },
-      armNo: { say: "You need one more than most. A sidearm. I'll be here.", opts: [["...I'll find one.", "go"]] },
+      last: { say: "He had a crew. The crew had questions. Lane two.", part: "whyHob", hub: true },
+      ack: { say: "", part: "armNo", hub: true },
+      arm: {
+        say: "Are you armed?",
+        part: "arm",
+        opts: [
+          ["Always.", "lie", ["nrv", 1, "lieNo"]],
+          ["No.", "no"],
+          ["Do I need to be?", "need"],
+        ],
+      },
+      lie: { say: "...Good.", part: "well", opts: [["(Go with him.)", "met"]] },
+      lieNo: { say: "No you're not.", part: "armNo", again: "arm" },
+      need: { say: "The last one didn't think so. His ship came in without him. Are you armed?", part: "whoNo", again: "arm" },
+      no: { say: "Then get armed. Pawn counter. I wait here. Not long.", part: "wait", opts: [["...I'll find one.", "go"]] },
     },
     hub: [
-      ["A thousand. For three lanes.", "price"],
-      ["Who doesn't want it to arrive?", "who", ["nrv", 1, "whoNo"]],
+      ["Who are you?", "man"],
+      ["Why me?", "why"],
       ["What's in it?", "inIt"],
+      ["Who else wants it?", "wants", ["nrv", 1, "wantsNo"]],
+      ["What does it pay?", "price"],
+      ["What's the way?", "way"],
+      ["What happened to your last runner?", "last"],
       ["(It's too much. You need it anyway.) I'll fly it.", "arm"],
     ],
-    // while he is busy at the counter (a runner is being turned away, content/life/dry-cell-meet.js): E on him, and what the runner
-    // says low as they pass you
-    busy: "Wait.",
-    busyHint: "If he asks, you're busy.",
-    wait: "A sidearm, runner. Then we talk.",
+    asks: {
+      rent: {
+        ask: "...Why are you behind on the rent?",
+        opts: [
+          ["Work dried up.", "work", "Work dries. Rent doesn't."],
+          ["Bad cards.", "cards", "Then don't play mine."],
+          ["That's mine to know.", "mine", "Good answer."],
+        ],
+      },
+      left: {
+        ask: "...You ever left someone?",
+        opts: [
+          ["Once.", "once", "Once is enough to know how."],
+          ["No.", "no", "Then you haven't been asked to."],
+          ["(Say nothing.)", "quiet", "Hm."],
+        ],
+      },
+      opened: {
+        ask: "...What would you do if it opened?",
+        opts: [
+          ["Shut it.", "shut", "Yes. Quickly."],
+          ["Look inside.", "look", "Honest. Don't."],
+          ["Run.", "run", "Not far enough. But yes."],
+        ],
+      },
+    },
+    wait: "A sidearm, runner. Then we go.",
     leave: "Working on it.",
     well: "Well?",
     remarks: [
-      ["cards", "cheat", "Kesh says you took him at his own table. Quick hands. Good. Keep them that quick where we're going."],
-      ["cards", "called", "Heard you called Kesh's wrist in front of the room. Brave or stupid. I'll find out which."],
+      ["cards", "won", "Kesh says you took him at his own table. Good. Keep your hands that quick where we're going."],
+      ["cards", "lost", "Kesh says you lost and paid without a word. Good. I've no use for a runner who can't lose quietly."],
+      ["cards", "out", "You left Kesh's table with cells still in your hand. Few do."],
       [
         "cards",
-        "lost",
-        "Kesh says you lost two cells and paid without a word. Good. I've no use for a runner who can't lose quietly.",
+        "gun",
+        "Kesh's gun is back in his coat. It cost me to put it there. Don't point yours at anything you can't pay for.",
       ],
+      ["cards", "cheat", "Kesh says you took him at his own table. Quick hands. Good. Keep them that quick where we're going."],
+      ["cards", "called", "Heard you called Kesh's wrist in front of the room. Brave or stupid. I'll find out which."],
       [
         "orrin",
         "straight",
@@ -231,6 +342,8 @@ const INTRO_DATA = {
       haggle: "Eight cells for the pawn's old piece? Keeper must like you. Or fear you. Walk with me.",
       stolen:
         "Where'd you get a warden's piece? ...No. Don't tell me. Keep it under the coat till we're clear of the gates. Walk with me.",
+      backroom: "The keeper's rack is one short. He'll count it tonight. We'll be gone. Walk with me.",
+      beat: "Your knuckles. The keeper's shop is shut. Wardens will ask. Walk faster than you'd like.",
     },
     follow: "(Go with him.)",
   },

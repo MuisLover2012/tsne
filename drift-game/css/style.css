@@ -1156,6 +1156,7 @@ body.cut #compass { display: none !important; }
 #dlgOpts li b { position: absolute; left: 1.3em; top: 0.45em; font: 400 0.8em/1.6 var(--uMono); color: rgb(var(--ink) / 0.4); }
 #dlgOpts li.on, #dlgOpts li:hover { color: rgb(var(--hot)); box-shadow: inset 2px 0 0 var(--uOn); }
 #dlgOpts li.on b { color: var(--uOn); }
+#dlgOpts li.dim { opacity: 0.45; } /* a check you would fail */
 #dlgOpts.off { opacity: 0.35; } /* you look away: E is for something else */
 #dlgKeys { font: 400 11px var(--uMono); letter-spacing: 0.06em; color: var(--uDim); white-space: nowrap; }
 /* the suit menu's screens run the full height of the screen, so a long page (Character, Inventory) scrolls out at the
