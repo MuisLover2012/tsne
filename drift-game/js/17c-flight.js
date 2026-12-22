@@ -161,7 +161,7 @@ function startFlight() {
   SH.thr = 0.4;
   SH.turnX = SH.turnY = 0; // no mouse turn left over
   SH.lock = 0;
-  SH.tgt = SH.A = SH.knock = SH.hitAt = SH.fits = null;
+  SH.tgt = SH.A = SH.reel = SH.hitAt = SH.fits = null;
   SH.holdT = SH.stunT = SH.brk = SH.flip = 0;
   SH.threats = [];
   SH.cd = SH.patchT = SH.evT = SH.evCd = SH.mercyT = SH.grazes = 0; // no dodge, mercy or grazes left over
@@ -346,6 +346,7 @@ function updFlight(dt) {
   bridgeTick(dt); // at the helm of a ship you walk: the seat, your head, the deck round you (17p)
   if (SF.dead > 0) return flightDeadTick(dt);
   if (SH.holdT > 0) return void (SH.holdT -= dt); // a blow landing: the fight stands still a blink (17w)
+  reelTick(dt); // a hit's stagger (17x)
   if (SF.snare) return snareTick(dt); // the loss: caught, and hauled in (17o)
   if (DKS.on) return dockTick(dt); // the autopilot is docking (17m)
   if (berthTick(dt)) return; // held in a berth (17q)
@@ -439,7 +440,7 @@ function burnFrame(dt) {
   flightHud(LANE.v, 0);
 }
 function engineTrail(dt) {
-  const pow = SH.boost ? 1 : SH.thr > 0 ? 0.25 + SH.thr * 0.45 : 0.04;
+  const pow = reelOut() ? 0 : SH.boost ? 1 : SH.thr > 0 ? 0.25 + SH.thr * 0.45 : 0.04;
   shipPlume(SH, SHIPS.runner, [SH.x, SH.y, SH.z], bankedBasis(), [SH.vx, SH.vy, SH.vz], pow, dt);
 }
 // a ship blowing apart: a flash for the bloom, fire and debris
@@ -601,8 +602,9 @@ function flightCamera() {
   SH.shake = Math.max(0, (SH.shake || 0) - FDT);
   SH.boostK = (SH.boostK || 0) + ((SH.boost ? 1 : 0) - (SH.boostK || 0)) * ez(3); // boost widens the view and drops you back
   const chase = chaseView(ez), // (17u)
-    [p, f, u0] = SH.view === "cockpit" ? [toWorld(posOf(SH), B, [1.7, 0, 0.55]), B.f, B.u] : chase;
-  const r = norm3(cross3(u0, f)),
+    [p, f, up] = SH.view === "cockpit" ? [toWorld(posOf(SH), B, [1.7, 0, 0.55]), B.f, B.u] : chase;
+  const u0 = rot3(up, f, reelTilt()), // a hit rolls the view with her (17x)
+    r = norm3(cross3(u0, f)),
     u = cross3(f, r);
   Object.assign(EC, {
     x: p[0] + Math.sin(TIME * 47) * sh * SHIP.shake,
@@ -645,7 +647,7 @@ function camBlendStep(b) {
 function bankedBasis() {
   const B = SH.B,
     a = (SH.bank || 0) + rollTurn(SH.roll, FLY.roll.time); // (17u)
-  return knocked({ f: B.f, u: rot3(B.u, B.f, a), r: rot3(B.r, B.f, a) }, SH); // (17w)
+  return reeled({ f: B.f, u: rot3(B.u, B.f, a), r: rot3(B.r, B.f, a) }); // (17x)
 }
 // everything out there as the space camera (EC) sees it: the sky, the station, the berth, the lane, your runner (`mine`), the
 // others, rounds, seekers, blasts. Returns the glows for the finish
@@ -666,22 +668,26 @@ function flightWorld(mine) {
     EC.x += ahead;
   }
   if (mine) {
-    const BB = bankedBasis();
-    drawModel(SHIPS.runner, [SH.x, SH.y, SH.z], BB, {
+    const BB = bankedBasis(),
+      at = reelPlace(), // (17x)
+      tint = reelTint();
+    drawModel(SHIPS.runner, at, BB, {
       pose: { pod: SH.podA },
       skip: tornOff(),
       ...foundLight(),
       ...(SH.evT > 0 && { dark: -1.6 }),
-      ...(TIME - (SH.hitT || -9) < 0.09 && { tint: 12 }), // white the moment she is hit
+      ...(reelOut() && { hurt: reelDark }), // her engines are out
+      ...(tint != null && { tint }), // white the moment she is hit
     });
     shipGlows(
       halos,
       SHIPS.runner,
-      [SH.x, SH.y, SH.z],
+      at,
       BB,
-      SF.snare ? SF.snare.glow * 0.7 : SH.boost ? 1.6 : SH.thr > 0 ? 0.6 + SH.thr * 0.6 : 0.35,
+      reelOut() ? 0.08 : SF.snare ? SF.snare.glow * 0.7 : SH.boost ? 1.6 : SH.thr > 0 ? 0.6 + SH.thr * 0.6 : 0.35,
       SH.out,
     );
+    reelGlow(halos, BB);
     coreMark(halos);
   }
   if (!shut) flightOthers(halos);

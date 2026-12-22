@@ -42,7 +42,7 @@ Each layer only uses the ones below it.
   crippled cutter (`17e-board`); standing up and walking your own runner (`17f-cabin`).
 - [x] **Ship fights are about moving.** Hull counts hits, a small hitbox, grazes that pay, sharp slides, slow patterns aimed true
   (`17c-flight`, `17k-volleys`, `17i-strain`). `tools/spacefight.js fight ID` checks that weaving beats flying straight.
-- [x] **Space combat from scratch.** Twin-stick flight, lock on, enemies by the same rules (`17u-fly`, `17v-wing`), impact both ways (`17w-impact`).
+- [x] **Space combat from scratch.** Twin-stick flight, lock on, enemies by the same rules (`17u-fly`, `17v-wing`), impact both ways (`17w-impact`), a full stagger when your ship is hit (`17x-reel`).
 - [x] **Ship fights as duels.** A roll nothing hits you in, focus, patch kits, attacks that wind up and leave openings (`17t-duel`);
   everything in space is solid (`17r-solid`).
 - [x] **Runner Seven.** Your runner as a real ship: bridge under a glass canopy, commons with galley and mess, crew bunks,

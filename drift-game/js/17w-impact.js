@@ -2,21 +2,22 @@
 // Every hit says four things at once: that it landed, how hard, where, and whose it was.
 // You hit them: the round bursts where it struck, plate flies, the ship flashes and is knocked about, a cross marks the spot, and the
 // sound rises as hits follow each other. A breaker, a stagger and a kill also freeze the fight for a blink (hitHold).
-// They hit you: the fight freezes, you are thrown the way the round was going and tumble, the view is shoved, one of the plates drawn
+// They hit you: the fight freezes, you are thrown the way the round was going and stagger (17x), one of the plates drawn
 // under your ship breaks off, red burns in from the side it came from, and the ship that fired it is ringed in red. Bolts still on their
 // way that would hit you burn white, and those from outside your view are arcs at the edge, so you can see what comes. Numbers in IMPACT.
 const IMPACT = {
-  hold: { heavy: 0.07, stagger: 0.14, kill: 0.1, you: 0.11, big: 0.17 }, // seconds the fight stands still
+  hold: { heavy: 0.07, stagger: 0.14, kill: 0.1, you: 0.13, big: 0.21 }, // seconds the fight stands still
   shove: [1.6, 13], // how hard a round and a breaker push a ship (cells a second)
   knock: [0.1, 0.5], // how far they knock it about (radians)
-  you: { push: 26, big: 38, stun: [0.26, 0.15], knock: 0.75, lurch: 2, shake: 0.5, mark: 1.1 }, // a hit on you: thrown this fast (a bolt, a big one); answering late for [0] s at [1]; tumble; the view's shove and shake; seconds the marks show
+  you: { push: 26, big: 38, stun: [0.4, 0.6], late: 0.12, lurch: 2, shake: 0.6, mark: 1.1 }, // a hit on you: thrown this fast (a bolt, a big one); for so long she answers this little and her guns are out; the view's shove (cockpit) and shake; seconds the marks show
   warn: 0.9, // bolts that hit you within this many seconds burn white
 };
 // the fight stands still for t seconds (updFlight waits; the view goes on)
 const hitHold = t => (SH.holdT = Math.max(SH.holdT || 0, t));
-// knock a ship about, as drawn: way: the way the blow went, k radians
-function knockShip(s, way, k) {
-  const ax = norm3(cross3(way, [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]));
+// knock a ship about, as drawn: way: the way the blow went, k radians, at: where it struck (the end that was hit is driven back)
+function knockShip(s, way, k, at) {
+  const arm = at ? [at[0] - s.x, at[1] - s.y, at[2] - s.z] : s.B.u,
+    ax = norm3(cross3(arm, way).map((v, i) => v + s.B.f[i] * (dot3(way, s.B.r) < 0 ? 0.6 : -0.6)));
   s.knock = { ax, k: Math.min(1.1, k + (s.knock ? s.knock.k * Math.exp(-(TIME - s.knock.t) * 7) * 0.6 : 0)), t: TIME };
 }
 // a basis with its ship's last knock on it: thrown over, swinging back
@@ -44,7 +45,7 @@ function slugHitsCutter(s, d, step) {
     e.vx += d[0] * IMPACT.shove[big];
     e.vy += d[1] * IMPACT.shove[big];
     e.vz += d[2] * IMPACT.shove[big];
-    knockShip(e, d, IMPACT.knock[big]);
+    knockShip(e, d, IMPACT.knock[big], at);
     hurtCutter(e, s.dmg || SHIP.slugDmg, at, s.heavy);
     return true;
   }
@@ -125,15 +126,16 @@ function slugHitsYou(s, d, step) {
     SH.perfect = true;
     return false; // it flies on past you
   }
-  if (TIME < (SH.mercyT || 0)) return false; // just hit: they pass through, and earn nothing
+  if (TIME < (SH.mercyT || 0)) return glanceOff(s, d, step) && false; // just hit: they glance off, and earn nothing (17x)
   if (miss > SHIP.core) {
     if (!s.grazed) emit("shipgrazed", { at });
     s.grazed = true;
+    glanceOff(s, d, step);
     return false;
   }
   if (s.by) s.by.gotT = TIME; // whose it was
   shipHit(
-    null,
+    hullPoint(d, at), // (17x) the plate it really struck
     s.dmg || SHIP.hitDmg,
     false,
     d.map(v => -v),
@@ -148,31 +150,33 @@ function shipHit(at, dmg, big, from) {
   const Y = IMPACT.you,
     n = dmg >= SHIP.heavyAt ? 2 : dmg >= 4 ? 1 : 0;
   dmg = Math.min(n * plateHull(), shipHull());
+  big = n === 2; // two plates is a big hit, whatever dealt it
   if (n) SH.mercyT = TIME + ((SF.on && SF.on.mercy) || SHIP.mercy);
-  at = at || [(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 0.6];
+  const src = from || norm3(SH.B.f.map(v => v * 0.3 + (Math.random() - 0.5)));
+  at = at || hullPoint(src.map(v => -v));
   const near = SHIP_ST.spots.find(s => Math.hypot(s.v[0] - at[0], s.v[1] - at[1], s.v[2] - at[2]) < 0.7);
   if (dmg > 0 && near) near.dmg += dmg;
   else if (dmg > 0) SHIP_ST.spots.push({ v: at.map(n => +n.toFixed(2)), dmg });
-  const src = from || norm3(SH.B.f.map(v => v * 0.3 + (Math.random() - 0.5))),
-    v = [SH.vx, SH.vy, SH.vz],
+  const v = [SH.vx, SH.vy, SH.vz],
     hitAt = toWorld(posOf(SH), SH.B, at);
-  hitFlash(hitAt, v, true); // sparks and chips of plate off her
+  if (!n) hitFlash(hitAt, v, true); // a scrape: sparks and chips of plate off her
   SH.hitT = TIME;
   if (n) {
     // thrown the way the round was going, tumbling; the fight holds its breath
-    fxBurst(chipKind(15), ...hitAt, 14, 11, 1.6, { base: v, dir: src.map(q => -q), spread: 0.8 });
-    fxBurst("flash", ...hitAt, 4, 3, 0.2, { base: v, size: 2.2 });
-    sparkAt(...hitAt, 30, 18, 12, 0.6, v);
+    reelStart(
+      src.map(q => -q),
+      at,
+      big,
+    ); // (17x)
     for (const [i, k] of ["vx", "vy", "vz"].entries()) SH[k] -= src[i] * (big ? Y.big : Y.push);
-    SH.stunT = TIME + Y.stun[0];
-    knockShip(SH, src, big ? Y.knock * 1.4 : Y.knock);
+    SH.stunT = TIME + Y.stun[big ? 1 : 0];
     hitHold(big ? IMPACT.hold.big : IMPACT.hold.you);
     slowMo(0.22, 0.4);
     SH.hurts.push({ d: src, t: Y.mark });
     SH.plateT = TIME; // the plate drawn breaking off (platesDraw)
     SH.plateN = n;
   }
-  SH.lurch = src.map(q => -q * Y.lurch * (big ? 1.5 : n ? 1 : 0.3));
+  SH.lurch = src.map(q => -q * Y.lurch * (n && SH.view === "chase" ? 0 : big ? 1.5 : n ? 1 : 0.3)); // (from outside she is thrown across the view instead, 17x)
   SH.shake = Math.max(SH.shake || 0, n ? (big ? 0.8 : Y.shake) : 0.15);
   sfx(n ? "hulled" : "impact", big ? 1 : 0.8);
   rumble(big ? 450 : n ? 280 : 60, n ? 1 : 0.3, n ? 0.8 : 0.2);
