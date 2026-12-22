@@ -50,7 +50,7 @@ cast pkg = item package at 8.62 6.12 0.5
 25.40 man look free over .4
 26.40 man react shrug
 29.00 part alone
-29.10 man look at 8.0 7.0 0.0 over .7
+29.10 man look at you-feet over .7
 30.30 man look at you over 1.1
 31.60 man lean back .7 over .7
 32.30 man lean straight over .5
@@ -95,7 +95,7 @@ cast pkg = item package at 8.62 6.12 0.5
 67.80 man release L over .5
 68.40 part arm
 68.40 man touch R 8.6 6.39 0.7 point over .45
-69.40 man look at 8.0 7.0 0.3 over .5
+69.40 man look at you-belt over .5
 70.20 man touch R pkg top over .5
 70.60 man look free over .4
 71.60 man touch L man.chest flat over .5
@@ -106,11 +106,11 @@ cast pkg = item package at 8.62 6.12 0.5
 72.90 man look at pkg over .6
 74.10 man look free over .4
 74.60 part armBody
-74.70 man look at 8.0 7.0 0.9 over .5
+74.70 man look at you over .5
 75.70 man react shake
 77.00 man look free over .5
 78.30 part armNo
-78.30 man look at 8.0 7.0 0.1 over .5
+78.30 man look at you-feet over .5
 79.20 man look free over .7
 80.10 man react shake
 81.70 part wait
@@ -127,7 +127,7 @@ cast pkg = item package at 8.62 6.12 0.5
 87.80 man look free over .4
 89.20 part back
 89.30 man lean in 1 over .7
-89.40 man look at 8.14 6.93 0.55 over .5
+89.40 man look at you-belt over .5
 91.90 man react scoff
 92.90 man react nod
 93.80 man lean straight over .7
@@ -135,7 +135,7 @@ cast pkg = item package at 8.62 6.12 0.5
 94.70 man look free over .3
 95.20 part backStolen
 95.30 man lean in .6 over .5
-95.40 man look at 8.14 6.93 0.55 over .4
+95.40 man look at you-belt over .4
 96.30 man lean back .8 over .25
 96.30 man react startle
 97.20 man look at 4.0 6.5 0.5 over .35
@@ -154,5 +154,5 @@ cast pkg = item package at 8.62 6.12 0.5
 104.00 wait 0.05
 `);
   // it starts as you come in from the vestibule (js/18uc-meet.js lets it, only while the meeting is still ahead)
-  addLife("dry-cell", [{ scene: "barbusy", near: [3.0, 6.5, 2.4] }]);
+  addLife("dry-cell", [{ scene: "barbusy", near: [3.0, 6.5, 2.4], swing: { man: [-112, 50, 0.045] } }]); // swing: his hand stays on the package
 })();

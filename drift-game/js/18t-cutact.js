@@ -751,6 +751,7 @@ function actLegs(s) {
       ph = s.back ? (1 - u) % 1 : u; // stepping back: the cycle runs backwards, so the planted foot still stays put
     return `wk:${ph}:${reach}`;
   }
+  if (s.tread) return `wk:${Math.round(s.tread[0] * 48) / 48}:${Math.round(s.tread[1] * 20) / 20}`; // turning on their feet (18w)
   if (s.loop) return poseParts(s.loop.poses[0])[0];
   const k = s.mv ? 0 : kneelAt(s);
   return k > 0.02 ? "kn:" + Math.round(k * 24) / 24 : poseParts(s.pose || "idle")[0];
@@ -1348,14 +1349,23 @@ function actBuild(a, legs, rows, head, rig, fine) {
   } else if (over)
     return actWait(a); // over this frame's budget
   else {
+    const later = ACT_BUILD.life && !ACT_BUILD.whole && a.actLast; // shown (and its faces made) in a later frame
     if (ACT_BUILD.life) (ACT_BUILD.n++, (ACT_BUILD.last = TIME));
+    if (later && a.made) {
+      // the one made before is still to be shown: it goes first, or somebody who is never quite still would stay as they are for good
+      ACT_BUILD.line.delete(a);
+      a.actLast = a.made;
+      a.made = null;
+      return a.actLast;
+    }
     m = voxPerson(a.look, legs, A, H, R);
     if (LAZY[LAZY.length - 1] === m) LAZY.pop(); // its faces are made when it's first drawn (above), not in spare time (03 warmModels)
     C.set(key, m);
     if (C.size > ACT.keep) for (const k of [...C.keys()].slice(0, 80)) C.delete(k);
-    if (ACT_BUILD.life && !ACT_BUILD.whole && a.actLast) return a.actLast; // shown (and its faces made) in a later frame
+    if (later) return ((a.made = { m, oz: 0, act: { legs, rows: A, head: H, rig: R } }), a.actLast);
   }
   ACT_BUILD.line.delete(a);
+  a.made = null;
   return (a.actLast = { m, oz: 0, act: { legs, rows: A, head: H, rig: R } });
 }
 // no room for a new body this frame: they wait in line, and show the one they have

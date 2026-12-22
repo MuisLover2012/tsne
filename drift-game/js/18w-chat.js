@@ -131,12 +131,53 @@ function chatStart(f) {
   chatWith(sp, f.L, f.id, actAnchored(f.q));
   startTalk(sp, again ? "again" : "hello");
 }
-// sp talks to you with the body of scene L's `id`. still: they stay as they are and turn head and chest only (18t)
+// sp talks to you with the body of scene L's `id`. still: they stay as they are and turn head and chest only (18t), and as far
+// on their feet as the scene's `swing` lets them
 function chatWith(sp, L, id, still) {
   Object.assign(CHAT, { sp, who: sp, L, sc: L.sc, id, t0: TIME, t1: 0, fa: sp.fa, still: still || L.parts.length > 0 });
+  const w = L.swing && L.swing[id];
+  if (!w) CHAT.swing = null;
+  else if (!CHAT.swing || CHAT.swing.of !== w) CHAT.swing = { of: w, at: 0, to: 0, v: 0, ph: 0, t: TIME };
+}
+// someone with a hand on something (the man on his package) can still turn on their feet, as far round as the scene lets them
+// (`swing: { ID: [to their left, to their right, back] }` on its addLife entry: degrees, and how many cells they step back from it as
+// they do). When you are further round than an easy turn of the head (SWING.far) they shift their feet until you are within one
+// (SWING.easy), the way round that leaves the least for the neck
+const SWING = { far: 1.05, easy: 0.55, rate: 2.2, step: 0.55, reach: 0.4 }; // rate: radians a second; step: radians a footfall; reach: of a walk's step
+function chatSwing(s, on) {
+  const W = CHAT.swing;
+  if (!W) return;
+  const [lo, hi] = W.of.map(d => (d * PI) / 180),
+    back = W.of[2] || 0,
+    dt = clamp(TIME - W.t, 0, 0.1);
+  if (dt > 0) {
+    W.t = TIME;
+    const you = angDiff(s.fa, Math.atan2(P.y - s.y, P.x - s.x)),
+      rest = to => Math.abs(angDiff(s.fa + to, s.fa + you));
+    if (!on) W.to = 0;
+    else if (rest(W.to) > SWING.far) {
+      const ways = [you, you - 2 * PI * Math.sign(you || 1)].map(a =>
+        clamp(a - Math.sign(a) * Math.min(Math.abs(a), SWING.easy), lo, hi),
+      );
+      W.to = rest(ways[0]) <= rest(ways[1]) ? ways[0] : ways[1];
+    }
+    const left = W.to - W.at,
+      v = Math.sign(left) * Math.min(SWING.rate, 5 * Math.abs(left)); // (it slows into the end)
+    W.v += clamp(v - W.v, -9 * dt, 9 * dt);
+    if (Math.abs(left) < 0.01 && Math.abs(W.v) < 0.1) Object.assign(W, { at: W.to, v: 0 });
+    else W.at += W.v * dt;
+    W.ph += (Math.abs(W.v) * dt) / SWING.step / 2;
+  }
+  const out = back * Math.min(1, Math.abs(W.at));
+  s.x -= Math.cos(s.fa) * out;
+  s.y -= Math.sin(s.fa) * out;
+  s.fa += W.at;
+  if (Math.abs(W.v) > 0.05) s.tread = [W.ph % 1, SWING.reach * clamp(Math.abs(W.v) / 1.2, 0, 1)];
 }
 // is this scene waiting while you talk to someone in it?
 const chatHolds = L => !!TALK.p && CHAT.L === L && TALK.p === CHAT.sp;
+// ...or is one of its people turning back to what they did, just after it? (their body follows at once meanwhile, 18v-focus)
+const chatSeen = L => CHAT.L === L && (!!CHAT.sp || (!!CHAT.t1 && TIME - CHAT.t1 < 1.4));
 // a line of theirs begins: the scene acts it out if it has a part for it
 on("talkline", ({ who, part, at }) => {
   if (who === CHAT.sp) lifePart(CHAT.L, part, at);
@@ -151,8 +192,18 @@ actorAt = (sc, id, t) => {
   const on = TALK.p === CHAT.sp;
   if (!on && !CHAT.t1) CHAT.t1 = TIME;
   const k = on ? clamp((TIME - CHAT.t0) / 0.5, 0, 1) : 1 - (TIME - CHAT.t1) / 0.6;
-  if (!on && k <= 0) return ((CHAT.sp = null), (ACT.turnTo = null), s);
-  if (CHAT.still) ACT.turnTo = { sc, id, x: P.x, y: P.y, z: YOU_AT.z, k, part: CHAT.L.part ? CHAT.L.part.t0 - 0.001 : Infinity };
+  chatSwing(s, on);
+  if (!on && k <= 0 && !(CHAT.swing && CHAT.swing.at)) return ((CHAT.sp = null), (ACT.turnTo = null), s);
+  if (CHAT.still)
+    ACT.turnTo = {
+      sc,
+      id,
+      x: P.x,
+      y: P.y,
+      z: YOU_AT.z,
+      k: Math.max(0, k),
+      part: CHAT.L.part ? CHAT.L.part.t0 - 0.001 : Infinity,
+    };
   else if (on) s.fa = CHAT.fa = CHAT.sp.fa;
   else s.fa = CHAT.fa + angDiff(CHAT.fa, s.fa) * smooth01(1 - k);
   if (on) chatActs(s, t);

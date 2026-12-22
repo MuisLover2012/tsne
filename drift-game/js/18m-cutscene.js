@@ -235,7 +235,7 @@ function compileScene(name, def = SCENES[name]) {
   sc.fight = [];
   sc.end = null;
   stageInit(sc);
-  if (def.life && !sc.cast.you) sc.marks.you = YOU_AT; // in the live game "you" is a place to look at (18v)
+  if (def.life && !sc.cast.you) Object.assign(sc.marks, YOU_MARKS); // in the live game "you" is a place to look at (18v)
   for (const id of sc.order) sc.actors[id] = castActor(sc, sc.cast[id]);
   let prev = null;
   for (const c of sc.cues) {
