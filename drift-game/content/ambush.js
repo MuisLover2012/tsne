@@ -311,7 +311,7 @@
       // your own side hatch, from the inside: where you use it, its cell, how long it takes; below `out` you have left the lock
       hatch: { x: 14.5, y: 28.5, n: "Side hatch", a: "open her up", cell: [14, 28], over: 1.6 },
       // higher than `gap` over the deck you keep this side of her engine; in the lock you `hear` them on the radio after a moment: what they `say`
-      lock: { cells: [28, 30], out: 27.9, gap: 1.9, pod: 27.35, hear: 1.8, say: "deck-talk-man" },
+      lock: { cells: [28, 30], air: [14, 28, 14, 30], out: 27.9, gap: 1.9, pod: 27.35, hear: 1.8, say: "deck-talk-man" },
       // the deck boss asks who stands at the lock, `ask` after you have come down; so long you have to answer (`wave.for`)
       ask: 1.6,
       wave: { a: "Wave", for: 13, by: 29, seen: 1.1 }, // (or until you are past x `by`; so long after you wave they answer)
@@ -379,6 +379,7 @@
       // their airlock: its cell and the place before it; the crew shuts it when you are this near, or after so long; then you wind it open by hand
       door: {
         cell: [112, 30],
+        lock: [111, 30, 113, 30],
         at: [110.52, 31.86],
         wheel: { at: [111.06, 31.86, 1.44], r: 0.14, pull: 1.05, swing: 0.85 }, // its middle and size; seconds a pull, how far round your hands go (radians)
         n: "Their airlock",
@@ -497,16 +498,16 @@
     // a pair that talks by the containers, one who walks the crates up and down
     boarder("Hauler", 45.2, 36.6, E, 1, { duties: ["talk:crates:0"] }),
     boarder("Hauler", 46.6, 36.6, Wd, 3, { duties: ["talk:crates:1"] }),
-    boarder("Hauler", 65, 33.2, E, 2, {
+    boarder("Hauler", 65, 32.6, E, 2, {
       duties: [
         { x: 79, y: 34.6, fa: S, kind: "inspect", t: [8, 11] },
-        { x: 65, y: 33.2, fa: N, kind: "inspect", t: [6, 9] },
+        { x: 65, y: 32.6, fa: N, kind: "inspect", t: [6, 9] },
       ],
     }),
     // on watch: one on top of a container, one on the north side, one at the tower's foot by the airlock
     boarder("Lookout", 58, 17.9, S, 0, { duties: [{ x: 58, y: 17.9, fa: S, kind: "watch", t: [60, 90] }] }),
     boarder("Watch", 92, 16.5, Wd, 2, { patrol: [[92, 16.5], [71, 15.5], [86, 24.5]] }), // prettier-ignore
-    boarder("Watch", 98, 40.5, Wd, 1, { patrol: [[98, 40.5], [76, 42], [90, 36.5]] }), // prettier-ignore
+    boarder("Watch", 98, 40.5, Wd, 1, { patrol: [[98, 40.5], [78.8, 42.4], [90, 36.5]] }), // prettier-ignore
     boarder("Heavy", 108.4, 27.6, Wd, 3, { heavy: true, temper: "steady", duties: [{ x: 108.4, y: 27.6, fa: Wd, kind: "post", t: [60, 90] }] }), // prettier-ignore
   ];
 

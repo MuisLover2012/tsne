@@ -13,6 +13,11 @@
 //   in      inside; it shuts behind you, the air comes back, and their ship's inside follows (ambEnterDeck)
 // The battle itself is 17y (skyFight, deckStrafe, deckCrash), the words content/life/their-deck.js, the places and times AMBUSH_DATA.cross.
 const CROSS = { st: "", t: 0, waved: false, again: "", crank: 0, side: 1, beams: null };
+Object.assign(SFX, {
+  // your own breath, in the helmet: in, and out
+  breathin: nz => [0, 0.16, 0.34].forEach((at, i) => nz(0.8 - at, 620 + i * 160, 1500, 0.01 + i * 0.008, "bandpass", 0.9, at)),
+  breathout: nz => [0, 0.12, 0.3].forEach((at, i) => nz(1.15 - at, 980 - i * 120, 380, 0.014 + i * 0.008, "bandpass", 0.7, at)),
+});
 const crossHere = () => LEVEL.id === AMBUSH_DATA.cross.level;
 // the crossing comes to its next part
 function crossIs(st) {
@@ -49,7 +54,9 @@ function crossPut() {
     wound: false,
     down: false,
     heard: false,
-    shot: false, armed: false
+    shot: false,
+    aired: false,
+    armed: false,
   });
   const again = CROSS.again;
   HD.dark = null;
@@ -58,6 +65,7 @@ function crossPut() {
   yardLeaf("hatch", C.hatch.cell, again ? 1 : 0);
   yardLeaf("theirs", C.door.cell, 1);
   crossLock(!again);
+  crossAir(C.lock.air, !again);
   if (!again) return crossIs("lock");
   [P.x, P.y, P.a] = C.again[again];
   P.ex = P.x;
@@ -78,6 +86,11 @@ function crossLock(up) {
     x = hatch.cell[0];
   for (let y = lock.cells[0]; y <= lock.cells[1]; y++) CUR.fh[y * MW + x] = up ? LEVEL.floorh[y][x] : CUR.leap;
 }
+// a lock's cells [x0, y0, x1, y1] with air in them, or without: the sound of the place comes back, or goes
+function crossAir([x0, y0, x1, y1], on) {
+  const room = on ? deriveRoom("hull", 2, 3, 0.5) : "vacuum";
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) SPACE.zr[y * SPACE.w + x] = room;
+}
 // ---- your hatch, and the leap down ----
 on("built", () => {
   if (!crossHere()) return;
@@ -88,7 +101,7 @@ on("built", () => {
     n: H.n,
     a: () => H.a,
     off: () => CROSS.st !== "lock",
-    f: () => (crossIs("open"), sfx("hatch", 0.9)),
+    f: () => (crossIs("open"), sfx("hatch", 0.9), sfx("hiss", 0.9)),
   });
   CUR.things.push({
     x: D.wheel.at[0],
@@ -110,6 +123,7 @@ const CROSS_TICK = {
   open(C) {
     const u = clamp(crossT() / C.hatch.over, 0, 1);
     yardLeaf("hatch", C.hatch.cell, u);
+    if (u > 0.4) crossAir(C.lock.air, false); // (the air is out, and every sound with it)
     if (u < 1) return;
     crossIs("out");
   },
@@ -189,7 +203,11 @@ const CROSS_TICK = {
     const near = Math.hypot(P.x - D.at[0], P.y - D.at[1]) < 1;
     CROSS.wound = CROSS.wound && near && (keys.KeyE || PAD.b[0]);
     if (CROSS.crank >= 1) CROSS.wound = false;
-    if (CROSS.wound) CROSS.crank = Math.min(1, CROSS.crank + dt / D.crank); // (it stays where you let go of it)
+    if (CROSS.wound) {
+      const was = CROSS.crank;
+      CROSS.crank = Math.min(1, was + dt / D.crank); // (it stays where you let go of it)
+      if (Math.floor((CROSS.crank * D.crank) / D.wheel.pull) !== Math.floor((was * D.crank) / D.wheel.pull)) sfx("gear", 0.9);
+    }
     if (CROSS.wound && S.armed) ((CROSS.armed = true), toggleGun()); // both hands
     HS.hold = CROSS.wound ? { name: "wheel", at: crossHandAt } : null;
     yardLeaf("theirs", D.cell, 1 - smooth01(crossT() / D.over) * (1 - CROSS.crank), 0.75);
@@ -203,6 +221,7 @@ const CROSS_TICK = {
       t = crossT();
     P.x = Math.max(P.x, D.in);
     yardLeaf("theirs", D.cell, CROSS.crank * (1 - clamp(t / 0.9, 0, 1)));
+    if (t > 0.9 && !CROSS.aired) ((CROSS.aired = true), crossAir(D.lock, true), sfx("hiss", 1)); // air, and sound
     introFade(clamp((t - D.air + 0.5) / 0.5, 0, 1));
     if (t < D.air) return;
     skyFight("");
@@ -213,9 +232,17 @@ const CROSS_TICK = {
   },
 };
 on("shot", () => (CROSS.shot = true));
+// out here there is only your own breath: loudest in the dark of your lock and when they hunt you
+function crossBreath() {
+  const n = Math.floor(HD.br * 2);
+  if (n === CROSS.br) return;
+  CROSS.br = n;
+  sfx(n & 1 ? "breathout" : "breathin", HOSTILE || CROSS.st === "lock" ? 1 : 0.55);
+}
 on("tick", d => {
   if (!crossHere() || !CROSS.st || P.down > 0) return;
   const C = AMBUSH_DATA.cross;
+  crossBreath();
   if (CROSS.st === "battle" || CROSS.st === "shut" || CROSS.st === "in")
     P.unseen = 2; // nobody looks at you now
   else if (HOSTILE && ["ask", "walk"].includes(CROSS.st)) crossFound(CROSS.shot ? "deck-shots" : "deck-seen"); // you gave yourself away
