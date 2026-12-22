@@ -1176,8 +1176,8 @@ you, more so if they were close.
 | 17v-wing | how enemy ships fly: distance, circling, rolls (`cutterTick`, `wingWish`, `wingRoll`), `WING` |
 | 17w-impact | hits both ways: `slugHitsCutter`, `hurtCutter`, `slugHitsYou`, `shipHit`, the freeze (`hitHold`), enemies knocked about (`knockShip`), warnings (`threatTick`), the plates under your ship (`platesDraw`), `IMPACT` |
 | 17x-reel | your ship's stagger when hit: where it struck (`hullPoint`), the pose (`reeled`), the view (`reelLag`, `reelTilt`), dead engines (`reelOut`), bolts glancing off (`glanceOff`), `REEL` |
-| 17y-hulldeck | out on a hull on your feet, for a level with `hull` (`their-deck`): space from your eye on the big ship (`hullSky`, `hullAt`, `hullDir`), the space camera shared with the walking view (`deckDraw`), a weak pull (stats `grav`, `jumpV`), your breath, light that comes and goes on all that stands there (`hullLight`: a flash from afar, a glow, a beam); `HD.dark`: when its lamps began to go out |
-| 17z-skyfight | the battle over that deck, numbers in `content/space/deck-battle.js`: its stages (`skyFight`), a run of fire over the plates (`deckStrafe`), a ship that comes down (`deckCrash`), the big ship's guns, ships on their ways, rounds, fire and pieces, its drawing (`skyFightDraw`, `skyFightGlow`) and its sounds |
+| 17y-hulldeck | out on a hull on your feet, for a level with `hull` (`their-deck`): space from your eye on the big ship (`hullSky`, `hullAt`, `hullDir`), the space camera shared with the walking view (`deckDraw`), a weak pull (stats `grav`, `jumpV`), your breath, light that comes and goes on all that stands there (`hullLight`: a flash from afar, a glow, a beam); `HD.dark`: when its lamps began to go out; `hullLight` takes any lights, also far ones that come in through windows only (`panes`) |
+| 17z-skyfight | the battle over that deck, numbers in `content/space/deck-battle.js`: its stages (`skyFight`), a run of fire over the plates (`deckStrafe`), a ship that comes down through a stack of containers (`deckCrash`, `wreckBy`), low passes (`skyLow`), the big ship's guns, ships on their ways, rounds, fire and pieces, its drawing (`skyFightDraw`, `skyFightGlow`), its sounds, and the thuds you still hear inside a ship (`skyRumble`) |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 04l-berthfour | berth four on foot (`content/levels/berth-four.js`; loads after 18-save): what is painted on its great door, west wall and keeper's cabin (`b4DoorAt`, `b4WestAt`, `b4CabinAt`, used by 17q), the hatch to it on the docks (`WTEX.b4a`, `b4Sign`), its fittings (`PROP_M`), and the lamps that wake rib by rib the first time you step in (`fl: "b4wake"`, `berthWake`, `B4`). Try it: `index.html#ambush=berth` |
@@ -1210,7 +1210,7 @@ you, more so if they were close.
 | 04k-shopware | props of the Well's shops (`PROP_M`): `hullSuitRack` (your pawned hull suit on its rack), `hangGoods`, `tagRow`, `dripStand`, `toolTray`, `safeBox`, `wireCage`, `wireHatch`; all but the hanging ones are `noVault` |
 | 04m-plates | fittings on the plain hull plate (`FITTINGS`: hatch, louvre, cable loom, dials, stencil, ribs) and bits in the concrete floors (`FLOOR_BITS`: crack, drain, ring bolt, patch, joint), added to the Well's wall set and the hallway tiles (`alts`: a tile's looks, picked by cell) |
 | 04o-wrecked | what one shot does to a bridge, as props: the console burst open (`dashBurst`), the seat bent back (`seatTorn`), the ceiling's rack come down (`rackDown`), the star of cracks in the glass (`glassStar`) |
-| 04p-launch | the raiders' last warm lamp on its drum (`lastLamp`), the hatch's hand wheel (`hatchWheel`), and their launch's fittings: a console with three dials and one stick (`launchdash`), the bench with its straps (`launchBench`), the package strapped to it (`packageBelt`) |
+| 04p-launch | the raiders' last warm lamp on its drum (`lastLamp`), the hatch's hand wheel (`hatchWheel`), and their launch's fittings: a patched console with three lit dials (`launchdash`, needles `launchneedle0` to `24`), her stick and lever (`launchstick`), the cord in her window (`charm...`), the bench with its straps (`launchBench`), the package strapped to it (`packageBelt`) |
 | 13r-inside | the rooms behind open doors: `INSIDE` (the tuning table), `insideBake` (once per door, the first time it is in view: the shop's own walls, floor and ceiling textures lit by its lamps, and up to 5 depth layers of its props' front-most voxels), `insidePixel` (the eye ray against the layers then the box, per doorway pixel: texel colour 254 in `unitDoorOpen`, called from `drawWalls`). Nothing runs for frames without an open door |
 | 13s-hands | your hands in first person: voxel forearms (`forearm`, the very voxels `gunArms` builds round a gun, 04c `armKit`) and hand shapes (`handShape`, `HAND_FORMS`), the things they hold (`HELD`, the magazine cut from the gun by `gunKitOfHands`), and every action as keyframes (`HANDS`: stim, throw, vault, wall hang, gun butt, punch, hauling a body, sprinting empty-handed, lying on the deck: a hold of your whole body has your hands through `HS.hold = { name, at(side) }`). `handsAction` says which is on, `handsDraw` plays it with the gun (`drawViewmodel`); nothing on: the gun is drawn as ever. Reloads are in 13v. Bandaging (15i) uses the same arms. `node tools/hands.js [name ...]` writes contact sheets of each (`--list`; `reload-KIND:N` for a type's variant N, `cycle-sniper`, `cycle-scatter`) |
 | 13v-reloads | reloading, one recipe per way a gun is loaded (`RELOADS`, added to `HANDS`): `reloadKind` picks by the body, then the type (16 recipes for the forty guns). Moving parts (slide, cylinder, break barrels, pump, bolt, charging handle, top cover) are cut out of the gun (`PARTS`, `cutParts`) and warmed with the hands; the bolt and the pump are worked after a shot (`CYCLES`), inside the fire cooldown; a sound per step, once each (`reloadSounds`); in third person your body uses the guards' reload poses over its own legs (`reloadBody`) |
@@ -1241,7 +1241,7 @@ you, more so if they were close.
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
 | 18yb-questcard | the quest cards: what you see upper left when a quest starts, moves on or ends (`qcLook`, `qcShow`, numbers in `QCARD`); they wait while the screen is busy (`qcBusy`); `#cards` shows them on the training deck. Look: `#qcard` at the end of `css/style.css` |
 | 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), your boarded runner (how they board her: 18zd) (the footlocker's gun, clearing her), what comes after the crossing (18ze) and its card; `#ambush` / `#ambush=berth|flight|blast|ship|cross|battle|deck|hold|launch` |
-| 18ze-crossing | over their open deck on foot, from your lock to their airlock (`CROSS`, `CROSS_TICK`: one function a part; the wave, the pair that goes to your ship, the alarm and its searchlights, who runs and who hides `crossFlee`, runs of fire `crossStrafe`, the wheel `crossHandAt`, where you start again `CROSS.again`, saved); data `AMBUSH_DATA.cross`, radio `content/life/their-deck.js` |
+| 18ze-crossing | over their open deck on foot, from your lock to their airlock (`CROSS`, `CROSS_TICK`: one function a part; the wave, the pair that goes to your ship, the alarm and its searchlights, who runs and who hides `crossFlee`, runs of fire `crossStrafe`, the sled `crossSled`, the one at the wreck `crossWreck` and the airlock held for you `crossHeld`, the wheel `crossHandAt`, the blows heard inside their ship `crossThud`, where you start again `CROSS.again`, saved); data `AMBUSH_DATA.cross`, radio `content/life/their-deck.js` |
 | 18za-kit | the story's kit: you own what you woke with, bought, found or took (`KIT`, saved). `kitStart` on the event `story` puts the demo's kit away (no rounds, stims, noise-makers, armour or suit; build `none`), `kitGun` / `kitStow` move the sidearm (on you from its sale, into the footlocker aboard, out of it with spare rounds), `kitSecond` is a boarder's gun off a body (the loot kind `sidegun`), `kitKeep` / `kitBack`: going down puts you back with what you came into the room with, not a build's kit. The suit menu lists only what is yours (`kitOwns`, else "Nothing"; quick slots `kitSlot`), the HUD leaves out what you have none of (`HUD_BARE`, 09-ui), keys that need the thing do nothing without it (`KIT_MAY`), the lock stays shut without a suit or a gun (event `lockout`, 17-eva), the Character screen says who you are (`BACKGROUND`, 18b). Start over gives the demo's kit back (`kitStop`). Numbers and words: `AMBUSH_DATA.kit` |
 | 18zc-boarding | walking aboard with the man behind you (`BOARDING`, saved): he follows you over the docks (`boardFollow`), acts as a life scene in the hall (`boardHall`), you open her hatch (`boardHatch`) and it shuts on you both (`boardShut`); data `AMBUSH_DATA.dock`; `#ambush=berth` |
 | 18zb-hold | how the first story ends: the shut door on the raiders' ship, the speaker's warning, guns down from the moment it opens, the dark round their one lamp, what you tell Oru (`ambFate`); then 18zf takes over. Data `AMBUSH_DATA.hold` |
@@ -1574,17 +1574,21 @@ table, the plants and the vending machine, and no bench to wait on). How it ends
 
 **The crossing** (`js/18ze-crossing.js`, places, times and words in `AMBUSH_DATA.cross`, the radio in `content/life/their-deck.js`, the level
 `content/levels/their-deck.js`; about 85 s if you walk straight on, all of it on your own feet). The parts (`CROSS.st`): **lock**, your dark lock
-over their deck, your breath and their radio talking about the man; E opens her side hatch (a real leaf). **out**, the leap down is
+over their deck, your breath and their radio talking about the man; E opens her side hatch (a real leaf
+with an inside; the last air goes out as a white breath, `crossGust`, and the sound with it). **out**, the leap down is
 yours. **ask**, the deck boss sees a suit at the lock: E waves with your own arm, and two walk over to your ship as you pass them;
 without a wave they come with their guns up. **walk** among the crew at work: you wear their suit (13m, its
 sleeves on your arms: `cross.wear`), so keep your distance, or go round behind the containers and over them. Two cut up what is left of your
-wing (`crossCuts`: torch, sparks, light). **found**: the two find the four you left (or you give yourself away): your gun comes up, the
+wing (`crossCuts`: torch, sparks, light), and two bring a sled of crates over the middle way, stop for you and go on (scenes `sled-over`,
+`sled-left`). **found**: the two find the four you left (or you give yourself away): your gun comes up, the
 tower's two searchlights feel for you (`crossBeams`), who only works here runs and hides (`meek`: no part in a fight, 13c), the rest hunt
 you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17z): nobody cares
 about you any more. The crew runs for the airlock or hides, the patrol's runs of fire lie across the way you are going (`crossStrafe`: walking
-straight on is the mistake, and there is a second and a quarter to see it), and one of its ships comes down over the middle way. **shut**: the
+straight on is the mistake, and there is a second and a quarter to see it), and one of its ships comes down over the middle way. One of the crew is at its canopy, pulling (scene `deck-wreck`; where it is: one line,
+`cross.wreck`, in the wreck's own frame): hold E for three seconds and you pull with them, then two of them drag its pilot to the airlock and
+somebody holds that door for you (`CROSS.helped`, saved; one more line in the hold). Walk on and it is simply not done. **shut**: the
 airlock shuts before you; hold E at its wheel, both hands on it, for five seconds in all. Runs come up to the door: let go and step aside, the
-wheel stays where it is. Then their ship. You start again in your lock, where they found you, or where the battle began (`CROSS.again`, saved).
+wheel stays where it is. Then their ship, where dull blows come through the hull until the hold's door opens (`cross.inside`). You start again in your lock, where they found you, or where the battle began (`CROSS.again`, saved).
 Try: `#ambush=cross`, `#ambush=battle`.
 
 **The hold** (`js/18zb-hold.js`, words in `AMBUSH_DATA.hold`, people and talks in `content/life/their-hold.js`): one door on their deck is
@@ -1611,7 +1615,15 @@ alone it blinks twice at you on the way, and you can knock back. Then you light 
 lane's `ask` gives it prompts of its own), the Concord grows from one light to all there is (`burn.near`), and you fly into the lit hall
 at the end of her dock's arm (`lauHall`). The light takes the picture, "To be continued", and you are home in Berth 31 some days later:
 paid a thousand for both, four hundred for the man alone, nothing for the box alone. The ride's scene (`launch-ride-*`) waits at gates that
-the flight opens, and skips what is late. Saved: `launch` (go, or board) and `ended`: a load puts you at the start of that part. The event
+the flight opens, and skips what is late. Your right hand is round her one stick and your left round the lever of her drive (`HANDS.helm`,
+`LAUH`): the stick leans the way you steer, a little late, the lever goes with the thrust, and what the props `launchstick` shows when nobody
+holds them is then drawn with your hands. Her dash is alive (`LAUM`, `lauDash`): three needles (speed, drive, heat; models `launchneedle0` to
+`24`) and a washer on a cord that swings as she turns and burns. The deck you leave is the one you ran over (`lauDeck`, `lauDrawDeck`: the
+containers, lamps and wreck of `their-deck`, `launch.stacks` of the big ship's model left out for them), the patrol is the battle's boat and
+comes round your bow facing you (`lauRound`, `LAUNCH.patrol.round`). Light falls in through her panes (`launch.panes`, the event `lit`,
+`LAUL`): the searchlight hard and white with the posts' shadows, the Concord warm until it is everything, and only the dials on the burn. The
+man gets up as you sit down and leans in at your right shoulder, a hand on her frame, while you lift off and again before the Concord. "Stand
+up" is offered on the burn once you look down or back for a moment (17c `lookedAway`). Her sounds: `launchdrive`, `launchcreak`. Saved: `launch` (go, or board) and `ended`: a load puts you at the start of that part. The event
 `story` { at: "ended" } comes as you wake at home. Try it with `#ambush=hold` or `#ambush=launch`.
 
 ## The battle over their deck (`js/17z-skyfight.js`, numbers in `content/space/deck-battle.js`)
@@ -1624,15 +1636,25 @@ While you walk over the raiders' big ship, a patrol of the Concord's comes for i
   the two raiders parked before the tower lift at 2.6 and 4.4 s, and a ship crosses low over you every two or three seconds; `"after"` it draws
   off beyond the tower; `""` nothing. Only what `deckStrafe` and `deckCrash` do can hurt you. A level made again, or a checkpoint, clears it:
   call it again.
-- **`deckStrafe({ a, b, w, warn, climb })`**: a patrol boat's run from `a` to `b`, `w` cells wide. For `warn` seconds two rows of cold light race
-  along the edges of its strip, then the rounds walk along it at 27 cells a second. What stands higher than the boat's line of fire shelters
-  you. `climb`: how steeply it pulls up after it (before the tower).
+- **`deckStrafe({ a, b, w, warn, climb })`**: a patrol boat's run from `a` to `b`, `w` cells wide. The boat curves in and dives; its rounds, thin
+  as a hair, come down out of its gun and walk toward the strip for `warn` seconds and along it at 27 cells a second, each a spray of sparks and a
+  glowing hole that cools. That is the whole warning: nothing is painted on the deck. The first half second hurts nobody. What stands higher than
+  the line of fire shelters you. `climb`: how steeply it pulls up after it.
 - **`deckCrash({ at, rest, turn or fa, done })`**: a burning patrol boat comes down from the north-west (3.1 s), meets the deck `at`, slides
   to `rest` (2.9 s) and takes along whoever stands in its way; its searchlight runs ahead over that way while it falls, so you can be out of
-  it. There it lies: solid, for the guards' ways too. `done`: at once.
+  it. There it lies, solid for the guards' ways too, its back broken and one wing standing up torn (`DECK_BATTLE.wreck`): gas burns out of it, its
+  scar in the plates glows for half a minute, its fire is the strongest light on the deck. Low on the side you come from is the pilot's lit window:
+  **`wreckBy()`** says where to stand and which way to look; `SKYF.crash.lid` (0 to 1) swings the glass up, `SKYF.crash.out = true` empties the
+  seat. On its way it ploughs through a loose stack of containers (`DECK_BATTLE.stack`: how each stood and how it ends up): they are shoved,
+  thrown over it, torn in two, and what lands is solid; the south side stays open. `done`: at once.
+- **Its light has a rhythm**: each shot of a big gun lights the whole deck for a tenth of a second, two boats on station feel over the stacks with
+  their lamps all the time (`DECK_BATTLE.watch`), fires stay. **Low passes** (`DECK_BATTLE.low`): on two stretches of the way (x 43 to 52, 60 to 71)
+  a burning raider flees low between the stacks before you, a patrol boat on its tail; they light the deck, shake it and pull up dust.
+- **`skyRumble()`**: what is left of it once you are inside a ship, on any level: a dull thud far off every 4 to 9 s and a light tremble, which
+  fade away over a minute and a half (`DECK_BATTLE.inside`; each `emit`s `thud`). `skyRumble(false)` stops it.
 
 It is all drawn with the deck's own depths, so ships pass behind containers and the tower. Its light is real: every gun's flash, searchlight and
-fire brightens the plates, the containers, the people and your gun from its side (`hullLight` in 17y, about 0.6 ms). There is no air: the
+fire brightens the plates, the containers, the people and your gun from its side (`hullLight` in 17y, 1 to 2 ms; each light is worked out only for the part of the picture it can reach). There is no air: the
 sounds are what comes up through your soles, and smoke does not rise, it spreads. Its luck is its own (`skyLuck`): the same battle
 every time it starts, and none of the game's own random numbers used up.
 

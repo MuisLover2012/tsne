@@ -312,8 +312,9 @@
       level: "their-deck",
       // your own side hatch, from the inside: where you use it, its cell, how long it takes; below `out` you have left the lock
       hatch: { x: 14.5, y: 28.5, n: "Side hatch", a: "open her up", cell: [14, 28], over: 1.6 },
-      // higher than `gap` over the deck you keep this side of her engine; in the lock you `hear` them on the radio after a moment: what they `say`
-      lock: { cells: [28, 30], air: [14, 28, 14, 30], out: 27.9, gap: 1.9, pod: 27.35, hear: 1.8, say: "deck-talk-man" },
+      // in the lock you `hear` them on the radio after a moment: what they `say`; `gust`: the last air going out past you as the hatch comes loose
+      // (from and to this part of its way; where the gap is: x, y; puffs a second, how fast)
+      lock: { cells: [28, 30], air: [14, 28, 14, 30], out: 27.9, hear: 1.8, say: "deck-talk-man", gust: { from: 0.1, to: 0.62, at: [14.93, 28.75], n: 240, v: 3.4 } }, // prettier-ignore
       // the deck boss asks who stands at the lock, `ask` after you have come down; so long you have to answer (`wave.for`)
       ask: 1.6,
       wave: { a: "Wave", for: 13, by: 29, seen: 1.1 }, // (or until you are past x `by`; so long after you wave they answer)
@@ -329,6 +330,20 @@
         leap: 1.7,
         finds: 2.2,
         say: [4.2, "Go on in. Get warm, if you can find warm."], // the first says it as you pass each other, so near
+      },
+      // two of them with a sled of crates over the middle way: they set off once you are past `near`, along this `x`, `from` there to the `stop` where they
+      // let you pass, and on `to` its place; how far each stands from its middle (the one before it, the one behind), and the way they run `off` once the alarm goes
+      sled: {
+        near: 22.5,
+        x: 35.6,
+        from: 38.2,
+        stop: 32.2,
+        to: 21.2,
+        gap: [0.82, 0.68],
+        off: [
+          [31.5, 14.5],
+          [29.5, 6.5],
+        ],
       },
       late: [43, 48], // past this x they have found them, however far the two have come (the second: while somebody is talking on the radio)
       // what the crew says on the radio while you cross: past this x, this scene
@@ -384,12 +399,20 @@
         ],
       },
       // the patrol's runs over the deck: the first, then one every so often; each crosses your way where you will be in `lead` seconds, `w` wide,
-      // to be seen coming for `warn` seconds; half its length, and how it lies over your way (radians). Past `tower` they fly along the tower's
-      // front. At the shut door: how often, how steep they come up to it, from how far before you to how far past, and how the boat pulls up
-      strafe: { first: 0.8, every: [3.6, 5], lead: 1.58, w: 2.4, warn: 1.25, half: 9, skew: [0.7, 1.2], keep: [20, 41], tower: 88, door: [4, 5.2], up: [0.6, 0.9], stop: [15, 0.6], climb: 2.4 }, // prettier-ignore
+      // to be seen coming for `warn` seconds; half its length, and how much aslant it comes at you (radians), more near the tower: `from` this far off
+      // it must be `wall` cells clear of it. At the shut door: how often, how steep they come up to it, from how far before you to how far past, and
+      // how the boat pulls up
+      strafe: { first: 0.8, every: [3.6, 5], lead: 1.58, w: 2.4, warn: 1.25, half: 9, skew: [0.38, 0.7], from: 31, wall: 7, keep: [20, 41], door: [4, 5.2], up: [0.6, 0.9], stop: [15, 0.6], climb: 2.4 }, // prettier-ignore
       // a patrol ship comes down across the middle way: past this x (or after so long), but not before `wait`; it meets the deck `at`, slides to `rest`
       // and turns by `turn` degrees as it does. For `quiet` seconds no run comes
       crash: { x: 66, wait: 0.9, after: 13, quiet: 6.4, at: [73, 17], rest: [96, 30], turn: 20 },
+      // one of them at its canopy, getting the pilot out (scene deck-wreck): where they `stand` in the wreck's own frame (cells ahead of its middle, cells
+      // to its right) and the `frame` they pull at (ahead, right, over the deck); so near you can pull with them, for `pull` seconds, at arm's `reach`; a run
+      // of fire keeps `miss` cells off you there; `heard`: how near you hear them call, and call you; the way they drag him to the airlock, and who comes to help: from where
+      wreck: { stand: [4.1, 3.87], frame: [4.1, 3.58, 0.5], give: 0.05, near: 1.9, reach: 0.31, n: "The canopy", a: "pull with them <small>(hold)</small>", pull: 3, miss: 3.4, heard: [17, 6], from: [103.4, 42.4], off: [[101.9, 41.4], [104, 42.9], [107.5, 42.7], [109.6, 38], [110.7, 32], [113.2, 30.5]] }, // prettier-ignore
+      // inside, on the way to the hold: a blow through the hull every so many seconds, how loud, how much it shakes, how far the light sinks, how much
+      // dust comes down and from how `high`
+      inside: { every: [3.2, 6], vol: 0.45, shake: 0.09, dip: 0.38, dust: 26, high: 0.98 },
       // where you start again if you go down: once they have found you, once the battle has begun (x, y, which way)
       again: { found: [48.8, 35.4, 0], battle: [62, 30.5, 0] },
       // their airlock: its cell and the place before it; the crew shuts it when you are this near, or after so long; then you wind it open by hand
@@ -431,6 +454,7 @@
       none: "You walked past my whole crew, and nobody is dead. So you can listen. I'm Oru. This is my ship.",
       some: "%. I counted them on the speaker. You could have kept going, and you stopped. I'm Oru. This is my ship.",
       all: "%. I counted them on the speaker, one by one. There's nobody left to send. I'm Oru. This is my ship.",
+      helped: " And there's a Concord pilot breathing in our sick bay. They say you had hold of the frame.", // (you stopped at the wreck)
       say: {
         both: "Then carry this too: in ten days this lamp goes out. Take our launch. Nobody will stop you.",
         man: "...That's not what he said you'd do. Take our launch. And runner? If it wakes up, I'll tell it who left it here.",
@@ -444,12 +468,29 @@
       inside: [1.9, 32.2, 7, 35], // x0, y0, x1, y1 of her cabin
       strap: { x: 2.95, y: 34.72, z: 0.19, n: "The bench", a: "Strap the package down" },
       seat: { x: 5.5, y: 33.5, n: "The launch's stick", a: "sit down", wait: "strap the package down first" },
+      stick: { at: [6.16, 33.56], high: 0.465 }, // where her stick and the lever of her drive stand on the floor, and how high your hand has them
+      lever: { at: [6.19, 33.35], high: 0.455 },
+      // her three panes, for what shines in through them (17y hullLight): a wall across x (0) or y (1), where, from, to, and between what heights
+      panes: [
+        [0, 7, 33.06, 33.94, 0.2, 0.95],
+        [1, 33, 6.05, 6.94, 0.2, 0.95],
+        [1, 34, 6.05, 6.94, 0.2, 0.95],
+      ],
       fight: "launch-home",
       // where she hangs: in a slot at the foot of their bridge tower, looking out over the deck to the bow; `at`, `yaw`: their ship out here
       at: [0, 900, 0],
       yaw: 0.5,
       slot: [-25.4, 4.5, 9],
       dip: -0.2, // her nose hangs down in it, so the whole deck lies in your glass
+      // what you fly over is the deck you ran over (level their-deck): these stacks of the big ship's own model make way for its containers, how well
+      // you see her (0 to 1), and where the shot-down ship lies on it (x, y, degrees)
+      stacks: [
+        [-20, -16, -6, -2, 1.6, 4],
+        [-12, -9, 3, 8, 1.6, 3.5],
+        [-24, -21, 4, 7, 1.6, 3],
+      ],
+      dim: 0.62,
+      wreck: [96, 30, 49.5],
       clamps: "Let go of the clamps",
       // their lamps go out ahead of you, row after row: seconds after you are loose
       rows: [
@@ -727,6 +768,7 @@
         ["hatchWheel", 4.42, 30.94, Math.PI], // on the wall beside the hatch
         // the launch: one stick, one bench, straps, a net of odds and ends
         ["launchdash", 6.62, 33.5, 0],
+        ["launchstick", 6.17, 33.46, 0],
         ["pilotseat", 5.75, 33.5, 0],
         ["launchBench", 3.6, 34.8, -Math.PI / 2],
         ["packageBelt", 2.95, 34.72, -Math.PI / 2, 0.19], // (out of sight until you have strapped it down)
@@ -781,7 +823,7 @@
       .concat([
         { x: 2.35, y: 20.5, r: 5.2, i: 1.25, c: [255, 172, 88], z: 0.57, hang: true, cone: false }, // the one warm lamp, on its drum
         { x: 3.7, y: 29.4, r: 3.6, i: 0.75, c: [255, 150, 84] }, // a rest of light by the hatch
-        { x: 3.2, y: 33.9, r: 2.2, i: 0.55, c: [255, 170, 90], fl: "launch" }, // the launch: its cabin lamp,
+        { x: 3.2, y: 33.9, r: 2.9, i: 0.85, c: [255, 170, 90], fl: "launch" }, // the launch: its cabin lamp,
         { x: 6.3, y: 33.5, r: 1.8, i: 0.6, c: [255, 190, 120], hang: true, cone: false, fl: "launch" }, // its one screen
         { x: 5.9, y: 33.5, r: 3.6, i: 0.95, c: [205, 220, 255], hang: true, cone: false, fl: "launchglass" }, // and what falls in through the glass
         // the package's own small light, when it blinks: on its case in the hold, on the bench, and on the console in front of you

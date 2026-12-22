@@ -107,6 +107,7 @@ function renderWalk() {
   drawWorldSprites();
   fxDraw(proj3, FV); // steam, smoke, sparks, flashes, blood and chips (05c-fx), behind whatever is nearer
   walkPost();
+  if (CUR.out) emit("lit", { hands: false }); // what shines in through her glass
   if (CUR.sky) deckDraw(skyFightGlow); // its fire, its glow and the light it throws on the deck (17z)
   hazeDraw(); // the smoke and steam hanging in the air, now each pixel's depth is known (05d-haze)
   if (KC.on) killPost(cam.tk);
@@ -119,7 +120,8 @@ function renderWalk() {
     if (TALK.k > 0.02) rimLight(0, TALK.k * TALK.rim); // whoever you talk to (13k)
     filmBars(cam.tk);
   }
-  if (P.down > 0 || cam.tk > 0 || BRG.on) return; // (at the helm: no gun, no crosshair)
+  if (P.down > 0 || cam.tk > 0) return;
+  if (BRG.on) return void (HS.hold && drawBareHands(handsAction())); // (at the helm: no gun, no crosshair, only hands that hold something)
   emit("draw", {});
   if (!TPV) drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);

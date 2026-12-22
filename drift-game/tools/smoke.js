@@ -5931,7 +5931,10 @@ hide people
     const home = await ev(() => {
       const r = {},
         step = n => {
-          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
+          for (let i = 0; i < n; i++) {
+            ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
+            if (++drawn % 40 === 0) MODES[MODE].draw(1 / 60); // (every part of the way is drawn too: what is out there, the cabin, the dock)
+          }
         },
         until = (sec, f) => {
           for (let i = 0; i < sec * 60 && !f(); i++) step(1);
@@ -5939,7 +5942,8 @@ hide people
         },
         stick = () => CUR.things.find(t => t.n === AMBUSH_DATA.launch.seat.n),
         D = AMBUSH_DATA.launch;
-      let ended = 0;
+      let ended = 0,
+        drawn = 0;
       on("story", d => d.at === "ended" && ended++);
       ambushTry("launch");
       step(5);
@@ -5953,17 +5957,27 @@ hide people
       stick().f();
       r.sits = MODE === "ship" && LAU.st === "seat" && lifeOf("launch-ride-both").state === "run";
       step(70);
+      r.hands = HS.hold && HS.hold.name === "helm" && !PROPS.some(p => p.m === "launchstick"); // your hands have the stick and the lever
       promptCB();
       r.loose = until(3, () => LAU.st === "fly") && !BRG.held;
+      r.deck = LAU.deck.cargo.length > 100 && LAU.deck.lamps.length > 6; // what you fly over is the deck you ran over
+      const him = () => lifeWhere(lauRide(), "man", lauRide().t);
+      r.beside = until(5, () => him().x > 6); // he has come to stand at your shoulder,
       r.lampsOut = until(9, () => LAU.rows === D.rows.length) && !Object.keys(BIG.lit).length;
       [SH.x, SH.y, SH.z] = toWorld(LAU.from, basis3(D.yaw, 0), [D.found + 1, 0, 0]);
       step(2);
       r.found = LAU.pat && LAU.pat.st === "ask" && LAU.pat.beam === 1;
+      emit("lit", { hands: false });
+      r.light = LAUL.beam > 0.3; // its lamp falls into the cabin
       r.answered = until(14, () => LAU.pat.st === "dark" && !LAU.pat.lit) && LAU.pat.beam === 0;
       r.letGo = until(20, () => LAU.pat.st === "gone");
       step(2);
       promptCB();
       r.burns = LANE.st === "burn" && !BIG.on;
+      r.sat = Math.abs(him().x - 3.75) < 0.1; // (and gone back to the bench)
+      step(90);
+      r.dash = LAUM.needles.length === 3 && LAUM.say[0] > 0.6 && LAUM.a[0] < -0.1; // the needles are up, the cord hangs back
+      r.quiet = !/Stand up/.test($("prompt").textContent); // nothing to press while you look ahead
       r.arrives = until(24, () => LAU.st === "home");
       keys.KeyW = true;
       r.docks = until(30, () => LAU.st === "light");
@@ -6055,7 +6069,9 @@ hide people
       keys.KeyW = false;
       toggleShipView();
       r.burn = press(/long burn/, 1) && LANE.st === "burn" && BRG.held;
-      r.up = press(/Stand up/, 1) && MODE === "walk" && !BRG.on;
+      const quiet = !until(() => /Stand up/.test(text()), 1); // (nothing to press while you look ahead)
+      r.up = quiet && until(() => ((P.pitch = -40), /Stand up/.test(text())), 1.5) && (promptCB(), MODE === "walk" && !BRG.on);
+      P.pitch = 0;
       const s0 = LANE.s;
       until(() => false, 1.5);
       r.runs = LANE.s > s0 + 150;
@@ -10331,6 +10347,25 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       Object.values(berth).every(Boolean),
       berth,
     );
+    const near = await dp.evaluate(() => {
+      const was = SHIP_ST.gone;
+      SHIP_ST.gone = ["engineR", "gunR"];
+      const torn = nearBoxes({ near: "runner", torn: true }),
+        whole = nearBoxes({ near: "runner" });
+      SHIP_ST.gone = was;
+      const stub = b => String(b[7]).startsWith("stub:");
+      return {
+        few: NEAR_SHIPS.runner.boxes.length <= 1000,
+        lost: !torn.some(b => b[7] === "podN" || b[7] === "gunN"),
+        stubs: torn.some(stub),
+        whole: !whole.some(stub),
+      };
+    });
+    check(
+      "her near model: at most 1000 boxes; torn, the lost parts go and their stubs show; whole, no stubs",
+      Object.values(near).every(Boolean),
+      near,
+    );
     const walk = await dp.evaluate(() => {
       const r = {},
         D = AMBUSH_DATA.dock,
@@ -10491,7 +10526,14 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
           const early = 100 - S.hp;
           battleSim(2.4, x, y);
           ENEMIES = [];
-          return { early, hurt: 100 - S.hp, foe: e ? hp - Math.max(0, e.hp) : 0 };
+          const M = SKYF.marks;
+          return {
+            early,
+            hurt: 100 - S.hp,
+            foe: e ? hp - Math.max(0, e.hp) : 0,
+            marks: M.length,
+            walked: M.length ? M[M.length - 1].p[0] - M[0].p[0] : 0,
+          };
         };
       return {
         dmg: D.dmg,
@@ -10502,14 +10544,53 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       };
     });
     check(
-      "battle: a run of fire hurts you once if you stand in its strip, after the warning, and a guard too; not a step beside it, nor behind containers",
-      runs.hit.early === 0 &&
+      "battle: a run of fire walks over the deck toward you and leaves its marks; it hurts you once if you stand in its strip, after the warning, and a guard too; not a step beside it, nor behind containers",
+      runs.beside.marks > 15 &&
+        runs.beside.walked > 12 &&
+        runs.hit.early === 0 &&
         runs.hit.foe > 20 &&
         runs.hit.hurt > 10 &&
         runs.hit.hurt <= runs.dmg + 1 &&
         runs.beside.hurt === 0 &&
         runs.behind.hurt === 0,
       runs,
+    );
+    const low = await bp.evaluate(() => {
+      const r = { came: [], dark: 0 };
+      let gap = 0;
+      skyFight("");
+      S.hp = 100;
+      for (const x of [45, 62]) {
+        skyFight("near");
+        const at = {};
+        for (let i = 0; i < 70; i++) {
+          battleSim(0.1, x, 31);
+          for (const s of SKYF.ships) if (s.low && s.p && Math.abs(s.p[1] - 31) < 8) at[s.k] = [s.p[0] - x, s.p[2]].map(v => +v.toFixed(1)); // prettier-ignore
+          const l = skyLights().reduce((m, l) => (l.spot ? m : Math.max(m, l.k)), 0); // (the lamps of the two on station aside)
+          gap = SKYF.t > 2 && l < 2 ? gap + 0.1 : 0;
+          r.dark = Math.max(r.dark, +gap.toFixed(1));
+        }
+        r.came.push(at);
+      }
+      r.hp = S.hp;
+      skyFight("");
+      // what is left of it inside a ship
+      r.thuds = 0;
+      on("thud", () => r.thuds++);
+      skyRumble();
+      battleSim(16, 62, 31);
+      skyRumble(false);
+      return r;
+    });
+    check(
+      "battle: on two stretches of the way a raider flees low over the deck before you with a patrol boat behind it, and it does not hurt you; the deck is never long without light; inside, thuds go on for a while",
+      low.came.length === 2 &&
+        low.came.every(c => ["raider", "patrol"].every(k => c[k] && c[k][0] > 8 && c[k][0] < 30 && c[k][1] < 9)) &&
+        low.hp === 100 &&
+        low.dark < 2 &&
+        low.thuds >= 2 &&
+        low.thuds <= 6,
+      low,
     );
     const wreck = await bp.evaluate(() => {
       skyFight("");
@@ -10518,6 +10599,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         where = { at: [73, 17], rest: [96, 30], turn: 20 },
         r = {},
         same = () => fh.every((v, i) => v === CUR.fh[i]) && nav.every((v, i) => v === NAV[i]);
+      r.stood = riseAt(84.5, 21.5) > 4 && riseAt(84.5, 23.5) > 3;
       deckCrash(where);
       battleSim(1, 60, 40);
       r.falling = SKYF.crash.cells === null && same();
@@ -10529,6 +10611,21 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.cells = SKYF.crash.cells.length;
       r.high = riseAt(96, 30);
       r.nav = NAV[((30 * NAVR) | 0) * NW + ((96 * NAVR) | 0)] === 1;
+      // it burns, brighter than anything near; its pilot's window can be reached; the stack it went through lies all over; the way past is open
+      battleSim(1, 60, 40);
+      r.burns = skyLights().filter(l => l.r > 15 && l.k > 1.5).length;
+      const by = wreckBy();
+      r.by =
+        riseAt(by.x, by.y) < DECK_BATTLE.deck + 0.3 &&
+        SKYF.crash.cells.some(i => Math.hypot((i % MW) + 0.5 - by.x, ((i / MW) | 0) + 0.5 - by.y) < 2);
+      r.torn = SKYF.stack.every(b => b.t === Infinity) && riseAt(84.5, 23.5) < DECK_BATTLE.deck + 0.3 && riseAt(94.2, 19.4) > 2;
+      const open = (x, y) => !solid(x + 0.5, y + 0.5) && riseAt(x + 0.5, y + 0.5) < DECK_BATTLE.deck + 0.3,
+        seen = new Set(["70 31"]);
+      for (const c of seen) {
+        const [x, y] = c.split(" ").map(Number);
+        for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(x + i, y + j)) seen.add(x + i + " " + (y + j)); // prettier-ignore
+      }
+      r.past = seen.has("109 31") && seen.has((by.x | 0) + " " + (by.y | 0));
       skyFight("");
       r.gone = same();
       deckCrash({ ...where, done: true });
@@ -10539,8 +10636,13 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       return r;
     });
     check(
-      "battle: the patrol ship that comes down takes you along once, and lies there as a real thing to hide behind, for the guards' ways too; it goes away with the battle and can be put back at once",
-      wreck.falling &&
+      "battle: the patrol ship that comes down takes you along once and ploughs through a stack of containers; it lies there burning, its window in reach, the way past open: a real thing to hide behind, for the guards' ways too; it goes away with the battle and can be put back at once",
+      wreck.stood &&
+        wreck.falling &&
+        wreck.burns === 2 &&
+        wreck.by &&
+        wreck.torn &&
+        wreck.past &&
         wreck.hurt > 0 &&
         wreck.hurt <= 31 &&
         wreck.out &&
@@ -10722,6 +10824,8 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       promptCB();
       r.wave = CROSS.waved && is("walk", 3) && !HOSTILE;
       put(24, 33.4);
+      // a sled of crates over the middle way: its crew stops for you, and goes on
+      r.sled = run(2, () => CROSS.sled === 1) && lifeOf("sled-over").state === "run" && run(7) && lifeOf("sled-over").t > 5.5;
       r.found = is("found", 40) && CROSS.hit > 0 && P.disguise.blown && S.armed;
       applySave(saveData());
       r.saved = CROSS.st === "found" && Math.hypot(P.x - C.again.found[0], P.y - C.again.found[1]) < 0.1;
@@ -10729,8 +10833,32 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.hail = is("hail", 15) && is("battle", 9) && !HOSTILE && FLICKER.deck(TIME + 6, 70) === 0;
       playerDown();
       r.again = run(9, () => !(P.down > 0) && CROSS.st === "battle" && Math.abs(P.x - C.again.battle[0]) < 1);
+      // the one at the wreck: hold E beside them, the pilot comes out, and nobody shuts the airlock on you; saved. Then as if you had walked on
+      const W = C.wreck,
+        [wx, wy] = (run(20, () => crossWreckOn()), crossWreckAt([W.stand[0] - 0.9, W.stand[1] + 0.5]));
+      put(wx, wy, -0.5);
+      r.asks = run(3, () => promptCB && $("prompt").textContent.includes(W.n)) && !CROSS.helped;
+      promptCB();
+      keys.KeyE = true;
+      r.pulls = run(1) && CROSS.pulled > 0.2 && HS.hold !== null && !S.armed;
+      keys.KeyE = false;
+      r.lets = run(0.1) && !CROSS.pull && !HS.hold;
+      put(wx, wy, -0.5);
+      run(0.2);
+      promptCB();
+      keys.KeyE = true;
+      r.free =
+        run(4, () => CROSS.helped) && run(0.3) && lifeOf("deck-wreck").part.name === "free" && saveData().parts.crossing.helped;
+      keys.KeyE = false;
+      put(107, 31);
+      r.held =
+        run(C.door.shut) &&
+        CROSS.st === "battle" &&
+        !solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5) &&
+        lifeOf("deck-held").t > 4;
+      CROSS.helped = false;
       put(106, 30.5);
-      r.shut = is("shut", 9) && run(2) && solid(C.door.cell[0] + 0.5, C.door.at[1]);
+      r.shut = is("shut", 9) && run(2) && solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5);
       put(...C.door.at);
       promptCB();
       keys.KeyE = true;
@@ -10744,6 +10872,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       keys.KeyW = true;
       r.in = run(9, () => LEVEL.id === AMBUSH_DATA.deck.level) && AMBU.stage === 4 && !HD.on;
       keys.KeyW = false;
+      r.thuds = run(4, () => CROSS.thud > TIME + 2) && AMB < LEVEL.amb; // the fight goes on over your head
       return r;
     });
     check(

@@ -114,17 +114,31 @@ function overlitFill() {
     }
   }
 }
+// does a light far off reach the place x, y, z through one of its windows
+function paneLit({ from, panes }, x, y, z) {
+  for (const [ax, at, lo, hi, z0, z1] of panes) {
+    const k = (at - (ax ? y : x)) / from[ax],
+      side = ax ? x + from[0] * k : y + from[1] * k,
+      up = z + from[2] * k;
+    if (k > 0 && side > lo && side < hi && up > z0 && up < z1) return true;
+  }
+  return false;
+}
 // every pixel that stands there is lifted out of the dark by how it faces the light: which way it faces is read from the depths beside it
 // (one over the depth is a plane across the picture). Worked out for every 2 x 2 pixels. lights: { from: [x, y, z] towards it, k: shades }
 // far off; { at, r, k } a glow r cells round; { spot: from where, to, wide: half its angle, k } a beam. cold: its light is
-// blue-white (a beam's always), else that of a fire
-function hullLight(lights) {
+// blue-white (a beam's always), else that of a fire. A light far off may come in through windows only, and what stands between them throws its
+// shadow (box: only this part of the picture): panes: [[0 (a wall across x) or 1 (across y), where, from, to, from what height, to what height]]
+function hullLight(lights, [bx0, by0, bx1, by1] = [0, 0, W - 1, H - 1]) {
+  lights = lights.filter(l => l.k > 0.12 && (l.from || inView(l.at || l.to, l.at ? l.r : 9))); // (what falls outside the picture costs nothing)
   if (!lights.length) return;
+  if (!OVERLIT[0]) overlitFill();
   const fx = W / 2 / Math.hypot(PX, PY),
     ez = CHt + PF,
     Q = HULLQ,
     n = Math.min(lights.length, 12) * 12,
     ahead = (v, j) => ((Q[j] = -DY * v[0] + DX * v[1]), (Q[j + 1] = v[2]), (Q[j + 2] = DX * v[0] + DY * v[1])); // right, up, ahead of your eye
+  const panes = []; // of the lights far off, in their order
   let far = 0, // the lights far off come first
     plate = 0, // what they give the deck, which faces up all over
     plateCold = 0;
@@ -138,24 +152,38 @@ function hullLight(lights) {
       far += 12;
       if (l.from) {
         ahead(l.from, j + 2);
+        panes.push(l.panes ? l : null);
         const q = l.k * (Q[j + 3] > 0 ? 0.22 + 0.78 * Q[j + 3] : 0.1);
         plate += q;
         plateCold += q * Q[j + 1];
         continue;
       }
-      const p = l.at || l.spot;
+      const p = l.at || l.spot,
+        b = j / 3; // (what part of the picture it can reach)
       ahead([p[0] - CX, p[1] - CY, p[2] - ez], j + 2);
       Q[j + 5] = l.r || 0;
-      if (l.at) continue;
+      HULLB[b] = HULLB[b + 2] = 1e9;
+      HULLB[b + 1] = HULLB[b + 3] = -1e9;
+      if (l.at) {
+        hullReach(b, l.at, l.r, fx, ez);
+        continue;
+      }
+      const far10 = Math.hypot(l.to[0] - p[0], l.to[1] - p[1], l.to[2] - p[2]) * l.wide * 1.3 + 1.5,
+        low = Math.min(1, 9 / Math.max(1, p[2] - l.to[2])); // (its pool, and what of the beam is under 9 cells: nothing on the deck is higher)
+      hullReach(b, l.to, far10, fx, ez);
+      hullReach(b, l.to.map((v, i) => v + (p[i] - v) * low), far10, fx, ez); // prettier-ignore
       ahead(norm3([l.to[0] - p[0], l.to[1] - p[1], l.to[2] - p[2]]), j + 6);
       Q[j + 9] = Math.cos(l.wide);
       Q[j + 10] = 1 / (Math.cos(l.wide * 0.84) - Q[j + 9]);
+      Q[j + 11] = Q[j + 9] * Q[j + 9];
     }
   far = lights.reduce((m, l) => m + (l.from ? 12 : 0), 0);
-  for (let y = 0; y < H - 1; y += 2) {
+  for (let y = Math.max(0, by0) & ~1; y < H - 1 && y <= by1; y += 2) {
     const sy = (HZ - y) / FV,
-      deck = sy < 0 ? -sy / (ez - HD.on.deck) : 0;
-    for (let x = 0; x < W - 1; x += 2) {
+      deck = HD.on && sy < 0 ? -sy / (ez - HD.on.deck) : 0;
+    let on = 0; // the lights near by that reach this row
+    for (let j = far; j < n; j += 12) if (y >= HULLB[j / 3 + 2] && y <= HULLB[j / 3 + 3]) HULLON[on++] = j;
+    for (let x = Math.max(0, bx0) & ~1; x < W - 1 && x <= bx1; x += 2) {
       const i = y * W + x,
         sx = (x - W / 2) / fx;
       let z = ZBUF[i],
@@ -177,6 +205,8 @@ function hullLight(lights) {
         B *= m;
         C *= m;
         for (let j = 0; j < far; j += 12) {
+          const w = panes[j / 12];
+          if (w && !paneLit(w, CX + (DX - DY * sx) / z, CY + (DY + DX * sx) / z, ez + sy / z)) continue;
           const f = A * Q[j + 2] + B * Q[j + 3] + C * Q[j + 4],
             q = Q[j] * (f > 0 ? 0.22 + 0.78 * f : 0.1);
           s += q;
@@ -188,13 +218,20 @@ function hullLight(lights) {
         cold = plateCold;
       } else continue;
       const t = 1 / z;
-      for (let j = far; j < n; j += 12) {
+      for (let a = 0; a < on; a++) {
+        const j = HULLON[a];
+        if (x < HULLB[j / 3] || x > HULLB[j / 3 + 1]) continue;
         const vx = Q[j + 2] - sx * t,
           vy = Q[j + 3] - sy * t,
           vz = Q[j + 4] - t,
           d2 = vx * vx + vy * vy + vz * vz,
           r = Q[j + 5];
-        if (r > 0 && d2 > r * r) continue;
+        if (r > 0) {
+          if (d2 > r * r) continue;
+        } else {
+          const to = vx * Q[j + 6] + vy * Q[j + 7] + vz * Q[j + 8];
+          if (to >= 0 || to * to < Q[j + 11] * d2) continue; // (outside the beam: nearly all of the picture)
+        }
         const d = Math.sqrt(d2) + 0.01,
           f = (A * vx + B * vy + C * vz) / d;
         let q = Q[j];
@@ -222,4 +259,21 @@ function hullLight(lights) {
     }
   }
 }
+// widen the part of the picture light b can reach by all that lies within r of p: HULLB[b...] = first x, last x, first y, last y
+function hullReach(b, p, r, fx, ez) {
+  const dx = p[0] - CX,
+    dy = p[1] - CY,
+    right = -DY * dx + DX * dy,
+    up = p[2] - ez,
+    z = DX * dx + DY * dy,
+    all = z < r + 0.3, // (you stand in it, or nearly)
+    at = v => v / (v > 0 ? z - r : z + r),
+    box = all ? [0, W, 0, H] : [W / 2 - at(r - right) * fx, W / 2 + at(right + r) * fx, HZ - at(up + r) * FV, HZ + at(r - up) * FV]; // prettier-ignore
+  HULLB[b] = Math.min(HULLB[b], box[0] - 2);
+  HULLB[b + 1] = Math.max(HULLB[b + 1], box[1] + 2);
+  HULLB[b + 2] = Math.min(HULLB[b + 2], box[2] - 2);
+  HULLB[b + 3] = Math.max(HULLB[b + 3], box[3] + 2);
+}
+const HULLB = new Float32Array(48), // where in the picture each of its lights reaches
+  HULLON = new Int32Array(12); // those that reach the row being lit
 const HULLQ = new Float32Array(144); // its lights, twelve numbers each: how strong, cold, where (or which way), how far, a beam's way and edge
