@@ -544,6 +544,13 @@ const HANDS = {
     L: [[0, "deck", null, [0, 0.12, 0.1], "open"]],
     R: [[0, "deck", null, [0, 0.02, -0.1], "open"]],
   },
+  // both hands round the rim of a wheel in front of you: each where HS.hold says, in the world (18ze)
+  wheel: {
+    loop: true,
+    shade: -0.4,
+    L: [[0, "deck", null, [0.12, 0.5, 0.35], "fist"]],
+    R: [[0, "deck", null, [-0.12, 0.5, -0.35], "fist"]],
+  },
   // sprinting with empty hands: the fists pump at the lower edges (the key's place swings in handsPose)
   run: {
     loop: true,

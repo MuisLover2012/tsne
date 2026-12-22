@@ -10227,14 +10227,16 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.again = run(9, () => !(P.down > 0) && CROSS.st === "battle" && Math.abs(P.x - C.again.battle[0]) < 1);
       put(106, 30.5);
       r.shut = is("shut", 9) && run(2) && solid(C.door.cell[0] + 0.5, C.door.at[1]);
-      put(111.2, 30.5);
+      put(...C.door.at);
       promptCB();
       keys.KeyE = true;
       r.wound = run(12, () => {
         if (!CROSS.wound && promptCB) promptCB(); // (a run of fire may have knocked you off it)
         return CROSS.crank >= 1;
       });
+      r.hands = CROSS.armed && !S.armed && run(0.1) && !HS.hold;
       keys.KeyE = false;
+      put(111.2, 30.5);
       keys.KeyW = true;
       r.in = run(9, () => LEVEL.id === AMBUSH_DATA.deck.level) && AMBU.stage === 4 && !HD.on;
       keys.KeyW = false;

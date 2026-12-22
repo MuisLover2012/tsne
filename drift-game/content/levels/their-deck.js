@@ -123,7 +123,7 @@
   flood(37.2, 36.8, -2.7);
   flood(21.5, 40.6, N);
   flood(9.5, 22.4, 0.9);
-  // the leaf of their airlock: a thick plate with ribs, a small dark pane and the wheel you wind it open by
+  // the leaf of their airlock: a thick plate with ribs and a small dark pane; and the wheel on its housing that you wind it open by
   const LEAF = [
     [0.12, 0.24, -0.5, 0.5, 0, 1.25, 14, "plate", 0.8],
     [0.08, 0.12, -0.5, 0.5, 0.06, 0.16, 4, "hazard", 0.6],
@@ -131,16 +131,21 @@
     [0.09, 0.12, -0.13, 0.13, 0.82, 0.96, 0],
     [0.07, 0.12, -0.17, -0.13, 0.78, 1, 13],
     [0.07, 0.12, 0.13, 0.17, 0.78, 1, 13],
-    ...[...Array(12)].map((_, i) => {
-      const a = (i / 12) * Math.PI * 2,
-        y = Math.cos(a) * 0.17,
-        z = 0.5 + Math.sin(a) * 0.17;
-      return [0.02, 0.055, y - 0.03, y + 0.03, z - 0.03, z + 0.03, 3];
-    }),
-    [0.03, 0.12, -0.03, 0.03, 0.47, 0.53, 13],
-    [0.03, 0.05, -0.16, 0.16, 0.487, 0.513, 3],
-    [0.03, 0.05, -0.013, 0.013, 0.34, 0.66, 3],
+    [0.09, 0.12, -0.42, 0.42, 0.44, 0.5, 13],
+    [0.09, 0.12, -0.42, 0.42, 0.26, 0.32, 13],
   ];
+  const { wheel: WH } = AMBUSH_DATA.cross.door,
+    WHEEL = [
+      ...[...Array(16)].map((_, i) => {
+        const a = (i / 16) * Math.PI * 2,
+          y = Math.cos(a) * WH.r,
+          z = Math.sin(a) * WH.r;
+        return [-0.02, 0.012, y - 0.03, y + 0.03, z - 0.026, z + 0.026, 3];
+      }),
+      [-0.02, 0.1, -0.026, 0.026, -0.026, 0.026, 13],
+      [-0.01, 0.006, -WH.r, WH.r, -0.012, 0.012, 3],
+      [-0.01, 0.006, -0.012, 0.012, -WH.r, WH.r, 3],
+    ];
   addLevel({
     id: "their-deck",
     name: "Their deck",
@@ -192,6 +197,7 @@
           room: true,
           move: { key: "theirs", by: [0.05, 0, 0], then: [0, 0, 1.24] },
         }, // its leaf goes up into the wall
+        { boxes: WHEEL, at: WH.at, room: true },
       ],
       lamps: [],
       key: KEY,

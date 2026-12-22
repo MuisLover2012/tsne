@@ -49,7 +49,7 @@ function crossPut() {
     wound: false,
     down: false,
     heard: false,
-    shot: false,
+    shot: false, armed: false
   });
   const again = CROSS.again;
   HD.dark = null;
@@ -91,8 +91,8 @@ on("built", () => {
     f: () => (crossIs("open"), sfx("hatch", 0.9)),
   });
   CUR.things.push({
-    x: D.at[0] + 0.3,
-    y: D.at[1],
+    x: D.wheel.at[0],
+    y: D.wheel.at[1],
     n: D.n,
     a: () => D.a,
     off: () => CROSS.st !== "shut",
@@ -173,10 +173,10 @@ const CROSS_TICK = {
       lifeStart("deck-crash");
     }
     const near = Math.hypot(P.x - D.at[0], P.y - D.at[1]),
-      last = ENEMIES.some(e => !e.dead && e.x > D.at[0] - 4 && e.di === 0);
+      last = ENEMIES.some(e => !e.dead && e.goesIn && e.x > D.at[0] - 7);
     if ((near > D.near || (last && near > D.near / 2)) && t < D.shut) return;
-    ENEMIES = ENEMIES.filter(e => e.dead || e.x < D.cell[0] - 0.4); // (those who made it are inside)
-    for (const e of ENEMIES) if (!e.dead && !e.meek) crossFlee(e, false, C);
+    ENEMIES = ENEMIES.filter(e => e.dead || e.x < D.at[0] - 1); // (those who made it are inside)
+    for (const e of ENEMIES) if (!e.dead && (e.goesIn || !e.meek)) crossFlee(e, false, C);
     CROSS.next = TIME + C.strafe.door[0];
     crossIs("shut");
     lifeStart("deck-shut");
@@ -188,9 +188,13 @@ const CROSS_TICK = {
     crossStrafe(C);
     const near = Math.hypot(P.x - D.at[0], P.y - D.at[1]) < 1;
     CROSS.wound = CROSS.wound && near && (keys.KeyE || PAD.b[0]);
+    if (CROSS.crank >= 1) CROSS.wound = false;
     if (CROSS.wound) CROSS.crank = Math.min(1, CROSS.crank + dt / D.crank); // (it stays where you let go of it)
+    if (CROSS.wound && S.armed) ((CROSS.armed = true), toggleGun()); // both hands
+    HS.hold = CROSS.wound ? { name: "wheel", at: crossHandAt } : null;
     yardLeaf("theirs", D.cell, 1 - smooth01(crossT() / D.over) * (1 - CROSS.crank), 0.75);
     if (P.x < D.in) return;
+    HS.hold = null;
     crossIs("in");
     sfx("hatch", 0.9);
   },
@@ -203,6 +207,7 @@ const CROSS_TICK = {
     if (t < D.air) return;
     skyFight("");
     CROSS.st = "";
+    S.armed = S.armed || CROSS.armed;
     ambEnterDeck();
     introFade(0);
   },
@@ -224,6 +229,17 @@ on("prompt", d => {
   if (!L || L.t < 2.6) return;
   [d.t, d.cb] = [C.wave.a, () => ((CROSS.waved = true), (CROSS.next = TIME + C.wave.seen), handsPlay("wave"))];
 });
+// where that hand holds the wheel of their airlock: a pull round, then back over it for the next. [x, y, z, facing, and its elbow]
+function crossHandAt(side) {
+  const { at, r, pull, swing } = AMBUSH_DATA.cross.door.wheel,
+    u = (CROSS.crank * AMBUSH_DATA.cross.door.crank) / pull,
+    v = u % 1,
+    w = v < 0.65 ? smooth01(v / 0.65) * 2 - 1 : 1 - smooth01((v - 0.65) / 0.35) * 2,
+    a = -w * swing + (side < 0 ? PI : 0),
+    y = at[1] + Math.cos(a) * r,
+    z = at[2] - HD.on.deck + Math.sin(a) * r; // (over the deck you stand on)
+  return [at[0] - 0.02, y, z, 0, at[0] - 0.2, y + side * 0.05, z - 0.13];
+}
 // ---- the two who go over to your ship ----
 const crossTwo = () => [0, 1].map(i => ENEMIES.find(e => e.pairOf === i));
 // they set off: with their guns up if nobody waved
@@ -333,7 +349,7 @@ function crossFlee(e, inside, C) {
     held: false,
     task: "walk",
   });
-  Object.assign(e, { di: 0, dT: (e.sd % spread) + 0.1, patrol: null, meek: true });
+  Object.assign(e, { di: 0, dT: (e.sd % spread) + 0.1, patrol: null, meek: true, goesIn: !to });
   e.duties = to
     ? [
         { x: to.x, y: to.y, kind: "walk", sp: fast, t: [0.01, 0.02] },

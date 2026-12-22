@@ -323,12 +323,12 @@
           [17, 25.6],
         ],
         under: [14.5, 27.2],
-        sp: [1.9, 2.4],
-        leap: 1.8,
-        finds: 2.6,
+        sp: [2.1, 2.5],
+        leap: 1.7,
+        finds: 2.2,
         say: [4.2, "Go on in. Get warm, if you can find warm."], // the first says it as you pass each other, so near
       },
-      late: [48, 53], // past this x they have found them, however far the two have come (the second: while somebody is talking on the radio)
+      late: [43, 48], // past this x they have found them, however far the two have come (the second: while somebody is talking on the radio)
       // what the crew says on the radio while you cross: past this x, this scene
       talk: [
         [18, "deck-talk-box"],
@@ -336,7 +336,7 @@
       ],
       // the alarm; the patrol is there after so long, or (at `least` so long after the alarm) past this x, or when you are this badly hurt; `suit`: the
       // part of a shot that comes through the suit you wear
-      found: { alarm: 4, lamps: 11, least: 1.6, most: 57, hurt: 45, suit: 0.5 },
+      found: { alarm: 4, lamps: 11, least: 1.6, most: 52, hurt: 45, suit: 0.5 },
       // the tower's two searchlights: how long after they know, where they shine from, what they sweep over (and how far) until they are after you
       // (then round you, `feel`), how big and bright a pool, how strong the beam, and the lamp's glare when it looks at you (radius, strength)
       beams: { wait: 3, at: [[110.4, 11, 19.6], [110.4, 50, 19.6]], over: [[60, 26], [78, 35]], sway: [16, 8], feel: [2.6, 2.2], pace: [0.62, 0.81], quick: 1.5, r: 6.5, i: 3, k: 2.2, c: [210, 225, 255], glare: [[46, 0.16], [20, 0.3], [7, 0.8]], look: { soft: 2, smoke: false } }, // prettier-ignore
@@ -379,14 +379,15 @@
       // their airlock: its cell and the place before it; the crew shuts it when you are this near, or after so long; then you wind it open by hand
       door: {
         cell: [112, 30],
-        at: [111.6, 30.5],
+        at: [110.52, 31.86],
+        wheel: { at: [111.06, 31.86, 1.44], r: 0.14, pull: 1.05, swing: 0.85 }, // its middle and size; seconds a pull, how far round your hands go (radians)
         n: "Their airlock",
         a: "wind it open by hand <small>(hold)</small>",
         near: 10,
         shut: 32,
         over: 1.5,
         crank: 5,
-        in: 112.3,
+        in: 113.05,
         air: 2.6,
       },
       hint: "They take you for one of their own. Walk, and keep your distance.",
@@ -482,8 +483,8 @@
     Wd = Math.PI,
     N = -Math.PI / 2;
   AMBUSH_DATA.cross.crew = [
-    boarder("Relief", 35.6, 27.2, Wd, 1, { duties: [{ x: 35.6, y: 27.2, fa: Wd, kind: "post", t: [60, 90] }] }),
-    boarder("Relief", 36.6, 28.4, Wd, 0, { duties: [{ x: 36.6, y: 28.4, fa: -2.6, kind: "post", t: [60, 90] }] }),
+    boarder("Relief", 32.4, 27.2, Wd, 1, { duties: [{ x: 32.4, y: 27.2, fa: Wd, kind: "post", t: [60, 90] }] }),
+    boarder("Relief", 33.6, 28.4, Wd, 0, { duties: [{ x: 33.6, y: 28.4, fa: -2.6, kind: "post", t: [60, 90] }] }),
     // two at your ship's torn wing, one at the clamp on her nose
     boarder("Cutter", 15.6, 38.1, N, 2, { duties: [{ x: 15.6, y: 38.1, fa: N, kind: "console", t: [60, 90] }] }),
     boarder("Cutter", 18.3, 38.4, N, 3, { duties: [{ x: 18.3, y: 38.4, fa: N, kind: "inspect", t: [60, 90] }] }),

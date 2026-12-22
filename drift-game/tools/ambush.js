@@ -361,10 +361,10 @@ const SHOTS = process.argv.includes("--shots");
   await ev(() => {
     CROSS.again = "battle";
     resetRoom(0);
-    const put = x => (Object.assign(P, { x, y: 30.5, a: 0, vx: 0, vy: 0 }), run(0.2));
+    const put = (x, y = 30.5) => (Object.assign(P, { x, y, a: 0, vx: 0, vy: 0 }), run(0.2));
     put(106);
     for (let i = 0; i < 12 && CROSS.st !== "shut"; i++) run(1);
-    put(111.2);
+    put(...AMBUSH_DATA.cross.door.at);
     for (let i = 0; i < 12 && CROSS.crank < 1; i++) {
       S.hp = S.maxHp;
       if (promptCB && !CROSS.wound) promptCB();
@@ -372,6 +372,7 @@ const SHOTS = process.argv.includes("--shots");
       run(1);
     }
     keys.KeyE = false;
+    put(111.2);
     keys.KeyW = true;
     for (let i = 0; i < 9 && LEVEL.id !== "spacer-deck"; i++) run(1);
     keys.KeyW = false;
