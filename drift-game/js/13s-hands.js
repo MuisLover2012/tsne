@@ -245,13 +245,12 @@ function gunKitOfHands(g = GUNM) {
   if (g.hands) return g.hands;
   const own = !["grip", "none", "tube"].includes(g.mag), // its magazine is a part you can see
     box = own ? magVoxels(gunPart(g, "full").g, gunPart(g, "bare").g) : null;
-  return (g.hands = {
-    one: gunPart(g, "one"),
-    get bare() {
-      return gunPart(g, "bare");
-    },
+  g.hands = {
     cell: box ? cutCell(gunPart(g, "full").g, gunPart(g, "bare").g, box, g.mag) : powerCell(g),
-  });
+  };
+  g.hands.cell.live = cellVariant(g.hands.cell, true);
+  g.hands.cell.dead = cellVariant(g.hands.cell, false);
+  return cutParts(g, g.hands); // the parts that move (13v)
 }
 // one build of the gun g, kept on it: "full" without arms, "bare" without arms and magazine, "one" with only the right arm
 function gunPart(g, name) {
@@ -267,6 +266,7 @@ function gunPart(g, name) {
 function warmHands(g) {
   g.handsWarm = true;
   if (!g.args) return;
+  for (const n of ["bare", "one"]) warmLater(() => gunKitOfHands(g)[n], true); // (last: the bodies with their parts out)
   warmLater(() => gunKitOfHands(g), true);
   for (const n of ["one", "bare", "full"]) warmLater(() => gunPart(g, n), true); // (the last put in is made first)
 }
@@ -286,12 +286,16 @@ function magVoxels(a, b) {
 // the magazine cut out of the gun, as it looks on it
 function cutCell(a, b, [x0, x1, y0, y1, z0, z1], type) {
   const size = [x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1],
+    plain = new Uint8Array(size[0] * size[1] * size[2]).fill(255),
     m = prop(...size, set => {
       for (let z = z0; z <= z1; z++)
         for (let y = y0; y <= y1; y++)
           for (let x = x0; x <= x1; x++) {
             const i = (z * 146 + y) * 60 + x;
-            if (b[i] === 255 && a[i] !== 255) set(x - x0, x - x0, y - y0, y - y0, z - z0, z - z0, a[i]);
+            // the face that sits inside the gun shows fresh rounds: brass at the mouth, seen only when it is out
+            const mouth = type === "side" || type === "belt" ? x === x0 : type === "pan" || type === "top" ? z === z0 : z === z1;
+            if (b[i] === 255 && a[i] !== 255) set(x - x0, x - x0, y - y0, y - y0, z - z0, z - z0, mouth ? 4 : a[i]);
+            if (b[i] === 255 && a[i] !== 255) plain[((z - z0) * size[1] + y - y0) * size[0] + x - x0] = a[i];
           }
     }),
     side = type === "side" || type === "belt",
@@ -300,8 +304,11 @@ function cutCell(a, b, [x0, x1, y0, y1, z0, z1], type) {
   m.pivot = [size[0] / 2, size[1] / 2, size[2] / 2];
   const half = size.map(v => Math.ceil(v / 2)),
     c = [x0 + size[0] / 2, y0 + size[1] / 2 - 9, z0 + size[2] / 2];
+  const seated = prop(...size, (set, ell, out) => out.set(plain)); // as it sits in the gun, no rounds showing
+  Object.assign(seated, { s: HVOX, pivot: m.pivot });
   return {
     m,
+    seated,
     c,
     seen: true,
     pull: side ? [0, 1, 0] : top ? [0, 0, 1] : [0, 0, -1],
@@ -312,65 +319,31 @@ function cutCell(a, b, [x0, x1, y0, y1, z0, z1], type) {
 // a gun whose charge sits inside it (in the grip, a tube, a cylinder): the power cell you feed it, seen only in the hand
 function powerCell(g) {
   const grip = g.mag === "grip",
-    glow = 16 + 11,
-    m = prop(7, 10, 14, set => {
-      if (grip) set(0, 6, 0, 9, 0, 1, 13); // its base plate, the only part that shows when it is seated
-      for (let z = grip ? 2 : 0; z < 14; z++) {
-        const k = Math.round((13 - z) * 0.35); // raked like the grip it slides into
-        set(1, 5, 6 - k, 11 - k, z, z, z % 5 === 4 ? 14 : 15);
-        if (z > 3 && z < 11) set(1, 1, 8 - k, 8 - k, z, z, glow);
-      }
-    });
-  m.s = HVOX;
-  m.pivot = [3.5, 5, 7];
-  const c = grip ? [30, g.gy, 5.6] : [30, g.gy + 24, 9];
-  return { m, c, seen: grip, pull: [0, 0, -1], shape: "cup", size: [4, 5, 7, grip ? 1 : 8] };
+    build = band =>
+      Object.assign(
+        prop(7, 10, 14, set => {
+          if (grip) set(0, 6, 0, 9, 0, 1, 13); // its base plate, the only part that shows when it is seated
+          for (let z = grip ? 2 : 0; z < 14; z++) {
+            const k = Math.round((13 - z) * 0.35); // raked like the grip it slides into
+            set(1, 5, 6 - k, 11 - k, z, z, z % 5 === 4 ? 14 : 15);
+            if (band && z > 5 && z < 11) set(1, 5, 6 - k, 11 - k, z, z, 27); // the charge shows: a band of light
+          }
+        }),
+        { s: HVOX, pivot: [3.5, 5, 7] },
+      ),
+    c = grip ? [30, g.gy, 5.6] : [30, g.gy + 24, 9];
+  return { m: build(true), seated: build(false), c, seen: grip, pull: [0, 0, -1], shape: "cup", size: [4, 5, 7, grip ? 1 : 8] };
 }
 
 // ---- the actions, as data
 // an arm's key: [t, place, off [f, r, u], turn [yaw, pitch, roll], hand shape, thing held]. Places: "rest" on the gun
-// (the screen's edge when you have none), "grip" the same hold with the elbow kept low, "mag" the magazine's seat, "out"
-// the same pulled out along its way, "top" the gun's back, "arm" your right wrist (your thigh with no gun), "eye" a
-// place in view. "cup" is whichever cupping shape the magazine wants; "cell" the magazine
+// (the screen's edge when you have none), "grip" the same hold with the elbow kept low, "along" the magazine's seat moved
+// k voxels out the way it comes ([k, x, y, z]), a point on the gun (RPOINTS, 13v), "arm" your right wrist (your thigh
+// with no gun), "eye" a place in view. "cup" is whichever cupping shape the magazine wants; "cell" the magazine
 const REST = [0, "rest"],
   GRIP_END = t => [t, "rest"];
-// reloading: the gun tips its well toward you; the old cell out and dropped, a fresh one up from below and seated
-const RELOAD_L = [
-  REST,
-  [0.13, "mag", [0, -3, -12], null, "cup"],
-  [0.22, "mag", null, null, "cup", "cell"],
-  [0.32, "out", null, null, "cup", "cell"],
-  [0.4, "eye", [70, -40, -52], [0, 0, -0.7], "open"],
-  [0.54, "eye", [68, -28, -64], null, "cup", "cell"],
-  [0.7, "out", [0, 0, 0], null, "cup", "cell"],
-  [0.79, "mag", null, null, "cup", "cell"],
-  [0.83, "mag", null, null, "cup"],
-];
-const RELOAD_GUN = [
-  [0, [0, 0, 0], [0, 0, 0]],
-  [0.14, [-0.2, 0.1, 0.7], [-4, 0, 26]],
-  [0.74, [-0.2, 0.1, 0.7], [-4, 0, 26]],
-  [0.8, [-0.2, 0.17, 0.62], [-4, 0, 31]], // the shove as the cell seats
-  [0.85, [-0.18, 0.09, 0.55], [-4, 0, 24]],
-  [1, [0, 0, 0], [0, 0, 0]],
-];
 // each action: gun [t, turn, off [f, r, u]] about pivot (gun coordinates), L and R the arms. curve: t is read through it
 const HANDS = {
-  reload: {
-    pivot: [30, 52, 14],
-    gun: RELOAD_GUN,
-    L: [...RELOAD_L, [0.9, "eye", [66, -16, -52], null, "open"], GRIP_END(1)],
-    out: [0.22, 0.79], // the cell is out of the gun
-    toss: [0.4, "cell", [-20, -60, 20]],
-  },
-  // the rifles and heavy guns: a slap on the charging handle to finish
-  reloadBolt: {
-    pivot: [30, 52, 14],
-    gun: RELOAD_GUN,
-    L: [...RELOAD_L, [0.89, "top", [0, 0, 7], [0, 0, 0], "open"], [0.93, "top", [-7, 0, 1], [0, 0.2, 0], "open"], GRIP_END(1)],
-    out: [0.22, 0.79],
-    toss: [0.4, "cell", [-20, -60, 20]],
-  },
   // a stim: up with the injector, into the forearm, a press, and thrown away
   stim: {
     dur: 0.9,
@@ -393,7 +366,7 @@ const HANDS = {
       [0.77, "eye", [80, -40, -40], [-0.4, 0.3, -0.6], "open"],
       GRIP_END(1),
     ],
-    toss: [0.74, "stim", [-30, -110, 40]],
+    toss: [[0.74, "stim", "hand", [-30, -110, 40]]],
   },
   // a throw: the canister spawns at once, so a snap of a wind-up at the left, the hand opening as it shows, and through
   throw: {
@@ -493,12 +466,12 @@ function handsAction() {
   if (HS.timed) return ((HS.k = (TIME - HS.timed.t0) / HS.timed.dur), HS.timed.name);
   if (P.mel > 0) return ((HS.k = 1 - P.mel / 0.32), P.gun < 0.5 ? "punch" : "butt");
   if (P.rel > 0 && P.gun > 0 && S.armed)
-    return ((HS.k = clamp(1 - P.rel / (P.relLen || relTime()), 0, 1)), BOLTED[gunKind()] ? "reloadBolt" : "reload");
+    return ((HS.k = clamp(1 - P.rel / (P.relLen || relTime()), 0, 1)), "reload:" + reloadKind());
+  if (cycling()) return ((HS.k = clamp(1 - P.cd / P.cycLen, 0, 1)), "cycle:" + cycleKind());
   if (P.drag) return ((HS.k = 0), P.carry ? "carry" : "drag");
   if (P.run && P.gun <= 0 && !S.armed && P.spd > 1) return ((HS.k = 0), "run");
   return null;
 }
-const BOLTED = { rifle: 1, sniper: 1, heavy: 1 };
 // nothing to do with your hands: the gun is drawn with its arms built in, as ever
 const handsQuiet = name => !name && !HS.last && !HS.down && P.gun >= 1;
 
@@ -528,25 +501,30 @@ function keyPose(key, side, ctx) {
       rest = armRest(side, lh),
       // a gun point [x, y, z] in view space
       point = p => vAdd(gun.o, along(gun.A, [p[0], p[1] + 9, p[2]]));
-    let g = rest.w;
-    if (at === "mag" || at === "out") {
-      const k = at === "out" ? 15 : 0;
-      g = [cell.c[0] + cell.pull[1] * k, cell.c[1] + cell.pull[0] * k, cell.c[2] + cell.pull[2] * k];
-    } else if (at === "top") g = [30, gun.r0 + 14, gun.top];
+    let g = rest.w,
+      d = o;
+    if (at === "along") {
+      const [k, x = 0, y = 0, z = 0] = o;
+      g = [cell.c[0] + cell.pull[1] * k + x, cell.c[1] + cell.pull[0] * k + y, cell.c[2] + cell.pull[2] * k + z];
+      d = ZERO3;
+    } else if (RPOINTS[at]) g = RPOINTS[at](gun);
     A = turned(gun.A, turn || [0, 0, 0]);
-    pos = point([g[0] + o[1], g[1] + o[0], g[2] + o[2]]);
+    pos = point([g[0] + d[1], g[1] + d[0], g[2] + d[2]]);
     elbow = at === "rest" ? point(rest.e) : ctx.elbow[side].map(v => v * HVOX);
   }
   // the hand, what it takes round, and the wrist its arm ends at
-  const thing = item === "cell" ? cell.m : item === "can" ? heldThing(ctx.can) : item ? heldThing(item) : null,
+  const thing = item ? handThing(item, ctx) : null,
+    cellish = item === "cell" || item === "live" || item === "dead",
     size =
-      sh === cell.shape && (shape === "cup" || item === "cell")
-        ? cell.size
-        : shape === "pinch"
-          ? item === "can"
-            ? [4, 4, 6, 8]
-            : [2, 2, 8, 8]
-          : undefined,
+      item && HELD[item] && HELD[item][2]
+        ? HELD[item][2]
+        : sh === cell.shape && (shape === "cup" || cellish)
+          ? cell.size
+          : shape === "pinch"
+            ? item === "can"
+              ? [4, 4, 6, 8]
+              : [2, 2, 8, 8]
+            : undefined,
     hand = handShape(lk, side, sh, size, gun ? gun.lh : 0);
   return {
     side,
@@ -702,8 +680,12 @@ function handsDraw(place, name) {
     k = HS.k,
     step = FDT > 0 ? FDT : 1 / 60;
   // an action cut short or swapped for another (or ended early): ease from where the hands were, over a moment
-  const len = act && (name.startsWith("reload") ? P.relLen || relTime() : act.dur || 0.35),
+  const len = act && (act.reload ? P.relLen || relTime() : act.cycle ? P.cycLen : act.dur || 0.35),
     jumped = name === HS.name && act && Math.abs(k - HS.k0) > 0.2 + (TIME - HS.t) / len;
+  if (HS.gun !== GUNM) {
+    if (HS.last) HS.last.parts = null; // another gun in your hands: nothing of the old one's parts carries over
+    HS.gun = GUNM;
+  }
   if (HS.last && (name !== HS.name || jumped)) ((HS.from = HS.last), (HS.blend = 0));
   else if (act && act.loop && name !== HS.name) ((HS.from = { turn: ZERO3, off: ZERO3 }), (HS.blend = 0));
   HS.blend = Math.min(1, HS.blend + Math.max(0, TIME - HS.t || step) / 0.18);
@@ -714,11 +696,7 @@ function handsDraw(place, name) {
     ease = !(act && act.curve),
     aim = place ? 1 - smooth01(P.ads) : 1;
   let [turn, off] = act ? gunPose(act.gun, t, ease) : [ZERO3, ZERO3];
-  // a magazine out the side is rolled right under, so the hand reaches it from below. One on top stays near the hip,
-  // barely tipped: the hand comes over it from the left, and the whole of it stays under your aim
-  const pull = place && act && act.out ? gunKitOfHands().cell.pull : ZERO3;
-  if (pull[1]) turn = [turn[0], turn[1], turn[2] * 1.75];
-  if (pull[2] > 0) ((turn = turn.map(v => v * -0.2)), (off = off.map(v => v * 0.15)));
+  if (act && act.reload) [turn, off] = weighed(turn, off, k, stat("heft", 0));
   if (aim < 1) ((turn = turn.map(v => v * aim)), (off = off.map(v => v * aim)));
   const u = smooth01(HS.blend),
     from = u < 1 ? HS.from : null;
@@ -731,32 +709,25 @@ function handsDraw(place, name) {
   if (place && !GUNM.handsWarm) warmHands(GUNM);
   if (place) {
     gun = gunFrame(place, hip, turn, off, (act && act.pivot) || ZERO3);
-    Object.assign(gun, { lh: GUNM.lh, r0: GUNM.r0, top: GUNM.top });
+    Object.assign(gun, { lh: GUNM.lh, r0: GUNM.r0, r1: GUNM.r1, gy: GUNM.gy, top: GUNM.top });
   }
   const ctx = {
       gun,
       lk,
       cell: hands ? hands.cell : NO_CELL,
-      elbow:
-        (act && act.elbow) ||
-        (pull[1] ? { ...ELBOW, "-1": [30, -44, -125] } : pull[2] > 0 ? { ...ELBOW, "-1": [50, -70, -92] } : ELBOW),
+      elbow: (act && act.elbow) || ELBOW,
       can: HS.timed && HS.timed.can,
     },
     arms = {};
   const l = place ? handLight(place.x, place.y, place.d) : handLight(CX + DX * 0.3, CY + DY * 0.3, 0.3),
     free = gun && (act || from), // the left arm moves by itself; else both stay built into the gun
     rightFree = (act && act.R) || (from && from.R); // and so does the right one
+  const parts = gun && (act || from) ? partState(act, t, from && from.parts, u) : null;
   if (gun) {
     const mid = vAdd(gun.o, along(gun.A, [30, 73, 20]));
     GUNM.pivot = [30, 73, 20];
     if (!free) drawHeld(GUNM, mid, gun.A, l);
-    else {
-      const cellOut = act && act.out && t >= act.out[0] && t < act.out[1],
-        body = rightFree ? hands.bare : hands.one;
-      body.pivot = GUNM.pivot;
-      drawHeld(body, mid, gun.A, l);
-      if (hands.cell.seen && !cellOut) drawHeld(hands.cell.m, vAdd(gun.o, along(gun.A, seatOf(hands.cell))), gun.A, l);
-    }
+    else drawGunParts(hands, gun, act, t, parts, rightFree ? hands.bare : hands.one, l);
   }
   for (const [s, side] of [
     ["L", -1],
@@ -774,8 +745,8 @@ function handsDraw(place, name) {
     arms[s] = arm;
     if (arm) drawArm(arm, lk, gun ? GUNM.lh : 0, l);
   }
-  if (act && act.toss && t >= act.toss[0]) drawToss(act, t, ctx, l);
-  HS.last = act || from ? { turn, off, L: arms.L, R: arms.R } : null;
+  if (act) drawTosses(act, t, ctx, len, l);
+  HS.last = act || from ? { turn, off, parts, L: arms.L, R: arms.R } : null;
   return gun;
 }
 const NO_CELL = { shape: "cup", size: [3, 4, 4, 8], c: [30, 68, 8], pull: [0, 0, -1] };
@@ -787,16 +758,6 @@ function pump(arm, side) {
     d = [s * 0.045, 0, s * 0.045];
   arm.w = vAdd(arm.w, d);
 }
-// what was let go (the old cell, the empty injector): flying on from where the hand opened, falling
-function drawToss(act, t, ctx, l) {
-  const [at, what, v] = act.toss,
-    arm = handArm(act.L, at - 0.001, -1, ctx, true),
-    len = act.dur || P.relLen || relTime(),
-    s = (t - at) * len,
-    p = vAdd(vAdd(arm.w, along(arm.A, arm.hand.hold)), [v[0] * s * HVOX, v[1] * s * HVOX, (v[2] - 700 * s) * s * HVOX]);
-  if (s < 0.35) drawHeld(what === "cell" ? ctx.cell.m : heldThing(what), p, turned(arm.A, [s * 4, s * 7, -s * 5]), l);
-}
-
 // ---- hands drawn on their own, over the view (15i's bandaging): between handsOpen and handsShut
 // level the view and clear the depth, so what follows is drawn over everything; returns the horizon to put back
 function handsOpen() {

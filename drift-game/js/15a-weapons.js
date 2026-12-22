@@ -74,7 +74,7 @@ const WTYPES = {
     n: "Machine gun",
     mods: {
       fireCd: { mul: 0.32 },
-      damage: { mul: 1.1 },
+      damage: { mul: 0.9 },
       mag: { add: 48 },
       ammo: { add: 300 },
       spread: { mul: 1.3 },

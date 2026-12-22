@@ -5615,6 +5615,101 @@ hide people
       hands.onCell && hands.notYet && hands.filled && hands.rests && hands.stim && hands.kinds === 8,
       hands,
     );
+    // reloads (13v): every gun picks a recipe (the eight default guns eight different ones), finishes on time with each step
+    // heard once, ends with the gun whole and every part home; a bolt or a pump is worked inside the fire cooldown
+    const reloads = await ev(() => {
+      const bad = [],
+        defaults = new Set(),
+        heard = [],
+        real = sfx,
+        home = v => v.every(x => Math.abs(x) < 1e-6),
+        atHome = a => Object.values(a.parts || {}).every(k => home(k[k.length - 1][1]) && home(k[k.length - 1][2] || [0]));
+      sfx = k => k.startsWith("reload_") && heard.push(k);
+      for (const t of Object.keys(WVARS))
+        for (let i = 0; i < 5; i++) {
+          resetRoom(0);
+          for (const e of ENEMIES) e.dead = true;
+          WMAIN.t = t;
+          WPICK[t] = i;
+          wearWeapon();
+          Object.assign(S, { armed: true, mag: 1, res: 300 });
+          P.gun = 1;
+          const act = HANDS["reload:" + reloadKind()],
+            cyc = cycleKind() && HANDS["cycle:" + cycleKind()],
+            len = relTime();
+          if (!act || !atHome(act) || (cyc && !atHome(cyc))) bad.push([t, i, "recipe"]);
+          if (!i) defaults.add(reloadKind());
+          heard.length = 0;
+          startReload();
+          sim(len - 0.05, () => void renderWalk());
+          if (S.mag !== 1) bad.push([t, i, "early"]);
+          sim(0.1, () => void renderWalk());
+          if (S.mag !== MAGN() || P.rel > 0) bad.push([t, i, "late"]);
+          if (heard.length !== act.snd.length) bad.push([t, i, "sounds", heard.length]);
+          sim(0.3, () => void renderWalk());
+          if (HS.last !== null) bad.push([t, i, "not at rest"]);
+          if (cyc) {
+            S.mag = 4;
+            heard.length = 0;
+            shootWalk();
+            sim(P.cd + 0.02, () => void renderWalk());
+            if (heard.length !== cyc.snd.length || cycling()) bad.push([t, i, "cycle", heard.length]);
+          }
+        }
+      sfx = real;
+      WMAIN.t = null;
+      for (const t of Object.keys(WPICK)) WPICK[t] = 0;
+      wearWeapon();
+      return { bad, defaults: defaults.size };
+    });
+    check(
+      "reloads: all forty guns have a recipe (eight defaults, eight different), finish on time, parts home, bolt and pump inside the cooldown",
+      !reloads.bad.length && reloads.defaults === 8,
+      reloads,
+    );
+    // weight (15a WHEFT): a small gun is quicker in every way and hits softer than a big one; put away, a gun weighs nothing
+    const weight = await ev(() => {
+      const of = t => {
+        resetRoom(0);
+        for (const e of ENEMIES) e.dead = true;
+        WMAIN.t = t;
+        WPICK[t] = 0;
+        wearWeapon();
+        Object.assign(S, { armed: true });
+        const dash = gun => {
+          place(4, 7.5, 0);
+          P.vx = P.vy = 0;
+          P.gun = gun;
+          S.armed = !!gun;
+          keys.KeyW = true;
+          sim(0.8);
+          keys.KeyW = false;
+          return Math.hypot(P.vx, P.vy);
+        };
+        return {
+          hit: SHOT.body * stat("damage", 1) * stat("pellets", 1),
+          reload: relTime(),
+          aim: stat("aimSpeed", 10),
+          swap: stat("swap", 0.33),
+          out: dash(1),
+          away: dash(0),
+        };
+      };
+      const r = Object.fromEntries(["pistol", "smg", "rifle", "scatter", "sniper"].map(t => [t, of(t)]));
+      WMAIN.t = null;
+      wearWeapon();
+      return r;
+    });
+    const lighter = (a, b) => a.hit < b.hit && a.reload < b.reload && a.aim > b.aim && a.swap < b.swap && a.out > b.out + 0.05;
+    check(
+      "weight: small guns run, aim, draw and reload faster and hit softer than the rifle, the rifle than shotgun and long rifle; a big one put away slows nobody",
+      ["pistol", "smg"].every(t => lighter(weight[t], weight.rifle)) &&
+        ["scatter", "sniper"].every(t => lighter(weight.rifle, weight[t])) &&
+        ["rifle", "scatter", "sniper"].every(
+          t => Math.abs(weight[t].away - weight.rifle.away) < 1e-6 && weight[t].away > weight[t].out,
+        ),
+      weight,
+    );
     // acts (13t): a reload and a call over the radio show on the body, the gun's muzzle and aim untouched
     const acts = await ev(() => {
       resetRoom(0);
@@ -5686,7 +5781,9 @@ hide people
     // pickups and thrown things are voxel models, drawn in the world
     const things = await ev(() => {
       resetRoom(0);
-      const made = ["stim", "cells", "decoys", "can", "charge"].every(k => thingPair(k).every(m => m.faces.length > 0 && m.Z > 1));
+      const made = ["stim", "cells", "decoys", "can", "charge"].every(k =>
+        thingPair(k).every(m => m.faces.length > 0 && m.Z > 1),
+      );
       place(4, 5, 0);
       sim(0.05);
       const bare = () => (renderWalk(), FB.slice()),
@@ -8815,12 +8912,14 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.lock = !q1.no && q2.no === K.noSuit;
       // going down: what you came into the room with, not a build's kit, and your cells stay yours
       S.cr = 9;
-      const res0 = S.res;
+      const res0 = S.res,
+        stims0 = S.stims; // the body may have had a stim on it
       kitKeep();
+      S.stims = 5;
       S.res = 3;
       S.decoys = 0;
       resetRoom();
-      r.down = S.res === res0 && S.decoys === 2 && S.cr === 9 && S.armor === "vest" && S.stims === 0;
+      r.down = S.res === res0 && S.decoys === 2 && S.cr === 9 && S.armor === "vest" && S.stims === stims0 && stims0 < 2;
       // the kit is part of a save
       const sv = JSON.parse(JSON.stringify(SAVERS.kit.save()));
       r.saved = sv.on && sv.gun && sv.second && sv.have.res === S.res;
