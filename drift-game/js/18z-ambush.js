@@ -26,7 +26,7 @@ const AMBU = {
   fate: null, // what you told Oru to do with the man and the box: both, man, box (18zb)
   got: { man: false, box: false }, // who and what is with you now
   deeds: {}, // what you did, by name, for everyone who has a word on it later (ambDid)
-  ended: false, // the story is over: the launch has come home (18zf)
+  ended: false, // this story is over: you have seen where you are stranded (18zi)
   off: false, // the intro ends on its own card (smoke's intro checks)
   hold: null,
 };
@@ -42,7 +42,7 @@ function ambQuest(on) {
     n: D.n,
     main: true,
     get d() {
-      return AMBU.stage >= 2 ? D.lost : D.d;
+      return AMBU.ended ? adrEnding() : AMBU.stage >= 2 ? D.lost : D.d;
     },
     steps: [
       { t: D.steps.berth, done: () => AMBU.stage >= 1, where: boardWhere },
@@ -66,7 +66,17 @@ function ambQuest(on) {
         where: holdWhere,
       },
       { t: D.steps.way, done: () => AMBU.stage >= 6 || inHangar(), where: holdWayOut },
-      { t: D.steps.launch, done: () => AMBU.stage >= 6, where: holdWayOut },
+      {
+        t: D.steps.launch,
+        done: () => AMBU.stage >= 7 || LOOSE.on,
+        where: () => (LEVEL.id === "loose" ? hangarSpot(HANGAR.hatch) : holdWayOut()), // (a save made as it came apart: at her hatch again)
+      },
+      { t: D.steps.hold, done: () => AMBU.stage >= 7, where: () => (looseHere() && LOOSE.t > 12 && LOOSE.t < 24 ? hangarSpot(HANGAR.posts[2]) : null) },
+      { t: D.steps.left, done: () => AMBU.stage >= 7 && (ADR.knock || !!AMBU.deeds.wen) },
+      { t: D.steps.knock, done: () => !!AMBU.deeds.wen, where: () => adrMark("door") },
+      { t: D.steps.air, done: () => ADR.air, where: () => adrMark(ADR.bottle ? "valve" : "bottle") },
+      { t: D.steps.lamp, done: () => ADR.lamp, where: () => adrMark("crank") },
+      { t: D.steps.see, done: () => AMBU.ended, where: () => (LEVEL.torn ? hangarSpot([32.5, 11.5]) : null) },
     ],
   });
 }
@@ -347,7 +357,7 @@ saveable(
     flying: AMBU.flying,
     fate: AMBU.fate,
     gave: AMBU.gave,
-    got: { ...AMBU.got },
+    got: { ...(LOOSE.on ? LOOSE.had : AMBU.got) }, // (as the hall comes apart: who was with you when it began, for it begins again)
     deeds: { ...AMBU.deeds },
     ended: AMBU.ended,
   }),
@@ -377,6 +387,7 @@ const INSIDE_AT = { "ship-in": null, man: [55.6, 10.4, -1.2], oru: [34.6, 30.4, 
 function ambushTry(part) {
   if (!part) return ambushStart();
   if (part === "berth") return boardTry();
+  if (part === "loose" || part === "adrift") return adriftTry(part);
   INTRO.on = false;
   ambQuest(true);
   emit("story", { at: "aboard" });

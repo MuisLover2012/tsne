@@ -353,7 +353,7 @@ function talkStep(dt) {
   if (p.dead || p.enemy || (HOSTILE && !TALK.hot) || (p.state !== TALK.from && TALK_ENDS.includes(p.state))) return endTalk();
   if (TALK.shown && talkOver() && TIME > s.t1 + TALK.stay[0] + TALK.stay[1] * s.text.length) return endTalk();
   if (p.state === "confront" || p.ask) return;
-  if (d > TALK.reach || (d > TALK.reach / 2 && !los(p.x, p.y, P.x, P.y))) talkLeave();
+  if (d > TALK.reach || (d > TALK.reach / 2 && !(p.chatDef && p.chatDef.through) && !los(p.x, p.y, P.x, P.y))) talkLeave(); // (through: said through a shut door)
 }
 on("youhurt", () => TALK.p && endTalk());
 // while you talk the view leans in on them, a little, as far as you look their way (how much of cam's zoom: 13-walkview)

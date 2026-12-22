@@ -18,8 +18,14 @@ const HANGAR = {
     [18.5, 17],
     [12.5, 5.5],
   ], // the rail posts, each with its strap
+  now: "whole", // the state it stands in
   near: 4.6, // the gate goes up when you are this near
-  sets: { whole: ["hall", "west", "gate", "roof", "crane", "boat"], torn: ["hall", "rim", "wreck"] },
+  sets: {
+    whole: ["hall", "west", "gate", "roof", "crane", "boat"],
+    gone: ["hall", "west", "gate", "roof", "crane"], // the launch is out
+    open: ["hall", "rim", "crane"], // and the west wall
+    torn: ["hall", "rim", "wreck"], // long after
+  },
 };
 // a number of its own for each place of the hall, 0 to 1
 const hangarLuck = (i, k) => hsh(i, k, 9301);
@@ -247,7 +253,7 @@ function hangarYard(at) {
 }
 // show the hall in one of its states (HANGAR.sets): what is not in it is left out of the picture
 function hangarSet(state) {
-  const on = HANGAR.sets[state];
+  const on = HANGAR.sets[(HANGAR.now = state)];
   for (const m of LEVEL.yard.models) if (m.part) m.off = !on.includes(m.part);
 }
 // a place of the hall in the level's cells, and back
@@ -257,6 +263,11 @@ const inHangar = () => {
   const [x, y] = [P.x - LEVEL.hangar[0], P.y - LEVEL.hangar[1]];
   return x > 0 && x < HANGAR.long && y > 0 && y < HANGAR.wide;
 };
+// the same as a mark for the compass
+const hangarSpot = at => {
+  const [x, y] = hangarAt(at);
+  return { x, y };
+};
 on("built", () => {
   if (!LEVEL.hangar) return;
   hangarSet(LEVEL.torn ? "torn" : "whole");
@@ -265,7 +276,12 @@ on("built", () => {
 });
 // the gate goes up for you (and stays up while you or your people stand under it), and comes down again behind you; LEVEL.hangarShut holds it down
 on("tick", d => {
-  if (!LEVEL.hangar || LEVEL.torn) return;
+  if (!LEVEL.hangar) return;
+  // torn: the gate is gone, there is only the hole it hung in
+  if (LEVEL.torn) {
+    for (let k = HANGAR.gate[0]; k < HANGAR.gate[1]; k++) yardLeaf("hangar", [LEVEL.hangar[0] - 1, LEVEL.hangar[1] + k], 1);
+    return;
+  }
   const [ox, oy] = LEVEL.hangar,
     y = oy + (HANGAR.gate[0] + HANGAR.gate[1]) / 2,
     near = q => Math.hypot(q.x - ox, q.y - y) < HANGAR.near,

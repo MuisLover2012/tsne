@@ -30,6 +30,7 @@ function questLog() {
     QUEST_LOG.push({
       id,
       side: true,
+      main: !!def.main, // (what the whole story goes on with)
       n: def.n,
       d: q.out ? def.d + " " + def.outs[q.out] : def.d,
       steps: def.steps.map(([t, where, at], i) => ({ t, done: () => q.at > i + 1, where: where || (() => null), at })),

@@ -38,6 +38,14 @@
       n: "The Concord run",
       d: "One man, one package, six hours of lane. A thousand cells on the Concord's dock.", // (the log's line, and `lost`: after the ambush)
       lost: "They took the man and left you for dead. They were wrong about that.",
+      // how it ended: who and what is with you, and how it stands with Wen
+      ends: {
+        both: "You held on to the man and the package. There is nobody left to bring them to.",
+        man: "You held on to him, and let the thing he paid for go.",
+        box: "You held on to the package. The man who paid for it is out there somewhere.",
+        none: "You came out of it with your own two hands.",
+        wen: { trust: "Wen keeps the lamp going for you.", deal: "Wen keeps half the air, and half the lamp.", force: "Wen does not turn a back to you." },
+      },
       steps: {
         berth: "Take him to your ship, berth four",
         helm: "Take the helm",
@@ -53,6 +61,12 @@
         lone: "Leave with what you have, or look further", // (one of the two is settled)
         way: "Get to the hangar behind the great door at the far end",
         launch: "Go aboard their launch",
+        hold: "Hold on",
+        left: "See what is left of the ship",
+        knock: "Someone is knocking. Find them",
+        air: "Put air in the room",
+        lamp: "Wind the lamp",
+        see: "Look out of the hangar's mouth",
       },
     },
     // what you own in the story (js/18za-kit.js): you wake with your clothes and your cells, and the rest you buy, find or take
@@ -556,83 +570,6 @@
         "Down the stairs, slowly! Slowly!",
       ],
     },
-    // the launch, and the way home in it (js/18zf-launch.js; the talk on the way: content/life/launch.js)
-    launch: {
-      door: [3, 31], // the hatch at the end of the hold
-      inside: [1.9, 32.2, 7, 35], // x0, y0, x1, y1 of her cabin
-      strap: { x: 2.95, y: 34.72, z: 0.19, n: "The bench", a: "Strap the package down" },
-      seat: { x: 5.5, y: 33.5, n: "The launch's stick", a: "sit down", wait: "strap the package down first" },
-      stick: { at: [6.16, 33.56], high: 0.465 }, // where her stick and the lever of her drive stand on the floor, and how high your hand has them
-      lever: { at: [6.19, 33.35], high: 0.455 },
-      // her three panes, for what shines in through them (17y hullLight): a wall across x (0) or y (1), where, from, to, and between what heights
-      panes: [
-        [0, 7, 33.06, 33.94, 0.2, 0.95],
-        [1, 33, 6.05, 6.94, 0.2, 0.95],
-        [1, 34, 6.05, 6.94, 0.2, 0.95],
-      ],
-      fight: "launch-home",
-      // where she hangs: in a slot at the foot of their bridge tower, looking out over the deck to the bow; `at`, `yaw`: their ship out here
-      at: [0, 900, 0],
-      yaw: 0.5,
-      slot: [-25.4, 4.5, 9],
-      dip: -0.2, // her nose hangs down in it, so the whole deck lies in your glass
-      // what you fly over is the deck you ran over (level their-deck): these stacks of the big ship's own model make way for its containers, how well
-      // you see her (0 to 1), and where the shot-down ship lies on it (x, y, degrees)
-      stacks: [
-        [-20, -16, -6, -2, 1.6, 4],
-        [-12, -9, 3, 8, 1.6, 3.5],
-        [-24, -21, 4, 7, 1.6, 3],
-      ],
-      dim: 0.62,
-      wreck: [96, 30, 49.5],
-      // their people, out on the plates to watch you go: ahead where your glass shows the deck, by the lamps and at the burning ship (x, y; 1: this
-      // one lifts an arm)
-      folk: [[-31, 28], [-24, 36], [-17, 24], [-13, 31, 1], [-8, 27.5], [-4, 37], [3, 29, 1], [13, 23], [20, 31.5], [57, 26.6], [83.8, 26.3], [92.4, 33.4], [100.2, 33.8]], // prettier-ignore
-      clamps: "Let go of the clamps",
-      // their lamps go out ahead of you, row after row: seconds after you are loose
-      rows: [
-        [2.4, 0],
-        [3.5, 1],
-        [4.6, 2],
-        [5.7, 3],
-        [6.9, "eye"],
-        [7.1, "ports"],
-      ],
-      top: 8, // how fast she goes, in cells a second (your runner does 34)
-      slow: [2, 9], // at first only this fast; after so many seconds she has come up to that
-      clear: 48, // this far from the slot you are past their bow, among what is left of the battle
-      seek: 86, // from here you see their searchlight sweeping over the wrecks
-      found: 146, // and this far the patrol's light finds you
-      patrol: {
-        name: "Patrol",
-        call: "Unmarked launch. Cut your drive and say who you are.",
-        again: "Cut your drive. We won't ask a third time.",
-        held: "Fine. We'll cut it for you.",
-        waved: "...Understood. We never saw you.",
-        dark: "...Lane's clear. Nothing out here.",
-        patience: [9, 15], // seconds until they ask again, and until they take her drive themselves
-        still: 1.4, // seconds with the drive cut before you are heard
-      },
-      burn: "Light the drive. Take her home",
-      knock: "Knock back, twice",
-      dock: { name: "Concord dock", in: "Launch, you're lit up all the way round. Come in slow." },
-      card: "To be continued",
-      times: { light: 1.5, black: 1.1, card: 5, out: 2 }, // the light takes the picture, black, the card, and back
-      // home again, some days later
-      home: {
-        level: "berth-row",
-        both: {
-          pay: 1000,
-          text: "Some days later.<br><small>A thousand cells, counted twice. He never said what the lights were.</small>",
-        },
-        man: {
-          pay: 400,
-          text: "Some days later.<br><small>Four hundred cells. He paid for himself, and not for the box.</small>",
-        },
-        box: { pay: 0, text: "Some days later.<br><small>Nobody paid you. Nobody has come for it yet.</small>" },
-      },
-    },
-    // the end: their hangar breaks off and drifts away with you in it (js/18zh-adrift.js), and the battle you see through its mouth (js/17yb-open.js)
     loose: {
       // the Concord hangs far off in the hangar's mouth, the fleet's old hulls between
       world: {
@@ -662,6 +599,85 @@
         gun: [0.5, 1.6], // seconds between two salvos of theirs, and between two bursts
         boom: [0.9, 2.8],
         bolt: { raider: { c: 19, speed: 300, len: 16, wide: 0.5 }, patrol: { c: 28, speed: 340, len: 18, wide: 0.45 } },
+      },
+      // you at the hatch, and what follows, in seconds from your hand on it (js/18zh-adrift.js); places are the hall's own (HANGAR), in cells
+      hatch: { n: "Their launch", a: "open the hatch" },
+      box: [17.7, 12.95, 2.2], // where you set the package down for that
+      speaker: [
+        [1.4, "Magazine two is burning. Everyone off the hull. Everyone."],
+        [6.9, "Hold on to something. Hold on."],
+      ],
+      hit: 4.2, // the big one out there takes it
+      blasts: [
+        [8.4, 0.35, 1], // when, how hard, and which row of lamps goes out with it (seed)
+        [10.1, 0.55, 2],
+        [11.4, 0.75, 4],
+      ],
+      throw: {
+        at: 12.6,
+        over: 1.9,
+        hurt: 12,
+        to: [14.3, 15.6],
+        // [part of the way, how high your eyes are over the floor, turned over (degrees), up or down]
+        path: [[0, 0.75, 0, 0], [0.3, 1.35, 24, 12], [0.62, 1.1, 48, -10], [0.8, 0.2, 62, -8], [0.93, 0.24, 40, 0], [1, 0.3, 12, 0]], // prettier-ignore
+      },
+      boat: { at: 12.9, out: 4.4 }, // the launch tears off, and is through the mouth so many seconds later
+      weak: 14.6, // the curtain begins to fail
+      post: 2, // the post everyone gets to (HANGAR.posts)
+      strap: { n: "The strap on the post", a: ["pull it loose", "pull it round you", "hook it shut"], hint: [15.4, "The posts have straps.<br><small>The curtain in the mouth is failing</small>"], done: "It holds. Both your hands are free.", late: "No time. You have the post with one hand." }, // prettier-ignore
+      wall: 24, // the bulkhead you came in by is torn away
+      stand: [12.05, 16.5],
+      close: [12.14, 16.78], // and with his hand in yours // where the wind presses you against the post
+      wind: 1.5, // how long it takes you there if you are not strapped to it
+      choice: { from: 26.6, to: 33.6, man: "Take his hand", box: "Grab the package", both: "Both of them are slipping.", one: "One hand has the post. One is free." }, // prettier-ignore
+      still: 35.5, // the air is gone, and the sound with it
+      last: 45, // the last big blast in what slides away
+      fade: [54, 57.5],
+      // what is left of their ship: how big (cells), how it goes ([start, first speed, then more * t^pow]), how it turns (radians), when its lamps go
+      // out (from, over), and where it burns: [x, y, z, from when, how big]
+      rest: {
+        long: 330,
+        wide: 46,
+        high: 34,
+        start: 7,
+        first: 1.6,
+        more: 0.42,
+        pow: 1.95,
+        side: 0.12,
+        sink: -0.35,
+        turn: 0.0062,
+        nod: 0.0016,
+        roll: 0.004,
+        dark: [6, 26],
+        fires: [
+          [-3, -14, -4, 0, 5],
+          [-6, 22, 9, 0, 7],
+          [-60, 40, 6, 3, 9],
+          [-150, -10, 20, 6, 12],
+          [-120, 44, -6, 21, 26],
+          [-200, 0, 22, 21.4, 22],
+        ],
+      },
+    },
+    // adrift (js/18zi-stranded.js): each thing there: where, what it is called, what E does, where your hand goes (`hand`, `high`) and what you find
+    adrift: {
+      wake: { over: 5.2, path: [[0, 0.14, 38], [1.8, 0.15, 32], [3, 0.24, 14], [4.2, 0.3, -6], [5.2, 0.3, 0]], say: "Six hours, your suit says.<br><small>Air for the seventh</small>" }, // prettier-ignore
+      knock: "Three knocks, through the plates under your feet. Then three more.",
+      bottle: { at: [22.4, 27.1], n: "A suit bottle", a: "take it", high: 0.55, say: "Two thirds full. Enough for a room, for a day or two." },
+      kit: { at: [19.7, 27.1], n: "A box with a red lid", a: "open it", high: 0.5, say: "Two stims, and somebody's comb." },
+      door: { at: [13.5, 14.6], n: "The door that still shuts", a: "knock back" },
+      valve: { at: [11.4, 12.2], hand: [11.2, 12.2], n: "The room's air valve", a: "empty the bottle into it", high: 0.7, say: "The room fills. You can hear again." },
+      crank: { at: [13.5, 10.4], hand: [13.5, 10.3], axle: [13.5, 10.34, 1.72], n: "A lamp with a crank", a: "wind it", high: 0.7 },
+      box: { at: [14.6, 10.3], n: "The shelf under the lamp", a: "put the package down", high: 0.62, say: "It blinks at the lamp. The lamp blinks back." },
+      glove: { at: [18.6, 21.6], n: "Something caught on the torn edge", a: "look at it", say: "A glove. His. The fingers are still closed round a piece of the rail." },
+      lost: [310, 64, 30], // where the package blinks if you let it go
+      band: { way: 0.62, up: 0.16, wide: 0.42, high: 0.016, lean: 0.1, n: 420 }, // the lights you came from
+      // what they say in your ear as you look out over it all
+      out: {
+        trust: [["Wen", "You see it? We called it the Quiet. We'd drag dead ships past here, and never stop."], ["Wen", "Come back in when you're cold. I'll keep the lamp going."]], // prettier-ignore
+        deal: [["Wen", "That's the Quiet. Nobody comes here. Half the lamp, half the air. We said."]],
+        force: [["Wen", "Look at it well. There's nobody out there to point your voice at."]],
+        man: "I have paid for a great many maps, runner. This place is on none of them.",
       },
     },
   };

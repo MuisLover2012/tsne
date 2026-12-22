@@ -566,7 +566,14 @@ const HANDS = {
     L: [[0, "deck", null, [0.12, 0.5, 0.35], "fist"]],
     R: [[0, "deck", null, [-0.12, 0.5, -0.35], "fist"]],
   },
-  // a parcel carried in both hands in front of you, low (HS.hold, 18zf)
+  // holding on: one hand on a post, the other on a hand or flat on the floor, each where HS.hold says (18zh)
+  grip: {
+    loop: true,
+    shade: -0.9,
+    L: [[0, "deck", null, [0.1, 0.35, 0.3], "fist"]],
+    R: [[0, "deck", null, [-0.1, 0.2, -0.25], "fist"]],
+  },
+  // a parcel carried in both hands in front of you, low (HS.hold, 18zh)
   parcel: {
     loop: true,
     L: [[0, "eye", [112, -26, -44], [0.35, 0.25, -0.5], "open"]],

@@ -14,6 +14,7 @@ const OPEN = {
   lights: [], // what shines in for a moment: { from: which way (in space), k, cold, t, life }
   heat: 0, // how bad the battle is, 0 to 1
   next: { gun: 1, boom: 3 },
+  star: null, // a steady light that comes in, instead of the level's own `star`: { from, k, cold }
   curtain: 1, // how much there is of the old light in the mouth
 };
 const openAt = () => LEVEL.open.at;
@@ -35,10 +36,11 @@ on("built", c => {
     near: null,
     lights: [],
     heat: 0,
+    star: null,
     curtain: c.open.quiet ? 0 : 1,
   });
   skyEmpty();
-  Object.assign(SKYF, { t: 0, guns: [], flak: [], parked: [], stack: [] });
+  Object.assign(SKYF, { t: 0, glow: [], guns: [], flak: [], parked: [], stack: [] });
   if (!c.open.quiet) openWar(0);
 });
 // the space camera where your eye is
@@ -73,7 +75,8 @@ function openGlow() {
     lights = OPEN.lights
       .map(l => ({ from: openInto(l.from), k: l.k * Math.min(1, (1 - l.t / l.life) * 1.6) ** 1.4, cold: l.cold, panes: holes }))
       .filter(l => l.k > 0.12 && holes.some(h => (h[0] ? l.from[1] : l.from[0]) * (h[1] - (h[0] ? CY : CX)) > 0));
-  if (LEVEL.star) lights.push({ ...LEVEL.star, panes: holes });
+  const star = OPEN.star || LEVEL.star;
+  if (star) lights.push({ ...star, panes: holes });
   skyLight(lights.sort((a, b) => b.k - a.k).slice(0, 3));
   openCam();
   skyGlows();
@@ -85,7 +88,7 @@ function openPanes() {
   const [ox, oy, oz] = LEVEL.hangar,
     [a, b, h] = HANGAR.mouth,
     out = [[0, ox + HANGAR.long, oy + a, oy + b, oz, oz + h]];
-  if (LEVEL.torn) out.push([0, ox, oy + 4.5, oy + 18, oz, oz + 8.5]);
+  if (HANGAR.now === "open" || HANGAR.now === "torn") out.push([0, ox, oy + 4.5, oy + 18, oz, oz + 8.5]);
   return out;
 }
 // the curtain of old light that keeps the air in: thin lines across the mouth that crawl up it and flicker, a few of them gone
@@ -153,6 +156,10 @@ on("tick", d => {
     );
   }
 });
+// a ship's model at another size (made once)
+const OPEN_M = {};
+const bigModel = (m, k) =>
+  (OPEN_M[m + k] ||= { boxes: SHIPS[m].boxes.map(b => b.map((v, i) => (i < 6 ? v * k : v))), tile: (SHIPS[m].tile || 1) * k });
 function openWarDraw(halos) {
   for (const b of AMBUSH_DATA.loose.war.big) {
     if (b.from > OPEN.heat) continue;
@@ -160,7 +167,7 @@ function openWarDraw(halos) {
       M = SHIPS[b.ship],
       B = basis3((b.yaw * PI) / 180, b.dip || 0);
     if (!inView(p, (b.k || 1) * (M.len ? M.len * 0.6 : 60))) continue;
-    drawModel(b.k ? lauModel(b.ship, b.k) : M, p, B, {
+    drawModel(b.k ? bigModel(b.ship, b.k) : M, p, B, {
       dark: b.dark ?? -0.3,
       hurt: b.hurt ? pt => (pt.c >= 16 ? 0.3 : 0) : null,
     });
@@ -172,6 +179,7 @@ function openWarDraw(halos) {
 }
 // a big ship on fire: flames out of its side, that come and go
 function openBurn(b, p, B) {
+
   for (let i = 0; i < 5; i++) {
     const k = 0.5 + 0.5 * hsh(Math.floor(TIME * 11), i, 91),
       q = evaProj(...toWorld(p, B, [(hsh(i, 1, 92) - 0.5) * 70, (hsh(i, 2, 92) - 0.5) * 10, 6 + hsh(i, 3, 92) * 5]));

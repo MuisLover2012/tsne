@@ -659,3 +659,13 @@ function yardGlows() {
     });
   }
 }
+// ---- a yard's boxes drawn on their own, anywhere (a launch on its way out, a man on a deck far below) ----
+// the faces of a model ({ kit } or { boxes }), made once and kept under a name
+const PLATES = {};
+const plateFaces = (key, m) => (PLATES[key] ||= yardFaces({ at: [0, 0, 0], ...m }, []));
+// drawn with their middle at `at`, turned as B says, u of their cells to one of yours, `dark` deeper in shade
+function drawPlates(faces, at, B, u, dark) {
+  YARD.box.splice(0, 4, 0, 0, W - 1, H - 1); // (the whole picture: what stands in front of it is nearer)
+  yardCamSpace(at, B, u, dark, 0.004);
+  for (const f of nearFirst(faces)) yardFace(f);
+}
