@@ -49,7 +49,7 @@ const DECK_BATTLE = {
   dark: 2.35, // the shade of their plates with nothing lighting them (lower is brighter)
   plume: 1.5, // how long a drive burns behind them (cells of the model)
   // "far": where the fight is before it reaches you: which way (degrees on the level's map, and up), how wide and high it lies
-  far: { at: [-30, 27], size: [15, 9], every: 0.1, off: 900 },
+  far: { at: [-29, 18], size: [11, 7], every: 0.1, off: 900 },
   // "lamps": the line of them that rises behind the containers on the north side, and three beams that feel along the deck
   line: {
     n: 5,
