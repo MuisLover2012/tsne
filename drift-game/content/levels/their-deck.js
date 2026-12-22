@@ -1,6 +1,6 @@
 // ===== Level: their open deck, from your runner's side hatch to the tower =====
 // The raiders' big ship, outside: you crossed it as a prisoner of its lines, now you cross it on your feet, in one of their suits
-// (js/18ze-crossing.js, js/17t-hulldeck.js). It is the same deck you saw through your glass: the model `spacer` (js/18p-cutspace.js) at a
+// (js/18ze-crossing.js, js/17u-hulldeck.js). It is the same deck you saw through your glass: the model `spacer` (js/18p-cutspace.js) at a
 // person's size, 3.75 cells to one of its own, and your runner held over it where she was pulled down (`rest` in content/ambush.js). North up,
 // east is the way to the tower. All that stands on it is the yard's (js/13v-yard.js); the deck itself is floor one cell up.
 //

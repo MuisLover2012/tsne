@@ -608,7 +608,7 @@ function wallNormal() {
 // rise and fall; true while you're off the deck. Landing dips the view by how hard you came down, and thuds
 function jumpTick(dt) {
   if (P.jz <= 0 && P.jv <= 0) return false;
-  P.jv -= stat("grav", MOVE.grav) * dt; // grav: how hard the place pulls at you (17t: on a hull outside, weakly)
+  P.jv -= stat("grav", MOVE.grav) * dt; // grav: how hard the place pulls at you (17u: on a hull outside, weakly)
   P.jz += P.jv * dt;
   // the ceiling: your head bumps it and you drop back (chained wall jumps would otherwise carry you through)
   const top = (CUR.ch ? ceilAt(P.x, P.y) : CUR.ceil || 9) - EYE - 0.18;
