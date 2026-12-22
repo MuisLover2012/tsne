@@ -3633,7 +3633,12 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       step(0.1);
       promptCB && promptCB();
       r.back =
-        MODE === "walk" && LEVEL.id === "runner" && (P.x | 0) === RUNNER_GEO.lock.x && P.y < 5.2 && !EVA_BOXES.some(b => b.k === "runner") && GRADE === LEVEL.grade;
+        MODE === "walk" &&
+        LEVEL.id === "runner" &&
+        (P.x | 0) === RUNNER_GEO.lock.x &&
+        P.y < 5.2 &&
+        !EVA_BOXES.some(b => b.k === "runner") &&
+        GRADE === LEVEL.grade;
       CUR.things.find(t => t.n === "Helm").f();
       MODES.ship.draw(1 / 60);
       r.cockpit = SH.view === "cockpit" && HV.f !== null;
@@ -3659,8 +3664,12 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
         HULL = [15, 28.5, 14.4, 18.6, 1.675, 4.95], // (with the spine on her back)
         CANOPY = [27, 32.3, 15.3, 17.7, 3.9, 5.15],
         inBox = (x, y, z, B) => x >= B[0] && x <= B[1] && y >= B[2] && y <= B[3] && z >= B[4] && z <= B[5];
-      r.hatch = Math.abs(Math.min(...leaf.map(b => b[0])) - G.lock.x) < 0.05 && Math.abs(Math.min(...leaf.map(b => b[3])) - G.lock.hull) < 0.15;
-      r.glass = Math.abs(Math.min(...glass.map(b => b[0])) - G.glass.x[0]) < 0.05 && Math.abs(Math.max(...glass.map(b => b[1])) - G.glass.x[1]) < 0.05;
+      r.hatch =
+        Math.abs(Math.min(...leaf.map(b => b[0])) - G.lock.x) < 0.05 &&
+        Math.abs(Math.min(...leaf.map(b => b[3])) - G.lock.hull) < 0.15;
+      r.glass =
+        Math.abs(Math.min(...glass.map(b => b[0])) - G.glass.x[0]) < 0.05 &&
+        Math.abs(Math.max(...glass.map(b => b[1])) - G.glass.x[1]) < 0.05;
       const keepLife = {};
       for (const id of ["runner", "runner-launch", "runner-boarded"]) {
         keepLife[id] = LEVELS[id].life;
@@ -5958,11 +5967,22 @@ hide people
             q = [[x, y]];
           while (q.length) {
             const [a, b] = q.pop();
-            for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            for (const [u, v] of [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ]) {
               const [m, n] = [a + u, b + v],
                 k = n * MW + m,
                 t = MAP[n][m];
-              if (seen.has(k) || !(t === "." || (t === "D" && DOORS[k].hold !== 0)) || (CUR.nowalk && CUR.nowalk[k]) || Math.abs(CUR.fh[k] - CUR.fh[b * MW + a]) > MOVE.stepH) continue;
+              if (
+                seen.has(k) ||
+                !(t === "." || (t === "D" && DOORS[k].hold !== 0)) ||
+                (CUR.nowalk && CUR.nowalk[k]) ||
+                Math.abs(CUR.fh[k] - CUR.fh[b * MW + a]) > MOVE.stepH
+              )
+                continue;
               seen.add(k);
               q.push([m, n]);
             }

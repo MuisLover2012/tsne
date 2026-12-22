@@ -133,6 +133,8 @@ Each layer only uses the ones below it.
   gentler bolts, a steadier aim and drift that bleeds off. Numbers measured with `tools/spacefight.js`, clips with `tools/spaceclip.js`.
 - [x] **Runner Seven, narrow like a real ship.** Fittings at a person's size (`propScale`), 1-cell passages and a 2-cell cabin with
   recesses, padded walls curving into the ceiling (`hullPad`), a snug cockpit; the opening scenes and the ambush re-blocked to fit.
+- [x] **Runner Seven, one ship inside and out (sem).** Her inside is her outside's hull, cell for cell: drive room, lock and yellow hatch, the
+  hold you live in, a stair, and the bridge up in the glass bubble with a look down the whole ship (`RUNNER_GEO`, `13wd-runnerkit`).
 - [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
   - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn

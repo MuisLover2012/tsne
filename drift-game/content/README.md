@@ -10,7 +10,7 @@ content/
   levels/
     training-deck.js   the training deck (the place the game starts in)
     raider-cutter.js   inside a raider's cutter, boarded after a ship fight (js/17e-board.js)
-    runner.js          Runner Seven, your own ship: bridge, commons, bunks, cabin, hold, engine room and lock (js/17f-cabin.js)
+    runner.js          Runner Seven, your own ship, the same hull as outside (`RUNNER_GEO`, `runnerYard`): drive room, lock, hold, stair, bridge (js/17f-cabin.js)
     runners-deck.js    the club on the runners' deck, with a stage, a band and a big window onto the fleet (the opening cutscene)
     lift-test.js       two lift lobbies that prove the lift car (`lift-test`, `lift-test-b`)
     berth-row.js       Berth Row and your room (Berth 31) with the lift at its end: the playable intro
@@ -96,7 +96,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `spots` | optional: named places a cutscene aims at, `{ name: [x, y, facing] }` (Runner Seven: helm, seat2, closet, lockDoor, lock, hold, ...) |
 | `arrive`, `exits`, `meet` | the intro's way between levels: `arrive: [x, y, facing]` where you stand coming in through a door; `exits: [{ x, y, to, n, verb }]` E on the door at (x, y) fades and loads level `to` (the prompt says `verb`, "go in" if none); `meet: { who, near, card, time, after, stand }` the person (of `people`) you meet by coming within `near` cells or E: his talk is the tree in `INTRO_DATA.meet` (content/intro.js), a title card for `time` seconds, and his line if you talk to him again (`after`); `stand: { at: [x, y], via: [x, y] }` is where you step up beside him as the talk starts (so the talk's camera holds his face and what lies on the counter, not his back), going round by `via` when he is in the straight way (dry-cell.js, js/18u-intro.js, js/18uc-meet.js) |
 | `guide`, `arrives` | the intro's walk with the man (js/18u-intro.js, `INTRO_DATA.docks.route`): `guide: { from: [x, y, facing] (where he is as you come in), to: [x, y, facing] (where he waits), says: [[x, y, r, line], ...] (said as he passes within r), gate: [x, y] (a held door that opens for him), life: { stop: [...], start: [...] } (life scenes ended and started once he walks with you) }`; a level on the route without a `guide` sends him out by the door at its `arrive`. `arrives: { "level id": [x, y, facing] }`: where you stand coming in from that level instead of `arrive` |
-| `airlock` | optional: a door out to the hull for a spacewalk (`{ x, y, wall: [cx, cy], fight }`, `js/17-eva.js`); `fight` names a fight in `content/space/` that starts when you go out; `ship: true` on your runner's own deck: the spacewalk is round the runner where it holds station |
+| `airlock` | optional: a door out to the hull for a spacewalk (`{ x, y, wall: [cx, cy], fight }`, `js/17-eva.js`); `fight` names a fight in `content/space/` that starts when you go out; `ship: true` on your runner's own deck: the spacewalk is round the runner where it holds station, and no hatch is painted on the wall (hers is a model); `back: [x, y, a]` where you stand when you come in again |
 
 Only `id`, `name`, `w`, `h`, `rects`, `spawn`, `air`, `amb` and `gain` are needed; the rest can be left out.
 
@@ -184,6 +184,8 @@ Real scale, placed like the interior props above. The kit of a small, worn worki
 |---|---|---|
 | `cargoRack`, `cargoRackB` | 1.0 x 0.41 x 0.97 | a rack 2.1 m high, steel posts and yellow shelf beams, crates strapped on three shelves (two mixes) |
 | `hullPad` (thru) | 1.0 x 0.31 x 1.0 | padded hull wall for a narrow ship: a quilted panel to shoulder height, a cove curving out into the ceiling, frame ribs at its ends, a dim strip in the bend; line a room's walls with it (center 0.16 off the wall) |
+| `shipLocker` | 0.41 x 0.28 x 0.66 | a tall gear locker of hers |
+| `sillLocker`, `sillBreaker`, `sillMed` | 1.0 x 0.45 x 0.36 | low lockers that fill the hull's shoulders under the bridge's glass: drawers, the breaker board, the med box |
 | `lowBulk` | 0.91 x 0.16 x 0.47 | a waist-high bulkhead plate with a pale cap and a worn hazard band: cover to crouch behind |
 | `shipBunk` | 0.94 x 0.47 x 0.69 | a bunk built into the wall: drawers, rumpled sheets, a pale pillow, a small glowing screen at the head (on the left as you face it), a shelf over it; give it a small cold lamp with `hang: true` for the screen |
 | `shipCabinet` | 0.88 x 0.28 x 1.03 | cream cabinets 1.9 m, drawers and two doors, scuffed and greasy, a box and a cup on top |

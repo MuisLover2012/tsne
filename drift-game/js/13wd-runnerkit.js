@@ -206,7 +206,11 @@ Object.assign(YARD_KIT, {
     );
     B.push([x, x + 1, 4.36, 4.52, 0, 0.02, 4, "hazard", 0.4]);
     // ribs down both walls, a grab bar, the small lamp
-    B.push([x, x + 0.05, 4.86, 4.96, 0, 1.14, 14], [x + 0.95, x + 1, 4.86, 4.96, 0, 1.14, 14], [x + 0.95, x + 1, 4.62, 4.7, 0, 1.14, 14]);
+    B.push(
+      [x, x + 0.05, 4.86, 4.96, 0, 1.14, 14],
+      [x + 0.95, x + 1, 4.86, 4.96, 0, 1.14, 14],
+      [x + 0.95, x + 1, 4.62, 4.7, 0, 1.14, 14],
+    );
     B.push([x + 0.92, x + 0.95, 4.6, 4.98, 0.5, 0.54, 13], [x + 0.35, x + 0.65, 4.56, 4.66, 1.1, 1.14, 20]);
     // the housing's sides in the hold and the drive room, and the frame of its door
     B.push([x - 0.02, x, 5, 6, 0, 2, 14, "rib", 1], [x + 1, x + 1.02, 5, 6, 0, 2, 14, "rib", 1]);

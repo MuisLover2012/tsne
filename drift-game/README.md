@@ -530,19 +530,15 @@ E or Enter shows the whole line at once and the voice stops.
   Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
   it in at a third of its hull, breaches and all.
 - **Walking your runner** (17f-cabin, `content/levels/runner.js`): out in the open, with no fight on and under
-  6 m/s, B (E) stands you up. The autopilot squares the runner up and holds it there, and you walk Runner Seven, a
-  small, cramped, worn-out ship laid out like sem's cutaway and lit like their night shot. It is narrow like a working ship:
-  1-cell passages and a 2-cell cabin, bunk, galley and drives in recesses, padded walls that curve into the ceiling
-  (`hullPad`), a snug cockpit with the dash in the nose; only the hold is roomy (lit dark blue under the level's
-  `grade`, amber work lights on the machinery, screens glowing, grime and `wear` everywhere). From the stern: the lock
-  (its outer hatch takes you on a spacewalk round the runner itself, where it hangs, to weld its breaches); the cargo
-  hold, crates strapped in racks (lockers: rounds back to 90, stims to 3); the living cabin (the bunk in the wall with
-  its little screen: full health; the cabinets' heater: a ration, +25 health a minute; a round table with a plant; the
-  gear closet in the corner; clutter on the deck); the machinery bay, yellow drive machinery either side of the
-  walkway, a leaking pipe dripping into a bucket; and the cockpit: a work desk with screens and a holo plant (and the
-  footlocker to store things) behind the canopy's frame, then the helm seat behind the flight console under the glass
-  onto the fleet and the Concord. The ship props are in `js/04i-ship.js`. Outside she's dingy too: dark plating, patch
-  plates, rust runs and soot (`RUNNER_WEAR` in 18p-cutspace). The helm
+  6 m/s, B (E) stands you up. The autopilot squares the runner up and holds it there, and you walk Runner Seven: **the same ship
+  you see from outside** (inside + `RUNNER_GEO.shift` = outside, `content/ships/runner-near.js`), one small, worn hull from end to end.
+  At the stern the drive room, the drive's round casing glowing in the end wall, machinery, a leak over a bucket; beside it the lock with
+  the outside's own yellow hatch, wheel and port (a spacewalk round the runner where it hangs, to weld its breaches); then the hold, where
+  you live: galley (a ration, +25 health a minute), bunk (full health; the last courier's marks cut into the frame at its foot), table,
+  closet, racks of cargo; a steep stair along the south side, the desk and the lockers (rounds back to 90, stims to 3) under the bridge;
+  and two cells up the bridge, your head in the glass bubble: from its rail you look down the whole ship, from the seat over the console
+  at the real space outside. Ribs, cove, trunk, bubble and hatch are the yard kit in `js/13wd-runnerkit.js`, the furniture
+  `js/04i-ship.js`. Outside she's dingy too: dark plating, patch plates, rust runs and soot (`RUNNER_WEAR` in 18p-cutspace). The helm
   puts you back in the seat where you left off, in the cockpit view.
 - **The cockpit view** (17l-helm, V or d-pad up; always after sitting down at your own helm): you sit in the runner's
   nose behind the glass: the roof and its ribs overhead, the canopy frame, the flight console in front with three live
@@ -1211,7 +1207,7 @@ you, more so if they were close.
 | 04f-docks | the docks' wall looks: `WTEX.f` the dock's glass (thin frames, clear panes), `WTEX.a` an airlock collar, `WTEX.j` a bridge's lattice girder side; the docks' rot (round 5): dirty walls `dG dX dS dP wS wP`, floors `dockG dockO dockR dockM dockL dockLh`, broken fittings `dockPostDead`, `hoodLampDead`, `dockCables`, `dockPanel`, `dockDrum`, `dockPool` |
 | 04g-grime | a level's painted wear (`grime`): stains, rust, scorch, cracks, patch plates, worn stripes, dirt, corners, floor edges, walk lines, dents, puddles and oil, baked into copies of the wall and face (WEAR), floor (CFL) and ceiling (CCL) textures, shared where alike; test room `content/levels/wear-test.js` |
 | 04h-wear | a level's `wear`: base grime made from its map (wall feet, corners, ledge run-off, roof streaks, rust, floor edges, walk lines, ceiling soot) and worn pieces swapped in; worn piers (`Ir`, `Id`, `Ip`) and rails (`wellRailRust/Dent/Chain/Tape/BentN`); test room `content/levels/wear-test.js` |
-| 04i-ship | ship interior props at real scale for Runner Seven (`PROP_M`: hullPad, lowBulk, cargoRack, shipBunk, shipCabinet, shipPlant, machineYel, machineTank, deskScreens, holoPlant, floorClutter, pipeRiser; sizes in content/README.md, "Ship props"); try them in `content/levels/runner.js` |
+| 04i-ship | ship interior props at real scale for Runner Seven (`PROP_M`: hullPad, lowBulk, cargoRack, shipBunk, shipCabinet, shipPlant, machineYel, machineTank, deskScreens, holoPlant, floorClutter, pipeRiser, shipLocker, and the low lockers under her glass: sillLocker, sillBreaker, sillMed; sizes in content/README.md, "Ship props"); try them in `content/levels/runner.js` |
 | 04k-shopware | props of the Well's shops (`PROP_M`): `hullSuitRack` (your pawned hull suit on its rack), `hangGoods`, `tagRow`, `dripStand`, `toolTray`, `safeBox`, `wireCage`, `wireHatch`; all but the hanging ones are `noVault` |
 | 04q-hall | what marks a way in, and what is too big for one storey: `doorFrame<X>` and `blade<X>` (a deep lit frame and a hung picture sign for Loan, Debt, Clin, Pawn, Store), `barFront`, `barSign`, `barLeaves`, `wellLeaves`; the Well's `greatFan`, `clothRed/Teal/Grey`, `freightRust/Teal/Grey` (3 x 1.25 x 1.3 cells); the looks of its upper storeys (`hiWarm`, `hiDark`, `hiPipe`, …) |
 | 04m-plates | fittings on the plain hull plate (`FITTINGS`: hatch, louvre, cable loom, dials, stencil, ribs) and bits in the concrete floors (`FLOOR_BITS`: crack, drain, ring bolt, patch, joint), added to the Well's wall set and the hallway tiles (`alts`: a tile's looks, picked by cell) |
@@ -1227,6 +1223,7 @@ you, more so if they were close.
 | 13w-yardkit | what stands in a yard, each a builder of boxes (`YARD_KIT`): `hauler` (a ship: containers, tanks or a closed hull), `finger` (a pier), `portal`, `gangway`, `beam`, `hoist`, `stack`; the Holdfast's berths use it too (17n) |
 | 13wa-navekit | the pieces of the raiders' ship inside, more builders for `YARD_KIT`: ribs, bays, faces, the drum, galleries and their rails, the bridge, `navedark` (a bay whose lamps are out), `naveleaf`, `navegrate`, and shafts of light (`LEVEL.shafts`) |
 | 13wb-hallkit | the yard's kit for a great hall: `skybridge` (whole, or with its middle fallen out), `balcony`, `roofframe`, `ducts` |
+| 13wd-runnerkit | your runner from the inside, as the yard's boxes: `runnerHull`, `runnerCove`, `runnerDrive`, `runnerBridge` (the glass bubble), `runnerRail`, `runnerLock`, `runnerHatch` (its leaf: `YARD.pose.hatch` 0 to 1), `runnerOut` (her own outside through her glass); placed by `runnerYard` in `content/levels/runner.js` |
 | 13t-acts | what a standing body does: acts as data (`ACTS` loops over `LOOP_POSES`: guards stand, watch, talk, console, inspect, rest, radio, reload, search; the market's people mind, restock, sweep, eat, chat, buy, look, watch, cower, surrender), built per look: fight and fright ones ahead in spare time, the rest one a frame as first seen while all is calm, at most `LOOP_CFG.keep` kept (`warmActs`, `gactModel`), eased through half-way bodies; the turn on the spot in small steps, head first (`turnStep`); the voxel pickups, thrown canisters and pulse charges (`drawThing`) and the bolts' streaks (`boltStreak`). Look at them: `node tools/poses.js --plain` |
 | 13y-heights | raised floors you leap onto, for a level with `leap`: containers that stop a body, a look, a shot, a bolt and a torch as high as they are (`riseAt`, `CUR.leap`) |
 | 04j-ground | the floor's wear as one soft dirt field over a level's floors (neglect patches, dirt along walls and in corners, spills, paler walked lines), painted per cell with no repeats and no black; near the lift first on a ride (`groundMore`); `ground: { base, edge, spill }`; try `content/levels/wear-test.js` or the Well |
@@ -1540,7 +1537,7 @@ scenes (LIFE.md). **Aboard on foot** (`js/18zc-boarding.js`, `AMBUSH_DATA.dock`)
 He comes in behind you, puts a hand on the rail ("That's her?"), comes down the stair after you and talks on the gangway (life scene
 `board-berth`; its gates `down`, `hatch`, `in` open as you go on; he hurries when you are far ahead). E opens her side hatch, you step into the
 lock, he steps in after you, the hatch slides shut on both of you, and in a breath of dark that lock becomes the one inside her
-(`runner-launch`), you and him standing as you stood. The inner door opens and he goes up the cabin behind you, looking her over (`ambush-aboard`).
+(`runner-launch`), you and him standing as you stood. The inner door opens and he walks up the hold and the stair behind you, looking her over (`ambush-aboard`).
 **The way out**: E at the helm sits you down in her real bridge (17p); you wake her, let go, fly her out of the great door (17q), light the long
 burn (17n), and may get up and walk while it runs. He stands at the glass by your seat and talks as you go (`ambush-ride`: its gates `woke`,
 `loose`, `door`, `out`, `burn`, `lamps`, `dark`, `drives`, `pass`, `lights`, `hurt`, `engine` are opened by what you do). If you are not at
