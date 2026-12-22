@@ -197,12 +197,13 @@ function struggleHold(dt) {
   }
   g.held = press;
   const hurt = clamp(e.hp / (e.heavy ? 230 : 130), 0, 1),
-    fight = g.choke ? -STRUGGLE.choke : STRUGGLE.fight * (STRUGGLE.hurt + (1 - STRUGGLE.hurt) * hurt);
+    // a choke closes by itself, slower at low stealth (below 3 it won't close in time without pressing too, 13b sneakBy)
+    fight = g.choke ? -STRUGGLE.choke * sneakBy(0.6, 1.5) : STRUGGLE.fight * (STRUGGLE.hurt + (1 - STRUGGLE.hurt) * hurt);
   g.grip = Math.min(1, g.grip - fight * dt);
   g.noiseT -= dt;
   if (g.noiseT <= 0) {
     g.noiseT = 0.8;
-    heardThing(e.x, e.y, g.choke ? STRUGGLE.chokeNoise : STRUGGLE.noise, e);
+    heardThing(e.x, e.y, g.choke ? STRUGGLE.chokeNoise * sneakBy(2.2, 0.7) : STRUGGLE.noise, e);
     sfx("hitb", 0.25);
   }
   // pulled back against you, thrashing harder as they get loose

@@ -1007,6 +1007,39 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return { t, tap, dead: e.dead, hostile: HOSTILE };
     });
     check("takedown from behind: a tap does nothing, holding strike does it", td.t && !td.tap && td.dead && !td.hostile, td);
+    // ---- stealth counts: walking up behind a guard is heard at low stealth (it turns round), crouching or high stealth gets you in ----
+    const sneak = await ev(() => {
+      // walk (or crouch) from 3.5 m behind a guard facing away; true if you reach takedown range with it still unaware
+      const reach = (st, crouch) => {
+        resetRoom(0);
+        const e = ENEMIES[0];
+        e.pat = null;
+        e.x = e.hx = 21.5;
+        e.y = e.hy = 6;
+        e.fa = e.fa0 = 0;
+        place(18, 6, 0);
+        addMod("test", "stealth", { add: st - stealthStat() });
+        addMod("test", "takedowns", { add: 1 });
+        let got = false;
+        sim(4, () => {
+          keys.KeyW = true;
+          keys.KeyC = crouch;
+          if (takedownTarget() === e) return !(got = true);
+          if (!unaware(e)) return false;
+        });
+        keys.KeyW = keys.KeyC = false;
+        sim(0.4); // stand up
+        const sus = +e.sus.toFixed(2);
+        dropMods("test");
+        return { got, sus };
+      };
+      return { walk1: reach(1, false), walk9: reach(9, false), crouch4: reach(4, true), crouch1: reach(1, true) };
+    });
+    check(
+      "stealth counts: at stealth 1 a guard hears you walk up and turns; crouched, or at stealth 9, you get behind it",
+      !sneak.walk1.got && sneak.walk9.got && sneak.crouch4.got,
+      sneak,
+    );
     // ---- a heavy is too sturdy for one takedown; armour soaks hits and the stall patches it ----
     const tdh = await ev(() => {
       resetRoom(3);

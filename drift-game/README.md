@@ -869,6 +869,12 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   starts talking at a time (`CHATTER`), so a squad doesn't echo itself; ("What was that?", "Contact! Calling it in!",
   "Where'd they go?", "Must be the vents."), so you can read the AI while you play.
 - **Going down:** the view sinks to the deck and tips, then the room resets on the same setup.
+- **The stealth stat counts** (`SNEAK`, `sneakBy`, `hearReach` in 13b): 1 to 10, 3 for a new courier (`START`), +0.6 a
+  Nerve point, gear ±0.5. Against stealth 4, at 1 guards see you 1.2× as far and fill their meter 1.35× as fast; at 10,
+  0.65× and 0.45×. Guards hear you move close by even at a walk (about 3.8 cells at stealth 1, 2.8 at 4, 1 at 10;
+  crouched under half; standing still is silent) and turn to look, so at low stealth you crouch the last steps. A choke
+  (13l) closes more slowly at low stealth (below about 3 it needs Q presses too or you're thrown off) and is heard
+  further (4.4 cells at 1, 2 at 4). A guard who sees a choke, or sees the body drop, spots you at once.
 
 ## Guards at work, and the ranged stealth build (`js/13f-duty.js`, shooting in `js/13-walk.js`)
 - **Named guards with duties:** each guard (Vel, Rook, Sable, Teo, Brask, Mara, Quill, Ivo) loops through tasks
