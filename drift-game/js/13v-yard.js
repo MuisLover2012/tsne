@@ -8,7 +8,7 @@
 //   kit: a builder of 13w-yardkit with its settings `a`; ship: a name in SHIPS; near: a name in NEAR_SHIPS (content/ships: made to
 //   stand next to, with its own scale; `only` or `less`: just its boxes with that tag, or all but those; `torn`: without the parts she
 //   lost in the last fight); over: true: it hangs over a deck you leap on (13y); room: true: lit by the
-//   level's own LAMPS (a thing in the room), not by the yard's lamps; live: true: those lamps' flicker (`fl`) shows on it too,
+//   level's own LAMPS (a thing in the room), not by the yard's lamps (own: true: by the yard's after all, for what hangs far over the room's); live: true: those lamps' flicker (`fl`) shows on it too,
 //   and gain: how strongly they light it (1: as they light the room);
 //   move: { by: [x, y, z], time, wait } slides it there and back, { key, by, then } is a leaf that goes `by` and then along
 //   `then` as far as YARD.pose[key] says (0 to 1). Heights are the level's (0 is its lowest floor). A lamp of the yard colours
@@ -327,7 +327,9 @@ function yardBuild() {
       l.dark ? 15 : l.c[0] > l.c[2] ? 20 : 28,
     ];
   });
-  YARD.faces = [...Y.models, { boxes: bulbs, at: [0, 0, 0] }].flatMap(m => yardFaces(m, m.live ? [] : m.room ? room : out));
+  YARD.faces = [...Y.models, { boxes: bulbs, at: [0, 0, 0] }].flatMap(m =>
+    yardFaces(m, m.live ? [] : m.room && !m.own ? room : out),
+  );
   yardLiveBuild();
   YARD.lmc = null;
 }

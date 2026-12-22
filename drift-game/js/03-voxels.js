@@ -1709,6 +1709,7 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
     lit = !m.calm && (mxx - mnx) * (mxy - mny) > LITF.area * RS * RS && darkest === 99 && !flash && m !== GUNM && m !== GUNM.adsM,
     lmc = lit ? lmAt(cx, cy) : 0,
     foot = Math.abs(oz - FHO(cx, cy)) < 0.02 && !tilt ? oz : -9,
+    thin = darkest === 99 && m !== GUNM && m !== GUNM.adsM, // (things, not people: a far rail stays a line)
     soft = m.soft && softShades(ax, ay, az, KL);
   for (let k = 0; k < f.length; k += 6) {
     const d = f[k + 4],
@@ -1727,6 +1728,7 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
       pts[j][2] = LIZ[q];
     }
     if (bad) continue;
+    if (thin) thinQuad(pts);
     const c = f[k + 5] & 63,
       turn = f[k + 5] >> 6,
       sh = turn < 4 ? shadeN[d] + turn * 0.2 : soft[turn] * 0.75 + shadeN[d] * 0.25 + 0.1;

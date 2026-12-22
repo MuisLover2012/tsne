@@ -154,6 +154,7 @@ Each layer only uses the ones below it.
     - [ ] The sidearm and the side jobs acted out in the world
     - [ ] The hold and the ending flown by you
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
+  - [x] Round 8: trade in the shops: buy, sell and haggle with each keeper (fair offer, lowball, a flaw with Nerve; patience and mood), a ledger card, loans the debt collector knows (`18wc-trade`, `content/trade.js`)
   - [x] Round 6: the Well's shops. Five doors stand open and lead into rooms of their own (pawn shop, clinic, loan sharks, debt collector,
     the general store's stock room; `content/levels/shop-*.js`), each with its light, goods and a person; coming out puts you outside the same
     door (`arrives`); other unit doors stay shut. No vaulting up a rail onto a higher floor (smoke checks it).
@@ -211,3 +212,6 @@ Each layer only uses the ones below it.
   nostrils was tried and taken out: the nose is a small plain bump.
 - [x] **Heads sculpted in finer voxels.** A rounded skull, a shaped jaw, cheekbones, ears and set-back eyes, a head shape per person
   (`headCut`), eleven kinds of hair and the beards with volume, and soft shading so a round face shades round (`js/03c-heads.js`).
+- [x] **The station, grand and whole (sem).** Far walls, floors and rails keep their lines at any distance (`farTexel`, `thinQuad`); every door shows
+  where it leads: the bar's stair, shop frames and signs, the hall seen from inside the shops (`content/views/`, `04q-hall`); the Well is
+  twice as tall, with a stopped fan, homes, bridges and a crane over the plaza (`high`, `13wb-hallkit`), and freight among the clutter.

@@ -57,6 +57,9 @@
       ["binS", 5.5, 5.4, 0],
       ["bucket", 2.7, 5.35, 0],
       ["pipeRun", 3.5, 5.93, N, 1.0],
+      // what Sef sells (content/trade.js): the stim case on the east wall, lit, and a tray of them ready on the desk
+      ["stimCase", 5.0, 1.03, S, 0.5],
+      ["stimTray", 4.55, 5.1, Wd, 0.34],
     ],
     lamps: [
       { x: 3.9, y: 3.0, r: 4.2, i: 3.4, z: 1.15, c: COLD, hang: true, fl: "buzz" }, // the ward lamp, a tube on its way out: the key on the arm
@@ -70,7 +73,7 @@
         x: 4.55,
         y: 1.5,
         ask: "Read the slate",
-        note: "Stitches: 4. Setting a bone: 9. Burns: ask. Air sickness: we can't fix. Pay first.",
+        note: "Stims: 6. Patching you up: 3. Setting a bone: 9. Air sickness: we can't fix. Pay first.",
       },
     ],
     fx: [

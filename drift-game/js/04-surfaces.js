@@ -99,69 +99,125 @@ function mk(fn, o = {}) {
       }
   return { c, s, h, ...shrink(c, s) };
 }
-// the smaller copies of a 64 texture, for far surfaces: c2 (32, every other colour, the relief averaged, as it always was)
-// and c3, c4 (16 and 8: each texel the commonest colour of its 4x4 or 8x8 block and the block's mean relief, so thin lines
-// and lone lit specks fade out with distance instead of shimmering). mc / ms list the four sizes, largest first
+// the smaller copies of a 64 texture, for far surfaces: c2 (32), c3 (16) and c4 (8), each texel the colour and shade that
+// match what its block looks like together (farTexel). mc / ms list the four sizes, largest first
 function shrink(c, s) {
-  const c2 = new Uint8Array(1024),
-    s2 = new Int8Array(1024);
-  for (let y = 0; y < 32; y++)
-    for (let x = 0; x < 32; x++) {
-      const i = y * 128 + x * 2;
-      c2[y * 32 + x] = c[i];
-      s2[y * 32 + x] = Math.round((s[i] + s[i + 1] + s[i + 64] + s[i + 65]) / 4);
-    }
-  const [c3, s3] = blockMip(c, s, 4),
-    [c4, s4] = blockMip(c, s, 8);
+  const main = mainTexel(c),
+    [c2, s2] = blockMip(c, s, 2, main),
+    [c3, s3] = blockMip(c, s, 4, main),
+    [c4, s4] = blockMip(c, s, 8, main);
   return { c2, s2, c3, s3, c4, s4, mc: [c, c2, c3, c4], ms: [s, s2, s3, s4], rip: null };
 }
-const MIPN = new Uint16Array(256),
-  MIPG = new Uint16Array(256);
-// one far copy of a 64 texture: a texel per b x b block, its mean relief and its colour: the block's own when that fills
-// more than 3/4 of it, else the texture's main colour (so thin lines, the crossings of seams and lone specks fade into
-// the surface instead of breaking up into dashes and dots)
-function blockMip(c, s, b) {
+// how a far texel stands for its block. line: how much more the texels that differ from the texture's main colour count (seams,
+// rims and rails), so a thin line far off stays a line, a little softer, instead of dropping out until you come close.
+// li: the shade the colours are compared at. main: how much worse the main colour may fit and still be taken, so a line keeps one colour. lit: a glowing colour takes the texel from this much of the block up
+const FAR = { line: 3, li: 9, lit: 0.3, main: 24 };
+const FAR_N = new Uint16Array(256), // how often each colour is in the block, and FAR_L which ones are
+  FAR_L = new Uint8Array(64),
+  FARK = { c: 0, k: 0 }; // farTexel's answer: the colour, and how much darker to draw it (in relief units)
+// the brightness of palette colour c at shade step li of 41
+const farLum = (c, li) => {
+  const i = 16 + c * NL + li;
+  return XRGB[i * 3] * 0.3 + XRGB[i * 3 + 1] * 0.55 + XRGB[i * 3 + 2] * 0.15;
+};
+// the commonest colour of a texture
+function mainTexel(c) {
   MIPG.fill(0);
   let main = 0;
   for (let i = 0; i < 4096; i++) if (++MIPG[c[i]] > MIPG[main]) main = c[i];
+  return main;
+}
+// the colour and shade (into FARK) that look like the bu x bv block of texture c at (x0, y0): of the block's own colours the one that
+// comes nearest its mean, darkened or lightened to its brightness. unlit: leave glowing texels out unless they fill it (the floors dither those in)
+function farTexel(c, main, x0, y0, bu, bv, unlit) {
+  const n = bu * bv,
+    first = c[y0 * 64 + x0];
+  let nd = 0,
+    lit = 0,
+    litC = 0,
+    holes = 0;
+  for (let y = y0; y < y0 + bv; y++)
+    for (let i = y * 64 + x0, e = i + bu; i < e; i++) {
+      const k = c[i];
+      if (!FAR_N[k]++) FAR_L[nd++ & 63] = k;
+      if (k >= 250) holes++;
+      else if (k >= 16) (lit++, (litC = k));
+    }
+  FARK.c = first;
+  FARK.k = 0;
+  if (nd > 1) {
+    if (holes * 2 >= n || lit >= n * (unlit ? 0.75 : FAR.lit)) {
+      // a hole or a light: whichever special colour there is most of
+      let best = holes * 2 >= n ? 255 : litC,
+        m = 0;
+      for (let q = 0; q < nd; q++)
+        if (FAR_L[q] >= (holes * 2 >= n ? 250 : 16) && FAR_N[FAR_L[q]] > m) ((m = FAR_N[FAR_L[q]]), (best = FAR_L[q]));
+      FARK.c = best;
+    } else {
+      let r = 0,
+        g = 0,
+        b = 0,
+        w = 0;
+      for (let q = 0; q < nd; q++) {
+        const k = FAR_L[q];
+        if (k >= 16) continue;
+        const f = FAR_N[k] * (k === main ? 1 : FAR.line),
+          i = (16 + k * NL + FAR.li) * 3;
+        r += XRGB[i] * f;
+        g += XRGB[i + 1] * f;
+        b += XRGB[i + 2] * f;
+        w += f;
+      }
+      r /= w;
+      g /= w;
+      b /= w;
+      const lum = r * 0.3 + g * 0.55 + b * 0.15;
+      let err = 1e9;
+      for (let q = 0; q < nd; q++) {
+        const k = FAR_L[q];
+        if (k >= 16) continue;
+        let li = FAR.li;
+        while (li < NL - 1 && farLum(k, li + 1) >= lum) li++;
+        while (li > 3 && farLum(k, li) < lum) li--;
+        const i = (16 + k * NL + li) * 3,
+          d = Math.abs(XRGB[i] - r) + Math.abs(XRGB[i + 1] - g) + Math.abs(XRGB[i + 2] - b) - (k === main ? FAR.main : 0);
+        if (d < err) ((err = d), (FARK.c = k), (FARK.k = (li - FAR.li) / 8 / RELIEF));
+      }
+    }
+  }
+  for (let q = 0; q < nd; q++) FAR_N[FAR_L[q]] = 0;
+}
+const clampByte = v => Math.max(-127, Math.min(127, Math.round(v)));
+const MIPG = new Uint16Array(256);
+// one far copy of a 64 texture: a texel per b x b block, its colour (farTexel) and its mean relief with the colour's own darkening
+function blockMip(c, s, b, main) {
   const n = 64 / b,
     oc = new Uint8Array(n * n),
     os = new Int8Array(n * n);
   for (let by = 0; by < n; by++)
     for (let bx = 0; bx < n; bx++) {
-      let best = 0,
-        top = -1,
-        sum = 0;
-      for (let y = by * b; y < by * b + b; y++)
-        for (let x = bx * b; x < bx * b + b; x++) {
-          const i = y * 64 + x,
-            k = c[i],
-            m = ++MIPN[k];
-          sum += s[i];
-          if (m > top) ((top = m), (best = k));
-        }
-      for (let y = by * b; y < by * b + b; y++) for (let x = bx * b; x < bx * b + b; x++) MIPN[c[y * 64 + x]] = 0;
-      oc[by * n + bx] = top * 4 > b * b * 3 ? best : main;
-      os[by * n + bx] = Math.round(sum / (b * b));
+      let sum = 0;
+      for (let y = by * b; y < by * b + b; y++) for (let i = y * 64 + bx * b, e = i + b; i < e; i++) sum += s[i];
+      farTexel(c, main, bx * b, by * b, b, b);
+      oc[by * n + bx] = FARK.c;
+      os[by * n + bx] = clampByte(sum / (b * b) + FARK.k);
     }
   return [oc, os];
 }
 // the floor copies of a texture (13-walkview drawFloors, planeSpan; made the first time a floor or ceiling shows it): sizes
 // across (u) and down (v) apart, 64, 32, 16 or 8 each way, in c / s [lu * 4 + lv]. A floor seen at a slant then loses
 // detail only along the view, where it crowds, and keeps it across: a lane or seam running away from you stays a line.
-// They hang on the texture as rip: { c, s, a, f } (lists of 16), null until made. A texture that shares its colours (c) with
+// They hang on the texture as rip: { c, s, a, f, k } (lists of 16), null until made. A texture that shares its colours (c) with
 // another, like (a floor tile only shaded darker, 04j-ground), takes like's colour maps and makes only its own relief ones.
-// A texel is its block's top-left colour while the block is at most 2 x 2, else the block's commonest colour (the main one
-// where none fills 3/4, as blockMip); the relief is the block's mean. Where lit texels (colours 16 up) cover part of a block
+// A texel is what its block looks like together (farTexel); k keeps how much darker its colour is drawn for that, on top of
+// the block's mean relief. Where lit texels (colours 16 up) cover part of a block
 // that came out unlit, a holds the lit colour and f how much of the block it covers (0..255; f null where none does):
 // the floor dithers that much of it in, so a thin lit line runs on, thinner and fainter, instead of ending
 function ripMaps(t, like) {
   const { c, s } = t;
   if (like && like.c === c) return ripRelief(t, like.rip || ripMaps(like));
-  MIPG.fill(0);
-  let main = 0;
-  for (let i = 0; i < 4096; i++) if (++MIPG[c[i]] > MIPG[main]) main = c[i];
-  const R = { c: [c], s: [s], a: [c], f: [null] };
+  const main = mainTexel(c),
+    R = { c: [c], s: [s], a: [c], f: [null], k: [null] };
   for (let lu = 0; lu < 4; lu++)
     for (let lv = 0; lv < 4; lv++) {
       if (!lu && !lv) continue;
@@ -173,50 +229,40 @@ function ripMaps(t, like) {
         os = new Int8Array(nu * nv),
         oa = new Uint8Array(nu * nv),
         of = new Uint8Array(nu * nv),
-        point = bu <= 2 && bv <= 2;
+        ok = new Float32Array(nu * nv);
       let lit = false;
       for (let by = 0; by < nv; by++)
         for (let bx = 0; bx < nu; bx++) {
           const y0 = by * bv,
             x0 = bx * bu;
-          // one pass: the relief's sum, the lit texels, and a candidate for the colour filling most (a majority vote)
-          let cand = -1,
-            votes = 0,
-            sum = 0,
+          let sum = 0, // the relief's, and the lit texels
             nl = 0,
             lc = 0;
           for (let y = y0; y < y0 + bv; y++)
             for (let i = y * 64 + x0, e = i + bu; i < e; i++) {
-              const k = c[i];
               sum += s[i];
-              if (k >= 16) ((nl += 1), (lc = k));
-              if (k === cand) votes++;
-              else if (votes) votes--;
-              else ((cand = k), (votes = 1));
+              if (c[i] >= 16) ((nl += 1), (lc = c[i]));
             }
-          let k;
-          if (point) k = c[y0 * 64 + x0];
-          else {
-            let n = 0; // a second pass: does the candidate fill more than 3/4?
-            for (let y = y0; y < y0 + bv; y++) for (let i = y * 64 + x0, e = i + bu; i < e; i++) n += c[i] === cand;
-            k = n * 4 > bu * bv * 3 ? cand : main;
-          }
+          farTexel(c, main, x0, y0, bu, bv, true);
+          const k = FARK.c;
           const o = by * nu + bx;
           oc[o] = k;
-          os[o] = Math.round(sum / (bu * bv));
+          ok[o] = FARK.k;
+          os[o] = clampByte(sum / (bu * bv) + FARK.k);
           if (k < 16 && nl) ((oa[o] = lc), (of[o] = Math.round((255 * nl) / (bu * bv))), (lit = true));
         }
       R.c.push(oc);
       R.s.push(os);
       R.a.push(oa);
       R.f.push(lit ? of : null);
+      R.k.push(ok);
     }
   return (t.rip = R);
 }
 // t's far copies with the colour maps of L (the far copies of a texture with the same colours): only the relief is made
 function ripRelief(t, L) {
   const s = t.s,
-    R = { c: L.c, s: [s], a: L.a, f: L.f };
+    R = { c: L.c, s: [s], a: L.a, f: L.f, k: L.k };
   for (let lu = 0; lu < 4; lu++)
     for (let lv = 0; lv < 4; lv++) {
       if (!lu && !lv) continue;
@@ -229,7 +275,7 @@ function ripRelief(t, L) {
         for (let bx = 0; bx < nu; bx++) {
           let sum = 0;
           for (let y = by * bv; y < (by + 1) * bv; y++) for (let i = y * 64 + bx * bu, e = i + bu; i < e; i++) sum += s[i];
-          os[by * nu + bx] = Math.round(sum / (bu * bv));
+          os[by * nu + bx] = clampByte(sum / (bu * bv) + L.k[lu * 4 + lv][by * nu + bx]);
         }
       R.s.push(os);
     }

@@ -142,6 +142,23 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       "starts in the training room",
       await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
     );
+    check(
+      "what you hold is lit by its own shades, not by what stands behind it (no see-through hands)",
+      await ev(() => {
+        const keep = [POST.wash, ZBUF[0], ZBUF[1], FB_BOX.slice(), WASHFB[0], WASHFB[1]];
+        POST.wash = WASHL;
+        FB_BOX[0] = FB_BOX[1] = FB_BOX[3] = 0;
+        FB_BOX[2] = 1;
+        ZBUF[0] = 1; // (held)
+        ZBUF[1] = 0; // (the room beside it)
+        WASHFB[0] = WASHFB[1] = FB[0] ^ 1;
+        heldOver();
+        const ok = WASHFB[0] === FB[0] && WASHFB[1] === (FB[0] ^ 1);
+        keep[3].forEach((v, i) => (FB_BOX[i] = v));
+        [POST.wash, ZBUF[0], ZBUF[1], , WASHFB[0], WASHFB[1]] = keep;
+        return ok;
+      }),
+    );
     check("footsteps have no low drone: they pass a high-pass", await ev(() => STEP_HP >= 100 && typeof highCut === "function"));
     check(
       "no start card; Start over puts you back at level 1 with unlimited points; Learn everything learns it all",
@@ -7191,8 +7208,14 @@ hide people
             "OWING. Berth 12: 40. Berth 19: 8, and a kettle. Berth 31: 3 weeks. Berth 44: paid in furniture.",
           ],
           "shop-loan": ["Read the terms", "Terms. One in five, each ten days. No cells, no signature. No signature, no door."],
-          "shop-clinic": ["Read the slate", "Stitches: 4. Setting a bone: 9. Burns: ask. Air sickness: we can't fix. Pay first."],
-          "shop-store": ["Read the board", "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask."],
+          "shop-clinic": [
+            "Read the slate",
+            "Stims: 6. Patching you up: 3. Setting a bone: 9. Air sickness: we can't fix. Pay first.",
+          ],
+          "shop-store": [
+            "Read the board",
+            "Today: rattle tins, 3. Sealant, 5. Tins: not for you. Water: none till second bell. Filters: don't ask.",
+          ],
         };
       INTRO.on = false;
       INTRO.lock = null;
@@ -7222,6 +7245,74 @@ hide people
       Object.values(shopsRead).every(Boolean),
       shopsRead,
     );
+    // ---- trade in the shops (js/18wc-trade.js, content/trade.js): buy, haggle, sell, a loan the debt collector knows, the ledger card ----
+    const trade = await iv(() => {
+      const r = {},
+        was = Math.random,
+        cr = S.cr,
+        stuff = [S.decoys, S.armor, S.hp];
+      INTRO.on = false;
+      INTRO.lock = null;
+      // talk to a keeper of a shop's life scene, and pick the answer that matches
+      const talk = (lvl, scene, id) => {
+        introGo(lvl);
+        const L = lifeOf(scene),
+          q = actorAt(L.sc, id, L.t);
+        Object.assign(P, { x: q.x, y: q.y + 1 });
+        chatStart({ L, id, q });
+        return TALK.opts.map(o => o[0]);
+      };
+      const pick = re => {
+        const i = TALK.opts.findIndex(o => re.test(o[0]));
+        if (i < 0) return null;
+        talkSkip();
+        talkSel(i);
+        talkPick(i);
+        return TALK.p ? TALK.p.chatLine : "";
+      };
+      Object.assign(TRADE, { st: {}, debt: null });
+      S.cr = 20;
+      S.decoys = 0;
+      r.offered = talk("shop-store", "storeIn", "hesk")[0] === "Show me what you sell.";
+      pick(/^Show me/);
+      emit("ui", { dt: 0.016 });
+      r.card = $("trade").style.display !== "none" && $("trName").textContent === "Rattle tin";
+      pick(/^Rattle tin/);
+      Math.random = () => 0; // the offer lands
+      pick(/^\(Haggle\)/);
+      emit("ui", { dt: 0.016 });
+      r.haggled = TRADE.h.ask === 2 && /<s>3<\/s>/.test($("trPrice").innerHTML);
+      pick(/^Buy it/);
+      r.bought = S.cr === 18 && S.decoys === 1 && tradeSt("store").stock.rattle === 3;
+      Math.random = () => 0.99; // a lowball under the floor insults; a miss costs patience
+      pick(/^Suit sealant/);
+      pick(/^\(Lowball\)/);
+      r.insulted = tradeSt("store").pat === 0 && tradeSt("store").mood < 0.5 && !TALK.opts.some(o => /^\(Haggle\)/.test(o[0]));
+      pick(/^Something else/);
+      pick(/^I've got something/);
+      pick(/^Rattle tin/);
+      pick(/^Deal/);
+      r.sold = S.decoys === 0 && S.cr === 19;
+      pick(/^That's all/);
+      r.cardGone = (endTalk(), $("trade").style.display === "none");
+      talk("shop-loan", "loanIn", "ysa");
+      pick(/^Lend me 10/);
+      r.loan = S.cr === 29 && tradeDebt() === 12;
+      talk("shop-debt", "debtIn", "kord");
+      r.kordKnows = /12 cells, to Ysa/.test(TALK.p.chatLine);
+      endTalk();
+      r.saved = applySave(saveData()) !== false && tradeDebt() === 12;
+      Math.random = was;
+      Object.assign(TRADE, { st: {}, debt: null, h: null });
+      S.cr = cr;
+      [S.decoys, S.armor, S.hp] = stuff;
+      return r;
+    });
+    check(
+      "trade: a keeper's talk opens their stock with a ledger card; a haggle lowers the price (struck through), buying takes cells and stock, a lowball under the floor insults, selling pays, a loan is owed and the debt collector knows it, and it saves",
+      Object.values(trade).every(Boolean),
+      trade,
+    );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};
@@ -7239,7 +7330,11 @@ hide people
       let row = true,
         specks = 0;
       for (let i = 0; i < 16; i++) row = row && c3[i] === 15 && c3[i * 16] === 15;
-      for (let y = 1; y < 16; y++) for (let x = 1; x < 16; x++) if (c3[y * 16 + x] !== 14) specks++;
+      for (let y = 1; y < 16; y++)
+        for (let x = 1; x < 16; x++) {
+          const q = y * 16 + x; // (a strip of pipe is a line and stays: a speck is unlike what is on every side of it)
+          if ([q - 1, q + 1, q - 16, q + 16].every(o => o % 16 === 0 || o > 255 || c3[o] !== c3[q])) specks++;
+        }
       r.far = WTEX.w.mc.length === 4 && FLT[0][0].ms[3].length === 64 && row && specks === 0;
       // a unit's front is the face of the terrace over it (`faces`): from the market terrace, the loan sharks' door is drawn
       // under the top gallery's edge, its lit transom glowing
@@ -7249,7 +7344,7 @@ hide people
       for (let y = 0; y < HZ; y++) if (FB[y * W + (W >> 1)] >= XE) lit++;
       r.faces = !!CUR.faces && WTEX[CUR.faces[20 * MW + 4]] === WTEX.uLoanO && lit >= 2;
       // lit by its lamps: a lamp over every bay's door on both floors, pools on a dark ground, lamplight amber
-      r.lit = LEVEL.lamps.length >= 60 && LEVEL.amb >= 1.5 && LEVEL.warm > 0 && CUR.litz === LEVEL.ceil;
+      r.lit = LEVEL.lamps.length >= 60 && LEVEL.amb >= 1.5 && LEVEL.warm > 0 && CUR.litz === CUR.high.from; // (the tall hall over that has its own looks: `high`)
       return r;
     });
     check("well clean: no neon lettering; the units and the bar are marked by their light", clean.noLetters, clean);
@@ -7265,7 +7360,7 @@ hide people
       clean,
     );
     check(
-      "well clean: a lamp over every bay, pools of amber light on a dark ground, walls lit to the roof (`litz`)",
+      "well clean: a lamp over every bay, pools of amber light on a dark ground, walls lit up to the old roof (`litz`)",
       clean.lit,
       clean,
     );
@@ -7301,8 +7396,8 @@ hide people
         const cx = W >> 1,
           seen = new Set(),
           px = [];
-        for (let yy = HZ - 6; yy < HZ + 30; yy++)
-          for (let xx = cx - 9; xx < cx + 9; xx++) (seen.add(FB[yy * W + xx]), px.push(FB[yy * W + xx]));
+        for (let yy = HZ - 28; yy < HZ + 20; yy++)
+          for (let xx = cx - 14; xx < cx + 14; xx++) (seen.add(FB[yy * W + xx]), px.push(FB[yy * W + xx]));
         return { n: seen.size, px };
       };
       const hash = () => {
@@ -7331,9 +7426,45 @@ hide people
       return r;
     });
     check(
-      "open shop doors: the opening shows the shop's own room (many colours, not a flat panel), it shifts when you step sideways, a view with no door is the same with the feature off, and five doors are listed",
-      insd.colours >= 10 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 5,
+      "open shop doors: the opening shows the shop's own room (many colours, not a flat panel), it shifts when you step sideways, a view with no door is the same with the feature off, and the five shops and the bar's stair are listed",
+      insd.colours >= 10 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 7,
       insd,
+    );
+    // ---- every way in shows where it leads (content/views/), and the Well goes on up to its own roof (`high`, js/13wb-hallkit.js) ----
+    const ways = await iv(() => {
+      INTRO.on = false;
+      const r = { lost: [], blind: [] };
+      for (const id in LEVELS)
+        for (const d of LEVELS[id].insides || []) if (!LEVELS[d.shop] && !VIEWS[d.shop]) r.lost.push(id + ">" + d.shop);
+      for (const id of ["dry-cell", ...Object.keys(LEVELS).filter(i => i.startsWith("shop-"))])
+        if (!(LEVELS[id].insides || []).length) r.blind.push(id);
+      introGo("well");
+      const B = insideBake("bar-stair");
+      r.down = B.z0 < -1 && B.layers.length > 0;
+      // a ray down the stair meets a tread lower than the lobby's floor
+      insideStair(B, 0.77, -0.77, 1);
+      r.steps = insideStair(B, 0.77, -0.77, 1) > 1.2;
+      r.tall =
+        CUR.ceil >= 14 &&
+        CUR.high.rows.every(row => row.every(k => WTEX[k])) &&
+        YARD_KIT.skybridge({ len: 9, gap: [3, 5] }).length > 20;
+      // far off, a wall's seams stay: a block with a dark line in it is darker than its main colour, and a rail is a pixel wide at least
+      r.thin = [
+        [0, 0],
+        [90, 0],
+        [90, 0.2],
+        [0, 0.2],
+      ];
+      const q = r.thin.map(p => [...p]);
+      thinQuad(q);
+      const ys = q.map(p => p[1]);
+      r.thin = Math.max(...ys) - Math.min(...ys);
+      return r;
+    });
+    check(
+      "every way in shows where it leads: each open door has its room or view, the shops and the bar look out on the hall, the bar's stair goes down; the Well's upper storeys have their looks; a far rail is a whole pixel",
+      !ways.lost.length && !ways.blind.length && ways.down && ways.steps && ways.tall && ways.thin >= 0.99,
+      ways,
     );
     // ---- the look of the places: walls that line up (04-surfaces), lamps that colour what they light (04a-light), glows that stay
     // in front of nothing, a shop's room seen straight through its door (13r-inside) ----
@@ -7639,7 +7770,9 @@ hide people
       // a ship's structure: the piers are braced steel frames (tile I), a girder crosses the hall on every pair, the walls are
       // hull plate with a rib on each cell edge and a pipe run, no cloth awnings anywhere, hazard strips at the stair heads
       r.frames = G.piers.every(([x, y]) => MAP[y][x][0] === "I" && MAP[y][G.W - 1 - x][0] === "I") && !!WTEX.I.up;
-      r.girders = PROPS.filter(p => p.m === "girder4" && p.z + fh(p.x | 0, p.y | 0) > 6).length === 25;
+      r.girders =
+        PROPS.filter(p => p.m === "girder4" && p.z + fh(p.x | 0, p.y | 0) > 6).length === 5 && // the deck's edge; over the hall the roof's own frames
+        LEVEL.yard.models.filter(m => m.kit === "roofframe" && m.at[2] === LEVEL.ceil).length >= 4;
       r.plate = WTEX.w.wa && WV.well.length > 1 && WV.well.every(t => t.wa);
       r.noCloth = !PROPS.some(p => /^awning/.test(p.m)) && !PROP_M.awning2;
       r.hazard = PROPS.filter(p => p.m === "hazardStrip").length >= 8;
@@ -7724,7 +7857,9 @@ hide people
       r.ceils =
         !!CUR.ch &&
         CUR.ch[25 * MW + 35] === 5 &&
-        CUR.ch[25 * MW + 20] === LEVEL.ceil &&
+        CUR.ch[25 * MW + 20] === 7 && // the deck, and the tall hall it looks out on
+        CUR.ch[12 * MW + 16] === LEVEL.ceil &&
+        LEVEL.ceil > 12 &&
         Math.abs(CUR.ch[29 * MW + 15] - 4.2) < 0.01;
       // marked by colour: the banded wall, the lit lane on the floor from the lift, cold lamps; pipes, trolleys and cargo in it
       r.signs =
@@ -8239,7 +8374,7 @@ hide people
         one.filter(d => d > 4 && d < 12).length > 20 &&
         one.filter((d, i) => Math.abs(d - two[i]) > 3).length > 20;
       r.inside = YARD.faces.some(f => f.m.room && f.g.some(v => v > 0.5)) && LEVEL.yard.models.some(m => m.room && m.move); // the crane, lit by the bay's lamps
-      r.level = !LEVELS.well.yard && YARD.of === CUR;
+      r.level = !LEVELS["dry-cell"].yard && YARD.of === CUR;
       // you can walk from the lock down the hall, over the middle bridge to the collar; the rail stops you at the gulf
       Object.assign(P, { x: LEVEL.arrive[0], y: LEVEL.arrive[1], a: 0, vx: 0, vy: 0 });
       keys.KeyW = true;

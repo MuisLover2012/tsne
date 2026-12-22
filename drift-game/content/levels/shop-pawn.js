@@ -20,6 +20,7 @@
     Wd = PI;
   shopRoom({
     id: "shop-pawn",
+    out: "out-plaza",
     name: "The pawn shop",
     room: [1, 1, 6, 5],
     door: 3,

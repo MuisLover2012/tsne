@@ -83,6 +83,32 @@ function spanRow(y) {
     if (y > MB[3]) MB[3] = y;
   }
 }
+// a long quad thinner than a pixel (a rail, a cable, a strip far off) is widened to one pixel in place, so it is drawn as a whole
+// line; as it is, it would fall between the pixels here and there and break up into dashes until you come close
+const THIN = { long: 3 }; // only quads at least this many pixels long: specks stay specks
+function thinQuad(p) {
+  const [a, b, c, d] = p,
+    ux = b[0] + c[0] - a[0] - d[0], // twice the quad's two middle lines
+    uy = b[1] + c[1] - a[1] - d[1],
+    vx = c[0] + d[0] - a[0] - b[0],
+    vy = c[1] + d[1] - a[1] - b[1],
+    u = ux * ux + uy * uy,
+    v = vx * vx + vy * vy,
+    lu = u > v,
+    ll = 4 * THIN.long * THIN.long;
+  if ((lu ? u : v) < ll) return;
+  const len = Math.sqrt(lu ? u : v),
+    th = Math.abs(ux * vy - uy * vx) / len / 2; // how thick it is, across its long side
+  if (th >= 1) return;
+  const g = (1 - th) / 2,
+    s = ux * vy - uy * vx > 0 === lu ? g : -g, // which way the first long side lies
+    nx = ((lu ? -uy : -vy) / len) * s,
+    ny = ((lu ? ux : vx) / len) * s,
+    e = lu ? d : b; // the long sides: a-b and d-c along u, a-d and b-c along v
+  ((a[0] -= nx), (a[1] -= ny), (c[0] += nx), (c[1] += ny));
+  const o = lu ? b : d;
+  ((o[0] -= nx), (o[1] -= ny), (e[0] += nx), (e[1] += ny));
+}
 // fill a convex polygon in one flat palette shade, depth-tested
 function fillPoly(pts, col, lvl) {
   polySpans(pts);
