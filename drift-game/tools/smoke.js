@@ -8233,18 +8233,62 @@ hide people
       B.let = questOf("bowls").out === "let" && /gone/.test(talk("well-cook", [])[0]);
       introGo("well");
       B.pimGone = lifeOf("pim").hidden;
-      // Kesh's high card: lose fair, cheat, or call the card under his wrist; the keeper hears about the cheat
-      const C = R.cards;
-      fresh();
-      talk("q-kesh", ["Deal me in."]);
-      C.lost = questOf("cards").out === "lost" && S.cr === 6;
-      fresh();
-      const ch = talk("q-kesh", ["Deal me in. (Palm a card.)"]);
-      C.cheat = questOf("cards").out === "cheat" && S.cr === 12 && /quick hands/.test(talk("dc-keep", [])[0]);
-      C.once = ch.length === 2; // a deed done ends the talk: no second hand
-      fresh();
-      talk("q-kesh", ["There's a card under your wrist."]);
-      C.called = questOf("cards").out === "called" && S.cr === 10;
+      // Kesh's high card: the hand is played out at his table, and ends by what you look at and press E on; the keeper hears of the cheat
+      const C = R.cards,
+        stand = () => (Object.assign(P, { x: 10.6, y: 6.7, vx: 0, vy: 0 }), sim(0.05)),
+        // run on, looking at a place, until a prompt with that word is there (and press it), or until `done` says so
+        play = (at, word, done, most = 60) => {
+          for (let t = 0; t < most; t += 0.1) {
+            const f = Math.hypot(at[0] - P.x, at[1] - P.y);
+            P.a = Math.atan2(at[1] - P.y, at[0] - P.x);
+            P.pitch = ((at[2] - CHt) * FV) / (RS * f);
+            sim(0.1);
+            renderWalk(); // (what you look at is read from the camera as it was drawn)
+            sim(1 / 60);
+            if (done && done()) return true;
+            if (word && promptCB && (PROMPT_ASK.t || "").includes(word)) return (promptCB(), true);
+          }
+          return false;
+        },
+        sit = () => {
+          fresh();
+          introGo("dry-cell");
+          stand();
+          talk("q-kesh", ["Deal me in."]);
+          return play([10.6, 7.1, 0.36], null, () => DEAL.id === "cardsturn") && S.cr === 6;
+        },
+        over = () => play([10.6, 7.15, 0.4], null, () => !DEAL.id),
+        card = [10.545, 7.01, 0.35],
+        deck = [10.71, 7.165, 0.36],
+        wrist = [10.502, 7.185, 0.37];
+      C.sits = sit();
+      C.lost = play(card, "Turn your card") && over() && questOf("cards").out === "lost" && S.cr === 6;
+      sim(0.6);
+      C.after = lifeOf("kesh").hidden && !lifeOf("keshafter").hidden;
+      sit();
+      // the deck is yours only while he looks away
+      C.watched = !play(deck, "Take the top one", null, 3);
+      C.cheat =
+        play(deck, "Take the top one", null, 10) &&
+        play([10.64, 7.0, 0.36], "Take the cells") &&
+        over() &&
+        questOf("cards").out === "cheat" &&
+        S.cr === 10 &&
+        /quick hands/.test(talk("dc-keep", [])[0]);
+      C.once = talk("q-kesh", []).length === 1 && /quick-fingers/.test(talk("q-kesh", [])[0]); // no second hand
+      C.called =
+        sit() &&
+        play(wrist, "Lift his hand") &&
+        play([10.64, 7.0, 0.36], "Take the cells") &&
+        over() &&
+        questOf("cards").out === "called" &&
+        S.cr === 10;
+      C.walked =
+        sit() && (Object.assign(P, { x: 10.6, y: 4.4 }), sim(8), questOf("cards").out === "lost" && S.cr === 6 && !DEAL.id);
+      C.left = sit() && (introGo("well"), questOf("cards").out === "lost" && S.cr === 6);
+      C.clean = ["cards", "cardsturn", "cardslost", "cardscheat", "cardscalled", "cardsgone", "keshafter"].every(
+        id => (introGo("dry-cell"), lifeOf(id) && !cutCheck(id, undefined, lifeOf(id).sc).length),
+      );
       fresh();
       S.cr = 1;
       C.broke = /two/.test(talk("q-kesh", ["Deal me in."]).pop()) && !questOf("cards").out && S.cr === 1;

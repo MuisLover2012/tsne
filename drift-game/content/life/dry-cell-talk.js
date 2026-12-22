@@ -33,6 +33,7 @@ ${talkLines(
   addLifeScene(`
 scene kesh "Kesh deals high card"
 cast ks = ${look.kesh} at 10.6 7.34 face N pose sit+table name "Kesh" voice high chat q-kesh
+cast deck = item deck at 10.71 7.165 0.344 face S
 0     ks loop sit+table sit+rest sit+table every 1.6
 0     ks feel calm .7
 ${talkLines(
@@ -54,6 +55,6 @@ ${talkLines(
   }
   addLife("dry-cell", [
     { scene: "badrun", always: true, loop: true },
-    { scene: "kesh", always: true, loop: true },
+    { scene: "kesh", always: true, loop: true, when: () => !questOf("cards").out }, // (then keshafter, side-cards.js)
   ]);
 })();

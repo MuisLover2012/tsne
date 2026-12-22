@@ -14,7 +14,7 @@
 //  y=4   #    #    #    #   vend .    .   ( ring of stools and counter )  .    .    .    #
 //  y=5   #    #    #    #    .    .    .   [ #### BAR ####  ]  S    .   (D)   .    #     S: the Stranger; D: a leaner's table
 //  y=6   #   DOOR  v    v    .    .    .   [ keep + shelf ]   .    .    .    .    .    #     door at (1,6), vestibule v
-//  y=7   #    #    #    #    .    .    .    .    .    .    .   (C)   .    .    .    #     C: the smoker's table (dead lamp over)
+//  y=7   #    #    #    #    .    .    .    .    .    .    .   (C)   .    .    .    #     C: Kesh's card table (dead lamp over)
 //  y=8   #    #    #    #    .   (B)   .    .    .    .    .    .    .    .    .    #     B: two muttering over cells
 //  y=9   #    #    #    #    .    .    .  bucket .    .    .    .   crate  .    .    #
 //  y=9   #    #    #    #    #    #    #    #    #    #    #   [WC]   #   #    #    #     toilets door at (12,10)
@@ -51,13 +51,10 @@
       [PI, SEAT],
       [0, SEAT],
     ]),
-    ["tableR", 10.6, 7.1, 0], // C: the smoker, a dead lamp over it
-    ...chairs(10.6, 7.1, [
-      [-PI / 2, SEAT],
-      [PI / 2, SEAT],
-    ]),
-    ["tableR", 11.5, 4.9, 0], // D: a leaner's
-    ...chairs(11.5, 4.9, [[PI / 2, 0.5, 0.3]]),
+    ["tableR", 10.6, 7.1, 0], // C: Kesh's cards, a dead lamp over it (no chair across from him: you stand there)
+    ...chairs(10.6, 7.1, [[PI / 2, SEAT]]),
+    ["tableR", 11.5, 4.9, 0], // D: a leaner's, and the smoker sat at it
+    ...chairs(11.5, 4.9, [[PI / 2, SEAT]]),
     // the stage in the corner: a low riser, a high stool on it, nothing else
     ["riser", 12.4, 2.55, 0],
     ["stoolHigh", 12.4, 2.5, 0, 0.156],

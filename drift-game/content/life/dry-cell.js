@@ -33,6 +33,11 @@ cast kp = ${look.keep} at 8 5.95 face S name "Barkeep" voice old chat dc-keep
 >9    say kp "We're out of the brown."
 >6    say kp "We're always out of the brown."
 28    wait 0.1
+28.2  part cardsee
+28.3  kp look at 10.6 7.3 0.55 over .5
+33.0  kp look free over .5
+33.6  part
+33.6  wait 0.1
 `);
   // a woman asleep on a table, a stub of a lamp by her cheek
   addLifeScene(`
@@ -68,14 +73,19 @@ cast bd = ${look.bar} at 6.75 5.5 face E pose perch+bar name "Orrin" voice mid c
 6     say bd "Used to be you could taste it."
 >14   wait 0.1
 `);
-  // a hooded smoker on the bench along the back wall
+  // a hooded smoker at the leaner's table, on the chair across it from the wall
   addLifeScene(`
 scene smoker "On the bench"
-cast hd = ${look.hood} at 10.6 6.86 face S pose sit+rest name "Runner" voice high chat dc-smoker
+cast hd = ${look.hood} at 11.5 5.14 face N pose sit+rest name "Runner" voice high chat dc-smoker
 0     hd loop sit+rest sit+lips sit+rest sit+rest every 1.7
 0     hd feel bored .8
 9     say hd "Ten months. Not one run."
 >14   wait 0.1
+26    part cardsee
+26.4  hd look at 10.6 7.3 0.55 over .6
+30.8  hd look free over .5
+31.4  part
+31.4  wait 0.1
 `);
   // someone leaning on the barrel table, waiting for nothing
   addLifeScene(`
