@@ -334,7 +334,7 @@ function roomBus(C, name) {
   wet.connect(hi); // the echo is coloured by the room's tone too
   return (byCtx[name] = { in: lo, rev: cv, R });
 }
-// the first time you walk into a place that sounds different, a quiet note says what you're hearing
+// the first time you walk into a place that sounds different, a quiet note says what you're hearing (on the training deck)
 function spaceTick() {
   if (typeof MODE === "undefined" || MODE !== "walk" || !P || !SPACE.zn) return;
   const i = spaceI(P.x, P.y);
@@ -344,7 +344,7 @@ function spaceTick() {
   SPACE.last = k;
   if (!was || was === k || SPACE.heard[k]) return; // arriving in a level says nothing; nor does a place already heard
   SPACE.heard[k] = 1;
-  toast("Sound: " + ROOMS[roomAt(P.x, P.y)].name + ", " + FLOORS[floorAt(P.x, P.y)].name + " underfoot", 1.6);
+  coach("Sound: " + ROOMS[roomAt(P.x, P.y)].name + ", " + FLOORS[floorAt(P.x, P.y)].name + " underfoot", 1.6);
 }
 
 // ---- footsteps on each floor (metal plate is SFX.clank in 02-audio) ----

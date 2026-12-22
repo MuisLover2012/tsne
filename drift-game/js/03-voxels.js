@@ -1706,7 +1706,7 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
     ],
     // furniture and fittings that fill enough of the screen take the light and the wear where each bit of them is (fillLit),
     // not the middle's
-    lit = (mxx - mnx) * (mxy - mny) > LITF.area * RS * RS && darkest === 99 && !flash && m !== GUNM && m !== GUNM.adsM,
+    lit = !m.calm && (mxx - mnx) * (mxy - mny) > LITF.area * RS * RS && darkest === 99 && !flash && m !== GUNM && m !== GUNM.adsM,
     lmc = lit ? lmAt(cx, cy) : 0,
     foot = Math.abs(oz - FHO(cx, cy)) < 0.02 && !tilt ? oz : -9,
     soft = m.soft && softShades(ax, ay, az, KL);

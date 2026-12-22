@@ -62,81 +62,65 @@ for (let n = 0; n < WHEEL_STEPS; n++)
     },
     64,
   );
-// the launch's console: a worn shelf under the glass, mended with what other ships had left over. Three round dials with a little light behind them
-// (their needles are props of their own, 18zf lauDash), one with its glass cracked; a row of small switches, two of them bridged with a piece of
-// wire; tape over a split; cables hanging out below. No screens: she is older than those
+// the launch's console: one board of old dark steel on a shelf under the glass, its top edge worn to the metal. Three round dials (props of their
+// own, at the needles' fineness), a lamp that works beside one that does not, four switches in a row, two of them bridged with a piece of wire, and
+// one strip of tape over a split. No screens: she is older than those
 PROP_M.launchdash = model(
   104,
   34,
-  34,
+  36,
   k => {
-    k.bev(0, 103, 14, 33, 16, 22, 14, 1); // the shelf, on two brackets
+    k.bev(0, 103, 14, 33, 16, 22, 15, 1); // the shelf, on two brackets
     k.box(0, 103, 14, 14, 17, 21, 15);
     for (const x of [6, 92]) k.box(x, x + 5, 20, 33, 0, 15, 15);
-    for (const [a, b, z] of [
-      [2, 9, 22],
-      [4, 7, 21],
-      [21, 25, 22],
-      [37, 49, 22],
-      [40, 45, 21],
-      [64, 67, 22],
-      [80, 92, 22],
-      [84, 88, 21],
-      [98, 101, 22],
-    ])
-      k.box(a, b, 14, 14, z, z, 13); // its edge, worn to the metal; prettier-ignore
-    k.box(10, 31, 13, 13, 16, 21, 7); // a plate off another ship, on four rivets
-    for (const [x, z] of [[11, 17], [30, 17], [11, 20], [30, 20]]) k.box(x, x, 12, 12, z, z, 13); // prettier-ignore
-    k.box(17, 24, 12, 12, 18, 18, 15);
-    for (let x = 56; x <= 76; x += 4) k.box(x, x + 1, 13, 13, 17, 20, 0); // slots for air
-    for (let i = 0; i < 12; i++) k.box(83 + i, 85 + i, 13, 13, 16 + (i >> 1), 17 + (i >> 1), i % 5 === 3 ? 13 : 12); // tape over the split
-    k.box(80, 98, 13, 13, 19, 19, 0);
-    k.box(82, 86, 12, 12, 18, 20, 4);
-    for (const [x0, w, sag, y, c] of [[34, 34, 9, 17, 0], [48, 40, 6, 19, 1], [14, 22, 5, 18, 15]]) // cables out of it, and back in
-      for (let i = 0; i <= w; i++) k.box(x0 + i, x0 + i, y, y + 1, 15 - Math.round(sag * Math.sin((i / w) * PI)), 16 - Math.round(sag * Math.sin((i / w) * PI)), c); // prettier-ignore
-    for (let z = 23; z <= 31; z++) {
-      const y = 21 + Math.round((z - 23) * 0.7); // the board leans away from you
-      k.box(4, 99, y, y + 3, z, z, z === 31 ? 13 : 15);
-      k.box(36, 43, y, y, z, z, z === 31 ? 12 : 9); // two pieces of it are newer than the rest
-      k.box(86, 98, y, y, z, z, z === 31 ? 12 : 14);
-      for (const cx of [26, 52, 78])
-        for (let x = cx - 7; x <= cx + 7; x++) {
-          const d = Math.hypot(x - cx, (z - 27) * 1.35),
-            tick = d > 3.9 && Math.abs(Math.atan2(x - cx, z - 26.5) % 0.79) < 0.17;
-          if (d < 7.4) k.box(x, x, y - 1, y - 1, z, z, d > 5.6 ? (z > 27 ? 13 : 14) : tick && z > 25 ? 29 : d < 2.6 ? 24 : 8);
-        }
-      if (z > 24 && z < 31) k.box(78 + Math.round((z - 27) * 1.3), 79 + Math.round((z - 27) * 1.3), y - 2, y - 2, z, z, 12); // the crack in the last one's glass
-      if (z === 28) k.box(74, 77, y - 2, y - 2, z, z, 13);
+    for (const [x0, w, sag, y] of [[34, 34, 9, 17], [48, 40, 6, 19]]) // cables out of it, and back in
+      for (let i = 0; i <= w; i++) k.box(x0 + i, x0 + i, y, y + 1, 15 - Math.round(sag * Math.sin((i / w) * PI)), 16 - Math.round(sag * Math.sin((i / w) * PI)), 0); // prettier-ignore
+    for (let i = 0; i < 9; i++) k.box(43 + i, 44 + i, 13, 13, 17 + (i >> 2), 18 + (i >> 2), 8); // the tape
+    const lean = z => 21 + Math.round((z - 23) * 0.7); // the board leans away from you
+    for (let z = 23; z <= 35; z++) k.box(4, 99, lean(z), lean(z) + 3, z, z, z === 35 ? 13 : z === 34 ? 14 : 15);
+    k.box(39, 39, lean(29) - 1, lean(29), 29, 29, 22); // the one lamp that still works,
+    k.box(42, 42, lean(29) - 1, lean(29), 29, 29, 1); // and the one that does not
+    for (const x of [61, 63, 65, 67]) {
+      k.box(x, x, lean(28) - 1, lean(28), 27, 28, 0);
+      k.box(x, x, lean(30) - 2, lean(30) - 1, 29, 30, 14);
     }
-    for (const [x, z] of [
-      [6, 30],
-      [6, 25],
-      [34, 30],
-      [44, 25],
-      [68, 30],
-      [97, 25],
-    ])
-      k.box(x, x, 19 + Math.round((z - 23) * 0.7), 20 + Math.round((z - 23) * 0.7), z, z, 13); // screws; prettier-ignore
-    k.box(37, 38, 22, 23, 28, 29, 21); // the one lamp that still works,
-    k.box(41, 42, 22, 23, 28, 29, 1); // and the one that does not
-    for (const [i, x] of [33, 37, 41, 60, 65, 70, 89, 94].entries()) {
-      const up = i % 3 !== 1;
-      k.box(x - 1, x + 1, 16, 18, 23, 23, 0);
-      k.box(x, x, up ? 17 : 15, up ? 17 : 16, 23, up ? 25 : 24, 13);
-      k.box(x, x, up ? 17 : 15, up ? 17 : 15, up ? 26 : 24, up ? 26 : 24, i === 6 ? 2 : 12);
-    }
-    for (let i = 0; i <= 10; i++)
-      k.box(
-        60 + i,
-        60 + i,
-        16,
-        16,
-        25 + Math.round(2.4 * Math.sin((i / 10) * PI)),
-        25 + Math.round(2.4 * Math.sin((i / 10) * PI)),
-        4,
-      ); // the wire over two of them
+    k.box(63, 65, lean(31) - 2, lean(31) - 2, 31, 31, 1); // the wire over two of them
   },
   64,
+);
+PROP_M.launchdash.calm = true; // (no wear on it, bit by bit: in this cabin it read as camouflage)
+// one of her dials: a black face with a faint light low in it, a thin rim, a tick to the left, the top and the right; leaning as the board does
+PROP_M.launchdial = model(
+  32,
+  16,
+  32,
+  k => {
+    for (let x = 0; x < 32; x++)
+      for (let z = 0; z < 32; z++) {
+        const dx = x - 15.5,
+          dz = z - 15.5,
+          d = Math.hypot(dx, dz),
+          y = Math.round(10 + dz * 0.7);
+        if (d > 15) continue;
+        const tick = d > 9.5 && d < 13 && ((Math.abs(dx) < 1 && dz > 0) || Math.abs(dz) < 1);
+        k.box(x, x, y - (d > 14 ? 2 : 0), y, z, z, d > 14 ? 13 : tick ? 13 : d < 9 && dz < -5 ? 31 : 0);
+      }
+  },
+  128,
+);
+// what her glass gives back of the box's light behind you: a small warm square, thin enough to see space through
+PROP_M.launchglint = model(
+  12,
+  2,
+  12,
+  k => {
+    for (let x = 0; x < 12; x++)
+      for (let z = 0; z < 12; z++) {
+        const edge = x < 2 || x > 9 || z < 2 || z > 9;
+        if ((x + z) % 2 === 0 && (!edge || x % 3 !== 0)) k.box(x, x, 0, 0, z, z, edge ? 3 : 19);
+      }
+  },
+  128,
 );
 // a needle of hers at NEEDLES places from one end of its dial to the other, leaning back with the board; lit
 const NEEDLES = 25;
@@ -151,9 +135,9 @@ for (let i = 0; i < NEEDLES; i++)
         const x = Math.round(13 + Math.sin(a) * t),
           z = Math.round(13 + Math.cos(a) * t * 0.78),
           y = Math.round(8 + (z - 13) * 0.7);
-        k.box(x, x + 1, y, y, z, z + 1, 19);
+        k.box(x, x + 1, y, y, z, z + 1, 20);
       }
-      k.box(12, 15, 6, 7, 12, 15, 13);
+      k.box(12, 15, 6, 7, 12, 15, 14);
     },
     128,
   );
@@ -173,7 +157,13 @@ PROP_M.charmwasher = model(
   },
   128,
 );
-for (const m of ["charmcord", "charmknot", "charmwasher", ...Array.from({ length: NEEDLES }, (_, i) => "launchneedle" + i)])
+for (const m of [
+  "charmcord",
+  "charmknot",
+  "charmwasher",
+  "launchdial",
+  ...Array.from({ length: NEEDLES }, (_, i) => "launchneedle" + i),
+])
   PROP_M[m].thru = true;
 // the brown package lying on the bench with its belt over it, buckled to the shelf
 PROP_M.packageBelt = model(
@@ -202,13 +192,14 @@ PROP_M.launchstick = model(
     k.box(3, 26, 1, 10, 0, 1, 15);
     k.box(4, 25, 2, 9, 1, 1, 14);
     k.cyl(21, 5, 2.6, 2, 4, 15);
-    k.box(21, 21, 5, 5, 5, 25, 13);
-    k.box(20, 22, 4, 6, 26, 30, 1);
-    for (const z of [27, 29]) k.box(20, 22, 4, 6, z, z, 3);
+    k.box(21, 21, 5, 5, 5, 25, 15);
+    k.box(20, 22, 4, 6, 26, 30, 37); // wound in two browns
+    for (const z of [27, 29]) k.box(20, 22, 4, 6, z, z, 32);
     k.box(5, 9, 2, 9, 2, 10, 14);
     k.box(7, 7, 2, 9, 11, 11, 0);
-    k.box(7, 7, 5, 6, 11, 25, 13);
-    k.box(6, 8, 4, 7, 26, 29, 4);
+    k.box(7, 7, 5, 6, 11, 25, 15);
+    k.box(6, 8, 4, 7, 26, 29, 37); // the leather on the lever, one edge of it rubbed
+    k.box(6, 8, 4, 4, 29, 29, 32);
   },
   64,
 );

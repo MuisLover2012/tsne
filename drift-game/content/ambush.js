@@ -409,7 +409,7 @@
       // one of them at its canopy, getting the pilot out (scene deck-wreck): where they `stand` in the wreck's own frame (cells ahead of its middle, cells
       // to its right) and the `frame` they pull at (ahead, right, over the deck); so near you can pull with them, for `pull` seconds, at arm's `reach`; a run
       // of fire keeps `miss` cells off you there; `heard`: how near you hear them call, and call you; the way they drag him to the airlock, and who comes to help: from where
-      wreck: { stand: [4.1, 3.87], frame: [4.1, 3.58, 0.5], give: 0.05, near: 1.9, reach: 0.31, n: "The canopy", a: "pull with them <small>(hold)</small>", pull: 3, miss: 3.4, heard: [17, 6], from: [103.4, 42.4], off: [[101.9, 41.4], [104, 42.9], [107.5, 42.7], [109.6, 38], [110.7, 32], [113.2, 30.5]] }, // prettier-ignore
+      wreck: { stand: [4.1, 3.87], frame: [4.1, 3.58, 0.5], give: 0.05, near: 1.9, reach: 0.4, n: "The canopy", a: "pull with them <small>(hold)</small>", pull: 3, miss: 3.4, heard: [17, 6], from: [103.4, 42.4], off: [[101.9, 41.4], [104, 42.9], [107.5, 42.7], [109.6, 38], [110.7, 32], [113.2, 30.5]] }, // prettier-ignore
       // inside, on the way to the hold: a blow through the hull every so many seconds, how loud, how much it shakes, how far the light sinks, how much
       // dust comes down and from how `high`
       inside: { every: [3.2, 6], vol: 0.45, shake: 0.09, dip: 0.38, dust: 26, high: 0.98 },
@@ -491,6 +491,9 @@
       ],
       dim: 0.62,
       wreck: [96, 30, 49.5],
+      // their people, out on the plates to watch you go: ahead where your glass shows the deck, by the lamps and at the burning ship (x, y; 1: this
+      // one lifts an arm)
+      folk: [[-31, 28], [-24, 36], [-17, 24], [-13, 31, 1], [-8, 27.5], [-4, 37], [3, 29, 1], [13, 23], [20, 31.5], [57, 26.6], [83.8, 26.3], [92.4, 33.4], [100.2, 33.8]], // prettier-ignore
       clamps: "Let go of the clamps",
       // their lamps go out ahead of you, row after row: seconds after you are loose
       rows: [

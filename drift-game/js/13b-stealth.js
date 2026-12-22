@@ -41,7 +41,7 @@ function spotted(e) {
   e.path = null;
   e.tx = null;
   bark(e, (P.disguise && disguiseBlown(e)) || temperOf(e).seen || "Contact! Calling it in!", 1);
-  toast("Spotted! Drop him before he calls it in.", 2);
+  coach("Spotted! Drop him before he calls it in.", 2);
   shout(e);
 }
 // how far guards hear each other: a shout of "contact" (SHOUT.r, less through walls) and a muttered "what was that"

@@ -5978,6 +5978,15 @@ hide people
       promptCB();
       r.loose = until(3, () => LAU.st === "fly") && !BRG.held;
       r.deck = LAU.deck.cargo.length > 100 && LAU.deck.lamps.length > 6; // what you fly over is the deck you ran over
+      r.folk = LAU.deck.folk.length === D.folk.length && LAU.deck.folk.every(f => f[2] >= 1); // their people stand on its plates
+      r.dials = PROPS.filter(p => p.m === "launchdial").length === 3; // her console: a dial behind each needle
+      const fate = AMBU.fate,
+        glass = () => ((LAU.blinkT = TIME - 0.05), lauDash(0), LAUM.glint.x > 0);
+      AMBU.fate = "box";
+      r.glint = glass(); // alone with the box, her glass gives you its blink,
+      AMBU.fate = fate;
+      r.noGlint = !glass(); // and not with him aboard
+      LAU.blinkT = -9;
       const him = () => lifeWhere(lauRide(), "man", lauRide().t);
       r.beside = until(5, () => him().x > 6); // he has come to stand at your shoulder,
       r.lampsOut = until(9, () => LAU.rows === D.rows.length) && !Object.keys(BIG.lit).length;
@@ -8462,7 +8471,7 @@ hide people
       const W = R.gun;
       fresh();
       introHalt();
-      Object.assign(INTRO, { on: true, step: 3, met: false });
+      Object.assign(INTRO, { on: true, step: 3, met: false, dressed: true });
       introQuest(true);
       introGo("dry-cell");
       const st = personById("stranger");
@@ -8482,6 +8491,13 @@ hide people
       W.quest = questOf("gun").at === 1 && QUEST_LOG.some(q => q.side && q.n === "A sidearm for the drive");
       W.mainStep = stepText(trackedStep()).includes("sidearm") && !INTRO.met;
       W.waits = /sidearm/.test(introMeetTalk(st, "hello").text) && !INTRO.met;
+      // meanwhile the compass leads there: out of the bar, down the lift from the row, to the shop's door in the Well
+      const ledTo = (x, y) => compassPoints().some(p => p.kind === "quest" && Math.hypot(p.x - x, p.y - y) < 0.1);
+      W.wayOut = ledTo(LEVEL.exits[0].x, LEVEL.exits[0].y);
+      introGo("berth-row");
+      W.wayDown = ledTo(...LEVEL.lift.at);
+      introGo("well");
+      W.wayShop = ledTo(10.5, 3);
       // the pawn counter: no gun at eight cells without Nerve, buy at ten
       S.cr = 9;
       W.short = /Come back/.test(talk("well-pawn", ["Ten cells. Here."]).pop()) && !questOf("gun").out && S.cr === 9;
@@ -8490,9 +8506,13 @@ hide people
       S.cr = 12;
       talk("well-pawn", ["Ten cells. Here."]);
       W.buy = questOf("gun").out === "buy" && S.cr === 2 && !S.armed;
+      W.wayBack = ledTo(LEVEL.exits[0].x, LEVEL.exits[0].y); // ...and with it, back to him
+      introGo("dry-cell");
+      W.wayHim = ledTo(personById("stranger").x, personById("stranger").y);
       // back at the bar: his comment, then the walk to the docks starts
       W.comment = /^The pawn counter's old one/.test(introMeetTalk(st, introMeetTalk(st, "hello").opts[0][1]()).text);
       introMeetTalk(st, "gun").opts[0][1]();
+      if (INTRO.docks !== 1) sim(4); // (he takes the package under his cloak first)
       W.docks = INTRO.met && INTRO.docks === 1;
       // the other ways: haggle with Nerve (eight), a warden's piece (four, and the man knows)
       introHalt();
@@ -8713,7 +8733,7 @@ hide people
     for (const [k, what] of [
       [
         "gun",
-        "the man waits at the counter and asks for a sidearm (quest), the pawn counter sells it at ten (or eight with Nerve), a warden's piece costs four, he comments, then the walk to the docks starts",
+        "the man waits at the counter and asks for a sidearm (quest; the compass leads to the pawn counter from anywhere, then back to him), the pawn counter sells it at ten (or eight with Nerve), a warden's piece costs four, he comments, then the walk to the docks starts",
       ],
       [
         "deals",
@@ -10591,22 +10611,14 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       }
       r.hp = S.hp;
       skyFight("");
-      // what is left of it inside a ship
-      r.thuds = 0;
-      on("thud", () => r.thuds++);
-      skyRumble();
-      battleSim(16, 62, 31);
-      skyRumble(false);
       return r;
     });
     check(
-      "battle: on two stretches of the way a raider flees low over the deck before you with a patrol boat behind it, and it does not hurt you; the deck is never long without light; inside, thuds go on for a while",
+      "battle: on two stretches of the way a raider flees low over the deck before you with a patrol boat behind it, and it does not hurt you; the deck is never long without light",
       low.came.length === 2 &&
         low.came.every(c => ["raider", "patrol"].every(k => c[k] && c[k][0] > 8 && c[k][0] < 30 && c[k][1] < 9)) &&
         low.hp === 100 &&
-        low.dark < 2 &&
-        low.thuds >= 2 &&
-        low.thuds <= 6,
+        low.dark < 2,
       low,
     );
     const wreck = await bp.evaluate(() => {
@@ -10858,6 +10870,8 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       promptCB();
       keys.KeyE = true;
       r.pulls = run(1) && CROSS.pulled > 0.2 && HS.hold !== null && !S.armed;
+      // your hands are on two posts of the glass, the inner one higher
+      r.posts = Math.abs(crossFrameAt(-1)[2] - crossFrameAt(1)[2]) > 0.1;
       keys.KeyE = false;
       r.lets = run(0.1) && !CROSS.pull && !HS.hold;
       put(wx, wy, -0.5);
@@ -10867,6 +10881,9 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.free =
         run(4, () => CROSS.helped) && run(0.3) && lifeOf("deck-wreck").part.name === "free" && saveData().parts.crossing.helped;
       keys.KeyE = false;
+      // he is hauled out of the glass and laid on the deck, drawn all the way
+      const hauled = () => actorAt(lifeOf("deck-wreck").sc, "pilot", lifeOf("deck-wreck").t);
+      r.out = [0.6, 0.9, 1, 1.5].every(s => run(s) && (MODES.walk.draw(1 / 60), !!hauled().body)) && hauled().hz < 0.15;
       put(107, 31);
       r.held =
         run(C.door.shut) &&

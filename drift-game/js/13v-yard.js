@@ -13,7 +13,7 @@
 //   move: { by: [x, y, z], time, wait } slides it there and back, { key, by, then } is a leaf that goes `by` and then along
 //   `then` as far as YARD.pose[key] says (0 to 1). Heights are the level's (0 is its lowest floor). A lamp of the yard colours
 //   what it lights as the level's lamps do, as far as the level's map goes.
-const YARD = { of: null, faces: [], lamps: [], glows: [], box: [0, 0, 0, 0], ex: 0, ey: 0, amb: 2.75, live: null, pose: {} };
+const YARD = { of: null, faces: [], lamps: [], glows: [], box: [0, 0, 0, 0], amb: 2.75, live: null, pose: {} };
 // ----- the plate textures: 64 x 64 texels, four variants, and copies half the size down to 4; c: the texel's colour (255: the
 // box's own), s: darker or lighter, a: how solid it is (0 to 1: a lattice's far copies thin out) -----
 const YTEX = {};
@@ -329,7 +329,6 @@ function yardBuild() {
   });
   YARD.faces = [...Y.models, { boxes: bulbs, at: [0, 0, 0] }].flatMap(m => yardFaces(m, m.live ? [] : m.room ? room : out));
   yardLiveBuild();
-  YARD.ex = Infinity;
   YARD.lmc = null;
 }
 // models lit by the room's lamps as they flicker or wake (`live`): the steady lamps, and a group for each lamp with a beat of its own
@@ -422,17 +421,10 @@ function yardDraw() {
           if (y < box[1]) box[1] = y;
           box[3] = y;
         }
-  // the nearest first, so little is painted twice; sorted again when you have walked a cell
-  if (Math.hypot(CX - YARD.ex, CY - YARD.ey) > 1) {
-    YARD.ex = CX;
-    YARD.ey = CY;
-    for (const f of YARD.faces) f.far = Math.hypot(f.mid[0] - CX, f.mid[1] - CY, f.mid[2] - CHt - PF) - f.rad * 0.5;
-    YARD.faces.sort((a, b) => a.far - b.far);
-  }
   for (const m of LEVEL.yard.models) m.k = yardMove(m);
   yardLiveLight();
   yardCam();
-  for (const f of YARD.faces) if (f.m.room || box[2] >= 0) yardFace(f);
+  for (const f of nearFirst(YARD.faces)) if (f.m.room || box[2] >= 0) yardFace(f);
   yardGlows();
   if (box[2] < 0) return;
   for (let y = box[1]; y <= box[3]; y++)
@@ -481,6 +473,24 @@ function yardCamSpace(at, B, s, base, fk) {
     YC.d0[i] = f[i] * s - (YC.dx[i] * W) / 2 - YC.dy[i] * hz;
   }
   Object.assign(YC, { hz, fv: fy, s, wide: 1 + w, base, fk });
+}
+// the faces of a set that you can see from the eye (YC.e), by the nearest point of each, so little is painted twice. Worked out again once the
+// eye has moved a cell: what is turned away from you by more than that stays out until then
+function nearFirst(faces) {
+  const e = YC.e,
+    was = (faces.eye ||= [Infinity, 0, 0]);
+  if (Math.hypot(e[0] - was[0], e[1] - was[1], e[2] - was[2]) < 1) return faces.near;
+  set3(was, ...e);
+  faces.near = [];
+  for (const f of faces) {
+    const d = [e[0] - f.o[0], e[1] - f.o[1], e[2] - f.o[2]],
+      h = dot3(f.n, d),
+      off = (axis, l) => ((axis = dot3(axis, d)), axis - clamp(axis, 0, l)); // (how far past its edges you stand)
+    if (h < -1.01 && !f.two && !f.m.move) continue;
+    f.far = Math.hypot(h, off(f.U, f.lu), off(f.V, f.lv));
+    faces.near.push(f);
+  }
+  return faces.near.sort((a, b) => a.far - b.far);
 }
 // one face: cut at your eye, projected, and painted pixel by pixel straight from its plane
 function yardFace(f) {

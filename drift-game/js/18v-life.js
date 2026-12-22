@@ -398,7 +398,8 @@ function lifeDraw() {
       const b = castBody(sc, id, s, L.t);
       if (LIFE.stage) VMARK = 2;
       const face = CHAT.L === L && CHAT.id === id && CHAT.who, // the one you talk to (18w)
-        r = talkFace(face, b.m, () => drawVox(b.m, b.x, b.y, b.fa, false, b.oz, b.lean));
+        up = L.flat ? (b.oz || 0) - FHO(b.x, b.y) : b.oz, // (`flat`: they stay on the deck, whatever lies on it)
+        r = talkFace(face, b.m, () => drawVox(b.m, b.x, b.y, b.fa, false, up, b.lean));
       VMARK = true;
       const sp = LIFE.speakers.find(q => q.id === L.id + "." + id);
       if (sp) Object.assign(sp, { x: s.x, y: s.y, rect: r });

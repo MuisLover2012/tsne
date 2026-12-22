@@ -1,5 +1,5 @@
 // ===== side quests: small jobs people give you in talk, each with more than one way to end (content/quests/*.js) =====
-// addQuest({ id, n, d, steps: [[text, where]...], outs: { id: line } }) writes one. A quest is not in the log until a chat's action starts it
+// addQuest({ id, n, d, steps: [[text, where, level]...], outs: { id: line } }) writes one (where: its spot, level: the level that is in). A quest is not in the log until a chat's action starts it
 // (questSet(id, 1)); questSet(id, at) moves it to step `at` (counted from 1), questSet(id, 0, out) ends it with an outcome, whose line
 // goes up on its quest card (18yb) and stays in the log. Who says what after it is the chats' business: they read questOf(id) ({ at, out }).
 // The state is saved (part "quests"); `emit("quest", { id, at, out })` tells anyone listening.
@@ -32,7 +32,7 @@ function questLog() {
       side: true,
       n: def.n,
       d: q.out ? def.d + " " + def.outs[q.out] : def.d,
-      steps: def.steps.map(([t, where], i) => ({ t, done: () => q.at > i + 1, where: where || (() => null) })),
+      steps: def.steps.map(([t, where, at], i) => ({ t, done: () => q.at > i + 1, where: where || (() => null), at })),
     });
   }
 }

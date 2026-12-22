@@ -96,6 +96,7 @@ function renderWalk() {
   else if (CUR.sky) hullSky(); // out on a hull: space all round you (17y)
   drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
   drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
+  if (CUR.sky) deckDraw(skyFightNear); // what of a battle over a deck hides most of it, first (17z)
   if (LEVEL.yard) yardDraw(); // ships, piers and cranes outside the glass, and big things in the room (13v)
   if (CUR.sky) deckDraw(skyFightDraw); // what flies over a deck (17z)
   if (GLOSS > 0) reflectFloor(CE);

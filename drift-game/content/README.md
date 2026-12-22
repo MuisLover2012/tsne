@@ -387,7 +387,7 @@ Guard with `if (typeof addChat === "function")` in content. E on any life person
 act as they speak; a line may begin with `{shrug}`, `{wary nod}`: what they do, `LIFE.md`); a person with no chat says one line of brush-off over their head ("Busy.", "Not now, runner."). Their scene waits while you talk.
 
 ## Side quests (`js/18y-quests.js`, `content/quests/*.js`)
-`addQuest({ id, n, d, steps: [[text, where], ...], outs: { outcome: line } })`. A quest is not in the log until a chat's action starts it:
+`addQuest({ id, n, d, steps: [[text, where, level], ...], outs: { outcome: line } })` (`where`: a function giving the step's spot for the compass; `level`: the level it is in, so elsewhere the compass marks the door that leads there). A quest is not in the log until a chat's action starts it:
 `questSet(id, 1)`; `questSet(id, at)` moves it on, `questSet(id, 0, outcome)` ends it (its line shows and stays in the log). `where()` gives the
 compass mark (`lifeSpot(scene, castId)` for someone in a life scene). Talks that change with a quest are `addChat(id, () => ({ text, opts }))`
 reading `questOf(id)` (`{ at, out }`); money moves with `questCells(n, why)`. An answer whose action ran ends the choices. See `intro-side.js`.

@@ -41,6 +41,7 @@ function bakeMore(ms) {
 }
 // bake the light of the cells cx0..cx1-1, cy0..cy1-1 (bakeLight)
 function bakeTile(cx0, cy0, cx1, cy1) {
+  LMK.of = null;
   const S = BAKE.sol,
     sol = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH || S[y * MW + x] === 1;
   // what stands on a deck (13y `leap`) shades it as high as it is: za, zb: the lamp's height and the lit spot's
@@ -169,12 +170,26 @@ function lampHues() {
 }
 const LMN8 = [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => [x, y])).filter(v => v[0] || v[1]); // the eight texels round one
 let flick = 1;
+// the light map with every lamp as bright as it is now, kept from frame to frame: a lamp that changes is laid over it by what it changed
+// (of: the baked light it was made from; null: that changed, make it again)
+const LMK = { map: null, of: null, flick: 1 };
 // this frame's light map: the baked light, flickering lamps at their current flicker, then the moving lights on top
 function updLight() {
   if (!LM) return;
   flick = Math.sin(TIME * 13) + Math.sin(TIME * 7.7) + Math.sin(TIME * 2.1) > 1.9 ? 0.25 : 1;
-  for (let i = 0; i < LM.length; i++) LM[i] = LMS[i] + LMF[i] * flick;
-  for (const l of LAMPS) if (l.bk && !l.off) lampShare(l);
+  const anew = LMK.of !== LMS || LMK.flick !== flick;
+  if (anew) {
+    if (!LMK.map || LMK.map.length !== LM.length) LMK.map = new Float32Array(LM.length);
+    for (let i = 0; i < LM.length; i++) LMK.map[i] = LMS[i] + LMF[i] * flick;
+    Object.assign(LMK, { of: LMS, flick });
+  }
+  for (const l of LAMPS) {
+    if (!l.bk) continue;
+    const lv = l.off ? 1 : lampBeat(l);
+    lampShare(l, LMK.map, lv - (anew ? 1 : (l.kept ?? 1)));
+    l.kept = lv;
+  }
+  LM.set(LMK.map);
   addDynLights();
 }
 // ----- broken lamps: a level lamp with `fl` set to one of these names has a fault of its own, out of step with every other
@@ -204,9 +219,8 @@ const lampSeed = l => l.seed ?? l.x * 0.37 + l.y * 0.61;
 function lampLevel(l) {
   return l.bk ? (l.lv ?? 1) : l.fl ? flick : 1;
 }
-// a broken lamp's light this frame: its level from its fault (FLICKER), the change from fully on laid over the map, and a
-// buzz when a buzzing lamp starts a fit near you
-function lampShare(l) {
+// a broken lamp's level this frame from its fault (FLICKER), and a buzz when a buzzing lamp starts a fit near you
+function lampBeat(l) {
   const lv = FLICKER[l.fl](TIME, lampSeed(l)),
     was = l.lv ?? 1;
   l.lv = lv;
@@ -214,10 +228,12 @@ function lampShare(l) {
     l.sndT = TIME; // one buzz a fit
     sfx("buzz", 0.35, { pos: [l.x, l.y] });
   }
-  if (lv === 1) return;
-  const b = l.bk,
-    k = lv - 1;
-  for (let i = 0; i < b.length; i += 2) LM[b[i]] += b[i + 1] * k;
+  return lv;
+}
+// k times all the light of a broken lamp, laid over the map m
+function lampShare(l, m, k) {
+  const b = l.bk;
+  if (k) for (let i = 0; i < b.length; i += 2) m[b[i]] += b[i + 1] * k;
 }
 // a fluorescent tube's starter buzzing and ticking as the lamp stutters
 SFX.buzz = (nz, tone) => {

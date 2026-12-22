@@ -60,7 +60,6 @@ const INTRO_DATA = {
   // what each step says when it starts (a toast), and a line on each new place as you reach it
   steps: {
     dress: "Get dressed: you can't go out like that. The locker's by the door.",
-    bar: "Go down to the bar: take the lift at the far end of the row.",
   },
   places: {
     "berth-row": "Berth Row: cheap beds for runners between jobs. The lift at the far end goes down to the Well.",
@@ -133,6 +132,7 @@ const INTRO_DATA = {
   // ([quest, outcome, line], the first that fits, else `well`), your answer `show`, then `back[outcome]` on how you got the gun
   // and your answer `follow`
   meet: {
+    level: "dry-cell", // where he is: from anywhere else the compass shows the way there
     start: "hello",
     nodes: {
       hello: {
