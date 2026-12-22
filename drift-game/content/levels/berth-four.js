@@ -164,7 +164,9 @@
     spawn: [3.8, 14, 0],
     arrive: [3.8, 14, 0],
     exits: [{ x: 3, y: 14, to: "docks", n: "The docks", verb: "go back up" }],
-    reads: [{ x: 74.4, y: 2.9, ask: "Read the plate", note: "Berth four. Door opens from the ship. One ship, one door, no waiting." }],
+    reads: [
+      { x: 74.4, y: 2.9, ask: "Read the plate", note: "Berth four. Door opens from the ship. One ship, one door, no waiting." },
+    ],
     // the hall, and she stands in it, nose east; the lamps that wake light both as they come (13v `live`). Her hatch's leaf pulls in
     // and slides aft inside her skin (YARD.pose.hatch)
     yard: {
@@ -175,6 +177,7 @@
       ],
     },
     hall: HALL,
+    life: "berth-four",
     shell: true, // the hall's walls, pit floor and roof are the yard's
     noVault: true,
     walls: "well",

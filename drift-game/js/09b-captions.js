@@ -8,7 +8,7 @@
 const CAPS = {
   q: [],
   on: null, // the line being said: { who, text, times, at, end }
-  rest: 0, // the breath before the next one
+  next: 0, // when the next one may start: a breath (`gap`) after the last
   gap: 0.35,
   stay: [1.3, 0.024], // after its last word a line stays: seconds, and more for each letter
   said: {},
@@ -22,7 +22,7 @@ function say(who, text, o = {}) {
 }
 // whoever is talking stops, and nobody is waiting to
 function sayHush() {
-  CAPS.q.length = CAPS.rest = 0;
+  CAPS.q.length = CAPS.next = 0;
   CAPS.on = null;
 }
 // nobody is talking or waiting to
@@ -40,11 +40,11 @@ function saidSoFar(text, times, at) {
   return n < 0 ? text : text.slice(0, Math.max(1, n - 1));
 }
 // every frame, in every mode: the next line when the last one is done
-function sayTick(dt) {
+function sayTick() {
   const L = CAPS.on;
   document.body.classList.toggle("flying", MODE === "ship"); // (captions and prompts sit lower at the helm)
-  if (L && TIME >= L.end) ((CAPS.on = null), (CAPS.rest = CAPS.gap));
-  if (!CAPS.on && CAPS.q.length && (CAPS.rest -= dt) <= 0) sayStart(CAPS.q.shift());
+  if (L && TIME >= L.end) ((CAPS.on = null), (CAPS.next = L.end + CAPS.gap));
+  if (!CAPS.on && CAPS.q.length && TIME >= CAPS.next) sayStart(CAPS.q.shift());
   const n = CAPS.on || CAPS.near; // (near: someone of a story scene who talks out of your sight, set by barkShow)
   put("cap", n ? `<b>${n.who}</b>${saidSoFar(n.text, n.times, n.at)}` : "", 1);
   $("cap").style.display = n ? "block" : "none";

@@ -62,7 +62,7 @@ on("built", () => {
     skip = LEVEL.intro && LEVEL.intro.doorCell ? key(...LEVEL.intro.doorCell) : -1,
     open = (x, y) => (DOORS[key(x, y)] ? DOORS[key(x, y)].open > 0.05 : true);
   for (const [x, y, v] of LEVEL.holds || []) {
-    if (v !== 0 || key(x, y) === skip) continue;
+    if (v !== 0 || key(x, y) === skip || (CUR.bare && CUR.bare[key(x, y)])) continue; // (a ship's own hatch is opened by whoever draws it)
     const free = (LEVEL.unlocked || []).some(u => u[0] === x && u[1] === y);
     CUR.things.push({
       get x() {
@@ -135,6 +135,10 @@ function lifeTick(dt) {
   for (const L of LIFE.list) {
     if (L.state === "wait" && L.near && Math.hypot(P.x - L.near[0], P.y - L.near[1]) <= (L.near[2] || 8)) lifeStart(L.id);
     lifeMusic(L, L.state === "run");
+    if (L.story && L.state === "run") {
+      const w = lifeWhere(L, L.sc.order[0], L.t); // someone who comes along with you: the scene is where they are
+      L.at = [w.x, w.y, 12];
+    }
     const far = Math.hypot(L.at[0] - P.x, L.at[1] - P.y);
     L.sc.rate = LIFE_LOD.find(q => far < q[0])[1];
     if (!L.hidden && !L.held && far < 14 && lifeBlocks(L)) continue; // someone walking into you: the scene holds still
@@ -211,7 +215,7 @@ function lifeLines(L, was) {
     }
     const sp = lifeSpeaker(L, q.who);
     Object.assign(sp, lifeWhere(L, q.who, q.t0));
-    if (Math.hypot(sp.x - P.x, sp.y - P.y) < LIFE.ear) bark(sp, q.text, 1);
+    if (Math.hypot(sp.x - P.x, sp.y - P.y) < (L.ear || LIFE.ear)) bark(sp, q.text, 1);
   }
   for (const f of sc.fire) {
     if (!inSpan(f.t)) continue;

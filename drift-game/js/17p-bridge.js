@@ -10,6 +10,7 @@ const BRIDGE = {
   unit: 3.75, // cells of a deck to a cell of space
   eye: [1.7, 0, 0.55], // the pilot's eye in the runner's own frame
   sit: 0.9, // seconds to settle into the seat, or to get up
+  drift: 0.45, // nobody at the helm: her speed falls by this share a second
   zoom: [0.84, 0.76], // how wide you see at the helm: flying, and on boost or a long burn (1: as on foot)
   drop: 24, // how far the deck hangs lower in the picture at the stick (pixels at detail 1): her nose is in the middle of the glass
   head: [2.2, 62, -58], // how far your head turns while she is held: to a side (radians), up and down (pixels)
@@ -19,7 +20,17 @@ const BRIDGE = {
   melt: 0.24, // seconds one picture melts into the next when the view changes
   out: 2.4, // out through the canopy, her hull is drawn once the view is this far from the seat
   glows: 18, // lights outside that glow through the glass, at most
-  wake: { cold: [[0, 0]], warm: [[0, 0], [0.35, 0.8], [0.5, 0], [0.9, 0.9], [1.05, 0.1], [1.4, 1]] }, // the helm's light in a berth: [seconds, how lit]
+  wake: {
+    cold: [[0, 0]],
+    warm: [
+      [0, 0],
+      [0.35, 0.8],
+      [0.5, 0],
+      [0.9, 0.9],
+      [1.05, 0.1],
+      [1.4, 1],
+    ],
+  }, // the helm's light in a berth: [seconds, how lit]
 };
 const BRG = {
   on: false, // you sit at the helm and see out through the glass
@@ -134,7 +145,8 @@ function bridgePower() {
 // what falls in through the glass: the berth's lamps, its beacons as they turn, the lane's lamps going by on a burn, a hit
 function glassLight() {
   const hit = SH.hitT > 0 ? Math.exp((SH.hitT - TIME) * 7) : 0;
-  if (BTH.on && BTH.st !== "out") return Math.max(hit, 0.16 + 0.3 * BTH.lit[1] + 0.9 * Math.max(BTH.lit[2], BTH.lit[3]) * (0.4 + 0.6 * BTH.door));
+  if (BTH.on && BTH.st !== "out")
+    return Math.max(hit, 0.16 + 0.3 * BTH.lit[1] + 0.9 * Math.max(BTH.lit[2], BTH.lit[3]) * (0.4 + 0.6 * BTH.door));
   if (LANE.on && LANE.st === "burn" && LANE.lamps) {
     const Y = laneOf().buoys,
       k = (SH.x + LANE.off - Y.from) / Y.step;
@@ -152,10 +164,11 @@ on("tick", () => CUR.out && bridgeScreens());
 
 // ---- sitting at the helm ----
 // into the seat: you settle down and forward over BRIDGE.sit s, still looking where you looked; the controls are the ship's now
-function bridgeSit() {
+// (held: she holds still or flies herself, so the mouse is your head's)
+function bridgeSit(held = true) {
   Object.assign(BRG, {
     on: true,
-    held: true,
+    held,
     picked: false,
     t: 0,
     up: -1,
@@ -183,6 +196,13 @@ function bridgeStand() {
   P.y = P.ey = LEVEL.bridge.seat[1];
   $("stealth").style.display = "";
 }
+// nobody at the helm while she is out there: a long burn runs on (17n), after it she slows to a drift and waits for you
+on("tick", d => {
+  if (!CUR.out || !SF.on || BRG.on || (BTH.on && BTH.st !== "out") || burnTick(d.dt)) return;
+  for (const a of ["x", "y", "z"]) SH[a] += (SH["v" + a] *= Math.exp(-d.dt * BRIDGE.drift)) * d.dt;
+  SH.thr = 0;
+  engineTrail(d.dt);
+});
 // the helm no longer has you (a reset, another level, the ship lost)
 function bridgeLeave() {
   document.body.classList.remove("calm");

@@ -52,7 +52,7 @@ function chatFind() {
     if (L.hidden || Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > 26) continue;
     for (const id of L.sc.order) {
       const a = L.sc.actors[id];
-      if (a.prop || a.item || a.ship) continue;
+      if (a.prop || a.item || a.ship || (L.story && !(LIFE_CHAT[L.id] || {})[id])) continue; // (in the middle of the story: no "Busy.")
       const q = actorAt(L.sc, id, L.t),
         dx = q.x - P.x,
         dy = q.y - P.y,

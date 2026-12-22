@@ -41,6 +41,7 @@ const LIMIT = 4; // centimetres a touch may be off
       if (!SCENES[n] && LIFE_SRC[n]) {
         const set = Object.keys(LIFE_SETS).find(k => LIFE_SETS[k].some(e => e.scene === n));
         useLevel(Object.keys(LEVELS).find(k => LEVELS[k].life === set));
+        resetRoom(0);
         SCENES[n] = LIFE_SRC[n];
         window.SETUP_LIFE = true;
       }
@@ -51,7 +52,7 @@ const LIMIT = 4; // centimetres a touch may be off
     await b.close();
     process.exit(1);
   }
-  await pg.evaluate(() => resetRoom(window.SETUP_LIFE ? 0 : SETUP_START));
+  await pg.evaluate(() => window.SETUP_LIFE || resetRoom(SETUP_START));
   if (has("check")) {
     const rows = await pg.evaluate(
       ([n, c]) => {

@@ -66,7 +66,7 @@ function introHud(dt) {
 }
 // messages time out and the red hit flash fades (every mode calls this once a frame)
 function fadeUi(dt) {
-  sayTick(dt); // captions (09b)
+  sayTick(); // captions (09b)
   if (toastT > 0) {
     toastT -= dt;
     if (toastT <= 0) $("toast").style.display = "none";

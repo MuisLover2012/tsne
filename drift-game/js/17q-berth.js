@@ -71,7 +71,10 @@ function berthHall(foot) {
     B = [],
     both = (x0, x1, y0, y1, z0, z1, c, look, sc) => B.push([x0, x1, y0, y1, z0, z1, c, look, sc], [x0, x1, -y1, -y0, z0, z1, c, look, sc]); // prettier-ignore
   // the shell: floor, roof, walls with a darker band along their foot
-  B.push([back, door, -half, half, lo - 1, lo + (foot ? 0.02 : 0), 14, "plate", 4], [back, door, -half - 0.6, half + 0.6, hi, hi + 0.6, 15, "plate", 5]);
+  B.push(
+    [back, door, -half, half, lo - 1, lo + (foot ? 0.02 : 0), 14, "plate", 4],
+    [back, door, -half - 0.6, half + 0.6, hi, hi + 0.6, 15, "plate", 5],
+  );
   both(back, door, half, half + 0.6, lo, hi, 14, "plate", 4);
   both(back, door, half - 0.2, half, lo, lo + 1.5, 15, "rib", 1.5);
   // the track she runs out on: a grating between rails, strips of light let into the floor beside it, stripes before the door
@@ -139,7 +142,8 @@ function berthWalks() {
       for (let x = x0 + 0.5; x < x1; x += 3.7) B.push([x, x + 0.1, y - 0.05, y + 0.05, z, z + 1, 13]);
       B.push([x0, x1, y - 0.05, y + 0.05, z + 0.94, z + 1.04, 13, "plate", 2], [x0, x1, y - 0.03, y + 0.03, z + 0.48, z + 0.54, 13, "plate", 2]); // prettier-ignore
     };
-  for (let x = head, z = deck - 0.375; x < foot - 0.01; x++, z -= 0.375) B.push([x, x + 1, -3.5, -1.5, z - 0.1, z, 13, "grate", 1]);
+  for (let x = head, z = deck - 0.375; x < foot - 0.01; x++, z -= 0.375)
+    B.push([x, x + 1, -3.5, -1.5, z - 0.1, z, 13, "grate", 1]);
   rail(head, 38, -half + 2.45, deck);
   return B;
 }
@@ -152,8 +156,30 @@ function berthLeaf(s) {
     y0 = s < 0 ? -leaf : 0,
     at = (y, z, out) => b4DoorAt(((out ? -y : y) * B4.door.half) / mouth[0], ((z - m0) * B4.door.high) / (m1 - m0));
   return [
-    [door + 0.1, door + 0.5, y0, y0 + leaf, m0 - 0.4, m1 + 0.4, 14, "plate", 3, { d: 0, s: -1, paint: (y, z) => at(y, z), px: 14 }],
-    [door + 0.5, door + 0.9, y0, y0 + leaf, m0 - 0.4, m1 + 0.4, 14, "plate", 3, { d: 0, s: 1, paint: (y, z) => at(y, z, true), px: 10 }],
+    [
+      door + 0.1,
+      door + 0.5,
+      y0,
+      y0 + leaf,
+      m0 - 0.4,
+      m1 + 0.4,
+      14,
+      "plate",
+      3,
+      { d: 0, s: -1, paint: (y, z) => at(y, z), px: 14 },
+    ],
+    [
+      door + 0.5,
+      door + 0.9,
+      y0,
+      y0 + leaf,
+      m0 - 0.4,
+      m1 + 0.4,
+      14,
+      "plate",
+      3,
+      { d: 0, s: 1, paint: (y, z) => at(y, z, true), px: 10 },
+    ],
   ];
 }
 // a clamp on her tail (s: which side): an arm out from the wall with a jaw; it draws back when it lets go
@@ -205,7 +231,7 @@ function berthLight() {
     moving = BTH.door > 0 && BTH.door < 1,
     turn = Math.max(0, Math.cos(TIME * BERTH.beacon)),
     back = Math.max(0, -Math.cos(TIME * BERTH.beacon)),
-    want = st === "out" ? 0.5 : BTH.door > 0 || st === "loose" || st === "free" ? 0.42 : 1; // the floods go down when the door moves
+    want = st === "out" ? 0.5 : BTH.door > 0 || st === "loose" || st === "free" ? 0.58 : 1; // the floods go down when the door moves
   BTH.lit[1] += (want - BTH.lit[1]) * Math.min(1, FDT * 1.6);
   BTH.lit[2] = moving || (st === "free" && BTH.door < 1) ? turn * turn : 0;
   BTH.lit[3] = moving || (st === "free" && BTH.door < 1) ? back * back : 0;
@@ -218,10 +244,11 @@ function berthLight() {
   for (const f of BTH.faces) {
     if (!f.lamp) continue;
     const L = f.lamp;
-    if (L.startsWith("run")) f.c = BTH.door > 0 && (((run - +L.slice(3)) % 5) + 5) % 5 > 1 ? 15 : f.c0; // the floor's lights run out to the door
+    if (L.startsWith("run"))
+      f.c = BTH.door > 0 && (((run - +L.slice(3)) % 5) + 5) % 5 > 1 ? 15 : f.c0; // the floor's lights run out to the door
     else if (L === "beaconN") f.c = BTH.lit[2] > 0.35 ? 20 : 3;
     else if (L === "beaconS") f.c = BTH.lit[3] > 0.35 ? 20 : 3;
-    else if (L === "flood") f.c = BTH.lit[1] > 0.6 ? f.c0 : 29;
+    else if (L === "flood") f.c = BTH.lit[1] > 0.7 ? f.c0 : 29;
   }
 }
 // draw the hall from the space camera (into FB and ZBUF, after the sky); returns the glows of its lamps
@@ -268,7 +295,13 @@ function berthCam(p) {
   const { back, half, lo, hi, door } = BERTH,
     q = berthIn(p),
     c = [Math.max(q[0], back + 1.6), clamp(q[1], -half + 2.4, half - 2.4), clamp(q[2], lo + 1.2, hi - 2.5)];
-  return q[0] > door ? p : toWorld(BTH.at, BTH.B, c.map(v => v / BERTH.s));
+  return q[0] > door
+    ? p
+    : toWorld(
+        BTH.at,
+        BTH.B,
+        c.map(v => v / BERTH.s),
+      );
 }
 
 // ---- held, let go, flown out ----
@@ -407,7 +440,11 @@ function berthPush(d, q) {
   [SH.x, SH.y, SH.z] = [SH.x, SH.y, SH.z].map((p, i) => p + (n[i] / BERTH.s) * 0.6);
   if (into > 0) [SH.vx, SH.vy, SH.vz] = v.map((c, i) => c * 0.985 + (n[i] / l) * into * 1.3);
   if (into < 0.25 || TIME - BTH.hitT < 0.12) return;
-  const p = toWorld(BTH.at, BTH.B, q.map(c => c / BERTH.s));
+  const p = toWorld(
+    BTH.at,
+    BTH.B,
+    q.map(c => c / BERTH.s),
+  );
   sparkAt(...p, 12, 19, 2.5, 0.5, [SH.vx, SH.vy, SH.vz]);
   if (TIME - BTH.hitT < 0.7) return void (BTH.hitT = TIME);
   BTH.hitT = TIME;

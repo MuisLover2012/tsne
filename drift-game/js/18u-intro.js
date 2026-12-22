@@ -227,6 +227,9 @@ const EXIT = { t: -1, to: null, cool: 0 };
 // start going through an exit of this level
 function introExit(e) {
   if (EXIT.t >= 0 || !LEVELS[e.to]) return void (LEVELS[e.to] || toast("The door is stuck.", 1.6));
+  const d = { to: e.to, stop: "" }; // (a system may keep you here: 18zc)
+  emit("leaving", d);
+  if (d.stop) return void toast(d.stop, 1.8);
   EXIT.t = 0;
   EXIT.to = e.to;
   EXIT.came = LEVEL.id;
@@ -685,7 +688,7 @@ function introDocksTick(dt) {
   const D = INTRO_DATA.docks,
     p = INTRO.man,
     G = INTRO.guide;
-  if (!p || !INTRO.on || INTRO.lock || CUT.on || EXIT.t >= 0) return;
+  if (!p || !G || !INTRO.on || INTRO.lock || CUT.on || EXIT.t >= 0) return;
   const d = Math.hypot(P.x - p.x, P.y - p.y),
     left = Math.hypot(G.to[0] - p.x, G.to[1] - p.y),
     say = t => bark(p, t, 1);

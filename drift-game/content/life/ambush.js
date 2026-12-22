@@ -1,39 +1,69 @@
-// ===== the ambush's people, acting round you in first person (life scenes, LIFE.md; the flow is js/18z-ambush.js) =====
-// No cutscenes: you are the one standing in the ship. aboard: the Stranger meets you at the lock and walks up ahead of you to
-// the helm. ride: he stands at your shoulder while you wake her, fly her out and burn for the Concord (its gates are opened by what you
+// ===== the ambush's people, acting round you in first person (life scenes, LIFE.md; the flow is js/18z-ambush.js, 18zc-boarding.js) =====
+// No cutscenes: you are the one standing there. berth: he comes into the hall behind you, looks at your ship from the balcony, follows
+// you down to her hatch and steps in after you. aboard: out of her lock and up to the helm. ride: he stands at your shoulder while you wake her, fly her out and burn for the Concord (its gates are opened by what you
 // do: 18z). cripple: she is hit for the last time, red light, sparks, and he holds on to your seat. blast: the ship is crippled and red, the hit throws him down in the lane in front of your hiding place, the boarders cut in, take
 // the package and carry him out between two through the doors, one sweeps the helm with a torch, and four stay to strip her (they
 // end on the guards' spots of content/ambush.js, which spawns them when this scene ends). Everyone keeps to the walkway (y 5.9 to 7.1).
 const AMBUSH_MAN = `look "{'suit':14,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}"`;
 // the boarders who stay are the guards of content/ambush.js, in the same clothes
 const AMBUSH_G = LEVELS["runner-boarded"].setups[0].foes.map(f => `look "${JSON.stringify(f.wear).replace(/"/g, "'")}"`);
+// the hall: from its door to the rail of the balcony; down the stair and the gangway behind you (gate `down`: you went ahead); at her
+// hatch he waits until it is open and there is room for him in the lock (`hatch`, `in`)
+addLifeScene(`
+scene board-berth "Berth four"
+cast man = ${AMBUSH_MAN} at 3.35 14.3 face E name "Stranger" voice muffled
+cast pkg = item package at 3.35 14.3
+cast you = look "{'suit':14}" at 3.8 14 hidden name "You"
+0     man hold pkg cloak
+      man feel wary .5
+0.1   man walk to 4.6 15.6, 6.68 16.6 over 2.9 face E
+2.9   man touch R 6.96 16.78 .47 grip over .6
+3.2   man look at 26 16.5 -2.6 over .8
+3.8   say man "That's her?" for 1.2
+5.6   say you "That's her. Runner Seven." for 1.7
+8     man look ahead over .5
+      man release R over .6
+8.6   gate down
+8.7   man walk to 6.7 14.2, 18.8 13.6 over 9.6 face E
+10.2  say man "Patches on patches." for 1.5
+12.2  say you "Every one of them holds." for 1.7
+18.4  man walk to 21.6 13.5, 28.9 13.5 over 6.6 face E
+19.6  say man "And it flies?" for 1.3
+21.4  say you "Most days." for 1.1
+23    say man "It had better." for 1.3
+25.2  man look at 30.4 14.4 .6 over .5
+25.6  gate hatch
+25.8  man react lookaround for 1.8
+26    gate in
+26.1  man look ahead over .4
+26.2  man walk to 30.3 13.5, 30.62 14.86 over 2.3 face S
+28.6  end
+`);
+// aboard: the lock's inner door opens on her cabin, he goes up it behind you or past you (he waits while you stand in his way)
 addLifeScene(`
 scene ambush-aboard "Aboard Runner Seven"
-cast man = ${AMBUSH_MAN} at 4.6 6.1 face W name "Stranger" voice muffled
-cast pkg = item package at 4.6 6.1
-0     door 3 6 open
-0     door 8 6 open
-0     door 14 6 open
-0     door 18 6 open
+cast man = ${AMBUSH_MAN} at 1.86 6.38 face E name "Stranger" voice muffled
+cast pkg = item package at 1.86 6.38
+cast you = look "{'suit':14}" at 2.4 6.5 hidden name "You"
 0     man hold pkg cloak
-0     man feel wary .5
-0.2   man look at 2.4 6.5 1.45
-0.7   say man "That's her?" for 1.4
-2.4   man face E over .6
-2.7   man walk to 6.0 6.5, 9.2 6.5 over 3.1 face E
-5.8   man react lookaround for 2.2
-6.2   say man "You live here." for 1.6
-8.2   man walk to 13.0 6.5 over 2.9 face E
-11.1  man look at 12.6 5.4 1.2 over .5
-11.2  say man "Patches on patches." for 1.9
-13.3  man look ahead over .4
-13.4  man walk to 17.0 6.5 over 2.7 face E
-16.4  say man "And it flies?" for 1.5
-16.6  man react lookaround for 1.6
-18.2  say man "It had better." for 1.5
-19    man walk to 19.2 6.5, 20.6 6.45 over 2.2 face E
-21.4  man face E over .5
-22    door 3 6 auto
+      man feel wary .5
+      door 8 6 open
+      door 14 6 open
+      door 18 6 open
+0.9   door 3 6 open
+3.2   man walk to 3.4 6.5, 6.0 6.5 over 3.2 face E
+6.4   man react lookaround for 2.2
+6.6   say man "You live here." for 1.4
+8.6   say you "When the rent's late." for 1.5
+9     man walk to 13.0 6.5 over 5 face E
+14.2  man look at 12.6 5.4 1.2 over .5
+15.4  man look ahead over .4
+15.6  man walk to 19.2 6.5, 20.6 6.45 over 5.4 face E
+21.2  say man "Where do I sit?" for 1.3
+23    say you "You don't. Hold on to something." for 1.9
+23.4  man look at 22.8 6.5 .62 over .5
+25.4  man look ahead over .5
+26    door 3 6 auto
       door 8 6 auto
       door 14 6 auto
       door 18 6 auto
@@ -97,7 +127,7 @@ cast you = look "{'suit':14}" at 22.75 6.5 hidden name "You"
 51.6  say man "They shoot at the drive. They want her whole." for 2.8
 55.4  man look ahead over .4
 `);
-// she is hit for the last time: red light, sparks over the helm, he holds on to the frame of the glass
+// she is hit for the last time: red light, sparks over the helm, the blow throws him and he grabs the frame of the glass
 addLifeScene(`
 scene ambush-cripple "The drive is gone"
 cast man = ${AMBUSH_MAN} at 22.8 7.12 face E name "Stranger" voice muffled
@@ -109,9 +139,9 @@ cast you = look "{'suit':14}" at 22.75 6.5 hidden name "You"
       smoke 21 6.5 .9 haze
       man hold pkg cloak
       man feel afraid .6
-      man touch R 22.99 7.25 .4 grip over 0
       hit 1.2 from S
 0.3   say you "The drive's gone. She's turning over." for 1.8
+0.5   man touch R 22.99 7.25 .4 grip over .35
 2.4   say man "Hold on." for .9
 4.5   man look ahead over .3
 `);
@@ -273,6 +303,7 @@ ${at(70.9)}   g1 hide
       end
 `);
 })();
+addLife("berth-four", [{ scene: "board-berth", event: "board-berth", story: true, skip: true, ear: 40 }]);
 addLife("runner-launch", [
   { scene: "ambush-aboard", event: "ambush-aboard", story: true },
   { scene: "ambush-ride", event: "ambush-ride", story: true, skip: true, held: true },

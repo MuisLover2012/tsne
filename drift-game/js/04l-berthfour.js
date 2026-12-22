@@ -62,7 +62,10 @@ function b4DoorAt(u, z) {
   if (zr > 1.34 && (m * 4) % 1 < 0.14) return [13, 0.55]; // bolts over each rib
   if (z < 0.35) return ((m + z) * 2.5) & 1 ? [4, 1.1] : [0, 0.3];
   const kind = hsh((m / 1.3) | 0, (z / 1.5) | 0, 964 + (u < 0 ? 0 : 1));
-  return [14, 0.2 + (kind > 0.7 ? 0.3 : 0) + (kind < 0.12 ? -0.15 : 0) + Math.max(0, vnz(u * 2 + 30, z * 0.4, 965, 6) - 0.6) * 1.8];
+  return [
+    14,
+    0.2 + (kind > 0.7 ? 0.3 : 0) + (kind < 0.12 ? -0.15 : 0) + Math.max(0, vnz(u * 2 + 30, z * 0.4, 965, 6) - 0.6) * 1.8,
+  ];
 }
 // the stern wall over the balcony, y along the hall's width from her middle and z over the balcony's floor: the docks' hatch and
 // the 4 over it
@@ -95,6 +98,8 @@ function b4CabinAt(u, z) {
   if (Math.abs(u - 17.65) < 0.22 && Math.abs(z - 4.85) < 0.12) return [27, 0]; // one screen
   return z > 5.45 || Math.hypot(u - 16.2, (z - 5.3) * 1.4) < 0.45 ? [20, 0] : [19, 0]; // warm light
 }
+// the hatch on the docks (content/levels/docks.js): a berth head's collar with plain wall over it
+WTEX.b4a = Object.assign({}, WTEX.a, { up: true });
 // the dark under the lock's floor, inside her: nothing to see
 WTEX.b4k = mk(() => [0, 0.5], { wear: 0, flat: true, seed: 939 });
 WTEX.b4k.up = WTEX.b4k;
@@ -116,11 +121,12 @@ const b4Chain = n =>
   });
 for (const n of [1, 2, 3, 4]) PROP_M["b4Chain" + n] = Object.assign(b4Chain(n), { noShadow: true });
 Object.assign(PROP_M, {
-  // a marker light set in the pit floor: a squat steel pot with a teal lens
-  b4Mark: Object.assign(
-    model(6, 6, 3, k => {
-      k.box(0, 5, 0, 5, 0, 1, 15);
-      k.box(1, 4, 1, 4, 2, 2, 27);
+  // the worn pale 4 painted on the docks' wall over the hatch
+  b4Sign: Object.assign(
+    model(34, 1, 48, k => {
+      for (let x = 0; x < 34; x++)
+        for (let z = 0; z < 48; z++)
+          if (b4Four((x / 34) * 3, (z / 48) * 5) && vnz(x * 0.28, z * 0.28, 968, 5) < 0.74) k.box(x, x, 0, 0, z, z, 12);
     }),
     { thru: true, noShadow: true },
   ),
@@ -134,16 +140,6 @@ Object.assign(PROP_M, {
       k.box(4, 9, 4, 9, 10, 10, 20);
     }),
     { noShadow: true },
-  ),
-  // the housing of one of the hall's lamps, hung on a short arm (its light comes from the level's `lamps`)
-  b4Fitting: Object.assign(
-    model(16, 10, 9, k => {
-      k.box(6, 9, 4, 5, 6, 8, 15);
-      k.box(0, 15, 1, 8, 2, 5, 14);
-      k.box(1, 14, 2, 7, 6, 6, 13);
-      k.box(1, 14, 2, 7, 1, 1, 0);
-    }),
-    { thru: true, noShadow: true },
   ),
   // a hose dumped on the pit floor: two loose coils and its coupling
   b4Hose: Object.assign(
@@ -174,18 +170,6 @@ Object.assign(PROP_M, {
     k.box(3, 12, 2, 4, 44, 49, 13);
     k.box(3, 12, 15, 17, 44, 49, 13);
     k.box(6, 9, 6, 13, 20, 23, 4);
-  }),
-  // the dead control post by the great door: a slanted desk with a cracked dark screen, two levers and a brass plate
-  b4Post: model(18, 14, 36, k => {
-    k.box(3, 14, 2, 11, 0, 2, 15);
-    k.box(6, 11, 4, 9, 3, 22, 14);
-    k.box(1, 16, 1, 12, 23, 27, 13);
-    k.box(2, 15, 2, 9, 28, 28, 14);
-    k.box(3, 10, 3, 6, 29, 29, 0);
-    k.box(12, 12, 4, 4, 29, 34, 2);
-    k.box(14, 14, 4, 4, 29, 32, 13);
-    k.box(4, 13, 13, 13, 16, 21, 4);
-    k.box(5, 12, 13, 13, 18, 19, 15);
   }),
   // a chain hoist under the roof: a trolley on its beam, a drum, a long chain down to a hook. 3.5 cells of chain
   b4Hoist: Object.assign(

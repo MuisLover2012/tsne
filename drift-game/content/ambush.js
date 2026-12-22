@@ -34,19 +34,21 @@
     // the quest in the log while it runs: where you are in it
     quest: {
       id: "ambush",
-      n: "Dead in the lane",
-      d: "They took the man and left you for dead. They were wrong about that.",
-      steps: [
-        "Take him up to the helm and cast off",
-        "Survive",
-        "Take a gun from the footlocker",
-        "Clear your ship",
-        "Take a vac suit off one of them (search a body)",
-        "Cross to their ship",
-        "Get past their crew",
-        "Open the door they are guarding",
-        "Decide about the man and the box",
-      ],
+      n: "The Concord run",
+      d: "One man, one package, six hours of lane. A thousand cells on the Concord's dock.", // (the log's line, and `lost`: after the ambush)
+      lost: "They took the man and left you for dead. They were wrong about that.",
+      steps: {
+        berth: "Take him to your ship, berth four",
+        helm: "Take the helm",
+        fly: "Fly him to the Concord",
+        gun: "Take a gun from the footlocker",
+        clear: "Clear your ship",
+        suit: "Take a vac suit off one of them (search a body)",
+        cross: "Cross to their ship",
+        crew: "Get past their crew",
+        door: "Open the door they are guarding",
+        choose: "Decide about the man and the box",
+      },
     },
     // what you own in the story (js/18za-kit.js): you wake with your clothes and your cells, and the rest you buy, find or take
     kit: {
@@ -68,13 +70,43 @@
       later: { res: 40, stims: 1, decoys: 2 }, // a test start past the boarded ship: what you would have by then
       cells: 6, // your cells when a test starts the story at the ambush
     },
-    // the dock: your answer to "Which one is yours?", the black, and you're at Runner Seven's lock with him
-    dock: { answer: "Berth four. The small one, with the patches.", fade: 1.2 },
+    // from the docks to the inside of your ship, on foot, him behind you (js/18zc-boarding.js): your answer to "Which one is yours?" and
+    // his word after it ([line, seconds]); `level` the docks, `hall` where she lies, `scene` what he does there; how far behind you he
+    // walks (`gap`), his two paces and from how `far` behind he hurries (in the hall his scene runs `hurry` times as fast); how far off
+    // he may be when you go through the hall's door (`lost`: you are told `alone`)
+    dock: {
+      level: "docks",
+      hall: "berth-four",
+      scene: "board-berth",
+      answer: "Berth four. The small one, with the patches.",
+      lead: "Lead on.",
+      talk: "Your ship first.",
+      alone: "Not without him.",
+      gap: 1.7,
+      pace: [1.75, 2.9],
+      far: 5,
+      hurry: 1.3,
+      lost: 7,
+      room: 1.4, // he comes in once you have left the hall's door this far (or after `late` seconds)
+      late: 5,
+      down: 8.2, // past this x you are on the way down
+      // her side hatch: where you use it, its cell, how long it takes to open; `deep` in her lock there is room for him behind you, and what
+      // he says when you stand in his way so many seconds
+      hatch: { x: 30.5, y: 13.95, n: "Side hatch", a: "open her up", cell: [30, 14] },
+      open: 1.3,
+      deep: 1.45,
+      in: 0.6, // from here in you count as inside: the hatch can shut behind you both
+      nag: ["Further in, runner.", 3],
+      // the hatch shuts behind you both (`shut` seconds); the dark starts, falls, stays and lifts (seconds); her own lock (level
+      // runner-launch): its outer door's x, the middle of its floor's y
+      shut: 1.1,
+      dark: [0.9, 0.5, 0.7, 0.9],
+      lock: [1, 6.5],
+    },
     // aboard: he walks up to the bridge with you (life scene ambush-aboard, content/life/ambush.js); at the helm you sit down and fly
     aboard: {
       level: "runner-launch",
       helm: { x: 22.2, y: 6.5, n: "Helm", a: "sit down" },
-      step: "Take him up to the helm and cast off",
     },
     // the flight: where the runner starts (far up the lane, nose to the Concord), what he says on the way (seconds after you
     // cast off, before the fight comes), the fight, and how it ends whatever you do: after `doom` seconds of the fight the big
@@ -96,6 +128,8 @@
         },
       },
       delay: 3.4, // seconds after the burn has let you go until they come (js/18z-ambush.js); he sees them first
+      // you got up on the burn and it ends: he calls you to the helm (seconds after the end, then again every so many); they wait for you
+      call: { text: "Runner. The helm.", first: 4.5, every: 9 },
       // the lane (js/17n-lane.js): the Holdfast you fly out of (an old habitat hull of worn slate plate, turned so its flank faces
       // the way out; `open`: the hole in it that the berth's hall stands in: how far out of the flank, half its width, its foot, its
       // head, how deep), buoys in pairs a `step` apart either side of the lane's middle `mid` (`dead` dark ones after the burn, then

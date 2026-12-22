@@ -113,6 +113,10 @@
     if (onBridge(y)) tiles.a.push([GLASS, y]);
     else if (!PIERS.includes(y)) tiles.f.push([GLASS, y]);
   }
+  // berth four has a hall of its own, further south: a hatch at the end of the berth heads, its number over it (level berth-four)
+  tiles.b4a = [[48, BAY.y1 + 1], [49, BAY.y1 + 1]]; // prettier-ignore
+  props.push(["b4Sign", 49, BAY.y1 + 0.97, N, 1.32]);
+  lamps.push({ x: 49, y: BAY.y1 + 0.3, z: 1.25, r: 4.2, i: 1.9, c: AMBER, hang: true, cone: false });
   // the gulf is a drop: nobody walks or vaults into it (its floor is drawn darker: a shaft)
   const nowalk = [];
   for (let x = GULF.x0; x <= GULF.x1; x++) for (let y = BAY.y0; y <= BAY.y1; y++) if (!onBridge(y)) nowalk.push([x, y]);
@@ -413,7 +417,11 @@
         [35.5, 22, 1.5, "There. The berths."],
       ],
     },
-    exits: [{ x: 1.5, y: 21.5, to: "well", n: "The Well", verb: "go back up" }],
+    exits: [
+      { x: 1.5, y: 21.5, to: "well", n: "The Well", verb: "go back up" },
+      { x: 49, y: BAY.y1 + 1.2, to: "berth-four", n: "Berth four" },
+    ],
+    arrives: { "berth-four": [49, BAY.y1 + 0.4, N] },
     walls: "well",
     ceil: BAY.ceil,
     ceils,

@@ -152,6 +152,8 @@ const QUEST_LOG = [
 ];
 const questDone = q => q.steps.every(s => s.done());
 const stepText = s => (typeof s.t === "function" ? s.t() : s.t);
+// the steps the log shows: of a story quest what is behind you and what is next, never what is still to come
+const knownSteps = q => (q.level ? q.steps : q.steps.filter((s, i) => s.done() || q.steps.slice(0, i).every(p => p.done())));
 
 // ---- drawing
 // a button you can pick: k is its key (kept across redraws so the focus stays put); cls adds classes
@@ -328,7 +330,9 @@ const SUIT_TABS = [
           )
           .join(""),
         `<h3>${q.n}</h3><p>${q.d}</p><ul class="sSteps">` +
-          q.steps.map(s => `<li class="${s.done() ? "done" : ""}">${stepText(s)}</li>`).join("") +
+          knownSteps(q)
+            .map(s => `<li class="${s.done() ? "done" : ""}">${stepText(s)}</li>`)
+            .join("") +
           `</ul>`,
       );
     },

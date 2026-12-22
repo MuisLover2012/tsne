@@ -1,5 +1,5 @@
 // ===== the ambush: what comes after the intro, from the dock to the fight aboard their ship =====
-// The intro ends on the dock ("So, runner. Which one is yours?"). Then, in order (AMBU.stage):
+// The intro ends on the dock, and you walk him to your ship and aboard (18zc). Then, in order (AMBU.stage):
 // 1 aboard with the man (he walks up to the bridge with you), the helm casts off, and the flight for the Concord: ships with
 //   no lane lights, a fight you can't win (waves without end, then the big hull's guns); when the runner dies you're back in
 //   her cockpit at the helm as the hit comes: thrown behind the low wall, held there crouched while they take him (all in
@@ -15,12 +15,12 @@ const AMBU = {
   flying: false,
   t: 0,
   viewT: -1, // seconds until the view slides out behind her
+  callT: 0, // when he next calls you to the helm
   flakT: 0,
   wave: 0,
   fate: null, // what you told Oru to do with the man and the box: both, man, box (18zb)
   endT: -1, // the ending's clock
-  startAt: -1,
-  off: false,
+  off: false, // the intro ends on its own card (smoke's intro checks)
   hold: null,
 };
 // the quest in the log: where you are in it, the footlocker marked while you're unarmed
@@ -34,25 +34,29 @@ function ambQuest(on) {
     id: D.id,
     n: D.n,
     main: true,
-    d: D.d,
+    get d() {
+      return AMBU.stage >= 2 ? D.lost : D.d;
+    },
     steps: [
-      { t: D.steps[0], done: () => AMBU.flying || AMBU.stage >= 2, where: () => (AMBU.flying ? null : ambHelm()) },
+      { t: D.steps.berth, done: () => AMBU.stage >= 1, where: boardWhere },
+      { t: D.steps.helm, done: () => AMBU.flying || AMBU.stage >= 2, where: ambHelm },
       {
-        t: D.steps[1],
+        t: D.steps.fly,
         done: () => AMBU.stage >= 2,
-        where: () => (AMBU.hold && AMBU.hold.phase === "free" ? AMBUSH_DATA.blast.closet : null),
+        where: () =>
+          AMBU.hold && AMBU.hold.phase === "free" ? AMBUSH_DATA.blast.closet : AMBU.flying && !BRG.on ? ambHelm() : null,
       },
-      { t: D.steps[2], done: () => AMBU.gun, where: () => (AMBU.stage === 2 && !AMBU.gun ? { x: G.x, y: G.y } : null) },
-      { t: D.steps[3], done: () => AMBU.cleared },
-      { t: D.steps[4], done: () => AMBU.stage >= 4 || ambSuited(), where: ambSuitAt },
-      { t: D.steps[5], done: () => AMBU.stage >= 4 },
-      { t: D.steps[6], done: () => AMBU.stage >= 5 },
+      { t: D.steps.gun, done: () => AMBU.gun, where: () => (AMBU.stage === 2 && !AMBU.gun ? { x: G.x, y: G.y } : null) },
+      { t: D.steps.clear, done: () => AMBU.cleared },
+      { t: D.steps.suit, done: () => AMBU.stage >= 4 || ambSuited(), where: ambSuitAt },
+      { t: D.steps.cross, done: () => AMBU.stage >= 4 },
+      { t: D.steps.crew, done: () => AMBU.stage >= 5 },
       {
-        t: D.steps[7],
+        t: D.steps.door,
         done: () => AMBU.stage >= 5 && !!lifeOf("their-hold") && lifeOf("their-hold").state !== "wait",
         where: ambHoldMark,
       },
-      { t: D.steps[8], done: () => !!AMBU.fate, where: () => lifeSpot("their-hold", "oru") },
+      { t: D.steps.choose, done: () => !!AMBU.fate, where: () => lifeSpot("their-hold", "oru") },
     ],
   });
 }
@@ -81,7 +85,7 @@ function ambGo(id) {
 }
 // the helm of your runner at her berth, while you haven't cast off yet (the compass mark)
 const ambHelm = () => (LEVEL.id === AMBUSH_DATA.aboard.level ? AMBUSH_DATA.aboard.helm : null);
-// the intro is over: you answer him, the screen goes black, and you're at your runner's lock with him beside you
+// you are aboard her at her berth, in the lock with him behind you (18zc brings you here)
 function ambushStart() {
   INTRO.on = false;
   INTRO.lock = null;
@@ -92,7 +96,6 @@ function ambushStart() {
   ambQuest(true);
   setPrompt(null);
   ambAboard();
-  toast(AMBUSH_DATA.dock.answer, 3);
 }
 // aboard her at the berth: the hall stands round her, so you see it through the glass (17q), and he walks up to the helm with you
 function ambAboard() {
@@ -103,7 +106,26 @@ function ambAboard() {
 // the helm at her berth: sit down
 on("built", () => {
   const H = ambHelm();
-  if (H) CUR.things.push({ x: H.x, y: H.y, n: H.n, a: () => H.a, f: ambFlight });
+  if (H) CUR.things.push({ x: H.x, y: H.y, n: H.n, a: () => H.a, f: ambSit });
+});
+// E at the helm: at her berth the flight is on from here; up and about on the long burn you take your seat again, and what waits
+// at its end only comes for you then
+function ambSit() {
+  if (!AMBU.flying) return ambFlight();
+  bridgeSit(LANE.st === "burn");
+  if (LANE.st !== "done" || SF.came) return;
+  ambWave(SF.on.ships, [SH.x - laneOf().burn.to, 0, 0]);
+  SF.startT = TIME + AMBUSH_DATA.flight.delay;
+}
+// the ships that come next, their places moved to where she is now
+const ambWave = (ships, by) => (SF.on = { ...SF.on, ships: ships.map(s => ({ ...s, at: s.at.map((v, i) => v + by[i]) })) });
+// the burn has ended and nobody is at the helm: he calls you to it
+on("tick", () => {
+  const C = AMBUSH_DATA.flight.call,
+    L = AMBU.flying && LANE.on && LANE.st === "done" && !SF.came && lifeOf("ambush-ride");
+  if (!L || TIME < AMBU.callT) return;
+  AMBU.callT = TIME + C.every;
+  bark(lifeSpeaker(L, "man"), C.text, 1);
 });
 // you sit down at the helm: the flight is on from here. She is held until you wake her and let go of the clamps (17q); you fly her out,
 // light the long burn (17n), and at its end the fight comes for you. He stands by your seat all the way (life scene ambush-ride)
@@ -124,7 +146,8 @@ function ambFlight() {
   laneStart();
   berthHold(F.berth);
   bridgeSit();
-  if (up && up.state === "run") up.pace = 1.5; // still on his way up: he hurries, and the ride's scene starts when he is there
+  if (up && up.state === "run")
+    up.pace = 1.5; // still on his way up: he hurries, and the ride's scene starts when he is there
   else ambRide();
   $("toast").style.display = "none";
 }
@@ -157,7 +180,8 @@ on("lane", d => {
   if (!ambOnRide()) return;
   if (d.st !== "done") return ambRide(d.st);
   ambRide("dark", true);
-  SF.startT = TIME + AMBUSH_DATA.flight.delay;
+  AMBU.callT = TIME + AMBUSH_DATA.flight.call.first;
+  SF.startT = BRG.on ? TIME + AMBUSH_DATA.flight.delay : Infinity;
 });
 // the way out, then the fight you lose: each time they're all down the next wave comes, and after `doom` seconds the big hull fires on you
 function ambFightTick(dt) {
@@ -169,8 +193,7 @@ function ambFightTick(dt) {
   if (shipHull() < shipMax() * F.hurt) ambRide("hurt");
   AMBU.t += dt;
   if (SF.foes.every(e => e.dead)) {
-    const W = SF.on.waves[AMBU.wave++ % SF.on.waves.length];
-    SF.on = { ...SF.on, ships: W.map(s => ({ ...s, at: [SH.x + s.at[0], SH.y + s.at[1], SH.z + s.at[2]] })) };
+    ambWave(SF.on.waves[AMBU.wave++ % SF.on.waves.length], [SH.x, SH.y, SH.z]);
     shipFightArrive();
     toast(F.say.wave, 3);
   }
@@ -473,7 +496,6 @@ on("built", () => {
 // each frame aboard: the last boarder down clears your ship, the last spacer down their deck (no gun in your hands until you
 // have one: the story's kit, 18za)
 function ambTick(dt) {
-  if (AMBU.startAt >= 0) return ambHandover();
   if (AMBU.hold) return ambHoldTick();
   if (MODE !== "walk" || CUT.on || !ENEMIES.length || ENEMIES.some(e => !e.dead)) return;
   if (AMBU.stage === 2 && LEVEL.id === AMBUSH_DATA.ship.level) {
@@ -519,25 +541,8 @@ EVA_DOORS.push({
   f: ambEnterDeck,
   on: () => AMBU.stage === 3 && ES.ship,
 });
-// the intro's end on the dock hands over to the ambush instead of its card: the picture fades, then the boarding scene
-// (AMBU.off: the intro ends on its own card, as it did before; smoke's intro checks use it)
-on("introend", d => {
-  if (AMBU.off) return;
-  d.held = true;
-  AMBU.startAt = TIME;
-});
-// the fade from the dock to the boarding scene
-function ambHandover() {
-  const k = (TIME - AMBU.startAt) / AMBUSH_DATA.dock.fade;
-  introFade(clamp(k, 0, 1));
-  if (k < 1) return;
-  AMBU.startAt = -1;
-  introFade(0);
-  ambushStart();
-}
 on("newgame", () => {
   AMBU.stage = 0;
-  AMBU.startAt = -1;
   AMBU.hold = null;
   Object.assign(AMBU, { endT: -1, fate: null, ended: false });
   ambQuest(false);
@@ -562,9 +567,10 @@ saveable(
     if (AMBU.stage === 3) ambRunnerAt();
   },
 );
-// index.html#ambush (from the dock's end) or #ambush=PART: flight, blast, ship, eva, deck, to try one part on its own
+// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, eva, deck, to try one part on its own
 function ambushTry(part) {
   if (!part) return ambushStart();
+  if (part === "berth") return boardTry();
   INTRO.on = false;
   ambQuest(true);
   emit("story", { at: "aboard" });
