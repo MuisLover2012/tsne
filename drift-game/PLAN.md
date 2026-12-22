@@ -139,7 +139,9 @@ Each layer only uses the ones below it.
       (`hobdoor`, the parts of `barbusy`, `13x-handover`)
     - [x] The fight: their big ship slides over the Concord and hunts you, raiders come past you, you may give up on their call, hits tear parts
       off her, and it catches you with lines while you still steer (`17s-bighull`, `17o-snare`, `ambFightTick`)
-    - [ ] Boarded: their deck round your ship, the man thrown down in front of your hiding place, out of it whenever you like
+    - [x] Boarded: their deck round your ship, the man thrown down in front of your hiding place, out of it whenever you like (`18zd-taken`,
+      `18tb-bodies`, `ambush-blast`)
+    - [ ] The fight as a bullet hell, hard by how you move and not by numbers (thread "Build space flight and combat")
     - [ ] The crossing over their open deck
     - [ ] The sidearm and the side jobs acted out in the world
     - [ ] The hold and the ending flown by you

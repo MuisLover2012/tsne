@@ -64,6 +64,21 @@ let go of something moving (a body shoved away) comes back from where it let go,
 take the ankles and under the arms, and stand up with it hanging limp between them; then walk LEAD, and MATE follows in step.
 Give it at least 1.6 s (the grips take the first 0.3 of D, he is down and held until 0.4 of D, then the lift takes the rest: over 3.6 that is 2.2 s). Both stand to walk: the body hangs between them with the ankles at the lead's hips (`LIMP.feet`, 27) and the shoulders in front of the mate's chest (`LIMP.arms0`, 10 forward and 40 up: lower or nearer and the mate squats to reach). The mate stands `ACT.headRoom` (0.14) past the head, the lead `ACT.footRoom` past the feet; send the mate round the body to its head first, not through it.
 
+### A body that others handle
+
+`ID body POSE [at X Y] [face DIR] [by A B] [over D] [ease fall|hit|inout|linear] [up H]`: blown over, slumped, hauled up, thrown, held down,
+dragged off (`js/18tb-bodies.js`). The body goes whole from the pose it is in to the next one of the table `BODIES`; string them together: `body flung
+over .3 ease hit`, `body splat`, `body sunk ease fall`, `body hauled by c1 c3`, `body pitched up .1`, `body prone ease fall`, `body pinned`. `at`: where the hips come over; `face`: the way the pose
+looks before it is tipped; `by A B`: from then on those two move them (between them, their back to where they go: walk A and B); `up`: how high a throw
+goes. `ID body off over D` gives them their feet back where they are (also for someone who got down on a knee: `kneelon`, `kneelby`).
+- Hands of others hold on with `touch` as always (`c1 touch right man.shoulderR grip`); their own hands reach with `touch` too.
+- Give each move the time a real one takes: a fall 0.4 to 0.6 s (`ease fall`), a haul to the feet 1 s, a throw 0.5 s, a body dragged 1.2 cells a second.
+- Someone new to be handled needs no new code; a new pose is one row (the trunk's two directions, then arms and legs as numbers).
+- Look at it from where the player stands, not only in the free camera, and run the clipping check: two people on one body clip first at the knees.
+
+`ID pose hush` puts a finger to their lips (a hand to the mask for a masked one). `pose crouch` next to someone or something on the floor goes down on
+one knee. A `drop` by someone who lies on the floor starts from under them.
+
 ### Feeling and reacting
 
 | you want | cue |

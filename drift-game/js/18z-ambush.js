@@ -1,10 +1,10 @@
 // ===== the ambush: what comes after the intro, from the dock to the fight aboard their ship =====
 // The intro ends on the dock, and you walk him to your ship and aboard (18zc). Then, in order (AMBU.stage):
 // 1 aboard with the man (he walks up to the bridge with you), the helm casts off, and the flight for the Concord: ships with
-//   no lane lights, a fight you can't win (waves without end, then the big hull's guns); when the runner dies you're back in
-//   her cockpit at the helm as the hit comes: thrown behind the low wall, held there crouched while they take him (all in
-//   first person: the people act in life scenes, content/life/ambush.js; no cutscenes)
-// 2 aboard your dead runner, behind the cockpit's low wall: take your sidearm from the footlocker, clear the boarders left aboard
+//   no lane lights, a fight you can't win (waves without end, then the big hull's guns); when the runner dies their ship catches her
+//   (17o) and they board her on its deck, with you in your seat, then in the gear closet (18zd). The people act in life scenes
+//   (content/life/ambush.js); no cutscenes, the controls stay yours
+// 2 aboard your dead runner, out of the closet: take your sidearm from the footlocker, clear the boarders left aboard
 // 3 out of her lock on a spacewalk, past their suits on the hull, to their airlock (an EVA_DOORS hatch, 17-eva)
 // 4 aboard their ship (the demo deck's hull), past their crew to the hold and the choice that ends it (18zb). Words, places, fights: content/ambush.js.
 // index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|eva|deck one part.

@@ -1,10 +1,10 @@
 // ===== the ambush's people, acting round you in first person (life scenes, LIFE.md; the flow is js/18z-ambush.js, 18zc-boarding.js) =====
 // No cutscenes: you are the one standing there. berth: he comes into the hall behind you, looks at your ship from the balcony, follows
-// you down to her hatch and steps in after you. aboard: out of her lock and up to the helm. ride: he stands at your shoulder while you wake her, fly her out and burn for the Concord (its gates are opened by what you
-// do: 18z). snare: she is hit for the last time and their big ship hauls her in, red light, sparks, he holds on to the glass; yield: you did as
-// they asked, and it takes her as she is. blast: the ship is crippled and red, the hit throws him down in the lane in front of your hiding place, the boarders cut in, take
-// the package and carry him out between two through the doors, one sweeps the helm with a torch, and four stay to strip her (they
-// end on the guards' spots of content/ambush.js, which spawns them when this scene ends). Everyone keeps to the walkway (y 5.9 to 7.1).
+// you down to her hatch and steps in after you. aboard: out of her lock and up to the helm. ride: he stands at your shoulder while you wake
+// her, fly her out and burn for the Concord (its gates are opened by what you do: 18z). snare: she is hit for the last time and their big ship
+// hauls her in, red light, sparks, he holds on to the glass; yield: you did as they asked, and it takes her as she is. blast: they board her
+// (18zd), and four of them stay to strip her, ending on the guards' spots of content/ambush.js, which spawns them when this scene ends.
+// Everyone keeps to the walkway (y 5.9 to 7.1).
 const AMBUSH_MAN = `look "{'suit':14,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}"`;
 // the boarders who stay are the guards of content/ambush.js, in the same clothes
 const AMBUSH_G = LEVELS["runner-boarded"].setups[0].foes.map(f => `look "${JSON.stringify(f.wear).replace(/"/g, "'")}"`);
