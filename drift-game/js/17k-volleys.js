@@ -4,13 +4,14 @@
 // the rest (turrets, pods) any way it points. "charge" guns glow and hum for a moment first, so you can read them.
 // A fight's danger (e.danger: 1, more on later fights) adds bolts and shortens the waits. Bolts are SLUGS (17a): they
 // glow as orbs you can read at any range, each pattern its own colour; a few have a tick of their own (homing, flak
-// that bursts, mines that drift). Only your runner's middle is hit (SHIP.core) and a hit takes one plate (17c shipHit); after it
-// the next ones pass through you for a moment (SHIP.mercy). Close passes are grazes (17i). A quick boost timed into any of it is
+// that bursts, mines that drift). Only your runner's middle is hit (SHIP.core) and a hit takes one plate (17w shipHit); after it
+// the next ones pass through you for a moment (SHIP.mercy). Close passes are grazes (17i). A roll timed into any of it is
 // a perfect boost (17i, 15j).
 const VOLLEY = {
   far: 260, // orbs drawn out to here
   range: 190, // a gun's reach unless it says
-  near: 28, // no gun fires closer than this: a bolt you had no time to see is not a dodge
+  near: 5, // no gun fires closer than this: a bolt you had no time to see is not a dodge
+  blind: 0.45, // a ship outside your view fires this much slower, and nothing heavy
   heavies: 2, // most ships winding up or firing a heavy pattern at once, so you can read what comes
   fanWind: 0.25, // a fan is a light attack: a short flash, then its bursts
   // the heavy ones: [seconds winding up (a gun's own `charge` first), seconds open after it]
@@ -23,8 +24,9 @@ const VOLLEY = {
     mines: [0.5, 0.9],
     flak: [0.6, 1],
     homing: [0.7, 1.2],
+    salvo: [0.9, 1.4],
   },
-  tempo: 1.35, // every gun's cooldown runs this much faster than its type says: there is always something to weave through
+  tempo: 1.7, // every gun's cooldown runs this much faster than its type says: there is always something to weave through
   rgb: {
     fan: [255, 80, 70],
     ring: [255, 70, 190],
@@ -34,6 +36,7 @@ const VOLLEY = {
     mine: [150, 255, 120],
     flak: [255, 230, 90],
     homing: [210, 120, 255],
+    salvo: [255, 90, 70],
   },
 };
 // one bolt from a ship at m along dir at speed; o: what else it carries (dmg, rgb, life, tick)
@@ -53,6 +56,7 @@ function boltFrom(m, dir, speed, o = {}) {
     rgb: o.rgb || VOLLEY.rgb.fan,
     orb: true,
     hit: slugHitsYou,
+    by: VOLLEY.by, // the ship that fired it (17w)
   };
   if (o.tick) s.tick = o.tick;
   SLUGS.push(s);
@@ -68,6 +72,8 @@ function aimFrame(m, speed, lead = 0.9) {
 // a direction c and s radians off aim, along a and b
 const offAim = (aim, a, b, c, s) =>
   norm3([aim[0] + a[0] * c + b[0] * s, aim[1] + a[1] * c + b[1] * s, aim[2] + a[2] * c + b[2] * s]);
+// a ship under half its hull fights harder: wider fans, sooner
+const enraged = e => e.hull < e.max * 0.5;
 // how many bolts at this danger
 const dense = (e, n) => Math.max(1, Math.round(n * (1 + ((e.danger || 1) - 1) * 0.6)));
 // where a gun fires from: its turret (swung by 17g poseShips), else the nose
@@ -81,13 +87,13 @@ function gunMuzzle(e, g) {
 
 // the patterns: each fires once (fire), or runs a while after it starts (run: called every frame until it's done)
 const PATTERNS = {
-  // n bolts side by side across your path, wider once it's locked on you (n2); a burst fires it several times
+  // n bolts side by side across your path, wider once it is under half its hull (n2); a burst fires it several times
   fan: {
     fire(e, g, m) {
-      const n = dense(e, e.lockOn >= 1 && g.n2 ? g.n2 : g.n),
+      const n = dense(e, enraged(e) && g.n2 ? g.n2 : g.n),
         sp = g.speed || SHIP.bolt,
         [aim0] = aimFrame(m, sp, 0.95),
-        miss = (0.01 + (1 - e.lockOn) * 0.035) * (1.2 - e.skill * 0.4), // true enough that holding your line gets you hit
+        miss = 0.02 * (1.2 - e.skill * 0.4), // true enough that holding your line gets you hit
         aim = norm3(aim0.map(v => v + (Math.random() - 0.5) * miss)),
         side = norm3(cross3(aim, e.B.u));
       for (let i = 0; i < n; i++) {
@@ -200,6 +206,17 @@ const PATTERNS = {
       }
     },
   },
+  // seekers let go side by side: they chase you for seconds, and lose you if you roll through them
+  salvo: {
+    fire(e, g) {
+      for (let k = 0; k < g.n; k++) {
+        const s = newSeeker(toWorld([e.x, e.y, e.z], e.B, [0, (k - (g.n - 1) / 2) * 1.5, 0.8]), e, SH, false);
+        s.dmg = SHIP.salvoDmg;
+        SF.seekers.push(s);
+      }
+      sfx("alert", 0.6);
+    },
+  },
   // slow orbs that turn after you for a few seconds
   homing: {
     fire(e, g, m) {
@@ -258,7 +275,8 @@ function homeTick(s, dt) {
 
 // one frame of a ship's guns: each counts down; when one's ready and you're in reach, it charges (if it does) and fires
 function gunsTick(e, dt, d, off) {
-  if (e.stagT > 0 || e.cold || e.hold > TIME) return void (e.gunRun = null); // (hold: it waits for your answer, 18z)
+  VOLLEY.by = e;
+  if (e.stagT > 0 || e.hold > TIME) return void (e.gunRun = null); // (hold: it waits for your answer, 18z)
   const me = [SH.x, SH.y, SH.z];
   // a pattern running (a sweep, spiral or lance) or charging holds the ship's other guns
   if (e.gunRun) {
@@ -286,11 +304,14 @@ function gunsTick(e, dt, d, off) {
   }
   if (e.openT > 0) return;
   e.gt = e.gt || e.guns.map(g => g.cd[0] * (0.5 + Math.random()));
-  const seen = clearLine([e.x, e.y, e.z], me);
+  const seen = clearLine([e.x, e.y, e.z], me),
+    inSight = dot3(norm3([e.x - SH.x, e.y - SH.y, e.z - SH.z]), (SH.A || SH.B).f) > 0.3;
   for (let i = 0; i < e.guns.length; i++) {
     const g = e.guns[i];
-    e.gt[i] -= dt * VOLLEY.tempo * (e.danger || 1) * (g.locked && e.lockOn >= 1 ? 1.6 : 1);
+    e.gt[i] -=
+      dt * VOLLEY.tempo * (e.danger || 1) * (g.locked && enraged(e) ? 1.4 : 1) * bigFound() * (inSight ? 1 : VOLLEY.blind);
     if (e.gt[i] > 0 || d > (g.range || VOLLEY.range) || d < VOLLEY.near || !seen || (g.nose && off > SHIP.enemyCone)) continue;
+    if (VOLLEY.heavy[g.p] && !inSight) continue; // nothing big from where you can't see it
     if (VOLLEY.heavy[g.p] && SF.foes.filter(f => f.gunRun && !f.dead).length >= VOLLEY.heavies) continue; // others are at it
     e.gt[i] = g.cd[0] + Math.random() * (g.cd[1] - g.cd[0]);
     const P = PATTERNS[g.p];

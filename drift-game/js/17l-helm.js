@@ -97,7 +97,7 @@ function helmSway(dt) {
 function cockpitDraw() {
   helmSway(FDT);
   const L = HELM.lit - (SH.kick > 0 ? SH.kick * 2 : 0), // the guns' flash lights the frame
-    hot = SF.foes.some(e => !e.dead && e.lockOn > 0.5);
+    hot = SF.foes.some(e => !e.dead && !!e.gunRun);
   helmGlass();
   // the roof panel overhead and its two lamps
   helmPoly(

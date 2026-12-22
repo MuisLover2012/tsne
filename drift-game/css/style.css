@@ -1335,3 +1335,6 @@ body #compass { transform: scale(calc(1 + (var(--tS) - 1) * 0.6)); transform-ori
 #shipBoss .st { height: 2px; margin-top: 3px; }
 #shipBoss i { display: block; height: 100%; background: #d8564c; transition: width 0.2s; }
 #shipBoss .st i { background: #f2d16b; }
+
+/* a hit at the helm: red from the side it came from (js/17w-impact.js) */
+#shipHurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; }

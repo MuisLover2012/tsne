@@ -2738,12 +2738,11 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       SH.en = STRAIN.en;
       SH.evCd = 0;
       dodgeShip(1);
-      const rolls = !!SH.roll && SH.evT === DUEL.roll.safe[0] && SH.en === STRAIN.en - STRAIN.dodge;
-      SH.tgt = { x: SH.x + SH.B.f[0] * 50, y: SH.y + SH.B.f[1] * 50, z: SH.z + SH.B.f[2] * 50, B: SH.B, vx: 0, vy: 0, vz: 0 };
-      rDown = true;
-      for (let i = 0; i < 200; i++) lockTick(1 / 60);
-      rDown = false;
-      const noLock = SH.lock === 0,
+      const rolls = !!SH.roll && SH.evT === FLY.roll.safe[0] && SH.en === STRAIN.en - STRAIN.dodge;
+      SF.foes = [{ x: SH.x + SH.B.f[0] * 50, y: SH.y + SH.B.f[1] * 50, z: SH.z + SH.B.f[2] * 50, B: SH.B, vx: 0, vy: 0, vz: 0 }];
+      SH.focus = true;
+      for (let i = 0; i < 200; i++) targetTick(1 / 60);
+      const noLock = lockedOn() === SF.foes[0] && SH.lock === 0, // (locked on, as anyone can; no missile lock)
         ch = SHIP_ST.chaff;
       dropChaff(SH, true);
       const noChaff = SHIP_ST.chaff === ch,
@@ -2754,7 +2753,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return { rolls, noLock, noChaff, inTree };
     });
     check(
-      "Pilot tree: you can roll from the start; no lock or chaff until learned",
+      "Pilot tree: you can roll from the start; no missile lock or chaff until learned",
       Object.values(pilot0).every(Boolean),
       pilot0,
     );
@@ -2789,8 +2788,8 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
           vx: SH.vx,
           vy: SH.vy,
           vz: SH.vz,
-          jinkCd: 9,
-          cd: 9,
+          rollCd: 9,
+          evT: 0,
         });
       put();
       SH.tgt = e;
@@ -2810,7 +2809,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       shipHit([0.6, 0.5, 0.4], 6);
       const breach = SHIP_ST.spots.length === 1 && shipHull() === SHIP.max - 2 * plateHull(); // a hit is a plate, however hard
       SF.foes.forEach(f => (f.dead = true));
-      Object.assign(SH, { x: SHIP.dock[0], y: SHIP.dock[1], z: SHIP.dock[2], vx: 0, vy: 0, vz: 0 });
+      Object.assign(SH, { x: SHIP.dock[0], y: SHIP.dock[1], z: SHIP.dock[2], vx: 0, vy: 0, vz: 0, holdT: 0 });
       run(0.1, () => (SH.thr = 0));
       const canDock = !!promptCB;
       promptCB && promptCB();
@@ -2885,67 +2884,171 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       Object.values(brd).every(Boolean),
       brd,
     );
-    // locks both ways: a cutter with you in its nose builds a lock and fires tight; your dodge knocks it back and your
-    // chaff wipes it; holding LT on a cutter in your cone builds yours; and the cutter fights it (turns, dodges, chaff)
-    const lks = await ev(() => {
-      const step = (sec, fn) => {
-        for (let i = 0; i < sec * 60; i++) {
-          if (i % 60 === 59 && window.gc) gc(); // native canvas memory grows unseen by the collector: collect each second
-          TIME += 1 / 60;
-          FDT = 1 / 60;
-          fn && fn();
-          MODES[MODE].upd(1 / 60);
-        }
-      };
+    // twin sticks in space (17u) and ships that fly by the same rules (17v): she goes any way in the view and stops when you let go, the
+    // stick turns the view right round in a second, locking on finds a ship behind you and a slide becomes a circle, a flick picks the
+    // next; an enemy comes to its distance, keeps its nose on you, comes back into view and rolls out of fire; a missile lock builds, chaff
+    // clears the bolts round you
+    const fly = await ev(() => {
       resetRoom();
+      SF.try = "cutter-raid";
+      SF.done = {};
       SHIP_ST.chaff = 6;
       CUR.things.find(t => t.n === "Runner's helm").f();
-      step(SHIP_FIGHTS["cutter-raid"].delay + 0.2);
-      const e = SF.foes[0];
-      SF.foes.forEach(f => f !== e && (f.wait = 99));
-      // it sits 60 m ahead of you, nose on you
-      const put = () => {
-        Object.assign(e, { x: SH.x + SH.B.f[0] * 60, y: SH.y + SH.B.f[1] * 60, z: SH.z + SH.B.f[2] * 60, vx: 0, vy: 0, vz: 0 });
-        e.B = squareUp({ f: SH.B.f.map(v => -v), u: [0, 0, 1], r: [0, 0, 0] });
-      };
-      let peak = 0;
-      keys.KeyW = true; // engines lit: a cold runner is slower to lock
-      for (let i = 0; i < 300; i++) step(1 / 60, () => (put(), (e.cd = 9), (peak = Math.max(peak, e.lockOn)))); // guns quiet: only the lock
-      keys.KeyW = false;
-      const enemyLocks = peak >= 1;
-      e.lockOn = 1;
-      SH.evCd = 0;
-      SH.en = STRAIN.en; // fresh
-      dodgeShip(1);
-      const dodged = e.lockOn <= 1 - SHIP.dodgeBreak + 0.01 && SH.evT > 0;
-      e.lockOn = 1;
-      dropChaff(SH, true);
-      const chaffed = e.lockOn === 0;
-      // your lock: build it on a cutter that holds still (skill 0: it doesn't fight it)
-      e.skill = 0;
-      SH.tgt = e;
-      SH.lock = 0;
-      rDown = true;
-      step(SHIP.lockT * 1.6, () => (put(), (SH.vx = SH.vy = SH.vz = 0)));
-      const youLock = SH.lock >= 1;
-      // a skilled one shakes it
-      e.skill = 1;
-      e.chaff = 3;
-      let shook = false;
-      // (its decision to shake is a roll each moment: give it up to 20 s, so no one roll fails the check)
-      for (let k = 0; k < 5 && !shook; k++)
-        step(4, () => {
-          SH.vx = SH.vy = SH.vz = 0;
-          if (e.mode === "shake" || e.mode === "strafe" || e.chaff < 3) shook = true;
+      const r = {},
+        go = (sec, fn) => {
+          for (let i = 0; i < sec * 60; i++) ((TIME += 1 / 60), (FDT = 1 / 60), fn && fn(), updFlight(1 / 60));
+        },
+        pad = (mx, my, lx = 0, ly = 0) => (PAD.ship = { mx, my, lx, ly }),
+        along = v => dot3([SH.vx, SH.vy, SH.vz], v),
+        off = e => offNose(posOf(SH), SH.B, posOf(e)).off;
+      SF.startT = 1e9;
+      Object.assign(SH, { x: -400, y: 300, z: 200, vx: 0, vy: 0, vz: 0 });
+      SH.B = basis3(0, 0);
+      pad(1, 0);
+      go(0.5);
+      r.side = along(SH.A.r) > SHIP.cruise * 0.9;
+      pad(-1, 0);
+      go(0.5);
+      r.flips = along(SH.A.r) < -SHIP.cruise * 0.85;
+      pad(0, 0);
+      go(1.4);
+      r.stops = Math.hypot(SH.vx, SH.vy, SH.vz) < 2;
+      const f0 = SH.B.f.slice();
+      pad(0, 0, 1);
+      go(1.05);
+      r.round = dot3(f0, SH.B.f) < -0.9;
+      pad(0, 0);
+      go(0.3);
+      // one ship behind you, one beside it
+      SF.startT = TIME;
+      go(0.05);
+      const [a, b, c] = SF.foes;
+      c.dead = true;
+      SH.focus = false;
+      const place = (e, f, s) =>
+        Object.assign(e, {
+          x: SH.x + SH.B.f[0] * f + SH.B.r[0] * s,
+          y: SH.y + SH.B.f[1] * f + SH.B.r[1] * s,
+          z: SH.z,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          hold: TIME + 99,
         });
-      rDown = false;
+      place(a, -40, 0);
+      place(b, -30, 30);
+      const A = [posOf(a), posOf(b)],
+        still = () => [a, b].forEach((e, i) => ([e.x, e.y, e.z] = A[i]));
+      go(0.1, still);
+      toggleFocus();
+      SH.tgt = a;
+      go(0.8, still);
+      r.finds = off(a) < 0.1;
+      pad(1, 0);
+      let d0 = Math.hypot(a.x - SH.x, a.y - SH.y, a.z - SH.z);
+      const from = SH.B.f.slice();
+      go(1.2, still);
+      r.circles = off(a) < 0.18 && dot3(from, SH.B.f) < 0.8 && Math.abs(Math.hypot(a.x - SH.x, a.y - SH.y, a.z - SH.z) - d0) < 9;
+      pad(0, 0, 1);
+      go(0.1, still);
+      pad(0, 0);
+      r.next = SH.tgt === b;
+      go(SHIP.lockT + 0.8, still);
+      r.missile = SH.lock >= 1;
+      // the enemy: from far behind, it closes to its distance, nose on you, and comes round into view
+      b.dead = true;
+      SH.tgt = null;
+      SH.focus = false;
+      Object.assign(a, { srole: "push", stagT: 0, openT: 0 });
+      place(a, -140, 0);
+      go(7);
+      const d = Math.hypot(a.x - SH.x, a.y - SH.y, a.z - SH.z);
+      r.closes = d > 15 && d < 50;
+      r.faces = offNose(posOf(a), a.B, posOf(SH)).off < 0.35;
+      r.inView = offNose(posOf(SH), SH.A, posOf(a)).off < 1.1;
+      a.skill = 2; // (sure to see it)
+      a.rollCd = 0;
+      const to = norm3([a.x - SH.x, a.y - SH.y, a.z - SH.z]);
+      yourSlug([a.x - to[0] * 30, a.y - to[1] * 30, a.z - to[2] * 30], to, SHIP.slug);
+      go(0.05);
+      r.rolls = !!a.roll && a.evT > 0;
+      const h = a.hull;
+      go(0.3);
+      r.through = a.hull === h;
+      boltFrom([SH.x + 20, SH.y, SH.z], [0, 0, 1], 1);
+      dropChaff(SH, true);
+      r.blank = !SLUGS.some(s => !s.mine);
+      PAD.ship = null;
+      SF.try = null;
       endFlight();
-      return { enemyLocks, dodged, chaffed, youLock, shook };
+      return r;
     });
     check(
-      "locks: a cutter locks you, a dodge knocks it back, chaff wipes it, you lock it, it fights your lock",
-      Object.values(lks).every(Boolean),
-      lks,
+      "flying: any way in the view and quick to stop, right round in a second, lock on behind you, circle, flick; enemies close in, face you, roll through fire",
+      Object.values(fly).every(Boolean),
+      fly,
+    );
+    // impact (17w): a round shoves and knocks a ship, a breaker does more and holds the fight still; a hit on you throws you away from it,
+    // holds the fight, shows its side and whose it was, and breaks a plate off under her
+    const impact = await ev(() => {
+      resetRoom();
+      SF.try = "cutter-raid";
+      SF.done = {};
+      SHIP_ST.spots = [];
+      CUR.things.find(t => t.n === "Runner's helm").f();
+      SF.startT = TIME;
+      const r = {},
+        go = (sec, fn) => {
+          for (let i = 0; i < sec * 60; i++) ((TIME += 1 / 60), (FDT = 1 / 60), fn && fn(), updFlight(1 / 60));
+        };
+      go(0.05);
+      const e = SF.foes[0];
+      for (const f of SF.foes) f === e || (f.dead = true);
+      Object.assign(SH, { x: -400, y: 300, z: 200, vx: 0, vy: 0, vz: 0, holdT: 0, mercyT: 0, evT: 0 });
+      Object.assign(e, { x: -370, y: 300, z: 200, vx: 0, vy: 0, vz: 0, evT: 0, hold: TIME + 99 });
+      const strike = heavy => {
+        const s = { x: e.x - 6, y: e.y, z: e.z, dmg: heavy ? FLY.breaker.dmg : SHIP.slugDmg, heavy },
+          h = e.hull,
+          v = e.vx;
+        SH.holdT = 0;
+        slugHitsCutter(s, [1, 0, 0], 12);
+        return { dmg: h - e.hull, push: e.vx - v, hold: SH.holdT, knock: e.knock ? e.knock.k : 0 };
+      };
+      const a = strike(false),
+        b = strike(true);
+      r.round = a.dmg > 0 && a.push > 0 && a.knock > 0 && a.hold === 0;
+      r.breaker = b.dmg > a.dmg * 3 && b.push > a.push * 3 && b.hold > 0;
+      SH.holdT = 0;
+      rDown = true;
+      SH.en = STRAIN.en;
+      go(FLY.breaker.wind + 0.1);
+      rDown = false;
+      r.fires = SLUGS.some(s => s.heavy) && SH.brkCd > 0;
+      SH.vx = SH.vy = SH.vz = 0;
+      SH.mercyT = SH.evT = SH.holdT = 0;
+      slugHitsYou({ x: SH.x + 4, y: SH.y, z: SH.z, by: e }, [-1, 0, 0], 8);
+      r.thrown = SH.vx < -IMPACT.you.push * 0.9;
+      r.holds = SH.holdT > 0;
+      const x0 = SH.x;
+      updFlight(1 / 60);
+      r.frozen = SH.x === x0;
+      r.side = SH.hurts.length === 1 && SH.hurts[0].d[0] > 0.9;
+      r.whose = e.gotT === TIME;
+      r.plate = SH.plateT === TIME && platesLeft() === SHIP.plates - 1;
+      go(1.5);
+      r.yours = Math.hypot(SH.vx, SH.vy, SH.vz) < 6; // and she is yours again
+      boltFrom([SH.x - SH.A.f[0] * 20, SH.y - SH.A.f[1] * 20, SH.z - SH.A.f[2] * 20], SH.A.f, SHIP.bolt);
+      threatTick();
+      r.warns = SLUGS.some(s => s.hot) && SH.threats.length === 1;
+      endFlight();
+      SF.try = null;
+      SHIP_ST.spots = [];
+      return r;
+    });
+    check(
+      "impact: rounds shove, a breaker holds the fight still; a hit throws you, shows its side, its owner and the plate it took; bolts from behind warn",
+      Object.values(impact).every(Boolean),
+      impact,
     );
     // hard fights (17i) and the space round you (17g, 17h): boosting burns energy and running dry chokes it; dodges cost
     // energy; enough hits stagger a cutter, which then takes more damage; a rock between you blocks a lock; a kill
@@ -2980,11 +3083,9 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
         skill: 0,
         wait: 0,
         mode: "attack",
-        jx: [0, 0, 0],
-        lockOn: 0,
         flash: 0,
         chaff: 0,
-        seekers: 0,
+        stagMax: 100,
       };
       SF.foes = [e];
       for (let i = 0; i < 12; i++) hurtCutter(e, 8, [e.x, e.y, e.z]);
@@ -3003,7 +3104,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return { dry, noDodge, staggered, worse, blocked, pieces, noPlanet };
     });
     check(
-      "hard fights: boost runs dry, dodges need energy, hits stagger a cutter, rocks block locks, kills leave pieces, no planet",
+      "hard fights: boost runs dry, dodges need energy, hits stagger a cutter, rocks block their sight, kills leave pieces, no planet",
       Object.values(hard).every(Boolean),
       hard,
     );
@@ -3029,6 +3130,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       for (let i = 0; i < 8; i++) ((TIME += 1 / 60), updFlight(1 / 60)); // (the roll picks up speed over a few frames)
       const r = SH.B.r,
         left = (SH.vx - v0[0]) * r[0] + (SH.vy - v0[1]) * r[1] + (SH.vz - v0[2]) * r[2] < -10;
+      SH.boostOn = false;
       press(10);
       const boostOn = SH.boostOn === true;
       SH.boostOn = false;
@@ -3053,7 +3155,6 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
         vz: 0,
         B: basis3(0, 0),
         flash: 0,
-        lockOn: 0,
         skill: 0.5,
       };
       const m = [e.x, e.y, e.z],
@@ -3107,13 +3208,13 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
         go = n => {
           for (let i = 0; i < n; i++) ((TIME += 1 / 60), updFlight(1 / 60));
         };
-      Object.assign(SH, { x: SHIP.dock[0] - 400, y: 300, z: 200, vx: 0, vy: 0, vz: 0 }); // (clear of the station and the rocks)
+      Object.assign(SH, { x: SHIP.dock[0] - 400, y: 300, z: 200, vx: 0, vy: 0, vz: 0, holdT: 0, stunT: 0 }); // (clear of the station and the rocks)
       keys.KeyD = true;
       go(24);
-      r.slides = across() > SHIP.slide[0] * 0.8;
+      r.slides = across() > SHIP.cruise * 0.8;
       keys.KeyD = false;
-      go(24);
-      r.stops = Math.abs(across()) < SHIP.slide[0] * 0.2;
+      go(50);
+      r.stops = Math.abs(across()) < SHIP.cruise * 0.2;
       endFlight();
       SF.try = null;
       SHIP_ST.spots = [];
@@ -3124,7 +3225,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       Object.values(weave).every(Boolean),
       weave,
     );
-    // the duel (17t): a roll hops her aside and nothing hits her in most of it, focus turns her to the target until your own hand steers,
+    // the duel (17t): a roll hops her aside and nothing hits her in most of it, a lock turns her to the target,
     // a patch mends plates, a heavy attack winds up first and leaves the ship open after it, taking more
     const duel = await ev(() => {
       resetRoom();
@@ -3146,12 +3247,8 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       };
       Object.assign(SH, { x: -400, y: 300, z: 200, vx: 0, vy: 0, vz: 0, en: STRAIN.en, evCd: 0, roll: null });
       SH.B = basis3(0, 0);
-      go(2, put);
-      r.focus = offNose([SH.x, SH.y, SH.z], SH.B, [e.x, e.y, e.z]).off < 0.12;
-      PAD.ship = { mx: 0, my: 0, lx: 1, ly: 0 };
-      go(0.6, put);
-      r.yourHand = offNose([SH.x, SH.y, SH.z], SH.B, [e.x, e.y, e.z]).off > 0.4;
-      PAD.ship = null;
+      go(1, put);
+      r.lock = offNose([SH.x, SH.y, SH.z], SH.B, [e.x, e.y, e.z]).off < 0.12;
       SH.focus = false;
       go(0.8, put); // (her turn settles)
       const at = [SH.x, SH.y, SH.z],
@@ -3168,7 +3265,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       go(0.5, put);
       r.safeEnds = !(SH.evT > 0);
       shipHit(null, SHIP.hitDmg);
-      go(0.1, put);
+      go(0.3, put);
       patchStart();
       go(DUEL.patch.time + 0.1, put);
       r.patch = platesLeft() === SHIP.plates && SH.patches === DUEL.patch.n - 1;
@@ -3192,7 +3289,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return r;
     });
     check(
-      "the duel: focus, a safe roll, patches; a heavy attack winds up, fires and leaves an opening",
+      "the duel: a lock, a safe roll, patches; a heavy attack winds up, fires and leaves an opening",
       Object.values(duel).every(Boolean),
       duel,
     );
@@ -3313,7 +3410,6 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
           vz: 0,
           B: basis3(0, 0),
           flash: 0,
-          lockOn: 1,
           skill: 0.5,
           turA: 0,
         };
@@ -3399,8 +3495,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       CUR.things.find(t => t.n === "Runner's helm").f();
       step(3, () => (keys.KeyW = true));
       keys.KeyW = false;
-      step(5, () => (keys.KeyS = true));
-      keys.KeyS = false;
+      step(3); // (let go: she glides to a stop)
       const at = [SH.x, SH.y, SH.z];
       const offered = promptCB === standUp;
       offered && promptCB();
@@ -5261,7 +5356,7 @@ hide people
       hh.brawl && hh.hit && hh.dace && hh.gaveUp && hh.saro,
       hh,
     );
-    // ---- ship wings (13o): each cutter gets a job by temper, the reckless break late ----
+    // ---- ship wings (13o): each cutter gets a job by temper, and a distance to keep with it (17v) ----
     const wing = await ev(() => {
       const foes = [
         { temper: "reckless", rank: 0.3 },
@@ -5269,9 +5364,9 @@ hide people
         { temper: "timid", rank: 0.8 },
       ];
       wingRoles(foes);
-      return { roles: foes.map(e => e.srole), late: shipBreak(foes[0]) < shipBreak(foes[1]) };
+      return { roles: foes.map(e => e.srole), off: WING.hold.push < WING.hold.hang };
     });
-    check("ship wings: push, flank and stand off by temper", wing.roles.join() === "push,flank,hang" && wing.late, wing);
+    check("ship wings: push, flank and stand off by temper", wing.roles.join() === "push,flank,hang" && wing.off, wing);
 
     // ---- mumble speech (02c): a sound per vowel group, punctuation sets the tune, the line types out in step ----
     const mum = await ev(() => {

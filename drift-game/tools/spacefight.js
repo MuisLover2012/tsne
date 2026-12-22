@@ -59,9 +59,7 @@ const duel = ([id, weave]) => {
   const t = run(180, tt => {
     if (MODE !== "ship" || lost() || won()) return false;
     if (weave) return botWeave(tt, state);
-    state.dodgeCd = 1;
     botFlight(tt, state);
-    PAD.ship.mx = 0;
   });
   return {
     bot: weave ? "weaves" : "straight",

@@ -10,7 +10,7 @@ const SPFX = {
   chunkSpeed: 9, // how fast pieces leave the blast
   dust: 80, // motes round you
   dustBox: 46, // the size of the box of space they fill round the camera (they wrap round in it)
-  kick: 0.06, // your guns' kick on the view
+  kick: 0.13, // your guns' kick on the view
 };
 let WRECKS = [],
   FLASH3 = [];
@@ -186,9 +186,9 @@ function poseShips(dt) {
   SH.podA = (SH.podA || 0) + (pod - (SH.podA || 0)) * ek;
   for (const e of SF.foes) {
     if (e.dead) continue;
-    // a cutter's blades lie flat as it comes at you and fold up when it runs or breaks off; a jink flicks them
+    // a cutter's blades lie flat as it comes at you and fold up when it runs or breaks off; a roll flicks them
     const blade = e.hulk ? 0.6 : e.mode === "attack" ? 0 : 0.45;
-    e.bladeA = (e.bladeA || 0) + (blade + Math.hypot(...e.jx) * 0.01 - (e.bladeA || 0)) * ek;
+    e.bladeA = (e.bladeA || 0) + (blade + (e.roll ? 0.4 : 0) - (e.bladeA || 0)) * ek;
     // a reaver's turret turns toward you
     const to = [SH.x - e.x, SH.y - e.y, SH.z - e.z],
       want = Math.atan2(dot3(to, e.B.r), dot3(to, e.B.f));

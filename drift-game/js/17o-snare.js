@@ -72,7 +72,7 @@ function snareStart(done, gentle = false) {
   SH.boost = SH.boostOn = false;
   SH.tgt = null;
   SH.lock = 0;
-  for (const e of SF.foes) ((e.lockOn = 0), (e.pass = null));
+  for (const e of SF.foes) e.pass = null;
   setPrompt(null);
   $("toast").style.display = "none";
   sfx("alert", 0.6);

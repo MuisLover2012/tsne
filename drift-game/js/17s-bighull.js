@@ -229,7 +229,7 @@ function bigFlak() {
   FLASH3.push({ x: a[0], y: a[1], z: a[2], l: 0.16, max: 0.16, r: 60, c: [255, 190, 110] });
   shipBoom(SH.x + SH.vx * 0.3 + r(), SH.y + SH.vy * 0.3 + r(), SH.z + r() * 0.6, [SH.vx, SH.vy, SH.vz], false);
 }
-// how fast ships lock on you: quicker while a searchlight holds you (17c enemyLockTick)
+// how fast ships fire at you: quicker while a searchlight holds you (17k gunsTick)
 const bigFound = () => (BIG.on && BIG.st === "hunt" ? 1 + (BIGS.found - 1) * BIG.onYou : 1);
 
 // ---- it is solid ----

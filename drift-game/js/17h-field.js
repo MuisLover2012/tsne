@@ -207,9 +207,11 @@ function fieldHit(s, d, step) {
   }
   return false;
 }
-// a cutter's heading bent away from a rock in its way ahead
+// the way a ship wants to go, bent away from a rock in it
 function steerClear(e, want) {
-  const f = e.B.f;
+  const n = Math.hypot(...want);
+  if (n < 0.05) return want;
+  const f = want.map(v => v / n);
   for (const o of fieldSolids()) {
     const p = o.p,
       to = [p[0] - e.x, p[1] - e.y, p[2] - e.z],

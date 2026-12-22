@@ -559,7 +559,7 @@ const TREES = [
     stats: ["ref", "foc"],
     ship: true, // not a stat's main tree: the one tree for flying
     look: { hue: 190 },
-    d: "Flying your runner in a fight: locks, quick boosts, seekers, chaff, and the perfect boost.",
+    d: "Flying your runner in a fight: seekers, quicker rolls, chaff, and the perfect boost.",
     k: [
       {
         id: "burner",
@@ -572,14 +572,14 @@ const TREES = [
       {
         id: "shiplock",
         how: {
-          keys: "Hold the right mouse button with a ship in your sights.",
-          pad: "Hold LT with a ship in your sights.",
+          keys: "Works by itself on the ship you are locked on to (X).",
+          pad: "Works by itself on the ship you are locked on to (right stick click).",
         },
         n: "Target lock",
         up: "burner",
         max: 1,
         per: { shipLock: { add: 1 } },
-        d: "Lock on to a ship by holding it in your sights. The cannon swings onto the lead as the lock builds, so your rounds find it.",
+        d: "Stay locked on to a ship and a missile lock builds on it. Seekers need one.",
       },
       {
         id: "seekers",
@@ -597,11 +597,11 @@ const TREES = [
         up: "shiplock",
         max: 1,
         per: { lockedOnRate: { mul: 0.7 } },
-        d: "Ships take 30% longer to lock on to you.",
+        d: "Seekers fired at you turn 30% slower.",
       },
       {
         id: "qboost",
-        how: { keys: "Space, or double-tap A or D.", pad: "LB, RB or A." },
+        how: { keys: "Space.", pad: "LB, RB or A." },
         n: "Quick boost",
         up: "burner",
         max: 1,
@@ -615,7 +615,7 @@ const TREES = [
         up: "qboost",
         max: 1,
         per: { shipChaff: { add: 1 } },
-        d: "Drop chaff: it wipes every lock on you and pulls seekers off.",
+        d: "Drop chaff: every bolt near you is gone, and seekers after you lose you.",
       },
       {
         id: "perfectboost",
