@@ -265,64 +265,6 @@ function strikeCurve(t) {
   if (u < 0.4) return -0.25 + 1.25 * Math.sin(((u - 0.15) / 0.25) * Math.PI * 0.5); // snap out
   return Math.cos(((u - 0.4) / 0.6) * Math.PI * 0.5); // pull back
 }
-// the bare-handed punch: your right forearm drives up from the lower right, fist to the middle of the view.
-// A thick sleeve, a glove cuff, then the fist: knuckles forward, fingers curled, the thumb across the front
-function drawPunch(t) {
-  const k = strikeCurve(t),
-    ex = W * 0.98, // the elbow, off screen low right
-    ey = H + 40 * RS,
-    fx = W * 0.6 - k * 44 * RS, // the fist moves in and up as it lands
-    fy = H * 0.86 - k * 50 * RS,
-    r = (26 + k * 8) * RS, // it grows as it comes at the view
-    me = myLook(),
-    sl = me.suit ?? 9,
-    gl = me.glove ?? me.skin,
-    L = Math.hypot(fx - ex, fy - ey),
-    nx = -(fy - ey) / L, // across the arm
-    ny = (fx - ex) / L,
-    // a point along the arm, a from the elbow (0) to the fist (1), w across it
-    pt = (a, w) => [ex + (fx - ex) * a + nx * w * RS, ey + (fy - ey) * a + ny * w * RS, 9];
-  // sleeve: wide at the elbow, narrowing to the wrist, its upper edge lit
-  fillPoly([pt(0, -34), pt(0, 34), pt(0.72, 20), pt(0.72, -20)], sl, 0.45);
-  fillPoly([pt(0, -34), pt(0, -22), pt(0.72, -12), pt(0.72, -20)], sl, 0.85);
-  // the glove's cuff
-  fillPoly([pt(0.68, -21), pt(0.68, 21), pt(0.84, 19), pt(0.84, -19)], gl, 0.3);
-  // the fist: a rounded block, its top lit, knuckle creases, the thumb across the curled fingers
-  fillPoly(
-    [
-      [fx - r, fy - r * 0.6, 9],
-      [fx - r * 0.3, fy - r, 9],
-      [fx + r * 0.8, fy - r * 0.8, 9],
-      [fx + r, fy + r * 0.4, 9],
-      [fx + r * 0.3, fy + r * 0.9, 9],
-      [fx - r * 0.9, fy + r * 0.7, 9],
-    ],
-    gl,
-    0.55,
-  );
-  fillPoly(
-    [
-      [fx - r, fy - r * 0.6, 9],
-      [fx - r * 0.3, fy - r, 9],
-      [fx + r * 0.8, fy - r * 0.8, 9],
-      [fx + r * 0.6, fy - r * 0.35, 9],
-      [fx - r * 0.85, fy - r * 0.2, 9],
-    ],
-    gl,
-    0.95,
-  );
-  for (let i = 1; i < 4; i++) line(fx - r * 0.9 + i * r * 0.42, fy - r * 0.25, fx - r * 0.85 + i * r * 0.42, fy + r * 0.35, 1);
-  fillPoly(
-    [
-      [fx - r * 0.95, fy + r * 0.2, 9],
-      [fx + r * 0.25, fy + r * 0.1, 9],
-      [fx + r * 0.35, fy + r * 0.45, 9],
-      [fx - r * 0.85, fy + r * 0.6, 9],
-    ],
-    gl,
-    0.75,
-  );
-}
 // a spray of n bits round (x, y, z) in the palette colours cols: blood, chips, sparks (05c-fx chipKind)
 function burst(x, y, z, n, cols) {
   for (let i = 0; i < n; i++) {
@@ -397,7 +339,7 @@ function lootTick() {
 }
 // start a reload
 function startReload() {
-  P.rel = relTime();
+  P.rel = P.relLen = relTime(); // relLen: how long this one takes, for the hands (13s)
   sfx("reload");
 }
 // the gun: drawing and holstering take a moment; aiming, recoil, spread, reloading, the trigger
@@ -824,6 +766,8 @@ function drawViewmodel(ca) {
   GW = null;
   HZ_VIEW = HZ;
   if (P.gun > 0 && !TPV && scoped()) return void drawScope();
+  const act = TPV ? null : handsAction(), // what your hands are doing besides holding the gun (13s)
+    quiet = TPV || handsQuiet(act);
   if (P.gun > 0 && !TPV) {
     // the gun is drawn as if you looked straight ahead, so it sits the same in your hands whether you look up or
     // down (the view tips by sliding the horizon; without this the gun swung up into your face or dropped away)
@@ -832,16 +776,13 @@ function drawViewmodel(ca) {
       lo = P.low,
       sw = Math.min(1, (P.spd || 0) / 2),
       ph = P.step * Math.PI,
-      rl = P.rel > 0 ? Math.sin(Math.min(1, (relTime() - P.rel) / relTime()) * Math.PI) : 0,
-      hs = 1 - P.gun;
+      breathe = Math.sin(TIME * 1.8) * (1 - sw) * (1 - ad) * SET.motion; // standing still, the gun rises and falls a little
     // hip: low on the right, angled in
-    const mk2 = P.mel > 0 ? strikeCurve(P.mel / 0.32) : 0, // a gun-butt strike: thrust to the middle, tipped over
-      fwH = 0.3 - 0.035 * P.rec + 0.07 * mk2,
-      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw - 0.08 * mk2;
-    const sY =
-        H / 2 + RS * (34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec - 20 * mk2),
+    const fwH = 0.3 - 0.035 * P.rec,
+      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw;
+    const sY = H / 2 + RS * (34 + P.gy + 16 * lo + Math.abs(Math.cos(ph)) * 3 * sw + 1.2 * breathe - 6 * P.rec),
       zH = CHt - ((sY - HZ) * fwH) / FV - 14 / 175,
-      gaH = ca - 0.2 - 0.6 * lo - 0.7 * rl + 0.6 * mk2;
+      gaH = ca - 0.2 - 0.6 * lo;
     // aiming: the gun comes up to your eye, tipped to follow your view so the rear notch frames the front post on the crosshair
     const U = 1 / 175,
       tl = Math.atan((H / 2 - HZ) / FV) - 0.12 * P.rec,
@@ -867,7 +808,10 @@ function drawViewmodel(ca) {
     rasterBox();
     const keepFH = FHV;
     FHV = null; // the gun is held at your eye, whatever the floor
-    drawVox(ad > 0.6 ? adsModel(GUNM) : GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
+    const tilt = Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null;
+    let gun = null; // the gun's frame, when the hands draw it (moving on its own)
+    if (quiet) drawVox(ad > 0.6 ? adsModel(GUNM) : GUNM, gx, gy, ga, false, oz, tilt);
+    else gun = handsDraw({ x: gx, y: gy, z: oz, a: ga, tilt, d: fw }, act);
     FHV = keepFH;
     fxUnder(); // smoke and sparks out in the room stay behind your gun
     if (GLOSS > 0)
@@ -879,7 +823,12 @@ function drawViewmodel(ca) {
       mu = (GUNM.muzU ?? 20) * GUNM.s,
       mh = mf * mc + mu * ms,
       mv = mu * mc - mf * ms; // the muzzle's tip, with the same tip as the gun
-    const mz = proj3(gx + F[0] * mh, gy + F[1] * mh, oz + mv);
+    let mz = proj3(gx + F[0] * mh, gy + F[1] * mh, oz + mv);
+    if (gun) {
+      // the muzzle wherever the gun has been moved to
+      const [d, r, u] = vAdd(gun.o, along(gun.A, [30, 73 + mf / GUNM.s, 20 + mu / GUNM.s]));
+      mz = proj3(CX + DX * d - DY * r, CY + DY * d + DX * r, CHt + u);
+    }
     if (P.fire > 0 && mz) {
       const mx = mz[0],
         my = mz[1];
@@ -907,7 +856,11 @@ function drawViewmodel(ca) {
     }
   }
   HZ = HZ_VIEW; // (put back after the gun)
-  if (!TPV && P.mel > 0 && P.gun < 0.5) drawPunch(P.mel / 0.32);
+  if (!quiet && P.gun <= 0) {
+    const hz = handsOpen(); // empty hands: the punch, a throw, over a vault, pumping as you sprint
+    handsDraw(null, act);
+    handsShut(hz);
+  }
   emit("viewmodel"); // systems draw what your hands do over the gun (bandaging, 15i)
   if (TPV && P.fire > 0 && P.gun > 0) {
     const hx = P.x + Math.cos(P.a) * 0.28 - Math.sin(P.a) * 0.03,

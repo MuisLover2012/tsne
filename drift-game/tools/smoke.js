@@ -5516,6 +5516,52 @@ hide people
       Object.values(ctl).every(Boolean),
       ctl,
     );
+    // ---- first-person hands (13s): the reload keeps its time and shows the left hand on the cell, a stim shows a hand,
+    // every gun type has its gun without the left arm and the magazine for the hands to work with
+    const hands = await ev(() => {
+      const r = { kinds: 0 };
+      const begin = () => {
+        resetRoom(0);
+        for (const e of ENEMIES) e.dead = true;
+        Object.assign(S, { armed: true, mag: 1, res: 60, hp: 30, stims: 2 });
+        P.gun = 1;
+        TPV = false;
+      };
+      const step = sec => sim(sec, () => void renderWalk());
+      begin();
+      const len = relTime();
+      startReload();
+      step(len * 0.3);
+      r.onCell = HS.name && HS.name.startsWith("reload") && HS.last.L.item === gunKitOfHands().cell.m;
+      step(len * 0.65);
+      r.notYet = S.mag === 1;
+      step(len * 0.1);
+      r.filled = S.mag === MAGN() && P.rel <= 0;
+      step(0.4);
+      r.rests = HS.last === null;
+      useStim();
+      step(0.45);
+      r.stim = HS.name === "stim" && !!HS.last.L.hand && HS.last.L.item === heldThing("stim");
+      step(1);
+      // voxels where the left arm comes from (the bottom left of the gun's box), in the gun as held and for the hands
+      const low = m => {
+        let n = 0;
+        for (let z = 0; z < 12; z++)
+          for (let y = 0; y < 40; y++) for (let x = 0; x < 20; x++) n += m.g[(z * 146 + y) * 60 + x] !== 255;
+        return n;
+      };
+      for (const t of Object.keys(GUNS)) {
+        const g = gunModel(myLook(), 0, t, 27, gunLook(t, 0)),
+          k = gunKitOfHands(g);
+        if (low(g) > 100 && low(k.one) === 0 && low(k.bare) === 0 && k.cell.m.faces.length) r.kinds++;
+      }
+      return r;
+    });
+    check(
+      "hands: a reload fills at the same time with the left hand on the cell mid-way, a stim shows a hand, every gun type has its gun without the left arm",
+      hands.onCell && hands.notYet && hands.filled && hands.rests && hands.stim && hands.kinds === 8,
+      hands,
+    );
     check("no page errors", errs.length === 0, errs.slice(0, 3));
     await cc.close();
   });

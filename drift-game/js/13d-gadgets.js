@@ -15,7 +15,8 @@ function throwDecoy(can = DECOY) {
   }
   S[can.key] = left - 1;
   P.thrCd = 0.6;
-  P.thr = 0.35; // the throwing arm, for the viewmodel
+  P.thr = 0.35; // the gun drops out of the throwing arm's way
+  handsPlay("throw", can.key === DECOY.key ? "decoys" : "can"); // (13s)
   const c = Math.cos(P.a),
     s = Math.sin(P.a),
     up = clamp(P.pitch / 180, -0.6, 1);
@@ -28,6 +29,7 @@ function throwDecoy(can = DECOY) {
     vz: 1.6 + up * 4,
     life: can.life,
     loud: can.loud, // clatters it can still make
+    born: TIME,
     can,
   });
   sfx("throw");
@@ -162,7 +164,8 @@ function lightsOut(x, y, r) {
 }
 // the canisters in the air or on the floor, as small sprites for the renderer's list
 function thrownSprites(list) {
-  for (const t of THROWN) list.push({ spr: DECOYS, x: t.x, y: t.y, h: 0.08, z: t.z - 0.03 });
+  // (not until the hand that throws it has opened, 13s)
+  for (const t of THROWN) if (TIME - t.born >= 0.05) list.push({ spr: DECOYS, x: t.x, y: t.y, h: 0.08, z: t.z - 0.03 });
 }
 // a small grey canister with a red light
 const DECOYS = { w: 4, h: 4, d: new Uint8Array([255, 14, 14, 255, 13, 18, 13, 13, 13, 13, 13, 14, 255, 14, 14, 255]) };
