@@ -601,12 +601,12 @@ const TREES = [
       },
       {
         id: "qboost",
-        how: { keys: "Double-tap A or D.", pad: "LB dodges left, RB dodges right." },
+        how: { keys: "Space, or double-tap A or D.", pad: "LB, RB or A." },
         n: "Quick boost",
         up: "burner",
         max: 1,
         per: { shipDodge: { add: 1 } },
-        d: "A hard sideways kick that costs EN. For a moment bolts pass through you, and it knocks back every lock on you.",
+        d: "Your roll costs 30% less EN, and bolts pass through you for longer.",
       },
       {
         id: "chaff",
@@ -619,12 +619,12 @@ const TREES = [
       },
       {
         id: "perfectboost",
-        how: { auto: "Works by itself: quick boost just as a bolt reaches you." },
+        how: { auto: "Works by itself: roll just as a bolt reaches you." },
         n: "Perfect boost",
         up: "qboost",
         max: 1,
         per: { shipPerfect: { add: 1 } },
-        d: "A quick boost timed into a bolt is perfect: its EN comes back, your stagger clears and the quick boost is ready again.",
+        d: "A roll timed into a bolt is perfect: its EN comes back, the next roll is ready at once, and bolts pass through you a moment longer.",
       },
       {
         id: "counter",
