@@ -314,7 +314,7 @@
       hatch: { x: 14.5, y: 28.5, n: "Side hatch", a: "open her up", cell: [14, 28], over: 1.6 },
       // in the lock you `hear` them on the radio after a moment: what they `say`; `gust`: the last air going out past you as the hatch comes loose
       // (from and to this part of its way; where the gap is: x, y; puffs a second, how fast)
-      lock: { cells: [28, 30], air: [14, 28, 14, 30], out: 27.9, hear: 1.8, say: "deck-talk-man", gust: { from: 0.1, to: 0.62, at: [14.93, 28.75], n: 130, v: 3.4 } }, // prettier-ignore
+      lock: { cells: [28, 30], air: [14, 28, 14, 30], out: 27.9, hear: 1.8, say: "deck-talk-man", gust: { from: 0.1, to: 0.62, at: [14.93, 28.75], n: 240, v: 3.4 } }, // prettier-ignore
       // the deck boss asks who stands at the lock, `ask` after you have come down; so long you have to answer (`wave.for`)
       ask: 1.6,
       wave: { a: "Wave", for: 13, by: 29, seen: 1.1 }, // (or until you are past x `by`; so long after you wave they answer)

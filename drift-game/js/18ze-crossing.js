@@ -270,7 +270,7 @@ function crossGust(G, u, dt) {
     const z = 0.1 + Math.random() * 0.9,
       from = 0.35 + Math.random() * 1.1;
     const v = [(x0 - 14.5) * 1.2 + (Math.random() - 0.5) * 0.5, -G.v * (0.6 + Math.random() * 0.6), (Math.random() - 0.4) * 0.5];
-    fxEmit("coldgas", 14.5 + (Math.random() - 0.5) * 0.7, G.at[1] + from, z, ...v, 0.5 + Math.random() * 0.35, 0.34, 0.5);
+    fxEmit("coldgas", 14.5 + (Math.random() - 0.5) * 0.7, G.at[1] + from, z, ...v, 0.5 + Math.random() * 0.4, 0.55, 1.1);
     if (Math.random() < 0.16)
       fxEmit("casing", 14.5 + (Math.random() - 0.5) * 0.6, G.at[1] + from, z, v[0], v[1] * 1.3, 0.8, 1.6, 0.7, 0.6);
   }
