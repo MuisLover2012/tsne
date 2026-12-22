@@ -13,7 +13,7 @@
 //   shut    the airlock shuts before you: you wind it open by hand (not if you `helped`: then somebody holds it for you)
 //   in      inside; it shuts behind you, the air comes back, and their ship's inside follows (ambEnterDeck)
 // The battle itself is 17z (skyFight, deckStrafe, deckCrash), the words content/life/their-deck.js, the places and times AMBUSH_DATA.cross.
-const CROSS = { st: "", t: 0, waved: false, again: "", crank: 0, side: 1, beams: null };
+const CROSS = { st: "", t: 0, waved: false, again: "", crank: 0, side: 1, beams: null, eye: null };
 Object.assign(SFX, {
   // your own breath, in the helmet: in, and out
   breathin: nz => [0, 0.16, 0.34].forEach((at, i) => nz(0.8 - at, 620 + i * 160, 1500, 0.01 + i * 0.008, "bandpass", 0.9, at)),
@@ -521,10 +521,11 @@ function crossWreck(C, dt) {
   CROSS.pull = CROSS.pull && d < W.near && (keys.KeyE || PAD.b[0]);
   if (CROSS.pull && S.armed) ((CROSS.armed = true), toggleGun()); // both hands
   HS.hold = CROSS.pull ? { name: "wheel", at: crossFrameAt } : null;
-  if (!CROSS.pull) return d < W.heard[1];
+  if (!CROSS.pull) return ((CROSS.eye = null), d < W.heard[1]);
   const [u, v] = crossWreckAt([crossGrip(), W.frame[1] + W.reach]), // (you step up to it)
     k = 1 - Math.exp(-dt * 6);
   if (spotFree(P.x + (u - P.x) * k, P.y + (v - P.y) * k, 0.2)) ((P.x += (u - P.x) * k), (P.y += (v - P.y) * k));
+  crossEyes(dt);
   const was = CROSS.pulled;
   CROSS.pulled = Math.min(1, was + dt / W.pull); // (it gives a little, and stays there)
   SKYF.crash.lid = W.give * CROSS.pulled * (1 + 0.3 * Math.sin(TIME * 5.2));
@@ -538,21 +539,39 @@ function crossWreck(C, dt) {
   lifePart(L, "free");
   return true;
 }
-// how far along the wreck you take hold: straight before you, beside theirs
+// how far along the wreck you take hold: straight before you, beside theirs, between the two posts your hands go to
 function crossGrip() {
   const f = AMBUSH_DATA.cross.wreck.frame[0],
     { p, B } = SKYF.crash,
-    mine = (P.x - p[0]) * B.f[0] + (P.y - p[1]) * B.f[1];
-  return mine < f ? Math.min(mine, f - 0.42) : Math.max(mine, f + 0.42);
+    mine = (P.x - p[0]) * B.f[0] + (P.y - p[1]) * B.f[1] - f;
+  return f + (mine < 0 ? -1 : 1) * clamp(Math.abs(mine), 0.42, 0.44);
 }
-// where that hand of yours holds the canopy's frame, hauled out in pulls (as crossHandAt)
+// a point on the post of the glass `along` it (cells from its middle), `z` high, [x, y, height over the deck]: it moves as the glass gives
+function crossPost(along, z) {
+  const [p, L] = crashLid(SKYF.crash),
+    q = toWorld(p, L, [along, 0.655, z]);
+  return [q[0], q[1], q[2] - DECK_BATTLE.deck];
+}
+// where that hand of yours holds the glass (as crossHandAt): the outer one on its corner post, the inner one higher, on the next, over theirs
 function crossFrameAt(side) {
-  const [, r, z] = AMBUSH_DATA.cross.wreck.frame,
-    out = 0.03 + CROSS.pulled * 0.07 + 0.025 * Math.sin(TIME * 5.2),
-    along = crossGrip() + side * 0.12,
-    [x, y] = crossWreckAt([along, r + out]),
-    [ex, ey] = crossWreckAt([along + side * 0.06, r + out + 0.2]);
-  return [x, y, z, 0, ex, ey, z - 0.12];
+  const at = crossGrip() > AMBUSH_DATA.cross.wreck.frame[0] ? 1 : -1,
+    two = [crossPost(at * 0.6, 0.58), crossPost(at * 0.215, 0.74)],
+    left = ([x, y]) => angDiff(P.a, Math.atan2(y - P.y, x - P.x)), // (how far to your right it is)
+    [x, y, z] = two[left(two[0]) < left(two[1]) === side < 0 ? 0 : 1],
+    in_ = Math.atan2(-SKYF.crash.B.r[1], -SKYF.crash.B.r[0]), // into the ship
+    out = [-Math.cos(in_), -Math.sin(in_)],
+    across = [-Math.sin(P.a) * side, Math.cos(P.a) * side];
+  return [x, y, z, in_, x + out[0] * 0.14 + across[0] * 0.1, y + out[1] * 0.14 + across[1] * 0.1, z - 0.3];
+}
+// as you take hold your eyes go to the glass, in 0.4 s, unless you look somewhere else yourself
+function crossEyes(dt) {
+  const E = CROSS.eye || (CROSS.eye = { t: 0, a: P.a, pitch: P.pitch, a0: P.a, p0: P.pitch });
+  if (E.t >= 0.4 || Math.abs(angDiff(P.a, E.a)) > 0.004 || Math.abs(P.pitch - E.pitch) > 0.5) return void (E.t = 9);
+  const [x, y, z] = crossPost((crossGrip() - AMBUSH_DATA.cross.wreck.frame[0]) * 0.95, 0.66),
+    far = Math.hypot(x - P.x, y - P.y),
+    k = smooth01((E.t += dt) / 0.4);
+  P.a = E.a = E.a0 + angDiff(E.a0, Math.atan2(y - P.y, x - P.x)) * k;
+  P.pitch = E.pitch = E.p0 + (clamp(((z - CHt) * FV) / (RS * far), -60, 20) - E.p0) * k;
 }
 // the airlock is held for the two who drag him: one of them stands at its wheel, and waves you in
 function crossHeld(D) {

@@ -813,13 +813,18 @@ function crashPart(c, w, e) {
     basis3(yaw + w.yaw * own, w.pitch * own, w.roll * own),
   ];
 }
-// all of it, as [name, where, how it lies]: also the pilot's blister, its glass as far up as `lid`, and the pilot until he is `out`
+// the glass of the pilot's blister as far up as `lid`: [where, how it lies]; it is hinged along the back of its top
+function crashLid(c) {
+  const [p, B] = crashPart(c, { ...DECK_BATTLE.wreck.pod, pitch: 0, roll: 0 }, 1),
+    L = basis3(Math.atan2(B.f[1], B.f[0]), 0, 1.7 * clamp(c.lid || 0, 0, 1));
+  return [toWorld(toWorld(p, B, [0, -0.4, 1.1]), L, [0, 0.4, -1.1]), L];
+}
+// all of it, as [name, where, how it lies]: also the pilot's blister, its glass, and the pilot until he is `out`
 function crashParts(c, e) {
   const W = DECK_BATTLE.wreck,
     [p, B] = crashPart(c, { ...W.pod, pitch: 0, roll: 0 }, 1),
-    L = basis3(Math.atan2(B.f[1], B.f[0]), 0, 1.7 * clamp(c.lid || 0, 0, 1)),
     out = W.parts.map(w => [w.n, ...crashPart(c, w, e)]);
-  out.push(["wreckPod", p, B], ["wreckLid", toWorld(toWorld(p, B, [0, -0.4, 1.1]), L, [0, 0.4, -1.1]), L]);
+  out.push(["wreckPod", p, B], ["wreckLid", ...crashLid(c)]);
   if (!c.out) out.push(["wreckPilot", p, B]);
   return out;
 }

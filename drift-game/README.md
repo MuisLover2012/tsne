@@ -1585,7 +1585,8 @@ tower's two searchlights feel for you (`crossBeams`), who only works here runs a
 you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17z): nobody cares
 about you any more. The crew runs for the airlock or hides, the patrol's runs of fire lie across the way you are going (`crossStrafe`: walking
 straight on is the mistake, and there is a second and a quarter to see it), and one of its ships comes down over the middle way. One of the crew is at its canopy, pulling (scene `deck-wreck`; where it is: one line,
-`cross.wreck`, in the wreck's own frame): hold E for three seconds and you pull with them, then two of them drag its pilot to the airlock and
+`cross.wreck`, in the wreck's own frame): hold E for three seconds and you pull with them, your hands on two posts of the glass (`crossFrameAt`,
+`crashLid`; your eyes go to it unless you look elsewhere); the deck hand hauls the pilot out under the arms, lays him down, and two drag him to the airlock;
 somebody holds that door for you (`CROSS.helped`, saved; one more line in the hold). Walk on and it is simply not done. **shut**: the
 airlock shuts before you; hold E at its wheel, both hands on it, for five seconds in all. Runs come up to the door: let go and step aside, the
 wheel stays where it is. Then their ship, where dull blows come through the hull until the hold's door opens (`cross.inside`). You start again in your lock, where they found you, or where the battle began (`CROSS.again`, saved).
