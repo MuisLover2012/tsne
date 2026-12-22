@@ -2,7 +2,7 @@
 level dry-cell
 quest orrin 0
 cells 5
-at 6.25 6.05
+at 6.4 6.3
 look 6.85 5.55 0.42 over 0.4
 wait 1
 talk bd
