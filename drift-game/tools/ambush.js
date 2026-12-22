@@ -377,7 +377,10 @@ const SHOTS = process.argv.includes("--shots");
     for (let i = 0; i < 9 && LEVEL.id !== AMBUSH_DATA.hold.level; i++) run(1);
     keys.KeyW = false;
   });
-  check("aboard their ship", await ev(() => MODE === "walk" && LEVEL.id === AMBUSH_DATA.hold.level && AMBU.stage >= 4 && ENEMIES.length > 0));
+  check(
+    "aboard their ship",
+    await ev(() => MODE === "walk" && LEVEL.id === AMBUSH_DATA.hold.level && AMBU.stage >= 4 && ENEMIES.length > 0),
+  );
   await shot("6-ship");
   // the way through her is smoke's; here: your hand on the hatch, the hangar tears, and you wake adrift
   await ev(() => {
@@ -388,7 +391,10 @@ const SHOTS = process.argv.includes("--shots");
     CUR.things.find(t => t.n === AMBUSH_DATA.loose.hatch.n).f();
     run(12);
   });
-  check("the hatch: the hangar comes apart round you, on your own feet", await ev(() => LOOSE.on && LEVEL.id === "loose" && !P.held));
+  check(
+    "the hatch: the hangar comes apart round you, on your own feet",
+    await ev(() => LOOSE.on && LEVEL.id === "loose" && !P.held),
+  );
   await ev(() => run(70, () => LEVEL.id === "loose"));
   check("adrift: the torn hall, stage 7", await ev(() => LEVEL.id === "adrift" && AMBU.stage === 7));
   await shot("7-adrift");

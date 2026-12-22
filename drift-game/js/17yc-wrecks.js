@@ -49,7 +49,15 @@ function wreckHull(seed, { long: L, wide = 0.2, high = 0.16, bare = 0.35, both =
       k = L * (0.006 + 0.014 * R()),
       h = (L * high) / 2,
       tall = R() < 0.3 ? L * (0.05 + 0.08 * R()) : k * 1.6;
-    add(x, x + k * (tall > k * 2 ? 0.3 : 1 + R() * 4), y, y + k * (tall > k * 2 ? 0.3 : 1), h, h + tall, [14, 13, 8, 15][(R() * 4) | 0]);
+    add(
+      x,
+      x + k * (tall > k * 2 ? 0.3 : 1 + R() * 4),
+      y,
+      y + k * (tall > k * 2 ? 0.3 : 1),
+      h,
+      h + tall,
+      [14, 13, 8, 15][(R() * 4) | 0],
+    );
   }
   add(-L * 0.5, L * (0.44 + R() * 0.12), -L * wide * 0.07, L * wide * 0.07, -L * high * 0.12, L * high * 0.1, 15); // its spine
   for (let i = 0; i < 4; i++) {
@@ -82,7 +90,8 @@ function restShip() {
     }
   }
   B.push([-9, 1, -Y, Y, Z * 0.55 - 0.35, Z * 0.55 + 0.35, 15]);
-  for (const s of [-1, 1]) B.push([-9, hsh(s + 2, 5, 611) * 4 - 1, s > 0 ? Y - 0.7 : -Y, s > 0 ? Y : -Y + 0.7, -Z * 0.45, Z * 0.55, 15]);
+  for (const s of [-1, 1])
+    B.push([-9, hsh(s + 2, 5, 611) * 4 - 1, s > 0 ? Y - 0.7 : -Y, s > 0 ? Y : -Y + 0.7, -Z * 0.45, Z * 0.55, 15]);
   // its back: the bridge tower, stacks, masts, fins
   B.push([-L * 0.52, -L * 0.44, -Y * 0.3, Y * 0.3, Z * 0.55, Z * 1.5, 14]);
   B.push([-L * 0.53, -L * 0.43, -Y * 0.45, Y * 0.45, Z * 1.3, Z * 1.5, 13]);
@@ -92,14 +101,21 @@ function restShip() {
       y = (hsh(i, 2, 614) - 0.5) * 1.7 * Y;
     B.push([x - 7, x, y - 3, y + 3, Z * 0.55, Z * 0.55 + 1.5 + hsh(i, 3, 614) * 5, [14, 15, 13, 8][i % 4]]);
   }
-  for (let i = 0; i < 12; i++) for (const s of [-1, 1]) {
-    const x = -10 - (i * (L - 14)) / 12;
-    B.push([x - 1.4, x, s > 0 ? Y : -Y - 1.2, s > 0 ? Y + 1.2 : -Y, -Z * 0.45, Z * 0.55, 14]);
-  }
+  for (let i = 0; i < 12; i++)
+    for (const s of [-1, 1]) {
+      const x = -10 - (i * (L - 14)) / 12;
+      B.push([x - 1.4, x, s > 0 ? Y : -Y - 1.2, s > 0 ? Y + 1.2 : -Y, -Z * 0.45, Z * 0.55, 14]);
+    }
   for (let k = 0; k < 4; k++)
     for (let i = 0; i < 46; i++)
       for (const s of [-1, 1])
-        if (hsh(i, k * 2 + s, 615) < 0.72) lights.push([-10 - (i * (L - 16)) / 46, s * (Y + 0.1), -Z * 0.45 + (k + 0.6) * storey, hsh(i, k + 9 * s, 616) < 0.8 ? 20 : 19]);
+        if (hsh(i, k * 2 + s, 615) < 0.72)
+          lights.push([
+            -10 - (i * (L - 16)) / 46,
+            s * (Y + 0.1),
+            -Z * 0.45 + (k + 0.6) * storey,
+            hsh(i, k + 9 * s, 616) < 0.8 ? 20 : 19,
+          ]);
   for (let i = 0; i < 30; i++) lights.push([-6 - (i * L) / 31, (i % 2 ? 1 : -1) * Y * 0.86, Z * 0.55 + 0.3, 20]);
   nav.push([-L * 0.48, 0, Z * 1.56, 18, 1], [-L, 0, Z * 0.6, 18, 2], [-2, Y, Z * 0.56, 18, 3], [-2, -Y, Z * 0.56, 18, 4]);
   return { boxes: B, tile: 5, len: L, lights, nav };
@@ -119,7 +135,10 @@ function restDraw(halos, t) {
     d = Math.hypot(...p);
   if (!inView([p[0] - (M.len / 2) * B.f[0], p[1] - (M.len / 2) * B.f[1], p[2]], M.len * 0.6)) return;
   const out = clamp((t - D.dark[0]) / D.dark[1], 0, 1); // (how far along it the lamps have gone out, from the tear on)
-  drawModel(M, p, B, { dark: -0.5 + Math.min(1.2, d / 900), hurt: pt => (pt.c >= 16 && hsh(pt.faces[0].q[0][1] * 7, 1, 617) < out ? 0.3 : 0) });
+  drawModel(M, p, B, {
+    dark: -0.5 + Math.min(1.2, d / 900),
+    hurt: pt => (pt.c >= 16 && hsh(pt.faces[0].q[0][1] * 7, 1, 617) < out ? 0.3 : 0),
+  });
   HULKS.lit = HULKS.lit || { lights: [], nav: M.nav };
   HULKS.lit.lights = M.lights.filter(l => -l[0] / M.len > out * 1.1 || hsh(l[0] * 3, Math.floor(TIME * 7), 618) < 0.04);
   drawLights(HULKS.lit, p, B, d * 0.4, TIME, halos);
@@ -149,10 +168,18 @@ function wrecksBuild() {
       d = 420 + 2400 * h(2) ** 1.5,
       long = 60 + 240 * h(3) ** 2,
       kind = 60 + (i % 7),
-      M = (HULKS.M[kind] ||= wreckHull(kind, { long: 100, bare: 0.2 + (i % 3) * 0.25, wide: 0.14 + (i % 4) * 0.05, both: i % 2 === 0 })),
+      M = (HULKS.M[kind] ||= wreckHull(kind, {
+        long: 100,
+        bare: 0.2 + (i % 3) * 0.25,
+        wide: 0.14 + (i % 4) * 0.05,
+        both: i % 2 === 0,
+      })),
       k = long / 100;
     HULKS.list.push({
-      M: k > 1.4 ? (HULKS.M[kind + "b"] ||= { boxes: M.boxes.map(b => b.map((v, j) => (j < 6 ? v * 2 : v))), tile: 8, len: 200 }) : M,
+      M:
+        k > 1.4
+          ? (HULKS.M[kind + "b"] ||= { boxes: M.boxes.map(b => b.map((v, j) => (j < 6 ? v * 2 : v))), tile: 8, len: 200 })
+          : M,
       p: [Math.cos(a) * d, Math.sin(a) * d, (h(4) - 0.46) * d * 0.62],
       a: [h(5) * 6, (h(6) - 0.5) * 2, h(7) * 6],
       w: [(h(8) - 0.5) * 0.012, (h(9) - 0.5) * 0.008, 0],
@@ -166,8 +193,21 @@ function wrecksBuild() {
   }
 }
 on("built", wrecksBuild);
+// a hull as coarse as it can be at px pixels long: [up to so long on the screen, plates along her length, the thinnest edge still drawn, part of her length]
+const HULK_LOD = [[26, 4, 0], [110, 6, 0.011], [260, 11, 0.0075], [1e9, 22, 0]]; // prettier-ignore
+function hulkAt(M, px) {
+  const i = HULK_LOD.findIndex(l => px < l[0]),
+    [, n, thin] = HULK_LOD[i],
+    side = (q, a, b) => Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1], q[a][2] - q[b][2]);
+  M.lods ||= [];
+  if (M.lods[i]) return M.lods[i];
+  const m = { boxes: i ? M.boxes : M.boxes.slice(-6), tile: M.len / n };
+  for (const p of modelParts(m)) p.faces = p.faces.filter(({ q }) => Math.min(side(q, 0, 1), side(q, 1, 2)) >= thin * M.len);
+  return (M.lods[i] = m);
+}
 // draw them, far ones first: cold light from one side, black on the other
 function wrecksDraw(halos) {
+  if (LEVEL.wrecks.inside(P.x, P.y)) return; // (walls all round you)
   const L = openWay(norm3(LEVEL.wrecks.light));
   for (const h of HULKS.list) {
     if (!inView(h.p, h.rad)) continue;
@@ -175,7 +215,10 @@ function wrecksDraw(halos) {
       px = (h.M.len * EC.fv) / d;
     if (px < 2) continue;
     const B = basis3(h.a[0] + TIME * h.w[0], h.a[1] + TIME * h.w[1], h.a[2] + TIME * (h.w[2] || 0));
-    drawModel(px < 26 ? (h.M.lod ||= { boxes: h.M.boxes.slice(-6), tile: h.M.len / 4 }) : h.M, h.p, B, { light: L, dark: -0.55 + Math.min(1.7, d / 1100) });
+    drawModel(hulkAt(h.M, px), h.p, B, {
+      light: L,
+      dark: -0.55 + Math.min(1.7, d / 1100),
+    });
   }
   // plates and struts between them, turning, one side bright
   for (const b of HULKS.bits) {

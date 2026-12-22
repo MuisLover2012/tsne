@@ -6,7 +6,18 @@
 //   air for the room, and a lamp you wind by hand; the package, if you kept it, blinks at that lamp, and the lamp answers
 //   what you let go of has left a trace (AMBU.deeds.lostman, lostbox)
 // Out on the tongue of hull beyond the mouth you see where you are: the quest closes with the line of your ending, and the next one opens (content/quests/adrift.js).
-const ADR0 = { woke: 0, bottle: false, kit: false, knock: false, air: false, wind: 0, lamp: false, box: false, trace: {}, seen: false };
+const ADR0 = {
+  woke: 0,
+  bottle: false,
+  kit: false,
+  knock: false,
+  air: false,
+  wind: 0,
+  lamp: false,
+  box: false,
+  trace: {},
+  seen: false,
+};
 const ADR = { ...ADR0, up: 0, at: 0, crank: 0, turn: 0, blink: -9, door: 0, next: 3 };
 const adrHere = () => LEVEL.id === "adrift" && AMBU.stage === 7;
 const adrD = () => AMBUSH_DATA.adrift;
@@ -43,21 +54,37 @@ on("built", () => {
   if (b) b.gone = !ADR.box;
   const D = adrD(),
     thing = (k, off, f) => CUR.things.push({ x: D[k].at[0], y: D[k].at[1], n: D[k].n, a: () => D[k].a, f, off });
-  thing("bottle", () => ADR.bottle || ADR.air, () => adrTake("bottle"));
-  thing("kit", () => ADR.kit, () => adrTake("kit"));
+  thing(
+    "bottle",
+    () => ADR.bottle || ADR.air,
+    () => adrTake("bottle"),
+  );
+  thing(
+    "kit",
+    () => ADR.kit,
+    () => adrTake("kit"),
+  );
   thing("door", () => !!AMBU.deeds.wen || !lifeOf("adrift-wen"), adrDoor);
   thing("valve", () => ADR.air || !AMBU.deeds.wen || !ADR.bottle, adrAir);
   thing("crank", () => ADR.lamp || !AMBU.deeds.wen, adrWind);
   thing("box", () => ADR.box || !ADR.lamp || !AMBU.got.box, adrBox);
-  thing("glove", () => !!ADR.trace.man || !AMBU.deeds.lostman, () => adrTrace("man"));
+  thing(
+    "glove",
+    () => !!ADR.trace.man || !AMBU.deeds.lostman,
+    () => adrTrace("man"),
+  );
 });
 // a hand goes out to a thing of AMBUSH_DATA.adrift, and its words come up
 function adrReach(k, done) {
   const D = adrD()[k];
-  handDo("take", () => [...(D.hand || D.at), D.high ?? 0.6], () => {
-    done();
-    if (D.say) toast(D.say, 5);
-  });
+  handDo(
+    "take",
+    () => [...(D.hand || D.at), D.high ?? 0.6],
+    () => {
+      done();
+      if (D.say) toast(D.say, 5);
+    },
+  );
 }
 function adrTake(k) {
   adrReach(k, () => {
@@ -114,13 +141,17 @@ function adrWind() {
 function adrBox() {
   const b = PROPS.find(p => p.m === "package"),
     D = adrD().box;
-  handGive(["package"], () => [...D.at, D.high], () => {
-    ADR.box = true;
-    if (b) b.gone = false;
-    ADR.blink = TIME + 1.2;
-    lifeGo("adrift-" + AMBU.deeds.wen, "box");
-    toast(D.say, 5);
-  });
+  handGive(
+    ["package"],
+    () => [...D.at, D.high],
+    () => {
+      ADR.box = true;
+      if (b) b.gone = false;
+      ADR.blink = TIME + 1.2;
+      lifeGo("adrift-" + AMBU.deeds.wen, "box");
+      toast(D.say, 5);
+    },
+  );
 }
 // how bright the lamps here are: 10 the one you wind, 11 the room's last cell, 12 the corridor's alarm, 7 the lamp over the post
 function adriftLamp(t, n) {
@@ -140,7 +171,8 @@ on("tick", d => {
   const D = adrD(),
     him = AMBU.got.man && lifeOf("adrift-man"),
     q = him && lifeWhere(him, "man", him.t),
-    near = Math.hypot(P.x - 13.5, P.y - 14.5) < 1.7 || (q && Math.hypot(q.x - 13.5, q.y - 14.5) < 1.7 && him.t > 18.2 && him.t < 22),
+    near =
+      Math.hypot(P.x - 13.5, P.y - 14.5) < 1.7 || (q && Math.hypot(q.x - 13.5, q.y - 14.5) < 1.7 && him.t > 18.2 && him.t < 22),
     met = !!AMBU.deeds.wen;
   SOUND_DIM = adrIn() && ADR.air ? 1 : adrIn() ? 0.7 : 0.45;
   S.armed = ADR.seen && !adrIn() && (S.armed || P.x < LEVEL.hangar[0] + 29) && kitHasGun(gunKind());
@@ -216,13 +248,18 @@ function adrLostBlink(halos) {
   if (q && !behind(q) && (t < 0.2 || (t > 0.45 && t < 0.65) || (t > 1 && t < 1.7)))
     halos.push({ x: q[0], y: q[1], z: 0, r: 3 * RS, i: 1, c: [255, 190, 110] });
 }
+// the crank: its arm and the handle at the end of it, from the axle
+const ADR_CRANK = [[-0.03, 0.15, -0.01, 0.015, -0.018, 0.018, 13], [0.115, 0.155, 0.015, 0.12, -0.02, 0.02, 2]]; // prettier-ignore
 // the crank's handle as it turns, and the package's own small light
 function adrNear() {
-  const [x, y, z] = adrD().crank.axle,
-    a = ADR.turn,
-    at = [x + Math.cos(a) * 0.13, z + Math.sin(a) * 0.13];
-  streak3([x, y, z], [at[0], y, at[1]], 3, 1.2);
-  streak3([at[0], y, at[1]], [at[0], y + 0.12, at[1]], 2, 0.6);
+  const [co, si] = [Math.cos(ADR.turn), Math.sin(ADR.turn)];
+  drawPlates(
+    plateFaces("crank", { boxes: ADR_CRANK }),
+    adrD().crank.axle,
+    { f: [co, 0, si], r: [0, 1, 0], u: [-si, 0, co] },
+    1,
+    0.5 + 0.7 * adriftLamp(TIME, 10),
+  );
   const u = TIME - ADR.blink;
   if (ADR.box && (u < 0.2 || (u > 0.35 && u < 0.55))) {
     const [bx, by] = adrD().box.at;
@@ -251,7 +288,10 @@ saveable(
     };
     lifeOf("adrift-wen").hidden = true;
     lifeStart("adrift-" + how);
-    at("adrift-" + how, ["air", "lamp", "box"].filter(k => ADR[k]));
+    at(
+      "adrift-" + how,
+      ["air", "lamp", "box"].filter(k => ADR[k]),
+    );
     if (AMBU.got.man) at("adrift-man", ["come", ...(ADR.air ? ["in"] : [])]);
   },
 );

@@ -32,7 +32,20 @@
         name: "The launch hangar",
         rects: [[1, OY + 9, OX - 2, OY + 11]],
         props: [["package", OX + 17.7, OY + 12.95, 2.2]],
-        lamps: [{ x: OX + 11.6, y: OY + 18.6, z: 2.5, r: 6.5, i: 3, c: [255, 196, 130], hang: true, cone: false, fl: "hangar", seed: 7 }], // comes on as the others fail
+        lamps: [
+          {
+            x: OX + 11.6,
+            y: OY + 18.6,
+            z: 2.5,
+            r: 6.5,
+            i: 3,
+            c: [255, 196, 130],
+            hang: true,
+            cone: false,
+            fl: "hangar",
+            seed: 7,
+          },
+        ], // comes on as the others fail
         hangarShut: true,
         life: "loose",
         spawn: [OX + 18.2, OY + 13.6, -1.2],
@@ -91,8 +104,13 @@
       // the lamp's housing over the crank, and the crank's box under it
       [13.2, 13.8, 10.02, 10.24, 1.42, 1.62, 15, "plate", 0.6],
       [13.26, 13.74, 10.1, 10.26, 1.36, 1.43, 20, "hangar 10"],
-      [13.3, 13.7, 10.02, 10.3, 0.5, 0.92, 4, "plate", 0.6],
-      [13.47, 13.53, 10.08, 10.14, 0.92, 1.42, 2],
+      [13.3, 13.7, 10.02, 10.3, 0.34, 0.66, 4, "plate", 0.6],
+      [13.47, 13.53, 10.08, 10.14, 0.66, 1.42, 2],
+      // the air: a pipe down from the tank along the wall, its box, a square wheel, the neck a bottle goes on
+      [11.02, 11.1, 12.16, 12.24, 0.62, 2.12, 13, "tank", 0.4],
+      [11.02, 11.14, 12, 12.4, 0.36, 0.64, 15, "plate", 0.6],
+      ...[[12.12, 12.28, 0.55, 0.58], [12.12, 12.28, 0.42, 0.45], [12.12, 12.15, 0.45, 0.55], [12.25, 12.28, 0.45, 0.55], [12.15, 12.25, 0.49, 0.51]].map(q => [11.14, 11.17, ...q, 4]), // prettier-ignore
+      [11.1, 11.2, 12.31, 12.36, 0.4, 0.45, 13],
       [14.25, 14.95, 10.02, 10.42, 0.56, 0.61, 14, "plate", 0.6], // a shelf beside it
       [14.3, 14.34, 10.02, 10.36, 0.3, 0.56, 15],
       [14.86, 14.9, 10.02, 10.36, 0.3, 0.56, 15],
@@ -135,6 +153,7 @@
         star: { from: [0.55, -0.7, 0.46], k: 1.15, cold: true }, // no sun: the far fleet's light, what there is of it
         // the graveyard (js/17yc-wrecks.js): [seed, how long, where from the hall's corner (x out of the mouth, y south, z up), how it lies, how it turns, how it is built]
         wrecks: {
+          inside: (x, y) => y < 13.6 && x < 16, // Wen's room: you see none of them from there
           light: [-0.42, -0.66, 0.62],
           near: [
             [1, 540, [390, -60, 26], [1.25, 0.1, 0.5], [0.0016, 0, 0.001], { wide: 0.17, high: 0.15, bare: 0.45 }],
@@ -162,7 +181,7 @@
           ["caseSeat", 15.3, 13.4, 0.1],
           ["crateM", 11.5, 13.45, 0.1],
           ["jugs", 15.55, 11.5, 0.4],
-          ["b4Hose", 16.4, 16.9, 1.1],
+          ["b4Hose", 12.3, 17.2, 1.1],
           ["scrapHeap", 14.9, 17.3, 0.4],
           ["package", 14.6, 10.22, 0.1, 0.61],
         ],
