@@ -430,12 +430,19 @@ function updFlight(dt) {
   bossHud();
 }
 // the runner's exhaust (17a shipPlume): full burn on boost, by the throttle while you thrust, a low idle while you coast
+// getting up is only offered once you have looked away from the glass for a moment: down (view rows), or back into the ship (radians)
+const AWAY = { t: 0, down: -18, side: 0.85, wait: 0.4 };
+function lookedAway(dt) {
+  const off = P.pitch < AWAY.down || Math.abs(angDiff(0, P.a)) > AWAY.side;
+  AWAY.t = off ? AWAY.t + dt : 0;
+  return AWAY.t > AWAY.wait;
+}
 // what goes on round you in the long burn: the ambush's clock, the view keys, getting up, what flies past, the readouts
 function burnFrame(dt) {
   emit("shiptick", { dt });
   if (keyOnce("KeyV")) toggleShipView();
   updSlugs(dt);
-  if (BRG.on) setPrompt("Stand up", bridgeStand, padOn() ? "B" : "E");
+  if (BRG.on && lookedAway(dt)) setPrompt("Stand up", bridgeStand, padOn() ? "B" : "E");
   else setPrompt(null);
   flightHud(LANE.v, 0);
 }

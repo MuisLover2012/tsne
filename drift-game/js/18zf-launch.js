@@ -157,6 +157,7 @@ on("built", () => {
   LAU.belt = PROPS.find(p => p.m === "packageBelt") || null;
   PROPS = PROPS.filter(p => p !== LAU.belt);
   LAU.sticks = PROPS.filter(p => p.m === "launchstick");
+  lauDashSet();
   const S0 = lauD().seat;
   CUR.things.push({
     get x() {
@@ -258,6 +259,63 @@ function lauHands(dt) {
   Object.assign(LAUH.stick, [0, LAUH.u, LAUH.r]);
   Object.assign(LAUH.lever, [0, 0.16 - LAUH.push * LAUH.throw, 0]);
 }
+// ---- what moves on her dash ----
+// three needles (how fast she goes, how hard the drive works, how hot it has got) and the cord in her window, a pendulum that lags behind the ship
+const LAUM = {
+  dials: [26, 52, 78], // where each stands on the console's model (04p),
+  needles: [],
+  say: [0, 0, 0], // and what it says (0 to 1)
+  ease: [3, 6, 0.35],
+  cord: [6.8, 33.25, 1.45], // where the cord hangs from: the ceiling
+  bits: [], // its pieces, each so far down it
+  a: [0, 0], // how far it hangs back, and to the right (radians), and how fast that changes
+  v: [0, 0],
+  swing: 34,
+  drag: 1.5,
+};
+// put them in, as the deck is made
+function lauDashSet() {
+  const D = PROPS.find(p => p.m === "launchdash"),
+    put = (m, x, y, z) => {
+      const p = { m, x, y, fa: 0, z };
+      if (fitProp(p)) PROPS.push(p);
+      return p;
+    };
+  LAUM.needles = LAUM.dials.map(cx => put("launchneedle0", D.x + 5.4 / 64, D.y + (cx - 51.5) / 64, 27.2 / 64 - 13.5 / 128));
+  LAUM.bits = [
+    ["charmcord", 0],
+    ["charmcord", 0.075],
+    ["charmcord", 0.15],
+    ["charmknot", 0.215],
+    ["charmcord", 0.27],
+    ["charmwasher", 0.38],
+  ].map(([m, down]) => Object.assign(put(m, ...LAUM.cord), { down }));
+  lauDash(0);
+}
+// each frame: where they stand
+function lauDash(dt) {
+  const v = SF.on ? Math.hypot(SH.vx, SH.vy, SH.vz) : 0,
+    burn = LANE.st === "burn" && LAU.st === "fly",
+    jump = burn || SH.shake > 0.1 ? (hsh(Math.floor(TIME * 24), 5, 9) - 0.5) * 0.07 : 0;
+  [burn ? 0.93 : clamp(v / 12, 0, 1) * 0.6, LAUH.push * (burn ? 0.96 : 0.62), burn ? 1 : 0.18 + 0.4 * LAUH.push].forEach(
+    (to, i) => {
+      LAUM.say[i] += (to - LAUM.say[i]) * (1 - Math.exp(-dt * LAUM.ease[i]));
+      if (LAUM.needles[i])
+        LAUM.needles[i].mm =
+          PROP_M["launchneedle" + Math.round(clamp(LAUM.say[i] + (i ? jump : jump / 2), 0, 1) * (NEEDLES - 1))];
+    },
+  );
+  [burn ? -0.5 : -0.3 * LAUH.push, -LAUH.r * 1.5].forEach((to, i) => {
+    LAUM.v[i] += ((to - LAUM.a[i]) * LAUM.swing - LAUM.v[i] * LAUM.drag + jump * 60) * dt;
+    LAUM.a[i] += LAUM.v[i] * dt;
+  });
+  const [x, y, z] = LAUM.cord;
+  for (const b of LAUM.bits) {
+    b.x = x + Math.sin(LAUM.a[0]) * b.down;
+    b.y = y + Math.sin(LAUM.a[1]) * b.down;
+    b.z = z - 0.08 - Math.cos(LAUM.a[0]) * Math.cos(LAUM.a[1]) * b.down;
+  }
+}
 // your hands on them (they are drawn with your hands then), or off (they stand there by themselves)
 function lauStick(on) {
   HS.hold = on ? { name: "helm", at: lauHandAt } : null;
@@ -320,6 +378,7 @@ on("shiptick", d => {
   KEYS_ONCE.KeyV = true;
   if (SH.view !== "cockpit") ((SH.view = "cockpit"), (SF.camBlend = null));
   lauHands(dt);
+  lauDash(dt);
   if (LAU.st === "loose") lauLoose(was);
   else if (LAU.st === "fly") lauFly(dt, was);
   else if (LAU.st === "home") lauHome(dt);
