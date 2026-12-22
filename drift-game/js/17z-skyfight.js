@@ -813,6 +813,16 @@ function crashPart(c, w, e) {
     basis3(yaw + w.yaw * own, w.pitch * own, w.roll * own),
   ];
 }
+// all of it, as [name, where, how it lies]: also the pilot's blister, its glass as far up as `lid`, and the pilot until he is `out`
+function crashParts(c, e) {
+  const W = DECK_BATTLE.wreck,
+    [p, B] = crashPart(c, { ...W.pod, pitch: 0, roll: 0 }, 1),
+    L = basis3(Math.atan2(B.f[1], B.f[0]), 0, 1.7 * clamp(c.lid || 0, 0, 1)),
+    out = W.parts.map(w => [w.n, ...crashPart(c, w, e)]);
+  out.push(["wreckPod", p, B], ["wreckLid", toWorld(toWorld(p, B, [0, -0.4, 1.1]), L, [0, 0.4, -1.1]), L]);
+  if (!c.out) out.push(["wreckPilot", p, B]);
+  return out;
+}
 // it lies still: what of it comes near the deck is something to stand behind, or on
 function crashLies(c) {
   const [x0, y0] = c.C.rest,
@@ -1094,14 +1104,7 @@ function crashDraw(c) {
     return [q[0], q[1], DECK_BATTLE.deck + 0.012];
   };
   evaPoly([at(-11.4, -3.8), at(8.4, -2.9), at(8.4, 3.2), at(-11.4, 4.2)], 0, 4);
-  for (const w of W.parts) skyThing(w.n, ...crashPart(c, w, e));
-  const [p, B] = crashPart(c, { ...W.pod, pitch: 0, roll: 0 }, 1),
-    lid = clamp(c.lid || 0, 0, 1),
-    hinge = toWorld(p, B, [0, -0.4, 1.1]),
-    L = basis3(Math.atan2(B.f[1], B.f[0]), 0, 1.7 * lid);
-  skyThing("wreckPod", p, B);
-  if (!c.out) skyThing("wreckPilot", p, B);
-  skyThing("wreckLid", toWorld(hinge, L, [0, 0.4, -1.1]), L);
+  for (const w of crashParts(c, e)) skyThing(...w);
   for (const [i, l] of W.leaks.entries()) leakDraw(c, l, i, e);
 }
 // a furrow in the plates: white-hot as it is torn, then amber and red, at last a black groove

@@ -900,25 +900,22 @@ function lauDrawDeck(halos) {
     glow([l.x, l.y, l.z], 26, 1, [255, 190, 110]);
     glow([l.x, l.y, 1], 190, 0.16, [255, 150, 70]); // (on the plates round it)
   }
-  // the ship that came down
-  const C = DECK_BATTLE.crash,
-    a = ((lauD().wreck[2] || 0) * PI) / 180,
-    W0 = [...lauD().wreck.slice(0, 2), DECK_BATTLE.deck + C.low],
-    way = (f, r) => [f * Math.cos(a) - r * Math.sin(a), f * Math.sin(a) + r * Math.cos(a)],
+  // the ship that came down, its glass up and nobody in it any more, still burning
+  const [x, y, turn] = lauD().wreck,
+    c = { p: [x, y], B: basis3((turn * PI) / 180, 0), lid: 1, out: true },
     dir = v => [0, 1, 2].map(i => B.f[i] * v[0] + B.r[i] * v[1] + B.u[i] * v[2]);
-  lauDrawPlates(
-    skyKit("wreck").faces,
-    lauOnDeck(W0),
-    { f: dir([Math.cos(a), Math.sin(a), 0]), r: dir([-Math.sin(a), Math.cos(a), 0]), u: B.u },
-    U,
-    1.1,
-  );
-  C.burns.forEach(([f, r, u], i) => {
-    const [x, y] = way(f, r),
-      k = 0.6 + 0.4 * hsh(Math.floor(TIME * 13), i, 5);
-    glow([W0[0] + x, W0[1] + y, W0[2] + u], 70 * k, 0.8 * k, [255, 170, 80]);
-  });
-  glow([W0[0], W0[1], W0[2] + 1], 420, 0.34 + 0.08 * hsh(Math.floor(TIME * 9), 3, 5), [255, 120, 50]);
+  for (const [name, at, L] of crashParts(c, 1))
+    lauDrawPlates(skyKit(name).faces, lauOnDeck(at), { f: dir(L.f), r: dir(L.r), u: dir(L.u) }, U, 1.1);
+  for (const [i, l] of DECK_BATTLE.wreck.leaks.entries()) {
+    const [at, d] = leakAt(c, l),
+      k = 0.4 + 0.6 * hsh(Math.floor(TIME * 13), i, 5),
+      root = lauOnDeck(at),
+      tip = lauOnDeck(at.map((v, a) => v + d[a] * l.long * k * 1.4));
+    skyStrip(root, tip, l.wide / U, 0.01, 19, 0);
+    skyStrip(root, root.map((v, a) => v + (tip[a] - v) * 0.6), l.wide / U / 2, 0.01, 28, 0); // prettier-ignore
+    glow(at, 90 * k, 0.8 * k, [255, 170, 80]);
+  }
+  glow([x, y, DECK_BATTLE.deck + 1], 420, 0.34 + 0.08 * hsh(Math.floor(TIME * 9), 3, 5), [255, 120, 50]);
 }
 // burnt ships turning slowly, one with a light still blinking, one still burning inside, and bits of plate between them
 function lauDrawWrecks(halos) {

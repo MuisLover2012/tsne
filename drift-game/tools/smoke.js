@@ -5931,7 +5931,10 @@ hide people
     const home = await ev(() => {
       const r = {},
         step = n => {
-          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
+          for (let i = 0; i < n; i++) {
+            ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
+            if (++drawn % 40 === 0) MODES[MODE].draw(1 / 60); // (every part of the way is drawn too: what is out there, the cabin, the dock)
+          }
         },
         until = (sec, f) => {
           for (let i = 0; i < sec * 60 && !f(); i++) step(1);
@@ -5939,7 +5942,8 @@ hide people
         },
         stick = () => CUR.things.find(t => t.n === AMBUSH_DATA.launch.seat.n),
         D = AMBUSH_DATA.launch;
-      let ended = 0;
+      let ended = 0,
+        drawn = 0;
       on("story", d => d.at === "ended" && ended++);
       ambushTry("launch");
       step(5);

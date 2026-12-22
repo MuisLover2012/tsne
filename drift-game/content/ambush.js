@@ -490,7 +490,7 @@
         [-24, -21, 4, 7, 1.6, 3],
       ],
       dim: 0.62,
-      wreck: [90, 30, 48],
+      wreck: [96, 30, 49.5],
       clamps: "Let go of the clamps",
       // their lamps go out ahead of you, row after row: seconds after you are loose
       rows: [
