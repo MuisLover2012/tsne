@@ -60,6 +60,29 @@ Talk actions, all Resist vs Lever, each answer with a read bar; a failure costs 
   when you hold proof. 18we wraps `chatTalk` for this. Saved as `sway` (rival prices, holds, favours done).
 - **In the station** (`content/sway.js`): the Dock warden lets you through the docks gate for 6 cells or the right words; Kord,
   once you hold his ledger (`kordLedger`) and win a hold, wipes your debt; Hesk's board and the clinic patient teach rival prices.
+## Hands: js/18wg-hands.js (built)
+- **Pockets**: crouched behind anyone with a mind (level people and life cast, via `MINDS.seen`), hold E (pad A). Attention =
+  what they do (walking 40, talking/idle 25, busy 15, alert 80) + max(trait wary, feeling wary)/2, + 4 a second per depth while
+  the hand is in, + 60 if they turn to you. Over `pocketLimit()` = 60 + 3 x Reflex (`stat("pocketCalm")`) they notice:
+  `mindRemember(p,"caught")`, `mindProvoke(p,"caught")`, a shout (`lines.caught`), `crime {kind:"pickpocket", sev 1, victim}`.
+  Hold time depth x 1.2 s / (1 + Reflex/10). What they carry: `pockets: [{k, n, depth}]` on the mind (content/minds.js:
+  Ketch 14 cells + bent picks, Kord 9 cells + `kordLedger`, Ysa `ysaCard`, the barkeep `dryKey`); others a few cells. A lift a
+  third person sees is a crime too (`by`). Focus 3: what it is, and a meter (`#handsMeter`).
+- **Locks**: `locks` on doors and exits, `lock` on chests (content/README.md). Key/keycard/known code opens at once
+  (`lockHave`). Picks: tier ≤ Reflex/2 + grade (`lockCant`). One ring per tier, sweet spot `lockSpot(L, i)` fixed per lock,
+  half width `lockWidth()` (Reflex, grade). In the spot: a click (sfx, rumble). A miss: scrape, `stealthNoise`, ring back one,
+  `crime {kind:"lockpick", sev 2, by}` if a mind sees you (`handsWitness`); the third miss snaps the pick. Walk off: cancelled.
+- **Panels**: `panels` with `does` "door x y" | "lights" (`lightsOut`) | "records <faction>" (`wipeRecord` if it exists). Grid
+  `panelGrid(pn)` fixed per panel; budget = cheapest + max(0, Focus/2 + 3 − tier); costs all shown at Focus ≥ 2 x tier − 1.
+  Needs a `jack`, tier ≤ Focus/2 + 2. Out of budget: `crime {kind:"hack", sev 1}`, `panelalarm {x, y}`, locked out. Done:
+  `hack {pn, does}`.
+- Items (`HAND_ITEMS`, also LOOT_KINDS and GOODS): `pick1..3`, `jack` (Hesk sells pick1, pick2, jack), `dryKey`, `ysaCard`,
+  `kordLedger` (gainEvidence on taking). Saved as "hands" (items, pockets emptied, locks opened, panels fried, codes).
+- In the station: Dry Cell toilets (tier 1, key with the barkeep), two shut berths in Berth Row (tier 1, 2; a footlocker with
+  bent picks), the Hiring Hall's back room (tier 1, code 0419 on its notice board) and its records panel (tier 2, "records
+  wacht"), the store's wire cage (tier 2), the loan safe (tier 4, Ysa's keycard), the docks gate (tier 5) and its panel (tier 4),
+  the docks fitter's panel (tier 2, lights).
+- Not yet: planting, shooting a lock open, a hand pose for the work (the overlay is the lock face only).
 
 ## What is still to build
 - **18wf-crime.js, consequences**: crimes with a severity (pickpocket 1, trespass 1, lockpick seen 2, assault 3, takedown 4,

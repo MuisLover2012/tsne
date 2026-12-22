@@ -84,6 +84,7 @@ on("built", () => {
     open = (x, y) => (DOORS[key(x, y)] ? DOORS[key(x, y)].open > 0.05 : true);
   for (const [x, y, v] of LEVEL.holds || []) {
     if (v !== 0 || key(x, y) === skip || (CUR.bare && CUR.bare[key(x, y)])) continue; // (a ship's own hatch is opened by whoever draws it)
+    if ((LEVEL.locks || []).some(l => l.x === x && l.y === y)) continue; // a real lock: its door is js/18wg-hands.js's
     const free = (LEVEL.unlocked || []).some(u => u[0] === x && u[1] === y);
     CUR.things.push({
       get x() {

@@ -551,6 +551,8 @@
   // the dead light's cause, on the west top gallery's outer wall between two berth doors: a service panel hanging open, a cable
   // off its clips above it, soot from the short; the lamps either side are out or dying
   props.push(["panelOpen", 1.1, 10.0, E], ["cableHang", 1.1, 10.0, E, 0.75]);
+  // the docks gate's control panel, open (js/18wg-hands.js `panels` below; the Hiring Hall's records are its locker)
+  props.push(["panelOpen", 39.5, 24.08, S]);
   // the leak: a joint drips from the girder onto the middle gallery, a stain, a bucket
   props.push(["bucketLeak", 6.3, 17.3, 0]);
   fx.push({ k: "drip", x: 6.3, y: 17.3, z: 3.2, every: [0.9, 1.7] });
@@ -813,6 +815,22 @@
     pairs: [...car.pairs, [15, 2, 16, 2]],
     doorStyle: "frame",
     holds,
+    // what hands can open (js/18wg-hands.js): the docks gate, the Hiring Hall's back room (its code is on the notice board)
+    locks: [{ x: GEO.dock.gate[0], y: 25, tier: 5, n: "Docks gate" }],
+    chests: [{ x: 1.2, y: 20.5, n: "Back room", items: { cells: 12, stim: 1, jack: 1 }, lock: { tier: 1, code: "0419" } }],
+    panels: [
+      { x: 1.3, y: 21.7, tier: 2, does: "records wacht", n: "Records locker" },
+      { x: 39.5, y: 24.3, tier: 4, does: `door ${GEO.dock.gate[0]} 25`, n: "Gate panel" },
+    ],
+    reads: [
+      {
+        x: 2.03,
+        y: 22.3,
+        ask: "Read the notices",
+        note: "Shifts posted at second bell. No credit, no exceptions. Back room code is 0419 now. Don't write it on the board.",
+        code: "0419",
+      },
+    ],
     tiles,
     faces,
     doorTex,

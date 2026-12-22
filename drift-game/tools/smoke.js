@@ -7494,6 +7494,104 @@ hide people
       Object.values(crime).every(Boolean),
       crime,
     );
+    // ---- hands (js/18wg-hands.js): pickpocketing, locks with rings, keys, panels ----
+    const hands = await iv(() => {
+      const r = {},
+        ref = SK.stat.ref,
+        foc = SK.stat.foc,
+        crimes = [];
+      on("crime", c => crimes.push(c.kind));
+      Object.assign(THIEF, { inv: {}, took: {}, open: {}, fried: {}, codes: [] });
+      MINDS.st = {};
+      INTRO.on = false;
+      introGo("berth-row");
+      const L = lifeOf("counter"),
+        ketch = lifeSpeaker(L, "ketch");
+      // behind Ketch as he counts: he is the one in reach, and the lift runs while E is held
+      const behind = () => {
+        const w = actorAt(L.sc, "ketch", L.t || 0);
+        P.x = w.x - Math.cos(w.fa) * 0.8;
+        P.y = w.y - Math.sin(w.fa) * 0.8;
+        P.a = w.fa;
+        P.cr = 1; // crouched: a stand-up E is for doors and talk
+        MINDS.seen = mindsAbout();
+        return pocketFind();
+      };
+      const lift = () => {
+        pocketStart();
+        let out = null;
+        for (let i = 0; i < 400 && THIEF.pp; i++) out = pocketStep(0.05, true);
+        return out;
+      };
+      SK.stat.ref = 0;
+      const c0 = S.res;
+      r.found = behind() && THIEF.cand.p === ketch;
+      r.caught = lift() === "caught" && S.res === c0 && mindRemembers(ketch, "caught") && crimes.includes("pickpocket");
+      // the same lift with steadier hands (and Ketch calm again) takes his cells
+      MINDS.st = {};
+      SK.stat.ref = 2;
+      behind();
+      r.took = lift() === "took" && S.res === c0 + 14 && THIEF.took.ketch === 1;
+      // locks: no picks, no try; the docks gate is past bent picks; a ring per tier, each solved at its fixed spot
+      introGo("well");
+      const gate = LEVEL.locks[0];
+      r.noPicks = /picks/.test(lockCant(gate) || "");
+      handsGive("pick1");
+      r.tooHard = /past your hands/.test(lockCant(gate) || "");
+      introGo("berth-row");
+      const L2 = LEVEL.locks.find(l => l.tier === 2),
+        D = DOORS[L2.y * MW + L2.x];
+      P.x = L2.x + 0.5;
+      P.y = L2.y - 0.6;
+      P.a = Math.PI / 2;
+      lockUse(L2, () => (D.hold = 1), L2.x + 0.5, L2.y + 0.5);
+      r.opened = !!THIEF.ui;
+      THIEF.ui.at = (lockSpot(L2, 0) + 0.5) % 1; // a miss first: it scrapes and counts
+      lockTick(0);
+      lockSet();
+      r.miss = THIEF.ui && THIEF.ui.miss === 1;
+      for (let i = 0; i < 4 && THIEF.ui; i++) {
+        THIEF.ui.at = lockSpot(L2, THIEF.ui.ring);
+        lockTick(0);
+        lockSet();
+      }
+      r.picked = !THIEF.ui && lockOpen(L2) && D.hold === 1;
+      // a key opens at once: the Dry Cell's toilets with the barkeep's key
+      introGo("dry-cell");
+      handsGive("dryKey");
+      const T = LEVEL.locks[0];
+      lockUse(T, null, T.x + 0.5, T.y + 0.5);
+      r.key = !THIEF.ui && lockOpen(T);
+      // a panel by the docks gate opens it: a jack, Focus for the budget, the cheapest route walked
+      introGo("well");
+      handsGive("jack");
+      SK.stat.foc = 10;
+      const pn = LEVEL.panels.find(p => /^door/.test(p.does));
+      P.x = pn.x;
+      P.y = pn.y + 0.5;
+      panelUse(pn);
+      const g = THIEF.ui && THIEF.ui.g;
+      r.panelOpen = !!g;
+      for (let k = 1; g && k < g.route.length && THIEF.ui; k++) {
+        const a = g.route[k - 1],
+          b = g.route[k];
+        panelMove((b % g.n) - (a % g.n), ((b / g.n) | 0) - ((a / g.n) | 0));
+      }
+      const GD = DOORS[25 * MW + gate.x];
+      r.panelDoor = !THIEF.ui && GD.hold === 1 && lockOpen(gate);
+      r.saved = applySave(saveData()) !== false && THIEF.inv.pick1 === 1 && THIEF.open["dry-cell:11,9"] === 1;
+      SK.stat.ref = ref;
+      SK.stat.foc = foc;
+      P.cr = 0;
+      MINDS.st = {};
+      Object.assign(THIEF, { inv: {}, took: {}, open: {}, fried: {}, codes: [] });
+      return r;
+    });
+    check(
+      "hands: a lift behind Ketch is felt with slow hands and takes his cells with steadier ones, no picks no try, a tier-5 gate past bent picks, a lock's rings solved at their fixed spots (a miss counted), a key opens at once, a panel's cheapest route opens the docks gate, and it saves",
+      Object.values(hands).every(Boolean),
+      hands,
+    );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};

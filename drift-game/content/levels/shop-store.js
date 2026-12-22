@@ -61,6 +61,8 @@
       { x: 3.6, y: 3.8, r: 2.8, i: 1.4, z: 1.0, c: TEAL, hang: true, fl: "buzz" }, // over the aisle
       { x: 6.2, y: 3.5, r: 2.0, i: 1.0, z: 0.7, c: [255, 190, 130], cone: false }, // inside the cage, a small warm lamp
     ],
+    // the wire cage of counted tins (js/18wg-hands.js)
+    chests: [{ x: 6.2, y: 4.0, n: "Wire cage", items: { cells: 18, stim: 1, pick2: 1 }, lock: { tier: 2 } }],
     reads: [
       {
         x: 1.9,

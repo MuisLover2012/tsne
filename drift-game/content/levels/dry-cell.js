@@ -103,7 +103,8 @@
       [11, 9],
     ],
     doorStyle: "frame",
-    holds: [[11, 9, 0]], // the toilets: shut ("Locked.")
+    holds: [[11, 9, 0]], // the toilets: shut
+    locks: [{ x: 11, y: 9, tier: 1, key: "dryKey", n: "Toilets" }], // the barkeep keeps the key (js/18wg-hands.js)
     tiles: { L: [[10, 1]] }, // the patched pane
     doorTex: { "*": "L" },
     glass,
