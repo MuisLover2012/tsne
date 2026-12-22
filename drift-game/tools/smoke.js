@@ -5953,17 +5953,27 @@ hide people
       stick().f();
       r.sits = MODE === "ship" && LAU.st === "seat" && lifeOf("launch-ride-both").state === "run";
       step(70);
+      r.hands = HS.hold && HS.hold.name === "helm" && !PROPS.some(p => p.m === "launchstick"); // your hands have the stick and the lever
       promptCB();
       r.loose = until(3, () => LAU.st === "fly") && !BRG.held;
+      r.deck = LAU.deck.cargo.length > 100 && LAU.deck.lamps.length > 6; // what you fly over is the deck you ran over
+      const him = () => lifeWhere(lauRide(), "man", lauRide().t);
+      r.beside = until(5, () => him().x > 6); // he has come to stand at your shoulder,
       r.lampsOut = until(9, () => LAU.rows === D.rows.length) && !Object.keys(BIG.lit).length;
       [SH.x, SH.y, SH.z] = toWorld(LAU.from, basis3(D.yaw, 0), [D.found + 1, 0, 0]);
       step(2);
       r.found = LAU.pat && LAU.pat.st === "ask" && LAU.pat.beam === 1;
+      emit("lit", { hands: false });
+      r.light = LAUL.beam > 0.3; // its lamp falls into the cabin
       r.answered = until(14, () => LAU.pat.st === "dark" && !LAU.pat.lit) && LAU.pat.beam === 0;
       r.letGo = until(20, () => LAU.pat.st === "gone");
       step(2);
       promptCB();
       r.burns = LANE.st === "burn" && !BIG.on;
+      r.sat = Math.abs(him().x - 3.75) < 0.1; // (and gone back to the bench)
+      step(90);
+      r.dash = LAUM.needles.length === 3 && LAUM.say[0] > 0.6 && LAUM.a[0] < -0.1; // the needles are up, the cord hangs back
+      r.quiet = !/Stand up/.test($("prompt").textContent); // nothing to press while you look ahead
       r.arrives = until(24, () => LAU.st === "home");
       keys.KeyW = true;
       r.docks = until(30, () => LAU.st === "light");

@@ -36,19 +36,19 @@ cast dock = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Concord doc
 14.7  man pose sit over 1
 15.8  man touch R 3.69 34.61 .25 grip over .4`,
     // the end of the way: he comes and stands there again; or you are alone with the box
-    dock = `58.8  gate near
-59    man release R over .3
-59.1  man walk to 3.75 34.28 over .75 face N
-59.2  man pose idle over .8
-60.05 man walk to 4.6 34.25, 5.5 33.92, 6.06 33.85 over 3 face E
-63.1  man lean in .42 over .6
+    dock = `55.4  man release R over .3
+55.5  man walk to 3.75 34.28 over .75 face N
+55.6  man pose idle over .8
+56.4  man walk to 4.6 34.25, 5.5 33.92, 6.06 33.85 over 3 face E
+59.4  man lean in .42 over .6
       man look at 9 33.5 .7 over .6
-63.2  man touch L 6.33 33.95 .58 grip over .5
-63.6  say man "All those lamps." for 1.3
-65.3  say you "Too many to count, Tam." for 1.7
-67.4  gate dock
-67.9  say dock "${L.dock.in}" off now for 3
-71.9  wait 0.2`,
+59.5  man touch L 6.33 33.95 .58 grip over .5
+60.2  gate near
+60.4  say man "All those lamps." for 1.3
+62.1  say you "Too many to count, Tam." for 1.7
+64.2  gate dock
+64.7  say dock "${L.dock.in}" off now for 3
+68.7  wait 0.2`,
     alone = `56.4  gate near
 57    say you "Too many to count, Tam." for 1.7
 60    gate dock
@@ -81,8 +81,6 @@ ${off}
 46.8  gate burn
 50.8  say man "You did well, runner." for 1.4
 53    say you "At what?" for .9
-55.4  man look at 2.95 34.72 .28 over .8
-57.8  man look ahead over .8
 ${dock}
 `);
   addLifeScene(`${cast("man")}

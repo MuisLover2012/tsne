@@ -25,25 +25,6 @@ Object.assign(PROP_M, {
     },
     64,
   ),
-  // a hatch's hand wheel on its door: five spokes and a worn yellow rim
-  hatchWheel: model(
-    22,
-    6,
-    44,
-    k => {
-      k.box(9, 12, 0, 3, 30, 33, 14);
-      for (let i = 0; i < 40; i++) {
-        const a = (i / 40) * 6.283;
-        k.box(Math.round(10.5 + Math.cos(a) * 9), Math.round(10.5 + Math.cos(a) * 9), 3, 4, Math.round(31.5 + Math.sin(a) * 9), Math.round(31.5 + Math.sin(a) * 9), i % 5 ? 4 : 14); // prettier-ignore
-      }
-      for (let i = 0; i < 5; i++)
-        for (let r = 1; r < 9; r++) {
-          const a = (i / 5) * 6.283 + 0.3;
-          k.box(Math.round(10.5 + Math.cos(a) * r), Math.round(10.5 + Math.cos(a) * r), 3, 3, Math.round(31.5 + Math.sin(a) * r), Math.round(31.5 + Math.sin(a) * r), 13); // prettier-ignore
-        }
-    },
-    64,
-  ),
   // the launch's one bench: a steel shelf along the wall with a thin pad, two straps hanging over it; its seat 12/64 cell up
   launchBench: model(
     120,
@@ -60,6 +41,27 @@ Object.assign(PROP_M, {
     64,
   ),
 });
+// a hatch's hand wheel on its door: five spokes and a worn yellow rim; hatchWheel1 and on: the same, each a step further round (WHEEL_STEPS steps from
+// one spoke to the next, 18zf lauWheel)
+const WHEEL_STEPS = 12;
+for (let n = 0; n < WHEEL_STEPS; n++)
+  PROP_M["hatchWheel" + (n || "")] = model(
+    22,
+    6,
+    44,
+    k => {
+      const by = (n / WHEEL_STEPS) * (6.283 / 5),
+        put = (a, r, y0, y1, c) => {
+          const x = Math.round(10.5 + Math.cos(a + by) * r),
+            z = Math.round(31.5 + Math.sin(a + by) * r);
+          k.box(x, x, y0, y1, z, z, c);
+        };
+      k.box(9, 12, 0, 3, 30, 33, 14);
+      for (let i = 0; i < 80; i++) put((i / 80) * 6.283, 9, 3, 4, i % 8 ? 4 : 14);
+      for (let i = 0; i < 5; i++) for (let r = 1; r < 9; r++) put((i / 5) * 6.283 + 0.3, r, 3, 3, 13);
+    },
+    64,
+  );
 // the launch's console: a worn shelf under the glass, mended with what other ships had left over. Three round dials with a little light behind them
 // (their needles are props of their own, 18zf lauDash), one with its glass cracked; a row of small switches, two of them bridged with a piece of
 // wire; tape over a split; cables hanging out below. No screens: she is older than those

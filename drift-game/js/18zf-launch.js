@@ -675,6 +675,18 @@ function launchHome() {
   emit("story", { at: "ended" });
   toast(it.text, 11);
 }
+// Oru's wheel beside the hatch goes round under her hands, a sixth of a turn at each pull (seconds after its gate; her hands: content/life/their-hold.js)
+const LAU_PULLS = [
+  [0.2, 0.9],
+  [1.2, 1.8],
+];
+function lauWheel(go) {
+  const g = go.gates.find(q => q.name === "wheel"),
+    p = g && PROPS.find(q => q.m === "hatchWheel");
+  if (!p) return;
+  const turn = LAU_PULLS.reduce((s, [a, b]) => s + smooth01(clamp((go.t - g.t0 - a) / (b - a), 0, 1)), 0);
+  p.mm = PROP_M["hatchWheel" + (Math.round((turn * WHEEL_STEPS * 5) / 6) % WHEEL_STEPS || "")];
+}
 on("tick", d => {
   if (LAU.end) LAU.end();
   const hold = lifeOf("their-hold");
@@ -686,6 +698,7 @@ on("tick", d => {
   if (HS.hold && HS.hold.name === "helm") lauStick(false); // (you got up)
   if (LAU.st === "go" && go) {
     if (P.y > 26.5) lifeGo(go.id, "wheel");
+    lauWheel(go);
     // stand in Oru's way and she waits for you to step aside, but not for ever
     const waits = go.gates.some(g => !g.open && go.t >= g.t0) || go.t !== LAU.was;
     LAU.stuck = waits ? 0 : (LAU.stuck || 0) + d.dt;
@@ -780,7 +793,7 @@ on("lit", ({ hands }) => {
     lights.push({ from: lauWay(lauMouth()), k: LAUL.amber * LAUL.glow, panes });
     lights.push({ at: [ex + 0.8, ey, 0.62], r: 1 + 4 * LAUL.glow, k: 3.4 * LAUL.glow });
   }
-lights.push({ at: [ex + 0.14, ey - 0.06, 0.52], r: hands ? 0.8 : 1.25, k: hands ? 1.5 : 1, cold: true }); // the glow of her dials
+  lights.push({ at: [ex + 0.14, ey - 0.06, 0.52], r: hands ? 0.8 : 1.25, k: hands ? 1.5 : 1, cold: true }); // the glow of her dials
   hullLight(lights);
 });
 Object.assign(FLICKER, {
