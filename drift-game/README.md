@@ -1247,8 +1247,9 @@ you, more so if they were close.
 | 18wb-deals | deals: what you chose in a talk, played out in a life scene with your own hands (`addDeal`, `dealPlay`): gates `take-ID`, `give-ID`, and `asks` (of the things there, the one you look at); easing people from one scene to another (`lifeHop`); `when` on a life scene (who is about, `whenSync`). Watch one from your own eyes: `node tools/deal.js tools/deals/NAME.play` |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where, level]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
 | 18yb-questcard | the quest cards: what you see upper left when a quest starts, moves on or ends (`qcLook`, `qcShow`, numbers in `QCARD`); they wait while the screen is busy (`qcBusy`); `#cards` shows them on the training deck. Look: `#qcard` at the end of `css/style.css` |
-| 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), your boarded runner (how they board her: 18zd) (the footlocker's gun, clearing her), what comes after the crossing (18ze) and its card; `#ambush` / `#ambush=berth|flight|blast|ship|cross|battle|ship-in|man|oru|hangar|loose|adrift` |
-| 18ze-crossing | over their open deck on foot, from your lock to their airlock (`CROSS`, `CROSS_TICK`: one function a part; the wave, the pair that goes to your ship, the alarm and its searchlights, who runs and who hides `crossFlee`, runs of fire `crossStrafe`, the sled `crossSled`, the one at the wreck `crossWreck` and the airlock held for you `crossHeld`, the wheel `crossHandAt`, the blows heard inside their ship `crossThud`, where you start again `CROSS.again`, saved); data `AMBUSH_DATA.cross`, radio `content/life/their-deck.js` |
+| 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), your boarded runner (how they board her: 18zd) (the footlocker's gun, clearing her), what comes after the crossing (18ze) and its card; `#ambush` / `#ambush=berth|flight|blast|ship|cross|gate|battle|barricade|ship-in|man|oru|hangar|loose|adrift` |
+| 18ze-crossing | over their open deck on foot, from your lock to their airlock (`CROSS`, `CROSS_TICK`: one function a part; the wave, the pair that goes to your ship, the alarm and its searchlights, who runs and who hides `crossFlee`, runs of fire `crossStrafe`, the sled `crossSled`, the one at the wreck `crossWreck` and the airlock held for you `crossHeld`, a wheel in your hands `wheelHands`, the blows heard inside their ship `crossThud`, where you start again `CROSS.again`, saved); data `AMBUSH_DATA.cross`, radio `content/life/their-deck.js` |
+| 18zea-walls | the two walls over their open deck (`WALL`; what you did is kept in `AMBU.deeds`: wall1, wall2, pilot): the gate and its winch (`wallGate`, `wallWind`), what the talk with the deck boss comes to (`wallLet`, `wallTurn`, `wallDoubt`, `wallAlarm`), the dark flank (`wallSide`), who holds the barricade and at whom they shoot (`wallHold`, `wallShoot`, `wallFriend`), the fires over two ways through (`wallFires`), where you start again (`wallPassed`), the test starts (`wallsTry`); places, numbers and words in `content/walls.js` |
 | 18za-kit | the story's kit: you own what you woke with, bought, found or took (`KIT`, saved). `kitStart` on the event `story` puts the demo's kit away (no rounds, stims, noise-makers, armour or suit; build `none`), `kitGun` / `kitStow` move the sidearm (on you from its sale, into the footlocker aboard, out of it with spare rounds), `kitSecond` is a boarder's gun off a body (the loot kind `sidegun`), `kitKeep` / `kitBack`: going down puts you back with what you came into the room with, not a build's kit. The suit menu lists only what is yours (`kitOwns`, else "Nothing"; quick slots `kitSlot`), the HUD leaves out what you have none of (`HUD_BARE`, 09-ui), keys that need the thing do nothing without it (`KIT_MAY`), the lock stays shut without a suit or a gun (event `lockout`, 17-eva), the Character screen says who you are (`BACKGROUND`, 18b). Start over gives the demo's kit back (`kitStop`). Numbers and words: `AMBUSH_DATA.kit` |
 | 18zc-boarding | walking aboard with the man behind you (`BOARDING`, saved): he follows you over the docks (`boardFollow`), acts as a life scene in the hall (`boardHall`), you open her hatch (`boardHatch`) and it shuts on you both (`boardShut`); data `AMBUSH_DATA.dock`; `#ambush=berth` |
 | 18zb-hold | inside the raiders' ship: the man, the package and the way out, each in more than one way (`ARK`, saved as `hold`): the man gets up and walks with you (`holdManUp`, `mateTick`), the package in both your hands or under his cloak (`boxHold`, `boxDown`, `boxPass`), the duct, the grating and the leaf in the great door (`holdCover`, `holdGateGo`), the bridge you walk over and under (`holdBridge`, `CUR.fhSeen`), what Oru thinks of you (`holdTrust`), what the log asks for (`holdStep`), the launch's hatch (`holdOut`, then 18zh); `#ambush=ship-in|man|oru|hangar`. Data `AMBUSH_DATA.hold` |
@@ -1579,7 +1580,7 @@ The quest "Dead in the lane" tracks the steps. Saved
 `AMBU.off` so the intro still ends on its own card there.
 
 **The crossing** (`js/18ze-crossing.js`, places, times and words in `AMBUSH_DATA.cross`, the radio in `content/life/their-deck.js`, the level
-`content/levels/their-deck.js`; about 85 s if you walk straight on, all of it on your own feet). The parts (`CROSS.st`): **lock**, your dark lock
+`content/levels/their-deck.js`; 90 s if you know the words, all of it on your own feet; two walls stand across it, **The two walls** below). The parts (`CROSS.st`): **lock**, your dark lock
 over their deck, your breath and their radio talking about the man; E opens her side hatch (a real leaf
 with an inside; the last air goes out as a white breath, `crossGust`, and the sound with it). **out**, the leap down is
 yours. **ask**, the deck boss sees a suit at the lock: E waves with your own arm, and two walk over to your ship as you pass them;
@@ -1588,15 +1589,26 @@ sleeves on your arms: `cross.wear`), so keep your distance, or go round behind t
 wing (`crossCuts`: torch, sparks, light), and two bring a sled of crates over the middle way, stop for you and go on (scenes `sled-over`,
 `sled-left`). **found**: the two find the four you left (or you give yourself away): your gun comes up, the
 tower's two searchlights feel for you (`crossBeams`), who only works here runs and hides (`meek`: no part in a fight, 13c), the rest hunt
-you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17z): nobody cares
-about you any more. The crew runs for the airlock or hides, the patrol's runs of fire lie across the way you are going (`crossStrafe`: walking
+you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17z): nobody hunts
+you any more; only the barricade still shoots at who comes. The crew runs for the airlock or hides, the patrol's runs of fire lie across the way you are going (`crossStrafe`: walking
 straight on is the mistake, and there is a second and a quarter to see it), and one of its ships comes down over the middle way. One of the crew is at its canopy, pulling (scene `deck-wreck`; where it is: one line,
 `cross.wreck`, in the wreck's own frame): hold E for three seconds and you pull with them, your hands on two posts of the glass (`crossFrameAt`,
 `crashLid`; your eyes go to it unless you look elsewhere); the deck hand hauls the pilot out under the arms, lays him down, and two drag him to the airlock;
 somebody holds that door for you (`CROSS.helped`, saved; `AMBU.deeds.pilot` opens doors inside). Walk on and it is simply not done. **shut**: the
 airlock shuts before you; hold E at its wheel, both hands on it, for five seconds in all. Runs come up to the door: let go and step aside, the
-wheel stays where it is. Then their ship, where dull blows come through the hull (`cross.inside`, 18zg says when). You start again in your lock, where they found you, or where the battle began (`CROSS.again`, saved).
-Try: `#ambush=cross`, `#ambush=battle`.
+wheel stays where it is. Then their ship, where dull blows come through the hull (`cross.inside`, 18zg says when). You start again in your lock, where they found you, behind the first wall or behind the second (`CROSS.again`, saved).
+Try: `#ambush=cross`, `#ambush=gate`, `#ambush=battle`, `#ambush=barricade`.
+
+**The two walls** (`js/18zea-walls.js`; places, times and words in `content/walls.js`; the containers in `content/levels/their-deck.js`): containers
+stand across the whole deck twice, too high to leap, and each opening asks something of you. **The gate** (x 52 to 58, before the alarm): a cage
+between two towers, held by the deck boss and two hands. In their suit you talk: the radio on the way there told you the right words ("suit"),
+wrong ones make the boss wary, the third raises the alarm. Nerve or Strong turn the boss ("talk"): it opens, a stim for you, no alarm, and two of the
+barricade's five go inside. On the south flank a container to climb and one to crawl through ("side"): a searchlight goes round and one of them loads
+crates; either sees you for a second and the alarm goes. Or shoot, and wind the gate up yourself with the boss down ("fight"). **The
+barricade** (x 84 to 90, in the battle): its crew shoots at the patrol, and at you from 23 cells on, 15 a round, whatever you wear. It knows you if you
+turned the boss or pulled the pilot out, or you call out to it from behind the crates before it ("talk"): then it holds the sky off you. Without it: the
+gap the patrol's ship breaks on the north side, over its fires, or a burning container on the south side ("side"), or past the crew ("fight"; with
+two left they run). A medic case stands on each wall's far way (`chests` in the level). A run straight on fails at both: smoke has a bot for it.
 
 **Their ship** (`content/levels/their-ship.js`, the flow `js/18zb-hold.js`, how it breaks `js/18zg-breaking.js`, people and talks
 `content/life/their-hold.js`, numbers `AMBUSH_DATA.hold` and `.breaking`): one hall 72 cells long, 32 wide and 19 high, its ribs like a
@@ -1650,11 +1662,11 @@ While you walk over the raiders' big ship, a patrol of the Concord's comes for i
   it. There it lies, solid for the guards' ways too, its back broken and one wing standing up torn (`DECK_BATTLE.wreck`): gas burns out of it, its
   scar in the plates glows for half a minute, its fire is the strongest light on the deck. Low on the side you come from is the pilot's lit window:
   **`wreckBy()`** says where to stand and which way to look; `SKYF.crash.lid` (0 to 1) swings the glass up, `SKYF.crash.out = true` empties the
-  seat. On its way it ploughs through a loose stack of containers (`DECK_BATTLE.stack`: how each stood and how it ends up): they are shoved,
+  seat. On its way it ploughs through a piece of the second wall (`DECK_BATTLE.stack`: how each stood and how it ends up): they are shoved,
   thrown over it, torn in two, and what lands is solid; the south side stays open and nothing lies before the break in the wreck, so from the west
   you see it burn. `done`: at once.
 - **Its light has a rhythm**: each shot of a big gun lights the whole deck for a tenth of a second, two boats on station feel over the stacks with
-  their lamps all the time (`DECK_BATTLE.watch`), fires stay. **Low passes** (`DECK_BATTLE.low`): on two stretches of the way (x 43 to 52, 60 to 71)
+  their lamps all the time (`DECK_BATTLE.watch`), fires stay. **Low passes** (`DECK_BATTLE.low`): on two stretches of the way (x 58 to 65, 89 to 97)
   a burning raider flees low between the stacks before you, a patrol boat on its tail; they light the deck, shake it and pull up dust.
 
 It is all drawn with the deck's own depths, so ships pass behind containers and the tower. Its light is real: every gun's flash, searchlight and

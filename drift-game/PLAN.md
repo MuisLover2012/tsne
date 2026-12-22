@@ -155,6 +155,7 @@ Each layer only uses the ones below it.
       `18tb-bodies`, `ambush-blast`)
     - [ ] The fight as a bullet hell, hard by how you move and not by numbers (thread "Build space flight and combat")
     - [x] The crossing over their open deck: in their suit among their crew, then through a battle (`18ze`, `17y`, `17z`, `13y`)
+    - [x] Two walls across their open deck, four ways through each, and what you did there kept (`18zea-walls`, `content/walls.js`)
     - [ ] The sidearm and the side jobs acted out in the world
     - [ ] The hold and the ending flown by you
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).

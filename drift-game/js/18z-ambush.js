@@ -7,7 +7,7 @@
 // 2 aboard your dead runner, on your feet again: take your sidearm from the footlocker, clear the boarders left aboard
 // 3 out of her lock and over their open deck on foot, to the airlock in the tower (18ze)
 // 4 aboard their ship (the demo deck's hull), past their crew to the hold and the choice that ends it (18zb). Words, places, fights: content/ambush.js.
-// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|cross|battle|deck|hold|launch one part.
+// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|cross|gate|battle|barricade|deck|hold|launch one part.
 const AMBU = {
   stage: 0,
   gun: false,
@@ -109,7 +109,8 @@ function ambDid(key, value = true) {
 }
 // their crew you killed count, on the deck and in the ship
 on("kill", d => {
-  if (d.who && ENEMIES.includes(d.who) && AMBU.stage >= 3 && !AMBU.ended) ambDid("shot", (AMBU.deeds.shot || 0) + 1);
+  if (d.who && d.how !== "sky" && ENEMIES.includes(d.who) && AMBU.stage >= 3 && !AMBU.ended)
+    ambDid("shot", (AMBU.deeds.shot || 0) + 1);
 });
 // the helm of your runner at her berth, while you haven't cast off yet (the compass mark)
 const ambHelm = () => (LEVEL.id === AMBUSH_DATA.aboard.level ? AMBUSH_DATA.aboard.helm : null);
@@ -386,8 +387,9 @@ saveable(
 );
 // where you stand to try one part of their ship: x, y, which way
 const INSIDE_AT = { "ship-in": null, man: [55.6, 10.4, -1.2], oru: [34.6, 30.4, 1.57], hangar: [78, 24.2, 0] };
-// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), battle (halfway
-// over it), ship-in (their ship inside, from its lock), man, oru, hangar (at each of its three goals), to try one part on its own
+// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), gate (before its
+// first wall), battle (behind it), barricade (before the second), ship-in (their ship inside, from its lock), man, oru, hangar (at each of its three
+// goals), loose, adrift, to try one part on its own
 function ambushTry(part) {
   if (!part) return ambushStart();
   if (part === "berth") return boardTry();
@@ -407,6 +409,7 @@ function ambushTry(part) {
   S.armed = true;
   suitUp();
   if (part === "cross" || part === "battle") return crossStart(part === "battle" ? part : "");
+  if (part === "gate" || part === "barricade") return wallsTry(part);
   ambInside();
   const at = INSIDE_AT[part];
   if (!at) return;

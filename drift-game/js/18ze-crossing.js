@@ -4,12 +4,11 @@
 //   lock    in your dark lock: E opens your side hatch, and the air goes
 //   out     the hatch is open; the leap down onto the deck is yours
 //   ask     the deck boss sees a suit at the lock, and wants a wave (E); without one two of the crew come to look
-//   walk    over the deck among the crew. Two of them walk over to your ship, and find the four you left there
+//   walk    over the deck among the crew, to the gate in the first wall (18zea). Two of them walk over to your ship, and find the four you left there
 //   found   the alarm: lights on the deck, everyone after you
 //   hail    a patrol of the Concord's has found the big ship; its lamps go out, row by row
 //   battle  the patrol opens fire. Nobody cares about you now: the crew runs for the airlock, and so do you, while the patrol strafes the
-//           deck and one of its ships comes down on it
-//           deck and one of its ships comes down on it. One of them is at its canopy, pulling: you can pull with them (`helped`)
+//           deck and one of its ships comes down through the second wall. One of them is at its canopy, pulling: you can pull with them (`helped`)
 //   shut    the airlock shuts before you: you wind it open by hand (not if you `helped`: then somebody holds it for you)
 //   in      inside; it shuts behind you, the air comes back, and their ship's inside follows (ambInside)
 // The battle itself is 17z (skyFight, deckStrafe, deckCrash), the words content/life/their-deck.js, the places and times AMBUSH_DATA.cross.
@@ -33,7 +32,7 @@ on("lockout", q => {
   if (AMBU.stage < 3) q.no = q.no || kitData().notYet;
   else q.go = () => crossStart();
 });
-// out of the runner's inside, into her lock over their deck (again: "found" or "battle", where you start again from then on)
+// out of the runner's inside, into her lock over their deck (again: "found", "battle" or "past", where you start again from then on)
 function crossStart(again = "") {
   CROSS.again = again;
   ambGo(AMBUSH_DATA.cross.level);
@@ -76,11 +75,12 @@ function crossPut() {
   yardLeaf("theirs", C.door.cell, 1);
   crossLock(!again);
   crossAir(C.lock.air, !again);
+  wallsPut(again);
   if (!again) return crossIs("lock");
   [P.x, P.y, P.a] = C.again[again];
   P.ex = P.x;
   P.ey = P.y;
-  ENEMIES = ENEMIES.filter(e => e.x > P.x - 8);
+  ENEMIES = ENEMIES.filter(e => e.x > P.x - 8 || (again === "found" && e.x > 40));
   if (again === "found") return crossFound("deck-gone");
   HD.dark = -99; // (the lamps went out long ago)
   crossBattle();
@@ -176,7 +176,15 @@ const CROSS_TICK = {
   walk(C) {
     const next = C.talk[CROSS.said];
     if (next && P.x > next[0] && sayQuiet() && TIME > CROSS.next) (lifeStart(next[1]), CROSS.said++, (CROSS.next = TIME + 1.5));
-    if (crossPairTick(C) || P.x > C.late[sayQuiet() ? 0 : 1])
+    const know = crossPairTick(C),
+      through = WALL.past > 0;
+    if (WALL.let === "talk") {
+      // (the boss has called them in: there is no alarm, only the patrol)
+      if (through && TIME - WALL.at > AMBUSH_DATA.walls.gate.calm) crossHail();
+      return;
+    }
+    // (while you are on this side of the first wall they wonder for a while what keeps the two)
+    if ((through && (know || P.x > C.late[sayQuiet() ? 0 : 1])) || (know && TIME - CROSS.hit > AMBUSH_DATA.walls.gate.patience))
       crossFound(CROSS.gone ? "deck-gone" : CROSS.waved ? "deck-found" : "deck-found-quiet");
   },
   found(C, dt) {
@@ -185,12 +193,13 @@ const CROSS_TICK = {
     if (t > C.beams.wait) crossBeams(dt, true);
     if (t > F.alarm && !HOSTILE) {
       goHostile("The whole deck is looking for you.", [C.hatch.x, C.hatch.y - 2]);
+      wallShut();
     }
     if (HOSTILE) for (const e of ENEMIES) if (!e.dead && !e.meek && C.run.works.includes(e.name)) crossFlee(e, false, C); // (they came to cut plates)
-    if (t < F.lamps && !(t > F.alarm + F.least && (P.x > F.most || S.hp < F.hurt))) return;
-    crossIs("hail");
-    skyFight("lamps");
-    crossSay("deck-hail");
+    if (WALL.past < 1) return; // (the patrol finds the ship once you are through the first wall)
+    const on = Math.min(t, TIME - WALL.at + F.alarm);
+    if (on < F.lamps && !(on > F.alarm + F.least && (P.x > F.most || S.hp < F.hurt))) return;
+    crossHail();
   },
   hail(C, dt) {
     const t = crossT();
@@ -216,9 +225,9 @@ const CROSS_TICK = {
       last = ENEMIES.some(e => !e.dead && e.goesIn && e.x > D.at[0] - 7);
     if (CROSS.helped) return crossHeld(D);
     if (there) return; // (it does not shut while you are with the one at the wreck)
-    if ((near > D.near || (last && near > D.near / 2)) && t < D.shut) return;
+    if (WALL.past < 2 || ((near > D.near || (last && near > D.near / 2)) && t < D.shut)) return;
     ENEMIES = ENEMIES.filter(e => e.dead || e.x < D.at[0] - 1); // (those who made it are inside)
-    for (const e of ENEMIES) if (!e.dead && (e.goesIn || !e.meek)) crossFlee(e, false, C);
+    for (const e of ENEMIES) if (!e.dead && !e.manned && (e.goesIn || !e.meek)) crossFlee(e, false, C);
     CROSS.next = TIME + C.strafe.door[0];
     crossIs("shut");
     lifeStart("deck-shut");
@@ -239,7 +248,7 @@ const CROSS_TICK = {
       if (Math.floor((CROSS.crank * D.crank) / D.wheel.pull) !== Math.floor((was * D.crank) / D.wheel.pull)) sfx("gear", 0.9);
     }
     if (CROSS.wound && S.armed) ((CROSS.armed = true), toggleGun()); // both hands
-    if (!CROSS.pull) HS.hold = CROSS.wound ? { name: "wheel", at: crossHandAt } : null;
+    if (!CROSS.pull) HS.hold = CROSS.wound ? { name: "wheel", at: wheelHands(D.wheel, CROSS.crank * D.crank) } : null;
     yardLeaf("theirs", D.cell, 1 - smooth01(crossT() / D.over) * (1 - CROSS.crank), 0.75);
     if (P.x < D.in) return;
     HS.hold = null;
@@ -325,17 +334,18 @@ on("prompt", d => {
   if (!L || L.t < 2.6) return;
   [d.t, d.cb] = [C.wave.a, () => ((CROSS.waved = true), (CROSS.next = TIME + C.wave.seen), handsPlay("wave"))];
 });
-// where that hand holds the wheel of their airlock: a pull round, then back over it for the next. [x, y, z, facing, and its elbow]
-function crossHandAt(side) {
-  const { at, r, pull, swing } = AMBUSH_DATA.cross.door.wheel,
-    u = (CROSS.crank * AMBUSH_DATA.cross.door.crank) / pull,
-    v = u % 1,
-    w = v < 0.65 ? smooth01(v / 0.65) * 2 - 1 : 1 - smooth01((v - 0.65) / 0.35) * 2,
-    a = -w * swing + (side < 0 ? PI : 0),
-    y = at[1] + Math.cos(a) * r,
-    z = at[2] - HD.on.deck + Math.sin(a) * r; // (over the deck you stand on)
-  return [at[0] - 0.02, y, z, 0, at[0] - 0.2, y + side * 0.05, z - 0.13];
-}
+// where your hands hold a wheel on a wall to the east, `t` seconds of winding into it: a pull round, then back over it for the next. Gives, for a side,
+// [x, y, z, facing, and its elbow]
+const wheelHands =
+  ({ at, r, pull, swing }, t) =>
+  side => {
+    const v = (t / pull) % 1,
+      w = v < 0.65 ? smooth01(v / 0.65) * 2 - 1 : 1 - smooth01((v - 0.65) / 0.35) * 2,
+      a = -w * swing + (side < 0 ? PI : 0),
+      y = at[1] + Math.cos(a) * r,
+      z = at[2] - HD.on.deck + Math.sin(a) * r; // (over the deck you stand on)
+    return [at[0] - 0.02, y, z, 0, at[0] - 0.2, y + side * 0.05, z - 0.13];
+  };
 // ---- the two who go over to your ship ----
 const crossTwo = () => [0, 1].map(i => ENEMIES.find(e => e.pairOf === i));
 // they set off: with their guns up if nobody waved
@@ -393,17 +403,24 @@ function crossFound(scene) {
 }
 // one of their own suits takes a part of what they shoot at you
 on("youhurt", h => {
-  if (crossHere() && h.how === "bolt") h.dmg *= AMBUSH_DATA.cross.found.suit;
+  if (crossHere() && h.how === "bolt" && !wallFighting()) h.dmg *= AMBUSH_DATA.cross.found.suit;
 });
+// a patrol of the Concord's has found the big ship
+function crossHail() {
+  crossIs("hail");
+  skyFight("lamps");
+  crossSay("deck-hail");
+}
 // ---- the battle ----
 // the patrol opens fire: from here on you start again if you go down
 function crossBattle() {
-  CROSS.again = "battle";
+  if (CROSS.again !== "past") CROSS.again = "battle";
   crossBeams(0, false);
   HOSTILE = false;
   ALERT = null;
   BOLTS = [];
-  for (const e of ENEMIES) Object.assign(e, { aggro: false, st: "patrol", sus: 0, inv: null, ask: null, tell: 0, burst: 0 });
+  for (const e of ENEMIES)
+    if (!e.manned) Object.assign(e, { aggro: false, st: "patrol", sus: 0, inv: null, ask: null, tell: 0, burst: 0 });
   CROSS.run = null;
   CROSS.said = 0;
   CROSS.next = TIME + AMBUSH_DATA.cross.strafe.first;
@@ -460,7 +477,7 @@ function crossFlee(e, inside, C) {
 // to the door itself: let go of the wheel and step aside
 function crossStrafe(C) {
   const S0 = C.strafe,
-    door = CROSS.st === "shut",
+    door = CROSS.st === "shut" && P.x > C.door.at[0] - 9,
     gap = door ? S0.door : S0.every;
   if (TIME < CROSS.next) return;
   CROSS.next = TIME + gap[0] + Math.random() * (gap[1] - gap[0]);
@@ -552,7 +569,7 @@ function crossPost(along, z) {
     q = toWorld(p, L, [along, 0.655, z]);
   return [q[0], q[1], q[2] - DECK_BATTLE.deck];
 }
-// where that hand of yours holds the glass (as crossHandAt): the outer one on its corner post, the inner one higher, on the next, over theirs
+// where that hand of yours holds the glass (as wheelHands): the outer one on its corner post, the inner one higher, on the next, over theirs
 function crossFrameAt(side) {
   const at = crossGrip() > AMBUSH_DATA.cross.wreck.frame[0] ? 1 : -1,
     two = [crossPost(at * 0.6, 0.58), crossPost(at * 0.215, 0.74)],
@@ -615,14 +632,14 @@ function crossBeams(dt, on) {
     l.y += (at[1] + Math.cos(s * 0.73 + i) * sway[1] - l.y) * k;
   });
 }
-on("draw", () => CROSS.beams && crossHere() && deckDraw(crossBeamsDraw));
-// the light of them in the dark between the tower and the deck
+on("draw", () => crossHere() && WALL.beam && (CROSS.beams || WALL.beam.lv > 0) && deckDraw(crossBeamsDraw));
+// the light of them in the dark between the tower and the deck, and of the one over the first wall's dark flank
 function crossBeamsDraw() {
   const B = AMBUSH_DATA.cross.beams;
-  for (const l of CROSS.beams) {
+  for (const l of [...(CROSS.beams || []), ...(WALL.beam.lv > 0 && P.x < 70 ? [WALL.beam] : [])]) {
     const d = [l.x - l.from[0], l.y - l.from[1], HD.on.deck - l.from[2]],
       len = Math.hypot(...d);
-    beamDraw(l.from, norm3(d), len, B.r / 2 / len, B.k * l.lv);
+    beamDraw(l.from, norm3(d), len, l.r / 2 / len, B.k * l.lv * (l.k === "wall" ? 0.7 : 1));
     crossGlare(l, clamp(1.4 - Math.hypot(l.x - P.x, l.y - P.y) / 9, 0.25, 1));
   }
 }
@@ -649,7 +666,7 @@ FLICKER.deck = (t, n) => {
 // where the way leads now (the compass)
 const crossWhere = () => {
   const { hatch: H, door: D } = AMBUSH_DATA.cross;
-  return crossHere() ? (CROSS.st === "lock" ? { x: H.x, y: H.y } : { x: D.at[0] + 0.6, y: D.at[1] }) : null;
+  return crossHere() ? (CROSS.st === "lock" ? { x: H.x, y: H.y } : wallWhere() || { x: D.at[0] + 0.6, y: D.at[1] }) : null;
 };
 // the lock of your own ship (the compass mark aboard her, once she is yours again)
 const crossOut = () => {

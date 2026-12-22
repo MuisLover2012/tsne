@@ -359,7 +359,7 @@ const SHOTS = process.argv.includes("--shots");
   await shot("5-crossing");
   // the way over it is smoke's "crossing"; here: the battle has begun, and their airlock shuts before you
   await ev(() => {
-    CROSS.again = "battle";
+    CROSS.again = "past"; // (both walls behind you)
     resetRoom(0);
     const put = (x, y = 30.5) => (Object.assign(P, { x, y, a: 0, vx: 0, vy: 0 }), run(0.2));
     put(106);

@@ -112,6 +112,9 @@ function installBot(opts) {
     /ten cells\. here/i,
     /eight\./i,
     /want something|bangs/i,
+    /^forty-one\.$/i,
+    /i need a cell/i,
+    /off the dead ship/i,
     /need the box|bring the launch back|he comes with me|get up\. we|let me through/i,
   ];
   function talk() {
@@ -297,8 +300,25 @@ function installBot(opts) {
         }
         return true;
       }
+      if (WALL.past < 2 && CROSS.st === "battle") {
+        if (WALL.friend) return (walk(92.4, 29.4, 0.4, true), true);
+        if (P.x < 75.8) return (walk(76.2, 28.6, 0.4, true), true);
+        return (usePrompt(), halt(), true);
+      }
       if (CROSS.st === "shut" || CROSS.st === "battle") return (walk(110.52, 31.86, 0.4, true), true);
-      return (walk(106, 30.5, 0.5), true);
+      // the gate: a word with the deck boss; then up to the barricade from behind the crates before it, and call out
+      if (WALL.past < 1 && WALL.gate < 1) {
+        B.want = /deck boss/i;
+        const boss = wallBoss();
+        if (HOSTILE) return fight() || (walk(47, 33.5, 0.6), true);
+        if (
+          WALL.let ||
+          (Math.hypot(boss.x - P.x, boss.y - P.y) < 2.4 && (look(Math.atan2(boss.y - P.y, boss.x - P.x)), usePrompt()))
+        )
+          return (halt(), true);
+        return (walk(boss.x - 1.6, boss.y, 0.4), true);
+      }
+      return (walk(CROSS.st === "found" || CROSS.st === "hail" || WALL.past ? 64 : 60, 30.5, 0.5), true);
     }
     if (AMBU.stage === 4 && LEVEL.id === "their-ship") {
       // their ship: Oru first (your word for the package), then the man, by what the talk with Dov allows, then the great door
