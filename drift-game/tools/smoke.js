@@ -5926,93 +5926,141 @@ hide people
       Object.values(hold).every(Boolean),
       hold,
     );
-    // the way home in their launch (18zf), flown to its end: strap the package down, sit, let go of the clamps, their lamps go out, the
-    // patrol's light finds you and what is aboard answers it, the burn, the dock's light, the card, and your own room, paid
-    const home = await ev(() => {
+    // the end of the first story (18zh, 18zi): their hangar comes apart round you and you wake adrift, once for each ending: both, man, box, none. Played
+    // from the hatch with your own hands (the strap, a hand, the package), drawn all the way, then on through Wen's room to the mouth
+    const loose = await ev(() => {
       const r = {},
-        step = n => {
-          for (let i = 0; i < n; i++) {
+        T = [],
+        said = [],
+        sayWas = say;
+      let n = 0;
+      say = (who, text, o) => (said.push(who), sayWas(who, text, o));
+      const step = (sec, f) => {
+          for (let i = 0; i < sec * 60 && !(f && f()); i++) {
             ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
-            if (++drawn % 40 === 0) MODES[MODE].draw(1 / 60); // (every part of the way is drawn too: what is out there, the cabin, the dock)
+            if (++n % 30) continue;
+            const t = performance.now();
+            MODES[MODE].draw(1 / 60);
+            T.push(performance.now() - t);
           }
+          return f ? !!f() : true;
         },
-        until = (sec, f) => {
-          for (let i = 0; i < sec * 60 && !f(); i++) step(1);
-          return !!f();
+        press = re => {
+          if ($("prompt").style.display === "none" || !re.test($("prompt").textContent) || HANDOVER.on) return false;
+          promptCB();
+          return true;
         },
-        stick = () => CUR.things.find(t => t.n === AMBUSH_DATA.launch.seat.n),
-        D = AMBUSH_DATA.launch;
-      let ended = 0,
-        drawn = 0;
-      on("story", d => d.at === "ended" && ended++);
-      ambushTry("launch");
-      step(5);
-      r.aboard = LAU.st === "board" && LAU.held && !!LEVEL.bridge && CUR.out === OUTB && SAVERS.ambush.save().launch === "board";
-      stick().f();
-      r.handsFull = LAU.st === "board";
-      Object.assign(P, { x: D.strap.x + 0.6, y: D.strap.y - 0.7, a: 2.3 });
-      step(3);
-      promptCB();
-      r.strapped = until(4, () => !LAU.held) && PROPS.includes(LAU.belt) && !HS.hold;
-      stick().f();
-      r.sits = MODE === "ship" && LAU.st === "seat" && lifeOf("launch-ride-both").state === "run";
-      step(70);
-      r.hands = HS.hold && HS.hold.name === "helm" && !PROPS.some(p => p.m === "launchstick"); // your hands have the stick and the lever
-      promptCB();
-      r.loose = until(3, () => LAU.st === "fly") && !BRG.held;
-      r.deck = LAU.deck.cargo.length > 100 && LAU.deck.lamps.length > 6; // what you fly over is the deck you ran over
-      r.folk = LAU.deck.folk.length === D.folk.length && LAU.deck.folk.every(f => f[2] >= 1); // their people stand on its plates
-      r.dials = PROPS.filter(p => p.m === "launchdial").length === 3; // her console: a dial behind each needle
-      const fate = AMBU.fate,
-        glass = () => ((LAU.blinkT = TIME - 0.05), lauDash(0), LAUM.glint.x > 0);
-      AMBU.fate = "box";
-      r.glint = glass(); // alone with the box, her glass gives you its blink,
-      AMBU.fate = fate;
-      r.noGlint = !glass(); // and not with him aboard
-      LAU.blinkT = -9;
-      const him = () => lifeWhere(lauRide(), "man", lauRide().t);
-      r.beside = until(5, () => him().x > 6); // he has come to stand at your shoulder,
-      r.lampsOut = until(9, () => LAU.rows === D.rows.length) && !Object.keys(BIG.lit).length;
-      [SH.x, SH.y, SH.z] = toWorld(LAU.from, basis3(D.yaw, 0), [D.found + 1, 0, 0]);
-      step(2);
-      r.found = LAU.pat && LAU.pat.st === "ask" && LAU.pat.beam === 1;
-      emit("lit", { hands: false });
-      r.light = LAUL.beam > 0.3; // its lamp falls into the cabin
-      r.answered = until(14, () => LAU.pat.st === "dark" && !LAU.pat.lit) && LAU.pat.beam === 0;
-      r.letGo = until(20, () => LAU.pat.st === "gone");
-      step(2);
-      promptCB();
-      r.burns = LANE.st === "burn" && !BIG.on;
-      r.sat = Math.abs(him().x - 3.75) < 0.1; // (and gone back to the bench)
-      step(90);
-      r.dash = LAUM.needles.length === 3 && LAUM.say[0] > 0.6 && LAUM.a[0] < -0.1; // the needles are up, the cord hangs back
-      r.quiet = !/Stand up/.test($("prompt").textContent); // nothing to press while you look ahead
-      r.arrives = until(24, () => LAU.st === "home");
-      keys.KeyW = true;
-      r.docks = until(30, () => LAU.st === "light");
-      keys.KeyW = false;
-      const cr = S.cr;
-      r.home =
-        until(8, () => AMBU.ended) && LEVEL.id === D.home.level && MODE === "walk" && !BRG.on && S.cr === cr + D.home.both.pay;
-      r.once = ended === 1 && SAVERS.ambush.save().ended === true;
-      const door = CUR.things.find(t => t.n === "Door" && t.y === LEVEL.intro.door.y && t.x > 0),
-        D8 = DOORS[introDoorKey()];
-      if (door) door.f();
-      step(60);
-      r.out = D8.open > 0.9 && personById("hob").hidden; // your own door lets you out, and Hob isn't at it
-      r.quest = questDone(QUEST_LOG.find(q => q.id === AMBUSH_DATA.quest.id));
-      r.card = $("cutTitle").textContent === D.card;
-      r.free = until(9, () => !LAU.end) && $("cutTitle").style.display === "none" && INTRO.fade === 0;
+        put = (x, y, tx, ty) => Object.assign(P, { x, y, vx: 0, vy: 0, a: Math.atan2(ty - y, tx - x) }),
+        use = (k, x, y) => {
+          const [tx, ty] = AMBUSH_DATA.adrift[k].at;
+          put(x, y, tx, ty);
+          step(0.1);
+          const ok = press(new RegExp(AMBUSH_DATA.adrift[k].a));
+          return (step(2.4), ok); // the hand is back down (1.95 s)
+        },
+        // one ending: who is with you at the hatch, do you get the strap round you, what you hold on to
+        run = (key, had, strap, hold) => {
+          ambushTry("loose");
+          AMBU.deeds = key === "man" ? { shot: 6 } : key === "box" ? { pilot: true } : {};
+          AMBU.got = { ...had };
+          const h = CUR.things.find(t => t.n === AMBUSH_DATA.loose.hatch.n);
+          h.f();
+          let free = 0,
+            pulls = 0;
+          const over = step(62, () => {
+            const [px, py] = loosePost(),
+              t = LOOSE.t;
+            if (LEVEL.id !== "loose") return true;
+            if (!P.held) free++;
+            if (strap && t > 15 && t < 23.5) {
+              put(px - 0.6, py - 0.35, px, py);
+              if (LOOSE.tied < 3 && press(/strap/)) pulls++;
+            }
+            const next = t > 27 && t < 33.4 ? hold.find(k => !LOOSE.held[k]) : null;
+            if (next) {
+              const m = lifeWhere(lifeOf("loose-man"), "man", lifeOf("loose-man").t),
+                to = next === "man" ? [m.x + 0.4, m.y - 0.27] : [LOOSE.box.x, LOOSE.box.y];
+              P.a = Math.atan2(to[1] - P.y, to[0] - P.x);
+              press(next === "man" ? /hand/ : /package/);
+            }
+            return false;
+          });
+          const { man, box } = AMBU.got;
+          r[key + "Got"] = over && LEVEL.id === "adrift" && man === hold.includes("man") && box === hold.includes("box") && (!strap || pulls === 3);
+          r[key + "Free"] = free > 40 * 60; // your feet are your own for all but the throw and the wind
+          r[key + "Trace"] = !!AMBU.deeds.lostman === (had.man && !man) && !!AMBU.deeds.lostbox === (had.box && !box);
+          step(9);
+          r[key + "Up"] = !P.held && !(INTRO.fade > 0) && P.jz < 0.01;
+        },
+        // and on: the bottle, the door and what you say, the air, the lamp, the mouth
+        live = (key, how, answer) => {
+          if (how === "trust" && !AMBU.deeds.pilot) use("bottle", 22.4, 26.5);
+          put(13.5, 15.5, 13.5, 14);
+          step(0.1);
+          press(/knock/);
+          talkSkip();
+          const i = TALK.opts.findIndex(o => answer.test(o[0]));
+          r[key + "Choice"] = TALK.opts.length >= 3 && i >= 0;
+          talkPick(i);
+          talkSkip();
+          r[key + "Wen"] = AMBU.deeds.wen === how && !TALK.p && lifeOf("adrift-" + how).state === "run";
+          r[key + "Door"] = step(3, () => ADR.door === 1) && DOORS[14 * MW + 13].hold === 1;
+          if (!ADR.bottle) use("bottle", 22.4, 26.5);
+          put(12.1, 12.2, 11, 12.2);
+          r[key + "Air"] = use("valve", 11.9, 12.2) && ADR.air;
+          for (let k = 0; k < 4; k++) use("crank", 13.5, 10.9);
+          r[key + "Lamp"] = ADR.lamp && adriftLamp(TIME, 10) > 0.8;
+          if (AMBU.got.box) r[key + "Box"] = use("box", 14.6, 11) && ADR.box && !PROPS.find(p => p.m === "package").gone;
+          step(12);
+          const save = JSON.parse(JSON.stringify({ a: SAVERS.ambush.save(), b: SAVERS.adrift.save() }));
+          said.length = 0;
+          put(50.4, 17.5, 60, 17.5);
+          step(16);
+          r[key + "End"] = AMBU.ended && questOf("nobody").at === 1 && questDone(QUEST_LOG.find(q => q.id === "ambush")) && said.includes("Wen") && said.includes("Stranger") === AMBU.got.man;
+          return save;
+        },
+        both = { man: true, box: true };
+      run("both", both, true, ["man", "box"]);
+      const save = live("both", "trust", /bottle/);
+      const lines = [adrEnding()];
+      // the save from Wen's room, loaded into a fresh game
       emit("newgame");
+      ambGo("adrift");
+      SAVERS.ambush.load(save.a);
+      SAVERS.adrift.load(save.b);
+      step(1);
+      r.load = AMBU.stage === 7 && !AMBU.ended && ADR.lamp && AMBU.deeds.wen === "trust" && lifeOf("adrift-trust").t > 12 && !P.held && AMBU.got.man && AMBU.got.box;
+      emit("newgame");
+      run("man", both, false, ["man"]);
+      live("man", "force", /open it for you/);
+      lines.push(adrEnding());
+      emit("newgame");
+      run("box", both, false, ["box"]);
+      live("box", "trust", /not here to hurt/);
+      lines.push(adrEnding());
+      emit("newgame");
+      run("none", { man: true, box: false }, false, []);
+      live("none", "deal", /wind your lamp/);
+      lines.push(adrEnding());
+      r.lines = new Set(lines).size === 4;
+      // a save made while it comes apart starts at the hatch again, with whoever was there
+      emit("newgame");
+      ambushTry("loose");
+      breakLoose();
+      AMBU.got.man = false;
+      const mid = SAVERS.ambush.save();
+      r.again = mid.stage === 6 && mid.got.man;
+      say = sayWas;
+      emit("newgame");
+      T.sort((a, b) => a - b);
+      const ms = [T[T.length >> 1], T[Math.floor(T.length * 0.95)]].map(v => +v.toFixed(1));
       useLevel("training");
       resetRoom(0);
-      return r;
+      return { r, ms };
     });
-    check(
-      "the way home in their launch: strapped down, let go, lamps out, the patrol answered, the burn, her dock, home and paid",
-      Object.values(home).every(Boolean),
-      home,
-    );
+    check("their hangar breaks loose and you wake adrift, four endings, three ways with Wen, saved and loaded", Object.values(loose.r).every(Boolean), Object.entries(loose.r).filter(([, v]) => !v).map(([k]) => k)); // prettier-ignore
+    console.log("     the end, a frame drawn: half under " + loose.ms[0] + " ms, 95 of 100 under " + loose.ms[1]);
+    check("the end: a frame is drawn in time", loose.ms[0] < 45, loose.ms);
     // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)
     const sky = await ev(() => {
       resetRoom(0);
