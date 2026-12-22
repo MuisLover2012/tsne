@@ -384,9 +384,10 @@
         ],
       },
       // the patrol's runs over the deck: the first, then one every so often; each crosses your way where you will be in `lead` seconds, `w` wide,
-      // to be seen coming for `warn` seconds; half its length, and how it lies over your way (radians). Past `tower` they fly along the tower's
-      // front. At the shut door: how often, how steep they come up to it, from how far before you to how far past, and how the boat pulls up
-      strafe: { first: 0.8, every: [3.6, 5], lead: 1.58, w: 2.4, warn: 1.25, half: 9, skew: [0.7, 1.2], keep: [20, 41], tower: 88, door: [4, 5.2], up: [0.6, 0.9], stop: [15, 0.6], climb: 2.4 }, // prettier-ignore
+      // to be seen coming for `warn` seconds; half its length, and how much aslant it comes at you (radians), more near the tower: `from` this far off
+      // it must be `wall` cells clear of it. At the shut door: how often, how steep they come up to it, from how far before you to how far past, and
+      // how the boat pulls up
+      strafe: { first: 0.8, every: [3.6, 5], lead: 1.58, w: 2.4, warn: 1.25, half: 9, skew: [0.38, 0.7], from: 31, wall: 7, keep: [20, 41], door: [4, 5.2], up: [0.6, 0.9], stop: [15, 0.6], climb: 2.4 }, // prettier-ignore
       // a patrol ship comes down across the middle way: past this x (or after so long), but not before `wait`; it meets the deck `at`, slides to `rest`
       // and turns by `turn` degrees as it does. For `quiet` seconds no run comes
       crash: { x: 66, wait: 0.9, after: 13, quiet: 6.4, at: [73, 17], rest: [96, 30], turn: 20 },

@@ -145,10 +145,13 @@ const DECK_BATTLE = {
     raider: { c: 18, speed: 170, len: 6, wide: 0.22 },
     patrol: { c: 28, speed: 200, len: 7, wide: 0.18 },
     guns: { c: 20 },
+    run: { c: 27, speed: 150, len: 3.6, wide: 0.022, hair: 1.5 }, // `hair`: at most this many pixels to either side of its middle
   },
   burst: { n: 7, gap: 0.07, every: [0.4, 1.3] }, // how a ship on another's tail fires
-  // a run of fire over the deck: how high the boat flies and how far behind its rounds, how fast they walk, what they do
-  run: { high: 13, back: 20, pull: 14, pace: 27, warn: 1.25, w: 3.4, dmg: 35, foe: 60, every: 0.045, spots: 2.1, spotPace: 44 },
+  // a run of fire over the deck: how high the boat flies and how far behind its rounds, how fast they walk, how long they walk toward the strip
+  // before they reach it (`warn`; they begin `late` seconds after it dives, and `fair`: this long nothing they do counts), what they do, how often one,
+  // in two rows this far from the middle (a share of the strip's width) and how `wild`; join: how far before that the boat has come into line
+  run: { high: 13, back: 18, join: 4, pull: 14, pace: 27, warn: 1.25, late: 0.22, fair: 0.5, w: 3.4, dmg: 35, foe: 60, every: 0.034, rows: 0.26, wild: 0.34 }, // prettier-ignore
   // the one that comes down
   crash: {
     at: [66, 17],

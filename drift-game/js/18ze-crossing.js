@@ -427,10 +427,10 @@ function crossStrafe(C) {
   CROSS.side *= -1;
   const x = P.x + P.vx * S0.lead,
     y = clamp(P.y + P.vy * S0.lead, ...S0.keep),
-    // near the tower they fly along its front, not into it
-    skew = door ? S0.up : x > S0.tower ? [1.45, 1.6] : S0.skew,
-    way = !door && P.spd > 0.6 ? Math.atan2(P.vy, P.vx) : 0,
-    a = way + CROSS.side * (skew[0] + Math.random() * (skew[1] - skew[0])),
+    skew = door ? S0.up : S0.skew,
+    // they come at you from ahead, aslant, so that you see it walk toward you; near the tower along its front, not out of its wall
+    least = door ? 0 : Math.acos(clamp((C.door.cell[0] - S0.wall - x) / S0.from, 0, 1)),
+    a = (door ? 0 : PI) + CROSS.side * Math.max(least, skew[0] + Math.random() * (skew[1] - skew[0])),
     [back, on] = door ? S0.stop : [S0.half, S0.half],
     c = Math.cos(a),
     n = Math.sin(a);

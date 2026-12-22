@@ -470,8 +470,8 @@ function bitTick(dt) {
 }
 
 // ---- a run of fire over the deck ----
-// a run of fire over the deck from a to b ([x, y] each), w cells wide: `warn` seconds of warning on the plates, then the rounds walk along
-// it, and whoever stands in it is hit: { a, b, w, warn }
+// a run of fire over the deck from a to b ([x, y] each), w cells wide: a boat dives in, its rounds come down before it and walk over the
+// plates to the strip and along it (they reach it after `warn` seconds), and whoever stands there is hit. climb: how steep it pulls up at the end
 function deckStrafe({ a, b, w, warn, climb = 0 }) {
   const R = DECK_BATTLE.run,
     len = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -479,59 +479,85 @@ function deckStrafe({ a, b, w, warn, climb = 0 }) {
     lead = warn ?? R.warn,
     r = { a, d, len, w: w || R.w, warn: lead, t: 0, end: lead + len / R.pace + 1.6, next: 0, hit: new Set() },
     pace = R.pace * 1.15,
-    way = s => {
+    on = s => {
       const past = Math.max(0, s + R.back - len), // since it broke off
-        on = climb ? R.pull * (1 - Math.exp(-past / R.pull)) : past,
-        k = s - past + on;
+        go = climb ? R.pull * (1 - Math.exp(-past / R.pull)) : past,
+        k = s - past + go;
       return [
         a[0] + d[0] * k,
         a[1] + d[1] * k,
-        R.high + Math.max(0, -s - R.back) * 0.42 + (climb ? climb * (past - on) : past * 0.75),
+        R.high + Math.max(0, -s - R.back) * 0.42 + (climb ? climb * (past - go) : past * 0.75),
       ];
+    },
+    way = t => on((t - lead) * pace - R.back);
+  // toward you from the tower's side it comes round the tower, not through it: out of the north or the south, leaning into the run
+  let at = way;
+  if (d[0] < 0 && !climb) {
+    const t1 = lead - R.join / pace,
+      j = way(t1),
+      far = [j[0] + 2, j[1] - Math.sign(d[1]) * 60, 46],
+      ways = [far, far.map((v, i) => v + (j[i] - v) * 0.45 - (i === 2 ? 4 : 0)), [Math.min(106, j[0] - d[0] * 13), j[1] - d[1] * 13, j[2] + 3], j]; // prettier-ignore
+    at = t => {
+      const u = Math.max(0, t / t1),
+        q = 1 - u;
+      return u > 1 ? way(t) : j.map((_, i) => q * q * q * ways[0][i] + 3 * q * q * u * ways[1][i] + 3 * q * u * u * ways[2][i] + u * u * u * ways[3][i]); // prettier-ignore
     };
-  r.ship = { k: "patrol", t: 0, end: r.end + 2.5, at: t => way((t - lead) * pace - R.back), fire: 1 };
+  }
+  r.ship = { k: "patrol", t: 0, end: r.end + 2.5, at, fire: 1 };
   SKYF.ships.push(r.ship);
   SKYF.runs.push(r);
 }
-// is something that stands on the deck between a place and the boat that comes from behind the run
+// how far before a place on the deck a round of the run would meet something that stands there (0: nothing does, it reaches the plates)
 function strafeShelter(r, x, y) {
   const R = DECK_BATTLE.run,
     slope = R.high / R.back;
-  for (let s = 0.4; s < 14; s += 0.3)
-    if (riseAt(x - r.d[0] * s, y - r.d[1] * s) - DECK_BATTLE.deck > 0.7 + s * slope) return true;
-  return false;
+  for (let s = 0.4; s < 14; s += 0.3) if (riseAt(x - r.d[0] * s, y - r.d[1] * s) - DECK_BATTLE.deck > 0.7 + s * slope) return s;
+  return 0;
 }
-// one frame of a run: its rounds walk along the strip
+// a round of a run lands at x, y (or in what stands before it): a flash, sparks flung on along the run, a puff, a hole that cools
+function runHit(r, x, y) {
+  const R = DECK_BATTLE.run,
+    s = strafeShelter(r, x, y),
+    qx = x - r.d[0] * s,
+    qy = y - r.d[1] * s,
+    z = s ? DECK_BATTLE.deck + 0.6 + (s * R.high) / R.back : riseAt(x, y),
+    up = Math.max(0.03, z - riseAt(qx, qy)),
+    off = Math.hypot(qx - P.x, qy - P.y);
+  if (solid(qx, qy)) return;
+  skyPuff("hit", [qx, qy, z + 0.1], [0, 0, 0], 0.14, 0.24, 0.06);
+  skyPuff("smoke", [qx, qy, z + 0.2], [r.d[0] * 1.6, r.d[1] * 1.6, 1.3], 0.16, 0.75, 0.55);
+  fxBurst("spark", qx, qy, up, 7, 6.5, 0.62, { dir: [r.d[0] * 0.75, r.d[1] * 0.75, 0.95], spread: 0.55 });
+  fxBurst(chipKind(14), qx, qy, up, 2, 3.6, 1.5, { dir: [r.d[0] * 0.3, r.d[1] * 0.3, 1], spread: 0.6, size: 1.5 });
+  if ((r.n = (r.n || 0) + 1) % 2) SKYF.flashes.push({ p: [qx, qy, z + 0.6], k: 1.5, t: 0, life: 0.13, r: 6.5, cold: true });
+  if (!s) skyDent([x, y, z + 0.012], skyLuck(0, 3), skyLuck(0.05, 0.1));
+  if (off < 34) sfx("runhit", clamp(1.1 - off / 34, 0.15, 1));
+  if (off < 7) P.shake = Math.max(P.shake, 0.12);
+}
+// a hot dent in the plates at p, r wide; cool: how many times slower than a round's it goes dark
+function skyDent(p, a, r, cool = 1, t = 0) {
+  SKYF.marks.push({ p, a, t, r, cool });
+  if (SKYF.marks.length > 90) SKYF.marks.shift();
+}
+// one frame of a run: the boat comes in firing, and its rounds walk over the deck toward the strip and along it. That is the warning:
+// you see them come
 function strafeTick(r, dt) {
-  const R = DECK_BATTLE.run;
+  const R = DECK_BATTLE.run,
+    K = DECK_BATTLE.bolt.run;
   r.t += dt;
   const front = (r.t - r.warn) * R.pace;
-  if (front < 0 || front > r.len) return;
+  if (front > r.len) return;
   const at = (s, o) => [r.a[0] + r.d[0] * s - r.d[1] * o, r.a[1] + r.d[1] * s + r.d[0] * o];
-  while ((r.next -= dt) <= 0) {
+  while (r.ship.p && r.t > R.late && (r.next -= dt) <= 0) {
     r.next += R.every;
-    const [x, y] = at(front + skyLuck(-0.7, 0.7), skyLuck(-0.42, 0.42) * r.w),
-      z = riseAt(x, y),
-      from = [x - r.d[0] * R.back, y - r.d[1] * R.back, z + R.high],
-      in_ = !solid(x, y);
-    skyBolt(
-      from.map((v, i) => v + ([x, y, z][i] - v) * 0.45),
-      [x, y, z],
-      { ...DECK_BATTLE.bolt.patrol, len: 4, wide: 0.07 },
-      0.055,
-    );
-    skyPuff("cold", [x, y, z + 0.15], [0, 0, 0], 0.3, 0.75, 0.12);
-    SKYF.flashes.push({ p: [x, y, z + 0.6], k: 1.5, t: 0, life: 0.12, r: 6, cold: true });
-    if (in_) {
-      fxBurst("spark", x, y, 0.03, 4, 5, 0.55, { dir: [r.d[0] * 0.4, r.d[1] * 0.4, 1], spread: 0.8 });
-      fxBurst(chipKind(14), x, y, 0.03, 2, 3.4, 1.6, { dir: [0, 0, 1], spread: 0.7, size: 1.5 });
-    }
-    SKYF.marks.push({ p: [x, y, z + 0.012], a: skyLuck(0, 3), t: 0, r: skyLuck(0.06, 0.15) });
-    if (SKYF.marks.length > 90) SKYF.marks.shift();
-    const off = Math.hypot(x - P.x, y - P.y);
-    if (off < 34) sfx("runhit", clamp(1.1 - off / 34, 0.15, 1));
-    if (off < 7) P.shake = Math.max(P.shake, 0.12);
+    r.side = -(r.side || 1);
+    const gun = toWorld(r.ship.p, r.ship.B, [9, r.side * 0.6, -1.6]),
+      far = Math.hypot(R.back, R.high) / K.speed, // (a round is on its way for a moment: it is aimed ahead)
+      [x, y] = at(front + far * R.pace + skyLuck(-0.5, 0.5), r.side * R.rows * r.w + skyLuck(-R.wild, R.wild)),
+      to = [x, y, DECK_BATTLE.deck];
+    skyBolt(gun, to, K, Math.hypot(...to.map((v, i) => v - gun[i])) / K.speed, () => runHit(r, x, y));
+    skyPuff("hit", gun, r.ship.v, 0.5, 1, 0.045);
   }
+  if (r.t < R.fair) return; // (nobody is hit by what they had no time to see)
   // whoever stands where they land
   for (const o of [P, ...ENEMIES]) {
     if (o.dead || r.hit.has(o)) continue;
@@ -590,8 +616,7 @@ const crashNav = c => navPatch(c.C.rest[0] - 14, c.C.rest[1] - 14, c.C.rest[0] +
 function crashMark(c, s, o, t) {
   const x = c.C.at[0] + c.d[0] * s - c.d[1] * o,
     y = c.C.at[1] + c.d[1] * s + c.d[0] * o;
-  if (!solid(x, y)) SKYF.marks.push({ p: [x, y, riseAt(x, y) + 0.012], a: c.yaw, t, r: skyLuck(0.3, 0.9) });
-  if (SKYF.marks.length > 90) SKYF.marks.shift();
+  if (!solid(x, y)) skyDent([x, y, riseAt(x, y) + 0.012], c.yaw, skyLuck(0.3, 0.9), 1, t);
 }
 // how it lies e of the way through its slide (0 to 1): it swings out and comes to rest leaning on one wing
 const crashTurn = (c, e, shake = 0) =>
@@ -840,8 +865,7 @@ function skyFightDraw() {
   }
   for (const b of SKYF.bits) skyBitDraw(b);
   for (const m of SKYF.marks) skyMark(m);
-  for (const b of SKYF.bolts) skyStrip(b.p, b.p.map((v, i) => v - b.d[i] * b.K.len), b.K.wide, b.K.wide * 0.4, b.K.c, 0); // prettier-ignore
-  for (const r of SKYF.runs) strafeDraw(r);
+  for (const b of SKYF.bolts) skyBoltDraw(b);
   if (SKYF.stage === "far" || SKYF.stage === "lamps" || SKYF.stage === "after") farDraw();
 }
 const SKY_UP = basis3(0, 0);
@@ -853,40 +877,37 @@ function skyBitDraw(b) {
   if (!inView(b.p, s)) return;
   drawModel(M, b.p, { f: B.f.map(v => v * s), r: B.r.map(v => v * s), u: B.u.map(v => v * s) }, { light: SKYF.key, dark: 0.2 - SKYF.lit * 0.5 }); // prettier-ignore
 }
-// the mark a round left in a plate: white-hot, then a black dent
-function skyMark(m) {
-  const r = m.r,
-    c = Math.cos(m.a) * r,
-    s = Math.sin(m.a) * r,
-    [x, y, z] = m.p;
-  evaPoly([[x + c, y + s, z], [x - s * 0.7, y + c * 0.7, z], [x - c, y - s, z], [x + s * 0.7, y - c * 0.7, z]], m.t < 0.5 ? 20 : m.t < 1.4 ? 18 : 0, m.t < 1.4 ? m.t * 3 : 4); // prettier-ignore
+// one round on its way: a big one is a bar of light, a boat's own a hair with a white core, never thicker than a few pixels however near
+function skyBoltDraw(b) {
+  const K = b.K,
+    tail = b.p.map((v, i) => v - b.d[i] * K.len);
+  if (!K.hair) return skyStrip(b.p, tail, K.wide, K.wide * 0.4, K.c, 0);
+  const px = Math.max(0.6, Math.hypot(b.p[0] - EC.x, b.p[1] - EC.y, b.p[2] - EC.z)) / EC.fv,
+    w = clamp(K.wide, 0.6 * px, K.hair * px);
+  skyStrip(b.p, tail, w, w * 0.3, K.c, 1);
+  skyStrip(
+    b.p,
+    b.p.map((v, i) => v - b.d[i] * K.len * 0.6),
+    w * 0.5,
+    w * 0.2,
+    28,
+    0,
+  );
 }
-// the warning of a run: two rows of cold light racing along the edges of its strip, over whatever stands there
-function strafeDraw(r) {
-  const R = DECK_BATTLE.run,
-    left = r.warn + r.len / R.pace - r.t;
-  if (left < 0) return;
-  const front = Math.max(0, (r.t - r.warn) * R.pace),
-    n = Math.ceil(r.len / R.spots),
-    in_ = Math.min(1, r.t / 0.12);
-  for (let k = 0; k < n; k++) {
-    const s = (k * R.spots + r.t * R.spotPace) % r.len;
-    if (s < front) continue;
-    for (const o of [-1, 1]) {
-      const x = r.a[0] + r.d[0] * s - r.d[1] * o * r.w * 0.5,
-        y = r.a[1] + r.d[1] * s + r.d[0] * o * r.w * 0.5,
-        z = riseAt(x, y) + 0.02,
-        f = 0.62 * in_,
-        w = 0.13;
-      evaPoly(
-        [[x + r.d[0] * f - r.d[1] * w, y + r.d[1] * f + r.d[0] * w, z], [x + r.d[0] * f + r.d[1] * w, y + r.d[1] * f - r.d[0] * w, z], [x - r.d[0] * f + r.d[1] * w, y - r.d[1] * f - r.d[0] * w, z], [x - r.d[0] * f - r.d[1] * w, y - r.d[1] * f + r.d[0] * w, z]], // prettier-ignore
-        28,
-        0,
-      );
-      const q = evaProj(x, y, z + 0.1);
-      if (q && q[2] < 60) SKYF.glow.push([q[0], q[1], q[2], true, 0.22]);
-    }
-  }
+// the mark something hot left in a plate: a ragged black dent, in it white, amber, then red metal
+function skyMark(m) {
+  const near = Math.hypot(m.p[0] - EC.x, m.p[1] - EC.y) < 9,
+    [x, y, z] = m.p,
+    h = m.t / (m.cool || 1),
+    [col, lvl] = h < 0.12 ? [28, 0] : h < 0.45 ? [20, h * 2] : h < 0.95 ? [19, h * 1.4] : h < 1.6 ? [18, h * 1.7] : [0, 4],
+    rag = (r, up, j) =>
+      [0, 1, 2, 3, 4, 5].map(i => {
+        const a = m.a + i * 1.047,
+          k = r * (0.62 + 0.38 * Math.abs(Math.sin(m.a * 7 + i * 2.4 + j)));
+        return [x + Math.cos(a) * k, y + Math.sin(a) * k * 0.8, z + up];
+      });
+  if (near || h >= 1.6) evaPoly(rag(m.r * 1.7, 0, 0), 0, 4);
+  if (h < 1.6) evaPoly(rag(m.r * (near ? 0.9 : 1.3), 0.002, 1), col, lvl);
 }
 // the fight before it reaches you, and after it has gone: glints, thin streaks and now and then a bloom, low among the stars
 function farDraw() {
@@ -936,6 +957,7 @@ const SKY_RAMP = {
   smoke: [[70, 62, 62, 0.42], [44, 44, 52, 0.28], [30, 32, 42, 0]], // prettier-ignore
   flash: [[255, 232, 190, 0.85], [255, 176, 96, 0.4], [255, 120, 50, 0]], // prettier-ignore
   cold: [[225, 240, 255, 0.8], [140, 190, 255, 0.35], [80, 120, 200, 0]], // prettier-ignore
+  hit: [[255, 255, 255, 1], [226, 240, 255, 0.8], [150, 190, 255, 0]], // prettier-ignore
 };
 // everything of it that shines or covers, over the finished picture (13-walkview, after walkPost): the light it throws on the deck, the
 // glow of drives and rounds, fire and smoke
