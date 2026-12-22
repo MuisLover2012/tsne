@@ -59,13 +59,17 @@ function skyFight(stage) {
   SKYF.line = [];
   for (const d of D.dogs) for (const [i, k] of d.of.entries()) skyDog(d, k, i);
 }
+// nothing flies, burns or falls any more
+function skyEmpty() {
+  for (const k of ["ships", "line", "bolts", "puffs", "bits", "marks", "flashes", "runs"]) SKYF[k] = [];
+  SKYF.luck = 7;
+}
 // nothing in the air, nothing on the deck but the guns and the raiders that stand there
 function skyClear() {
   const D = DECK_BATTLE;
   crashUndo();
   stackStand();
-  for (const k of ["ships", "line", "bolts", "puffs", "bits", "marks", "flashes", "runs"]) SKYF[k] = [];
-  SKYF.luck = 7;
+  skyEmpty();
   SKYF.last = -1;
   SKYF.low.clear();
   SKYF.guns = D.guns.at.map(([x, y, z], i) => ({
@@ -175,7 +179,7 @@ function skyTick(dt) {
     for (let i = 0; i < 3; i++) p.p[i] += p.v[i] * dt;
     const slow = 1 - Math.min(1, p.drag * dt);
     for (let i = 0; i < 3; i++) p.v[i] *= slow;
-    if (p.p[2] < D.deck + 0.2) p.p[2] = D.deck + 0.2;
+    if (HD.on && p.p[2] < D.deck + 0.2) p.p[2] = D.deck + 0.2;
   }
   SKYF.puffs = SKYF.puffs.filter(p => p.age < p.life);
   for (const f of SKYF.flashes) f.t += dt;
@@ -511,11 +515,12 @@ function skyBit(p, v, size) {
 }
 // pieces fall as slowly as you do, bounce on the deck and lie there
 function bitTick(dt) {
-  const g = stat("grav", MOVE.grav);
+  const g = HD.on ? stat("grav", MOVE.grav) : 0;
   for (const b of SKYF.bits) {
     b.t += dt;
     b.v[2] -= g * dt;
     for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt;
+    if (!HD.on) continue; // (out in the open they only drift)
     const low = riseAt(b.p[0], b.p[1]) + b.size * 0.4;
     if (b.p[2] > low || b.v[2] > 0) continue;
     b.p[2] = low;
@@ -1273,13 +1278,20 @@ const SKY_RAMP = {
 // everything of it that shines or covers, over the finished picture (13-walkview, after walkPost): the light it throws on the deck, the
 // glow of drives and rounds, fire and smoke
 function skyFightGlow() {
-  const lights = skyLights();
+  skyLight(skyLights());
+  skyGlows();
+}
+// these lights (hullLight, 17y) on what stands there, and their colour over the whole picture
+function skyLight(lights) {
   hullLight(lights);
   // the colour of it on everything, on top of what is there already (the red of a hit)
   const most = [7, 3.6, 3.4],
     tint = [0, 0, 0];
   for (const l of lights) if (l.from) for (let i = 0; i < 3; i++) tint[i] += l.k * (l.cold ? [1, 2, 3.4] : [4.4, 2, 0.4])[i];
   if (lights.length) POST.tint = tint.map((v, i) => Math.min(most[i], v) + (POST.tint ? POST.tint[i] : 0));
+}
+// the glow of drives and rounds, fire and smoke, over the finished picture
+function skyGlows() {
   const blob = (x, y, z, r, c, al, K = SKYG) => fxBlob(x, y, z, r, K, c[0], c[1], c[2], al);
   for (const g of SKYF.glow) {
     const [x, y, z, cold, w, l, al, px] = g;

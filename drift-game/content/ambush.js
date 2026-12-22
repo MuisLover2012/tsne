@@ -538,6 +538,38 @@
         box: { pay: 0, text: "Some days later.<br><small>Nobody paid you. Nobody has come for it yet.</small>" },
       },
     },
+    // the end: their hangar breaks off and drifts away with you in it (js/18zh-adrift.js), and the battle you see through its mouth (js/17yb-open.js)
+    loose: {
+      // the Concord hangs far off in the hangar's mouth, the fleet's old hulls between
+      world: {
+        fleet: { seed: 7, clear: 150, far: 520, calm: true, reach: 1100, minPx: 12, spread: 900, haze: 3200 },
+        concord: { at: { x: 5200, y: 620, z: 560 }, radius: 250, glow: 0.3 },
+      },
+      // the battle: `calm` pairs of boats at first, all of them once it is bad. at: cells from the hangar (x out of its mouth, y south, z up)
+      war: {
+        calm: 3,
+        dogs: [
+          { of: ["raider", "patrol"], at: [150, 26, 22], r: [40, 60, 14], w: 0.5, ph: 0 },
+          { of: ["patrol", "raider2"], at: [230, -20, 44], r: [60, 90, 22], w: 0.42, ph: 2.1 },
+          { of: ["raider2", "patrol"], at: [190, 60, 8], r: [50, 70, 16], w: 0.46, ph: 4 },
+          { of: ["patrol", "raider"], at: [96, 16, 16], r: [22, 46, 10], w: 0.7, ph: 1.2 },
+          { of: ["raider", "patrol"], at: [120, -6, 34], r: [30, 60, 12], w: 0.62, ph: 3.3 },
+          { of: ["raider2", "patrol"], at: [80, 24, 9], r: [14, 50, 6], w: 0.8, ph: 5.1 },
+          { of: ["patrol", "raider"], at: [170, 40, 52], r: [60, 60, 18], w: 0.5, ph: 0.8 },
+        ],
+        // the big ones: which side (raider: theirs, patrol: the Concord's), from how bad a battle on, how it lies (degrees) and creeps
+        big: [
+          { ship: "hulkA", side: "patrol", from: 0, at: [640, -70, 60], v: [-1.2, 0.8], yaw: 70, dark: -0.5 },
+          { ship: "hulkC", side: "raider", from: 0, at: [520, 230, -10], v: [0.6, -0.8], yaw: 150, dark: -0.3 },
+          { ship: "hulkB", side: "patrol", from: 0.5, at: [330, 20, 74], v: [-3.4, 1.6, -0.6], yaw: 200, dark: -0.7 },
+          { ship: "hulkA", side: "patrol", from: 0.6, at: [420, 150, 30], v: [-4, -0.6], yaw: 165, dark: -0.6 },
+          { ship: "hulkC", side: "raider", from: 0.6, at: [250, -66, 6], v: [0.4, 1.2], yaw: 82, dark: -0.4 },
+        ],
+        gun: [0.5, 1.6], // seconds between two salvos of theirs, and between two bursts
+        boom: [0.9, 2.8],
+        bolt: { raider: { c: 19, speed: 300, len: 16, wide: 0.5 }, patrol: { c: 28, speed: 340, len: 18, wide: 0.45 } },
+      },
+    },
   };
 
   // the fight you lose: raiders with no lane lights (the opening's arrowheads), fast and hard-hitting, waves without end off their ship

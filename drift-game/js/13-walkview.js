@@ -91,14 +91,18 @@ function renderWalk() {
   CHV = CUR.ch;
   PF = !FHV ? 0 : CUR.leap && cam.tk <= 0 ? fhAt(P.x, P.y) : fhAt(CX, CY); // (13y: leaning out over an edge you still stand on top)
   const CE = (CUR.ceil || 1) - PF;
-  if (CUR.out)
+  if (CUR.open)
+    openDraw(); // a level open to space (17yb)
+  else if (CUR.out)
     outsideDraw(); // the inside of your ship: the world outside, for her glass (17p)
   else if (CUR.sky) hullSky(); // out on a hull: space all round you (17y)
   drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
   drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
-  if (CUR.sky) deckDraw(skyFightNear); // what of a battle over a deck hides most of it, first (17z)
+  if (CUR.sky && !CUR.open) deckDraw(skyFightNear); // what of a battle over a deck hides most of it, first (17z)
   if (LEVEL.yard) yardDraw(); // ships, piers and cranes outside the glass, and big things in the room (13v)
-  if (CUR.sky) deckDraw(skyFightDraw); // what flies over a deck (17z)
+  if (CUR.open)
+    deckDraw(openNear); // and what stands in its mouths
+  else if (CUR.sky) deckDraw(skyFightDraw); // what flies over a deck (17z)
   if (GLOSS > 0) reflectFloor(CE);
   drawBodies();
   drawDust();
@@ -109,7 +113,8 @@ function renderWalk() {
   fxDraw(proj3, FV); // steam, smoke, sparks, flashes, blood and chips (05c-fx), behind whatever is nearer
   walkPost();
   if (CUR.out) emit("lit", { hands: false }); // what shines in through her glass
-  if (CUR.sky) deckDraw(skyFightGlow); // its fire, its glow and the light it throws on the deck (17z)
+  if (CUR.open) openGlow();
+  else if (CUR.sky) deckDraw(skyFightGlow); // its fire, its glow and the light it throws on the deck (17z)
   hazeDraw(); // the smoke and steam hanging in the air, now each pixel's depth is known (05d-haze)
   if (KC.on) killPost(cam.tk);
   if (CUT.on)
@@ -790,7 +795,7 @@ function drawWalls(CE, FK) {
         ZBUF[y * W + x] = iz;
         if (c === 255) {
           FB[y * W + x] = CUR.out ? CUR.out[y * W + x] : CUR.view ? viewPixel(x, y, rdx, rdy) : 0; // clear glass shows the level's view (13q-window), or the real world outside (17p)
-          if (CUR.view || CUR.out) VIEWZ[y * W + x] = iz;
+          if (CUR.view || CUR.out) VIEWZ[y * W + x] = tex.open ? (ZBUF[y * W + x] = 1e-4) : iz; // (a hole, `open`: nothing stands in it, what is out there is behind it)
           continue;
         }
         if (c === 254) {

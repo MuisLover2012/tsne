@@ -11,7 +11,7 @@
 //   level's own LAMPS (a thing in the room), not by the yard's lamps; live: true: those lamps' flicker (`fl`) shows on it too,
 //   and gain: how strongly they light it (1: as they light the room);
 //   move: { by: [x, y, z], time, wait } slides it there and back, { key, by, then } is a leaf that goes `by` and then along
-//   `then` as far as YARD.pose[key] says (0 to 1). Heights are the level's (0 is its lowest floor). A lamp of the yard colours
+//   `then` as far as YARD.pose[key] says (0 to 1). B: a basis (17a basis3) in place of yaw, for a piece that lies askew; off: left out for now. Heights are the level's (0 is its lowest floor). A lamp of the yard colours
 //   what it lights as the level's lamps do, as far as the level's map goes.
 const YARD = { of: null, faces: [], lamps: [], glows: [], box: [0, 0, 0, 0], amb: 2.75, live: null, pose: {} };
 // ----- the plate textures: 64 x 64 texels, four variants, and copies half the size down to 4; c: the texel's colour (255: the
@@ -271,7 +271,7 @@ function yardFaces(m, lamps) {
     k = m.scale || (m.near && NEAR_SHIPS[m.near].scale) || 1,
     co = Math.cos(m.yaw || 0),
     si = Math.sin(m.yaw || 0),
-    AX = [[co, si, 0], [-si, co, 0], [0, 0, 1]], // prettier-ignore
+    AX = m.B ? [m.B.f, m.B.r, m.B.u] : [[co, si, 0], [-si, co, 0], [0, 0, 1]], // prettier-ignore
     out = [];
   for (const [i, b] of M.entries()) {
     const lo = [b[0] * k, b[2] * k, b[4] * k],
@@ -289,7 +289,7 @@ function yardFaces(m, lamps) {
           o = turn(at).map((v, q) => v + m.at[q]),
           n = AX[d].map(v => v * s),
           U = AX[ua],
-          V = va === 2 ? [0, 0, -1] : AX[va],
+          V = va === 2 ? AX[2].map(v => -v) : AX[va],
           sc = Math.min(b[8] || 2, Math.max(0.5, 2 * Math.min(lu, lv))), // cells to a repeat of the texture
           step = Math.max(0.5, Math.max(lu, lv) / 40),
           gw = Math.max(1, Math.ceil(lu / step)),
@@ -424,7 +424,7 @@ function yardDraw() {
   for (const m of LEVEL.yard.models) m.k = yardMove(m);
   yardLiveLight();
   yardCam();
-  for (const f of nearFirst(YARD.faces)) if (f.m.room || box[2] >= 0) yardFace(f);
+  for (const f of nearFirst(YARD.faces)) if ((f.m.room || box[2] >= 0) && !f.m.off) yardFace(f);
   yardGlows();
   if (box[2] < 0) return;
   for (let y = box[1]; y <= box[3]; y++)
