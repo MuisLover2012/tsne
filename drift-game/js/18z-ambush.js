@@ -26,7 +26,7 @@ const AMBU = {
   fate: null, // what you told Oru to do with the man and the box: both, man, box (18zb)
   got: { man: false, box: false }, // who and what is with you now
   deeds: {}, // what you did, by name, for everyone who has a word on it later (ambDid)
-  ended: false, // the story is over: the launch has come home (18zf)
+  ended: false, // this story is over: you have seen where you are stranded (18zi)
   off: false, // the intro ends on its own card (smoke's intro checks)
   hold: null,
 };
@@ -57,14 +57,16 @@ function ambQuest(on) {
       { t: D.steps.suit, done: () => AMBU.stage >= 4 || ambSuited(), where: ambSuitAt },
       { t: D.steps.out, done: () => AMBU.stage >= 4 || crossHere(), where: crossOut },
       { t: D.steps.cross, done: () => AMBU.stage >= 4, where: crossWhere },
-      { t: D.steps.crew, done: () => AMBU.stage >= 5 },
+      // their ship: what you look for follows what you know (18zb), then the way out
       {
-        t: D.steps.door,
-        done: () => !!AMBU.fate || (AMBU.stage >= 5 && !!lifeOf("their-hold") && lifeOf("their-hold").state !== "wait"),
-        where: ambHoldMark,
+        get t() {
+          return holdStep();
+        },
+        done: () => AMBU.stage >= 6 || (ARK.gone && !ARK.boxAt && (ARK.up || ARK.traded)) || inHangar(),
+        where: holdWhere,
       },
-      { t: D.steps.choose, done: () => !!AMBU.fate, where: () => lifeSpot("their-hold", "oru") },
-      { t: D.steps.launch, done: () => AMBU.stage >= 6, where: () => (LEVEL.hangar && !LEVEL.torn ? hangarSpot(HANGAR.hatch) : null) },
+      { t: D.steps.way, done: () => AMBU.stage >= 6 || inHangar(), where: holdWayOut },
+      { t: D.steps.launch, done: () => AMBU.stage >= 6, where: holdWayOut },
       { t: D.steps.hold, done: () => AMBU.stage >= 7, where: () => (looseHere() && LOOSE.t > 12 && LOOSE.t < 24 ? hangarSpot(HANGAR.posts[2]) : null) },
       { t: D.steps.left, done: () => AMBU.stage >= 7 && (ADR.knock || !!AMBU.deeds.wen) },
       { t: D.steps.knock, done: () => !!AMBU.deeds.wen, where: () => adrMark("door") },
@@ -74,11 +76,6 @@ function ambQuest(on) {
     ],
   });
 }
-// the shut door on their deck (the compass mark)
-const ambHoldMark = () => {
-  const [x, y] = AMBUSH_DATA.hold.door;
-  return LEVEL.id === AMBUSH_DATA.deck.level ? { x: x + 0.5, y: y + 0.5 } : null;
-};
 // do you own a suit that holds air (your own hangs in the pawn shop: theirs is the one to take, 18e-loot)
 const ambSuited = () => GEAR_ST.own.some(id => GEAR[id] && GEAR[id].slot === "suit");
 // the nearest body that still wears its suit (the compass mark while you have none)
@@ -309,7 +306,7 @@ on("built", () => {
     off: () => !!AMBU.hold,
   });
 });
-// each frame aboard: the last boarder down clears your ship, the last spacer down their deck (no gun in your hands until you
+// each frame aboard: the last boarder down clears your ship (no gun in your hands until you
 // have one: the story's kit, 18za)
 function ambTick(dt) {
   if (AMBU.hold) return ambHoldTick(dt); // boarded (18zd)
@@ -318,10 +315,6 @@ function ambTick(dt) {
     AMBU.cleared = true;
     AMBU.stage = 3;
     toast(AMBUSH_DATA.ship.clear, 5);
-  } else if (AMBU.stage === 4 && LEVEL.id === AMBUSH_DATA.deck.level) {
-    AMBU.stage = 5;
-    if (HOSTILE) alarmOff(); // nobody left to hunt you: the shut door opens to your hand from now on (18zb)
-    toast(AMBUSH_DATA.deck.clear, 4);
   }
 }
 on("tick", d => ambTick(d.dt));
@@ -335,15 +328,15 @@ on("reset", () => {
   for (const e of ENEMIES) Object.assign(e, { dead: true, hp: 0, dieT: 1 });
   [P.x, P.y, P.a] = AMBUSH_DATA.ship.lock;
 });
-// in through their airlock: their deck, by the inner door
-function ambEnterDeck() {
+// in through their airlock: the inside of their ship, high up on its west gallery
+function ambInside() {
   MODE = "walk";
   GRADE = 0;
   AMBU.stage = 4;
   ambGo(AMBUSH_DATA.deck.level);
   GRADE = LEVEL.grade || 0;
   sfx("hiss");
-  toast(AMBUSH_DATA.deck.in, 4);
+  toast(AMBUSH_DATA.deck.in, 6);
 }
 on("newgame", () => {
   AMBU.stage = 0;
@@ -363,7 +356,6 @@ saveable(
     got: { ...(LOOSE.on ? LOOSE.had : AMBU.got) }, // (as the hall comes apart: who was with you when it began, for it begins again)
     deeds: { ...AMBU.deeds },
     ended: AMBU.ended,
-    launch: launchAt(),
   }),
   d => {
     Object.assign(AMBU, {
@@ -382,11 +374,12 @@ saveable(
     if (AMBU.stage === 1 && LEVEL.id === AMBUSH_DATA.ship.level) return ambBlast(); // saved while they were aboard: from the shot again
     if (AMBU.stage === 1) ambAboard(); // saved at her berth: he walks you up again
     if (AMBU.stage === 1 && AMBU.flying) ambFlight(); // saved mid-run: you are back at the helm in the berth
-    if (AMBU.fate && !AMBU.ended) launchBack(d.launch); // saved on the way to the launch or in it: from the start of that part (18zf)
   },
 );
+// where you stand to try one part of their ship: x, y, which way
+const INSIDE_AT = { "ship-in": null, man: [55.6, 10.4, -1.2], oru: [34.6, 31.4, 1.57], hangar: [78, 24.2, 0] };
 // index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), battle (halfway
-// over it), deck (their ship inside), hold, launch, to try one part on its own
+// over it), ship-in (their ship inside, from its lock), man, oru, hangar (at each of its three goals), to try one part on its own
 function ambushTry(part) {
   if (!part) return ambushStart();
   if (part === "berth") return boardTry();
@@ -406,6 +399,10 @@ function ambushTry(part) {
   S.armed = true;
   suitUp();
   if (part === "cross" || part === "battle") return crossStart(part === "battle" ? part : "");
-  ambEnterDeck();
-  if (part === "hold" || part === "launch") launchTry(part);
+  ambInside();
+  const at = INSIDE_AT[part];
+  if (!at) return;
+  Object.assign(P, { x: at[0], y: at[1], ex: at[0], ey: at[1], a: at[2] });
+  $("toast").style.display = "none";
+  if (part === "hangar") Object.assign(ARK, { gate: 1, wind: true });
 }

@@ -87,7 +87,7 @@ function renderWalk() {
   if (CUT.on && CUT.sc.space) return cutRenderSpace(); // a cutscene out in space (18p)
   const cam = walkCamera(),
     FK = CUR.fog || 0.1;
-  FHV = CUR.fh;
+  FHV = CUR.fhSeen || CUR.fh;
   CHV = CUR.ch;
   PF = !FHV ? 0 : CUR.leap && cam.tk <= 0 ? fhAt(P.x, P.y) : fhAt(CX, CY); // (13y: leaning out over an edge you still stand on top)
   const CE = (CUR.ceil || 1) - PF;
@@ -481,7 +481,7 @@ let FHV = null, // this frame: the level's floor height per cell, or null where 
 // cell across a ledge (more than MOVE.stepH up or down): the floor is flat right up to a terrace's wall or edge
 function fhCell(i, j, own) {
   if (i < 0 || j < 0 || i >= MW || j >= MH || (CUR.nowalk && CUR.nowalk[j * MW + i])) return own;
-  const h = FHV[j * MW + i];
+  const h = CUR.fh[j * MW + i];
   return h - own > MOVE.stepH || own - h > MOVE.stepH ? own : h;
 }
 // the floor's height at a point: a ramp between the cell centres (not steps)
@@ -492,14 +492,14 @@ function fhAt(x, y) {
     iy = Math.floor(gy),
     fx = gx - ix,
     fy = gy - iy,
-    own = FHV[Math.min(MH - 1, Math.max(0, y | 0)) * MW + Math.min(MW - 1, Math.max(0, x | 0))];
+    own = CUR.fh[Math.min(MH - 1, Math.max(0, y | 0)) * MW + Math.min(MW - 1, Math.max(0, x | 0))];
   return (
     (fhCell(ix, iy, own) * (1 - fx) + fhCell(ix + 1, iy, own) * fx) * (1 - fy) +
     (fhCell(ix, iy + 1, own) * (1 - fx) + fhCell(ix + 1, iy + 1, own) * fx) * fy
   );
 }
 // how far above your floor the floor under (x, y) is (0 when floors are flat): added to the height of anything standing there
-const FHO = (x, y) => (FHV ? fhAt(x, y) - PF : 0);
+const FHO = (x, y) => (FHV && CUR.fh ? fhAt(x, y) - PF : 0);
 // one column's floor of one cell, from where the ray enters it (p0) to where it leaves (p1), at height hr above your floor:
 // fills the screen rows between the two edges that nothing nearer has taken, lit as drawFloors lights (no parallax)
 function floorSpan(x, rdx, rdy, p0, p1, hr, dk) {

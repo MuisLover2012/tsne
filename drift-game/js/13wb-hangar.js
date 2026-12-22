@@ -258,6 +258,11 @@ function hangarSet(state) {
 }
 // a place of the hall in the level's cells, and back
 const hangarAt = ([x, y, z = 0]) => [x + LEVEL.hangar[0], y + LEVEL.hangar[1], z + (LEVEL.hangar[2] || 0)];
+const inHangar = () => {
+  if (!LEVEL.hangar) return false;
+  const [x, y] = [P.x - LEVEL.hangar[0], P.y - LEVEL.hangar[1]];
+  return x > 0 && x < HANGAR.long && y > 0 && y < HANGAR.wide;
+};
 // the same as a mark for the compass
 const hangarSpot = at => {
   const [x, y] = hangarAt(at);
@@ -267,6 +272,7 @@ on("built", () => {
   if (!LEVEL.hangar) return;
   hangarSet(LEVEL.torn ? "torn" : "whole");
   YARD.pose.hangar = 0;
+  HANGAR.hid = null;
 });
 // the gate goes up for you (and stays up while you or your people stand under it), and comes down again behind you; LEVEL.hangarShut holds it down
 on("tick", d => {
@@ -279,6 +285,12 @@ on("tick", d => {
     u = clamp(was + Math.sign(to - was) * d.dt * 0.55, 0, 1);
   if (was === 0 && u > 0) sfx("hiss", 0.6, { pos: [ox, y] });
   if ((u === 1 && was < 1) || (u === 0 && was > 0)) sfx("clank", 0.7, { pos: [ox, y] });
+  // while the gate is down nobody sees what stands behind it: it is left out of the picture
+  const hid = openHid();
+  if (hid !== HANGAR.hid) {
+    HANGAR.hid = hid;
+    for (const m of LEVEL.yard.models) if (["hall", "roof", "crane", "boat"].includes(m.part)) m.off = hid;
+  }
   for (let k = HANGAR.gate[0]; k < HANGAR.gate[1]; k++) yardLeaf("hangar", [ox - 1, oy + k], u, 0.45);
 });
 // a wall cell with nothing in it: the hall's mouth in a level whose walls the engine draws. Its texels are all clear, on every storey

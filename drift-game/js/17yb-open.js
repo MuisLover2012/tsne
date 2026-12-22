@@ -49,8 +49,11 @@ function openCam() {
   Object.assign(EC, { x, y, z, f: openWay([DX, DY, 0]), r: openWay([-DY, DX, 0]), u: OPEN.B.u, fv: W / 2 / Math.hypot(PX, PY) });
   camSlide(HZ, FV);
 }
+// a hall at the end of a ship: while its gate is down nothing out there can be seen, and none of it is drawn
+const openHid = () => !!LEVEL.hangar && !LEVEL.torn && !inHangar() && !(YARD.pose.hangar > 0);
 // all that is out there, before the level is drawn over it (13-walkview)
 function openDraw() {
+  if (openHid()) return void (BRG.halos = HD.halos = []);
   openCam();
   const halos = drawSky();
   if (OPEN.far) OPEN.far(halos);
@@ -61,11 +64,13 @@ function openDraw() {
 }
 // what stands in the mouth, in the level's cells (deckDraw)
 function openNear() {
+  if (openHid()) return;
   if (OPEN.curtain > 0.02 && LEVEL.hangar) curtainDraw();
   if (OPEN.near) OPEN.near();
 }
 // over the finished picture: the light that falls in through the holes, and the glow of the battle
 function openGlow() {
+  if (openHid()) return;
   const holes = openPanes(),
     lights = OPEN.lights
       .map(l => ({ from: openInto(l.from), k: l.k * Math.min(1, (1 - l.t / l.life) * 1.6) ** 1.4, cold: l.cold, panes: holes }))
@@ -151,6 +156,10 @@ on("tick", d => {
     );
   }
 });
+// a ship's model at another size (made once)
+const OPEN_M = {};
+const bigModel = (m, k) =>
+  (OPEN_M[m + k] ||= { boxes: SHIPS[m].boxes.map(b => b.map((v, i) => (i < 6 ? v * k : v))), tile: (SHIPS[m].tile || 1) * k });
 function openWarDraw(halos) {
   for (const b of AMBUSH_DATA.loose.war.big) {
     if (b.from > OPEN.heat) continue;
@@ -158,7 +167,7 @@ function openWarDraw(halos) {
       M = SHIPS[b.ship],
       B = basis3((b.yaw * PI) / 180, b.dip || 0);
     if (!inView(p, (b.k || 1) * (M.len ? M.len * 0.6 : 60))) continue;
-    drawModel(b.k ? lauModel(b.ship, b.k) : M, p, B, {
+    drawModel(b.k ? bigModel(b.ship, b.k) : M, p, B, {
       dark: b.dark ?? -0.3,
       hurt: b.hurt ? pt => (pt.c >= 16 ? 0.3 : 0) : null,
     });

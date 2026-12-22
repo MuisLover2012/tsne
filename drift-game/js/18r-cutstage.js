@@ -115,6 +115,18 @@ const STAGE_ITEMS = {
     },
     64,
   ),
+  // what someone carries off when there is no time: a blanket rolled round it all, tied twice
+  bundle: model(
+    18,
+    10,
+    10,
+    k => {
+      k.cylX(4.5, 4.5, 4.4, 0, 17, 2);
+      for (const x of [4, 13]) k.cylX(4.5, 4.5, 4.8, x, x + 1, 15);
+      k.box(1, 3, 3, 6, 8, 9, 13);
+    },
+    64,
+  ),
   // a pawned parcel in grey wrap with a paper tag tied to its cord (the pawn shop's boy shelves them): 0.3 x 0.2 x 0.17 m
   parcel: model(
     9,

@@ -9,6 +9,7 @@
 //   story: true      it is for you: a line said while its speaker is out of your sight shows as a caption (09b); "you" may speak
 //   skip: true       it keeps up with you: a stretch between two gates you have both opened already is left out (lifeSkip)
 //   held: true       you are held in place while it plays (a scripted hold): it never waits for you, and its people don't block you
+//   see: N           drawn from this many cells off (26): people far down a great hall
 //   acted: true      its bodies are worked out as often as a cutscene's (18t actModel): for a fast scene close by with many people in it
 // While a scene's clock waits (at a gate, before it starts, after its end, in a talk with you) its people live on: they breathe, sway
 // and blink (sc.idle). What someone does while you talk to them stands in the script as parts (`part NAME`, lifePart below).
@@ -373,7 +374,7 @@ function lifeDoors(L) {
 // soft shadows under the people of the scenes that are near and in view
 function lifeShadows() {
   for (const L of LIFE.list) {
-    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > 26 || L.hidden) continue;
+    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > (L.see || 26) || L.hidden) continue;
     for (const id of L.sc.order) {
       const s = actorAt(L.sc, id, L.t);
       if (s.vis && !s.down && !L.sc.actors[id].prop && !L.sc.actors[id].item) floorShadow(s.x, s.y, 0.2 * (s.size || 1));
@@ -384,7 +385,7 @@ function lifeShadows() {
 function lifeDraw() {
   for (const sp of LIFE.speakers) sp.rect = null;
   for (const L of LIFE.list) {
-    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > 26 || L.hidden) continue;
+    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > (L.see || 26) || L.hidden) continue;
     const sc = L.sc;
     for (const id of sc.order) {
       const a = sc.actors[id],

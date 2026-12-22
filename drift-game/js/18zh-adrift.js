@@ -44,14 +44,14 @@ function looseBox() {
   LOOSE.box = p;
   if (p) Object.assign(p, { x: X, y: Y, fa: a, z: 0, gone: false });
 }
-// the hatch: a thing to use in any level the whole hall stands in
+// her hatch, for a save made in here (in their ship it is 18zb's holdOut)
 on("built", () => {
   LOOSE.on = false;
   LOOSE.box = null;
-  if (!LEVEL.hangar || LEVEL.torn) return;
+  if (LEVEL.id !== "loose") return;
   const [x, y] = hangarAt(HANGAR.hatch),
     H = looseD().hatch;
-  CUR.things.push({ x, y: y - 0.75, n: H.n, a: () => H.a, f: breakLoose, off: () => LOOSE.on || AMBU.stage > 6 });
+  CUR.things.push({ x, y: y - 0.75, n: H.n, a: () => H.a, f: breakLoose, off: () => LOOSE.on });
 });
 // each frame of it
 on("tick", d => {
