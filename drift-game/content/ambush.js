@@ -409,6 +409,9 @@
       // to its right) and the `frame` they pull at (ahead, right, over the deck); so near you can pull with them, for `pull` seconds, at arm's `reach`; a run
       // of fire keeps `miss` cells off you there; `heard`: how near you hear them call, and call you; the way they drag him to the airlock, and who comes to help: from where
       wreck: { stand: [10.4, 1.86], frame: [10.4, 1.6, 0.72], near: 1.9, reach: 0.4, n: "The canopy", a: "pull with them <small>(hold)</small>", pull: 3, miss: 3.4, heard: [17, 6], from: [103.4, 42.4], off: [[101.9, 41.4], [104, 42.9], [107.5, 42.7], [109.6, 38], [110.7, 32], [113.2, 30.5]] }, // prettier-ignore
+      // inside, on the way to the hold: a blow through the hull every so many seconds, how loud, how much it shakes, how far the light sinks, how much
+      // dust comes down and from how `high`
+      inside: { every: [3.2, 6], vol: 0.45, shake: 0.09, dip: 0.38, dust: 26, high: 0.98 },
       // where you start again if you go down: once they have found you, once the battle has begun (x, y, which way)
       again: { found: [48.8, 35.4, 0], battle: [62, 30.5, 0] },
       // their airlock: its cell and the place before it; the crew shuts it when you are this near, or after so long; then you wind it open by hand

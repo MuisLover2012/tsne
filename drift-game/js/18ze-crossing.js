@@ -628,6 +628,35 @@ const crossOut = () => {
   const al = LEVEL.airlock;
   return LEVEL.id === AMBUSH_DATA.ship.level && AMBU.stage === 3 && al ? { x: al.x, y: al.y } : null;
 };
+// ---- inside: the fight goes on over your head ----
+// a dull blow through the hull: the light sinks, dust comes down before you, the deck gives a little
+function crossThud(k) {
+  const I = AMBUSH_DATA.cross.inside,
+    a = P.a + (Math.random() - 0.5) * 1.1,
+    d = 0.8 + Math.random() * 1.6;
+  sfx("shipblast", I.vol * k, { pos: [P.x + Math.cos(a) * 9, P.y + Math.sin(a) * 9] });
+  P.shake = Math.max(P.shake, I.shake * k);
+  rumble(140, 0.3 * k, 0.15 * k);
+  AMB = Math.max(0, AMB - I.dip * k); // (the hold's tick, 18zb, brings it back)
+  for (let i = 0; i < I.dust * k; i++) {
+    const w = Math.random() - 0.5,
+      x = P.x + Math.cos(a) * d - Math.sin(a) * w,
+      y = P.y + Math.sin(a) * d + Math.cos(a) * w,
+      z = I.high - Math.random() * 0.12;
+    if (solid(x, y)) continue;
+    fxEmit("casing", x, y, z, w * 0.15, 0, -0.1, 1.4, 0.45, 0.7); // grit, and the dust it came out of
+    if (i % 3 === 0) fxEmit("coldgas", x, y, z, w * 0.1, 0, -0.35 - Math.random() * 0.2, 1 + Math.random() * 0.6, 0.3, 0.28);
+  }
+}
+// from their airlock to the door of the hold, a blow every so often; it is calm once that door is open. (skyFight can take this over: 17z)
+on("tick", () => {
+  if (!holdHere() || AMBU.stage !== 4 || holdOpen()) return void (CROSS.thud = 0);
+  const [from, to] = AMBUSH_DATA.cross.inside.every;
+  if (!CROSS.thud) CROSS.thud = TIME + from * 0.4;
+  if (TIME < CROSS.thud) return;
+  CROSS.thud = TIME + from + Math.random() * (to - from);
+  crossThud(0.6 + Math.random() * 0.4);
+});
 saveable(
   "crossing",
   () => ({ again: CROSS.again, helped: !!CROSS.helped }),
