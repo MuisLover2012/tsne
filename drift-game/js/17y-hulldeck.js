@@ -128,8 +128,8 @@ function paneLit({ from, panes }, x, y, z) {
 // (one over the depth is a plane across the picture). Worked out for every 2 x 2 pixels. lights: { from: [x, y, z] towards it, k: shades }
 // far off; { at, r, k } a glow r cells round; { spot: from where, to, wide: half its angle, k } a beam. cold: its light is
 // blue-white (a beam's always), else that of a fire. A light far off may come in through windows only, and what stands between them throws its
-// shadow: panes: [[0 (a wall across x) or 1 (across y), where, from, to, from what height, to what height]]
-function hullLight(lights) {
+// shadow (box: only this part of the picture): panes: [[0 (a wall across x) or 1 (across y), where, from, to, from what height, to what height]]
+function hullLight(lights, [bx0, by0, bx1, by1] = [0, 0, W - 1, H - 1]) {
   if (!lights.length) return;
   if (!OVERLIT[0]) overlitFill();
   const fx = W / 2 / Math.hypot(PX, PY),
@@ -166,10 +166,10 @@ function hullLight(lights) {
       Q[j + 10] = 1 / (Math.cos(l.wide * 0.84) - Q[j + 9]);
     }
   far = lights.reduce((m, l) => m + (l.from ? 12 : 0), 0);
-  for (let y = 0; y < H - 1; y += 2) {
+  for (let y = Math.max(0, by0) & ~1; y < H - 1 && y <= by1; y += 2) {
     const sy = (HZ - y) / FV,
       deck = HD.on && sy < 0 ? -sy / (ez - HD.on.deck) : 0;
-    for (let x = 0; x < W - 1; x += 2) {
+    for (let x = Math.max(0, bx0) & ~1; x < W - 1 && x <= bx1; x += 2) {
       const i = y * W + x,
         sx = (x - W / 2) / fx;
       let z = ZBUF[i],

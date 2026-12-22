@@ -6066,8 +6066,7 @@ hide people
       toggleShipView();
       r.burn = press(/long burn/, 1) && LANE.st === "burn" && BRG.held;
       const quiet = !until(() => /Stand up/.test(text()), 1); // (nothing to press while you look ahead)
-      P.pitch = -40;
-      r.up = quiet && press(/Stand up/, 1.5) && MODE === "walk" && !BRG.on;
+      r.up = quiet && until(() => ((P.pitch = -40), /Stand up/.test(text())), 1.5) && (promptCB(), MODE === "walk" && !BRG.on);
       P.pitch = 0;
       const s0 = LANE.s;
       until(() => false, 1.5);

@@ -259,6 +259,35 @@ function lauHands(dt) {
   Object.assign(LAUH.stick, [0, LAUH.u, LAUH.r]);
   Object.assign(LAUH.lever, [0, 0.16 - LAUH.push * LAUH.throw, 0]);
 }
+// ---- what you hear of her ----
+Object.assign(SFX, {
+  // her one drive, through the seat and the hull: a low uneven drone, one breath of it (the next starts before it is gone)
+  launchdrive: (nz, tone) => {
+    tone("sawtooth", 43, 41, 1.3, 0.05);
+    tone("triangle", 86, 83, 1.2, 0.07, 0.05);
+    tone("square", 21.5, 21, 1.1, 0.02, 0.1);
+    nz(1.1, 170, 120, 0.16, "lowpass", 1, 0.05);
+  },
+  // her plates under the long burn: a seam that gives, a rivet that ticks
+  launchcreak: (nz, tone) => {
+    const r = 0.85 + Math.random() * 0.4;
+    tone("triangle", 212 * r, 168 * r, 0.55, 0.05);
+    tone("sawtooth", 106 * r, 97 * r, 0.6, 0.025, 0.08);
+    nz(0.3, 900 * r, 420, 0.07, "bandpass", 4, 0.05);
+    nz(0.02, 2600, 1500, 0.1, "bandpass", 3, 0.62);
+  },
+});
+const LAUS = { hum: 0, creak: 2 }; // seconds to the next of each
+function lauHear(dt) {
+  const burn = LANE.st === "burn";
+  if ((LAUS.hum -= dt) < 0 && LAUH.push > 0.08 && LAU.st !== "light") {
+    LAUS.hum = 0.85;
+    sfx("launchdrive", burn ? 0.8 : 0.3 + 0.4 * LAUH.push);
+  }
+  if (!burn || (LAUS.creak -= dt) > 0) return;
+  LAUS.creak = 2.5 + Math.random() * 4;
+  sfx("launchcreak", 0.6 + Math.random() * 0.4);
+}
 // ---- what moves on her dash ----
 // three needles (how fast she goes, how hard the drive works, how hot it has got) and the cord in her window, a pendulum that lags behind the ship
 const LAUM = {
@@ -344,8 +373,8 @@ HELD.stick = [
 HELD.lever = [
   [17, 17, 150],
   set => {
-    set(6, 10, 7, 9, 0, 130, 14);
-    set(6, 10, 7, 7, 0, 130, 13);
+    set(7, 9, 7, 8, 0, 130, 14);
+    set(7, 9, 7, 7, 0, 130, 13);
     set(5, 11, 6, 10, 128, 149, 4);
     set(6, 10, 5, 11, 129, 148, 4);
     set(5, 11, 5, 11, 136, 137, 15);
@@ -379,6 +408,7 @@ on("shiptick", d => {
   if (SH.view !== "cockpit") ((SH.view = "cockpit"), (SF.camBlend = null));
   lauHands(dt);
   lauDash(dt);
+  lauHear(dt);
   if (LAU.st === "loose") lauLoose(was);
   else if (LAU.st === "fly") lauFly(dt, was);
   else if (LAU.st === "home") lauHome(dt);
@@ -418,7 +448,7 @@ function lauFly(dt, was) {
     far = Math.hypot(SH.x - LAU.from[0], SH.y - LAU.from[1], SH.z - LAU.from[2]);
   if ((LAU.coughT -= dt) < 0) {
     LAU.coughT = LAUNCH.cough[0] + Math.random() * (LAUNCH.cough[1] - LAUNCH.cough[0]);
-    if (SH.thr > 0 || LANE.st === "burn") ((SH.shake = 0.3), sfx("thrust", 0.5), sfx("liftThud", 0.35));
+    if (SH.thr > 0 || LANE.st === "burn") ((SH.shake = 0.3), sfx("clankL", 0.3), sfx("liftThud", 0.6));
   }
   if (LANE.st === "burn") return void (LANE.s > LANE_K("near") && lauAt("near"));
   SF.limit.top = D.slow[0] + (D.top - D.slow[0]) * smooth01(LAU.t / D.slow[1]); // (she comes up slowly)
@@ -793,8 +823,10 @@ on("lit", ({ hands }) => {
     lights.push({ from: lauWay(lauMouth()), k: LAUL.amber * LAUL.glow, panes });
     lights.push({ at: [ex + 0.8, ey, 0.62], r: 1 + 4 * LAUL.glow, k: 3.4 * LAUL.glow });
   }
-  lights.push({ at: [ex + 0.14, ey - 0.06, 0.52], r: hands ? 0.8 : 1.25, k: hands ? 1.5 : 1, cold: true }); // the glow of her dials
-  hullLight(lights);
+  // the glow of her dials: on your hands, and on whoever stands by them; on the burn it is all the light there is
+  if (hands || LANE.st === "burn" || LAU.st !== "fly" || LAU.t < 14)
+    lights.push({ at: [ex + 0.14, ey - 0.06, 0.52], r: hands ? 0.8 : 1.25, k: hands ? 1.5 : 1, cold: true });
+  hullLight(lights, hands ? FB_BOX : undefined);
 });
 Object.assign(FLICKER, {
   launch: () =>
