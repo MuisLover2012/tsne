@@ -119,7 +119,7 @@ Each layer only uses the ones below it.
   Round 5: the docks gone to rot (dead and failing lamps, dirty walls and floors, leaks, patches, dumped cargo; `DISARRAY.md`).
   Floor wear redone (`js/04j-ground.js`): one soft dirt field per floor instead of black blots and black walk-line shoulders.
 - [x] **The ambush (after the intro).** Board the runner with the man, fly for the Concord, a fight you lose, the blast that throws
-  everyone apart (he's taken), all in first person with life scenes (no cutscenes), then clear your boarded runner, spacewalk across and fight aboard their ship (`18z-ambush`,
+  everyone apart (he's taken), all in first person with life scenes (no cutscenes), then clear your boarded runner, cross their open deck and fight aboard their ship (`18z-ambush`,
   `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). Next: a goal aboard their ship (sem).
 - [x] **Space fights you can fly and win a bit (sem).** The ambush flight starts in the chase view with a 50 hull (`shipMax()`, a fight's own
   `hull`, `dmgMul`, `mercy`), smoother chase camera, mouse and gun kick; the spacewalk fight telegraphs longer, has fewer shooters at once,
@@ -147,7 +147,7 @@ Each layer only uses the ones below it.
     - [x] Boarded: their deck round your ship, the man thrown down in front of your hiding place, out of it whenever you like (`18zd-taken`,
       `18tb-bodies`, `ambush-blast`)
     - [ ] The fight as a bullet hell, hard by how you move and not by numbers (thread "Build space flight and combat")
-    - [ ] The crossing over their open deck
+    - [x] The crossing over their open deck: in their suit among their crew, then through a battle (`18ze`, `17x`, `17y`, `13y`)
     - [ ] The sidearm and the side jobs acted out in the world
     - [ ] The hold and the ending flown by you
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).

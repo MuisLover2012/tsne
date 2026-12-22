@@ -3,8 +3,8 @@
 // lane lights come out of the dark: a fight you cannot win. Their big ship pulls yours down onto her deck, and the gun on her
 // tower puts one shot into your nose: it throws you out of your seat onto the floor of your cockpit and the man past you to the
 // door. You lie there awake, a rack over your legs, while they come aboard, take him and drag him off. Then you: get up, take a
-// gun from the footlocker, clear your own ship of the ones they left to strip her, cross to their ship on a spacewalk (more of
-// them on the way) and get past their crew to what they took him for: the hold at the back, and a choice (`hold`).
+// gun from the footlocker, clear your own ship of the ones they left to strip her, walk out over their open deck in one of their
+// suits, into a battle (`cross`), and get past their crew to what they took him for: the hold at the back, and a choice (`hold`).
 // It all plays in first person, round you, with no cutscenes: the people act in life scenes (content/life/ambush.js).
 // Only data here: the words, the fight in space, the crossing, and the levels (your runner at her berth, boarded, their ship).
 (() => {
