@@ -59,6 +59,23 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     for (let x = x0; x <= x1; x += step)
       put(x, x + 0.04, Math.min(y, y + dir * 0.035), Math.max(y, y + dir * 0.035), z, z + 0.04, c);
   };
+  // a patch off some other ship, on a face that looks along `axis` (0: aft or fore, 1: a side, 2: up) at `at`, out toward `dir`:
+  // [a0, a1] by [b0, b1] over the other two axes, a dark edge round it and a big rivet `v` wide at each corner
+  const patch = (axis, at, dir, a0, a1, b0, b1, c, v = 0.14) => {
+    const on = (u0, u1, w0, w1, t0, t1, col) => {
+      const n = [at + dir * t0, at + dir * t1].sort((i, j) => i - j);
+      const sides = [
+        [u0, u1],
+        [w0, w1],
+      ];
+      sides.splice(axis, 0, n);
+      put(...sides.flat(), col);
+    };
+    on(a0 - 0.08, a1 + 0.08, b0 - 0.08, b1 + 0.08, 0, 0.022, 0);
+    on(a0, a1, b0, b1, 0, 0.045, c);
+    for (const u of [a0 + 0.06, a1 - 0.06 - v])
+      for (const w of [b0 + 0.06, b1 - 0.06 - v]) on(u, u + v, w, w + v, 0.045, 0.08, c === 12 || c === 13 ? 15 : 13);
+  };
   const HULL = { x0: 14.95, x1: 28.45, y0: 14.44, y1: 18.56, z0: 1.675, z1: 4.3 },
     LOCK = { x0: 18, x1: 19, y1: 17, z0: 1.96, z1: 3.1 }; // the hatch and the little room behind it
   const H = HULL;
@@ -89,7 +106,8 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   };
   skin(1, H.y0, -1, H.x0, H.x1, [H.z0, 2.02, 2.62, 3.4, 3.95, H.z1], 1.7, 1, cut);
   skin(1, H.y1, 1, H.x0, H.x1, [H.z0, 2.5, 3.45, H.z1], 3.2, 2);
-  skin(2, H.z1, 1, H.x0, H.x1, [H.y0, 15.4, 16.5, 17.6, H.y1], 3.4, 3);
+  skin(2, H.z1, 1, H.x0, H.x1, [H.y0, 15.4], 2.6, 3); // (the spine covers the middle)
+  skin(2, H.z1, 1, H.x0, H.x1, [17.6, H.y1], 3.4, 4);
   // her stern face, round the middle drive
   skin(1, H.y0 + 0.02, -1, H.x0, H.x0 + 0.05, [H.z0, 2.6, 3.5, H.z1], 1, 5);
   for (const [y0, y1] of [
@@ -111,13 +129,32 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     skin(2, z1, 1, x0, x1, [y0, MID[1], y1], 1.6, k + 2);
   }
   put(37.08, 38, 16.28, 16.72, 2.72, 3.03, 15);
-  // the canopy: blue-lit glass in a heavy frame, over the nose's step
-  put(27, 31.75, 15.42, 17.58, 4.3, 5.08, 9);
-  both(27.3, 31.4, 15.405, 15.42, 4.78, 4.86, 10);
-  put(30.2, 30.6, 15.4, 15.42, 4.5, 4.58, 25);
-  for (const x of [26.76, 29.28, 31.7]) put(x, x + 0.3, 15.34, 17.66, 4.22, 5.2, 15);
-  put(26.8, 31.9, 16.44, 16.56, 5.08, 5.18, 15);
-  both(26.8, 31.95, 15.34, 15.46, 4.22, 4.42, 14);
+  // the cockpit: a heavy frame you look into past blue glass, a teal glow off the console, the dark back of the seat
+  put(28.45, 31.9, 15.36, 17.64, 4, 4.32, 14); // the sill it stands on
+  put(27, 31.75, 15.5, 17.5, 4.32, 4.36, 0);
+  put(27.9, 28.3, 16.15, 16.85, 4.36, 4.92, 15); // the seat, seen from behind, and its headrest
+  put(28, 28.22, 16.32, 16.68, 4.92, 5.06, 14);
+  put(30.55, 31.3, 15.65, 17.35, 4.36, 4.62, 15);
+  for (const [y, w] of [
+    [15.75, 0.42],
+    [16.3, 0.3],
+    [16.95, 0.3],
+  ])
+    put(30.5, 30.55, y, y + w, 4.46, 4.58, 23);
+  both(27.06, 31.7, 15.4, 15.45, 4.42, 4.6, 9); // the glass, blue where it is deep
+  both(27.06, 31.7, 15.38, 15.4, 4.57, 4.6, 10);
+  put(31.72, 31.76, 15.5, 17.5, 4.42, 4.6, 9);
+  for (const [x, z, n] of [
+    [27.55, 4.62, 4],
+    [29.85, 4.62, 3],
+  ])
+    for (let i = 0; i < n; i++) put(x + i * 0.2, x + i * 0.2 + 0.22, 15.38, 15.4, z + i * 0.11, z + i * 0.11 + 0.05, i % 2 ? 12 : 11); // reflections
+  for (const x of [26.76, 29.28, 31.7]) {
+    both(x, x + 0.24, 15.32, 15.5, 4.22, 5.08, 14); // three hoops
+    put(x, x + 0.24, 15.32, 17.68, 5.08, 5.2, x > 31 ? 15 : 13);
+  }
+  put(27, 31.7, 16.45, 16.55, 5.1, 5.17, 14);
+  both(26.8, 31.95, 15.34, 15.46, 4.22, 4.42, 13);
   // the spine along her back, the keel under her
   for (let x = 16.1, i = 0; x < 26.7; i++) {
     const x1 = Math.min(26.7, x + 1.5 + rnd(i, 31));
@@ -125,7 +162,6 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     x = x1;
   }
   put(17.95, 27.7, 15.4, 17.6, 1.22, 1.68, 15);
-  for (let x = 19; x < 27; x += 1.6) put(x, x + 0.25, 15.36, 17.64, 1.2, 1.55, 14);
   // the tall fin, in three leaves of plate with their ribs, a red light at its head; the whip aerial
   for (const [x0, x1, z0, z1] of [
     [15.3, 19.8, 4.9, 5.7],
@@ -137,7 +173,16 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     put(x1 - 0.18, x1, 16.3, 16.7, z0, z1, 13);
   }
   put(15.3, 19, 16.36, 16.64, 5.68, 6.66, 0);
-  put(16.6, 17.9, 16.32, 16.68, 5.9, 6.35, 3);
+  for (const [y0, y1, dir] of [
+    [16.29, 16.34, 1],
+    [16.66, 16.71, -1],
+  ]) {
+    put(16.6, 18.1, y0, y1, 6.55, 6.78, 12);
+    for (let i = 0; i < 5; i++) {
+      const x = (dir > 0 ? 16.6 : 17.7) + dir * i * 0.17; // (read from either side: the stem goes down toward the middle)
+      put(x, x + 0.34, y0, y1, 6.33 - i * 0.22, 6.55 - i * 0.22, 12);
+    }
+  }
   put(18.9, 19.6, 16.28, 16.72, 7.2, 7.55, 19, "blink");
   put(24.7, 24.88, 16.97, 17.15, 4.8, 6.66, 15);
   // ---- the drives: round bells, three stepped rings that narrow inward, a cold pilot light deep in each ----
@@ -164,8 +209,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   };
   // a drive with its mouth at x, round (cy, cz): the heat-stained lip, two rings inside it, the black throat and its ribs, the pilot
   const bell = (x, cy, cz, r) => {
-    ring(x, x + 0.3, cy, cz, r, r * 0.13, 14); // the lip: old slate
-    ring(x - 0.03, x, cy, cz, r, r * 0.08, 13); // its worn bright edge
+    ring(x, x + 0.3, cy, cz, r, r * 0.13, 13); // the lip: worn bright
     ring(x + 0.12, x + 0.55, cy, cz, r * 0.87, r * 0.2, 1); // heat-stained brown inside it
     ring(x + 0.45, x + 0.86, cy, cz, r * 0.67, r * 0.17, 15, 1);
     ring(x + 0.3, x + 1, cy, cz, r * 0.93, r * 0.08, 15, 1); // the bell's skirt, back into the pod
@@ -175,20 +219,16 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
       [0.75, 0.75],
     ])
       put(x + 0.8, x + 0.92, cy - u * r * 0.86, cy + u * r * 0.86, cz - v * r * 0.86, cz + v * r * 0.86, 0);
-    for (const k of [-1, 1]) {
-      put(x + 0.66, x + 0.8, cy - 0.03, cy + 0.03, cz + k * r * 0.54 - 0.12, cz + k * r * 0.54 + 0.12, 14);
-      put(x + 0.66, x + 0.8, cy + k * r * 0.54 - 0.12, cy + k * r * 0.54 + 0.12, cz - 0.03, cz + 0.03, 14);
-    }
     ring(x + 0.72, x + 0.8, cy, cz, r * 0.31, r * 0.09, 23, 1);
     put(x + 0.76, x + 0.8, cy - 0.07, cy + 0.07, cz - 0.07, cz + 0.07, 26);
   };
   // two rods that hold a drive's lip, on the slant above it
   const rods = (x, cy, cz, r) => {
     for (const j of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
-        const y = cy + j * (r * 0.82 + i * 0.07),
-          z = cz + r * 0.72 + i * 0.09;
-        put(x + 0.18 + i * 0.3, x + 0.52 + i * 0.3, y - 0.05, y + 0.05, z - 0.05, z + 0.05, i ? 14 : 13);
+      for (let i = 0; i < 2; i++) {
+        const y = cy + j * (r * 0.82 + i * 0.1),
+          z = cz + r * 0.72 + i * 0.13;
+        put(x + 0.18 + i * 0.42, x + 0.66 + i * 0.42, y - 0.05, y + 0.05, z - 0.05, z + 0.05, i ? 14 : 13);
       }
     }
   };
@@ -236,8 +276,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     put(14.2, 14.95, y0 - 0.09, y1 + 0.09, 1.57, 1.75, 14);
     put(14.2, 14.95, y0 - 0.09, y0 + 0.08, 1.75, 3.84, 14);
     put(14.2, 14.95, y1 - 0.08, y1 + 0.09, 1.75, 3.84, 14);
-    put(16.8, 17.9, y0 - 0.02, y1 + 0.02, 3.9, 4.06, 3);
-    put(18.3, 19, y0 - 0.02, y1 + 0.02, 3.9, 4.06, 3);
+    put(17.4, 18.6, y0 - 0.02, y1 + 0.02, 3.9, 4.02, 3);
     bell(13, (y0 + y1) / 2, 2.8, 1.17);
     rods(13, (y0 + y1) / 2, 2.8, 1.17);
     // bolts on the lip, big enough to count
@@ -261,7 +300,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   for (let x = 20.6; x < 25.6; x += 1.15) both(x, x + 0.16, 12.04, 14.42, 3.2, 3.28, 15); // its ribs, from under
   both(17.57, 20.2, 12, 12.9, 3.3, 3.72, 14);
   both(16.6, 23.4, 9.37, 12, 3.37, 3.74, 14);
-  for (let x = 17.4; x < 23; x += 1.4) both(x, x + 0.14, 9.4, 11.96, 3.31, 3.37, 15);
+  for (let x = 17.4; x < 23; x += 1.4) put(x, x + 0.14, 9.4, 11.96, 3.31, 3.37, 15);
   both(15.7, 20.95, 6.94, 9.37, 3.42, 3.71, 14);
   both(19.45, 21.3, 7.85, 12, 3.74, 3.82, 3);
   both(20.95, 21.15, 6.94, 9.4, 3.4, 3.73, 13);
@@ -289,10 +328,10 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   }
   // ---- what you see from a metre off: the north side of her hull ----
   const F = H.y0 - 0.062; // just proud of the plates
-  bolts(15.2, 17.4, 0.74, F, 2.08, -1);
-  bolts(19.9, 27.9, 1.3, F, 2.08, -1);
-  bolts(15.3, 28, 1.5, F, 3.46, -1);
-  bolts(20.4, 24.5, 1, F, 2.68, -1, 14);
+  bolts(15.2, 17.4, 1.48, F, 2.08, -1);
+  bolts(19.9, 27.9, 2.6, F, 2.08, -1);
+  bolts(15.3, 28, 3.1, F, 3.46, -1);
+  bolts(20.4, 24.5, 2, F, 2.68, -1, 14);
   // weld seams gone to rust, and runs of it under them
   for (const [x, z0, z1] of [
     [16.35, 1.72, 4.25],
@@ -307,16 +346,6 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     [26.2, 2.3, 3.38],
   ])
     put(x, x + 0.06, F - 0.008, F, z0, z1, 1);
-  // patches: newer plate and older, bolted on at their corners
-  for (const [x, z, w, h, c] of [
-    [20.05, 2.12, 0.75, 0.55, 13],
-    [24.3, 3.5, 0.9, 0.42, 15],
-    [16.55, 3.5, 0.6, 0.5, 13],
-  ]) {
-    put(x, x + w, F - 0.025, F, z, z + h, c);
-    for (const u of [x + 0.05, x + w - 0.1])
-      for (const v of [z + 0.05, z + h - 0.1]) put(u, u + 0.05, F - 0.055, F - 0.02, v, v + 0.05, 14);
-  }
   // a vent with slats, forward of the hatch
   put(21.5, 22.8, F - 0.02, F, 2.35, 3.05, 0);
   for (let z = 2.42; z < 3; z += 0.14) put(21.56, 22.74, F - 0.07, F - 0.02, z, z + 0.055, 13);
@@ -396,8 +425,8 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   // ---- the pods' inner sides, at your left shoulder on the gangway ----
   const Q = P.y1 + 0.062,
     side = boxes.length;
-  bolts(15.2, 21.4, 0.84, Q, 2.3, 1);
-  bolts(15.4, 21.4, 1.16, Q, 3.28, 1);
+  bolts(15.2, 21.4, 1.68, Q, 2.3, 1);
+  bolts(15.4, 21.4, 2.32, Q, 3.28, 1);
   put(17.9, 18.95, Q, Q + 0.015, 2.5, 3.1, 0); // a vent
   for (let z = 2.57; z < 3.05; z += 0.13) put(17.96, 18.89, Q + 0.015, Q + 0.055, z, z + 0.05, 13);
   put(15.6, 16.5, Q, Q + 0.03, 2.42, 3.02, 13); // a newer plate
@@ -417,7 +446,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   // the drive collar's flank, right at your shoulder where the gangway starts: a seam, bolts round its rims, a data plate
   const C = P.y1 + 0.09;
   put(14.5, 14.54, C, C + 0.008, 1.75, 3.84, 0);
-  for (const z of [2.2, 3.1]) bolts(14.3, 14.9, 0.22, C, z, 1);
+  for (const z of [2.2, 3.1]) bolts(14.3, 14.9, 0.45, C, z, 1);
   put(14.6, 14.86, C, C + 0.02, 2.48, 2.8, 13);
   for (const z of [2.56, 2.66]) put(14.63, 14.83, C + 0.02, C + 0.024, z, z + 0.035, 15);
   put(14.22, 14.45, C, C + 0.03, 2.35, 2.95, 15);
@@ -439,6 +468,67 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   put(26.65, 27, 12.36, 12.62, 3.06, 3.28, 0);
   put(23.6, 23.72, 12.44, 12.52, 2.9, 2.96, 17);
   tag(spar, "stub:gunR");
+  // ---- her patches: plates that don't belong together, where the balcony, the catwalk and the gangway look ----
+  // the hull's back and the spine
+  patch(2, 4.36, 1, 20.8, 23.4, 14.55, 15.3, 13);
+  patch(2, 4.9, 1, 22.2, 24.6, 15.55, 17.45, 7);
+  patch(2, 4.9, 1, 16.9, 18.4, 15.6, 16.9, 12);
+  // the wings: mustard to port, another owner's stripes and a red one to starboard
+  patch(2, 3.71, 1, 16.0, 18.9, 7.2, 9.2, 4);
+  patch(2, 3.71, 1, 16.2, 19.4, 23.85, 25.85, 9);
+  for (const x of [16.6, 17.55, 18.5]) put(x, x + 0.4, 23.9, 25.8, 3.755, 3.765, 12);
+  patch(2, 3.76, 1, 20.4, 23.4, 19.0, 20.8, 2);
+  // the north flank, over the gangway, and one on her stern
+  patch(1, H.y0 - 0.06, -1, 20.05, 21.0, 2.1, 2.75, 13, 0.07);
+  patch(1, H.y0 - 0.06, -1, 24.1, 26.2, 3.45, 4.15, 2, 0.1);
+  patch(1, H.y0 - 0.06, -1, 16.3, 17.7, 3.45, 4.15, 7, 0.1);
+  patch(1, H.y0 - 0.06, -1, 26.4, 27.8, 2.2, 3.05, 4, 0.1);
+  patch(0, 14.9, -1, 17.75, 18.45, 3.0, 3.95, 2, 0.09);
+  // on the pods, gone with them
+  const onN = boxes.length;
+  patch(2, 3.96, 1, 19.6, 21.4, 12.3, 13.0, 2);
+  // her 7, tall and worn and pale on a dark field: its head forward, so it stands up seen from astern
+  put(15.0, 19.4, 10.4, 12.2, 3.96, 4.05, 0);
+  put(18.55, 19.2, 10.55, 12.05, 4.05, 4.075, 12);
+  for (let i = 0; i < 7; i++) {
+    const x = 18.55 - (i + 1) * 0.47,
+      y = 11.6 - i * 0.14;
+    put(x, x + (i === 3 ? 0.4 : 0.47), y, y + 0.45, 4.05, 4.075, i === 3 ? 13 : 12);
+  }
+  tag(onN, "podN");
+  const onS = boxes.length;
+  patch(2, 3.96, 1, 14.9, 16.9, 20.7, 22.4, 7);
+  patch(2, 3.96, 1, 19.3, 21.0, 20.2, 21.6, 12);
+  tag(onS, "podS");
+  // ---- her back, seen from the catwalk: a radiator, a hatch with its wheel, pipes, the folded aerial, walk strips ----
+  put(17.0, 20.2, 14.55, 15.3, 4.36, 4.39, 0);
+  for (let x = 17.15; x < 20; x += 0.42) put(x, x + 0.2, 14.6, 15.25, 4.39, 4.47, 13);
+  put(23.9, 25.1, 14.5, 15.36, 4.36, 4.45, 15);
+  for (const y of [14.66, 15.12]) put(24.2, 24.8, y, y + 0.08, 4.45, 4.52, 13);
+  for (const x of [24.2, 24.72]) put(x, x + 0.08, 14.74, 15.12, 4.45, 4.52, 13);
+  put(24.3, 24.7, 14.9, 14.96, 4.45, 4.5, 12);
+  put(25.6, 28.2, 14.75, 14.95, 4.36, 4.39, 4); // the walk strip
+  put(18.6, 22, 15.55, 15.72, 4.9, 5.02, 13);
+  put(18.6, 26.4, 17.2, 17.34, 4.9, 4.99, 15);
+  for (const x of [19.4, 21.2]) put(x, x + 0.14, 15.5, 17.4, 4.88, 4.95, 0); // breaks in the plating
+  put(24.9, 26.6, 16.0, 16.07, 4.98, 5.04, 12); // the aerial, folded down
+  for (const x of [25.2, 25.8, 26.4]) put(x, x + 0.05, 15.75, 16.32, 4.98, 5.02, 13);
+  // ---- her nose: a sensor block, two dark landing lamps, scrapes ----
+  put(34.2, 35.3, 16.05, 16.95, 3.55, 3.85, 15);
+  put(35.3, 35.36, 16.25, 16.75, 3.62, 3.78, 7);
+  for (const y of [15.75, 16.95]) put(37.06, 37.14, y, y + 0.3, 2.5, 2.8, 12);
+  put(34.0, 36.4, 15.53, 15.54, 2.75, 2.79, 13);
+  put(34.9, 36.9, 15.53, 15.54, 3.02, 3.05, 12);
+  // ---- pale edges that catch the light, so her shape reads against the hall ----
+  put(15.68, 15.8, 6.96, 9.37, 3.71, 3.76, 12);
+  put(16.56, 16.68, 9.37, 10.3, 3.74, 3.79, 12);
+  put(15.68, 15.8, 23.63, 26.04, 3.71, 3.76, 13);
+  const edgeN = boxes.length;
+  put(14.0, 21.7, 10.29, 10.4, 3.9, 3.98, 13);
+  tag(edgeN, "podN");
+  const edgeS = boxes.length;
+  put(14.0, 21.7, 22.6, 22.71, 3.9, 3.98, 13);
+  tag(edgeS, "podS");
   // ---- the ladder up to the canopy, on the north side of the step ----
   for (let z = 2.1; z < 4.2; z += 0.27) put(29.55, 30.05, 14.76, 14.82, z, z + 0.05, 13);
   for (const x of [29.55, 30]) {
