@@ -1,6 +1,9 @@
 // Pose sheets: your own body in third person through each move (wall run, wall grab, slide, dodge, crouch run, ...),
 // frame by frame from a few camera angles, to check the animation and look for clipping.
 //   node tools/poses.js [move ...] [--out DIR]     moves: wallrun hang slide run crun carry carryrun carrycrouch drag dragcrouch shield choke bandage dodge jump vault (default: all)
+//   node tools/poses.js [move ...] --bright [--out DIR]        the same moves, evenly lit and close (tools/lab.js): your
+//                                                  right side, left side, front, back and three-quarter; your body and
+//                                                  whoever you hold, nothing else
 //   node tools/poses.js --plain [--out DIR]        every gait and move's frames, evenly lit, side and front, one column a frame
 //                                                  (DIR/plain-*.png; the guards' and people's acts, 13t, in
 //                                                  plain-*-acts-*.png), and the numbers: how far a planted foot slides and
@@ -13,6 +16,7 @@ const { clipOf } = require("./clip.js");
 const { labRender } = require("./lab.js");
 const args = process.argv.slice(2);
 const plain = args.includes("--plain") && args.splice(args.indexOf("--plain"), 1);
+const bright = args.includes("--bright") && args.splice(args.indexOf("--bright"), 1);
 const oi = args.indexOf("--out");
 const OUT = oi >= 0 ? args.splice(oi, 2)[1] : "/tmp/poses";
 // each move: where you start, what is held, how long, and how many moments to show
@@ -35,6 +39,8 @@ const MOVES = {
   vault: { at: [3, 6, 0], v: [0, 0], keys: [], setup: "vault", len: 0.48, n: 8 },
 };
 const ANGLES = { behind: 0, side: -Math.PI / 2, "other side": Math.PI / 2 };
+// --bright: the camera's turn round your facing
+const LAB_ANGLES = { "right side": -Math.PI / 2, "left side": Math.PI / 2, front: Math.PI, back: 0, "three-quarter": -0.7 };
 // the game's speeds (cells a second) and footfalls a cell at them, for how far a planted foot slides: yours (13a MOVE,
 // P.step 1.7 a cell), then a guard's (13c AI, stepsPerMetre)
 const SPEEDS = {
@@ -168,6 +174,16 @@ const ACT_SHEETS = {
   "people-acts-1": ["pell", ["mind", "restock", "sweep", "eat", "buy", "look"]],
   "people-acts-2": ["quay", ["chat", "hear", "watchFolk", "cower", "surrender", "pstepL"]],
 };
+// this moment evenly lit, from a camera turned `turn` round your facing: you and whoever you hold (runs in the game's page)
+function labShot(turn) {
+  const me = GRAB.on ? struggleBody() : playerBody(),
+    e = INF.carried || P.drag || (JG.shield && JG.shield.e) || (GRAB.on && GRAB.e),
+    items = [{ b: me }];
+  if (e) items.push({ b: enemyBody(e) });
+  const back = e && P.drag === e && !P.carry ? 0.45 : 0, // a dragged body trails behind you: look between you
+    at = [P.x - Math.cos(me.fa) * back, P.y - Math.sin(me.fa) * back, 0.45];
+  return labRender(items, { yaw: me.fa + turn, pitch: 0.1, at, px: 300, w: 440, h: 320 });
+}
 // how many of your body's voxels are inside any cover right now (runs in the game's page)
 function inCover() {
   const b = playerBody(),
@@ -308,30 +324,36 @@ function inCover() {
   for (const name of names) {
     const M = MOVES[name];
     const rows = [];
-    for (const [label, turn] of Object.entries(ANGLES)) {
+    for (const [label, turn] of Object.entries(bright ? LAB_ANGLES : ANGLES)) {
       await pg.evaluate(([M, armed]) => begin(M, armed), [M, false]);
       if (M.run) await pg.evaluate(([t, k]) => step(t, k), [M.run, M.keys]);
       const held = M.press ? [...M.keys, M.press] : M.keys;
       if (M.skip) await pg.evaluate(([t, k]) => step(t, k), [M.skip, held]);
       const row = [];
       for (let i = 0; i < M.n; i++) {
-        await pg.evaluate(t => shot(t), turn);
+        if (!bright) await pg.evaluate(t => shot(t), turn);
         if (!turn) console.log(" ", name, i, JSON.stringify(await pg.evaluate(() => clipOf())));
         if (!turn && name === "vault") console.log("    voxels inside the cover:", await pg.evaluate(inCover));
-        row.push((await pg.screenshot({ clip: { x: 460, y: 270, width: 360, height: 430 } })).toString("base64"));
+        row.push(
+          bright
+            ? (await pg.evaluate(labShot, turn)).split(",")[1]
+            : (await pg.screenshot({ clip: { x: 460, y: 270, width: 360, height: 430 } })).toString("base64"),
+        );
         await pg.evaluate(([t, k]) => step(t, k), [M.len / M.n, held]);
       }
       rows.push({ label, row });
     }
     // lay the frames out as one sheet in a second page
-    const sp = await b.newPage({ viewport: { width: 302 * M.n + 20, height: 380 * rows.length + 10 } });
+    const sp = await b.newPage({
+      viewport: { width: (bright ? 442 : 302) * M.n + 20, height: (bright ? 340 : 380) * rows.length + 10 },
+    });
     await sp.setContent(
       `<body style="margin:5px;background:#111;color:#ccc;font:12px monospace">` +
         rows
           .map(
             r =>
               `<div>${r.label}</div><div style="display:flex;gap:2px">` +
-              r.row.map(s => `<img width=300 src="data:image/png;base64,${s}">`).join("") +
+              r.row.map(s => `<img width=${bright ? 440 : 300} src="data:image/png;base64,${s}">`).join("") +
               `</div>`,
           )
           .join("") +

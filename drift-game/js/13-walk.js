@@ -111,7 +111,7 @@ function toggleGun() {
 const personLight = (x, y, after) => (after ? 0.7 : 0.95) + 0.05 * Math.hypot(x - CX, y - CY);
 // draw a guard
 function drawEnemy(e) {
-  const b = enemyBody(e);
+  const b = holdEased(e, enemyBody(e)); // (being picked up or put down: eased, 13u)
   return drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean, personLight(b.x, b.y, e.aggro && !e.dead));
 }
 // how a guard is drawn this frame: the model and where it stands, faces and leans (also the grip's contact check, 13l)

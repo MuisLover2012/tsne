@@ -248,6 +248,7 @@ const HOLD_GRIP = r => ({ shape: "grip", wrap: r, on: true }),
     choke: [HOLD_GRIP(1.6), HOLD_GRIP(1.6)],
     shield: [HOLD_GRIP(2.4), { shape: "fist", on: true }], // hooked over the shoulder; the gun hand
     clutch: [HOLD_GRIP(1.8), HOLD_GRIP(1.8)], // pulling at the arm that holds them
+    clutch2: [HOLD_GRIP(1.8), HOLD_GRIP(1.8)],
   };
 // one hand (i: 0 their left, 1 their right) on the wrist ha of a forearm from el, plan points; col its colour. The
 // rig's hand says its shape and which way it faces; left alone it hangs loose with the palm toward the body

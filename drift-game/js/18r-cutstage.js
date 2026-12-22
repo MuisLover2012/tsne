@@ -842,14 +842,17 @@ function carriedBody(sc, a, s, t) {
       uy = dy / l,
       an = DRAG.ankle * PS * VS;
     to = {
-      m: a.set.idle,
+      m: (a.poses.tow = a.poses.tow || towModel(a.look, 0)),
       x: h[0] - ux * an,
       y: h[1] - uy * an,
       oz: h[2],
       fa: Math.atan2(-uy, -ux),
       lean: [(ux * PI) / 2, (uy * PI) / 2],
     };
-  } else to = { m: (a.poses.drape = a.poses.drape || voxPerson(a.look, "drape")), ...slungAt(L) };
+  } else {
+    const m = (a.poses.drape = a.poses.drape || slingModel(a.look, 0));
+    to = { m, ...slungAt(L, m) };
+  }
   // between two the lift is acted (18t limpPose, from when their hands are on): until then the body lies where it fell
   const k = c.mate && !s.limp ? 0 : EASE.inout(clamp((t - c.t0) / (c.t1 - c.t0), 0, 1));
   if (k >= 1) return to;

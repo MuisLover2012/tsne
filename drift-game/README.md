@@ -932,17 +932,25 @@ frame the pair is placed as one rigid piece from that number, lean and lift incl
 gap and no overlap. Your choke arm is your own arm at its true length: the hand's spot is worked out from the fit
 (`chokeArms`, `CHOKE_HAND`) and the pose is built for it (`chokeBody`), so the forearm hooks round the throat and
 the hand closes on the far side of the neck.
-**Holding bodies.** Every hold puts a real hand on the held body, closed round what it holds (`HOLD_HANDS` in 03b-rig: a grip on each ankle in a drag, over the knees in a carry, hooked over the shoulder of a human shield) (`planPoint` gives the world spot of any point of a
-drawn body; `handGaps` in `tools/clip.js` measures hand to body, and smoke keeps it under 2 cm). A carried body is
-folded over your right shoulder, hips on the shoulder, your arm hooked over the back of its knees, its trunk and arms
-hanging down your back (`carryTick`, `drapePose`, `INFIL.carry`). A dragged body is hauled by the ankles, a hand on
-each, its shoulders trailing on the deck behind you and swinging round as you turn (`dragTick`, `dragTilt`, `DRAG`).
-A human shield stands right in front of you, its back to your chest: your left arm goes over its shoulder beside
+**Holding bodies** (the pictures: `js/13u-holds.js`). Every hold puts a real hand on the held body, closed round what it
+holds (`HOLD_HANDS` in 03b-rig: a grip on each ankle in a drag, a leg in a carry, hooked over the shoulder of a human
+shield); `planPoint` gives the world spot of any point of a drawn body, `handGaps` in `tools/clip.js` measures hand to body,
+and smoke keeps it under 2 cm. A carried body is a real over-the-shoulder carry: limp, belly on your right shoulder, folded
+sharply at the hips, trunk, head and arms hanging down your back, shins down your front with your right forearm across
+their knees, your left arm swinging (`slingModel`, `SLING`, `slungAt`). You lean a little under it (`HOLD_LEAN`); after each
+footfall it sinks 2 cm and its arms, head and shins swing late (five models per kind of gear). A dragged body lies on its
+back, legs together, ankles in your hands, arms trailing past its head, head lolled to one side; hips, head and arms sway
+with your steps and lag your turns (`towModel`, `dragTick`, `dragTilt`, `DRAG`). You lean into the pull and haul with each
+step, so it comes in small tugs. Picking up and putting down eases the picture over 0.35 s (`holdEase`; the game changes at
+once). A human shield stands right in front of you, its back to your chest: your left arm goes over its shoulder beside
 the helmet, the hand hooks down over the front of that shoulder and its hands pull at yours (`JUGG.shield.fit` and
-`side`; it goes with your chest as you lean into a step, `chest`; through your own eyes it is held off to the left, `eye`, so you see past it). It stops half of each round
+`side`; it goes with your chest as you lean into a step, `chest`; through your own eyes it is held off to the left, `eye`,
+so you see past it). Both pairs of legs walk (yours your own gait, theirs short stumbling steps, `stumbleLegs`), and they
+haul at your arm and turn their head (`heldModel`). In a choke their legs kick and scrabble, then go slack
+(`chokeLegs`), and your back foot is braced. The shield stops half of each round
 (`soak`, stat `shieldSoak`; the rest goes through to you) and after five rounds (`hits`) it bursts into voxel pieces
-like a broken crate (`shieldBreak`, using 13p's `scatter`, which `shatter` also uses for props), leaving no body. Carry and drag work crouched too: the pose is
-the crouch legs with the same arms (`crouch+carry`, `c0+drag`), and the body follows your hands down. When they are let go or thrown,
+like a broken crate (`shieldBreak`, using 13p's `scatter`, which `shatter` also uses for props), leaving no body. Carry and drag
+work crouched too, and the body follows your shoulder and hands down. When they are let go or thrown,
 `keepApart` pushes them clear (the killcam's takedown uses the same fit). A strength stat (`grip`) will make the struggle easier later.
 
 ## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)
@@ -1134,6 +1142,7 @@ you, more so if they were close.
 | 04k-shopware | props of the Well's shops (`PROP_M`): `hullSuitRack` (your pawned hull suit on its rack), `hangGoods`, `tagRow`, `dripStand`, `toolTray`, `safeBox`, `wireCage`, `wireHatch`; all but the hanging ones are `noVault` |
 | 13r-inside | the rooms behind open doors: `INSIDE` (the tuning table), `insideBake` (once per door, the first time it is in view: the shop's own walls, floor and ceiling textures lit by its lamps, and up to 5 depth layers of its props' front-most voxels), `insidePixel` (the eye ray against the layers then the box, per doorway pixel: texel colour 254 in `unitDoorOpen`, called from `drawWalls`). Nothing runs for frames without an open door |
 | 13s-hands | your hands in first person: voxel forearms (`forearm`, the very voxels `gunArms` builds round a gun, 04c `armKit`) and hand shapes (`handShape`, `HAND_FORMS`), the things they hold (`HELD`, the magazine cut from the gun by `gunKitOfHands`), and every action as keyframes (`HANDS`: reload by gun type, stim, throw, vault, wall hang, gun butt, punch, hauling a body, sprinting empty-handed). `handsAction` says which is on, `handsDraw` plays it with the gun (`drawViewmodel`); nothing on: the gun is drawn as ever. Bandaging (15i) uses the same arms. `node tools/hands.js [name ...]` writes contact sheets of each (`--list`) |
+| 13u-holds | the pictures of holding people: the limp body over your shoulder (`slingModel`, `slungAt`), the dragged one (`towModel`), a held guard's stumbling steps and struggle (`heldModel`, `stumbleLegs`, `chokeLegs`), easing pick-up and put-down (`holdEase`). Look: `node tools/poses.js carry drag shield choke --bright` |
 | 13t-acts | what a standing body does: acts as data (`ACTS` loops over `LOOP_POSES`: guards stand, watch, talk, console, inspect, rest, radio, reload, search; the market's people mind, restock, sweep, eat, chat, buy, look, watch, cower, surrender), built per look: fight and fright ones ahead in spare time, the rest one a frame as first seen while all is calm, at most `LOOP_CFG.keep` kept (`warmActs`, `gactModel`), eased through half-way bodies; the turn on the spot in small steps, head first (`turnStep`); the voxel pickups, thrown canisters and pulse charges (`drawThing`) and the bolts' streaks (`boltStreak`). Look at them: `node tools/poses.js --plain` |
 | 04j-ground | the floor's wear as one soft dirt field over a level's floors (neglect patches, dirt along walls and in corners, spills, paler walked lines), painted per cell with no repeats and no black; near the lift first on a ride (`groundMore`); `ground: { base, edge, spill }`; try `content/levels/wear-test.js` or the Well |
 | 13r-dockships | the ships moored at the docks, as hull kinds for a `view` (`VIEW_HULLS`: `freighter`, `liner`, `tanker`), each with a lit docking collar |

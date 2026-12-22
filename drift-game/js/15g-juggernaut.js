@@ -34,7 +34,7 @@ const JUGG = {
   // the height of your chest (body plan), where they rest against you
   shield: {
     reach: 1.1,
-    fit: 12.5,
+    fit: 13,
     side: 0.041,
     eye: [14, 0.16],
     hold: 8,
@@ -49,7 +49,7 @@ const JUGG = {
   heavy: { walk: 0.85, turn: 0.7, reload: 0.5 }, // a heavy gun's pace and turn; its belt change's pace
   scare: { kills: 3, win: 8, r: 10, len: 6, cd: 12 }, // kills inside win seconds; reach, how long they panic, cooldown
 };
-const JG = { kills: [], scare: [], kcAfter: false, shield: null, lean: false, heavy: "", pose: null, clutch: {} };
+const JG = { kills: [], scare: [], kcAfter: false, shield: null, lean: false, heavy: "" };
 // what panicking guards shout (bark, 13b)
 CALLOUTS["Fall back!"] = ["Fall back! Fall back!", "It's not stopping! Pull back!", "Get away from that thing!"];
 CALLOUTS["Get back!"] = ["Back! Get back!", "I'm not dying here!", "Keep it off me!"];
@@ -181,12 +181,23 @@ function ramProps() {
 }
 
 // ---- Human shield
-// your pose holding a shield (third person), built once per look
-const shieldPose = () => (JG.pose = JG.pose || voxPerson({ ...myLook(), belt: 15, cy: {} }, "shield"));
-// the held guard's pose, clawing at your grip, built once per kind of gear
+// your pose holding a shield (third person): your legs' own gait, your arms round them
+function shieldPose() {
+  const moving = (P.spd || 0) > 0.4;
+  return bodyPose(PVOX.plain, P.step, moving, false, P.cr, shieldWay(), "shield").m;
+}
+// which way your feet go with a shield: "back", "left", "right" or null (forward)
+function shieldWay() {
+  const fa = P.bodyA ?? P.a,
+    fw = (P.vx || 0) * Math.cos(fa) + (P.vy || 0) * Math.sin(fa),
+    sd = (P.vy || 0) * Math.cos(fa) - (P.vx || 0) * Math.sin(fa);
+  return Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null;
+}
+// the held guard this moment: stumbling where you push them, pulling at your arm, straining one way and another
 function clutchPose(e) {
-  const k = JSON.stringify(e.wear || null);
-  return (JG.clutch[k] = JG.clutch[k] || voxPerson({ ...EO, ...(e.wear || {}) }, "clutch"));
+  const t = JG.shield ? JG.shield.t : 0,
+    legs = stumbleLegs(P.step, (P.spd || 0) > 0.4, P.cr, shieldWay());
+  return heldModel(e, legs, Math.floor(t / 1.1) % 3);
 }
 // the guard you could grab now: close, in front of you, in a fight, not a heavy or an elite (or null)
 function shieldTarget() {
@@ -214,6 +225,9 @@ function shieldGrab(e) {
     swap = !BUILDS[BUILD].fists && !oneHanded(gunKind()) && oneHanded(other);
   if (swap) swapWeapon(1 - SLOT);
   JG.shield = { e, t: 0, swap, hits: 0 };
+  for (let v = 0; v < 3; v++)
+    for (let p = 0; p < 8; p++) warmLater(() => heldModel(e, stumbleLegs(p / 4, true, 0, null), v), true);
+  for (const n of gaitNames("walk")) warmLater(() => poseModel(PVOX.plain, n + "+shield"), true);
   Object.assign(e, { held: true, shield: true, holdM: clutchPose(e), tip: null, stag: 0, kvx: 0, kvy: 0, vx: 0, vy: 0 });
   P.poseM = shieldPose();
   addMod("shield", "walk", { mul: JUGG.shield.walk });
@@ -259,11 +273,14 @@ function shieldTick(dt) {
     me = playerBody(),
     [fit, off] = me ? [JUGG.shield.fit, JUGG.shield.side] : JUGG.shield.eye,
     side = off * k,
+    fa = me ? me.fa : P.a, // round with your body, which turns a touch behind your eye
     h = me ? JUGG.shield.chest * PS * VS : 0; // as your chest leans (a step, a hit), they go with it
-  gripPlace(e, { x: P.x, y: P.y, fa: P.a, oz: 0, lean: [0, 0] }, k, fit); // as a grip holds them (13l)
-  e.x += Math.sin(P.a) * side + (me ? me.lean[0] * h : 0);
-  e.y += -Math.cos(P.a) * side + (me ? me.lean[1] * h : 0);
+  gripPlace(e, { x: P.x, y: P.y, fa, oz: 0, lean: [0, 0] }, k, fit); // as a grip holds them (13l)
+  e.x += Math.sin(fa) * side + (me ? me.lean[0] * h : 0);
+  e.y += -Math.cos(fa) * side + (me ? me.lean[1] * h : 0);
   if (solid(e.x, e.y)) [e.x, e.y] = [x0, y0]; // never into a wall
+  e.holdM = clutchPose(e); // both pairs of legs step
+  P.poseM = shieldPose();
   e.flash -= dt;
   e.fl -= dt;
 }

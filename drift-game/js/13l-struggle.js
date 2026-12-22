@@ -69,7 +69,8 @@ function bodyVoxels(m) {
   if (r)
     for (let z = 0; z < r.Z; z++)
       for (let y = 0; y < r.Y; y++)
-        for (let x = 0; x < r.X; x++) if (r.g[vi(x, y, z)] !== 255) out.push((x + 0.5) * k, (y + 0.5) * k, (z + 0.5) * k);
+        for (let x = 0; x < r.X; x++)
+          if (r.g[(z * r.Y + y) * r.X + x] !== 255) out.push((x + 0.5) * k, (y + 0.5) * k, (z + 0.5) * k);
   return (m.pts = new Float32Array(out));
 }
 // a body's voxels in the world: {m, x, y, fa, oz, lean} as drawVox takes them, into a flat array of x, y, z
@@ -152,6 +153,7 @@ function struggleStart(e, choke = false) {
   DLIGHTS = DLIGHTS.filter(l => l.k !== "grab");
   DLIGHTS.push((GRAB.light = { k: "grab", x: P.x, y: P.y, r: 3, i: 1.2, lv: 0 })); // a key light on the two of you
   e.fa = a; // they're facing away from you
+  for (const legs of ["idle", "kickA", "kickB", "sag"]) warmLater(() => heldModel(e, legs), true); // their struggle (13u)
   P.vx = P.vy = 0;
   P.tdUsed = true;
   sfx("takedown");
@@ -205,6 +207,7 @@ function struggleHold(dt) {
   }
   // pulled back against you, thrashing harder as they get loose
   g.sway = gripReact(e, g.a, g.t, 0.12 + 0.06 * g.grip, 0.12 + (1 - g.grip) * 0.22);
+  e.holdM = heldModel(e, chokeLegs(g.t, g.grip), g.grip > 0.72 ? 0 : Math.floor(g.t / 0.7) % 3); // legs going, hands pulling
   gripPlace(e, struggleBody());
   P.x = g.ax;
   P.y = g.ay;
@@ -225,6 +228,7 @@ function struggleThrow() {
   }
   Object.assign(g, { lx: g.ax + Math.cos(back) * d, ly: g.ay + Math.sin(back) * d });
   struggleNext("fly");
+  e.holdM = null;
   e.fa = g.a + Math.PI; // they spin round to face you
   e.fl = 0;
   sfx("dash");
@@ -257,6 +261,7 @@ function struggleNext(ph) {
 // back to normal play
 function struggleEnd() {
   if (GRAB.e) GRAB.e.held = false;
+  if (GRAB.e) GRAB.e.holdM = null;
   if (GRAB.e) GRAB.e.lift = 0;
   GRAB.on = false;
   DLIGHTS = DLIGHTS.filter(l => l.k !== "grab");

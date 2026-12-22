@@ -338,6 +338,15 @@ function voxTools(g) {
   };
   return { put, set, ell, cap, paint };
 }
+// the drawing tools voxHead takes: plan places moved by (hx, hy) onto the finer neck, heights counted from zc0 (grid)
+const headPen = (ht, hx, hy, zc0) => ({
+  put: (x, y, z, c) => ht.put(x + hx, y + hy, z, c),
+  set: (x0, x1, y0, y1, z0, z1, c) => ht.set(x0 + hx, x1 + hx, y0 + hy, y1 + hy, z0, z1, c),
+  ell: (x, y, z, rx, ry, rz, c, keep) => ht.ell(x + hx, y + hy, z, rx, ry, rz, c, keep && ((a, b, d) => keep(a - hx, b - hy, d))),
+  cap: (a, b, r0, r1, c) => ht.cap([a[0] + hx, a[1] + hy, a[2]], [b[0] + hx, b[1] + hy, b[2]], r0, r1, c),
+  paint: (x, z, c, d) => ht.paint(x + hx, z, c, d),
+  T: z => zc0 + z - 42,
+});
 // what a pose's name says about the legs and the body's height: its parts ("legs+arms"), whether it aims, and U, how
 // far its hips sit below standing. Legs never stretch, so the hips come down as far as it takes for a planted foot or
 // knee to reach the deck: a little at full stride (the bob of a walk), more to kneel, or as far as the rig squats
@@ -392,6 +401,11 @@ function voxPerson(o, name, arms, head, rig) {
     rig = { ...bent, ...rig };
     head = bent.look;
   }
+  const lean = HOLD_LEAN[name.split("+")[1]]; // you bend under what you carry or haul, no further
+  if (lean) {
+    rig = { ...rig, spine: [lean[0], lean[1], 0] }; // (no crouch-run stoop with a body on your shoulder)
+    head = lean[2];
+  }
   [GPX, GPY] = (head || rig) && !(rig && rig.plain) ? [WIDE[0], WIDE[rig && rig.far ? 2 : 1]] : [0, 0];
   const g = new Uint8Array((VX + 2 * GPX) * (VY + 2 * GPY) * VZ).fill(255),
     { put, set, ell, cap, paint } = voxTools(g),
@@ -425,18 +439,7 @@ function voxPerson(o, name, arms, head, rig) {
   const zc0 = Math.round(T(42) * PS),
     hx = PCX - cx,
     hy = PCY - cy;
-  voxHead({
-    ...base,
-    g: H,
-    face: R.face,
-    put: (x, y, z, c) => ht.put(x + hx, y + hy, z, c),
-    set: (x0, x1, y0, y1, z0, z1, c) => ht.set(x0 + hx, x1 + hx, y0 + hy, y1 + hy, z0, z1, c),
-    ell: (x, y, z, rx, ry, rz, c, keep) =>
-      ht.ell(x + hx, y + hy, z, rx, ry, rz, c, keep && ((a, b, d) => keep(a - hx, b - hy, d))),
-    cap: (a, b, r0, r1, c) => ht.cap([a[0] + hx, a[1] + hy, a[2]], [b[0] + hx, b[1] + hy, b[2]], r0, r1, c),
-    paint: (x, z, c, d) => ht.paint(x + hx, z, c, d),
-    T: z => zc0 + z - 42,
-  });
+  voxHead({ ...base, g: H, face: R.face, ...headPen(ht, hx, hy, zc0) });
   if (posed) {
     strap();
     limbs.warp = rigWarp(g, H, rigBend(head || [0, 0, 0], R, U));
@@ -675,6 +678,13 @@ const POSES = {
   vaultPlant: jumpPose([[7, -4, 14], [7, -1, 17]], [[-10, 4, 32], [-10, 8, 26], [10, 1, 37], [13, 3, 40]], { sq: 7, sp: [0.2, 0.45, 0], wide: true }),
   vaultOver: jumpPose([[17, 1, 18], [15, 4, 21]], [[-12, 1, 31], [-13, 5, 23.5], [9, 2, 37], [13, 4, 39]], { sq: 8, sp: [0.1, 0.7, 0], wide: true }),
   vaultLand: jumpPose([[2, 4, 4], [1, 8, 5]], [[-10, 1, 33], [-12, 4, 28], [10, 1, 35], [13, 4, 34]], { sq: 4, sp: [0.2, 0, 0] }),
+  // your stance in a choke: the left foot forward, the right braced well back
+  choke: { legs: [[-0.3, 3.2, 2.6], [0.6, -7.6, 2.6]], sq: 1, bare: true },
+  // the one in the choke (bare: no rifle left in their hands): kicking and scrabbling, a foot off the deck at a time,
+  // then going slack, the feet sliding out in front and the knees giving (13u chokeLegs)
+  kickA: { legs: [[-1.2, 6.5, 7.5], [0.4, -0.5, 2.6]], sq: 0.6, bare: true },
+  kickB: { legs: [[-0.4, 1.5, 2.6], [1.4, -3.5, 8]], sq: 0.6, bare: true },
+  sag: { legs: [[-1.4, 5.5, 2.6], [1.2, 4, 2.6]], sq: 1.4, bare: true },
 };
 // hanging on a wall (15e): the legs swing a little and the chest rises with a breath; the hands stay where they grip
 const HANG = [
@@ -800,8 +810,8 @@ function legTargets(q) {
     let knee, ank;
     // a limp or lifted body's legs go where its rig says (03b-rig): knee and ankle, [across, forward, height]
     if (q.limp) {
-      const [k, a] = q.limp[side < 0 ? 0 : 1];
-      return { hip, knee: [cx + k[0], cy + k[1], k[2]], ank: [cx + a[0], cy + a[1], a[2]], plant: null };
+      const [k, a, toe] = q.limp[side < 0 ? 0 : 1]; // toe: the boot's pitch (a limp foot)
+      return { hip, knee: [cx + k[0], cy + k[1], k[2]], ank: [cx + a[0], cy + a[1], a[2]], plant: null, toe };
     }
     if (step) {
       // a gait (GAITS): the right leg leads the cycle, the left half a cycle behind
@@ -836,10 +846,6 @@ function legTargets(q) {
       // of the seat's edge)
       knee = [hx + side * 0.6, cy + 10, T(22)];
       ank = [hx + side * 0.9, cy + 8, 9.4];
-    } else if (pose === "drape") {
-      // limp over a shoulder: bent at the hips, the legs hanging a little bent
-      knee = [hx, cy + 9, T(20)];
-      ank = [hx, cy + 12, T(11.5)];
     } else if (q.stair) {
       // a stair: each foot stays planted on its tread while the body passes over it, a whole tread behind at the end of its
       // stance, then swings up (or down) to the next tread a tread ahead (stairFoot)
@@ -945,9 +951,16 @@ function legReach({ hip, knee, ank, plant }) {
 // a person's legs and boots, posed for the stride, crouch, run, jump or slide
 function voxLegs(q) {
   const { put, ell, cap, o } = q;
+  // someone held on their feet is pushed along: their feet are out ahead of their hips and apart, clear of the holder's
+  const held = q.hold && q.hold.startsWith("clutch") ? CLUTCH_FEET : null;
   for (const leg of legTargets(q)) {
-    const hip = leg.hip,
-      [knee, ank] = legReach(leg);
+    const hip = leg.hip;
+    if (held) {
+      const out = (hip[0] < q.cx ? -1 : 1) * held[0];
+      leg.ank = [leg.ank[0] + out, leg.ank[1] + held[1], leg.ank[2]];
+      leg.knee = [leg.knee[0] + out, leg.knee[1] + held[1] / 2, leg.knee[2]];
+    }
+    const [knee, ank] = legReach(leg);
     q.limbs.legs.push([hip, knee, ank]);
     cap(hip, knee, 2.4, 1.9, o.dark);
     cap(knee, ank, 1.9, 1.4, o.cy && o.cy.legs ? 14 : o.dark);
@@ -1074,14 +1087,14 @@ const ARM_POSES = {
   // JUGG.shield's fit and side), the right pushes a pistol out past them; the held guard pulls at that hand with both
   shield: [[-9.5, 6, 45], [-8.3, 14.2, 42.8], [8.8, 4.5, 40.5], [7.2, 14.5, 42.5]],
   clutch: [[-7, 4, 35], [-5.3, 5.6, 41.9], [5, 6, 35], [-3, 6.2, 40.9]],
+  clutch2: [[-7.5, 3, 34], [-4.6, 6, 40.2], [6, 5.5, 37], [-2.2, 6, 42.6]], // the other hand hauling
   // hanging on a wall (Wall grab, 15e): both hands up over the head, gripping the wall in front
   hang: [[-6.6, 3, 46.5], [-4.6, 7, 51.5], [6.6, 3, 46.5], [4.6, 7, 51.5]],
-  // a body over your right shoulder (Infiltration's running grab): the right arm hooked up under its knees, clamping
-  // its legs to your chest, the left hanging free; and the body itself, limp, its arms dangling past its head
-  carry: [[-6.8, 0, 33.5], [-7, 0, 27], [9, 2, 31], [10.5, 9, 36.3]],
+  // a body over your right shoulder (Infiltration's running grab): the right arm round the backs of its knees,
+  // clamping its legs to your chest, the left swinging free (13u holdArms; the body itself: 13u slingModel)
+  carry: [[-6.8, 0, 33.5], [-7, 0, 27], [15, 1.2, 36.2], [12.9, 8.2, 34.6]],
   // dragging a body (13b): both arms back and down, a hand round each ankle
-  drag: [[-6, -4, 32], [-3, -12.5, 28.5], [6, -4, 32], [3, -12.5, 28.5]],
-  drape: [[-8.5, 5, 43], [-6, 11, 49.5], [8.5, 5, 43], [6, 11, 49.5]],
+  drag: [[-6, -2, 32], [-3, -9.5, 28.5], [6, -2, 32], [3, -9.5, 28.5]],
   // carrying a body between two (18r): the one at its head lifts it under the arms, both hands out in front, low
   lift: [[-6.5, 3, 31], [-4.5, 9.5, 28.5], [6.5, 3, 31], [4.5, 9.5, 28.5]],
   // holding something small in both hands in front of the chest (the package, 18r)
@@ -1154,6 +1167,24 @@ const HAND_THINGS = {
     q.ell(cx + 3.8, cy + 5.6, T(33.6), 1.9, 1.9, 0.5, 0); // the dark mouth of the bell
   },
 };
+// how your trunk bends under each hold: [forward, to your left, head [turn, down, roll left]] radians
+const CLUTCH_FEET = [1.4, 2.2]; // [apart, ahead], plan voxels
+const HOLD_LEAN = { carry: [0.11, 0.07, [0, -0.06, 0.16]], drag: [0.24, 0, [0, -0.14, 0]] };
+// the arms of a hold that move with the step (03-voxels voxArms): carrying, the free left arm swings and the right goes
+// with its shoulder; dragging, both hands haul (the body follows them in small tugs, 13b)
+function holdArms(q, ap, sR) {
+  const { hold, step, stride } = q;
+  if (hold === "carry") {
+    const a = stride * (step ? GAITS[step.kind].arm * 2.6 : 0),
+      d = sub3(sR, [q.cx + 5.5 * q.BW, q.cy, q.T(40)]); // where the bent spine took the shoulder: the legs hang from it
+    return [[-7.2, -a, 33.5], [-7.6, 0.4 - a * 2, 27.2], add3(ap[2], d), add3(ap[3], d)];
+  }
+  if (hold === "drag" && step) {
+    const tug = -Math.cos(((step.i % 6) / 6) * 2 * Math.PI) * 1.1; // eased back at the footfall, hauled on after
+    return ap.map((p, i) => (i % 2 ? [p[0], p[1] + tug, p[2]] : p));
+  }
+  return ap;
+}
 // arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
 const ARM_LEN = [9.2, 8.6];
 // an arm that points where its pose says, at full length: the elbow along the upper arm's line, the hand along the
@@ -1229,6 +1260,7 @@ function voxArms(q) {
   };
   if (typeof q.arms === "function") return q.arms(q, arm, sL, sR); // arms of their own, hung off the shoulders (13r)
   let ap = q.arms || armPose(hold || pose);
+  if (HOLD_LEAN[hold]) ap = holdArms(q, ap, sR);
   if (spec && spec.gunArm && o.gun && !hold) ap = [ap[0], ap[1], ...spec.gunArm];
   if (ap) {
     // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre; broad
@@ -1237,15 +1269,15 @@ function voxArms(q) {
       hangs = (e, h) => e[2] - h[2] > 5 && Math.hypot(e[0] - h[0], e[1] - h[1]) < 1.5; // a loose arm: it just gets longer
     arm(sL, at(ap[0]), at(ap[1]), false, !hangs(ap[0], ap[1]));
     const hR = arm(sR, at(ap[2]), at(ap[3]), pose === "choke" && !q.arms, !hangs(ap[2], ap[3])); // the table's choke stops at their neck: only to measure the fit (13l)
-    if (pose === "shield") {
+    if ((hold || pose) === "shield") {
       cap([hR[0], hR[1] + 0.4, hR[2] + 1.1], [hR[0], hR[1] + 3.2, hR[2] + 1.1], 0.8, 0.8, 15); // the pistol's slide
       cap([hR[0], hR[1] + 0.6, hR[2] + 0.6], [hR[0], hR[1] + 0.2, hR[2] - 1], 0.7, 0.7, 0); // its grip in the fist
     }
-    if (spec && o.gun && o.rifle) {
+    if (spec && !spec.bare && o.gun && o.rifle) {
       // (a guard's rifle stays in the gun hand through a held move)
       cap([hR[0], hR[1] - 4, hR[2] - 0.4], [hR[0], hR[1] + 4, hR[2] + 0.6], 1.4, 1.2, 15);
       cap([hR[0], hR[1] + 4, hR[2] + 0.6], [hR[0], hR[1] + 11, hR[2] + 1.2], 0.9, 0.9, 0);
-    } else if (spec && o.gun) voxHandGun(q, hR);
+    } else if (spec && !spec.bare && o.gun) voxHandGun(q, hR);
     if (pose === "parcel") {
       set(10, 13, cy + 7, cy + 9, T(34), T(36), 13); // a sealed parcel held out in both hands, with a red seal
       set(11, 12, cy + 9, cy + 9, T(35), T(35), 2);

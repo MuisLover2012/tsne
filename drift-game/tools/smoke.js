@@ -4429,6 +4429,59 @@ hide people
       Object.values(inf).every(Boolean),
       inf,
     );
+    // ---- holding people (13u): the body folded over your shoulder, a held guard's legs stepping, the dragged body limp
+    const held13u = await ev(() => {
+      const r = {};
+      resetRoom(2);
+      resetSkills();
+      const [e, g] = ENEMIES.filter(o => !o.dead);
+      // over the shoulder: the trunk hanging near upright below the hips, the shins straight down
+      const m = slingPose(e, 0),
+        { arms, legs } = m.limbs,
+        hip = legs[0][0],
+        sh = arms[0][0];
+      r.trunk = hip[2] - sh[2] > 10 && Math.abs(sh[1] - hip[1]) < 0.6 * (hip[2] - sh[2]); // within 31 degrees of upright
+      r.shins = legs.every(l => l[2][2] < l[1][2] - 7 && Math.abs(l[2][1] - l[1][1]) < 2.5);
+      // a shield: their legs step as you walk them, and yours
+      Object.assign(g, { x: P.x + 0.5, y: P.y, st: "fight" });
+      P.a = 0;
+      shieldGrab(g);
+      sim(0.3);
+      const theirs = new Set(),
+        yours = new Set();
+      keys.KeyS = true;
+      for (let i = 0; i < 40; i++) {
+        sim(1 / 60);
+        theirs.add(JSON.stringify(g.holdM.limbs.legs));
+        yours.add(JSON.stringify(P.poseM.limbs.legs));
+      }
+      keys.KeyS = false;
+      r.steps = theirs.size >= 4 && yours.size >= 4;
+      shieldDrop(null);
+      // dragged: limp (its own pose, arms trailing past the head), over the deck
+      Object.assign(e, { x: P.x - 0.4, y: P.y, dead: true, dieT: 1 });
+      toggleDrag(e);
+      keys.KeyW = true;
+      let low = 9;
+      for (let i = 0; i < 40; i++) {
+        sim(1 / 60);
+        const pts = bodyPoints(enemyBody(e));
+        for (let j = 2; j < pts.length; j += 3) low = Math.min(low, pts[j]);
+      }
+      keys.KeyW = false;
+      const d = e.drape.m.limbs;
+      r.limp = d.arms.every(l => l[2][2] > l[0][2] + 5);
+      r.deck = low > -0.02;
+      toggleDrag(e);
+      sim(0.05);
+      r.low = String(+low.toFixed(3));
+      return r;
+    });
+    check(
+      "holding people: folded over the shoulder, a held guard's legs step with yours, a dragged body limp and above the deck",
+      Object.values(held13u).every(Boolean),
+      held13u,
+    );
     // ---- limbs never stretch: arms and legs keep one length in every pose ----
     const limb = await ev(() => {
       const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),

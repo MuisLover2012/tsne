@@ -665,40 +665,63 @@ function dragTarget() {
 }
 // pick up a body to drag, or let it go
 function toggleDrag(e) {
+  if (P.drag) holdEase(P.drag);
+  else if (e) {
+    holdEase(e);
+    for (let k = -2; k <= 2; k++) warmLater(() => towPose(e, k), true);
+  }
   P.drag = P.drag ? null : e;
   sfx(P.drag ? "takedown" : "step", 0.5);
 }
 // dragging: how far behind you the body's head end trails, how fast it swings round after you, how far it can lag
-// before you lose your grip, and where your hands hold its ankles (your body plan: across, forward, height)
-const DRAG = { trail: 0.95, swing: 8, snag: 1.7, hands: [0, -12.5, 28.5], ankle: 3.5 };
+// before you lose your grip, and how high on the body your hands hold it (its ankles, plan voxels)
+const DRAG = { trail: 0.95, swing: 8, snag: 1.7, ankle: 3.5, hands: [0, -9.5, 28.5] }; // hands: a cutscene's drag (18r)
 let DRAG_B = null; // the body in your hands last frame, to lay it flat when you let go
 // you haul the body by its ankles: its feet are in your hands behind you, its back and head slide over the deck after
-// you, swinging round as you turn and sliding along walls like everything else
+// you, swinging round as you turn and sliding along walls like everything else. Your hands haul with each step (13u
+// holdArms), so it comes in small tugs; its hips, arms and head sway with them and lag as you turn
 function dragTick(dt) {
   const e = P.carry ? null : P.drag; // carried over the shoulder instead (15f)
   if (DRAG_B && DRAG_B !== e) Object.assign(DRAG_B, { drape: null, lift: 0, tail: null });
   DRAG_B = e;
   if (!e) return;
-  const me = playerBody() || { m: PVOX.plain.idle, x: P.x, y: P.y, fa: P.a, lean: [0, 0], oz: P.jz - 0.12 * P.cr },
-    h = planPoint(me, DRAG.hands), // between your hands
-    t = (e.tail = e.tail || { x: e.x, y: e.y }),
+  const moving = (P.spd || 0) > 0.4,
+    me = playerBody() || {
+      ...bodyPose(PVOX.plain, P.step, moving, false, P.cr, null, "drag"),
+      x: P.x,
+      y: P.y,
+      fa: P.a,
+      lean: [0, 0],
+    },
+    h = handsOf(me), // between your hands
+    t = (e.tail = e.tail || { x: e.x, y: e.y, turn: 0 }),
     k = Math.min(1, dt * DRAG.swing);
   bodyMove(t, (P.x - Math.cos(me.fa) * DRAG.trail - t.x) * k, (P.y - Math.sin(me.fa) * DRAG.trail - t.y) * k, 0.12);
   const dx = t.x - h[0],
     dy = t.y - h[1],
     l = Math.hypot(dx, dy) || 1,
-    m = (e.vox || EV).idle,
-    th = dragTilt(e, m, h[2]),
+    fa = Math.atan2(-dy, -dx),
+    spin = e.fa === undefined || !e.drape ? 0 : angDiff(e.fa, fa) / Math.max(dt, 1 / 120);
+  t.turn += (clamp(spin * 0.6, -1.4, 1.4) - t.turn) * Math.min(1, dt * 4); // how far the loose parts lag a turn
+  const sway = moving ? Math.sin(P.step * Math.PI) : 0,
+    m = towPose(e, clamp(Math.round(sway + t.turn), -2, 2)),
+    th = dragTilt(e, towPose(e, 0), h[2]),
     a = DRAG.ankle * PS * VS; // its ankles above its soles
   e.vx = e.vy = 0;
   e.ddx = dx / l;
   e.ddy = dy / l;
-  e.fa = Math.atan2(-dy, -dx);
+  e.fa = fa;
   e.drape = { m, lean: [e.ddx * th, e.ddy * th] };
   e.x = h[0] - e.ddx * a * Math.sin(th);
   e.y = h[1] - e.ddy * a * Math.sin(th);
   e.lift = h[2] - a * Math.cos(th);
   if (Math.hypot(t.x - P.x, t.y - P.y) > DRAG.snag) P.drag = null; // snagged: you let go
+}
+// the point between the two hands of a body drawn as me, in the world
+function handsOf(me) {
+  const L = me.m.limbs,
+    [a, b] = L.arms.map(l => l[2]);
+  return planPoint(me, [(a[0] + b[0]) / 2 - 11.5, (a[1] + b[1]) / 2 - 11, (a[2] + b[2]) / 2 - L.U]);
 }
 // how far over a dragged body tips (radians from standing) so that with its ankles at height hz its shoulders rest
 // on the deck; worked out once per hand height (to the nearest centimetre)
