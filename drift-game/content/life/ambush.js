@@ -233,7 +233,7 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 5.4"
 9.1   door 11 5 open over .5
       sfx hatch vol 1 at 11.5 4.6
       lamp 11.6 6 1.1 radius 4.6 power 2.2 cold keep
-      lamp 13.6 6.4 1.6 radius 2.6 power 1 cold unseen keep for 29
+      lamp 12.9 6.6 1.1 radius 4.2 power 2.4 cold keep for 29
       smoke 11.6 6 .7 for 14 haze
 9.2   man body rollover at 14.1 6.47 face E over .55
 9.75  man body crawlL at 14.23 6.45 face E over .65
@@ -259,6 +259,7 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 5.4"
       c1 touch R man.armL grip over .3
       sfx rustle vol .8 at 14.2 6.5
 14.2  say c1 "We know." for .7
+      lamp 13.75 6.5 .3 radius 3 power 1.5 cold keep for 20.6
 # (a short pull, a stop, then up onto his knees, and thrown down)
 14.25 man release R over .15
       man body tug at 14.48 6.43 face E over .3 ease hit
@@ -288,9 +289,11 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 5.4"
 14.6  c2 at 11.5 4.4 face S
       c2 show
       c2 walk to 11.5 6.2, 12 6.9, 12.8 7.25, 14.9 7.25, 15.2 6.85 over 4.4 face 220
+17    c2 torch at 14.2 6.42 .1
 20.6  c2 take pkg cradle over 1.6
 22    say c2 "It's warm." for .8
 23    say c1 "Then don't wake it." for 1.1
+      c2 torch on
 23.2  c2 walk to 14.9 7.2, 13.1 7.1, 12.2 6.6, 11.5 6.1, 11.5 4.3 over 4.2 face N
 27    c2 hide
 # 6. why the bridge is left for last
@@ -307,7 +310,9 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 5.4"
 30.1  man body laid at 14.15 6.46 face W over .55 ease fall
 29.8  c1 walk to 14.1 5.98, 13.45 6.1 over 1.1 face S
       c3 walk to 14.75 6.72 over .8 face W
+30    c1 torch at 14.15 6.46 .1
 31    c1 carry man with c3 over 3.4
+34    c3 torch on
 34.5  c1 walk to 12.2 6.6, 11.6 6.2, 11.5 5.6, 11.5 3.6 over 5 face N
 39.5  man hide
       c1 hide

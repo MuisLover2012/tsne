@@ -607,7 +607,7 @@ function stealthIcons() {
 // the stealth meter: how close the guards are to seeing you
 function stealthHud() {
   const el = $("stealth");
-  const on = MODE === "walk" && ENEMIES.some(e => !e.dead);
+  const on = MODE === "walk" && !P.watching && ENEMIES.some(e => !e.dead); // (watching: it would lie over the very thing you look at, 18zd)
   if (!on) {
     el.style.display = "none";
     return;

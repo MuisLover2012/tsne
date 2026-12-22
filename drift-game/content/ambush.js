@@ -280,8 +280,8 @@
         lies: 3.05,
         lift: 0.05,
       },
-      loose: { over: 0.9, to: [21.9, 6.6, Math.PI] }, // out of the seat, low behind it, here
-      peek: { x: 22, to: 0.7, near: 1.45 }, // on your bridge this far aft, looking this straight down the ship, you see it this much closer
+      loose: { over: 0.9, to: [21.9, 6.6, Math.PI, -84] }, // out of the seat, low behind it, here
+      peek: { x: 22, to: 0.7, near: 2.4 }, // on your bridge this far aft, looking this straight down the ship, you see it this much closer
       hatch: [11.5, 4.7], // where they step in
       // if you only said you were armed (the gun quest's outcome `lie`): he says it to nobody, as they cut
       lie: { at: 8.3, say: "\"I carry.\" You said it, runner. You said it to my face." },

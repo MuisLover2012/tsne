@@ -141,6 +141,7 @@ function ambLooseTick(H, dt, own) {
     look = ambOwn(H, own, dt);
   ambEyes([x + (to[0] - x) * e, y + (to[1] - y) * e, z + (EYE_LOW - z) * e - 0.03 * Math.sin(k * 9.4) ** 2 * (1 - k)], spin * (1 - e));
   P.a = a + angDiff(a, to[2]) * e + look[0];
+  P.pitch += (to[3] - P.pitch) * Math.min(1, dt * 4) * (look[1] ? 0 : 1); // your look goes down to him, unless you turn it
   if (k < 1) return;
   P.crT = true; // you stay down until you get up yourself
   ambHoldOff();
@@ -148,7 +149,7 @@ function ambLooseTick(H, dt, own) {
 // nothing holds you any more
 function ambHoldOff() {
   AMBU.hold = HS.hold = null;
-  P.held = false;
+  P.held = P.watching = false;
   P.unseen = P.jz = P.spin = 0;
 }
 // ---- the boarding ----
@@ -167,6 +168,8 @@ function ambRaidTick() {
   // at the rail, looking down the ship at them: you see them a little nearer
   const peek = !AMBU.hold && P.x < B.peek.x && Math.abs(angDiff(P.a, Math.PI)) < B.peek.to ? B.peek.near : 1;
   P.fovK = R.peek += (peek - R.peek) * Math.min(1, FDT * 1.5);
+  P.watching = peek > 1 && !R.out && !HOSTILE; // the stealth meter keeps out of the way (13b)
+
   if (!R.lie && L.t >= B.lie.at) ((R.lie = true), ambUnarmed() && bark(ambMan(L), B.lie.say, 1));
   for (; R.in < foes.length && L.t >= foes[R.in].in.t; R.in++) ENEMIES.push(ambBoards(foes[R.in]));
   if (ENEMIES.some(e => !e.dead && e.aggro)) L.pace = B.hurry; // they have seen you: he is carried out all the same, and quicker
@@ -174,6 +177,7 @@ function ambRaidTick() {
   if (L.state !== "done") return;
   AMBU.raid = BIG.crew = null;
   SOUND_DIM = P.fovK = 1;
+  P.watching = false;
 }
 // how far sounds are down after the shot: gone at once, held, slowly back
 function ambBangDim(t) {
