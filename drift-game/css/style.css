@@ -791,7 +791,7 @@ h2 { font-size: 28px; }
 #menu .panel.suit { padding-bottom: 72px; }
 /* cutscenes (18m-cutscene): the HUD goes while one plays; a fade, a title card, subtitles and the skip hint go over the
    picture in the same quiet look as the rest of the screen */
-body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr, body.cut #toast, body.cut #bark, body.cut #fin { display: none !important; }
+body.cut #cap, body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr, body.cut #toast, body.cut #bark, body.cut #fin { display: none !important; }
 #cutFade { display: none; inset: 0; background: #000; z-index: 5; pointer-events: none; }
 #cutTitle { display: none; inset: 0; align-items: center; justify-content: center; text-align: center; z-index: 6; pointer-events: none; }
 #cutTitle h1 { font: 300 44px/1.1 var(--uSans); letter-spacing: -0.02em; color: var(--uInk); margin: 0 0 10px; }
@@ -799,6 +799,12 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 #cutSub { display: none; left: 50%; bottom: 3.2%; transform: translateX(-50%); width: min(820px, calc(90 * var(--vw))); text-align: center;
   font: 300 22px/1.4 var(--uSans); color: var(--uInk); z-index: 6; pointer-events: none; }
 #cutSub b { display: block; font: 400 10px var(--uMono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--uOn); margin-bottom: 4px; }
+#hud, #ammo { transition: opacity 0.5s; }
+body.calm #hud { opacity: 0; }
+body.flying #prompt { bottom: 4.5%; } /* (at the helm: under the caption, off the ship) */
+body.flying #cap { bottom: 14%; }
+#cap { display: none; left: 50%; bottom: 11.5%; text-align: center; font: 300 19px/1.4 var(--uSans); color: var(--uInk); pointer-events: none; }
+#cap b { display: block; font: 400 10px var(--uMono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--uOn); margin-bottom: 3px; }
 #cutSkip { display: none; right: 24px; top: 20px; font: 400 11px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--uDim); z-index: 6; }
 /* ===== the hollow look, over everything above: frames are thin outlines with bright corner ticks, never filled boxes;
@@ -1336,11 +1342,11 @@ body:has(#menu[style*="flex"]) .introNote { display: none !important; }
 body { --tS: 1.2; --tA: 0.58; --tR: rotateX(0deg); }
 #hud, #dlgCol { transform-origin: left bottom; }
 #ammo, #cr { transform-origin: right bottom; }
-#stealth, #bark, #cutSub, .introNote, #dlgName { transform-origin: center bottom; }
+#stealth, #bark, #cutSub, #cap, .introNote, #dlgName { transform-origin: center bottom; }
 #toast { transform-origin: center top; }
 #prompt, #fin { transform-origin: center; }
 body #hud, body #ammo, body #cr, body #dlgCol { transform: perspective(900px) var(--tR) scale(var(--tS)); }
-body #stealth, body #prompt, body #fin, body #toast, body #cutSub, body .introNote, body #dlg #dlgName {
+body #stealth, body #prompt, body #fin, body #toast, body #cutSub, body #cap, body .introNote, body #dlg #dlgName {
   transform: translateX(-50%) perspective(900px) var(--tR) scale(var(--tS));
 }
 body #bark { transform: translate(-50%, -100%) perspective(900px) var(--tR) scale(var(--tS)); }
@@ -1348,11 +1354,12 @@ body #cr { bottom: 14px; }
 body #ammo { bottom: calc(18px + 34px * var(--tS)); }
 body #stealth { bottom: 14px; }
 body #cutSub { width: fit-content; max-width: min(760px, calc(80 * var(--vw))); bottom: 4%; font-size: 19px; }
+body #cap { width: fit-content; max-width: min(620px, calc(70 * var(--vw))); font-size: 16px; }
 body #toast { width: fit-content; max-width: min(calc(90 * var(--vw)), 620px); }
 body #hud { width: max-content; }
 body .introNote { border: 0; }
 /* the glass */
-body.tGlass :is(#hud, #ammo, #cr, #stealth, #prompt, #fin, #toast, #bark, #cutSub, .introNote, #dlgName, #dlgText, #dlgOpts) {
+body.tGlass :is(#hud, #ammo, #cr, #stealth, #prompt, #fin, #toast, #bark, #cutSub, #cap, .introNote, #dlgName, #dlgText, #dlgOpts) {
   background: linear-gradient(165deg, rgb(160 195 240 / calc(var(--tA) * 0.2)), rgb(12 16 24 / var(--tA)) 42%, rgb(8 10 16 / calc(var(--tA) + 0.08)));
   -webkit-backdrop-filter: blur(14px) saturate(1.6) brightness(calc(1 - var(--tA) * 0.55));
   backdrop-filter: blur(14px) saturate(1.6) brightness(calc(1 - var(--tA) * 0.55));
@@ -1368,17 +1375,17 @@ body.tGlass #fin { padding: 6px 14px; }
 body.tGlass #prompt { border-radius: 999px; }
 body.tGlass #toast { border-radius: 16px; }
 body.tGlass #bark { border-left: 2px solid rgb(var(--on)); border-radius: 10px; }
-body.tGlass #cutSub { padding: 10px 24px 12px; border-radius: 16px; }
+body.tGlass :is(#cutSub, #cap) { padding: 9px 22px 11px; border-radius: 16px; }
 body.tGlass #dlgName { border-radius: 999px; }
 body.tGlass #dlgText { padding: 12px 16px; margin-bottom: 8px; }
 body.tGlass #dlgOpts { border-left: 1px solid rgb(220 232 255 / 0.12); padding: 6px 0; }
 /* the hologram: blue-white light, a soft glow round the type, faint scan lines over the glass, panes slanted in 3D */
 body.tHolo { --tInk: 228 240 255; }
-body.tHolo :is(#hud, #ammo, #cr, #stealth, #prompt, #toast, #bark, #cutSub, .introNote, #dlgText, #dlgOpts li, #dlgName, #compass) {
+body.tHolo :is(#hud, #ammo, #cr, #stealth, #prompt, #toast, #bark, #cutSub, #cap, .introNote, #dlgText, #dlgOpts li, #dlgName, #compass) {
   text-shadow: 0 0 9px rgb(160 205 255 / 0.5), 0 1px 2px rgb(0 0 0 / 0.9);
 }
-body.tHolo :is(#hud b, #ammo, #toast, #cutSub, #dlgText, #bark, #prompt, .introNote) { color: rgb(var(--tInk)); }
-body.tHolo.tGlass :is(#hud, #ammo, #cr, #stealth, #prompt, #fin, #toast, #bark, #cutSub, .introNote, #dlgName, #dlgText, #dlgOpts) {
+body.tHolo :is(#hud b, #ammo, #toast, #cutSub, #cap, #dlgText, #bark, #prompt, .introNote) { color: rgb(var(--tInk)); }
+body.tHolo.tGlass :is(#hud, #ammo, #cr, #stealth, #prompt, #fin, #toast, #bark, #cutSub, #cap, .introNote, #dlgName, #dlgText, #dlgOpts) {
   background:
     repeating-linear-gradient(0deg, rgb(200 225 255 / 0.045) 0 1px, transparent 1px 3px),
     linear-gradient(165deg, rgb(170 205 255 / calc(var(--tA) * 0.24)), rgb(10 16 28 / var(--tA)) 42%, rgb(6 10 20 / calc(var(--tA) + 0.08)));
@@ -1390,7 +1397,7 @@ body.tHolo #hud { --tR: rotateY(16deg) rotateX(3deg); }
 body.tHolo #dlgCol { --tR: rotateY(12deg); }
 body.tHolo :is(#ammo, #cr) { --tR: rotateY(-16deg) rotateX(3deg); }
 body.tHolo :is(#stealth, .introNote) { --tR: rotateX(14deg); }
-body.tHolo #cutSub { --tR: rotateX(8deg); }
+body.tHolo :is(#cutSub, #cap) { --tR: rotateX(8deg); }
 body.tHolo #toast { --tR: rotateX(-12deg); }
 body.tHolo :is(#prompt, #bark) { --tR: rotateX(10deg); }
 /* the pause menu's text options: one row of three small buttons under a label */

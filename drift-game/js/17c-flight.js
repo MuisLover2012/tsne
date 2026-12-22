@@ -308,6 +308,7 @@ function shipPad(mx, my, lx, ly) {
 }
 // chase view or cockpit
 function toggleShipView() {
+  if (BRG.on) return ((BRG.picked = true), bridgeSlide(SH.view !== "chase"));
   SH.view = SH.view === "chase" ? "cockpit" : "chase";
   SF.cam = null;
 }
@@ -356,13 +357,15 @@ function tapDodge(code, side) {
 }
 // steer, thrust and coast, guns, lock, seekers; the cutters; rounds; the dock
 function updFlight(dt) {
+  bridgeTick(dt); // at the helm of a ship you walk: the seat, your head, the deck round you (17p)
   if (SF.dead > 0) return flightDeadTick(dt);
   if (SF.cripple) return crippleTick(dt); // the loss, crippled (17o)
   if (DKS.on) return dockTick(dt); // the autopilot is docking (17m)
+  if (berthTick(dt)) return; // held in a berth (17q)
+  if (burnTick(dt)) return burnFrame(dt); // the long burn (17n): she keeps to the lane, your head is free
   const pd = PAD.ship || { mx: 0, my: 0, lx: 0, ly: 0 },
     B = SH.B;
   emit("shiptick", { dt });
-  laneTick(dt); // the lane's hours (17n)
   if (keyOnce("Tab")) nextTarget();
   if (keyOnce("KeyF")) fireSeeker();
   if (keyOnce("KeyC")) dropChaff(SH, true);
@@ -374,14 +377,15 @@ function updFlight(dt) {
     wy = stickCurve(pd.lx) + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 0.8,
     wp = -stickCurve(pd.ly) + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 0.8,
     wr = (keys.KeyE && !promptCB ? 1 : 0) - (keys.KeyQ ? 1 : 0) + (PAD.b[15] ? 1 : 0) - (PAD.b[14] ? 1 : 0);
-  const slack = SH.stagT > 0 ? 0.3 : 1; // staggered: the controls go slack (17i)
+  const lim = SF.limit, // a berth's speed limit (17q): { top, turn }
+    slack = (SH.stagT > 0 ? 0.3 : 1) * (lim ? lim.turn : 1); // staggered: the controls go slack (17i)
   SH.wy = (SH.wy || 0) + (clamp(wy, -1, 1) * SHIP.turn[0] * slack - (SH.wy || 0)) * ek;
   SH.wp = (SH.wp || 0) + (clamp(wp, -1, 1) * SHIP.turn[1] * slack - (SH.wp || 0)) * ek;
   SH.wr = (SH.wr || 0) + (clamp(wr, -1, 1) * SHIP.turn[2] * slack - (SH.wr || 0)) * ek;
   const yt = youTime(), // in a Counter slow you turn at nearly full speed (15j)
     [mx, my] = mouseTurn(SH, dt, SHIP.mouseEase, SHIP.mouse), // (17-eva)
-    yaw = SH.wy * dt * yt + mx,
-    pitch = SH.wp * dt * yt - my;
+    yaw = SH.wy * dt * yt + mx * (lim ? lim.turn : 1),
+    pitch = SH.wp * dt * yt - my * (lim ? lim.turn : 1);
   SH.yr = clamp(yaw / Math.max(dt, 0.001), -3, 3); // how hard you're turning, for the bank
   SH.bank = (SH.bank || 0) + (-SH.yr * 0.32 - (SH.bank || 0)) * Math.min(1, dt * 5);
   B.f = rot3(B.f, B.u, yaw);
@@ -398,9 +402,9 @@ function updFlight(dt) {
   else if (SH.thr >= 0) SH.braking = SH.vx * B.f[0] + SH.vy * B.f[1] + SH.vz * B.f[2] > 2;
   if (SH.stagT > 0) thr = 0; // staggered: the engines stutter (17i)
   if (SH.boostOn && (thr <= 0 || SH.en <= 0)) SH.boostOn = false; // a pad boost ends when you let go of the stick or run dry
-  const boost = enTick(dt, (keys.ShiftLeft || SH.boostOn) && thr >= 0), // boosting burns energy (17i)
+  const boost = enTick(dt, (keys.ShiftLeft || SH.boostOn) && thr >= 0 && !lim), // boosting burns energy (17i)
     hurt = shipHull() / shipMax(),
-    top = (boost ? SHIP.boost : SHIP.cruise) * (hurt < 0.5 ? 0.55 + hurt * 0.9 : 1),
+    top = lim ? lim.top : (boost ? SHIP.boost : SHIP.cruise) * (hurt < 0.5 ? 0.55 + hurt * 0.9 : 1),
     fwd = SH.vx * B.f[0] + SH.vy * B.f[1] + SH.vz * B.f[2],
     want = boost ? top : thr > 0 ? top * thr : thr < 0 ? (SH.braking ? 0 : -SHIP.reverse * -thr) : fwd * SHIP.coast,
     side = clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + (Math.abs(pd.mx) > 0.2 ? pd.mx : 0), -1, 1) * SHIP.slide,
@@ -466,11 +470,21 @@ function updFlight(dt) {
   if (boardPrompt(sp, padOn() ? "B" : "E")); // a crippled ship close by (17e)
   else if (dd < SHIP.dockR && sp < 14 && !fight)
     setPrompt("Dock", () => dockStart("station", null, endFlight), padOn() ? "B" : "E");
+  else if (burnPrompt(padOn() ? "B" : "E")); // out in the lane: light the long burn (17n)
   else if (standPrompt(sp, padOn() ? "B" : "E")); // slow, out in the open: walk your deck (17f)
   else setPrompt(null);
   flightHud(sp, dd);
 }
 // the runner's exhaust (17a shipPlume): full burn on boost, by the throttle while you thrust, a low idle while you coast
+// what goes on round you in the long burn: the ambush's clock, the view keys, getting up, what flies past, the readouts
+function burnFrame(dt) {
+  emit("shiptick", { dt });
+  if (keyOnce("KeyV")) toggleShipView();
+  updSlugs(dt);
+  if (BRG.on) setPrompt("Stand up", bridgeStand, padOn() ? "B" : "E");
+  else setPrompt(null);
+  flightHud(LANE.v, 0);
+}
 function engineTrail(dt) {
   const pow = SH.boost ? 1 : SH.thr > 0 ? 0.25 + SH.thr * 0.45 : 0.04;
   shipPlume(SH, SHIPS.runner, [SH.x, SH.y, SH.z], bankedBasis(), [SH.vx, SH.vy, SH.vz], pow, dt);
@@ -1016,7 +1030,7 @@ function flightCamera() {
   const back = 14 + spd * 0.06 + SH.boostK * 3,
     goal = toWorld([-SH.vx * 0.012, -SH.vy * 0.012, -SH.vz * 0.012], C, [-back, 0, 4.2 - spd * 0.01]);
   for (let i = 0; i < 3; i++) C.o[i] += (goal[i] - C.o[i]) * ez(SHIP.cam[2]);
-  const at = [SH.x + C.o[0], SH.y + C.o[1], SH.z + C.o[2]];
+  const at = berthCam([SH.x + C.o[0], SH.y + C.o[1], SH.z + C.o[2]]); // (in a berth the walls hold it in, 17q)
   let p, f, u0;
   if (SH.view === "cockpit") [p, f, u0] = [toWorld([SH.x, SH.y, SH.z], B, [1.7, 0, 0.55]), B.f, B.u];
   else {
@@ -1049,17 +1063,17 @@ function flightCamera() {
     EC.z -= f[2] * SH.kickE + u[2] * SH.kickE * 0.3;
     SH.kick = Math.max(0, SH.kick - FDT * 0.6);
   } else SH.kickE = 0;
-  if (SF.camBlend) camBlendStep(SF.camBlend); // coming out of the cast-off shot (17m): ease into the chase view
+  if (SF.camBlend) camBlendStep(SF.camBlend); // coming out through the canopy (17p): ease into the chase view
 }
-// the camera eased from the pose it had (b.from) to the one just worked out, over DOCK.settle s
+// the camera eased from the pose it had (b.from) to the one just worked out, over b.dur s
 function camBlendStep(b) {
   b.t += FDT;
-  const k = easeIO(b.t / DOCK.settle),
+  const k = easeIO(b.t / b.dur),
     F = b.from;
   for (const key of ["x", "y", "z"]) EC[key] = F[key] + (EC[key] - F[key]) * k;
   for (const key of ["f", "r", "u"]) EC[key] = norm3(EC[key].map((v, i) => F[key][i] + (v - F[key][i]) * k));
   EC.fv = F.fv + (EC.fv - F.fv) * k;
-  if (b.t >= DOCK.settle) SF.camBlend = null;
+  if (b.t >= b.dur) SF.camBlend = null;
 }
 // your runner as drawn: banked into the turn
 function bankedBasis() {
@@ -1067,32 +1081,47 @@ function bankedBasis() {
     a = SH.bank || 0;
   return { f: B.f, u: rot3(B.u, B.f, a), r: rot3(B.r, B.f, a) };
 }
-// a frame in flight: sky, the station, your runner (chase view), the cutters, rounds, seekers, blasts, then the
-// targeting marks over it
-function renderFlight() {
-  flightCamera();
-  const halos = drawSky(); // the fleet and the Concord, no sun (18r)
-  drawHull();
-  halos.push(...laneDraw()); // the Holdfast and the lane's buoys (17n)
+// everything out there as the space camera (EC) sees it: the sky, the station, the berth, the lane, your runner (`mine`), the
+// others, rounds, seekers, blasts. Returns the glows for the finish
+function flightWorld(mine) {
+  const shut = berthShut(), // inside a shut hall there is nothing else to see (17q)
+    halos = shut ? [] : drawSky(); // the fleet and the Concord, no sun (18r)
+  if (shut) (FB.fill(shade(0, 3, 0, 0)), ZBUF.fill(0));
+  halos.push(...berthDraw());
+  if (!shut) halos.push(...laneDraw()); // the Holdfast and the lane's buoys (17n)
   poseShips(FDT); // moving parts (17g)
-  halos.push(...drawField(FDT)); // rocks, the wreck, traffic, buoys (17h)
-  const engine = (M, p, B, s) => {
-    for (const e of M.eng) {
-      const q = evaProj(...toWorld(p, B, e));
-      if (q && q[2] > 0.5)
-        halos.push({ x: q[0], y: q[1], z: 0, r: Math.min(30, (3 * RS * EC.fv) / H / q[2]) * s, i: 1.1, c: M.glow });
-    }
-  };
-  if (SH.view === "chase" && !(SF.dead > 0)) {
+  // the station, and the rocks, the wreck, the traffic and the buoys round it (17h): at the end of a lane, still that far off
+  const ahead = shut ? Infinity : laneAhead();
+  if (ahead < Infinity) {
+    EC.x -= ahead;
+    drawHull();
+    halos.push(...drawField(FDT));
+    EC.x += ahead;
+  }
+  if (mine) {
     const BB = bankedBasis();
     drawModel(SHIPS.runner, [SH.x, SH.y, SH.z], BB, { pose: { pod: SH.podA } });
-    engine(
+    shipGlows(
+      halos,
       SHIPS.runner,
       [SH.x, SH.y, SH.z],
       BB,
       SF.cripple ? SF.cripple.glow * 0.7 : SH.boost ? 1.6 : SH.thr > 0 ? 0.6 + SH.thr * 0.6 : 0.35,
     );
   }
+  if (!shut) flightOthers(halos);
+  halos.push(...drawSlugs());
+  return halos;
+}
+// the glows of a ship's engines, s strong
+function shipGlows(halos, M, p, B, s) {
+  for (const e of M.eng) {
+    const q = evaProj(...toWorld(p, B, e));
+    if (q && q[2] > 0.5) halos.push({ x: q[0], y: q[1], z: 0, r: Math.min(30, (3 * RS * EC.fv) / H / q[2]) * s, i: 1.1, c: M.glow });
+  }
+}
+// the other ships and what flies between you: seekers, wreckage, dust, blasts
+function flightOthers(halos) {
   for (const e of SF.foes) {
     if ((e.dead && !e.hulk) || e.wait > 0) continue;
     drawModel(e.M, [e.x, e.y, e.z], e.B, {
@@ -1101,7 +1130,7 @@ function renderFlight() {
       dark: e.hulk ? 0.6 : 0,
       phase: e.x,
     });
-    if (!e.hulk) engine(e.M, [e.x, e.y, e.z], e.B, 1);
+    if (!e.hulk) shipGlows(halos, e.M, [e.x, e.y, e.z], e.B, 1);
   }
   for (const s of SF.seekers) {
     const q = evaProj(s.x, s.y, s.z);
@@ -1111,7 +1140,8 @@ function renderFlight() {
     }
   }
   halos.push(...drawWrecks()); // pieces of ships, flashes (17g)
-  drawMotes();
+  if (LANE.v > 60) burnStreaks();
+  else drawMotes();
   for (const b of SF.booms) {
     const q = evaProj(b.x, b.y, b.z);
     if (q)
@@ -1124,7 +1154,12 @@ function renderFlight() {
         c: [255, 180, 100],
       });
   }
-  halos.push(...drawSlugs());
+}
+// a frame in flight: from inside your own bridge (17p), or from outside: the world, your runner, the marks over it
+function renderFlight() {
+  if (bridgeView()) return bridgeFrame();
+  flightCamera();
+  const halos = flightWorld(SH.view === "chase" && !(SF.dead > 0) && !bridgeNear());
   POST.fog = 0;
   POST.refl = false;
   POST.bloom = 1.3;
@@ -1273,6 +1308,8 @@ function edgeArrow(e, col) {
 }
 // the helm's readout: hull, speed and throttle, seekers and chaff, lock warnings
 function flightHud(sp, dd) {
+  document.body.classList.toggle("calm", LANE.on && !SF.came && !SF.cripple); // out in the lane, nobody after you: only the readout
+  if (BTH.on) $("ammo").style.opacity = bridgePower() > 0.4 ? "" : 0; // (dark until she is awake)
   const live = SF.foes.filter(e => !e.dead && e.wait <= 0),
     top = live.reduce((m, e) => Math.max(m, e.lockOn), 0),
     by = live.filter(e => e.lockOn >= 1).length,

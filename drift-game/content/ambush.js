@@ -70,41 +70,49 @@
     },
     // the dock: your answer to "Which one is yours?", the black, and you're at Runner Seven's lock with him
     dock: { answer: "Berth four. The small one, with the patches.", fade: 1.2 },
-    // aboard: he walks up to the bridge with you (life scene ambush-aboard, content/life/ambush.js); the helm casts off
+    // aboard: he walks up to the bridge with you (life scene ambush-aboard, content/life/ambush.js); at the helm you sit down and fly
     aboard: {
       level: "runner-launch",
-      helm: { x: 22.2, y: 6.5, n: "Helm", a: "cast off" },
+      helm: { x: 22.2, y: 6.5, n: "Helm", a: "sit down" },
       step: "Take him up to the helm and cast off",
     },
     // the flight: where the runner starts (far up the lane, nose to the Concord), what he says on the way (seconds after you
     // cast off, before the fight comes), the fight, and how it ends whatever you do: after `doom` seconds of the fight the big
     // ship opens up on you (`flak`: damage a burst, a burst every `every` s)
     flight: {
-      // casting off: she sits in the Holdfast's berth (stern in the clamps, nose out: `at`, `yaw`), the shot lasts about 5 s
-      // (js/17m-dock.js), ends on the lane (`lane`: where, which way, how fast) and you have the stick; `delay` s later they come
-      launch: { at: [-800, 65.8, 9], yaw: -Math.PI / 2, lane: { at: [-742, 18, 9], yaw: 0, speed: 24 } },
-      delay: 26.5,
-      // the lane (js/17n-lane.js): the Holdfast you left (an old habitat hull of worn slate plate, port on its flank), buoys in pairs
-      // a `step` apart (`n` of them lit, either side of the lane's middle `mid`; after the hours `dead` dark ones, then none), and the hours that pass: `at` seconds
-      // after you have the stick the picture dips to black (`fade` down and up, `dark` held, with `line`); the readout shows
-      // `left` hours to the Concord, `passed` of them gone after the dip
+      // the berth she lies in and that you fly her out of (js/17q-berth.js): where her middle rests and which way is out, and
+      // what the berth's keeper says over the radio
+      berth: {
+        at: [-1394.2, 18, 9],
+        yaw: 0,
+        who: "Holdfast",
+        say: {
+          wake: "Four. I see your lamps. Let go when you're ready.",
+          door: "Your door's moving. Don't touch the sides.",
+          wait: ["Four, the door is open. You're letting the cold in.", "Forward, four. That's the end with the stars."],
+          bump: ["Mind the walls.", "Those walls were here before you, four.", "I'm writing that one down."],
+          clear: "You're clear, four. Door's closing. Good lamps.",
+          clean: "Not a scratch. Didn't think she had it in her. Good lamps, four.",
+        },
+      },
+      delay: 3.4, // seconds after the burn has let you go until they come (js/18z-ambush.js); he sees them first
+      // the lane (js/17n-lane.js): the Holdfast you fly out of (an old habitat hull of worn slate plate, turned so its flank faces
+      // the way out; `open`: the hole in it that the berth's hall stands in: how far out of the flank, half its width, its foot, its
+      // head, how deep), buoys in pairs a `step` apart either side of the lane's middle `mid` (`dead` dark ones after the burn, then
+      // none), and the long burn: past x = `from` you may light it, it carries you `dist` at `speed`, ends at x = `to`, and `passed` of
+      // the `left` hours to the Concord are gone; the lamps are lit for the first `lit` of it
       lane: {
-        holdfast: { at: [-800, 111.6, 9], len: 260, seed: 4, port: [0, 0, 0] },
-        buoys: { from: -690, step: 55, n: 14, spread: 16, dead: 6, mid: [18, 9] },
-        hours: { at: 18, fade: [0.5, 0.6], dark: 1.5, line: "Four hours out. The dark stretch.", left: 6, passed: 4 },
+        holdfast: { at: [-1421.8, 18, 9], yaw: Math.PI / 2, len: 260, seed: 4, open: [5, 4.2, -1.55, 2.45, 20.2] },
+        buoys: { from: -1348, step: 55, spread: 16, dead: 6, mid: [18, 9] },
+        burn: { n: "Light the long burn", from: -1330, to: -560, dist: 9600, speed: 430, left: 6, passed: 4, lit: 0.7 },
       },
       fight: "ambush",
-      view: "chase", // third person to start; V toggles the cockpit
+      view: "chase", // the view slides out behind her once she is clear of the berth, unless you picked one yourself (V, any time)
+      slide: 1.2, // seconds after that
+      hurt: 0.75, // her hull under this share: he sees what they shoot at
       hull: 50, // her hull here (SHIP.max, 400, in other fights): she is a freighter's runner, not a fighter
       dmgMul: 1.5, // their bolts and seekers hit this many times harder than in other fights
       mercy: 1.6, // after a hit the next bolts pass through this long (SHIP.mercy, 0.25 s): a volley costs one hit, not the hull
-      talk: [
-        [2, "Runner", "Clear of the clamps. Six hours to the Concord, if the lanes stay quiet."],
-        [7, "Stranger", "Then let them stay quiet."],
-        [12, "Runner", "So what's in the box?"],
-        [16, "Stranger", "No questions. That was the arrangement."],
-        [23, "Stranger", "Runner. Something moved. Ahead, in the dark."],
-      ],
       // the loss: she is crippled, not gone. `dur` s of it in the chase view (js/17o-cripple.js: the drive dies, she turns over,
       // the raiders break off), their big hull's lamps on at `lamps` s and its guns flash once more (`guns`, where on it), then
       // the black in `fade` s and the scene inside her starts (the blast)
@@ -117,7 +125,6 @@
           [3, 22, 5],
           [3, 4, 14],
         ],
-        say: "The drive's gone. She's turning over.",
       },
       doom: 70,
       flak: { dmg: 16, every: 0.45 },
@@ -241,7 +248,6 @@
     hull: AMBUSH_DATA.flight.hull,
     dmgMul: AMBUSH_DATA.flight.dmgMul,
     mercy: AMBUSH_DATA.flight.mercy,
-    say: "Two drives in the dark, no lane lights. Coming straight at you.",
     ships: [
       { type: "cutter", model: "raider", at: [-480, 60, 30], skill: 0.85, hull: 260 },
       { type: "cutter", model: "raider2", at: [-470, -50, 20], skill: 0.85, hull: 260 },
@@ -352,6 +358,14 @@
     id: "runner-launch",
     name: "Runner Seven",
     cabin: null,
+    view: null,
+    bridge: { seat: [22.75, 6.5], cr: 0.3 }, // her glass shows the real world outside, and you fly her from this seat (js/17p-bridge.js)
+    airlock: null, // (no stepping out of the lock into a berth)
+    // the console's glow is dark until you wake her; light from outside falls in through the glass (17p: `helm`, `glass`)
+    lamps: [
+      ...R.lamps.map(l => (l.x === 23.1 ? { ...l, fl: "helm" } : l)),
+      { x: 22.9, y: 5.9, r: 4.2, i: 0.95, c: [150, 190, 255], cone: false, hang: true, fl: "glass" },
+    ],
     spawn: [2.4, 6.5, 0],
     life: "runner-launch",
   });

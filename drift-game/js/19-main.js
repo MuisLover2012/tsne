@@ -176,6 +176,7 @@ const MODES = {
     upd: updFlight,
     draw: dt => {
       renderFlight();
+      meltDraw(); // the view just changed: the old picture melts away (17p)
       fadeUi(dt);
     },
   },

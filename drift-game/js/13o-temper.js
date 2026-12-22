@@ -138,14 +138,13 @@ function wingRoles(foes) {
   for (const e of foes) if (TEMPER[e.temper] && TEMPER[e.temper].role) has[(e.srole = TEMPER[e.temper].role)] = 1;
   for (const e of foes) if (!e.srole) has[(e.srole = !has.flank ? "flank" : !has.push ? "push" : "hang")] = 1;
   const org = squadOrg(foes);
-  toast(
+  const line =
     org >= DRILL.drilled
-      ? "Comms: \"Two, take the runner's tail. Three, stand off and lock it. I'm going in.\""
+      ? "Two, take the runner's tail. Three, stand off and lock it. I'm going in."
       : org < DRILL.rabble
-        ? "Comms: three voices shouting over each other."
-        : 'Comms: "Spread out, get on the runner\'s tail!"',
-    2.4,
-  );
+        ? "Mine! Get off it! No, that one's mine!"
+        : "Spread out, get on the runner's tail!";
+  say("Comms", line, { voice: "radio" }); // their talk, picked up on the radio (a caption, 09b)
 }
 // where a ship heads while it attacks: straight at your lead (push), round to your tail (flank), or holding off near
 // the edge of its guns' reach (hang)

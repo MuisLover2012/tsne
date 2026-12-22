@@ -1,6 +1,7 @@
 // ===== the ambush's people, acting round you in first person (life scenes, LIFE.md; the flow is js/18z-ambush.js) =====
 // No cutscenes: you are the one standing in the ship. aboard: the Stranger meets you at the lock and walks up ahead of you to
-// the helm. blast: the ship is crippled and red, the hit throws him down in the lane in front of your hiding place, the boarders cut in, take
+// the helm. ride: he stands at your shoulder while you wake her, fly her out and burn for the Concord (its gates are opened by what you
+// do: 18z). cripple: she is hit for the last time, red light, sparks, and he holds on to your seat. blast: the ship is crippled and red, the hit throws him down in the lane in front of your hiding place, the boarders cut in, take
 // the package and carry him out between two through the doors, one sweeps the helm with a torch, and four stay to strip her (they
 // end on the guards' spots of content/ambush.js, which spawns them when this scene ends). Everyone keeps to the walkway (y 5.9 to 7.1).
 const AMBUSH_MAN = `look "{'suit':14,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}"`;
@@ -36,6 +37,83 @@ cast pkg = item package at 4.6 6.1
       door 8 6 auto
       door 14 6 auto
       door 18 6 auto
+`);
+// the ride: he stands at the glass by your seat; each gate waits for you (you wake her, let go, the door opens, you are out, you
+// light the burn, the lamps end, the dark, the drives, she is hit). At every gate he stands at ease, looking ahead, so the scene can go
+// on from the last one you passed (skip)
+addLifeScene(`
+scene ambush-ride "The ride"
+cast man = ${AMBUSH_MAN} at 20.6 6.45 face E name "Stranger" voice muffled
+cast pkg = item package at 20.6 6.45
+cast you = look "{'suit':14}" at 22.75 6.5 hidden name "You"
+0     man hold pkg cloak
+      man feel wary .5
+0.1   man walk to 21.5 7.0, 22.8 7.12 over 2.4 face E
+2.6   gate woke
+3.2   man look at 23.6 6.6 .45 over .4
+4.4   man look at 22.8 6.5 .62 over .4
+4.6   say man "Is that sound normal?" for 1.7
+6.8   say you "It's when it stops that you worry." for 1.8
+8.4   man look ahead over .5
+9     gate loose
+9.1   man react startle for .8
+      man touch R 22.99 7.25 .4 grip over .25
+11.6  man release R over .5
+12.2  man look ahead over .3
+12.6  gate door
+12.8  man look at 40 5 1.6 over .5
+14    say man "There it is." for 1.2
+16    man look ahead over .5
+16.6  gate out
+17    say you "Six hours to the Concord, if the lanes stay quiet." for 2.6
+19.8  man look at 22.8 6.5 .62 over .5
+20.2  say man "Then let them stay quiet." for 1.8
+22    man look ahead over .5
+22.6  gate burn
+22.7  man touch R 22.99 7.25 .4 grip over .3
+25.6  say you "So what's in the box?" for 1.6
+26.6  man look at 22.8 6.5 .62 over .4
+27.4  man release R over .5
+28    say man "No questions. That was the arrangement." for 2.6
+31.4  man look at 22.95 6.95 .35 over .6
+32.6  say man "It is lighter than it should be. That is all I know." for 3
+36    man look ahead over .6
+36.6  gate lamps
+37.2  man look at 24 10 .8 over .5
+37.8  say man "The lamps have stopped." for 1.6
+39.8  say you "Nobody pays for lamps out here." for 1.9
+41    man look ahead over .6
+42    gate dark
+42.2  say man "Runner. Something moved. Ahead, in the dark." for 2.8
+      man touch R 22.99 7.25 .4 grip over .3
+45.2  man release R over .4
+45.8  gate drives
+45.9  man touch R 22.99 7.25 .4 grip over .3
+46    say man "Two drives. No lane lights." for 1.8
+48.6  say you "They're coming straight at us." for 1.8
+50.6  man release R over .4
+51.2  gate hurt
+51.3  man touch R 22.99 7.25 .4 grip over .2
+51.6  say man "They shoot at the drive. They want her whole." for 2.8
+55.4  man look ahead over .4
+`);
+// she is hit for the last time: red light, sparks over the helm, he holds on to the frame of the glass
+addLifeScene(`
+scene ambush-cripple "The drive is gone"
+cast man = ${AMBUSH_MAN} at 22.8 7.12 face E name "Stranger" voice muffled
+cast pkg = item package at 22.8 7.12
+cast you = look "{'suit':14}" at 22.75 6.5 hidden name "You"
+0     lights red over .3
+      lamp 23.2 6.5 0.95 radius 3.4 power 1.6 red
+      sparks 23.2 5.6 1.0
+      smoke 21 6.5 .9 haze
+      man hold pkg cloak
+      man feel afraid .6
+      man touch R 22.99 7.25 .4 grip over 0
+      hit 1.2 from S
+0.3   say you "The drive's gone. She's turning over." for 1.8
+2.4   say man "Hold on." for .9
+4.5   man look ahead over .3
 `);
 // the boarding (the flow, the closet hold and the louvres are js/18z-ambush.js; every time the game itself needs is in AMBUSH_DATA.blast).
 // Beats: you come to at the helm and are sent aft; he opens the closet and waits in the cabin (the scene waits at gate `hide` for you);
@@ -195,5 +273,9 @@ ${at(70.9)}   g1 hide
       end
 `);
 })();
-addLife("runner-launch", [{ scene: "ambush-aboard", event: "ambush-aboard" }]);
-addLife("runner-boarded", [{ scene: "ambush-blast", event: "ambush-blast", held: true }]);
+addLife("runner-launch", [
+  { scene: "ambush-aboard", event: "ambush-aboard", story: true },
+  { scene: "ambush-ride", event: "ambush-ride", story: true, skip: true, held: true },
+  { scene: "ambush-cripple", event: "ambush-cripple", story: true, held: true },
+]);
+addLife("runner-boarded", [{ scene: "ambush-blast", event: "ambush-blast", held: true, story: true }]);

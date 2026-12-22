@@ -437,7 +437,7 @@ for (const f of ["grate", "dirt", "wood", "mat"]) for (const m of "WRSL") SFX[f 
 const VOICE_CAP = { max: 2, range: 12, chatter: 10, second: 0.5, near: 3.5, nearVol: 0.8, farVol: 0.25, on: [] };
 function liveVoice(who, text, V, prio = 1) {
   try {
-    if (typeof MODE === "undefined" || MODE !== "walk" || !P) return null;
+    if (typeof MODE === "undefined" || (MODE !== "walk" && MODE !== "ship") || !P) return null; // (on a ship: whoever is aboard with you)
     const dx = who.x - P.x,
       dy = who.y - P.y,
       d = Math.hypot(dx, dy),

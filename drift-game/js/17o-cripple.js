@@ -19,14 +19,14 @@ const CR = { on: null, t: 0, glow: 1, gun: 0, after: 0, fired: 0, klaxT: 0 }; //
 function crippleStart(d, done) {
   Object.assign(CR, { on: d, t: 0, glow: 1, gun: 0, fired: 0, klaxT: 0, done });
   SF.cripple = CR;
-  SH.view = "chase"; // you watch her go from outside
+  if (!BRG.on) SH.view = "chase"; // you watch her go from outside (at the helm of a ship you walk you stay in the view you had: the bridge goes red round you, 17p)
   SH.thr = 0;
   SH.boost = false;
   SH.spin = [0, 0, 0];
   SH.tgt = null;
   SH.lock = 0;
   for (const e of SF.foes) e.lockOn = 0;
-  toast(d.say, 3);
+  if (d.say) toast(d.say, 3);
   sfx("alert", 0.6);
 }
 // one frame of her dying: no stick, she coasts and turns over, the raiders go, the big hull lights up

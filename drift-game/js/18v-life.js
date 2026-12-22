@@ -6,6 +6,8 @@
 //   near: [x, y, r]  you come within r cells of the point      always: true  it plays from the start
 //   event: "name"    lifeStart("name") or emit("life:name") starts it
 //   loop: true       it starts over when it ends (the script must end where it began)
+//   story: true      it is for you: a line said while its speaker is out of your sight shows as a caption (09b); "you" may speak
+//   skip: true       it keeps up with you: a stretch between two gates you have both opened already is left out (lifeSkip)
 //   held: true       you are held in place while it plays (a scripted hold): it never waits for you, and its people don't block you
 // Until it starts, the people stand as the script's cast lines put them. What they say shows as the usual speech bark over
 // their head and is heard as mumble from where they stand (muffled behind a door); only when you are within earshot.
@@ -111,6 +113,14 @@ function lifeGate(L, dt) {
   L.t = g.t0;
   if (g.max && (g.wait += dt) >= g.max) lifeGo(L.id, g.name, true);
 }
+// a scene that must not lag behind you (`skip` on its addLife entry): coming to a gate you have opened long ago, and the next one
+// too, its clock goes on to the next (what was to be said in between is left out; everyone stands at ease at such gates)
+function lifeSkip(L, was) {
+  for (const [i, g] of L.gates.entries()) {
+    const n = L.gates[i + 1];
+    if (g.open && n && n.open && was <= g.t0 && L.t > g.t0) was = L.t = n.t0 + 0.001;
+  }
+}
 on("life", d => d && d.name && lifeStart(d.name));
 // how often a scene's bodies are worked out (poses a second, read as sc.rate by 18t actModel) by how far it is: far ones less
 const LIFE_LOD = [
@@ -130,7 +140,8 @@ function lifeTick(dt) {
     if (!L.hidden && !L.held && far < 14 && lifeBlocks(L)) continue; // someone walking into you: the scene holds still
     if (L.state !== "run") continue;
     const was = L.t;
-    L.t += dt;
+    L.t += dt * (L.pace || 1);
+    if (L.skip) lifeSkip(L, was);
     lifeGate(L, dt);
     lifeLines(L, was);
     lifeDoors(L);
@@ -193,6 +204,11 @@ function lifeLines(L, was) {
     inSpan = t => (t > was && t <= L.t) || (wrap && L.loop && t <= L.t - L.dur);
   for (const q of sc.says) {
     if (!inSpan(q.t0) || lifeHush(L) < 0.8) continue; // another scene holds your eye (18v-focus): this one's talk goes unheard
+    const a = sc.actors[q.who];
+    if (L.story && (q.off || q.who === "you")) {
+      say(a.name, q.text, { you: q.who === "you", voice: a.voice }); // you yourself, a radio: a caption (09b)
+      continue;
+    }
     const sp = lifeSpeaker(L, q.who);
     Object.assign(sp, lifeWhere(L, q.who, q.t0));
     if (Math.hypot(sp.x - P.x, sp.y - P.y) < LIFE.ear) bark(sp, q.text, 1);
@@ -223,7 +239,7 @@ function lifeSpeaker(L, id) {
   let sp = LIFE.speakers.find(s => s.id === key);
   if (!sp) {
     const a = L.sc.actors[id];
-    sp = { id: key, name: a.name, voice: a.voice, role: "runner", dead: false, rect: null, x: 0, y: 0 };
+    sp = { id: key, name: a.name, voice: a.voice, role: "runner", story: !!L.story, dead: false, rect: null, x: 0, y: 0 };
     LIFE.speakers.push(sp);
   }
   return sp;

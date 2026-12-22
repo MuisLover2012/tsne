@@ -133,13 +133,13 @@ function fleetLayout(sc) {
   if (sc.fleetKey === key) return sc.fleetL;
   let n = 0;
   const R = () => hsh(seed, n++, 9191),
-    C = concordAt(sc),
+    C = concordAt({ concord: sc.concord }),
     ax = C ? norm3([C.x, C.y, C.z]) : [1, 0, 0],
     side = norm3(cross3(ax, [0, 0, 1])),
     up = cross3(side, ax),
     clear = sc.fleet.clear ?? FLEET.clear,
     at = (x, r, th) => [0, 1, 2].map(i => ax[i] * x + (side[i] * Math.cos(th) + up[i] * Math.sin(th) * FLEET.flat) * r),
-    L = { hulls: [], far: [], shuttles: [] };
+    L = { ax, hulls: [], far: [], shuttles: [] };
   for (let i = 0; i < FLEET.hulls; i++) {
     const len = 25 + R() ** 2 * 190,
       x = FLEET.span[0] + R() * (FLEET.span[1] - FLEET.span[0]),
@@ -213,9 +213,17 @@ function drawLights(M, p, B, d, t, halos, reach = 2600) {
       });
   }
 }
-// the hulls: far ones darker, tiny ones only their lights, small ones just their main body
-function drawHulls(L, light, t, halos, reach, minPx = 3, haze = 1300) {
-  for (const h of L.hulls) {
+// the hulls: far ones darker, tiny ones only their lights, small ones just their main body; slide: how far they have slid back
+// along the way (a long burn, 17n; a hull that falls behind comes round again far ahead)
+function drawHulls(L, light, t, halos, reach, minPx = 3, haze = 1300, slide = 0) {
+  const [s0, s1] = FLEET.span;
+  for (const h0 of L.hulls) {
+    let h = h0;
+    if (slide) {
+      const x = dot3(h0.p, L.ax),
+        k = s0 + ((((x - slide - s0) % (s1 - s0)) + (s1 - s0)) % (s1 - s0)) - x;
+      h = { M: h0.M, B: h0.B, p: [h0.p[0] + L.ax[0] * k, h0.p[1] + L.ax[1] * k, h0.p[2] + L.ax[2] * k] };
+    }
     if (!inView(h.p, h.M.len * 0.6)) continue;
     const d = Math.hypot(h.p[0] - EC.x, h.p[1] - EC.y, h.p[2] - EC.z),
       px = (h.M.len * EC.fv) / d;
@@ -374,7 +382,8 @@ function fleetSky() {
 
 // ---- the Concord ----
 // where the Concord is in this scene (null without one): its middle and its sphere's radius
-const concordAt = sc => sc.concord && sc.concord.at && { ...sc.concord.at, z: sc.concord.at.z || 0, r: sc.concord.radius || 400 };
+// (near: how big it looks, as a share of how big it looks round the station: further back down the lane, 17n)
+const concordAt = sc => sc.concord && sc.concord.at && { ...sc.concord.at, z: sc.concord.at.z || 0, r: (sc.concord.radius || 400) * (sc.near || 1) };
 // where the light on the ships comes from: the Concord's glow (and a little from above), or a faint light from above
 const FLEET_LIGHT = norm3([0.55, -0.45, 0.5]);
 function cutLight(sc) {
@@ -552,7 +561,7 @@ function drawFleet(sc, t) {
   if (sc.fleet) {
     const L = fleetLayout(sc);
     drawTraffic(L, light, t, halos);
-    drawHulls(L, light, t, halos, sc.fleet.reach, sc.fleet.minPx, sc.fleet.haze);
+    drawHulls(L, light, t, halos, sc.fleet.reach, sc.fleet.minPx, sc.fleet.haze, sc.slide);
   }
   return halos;
 }

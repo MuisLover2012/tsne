@@ -91,6 +91,7 @@ function renderWalk() {
   CHV = CUR.ch;
   PF = FHV ? fhAt(CX, CY) : 0;
   const CE = (CUR.ceil || 1) - PF;
+  if (CUR.out) outsideDraw(); // the inside of your ship: the world outside, for her glass (17p)
   drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
   drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
   if (LEVEL.yard) yardDraw(); // ships, piers and cranes outside the glass, and big things in the room (13v)
@@ -113,7 +114,7 @@ function renderWalk() {
     levelWash(); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
     talkBars(cam.tk);
   }
-  if (P.down > 0 || cam.tk > 0) return;
+  if (P.down > 0 || cam.tk > 0 || BRG.on) return; // (at the helm: no gun, no crosshair)
   emit("draw", {});
   if (!TPV) drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);
@@ -647,6 +648,7 @@ function drawWalls(CE, FK) {
   const FLO = FHV ? CUR.fhz - PF : 0; // the lowest a wall runs down to, relative to your floor
   COVER.fill(0);
   if (CUR.view) viewFrame();
+  else if (CUR.out) VIEWZ.fill(0);
   const SZ = FHV ? CUR.stairs : null; // the level's small steps (05e-stairs), where the floor is walked as a ramp
   for (let x = 0; x < W; x++) {
     const cam = (2 * x) / W - 1,
@@ -772,8 +774,8 @@ function drawWalls(CE, FK) {
         const c = tc[ti];
         ZBUF[y * W + x] = iz;
         if (c === 255) {
-          FB[y * W + x] = CUR.view ? viewPixel(x, y, rdx, rdy) : 0; // clear glass shows the level's view (13q-window)
-          if (CUR.view) VIEWZ[y * W + x] = iz;
+          FB[y * W + x] = CUR.out ? CUR.out[y * W + x] : CUR.view ? viewPixel(x, y, rdx, rdy) : 0; // clear glass shows the level's view (13q-window), or the real world outside (17p)
+          if (CUR.view || CUR.out) VIEWZ[y * W + x] = iz;
           continue;
         }
         if (c === 254) {
@@ -1120,6 +1122,7 @@ function walkPost() {
   if (CUR.view) viewGlow(hs);
   hs.sort((a, b) => a.z - b.z);
   POST.halos = hs.slice(0, 14);
+  if (CUR.out) POST.halos.push(...outsideGlows()); // the lights outside her glass (17p)
   if (LEVEL.yard) POST.halos.push(...YARD.glows.sort((a, b) => a.z - b.z).slice(0, 14)); // the lamps outside (13v)
 }
 // lingering lines in the world: beams from energy guns, arcs jumping between guards. pts: [x, y, z] points; c: colour

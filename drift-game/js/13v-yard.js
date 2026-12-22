@@ -8,34 +8,36 @@
 //   kit: a builder of 13w-yardkit with its settings `a`; ship: a name in SHIPS; room: true: lit by the level's own LAMPS (a thing
 //   in the room), not by the yard's lamps; move: { by: [x, y, z], time, wait } slides it there and back. Heights are the level's
 //   (0 is its lowest floor). A lamp of the yard colours what it lights as the level's lamps do, as far as the level's map goes.
-const YARD = { of: null, faces: [], lamps: [], glows: [], box: [0, 0, 0, 0], ex: 0, ey: 0, amb: 2.75, wide: 2 };
+const YARD = { of: null, faces: [], lamps: [], glows: [], box: [0, 0, 0, 0], ex: 0, ey: 0, amb: 2.75 };
 // ----- the plate textures: 64 x 64 texels, four variants, and copies half the size down to 4; c: the texel's colour (255: the
 // box's own), s: darker or lighter, a: how solid it is (0 to 1: a lattice's far copies thin out) -----
 const YTEX = {};
+// a texture (w x h texels) and its smaller copies: colours by majority, the rest by average
+function yardMips(c, s, a, w = 64, h = 64) {
+  const out = [{ c, s, a, w, h }];
+  while (Math.min(w, h) > 4) {
+    const p = out[out.length - 1];
+    w >>= 1;
+    h >>= 1;
+    const q = { c: new Uint8Array(w * h), s: new Float32Array(w * h), a: new Float32Array(w * h), w, h };
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const four = [0, 1, p.w, p.w + 1].map(d => y * 2 * p.w + x * 2 + d),
+          i = y * w + x,
+          solid = four.filter(k => p.a[k] > 0),
+          cs = (solid.length ? solid : four).map(k => p.c[k]);
+        q.c[i] = cs.sort((u, v) => cs.filter(o => o === v).length - cs.filter(o => o === u).length)[0];
+        q.s[i] = (solid.length ? solid : four).reduce((t, k) => t + p.s[k], 0) / (solid.length || 4);
+        const a = four.reduce((t, k) => t + (p.cover || p.a)[k], 0) / 4; // a far lattice is whole again, only darker: no dithered fuzz
+        (q.cover ||= new Float32Array(w * h))[i] = a;
+        q.a[i] = a > (w > 16 ? 0.45 : 0.3) ? 1 : 0;
+        if (a < 1) q.s[i] += (1 - a) * 0.5;
+      }
+    out.push(q);
+  }
+  return out;
+}
 {
-  // the smaller copies of a texture: colours by majority, the rest by average
-  const mips = (c, s, a) => {
-    const out = [{ c, s, a, n: 64 }];
-    for (let n = 32; n >= 4; n >>= 1) {
-      const p = out[out.length - 1],
-        q = { c: new Uint8Array(n * n), s: new Float32Array(n * n), a: new Float32Array(n * n), n };
-      for (let y = 0; y < n; y++)
-        for (let x = 0; x < n; x++) {
-          const four = [0, 1, p.n, p.n + 1].map(d => y * 2 * p.n + x * 2 + d),
-            i = y * n + x,
-            solid = four.filter(k => p.a[k] > 0),
-            cs = (solid.length ? solid : four).map(k => p.c[k]);
-          q.c[i] = cs.sort((u, v) => cs.filter(w => w === v).length - cs.filter(w => w === u).length)[0];
-          q.s[i] = (solid.length ? solid : four).reduce((t, k) => t + p.s[k], 0) / (solid.length || 4);
-          const a = four.reduce((t, k) => t + (p.cover || p.a)[k], 0) / 4; // a far lattice is whole again, only darker: no dithered fuzz
-          (q.cover ||= new Float32Array(n * n))[i] = a;
-          q.a[i] = a > (n > 16 ? 0.45 : 0.3) ? 1 : 0;
-          if (a < 1) q.s[i] += (1 - a) * 0.5;
-        }
-      out.push(q);
-    }
-    return out;
-  };
   // a look: paint(put, rnd, v) lays texels with put(x, y, colour or -1, shade, solid)
   const look = (name, paint, base = 0, solid = 1) => {
     YTEX[name] = [0, 1, 2, 3].map(v => {
@@ -54,7 +56,7 @@ const YTEX = {};
         () => hsh(seed++, v, 41),
         v,
       );
-      return mips(c, s, a);
+      return yardMips(c, s, a);
     });
   };
   const rect = (put, x0, y0, x1, y1, col, ds) => {
@@ -196,6 +198,35 @@ function yardLight(lamps, p, n) {
   }
   return L;
 }
+// the light of these lamps over a face, on its grid
+function yardGrid(f, lamps) {
+  const { o, U, V, n, lu, lv, gw, gh } = f,
+    g = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y++)
+    for (let x = 0; x < gw; x++) {
+      const a = ((x + 0.5) * lu) / gw,
+        c = ((y + 0.5) * lv) / gh;
+      g[y * gw + x] = yardLight(lamps, [0, 1, 2].map(q => o[q] + U[q] * a + V[q] * c), n); // prettier-ignore
+    }
+  return g;
+}
+// a box's painted face (b[9]: { d, s: the axis it looks along and which way, paint(u, z) => [colour, shade], px: texels a cell }): u and z
+// are the place along the box and up it, in the model's own cells
+function yardPicture(pic, b, k) {
+  const ua = pic.d === 0 ? 1 : 0,
+    w = Math.max(4, Math.round((b[ua * 2 + 1] - b[ua * 2]) * (pic.px || 16))),
+    h = Math.max(4, Math.round((b[5] - b[4]) * (pic.px || 16))),
+    c = new Uint8Array(w * h),
+    s = new Float32Array(w * h),
+    a = new Float32Array(w * h).fill(1);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const [col, sh] = pic.paint(b[ua * 2] + ((x + 0.5) / w) * (b[ua * 2 + 1] - b[ua * 2]), b[5] - ((y + 0.5) / h) * (b[5] - b[4]));
+      c[y * w + x] = col;
+      s[y * w + x] = sh;
+    }
+  return [yardMips(c, s, a, w, h)];
+}
 // one model's boxes as faces in the world
 function yardFaces(m, lamps) {
   const M = m.kit ? YARD_KIT[m.kit](m.a || {}) : m.ship ? SHIPS[m.ship].boxes : m.boxes,
@@ -225,16 +256,12 @@ function yardFaces(m, lamps) {
           step = Math.max(0.5, Math.max(lu, lv) / 40),
           gw = Math.max(1, Math.ceil(lu / step)),
           gh = Math.max(1, Math.ceil(lv / step)),
-          g = new Float32Array(gw * gh);
-        for (let y = 0; y < gh; y++)
-          for (let x = 0; x < gw; x++) {
-            const a = ((x + 0.5) * lu) / gw,
-              c = ((y + 0.5) * lv) / gh;
-            g[y * gw + x] = yardLight(lamps, [0, 1, 2].map(q => o[q] + U[q] * a + V[q] * c), n); // prettier-ignore
-          }
+          pic = b[9] && b[9].d === d && b[9].s === s ? b[9] : null; // this face is a picture: painted by a function of the place
         const mid = [0, 1, 2].map(q => o[q] + (U[q] * lu + V[q] * lv) / 2),
           dim = n[2] < -0.5 ? 0.45 : n[2] > 0.5 ? -0.2 : Math.abs(n[0]) > 0.5 ? 0.12 : 0; // undersides are darker, tops catch the starlight
-        out.push({ m, o, n, U, V, lu, lv, sc, g, gw, gh, mid, two, c: b[6], tx: YTEX[name], dim, seed: i * 7 + d, far: 0, rad: Math.hypot(lu, lv) / 2 }); // prettier-ignore
+        const f = { m, o, n, U, V, lu, lv, sc, gw, gh, mid, two, c: b[6], look: b[7], tx: pic ? yardPicture(pic, b, k) : YTEX[name], pic: !!pic, dim, seed: i * 7 + d, far: 0, rad: Math.hypot(lu, lv) / 2 }; // prettier-ignore
+        f.g = yardGrid(f, lamps);
+        out.push(f);
       }
   }
   return out;
@@ -321,7 +348,7 @@ function yardDraw() {
     YARD.faces.sort((a, b) => a.far - b.far);
   }
   for (const m of LEVEL.yard.models) m.k = yardMove(m);
-  YARD.wide = 1 + 1 / Math.hypot(PX, PY); // (the picture's edge is where across = ahead, in units of the camera's plane)
+  yardCam();
   for (const f of YARD.faces) if (f.m.room || box[2] >= 0) yardFace(f);
   yardGlows();
   if (box[2] < 0) return;
@@ -333,25 +360,65 @@ function yardDraw() {
         else if (ZBUF[i] < VIEWZ[i]) VIEWZ[i] = 0; // a thing of the yard: lit and coloured by its own place
       }
 }
+// the camera the faces are painted from, so the same painter serves a walk past them and a flight among them. e: the eye in the faces'
+// own cells; a, t, z: what a step from the eye is across (in half pictures), ahead and up; hz: the row straight ahead; fv: pixels to
+// a step up at depth 1; d0 + dx x + dy y: the ray through pixel (x, y); s: cells to a unit of depth; base, fk: the unlit shade and
+// the haze (null: the level's and the yard's own)
+const YC = { e: [0, 0, 0], a: [0, 0, 0], t: [0, 0, 0], z: [0, 0, 1], hz: 0, fv: 1, d0: [0, 0, 0], dx: [0, 0, 0], dy: [0, 0, 0], s: 1, wide: 2, base: null, fk: null }; // prettier-ignore
+const set3 = (v, x, y, z) => ((v[0] = x), (v[1] = y), (v[2] = z));
+// from your eye on foot (13-walkview walkCamera): the picture stays upright and its middle row slides as you look up and down
+function yardCam() {
+  set3(YC.e, CX, CY, CHt + PF);
+  set3(YC.a, INV * DY, -INV * DX, 0);
+  set3(YC.t, -INV * PY, INV * PX, 0);
+  set3(YC.z, 0, 0, 1);
+  set3(YC.d0, DX - PX, DY - PY, HZ / FV);
+  set3(YC.dx, (PX * 2) / W, (PY * 2) / W, 0);
+  set3(YC.dy, 0, 0, -1 / FV);
+  Object.assign(YC, { hz: HZ, fv: FV, s: 1, wide: 1 + 1 / Math.hypot(PX, PY), base: null, fk: null }); // (the picture's edge is where across = ahead, in units of the camera's plane)
+}
+// from the camera out in space (17-eva EC), for a set of faces that sits at `at` turned as B, s of its cells to a cell of space
+function yardCamSpace(at, B, s, base, fk) {
+  const d = [EC.x - at[0], EC.y - at[1], EC.z - at[2]],
+    into = v => [dot3(v, B.f), dot3(v, B.r), dot3(v, B.u)],
+    f = into(EC.f),
+    r = into(EC.r),
+    u = into(EC.u),
+    e = into(d),
+    w = (EC.fv * 2) / W;
+  for (let i = 0; i < 3; i++) {
+    YC.e[i] = e[i] * s;
+    YC.a[i] = (r[i] * w) / s;
+    YC.t[i] = f[i] / s;
+    YC.z[i] = u[i] / s;
+    YC.dx[i] = (r[i] * s) / EC.fv;
+    YC.dy[i] = (-u[i] * s) / EC.fv;
+    YC.d0[i] = f[i] * s - (YC.dx[i] * W) / 2 - (YC.dy[i] * H) / 2;
+  }
+  Object.assign(YC, { hz: H / 2, fv: EC.fv, s, wide: 1 + w, base, fk });
+}
 // one face: cut at your eye, projected, and painted pixel by pixel straight from its plane
 function yardFace(f) {
   const { n, U, V, o, m } = f,
+    { e, a: A, t: F, z: K, d0, dx, dy } = YC,
     k = m.k || 0,
     by = k ? m.move.by : null,
     ox = o[0] + (by ? by[0] * k : 0),
     oy = o[1] + (by ? by[1] * k : 0),
     oz = o[2] + (by ? by[2] * k : 0),
-    ex = CX - ox,
-    ey = CY - oy,
-    ez = CHt + PF - oz;
+    ex = e[0] - ox,
+    ey = e[1] - oy,
+    ez = e[2] - oz;
   const h = n[0] * ex + n[1] * ey + n[2] * ez;
   if (f.two ? Math.abs(h) < 1e-3 : h < 1e-3) return;
   // all of it behind you, or off to one side of the picture
   const cx = f.mid[0] - o[0] - ex,
     cy = f.mid[1] - o[1] - ey,
-    ct = INV * (-PY * cx + PX * cy),
-    cs = INV * (DY * cx - DX * cy);
-  if (ct < -f.rad || Math.abs(cs) - Math.max(0, ct) > f.rad * YARD.wide) return;
+    cz = f.mid[2] - o[2] - ez,
+    ct = F[0] * cx + F[1] * cy + F[2] * cz,
+    cs = A[0] * cx + A[1] * cy + A[2] * cz,
+    rad = f.rad / YC.s;
+  if (ct < -rad || Math.abs(cs) - Math.max(0, ct) > rad * YC.wide) return;
   // its corners on the screen
   let c = 0,
     px = 0,
@@ -365,7 +432,7 @@ function yardFace(f) {
     put = (X, T, Z) => {
       const q = YPTS[c++];
       q[0] = (W / 2) * (1 + X / T);
-      q[1] = HZ - (Z * FV) / T;
+      q[1] = YC.hz - (Z * YC.fv) / T;
       if (q[0] < x0) x0 = q[0];
       if (q[0] > x1) x1 = q[0];
       if (q[1] < y0) y0 = q[1];
@@ -376,9 +443,10 @@ function yardFace(f) {
       b = i === 2 || i === 3 ? f.lv : 0,
       rx = U[0] * a + V[0] * b - ex,
       ry = U[1] * a + V[1] * b - ey,
-      Z = U[2] * a + V[2] * b - ez,
-      T = INV * (-PY * rx + PX * ry),
-      X = INV * (DY * rx - DX * ry);
+      rz = U[2] * a + V[2] * b - ez,
+      T = F[0] * rx + F[1] * ry + F[2] * rz,
+      X = A[0] * rx + A[1] * ry + A[2] * rz,
+      Z = K[0] * rx + K[1] * ry + K[2] * rz;
     if (i && T >= NEAR !== pt >= NEAR) {
       const t = (NEAR - pt) / (T - pt);
       put(px + (X - px) * t, NEAR, pz + (Z - pz) * t);
@@ -397,30 +465,30 @@ function yardFace(f) {
   polySpans(c === 4 ? YPT4 : YPTS.slice(0, c));
   // one over the depth, and the place on the face, straight from the pixel (n.d / n.(o - eye))
   const q = -1 / h,
-    s2 = 2 / W,
-    a0 = (n[0] * (DX - PX) + n[1] * (DY - PY) + (n[2] * HZ) / FV) * q,
-    ax = (n[0] * PX + n[1] * PY) * s2 * q,
-    ay = (-n[2] / FV) * q,
+    a0 = (n[0] * d0[0] + n[1] * d0[1] + n[2] * d0[2]) * q,
+    ax = (n[0] * dx[0] + n[1] * dx[1] + n[2] * dx[2]) * q,
+    ay = (n[0] * dy[0] + n[1] * dy[1] + n[2] * dy[2]) * q,
     u0 = U[0] * ex + U[1] * ey + U[2] * ez,
-    ua = U[0] * (DX - PX) + U[1] * (DY - PY) + (U[2] * HZ) / FV,
-    ux = (U[0] * PX + U[1] * PY) * s2,
-    uy = -U[2] / FV,
+    ua = U[0] * d0[0] + U[1] * d0[1] + U[2] * d0[2],
+    ux = U[0] * dx[0] + U[1] * dx[1] + U[2] * dx[2],
+    uy = U[0] * dy[0] + U[1] * dy[1] + U[2] * dy[2],
     v0 = V[0] * ex + V[1] * ey + V[2] * ez,
-    va = V[0] * (DX - PX) + V[1] * (DY - PY) + (V[2] * HZ) / FV,
-    vx = (V[0] * PX + V[1] * PY) * s2,
-    vy = -V[2] / FV,
+    va = V[0] * d0[0] + V[1] * d0[1] + V[2] * d0[2],
+    vx = V[0] * dx[0] + V[1] * dx[1] + V[2] * dx[2],
+    vy = V[0] * dy[0] + V[1] * dy[1] + V[2] * dy[2],
     mx = f.mid[0] - o[0],
     my = f.mid[1] - o[1],
     mz = f.mid[2] - o[2],
     slant = Math.max(0.3, Math.abs(h) / Math.hypot(ex - mx, ey - my, ez - mz)), // seen from the side its texels crowd
-    lod = 64 / (f.sc * FV * slant),
-    isc = 1 / f.sc,
-    { g, gw, gh, tx, seed, lu, lv } = f,
+    { g, gw, gh, tx, pic, seed, lu, lv } = f,
+    lod = ((pic ? tx[0][0].w / lu : 64 / f.sc) * YC.s) / (YC.fv * slant),
+    isu = pic ? 0.99999 / lu : 1 / f.sc, // (a picture fills the face once)
+    isv = pic ? 0.99999 / lv : 1 / f.sc,
     gu = gw / lu,
     gv = gh / lv,
-    base = (m.room ? AMB + 0.5 : YARD.amb) + f.dim,
+    base = (YC.base ?? (m.room ? AMB + 0.5 : YARD.amb)) + f.dim,
     glow = f.c >= 16,
-    fk = m.room ? CUR.fog || 0.03 : 0.012,
+    fk = YC.fk ?? (m.room ? CUR.fog || 0.03 : 0.012),
     ya = Math.max(SPY[0], by0),
     yb = Math.min(SPY[1], by1);
   for (let y = ya; y <= yb; y++) {
@@ -451,20 +519,20 @@ function yardFace(f) {
       else if (u > lu) u = lu;
       if (v < 0) v = 0;
       else if (v > lv) v = lv;
-      const tu = u * isc,
-        tv = v * isc,
+      const tu = u * isu,
+        tv = v * isv,
         iu = tu | 0,
         iv = tv | 0,
         id = iv * 1024 + iu;
       if (id !== tile) {
         tile = id;
         const r = (iu * 31 + iv * 57 + seed * 11) & 255;
-        mp = tx[YPICK[r]];
-        tone = YTONE[r];
+        mp = pic ? tx[0] : tx[YPICK[r]];
+        tone = pic ? 0 : YTONE[r];
       }
       const w = t * lod,
-        T = mp[w < 1.4 ? 0 : w < 2.8 ? 1 : w < 5.6 ? 2 : w < 11 ? 3 : 4],
-        ti = (((tv - iv) * T.n) | 0) * T.n + (((tu - iu) * T.n) | 0);
+        T = mp[w < 1.4 ? 0 : w < 2.8 ? 1 : w < 5.6 ? 2 : w < 11 ? 3 : 4] || mp[mp.length - 1],
+        ti = (((tv - iv) * T.h) | 0) * T.w + (((tu - iu) * T.w) | 0);
       if (T.a[ti] <= bay) continue; // through a lattice
       ZBUF[i] = iz;
       const lx = (u * gu + bay - 0.5) | 0,

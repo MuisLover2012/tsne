@@ -14,8 +14,7 @@ const AMBU = {
   cleared: false,
   flying: false,
   t: 0,
-  flyT: 0,
-  said: 0,
+  viewT: -1, // seconds until the view slides out behind her
   flakT: 0,
   wave: 0,
   fate: null, // what you told Oru to do with the man and the box: both, man, box (18zb)
@@ -92,22 +91,30 @@ function ambushStart() {
   AMBU.gun = AMBU.cleared = AMBU.flying = false;
   ambQuest(true);
   setPrompt(null);
-  ambGo(AMBUSH_DATA.aboard.level);
-  lifeStart("ambush-aboard");
+  ambAboard();
   toast(AMBUSH_DATA.dock.answer, 3);
 }
-// the helm at her berth: sit down and cast off
+// aboard her at the berth: the hall stands round her, so you see it through the glass (17q), and he walks up to the helm with you
+function ambAboard() {
+  if (LEVEL.id !== AMBUSH_DATA.aboard.level) ambGo(AMBUSH_DATA.aboard.level);
+  berthHold(AMBUSH_DATA.flight.berth);
+  lifeStart("ambush-aboard");
+}
+// the helm at her berth: sit down
 on("built", () => {
   const H = ambHelm();
   if (H) CUR.things.push({ x: H.x, y: H.y, n: H.n, a: () => H.a, f: ambFlight });
 });
-// out in the lane: you fly her, far up the way to the Concord, and the fight comes for you
+// you sit down at the helm: the flight is on from here. She is held until you wake her and let go of the clamps (17q); you fly her out,
+// light the long burn (17n), and at its end the fight comes for you. He stands by your seat all the way (life scene ambush-ride)
 function ambFlight() {
-  const F = AMBUSH_DATA.flight;
+  const F = AMBUSH_DATA.flight,
+    up = lifeOf("ambush-aboard");
   AMBU.stage = 1;
   AMBU.flying = true;
-  AMBU.t = AMBU.flakT = AMBU.wave = AMBU.said = 0;
-  AMBU.flyT = Infinity; // the talk starts when you have the stick
+  AMBU.t = AMBU.flakT = AMBU.wave = 0;
+  AMBU.viewT = -1;
+  AMBU.doomSaid = false;
   SHIP_ST.spots = []; // she left the dock whole
   delete SF.done[F.fight];
   SF.try = F.fight;
@@ -115,23 +122,51 @@ function ambFlight() {
   SF.try = null;
   SF.startT = Infinity;
   laneStart();
-  SH.view = F.view; // the chase view: the runner in front of you (V still takes you into the cockpit)
-  SF.cam = null;
+  berthHold(F.berth);
+  bridgeSit();
+  if (up && up.state === "run") up.pace = 1.5; // still on his way up: he hurries, and the ride's scene starts when he is there
+  else ambRide();
   $("toast").style.display = "none";
-  // the shot from outside: the clamps open and she pulls away down the lane; the stick, the talk and the clock start after it
-  launchStart(F.launch, () => {
-    AMBU.flyT = TIME;
-    SF.startT = TIME + F.delay;
-    SH.thr = 1;
-  });
 }
-// the fight you lose: each time they're all down the next wave comes, and after `doom` seconds the big hull fires on you
+// the ride's scene, from where the walk up left him; or on to one of its gates: what you do opens them (`at`: skip to it if he is still talking)
+function ambRide(gate, at) {
+  const L = lifeOf("ambush-ride"),
+    up = lifeOf("ambush-aboard");
+  if (!L) return;
+  if (!gate) {
+    if (up) up.hidden = true;
+    return void lifeStart("ambush-ride");
+  }
+  const g = L.gates.find(q => q.name === gate);
+  if (at && g && L.t < g.t0) ((L.t = g.t0 - 0.001), sayHush());
+  for (const q of L.gates) if (g && q.t0 <= g.t0) lifeGo("ambush-ride", q.name);
+}
+on("lifedone", d => d.name === "ambush-aboard" && AMBU.flying && ambRide());
+const ambOnRide = () => AMBU.stage === 1 && AMBU.flying && SF.on && SF.on.id === AMBUSH_DATA.flight.fight;
+on("berth", d => {
+  if (!ambOnRide()) return;
+  const gate = { ready: "woke", loose: "loose", door: "door" }[d.st];
+  if (gate) ambRide(gate);
+});
+on("berthout", () => {
+  if (!ambOnRide()) return;
+  ambRide("out");
+  AMBU.viewT = AMBUSH_DATA.flight.slide; // the view slides out behind her (ambFightTick)
+});
+on("lane", d => {
+  if (!ambOnRide()) return;
+  if (d.st !== "done") return ambRide(d.st);
+  ambRide("dark", true);
+  SF.startT = TIME + AMBUSH_DATA.flight.delay;
+});
+// the way out, then the fight you lose: each time they're all down the next wave comes, and after `doom` seconds the big hull fires on you
 function ambFightTick(dt) {
   const F = AMBUSH_DATA.flight;
-  if (AMBU.stage !== 1 || !SF.on || SF.on.id !== F.fight || SF.dead > 0) return;
-  const line = F.talk[AMBU.said];
-  if (line && TIME - AMBU.flyT >= line[0]) ((AMBU.said += 1), toast("<b>" + line[1] + ":</b> " + line[2], 4)); // talk on the way
+  if (!ambOnRide() || SF.dead > 0) return;
+  if (AMBU.viewT > 0 && (AMBU.viewT -= dt) <= 0 && BRG.on && !BRG.picked && F.view !== SH.view) bridgeSlide(F.view === "chase");
   if (!SF.came) return;
+  if (!AMBU.t) ambRide("drives", true);
+  if (shipHull() < shipMax() * F.hurt) ambRide("hurt");
   AMBU.t += dt;
   if (SF.foes.every(e => e.dead)) {
     const W = SF.on.waves[AMBU.wave++ % SF.on.waves.length];
@@ -171,7 +206,11 @@ function ambBlast() {
 on("shiplost", d => {
   if (d.fight !== AMBUSH_DATA.flight.fight || AMBU.stage !== 1) return;
   d.held = true;
-  crippleStart(AMBUSH_DATA.flight.crippled, ambBlast); // she dies slowly in the chase view, then the blast scene (17o)
+  const ride = lifeOf("ambush-ride");
+  if (ride) ((ride.hidden = true), (ride.state = "done"));
+  sayHush();
+  lifeStart("ambush-cripple");
+  crippleStart(AMBUSH_DATA.flight.crippled, ambBlast); // she dies slowly, then the blast scene (17o)
 });
 // 0..1 through a stretch of black and of quiet after a blow at u s into it: the black cover's strength (1 black) and how far sounds
 // are down (1 normal); W: { black, dim, dimTo } of AMBUSH_DATA.blast
@@ -518,9 +557,8 @@ saveable(
       endT: -1,
     });
     ambQuest(AMBU.stage > 0);
-    if (AMBU.stage === 1 && AMBU.flying)
-      ambFlight(); // saved mid-run: the run starts again
-    else if (AMBU.stage === 1) lifeStart("ambush-aboard"); // saved at her berth: he walks you up again
+    if (AMBU.stage === 1) ambAboard(); // saved at her berth: he walks you up again
+    if (AMBU.stage === 1 && AMBU.flying) ambFlight(); // saved mid-run: you are back at the helm in the berth
     if (AMBU.stage === 3) ambRunnerAt();
   },
 );
@@ -530,7 +568,7 @@ function ambushTry(part) {
   INTRO.on = false;
   ambQuest(true);
   emit("story", { at: "aboard" });
-  if (part === "flight") return ambFlight();
+  if (part === "flight") return (ambAboard(), ambFlight());
   if (part === "blast") return ambBlast();
   ambGo(AMBUSH_DATA.ship.level);
   AMBU.stage = 2;

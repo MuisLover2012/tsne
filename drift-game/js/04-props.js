@@ -24,6 +24,14 @@ function scaledModel(m, k) {
   return (SCALED[id] =
     SCALED[id] || Object.assign(Object.create(M), { s: M.s * k, grid: M.grid && { ...M.grid, s: M.grid.s * k } }));
 }
+// a prop with its lights out: the same thing at size k, every part of it that glows (16 and up) dark glass
+function unlitModel(m, k) {
+  const id = m + "@" + (k || 1) + " unlit";
+  if (SCALED[id]) return SCALED[id];
+  const G = scaledModel(m, k).grid,
+    g = G.g.map(c => (c < 16 || c === 255 ? c : c === 23 || c === 24 || c === 26 ? 8 : 15));
+  return (SCALED[id] = Object.assign(vmodel(g, G.X, G.Y, G.Z, G.s, null, G.up), { grid: { ...G, g } }));
+}
 // furniture and clutter at 1/32 of a tile, sculpted with a small kit so things read as shaped objects, not blocks.
 // x across, y front-to-back with the front at y=Y-1 (the side you walk up to), z up; colours >=16 glow
 function model(X, Y, Z, fn, res, flat) {

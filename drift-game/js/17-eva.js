@@ -518,7 +518,7 @@ function evaProj(x, y, z) {
 // space behind everything: black, the far stars and the fleet's old hulls with the Concord far off (18r spaceWorld); there is
 // no sun. Returns the glows the picture's post pass adds (pin lights, the Concord's), the one place that makes them
 function drawSky() {
-  return drawFleet(spaceWorld(), TIME);
+  return drawFleet(Object.assign(spaceWorld(), laneSky()), TIME); // (in a lane the fleet slides past and the Concord grows, 17n)
 }
 // the hull, plates facing you, lit from the fleet's side (spaceKey)
 function drawHull() {

@@ -116,9 +116,9 @@ function hitFlash(at, v, big) {
 function drawMotes() {
   if (!MOTES.length) for (let i = 0; i < SPFX.dust; i++) MOTES.push([Math.random(), Math.random(), Math.random()]);
   const L = SPFX.dustBox,
-    v = [SH.vx, SH.vy, SH.vz],
+    v = [SH.vx + LANE.v, SH.vy, SH.vz], // (on a long burn the lane runs past too, 17n)
     sp = Math.hypot(...v),
-    k = Math.min(0.09, 0.012 + sp * 0.0012) * (SH.boost ? 1.6 : 1);
+    k = Math.min(14 / Math.max(1, sp), Math.min(0.09, 0.012 + sp * 0.0012) * (SH.boost ? 1.6 : 1));
   if (sp < 2) return;
   for (const m of MOTES) {
     const p = [0, 1, 2].map(i => {

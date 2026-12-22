@@ -2,6 +2,7 @@
 //   node drift-game/tools/acting.js NAME --at 4,9.5            frames at those moments: the game's picture, two plain
 //                                                              evenly lit views of the people touching, and each touch measured
 //   node drift-game/tools/acting.js --file draft.scene --at 3  a scene from a text file
+//   (NAME may be a life scene too, content/life/*.js: it is measured in its own level)
 //   node drift-game/tools/acting.js NAME --check               the whole scene: for every hand on every thing the worst
 //                                                              gap and depth, and everyone cutting into someone or something
 //                                                              (ANIMATION.md); exit code 1 if anything is off (over 4 cm)
@@ -35,13 +36,22 @@ const LIMIT = 4; // centimetres a touch may be off
   try {
     if (file) name = await pg.evaluate(src => addScene(src), fs.readFileSync(file, "utf8"));
     if (!name) throw new Error("name a scene or give --file");
-    await pg.evaluate(n => compileScene(n), name);
+    // a life scene (LIFE.md) is measured in the level it plays in
+    await pg.evaluate(n => {
+      if (!SCENES[n] && LIFE_SRC[n]) {
+        const set = Object.keys(LIFE_SETS).find(k => LIFE_SETS[k].some(e => e.scene === n));
+        useLevel(Object.keys(LEVELS).find(k => LEVELS[k].life === set));
+        SCENES[n] = LIFE_SRC[n];
+        window.SETUP_LIFE = true;
+      }
+      compileScene(n);
+    }, name);
   } catch (e) {
     console.log("SCENE ERROR: " + e.message.split("\n    at ")[0]);
     await b.close();
     process.exit(1);
   }
-  await pg.evaluate(() => resetRoom(SETUP_START));
+  await pg.evaluate(() => resetRoom(window.SETUP_LIFE ? 0 : SETUP_START));
   if (has("check")) {
     const rows = await pg.evaluate(
       ([n, c]) => {

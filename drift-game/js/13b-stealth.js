@@ -534,19 +534,22 @@ function bark(e, t, p) {
 }
 // the newest line from a guard in view, placed over its head
 function barkShow() {
-  let best = null;
-  for (const e of [...ENEMIES, ...PEOPLE, ...LIFE.speakers])
-    if (e.bark && e.rect && TIME < e.barkT && !e.dead && !e.enemy && (!best || e.barkT > best.barkT)) best = e;
+  let best = null,
+    off = null; // the newest from someone of a story scene who is out of your sight: that one is a caption (09b)
+  for (const e of [...ENEMIES, ...PEOPLE, ...LIFE.speakers]) {
+    if (!e.bark || TIME >= e.barkT || e.dead || e.enemy) continue;
+    if (e.rect) best = best && best.barkT > e.barkT ? best : e;
+    else if (e.story) off = off && off.barkT > e.barkT ? off : e;
+  }
+  CAPS.near = off && (!best || off.barkAt > best.barkAt) ? { who: off.name, text: off.bark, times: off.barkTimes, at: off.barkAt } : null;
   const el = $("bark");
-  if (!best || MODE !== "walk" || TALK.k > 0) {
+  if (!best || (MODE !== "walk" && !bridgeView()) || TALK.k > 0) {
     if (el.style.display !== "none") el.style.display = "none";
     return;
   }
   const r = cvRect();
   el.style.display = "block";
-  const tt = best.barkTimes || [],
-    n = tt.length ? tt.findIndex(x => x > TIME - best.barkAt) : -1,
-    shown = n < 0 ? best.bark : best.bark.slice(0, Math.max(1, n - 1));
+  const shown = saidSoFar(best.bark, best.barkTimes || [], best.barkAt);
   if (el.textContent !== shown) el.textContent = shown;
   el.style.left = (r.left + clamp(best.rect.scx, 40, W - 40) * SCALE) / UIK + "px";
   el.style.top = (r.top + Math.max(24, best.rect.top - 14) * SCALE) / UIK + "px";
