@@ -242,6 +242,21 @@ function crossBreath() {
   CROSS.br = n;
   sfx(n & 1 ? "breathout" : "breathin", HOSTILE || CROSS.st === "lock" ? 1 : 0.55);
 }
+// two of them cut up your wing: a torch that works in fits, its sparks and its light, for as long as they are at it
+function crossCuts(C) {
+  const U = C.cuts;
+  for (const e of ENEMIES) {
+    if (e.name !== U.by && !e.cutter) continue;
+    const at = [e.x + Math.cos(e.fa) * U.at[0], e.y + Math.sin(e.fa) * U.at[0], U.at[1]],
+      on = !e.dead && !HOSTILE && U.tasks.includes(e.task) && Math.sin(TIME * U.pace + e.sd * 5) > U.rest;
+    if (!e.cutter) DLIGHTS.push((e.cutter = { k: "cutter", r: U.r, i: U.i, c: U.c, lv: 0, unseen: true }));
+    Object.assign(e.cutter, { x: at[0], y: at[1], lv: on ? 0.55 + Math.random() * 0.45 : 0 });
+    if (!on) continue;
+    fxEmit("flash", ...at, 0, 0, 0, 0.05, 0.5 + Math.random() * 0.4);
+    if (Math.random() < U.sparks)
+      fxBurst("spark", ...at, 2, 1.8, 0.7, { dir: [-Math.cos(e.fa), -Math.sin(e.fa), 0.2], spread: 1 });
+  }
+}
 // a lamp post's head goes dark with its light
 function crossHeads() {
   for (const [l, p] of CROSS.posts) {
@@ -254,6 +269,7 @@ on("tick", d => {
   const C = AMBUSH_DATA.cross;
   crossBreath();
   crossHeads();
+  crossCuts(C);
   if (CROSS.st === "battle" || CROSS.st === "shut" || CROSS.st === "in")
     P.unseen = 2; // nobody looks at you now
   else if (HOSTILE && ["ask", "walk"].includes(CROSS.st)) crossFound(CROSS.shot ? "deck-shots" : "deck-seen"); // you gave yourself away

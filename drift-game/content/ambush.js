@@ -343,6 +343,19 @@
       // the deck's lamps go out, from this long after it hails them, a row every so often; the crew loses you so long after the hail
       lights: { from: 3.6, row: 0.4, lost: 2.2 },
       near: 6.3, // and so long after it hails them it opens fire
+      // the torches of who cuts at your ship's wing: whose (`by`), at which work, how far before them and how high over what they cut, how often they pause
+      // (`pace`, `rest`: higher is longer), how thick the sparks fly, and the light
+      cuts: {
+        by: "Cutter",
+        tasks: ["console"],
+        at: [0.62, 0.06],
+        pace: 1.1,
+        rest: -0.35,
+        sparks: 0.4,
+        r: 3.4,
+        i: 1.7,
+        c: [170, 205, 255],
+      },
       // the crew runs for the airlock, or to the nearest of these places to hide behind (x, y, which way they look); who only `works` here hides
       // as soon as the alarm goes
       run: {
@@ -486,12 +499,12 @@
   AMBUSH_DATA.cross.crew = [
     boarder("Relief", 32.4, 27.2, Wd, 1, { duties: [{ x: 32.4, y: 27.2, fa: Wd, kind: "post", t: [60, 90] }] }),
     boarder("Relief", 33.6, 28.4, Wd, 0, { duties: [{ x: 33.6, y: 28.4, fa: -2.6, kind: "post", t: [60, 90] }] }),
-    // two at your ship's torn wing, one at the clamp on her nose
-    boarder("Cutter", 15.6, 38.1, N, 2, { duties: [{ x: 15.6, y: 38.1, fa: N, kind: "console", t: [60, 90] }] }),
-    boarder("Cutter", 18.3, 38.4, N, 3, { duties: [{ x: 18.3, y: 38.4, fa: N, kind: "inspect", t: [60, 90] }] }),
-    boarder("Rigger", 35.4, 34.6, Wd, 1, {
+    // two who cut up what is left of your ship's wing (`cross.cuts`), one who kneels at the beams she stands on, then looks at her nose
+    boarder("Cutter", 15.7, 38.36, N, 2, { duties: [{ x: 15.7, y: 38.36, fa: N, kind: "console", t: [60, 90] }] }),
+    boarder("Cutter", 17.66, 38.36, N, 3, { duties: [{ x: 17.66, y: 38.36, fa: N, kind: "console", t: [60, 90] }] }),
+    boarder("Rigger", 27.65, 31.5, Wd, 1, {
       duties: [
-        { x: 35.4, y: 34.6, fa: Wd, kind: "inspect", t: [22, 30] },
+        { x: 27.65, y: 31.5, fa: Wd, kind: "rest", t: [22, 30] },
         { x: 35.6, y: 26.4, fa: Wd, kind: "inspect", t: [22, 30] },
       ],
     }),

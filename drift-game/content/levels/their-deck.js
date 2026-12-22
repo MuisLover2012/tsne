@@ -92,6 +92,19 @@
     [10.5, 34.5, 1.6, "b4Clamp", Math.PI],
   ];
   for (const [x, y, h] of STANDS) FH[y | 0][x | 0] = DECK + h + 1.5;
+  // what is left of her wing, laid over two beams to be cut into plates: where it lies, and its boxes
+  const TORN = [15, 37, 18, 37],
+    WING = [
+      [-1.6, -1.42, -0.46, 0.46, 0, 0.42, 15, "plate", 1],
+      [1.3, 1.48, -0.46, 0.46, 0, 0.42, 15, "plate", 1],
+      [-1.95, 0.62, -0.45, 0.47, 0.42, 0.5, 14, "plate", 0.9],
+      [0.7, 1.9, -0.45, 0.32, 0.42, 0.5, 14, "plate", 0.9],
+      [-1.95, 0.62, -0.45, -0.33, 0.5, 0.57, 13, "plate", 0.8],
+      [-1.95, -1.6, -0.3, 0.47, 0.5, 0.515, 4],
+      [-0.5, -0.42, -0.33, 0.47, 0.5, 0.54, 13],
+      [0.98, 1.06, -0.45, 0.32, 0.5, 0.54, 13],
+    ];
+  for (let x = TORN[0]; x <= TORN[2]; x++) FH[TORN[1]][x] = DECK + 0.5;
   // a stack of beams, crosswise, on a foot plate
   const crib = h => [
     [-0.5, 0.5, -0.5, 0.5, 0, 0.07, 15, "plate", 1],
@@ -194,7 +207,7 @@
     life: "their-deck",
     floorh: FH,
     leap: DECK,
-    yardFloor: [...[...CARGO, ...ROWS].map(b => b.slice(0, 4)), ...STANDS.map(([x, y]) => [x | 0, y | 0, x | 0, y | 0])],
+    yardFloor: [...[...CARGO, ...ROWS].map(b => b.slice(0, 4)), ...STANDS.map(([x, y]) => [x | 0, y | 0, x | 0, y | 0]), TORN],
     shell: true,
     hull: {
       at: HER,
@@ -222,6 +235,7 @@
         }, // its leaf goes up into the wall
         { boxes: WHEEL, at: WH.at, room: true },
         ...STANDS.map(([x, y, h]) => ({ boxes: crib(h), at: [x, y, DECK], room: true })),
+        { boxes: WING, at: [17, 37.5, DECK], room: true },
       ],
       lamps: [],
       key: KEY,
