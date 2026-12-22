@@ -157,6 +157,7 @@ function buildRoom() {
       : null, // `faces`: { key: [[x, y], ...] }, raised floor cells whose faces (down to a lower floor) take the look WTEX[key]
     fog: L.fog || 0, // `fog`: how fast surfaces darken with distance, per cell (default 0.1; a long hall asks for less)
     litz: L.litz || 0, // `litz`: how many storeys up a wall the lamps at its foot light it (default 3; a tall hall asks for more)
+    high: L.high || null, // `high`: { from, rows }: what the walls look like from that storey up, a list of WTEX keys a storey (highLook)
     step: L.step || null, // `step`: the WTEX key of a low step's face between floor heights (else plain wall)
     nowalk: L.nowalk ? Object.fromEntries(L.nowalk.map(([x, y]) => [y * W + x, 1])) : null, // open cells you cannot walk on (a drop)
     fh: L.floorh ? Float32Array.from(L.floorh.flat()) : null, // floor height of each cell (`floorh`, rows of W): null = every floor is flat at 0
@@ -193,6 +194,11 @@ function yardFloor(boxes, W, H) {
   const m = new Uint8Array(W * H);
   for (const [x0, y0, x1, y1] of boxes) for (let y = y0; y <= y1; y++) m.fill(1, y * W + x0, y * W + x1 + 1);
   return m;
+}
+// the look of a wall cell's face `f` in storey z of a tall hall (`high`): one of that storey's, always the same one for the cell
+function highLook(mx, my, f, z) {
+  const row = CUR.high.rows[Math.min(CUR.high.rows.length - 1, z - CUR.high.from)];
+  return WTEX[row[(hsh(mx * 3 + f, my, z + 81) * row.length) | 0]];
 }
 // a level's ceiling textures (CEIL_SETS by name, 04d-berth): `ceilTex` is one name for the whole level or boxes of cells
 // [[x0, y0, x1, y1, name]] (later boxes win), and a `ceils` box may name its own as a sixth number; the rest keep CEILS
