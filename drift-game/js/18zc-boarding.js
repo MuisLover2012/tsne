@@ -76,12 +76,7 @@ on("built", () => {
   CUR.things.push({ ...D.hatch, a: () => D.hatch.a, off: () => BOARDING.st !== 1, f: () => (boardIs(2), sfx("hatch", 0.9, { pos: [D.hatch.x, D.hatch.y] })) }); // prettier-ignore
 });
 // how far her hatch is open, for the eye (13v) and for whoever walks through it
-function boardHatch(u) {
-  const [x, y] = AMBUSH_DATA.dock.hatch.cell,
-    door = DOORS[y * MW + x];
-  YARD.pose.hatch = u;
-  door.hold = door.open = u > 0.7 ? 1 : 0;
-}
+const boardHatch = u => yardLeaf("hatch", AMBUSH_DATA.dock.hatch.cell, u);
 // in the hall: he comes in behind you, and his scene goes on when you go down, when her hatch is open, when you stand in the lock with
 // room for him behind you
 function boardHall(dt) {

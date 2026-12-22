@@ -98,27 +98,73 @@
     far = [Math.cos(FAR), Math.sin(FAR)].map(v => v * 0.94),
     KEY = [...far, 0.34, 0.75];
   const lamp = (x, y, z, c, i, r, more) => lamps.push({ x, y, z, r, i, c, hang: true, cone: false, ...more });
-  // the lamps along the middle way, and a few in the dark between the containers
-  const post = (x, y, more) => {
+  // the lamps along the middle way, and a few in the dark between the containers. They go out one after another (`fl: "deck"`, 18ze; `seed`: how
+  // far from your ship)
+  const post = (x, y) => {
     put("hullLamp", x, y);
-    lamp(x, y, 1.36, AMBER, 1.35, 6.6, more);
+    lamp(x, y, 1.36, AMBER, 1.35, 6.6, { fl: "deck", seed: x - 37 });
   };
   for (let x = 39; x < 108; x += 11) (post(x, 25.4), post(x + 5.5, 35.6));
   // the red of the bridge falls on the deck before it; the airlock's own lamp; two work lamps on your ship
   lamp(107.5, HER[1], 23, RED, 0.75, 15);
   lamp(100, HER[1], 20, RED, 0.45, 20);
   lamp(110.6, HER[1], 1.6, COLD, 1.5, 5.5);
-  lamp(37.4, 25, 2.2, COLD, 1.5, 11);
-  lamp(37.4, 36, 2.2, COLD, 1.5, 11);
+  lamp(113.6, HER[1], 1.1, COLD, 1.1, 3); // inside their lock
+  // what she stands in and hangs from: cradles under her, clamps at her tail, hoses; the work lamps on her
+  for (const dx of [-7.7, 5.8]) (put("b4Cradle", HER[0] + dx, HER[1] - 0.9, 0), put("b4Cradle", HER[0] + dx, HER[1] + 0.9, Wd));
+  put("b4Clamp", HER[0] - 10.5, HER[1] - 2.14, 0);
+  put("b4Clamp", HER[0] - 10.5, HER[1] + 2.14, Wd);
+  put("b4Hose", 30.5, 34.4, 0.4);
+  put("b4Hose", 12.4, 24.6, 2.2);
+  const flood = (x, y, fa, more) => {
+    put("b4Floodlamp", x, y, fa);
+    lamp(x + Math.cos(fa) * 1.2, y + Math.sin(fa) * 1.2, 1.9, COLD, 1.7, 11, { fl: "deck", seed: 0, ...more });
+  };
+  flood(37.2, 24.2, 2.7);
+  flood(37.2, 36.8, -2.7);
+  flood(21.5, 40.6, N);
+  flood(9.5, 22.4, 0.9);
+  // the leaf of their airlock: a thick plate with ribs, a small dark pane and the wheel you wind it open by
+  const LEAF = [
+    [0.12, 0.24, -0.5, 0.5, 0, 1.25, 14, "plate", 0.8],
+    [0.08, 0.12, -0.5, 0.5, 0.06, 0.16, 4, "hazard", 0.6],
+    [0.08, 0.12, -0.5, 0.5, 1.06, 1.16, 4, "hazard", 0.6],
+    [0.09, 0.12, -0.13, 0.13, 0.82, 0.96, 0],
+    [0.07, 0.12, -0.17, -0.13, 0.78, 1, 13],
+    [0.07, 0.12, 0.13, 0.17, 0.78, 1, 13],
+    ...[...Array(12)].map((_, i) => {
+      const a = (i / 12) * Math.PI * 2,
+        y = Math.cos(a) * 0.17,
+        z = 0.5 + Math.sin(a) * 0.17;
+      return [0.02, 0.055, y - 0.03, y + 0.03, z - 0.03, z + 0.03, 3];
+    }),
+    [0.03, 0.12, -0.03, 0.03, 0.47, 0.53, 13],
+    [0.03, 0.05, -0.16, 0.16, 0.487, 0.513, 3],
+    [0.03, 0.05, -0.013, 0.013, 0.34, 0.66, 3],
+  ];
   addLevel({
     id: "their-deck",
     name: "Their deck",
     w: W,
     h: H,
     rects: [
-      [3, 4, 111, 56],
-      [DOOR[0], DOOR[1], DOOR[0] + 2, DOOR[1]],
+      [3, 4, 110, 56],
+      [111, DOOR[1], DOOR[0] + 1, DOOR[1]], // into their lock, up to its back wall
     ],
+    doors: [HATCH, DOOR], // your side hatch and their airlock: the yard draws the leaves, the engine only holds you
+    bareDoors: [HATCH, DOOR],
+    doorStyle: "frame",
+    holds: [
+      [...HATCH, 0],
+      [...DOOR, 1],
+    ],
+    talks: {
+      crates: [
+        { x: 45.2, y: 36.6, fa: E },
+        { x: 46.6, y: 36.6, fa: Wd },
+      ],
+    },
+    life: "their-deck",
     floorh: FH,
     leap: DECK,
     yardFloor: [...CARGO, ...ROWS].map(b => b.slice(0, 4)),
@@ -141,11 +187,17 @@
         { near: "runner", only: "hatch", at: [HER[0], HER[1], Z(REST[2])], room: true, move: { key: "hatch", by: [0, 0.2, 0], then: [-1.04, 0, 0] } }, // prettier-ignore
         // the tower's front, round their airlock
         { kit: "towerfront", a: { half: 33.75, high: Z(11) - DECK, slit: [24, 27.75], w: 26.25, door: [0.5, 1.25, 2.6] }, at: [FACE, HER[1], DECK], room: true }, // prettier-ignore
+        {
+          boxes: LEAF,
+          at: [FACE + 0.42, HER[1], DECK],
+          room: true,
+          move: { key: "theirs", by: [0.05, 0, 0], then: [0, 0, 1.24] },
+        }, // its leaf goes up into the wall
       ],
       lamps: [],
       key: KEY,
     },
-    setups: [{ name: "Their deck", foes: [] }],
+    setups: [{ name: "Their deck", foes: AMBUSH_DATA.cross.crew }],
     spawn: [HATCH[0] + 0.5, HATCH[1] + 1.5, N],
     noVault: false,
     walls: "ship",

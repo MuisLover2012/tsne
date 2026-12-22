@@ -43,8 +43,6 @@ const ES = {
   puffT: 0,
   hitT: 0,
 };
-// other hatches a system opens out here: { at: [x, y, z], n: the prompt, f: what E does, on: () => whether it's open now }
-const EVA_DOORS = [];
 // the stars, as directions (open space all round: no planet, no sun; the fleet's light comes from spaceKey, 18r)
 const STARS = Array.from({ length: 420 }, (_, i) => {
   const z = hsh(i, 1, 501) * 2 - 1,
@@ -177,10 +175,11 @@ function boxFaces(b, tile = 2.5) {
 // your own runner's lock (a level airlock with ship: true, while it holds station out in the open) the spacewalk is
 // round the runner itself, where it hangs, its breaches there to weld
 function startEVA() {
-  const q = { no: null };
-  emit("lockout", q); // a listener may keep the lock shut and say why (the story: no suit yet, no gun, 18za)
+  const q = { no: null, go: null };
+  emit("lockout", q); // a listener may keep the lock shut and say why (the story: no suit yet, no gun, 18za), or know where it leads (18ze)
   if (q.no) return void toast(q.no, 3.5);
   if (!suitUp()) return;
+  if (q.go) return q.go();
   if (!EVA_BOXES.length) buildStation();
   ES.ship = !!(LEVEL.airlock && LEVEL.airlock.ship && CB.from);
   RW.at = ES.ship ? [SH.x, SH.y, SH.z] : null;
@@ -383,9 +382,7 @@ function updEVA(dt) {
     dh = Math.hypot(ES.x - ES.hatch[0], ES.y - ES.hatch[1], ES.z - ES.hatch[2]),
     key = padOn() ? "B" : "E";
   repairTick(dt); // welding a breach on the runner (17d)
-  const door = EVA_DOORS.find(o => o.on() && Math.hypot(ES.x - o.at[0], ES.y - o.at[1], ES.z - o.at[2]) < 1.6);
-  if (door) setPrompt(door.n, door.f, key);
-  else if (dh < 1.6) setPrompt("Airlock · go back inside", endEVA, key);
+  if (dh < 1.6) setPrompt("Airlock · go back inside", endEVA, key);
   else if (repairPrompt(key));
   else if (ES.grab) setPrompt("Let go <small>(Space / A pushes off where you look)</small>", () => (ES.grab = null), key);
   else if (near && near.d < EVA.reach) setPrompt("Grab the hull", () => evaGrab(near), key);

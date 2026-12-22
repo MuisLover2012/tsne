@@ -393,6 +393,12 @@ function yardMove(m) {
     e = k * k * (3 - 2 * k);
   return t < half ? e : 1 - e;
 }
+// a leaf of the yard (`move.key`) and the door cell behind it, this far open (0 to 1); from `wide` on you can go through
+function yardLeaf(key, [x, y], u, wide = 0.7) {
+  const door = DOORS[y * MW + x];
+  YARD.pose[key] = u;
+  door.hold = door.open = u > wide ? 1 : 0;
+}
 // ----- drawing: after the walls and floors, before the people. The clear glass gives way to what stands behind it -----
 // which of a look's four variants each repeat of the texture takes, and how much darker or lighter it is: no two plates the same
 const YPICK = Uint8Array.from({ length: 256 }, (_, i) => hsh(i, 3, 77) * 4),
