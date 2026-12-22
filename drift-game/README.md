@@ -1227,6 +1227,7 @@ you, more so if they were close.
 | 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, what a body does with a line said to you (`chatWith`, `chatActs`, a scene's parts), and finished life scenes staying finished per level in the intro; a chat may be a function (talk that follows a quest), an answer whose `act` ran ends the choices; `talkLines` times an overheard talk; `lifeSpot` (a life person's place, for a quest's compass mark) |
 | 18wa-reads | things to read: a level's `reads: [{ x, y, ask, note }]`, E at one puts its words up (`readTarget`); the shops' notice, slate, board and tag |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
+| 18yb-questcard | the quest cards: what you see upper left when a quest starts, moves on or ends (`qcLook`, `qcShow`, numbers in `QCARD`); they wait while the screen is busy (`qcBusy`); `#cards` shows them on the training deck. Look: `#qcard` at the end of `css/style.css` |
 | 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), your boarded runner (how they board her: 18zd) (the footlocker's gun, clearing her), the crossing to their airlock (an `EVA_DOORS` hatch, 17-eva), their deck and its card; `#ambush` / `#ambush=berth|flight|blast|ship|eva|deck` |
 | 18za-kit | the story's kit: you own what you woke with, bought, found or took (`KIT`, saved). `kitStart` on the event `story` puts the demo's kit away (no rounds, stims, noise-makers, armour or suit; build `none`), `kitGun` / `kitStow` move the sidearm (on you from its sale, into the footlocker aboard, out of it with spare rounds), `kitSecond` is a boarder's gun off a body (the loot kind `sidegun`), `kitKeep` / `kitBack`: going down puts you back with what you came into the room with, not a build's kit. The suit menu lists only what is yours (`kitOwns`, else "Nothing"; quick slots `kitSlot`), the HUD leaves out what you have none of (`HUD_BARE`, 09-ui), keys that need the thing do nothing without it (`KIT_MAY`), the lock stays shut without a suit or a gun (event `lockout`, 17-eva), the Character screen says who you are (`BACKGROUND`, 18b). Start over gives the demo's kit back (`kitStop`). Numbers and words: `AMBUSH_DATA.kit` |
 | 18zc-boarding | walking aboard with the man behind you (`BOARDING`, saved): he follows you over the docks (`boardFollow`), acts as a life scene in the hall (`boardHall`), you open her hatch (`boardHatch`) and it shuts on you both (`boardShut`); data `AMBUSH_DATA.dock`; `#ambush=berth` |
@@ -1241,7 +1242,7 @@ you, more so if they were close.
 
 ## The intro (`js/18u-intro.js`, `js/18v-life.js`, `content/intro.js`, `content/life/berth-row.js`, `content/levels/berth-row.js`)
 The game opens on foot, not in a cutscene (part 1 of the playable intro: beats 1 to 5). A real player with no save and no hash starts
-there, or `index.html#intro`; headless tools (`navigator.webdriver`) and `#deck` start on the training deck; `#cut=`, `#eva`, `#ship`,
+there, or `index.html#intro`; headless tools (`navigator.webdriver`) and `#deck` start on the training deck; `#cut=`, `#cards`, `#eva`, `#ship`,
 `#play=editor` are as before. Black, three knocks, you wake on the bed of Berth 31 (a planned room, 2 x 3 cells: bed on the east wall, a desk with a lamp under a window slot,
 a chair, the locker by the door where you dress, and its own small tiled bathroom behind a door) and stand. E on the door: Hob, who owns the berths. **His visit is a life scene
 round you** (`hobdoor`, `INTRO_DATA.hob.scene`), not a cutscene: you walk and look as you like, he acts out each line of the talk (a `part` each,
@@ -1358,6 +1359,18 @@ which (`AMBUSH_DATA.ship.tookBy`). The late-man wait (`late`, `introWaiting`, `i
 People greet you after by how it ended. **Overheard talk** (`content/life/*-talk.js`, timed by `talkLines` in 18w): the rent ("Hob been
 round?") and a convoy at the docks in Berth Row; a ship gone dark, a sold berth and a fusion rumour in the Well; a salvage run gone bad and
 Kesh's table in the Dry Cell.
+
+**Quest cards** (`js/18yb-questcard.js`). Nothing stops you and nothing covers the middle of the screen: bare type upper left
+beside a thin line that draws itself. It reads `QUEST_LOG`, so every quest works the same way, story or side job:
+- **New**: a quest that was not there: its name, its line, the first step (6 s). The story's says "Your story".
+- **Next step**: the old step is struck through and lifts away, the new one comes up into its place (4 s).
+- **Done**: the name and how it ended (6 s).
+- **Where you were**: once after loading a save, the step you are on.
+
+A card waits while you talk, watch a scene, read a caption, have a menu open or are held, and until the screen has been quiet for
+half a second. In a fight only the small "next step" card comes. A waiting "next step" card is dropped after 20 s (the compass
+shows the step). What is behind you is never told again: a load, Start over and a freshly opened page take the quests over
+silently. A toast that comes while a card stands keeps to the middle of the screen.
 
 **The Well** (`content/levels/well.js`, `content/life/well.js`), round 3, rebuilt from scratch: a stepped atrium (32 x 32 cells, roof at 7; the level is 47 wide with the docks corridor, its gate and lock),
 its plan and sections drawn in the level file's top comment. Three floors step down toward the middle like terraces: the deck and the top
