@@ -1,0 +1,21 @@
+# Pim's fist: you let him keep them
+level well
+quest bowls 1
+run document.head.insertAdjacentHTML("beforeend","<style>#toast{display:none!important}</style>")
+at 10.05 9.25
+look pim.pm
+wait 0.5
+talk
+wait 4
+pick Give me two cells
+look 9.3 9.1 0.26
+wait 9.5
+look pim.pm
+do Let him keep them
+wait 3
+still kept
+until over
+wait 1
+talk
+wait 3
+still again

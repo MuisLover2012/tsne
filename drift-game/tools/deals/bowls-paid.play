@@ -1,0 +1,26 @@
+# "I'll pay his two."
+level well
+quest bowls 1
+run document.head.insertAdjacentHTML("beforeend","<style>#toast{display:none!important}</style>")
+at 11.35 14.4
+look 11.47 15.2 0.45
+wait 0.5
+talk
+wait 6
+pick I'll pay his two
+look 11.47 15.15 0.42
+wait 1.5
+still laid
+wait 2.8
+still swept
+until over
+wait 1
+look 9.2 9.1 0.2
+wait 1.5
+look noodle.ck over 0.6
+wait 0.3
+look 12.2 14.75 0.45
+at 11.2 13.9
+wait 1
+still fed
+talk

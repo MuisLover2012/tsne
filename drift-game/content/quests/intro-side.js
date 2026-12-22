@@ -145,13 +145,49 @@
       let: "You let Pim go. Tamsa is two cells short.",
     },
   });
+  // what you settle is played out (content/life/side-bowls.js): the cells and the job change when the thing changes hands
+  const BOWL = (globalThis.BOWLS || {}).state || {};
+  addDeal("pimgive", {
+    from: "pim",
+    asks: {
+      choose: [
+        {
+          t: "Take the cells",
+          at: [9.33, 9.13, 0.2],
+          hands: "take",
+          with: ["pimcells"],
+          on() {
+            (questCells(2, "Pim's last"), questSet("bowls", 2), dealPlay("pimtook"));
+          },
+        },
+        { t: "Let him keep them", at: [9.19, 9.07, 0.34], on: () => ((BOWL.kept = true), dealPlay("pimkept")) },
+      ],
+    },
+  });
+  addDeal("pimtook", { from: "pim" });
+  addDeal("pimkept", { from: "pim" });
+  addDeal("pimrun", { from: ["pim", "noodle"] });
+  addDeal("bowlpay", {
+    from: "noodle",
+    gates: { "give-cells": () => (questCells(-2, "for Pim's bowls"), end("bowls", "paid")) },
+  });
+  addDeal("bowltook", {
+    from: ["noodle", "pim"],
+    gates: { "give-cells": () => (questCells(-2, "to Tamsa"), end("bowls", "took")) },
+    asks: { eat: [{ t: "Eat", at: [11.51, 15.14, 0.49], hands: "eat", with: ["bowlfull"], on: () => dealPlay("bowleat") }] },
+  });
+  addDeal("bowleat", {
+    from: ["noodle", "pim"],
+    done() {
+      const L = lifeOf("bowlate");
+      BOWL.ate = true;
+      if (L) L.hidden = false;
+    },
+  });
   const payFor = [
     "I'll pay his two.",
-    "...You're paying for him? Cells are cells. Don't make a habit of it, they'll queue.",
-    () =>
-      short(2)
-        ? "You haven't got two. Go and find the boy, then."
-        : (questCells(-2, "for Pim's bowls"), end("bowls", "paid"), null),
+    null,
+    () => (short(2) ? "You haven't got two. Go and find the boy, then." : void dealPlay("bowlpay")),
   ];
   addChat("well-cook", () => {
     const q = Q("bowls");
@@ -168,12 +204,8 @@
       return {
         text: "Well? My two cells.",
         opts: [
-          [
-            "Here. Two, from Pim.",
-            "Ha! Then a bowl's on me. Eat it before it's cold.",
-            () => (short(2) ? "That's not two." : (questCells(-2, "to Tamsa"), end("bowls", "took"), null)),
-          ],
-          ["He had nothing.", "Nothing. Course he didn't.", () => void end("bowls", "let")],
+          ["Here. Two, from Pim.", null, () => (short(2) ? "That's not two." : void dealPlay("bowltook"))],
+          ["He had nothing.", { text: "Nothing. Course he didn't.", part: "nothing" }, () => void end("bowls", "let")],
         ],
       };
     if (q.at === 1)
@@ -187,11 +219,13 @@
       };
     return {
       text: "Noodles, hot. One cell a bowl. ...Unless you're that boy. Two bowls, and he paid me with a dead cell.",
+      part: BOWL.cell ? "again" : "dead",
       opts: [
         [
           "What boy?",
           {
             text: "Pim. Grey hood, eats like the fleet's ending. Squatting by the pillar on the west side. Get my two cells back and I'll pour you one free.",
+            part: "boy",
             opts: [
               ["I'll talk to him.", "Talk, shake him, whatever gets my cells.", () => void questSet("bowls", 1)],
               payFor,
@@ -210,39 +244,17 @@
       return { text: "You paid her? For me? ...Why? ...Thanks, runner. The Oath keep you.", opts: [["Eat slower.", null]] };
     if (q.out === "let") return { text: "Going, going!", opts: [["Go.", null]] };
     if (q.at === 2) return { text: "You've got it. Go on, then. Tell her it was warm.", opts: [["Right.", null]] };
-    if (q.at === 1)
-      return {
-        text: "...What. I paid. It had a light on it. Mostly.",
-        opts: [
-          [
-            "Give me two cells for the cook.",
-            {
-              text: "I haven't got two! Mam's on the cranks fourteen hours and water's a cell a litre. ...Fine. Here. That's all of it.",
-              opts: [
-                [
-                  "(Take it.)",
-                  "Hope the noodles are warm, then.",
-                  () => void (questCells(2, "Pim's last"), questSet("bowls", 2)),
-                ],
-                ["Keep it.", "...What? Why? ...All right."],
-              ],
-            },
-          ],
-          ["Run. She's coming.", "The Oath keep you, runner!", () => void end("bowls", "let")],
-        ],
-      };
+    if (q.at === 1) {
+      const run = ["Run. She's coming.", null, () => (end("bowls", "let"), void dealPlay("pimrun"))];
+      return BOWL.kept
+        ? { text: "...You said I could keep them.", opts: [run, ["I did.", null]] }
+        : {
+            text: "...What. I paid. It had a light on it. Mostly.",
+            opts: [["Give me two cells for the cook.", null, () => void dealPlay("pimgive")], run],
+          };
+    }
     return { text: "Got a cell? Not to take. Just to look at.", opts: [["No.", null]] };
   });
-  // Pim leaves the Well once he has run (seen the next time the Well is made, or loaded)
-  const gone = () => {
-    if (LEVEL.id !== "well") return;
-    for (const [scene, id, out] of [["pim", "bowls", "let"]]) {
-      const L = lifeOf(scene);
-      if (L) L.hidden = Q(id).out === out;
-    }
-  };
-  on("reset", gone);
-  on("load", gone);
   // ---- High card: Kesh deals at the smoker's table. Played straight he always wins (the card under his wrist) ----
   addQuest({
     id: "cards",

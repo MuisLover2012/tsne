@@ -8352,6 +8352,57 @@ hide people
       Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
       bar,
     );
+    // Two bowls short, played by hand (content/life/side-bowls.js): the deals are in the Well and clean; the cells come out of Pim's
+    // fist and onto Tamsa's counter, and the bowl is lifted
+    const bowls = await iv(() => {
+      const r = {};
+      for (const k in QS) delete QS[k];
+      questLog();
+      introHalt();
+      introGo("well");
+      emit("newgame");
+      S.cr = 8;
+      questSet("bowls", 1);
+      const ids = ["pimgive", "pimtook", "pimkept", "pimrun", "bowlpay", "bowltook", "bowleat"];
+      r.there = ids.every(id => !!lifeOf(id) && !!DEALS[id]);
+      r.clean = ids.every(
+        id => !cutCheck(id, undefined, lifeOf(id).sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length,
+      );
+      const aim = (x, y, z) => {
+        P.a = Math.atan2(y - P.y, x - P.x);
+        P.pitch = ((z - CHt) * FV) / (RS * Math.hypot(x - P.x, y - P.y));
+      };
+      const press = (text, at) => {
+        for (let i = 0; i < 300; i++) {
+          if (at) aim(...at);
+          sim(0.1);
+          renderWalk(); // (what you look at is told from the drawn view)
+          if (promptCB && PROMPT_ASK.t === text) return (promptCB(), true);
+        }
+        return false;
+      };
+      const out = () => {
+        for (let i = 0; i < 600 && DEAL.id; i++) sim(0.1);
+        return !DEAL.id;
+      };
+      Object.assign(P, { x: 10.05, y: 9.25 });
+      dealPlay("pimgive");
+      r.take = press("Take the cells", DEALS.pimgive.asks.choose[0].at);
+      sim(2);
+      r.got = S.cr === 10 && out();
+      Object.assign(P, { x: 11.35, y: 14.4 });
+      aim(11.47, 15.2, 0.45);
+      dealPlay("bowltook");
+      r.eat = press("Eat", DEALS.bowltook.asks.eat[0].at);
+      r.paid = S.cr === 8 && questOf("bowls").out === "took";
+      r.done = out() && !lifeOf("bowlate").hidden && !lifeOf("noodle").hidden;
+      return r;
+    });
+    check(
+      "intro: Two bowls short by hand: the deals are in the Well and clean, you take Pim's cells, pay Tamsa and eat the bowl",
+      Object.values(bowls).every(Boolean),
+      bowls,
+    );
     // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
     const side = await iv(() => {
       const R = { gun: {}, deals: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
@@ -8518,19 +8569,24 @@ hide people
       O.tipoff = questOf("orrin").out === "tipoff" && S.cr === 15 && /Someone warned him/.test(talk("dc-drinker", [])[0]);
       introGo("well");
       O.daceGone = lifeOf("dace").hidden;
-      // Tamsa's two bowls: shake Pim down, pay for him, or let him go
+      // Tamsa's two bowls: shake Pim down, pay for him, or let him go (what an answer starts is a deal: hurried to its end here)
       const B = R.bowls;
       fresh();
       talk("well-cook", ["What boy?", "I'll talk to him."]);
-      talk("q-pim", ["Give me two cells for the cook.", "(Take it.)"]);
+      talk("q-pim", ["Give me two cells for the cook."]);
+      DEALS.pimgive.asks.choose[0].on(); // take the cells out of his hand
+      dealRush();
       talk("well-cook", ["Here. Two, from Pim."]);
+      dealRush();
       B.took = questOf("bowls").out === "took" && S.cr === 8 && /nothing left/.test(talk("q-pim", [])[0]);
       fresh();
       talk("well-cook", ["What boy?", "I'll pay his two."]);
+      dealRush();
       B.paid = questOf("bowls").out === "paid" && S.cr === 6 && /Thanks, runner/.test(talk("q-pim", [])[0]);
       fresh();
       talk("well-cook", ["What boy?", "I'll talk to him."]);
       talk("q-pim", ["Run. She's coming."]);
+      dealRush();
       B.let = questOf("bowls").out === "let" && /gone/.test(talk("well-cook", [])[0]);
       introGo("well");
       B.pimGone = lifeOf("pim").hidden;

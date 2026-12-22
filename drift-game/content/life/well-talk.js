@@ -14,7 +14,7 @@
     dace: L({ skin: 13, hair: 13, style: "long", suit: 1, dark: 15, acc: 11, ...COAT, beard: 13, bst: "stubble" }),
     wlA: L({ skin: 12, hair: 15, style: "short", suit: 6, dark: 15, acc: 3, ...COAT }),
     wlB: L({ skin: 3, hair: 0, style: "bun", suit: 13, dark: 14, acc: 11, brow: "thin" }),
-    pim: L({ skin: 3, hair: 8, style: "fringe", suit: 15, dark: 14, acc: 4, build: 0, hood: 14 }),
+    pim: L({ skin: 3, hair: 8, style: "fringe", suit: 15, dark: 14, acc: 4, build: 0, hood: 14, size: 0.78 }),
   };
   // the fleet: two porters on the deck by the lift; a ship went dark
   addLifeScene(`
@@ -156,12 +156,39 @@ cast dc = ${look.dace} at 21.3 10.2 face W name "Dace" voice low pose cross chat
     if (d < 2.4 && !now) lifePart(L, "near");
     else if (d > 3 && now && now.name === "near") lifePart(L, null);
   });
-  // Pim crouched by the pillar with an empty bowl (the noodle cook's two bowls)
-  addLifeScene(`
-scene pim "Pim with an empty bowl"
-cast pm = ${look.pim} at 9.6 9.4 face E name "Pim" voice high pose crouch chat q-pim
+  // Pim, a child, on the deck against the foot of the wall's frame on the plaza's west side, knees up, an empty bowl in his lap and a
+  // finger going round inside it (the noodle cook's two bowls; his deals, content/life/side-bowls.js, start as he sits here)
+  const BOWLS = (globalThis.BOWLS = globalThis.BOWLS || {});
+  BOWLS.pim = `
+cast pm = ${look.pim} at 9.17 9.07 face E name "Pim" voice high pose floor chat q-pim
+cast eb = item bowl at 9.23 9.07 0.1
+0     pm hold eb lap
 0     pm feel tired .6
-${talkLines(8, [["pm", "...Still hungry."]], 8)}
+0     pm look down over .01`;
+  // the finger round the inside of the bowl from t0, n turns
+  const wipe = (t0, n) => {
+    let out = `${t0} pm touch R eb top point over .5\n`;
+    for (let i = 1; i <= n * 6; i++) {
+      const a = (i / 6) * 2 * Math.PI;
+      out += `${(t0 + 0.5 + i * 0.18).toFixed(2)} pm touch R ${(9.2325 + 0.008 * Math.cos(a)).toFixed(4)} ${(9.07 + 0.008 * Math.sin(a)).toFixed(4)} 0.128 point over .18\n`;
+    }
+    return out + `${(t0 + 0.8 + n * 6 * 0.18).toFixed(2)} pm release R over .6\n`;
+  };
+  addLifeScene(`
+scene pim "Pim with an empty bowl"${BOWLS.pim}
+${wipe(1, 3)}
+5.6   pm look at 11.5 15.4 0.6 over .8
+${talkLines(7.6, [["pm", "...Still hungry."]], 0)}
+9.4   pm look down over .8
+${wipe(9.8, 2)}
+14    wait 0.1
+14.2  part hello
+14.25 pm hold eb hugged over .5
+14.3  pm look free over .5
+16.9  pm hold eb lap over .7
+17.4  pm look down over .5
+18.2  part
+18.3  wait 0.05
 `);
   if (typeof addChat === "function") {
     addChat("wt-portA", {
@@ -194,6 +221,6 @@ ${talkLines(8, [["pm", "...Still hungry."]], 8)}
     { scene: "berthsold", near: [24.3, 19.8, 8], loop: true },
     { scene: "rumour", near: [18, 9.3, 8], loop: true },
     { scene: "dace", always: true, loop: true, when: () => typeof questOf !== "function" || questOf("orrin").out !== "tipoff" },
-    { scene: "pim", always: true, loop: true },
+    { scene: "pim", always: true, loop: true, when: () => !["let", "paid"].includes(questOf("bowls").out) },
   ]);
 })();
