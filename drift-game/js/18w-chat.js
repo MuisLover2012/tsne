@@ -43,7 +43,9 @@ function chatTalk(p, node) {
   return {
     text: p.chatLine,
     part: p.chatLine === p.chatNow.text ? p.chatNow.part : null,
-    opts: left.length ? left.map(([o, i]) => [o[0], () => (o[1] === null ? chatEnds(p, o) : "r" + i)]) : [["Leave.", () => null]],
+    opts: left.length
+      ? left.map(([o, i]) => [o[0], () => (o[1] === null ? chatEnds(p, o) : "r" + i), o[3] && o[3](p)]) // o[3]: the read bar (18wd readOpt)
+      : [["Leave.", () => null]],
   };
 }
 // an answer that ends the talk (null): what it does is done, and a line it returns is said after all (you have not got the cells)

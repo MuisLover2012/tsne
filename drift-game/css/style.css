@@ -1440,3 +1440,13 @@ body.qcard #toast { max-width: calc(32 * var(--vw) / var(--tS)); }
   #qcard.out .qLine { animation: none !important; }
 }
 @keyframes qFade { from { opacity: 0; } }
+/* reading people (18wd): their tells under their name, and a bar beside each answer that pushes them: their resist as a band, your lever as a tick */
+#dlgRead { display: block; font: italic 400 0.78em/1.3 var(--uMono); color: rgb(var(--ink) / 0.5); margin: -1px 0 4px; }
+#dlgRead:empty { display: none; }
+.rdBar { position: relative; display: inline-block; vertical-align: middle; width: 4.2em; height: 0.42em; margin-left: 0.7em; background: rgb(var(--ink) / 0.12); border-radius: 1px; }
+.rdBar > i { position: absolute; top: 0; bottom: 0; background: rgb(var(--ink) / 0.35); }
+.rdBar > i.rdAt { width: 2px; top: -0.18em; bottom: -0.18em; margin-left: -1px; background: rgb(var(--ink) / 0.9); }
+.rdBar.sure > i:first-child { background: rgb(110 200 140 / 0.6); }
+.rdBar.maybe > i:first-child { background: rgb(230 170 70 / 0.65); }
+.rdBar.short > i:first-child { background: rgb(220 90 80 / 0.6); }
+.thought { font-style: italic; opacity: 0.85; }

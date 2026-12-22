@@ -223,7 +223,8 @@ function showTalk(node) {
   Object.assign(TALK, { node, opts: n.opts, sel: 0, shown: false });
   talkSay(p, n.text);
   emit("talkline", { who: p, part: n.part || node, at: TALK.say.t0 });
-  put("dlgOpts", n.opts.map((o, i) => `<li data-i="${i}"><b>${i + 1}</b> ${o[0]}</li>`).join(""), 1);
+  put("dlgOpts", n.opts.map((o, i) => `<li data-i="${i}"><b>${i + 1}</b> ${o[0]}${readBarHtml(o[2])}</li>`).join(""), 1);
+  put("dlgRead", mindTells(p)); // their tells, as well as you read them (18wd)
   $("dlgOpts").classList.toggle("many", n.opts.length > 5); // a shop's long list stands in two rows (css)
   $("dlgOpts").style.visibility = "hidden"; // the answers wait until the line has been said
   $("dlgKeys").style.cssText = TALK.learn > 0 ? "visibility: hidden" : "display: none";

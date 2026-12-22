@@ -7263,6 +7263,55 @@ hide people
       Object.values(trade).every(Boolean),
       trade,
     );
+    // ---- minds (js/18wd-mind.js, content/minds.js): traits, feelings, memory, reading, snapping ----
+    const minds = await iv(() => {
+      const r = {},
+        foc = SK.stat.foc,
+        armed = S.armed;
+      MINDS.st = {};
+      introGo("shop-debt");
+      const L = lifeOf("debtIn"),
+        kord = lifeSpeaker(L, "kord"),
+        stranger = { id: "nobody.x", name: "Nobody" };
+      // the same person every time: written traits stay, unwritten ones come from the name and do not change
+      r.written = mindOf(kord).key === "kord" && mindOf(kord).T.greed === 82;
+      r.seeded = JSON.stringify(mindOf(stranger).T) === JSON.stringify(mindTraits("nobody.x"));
+      // reading: Focus narrows the band, and the truth is inside it
+      SK.stat.foc = 0;
+      const wide = readOpt(kord, 50, 40, 100, "t");
+      SK.stat.foc = 10;
+      const tight = readOpt(kord, 50, 40, 100, "t");
+      r.band = wide.hi - wide.lo > 0.5 && tight.hi - tight.lo < 0.1 && tight.lo <= 0.5 && tight.hi >= 0.5 && tight.k === "short";
+      r.tells = /hot-headed/.test(mindTells(kord)) && /ledgers/.test(mindTells(kord));
+      SK.stat.foc = 0;
+      r.tellsLow = !/hot-headed/.test(mindTells(kord));
+      // memory sets where anger rests; feelings slide back
+      mindRemember(kord, "threatened", 2);
+      for (let i = 0; i < 200; i++) mindTick(0.1);
+      r.grudge = mindOf(kord).s.anger > 10 && mindOf(kord).s.trust < 45;
+      // hard to set off: one insult does nothing; a hot one pushed and pushed fights; a skittish one runs instead
+      S.armed = false;
+      r.calm = mindProvoke(kord, "insult") === null;
+      for (let i = 0; i < 8; i++) mindProvoke(kord, "threatFail");
+      r.fights = mindOf(kord).s.last === "fight";
+      const pawn = { id: "x.pk", name: "Pawn keeper" };
+      r.flees = mindProvoke(pawn, "shot") === null && mindProvoke(pawn, "shot") === "flee"; // one shot frightens, the second sends him running
+      // the talk box shows their tells, and an answer with a read carries the bar
+      SK.stat.foc = 5;
+      chatStart({ L, id: "kord", q: actorAt(L.sc, "kord", L.t) });
+      r.box = $("dlgRead").textContent.length > 0;
+      r.saved = applySave(saveData()) !== false && MINDS.st.kord && MINDS.st.kord.mem.length === 1;
+      endTalk();
+      SK.stat.foc = foc;
+      S.armed = armed;
+      MINDS.st = {};
+      return r;
+    });
+    check(
+      "minds: written and worked-out traits stay the same, Focus narrows the read band round the truth and shows more tells, memory sets a grudge, an insult alone sets nobody off but a hot one pushed fights and a skittish one runs, the talk box shows tells, and it saves",
+      Object.values(minds).every(Boolean),
+      minds,
+    );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};

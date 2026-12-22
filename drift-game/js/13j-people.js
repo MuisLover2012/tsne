@@ -278,6 +278,7 @@ function witness(o, kind, x, y, victim) {
   o.disp = Math.max(0, o.disp - sev * 6 * (1 + bond * 2));
   o.fear = Math.min(1, o.fear + sev * 0.15 * (1 + bond));
   o.quiet = 0;
+  emit("witness", { who: o, kind, sev: sev * (1 + bond), x, y, victim }); // their mind takes it in too (18wd)
   react(o, kind, sev, x, y, victim, bond);
 }
 // a body in plain view (a guard's or one of their own) that this person hasn't seen yet
@@ -293,6 +294,7 @@ function spotBodies(p) {
 // how each kind of person reacts
 function react(o, kind, sev, x, y, victim, bond) {
   if (hotheadReact(o, kind, sev, victim, bond)) return; // a hothead comes at you instead (13o)
+  if (o.role !== "guard" && mindSnap(o)) return; // who they are decides first: some come at you, some run (18wd)
   const near = Math.hypot(P.x - o.x, P.y - o.y) < 7;
   if (o.role === "citizen") {
     if (o.state !== "flee" && o.state !== "cower")
