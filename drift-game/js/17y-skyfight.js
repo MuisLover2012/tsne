@@ -1,7 +1,7 @@
-// ===== a battle in the sky over the deck you walk on (levels with `hull`, 17u): the Concord's patrol comes for the big ship =====
+// ===== a battle in the sky over the deck you walk on (levels with `hull`, 17x): the Concord's patrol comes for the big ship =====
 // The flow of the crossing (18ze) says what stage it is in and where a run of fire or a ship comes down; this file flies it, draws it
 // and makes its light and its noise. Everything here is in the level's own cells (x east, y south, z up), drawn by the space drawers
-// through deckDraw (17u). Numbers, ships and paths: content/space/deck-battle.js.
+// through deckDraw (17x). Numbers, ships and paths: content/space/deck-battle.js.
 const SKYF = {
   stage: "", // "" none; "far" flashes among the stars; "lamps" their patrol is close, its lights in a row; "near" over your head; "after" it moves off
   t: 0, // seconds into the stage
