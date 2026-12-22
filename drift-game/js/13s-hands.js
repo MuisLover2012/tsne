@@ -525,7 +525,7 @@ const HANDS = {
   // an arm up high and a slow wave, to someone far off
   wave: {
     dur: 2.6,
-    shade: -0.7, // (held up into the light)
+    shade: -0.9, // (held up into the light)
     elbow: { "-1": [52, -74, -84], 1: [10, 66, -80] },
     L: [
       [0, "eye", [70, -56, -112], [0.2, 0.3, 0], "open"],

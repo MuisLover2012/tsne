@@ -80,8 +80,9 @@ function crossPut() {
 }
 // one of their suits, the helmet shut: they take you for one of them until something gives you away
 function crossSuit() {
-  P.disguise = { name: "the strip crew", heavy: false, mates: [], look: {} };
+  P.disguise = { name: "the strip crew", heavy: false, mates: [], look: AMBUSH_DATA.cross.wear };
   if (CROSS.again) P.disguise.blown = true;
+  buildPlayer(); // (its sleeves on your arms)
 }
 // the floor of your lock, high in her side: there while you stand in it, and gone once you are down (the deck goes on below her)
 function crossLock(up) {

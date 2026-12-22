@@ -343,6 +343,7 @@
       // the deck's lamps go out, from this long after it hails them, a row every so often; the crew loses you so long after the hail
       lights: { from: 3.6, row: 0.4, lost: 2.2 },
       near: 6.3, // and so long after it hails them it opens fire
+      wear: { suit: 13, dark: 15, acc: 2, glove: 14, belt: 14 }, // the suit you took off one of the strip crew: its sleeves and gloves are yours now
       // the torches of who cuts at your ship's wing: whose (`by`), at which work, how far before them and how high over what they cut, how often they pause
       // (`pace`, `rest`: higher is longer), how thick the sparks fly, and the light
       cuts: {
