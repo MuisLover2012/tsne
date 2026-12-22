@@ -355,8 +355,8 @@
         pace: 1.1,
         rest: -0.35,
         sparks: 0.4,
-        r: 3.4,
-        i: 1.7,
+        r: 4.6,
+        i: 2.3,
         c: [170, 205, 255],
       },
       // the crew runs for the airlock, or to the nearest of these places to hide behind (x, y, which way they look); who only `works` here hides
@@ -539,9 +539,9 @@
   AMBUSH_DATA.cross.crew = [
     boarder("Relief", 32.4, 27.2, Wd, 1, { duties: [{ x: 32.4, y: 27.2, fa: Wd, kind: "post", t: [60, 90] }] }),
     boarder("Relief", 33.6, 28.4, Wd, 0, { duties: [{ x: 33.6, y: 28.4, fa: -2.6, kind: "post", t: [60, 90] }] }),
-    // two who cut up what is left of your ship's wing (`cross.cuts`), one who kneels at the beams she stands on, then looks at her nose
-    boarder("Cutter", 15.7, 38.36, N, 2, { duties: [{ x: 15.7, y: 38.36, fa: N, kind: "console", t: [60, 90] }] }),
-    boarder("Cutter", 17.66, 38.36, N, 3, { duties: [{ x: 17.66, y: 38.36, fa: N, kind: "console", t: [60, 90] }] }),
+    // two who cut up what is left of your ship's wing (`cross.cuts`), out where you see their torches from your hatch; one who kneels at the beams she stands on, then looks at her nose
+    boarder("Cutter", 19.3, 12.64, S, 2, { duties: [{ x: 19.3, y: 12.64, fa: S, kind: "console", t: [60, 90] }] }),
+    boarder("Cutter", 17.34, 12.64, S, 3, { duties: [{ x: 17.34, y: 12.64, fa: S, kind: "console", t: [60, 90] }] }),
     boarder("Rigger", 27.65, 31.5, Wd, 1, {
       duties: [
         { x: 27.65, y: 31.5, fa: Wd, kind: "rest", t: [22, 30] },

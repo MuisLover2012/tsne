@@ -2,8 +2,9 @@
 // Every open quest stands in QUEST_LOG (18b). A few times a second each one's step (the first that is not done()) is compared
 // with the furthest it has been: a quest not seen before shows a card "new", a later step "next", all steps done "done".
 // What is already behind you is never told: a load, Start over and a freshly opened page take the quests over silently (a load
-// then shows the step you are on, once). Cards wait while you talk, watch, read a caption or have a menu open, and the newest
-// card about a quest replaces an older one still waiting. The look is in css/style.css (#qcard).
+// then shows the step you are on, once). A quest whose story you only hear on the way names the step its first card comes with
+// (`told`). Cards wait while you talk, watch, read a caption or have a menu open, and the newest card about a quest replaces an
+// older one still waiting. The look is in css/style.css (#qcard).
 const QCARD = {
   every: 0.25, // seconds between looks at the log
   quiet: 0.5, // the screen must have been quiet this long before a card comes
@@ -64,9 +65,9 @@ function qcAsk(id, kind, from) {
 // look at the log: what is new, further on or finished since the last look
 function qcLook() {
   for (const q of QUEST_LOG) {
-    if (!qcHere(q)) continue;
     const k = qcAt(q),
       was = QC.seen.get(q.id);
+    if (!qcHere(q) || k < (q.told || 0)) continue;
     if (was === undefined) {
       QC.seen.set(q.id, k);
       // a level's own quests are part of the room, not news

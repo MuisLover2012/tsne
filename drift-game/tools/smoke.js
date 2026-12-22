@@ -11,7 +11,7 @@ const SHOTS = process.argv.includes("--shots");
 //   --only intro,lift   run just those sections        --list   print the section names
 //   --timing            print the elapsed seconds before each check
 //   --until "text"      stop a section right after the first check whose name contains the text (quick tries)
-const SECTIONS = ["core", "gpu", "editor", "intro", "lift", "speed", "deck", "battle", "stairs"];
+const SECTIONS = ["core", "gpu", "editor", "intro", "lift", "speed", "deck", "battle", "crossing", "stairs"];
 const argAfter = f => {
   const i = process.argv.indexOf(f);
   return i > 0 ? process.argv[i + 1] : null;
@@ -2530,11 +2530,22 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       r.once = !QC.on && !QC.queue.length;
       delete QS.orrin;
       questLog();
+      const step = INTRO.step;
+      INTRO.step = 1;
+      introQuest(true); // (a new game: no word of the job until Hob has told you of it)
+      qcRetake(false);
+      run(1);
+      r.untold = !QC.on && !QC.queue.length;
+      INTRO.step = 2;
+      run(1);
+      r.story = card("new") && [QCARD.label.story, INTRO_DATA.quest.n].every(t => QC.el.textContent.includes(t));
+      INTRO.step = step;
+      introQuest(false);
       qcRetake(false);
       return r;
     });
     check(
-      "quest cards: new, next, done, waiting out a talk, and one quiet card after a load",
+      "quest cards: new, next, done, waiting out a talk, one quiet card after a load, and your story once Hob has told you of the job",
       Object.values(qc).every(Boolean),
       qc,
     );
@@ -9310,7 +9321,7 @@ hide people
       r.well = !/end of the row/.test(stepText(trackedStep())) && /Well/.test(stepText(trackedStep()));
       INTRO.step = 3;
       introGo("dry-cell");
-      r.barToast = $("toast").style.display !== "none" && $("toast").textContent.includes("Meet the man");
+      r.bar = /Meet the man/.test(stepText(trackedStep())) && $("toast").style.display === "none"; // (the step is the card's to tell: 18yb)
       const st = personById(LEVEL.meet.who);
       sim(0.5); // (coming in from the vestibule starts his scene with the runner he turns away, 18uc: he is free once the runner goes)
       P.x = st.x - 1.2;

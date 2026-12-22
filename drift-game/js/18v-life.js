@@ -131,7 +131,7 @@ function lifePart(L, name, at = TIME) {
     part = find(name);
   if (g && !L.part && Math.abs(L.t - g.t0) >= 0.01) return;
   if (now && now.then && !now.then.includes(name)) L.next = { part: find(now.then[0]), at, after: { part, at } };
-  else if (part || L.part) L.next = { part, at };
+  else L.next = part || L.part ? { part, at } : null; // (over before its first part began: that one is called off)
 }
 // a frame of a part: its clock runs to its end and waits there; then the next one starts, or it is back at the gate. True when it jumped
 function partTick(L, dt) {

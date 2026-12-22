@@ -1214,6 +1214,9 @@ body.cut #playtest { display: none !important; }
 /* the intro's first-time hint (voices are captions: 09b) */
 .introNote { position: fixed; left: 50%; transform: translateX(-50%); z-index: 30; max-width: 640px; text-align: center; pointer-events: none; display: none; font: 400 15px/1.4 var(--uSans); color: var(--uInk); background: var(--uBg); border: 1px solid var(--uLine); padding: 9px 18px; text-shadow: none; }
 .introNote.hint { bottom: 14%; border-radius: 999px; color: var(--uDim); }
+body:has(#introhint[style*="block"]) #cap { bottom: calc(14% + 52px * var(--tS)); } /* (a voice stands over the hint, never behind it) */
+body:not(.flying):has(#cap[style*="block"]) #prompt { bottom: calc(108px + 88px * var(--tS)); } /* (and what E does stands over the voice) */
+body #prompt { transition: bottom 0.18s ease-out; }
 body:has(#menu[style*="flex"]) .introNote { display: none !important; }
 
 /* ===== text you can read (16b-text): every line of text over the game sits on a small pane of liquid glass (a dark,

@@ -20,6 +20,7 @@ function introQuest(on) {
     n: Q.n,
     main: true,
     d: Q.d,
+    told: Q.told,
     steps: [
       { t: Q.steps[0], done: () => INTRO.step >= 2, where: () => introSpot("door") },
       { t: Q.steps[1], done: () => INTRO.dressed, where: () => introSpot("closet") },
@@ -92,8 +93,6 @@ function introGo(id) {
   Object.assign(S, keep);
   if (INTRO.on) {
     $("toast").style.display = "none"; // not the room's setup name ("The Dry Cell."): the intro names places in its own words
-    if (INTRO.say) toast(INTRO.say, 3.5);
-    INTRO.say = null;
     S.armed = false; // you are only going for a drink: no level change of the intro puts a gun in your hands
     P.gun = P.ads = 0; // and no rifle flashes up as the new room is made
   }
@@ -171,7 +170,6 @@ function introCast() {
     Object.assign(st, { talk: introMeetTalk, story: true }); // the man at the bar
     if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
     st.hidden = meetActing(); // he waits at the counter (while the scene of 18uc plays him, his body is that scene's)
-    if (INTRO.step === 5) INTRO.say = INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[questOf(GUN).at ? 4 : 3]; // shown by introGo
   }
   const hob = personById("hob");
   if (hob) {
@@ -394,10 +392,9 @@ function introKnocks(t) {
     sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
   }
 }
-// you are up and free after the knocks: the quest's first step, Hob's first call through the door, the first-time hint
+// you are up and free after the knocks: Hob's first call through the door, the first-time hint
 function introAwake() {
   INTRO.lock = null;
-  toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[0], 3);
   introCall(false);
   INTRO.hint = true;
 }
@@ -572,7 +569,6 @@ saveable(
     introFade(0);
     introQuest(INTRO.on);
     introCast(); // the room was reset before this part loaded, with the intro as it was before
-    INTRO.say = null;
     if (INTRO.on) {
       S.armed = false;
       GEAR_ST.worn.outfit = INTRO.dressed ? INTRO.outfit || INTRO_DATA.wardrobe.clothes[0] : "pyjamas";
@@ -614,7 +610,6 @@ function introDocksStart() {
   INTRO.manLv = 0;
   introDocksCast();
   if (INTRO.guide) INTRO.guide.pending = [D.go, TIME + 0.7];
-  toast(INTRO_DATA.quest.n + ": " + D.step, 3.5);
   return true;
 }
 // E on him while he walks, or once the card has shown: one line

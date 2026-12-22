@@ -14,9 +14,8 @@ const TALK_LINES = [
   ["You hear the hull groan last night?", "Every night. Don't think about it."],
   ["Who's got the long watch?", "You. Always you."],
 ];
-// (sp: how fast it goes there; a walk if left out)
 // turn a duty written in a room's setup into a task: "w:x,y" walk to a point, "talk:spot:side" meet someone there,
-// or the name of a work spot in the level's work table
+// or the name of a work spot in the level's work table (sp: how fast it goes there; a walk if left out)
 function parseDuty(d) {
   if (typeof d !== "string") return d;
   if (d.startsWith("w:")) {
@@ -82,7 +81,9 @@ function talkTick(e, d, dt) {
     const beat = Math.floor((e.talkT + (d.side ? 0 : 1.6)) / 3.2);
     if (beat !== e.beat) {
       e.beat = beat;
-      if (Math.hypot(e.x - P.x, e.y - P.y) < 15) bark(e, TALK_LINES[(beat + d.talk.length) % TALK_LINES.length][d.side], 1); // (small talk carries a room, not a deck)
+      // (level key `earshot`: how far off small talk is heard, on a place far wider than a room)
+      if (Math.hypot(e.x - P.x, e.y - P.y) < (LEVEL.earshot || 99))
+        bark(e, TALK_LINES[(beat + d.talk.length) % TALK_LINES.length][d.side], 1);
     }
     if ((e.dT -= dt) <= 0) {
       e.talkT = 0;

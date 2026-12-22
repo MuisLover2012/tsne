@@ -92,8 +92,9 @@
     [10.5, 34.5, 1.6, "b4Clamp", Math.PI],
   ];
   for (const [x, y, h] of STANDS) FH[y | 0][x | 0] = DECK + h + 1.5;
-  // what is left of her wing, laid over two beams to be cut into plates: where it lies, and its boxes
-  const TORN = [15, 37, 18, 37],
+  // what is left of her wing, laid over two beams to be cut into plates: where it lies (the first thing you see as your hatch slides open), and
+  // its boxes
+  const TORN = [16, 13, 19, 13],
     WING = [
       [-1.6, -1.42, -0.46, 0.46, 0, 0.42, 15, "plate", 1],
       [1.3, 1.48, -0.46, 0.46, 0, 0.42, 15, "plate", 1],
@@ -146,7 +147,7 @@
   for (const [x, y, z] of AMBUSH_DATA.cross.beams.at) lamp(x - 0.4, y, z, COLD, 1.6, 7, { fl: "hunt" }); // the tower's searchlights
   lamp(110.6, HER[1], 1.6, COLD, 1.5, 5.5);
   lamp(113.6, HER[1], 1.1, COLD, 1.1, 3); // inside their lock
-  lamp(HATCH[0] + 0.5, HATCH[1] + 1.2, LOCK + 1.3, RED, 0.9, 3.4); // and the emergency lamp in yours
+  lamp(HATCH[0] + 0.5, HATCH[1] + 2.6, LOCK + 1, [255, 150, 92], 3.4, 5); // and the emergency lamp on the back wall of yours
   // what she stands in and hangs from: cradles under her, clamps at her tail, hoses; the work lamps on her
   for (const [x, y, , m, fa] of STANDS) put(m, x, y, fa, -1.5); // (from the top of its cell)
   put("b4Hose", 30.5, 34.4, 0.4);
@@ -157,7 +158,7 @@
   };
   flood(37.2, 24.2, 2.7);
   flood(37.2, 36.8, -2.7);
-  flood(21.5, 40.6, N);
+  flood(25.4, 15.2, 2.9);
   flood(9.5, 22.4, 0.9);
   // the leaf of their airlock: a thick plate with ribs and a small dark pane; and the wheel on its housing that you wind it open by
   const LEAF = [
@@ -205,6 +206,7 @@
       ],
     },
     life: "their-deck",
+    earshot: 15,
     floorh: FH,
     leap: DECK,
     yardFloor: [...[...CARGO, ...ROWS].map(b => b.slice(0, 4)), ...STANDS.map(([x, y]) => [x | 0, y | 0, x | 0, y | 0]), TORN],
@@ -223,8 +225,8 @@
       models: [
         { ship: "spacer", keep: inside, at: [X(0), HER[1], Z(0) - 0.02], yaw: Math.PI, scale: U, room: true },
         { kit: "cargo", a: { blocks: [...CARGO, ...ROWS], base: DECK, h: BOX }, at: [0, 0, 0], room: true },
-        { near: "runner", less: "hatch", at: [HER[0], HER[1], Z(REST[2])], room: true },
-        { near: "runner", only: "hatch", at: [HER[0], HER[1], Z(REST[2])], room: true, move: { key: "hatch", by: [0, 0.2, 0], then: [-1.04, 0, 0] } }, // prettier-ignore
+        { near: "runner", less: "hatch", at: [HER[0], HER[1], Z(REST[2])], room: true, torn: true },
+        { near: "runner", only: "hatch", at: [HER[0], HER[1], Z(REST[2])], room: true, torn: true, move: { key: "hatch", by: [0, 0.2, 0], then: [-1.04, 0, 0] } }, // prettier-ignore
         // the tower's front, round their airlock
         { kit: "towerfront", a: { half: 33.75, high: Z(11) - DECK, slit: [24, 27.75], w: 26.25, door: [0.5, 1.25, 2.6] }, at: [FACE, HER[1], DECK], room: true }, // prettier-ignore
         {
@@ -235,7 +237,7 @@
         }, // its leaf goes up into the wall
         { boxes: WHEEL, at: WH.at, room: true },
         ...STANDS.map(([x, y, h]) => ({ boxes: crib(h), at: [x, y, DECK], room: true })),
-        { boxes: WING, at: [17, 37.5, DECK], room: true },
+        { boxes: WING, at: [18, 13.5, DECK], yaw: Math.PI, room: true },
       ],
       lamps: [],
       key: KEY,

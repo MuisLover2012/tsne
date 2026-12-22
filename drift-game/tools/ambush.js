@@ -342,7 +342,7 @@ const SHOTS = process.argv.includes("--shots");
         window.stripped &&
         GEAR_ST.own.includes(AMBUSH_DATA.kit.suit) &&
         itemCat("suit").items()[0].id === AMBUSH_DATA.kit.suit &&
-        trackedStep().t === AMBUSH_DATA.quest.steps.cross,
+        trackedStep().t === AMBUSH_DATA.quest.steps.out,
     ),
     await ev(() => [window.suitItem, GEAR_ST.own, trackedStep().t]),
   );

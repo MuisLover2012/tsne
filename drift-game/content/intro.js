@@ -1,10 +1,12 @@
 // ===== The playable intro: its words, numbers and the hand-over scene (js/18u-intro.js plays it) =====
 // Where things are lives in the levels (content/levels/berth-row.js: `intro`, `lift`, `life`). Plain data and one scene script.
 const INTRO_DATA = {
-  // the quest in the log, and the three steps the compass marks one after another
+  // the quest in the log, and the steps the compass marks one after another (`told`: its card comes with this step, once Hob
+  // has told you of the job)
   quest: {
     id: "job",
     n: "A job, maybe",
+    told: 1,
     d: "You owe Hob the rent again. He says he has found you work instead: a man is waiting at the bar. Get dressed, take the lift at the end of the row down to the Well, and find the Dry Cell.",
     steps: [
       "Answer the door (it's Hob, about the rent)",

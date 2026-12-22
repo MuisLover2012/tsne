@@ -1376,7 +1376,8 @@ Kesh's table in the Dry Cell.
 
 **Quest cards** (`js/18yb-questcard.js`). Nothing stops you and nothing covers the middle of the screen: bare type upper left
 beside a thin line that draws itself. It reads `QUEST_LOG`, so every quest works the same way, story or side job:
-- **New**: a quest that was not there: its name, its line, the first step (6 s). The story's says "Your story".
+- **New**: a quest that was not there: its name, its line, the first step (6 s). The story's says "Your story", and comes when
+  you hear of it: the first quest's card stands once Hob has told you of the job (`told: 1`, the step its first card comes with).
 - **Next step**: the old step is struck through and lifts away, the new one comes up into its place (4 s).
 - **Done**: the name and how it ended (6 s).
 - **Where you were**: once after loading a save, the step you are on.

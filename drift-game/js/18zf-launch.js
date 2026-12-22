@@ -443,6 +443,8 @@ function lauEnd() {
     el = $("cutTitle"),
     t0 = TIME;
   sfx("hiss", 0.6);
+  el.style.display = "none";
+  el.innerHTML = `<div><h1>${lauD().card}</h1></div>`;
   LAU.end = () => {
     const t = TIME - t0,
       home = T.light + T.black + T.card;
@@ -454,7 +456,6 @@ function lauEnd() {
     }
     if (t < home) {
       const u = t - T.light - T.black;
-      if (!el.innerHTML.includes("<h1>")) el.innerHTML = `<div><h1>${lauD().card}</h1></div>`;
       el.style.display = "flex";
       el.style.opacity = clamp(Math.min(u / 0.8, (T.card - u) / 0.7), 0, 1).toFixed(2);
       if (AMBU.ended || u < 1) return;
