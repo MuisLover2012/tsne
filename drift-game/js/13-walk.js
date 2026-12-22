@@ -846,9 +846,7 @@ function drawViewmodel(ca) {
     else gun = handsDraw({ x: gx, y: gy, z: oz, a: ga, tilt, d: fw }, act);
     FHV = keepFH;
     fxUnder(); // smoke and sparks out in the room stay behind your gun
-    if (GLOSS > 0)
-      for (let y = Math.max(0, FB_BOX[1]); y <= FB_BOX[3]; y++)
-        for (let x = FB_BOX[0], i = y * W + x; x <= FB_BOX[2]; x++, i++) if (ZBUF[i] > 0) REFA[i] = 0;
+    heldOver();
     const mc = Math.cos(th),
       ms = Math.sin(th),
       mf = ((GUNM.muzF ?? 31) + 8) * GUNM.s, // the flash sits a little beyond the muzzle
