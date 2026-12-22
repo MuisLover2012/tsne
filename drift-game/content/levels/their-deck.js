@@ -5,15 +5,16 @@
 // east is the way to the tower. All that stands on it is the yard's (js/13v-yard.js); the deck itself is floor one cell up.
 //
 // Plan (118 x 61): L your lock (3.6 up in the runner's side; her nose at x 34), = the middle way between yellow lines, a letter: containers
-// (how many high), T the tower with their airlock at (112, 30)
+// (how many high), W the two walls, G the cage gate in the first, B the barricade in the gap of the second, X the piece of it a ship breaks out, > a way
+// through a container (the first up on another one), T the tower with their airlock at (112, 30)
 //
 //   ###################################################################################   y 0..3: rows of containers along both sides
-//        .        6666666666666     11    2     22     555555555555      1          .  T
-//      ----       6666666666666   11    1    11   2    555555555555   11   1         .  T
-//     | L  |>==========================================================================[T   y 26..34: the middle way
-//      ----        11   2   1   2    22   77777777777777777   11  2    1    22       .  T
-//        .         11 2     1     2  1    77777777777777777  1    22       1         .  T
-//   ###################################################################################
+//        .        6666666666666    WWWW    2                WWWWWWWW       .  T
+//      ----       6666666666666    WWWW         11    11    XXX      2     .  T
+//     | L  |>======================GGGG=====================BBB============[T   y 26..34: the middle way
+//      ----        11   2   1      WWWW 1 77777777777777    WWW            .  T
+//        .         11 2     1     >>>>>   77777777777777    >>>     2      .  T
+//   ##########################-WWWW-########################WWW######################
 (() => {
   const W = 118,
     H = 61,
@@ -30,57 +31,76 @@
     S = Math.PI / 2,
     Wd = Math.PI,
     N = -Math.PI / 2;
-  // [x0, y0, x1, y1, how many high]. The three big ones stand where the model has them
+  // [x0, y0, x1, y1, how many high]. Three big ones stand where the model has them (the third is a part of wall two)
   const CARGO = [
     [37, 4, 48, 19, 6],
     [63, 38, 77, 52, 7],
-    [82, 4, 92, 15, 5],
     // the north side
-    [49, 14, 50, 18, 3],
-    [51, 15, 52, 18, 1],
-    [52, 6, 56, 7, 1],
-    [54, 11, 58, 12, 2],
-    [56, 17, 60, 18, 1],
-    [62, 6, 63, 10, 2],
-    [62, 14, 63, 18, 1],
-    [66, 12, 70, 13, 1],
-    [67, 5, 71, 6, 2],
-    [66, 20, 70, 21, 1],
-    [74, 8, 75, 12, 1],
-    [79, 12, 80, 15, 1], // (one high, and none further on: here a ship comes down and slides over the middle way)
-    [88, 18, 89, 20, 1],
+    [49, 14, 49, 18, 2],
+    [61, 5, 62, 9, 2],
+    [64, 21, 65, 24, 1],
+    [70, 21, 73, 22, 1],
     [94, 5, 98, 6, 1],
+    [96, 9, 97, 13, 2],
     [105, 21, 106, 24, 1],
     // the south side
     [38, 38, 42, 39, 1],
     [38, 44, 39, 48, 2],
     [43, 50, 47, 51, 1],
-    [46, 40, 47, 44, 1],
-    [50, 37, 54, 38, 2],
-    [51, 45, 52, 49, 1],
-    [55, 42, 59, 43, 1],
-    [56, 50, 60, 51, 2],
-    [60, 45, 61, 48, 3],
-    [80, 38, 84, 39, 1],
-    [80, 44, 81, 48, 2],
-    [84, 50, 88, 51, 1],
-    [87, 38, 88, 42, 1],
-    [86, 45, 90, 46, 2],
+    [46, 40, 47, 43, 1],
+    [60, 42, 60, 46, 1],
+    [59, 53, 60, 55, 2],
+    [61, 35, 62, 38, 1],
+    [80, 50, 81, 53, 2],
     [93, 38, 94, 41, 1],
+    [94, 47, 98, 48, 2],
     [105, 38, 106, 41, 1],
+    // over the middle way before wall two: something to get behind
+    [71, 32, 72, 33, 1],
+    [77, 27, 77, 29, 1],
   ];
+  // the two walls, side to side, too high to leap onto: [x0, y0, x1, y1, how many high, how high its foot is over the deck]. What is left open in them
+  // is said in AMBUSH_DATA.walls (js/18zea-walls.js): the gate and the way through a container on top of another; the barricade, the piece a ship
+  // breaks out (`breach`), and a container on fire
+  const WALLS = [
+    [53, 4, 57, 9, 5],
+    [52, 10, 57, 17, 7],
+    [53, 18, 57, 23, 6],
+    [52, 24, 57, 28, 9],
+    [52, 32, 57, 36, 8],
+    [53, 37, 57, 43, 7],
+    [53, 44, 57, 44, 1], // (you go along on top of this one, inside the next)
+    [53, 44, 57, 44, 4, 2.6],
+    [53, 45, 57, 50, 6],
+    [52, 51, 57, 56, 8],
+    [51, 44, 52, 44, 1], // the step up to it
+    [84, 4, 92, 8, 6],
+    [84, 9, 88, 9, 6],
+    [84, 25, 88, 26, 8],
+    [84, 34, 88, 38, 7],
+    [84, 39, 88, 44, 6],
+    [84, 45, 88, 45, 4, 1.4],
+    [84, 46, 88, 51, 7],
+    [84, 52, 88, 56, 6],
+  ];
+  const { gate: GATE, breach: BREACH, hold: HOLD, crawl: CRAWL, burning: BURN } = AMBUSH_DATA.walls;
   // the rows along both sides: nobody gets past them
   const ROWS = [];
   for (let x = 2, i = 0; x < 112; x += 8, i++) {
-    const n = [4, 5, 4, 3, 5, 4, 6, 4, 5, 3, 4, 5, 4, 4][i % 14];
+    const n = [4, 5, 4, 3, 5, 4, 3, 3, 4, 3, 4, 5, 4, 4][i % 14]; // (a ship comes down over the low ones)
     ROWS.push(
       [x, 0, Math.min(x + 7, 111), 3, n],
       [x, 57, Math.min(x + 7, 111), 60, [5, 4, 4, 6, 3, 4, 5, 4, 4, 5, 4, 3, 5, 4][i % 14]],
     );
   }
   const FH = Array.from({ length: H }, () => Array(W).fill(DECK));
-  for (const [x0, y0, x1, y1, n] of CARGO)
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) FH[y][x] = DECK + n * BOX;
+  const raise = ([x0, y0, x1, y1], h) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) FH[y][x] = DECK + h;
+  };
+  for (const b of CARGO) raise(b, b[4] * BOX);
+  for (const b of WALLS) if (!b[5]) raise(b, b[4] * BOX);
+  raise(GATE.cells, GATE.high);
+  for (const [r, h] of HOLD.stands) raise(r, h);
   for (let y = 0; y < 3; y++) FH[HATCH[1] + y][HATCH[0]] = LOCK;
   // what holds her up: [the middle of its cell, how high its stack of beams, the fitting on top of that, which way]
   const STANDS = [
@@ -140,7 +160,15 @@
     put("hullLamp", x, y);
     lamp(x, y, 1.36, AMBER, 1.35, 6.6, { fl: "deck", seed: x - 37 });
   };
-  for (let x = 39; x < 108; x += 11) (post(x, 25.4), post(x + 5.5, 35.6));
+  const inWall = x => (x > 51 && x < 59) || (x > 83 && x < 90);
+  for (let x = 39; x < 108; x += 11) for (const [u, y] of [[x, 25.4], [x + 5.5, 35.6]]) if (!inWall(u)) post(u, y); // prettier-ignore
+  // the gate: a warm lamp on each tower, so that you see from far off who stands there; a cold one behind it. The way through on its south flank is
+  // dark but for one small lamp inside; by wall two a lamp for whoever loads there
+  lamp(50.6, 28.2, 2.6, AMBER, 2.1, 5.2, { fl: "deck", seed: 12 });
+  lamp(50.6, 32.8, 2.6, AMBER, 2.1, 5.2, { fl: "deck", seed: 12 });
+  lamp(59.4, 30.5, 3, COLD, 1.3, 6, { fl: "deck", seed: 20 });
+  lamp(55.4, 44.5, 2.1, AMBER, 0.9, 2.6);
+  lamp(91, 34.6, 2.4, AMBER, 1.5, 5, { fl: "deck", seed: 55 });
   // the red of the bridge falls on the deck before it; the airlock's own lamp; two work lamps on your ship
   lamp(107.5, HER[1], 23, RED, 0.75, 15);
   lamp(100, HER[1], 20, RED, 0.45, 20);
@@ -278,7 +306,7 @@
     earshot: 15,
     floorh: FH,
     leap: DECK,
-    yardFloor: [...[...CARGO, ...ROWS].map(b => b.slice(0, 4)), ...STANDS.map(([x, y]) => [x | 0, y | 0, x | 0, y | 0]), TORN],
+    yardFloor: [...[...CARGO, ...ROWS, ...WALLS.filter(b => !b[5])].map(b => b.slice(0, 4)), GATE.cells, ...HOLD.stands.map(s => s[0]), ...STANDS.map(([x, y]) => [x | 0, y | 0, x | 0, y | 0]), TORN],
     shell: true,
     hull: {
       at: HER,
@@ -286,7 +314,12 @@
       big: AMBUSH_DATA.flight.big,
       concord: FAR,
       pull: [3, 4.15],
-      roofs: [[9, 24.6, 33.5, 36.4, DECK + 2.7]],
+      roofs: [
+        [9, 24.6, 33.5, 36.4, DECK + 2.7],
+        [...CRAWL.r, DECK + CRAWL.roof],
+        [...BURN.r, DECK + BURN.roof],
+        [GATE.cells[0], GATE.cells[1], GATE.cells[2] + 1, GATE.cells[3] + 1, DECK + GATE.high - 0.1],
+      ],
     },
     props,
     lamps,
@@ -294,6 +327,14 @@
       models: [
         { ship: "spacer", keep: inside, at: [X(0), HER[1], Z(0) - 0.02], yaw: Math.PI, scale: U, room: true },
         { kit: "cargo", a: { blocks: [...CARGO, ...ROWS], base: DECK, h: BOX }, at: [0, 0, 0], room: true },
+        { kit: "cargo", a: { blocks: WALLS.map(b => [...b.slice(0, 5), b[5] || 0]), base: DECK, h: BOX }, at: [0, 0, 0], room: true },
+        { kit: "cargo", a: { blocks: BREACH.blocks, base: DECK, h: BOX }, at: [0, 0, 0], room: true, move: { key: "breach", by: [0, 0, -40], then: [0, 0, -40] } }, // prettier-ignore
+        { kit: "gatehouse", a: GATE, at: [GATE.cells[0], GATE.cells[1], DECK], room: true },
+        { kit: "cagegate", a: GATE, at: [GATE.cells[0], GATE.cells[1], DECK], room: true, move: { key: "gate", by: [0, 0, 0.06], then: [0, 0, GATE.high - 0.35] } }, // prettier-ignore
+        { boxes: WHEEL, at: GATE.wheel.at, room: true },
+        { kit: "throughbox", a: { len: 5, high: CRAWL.roof - CRAWL.foot }, at: [53, 44, DECK + CRAWL.foot], room: true },
+        { kit: "throughbox", a: { len: 5, high: BURN.roof, burnt: true }, at: [84, 45, DECK], room: true },
+        { kit: "barricade", a: HOLD, at: [0, 0, DECK], room: true },
         { near: "runner", less: "hatch", at: [HER[0], HER[1], Z(REST[2])], room: true, torn: true },
         { near: "runner", only: "hatch", at: [HER[0], HER[1], Z(REST[2])], room: true, torn: true, move: { key: "hatch", by: [0, 0.2, 0], then: [-1.04, 0, 0] } }, // prettier-ignore
         { boxes: LEAFIN, at: [HATCH[0] + 0.5, HATCH[1] + 0.5, LOCK], room: true, live: true, gain: 1.5, move: { key: "hatch", by: [0, 0.2, 0], then: [-1.04, 0, 0] } }, // prettier-ignore

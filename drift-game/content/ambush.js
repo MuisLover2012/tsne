@@ -345,15 +345,15 @@
           [29.5, 6.5],
         ],
       },
-      late: [43, 48], // past this x they have found them, however far the two have come (the second: while somebody is talking on the radio)
+      late: [61, 66], // past this x they have found them, however far the two have come (the second: while somebody is talking on the radio)
       // what the crew says on the radio while you cross: past this x, this scene
       talk: [
         [18, "deck-talk-box"],
         [33, "deck-talk-below"],
       ],
-      // the alarm; the patrol is there after so long, or (at `least` so long after the alarm) past this x, or when you are this badly hurt; `suit`: the
+      // the alarm; the patrol is there after so long, or (at `least` so long after the alarm) past this x, or when you are this badly hurt (all of it counted from the first wall); `suit`: the
       // part of a shot that comes through the suit you wear
-      found: { alarm: 4, lamps: 11, least: 1.6, most: 52, hurt: 45, suit: 0.5 },
+      found: { alarm: 4, lamps: 11, least: 1.6, most: 66, hurt: 45, suit: 0.5 },
       // the tower's two searchlights: how long after they know, where they shine from, what they sweep over (and how far) until they are after you
       // (then round you, `feel`), how big and bright a pool, how strong the beam, and the lamp's glare when it looks at you (radius, strength)
       beams: { wait: 3, at: [[110.4, 11, 19.6], [110.4, 50, 19.6]], over: [[60, 26], [78, 35]], sway: [16, 8], feel: [2.6, 2.2], pace: [0.62, 0.81], quick: 1.5, r: 6.5, i: 3, k: 2.2, c: [210, 225, 255], glare: [[46, 0.16], [20, 0.3], [7, 0.8]], look: { soft: 2, smoke: false } }, // prettier-ignore
@@ -384,14 +384,15 @@
         hide: [
           { x: 36.2, y: 17.5, fa: 0.6 },
           { x: 43.4, y: 37.4, fa: -0.5 },
-          { x: 49.3, y: 38.6, fa: -0.4 },
-          { x: 55.4, y: 38.6, fa: 3.4 },
-          { x: 59.2, y: 19.6, fa: 0.4 },
-          { x: 65.2, y: 21.6, fa: 1.2 },
+          { x: 49.3, y: 41.6, fa: -0.4 },
+          { x: 48.4, y: 16.5, fa: 0.4 },
+          { x: 58.8, y: 21.4, fa: 0.4 },
+          { x: 59.2, y: 36.6, fa: -0.6 },
+          { x: 65.2, y: 20.4, fa: 1.2 },
           { x: 62.3, y: 45.4, fa: -1 },
           { x: 78.6, y: 39.4, fa: -1.4 },
           { x: 78.6, y: 41.6, fa: -1.2 },
-          { x: 81.4, y: 12.6, fa: 1.4 },
+          { x: 60.4, y: 7.6, fa: 1.4 },
           { x: 104.2, y: 22.6, fa: 2.4 },
           { x: 104.2, y: 39.4, fa: -2.4 },
           { x: 107.6, y: 22.4, fa: 2 },
@@ -403,18 +404,18 @@
       // it must be `wall` cells clear of it. At the shut door: how often, how steep they come up to it, from how far before you to how far past, and
       // how the boat pulls up
       strafe: { first: 0.8, every: [3.6, 5], lead: 1.58, w: 2.4, warn: 1.25, half: 9, skew: [0.38, 0.7], from: 31, wall: 7, keep: [20, 41], door: [4, 5.2], up: [0.6, 0.9], stop: [15, 0.6], climb: 2.4 }, // prettier-ignore
-      // a patrol ship comes down across the middle way: past this x (or after so long), but not before `wait`; it meets the deck `at`, slides to `rest`
+      // a patrol ship comes down over the north side and breaks through the second wall: past this x (or after so long), but not before `wait`; it meets the deck `at`, slides to `rest`
       // and turns by `turn` degrees as it does. For `quiet` seconds no run comes
-      crash: { x: 66, wait: 0.9, after: 13, quiet: 6.4, at: [73, 17], rest: [96, 30], turn: 20 },
+      crash: { x: 66, wait: 0.9, after: 13, quiet: 6.4, at: [69, 10], rest: [82, 18], turn: 17.9, slide: 2.4, way: [[190, 74, 30], [96, 48, 11], [26, 15, 2]] }, // prettier-ignore
       // one of them at its canopy, getting the pilot out (scene deck-wreck): where they `stand` in the wreck's own frame (cells ahead of its middle, cells
       // to its right) and the `frame` they pull at (ahead, right, over the deck); so near you can pull with them, for `pull` seconds, at arm's `reach`; a run
       // of fire keeps `miss` cells off you there; `heard`: how near you hear them call, and call you; the way they drag him to the airlock, and who comes to help: from where
-      wreck: { stand: [4.1, 3.87], frame: [4.1, 3.58, 0.5], give: 0.05, near: 1.9, reach: 0.4, n: "The canopy", a: "pull with them <small>(hold)</small>", pull: 3, miss: 3.4, heard: [17, 6], from: [103.4, 42.4], off: [[101.9, 41.4], [104, 42.9], [107.5, 42.7], [109.6, 38], [110.7, 32], [113.2, 30.5]] }, // prettier-ignore
+      wreck: { stand: [4.1, 3.87], frame: [4.1, 3.58, 0.5], give: 0.05, near: 1.9, reach: 0.4, n: "The canopy", a: "pull with them <small>(hold)</small>", pull: 3, miss: 3.4, heard: [17, 6], from: [83.2, 31.8], off: [[82.6, 30.4], [84.6, 32.5], [86.5, 31.5], [87.5, 29.5], [90.6, 29.6], [106, 31.4], [113.2, 30.5]] }, // prettier-ignore
       // inside, on the way to the hold: a blow through the hull every so many seconds, how loud, how much it shakes, how far the light sinks, how much
       // dust comes down and from how `high`
       inside: { every: [3.2, 6], vol: 0.45, shake: 0.09, dip: 0.38, dust: 26, high: 0.98 },
-      // where you start again if you go down: once they have found you, once the battle has begun (x, y, which way)
-      again: { found: [48.8, 35.4, 0], battle: [62, 30.5, 0] },
+      // where you start again if you go down: once they have found you, behind the first wall with the battle on, behind the second (x, y, which way)
+      again: { found: [44.4, 36.4, -0.3], battle: [62, 30.5, 0], past: [92.4, 34.4, 0] },
       // their airlock: its cell and the place before it; the crew shuts it when you are this near, or after so long; then you wind it open by hand
       door: {
         cell: [112, 30],
@@ -595,16 +596,21 @@
     // a pair that talks by the containers, one who walks the crates up and down
     boarder("Hauler", 45.2, 36.6, E, 1, { duties: ["talk:crates:0"] }),
     boarder("Hauler", 46.6, 36.6, Wd, 3, { duties: ["talk:crates:1"] }),
-    boarder("Hauler", 65, 32.6, E, 2, {
+    // at the gate in the first wall: the deck boss and two hands; one who loads crates by its dark flank; one on watch between the walls
+    boarder("Deck boss", 51.2, 30.1, Wd, 0, { heavy: true, voice: "radio", rank: 0.8, temper: "steady", duties: [{ x: 51.2, y: 30.1, fa: Wd, kind: "post", t: [60, 90] }] }), // prettier-ignore
+    boarder("Gate hand", 51.3, 28.3, Wd, 1, { duties: [{ x: 51.3, y: 28.3, fa: 2.7, kind: "post", t: [60, 90] }] }),
+    boarder("Gate hand", 50.7, 32.2, Wd, 3, { duties: [{ x: 50.7, y: 32.2, fa: 3.5, kind: "watch", t: [60, 90] }] }),
+    boarder("Loader", 47.4, 41.7, E, 3, {
       duties: [
-        { x: 79, y: 34.6, fa: S, kind: "inspect", t: [8, 11] },
-        { x: 65, y: 32.6, fa: N, kind: "inspect", t: [6, 9] },
+        { x: 48.4, y: 41.9, fa: Wd, kind: "inspect", t: [8, 10] },
+        { x: 48.2, y: 47.6, fa: S, kind: "inspect", t: [7, 9] },
       ],
     }),
-    // on watch: one on top of a container, one on the north side, one at the tower's foot by the airlock
-    boarder("Lookout", 58, 17.9, S, 0, { duties: [{ x: 58, y: 17.9, fa: S, kind: "watch", t: [60, 90] }] }),
-    boarder("Watch", 92, 16.5, Wd, 2, { patrol: [[92, 16.5], [71, 15.5], [86, 24.5]] }), // prettier-ignore
-    boarder("Watch", 98, 40.5, Wd, 1, { patrol: [[98, 40.5], [78.8, 42.4], [90, 36.5]] }), // prettier-ignore
+    boarder("Lookout", 72, 22.9, S, 0, { duties: [{ x: 72, y: 22.9, fa: S, kind: "watch", t: [60, 90] }] }),
+    // stacking crates behind the second wall: they man its barricade when the patrol comes (the posts: content/walls.js)
+    ...[[91.5, 29, 0], [92.4, 32.6, 1], [94.5, 30, 2], [91.2, 26.4, 3], [95, 34, 1]].map(([x, y, look], i) =>
+      boarder("Barricade", x, y, Wd, look, { holds: true, carry: i === 1 ? [["stim", 1]] : [], duties: [{ x, y, fa: (i * 2.4) % 6, kind: "inspect", t: [60, 90] }] }), // prettier-ignore
+    ),
     boarder("Heavy", 108.4, 27.6, Wd, 3, { heavy: true, temper: "steady", duties: [{ x: 108.4, y: 27.6, fa: Wd, kind: "post", t: [60, 90] }] }), // prettier-ignore
   ];
 

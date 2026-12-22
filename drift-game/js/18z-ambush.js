@@ -7,7 +7,7 @@
 // 2 aboard your dead runner, on your feet again: take your sidearm from the footlocker, clear the boarders left aboard
 // 3 out of her lock and over their open deck on foot, to the airlock in the tower (18ze)
 // 4 aboard their ship (the demo deck's hull), past their crew to the hold and the choice that ends it (18zb). Words, places, fights: content/ambush.js.
-// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|cross|battle|deck|hold|launch one part.
+// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|cross|gate|battle|barricade|deck|hold|launch one part.
 const AMBU = {
   stage: 0,
   gun: false,
@@ -380,7 +380,7 @@ saveable(
     if (AMBU.fate && !AMBU.ended) launchBack(d.launch); // saved on the way to the launch or in it: from the start of that part (18zf)
   },
 );
-// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), battle (halfway
+// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), gate (before its first wall), battle (halfway
 // over it), deck (their ship inside), hold, launch, to try one part on its own
 function ambushTry(part) {
   if (!part) return ambushStart();
@@ -400,6 +400,7 @@ function ambushTry(part) {
   S.armed = true;
   suitUp();
   if (part === "cross" || part === "battle") return crossStart(part === "battle" ? part : "");
+  if (part === "gate" || part === "barricade") return wallsTry(part);
   ambEnterDeck();
   if (part === "hold" || part === "launch") launchTry(part);
 }

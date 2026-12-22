@@ -719,7 +719,7 @@ function stackStand() {
     for (let x = x0; x <= x1; x++) {
       const i = y * MW + x;
       G.under.push([i, CUR.fh[i], CUR.yfloor[i]]);
-      CUR.fh[i] = DECK_BATTLE.deck + (y < (y0 + y1) / 2 ? 3.6 : 2.4);
+      CUR.fh[i] = DECK_BATTLE.deck + K.high;
       CUR.yfloor[i] = 1;
     }
   groundNav(G.under.map(u => u[0]));
