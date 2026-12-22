@@ -255,7 +255,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
       [0.66, 0.66],
       [0.82, 0.45],
     ])
-      put(x + 0.04, x + 1.5, cy + j * u * r - 0.05, cy + j * u * r + 0.05, cz + k * v * r - 0.05, cz + k * v * r + 0.05, 13); // prettier-ignore
+      put(x + 0.04, x + 1.85, cy + j * u * r - 0.05, cy + j * u * r + 0.05, cz + k * v * r - 0.05, cz + k * v * r + 0.05, 13); // prettier-ignore
   };
   // two struts from a drive's lip, on the slant, back up to the hull behind it
   const rods = (x, cy, cz, r) => {
