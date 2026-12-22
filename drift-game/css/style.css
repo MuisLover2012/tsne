@@ -1216,6 +1216,7 @@ body.cut #playtest { display: none !important; }
 .introNote.hint { bottom: 14%; border-radius: 999px; color: var(--uDim); }
 body:has(#introhint[style*="block"]) #cap { bottom: calc(14% + 52px * var(--tS)); } /* (a voice stands over the hint, never behind it) */
 body:not(.flying):has(#cap[style*="block"]) #prompt { bottom: calc(108px + 88px * var(--tS)); } /* (and what E does stands over the voice) */
+body:has(#introhint[style*="block"]):has(#cap[style*="block"]) #prompt { bottom: calc(14% + 140px * var(--tS)); } /* (hint, voice and prompt at once: one above the other) */
 body #prompt { transition: bottom 0.18s ease-out; }
 body:has(#menu[style*="flex"]) .introNote { display: none !important; }
 

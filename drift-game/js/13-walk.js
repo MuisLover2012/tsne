@@ -99,7 +99,7 @@ function goHostile(msg, at = [P.x, P.y]) {
     e.cd = Math.max(e.cd, 0.4 + Math.random() * 0.6);
   }
   ALERT = { x: at[0], y: at[1], vx: 0, vy: 0, t: TIME };
-  toast(msg || "Alarm! They all know you're here.", 2);
+  coach(msg || "Alarm! They all know you're here.", 2);
 }
 // H draws or holsters the pistol
 function toggleGun() {

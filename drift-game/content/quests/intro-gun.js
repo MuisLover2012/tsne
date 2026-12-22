@@ -40,7 +40,7 @@
     id: "gun",
     n: "A sidearm for the drive",
     d: "The man at the Dry Cell has a run for you: a ship, a crate, three lanes. He won't take an unarmed runner. The pawn counter by the bar has an old sidearm on a hook, and the Well has other sellers.",
-    steps: [["Get a sidearm (the pawn counter in the Well)", mark]],
+    steps: [["Get a sidearm (the pawn counter in the Well)", mark, "well"]],
     outs: {
       buy: "You bought the pawn counter's old sidearm for ten cells.",
       haggle: "You talked the pawn keeper down to eight cells for the old sidearm.",

@@ -304,6 +304,7 @@ function ambTick(dt) {
     toast(AMBUSH_DATA.ship.clear, 5);
   } else if (AMBU.stage === 4 && LEVEL.id === AMBUSH_DATA.deck.level) {
     AMBU.stage = 5;
+    if (HOSTILE) alarmOff(); // nobody left to hunt you: the shut door opens to your hand from now on (18zb)
     toast(AMBUSH_DATA.deck.clear, 4);
   }
 }

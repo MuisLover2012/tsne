@@ -31,11 +31,14 @@ function introQuest(on) {
       },
       {
         t: Q.steps[3],
+        at: INTRO_DATA.meet.level,
         done: () => !!questOf(GUN).at,
         where: () => (INTRO.step === 5 && !questOf(GUN).at && LEVEL.meet ? personSpot(LEVEL.meet.who) : null),
       },
       {
         t: Q.steps[4],
+        at: INTRO_DATA.meet.level,
+        by: GUN, // until you have one, the compass shows the way to it
         done: () => INTRO.met,
         where: () => (INTRO.step === 5 && questOf(GUN).out && LEVEL.meet ? personSpot(LEVEL.meet.who) : null),
       },
@@ -322,7 +325,7 @@ on("lifedone", d => {
     else D.hold = 0; // shut: it does not open until you are dressed
   }
   for (const id of INTRO_DATA.after) lifeStart(id); // Hob goes on to the next late payer; someone pounds on a door
-  toast(INTRO_DATA.steps[INTRO.dressed ? "bar" : "dress"], 4.5);
+  if (!INTRO.dressed) toast(INTRO_DATA.steps.dress, 4.5); // (on to the bar: the quest card says so)
 });
 // your own locker: the one of the level's `closetProp` nearest its `closet` spot
 function introLocker() {
@@ -430,7 +433,6 @@ function introLock(dt) {
       INTRO.lock = null;
       introFade(0);
       if (INTRO.step < 3 && INTRO.step >= 2) INTRO.step = 3;
-      toast(INTRO_DATA.steps.bar, 4.5);
     }
   } else if (INTRO.lock === "card") {
     const M = INTRO.card, // { card, time }: the bar's `meet`, or the dock's end (introDocksTick)

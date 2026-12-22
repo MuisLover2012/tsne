@@ -6,6 +6,11 @@ function toast(t, d = 3) {
   $("toast").style.display = "block";
   toastT = d;
 }
+// the trainer's word on what the guards are up to: only on a level that teaches (`coach: true`, the training deck). In the story
+// you have it from the guards themselves
+function coach(t, d) {
+  if (LEVEL.coach) toast(t, d);
+}
 // flash the screen red when you are hit
 function hurtFlash() {
   $("hit").style.opacity = 0.35;

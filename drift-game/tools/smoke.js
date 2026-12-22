@@ -8454,7 +8454,7 @@ hide people
       const W = R.gun;
       fresh();
       introHalt();
-      Object.assign(INTRO, { on: true, step: 3, met: false });
+      Object.assign(INTRO, { on: true, step: 3, met: false, dressed: true });
       introQuest(true);
       introGo("dry-cell");
       const st = personById("stranger");
@@ -8474,6 +8474,13 @@ hide people
       W.quest = questOf("gun").at === 1 && QUEST_LOG.some(q => q.side && q.n === "A sidearm for the drive");
       W.mainStep = stepText(trackedStep()).includes("sidearm") && !INTRO.met;
       W.waits = /sidearm/.test(introMeetTalk(st, "hello").text) && !INTRO.met;
+      // meanwhile the compass leads there: out of the bar, down the lift from the row, to the shop's door in the Well
+      const ledTo = (x, y) => compassPoints().some(p => p.kind === "quest" && Math.hypot(p.x - x, p.y - y) < 0.1);
+      W.wayOut = ledTo(LEVEL.exits[0].x, LEVEL.exits[0].y);
+      introGo("berth-row");
+      W.wayDown = ledTo(...LEVEL.lift.at);
+      introGo("well");
+      W.wayShop = ledTo(10.5, 3);
       // the pawn counter: no gun at eight cells without Nerve, buy at ten
       S.cr = 9;
       W.short = /Come back/.test(talk("well-pawn", ["Ten cells. Here."]).pop()) && !questOf("gun").out && S.cr === 9;
@@ -8482,9 +8489,13 @@ hide people
       S.cr = 12;
       talk("well-pawn", ["Ten cells. Here."]);
       W.buy = questOf("gun").out === "buy" && S.cr === 2 && !S.armed;
+      W.wayBack = ledTo(LEVEL.exits[0].x, LEVEL.exits[0].y); // ...and with it, back to him
+      introGo("dry-cell");
+      W.wayHim = ledTo(personById("stranger").x, personById("stranger").y);
       // back at the bar: his comment, then the walk to the docks starts
       W.comment = /^The pawn counter's old one/.test(introMeetTalk(st, introMeetTalk(st, "hello").opts[0][1]()).text);
       introMeetTalk(st, "gun").opts[0][1]();
+      if (INTRO.docks !== 1) sim(4); // (he takes the package under his cloak first)
       W.docks = INTRO.met && INTRO.docks === 1;
       // the other ways: haggle with Nerve (eight), a warden's piece (four, and the man knows)
       introHalt();
@@ -8705,7 +8716,7 @@ hide people
     for (const [k, what] of [
       [
         "gun",
-        "the man waits at the counter and asks for a sidearm (quest), the pawn counter sells it at ten (or eight with Nerve), a warden's piece costs four, he comments, then the walk to the docks starts",
+        "the man waits at the counter and asks for a sidearm (quest; the compass leads to the pawn counter from anywhere, then back to him), the pawn counter sells it at ten (or eight with Nerve), a warden's piece costs four, he comments, then the walk to the docks starts",
       ],
       [
         "deals",

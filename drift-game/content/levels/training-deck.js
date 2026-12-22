@@ -173,6 +173,7 @@
   addLevel({
     id: "training",
     name: "Training room",
+    coach: true, // it teaches: messages say what the guards are up to (09-ui coach)
     // size in cells; rects are the open floor [x0, y0, x1, y1], then doors and pillars as [x, y] cells
     w: 46,
     h: 32,

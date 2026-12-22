@@ -62,7 +62,7 @@ function alarmOff() {
       },
     );
   if (live[0]) bark(live[0], "All units, stand down. Stay sharp: they're still in here somewhere.", 1);
-  toast("The alarm is over. They're wary, guns out, for a while yet.", 2.4);
+  if (live[0]) coach("The alarm is over. They're wary, guns out, for a while yet.", 2.4);
 }
 // guns away again once the wary spell after an alarm is over (unless their net is on a body alert)
 function warySettle() {
@@ -98,7 +98,7 @@ function netAlert(e, body) {
     o.searchT = 2 + Math.random() * 4;
   }
   RADIO.q.push({ t: 1.4, f: () => !e.dead && bark(e, "All units: " + body.name + "'s down. Weapons out. Sweep the area.", 1) });
-  toast("Body found. Every guard on their net is on alert, guns out, until the body is gone and a day has passed.", 3.2);
+  coach("Body found. Every guard on their net is on alert, guns out, until the body is gone and a day has passed.", 3.2);
   emit("netalert", { net, body });
 }
 // once a frame: the clock runs; alerted nets sweep, send someone for the body, and stand down in time
@@ -152,7 +152,7 @@ function standDown(net) {
   const live = netGuards(net);
   for (const o of live) o.drawn = o.wary = false;
   if (live[0]) bark(live[0], "All units, stand down. Back to normal rotation.", 1);
-  toast("The guards stand down. It's been a day.", 2.4);
+  coach("The guards stand down. It's been a day.", 2.4);
 }
 // a guard carrying off a body: walk over, kneel and bag it, then it's gone. True while it's busy
 function collectTick(e, dt) {
