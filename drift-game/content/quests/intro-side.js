@@ -278,9 +278,9 @@
       called: "You called the card under Kesh's wrist. He paid you two to sit somewhere else.",
     },
   });
-  // the hand is played out at the table (content/life/side-cards.js): the stake goes in as your hands lay it, the job ends by what you
+  // the hand is played out at the table (content/life/side-cards.js): your two go in as your hands lay them (he puts four on them), the job ends by what you
   // pressed E on, and cells won change hands as you take them
-  const won = out => () => (questCells(4, "off Kesh"), end("cards", out)),
+  const won = (out, n) => () => (questCells(n, "off Kesh"), end("cards", out)),
     lost = () => Q("cards").out || end("cards", "lost"),
     CARDS = { from: ["kesh", "keshafter"] };
   addDeal("cards", { ...CARDS, gates: { "give-pot": () => questCells(-2, "Kesh's table") }, rest: lost });
@@ -288,7 +288,7 @@
     ...CARDS,
     asks: {
       loop: [
-        { t: "Turn your card", at: [10.545, 7.01, 0.35], hands: "turn", on: () => dealPlay("cardslost") },
+        { t: "Turn your card", at: [10.56, 7.015, 0.35], hands: "turn", on: () => dealPlay("cardslost") },
         {
           t: "Take the top one instead",
           at: [10.71, 7.165, 0.36],
@@ -302,8 +302,8 @@
     rest: lost,
   });
   addDeal("cardslost", { ...CARDS, gates: { taken: lost } });
-  addDeal("cardscheat", { ...CARDS, gates: { "take-four": won("cheat") } });
-  addDeal("cardscalled", { ...CARDS, gates: { "take-four": won("called") } });
+  addDeal("cardscheat", { ...CARDS, gates: { "take-six": won("cheat", 6) } });
+  addDeal("cardscalled", { ...CARDS, gates: { "take-four": won("called", 4) } });
   addDeal("cardsgone", { ...CARDS, gates: { taken: lost } });
   on("cardsturn", () => DEAL.id === "cards" && dealPlay("cardsturn"));
   on("cardsroom", () => ["keep", "smoker"].forEach(id => lifeOf(id) && lifePart(lifeOf(id), "cardsee")));
