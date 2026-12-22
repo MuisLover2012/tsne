@@ -85,4 +85,4 @@ function leapShot(dx, dy, zAt) {
   return ["none", LEAP.far];
 }
 // a bolt or a thrown thing comes over another floor: how high it is over that one (z: over the floor it leaves at (x, y))
-const zOver = (z, x, y, nx, ny) => (CUR.leap ? z + riseAt(x, y) - riseAt(nx, ny) : z);
+const zOver = (z, x, y, nx, ny) => (CUR.rise ? z + riseAt(x, y) - riseAt(nx, ny) : z);

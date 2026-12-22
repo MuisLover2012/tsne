@@ -47,11 +47,12 @@
         suit: "Take a vac suit off one of them (search a body)",
         out: "Go out by your lock, onto their deck",
         cross: "Cross their deck to the airlock in the tower",
-        crew: "Get past their crew",
-        door: "Open the door they are guarding",
-        choose: "Decide about the man and the box",
-        launch: "Take their launch",
-        home: "Bring her to the Concord",
+        look: "Find out where they took the man and the package",
+        man: "Get the man out of the sick bay, up on the north gallery",
+        box: "Get the package. Oru has it by the last lamp, on the floor to the south",
+        lone: "Leave with what you have, or look further", // (one of the two is settled)
+        way: "Get to the hangar behind the great door at the far end",
+        launch: "Go aboard their launch",
       },
     },
     // what you own in the story (js/18za-kit.js): you wake with your clothes and your cells, and the rest you buy, find or take
@@ -412,7 +413,7 @@
       wreck: { stand: [4.1, 3.87], frame: [4.1, 3.58, 0.5], give: 0.05, near: 1.9, reach: 0.4, n: "The canopy", a: "pull with them <small>(hold)</small>", pull: 3, miss: 3.4, heard: [17, 6], from: [103.4, 42.4], off: [[101.9, 41.4], [104, 42.9], [107.5, 42.7], [109.6, 38], [110.7, 32], [113.2, 30.5]] }, // prettier-ignore
       // inside, on the way to the hold: a blow through the hull every so many seconds, how loud, how much it shakes, how far the light sinks, how much
       // dust comes down and from how `high`
-      inside: { every: [3.2, 6], vol: 0.45, shake: 0.09, dip: 0.38, dust: 26, high: 0.98 },
+      inside: { vol: 0.45, shake: 0.09, dip: 0.38, dust: 26, high: 0.98 },
       // where you start again if you go down: once they have found you, once the battle has begun (x, y, which way)
       again: { found: [48.8, 35.4, 0], battle: [62, 30.5, 0] },
       // their airlock: its cell and the place before it; the crew shuts it when you are this near, or after so long; then you wind it open by hand
@@ -434,33 +435,73 @@
     },
     // their ship inside, in by their airlock
     deck: {
-      level: "spacer-deck",
-      in: "You cycle their lock by hand. Warm air, and voices somewhere ahead.",
-      clear: "Quiet. One door on this deck is still shut.",
-      card: "To be continued",
+      level: "their-ship",
+      in: "You cycle their lock by hand. Warm air. Then the floor ends, and there is a whole town below you.",
     },
-    // the hold behind that door, and how the story ends for now (js/18zb-hold.js; who is there and what they say:
-    // content/life/their-hold.js)
+    // the man, the package and the way out (js/18zb-hold.js; who is there and what they say: content/life/their-hold.js)
     hold: {
-      door: [7, 20], // the cell of the shut door
-      doorName: "Heavy door",
-      busy: "not while they hunt you",
-      room: [0.9, 15.9, 7.1, 31], // x0, y0, x1, y1
-      near: [6.4, 20.5, 1.5], // you come in: Oru speaks
-      dark: 0.8, // how much deeper the shadows are in there, round that one lamp (AMB)
-      warnAt: 4, // so many of them down, and Oru speaks over the speaker
-      warn: "Whoever you are. There are people back here who never held a gun. Please.",
-      count: ["Nobody", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Too many"],
-      none: "You walked past my whole crew, and nobody is dead. So you can listen. I'm Oru. This is my ship.",
-      some: "%. I counted them on the speaker. You could have kept going, and you stopped. I'm Oru. This is my ship.",
-      all: "%. I counted them on the speaker, one by one. There's nobody left to send. I'm Oru. This is my ship.",
-      helped: " And there's a Concord pilot breathing in our sick bay. They say you had hold of the frame.", // (you stopped at the wreck)
-      say: {
-        both: "Then carry this too: in ten days this lamp goes out. Take our launch. Nobody will stop you.",
-        man: "...That's not what he said you'd do. Take our launch. And runner? If it wakes up, I'll tell it who left it here.",
-        box: "He stays, then. He'll eat what we eat. But that box has buried everyone who carried it. Take our launch.",
+      sick: [56, 7], // the sick bay's door
+      closet: [45, 6],
+      duct: { cell: [51, 3], at: [50.6, 3.5], hear: 5 }, // the cover of the duct from the pump closet
+      grate: { cells: [[35, 40], [36, 40]], at: [36, 39.7] }, // the grating behind the lamp, over the pump way
+      gate: { rows: [23, 24, 25], x: 75, wheel: [[74.6, 27.1], [76.5, 22.6]], time: 4.5, in: 2.2 }, // the way through the great door: a hand crank on either side
+      lamp: [34.5, 36.6, 5.6], // round the last lamp guns stay down: x, y, how far
+      bridge: { x: [62, 63], y: [12, 33], ends: [[62.9, 11.2], [62.9, 36.6]], high: 6.75, low: 5, wreck: [[15, 20], [27, 32]], sill: 0.5 },
+      rouse: 5, // you shot this many of theirs, and the two who walk the hall shoot when they see you
+      watch: { near: 7, wait: 3.5 }, // the sick bay's guards see him leave with you, and nobody told them: how near, how long they wait
+      man: { from: [58.1, 4.6, 2.4], start: 2.1, stop: 1.35, far: 5, pace: 1.15, run: 2.7, lost: 13, trail: 3 },
+      stays: [31.6, 37.2, -0.5], // where he waits by their lamp, if you traded him
+      drop: 0.62, // how far before you the package goes down
+      need: { nrv: 2, body: 2 }, // what it takes to be believed, and to stand in somebody's way
+      calls: {
+        in: ["entry", "kesh", "Another one in from the deck. Shut it, shut it, you're letting the warm out."],
+        lamp: [
+          ["last-lamp", "oru", "That's far enough."],
+          ["last-lamp", "oru", "Nobody here has a gun. Look for yourself. Then come and talk."],
+        ],
+        given: ["last-lamp", "oru", "Both hands. She's heavier than she looks."],
+        taken: ["last-lamp", "oru", "Put it down. Put it... Somebody stop them! They have the box!"],
+        sneaked: "The box is gone. Whoever has it: it's all we have. Bring it back. Please.",
+        tam: ["last-lamp", "tam", "That's ours! That's our lamp!"],
+        leaves: ["Hey. Where's he going?", "He stays. You take him back in there. Now."],
+        gate: "Winding it up. Stand clear.",
       },
-      go: "The launch is warm. Go, before I change my mind.",
+      say: {
+        door: "locked from the inside",
+        box: "You put the package down.",
+        parcel: "Both hands. No gun while you carry it.",
+        man: "He keeps two steps behind you.",
+        lost: "He has fallen behind. You hear him on the plates.",
+        stub: "The launch is ready. (What follows is not in this build.)",
+      },
+    },
+    // how their ship comes apart while you are in it (js/18zg-breaking.js). It goes by how far you have come, never by a clock. `at`: how much has
+    // happened (0: you came in; one more for each of `marks`); every: seconds between two blows; k: how hard; dark: bays of the hall whose lamps
+    // are out; fires, steam: which of the places below burn or blow; falls: what comes down once you are clear of it
+    breaking: {
+      marks: { down: 6.5, east: 44, lobby: 75 }, // off the gallery; past the drum; behind the great door
+      steps: [
+        { every: [14, 22], k: 0.45, dark: [], fires: 0, steam: 1, falls: [] },
+        { every: [11, 18], k: 0.55, dark: [3], fires: 0, steam: 2, falls: [] },
+        { every: [9, 15], k: 0.65, dark: [3, 1], fires: 1, steam: 3, falls: ["loose"] },
+        { every: [7, 12], k: 0.8, dark: [3, 1, 6], fires: 2, steam: 4, falls: ["loose", "bridge"], hum: true },
+        { every: [5, 9], k: 0.95, dark: [3, 1, 6, 0, 4], fires: 4, steam: 5, falls: ["loose", "bridge", "bulkhead"], hum: true },
+        { every: [4, 7], k: 1.1, dark: [3, 1, 6, 0, 4, 2], fires: 5, steam: 6, falls: ["loose", "bridge", "bulkhead"], hum: true },
+      ],
+      fires: [[26, 30.6, 0.3], [41.6, 30.2, 0.3], [57.2, 18.6, 0.3], [18.4, 8.6, 9.2], [68.4, 39.2, 9.2]], // x, y, height over the lowest floor
+      steam: [[31.4, 19.6, 1.4, 0.3, -1], [6.2, 30.4, 3, 1, 0.2], [74.7, 20.4, 2.2, -1, 0.3], [47.9, 11.9, 10.6, 0, 1], [74.7, 30.4, 1.2, -1, -0.4], [40, 24.6, 1.6, 1, 0.2]], // x, y, height, which way it blows
+      loose: { x: [26, 31], y: [8, 11], to: 4.5, near: 6, time: 0.75 }, // a piece of the north gallery comes down a floor
+      bridge: { near: 5, time: 1.5 }, // it falls before you as you come up to it, or behind you once you are over
+      bulkhead: [[60, 41], [60, 42]], // a door in the pump way, shut once the great door's leaf is up
+      cries: [
+        "Leave it! Leave it, just go!",
+        "Is that the reactor? That's not how she sounds.",
+        "Take my hand. The other one. Good.",
+        "Bay four's gone dark!",
+        "Shut that door behind you!",
+        "Has anyone seen my brother?",
+        "Down the stairs, slowly! Slowly!",
+      ],
     },
     // the launch, and the way home in it (js/18zf-launch.js; the talk on the way: content/life/launch.js)
     launch: {
@@ -756,123 +797,4 @@
     life: "runner-launch",
   });
 
-  // their ship inside: the training deck's hull (the deck ship you walk in the demo room), dark and red, crewed by spacers
-  // who don't know you're coming. In by its airlock in the west room. Where the demo room has its market a raider has stores:
-  // no benches, table, garden or vending machine (cases, crates, drums and a stack stand in their places), no bench to wait on
-  const T = LEVELS.training,
-    RUST = [255, 104, 58], // their lamps
-    stores = { bench: "caseSeat", table: "crate", planter: "barrel", vending: "stack" };
-  addLevel({
-    ...T,
-    id: "spacer-deck",
-    name: "Their ship",
-    // behind the far end of the hold hangs their launch: a hatch, its throat, a cabin of two by four cells and a nose of glass to the east
-    h: 37,
-    rects: [...T.rects, [3, 32, 3, 32], [2, 33, 5, 34], [6, 33, 6, 33]],
-    doors: [...T.doors, [3, 31]],
-    glass: [
-      [7, 33],
-      [6, 32],
-      [6, 34],
-    ],
-    holds: [[3, 31, 0]],
-    launch: { seat: [5.75, 33.5], cr: 0.3 }, // its stick: once the hatch is open the space outside is real there (js/18zf-launch.js)
-    helm: null,
-    console: null,
-    people: [], // no market folk aboard a raider
-    market: null,
-    wait: null,
-    chests: [{ x: 32, y: 30.6, n: "Supply chest", items: { cells: 24, stim: 1, seal: 1 } }],
-    life: "spacer-deck", // the hold at the back (content/life/their-hold.js)
-    props: T.props
-      .filter(p => p[0] !== "console" && !(p[1] < 7.2 && p[2] > 15.8)) // the hold has its own things: bedrolls round a lamp
-      .map(p => (stores[p[0]] ? [stores[p[0]], ...p.slice(1)] : p))
-      .concat([
-        // what the door opens on: the last warm lamp on a drum in the middle, a case to sit on either side, the box on its own
-        ["lastLamp", 2.35, 20.5, 0],
-        ["caseSeat", 3.05, 18.75, 0.5],
-        ["caseSeat", 3.2, 22.25, -0.35],
-        ["caseSeat", 1.4, 21.35, 0],
-        ["bedroll", 1.45, 18.9, Math.PI / 2],
-        ["bedroll", 1.5, 24.2, 0],
-        ["bedroll", 5.6, 24.6, 0.2],
-        ["bedroll", 1.6, 26.6, 0.4],
-        ["bedroll", 5.4, 27.2, Math.PI / 2],
-        ["bedroll", 1.5, 28.7, 0],
-        ["bedroll", 5.6, 29.6, 0.5],
-        ["hatchWheel", 4.42, 30.94, Math.PI], // on the wall beside the hatch
-        // the launch: one stick, one bench, straps, a net of odds and ends
-        ["launchdash", 6.62, 33.5, 0],
-        ["launchstick", 6.17, 33.46, 0],
-        ["pilotseat", 5.75, 33.5, 0],
-        ["launchBench", 3.6, 34.8, -Math.PI / 2],
-        ["packageBelt", 2.95, 34.72, -Math.PI / 2, 0.19], // (out of sight until you have strapped it down)
-        ["hullPad", 2.5, 33.16, Math.PI / 2],
-        ["hullPad", 4.5, 33.16, Math.PI / 2],
-        ["pipeRiser", 2.14, 34.86, -Math.PI / 2],
-        ["cableHang", 5.3, 33.06, Math.PI / 2, 0.62],
-        ["barrel", 1.3, 17.2, 0],
-        ["stack", 2.4, 16.5, 0],
-        ["crate", 5.9, 17.0, 0],
-      ]),
-    setups: [
-      {
-        name: "Their ship",
-        foes: [
-          boarder("Spacer", 21.5, 6, Math.PI / 2, 0, {
-            patrol: [
-              [21.5, 6],
-              [21.5, 11],
-              [14.5, 11],
-              [14.5, 5],
-            ],
-          }),
-          boarder("Spacer", 24.5, 8.2, Math.PI, 1, { temper: "tactical", carry: [["stim", 1]] }),
-          boarder("Spacer", 31, 9.4, -0.3, 2, {
-            patrol: [
-              [31, 9.4],
-              [43, 9.4],
-            ],
-          }),
-          boarder("Spacer", 43.5, 2.5, Math.PI, 3, { heavy: true, carry: [["decoy", 2]] }),
-          boarder("Spacer", 27.5, 19.6, Math.PI / 2, 0, {
-            patrol: [
-              [27.5, 19.6],
-              [40, 28.4],
-              [16, 26],
-            ],
-          }),
-          boarder("Spacer", 33.5, 26.2, Math.PI, 1, { temper: "reckless", carry: [["stim", 1]] }),
-          boarder("Spacer", 40, 22, Math.PI, 2, { heavy: true, temper: "steady", carry: [["plate", 1]] }),
-        ],
-      },
-    ],
-    setupStart: 0,
-    spawn: [4.5, 1.8, Math.PI / 2],
-    // a raider's deck: rust and red lamplight in the haze, plate and grating underfoot (no shop or garden floor)
-    acoustics: { ...T.acoustics, zones: T.acoustics.zones.filter(z => !["shop", "garden"].includes(z.name)) },
-    propScale: { ...T.propScale, pilotseat: 0.52 },
-    lamps: T.lamps
-      .filter(l => !(l.x < 7.2 && l.y > 15.8))
-      .map(l => ({ ...l, i: Math.min(1, l.i * 1.15), c: l.i > 0.7 ? RUST : l.c }))
-      .concat([
-        { x: 2.35, y: 20.5, r: 5.2, i: 1.25, c: [255, 172, 88], z: 0.57, hang: true, cone: false }, // the one warm lamp, on its drum
-        { x: 3.7, y: 29.4, r: 3.6, i: 0.75, c: [255, 150, 84] }, // a rest of light by the hatch
-        { x: 3.2, y: 33.9, r: 2.9, i: 0.85, c: [255, 170, 90], fl: "launch" }, // the launch: its cabin lamp,
-        { x: 6.3, y: 33.5, r: 1.8, i: 0.6, c: [255, 190, 120], hang: true, cone: false, fl: "launch" }, // its one screen
-        { x: 5.9, y: 33.5, r: 3.6, i: 0.95, c: [205, 220, 255], hang: true, cone: false, fl: "launchglass" }, // and what falls in through the glass
-        // the package's own small light, when it blinks: on its case in the hold, on the bench, and on the console in front of you
-        { x: 3.02, y: 18.78, r: 1.7, i: 0.9, c: [120, 255, 225], z: 0.3, hang: true, cone: false, fl: "boxlight" },
-        { x: 2.95, y: 34.5, r: 1.6, i: 0.9, c: [120, 255, 225], z: 0.3, hang: true, cone: false, fl: "boxlight" },
-        { x: 6.35, y: 33.75, r: 1.3, i: 0.55, c: [120, 255, 225], z: 0.36, hang: true, cone: false, fl: "boxlight" },
-      ]),
-    air: { fog: 0.13, dens: 0.09, fc: [40, 20, 18], hi: 0.5, lc: RUST },
-    warm: 0.75,
-    warmHue: [1.6, 0.7, 0.42],
-    tints: [
-      { r: [0.9, 15.9, 7.3, 31.5], warm: 0.55, hue: [1.36, 0.95, 0.62] }, // the hold: lamplight like a home, not an alarm
-      { r: [1.9, 31.5, 7.3, 35.1], warm: 0.3, hue: [1.2, 0.98, 0.8] },
-    ],
-    grade: 0,
-  });
 })();

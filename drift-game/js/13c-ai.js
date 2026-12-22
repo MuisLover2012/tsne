@@ -72,11 +72,16 @@ function navPatch(x0, y0, x1, y1) {
       const x = (i + 0.5) / NAVR,
         y = (j + 0.5) / NAVR;
       NAV[j * NW + i] =
-        wallCell(x - r, y - r) || wallCell(x + r, y - r) || wallCell(x - r, y + r) || wallCell(x + r, y + r) || propAt(x, y, r)
+        wallCell(x - r, y - r) || wallCell(x + r, y - r) || wallCell(x - r, y + r) || wallCell(x + r, y + r) || propAt(x, y, r) || (CUR.rise && !CUR.leap && navLedge(x, y, r))
           ? 1
           : 0;
     }
 }
+// does a body of radius r at (x, y) stand over a ledge (they go round by the stairs)
+const navLedge = (x, y, r) => {
+  const own = riseAt(x, y);
+  return [[-r, -r], [r, -r], [-r, r], [r, r]].some(([a, b]) => Math.abs(riseAt(x + a, y + b) - own) > MOVE.stepH); // prettier-ignore
+};
 // the nav cell at a point; if that one is blocked, the nearest open one (or -1)
 function navCell(x, y) {
   const i = clamp((x * NAVR) | 0, 0, NW - 1),
@@ -746,7 +751,7 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
         (1 - Math.min(1, P.vis)) * 0.12), // harder to hit in the dark
     an = Math.atan2(ty - e.y, tx - e.x) + sp + missAngle(e, d), // at your eye: when you lean out, that's all they can hit
     v = 14, // fast enough that you can't sidestep a bolt you see coming
-    tz = CH - 0.1 + (CUR.leap ? riseAt(P.x, P.y) - riseAt(e.x, e.y) : 0), // your chest (13y: on another floor than theirs)
+    tz = CH - 0.1 + (CUR.rise ? riseAt(P.x, P.y) - riseAt(e.x, e.y) : 0), // your chest (13y: on another floor than theirs)
     z0 = gz + (e.lift || 0); // from the muzzle: a guard stands up out of cover to fire over it
   BOLTS.push({
     x: gx,

@@ -11,7 +11,7 @@
 //           deck and one of its ships comes down on it
 //           deck and one of its ships comes down on it. One of them is at its canopy, pulling: you can pull with them (`helped`)
 //   shut    the airlock shuts before you: you wind it open by hand (not if you `helped`: then somebody holds it for you)
-//   in      inside; it shuts behind you, the air comes back, and their ship's inside follows (ambEnterDeck)
+//   in      inside; it shuts behind you, the air comes back, and their ship's inside follows (ambInside)
 // The battle itself is 17z (skyFight, deckStrafe, deckCrash), the words content/life/their-deck.js, the places and times AMBUSH_DATA.cross.
 const CROSS = { st: "", t: 0, waved: false, again: "", crank: 0, side: 1, beams: null, eye: null };
 Object.assign(SFX, {
@@ -257,7 +257,7 @@ const CROSS_TICK = {
     skyFight("");
     CROSS.st = "";
     S.armed = S.armed || CROSS.armed;
-    ambEnterDeck();
+    ambInside();
     introFade(0);
   },
 };
@@ -656,7 +656,7 @@ const crossOut = () => {
   const al = LEVEL.airlock;
   return LEVEL.id === AMBUSH_DATA.ship.level && AMBU.stage === 3 && al ? { x: al.x, y: al.y } : null;
 };
-// ---- inside: the fight goes on over your head ----
+// ---- inside: the fight goes on over your head (18zg says when) ----
 // a dull blow through the hull: the light sinks, dust comes down before you, the deck gives a little
 function crossThud(k) {
   const I = AMBUSH_DATA.cross.inside,
@@ -676,15 +676,6 @@ function crossThud(k) {
     if (i % 3 === 0) fxEmit("coldgas", x, y, z, w * 0.1, 0, -0.35 - Math.random() * 0.2, 1 + Math.random() * 0.6, 0.3, 0.28);
   }
 }
-// from their airlock to the door of the hold, a blow every so often; it is calm once that door is open. (skyFight can take this over: 17z)
-on("tick", () => {
-  if (!holdHere() || AMBU.stage !== 4 || holdOpen()) return void (CROSS.thud = 0);
-  const [from, to] = AMBUSH_DATA.cross.inside.every;
-  if (!CROSS.thud) CROSS.thud = TIME + from * 0.4;
-  if (TIME < CROSS.thud) return;
-  CROSS.thud = TIME + from + Math.random() * (to - from);
-  crossThud(0.6 + Math.random() * 0.4);
-});
 saveable(
   "crossing",
   () => ({ again: CROSS.again, helped: !!CROSS.helped }),

@@ -83,12 +83,12 @@ Object.assign(YARD_KIT, {
       [y0, y1] = g.vault,
       mid = (y0 + y1) / 2,
       half = (y1 - y0) / 2,
-      N = 14,
+      N = 10,
       zAt = k => g.spring + (g.roof - 0.9 - g.spring) * Math.pow(1 - Math.pow(1 - k, 2.1), 0.8); // k: 0 at the pier, 1 at the ridge
     for (const rx of g.ribs)
       for (const s of [-1, 1])
         for (let i = 0; i < N; i++) {
-          if (broken.some(b => b[0] === rx && b[1] === s && i >= b[2])) continue;
+          if (broken.some(b => b[0] === rx && b[1] === s && i / N >= b[2] / 14)) continue;
           const a = i / N,
             b = (i + 1) / N,
             z0 = zAt(a),
@@ -227,6 +227,18 @@ Object.assign(YARD_KIT, {
     };
     for (const [a, b, y, z] of along) rail(a, b, y, z, false);
     for (const [x, a, b, z] of across) rail(a, b, x, z, true);
+    return B;
+  },
+  // the leaf in the foot of the great door: w wide, h high; it winds up into the steel over it
+  naveleaf({ w, h }) {
+    const B = [[-0.09, 0.09, 0.02, w - 0.02, 0, h, 13, "plate", 1.2]];
+    for (const z of [0, h * 0.48, h - 0.14]) B.push([-0.13, 0.13, 0.02, w - 0.02, z, z + 0.14, z ? 14 : 4, z ? "rib" : "hazard", 0.6]);
+    return B;
+  },
+  // a grating over a low way, w wide, that slides off to one side
+  navegrate({ w, h = 0.8 }) {
+    const B = [[0, w, -0.03, 0.03, 0, 0.05, 14], [0, w, -0.03, 0.03, h - 0.05, h, 14]]; // prettier-ignore
+    for (let x = 0; x < w; x += 0.125) B.push([x, x + 0.045, -0.02, 0.02, 0.04, h - 0.04, 15]);
     return B;
   },
   // the far bulkhead over the way to the hangar: the great door that has not moved in a lifetime, with a small one let into its foot

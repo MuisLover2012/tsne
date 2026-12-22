@@ -94,16 +94,17 @@
   lay(53, 2, 61, 6, U);
   lay(44, 3, 50, 5, U);
   lay(51, 3, 52, 3, U); // the duct between them
-  lay(11, 41, 77, 42, 0);
+  lay(28, 41, 77, 42, 0);
   lay(35, 40, 36, 40, 0); // a loose grating at the back of the transept
-  lay(12, 40, 12, 40, 0);
+  lay(74, 33, 74, 40, 0); // a dark slot at the foot of the far bulkhead, down into it
+  lay(63, 34, 63, 35, U); // (the bridge's south foot: 18zb lays the rest of it under your feet)
   lay(76, 21, 79, 27, 0);
   lay(77, 28, 77, 40, 0);
   // ---- the hangar: one piece of set, the same one that drifts away with you (content/levels/hangar-part.js) ----
   const [HX, HY] = [81, 13],
     way = hangarPart(HX, HY).way;
   lay(HX, HY, HX + 29, HY + 21, 0); // (withHangar has its gate and its mouth)
-  const doors = [[56, 7], [45, 6], [75, 23], [75, 24], [75, 25]], // prettier-ignore
+  const doors = [[56, 7], [45, 6], [75, 23], [75, 24], [75, 25], [60, 41], [60, 42]], // prettier-ignore
     [SICK, CLOSET, GATE] = [[56, 7], [45, 6], [75, 24]];
   for (const [x, y] of doors) K[y][x] = "D";
   FH[7][56] = FH[7][45] = FH[6][45] = U;
@@ -145,6 +146,10 @@
   edge(along, 8, 39, 3, 74, (q, n) => [q, n], [0, -1]);
   edge(across, 3, 74, 8, 39, (q, n) => [n, q], [1, 0]);
   edge(across, 3, 74, 8, 39, (q, n) => [n, q], [-1, 0]);
+  // (the piece of the north gallery that hangs loose has a rail of its own, that goes with it: 18zg)
+  const [LX0, LX1] = [26, 32];
+  for (const r of [...along])
+    if (r[3] === U && r[2] < 13 && r[0] < LX0 && r[1] > LX1) (along.push([LX1, ...r.slice(1)]), (r[1] = LX0));
   // ---- the light ----
   const lamps = [],
     props = [],
@@ -200,11 +205,79 @@
   }
   for (const y of [21.6, 27.4]) lamp(74.2, y, 1.6, RED, 1.2, 5, { fl: "alarmed" });
   lamp(73, 24.5, 9.5, RED, 0.8, 10, { fl: "alarmed" });
+  // ---- what stands in it: the sick bay, the lobby, the lamp in the south transept, and what the people live with out in the hall ----
+  const things = [
+    ["bunk", 54.2, 2.5, 0], ["bunk", 56.2, 2.5, 0], ["medpod", 53.6, 5.2, 0], ["trolley", 57.6, 2.5, 0], ["caseSeat", 59.5, 2.9, Math.PI - 0.35], ["lockers", 61.3, 2.4, S],
+    ["stool", 60.6, 5.4, 0], ["waterTank", 61.4, 6.3, Wd], ["wallShelf", 60.5, 2.1, S, 0.5],
+    ["tanks", 47.2, 3.4, S], ["pipeRiser", 49, 3.14, S], ["barrel", 44.5, 5.5, 0], ["workbench", 47.8, 5.6, N],
+    ["lastLamp", 34.5, 35.6, 0], ["caseSeat", 36.62, 37.2, Math.PI / 2 - 0.2], ["caseSeat", 32.95, 36.35, 0], ["caseSeat", 34.3, 33.6, S], ["bedroll", 30.2, 38.2, 0], ["bedroll", 29.6, 36.4, S],
+    ["bedroll", 38.9, 38.4, 0.2], ["bedroll", 39.6, 36.8, S], ["bedroll", 31.8, 39.2, 0.1], ["potStove", 38.6, 34.4, 0], ["jugs", 39.4, 34.6, 0], ["crateStack", 40.6, 39, 0], ["crate", 28.8, 34.4, 0.3],
+    ["crateStack", 78.9, 21.7, 0], ["crate", 76.7, 27.2, 0.2], ["barrel", 79.4, 27.3, 0],
+    ["potStove", 13, 27.4, 0], ["bedroll", 11.6, 28.6, 0.4], ["crate", 12.4, 25.9, 0.5], ["jugs", 14, 28.4, 0], ["crateStack", 19.6, 17.8, 0.1], ["crate", 21, 18.3, 0.6],
+    ["workbench", 24.3, 31.4, N], ["scrapHeap", 26, 30.6, 0.4], ["waterTank", 10.4, 16.4, S], ["barrel", 11.6, 16.2, 0], ["barrel", 12.1, 16.7, 0], ["trolley", 17.2, 29.6, 0.7],
+    ["crateStack", 43.4, 18.2, 0], ["crate", 44.6, 17.6, 0.4], ["crate", 43.6, 19.6, 0.9], ["potStove", 48.8, 26.2, 0], ["bedroll", 50.2, 27.2, 0.2], ["bedroll", 47.4, 27.6, 1.2], ["jugs", 49.6, 25.4, 0],
+    ["scrapHeap", 57.2, 18.6, 1], ["crate", 58.6, 17.8, 0.2], ["waterTank", 54.4, 16.2, S], ["crateStack", 66.4, 28.8, 0.3], ["crate", 67.6, 29.6, 0.7], ["barrel", 65.6, 29.8, 0], ["trolley", 70.4, 18.2, 2.2],
+    ["crateStack", 71.6, 31, 0], ["scrapHeap", 41.6, 30.2, 2], ["cart", 24.6, 20.2, 0.3],
+    ["bedroll", 9.6, 9.2, 0], ["crate", 18.4, 8.6, 0], ["jugs", 22.6, 9, 0], ["bedroll", 34.6, 9, 0], ["barrel", 39.4, 8.5, 0], ["crate", 65.4, 8.6, 0.3], ["bedroll", 70, 9, 0],
+    ["bedroll", 14.4, 38.8, 0], ["crate", 22.4, 39.2, 0], ["bedroll", 47.4, 38.6, 0], ["barrel", 57.6, 39.4, 0], ["crate", 68.4, 39.2, 0.2],
+    ["bedroll", 31.6, 14.2, 0], ["crate", 24.6, 12.7, 0], ["jugs", 36.4, 12.8, 0], ["crate", 66.6, 12.6, 0], ["bedroll", 45.6, 33.8, 0], ["crate", 70.6, 35.2, 0.4],
+  ]; // prettier-ignore
+  for (const [m, x, y, fa, z] of things) put(m, x, y, fa, z);
+  lamp(58.2, 3.6, 1.35, WARM, 1.9, 5);
+  put("pendant", 58.2, 3.6, 0, 1.2);
+  lamp(47, 4.2, 1.15, RED, 0.9, 3.5);
+  lamp(34.5, 35.6, 0.56, WARM, 2.6, 7); // the last lamp
+  lamp(77.6, 24.4, 2.4, COLD, 1.3, 5);
+  for (const [x, y] of [[36, 41.5], [52, 41.5], [70, 41.5], [77.5, 36]]) lamp(x, y, 1, RED, 0.75, 3.6); // prettier-ignore
+  // ---- the ones of them who stand guard: calm until you give them a reason (13j; what they say: content/life/their-hold.js) ----
+  const guard = (id, name, at, chat, wear, more) => ({
+    id,
+    name,
+    role: "guard",
+    chat,
+    bonds: {},
+    calls: ["Mind your step.", "She's groaning again.", "Get below, all of you."],
+    says: {
+      gun: "Put that down. There are children here.",
+      warned: "I asked you nicely.",
+      fight: "Murderer!",
+      shot: "Who's shooting? In here?",
+      body: "No. No, no. Who did this?",
+      brawl: "Hey! Enough!",
+      near: "Stop it! Stop!",
+      scream: "What was that?",
+      hurt: "You did that. Remember you did that.",
+      clear: "...Nothing. Back to it.",
+    },
+    wear: { suit: 14, dark: 15, acc: 9, belt: 14, helmet: null, ...wear },
+    tasks: at.map(a => ({ at: a, act: "watch", t: at.length > 1 ? [5, 11] : [999, 999] })),
+    ...more,
+  });
+  const market = {
+    dov: { x: 55.25, y: 8.72, fa: S },
+    ila: { x: 57.85, y: 8.72, fa: S },
+    harl: { x: 73.7, y: 22.3, fa: Wd },
+    sot: { x: 73.7, y: 26.8, fa: Wd },
+    rill1: { x: 45.4, y: 22.4, fa: Wd },
+    rill2: { x: 16.6, y: 24.4, fa: E },
+    pask1: { x: 24.4, y: 10.2, fa: S },
+    pask2: { x: 44.6, y: 10.2, fa: S },
+    hide: [[70.5, 16.6], [10, 30], [40.4, 33.6]], // prettier-ignore
+  };
+  const people = [
+    guard("dov", "Dov", ["dov"], "sick-guard", { skin: 13, hair: 0, style: "short", acc: 3 }, { voice: "low" }),
+    guard("ila", "Ila", ["ila"], "sick-guard", { skin: 4, hair: 15, style: "bun", acc: 7 }, { voice: "woman" }),
+    guard("harl", "Harl", ["harl"], "gate-guard", { skin: 12, hair: 7, style: "short", acc: 4, build: 2 }, { voice: "low" }),
+    guard("sot", "Sot", ["sot"], "gate-guard", { skin: 3, hair: 0, style: "short", acc: 2 }, { voice: "high" }),
+    guard("rill", "Rill", ["rill1", "rill2"], "walker", { skin: 4, hair: 0, style: "short", strap: 9 }, { voice: "woman" }),
+    guard("pask", "Pask", ["pask1", "pask2"], "walker", { skin: 13, hair: 13, style: "short", strap: 3 }, { voice: "low" }),
+  ];
   // ---- the yard: all of the above in steel ----
   const faces = [
     // [y, which way, x0, x1, z0, z1, floors of cells, seed, how many lit]
     [15, 1, 6, 75, 0, M, 2, 1, 0.5],
-    [12, 1, 19, 40, M, U, 2, 2, 0.55],
+    [12, 1, 19, 26, M, U, 2, 2, 0.55],
+    [12, 1, 32, 40, M, U, 2, 12, 0.55],
     [12, 1, 54, 75, M, U, 2, 3, 0.6],
     [33, -1, 6, 28, 0, M, 2, 4, 0.5],
     [33, -1, 42, 75, 0, M, 2, 5, 0.45],
@@ -247,6 +320,15 @@
     doorStyle: "frame",
     pillars,
     nowalk,
+    tall: true,
+    bareDoors: [23, 24, 25].map(y => [75, y]),
+    people,
+    market,
+    chests: [
+      { x: 60.5, y: 2.45, n: "Medicine shelf", items: { stim: 3 } },
+      { x: 44.45, y: 3.4, n: "Pump locker", items: { stim: 1, cells: 6 } },
+      { x: 28.6, y: 41.4, n: "Somebody's hiding place", items: { stim: 1, cells: 14 } },
+    ],
     floorh: FH,
     step: "S",
     ceils: [
@@ -256,11 +338,12 @@
       [53, 2, 61, 7, U + 1.6],
       [44, 3, 50, 7, U + 1.3],
       [51, 3, 52, 3, U + 0.8],
-      [11, 40, 77, 42, 1.15],
+      [28, 40, 77, 42, 1.15],
+      [75, 23, 75, 25, 1.6],
       [75, 21, 79, 27, 3.2],
       [77, 28, 77, 39, 1.4],
     ],
-    holds: [[...SICK, 0], [...CLOSET, 0], ...[23, 24, 25].map(y => [75, y, 0])],
+    holds: [[...SICK, 0], [...CLOSET, 0], ...[23, 24, 25].map(y => [75, y, 0]), [60, 41, 1], [60, 42, 1]],
     props,
     lamps,
     yard: {
@@ -270,10 +353,16 @@
         { kit: "navewall", a: { g: G, y: 11, s: 1, slots: [1, 2, 0, 1, 2, 1, 0, 2] }, at: at0, ...room },
         { kit: "navewall", a: { g: G, y: 37, s: -1, slots: [2, 0, 1, 1, 0, 2, 1, 1] }, at: at0, ...room },
         { kit: "navedrum", a: { ...G.drum, roof: G.roof }, at: [...G.drum.at, 0], ...room },
-        { kit: "navebridge", a: { len: BR.y1 - BR.y0 + 1, w: BR.w }, at: [BR.x, BR.y0, U], ...room, move: { key: "bridge", by: [0, 0, -0.4], then: [0.6, 0, -U] } }, // prettier-ignore
+        ...[[12, 9, "bridge"], [21, 6, "bridgemid"], [27, 9, "bridge"]].map(([y, len, key]) => (
+          { kit: "navebridge", a: { len, w: BR.w }, at: [BR.x, y, U], ...room, move: { key, by: [0, 0, -0.4], then: [0, 0, key === "bridge" ? 0.4 - U : -1.5 - U] } })), // prettier-ignore
+        { kit: "navefaces", a: { faces: [[12, 1, 26, 32, M, U, 2, 11, 0.5]] }, at: at0, ...room, move: { key: "loose", by: [0, 0, -0.3], then: [0, 0, 0.3 - M] } }, // prettier-ignore
+        { kit: "naverails", a: { along: [[26, 32, 12.1, U]] }, at: at0, ...room, move: { key: "loose", by: [0, 0, -0.3], then: [0, 0, 0.3 - M] } }, // prettier-ignore
+        { kit: "naveleaf", a: { w: 3, h: 1.6 }, at: [75.45, 23, 0], ...room, move: { key: "gate", by: [0, 0, 0.8], then: [0, 0, 0.8] } },
+        { kit: "navegrate", a: { w: 1 }, at: [51.02, 3, U], yaw: Math.PI / 2, ...room, move: { key: "duct", by: [-0.06, 0, 0], then: [0, 1.02, 0] } }, // prettier-ignore
+        { kit: "navegrate", a: { w: 2 }, at: [35, 39.98, 0], ...room, move: { key: "grate", by: [0, -0.06, 0], then: [-2.05, 0, 0] } },
         { kit: "navelines", a: { lines }, at: at0, ...room },
         { kit: "naverails", a: { along, across }, at: at0, ...room },
-        { kit: "navebulk", a: { y0: -16, y1: 16, high: 9.5, half: 7, door: [-1, 2, 0.95], roof: G.roof }, at: [75, G.mid, 0], ...room }, // prettier-ignore
+        { kit: "navebulk", a: { y0: -16, y1: 16, high: 9.5, half: 7, door: [-1, 2, 1.6], roof: G.roof }, at: [75, G.mid, 0], ...room }, // prettier-ignore
       ],
       lamps: bulbs,
     },
