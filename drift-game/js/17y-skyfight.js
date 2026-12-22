@@ -41,7 +41,7 @@ function skyFight(stage) {
   if (!stage || !SKYF.guns.length) skyClear();
   if (stage === "lamps") SKYF.line = Array.from({ length: D.line.n }, (_, i) => ({ i, t: -i * 0.55 }));
   if (stage !== "near") return;
-  SKYF.next = { pass: D.passes.first, gun: D.guns.wake, boom: 4.5, glim: 0.4, hit: 1.4 };
+  SKYF.next = { pass: D.passes.first, gun: D.guns.wake, boom: 4.5, glim: 0.4, hit: 0.1 };
   // the row breaks and comes over the deck, the nearest first
   SKYF.line.forEach((l, i) => {
     const p = lineAt(l),
@@ -245,19 +245,28 @@ function skyLoss() {
   s.gone = 4;
   s.trail = [];
 }
-// the patrol's rounds strike the tower: a burst on its face, a few pieces off it
+// the patrol fires at the tower, over your head: as they open fire all of the row at once, later a round now and then
 function towerHit() {
   const H = DECK_BATTLE.hits,
+    K = DECK_BATTLE.bolt.patrol,
     p = [H.x, skyLuck(...H.y), skyLuck(...H.z)],
-    size = skyLuck(...H.size),
-    from = [p[0] - skyLuck(30, 60), p[1] + skyLuck(-40, 40), p[2] + skyLuck(6, 26)];
-  SKYF.next.hit = skyLuck(...H.every);
-  skyBolt(from, p, DECK_BATTLE.bolt.patrol, Math.hypot(...from.map((v, i) => v - p[i])) / DECK_BATTLE.bolt.patrol.speed);
+    row = SKYF.t < H.volley.for && SKYF.ships.filter(s => s.k === "patrol" && s.p && !s.dog),
+    from =
+      row && row.length
+        ? row[(skyLuck() * row.length) | 0].p
+        : [p[0] - skyLuck(30, 60), p[1] + skyLuck(-40, 40), p[2] + skyLuck(6, 26)],
+    size = skyLuck(...H.size);
+  SKYF.next.hit = skyLuck(...(SKYF.t < H.volley.for ? H.volley.every : H.every));
+  skyBolt(from, p, K, Math.hypot(...p.map((v, i) => v - from[i])) / K.speed, () => towerBurst(p, size));
+}
+// a round bursts on the tower's face, and a few pieces come off it
+function towerBurst(p, size) {
   skyPuff("cold", p, [-2, 0, 0], size * 0.8, size * 1.5, 0.16);
   for (let i = 0; i < 6; i++) skyPuff("fire", p, [-skyLuck(1, 6), skyLuck(-4, 4), skyLuck(-3, 4)], size * 0.2, size * 0.7, 0.7);
-  if (size > 2.3) for (let i = 0; i < 3; i++) skyBit(p, [-skyLuck(3, 9), skyLuck(-4, 4), skyLuck(0, 5)], size * 0.16);
   SKYF.flashes.push({ p: [p[0] - 2, p[1], p[2]], k: 1.2 + size * 0.3, t: 0, life: 0.3, r: 9 + size * 4 });
-  if (size > 2.3) sfx("fargone", clamp(1 - skyOff(p) / 130, 0.15, 0.7));
+  if (size < 2.3) return;
+  for (let i = 0; i < 3; i++) skyBit(p, [-skyLuck(3, 9), skyLuck(-4, 4), skyLuck(0, 5)], size * 0.16);
+  sfx("fargone", clamp(1 - skyOff(p) / 130, 0.15, 0.7));
 }
 // something goes up out of sight, low over the edge of the deck
 function skyGlim() {
@@ -393,7 +402,7 @@ function skyBolt(a, b, K, life, boom = 0) {
 function boltTick(dt) {
   for (const b of SKYF.bolts) {
     for (let i = 0; i < 3; i++) b.p[i] += b.d[i] * b.K.speed * dt;
-    if ((b.life -= dt) <= 0 && b.boom) skyBoom(b.p, b.boom);
+    if ((b.life -= dt) <= 0 && b.boom) b.boom.call ? b.boom() : skyBoom(b.p, b.boom);
   }
   SKYF.bolts = SKYF.bolts.filter(b => b.life > 0);
 }
@@ -649,7 +658,7 @@ function crashTick(c, dt) {
         2,
         0.6,
       );
-    if (c.fire > 0.06) ((c.fire = 0), skyPuff("smoke", n, [skyLuck(-2, 2), skyLuck(-2, 2), skyLuck(-2, 2)], 2, 5, 2.8));
+    if (c.fire > 0.11) ((c.fire = 0), skyPuff("smoke", n, [skyLuck(-2, 2), skyLuck(-2, 2), skyLuck(-2, 2)], 2, 5, 2.4));
     SKYF.flashes.push({ p: skyUp(c.p), k: 0.8, t: 0, life: 0.05 });
     if (u > 0.55 && !c.heard) ((c.heard = true), sfx("hullpass", 1));
     return;
@@ -679,7 +688,7 @@ function crashTick(c, dt) {
       1.5,
       0.6,
     );
-  if (c.fire > 0.05) ((c.fire = 0), skyPuff("smoke", c.p, [skyLuck(-3, 3), skyLuck(-3, 3), 1.5], 2, 5, 3));
+  if (c.fire > 0.12) ((c.fire = 0), skyPuff("smoke", c.p, [skyLuck(-3, 3), skyLuck(-3, 3), 1.5], 2, 5, 2.6));
   SKYF.flashes.push({ p: [c.p[0], c.p[1], 2], k: 1.2 * (1 - k) + 0.2, t: 0, life: 0.05, r: 22 });
   // it takes along whoever stands in its way, and hurts them once
   for (const o of [P, ...ENEMIES]) {

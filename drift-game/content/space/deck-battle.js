@@ -98,15 +98,15 @@ const DECK_BATTLE = {
     rest: [0.3, 1.5],
     bolt: { c: 20, speed: 140, len: 3.4, wide: 0.15 },
   },
-  // what the patrol's rounds do to the tower: seconds between hits, where on its face, how big
-  hits: { every: [0.28, 1.1], x: 110.4, y: [2, 59], z: [9, 34], size: [1.4, 3.4] },
+  // the patrol's rounds at the tower: seconds between them, where on its face, how big the burst; they open fire with a volley
+  hits: { volley: { for: 1.5, every: [0.04, 0.15] }, every: [0.28, 1.1], x: 110.4, y: [2, 59], z: [9, 34], size: [1.4, 3.4] },
   // the rest of it, out of sight: a glow behind the tower or the containers now and then, that lights the deck from there
   glim: { every: [0.35, 1.3], far: 330, size: [9, 22], k: 0.75 },
   // who fights in the sky all the time: one on a winding way round a point, another on its tail
   dogs: [
     // these two weave from side to side before the tower, low enough to fill your view on the way to it
-    { of: ["raider2", "patrol"], at: [82, 30, 27], r: [15, 78, 8], w: 0.86, ph: 0.4, flat: true },
-    { of: ["patrol", "raider"], at: [90, 34, 38], r: [12, 96, 9], w: 0.71, ph: 2.6, flat: true },
+    { of: ["raider2", "patrol"], at: [97, 30, 15], r: [4, 84, 3.5], w: 0.86, ph: 0.4, flat: true },
+    { of: ["patrol", "raider"], at: [86, 34, 22], r: [8, 100, 5], w: 0.71, ph: 2.6, flat: true },
     { of: ["raider", "patrol"], at: [92, -34, 34], r: [46, 40, 16], w: 0.62, ph: 0 },
     { of: ["raider2", "patrol"], at: [98, 92, 38], r: [50, 42, 18], w: 0.57, ph: 2.1 },
     { of: ["patrol", "raider"], at: [66, 30, 66], r: [80, 70, 20], w: 0.5, ph: 4.2 },
