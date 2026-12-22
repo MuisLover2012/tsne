@@ -176,7 +176,8 @@ Each layer only uses the ones below it.
 - [x] **Animation round (sem).** Every animation reviewed and the weak ones rebuilt: real gaits (`GAITS`), jump, slide, vault and
   dodge in stages, your hands in first person (`13s-hands`), guards and market people who do something while they stand
   (`13t-acts`), flat pickups made into voxel things. Holding people too
-  (`13u-holds`): a body folded over your shoulder, a limp one dragged, a shield who steps along, a choke that goes slack. Left over: your own walk in third person still slides a little (1.7
+  (`13u-holds`): a body folded over your shoulder, a limp one dragged, a shield who steps along, a choke that goes slack. Guns have weight (`WHEFT`) and sixteen
+  reloads of their own (`13v-reloads`). Left over: your own walk in third person still slides a little (1.7
   steps a cell; changing it changes the step sounds and the bob).
 - [x] **Graphics round (sem: better graphics, same mood).** Every lamp lights the room in its own colour; walls line up (strips run on
   over and round doors, no fitting twice in a row, pipes that start and end in a flange, no boards or button boxes up by a ceiling,

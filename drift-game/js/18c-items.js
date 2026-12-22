@@ -238,6 +238,7 @@ function gunStats(t, i) {
     ["Reload", n.rel.toFixed(2) + " s", Math.min(1, 0.45 / n.rel)],
     ["Accuracy", "spread " + Math.round(100 / n.acc) + "%", n.acc / M.acc],
     ["Noise", Math.round(n.noise * 100) + "%", n.noise / M.noise],
+    ["Handling", WHEFT[t].heft < 0.2 ? "quick" : WHEFT[t].heft < 0.5 ? "steady" : "sluggish", 1 - 0.85 * WHEFT[t].heft],
     ["Weight", GUN_WT[t] + " kg", null],
   ];
 }

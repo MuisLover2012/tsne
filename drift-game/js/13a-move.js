@@ -208,8 +208,9 @@ function lookTick(dt) {
     -120,
     95,
   ); // down to your feet, up to the ceiling (less than before: past this the view stretches badly)
-  // the gun lags a touch behind fast turns
-  P.sway += (((P.a - a0) / Math.max(dt, 0.001)) * -0.06 - P.sway) * Math.min(1, dt * 10);
+  // the gun lags a touch behind fast turns, a heavy one far more
+  const heft = stat("heft", 0);
+  P.sway += (((P.a - a0) / Math.max(dt, 0.001)) * -0.06 * (0.7 + 1.6 * heft) - P.sway) * Math.min(1, dt * (11 - 6 * heft));
   // recoil: each shot climbs the view, which mostly settles back
   const rr = P.rk * Math.min(1, dt * kick("recover"));
   P.rk -= rr;
@@ -279,7 +280,9 @@ function moveTick(dt) {
     }
   }
   // the speed you want, in your own frame: forward, back and sideways differ; diagonals are no faster
-  const base = run || crun ? stat("run", MOVE.run) : stat("walk", MOVE.walk);
+  const pace = stat("gunPace", 1),
+    out = clamp(P.gun, 0, 1), // a gun put away weighs nothing
+    base = (run || crun ? stat("run", MOVE.run) : stat("walk", MOVE.walk)) * (Math.max(1, pace) * (1 - out) + pace * out);
   let wf = f > 0 ? f * base : f * MOVE.back,
     ws = s * MOVE.strafe;
   const cap = f > 0.3 ? base : Math.max(MOVE.back, MOVE.strafe),
@@ -318,6 +321,7 @@ function moveTick(dt) {
       turnBack = P.vx * wx + P.vy * wy < 0;
     const a =
       (!want ? MOVE.stop : (run || crun ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1)) *
+      (1 - 0.5 * stat("heft", 0) * out) * // a big gun is slow to get going and to stop (15a WHEFT)
       (air ? stat("airAccel", MOVE.airAccel) : 1);
     accelBody(P, wx, wy, a, dt);
   }

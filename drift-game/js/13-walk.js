@@ -343,6 +343,8 @@ function lootTick() {
 // start a reload
 function startReload() {
   P.rel = P.relLen = relTime(); // relLen: how long this one takes, for the hands (13s)
+  RL.name = ""; // its steps are heard from the start (13v)
+  warmReloadBody();
   sfx("reload");
 }
 // the gun: drawing and holstering take a moment; aiming, recoil, spread, reloading, the trigger
@@ -354,7 +356,7 @@ function gunTick(dt) {
       ? 1
       : 0) -
       P.low) *
-    Math.min(1, dt * 9);
+    Math.min(1, dt * (10 - 5.5 * stat("heft", 0))); // a big gun is slow to come back up after a sprint
   P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * stat("aimSpeed", 10));
   P.rec = Math.max(0, P.rec - dt * 8);
   P.shake = Math.max(0, P.shake - dt);
@@ -379,6 +381,7 @@ function gunTick(dt) {
   }
   if (keys.KeyR && P.rel <= 0 && S.armed && S.mag < MAGN() && S.res > 0) startReload();
   P.cd -= dt;
+  reloadSounds(); // the steps of a reload, or of working the action after a shot (13v)
   P.fire -= dt;
   // self-loading guns put rounds back in the magazine on their own, from nothing
   const sl = stat("selfLoad", 0);
@@ -511,6 +514,7 @@ function fireKick() {
   rumble(90, 0.25, 0.55);
   // the pistol's fastest follow-up; other guns change it, and a spin-up gun fires up to 2.5x faster once spun
   P.cd = stat("fireCd", 0.26) * (stat("spinUp", 0) > 0 ? 1 - 0.6 * (P.spin || 0) : 1);
+  startCycle(); // a bolt or a pump is worked before the next (13v)
   P.fire = 0.05;
   P.flashT = S.supp ? 0.25 : 0.5; // the flash shows where you are, even in the dark
   P.rec = kick("punch");
@@ -713,7 +717,10 @@ function playerBody() {
     lx -= Math.cos(P.hd) * 0.25 * k;
     ly -= Math.sin(P.hd) * 0.25 * k;
   }
-  return { x, y, fa, m: P.bodyM || P.poseM || bp.m, oz: bp.oz + P.jz + lift, lean: [lx, ly] }; // a held pose: bodyM (bandaging, 15i), poseM (15g)
+  // a held pose: bodyM (bandaging, 15i), poseM (15g). Reloading, your arms work the gun while the legs carry on (13v)
+  const still = !haul && !P.wall && !P.vault && !dg && P.slide <= 0 && P.jz <= 0.02,
+    m = P.bodyM || P.poseM || (still && reloadBody(P.step, mv, P.cr, mode)) || bp.m;
+  return { x, y, fa, m, oz: bp.oz + P.jz + lift, lean: [lx, ly] };
 }
 // the vault's moment for your body and how high it is carried: up to the cover's top as you come to it, over it with
 // the legs swung aside, and down beyond (v: P.vault; h the cover's height, a to b the stretch of the way over it)
@@ -746,10 +753,12 @@ function drawScope() {
   const cx = W / 2,
     cy = H / 2,
     r = H * 0.46,
-    r2 = r * r;
+    r2 = r * r,
+    // working the bolt with your eye still at the glass: the scope dips a little, the cross hairs stay
+    dip = cycling() ? Math.round(7 * RS * Math.sin(Math.PI * clamp(1 - P.cd / P.cycLen, 0, 1)) ** 2) : 0;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
-      const d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      const d = (x - cx) * (x - cx) + (y - cy - dip) * (y - cy - dip);
       if (d > r2) FB[y * W + x] = 0;
       else if (d > r2 * 0.9) FB[y * W + x] = 15; // the lens rim
     }
@@ -772,6 +781,7 @@ function drawViewmodel(ca) {
   const act = TPV ? null : handsAction(), // what your hands are doing besides holding the gun (13s)
     quiet = TPV || handsQuiet(act);
   if (P.gun > 0 && !TPV) {
+    if (!GUNM.handsWarm) warmHands(GUNM); // its reload's pieces, made in spare time
     // the gun is drawn as if you looked straight ahead, so it sits the same in your hands whether you look up or
     // down (the view tips by sliding the horizon; without this the gun swung up into your face or dropped away)
     HZ -= (P.pitch * RS) | 0;
@@ -782,7 +792,7 @@ function drawViewmodel(ca) {
       breathe = Math.sin(TIME * 1.8) * (1 - sw) * (1 - ad) * SET.motion; // standing still, the gun rises and falls a little
     // hip: low on the right, angled in
     const fwH = 0.3 - 0.035 * P.rec,
-      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw;
+      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -26, 26) * 0.0012 + Math.sin(ph) * 0.007 * sw;
     const sY = H / 2 + RS * (34 + P.gy + 16 * lo + Math.abs(Math.cos(ph)) * 3 * sw + 1.2 * breathe - 6 * P.rec),
       zH = CHt - ((sY - HZ) * fwH) / FV - 14 / 175,
       gaH = ca - 0.2 - 0.6 * lo;

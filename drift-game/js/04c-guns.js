@@ -584,6 +584,7 @@ function gunBody(k, body) {
   GRIPS[b.grip](k, b);
   FORES[b.fore](k, b);
   SIGHTS[b.sight](k, b);
+  if (!b.bolt && b.recv !== "revolver" && b.mag !== "grip") k.B(21, 24, b.r0 + 14, b.r0 + 18, BORE, BORE + 2, 13); // a charging handle, on the left
   if (b.bolt) k.R(41, BORE - 1, 2, b.r0 + 4, b.r0 + 8, 15); // a bolt handle and knob
   k.B(28, 32, b.gy + 12, b.gy + 24, 7, 8, 15);
   k.B(28, 32, b.gy + 24, b.gy + 24, 7, 12, 15); // the trigger guard
@@ -599,6 +600,7 @@ function gunBody(k, body) {
     side: Math.round((b.r0 + b.r1) / 2),
     gy: b.gy,
     r0: b.r0,
+    r1: b.r1,
     eye: b.eye,
     eyeY: b.eyeY,
     sy0: b.sy0,
@@ -965,7 +967,7 @@ const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow
       m0.muzU = (k.at.bore ?? BORE) + 0.5;
       // for the hands (13s-hands): where the left one holds, the magazine's kind and place, the receiver's back and top
       Object.assign(m0, { lh: k.lh, mag: look.body ? (look.body.mag ?? "straight") : "none", magY: k.at.mag });
-      Object.assign(m0, { gy: k.at.gy ?? 47, r0: k.at.r0 ?? 44, top: k.at.top });
+      Object.assign(m0, { gy: k.at.gy ?? 47, r0: k.at.r0 ?? 44, r1: k.at.r1 ?? 84, top: k.at.top });
     });
   m.s = 1 / 300;
   Object.assign(m, m0);

@@ -216,6 +216,11 @@ and 2 (light, brown, pale, ashen, dark) are shown in real skin tones of their ow
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
   - **Log**: quests as data in `QUEST_LOG` (steps with a `done()` check): walk the deck, drop every guard, visit the
     market stall. Story quests come later.
+- **Reloading** (13v): every gun loads the way it is built. Pistols drop the cell free and slap a glowing one up, then
+  thumb the slide; corp smart guns lie on their side and draw the new cell in by themselves; compact guns knock the old
+  magazine out with the new one; rifles rock it and run the handle; big cannons ram a cell and haul the slide; revolvers
+  dump their brass and take a round loader; tube guns take shells one at a time and pump; break guns drop their barrels;
+  drums twist off; bolt guns throw the bolt; belt guns open the top cover and lay a new belt. Big guns sink and sway.
 - **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
   handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
 
@@ -724,7 +729,9 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
 - **Weapons** (`js/15a-weapons.js`): eight types (`WTYPES`: sidearm, hand cannon, compact gun, assault rifle, long
   rifle, scatter gun, machine gun, smart gun), each with five variants (`WVARS`: name, line, glow colour, changes,
   suppressor). A build says which type it carries; T
-  (pad: d-pad up) switches in play. Their numbers are stat modifiers from the source "weapon". Features read by the
+  (pad: d-pad up) switches in play. Their numbers are stat modifiers from the source "weapon". **Weight** (`WHEFT`): a big gun
+  hits harder but is slower to run, turn, aim and draw with, sways more and takes longer to reload; a small one is quick
+  and hits softer. Put away, a gun weighs nothing. Stats: `gunPace`, `aimSpeed`, `swap`, `heft` (0 to 1). Features read by the
   shooting code (`js/13-walk.js`): `burst` (rounds per pull), `spinUp` (seconds to full speed, up to 2.5x),
   `splash` (exploding rounds, `splashAt`), `headMul`, `stagger`, `leech` (heals a share of damage), `selfLoad`
   (rounds per second back into the magazine) and `seek` (rounds bend toward the nearest guard, `seekBend`). Only
@@ -1164,7 +1171,8 @@ you, more so if they were close.
 | 04k-shopware | props of the Well's shops (`PROP_M`): `hullSuitRack` (your pawned hull suit on its rack), `hangGoods`, `tagRow`, `dripStand`, `toolTray`, `safeBox`, `wireCage`, `wireHatch`; all but the hanging ones are `noVault` |
 | 04m-plates | fittings on the plain hull plate (`FITTINGS`: hatch, louvre, cable loom, dials, stencil, ribs) and bits in the concrete floors (`FLOOR_BITS`: crack, drain, ring bolt, patch, joint), added to the Well's wall set and the hallway tiles (`alts`: a tile's looks, picked by cell) |
 | 13r-inside | the rooms behind open doors: `INSIDE` (the tuning table), `insideBake` (once per door, the first time it is in view: the shop's own walls, floor and ceiling textures lit by its lamps, and up to 5 depth layers of its props' front-most voxels), `insidePixel` (the eye ray against the layers then the box, per doorway pixel: texel colour 254 in `unitDoorOpen`, called from `drawWalls`). Nothing runs for frames without an open door |
-| 13s-hands | your hands in first person: voxel forearms (`forearm`, the very voxels `gunArms` builds round a gun, 04c `armKit`) and hand shapes (`handShape`, `HAND_FORMS`), the things they hold (`HELD`, the magazine cut from the gun by `gunKitOfHands`), and every action as keyframes (`HANDS`: reload by gun type, stim, throw, vault, wall hang, gun butt, punch, hauling a body, sprinting empty-handed). `handsAction` says which is on, `handsDraw` plays it with the gun (`drawViewmodel`); nothing on: the gun is drawn as ever. Bandaging (15i) uses the same arms. `node tools/hands.js [name ...]` writes contact sheets of each (`--list`) |
+| 13s-hands | your hands in first person: voxel forearms (`forearm`, the very voxels `gunArms` builds round a gun, 04c `armKit`) and hand shapes (`handShape`, `HAND_FORMS`), the things they hold (`HELD`, the magazine cut from the gun by `gunKitOfHands`), and every action as keyframes (`HANDS`: stim, throw, vault, wall hang, gun butt, punch, hauling a body, sprinting empty-handed). `handsAction` says which is on, `handsDraw` plays it with the gun (`drawViewmodel`); nothing on: the gun is drawn as ever. Reloads are in 13v. Bandaging (15i) uses the same arms. `node tools/hands.js [name ...]` writes contact sheets of each (`--list`; `reload-KIND:N` for a type's variant N, `cycle-sniper`, `cycle-scatter`) |
+| 13v-reloads | reloading, one recipe per way a gun is loaded (`RELOADS`, added to `HANDS`): `reloadKind` picks by the body, then the type (16 recipes for the forty guns). Moving parts (slide, cylinder, break barrels, pump, bolt, charging handle, top cover) are cut out of the gun (`PARTS`, `cutParts`) and warmed with the hands; the bolt and the pump are worked after a shot (`CYCLES`), inside the fire cooldown; a sound per step, once each (`reloadSounds`); in third person your body uses the guards' reload poses over its own legs (`reloadBody`) |
 | 13u-holds | the pictures of holding people: the limp body over your shoulder (`slingModel`, `slungAt`), the dragged one (`towModel`), a held guard's stumbling steps and struggle (`heldModel`, `stumbleLegs`, `chokeLegs`), easing pick-up and put-down (`holdEase`). Look: `node tools/poses.js carry drag shield choke --bright` |
 | 13v-yard | big things made of boxes in a walking level, outside its glass or in the room (level key `yard`): their plate textures (`YTEX`), faces with a grid of baked light (`yardFaces`, `yardLight`), the lamps' colours outside (`yardHues`), drawn after the walls and floors against `ZBUF`, pixel by pixel (`yardDraw`, `yardFace`), the lamps' glows (`yardGlows`); `live` models follow lamps that wake or flicker (`yardLiveBuild`, `yardLiveLight`), `move: { key }` a leaf the game slides (`YARD.pose`) |
 | 13w-yardkit | what stands in a yard, each a builder of boxes (`YARD_KIT`): `hauler` (a ship: containers, tanks or a closed hull), `finger` (a pier), `portal`, `gangway`, `beam`, `hoist`, `stack`; the Holdfast's berths use it too (17n) |

@@ -54,7 +54,7 @@ not a head into the person carrying it, not legs into a seat, not a coat hanging
 - **Your hands do what your body does.** An action in first person (reload, stim, throw, vault) shows the hands doing it.
 
 **Where to add one.** Each is a table; add a row, not code: a gait or a single move in `GAITS` / `POSES` (03-voxels), your
-first-person hands in `HANDS` (13s-hands), what a standing guard or passer-by does in `LOOP_POSES` / `ACTS` (13t-acts).
+first-person hands in `HANDS` (13s-hands; reloads and working an action in `RELOADS` / `CYCLES`, 13v-reloads), what a standing guard or passer-by does in `LOOP_POSES` / `ACTS` (13t-acts).
 Look at them with `tools/poses.js --plain`, `tools/hands.js NAME` and `tools/poses.js --plain acts`.
 
 ## 4. Furniture is built to the people

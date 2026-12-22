@@ -1,7 +1,8 @@
 // Contact sheets of your hands in first person: node drift-game/tools/hands.js [name ...]   (--list prints the names)
 // One row per action, ten frames through it, the room lit up. Writes all.png (every row asked for) and NAME.png (that
 // action, five across at full size) to $HANDS_OUT or /tmp/drift-hands. "variants": the reload of all forty guns, at two
-// moments. reload-KIND:N: the reload of that type's variant N (0 to 4).
+// moments. reload-KIND:N: the reload of that type's variant N (0 to 4). cycle-sniper, cycle-scatter: the
+// bolt worked or the pump racked after a shot.
 const { chromium } = require("playwright"),
   fs = require("fs"),
   path = require("path");
@@ -76,6 +77,9 @@ function pageKit() {
   };
   for (const kind of ["pistol", "smg", "rifle", "sniper", "scatter", "heavy", "cannon", "smart"])
     ACTIONS["reload-" + kind] = { start: () => startReload(), gun: [kind, 0, true] };
+  // the bolt worked, or the pump racked, after a shot
+  for (const kind of ["sniper", "scatter"])
+    ACTIONS["cycle-" + kind] = { sec: () => P.cd, start: () => ((S.mag = 4), shootWalk()), gun: [kind, 0, true] };
   window.HANDS_ACTIONS = Object.keys(ACTIONS);
   const sheet = (cols, w, h, frames) => {
     const c = document.createElement("canvas"),
@@ -97,10 +101,10 @@ function pageKit() {
   const rows = [];
   window.film = name => {
     const [base, pick] = name.split(":"), // reload-smg:1: that type's second variant
-      a = pick ? { ...ACTIONS[base], gun: [base.slice(7), +pick, true] } : ACTIONS[base];
+      a = pick ? { ...ACTIONS[base], gun: [base.slice(base.indexOf("-") + 1), +pick, true] } : ACTIONS[base];
     begin(...(a.gun || []));
     a.start();
-    const n = Math.ceil((a.sec || relTime()) * 60) + 1,
+    const n = Math.ceil((typeof a.sec === "function" ? a.sec() : a.sec || relTime()) * 60) + 1,
       frames = [];
     let next = 0;
     for (let i = 1; i <= n; i++) {
