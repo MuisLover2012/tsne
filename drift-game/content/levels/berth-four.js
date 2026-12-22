@@ -33,7 +33,8 @@
     ],
     LOCK = [18, 14, 18, 16]; // the hatch at (18, 14) and the dark little room behind it
   const FH = Array.from({ length: H }, () => Array(W).fill(0));
-  for (const [x0, y0, x1, y1] of [LAND, ...WALKS, LOCK]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) FH[y][x] = DECK;
+  for (const [x0, y0, x1, y1] of [LAND, ...WALKS, LOCK])
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) FH[y][x] = DECK;
   const open = (x, y) => x >= 3 && x <= 46 && y >= 3 && y <= 28,
     inLock = (x, y) => x >= LOCK[0] && x <= LOCK[2] && y >= LOCK[1] && y <= LOCK[3],
     deck = (x, y) => open(x, y) && FH[y][x] === DECK;
@@ -105,14 +106,14 @@
   }
   // the six that wake, stern to nose (z is over the floor under them: the pit's)
   const wake = (n, x, y, z, c, i, r, more) => lamp(x, y, z, c, i, r, { fl: "b4wake", seed: n, ...more });
-  wake(1, 9.6, 19.5, 5.2, COLD, 1.9, 8.5, { cone: true }); // behind her tail: her fin and pods get a lit edge
-  wake(2, 18.5, 13.3, 1.5, AMBER, 2.0, 3.4); // by the hatch: the yellow frame glows (over the gangway's floor)
+  wake(1, 10.4, 16.8, 5.4, COLD, 2.0, 9, { cone: true }); // behind her tail: her fin and pods get a lit edge
+  wake(2, 17.6, 13.5, 1.1, AMBER, 2.2, 5); // by the hatch: the yellow frame glows (over the gangway's floor)
   wake(3, 24.5, 20, 0.5, AMBER, 2.2, 6.5); // low under her belly
-  wake(4, 27, 8.5, 5.5, AMBER, 1.6, 8.5, { cone: true }); // the north side, over the wing
+  wake(4, 27, 9, 5.5, AMBER, 2.2, 10, { cone: true }); // the north side, over the wing
   wake(5, 32, 24.5, 5.5, COLD, 1.7, 8.5, { cone: true }); // the south side
   wake(6, 41, 16.5, 6, COLD, 2.6, 9.5, { cone: true }); // the nose: the canopy, and a pool on the great door and its 4
-  put("b4Fitting", 9.6, 19.5, E, 5.2);
-  put("b4Fitting", 27, 8.5, E, 5.5);
+  put("b4Fitting", 10.4, 16.8, E, 5.4);
+  put("b4Fitting", 27, 9, E, 5.5);
   put("b4Fitting", 32, 24.5, E, 5.5);
   put("b4Fitting", 41, 16.5, S, 6);
   put("b4Floodlamp", 24.5, 20.3, 0);
@@ -139,7 +140,10 @@
     ["dockPool", 19.5, 10.5, -0.4],
   ])
     put(m, x, y, a);
-  fx.push({ k: "drip", x: 25.5, y: 22, z: 3, every: [2, 4] }, { k: "steam", x: 37, y: 20, z: 0.1, dir: [-0.3, -0.1, 0.1], rate: 2, speed: 0.25, haze: 0.7 });
+  fx.push(
+    { k: "drip", x: 25.5, y: 22, z: 3, every: [2, 4] },
+    { k: "steam", x: 37, y: 20, z: 0.1, dir: [-0.3, -0.1, 0.1], rate: 2, speed: 0.25, haze: 0.7 },
+  );
   // ---- the hall's frames: girders under the roof every five cells, pipes and trays along the ribs, two chain hoists ----
   for (let x = 10; x <= 45; x += 5) for (let y = 5; y <= 25; y += 4) put("girder4", x, y + 2, 0, 8.6);
   for (let x = 3.5; x < 46; x++) {
@@ -177,7 +181,9 @@
     spawn: [3.7, 14, 0],
     arrive: [3.7, 14, 0],
     exits: [{ x: 2.5, y: 14, to: "docks", n: "The docks", verb: "go back up" }],
-    reads: [{ x: 43.6, y: 6.5, ask: "Read the plate", note: "Berth four. Door opens from the ship. One ship, one door, no waiting." }],
+    reads: [
+      { x: 43.6, y: 6.5, ask: "Read the plate", note: "Berth four. Door opens from the ship. One ship, one door, no waiting." },
+    ],
     nearShips: [{ ship: "runner", x: 24.7, y: 16.5, z: 3.1, a: 0 }], // she stands here (z over the pit floor), nose east
     noVault: true,
     walls: "well",

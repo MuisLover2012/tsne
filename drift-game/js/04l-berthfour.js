@@ -21,7 +21,12 @@ function b4Tall(fn, at, back) {
   for (let s = 0; s < B4.storeys; s++)
     tall.push(
       Object.assign(
-        mk((x, y) => fn(at + (back ? 31.5 - x : x + 0.5) / 32, s + (31.5 - y) / 32), { wear: 0.3, grain: 0.05, flat: true, seed: 940 + at + s }),
+        mk((x, y) => fn(at + (back ? 31.5 - x : x + 0.5) / 32, s + (31.5 - y) / 32), {
+          wear: 0.3,
+          grain: 0.05,
+          flat: true,
+          seed: 940 + at + s,
+        }),
         { wa: true },
       ),
     );
@@ -55,7 +60,8 @@ function b4Rib(u, z) {
   return [15, 0.05];
 }
 // the blocky 4: true inside it, `u` across 0..3 and `v` up 0..5
-const b4Four = (u, v) => u >= 0 && u < 3 && v >= 0 && v < 5 && ((u >= 2 && v >= 0) || (v >= 1.6 && v < 2.6) || (u < 1 && v >= 2.6));
+const b4Four = (u, v) =>
+  u >= 0 && u < 3 && v >= 0 && v < 5 && ((u >= 2 && v >= 0) || (v >= 1.6 && v < 2.6) || (u < 1 && v >= 2.6));
 // the great door: two leaves of ribbed plate meeting in the middle, a yellow and black band down the meeting edges, a pale
 // worn 4 on the south leaf, a dead beacon at each upper corner
 function b4DoorAt(u, z) {
