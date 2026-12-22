@@ -742,8 +742,8 @@ body.cut #cap, body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealt
 #cutSub b { display: block; font: 400 10px var(--uMono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--uOn); margin-bottom: 4px; }
 #hud, #ammo { transition: opacity 0.5s; }
 body.calm #hud { opacity: 0; }
-body.flying #prompt { bottom: 4.5%; } /* (at the helm: under the caption, off the ship) */
-body.flying #cap { bottom: 14%; }
+body.flying #prompt { bottom: 15%; }
+body.flying #cap { bottom: 3.5%; } /* (at the helm: under your ship, not over it) */
 #cap { display: none; left: 50%; bottom: max(11.5%, 86px); text-align: center; font: 300 19px/1.4 var(--uSans); color: var(--uInk); pointer-events: none; }
 #cutSkip { display: none; right: 24px; top: 20px; font: 400 11px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--uDim); z-index: 6; }

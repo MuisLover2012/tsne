@@ -108,9 +108,9 @@
       level: "runner-launch",
       helm: { x: 22.2, y: 6.5, n: "Helm", a: "sit down" },
     },
-    // the flight: where the runner starts (far up the lane, nose to the Concord), what he says on the way (seconds after you
-    // cast off, before the fight comes), the fight, and how it ends whatever you do: after `doom` seconds of the fight the big
-    // ship opens up on you (`flak`: damage a burst, a burst every `every` s)
+    // the flight: where the runner starts (far up the lane, nose to the Concord), the fight at its end, and how that ends whatever you
+    // do: her hull runs out, or you cut your drive as they ask (`yield`), or after `doom` seconds their big ship opens up on you
+    // (`flak`: damage a burst, a burst every `every` s); then it takes you (js/17o-snare.js)
     flight: {
       // the berth she lies in and that you fly her out of (js/17q-berth.js): where her middle rests and which way is out, and
       // what the berth's keeper says over the radio
@@ -127,7 +127,7 @@
           clean: "Not a scratch. Didn't think she had it in her. Good lamps, four.",
         },
       },
-      delay: 3.4, // seconds after the burn has let you go until they come (js/18z-ambush.js); he sees them first
+      delay: 5.2, // seconds after the burn has let you go until they come (js/18z-ambush.js): what lies there in the dark slides past first
       // you got up on the burn and it ends: he calls you to the helm (seconds after the end, then again every so many); they wait for you
       call: { text: "Runner. The helm.", first: 4.5, every: 9 },
       // the lane (js/17n-lane.js): the Holdfast you fly out of (an old habitat hull of worn slate plate, turned so its flank faces
@@ -138,33 +138,68 @@
       lane: {
         holdfast: { at: [-1421.8, 18, 9], yaw: Math.PI / 2, len: 260, seed: 4, open: [5, 4.2, -1.55, 2.45, 20.2] },
         buoys: { from: -1348, step: 55, spread: 16, dead: 6, mid: [18, 9] },
-        burn: { n: "Light the long burn", from: -1330, to: -560, dist: 9600, speed: 430, left: 6, passed: 4, lit: 0.7 },
+        // (`empty`: the ships of the fleet thin out between these shares of the way: past it there is nobody)
+        burn: {
+          n: "Light the long burn",
+          from: -1330,
+          to: -560,
+          dist: 9600,
+          speed: 430,
+          left: 6,
+          passed: 4,
+          lit: 0.7,
+          empty: [0.5, 0.8],
+        },
+      },
+      // their own ship, far too big to fight (the format: js/17s-bighull.js): dark across your way to the Concord, then after you.
+      // The dead rocks and the stripped hauler lie round the place where the burn ends (`field`)
+      big: {
+        model: "spacer",
+        lie: { ahead: 150, side: 60, under: 1, slide: 21 },
+        turn: 4.6,
+        far: [140, 64],
+        close: 24,
+        under: 15,
+        eye: [-28.8, 0, 8.5],
+        beams: [
+          [-28.8, 5.2, 11.7],
+          [-28.8, -5.2, 11.7],
+        ],
+        rest: [-4.6, 0, 2.85, 0.09, -0.06], // (nose up a little, and leaning on the side where her engine was)
+        lines: [
+          { from: [-28.7, 3.6, 6.6], to: [2.5, -0.6, 0.1] }, // (two from its bridge to her nose: from your seat you see them go taut)
+          { from: [-28.7, -3.6, 6.6], to: [2.5, 0.6, 0.1] },
+          { from: [-2.5, -13.6, 5.5], to: [-1.9, 1.3, 0] },
+          { from: [-2.5, 13.6, 5.5], to: [-1.9, -1.3, 0] },
+        ],
+        field: { by: [-650, 10, 4], wreck: [-420, -96, 28] },
       },
       fight: "ambush",
       view: "chase", // the view slides out behind her once she is clear of the berth, unless you picked one yourself (V, any time)
       slide: 1.2, // seconds after that
-      hurt: 0.75, // her hull under this share: he sees what they shoot at
       hull: 50, // her hull here (SHIP.max, 400, in other fights): she is a freighter's runner, not a fighter
       dmgMul: 1.5, // their bolts and seekers hit this many times harder than in other fights
       mercy: 1.6, // after a hit the next bolts pass through this long (SHIP.mercy, 0.25 s): a volley costs one hit, not the hull
-      // the loss: she is crippled, not gone. `dur` s of it in the chase view (js/17o-cripple.js: the drive dies, she turns over,
-      // the raiders break off), their big hull's lamps on at `lamps` s and its guns flash once more (`guns`, where on it), then
-      // the black in `fade` s and the scene inside her starts (the blast)
-      crippled: {
-        dur: 3.5,
-        fade: 0.5,
-        lamps: 0.8,
-        guns: [
-          [3, -12, 8],
-          [3, 22, 5],
-          [3, 4, 14],
-        ],
+      // what each hit takes: under this share of her hull a part of her is shot off (SHIPS.runner.spots; js/17g-spacefx.js shipShed)
+      shed: [
+        [0.75, "gunR"],
+        [0.4, "engineR"],
+      ],
+      peel: 2.1, // ...and then they break off toward their own ship for this long, and come round again
+      // they ask first (`words`: seconds into the call you know what they want), and hold their fire for `wait` seconds more: slower than
+      // `slow` cells a second for `for` seconds means yes, a shot means no
+      yield: {
+        words: 2.2,
+        wait: 6.5,
+        slow: 5,
+        for: 3,
+        hint: "They wait for you<br><small>Brake and hold still, or shoot</small>",
       },
       doom: 70,
       flak: { dmg: 16, every: 0.45 },
       say: {
-        doom: "The big hull wakes up. Every gun on it is on you.",
-        wave: "More of them. They just keep coming.",
+        doom: "Every gun on it is on you now.",
+        wave: "More of them come off its deck.",
       },
     },
     // the boarding, played in the world (life scene ambush-blast, content/life/ambush.js, run by js/18z-ambush.js). All times are
@@ -272,34 +307,36 @@
     },
   };
 
-  // the fight you lose: raiders with no lane lights (the opening's arrowheads), fast and hard-hitting, waves without end
+  // the fight you lose: raiders with no lane lights (the opening's arrowheads), fast and hard-hitting, waves without end off their ship
   addShipFight({
     id: "ambush",
     name: "No lane lights",
     delay: AMBUSH_DATA.flight.delay,
     lane: AMBUSH_DATA.flight.lane,
-    lamps: 0, // their big hull is dark until it opens up on you
+    big: AMBUSH_DATA.flight.big,
+    shed: AMBUSH_DATA.flight.shed,
     hull: AMBUSH_DATA.flight.hull,
     dmgMul: AMBUSH_DATA.flight.dmgMul,
     mercy: AMBUSH_DATA.flight.mercy,
     ships: [
-      { type: "cutter", model: "raider", at: [-480, 60, 30], skill: 0.85, hull: 260 },
-      { type: "cutter", model: "raider2", at: [-470, -50, 20], skill: 0.85, hull: 260 },
-      { type: "lancer", at: [-420, 10, 70], after: 12 },
-      { type: "dart", at: [-430, 90, -20], after: 18 },
-      { type: "dart", at: [-430, -90, -10], after: 18 },
+      // (all of them come off their big ship: `from`, a place on it; the first two go past you, one on each side)
+      { type: "cutter", model: "raider", from: [34, -9, 3], pass: -1, skill: 0.85, hull: 260 },
+      { type: "cutter", model: "raider2", from: [30, 11, 3], pass: 1, skill: 0.85, hull: 260 },
+      { type: "lancer", model: "cutter", from: [-6, 0, 14], after: 14 },
+      { type: "dart", model: "raider", from: [8, 15, 4], after: 20 },
+      { type: "dart", model: "raider2", from: [8, -15, 4], after: 20 },
     ],
     // each time all are down, the next wave comes out of the dark (js/18z-ambush.js)
     waves: [
       [
-        { type: "cutter", model: "raider", at: [180, 40, 20], skill: 0.9, hull: 300 },
-        { type: "cutter", model: "raider2", at: [180, -40, 30], skill: 0.9, hull: 300 },
-        { type: "reaver", at: [220, 0, 60] },
+        { type: "cutter", model: "raider", from: [30, -12, 4], skill: 0.9, hull: 300 },
+        { type: "cutter", model: "raider2", from: [30, 12, 4], skill: 0.9, hull: 300 },
+        { type: "reaver", from: [-8, 0, 14] },
       ],
       [
-        { type: "warden", at: [200, 0, 40] },
-        { type: "dart", at: [160, 60, 0] },
-        { type: "dart", at: [160, -60, 0] },
+        { type: "warden", from: [-8, 0, 16] },
+        { type: "dart", model: "raider", from: [14, 14, 4] },
+        { type: "dart", model: "raider2", from: [14, -14, 4] },
       ],
     ],
   });

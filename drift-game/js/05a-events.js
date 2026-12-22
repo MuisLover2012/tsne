@@ -20,6 +20,9 @@
 //   spacehurt / spacekill { who, dmg, how }  you hurt or killed someone outside (a raider on a spacewalk, a ship)
 //   shiptick  { dt }             once a frame at the helm (17c updFlight)
 //   shipdodged { at }            a cutter's bolt went through your runner mid-dodge: a perfect dodge (17c)
+//   raiderpass { e }            a raider came past your ship close by, before it fights (17s passTick)
+//   shipshed  { part }          a hit tore a part off your runner: gunL, gunR, engineL, engineR (17g shipShed)
+//   snare     { st, n }         the big ship catches her (17o): "line" one bites, "haul" the winches pull, "down" she strikes its deck
 //   suitbreach { id }          your space suit tore open
 //   broke     { prop, by }       a prop fell apart (13p-break); by: "you" or the guard whose shot or charge did it
 //   blast     { x, y, r, by }    a pillar blew (13p-break)

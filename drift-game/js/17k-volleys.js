@@ -243,7 +243,7 @@ function homeTick(s, dt) {
 
 // one frame of a ship's guns: each counts down; when one's ready and you're in reach, it charges (if it does) and fires
 function gunsTick(e, dt, d, off) {
-  if (e.stagT > 0 || e.cold) return void (e.gunRun = null);
+  if (e.stagT > 0 || e.cold || e.hold > TIME) return void (e.gunRun = null); // (hold: it waits for your answer, 18z)
   const me = [SH.x, SH.y, SH.z];
   // a pattern running (a sweep, spiral or lance) or charging holds the ship's other guns
   if (e.gunRun) {

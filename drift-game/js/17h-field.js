@@ -4,7 +4,8 @@
 // you can break a cutter's lock by putting a rock between you. Cutters steer round them. Some rocks carry veins of
 // raw fuel crystal that glow blue. Everything turns slowly, the wreck tumbles and spits sparks, haulers cross far off
 // on their lanes with their engines lit, and a line of blinking buoys marks the way out from the dock.
-// The layout is made once from a fixed seed; numbers in FIELD.
+// The layout is made once from a fixed seed; numbers in FIELD. A big ship's data (17s) may put it somewhere else (`field`: how
+// far it is moved, and where the wreck lies then): the same rocks, but nothing that is lit or on its way.
 const FIELD = {
   seed: 7177,
   rocks: 46, // how many
@@ -20,7 +21,9 @@ const FIELD = {
   ],
   buoys: { from: [80, 16, 4], step: 55, n: 5 },
 };
-const FD = { rocks: [], wreck: [], solids: [], traffic: [], buoys: [] };
+const FD = { rocks: [], wreck: [], solids: [], traffic: [], buoys: [], at: null };
+// where the field lies now: null round the station, or a big ship's own { by: [x, y, z], wreck: [x, y, z] }
+const fieldAt = () => (BIG.on ? BIG.on.field : bigDue() ? SF.on.big.field : null) || null;
 // a seeded random number in [0, 1)
 function fieldRand() {
   FD.s = (FD.s * 16807) % 2147483647;
@@ -56,14 +59,16 @@ function spunBasis(B, ax, a) {
 // lay the field out, once
 function buildField() {
   FD.s = FIELD.seed;
+  FD.at = fieldAt();
   const R = fieldRand,
+    by = FD.at ? FD.at.by : [0, 0, 0],
     [x0, x1, y0, y1, z0, z1] = FIELD.box;
   FD.rocks = [];
   for (let i = 0; i < FIELD.rocks; i++) {
     const r = FIELD.size[0] + (FIELD.size[1] - FIELD.size[0]) * R() ** 2.2,
       fuel = R() < FIELD.fuel;
     FD.rocks.push({
-      p: [x0 + (x1 - x0) * R(), y0 + (y1 - y0) * R(), z0 + (z1 - z0) * R()],
+      p: [by[0] + x0 + (x1 - x0) * R(), by[1] + y0 + (y1 - y0) * R(), by[2] + z0 + (z1 - z0) * R()],
       r,
       M: rockModel(r, fuel),
       B0: basis3(R() * 6.28, (R() - 0.5) * 3),
@@ -101,11 +106,13 @@ function buildField() {
       ax: norm3([0.3, 1, 0.2 + i * 0.3]),
       phase: i * 2.1,
     }));
-  for (const o of FD.wreck) o.p = FIELD.wreck.at.map((v, i) => v + o.off[i]);
+  for (const o of FD.wreck) o.p = (FD.at ? FD.at.wreck : FIELD.wreck.at).map((v, i) => v + o.off[i]);
   FD.solids = [...FD.rocks, ...FD.wreck];
-  FD.traffic = FIELD.lanes.map(l => ({ ...l, M: SHIPS[l.ship], t: R() }));
+  FD.traffic = FD.at ? [] : FIELD.lanes.map(l => ({ ...l, M: SHIPS[l.ship], t: R() }));
   const b = FIELD.buoys;
-  FD.buoys = Array.from({ length: b.n }, (_, i) => ({ p: [b.from[0] + i * b.step, b.from[1], b.from[2]], phase: i * 0.7 }));
+  FD.buoys = FD.at
+    ? []
+    : Array.from({ length: b.n }, (_, i) => ({ p: [b.from[0] + i * b.step, b.from[1], b.from[2]], phase: i * 0.7 }));
 }
 const BUOY_M = {
   boxes: [
@@ -118,7 +125,7 @@ const BUOY_M = {
 const fieldTurn = o => spunBasis(o.B0, o.ax, TIME * (o.spin ?? FIELD.wreck.spin) + (o.phase || 0));
 // every solid thing out here as a sphere (centre p, radius r): rocks, and the wreck's pieces
 function fieldSolids() {
-  if (!FD.solids.length) buildField();
+  if (!FD.solids.length || FD.at !== fieldAt()) buildField();
   return FD.solids;
 }
 // where a traffic ship is on its lane now (it goes back to the start once it's crossed)
@@ -160,8 +167,7 @@ function drawField(dt) {
     if (!fieldSeen(b.p, 1)) continue;
     drawModel(BUOY_M, b.p, basis3(0, 0), { phase: b.phase });
     const q = evaProj(b.p[0], b.p[1], b.p[2] + 0.75);
-    if (q && Math.sin(TIME * 4 + b.phase) >= 0.2 && !(MODE === "ship" && SF.lamps < 1))
-      halos.push({ x: q[0], y: q[1], z: 0, r: 5 * RS, i: 1, c: [255, 170, 80] });
+    if (q && Math.sin(TIME * 4 + b.phase) >= 0.2) halos.push({ x: q[0], y: q[1], z: 0, r: 5 * RS, i: 1, c: [255, 170, 80] });
   }
   for (const l of FD.traffic) {
     const p = lanePos(l),
@@ -246,7 +252,7 @@ function steerClear(e, want) {
     const away = miss > 0.01 ? side.map(v => -v / miss) : e.B.u;
     return norm3([want[0] + away[0] * 1.5, want[1] + away[1] * 1.5, want[2] + away[2] * 1.5]);
   }
-  return want;
+  return bigClear(e, want); // and its own big ship (17s)
 }
 // the seekers against the rocks: they burst on whatever they meet
 function seekersVsField() {

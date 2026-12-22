@@ -13,6 +13,11 @@ const AMBU = {
   gun: false,
   cleared: false,
   flying: false,
+  asked: Infinity, // when their captain called you on the radio, and when you had heard it (ambYield); no: you said no, still: how long you hold still
+  heard: Infinity,
+  no: false,
+  still: 0,
+  gave: false, // you cut your drive and let them take her whole
   t: 0,
   viewT: -1, // seconds until the view slides out behind her
   callT: 0, // when he next calls you to the helm
@@ -114,11 +119,8 @@ function ambSit() {
   if (!AMBU.flying) return ambFlight();
   bridgeSit(LANE.st === "burn");
   if (LANE.st !== "done" || SF.came) return;
-  ambWave(SF.on.ships, [SH.x - laneOf().burn.to, 0, 0]);
-  SF.startT = TIME + AMBUSH_DATA.flight.delay;
+  SF.startT = TIME + AMBUSH_DATA.flight.delay * 0.4;
 }
-// the ships that come next, their places moved to where she is now
-const ambWave = (ships, by) => (SF.on = { ...SF.on, ships: ships.map(s => ({ ...s, at: s.at.map((v, i) => v + by[i]) })) });
 // the burn has ended and nobody is at the helm: he calls you to it
 on("tick", () => {
   const C = AMBUSH_DATA.flight.call,
@@ -137,7 +139,12 @@ function ambFlight() {
   AMBU.t = AMBU.flakT = AMBU.wave = 0;
   AMBU.viewT = -1;
   AMBU.doomSaid = false;
+  AMBU.asked = AMBU.heard = Infinity;
+  AMBU.gave = false;
+  AMBU.no = false;
+  AMBU.still = 0;
   SHIP_ST.spots = []; // she left the dock whole
+  SHIP_ST.gone = [];
   delete SF.done[F.fight];
   SF.try = F.fight;
   startFlight();
@@ -183,30 +190,75 @@ on("lane", d => {
   AMBU.callT = TIME + AMBUSH_DATA.flight.call.first;
   SF.startT = BRG.on ? TIME + AMBUSH_DATA.flight.delay : Infinity;
 });
-// the way out, then the fight you lose: each time they're all down the next wave comes, and after `doom` seconds the big hull fires on you
+// the way out, then the fight you lose. Their two cutters come past you, their captain calls: cut your drive, or don't. Each time all
+// of them are down the next wave comes off the big ship, and after `doom` seconds its own guns are on you
 function ambFightTick(dt) {
   const F = AMBUSH_DATA.flight;
   if (!ambOnRide() || SF.dead > 0) return;
   if (AMBU.viewT > 0 && (AMBU.viewT -= dt) <= 0 && BRG.on && !BRG.picked && F.view !== SH.view) bridgeSlide(F.view === "chase");
   if (!SF.came) return;
   if (!AMBU.t) ambRide("drives", true);
-  if (shipHull() < shipMax() * F.hurt) ambRide("hurt");
   AMBU.t += dt;
+  if (BIG.onYou > 0.6 || AMBU.t > 14) ambRide("lights");
+  if (ambYield(dt)) return;
   if (SF.foes.every(e => e.dead)) {
-    ambWave(SF.on.waves[AMBU.wave++ % SF.on.waves.length], [SH.x, SH.y, SH.z]);
+    SF.on = { ...SF.on, ships: SF.on.waves[AMBU.wave++ % SF.on.waves.length] };
     shipFightArrive();
     toast(F.say.wave, 3);
   }
   if (AMBU.t < F.doom) return;
-  SF.lamps = Math.min(1, SF.lamps + dt / 1.5); // their big hull wakes: its lamps come on
   if (!AMBU.doomSaid) ((AMBU.doomSaid = true), toast(F.say.doom, 4));
   if ((AMBU.flakT -= dt) > 0) return;
   AMBU.flakT = F.flak.every * (0.6 + Math.random() * 0.8);
-  const r = () => (Math.random() - 0.5) * 14;
-  shipBoom(SH.x + SH.vx * 0.3 + r(), SH.y + SH.vy * 0.3 + r(), SH.z + r() * 0.6, [SH.vx, SH.vy, SH.vz], false); // flak bursting round her
+  bigFlak();
   shipHit(null, F.flak.dmg, Math.random() < 0.3);
 }
 on("shiptick", d => ambFightTick(d.dt));
+// they have gone past you: now they ask
+on("raiderpass", () => {
+  if (!ambOnRide() || AMBU.asked < Infinity) return;
+  AMBU.asked = TIME;
+  ambRide("pass");
+  bigWake("ports", 0.5); // and what asks shows how big it is
+});
+// what the hits take off her, he sees; and they break off after each, toward their own ship: your eye goes with them and finds it, nearer
+on("shipshed", d => {
+  if (!ambOnRide()) return;
+  ambRide(d.part.startsWith("engine") ? "engine" : "hurt");
+  SF.foes.forEach((e, i) => {
+    if (e.dead || e.wait > 0 || e.pass) return;
+    e.modeT = AMBUSH_DATA.flight.peel + i * 0.3;
+    e.hold = TIME + e.modeT + 0.5;
+    const to = bigAt([i * 9 - 14, i % 2 ? 26 : -26, 16]); // (over its deck, one on either side)
+    [e.mode, e.away] = ["break", norm3([to[0] - e.x, to[1] - e.y, to[2] - e.z])];
+  });
+});
+// they have asked, and wait for your answer with their guns quiet: fire, or fly on, and it is no; cut your drive and hold still, and their
+// ship takes you as you are, whole. True once it does
+function ambYield(dt) {
+  const Y = AMBUSH_DATA.flight.yield,
+    L = lifeOf("ambush-ride"),
+    call = L && L.gates.find(g => g.name === "pass");
+  if (AMBU.asked === Infinity || AMBU.no) return false;
+  if (AMBU.heard === Infinity && (!call || L.t > call.t0 + Y.words)) ((AMBU.heard = TIME), toast(Y.hint, Y.wait));
+  const slow = Math.hypot(SH.vx, SH.vy, SH.vz) < Y.slow && SH.thr <= 0;
+  AMBU.still = slow && AMBU.heard < Infinity ? AMBU.still + dt : 0;
+  if (SH.cd > 0 || (TIME - AMBU.heard > Y.wait && !AMBU.still))
+    return ((AMBU.no = true), ($("toast").style.display = "none"), false);
+  for (const e of SF.foes) e.hold = TIME + 0.2;
+  if (AMBU.still < Y.for) return false;
+  AMBU.gave = true; // (they remember it: her hull is whole)
+  ambTaken("ambush-yield", true);
+  return true;
+}
+// their big ship takes her, whole or not: the scene aboard, and what it does to her (17o)
+function ambTaken(scene, gentle) {
+  const ride = lifeOf("ambush-ride");
+  if (ride) ((ride.hidden = true), (ride.state = "done"));
+  sayHush();
+  lifeStart(scene);
+  snareStart(ambBlast, gentle); // it hauls her in, then the boarding
+}
 // the runner is lost: no tow home this time. You are in her cockpit, at the helm, coming to (the boarding, played round you:
 // life scene ambush-blast); the boarders aren't guards until it's over
 function ambBlast() {
@@ -229,11 +281,7 @@ function ambBlast() {
 on("shiplost", d => {
   if (d.fight !== AMBUSH_DATA.flight.fight || AMBU.stage !== 1) return;
   d.held = true;
-  const ride = lifeOf("ambush-ride");
-  if (ride) ((ride.hidden = true), (ride.state = "done"));
-  sayHush();
-  lifeStart("ambush-cripple");
-  crippleStart(AMBUSH_DATA.flight.crippled, ambBlast); // she dies slowly, then the blast scene (17o)
+  ambTaken("ambush-snare");
 });
 // 0..1 through a stretch of black and of quiet after a blow at u s into it: the black cover's strength (1 black) and how far sounds
 // are down (1 normal); W: { black, dim, dimTo } of AMBUSH_DATA.blast
@@ -544,12 +592,12 @@ EVA_DOORS.push({
 on("newgame", () => {
   AMBU.stage = 0;
   AMBU.hold = null;
-  Object.assign(AMBU, { endT: -1, fate: null, ended: false, flying: false });
+  Object.assign(AMBU, { endT: -1, fate: null, gave: false, ended: false, flying: false });
   ambQuest(false);
 });
 saveable(
   "ambush",
-  () => ({ stage: AMBU.stage, gun: AMBU.gun, cleared: AMBU.cleared, flying: AMBU.flying, fate: AMBU.fate }),
+  () => ({ stage: AMBU.stage, gun: AMBU.gun, cleared: AMBU.cleared, flying: AMBU.flying, fate: AMBU.fate, gave: AMBU.gave }),
   d => {
     Object.assign(AMBU, {
       stage: d.stage || 0,
@@ -558,6 +606,7 @@ saveable(
       flying: !!d.flying,
       hold: null,
       fate: d.fate || null,
+      gave: !!d.gave,
       ended: !!d.fate,
       endT: -1,
     });

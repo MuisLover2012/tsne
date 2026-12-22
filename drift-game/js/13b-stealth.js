@@ -534,17 +534,18 @@ function bark(e, t, p) {
 }
 // the newest line from a guard in view, placed over its head
 function barkShow() {
+  const deck = MODE === "walk" || bridgeView(); // (from outside your ship you see nobody aboard: all they say is a caption)
   let best = null,
     off = null; // the newest from someone of a story scene who is out of your sight: that one is a caption (09b)
   for (const e of [...ENEMIES, ...PEOPLE, ...LIFE.speakers]) {
     if (!e.bark || TIME >= e.barkT || e.dead || e.enemy) continue;
-    if (e.rect) best = best && best.barkT > e.barkT ? best : e;
+    if (e.rect && deck) best = best && best.barkT > e.barkT ? best : e;
     else if (e.story) off = off && off.barkT > e.barkT ? off : e;
   }
   CAPS.near =
     off && (!best || off.barkAt > best.barkAt) ? { who: off.name, text: off.bark, times: off.barkTimes, at: off.barkAt } : null;
   const el = $("bark");
-  if (!best || (MODE !== "walk" && !bridgeView()) || TALK.p) {
+  if (!best || TALK.p) {
     if (el.style.display !== "none") el.style.display = "none";
     return;
   }

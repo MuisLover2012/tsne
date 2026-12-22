@@ -28,7 +28,16 @@ const runner = () => {
 const play = ([what, idle]) => {
   const res = {};
   if (what === "flight") {
-    run(60, () => (SF.came ? false : undefined)); // the talk, then they come
+    // straight to the end of the long burn, out in the lane; then they come
+    run(1);
+    BTH.on = BRG.held = false;
+    BTH.st = "out";
+    SH.x = laneOf().burn.to;
+    SH.vx = 26;
+    emit("lane", { st: "lamps" });
+    LANE.st = "done";
+    emit("lane", { st: "done" });
+    run(20, () => (SF.came ? false : undefined));
     const log = [],
       sh0 = shipHit,
       state = {};

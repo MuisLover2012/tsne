@@ -556,9 +556,18 @@ E or Enter shows the whole line at once and the voice stops.
   her plates, the hull bar flashes; under 30% hull a klaxon sounds and smoke trails (`SHIP.hurt`). A kill flashes, kicks the
   view and slows time for 0.13 s to a third (`SHIP.kill`, `killFeel`). Your own hits show a bigger X, red on a kill. "Not
   learned yet" is told once a flight, then a soft click.
-- **The loss when a story holds it** (17o-cripple, `crippleStart`): she is crippled, not blown apart: the drive coughs and
-  dies, she turns over slowly with sparks and smoke, a klaxon, the HUD flickers, the raiders break off, the big hull's lamps
-  come on and its guns flash, then a quick black and the fight's `done` runs once (`CRIP` for the look).
+- **A ship too big to fight** (17s-bighull, a fight's `big` data): it lies dark where the burn ends (`bigLie`; it waits there until you
+  arrive) and slides across the Concord, so you see it as a hole in the light. Then it hunts you: its nose on you, a little below, closer all
+  the time (`far`, `close`), its hull coming out of the dark (`BIGS.dark`, `glint`), the red slit of its bridge awake and two searchlights
+  feeling for you (`beamDraw` lights whatever lies in the cone). In a light you are locked on 1.7 times faster (`BIGS.found`). Its plates stop
+  rounds, you bump off them, cutters and rocks go round it. Raiders with `from` launch off its deck, those with `pass` come past you close by
+  before they fight, and every raider's drive leaves a line of light (`trailTick`), its red slit burning when it looks your way (`raiderEye`).
+- **Parts torn off** (`shipShed` in 17g, a fight's `shed`): under a share of her hull a gun or an engine is shot off her. It tumbles away, the
+  stump smokes and sparks, she pulls to that side (`SHIP.pullBy`) and one gun fires slower.
+- **The loss when a story holds it** (17o-snare, `snareStart`): she is caught, not blown apart. You keep the stick (weaker and weaker), your
+  guns and V all the way: the drive coughs and dies, the big ship comes in under you, its deck lamps wake row by row (`bigWake`), lines bite
+  into her (`big.lines`), winches haul her down between its bulwarks, the view goes in to your seat, she strikes the deck, dark, and the
+  fight's `done` runs once. Numbers in `SNARE`. `snareStart(done, true)` is for one who gave up: nothing hits her.
 - **Fixing it**: come back to the dock slowly (B / E at the prompt). Then either go out the airlock and weld the
   breaches yourself (the runner sits in the dock past the docking module; each breach glows and sparks, an orange mark
   shows the nearest; float up to it, E or B, and hold still: 0.12 s a point of damage), or ask the **dock crew** by the
@@ -1142,7 +1151,8 @@ you, more so if they were close.
 | 17n-lane | a fight's lane: the Holdfast (dark patched hull with ribs, deck lines, plates, window bands, your berth's hole and two neighbour berths), lane buoys, the long burn you light by hand, the hours readout (`laneStart`, `burnPrompt`, `burnTick`, `laneDraw`, `LANE`) |
 | 17p-bridge | flying from inside a ship you walk: the seat, your head, the world outside in her glass (`BRIDGE`, `bridgeSit`, `bridgeStand`, `bridgeTick`, `outsideDraw`), V out through the canopy (`bridgeSlide`), the light and screens of the helm (`bridgePower`, `glassLight`), her flying herself while you walk |
 | 17q-berth | the hall she lies in, one place for walking and flying: its boxes (`berthHall`, the yard kit `berth`), and in a flight: held, waking, clamps, the great door, the keeper's radio, walls you can scrape (`berthHold`, `berthTo`, `berthTick`, `berthDraw`, `BERTH`) |
-| 17o-cripple | the loss: the runner crippled, not gone: the drive dies, she turns over, the raiders break off, the black (`crippleStart`, `crippleTick`, `CRIP`) |
+| 17o-snare | the loss: caught by the big ship, not gone: the drive dies, lines bite, you are hauled down onto its deck with the stick in your hand (`snareStart`, `snareTick`, `snarePath`, `snareLines`, `SNARE`), broken off by `snareOff` |
+| 17s-bighull | a ship far too big to fight: lying dark, hunting, its searchlights, its lamps row by row, solid plates (`BIGS`, `bigLie`, `bigTick`, `bigDraw`, `beamDraw`, `bigHit`, `bigBump`, `bigFlak`); a level whose `bridge.caught` names it has it round your ship (`bigHold`); raiders that pass you first (`passTick`), their trails |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 04l-berthfour | berth four on foot (`content/levels/berth-four.js`; loads after 18-save): what is painted on its great door, west wall and keeper's cabin (`b4DoorAt`, `b4WestAt`, `b4CabinAt`, used by 17q), the hatch to it on the docks (`WTEX.b4a`, `b4Sign`), its fittings (`PROP_M`), and the lamps that wake rib by rib the first time you step in (`fl: "b4wake"`, `berthWake`, `B4`). Try it: `index.html#ambush=berth` |
@@ -1459,14 +1469,18 @@ lock, he steps in after you, the hatch slides shut on both of you, and in a brea
 (`runner-launch`), you and him standing as you stood. The inner door opens and he goes up the cabin behind you, looking her over (`ambush-aboard`).
 **The way out**: E at the helm sits you down in her real bridge (17p); you wake her, let go, fly her out of the great door (17q), light the long
 burn (17n), and may get up and walk while it runs. He stands at the glass by your seat and talks as you go (`ambush-ride`: its gates `woke`,
-`loose`, `door`, `out`, `burn`, `lamps`, `dark`, `drives`, `hurt` are opened by what you do). If you are not at the helm when the burn ends he
-calls you, and they wait for you. Then fight `ambush`: raiders with no lane lights (the opening's arrowheads as cutters, a lancer, darts), each time
-they're all down the next wave comes (`waves`), and after `doom` seconds the big hull's flak finishes her. In this fight her hull is 50 (`flight.hull`; 400 in other
+`loose`, `door`, `out`, `burn`, `lamps`, `dark`, `drives`, `pass`, `lights`, `hurt`, `engine` are opened by what you do). If you are not at
+the helm when the burn ends he calls you, and they wait for you.
+**The fight** (`ambush`, all of it `ambFightTick`): the Concord goes out: their big ship (`flight.big`, 17s) slides across it. Two raiders come past
+you, one on each side, and then their captain calls: cut your drive (`ambYield`, `flight.yield`). Until you have answered nobody shoots. A shot, or
+flying on, is a no. Brake and hold still, and they take you whole (`AMBU.gave`). Each hit tears a part off her (`shed`) and after it they break off
+toward their own ship for `peel` seconds, so your eye goes with them to how near it has come. Each time
+they're all down the next wave comes off its deck (`waves`), and after `doom` seconds its flak finishes her. In this fight her hull is 50 (`flight.hull`; 400 in other
 fights: `shipMax()`), their bolts and seekers hit 1.5 times harder (`dmgMul`, on top of the staggered bonus) and after a hit the
 next bolts pass through for 1.6 s (`mercy`: a volley costs one hit). Three hits end her: the test bot (`tools/spacefight.js
-flight`) lasts 11 to 20 s of fighting, the bolts first arriving about 4 s in; a bot with no input lasts until the flak. You lose whatever you do
-(event `shiplost`, held: no tow home). Their big hull stays dark (`lamps: 0`) until the
-end. At zero hull she is crippled, not gone (`flight.crippled`, 3.5 s from where you sit or from behind her, then the black), and `ambBlast` runs once. You come to
+flight`) lasts 11 to 25 s of fighting; a bot with no input lasts until the flak. You lose whatever you do (event `shiplost`, held: no tow home).
+At zero hull, or when you gave up, their ship catches her (17o; `ambTaken`; what is said meanwhile: scenes `ambush-snare`, `ambush-yield`) and
+`ambBlast` runs once. You come to
 in her cockpit (`runner-boarded`: dark and cold, a few dim red pools at the fittings, the hit jammed her inner doors open, a low
 bulkhead `lowBulk`) at the helm (`ambush-blast`, `AMBUSH_DATA.blast`), all in first person, about 90 s. The ship is already crippled (the life
 scene stages it: `lights red`, a sparking panel, smoke, an alarm tone running down). The picture comes back from black slowly (`wake`: `black`,

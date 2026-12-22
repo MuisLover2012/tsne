@@ -98,7 +98,7 @@ function outsideGlows() {
 // a frame at the helm: the deck with the world in its glass, then the ship's marks over it
 function bridgeFrame() {
   renderWalk();
-  if (!BRG.held && !SF.cripple) {
+  if (!BRG.held && !SF.snare) {
     flightMarks();
     lockArcs();
   }
@@ -136,7 +136,9 @@ function bridgeNear() {
 // ---- the light on the bridge ----
 // how alive the helm is (0 dark, 1 lit): dark in a berth until you wake her, coughing as she comes up, and again as she dies (17o)
 function bridgePower() {
-  if (SF.cripple) return CR.t > 1.6 ? 0 : hsh(Math.floor(CR.t * 13), 3, 88) < 0.45 ? 0.1 : 0.9;
+  if (LEVEL.bridge && LEVEL.bridge.caught) return 0; // (dead on their deck)
+  if (SF.snare)
+    return SN.struck ? 0 : SN.gentle ? 1 : hsh(Math.floor(SN.t * 13), 3, 88) < clamp(0.2 + SN.t * 0.09, 0, 0.75) ? 0.1 : 0.85;
   if (!BTH.on || !BRIDGE.wake[BTH.st]) return 1;
   let on = 0;
   for (const [t, v] of BRIDGE.wake[BTH.st]) if (BTH.t >= t) on = v;

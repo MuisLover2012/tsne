@@ -530,11 +530,7 @@ function drawHull() {
         q0 = fc.q[0];
       if ((EC.x - q0[0]) * n[0] + (EC.y - q0[1]) * n[1] + (EC.z - q0[2]) * n[2] <= 0) continue; // facing away
       if (glow) {
-        if (b.k !== "nav" && MODE === "ship" && SF.lamps < 1)
-          evaPoly(fc.q, 15, 2.6); // its lamps are out (a fight's `lamps`)
-        else if (b.k === "nav" && Math.sin(TIME * 3 + b.a[0]) < 0) evaPoly(fc.q, 15, 3);
-        else if (b.k === "nav" && MODE === "ship" && SF.lamps < 1)
-          evaPoly(fc.q, b.c, 1.6); // a dim pin light on a dark hull
+        if (b.k === "nav" && Math.sin(TIME * 3 + b.a[0]) < 0) evaPoly(fc.q, 15, 3);
         else evaPoly(fc.q, b.c, 0);
         continue;
       }

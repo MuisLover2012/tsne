@@ -137,6 +137,7 @@ function wingRoles(foes) {
   const has = {};
   for (const e of foes) if (TEMPER[e.temper] && TEMPER[e.temper].role) has[(e.srole = TEMPER[e.temper].role)] = 1;
   for (const e of foes) if (!e.srole) has[(e.srole = !has.flank ? "flank" : !has.push ? "push" : "hang")] = 1;
+  if (bigDue()) return; // (their captain does the talking: 18z)
   const org = squadOrg(foes);
   const line =
     org >= DRILL.drilled

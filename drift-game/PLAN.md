@@ -137,6 +137,10 @@ Each layer only uses the ones below it.
     - [x] Talks without a locked camera, people acting while they speak (`13k-talk`, `18w-chat`, parts in `18v-life`)
     - [x] Hob at your door and the man at the bar, every line acted, and your own hands: they take Hob's cells and show the man your sidearm
       (`hobdoor`, the parts of `barbusy`, `13x-handover`)
+    - [x] The fight: their big ship slides over the Concord and hunts you, raiders come past you, you may give up on their call, hits tear parts
+      off her, and it catches you with lines while you still steer (`17s-bighull`, `17o-snare`, `ambFightTick`)
+    - [ ] Boarded: their deck round your ship, the man thrown down in front of your hiding place, out of it whenever you like
+    - [ ] The crossing over their open deck
     - [ ] The sidearm and the side jobs acted out in the world
     - [ ] The hold and the ending flown by you
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).

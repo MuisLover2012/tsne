@@ -214,8 +214,8 @@ function drawLights(M, p, B, d, t, halos, reach = 2600) {
   }
 }
 // the hulls: far ones darker, tiny ones only their lights, small ones just their main body; slide: how far they have slid back
-// along the way (a long burn, 17n; a hull that falls behind comes round again far ahead)
-function drawHulls(L, light, t, halos, reach, minPx = 3, haze = 1300, slide = 0) {
+// along the way (a long burn, 17n; a hull that falls behind comes round again far ahead); thin: 0..1, how far they have gone into the dark
+function drawHulls(L, light, t, halos, reach, minPx = 3, haze = 1300, slide = 0, thin = 0) {
   const [s0, s1] = FLEET.span;
   for (const h0 of L.hulls) {
     let h = h0;
@@ -229,9 +229,9 @@ function drawHulls(L, light, t, halos, reach, minPx = 3, haze = 1300, slide = 0)
       px = (h.M.len * EC.fv) / d;
     if (px > minPx) {
       h.M.lod = h.M.lod || { boxes: h.M.boxes.slice(0, 3), tile: h.M.len / 4 };
-      drawModel(px < 40 ? h.M.lod : h.M, h.p, h.B, { light, time: t, dark: Math.min(2.2, d / haze) });
+      drawModel(px < 40 ? h.M.lod : h.M, h.p, h.B, { light, time: t, dark: Math.min(2.2, d / haze) + thin * 2.6 });
     }
-    drawLights(h.M, h.p, h.B, d, t, halos, reach);
+    if (thin < 0.6) drawLights(h.M, h.p, h.B, d + thin * 2600, t, halos, reach);
   }
 }
 // is something of radius rad at p anywhere in the picture
@@ -246,8 +246,9 @@ function inView(p, rad) {
   return sx > -r && sx < W + r && sy > -r && sy < H + r;
 }
 // lights of the fleet too far off to make out, and shuttles crawling between the near ships
-function drawTraffic(L, light, t, halos) {
+function drawTraffic(L, light, t, halos, thin = 0) {
   for (const f of L.far) if (!f.bl || Math.sin(t * 2 + f.ph) > 0.3) pinDot(f.p, f.c, 1.8 + Math.hypot(...f.p) / 5000, false);
+  if (thin > 0.3) return; // (no shuttles this far out)
   for (const s of L.shuttles) {
     const p = s.p.map((v, i) => v + s.v[i] * t),
       d = Math.hypot(p[0] - EC.x, p[1] - EC.y, p[2] - EC.z);
@@ -552,6 +553,7 @@ const concordGlow = (sc, s) => ({
   r: Math.max(10, s.rp * 2.6),
   i: sc.concord.glow ?? 0.12,
   c: [255, 160, 100],
+  concord: true, // (a ship in front of it puts it out: 17s coverConcord)
 });
 // the world round a scene in space: the sky with no sun, the Concord, the fleet, its traffic; returns glows
 function drawFleet(sc, t) {
@@ -561,8 +563,8 @@ function drawFleet(sc, t) {
   drawConcord(sc, t, light, halos);
   if (sc.fleet) {
     const L = fleetLayout(sc);
-    drawTraffic(L, light, t, halos);
-    drawHulls(L, light, t, halos, sc.fleet.reach, sc.fleet.minPx, sc.fleet.haze, sc.slide);
+    drawTraffic(L, light, t, halos, sc.thin);
+    if (!(sc.thin >= 1)) drawHulls(L, light, t, halos, sc.fleet.reach, sc.fleet.minPx, sc.fleet.haze, sc.slide, sc.thin);
   }
   return halos;
 }

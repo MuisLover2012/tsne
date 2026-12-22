@@ -57,7 +57,7 @@ function partTurn(M, pt, o) {
 // every plate is drawn in instead (a hit flash), skip(part): leave a part out, pose: angles for its moving parts
 // (M.anim), phase: where its self-turning parts start, blink: its glow parts tagged "blink" flash. light: where the
 // light comes from instead of the sun, time: the clock for blinking and spinning (a cutscene's), hurt(part): how
-// burnt a part is (darker plates, its lights out)
+// burnt a part is (darker plates, its lights out), lamps(part): does the light of its own lamps fall on it (17s bigParts)
 function drawModel(M, p, B, o = {}) {
   const L = o.light || spaceKey(),
     tm = o.time ?? TIME,
@@ -86,7 +86,11 @@ function drawModel(M, p, B, o = {}) {
       }
       const lit = Math.max(0, dot3(n, L)),
         c = off ? 15 : pt.c;
-      evaPoly(q, o.tint ?? c, o.tint != null ? 0.6 : 2.35 - lit * 2.2 + fc.v + (o.dark || 0) + burnt);
+      evaPoly(
+        q,
+        o.tint ?? c,
+        o.tint != null ? 0.6 : 2.35 - lit * 2.2 + fc.v + (o.dark || 0) + burnt - (o.lamps && o.lamps(pt) ? fc.lamp || 0 : 0),
+      );
     }
   }
 }
@@ -147,7 +151,7 @@ function updSlugs(dt) {
     const sp = Math.hypot(s.vx, s.vy, s.vz),
       d = [s.vx / sp, s.vy / sp, s.vz / sp],
       step = sp * dt;
-    if (s.hit(s, d, step) || fieldHit(s, d, step)) s.life = 0; // what it's for, then the rocks (17h)
+    if (s.hit(s, d, step) || fieldHit(s, d, step) || bigHit(s, d, step)) s.life = 0; // what it's for, then the rocks (17h), a big ship (17s)
     if (s.tick) s.tick(s, dt); // a bolt with a mind of its own: homing, flak, mines (17k)
     s.x += s.vx * dt;
     s.y += s.vy * dt;
@@ -199,6 +203,7 @@ function shipPlume(st, M, p, B, v, pow, dt) {
   o.bright *= 0.96 + Math.random() * 0.08; // a slight flicker
   st.jets = st.jets || [];
   M.eng.forEach((e, j) => {
+    if (st.out && st.out.includes(j)) return; // (torn off: 17g shipShed)
     const n = toWorld(p, B, e);
     fxJet((st.jets[j] = st.jets[j] || {}), K, n, back, v, dt, o);
     fxEmit(K, n[0], n[1], n[2], v[0], v[1], v[2], dt * 1.2, o.size * (0.8 + w * 0.5), 0.5 + w * 0.5); // the hot core

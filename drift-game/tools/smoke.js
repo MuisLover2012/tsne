@@ -5547,63 +5547,138 @@ hide people
       Object.values(cast).every(Boolean),
       cast,
     );
-    // the loss: at zero hull she is crippled, not gone: the drive dies, the raiders break off, their lamps come on, then the black and
-    // the scene inside her (ambBlast) starts, exactly once
-    const crip = await ev(() => {
-      resetRoom(0);
-      ambFlight();
-      BTH.on = BRG.held = false; // out in the lane already, where the burn ends
-      SH.x = AMBUSH_DATA.flight.lane.burn.to;
+    // the ambush's fight (js/18z-ambush.js, 17s-bighull.js): their big ship lies dark until the burn is over, slides across your way, then
+    // hunts you with its eye awake; two raiders come past you and their captain calls; each hit takes a part of her and they break off
+    const amb = await ev(() => {
+      const r = {},
+        F = AMBUSH_DATA.flight,
+        go = (sec, f) => {
+          for (let i = 0; i < sec * 60; i++) {
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            MODES[MODE].upd(1 / 60);
+            if (f && f() === true) return true;
+          }
+          return false;
+        },
+        start = () => {
+          AMBU.flying = false;
+          ambQuest(true);
+          ambAboard();
+          ambFlight();
+          if (lifeOf("ambush-aboard").state === "run") lifeOf("ambush-aboard").t = lifeOf("ambush-aboard").dur;
+          go(0.1);
+          BTH.on = BRG.held = false; // out in the lane already, where the burn ends
+          SH.x = F.lane.burn.to;
+          LANE.st = "burn";
+          emit("lane", { st: "lamps" });
+        };
+      start();
+      const at = bigP(),
+        far = Math.hypot(at[0] - SH.x, at[1] - SH.y);
+      bigTick(1);
+      r.waits =
+        BIG.on === F.big &&
+        BIG.st === "lie" &&
+        bigP().every((v, i) => v === at[i]) &&
+        Math.abs(far - Math.hypot(F.big.lie.ahead, F.big.lie.side)) < 8;
+      LANE.st = "done";
+      emit("lane", { st: "done" });
+      go(2);
+      r.slides = BIG.st === "lie" && Math.hypot(...bigP().map((v, i) => v - at[i])) > 30 && !BIG.lit.eye;
+      r.hunts = go(6, () => BIG.st === "hunt") && BIG.lit.eye > 0;
+      SH.vx = SH.vy = SH.vz = 0;
+      let passes = 0,
+        shots = 0;
+      on("raiderpass", () => passes++);
+      r.passes = go(12, () => ((shots += SLUGS.filter(q => !q.mine).length), AMBU.asked < Infinity)) && passes > 0 && shots === 0;
+      go(1.6); // (the man and you finish your last words first)
+      r.calls = lifeOf("ambush-ride").t >= lifeOf("ambush-ride").gates.find(g => g.name === "pass").t0;
+      r.quiet = SF.foes.every(e => e.hold > TIME);
+      // still, with a cold drive: they take her whole
       const blast = ambBlast;
       let n = 0;
-      ambBlast = () => n++; // count the hand-over
-      for (let i = 0; i < 40; i++) {
-        TIME += 1 / 60;
-        FDT = 1 / 60;
-        MODES[MODE].upd(1 / 60);
-      }
-      SF.came || shipFightArrive();
-      for (const e of SF.foes) e.wait = 0;
-      for (let i = 0; i < 40; i++) {
-        TIME += 1 / 60;
-        FDT = 1 / 60;
-        MODES[MODE].upd(1 / 60); // (they are on their way in)
-      }
-      const r = {};
+      ambBlast = () => n++;
+      r.takesYou = go(5, () => !!SF.snare) && SN.gentle && shipHull() === shipMax();
+      // a shot is a no; then a hit takes the gun, the next an engine, and they break off toward their own ship
+      start();
+      LANE.st = "done";
+      emit("lane", { st: "done" });
+      go(16, () => AMBU.asked < Infinity);
+      SH.cd = 0.1;
+      go(0.1);
+      r.no = AMBU.no && !SF.snare;
+      for (const e of SF.foes) e.pass = null;
+      SH.mercyT = SH.evT = 0;
+      const cut = shipMax() * 0.3;
+      shipHit(null, cut / stagMul(SH));
+      r.gun = SHIP_ST.gone.join() === "gunR" && SF.foes.filter(e => !e.wait).every(e => e.mode === "break" && e.hold > TIME);
+      shipHit(null, cut / stagMul(SH) + 0.5);
+      r.engine = SHIP_ST.gone.join() === "gunR,engineR";
+      // the end: caught, not gone. The drive dies, the stick still turns her a little, four lines bite, and she ends up on their deck; once
       shipHit(null, 60, true);
-      r.crippled = !!SF.cripple && shipHull() <= 0 && SF.dead === 0;
-      shipHit(null, 60, true); // a second hit changes nothing
-      let glow0 = null,
-        lamps = 0,
-        away = false;
-      const leaves = e => (e.x - SH.x) * e.vx + (e.y - SH.y) * e.vy + (e.z - SH.z) * e.vz > 0;
-      for (let i = 0; i < 60 * 5 && n === 0; i++) {
-        TIME += 1 / 60;
-        FDT = 1 / 60;
-        MODES[MODE].upd(1 / 60);
-        MODES[MODE].draw(1 / 60);
-        glow0 = glow0 ?? CR.glow;
-        lamps = Math.max(lamps, SF.lamps);
-        if (i === 60 * 2) r.dead = CR.glow === 0;
-        if (i === 60 * 3) away = SF.foes.slice(0, 2).every(leaves); // (the two cutters; the others need longer to turn)
-      }
-      r.handed = n === 1;
-      for (let i = 0; i < 60; i++) {
-        TIME += 1 / 60;
-        MODES[MODE].upd(1 / 60);
-      }
-      r.once = n === 1;
-      r.lamps = lamps === 1;
-      r.away = away;
+      r.caught = !!SF.snare && shipHull() <= 0 && SF.dead === 0;
+      shipHit(null, 60, true);
+      let turned = 0,
+        lines = 0;
+      on("snare", d => d.st === "line" && lines++);
+      go(1.5);
+      const plain = SH.B.f.slice();
+      keys.ArrowRight = true;
+      go(0.5, () => void (turned = Math.max(turned, 1 - dot3(plain, SH.B.f))));
+      keys.ArrowRight = false;
+      r.steers = turned > 0.0005;
+      r.dead = SN.glow === 0;
+      const t0 = SN.t;
+      r.handed = go(SNARE.down + SNARE.black[1] + 1 - t0, () => n === 1);
+      r.lines = lines === F.big.lines.length;
+      const lies = bigIn([SH.x, SH.y, SH.z]);
+      r.onDeck = BIG.st === "hold" && F.big.rest.slice(0, 3).every((v, i) => Math.abs(lies[i] - v) < 0.05);
+      go(1);
+      r.once = n === 1 && !SF.snare;
       ambBlast = blast;
+      endFlight();
+      ambQuest(false);
+      AMBU.stage = 0;
+      AMBU.flying = false;
+      useLevel("training");
       resetRoom(0);
+      go(1);
+      r.clear = $("cutFade").style.display === "none"; // the black is gone again
       return r;
     });
     check(
-      "the loss: crippled not gone (drive dies, raiders break off, their lamps come on), then the black and ambBlast once",
-      crip.crippled && crip.dead && crip.handed && crip.once && crip.lamps && crip.away,
-      crip,
+      "the ambush: their big ship waits, slides by, hunts; raiders pass, their captain calls and they hold fire; still means taken whole, " +
+        "a shot means no; hits take the gun, then an engine; the end is four lines and their deck, handed over once",
+      Object.values(amb).every(Boolean),
+      amb,
     );
+    // what people aboard say is a caption in the view from outside too, and it goes again
+    const saidOut = await ev(() => {
+      AMBU.flying = false;
+      ambQuest(true);
+      ambAboard();
+      ambFlight();
+      lifeStart("ambush-ride");
+      const r = {},
+        L = lifeOf("ambush-ride"),
+        near = () => (MODES[MODE].draw(1 / 60), CAPS.near && CAPS.near.text);
+      L.hidden = true; // (only the line below)
+      SH.view = "chase";
+      SF.camBlend = null;
+      bark(lifeSpeaker(L, "man"), "There it is.", 1);
+      r.shown = !bridgeView() && near() === "There it is.";
+      TIME += 8;
+      r.gone = near() !== "There it is.";
+      endFlight();
+      ambQuest(false);
+      AMBU.stage = 0;
+      AMBU.flying = false;
+      useLevel("training");
+      resetRoom(0);
+      return r;
+    });
+    check("captions in flight, seen from outside: a line shows, and goes again", saidOut.shown && saidOut.gone, saidOut);
     await shot("hall");
     // ---- the controls screen (16a): from the pause menu, a drawn controller with a label for every button, and the keys
     const ctl = await ev(() => {

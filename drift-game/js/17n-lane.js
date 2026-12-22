@@ -357,13 +357,21 @@ function burnEnd() {
 // how much further ahead than their own place the things at the end of the lane are (Infinity: not in sight yet)
 const laneAhead = () =>
   !LANE.on || LANE.st === "done" ? 0 : LANE.st === "burn" && LANE.ahead < LANE.gone ? LANE.ahead : Infinity;
-// the sky for this moment of the lane: the Concord's size, how far the ships of the fleet have slid past
+// the sky for this moment of the lane: the Concord's size, how far the ships of the fleet have slid past, and how thin they have
+// become (`empty` of its burn: from which share of the way to which; past it you are alone out there, as long as a big ship is, 17s)
 function laneSky() {
+  if (!LANE.on) return BIG.on ? DARK_SKY : LANE_SKY;
   const D = laneOf(),
-    k = D ? LANE.s / D.burn.dist : 1;
-  return LANE.on ? { near: Math.round((LANE.near + (1 - LANE.near) * k) * 50) / 50, slide: LANE.off * LANE.fleet } : LANE_SKY;
+    k = D ? LANE.s / D.burn.dist : 1,
+    E = D && D.burn.empty;
+  return {
+    near: Math.round((LANE.near + (1 - LANE.near) * k) * 50) / 50,
+    slide: LANE.off * LANE.fleet,
+    thin: E ? clamp((k - E[0]) / (E[1] - E[0]), 0, 1) : 0,
+  };
 }
-const LANE_SKY = { near: 1, slide: 0 };
+const LANE_SKY = { near: 1, slide: 0, thin: 0 },
+  DARK_SKY = { ...LANE_SKY, thin: 1 };
 // the Holdfast, the buoys and their lamps; returns glows for the bloom
 function laneDraw() {
   const D = laneOf(),

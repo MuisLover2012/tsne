@@ -18,6 +18,7 @@ const mirror = bs =>
 const arrowhead = v => ({
   name: "Raider",
   glow: [255, 96, 70],
+  eye: [0.8, 0, 0.38], // its red slit burns when it looks your way (17c raiderEye)
   eng: v
     ? [
         [-2.2, 0.22, 0],
@@ -394,6 +395,7 @@ const SHIPS = {
   cutter: {
     name: "Cutter",
     glow: [255, 90, 80],
+    eye: [2, 0, 0.42],
     eng: [
       [-3.3, -0.3, 0],
       [-3.3, 0.3, 0],
@@ -427,6 +429,7 @@ const SHIPS = {
   reaver: {
     name: "Reaver",
     glow: [255, 120, 70],
+    eye: [3.7, 0, 0.71],
     plume: 1.5,
     eng: [
       [-4.75, 0, 0],
