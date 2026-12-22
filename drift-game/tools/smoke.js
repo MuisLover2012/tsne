@@ -9163,6 +9163,62 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       Object.values(sets).every(Boolean),
       sets,
     );
+    // berth four (content/levels/berth-four.js, js/04l): walkable to the hatch and the great door, no way into the pit, and
+    // the lamps wake
+    const berth = await dp.evaluate(() => {
+      useLevel("berth-four");
+      const go = pts => {
+          for (const [x, y] of pts)
+            for (let i = 0; i < 2000 && Math.hypot(P.x - x, P.y - y) > 0.15; i++) {
+              const d = Math.hypot(x - P.x, y - P.y);
+              P.x += ((x - P.x) / d) * 0.05;
+              P.y += ((y - P.y) / d) * 0.05;
+              pushOut(P, 0.2);
+            }
+          const [x, y] = pts[pts.length - 1];
+          return Math.hypot(P.x - x, P.y - y) < 0.3;
+        },
+        from = () => ([P.x, P.y] = LEVEL.arrive),
+        r = {};
+      from();
+      r.hatch = go([
+        [9, 13.5],
+        [18.5, 13.5],
+      ]);
+      from();
+      r.catwalk = go([
+        [3.9, 9],
+        [3.9, 4.8],
+        [43, 4.8],
+      ]);
+      r.noFall = [
+        [12, 13.5, 0, -1],
+        [12, 13.5, 0, 1],
+        [24, 4.8, 0, 1],
+        [18.5, 13.5, 0, 1],
+        [8, 19, 1, 0],
+      ].every(([x, y, dx, dy]) => {
+        Object.assign(P, { x, y });
+        for (let i = 0; i < 100; i++) {
+          P.x += dx * 0.05;
+          P.y += dy * 0.05;
+          pushOut(P, 0.2);
+        }
+        return CUR.fh[(P.y | 0) * MW + (P.x | 0)] === 2 && P.y < 14.4 + (x > 12 && x < 20 ? 0 : 6); // (the hatch is shut)
+      });
+      updLight();
+      const dark = lmAt(18.5, 13.5);
+      emit("exit", { to: "berth-four", from: "docks" });
+      TIME += 9;
+      updLight();
+      r.wakes = B4.woke && lmAt(18.5, 13.5) > dark + 0.8;
+      return r;
+    });
+    check(
+      "berth four: to the hatch and along the catwalk, no way into the pit, the lamps wake",
+      Object.values(berth).every(Boolean),
+      berth,
+    );
     await dc.close();
   });
   await section("stairs", async () => {

@@ -742,7 +742,9 @@ function drawWalls(CE, FK) {
               : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
           if (tex.alts && !HUNG.has((my * MW + mx) * 4 + side * 2 + (dir > 0 ? 1 : 0)))
             tex = tex.alts[(hsh(mx, my, side * 2 + (f > 0) + 79) * tex.alts.length) | 0]; // one of its looks (04m-plates)
-          if (f > 0 && tex.up) tex = tex.up === true ? CUR.pool[0] : tex.up; // a wall with its own upper storeys (the window glass)
+          if (tex.tall)
+            tex = tex.tall[Math.floor(zf + zw)] || tex; // a wall with a look for every storey, counted from level 0 (04l)
+          else if (f > 0 && tex.up) tex = tex.up === true ? CUR.pool[0] : tex.up; // a wall with its own upper storeys (the window glass)
           const wr = WEAR[my * MW + mx]; // its storey counts from the floor of the cell the ray came from (04g-grime wallGrime)
           if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + Math.floor(zt - hp + 0.01));
           tc = tex.mc[lv];
@@ -939,7 +941,7 @@ function drawWalls(CE, FK) {
       return false;
     };
     let g0 = 0;
-    if (CUR.dframe && MAP[my] && MAP[my][mx] === "D") {
+    if (CUR.dframe && MAP[my] && MAP[my][mx] === "D" && !(CUR.bare && CUR.bare[my * MW + mx])) {
       // you stand in a doorway: its reveals, lintel and leaf round you
       const d = DOORS[my * MW + mx];
       if (frameDoor(d, 1e-3, Math.min(sdx, sdy), hp, hc)) g0 = MAXG;
@@ -982,6 +984,7 @@ function drawWalls(CE, FK) {
       let wx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
       wx -= Math.floor(wx);
       const h = hc;
+      if (t === "D" && CUR.bare && CUR.bare[my * MW + mx]) continue;
       if (t === "D" && CUR.dframe) {
         if (frameDoor(DOORS[my * MW + mx], perp, Math.min(sdx, sdy), hn, h)) break;
         continue;

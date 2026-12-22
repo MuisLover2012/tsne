@@ -162,6 +162,7 @@ function buildRoom() {
     ch: L.ceils ? ceilHeights(L) : null, // `ceils`: [[x0, y0, x1, y1, h]], the ceiling height of each cell where areas differ (null: all at `ceil`)
     ftex: L.frameTex || "Xf", // the WTEX key of framed doors' trim and reveals
     dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walkview frameDoor), not a whole sliding cell
+    bare: L.bareDoors ? Object.fromEntries(L.bareDoors.map(([x, y]) => [y * W + x, 1])) : null, // `bareDoors`: framed doors the engine draws nothing of (a ship's hatch, drawn with her)
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest }; framed: its DOOR_LEAF)
     things: L.console ? [setupConsole(L.console)] : [],
   };
