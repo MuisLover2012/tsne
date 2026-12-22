@@ -5961,6 +5961,15 @@ hide people
       promptCB();
       r.loose = until(3, () => LAU.st === "fly") && !BRG.held;
       r.deck = LAU.deck.cargo.length > 100 && LAU.deck.lamps.length > 6; // what you fly over is the deck you ran over
+      r.folk = LAU.deck.folk.length === D.folk.length && LAU.deck.folk.every(f => f[2] >= 1); // their people stand on its plates
+      r.dials = PROPS.filter(p => p.m === "launchdial").length === 3; // her console: a dial behind each needle
+      const fate = AMBU.fate,
+        glass = () => ((LAU.blinkT = TIME - 0.05), lauDash(0), LAUM.glint.x > 0);
+      AMBU.fate = "box";
+      r.glint = glass(); // alone with the box, her glass gives you its blink,
+      AMBU.fate = fate;
+      r.noGlint = !glass(); // and not with him aboard
+      LAU.blinkT = -9;
       const him = () => lifeWhere(lauRide(), "man", lauRide().t);
       r.beside = until(5, () => him().x > 6); // he has come to stand at your shoulder,
       r.lampsOut = until(9, () => LAU.rows === D.rows.length) && !Object.keys(BIG.lit).length;

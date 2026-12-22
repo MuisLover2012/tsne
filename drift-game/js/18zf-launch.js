@@ -291,11 +291,12 @@ function lauHear(dt) {
 // ---- what moves on her dash ----
 // three needles (how fast she goes, how hard the drive works, how hot it has got) and the cord in her window, a pendulum that lags behind the ship
 const LAUM = {
-  dials: [26, 52, 78], // where each stands on the console's model (04p),
+  dials: [27, 52, 77], // where each stands on the console's model (04p),
   needles: [],
   say: [0, 0, 0], // and what it says (0 to 1)
   ease: [3, 6, 0.35],
   cord: [6.8, 33.25, 1.45], // where the cord hangs from: the ceiling
+  glass: [6.9, 33.78, 0.66], // where the box's light shows in her front pane, mirrored
   bits: [], // its pieces, each so far down it
   a: [0, 0], // how far it hangs back, and to the right (radians), and how fast that changes
   v: [0, 0],
@@ -310,7 +311,11 @@ function lauDashSet() {
       if (fitProp(p)) PROPS.push(p);
       return p;
     };
-  LAUM.needles = LAUM.dials.map(cx => put("launchneedle0", D.x + 5.4 / 64, D.y + (cx - 51.5) / 64, 27.2 / 64 - 13.5 / 128));
+  LAUM.needles = LAUM.dials.map(cx => {
+    const at = [D.x + 5.4 / 64, D.y + (cx - 51.5) / 64];
+    put("launchdial", ...at, 28 / 64 - 16 / 128);
+    return put("launchneedle0", ...at, 28 / 64 - 13.5 / 128);
+  });
   LAUM.bits = [
     ["charmcord", 0],
     ["charmcord", 0.075],
@@ -319,6 +324,7 @@ function lauDashSet() {
     ["charmcord", 0.27],
     ["charmwasher", 0.38],
   ].map(([m, down]) => Object.assign(put(m, ...LAUM.cord), { down }));
+  LAUM.glint = put("launchglint", ...LAUM.glass);
   lauDash(0);
 }
 // each frame: where they stand
@@ -338,6 +344,8 @@ function lauDash(dt) {
     LAUM.v[i] += ((to - LAUM.a[i]) * LAUM.swing - LAUM.v[i] * LAUM.drag + jump * 60) * dt;
     LAUM.a[i] += LAUM.v[i] * dt;
   });
+  // the box blinking at your back, with nobody else aboard: her glass gives it back to you
+  if (LAUM.glint) LAUM.glint.x = AMBU.fate === "box" && lauBlink() ? LAUM.glass[0] : -99;
   const [x, y, z] = LAUM.cord;
   for (const b of LAUM.bits) {
     b.x = x + Math.sin(LAUM.a[0]) * b.down;
@@ -350,34 +358,35 @@ function lauStick(on) {
   HS.hold = on ? { name: "helm", at: lauHandAt } : null;
   PROPS = PROPS.filter(p => p.m !== "launchstick").concat(on ? [] : LAU.sticks);
 }
-// her stick in your hand: a bare rod, its end wound with strips of cloth, the last of them come loose; held at the top
+// her stick in your hand: a dark steel rod, its end wound with strips of leather in two browns, the last of them come loose; held at the top
 HELD.stick = [
   [15, 15, 150],
   set => {
-    set(6, 8, 6, 8, 0, 128, 14);
-    set(6, 8, 6, 6, 0, 128, 13);
+    set(6, 8, 6, 8, 0, 128, 15);
+    set(6, 6, 6, 6, 0, 128, 14);
     set(5, 9, 5, 9, 124, 127, 15);
     for (let z = 128; z < 150; z++) {
-      const c = (z >> 1) % 4 === 0 ? 3 : 1;
+      const c = (z >> 1) % 4 === 0 ? 32 : 37;
       set(5, 9, 4, 10, z, z, c);
       set(4, 10, 5, 9, z, z, c);
     }
-    set(4, 5, 3, 3, 112, 129, 1);
+    set(4, 5, 3, 3, 112, 129, 37);
   },
   [3, 3, 7, 8],
   0,
   0,
   [7.5, 7.5, 142],
 ];
-// and the lever of her drive: a flat bar out of a slotted box, a worn yellow knob on it
+// and the lever of her drive: a flat bar out of a slotted box, its grip in worn dark leather, one edge rubbed lighter
 HELD.lever = [
   [17, 17, 150],
   set => {
-    set(7, 9, 7, 8, 0, 130, 14);
-    set(7, 9, 7, 7, 0, 130, 13);
-    set(5, 11, 6, 10, 128, 149, 4);
-    set(6, 10, 5, 11, 129, 148, 4);
-    set(5, 11, 5, 11, 136, 137, 15);
+    set(7, 9, 7, 8, 0, 130, 15);
+    set(7, 7, 7, 7, 0, 130, 14);
+    set(6, 10, 6, 10, 130, 149, 37);
+    set(5, 11, 7, 9, 131, 148, 37);
+    set(6, 6, 6, 6, 131, 149, 32);
+    set(6, 10, 6, 10, 128, 129, 15);
   },
   [3, 3, 7, 8],
   0,
@@ -826,6 +835,8 @@ on("lit", ({ hands }) => {
   // the glow of her dials: on your hands, and on whoever stands by them; on the burn it is all the light there is
   if (hands || LANE.st === "burn" || LAU.st !== "fly" || LAU.t < 14)
     lights.push({ at: [ex + 0.14, ey - 0.06, 0.52], r: hands ? 0.8 : 1.25, k: hands ? 1.5 : 1, cold: true });
+  if (AMBU.fate === "box" && lauBlink()) lights.push({ at: [ex + 0.36, ey + 0.2, 0.58], r: 0.6, k: 1.7 }); // (and a breath of it on the console)
+  if (!hands && AMBU.fate !== "box") for (const l of lights) l.broad = true; // (the man by your shoulder reads as a man, not as gravel)
   hullLight(lights, hands ? FB_BOX : undefined);
 });
 Object.assign(FLICKER, {
@@ -876,9 +887,40 @@ function lauDeck() {
       boxes: M.boxes.filter(b => !of.some(o => o.every((v, i) => b[i] === v))),
     }),
   };
+  const [ox, oy, oz] = ship.at,
+    U = BRIDGE.unit;
+  // where each of their people stands: on the highest plate under them
+  LAU.deck.folk = lauD().folk.map(([x, y, waves]) => {
+    const a = (ox - x) / U,
+      b = (oy - y) / U,
+      tops = LAU.deck.M.boxes.filter(B => a >= B[0] && a <= B[1] && b >= B[2] && b <= B[3]).map(B => oz + B[5] * U);
+    return [x, y, Math.max(DECK_BATTLE.deck, ...tops), waves];
+  });
   BIG.M = LAU.deck.M;
   bigParts(BIG.M);
   BIG.seen = lauD().dim;
+}
+// one of their people as a few boxes, in the level's cells: legs, body, head, a face turned up to you, and an arm down or lifted
+const lauFolk = up => [
+  [-0.11, 0.11, -0.16, 0.16, 0, 0.46, 0],
+  [-0.15, 0.15, -0.24, 0.24, 0.46, 0.9, 0],
+  [-0.12, 0.12, -0.11, 0.11, 0.92, 1.14, 2],
+  [-0.09, 0.09, -0.09, 0.09, 1.14, 1.2, 3],
+  up ? [-0.07, 0.07, 0.27, 0.39, 0.78, 1.42, 0] : [-0.07, 0.07, 0.25, 0.36, 0.45, 0.86, 0],
+];
+// they stand where they are (lauD().folk) and watch you go; one lifts an arm after you, and lets it fall
+function lauDrawFolk(B, glow) {
+  for (const [x, y, z, waves] of LAU.deck.folk) {
+    glow([x, y + 2.2, z + 0.3], 28, 0.9, [255, 190, 110]); // (a hand lamp at their feet: they stand dark against it)
+    const up = waves && Math.sin(TIME * 0.9) > -0.3 ? 1 : 0;
+    lauDrawPlates(
+      lauPlates("folk" + up, { boxes: lauFolk(up).map(b => b.map((v, i) => (i < 6 ? v * 2.4 : v))) }),
+      lauOnDeck([x, y, z]),
+      B,
+      BRIDGE.unit,
+      1.1,
+    );
+  }
 }
 // all of that, with your own ship where they put her down, dark; the wreck still burns, and the lamps of the middle way go out with the rows
 function lauDrawDeck(halos) {
@@ -895,6 +937,7 @@ function lauDrawDeck(halos) {
     const q = evaProj(...lauOnDeck(at));
     if (q && !behind([q[0], q[1], q[2] - 1.6])) halos.push({ x: q[0], y: q[1], z: 0, r: clamp(r / q[2], 1, 34) * RS, i, c });
   };
+  lauDrawFolk(B, glow);
   for (const l of K.lamps) {
     if (LAU.rows > clamp(Math.floor((108 - l.x) / 18), 0, 3)) continue;
     glow([l.x, l.y, l.z], 26, 1, [255, 190, 110]);
