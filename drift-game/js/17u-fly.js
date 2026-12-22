@@ -180,7 +180,7 @@ function moveShip(dt, lim) {
   const slow = SH.patchT > 0 ? DUEL.patch.slow : 1,
     top = lim ? lim.top : SH.boost ? SHIP.boost : SHIP.cruise * slow * (w[0] < 0 ? 1 + w[0] * (1 - FLY.back) : 1),
     want = roll || viewDir(w).map(v => v * top),
-    stun = TIME < (SH.stunT || 0) ? IMPACT.you.stun[1] : 1, // just hit: she is thrown, and answers late (17w)
+    stun = TIME < (SH.stunT || 0) ? IMPACT.you.late : 1, // just hit: she is thrown, and answers late (17w)
     k = 1 - Math.exp(-dt * (roll ? FLY.roll.pull : lim ? 1.6 : (push > 0.05 || SH.boost ? FLY.go : FLY.stop) * stun));
   SH.vx += (want[0] - SH.vx) * k;
   SH.vy += (want[1] - SH.vy) * k;
@@ -272,7 +272,7 @@ function shipGuns(dt, hurt) {
   SH.jam = Math.max(0, (SH.jam || 0) - dt);
   const trig = (mouseDown && document.pointerLockElement) || keys.KeyJ;
   if (breakerTick(dt)) return; // the heavy shot has the guns
-  if (!trig || SH.cd > 0 || SH.jam > 0 || SH.patchT > 0) return; // (your hands are on the patch, 17t)
+  if (!trig || SH.cd > 0 || SH.jam > 0 || SH.patchT > 0 || TIME < (SH.stunT || 0)) return; // (your hands are on the patch, 17t; or she is staggering, 17x)
   if (hurt < 0.3 && Math.random() < 0.05) {
     SH.jam = 0.8;
     sfx("empty");
@@ -339,8 +339,9 @@ function chaseView(ez) {
       [-K.back - SH.boostK * 3, 0, K.up],
     );
   for (let i = 0; i < 3; i++) C.o[i] += (goal[i] - C.o[i]) * ez(K.place);
-  const at = berthCam(camClear([SH.x + C.o[0], SH.y + C.o[1], SH.z + C.o[2]], FDT)), // (17r) (in a berth the walls hold it in, 17q)
-    look = toWorld(posOf(SH), C, [30, 0, 0.4]);
+  const L = reelLag(), // (17x)
+    at = berthCam(camClear([SH.x + C.o[0] + L[0], SH.y + C.o[1] + L[1], SH.z + C.o[2] + L[2]], FDT)), // (17r) (in a berth the walls hold it in, 17q)
+    look = toWorld(posOf(SH), C, [30, 0, 0.4]).map((v, i) => v + L[i]);
   return [at, norm3([look[0] - at[0], look[1] - at[1], look[2] - at[2]]), C.u];
 }
 SFX.shipgun = (nz, tone) => {

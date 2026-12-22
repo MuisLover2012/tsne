@@ -444,9 +444,14 @@ E or Enter shows the whole line at once and the voice stops.
   One outside your view comes back round into it, fires at under half pace and nothing heavy (`VOLLEY.blind`).
 - **Impact** (17w-impact, numbers in `IMPACT`). You hit them: a flash and plate where it struck, a cross there, the ship is shoved and knocked
   about, hits in a row ring higher; a breaker, a stagger and a kill hold the fight still a blink (`hitHold`). They hit you: the fight holds
-  0.11 s, you are thrown the way the round went and tumble, answer late for 0.26 s, a plate breaks off the row under your ship
+  0.13 s (a big hit 0.21), you are thrown the way the round went and stagger, a plate breaks off the row under your ship
   (`platesDraw`), red burns in from that side (`#shipHurt`), and the ship that did it is ringed red. Bolts that will hit you within
   0.9 s burn white; those from outside your view are arcs at the edge (`threatTick`).
+- **The stagger** (17x-reel, numbers in `REEL`): a hit on you is one movement. The bolt bursts on the plate it really reaches (`hullPoint`;
+  the breach to weld is there too), she shudders white through the freeze, then is thrown over away from the blow and carried across
+  the view, plates spinning off, engines and guns dead for 0.3 to 0.6 s, the wound glowing; the engines catch and she swings level
+  (0.62 s). A two-plate hit rolls her right over (1 s). A roll cuts it short. Bolts that touch her outside her middle, or during the
+  mercy after a hit, glance off with a tick (`glanceOff`) and cost nothing.
 - **The Pilot tree** (15j-pilot, tree "pilot" in `content/skills.js`, its own page "Ship · Pilot" in the Skills screen,
   rows opening on the Reflex + Focus average): you start a pilot with only guns, thrust, boost and turning. Burner
   discipline (boost burns 30% less EN) is the root; under it Target lock (a missile lock builds on the ship you are locked on to; then Seekers, Jammer: seekers after you turn 30% slower)
@@ -1169,7 +1174,8 @@ you, more so if they were close.
 | 17t-duel | the ship fight blow by blow: patch kits, wind-ups and openings, the big ships' bar (`DUEL`, `patchKitTick`, `openTick`, `windGlow`, `bossHud`) |
 | 17u-fly | how your runner flies in a fight: the view and the nose (`steerShip`), moving (`moveShip`), lock on and targets (`toggleFocus`, `nextTarget`), the roll (`dodgeShip`), cannon and breaker (`shipGuns`, `breakerTick`), the chase view (`chaseView`), `FLY` |
 | 17v-wing | how enemy ships fly: distance, circling, rolls (`cutterTick`, `wingWish`, `wingRoll`), `WING` |
-| 17w-impact | hits both ways: `slugHitsCutter`, `hurtCutter`, `slugHitsYou`, `shipHit`, the freeze (`hitHold`), tumbling (`knockShip`), warnings (`threatTick`), the plates under your ship (`platesDraw`), `IMPACT` |
+| 17w-impact | hits both ways: `slugHitsCutter`, `hurtCutter`, `slugHitsYou`, `shipHit`, the freeze (`hitHold`), enemies knocked about (`knockShip`), warnings (`threatTick`), the plates under your ship (`platesDraw`), `IMPACT` |
+| 17x-reel | your ship's stagger when hit: where it struck (`hullPoint`), the pose (`reeled`), the view (`reelLag`, `reelTilt`), dead engines (`reelOut`), bolts glancing off (`glanceOff`), `REEL` |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 04l-berthfour | berth four on foot (`content/levels/berth-four.js`; loads after 18-save): what is painted on its great door, west wall and keeper's cabin (`b4DoorAt`, `b4WestAt`, `b4CabinAt`, used by 17q), the hatch to it on the docks (`WTEX.b4a`, `b4Sign`), its fittings (`PROP_M`), and the lamps that wake rib by rib the first time you step in (`fl: "b4wake"`, `berthWake`, `B4`). Try it: `index.html#ambush=berth` |

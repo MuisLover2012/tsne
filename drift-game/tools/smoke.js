@@ -3035,7 +3035,32 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       r.side = SH.hurts.length === 1 && SH.hurts[0].d[0] > 0.9;
       r.whose = e.gotT === TIME;
       r.plate = SH.plateT === TIME && platesLeft() === SHIP.plates - 1;
+      // the stagger (17x): struck on the side it came from, engines out, thrown over, then level and burning again
+      r.struck = SHIP_ST.spots[0].v[0] > 0.4 && !!SH.reel;
+      SH.holdT = 0;
+      go(0.12);
+      r.reels = dot3(bankedBasis().u, SH.B.u) < 0.85 && reelOut() && Math.hypot(...reelLag()) > 0.5; // (head on: least across the view)
       go(1.5);
+      r.level = !SH.reel && dot3(bankedBasis().u, SH.B.u) > 0.95 && !reelOut();
+      SH.mercyT = 0;
+      const wing = {
+          x: SH.x + SH.B.r[0] * 2.2,
+          y: SH.y + SH.B.r[1] * 2.2,
+          z: SH.z + 6,
+          vx: 0,
+          vy: 0,
+          vz: -40,
+          life: 3,
+          orb: true,
+        },
+        left = platesLeft();
+      for (const x of [0, -0.6, -1.2, -1.8, -2.4]) {
+        const w = { ...wing, x: wing.x + SH.B.f[0] * x, y: wing.y + SH.B.f[1] * x };
+        slugHitsYou(w, [0, 0, -1], 12);
+        r.glances = r.glances || (w.vz !== -40 && !w.orb);
+      }
+      r.glances = r.glances && platesLeft() === left; // a bolt on the wing flies off, and costs nothing
+      SH.holdT = 0;
       r.yours = Math.hypot(SH.vx, SH.vy, SH.vz) < 6; // and she is yours again
       boltFrom([SH.x - SH.A.f[0] * 20, SH.y - SH.A.f[1] * 20, SH.z - SH.A.f[2] * 20], SH.A.f, SHIP.bolt);
       threatTick();
@@ -3046,7 +3071,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return r;
     });
     check(
-      "impact: rounds shove, a breaker holds the fight still; a hit throws you, shows its side, its owner and the plate it took; bolts from behind warn",
+      "impact: rounds shove, a breaker holds the fight still; a hit strikes the plate it reaches, throws you, staggers you and lets go, shows its side, its owner and the plate it took; bolts on the wing glance off; bolts from behind warn",
       Object.values(impact).every(Boolean),
       impact,
     );
