@@ -41,10 +41,29 @@ const STAGE = {
 // the cues it reads: commands of their own, and things a person does
 const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp", "smoke", "gate", "part"],
   STAGE_VERBS = ["knock", "carry", "hold", "take", "drop", "torch", "stow"];
+// power cells in a banded stack of n, as people hand them over (in your own hand: 13s heldCells): 0.18 x 0.12 m, 2 to 4 cm a cell
+const cellStack = n =>
+  model(
+    9,
+    6,
+    n + 2,
+    k => {
+      k.box(0, 8, 0, 5, 0, 0, 15);
+      for (let z = 1; z <= n; z++) {
+        k.bev(0, 8, 0, 5, z, z, z & 1 ? 13 : 14, 1);
+        for (const y of [0, 5]) k.box(1, 7, y, y, z, z, 20);
+      }
+      k.box(4, 4, 0, 5, 0, n + 1, 15); // the band round them
+    },
+    107,
+  );
 // things a scene's cast can hold (cast pkg = item package at X Y): their models
 const STAGE_ITEMS = {
   package: PROP_M.package, // the stranger's package, the same one as at the bar (04-surfaces)
-  cells: PROP_M.cells, // five power cells in a band (04d-berth): Hob's rent change
+  cells: cellStack(5), // five power cells in a band: Hob's rent change
+  cells1: cellStack(1),
+  cells2: cellStack(2),
+  cells3: cellStack(3),
   brick: PROP_M.brick, // a ration brick and a charge pack, traded in the row (04d-berth)
   pack: PROP_M.pack,
   // a thrown charge, a short grey canister with a lamp on its end (it rolls across a deck and goes off)

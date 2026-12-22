@@ -255,7 +255,9 @@ function talkSay(p, line) {
 function talkType() {
   const s = TALK.say;
   if (!s) return;
-  if (TIME < s.t0) return void (put("dlgName", "You"), put("dlgText", s.you));
+  const wait = TIME < s.t0 || handing(); // your own words first, or your hands (13x: with nothing said there is nothing to read)
+  $("dlgSaid").style.visibility = wait && !s.you ? "hidden" : "";
+  if (wait) return void (put("dlgName", "You"), put("dlgText", s.you));
   if (s.n < 0) s.v = liveVoice(TALK.p, s.text, s.V, 2);
   if (s.n < s.text.length) s.n = lettersOut(s.text, s.times, s.t0);
   put("dlgName", TALK.p.name);
@@ -281,6 +283,7 @@ function talkShowOpts() {
 // skip to the end of the line: all of it shows and the voice stops, as there are no letters left to say
 function talkSkip() {
   const s = TALK.say;
+  if (handing()) return true;
   if (!s || s.n >= s.text.length) return false;
   if (s.v) s.v.stop();
   Object.assign(s, { t0: Math.min(s.t0, TIME), t1: TIME, n: s.text.length });
@@ -340,6 +343,7 @@ function talkStep(dt) {
   const p = TALK.p,
     d = Math.hypot(p.x - P.x, p.y - P.y),
     s = TALK.say;
+  if (handing()) ((s.t0 += dt), (s.t1 += dt), (s.lip = s.lip.map(t => t + dt))); // they speak when your hands are done (13x)
   turnTo(p, Math.atan2(P.y - p.y, P.x - p.x), 4, dt);
   talkType();
   if (TALK.off === talkFacing()) $("dlgOpts").classList.toggle("off", (TALK.off = !TALK.off));

@@ -6065,11 +6065,11 @@ hide people
         k === "knock" && (o && o.pos && o.pos[0] > 15 ? farKnocks.push(INTRO.t) : knocks++),
         was(k, v, o)
       );
-      const wasNote = window.introNote;
-      window.introNote = (k, t, s) => (t && k === "voice" && said.push([+INTRO.t.toFixed(1), t]), wasNote(k, t, s));
+      const wasSay = window.say;
+      window.say = (who, t, o) => (said.push([+INTRO.t.toFixed(1), who + ": " + t]), wasSay(who, t, o));
       sim(6.5 + 6);
       window.sfx = was;
-      window.introNote = wasNote;
+      window.say = wasSay;
       const pre = INTRO_DATA.wake.before;
       return {
         free: !INTRO.lock,
@@ -6084,7 +6084,7 @@ hide people
             .map(q => q[1])
             .join("|") === "Hob (far): Rent.|Neighbour: Two days, Hob. Two days.|Through the wall: Thirty-one. He's coming.",
         before: said.slice(0, 3).every(q => q[0] < 0),
-        then: said[3] && said[3][1].startsWith("Hob, through the door"),
+        then: said[3] && said[3][1].startsWith("Hob: ") && said[3][0] >= 0,
       };
     });
     check(
@@ -6115,18 +6115,25 @@ hide people
       notice,
     );
     const door = await iv(() => {
-      const r = {};
-      P.x = 8.5;
-      P.y = 10.2;
-      P.a = -Math.PI / 2;
+      const r = {},
+        L = lifeOf("hobdoor"),
+        D = DOORS[9 * MW + 8];
+      Object.assign(P, { x: 8.5, y: 10.2, a: -Math.PI / 2 });
       sim(0.3);
       r.prompt = $("prompt").textContent.includes("open it");
       promptCB();
-      sim(1.4);
-      r.talk = !!TALK.p && TALK.p.id === "hob";
+      r.free = !INTRO.lock && !CUT.on; // no cutscene and nothing that holds you, from here to the end
+      sim(1.6);
+      r.talk = !!TALK.p && TALK.p.id === "hob" && D.open === 1;
       r.early = TALK.shown === false || TALK.say.n >= TALK.say.text.length; // no answers before the line is out
+      keys.KeyW = true;
+      sim(1.5);
+      keys.KeyW = false;
+      r.inTheWay = P.y > 9.5 && P.y < 10 && !!TALK.p; // he stands in the doorway, and you can walk up to him
+      P.y = 10.2;
       talkSkip();
       r.opener = TALK.say.text === "Rent. You're late again. Same payment as last time." && TALK.opts.length === 1;
+      r.acted = !!(L.part || L.next); // his scene has something for him to do with each line
       talkPick(0);
       talkSkip();
       r.hello =
@@ -6139,41 +6146,32 @@ hide people
       talkPick(0);
       talkSkip();
       r.where = TALK.node === "where" && TALK.say.text.includes("get dressed first");
-      const before = S.cr;
+      const before = S.cr,
+        cells = () => actorAt(L.sc, "cells", L.t).vis;
       talkPick(0);
-      r.cutscene = CUT.on && CUT.sc.name === "hobcells";
-      sim(16);
-      r.cells = S.cr - before;
-      r.done = !CUT.on && INTRO.step === 2;
-      r.warns = cutCheck("hobcells").length;
+      r.over = !TALK.p;
+      sim(4);
+      r.held = cells() && S.cr === before && $("prompt").textContent.includes("Take the cells") && INTRO.step === 1;
+      const a0 = (P.a -= 0.2); // you look a little aside: nothing turns your view back
+      promptCB();
+      let hands = false,
+        both = 0;
+      sim(3, () => {
+        hands = hands || (HS.timed && HS.timed.name === "take");
+        if (cells() === S.cr > before) both++; // the cells are with him or with you, never both, never neither
+      });
+      r.hands = hands && both === 0 && !HANDOVER.on;
+      r.view = P.a === a0;
+      r.cells = S.cr === before + 5 && INTRO.step === 2;
+      sim(6);
+      r.shut = D.open === 0 && P.y > 9.7 && L.state === "done" && personById("hob").hidden;
+      r.next = lifeOf("hobround").state === "run";
+      r.clean = !cutCheck("hobdoor", undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length;
       return r;
     });
     check(
-      "intro: the door asks to be opened, Hob's talk has the one answer, and he hands over 5 cells",
-      door.prompt &&
-        door.talk &&
-        door.hello &&
-        door.why &&
-        door.where &&
-        door.cutscene &&
-        door.cells === 5 &&
-        door.done &&
-        !door.warns,
-      door,
-    );
-    check(
-      "intro: the door asks to be opened, Hob's talk has the one answer, and he hands over 5 cells",
-      door.prompt &&
-        door.talk &&
-        door.early &&
-        door.opener &&
-        door.hello &&
-        door.why &&
-        door.where &&
-        door.cutscene &&
-        door.cells === 5 &&
-        door.done &&
-        !door.warns,
+      "intro: you open the door on Hob and stay free: he talks in the doorway, holds five cells out until your own hand takes them (E), and is off",
+      Object.values(door).every(Boolean),
       door,
     );
     const dress = await iv(() => {
@@ -7250,7 +7248,10 @@ hide people
         idle0 = B.sc.idle,
         t0 = B.t,
         mouths = new Set();
-      sim(1.2, () => void mouths.add(!!(actPose(B.sc, B.sc.actors.man, actorAt(B.sc, "man", B.t), B.t).act.rig.face || {}).mouth));
+      sim(
+        1.2,
+        () => void mouths.add(!!(actPose(B.sc, B.sc.actors.man, actorAt(B.sc, "man", B.t), B.t).act.rig.face || {}).mouth),
+      );
       r.stay = here.every((v, i) => v === [P.x, P.y, P.a][i]) && !!TALK.p;
       r.alive = B.t === t0 && B.sc.idle > idle0 + 1 && mouths.size === 2 && ACT.turnTo.id === "man" && B.sc.vip;
       // walk off: he does not start again by himself, and E takes it up where it was
@@ -8560,12 +8561,13 @@ hide people
       P.x = 8.5;
       P.y = 10.0;
       sim(0.3);
-      r.voice = $("introvoice").style.display === "block" && $("introvoice").textContent.includes("It's Hob");
+      sayTick(); // (the frame loop's)
+      r.voice = $("cap").textContent.includes("It's Hob");
       r.hint = $("introhint").style.display === "block" && $("introhint").textContent.includes("open the door");
       INTRO.opened = true;
       INTRO.hint = false;
-      introNote("hint", null);
-      introNote("voice", null);
+      introNote(null);
+      sayHush();
       INTRO.step = 2;
       P.x = 9.1;
       P.y = 10.4;
@@ -8733,22 +8735,32 @@ hide people
     const cut = await rv(() => {
       const r = {},
         R = { v: 0.5 };
-      Object.assign(INTRO, { on: true, step: 1, lock: null, paid: false });
+      Object.assign(INTRO, { on: true, step: 1, lock: null });
       introGo("berth-row");
       INTRO.ride = R;
       transitHum(R, true);
       r.hummed = !!(R.hum && R.hum.out);
       loadGame(); // a load in the middle of a ride
       r.hushed = !INTRO.ride && !!R.hum.dead;
-      Object.assign(INTRO, { step: 1, lock: "cells", paid: false });
-      const c0 = S.cr;
-      playScene(INTRO_DATA.cellsScene);
-      cutEnd(true); // skipped at once, before his hand reached yours
-      r.paid = S.cr === c0 + INTRO_DATA.cells.give && INTRO.step === 2;
+      // a load while Hob stands at your open door: he is outside again, the door is shut, and it opens as before
+      Object.assign(INTRO, { step: 1, opened: false, lock: null });
+      introGo("berth-row");
+      Object.assign(P, { x: 8.5, y: 10.2, a: -Math.PI / 2 });
+      introOpenDoor();
+      sim(1.5);
+      applySave(saveData());
+      endTalk();
+      Object.assign(P, { x: 8.5, y: 10.2, a: -Math.PI / 2 });
+      sim(0.3);
+      r.again = INTRO.step === 1 && DOORS[9 * MW + 8].open === 0 && $("prompt").textContent.includes("open it");
+      promptCB();
+      sim(1.6);
+      r.talks = !!TALK.p && TALK.p.id === "hob";
+      endTalk();
       return r;
     });
     check(
-      "intro: a load mid-ride stops the lift's hum; skipping Hob's hand-over still gives you the 5 cells",
+      "intro: a load mid-ride stops the lift's hum; a load while Hob is at your open door puts him behind it again",
       Object.values(cut).every(Boolean),
       cut,
     );

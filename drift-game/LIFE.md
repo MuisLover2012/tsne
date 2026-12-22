@@ -85,7 +85,6 @@ For someone who matters, the scene says what they do for each line of the talk. 
 21.9  part hello                   the name of the talk's node (INTRO_DATA.meet.nodes), or of a chat (`part: "hello"` next to its text)
 22.0  man look at pkg over .3      each part starts at the pose the gate leaves them in, facing you by themselves
 22.8  man look at you over .8      `you` is a place: your eyes. `look free` gives the look back to the talk (at you)
-23.0  say man "You're a runner, yeah?" for 1.3    moves the mouth and hands; the talk itself shows and voices the words
 24.6  part job
 ...
 60.2  part                         no name: the end of the parts; from here the scene goes on once the gate opens
@@ -94,7 +93,8 @@ For someone who matters, the scene says what they do for each line of the talk. 
 - A part plays from its first moment as the line starts and waits at its end until you answer; then the next part starts there, or it is back
   at the gate. Parts are not played in the order they stand, so **each one must begin and end just as the gate finds everyone**: same place, pose, hands,
   look (`look free`), mood. A part cut short by a quick answer hurries to its end (0.15 s at least), so the hands still come home.
-- A node without a part gets the general acting (hands and mouth with the words, the line's tags).
+- The mouth and the small moves of the hands go with the words by themselves, in a part too: a part needs no `say`. A node without a part
+  gets only that (and the line's tags).
 - The person who talks is found by `CHAT` (`chatWith(person, scene, castId)`, 18w).
 
 ## Focus: "look at this"

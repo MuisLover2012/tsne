@@ -232,6 +232,38 @@ cast dena = look "{'skin':3}" at 11.5 4.5 face S hidden name "Dena" voice oldwom
           `${t + d} ${who} touch R 11.4 6.98 0.5 fist over .12\n${t + d + 0.2} ${who} release R over .15\n${t + d} sfx knock vol .9`,
       )
       .join("\n");
+  // ---- Hob at your door (js/18u-intro.js): it opens on his raised fist; the talk waits at `talk`, a part for each of its lines
+  // (INTRO_DATA.hob); then he holds out five cells and waits at `take-cells` until you take them, and goes on down the row ----
+  addLifeScene(`
+scene hobdoor "Hob at your door"
+cast hob = hob at 8.5 9.2 face S
+cast cells = item cells at 8.5 9.2 0.4 hidden
+0     door 8 9 open over .7
+0     hob look at you over .3
+1.0   gate talk
+1.1   part hello
+1.4   hob react nod
+2.0   part job
+2.3   hob glance at 12 8.3 for 1.2
+4.0   part why
+4.3   hob react sigh
+6.0   part where
+6.3   hob look at 12 8.3 over .5
+7.4   hob look free over .5
+8.2   part
+8.3   hob hold cells cloak over .7
+9.1   cells show
+9.1   hob hold cells offer over .8
+9.4   say hob "Here. Five cells. For some grog." for 2.2
+10.0  gate take-cells
+10.01 cells hide
+10.1  hob release R over .5
+10.4  hob react nod
+11.3  door 8 9 shut over .9
+11.6  hob walk to 8.5 8.3 face E speed 0.9
+12.9  hob hide
+13    wait 0.1
+`);
   addLifeScene(`
 scene hobround "Hob knocks on the next late payer"
 cast hob = hob at 8.5 8.3 face E chat row-hob
@@ -291,6 +323,7 @@ cast ot = ${look.out} at 20.5 3.8 face S name "Runner" voice woman chat row-ot
     { scene: "trade", near: [27, 8, 7] },
     { scene: "sweep", near: [30, 8, 10], loop: true },
     { scene: "cough", near: [11.5, 8, 7], loop: true },
+    { scene: "hobdoor", event: "hobdoor", story: true },
     { scene: "hobround", event: "hobround" },
     { scene: "peek", near: [2.5, 8, 9], loop: true },
     { scene: "outing", near: [20.5, 8, 9], loop: true },

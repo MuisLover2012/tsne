@@ -283,6 +283,8 @@ function moveTick(dt) {
   const pace = stat("gunPace", 1),
     out = clamp(P.gun, 0, 1), // a gun put away weighs nothing
     base = (run || crun ? stat("run", MOVE.run) : stat("walk", MOVE.walk)) * (Math.max(1, pace) * (1 - out) + pace * out);
+  const near = P.nudge; // a system walks you a step (13x: up to what you hand over), while you don't walk yourself
+  P.nudge = null;
   let wf = f > 0 ? f * base : f * MOVE.back,
     ws = s * MOVE.strafe;
   const cap = f > 0.3 ? base : Math.max(MOVE.back, MOVE.strafe),
@@ -298,8 +300,7 @@ function moveTick(dt) {
     (P.drag ? stat(P.carry ? "carrySpeed" : "dragSpeed", P.carry ? 0.85 : 0.45) : 1); // hauling a body slows you (Pack mule less)
   const c = Math.cos(P.a),
     sn = Math.sin(P.a),
-    wx = (c * wf - sn * ws) * mul,
-    wy = (sn * wf + c * ws) * mul;
+    [wx, wy] = near && !f && !s ? near : [(c * wf - sn * ws) * mul, (sn * wf + c * ws) * mul];
   if (P.slide > 0) {
     // sliding: you keep your speed and bleed it off, and can steer only a little
     const k = Math.exp(-MOVE.slideDrag * dt);

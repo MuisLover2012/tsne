@@ -160,8 +160,8 @@ on("tick", () => {
   }
   const [main, side] = carriedGunTypes(),
     other = SLOT ? main : side;
-  if (INTRO.on || (!kitHasGun(gunKind()) && !kitHasGun(other)))
-    S.armed = false; // nothing to hold
+  if ((INTRO.on && !showing()) || (!kitHasGun(gunKind()) && !kitHasGun(other)))
+    S.armed = false; // nothing to hold, or it stays under your coat until you show it to someone (13x)
   else if (!kitHasGun(gunKind())) swapWeapon(1 - SLOT); // the only gun you have is the other one
 });
 // the lock out of your runner stays shut while you have no suit that holds air, or no gun at all

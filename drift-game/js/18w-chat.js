@@ -9,7 +9,7 @@
 // chat (`part: "NAME"` next to its `text`). A person with no chat brushes you off with one line over their head, so E always does something.
 const CHATS = {}, // chats by id
   LIFE_CHAT = {}, // scene name -> { cast id: chat id }
-  CHAT = { sp: null, L: null, sc: null, id: null, near: null, t: 0, n: 0, acted: false };
+  CHAT = { sp: null, L: null, sc: null, id: null, near: null, t: 0, n: 0 };
 // register a chat (a def may be a function that returns one: a talk that changes with a quest, content/quests/*.js)
 function addChat(id, def) {
   CHATS[id] = def;
@@ -127,15 +127,13 @@ function chatStart(f) {
 }
 // sp talks to you with the body of scene L's `id`. still: they stay as they are and turn head and chest only (18t)
 function chatWith(sp, L, id, still) {
-  Object.assign(CHAT, { sp, L, sc: L.sc, id, t0: TIME, t1: 0, fa: sp.fa, still: still || L.parts.length > 0, acted: false });
+  Object.assign(CHAT, { sp, L, sc: L.sc, id, t0: TIME, t1: 0, fa: sp.fa, still: still || L.parts.length > 0 });
 }
 // is this scene waiting while you talk to someone in it?
 const chatHolds = L => !!TALK.p && CHAT.L === L && TALK.p === CHAT.sp;
 // a line of theirs begins: the scene acts it out if it has a part for it
 on("talkline", ({ who, part, at }) => {
-  if (who !== CHAT.sp) return;
-  CHAT.acted = CHAT.L.parts.some(q => q.name === part);
-  lifePart(CHAT.L, part, at);
+  if (who === CHAT.sp) lifePart(CHAT.L, part, at);
 });
 on("talkend", ({ who }) => who === CHAT.sp && lifePart(CHAT.L, null));
 // while you talk, the person turns to you (their scene waits, so only their facing is taken over), and after it eases back
@@ -147,20 +145,20 @@ actorAt = (sc, id, t) => {
   const on = TALK.p === CHAT.sp;
   if (!on && !CHAT.t1) CHAT.t1 = TIME;
   const k = on ? clamp((TIME - CHAT.t0) / 0.5, 0, 1) : 1 - (TIME - CHAT.t1) / 0.6;
-  if (k <= 0) return ((CHAT.sp = null), (ACT.turnTo = null), s);
+  if (!on && k <= 0) return ((CHAT.sp = null), (ACT.turnTo = null), s);
   if (CHAT.still) ACT.turnTo = { sc, id, x: P.x, y: P.y, z: YOU_AT.z, k, part: CHAT.L.part ? CHAT.L.part.t0 - 0.001 : Infinity };
   else if (on) s.fa = CHAT.fa = CHAT.sp.fa;
   else s.fa = CHAT.fa + angDiff(CHAT.fa, s.fa) * smooth01(1 - k);
-  if (on && !CHAT.acted) chatActs(s, t);
+  if (on) chatActs(s, t);
   return s;
 };
-// what a body does with a line said to you when its scene has no part for it: the hands and the mouth go with the words, as with a line
-// of the scene's own (18t), and the reactions and moods the line begins with. t: the scene's clock
+// what a body does with a line said to you: the mouth and the hands go with the words, as with a line of the scene's own (18t), over
+// whatever the scene's part for it has them do, and the reactions and moods the line begins with. t: the scene's clock
 function chatActs(s, t) {
   const q = TALK.say,
     age = TIME - q.t0;
   if (age < 0) return;
-  if (TIME < q.t1) Object.assign(s, { talk: age, left: q.t1 - TIME, seed: textSeed(q.text) % 97, q });
+  if (TIME < q.t1 && !s.talk) Object.assign(s, { talk: age, left: q.t1 - TIME, seed: textSeed(q.text) % 97, q });
   for (const name of (q.act || "").split(" ")) {
     const R = REACTS[name];
     if (R && age < R.d) s.reacts = (s.reacts || []).concat({ name, d: R.d, t0: t - age });

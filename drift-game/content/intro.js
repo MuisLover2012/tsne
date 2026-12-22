@@ -83,8 +83,10 @@ const INTRO_DATA = {
   },
   // the money: the few cells you start with, and the five Hob hands over
   cells: { start: 3, give: 5 },
-  // Hob's words (sem's own lines; the opener is short). The one answer is sem's line
+  // Hob's words (sem's own lines; the opener is short). The one answer is sem's line. `scene` acts them (content/life/berth-row.js, a part
+  // for each) and hands over the cells
   hob: {
+    scene: "hobdoor",
     hello:
       "Rent. You're late again. Same payment as last time. Listen, I like you's, but I need the cash. Can't have everyone know I got a freeloader in here... I got you a job. It pays well. But you'll have to go today.",
     ask: "Why are you helping me?",
@@ -95,7 +97,6 @@ const INTRO_DATA = {
     whereAsk: "Where's the bar?",
     take: "Thanks, Hob.",
   },
-  cellsScene: "hobcells",
   // life scenes that start when Hob has gone: he goes on to the next late payer, and across the row someone pounds on a door
   after: ["hobround", "pound"],
   // after the meeting the man walks you from the bar across the Well and down to the docks (js/18u-intro.js, introDocks...).
@@ -232,25 +233,3 @@ const INTRO_DATA = {
     follow: "(Go with him.)",
   },
 };
-// Hob steps into the doorway and holds the cells out; your hand takes them; the door shuts and he goes. About ten seconds.
-addScene(`
-scene hobcells "Hob hands over the cells"
-level berth-row
-cast you = you at 8.5 10.35 face N
-cast hob = hob at 8.5 8.3 face S
-cast cells = item cells at 8.5 8.3 0.4 hidden
-0    cam at 7.9 8.4 h .6 look 8.5 9.3
-0    hob walk to 8.5 9.05 speed 0.9
->    hob hold cells offer
-+0.2 you walk to 8.5 9.45 speed 0.7
->    say hob "Here. Five cells. For some grog." for 2
-+0.4 hob give cells to you offer over 1.6
->    emit introcells
-+0.1 you hold cells cloak over .6
->0.3 hob nod
-+0.8 you walk to 8.5 10.45 face N speed 0.8
-+0.2 hob walk to 8.5 8.25 face E speed 0.9
->    door 8 9 shut over .9
-+0.2 hob walk to 12 7.7
->0.3 end
-`);

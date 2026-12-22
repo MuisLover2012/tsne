@@ -14,6 +14,7 @@ const HVOX = 1 / 300,
   ]; // view space per voxel: the axes right, forward, up
 
 // ---- small vector maths: A is three columns (where right, forward and up go)
+const ZERO3 = [0, 0, 0];
 const vAdd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const vSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const vMix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
@@ -119,6 +120,18 @@ const HAND_FORMS = {
     for (const z of [-6, -3, 0, 3]) p(-w - 2, w, d, d + 2, z, z + 1, z === -3 || z === 3 ? NEXT[k.sk] : k.sk);
     p(-w - 3, 0, -d - 2, 0, h, h + 2);
     return [-w - 3, -d - 4, -2];
+  },
+  // over the top of it: the palm flat on it, the fingers over one side and down it, the thumb over the other
+  grab: (p, k, w, d, h) => {
+    p(-5, 5, -6, 4, h, h + 3);
+    for (const y of [-5, -2, 1, 4]) {
+      const c = y === -2 || y === 4 ? NEXT[k.sk] : k.sk;
+      p(5, w, y, y + 1, h, h + 2, c);
+      p(w, w + 2, y, y + 1, h - 8, h + 1, c);
+    }
+    p(-w, -5, -6, -3, h, h + 2);
+    p(-w - 2, -w, -6, -3, h - 6, h + 1);
+    return [0, -7, h + 2];
   },
   // flat and open: fingers forward, the thumb out to the side
   open: (p, k) => {
@@ -231,6 +244,24 @@ const HELD = {
     },
   ],
 };
+// power cells banded in a stack of n: flat slabs between two lit plates (18r cellStack is the same stack out in the world, three of these
+// voxels to one of its, its long side across: a quarter turn from how it lies in your hand)
+const heldCells = n => [
+  [17, 25, n * 3 + 4],
+  set => {
+    set(0, 16, 0, 24, 0, 1, 15);
+    for (const x of [0, 14]) set(x, x + 2, 3, 21, 2, n * 3 + 1, 20);
+    for (let i = 0; i < n; i++) {
+      const z = 2 + i * 3;
+      set(3, 13, 3, 21, z, z + 2, i & 1 ? 14 : 13);
+      for (const y of [3, 21]) set(3, 13, y, y, z + 2, z + 2, 15); // the seam between two
+    }
+    set(0, 16, 11, 13, 0, n * 3 + 3, 15); // the band
+  },
+  [8, 12, (n * 3 + 4) >> 1],
+  Math.PI / 2,
+];
+for (const n of [1, 2, 3, 5]) HELD["cells" + (n === 5 ? "" : n)] = heldCells(n);
 // one of them as a model
 function heldThing(name) {
   const [size, build] = HELD[name] || HELD.can,
@@ -437,6 +468,56 @@ const HANDS = {
     L: [[0, "eye", [78, -46, -46], [0.2, -0.4, 0.3], "fist"]],
     R: [[0, "eye", [78, 46, -46], [-0.2, -0.4, -0.3], "fist"]],
   },
+  // handing something over (13x): "there" is where it changes hands, at `touch`
+  give: {
+    dur: 1.3,
+    touch: 0.54,
+    lies: true,
+    R: [
+      [0, "eye", [58, 40, -112], [-0.3, -0.2, 0], "grab", "right"],
+      [0.27, "eye", [78, 26, -46], [-0.25, 0, 0], "grab", "right"],
+      [0.48, "there", [0, 0, 3], [-0.2, 0, 0], "grab", "right"],
+      [0.54, "there", [0, 0, 0], [-0.2, 0, 0], "grab", "right"],
+      [0.56, "there", [0, 0, 1], [-0.2, 0, 0], "grab"],
+      [0.72, "there", [-14, 8, 10], [-0.2, 0.15, 0], "open"],
+      [1, "eye", [58, 46, -112], [-0.2, 0, 0], "open"],
+    ],
+  },
+  take: {
+    dur: 1.6,
+    touch: 0.46,
+    lies: true,
+    R: [
+      [0, "eye", [58, 46, -112], [-0.2, 0, 0], "open"],
+      [0.2, "eye", [76, 32, -44], [-0.2, 0.15, 0], "open"],
+      [0.38, "there", [-8, 5, 9], [-0.2, 0.05, 0], "open"],
+      [0.43, "there", [0, 0, 1], [-0.2, 0, 0], "grab"],
+      [0.46, "there", [0, 0, 0], [-0.2, 0, 0], "grab", "right"],
+      [0.54, "there", [0, 0, 4], [-0.2, 0, 0], "grab", "right"],
+      [0.72, "eye", [78, 24, -44], [-0.3, 0.05, 0.12], "grab", "right"],
+      [0.8, "eye", [77, 25, -46], [-0.3, 0.05, 0.12], "grab", "right"],
+      [1, "eye", [58, 42, -114], [-0.3, -0.2, 0], "grab", "right"],
+    ],
+  },
+  // your sidearm shown to someone (13x): turned on its side over your open left hand, held there, and back
+  show: {
+    dur: 2.4,
+    touch: 0.45,
+    pivot: [30, 60, 14],
+    gun: [
+      [0, ZERO3, ZERO3],
+      [0.3, [1.1, 0.1, -0.9], [18, -26, 12]],
+      [0.68, [1.15, 0.12, -0.95], [20, -27, 13]],
+      [1, ZERO3, ZERO3],
+    ],
+    L: [
+      [0, "eye", [58, -46, -112], [0.2, 0, 0], "open"],
+      [0.3, "eye", [82, -12, -52], [-0.6, 0.2, 0], "open"],
+      [0.68, "eye", [82, -12, -51], [-0.6, 0.2, 0], "open"],
+      [0.95, "eye", [58, -46, -112], [0.2, 0, 0], "open"],
+      [1, "eye", [58, -46, -112], [0.2, 0, 0], "open"],
+    ],
+  },
   // sprinting with empty hands: the fists pump at the lower edges (the key's place swings in handsPose)
   run: {
     loop: true,
@@ -444,6 +525,13 @@ const HANDS = {
     R: [[0, "eye", [86, 48, -44], [-0.25, 0.5, -0.2], "fist"]],
   },
 };
+// the same move for the left hand alone, or for both (a thing in each)
+for (const k of ["give", "take"]) {
+  const A = HANDS[k],
+    L = A.R.map(([t, at, [f, r, u], [w, p, o], shape, item]) => [t, at, [f, -r, u], [-w, p, -o], shape, item && "left"]);
+  HANDS[k + "Left"] = { ...A, R: undefined, L };
+  HANDS[k + "Two"] = { ...A, L };
+}
 // where each arm's elbow is kept in view (voxels [f, r, u]), when the gun doesn't set it
 const ELBOW = { "-1": [10, -62, -80], 1: [10, 66, -80] };
 
@@ -478,8 +566,10 @@ const handsQuiet = name => !name && !HS.last && !HS.down && P.gun >= 1;
 // ---- posing
 // the arm's place, axes and elbow (view space) for one key. ctx: the gun (or null) and the frame's facts
 function keyPose(key, side, ctx) {
-  const [, place, off, turn, shape = "rest", item] = key,
+  const [, place, off, turn, shape = "rest", what] = key,
     { gun, cell } = ctx,
+    // "right", "left": the things handed over (13x), in that hand (one alone in your left: the first)
+    item = what === "right" ? ctx.can[0] : what === "left" ? ctx.can[1] || ctx.can[0] : what,
     o = off || [0, 0, 0];
   let at = place;
   if ((at === "rest" || at === "grip") && !gun) return keyPose([0, "eye", [60, side * 45, -110], null, "fist"], side, ctx);
@@ -491,8 +581,8 @@ function keyPose(key, side, ctx) {
   const lk = ctx.lk,
     sh = shape === "cup" ? cell.shape : shape;
   let A, pos, elbow;
-  if (at === "eye" || at === "ledge") {
-    const base = at === "ledge" ? ledgePoint() : [0, 0, 0];
+  if (VIEW_AT[at]) {
+    const base = VIEW_AT[at](side);
     A = turned(VIEW, turn || [0, 0, 0]);
     pos = [0, 1, 2].map(i => (base[i] + o[i]) * HVOX);
     elbow = ctx.elbow[side].map(v => v * HVOX);
@@ -530,12 +620,14 @@ function keyPose(key, side, ctx) {
     side,
     w: vSub(pos, along(A, hand.hold)),
     A,
-    B: at === "eye" || at === "ledge" ? VIEW : gun.A,
+    B: VIEW_AT[at] ? VIEW : gun.A,
     e: elbow,
     hand,
     item: thing,
   };
 }
+// the places in view a hand can go to, by name: a point in front of your eye (voxels) for the hand of that side
+const VIEW_AT = { eye: () => ZERO3, ledge: () => ledgePoint(), there: side => therePoint(side) };
 // the key pair round t in a table, and how far between them (eased)
 function keysAt(keys, t, ease) {
   let i = 0;
@@ -568,7 +660,6 @@ function gunPose(keys, t, ease) {
   const [a, b, u] = keysAt(keys, t, ease);
   return [vMix(a[1], b[1], u), vMix(a[2], b[2], u)];
 }
-const ZERO3 = [0, 0, 0];
 // the drawn gun's frame in view space: o its grid's corner, A its axes per voxel. place: how drawViewmodel holds it
 // (x, y, z, heading, tilt). hip: how far it is from drawn (1 away); turn, off: an action's own, about pivot
 function gunFrame(place, hip, turn, off, pivot) {
@@ -668,7 +759,7 @@ function drawArm(arm, lk, lh, l) {
   const m = forearm(lk, arm.side, arm.side < 0 ? lh : 0);
   drawHeld(m, arm.w, swung(arm.B, m.dir, vSub(arm.w, arm.e)), l);
   drawHeld(arm.hand, arm.w, arm.A, l);
-  if (arm.item) drawHeld(arm.item, vAdd(arm.w, along(arm.A, arm.hand.hold)), arm.A, l);
+  if (arm.item) drawHeld(arm.item, vAdd(arm.w, along(arm.A, arm.hand.hold)), arm.lie ? turned(arm.A, [arm.lie, 0, 0]) : arm.A, l);
 }
 // the light your hands are in, with the muzzle flash, as your gun's (drawVox)
 const handLight = (x, y, d) => Math.min(1, lightAt(x, y, d)) - MUZ * Math.max(0, 1 - d / 3) * 1.4;
@@ -736,6 +827,7 @@ function handsDraw(place, name) {
     const keys = act && act[s];
     let arm = keys ? handArm(keys, t, side, ctx, ease) : gun && free && (side < 0 || rightFree) ? keyPose(REST, side, ctx) : null;
     if (arm && name === "run") pump(arm, side);
+    if (arm && act && act.lies) arm.lie = thingLie(t);
     // easing from the last frame's pose (into a loop: from where the hand was, at rest)
     const was = from && (from[s] || (arm && keyPose(REST, side, ctx)));
     if (was) {

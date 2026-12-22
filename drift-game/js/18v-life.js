@@ -127,7 +127,7 @@ function partTick(L, dt) {
     L.t = Math.min(end, L.t + dt * (N ? Math.max(1, left / Math.max(0.15, N.at - TIME)) : 1));
     return false;
   }
-  if (!N || TIME < N.at) return false;
+  if (!N || TIME < N.at || handing()) return false; // (your hands bring or take something first, 13x)
   L.next = null;
   L.part = N.part;
   L.t = N.part ? N.part.t0 - 0.0001 : L.parts[0].t0;
@@ -141,7 +141,7 @@ function lifeStart(id) {
   L.t = 0;
   L.part = L.next = null;
   L.hidden = false;
-  for (const g of L.gates) ((g.open = false), (g.wait = 0));
+  for (const g of L.gates) Object.assign(g, { open: false, there: false, wait: 0 });
   return true;
 }
 // open a scene's gate (a `gate NAME` line, 18r): its clock runs on from there. Event lifegate { scene, name, timeout }
@@ -153,13 +153,32 @@ function lifeGo(id, name, timeout = false) {
   emit("lifegate", { scene: id, name, timeout });
   return true;
 }
-// a scene's clock stops at a closed gate (and opens it once its `for` time has run out)
+// a scene's clock stops at a closed gate (and opens it once its `for` time has run out). Event lifeat { scene, name } as it gets there
 function lifeGate(L, dt) {
   const g = L.gates.find(q => !q.open && L.t >= q.t0);
   if (!g) return;
   L.t = g.t0;
+  if (!g.there) ((g.there = true), emit("lifeat", { scene: L.id, name: g.name }));
   if (g.max && (g.wait += dt) >= g.max) lifeGo(L.id, g.name, true);
 }
+// something held out to you: at a gate `take-ID` (ID: an item in the scene's cast) E takes it: your hand goes out for it (13x), and the
+// gate opens as it closes on it (the script hides the item there). What the prompt calls each kind of item
+const TAKE_WORDS = { cells: "the cells", cells1: "the cell", cells2: "the cells", cells3: "the cells", package: "the package" };
+on("prompt", A => {
+  if (TALK.p || handing()) return;
+  for (const L of LIFE.list) {
+    const g = L.state === "run" && !L.hidden && L.gates.find(q => q.there && !q.open && q.name.startsWith("take-"));
+    if (!g) continue;
+    const id = g.name.slice(5),
+      at = () => ((q = actorAt(L.sc, id, L.t)) => [q.x, q.y, q.z, q.fa])(),
+      [x, y] = at(),
+      d = Math.hypot(x - P.x, y - P.y) || 0.01;
+    if (d > 1.4 || ((x - P.x) * Math.cos(P.a) + (y - P.y) * Math.sin(P.a)) / d < 0.5) continue;
+    const kind = L.sc.actors[id].name;
+    A.t = "Take " + (TAKE_WORDS[kind] || "it");
+    A.cb = () => handTake([kind], at, () => lifeGo(L.id, g.name));
+  }
+});
 // a scene that must not lag behind you (`skip` on its addLife entry): coming to a gate you have opened long ago, and the next one
 // too, its clock goes on to the next (what was to be said in between is left out; everyone stands at ease at such gates)
 function lifeSkip(L, was) {
@@ -251,7 +270,11 @@ function lifeBlocks(L) {
       d = Math.hypot(dx, dy);
     if (d > 2) continue;
     BLOCKERS.push({ x: s.x, y: s.y, r: 0.2 });
-    if (s.mv && L.state === "run" && d < 0.75 && dx * Math.cos(s.fa) + dy * Math.sin(s.fa) > 0.2 * d) stop = true;
+    if (!s.mv || L.state !== "run" || d > 0.75) continue;
+    const n = actorAt(L.sc, id, L.t + 0.25), // where the next steps take them (not where they face: they may still have to turn)
+      mx = n.x - s.x,
+      my = n.y - s.y;
+    if (dx * mx + dy * my > 0.2 * d * Math.hypot(mx, my) && Math.hypot(mx, my) > 0.01) stop = true;
   }
   return stop;
 }

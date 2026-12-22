@@ -9,6 +9,7 @@
 //   talk      { who }            a talk opened (13k)
 //   talkline  { who, part, at }  they say a line of it, from the clock time `at`; part: the talk's node, or the name it gives (18w)
 //   talkend   { who }            the talk is over
+//   lifeat    { scene, name }    a life scene has come to its gate `name` and waits there (18v)
 //   youhurt   { dmg, how }       something is about to hurt you ("bolt", "blast"); listeners may lower dmg (armour)
 //   tick      { dt }             once a frame while you play (13-walk healTick): for systems that run over time
 //   dodged    { bolt }           a guard's bolt went through you mid-dodge
