@@ -264,11 +264,18 @@ function yardGroups(faces, groups) {
 // ...and their light now is the sum of them, each at its strength `lit` (0 to 1). `was`: the strengths they were mixed at last (a face that none of
 // the changed lamps reaches is left as it is)
 function yardMix(faces, lit, was = []) {
-  const moved = lit.map((v, k) => v !== was[k]);
-  for (const { g, gs } of faces) {
-    if (was.length && !gs.some((q, k) => q && moved[k])) continue;
-    g.fill(0);
-    for (let k = 0; k < gs.length; k++) if (gs[k] && lit[k] > 0) for (let i = 0; i < g.length; i++) g[i] += gs[k][i] * lit[k];
+  const by = (faces.by ||= lit.map((v, k) => faces.filter(f => f.gs[k]))), // the faces each group of lamps reaches
+    n = (faces.turn = (faces.turn || 0) + 1);
+  for (let q = 0; q < lit.length; q++) {
+    if (was.length && lit[q] === was[q]) continue;
+    for (const f of was.length ? by[q] : faces) {
+      if (f.mixed === n) continue;
+      f.mixed = n;
+      const { g, gs } = f;
+      g.fill(0);
+      for (let k = 0; k < gs.length; k++) if (gs[k] && lit[k] > 0) for (let i = 0; i < g.length; i++) g[i] += gs[k][i] * lit[k];
+    }
+    if (!was.length) return;
   }
 }
 // the boxes of a ship made to stand next to: all of them, or `only` the ones with a tag, or all `less` those. `torn`: without the parts
@@ -373,8 +380,8 @@ function yardLiveBuild() {
 function yardLiveLight() {
   const V = YARD.live;
   if (!V) return;
-  const lit = [1, ...V.beats.map(([fl, n]) => (FLICKER[fl] ? FLICKER[fl](TIME, n) : flick))],
-    key = lit.map(v => Math.round(v * 24)).join();
+  const lit = [1, ...V.beats.map(([fl, n]) => Math.round((FLICKER[fl] ? FLICKER[fl](TIME, n) : flick) * 16) / 16)],
+    key = lit.join();
   if (key === V.key) return;
   V.key = key;
   yardMix(V.faces, lit, V.lit);
@@ -521,6 +528,13 @@ function yardHides(p) {
     for (let x = x0, i = (y | 0) * W; x <= x1; x += dx) if (ZBUF[i + (x | 0)] < near) return false;
   return true;
 }
+// a body standing at (x, y), wholly behind the yard or a prop
+const YBODY = { mm: { X: 1, Y: 1, Z: 1, s: 0.86 }, x: 0, y: 0, z: 0 };
+function yardHidesBody(x, y) {
+  YBODY.x = x;
+  YBODY.y = y;
+  return yardHides(YBODY);
+}
 // the camera the faces are painted from, so the same painter serves a walk past them and a flight among them. e: the eye in the faces'
 // own cells; a, t, z: what a step from the eye is across (in half pictures), ahead and up; hz: the row straight ahead; fv: pixels to
 // a step up at depth 1; d0 + dx x + dy y: the ray through pixel (x, y); s: cells to a unit of depth; base, fk: the unlit shade and
@@ -543,7 +557,7 @@ function yardCam() {
     wide: 1 + 1 / Math.hypot(PX, PY),
     base: null,
     fk: null,
-    fine: LEVEL.yard.hides ? 0.4 : 0,
+    fine: LEVEL.yard.far ? 0.4 : 0,
   }); // (the picture's edge is where across = ahead, in units of the camera's plane)
 }
 // from the camera out in space (17-eva EC), for a set of faces that sits at `at` turned as B, s of its cells to a cell of space
@@ -652,13 +666,13 @@ function yardFace(f) {
     by0 = m.room ? 0 : B[1],
     by1 = m.room ? H - 1 : B[3];
   if (c < 3 || x1 < bx0 || x0 > bx1 + 1 || y1 < by0 || y0 > by1 + 1 || (x1 - x0) * (y1 - y0) < 0.8) return; // (too small to see)
-  polySpans(c === 4 ? YPT4 : YPTS.slice(0, c));
   // one over the depth, and the place on the face, straight from the pixel (n.d / n.(o - eye))
   const q = -1 / h,
     a0 = (n[0] * d0[0] + n[1] * d0[1] + n[2] * d0[2]) * q,
     ax = (n[0] * dx[0] + n[1] * dx[1] + n[2] * dx[2]) * q,
-    ay = (n[0] * dy[0] + n[1] * dy[1] + n[2] * dy[2]) * q,
-    u0 = U[0] * ex + U[1] * ey + U[2] * ez,
+    ay = (n[0] * dy[0] + n[1] * dy[1] + n[2] * dy[2]) * q;
+  polySpans(c === 4 ? YPT4 : YPTS.slice(0, c));
+  const u0 = U[0] * ex + U[1] * ey + U[2] * ez,
     ua = U[0] * d0[0] + U[1] * d0[1] + U[2] * d0[2],
     ux = U[0] * dx[0] + U[1] * dx[1] + U[2] * dx[2],
     uy = U[0] * dy[0] + U[1] * dy[1] + U[2] * dy[2],

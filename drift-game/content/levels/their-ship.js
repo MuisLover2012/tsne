@@ -433,6 +433,7 @@
     yardWalls: covered,
     yard: {
       hides: true,
+      far: 1,
       models: [
         { kit: "naveribs", a: { g: G, broken: [[40, 1, 4], [56, -1, 6]] }, at: at0, ...room }, // prettier-ignore
         { kit: "navefaces", a: { faces }, at: at0, ...room },

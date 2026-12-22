@@ -250,6 +250,7 @@ function drawBodies() {
   for (const e of ENEMIES) if (!e.dead && !hg) floorShadow(e.x, e.y, 0.2);
   for (const p of PEOPLE) if (!p.dead && !p.enemy && !cutHides(p)) floorShadow(p.x, p.y, 0.2);
   lifeShadows(); // the people of the life scenes (18v)
+  VOXFAR = (LEVEL.yard && LEVEL.yard.far) || 0;
   MASK.fill(0);
   VMARK = true;
   MB[0] = MB[1] = 1e9;
@@ -264,6 +265,7 @@ function drawBodies() {
   passersDraw(); // those who only go about (13ja)
   lifeDraw(); // people playing out little scenes in the world (18v)
   VMARK = false;
+  VOXFAR = 0;
 }
 // dust drifting through the lamplight
 function drawDust() {

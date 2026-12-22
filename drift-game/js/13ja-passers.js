@@ -79,7 +79,7 @@ on("tick", ({ dt }) => {
 // they are drawn with everybody else (13-walkview drawBodies)
 function passersDraw() {
   for (const o of PASSER.list) {
-    if (!voxSeen(o.x, o.y, 0.8)) continue;
+    if (!voxSeen(o.x, o.y, 0.8) || yardHidesBody(o.x, o.y)) continue;
     const bag = o.dir > 0 && o.load !== false && !o.stay && !(PASSER.run && o.i % 3),
       run = PASSER.run && o.mv,
       low = PASSER.run && !o.mv && o.s >= o.long && o.i % 2,

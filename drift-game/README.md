@@ -1636,7 +1636,7 @@ cathedral's, two floors of galleries down both sides, the old reactor drum in th
 end. Its ribs, faces, drum, bridge and rails are the yard's (`js/13wa-navekit.js`); floors and stairs are the level's. Down its
 floor runs a street of worn plates (`navefloor`: plates, hoses, lit grates over the pump way), with beds, stalls and washing back to back on both sides
 (`camp`, `street` in the level; smoke keeps the street 2 wide). The yard covers nearly all of the hall, so it is painted first and the walls only where it
-leaves room (level key `yard.hides`, `yardWalls`: `yardIsFirst`, 13v); props behind others are skipped (`yardHides`). Three goals, none forced:
+leaves room (level key `yard.hides`, `yardWalls`: `yardIsFirst`, 13v); props and people behind others are skipped (`yardHides`), and things far off are drawn at half and quarter detail (`yard.far`, `VOXFAR`; `halfGrid`). Three goals, none forced:
 - **the man**, in the sick bay on the north gallery: talk round Dov and Ila (Oru's word, the pilot you helped, Nerve or Body), slide the cover off
   the duct in the pump closet next door, or fight. Taken out under their eyes without leave, they shoot. He then walks two steps behind you by the
   ways a person can walk; he can wait, and carry the package;

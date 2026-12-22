@@ -402,7 +402,7 @@ function lifeDraw() {
         drawVox(a.look, s.x, s.y, s.fa, false, s.z);
         continue;
       }
-      if (!voxSeen(s.x, s.y, 0.8)) continue;
+      if (!voxSeen(s.x, s.y, 0.8) || (!s.z && yardHidesBody(s.x, s.y))) continue;
       const b = castBody(sc, id, s, L.t);
       if (LIFE.stage) VMARK = 2;
       const face = CHAT.L === L && CHAT.id === id && CHAT.who, // the one you talk to (18w)
