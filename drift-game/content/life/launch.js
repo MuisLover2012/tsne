@@ -5,7 +5,7 @@
 (() => {
   const cast = fate => `
 scene launch-ride-${fate} "Home"
-${fate === "box" ? "" : `cast man = ${AMBUSH_MAN} at 3.75 34.72 face N pose sit name "Stranger" voice muffled`}
+${fate === "box" ? "" : `cast man = ${AMBUSH_MAN.replace("'clasp':4", "'clasp':4,'clean':true").replace("'suit':14", "'suit':15")} at 3.75 34.72 face N pose sit name "Stranger" voice muffled`}
 cast you = look "{'suit':14}" at 5.75 33.5 hidden name "You"
 cast radio = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Patrol"
 cast dock = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Concord dock"`,
@@ -16,12 +16,12 @@ cast dock = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Concord doc
       man feel tired .5
 0.2   man release R over .3
 0.3   man walk to 3.75 34.28 over .75 face N
-0.4   man pose idle over .8
+0.3   man pose idle over .5
 0.8   say man "There is one stick." for 1.3
-1.25  man walk to 4.6 34.25, 5.5 33.92, 6.06 33.85 over 3 face E
+1.25  man walk to 4.6 34.25, 5.5 33.92, 6.2 33.86 over 3 face 285
 2.8   say you "There's one drive." for 1.3
 4.3   man lean in .42 over .6
-4.4   man touch L 6.33 33.95 .58 grip over .5
+4.4   man touch R 6.5 33.97 .6 grip over .5
 5     gate loose
 5.2   man look at 9 33 .2 over .5
 5.3   say man "That is your ship. Down there." for 1.7
@@ -29,7 +29,7 @@ cast dock = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Concord doc
 8.4   gate lamps
 8.6   man look at 9 32 .6 over .6
 8.8   say man "They are putting out the lamps." for 1.7
-11    man release L over .5
+11    man release R over .5
       man lean straight over .5
 11.4  man walk to 5.5 33.92, 4.6 34.25, 3.75 34.28 over 3 face N
 14.5  man walk to 3.75 34.72 over .7 back
@@ -37,12 +37,12 @@ cast dock = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Concord doc
 15.8  man touch R 3.69 34.61 .25 grip over .4`,
     // the end of the way: he comes and stands there again; or you are alone with the box
     dock = `55.4  man release R over .3
-55.5  man walk to 3.75 34.28 over .75 face N
-55.6  man pose idle over .8
-56.4  man walk to 4.6 34.25, 5.5 33.92, 6.06 33.85 over 3 face E
+55.3  man walk to 3.75 34.1 over .9 face N
+55.3  man pose idle over .5
+56.4  man walk to 4.6 34.25, 5.5 33.92, 6.2 33.86 over 3 face 285
 59.4  man lean in .42 over .6
       man look at 9 33.5 .7 over .6
-59.5  man touch L 6.33 33.95 .58 grip over .5
+59.5  man touch R 6.5 33.97 .6 grip over .5
 60.2  gate near
 60.4  say man "All those lamps." for 1.3
 62.1  say you "Too many to count, Tam." for 1.7
@@ -64,7 +64,7 @@ ${off}
 22.6  say man "And you believed them." for 1.4
 24.6  say you "I believed they were cold." for 1.6
 26.8  gate found
-26.9  man react flinch
+26.9  man feel wary 1
 27.4  say radio "${L.patrol.call}" off now for 3.2
 31.4  man look at 2.95 34.72 .3 over .5
 31.8  gate quiet
@@ -93,7 +93,7 @@ ${off}
 22.8  say man "Then you know what you did." for 1.6
 25    say you "Do you?" for .8
 26.8  gate found
-26.9  man react flinch
+26.9  man feel wary 1
 27.4  say radio "${L.patrol.call}" off now for 3.2
 31.8  gate quiet
 32.6  say man "Veyr. Ondal. Tesh. Mire." for 2.4

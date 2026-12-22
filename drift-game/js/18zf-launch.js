@@ -831,6 +831,7 @@ on("lit", ({ hands }) => {
   // the glow of her dials: on your hands, and on whoever stands by them; on the burn it is all the light there is
   if (hands || LANE.st === "burn" || LAU.st !== "fly" || LAU.t < 14)
     lights.push({ at: [ex + 0.14, ey - 0.06, 0.52], r: hands ? 0.8 : 1.25, k: hands ? 1.5 : 1, cold: true });
+  if (!hands && AMBU.fate !== "box") for (const l of lights) l.broad = true; // (the man by your shoulder reads as a man, not as gravel)
   hullLight(lights, hands ? FB_BOX : undefined);
 });
 Object.assign(FLICKER, {
