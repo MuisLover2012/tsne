@@ -180,9 +180,9 @@ ${(gone + 0.2).toFixed(1)}  part
     crew = y => `${hauler("pull", "'suit':14,'acc':3,'helmet':15,'visor':18", y - SL.gap[0], "S")}
 ${hauler("push", "'suit':15,'acc':20,'helmet':14,'visor':19", y + SL.gap[1], "N")}
 cast sled = prop trolley at ${X} ${y} 0`,
-    sledTo = (y, over) => `sled slide to ${X} ${y} 0 over ${over}
-      pull walk to ${X} ${(y - SL.gap[0]).toFixed(2)} back over ${over} hold lift
-      push walk to ${X} ${(y + SL.gap[1]).toFixed(2)} over ${over} hold lift`;
+    sledTo = (y, over) => `sled slide to ${X} ${y} 0 over ${over} ease inout
+      pull walk to ${X} ${(y - SL.gap[0]).toFixed(2)} back over ${over} ease inout hold lift
+      push walk to ${X} ${(y + SL.gap[1]).toFixed(2)} over ${over} ease inout hold lift`;
   addLifeScene(`
 scene sled-over "Their deck"
 ${crew(SL.from)}
@@ -205,7 +205,7 @@ scene sled-left "Their deck"
 ${crew(SL.to)}
 0.3   pull look at 60 30 1 over .3
 0.6   push run to ${[[X + 0.75, SL.to + 0.5], [X + 0.6, SL.to - 1.2], ...SL.off].map(txt).join(", ")} over 6.4
-0.9   pull run to ${SL.off.map(txt).join(", ")} over 6.2
+0.9   pull run to ${SL.off.map(([x, y]) => txt([x - 0.9, y])).join(", ")} over 6.2
 7     push hide
 7.1   pull hide
 7.3   wait .1
