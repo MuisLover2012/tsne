@@ -1,11 +1,9 @@
-// ===== Talk overheard in the Dry Cell, Kesh's card table (a side quest, content/quests/intro-side.js), (he is at the counter from the start)
-// =====
+// ===== Talk overheard in the Dry Cell =====
 (() => {
   const L = o => 'look "' + JSON.stringify({ belt: 14, ...o }).replace(/"/g, "'") + '"';
   const look = {
     runA: L({ skin: 12, hair: 0, style: "buzz", suit: 13, dark: 15, acc: 2, coat: true, collar: "high" }),
     runB: L({ skin: 4, hair: 15, style: "long", suit: 6, dark: 14, acc: 13, beard: 15, bst: "full" }),
-    kesh: L({ skin: 3, hair: 13, style: "crest", suit: 2, dark: 15, acc: 27, coat: true, brow: "thin" }),
   };
   // a run gone bad: two by the back wall, low voices
   addLifeScene(`
@@ -29,23 +27,6 @@ ${talkLines(
   8,
 )}
 `);
-  // Kesh deals high card at the smoker's table and talks to anyone in earshot
-  addLifeScene(`
-scene kesh "Kesh deals high card"
-cast ks = ${look.kesh} at 10.6 7.34 face N pose sit+table name "Kesh" voice high chat q-kesh
-cast deck = item deck at 10.71 7.165 0.344 face S
-0     ks loop sit+table sit+rest sit+table every 1.6
-0     ks feel calm .7
-${talkLines(
-  2,
-  [
-    ["ks", "Two cells a hand. High card takes it."],
-    ["ks", "Nothing up my sleeve but my arm."],
-    ["ks", "Crown wins. Crown always wins."],
-  ],
-  8,
-)}
-`);
   if (typeof addChat === "function") {
     addChat("dt-runA", { text: "Sabe's my cousin. Don't ask.", opts: [["Sorry.", "He's alive. That's the sorry part."]] });
     addChat("dt-runB", {
@@ -53,8 +34,5 @@ ${talkLines(
       opts: [["I'll remember.", "Everyone says that. Then they're hungry."]],
     });
   }
-  addLife("dry-cell", [
-    { scene: "badrun", always: true, loop: true },
-    { scene: "kesh", always: true, loop: true, when: () => !questOf("cards").out }, // (then keshafter, side-cards.js)
-  ]);
+  addLife("dry-cell", [{ scene: "badrun", always: true, loop: true }]);
 })();
