@@ -93,7 +93,6 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   }
   put(18.2, 18.8, 16.9, 16.98, 2.45, 2.5, 13);
   put(18.4, 18.6, 16.95, 17, 2.82, 2.9, 20);
-  put(18.15, 18.85, 16.95, 17, 2.05, 2.35, 14);
   // ---- her plates: the north side (the one you walk along) finely, the others coarser ----
   const cut = (u0, u1, v0, v1) => {
     // the hatch's mouth
@@ -108,6 +107,8 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   skin(1, H.y1, 1, H.x0, H.x1, [H.z0, 2.5, 3.45, H.z1], 3.2, 2);
   skin(2, H.z1, 1, H.x0, H.x1, [H.y0, 15.4], 2.6, 3); // (the spine covers the middle)
   skin(2, H.z1, 1, H.x0, H.x1, [17.6, H.y1], 3.4, 4);
+  // her belly and her pods': one plate each, seen only from under (on their deck)
+  put(H.x0, H.x1, H.y0, H.y1, H.z0 - 0.02, H.z0 + 0.06, 15);
   // her stern face, round the middle drive
   skin(1, H.y0 + 0.02, -1, H.x0, H.x0 + 0.05, [H.z0, 2.6, 3.5, H.z1], 1, 5);
   for (const [y0, y1] of [
@@ -270,6 +271,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     skin(1, y0, -1, P.x0 + 0.55, P.x1, [P.z0, 2.35, 3.25, P.z1], out < 0 ? 2.2 : 1.7, k);
     skin(1, y1, 1, P.x0 + 0.55, P.x1, [P.z0, 2.35, 3.25, P.z1], out < 0 ? 1.7 : 2.2, k + 2);
     skin(2, P.z1, 1, P.x0 + 0.55, P.x1, [y0, y0 + 0.9, y1 - 0.9, y1], 2.6, k + 4);
+    put(P.x0 + 0.55, P.x1, y0, y1, P.z0 - 0.02, P.z0 + 0.06, 15);
     // the intake's dark mouth and its lip, the drive's collar, an orange saddle worn through
     put(21.7, 22.4, y0 + 0.26, y1 - 0.26, 1.95, 3.62, 0);
     for (const [a, b, c, d] of [
@@ -464,7 +466,6 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   put(14.5, 14.54, C, C + 0.008, 1.75, 3.84, 0);
   for (const z of [2.2, 3.1]) bolts(14.3, 14.9, 0.45, C, z, 1);
   put(14.6, 14.86, C, C + 0.02, 2.48, 2.8, 13);
-  for (const z of [2.56, 2.66]) put(14.63, 14.83, C + 0.02, C + 0.024, z, z + 0.035, 15);
   put(14.22, 14.45, C, C + 0.03, 2.35, 2.95, 15);
   tag(side, "podN");
   // ---- what is left on her where the north engine and the north gun were torn off: bent ribs, black plate, cut feeds, edges still hot ----
@@ -529,12 +530,11 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   for (const x of [19.4, 21.2]) put(x, x + 0.14, 15.5, 17.4, 4.88, 4.95, 0); // breaks in the plating
   put(24.9, 26.6, 16.0, 16.07, 4.98, 5.04, 12); // the aerial, folded down
   for (const x of [25.2, 25.8, 26.4]) put(x, x + 0.05, 15.75, 16.32, 4.98, 5.02, 13);
-  // ---- her nose: a sensor block, two dark landing lamps, scrapes ----
+  // ---- her nose: a sensor block, two dark landing lamps, a scrape ----
   put(34.2, 35.3, 16.05, 16.95, 3.55, 3.85, 15);
   put(35.3, 35.36, 16.25, 16.75, 3.62, 3.78, 7);
   for (const y of [15.75, 16.95]) put(37.06, 37.14, y, y + 0.3, 2.5, 2.8, 12);
-  put(34.0, 36.4, 15.53, 15.54, 2.75, 2.79, 13);
-  put(34.9, 36.9, 15.53, 15.54, 3.02, 3.05, 12);
+  put(34.9, 36.9, 15.53, 15.54, 2.9, 2.93, 12);
   // ---- pale edges that catch the light, so her shape reads against the hall ----
   put(15.68, 15.8, 6.96, 9.37, 3.71, 3.76, 12);
   put(16.56, 16.68, 9.37, 10.3, 3.74, 3.79, 12);
