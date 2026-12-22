@@ -18,14 +18,11 @@ const HD = {
   on: null, // the level's `hull`, while you are on it
   br: 0, // breaths since you came out
   halos: [],
-  flash: 0, // how bright the sky flashes now (a gun, a hit, a ship going up), and where it comes from
-  from: [0, 0, 1],
 };
 on("built", c => {
   HD.on = LEVEL.hull || null;
   c.sky = HD.on ? OUTB : null;
   dropMods("hull");
-  HD.flash = 0;
   if (!HD.on) return;
   const [g, v] = HD.on.pull;
   addMod("hull", "grav", { mul: g / MOVE.grav });
@@ -84,6 +81,84 @@ function hullRoof() {
 on("tick", d => {
   if (!HD.on) return;
   hullRoof();
-  HD.flash = Math.max(0, HD.flash - d.dt * 4);
   HD.br += (d.dt / HULL.breath) * (P.run ? 1.7 : 1) * (HOSTILE ? 1.35 : 1);
 });
+// ---- light out there that comes and goes: a gun's flash, a searchlight, a fire on the plates ----
+// every pixel that stands there is lifted out of the dark by how it faces the light: which way it faces is read from the depths beside it
+// (one over the depth is a plane across the picture). Worked out for every 2 x 2 pixels. lights: { from: [x, y, z] towards it, k: shades }
+// far off; { at, r, k } a glow r cells round; { spot: from where, to, wide: half its angle, k } a beam
+function hullLight(lights) {
+  if (!lights.length) return;
+  const n = lights.length,
+    fx = W / 2 / Math.hypot(PX, PY),
+    ez = CHt + PF,
+    top = XE;
+  const L = lights.map(l => {
+    if (l.from) return { t: 0, k: l.k, a: [-DY * l.from[0] + DX * l.from[1], l.from[2], DX * l.from[0] + DY * l.from[1]] };
+    const p = l.at || l.spot,
+      x = p[0] - CX,
+      y = p[1] - CY,
+      a = [-DY * x + DX * y, p[2] - ez, DX * x + DY * y]; // where it is from your eye: right, up, ahead
+    if (l.at) return { t: 1, k: l.k, a, r: l.r };
+    const u = l.to[0] - CX,
+      v = l.to[1] - CY,
+      b = [-DY * u + DX * v, l.to[2] - ez, DX * u + DY * v],
+      d = norm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    return { t: 2, k: l.k, a, d, c: Math.cos(l.wide), in: Math.cos(l.wide * 0.72) };
+  });
+  for (let y = 0; y < H; y += 2)
+    for (let x = 0; x < W; x += 2) {
+      const i = y * W + x,
+        z = ZBUF[i];
+      if (z <= 0) continue;
+      const zx = x + 2 < W ? ZBUF[i + 2] : 0,
+        zy = y + 2 < H ? ZBUF[i + 2 * W] : 0,
+        gx = Math.abs(zx - z) < z * 0.12 ? (zx - z) / 2 : x > 1 ? (z - ZBUF[i - 2]) / 2 : 0,
+        gy = Math.abs(zy - z) < z * 0.12 ? (zy - z) / 2 : y > 1 ? (z - ZBUF[i - 2 * W]) / 2 : 0,
+        sx = (x - W / 2) / fx,
+        sy = (HZ - y) / FV,
+        A = gx * fx,
+        B = -gy * FV,
+        C = z - A * sx - B * sy,
+        m = -1 / Math.sqrt(A * A + B * B + C * C + 1e-12),
+        t = 1 / z;
+      let s = 0;
+      for (let j = 0; j < n; j++) {
+        const l = L[j],
+          a = l.a;
+        if (l.t === 0) {
+          const f = (A * a[0] + B * a[1] + C * a[2]) * m;
+          s += l.k * (f > 0 ? 0.22 + 0.78 * f : 0.1);
+          continue;
+        }
+        const vx = a[0] - sx * t,
+          vy = a[1] - sy * t,
+          vz = a[2] - t,
+          d2 = vx * vx + vy * vy + vz * vz;
+        if (l.t === 1) {
+          if (d2 > l.r * l.r) continue;
+          const d = Math.sqrt(d2) + 0.01,
+            f = ((A * vx + B * vy + C * vz) * m) / d;
+          s += l.k * (1 - d / l.r) ** 1.4 * (f > 0 ? 0.35 + 0.65 * f : 0.15);
+          continue;
+        }
+        const w = -(vx * l.d[0] + vy * l.d[1] + vz * l.d[2]) / Math.sqrt(d2);
+        if (w <= l.c) continue;
+        const f = ((A * vx + B * vy + C * vz) * m) / Math.sqrt(d2);
+        s += l.k * Math.min(1, (w - l.c) / (l.in - l.c)) * (f > 0 ? 0.3 + 0.7 * f : 0.08);
+      }
+      if (s < 0.06) continue;
+      for (let q = 0; q < 4; q++) {
+        const xx = x + (q & 1),
+          yy = y + (q >> 1);
+        if (xx >= W || yy >= H) continue;
+        const o = yy * W + xx,
+          v = FB[o];
+        if (v < 16 || (v >= top && v < XS)) continue;
+        const g = (v - (v < top ? 16 : XS)) % NL,
+          low = g < 7 ? g : 7,
+          by = (s * 8 + BAY[((yy & 3) << 2) | (xx & 3)]) | 0;
+        FB[o] = v - (g - by > low ? by : g - low);
+      }
+    }
+}
