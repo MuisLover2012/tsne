@@ -129,32 +129,35 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     skin(2, z1, 1, x0, x1, [y0, MID[1], y1], 1.6, k + 2);
   }
   put(37.08, 38, 16.28, 16.72, 2.72, 3.03, 15);
-  // the cockpit: a heavy frame you look into past blue glass, a teal glow off the console, the dark back of the seat
-  put(28.45, 31.9, 15.36, 17.64, 4, 4.32, 14); // the sill it stands on
-  put(27, 31.75, 15.5, 17.5, 4.32, 4.36, 0);
-  put(27.9, 28.3, 16.15, 16.85, 4.36, 4.92, 15); // the seat, seen from behind, and its headrest
-  put(28, 28.22, 16.32, 16.68, 4.92, 5.06, 14);
-  put(30.55, 31.3, 15.65, 17.35, 4.36, 4.62, 15);
-  for (const [y, w] of [
-    [15.75, 0.42],
-    [16.3, 0.3],
-    [16.95, 0.3],
+  // the cockpit: a heavy frame round dark blue glass; through it the back of the seat and the console's teal glow, reflections across
+  put(28.45, 32.2, 15.36, 17.64, 4, 4.32, 14); // the sill it stands on
+  put(27, 32.2, 15.45, 17.55, 4.32, 4.66, 9); // the glass, stepped like a bubble, the windscreen falling to the nose
+  put(27.2, 31.4, 15.5, 17.5, 4.66, 5.02, 9);
+  put(31.4, 31.85, 15.55, 17.45, 4.66, 4.86, 10);
+  for (const [x0, x1, z0, z1, c] of [
+    [28.0, 28.55, 4.36, 4.82, 0], // the seat, and its headrest
+    [28.1, 28.42, 4.82, 4.98, 0],
+    [28.55, 28.85, 4.36, 4.5, 15],
+    [29.95, 31.2, 4.36, 4.6, 0], // the console
+    [30.0, 30.55, 4.62, 4.74, 23],
+    [30.65, 31.15, 4.62, 4.74, 23],
+    [30.3, 30.95, 4.8, 4.86, 23],
   ])
-    put(30.5, 30.55, y, y + w, 4.46, 4.58, 23);
-  both(27.06, 31.7, 15.4, 15.45, 4.42, 4.6, 9); // the glass, blue where it is deep
-  both(27.06, 31.7, 15.38, 15.4, 4.57, 4.6, 10);
-  put(31.72, 31.76, 15.5, 17.5, 4.42, 4.6, 9);
-  for (const [x, z, n] of [
-    [27.55, 4.62, 4],
-    [29.85, 4.62, 3],
+    put(x0, x1, c === 23 ? 15.41 : 15.425, 15.5, z0, z1, c);
+  for (const [x, z, n, c] of [
+    [27.45, 4.5, 4, 11],
+    [29.75, 4.44, 5, 12],
   ])
-    for (let i = 0; i < n; i++) put(x + i * 0.2, x + i * 0.2 + 0.22, 15.38, 15.4, z + i * 0.11, z + i * 0.11 + 0.05, i % 2 ? 12 : 11); // reflections
-  for (const x of [26.76, 29.28, 31.7]) {
-    both(x, x + 0.24, 15.32, 15.5, 4.22, 5.08, 14); // three hoops
-    put(x, x + 0.24, 15.32, 17.68, 5.08, 5.2, x > 31 ? 15 : 13);
+    for (let i = 0; i < n; i++) put(x + i * 0.16, x + i * 0.16 + 0.18, 15.4, 15.5, z + i * 0.1, z + i * 0.1 + 0.05, c); // reflections
+  put(28.3, 29.1, 15.8, 16.1, 5.02, 5.035, 11); // and on the roof
+  put(29.7, 30.9, 16.6, 16.8, 5.02, 5.035, 10);
+  for (const x of [26.76, 29.28, 31.3]) {
+    both(x, x + 0.22, 15.34, 15.5, 4.22, 5.04, 14); // three hoops
+    put(x, x + 0.22, 15.34, 17.66, 5.02, 5.14, 13);
   }
-  put(27, 31.7, 16.45, 16.55, 5.1, 5.17, 14);
-  both(26.8, 31.95, 15.34, 15.46, 4.22, 4.42, 13);
+  put(32.15, 32.3, 15.38, 17.62, 4.3, 4.7, 13);
+  put(27, 31.4, 16.45, 16.55, 5.04, 5.11, 14);
+  both(26.8, 32.3, 15.34, 15.5, 4.22, 4.4, 13);
   // the spine along her back, the keel under her
   for (let x = 16.1, i = 0; x < 26.7; i++) {
     const x1 = Math.min(26.7, x + 1.5 + rnd(i, 31));
