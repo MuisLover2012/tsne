@@ -281,10 +281,11 @@
         lift: 0.05,
       },
       loose: { over: 0.9, to: [21.9, 6.2, Math.PI] }, // out of the seat, low behind it, here
+      peek: { x: 22, to: 0.7, near: 1.45 }, // on your bridge this far aft, looking this straight down the ship, you see it this much closer
       hatch: [11.5, 4.7], // where they step in
       // if you only said you were armed (the gun quest's outcome `lie`): he says it to nobody, as they cut
       lie: { at: 8.3, say: "\"I carry.\" You said it, runner. You said it to my face." },
-      out: 38.9, // he is carried out: from here on they search the ship
+      out: 39.5, // he is carried out: from here on they search the ship
       hurry: 1.4, // how much quicker they are about it once they have seen you
       // their people, seen through your glass (17s crewDraw): two come down the lines to your nose and over your roof (their boots: `boots` in the
       // scene), five over the deck past your right side, on to the hatch
@@ -830,11 +831,11 @@
     // of them (STAGE.red: its strength and reach), a few dim pools, and the rest of the ship falls to dark. After the scene the pools stay
     lamps: [
       ...R.lamps.map(l => ({ ...l, dead: true })),
-      { x: 22, y: 6.4, z: 0.95, r: 2.3, i: 0.5, c: [255, 50, 40], hang: true, dead: true },
+      { x: 21.6, y: 6.4, z: 0.95, r: 1.7, i: 0.25, c: [255, 50, 40], hang: true, dead: true },
       { x: 18.4, y: 5.9, z: 1.6, r: 2.5, i: 0.5, c: [255, 50, 40], hang: true, dead: true },
       { x: 14, y: 6.5, z: 2.4, r: 2.6, i: 0.4, c: [255, 50, 40], hang: true, dead: true },
       { x: 9.5, y: 6.5, z: 1.8, r: 2.4, i: 0.35, c: [255, 50, 40], hang: true, dead: true },
-      { x: 22.9, y: 6.4, z: 0.9, r: 3.4, i: 0.6, c: [190, 210, 255], cone: false, hang: true, fl: "glass" }, // their searchlights, in through the glass
+      { x: 23.9, y: 6.4, z: 0.9, r: 1.9, i: 0.5, c: [190, 210, 255], cone: false, hang: true, fl: "glass" }, // their searchlights, in through the glass
     ],
     setups: [
       {
@@ -848,7 +849,7 @@
               { x: 9.3, y: 6.5, fa: Math.PI, kind: "console", t: [9, 10], say: ["Drive's dead. The coils are good."] },
               { x: 14.4, y: 5.6, fa: -Math.PI / 2, kind: "inspect", t: [8, 9], say: ["Lockers. Boots, somebody's size.", "Mine?"] },
               { x: 17.6, y: 5.7, fa: 0, kind: "inspect", t: [5, 6] },
-              { x: 21.4, y: 6.4, fa: 0, kind: "inspect", t: [14, 18], say: ["Cold up here. I'll look anyway."] },
+              { x: 22, y: 6.15, fa: -Math.PI / 2, kind: "inspect", t: [14, 18], say: ["Cold up here. I'll look anyway."] },
               { x: 15.4, y: 6.5, fa: Math.PI, kind: "post", t: [8, 12] },
             ],
           }),
@@ -858,7 +859,7 @@
               { x: 13, y: 5.6, fa: -Math.PI / 2, kind: "console", t: [13, 14], say: ["The kettle's still warm.", "Take it. Take the cups."] },
               { x: 15.6, y: 5.6, fa: -Math.PI / 2, kind: "inspect", t: [16, 18], say: ["A blanket. A good one.", "You had the last blanket."] },
               { x: 12.6, y: 7.2, fa: Math.PI / 2, kind: "inspect", t: [16, 18] },
-              { x: 21.4, y: 6.4, fa: 0, kind: "inspect", t: [12, 16], say: ["They sat here and flew it through all that. Alone."] },
+              { x: 21.9, y: 6.6, fa: 0.3, kind: "inspect", t: [12, 16], say: ["They sat here and flew it through all that. Alone."] },
             ],
             carry: [["stim", 1]],
           }),
@@ -870,14 +871,14 @@
               { x: 14.6, y: 7.3, fa: Math.PI / 2, kind: "inspect", t: [20, 22] },
               { x: 9.6, y: 5.8, fa: Math.PI, kind: "console", t: [14, 16] },
               { x: 17.6, y: 5.7, fa: 0, kind: "inspect", t: [14, 16], say: ["Charts. All the lanes, by hand."] },
-              { x: 21.4, y: 6.4, fa: 0, kind: "inspect", t: [10, 14] },
+              { x: 22, y: 6.15, fa: -Math.PI / 2, kind: "inspect", t: [10, 14] },
             ],
             carry: [["decoy", 2]],
           }),
           boarder("Spacer", 11.7, 6.1, 0, 3, {
             heavy: true,
             temper: "steady",
-            in: { t: 39.6, duties: [] },
+            in: { t: 40, duties: [] },
             duties: [
               { x: 11.7, y: 6.1, fa: 0, kind: "post", t: [50, 60], say: ["Four of us, one small hull. Be quick."] },
               { x: 15.6, y: 6.4, fa: 0, kind: "watch", t: [20, 30] },
@@ -893,6 +894,7 @@
     ],
     spawn: [22.05, 6.3, Math.PI],
     chests: [],
+    rails: [[21, 5, 7, RUNNER_GEO.up + 0.45]], // the bridge's edge
     grade: 1,
     grime: [...R.grime, { k: "scorch", at: [22.9, 6.5], s: 1.5 }, { k: "scorch", at: [21.7, 6.8], s: 0.7 }],
     fx: [...R.fx, { k: "short", x: 23.3, y: 6.7, z: 0.36, dir: [-0.6, 0.2, 0.7], every: [1.6, 5] }],

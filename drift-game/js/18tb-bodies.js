@@ -882,6 +882,16 @@ function bodySpot(sc, S, t) {
   const from = S.was ? bodySpot(sc, S.was, q.t0) : S.from;
   return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, fa: from.fa + angDiff(from.fa, to.fa) * k };
 }
+// how high the floor under them counts at time t: eased from the floor they came from to the one they come down on
+function bodyFloor(sc, S, t) {
+  const q = S.now,
+    to = q.by ? bodyHeld(sc, q, t) : q,
+    k = bodyK(q, t),
+    at = fhAt(to.x, to.y);
+  if (k >= 1) return at;
+  const from = S.was ? bodyFloor(sc, S.was, q.t0) : fhAt(S.from.x, S.from.y);
+  return from + (at - from) * k;
+}
 // what the rest of the scene should know of someone others handle: where they are, how high their head is (hz), and that they are down (stageResolve, 18r)
 function bodyState(sc, s, t) {
   const q = s.body.now,
@@ -988,6 +998,8 @@ function bodyBuilt(sc, a, s, t) {
   }
   const q = s.talk ? sc.says.find(r => r.who === a.id && t >= r.t0 && t < r.t1) : null;
   if (q && lipOpen(sc, a, q, t)) rig.face.mouth = "open";
-  const B = actBuild(a, "idle", rows, N.head, rig, true);
-  return { ...B, place: lay(B.m) };
+  const B = actBuild(a, "idle", rows, N.head, rig, true),
+    place = lay(B.m);
+  if (CUR.fh) place.oz += bodyFloor(sc, s.body, t) - fhAt(place.x, place.y); // (off one floor and onto another: it does not jump at the edge)
+  return { ...B, place };
 }

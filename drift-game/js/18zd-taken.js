@@ -25,7 +25,7 @@ function ambBlast() {
   ambGo(AMBUSH_DATA.ship.level);
   ENEMIES = [];
   AMBU.hold = { phase: "belted", t0: TIME, pulls: 0, br: 0, own: [0, 0], from: [...B.seat, EYE - 0.2 * B.seatCr, ...look] };
-  AMBU.raid = { jolts: 0, in: 0, out: false, lie: false };
+  AMBU.raid = { jolts: 0, in: 0, out: false, lie: false, peek: 1 };
   S.armed = false; // no gun in your hands at the helm
   P.gun = P.ads = 0;
   [P.x, P.y] = B.seat;
@@ -164,13 +164,16 @@ function ambRaidTick() {
     const [at, k] = B.jolts[R.jolts];
     if (L.t < at + 0.5) ((P.shake = Math.max(P.shake, k)), rumble(180, k, k * 0.6));
   }
+  // at the rail, looking down the ship at them: you see them a little nearer
+  const peek = !AMBU.hold && P.x < B.peek.x && Math.abs(angDiff(P.a, Math.PI)) < B.peek.to ? B.peek.near : 1;
+  P.fovK = R.peek += (peek - R.peek) * Math.min(1, FDT * 1.5);
   if (!R.lie && L.t >= B.lie.at) ((R.lie = true), ambUnarmed() && bark(ambMan(L), B.lie.say, 1));
   for (; R.in < foes.length && L.t >= foes[R.in].in.t; R.in++) ENEMIES.push(ambBoards(foes[R.in]));
   if (ENEMIES.some(e => !e.dead && e.aggro)) L.pace = B.hurry; // they have seen you: he is carried out all the same, and quicker
   if (!R.out && L.t >= B.out) ambManGone(R);
   if (L.state !== "done") return;
   AMBU.raid = BIG.crew = null;
-  SOUND_DIM = 1;
+  SOUND_DIM = P.fovK = 1;
 }
 // how far sounds are down after the shot: gone at once, held, slowly back
 function ambBangDim(t) {

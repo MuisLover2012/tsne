@@ -61,6 +61,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `work` | named spots where guards work: `{ x, y, fa: facing, kind: console / watch / inspect / rest, t: [min, max] seconds }` |
 | `talks` | pairs of spots where two guards meet and talk |
 | `leap` | the height of the level's ground: every higher floor is a thing standing on it that you can leap onto (`js/13y-heights.js`) |
+| `rails` | on a `tall` or `leap` level: low rails that hide who crouches behind them, `[x, y0, y1, top]` (top over the level) |
 | `tall` | galleries over a hall: shots, looks and people's ways mind how high the floors are; you do not leap (`CUR.rise`, 13y) |
 | `shafts` | beams of light that fall into a hall: `[[from x, y, z], [to x, y, z], strength, width]` (13wa) |
 | `earshot` | on a place far wider than a room: how many cells off you still hear the crew's small talk (13f-duty) |

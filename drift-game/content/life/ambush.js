@@ -197,32 +197,32 @@ cast radio = look "{'suit':14}" at 12 6.6 hidden voice radio name "Radio"
 # 1. the shot: he goes backwards over the rail and down the hold, and slides to a stop by the hatch; the box ends up a body's length from him
 0     door 11 5 shut
       lights red over .5
-      air dark .5 over 1.5
+      air dark .3 over 1.5
       hit 1.5 from E
       blast 23.5 6.55 .5
       sfx blast vol 1.4
       sparks 23.1 6.7 .5
       smoke 22.6 6.6 .8 haze
-      lamp 21.8 6.4 1.2 radius 2 power .8 red
-      lamp 13.4 6.6 .95 radius 2.2 power 1.1 red
+      lamp 21.8 6.4 1.2 radius 1.6 power .3 red
+      lamp 14.6 6.6 1.6 radius 3.6 power 1.6 red unseen
       man hold pkg cloak
-0.12  man body blown at 15.4 6.6 face E over .72 ease linear up .28
-0.3   man drop pkg to 13.82 6.6 over 1.5
-0.84  man body landing at 14.5 6.52 face E over .16 ease fall
-1     man body onside at 13 6.5 face E over .9 ease hit
-      sfx thud vol 1.3 at 14.5 6.5
+0.12  man body blown at 16.4 6.6 face E over .72 ease linear up .28
+0.3   man drop pkg to 14.82 6.6 over 1.5
+0.84  man body landing at 15.5 6.52 face E over .16 ease fall
+1     man body onside at 14 6.5 face E over .9 ease hit
+      sfx thud vol 1.3 at 15.5 6.5
 1.5   sfx clatter vol .8 at 16 7
-1.7   sfx clank vol .6 at 13.8 6.6
+1.7   sfx clank vol .6 at 14.8 6.6
 1.9   mug slide to 21.2 7.2 .02 over 1.6 ease out
 2.6   sfx plip vol .5 at 15 7
 # 2. he moves, and calls up the ship for you
-2.9   man body cough at 13 6.5 face E over .18 ease hit
-3.1   man body onside at 13 6.5 face E over .3
-3.5   man body rising at 13 6.5 face E over .6
-4.1   man body propped at 13 6.5 face E over .8
+2.9   man body cough at 14 6.5 face E over .18 ease hit
+3.1   man body onside at 14 6.5 face E over .3
+3.5   man body rising at 14 6.5 face E over .6
+4.1   man body propped at 14 6.5 face E over .8
 4.3   say man "Runner!" for .8
-6.3   man body proppedback at 13 6.5 face E over .5
-6.9   man body propped at 13 6.5 face E over .6
+6.3   man body proppedback at 14 6.5 face E over .5
+6.9   man body propped at 14 6.5 face E over .6
 7     say man "They are at the hatch. Runner?" for 1.8
 5.2   boots 21 6.2 to 11.5 5.4 over 5
 # 3. they cut in at the hatch, right beside him
@@ -231,51 +231,52 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 5.4"
 9     sfx bang vol 1.1 at 11.5 4.6
 9.1   door 11 5 open over .5
       sfx hatch vol 1 at 11.5 4.6
-      lamp 11.6 6 1.1 radius 3.6 power 1.5 cold keep
+      lamp 11.6 6 1.1 radius 4.6 power 2.2 cold keep
+      lamp 13.6 6.4 1.6 radius 2.6 power 1 cold unseen keep for 29
       smoke 11.6 6 .7 for 14 haze
-9.2   man body rollover at 13.1 6.47 face E over .55
-9.75  man body crawlL at 13.23 6.45 face E over .65
-10.45 man body crawlR at 13.35 6.45 face E over .65
-11.15 man body reach at 13.48 6.43 face E over .7
-11.35 man touch R 13.78 6.53 .1 flat over .5
-12.1  man body plea at 13.48 6.43 face E over .5
+9.2   man body rollover at 14.1 6.47 face E over .55
+9.75  man body crawlL at 14.23 6.45 face E over .65
+10.45 man body crawlR at 14.35 6.45 face E over .65
+11.15 man body reach at 14.48 6.43 face E over .7
+11.35 man touch R 14.78 6.53 .1 flat over .5
+12.1  man body plea at 14.48 6.43 face E over .5
 # 4. two are on him; he is hauled off the box, and thrown down
 9.5   c1 at 11.5 4.4 face S
       c1 show
       c1 torch sweep
-      c1 walk to 11.5 5.9, 12 6.1, 12.6 5.95, 13.65 5.97 over 2.7 face S
+      c1 walk to 11.5 5.9, 12 6.1, 12.6 5.95, 14.65 5.97 over 2.7 face S
 10.3  c3 at 11.5 4.4 face S
       c3 show
       c3 torch on
-      c3 walk to 11.5 6.2, 11.9 6.85, 12.6 7, 13.67 6.93 over 3 face N
+      c3 walk to 11.5 6.2, 11.9 6.85, 12.6 7, 14.67 6.93 over 3 face N
 12    say man "I carry cargo for the Concord! You know whose!" for 2.4
-13.4  c1 body stoop at 13.63 6.04 face 96 over .55
-      c3 body stoop at 13.65 6.83 face 264 over .55
+13.4  c1 body stoop at 14.63 6.04 face 96 over .55
+      c3 body stoop at 14.65 6.83 face 264 over .55
 14    c3 torch off
       c1 torch off
       c3 touch L man.shoulderR flat over .3
       c1 touch R man.armL grip over .3
-      sfx rustle vol .8 at 13.2 6.5
+      sfx rustle vol .8 at 14.2 6.5
 14.2  say c1 "We know." for .7
 # (a short pull, a stop, then up onto his knees, and thrown down)
 14.25 man release R over .15
-      man body tug at 13.48 6.43 face E over .3 ease hit
-14.7  man body hauled at 13.48 6.44 face E over .6 ease inout
-      c1 body heave at 13.59 6.07 face 96 over .6
-      c3 body heave at 13.61 6.79 face 264 over .6
+      man body tug at 14.48 6.43 face E over .3 ease hit
+14.7  man body hauled at 14.48 6.44 face E over .6 ease inout
+      c1 body heave at 14.59 6.07 face 96 over .6
+      c3 body heave at 14.61 6.79 face 264 over .6
 15.25 c1 release R over .15
       c3 release L over .15
-15.4  man body pitched at 13.33 6.45 face E over .25 ease fall
-15.65 man body prone at 13.15 6.45 face E over .16 ease linear
-15.8  sfx thud vol 1.3 at 13.15 6.45
+15.4  man body pitched at 14.33 6.45 face E over .25 ease fall
+15.65 man body prone at 14.15 6.45 face E over .16 ease linear
+15.8  sfx thud vol 1.3 at 14.15 6.45
       c1 stow
       c3 stow
-15.9  c1 body kneelby at 13.48 6.05 face 100 over .7
-      c3 body kneelon at 13.14 6.61 face 260 over .7
+15.9  c1 body kneelby at 14.48 6.05 face 100 over .7
+      c3 body kneelon at 14.14 6.61 face 260 over .7
 16.2  c3 touch R man.wristR grip over .4
       man body pinned over .45
 # (a light held on his face, weak: their torches' own pools would wash the shape out of everyone this near)
-16.3  lamp 13.65 6.45 .4 radius 1.1 power .12 cold unseen keep for 12
+16.3  lamp 14.65 6.45 .4 radius 1.1 power .12 cold unseen keep for 12
 16.6  say c1 "Where's your runner?" for 1.2
 17.8  c1 touch L man.head flat over .4
 18    man body pinnedup over .45
@@ -285,11 +286,11 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 5.4"
 # 5. the box
 14.6  c2 at 11.5 4.4 face S
       c2 show
-      c2 walk to 11.5 5.9, 12.1 5.8, 12.5 5.5, 14.1 5.55, 14.35 6.1, 14.15 6.4 over 4 face 150
+      c2 walk to 11.5 6.2, 12 6.9, 12.8 7.25, 14.9 7.25, 15.2 6.85 over 4.4 face 220
 20.6  c2 take pkg cradle over 1.6
 22    say c2 "It's warm." for .8
 23    say c1 "Then don't wake it." for 1.1
-23.2  c2 walk to 14.2 5.65, 12.5 5.5, 12 5.8, 11.5 5.9, 11.5 4.3 over 3.8 face N
+23.2  c2 walk to 14.9 7.2, 13.1 7.1, 12.2 6.6, 11.5 6.1, 11.5 4.3 over 4.2 face N
 27    c2 hide
 # 6. why the bridge is left for last
 24.4  say c3 "And up front?" for .9
@@ -301,16 +302,16 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 5.4"
 28.6  c3 release R over .3
       c3 body off over .7
 28.9  c1 body off over .7
-29.5  man body onside at 13.15 6.46 face N over .5
-30.1  man body laid at 13.15 6.46 face W over .55 ease fall
-29.8  c1 walk to 13.1 5.98, 12.45 6.1 over 1.1 face S
-      c3 walk to 13.75 6.72 over .8 face W
+29.5  man body onside at 14.15 6.46 face N over .5
+30.1  man body laid at 14.15 6.46 face W over .55 ease fall
+29.8  c1 walk to 14.1 5.98, 13.45 6.1 over 1.1 face S
+      c3 walk to 14.75 6.72 over .8 face W
 31    c1 carry man with c3 over 3.4
-34.5  c1 walk to 12 6.55, 11.6 6.2, 11.5 5.6, 11.5 3.6 over 4.4 face N
-38.9  man hide
+34.5  c1 walk to 12.2 6.6, 11.6 6.2, 11.5 5.6, 11.5 3.6 over 5 face N
+39.5  man hide
       c1 hide
       c3 hide
-40    end
+40.5  end
 `);
 addLife("berth-four", [{ scene: "board-berth", event: "board-berth", story: true, skip: true, ear: 40 }]);
 addLife("runner-launch", [

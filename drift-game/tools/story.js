@@ -278,8 +278,8 @@ function installBot(opts) {
       mouseDown = !!SF.came;
       return true;
     }
+    if (AMBU.raid && AMBU.stage === 1) return (AMBU.hold && usePrompt(), halt(), true);
     if (AMBU.stage === 2) {
-      if (AMBU.hold) return (usePrompt(), halt(), true);
       if (S.armed && ENEMIES.some(e => !e.dead)) return (usePrompt() || hunt(), true);
       return false;
     }

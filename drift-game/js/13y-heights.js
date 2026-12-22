@@ -66,6 +66,12 @@ function clearOver(ax, ay, bx, by) {
     const t = i / n;
     if (riseAt(ax + (bx - ax) * t, ay + (by - ay) * t) > za + (zb - za) * t) return false;
   }
+  for (const [x, y0, y1, top] of CUR.rails) {
+    // a low rail along x between two y's: whoever keeps under its top behind it is not seen from below
+    const t = (x - ax) / (bx - ax),
+      y = ay + (by - ay) * t;
+    if (t > 0 && t < 1 && y > y0 && y < y1 && za + (zb - za) * t < top) return false;
+  }
   return true;
 }
 // where a round from your eye along (dx, dy) meets the ground, a raised floor or a wall (zAt: its height over your own floor at a

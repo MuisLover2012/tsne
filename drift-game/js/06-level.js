@@ -167,6 +167,7 @@ function buildRoom() {
     dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walkview frameDoor), not a whole sliding cell
     shell: L.shell, // the room round you is the yard's (13v): only what you walk on is drawn here
     leap: L.leap || 0, // `leap`: the height of the ground of a level whose raised floors are things you can leap onto (13y)
+    rails: L.rails || [], // low rails that hide who crouches behind them: [x, y0, y1, the height of its top over the level]
     rise: !!(L.leap || L.tall), // shots and looks mind how high floors are: on a `leap` level, and with `tall` (galleries over a hall)
     fhSeen: null, // the floor heights as they are drawn, where what you walk on is not the same (a bridge over a floor: 18zb)
     yfloor: L.yardFloor ? yardFloor(L.yardFloor, W, H) : null, // `yardFloor`: raised cells the yard draws, top and sides (containers)
