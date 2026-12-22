@@ -7435,6 +7435,65 @@ hide people
       Object.values(sway).every(Boolean),
       sway,
     );
+    // ---- crime (js/18wf-crime.js, content/factions.js): witnesses, reports, heat, wanted, allies, refusals, fines ----
+    const crime = await iv(() => {
+      const r = {},
+        cr = S.cr,
+        armed = S.armed;
+      MINDS.st = {};
+      crimeClear();
+      introGo("shop-debt");
+      const L = lifeOf("debtIn"),
+        kord = lifeSpeaker(L, "kord");
+      // a crime done to Kord: he knows it was you, and (not loyal, not scared enough) goes to tell; it lands in time
+      crimeAt({ kind: "hurt", sev: 3, x: P.x, y: P.y, victim: kord });
+      r.remembers = mindRemembers(kord, "crime");
+      r.going = CRIME.reports.some(q => q.p === kord);
+      crimeReportTick(100);
+      r.heat = heatOf("krediet") === 30 && wantedOf("krediet") === 1;
+      // a shift later the heat reaches the krediet's ally, the wacht, at half
+      CLOCK.m += CRIME_CFG.shift + 1;
+      crimeReportTick(0.01);
+      r.ally = heatOf("wacht") === 15;
+      // a paid warden sees a takedown and keeps quiet; a loyal one reports it at once over the radio
+      const paid = { id: "t.paid", name: "Warden" },
+        loyal = { id: "t.loyal", name: "Warden" },
+        td = { kind: "takedown", sev: 4 };
+      mindRemember(paid, "paid", 1);
+      crimeWitness({ o: { p: paid, x: P.x + 20, y: P.y }, c: 90 }, td);
+      r.bribed = heatOf("wacht") === 15;
+      crimeWitness({ o: { p: loyal, x: P.x + 20, y: P.y }, c: 90 }, td);
+      r.loyal = heatOf("wacht") === 51 && wantedOf("wacht") === 2;
+      // wanted 2 with the krediet: Kord won't trade, he wants it squared; paying clears it
+      crimeHeat("krediet", 20);
+      S.cr = 100;
+      chatStart({ L, id: "kord", q: actorAt(L.sc, "kord", L.t) });
+      const sq = TALK.opts.findIndex(o => /Square it/.test(o[0]));
+      r.refuses = TALK.p === kord && kord.talk === crimeTalk && sq === 0 && !TALK.opts.some(o => /sell/.test(o[0]));
+      talkPick(sq);
+      r.fine = heatOf("krediet") === 0 && wantedOf("krediet") === 0 && S.cr < 100;
+      endTalk();
+      r.back = kord.talk !== crimeTalk;
+      r.saved = applySave(saveData()) !== false && heatOf("wacht") === 51 && CRIME.lv.wacht === 2;
+      // pushed too far, he steps out of his scene as a real person who comes at you
+      S.armed = false;
+      const L2 = lifeOf("debtIn"), // (loading remade the room's scenes)
+        kord2 = lifeSpeaker(L2, "kord");
+      mindOf(kord2).s.fear = 0; // (the hurt scared him; let that pass)
+      mindOf(kord2).s.last = null;
+      for (let i = 0; i < 8; i++) mindProvoke(kord2, "threatFail");
+      r.lifted = L2.sc.actors.kord.hidden && PEOPLE.some(p => p.id === "debtIn.kord" && p.state === "brawl");
+      S.cr = cr;
+      S.armed = armed;
+      crimeClear();
+      MINDS.st = {};
+      return r;
+    });
+    check(
+      "crime: a witness remembers and reports, heat makes you wanted and reaches an ally a shift later, a paid witness keeps quiet, a loyal warden reports at once, a wanted keeper refuses until you pay, it saves, and a cast member who snaps steps out of the scene",
+      Object.values(crime).every(Boolean),
+      crime,
+    );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};

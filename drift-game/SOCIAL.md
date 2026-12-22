@@ -68,6 +68,37 @@ Talk actions, all Resist vs Lever, each answer with a read bar; a failure costs 
   wacht, kade, krediet), wanted levels 1–3 (questioned, shops refuse, stopped on sight), spread to allies (krediet → wacht ½,
   kade → wacht ¼, after a shift), ways back (fines, wiping records at a terminal, bribing witnesses, a new disguise); respect
   and fear per faction. Lifting life cast into real people when they snap.
+## Consequences: js/18wf-crime.js + content/factions.js (built)
+- **Crimes**: `emit("crime", { kind, sev, x, y, victim })` from any system; the core's events become crimes on the station's levels
+  (`crimeZones` in content/factions.js): `kill` 5, `takedown` 4, `hurt` on a person 3, `rob` (13j robTill) 3, a loud shot 1
+  ("disturbance", once per 5 s). The kill that ends a takedown is the same crime. `crimeAt(c)` is the entry point.
+- **Witnesses** (`crimeWitnesses`): everyone in `mindsAbout()` who saw it (in front, clear line, within 12 m; dimmer light, less sure)
+  or heard it; a uniform halves certainty; the victim of a non-lethal crime knows. Each `mindRemember(p, "crime", …)`s it, the cast of
+  scenes (and crimes others emit) also `mindProvoke`. Then `score = certainty + loyal − fear (you within 4 m) + sev×10 − 40 − faction
+  fear/2`: over 100 report, 60–100 gossip along ties at half certainty, else only remember. `crimeHold(p)` (and memories `paid`,
+  `blackmailed`) means never. Numbers in `CRIME_CFG`.
+- **Reports**: armed wacht witnesses report at once; a person of the level runs to the warden (state `creport`, E on them: "Stop");
+  anyone else counts down 20–90 s. Talking to a reporter opens the hush talk: hush money (greed vs loyalty), a word (Nerve), a threat
+  (Body, gun vs nerve), each with a read bar, one try. Leaving the level lets pending reports through.
+- **Heat and wanted** per faction (`heatOf(f)`, `wantedOf(f)`, `crimeHeat(f, add)`): a report adds `sev × certainty/100 × 10`; allies get
+  their share a shift later (`CRIME.pend`). Wanted 1 (20): armed wardens question you on sight (pay the fine, "It wasn't me." with a read,
+  or walk off for more heat); 2 (45): that faction's keepers refuse to trade until you square it; patrols see through uniforms faster
+  (`stat("disguise")` ×1.5); 3 (75): a faction with `hostileAt` comes for you on sight. Heat cools 2 a station hour while none of them
+  sees you; `wipeRecord(f)` (for a hacking panel), a fine and a new uniform (×0.6) bring it down. Respect (paid deals) lowers fines;
+  fear (violence against them) slows their reports.
+- **Life cast that snap**: `mind:snap` on a scene's speaker lifts them out (`crimeLift(L, id, to)`): the actor is hidden (actor
+  `hidden`, 18m actorAt), a person of the level (13j `addPerson`, same id and mind, their look) acts it out with `mindAct`. Killed ones
+  stay out of their scene in that level. Never the story's own scenes.
+- Events emitted: `report { who, f, heat, kind }`, `wanted { f, lv, was }`. Listens to `crime`, `kill`, `hurt`, `takedown`, `rob`,
+  `shot`, `disguise`, `mind:snap`, `mind:remember`, `talk`, `talkend`, `prompt`, `hudbits`. HUD: a line under the stealth meter; suit
+  menu: "Standing" on the Character page (`crimeStanding`). Saved as "crime".
+
+## What is still to build
+- **18we-sway.js, actions in talk**: haggling (replaces the `Math.random` in 18wc-trade's `tradeOffer`: a fixed floor from greed
+  and trust; offers at or above it land, below it a counter halfway and patience lost; competitor info, a real flaw seen with
+  Focus, a blackmail hold lower the floor), bribe, persuade (four appeals: greed, pride, fear of others, loyalty; at least one
+  fits each person), intimidate (Body + drawn gun + fear rep vs nerve + pride + help nearby), blackmail (a secret + its proof
+  item; a hold gives discounts, free goods, favours; failure is the likeliest way to make a calm person attack).
 - **18wg-hands.js, hands**: pickpocketing (attention meter, item depth, hold E behind them, Reflex), locks (tier 1–5, try up to
   Reflex/2 + pick quality, ring minigame with fixed sweet spots, a click heard by guards on a miss; keys, codes, panels or
   shooting the lock as other ways), panel hacking (node grid, fixed per tier, Focus = move budget; a silent alarm sends a

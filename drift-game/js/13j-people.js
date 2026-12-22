@@ -439,6 +439,7 @@ function robTill(p) {
   toast("+" + PPL.till + " power cells, +12 charge packs", 1.6);
   bark(p, "Take it... take it and go.", 1);
   peopleEvent("rob", p.x, p.y, p);
+  emit("rob", { who: p, cr: PPL.till }); // a crime for the factions to hear of (18wf)
 }
 // the robbed vendor goes to tell the warden, if there is one to tell
 function reportRobbery(p) {
