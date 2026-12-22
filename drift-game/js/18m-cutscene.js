@@ -815,6 +815,9 @@ const cutWall = (x, y) => solid(x, y) && MAP[y | 0] && MAP[y | 0][x | 0] !== "D"
 const cutProp = (x, y) =>
   PROPS.some(p => !p.gone && !PROP_M[p.m + "Door"] && Math.abs(x - p.x) < p.hx + 0.12 && Math.abs(y - p.y) < p.hy + 0.12);
 
+const cutCounter = (x, y) =>
+  PROPS.some(p => /^bar(Round|Stool)/.test(p.m) && Math.abs(x - p.x) < p.hx + 0.12 && Math.abs(y - p.y) < p.hy + 0.12);
+
 // ---- drawing the cast ----
 // the model for a person this frame
 function actorModel(a, s) {
@@ -1114,6 +1117,8 @@ function cutCheck(name, touches, sc0) {
             const x = p.x + ((q.x - p.x) * d) / (L || 1),
               y = p.y + ((q.y - p.y) * d) / (L || 1);
             if (i === 1 && d < 0.35 && cutProp(p.x, p.y)) continue; // getting up out of a seat
+            if ((i === 1 && d < 0.7 && cutCounter(p.x, p.y)) || (i === c.pts.length - 1 && L - d < 0.7 && cutCounter(q.x, q.y)))
+              continue; // stepping up to a round counter or a stool of it, or away (their square footprints reach past them)
             if (cutWall(x, y) || cutProp(x, y)) {
               warn(c.ln, `${id} walks through a ${cutWall(x, y) ? "wall" : "prop"} near ${x.toFixed(1)} ${y.toFixed(1)}`);
               break;

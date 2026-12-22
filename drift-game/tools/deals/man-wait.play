@@ -1,0 +1,18 @@
+# he comes in from the vestibule to the counter beside you
+level dry-cell
+run delete QS.gun; INTRO.on = true; meetForget(); INTRO.step = 5; introQuest(true); introCast();
+at 8 4.22
+look 4 6.5 1.0
+wait 1
+run emit("barman", { how: "wait" })
+look manin.man
+wait 19
+still here
+talk manin.man
+wait 2
+still talk
+pick Seat
+wait 3
+pick do you want
+wait 4
+still job

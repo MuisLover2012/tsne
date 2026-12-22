@@ -1,5 +1,5 @@
 // ===== walking aboard: the man follows you from the docks' rail to berth four and in through your ship's side hatch =====
-// The intro ends on the dock ("So, runner. Which one is yours?"). You answer him, and from here on he follows you (BOARDING.st):
+// The intro ends on the dock ("So, runner. Which one is yours?"). You answer him (18u), and from here on he follows you (BOARDING.st):
 // 1 over the docks to the hatch "Berth four" at the end of the berth heads, and into the hall behind it: high on its balcony, the
 //   lamps waking rib after rib over your ship (content/levels/berth-four.js). In the hall he walks and talks as a life scene
 //   (board-berth, content/life/ambush.js) that goes on as you do
@@ -22,7 +22,6 @@ on("introend", d => {
   if (AMBU.off) return; // (the intro ends on its own card then: smoke's intro checks)
   d.held = true;
   boardIs(1);
-  say("You", D.answer, { you: true });
   BOARDING.lead = true;
   boardMan();
   introQuest(false);

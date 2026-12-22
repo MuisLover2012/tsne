@@ -1,57 +1,98 @@
-// ===== staging the meeting at the bar: he is busy when you find him, the package, the tuck (the intro, 18u) =====
-// Rules for introducing a person: heard before seen, met in the middle of their own business, a reason on both sides, a small test
-// before trust, a trace after. This file is the second one for the man in the cloak. Until you have talked with him, the life scene
-// `barbusy` (content/life/dry-cell-meet.js) plays him: he stands at the counter with his hand on the brown package, a runner is
-// turned away (you hear it as you come in), and he waits at the scene's gate `tuck`. His own person of the level (`stranger`,
-// whose talk and walk are everything else) is hidden meanwhile, at the same spot in the same coat, so nothing pops when the two swap.
-// When your talk is over (introMet) the gate opens: he takes the package under his cloak, the scene ends and he is the person again.
+// ===== the man in the cloak at the Dry Cell: he is not there when you come down; he comes, and waits for you to speak (the intro, 18u) =====
+// The bar says when (event `barman` { how }): "wait" (you turned the game down and sat), "won", "lost", "out" (as you step back into the
+// bar), "gun" (the moment the back room's door opens). His scene (content/life/dry-cell-meet.js, built here for where you are) is his body
+// until your talk is over; his person of the level (`stranger`: the talk, the compass, the walk) is hidden meanwhile at the same spot, so
+// nothing pops when the two swap. He says one line and waits as long as you like (never a talk that opens by itself). When your talk is
+// over (introMet) the gate `tuck` opens: he takes the package under his cloak and is the person again.
 const MEET = {
-  scene: "barbusy",
+  scene: "manin",
   who: "man",
-  near: [3.0, 6.5, 2.4], // you come in from the vestibule: the scene starts
-  hear: 2.5, // the runner who passes you this close says his line, low
-  pass: [13.2, 21.3], // the scene's seconds in which the runner is crossing the room
-  turnK: 3, // how fast the runner's head turns to you, per second
+  ring: [8, 5.5], // the counter's middle
+  counter: 1.16, // where he stands at it, from its middle
+  stool: 1.28, // where the stools stand
+  stools: [-2.356, -1.571, 1.571], // their angles (the west one is Orrin's)
+  old: { x: 8.79, y: 6.29, fa: -2.356 }, // where he stood in saves made before he came and went
   after: null, // what to do once the tuck has finished (the walk to the docks)
-  said: false,
-  look: 0,
+  line: { wait: "Thirty-one.", won: null, lost: null, out: null, gun: null }, // said as he gets to you (null: INTRO_DATA.meet.line)
+  sat: 0, // the stand-in for the seats: how long you have stood by a stool
 };
-// the scene that stands in for the man, if there is one in this level
 const meetScene = () => (LEVEL.meet ? lifeOf(MEET.scene) : null);
-// is the scene his body now (the meeting is ahead, or the tuck is still playing)?
+// is the scene his body now (he has come and you have not set off, or the tuck is still playing)?
 function meetActing() {
   const L = meetScene();
-  return !!L && INTRO.on && INTRO.step >= 5 && L.state !== "done";
+  return !!L && !!INTRO.come && INTRO.on && INTRO.step >= 5 && L.state !== "done";
 }
-// the runner has left the counter (the scene says so, 'busyfree', two seconds into his walk out): the man is free to talk
-const meetFree = L => !!INTRO.busy || L.state === "done";
-// put the scene at its gate: the runner gone, the man at the counter with his hand on the package
-function meetSettle(L) {
-  const g = L.gates[0];
-  L.state = "run";
-  L.near = null;
-  L.t = g.t0;
-  INTRO.busy = true;
-}
-// a room just made: the runner has not passed anyone yet, and the scene may not start before meetSync has said whether it should
-on("reset", () => {
-  MEET.said = false;
-  MEET.look = 0;
-  const L = meetScene();
-  if (L) L.near = null;
-});
-on("busyfree", () => (INTRO.busy = true));
-// where the man is as a person now (the talk, the compass and the guide use him; he stands where the scene's man does)
+// where the man is as a person now
 function meetPerson() {
   return LEVEL.meet ? personById(LEVEL.meet.who) : null;
 }
-// each frame while the meeting is ahead: the scene shows and the person hides, the scene may start only when the meeting is
-// still ahead (the sidearm not asked for yet), and after a load it picks up where it was
-function meetSync() {
+// a place round the counter at the angle t, r cells from its middle
+const meetAt = (t, r) => ({ x: +(MEET.ring[0] + Math.cos(t) * r).toFixed(3), y: +(MEET.ring[1] + Math.sin(t) * r).toFixed(3) });
+// where he is to stand: beside you if you are at the counter, else at the counter's near side
+function meetSpot(how) {
+  if (how === "gun") return { x: 5.55, y: 2.75, fa: PI / 2, z: 0.35, pkg: [5.45, 3.0], table: true };
+  if (how !== "wait") return meetCounter(-0.05);
+  const dx = P.x - MEET.ring[0],
+    dy = P.y - MEET.ring[1],
+    you = Math.atan2(dy, dx);
+  if (Math.hypot(dx, dy) > 1.75) return meetCounter(Math.atan2(6.29 - 5.5, 8.79 - 8));
+  return meetCounter(you + 0.55 * (Math.sin(you) < 0 ? -1 : 1)); // the side of you he comes from (the door is west)
+}
+function meetCounter(t) {
+  const p = meetAt(t, MEET.counter),
+    k = meetAt(t, 0.9);
+  return { ...p, fa: +angDiff(0, t + PI).toFixed(3), z: 0.5, pkg: [k.x, k.y] };
+}
+// build his scene for INTRO.come at INTRO.spot, in place of the one the room was made with
+function meetBuild() {
+  const kind = INTRO.come === "gun" || INTRO.come === "wait" ? INTRO.come : "inside",
+    L = meetScene();
+  addLifeScene(MEET_SCENES[kind](INTRO.spot));
+  const N = lifeEntry(L);
+  Object.assign(N, { key: INTRO.come, held: true }); // held: he does not wait for someone in his way (you, sat where he passes)
+  LIFE.list[LIFE.list.indexOf(L)] = N;
+  return N;
+}
+// he has been there a while (a load, a room made again): his hand is on the package already
+function meetSettle(L) {
+  const g = L.gates.find(q => q.name === "tuck");
+  for (const q of L.gates) if (q !== g) q.open = true;
+  L.state = "run";
+  L.hidden = false;
+  L.t = g.t0;
+  INTRO.arrived = true;
+}
+// the bar says he is to come
+on("barman", ({ how }) => {
+  if (!INTRO.on || INTRO.come || INTRO.met || INTRO.step !== 5 || !meetScene()) return;
+  INTRO.come = how;
+  INTRO.spot = meetSpot(how);
+  INTRO.arrived = false;
+  meetBuild();
+  lifeStart(MEET.scene);
+  const st = meetPerson();
+  if (st) st.hidden = true;
+});
+// he stands there: one line (and then he waits)
+on("lifeat", d => {
+  if (d.scene !== MEET.scene || d.name !== "tuck" || INTRO.arrived || !INTRO.come) return;
+  INTRO.arrived = true;
   const L = meetScene(),
-    st = meetPerson();
+    line = MEET.line[INTRO.come] || INTRO_DATA.meet.line[INTRO.come];
+  if (line) bark(Object.assign(lifeSpeaker(L, MEET.who), lifeWhere(L, MEET.who, L.t)), line, 1.2);
+});
+// each frame: the scene shows and the person hides while he is its; after a load it is built again and put where it was
+function meetSync(dt) {
+  let L = meetScene();
+  const st = meetPerson();
   if (!L || !st) return;
-  if (!meetActing()) return void (L.hidden = true);
+  if (!meetActing()) {
+    L.hidden = true;
+    if (INTRO.on && !INTRO.come && INTRO.step >= 3 && INTRO.step <= 5) st.hidden = true;
+    return;
+  }
+  if (L.key !== INTRO.come) L = meetBuild();
+  if (L.state === "wait") meetSettle(L);
   L.hidden = false;
   st.hidden = true;
   if (INTRO.met && !MEET.after) {
@@ -61,36 +102,25 @@ function meetSync() {
     st.hidden = false;
     return;
   }
-  if (L.state === "wait") {
-    MEET.said = false;
-    L.near = MEET.near;
-    if (INTRO.busy || questOf(GUN).at || INTRO.met) meetSettle(L);
-  }
-  if (L.state === "run" && !MEET.said) meetPass(L);
+  const q = lifeWhere(L, MEET.who, L.t);
+  Object.assign(st, { x: q.x, y: q.y, fa: q.fa }); // (the talk, the compass and E find him where the scene has him)
+  const out = L.gates.find(g => g.name === "out");
+  if (out && out.there && !out.open && (out.wait += dt || 0) > 6) lifeGo(L.id, "out"); // (in the back room's door: not for long)
 }
-on("tick", meetSync);
-// the runner as he crosses the room: within `hear` cells of you he turns his head to you and says it low
-function meetPass(L) {
-  if (L.t < MEET.pass[0] || L.t > MEET.pass[1] || L.sc.cast.rn === undefined) return;
-  const q = lifeWhere(L, "rn", L.t);
-  if (Math.hypot(q.x - P.x, q.y - P.y) > MEET.hear) return;
-  MEET.said = true;
-  MEET.look = TIME;
-  bark(Object.assign(lifeSpeaker(L, "rn"), q), INTRO_DATA.meet.busyHint, 1);
-}
-// the runner's head follows you while he says it (the same turn the chat uses, 18w)
-on("tick", () => {
-  const L = meetScene();
-  if (!L || !MEET.look) return;
-  const k = clamp((TIME - MEET.look) * MEET.turnK, 0, 1) * clamp(1 - (TIME - MEET.look - 1.6) * MEET.turnK, 0, 1);
-  if (k <= 0 && TIME - MEET.look > 1) return void ((MEET.look = 0), (ACT.turnTo = null));
-  ACT.turnTo = { sc: L.sc, id: "rn", x: P.x, y: P.y, z: EYE, k };
+on("tick", d => meetSync(d.dt));
+// until the bar has seats (18wd), standing by a free stool for a while does for sitting on one
+on("tick", d => {
+  if (typeof seatSit === "function" || !INTRO.on || INTRO.come || INTRO.step !== 5 || LEVEL.id !== "dry-cell") return;
+  const by = MEET.stools.some(t => Math.hypot(P.x - meetAt(t, MEET.stool).x, P.y - meetAt(t, MEET.stool).y) < 0.8);
+  MEET.sat = by ? MEET.sat + d.dt : 0;
+  if (MEET.sat > 8) emit("barman", { how: "wait" });
 });
-// E near him: "Talk to ..." or, while the runner is at the counter, his "Wait."
+on("reset", () => (MEET.sat = 0));
+// E near him: "Talk to ..."
 on("prompt", A => {
   const st = meetPerson(),
     L = meetScene();
-  if (!st || !L || !meetActing() || TALK.p || INTRO.lock || CUT.on) return;
+  if (!st || !L || !meetActing() || !INTRO.arrived || TALK.p || INTRO.lock || CUT.on || DEAL.id) return;
   const dx = st.x - P.x,
     dy = st.y - P.y,
     d = Math.hypot(dx, dy) || 0.01;
@@ -98,13 +128,10 @@ on("prompt", A => {
   A.t = "Talk to " + st.name;
   A.cb = () => meetTalk(st);
 });
-// start his talk (he turns head and chest to you, as anyone in a life scene does), or "Wait." while he is busy
+// start his talk (he turns head and chest to you, as anyone in a life scene does)
 function meetTalk(st) {
   const L = meetScene();
-  if (!L || !meetActing()) return startTalk(st, "hello");
-  if (!meetFree(L))
-    return void bark(Object.assign(lifeSpeaker(L, MEET.who), lifeWhere(L, MEET.who, L.t)), INTRO_DATA.meet.busy, 1.2);
-  chatWith(st, L, MEET.who, true);
+  if (L && meetActing()) chatWith(st, L, MEET.who, true);
   startTalk(st, "hello");
 }
 // the talk is over: he takes the package under his cloak (the scene's gate opens), and `after` runs when he has done it.
@@ -114,6 +141,8 @@ function meetTuck(after) {
   if (!L || !meetActing()) return false;
   MEET.after = after;
   if (L.state === "wait") meetSettle(L);
+  for (const g of L.gates) if (g.name !== "tuck") g.open = true;
+  L.t = Math.max(L.t, L.gates.find(g => g.name === "tuck").t0);
   lifeGo(L.id, "tuck");
   return true;
 }
