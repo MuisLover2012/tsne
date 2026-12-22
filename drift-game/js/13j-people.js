@@ -502,5 +502,5 @@ function drawPerson(p) {
 function talkTarget() {
   if (P.drag || P.down > 0) return null;
   const p = personInFront(1.6);
-  return p && (p.state === "calm" || p.state === "surrender" || p.state === "alarmed") ? p : null;
+  return p && ["calm", "surrender", "alarmed", "lead"].includes(p.state) ? p : null; // (lead: walking you somewhere, 18u)
 }

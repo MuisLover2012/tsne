@@ -399,7 +399,7 @@ function updWalk(dt) {
     u = levelThing(),
     pp = !u && talkTarget(),
     dg = !tk && !u && !pp && (P.drag || dragTarget()),
-    vs = !tk && !u && !pp && !dg && !INTRO.ride && vaultSpot();
+    vs = !tk && !u && !pp && !dg && !INTRO.ride && !(typeof SEAT !== "undefined" && SEAT.on) && vaultSpot(); // (not from a seat)
   takedownHold(dt, tk);
   if (tk && P.tdHold > 0)
     setPrompt("Taking down… " + Math.round((P.tdHold / stat("takedownHold", TAKEDOWN_HOLD)) * 100) + "%", null, holdKey());

@@ -1,18 +1,20 @@
-# he comes in from the vestibule to the counter beside you
+# sat at the counter: he comes in from the vestibule, the two by the door hush, he takes the stool along from yours
 level dry-cell
-run delete QS.gun; INTRO.on = true; meetForget(); INTRO.step = 5; introQuest(true); introCast();
-at 8 4.22
-look 4 6.5 1.0
+run delete QS.gun; questSet("cards", 0, "out"); INTRO.on = true; meetForget(); INTRO.step = 5; introQuest(true); introCast();
+run seatSit("stoolN", true)
+look 3.2 6.5 0.6
 wait 1
 run emit("barman", { how: "wait" })
+wait 5
 look manin.man
-wait 19
-still here
+wait 14
+still sat
 talk manin.man
-wait 2
+wait 3
 still talk
 pick Seat
 wait 3
+still seat
 pick do you want
-wait 4
+wait 6
 still job
