@@ -8615,7 +8615,7 @@ hide people
           return hand([10.6, 7.1, 0.36], null, () => DEAL.id === "cardsturn") && S.cr === 6;
         },
         over = () => hand([10.6, 7.15, 0.4], null, () => !DEAL.id),
-        card = [10.545, 7.01, 0.35],
+        card = [10.56, 7.015, 0.35],
         deck = [10.71, 7.165, 0.36],
         wrist = [10.502, 7.185, 0.37];
       C.sits = sit();
@@ -8627,16 +8627,16 @@ hide people
       C.watched = !hand(deck, "Take the top one", null, 3);
       C.cheat =
         hand(deck, "Take the top one", null, 10) &&
-        hand([10.64, 7.0, 0.36], "Take the cells") &&
+        hand([10.67, 7.035, 0.36], "Take the cells") &&
         over() &&
         questOf("cards").out === "cheat" &&
-        S.cr === 10 &&
+        S.cr === 12 && // all six: four up
         /quick hands/.test(talk("dc-keep", [])[0]);
       C.once = talk("q-kesh", []).length === 1 && /quick-fingers/.test(talk("q-kesh", [])[0]); // no second hand
       C.called =
         sit() &&
         hand(wrist, "Lift his hand") &&
-        hand([10.64, 7.0, 0.36], "Take the cells") &&
+        hand([10.67, 7.035, 0.36], "Take the cells") &&
         over() &&
         questOf("cards").out === "called" &&
         S.cr === 10;

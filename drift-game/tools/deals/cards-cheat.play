@@ -1,4 +1,4 @@
-# High card: the deck, while he looks away; then his four, taken
+# High card: the deck, while he looks away; then all six, taken
 level dry-cell
 cells 10
 at 10.62 6.7
@@ -19,7 +19,7 @@ look 10.6 7.15 0.4 over .7
 wait 3
 still crowns
 wait 3
-look 10.64 7.0 0.36 over .5
+look 10.67 7.035 0.36 over .5
 do Take the cells
 wait 1.5
 look 10.6 7.12 0.42 over .6
