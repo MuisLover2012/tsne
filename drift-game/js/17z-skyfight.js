@@ -595,11 +595,13 @@ function deckCrash(o = {}) {
     z = DECK_BATTLE.deck + C.low,
     back = ([s, up, side]) => [C.at[0] - d[0] * s - d[1] * side, C.at[1] - d[1] * s + d[0] * side, z + up];
   crashUndo();
-  const c = (SKYF.crash = { C, d, len, z, yaw, t: 0, cells: null, hit: new Set(), fire: 0 });
+  const c = (SKYF.crash = { C, d, len, z, yaw, t: 0, e: 0, cut: 0, cells: null, hit: new Set(), fire: 0, scar: [] });
   c.turn = C.fa === undefined ? (C.turn * PI) / 180 : angDiff(yaw, (C.fa * PI) / 180);
   c.way = [...C.way, [0, 0, 0]].map(back);
   if (!o.done) return;
-  for (let s = 0; s < len; s += 0.7) crashMark(c, s, skyLuck(-2.4, 2.4), 9);
+  crashScar(c, len);
+  for (const m of c.scar) m.t = 30;
+  c.e = 1;
   crashLies(c);
 }
 // take the wreck away again, and the ground it raised
@@ -612,40 +614,70 @@ function crashUndo() {
 }
 // the guards' walking grid round the wreck, worked out again
 const crashNav = c => navPatch(c.C.rest[0] - 14, c.C.rest[1] - 14, c.C.rest[0] + 14, c.C.rest[1] + 14);
-// a dent it leaves in the plates, s cells along its slide and o to the side
-function crashMark(c, s, o, t) {
-  const x = c.C.at[0] + c.d[0] * s - c.d[1] * o,
-    y = c.C.at[1] + c.d[1] * s + c.d[0] * o;
-  if (!solid(x, y)) skyDent([x, y, riseAt(x, y) + 0.012], c.yaw, skyLuck(0.3, 0.9), 1, t);
+// the furrows its belly tears in the plates, up to s cells along its slide: strips of glowing metal that cool
+function crashScar(c, s) {
+  const [x0, y0] = c.C.at;
+  for (c.scar = c.scar || []; c.cut < s; c.cut += 0.8)
+    for (const [k, o] of [-2.3, -0.9, 0.5, 1.9].entries()) {
+      const h = hsh(c.cut * 10, k, 71),
+        w = (0.1 + h * 0.34) * (h < 0.16 ? 0 : 1),
+        side = o + Math.sin(c.cut * 0.6 + k * 2) * 0.5;
+      if (w)
+        c.scar.push({
+          x: x0 + c.d[0] * c.cut - c.d[1] * side,
+          y: y0 + c.d[1] * c.cut + c.d[0] * side,
+          w,
+          l: 0.5 + h * 0.4,
+          t: 0,
+          cool: c.C.cool * (0.5 + h),
+        });
+    }
 }
-// how it lies e of the way through its slide (0 to 1): it swings out and comes to rest leaning on one wing
-const crashTurn = (c, e, shake = 0) =>
-  basis3(c.yaw + c.turn * e + ((c.C.slew * PI) / 180) * Math.sin(PI * e), 0.02, c.C.roll * e + shake);
+// how it lies e of the way through its slide (0 to 1): it swings out as it goes
+const crashTurn = (c, e, shake = 0) => basis3(c.yaw + c.turn * e + ((c.C.slew * PI) / 180) * Math.sin(PI * e), 0, shake);
+// a part of the wreck when the ship is e of the way through its slide: where, and how it lies. What it loses stays behind (`back`)
+function crashPart(c, w, e) {
+  const own = w.back ? smooth01(e * 1.6 - 0.3) : e,
+    yaw = Math.atan2(c.B.f[1], c.B.f[0]),
+    at = w.back ? w.at.map((v, i) => (i < 2 ? v * own : v)) : w.at;
+  return [
+    toWorld([c.p[0], c.p[1], DECK_BATTLE.deck], basis3(yaw, 0), at),
+    basis3(yaw + w.yaw * own, w.pitch * own, w.roll * own),
+  ];
+}
 // it lies still: what of it comes near the deck is something to stand behind, or on
 function crashLies(c) {
   const [x0, y0] = c.C.rest,
     deck = DECK_BATTLE.deck,
+    W = DECK_BATTLE.wreck,
     B = crashTurn(c, 1),
-    boxes = skyKit("wreck").M.boxes;
-  Object.assign(c, { t: Infinity, p: [x0, y0, c.z], B, cells: [], of: CUR });
-  for (let y = (y0 - 13) | 0; y < y0 + 13; y++)
-    for (let x = (x0 - 13) | 0; x < x0 + 13; x++) {
-      const i = y * MW + x,
-        dx = x + 0.5 - x0,
-        dy = y + 0.5 - y0,
-        f = dx * B.f[0] + dy * B.f[1],
-        r = dx * B.r[0] + dy * B.r[1],
-        z = c.z + f * B.f[2] + r * B.r[2];
-      let low = 99,
-        high = 0;
-      for (const b of boxes)
-        if (f > b[0] - 0.3 && f < b[1] + 0.3 && r > b[2] - 0.3 && r < b[3] + 0.3 && b[1] - b[0] > 0.8 && b[3] - b[2] > 0.5)
-          ((low = Math.min(low, z + b[4] - deck)), (high = Math.max(high, z + b[5])));
-      if (low > c.C.under || solid(x + 0.5, y + 0.5)) continue;
-      c.cells.push([i, CUR.fh[i], CUR.yfloor[i]]);
-      CUR.fh[i] = Math.max(CUR.fh[i], high);
-      CUR.yfloor[i] = 1;
-    }
+    cells = new Map();
+  Object.assign(c, { t: Infinity, p: [x0, y0, c.z], B, cells: [], of: CUR, lid: 0, out: false });
+  for (const w of [...W.parts, { n: "wreckPod", ...W.pod, pitch: 0, roll: 0 }]) {
+    if (w.loose) continue;
+    const [q, Q] = crashPart(c, w, 1),
+      K = skyKit(w.n),
+      far = Math.ceil(K.rad);
+    for (let y = (q[1] | 0) - far; y <= q[1] + far; y++)
+      for (let x = (q[0] | 0) - far; x <= q[0] + far; x++) {
+        const dx = x + 0.5 - q[0],
+          dy = y + 0.5 - q[1],
+          f = dx * Q.f[0] + dy * Q.f[1],
+          r = dx * Q.r[0] + dy * Q.r[1],
+          z = q[2] + f * Q.f[2] + r * Q.r[2];
+        let [low, high] = cells.get(y * MW + x) || [99, 0];
+        for (const b of K.M.boxes)
+          if (f > b[0] - 0.3 && f < b[1] + 0.3 && r > b[2] - 0.3 && r < b[3] + 0.3 && b[1] - b[0] > 0.8 && b[3] - b[2] > 0.5)
+            ((low = Math.min(low, z + b[4] - deck)), (high = Math.max(high, z + b[5])));
+        if (low < 99) cells.set(y * MW + x, [low, high]);
+      }
+  }
+  for (const [i, [low, high]] of cells) {
+    if (low > c.C.under || solid((i % MW) + 0.5, ((i / MW) | 0) + 0.5)) continue;
+    c.cells.push([i, CUR.fh[i], CUR.yfloor[i]]);
+    CUR.fh[i] = Math.max(CUR.fh[i], high);
+    CUR.yfloor[i] = 1;
+  }
   crashNav(c);
   // nobody is left inside it
   for (const o of [P, ...ENEMIES]) {
@@ -654,18 +686,36 @@ function crashLies(c) {
       ((o.x += B.r[0] * s * 0.25), (o.y += B.r[1] * s * 0.25));
   }
 }
+// where somebody stands or kneels at the pilot's blister, and which way they look (radians); null while no wreck lies there
+function wreckBy() {
+  const c = SKYF.crash;
+  if (!c || c.t !== Infinity) return null;
+  const [x, y] = toWorld([c.p[0], c.p[1], 0], c.B, [...DECK_BATTLE.wreck.pod.by, 0]);
+  return { x, y, fa: Math.atan2(-c.B.r[1], -c.B.r[0]) };
+}
 // one frame of it: burning down out of the sky, ploughing over the plates, lying there
 function crashTick(c, dt) {
   const { C, d } = c;
   c.fire += dt;
+  for (const m of c.scar) m.t += dt;
   if (c.t === Infinity) {
-    // it burns where its drives were, in two places along its back, and out of the belly; what smokes goes off every way
-    if (c.fire > 0.05) {
+    // it leaks and burns; now and then it spits, and a shower of sparks falls out of it
+    if (c.fire > 0.09) {
       c.fire = 0;
-      const [f, r, u] = C.burns[(skyLuck() * C.burns.length) | 0],
-        p = toWorld(c.p, c.B, [f + skyLuck(-0.8, 0.8), r + skyLuck(-0.8, 0.8), u]);
-      skyPuff("fire", p, [skyLuck(-0.9, 0.9), skyLuck(-0.9, 0.9), skyLuck(0.8, 3)], 0.4, 1.25, 0.75);
-      if (skyLuck() < 0.16) skyPuff("smoke", p, [skyLuck(-2, 2), skyLuck(-2, 2), skyLuck(1, 3)], 1, 3.8, 3.4);
+      const l = DECK_BATTLE.wreck.leaks[(skyLuck() * DECK_BATTLE.wreck.leaks.length) | 0],
+        [p, d] = leakAt(c, l);
+      skyPuff("fire", p.map((v, i) => v + d[i] * l.long * 0.4), d.map(v => v * skyLuck(1, 3.4)), 0.3, 0.95, 0.6); // prettier-ignore
+      if (skyLuck() < 0.12)
+        skyPuff(
+          "smoke",
+          p,
+          d.map(v => v * 2.6 + skyLuck(-1, 1)),
+          0.8,
+          3,
+          2.6,
+        );
+      if (skyLuck() < 0.3)
+        fxBurst("spark", p[0], p[1], Math.max(0.05, p[2] - riseAt(p[0], p[1])), 9, 5, 1.1, { dir: d, spread: 0.7 });
     }
     return;
   }
@@ -700,9 +750,10 @@ function crashTick(c, dt) {
   const k = Math.min(1, (c.t - C.time) / C.slide),
     e = 1 - (1 - k) ** 2,
     speed = (2 * c.len * (1 - k)) / C.slide;
+  c.e = e;
   c.p = [C.at[0] + d[0] * c.len * e, C.at[1] + d[1] * c.len * e, c.z];
   c.B = crashTurn(c, e, Math.sin(c.t * 17) * 0.03 * (1 - k));
-  if (skyLuck() < 0.8) crashMark(c, c.len * e, skyLuck(-2.6, 2.6), 0);
+  crashScar(c, c.len * e);
   P.shake = Math.max(P.shake, 0.24 * (1 - k) * clamp(1.4 - skyOff(c.p) / 45, 0, 1));
   for (let i = 0; i < 3; i++) {
     const q = toWorld(c.p, c.B, [skyLuck(-8, 9), skyLuck(-5, 5), -1.2]);
@@ -742,15 +793,10 @@ function crashTick(c, dt) {
 // a ship's looks at this scale, made once: its plates as the yard paints them, plain boxes for far off, its nozzles
 function skyKit(name) {
   if (SKYF.kit[name]) return SKYF.kit[name];
-  const own = SKY_PARTS[name],
-    dead = name === "wreck",
-    S = own
-      ? { boxes: own, eng: [] }
-      : dead
-        ? { boxes: SHIPS.patrol.boxes.filter(b => b[5] > -0.36).map((b, i) => [...b.slice(0, 4), Math.max(b[4], -0.4), b[5], b[6] >= 16 ? 0 : i % 4 === 3 ? 15 : b[6]]), eng: [] } // prettier-ignore
-        : SHIPS[name],
+  const own = SKY_PARTS[name] || DECK_BATTLE.wreck.boxes[name],
+    S = own ? { boxes: own, eng: [] } : SHIPS[name],
     u = own ? 1 : DECK_BATTLE.unit,
-    boxes = S.boxes.map(b => [...b.slice(0, 6).map(v => v * u), b[6]]),
+    boxes = S.boxes.map(b => [...b.slice(0, 6).map(v => v * u), ...b.slice(6)]),
     rad = Math.max(...boxes.map(b => Math.hypot(Math.max(-b[0], b[1]), Math.max(-b[2], b[3]), Math.max(-b[4], b[5]))));
   return (SKYF.kit[name] = {
     faces: yardFaces({ boxes, at: [0, 0, 0], room: true }, []),
@@ -851,22 +897,76 @@ function skyFightDraw() {
       let a = toWorld(s.p, s.B, [-11, 0, 0]);
       for (const [i, b] of s.trail.entries()) (i && streak3(a, b, s.k === "patrol" ? 11 : 2, 1 + i * 0.28), (a = b));
     }
-  const c = SKYF.crash;
-  if (c && c.p) {
-    if (c.down || c.t === Infinity) {
-      // (what it leans over is dark)
-      const at = (f, r) => {
-        const q = toWorld(c.p, c.B, [f, r, 0]);
-        return [q[0], q[1], DECK_BATTLE.deck + 0.01];
-      };
-      evaPoly([at(-11, -3.4), at(8.4, -2.4), at(8.4, 2.4), at(-11, 3.4)], 0, 4);
-    }
-    skyThing(c.down || c.t === Infinity ? "wreck" : "patrol", c.p, c.B);
-  }
+  if (SKYF.crash && SKYF.crash.p) crashDraw(SKYF.crash);
   for (const b of SKYF.bits) skyBitDraw(b);
   for (const m of SKYF.marks) skyMark(m);
   for (const b of SKYF.bolts) skyBoltDraw(b);
   if (SKYF.stage === "far" || SKYF.stage === "lamps" || SKYF.stage === "after") farDraw();
+}
+// the ship that comes down: whole and trailing fire while it falls, then what is left of it, its scar and its leaks
+function crashDraw(c) {
+  if (!c.down && c.t !== Infinity) return void skyThing("patrol", c.p, c.B);
+  const W = DECK_BATTLE.wreck,
+    e = c.t === Infinity ? 1 : c.e;
+  for (const m of c.scar) scarDraw(m, c);
+  // (what it lies on is dark)
+  const at = (f, r) => {
+    const q = toWorld(c.p, c.B, [f, r, 0]);
+    return [q[0], q[1], DECK_BATTLE.deck + 0.012];
+  };
+  evaPoly([at(-11.4, -3.8), at(8.4, -2.9), at(8.4, 3.2), at(-11.4, 4.2)], 0, 4);
+  for (const w of W.parts) skyThing(w.n, ...crashPart(c, w, e));
+  const [p, B] = crashPart(c, { ...W.pod, pitch: 0, roll: 0 }, 1),
+    lid = clamp(c.lid || 0, 0, 1),
+    hinge = toWorld(p, B, [0, -0.4, 1.1]),
+    L = basis3(Math.atan2(B.f[1], B.f[0]), 0, 1.7 * lid);
+  skyThing("wreckPod", p, B);
+  if (!c.out) skyThing("wreckPilot", p, B);
+  skyThing("wreckLid", toWorld(hinge, L, [0, 0.4, -1.1]), L);
+  for (const [i, l] of W.leaks.entries()) leakDraw(c, l, i, e);
+}
+// a furrow in the plates: white-hot as it is torn, then amber and red, at last a black groove
+function scarDraw(m, c) {
+  const h = m.t / m.cool,
+    [col, lvl] = h < 0.03 ? [28, 0] : h < 0.14 ? [20, h * 6] : h < 1.5 ? [19, h * 2.3] : [0, 4],
+    [dx, dy] = c.d,
+    z = DECK_BATTLE.deck + 0.014,
+    at = (s, o, up = 0) => [m.x + dx * s - dy * o, m.y + dy * s + dx * o, z + up];
+  if (h < 1.5) evaPoly([at(-m.l, 0), at(-0.1, -m.w * 1.7), at(m.l, 0), at(0.1, m.w * 1.7)], 0, 4);
+  evaPoly([at(-m.l * 0.9, 0, 0.003), at(0, -m.w, 0.003), at(m.l * 0.9, 0, 0.003), at(0.1, m.w, 0.003)], col, lvl);
+}
+// where a leak of the wreck is, and which way it blows
+const leakAt = (c, l) => {
+  const p = toWorld([c.p[0], c.p[1], DECK_BATTLE.deck], c.B, l.at),
+    q = toWorld([0, 0, 0], c.B, l.to);
+  return [p, q];
+};
+// burning gas out of a leak: tongues, hot and narrow at the root, short, uneven, never twice the same, and all but out now and then
+function leakDraw(c, l, i, e) {
+  const [p, d] = leakAt(c, l),
+    beat = Math.floor(TIME * 13 + i * 0.37),
+    gust = (0.4 + 0.6 * hsh(beat >> 2, i, 83)) * (hsh(beat >> 3, i, 89) < 0.1 ? 0.3 : 1) * (0.5 + 0.5 * e),
+    q = evaProj(...p.map((v, a) => v + d[a] * l.long * 0.3));
+  for (let k = 0; k < (q && q[2] < 45 ? 8 : 4); k++) {
+    const h = j => hsh(beat, i * 9 + k, 90 + j) - 0.5,
+      long = l.long * gust * (0.35 + 0.9 * (h(0) + 0.5) ** 1.5) * (k ? 0.85 : 1.2),
+      root = p.map((v, a) => v + h(a + 1) * l.wide * 1.9),
+      mid = root.map((v, a) => v + (d[a] + h(a + 4) * 0.6) * long * 0.5),
+      tip = root.map((v, a) => v + (d[a] + h(a + 4) * 0.7 + h(a + 7) * 0.7) * long),
+      w = l.wide * (0.22 + 0.26 * gust);
+    skyStrip(root, mid, w * 0.8, w, 19, 0.9);
+    skyStrip(mid, tip, w, 0.02, 19, 2);
+    skyStrip(
+      root,
+      mid.map((v, a) => v + (tip[a] - v) * 0.25),
+      w * 0.6,
+      0.04,
+      20,
+      0.4,
+    );
+    if (k < 5) skyStrip(root, root.map((v, a) => v + (mid[a] - v) * 0.8), w * 0.35, 0.03, 28, 0); // prettier-ignore
+  }
+  if (q) SKYF.glow.push([q[0], q[1], q[2], false, l.long * (0.12 + 0.18 * gust)]);
 }
 const SKY_UP = basis3(0, 0);
 // a falling piece: a torn plate, still hot at first
@@ -899,7 +999,7 @@ function skyMark(m) {
   const near = Math.hypot(m.p[0] - EC.x, m.p[1] - EC.y) < 9,
     [x, y, z] = m.p,
     h = m.t / (m.cool || 1),
-    [col, lvl] = h < 0.12 ? [28, 0] : h < 0.45 ? [20, h * 2] : h < 0.95 ? [19, h * 1.4] : h < 1.6 ? [18, h * 1.7] : [0, 4],
+    [col, lvl] = h < 0.12 ? [28, 0] : h < 0.42 ? [20, h * 2] : h < 1.6 ? [19, h * 2.1] : [0, 4],
     rag = (r, up, j) =>
       [0, 1, 2, 3, 4, 5].map(i => {
         const a = m.a + i * 1.047,
@@ -1035,8 +1135,12 @@ function skyLights() {
     const s = c.len * smooth01((c.t / c.C.time - 0.3) / 0.6);
     by.push({ spot: c.p, to: [c.C.at[0] + c.d[0] * s, c.C.at[1] + c.d[1] * s, DECK_BATTLE.deck], ...c.C.spot });
   }
-  if (c && c.t === Infinity)
-    by.push({ at: toWorld(c.p, c.B, [-7, 0, 3]), r: 15, k: 1.1 + 0.3 * Math.sin(TIME * 11) + 0.2 * Math.sin(TIME * 27) });
+  if (c && (c.down || c.t === Infinity))
+    for (const [i, l] of c.C.light.entries()) {
+      const beat =
+        0.82 + 0.13 * Math.sin(TIME * 9.7 + i * 2) + 0.1 * Math.sin(TIME * 23 + i) + 0.14 * (hsh((TIME * 9) | 0, i, 97) - 0.5);
+      by.push({ at: toWorld([c.p[0], c.p[1], DECK_BATTLE.deck], c.B, l.at), r: l.r, k: l.k * beat });
+    }
   const beams = SKYF.line.length
     ? L.beams
         .filter(b => SKYF.line[b.ship] && SKYF.t > L.on)
