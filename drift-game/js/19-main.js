@@ -100,6 +100,10 @@ addEventListener("mousemove", e => {
     mdy += e.movementY * SET.mouse * SET.flip;
   }
 });
+// take the mouse for looking round. The browser may refuse (no click or key just before): the next click on the game takes it then
+function takeMouse() {
+  if (cv.requestPointerLock) Promise.resolve(cv.requestPointerLock()).catch(() => {});
+}
 cv.addEventListener("mousedown", e => {
   try {
     AC = AC || new AudioContext();
@@ -107,7 +111,7 @@ cv.addEventListener("mousedown", e => {
   } catch (err) {}
   if (document.pointerLockElement !== cv) {
     goFull(); // the first click goes full screen and takes the mouse (there is no start card)
-    if (cv.requestPointerLock) cv.requestPointerLock();
+    takeMouse();
     return;
   }
   if (e.button === 2) rDown = true;

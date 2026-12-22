@@ -158,7 +158,7 @@ function equipVariant(t, i) {
 }
 // a body wearing a set of gear (slot to id), as raw voxels for the turning render
 function personModel(worn, chest) {
-  const o = { ...LOOK, belt: 15, ...gearLook(worn), cy: {} };
+  const o = { ...LOOK, you: true, belt: 15, ...gearLook(worn), cy: {} };
   if (chest !== undefined && o.plates) o.plates = { ...o.plates, chest };
   return voxPerson(o, "idle").raw;
 }

@@ -94,12 +94,12 @@ function slingModel(o, sw) {
   });
   pyjamaStripes(g, o);
   wearAndTear(g, o);
-  const face = voxMarks(g, head, marks, fleshCode(o.skin), [nS, at(neck), MN]);
+  const fine = headMarks(g, marks, [nS, at(neck), MN]);
   const X = VX + 2 * GPX,
     Y = VY + 2 * GPY,
     raw = { X, Y, Z: VZ, g, px: GPX, py: GPY };
   GPX = GPY = 0;
-  return vmodel(g, X, Y, VZ, VS, { raw, limbs }, UP, true, face);
+  return vmodel(g, X, Y, VZ, VS, { raw, limbs }, UP, true, fine);
 }
 // the slung body for this kind of gear at a moment of the swing (SLING_SWING)
 function slingPose(e, ph = 0) {

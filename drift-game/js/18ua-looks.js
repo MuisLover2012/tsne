@@ -126,7 +126,7 @@ function looksClose() {
   $("looks").style.display = "none";
   $("lkMirror").style.display = "none";
   MIRROR.shot = MIRROR.look = null;
-  if (cv.requestPointerLock && !padOn()) cv.requestPointerLock();
+  if (!padOn()) takeMouse();
 }
 // done: the builder's look is kept (your body is built again), or the picked clothes go on
 function looksDone() {
