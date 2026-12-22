@@ -48,6 +48,10 @@
       ["trolley", 5.5, 5.2, 0.2],
       ["hangGoods", 3.55, 3.85, S, 0.3],
       ["scrapHeap", 2.2, 5.4, 0.4],
+      // what Hesk sells (content/trade.js): her counter across the aisle below her, the sealant on it, a bin of rattle tins beside it
+      ["counterShop", 4.1, 2.4, S],
+      ["sealRow", 4.35, 2.42, S, 0.47],
+      ["rattleBin", 3.3, 2.45, S],
       ["ventRound", 1.03, 4.6, 0, 0.9],
       ["pendant", 4.1, 2.1, 0],
       ["pendant", 3.6, 3.8, 0],

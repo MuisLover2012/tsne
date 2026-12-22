@@ -39,6 +39,7 @@
       ["desk", 3.0, 1.95, S, DAIS],
       ["desk", 3.55, 1.95, S, DAIS],
       ["deskLamp", 3.3, 1.95, S, 0.34 + DAIS],
+      ["cellTray", 3.8, 2.05, S - 0.15, 0.34 + DAIS], // what she lends, on the desk where you can see it
       ["chairS", 2.35, 1.45, S + 0.4, DAIS],
       // the customer's side, on the floor: a stool too low, a hard chair, a column to walk round
       ["stoolLow", 3.1, 3.2, 0],

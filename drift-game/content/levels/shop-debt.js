@@ -58,6 +58,9 @@
       ["tagRow", 4.05, 4.5, S, 0.5],
       ["tagRow", 4.05, 5.3, S, 0.4],
       ["trolley", 4.4, 5.75, Wd],
+      // what Kord sells (content/trade.js): a scrap wrap on its stand at the bend, a crate of charge packs by the door
+      ["wrapStand", 3.45, 2.35, S + 0.5],
+      ["packCrate", 2.95, 1.95, S + 0.2],
       ["barrel", 3.55, 6.45, 0],
       // goods on cords across the way at head height, each with its tag
       ["hangGoods", 3.0, 4.9, S, 0.3],
