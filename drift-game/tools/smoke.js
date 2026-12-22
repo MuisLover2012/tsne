@@ -5866,153 +5866,266 @@ hide people
       return r;
     });
     check("a gate holds a life scene's clock until it is opened", stg.held && stg.opens, stg);
-    // how the first story ends (18zb): the hold's door opens unseen, Oru's line knows how many lie on the deck, each answer has its own
-    // way to the launch and way home, the choice is kept in a save, and Oru leads you on at once (no black screen)
-    const hold = await ev(() => {
+    // the raiders' ship inside (18zb, 18zg, content/life/their-hold.js): it loads, its three goals can be walked to, and each way works
+    const ship = await ev(() => {
       const r = {},
-        step = n => {
-          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
-        };
-      ambushTry("deck");
-      const H = AMBUSH_DATA.hold,
-        door = () => CUR.things.find(t => t.n === H.doorName);
-      r.shut = holdDoor().hold === 0 && door().x > 0;
-      HOSTILE = true;
-      door().f();
-      r.notHunted = holdDoor().hold === 0;
-      HOSTILE = false;
-      door().f();
-      r.opens = holdDoor().hold === 1 && AMBU.stage === 5;
-      S.armed = true;
-      for (const [x, y] of [
-        [6.3, 20.6],
-        [5.3, 20.45],
-      ]) {
-        Object.assign(P, { x, y, a: Math.PI });
-        step(15);
-      }
-      r.gunDown = !S.armed && lifeOf("their-hold").state === "run";
-      r.none = CHATS["hold-oru"]().text === H.none;
-      const live = ENEMIES;
-      for (const e of live) e.dead = true;
-      r.all = CHATS["hold-oru"]().text === H.all.replace("%", "Seven");
-      r.ends = ["both", "man", "box"].every(
-        k => lifeOf("hold-go-" + k) && lifeOf("launch-ride-" + k) && H.say[k] && AMBUSH_DATA.launch.home[k].text,
-      );
-      for (const e of live) e.dead = false;
-      const f = chatFind();
-      chatStart(f);
-      r.talk = f.id === "oru" && document.body.classList.contains("talking");
-      talkSkip();
-      talkPick(3);
-      talkSkip();
-      talkPick(1);
-      talkSkip();
-      talkPick(0);
-      r.chose = AMBU.fate === "man" && !TALK.p;
-      r.saved = SAVERS.ambush.save().fate === "man";
-      step(60);
-      const go = lifeOf("hold-go-man");
-      r.leads = LAU.st === "go" && go.state === "run" && go.t > 0.5 && lifeOf("their-hold").hidden && !(INTRO.fade > 0);
-      r.savedGo = SAVERS.ambush.save().launch === "go";
-      emit("newgame");
-      r.fresh = !AMBU.fate && !AMBU.stage && !LAU.st;
-      useLevel("training");
-      resetRoom(0);
-      return r;
-    });
-    check(
-      "the raiders' hold: the door opens when no one hunts you, guns down, Oru counts the fallen, your choice is the ending",
-      Object.values(hold).every(Boolean),
-      hold,
-    );
-    // the way home in their launch (18zf), flown to its end: strap the package down, sit, let go of the clamps, their lamps go out, the
-    // patrol's light finds you and what is aboard answers it, the burn, the dock's light, the card, and your own room, paid
-    const home = await ev(() => {
-      const r = {},
-        step = n => {
+        step = (n, f) => {
           for (let i = 0; i < n; i++) {
-            ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
-            if (++drawn % 40 === 0) MODES[MODE].draw(1 / 60); // (every part of the way is drawn too: what is out there, the cabin, the dock)
+            ((TIME += 1 / 60), (FDT = 1 / 60), updWalk(1 / 60));
+            if (f && f() === false) break;
           }
         },
-        until = (sec, f) => {
-          for (let i = 0; i < sec * 60 && !f(); i++) step(1);
-          return !!f();
+        // the cells you can walk to from (x, y), over floors no more than a step apart
+        flood = (x, y) => {
+          const seen = new Set([y * MW + x]),
+            q = [[x, y]];
+          while (q.length) {
+            const [a, b] = q.pop();
+            for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const [m, n] = [a + u, b + v],
+                k = n * MW + m,
+                t = MAP[n][m];
+              if (seen.has(k) || !(t === "." || (t === "D" && DOORS[k].hold !== 0)) || (CUR.nowalk && CUR.nowalk[k]) || Math.abs(CUR.fh[k] - CUR.fh[b * MW + a]) > MOVE.stepH) continue;
+              seen.add(k);
+              q.push([m, n]);
+            }
+          }
+          return (a, b) => seen.has(b * MW + a);
         },
-        stick = () => CUR.things.find(t => t.n === AMBUSH_DATA.launch.seat.n),
-        D = AMBUSH_DATA.launch;
-      let ended = 0,
-        drawn = 0;
-      on("story", d => d.at === "ended" && ended++);
-      ambushTry("launch");
+        // walk there with your own feet, by the ways a person can go; true once you are there
+        go = (x, y, sec = 40) => {
+          for (let i = 0; i < sec * 60; i++) {
+            const d = Math.hypot(x - P.x, y - P.y);
+            if (d < 0.35) return ((keys.KeyW = false), true);
+            if (i % 30 === 0 || !go.path) go.path = navPath(P.x, P.y, x, y);
+            const w = (go.path || []).find(q => Math.hypot(q[0] - P.x, q[1] - P.y) > 0.3) || [x, y];
+            P.a = Math.atan2(w[1] - P.y, w[0] - P.x);
+            keys.KeyW = true;
+            step(1);
+          }
+          keys.KeyW = false;
+          return false;
+        },
+        pick = re => {
+          talkSkip();
+          const i = TALK.opts.findIndex(o => re.test(o[0]));
+          if (i < 0) return false;
+          talkPick(i);
+          return true;
+        },
+        talkTo = id => startTalk(personById(id)),
+        chat = (scene, id) => {
+          const q = lifeSpot(scene, id);
+          if (!q) return console.log(scene, id, lifeOf(scene).hidden);
+          Object.assign(P, { x: q.x, y: q.y + (id === "oru" ? -0.9 : 0.9), a: id === "oru" ? 1.57 : -1.57 });
+          chatStart({ L: lifeOf(scene), id, q: { ...q, fa: 0 } });
+        },
+        fresh = (at, deeds = {}) => {
+          emit("newgame");
+          ambushTry(at || "ship-in");
+          Object.assign(AMBU.deeds, deeds);
+          step(2);
+        };
+      fresh();
+      r.loads = LEVEL.id === "their-ship" && AMBU.stage === 4 && PEOPLE.length === 6 && holdHigh() === 9;
+      r.asks = holdStep() === AMBUSH_DATA.quest.steps.look;
+      Object.assign(P, { x: 34.5, y: 31, ex: 34.5, ey: 31 });
+      step(3); // (down there the bridge is not in the way)
+      const can = flood(3, 24);
+      Object.assign(P, { x: 3.7, y: 24.5, ex: 3.7, ey: 24.5 });
+      r.reach = [[56, 8], [34, 37], [73, 24], [77, 24], [45, 8]].filter(q => !can(...q)); // prettier-ignore
+      r.reach = r.reach.length ? !(r.cut = r.reach) : true;
+      r.noLeap = !can(35, 40);
+      step(60 * 21);
+      r.heard = ARK.know.man && ARK.know.box;
+      // the man, talked out of there: he walks with you, down to the great door
+      fresh("man", { pilot: true });
+      talkTo("dov");
+      r.leave = pick(/pilot/) && ARK.leave;
+      endTalk();
+      step(40);
+      r.in = go(58.4, 4.4);
+      chat("sick-bay", "man");
+      pick(/Get up/);
+      step(60 * 4);
+      r.with = AMBU.got.man && AMBU.deeds.sick === "talk" && !!ARK.mate;
+      let far = 0,
+        jump = 0,
+        was = null;
+      const track = () => {
+        const m = ARK.mate || P;
+        far = Math.max(far, Math.hypot(m.x - P.x, m.y - P.y));
+        if (was) jump = Math.max(jump, Math.hypot(m.x - was[0], m.y - was[1]));
+        was = [m.x, m.y];
+      };
+      const upd = on("tick", track);
+      r.down = go(72, 24.5, 120);
+      upd();
+      step(120);
+      r.follows = Math.hypot(ARK.mate.x - P.x, ARK.mate.y - P.y) < 3 && far < 12;
+      r.noJump = jump < 0.12;
+      r.walked = [+far.toFixed(1), +jump.toFixed(3)];
+      talkTo("harl");
+      r.gate = pick(/pilot/) && ARK.wind;
+      endTalk();
+      step(60 * 6);
+      r.lobby = go(78, 23.6) && ARK.mate && AMBU.stage === 4;
+      let out = 0;
+      const had = window.breakLoose;
+      window.breakLoose = () => out++;
+      r.hangar = go(...hangarAt([18.6, 14]).slice(0, 2), 60);
+      P.a = -1.57;
       step(5);
-      r.aboard = LAU.st === "board" && LAU.held && !!LEVEL.bridge && CUR.out === OUTB && SAVERS.ambush.save().launch === "board";
-      stick().f();
-      r.handsFull = LAU.st === "board";
-      Object.assign(P, { x: D.strap.x + 0.6, y: D.strap.y - 0.7, a: 2.3 });
-      step(3);
-      promptCB();
-      r.strapped = until(4, () => !LAU.held) && PROPS.includes(LAU.belt) && !HS.hold;
-      stick().f();
-      r.sits = MODE === "ship" && LAU.st === "seat" && lifeOf("launch-ride-both").state === "run";
+      if (promptCB) promptCB();
+      r.out = out === 1;
+      window.breakLoose = had;
+      return r;
+    });
+    check("their ship: loads high over the hall, all three goals on foot, the man talked free walks with you to the launch", Object.values(ship).every(Boolean), ship); // prettier-ignore
+    const ways = await ev(() => {
+      const r = {},
+        step = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), updWalk(1 / 60));
+        },
+        fresh = (at, deeds = {}) => {
+          emit("newgame");
+          ambushTry(at || "ship-in");
+          Object.assign(AMBU.deeds, deeds);
+          step(2);
+        },
+        use = n => {
+          const t = CUR.things.find(q => q.n === n && q.x > 0);
+          if (t) t.f();
+          return !!t;
+        },
+        put = (x, y, a = 0) => (Object.assign(P, { x, y, ex: x, ey: y, a }), step(3)),
+        pick = re => {
+          talkSkip();
+          const i = TALK.opts.findIndex(o => re.test(o[0]));
+          if (i >= 0) talkPick(i);
+          return i >= 0;
+        },
+        oru = () => {
+          put(34.6, 34.9, 1);
+          const q = lifeSpot("last-lamp", "oru");
+          chatStart({ L: lifeOf("last-lamp"), id: "oru", q: { ...q, fa: 0 } });
+          return pick(/I need the box/);
+        },
+        take = () => lifeGo("last-lamp", "take-box");
+      // into the sick bay by the duct
+      fresh("man");
+      r.closet = use("Pump closet");
+      put(50.3, 3.5);
+      r.duct = use("Duct cover");
       step(70);
-      r.hands = HS.hold && HS.hold.name === "helm" && !PROPS.some(p => p.m === "launchstick"); // your hands have the stick and the lever
-      promptCB();
-      r.loose = until(3, () => LAU.st === "fly") && !BRG.held;
-      r.deck = LAU.deck.cargo.length > 100 && LAU.deck.lamps.length > 6; // what you fly over is the deck you ran over
-      r.folk = LAU.deck.folk.length === D.folk.length && LAU.deck.folk.every(f => f[2] >= 1); // their people stand on its plates
-      r.dials = PROPS.filter(p => p.m === "launchdial").length === 3; // her console: a dial behind each needle
-      const fate = AMBU.fate,
-        glass = () => ((LAU.blinkT = TIME - 0.05), lauDash(0), LAUM.glint.x > 0);
-      AMBU.fate = "box";
-      r.glint = glass(); // alone with the box, her glass gives you its blink,
-      AMBU.fate = fate;
-      r.noGlint = !glass(); // and not with him aboard
-      LAU.blinkT = -9;
-      const him = () => lifeWhere(lauRide(), "man", lauRide().t);
-      r.beside = until(5, () => him().x > 6); // he has come to stand at your shoulder,
-      r.lampsOut = until(9, () => LAU.rows === D.rows.length) && !Object.keys(BIG.lit).length;
-      [SH.x, SH.y, SH.z] = toWorld(LAU.from, basis3(D.yaw, 0), [D.found + 1, 0, 0]);
-      step(2);
-      r.found = LAU.pat && LAU.pat.st === "ask" && LAU.pat.beam === 1;
-      emit("lit", { hands: false });
-      r.light = LAUL.beam > 0.3; // its lamp falls into the cabin
-      r.answered = until(14, () => LAU.pat.st === "dark" && !LAU.pat.lit) && LAU.pat.beam === 0;
-      r.letGo = until(20, () => LAU.pat.st === "gone");
-      step(2);
-      promptCB();
-      r.burns = LANE.st === "burn" && !BIG.on;
-      r.sat = Math.abs(him().x - 3.75) < 0.1; // (and gone back to the bench)
-      step(90);
-      r.dash = LAUM.needles.length === 3 && LAUM.say[0] > 0.6 && LAUM.a[0] < -0.1; // the needles are up, the cord hangs back
-      r.quiet = !/Stand up/.test($("prompt").textContent); // nothing to press while you look ahead
-      r.arrives = until(24, () => LAU.st === "home");
-      keys.KeyW = true;
-      r.docks = until(30, () => LAU.st === "light");
-      keys.KeyW = false;
-      const cr = S.cr;
-      r.home =
-        until(8, () => AMBU.ended) && LEVEL.id === D.home.level && MODE === "walk" && !BRG.on && S.cr === cr + D.home.both.pay;
-      r.once = ended === 1 && SAVERS.ambush.save().ended === true;
-      const door = CUR.things.find(t => t.n === "Door" && t.y === LEVEL.intro.door.y && t.x > 0),
-        D8 = DOORS[introDoorKey()];
-      if (door) door.f();
-      step(60);
-      r.out = D8.open > 0.9 && personById("hob").hidden; // your own door lets you out, and Hob isn't at it
-      r.quest = questDone(QUEST_LOG.find(q => q.id === AMBUSH_DATA.quest.id));
-      r.card = $("cutTitle").textContent === D.card;
-      r.free = until(9, () => !LAU.end) && $("cutTitle").style.display === "none" && INTRO.fade === 0;
+      put(53.4, 3.5);
+      holdManUp();
+      step(250);
+      r.byDuct = AMBU.deeds.sick === "duct" && AMBU.got.man;
+      put(56.5, 9.4, 1);
+      Object.assign(ARK.mate, { x: 56.5, y: 8.4 });
+      step(60 * 5);
+      r.seen = !!personById("dov").enemy; // they see him leave, and nobody told them
+      // by force
+      fresh("man");
+      for (const id of ["dov", "ila"]) (turnHostile(personById(id), "x"), (personById(id).enemy.dead = true));
+      step(5);
+      r.forced = use("Sick bay") && DOORS[7 * MW + 56].hold === 1;
+      holdManUp();
+      r.byForce = AMBU.deeds.sick === "force";
+      // the box: trusted with it, against the man, on your word, taken, stolen
+      fresh("oru", { pilot: true });
+      r.trust = oru() && pick(/Trust me/) && AMBU.deeds.oru === "trust" && ARK.mine;
+      take();
+      step(3);
+      r.hands = AMBU.got.box && HS.hold && HS.hold.name === "parcel" && !S.armed;
+      put(34.6, 25.4, -1.57);
+      toggleGun();
+      step(3);
+      r.dropped = !AMBU.got.box && !!ARK.boxAt && PROPS.includes(ARK.prop);
+      fresh("oru");
+      r.deal = oru() && pick(/Keep the man/) && AMBU.deeds.oru === "deal" && ARK.traded;
+      fresh("oru", { shot: 2 });
+      r.word = oru() && !TALK.opts.some(o => /Trust me/.test(o[0])) && pick(/launch back/) && AMBU.deeds.promise === true;
+      fresh("oru");
+      put(34.6, 34.9, 1);
+      step(20);
+      take();
+      step(4);
+      r.taken = AMBU.deeds.oru === "force" && !!personById("rill").enemy;
+      fresh("oru");
+      put(35.9, 41.3, -1.57);
+      r.grate = use("Loose grating");
+      step(70);
+      keys.KeyC = true;
+      P.cr = 1;
+      put(36.2, 38.9, -1.4);
+      take();
+      r.stolen = AMBU.deeds.stolen === true && !personById("rill").enemy;
+      keys.KeyC = false;
+      // kept in a save, and back again
+      const kept = JSON.stringify([SAVERS.hold.save(), SAVERS.breaking.save(), SAVERS.ambush.save()]);
+      emit("newgame");
+      ambushTry("ship-in");
+      const [a, b, c] = JSON.parse(kept);
+      SAVERS.ambush.load(c);
+      SAVERS.hold.load(a);
+      SAVERS.breaking.load(b);
+      step(3);
+      r.kept = ARK.by === "you" && HS.hold && lifeOf("last-lamp").state === "done" && ARK.grate > 0;
+      return r;
+    });
+    check("their ship: the man by the duct or by force, the box by trust, trade, promise, force or theft; it takes both hands; it is saved", Object.values(ways).every(Boolean), ways); // prettier-ignore
+    // it comes apart as you come further, and never takes the last way out
+    const apart = await ev(() => {
+      const r = {},
+        step = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), updWalk(1 / 60));
+        },
+        way = (a, b, c, d) => {
+          const p = navPath(a, b, c, d);
+          return !!p && Math.hypot(p[p.length - 1][0] - c, p[p.length - 1][1] - d) < 0.6;
+        },
+        put = (x, y) => (Object.assign(P, { x, y, ex: x, ey: y }), step(4));
+      emit("newgame");
+      ambushTry("ship-in");
+      step(4);
+      r.starts = WRECK.at === 0 && FLICKER.nave(0, 3) === 1;
+      put(60, 10.2);
+      holdBridge();
+      r.bridge = ARK.high && way(60, 10.2, 63, 37.5);
+      const seen = CUR.fhSeen[20 * MW + 62];
+      r.under = seen === 0 && CUR.fh[20 * MW + 62] === 9;
+      Object.assign(ARK, { traded: true, gone: true });
+      put(44.6, 24.5);
+      step(60 * 4);
+      r.further = WRECK.at >= 4 && FLICKER.nave(0, 3) === 0;
+      r.loose = WRECK.fallen.loose === 1 && CUR.fh[9 * MW + 28] === 4.5;
+      put(60, 10.2);
+      put(62.4, 8.4);
+      step(60 * 3);
+      r.fell = WRECK.fallen.bridge === 1 && !ARK.high;
+      Object.assign(ARK, { gate: 1, wind: true, duct: 1 });
+      step(60 * 2);
+      r.shut = WRECK.fallen.bulkhead === 1 && DOORS[41 * MW + 60].hold === 0;
+      // from everywhere, to the great door and (the leaf down again) by the slot into the lobby
+      const from = [[4, 24.5], [20, 9.5], [56.5, 10], [68, 38], [35, 36], [20, 13], [70, 38], [66, 24]]; // prettier-ignore
+      r.out = from.every(p => way(...p, 77, 24.5));
+      r.slot = way(68, 24, 74.5, 38.5);
+      put(68, 24);
+      const t = [];
+      for (let i = 0; i < 15; i++) {
+        const a = performance.now();
+        renderWalk();
+        t.push(performance.now() - a);
+      }
+      r.ms = +t.sort((a, b) => a - b)[7].toFixed(1);
       emit("newgame");
       useLevel("training");
       resetRoom(0);
       return r;
     });
-    check(
-      "the way home in their launch: strapped down, let go, lamps out, the patrol answered, the burn, her dock, home and paid",
-      Object.values(home).every(Boolean),
-      home,
-    );
+    check("their ship comes apart: lamps, gallery, bridge and bulkhead go as you come further, and a way out always stays", Object.values(apart).every(Boolean) && apart.ms < 30, apart); // prettier-ignore
     // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)
     const sky = await ev(() => {
       resetRoom(0);

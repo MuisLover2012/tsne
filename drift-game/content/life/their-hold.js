@@ -65,11 +65,10 @@ ${bay}
 0     man feel hurt .4
       nesh feel tired .4
 0.1   nesh walk to 58.5 3.1 over .9 face E
-0.5   man walk to 59.1 3.45 over .9 face SW
-0.7   man pose idle over .9
-1.7   man walk to 58.1 4.6 over 1.5 face SW
-3.3   man hide
-3.31  wait .01
+0.8   man walk to 59.28 3.17 over .8 face SW
+0.95  man pose idle over .9
+2.1   man hide
+2.11  wait .01
 `);
 
   // ---- who sees you come in: what you overhear tells you where to look ----
@@ -190,7 +189,7 @@ cast roll = item bundle at 33 9.6 0
   addLife("their-ship", [
     { scene: "last-lamp", always: true },
     { scene: "sick-bay", always: true, loop: true },
-    { scene: "sick-up", event: "sick-up" },
+    { scene: "sick-up", event: "sick-up", held: true },
     { scene: "entry", near: [3.7, 24.5, 5], ear: 14 },
     { scene: "lobby", always: true, loop: true },
     { scene: "run-floor", ...crowd },

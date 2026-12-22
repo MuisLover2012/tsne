@@ -72,15 +72,15 @@ function navPatch(x0, y0, x1, y1) {
       const x = (i + 0.5) / NAVR,
         y = (j + 0.5) / NAVR;
       NAV[j * NW + i] =
-        wallCell(x - r, y - r) || wallCell(x + r, y - r) || wallCell(x - r, y + r) || wallCell(x + r, y + r) || propAt(x, y, r) || (CUR.rise && !CUR.leap && navLedge(x, y, r))
+        wallCell(x - r, y - r) || wallCell(x + r, y - r) || wallCell(x - r, y + r) || wallCell(x + r, y + r) || propAt(x, y, r) || (CUR.rise && !CUR.leap && navLedge(x, y, 0.3))
           ? 1
           : 0;
     }
 }
-// does a body of radius r at (x, y) stand over a ledge (they go round by the stairs)
+// is there a ledge within r of (x, y) (they keep off it, and go round by the stairs; the grid is half a cell fine)
 const navLedge = (x, y, r) => {
   const own = riseAt(x, y);
-  return [[-r, -r], [r, -r], [-r, r], [r, r]].some(([a, b]) => Math.abs(riseAt(x + a, y + b) - own) > MOVE.stepH); // prettier-ignore
+  return [[-r, -r], [r, -r], [-r, r], [r, r]].some(([a, b]) => !wallCell(x + a, y + b) && Math.abs(riseAt(x + a, y + b) - own) > MOVE.stepH); // prettier-ignore
 };
 // the nav cell at a point; if that one is blocked, the nearest open one (or -1)
 function navCell(x, y) {

@@ -448,13 +448,13 @@
       lamp: [34.5, 36.6, 5.6], // round the last lamp guns stay down: x, y, how far
       bridge: { x: [62, 63], y: [12, 33], ends: [[62.9, 11.2], [62.9, 36.6]], high: 6.75, low: 5, wreck: [[15, 20], [27, 32]], sill: 0.5 },
       rouse: 5, // you shot this many of theirs, and the two who walk the hall shoot when they see you
+      heard: 17, // so far into the talk at the lock you know where they both are
       watch: { near: 7, wait: 3.5 }, // the sick bay's guards see him leave with you, and nobody told them: how near, how long they wait
-      man: { from: [58.1, 4.6, 2.4], start: 2.1, stop: 1.35, far: 5, pace: 1.15, run: 2.7, lost: 13, trail: 3 },
+      man: { from: [59.28, 3.17, 2.356], start: 2.1, stop: 1.35, far: 5, pace: 1.15, run: 2.7, lost: 13, trail: 3 },
       stays: [31.6, 37.2, -0.5], // where he waits by their lamp, if you traded him
       drop: 0.62, // how far before you the package goes down
       need: { nrv: 2, body: 2 }, // what it takes to be believed, and to stand in somebody's way
       calls: {
-        in: ["entry", "kesh", "Another one in from the deck. Shut it, shut it, you're letting the warm out."],
         lamp: [
           ["last-lamp", "oru", "That's far enough."],
           ["last-lamp", "oru", "Nobody here has a gun. Look for yourself. Then come and talk."],

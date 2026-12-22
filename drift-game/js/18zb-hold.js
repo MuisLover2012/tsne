@@ -353,7 +353,7 @@ function holdPut() {
   ARK.mate = null;
   if (a) ((a.hidden = ARK.up), end(b, ARK.up));
   if (L && ARK.gone) ((L.t = L.dur), (L.state = "done"), L.gates.forEach(g => (g.open = true)));
-  if (ARK.up) ((AMBU.got.man = !ARK.traded), mateAdd(ARK.traded ? D.stays : [P.x - Math.cos(P.a) * 1.2, P.y - Math.sin(P.a) * 1.2, P.a]));
+  if (ARK.up && (AMBU.got.man || ARK.traded)) mateAdd(ARK.traded ? D.stays : [P.x - Math.cos(P.a) * 1.2, P.y - Math.sin(P.a) * 1.2, P.a]);
   if (ARK.leave || ARK.up) DOORS[D.sick[1] * MW + D.sick[0]].hold = 1;
   if (ARK.duct) holdCover("duct", [D.duct.cell]);
   if (ARK.grate) holdCover("grate", D.grate.cells);
@@ -396,7 +396,7 @@ on("tick", d => {
   // by the lamp: guns stay down, and Oru speaks once
   if (holdNear(D.lamp, D.lamp[2]) && holdHigh() < 1) {
     ARK.know.box = true;
-    if (!ARK.lampT && !ARK.gone && (P.y < 38.4 || P.cr < 0.5)) {
+    if (!ARK.lampT && !ARK.gone && (P.y < 38.4 || (P.cr < 0.5 && P.y < 40))) {
       ARK.lampT = TIME;
       holdSay(D.calls.lamp[0]);
       holdLater(2, () => !TALK.p && !ARK.gone && holdSay(D.calls.lamp[1]));
@@ -408,6 +408,8 @@ on("tick", d => {
     toast(`<small>Over the speaker</small><br>${D.calls.sneaked}`, 6);
     ARK.lampT = TIME;
   }
+  const E = lifeOf("entry");
+  if (E && E.t > D.heard && E.state === "run" && holdNear(E.near, 12)) ARK.know.man = ARK.know.box = true;
   if (holdNear(D.sick, 9) && holdHigh() > D.bridge.high) ARK.know.man = true;
   if (holdNear([D.gate.x, 24.5], 9)) ARK.know.way = true;
   if ((AMBU.deeds.shot || 0) >= D.rouse && !HOSTILE)
