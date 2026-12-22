@@ -127,7 +127,7 @@ Each layer only uses the ones below it.
   Floor wear redone (`js/04j-ground.js`): one soft dirt field per floor instead of black blots and black walk-line shoulders.
 - [x] **The ambush (after the intro).** Board the runner with the man, fly for the Concord, a fight you lose, the blast that throws
   everyone apart (he's taken), all in first person with life scenes (no cutscenes), then clear your boarded runner, cross their open deck and fight aboard their ship (`18z-ambush`,
-  `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). Next: a goal aboard their ship (sem).
+  `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). The boarding seen from your own bridge: he is blown down the hold, you watch them take him from the rail, then they search the ship toward you (`18zd-taken`). Next: a goal aboard their ship (sem).
 - [x] **Space fights you can fly and win a bit (sem).** The ambush flight starts in the chase view with a 50 hull (`shipMax()`, a fight's own
   `hull`, `dmgMul`, `mercy`), smoother chase camera, mouse and gun kick; the spacewalk fight telegraphs longer, has fewer shooters at once,
   gentler bolts, a steadier aim and drift that bleeds off. Numbers measured with `tools/spacefight.js`, clips with `tools/spaceclip.js`.
