@@ -462,17 +462,19 @@ function yardCamSpace(at, B, s, base, fk) {
     r = into(EC.r),
     u = into(EC.u),
     e = into(d),
-    w = (EC.fv * 2) / W;
+    w = (EC.fv * 2) / W,
+    hz = camRow(),
+    fy = camUp();
   for (let i = 0; i < 3; i++) {
     YC.e[i] = e[i] * s;
     YC.a[i] = (r[i] * w) / s;
     YC.t[i] = f[i] / s;
     YC.z[i] = u[i] / s;
     YC.dx[i] = (r[i] * s) / EC.fv;
-    YC.dy[i] = (-u[i] * s) / EC.fv;
-    YC.d0[i] = f[i] * s - (YC.dx[i] * W) / 2 - (YC.dy[i] * H) / 2;
+    YC.dy[i] = (-u[i] * s) / fy;
+    YC.d0[i] = f[i] * s - (YC.dx[i] * W) / 2 - YC.dy[i] * hz;
   }
-  Object.assign(YC, { hz: H / 2, fv: EC.fv, s, wide: 1 + w, base, fk });
+  Object.assign(YC, { hz, fv: fy, s, wide: 1 + w, base, fk });
 }
 // one face: cut at your eye, projected, and painted pixel by pixel straight from its plane
 function yardFace(f) {

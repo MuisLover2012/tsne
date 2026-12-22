@@ -472,8 +472,13 @@ function evaHud(near) {
     1,
   );
 }
-// the camera's projection this frame
-const EC = { x: 0, y: 0, z: 0, f: [1, 0, 0], r: [0, 1, 0], u: [0, 0, 1], fv: 1 };
+// the camera's projection this frame: where it is, its axes, fv: pixels to a step aside at depth 1. A picture that slides as you look up
+// and down instead of tipping (the walking view's) has its own row straight ahead (hz) and its own pixels to a step up (fy): camSlide
+const EC = { x: 0, y: 0, z: 0, f: [1, 0, 0], r: [0, 1, 0], u: [0, 0, 1], fv: 1, hz: null, fy: null };
+const camRow = () => EC.hz ?? H / 2,
+  camUp = () => EC.fy ?? EC.fv;
+// draw through a picture that slides (hz, fy), or through one that tips again (nothing given): whoever sets it puts it back
+const camSlide = (hz = null, fy = null) => ((EC.hz = hz), (EC.fy = fy));
 // a polygon of world points: into the camera, cut at the near plane, onto the screen, filled with depth
 function evaPoly(q, col, lvl) {
   const cam = [];
@@ -499,7 +504,9 @@ function evaPoly(q, col, lvl) {
     }
   }
   if (cl.length < 3) return;
-  const pts = cl.map(c => [W / 2 + (c[0] * EC.fv) / c[2], H / 2 - (c[1] * EC.fv) / c[2], 1 / c[2]]);
+  const hz = camRow(),
+    fy = camUp(),
+    pts = cl.map(c => [W / 2 + (c[0] * EC.fv) / c[2], hz - (c[1] * fy) / c[2], 1 / c[2]]);
   fillPoly(pts, col, lvl);
 }
 // a world point on the screen: [x, y, depth], or null behind you
@@ -511,7 +518,7 @@ function evaProj(x, y, z) {
   if (cz < 0.05) return null;
   return [
     W / 2 + ((dx * EC.r[0] + dy * EC.r[1] + dz * EC.r[2]) * EC.fv) / cz,
-    H / 2 - ((dx * EC.u[0] + dy * EC.u[1] + dz * EC.u[2]) * EC.fv) / cz,
+    camRow() - ((dx * EC.u[0] + dy * EC.u[1] + dz * EC.u[2]) * camUp()) / cz,
     cz,
   ];
 }

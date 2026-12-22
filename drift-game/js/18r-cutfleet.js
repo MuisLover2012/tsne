@@ -242,7 +242,7 @@ function inView(p, rad) {
   if (cz < rad) return true;
   const r = (rad * EC.fv) / cz,
     sx = W / 2 + (dot3(v, EC.r) * EC.fv) / cz,
-    sy = H / 2 - (dot3(v, EC.u) * EC.fv) / cz;
+    sy = camRow() - (dot3(v, EC.u) * camUp()) / cz;
   return sx > -r && sx < W + r && sy > -r && sy < H + r;
 }
 // lights of the fleet too far off to make out, and shuttles crawling between the near ships
@@ -329,11 +329,13 @@ function drawGalaxy() {
   const { w, h, step, N, U, V, map, wide } = GALAXY,
     nx = Math.ceil(W / step) + 1,
     ny = Math.ceil(H / step) + 1,
+    hz = camRow(),
+    fy = camUp(),
     g = GALAXY.grid && GALAXY.grid.length === nx * ny ? GALAXY.grid : (GALAXY.grid = new Float32Array(nx * ny));
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       const sx = (i * step - W / 2) / EC.fv,
-        sy = (H / 2 - j * step) / EC.fv,
+        sy = (hz - j * step) / fy,
         x = EC.f[0] + EC.r[0] * sx + EC.u[0] * sy,
         y = EC.f[1] + EC.r[1] * sx + EC.u[1] * sy,
         z = EC.f[2] + EC.r[2] * sx + EC.u[2] * sy,
@@ -374,7 +376,7 @@ function fleetSky() {
     const cz = dot3(d, EC.f);
     if (cz < 0.1) return;
     const x = (W / 2 + (dot3(d, EC.r) * EC.fv) / cz) | 0,
-      y = (H / 2 - (dot3(d, EC.u) * EC.fv) / cz) | 0;
+      y = (camRow() - (dot3(d, EC.u) * camUp()) / cz) | 0;
     if (x >= 0 && y >= 0 && x < W && y < H) FB[y * W + x] = shade(c, l, x, y);
   };
   for (const s of FAR_STARS) dot(s.d, s.c, s.l);

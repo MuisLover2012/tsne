@@ -97,6 +97,7 @@ function renderWalk() {
   drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
   drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
   if (LEVEL.yard) yardDraw(); // ships, piers and cranes outside the glass, and big things in the room (13v)
+  if (CUR.sky) deckDraw(skyFightDraw); // what flies over a deck (17v)
   if (GLOSS > 0) reflectFloor(CE);
   drawBodies();
   drawDust();

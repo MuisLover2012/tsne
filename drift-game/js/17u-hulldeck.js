@@ -48,16 +48,20 @@ const hullAt = p =>
   ]);
 // space, from your eye on the deck, into CUR.sky, before the deck is drawn over it (13-walkview); called with the walking camera set
 function hullSky() {
-  const fv = W / 2 / Math.hypot(PX, PY), // (across, as the walking view has it)
-    tip = Math.atan((HZ - H / 2) / fv),
-    c = Math.cos(tip),
-    s = Math.sin(tip),
-    f = hullDir([DX * c, DY * c, s]),
-    r = hullDir([-DY, DX, 0]),
-    p = hullAt([CX, CY, CHt + PF]);
-  Object.assign(EC, { x: p[0], y: p[1], z: p[2], f, r, u: cross3(f, r), fv });
+  const [x, y, z] = hullAt([CX, CY, CHt + PF]);
+  Object.assign(EC, { x, y, z, f: hullDir([DX, DY, 0]), r: hullDir([-DY, DX, 0]), u: BIG.B.u, fv: W / 2 / Math.hypot(PX, PY) });
+  camSlide(HZ, FV);
   HD.halos = drawSky();
+  camSlide();
   CUR.sky.set(FB);
+}
+// the space camera (17-eva EC) as the walking camera in the level's own cells, for whatever `draw` draws with drawModel, streak3 and
+// evaProj: it stands over the deck, hides behind what is there and hides what is behind it (one ZBUF)
+function deckDraw(draw) {
+  Object.assign(EC, { x: CX, y: CY, z: CHt + PF, f: [DX, DY, 0], r: [-DY, DX, 0], u: [0, 0, 1], fv: W / 2 / Math.hypot(PX, PY) });
+  camSlide(HZ, FV);
+  draw();
+  camSlide();
 }
 // the lights out there that nothing on the deck hides, for the finish (walkPost)
 const hullGlows = () =>
