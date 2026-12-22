@@ -18,11 +18,11 @@
 5.8   wait .1`,
       // you waved
       "deck-waved": `
-0.7   say boss "There he is. Relief's walking over. Come in and get warm, if you can find warm." off for 4
-5     wait .1`,
+0.1   say boss "There you are. Relief's walking over." off now for 2.2
+2.4   wait .1`,
       // you did not
       "deck-silent": `
-0.1   say boss "Nobody waves." off for 1
+0.1   say boss "Nobody waves." off now for 1
 2.4   say boss "You two. Go and look." off for 1.4
 4.4   wait .1`,
       // the crew, among themselves
@@ -42,34 +42,39 @@
       // they have opened your ship: with a wave, and without
       "deck-found": `
 0.1   say a "Deck? The strip crew's down. All four of them." off now for 2.4
-3     say boss "Then who waved?" off for 1.3
-5.4   say boss "Lights! Lights on the deck. Find that suit!" off for 2.2
-8     wait .1`,
+2.6   say boss "Then who waved?" off for 1.1
+4     say boss "Lights! Find that suit!" off for 1.5
+5.6   wait .1`,
       "deck-found-quiet": `
 0.1   say a "Deck? The strip crew's down. All four of them." off now for 2.4
-3     say boss "Then somebody is walking on my deck." off for 1.8
-5.4   say boss "Lights! Find that suit!" off for 1.6
-7.4   wait .1`,
+2.6   say boss "Then somebody is walking on my deck." off for 1.7
+4.4   say boss "Lights! Find that suit!" off for 1.5
+6     wait .1`,
       // the two who went over do not answer
       "deck-gone": `
 0.1   say boss "Relief? You there yet?" off for 1.3
-3.4   say boss "...Relief. Answer me." off for 1.3
-5.8   say boss "Lights! Lights on the deck. Now!" off for 1.7
-7.8   wait .1`,
+2.2   say boss "...Relief. Answer me." off for 1.3
+4     say boss "Lights! Lights on the deck. Now!" off for 1.7
+5.8   wait .1`,
       // you gave yourself away before they looked
       "deck-shots": `
 0.1   say boss "Shots on the deck! That's no strip crew!" off now for 2
 2.6   say boss "Lights! Find that suit!" off for 1.4
 4.4   wait .1`,
+      // or they saw it by how you moved
+      "deck-seen": `
+0.1   say boss "Who runs like that? ...That's not strip crew." off now for 2.2
+2.6   say boss "That is NOT strip crew! Lights!" off for 1.7
+4.6   wait .1`,
       // a patrol of the Concord's has found the big ship
       "deck-hail": `
-0     say patrol "Dark hull, this is Concord lane patrol. Show your lamps and hold still." off now for 3.4
-4     say oru "Lamps off. All of them. Lamps OFF!" off now for 1.8
-6.6   say patrol "Last warning." off now for .8
-7.6   wait .1`,
+0     say patrol "Dark hull, this is Concord lane patrol. Show your lamps and hold still." off now for 3.2
+3.3   say oru "Lamps off. All of them. Lamps OFF!" off now for 1.8
+5.3   say patrol "Last warning." off now for .8
+6.2   wait .1`,
       // it opens fire
       "deck-battle": `
-0.9   say oru "Forget the runner! Get inside! Everybody inside!" off now for 2.4
+0.6   say oru "Forget the runner! Get inside! Everybody inside!" off now for 2.4
 6     say oru "Patrol, there are forty-one people in this hull who can't fight!" off for 2.8
 9.4   say patrol "You're not on any list we have." off for 1.7
 11.6  wait .1`,

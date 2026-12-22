@@ -372,6 +372,6 @@ function ambushTry(part) {
   emit("story", { at: "later" }); // the sidearm, their gun and one of their suits: what you would have by now (18za)
   S.armed = true;
   suitUp();
-  if (part === "cross" || part === "battle") return crossStart(part === "battle");
+  if (part === "cross" || part === "battle") return crossStart(part === "battle" ? part : "");
   ambEnterDeck();
 }

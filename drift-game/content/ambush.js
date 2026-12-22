@@ -310,51 +310,83 @@
       level: "their-deck",
       // your own side hatch, from the inside: where you use it, its cell, how long it takes; below `out` you have left the lock
       hatch: { x: 14.5, y: 28.5, n: "Side hatch", a: "open her up", cell: [14, 28], over: 1.6 },
-      lock: { cells: [28, 30], out: 27.9, gap: 1.9, pod: 27.35 }, // higher than `gap` over the deck you keep this side of her engine
+      // higher than `gap` over the deck you keep this side of her engine; in the lock you `hear` them on the radio after a moment: what they `say`
+      lock: { cells: [28, 30], out: 27.9, gap: 1.9, pod: 27.35, hear: 1.8, say: "deck-talk-man" },
       // the deck boss asks who stands at the lock, `ask` after you have come down; so long you have to answer (`wave.for`)
       ask: 1.6,
-      wave: { a: "Wave", for: 9, say: "wave" },
+      wave: { a: "Wave", for: 13, by: 29, seen: 1.1 }, // (or until you are past x `by`; so long after you wave they answer)
       // two of them come over to your ship: from where they stand, along the middle way, to under the lock; one goes in, and so long after
       // that he finds the four you left
       pair: {
         way: [
-          [30, 27.4],
+          [29, 27.4],
           [17, 25.6],
         ],
         under: [14.5, 27.2],
-        sp: [1.6, 2.2],
+        sp: [1.9, 2.4],
         leap: 1.8,
-        finds: 3.4,
-        say: [4.2, "Go on in. We've got her."], // the first says it as you pass each other, so near
+        finds: 2.6,
+        say: [4.2, "Go on in. Get warm, if you can find warm."], // the first says it as you pass each other, so near
       },
-      late: 64, // past this x they have found them, however far the two have come
+      late: [48, 53], // past this x they have found them, however far the two have come (the second: while somebody is talking on the radio)
       // what the crew says on the radio while you cross: past this x, this scene
       talk: [
-        [24, "deck-talk-man"],
-        [38, "deck-talk-box"],
-        [50, "deck-talk-below"],
+        [18, "deck-talk-box"],
+        [33, "deck-talk-below"],
       ],
-      found: { alarm: 4.2, lamps: 12, most: 72, hurt: 45 }, // the alarm; the patrol is there after so long, or past this x, or when you are this badly hurt
-      lights: { from: 1.6, row: 0.5 }, // the deck's lamps go out, from this long after it hails them, a row every so often
-      near: 7.4, // and so long after it hails them it opens fire
-      run: { at: 1.4, sp: 2.7, spread: 1.3 }, // the crew runs for the airlock
-      // the patrol's runs over the deck: the first, then one every so often; so far ahead of where you are going (seconds of your way), its width,
-      // how long it can be seen coming, half its length, and how it lies over your way (radians)
-      strafe: { first: 3.2, every: [4.6, 6.4], lead: 1.5, w: 2.2, warn: 1.25, half: 9, skew: [0.7, 1.25], keep: [20, 41] },
-      crash: { x: 71, after: 17, at: [103, 21], rest: [89, 31.5], fa: 2.35 },
-      // the checkpoint: the battle has begun, and this is where you stand
-      again: [62, 30.5, 0],
+      // the alarm; the patrol is there after so long, or (at `least` so long after the alarm) past this x, or when you are this badly hurt; `suit`: the
+      // part of a shot that comes through the suit you wear
+      found: { alarm: 4, lamps: 11, least: 1.6, most: 57, hurt: 45, suit: 0.5 },
+      // the tower's two searchlights: how long after they know, where they shine from, what they sweep over (and how far) until they are after you
+      // (then round you, `feel`), how big and bright a pool, how strong the beam, and the lamp's glare when it looks at you (radius, strength)
+      beams: { wait: 3, at: [[110.4, 11, 19.6], [110.4, 50, 19.6]], over: [[60, 26], [78, 35]], sway: [16, 8], feel: [2.6, 2.2], pace: [0.62, 0.81], quick: 1.5, r: 6.5, i: 3, k: 2.2, c: [210, 225, 255], glare: [[46, 0.16], [20, 0.3], [7, 0.8]], look: { soft: 2, smoke: false } }, // prettier-ignore
+      // the deck's lamps go out, from this long after it hails them, a row every so often; the crew loses you so long after the hail
+      lights: { from: 3.6, row: 0.4, lost: 2.2 },
+      near: 6.3, // and so long after it hails them it opens fire
+      // the crew runs for the airlock, or to the nearest of these places to hide behind (x, y, which way they look); who only `works` here hides
+      // as soon as the alarm goes
+      run: {
+        works: ["Cutter", "Rigger", "Hauler"],
+        at: 1.4,
+        sp: 2.7,
+        spread: 1.3,
+        hide: [
+          { x: 36.2, y: 17.5, fa: 0.6 },
+          { x: 43.4, y: 37.4, fa: -0.5 },
+          { x: 49.3, y: 38.6, fa: -0.4 },
+          { x: 55.4, y: 38.6, fa: 3.4 },
+          { x: 59.2, y: 19.6, fa: 0.4 },
+          { x: 65.2, y: 21.6, fa: 1.2 },
+          { x: 62.3, y: 45.4, fa: -1 },
+          { x: 78.6, y: 39.4, fa: -1.4 },
+          { x: 78.6, y: 41.6, fa: -1.2 },
+          { x: 81.4, y: 12.6, fa: 1.4 },
+          { x: 104.2, y: 22.6, fa: 2.4 },
+          { x: 104.2, y: 39.4, fa: -2.4 },
+          { x: 107.6, y: 22.4, fa: 2 },
+          { x: 107.6, y: 39.6, fa: -2 },
+        ],
+      },
+      // the patrol's runs over the deck: the first, then one every so often; each crosses your way where you will be in `lead` seconds, `w` wide,
+      // to be seen coming for `warn` seconds; half its length, and how it lies over your way (radians). Past `tower` they fly along the tower's
+      // front. At the shut door: how often, how steep they come up to it, from how far before you to how far past, and how the boat pulls up
+      strafe: { first: 0.8, every: [3.6, 5], lead: 1.58, w: 2.4, warn: 1.25, half: 9, skew: [0.7, 1.2], keep: [20, 41], tower: 88, door: [4, 5.2], up: [0.6, 0.9], stop: [15, 0.6], climb: 2.4 }, // prettier-ignore
+      // a patrol ship comes down across the middle way: past this x (or after so long), but not before `wait`; it meets the deck `at`, slides to `rest`
+      // and turns by `turn` degrees as it does. For `quiet` seconds no run comes
+      crash: { x: 66, wait: 0.9, after: 13, quiet: 6.4, at: [73, 17], rest: [96, 30], turn: 20 },
+      // where you start again if you go down: once they have found you, once the battle has begun (x, y, which way)
+      again: { found: [48.8, 35.4, 0], battle: [62, 30.5, 0] },
       // their airlock: its cell and the place before it; the crew shuts it when you are this near, or after so long; then you wind it open by hand
       door: {
         cell: [112, 30],
         at: [111.6, 30.5],
         n: "Their airlock",
         a: "wind it open by hand <small>(hold)</small>",
-        near: 9,
-        shut: 26,
+        near: 10,
+        shut: 32,
         over: 1.5,
-        crank: 4.6,
-        in: 112.75,
+        crank: 5,
+        in: 112.3,
         air: 2.6,
       },
       hint: "They take you for one of their own. Walk, and keep your distance.",
@@ -450,8 +482,8 @@
     Wd = Math.PI,
     N = -Math.PI / 2;
   AMBUSH_DATA.cross.crew = [
-    boarder("Relief", 38.6, 27.2, Wd, 1, { duties: [{ x: 38.6, y: 27.2, fa: Wd, kind: "post", t: [60, 90] }] }),
-    boarder("Relief", 39.6, 28.4, Wd, 0, { duties: [{ x: 39.6, y: 28.4, fa: -2.6, kind: "post", t: [60, 90] }] }),
+    boarder("Relief", 35.6, 27.2, Wd, 1, { duties: [{ x: 35.6, y: 27.2, fa: Wd, kind: "post", t: [60, 90] }] }),
+    boarder("Relief", 36.6, 28.4, Wd, 0, { duties: [{ x: 36.6, y: 28.4, fa: -2.6, kind: "post", t: [60, 90] }] }),
     // two at your ship's torn wing, one at the clamp on her nose
     boarder("Cutter", 15.6, 38.1, N, 2, { duties: [{ x: 15.6, y: 38.1, fa: N, kind: "console", t: [60, 90] }] }),
     boarder("Cutter", 18.3, 38.4, N, 3, { duties: [{ x: 18.3, y: 38.4, fa: N, kind: "inspect", t: [60, 90] }] }),

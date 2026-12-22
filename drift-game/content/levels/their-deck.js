@@ -45,14 +45,12 @@
     [62, 14, 63, 18, 1],
     [66, 12, 70, 13, 1],
     [67, 5, 71, 6, 2],
-    [66, 20, 70, 21, 2],
+    [66, 20, 70, 21, 1],
     [74, 8, 75, 12, 1],
-    [73, 17, 77, 18, 1],
-    [79, 12, 80, 15, 2],
-    [80, 20, 84, 21, 1],
-    [88, 18, 89, 22, 2],
-    [95, 6, 99, 7, 1],
-    [96, 14, 97, 18, 1],
+    [79, 12, 80, 15, 1], // (one high, and none further on: here a ship comes down and slides over the middle way)
+    [88, 18, 89, 20, 1],
+    [94, 5, 98, 6, 1],
+    [105, 21, 106, 24, 1],
     // the south side
     [38, 38, 42, 39, 1],
     [38, 44, 39, 48, 2],
@@ -67,9 +65,9 @@
     [80, 44, 81, 48, 2],
     [84, 50, 88, 51, 1],
     [87, 38, 88, 42, 1],
-    [92, 44, 96, 45, 2],
+    [86, 45, 90, 46, 2],
     [93, 38, 94, 41, 1],
-    [99, 48, 100, 52, 1],
+    [105, 38, 106, 41, 1],
   ];
   // the rows along both sides: nobody gets past them
   const ROWS = [];
@@ -108,6 +106,7 @@
   // the red of the bridge falls on the deck before it; the airlock's own lamp; two work lamps on your ship
   lamp(107.5, HER[1], 23, RED, 0.75, 15);
   lamp(100, HER[1], 20, RED, 0.45, 20);
+  for (const [x, y, z] of AMBUSH_DATA.cross.beams.at) lamp(x - 0.4, y, z, COLD, 1.6, 7, { fl: "hunt" }); // the tower's searchlights
   lamp(110.6, HER[1], 1.6, COLD, 1.5, 5.5);
   lamp(113.6, HER[1], 1.1, COLD, 1.1, 3); // inside their lock
   // what she stands in and hangs from: cradles under her, clamps at her tail, hoses; the work lamps on her

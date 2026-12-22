@@ -1,6 +1,6 @@
 // The ambush after the intro, played through headless (about a minute): node drift-game/tools/ambush.js [--shots]
 // From the dock's end: the walk to berth four and aboard, out of the berth, the long burn and the flight (you lose, whatever happens), the boarding
-// from the floor of your bridge, your boarded runner (take the gun, the boarders shot down by the script), the spacewalk to their lock, their deck,
+// from the floor of your bridge, your boarded runner (take the gun, the boarders shot down by the script), their open deck (18ze), the deck behind their airlock,
 // the card. Prints ok / FAIL per step; --shots saves a picture of each part in /tmp (ambush-*.png).
 const { chromium } = require("playwright");
 const path = require("path");
@@ -309,7 +309,7 @@ const SHOTS = process.argv.includes("--shots");
     for (const e of ENEMIES) ((e.hp = 0), (e.dead = true));
     run(0.5);
   });
-  check("the ship cleared", await ev(() => AMBU.cleared && AMBU.stage === 3 && CB.from === "runner-boarded"));
+  check("the ship cleared", await ev(() => AMBU.cleared && AMBU.stage === 3));
   // the lock stays shut without a suit: yours hangs in the pawn shop, theirs are on the bodies
   await ev(() => {
     const T = CUR.things.find(t => t.n === "Airlock");
@@ -352,28 +352,29 @@ const SHOTS = process.argv.includes("--shots");
     run(0.2);
   });
   check(
-    "out of her lock in their suit, by your runner",
-    await ev(
-      () => MODE === "eva" && ES.ship && EF.on && EF.on.id === "ambush-crossing" && GEAR_ST.worn.suit === AMBUSH_DATA.kit.suit,
-    ),
+    "out of her lock in their suit, onto their open deck",
+    await ev(() => LEVEL.id === AMBUSH_DATA.cross.level && CROSS.st === "lock" && GEAR_ST.worn.suit === AMBUSH_DATA.kit.suit),
+    await ev(() => [LEVEL.id, CROSS.st, GEAR_ST.worn.suit]),
   );
-  await ev(() => run(7));
-  check("their suits on the hull", await ev(() => EF.foes.length === 4));
   await shot("5-crossing");
+  // the way over it is smoke's "crossing"; here: the battle has begun, and their airlock shuts before you
   await ev(() => {
-    for (const e of EF.foes) e.dead = true;
-    [ES.x, ES.y, ES.z] = EVA.hatch;
-    ES.vx = ES.vy = ES.vz = 0;
-    run(0.1);
-  });
-  check(
-    "their airlock offers to cut in",
-    await ev(() => promptCB && $("prompt").textContent.includes("cut in")),
-    await ev(() => $("prompt").textContent),
-  );
-  await ev(() => {
-    promptCB();
-    run(0.5);
+    CROSS.again = "battle";
+    resetRoom(0);
+    const put = x => (Object.assign(P, { x, y: 30.5, a: 0, vx: 0, vy: 0 }), run(0.2));
+    put(106);
+    for (let i = 0; i < 12 && CROSS.st !== "shut"; i++) run(1);
+    put(111.2);
+    for (let i = 0; i < 12 && CROSS.crank < 1; i++) {
+      S.hp = S.maxHp;
+      if (promptCB && !CROSS.wound) promptCB();
+      keys.KeyE = true;
+      run(1);
+    }
+    keys.KeyE = false;
+    keys.KeyW = true;
+    for (let i = 0; i < 9 && LEVEL.id !== "spacer-deck"; i++) run(1);
+    keys.KeyW = false;
   });
   check(
     "aboard their ship",

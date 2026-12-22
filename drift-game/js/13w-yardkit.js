@@ -138,9 +138,11 @@ const YARD_KIT = {
       both(-0.3 - r * 2, -0.3, 2.2 + z, 2.2 + z + r * 2, z + r, 4.05, c, "tank", 1.2);
     }
     for (let y = 5; y < half; y += 4.2) both(-0.95, 0, y, y + 0.22, 0, 2, 15, "plate", 1);
-    // the airlock's frame: striped jambs and head, a hood with its lamp, a wheel box beside it
-    both(-0.5, 0, dh, dh + 0.42, 0, dz + 0.36, 4, "hazard", 0.9);
-    add(-0.5, 0, -dh - 0.42, dh + 0.42, dz, dz + 0.36, 4, "hazard", 0.9);
+    // the airlock's frame: heavy jambs and head with a striped band round the opening, a hood with its lamp, a wheel box beside it
+    both(-0.5, 0, dh, dh + 0.42, 0, dz + 0.36, 14, "plate", 1.1);
+    add(-0.5, 0, -dh - 0.42, dh + 0.42, dz, dz + 0.36, 14, "plate", 1.1);
+    both(-0.53, -0.5, dh + 0.02, dh + 0.16, 0, dz + 0.16, 4, "hazard", 0.45);
+    add(-0.53, -0.5, -dh - 0.16, dh + 0.16, dz + 0.02, dz + 0.16, 4, "hazard", 0.45);
     add(-0.85, 0, -dh - 0.5, dh + 0.5, dz + 0.36, dz + 0.48, 15, "plate", 1);
     add(-0.7, -0.4, -0.3, 0.3, dz + 0.26, dz + 0.36, 28);
     add(-0.55, 0, dh + 0.62, dh + 1.1, 0.55, 1.15, 14, "plate", 1);
