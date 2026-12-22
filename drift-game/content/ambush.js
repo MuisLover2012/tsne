@@ -799,7 +799,7 @@
       .concat([
         { x: 2.35, y: 20.5, r: 5.2, i: 1.25, c: [255, 172, 88], z: 0.57, hang: true, cone: false }, // the one warm lamp, on its drum
         { x: 3.7, y: 29.4, r: 3.6, i: 0.75, c: [255, 150, 84] }, // a rest of light by the hatch
-        { x: 3.2, y: 33.9, r: 2.2, i: 0.55, c: [255, 170, 90], fl: "launch" }, // the launch: its cabin lamp,
+        { x: 3.2, y: 33.9, r: 2.9, i: 0.85, c: [255, 170, 90], fl: "launch" }, // the launch: its cabin lamp,
         { x: 6.3, y: 33.5, r: 1.8, i: 0.6, c: [255, 190, 120], hang: true, cone: false, fl: "launch" }, // its one screen
         { x: 5.9, y: 33.5, r: 3.6, i: 0.95, c: [205, 220, 255], hang: true, cone: false, fl: "launchglass" }, // and what falls in through the glass
         // the package's own small light, when it blinks: on its case in the hold, on the bench, and on the console in front of you

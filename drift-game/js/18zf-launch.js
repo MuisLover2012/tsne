@@ -780,7 +780,7 @@ on("lit", ({ hands }) => {
     lights.push({ from: lauWay(lauMouth()), k: LAUL.amber * LAUL.glow, panes });
     lights.push({ at: [ex + 0.8, ey, 0.62], r: 1 + 4 * LAUL.glow, k: 3.4 * LAUL.glow });
   }
-  if (hands || LANE.st === "burn") lights.push({ at: [ex + 0.16, ey - 0.06, 0.5], r: 0.8, k: hands ? 1.5 : 0.8, cold: true }); // her dials
+lights.push({ at: [ex + 0.14, ey - 0.06, 0.52], r: hands ? 0.8 : 1.25, k: hands ? 1.5 : 1, cold: true }); // the glow of her dials
   hullLight(lights);
 });
 Object.assign(FLICKER, {
