@@ -1588,7 +1588,9 @@ way). It is your ship: nobody tells you what to do on it. While their lines pull
   she is yours. Go down, and it starts again as he has just been carried out; a save made before that starts from the shot.
 
 The look: dark air with hard light (`air dark`); the emergency light is a few dim pools (`STAGE.red`), and their cold lamps stand behind them, so that from
-the rail they are dark against light. `#ambush=blast` starts it, `#ambush=ship` puts you at the rail as he has gone.
+the rail they are dark against light. The rail is broken where he went through
+it, so nothing hides them. The four who stay are people, not soldiers (`hp`, `harm`, `rank` of a foe), and the air going out past the glass covers half your
+steps (`ship.airloss`). `#ambush=blast` starts it, `#ambush=ship` puts you at the rail as he has gone.
 **What you carry** (`js/18za-kit.js`, numbers in `AMBUSH_DATA.kit`): nothing from the demo. You come to with your clothes and your
 cells. The gun stays away until E on the footlocker ("take your sidearm"; the footlocker is out of use while they come aboard, a
 thing's `off`): it is the one you got in the Well (the pawn counter's

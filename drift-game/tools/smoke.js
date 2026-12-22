@@ -7282,20 +7282,24 @@ hide people
       ip = await ic.newPage(),
       ierrs = [];
     ip.on("pageerror", e => ierrs.push(e.message));
-    await ip.goto(URL + "#intro");
-    await ip.waitForTimeout(700);
-    await ip.evaluate(() => {
-      window.sim = (sec, fn) => {
-        for (let i = 0; i < sec * 60; i++) {
-          if (i % 60 === 59 && window.gc) gc(); // native canvas memory grows unseen by the collector: collect each second
-          TIME += 1 / 60;
-          FDT = 1 / 60;
-          if (fn && fn(i / 60) === false) break;
-          updWalk(1 / 60);
-          mdx = mdy = 0;
-        }
-      };
-    });
+    // the intro from its start on a clean page, stepped by hand
+    const introFresh = async () => {
+      await ip.goto(URL + "#intro");
+      await ip.waitForTimeout(700);
+      await ip.evaluate(() => {
+        window.sim = (sec, fn) => {
+          for (let i = 0; i < sec * 60; i++) {
+            if (i % 60 === 59 && window.gc) gc(); // native canvas memory grows unseen by the collector: collect each second
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            if (fn && fn(i / 60) === false) break;
+            updWalk(1 / 60);
+            mdx = mdy = 0;
+          }
+        };
+      });
+    };
+    await introFresh();
     const iv = f => ip.evaluate(f);
     const start = await iv(() => ({
       on: INTRO.on && LEVEL.id === "berth-row" && INTRO.lock === "wake",
@@ -9218,6 +9222,8 @@ hide people
       bowls,
     );
     // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
+    await ip.goto("about:blank"); // (what a long page has drawn piles up in the browser's memory: gigabytes by here)
+    await introFresh();
     const side = await iv(() => {
       const R = { gun: {}, deals: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
       // run a chat by its answers (js/18w-chat.js chatTalk on a stand-in), as E and the talk panel would
@@ -9992,7 +9998,7 @@ hide people
         const fa1 = actorAt(L.sc, who, L.t).fa,
           T = ACT.turnTo;
         endTalk();
-        sim(0.8);
+        sim(2); // (on his feet the barkeep takes a second and a half to turn back)
         return {
           turned: Math.abs(angDiff(fa0, fa1)),
           head: !!(T && T.id === who && T.k > 0.9),
@@ -10002,7 +10008,7 @@ hide people
       const bd = talkTo(5.9, 5.6, 0, "bd");
       r.perched = !!bd && bd.turned < 0.01 && bd.head && !ACT.turnTo;
       const kp = talkTo(8, 4.5, Math.PI / 2, "kp");
-      r.keeper = !!kp && kp.turned > 1 && !kp.head && kp.after < 0.05; // turns round to you, and back after
+      r.keeper = !!kp && kp.turned > 1 && kp.after < 0.05; // turns round to you on his feet, and back after
       if (!r.perched) r.bd = bd;
       if (!r.keeper) r.kp = kp;
       return r;

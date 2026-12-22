@@ -161,7 +161,7 @@ Each layer only uses the ones below it.
     - [x] The crossing over their open deck: in their suit among their crew, then through a battle (`18ze`, `17y`, `17z`, `13y`)
     - [x] Two walls across their open deck, four ways through each, and what you did there kept (`18zea-walls`, `content/walls.js`)
     - [ ] The sidearm and the side jobs acted out in the world
-    - [ ] The hold and the ending flown by you
+    - [x] The boarding seen from your own bridge, her inside the same ship as her outside, two walls over their deck, their ship in three goals, and every ending adrift
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
   - [x] Round 8: trade in the shops: buy, sell and haggle with each keeper (fair offer, lowball, a flaw with Nerve; patience and mood), a ledger card, loans the debt collector knows (`18wc-trade`, `content/trade.js`)
   - [x] Round 6: the Well's shops. Five doors stand open and lead into rooms of their own (pawn shop, clinic, loan sharks, debt collector,
