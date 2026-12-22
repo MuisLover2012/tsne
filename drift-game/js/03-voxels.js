@@ -1544,9 +1544,9 @@ function voxHead(q) {
     }
   }
 }
-// the face itself, drawn at twice the detail of the rest (marks: its dots, and the voxels they sit on; voxMarks): an eye has a white, an
-// iris and an upper lid, the brow is one thin line with skin between it and the lid, the nose has a shaded underside and
-// the mouth a dark line over a lip. Each piece also has one plain colour for when the face is small on the screen
+// the face itself, drawn at twice the detail of the rest (marks: its dots, and the voxels they sit on; voxMarks): an eye is one flat
+// dark block under its heavy brow (no white, no iris), the nose stands out from the face with a shaded side and nostrils,
+// and the mouth is a dark line over a lip. Each piece also has one plain colour for when the face is small on the screen
 function voxFace(q) {
   const { put, o, sk, F, zc, eK, glow, ec, beard, inHead, marks, at } = q,
     flesh = sk >= 32 && sk < 32 + FLESH.n,
@@ -1554,39 +1554,49 @@ function voxFace(q) {
     lip = o.mouth ?? (flesh ? sk + 2 * FLESH.n : dim),
     line = flesh ? FLESH.line : 0,
     cells = new Map(),
-    // one fine dot: x and z count half voxels, lo: the whole voxel's plain colour, base: what the rest of the voxel keeps
+    // one fine dot: x and z count half voxels, lo: the whole voxel's plain colour, base: what the rest of the voxel keeps. A dot on
+    // the nose (y past the face) stays on its own voxel however the head turns, so both nostrils always show
     dot = (x, z, c, lo, base = sk, y = 15) => {
       const X = x >> 1,
         Z = z >> 1;
       if (y === 15 && !inHead(X, y, Z)) return;
-      cells.set(X + "," + y + "," + Z, { X, y, Z, lo, base });
-      const [gx, gy, gz] = at(X, y, Z);
-      marks.dots.set((2 * gz + (z & 1)) * 1024 + 2 * gx + (x & 1), [c, gy]);
+      const [gx, gy, gz] = at(X, y, Z),
+        k = X + "," + y + "," + Z,
+        e = cells.get(k) || { X, y, Z, own: y > 15 && [] };
+      cells.set(k, Object.assign(e, { lo, base }));
+      if (e.own) for (const o of [0, 2]) e.own[(z & 1) * 4 + o + (x & 1)] = c;
+      else marks.dots.set((2 * gz + (z & 1)) * 1024 + 2 * gx + (x & 1), [c, gy]);
     },
     z2 = 2 * (zc + eK);
   for (const s of [0, 1]) {
     const out = s ? 1 : -1, // the way to the ear
-      x0 = (s ? 26 : 21) + (o.ew ? out : 0), // the eye's inner corner; it runs three dots outward
-      iris = 1 + (F.gaze || 0) * out,
-      ic = glow ? glow[1 - s] : ec;
+      x0 = (s ? 26 : 21) + (o.ew ? out : 0), // the eye's inner corner; it runs three dots outward, its lowest row two
+      gz = F.gaze || 0,
+      ic = glow ? glow[1 - s] : ec,
+      shut = F.eyes === "shut";
     for (let i = 0; i < 3; i++) {
-      const lo = i < 2 ? (F.eyes === "shut" ? dim : ic) : sk;
-      dot(x0 + i * out, z2, F.eyes === "shut" ? line : i === iris ? ic : FLESH.white, lo);
-      dot(x0 + i * out, z2 + 1, F.eyes === "shut" ? dim : line, lo);
+      const lo = i < 2 ? (shut ? dim : ic) : sk;
+      if (i < 2 || shut) dot(x0 + i * out + gz, z2, shut ? line : ic, lo);
+      dot(x0 + i * out + gz, z2 + 1, shut ? sk : ic, lo);
     }
     if (o.brow !== "none") {
       const lift = { up: [1, 1, 1, 1], angry: [-1, 0, 1, 1], worried: [1, 1, 0, -1] }[F.brow] || [0, 0, 0, 0]; // from the inner end out
       for (let i = 0; i < 4; i++)
-        for (let t = 0; t < (o.brow === "thick" ? 2 : 1); t++)
-          dot(x0 + i * out, z2 + 3 + lift[i] + t, o.hair ?? 0, i < 3 ? dim : sk);
+        for (let t = 0; t < (o.brow === "thick" ? 2 : 1); t++) dot(x0 + i * out, z2 + 2 + lift[i] + t, o.hair ?? 0, o.hair ?? 0);
     }
   }
-  const NS = Math.min(o.nose ?? 1, eK - 3); // (never down over the mouth)
-  for (let n = 1; n <= NS; n++) for (const x of [11, 12]) for (let y = 16; y <= 15 + n; y++) put(x, y, zc + eK - n, sk);
-  if (NS > 0) for (let x = 22; x <= 25; x++) dot(x, z2 - 2 * NS, dim, sk, sk, 15 + NS);
+  // the nose: a bridge one voxel out and a tip two out (small: only a tip, one out; large: wings beside the tip)
+  const NS = o.nose ?? 1,
+    tip = zc + 3,
+    outTo = (x, z) => (z === tip ? (x === 10 || x === 13 ? (NS > 1 ? 16 : 15) : NS ? 17 : 16) : NS && z < zc + eK ? 16 : 15); // how far it stands out
+  for (let z = tip; z < zc + eK; z++) for (let x = 10; x <= 13; x++) for (let y = 16; y <= outTo(x, z); y++) put(x, y, z, sk);
+  const nose = (x, z, c, lo) => dot(x, z, c, lo, sk, outTo(x >> 1, z >> 1));
+  for (let z = 2 * tip + 1; z < z2; z++) nose(25, z, dim, z >> 1 === tip ? dim : sk); // the side away from the light
+  for (let x = 22; x <= 25; x++) nose(x, 2 * tip, flesh && (x === 22 || x === 25) ? FLESH.nostril : dim, dim); // nostrils
+  for (let z = 2 * tip; z < (NS ? z2 : 2 * tip + 1); z++) nose(26, z, dim, sk); // its shadow on the cheek, from the eye down
   const m0 = o.mw ? 20 : 21,
     m1 = o.mw ? 27 : 26,
-    mz = 2 * zc + 4,
+    mz = 2 * zc + 3, // (a strip of skin stays free under the nose)
     skin = beard ? o.beard : sk,
     open = { open: 2, wide: 4 }[F.mouth] || 0;
   for (let x = m0; x <= m1; x++) {
@@ -1636,6 +1646,11 @@ function voxMarks(g, H, marks, sk, turn) {
       y = (((i / X) | 0) % Y) - GPY + 0.5 - Nw[1],
       z = ((i / X / Y) | 0) + 0.5 - Nw[2],
       px = [];
+    if (e && e.own) {
+      for (let o = 0; o < 8; o++) px.push(e.own[o] ?? e.base);
+      out.push([i, px]);
+      continue;
+    }
     let any = !!e;
     for (let o = 0; o < 8; o++) {
       const a = x + (o & 1) / 2 - 0.25,
@@ -1721,6 +1736,7 @@ function headGear(o, h) {
       for (let y = y0; y <= y1 + 1; y++)
         for (let x = x0 - 1; x <= x1 + 1; x++) if (inHead(x, y, z) ? y === y1 : shell(x, y, z)) put(x, y, z, mc);
     for (let x = x0 + 1; x < x1; x++) put(x, y1 + 1, zc + 1, mc); // folds
+    for (const x of [11, 12]) put(x, y1 + 2, zc + 3, mc); // over the tip of the nose
     for (let z = zc - 3; z <= zc; z++) put(x1 - 1, y0 - 1 - (z < zc - 1), z, mc); // the knot's loose ends at the back
   } else if (o.mask === "breather") {
     for (let z = zc; z <= zc + eK - 2; z++)

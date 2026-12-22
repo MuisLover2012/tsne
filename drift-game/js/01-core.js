@@ -49,9 +49,9 @@ for (let l = 0; l < 6; l++) {
 // skin: real skin tones of its own, past the sixteen flat colours and the glowing ones (codes 32 and up, never glowing).
 // SKINT: the tone for each of the palette numbers a look may give as its skin; fleshCode turns that number into its code
 // (any other number, a mask's or a machine's, stays as it is). Each tone has a shade (NEXT of it) and a lip colour; all
-// share one dark line (FLESH.line: lashes, nostrils, the line of the mouth) and the white of an eye (FLESH.white)
+// share one dark line (FLESH.line: shut lids, the line of the mouth) and a softer dark for the nostrils (FLESH.nostril)
 const SKINT = { 4: "d6a07c", 3: "a4694c", 12: "e2c4b0", 13: "ad978e", 2: "70483a" },
-  FLESH = { n: 5, line: 47, white: 48, rgb: [] },
+  FLESH = { n: 5, line: 47, nostril: 48, rgb: [] },
   fleshCode = c => (SKINT[c] ? 32 + Object.keys(SKINT).indexOf(String(c)) : c);
 {
   const tones = Object.values(SKINT).map(h => [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16))),
@@ -61,14 +61,13 @@ const SKINT = { 4: "d6a07c", 3: "a4694c", 12: "e2c4b0", 13: "ad978e", 2: "70483a
     ...tones.map(t => mix(t, [58, 26, 40], 0.34)),
     ...tones.map(t => mix(t, [128, 40, 48], 0.42)),
     [44, 28, 36],
-    [236, 234, 230],
+    [84, 52, 48],
   ];
   for (let i = 0; i < FLESH.n; i++) {
     NEXT[32 + i] = 32 + FLESH.n + i;
     NEXT[32 + FLESH.n + i] = NEXT[32 + 2 * FLESH.n + i] = FLESH.line;
   }
-  NEXT[FLESH.line] = FLESH.line;
-  NEXT[FLESH.white] = 13;
+  NEXT[FLESH.line] = NEXT[FLESH.nostril] = FLESH.line;
 }
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 // colours >=16 are emissive (colour-16): they barely fade with distance

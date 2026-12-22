@@ -181,6 +181,8 @@ Each layer only uses the ones below it.
   bay (`13v-yard`, `13w-yardkit`, level key `yard`), open rails over the gulf, containers in it; the painted ships are gone.
   Next (another thread): boarding Runner Seven with the man and flying her out of the bay yourself, no cut scene.
 - [x] **Faces and clipping (sem: "fix all sprite glitches like weird looking faces or clipping through tables and chairs").** Faces at
-  twice the detail with real eyes and skin tones; chair seats lowered to a seated body's height, a slim foot on the round tables;
+  twice the detail with real skin tones; chair seats lowered to a seated body's height, a slim foot on the round tables;
   seated people stay in their seats in a loop; stall keepers stand clear of their counters; `face X Y` faces the spot (57 people in
   the Well and the docks looked the wrong way). A stricter clip measure, and smoke checks every life scene at 4 cm.
+- [x] **Black eyes and a nose (sem: "I like the stylized black look of the eyes before, they just are missing a nose").** Eyes are flat
+  black blocks again under their heavy brows; the nose stands out, with a shadow down one side, nostrils and three sizes.
