@@ -142,6 +142,23 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       "starts in the training room",
       await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
     );
+    check(
+      "what you hold is lit by its own shades, not by what stands behind it (no see-through hands)",
+      await ev(() => {
+        const keep = [POST.wash, ZBUF[0], ZBUF[1], FB_BOX.slice(), WASHFB[0], WASHFB[1]];
+        POST.wash = WASHL;
+        FB_BOX[0] = FB_BOX[1] = FB_BOX[3] = 0;
+        FB_BOX[2] = 1;
+        ZBUF[0] = 1; // (held)
+        ZBUF[1] = 0; // (the room beside it)
+        WASHFB[0] = WASHFB[1] = FB[0] ^ 1;
+        heldOver();
+        const ok = WASHFB[0] === FB[0] && WASHFB[1] === (FB[0] ^ 1);
+        keep[3].forEach((v, i) => (FB_BOX[i] = v));
+        [POST.wash, ZBUF[0], ZBUF[1], , WASHFB[0], WASHFB[1]] = keep;
+        return ok;
+      }),
+    );
     check("footsteps have no low drone: they pass a high-pass", await ev(() => STEP_HP >= 100 && typeof highCut === "function"));
     check(
       "no start card; Start over puts you back at level 1 with unlimited points; Learn everything learns it all",
