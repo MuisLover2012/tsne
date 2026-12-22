@@ -312,6 +312,8 @@ function lauPatrol(dt) {
     const [a, b] = LAUNCH.dark;
     if (p.lit && p.t > a) ((p.lit = false), sfx("liftThud", 0.5));
     if (p.t > b) ((p.st = "back"), (p.lit = true), (p.t = 0), sfx("lamprow", 0.6), lauAt("lit"));
+  } else if (p.st === "waved") {
+    if (p.t > 0.9) ((p.st = "back"), lauAt("lit")); // (his four words were enough: only their searchlight went out)
   } else if (p.st === "gone") {
     const k = Math.min(1, p.t / 4) * LAUNCH.patrol.away;
     p.p = p.p.map((q, i) => q + p.B.f[i] * k * dt);
@@ -325,7 +327,7 @@ on("lifeat", d => {
   if (d.name === "dark" && p) {
     p.beam = 0;
     sfx("clank", 0.5);
-    if (AMBU.fate === "man") ((p.st = "back"), lifeGo(d.scene, "dark"), setTimeout(() => lifeGo(d.scene, "lit"), 900));
+    if (AMBU.fate === "man") ((p.st = "waved"), (p.t = 0), lifeGo(d.scene, "dark"));
     else ((p.st = "dark"), (p.t = 0), (LAU.blinkT = TIME - 0.05), lifeGo(d.scene, "dark"));
   }
   if (d.name === "passed" && p) {
