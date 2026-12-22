@@ -13,11 +13,11 @@ const LAUNCH = {
   cough: [4, 9], // seconds between two coughs of her drive
   clamps: [0.15, 0.75, 1.3], // letting go: the first clamp, the second, and she is loose
   drop: -0.9, // cells a second she sinks as she comes loose
-  patrol: { at: [66, -17, 8], M: "warden", k: 1.5, away: 14, from: 150 }, // where they stand when their light finds you (on, right, up in your view), their ship and its size, how fast they leave, how far off they come out of the dark
+  patrol: { at: [54, -9, 6], M: "warden", k: 1.5, away: 14, from: 150 }, // where they stand when their light finds you (on, right, up in your view), their ship and its size, how fast they leave, how far off they come out of the dark
   dark: [0.55, 3.6], // the box: seconds from their light going out to every light on them, and until it is all back
   near: 0.8, // this share of the burn done, and the Concord is no longer a light
   lamps: 0.7, // and from here the lane has its lamps again
-  dock: { top: 26, draw: 9, room: 0.105, foot: 3.2, grow: 1.05, shut: 70 }, // the last stretch: her top speed, how fast the dock draws her in by itself, the mouth's half width and how far its arm reaches (in the Concord's radii), how much nearer it comes meanwhile, and how far before the mouth the light has you
+  dock: { top: 26, draw: [34, 74], ease: 3.5, foot: 3.2, shut: 175 }, // the last stretch: her top speed; the dock draws her in by itself, faster while you thrust (cells a second), after so many seconds; how far its arm reaches (in the Concord's radii), and how far before the mouth the light has you
   blink: [0, 0.18, 0.42, 0.6], // the box: on, off, on, off
 };
 const LAU = {
@@ -36,6 +36,7 @@ const lauD = () => AMBUSH_DATA.launch;
 const lauGo = () => lifeOf("hold-go-" + AMBU.fate); // the scene to the hatch, and the one of the ride
 const lauRide = () => lifeOf("launch-ride-" + AMBU.fate);
 const lauTo = st => ((LAU.st = st), (LAU.t = 0));
+const lauHatch = () => DOORS[lauD().door[1] * MW + lauD().door[0]];
 const inLaunch = () => {
   const [x0, y0, x1, y1] = lauD().inside;
   return P.x > x0 && P.x < x1 && P.y > y0 && P.y < y1;
@@ -157,7 +158,7 @@ function lauSit() {
   if (LAU.st === "fly") return bridgeSit(LANE.st === "burn"); // (you had got up on the burn)
   const go = lauGo();
   if (go) Object.assign(go, { hidden: true, state: "done" });
-  if (DOORS[lauD().door[1] * MW + lauD().door[0]]) DOORS[lauD().door[1] * MW + lauD().door[0]].hold = 0;
+  lauHatch().hold = 0;
   lauTo("seat");
   SF.limit = { top: 0, turn: 0 };
   bridgeSit(true);
@@ -207,7 +208,7 @@ function lauLoose(was) {
     }
     lauTo("fly");
     BRG.held = false;
-    SF.limit = { top: lauD().top, turn: LAUNCH.turn };
+    SF.limit = { top: lauD().slow[0], turn: LAUNCH.turn };
     SH.pull = LAUNCH.pull;
     SH.vz = LAUNCH.drop;
     sfx("hiss", 0.8);
@@ -233,6 +234,7 @@ function lauFly(dt, was) {
     if (SH.thr > 0 || LANE.st === "burn") ((SH.shake = 0.3), sfx("thrust", 0.5), sfx("liftThud", 0.35));
   }
   if (LANE.st === "burn") return void (LANE.s > LANE_K("near") && lauAt("near"));
+  SF.limit.top = D.slow[0] + (D.top - D.slow[0]) * smooth01(LAU.t / D.slow[1]); // (she comes up slowly)
   // their lamps go out ahead of you, one row after another
   while (LAU.rows < D.rows.length && LAU.t > D.rows[LAU.rows][0]) {
     const row = D.rows[LAU.rows++][1];
@@ -330,22 +332,81 @@ on("lane", d => {
   SH.pull = 0;
   lauAt("dock");
 });
-// the mouth of her dock, and how wide it is to either side
+// where the dock's arm ends: the lit mouth
 function lauMouth() {
   const C = concordAt(spaceWorld()),
     d = norm3(spaceWorld().concord.dock);
-  return { p: [C.x, C.y, C.z].map((v, i) => v + d[i] * C.r * LAUNCH.dock.foot), r: C.r * LAUNCH.dock.room };
+  return [C.x, C.y, C.z].map((v, i) => v + d[i] * C.r * LAUNCH.dock.foot);
 }
 // the last stretch is yours; the dock draws her in a little by itself, and toward the middle of its light
 function lauHome(dt) {
   const K = LAUNCH.dock,
     M = lauMouth(),
-    left = M.p[0] - SH.x;
-  LANE.grow += (K.grow - 1) * dt * 0.06;
-  SH.x += K.draw * dt * Math.min(1, LAU.t / 3);
-  SH.y += (M.p[1] - SH.y) * dt * 0.16;
-  SH.z += (M.p[2] - SH.z) * dt * 0.16;
-  if (left < K.shut) (lauTo("light"), lauEnd());
+    k = Math.min(1, LAU.t / K.ease),
+    v = clamp(Math.hypot(SH.vx, SH.vy, SH.vz) / K.top, 0, 1);
+  SH.x += (K.draw[0] + (K.draw[1] - K.draw[0]) * v) * dt * k;
+  for (const [a, i] of [
+    ["y", 1],
+    ["z", 2],
+  ])
+    SH[a] += (M[i] - SH[a]) * dt * 0.2 * k;
+  if (M[0] - SH.x < K.shut) (lauTo("light"), lauEnd());
+}
+// the hall in her dock's mouth, in the Concord's radii out along its arm: walls with ribs and lamps toward you, and before the light the
+// decks, the ships and the cranes that stand dark against it
+function lauHall(R) {
+  const b = [
+    [2.3, 2.47, -0.2, -0.122, -0.115, 0.115, 14],
+    [2.3, 2.47, 0.122, 0.2, -0.115, 0.115, 14],
+    [2.3, 2.47, -0.2, 0.2, 0.07, 0.115, 14],
+    [2.3, 2.47, -0.2, 0.2, -0.115, -0.07, 15],
+    [2.303, 2.312, -0.12, 0.12, -0.024, -0.018, 15],
+    [2.303, 2.312, -0.12, 0.12, 0.022, 0.027, 15],
+    [2.303, 2.33, -0.118, -0.05, -0.07, -0.052, 15],
+    [2.31, 2.33, -0.1, -0.09, -0.052, -0.034, 15],
+    [2.303, 2.335, 0.038, 0.116, -0.07, -0.046, 15],
+    [2.31, 2.33, 0.06, 0.082, -0.046, -0.036, 15],
+    [2.303, 2.32, -0.034, 0.012, -0.018, -0.006, 15],
+    [2.303, 2.315, 0.05, 0.095, 0.027, 0.041, 15],
+    [2.303, 2.315, -0.1, -0.06, 0.027, 0.036, 15],
+    [2.32, 2.326, -0.03, -0.026, 0.01, 0.07, 15],
+    [2.32, 2.326, -0.045, -0.011, 0.01, 0.014, 15],
+  ];
+  for (let i = 0; i < 9; i++) b.push([2.303, 2.31, -0.112 + i * 0.028, -0.11 + i * 0.028, -0.07, 0.07, 15]);
+  for (let i = 0; i < 4; i++) {
+    const x = 2.335 + i * 0.038;
+    b.push([x, x + 0.007, -0.122, -0.112, -0.07, 0.07, 15], [x, x + 0.007, 0.112, 0.122, -0.07, 0.07, 15]);
+    b.push([x, x + 0.007, -0.122, 0.122, 0.062, 0.07, 15]);
+    for (const y of [-0.1215, 0.1195])
+      b.push([x + 0.012, x + 0.03, y, y + 0.002, -0.02, -0.016, 20], [x + 0.012, x + 0.03, y, y + 0.002, 0.024, 0.028, 20]);
+  }
+  return { boxes: b.map(q => q.map((v, i) => (i < 6 ? v * R : v))), R };
+}
+// that hall, and the lamps that lead into it, running toward the mouth
+function lauDrawHall(halos) {
+  const sc = spaceWorld(),
+    C = concordAt(sc),
+    D = norm3(sc.concord.dock),
+    at = [C.x, C.y, C.z].map((v, i) => v + D[i] * C.r * 0.9);
+  if (C.r < 500) return;
+  if (!LAU.hall || LAU.hall.R !== C.r) LAU.hall = lauHall(C.r);
+  const B = basis3(Math.atan2(D[1], D[0]), Math.asin(D[2]));
+  drawModel(LAU.hall, at, B, { dark: 0.1 });
+  for (let i = 0; i < 9; i++)
+    for (const y of [-0.09, 0.09]) {
+      const p = toWorld(at, B, [(2.5 + i * 0.055) * C.r, y * C.r, -0.085 * C.r]),
+        q = evaProj(...p);
+      if (!q || behind(q)) continue;
+      const on = 0.35 + 0.65 * Math.max(0, Math.sin(TIME * 5 + i * 0.8)) ** 3;
+      halos.push({
+        x: q[0],
+        y: q[1],
+        z: 0,
+        r: clamp(2600 / q[2], 1.2, 7) * RS,
+        i: on,
+        c: i % 2 ? [255, 190, 110] : [150, 255, 200],
+      });
+    }
 }
 
 // ---- the light takes you: the card, and home ----
@@ -391,6 +452,7 @@ function launchHome() {
   for (const id of ["hud", "ammo"]) $(id).style.opacity = "";
   BIG.on = null;
   ambGo(H.level);
+  P.a = -PI / 2; // (across your room, to the door)
   S.cr += it.pay;
   $("stealth").style.display = "";
   emit("story", { at: "ended" });
@@ -398,13 +460,15 @@ function launchHome() {
 }
 on("tick", () => {
   if (LAU.end) LAU.end();
+  const hold = lifeOf("their-hold");
+  if (hold && hold.state === "run" && hold.t > 1.1 && hold.t < 1.2 && TIME - LAU.blinkT > 5) LAU.blinkT = TIME; // (on its case, as you come in)
   if (!LAU.st || LAU.st === "light") return;
   S.armed = false;
   P.gun = P.ads = 0;
   const go = lauGo();
   if (LAU.st === "go" && go) {
     if (P.y > 26.5) lifeGo(go.id, "wheel");
-    if (go.t > 13.5) lauTo("board");
+    if (lauHatch().open > 0.8) lauTo("board");
   }
   if (LAU.st === "board" && go && inLaunch()) lifeGo(go.id, "aboard");
 });
@@ -438,7 +502,8 @@ Object.assign(FLICKER, {
 // ---- what is out there with you ----
 on("lanedraw", ({ halos }) => {
   if (!LAU.st || LAU.st === "go") return;
-  if (LANE.st === "lane") (lauDrawDeck(halos), lauDrawWrecks(halos), lauDrawPatrol(halos));
+  if (LANE.st === "lane") (lauDrawDeck(), lauDrawWrecks(halos), lauDrawPatrol(halos));
+  else lauDrawHall(halos);
 });
 // your own ship, where they put her down, dark
 function lauDrawDeck() {
@@ -452,7 +517,10 @@ function lauDrawWrecks(halos) {
     if (!inView(w.p, 5)) continue;
     const d = Math.hypot(w.p[0] - EC.x, w.p[1] - EC.y, w.p[2] - EC.z),
       B = basis3(w.a[0] + TIME * w.w, w.a[1], w.a[2] + TIME * w.w * 0.6);
-    drawModel(w.M, w.p, B, { hurt: () => 0.7, light: bigGlint(), dark: d / 260 });
+    drawModel(w.M, w.p, B, {
+      hurt: pt => (pt.c >= 16 || hsh(pt.faces[0].q[0][0] * 9, i, 7) < 0.4 ? 0.35 : 0),
+      dark: d / 420 - 0.75,
+    });
     const q = evaProj(...w.p);
     if (!q || behind([q[0], q[1], q[2] - 3])) continue;
     if (w.on === "blink" && Math.sin(TIME * 2.2 + i) > 0.86)
@@ -503,8 +571,8 @@ function launchBack(at) {
   if (at !== "board") return; // (the tick in the hold starts it, 18zb)
   launchCall();
   const go = lauGo();
-  go.t = 20.7;
-  for (const g of go.gates) if (g.t0 < 20.5) g.open = true;
+  go.t = go.gates.find(g => g.name === "aboard").t0 - 0.05;
+  for (const g of go.gates) if (g.t0 < go.t) g.open = true;
   lauSpace();
   lauTo("board");
   if (AMBU.fate !== "man") lauCarry(true);

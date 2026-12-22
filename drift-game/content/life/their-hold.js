@@ -11,7 +11,7 @@
     H = AMBUSH_DATA.hold,
     // where everyone is when the door opens; both scenes start from it
     cast = {
-      oru: `cast oru = ${L({ suit: 15, dark: 0, acc: 2, coat: true, skin: 12, hair: 7, style: "short", brow: "heavy", collar: "high" })} at 4.3 20.5 face E name "Oru" voice low`,
+      oru: `cast oru = ${L({ suit: 15, dark: 0, acc: 2, coat: true, skin: 12, hair: 7, style: "short", brow: "heavy", collar: "high" })} at 4.3 20.34 face E name "Oru" voice low`,
       man: `cast man = ${AMBUSH_MAN} at 3.2 22.2 face NE pose sit name "Stranger" voice muffled`,
       box: "cast box = item package at 3.02 18.78 0.19",
       ode: `cast ode = ${L({ suit: 14, dark: 15, skin: 3, hair: 7, style: "short", coat: true })} at 1.45 21.35 face E pose sit name "Ode" voice oldwoman`,
@@ -73,36 +73,37 @@ ${
 4.2   man look ahead over .5`
 }
 4.4   oru look at 3.5 30 .6 over .4
-4.5   oru walk to 4.35 22.6, 3.9 27.5, 3.5 30.35 over 6.4 face S
+4.5   oru walk to 4.35 22.6, 3.9 27.5, 3.5 30.35 over 8.2 face S
 4.9   tam walk to 2.55 19.35 over .9 face E
 6.1   say tam "Count the lamps for me. The ones in empty rooms." for 2.6
-${him ? "6.3   man walk to 4.3 23.4, 4.45 28.6 over 4.6 face S" : "6.6   man look ahead over .6"}
+${him ? "6.3   man walk to 4.3 23.4, 4.45 28.6 over 6.2 face S" : "6.6   man look ahead over .6"}
 6.8   tam look at 4.4 29 .5 over .6
 7.4   ode look at 4.4 29 .5 over .6
 7.6   wen look at 4.4 29 .5 over .6
-11    oru touch both 3.5 30.8 .5 grip over .4
-11.8  gate wheel
-11.9  oru lean in .3 over .5
-12.0  sfx winch vol .55 at 3.5 31
-12.4  say oru "She pulls left. Everything here does." for 2.2
-13.4  oru lean straight over .4
-13.6  door 3 31 open over 1.7
-13.6  sfx hiss vol .7 at 3.5 31
-13.9  oru release both over .4
-14.4  oru walk to 4.55 30.45 over 1 face W
+12.8  oru touch both 3.5 30.8 .5 grip over .4
+13.4  gate wheel
+13.5  oru lean in .3 over .5
+13.6  sfx winch vol .55 at 3.5 31
+14    say oru "She pulls left. Everything here does." for 2.2
+15    oru lean straight over .4
+15.2  door 3 31 open over 1.7
+15.2  sfx hiss vol .7 at 3.5 31
+15.5  oru release both over .4
+16    oru walk to 4.55 30.45 over 1.2 face W
 ${
   him
-    ? `15    man walk to 3.5 30.2, 3.5 32.6, 3.75 34.3 over 3.6 face N
-19    man pose sit over 1.1 at 3.75 34.72
-20.6  man touch R 3.55 34.9 .62 grip over .5`
+    ? `16.6  man walk to 3.5 30.2, 3.5 32.6, 3.75 34.3 over 5 face N
+21.7  man walk to 3.75 34.6 over .5 back
+22.1  man pose sit over 1
+23.2  man touch R 3.55 34.9 .62 grip over .5`
     : ""
 }
-20.8  gate aboard
-20.9  oru look at you over .4
-21    say oru "Ten days, runner. Then nobody has to count anything." for 2.8
-23.2  door 3 31 shut over 1.6
-24.6  sfx hatch vol .8 at 3.5 31
-24.8  wait 0.2
+23.4  gate aboard
+23.5  oru look at you over .4
+23.6  say oru "Ten days, runner. Then nobody has to count anything." for 2.8
+25.8  door 3 31 shut over 1.6
+27.3  sfx hatch vol .8 at 3.5 31
+27.5  wait 0.2
 `;
   };
   for (const fate of ["both", "man", "box"]) addLifeScene(go(fate));

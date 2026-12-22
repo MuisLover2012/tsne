@@ -8,6 +8,11 @@ const holdDoor = () => {
   const [x, y] = AMBUSH_DATA.hold.door;
   return DOORS[y * MW + x];
 };
+// is its door open, and you at it or inside?
+const holdOpen = () => {
+  const [x, y] = AMBUSH_DATA.hold.door;
+  return inHold() || (holdHere() && holdDoor() && holdDoor().hold === 1 && Math.hypot(P.x - x, P.y - y) < 3);
+};
 // how many of their crew lie on the deck
 const ambDown = () => ENEMIES.filter(e => e.dead).length;
 // are you in the hold?
@@ -50,10 +55,11 @@ function holdWarn() {
   AMBU.warned = true;
   toast(`<small>Over the speaker</small><br>${AMBUSH_DATA.hold.warn}`, 6);
 }
-on("tick", () => {
+on("tick", d => {
   holdWarn();
-  if (!inHold()) return;
-  S.armed = false; // guns down in there
+  if (holdHere() && !LIFE.stage) AMB += (LEVEL.amb + (holdOpen() ? AMBUSH_DATA.hold.dark : 0) - AMB) * (1 - Math.exp(-d.dt * 4));
+  if (!holdOpen()) return;
+  S.armed = false; // guns down in there, from the moment the door slides open
   P.gun = P.ads = 0;
   if (AMBU.fate && !AMBU.ended && !LAU.st && !TALK.p) launchCall(); // you have told Oru: to the launch (18zf)
 });

@@ -60,6 +60,49 @@ Object.assign(PROP_M, {
     64,
   ),
 });
+// the launch's console: a worn shelf under the glass with three round dials, a few switches, one green lamp and a strip of tape, and in
+// front of it one bare stick with cloth wound round its grip. No screens: she is older than those
+PROP_M.launchdash = model(
+  104,
+  34,
+  34,
+  k => {
+    k.bev(0, 103, 14, 33, 16, 22, 14, 1); // the shelf, on two brackets
+    k.box(0, 103, 14, 14, 17, 21, 15);
+    for (const x of [6, 92]) k.box(x, x + 5, 20, 33, 0, 15, 15);
+    for (let z = 23; z <= 31; z++) {
+      const y = 21 + Math.round((z - 23) * 0.7); // the board leans away from you
+      k.box(4, 99, y, y + 3, z, z, z === 31 ? 13 : 15);
+      for (const [cx, c] of [
+        [26, 13],
+        [52, 13],
+        [78, 13],
+      ])
+        for (let x = cx - 6; x <= cx + 6; x++) {
+          const d = Math.hypot(x - cx, (z - 27) * 1.35);
+          if (d < 6.4)
+            k.box(
+              x,
+              x,
+              y - 1,
+              y - 1,
+              z,
+              z,
+              d > 5 ? 14 : Math.abs(x - cx - (z - 27) * (cx === 52 ? -1.6 : 0.9)) < 0.8 && z >= 27 ? 3 : 0,
+            );
+        }
+    }
+    k.box(40, 41, 20, 20, 25, 26, 21); // the one lamp that still works
+    for (let i = 0; i < 6; i++) k.box(8 + i * 3, 8 + i * 3, 16, 17, 23, i % 3 === 1 ? 25 : 24, 13);
+    k.box(84, 96, 14, 14, 18, 20, 12); // a strip of tape, somebody's writing on it
+    for (const x of [86, 88, 91, 94]) k.box(x, x, 13, 13, 19, 19, 15);
+    k.cyl(52, 6, 3.4, 0, 3, 15); // the stick, on its own foot
+    k.box(51, 52, 5, 6, 4, 24, 14);
+    k.box(50, 53, 4, 7, 18, 26, 1);
+    for (const z of [19, 22, 25]) k.box(50, 53, 4, 7, z, z, 3);
+  },
+  64,
+);
 // the brown package lying on the bench with its belt over it, buckled to the shelf
 PROP_M.packageBelt = model(
   13,
@@ -76,3 +119,4 @@ PROP_M.packageBelt = model(
   },
   64,
 );
+Object.assign(PROP_M.packageBelt, { dk: 2.5, vmin: 1.7 }); // (dark brown, as the package itself: 04-props)

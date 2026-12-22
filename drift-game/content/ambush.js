@@ -322,6 +322,7 @@
       busy: "not while they hunt you",
       room: [0.9, 15.9, 7.1, 31], // x0, y0, x1, y1
       near: [6.4, 20.5, 1.5], // you come in: Oru speaks
+      dark: 0.8, // how much deeper the shadows are in there, round that one lamp (AMB)
       warnAt: 4, // so many of them down, and Oru speaks over the speaker
       warn: "Whoever you are. There are people back here who never held a gun. Please.",
       count: ["Nobody", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Too many"],
@@ -339,7 +340,7 @@
     launch: {
       door: [3, 31], // the hatch at the end of the hold
       inside: [1.9, 32.2, 7, 35], // x0, y0, x1, y1 of her cabin
-      strap: { x: 2.95, y: 34.72, z: 0.19, n: "The bench", a: "strap the package down" },
+      strap: { x: 2.95, y: 34.72, z: 0.19, n: "The bench", a: "Strap the package down" },
       seat: { x: 5.5, y: 33.5, n: "The launch's stick", a: "sit down", wait: "strap the package down first" },
       fight: "launch-home",
       // where she hangs: in a slot at the foot of their bridge tower, looking out over the deck to the bow; `at`, `yaw`: their ship out here
@@ -349,16 +350,17 @@
       clamps: "Let go of the clamps",
       // their lamps go out ahead of you, row after row: seconds after you are loose
       rows: [
-        [3.4, 0],
-        [4.9, 1],
-        [6.4, 2],
-        [7.9, 3],
-        [9.6, "eye"],
-        [9.9, "ports"],
+        [2.4, 0],
+        [3.5, 1],
+        [4.6, 2],
+        [5.7, 3],
+        [6.9, "eye"],
+        [7.1, "ports"],
       ],
       top: 8, // how fast she goes, in cells a second (your runner does 34)
-      clear: 84, // this far from the slot you are past their bow, among what is left of the battle
-      found: 178, // and this far the patrol's light finds you
+      slow: [2, 9], // at first only this fast; after so many seconds she has come up to that
+      clear: 48, // this far from the slot you are past their bow, among what is left of the battle
+      found: 146, // and this far the patrol's light finds you
       patrol: {
         name: "Patrol",
         call: "Unmarked launch. Cut your drive and say who you are.",
@@ -602,7 +604,7 @@
         ["bedroll", 5.6, 29.6, 0.5],
         ["hatchWheel", 3.5, 30.93, Math.PI],
         // the launch: one stick, one bench, straps, a net of odds and ends
-        ["flightdash", 6.72, 33.5, Math.PI],
+        ["launchdash", 6.62, 33.5, 0],
         ["pilotseat", 5.75, 33.5, 0],
         ["launchBench", 3.6, 34.8, -Math.PI / 2],
         ["packageBelt", 2.95, 34.72, -Math.PI / 2, 0.19], // (out of sight until you have strapped it down)
@@ -650,20 +652,20 @@
     spawn: [4.5, 1.8, Math.PI / 2],
     // a raider's deck: rust and red lamplight in the haze, plate and grating underfoot (no shop or garden floor)
     acoustics: { ...T.acoustics, zones: T.acoustics.zones.filter(z => !["shop", "garden"].includes(z.name)) },
-    propScale: { ...T.propScale, flightdash: 0.62, pilotseat: 0.52 },
+    propScale: { ...T.propScale, pilotseat: 0.52 },
     lamps: T.lamps
       .filter(l => !(l.x < 7.2 && l.y > 15.8))
       .map(l => ({ ...l, i: Math.min(1, l.i * 1.15), c: l.i > 0.7 ? RUST : l.c }))
       .concat([
-        { x: 2.35, y: 20.5, r: 4.6, i: 1.05, c: [255, 176, 92], hang: true, cone: false }, // the one warm lamp, on its drum
-        { x: 3.5, y: 29.6, r: 2.6, i: 0.35, c: [255, 120, 60] }, // a red-brown rest of light by the hatch
+        { x: 2.35, y: 20.5, r: 5.2, i: 1.25, c: [255, 172, 88], z: 0.57, hang: true, cone: false }, // the one warm lamp, on its drum
+        { x: 3.7, y: 29.4, r: 3.6, i: 0.75, c: [255, 150, 84] }, // a rest of light by the hatch
         { x: 3.2, y: 33.9, r: 2.2, i: 0.55, c: [255, 170, 90], fl: "launch" }, // the launch: its cabin lamp,
         { x: 6.3, y: 33.5, r: 1.8, i: 0.6, c: [255, 190, 120], hang: true, cone: false, fl: "launch" }, // its one screen
         { x: 5.9, y: 33.5, r: 3.6, i: 0.95, c: [205, 220, 255], hang: true, cone: false, fl: "launchglass" }, // and what falls in through the glass
         // the package's own small light, when it blinks: on its case in the hold, on the bench, and on the console in front of you
-        { x: 3.02, y: 18.78, r: 1.7, i: 0.9, c: [120, 255, 225], hang: true, cone: false, fl: "boxlight" },
-        { x: 2.95, y: 34.4, r: 1.6, i: 0.9, c: [120, 255, 225], hang: true, cone: false, fl: "boxlight" },
-        { x: 6.35, y: 33.75, r: 1.3, i: 0.55, c: [120, 255, 225], hang: true, cone: false, fl: "boxlight" },
+        { x: 3.02, y: 18.78, r: 1.7, i: 0.9, c: [120, 255, 225], z: 0.3, hang: true, cone: false, fl: "boxlight" },
+        { x: 2.95, y: 34.5, r: 1.6, i: 0.9, c: [120, 255, 225], z: 0.3, hang: true, cone: false, fl: "boxlight" },
+        { x: 6.35, y: 33.75, r: 1.3, i: 0.55, c: [120, 255, 225], z: 0.36, hang: true, cone: false, fl: "boxlight" },
       ]),
     air: { fog: 0.13, dens: 0.09, fc: [40, 20, 18], hi: 0.5, lc: RUST },
     warm: 0.75,
