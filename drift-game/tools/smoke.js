@@ -5787,6 +5787,7 @@ hide people
           dark = way !== "dark",
           still = {},
           held = null,
+          hurt = false,
           left = 0,
           stowed = new Set(),
           down = false,
@@ -5828,13 +5829,17 @@ hide people
               live()
                 .sort((a, b) => dist(a) - dist(b))
                 .find(q => los(P.x, P.y, q.x, q.y));
-            if (!e || P.rel > 0 || S.mag < 1) return void ((keys.KeyR = S.mag < 1), walk(21.75, 6.3));
+            hurt = S.hp < (hurt ? 75 : 50); // hit twice: down behind the plate until you have your breath back
+            if (hurt || !e || P.rel > 0 || S.mag < 1) {
+              keys.KeyR = S.mag < 1;
+              if (!hurt || !e || dist(e) > 1.5) return void (hurt ? walk(...nook) : walk(21.75, 6.3));
+            }
             P.crT = false;
             const z = riseAt(P.x, P.y) + EYE - 0.2 * P.cr - riseAt(e.x, e.y) - 0.5,
               a = angDiff(P.a, Math.atan2(e.y - P.y, e.x - P.x));
             P.a += a * 0.3;
             P.pitch += ((-z / dist(e)) * (FV / RS) - P.pitch) * 0.3;
-            if (Math.abs(a) < 0.04) ((keys.KeyJ = (TIME * 4) % 1 < 0.5), renderWalk());
+            if (Math.abs(a) < 0.04) ((keys.KeyJ = (TIME * 4) % 1 < 0.5), P.cd <= 0 && renderWalk());
             return;
           }
           if (!dark) return void (walk(22, 6.1) && (use("Breaker board"), (dark = true)));
