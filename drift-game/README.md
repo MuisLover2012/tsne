@@ -1170,6 +1170,8 @@ you, more so if they were close.
 | 17u-fly | how your runner flies in a fight: the view and the nose (`steerShip`), moving (`moveShip`), lock on and targets (`toggleFocus`, `nextTarget`), the roll (`dodgeShip`), cannon and breaker (`shipGuns`, `breakerTick`), the chase view (`chaseView`), `FLY` |
 | 17v-wing | how enemy ships fly: distance, circling, rolls (`cutterTick`, `wingWish`, `wingRoll`), `WING` |
 | 17w-impact | hits both ways: `slugHitsCutter`, `hurtCutter`, `slugHitsYou`, `shipHit`, the freeze (`hitHold`), tumbling (`knockShip`), warnings (`threatTick`), the plates under your ship (`platesDraw`), `IMPACT` |
+| 17x-hulldeck | the open deck of a ship out in space, as a level (`hull` in `their-deck`): its weak pull, the sky from the hull's own place (`hullSky`), the space camera shared with the walking view (`deckDraw`), your breath, and light that comes and goes on all that stands there (`hullLight`: a flash from afar, a glow, a beam) |
+| 17y-skyfight | the battle over that deck, numbers in `content/space/deck-battle.js`: its stages (`skyFight`), a run of fire over the plates (`deckStrafe`), a ship that comes down (`deckCrash`), the big ship's guns, ships on their ways, rounds, fire and pieces, its drawing (`skyFightDraw`, `skyFightGlow`) and its sounds |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 04l-berthfour | berth four on foot (`content/levels/berth-four.js`; loads after 18-save): what is painted on its great door, west wall and keeper's cabin (`b4DoorAt`, `b4WestAt`, `b4CabinAt`, used by 17q), the hatch to it on the docks (`WTEX.b4a`, `b4Sign`), its fittings (`PROP_M`), and the lamps that wake rib by rib the first time you step in (`fl: "b4wake"`, `berthWake`, `B4`). Try it: `index.html#ambush=berth` |
@@ -1566,6 +1568,28 @@ fuel; the man says cargo) and asks what you take: both, only the man, or only th
 that ending's three lines come and go, "To be continued", and you are by their airlock, free to walk. A room can have its own light
 in a level with `tints: [{ r: [x0, y0, x1, y1], warm, hue }]` (`levelWash`, 13-walkview), which is how the hold turns from alarm red to
 lamplight as you step in.
+
+## The battle over their deck (`js/17y-skyfight.js`, numbers in `content/space/deck-battle.js`)
+
+While you walk over the raiders' big ship, a patrol of the Concord's comes for it. Whoever runs the crossing calls:
+
+- **`skyFight(stage)`**: `"far"` glints and thin streaks far ahead, over the containers on the left; `"lamps"` a row of five patrol boats rises
+  behind the containers on the north side in 5 s, and from the second second on three searchlights feel about on the plates round you; nobody
+  fires yet; `"near"` the row fires a volley at the tower over your head and breaks up over the deck, the big ship's six guns wake after 1.6 s,
+  the two raiders parked before the tower lift at 2.6 and 4.4 s, and a ship crosses low over you every two or three seconds; `"after"` it draws
+  off beyond the tower; `""` nothing. Only what `deckStrafe` and `deckCrash` do can hurt you. A level made again, or a checkpoint, clears it:
+  call it again.
+- **`deckStrafe({ a, b, w, warn, climb })`**: a patrol boat's run from `a` to `b`, `w` cells wide. For `warn` seconds two rows of cold light race
+  along the edges of its strip, then the rounds walk along it at 27 cells a second. What stands higher than the boat's line of fire shelters
+  you. `climb`: how steeply it pulls up after it (before the tower).
+- **`deckCrash({ at, rest, turn or fa, done })`**: a burning patrol boat comes down from the north-west (3.1 s), meets the deck `at`, slides
+  to `rest` (2.9 s) and takes along whoever stands in its way; its searchlight runs ahead over that way while it falls, so you can be out of
+  it. There it lies: solid, for the guards' ways too. `done`: at once.
+
+It is all drawn with the deck's own depths, so ships pass behind containers and the tower. Its light is real: every gun's flash, searchlight and
+fire brightens the plates, the containers, the people and your gun from its side (`hullLight` in 17x, about 0.6 ms). There is no air: the
+sounds are what comes up through your soles, and smoke does not rise, it spreads. Its luck is its own (`skyLuck`): the same battle
+every time it starts, and none of the game's own random numbers used up.
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
 - One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves

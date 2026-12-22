@@ -18,15 +18,13 @@ const HD = {
   on: null, // the level's `hull`, while you are on it
   br: 0, // breaths since you came out
   halos: [],
-  flash: 0, // how bright the sky flashes now (a gun, a hit, a ship going up), and where it comes from
-  from: [0, 0, 1],
 };
 on("built", c => {
   HD.on = LEVEL.hull || null;
   c.sky = HD.on ? OUTB : null;
   dropMods("hull");
-  HD.flash = 0;
   if (!HD.on) return;
+  if (!OVERLIT[0]) overlitFill();
   const [g, v] = HD.on.pull;
   addMod("hull", "grav", { mul: g / MOVE.grav });
   addMod("hull", "jumpV", { mul: v / MOVE.jumpV });
@@ -84,6 +82,144 @@ function hullRoof() {
 on("tick", d => {
   if (!HD.on) return;
   hullRoof();
-  HD.flash = Math.max(0, HD.flash - d.dt * 4);
   HD.br += (d.dt / HULL.breath) * (P.run ? 1.7 : 1) * (HOSTILE ? 1.35 : 1);
 });
+// ---- light out there that comes and goes: a gun's flash, a searchlight, a fire on the plates ----
+// a surface under more light than its colour has shades for (dark plates in a searchlight): for each of the 16 flat colours and the
+// skin tones, OVERS steps up from its full light, each the nearest shade the palette has of any colour; under warm light, then under cold
+const OVERS = 28,
+  OVERC = 16 + FLESH.rgb.length,
+  OVERLIT = new Uint16Array(OVERC * OVERS * 2),
+  OVERAT = new Uint16Array(XN), // where a shade's colour starts in it
+  OVERLI = new Uint8Array(XN).fill(255); // and which of the colour's shades it is (255: it takes no light)
+function overlitFill() {
+  for (let v = 16; v < XN; v++)
+    if (v < XE || v >= XS) {
+      const own = v - (v < XE ? 16 : XS);
+      OVERAT[v] = (((own / NL) | 0) + (v < XE ? 0 : 16)) * OVERS;
+      OVERLI[v] = own % NL;
+    }
+  for (let j = 0; j < OVERLIT.length; j++) {
+    const c = ((j / OVERS) | 0) % OVERC,
+      own = (c < 16 ? 16 + c * NL : XS + (c - 16) * NL) * 3,
+      up = 1 + ((j % OVERS) + 1) * 0.09,
+      L = (XRGB[own] * 0.3 + XRGB[own + 1] * 0.55 + XRGB[own + 2] * 0.15) * up + 2,
+      [r, g, b] = (j < OVERC * OVERS ? [1.24, 0.98, 0.72] : [0.8, 1, 1.24]).map(
+        (k, i) => XRGB[own + i] * up * 0.45 + L * k * 0.55,
+      );
+    let best = 1e9;
+    for (let v = 16; v < XE; v++) {
+      const d = (XRGB[v * 3] - r) ** 2 * 0.8 + (XRGB[v * 3 + 1] - g) ** 2 + (XRGB[v * 3 + 2] - b) ** 2 * 0.6;
+      if (d < best) ((best = d), (OVERLIT[j] = v));
+    }
+  }
+}
+// every pixel that stands there is lifted out of the dark by how it faces the light: which way it faces is read from the depths beside it
+// (one over the depth is a plane across the picture). Worked out for every 2 x 2 pixels. lights: { from: [x, y, z] towards it, k: shades }
+// far off; { at, r, k } a glow r cells round; { spot: from where, to, wide: half its angle, k } a beam. cold: its light is
+// blue-white (a beam's always), else that of a fire
+function hullLight(lights) {
+  if (!lights.length) return;
+  const fx = W / 2 / Math.hypot(PX, PY),
+    ez = CHt + PF,
+    Q = HULLQ,
+    n = Math.min(lights.length, 12) * 12,
+    ahead = (v, j) => ((Q[j] = -DY * v[0] + DX * v[1]), (Q[j + 1] = v[2]), (Q[j + 2] = DX * v[0] + DY * v[1])); // right, up, ahead of your eye
+  let far = 0, // the lights far off come first
+    plate = 0, // what they give the deck, which faces up all over
+    plateCold = 0;
+  for (const back of [false, true])
+    for (const l of lights) {
+      if (!l.from !== back || far >= n) continue;
+      const j = far;
+      Q[j] = l.k;
+      Q[j + 1] = l.cold || l.spot ? 1 : 0;
+      Q[j + 5] = 0;
+      far += 12;
+      if (l.from) {
+        ahead(l.from, j + 2);
+        const q = l.k * (Q[j + 3] > 0 ? 0.22 + 0.78 * Q[j + 3] : 0.1);
+        plate += q;
+        plateCold += q * Q[j + 1];
+        continue;
+      }
+      const p = l.at || l.spot;
+      ahead([p[0] - CX, p[1] - CY, p[2] - ez], j + 2);
+      Q[j + 5] = l.r || 0;
+      if (l.at) continue;
+      ahead(norm3([l.to[0] - p[0], l.to[1] - p[1], l.to[2] - p[2]]), j + 6);
+      Q[j + 9] = Math.cos(l.wide);
+      Q[j + 10] = 1 / (Math.cos(l.wide * 0.84) - Q[j + 9]);
+    }
+  far = lights.reduce((m, l) => m + (l.from ? 12 : 0), 0);
+  for (let y = 0; y < H - 1; y += 2) {
+    const sy = (HZ - y) / FV,
+      deck = sy < 0 ? -sy / (ez - HD.on.deck) : 0;
+    for (let x = 0; x < W - 1; x += 2) {
+      const i = y * W + x,
+        sx = (x - W / 2) / fx;
+      let z = ZBUF[i],
+        A = 0,
+        B = 1,
+        C = 0, // which way it faces: right, up, ahead
+        s = 0,
+        cold = 0;
+      if (z > 0) {
+        const zx = ZBUF[i + 2],
+          zy = y + 2 < H ? ZBUF[i + 2 * W] : 0,
+          gx = Math.abs(zx - z) < z * 0.12 ? (zx - z) / 2 : x > 1 ? (z - ZBUF[i - 2]) / 2 : 0,
+          gy = Math.abs(zy - z) < z * 0.12 ? (zy - z) / 2 : y > 1 ? (z - ZBUF[i - 2 * W]) / 2 : 0;
+        A = gx * fx;
+        B = -gy * FV;
+        C = z - A * sx - B * sy;
+        const m = -1 / Math.sqrt(A * A + B * B + C * C + 1e-12);
+        A *= m;
+        B *= m;
+        C *= m;
+        for (let j = 0; j < far; j += 12) {
+          const f = A * Q[j + 2] + B * Q[j + 3] + C * Q[j + 4],
+            q = Q[j] * (f > 0 ? 0.22 + 0.78 * f : 0.1);
+          s += q;
+          cold += q * Q[j + 1];
+        }
+      } else if (deck > 0 && COVER[i]) {
+        z = deck; // the deck itself: it keeps no depth
+        s = plate;
+        cold = plateCold;
+      } else continue;
+      const t = 1 / z;
+      for (let j = far; j < n; j += 12) {
+        const vx = Q[j + 2] - sx * t,
+          vy = Q[j + 3] - sy * t,
+          vz = Q[j + 4] - t,
+          d2 = vx * vx + vy * vy + vz * vz,
+          r = Q[j + 5];
+        if (r > 0 && d2 > r * r) continue;
+        const d = Math.sqrt(d2) + 0.01,
+          f = (A * vx + B * vy + C * vz) / d;
+        let q = Q[j];
+        if (r > 0) {
+          const u = 1 - d / r;
+          q *= u * (0.4 + 0.6 * u) * (f > 0 ? 0.35 + 0.65 * f : 0.15);
+        } else {
+          const w = -(vx * Q[j + 6] + vy * Q[j + 7] + vz * Q[j + 8]) / d - Q[j + 9];
+          if (w <= 0) continue;
+          q *= Math.min(1, w * Q[j + 10]) * (f > 0 ? 0.3 + 0.7 * f : 0.08);
+        }
+        s += q;
+        cold += q * Q[j + 1];
+      }
+      if (s < 0.06) continue;
+      const over = cold > s / 2 ? OVERC * OVERS - 1 : -1;
+      for (let q = 0; q < 4; q++) {
+        const o = i + (q & 1) + (q >> 1) * W,
+          v = FB[o],
+          li = OVERLI[v];
+        if (li === 255) continue;
+        const by = (s * 8 + BAY[(((y & 2) + (q >> 1)) << 2) | ((x & 2) + (q & 1))]) | 0;
+        FB[o] = li >= by ? v - by : OVERLIT[over + OVERAT[v] + Math.min(OVERS, by - li)];
+      }
+    }
+  }
+}
+const HULLQ = new Float32Array(144); // its lights, twelve numbers each: how strong, cold, where (or which way), how far, a beam's way and edge

@@ -1,25 +1,1076 @@
 // ===== a battle in the sky over the deck you walk on (levels with `hull`, 17x): the Concord's patrol comes for the big ship =====
 // The flow of the crossing (18ze) says what stage it is in and where a run of fire or a ship comes down; this file flies it, draws it
 // and makes its light and its noise. Everything here is in the level's own cells (x east, y south, z up), drawn by the space drawers
-// through deckDraw (17x). Numbers, ships and paths: content/space/deck-battle.js.
+// through deckDraw (17x). Numbers, ships and paths: content/space/deck-battle.js. Close by a ship is painted plate by plate as the
+// yard is (13v), far off it is plain boxes (17a), farther still a light.
 const SKYF = {
   stage: "", // "" none; "far" flashes among the stars; "lamps" their patrol is close, its lights in a row; "near" over your head; "after" it moves off
   t: 0, // seconds into the stage
+  luck: 7, // its own seeded chance, so a battle is the same battle every time
+  kit: {}, // the ships' looks at this scale, by name
+  ships: [], // in the air now: { k, at(t), t, end, tail: who it is after, ... }
+  line: [], // the patrol's row of lights
+  guns: [], // the big ship's own
+  flak: [], // and its small ones
+  parked: [], // raiders still standing on the deck
+  bolts: [], // rounds on their way
+  puffs: [], // fire, smoke and flashes
+  bits: [], // pieces falling
+  marks: [], // where rounds hit the plates
+  flashes: [], // what lights the deck for a moment
+  runs: [], // runs of fire over the deck
+  at: [0, 0], // what the row's beams feel about: where you stand, a moment late
+  crash: null, // the ship that comes down, and what is left of it
+  next: { pass: 0, gun: 0, boom: 0, glim: 0, hit: 0 },
+  last: -1, // the pass flown last
 };
+const SKYG = { soft: 2, smoke: false }, // a glow and a cloud, as fxBlob wants them
+  SKYS = { soft: 1.6, smoke: true };
+// the next number of the battle's own luck, 0 to 1
+const skyLuck = (a = 0, b = 1) => a + ((SKYF.luck = (SKYF.luck * 16807) % 2147483647) / 2147483647) * (b - a);
+const skyUp = p => [p[0], p[1], p[2]];
+// how far a place is from your eyes
+const skyOff = p => Math.hypot(p[0] - P.x, p[1] - P.y, p[2] - DECK_BATTLE.deck - 0.6);
+
+// ---- what it does ----
 // what the battle does from now on (a stage's name, "" for nothing)
 function skyFight(stage) {
+  const D = DECK_BATTLE,
+    was = SKYF.stage;
   SKYF.stage = stage;
   SKYF.t = 0;
+  if (!stage || !SKYF.guns.length) skyClear();
+  if (stage === "lamps") {
+    SKYF.line = Array.from({ length: D.line.n }, (_, i) => ({ i, t: (i + 1 - D.line.n) * D.line.wait }));
+    SKYF.at = [P.x, P.y];
+  }
+  if (stage !== "near") return;
+  SKYF.next = { pass: D.passes.first, gun: D.guns.wake, boom: 4.5, glim: 0.4, hit: 0.1 };
+  // the row breaks and comes over the deck, the nearest first
+  SKYF.line.forEach((l, i) => {
+    const p = lineAt(l),
+      way = [p, [p[0] + 6, p[1] + 26, p[2] + 2], [p[0] + 20, 34, 15 + (i % 2) * 7], [p[0] + 46, 120, 44], [p[0] + 80, 260, 120]];
+    if (was === "lamps") skySend("patrol", way, 4.6 + i * 0.35, { wait: i * 0.45, ease: 1.7 });
+  });
+  SKYF.line = [];
+  for (const d of D.dogs) for (const [i, k] of d.of.entries()) skyDog(d, k, i);
 }
+// nothing in the air, nothing on the deck but the guns and the raiders that stand there
+function skyClear() {
+  const D = DECK_BATTLE;
+  crashUndo();
+  for (const k of ["ships", "line", "bolts", "puffs", "bits", "marks", "flashes", "runs"]) SKYF[k] = [];
+  SKYF.luck = 7;
+  SKYF.last = -1;
+  SKYF.guns = D.guns.at.map(([x, y, z], i) => ({
+    p: [x, y, z],
+    yaw: x > 105 ? PI : y < 30 ? -PI / 2 : PI / 2,
+    up: 0,
+    kick: [0, 0],
+    shot: -1,
+    aim: null,
+    i,
+  }));
+  SKYF.flak = D.flak.at.map((p, i) => ({ p, on: 0, wait: 0.6 + i * 0.35, next: 0, of: null }));
+  SKYF.parked = D.parked.map(p => ({ ...p, B: basis3((p.fa * PI) / 180, 0), p: [...p.at, D.deck + D.stand] }));
+  for (const g of SKYF.guns) bigGunTick(g, 0); // (a frame may be drawn before the first of them)
+}
+// a place on a smooth way through points P, u from 0 to 1
+function skyWay(P, u) {
+  const n = P.length - 1,
+    s = clamp(u, 0, 1) * n,
+    i = Math.min(n - 1, s | 0),
+    t = s - i,
+    a = P[Math.max(0, i - 1)],
+    b = P[i],
+    c = P[i + 1],
+    d = P[Math.min(n, i + 2)],
+    v = [0, 0, 0];
+  for (let k = 0; k < 3; k++)
+    v[k] =
+      0.5 *
+      (2 * b[k] +
+        (c[k] - a[k]) * t +
+        (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t +
+        (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
+  return v;
+}
+// send a ship along a way of points in `time` seconds: o.wait before it sets out, o.ease: over 1 it starts slowly, o.tail: who it is after
+function skySend(k, way, time, o = {}) {
+  const s = { k, t: -(o.wait || 0), end: time, ease: o.ease || 1, fire: skyLuck(0.3, 0.9), ...o };
+  s.at = t => skyWay(way, (Math.max(0, t) / time) ** s.ease);
+  SKYF.ships.push(s);
+  return s;
+}
+// one of a pair that fights up there all the time: the first on a winding way round its place, the second on its tail
+function skyDog(d, k, i) {
+  const lag = i * DECK_BATTLE.tail,
+    s = { k, t: skyLuck(0, 40), end: Infinity, fire: skyLuck(0.3, 1.5), dog: d, lag, back: 0, gone: 0 };
+  s.at = t => {
+    const a = (t - lag) * d.w,
+      k = 1 + 2.6 * s.back * s.back + (SKYF.stage === "after" ? SKYF.t * 0.16 : 0),
+      off = SKYF.stage === "after" ? SKYF.t * 26 : 0;
+    return [
+      d.at[0] + off + d.r[0] * k * Math.sin(a + d.ph) + i * 4,
+      d.at[1] + d.r[1] * k * Math.sin(a * (d.flat ? 0.93 : 1.37) + d.ph * 2),
+      d.at[2] * k + off * 0.25 + d.r[2] * Math.sin(a * 0.83 + d.ph * 1.7) + i * 3,
+    ];
+  };
+  if (i) {
+    s.tail = SKYF.ships[SKYF.ships.length - 1];
+    s.t = s.tail.t;
+  }
+  SKYF.ships.push(s);
+}
+// where a ship is and how it sits, leaning into its turns; kept on it: p, v, B
+function skyPose(s) {
+  const h = 0.06,
+    a = s.at(s.t - h),
+    b = s.at(s.t + h),
+    c = s.at(s.t + 3 * h);
+  s.p = s.at(s.t);
+  s.v = [0, 1, 2].map(i => (b[i] - a[i]) / (2 * h));
+  const yaw = Math.atan2(b[1] - a[1], b[0] - a[0]),
+    turn = angDiff(yaw, Math.atan2(c[1] - b[1], c[0] - b[0])) / (2 * h),
+    flat = Math.hypot(s.v[0], s.v[1]);
+  if (flat < 2 && Math.abs(s.v[2]) < 6) return void (s.B = s.B || basis3(yaw, 0)); // (hardly moving: it keeps its nose where it was)
+  const lean = clamp(-turn * 0.85, -1.25, 1.25);
+  s.roll = s.roll == null ? lean : s.roll + (lean - s.roll) * 0.12;
+  s.B = basis3(yaw, Math.atan2(s.v[2], flat) * (s.nose ?? 1), s.roll + (s.spin || 0));
+}
+// each frame of it
+function skyTick(dt) {
+  const D = DECK_BATTLE,
+    N = SKYF.next,
+    near = SKYF.stage === "near";
+  SKYF.t += dt;
+  for (const l of SKYF.line) l.t += dt;
+  SKYF.at = SKYF.at.map((v, i) => v + ((i ? P.y : P.x) - v) * Math.min(1, dt * 0.8));
+  for (const s of SKYF.ships) skyShipTick(s, dt);
+  SKYF.ships = SKYF.ships.filter(s => s.t < s.end);
+  for (const g of SKYF.guns) bigGunTick(g, dt);
+  if (near) {
+    if ((N.pass -= dt) <= 0) skyPass();
+    if ((N.gun -= dt) <= 0) bigGunPair();
+    if ((N.boom -= dt) <= 0) skyLoss();
+    if ((N.glim -= dt) <= 0) skyGlim();
+    if ((N.hit -= dt) <= 0) towerHit();
+    for (const f of SKYF.flak) flakGunTick(f, dt);
+    for (const p of SKYF.parked) if (!p.gone && SKYF.t > p.go) raiderUp(p);
+  }
+  for (const r of SKYF.runs) strafeTick(r, dt);
+  SKYF.runs = SKYF.runs.filter(r => r.t < r.end);
+  if (SKYF.crash) crashTick(SKYF.crash, dt);
+  boltTick(dt);
+  bitTick(dt);
+  for (const p of SKYF.puffs) {
+    p.age += dt;
+    for (let i = 0; i < 3; i++) p.p[i] += p.v[i] * dt;
+    const slow = 1 - Math.min(1, p.drag * dt);
+    for (let i = 0; i < 3; i++) p.v[i] *= slow;
+    if (p.p[2] < D.deck + 0.2) p.p[2] = D.deck + 0.2;
+  }
+  SKYF.puffs = SKYF.puffs.filter(p => p.age < p.life);
+  for (const f of SKYF.flashes) f.t += dt;
+  SKYF.flashes = SKYF.flashes.filter(f => f.t < f.life);
+  for (const m of SKYF.marks) m.t += dt;
+}
+on("built", () => {
+  SKYF.kit = {};
+  SKYF.crash = null;
+  SKYF.stage = "";
+  if (HD.on) skyClear();
+});
+on("reset", () => HD.on && skyFight(""));
+on("tick", d => HD.on && skyTick(d.dt));
+
+// ---- ships ----
+// one ship's frame: where it is, its fire at the one it is after, the hum of it close over you
+function skyShipTick(s, dt) {
+  s.t += dt;
+  if (s.t < 0) return;
+  if (s.gone > 0) {
+    if ((s.gone -= dt) <= 0) s.back = 1; // (back from far off, in the place of the one that was lost)
+    return;
+  }
+  if (s.back > 0) s.back = Math.max(0, s.back - dt / 4);
+  skyPose(s);
+  const T = DECK_BATTLE.trail;
+  s.trail = s.trail || [];
+  if ((s.mark = (s.mark || 0) - dt) <= 0) {
+    s.mark = T.every;
+    s.trail.unshift(skyUp(s.p));
+    if (s.trail.length > T.n) s.trail.pop();
+  }
+  const off = skyOff(s.p);
+  if (off < 34 && !s.heard) {
+    s.heard = true;
+    sfx("hullpass", clamp(1.15 - off / 40, 0.3, 1));
+  } else if (off > 70) s.heard = false; // (it comes round again)
+  if (off < 15) P.shake = Math.max(P.shake, 0.1 * (1 - off / 18));
+  if (s.burn)
+    for (let i = 0; i < 2; i++)
+      skyPuff(
+        "fire",
+        s.p,
+        s.v.map(v => v * 0.35),
+        1.6,
+        3.4,
+        0.5,
+      );
+  if (!s.tail || !s.tail.p || s.tail.gone > 0 || (s.fire -= dt) > 0) return;
+  const B = DECK_BATTLE.burst;
+  s.shots = (s.shots || 0) + 1;
+  s.fire = s.shots % B.n ? B.gap : skyLuck(...B.every);
+  const K = DECK_BATTLE.bolt[s.k.startsWith("raider") ? "raider" : "patrol"],
+    nose = toWorld(s.p, s.B, [10, 0, -1]),
+    d = Math.hypot(...s.tail.p.map((v, i) => v - nose[i])),
+    lead = s.tail.p.map((v, i) => v + (s.tail.v[i] * d) / K.speed + skyLuck(-2.2, 2.2));
+  skyBolt(nose, lead, K, d / K.speed + (skyLuck() < 0.3 ? 0 : 0.7), skyLuck() < 0.3 ? 0.8 : 0);
+}
+// the next one that comes over you, and whoever is on its tail
+function skyPass() {
+  const Q = DECK_BATTLE.passes,
+    n = Q.list.length,
+    i = (SKYF.last + 1 + ((skyLuck() * (n - 1)) | 0)) % n,
+    q = Q.list[i],
+    flip = skyLuck() < 0.5 ? -1 : 1,
+    way = q.path.map(([x, y, z]) => (q.you ? [P.x + x, P.y + y * flip, z] : [x, flip < 0 ? 61 - y : y, z])),
+    s = skySend(q.ship, way, q.time);
+  SKYF.last = i;
+  SKYF.next.pass = skyLuck(...Q.gap);
+  if (q.after) skySend(q.after, way.map(([x, y, z]) => [x + 3, y + 5, z + 4]), q.time, { wait: 0.62, tail: s }); // prettier-ignore
+}
+// one of those above is lost: it goes up, and another comes in its place from far off
+function skyLoss() {
+  const up = SKYF.ships.filter(s => s.dog && !s.tail && !(s.gone > 0) && s.p);
+  SKYF.next.boom = skyLuck(6, 11);
+  if (!up.length) return;
+  const s = up[(skyLuck() * up.length) | 0];
+  skyBoom(s.p, 9, s.v);
+  s.gone = 4;
+  s.trail = [];
+}
+// the patrol fires at the tower, over your head: as they open fire all of the row at once, later a round now and then
+function towerHit() {
+  const H = DECK_BATTLE.hits,
+    K = DECK_BATTLE.bolt.patrol,
+    p = [H.x, skyLuck(...H.y), skyLuck(...H.z)],
+    row = SKYF.t < H.volley.for && SKYF.ships.filter(s => s.k === "patrol" && s.p && !s.dog),
+    from =
+      row && row.length
+        ? row[(skyLuck() * row.length) | 0].p
+        : [p[0] - skyLuck(30, 60), p[1] + skyLuck(-40, 40), p[2] + skyLuck(6, 26)],
+    size = skyLuck(...H.size),
+    off = Math.hypot(...p.map((v, i) => v - from[i])),
+    gap = 0.07;
+  SKYF.next.hit = skyLuck(...(SKYF.t < H.volley.for ? H.volley.every : H.every));
+  for (let n = 0; n < H.burst; n++) {
+    const q = [H.x, p[1] + skyLuck(-1.8, 1.8) * n, p[2] + skyLuck(-1.4, 1.4) * n],
+      a = from.map((v, i) => v - ((p[i] - v) / off) * K.speed * gap * n);
+    skyBolt(a, q, K, off / K.speed + gap * n, () => towerBurst(q, n ? size * 0.55 : size));
+  }
+}
+// a round bursts on the tower's face, and a few pieces come off it
+function towerBurst(p, size) {
+  skyPuff("cold", p, [-2, 0, 0], size * 0.8, size * 1.5, 0.16);
+  for (let i = 0; i < 6; i++) skyPuff("fire", p, [-skyLuck(1, 6), skyLuck(-4, 4), skyLuck(-3, 4)], size * 0.2, size * 0.7, 0.7);
+  SKYF.flashes.push({ p: [p[0] - 2, p[1], p[2]], k: 1.2 + size * 0.3, t: 0, life: 0.3, r: 9 + size * 4 });
+  if (size < 2.3) return;
+  for (let i = 0; i < 3; i++) skyBit(p, [-skyLuck(3, 9), skyLuck(-4, 4), skyLuck(0, 5)], size * 0.16);
+  sfx("fargone", clamp(1 - skyOff(p) / 130, 0.15, 0.7));
+}
+// something goes up out of sight, low over the edge of the deck
+function skyGlim() {
+  const G = DECK_BATTLE.glim,
+    a = skyLuck(0, 6.28),
+    e = skyLuck(0.05, 0.42),
+    p = [P.x + Math.cos(a) * Math.cos(e) * G.far, P.y + Math.sin(a) * Math.cos(e) * G.far, Math.sin(e) * G.far],
+    size = skyLuck(...G.size);
+  SKYF.next.glim = skyLuck(...G.every);
+  skyPuff("flash", p, [0, 0, 0], size, size * 1.7, 0.4);
+  skyPuff("fire", p, [0, 0, 0], size * 0.5, size, 0.9);
+  SKYF.flashes.push({ p, k: G.k * skyLuck(0.5, 1), t: 0, life: 0.4, cold: skyLuck() < 0.4 });
+}
+// a raider that stood on the deck goes up
+function raiderUp(p) {
+  p.gone = true;
+  skySend(p.ship, p.path.map(skyUp), DECK_BATTLE.lift, { ease: 2.3, nose: 0.6 }).B = p.B;
+  sfx("raiderup", clamp(1.3 - skyOff(p.p) / 70, 0.35, 1));
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * 6.28;
+    skyPuff(
+      "smoke",
+      [p.p[0] + Math.cos(a) * 3, p.p[1] + Math.sin(a) * 3, 1.4],
+      [Math.cos(a) * 11, Math.sin(a) * 11, 0.4],
+      1.2,
+      3.6,
+      1.4,
+    );
+  }
+  SKYF.flashes.push({ p: [p.p[0], p.p[1], 2], k: 1.1, t: 0, life: 1.2 });
+}
+// where a boat of the row is: it rises behind the containers and drifts along the deck
+function lineAt(l) {
+  const L = DECK_BATTLE.line,
+    u = clamp(l.t / L.time, 0, 1),
+    k = u * u * (3 - 2 * u);
+  return [
+    L.x[0] + l.i * L.x[1] + L.drift * Math.max(0, l.t),
+    L.from[0] + (L.to[0] - L.from[0]) * k + Math.sin(l.i * 2.1) * 5,
+    L.from[1] + (L.to[1] - L.from[1]) * k + Math.sin(TIME * 0.5 + l.i * 1.7) * 0.8 + ((l.i * 5) % 3),
+  ];
+}
+// where a beam of the row falls on the deck now
+function beamAt(b) {
+  const L = DECK_BATTLE.line,
+    [x, y] = skyWay(b.way, (Math.max(0, SKYF.t - L.on) / L.loop) % 1);
+  return [SKYF.at[0] + x, SKYF.at[1] + y, DECK_BATTLE.deck];
+}
+
+// ---- the big ship's guns ----
+// two of them take aim and fire: one from each side in turn
+function bigGunPair() {
+  const G = DECK_BATTLE.guns,
+    side = (SKYF.side = 1 - (SKYF.side || 0)),
+    g = SKYF.guns.filter(g => g.i % 2 === 0 || side)[(skyLuck() * (side ? 6 : 3)) | 0] || SKYF.guns[0],
+    up = SKYF.ships.filter(s => s.p && s.p[2] > 24 && !(s.gone > 0)),
+    s = up[(skyLuck() * up.length) | 0];
+  SKYF.next.gun = skyLuck(...G.every);
+  g.aim = s ? s.p.map((v, i) => v + s.v[i] * 0.7) : [g.p[0], 30, 140];
+  g.shot = 0.42;
+}
+// one gun's frame: it rises when the fight comes, turns to where it aims, fires its two barrels one after the other
+function bigGunTick(g, dt) {
+  const G = DECK_BATTLE.guns,
+    on = SKYF.stage === "near" || (SKYF.stage === "after" && SKYF.t < 7);
+  g.up += ((on ? 1 : 0) - g.up) * Math.min(1, (dt * 2.6) / G.wake);
+  for (const i of [0, 1]) g.kick[i] = Math.max(0, g.kick[i] - dt * 2.2);
+  const p = g.p,
+    a = g.aim;
+  if (a) g.yaw += clamp(angDiff(g.yaw, Math.atan2(a[1] - p[1], a[0] - p[0])), -dt * 2.4, dt * 2.4);
+  const up = a ? clamp(Math.atan2(a[2] - p[2], Math.hypot(a[0] - p[0], a[1] - p[1])), 0.25, 1.25) : 0.6;
+  g.pitch = (g.pitch || 0) + (up * g.up - (g.pitch || 0)) * Math.min(1, dt * 5);
+  g.B = basis3(g.yaw, g.pitch);
+  if (g.shot < 0 || !a) return;
+  const was = g.shot;
+  g.shot -= dt;
+  for (const [i, at] of [
+    [0, 0.16],
+    [1, 0],
+  ])
+    if (was > at && g.shot <= at) {
+      const m = toWorld(p, g.B, [15.4, i ? 1.5 : -1.5, 0]),
+        d = Math.hypot(...a.map((v, j) => v - m[j]));
+      g.kick[i] = 1;
+      skyBolt(m, a.map(v => v + skyLuck(-7, 7)), { ...DECK_BATTLE.bolt.guns, speed: G.speed, len: G.len, wide: G.wide }, d / G.speed, skyLuck() < 0.55 ? 2.4 : 0); // prettier-ignore
+      skyPuff("flash", m, [0, 0, 0], 3.4, 5.5, 0.13);
+      for (let k = 0; k < 4; k++)
+        skyPuff(
+          "fire",
+          m,
+          g.B.f.map(v => v * skyLuck(8, 26) + skyLuck(-2, 2)),
+          1,
+          2.6,
+          0.35,
+        );
+      SKYF.flashes.push({ p: m, k: 2.1, t: 0, life: 0.26 });
+      const off = skyOff(m);
+      sfx("deckgun", clamp(1.25 - off / 95, 0.3, 1));
+      P.shake = Math.max(P.shake, 0.09 * clamp(1.3 - off / 60, 0, 1));
+    }
+}
+
+// one of its small guns: it picks a ship, follows it with a line of light for a while, and rests
+function flakGunTick(f, dt) {
+  const F = DECK_BATTLE.flak;
+  if (f.on <= 0) {
+    if ((f.wait -= dt) > 0) return;
+    const up = SKYF.ships.filter(s => s.k === "patrol" && s.p && !(s.gone > 0));
+    f.wait = skyLuck(...F.rest);
+    f.on = skyLuck(...F.hold);
+    f.of = up[(skyLuck() * up.length) | 0] || null;
+    f.wild = [skyLuck(-9, 9), skyLuck(-9, 9), skyLuck(-5, 7)];
+  }
+  f.on -= dt;
+  const s = f.of;
+  if (!s || !s.p || s.gone > 0) return;
+  for (f.next -= dt; f.next <= 0; f.next += 1 / F.rate) {
+    const d = Math.hypot(...s.p.map((v, i) => v - f.p[i])),
+      to = s.p.map((v, i) => v + (s.v[i] * d) / F.bolt.speed + f.wild[i] * clamp(f.on, 0.15, 1) + skyLuck(-1.2, 1.2));
+    skyBolt(f.p, to, F.bolt, d / F.bolt.speed + skyLuck(-0.1, 0.35), skyLuck() < 0.12 ? 2.1 : 0);
+  }
+}
+
+// ---- rounds, fire, pieces ----
+// a round from a to b that lives `life` seconds; boom: how big it bursts at its end (0: not at all)
+function skyBolt(a, b, K, life, boom = 0) {
+  const d = norm3(b.map((v, i) => v - a[i]));
+  SKYF.bolts.push({ p: skyUp(a), d, K, life, boom });
+}
+// move the rounds; whatever bursts, bursts
+function boltTick(dt) {
+  for (const b of SKYF.bolts) {
+    for (let i = 0; i < 3; i++) b.p[i] += b.d[i] * b.K.speed * dt;
+    if ((b.life -= dt) <= 0 && b.boom) b.boom.call ? b.boom() : skyBoom(b.p, b.boom);
+  }
+  SKYF.bolts = SKYF.bolts.filter(b => b.life > 0);
+}
+// a puff of fire, smoke or a flash at p, moving v, growing from r0 to r1 cells in life seconds
+function skyPuff(k, p, v, r0, r1, life) {
+  if (SKYF.puffs.length < 280)
+    SKYF.puffs.push({
+      k,
+      p: skyUp(p),
+      v: skyUp(v),
+      r0,
+      r1,
+      life: life * skyLuck(0.7, 1.3),
+      age: 0,
+      drag: k === "smoke" ? 0.9 : 1.6,
+    });
+}
+// something goes up at p: a flash, fire flung out, smoke that spreads, pieces that fall, light over the deck; size in cells
+function skyBoom(p, size, v = [0, 0, 0]) {
+  const go = v.map(q => q * 0.25),
+    out = k => go.map(q => q + skyLuck(-1, 1) * size * k);
+  skyPuff("flash", p, go, size * 0.9, size * 1.6, 0.16);
+  for (let i = 0; i < 5 + size * 1.6; i++) skyPuff("fire", p, out(1.9), size * 0.14, size * 0.42, 0.8);
+  for (let i = 0; i < Math.min(6, size * 0.7); i++) skyPuff("smoke", p, out(0.8), size * 0.4, size * 1.1, 1 + size * 0.2);
+  if (size > 4) for (let i = 0; i < 7; i++) skyBit(p, out(1.6), size * 0.09);
+  const off = skyOff(p);
+  SKYF.flashes.push({
+    p: skyUp(p),
+    k: clamp(size / 4, 0.4, 1.9) * clamp(1.3 - off / 160, 0.25, 1),
+    t: 0,
+    life: 0.3 + size * 0.02,
+  });
+  if (size > 4) sfx("fargone", clamp(1.2 - off / 130, 0.2, 1));
+}
+// a piece torn off something, falling
+function skyBit(p, v, size) {
+  if (SKYF.bits.length >= DECK_BATTLE.bits) SKYF.bits.shift();
+  SKYF.bits.push({ p: skyUp(p), v: skyUp(v), size, a: skyLuck(0, 6), b: skyLuck(0, 6), w: skyLuck(1, 4), t: 0, hot: 1.6 });
+}
+// pieces fall as slowly as you do, bounce on the deck and lie there
+function bitTick(dt) {
+  const g = stat("grav", MOVE.grav);
+  for (const b of SKYF.bits) {
+    b.t += dt;
+    b.v[2] -= g * dt;
+    for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt;
+    const low = riseAt(b.p[0], b.p[1]) + b.size * 0.4;
+    if (b.p[2] > low || b.v[2] > 0) continue;
+    b.p[2] = low;
+    if (b.v[2] < -2 && skyOff(b.p) < 14) sfx("bitfall", clamp(1 - skyOff(b.p) / 16, 0.2, 1) * 0.7);
+    b.v = [b.v[0] * 0.5, b.v[1] * 0.5, b.v[2] < -0.8 ? -b.v[2] * 0.34 : 0];
+    b.w *= 0.5;
+  }
+  SKYF.bits = SKYF.bits.filter(b => b.t < 40 && b.p[2] > -20);
+}
+
+// ---- a run of fire over the deck ----
 // a run of fire over the deck from a to b ([x, y] each), w cells wide: `warn` seconds of warning on the plates, then the rounds walk along
 // it, and whoever stands in it is hit: { a, b, w, warn }
-function deckStrafe(o) {}
-// a ship of the patrol's comes down: it meets the deck at `at`, slides to `rest` and lies there burning, something to hide behind:
-// { at: [x, y], rest: [x, y], fa }
-function deckCrash(o) {}
+function deckStrafe({ a, b, w, warn, climb = 0 }) {
+  const R = DECK_BATTLE.run,
+    len = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    d = [(b[0] - a[0]) / len, (b[1] - a[1]) / len],
+    lead = warn ?? R.warn,
+    r = { a, d, len, w: w || R.w, warn: lead, t: 0, end: lead + len / R.pace + 1.6, next: 0, hit: new Set() },
+    pace = R.pace * 1.15,
+    way = s => {
+      const past = Math.max(0, s + R.back - len), // since it broke off
+        on = climb ? R.pull * (1 - Math.exp(-past / R.pull)) : past,
+        k = s - past + on;
+      return [
+        a[0] + d[0] * k,
+        a[1] + d[1] * k,
+        R.high + Math.max(0, -s - R.back) * 0.42 + (climb ? climb * (past - on) : past * 0.75),
+      ];
+    };
+  r.ship = { k: "patrol", t: 0, end: r.end + 2.5, at: t => way((t - lead) * pace - R.back), fire: 1 };
+  SKYF.ships.push(r.ship);
+  SKYF.runs.push(r);
+}
+// is something that stands on the deck between a place and the boat that comes from behind the run
+function strafeShelter(r, x, y) {
+  const R = DECK_BATTLE.run,
+    slope = R.high / R.back;
+  for (let s = 0.4; s < 14; s += 0.3)
+    if (riseAt(x - r.d[0] * s, y - r.d[1] * s) - DECK_BATTLE.deck > 0.7 + s * slope) return true;
+  return false;
+}
+// one frame of a run: its rounds walk along the strip
+function strafeTick(r, dt) {
+  const R = DECK_BATTLE.run;
+  r.t += dt;
+  const front = (r.t - r.warn) * R.pace;
+  if (front < 0 || front > r.len) return;
+  const at = (s, o) => [r.a[0] + r.d[0] * s - r.d[1] * o, r.a[1] + r.d[1] * s + r.d[0] * o];
+  while ((r.next -= dt) <= 0) {
+    r.next += R.every;
+    const [x, y] = at(front + skyLuck(-0.7, 0.7), skyLuck(-0.42, 0.42) * r.w),
+      z = riseAt(x, y),
+      from = [x - r.d[0] * R.back, y - r.d[1] * R.back, z + R.high],
+      in_ = !solid(x, y);
+    skyBolt(
+      from.map((v, i) => v + ([x, y, z][i] - v) * 0.45),
+      [x, y, z],
+      { ...DECK_BATTLE.bolt.patrol, len: 4, wide: 0.07 },
+      0.055,
+    );
+    skyPuff("cold", [x, y, z + 0.15], [0, 0, 0], 0.3, 0.75, 0.12);
+    SKYF.flashes.push({ p: [x, y, z + 0.6], k: 1.5, t: 0, life: 0.12, r: 6, cold: true });
+    if (in_) {
+      fxBurst("spark", x, y, 0.03, 4, 5, 0.55, { dir: [r.d[0] * 0.4, r.d[1] * 0.4, 1], spread: 0.8 });
+      fxBurst(chipKind(14), x, y, 0.03, 2, 3.4, 1.6, { dir: [0, 0, 1], spread: 0.7, size: 1.5 });
+    }
+    SKYF.marks.push({ p: [x, y, z + 0.012], a: skyLuck(0, 3), t: 0, r: skyLuck(0.06, 0.15) });
+    if (SKYF.marks.length > 90) SKYF.marks.shift();
+    const off = Math.hypot(x - P.x, y - P.y);
+    if (off < 34) sfx("runhit", clamp(1.1 - off / 34, 0.15, 1));
+    if (off < 7) P.shake = Math.max(P.shake, 0.12);
+  }
+  // whoever stands where they land
+  for (const o of [P, ...ENEMIES]) {
+    if (o.dead || r.hit.has(o)) continue;
+    const dx = o.x - r.a[0],
+      dy = o.y - r.a[1],
+      s = dx * r.d[0] + dy * r.d[1],
+      side = dy * r.d[0] - dx * r.d[1];
+    if (Math.abs(side) > r.w / 2 + 0.1 || Math.abs(s - front) > 0.9 || strafeShelter(r, o.x, o.y)) continue;
+    r.hit.add(o);
+    if (o !== P) hurtFoe(o, R.foe, r.d[0], r.d[1], 2.6, 0.9, "blast");
+    else strafeHitsYou(r);
+  }
+}
+// it hits you: a hard knock along the run
+function strafeHitsYou(r) {
+  const down = hurtYou(DECK_BATTLE.run.dmg, "strafe");
+  gunJolt(-60 * stat("flinch", 1), 3);
+  P.shake = 0.3;
+  rumble(280, 1, 0.6);
+  P.hd = Math.atan2(-r.d[1], -r.d[0]);
+  P.hdT = 0.8;
+  if (down) playerDown();
+}
+
+// ---- the one that comes down ----
+// a ship of the patrol's comes down: it meets the deck at `at`, slides to `rest` and lies there burning, something to hide behind.
+// More in DECK_BATTLE.crash (turn or fa: how it lies). done: it lies there already
+function deckCrash(o = {}) {
+  const C = { ...DECK_BATTLE.crash, ...o },
+    dx = C.rest[0] - C.at[0],
+    dy = C.rest[1] - C.at[1],
+    len = Math.hypot(dx, dy) || 1,
+    d = [dx / len, dy / len],
+    yaw = Math.atan2(dy, dx),
+    z = DECK_BATTLE.deck + C.low,
+    back = ([s, up, side]) => [C.at[0] - d[0] * s - d[1] * side, C.at[1] - d[1] * s + d[0] * side, z + up];
+  crashUndo();
+  const c = (SKYF.crash = { C, d, len, z, yaw, t: 0, cells: null, hit: new Set(), fire: 0 });
+  c.turn = C.fa === undefined ? (C.turn * PI) / 180 : angDiff(yaw, (C.fa * PI) / 180);
+  c.way = [...C.way, [0, 0, 0]].map(back);
+  if (!o.done) return;
+  for (let s = 0; s < len; s += 0.7) crashMark(c, s, skyLuck(-2.4, 2.4), 9);
+  crashLies(c);
+}
+// take the wreck away again, and the ground it raised
+function crashUndo() {
+  const c = SKYF.crash;
+  SKYF.crash = null;
+  if (!c || !c.cells || c.of !== CUR) return;
+  for (const [i, h, y] of c.cells) ((CUR.fh[i] = h), (CUR.yfloor[i] = y));
+  crashNav(c);
+}
+// the guards' walking grid round the wreck, worked out again
+const crashNav = c => navPatch(c.C.rest[0] - 14, c.C.rest[1] - 14, c.C.rest[0] + 14, c.C.rest[1] + 14);
+// a dent it leaves in the plates, s cells along its slide and o to the side
+function crashMark(c, s, o, t) {
+  const x = c.C.at[0] + c.d[0] * s - c.d[1] * o,
+    y = c.C.at[1] + c.d[1] * s + c.d[0] * o;
+  if (!solid(x, y)) SKYF.marks.push({ p: [x, y, riseAt(x, y) + 0.012], a: c.yaw, t, r: skyLuck(0.3, 0.9) });
+  if (SKYF.marks.length > 90) SKYF.marks.shift();
+}
+// how it lies e of the way through its slide (0 to 1): it swings out and comes to rest leaning on one wing
+const crashTurn = (c, e, shake = 0) =>
+  basis3(c.yaw + c.turn * e + ((c.C.slew * PI) / 180) * Math.sin(PI * e), 0.02, c.C.roll * e + shake);
+// it lies still: what of it comes near the deck is something to stand behind, or on
+function crashLies(c) {
+  const [x0, y0] = c.C.rest,
+    deck = DECK_BATTLE.deck,
+    B = crashTurn(c, 1),
+    boxes = skyKit("wreck").M.boxes;
+  Object.assign(c, { t: Infinity, p: [x0, y0, c.z], B, cells: [], of: CUR });
+  for (let y = (y0 - 13) | 0; y < y0 + 13; y++)
+    for (let x = (x0 - 13) | 0; x < x0 + 13; x++) {
+      const i = y * MW + x,
+        dx = x + 0.5 - x0,
+        dy = y + 0.5 - y0,
+        f = dx * B.f[0] + dy * B.f[1],
+        r = dx * B.r[0] + dy * B.r[1],
+        z = c.z + f * B.f[2] + r * B.r[2];
+      let low = 99,
+        high = 0;
+      for (const b of boxes)
+        if (f > b[0] - 0.3 && f < b[1] + 0.3 && r > b[2] - 0.3 && r < b[3] + 0.3 && b[1] - b[0] > 0.8 && b[3] - b[2] > 0.5)
+          ((low = Math.min(low, z + b[4] - deck)), (high = Math.max(high, z + b[5])));
+      if (low > c.C.under || solid(x + 0.5, y + 0.5)) continue;
+      c.cells.push([i, CUR.fh[i], CUR.yfloor[i]]);
+      CUR.fh[i] = Math.max(CUR.fh[i], high);
+      CUR.yfloor[i] = 1;
+    }
+  crashNav(c);
+  // nobody is left inside it
+  for (const o of [P, ...ENEMIES]) {
+    const s = Math.sign((o.x - x0) * B.r[0] + (o.y - y0) * B.r[1]) || 1;
+    for (let n = 0; n < 40 && c.cells.some(q => q[0] === (o.y | 0) * MW + (o.x | 0)) && riseAt(o.x, o.y) > 0.9; n++)
+      ((o.x += B.r[0] * s * 0.25), (o.y += B.r[1] * s * 0.25));
+  }
+}
+// one frame of it: burning down out of the sky, ploughing over the plates, lying there
+function crashTick(c, dt) {
+  const { C, d } = c;
+  c.fire += dt;
+  if (c.t === Infinity) {
+    // it burns where its drives were, in two places along its back, and out of the belly; what smokes goes off every way
+    if (c.fire > 0.05) {
+      c.fire = 0;
+      const [f, r, u] = C.burns[(skyLuck() * C.burns.length) | 0],
+        p = toWorld(c.p, c.B, [f + skyLuck(-0.8, 0.8), r + skyLuck(-0.8, 0.8), u]);
+      skyPuff("fire", p, [skyLuck(-0.9, 0.9), skyLuck(-0.9, 0.9), skyLuck(0.8, 3)], 0.4, 1.25, 0.75);
+      if (skyLuck() < 0.16) skyPuff("smoke", p, [skyLuck(-2, 2), skyLuck(-2, 2), skyLuck(1, 3)], 1, 3.8, 3.4);
+    }
+    return;
+  }
+  c.t += dt;
+  const u = c.t / C.time;
+  if (u < 1) {
+    // falling: it rolls and coughs fire
+    const a = skyWay(c.way, u),
+      b = skyWay(c.way, u + 0.01);
+    c.p = a;
+    c.B = basis3(Math.atan2(b[1] - a[1], b[0] - a[0]), Math.atan2(b[2] - a[2], Math.hypot(b[0] - a[0], b[1] - a[1])) * 0.7, Math.sin(c.t * 4.1) * 0.6 * (1 - u)); // prettier-ignore
+    const n = toWorld(c.p, c.B, [-9, 0, 0]);
+    for (let i = 0; i < 4; i++)
+      skyPuff(
+        "fire",
+        n.map(v => v + skyLuck(-1.4, 1.4)),
+        [skyLuck(-3, 3), skyLuck(-3, 3), skyLuck(-3, 3)],
+        0.8,
+        2,
+        0.6,
+      );
+    if (c.fire > 0.11) ((c.fire = 0), skyPuff("smoke", n, [skyLuck(-2, 2), skyLuck(-2, 2), skyLuck(-2, 2)], 2, 5, 2.4));
+    SKYF.flashes.push({ p: skyUp(c.p), k: 0.8, t: 0, life: 0.05 });
+    if (u > 0.55 && !c.heard) ((c.heard = true), sfx("hullpass", 1));
+    return;
+  }
+  if (!c.down) {
+    c.down = true;
+    sfx("shipdown", clamp(1.25 - skyOff(c.p) / 90, 0.45, 1));
+    skyBoom([C.at[0], C.at[1], c.z], 7);
+  }
+  const k = Math.min(1, (c.t - C.time) / C.slide),
+    e = 1 - (1 - k) ** 2,
+    speed = (2 * c.len * (1 - k)) / C.slide;
+  c.p = [C.at[0] + d[0] * c.len * e, C.at[1] + d[1] * c.len * e, c.z];
+  c.B = crashTurn(c, e, Math.sin(c.t * 17) * 0.03 * (1 - k));
+  if (skyLuck() < 0.8) crashMark(c, c.len * e, skyLuck(-2.6, 2.6), 0);
+  P.shake = Math.max(P.shake, 0.24 * (1 - k) * clamp(1.4 - skyOff(c.p) / 45, 0, 1));
+  for (let i = 0; i < 3; i++) {
+    const q = toWorld(c.p, c.B, [skyLuck(-8, 9), skyLuck(-5, 5), -1.2]);
+    if (!solid(q[0], q[1])) fxBurst("spark", q[0], q[1], 0.05, 3, 4 + speed * 0.7, 0.8, { dir: [d[0], d[1], 0.7], spread: 0.6 });
+  }
+  if (skyLuck() < dt * 75)
+    skyPuff(
+      "fire",
+      toWorld(c.p, c.B, [skyLuck(-10, -5), skyLuck(-2.6, 2.6), skyLuck(-0.4, 1.6)]),
+      [d[0] * speed * 0.3, d[1] * speed * 0.3, 1.4],
+      0.5,
+      1.5,
+      0.6,
+    );
+  if (c.fire > 0.12) ((c.fire = 0), skyPuff("smoke", c.p, [skyLuck(-3, 3), skyLuck(-3, 3), 1.5], 2, 5, 2.6));
+  SKYF.flashes.push({ p: [c.p[0], c.p[1], 2], k: 1.2 * (1 - k) + 0.2, t: 0, life: 0.05, r: 22 });
+  // it takes along whoever stands in its way, and hurts them once
+  for (const o of [P, ...ENEMIES]) {
+    if (o.dead || speed < 2) continue;
+    const dx = o.x - c.p[0],
+      dy = o.y - c.p[1],
+      f = dx * c.B.f[0] + dy * c.B.f[1],
+      r = dx * c.B.r[0] + dy * c.B.r[1];
+    if (f < -11 || f > 12.4 || Math.abs(r) > 3.7) continue;
+    const s = Math.sign(r) || 1;
+    if (o === P) Object.assign(P, { vx: c.B.r[0] * s * 7 + d[0] * speed * 0.7, vy: c.B.r[1] * s * 7 + d[1] * speed * 0.7 });
+    if (c.hit.has(o)) continue;
+    c.hit.add(o);
+    P.shake = Math.max(P.shake, o === P ? 0.4 : 0);
+    if (o !== P) hurtFoe(o, 200, d[0], d[1], 5, 1, "blast");
+    else if (hurtYou(C.dmg, "blast")) playerDown();
+  }
+  if (k >= 1) crashLies(c);
+}
+
+// ---- drawing ----
+// a ship's looks at this scale, made once: its plates as the yard paints them, plain boxes for far off, its nozzles
+function skyKit(name) {
+  if (SKYF.kit[name]) return SKYF.kit[name];
+  const own = SKY_PARTS[name],
+    dead = name === "wreck",
+    S = own
+      ? { boxes: own, eng: [] }
+      : dead
+        ? { boxes: SHIPS.patrol.boxes.filter(b => b[5] > -0.36).map((b, i) => [...b.slice(0, 4), Math.max(b[4], -0.4), b[5], b[6] >= 16 ? 0 : i % 4 === 3 ? 15 : b[6]]), eng: [] } // prettier-ignore
+        : SHIPS[name],
+    u = own ? 1 : DECK_BATTLE.unit,
+    boxes = S.boxes.map(b => [...b.slice(0, 6).map(v => v * u), b[6]]),
+    rad = Math.max(...boxes.map(b => Math.hypot(Math.max(-b[0], b[1]), Math.max(-b[2], b[3]), Math.max(-b[4], b[5]))));
+  return (SKYF.kit[name] = {
+    faces: yardFaces({ boxes, at: [0, 0, 0], room: true }, []),
+    M: { boxes, tile: 9 },
+    eng: S.eng.map(e => e.map(v => v * u)),
+    cold: name === "patrol",
+    rad,
+  });
+}
+// the parts of a gun of the big ship's, in cells: its tower, its turret, one barrel
+const SKY_PARTS = {
+  gunTower: [
+    [-3.2, 3.2, -3.2, 3.2, -7.2, 0, 15],
+    [-3.6, 3.6, -3.6, 3.6, -0.7, 0.05, 14],
+    [-3.5, 3.5, -0.7, 0.7, -7, -0.7, 1],
+    [-0.7, 0.7, -3.5, 3.5, -7, -0.7, 1],
+  ],
+  gunShelf: [
+    [-3.4, 2, -3.6, 3.6, -0.8, 0, 14],
+    [-1.6, 2, -2.6, 2.6, -2.6, -0.8, 15],
+    [0.2, 2, -1.6, 1.6, -4.4, -2.6, 15],
+    [-3.46, -3.4, -3, 3, -0.6, -0.2, 3],
+  ],
+  gunHouse: [
+    [-4, 3.2, -2.9, 2.9, -1.4, 1.8, 15],
+    [3.2, 4.2, -2.4, 2.4, -1.1, 1.2, 14],
+    [-4.9, -4, -2, 2, -1.1, 1.3, 14],
+    [-1.4, 0.8, -3.05, 3.05, -0.7, 0.9, 1],
+    [-2.6, 1.4, -1, 1, 1.8, 2.3, 14],
+    [4.2, 4.26, -0.35, 0.35, 0.8, 1.05, 18],
+  ],
+  gunBarrel: [
+    [3, 13.6, -0.42, 0.42, -0.42, 0.42, 15],
+    [4, 7, -0.66, 0.66, -0.66, 0.66, 14],
+    [13.2, 15.4, -0.6, 0.6, -0.6, 0.6, 14],
+    [15.38, 15.42, -0.34, 0.34, -0.34, 0.34, 0],
+  ],
+};
+// draw one thing of the battle's at p, turned as B: plates close by, boxes far off, a point of light farther still
+function skyThing(name, p, B, more = 0) {
+  const K = skyKit(name),
+    d = Math.hypot(p[0] - EC.x, p[1] - EC.y, p[2] - EC.z);
+  if (!inView(p, K.rad)) return false;
+  const px = (K.rad * 2 * EC.fv) / d;
+  if (px < 4) {
+    streak3(p, toWorld(p, B, [2, 0, 0]), K.cold ? 12 : 14, 0.8);
+    return true;
+  }
+  const dark = DECK_BATTLE.dark - more - SKYF.lit * 0.75 + Math.min(0.6, d / 700);
+  if (px < 46) drawModel(K.M, p, B, { light: SKYF.key, dark: dark - 2.1 });
+  else {
+    yardCamSpace(p, B, 1, dark, 0.004);
+    for (const f of K.faces) yardFace(f);
+  }
+  return true;
+}
+// a strip from a (wa cells to either side) to b (wb), its broad side to you
+function skyStrip(a, b, wa, wb, c, lvl) {
+  const s = norm3(cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [a[0] - EC.x, a[1] - EC.y, a[2] - EC.z])),
+    at = (p, k) => [p[0] + s[0] * k, p[1] + s[1] * k, p[2] + s[2] * k];
+  evaPoly([at(a, -wa), at(b, -wb), at(b, wb), at(a, wa)], c, lvl);
+}
+// a ship's drives at burn w (0 to 1), and where each stands in the picture, for its glow
+function skyDrives(K, p, B, w, out) {
+  const L = DECK_BATTLE.plume * DECK_BATTLE.unit * w;
+  for (const e of K.eng) {
+    const n = toWorld(p, B, e),
+      at = k => [n[0] - B.f[0] * k, n[1] - B.f[1] * k, n[2] - B.f[2] * k];
+    skyStrip(n, at(L * 1.9), 0.75, 0.1, K.cold ? 26 : 18, 1.4);
+    skyStrip(n, at(L), 0.5, 0.08, K.cold ? 27 : 20, 0.2);
+    skyStrip(n, at(L * 0.45), 0.3, 0.05, 28, 0);
+    const q = evaProj(...n);
+    if (q) out.push([q[0], q[1], q[2], K.cold, w]);
+  }
+}
 // what flies over the deck, from your eye, once the deck itself stands in the picture (13-walkview)
-function skyFightDraw() {}
-on("built", () => skyFight(""));
-on("tick", d => {
-  if (HD.on && SKYF.stage) SKYF.t += d.dt;
+function skyFightDraw() {
+  const D = DECK_BATTLE,
+    G = D.guns;
+  SKYF.key = (LEVEL.yard && LEVEL.yard.key && LEVEL.yard.key.slice(0, 3)) || [0, 0, 1];
+  SKYF.lit = SKYF.flashes.reduce((m, f) => (f.r ? m : Math.max(m, f.k * (1 - f.t / f.life))), 0);
+  SKYF.glow = [];
+  for (const g of SKYF.guns) {
+    skyThing(g.p[0] > 105 ? "gunShelf" : "gunTower", [g.p[0], g.p[1], g.p[2] - 1.4], SKY_UP);
+    if (!skyThing("gunHouse", g.p, g.B)) continue;
+    for (const i of [0, 1]) skyThing("gunBarrel", toWorld(g.p, g.B, [-G.kick * g.kick[i], i ? 1.5 : -1.5, 0]), g.B);
+  }
+  for (const p of SKYF.parked) if (!p.gone) skyThing(p.ship, p.p, p.B);
+  for (const l of SKYF.line) {
+    if (l.t < 0) continue;
+    const p = lineAt(l);
+    skyThing("patrol", p, basis3(PI / 2 + Math.sin(TIME * 0.3 + l.i) * 0.08, -0.05));
+    SKYF.glow.push([...(evaProj(p[0], p[1] + 9, p[2] - 0.2) || [0, 0, -1]), true, 0.9, l]);
+  }
+  for (const s of SKYF.ships)
+    if (s.t >= 0 && s.p && !(s.gone > 0)) {
+      if (skyThing(s.k, s.p, s.B)) skyDrives(skyKit(s.k), s.p, s.B, s.dog ? 0.7 : 1, SKYF.glow);
+      let a = toWorld(s.p, s.B, [-11, 0, 0]);
+      for (const [i, b] of s.trail.entries()) (i && streak3(a, b, s.k === "patrol" ? 11 : 2, 1 + i * 0.28), (a = b));
+    }
+  const c = SKYF.crash;
+  if (c && c.p) {
+    if (c.down || c.t === Infinity) {
+      // (what it leans over is dark)
+      const at = (f, r) => {
+        const q = toWorld(c.p, c.B, [f, r, 0]);
+        return [q[0], q[1], DECK_BATTLE.deck + 0.01];
+      };
+      evaPoly([at(-11, -3.4), at(8.4, -2.4), at(8.4, 2.4), at(-11, 3.4)], 0, 4);
+    }
+    skyThing(c.down || c.t === Infinity ? "wreck" : "patrol", c.p, c.B);
+  }
+  for (const b of SKYF.bits) skyBitDraw(b);
+  for (const m of SKYF.marks) skyMark(m);
+  for (const b of SKYF.bolts) skyStrip(b.p, b.p.map((v, i) => v - b.d[i] * b.K.len), b.K.wide, b.K.wide * 0.4, b.K.c, 0); // prettier-ignore
+  for (const r of SKYF.runs) strafeDraw(r);
+  if (SKYF.stage === "far" || SKYF.stage === "lamps" || SKYF.stage === "after") farDraw();
+}
+const SKY_UP = basis3(0, 0);
+// a falling piece: a torn plate, still hot at first
+function skyBitDraw(b) {
+  const s = b.size,
+    M = (SKYF.kit.bit = SKYF.kit.bit || { boxes: [[-1, 1, -0.7, 0.7, -0.12, 0.12, 14], [-0.4, 0.9, -0.3, 0.2, 0.1, 0.5, 15], [-1.05, -0.9, -0.5, 0.5, -0.1, 0.2, 19]] }), // prettier-ignore
+    B = basis3(b.a + b.t * b.w, b.b + b.t * b.w * 0.7);
+  if (!inView(b.p, s)) return;
+  drawModel(M, b.p, { f: B.f.map(v => v * s), r: B.r.map(v => v * s), u: B.u.map(v => v * s) }, { light: SKYF.key, dark: 0.2 - SKYF.lit * 0.5 }); // prettier-ignore
+}
+// the mark a round left in a plate: white-hot, then a black dent
+function skyMark(m) {
+  const r = m.r,
+    c = Math.cos(m.a) * r,
+    s = Math.sin(m.a) * r,
+    [x, y, z] = m.p;
+  evaPoly([[x + c, y + s, z], [x - s * 0.7, y + c * 0.7, z], [x - c, y - s, z], [x + s * 0.7, y - c * 0.7, z]], m.t < 0.5 ? 20 : m.t < 1.4 ? 18 : 0, m.t < 1.4 ? m.t * 3 : 4); // prettier-ignore
+}
+// the warning of a run: two rows of cold light racing along the edges of its strip, over whatever stands there
+function strafeDraw(r) {
+  const R = DECK_BATTLE.run,
+    left = r.warn + r.len / R.pace - r.t;
+  if (left < 0) return;
+  const front = Math.max(0, (r.t - r.warn) * R.pace),
+    n = Math.ceil(r.len / R.spots),
+    in_ = Math.min(1, r.t / 0.12);
+  for (let k = 0; k < n; k++) {
+    const s = (k * R.spots + r.t * R.spotPace) % r.len;
+    if (s < front) continue;
+    for (const o of [-1, 1]) {
+      const x = r.a[0] + r.d[0] * s - r.d[1] * o * r.w * 0.5,
+        y = r.a[1] + r.d[1] * s + r.d[0] * o * r.w * 0.5,
+        z = riseAt(x, y) + 0.02,
+        f = 0.62 * in_,
+        w = 0.13;
+      evaPoly(
+        [[x + r.d[0] * f - r.d[1] * w, y + r.d[1] * f + r.d[0] * w, z], [x + r.d[0] * f + r.d[1] * w, y + r.d[1] * f - r.d[0] * w, z], [x - r.d[0] * f + r.d[1] * w, y - r.d[1] * f - r.d[0] * w, z], [x - r.d[0] * f - r.d[1] * w, y - r.d[1] * f + r.d[0] * w, z]], // prettier-ignore
+        28,
+        0,
+      );
+      const q = evaProj(x, y, z + 0.1);
+      if (q && q[2] < 60) SKYF.glow.push([q[0], q[1], q[2], true, 0.22]);
+    }
+  }
+}
+// the fight before it reaches you, and after it has gone: glints, thin streaks and now and then a bloom, low among the stars
+function farDraw() {
+  const F = DECK_BATTLE.far,
+    past = SKYF.stage === "after",
+    n = Math.floor(TIME / F.every),
+    dir = (az, el) => {
+      const a = (az * PI) / 180,
+        e = (el * PI) / 180;
+      return [EC.x + Math.cos(a) * Math.cos(e) * F.off, EC.y + Math.sin(a) * Math.cos(e) * F.off, EC.z + Math.sin(e) * F.off];
+    };
+  for (let k = n - 18; k <= n; k++) {
+    const age = TIME - k * F.every,
+      r = j => hsh(k, j, 611),
+      az = (past ? 14 : F.at[0]) + (r(0) + r(1) - 1) * F.size[0],
+      el = (past ? 20 : F.at[1]) + (r(2) + r(3) - 1) * F.size[1],
+      what = r(4);
+    if (what < 0.42) {
+      if (age < 0.16) streak3(dir(az, el), dir(az + 0.25, el + 0.05), what < 0.21 ? 28 : 20, 0);
+    } else if (what < 0.93) {
+      // a round on its way
+      const u = age / 0.7,
+        w = (r(5) - 0.5) * 18,
+        h = (r(6) - 0.5) * 9;
+      if (u < 1)
+        streak3(dir(az + w * u, el + h * u), dir(az + w * (u - 0.2), el + h * (u - 0.2)), r(7) < 0.5 ? 27 : 19, 0.4 + u * 2);
+    } else {
+      const life = 1.5,
+        q = evaProj(...dir(az, el));
+      if (age < life && q)
+        SKYF.glow.push([
+          q[0],
+          q[1],
+          0.0001 + F.off,
+          r(7) < 0.5,
+          0,
+          null,
+          0.8 * (1 - age / life) ** 2,
+          2.5 + 6 * Math.sqrt(age / life),
+        ]);
+    }
+  }
+}
+const SKY_RAMP = {
+  // [r, g, b, how solid] at birth, half way and at the end
+  fire: [[255, 206, 128, 0.62], [250, 112, 40, 0.34], [120, 34, 18, 0]], // prettier-ignore
+  smoke: [[70, 62, 62, 0.42], [44, 44, 52, 0.28], [30, 32, 42, 0]], // prettier-ignore
+  flash: [[255, 232, 190, 0.85], [255, 176, 96, 0.4], [255, 120, 50, 0]], // prettier-ignore
+  cold: [[225, 240, 255, 0.8], [140, 190, 255, 0.35], [80, 120, 200, 0]], // prettier-ignore
+};
+// everything of it that shines or covers, over the finished picture (13-walkview, after walkPost): the light it throws on the deck, the
+// glow of drives and rounds, fire and smoke
+function skyFightGlow() {
+  const lights = skyLights();
+  hullLight(lights);
+  // the colour of it on everything, on top of what is there already (the red of a hit)
+  const most = [7, 3.6, 3.4],
+    tint = [0, 0, 0];
+  for (const l of lights) if (l.from) for (let i = 0; i < 3; i++) tint[i] += l.k * (l.cold ? [1, 2, 3.4] : [4.4, 2, 0.4])[i];
+  if (lights.length) POST.tint = tint.map((v, i) => Math.min(most[i], v) + (POST.tint ? POST.tint[i] : 0));
+  const blob = (x, y, z, r, c, al, K = SKYG) => fxBlob(x, y, z, r, K, c[0], c[1], c[2], al);
+  for (const g of SKYF.glow) {
+    const [x, y, z, cold, w, l, al, px] = g;
+    if (z <= 0) continue;
+    if (px) {
+      blob(x, y, z, px * RS, cold ? [200, 225, 255] : [255, 170, 90], al);
+      continue;
+    }
+    const c = cold ? [150, 200, 255] : [255, 120, 60],
+      r = Math.min(70, (1.7 * w * EC.fv) / z + 1.4);
+    blob(x, y, z, r, c, 0.26 * w + 0.14);
+    blob(x, y, z, r * 0.42, c, 0.5 * w + 0.2);
+    if (l) beamGlare(l, x, y, z);
+  }
+  for (const p of SKYF.puffs) {
+    const q = evaProj(...p.p);
+    if (!q) continue;
+    const u = p.age / p.life,
+      R = SKY_RAMP[p.k],
+      a = u < 0.5 ? R[0] : R[1],
+      b = u < 0.5 ? R[1] : R[2],
+      t = u < 0.5 ? u * 2 : u * 2 - 1,
+      c = [0, 1, 2, 3].map(i => a[i] + (b[i] - a[i]) * t),
+      r = ((p.r0 + (p.r1 - p.r0) * Math.sqrt(u)) * EC.fv) / q[2];
+    blob(q[0], q[1], q[2], Math.min(80, r), c, c[3] * Math.min(1, q[2] / 4), p.k === "smoke" ? SKYS : SKYG);
+    if (p.k !== "smoke") blob(q[0], q[1], q[2], Math.min(40, r * 0.45), c, c[3] * 0.9 * Math.min(1, q[2] / 4)); // (its heart)
+  }
+  FXL.on = FXL.on || FXL.n > 0;
+}
+// a searchlight that looks your way: its lens flares the more straight it looks at you
+function beamGlare(l, x, y, z) {
+  for (const b of DECK_BATTLE.line.beams) {
+    if (b.ship !== l.i) continue;
+    const t = beamAt(b),
+      off = Math.hypot(t[0] - P.x, t[1] - P.y),
+      k = clamp(1.2 - off / 16, 0, 1);
+    for (const [r, al] of [[46, 0.16], [20, 0.3], [7, 0.8]]) fxBlob(x, y, z, (3 + r * k * k) * RS, SKYG, 215, 232, 255, al * (0.5 + 0.7 * k)); // prettier-ignore
+  }
+}
+// the lights it throws on the deck now, for hullLight (17x): the strongest flashes from afar, those on the plates close by, the row's beams
+function skyLights() {
+  const out = [],
+    L = DECK_BATTLE.line;
+  for (const f of SKYF.flashes) {
+    const k = f.k * (1 - f.t / f.life) ** 1.5;
+    if (f.r) out.push({ at: f.p, r: f.r, k, cold: f.cold, off: skyOff(f.p) });
+    else
+      out.push({
+        from: norm3([f.p[0] - P.x, f.p[1] - P.y, f.p[2] - 1.6]),
+        k: k * clamp(1.25 - skyOff(f.p) / 150, 0.2, 1),
+        cold: f.cold,
+      });
+  }
+  const far = out
+      .filter(l => l.from)
+      .sort((a, b) => b.k - a.k)
+      .slice(0, 3),
+    by = out
+      .filter(l => l.at)
+      .sort((a, b) => a.off - b.off)
+      .slice(0, 2);
+  const c = SKYF.crash;
+  if (c && c.t > c.C.time * 0.2 && c.t < c.C.time) {
+    const s = c.len * smooth01((c.t / c.C.time - 0.3) / 0.6);
+    by.push({ spot: c.p, to: [c.C.at[0] + c.d[0] * s, c.C.at[1] + c.d[1] * s, DECK_BATTLE.deck], ...c.C.spot });
+  }
+  if (c && c.t === Infinity)
+    by.push({ at: toWorld(c.p, c.B, [-7, 0, 3]), r: 15, k: 1.1 + 0.3 * Math.sin(TIME * 11) + 0.2 * Math.sin(TIME * 27) });
+  const beams = SKYF.line.length
+    ? L.beams
+        .filter(b => SKYF.line[b.ship] && SKYF.t > L.on)
+        .map(b => {
+          const p = lineAt(SKYF.line[b.ship]);
+          p[1] += 2;
+          return {
+            spot: p,
+            to: beamAt(b),
+            wide: L.spot.wide,
+            k: L.spot.k * clamp((SKYF.t - L.on) / 0.8, 0, 1),
+          };
+        })
+    : [];
+  return [...far, ...by, ...beams];
+}
+
+// ---- its sounds: no air out here, so all of it comes up through your soles and your suit ----
+Object.assign(SFX, {
+  // one of the big guns under your deck
+  deckgun: (nz, tone) => {
+    tone("sine", 62, 26, 0.75, 0.6);
+    tone("triangle", 96, 34, 0.24, 0.3);
+    nz(0.32, 260, 60, 0.45);
+  },
+  // a ship close over you: the plates hum with it
+  hullpass: (nz, tone) => {
+    tone("sawtooth", 58, 41, 1.3, 0.1);
+    tone("sine", 74, 38, 1.5, 0.34);
+    nz(1.1, 180, 90, 0.3);
+  },
+  // something big goes up, somewhere up there
+  fargone: (nz, tone) => {
+    tone("sine", 46, 24, 1.1, 0.34);
+    nz(0.7, 140, 50, 0.3);
+  },
+  // a round of theirs in the plates
+  runhit: (nz, tone) => {
+    tone("sine", 150, 60, 0.08, 0.3);
+    nz(0.05, 900, 200, 0.22);
+  },
+  // a piece that lands
+  bitfall: (nz, tone) => {
+    tone("triangle", 210, 90, 0.1, 0.16);
+    nz(0.05, 700, 200, 0.12);
+  },
+  // the raiders' drives wake on the deck
+  raiderup: (nz, tone) => {
+    tone("sawtooth", 34, 88, 1.9, 0.14);
+    nz(1.9, 90, 420, 0.4);
+  },
+  // a whole ship meets the deck
+  shipdown: (nz, tone) => {
+    tone("sine", 70, 20, 1.6, 0.8);
+    nz(0.5, 500, 60, 0.7);
+    nz(2.6, 340, 110, 0.4, "bandpass", 1.4, 0.15);
+    tone("sawtooth", 44, 31, 2.4, 0.13, 0.2);
+  },
 });
