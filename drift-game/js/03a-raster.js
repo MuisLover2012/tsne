@@ -85,11 +85,6 @@ function spanRow(y) {
 }
 // fill a convex polygon in one flat palette shade, depth-tested
 function fillPoly(pts, col, lvl) {
-  let e = 16;
-  if (col >= 16) {
-    col -= 16;
-    e = XE;
-  }
   polySpans(pts);
   for (let y = SPY[0]; y <= SPY[1]; y++) {
     spanRow(y);
@@ -104,7 +99,7 @@ function fillPoly(pts, col, lvl) {
       let l = (lvl * 8 + BAY[bo | (x & 3)]) | 0;
       if (l > 40) l = 40;
       else if (l < 0) l = 0;
-      FB[row + x] = e + col * NL + l;
+      FB[row + x] = 16 + col * NL + l; // (glowing colours, 16 and up, and skin, 32 and up, follow on)
     }
   }
 }

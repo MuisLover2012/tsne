@@ -93,6 +93,10 @@ also be built with its own arm table (`voxPerson(o, name, arms)`), which is how 
 `belly` (0 none, the default; 1 round; 2 big) swells the trunk forward and a little wider over the belt, for a heavy man (Hob uses 2 with `build: 2`), and `style: "monk"` is bald on top with a fringe of hair round the sides and back.
 `LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
 (`hs: 0`), heavy brows, a set mouth a shade darker than the skin, and a stiff high collar.
+**Faces** are drawn at twice the detail of the rest (`voxFace`, `voxMarks` in `03-voxels.js`): each eye has a white, an iris and an upper
+lid, the brow is a thin line with skin under it, the nose is shaded underneath and the mouth is a dark line over a lip. The dots are
+looked up after the head has turned, so a turned face keeps whole eyes. `skin` is still one of the palette's numbers, but 4, 3, 12, 13
+and 2 (light, brown, pale, ashen, dark) are shown in real skin tones of their own (`SKINT`, `FLESH` in `01-core.js`; colour codes 32 and up).
 
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch

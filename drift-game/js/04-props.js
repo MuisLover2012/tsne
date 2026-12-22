@@ -114,8 +114,8 @@ function closetModel(body, door) {
   return model(16, 14, 31, k => {
     if (body) {
       k.bev(0, 15, 0, 12, 0, 30, 15, 1);
-      k.box(1, 14, 1, 12, 1, 29, k.E); // hollow: room to stand in
-      k.paint(1, 14, 0, 0, 1, 29, 0); // the dark back
+      k.box(1, 14, 1, 12, 0, 29, k.E); // hollow, down to the deck: room to stand in
+      k.paint(1, 14, 0, 0, 0, 29, 0); // the dark back
       k.box(1, 14, 3, 3, 26, 26, 13); // a hanging rail
       k.box(0, 15, 0, 13, 30, 30, 14);
       k.box(0, 15, 12, 13, 0, 1, 14); // the sill

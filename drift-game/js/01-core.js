@@ -46,6 +46,30 @@ for (let l = 0; l < 6; l++) {
     DK[l][c] = k;
   }
 }
+// skin: real skin tones of its own, past the sixteen flat colours and the glowing ones (codes 32 and up, never glowing).
+// SKINT: the tone for each of the palette numbers a look may give as its skin; fleshCode turns that number into its code
+// (any other number, a mask's or a machine's, stays as it is). Each tone has a shade (NEXT of it) and a lip colour; all
+// share one dark line (FLESH.line: lashes, nostrils, the line of the mouth) and the white of an eye (FLESH.white)
+const SKINT = { 4: "d6a07c", 3: "a4694c", 12: "e2c4b0", 13: "ad978e", 2: "70483a" },
+  FLESH = { n: 5, line: 47, white: 48, rgb: [] },
+  fleshCode = c => (SKINT[c] ? 32 + Object.keys(SKINT).indexOf(String(c)) : c);
+{
+  const tones = Object.values(SKINT).map(h => [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16))),
+    mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+  FLESH.rgb = [
+    ...tones,
+    ...tones.map(t => mix(t, [58, 26, 40], 0.34)),
+    ...tones.map(t => mix(t, [128, 40, 48], 0.42)),
+    [44, 28, 36],
+    [236, 234, 230],
+  ];
+  for (let i = 0; i < FLESH.n; i++) {
+    NEXT[32 + i] = 32 + FLESH.n + i;
+    NEXT[32 + FLESH.n + i] = NEXT[32 + 2 * FLESH.n + i] = FLESH.line;
+  }
+  NEXT[FLESH.line] = FLESH.line;
+  NEXT[FLESH.white] = 13;
+}
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 // colours >=16 are emissive (colour-16): they barely fade with distance
 // how strongly each texel's baked relief (bevels, grain, rivets, scratches) shows: smooth light needs more of it than dither did
@@ -58,7 +82,8 @@ const KNEE = v => (v < 0.85 ? 0.85 + (v - 0.85) * 0.3 : v); // strong light lift
 // darker neighbours and a plain dimming towards the deep night blue, so light falls off softly instead of in hard bands
 const NL = 41,
   XE = 16 + 16 * NL,
-  XN = XE + 16 * NL,
+  XS = XE + 16 * NL, // the skin tones' shades (FLESH), as the flat colours'
+  XN = XS + FLESH.rgb.length * NL,
   RGBX = new Uint32Array(XN),
   XRGB = new Float32Array(XN * 3),
   GLOWK = new Float32Array(XN); // XE..: the same shades, but glowing
@@ -101,9 +126,17 @@ const NL = 41,
       GLOWK[XE + c * NL + li] = Math.max(0, 1 - li / 24);
     }
   for (const c of [12, 4, 11, 3, 2]) GLOWK[c] = 0.8;
+  FLESH.rgb.forEach((t, c) => {
+    for (let li = 0; li < NL; li++) {
+      const s = li / 8,
+        m = Math.pow(Math.max(0, 1 - s / 5.2), 1.35),
+        dusk = [t[0] * 0.5 ** (s / 1.6), t[1] * 0.46 ** (s / 1.6), t[2] * 0.52 ** (s / 1.6)];
+      set(XS + c * NL + li, ...[0, 1, 2].map(k => dusk[k] * 0.42 + (nb[k] + (t[k] - nb[k]) * m) * 0.58));
+    }
+  });
 }
 // darken any pixel by l whole steps, or swap its base colour, keeping its shade
-const XB = v => (v < XE ? 16 : XE),
+const XB = v => (v < XE ? 16 : v < XS ? XE : XS),
   DKX = [0, 1, 2, 3, 4, 5].map(l => {
     const t = new Uint16Array(XN);
     for (let v = 0; v < XN; v++) {
@@ -120,16 +153,11 @@ const XB = v => (v < XE ? 16 : XE),
   });
 // a palette index c at shade s (lower is brighter), dithered by the pixel (x, y); glowing colours (16 and up) keep their light
 function shade(c, s, x, y) {
-  let b = 16;
-  if (c >= 16) {
-    c -= 16;
-    s *= 0.3;
-    b = XE;
-  }
+  if (c >= 16 && c < 32) s *= 0.3;
   let l = (s * 8 + BAY[((y & 3) << 2) | (x & 3)]) | 0;
   if (l > 40) l = 40;
   else if (l < 0) l = 0;
-  return b + c * NL + l;
+  return 16 + c * NL + l;
 }
 // ----- the finish: soft glow round anything bright, haze that scatters lamplight, and air that thickens with depth -----
 const DEP = new Float32Array(W * H),
@@ -200,6 +228,9 @@ const DLUT = new Uint8Array(65536), // (the second half: with the in-between col
   for (let k = 0; k < G.length - 1; k++)
     for (let t = 0; t < 1; t += 0.25) DPAL.push(G[k].map((v, j) => v + (G[k + 1][j] - v) * t));
   DPAL.push(G[G.length - 1]);
+  // skin, lit to shadowed
+  for (let c = 0; c < FLESH.n; c++)
+    for (const li of [0, 5, 10, 16, 23]) DPAL.push([...XRGB.subarray((XS + c * NL + li) * 3, (XS + c * NL + li) * 3 + 3)]);
   const cold = DPAL.length; // up to here: the palette of space, cut scenes and rooms with plain light
   // what coloured light makes of grey plate: without these in-between colours a lamplit wall breaks into orange and blue dots
   for (const R of [
@@ -292,7 +323,8 @@ const LITK = { from: 42, over: 95, own: 0.15, paint: 0.6 },
   LITO = new Float32Array(XN),
   LITM = new Float32Array(XN),
   LITC = new Float32Array(XN * 3);
-for (let v = 16; v < XE; v++) {
+for (let v = 16; v < XN; v++) {
+  if (v === XE) v = XS;
   const c = XRGB.subarray(v * 3, v * 3 + 3),
     m = Math.max(...c, 1),
     L = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15,

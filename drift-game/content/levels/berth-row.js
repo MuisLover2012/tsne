@@ -208,8 +208,8 @@
     if (k === 4) r.put("binS", 0.4, 3.6, 0);
     lamps.push({ x: x0 + 1, y: 11.5, z: 1.0, r: 3, i: 0.8, c: AMBER, cone: false });
   }
-  // dice (S6): a small desk in the middle of the room, a chair at each end
-  props.push(["desk", 21.0, 11.6, 0], ["chairS", 21.0, 11.2, PI / 2], ["chairS", 21.0, 12.0, -PI / 2]);
+  // dice (S6): a small round table in the middle of the room, a chair on each side, as close as the bar's (forearms on the top, knees under it)
+  props.push(["tableR", 21.0, 11.6, 0], ["chairS", 21.0, 11.36, PI / 2], ["chairS", 21.0, 11.84, -PI / 2]);
   // ---- your room, Berth 31 (S2): bed on the east wall with its head to the back, a shelf over it, a desk with its lamp under a window
   // on the back wall, a chair, the locker by the door; the bathroom behind a door in the back wall, its own small tiled room
   {

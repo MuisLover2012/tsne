@@ -369,7 +369,7 @@ ${cast("b", "lean2", P(10.9, 23.36), P(10.9, 20), "Runner", "woman", "pose leanT
   const sA = G.stalls[0],
     sB = G.stalls[1],
     before = (s, k = 0.7) => xy([s.x + Math.cos(s.fa) * k, s.y + Math.sin(s.fa) * k]),
-    behind = s => xy([s.x - Math.cos(s.fa) * 0.15, s.y - Math.sin(s.fa) * 0.15]);
+    behind = s => xy([s.x - Math.cos(s.fa) * 0.1, s.y - Math.sin(s.fa) * 0.1]);
   addLifeScene(`
 scene stalls "Stall keepers and a shopper"
 ${cast("ka", "stallA", behind(sA), before(sA), "Broth seller", "low")}

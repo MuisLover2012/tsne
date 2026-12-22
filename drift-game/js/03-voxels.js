@@ -79,7 +79,8 @@ function up2(g, X, Y, Z) {
 const UP = true; // the finer models; off falls back to the plain grid
 // built lazily (on first sight, or a few each frame in spare time) so the game still starts fast
 const LAZY = [];
-function vmodel(g, X, Y, Z, s, extra, up = UP, person) {
+// marks: a person's face, drawn finer than its grid (voxMarks)
+function vmodel(g, X, Y, Z, s, extra, up = UP, person, marks = []) {
   if (X * Y * Z > 120000 && !person) up = false; // big pieces are fine already, and would cost too much to double
   if (!up) return Object.assign({ faces: greedy(g, X, Y, Z, true), X, Y, Z, s }, extra);
   const o = Object.assign({ X: X * 2, Y: Y * 2, Z: Z * 2, s: s / 2, built: false }, extra); // built: its faces (either detail) are made
@@ -87,7 +88,7 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person) {
     lf = null;
   Object.defineProperty(o, "faces", {
     get() {
-      if (!f) ((f = greedy(up2(g, X, Y, Z), X * 2, Y * 2, Z * 2, true)), (o.built = true));
+      if (!f) ((f = greedy(paintMarks(up2(g, X, Y, Z), marks, X, Y), X * 2, Y * 2, Z * 2, true)), (o.built = true));
       return f;
     },
     enumerable: true,
@@ -346,6 +347,7 @@ const headPen = (ht, hx, hy, zc0) => ({
   cap: (a, b, r0, r1, c) => ht.cap([a[0] + hx, a[1] + hy, a[2]], [b[0] + hx, b[1] + hy, b[2]], r0, r1, c),
   paint: (x, z, c, d) => ht.paint(x + hx, z, c, d),
   T: z => zc0 + z - 42,
+  at: (x, y, z) => [x + hx, y + hy, z],
 });
 // what a pose's name says about the legs and the body's height: its parts ("legs+arms"), whether it aims, and U, how
 // far its hips sit below standing. Legs never stretch, so the hips come down as far as it takes for a planted foot or
@@ -411,12 +413,13 @@ function voxPerson(o, name, arms, head, rig) {
     { put, set, ell, cap, paint } = voxTools(g),
     { pose, hold, aim, U, pre } = posePre(name, rig),
     { cx, cy } = pre,
-    sk = o.skin,
+    sk = fleshCode(o.skin),
+    marks = faceMarks(),
     BW = [0.88, 1, 1.12][o.build ?? 1],
     body = planTools(put, ell, cap, paint),
     limbs = { arms: [], legs: [], U, BW }, // each limb's joints in plan voxels, to check lengths and find the hands (tools/clip.js); U: how far this pose sits below a standing body (planPoint)
     T = z => z + U,
-    base = { g, hold, o, aim, U, sk, BW, limbs, arms: arms || (!hold && pre.spec && pre.spec.arms), ...pre },
+    base = { g, hold, o, aim, U, sk, marks, BW, limbs, arms: arms || (!hold && pre.spec && pre.spec.arms), ...pre },
     q = { ...base, ...body, T };
   // a posed body (head turned, spine bent, shaped hands: 03b-rig) builds its head apart, bends the trunk and turns the
   // head on it, and only then hangs the arms from where the shoulders went; any other body is drawn straight
@@ -453,24 +456,13 @@ function voxPerson(o, name, arms, head, rig) {
   }
   pyjamaStripes(g, o);
   wearAndTear(g, o);
-  // portrait: front view of the head (as built, before any turn)
-  const pd = new Uint8Array(144).fill(255);
-  for (let r = 0; r < 12; r++)
-    for (let x = 0; x < 12; x++) {
-      const z = zc0 + 11 - r;
-      for (let y = VY + GPY - 1; y >= -GPY; y--) {
-        const c = H[vi(x + 6 + hx, y, z)];
-        if (c !== 255) {
-          pd[r * 12 + x] = c;
-          break;
-        }
-      }
-    }
+  const W = limbs.warp && !limbs.warp.still && limbs.warp.k,
+    face = voxMarks(g, H, marks, sk, W && [W.N, W.Nw, W.MH[12]]);
   const X = VX + 2 * GPX,
     Y = VY + 2 * GPY,
     raw = { X, Y, Z: VZ, g, px: GPX, py: GPY }; // raw: for menu renders (px, py: a posed body's wider grid)
   GPX = GPY = 0;
-  return vmodel(g, X, Y, VZ, VS, { por: { w: 12, h: 12, d: pd }, raw, limbs }, UP, true);
+  return vmodel(g, X, Y, VZ, VS, { raw, limbs }, UP, true, face);
 }
 // drawing tools that take the body plan's numbers (x across, y forward, z up, as on the 24 x 22 x 54 plan) and draw
 // them PS times finer into the grid: the body's shapes stay smooth at the finer size
@@ -1383,7 +1375,7 @@ function voxHead(q) {
       if (x < x0 || x > x1 || y < y0 || y > y1 || k < 0 || k > HH) return false;
       const ex = Math.min(x - x0, x1 - x),
         ey = Math.min(y - y0, y1 - y);
-      if (ex + ey < (HS === 2 ? 2 : 1)) return false; // round the vertical edges
+      if (ex + ey < (HS === 2 ? 2 : HS === 0 && y === y1 ? 0 : 1)) return false; // round the vertical edges (a small face needs its full width for the eyes)
       if (k === HH - 1 && HS === 2 && ex + ey < 3) return false;
       if (k === HH) return x > x0 && x < x1 && y > y0 && y < y1; // crown
       const w = chin === "pointed" ? [3, 2, 1] : chin === "round" ? [2, 1, 0] : chin === "square" ? [1, 0, 0] : [1, 0, 0]; // how far each of the lowest rows is pulled in
@@ -1503,37 +1495,8 @@ function voxHead(q) {
       glow = { cyan: [27, o.eye ?? 0], red: [18, o.eye ?? 0], both: [27, 27], green: [21, 21], amber: [20, 20] }[o.imp];
     // the face can act (q.face, 03b-rig): eyes shut or glancing aside, brows up, drawn down in the middle (angry) or
     // up in the middle (worried), the mouth open, wide, smiling or turned down
-    const F = q.face || {},
-      gz = F.gaze || 0,
-      lid = F.eyes === "shut" ? GRIME[sk] : null;
-    put(ex[0] + gz, 15, zc + eK, lid ?? (glow ? glow[1] : ec));
-    put(ex[1] + gz, 15, zc + eK, lid ?? (glow ? glow[0] : ec));
-    const bc = h,
-      bz = { up: [1, 1], angry: [1, 0], worried: [0, 1] }[F.brow] || [0, 0]; // how far the outer and inner ends lift
-    if (o.brow !== "none")
-      [ex[0] - 1, ex[0], ex[1], ex[1] + 1].forEach((x, i) => {
-        const z = zc + eK + 1 + bz[i === 0 || i === 3 ? 0 : 1];
-        put(x, 15, z, bc);
-        if (o.brow === "thick") put(x, 16, z, bc);
-      });
-    const NS = o.nose ?? 1;
-    if (NS > 0) {
-      put(11, 16, zc + eK - 1, sk);
-      put(12, 16, zc + eK - 1, sk);
-    }
-    if (NS > 1) {
-      put(11, 16, zc + eK - 2, sk);
-      put(12, 16, zc + eK - 2, sk);
-      put(11, 17, zc + eK - 2, sk);
-      put(12, 17, zc + eK - 2, sk);
-    }
-    const m0 = o.mw ? 10 : 11,
-      m1 = o.mw ? 13 : 12,
-      mc = o.mouth ?? GRIME[sk];
-    for (let x = m0; x <= m1; x++) put(x, 15, zc + 2, F.mouth === "open" || F.mouth === "wide" ? 0 : mc); // a set mouth, a shade darker than the skin
-    if (F.mouth === "wide") for (let x = m0; x <= m1; x++) put(x, 15, zc + 1, 0);
-    if (F.mouth === "smile" || F.mouth === "frown")
-      for (const x of [m0 - 1, m1 + 1]) put(x, 15, zc + (F.mouth === "smile" ? 3 : 1), mc);
+    const F = q.face || {};
+    voxFace({ ...q, F, zc, eK, glow, ec, beard: o.beard != null && o.bst !== "goatee" && o.bst !== "stubble", inHead });
     if (o.mark === "scar") {
       put(ex[1], 15, zc + eK - 1, 2);
       put(ex[1] + 1, 15, zc + eK - 2, 2);
@@ -1580,6 +1543,130 @@ function voxHead(q) {
       paint(13, T(37), 20);
     }
   }
+}
+// the face itself, drawn at twice the detail of the rest (marks: its dots, and the voxels they sit on; voxMarks): an eye has a white, an
+// iris and an upper lid, the brow is one thin line with skin between it and the lid, the nose has a shaded underside and
+// the mouth a dark line over a lip. Each piece also has one plain colour for when the face is small on the screen
+function voxFace(q) {
+  const { put, o, sk, F, zc, eK, glow, ec, beard, inHead, marks, at } = q,
+    flesh = sk >= 32 && sk < 32 + FLESH.n,
+    dim = NEXT[sk], // a shaded bit of skin
+    lip = o.mouth ?? (flesh ? sk + 2 * FLESH.n : dim),
+    line = flesh ? FLESH.line : 0,
+    cells = new Map(),
+    // one fine dot: x and z count half voxels, lo: the whole voxel's plain colour, base: what the rest of the voxel keeps
+    dot = (x, z, c, lo, base = sk, y = 15) => {
+      const X = x >> 1,
+        Z = z >> 1;
+      if (y === 15 && !inHead(X, y, Z)) return;
+      cells.set(X + "," + y + "," + Z, { X, y, Z, lo, base });
+      const [gx, gy, gz] = at(X, y, Z);
+      marks.dots.set((2 * gz + (z & 1)) * 1024 + 2 * gx + (x & 1), [c, gy]);
+    },
+    z2 = 2 * (zc + eK);
+  for (const s of [0, 1]) {
+    const out = s ? 1 : -1, // the way to the ear
+      x0 = (s ? 26 : 21) + (o.ew ? out : 0), // the eye's inner corner; it runs three dots outward
+      iris = 1 + (F.gaze || 0) * out,
+      ic = glow ? glow[1 - s] : ec;
+    for (let i = 0; i < 3; i++) {
+      const lo = i < 2 ? (F.eyes === "shut" ? dim : ic) : sk;
+      dot(x0 + i * out, z2, F.eyes === "shut" ? line : i === iris ? ic : FLESH.white, lo);
+      dot(x0 + i * out, z2 + 1, F.eyes === "shut" ? dim : line, lo);
+    }
+    if (o.brow !== "none") {
+      const lift = { up: [1, 1, 1, 1], angry: [-1, 0, 1, 1], worried: [1, 1, 0, -1] }[F.brow] || [0, 0, 0, 0]; // from the inner end out
+      for (let i = 0; i < 4; i++)
+        for (let t = 0; t < (o.brow === "thick" ? 2 : 1); t++)
+          dot(x0 + i * out, z2 + 3 + lift[i] + t, o.hair ?? 0, i < 3 ? dim : sk);
+    }
+  }
+  const NS = Math.min(o.nose ?? 1, eK - 3); // (never down over the mouth)
+  for (let n = 1; n <= NS; n++) for (const x of [11, 12]) for (let y = 16; y <= 15 + n; y++) put(x, y, zc + eK - n, sk);
+  if (NS > 0) for (let x = 22; x <= 25; x++) dot(x, z2 - 2 * NS, dim, sk, sk, 15 + NS);
+  const m0 = o.mw ? 20 : 21,
+    m1 = o.mw ? 27 : 26,
+    mz = 2 * zc + 4,
+    skin = beard ? o.beard : sk,
+    open = { open: 2, wide: 4 }[F.mouth] || 0;
+  for (let x = m0; x <= m1; x++) {
+    const end = x === m0 || x === m1;
+    if (end) dot(x, mz + ({ smile: 2, frown: 0 }[F.mouth] ?? 1), F.mouth ? line : dim, skin, skin);
+    else {
+      for (let k = 0; k < Math.max(1, open); k++) dot(x, mz + 1 - k, line, open ? line : lip, skin);
+      if (open < 4) dot(x, mz - (open ? 1 : 0), lip, open ? (open === 2 ? line : lip) : lip, skin);
+    }
+  }
+  for (const e of cells.values()) {
+    marks.cells.push(e);
+    put(e.X, e.y, e.Z, 63 + marks.cells.length);
+  }
+}
+const faceMarks = () => ({ cells: [], dots: new Map() });
+// after a body is built and posed: give each voxel of the face (codes 64 and up) its plain colour in the grid g, and return
+// what the finer grid shows there: [index, its eight colours]. H: the head as drawn, before turn = [N, Nw, Q] moved it (its
+// neck's place there and now, and its rotation). Every fine voxel looks back to where it came from, so a turned face
+// keeps whole eyes
+function voxMarks(g, H, marks, sk, turn) {
+  const out = [],
+    X = VX + 2 * GPX,
+    Y = VY + 2 * GPY,
+    [N, Nw, Q] = turn || [
+      [0, 0, 0],
+      [0, 0, 0],
+      [1, 0, 0, 0, 1, 0, 0, 0, 1],
+    ];
+  if (!marks.cells.length) return out;
+  // the marked voxels, and the skin beside them (a turned dot may fall there) and the gaps (up2 fills their inner corners)
+  const at = [],
+    todo = new Set();
+  for (let i = 0; i < g.length; i++) if (g[i] >= 64 && g[i] !== 255) at.push(i);
+  for (const i of at)
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const j = i + (dz * Y + dy) * X + dx,
+            c = g[j];
+          if (c === sk || c >= 64) todo.add(j);
+        }
+  for (const i of todo) {
+    const c = g[i],
+      e = c >= 64 && c !== 255 ? marks.cells[c - 64] : null,
+      x = (i % X) - GPX + 0.5 - Nw[0],
+      y = (((i / X) | 0) % Y) - GPY + 0.5 - Nw[1],
+      z = ((i / X / Y) | 0) + 0.5 - Nw[2],
+      px = [];
+    let any = !!e;
+    for (let o = 0; o < 8; o++) {
+      const a = x + (o & 1) / 2 - 0.25,
+        b = y + ((o >> 1) & 1) / 2 - 0.25,
+        d = z + (o >> 2) / 2 - 0.25,
+        fx = Math.floor(2 * (N[0] + Q[0] * a + Q[3] * b + Q[6] * d)),
+        fy = N[1] + Q[1] * a + Q[4] * b + Q[7] * d,
+        fz = Math.floor(2 * (N[2] + Q[2] * a + Q[5] * b + Q[8] * d)),
+        q = marks.dots.get(fz * 1024 + fx),
+        on =
+          q && fy > q[1] - 0.8 && fy < q[1] + 1.8 && H[vi(fx >> 1, q[1], fz >> 1)] >= 64 && H[vi(fx >> 1, q[1], fz >> 1)] !== 255;
+      px.push(on ? q[0] : e ? e.base : sk);
+      any = any || on;
+    }
+    if (any || c === 255) out.push([i, px]);
+  }
+  for (const i of at) g[i] = marks.cells[g[i] - 64].lo;
+  return out;
+}
+// paint the face's fine colours (voxMarks) into the doubled grid h (up2) of an X x Y grid
+function paintMarks(h, at, X, Y) {
+  for (const [i, px] of at) {
+    const x = i % X,
+      y = ((i / X) | 0) % Y,
+      z = (i / X / Y) | 0;
+    for (let o = 0; o < 8; o++) {
+      const j = ((2 * z + (o >> 2)) * Y * 2 + 2 * y + ((o >> 1) & 1)) * X * 2 + 2 * x + (o & 1);
+      if (h[j] !== 255) h[j] = px[o];
+    }
+  }
+  return h;
 }
 // what covers a head against the dust and the bad air (all optional, from the person's wear):
 // hood (a cloth shell over the head and shoulders), mask "wrap" (a scarf over nose and mouth) or "breather" (a filter
@@ -1678,7 +1765,7 @@ function wearAndTear(g, o) {
       for (let x = -GPX; x < VX + GPX; x++) {
         const i = vi(x, y, z),
           c = g[i];
-        if (c >= 16 || c === o.skin) continue; // empty, glowing, or skin
+        if (c >= 16 || c === o.skin) continue; // empty, glowing, or skin (a mask's or a machine's: people's own is past 32)
         const r =
             (Math.imul(
               ((x >> 1) * 73856093) ^ ((y >> 1) * 19349663) ^ (((z + (x & 1)) >> 1) * 83492791) ^ (seed * 2654435761),
@@ -1993,7 +2080,7 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
     if (bad) continue;
     const c = f[k + 5] & 63,
       rim = (f[k + 5] >> 6) * 0.2;
-    if (c >= 16 && !flash) fillPoly(pts, c, Math.min(0.3, ctY * 0.06));
+    if (c >= 16 && c < 32 && !flash) fillPoly(pts, c, Math.min(0.3, ctY * 0.06));
     else if (lit) fillLit(pts, c, light + shadeN[d] + rim, n, lmc, foot);
     else fillPoly(pts, flash ? 12 : c, light + shadeN[d] + rim);
   }

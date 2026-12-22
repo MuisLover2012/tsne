@@ -47,7 +47,9 @@ function lookStep(R, d) {
 // what one row shows on the right: a swatch of its colour or its name
 function rowShow(R) {
   const v = rowVal(R);
-  return R.swatch ? `<i class="lkSw" style="background:#${PAL[v]}"></i>` : R.names[Math.max(0, R.v.indexOf(v))];
+  return R.swatch
+    ? `<i class="lkSw" style="background:rgb(${R.k === "skin" ? FLESH.rgb[fleshCode(v) - 32].map(Math.round) : RGB[v]})"></i>`
+    : R.names[Math.max(0, R.v.indexOf(v))];
 }
 // a stat or perk as a builder row: right learns a rank, left gives one back; its words and what stops it, below the list.
 // sec: a heading over the row (the first stat, the first perk)

@@ -470,8 +470,8 @@ function drawVoxTurn(cv, m, a, o = {}) {
         nx = ex * ca - ey * sa,
         ny = ex * sa + ey * ca,
         light = 0.68 + 0.42 * Math.max(0, up) + 0.4 * Math.max(0, -0.5 * nx + 0.7 * ny) - 0.12 * Math.max(0, -up),
-        lit = v >= 16 ? 1.45 : light * dim,
-        [cr, cg, cb] = RGB[v & 15];
+        lit = v >= 16 && v < 32 ? 1.45 : light * dim,
+        [cr, cg, cb] = v < 32 ? RGB[v & 15] : FLESH.rgb[v - 32];
       return [
         ry,
         z,

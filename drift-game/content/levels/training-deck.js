@@ -452,7 +452,7 @@
         role: "citizen",
         temper: "hothead", // a dockhand with a short fuse: fists, no gun
         goal: "Docks keep cutting my shifts. One more cut and somebody's paying for it.",
-        wear: { skin: 6, hair: 0, style: "shaved", suit: 15, dark: 14, acc: 6, belt: 14, build: 2, strap: 14 },
+        wear: { skin: 13, hair: 0, style: "buzz", suit: 15, dark: 14, acc: 6, belt: 14, build: 2, strap: 14 },
         calls: ["What are you looking at?", "Short shift again. Figures.", "Somebody owes me."],
         tasks: [
           { at: "tableA", act: "chat", with: "saro", t: [12, 16] },

@@ -161,8 +161,8 @@ cast pk = item pack at 15.0 11.6 0.45 hidden
   // ---- two at a small desk playing dice for cells (S6) ----
   addLifeScene(`
 scene dice "Dice at a small table"
-cast d1 = ${look.dice1} at 21.0 11.2 face S pose sit name "Runner" voice mid chat row-d1
-cast d2 = ${look.dice2} at 21.0 12.0 face N pose sit name "Runner" voice woman chat row-d2
+cast d1 = ${look.dice1} at 21.0 11.36 face S pose sit+table name "Runner" voice mid chat row-d1
+cast d2 = ${look.dice2} at 21.0 11.84 face N pose sit+table name "Runner" voice woman chat row-d2
 0     d1 loop table lips every 1.3
 0     d2 loop table rest every 1.7
 3     say d1 "Double or nothing."

@@ -37,9 +37,9 @@ cast kp = ${look.keep} at 8 5.95 face S name "Barkeep" voice old chat dc-keep
   // a woman asleep on a table, a stub of a lamp by her cheek
   addLifeScene(`
 scene sleeper "Asleep on the table"
-cast sl = ${look.sleep} at 5.16 3.3 face E pose sit+table name "Runner" voice woman chat dc-sleeper
+cast sl = ${look.sleep} at 5.16 3.3 face E pose sit+table up .022 name "Runner" voice woman chat dc-sleeper
 0     sl feel tired 1
-0     sl lean in .9
+0     sl lean in .4
 5     say sl "...not mine. Not mine."
 >11   say sl "*snore*"
 >9    wait 0.1

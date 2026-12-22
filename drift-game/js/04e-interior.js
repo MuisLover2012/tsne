@@ -202,11 +202,11 @@ Object.assign(PROP_M, {
         [0, 10],
         [10, 10],
       ])
-        k.box(x, x + 1, y, y + 1, 0, 11, 15);
-      k.box(0, 11, 0, 11, 12, 13, 14); // the seat
-      k.box(1, 10, 1, 10, 13, 13, 13);
-      k.box(0, 1, 0, 1, 14, 24, 15); // the back: two posts and two rails
-      k.box(10, 11, 0, 1, 14, 24, 15);
+        k.box(x, x + 1, y, y + 1, 0, 9, 15);
+      k.box(0, 11, 0, 11, 10, 11, 14); // the seat: its top at 12/64, where a seated body's hips sit (ANIMATION.md)
+      k.box(1, 10, 1, 10, 11, 11, 13);
+      k.box(0, 1, 0, 1, 12, 24, 15); // the back: two posts and two rails
+      k.box(10, 11, 0, 1, 12, 24, 15);
       k.box(0, 11, 0, 1, 22, 24, 14);
       k.box(0, 11, 0, 1, 16, 17, 14);
     },
@@ -560,7 +560,7 @@ Object.assign(PROP_M, {
     21,
     22,
     k => {
-      k.cyl(10.5, 10.5, 6, 0, 1, 15);
+      k.cyl(10.5, 10.5, 3, 0, 1, 15); // a small foot, bolted to the deck: the feet of whoever sits there go beside it
       k.cyl(10.5, 10.5, 1.4, 2, 19, 13);
       k.cyl(10.5, 10.5, 10.4, 20, 20, 15);
       k.cyl(10.5, 10.5, 10.4, 21, 21, 2);
@@ -581,10 +581,10 @@ Object.assign(PROP_M, {
         [1, 11],
         [11, 11],
       ])
-        k.box(x, x, y, y, 0, 11, 2);
-      k.cyl(6.5, 6.5, 6.4, 12, 13, 1);
-      k.cyl(6.5, 6.5, 5.6, 13, 13, 2);
-      for (const x of [2, 6, 10]) k.box(x, x, 1, 1, 14, 24, 2);
+        k.box(x, x, y, y, 0, 9, 2);
+      k.cyl(6.5, 6.5, 6.4, 10, 11, 1);
+      k.cyl(6.5, 6.5, 5.6, 11, 11, 2);
+      for (const x of [2, 6, 10]) k.box(x, x, 1, 1, 12, 24, 2);
       for (const x of [3, 4, 5, 6, 7, 8, 9]) k.box(x, x, 1, 1, 21 + (Math.abs(x - 6) > 2 ? 0 : 1), 22, 3);
       k.box(1, 11, 1, 1, 24, 25, 3);
     },
@@ -885,11 +885,11 @@ Object.assign(PROP_M, {
     k.box(24, 29, 1, 10, 4, 5, 13);
   }),
   // a dim lit grating strip 1.4 m long for the middle of a hall floor (flat, you walk over it)
-  floorStrip: model(64, 6, 1, k => {
-    k.box(0, 63, 0, 5, 0, 0, 15);
-    for (let x = 2; x < 62; x += 4) k.box(x, x + 1, 1, 4, 0, 0, 0);
-    k.box(0, 63, 0, 0, 0, 0, 14);
-    k.box(0, 63, 5, 5, 0, 0, 14);
+  floorStrip: m64(128, 12, 1, k => {
+    k.box(0, 127, 0, 11, 0, 0, 15);
+    for (let x = 4; x < 124; x += 8) k.box(x, x + 3, 2, 9, 0, 0, 0);
+    k.box(0, 127, 0, 1, 0, 0, 14);
+    k.box(0, 127, 10, 11, 0, 0, 14);
   }),
   // a cup (3 cm) for a desk or a shelf
   cup: m64(4, 4, 5, k => {
