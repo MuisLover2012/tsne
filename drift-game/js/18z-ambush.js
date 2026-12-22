@@ -7,7 +7,7 @@
 // 2 aboard your dead runner, on your feet again: take your sidearm from the footlocker, clear the boarders left aboard
 // 3 out of her lock on a spacewalk, past their suits on the hull, to their airlock (an EVA_DOORS hatch, 17-eva)
 // 4 aboard their ship (the demo deck's hull), past their crew to the hold and the choice that ends it (18zb). Words, places, fights: content/ambush.js.
-// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|eva|deck one part.
+// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|eva|deck|hold|launch one part.
 const AMBU = {
   stage: 0,
   gun: false,
@@ -24,7 +24,7 @@ const AMBU = {
   flakT: 0,
   wave: 0,
   fate: null, // what you told Oru to do with the man and the box: both, man, box (18zb)
-  endT: -1, // the ending's clock
+  ended: false, // the story is over: the launch has come home (18zf)
   off: false, // the intro ends on its own card (smoke's intro checks)
   hold: null,
 };
@@ -61,6 +61,8 @@ function ambQuest(on) {
         where: ambHoldMark,
       },
       { t: D.steps.choose, done: () => !!AMBU.fate, where: () => lifeSpot("their-hold", "oru") },
+      { t: D.steps.launch, done: () => LAU.st === "fly" || AMBU.ended, where: launchWhere },
+      { t: D.steps.home, done: () => AMBU.ended },
     ],
   });
 }
@@ -348,12 +350,21 @@ EVA_DOORS.push({
 on("newgame", () => {
   AMBU.stage = 0;
   AMBU.hold = null;
-  Object.assign(AMBU, { endT: -1, fate: null, gave: false, ended: false, flying: false });
+  Object.assign(AMBU, { fate: null, gave: false, ended: false, flying: false });
   ambQuest(false);
 });
 saveable(
   "ambush",
-  () => ({ stage: AMBU.stage, gun: AMBU.gun, cleared: AMBU.cleared, flying: AMBU.flying, fate: AMBU.fate, gave: AMBU.gave }),
+  () => ({
+    stage: AMBU.stage,
+    gun: AMBU.gun,
+    cleared: AMBU.cleared,
+    flying: AMBU.flying,
+    fate: AMBU.fate,
+    gave: AMBU.gave,
+    ended: AMBU.ended,
+    launch: launchAt(),
+  }),
   d => {
     Object.assign(AMBU, {
       stage: d.stage || 0,
@@ -363,17 +374,17 @@ saveable(
       hold: null,
       fate: d.fate || null,
       gave: !!d.gave,
-      ended: !!d.fate,
-      endT: -1,
+      ended: d.ended ?? !!d.fate, // (a save from before the launch: that story was over with the choice)
     });
     ambQuest(AMBU.stage > 0);
     if (AMBU.stage === 1 && LEVEL.id === AMBUSH_DATA.ship.level) return ambBlast(); // saved while they were aboard: from the shot again
     if (AMBU.stage === 1) ambAboard(); // saved at her berth: he walks you up again
     if (AMBU.stage === 1 && AMBU.flying) ambFlight(); // saved mid-run: you are back at the helm in the berth
     if (AMBU.stage === 3) ambRunnerAt();
+    if (AMBU.fate && !AMBU.ended) launchBack(d.launch); // saved on the way to the launch or in it: from the start of that part (18zf)
   },
 );
-// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, eva, deck, to try one part on its own
+// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, eva, deck, hold, launch, to try one part on its own
 function ambushTry(part) {
   if (!part) return ambushStart();
   if (part === "berth") return boardTry();
@@ -393,4 +404,5 @@ function ambushTry(part) {
   S.armed = true;
   if (part === "eva") return startEVA();
   ambEnterDeck();
+  if (part === "hold" || part === "launch") launchTry(part);
 }

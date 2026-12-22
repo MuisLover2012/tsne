@@ -49,6 +49,8 @@
         crew: "Get past their crew",
         door: "Open the door they are guarding",
         choose: "Decide about the man and the box",
+        launch: "Take their launch",
+        home: "Bring her to the Concord",
       },
     },
     // what you own in the story (js/18za-kit.js): you wake with your clothes and your cells, and the rest you buy, find or take
@@ -332,26 +334,59 @@
         box: "He stays, then. He'll eat what we eat. But that box has buried everyone who carried it. Take our launch.",
       },
       go: "The launch is warm. Go, before I change my mind.",
-      end: {
-        both: [
-          "You take the launch, with the man and the box beside you.",
-          "Behind you their lamps go out, one row at a time.",
-          "The Concord is six hours ahead. He says you did well. He does not say at what.",
-        ],
-        man: [
-          "You take the launch, with the man, and without the box.",
-          "He says nothing for an hour. Then he asks what they told you.",
-          "Far behind you, in a cold room, a small light blinks twice.",
-        ],
-        box: [
-          "You take the launch, with the box on the seat beside you.",
-          "Nobody knows your name yet. By tomorrow everybody will be looking for it.",
-          "An hour out, the small light on it blinks twice. Then it waits, as if it is your turn.",
-        ],
+    },
+    // the launch, and the way home in it (js/18zf-launch.js; the talk on the way: content/life/launch.js)
+    launch: {
+      door: [3, 31], // the hatch at the end of the hold
+      inside: [1.9, 32.2, 7, 35], // x0, y0, x1, y1 of her cabin
+      strap: { x: 2.95, y: 34.72, z: 0.19, n: "The bench", a: "strap the package down" },
+      seat: { x: 5.5, y: 33.5, n: "The launch's stick", a: "sit down", wait: "strap the package down first" },
+      fight: "launch-home",
+      // where she hangs: in a slot at the foot of their bridge tower, looking out over the deck to the bow; `at`, `yaw`: their ship out here
+      at: [0, 900, 0],
+      yaw: 0.5,
+      slot: [-25.4, 4.5, 7.4],
+      clamps: "Let go of the clamps",
+      // their lamps go out ahead of you, row after row: seconds after you are loose
+      rows: [
+        [3.4, 0],
+        [4.9, 1],
+        [6.4, 2],
+        [7.9, 3],
+        [9.6, "eye"],
+        [9.9, "ports"],
+      ],
+      top: 8, // how fast she goes, in cells a second (your runner does 34)
+      clear: 84, // this far from the slot you are past their bow, among what is left of the battle
+      found: 178, // and this far the patrol's light finds you
+      patrol: {
+        name: "Patrol",
+        call: "Unmarked launch. Cut your drive and say who you are.",
+        again: "Cut your drive. We won't ask a third time.",
+        held: "Fine. We'll cut it for you.",
+        waved: "...Understood. We never saw you.",
+        dark: "...Lane's clear. Nothing out here.",
+        patience: [9, 15], // seconds until they ask again, and until they take her drive themselves
+        still: 1.4, // seconds with the drive cut before you are heard
       },
-      fade: 1.6, // seconds to black and back
-      line: 4.6, // and for each line
-      card: 5,
+      burn: "Light the drive. Take her home",
+      knock: "Knock back, twice",
+      dock: { name: "Concord dock", in: "Launch, you're lit up all the way round. Come in slow." },
+      card: "To be continued",
+      times: { light: 1.5, black: 1.1, card: 5, out: 2 }, // the light takes the picture, black, the card, and back
+      // home again, some days later
+      home: {
+        level: "berth-row",
+        both: {
+          pay: 1000,
+          text: "Some days later.<br><small>A thousand cells, counted twice. He never said what the lights were.</small>",
+        },
+        man: {
+          pay: 400,
+          text: "Some days later.<br><small>Four hundred cells. He paid for himself, and not for the box.</small>",
+        },
+        box: { pay: 0, text: "Some days later.<br><small>Nobody paid you. Nobody has come for it yet.</small>" },
+      },
     },
   };
 
@@ -531,6 +566,17 @@
     ...T,
     id: "spacer-deck",
     name: "Their ship",
+    // behind the far end of the hold hangs their launch: a hatch, its throat, a cabin of two by four cells and a nose of glass to the east
+    h: 37,
+    rects: [...T.rects, [3, 32, 3, 32], [2, 33, 5, 34], [6, 33, 6, 33]],
+    doors: [...T.doors, [3, 31]],
+    glass: [
+      [7, 33],
+      [6, 32],
+      [6, 34],
+    ],
+    holds: [[3, 31, 0]],
+    launch: { seat: [5.75, 33.5], cr: 0.3 }, // its stick: once the hatch is open the space outside is real there (js/18zf-launch.js)
     helm: null,
     console: null,
     people: [], // no market folk aboard a raider
@@ -542,13 +588,28 @@
       .filter(p => p[0] !== "console" && !(p[1] < 7.2 && p[2] > 15.8)) // the hold has its own things: bedrolls round a lamp
       .map(p => (stores[p[0]] ? [stores[p[0]], ...p.slice(1)] : p))
       .concat([
-        ["caseSeat", 2.75, 23.5, 0],
-        ["caseSeat", 5.85, 25.2, Math.PI / 2],
-        ["caseSeat", 1.45, 26.6, Math.PI / 2],
-        ["bedroll", 1.5, 27.9, 0],
-        ["bedroll", 5.6, 27.3, 0],
-        ["bedroll", 5.0, 29.2, 0.5],
-        ["bedroll", 3.0, 29.0, Math.PI / 2],
+        // what the door opens on: the last warm lamp on a drum in the middle, a case to sit on either side, the box on its own
+        ["lastLamp", 2.35, 20.5, 0],
+        ["caseSeat", 3.05, 18.75, 0.5],
+        ["caseSeat", 3.2, 22.25, -0.35],
+        ["caseSeat", 1.4, 21.35, Math.PI / 2],
+        ["bedroll", 1.45, 18.9, Math.PI / 2],
+        ["bedroll", 1.5, 24.2, 0],
+        ["bedroll", 5.6, 24.6, 0.2],
+        ["bedroll", 1.6, 26.6, 0.4],
+        ["bedroll", 5.4, 27.2, Math.PI / 2],
+        ["bedroll", 1.5, 28.7, 0],
+        ["bedroll", 5.6, 29.6, 0.5],
+        ["hatchWheel", 3.5, 30.93, Math.PI],
+        // the launch: one stick, one bench, straps, a net of odds and ends
+        ["flightdash", 6.72, 33.5, Math.PI],
+        ["pilotseat", 5.75, 33.5, 0],
+        ["launchBench", 3.6, 34.8, -Math.PI / 2],
+        ["packageBelt", 2.95, 34.72, -Math.PI / 2, 0.19], // (out of sight until you have strapped it down)
+        ["hullPad", 2.5, 33.16, Math.PI / 2],
+        ["hullPad", 4.5, 33.16, Math.PI / 2],
+        ["pipeRiser", 2.14, 34.86, -Math.PI / 2],
+        ["cableHang", 5.3, 33.06, Math.PI / 2, 0.62],
         ["barrel", 1.3, 17.2, 0],
         ["stack", 2.4, 16.5, 0],
         ["crate", 5.9, 17.0, 0],
@@ -589,17 +650,28 @@
     spawn: [4.5, 1.8, Math.PI / 2],
     // a raider's deck: rust and red lamplight in the haze, plate and grating underfoot (no shop or garden floor)
     acoustics: { ...T.acoustics, zones: T.acoustics.zones.filter(z => !["shop", "garden"].includes(z.name)) },
+    propScale: { ...T.propScale, flightdash: 0.62, pilotseat: 0.52 },
     lamps: T.lamps
       .filter(l => !(l.x < 7.2 && l.y > 15.8))
       .map(l => ({ ...l, i: Math.min(1, l.i * 1.15), c: l.i > 0.7 ? RUST : l.c }))
       .concat([
-        { x: 3.6, y: 26, r: 6.5, i: 1, c: [255, 176, 92] }, // the one warm lamp, over the people
-        { x: 4.2, y: 21.6, r: 4, i: 0.7, c: [255, 176, 92] }, // and its spill on whoever stands at the door
+        { x: 2.35, y: 20.5, r: 4.6, i: 1.05, c: [255, 176, 92], hang: true, cone: false }, // the one warm lamp, on its drum
+        { x: 3.5, y: 29.6, r: 2.6, i: 0.35, c: [255, 120, 60] }, // a red-brown rest of light by the hatch
+        { x: 3.2, y: 33.9, r: 2.2, i: 0.55, c: [255, 170, 90], fl: "launch" }, // the launch: its cabin lamp,
+        { x: 6.3, y: 33.5, r: 1.8, i: 0.6, c: [255, 190, 120], hang: true, cone: false, fl: "launch" }, // its one screen
+        { x: 5.9, y: 33.5, r: 3.6, i: 0.95, c: [205, 220, 255], hang: true, cone: false, fl: "launchglass" }, // and what falls in through the glass
+        // the package's own small light, when it blinks: on its case in the hold, on the bench, and on the console in front of you
+        { x: 3.02, y: 18.78, r: 1.7, i: 0.9, c: [120, 255, 225], hang: true, cone: false, fl: "boxlight" },
+        { x: 2.95, y: 34.4, r: 1.6, i: 0.9, c: [120, 255, 225], hang: true, cone: false, fl: "boxlight" },
+        { x: 6.35, y: 33.75, r: 1.3, i: 0.55, c: [120, 255, 225], hang: true, cone: false, fl: "boxlight" },
       ]),
     air: { fog: 0.13, dens: 0.09, fc: [40, 20, 18], hi: 0.5, lc: RUST },
     warm: 0.75,
     warmHue: [1.6, 0.7, 0.42],
-    tints: [{ r: [0.9, 15.9, 7.3, 31], warm: 0.55, hue: [1.36, 0.95, 0.62] }], // the hold: lamplight like a home, not an alarm
+    tints: [
+      { r: [0.9, 15.9, 7.3, 31.5], warm: 0.55, hue: [1.36, 0.95, 0.62] }, // the hold: lamplight like a home, not an alarm
+      { r: [1.9, 31.5, 7.3, 35.1], warm: 0.3, hue: [1.2, 0.98, 0.8] },
+    ],
     grade: 0,
   });
 })();

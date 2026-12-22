@@ -235,6 +235,17 @@ const HELD = {
         }
     },
   ],
+  // the brown package, a forearm long (04-props `package`): cloth, one strap of pale cord, a red seal
+  package: [
+    [28, 42, 18],
+    set => {
+      set(0, 27, 0, 41, 0, 17, 3);
+      for (const x of [0, 27]) for (const y of [0, 41]) set(x, x, y, y, 0, 17, -1);
+      set(0, 27, 0, 41, 0, 3, 15);
+      set(0, 27, 24, 28, 0, 17, 13);
+      set(9, 17, 23, 29, 17, 17, 2);
+    },
+  ],
   // the roll of bandage cloth
   roll: [
     [6, 5, 5],
@@ -528,6 +539,12 @@ const HANDS = {
     shade: 0.5, // the light is ahead of you: the side of them you see is dark
     L: [[0, "deck", null, [0, 0.12, 0.1], "open"]],
     R: [[0, "deck", null, [0, 0.02, -0.1], "open"]],
+  },
+  // a parcel carried in both hands in front of you, low (HS.hold, 18zf)
+  parcel: {
+    loop: true,
+    L: [[0, "eye", [84, -20, -56], [0.3, 0.25, -0.35], "open"]],
+    R: [[0, "eye", [82, 14, -50], [-0.25, 0.1, 0.35], "open", "package"]],
   },
   // sprinting with empty hands: the fists pump at the lower edges (the key's place swings in handsPose)
   run: {

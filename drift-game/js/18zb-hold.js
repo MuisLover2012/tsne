@@ -1,8 +1,8 @@
 // ===== how the first story ends: the hold at the back of the raiders' ship, and what you do about the man and the box =====
 // Their deck has a shut door you can open once nobody is shooting at you: by clearing the deck or by getting past it unseen.
 // Behind it is the life scene `their-hold` (content/life/their-hold.js: who is there and all they say). Your guns stay down in
-// there. Oru answers for the ship; what you tell Oru is AMBU.fate (both, man, box), and when that talk is over the picture goes
-// black, the ending's lines come and go, and you are back by the airlock, free to walk. Words and places: AMBUSH_DATA.hold.
+// there. Oru answers for the ship; what you tell Oru is AMBU.fate (both, man, box), and when that talk is over you go on to their
+// launch, with whoever and whatever you chose (18zf-launch). Words and places: AMBUSH_DATA.hold.
 const holdHere = () => LEVEL.id === AMBUSH_DATA.deck.level;
 const holdDoor = () => {
   const [x, y] = AMBUSH_DATA.hold.door;
@@ -50,45 +50,10 @@ function holdWarn() {
   AMBU.warned = true;
   toast(`<small>Over the speaker</small><br>${AMBUSH_DATA.hold.warn}`, 6);
 }
-on("tick", ({ dt }) => {
+on("tick", () => {
   holdWarn();
-  if (AMBU.endT >= 0) return holdEnd(dt);
   if (!inHold()) return;
   S.armed = false; // guns down in there
   P.gun = P.ads = 0;
-  if (AMBU.fate && !TALK.p) AMBU.endT = 0;
+  if (AMBU.fate && !AMBU.ended && !LAU.st && !TALK.p) launchCall(); // you have told Oru: to the launch (18zf)
 });
-// the ending: to black, its lines one after another, the card, and back up by the airlock
-function holdEnd(dt) {
-  const H = AMBUSH_DATA.hold,
-    lines = H.end[AMBU.fate],
-    all = lines.length * H.line,
-    t = (AMBU.endT += dt),
-    n = Math.floor((t - H.fade) / H.line),
-    el = $("cutTitle");
-  P.vx = P.vy = 0;
-  if (t < H.fade) return introFade(t / H.fade);
-  if (t >= H.fade + all + H.card) {
-    // back on their deck by the lock, the hold shut behind you
-    const k = (t - H.fade - all - H.card) / H.fade;
-    el.style.display = "none";
-    if (!AMBU.ended) {
-      AMBU.ended = true;
-      [P.x, P.y, P.a] = LEVEL.spawn;
-      ENEMIES = ENEMIES.filter(e => e.dead); // nobody left who wants a fight
-      if (holdDoor()) holdDoor().hold = 0;
-      emit("story", { at: "ended" });
-    }
-    introFade(clamp(1 - k, 0, 1));
-    if (k >= 1) AMBU.endT = -1;
-    return;
-  }
-  introFade(1);
-  const card = n >= lines.length,
-    u = card ? t - H.fade - all : (t - H.fade) % H.line,
-    len = card ? H.card : H.line,
-    text = card ? `<div><h1>${AMBUSH_DATA.deck.card}</h1></div>` : `<div><p>${lines[n]}</p></div>`;
-  if (el.innerHTML !== text) el.innerHTML = text;
-  el.style.display = "flex";
-  el.style.opacity = clamp(Math.min(u / 0.8, (len - u) / 0.7), 0, 1).toFixed(2);
-}

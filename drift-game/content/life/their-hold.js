@@ -1,19 +1,31 @@
-// ===== The end of the first story: the hold at the back of the raiders' ship (the flow is js/18zb-hold.js) =====
-// Behind their last shut door are the ones who don't fight: a room of bedrolls round the only warm lamp on the ship. Oru, whose
-// ship it is, stands in front of them with no gun; the man in the cloak sits on a case; the brown package lies on another. You
-// talk to anyone you like, and what you answer Oru about the man and the box is how it ends (AMBU.fate: both, man or box).
+// ===== The end of the first story: the hold at the back of the raiders' ship, and the way to their launch =====
+// (the flow is js/18zb-hold.js, the launch js/18zf-launch.js, the way home content/life/launch.js)
+// Behind their last shut door are the ones who don't fight. The door opens on all of it at once: the only warm lamp on the ship, on a
+// drum in the middle of the floor; Oru, whose ship it is, between you and the lamp with no gun, dark against it; the others round it with
+// their faces to you, the man in the cloak on one case, the brown package on another. You talk to anyone you like, and what you answer Oru
+// about the man and the box is how it ends (AMBU.fate: both, man or box). Then you take the box in your own hand, or the man gets up, and
+// Oru goes ahead to the hatch at the far end (life scene hold-go, made here for each of the three).
 // What is in the box is only told, not proven: Oru says a mind that could make a fire without fuel, the man says cargo.
 (() => {
   const L = o => 'look "' + JSON.stringify({ belt: 14, ...o }).replace(/"/g, "'") + '"',
-    H = AMBUSH_DATA.hold;
+    H = AMBUSH_DATA.hold,
+    // where everyone is when the door opens; both scenes start from it
+    cast = {
+      oru: `cast oru = ${L({ suit: 15, dark: 0, acc: 2, coat: true, skin: 12, hair: 7, style: "short", brow: "heavy", collar: "high" })} at 4.3 20.5 face E name "Oru" voice low`,
+      man: `cast man = ${AMBUSH_MAN} at 3.2 22.2 face NE pose sit name "Stranger" voice muffled`,
+      box: "cast box = item package at 3.02 18.78 0.19",
+      ode: `cast ode = ${L({ suit: 14, dark: 15, skin: 3, hair: 7, style: "short", coat: true })} at 1.45 21.35 face E pose sit name "Ode" voice oldwoman`,
+      tam: `cast tam = ${L({ suit: 7, dark: 14, skin: 13, hair: 15, style: "short" })} at 1.75 19.75 face E name "Tam" voice high`,
+      wen: `cast wen = ${L({ suit: 15, dark: 14, skin: 12, hair: 0, style: "short", strap: 9 })} at 2.15 22.75 face NE name "Wen" voice woman`,
+    };
   addLifeScene(`
 scene their-hold "The ones who don't fight"
-cast oru = ${L({ suit: 15, dark: 0, acc: 2, coat: true, skin: 12, hair: 7, style: "short", brow: "heavy", collar: "high" })} at 3.7 22.7 face NE name "Oru" voice low chat hold-oru
-cast man = ${AMBUSH_MAN} at 5.75 25.2 face W pose sit name "Stranger" voice muffled chat hold-man
-cast box = item package at 2.75 23.5 0.19
-cast ode = ${L({ suit: 14, dark: 15, skin: 3, hair: 7, style: "short", coat: true })} at 1.55 26.6 face E pose sit name "Ode" voice oldwoman chat hold-ode
-cast tam = ${L({ suit: 7, dark: 14, skin: 13, hair: 15, style: "short" })} at 2.75 27.1 face N name "Tam" voice high chat hold-tam
-cast wen = ${L({ suit: 15, dark: 14, skin: 12, hair: 0, style: "short", strap: 9 })} at 4.35 26.9 face N name "Wen" voice woman
+${cast.oru} chat hold-oru
+${cast.man} chat hold-man
+${cast.box}
+${cast.ode} chat hold-ode
+${cast.tam} chat hold-tam
+${cast.wen}
 0     oru feel tense .5
       ode feel afraid .5
       tam feel afraid .7
@@ -26,7 +38,78 @@ cast wen = ${L({ suit: 15, dark: 14, skin: 12, hair: 0, style: "short", strap: 9
 7.2   gate talk
 7.3   wait 0.1
 `);
-  addLife("spacer-deck", [{ scene: "their-hold", near: H.near }]);
+  // what follows on your choice: the box in your hand, the man on his feet, Oru ahead of you to the hatch and its wheel; then aboard, the
+  // hatch shut behind you. The man straps in on the bench, the package gets its belt from you (gate `strapped`)
+  const go = fate => {
+    const him = fate !== "box",
+      it = fate !== "man";
+    return `
+scene hold-go-${fate} "To the launch"
+${cast.oru}
+${cast.man}
+${cast.box}
+${cast.ode}
+${cast.tam}
+${cast.wen}
+cast you = look "{'suit':14}" at 5.6 20.5 hidden name "You"
+0     oru feel tense .4
+      ode feel sad .4
+      tam feel sad .5
+      wen feel afraid .4
+      man feel ${him ? "wary .4" : "cold .5"}
+0.1   oru look at 3.02 18.78 .25 over .5
+${
+  him
+    ? `0.7   man pose idle over 1.1
+      man face E over 1`
+    : `0.8   man look at you over .5
+1.2   say man "You could have asked me what it does, runner. Nobody does." for 2.8`
+}
+${
+  it
+    ? `4.2   gate take-box
+4.21  box hide`
+    : `2.6   man look at 3.02 18.78 .25 over .6
+4.2   man look ahead over .5`
+}
+4.4   oru look at 3.5 30 .6 over .4
+4.5   oru walk to 4.35 22.6, 3.9 27.5, 3.5 30.35 over 6.4 face S
+4.9   tam walk to 2.55 19.35 over .9 face E
+6.1   say tam "Count the lamps for me. The ones in empty rooms." for 2.6
+${him ? "6.3   man walk to 4.3 23.4, 4.45 28.6 over 4.6 face S" : "6.6   man look ahead over .6"}
+6.8   tam look at 4.4 29 .5 over .6
+7.4   ode look at 4.4 29 .5 over .6
+7.6   wen look at 4.4 29 .5 over .6
+11    oru touch both 3.5 30.8 .5 grip over .4
+11.8  gate wheel
+11.9  oru lean in .3 over .5
+12.0  sfx winch vol .55 at 3.5 31
+12.4  say oru "She pulls left. Everything here does." for 2.2
+13.4  oru lean straight over .4
+13.6  door 3 31 open over 1.7
+13.6  sfx hiss vol .7 at 3.5 31
+13.9  oru release both over .4
+14.4  oru walk to 4.55 30.45 over 1 face W
+${
+  him
+    ? `15    man walk to 3.5 30.2, 3.5 32.6, 3.75 34.3 over 3.6 face N
+19    man pose sit over 1.1 at 3.75 34.72
+20.6  man touch R 3.55 34.9 .62 grip over .5`
+    : ""
+}
+20.8  gate aboard
+20.9  oru look at you over .4
+21    say oru "Ten days, runner. Then nobody has to count anything." for 2.8
+23.2  door 3 31 shut over 1.6
+24.6  sfx hatch vol .8 at 3.5 31
+24.8  wait 0.2
+`;
+  };
+  for (const fate of ["both", "man", "box"]) addLifeScene(go(fate));
+  addLife("spacer-deck", [
+    { scene: "their-hold", near: H.near },
+    ...["both", "man", "box"].map(f => ({ scene: "hold-go-" + f, event: "hold-go-" + f, story: true })),
+  ]);
 
   // what Oru says first: how many of the crew you left lying on the way here
   const met = () => {
@@ -45,8 +128,10 @@ cast wen = ${L({ suit: 15, dark: 14, skin: 12, hair: 0, style: "short", strap: 9
               "The ones who don't fight. Forty-one, with the ones asleep below. The last vote moved our heat to bigger ships. We don't get a vote. This is the only warm room left.",
             ],
             [
-              "You left me to die.",
-              "Yes. I'd do it again, and I'd be ashamed again. He paid you a thousand, didn't he? Did he say what for?",
+              AMBU.gave ? "I cut my drive. You shot anyway." : "You left me to die.",
+              AMBU.gave
+                ? "You did, and we did. I heard it from up here. I told them one shot, and I'd be ashamed of it. I am. Did he say what the thousand was for?"
+                : "Yes. I'd do it again, and I'd be ashamed again. He paid you a thousand, didn't he? Did he say what for?",
             ],
             [
               "What's in the box?",
@@ -68,7 +153,7 @@ cast wen = ${L({ suit: 15, dark: 14, skin: 12, hair: 0, style: "short", strap: 9
         },
   );
   addChat("hold-man", {
-    text: "Runner. I'd have bet on the closet being your grave.",
+    text: "Runner. I told them you were dead. You were very good at it.",
     opts: [
       ["What did I carry?", "Cargo. Yours was to fly, not to ask. That was the best part of you."],
       [

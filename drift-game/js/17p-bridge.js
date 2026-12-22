@@ -98,9 +98,9 @@ function outsideGlows() {
 // a frame at the helm: the deck with the world in its glass, then the ship's marks over it
 function bridgeFrame() {
   renderWalk();
-  if (!BRG.held && !SF.snare) {
+  if (!BRG.held && !SF.snare && !(SF.on && SF.on.calm)) {
     flightMarks();
-    lockArcs();
+    platesDraw(); // (17w)
   }
   hurtArcs();
   barkShow(); // what the people aboard say
