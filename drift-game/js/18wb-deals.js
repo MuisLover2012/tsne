@@ -26,7 +26,15 @@ const dealFrom = D => [].concat(D.from).map(lifeOf).filter(Boolean);
 // play a deal; from another deal's `asks` it goes on from there
 function dealPlay(id) {
   const L = lifeOf(id),
-    was = DEAL.id && lifeOf(DEAL.id);
+    old = DEAL.id && DEALS[DEAL.id],
+    from = [].concat(DEALS[id].from);
+  let was = DEAL.id && lifeOf(DEAL.id);
+  // someone else's still waits: what was agreed there is done, and they go back to what they were doing
+  if (was && from.length && !from.some(q => [].concat(old.from).includes(q))) {
+    dealRush();
+    dealBack(was, old);
+    was = null;
+  }
   if (DEAL.id && !was) dealRush();
   Object.assign(DEAL, { id, did: [] });
   if (!L) return dealRush();
@@ -70,15 +78,19 @@ on("lifedone", d => {
   const L = lifeOf(d.name),
     D = DEALS[d.name];
   DEAL.id = null;
-  L.hidden = true;
   if (D.done) D.done();
+  dealBack(L, D);
+});
+// the deal's scene `L` goes, and the looped scenes it stood in for start over
+function dealBack(L, D) {
+  L.hidden = true;
   for (const F of dealFrom(D)) {
     if (!lifeWhen(F)) continue;
     F.hidden = false;
     F.t = 0;
     lifeHop(L, F);
   }
-});
+}
 // the gate the deal waits at
 function dealGate() {
   const L = DEAL.id && lifeOf(DEAL.id),
@@ -141,7 +153,9 @@ function whenSync(all) {
   for (const L of LIFE.list) {
     if (!L.when || DEAL.id === L.id || (DEAL.id && [].concat(DEALS[DEAL.id].from).includes(L.id))) continue;
     if (L.hidden === !lifeWhen(L)) continue;
-    const seen = L.sc.order.some(id => ((q = actorAt(L.sc, id, L.t)) => voxSeen(q.x, q.y, 0.5) && Math.hypot(q.x - P.x, q.y - P.y) < 20)());
+    const seen = L.sc.order.some(id =>
+      ((q = actorAt(L.sc, id, L.t)) => voxSeen(q.x, q.y, 0.5) && Math.hypot(q.x - P.x, q.y - P.y) < 20)(),
+    );
     if (all || !seen) L.hidden = !lifeWhen(L);
   }
 }

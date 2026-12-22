@@ -1,0 +1,15 @@
+# the collectors, then "just pay him": ten after all, answered fast
+level well
+quest orrin 1
+cells 7
+at 20.4 9.95
+look dace.dc over 0.4
+wait 0.8
+talk dc
+pick Pay, he says
+pick Just pay him
+pick I'll take it
+look 21.13 10.2 0.5 over 0.8
+do Take the cells
+until over
+wait 1

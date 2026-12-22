@@ -7,13 +7,18 @@
     end = (id, out) => questSet(id, 0, out),
     short = n => S.cr < n;
   // ---- Orrin's thirty: Orrin, drunk at the counter, is owed thirty by Dace, who keeps his head down on the plaza ----
+  // his mark while he is where he always is, or while one of the deals has him
+  const spot =
+    (id, ...scenes) =>
+    () =>
+      scenes.map(s => lifeSpot(s, id)).find(Boolean) || null;
   addQuest({
     id: "orrin",
     n: "Orrin's thirty",
     d: "Orrin, drunk at the Dry Cell's counter, says Dace owes him thirty cells from a salvage they ran. His legs don't do the ramp any more.",
     steps: [
-      ["Find Dace on the plaza, by the parts shop", () => lifeSpot("dace", "dc")],
-      ["Bring Dace's cells back to Orrin", () => lifeSpot("drinker", "bd")],
+      ["Find Dace on the plaza, by the parts shop", spot("dc", "dace", "daceten", "dacefive")],
+      ["Bring Dace's cells back to Orrin", spot("bd", "drinker", "orrintwo", "orrinten", "orrinbroke")],
     ],
     outs: {
       straight: "You gave Orrin every cell Dace sent.",
@@ -21,77 +26,89 @@
       tipoff: "You warned Dace instead. He paid you five and left the Well.",
     },
   });
+  // what comes of each answer, played out (content/life/side-orrin.js)
+  addDeal("orrintwo", {
+    from: "drinker",
+    gates: { "take-c": () => void (questSet("orrin", 1), questCells(2, "from Orrin")) },
+  });
+  addDeal("orrinten", {
+    from: "drinker",
+    gates: { "give-a-b": () => void (questCells(-10, "to Orrin"), end("orrin", "straight")) },
+  });
+  addDeal("orrinbroke", { from: "drinker" });
+  addDeal("daceten", {
+    from: "dace",
+    gates: { ten: () => void (questCells(10, "Orrin's, from Dace"), questSet("orrin", 2)) },
+    asks: { ten: [{ t: "Take the cells", at: [21.13, 10.2, 0.47], hands: "takeTwo", with: ["cells", "cells"] }] },
+  });
+  addDeal("dacefive", {
+    from: "dace",
+    gates: { "take-a": () => void (questCells(5, "from Dace"), end("orrin", "tipoff")) },
+  });
   addChat("dc-drinker", () => {
     const q = Q("orrin");
     if (q.out === "straight")
       return {
         text: "Straight runner. Don't see many. I'd stand you a drink if I had the cells.",
+        part: "after",
         opts: [["Some other time.", null]],
       };
-    if (q.out === "pocket") return { text: "Dace. Broke. Always broke when it's my turn.", opts: [["Sorry.", null]] };
+    if (q.out === "pocket")
+      return { text: "Dace. Broke. Always broke when it's my turn.", part: "after", opts: [["Sorry.", null]] };
     if (q.out === "tipoff")
       return {
         text: "Dace ran out of the Well like his boots were on fire. Someone warned him. ...Wasn't you, was it?",
+        part: "saw",
         opts: [["No.", null]],
       };
     if (q.at === 2)
       return {
         text: "You saw him? What did he say?",
+        part: "saw",
         opts: [
-          [
-            "He sent ten. Here.",
-            "Ten. ...Ten's ten. You could've kept it and I'd never know. Huh.",
-            () =>
-              short(10) ? "That's not ten. Come back when it is." : (questCells(-10, "to Orrin"), end("orrin", "straight"), null),
-          ],
-          [
-            "He says he's broke. Nothing.",
-            "Broke. Always broke when it's my turn. ...Thanks for the walk.",
-            () => void end("orrin", "pocket"),
-          ],
+          ["He sent ten. Here.", null, () => (short(10) ? "That's not ten. Come back when it is." : void dealPlay("orrinten"))],
+          ["He says he's broke. Nothing.", null, () => void (end("orrin", "pocket"), dealPlay("orrinbroke"))],
         ],
       };
-    if (q.at === 1) return { text: "Well? Dace. On the plaza, by the parts shop. Thirty.", opts: [["Going.", null]] };
+    if (q.at === 1)
+      return { text: "Well? Dace. On the plaza, by the parts shop. Thirty.", part: "well", opts: [["Going.", null]] };
+    const turn = {
+      text: "Dace. Ran a salvage with me and owes me thirty for it. He's on the plaza by the parts shop. Tell him: thirty, or I tell the collectors who cut the cargo straps.",
+      part: "turn",
+      opts: [
+        ["I'll tell him.", null, () => void dealPlay("orrintwo")],
+        ["Not my business.", null],
+      ],
+    };
     return {
       text: "Used to be you could taste it. ...You going up into the Well? Do me a turn.",
+      part: "hello",
       opts: [
+        ["What turn?", turn],
         [
-          "What turn?",
-          {
-            text: "Dace. Ran a salvage with me and owes me thirty for it. He's on the plaza by the parts shop. Tell him: thirty, or I tell the collectors who cut the cargo straps.",
-            opts: [
-              [
-                "I'll tell him.",
-                "Good. Two for your legs. Mine don't do ramps any more.",
-                () => void (questSet("orrin", 1), questCells(2, "from Orrin")),
-              ],
-              ["Not my business.", null],
-            ],
-          },
+          "Taste what?",
+          { text: "Anything. Sit if you're staying. The stool bites.", part: "taste", opts: [["What turn?", turn]] },
         ],
-        ["Taste what?", "Anything. Sit if you're staying. The stool bites."],
       ],
     };
   });
   // Dace hands over ten for Orrin, or buys your silence when he hears about the collectors
-  const takeTen = [
-    "I'll take it to him.",
-    "Go. Before I change my mind.",
-    () => void (questCells(10, "Orrin's, from Dace"), questSet("orrin", 2)),
-  ];
+  const takeTen = ["I'll take it to him.", null, () => void dealPlay("daceten")];
   addChat("q-dace", () => {
     const q = Q("orrin");
     if (q.out === "tipoff") return { text: "I was never here. Neither were you.", opts: [["Right.", null]] };
-    if (q.out) return { text: "Tell Orrin I'll pay the rest. Someday. Maybe.", opts: [["Sure.", null]] };
-    if (q.at === 2) return { text: "Go on. Ten's all there is.", opts: [["Going.", null]] };
+    if (q.out) return { text: "Tell Orrin I'll pay the rest. Someday. Maybe.", part: "goon", opts: [["Sure.", null]] };
+    if (q.at === 2) return { text: "Go on. Ten's all there is.", part: "goon", opts: [["Going.", null]] };
     if (q.at === 1)
       return {
         text: "What. Who sent you?",
+        part: "hello",
         opts: [
           [
             "Orrin. He wants his thirty.",
             {
               text: "Thirty. ...I haven't got thirty. Here's ten. Tell him ten, and the rest after my next run.",
+              part: "thirty",
               opts: [takeTen],
             },
           ],
@@ -99,19 +116,19 @@
             "Pay, he says, or he tells the collectors about the cargo straps.",
             {
               text: "He WHAT. ...He'd sell me for thirty cells. Listen. You never found me. Five says you never found me.",
+              part: "what",
               opts: [
+                ["Five. I never found you.", null, () => void dealPlay("dacefive")],
                 [
-                  "Five. I never found you.",
-                  "Good. I'm gone. The plaza was empty.",
-                  () => void (questCells(5, "from Dace"), end("orrin", "tipoff")),
+                  "Just pay him.",
+                  { text: "...Fine. Ten. It's all I've got. The rest comes later.", part: "fine", opts: [takeTen] },
                 ],
-                ["Just pay him.", { text: "...Fine. Ten. It's all I've got. The rest comes later.", opts: [takeTen] }],
               ],
             },
           ],
         ],
       };
-    return { text: "Waiting on someone. Not you.", opts: [["Right.", null]] };
+    return { text: "Waiting on someone. Not you.", part: "wait", opts: [["Right.", null]] };
   });
   // ---- Two bowls short: Tamsa at the noodle counter was paid with a drained cell by Pim, a hungry kid by the west pillar ----
   addQuest({
@@ -216,13 +233,10 @@
       };
     return { text: "Got a cell? Not to take. Just to look at.", opts: [["No.", null]] };
   });
-  // Pim and Dace leave the Well once they have run (seen the next time the Well is made, or loaded)
+  // Pim leaves the Well once he has run (seen the next time the Well is made, or loaded)
   const gone = () => {
     if (LEVEL.id !== "well") return;
-    for (const [scene, id, out] of [
-      ["pim", "bowls", "let"],
-      ["dace", "orrin", "tipoff"],
-    ]) {
+    for (const [scene, id, out] of [["pim", "bowls", "let"]]) {
       const L = lifeOf(scene);
       if (L) L.hidden = Q(id).out === out;
     }
