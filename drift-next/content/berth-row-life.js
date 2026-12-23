@@ -6,18 +6,33 @@ FOLK.sill = {
   look: { h: 1.7, build: 0, skin: 12, hair: [0.55, 0.52, 0.48], style: "short", chin: "round", nose: "broad", wide: 1.02, gaunt: 0.35, old: true, beard: "short", top: "apron", suit: DYE.moss, patch: DYE.sand, dark: DYE.ink, side: 1, pushed: true, tools: true, hat: "knit", cap: DYE.umber },
   lines: ["Dead ones weigh the same.", "Leave me to it."],
 }; // prettier-ignore
+// the rest of the row: the two at N5, two who trade, the patcher, and Odd with the broom
+Object.assign(FOLK, {
+  tarn: { voice: "deep", name: "Tarn", look: { h: 1.84, build: 2, skin: 4, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "square", nose: "broad", wide: 1.06, stubble: 0.4, top: "vest", suit: DYE.teal, under: DYE.umber, patch: DYE.mud, dark: DYE.ink, side: 1, knees: true }, lines: ["He owes. That's all."] },
+  venn: { voice: "high", name: "Venn", look: { h: 1.72, build: 0, skin: 12, hair: [0.3, 0.2, 0.12], style: "short", chin: "pointed", nose: "straight", gaunt: 0.5, stubble: 0.3, top: "jersey", suit: DYE.sand, patch: DYE.rust, dark: DYE.mud, side: -1 }, lines: ["Don't look at me like that."] },
+  seller: { voice: "woman", name: "Runner", look: { h: 1.67, fem: true, skin: 3, hair: [0.13, 0.1, 0.1], style: "bob", chin: "pointed", nose: "small", top: "coat", suit: DYE.plum, patch: DYE.ash, dark: DYE.ink, side: -1, hat: "knit", cap: DYE.teal }, lines: ["Not here to talk."] },
+  buyer: { voice: "mid", name: "Runner", look: { h: 1.8, skin: 2, hair: [0.17, 0.13, 0.12], style: "short", chin: "strong", nose: "broad", beard: "short", top: "wrap", suit: DYE.moss, patch: DYE.umber, under: DYE.bone, dark: DYE.mud, side: 1 }, lines: ["Walk on."] },
+  patch: { voice: "mid", name: "Runner", look: { h: 1.7, fem: true, skin: 4, hair: [0.3, 0.2, 0.12], style: "ponytail", chin: "strong", nose: "straight", top: "overall", suit: DYE.rust, patch: DYE.slate, dark: DYE.ink, side: 1, goggles: true, knees: true, tools: true, pushed: true }, lines: ["Stand clear of the sparks."] },
+  odd: { voice: "old", name: "Odd", look: { h: 1.66, build: 0, skin: 4, hair: [0.55, 0.52, 0.48], style: "bald", chin: "long", nose: "broad", old: true, stubble: 0.6, gaunt: 0.5, top: "overall", suit: DYE.ash, patch: DYE.moss, dark: DYE.mud, side: -1 }, lines: ["Every watch. Same dirt.", "Something to do with my hands."] },
+}); // prettier-ignore
 // how each of them stands or carries their back (12-people: STANCE says what the words mean)
 const STANCES = {
-  maret: { shift: 0.03, width: 0.128, free: [0.02, 0.075], toe: 0.15 },
-  ketch: { on: -1, width: 0.142, free: [0.01, 0.02], toe: 0.18, stoop: -0.05 },
-  w1: { shift: 0.055, free: [0.045, 0.075], heel: 0.32, toe: 0.12 },
-  w2: { on: -1, shift: 0.042, width: 0.092, free: [-0.025, 0.1], heel: 0.24, stoop: 0.08 },
-  w3: { shift: 0.025, free: [0, 0.035], stoop: -0.15, feet: 0.15, hips: 0.07 }, // shoulders against the wall
+  maret: { rest: ["belt", "thigh"], shift: 0.03, width: 0.128, free: [0.02, 0.075], toe: 0.15 },
+  ketch: { rest: ["belt", "belt"], on: -1, width: 0.142, free: [0.01, 0.02], toe: 0.18, stoop: -0.05 },
+  w1: { rest: ["belt", "pocket"], shift: 0.055, free: [0.045, 0.075], heel: 0.32, toe: 0.12 },
+  w2: { rest: ["pocket", "thigh"], on: -1, shift: 0.042, width: 0.092, free: [-0.025, 0.1], heel: 0.24, stoop: 0.08 },
+  w3: { rest: ["thigh", "thigh"], shift: 0.025, free: [0, 0.035], stoop: -0.15, feet: 0.15, hips: 0.07 }, // shoulders against the wall
   hob: { on: -1, shift: 0.032, width: 0.125, free: [0.02, 0.05], toe: 0.18, stoop: 0.2 },
   ilse: { stoop: 0.2 },
   d1: { stoop: 0.07 },
-  vos: { shift: 0.038, free: [0.02, 0.06], heel: 0.16, stoop: 0.07 },
+  vos: { rest: ["pocket", "thigh"], shift: 0.038, free: [0.02, 0.06], heel: 0.16, stoop: 0.07 },
   sill: { stoop: 0.24, width: 0.12 },
+  tarn: { width: 0.12, toe: 0.2, stoop: -0.05, rest: ["belt", "belt"] },
+  venn: { on: -1, stoop: 0.14, free: [0.02, 0.07], heel: 0.2 },
+  seller: { on: -1, shift: 0.04, free: [0.02, 0.06], rest: ["pocket", "thigh"] },
+  buyer: { shift: 0.035, free: [0.03, 0.03], rest: ["belt", "pocket"] },
+  patch: { width: 0.13 },
+  odd: { stoop: 0.3, width: 0.13 },
 };
 addLife("berth-row", S => {
   const PI = Math.PI,
@@ -42,7 +57,7 @@ addLife("berth-row", S => {
     sill = S.sillSeat || { x: 25.05, z: 7.36, h: 0.45, yaw: So },
     // the washroom's door stands open: the first in line raps on its frame and calls in
     washDoor = S.washDoor || [18.23, 1.42, 3.33],
-    line = S.line || [{ x: 18.45, z: 2.82, yaw: So }, { x: 19.7, z: 2.93, yaw: W }, { x: 20.6, z: 3.17, yaw: N }], // (the last leans on the wall) // prettier-ignore
+    line = S.line || [{ x: 18.45, z: 2.82, yaw: So }, { x: 19.7, z: 2.93, yaw: W }, { x: 20.6, z: 3.12, yaw: N }], // (the last leans on the wall) // prettier-ignore
     knockAt = S.knock || [(PLACE.story && PLACE.story.knock && PLACE.story.knock[0]) || 13.2, 2.95, So],
     rounds = S.rounds || [
       { x: 2, z: 0.32, yaw: N, knock: [2.16, 1.42, -0.17] },
@@ -66,7 +81,7 @@ addLife("berth-row", S => {
       ["wait", 0.05],
     ],
     crossed = [
-      ["hold", 1, [0.078, 0.145, 0.262], [1, 0.25, -0.1], [0, 0, -1], 0.7, 0.3],
+      ["hold", 1, [0.08, 0.15, 0.278], [1, 0.25, -0.1], [0, 0, -1], 0.7, 0.3],
       ["hold", 0, [-0.085, 0.08, 0.27], [-1, 0.2, -0.1], [0, 0, -1], 0.7, 0.3],
     ],
     maretSteps = [
@@ -791,15 +806,22 @@ addLife("berth-row", S => {
             ["all", ...tally],
             ["wait", 0.9],
             ...consult(0, 0),
-            ["hold", 1, [-0.24, 0.13, 0.36], [0, 0.1, 1], [0.2, 1, 0], 0.7, 0.15],
+            ["hold", 1, [-0.19, 0.03, 0.25], [0.15, -0.1, 1], [0.7, 0.7, 0], 0.9, 0.45],
+            ["set", "dropWant", 0.12],
             ["wait", 1.4],
+            ["set", "dropWant", 0],
             ["all", ...tally],
           ],
           why: [
             ["look", "you"],
             ["set", "leanWant", 0.08],
-            ["hold", 1, [-0.05, 0.2, 0.2], [0.9, 0.4, 0], [0, 0, -1], 0.9, 0.15],
-            ["wait", 2.4],
+            // he shuts his eyes and rubs at them: he has had this talk before
+            ["set", "shut", true],
+            ["hold", 1, [-0.04, 0.42, 0.2], [0.5, 0.85, 0], [0, 0, -1], 0.8, 0.45],
+            ["wait", 0.9],
+            ["set", "shut", false],
+            ["hold", 1, [-0.22, -0.08, 0.16], [0.1, -1, 0.2], [1, 0, 0], 0.7, 0.55],
+            ["wait", 0.8],
             ["look", [knockAt[0] - 4, 0.6, 1.7]],
             ["wait", 1.8],
             ["set", "leanWant", 0],
@@ -808,7 +830,7 @@ addLife("berth-row", S => {
           ],
           job: [
             ...consult(-0.03, -0.012),
-            ["hold", 1, [-0.2, 0.14, 0.34], [0.2, 0.2, 1], [1, 0, 0], 0.7, 0.3],
+            ["hold", 1, [-0.2, 0.02, 0.25], [0.2, -0.1, 1], [1, 0.2, 0], 0.8, 0.5],
             ["wait", 1.5],
             ["all", ...tally],
           ],
@@ -816,7 +838,7 @@ addLife("berth-row", S => {
             // he points down the row to the lift, then down
             ["look", [56, 1.4, 1.7]],
             ["set", "twistWant", 0.45],
-            ["hold", 1, [-0.46, 0.33, 0.28], [-0.8, 0, 0.6], [0.5, -0.3, 0.8], 0.8, 0.55],
+            ["hold", 1, [-0.37, 0.17, 0.24], [-0.7, -0.1, 0.7], [0.6, -0.4, 0.6], 0.9, 0.6],
             ["wait", 1.8],
             ["set", "twistWant", 0],
             ["look", "you"],
@@ -831,7 +853,7 @@ addLife("berth-row", S => {
             ["stow", 1, "stylus"],
             ["take", 1, "cells"],
             ["wait", 0.2],
-            ["hold", 1, [-0.14, 0.12, 0.46], [0.1, 0, 1], [0, 1, 0], 1.1, 0.05],
+            ["hold", 1, [-0.13, 0.05, 0.36], [0.1, -0.05, 1], [0, 1, 0], 1.3, 0.2],
           ],
         },
       },
@@ -852,12 +874,216 @@ addLife("berth-row", S => {
       },
     };
 
+  // ---------- the shove at N5: Venn is put out with a bag (once) ----------
+  const nearN5 = () => typeof QUEST !== "undefined" && QUEST.on && QUEST.dressed && BODY.z > 0 && Math.abs(BODY.x - 30) < 6,
+    atTarn = () => who("tarn").neck.p,
+    atVenn = () => who("venn").neck.p,
+    backOf = dx => o => toWorld(o, who("venn").chest, dx, 0.22 * who("venn").k, -0.13),
+    bagLies = [30.42, 0, 0.62],
+    bagHeld = ["hold", 0, [0.27, -0.02, 0.1], [0, -1, 0.1], [-1, 0, 0], 0.7, 0.7],
+    vennSteps = [
+      ["set", "twistWant", -0.45],
+      ["look", atTarn],
+      ["when", nearN5, 0.3],
+      ["hold", 1, [-0.2, 0.14, 0.24], [0, 0.6, 0.8], [0, -0.2, -1], 0.6, 0.15],
+      ["say", "One more watch. That's all.", 2],
+      ["wait", 1.8],
+      ["signal", "venn1"],
+      ["until", "shoved"],
+      ["set", "gone", 1],
+      ["set", "twistWant", 0],
+      ["set", "leanWant", 0.4],
+      ["all", ["hold", 0, [0.34, 0.2, 0.3], [0.3, 0.2, 1], [0, -1, 0], 0.25, 0.1], ["hold", 1, [-0.34, 0.2, 0.3], [-0.3, 0.2, 1], [0, -1, 0], 0.25, 0.1]],
+      ["walk", [[29.85, 0.95]], 1.3],
+      ["all", ["rest", 0, 0.5], ["rest", 1, 0.5]],
+      ["set", "leanWant", 0],
+      ["face", N],
+      ["look", atTarn],
+      ["until", "thrown"],
+      ["wait", 0.9],
+      ["look", bagLies],
+      ["wait", 0.8],
+      ["set", "crouchWant", 1],
+      ["set", "leanWant", 0.35],
+      ["wait", 0.5],
+      ["grab", 0, "bag", 0.9],
+      ["set", "crouchWant", 0],
+      ["set", "leanWant", 0],
+      bagHeld,
+      ["look", atTarn],
+      ["say", "My bed's in there.", 1.8],
+      ["until", "told"],
+      ["wait", 1.6],
+      ["look", null],
+      ["set", "dropWant", 0.3],
+      ["walk", [[27.9, 0.6]], 0.55, So],
+    ],
+    tarnSteps = [
+      ["look", atVenn],
+      ["until", "venn1"],
+      ["say", "No more watches. Out.", 2],
+      ["wait", 0.7],
+      ["set", "leanWant", 0.2],
+      ["all", ["touch", 0, backOf(0.11), [0, 0, 1], 0.35, 0.1, "palm", [0, 1, 0]], ["touch", 1, backOf(-0.11), [0, 0, 1], 0.35, 0.1, "palm", [0, 1, 0]]],
+      ["signal", "shoved"],
+      ["all", ["hold", 1, [-0.2, 0.2, 0.46], [0, 0.8, 0.5], [0, -0.3, 1], 0.2, 0.1], ["hold", 0, [0.27, -0.02, 0.12], [0, -1, 0.1], [-1, 0, 0], 0.5, 0.7]],
+      ["set", "leanWant", 0],
+      ["walk", [[30, -0.62]], 0.7, So],
+      // the bag after him
+      ["hold", 0, [0.33, 0.05, -0.12], [0, -1, -0.2], [-1, 0, 0], 0.35, 0.7],
+      ["hold", 0, [0.2, 0.2, 0.42], [0, -0.1, 1], [-1, 0, 0], 0.22, 0.4],
+      ["call", p => ((p.arms[0].holding = null), itemThrow(item("bag"), item("bag").F.p, bagLies, 0.5, 0.55), (item("bag").by = null))],
+      ["signal", "thrown"],
+      ["rest", 0, 0.6],
+      ["wait", 2.6],
+      ["say", "Not my problem.", 1.8],
+      ["signal", "told"],
+      ["wait", 1.2],
+      ["look", null],
+      ["walk", [[30, -2.1]], 0.7, So],
+    ],
+    // ---------- two who trade: a small part for cells, a look round first (round and round, with long waits) ----------
+    meet = (dz, up = 0) => [48 + dz * 0.12, 1.02 + up, 1.24 + dz],
+    lookRound = [
+      ["look", [43, 1.5, 1.8]],
+      ["wait", 0.9],
+      ["look", [53, 1.5, 1.6]],
+      ["wait", 0.9],
+    ],
+    handTo = (name, to, arm) => [
+      "call",
+      () => {
+        const it = item(name),
+          p = who(to);
+        if (it.by) it.by.arms[it.arm].holding = null;
+        itemTake(it, p, arm);
+        it.settle = 1;
+      },
+    ],
+    sellerSteps = [
+      ["wait", 2],
+      ...lookRound,
+      ["look", () => who("buyer").neck.p],
+      ["signal", "clear"],
+      ["hold", 1, [-0.17, 0.0, 0.14], [0.3, -0.8, 0.4], [1, 0, 0], 0.5, 0.6],
+      ["take", 1, "part"],
+      ["touch", 1, meet(0.07), [0, -1, 0], 0.8, 0.45, "palm", [1, 0, 0]],
+      ["until", "offered"],
+      ["look", () => item("pay").F.p],
+      ["wait", 0.8],
+      ["touch", 0, meet(-0.08, 0.04), [0, -1, 0], 0.6, 0.3, "palm", [1, 0, 0]],
+      handTo("pay", "seller", 0),
+      handTo("part", "buyer", 0),
+      ["signal", "done"],
+      ["rest", 1, 0.6],
+      ["hold", 0, [0.17, -0.02, 0.14], [-0.1, -1, 0.2], [-1, 0, 0], 0.7, 0.6],
+      ["stow", 0, "pay"],
+      ["rest", 0, 0.6],
+      ["look", [43, 1.5, 1.8]],
+      ["wait", 9],
+    ],
+    buyerSteps = [
+      ["look", () => who("seller").neck.p],
+      ["until", "clear"],
+      ...lookRound,
+      ["look", () => item("part").F.p],
+      ["hold", 1, [-0.17, 0.0, 0.14], [0.3, -0.8, 0.4], [1, 0, 0], 0.5, 0.6],
+      ["take", 1, "pay"],
+      ["touch", 1, meet(-0.08), [0, -1, 0], 0.8, 0.2, "palm", [-1, 0, 0]],
+      ["signal", "offered"],
+      ["touch", 0, meet(0.08, 0.04), [0, -1, 0], 0.7, 0.4, "palm", [-1, 0, 0]],
+      ["until", "done"],
+      ["rest", 1, 0.6],
+      ["hold", 0, [0.1, 0.2, 0.24], [-0.6, 0.4, 0.6], [0, 0.3, -1], 0.6, 0.55],
+      ["nod"],
+      ["wait", 0.8],
+      ["stow", 0, "part"],
+      ["rest", 0, 0.6],
+      ["look", [53, 1.5, 1.6]],
+      ["wait", 8],
+    ],
+    // ---------- the patcher at the burnt panel (the sparks are the place's) ----------
+    atPanel = [38.14, 1.3, 0.08],
+    weld = (dx, dy) => [
+      ["touch", 1, [38.08 + dx, 1.2 + dy, 0.17], [0, 0, -1], 0.3, 0.7, "needle", [0.1, 0.1, -1]],
+      ["wait", 0.55],
+    ],
+    patchSteps = [
+      ["set", "crouchWant", 0.45],
+      ["look", atPanel],
+      ["touch", 0, [37.62, 1.12, 0.08], [0, 0, -1], 0.8, 0.2, "palm", [0, 1, 0]],
+      ...weld(0, 0),
+      ...weld(0.06, 0.05),
+      ...weld(0.04, -0.06),
+      ...weld(-0.03, 0.02),
+      // back on her heels to see it, the wrist across her brow
+      ["set", "crouchWant", 0.15],
+      ["hold", 1, [-0.06, 0.47, 0.2], [0.9, 0.2, 0], [0, 0, -1], 0.7, 0.3],
+      ["wait", 1.4],
+      ["say", "Hold, you piece of scrap.", 2],
+      ["wait", 0.8],
+    ],
+    // ---------- Odd sweeps by the lift ----------
+    broomTop = [0, 0, 0],
+    broomEnd = [0, 0, 0],
+    broomHead = [0, 0, 0],
+    broomHead2 = [0, 0, 0],
+    // the stick runs from the top hand through the other to the deck
+    broomLine = () => {
+      const a = who("odd").arms[0].touch,
+        b = who("odd").arms[1].touch,
+        u = clamp((a[1] - 0.07) / Math.max(0.12, a[1] - b[1]), 1, 3.5);
+      for (let i = 0; i < 3; i++) broomEnd[i] = a[i] + (b[i] - a[i]) * u;
+      broomEnd[1] = Math.max(0.07, broomEnd[1]);
+      return broomEnd;
+    },
+    stroke = (side, dur) => [
+      "all",
+      ["hold", 0, [0.08 + side * 0.05, 0.2, 0.22], [-1, -0.2, 0.2], [0, 0, -1], dur, 0.75],
+      ["hold", 1, [-0.09 + side * 0.13, -0.04, 0.3 + side * 0.03], [1, -0.3, 0.2], [0, 0, -1], dur, 0.75],
+      ["set", "twistWant", side * 0.3],
+    ],
+    sweep = [stroke(-1, 0.8), ["sfx", "cloth", 0.2], stroke(1, 0.55)],
+    oddSteps = [
+      ["set", "leanWant", 0.18],
+      ["look", [54, 0, 2.4]],
+      ...sweep,
+      ...sweep,
+      ["walk", [[54.0, 2.3]], 0.3, 0.5],
+      ...sweep,
+      ...sweep,
+      ["walk", [[54.7, 2.3]], 0.3, 2.4],
+      ...sweep,
+      ...sweep,
+      ["set", "leanWant", 0],
+      ["set", "twistWant", 0],
+      ["look", "you"],
+      ["wait", 1],
+      ["say", "Every watch. Same dirt.", 2.2],
+      ["wait", 2],
+      ["set", "leanWant", 0.18],
+      ["look", [54, 0, 2.4]],
+      ["walk", [[53.4, 2.3]], 0.3, 0.8],
+    ];
+  Object.assign(scenes, {
+    shove: { auto: true, acts: { venn: vennSteps, tarn: tarnSteps } },
+    trade: { auto: true, loop: true, acts: { seller: sellerSteps, buyer: buyerSteps } },
+    patch: { auto: true, loop: true, acts: { patch: patchSteps } },
+    sweep: { auto: true, loop: true, acts: { odd: oddSteps } },
+  });
+
   const P = (id, x, z, yaw, more) => ({ id, ...FOLK[id], x, z, yaw, stance: STANCES[id], ...more }),
     seated = (id, s, more) => P(id, s.x, s.z, s.yaw, { seat: s, ...more });
   const give = [0, 0, 0];
   return {
     furniture: S.furniture === false ? [] : [{ kind: "stool", x: ilse.x, z: ilse.z, h: ilse.h, w: 0.34, d: 0.32 }],
     people: [
+      P("venn", 30, -1.05, So),
+      P("tarn", 30, -1.85, So),
+      P("seller", 47.6, 1.24, 0),
+      P("buyer", 48.4, 1.24, W),
+      P("patch", 37.95, 0.62, N),
+      P("odd", 53.4, 2.3, 0.6),
       P("maret", maret.door[0] - 0.16, maret.z, maret.yaw),
       seated("ilse", ilse, {
         drop: 0,
@@ -884,6 +1110,12 @@ addLife("berth-row", S => {
       }),
     ],
     items: [
+      { name: "bag", kind: "bag", at: [30, 0.6, -1.9], held: ["tarn", 0] },
+      { name: "part", kind: "part", at: [47.6, 1, 0.9], hidden: true },
+      { name: "pay", kind: "cells", at: [48.4, 1, 0.9], hidden: true },
+      { name: "torch", kind: "stylus", at: [37.9, 1, 0.6], held: ["patch", 1] },
+      { name: "broom", kind: "stick", at: [53.4, 1, 2.3], line: [() => vcopy(broomTop, who("odd").arms[0].touch), broomLine] },
+      { name: "bristles", kind: "bristles", at: [53.4, 0.1, 2.3], line: [() => vset(broomHead, broomEnd[0], broomEnd[1] + 0.02, broomEnd[2]), () => vset(broomHead2, broomEnd[0], 0.005, broomEnd[2])] },
       { name: "boot", kind: "boot", at: [ilse.x + 0.3, 0.9, ilse.z], held: ["ilse", 0] },
       { name: "needle", kind: "needle", at: [ilse.x + 0.3, 0.9, ilse.z], held: ["ilse", 1] },
       {
@@ -913,6 +1145,22 @@ addLife("berth-row", S => {
     scenes,
     // kept with the save: whether Vos has gone, and the lock left behind
     keeps: {
+      // Venn is out for good once it has happened
+      shove: {
+        save: () => (who("venn").gone ? 1 : 0),
+        load: gone => {
+          if (!gone) return;
+          const v = who("venn");
+          personPlace(v, 27.9, 0.6, So);
+          personPlace(who("tarn"), 30, -2.1, So);
+          v.gone = 1;
+          itemTake(item("bag"), v, 0);
+          item("bag").settle = 1;
+          armHold(v, 0, bagHeld[2], bagHeld[3], bagHeld[4], 0.05, 0.7);
+          v.arms[0].t = 1;
+          for (const id of ["venn", "tarn"]) delete SCENES.actors[id];
+        },
+      },
       vos: {
         save: () => (who("vos").gone ? 1 : 0),
         load: gone => {

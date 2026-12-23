@@ -2,7 +2,32 @@
 const cv = document.getElementById("c"),
   gl = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
 if (!gl) document.getElementById("go").textContent = "This browser has no WebGL 2, which the new build needs.";
-const FLOAT_OK = gl && !!gl.getExtension("EXT_color_buffer_float");
+// can the card draw into soft pictures (half floats)? Some phones only name the smaller of the two rights. Asked by trying it
+const FLOAT_OK = gl && floatAsk();
+function floatAsk() {
+  gl.getExtension("EXT_color_buffer_float");
+  gl.getExtension("EXT_color_buffer_half_float");
+  const tex = gl.createTexture(),
+    fb = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, 4, 4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(fb);
+  gl.deleteTexture(tex);
+  while (gl.getError()); // (a card that cannot says so here, once)
+  // what is the same for a whole triangle may be read from its first corner: without this, Apple's and Microsoft's cards turn every
+  // triangle round before each call
+  const first = gl.getExtension("WEBGL_provoking_vertex");
+  if (first) first.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL);
+  return ok;
+}
+// how exact the numbers of a shader are: without saying so, a phone may read a depth or a bright light coarsely
+const EXACT = ["float", "int", "sampler2D", "sampler2DShadow", "sampler2DArrayShadow", "usampler2D"]
+  .map(t => `precision highp ${t};\n`)
+  .join("");
 // programs from pairs of shaders, with their uniforms by name in `u`. All are started before any is asked for, so the card
 // can compile them side by side
 function glPrograms(...pairs) {
@@ -10,7 +35,7 @@ function glPrograms(...pairs) {
     const p = gl.createProgram(),
       sh = pair.map((src, i) => {
         const s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER);
-        gl.shaderSource(s, "#version 300 es\nprecision highp float;\nprecision highp int;\n" + src);
+        gl.shaderSource(s, "#version 300 es\n" + EXACT + src);
         gl.compileShader(s);
         gl.attachShader(p, s);
         return s;

@@ -170,3 +170,12 @@
   Sill is new: `FOLK.sill` is set in content/berth-row-life.js; new things `pack`, `openpack` in 13; the drape lies closer.
 - People → Play: in 12a a long coat's skirt is now `buildSkirt(m, o, C, k, w, part)` (front, back, two side wedges; 12 leans them with the
   legs). With `long`, `buildPelvis`, `buildThigh`, `buildShin` carry no coat skirt of their own any more.
+
+## Play, heavy makes of the people (sem's wish: nearer to the first game)
+- `make: 1 | 2 | 3` in a look (MAKES in js/12a-looks.js); without it a person is built as before. `LOOKS.hobC1/2/3` are the three to choose from; nobody in the game wears one yet, only you do (`WEARS`, make 3).
+- In 12: `p.hk` (size of the head), `p.sx` (shoulders closer in), `p.sink` (head in the collar), and `hang` a little wider. Hands of a make are mitts (`buildMitt`), same GRIP. The eye of a make is all `C.iris`, no glint.
+- Your own fingers are blocks now and a little shorter and thicker (`ARM.palm`, `ARM.thick`, `FINGERS` in 08b): whoever holds things with them, look at your holds once.
+- **People, round 6.** A hand with nothing to do rests on its own place (`rest: [left, right]` in `STANCES`, places in `HAND_RESTS` in 12);
+  the trunk and shoulders follow a reach; weight goes over one leg before a step or a turn. New in content/berth-row-life.js: the shove at N5
+  (once, kept in the save), the trade at x 48 (z 1.24, clear of the cargo box), the patcher at x 37.95, Odd with a broom in the lobby.
+  New things in 13: `bag`, `part`, `stick`, `bristles`.

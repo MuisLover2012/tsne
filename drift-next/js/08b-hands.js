@@ -1,13 +1,13 @@
 // ===== your hands: two arms of boxes with real bones (upper arm, forearm, palm, fingers), that reach for what you touch =====
 // A hand's own axes: x along the fingers, y out of the back of the hand, z to its right. s: 1 the right arm, -1 the left.
-const ARM = { up: 0.3, fore: 0.27, palm: 0.092, thick: 0.018 };
-const CUFF = { at: 0.225, top: 0.032 }; // the orange cuff of the work jacket: how far down the forearm, how high above its bone
+const ARM = { up: 0.3, fore: 0.27, palm: 0.086, thick: 0.0215 };
+const CUFF = { at: 0.225, top: 0.047 }; // the orange cuff of the work jacket: how far down the forearm, how high above its bone
 // the four fingers from the thumb's side out: where they start across the palm, the lengths of their two parts
 const FINGERS = [
-  [-0.0325, 0.044, 0.038],
-  [-0.011, 0.049, 0.041],
-  [0.011, 0.046, 0.038],
-  [0.0325, 0.036, 0.031],
+  [-0.0318, 0.04, 0.034],
+  [-0.0108, 0.0425, 0.036],
+  [0.0108, 0.041, 0.034],
+  [0.0318, 0.034, 0.029],
 ];
 // how a hand is held. curl: [root, middle] turn of each finger, thumb: [out, in]; on: which part lies on the thing
 // (tip: the end of the first finger; pad: the middle finger's soft side; knuckle: the front of a fist; palm)
@@ -118,44 +118,27 @@ function handBend(o, f, x, y, z, a) {
 function armTurned(m, side) {
   const rounds = new Map(),
     line = r => (rounds.has(r) || rounds.set(r, [-r[1], -r[2], r[0], -r[4], -r[5], r[3]]), rounds.get(r));
-  return { name: "arm" + -side, box: (x0, y0, z0, x1, y1, z1, c, o) => m.box(-y1, -z1, x0, -y0, -z0, x1, c, { ...o, round: o.round && line(o.round) }) }; // prettier-ignore
+  return { name: "arm" + -side, set bend(v) { m.bend = v; }, box: (x0, y0, z0, x1, y1, z1, c, o) => m.box(-y1, -z1, x0, -y0, -z0, x1, c, { ...o, round: o.round && line(o.round) }) }; // prettier-ignore
 }
-// a finger's bone from x 0 to l, `w` wide and `h` high: rounded by a core with thinner sides
-function fingerBone(m, x0, l, w, h, c, dark) {
+// one piece of a finger from x0 to l, `w` wide and `h` high: a plain block with a narrower step at its end, no joints drawn on it
+function fingerBone(m, x0, l, w, h, c, blunt) {
   const R = [0, 0, 0, l, 0, 0],
-    at = (a, b, hh, ww, col) => bit(m, (a + b) / 2, 0, 0, b - a, hh, ww, col, undefined, R);
-  at(x0, l, h, w * 0.66, c);
-  at(x0, l - 0.0012, h * 0.68, w, c);
-  at(x0 + 0.004, l - 0.004, h * 0.88, w * 0.86, c);
-  // the skin's darker folds over the joint
-  for (const u of [0.001, 0.0045]) bit(m, u, h / 2, 0, 0.0014, 0.0012, w * 0.5, dark, undefined, R);
+    cut = blunt ? 0.0055 : 0;
+  bit(m, (x0 + l - cut) / 2, 0, 0, l - cut - x0, h, w, c, undefined, R).bend = 0.22;
+  if (blunt) bit(m, l - cut, -0.0008, 0, cut * 2, h * 0.76, w * 0.8, c, undefined, R).bend = 0.22;
 }
-// the end of a finger: narrower, rounded off, with its nail
-function fingerTip(m, l, w, h, c, dark, nail) {
-  const R = [0, 0, 0, l - 0.004, 0, 0];
-  fingerBone(m, -0.003, l - 0.006, w, h, c, dark);
-  bit(m, l - 0.0045, -0.0006, 0, 0.009, h * 0.72, w * 0.62, c, undefined, R);
-  bit(m, l - 0.0075, h / 2 - 0.0008, 0, 0.0105, 0.0022, w * 0.6, nail, undefined, R);
-  bit(m, l - 0.0135, h / 2 - 0.0002, 0, 0.0022, 0.0016, w * 0.62, dark, undefined, R);
-}
-// the palm: narrow at the wrist, wide and flat at the knuckles, rounded at both edges, the ball of the thumb below
+// the palm: one thick block, a little narrower at the wrist, the ball of the thumb below
 function palmBuild(m, C, s) {
-  const v = 0.0078,
+  const v = 0.0108,
     R = [-0.01, 0, 0, ARM.palm, 0, 0];
-  voxels(m, v, -2 * v, -3 * v, -6 * v, 12 * v, 2 * v, 6 * v, (x, y, z) => {
-    if (x > ARM.palm) return null;
-    const half = prof([[-0.012, 0.027], [0.01, 0.029], [0.04, 0.04], [0.075, 0.0432], [0.092, 0.041]], x), // prettier-ignore
-      t = Math.abs(z) / half,
-      ball = z * s < 0 && y < 0 && x < 0.058 ? 0.006 * Math.sin((clamp(x, 0, 0.058) / 0.058) * Math.PI) : 0;
-    if (t > 1) return null;
-    if (y > 0 ? y > 0.0155 * Math.sqrt(1 - t * t * 0.55) : -y > (0.0165 + ball) * Math.sqrt(1 - t * t * 0.45)) return null;
-    return y < -0.006 && blotch(x * 2, y, z * 2) < 0.22 ? "skin2" : "skin";
+  voxels(m, v, -2 * v, -2 * v, -4 * v, 8 * v, 2 * v, 4 * v, (x, y, z) => {
+    const half = prof([[-0.012, 0.033], [0.02, 0.036], [0.045, 0.0435]], x); // prettier-ignore
+    if (Math.abs(z) > half || (Math.abs(z) > 0.035 && y > 0.012)) return null;
+    return "skin";
   }, C, R); // prettier-ignore
-  for (const [z] of FINGERS) {
-    bit(m, ARM.palm - 0.006, 0.0125, z, 0.013, 0.0075, 0.0125, C.skin, undefined, R); // a knuckle
-    bit(m, ARM.palm - 0.006, 0.0165, z, 0.007, 0.0012, 0.0085, C.skinL, undefined, R);
-    bit(m, ARM.palm - 0.045, 0.0137, z * 0.72, 0.05, 0.0024, 0.0028, C.skinL, [0, z * 3.4, 0], R); // the cord that runs to it
-  }
+  bit(m, 0.034, -0.017, -0.025 * s, 0.05, 0.016, 0.032, C.skin, undefined, R).bend = 0.22;
+  bit(m, ARM.palm - 0.03, 0.0217, 0, 0.05, 0.0012, 0.0022, C.skin2, undefined, R); // the one line on its back
+  m.bend = 0.22;
 }
 // the parts of both arms, as things that move in front of your eyes
 function handsBuild(room) {
@@ -175,16 +158,14 @@ function handsBuild(room) {
       buildUpper(armTurned(add("up:" + w), s), WEARS[w], C, ARM.up / BONE.upper, 1, -s);
       buildFore(armTurned(add("fore:" + w), s), WEARS[w], C, 1, 1);
     }
-    const nail = [C.skin[0].map((v, i) => v * 0.7 + [0.3, 0.26, 0.23][i]), "skin"];
     palmBuild(add("palm"), C, s);
     for (let i = 0; i < 4; i++) {
-      const [, a, b] = FINGERS[i],
-        slim = [1, 1.02, 0.98, 0.88][i];
-      fingerBone(add("a" + i), -0.006, a + 0.003, 0.0198 * slim, T + 0.0015, C.skin, C.skin2);
-      fingerTip(add("b" + i), b, 0.0178 * slim, T - 0.001, C.skin, C.skin2, nail);
+      const [, a, b] = FINGERS[i];
+      fingerBone(add("a" + i), -0.006, a + 0.005, 0.0208, T + 0.001, C.skin);
+      fingerBone(add("b" + i), -0.004, b, 0.0204, T - 0.0005, C.skin, true);
     }
-    fingerBone(add("t0"), -0.01, 0.041, 0.0235, 0.0215, C.skin, C.skin2);
-    fingerTip(add("t1"), 0.034, 0.0208, 0.0182, C.skin, C.skin2, nail);
+    fingerBone(add("t0"), -0.012, 0.042, 0.027, 0.025, C.skin);
+    fingerBone(add("t1"), -0.003, 0.032, 0.0245, 0.022, C.skin, true);
     const frames = {};
     for (const name in parts) ((frames[name.split(":")[0]] ||= frameKept()), (parts[name].frame = frames[name.split(":")[0]]), (parts[name].wear = name.split(":")[1] || ""));
     HANDS.arms[s] = { s, parts, list: Object.values(parts), frames, k: 0, speed: 0, goal: null, from: null, last: poseKept(), has: false, short: 0 };

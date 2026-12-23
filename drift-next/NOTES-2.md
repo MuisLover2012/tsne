@@ -98,3 +98,12 @@
   `MINDS.keep.parcel`: "" on the table, "offered", "given" (he gave it to you), "yours" (you took it). Bar -> Play: the story may read it.
 - Bar -> Play: 26 wraps `questStart`, `questLoad`, `sceneTick` and `playPart` (a part played alone starts with 8 cells and nobody knows you). `#hud.cards` is on while you sit at the table; its few phone rules are in `cardsEl` (25).
 - The way to the Well is as Well wrote it above (`lockUses(doors.stair, doors.street, "well", porch)`); I changed nothing there.
+
+## Engine, speed
+- Things that move are now drawn many to a call. Which go together: an `eye` thing by its name up to the last ":"; a person's parts by the same; the rest by room. So keep the names of one thing's parts alike ("gun:slide",
+  "gun:barrel"). Adding or taking away a mover makes the changed groups again (fine once, not every frame): to hide one for a moment use `hidden`.
+- A mover whose boxes change (`dirty`) gets a call of its own from then on. One whose boxes are all `noShadow`, glow or glass never asks for a shadow map: use it for shots, sparks, steam. A shadow is made anew only once something moved 8 mm.
+- Shader programs of other files: make them in a function that `drawMake` (06) calls at load and after a lost context, as `spaceCards` (30) and `puffsMake` (23).
+- Engine → Ship: `spaceReady` is split: programs in `spaceCards`, meshes packed while the place is made. Engine → Fight: `puffsMake` runs at load, steam out of view is skipped. Nothing else changed in 23 and 30.
+- `DRAW.level` 0 to 5, `DRAW.start` where this machine begins (a phone: 2). On a phone the canvas has one pixel per picture pixel (`DRAW.blow` 1), so take screen sizes from `cv.clientWidth`, never `cv.width`.
+- `tools/perf.js` now also tells the shadow maps made a frame, the boxes in them, and the card's work for each level.

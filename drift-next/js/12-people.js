@@ -10,6 +10,14 @@ const CURLS = [0.05, 0.42, 0.65, 1];
 // width: from the middle to each foot; free: the other foot [out, forward] and how far its heel is up; toe: how far the feet turn out;
 // stoop: the back bent forward (under 0: the shoulders rest back); feet, hips: both feet and the hips moved forward (for leaning on a wall)
 const STANCE = { on: 1, shift: 0.022, width: 0.108, free: [0.01, 0.035], heel: 0, toe: 0.09, stoop: 0, feet: 0, hips: 0 };
+// where a hand with nothing to do can rest, on the chest's own frame (metres of a 1.75 body, x for the left hand): on the belt, in a
+// pocket, on a strap, on a wall behind. "thigh" is the plain hanging arm
+const HAND_RESTS = {
+  belt: { pos: [0.11, 0.06, 0.158], f: [-0.5, -0.85, 0.15], n: [0, 0, -1], curl: 0.55 },
+  pocket: { pos: [0.17, -0.04, 0.11], f: [-0.1, -1, 0.1], n: [-0.3, 0, -1], curl: 0.65 },
+  strap: { pos: [0.085, 0.27, 0.17], f: [-0.6, 0.8, 0], n: [0, 0, -1], curl: 0.68 },
+  wall: { pos: [0.23, -0.05, -0.135], f: [0, -1, 0], n: [0, 0, -1], curl: 0.15 },
+};
 // where a long coat's skirt begins and ends, metres under the hips
 const SKIRT = [-0.05, -0.52];
 
@@ -216,7 +224,7 @@ function partMover(p, name, fill) {
 }
 // one arm: where it is asked to be (goal), where it was when asked (from), where it is now (cur, in the chest's own frame)
 function newArm(side) {
-  return { side, kind: "rest", pos: v3(), n: v3(), f: v3(), hasF: false, grip: GRIP.palm, curl: 0.35, t: 1, dur: 0.4, from: { w: v3(), f: v3(0, -1, 0), n: v3(-side, 0, 0), curl: 0.35 }, cur: { w: v3(side * 0.26, -0.22, 0.02), f: v3(0, -1, 0), n: v3(-side, 0, 0), curl: 0.35 }, sh: v3(), el: v3(), wr: v3(), touch: v3(), want: v3(), frame: newFrame(), fore: newFrame(), upper: newFrame(), err: 0, bulge: 0 }; // prettier-ignore
+  return { side, kind: "rest", pos: v3(), n: v3(), f: v3(), hasF: false, grip: GRIP.palm, curl: 0.35, t: 1, dur: 0.4, from: { w: v3(), f: v3(0, -1, 0), n: v3(-side, 0, 0), curl: 0.35 }, cur: { w: v3(side * 0.26, -0.22, 0.02), f: v3(0, -1, 0), n: v3(-side, 0, 0), curl: 0.35 }, sh: v3(), el: v3(), wr: v3(), touch: v3(), want: v3(), frame: newFrame(), fore: newFrame(), upper: newFrame(), err: 0, bulge: 0, spot: null, h: 0, fwd: 0, up: 0 }; // prettier-ignore
 }
 // one foot: where it stands (x, z, the way it points), or its swing from one place to the next
 function newFoot(side) {
@@ -236,8 +244,12 @@ function* personSteps(d) {
   const o = d.look,
     k = (o.h || 1.74) / 1.75,
     w = [0.9, 1, 1.13][o.build ?? 1],
-    C = lookColours(o);
+    C = lookColours(o),
+    M = makeOf(o), // (a heavy make: a larger head sunk in the collar, shoulders closer in under thick sleeves)
+    hk = k * (M ? M.head : 1),
+    sx = M ? M.sx : 1;
   const p = {
+    hk, sx, sink: M ? M.sink : 0,
     id: d.id, name: d.name || d.id, look: o, k, w,
     x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, held: 0, letting: false, letX: 0, letZ: 0, letIdle: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
     base: d.y || 0, at: [d.x, d.y || 0, d.z], spot: [d.x, d.y || 0, d.z], pos: v3(d.x, d.y || 0, d.z), r: 0.26, room: roomAt(d.x, 1 + (d.y || 0), d.z) || PLACE.rooms[0], movers: [], hidden: false,
@@ -245,11 +257,15 @@ function* personSteps(d) {
     look_: null, lookAt: v3(), headYaw: 0, headPitch: 0, headVY: 0, headVP: 0, drop: 0, dropWant: 0, shut: false, blink: 2 + Math.random() * 4, nod: 0,
     t: Math.random() * 20, breath: 0, sway: 0, hipY: BONE.hip * k + (d.y || 0), moving: 0, lastFoot: 1, gap: 0,
     root: newFrame(), pelvis: newFrame(), chest: newFrame(), neck: newFrame(), eyes: newFrame(), mouth: newFrame(), talk: 0, talkNode: null, talkPage: -1,
-    stance: { ...STANCE, ...d.stance }, G: Float64Array.of(0, 2 + Math.random() * 3, 0, 0, 0, 0, 0, 0, 0, 0), seen: 0,
-    hang: (BONE.shoulderX * w + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.01 : 0) + (o.belly || 0) * 0.004) * k,
+    stance: { ...STANCE, ...d.stance }, turnIn: 0, leanIn: 0, prep: 0, prepSide: 0, readied: false, G: Float64Array.of(0, 2 + Math.random() * 3, 0, 0, 0, 0, 0, 0, 0, 0), seen: 0,
+    hang: (BONE.shoulderX * w * sx + (M ? 0.016 : 0) + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.01 : 0) + (o.belly || 0) * 0.004) * k,
     armBones: Float64Array.of(BONE.upper * k, BONE.fore * k), legBones: Float64Array.of(BONE.thigh * k, BONE.shin * k),
     arms: [newArm(1), newArm(-1)], feet: [newFoot(1), newFoot(-1)], parts: {}, head_: v3(),
   }; // prettier-ignore
+  for (const a of p.arms) {
+    const r = HAND_RESTS[(p.stance.rest || [])[a.side > 0 ? 0 : 1]];
+    if (r) a.spot = { pos: v3(r.pos[0] * a.side * w * k, r.pos[1] * k, r.pos[2] * k), f: v3(r.f[0] * a.side, r.f[1], r.f[2]), n: v3(r.n[0] * a.side, r.n[1], r.n[2]), curl: r.curl }; // prettier-ignore
+  }
   p.head = () => toWorld(p.head_, p.neck, 0, 0.3 * k, 0);
   const P = p.parts;
   LATER = [];
@@ -257,17 +273,17 @@ function* personSteps(d) {
   yield* laterSteps();
   P.chest = partMover(p, "chest", m => buildChest(m, o, C, k, w));
   yield* laterSteps();
-  P.head = partMover(p, "head", m => buildHead(m, o, C, k));
+  P.head = partMover(p, "head", m => buildHead(m, o, C, hk));
   const iris = b => b.c === C.iris[0] || b.c === C.glint[0];
   yield* laterSteps();
-  P.eyes = partMover(p, "eyes", m => (buildEyes(m, C, k), (m.list = m.list.filter(b => !iris(b)))));
+  P.eyes = partMover(p, "eyes", m => (buildEyes(m, C, hk), (m.list = m.list.filter(b => !iris(b)))));
   yield* laterSteps();
-  P.iris = partMover(p, "iris", m => (buildEyes(m, C, k), (m.list = m.list.filter(iris))));
+  P.iris = partMover(p, "iris", m => (buildEyes(m, C, hk), (m.list = m.list.filter(iris))));
   if (o.long) {
     P.skirt = [0, 1, 2, 3].map(i => partMover(p, "skirt" + i, m => buildSkirt(m, o, C, k, w, i)));
     p.skirt = new Float64Array(4); // how far its front and its back lean out (metres for each metre down), its swing and the swing's speed
   }
-  P.mouth = partMover(p, "mouth", m => buildMouth(m, o, C, k));
+  P.mouth = partMover(p, "mouth", m => buildMouth(m, o, C, hk));
   yield* laterSteps();
   P.upper = [1, -1].map(s => partMover(p, "upperarm" + s, m => buildUpper(m, o, C, k, w, s)));
   yield* laterSteps();
@@ -313,6 +329,8 @@ function personWalk(p, points, pace = 0.95, yaw = null) {
   p.fromX = p.x;
   p.fromZ = p.z;
   p.legAt = 0;
+  // from a standstill the weight goes over one leg first, and the other leads
+  if (p.v < 0.05 && p.sit < 0.02) ((p.prep = 0.24), (p.prepSide = p.stance.on), (p.lastFoot = p.stance.on));
 }
 const personBusy = p => !!p.path || Math.abs(turnTo(p.yaw, p.face)) > 0.06 || p.feet[0].swing > 0 || p.feet[1].swing > 0;
 // sit down onto { x, z, h, yaw }: the one stands just in front of the seat already (seatFront)
@@ -623,6 +641,7 @@ function personMove(p, dt) {
     WANT.z = p.letZ - p.z;
     WANT.stop = true;
   }
+  if (p.prep > 0) want = 0;
   if (WANT.stop) ((want = 0), (p.waited += dt));
   else p.waited = 0;
   p.v += clamp(want - p.v, -2.6 * dt, 1.5 * dt);
@@ -657,8 +676,9 @@ function stepFeet(p, dt, dx, dz) {
     going = p.path && p.v > 0.04;
   p.moving += ((going ? 1 : 0) - p.moving) * Math.min(1, 6 * dt);
   p.gap -= dt;
+  p.prep -= dt;
   const free = a.swing === 0 && b.swing === 0;
-  if (free && p.gap <= 0 && p.sit < 0.02) {
+  if (free && p.gap <= 0 && p.prep <= 0 && p.sit < 0.02) {
     let pick = null,
       worst = going ? 0.06 : 0.075;
     for (const f of p.feet) {
@@ -667,7 +687,13 @@ function stepFeet(p, dt, dx, dz) {
       if (going && f.side === p.lastFoot) err -= 0.2; // walking: left, right, left
       if (err > worst) ((worst = err), (pick = f));
     }
-    if (pick) {
+    if (pick && !going && !p.readied) {
+      // (a turn or a settling step: the weight first)
+      p.readied = true;
+      p.prep = 0.17;
+      p.prepSide = -pick.side;
+    } else if (pick) {
+      p.readied = false;
       pick.swing = 1e-4;
       pick.dur = going ? clamp(0.5 - (p.v - 0.55) * 0.2, 0.36, 0.55) : 0.34;
       pick.fx = pick.ankle[0];
@@ -785,6 +811,7 @@ function poseWeight(p, dt) {
   let over = 0;
   if (fl.swing > 0) over = -Math.sin(Math.PI * fl.swing) * 0.03;
   else if (fr.swing > 0) over = Math.sin(Math.PI * fr.swing) * 0.03;
+  else if (p.prep > 0) over = p.prepSide * 0.055;
   else over = (p.stance.on * p.stance.shift + Math.sin(p.t * 0.43) * Math.sin(p.t * 0.17 + 1) * 0.012) * (1 - p.moving);
   p.sway += (over - p.sway) * Math.min(1, 7 * dt);
   const out = p.stance.hips * (1 - p.moving) * p.k;
@@ -839,9 +866,14 @@ function poseTrunk(p, dt) {
   IN[0] = 0;
   IN[1] = 0;
   IN[2] = 0;
-  const stoop = p.stance.stoop;
+  const stoop = p.stance.stoop,
+    [al, ar] = p.arms,
+    // a reach starts in the back: that shoulder forward, the other back; and the trunk is never quite square to the hips
+    toArm = (ar.fwd - al.fwd) * 0.24 + (Math.sin(p.t * 0.21) * 0.05 + p.stance.on * 0.07) * (1 - p.moving);
+  p.turnIn += (toArm - p.turnIn) * Math.min(1, 5 * dt);
+  p.leanIn += ((al.fwd + ar.fwd) * 0.05 - p.leanIn) * Math.min(1, 4 * dt);
   IN[3] = bend * 0.45 + p.lean * 0.3 + stoop * 0.25 - (p.seat && p.seat.h - p.base < 0.2 ? 0.2 * S : 0);
-  IN[4] = step * 0.07 + p.twist * 0.3;
+  IN[4] = step * 0.07 + p.twist * 0.3 + p.turnIn * 0.25;
   IN[5] = -p.sway * 1.5;
   childOf(P, R);
   vcopy(P.p, HIPS);
@@ -849,8 +881,8 @@ function poseTrunk(p, dt) {
   IN[0] = 0;
   IN[1] = BONE.waist * k + br * 0.004;
   IN[2] = 0;
-  IN[3] = bend * 0.55 + p.lean * 0.7 + stoop * 0.75 - br * 0.012;
-  IN[4] = -step * 0.14 + p.twist * 0.7;
+  IN[3] = bend * 0.55 + p.lean * 0.7 + p.leanIn + stoop * 0.75 - br * 0.012;
+  IN[4] = -step * 0.14 + p.twist * 0.7 + p.turnIn * 0.75;
   IN[5] = p.tilt + p.sway * 2;
   childOf(C, P);
 }
@@ -942,12 +974,30 @@ function poseSkirt(p, dt) {
       lean = e === 0 ? S[0] : -S[1],
       wide = e < 2 ? 1 : S[0] + S[1],
       shift = lean * top;
+    const S1 = smooth(p.sit),
+      // seated: the front lies along the thighs, the back hangs behind the seat without reaching the floor
+      short = Math.min(1, (at[1] - 0.06) / (0.5 * k));
     for (let c = 0; c < 3; c++) {
+      let y = R.y[c] - R.z[c] * lean,
+        z = R.z[c] * wide,
+        o = at[c] + R.z[c] * shift;
+      if (S1 > 0 && e === 0) {
+        // (the way the thighs point, all the while one gets down)
+        const q = Math.min(1, S1 * 4),
+          dy = (LEGS[4] - LEGS[1] + LEGS[13] - LEGS[10]) / 2,
+          dz = (LEGS[5] - LEGS[2] + LEGS[14] - LEGS[11]) / 2,
+          n = Math.max(0.01, len2(dy, dz));
+        y = lerp(y, (-R.y[c] * dy - R.z[c] * dz) / n, q);
+        z = lerp(z, ((R.y[c] * dz - R.z[c] * dy) / n) * 0.85, q);
+        o = lerp(o, at[c], q);
+      }
+      else if (S1 > 0 && e === 1) ((y = lerp(y, R.y[c] * short, S1)), (o = lerp(o, at[c] - R.z[c] * 0.09, S1)));
       m[c] = R.x[c];
-      m[4 + c] = R.y[c] - R.z[c] * lean;
-      m[8 + c] = R.z[c] * wide;
-      m[12 + c] = at[c] + R.z[c] * shift;
+      m[4 + c] = y;
+      m[8 + c] = z;
+      m[12 + c] = o;
     }
+    if (e > 1) p.parts.skirt[e].hidden = p.hidden || S1 > 0.4;
     m[15] = 1;
   }
 }
@@ -966,24 +1016,24 @@ function poseWrite(p) {
   frameMat(M.head, N);
   const shut = p.shut ? 0.16 : p.blink < 0.12 ? 0.18 : 1;
   IN[0] = 0;
-  IN[1] = 0.124 * k;
-  IN[2] = 0.093 * k;
+  IN[1] = 0.124 * p.hk;
+  IN[2] = 0.093 * p.hk;
   IN[3] = 0;
   IN[4] = 0;
   IN[5] = 0;
   childOf(p.eyes, N);
   frameMat(M.eyes, p.eyes, shut);
-  IN[0] = p.G[GZ.eyeX] * 0.0058 * k;
-  IN[1] = (0.124 + p.G[GZ.eyeY] * 0.0022) * k;
-  IN[2] = 0.093 * k;
+  IN[0] = p.G[GZ.eyeX] * 0.0058 * p.hk;
+  IN[1] = (0.124 + p.G[GZ.eyeY] * 0.0022) * p.hk;
+  IN[2] = 0.093 * p.hk;
   IN[3] = IN[4] = IN[5] = 0;
   childOf(p.eyes, N);
   frameMat(M.iris, p.eyes, shut);
   // the mouth opens and closes while there is something being said, and hangs shut the rest of the time
   const open = p.talk > 0 ? Math.abs(Math.sin(p.t * 17) * Math.sin(p.t * 5.3 + 1)) : 0;
   IN[0] = 0;
-  IN[1] = (0.055 - open * 0.006) * k;
-  IN[2] = 0.0985 * k;
+  IN[1] = (0.055 - open * 0.006) * p.hk;
+  IN[2] = 0.0985 * p.hk;
   IN[3] = IN[4] = IN[5] = 0;
   childOf(p.mouth, N);
   frameMat(M.mouth, p.mouth, 1 + open * 2.4);
@@ -1075,7 +1125,7 @@ function poseHead(p, dt) {
     pitch = p.headPitch;
   if (p.G[GZ.headWait] <= 0) {
     const part = which === 0 ? (Math.abs(p.G[GZ.wantY]) > 0.4 ? 0.75 : 0.15) : p.G[GZ.noticed] > 0 && p.look_ && p.look_ !== "you" ? 0.55 : 1;
-    yaw = clamp(p.G[GZ.wantY] * part, -1.2, 1.2);
+    yaw = clamp(p.G[GZ.wantY] * part - (which === 0 ? p.stance.on * 0.12 : 0), -1.2, 1.2);
     pitch = clamp(which === 0 ? p.G[GZ.wantP] * 0.5 - p.stance.stoop * 0.6 : p.G[GZ.wantP], -0.45, 0.75);
   }
   p.headVY = (p.headVY + (yaw - p.headYaw) * 40 * dt) * Math.max(0, 1 - 12.5 * dt);
@@ -1087,11 +1137,11 @@ function poseHead(p, dt) {
   p.blink -= dt;
   if (p.blink < 0) p.blink = 2.5 + hash(p.t) * 4;
   IN[0] = 0;
-  IN[1] = (BONE.neck - BONE.waist) * k;
+  IN[1] = (BONE.neck - BONE.waist - p.sink) * k;
   IN[2] = p.drop * 0.02 + Math.max(0, p.stance.stoop) * 0.09;
   IN[3] = p.headPitch * 0.9 + p.drop + Math.sin(p.nod * 14) * p.nod * 0.16;
   IN[4] = p.headYaw;
-  IN[5] = p.drop * 0.25;
+  IN[5] = p.drop * 0.25 + p.stance.on * 0.045 - p.turnIn * 0.2;
   childOf(p.neck, C);
 }
 // where one arm should be this moment, blended from where it was, then bent to get there
@@ -1108,9 +1158,10 @@ function armGoal(p, i) {
     f = p.feet[i],
     side = a.side,
     G = a.grip;
-  IN[0] = side * BONE.shoulderX * k * p.w * 0.98;
+  IN[0] = side * BONE.shoulderX * k * p.w * p.sx * 0.98;
   IN[1] = (BONE.chest - BONE.waist + 0.085) * k;
-  IN[2] = -0.005;
+  IN[1] += a.up * 0.04 * k; // the shoulder goes with the arm
+  IN[2] = -0.005 + a.fwd * 0.045 * k;
   atIn(a.sh, C);
   if (a.kind === "rest") {
     // a hanging arm: the elbow goes back, not out
@@ -1118,7 +1169,7 @@ function armGoal(p, i) {
     IN[1] = -0.2;
     IN[2] = -1;
   } else {
-    IN[0] = side * 0.7;
+    IN[0] = side * 0.55; // (elbows near)
     IN[1] = -0.45;
     IN[2] = -0.55;
   }
@@ -1131,7 +1182,7 @@ function armGoal(p, i) {
       fwd = (other.ankle[0] - same.ankle[0]) * R.z[0] + (other.ankle[2] - same.ankle[2]) * R.z[2],
       sw = clamp(fwd * 0.85, -0.42, 0.42) * p.moving + Math.sin(p.breath * 0.5 + i) * 0.015,
       len = (BONE.upper + BONE.fore - 0.006) * k,
-      aside = side * (p.hang - BONE.shoulderX * k * p.w * 0.98),
+      aside = side * (p.hang - BONE.shoulderX * k * p.w * p.sx * 0.98),
       down = -Math.cos(sw) * len,
       ahead = Math.sin(sw) * len + 0.025 * k;
     vset(SW, a.sh[0] + R.x[0] * aside + R.z[0] * ahead, a.sh[1] + down, a.sh[2] + R.x[2] * aside + R.z[2] * ahead);
@@ -1143,6 +1194,7 @@ function armGoal(p, i) {
     IN[1] = 0;
     IN[2] = -0.22;
     alongIn(SN, R);
+    if (a.spot) restOn(p, a);
   } else if (a.kind === "local") {
     pointOf(SW, C, a.pos);
     turnOf(SF, C, a.f);
@@ -1150,7 +1202,7 @@ function armGoal(p, i) {
   } else {
     if (a.kind === "lap") {
       vmix(a.pos, f.hip, f.knee, p.sit > 0.5 ? 0.62 : 0.4);
-      a.pos[1] += 0.066 * k;
+      a.pos[1] += (p.look.long ? 0.105 : 0.066) * k; // (a long coat lies over the lap)
       vset(a.n, 0, -1, 0);
       vunit(vset(SF, f.knee[0] - f.hip[0], (f.knee[1] - f.hip[1]) * 0.5, f.knee[2] - f.hip[2]));
     } else {
@@ -1169,6 +1221,18 @@ function armGoal(p, i) {
     vunit(SF);
     vadd(SW, vadd(SW, a.pos, SF, -G[0] * k), SN, -G[1] * k);
   }
+}
+// a hand with nothing to do goes to its own place (belt, pocket, strap, wall) while its owner stands, and lets go to walk
+function restOn(p, a) {
+  const t = smooth(a.h);
+  if (t <= 0) return;
+  pointOf(T1, p.chest, a.spot.pos);
+  vmix(SW, SW, T1, t);
+  vadd(SW, SW, p.root.z, Math.sin(Math.PI * t) * 0.07);
+  turnOf(T2, p.chest, a.spot.f);
+  vunit(vmix(SF, SF, T2, t));
+  turnOf(T2, p.chest, a.spot.n);
+  vunit(vmix(SN, SN, T2, t));
 }
 // part of the way there, from where the arm was
 function armBlend(p, i, dt) {
@@ -1190,6 +1254,8 @@ function armBlend(p, i, dt) {
     vunit(vmix(SN, T2, SN, t));
   }
   a.cur.curl = lerp(a.from.curl, a.curl, t);
+  if (a.spot && a.kind === "rest") a.cur.curl = lerp(a.cur.curl, a.spot.curl, smooth(a.h));
+  a.h = clamp(a.h + (p.moving < 0.15 && p.sit < 0.05 && !p.path && !p.aside ? 1.6 : -3) * dt, 0, 1);
 }
 // bend the arm to reach the wrist, and set the hand on the end of it
 function armBones(p, i) {
@@ -1205,6 +1271,9 @@ function armBones(p, i) {
   // remember this pose in the chest's frame
   vadd(T2, a.wr, C.p, -1);
   seenBy(a.cur.w, C, T2);
+  // how far forward and up the hand is: the back and the shoulder go after it
+  a.fwd = clamp((a.cur.w[2] - 0.2 * k) / (0.28 * k), 0, 1);
+  a.up = clamp((a.cur.w[1] - 0.24 * k) / (0.3 * k), 0, 1);
   seenBy(a.cur.f, C, SF);
   seenBy(a.cur.n, C, SN);
   IN[0] = side * 0.15;

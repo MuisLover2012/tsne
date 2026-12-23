@@ -17,6 +17,8 @@ const HOLDS = {
   stylus: { at: [0.0096, 0.1, 0.024], y: [0, 1, 0], z: [0, 0, 1], curl: 0.55, grip: "pinch" },
   tin: { at: [0, 0.06, 0.02], y: [0, 0, 1], z: [0, 1, 0], curl: 0.15, grip: "palm" },
   towel: { at: [0, 0.06, 0.046], y: [1, 0, 0], z: [0, 1, 0], curl: 0.55, grip: "hold" },
+  bag: { at: [0, 0.07, 0.03], y: [0, 0, 1], z: [0, 1, 0], curl: 0.7, grip: "hold" },
+  part: { at: [0, 0.052, 0.028], y: [0, 0, 1], z: [0, 1, 0], curl: 0.3, grip: "palm" },
   pack: { at: [0, 0.062, 0.018], y: [0, 0, 1], z: [0, 1, 0], curl: 0.3, grip: "palm" },
 };
 const ITEM_SHAPES = {
@@ -78,6 +80,23 @@ const ITEM_SHAPES = {
     for (const [a, b, x, z] of [[-0.09, -0.07, -0.08, 0.07], [0.08, -0.07, 0.09, 0.07], [-0.08, -0.07, 0.08, -0.06], [-0.08, 0.06, 0.08, 0.07]]) m.box(a, 0.006, b, x, 0.042, z, c); // prettier-ignore
   },
   // big pale dice with dark pips on every side, to be read from across a room
+  // someone's things in a sack, held by its knot (zero): it hangs below the hand, or slumps on the deck
+  bag: m => {
+    const c = [0.36, 0.33, 0.25],
+      lie = { kind: "cloth" };
+    m.box(-0.025, -0.05, -0.025, 0.025, 0.03, 0.025, [0.2, 0.17, 0.13], lie);
+    m.box(-0.07, -0.12, -0.075, 0.07, -0.04, 0.075, c, lie);
+    m.box(-0.1, -0.33, -0.11, 0.1, -0.11, 0.11, c, lie);
+    m.box(-0.104, -0.24, -0.114, 0.104, -0.21, 0.114, [0.5, 0.26, 0.18], lie);
+  },
+  // a brass coupler, hand sized
+  part: m => {
+    m.box(-0.045, -0.016, -0.016, 0.045, 0.016, 0.016, [0.66, 0.5, 0.24]);
+    for (const x of [-0.052, 0.034]) m.box(x, -0.024, -0.024, x + 0.018, 0.024, 0.024, [0.44, 0.34, 0.2]);
+  },
+  // a broom's stick and its head (both stretched between two points)
+  stick: m => m.box(-0.014, -1, -0.014, 0.014, 0.06, 0.014, [0.48, 0.34, 0.2]),
+  bristles: m => m.box(-0.11, -1, -0.045, 0.11, 0, 0.045, [0.55, 0.44, 0.22], { kind: "cloth" }),
   // a charge pack: a flat case of cells, one split open, its light out. Zero under its middle
   pack: m => {
     const c = [0.3, 0.33, 0.38];

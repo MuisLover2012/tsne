@@ -154,37 +154,38 @@ function spacePose(m, x, y, z, yaw, pitch, roll) {
 }
 // a big hull as a thick line: from x0 to x1 along its own x, r thick
 const spaceLine = (m, x0, x1, r) => ({ a: [0, 1, 2].map(i => m[12 + i] + m[i] * x0), b: [0, 1, 2].map(i => m[12 + i] + m[i] * x1), r });
-// everything on the card: programs once, the meshes and the sun's map whenever the place (or the card) is new
+// its programs and what they need, made at load (drawMake in 06) and again if the card was taken away
+function spaceCards() {
+  [progSpace, progSky, progStar, progDrift, progSprite] = glPrograms([SPACE_VS, SPACE_FS], [FULL_VS, SKY_FS], [STAR_VS, LIT_FS], [DRIFT_VS, LIT_FS], [SPRITE_VS, SPRITE_FS]); // prettier-ignore
+  const i = gl.getUniformBlockIndex(progSpace.p, "Lamps");
+  if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(progSpace.p, i, 0);
+  SPRITES.d ||= new Float32Array(SPRITES.max * 12);
+  spriteBuf = gl.createBuffer();
+  spriteVao = gl.createVertexArray();
+  gl.bindVertexArray(spriteVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, SPRITES.d.byteLength, gl.DYNAMIC_DRAW);
+  [3, 3, 2, 4].reduce((at, n, k) => (gl.enableVertexAttribArray(k), gl.vertexAttribPointer(k, n, gl.FLOAT, false, 48, at), gl.vertexAttribDivisor(k, 1), at + n * 4), 0);
+  gl.bindVertexArray(null);
+  const fb = gl.createFramebuffer(),
+    tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SPACE.maps, SPACE.maps);
+  glSampling(gl.TEXTURE_2D, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0);
+  spaceSunMap = { fb, tex, mat: new Float32Array(16) };
+}
+// what the card needs of this place: the meshes and the sun's map whenever the place (or the card) is new
 function spaceReady(S) {
   if (SPACE.on === S && SPACE.epoch === DRAW.near) return;
-  if (!progSpace || !gl.isProgram(progSpace.p)) {
-    [progSpace, progSky, progStar, progDrift, progSprite] = glPrograms([SPACE_VS, SPACE_FS], [FULL_VS, SKY_FS], [STAR_VS, LIT_FS], [DRIFT_VS, LIT_FS], [SPRITE_VS, SPRITE_FS]); // prettier-ignore
-    const i = gl.getUniformBlockIndex(progSpace.p, "Lamps");
-    if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(progSpace.p, i, 0);
-    SPRITES.d ||= new Float32Array(SPRITES.max * 12);
-    spriteBuf = gl.createBuffer();
-    spriteVao = gl.createVertexArray();
-    gl.bindVertexArray(spriteVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, SPRITES.d.byteLength, gl.DYNAMIC_DRAW);
-    [3, 3, 2, 4].reduce((at, n, k) => (gl.enableVertexAttribArray(k), gl.vertexAttribPointer(k, n, gl.FLOAT, false, 48, at), gl.vertexAttribDivisor(k, 1), at + n * 4), 0);
-    gl.bindVertexArray(null);
-    const fb = gl.createFramebuffer(),
-      tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SPACE.maps, SPACE.maps);
-    glSampling(gl.TEXTURE_2D, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0);
-    spaceSunMap = { fb, tex, mat: new Float32Array(16) };
-  }
   SPACE.on = S;
   SPACE.epoch = DRAW.near;
   const l = len3(...(S.sun || SPACE.sun));
   for (let i = 0; i < 3; i++) SPACE.sun[i] = (S.sun || SPACE.sun)[i] / l;
   const meshes = new Set(S.things.map(t => t.mesh));
-  for (const m of meshes) m.gpu = drawPack(m, m.cell || 60);
+  for (const m of meshes) if (!m.gpu || !DRAW.packs.includes(m.gpu)) m.gpu = drawPack(m, m.cell || 60); // (mostly there already: placeSteps)
   spaceSun(S);
 }
 // the still shadow map: a box of space as the far light sees it

@@ -2,7 +2,8 @@
 // It walks and turns a little at each spot, ticks the place as in play, and times only our scripts, waiting for the card outside the clock.
 // --big: a made-up place at the limits (20,000 boxes, 60 lamps, 12 people of 15 limbs, 30 doors), to see what the engine itself can take.
 // (The window is tiny so that the stand-in for a graphics card is quick; our own work does not depend on its size.)
-// It cannot say how long a real graphics card needs: the machine that runs this has none.
+// It cannot say how long a real graphics card needs: the machine that runs this has none. Instead it counts the card's work: shadow maps drawn
+// a frame (512 x 512 points each) with the boxes in them, and at the end the points and shadow reads of each picture level.
 const { chromium } = require("playwright");
 const path = require("path");
 const args = process.argv.slice(2),
@@ -111,6 +112,8 @@ function bigPlace() {
         if (window.gc) gc();
         const heap = performance.memory.usedJSHeapSize;
         calls = 0;
+        let maps = 0,
+          shades = 0;
         for (let i = 0; i < FRAMES; i++) {
           BODY.yaw += 0.01;
           const a = performance.now();
@@ -123,11 +126,14 @@ function bigPlace() {
           play.push(c - a);
           draw.push(d - c);
           wait();
+          maps += DRAW.made;
+          shades += DRAW.shades;
         }
         const mid = v => [...v].sort((x, y) => x - y)[v.length >> 1],
           sum = draw.map((v, i) => v + play[i]);
-        res.rows.push({ at: s.map(v => +v.toFixed(1)).join(","), draw: mid(draw), drawWorst: Math.max(...draw), play: mid(play), playWorst: Math.max(...play), all: mid(sum), worst: Math.max(...sum), calls: calls / FRAMES, boxes: DRAW.count, rooms: SEEN.length, kb: (performance.memory.usedJSHeapSize - heap) / 1024 / FRAMES }); // prettier-ignore
+        res.rows.push({ at: s.map(v => +v.toFixed(1)).join(","), draw: mid(draw), drawWorst: Math.max(...draw), play: mid(play), playWorst: Math.max(...play), all: mid(sum), worst: Math.max(...sum), calls: calls / FRAMES, maps: maps / FRAMES, shades: shades / FRAMES, boxes: DRAW.count, rooms: SEEN.length, kb: (performance.memory.usedJSHeapSize - heap) / 1024 / FRAMES }); // prettier-ignore
       }
+      res.levels = LEVELS;
       res.error = gl.getError();
       return res;
     },
@@ -136,11 +142,14 @@ function bigPlace() {
   console.log(`${out.boxes} boxes, ${out.lamps} lamps, ${out.movers} movers, ${out.rooms} rooms${out.open ? `; opening the place ${out.open.toFixed(0)} ms` : ""}${out.error ? "; GL ERROR " + out.error : ""}`); // prettier-ignore
   console.log("our ms per frame (middle / worst); draw calls, boxes and rooms drawn; memory per frame");
   for (const r of out.rows)
-    console.log(`${r.at.padEnd(18)} draw ${r.draw.toFixed(2)} / ${r.drawWorst.toFixed(2)}  play ${r.play.toFixed(2)} / ${r.playWorst.toFixed(2)}  all ${r.all.toFixed(2)} / ${r.worst.toFixed(2)}  ${r.calls.toFixed(0)} calls  ${r.boxes} boxes  ${r.rooms} rooms  ${r.kb.toFixed(1)} KB`); // prettier-ignore
+    console.log(`${r.at.padEnd(18)} draw ${r.draw.toFixed(2)} / ${r.drawWorst.toFixed(2)}  play ${r.play.toFixed(2)} / ${r.playWorst.toFixed(2)}  all ${r.all.toFixed(2)} / ${r.worst.toFixed(2)}  ${r.calls.toFixed(0)} calls  ${r.boxes} boxes  ${r.rooms} rooms  ${r.maps.toFixed(1)} maps of ${r.shades.toFixed(0)} boxes  ${r.kb.toFixed(1)} KB`); // prettier-ignore
   const worst = Math.max(...out.rows.map(r => r.worst)),
     mid = Math.max(...out.rows.map(r => r.all));
   console.log(
     `slowest spot ${mid.toFixed(2)} ms, worst frame ${worst.toFixed(2)} ms. Not measured: the graphics card's own time.`,
   );
+  // the most work a level can ask of the card: every point lit by as many lamps as the level allows, each with a still and a moving shadow
+  for (const [name, w, h, up] of [["computer 1920x1080", 1920, 1080, 2], ["iPhone 2532x1170", 2532, 1170, 3]]) // prettier-ignore
+    console.log(`${name}: ` + out.levels.map((l, i) => { const n = Math.floor(w / (up + l.up)) * Math.floor(h / (up + l.up)); return `${i}: ${(n / 1e6).toFixed(2)}M points, ${((n * l.most * l.taps * 2) / 1e6).toFixed(0)}M shadow reads, ${l.live} maps`; }).join("; ")); // prettier-ignore
   await b.close();
 })();

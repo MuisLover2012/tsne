@@ -30,14 +30,35 @@ const BOX_CORNER = `
   n *= s * 2. - 1.;
   vec4 w = uModel * vec4(mid + turn(qt, dd * (c - .5)), 1.);
 `;
+// the same for things of the rooms: many moving parts go in one call. A box carries the number of its part; the part's place in the world,
+// the way back into it, its room, and if it stands still are in a list (Parts). uRoom: the room these boxes stand in, or -1: they are parts
+const PART_ROOM = 64, // the most parts in one list
+  ROOMS_ROOM = 64; // the most rooms in a place
+const PART_VS =
+  BOX_VS.replace("uniform mat4 uView, uModel; uniform vec3 uFrom;", "uniform mat4 uView; mat4 uModel; vec3 uFrom; uniform vec3 uEye; uniform int uRoom, uWant;")
+    .replace("in vec3 aFlat;", "in vec4 aFlatPart;\n#define aFlat aFlatPart.xyz\n") +
+  `
+struct Part { vec4 r0, r1, r2, i0, i1, i2, is; };
+layout(std140) uniform Parts { Part PT[${PART_ROOM}]; };
+int inRoom; bool away; // away: not of the kind asked for (uWant 0: moving, 1: standing still, -1: all)
+void partLook() {
+  if (uRoom >= 0) { uModel = mat4(1.); uFrom = uEye; inRoom = uRoom; away = false; return; }
+  int k = int(aFlatPart.w * 255. + .5); vec4 e = vec4(uEye, 1.), is = PT[k].is;
+  uModel = transpose(mat4(PT[k].r0, PT[k].r1, PT[k].r2, vec4(0., 0., 0., 1.)));
+  uFrom = vec3(dot(PT[k].i0, e), dot(PT[k].i1, e), dot(PT[k].i2, e));
+  inRoom = int(is.y); away = is.x > 1.5 || (uWant >= 0 && int(is.x) != uWant);
+}
+`;
+const SHADE_VS =
+  PART_VS + `void main() { partLook();` + BOX_CORNER + `gl_Position = uView * w; if (gone || away || bits >= 128) gl_Position = vec4(2.,2.,2.,1.); }`;
 const SHADOW_VS =
   BOX_VS + `void main() {` + BOX_CORNER + `gl_Position = uView * w; if (gone || bits >= 128) gl_Position = vec4(2.,2.,2.,1.); }`;
 const SHADOW_FS = `void main() {}`;
 const SCENE_VS =
-  BOX_VS +
+  PART_VS +
   `
-out vec3 vW, vN, vTu, vTv; out vec2 vQ; flat out vec2 vS; flat out vec4 vCol, vMat; flat out float vOn, vRim; out vec3 vP; flat out vec3 vO; // vP: the point in the thing's own frame; vO: where its paint starts, and 1 if it is round
-void main() {` +
+out vec3 vW, vN, vTu, vTv; out vec2 vQ; flat out vec2 vS; flat out vec4 vCol, vMat; flat out float vOn, vRim; out vec3 vP; flat out vec3 vO; flat out int vRoom; // vP: the point in the thing's own frame; vO: where its paint starts, and 1 if it is round
+void main() { partLook(); vRoom = inRoom;` +
   BOX_CORNER +
   `
   vW = w.xyz; mat3 m = mat3(uModel); vN = m * turn(qt, n); vTu = m * turn(qt, tu); vTv = m * turn(qt, tv);
@@ -48,7 +69,7 @@ void main() {` +
     vN = m * normalize(mix(turn(qt, n), p / max(length(p), 1e-5), aLineA.w)); vO = vec3(dot(aMin, tu), dot(aMin, tv), 1.);
   }
   int g = int(aMat.y * 255. + .5); vOn = g > 0 && g < 255 ? L[g - 1].info.w : 1.; // (a lamp's own face is as bright as the lamp is on)
-  gl_Position = gone ? vec4(2., 2., 2., 1.) : uView * w;
+  gl_Position = gone || away ? vec4(2., 2., 2., 1.) : uView * w;
 }`;
 // the light of the lamps on a point, shared by the surfaces, the haze and the dust
 const LIGHT_GLSL =
@@ -83,7 +104,14 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
 const SCENE_FS =
   `
 in vec3 vW, vN, vTu, vTv; in vec2 vQ; flat in vec2 vS; flat in vec4 vCol, vMat; flat in float vOn, vRim; in vec3 vP; flat in vec3 vO;
-uniform vec3 uEye, uAmb; uniform float uTime; uniform ivec4 uGrid; uniform vec4 uCells; uniform int uRoom; uniform bool uSoft;
+flat in int vRoom;
+uniform vec3 uEye; uniform int uTaps, uMost; // uTaps: 4, 2 or 1 looks at each shadow; uMost: the most lamps a point is lit by
+struct RoomL { vec4 amb, cells; ivec4 grid; };
+layout(std140) uniform Rooms { RoomL RL[${ROOMS_ROOM}]; };
+#define uAmb RL[vRoom].amb.rgb
+#define uCells RL[vRoom].cells
+#define uGrid RL[vRoom].grid
+#define uRoom vRoom
 uniform highp usampler2D uNear; // for every cell of every room: the lamps that light it, strongest first
 out vec4 o;
 ` +
@@ -208,7 +236,7 @@ void main() {
   int at = uGrid.x + (int(cell.y) * uGrid.y + int(cell.x)) * 2; 
   for (int j = 0; j < ${CELL_LAMPS}; j++) {
     int i = int(texelFetch(uNear, ivec2((at + (j >> 2)) & 255, (at + (j >> 2)) >> 8), 0)[j & 3]);
-    if (i == 255) break;
+    if (i == 255 || j >= uMost) break;
     vec3 to = L[i].pos.xyz - W; float d = length(to); to /= d;
     float f = lampFade(i, d); if (f * L[i].col.a <= 0.) continue;
     bool own = int(L[i].info.y) == uRoom; float nl = max(dot(NR, to), 0.), s = 0., r;
@@ -217,8 +245,10 @@ void main() {
       // (asked at four points round this one: a lamp is not a dot, so its shadows have soft edges)
       if (s > 0.) {
         vec3 p = W + N * (soft ? .035 : .02), a = (vTu + vTv * .4) * .022, b = (vTv - vTu * .4) * .022; float r1;
-        float k = lampSees(i, p + a, .0004, r);
-        s *= uSoft ? (k + lampSees(i, p - a, .0004, r1) + lampSees(i, p + b, .0004, r1) + lampSees(i, p - b, .0004, r1)) * .25 : k;
+        float k = lampSees(i, uTaps > 1 ? p + a : p, .0004, r);
+        if (uTaps > 1) k = (k + lampSees(i, p - a, .0004, r1)) * .5;
+        if (uTaps > 3) k = k * .5 + (lampSees(i, p + b, .0004, r1) + lampSees(i, p - b, .0004, r1)) * .25;
+        s *= k;
         if (!own) s *= smoothstep(1., .85, r);
       }
     }

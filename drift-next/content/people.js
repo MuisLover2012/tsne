@@ -12,6 +12,8 @@ const LOOKS = {
   hobB: { ...HOB, top: "vest", suit: [0.29, 0.27, 0.22], under: [0.36, 0.23, 0.19], patch: DYE.mud, scarf: [0.44, 0.38, 0.27], dark: DYE.slate, side: -1, pushed: true, strap: true, glove: "open", keys: true },
   hobC: { ...HOB, top: "overall", suit: [0.29, 0.34, 0.27], patch: [0.33, 0.27, 0.2], cape: true, knees: true, hat: "knit", cap: [0.29, 0.29, 0.31], dark: DYE.mud, side: 1, keys: true, cells: 3 },
 }; // prettier-ignore
+// the same outfit C in three makes (MAKES in js/12a-looks.js), to choose from
+for (const make of [1, 2, 3]) LOOKS["hobC" + make] = { ...LOOKS.hobC, build: 1, make };
 const FOLK = {
   maret: {
     voice: "woman",

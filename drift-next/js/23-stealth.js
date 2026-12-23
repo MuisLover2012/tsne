@@ -83,8 +83,10 @@ function puffAdd(x, y, z, r, cr, cg, cb, a, seed, hot) {
     i = PUFF.n++ * 10;
   d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = r; d[i + 4] = cr; d[i + 5] = cg; d[i + 6] = cb; d[i + 7] = a; d[i + 8] = seed; d[i + 9] = hot; // prettier-ignore
 }
+const PUFF_BALL = new Float64Array(3);
+// the program and the list of discs, made at load (drawMake in 06)
 function puffsMake() {
-  PUFF.data = new Float32Array(PUFF.max * 10);
+  PUFF.data ||= new Float32Array(PUFF.max * 10);
   [PUFF.prog] = glPrograms([PUFF_VS, PUFF_FS]);
   PUFF.vao = gl.createVertexArray();
   PUFF.buf = gl.createBuffer();
@@ -98,7 +100,12 @@ function puffsDraw(t) {
   if (!FIGHT.on || FIGHT.place !== PLACE) return;
   if (!PUFF.prog) puffsMake();
   PUFF.n = 0;
+  planesFor(FULL);
   for (const s of STEAM.all) {
+    PUFF_BALL[0] = s.at[0];
+    PUFF_BALL[1] = s.at[1] + STEAM.high / 2;
+    PUFF_BALL[2] = s.at[2];
+    if (!ballInView(PUFF_BALL, s.r * 1.6 + STEAM.high / 2)) continue;
     for (let i = 0; i < STEAM.n; i++) {
       const u0 = t * 0.16 + hash(i * 7.7 + s.seed),
         n = Math.floor(u0) * STEAM.n + i,

@@ -3,8 +3,8 @@
 const SELF = { thigh: 0.44, shin: 0.43, ankle: 0.085, wide: 0.095, back: 0.13, parts: {}, vx: 1, vz: 0, turn: 0, on: false };
 // what you wear, as a look (js/12a-looks.js): the thin night clothes, barefoot, and the work clothes from your locker
 const WEARS = {
-  night: { skin: "you", top: "jersey", suit: [0.36, 0.4, 0.47], under: [0.36, 0.4, 0.47], dark: [0.31, 0.35, 0.42], hide: [0.3, 0.34, 0.41], bare: true },
-  day: { skin: "you", top: "jacket", suit: [0.23, 0.235, 0.31], under: [0.52, 0.48, 0.41], dark: [0.29, 0.22, 0.18], acc: [0.6, 0.34, 0.17], patch: [0.24, 0.19, 0.16], side: 1, knees: true, bootTop: 0.55 },
+  night: { skin: "you", make: 3, top: "jersey", suit: [0.36, 0.4, 0.47], under: [0.36, 0.4, 0.47], dark: [0.31, 0.35, 0.42], hide: [0.3, 0.34, 0.41], bare: true },
+  day: { skin: "you", make: 3, top: "jacket", suit: [0.23, 0.235, 0.31], under: [0.52, 0.48, 0.41], dark: [0.29, 0.22, 0.18], acc: [0.6, 0.34, 0.17], patch: [0.24, 0.19, 0.16], side: 1, knees: true, bootTop: 0.55 },
 }; // prettier-ignore
 const SELF_K = 1.035; // how much longer your legs and trunk are than BONE (12)
 // the parts, one set for the night and one for the day, built as everybody's are: x left, y up along the bone, z ahead
