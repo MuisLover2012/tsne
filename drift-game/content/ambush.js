@@ -323,6 +323,7 @@
         backroom: "The old sidearm out of the pawn's back room, and a charge pack. It'll do.",
         beat: "The pawn keeper's old sidearm, and a charge pack. You know what it cost. It'll do.",
         blackmail: "The pawn keeper's old sidearm, and a charge pack. It cost you nothing. It cost them something.",
+        kesh: "Kesh's pistol, won off him at cards, and a charge pack. It pulls left. It'll do.",
         stolen: "The warden's sidearm, wrapped in a rag, and a charge pack. Someone is missing it. Not your problem now.",
       },
       empty: {

@@ -751,10 +751,12 @@ const BAR = {}; // where this evening stands (saved)
   });
   const cupSeatFree = () => !BAR.cup && SEAT.on && LIFE_CARDS.cupAt[SEAT.on];
   on("newgame", () => {
+    cardsStop();
     Object.assign(BAR, fresh());
     BC.ask = null;
   });
   on("reset", () => {
+    cardsStop();
     Object.assign(BC, { ask: null, near: 0, wait: 0, man: -1, hit: 0 });
     if (BAR.stage === "done") BAR.back = false;
   });

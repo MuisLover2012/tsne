@@ -344,6 +344,9 @@ function cardsAct(G, p, d) {
 }
 // the pot goes to the best hand (or whoever is left); all in for less wins only as much from each
 function cardsGive(G) {
+  // what nobody could match comes back first
+  const [a, b] = [...G.seats].sort((x, y) => y.put - x.put);
+  if (a.put > b.put) ((a.stack += a.put - b.put), (G.pot -= a.put - b.put), (a.put = b.put));
   const live = cardsLive(G),
     rank = p => (live.length > 1 ? cardsBest([...p.hole, ...G.board]) : { v: 1 }),
     got = {};

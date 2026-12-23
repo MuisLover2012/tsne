@@ -10013,7 +10013,7 @@ hide people
       B.let = questOf("bowls").out === "let" && /gone/.test(talk("well-cook", [])[0]);
       introGo("well");
       B.pimGone = lifeOf("pim").hidden;
-      // the empty bar and Kesh's table (content/quests/bar-cards.js): Imre asks, you follow them into the back, three hands, every end
+      // the empty bar and Kesh's table (content/quests/bar-cards.js): Imre asks, you follow them into the back, five hands of poker, every end
       const C = R.cards,
         until = (f, most = 60) => {
           for (let t = 0; t < most; t += 0.1) {
@@ -10048,60 +10048,161 @@ hide people
           Object.assign(P, { x: 15, y: 7.9 });
           until(() => !DEAL.id);
           Object.assign(P, { x: 17, y: 6.9 });
-          return seatSit("card") && until(() => TALK.p) && say("Deal me in.") && until(() => DEAL.id === "bcturn2");
+          return seatSit("card") && until(() => TALK.p) && say("Deal me in.") && until(cardsTurn);
         },
-        press = t => DEALS[DEAL.id].asks.loop.find(q => q.t === t).on(),
-        gateAt = name => DEAL.id && lifeOf(DEAL.id).gates.some(g => g.name === name && g.there && !g.open),
-        pass = name => until(() => gateAt(name)) && lifeGo(DEAL.id, name),
-        first = () => toTable() && (press("Turn your card"), pass("take-six")) && until(() => !DEAL.id) && S.cr === 10;
+        // your choice at the table by its first words, once it is yours
+        card = w =>
+          until(() => cardsTurn() && !handing()) &&
+          ((i = CARDS.on.opts.findIndex(o => o[0].startsWith(w))) => i >= 0 && (cardsPick(i), true))(),
+        over = () => until(() => CARDS.on && CARDS.on.phase === "between" && CARDS.on.opts, 120),
+        // four crowns for you, one of them open already for each who has gone all in with nothing
+        rig = (...ids) => {
+          const G = CARDS.on;
+          cardsYou(G).hole = [
+            { r: 12, s: 0 },
+            { r: 12, s: 1 },
+          ];
+          G.board = [];
+          G.deck.unshift({ r: 12, s: 2 }, { r: 12, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }, { r: 8, s: 2 });
+          for (const id of ids) {
+            const p = cardsSeat(id);
+            // (they push all in, and you with them)
+            cardsPut(G, cardsYou(G), p.stack);
+            cardsYou(G).bet = p.bet;
+            Object.assign(p, {
+              hole: [
+                { r: 1, s: 0 },
+                { r: 3, s: 1 },
+              ],
+              sleeve: null,
+              put: p.put + p.stack,
+              stack: 0,
+              folded: false,
+            });
+          }
+          G.pot = G.seats.reduce((n, p) => n + p.put, 0);
+        },
+        // to the end of this hand, checking or calling
+        ride = () => {
+          for (let i = 0; i < 12; i++) {
+            until(cardsTurn, 40);
+            if (!CARDS.on || CARDS.on.phase === "between") return !!CARDS.on;
+            card("C");
+          }
+          return false;
+        };
       const told = [],
-        off = on("barman", d => told.push(d.how));
-      C.lostAll =
-        first() &&
-        say("Lower. Two.") &&
-        until(() => DEAL.id === "bcturn2") &&
-        (press("Turn your card"), until(() => !DEAL.id)) &&
-        say("All of it.") &&
-        until(() => DEAL.id === "bcturnall") &&
-        (press("Turn your card"), pass("take-one")) &&
-        until(() => !DEAL.id) &&
-        questOf("cards").out === "lost" &&
-        S.cr === 1;
+        off = on("barman", d => told.push(d.how)),
+        cat = l => cardsBest(l.map(([r, s]) => ({ r, s }))).cat;
+      C.ranks =
+        cat([
+          [1, 0],
+          [1, 1],
+          [3, 2],
+          [3, 3],
+          [9, 0],
+          [5, 1],
+          [7, 2],
+        ]) === 2 &&
+        cat([
+          [2, 0],
+          [3, 1],
+          [4, 2],
+          [5, 3],
+          [6, 0],
+          [12, 1],
+          [12, 2],
+        ]) === 4 &&
+        cat([
+          [2, 0],
+          [4, 0],
+          [6, 0],
+          [8, 0],
+          [12, 0],
+          [12, 1],
+          [12, 2],
+        ]) === 5 &&
+        cat([
+          [2, 0],
+          [2, 1],
+          [2, 2],
+          [8, 0],
+          [8, 1],
+          [8, 2],
+          [12, 2],
+        ]) === 6 &&
+        cat([
+          [8, 1],
+          [9, 1],
+          [10, 1],
+          [11, 1],
+          [12, 1],
+          [12, 2],
+          [12, 3],
+        ]) === 8;
+      // five hands: the markers never change in number, the panel shows your hand; out with less, home with a cell for the lift
+      const total = () => CARDS.on.pot + CARDS.on.seats.reduce((n, p) => n + p.stack, 0);
+      C.sat = toTable() && S.cr === 4 && total() === 160 && $("cards").querySelectorAll(".mine img").length === 2;
+      C.kept = ride() && total() === 160;
+      C.lost =
+        card("All in") !== undefined &&
+        (() => {
+          cardsYou(CARDS.on).stack = 0;
+          CARDS.on.opts = null;
+          CARDS.on.on("end", { last: true });
+          return card("Get up");
+        })() &&
+        questOf("cards").out === "lost";
+      until(() => !DEAL.id);
       seatUp();
       sim(1);
       P.x = 12;
       sim(0.2);
       C.back = told.at(-1) === "lost";
-      C.won =
-        first() &&
-        say("Raise. Four.") &&
-        until(() => DEAL.id === "bcturn4") &&
-        (press("Turn your card"), until(() => !DEAL.id)) &&
-        say("All of it.") &&
-        until(() => DEAL.id === "bcturnall") &&
-        (press("Look at his sleeve"), press("Use it (lift his wrist, take it)"), pass("face")) &&
-        pass("take-six") &&
-        until(() => !DEAL.id) &&
+      // Imre broke, helped back in; Kesh broke stakes his pistol, and you win it; Vash in the door lets you by; the man sees it
+      C.imre = toTable() && (rig("im"), ride()) && BAR.imre === "broke" && card("Push ten") && BAR.imre === "kept";
+      C.stake = card("Next hand") && until(cardsTurn) && (rig("ks"), ride()) && CARDS.on.pistol && cardsSeat("ks").stack === 40;
+      C.pistol =
+        card("Next hand") && until(cardsTurn) && (rig("ks"), ride()) && card("Take Kesh") && until(() => BAR.pistol === "won", 5);
+      C.door =
+        card("Get up") &&
+        say("(Let him see the pistol.)") &&
+        until(() => !DEAL.id, 30) &&
         questOf("cards").out === "won" &&
-        S.cr === 18;
-      C.out = toTable() && (seatUp(), until(() => !DEAL.id)) && questOf("cards").out === "out" && S.cr === 6;
-      C.gun =
-        toTable() &&
-        until(() => !LIFE_CARDS.looksAway(lifeOf("bcturn2"))) &&
-        (press("Take the top one instead"), BAR.stage === "game") &&
-        (press("Take the top one instead"), say("Hands up.")) &&
-        until(() => told.at(-1) === "gun") &&
-        !questOf("cards").out && // (the log speaks of the man only once he is in)
-        (emit("manready"), until(() => !DEAL.id)) &&
-        !SEAT.on &&
-        questOf("cards").out === "gun";
+        S.cr > 8;
+      C.shown = (() => {
+        INTRO.come = "won";
+        const arm = introMeetTalk(personById("stranger"), "arm").opts;
+        return (
+          /Kesh's pistol/.test(arm[0][0]) &&
+          !arm.some(o => o[0] === "No.") &&
+          meetTake("shown") === "shown" &&
+          questOf("gun").out === "kesh"
+        );
+      })();
+      HANDOVER.on = null;
+      // Kesh's crown: seen, he folds for you; or said out loud, and the gun
+      const crown = () => {
+        cardsSeat("ks").sleeve = { r: 12, s: 1 };
+        cardsSeat("ks").folded = false;
+        BAR.saw = true;
+        cardsAsk(CARDS.on);
+      };
+      C.leaned = toTable() && (crown(), card('"Fold, Kesh')) && until(() => cardsSeat("ks").folded, 10) && BAR.leaned;
+      seatUp();
+      C.out = until(() => !DEAL.id) && questOf("cards").out === "out" && !CARDS.on;
+      C.called =
+        toTable() && (crown(), card('"There')) && say("Hands up.") && until(() => told.at(-1) === "gun") && !questOf("cards").out; // (the log speaks of the man only once he is in)
+      emit("manready");
+      C.gun = until(() => !DEAL.id) && !SEAT.on && questOf("cards").out === "called";
       enter();
       seatSit("chairD");
       C.waits = say("I'm waiting for someone.") && until(() => told.at(-1) === "wait", 40);
       enter();
       Object.assign(P, { x: 3, y: 6.5 });
       C.ignored = until(() => told.at(-1) === "wait", 95);
-      C.loaded = toTable() && (applySave(saveData()), sim(0.5), !BAR.stage && !SEAT.on && !DEAL.id && P.x < 13 && S.cr === 8);
+      C.loaded =
+        toTable() && (applySave(saveData()), sim(0.5), !BAR.stage && !SEAT.on && !DEAL.id && !CARDS.on && P.x < 13 && S.cr === 8);
       off();
       C.clean = LIFE.list
         .filter(L => /^(k|cup|pour|imre|walk_|back|deal|bc)/.test(L.id))
@@ -10151,7 +10252,7 @@ hide people
       ["bowls", "side job Two bowls short: shake Pim down for Tamsa, pay for him, or let him run (he leaves)"],
       [
         "cards",
-        "High card in the back room: Imre asks, three hands, won, lost, out, the gun, waiting and ignoring, all told by `barman`",
+        "poker in the back room (18wh): what beats what, markers kept count of, Imre helped back in, Kesh's pistol staked and won and shown to the man, his crown used or called, the door, waiting and ignoring, all told by `barman`",
       ],
       ["talk", "overheard talk: new conversations in Berth Row, the Well and the Dry Cell, looping, checked"],
     ])
