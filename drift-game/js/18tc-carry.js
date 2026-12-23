@@ -12,7 +12,7 @@ const CARRY2 = {
   resist: 0.5,
   // where things are along the line from the lead's feet toward the rear one (0: under the lead), and how high
   knee: [5, 25.93], // the lead's hands hook under here
-  shoulder: [20.06, 34.75], // and his shoulders lie here, against the rear one
+  shoulder: [20.3, 34.75], // and his shoulders lie here, against the rear one
   mate: 30, // where the rear one's feet are while they carry
   lie: { knee: -1.8, shoulder: 22.2, mate: 45, side: 19 }, // lying: his knees, his shoulders, where the rear one squats; side: the lead steps in from here
   // the two carriers' squat (hips down), stance (feet apart) and bow, and how high the lead's knees are lifted to be gripped

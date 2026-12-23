@@ -415,6 +415,62 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
     });
     check("vault over low cover", vt.can && vt.over > 10 && vt.inside === 0, vt);
     check("no vaulting over tall cover", !vt.tall);
+    // only when it is meant: close, square to it, not backing off, never over small things; a jump that comes down on something goes
+    // on off it without a jerk; whoever walks at you steps round you (13aa, 13c steer)
+    const meant = await ev(() => {
+      resetRoom(0);
+      ENEMIES = [];
+      const r = {},
+        at = (y, a) => (place(15.2, y, a), sim(0.02), !!vaultSpot()),
+        S0 = Math.PI / 2;
+      r.close = at(8.85, S0);
+      r.far = !at(8.4, S0);
+      r.aside = !at(8.85, S0 + 0.9);
+      place(15.2, 8.85, S0);
+      keys.KeyS = true;
+      r.back = !vaultSpot();
+      keys.KeyS = false;
+      r.small = ["bucket", "scrap", "cup", "stool", "package", "rtableA", "bed"].every(m => !PROP_M[m].vault);
+      // over it: the eye never nearer the top than a hand, no step bigger than a run's
+      const p = PROPS.find(q => q.m === "crate" && Math.abs(q.x - 15.2) < 0.01 && Math.abs(q.y - 9.6) < 0.01);
+      place(15.2, 8.85, S0);
+      tryJump();
+      ((r.eye = 9), (r.step = 0));
+      while (P.vault) {
+        const y = P.y;
+        vaultTick(1 / 60);
+        r.step = Math.max(r.step, P.y - y);
+        if (Math.abs(P.y - p.y) < p.hy) r.eye = Math.min(r.eye, EYE - 0.2 * P.cr + P.vz - p.h);
+      }
+      // down on top of it out of the air
+      place(15.2, 9.5, S0);
+      Object.assign(P, { jz: 0.6, jv: -0.5, vy: 2 });
+      r.off = 0;
+      for (let i = 0; i < 60; i++) {
+        const y = P.y;
+        sim(1 / 60);
+        r.off = Math.max(r.off, Math.abs(P.y - y));
+      }
+      r.clear = !propAt(P.x, P.y, 0.15) && P.jz === 0;
+      // someone walks to a place behind you
+      resetRoom(0);
+      const e = ENEMIES[0];
+      for (const o of ENEMIES) if (o !== e) Object.assign(o, { dead: true, x: 1, y: 1 });
+      Object.assign(e, { x: 14, y: 5, vx: 0, vy: 0, path: null });
+      place(17, 5, 0);
+      let t = 0;
+      while (t < 12 && !steer(e, 20, 5, 0.9, 1 / 60)) t += 1 / 60;
+      r.round = t < 9;
+      return r;
+    });
+    check(
+      "a vault only when it is meant, your eye clear over the top, no jerk off a thing you land on; a walker steps round you",
+      ["close", "far", "aside", "back", "small", "clear", "round"].every(k => meant[k]) &&
+        meant.eye > 0.04 &&
+        meant.step < 0.08 &&
+        meant.off < 0.1,
+      meant,
+    );
     const ln = await ev(() => {
       place(4.5, 5.5, 0);
       keys.KeyX = true;
