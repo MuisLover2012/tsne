@@ -1,4 +1,4 @@
-# Won: from the bar's door, the cup, Imre, three hands (the crown off his wrist), out to the man and the talk
+# Won: from the bar's door, the cup, Imre, a hand of poker and part of the next, out to the man and the talk
 level dry-cell
 cells 8
 run delete QS.gun; questLog(); Object.assign(INTRO, { asked: [], said: {}, talked: 0 })
@@ -50,48 +50,18 @@ look 16.06 6.7 0.55 over .5
 wait 4
 still kesh
 pick Deal me in
-look 16.3 6.75 0.36 over .6
-wait 4
-still shuffle
-wait 6
-still laid
-look 16.38 6.66 0.35 over .5
+look off
+wait 3
+still dealt
+card Bet|Check|Call
+card Check|Call
 wait 1
-do Turn your card
-wait 2.5
-look 16.3 6.75 0.36 over .5
+still flop
+ride Next hand
 wait 3
-still crown
-do Take the cells
-wait 3
-look 16.06 6.7 0.55 over .5
-wait 4
-still ask2
-pick Raise
-look 16.3 6.75 0.36 over .6
-wait 9
-look 16.38 6.66 0.35 over .5
+still second
+ride Get up with|Get up
 wait 1
-do Turn your card
-wait 3
-still lose
-wait 6
-look 16.06 6.7 0.55 over .5
-wait 3
-pick All of it
-look 16.3 6.75 0.36 over .6
-wait 10
-look 16.21 6.63 0.37 over .5
-do Look at his sleeve
-wait 2
-still sleeve
-do Use it
-wait 4
-still own
-pick Good game
-wait 4
-look 16.3 6.75 0.36 over .4
-do Take the cells
 wait 3
 look 14 7.5 0.6 over .8
 wait 6

@@ -1,0 +1,25 @@
+# The crown under Kesh's wrist, looked at and said out loud: the gun, and the man
+level dry-cell
+cells 8
+run delete QS.gun; Object.assign(INTRO, { asked: [], said: {}, talked: 0, busy: false }); Object.assign(BAR, { back: true, stage: "game", offer: "" }); whenSync(true); Object.assign(P, { x: 17, y: 6.9, a: Math.PI }); seatSit("card")
+wait 1.5
+pick Deal me in
+wait 1
+run CARDS.on.sleeve = [1]
+wait 3
+look 16.12 6.585 0.36 over .5
+wait 1.5
+still wrist
+do Look at his wrist
+wait 0.5
+look 16.05 6.7 0.55 over .4
+wait 1
+still choice
+card "There
+wait 2.5
+still gun
+pick Hands up
+wait 5
+still man
+wait 5
+still away

@@ -11,6 +11,7 @@
 //   talk WHAT              E on them: starts their talk                     pick TEXT    wait for the answers, say the one with TEXT
 //   do TEXT                wait for a prompt with TEXT, press E             until over   wait until the deal is over
 //   card A|B|C             at a card table (18wh): wait for your turn, choose the first of these that is on offer
+//   ride A|B              ...and check or call till one of these is on offer, then choose it
 //   still NAME             save this frame
 const { chromium } = require("playwright");
 const { spawn, execFileSync } = require("child_process");
@@ -92,7 +93,7 @@ function kit() {
     else if (cmd === "talk") {
       if (TALK.p) done = true;
       else if (/^Talk to/.test(pr) && promptCB) promptCB();
-    } else if (cmd === "card") {
+    } else if (cmd === "card" || cmd === "ride") {
       const i = cardsTurn()
         ? w
             .slice(1)
@@ -101,6 +102,7 @@ function kit() {
             .map(q => CARDS.on.opts.findIndex(o => o[0].startsWith(q)))
             .find(k => k >= 0)
         : undefined;
+      if (cmd === "ride" && i === undefined && cardsTurn() && !handing()) cardsPick(0);
       if (i !== undefined && !handing()) (note("CARDS " + CARDS.on.opts[i][0]), cardsPick(i), (done = true));
     } else if (cmd === "pick") {
       const t = w.slice(1).join(" "),
@@ -237,7 +239,7 @@ function kit() {
         f++;
         break;
       }
-      if (i > STUCK * 60 && w[0] !== "wait") {
+      if (i > STUCK * 60 * (w[0] === "ride" ? 5 : 1) && w[0] !== "wait") {
         console.log(`STUCK at: ${w.join(" ")} (${r.state})`);
         bad = true;
         break play;

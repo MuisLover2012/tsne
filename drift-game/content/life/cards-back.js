@@ -176,7 +176,7 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
   CARRY.aim = { at: [3.8, 15, 39], yaw: -PI / 2, hands: { R: "pgripR" } };
   CARRY.coat = { at: [1.5, 4.5, 36], yaw: -PI / 2, hands: { R: "pgripR" }, hidden: true };
 
-  // your hands (13s): a cup brought to your mouth and set down, a card turned over, the top of the deck palmed, his wrist lifted
+  // your hands (13s): a cup brought to your mouth and set down, the top of the deck palmed
   // where your own card lies, seen from your eye (the palm goes from the deck to there)
   VIEW_AT.cardspot = () => {
     const [f, r, u] = viewPoint(...rotXY(10.56, 7.015), 0.35),
@@ -199,20 +199,6 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
       [1, "eye", low, [-0.2, 0, 0], "open"],
     ],
   };
-  HANDS.turn = {
-    dur: 1.5,
-    touch: 0.3,
-    R: [
-      [0, "eye", low, [-0.2, 0, 0], "open"],
-      [0.22, "there", [-4, 2, 6], [-0.2, 0, 0], "open"],
-      [0.3, "there", [0, 0, 1], [-0.2, 0, 0], "pinch", "cardback"],
-      [0.42, "there", [-3, 0, 14], [-0.2, 0, 0.9], "pinch", "cardback"],
-      [0.54, "there", [-3, 0, 14], [-0.2, 0, -0.9], "pinch", "cardash"],
-      [0.68, "there", [0, 0, 2], [-0.2, 0, 0], "pinch", "cardash"],
-      [0.72, "there", [0, 0, 6], [-0.2, 0, 0], "open"],
-      [1, "eye", low, [-0.2, 0, 0], "open"],
-    ],
-  };
   HANDS.palm = {
     dur: 1.7,
     touch: 0.22,
@@ -225,19 +211,6 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
       [0.55, "cardspot", [-3, 0, 12], [-0.2, 0, -0.7], "pinch", "cardcrown"],
       [0.68, "cardspot", [0, 0, 2], [-0.2, 0, 0], "pinch", "cardcrown"],
       [0.72, "cardspot", [0, 0, 6], [-0.2, 0, 0], "open"],
-      [1, "eye", low, [-0.2, 0, 0], "open"],
-    ],
-  };
-  HANDS.lift = {
-    dur: 1.8,
-    touch: 0.3,
-    R: [
-      [0, "eye", low, [-0.2, 0, 0], "open"],
-      [0.22, "there", [-6, 3, 6], [-0.2, 0, 0], "open"],
-      [0.3, "there", [0, 0, 0], [-0.3, 0, 0.3], "grab"],
-      [0.48, "there", [-2, 0, 17], [-0.3, 0, 0.3], "grab"],
-      [0.72, "there", [-2, 0, 17], [-0.3, 0, 0.3], "grab"],
-      [0.82, "there", [-10, 6, 16], [-0.2, 0, 0], "open"],
       [1, "eye", low, [-0.2, 0, 0], "open"],
     ],
   };

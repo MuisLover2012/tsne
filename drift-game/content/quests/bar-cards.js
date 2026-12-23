@@ -346,7 +346,7 @@ const BAR = {}; // where this evening stands (saved)
           acting: () => !!DEAL.id && DEAL.id.startsWith("ct_"),
           tells: p => !!(CARDS.know[p.id] || {})[p.mood] || readLevel() >= 2,
           extra: myExtras,
-          hands_: myHands,
+          move: myHands,
           draw: pistolDraw,
           on: (what, d) => TABLE[what] && TABLE[what](d),
         });

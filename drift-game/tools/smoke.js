@@ -10053,7 +10053,7 @@ hide people
         // your choice at the table by its first words, once it is yours
         card = w =>
           until(() => cardsTurn() && !handing()) &&
-          ((i = CARDS.on.opts.findIndex(o => o[0].startsWith(w))) => i >= 0 && (cardsPick(i), true))(),
+          ((i = CARDS.on.opts.findIndex(o => w.split("|").some(q => o[0].startsWith(q)))) => i >= 0 && (cardsPick(i), true))(),
         over = () => until(() => CARDS.on && CARDS.on.phase === "between" && CARDS.on.opts, 120),
         // four crowns for you, one of them open already for each who has gone all in with nothing
         rig = (...ids) => {
@@ -10066,7 +10066,12 @@ hide people
           G.deck.unshift({ r: 12, s: 2 }, { r: 12, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }, { r: 8, s: 2 });
           for (const id of ids) {
             const p = cardsSeat(id);
-            // (they push all in, and you with them)
+            G.todo = [];
+            for (const q of G.seats) if (!q.you && !ids.includes(q.id)) q.folded = true; // (the others stay out of it)
+            // (they push all in, and you with them: what they have more than you is yours first)
+            const more = Math.max(0, p.stack - cardsYou(G).stack);
+            p.stack -= more;
+            cardsYou(G).stack += more;
             cardsPut(G, cardsYou(G), p.stack);
             cardsYou(G).bet = p.bet;
             Object.assign(p, {
@@ -10165,7 +10170,7 @@ hide people
       C.pistol =
         card("Next hand") && until(cardsTurn) && (rig("ks"), ride()) && card("Take Kesh") && until(() => BAR.pistol === "won", 5);
       C.door =
-        card("Get up") &&
+        card("Get up|Cash in") &&
         say("(Let him see the pistol.)") &&
         until(() => !DEAL.id, 30) &&
         questOf("cards").out === "won" &&
@@ -10633,7 +10638,13 @@ hide people
       r.ring =
         P2("barRound").length === 4 && P2("barStool").length >= 4 && P2("backShelf").length === 1 && P2("lampRing").length === 1;
       r.tables =
-        P2("tableR").length >= 4 && P2("tableR").length <= 5 && P2("chairB").every(c => P2("tableR").some(t => d(c, t) < 0.7));
+        P2("tableR").length >= 4 &&
+        P2("tableR").length <= 5 &&
+        P2("chairB").every(c =>
+          P2("tableR")
+            .concat(P2("tableCard"))
+            .some(t => d(c, t) < 0.7),
+        );
       r.stage =
         P2("riser").length === 1 &&
         P2("stoolHigh").length === 1 &&
@@ -10647,7 +10658,11 @@ hide people
           if (!/^sit/.test(a.opts.pose || "")) continue;
           n++;
           const c = P2("chairB").find(c => Math.hypot(c[1] - a.opts.at.x, c[2] - a.opts.at.y) < 0.06);
-          const t = c && P2("tableR").find(t => d(c, t) < 0.7);
+          const t =
+            c &&
+            P2("tableR")
+              .concat(P2("tableCard"))
+              .find(t => d(c, t) < 0.7);
           if (!c || !t || Math.hypot(a.opts.at.x - t[1], a.opts.at.y - t[2]) > 0.55) r["bad " + a.id] = false; // on a chair that is pulled up to a table
         }
       r.seated = n >= 4;

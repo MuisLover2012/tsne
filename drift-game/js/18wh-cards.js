@@ -1,4 +1,4 @@
-// ===== five-card: the fleet's poker, played for real at a table in the world =====
+// ===== the fleet's poker, played for real at a table in the world =====
 // Everybody holds two cards, five lie open for all, and the best five of those seven win the pot. Four suits of twelve: 1 to 9, Mate,
 // Captain, Crown. You check, bet, raise, go all in or fold; so do the others, by what they hold, what it costs and who they are.
 // This file is the game: the deck and what beats what (`cardsBest`), the others' choices (`cardsThink`), a hand from the ante to the pot
@@ -10,6 +10,7 @@
 //                      tight 0..1 what they need to stay in; bluff 0..1; tell: what they do, in words, when they hold good or bad cards
 //   beat(who, act)     act it out: true when a scene plays (it says `emit cardhit` as the hand touches). Acts: deal, board, check, bet,
 //                      allin, fold, show, slip, rake, strong, weak
+//   move(act)          your own hands do it (they call cardsHit as they touch); acting() a scene of a beat still plays; draw() what else lies there
 //   busy()             true while something else has the table (a talk): the game waits
 //   sleeve: [hand...]  the hands in which the dealer has a crown under their wrist
 //   on(what, data)     told of: hand, bust, win, end })
@@ -41,7 +42,8 @@ const CARD_SUITS = ["Lamps", "Air", "Cells", "Hulls"],
   ];
 
 // ---- the deck, and what beats what
-const cardsRank = r => (r === 1 || (r > 1 && r < 10) ? CARD_RANKS[r] + "s" : CARD_RANKS[r] + "s");
+// a rank more than one of: "8s", "Crowns"
+const cardsRank = r => CARD_RANKS[r] + "s";
 function cardsDeck() {
   const d = [];
   for (let s = 0; s < 4; s++) for (let r = 1; r <= 12; r++) d.push({ r, s });
@@ -251,7 +253,6 @@ function cardsHand() {
       sfx("rustle", 0.6);
     },
   });
-  G.def = null;
   G.on("hand", { hand: G.hand });
   return true;
 }
@@ -411,7 +412,7 @@ function cardsPick(i = CARDS.on.sel) {
   G.opts = null;
   if (typeof o[1] === "function") o[1]();
   else {
-    if (G.hands_) G.hands_(o[1].act);
+    if (G.move) G.move(o[1].act);
     cardsAct(G, cardsYou(G), o[1]);
   }
   cardsPanel();
@@ -508,12 +509,7 @@ const CARD_INK = [2, 9, 7, 0],
     12: ".....#.#.##.#.######.###.#####.....", // the Crown
   },
   // Lamps: a round lamp; Air: three strokes of it; Cells: an upright cell; Hulls: a pointed hull
-  CARD_SIGN = [
-    "..###...#####.#########.########.#####...###..",
-    ".##..###..##..................##..###..##......",
-    "..###...#####..#...#..#...#..#####..#####..#####.",
-    "...#.....###...#####..#####.#######.##.##..#...#.",
-  ],
+  CARD_SIGN = [],
   CARD_W = 18,
   CARD_L = 26;
 CARD_SIGN[0] = "..###.." + ".#####." + "#######" + "#######" + "#######" + ".#####." + "..###..";
@@ -625,7 +621,7 @@ function cardsLay() {
     const [ux, uy] = p.way,
       [tx, ty] = [uy, -ux], // to their left... of the table's edge
       fa = Math.atan2(-uy, -ux);
-    if (p.hole.length && !(p.folded && !p.you && p.gone))
+    if (p.hole.length)
       p.hole.forEach((c, i) => {
         const k = (i * 2 - 1) * CARDS_N.gap,
           mine = p.folded ? "down" : p.open ? "up" : "rail",
@@ -640,8 +636,8 @@ function cardsLay() {
     put,
     "pot",
     G.pot,
-    cx + you.way[0] * 0.12 - you.way[1] * 0.13,
-    cy + you.way[1] * 0.12 + you.way[0] * 0.13,
+    cx + you.way[0] * 0.15 - you.way[1] * 0.155,
+    cy + you.way[1] * 0.15 + you.way[0] * 0.155,
     cz,
     you.way[1],
     -you.way[0],
@@ -750,7 +746,7 @@ function cardsPanel() {
         won = G.won && G.won.who.includes(p.id) && G.won.got[p.id] > 0;
       return `<li class="${p.folded ? "gone" : ""} ${G.turn === p && G.phase === "bets" ? "turn" : ""} ${won ? "won" : ""}"><b>${p.n}</b><span>${
         won ? "wins " + G.won.got[p.id] : p.out ? "broke" : p.did
-      }</span><s>${p.stack}</s>${shown}${know}</li>`;
+      }</span><s>${p.stack}</s>${shown}${won && G.won.h ? `<em>${G.won.say}</em>` : know}</li>`;
     },
     ladder = CARDS.help
       ? `<ol id="cardsWhat">${CARD_HANDS.map(

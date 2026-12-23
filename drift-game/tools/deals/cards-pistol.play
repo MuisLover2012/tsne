@@ -1,0 +1,30 @@
+# Kesh goes broke, stakes his pistol and loses it; then Vash in the door (the hands are fixed in advance)
+level dry-cell
+cells 8
+run window.rigT=(id)=>{const G=CARDS.on;cardsYou(G).hole=[{r:12,s:0},{r:12,s:1}];G.board=[];G.deck.unshift({r:12,s:2},{r:9,s:3},{r:2,s:0},{r:5,s:1},{r:8,s:2});const p=cardsSeat(id),Y=cardsYou(G);Y.stack-=p.stack;Y.put+=p.stack;Object.assign(p,{hole:[{r:1,s:0},{r:3,s:1}],sleeve:null,put:p.put+p.stack,stack:0,folded:false});G.pot=G.seats.reduce((n,p)=>n+p.put,0)}; delete QS.gun; Object.assign(INTRO, { asked: [], said: {}, talked: 0, busy: false }); Object.assign(BAR, { back: true, stage: "game", offer: "" }); whenSync(true); Object.assign(P, { x: 17, y: 6.9, a: Math.PI }); seatSit("card"); on("prompt", () => { const G = CARDS.on; if (G && cardsTurn() && G.phase === "bets" && G.rigd !== G.hand && (G.hand === 1 || G.hand === 2)) { G.rigd = G.hand; rigT("ks"); } })
+wait 1.5
+pick Deal me in
+wait 3
+card Check|Call
+wait 14
+still staked
+card Next hand
+wait 4
+card Check|Call
+wait 1.5
+still inplay
+wait 11
+still won
+card Take Kesh
+wait 1
+still take
+wait 3
+card Get up|Cash in
+wait 3
+still risen
+look 14.45 7.5 0.6 over .5
+wait 2
+still door
+pick Let him see
+wait 5
+still open

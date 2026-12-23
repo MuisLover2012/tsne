@@ -1282,6 +1282,7 @@ you, more so if they were close.
 | 18wf-crime | consequences: crimes (`crimeAt`, `emit("crime")`), witnesses who remember, report (to a warden, on a countdown you can stop by talking) or gossip, heat and wanted per faction (`heatOf`, `wantedOf`, `crimeHeat`, `wipeRecord`, `crimeHold`), wardens who question you, keepers who refuse, hunted on sight, life cast who snap lifted out as real people (`crimeLift`); design in SOCIAL.md |
 | content/factions | the factions (`addFaction`: wacht, kade, krediet; members, allies and their share, `hostileAt`) and the levels where the law holds (`crimeZones`) |
 | 18wg-hands | hands (SOCIAL.md): pickpocketing crouched behind anyone with a mind (hold E; attention from what they do + wariness, climbing with depth, vs 60 + 3 x Reflex; their `pockets` in content/minds.js), locks (a level's `locks`, a chest's `lock`: tier 1..5, a key, keycard or read code opens at once, else picks of grade 1..3 and a ring minigame with fixed sweet spots; a miss is noise and, seen, a crime), panels (a level's `panels`: a node grid fixed per panel, Focus = budget, needs a jack; failing is a silent alarm). Items `pick1..3`, `jack`, `dryKey`, `ysaCard`, `kordLedger` (proof). `pocketFind`, `pocketStep`, `lockUse`, `lockSet`, `panelUse`, `panelMove`; saved as `hands` |
+| 18wh-cards | the fleet's poker at a table in the world: the deck and what beats what (`cardsBest`), the others' choices (`cardsThink`, by their odds, the price and who they are), a hand from ante to pot (`cardsHand`, `cardsNext`, `cardsGive` with side pots), the cards and markers on the table (`cardsLay`, `cardsDraw`), the panel and your choices (`cardsPanel`, `cardsAsk`, `cardsPick`). Place, people and consequences come from the content (`cardsOpen({...})`, format at the top of the file). `CARDS.on` is the game being played |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where, level]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
 | 18yb-questcard | the quest cards: what you see upper left when a quest starts, moves on or ends (`qcLook`, `qcShow`, numbers in `QCARD`); they wait while the screen is busy (`qcBusy`); `#cards` shows them on the training deck. Look: `#qcard` at the end of `css/style.css` |
 | 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), your boarded runner (how they board her: 18zd) (the footlocker's gun, clearing her), what comes after the crossing (18ze) and its card; `#ambush` / `#ambush=berth|flight|blast|ship|cross|gate|battle|barricade|ship-in|man|oru|hangar|loose|adrift` |
@@ -1420,12 +1421,15 @@ which (`AMBUSH_DATA.ship.tookBy`). The late-man wait (`late`, `introWaiting`, `i
   to say you never found him and leaves the Well.
 - **Two bowls short**: Tamsa at the noodle counter was paid with a dead cell by Pim, a hungry kid by the west pillar. Shake his last two cells
   out of him for her (a free bowl), pay his two yourself, or tell him to run (he's gone).
-- **The empty bar and High card** (`content/life/cards-back.js`, `content/quests/bar-cards.js`): sit on a free stool or chair, the keeper
-  comes over ("Cells first"), and Imre asks you to make a fourth in the back room. Three hands (bait, up to you, all or nothing with a
-  crown up Kesh's sleeve): turn your card, palm the deck while he looks away, watch his sleeve, take the pot, talk, or get up. It ends won,
-  lost, out, or with his gun on you; the man in the cloak hears which by the event `barman`. Watch each way, from the bar's door to the
-  talk with him: `node tools/deal.js tools/deals/bar-NAME.play` (`wait`, `won`, `lost`, `gun`). "Get up" stands only just after you sit and
-  while you look down.
+- **The empty bar and Kesh's poker table** (`content/life/cards-back.js`, `content/life/card-table.js`, `content/quests/bar-cards.js`, the
+  game `js/18wh-cards.js`): sit on a free stool or chair, the keeper comes over ("Cells first"), Imre asks you to make a fourth. In the back
+  room: up to four cells for forty markers, five hands of real poker (two cards each, five open; check, bet, raise, all in, fold; arrows and
+  Enter or 1 to 9, the pad's cross and A, H or Y shows what beats what). What can come of it: Kesh has a crown under his wrist in hands 3
+  and 5 (look at it on your turn: make him fold quietly, or say it out loud: the gun); swap your worst card at the deck while nobody looks
+  (seen twice: the gun); Imre can lose the month's air (push ten markers back and they warn you about the wrist); Kesh, broke, stakes his
+  pistol (win it and he can't pull it, and the man in the cloak takes you armed, sidearm outcome `kesh`); four cells up or more and Vash
+  wants two at the door. The quest ends won, cheat, lost, out, gun or called, told to the man by `barman`. Plays: `tools/deals/cards-*.play`.
+
 What the three do at the table is `content/life/card-table.js`: a scene `ct_WHO_ACT` for every act (deal, check, bet, fold, the
 tells, the pistol), built from a table in seat coordinates, each saying `emit cardhit` as the hand touches; `backidle` between them
 (`cards-back.js`), with `LIFE_CARDS.looksAway` true while Kesh and Vash both look elsewhere.
@@ -1441,7 +1445,7 @@ beside a thin line that draws itself. It reads `QUEST_LOG`, so every quest works
 - **Where you were**: once after loading a save, the step you are on.
 
 A card waits while you talk, watch a scene, read a caption, have a menu open or are held, and until the screen has been quiet for
-half a second. A quest with `once` (High card) shows each of its cards one time. In a fight only the small "next step" card comes. A waiting "next step" card is dropped after 20 s (the compass
+half a second. A quest with `once` (Kesh's table) shows each of its cards one time. In a fight only the small "next step" card comes. A waiting "next step" card is dropped after 20 s (the compass
 shows the step). What is behind you is never told again: a load, Start over and a freshly opened page take the quests over
 silently. A toast that comes while a card stands keeps to the middle of the screen.
 
