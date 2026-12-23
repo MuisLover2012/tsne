@@ -344,6 +344,7 @@ const INTRO_DATA = {
         "Where'd you get a warden's piece? ...No. Don't tell me. Keep it under the coat till we're clear of the gates. Walk with me.",
       backroom: "The keeper's rack is one short. He'll count it tonight. We'll be gone. Walk with me.",
       beat: "Your knuckles. The keeper's shop is shut. Wardens will ask. Walk faster than you'd like.",
+      blackmail: "The keeper gave it to you? They give nothing. ...Keep whatever you have on them. Walk with me.",
     },
     follow: "(Go with him.)",
   },

@@ -7958,7 +7958,8 @@ hide people
       let L = lifeOf("manin");
       r.comes = INTRO.come === "wait" && L.state === "run";
       sim(20, () => !INTRO.arrived);
-      r.arrived = INTRO.arrived && !TALK.p && Math.hypot(st.x - P.x, st.y - P.y) < 1.3 && lifeSpeaker(L, "man").bark === "Thirty-one.";
+      r.arrived =
+        INTRO.arrived && !TALK.p && Math.hypot(st.x - P.x, st.y - P.y) < 1.3 && lifeSpeaker(L, "man").bark === "Thirty-one.";
       r.noWarns = cutCheck(L.sc.name, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
       sim(5);
       r.waits = !TALK.p && L.t === L.gates.find(g => g.name === "tuck").t0; // he never starts his talk by himself
@@ -7993,7 +7994,8 @@ hide people
       r.job = pick(/What do you want/) && /Concord.*thousand cells/.test(TALK.say.text);
       r.grey = TALK.opts.some(o => o.dim);
       for (let i = 0; i < 20 && TALK.p && !/Are you armed/.test(TALK.say.text); i++)
-        pick(/Work dried|Once\.|Shut it|Fine\.|Who are you|Why me|in it|Who else|does it pay|the way|last runner/) || pick(/I'll fly it/);
+        pick(/Work dried|Once\.|Shut it|Fine\.|Who are you|Why me|in it|Who else|does it pay|the way|last runner/) ||
+          pick(/I'll fly it/);
       r.asked = ["rent", "left", "opened"].every(k => INTRO.said[k]) && said.some(t => /^You're paid to fly/.test(t));
       pick(/Always/);
       r.lieNo = TALK.say.text === "No you're not.";
@@ -8009,7 +8011,8 @@ hide people
       SAVERS.intro.load(sv);
       sim(0.5);
       L = lifeOf("manin");
-      r.loadedBack = L.state === "run" && !L.hidden && L.t === L.gates.find(g => g.name === "tuck").t0 && personById("stranger").hidden;
+      r.loadedBack =
+        L.state === "run" && !L.hidden && L.t === L.gates.find(g => g.name === "tuck").t0 && personById("stranger").hidden;
       // back with a gun: what you did, how you got it, then he tucks the package under his cloak and you go
       questSet("gun", 0, "buy");
       const m = personById("stranger");
@@ -8051,7 +8054,8 @@ hide people
         sim(25, () => !INTRO.arrived);
         const q = lifeOf("manin");
         r[how] = INTRO.arrived && !TALK.p && (how !== "gun" || heard.length > 0);
-        r[how + "Clean"] = cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
+        r[how + "Clean"] =
+          cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
       }
       questSet("gun", 0, "buy");
       INTRO.docks = 0; // (the checks after this one are of the intro before the walk)
@@ -8263,7 +8267,7 @@ hide people
           const m = INTRO.man;
           if (!m || INTRO.lock || stop()) return (keys.KeyW = false);
           if (m.bark) said.add(m.bark);
-          if (TALK.p) talkSkip(), talkPick(0);
+          if (TALK.p) (talkSkip(), talkPick(0));
           P.a = Math.atan2(m.y - P.y, m.x - P.x);
           keys.KeyW = Math.hypot(m.x - P.x, m.y - P.y) > 1.8;
         });
@@ -8299,10 +8303,7 @@ hide people
       // in the game is tools/ambush.js: here the intro ends on its card)
       AMBU.off = true;
       follow(8, () => false);
-      r.card =
-        INTRO.lock === "card" && INTRO.docks === 2
-          ? true
-          : [INTRO.lock, INTRO.docks, INTRO.man && INTRO.man.x, P.x];
+      r.card = INTRO.lock === "card" && INTRO.docks === 2 ? true : [INTRO.lock, INTRO.docks, INTRO.man && INTRO.man.x, P.x];
       sim(1.2);
       r.title = $("cutTitle").textContent === "To be continued" && $("cutTitle").style.display === "flex";
       sim(5);
@@ -8534,7 +8535,7 @@ hide people
         const L = lifeOf(id);
         return !!L && !cutCheck(id, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length;
       };
-      D.shop = ["pawnIn", "pawnSold", "pawnRack", "pawnLook", "pawnKnee", "pawnbuy", "pawnhag"].every(clean);
+      D.shop = ["pawnIn", "pawnSold", "pawnRack", "pawnLook", "pawnKnee", "pawnbuy", "pawnhag", "pawngive"].every(clean);
       questSet("gun", 1);
       resetRoom(0);
       D.hangs = !lifeOf("pawnIn").hidden && lifeOf("pawnSold").hidden && Math.abs(mark().x - 4.55) < 0.1;
@@ -8543,6 +8544,7 @@ hide people
       applySave(saveData());
       D.bareLoaded = lifeOf("pawnIn").hidden && !lifeOf("pawnSold").hidden;
       play("shop-pawn", [4.45, 3.45], "pawnhag", "haggle", 8);
+      play("shop-pawn", [4.45, 3.45], "pawngive", "blackmail", 0); // (handed over for nothing, `pawnGive`)
       play("well", [10.2, 7], "fencedeal", "stolen", 4);
       resetRoom(0);
       D.fenceGone = lifeOf("fence").hidden;
@@ -8621,6 +8623,14 @@ hide people
       sim(20);
       BK.thrown = PAWN.lost && LEVEL.id === "well" && !questOf("gun").out && S.hp > 0;
       BK.lie = !!QUESTS.gun.outs.lie;
+      // the two calls another system makes on them
+      room();
+      BK.call = pawnFight() && BRAWL.on && !pawnGive();
+      brawlEnd();
+      room();
+      standAt(4.45, 3.45, -Math.PI / 2);
+      BK.give = pawnGive() && DEAL.id === "pawngive";
+      DEAL.id = null;
       Object.assign(PAWN, { lost: false, won: false, shouted: false });
       fresh();
       SK.stat.nrv = 0;

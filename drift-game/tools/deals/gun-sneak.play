@@ -20,6 +20,8 @@ still took
 walk 8.0 2.5
 walk 6.7 2.5
 walk 6.65 3.9
-walk 4.5 4.8
+walk 4.5 3.6
+walk 3.5 5.5
+look 3.5 6.5 0.6
+still door
 wait 2
-still out

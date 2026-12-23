@@ -4,11 +4,15 @@ quest gun 1
 at 6.7 3.2
 look 6.4 2.2 0.7
 walk 6.7 2.55
+look off
 wait 3.6
 run window.fightBot = setInterval(() => { if (!BRAWL.on) return; P.a = Math.atan2(BRAWL.y - P.y, BRAWL.x - P.x); P.pitch = 0; if (BRAWL.st === "open" || BRAWL.st === "come" || BRAWL.st === "hurt") melee(); if (BRAWL.st === "wind" && BRAWL.t < 0.15 && P.dodgeCd <= 0) P.dodgeReq = [-1, 0]; }, 30)
 wait 2
 still fight
 wait 25
+still won
+run clearInterval(window.fightBot)
+wait 1
 still knee
-look pawnKnee.pk
+wait 1
 wait 3

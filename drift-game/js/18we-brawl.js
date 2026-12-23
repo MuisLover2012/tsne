@@ -14,6 +14,21 @@ const PAWN_AT = {
 const PAWN_T = { leave: 12, loop: 1, back: 40 };
 // what is going on in the shop now (not saved: a room made afresh starts it over)
 const PAWN_H = { warn: 0, face: 0, heard: 0, look: false, fall: -1, hiss: false, squeak: false };
+// more answers in the keeper's talk at the hatch while the quest is on: push a function returning [answer, reply, act] or null
+// (content/quests/intro-gun.js puts them before "Not now.")
+const PAWN_MORE = [];
+// for other systems (blackmail): the fight, from wherever they are; the gun for nothing, fetched and pushed over (outcome
+// `blackmail`). Each returns false when it can't happen now
+function pawnFight() {
+  if (LEVEL.id !== "shop-pawn" || BRAWL.on || PAWN.won || DEAL.id || !pawnKeeper()) return false;
+  brawlStart();
+  return true;
+}
+function pawnGive() {
+  if (LEVEL.id !== "shop-pawn" || BRAWL.on || PAWN.won || DEAL.id || !pawnOpen() || !pawnHome()) return false;
+  dealPlay("pawngive");
+  return true;
+}
 // how a fight goes
 const BRAWL = { on: false };
 const BRAWL_N = {
@@ -21,11 +36,12 @@ const BRAWL_N = {
   you: 100, // yours (not your health: you cannot die here)
   punch: 13,
   hit: 25, // four of theirs and you are out
-  wind: 0.75, // the wind-up you can read
+  wind: 0.7, // the wind-up you can read
   swing: 0.24,
   open: 0.75, // after a swing, wide open
   speed: 1.1,
-  reach: 1.05,
+  reach: 0.72,
+  keep: 0.48, // how near they stand (cells: a little over a metre), close enough for their face and fists
 };
 // their arms in a fight ([left elbow, left hand, right elbow, right hand], as ARM_POSES)
 const BRAWL_ARMS = {
@@ -35,29 +51,30 @@ const BRAWL_ARMS = {
     [7, 2, 34],
     [3.5, 7.5, 41],
   ],
+  // wound up: that shoulder back, the fist up beside the head, the other hand out ahead. Swung: the arm straight out at your face
   windR: [
-    [-7, 3, 35],
-    [-3, 8, 40],
-    [11, -3, 40],
-    [12.5, -3.5, 46],
+    [-6.5, 5, 37],
+    [-4, 11, 41],
+    [11, -5, 43],
+    [8, -0.5, 49],
   ],
   windL: [
-    [-11, -3, 40],
-    [-12.5, -3.5, 46],
-    [7, 3, 35],
-    [3, 8, 40],
+    [-11, -5, 43],
+    [-8, -0.5, 49],
+    [6.5, 5, 37],
+    [4, 11, 41],
   ],
   swingR: [
     [-7, 2, 34],
-    [-3.5, 6, 39],
-    [8, 7, 42],
-    [-1, 13.5, 43],
+    [-3.5, 6, 41],
+    [6, 7, 44],
+    [-1, 18, 47],
   ],
   swingL: [
-    [-8, 7, 42],
-    [1, 13.5, 43],
+    [-7, 7, 44],
+    [-1, 17, 47],
     [7, 2, 34],
-    [3.5, 6, 39],
+    [3.5, 6, 41],
   ],
   hurt: [
     [-9, 0, 36],
@@ -216,6 +233,7 @@ function brawlStart() {
     mv: false,
     side: "R",
     hurts: 0,
+    flinch: 0,
     mel: P.mel || 0,
     punch: false,
     done: false,
@@ -240,7 +258,17 @@ function brawlEnd() {
 function brawlWin() {
   brawlEnd();
   PAWN.won = true;
-  pawnKnee(BRAWL.x, BRAWL.y, Math.atan2(P.y - BRAWL.y, P.x - BRAWL.x));
+  BRAWL.eyes = 0.9; // your eyes follow them down (fistDrop)
+  // the last blow drives them back a step, so the whole of them on one knee is in your view
+  const away = Math.atan2(BRAWL.y - P.y, BRAWL.x - P.x),
+    gap = Math.hypot(BRAWL.x - P.x, BRAWL.y - P.y);
+  for (let g = gap; g < 0.85; g += 0.05) {
+    const q = { x: BRAWL.x + Math.cos(away) * 0.05, y: BRAWL.y + Math.sin(away) * 0.05 };
+    pushOut(q, 0.2);
+    Object.assign(BRAWL, q);
+  }
+  // (turned a little aside, the head back to you: head on, the knee and the hand on the deck hide each other)
+  pawnKnee(BRAWL.x, BRAWL.y, Math.atan2(P.y - BRAWL.y, P.x - BRAWL.x) + 0.85);
   for (const id of ["pawnIn", "pawnLook", "pawnSold"]) {
     const L = lifeOf(id);
     if (L) L.hidden = true;
@@ -302,8 +330,9 @@ function brawlPunch(d, to) {
   B.mel = P.mel;
   if (!B.punch || P.mel > 0.18) return;
   B.punch = false;
-  if (d > 1.2 || Math.abs(angDiff(P.a, to + Math.PI)) > 0.6) return;
+  if (d > 0.85 || Math.abs(angDiff(P.a, to + Math.PI)) > 0.6) return;
   B.hp -= BRAWL_N.punch;
+  B.flinch = 0.25;
   sfx("impact");
   P.shake = Math.max(P.shake, 0.08);
   rumble(100, 0.6, 0.2);
@@ -317,6 +346,11 @@ function brawlPunch(d, to) {
     brawlStep(B.x - Math.cos(to), B.y - Math.sin(to), 6, 0.025);
   }
 }
+// just after the win your eyes go down to them on the deck, then they are your own again
+function fistDrop(dt) {
+  BRAWL.eyes -= dt;
+  P.pitch += (-75 - P.pitch) * Math.min(1, dt * 5);
+}
 function fistTick(dt) {
   const B = BRAWL,
     d = Math.hypot(P.x - B.x, P.y - B.y),
@@ -325,14 +359,15 @@ function fistTick(dt) {
   P.gun = 0;
   B.mv = false;
   B.t -= dt;
+  B.flinch = Math.max(0, B.flinch - dt);
   brawlPunch(d, to);
   if (!B.on) return;
   if (B.st === "come") {
     const [x, y] = brawlGoal(),
       far = x === P.x && y === P.y;
     brawlTurn(far ? to : Math.atan2(y - B.y, x - B.x), 5, dt);
-    if (!far || d > 0.75) brawlStep(x, y, BRAWL_N.speed, dt);
-    if (far && d < 1 && B.t <= 0) {
+    if (!far || d > BRAWL_N.keep) brawlStep(x, y, BRAWL_N.speed, dt);
+    if (far && d < 0.65 && B.t <= 0) {
       B.st = "wind";
       B.t = BRAWL_N.wind;
       B.side = B.side === "R" || Math.random() < 0.3 ? "L" : "R";
@@ -340,14 +375,14 @@ function fistTick(dt) {
     }
   } else if (B.st === "wind") {
     brawlTurn(to, 1.8, dt);
-    if (d > 0.8) brawlStep(P.x, P.y, 0.35, dt);
+    if (d > BRAWL_N.keep) brawlStep(P.x, P.y, 0.35, dt);
     if (B.t <= 0) {
       B.st = "swing";
       B.t = BRAWL_N.swing;
       B.done = false;
     }
   } else if (B.st === "swing") {
-    if (d > 0.6) brawlStep(B.x + Math.cos(B.fa), B.y + Math.sin(B.fa), 1.4, dt);
+    if (d > 0.45) brawlStep(B.x + Math.cos(B.fa), B.y + Math.sin(B.fa), 1.4, dt);
     if (!B.done && B.t < BRAWL_N.swing * 0.5) {
       B.done = true;
       brawlLand(d, to);
@@ -364,21 +399,63 @@ function fistTick(dt) {
   if (B.on) BLOCKERS.push({ x: B.x, y: B.y, r: 0.2 });
 }
 // their body in a pose, on the legs of this step
-function brawlModel(pose, legs = "idle") {
-  const k = legs + "|" + pose;
-  return BRAWL_MODELS[k] || (BRAWL_MODELS[k] = voxPerson(BRAWL_LOOK, legs, BRAWL_ARMS[pose]));
+// their body in a pose, on the legs of this step (head: turned on the neck; struck: it snaps back)
+function brawlModel(pose, legs = "idle", struck = false) {
+  const k = legs + "|" + pose + (struck ? "!" : "");
+  return (
+    BRAWL_MODELS[k] || (BRAWL_MODELS[k] = voxPerson(BRAWL_LOOK, legs, BRAWL_ARMS[pose], struck ? [0.45, -0.45, 0.2] : undefined))
+  );
 }
 function brawlDraw() {
   const B = BRAWL;
   if (!B.on) return;
-  const pose = B.st === "wind" || B.st === "swing" ? B.st + B.side : B.st === "hurt" ? "hurt" : "guard",
+  const struck = B.flinch > 0,
+    swinging = B.st === "wind" || B.st === "swing",
+    pose = swinging ? B.st + B.side : struck || B.st === "hurt" ? "hurt" : "guard",
     side = B.side === "R" ? 1 : -1,
-    // the whole body winds back and follows through, so the swing reads from across the room
-    twist = B.st === "wind" ? -0.45 * side : B.st === "swing" ? 0.3 * side : 0,
-    tip = B.st === "wind" ? -0.08 : B.st === "swing" ? 0.17 : B.st === "hurt" ? -0.16 : B.st === "open" ? 0.12 : 0.04,
+    // the whole body winds back and follows through, so the swing reads
+    twist = B.st === "wind" ? -0.5 * side : B.st === "swing" ? 0.18 * side : 0,
+    tip = struck ? -0.22 : B.st === "wind" ? -0.1 : B.st === "swing" ? 0.17 : B.st === "open" ? 0.12 : 0.04,
     [legs, oz] = poseName(B.ph, B.mv, false, 0);
-  B.rect = drawVox(brawlModel(pose, legs), B.x, B.y, B.fa + twist, false, oz, [Math.cos(B.fa) * tip, Math.sin(B.fa) * tip]);
+  B.rect = drawVox(brawlModel(pose, legs, struck), B.x, B.y, B.fa + twist, false, oz, [
+    Math.cos(B.fa) * tip,
+    Math.sin(B.fa) * tip,
+  ]);
 }
+// beaten: the right knee on the floor, the right hand flat on it, the left on the other knee, the head up to you, the back heaving
+const PAWN_KNEE_ARMS = [
+    [-8, 6, 27],
+    [-4, 9, 19],
+    [10, 6, 22],
+    [11, 10, 4],
+  ],
+  PAWN_KNEE = [];
+function kneeModel(t) {
+  const k = t < 0.45 ? 2 : Math.sin(t * 4.2) > 0 ? 1 : 0;
+  return (
+    PAWN_KNEE[k] ||
+    (PAWN_KNEE[k] =
+      k === 2
+        ? voxPerson(BRAWL_LOOK, "kn:0.5", BRAWL_ARMS.hurt)
+        : voxPerson(BRAWL_LOOK, "kn:1", PAWN_KNEE_ARMS, [0.75, -0.75, 0], {
+            spine: [0.72 - k * 0.1, 0.16, 0],
+            shrug: [k * 1.6, k * 1.6],
+          }))
+  );
+}
+const castBodyShop = castBody;
+castBody = (sc, id, s, t) => {
+  if (sc.name !== "pawnKnee" || id !== "pk") return castBodyShop(sc, id, s, t);
+  return { m: kneeModel(t + (sc.idle || 0)), x: s.x, y: s.y, fa: sc.actors.pk.init.fa, oz: 0, lean: [0, 0] }; // (stays turned as they fell)
+};
+// your own fists up, while the fight is on
+HANDS.brawlguard = {
+  loop: true,
+  L: [[0, "eye", [98, -34, -34], [0.3, 0.7, 0.2], "fist"]],
+  R: [[0, "eye", [98, 34, -34], [-0.3, 0.7, -0.2], "fist"]],
+};
+const handsActionShop = handsAction;
+handsAction = () => handsActionShop() || (BRAWL.on ? ((HS.k = 0), "brawlguard") : null);
 const lifeDrawShop = lifeDraw;
 lifeDraw = () => {
   lifeDrawShop();
@@ -457,6 +534,7 @@ on("tick", ({ dt }) => {
   }
   if (LEVEL.id !== "shop-pawn" || P.down > 0) return;
   if (BRAWL.on) return fistTick(dt);
+  if (BRAWL.eyes > 0) fistDrop(dt);
   if (PAWN.won) {
     const L = lifeOf("pawnKnee");
     if (L && L.state === "wait") pawnKnee(6, 2.2, Math.PI / 2);

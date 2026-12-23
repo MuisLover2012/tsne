@@ -1,4 +1,4 @@
-# buying: watch the keeper go to the back room for it, and the rack through the open door
+# buying: standing at the hatch, your eyes follow the keeper to the back room and back (focus)
 level shop-pawn
 quest gun 1
 cells 40
@@ -7,10 +7,5 @@ look 4.45 2.75 0.6
 wait 1
 talk pawnIn.pk
 pick Ten cells
-wait 6
-look pawnbuy.pk over 0.6
-wait 3
-look 9 2.3 0.5
-wait 3
-look pawnbuy.pk over 0.5
-wait 3
+look off
+wait 24

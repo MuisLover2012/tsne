@@ -253,7 +253,7 @@ ${cast(" chat well-pawn")}0     pk feel wary .8
   // beaten: down on one knee, where the fight left them (js/18we-brawl.js sets the place)
   addLifeScene(`
 scene pawnKnee "Down on one knee"
-${cast("")}0     pk feel hurt .9
+${cast("").replace("4.55 2.70", "6.0 2.2")}0     pk feel hurt .9
 0     pk pose crouch over .5
 0.6   pk react wince
 1.2   say pk "Enough. ...Enough." for 2.0
@@ -292,6 +292,7 @@ cast pgf = item oldgunflat at 4.47 ${laid} 0.44 face S hidden`;
     later(
       t,
       `
+0.00  focus pk for 10.4 slow 1 zoom .1
 0.00  pk walk to 6.3 2.5, ${BACK}, ${AT_RACK} face E speed 1.2
 1.80  door 7 2 open over .6
 4.30  pk take pg front over 1.2
@@ -353,6 +354,31 @@ ${count(3.0)}
 21.80 wait 0.1`,
   )}
 `);
+  // for nothing (another thread's blackmail, `pawnGive`): they fetch it, say nothing, lay it down and push it across
+  addLifeScene(`
+scene pawngive "For nothing"
+${cast("")}${stacks("")}
+0     pk feel angry .5${oiling(0, 0.01)}
+0.10  pk release both over .4
+0.10  pk look at you over .4
+0.10  pk lean straight over .6${fetch(0.7)}${later(
+    FETCH - 1.6,
+    `
+3.00  pk look at you over .6
+4.20  pk lean in .35 over .6
+4.30  pk put pg2 at 4.47 2.88 0.44 face S over 1.2
+5.45  pg2 hide
+5.45  pgf show
+5.50  pk touch R 4.47 2.84 0.475 flat over .25
+5.90  pk put pgf at 4.47 2.93 0.44 face S over .5
+5.90  pk touch R 4.47 2.89 0.475 flat over .5
+6.80  pk release R over .6
+7.60  gate grab
+7.61  pgf hide
+8.40  pk look away over .6${oiling(9.4, 0.8)}
+10.60 wait 0.1`,
+  )}
+`);
   addLifeScene(`
 scene pawnhag "Eight cells, and the look"
 ${cast("")}${stacks(4, "2.86")}
@@ -401,7 +427,7 @@ ${cast("")}${stacks(4, "2.86")}
 `);
   // what became of the old sidearm and of the keeper decides who is there (js/18we-brawl.js keeps the fight's story)
   const out = () => questOf("gun").out,
-    sold = () => ["buy", "haggle"].includes(out()),
+    sold = () => ["buy", "haggle", "blackmail"].includes(out()),
     beaten = () => out() === "beat" || PAWN.won;
   // (`held`: behind the cage they never stop for someone standing at the hatch)
   addLife("shop-pawn", [
@@ -412,6 +438,7 @@ ${cast("")}${stacks(4, "2.86")}
     { scene: "pawnKnee", event: "pawnKnee", story: true },
     { scene: "pawnbuy", event: "pawnbuy", story: true, acted: true, held: true },
     { scene: "pawnhag", event: "pawnhag", story: true, acted: true, held: true },
+    { scene: "pawngive", event: "pawngive", story: true, acted: true, held: true },
   ]);
 
   // ---- the man by the west pillar, against the terrace's face, facing the plaza ----
