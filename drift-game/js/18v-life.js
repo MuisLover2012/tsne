@@ -60,9 +60,10 @@ function lifeInit() {
 }
 // one scene of a level, compiled and ready (also to put one that was rebuilt in its place, 18uc)
 function lifeEntry(e) {
-  const sc = compileScene(e.scene, LIFE_SRC[e.scene]);
+  const sc = sceneOf(e.scene);
   sc.life = true; // its walks turn into their way and out of it (18t walkFacing)
   sc.acted = !!e.acted;
+  sc.rate = LIFE_LOD.at(-1)[1]; // until lifeTick knows how far off it is: else a frame before that builds a body for everyone in the level
   sceneWarm(sc);
   const first = sc.actors[sc.order[0]] && sc.actors[sc.order[0]].init;
   return {

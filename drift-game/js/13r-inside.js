@@ -179,9 +179,17 @@ function insideProp(B, L, p) {
       }
     }
 }
+// the boxes made, by room (a room's data never changes, so a box is kept for good), and those being made: their steps
+const INS_BOX = new Map(),
+  INS_RUN = new Map();
+// a room's whole box, now
+function insideBox(id) {
+  while (!INS_BOX.has(id)) insideStep(id);
+  return INS_BOX.get(id);
+}
 // bake the box behind a door from the level `id`: faces, then layers (only those with something in them, sorted nearest first), a
 // piece each step; returns the box
-function* insideBake(id) {
+function* insideBakeRun(id) {
   const L = LEVELS[id] || VIEWS[id],
     R = INSIDE.res,
     [x0, y0, x1, y1] = L.room,
@@ -259,6 +267,7 @@ function* insideBake(id) {
   const fname = L.acoustics && L.acoustics.floor,
     ft = (fname && FLOOR_TEX[fname]) || FLT[0],
     cset = typeof L.ceilTex === "string" ? CEIL_SETS[L.ceilTex] : null;
+  yield;
   B.floor = insidePic(Wc, Dr);
   insidePlane(L, B.floor, "floor", (x, y) => ft[(hsh(x, y, 60) * ft.length) | 0], x0, y0, false);
   yield;
@@ -285,27 +294,25 @@ function* insideBake(id) {
   B.lt = Float64Array.from(keep.map(P => P.t));
   return B;
 }
-// the boxes made or being made, by room: { box, run } (a room's data never changes, so a box is kept for good)
-const INS_BOX = {};
-// the next piece of a room's box; returns the box once it is whole, else null
+// the next piece of a room's box; true once it is whole
 function insideStep(id) {
-  const q = (INS_BOX[id] ||= { box: null, run: insideBake(id) });
-  if (q.box) return q.box;
-  const r = q.run.next();
-  if (r.done) ((q.box = r.value), (q.run = null));
-  return q.box;
+  if (INS_BOX.has(id)) return true;
+  if (!INS_RUN.has(id)) INS_RUN.set(id, insideBakeRun(id));
+  const r = INS_RUN.get(id).next();
+  if (r.done) (INS_BOX.set(id, r.value), INS_RUN.delete(id));
+  return r.done;
 }
 // a door's box, as far as this frame has room to make it (null: not whole yet)
-function insideBox(d) {
-  while (!d.box && inRoom(() => (d.box = insideStep(d.shop))));
-  return d.box;
+function insideShown(d) {
+  while (!INS_BOX.has(d.shop) && inRoom(() => (insideStep(d.shop), true)));
+  return (d.box = INS_BOX.get(d.shop) || null);
 }
 // a new place: the rooms behind its doors are made in spare time, before you come to them
 on("built", () => {
   ROOM_OPEN = 3;
   for (const d of LEVEL.insides || []) {
     const next = () => insideStep(d.shop) || warmLater(next);
-    if (!(INS_BOX[d.shop] && INS_BOX[d.shop].box)) warmLater(next);
+    if (!INS_BOX.has(d.shop)) warmLater(next);
   }
 });
 // the colour of one doorway pixel (x, y): the eye ray (rdx, rdy; a unit of its parameter is one unit of perp) crossing the door's
@@ -313,7 +320,7 @@ on("built", () => {
 function insidePixel(x, y, rdx, rdy, perp, u, z0, d) {
   if (!INSIDE.on) return 0;
   INS_TINT = d.tint;
-  const B = d.box || insideBox(d),
+  const B = d.box || insideShown(d),
     dt = rdx * d.ix + rdy * d.iy;
   if (!B || dt < 1e-3) return 0;
   const ds = rdx * d.rx + rdy * d.ry,

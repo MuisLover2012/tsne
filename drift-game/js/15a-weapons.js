@@ -588,8 +588,12 @@ function wearWeapon() {
   if (f.wt) for (const k of ["walk", "run"]) addMod("weapon", k, { mul: f.wt });
   GUN_SOUND = f.snd || (mk === "corp" ? "gunE" : WSOUND[t]);
   GUN_TRACER = v.glow;
-  GUNM = gunModel(myLook(), v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0));
+  const made = [myLook(), v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0)],
+    key = JSON.stringify([made, f.size]);
+  if (key === GUNM.key) return; // (every room you come into dresses you again: the same gun in the same hands)
+  GUNM = gunModel(...made);
   GUNM.s *= f.size || 1; // bigger or smaller in your hands
+  GUNM.key = key;
 }
 // pick a variant of the type you carry; the room resets so you start with a full magazine of it (tests use it)
 function pickWeapon(i) {

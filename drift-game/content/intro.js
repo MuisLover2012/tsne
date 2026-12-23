@@ -126,6 +126,7 @@ const INTRO_DATA = {
       on: "(Go on.)",
     },
     slowPace: 1.3,
+    hurry: 2.7, // when you have run well ahead of him
     // what he asks you on the way: he stops and waits for your answer (a `says` line of a level's guide that reads "?name")
     asks: {
       air: {

@@ -72,18 +72,27 @@ function b4DoorAt(u, z) {
 function b4WestAt(y, z) {
   const du = y + 2.5; // from the middle of the hatch
   if (Math.abs(du) < 1 && z < 1.15) {
-    // two leaves in a frame under a lintel, its foot striped
+    // a frame under a lintel round the short lock behind its two leaves (kit `b4Leaf`): the docks' light at its far end
     if (z > 1.02 || Math.abs(du) > 0.9) return [13, z > 1.08 ? 0.6 : 0.25];
-    if (Math.abs(du) < 0.03) return [0, 0.2];
-    if (z < 0.14) return ((y + z + 20) * 6) & 1 ? [4, 0.8] : [0, 0.2];
-    if (Math.abs(Math.abs(du) - 0.42) < 0.14 && Math.abs(z - 0.72) < 0.09) return [0, 0.5]; // a port in each leaf
-    return [15, (z * 5) % 1 < 0.12 ? 0.5 : 0.05];
+    if (Math.abs(du) < 0.42 && z > 0.18 && z < 0.8)
+      return Math.abs(du) < 0.02 ? [15, 0.4] : [14, 0.1 + ((z * 7) % 1 < 0.15 ? 0.4 : 0)];
+    return z < 0.18 ? [15, 0.3 + z] : [0, 0.4];
   }
   const gu = ((0.95 - du) / 1.9) * 3, // (seen from the east, y runs to the left)
     gv = ((z - 1.75) / 2.8) * 5;
   if (b4Four(gu, gv) && vnz(y * 5 + 50, z * 5, 966, 5) < 0.72) return [12, 0.6];
   return b4Plate(y + 20, z, 3);
 }
+// one leaf of that hatch (side: -1 or 1), on a rail over the wall: ribbed plate with a dark port, its foot striped
+YARD_KIT.b4Leaf = ({ side }) => {
+  const at = (a, b) => (side < 0 ? [-b, -a] : [a, b]);
+  return [
+    [0.01, 0.05, ...at(0.01, 0.9), 0, 1.03, 15, "rib", 1],
+    [0.05, 0.06, ...at(0.03, 0.9), 0.02, 0.15, 4, "hazard", 0.5],
+    [0.05, 0.06, ...at(0.28, 0.58), 0.62, 0.8, 0],
+    [0.05, 0.07, ...at(0.08, 0.13), 0.35, 0.55, 13],
+  ];
+};
 // the keeper's cabin through its long window: mullions, a warm room behind and a figure at the desk
 function b4CabinAt(u, z) {
   const C = B4.cabin,
