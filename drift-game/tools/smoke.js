@@ -8566,7 +8566,7 @@ hide people
       for (const id of ["dry-cell", ...Object.keys(LEVELS).filter(i => i.startsWith("shop-"))])
         if (!(LEVELS[id].insides || []).length) r.blind.push(id);
       introGo("well");
-      const B = insideBake("bar-stair");
+      const B = insideBox({ shop: "bar-stair" });
       r.down = B.z0 < -1 && B.layers.length > 0;
       // a ray down the stair meets a tread lower than the lobby's floor
       insideStair(B, 0.77, -0.77, 1);
