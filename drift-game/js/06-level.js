@@ -207,7 +207,7 @@ function* layRoom(L) {
   LGAIN = L.gain;
   GRADE = L.grade || 0; // `grade`: the room's own cold grade (01-core), steel-blue all but its warm, bright lights
   WCACHE = [];
-  for (let i = 0; i < W * H * 4; i++) WCACHE.push(null); // packed from the start: a sparse array is a slow dictionary
+  for (let i = 0; i < W * H * 8; i++) WCACHE.push(null); // packed from the start: a sparse array is a slow dictionary
   hungFaces();
 }
 // the raised cells the yard draws (`yardFloor`: [[x0, y0, x1, y1], ...]), as a mark for each cell of the level

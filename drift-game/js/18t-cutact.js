@@ -316,9 +316,22 @@ const POSE_HANDS = {
   windup: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   strike: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   ...Object.fromEntries(
-    ["bar", "reachBar", "reachLow", "nudge", "table", "leanTable", "leanRail", "rest", "keysA", "keysB", "perch", "sit", "work", "slump"].map(
-      k => [k, [PALM_DOWN, PALM_DOWN]],
-    ),
+    [
+      "bar",
+      "reachBar",
+      "reachLow",
+      "nudge",
+      "table",
+      "leanTable",
+      "leanRail",
+      "rest",
+      "keysA",
+      "keysB",
+      "perch",
+      "sit",
+      "work",
+      "slump",
+    ].map(k => [k, [PALM_DOWN, PALM_DOWN]]),
   ),
   ...Object.fromEntries(["package", "hug", "parcel", "hold", "lift"].map(k => [k, [PALM_IN(-1), PALM_IN(1)]])),
 };
@@ -1374,7 +1387,11 @@ function actBuild(a, legs, rows, head, rig, fine) {
   // someone not yet acted (just come near, or a crowd seen at once) waits for a frame with room too, in their plain frames
   // (null), unless hands are on something in their scene; then shows the body at once (its voxels and faces in one frame)
   const wait = ACT_BUILD.life && (a.actLast || (!fine && ACT_BUILD.calm)),
-    over = wait && (ACT_BUILD.n + aheadOf(a) >= ACT_BUILD.most || (a.actLast && Math.abs(TIME - ACT_BUILD.last) < ACT_BUILD.gap));
+    over =
+      wait &&
+      ((FRAME_ROOM <= 0 && a.actLast) || // (this frame has made enough already: they stay as they were for one more)
+        ACT_BUILD.n + aheadOf(a) >= ACT_BUILD.most ||
+        (a.actLast && Math.abs(TIME - ACT_BUILD.last) < ACT_BUILD.gap));
   if (m) {
     C.delete(key); // seen again: back to the newest end
     C.set(key, m);

@@ -449,12 +449,14 @@ const GRIME_TEX = new Map(),
   GRIME_SUM = new Float32Array(4096); // (a cell's summed edge dirt, edge)
 let GRIME_ID = 0;
 // the texture t with a face's grime marks painted on (04-surfaces wornTex, when no rounds have scarred it)
+// null: not painted yet, and this frame has no room for it (03 inRoom)
 function grimeTex(t, grime) {
   const key = (t.gid ||= ++GRIME_ID) + "|" + grime.map(m => m.sig).join(";");
   let tex = GRIME_TEX.get(key);
   if (!tex) {
     if (GRIME_TEX.size > 4000) GRIME_TEX.clear();
-    GRIME_TEX.set(key, (tex = wearMarks(t, [], false, grime)));
+    if (!inRoom(() => (tex = wearMarks(t, [], false, grime)))) return null;
+    GRIME_TEX.set(key, tex);
   }
   return tex;
 }

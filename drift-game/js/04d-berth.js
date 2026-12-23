@@ -115,7 +115,7 @@ for (const m of ["doorlamp", "pipeJoint", "cable", "scrap", "bucket"]) PROP_M[m]
 // ---- walls ----
 // a sealed bulkhead at a hall's dead end (tile F): one leaf of a pressure door a cell wide, welded shut: a heavy frame, a hazard
 // band at head height, a locking bar across the middle with its lock plate, a weld seam down the join (two cells make a pair)
-WTEX.F = wall(
+WTEX.F = mk(
   (x, y) => {
     if (y < 3) return plates(x, y);
     if (x <= 1 || x >= 30) return [0, x === 1 || x === 30 ? 0.3 : 0]; // the join between two leaves
@@ -124,13 +124,14 @@ WTEX.F = wall(
     if (y === 4 || y === 9) return [0, 0];
     if (y >= 15 && y <= 17) return y === 17 ? [0, 0] : x >= 14 && x <= 17 ? [12, -0.1] : [13, y === 15 ? 0.25 : 0]; // the locking bar, its lock plate
     if ((x === 8 || x === 23) && (y === 12 || y === 21)) return [13, 0.4]; // bolt heads
+    if (y >= 30) return [0, y === 30 ? 0.2 : 0]; // down to the floor
     return [14, -0.2 + ((y - 9) / 19) * 0.35 + ((x - 4) % 8 === 0 ? -0.15 : 0)];
   },
-  { k: 60, dirt: 1.3, seed: 9004 },
+  { seed: 9004 },
 );
 // a framed door's leaf (13-walkview frameDoor): a door panel of its own look, never the wall's, so only the door is seen to slide.
 // The texture spans the leaf's width and one cell of height from its foot, so a 0.9 leaf shows rows 4..31 (row 4 its top edge).
-// paint: the panel's colour; kind "cell" (a vision slit, stencil, handle, kick plate) or "lift" (brushed, a hazard band at the foot)
+// paint: the panel's colour; kind "cell" (a vision slit, stencil, handle, a tall pressed panel) or "lift" (brushed, a hazard band at the foot)
 const leafTex = (paint, kind, seed) =>
   mk(
     (x, y) => {
@@ -142,12 +143,13 @@ const leafTex = (paint, kind, seed) =>
         if (y === 15 || y === 16) return [15, y === 15 ? -0.2 : 0.15]; // a groove at hip height
         return [paint, 0.1 + hsh(x, 0, 83) * 0.3 - 0.15 + (y > 16 ? -0.1 : 0)]; // brushing
       }
-      if (y >= 27) return y === 27 ? [0, 0] : [14, 0.1 + (y - 28) * 0.08]; // the kick plate
+      if (y === 31) return [0, 0]; // the shadow at its foot
       if (x >= 9 && x <= 22 && y >= 8 && y <= 11) return x === 9 || x === 22 || y === 8 || y === 11 ? [0, 0] : [8, 0.25]; // the vision slit
       if (x >= 24 && x <= 26 && y >= 16 && y <= 21) return x === 24 || y === 16 ? [0, 0] : [12, -0.2]; // the handle in its recess
       if (y >= 13 && y <= 14 && x >= 6 && x <= 17 && ((x * 5 + y) & 3) < 2) return [4, -0.2]; // stencilled marks
-      if (y === 18 || y === 19) return [paint, y === 18 ? -0.25 : 0.25]; // a pressed rib
-      return [paint, -0.1 + ((y - 5) / 22) * 0.3];
+      if (x >= 6 && x <= 21 && y >= 17 && y <= 28)
+        return x === 6 || y === 17 ? [paint, 0.4] : x === 21 || y === 28 ? [paint, -0.3] : [paint, 0.12 + ((y - 17) / 11) * 0.12]; // the pressed panel: tall, so the door reads tall
+      return [paint, -0.1 + ((y - 5) / 26) * 0.4]; // one sheet from top to floor, dirtier low down
     },
     { wear: 0.6, seed },
   );
@@ -189,25 +191,38 @@ WV.dry = [
 ];
 
 // ---- the Well: wall looks and shop signs (content/levels/well.js) ----
-// a shut unit's door in the concrete, with a small lamp on its plate: lit (W), dead (V)
-const wellDoor = lit => (x, y) => {
-  if (x >= 5 && x <= 24 && y >= 4) {
-    if (x === 5 || x === 24) return [0, 0];
-    if (x === 6 || x === 23) return [15, 0.3];
-    if (y === 4) return [0, 0];
-    if (x >= 11 && x <= 18 && y === 8) return [0, 0]; // the slit
-    if (x >= 20 && x <= 21 && y >= 16 && y <= 18) return [12, 0.1]; // the lock plate
-    return [14, -0.15 + ((y - 4) / 23) * 0.4 + (x === 7 ? -0.1 : 0)];
-  }
-  if (x >= 27 && x <= 30 && y >= 7 && y <= 11)
-    return x === 27 || x === 30 || y === 7 || y === 11 ? [15, 0] : lit ? [19, 0] : [15, 0.2];
-  if (x === 0) return [0, 0.15];
-  if (x === 1) return [13, 0.1];
-  return [14, 0.05 + (y / 31) * 0.12];
+// what a wall cell with a door in it shows beside and over the door (set below, once the hall's plate is there)
+let doorWall = null;
+// a shut door in the hall's plate, a person's size and down to the floor: x 8..23 with its frame, the leaf x 10..21 (a texel is a third
+// wider than it is high, so a door that must look twice as tall as wide is narrow here). `face(x, y)`: what is on the leaf, or null
+const shutDoor = (paint, face) => (x, y) => {
+  if (x < 8 || x > 23 || y < 3) return doorWall(x, y);
+  if (x === 8 || x === 23 || y === 3) return y > 4 && y % 7 === 2 ? [13, 0] : [15, x === 23 ? 0.35 : 0.15]; // the frame, bolted
+  if (x === 9 || x === 22 || y === 4) return [0, 0]; // the gap round the leaf
+  if (y === 31) return [13, 0.2]; // the threshold, worn bright
+  if (y === 30) return [0, 0.1];
+  const f = face(x, y);
+  if (f) return f;
+  if (x === 10 || y === 5) return [paint, -0.2]; // a lit edge
+  if (x === 21) return [paint, 0.35];
+  if (x >= 12 && x <= 17 && y >= 17 && y <= 27)
+    return x === 12 || y === 17 ? [paint, 0.4] : x === 17 || y === 27 ? [paint, -0.15] : [paint, 0.2]; // a tall pressed panel
+  return [paint, 0.02 + ((y - 5) / 25) * 0.3];
 };
-WTEX.W = wall(wellDoor(true), { k: 61, dirt: 0.8 });
-WTEX.V = wall(wellDoor(false), { k: 62, dirt: 0.9 });
-MKN++; // a retired counter texture's slot
+// a berth's door, with a bell plate beside it: its lamp lit (W) or dead (V), the leaf in teal paint or bare steel
+const wellDoor = lit => {
+  const door = shutDoor(lit ? 7 : 14, (x, y) => {
+    if (x >= 13 && x <= 18 && y >= 9 && y <= 10) return [0, y === 9 ? 0 : 0.2]; // the slit
+    if (x >= 19 && x <= 20 && y >= 17 && y <= 20) return y === 17 ? [0, 0] : [12, 0.1]; // the lock plate
+    return null;
+  });
+  return (x, y) => {
+    if (x >= 26 && x <= 28 && y >= 14 && y <= 18)
+      return x === 27 && y === 15 ? (lit ? [19, 0] : [0, 0]) : x === 27 && y === 17 ? [0, 0.1] : [15, 0.15];
+    return door(x, y);
+  };
+};
+MKN += 3; // the slots of three retired textures (two shut doors, a counter)
 // the Dry Cell's door: a scarred steel leaf with a round port and a warm light behind it; X the same with a red bar and no port; Xf
 // with neither (framed doors' trim and reveals, js/06-level.js `ftex`)
 const doorLeaf = (port, c) => (x, y) => {
@@ -224,13 +239,38 @@ const doorLeaf = (port, c) => (x, y) => {
 WTEX.B = wall(doorLeaf(true, 19), { k: 65, dirt: 1.2 });
 MKN++; // a retired door leaf's slot
 WTEX.X = wall(doorLeaf(false, 18), { k: 67, dirt: 1.1 });
-WTEX.Xf = wall(doorLeaf(false, 0), { k: 67, dirt: 1.1, seed: 906 }); // the same steel with no lamp in it: framed doors' trim
-// framed doors' leaves by the level's doorTex key (`*` for the rest): teal cell doors on the row, darker steel in the lift, rust
-// for the shut units; the Dry Cell's door (B above) keeps its leaf
+WTEX.Xf = mk(doorLeaf(false, 0), { seed: 906 }); // the same steel with no lamp in it, straight down to the floor: framed doors' trim
+// a steel leaf with a round port and a warm light behind it, whole from its top edge (row 4) to the floor. n: how many upright panels it is
+// made of (2: a wide leaf that folds in the middle, so each part is still a door's shape)
+const portLeaf = (n, seed) => {
+  const w = 32 / n;
+  return mk(
+    (x, y) => {
+      const u = x % w;
+      if (y <= 4 || y === 31 || u === 0 || u === w - 1) return [0, 0];
+      const d = Math.hypot((u - (w - 1) / 2) / (n > 1 ? 1 : 1.6), y - 11.5);
+      if (d < 2.5) return [19, 0];
+      if (d < 3.6) return [0, 0];
+      if (d < 4.6) return [15, y < 12 ? -0.1 : 0.3]; // the port's ring
+      if (y === 5 || u === 1) return [14, -0.3];
+      if (u === w - 2) return [14, 0.35];
+      if (y >= 18 && y <= 19) return [13, y === 18 ? -0.1 : 0.35]; // the push bar, right across
+      if (y === 20) return [0, 0.1];
+      const a = n > 1 ? 4 : 5; // a pressed panel under it
+      if (y >= 22 && y <= 28 && u >= a && u <= w - 1 - a && (u === a || u === w - 1 - a || y === 22 || y === 28))
+        return [14, u === a || y === 22 ? 0.4 : -0.25];
+      return [14, -0.1 + ((y - 5) / 26) * 0.4];
+    },
+    { wear: 0.7, seed },
+  );
+};
+// framed doors' leaves by the level's doorTex key (`*` for the rest): orange cell doors on the row, pale steel in the lift, rust for the
+// shut units; steel with a port for the Dry Cell's wide double door (B) and for a single door (P)
 const DOOR_LEAF = {
   K: leafTex(3, "cell", 901),
   L: leafTex(12, "lift", 902),
-  B: WTEX.B,
+  B: portLeaf(2, 907),
+  P: portLeaf(1, 908),
   "*": leafTex(2, "cell", 903),
 };
 
@@ -326,6 +366,9 @@ const wellPlate = riser => (x, y) => {
   return [14, 0.05 + (vnz(x / 6, y / 6, 95, 6) - 0.5) * 0.25 + ((y % 16) / 15) * 0.1 + stain];
 };
 const wellBody = wellPlate(false);
+doorWall = wellBody;
+WTEX.W = mk(wellDoor(true), { wear: 0.4, grain: 0.08, flat: true, seed: 9011 }); // (the shut berth doors, as soon as there is a wall to put them in)
+WTEX.V = mk(wellDoor(false), { wear: 0.4, grain: 0.08, flat: true, seed: 9012 });
 WTEX.w = Object.assign(mk(wellBody, { wear: 0, grain: 0.06, flat: true }), { wa: true });
 WV.well = [
   WTEX.w,
@@ -359,29 +402,50 @@ WTEX.S = mk((x, y) => (y <= 1 ? [13, y ? 0.1 : -0.15] : [14, 0.12 + (vnz(x / 6, 
   flat: true,
 });
 // a unit's front in the concrete, one cell of it: a lit window (`pane`) or a door with a lit transom (`unitDoor`), in the
-// unit's own colour c; plain concrete above the first storey. kind: frost (a plain lit pane), grille (bars), blind (slats),
+// unit's own colour c; plain concrete above the first storey. kind: desk, ward and sheets (what the collector, the clinic and the hiring hall show), grille (bars), blind (slats),
 // shelf (goods on shelves behind the glass)
 const unitPane = (kind, c) => (x, y) => {
   if (x < 2 || x > 29 || y < 5 || y > 26) return wellBody(x, y);
   if (y > 24) return [13, y === 25 ? -0.1 : 0.15]; // the sill
   if (x === 2 || x === 29 || y === 5 || y === 24 || x === 15 || x === 16) return [0, 0]; // frame and mullion
+  const dull = c === 27 ? 7 : c - 16; // the unit's colour where no lamp stands behind the glass
   if (kind === "grille") return x % 3 === 0 || y === 14 || y === 15 ? [0, 0] : [c, 0];
   if (kind === "blind") return y % 3 === 0 ? [c, 0] : [15, 0.1 + (y % 3) * 0.1];
   if (kind === "shelf") {
     if (y === 12 || y === 19) return [15, 0.1];
     if ((y > 8 && y < 12 && x % 5 === 2) || (y > 15 && y < 19 && x % 5 === 0)) return [7, 0.2];
   }
+  // the collector's window: slats let down over the top half, and under them someone at a desk who does not look up
+  if (kind === "desk") {
+    if (y <= 12) return y & 1 ? [15, 0.1] : [dull, 0.1];
+    if (y >= 21) return [15, y === 21 ? 0 : 0.3]; // the desk
+    const h = Math.hypot((x - 22.5) / 1.5, y - 15.5);
+    if (h < 2 || (y >= 18 && Math.abs(x - 22.5) < 1 + (y - 17) * 1.6)) return [0, 0.1];
+    if (x >= 5 && x <= 10 && y >= 17) return [15, y & 1 ? 0.2 : 0]; // a heap of ledgers
+  }
+  // the clinic's: a curtain drawn across one side, bottles on a glass shelf on the other
+  if (kind === "ward") {
+    if (x < 15) return y === 6 ? [15, 0.1] : x % 3 === 0 ? [dull, 0.25] : y > 21 ? [dull, 0] : [c, 0];
+    if (y === 15) return [13, 0];
+    if (y >= 11 && y < 15 && (x === 19 || x === 20 || x === 25)) return [dull, 0.3];
+    if (y > 17) return [dull, y > 20 ? 0.3 : 0.1]; // tiles below, out of the lamp's light
+  }
+  // the hiring hall's: sheets pinned in rows on the lit glass, a few of them gone
+  if (kind === "sheets") {
+    const u = (x < 15 ? x - 3 : x - 17) % 4,
+      v = (y - 7) % 6;
+    if (y >= 7 && u < 3 && v < 4 && hsh((x < 15 ? x - 3 : x + 3) >> 2, ((y - 7) / 6) | 0, 98) < 0.8)
+      return v === 1 && u < 2 ? [15, 0.2] : [13, 0.05];
+  }
   return [c, 0];
 };
-const unitDoor = (c, mark) => (x, y) => {
-  if (y >= 2 && y <= 3 && x >= 10 && x <= 21) return [c, 0]; // the lit transom: the unit's lamp
-  if (x < 8 || x > 23 || y < 5) return wellBody(x, y);
-  if ((x === 9 || x === 22) && (y === 6 || y === 27)) return [15, 0.3]; // a hatch's cut corners
-  if (x === 8 || x === 23 || y === 5) return y > 5 && y % 6 === 2 ? [13, 0.1] : [15, 0.3]; // the frame, bolted
-  if (y >= 28) return y < 30 && ((x + y) >> 1) & 1 ? [4, 0.15] : [15, 0.1]; // the sill, a hazard strip on it
-  if (mark && y >= 9 && y <= 14 && x >= 12 && x <= 19) return y === 9 || y === 14 || x === 12 || x === 19 ? [0, 0] : [c, 0]; // a small lit window
-  if (x >= 20 && x <= 21 && y >= 17 && y <= 19) return [12, 0]; // the handle
-  return [14, -0.12 + ((y - 6) / 25) * 0.3 + (x === 9 ? -0.1 : 0)];
+const unitDoor = (c, mark) => {
+  const door = shutDoor(14, (x, y) => {
+    if (mark && y >= 8 && y <= 14 && x >= 13 && x <= 18) return y === 8 || y === 14 || x === 13 || x === 18 ? [0, 0] : [c, 0]; // a small lit window
+    if (x >= 19 && x <= 20 && y >= 18 && y <= 21) return y === 18 ? [0, 0] : [12, 0]; // the handle
+    return null;
+  });
+  return (x, y) => (y >= 1 && y <= 2 && x >= 10 && x <= 21 ? [c, 0] : door(x, y)); // over it the lit transom: the unit's lamp
 };
 // a unit's door standing open: a wide doorway from the floor up, in a dark frame, the leaf slid back into the wall (a worn edge); the
 // opening is the reserved texel 254: drawWalls draws the real room there (13r-inside). `c`: the unit's colour, in the line round the frame
@@ -402,9 +466,9 @@ const unitTex = (fn, seed) => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat:
 Object.assign(WTEX, {
   uLoanW: unitTex(unitPane("grille", 22)),
   uLoanD: unitTex(unitDoor(22, true)),
-  uDebtW: unitTex(unitPane("frost", 18)),
+  uDebtW: unitTex(unitPane("desk", 18)),
   uDebtD: unitTex(unitDoor(18, false)),
-  uClinW: unitTex(unitPane("frost", 27)),
+  uClinW: unitTex(unitPane("ward", 27)),
   uClinD: unitTex(unitDoor(27, true)),
   uShutD: unitTex(unitDoor(15, false)),
   uLitD: unitTex(unitDoor(19, false)),
@@ -414,7 +478,7 @@ Object.assign(WTEX, {
   ">": unitTex(() => [254, 0], 9106), // nothing but the way on behind it (13r-inside, `full`)
   O: unitTex(unitDoorOpen(20), 9104), // the pawn counter's door open
   Q: unitTex(unitDoorOpen(23), 9105), // the general store's stock-room door open
-  H: unitTex(unitPane("frost", 19)),
+  H: unitTex(unitPane("sheets", 19)),
   E: unitTex(unitPane("shelf", 27)),
 });
 // the Well's rails and lamp posts (content/levels/well.js). A rail is a thin solid balustrade 0.9 m high along a terrace's
@@ -437,7 +501,7 @@ const RAIL_UP = { rise: 8, under: 8 };
 const wellRailUp = (up, post) =>
   model(32, 4, 30, k => {
     const at = x => RAIL_UP.under + Math.round(((up > 0 ? x : 31 - x) - 15.5) * (RAIL_UP.rise / 32)), // the slope at x
-      end = post && (up > 0) === (post === "high") ? 29 : 0;
+      end = post && up > 0 === (post === "high") ? 29 : 0;
     for (let x = 0; x < 32; x++) {
       const z = at(x);
       k.box(x, x, 0, 2, z - 2, z + 12, 14);
@@ -448,7 +512,8 @@ const wellRailUp = (up, post) =>
       if (x > 1 && !(x & 1) && r < 0.12) k.box(x, x, 0, 2, z + 12 - ((2 + r * 50) | 0), z + 12, 15); // rust runs under the cap
     }
     k.box(0, 0, 0, 2, at(0) - 2, at(0) + 12, 15);
-    if (post) (k.box(end, end + 2, 0, 3, at(end) - 4, at(end) + 14, 15), k.box(end, end + 2, 0, 3, at(end) + 15, at(end) + 15, 13));
+    if (post)
+      (k.box(end, end + 2, 0, 3, at(end) - 4, at(end) + 14, 15), k.box(end, end + 2, 0, 3, at(end) + 15, at(end) + 15, 13));
   });
 for (const [nm, up] of [
   ["Up", 1],
@@ -494,29 +559,35 @@ const shopPane = (kind, c) => (x, y) => {
       return y === 8 || y === 16 ? (u === 2 || u === 3 ? [8, 0] : [c, 0]) : [8, 0.2];
   }
   if (kind === "tools") {
-    if (y === 20) return [15, 0.1]; // the bench's edge
+    if (y <= 7) return y === 6 ? [15, 0.2] : [c, 0]; // the strip light over the bench
+    if (y === 20) return [13, 0]; // the bench's edge
     if (y > 20) return [15, 0.3];
-    if (x % 6 === 5 && y >= 8 && y <= 8 + ((x * 7) % 9)) return [15, 0]; // tools hung on the board, long and short
-    if (x % 6 === 2 && y >= 9 && y <= 11) return [15, 0.2];
+    const u = x % 5,
+      n = (x / 5) | 0; // tools hung on the board, long and short, a red grip now and then
+    if (u >= 1 && u <= 2 && y >= 10 && y <= 13 + ((n * 7) % 5))
+      return y <= 11 ? [n % 3 === 1 ? 2 : 0, 0] : [12, u === 1 ? 0.1 : 0.5];
+    return [14, y < 12 ? -0.25 : -0.05]; // the board
   }
   if (kind === "hatch") {
     if (y <= 7) return [15, 0.2]; // the hood over the pass
     if (y === 8) return [0, 0];
-    if (y >= 9 && y <= 12 && x % 8 === 4) return [15, 0]; // ladles
-    if (y >= 11 && y <= 13 && x % 8 >= 0 && x % 8 <= 1 && x > 4) return [3, 0.1]; // pots hung by the handle
+    if (y === 9) return [c, 0]; // the lamp under it
     if (y >= 21) return y === 21 ? [13, -0.1] : [15, 0.2]; // the ledge
+    if (y === 11) return [15, 0]; // a rail, ladles and pots on it
+    if (x % 8 === 4 && y <= 16) return [13, y === 16 ? 0.4 : 0.1];
+    if (y >= 13 && y <= 16 && x % 8 <= 2 && x > 7) return [15, x % 8 === 0 ? -0.2 : 0.1];
+    return y > 17 && (x + y) & 1 ? [3, 0.35] : [3, 0.1 + (y - 10) * 0.02]; // the warm wall behind, tiled low down
   }
   return [c, 0];
 };
-// a roll shutter half raised in a frame: slats above, the lit shop under them
+// a roll shutter let down to the floor in its frame, a line of the shop's light under it
 const shutterDoor = c => (x, y) => {
-  if (x < 4 || x > 27 || y < 5) return wellBody(x, y);
-  if (x === 4 || x === 27 || y === 5) return [15, 0.3];
-  if (y <= 15) return [y & 1 ? 14 : 15, 0.05];
-  if (y === 16 || y === 17) return [13, y === 16 ? -0.1 : 0.2]; // the foot bar
-  if (y >= 28) return [15, 0.1];
-  if (y >= 23 && x >= 8 && x <= 17) return [15, y === 23 ? 0 : 0.25]; // a bench inside
-  return [c, 0];
+  if (x < 4 || x > 27 || y < 3) return wellBody(x, y);
+  if (x === 4 || x === 27) return [15, 0.3]; // the rails it runs in
+  if (y <= 6) return y === 3 ? [13, -0.1] : y === 6 ? [0, 0] : [15, 0.05]; // the box it rolls up into
+  if (y === 31) return [c, 0];
+  if (y >= 29) return x >= 14 && x <= 17 ? [0, 0] : [13, y === 29 ? -0.1 : 0.25]; // the foot bar, a grip in it
+  return y & 1 ? [14, 0.02 + (hsh(x >> 2, y, 97) - 0.5) * 0.1] : [15, 0.05]; // slats
 };
 Object.assign(WTEX, {
   p: unitTex(unitPane("grille", 20)),
@@ -539,7 +610,7 @@ WTEX.d = Object.assign(
     grain: 0.06,
     flat: true,
   }),
-  { wa: true },
+  { wa: true, up: WTEX.w }, // (one line at chest height, plain plate over it)
 );
 // the docks gate (tile g), shut: heavy steel leaves a cell wide with ribs and a hazard band; over it a steel head with a red
 // bar lit (shut)

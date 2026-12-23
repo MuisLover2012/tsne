@@ -6480,7 +6480,7 @@ hide people
         was = [m.x, m.y];
       };
       const upd = on("tick", track);
-      r.down = go(72, 24.5, 120);
+      r.down = go(60, 24.5, 120) && go(72, 24.5); // (the bridge gives way once you are down)
       upd();
       step(120);
       r.follows = Math.hypot(ARK.mate.x - P.x, ARK.mate.y - P.y) < 3 && far < 12;
@@ -8573,7 +8573,7 @@ hide people
       for (const id of ["dry-cell", ...Object.keys(LEVELS).filter(i => i.startsWith("shop-"))])
         if (!(LEVELS[id].insides || []).length) r.blind.push(id);
       introGo("well");
-      const B = insideBake("bar-stair");
+      const B = insideBox("bar-stair");
       r.down = B.z0 < -1 && B.layers.length > 0;
       // a ray down the stair meets a tread lower than the lobby's floor
       insideStair(B, 0.77, -0.77, 1);
@@ -8604,7 +8604,11 @@ hide people
     // in front of nothing, a shop's room seen straight through its door (13r-inside) ----
     const lookOf = await iv(() => {
       INTRO.on = false;
-      const r = { twins: 0, faces: 0, doors: 0, hung: 0 };
+      const r = { twins: 0, faces: 0, doors: 0, hung: 0, cut: 0 };
+      // a door's leaf is one piece from its middle to its foot, no wall's base strip across it
+      r.short = Object.entries({ W: WTEX.W, V: WTEX.V, uShutD: WTEX.uShutD, uLitD: WTEX.uLitD, ...DOOR_LEAF })
+        .filter(([k, t]) => k !== "L" && t.c[59 * 64 + 23] !== t.c[32 * 64 + 23])
+        .map(e => e[0]);
       for (const id in LEVELS) {
         useLevel(id);
         if (window.gc) gc(); // every level's textures at once would fill the memory
@@ -8618,6 +8622,11 @@ hide people
               r.faces++;
               if (t !== CUR.pool[0] && t === (side ? wallTex(x - 1, y, 1, f & 1) : wallTex(x, y - 1, 0, f & 1))) r.twins++; // the same fitting next door
               if (HUNG.has((y * MW + x) * 4 + f) && t !== CUR.pool[0]) r.hung++;
+              // over the first storey: no fitting a low ceiling cuts off, nothing that belongs at hand height
+              if (!CUR.pool.includes(t)) continue;
+              const o = wallOver(x, y, side, f & 1),
+                [sx, sy, sz] = faceSpot(x, y, side, f & 1, FACE);
+              if (o !== CUR.pool[0] && (o.low || ceilAt(sx, sy) - sz < 1.9)) r.cut++;
             }
           }
         for (const [x, y] of LEVEL.doors || [])
@@ -8663,11 +8672,13 @@ hide people
       return r;
     });
     check(
-      "walls line up: no fitting twice in a row, plain plate round every door and behind what hangs on a wall, no boards by a club's ceiling; a shop's room is seen straight; glows don't show through walls; lamps colour what they light",
+      "walls line up: no fitting twice in a row, plain plate round every door and behind what hangs on a wall, no boards by a club's ceiling, no fitting cut off by a low ceiling; every door's leaf reaches the floor; a shop's room is seen straight; glows don't show through walls; lamps colour what they light",
       lookOf.faces > 2000 &&
         !lookOf.twins &&
         !lookOf.doors &&
         !lookOf.hung &&
+        !lookOf.cut &&
+        !lookOf.short.length &&
         lookOf.up &&
         lookOf.seen > 500 &&
         lookOf.bend < 0.01 &&
@@ -9498,9 +9509,24 @@ hide people
       r.lamps = hall.length === 5 && hall.filter(l => l.fl).length === 2 && LEVEL.lamps.filter(l => l.fl).length <= 4;
       r.pools = lit(19) > lit(16) * 1.5 && lit(6) > lit(10) * 1.3 && lit(32) > lit(28) * 1.3; // light, dark, light
       r.walls =
-        ["dG", "dX", "dS", "dP", "wS", "wP"].every(k => WTEX[k] && WTEX[k].wa && LEVEL.tiles[k].length > 0) &&
-        MAP[19][8] === "dS" &&
-        MAP[23][12] === "dP";
+        ["dG", "dX", "dS", "dP", "dGh", "dXh", "dSh", "dPh", "wS", "wP"].every(
+          k => WTEX[k] && WTEX[k].wa && LEVEL.tiles[k].length > 0,
+        ) &&
+        MAP[19][8] === "dSh" &&
+        MAP[23][12] === "dPh" &&
+        // the teal line runs once, at chest height, in both halves of the hall (none beside the stair)
+        [6, 30].every(x => {
+          const lines = [0, 1].flatMap(f =>
+            [...Array(64).keys()]
+              .filter(i => {
+                const z = fhAt(x + 0.5, 21.5) + f + (i + 0.5) / 64,
+                  t = wallLook(MAP[23][x], x, 23, 1, 1, f, z);
+                return t.c[(((1 - (z % 1)) * 64) | 0) * 64 + 8] === 27;
+              })
+              .map(i => f + i / 64),
+          );
+          return lines.length > 0 && lines.every(z => z > 0.5 && z < 0.62);
+        });
       r.floors =
         ["dockG", "dockO", "dockR", "dockM", "dockL", "dockLh"].every(k => FLOOR_TEX[k] && FLOORS[k]) &&
         floorAt(13.5, 21.5) === "dockL" &&
@@ -12183,6 +12209,59 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     sp.on("pageerror", e => serrs.push(e.message));
     await sp.goto(URL + "#intro");
     await sp.waitForTimeout(700);
+    // a room behind a door is made a piece at a time within a frame's budget (03-voxels FRAME_ROOM), and comes out whole
+    const budget = await sp.evaluate(() => {
+      const d = { shop: "shop-pawn" },
+        r = {};
+      INS_BOX.delete(d.shop);
+      INS_RUN.delete(d.shop);
+      FRAME_ROOM = 0;
+      r.waits = insideShown(d) === null && !INS_RUN.has(d.shop);
+      for (r.frames = 0; !d.box && r.frames < 2000; r.frames++) ((FRAME_ROOM = 0.01), insideShown(d));
+      r.whole = !!d.box && d.box.layers.length > 0 && !INS_RUN.has(d.shop);
+      FRAME_ROOM = Infinity;
+      return r;
+    });
+    check(
+      "a room behind a door is made over several frames when a frame has no time left",
+      budget.waits && budget.whole && budget.frames > 5,
+      budget,
+    );
+    // the Well's stair rails climb with the steps: at both ends of each length its foot is under the step beside it, the cap at a hand's height
+    const rails = await sp.evaluate(() => {
+      INTRO.lock = null;
+      introGo("well");
+      const r = { n: 0, gap: -9, cap: [9, 0], flat: 0, rail: !!ARM_POSES.leanRail };
+      for (const p of PROPS) {
+        if (!/^wellRail/.test(p.m)) continue;
+        const side = p.x % 1 > 0.5 ? -0.3 : 0.3; // (the walkable side: towards the cell's middle)
+        if (!/^wellRail(Up|Down)/.test(p.m)) {
+          if (Math.abs(Math.cos(p.fa)) > 0.5 && Math.abs(fhAt(p.x + side, p.y - 0.4) - fhAt(p.x + side, p.y + 0.4)) > 0.1)
+            r.flat++;
+          continue;
+        }
+        r.n++;
+        // its lowest and highest voxel near both ends, against the step beside it
+        const F = rigFrame({ m: p.mm, x: p.x, y: p.y, fa: p.fa, oz: p.z, lean: null }),
+          G = F.G;
+        for (const x of [5, 26]) {
+          const w = [];
+          for (let y = 0; y < G.Y; y++)
+            for (let z = 0; z < G.Z; z++)
+              if (G.g[(z * G.Y + y) * G.X + x] !== 255) w.push(frameWorld(F, [x - F.px + 0.5, y - F.py + 0.5, z + 0.5]));
+          const step = fhAt(p.x + side, w[0][1]) - fhAt(p.x, p.y), // (a prop's height is from the floor it stands on)
+            zs = w.map(q => q[2] - step);
+          r.gap = Math.max(r.gap, Math.min(...zs));
+          r.cap = [Math.min(r.cap[0], ...[Math.max(...zs)]), Math.max(r.cap[1], ...zs)];
+        }
+      }
+      return r;
+    });
+    check(
+      "stairs: the Well's rails climb with the steps, no air under them, no flat rail beside a flight",
+      rails.n >= 8 && rails.gap < 0.05 && rails.cap[0] > 0.3 && rails.cap[1] < 0.6 && rails.flat === 0 && rails.rail,
+      rails,
+    );
     const data = await sp.evaluate(() => {
       INTRO.on = true;
       introQuest(true);

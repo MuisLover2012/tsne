@@ -587,6 +587,7 @@ const HATCH_TEX = mk((x, y) => {
   if (fr) return ((x + y) >> 1) & 1 ? [4, 0.3] : [0, 0.6];
   return [14, 0.3 + (y & 7 ? 0 : 0.4)];
 });
+HATCH_TEX.up = true; // (the hatch once, the room's plain plate over it)
 // a level's airlock (its data's airlock: { x, y, wall: [cx, cy] }): a thing to use by the wall, and the door's picture
 // on that wall cell
 on("built", () => {

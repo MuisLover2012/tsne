@@ -89,7 +89,7 @@
       K[y][x] = ".";
       FH[y][x] = x >= GULF.x0 && x <= GULF.x1 && !onBridge(y) ? 0 : Q;
     }
-  const tiles = { dG: [], dX: [], dS: [], dP: [], wS: [], wP: [], g: [], a: [], f: [] },
+  const tiles = { dG: [], dX: [], dS: [], dP: [], dGh: [], dXh: [], dSh: [], dPh: [], wS: [], wP: [], g: [], a: [], f: [] },
     props = [],
     lamps = [],
     ceils = [],
@@ -100,8 +100,11 @@
   const LEAKS = [8, 20, 27],
     PATCHES = [12, 24, 31];
   for (let x = 0; x <= HALL.x1; x++) {
-    tiles[LEAKS.includes(x) ? "dS" : x >= 11 && x <= 25 ? "dX" : "dG"].push([x, HALL.y0 - 1]);
-    tiles[PATCHES.includes(x) ? "dP" : "dG"].push([x, HALL.y1 + 1]);
+    if (LEAKS.includes(x) && x >= HALL.stair[0] && x <= HALL.stair[1]) tiles.wS.push([x, HALL.y0 - 1]);
+    if (x >= HALL.stair[0] && x <= HALL.stair[1]) continue; // plain plates beside the stair: the line stops at its head and goes on at its foot
+    const h = x < HALL.stair[0] ? "h" : ""; // the upper hall's looks
+    tiles[(LEAKS.includes(x) ? "dS" : x >= 11 && x <= 25 ? "dX" : "dG") + h].push([x, HALL.y0 - 1]);
+    tiles[(PATCHES.includes(x) ? "dP" : "dG") + h].push([x, HALL.y1 + 1]);
   }
   // the bay's west wall and north end: rust runs down from the roof in a few places, and two holes were plated over
   tiles.wS.push([BAY.x0 - 1, 10], [BAY.x0 - 1, 28], [BAY.x0 - 1, 38], [37, BAY.y0 - 1]);

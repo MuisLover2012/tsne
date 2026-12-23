@@ -953,14 +953,16 @@ Object.assign(PROP_M, {
 PROP_M.floorStrip.soft = true;
 for (const m of ["windowSlot", "poster", "framePic", "noticeSlip", "jacket", "cup"]) PROP_M[m].noShadow = true;
 
-// bathroom tiles (tile N, Berth Row's bathroom): small green tiles in a grubby grout, a darker band low down
+// bathroom tiles (tile N, Berth Row's bathroom): small teal tiles in dark grout (a pattern that meets itself at the cell's edges), a paler
+// row at half height; here and there one is lost and shows the plate behind it
 WTEX.N = wall(
   (x, y) => {
-    if (x % 5 === 0 || y % 5 === 0) return [13, -0.25];
-    const v = hsh((x / 5) | 0, (y / 5) | 0, 71);
-    return [y > 22 ? 7 : v < 0.2 ? 7 : 6, -0.1 + v * 0.25];
+    if (x % 4 === 0 || (y - 3) % 4 === 0) return [7, 0.9];
+    const v = hsh(x >> 2, (y - 3) >> 2, 71);
+    if (v < 0.05) return [15, 0.3];
+    return y >= 12 && y <= 14 ? [13, 0.15 + v * 0.15] : [7, -0.35 + v * 0.3 + (y - 3) * 0.006];
   },
-  { k: 72, dirt: 1.4 },
+  { k: 72, trim: 15, base: 15, dirt: 1.1 },
 );
 
 // Things that hang on a wall, lie on the floor or stand on something are not obstacles (the engine's prop footprint ignores height):

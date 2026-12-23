@@ -2,6 +2,7 @@
 //   FLOATS   a prop (or the group of props it touches) that rests on nothing: no floor, wall, roof or other thing within 4 cm
 //   GAP      a prop on the floor with air under part of its foot (a rail on steps): how much of the foot, how high
 //   SCENE    in a life scene: a set down thing with nothing under it, a hand laid on "a point" that is only air, a seat of air
+//   JUMPS    (with SCENE) someone in a life scene who is suddenly somewhere else, or not where they began when their round starts again
 //   node tools/solid.js [LEVEL ...]      (default: all)   --json FILE   --scenes only the scenes   --props only the props
 // Exit code 1 when anything is off. Kits of the yard levels (`things`) count as something to stand on, by their drawn boxes.
 const path = require("path");
@@ -57,7 +58,14 @@ function measure(only) {
   const held = w => {
     const e = 1.6 / U;
     if (w[2] <= fl(w[0], w[1]) + e) return true;
-    for (const [a, b] of [[e, 0], [-e, 0], [0, e], [0, -e], [0, 0]]) { // prettier-ignore
+    for (const [a, b] of [
+      [e, 0],
+      [-e, 0],
+      [0, e],
+      [0, -e],
+      [0, 0],
+    ]) {
+      // prettier-ignore
       if (wallAt(w[0] + a, w[1] + b)) return true;
       if (fl(w[0] + a, w[1] + b) > w[2] + 0.02) return true;
     }
@@ -126,10 +134,31 @@ function measure(only) {
     for (const L of LIFE.list) {
       const sc = L.sc,
         dur = Math.min(L.dur || sc.dur || 0, 400);
+      // people who jump: further in a thirtieth of a second than anyone runs, or somewhere else when the scene goes round again
+      const who = sc.order.filter(id => !sc.actors[id].prop && !sc.actors[id].item && !sc.actors[id].ship),
+        step = Math.max(1 / 30, dur / 6000);
+      for (const id of who) {
+        const at = t => (({ x, y, vis, fa }) => ({ x, y, vis, fa }))(actorAt(sc, id, t));
+        let p = at(0);
+        for (let t = step; t <= dur; t += step) {
+          const q = at(t),
+            d = Math.hypot(q.x - p.x, q.y - p.y);
+          if (p.vis && q.vis && d > 6 * step + 0.05) note(L, id, `jumps ${Math.round(d * CM)} cm`, t, [q.x, q.y, 0], 0);
+          p = q;
+        }
+        const a0 = at(0),
+          d = Math.hypot(a0.x - p.x, a0.y - p.y);
+        if (L.loop && a0.vis && p.vis && d > 0.1)
+          note(L, id, `jumps ${Math.round(d * CM)} cm as its round starts again`, dur, [p.x, p.y, 0], 0);
+        if (L.loop && a0.vis !== p.vis)
+          note(L, id, `${p.vis ? "vanishes" : "appears"} as its round starts again`, dur, [p.x, p.y, 0], 0);
+      }
       for (let t = 0; t <= dur; t += Math.max(0.5, dur / 80)) {
         const st = sc.order.map(id => ({ id, a: sc.actors[id], s: actorAt(sc, id, t) })).filter(q => q.s.vis && !q.a.ship),
           thing = st.filter(q => (q.a.prop || q.a.item) && !q.s.by),
-          vox = thing.map(q => ((q.c = cellsOf({ m: q.a.look, x: q.s.x, y: q.s.y, fa: q.s.fa, oz: q.s.z || 0, lean: null })), q.c));
+          vox = thing.map(
+            q => ((q.c = cellsOf({ m: q.a.look, x: q.s.x, y: q.s.y, fa: q.s.fa, oz: q.s.z || 0, lean: null })), q.c),
+          );
         thing.forEach((q, i) => {
           if (q.a.prop && !q.a.item && (q.s.z || 0) > 0.6) return; // (hung things)
           let lo = null;
@@ -166,9 +195,12 @@ function measure(only) {
           // a pose that rests its hands on a table or a bar, or its seat on a chair: is it there
           if (q.s.down || q.s.walk || q.s.moving) continue;
           const [body, arms] = [poseParts(q.s.pose || "idle")[0], q.s.loop ? null : poseParts(q.s.pose || "idle")[1]],
-            on = { bar: "LR", table: "LR", rest: "LR", leanTable: "LR", leanRail: "LR", lips: "L", drink: "L", slump: "L" }[arms] || "";
+            on =
+              { bar: "LR", table: "LR", rest: "LR", leanTable: "LR", leanRail: "LR", lips: "L", drink: "L", slump: "L" }[arms] ||
+              "";
           ["L", "R"].forEach((h, i) => {
-            if (!on.includes(h) || !hs || !hs[i] || (q.s.hands && q.s.hands[h] && q.s.hands[h].now && q.s.hands[h].now.tgt)) return;
+            if (!on.includes(h) || !hs || !hs[i] || (q.s.hands && q.s.hands[h] && q.s.hands[h].now && q.s.hands[h].now.tgt))
+              return;
             const w = frameWorld(F, hs[i].palm);
             w[2] += up;
             if (!some(w, 0.07, vox)) note(L, q.id, `${h} hand rests on no ${arms}`, t, w, 0);
