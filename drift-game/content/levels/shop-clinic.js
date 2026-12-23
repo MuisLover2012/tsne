@@ -40,8 +40,8 @@
       ["towelRail", 2.0, 1.03, S, 0.3],
       // the east wall: the scanner with its cables, a steriliser on a stand
       ["console", 5.75, 2.5, Wd],
-      ["cable", 5.5, 2.0, 1.0, 0.2],
-      ["cable", 5.45, 3.0, 2.0, 0.2],
+      ["cable", 5.5, 2.0, 1.0, 0.525],
+      ["cable", 5.45, 3.0, 2.0, 0.525],
       ["potStove", 5.7, 4.0, Wd],
       // the middle: the patient's chair, a drip stand and a tray of tools at the arm; cables off their clips on the south wall
       ["chairS", 3.75, 3.3, S],

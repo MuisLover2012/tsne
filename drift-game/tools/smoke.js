@@ -53,6 +53,13 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
     opened.push(c);
     if (!NOSEED) await c.addInitScript(SEED_JS);
     if (init) await c.addInitScript(init);
+    // on a page with a `sim`: go on until you are through the door to level `to` and free again; true if you are there
+    await c.addInitScript(() => {
+      window.through = to => {
+        sim(20, () => LEVEL.id !== to || EXIT.t >= 0 || !!AIRLOCK.phase);
+        return LEVEL.id === to;
+      };
+    });
     return c;
   };
   const errs = [],
@@ -9065,8 +9072,7 @@ hide people
       sim(0.3);
       r.prompt = $("prompt").textContent.includes("The Dry Cell");
       promptCB();
-      sim(2.2);
-      r.loaded = LEVEL.id === "dry-cell" && Math.hypot(P.x - A[0], P.y - A[1]) < 0.3;
+      r.loaded = through("dry-cell") && Math.hypot(P.x - A[0], P.y - A[1]) < 0.3;
       r.clear = INTRO.fade < 0.05;
       introGo("well");
       return r;
@@ -9170,11 +9176,7 @@ hide people
       Object.values(wellRot).every(Boolean),
       wellRot,
     );
-    check(
-      "well: E on the Dry Cell's door fades out and loads that level at its arrive",
-      Object.values(exit).every(Boolean),
-      exit,
-    );
+    check("well: E on the Dry Cell's door goes through it to that level's arrive", Object.values(exit).every(Boolean), exit);
     // the Well's rails: from the lower floor you cannot vault up over a rail onto the higher one (13a vaultSpot); the shops: each open
     // door of the Well goes in and E on the door inside comes out outside the same door
     const shops = await iv(() => {
@@ -9198,15 +9200,14 @@ hide people
         const g = Math.atan2(e.y - back[1], e.x - back[0]);
         Object.assign(P, { x: e.x - Math.cos(g) * 0.9, y: e.y - Math.sin(g) * 0.9, a: g, vx: 0, vy: 0 });
         sim(0.2);
-        const went = $("prompt").textContent.includes(e.n) && (promptCB(), sim(2.2), LEVEL.id === e.to);
+        const went = $("prompt").textContent.includes(e.n) && (promptCB(), through(e.to));
         const door = LEVEL.exits && LEVEL.exits[0];
         let out = false;
         if (went && door && door.to === "well") {
           Object.assign(P, { x: door.x, y: door.y - 1.1, a: Math.PI / 2, vx: 0, vy: 0 });
           sim(0.2);
           promptCB();
-          sim(2.2);
-          out = LEVEL.id === "well" && Math.hypot(P.x - back[0], P.y - back[1]) < 0.3;
+          out = through("well") && Math.hypot(P.x - back[0], P.y - back[1]) < 0.3;
         }
         r.shops.push([e.to, went, out]);
       }
@@ -9434,10 +9435,10 @@ hide people
         [17, 18, 19, 20, 21, 22].every((x, i) => Math.abs(fh(x, 21) - (5.25 - i * 0.25)) < 1e-6);
       r.lock =
         !!DOORS[21 * MW + 4] &&
-        MAP[21][1] === "g" &&
+        DOORS[21 * MW + 1].hold === 0 && // (it opens in the Well)
         CUR.ch[21 * MW + 3] < CUR.ch[21 * MW + 8] &&
         LEVEL.exits[0].to === "well" &&
-        LEVELS.well.exits.some(e => e.to === "docks" && e.in);
+        LEVELS.well.exits.some(e => e.to === "docks" && e.lock);
       // the bay: a quay, a gulf four cells deep you cannot walk into, three bridges over it with girder sides, rails on every drop
       const gulf = (x, y) => fh(x, y) === 0 && CUR.nowalk[y * MW + x];
       r.gulf = gulf(44, 5) && gulf(44, 15) && gulf(44, 28) && gulf(44, 38) && G.gulf.x1 - G.gulf.x0 >= 5;
@@ -9508,11 +9509,24 @@ hide people
       r.lamps = hall.length === 5 && hall.filter(l => l.fl).length === 2 && LEVEL.lamps.filter(l => l.fl).length <= 4;
       r.pools = lit(19) > lit(16) * 1.5 && lit(6) > lit(10) * 1.3 && lit(32) > lit(28) * 1.3; // light, dark, light
       r.walls =
-        ["dG", "dX", "dS", "dP", "wS", "wP"].every(k => WTEX[k] && LEVEL.tiles[k].length > 0) &&
-        ["wS", "wP"].every(k => WTEX[k].wa) && // the bay's plates line up over its heights; the hallway's teal line runs at chest height, once
-        ["dG", "dX", "dS", "dP"].every(k => !WTEX[k].wa && WTEX[k].up && WTEX[k].up !== WTEX[k]) &&
-        MAP[19][8] === "dS" &&
-        MAP[23][12] === "dP";
+        ["dG", "dX", "dS", "dP", "dGh", "dXh", "dSh", "dPh", "wS", "wP"].every(
+          k => WTEX[k] && WTEX[k].wa && LEVEL.tiles[k].length > 0,
+        ) &&
+        MAP[19][8] === "dSh" &&
+        MAP[23][12] === "dPh" &&
+        // the teal line runs once, at chest height, in both halves of the hall (none beside the stair)
+        [6, 30].every(x => {
+          const lines = [0, 1].flatMap(f =>
+            [...Array(64).keys()]
+              .filter(i => {
+                const z = fhAt(x + 0.5, 21.5) + f + (i + 0.5) / 64,
+                  t = wallLook(MAP[23][x], x, 23, 1, 1, f, z);
+                return t.c[(((1 - (z % 1)) * 64) | 0) * 64 + 8] === 27;
+              })
+              .map(i => f + i / 64),
+          );
+          return lines.length > 0 && lines.every(z => z > 0.5 && z < 0.62);
+        });
       r.floors =
         ["dockG", "dockO", "dockR", "dockM", "dockL", "dockLh"].every(k => FLOOR_TEX[k] && FLOORS[k]) &&
         floorAt(13.5, 21.5) === "dockL" &&
@@ -9597,10 +9611,10 @@ hide people
       // through the gate and the lock to the docks: he is ahead in the hallway
       Object.assign(P, { x: 39.5, y: 25.5, a: 0, vx: 0, vy: 0 });
       keys.KeyW = true;
-      sim(6, () => LEVEL.id !== "docks");
+      sim(12, () => LEVEL.id !== "docks");
+      r.through = LEVEL.id === "docks" && INTRO.manLv === 2 && !!INTRO.man && INTRO.man.x < 4 && P.x < 4 ? true : LEVEL.id; // both still in the lock
+      sim(3); // out into the hallway, clear of the door
       keys.KeyW = false;
-      sim(1.5);
-      r.through = LEVEL.id === "docks" && INTRO.manLv === 2 && !!INTRO.man && INTRO.man.x > P.x ? true : LEVEL.id;
       follow(60, () => INTRO.guide.there);
       // on the quay beside him: his last line, then the card, then you are free and the quest is done (the ambush that follows
       // in the game is tools/ambush.js: here the intro ends on its card)
@@ -9613,10 +9627,10 @@ hide people
       r.free = !INTRO.lock && $("cutTitle").style.display === "none" && QUEST_LOG[0].steps.every(q => q.done());
       r.stays = INTRO.man.talk().text === INTRO_DATA.docks.end.after;
       // back up to the Well: the lock, the gate standing open, the man not there
-      const ex = CUR.things.find(t => t.n === "The Well");
+      const ex = LEVEL.exits.find(e => e.to === "well");
       Object.assign(P, { x: ex.x + 1, y: ex.y, a: Math.PI });
-      ex.f();
-      sim(2.5);
+      sim(12, () => LEVEL.id !== "well"); // (stepping in is enough)
+      sim(1.5);
       r.back = LEVEL.id === "well" && P.x > 42 && DOORS[25 * MW + 41].hold === 1 && !INTRO.man;
       INTRO.docks = 0;
       INTRO.on = false;
@@ -11073,6 +11087,89 @@ hide people
       unseen.none && unseen.seen,
       unseen,
     );
+    // ---- the walk with the man: he is where you left him, whichever of you goes through a door first ----
+    const together = await rv(() => {
+      const r = {},
+        away = () => Math.hypot(INTRO.man.x - P.x, INTRO.man.y - P.y),
+        go = to => {
+          introExit(LEVEL.exits.find(e => e.to === to));
+          through(to);
+        };
+      introHalt();
+      meetForget();
+      Object.assign(INTRO, { on: true, step: 6, met: true, dressed: true, lock: null, docks: 0 });
+      introGo("dry-cell");
+      Object.assign(P, { x: 2.4, y: 6.5 });
+      go("well"); // you leave before he has even set off
+      r.behind = LEVEL.id === "well" && INTRO.docks === 1 && INTRO.man.hidden === true;
+      P.y += 4;
+      sim(6, () => INTRO.man.hidden);
+      r.through = !INTRO.man.hidden && Math.hypot(INTRO.man.x - LEVEL.arrive[0], INTRO.man.y - LEVEL.arrive[1]) < 0.4;
+      Object.assign(P, { x: WELL_GEO.dock.far - 0.7, y: 25.5, a: 0 });
+      Object.assign(INTRO.man, { x: P.x - 0.4, y: 24.8 });
+      go("docks"); // through the lock with him at your side
+      r.beside = LEVEL.id === "docks" && !INTRO.man.hidden && away() < 1.4;
+      introHalt();
+      return r;
+    });
+    check(
+      "the walk to the ship: the man never turns up ahead of you: in after you when you go first, at your side through the lock",
+      Object.values(together).every(Boolean),
+      together,
+    );
+    // ---- doors between levels (18xb): nothing goes dark, nobody is moved about, and both sides line up ----
+    const doorways = await rv(() => {
+      const r = { dark: 0, far: 0 },
+        go = (from, to, x, y, a) => {
+          introGo(from);
+          Object.assign(P, { x, y, a, pitch: 0 });
+          keys.KeyW = 1; // walk into it, no E
+          let jump = 0;
+          sim(25, () => {
+            if (INTRO.fade > 0) r.dark++;
+            const was = go.at;
+            go.at = [LEVEL.id, P.x, P.y];
+            if (was && was[0] === LEVEL.id) jump = Math.max(jump, Math.hypot(P.x - was[1], P.y - was[2]));
+            return LEVEL.id !== to || EXIT.t >= 0 || !!AIRLOCK.phase;
+          });
+          keys.KeyW = 0;
+          go.at = null;
+          r.far = Math.max(r.far, jump);
+          return LEVEL.id === to;
+        };
+      introHalt();
+      Object.assign(INTRO, { on: true, step: 6, met: true, dressed: true, lock: null, docks: 2, fade: 0 });
+      r.bar = go("dry-cell", "well", 2.6, 6.5, Math.PI) && Math.hypot(P.x - LEVEL.arrive[0], P.y - LEVEL.arrive[1]) < 0.3;
+      r.shop = go("well", "shop-pawn", 10.5, 4.1, -Math.PI / 2);
+      r.lock = go("well", "docks", 40.2, 25.3, 0) && DOORS[21 * MW + 1].open === 0 && P.x > 2 && Math.abs(P.y - 21.3) < 0.15;
+      r.back = go("docks", "well", 5.4, 21.5, Math.PI) && DOORS[25 * MW + 44].open === 0;
+      sim(3);
+      r.stays = LEVEL.id === "well" && !AIRLOCK.phase; // it does not take you back by itself
+      introHalt();
+      return r;
+    });
+    check(
+      "doors between levels: walk in and you are in the next place, never a dark screen or a jump; the lock's far door stays shut",
+      doorways.bar && doorways.shop && doorways.lock && doorways.back && doorways.stays && !doorways.dark && doorways.far < 0.3,
+      doorways,
+    );
+    const ahead = await rv(() => {
+      introGo("dry-cell");
+      const [light, ground] = ["docks", "well"].map(id => {
+        while (!aheadRun(id, 50));
+        return id;
+      });
+      const sig = LIGHT_KEPT.get(light),
+        here = LEVEL.id,
+        map = MAP;
+      introGo("docks");
+      return { here: here === "dry-cell" && map !== MAP, light: LIGHT_KEPT.get("docks") === sig, floor: GROUND_KEPT.has(ground) };
+    });
+    check(
+      "the next level is made ready while you are elsewhere, and what was made is what you walk into",
+      Object.values(ahead).every(Boolean),
+      ahead,
+    );
     const cut = await rv(() => {
       const r = {},
         R = { v: 0.5 };
@@ -11260,15 +11357,14 @@ hide people
       const second = a => [...a].sort((p, q) => q - p)[1];
       r.noStall = second(up) < Math.max(50, med(all) * 3);
       r.swapLight = !BAKE && NAVLATE >= MH; // and all of it was done before the doors opened
-      // the swap's own work, timed alone (the best of three): building the next place with its light round the car only is a
-      // fraction of a whole build
+      // the swap's own work, timed alone (the best of three): picking up the place made ahead (18xa) is a fraction of making it
       const best = f => Math.min(...[0, 1, 2].map(() => ((f.t0 = performance.now()), f(), performance.now() - f.t0)));
       const near = best(() => {
           BUILD_NEAR = [...LEVELS[to].lift.at, 2.5];
           introGo(to);
           BUILD_NEAR = null;
         }),
-        whole = best(() => introGo(to));
+        whole = best(() => (LIGHT_KEPT.delete(to), GROUND_KEPT.delete(to), introGo(to)));
       while (!buildMore(1e9));
       r.swapCheap = near < Math.max(25, whole * 0.6);
       r.info = {

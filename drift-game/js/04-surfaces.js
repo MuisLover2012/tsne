@@ -622,11 +622,11 @@ const WV = {
     wall(wainVent, { k: 36, trim: 3, dirt: 0.5, up: CLUB_UP }),
   ],
 };
-const WCACHE = [],
+let WCACHE = [],
   HUNG = new Set(); // the wall faces (as in WCACHE) with something hung on them (hungFaces): they stay plain
 // find the wall faces with a thing hung on them (a board, a lamp, a shelf), so no pipe or vent shows behind it
 function hungFaces() {
-  HUNG.clear();
+  HUNG = new Set();
   for (const p of PROPS) {
     if (!(p.z > 0.35)) continue;
     for (const [side, st, a, b] of [

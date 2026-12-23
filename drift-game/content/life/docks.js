@@ -173,11 +173,11 @@ cast bag = item pack at ${go} 0.45 hidden
 18    wait 0.1
 `);
   // ---- two runners on the quay's rail north of the middle bridge, looking out at the ships ----
-  const rail = G.gulf.x0 - 0.36;
+  const rail = G.gulf.x0 - 0.22;
   addLifeScene(`
 scene watchers "Two runners watch the ships"
-${cast("watchA", P(rail, 15.4), P(rail + 3, 15.4), "Runner", "mid", "pose leanTable")}
-${cast("watchB", P(rail, 16.3), P(rail + 3, 16.3), "Runner", "oldwoman", "pose leanTable")}
+${cast("watchA", P(rail, 15.4), P(rail + 3, 15.4), "Runner", "mid", "pose leanRail")}
+${cast("watchB", P(rail, 16.3), P(rail + 3, 16.3), "Runner", "oldwoman", "pose leanRail")}
 0     watchA feel bored .8
 2     say watchA "Tanker's been tied up nine days." for 2.2
 4.8   say watchB "Nobody can pay for what's in her." for 2.2

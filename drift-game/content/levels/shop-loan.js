@@ -31,16 +31,16 @@
       // the north wall: ledgers on a shelf, the terms by the desk, the safe in the corner with cargo boxes beside it
       ["wallShelf", 1.6, 1.07, S, 0.7],
       ["shelf", 1.5, 1.17, S],
-      ["noticeBoard", 4.85, 1.03, S, 0.45 + DAIS],
+      ["noticeBoard", 4.85, 1.03, S, 0.45],
       ["safeBox", 6.3, 1.35, S],
       ["cargoBox", 6.55, 2.35, Wd],
       ["chest", 6.55, 2.35, Wd, 0.66],
-      // the clerk's dais: two desks end to end across it, the green lamp on them, her chair behind
-      ["desk", 3.0, 1.95, S, DAIS],
-      ["desk", 3.55, 1.95, S, DAIS],
-      ["deskLamp", 3.3, 1.95, S, 0.34 + DAIS],
-      ["cellTray", 3.8, 2.05, S - 0.15, 0.34 + DAIS], // what she lends, on the desk where you can see it
-      ["chairS", 2.35, 1.45, S + 0.4, DAIS],
+      // the clerk's dais (heights are over the floor a thing stands on, so nothing here adds the step): two desks end to end across it, the green lamp on them, her chair behind
+      ["desk", 3.0, 1.95, S],
+      ["desk", 3.55, 1.95, S],
+      ["deskLamp", 3.3, 1.95, S, 0.34],
+      ["cellTray", 3.8, 2.05, S - 0.15, 0.34], // what she lends, on the desk where you can see it
+      ["chairS", 2.35, 1.45, S + 0.4],
       // the customer's side, on the floor: a stool too low, a hard chair, a column to walk round
       ["stoolLow", 3.1, 3.2, 0],
       ["chairS", 4.0, 3.3, N],
@@ -55,7 +55,7 @@
       ["pipeRun", 5.0, 5.93, N, 1.0],
     ],
     lamps: [
-      { x: 3.3, y: 1.95, r: 3.6, i: 3.6, z: 0.55 + DAIS, c: [120, 255, 130], cone: false }, // the ledger lamp: the key on Ysa
+      { x: 3.3, y: 1.95, r: 3.6, i: 3.6, z: 0.55, c: [120, 255, 130], cone: false }, // the ledger lamp: the key on Ysa
       { x: 3.4, y: 3.2, r: 3.6, i: 2.0, z: 1.1, c: [120, 250, 120], hang: true, fl: "buzz" }, // over the low stool
       { x: 6.2, y: 1.8, r: 2.4, i: 0.9, z: 0.8, c: GREEN, cone: false, fl: "dying" }, // the safe's corner
       { x: 6.0, y: 1.9, r: 1.1, i: 1.1, z: 0.5, c: [255, 170, 60], cone: false }, // the safe's amber indicator

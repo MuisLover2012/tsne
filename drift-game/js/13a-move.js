@@ -354,13 +354,17 @@ function moveTick(dt) {
   }
   P.dip = Math.max(0, P.dip - dt * 3);
 }
-// doors slide open for you or a guard close by
+// doors slide open for you, a guard or someone who walks with you close by
 function doorTick(dt) {
   for (const k in DOORS) {
     const d = DOORS[k],
       cx = d.x + 0.5,
       cy = d.y + 0.5,
-      near = Math.hypot(P.x - cx, P.y - cy) < 1.9 || ENEMIES.some(e => !e.dead && Math.hypot(e.x - cx, e.y - cy) < 1.5);
+      by = e => Math.hypot(e.x - cx, e.y - cy) < 1.5,
+      near =
+        Math.hypot(P.x - cx, P.y - cy) < 1.9 ||
+        ENEMIES.some(e => !e.dead && by(e)) ||
+        PEOPLE.some(p => p.state === "lead" && !p.hidden && by(p));
     const was = d.open;
     d.open = d.hold !== undefined ? d.hold : clamp(d.open + (near ? 2.5 : -2.5) * dt, 0, 1); // hold: a door something keeps (18v-life, 18u-intro)
     if (was === 0 && d.open > 0) snd("door");

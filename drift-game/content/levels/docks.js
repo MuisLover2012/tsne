@@ -89,7 +89,7 @@
       K[y][x] = ".";
       FH[y][x] = x >= GULF.x0 && x <= GULF.x1 && !onBridge(y) ? 0 : Q;
     }
-  const tiles = { dG: [], dX: [], dS: [], dP: [], wS: [], wP: [], g: [], a: [], f: [] },
+  const tiles = { dG: [], dX: [], dS: [], dP: [], dGh: [], dXh: [], dSh: [], dPh: [], wS: [], wP: [], g: [], a: [], f: [] },
     props = [],
     lamps = [],
     ceils = [],
@@ -100,21 +100,27 @@
   const LEAKS = [8, 20, 27],
     PATCHES = [12, 24, 31];
   for (let x = 0; x <= HALL.x1; x++) {
-    tiles[LEAKS.includes(x) ? "dS" : x >= 11 && x <= 25 ? "dX" : "dG"].push([x, HALL.y0 - 1]);
-    tiles[PATCHES.includes(x) ? "dP" : "dG"].push([x, HALL.y1 + 1]);
+    if (LEAKS.includes(x) && x >= HALL.stair[0] && x <= HALL.stair[1]) tiles.wS.push([x, HALL.y0 - 1]);
+    if (x >= HALL.stair[0] && x <= HALL.stair[1]) continue; // plain plates beside the stair: the line stops at its head and goes on at its foot
+    const h = x < HALL.stair[0] ? "h" : ""; // the upper hall's looks
+    tiles[(LEAKS.includes(x) ? "dS" : x >= 11 && x <= 25 ? "dX" : "dG") + h].push([x, HALL.y0 - 1]);
+    tiles[(PATCHES.includes(x) ? "dP" : "dG") + h].push([x, HALL.y1 + 1]);
   }
   // the bay's west wall and north end: rust runs down from the roof in a few places, and two holes were plated over
   tiles.wS.push([BAY.x0 - 1, 10], [BAY.x0 - 1, 28], [BAY.x0 - 1, 38], [37, BAY.y0 - 1]);
   tiles.wP.push([BAY.x0 - 1, 15], [BAY.x0 - 1, 34]);
-  for (let y = HALL.y0; y <= HALL.y1; y++) tiles.g.push([1, y]); // the way back up to the Well: the gate's leaves
-  tiles.g.push([4, 20], [4, 22]);
+  K[21][1] = "."; // the door back up to the Well, in the gate's leaves
+  tiles.g.push([1, 20], [1, 22], [4, 20], [4, 22]);
   // the glass wall, its piers and the three airlock collars
   for (let y = BAY.y0; y <= BAY.y1; y++) {
     if (onBridge(y)) tiles.a.push([GLASS, y]);
     else if (!PIERS.includes(y)) tiles.f.push([GLASS, y]);
   }
-  // berth four has a hall of its own, further south: a hatch at the end of the berth heads, its number over it (level berth-four)
-  tiles.b4a = [[48, BAY.y1 + 1], [49, BAY.y1 + 1]]; // prettier-ignore
+  // berth four has a hall of its own, further south: a hatch at the end of the berth heads, its number over it (level berth-four),
+  // its two leaves under a collar; what you see through it is a view (content/views/holdfast.js)
+  for (const x of [48, 49]) K[BAY.y1 + 1][x] = ".";
+  tiles.b4a = [[47, BAY.y1 + 1], [50, BAY.y1 + 1]]; // prettier-ignore
+  tiles[">"] = [[48, BAY.y1 + 2], [49, BAY.y1 + 2]]; // prettier-ignore
   props.push(["b4Sign", 49, BAY.y1 + 0.97, N, 1.32]);
   lamps.push({ x: 49, y: BAY.y1 + 0.3, z: 1.25, r: 4.2, i: 1.9, c: AMBER, hang: true, cone: false });
   // the gulf is a drop: nobody walks or vaults into it (its floor is drawn darker: a shaft)
@@ -392,7 +398,9 @@
     w: W,
     h: H,
     rects,
-    doors: [[4, 21]],
+    doors: [[1, 21], [4, 21], [48, BAY.y1 + 1], [49, BAY.y1 + 1]], // prettier-ignore
+    pairs: [[48, BAY.y1 + 1, 49, BAY.y1 + 1]],
+    insides: [48, 49].map((x, i) => ({ cell: [x, BAY.y1 + 2], dir: [0, 1], shop: "berth-lock", at: 0.5 - i, full: true })),
     panels: [{ x: 12.5, y: 20.3, tier: 2, does: "lights", n: "Fitter's panel" }], // the shorting panel she works at (js/18wg-hands.js)
     doorStyle: "frame",
     doorTex: { "*": "K" },
@@ -421,7 +429,15 @@
       ],
     },
     exits: [
-      { x: 1.5, y: 21.5, to: "well", n: "The Well", verb: "go back up" },
+      // through the lock, which the Well has as well (js/18xb-doorways.js)
+      {
+        x: 1.5,
+        y: 21.5,
+        to: "well",
+        n: "The Well",
+        verb: "go back up",
+        lock: { box: [2.3, 20.3, 3.65, 22.7], back: [4, 21], ahead: [1, 21], shift: [40, 4], free: true },
+      },
       { x: 49, y: BAY.y1 + 1.2, to: "berth-four", n: "Berth four" },
     ],
     arrives: { "berth-four": [49, BAY.y1 + 0.4, N] },
