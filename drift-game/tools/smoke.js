@@ -9601,7 +9601,7 @@ hide people
       r.free = !INTRO.lock && $("cutTitle").style.display === "none" && QUEST_LOG[0].steps.every(q => q.done());
       r.stays = INTRO.man.talk().text === INTRO_DATA.docks.end.after;
       // back up to the Well: the lock, the gate standing open, the man not there
-      const ex = CUR.things.find(t => t.n === "The Well");
+      const ex = LEVEL.exits.find(e => e.to === "well");
       Object.assign(P, { x: ex.x + 1, y: ex.y, a: Math.PI });
       sim(12, () => LEVEL.id !== "well"); // (stepping in is enough)
       sim(1.5);
