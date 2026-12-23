@@ -307,7 +307,7 @@ ${cast("hd", ...AT_C.hd, true)}
       [cx, cy] = CUPAT[seat];
     const pourer = `cast kp = ${look.kp} at ${x} ${y} face ${FACEK[seat]} name "Barkeep" voice old chat dc-keep`,
       home = t => `${t}   kp look free over .4
-${t + 0.4}   kp walk to ${back(KPATH[seat], "8 5.95")}
+${t + 0.4}   kp walk to ${back(KPATH[seat], "8 5.95")} back speed .4
 ${t + 3.2}   kp face S over .6
 ${t + 4}   wait 0.1`;
     addLifeScene(`
@@ -449,7 +449,7 @@ ${t(13.8)}  ks face E over .5
 ${t(14.1)}  ks pose sit+table
 ${t(14.4)}  say ks "Sit. That one." for 2
 ${t(14.4)}  ks look at you over .4
-${t(16.2)}  vs face W over .3
+${t(16.2)}  vs face W over .8
 ${t(16.6)}  gate in
 ${t(16.7)}  door 13 7 shut
 ${t(16.7)}  sfx hatch vol .8

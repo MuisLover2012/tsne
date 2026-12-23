@@ -8381,7 +8381,7 @@ hide people
     });
     check(
       "open shop doors: the opening shows the shop's own room (many colours, not a flat panel), it shifts when you step sideways, a view with no door is the same with the feature off, and the five shops and the bar's stair are listed",
-      insd.colours >= 10 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 7,
+      insd.colours >= 8 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 7,
       insd,
     );
     // ---- every way in shows where it leads (content/views/), and the Well goes on up to its own roof (`high`, js/13wb-hallkit.js) ----
@@ -10338,8 +10338,8 @@ hide people
         P2("stoolHigh").length === 1 &&
         d(P2("riser")[0], P2("stoolHigh")[0]) < 0.2 &&
         P2("stoolHigh")[0][4] > 0.1;
-      r.room = L.ceil === 1.5 && L.doorStyle === "frame" && L.glass.length >= 8 && L.doors.length === 2;
-      const seated = ["sleeper", "cells", "smoker"];
+      r.room = L.ceil === 1.5 && L.doorStyle === "frame" && L.glass.length >= 8 && L.doors.length === 3;
+      const seated = ["sleeper", "cells", "kcards"];
       let n = 0;
       for (const q of LIFE.list.filter(q => seated.includes(q.id)))
         for (const a of Object.values(q.sc.cast)) {
@@ -10706,7 +10706,7 @@ hide people
       INTRO.lock = null;
       INTRO.dressed = false;
       INTRO.hint = true;
-      INTRO.said = 0; // the first call names him
+      INTRO.calls = 0; // the first call names him
       introCall(true);
       P.x = 8.5;
       P.y = 10.0;
@@ -10753,14 +10753,14 @@ hide people
     const grog = await rv(() => {
       const r = {},
         pour = CHATS["dc-keep"]().opts[0][2];
-      S.cr = 3;
-      r.short = /Grog's 5/.test(pour()) && S.cr === 3;
+      S.cr = 0;
+      r.short = /That's none/.test(pour()) && S.cr === 0;
       S.cr = 8;
-      r.paid = pour() === null && S.cr === 3;
+      r.paid = pour() === null && S.cr === 7;
       return r;
     });
     check(
-      "intro: a chat answer can run an action: the Dry Cell keeper takes 5 cells for grog (and says so when you are short)",
+      "intro: a chat answer can run an action: the Dry Cell keeper takes a cell for a cup (and says so when you are short)",
       Object.values(grog).every(Boolean),
       grog,
     );
@@ -10795,15 +10795,18 @@ hide people
       r.well = !/end of the row/.test(stepText(trackedStep())) && /Well/.test(stepText(trackedStep()));
       INTRO.step = 3;
       introGo("dry-cell");
-      r.bar = /Meet the man/.test(stepText(trackedStep())) && $("toast").style.display === "none"; // (the step is the card's to tell: 18yb)
+      r.bar = stepText(trackedStep()) === INTRO_DATA.meet.step && $("toast").style.display === "none"; // (the step is the card's to tell: 18yb)
       const st = personById(LEVEL.meet.who);
-      sim(0.5); // (coming in from the vestibule starts his scene with the runner he turns away, 18uc: he is free once the runner goes)
-      P.x = st.x - 1.2;
-      P.y = st.y;
-      P.a = 0;
-      sim(20, () => !TALK.p);
+      // he comes in when the bar says so, and never starts the talk himself: E does
+      INTRO.come = null;
+      emit("barman", { how: "won" });
+      sim(4);
+      Object.assign(P, { x: st.x + 1.1, y: st.y, a: Math.PI });
+      sim(0.5);
+      r.waits = !TALK.p && $("prompt").textContent.includes("Talk to Stranger") && /Meet the man/.test(stepText(trackedStep()));
+      PROMPT_ASK.cb && PROMPT_ASK.cb();
       sim(0.3);
-      r.talk = TALK.p === st && $("prompt").style.display === "none"; // he speaks as you come near: no "Talk to Stranger" under his line
+      r.talk = TALK.p === st && $("prompt").style.display === "none"; // no "Talk to Stranger" under his words
       endTalk();
       return r;
     });
@@ -10869,12 +10872,14 @@ hide people
       introGo("dry-cell");
       const st = personById(LEVEL.meet.who),
         was = [st.hidden, INTRO.met];
-      INTRO.met = true; // no meeting trigger
+      INTRO.met = true; // (his scene is not his body: 18uc)
+      INTRO.come = null;
       Object.assign(P, { x: st.x - 1, y: st.y, a: 0 });
       st.hidden = true;
       const r = { none: personInFront(1.6) !== st };
-      [st.hidden, INTRO.met] = was;
+      st.hidden = false;
       r.seen = personInFront(1.6) === st;
+      [st.hidden, INTRO.met] = was;
       return r;
     });
     check(

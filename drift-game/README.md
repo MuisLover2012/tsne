@@ -1348,9 +1348,9 @@ three of them with people seated on a chair with forearms on the table (the cast
 standing leaner at a fourth table (`leanTable` arm pose); a small low stage (`riser`) in the corner with one musician on a `stoolHigh`; a toilets door;
 the long window onto the fleet with a steel patch in one pane; a bucket under a drip, a dead lamp. Ceiling 1.5 (the vestibule 1.25, `ceils`).
 The plan is in the level file's top comment. Everyone can be talked to (`addChat` ids `dc-*` in the life file; the bartender "sells" grog in words only).
-At the counter's far side waits the
-Stranger (a person of the level, the cloaked look from `opening/STYLE.md`). Come within `meet.near` cells or press E: he turns, says
-"You're a runner, yeah?" and his talk runs (see "A sidearm for the drive" below); at its end he says "Walk with me." and goes out by the door (the step "Go down to the bar" is done
+The
+Stranger (a person of the level, the cloaked look from `opening/STYLE.md`) is not there when you come down: he comes in later (18uc, "A sidearm
+for the drive" below), waits for you to speak (E, any time), and at the end says "Walk with me." and goes out by the door (the step "Go down to the bar" is done
 on entering, "Meet the man at the bar" on meeting; the card "To be continued" now shows on the dock, see "The docks" below). The bar has its own worn walls (`WV.dry`, js/04d-berth.js: dark stained plates, a bolted patch, grime), two lit pendants round the Stranger so he shows from the door,
 and the musician's one slow horn (`music tired` in his life scene: louder near him, dull behind walls; the Well's `barhorn` scene lets you hear it faintly through the
 door). Hob is a heavy, bald man with a fringe of grey hair, a dark long-sleeved top with a small badge, plain trousers and boots (`belly: 2`, `style: "monk"`; sem's sketch). Its door is `exits: [{ x, y, to, n }]`. Levels may have `lift`, `intro`, `holds`,
@@ -1373,13 +1373,15 @@ they turn to you, and act what they say: `{shrug}` tags, or a `part` of their sc
 
 **The pawn keeper's back room**: the keeper keeps the old sidearm on a rack behind a sliding door and fetches it when you buy or haggle. Or you take it: the flap at the cage's east end is open, and they go a round (wipe the hatch, their shelf, twelve seconds sat at a console with their back to you). Crouched you make no noise; a board by the flap squeaks; the pipe's hiss covers it; tags pulled off their string bring them round to look. Seen or heard on their side you get a shout and three seconds (one if you ran in); stay and it is a fist fight (Q punches, Alt dodges). Win and they let you take it (`beat`: the shop shuts, wardens watch); lose and you are thrown out, and they are waiting. Outcomes of the quest: `buy`, `haggle`, `stolen`, `backroom`, `beat`, `blackmail` (`pawnGive()`: they fetch it and push it across for nothing) and `lie` (you said you were armed).
 
-**A sidearm for the drive** (round 4, reworked). The meeting is planned, not "he's late": Hob told the man you would come, and he stands at the
-Dry Cell's counter when you arrive. Coming close (or E) starts his talk, a small tree of nodes in `INTRO_DATA.meet` (`nodes`, `hub`; played by
-`introMeetTalk` and `meetOpt` in 18u). It follows DESIGN.md's rules for introducing a person: he says **why you** ("Hob says you fly alone. No crew.
+**A sidearm for the drive** (round 4, reworked). The bar is empty of him when you come down. He comes in when the
+bar says so (`barman`): after you turned the card game down and sat a while, as you leave Kesh's back room, or in its door while Kesh has a gun on
+you ("That one's mine."). He never starts the talk; E does, and you choose every line. It is a small tree of nodes in `INTRO_DATA.meet` (`open`, `nodes`,
+`hub`; played by `introMeetTalk` and `meetOpt` in 18u; what he does meanwhile: `content/life/dry-cell-meet.js`). It follows DESIGN.md's rules for introducing a person: he says **why you** ("Hob says you fly alone. No crew.
 No flag. Three weeks behind on a bed": a crew talks, a flag asks whose cargo, a runner who owes rent does neither), **what the job is** in sem's own
 terms ("I need to get this to the Concord", "a thousand cells": far too much, which is the warning, and you need it anyway), and you may press him:
 the job's answers stay until used (`hub`), and an answer with a check (`[stat, rank, node if you lack it]`, shown as "(Nerve) ...") has its own reply
-when you lack the stat ("You're paid to fly. Not to ask."). Then his one condition: "Come back with a sidearm. I'll be here". That starts the quest **A sidearm for the drive**
+when you lack the stat ("You're paid to fly. Not to ask."). Then he asks "Are you armed?": with Nerve you can lie (outcome
+`lie`: straight to the walk), else you say no. That starts the quest **A sidearm for the drive**
 (`content/quests/intro-gun.js`, id `gun`): in the log and on the compass (the pawn keeper), and the main quest gets a step "Bring the man a
 sidearm". While you look he does not talk by himself; E gives "A sidearm, runner. Then we talk." Ways to finish (each its own outcome):
 - **buy**: the pawn keeper (`well-pawn`, life scene `pawn`, at the counter's lit window) sells the old sidearm for 10 cells. You start with 8, so

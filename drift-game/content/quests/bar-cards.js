@@ -59,6 +59,7 @@ const BAR = {}; // where this evening stands (saved)
     const sp = lifeSpeaker(L, Q.who),
       q = actorAt(L.sc, Q.who, L.t);
     Object.assign(sp, { x: q.x, y: q.y, fa: q.fa });
+    sp.aside = BAR.stage === "gun"; // the gun is what you look at: the words stand at the left, clear of it (18uc)
     BC.ask = Object.assign(Q, { sp, act: null, quiet: 0, open: true });
     sp.talk = (p, node) => {
       const N = Q.nodes[node] || Q.nodes[Q.at];
@@ -537,6 +538,8 @@ const BAR = {}; // where this evening stands (saved)
 
   // ---- each frame
   on("tick", ({ dt }) => {
+    // in the back, with the door shut or a gun on you: no talk from the bar
+    LIFE.quiet = LEVEL.id === "dry-cell" && P.x > 13 && (BAR.stage === "game" || BAR.stage === "gun");
     if (LEVEL.id !== "dry-cell") return;
     hanging(TALK.p ? dt * 0.5 : dt);
     walking(dt);

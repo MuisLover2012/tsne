@@ -123,7 +123,8 @@ function focusTick() {
 }
 on("tick", focusTick);
 // how loud a life scene is while a focus holds: the focused one as usual, every other one hushed (18v lifeLines, 18o lifeMusic)
-const lifeHush = L => (ATTN.on && ATTN.on.L === L ? 1 : ATTN.hush);
+// (LIFE.quiet, set by a scene that wants the room to itself: only story scenes are heard)
+const lifeHush = L => (LIFE.quiet && !L.story ? 0.3 : ATTN.on && ATTN.on.L === L ? 1 : ATTN.hush);
 // a room reset lets go at once
 on("reset", () => {
   focusUnslow();

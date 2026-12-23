@@ -245,6 +245,7 @@ function mindsAbout() {
 // four times a second: who is about, and whoever you watch from out of their sight (behind them, or them busy) is studied
 function mindLook(dt) {
   MINDS.seen = mindsAbout();
+  if (DEAL.id || TALK.p || BRAWL.on) return; // a scene, a talk or a fight has your eyes: no studying the rest of the room
   const c = Math.cos(P.a),
     sn = Math.sin(P.a);
   for (const o of MINDS.seen) {

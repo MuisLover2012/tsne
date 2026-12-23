@@ -11,7 +11,7 @@ const MEET = {
   counter: 1.16, // where he stands at it, from its middle
   stool: 1.28, // where the stools stand
   stools: [-2.356, -1.571, 1.571], // the angles of the free ones
-  apart: 0.5, // how far round from yours his stool is (about 1.4 m)
+  apart: 0.64, // how far round from yours his stool is (about 1.7 m)
   table: { x: 5.55, y: 2.75, fa: PI / 2, z: 0.35, pkg: [5.45, 3.0], table: true }, // at the table by the window
   tableD: {
     x: 11.95,
@@ -208,7 +208,9 @@ castBody = (sc, id, s, t) => {
   return b;
 };
 // his face is what you look at while you talk: the words stand at the left, clear of it
-on("talk", ({ who }) => document.body.classList.toggle("talkside", who === INTRO.man || (!!LEVEL.meet && who === meetPerson()))); // (walking too)
+on("talk", ({ who }) =>
+  document.body.classList.toggle("talkside", who === INTRO.man || !!who.aside || (!!LEVEL.meet && who === meetPerson())),
+); // (walking too)
 on("talkend", () => document.body.classList.remove("talkside"));
 // E near him: "Talk to ..."
 on("prompt", A => {
@@ -231,8 +233,9 @@ function meetTalk(st) {
 // the talk is over: he takes the package under his cloak (the scene's gate opens), and `after` runs when he has done it.
 // False: no scene to play (nothing to wait for)
 function meetTuck(after) {
-  const L = meetScene();
+  let L = meetScene();
   if (!L || !meetActing()) return false;
+  if (L.key !== INTRO.come) L = meetBuild(); // (a room just made: his scene is not the one for this place yet)
   MEET.after = after;
   if (L.state === "wait") meetSettle(L);
   for (const g of L.gates) if (g.name !== "tuck") g.open = true;

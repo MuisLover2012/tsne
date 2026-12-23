@@ -92,7 +92,8 @@ on("built", () => {
     const free = (LEVEL.unlocked || []).some(u => u[0] === x && u[1] === y);
     CUR.things.push({
       get x() {
-        return open(x, y) || (LEVEL.intro && INTRO.on && INTRO.lock) ? -99 : x + 0.5;
+        // (a locked door is not offered while a scene has you: someone is about to open it)
+        return open(x, y) || (!free && DEAL.id) || (LEVEL.intro && INTRO.on && INTRO.lock) ? -99 : x + 0.5;
       },
       y: y + 0.5,
       n: "Door",

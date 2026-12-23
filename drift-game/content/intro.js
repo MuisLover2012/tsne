@@ -7,7 +7,7 @@ const INTRO_DATA = {
     id: "job",
     n: "A job, maybe",
     told: 1,
-    d: "You owe Hob the rent again. He says he has found you work instead: a man is waiting at the bar. Get dressed, take the lift at the end of the row down to the Well, and find the Dry Cell.",
+    d: "You owe Hob the rent again. He says he has found you work instead: a man will meet you at the bar. Get dressed, take the lift at the end of the row down to the Well, and find the Dry Cell.",
     steps: [
       "Answer the door (it's Hob, about the rent)",
       "Get dressed (the locker by the door)",

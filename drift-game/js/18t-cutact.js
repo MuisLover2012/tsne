@@ -663,7 +663,7 @@ function walkHeading(c, i) {
     ok = j => Math.hypot(P[j].x - P[j - 1].x, P[j].y - P[j - 1].y) > 0.1;
   for (let j = i; j >= 1; j--) if (ok(j)) return h(j);
   for (let j = i + 1; j < P.length; j++) if (ok(j)) return h(j);
-  return 0;
+  return h(i); // (nothing but a short step)
 }
 // the turn a walk starts with, from the facing before it to its first leg: how long it takes (tt) and how long the steps
 // wait for it (lag; they catch up on the way)
