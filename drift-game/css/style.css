@@ -1199,7 +1199,7 @@ body.talkside #dlgOpts.many { columns: 1; }
 }
 #cardsAsk button b { font: 400 0.8em var(--uMono); color: var(--uDim); margin-right: 0.6em; }
 #cardsAsk button.on, #cardsAsk button:hover { color: rgb(var(--hot)); border-color: var(--uOn); box-shadow: inset 0 -2px 0 var(--uOn); }
-body.carding :is(#stealth, #hud, #ammo, #cr) { visibility: hidden; }
+body.carding :is(#stealth, #hud, #ammo, #cr, #compass) { visibility: hidden; }
 /* the ledger card of a trade (18wc-trade): at the right while you buy, sell or haggle: the thing picked out turning, what it does, the
    price (the first one struck through once haggled), the keeper's patience and your cells */
 #trade {

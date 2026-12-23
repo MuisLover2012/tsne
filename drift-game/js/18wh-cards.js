@@ -617,6 +617,7 @@ function cardsLay() {
       yf,
     );
   });
+  let out = 0; // cards thrown in so far
   for (const p of G.seats) {
     const [ux, uy] = p.way,
       [tx, ty] = [uy, -ux], // to their left... of the table's edge
@@ -625,13 +626,23 @@ function cardsLay() {
       p.hole.forEach((c, i) => {
         const k = (i * 2 - 1) * CARDS_N.gap,
           mine = p.folded ? "down" : p.open ? "up" : "rail",
-          far = p.folded ? 0.1 : p.open ? 0.19 : CARDS_N.far;
+          far = p.open ? 0.19 : CARDS_N.far;
+        if (p.folded) return put(p.id + i, cardModel(c, "down"), ...cardsMuck(G, out++));
         put(p.id + i, cardModel(c, mine), cx + ux * far + tx * k, cy + uy * far + ty * k, cz, p.open && !p.you ? yf : fa);
       });
     cardsColumns(put, p.id + "s", p.stack, cx + ux * 0.2 + tx * 0.125, cy + uy * 0.2 + ty * 0.125, cz, tx, ty);
   }
-  // the pot, before you, between your cards and the open ones
-  cardsColumns(put, "pot", G.pot, cx + you.way[0] * 0.1, cy + you.way[1] * 0.1, cz, you.way[1], -you.way[0]);
+  // the pot, before you, to the left of your own cards
+  cardsColumns(
+    put,
+    "pot",
+    G.pot,
+    cx + you.way[0] * 0.12 - you.way[1] * 0.13,
+    cy + you.way[1] * 0.12 + you.way[0] * 0.13,
+    cz,
+    you.way[1],
+    -you.way[0],
+  );
   // a crown's edge under the dealer's left wrist
   if (D.sleeve) {
     const [x, y] = cardsSleeveAt(G);
@@ -639,6 +650,17 @@ function cardsLay() {
   }
   for (const k in T) if (!seen[k]) delete T[k];
 }
+// the n-th card thrown in: on a loose heap beside the deck
+const cardsMuck = (G, n) => {
+  const [dx, dy] = cardsDealer(G).way,
+    k = n % 2 ? 0.008 : -0.006;
+  return [
+    G.at[0] + dx * 0.13 + dy * 0.18 + k,
+    G.at[1] + dy * 0.13 - dx * 0.18 - k,
+    G.at[2] + n * 0.003,
+    Math.atan2(-dy, -dx) + ((n * 0.9) % 0.7) - 0.35,
+  ];
+};
 const cardsSleeveAt = G => {
   const [dx, dy] = cardsDealer(G).way;
   return [G.at[0] + dx * 0.18 - dy * 0.115, G.at[1] + dy * 0.18 + dx * 0.115, G.at[2] + 0.01];
@@ -677,8 +699,9 @@ function cardsDraw() {
   for (const k in G.things) {
     const o = G.things[k],
       [x, y, z, u] = cardsPlace(o);
-    drawVox(u < 0.5 && o.was ? o.was : o.m, x, y, o.fa - Math.PI / 2, false, z);
+    drawVox(u < 0.5 && o.was ? o.was : o.m, x, y, o.fa, false, z);
   }
+  if (G.draw) G.draw(); // (what the content has lying there)
 }
 const cardsLifeDraw = lifeDraw;
 lifeDraw = () => {

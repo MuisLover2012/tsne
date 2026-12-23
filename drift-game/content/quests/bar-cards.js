@@ -34,7 +34,7 @@ const BAR = {}; // where this evening stands (saved)
     cheated: false,
   });
   Object.assign(BAR, fresh());
-  const BC = { ask: null, near: 0, wait: 0, man: -1 }; // the talk that waits for you, and the clocks that are not saved
+  const BC = { ask: null, near: 0, wait: 0, man: -1, look: 0 }; // the talk that waits for you, and the clocks that are not saved
   const bar = () => LEVEL.id === "dry-cell" && INTRO.on && INTRO.step === 5 && !questOf("gun").at;
   const offering = () => bar() && !BAR.sent && !INTRO.come && BAR.stage === "" && !questOf("cards").out;
   addQuest({
@@ -308,6 +308,12 @@ const BAR = {}; // where this evening stands (saved)
     const L = lifeOf(DEAL.id || "backidle");
     if (L && L.sc.actors[id]) bark(lifeSpeaker(L, id), line, t);
   };
+  // Kesh's pistol on the table, from when his hand has left it until somebody has it
+  const pistolDraw = () => {
+    if (!(G().pistol || BAR.pistol === "table") || DEAL.id === "ct_ks_pistol") return;
+    const [x, y, z, fa] = LIFE_CARDS.pistolAt;
+    drawVox(STAGE_ITEMS.keshgunflat, x, y, fa, false, z);
+  };
   // act something out at the table: the scene ct_WHO_ACT (content/life/card-table.js); false when there is none
   const beat = (who, act, pace = 1) => {
     const id = `ct_${who}_${act}`,
@@ -341,6 +347,7 @@ const BAR = {}; // where this evening stands (saved)
           tells: p => !!(CARDS.know[p.id] || {})[p.mood] || readLevel() >= 2,
           extra: myExtras,
           hands_: myHands,
+          draw: pistolDraw,
           on: (what, d) => TABLE[what] && TABLE[what](d),
         });
         cardsYou(g).stack = n * CELL;
@@ -353,7 +360,7 @@ const BAR = {}; // where this evening stands (saved)
     BAR.chips = cardsCash();
     BAR.bust = null;
     cardsHand();
-    SEAT.look = TIME;
+    BC.look = TIME + 1.2;
   };
   // your own hands on the table
   const spot = (ux, uy = 0) => [BACKT[0] + ux, BACKT[1] + uy, 0.36, 0];
@@ -692,6 +699,13 @@ const BAR = {}; // where this evening stands (saved)
     const k = (TIME - BC.hit) / 3;
     if (SEAT.on && k < 1) P.jz -= 0.1 * (1 - smooth01(k));
     else BC.hit = 0;
+  });
+
+  // as a hand begins your eyes go down to the table (yours again the moment you look about: a second, no more)
+  on("tick", ({ dt }) => {
+    if (!(TIME < BC.look) || SEAT.on !== "card") return;
+    P.pitch += (-72 - P.pitch) * Math.min(1, dt * 4);
+    P.a += angDiff(P.a, Math.PI + 0.13) * Math.min(1, dt * 4); // (a little to the right: the panel stands there)
   });
 
   // ---- the chair: getting up is leaving the table; with a gun on you, you don't

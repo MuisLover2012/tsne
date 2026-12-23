@@ -10,6 +10,7 @@
 //   walk X Y               go there (your eyes stay where they look)        wait S
 //   talk WHAT              E on them: starts their talk                     pick TEXT    wait for the answers, say the one with TEXT
 //   do TEXT                wait for a prompt with TEXT, press E             until over   wait until the deal is over
+//   card A|B|C             at a card table (18wh): wait for your turn, choose the first of these that is on offer
 //   still NAME             save this frame
 const { chromium } = require("playwright");
 const { spawn, execFileSync } = require("child_process");
@@ -91,6 +92,16 @@ function kit() {
     else if (cmd === "talk") {
       if (TALK.p) done = true;
       else if (/^Talk to/.test(pr) && promptCB) promptCB();
+    } else if (cmd === "card") {
+      const i = cardsTurn()
+        ? w
+            .slice(1)
+            .join(" ")
+            .split("|")
+            .map(q => CARDS.on.opts.findIndex(o => o[0].startsWith(q)))
+            .find(k => k >= 0)
+        : undefined;
+      if (i !== undefined && !handing()) (note("CARDS " + CARDS.on.opts[i][0]), cardsPick(i), (done = true));
     } else if (cmd === "pick") {
       const t = w.slice(1).join(" "),
         i = TALK.p && TALK.shown ? TALK.opts.findIndex(o => String(o[0]).includes(t)) : -1;
