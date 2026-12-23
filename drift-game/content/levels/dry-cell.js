@@ -59,11 +59,12 @@
       [-PI / 2, SEAT],
     ]),
     // the back room: one round table under one low lamp, a chair each, and what a bar keeps: kegs, crates, the stove pipe
-    ["tableR", ...BACK, 0],
+    ["tableCard", ...BACK, 0],
     ...chairs(...BACK, [
-      [PI, SEAT], // Kesh's
-      [0, 0.3], // yours
-      [PI / 2, 0.5, 0.6], // one pulled back, empty
+      [PI, 0.35], // Kesh's
+      [0, 0.41], // yours
+      [PI / 2, 0.35], // Vash's
+      [-PI / 2, 0.35], // Imre's
     ]),
     ["pendant", ...BACK, 0, -0.08],
     ["barrel", 18.6, 4.5, 0],
@@ -175,7 +176,7 @@
       ["stoolS", RING[0], RING[1] + 1.16, 0.29], // (leaned in: your cup is under your nose)
       ["chairA", 5.95, 3.3, 0.1875, PI],
       ["chairD", 11.5, 5.14, 0.1875, -PI / 2],
-      ["card", BACK[0] + 0.3, BACK[1], 0.22, PI], // yours at Kesh's quiet table
+      ["card", BACK[0] + 0.41, BACK[1], 0.22, PI], // yours at Kesh's quiet table
     ].map(([id, x, y, h, fa = Math.atan2(RING[1] - y, RING[0] - x)]) => ({ id, x, y, h, fa })),
     setups: [{ name: "The Dry Cell", foes: [] }],
     spawn: [2.6, 6.5, 0],

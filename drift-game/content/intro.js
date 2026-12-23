@@ -253,12 +253,20 @@ const INTRO_DATA = {
       arm: {
         say: "Are you armed?",
         opts: [
-          ["Always.", "lie", ["nrv", 1, "lieNo"]],
-          ["No.", "no"],
+          ["Yes. (Show him Kesh's pistol.)", "shown", null, () => BAR.pistol === "won"],
+          ["Always.", "lie", ["nrv", 1, "lieNo"], () => BAR.pistol !== "won"],
+          ["No.", "no", null, () => BAR.pistol !== "won"],
           ["Do I need to be?", "need"],
         ],
       },
       lie: { say: "...Good.", opts: [["(Go with him.)", "met"]] },
+      // you won one at the card table (content/quests/bar-cards.js): `out` is how the sidearm quest ends
+      shown: {
+        say: "Kesh's. He never stakes that. ...He'll want it back. Walk faster than he does.",
+        part: "back",
+        out: "kesh",
+        opts: [["(Go with him.)", "met"]],
+      },
       lieNo: { say: "No you're not.", again: "arm" },
       need: { say: "The last one didn't think so. His ship came in without him. Are you armed?", again: "arm" },
       no: { say: "Then get armed. Pawn counter. I wait here. Not long.", opts: [["...I'll find one.", "go"]] },

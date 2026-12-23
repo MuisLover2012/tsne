@@ -12,13 +12,15 @@ const MEET = {
   stool: 1.28, // where the stools stand
   stools: [-2.356, -1.571, 1.571], // the angles of the free ones
   apart: 0.64, // how far round from yours his stool is (about 1.7 m)
-  table: { x: 5.55, y: 2.75, fa: PI / 2, z: 0.35, pkg: [5.45, 3.0], table: true }, // at the table by the window
+  // standing at a table (tableR: a top of 0.16 cell round `mid`): the package on the top beside its middle, on his side
+  table: { x: 5.47, y: 3.03, fa: 1.1, z: 0.35, mid: [5.4, 3.3], pkg: [5.42, 3.23], table: true, via: [[6.3, 2.75]] }, // by the window
   tableD: {
-    x: 11.95,
-    y: 4.6,
+    x: 11.73,
+    y: 4.75,
     fa: 2.55,
     z: 0.35,
-    pkg: [11.71, 4.78],
+    mid: [11.5, 4.9],
+    pkg: [11.563, 4.859],
     table: true,
     via: [
       [10.2, 4.2],
@@ -89,7 +91,8 @@ on("sit", ({ id }) => {
 function meetWayOut(p) {
   if (p.y < 4 && p.x < 7)
     return [
-      [4.9, 4.4],
+      [4.75, 2.8], // (round the sleeper's chair, not over their table)
+      [4.75, 4.4],
       [4.6, 6.3],
     ];
   return MEET_SCENES.around([p.x, p.y], [6.2, 6.6]).concat([[4.3, 6.5]]);

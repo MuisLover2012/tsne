@@ -53,6 +53,7 @@
       backroom: "You took the old sidearm off the pawn keeper's rack while their back was turned.",
       beat: "You beat the pawn keeper with your hands and took the old sidearm. Their shop is shut.",
       blackmail: "The pawn keeper handed you the old sidearm for nothing, and did not look at you.",
+      kesh: "You won Kesh's own pistol off him at his table.",
       lie: "You told him you were armed. You are not.",
     },
   });

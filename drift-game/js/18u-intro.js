@@ -135,6 +135,7 @@ function meetTake(next, to = next) {
   if (topic && INTRO.asked.length % 2 === 0) INTRO.due = Object.keys(T.asks).find(k => !(k in INTRO.said)) || null;
   if (next === "go") return (questSet(GUN, 1), null);
   if (next === "lie") return (questSet(GUN, 0, "lie"), "lie");
+  if (next === "shown") return (handShow(), questSet(GUN, 0, T.nodes.shown.out), "shown"); // you came armed: no quest for it
   if (next === "met") return (introMet(), null);
   if (next === "half") meetHalf();
   return next;
@@ -172,7 +173,8 @@ function introMeetTalk(p, node = "hello") {
     T = INTRO_DATA.meet,
     out = questOf(GUN).out;
   if (INTRO.met && M.after) return { text: M.after, opts: [["Leave.", () => null]] };
-  if (out && out !== "lie")
+  if (out && out === T.nodes.shown.out) node = "shown";
+  else if (out && out !== "lie")
     return node === "gun"
       ? { text: T.back[out], opts: [[T.follow, () => (introMet(), null)]], part: out === "stolen" ? "backStolen" : "back" }
       : { text: meetRemark(), opts: [[T.show, () => (handShow(), "gun")]], part: "well" };
@@ -187,7 +189,7 @@ function introMeetTalk(p, node = "hello") {
   const part = N.part || node;
   if (hub && INTRO.due && node !== "ack") return meetAsk(INTRO.due, say);
   const opts = hub ? T.hub.filter(o => o[1] === "arm" || !INTRO.asked.includes(o[1])) : N.again ? T.nodes[N.again].opts : N.opts;
-  return { text: say, part, opts: opts.map(meetOpt) };
+  return { text: say, part, opts: opts.filter(o => !o[3] || o[3]()).map(meetOpt) };
 }
 // the end of the talk: the man tucks the package under his cloak (18uc) and then sets off with you (or, with no docks, a card shows)
 function introMet() {

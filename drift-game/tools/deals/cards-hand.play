@@ -1,0 +1,33 @@
+# At Kesh's table already: sit in, a first hand of poker played to the end, and the second begins
+level dry-cell
+cells 8
+run delete QS.gun; Object.assign(INTRO, { asked: [], said: {}, talked: 0, busy: false }); Object.assign(BAR, { back: true, stage: "game", offer: "" }); whenSync(true); Object.assign(P, { x: 17, y: 6.9, a: Math.PI }); seatSit("card")
+wait 1.5
+look backidle.ks over .5
+wait 2
+still ask
+pick How does it go
+wait 5
+pick Deal me in
+look off
+wait 1.5
+still buy
+wait 3
+still dealt
+card Check|Call
+wait 1
+card Check|Call
+wait 1.2
+still flop
+card Bet|Check|Call
+wait 1
+card Check|Call
+wait 1
+still river
+wait 5
+still shown
+card Next hand
+wait 4
+still second
+card Fold|Check
+wait 3

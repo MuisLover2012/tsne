@@ -50,7 +50,16 @@ const MEET_SCENES = (() => {
   // the talk's parts, from the time t0: each begins and ends as the gate finds him (hand on the package, looking free)
   function parts(S, t0) {
     const at = (f, r, z) => rel(S, f, r).join(" ") + " " + n(S.z + z - 0.5), // a point by him, at a height over the counter's
-      door = "1.2 6.5 0.6";
+      door = "1.2 6.5 0.6",
+      // a hand laid or pointed on what is in front of him: the counter's top, [forward, right] of him; or at a table the top
+      // itself, [out to his left, back toward him] from its middle (the top is small: the counter's places would miss it)
+      on = (f, r, side, back) => {
+        if (!S.table) return at(f, r, 0.54);
+        const d = Math.hypot(S.x - S.mid[0], S.y - S.mid[1]),
+          ux = (S.x - S.mid[0]) / d,
+          uy = (S.y - S.mid[1]) / d;
+        return `${n(S.mid[0] - uy * side + ux * back)} ${n(S.mid[1] + ux * side + uy * back)} 0.346`;
+      };
     const P = {
       hello: "0.1 look at pkg over .25|0.9 look at you over .7|2.2 react nod|3.6 look free over .3",
       yes: "0.2 react shake|1.1 touch R pkg top over .3|1.6 look at pkg over .4|2.8 look at you over .6|4.2 look free over .3",
@@ -69,9 +78,9 @@ const MEET_SCENES = (() => {
       wants: `0.1 look at 4.5 6.8 0.45 over .6|1.6 look at 6.0 5.2 0.45 over .9|2.8 lean in .8 over .7|2.8 look free over .5|5.2 react nod|5.7 lean straight over .7`,
       wantsNo: "0.1 react shake|1.0 look at pkg over .4|1.9 look free over .4|2.2 lean back .5 over .5|3.0 lean straight over .5",
       price: `0.3 look at pkg over .3|1.2 look at you over .5|2.0 react shake|3.6 lean back .8 over .7|3.7 feel curious .8 over .6|5.2 lean straight over .6|5.2 feel calm over .5|6.0 look free over .3`,
-      half: `0.1 look at pkg over .3|0.3 touch L ${at(0.2, -0.16, 0.54)} flat over .4|1.3 release L over .5|1.5 look at you over .5|2.6 react nod`,
+      half: `0.1 look at pkg over .3|0.3 touch L ${on(0.2, -0.16, 0.09, 0.07)} flat over .4|1.3 release L over .5|1.5 look at you over .5|2.6 react nod`,
       halfNo: "0.1 react shake|1.0 look at you-belt over .4|2.0 look free over .4",
-      way: `0.3 look at pkg over .4|0.6 touch L ${at(0.18, -0.2, 0.54)} point over .4|1.8 touch L ${at(0.22, -0.1, 0.54)} point over .5|3.2 touch L ${at(0.2, -0.22, 0.54)} point over .5|4.4 release L over .5|4.6 look at you over .5|5.8 react nod|6.8 lean back .5 over .6|7.6 lean straight over .5`,
+      way: `0.3 look at pkg over .4|0.6 touch L ${on(0.18, -0.2, 0.1, 0.06)} point over .4|1.8 touch L ${on(0.22, -0.1, 0.06, 0.02)} point over .5|3.2 touch L ${on(0.2, -0.22, 0.12, 0.04)} point over .5|4.4 release L over .5|4.6 look at you over .5|5.8 react nod|6.8 lean back .5 over .6|7.6 lean straight over .5`,
       last: `0.2 look at ${door} over .6|1.6 lean back .6 over .7|3.0 look at you over .8|4.2 lean straight over .6|4.6 look free over .3`,
       ack: "0.2 react nod|1.3 look at pkg over .4|2.4 look at you over .5|3.0 look free over .3",
       ask: "0.2 look at pkg over .4|1.8 react nod|3.2 look at you over 1.0|4.4 lean in .7 over .9|6.2 feel curious .8 over .6|8.0 lean straight over 1.0|8.6 feel calm over .6|9.0 look free over .4",
