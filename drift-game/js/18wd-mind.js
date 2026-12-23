@@ -144,11 +144,6 @@ function mindVerdict(p) {
     snap = s.anger + T.temper / 2 - s.fear - (S.armed && !armed ? 20 : 0);
   return snap > 100 && T.nerve > 40 ? "fight" : s.fear > T.nerve + 30 ? "flee" : null;
 }
-// how close they are to going for you (0..1+): for the read bar at Focus 9, and for systems that warn
-const mindHeat = p => {
-  const { T, s, d } = mindOf(p);
-  return (s.anger + T.temper / 2 - s.fear - (S.armed && !(p.armed || d.armed) ? 20 : 0)) / 100;
-};
 function mindSnap(p) {
   const M = mindOf(p),
     to = mindVerdict(p);
