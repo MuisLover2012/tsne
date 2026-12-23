@@ -162,7 +162,7 @@ function passFree(d) {
 }
 // is somebody coming through the doorway of e? You may be walking up to them: then only E takes you out
 const wayTaken = e =>
-  [...PEOPLE, ...BLOCKERS].some(p => !p.hidden && p.state !== "lead" && Math.hypot(p.x - e.x, p.y - e.y) < 1.2);
+  [...PEOPLE, ...BLOCKERS].some(p => !p.hidden && p.state !== "lead" && Math.hypot(p.x - e.x, p.y - e.y) < 0.7);
 // walking into a doorway takes you through it, without E
 function exitWalkIn(dt) {
   if (EXIT.cool > 0 || AIRLOCK.phase || TALK.p || CUT.on || INTRO.lock || INTRO.ride || P.held || DEAL.id)
