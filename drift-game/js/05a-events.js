@@ -47,6 +47,8 @@
 //   ui        { dt }             every frame, in every mode (09 fadeUi): what stands over the picture keeps its clock here
 //   rammed    { who, r }         your shoulder charge hit a guard (15c; r: the perk's rank)
 //   shieldhit { who, bolt }      a guard's bolt hit the guard you hold up as a shield (13c; 15g takes it)
+//   padkeys   { used }           the pad's buttons, walking about, before the game takes them: a system that has them for itself sets used (09)
+//   cardhit   {}                 a table scene's hand has touched the table: what it does on it happens now (18wh)
 //   prompt    { t, cb }          nothing else is on E: a system may fill in words and what E does (13a)
 //   takedown  { who, how }       a takedown from behind starts (13b): how "choke" or "quick"; a listener may change it
 //   bodyprompt { who, n, act }   you're by a body (13m): a listener may set the prompt's words and what E does

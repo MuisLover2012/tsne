@@ -270,6 +270,9 @@ function pollPad(dt) {
   if (Math.hypot(mx, my) < 0.2) PAD.sprint = false;
   padKey("ShiftLeft", PAD.sprint);
   if (TALK.p) return talkPad(); // the buttons are for the talk
+  const own = { used: false };
+  emit("padkeys", own); // a system that has the buttons for now (a card game, 18wh)
+  if (own.used) return;
   // RT: fire, or punch with the gun away
   const rt = PAD.rt > 0.45;
   padKey("KeyJ", rt && S.armed);

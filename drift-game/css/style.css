@@ -1164,6 +1164,42 @@ body.talkside #dlgOpts.many { columns: 1; }
 #dlgOpts li.dim { opacity: 0.45; } /* a check you would fail */
 #dlgOpts.off { opacity: 0.35; } /* you look away: E is for something else */
 #dlgKeys { font: 400 11px var(--uMono); letter-spacing: 0.06em; color: var(--uDim); white-space: nowrap; }
+/* a card game (18wh-cards): what there is to know at the right of the table, your choices in a row under it */
+#cards {
+  right: max(1.5%, 14px); top: 50%; transform: translateY(-50%); width: calc(262px * var(--tS)); max-height: 96%; overflow: hidden; box-sizing: border-box; padding: 12px 14px;
+  flex-direction: column; gap: 6px; background: rgb(12 14 22 / 0.8); border: 1px solid var(--uLine); backdrop-filter: blur(6px);
+  font: 400 calc(13px * var(--tS))/1.35 var(--uSans); color: var(--uInk); text-shadow: 0 1px 3px #000; pointer-events: none;
+}
+#cards small { font: 400 calc(11px * var(--tS)) var(--uMono); color: var(--uDim); display: flex; justify-content: space-between; }
+#cards u { text-decoration: none; } #cards u b { font-size: 1.5em; font-weight: 500; color: rgb(var(--hot)); }
+#cards p { margin: -2px 0 4px; font-size: 0.85em; color: var(--uDim); }
+#cards img { width: calc(36px * var(--tS)); image-rendering: pixelated; display: block; }
+#cards img.on { outline: 2px solid var(--uOn); outline-offset: 1px; }
+#cards .cRow { display: flex; gap: 6px; align-items: center; }
+#cards .cRow > i { width: calc(36px * var(--tS)); aspect-ratio: 18 / 26; box-sizing: border-box; border: 1px dashed var(--uLine); }
+#cards .mine img { width: calc(46px * var(--tS)); }
+#cards .mine strong { font: 500 calc(15px * var(--tS))/1.2 var(--uSans); margin-left: 4px; }
+#cards .gone { opacity: 0.45; }
+#cards ul, #cards ol { list-style: none; margin: 0; padding: 0; }
+#cards ul { border-top: 1px solid var(--uLine); }
+#cards ul li { display: grid; grid-template-columns: 4.2em 1fr auto; column-gap: 6px; align-items: center; padding: 4px 0 4px 8px; border-bottom: 1px solid var(--uLine); }
+#cards ul li s { text-decoration: none; font-family: var(--uMono); }
+#cards ul li b { font-weight: 500; }
+#cards ul li em { grid-column: 2 / -1; font-style: normal; font-size: 0.88em; color: var(--uOn); }
+#cards ul li img { width: calc(26px * var(--tS)); display: inline-block; }
+#cards ul li.turn { box-shadow: inset 2px 0 0 var(--uOn); }
+#cards ul li.won, #cards ul li.won s { color: rgb(var(--hot)); }
+#cardsWhat { font-size: 0.86em; color: var(--uDim); }
+#cardsWhat b { font-weight: 500; color: var(--uInk); }
+#cardsWhat li.on, #cardsWhat li.on b { color: rgb(var(--hot)); }
+#cardsAsk { left: 0; right: calc(290px * var(--tS)); bottom: max(3%, 16px); justify-content: center; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+#cardsAsk button {
+  pointer-events: auto; cursor: pointer; padding: 0.55em 1em; border: 1px solid var(--uLine); background: rgb(12 14 22 / 0.82); color: var(--uInk);
+  font: 400 calc(15px * var(--tS)) var(--uSans);
+}
+#cardsAsk button b { font: 400 0.8em var(--uMono); color: var(--uDim); margin-right: 0.6em; }
+#cardsAsk button.on, #cardsAsk button:hover { color: rgb(var(--hot)); border-color: var(--uOn); box-shadow: inset 0 -2px 0 var(--uOn); }
+body.carding :is(#stealth, #hud, #ammo, #cr) { visibility: hidden; }
 /* the ledger card of a trade (18wc-trade): at the right while you buy, sell or haggle: the thing picked out turning, what it does, the
    price (the first one struck through once haggled), the keeper's patience and your cells */
 #trade {

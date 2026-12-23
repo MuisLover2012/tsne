@@ -248,9 +248,9 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
     },
     // and in the back: Kesh across from you, Imre at your right, Vash at your left
     AT_B = {
-      ks: [16.06, 6.7, "E", "sit+table"],
-      im: [16.3, 6.36, "S", "cross"],
-      vs: [14.75, 7.0, "E", "cross"], // (by the door)
+      ks: [15.95, 6.7, "E", "sit+table"],
+      im: [16.3, 6.35, "S", "sit+table"],
+      vs: [16.3, 7.05, "N", "sit+table"],
     };
   const castAt = (at, ids, chat) => ids.map(id => cast(id, ...at[id], chat)).join("\n");
 
@@ -506,34 +506,6 @@ ${cast("im", 10.26, 7.1, "E", "cross")}`;
     },
     item = (id, name, at, face = "S", hidden = false) =>
       `cast ${id} = item ${name} at ${AT[at] || at} face ${face}${hidden ? " hidden" : ""}`;
-  // the table in the middle of a hand: both cards down, a card under his wrist, his hands where they rest
-  const laid = stake => `${who}
-${item("deck", "deck", "deck")}
-${item("mine", "cardback", "mine")}
-${item("his", "cardback", "his")}
-${item("under", "cardcrown", "under", "E")}
-${item("pot", "stake" + stake, "yours")}
-${item("kpot", "stake" + stake, "his4")}
-0     ks feel calm .7
-0     ks touch L ${AT.handL} flat over .01
-0     ks touch R ${AT.handR} flat over .01`;
-  // his palm over a stake lying at from, drawing it to to from t on
-  const drag = (t, id, from, to) => `${t}   ks touch R ${from} 0.37 flat over .4
-${(t + 0.45).toFixed(2)}   ${id} slide to ${to} 0.344 over .7
-${(t + 0.45).toFixed(2)}   ks touch R ${to} 0.37 flat over .7
-${(t + 1.25).toFixed(2)}   ks touch R ${AT.handR} flat over .4`;
-  const gather = (t, cards) => `${cards.map(c => `${t}   ${c} slide to ${AT.top} over .5`).join("\n")}
-${t}   sfx rustle vol .5
-${t + 0.5}   ${cards.join(" hide\n" + (t + 0.5) + "   ")} hide`;
-  // ...and his stake comes over to yours, to be taken
-  const paid = (t, stake) => `${t}   ks lean in .4 over .4
-${drag(t, "kpot", "10.69 7.093", "10.69 7.047")}
-${t + 1.6}   pot hide
-${t + 1.6}   kpot hide
-${t + 1.6}   six show
-${t + 1.6}   ks lean straight over .5
-${t + 1.9}   gate take-six
-${t + 1.91}  six hide`;
   const addHand = (name, title, body) =>
     addLifeScene(
       rot(`
@@ -541,238 +513,6 @@ scene ${name} "${title}"
 ${body}
 `),
     );
-
-  // the deal: your stake goes in, he puts the same on it, the shuffle, the cards, a card edge under his wrist
-  const SAY = {
-    2: "Two of yours, two of mine. High card takes it.",
-    4: "Four and four. Now it's a game.",
-    6: "All of it. Yours against mine.",
-  };
-  for (const [name, n, stake] of [
-    ["deal2", 2, 2],
-    ["deal4", 4, 4],
-    ["dealall", 6, 6],
-  ])
-    addHand(
-      name,
-      "Kesh deals",
-      `${who}
-${item("deck", "deck", "deck")}
-${item("half", "halfdeck", "top", "S", true)}
-${item("mine", "cardback", "top", "S", true)}
-${item("his", "cardback", "top", "S", true)}
-${item("under", "cardcrown", "under", "E", true)}
-${item("pot", "stake" + stake, "yours", "S", true)}
-${item("kpot", "stake" + stake, "10.65 7.19 0.344", "S", true)}
-0     ks feel calm .7
-0.1   ks look at you over .4
-0.3   ks touch R ${AT.pot} flat over .5
-1.05  ks release R over .4
-1.2   gate give-pot
-1.21  pot show
-1.3   ks look at pot over .3
-1.35  ks touch R 10.65 7.19 0.37 over .3
-1.7   kpot show
-1.7   ks lean in .3 over .4
-${drag(1.75, "kpot", "10.65 7.19", "10.69 7.093")}
-2.1   say ks "${SAY[n]}" for 3
-3.1   sfx tink
-3.1   ks lean straight over .5
-3.3   ks look at deck over .3
-3.40  ks touch R deck top flat over .4
-3.40  ks touch L 10.64 7.19 0.36 flat over .4
-3.90  half show
-3.90  half slide to 10.66 7.165 0.344 over .2
-3.90  ks touch L 10.66 7.16 0.36 flat over .2
-4.20  half slide to 10.71 7.165 0.36 over .18
-4.20  ks touch L 10.665 7.16 0.385 flat over .18
-4.24  sfx tink vol .3
-4.50  half slide to 10.66 7.165 0.344 over .2
-4.50  ks touch L 10.66 7.16 0.36 flat over .2
-4.80  half slide to 10.71 7.165 0.36 over .18
-4.80  ks touch L 10.665 7.16 0.385 flat over .18
-4.84  sfx tink vol .3
-5.20  ks release L over .4
-5.30  ks look at deck over .3
-5.40  half hide
-5.60  ks touch R ${AT.top} flat over .25
-5.85  mine show
-5.85  mine slide to ${AT.mine} over .45
-5.85  sfx rustle vol .5
-5.85  ks touch R 10.63 7.1 0.4 over .2
-5.90  ks look at mine over .3
-6.35  ks touch R ${AT.top} flat over .25
-6.65  his show
-6.65  his slide to ${AT.his} over .35
-6.65  sfx rustle vol .5
-6.65  ks touch R 10.66 7.13 0.4 over .2
-7.00  ks touch R ${AT.handR} flat over .35
-7.10  ks look at you over .4
-7.20  under show
-7.20  ks touch L 10.555 7.165 0.346 flat over .45
-8.20  ks touch L ${AT.handL} flat over .35
-8.80  say ks "Your card, runner." for 1.6
-10.00 ks look free over .5
-10.60 emit bcturn
-10.80 wait 0.1
-`,
-    );
-
-  // your move: he waits, watching the table, and every few seconds looks off across the room for two and a half (the deck is yours then)
-  const turnScene = (name, stake, more = "") =>
-    addHand(
-      name,
-      "Your move",
-      `${laid(stake)}
-0.1   ks look at you over .5
-1.6   ks look at mine over .4
-2.8   ks look at you over .4
-3.6   ks look at 10.6 7.9 0.95 over .5
-3.6   ks lean back .8 over .6
-3.7   ks lean right .5 over .6
-6.6   ks lean straight over .5
-6.7   ks look at you over .4
-7.4   ks look free over .3
-3.0   im look at mine over .5
-5.5   vs look at you over .6
-${more}
-7.8   wait 0.1
-`,
-    );
-  turnScene("bcturn2", 2);
-  turnScene("bcturn4", 4);
-  turnScene("bcturnall", 6);
-  const WATCH = [3.95, 6.55]; // (when he is looking away, on the scene's clock)
-  LIFE_CARDS.looksAway = L => L.t > WATCH[0] && L.t < WATCH[1];
-
-  // you win: your crown, his two bars. He pushes his stake to yours and you take it all
-  for (const [name, stake] of [
-    ["bcwin2", 2],
-    ["bcwin4", 4],
-    ["bcwinall", 6],
-  ])
-    addHand(
-      name,
-      "Your crown",
-      `${laid(stake)}
-${item("minef", "cardcrown", "mine", "S", true)}
-${item("hisf", "cardash", "his", "S", true)}
-${item("six", "stake6", "yours", "S", true)}
-0     mine hide
-0     ks look at mine over .3
-0.3   minef show
-0.3   sfx tink vol .4
-0.8   ks touch R his top flat over .5
-1.4   his hide
-1.4   hisf show
-1.4   sfx rustle vol .6
-1.4   ks touch R 10.62 7.15 0.39 over .2
-1.7   ks touch R ${AT.handR} flat over .4
-1.8   ks feel sad .5 over .4
-2.0   ks look at you over .4
-2.1   say ks "Crown. ...Beginner's." for 2.4
-2.4   im react laugh
-2.6   vs look at mine over .5
-${paid(2.8, stake)}
-5.3   ks feel calm .7 over .6
-${gather(5.6, ["minef", "hisf", "under"])}
-6.2   ks release both over .5
-6.2   ks look free over .4
-6.6   wait 0.1
-`,
-    );
-  // you turn yours: two bars. He turns his: the crown. His stake and yours go into his coat
-  for (const [name, stake] of [
-    ["bclose2", 2],
-    ["bclose4", 4],
-    ["bcloseall", 6],
-  ])
-    addHand(
-      name,
-      "Ash-two",
-      `${laid(stake)}
-${item("minef", "cardash", "mine", "S", true)}
-${item("hisf", "cardcrown", "his", "S", true)}
-${item("six", "stake6", "pot", "S", true)}
-${stake === 6 ? item("one", "cells1", "10.62 7.03 0.344", "S", true) : ""}
-0     mine hide
-0     ks look at mine over .3
-0.6   minef show
-0.6   sfx tink vol .4
-1.1   ks react nod
-1.2   ks touch R his top flat over .5
-1.8   his hide
-1.8   hisf show
-1.8   sfx rustle vol .6
-1.8   ks touch R 10.62 7.15 0.39 over .2
-2.1   ks touch R ${AT.handR} flat over .4
-2.2   ks feel pleased .8 over .4
-2.3   ks look at you over .4
-2.4   say ks "My crown. The deck likes me." for 2.6
-4.6   ks lean in .5 over .4
-5.0   pot hide
-5.0   kpot hide
-5.0   six show
-${drag(5, "six", "10.69 7.078", "10.63 7.2")}
-6.6   ks hold six cloak over .6
-6.6   ks lean straight over .6
-6.6   sfx tink
-${gather(7.4, ["minef", "hisf", "under"])}
-${
-  stake === 6
-    ? `8.0   ks look at you over .4
-8.2   say ks "Keep one. For the lift." for 2
-8.4   one show
-8.4   ks touch R 10.62 7.03 0.37 flat over .5
-9.2   ks release R over .4
-9.6   gate take-one
-9.61  one hide
-`
-    : ""
-}9.8   ks feel calm .7 over .6
-9.9   ks release both over .5
-9.9   ks look free over .4
-10.6  wait 0.1
-`,
-    );
-
-  // you lift his wrist and take what is under it for your own: he cannot say a word without saying why it was there
-  addHand(
-    "bcown",
-    "Under the wrist",
-    `${laid(6)}
-${item("minef", "cardcrown", "mine", "S", true)}
-${item("hisf", "cardash", "his", "S", true)}
-${item("six", "stake6", "yours", "S", true)}
-0     ks touch L 10.505 7.175 0.415 flat over .33
-0     ks feel afraid .7 over .2
-0     ks react flinch
-0.1   ks look at under over .25
-0.4   under slide to ${AT.mine} 0.4 over .5
-0.95  under hide
-0.95  mine hide
-0.95  minef show
-0.95  sfx rustle vol .7
-1.2   ks touch L ${AT.handL} flat over .6
-1.3   ks look at you over .4
-2.4   ks feel tense .9 over .4
-2.6   vs look at ks over .5
-3.0   im look at ks over .5
-3.2   gate face
-3.3   ks touch R his top flat over .5
-3.9   his hide
-3.9   hisf show
-3.9   sfx rustle vol .6
-4.1   ks touch R ${AT.handR} flat over .4
-4.4   say ks "...Good game." for 2
-${paid(4.8, 6)}
-7.4   ks feel calm .7 over .7
-${gather(7.6, ["minef", "hisf"])}
-8.2   ks release both over .5
-8.2   ks look free over .4
-8.8   wait 0.1
-`,
-  );
 
   // the gun. He brings it up over the table and waits for you; when the man is in the door (gate man) he lets it down
   addHand(
@@ -846,8 +586,6 @@ cast deck = item deck at 16.235 6.81 0.344 face W
     ...Object.keys(KEEPAT).flatMap(s => [story("cup_" + s), story("pour_" + s), story("cupat_" + s)]),
     ...Object.keys(IMRE).flatMap(s => [story("imre_" + s), story("walk_" + s)]),
     story("walk_table"),
-    ...["deal2", "deal4", "dealall", "bcwin2", "bcwin4", "bcwinall", "bclose2", "bclose4", "bcloseall"].map(story),
-    ...["bcown", "bcgun", "bcout", "bcend"].map(story),
-    ...["bcturn2", "bcturn4", "bcturnall"].map(id => ({ ...story(id), loop: true })),
+    ...["bcgun", "bcout", "bcend"].map(story),
   ]);
 })();

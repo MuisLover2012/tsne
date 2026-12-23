@@ -569,6 +569,22 @@ Object.assign(PROP_M, {
     },
     64,
   ),
+  // a card table for four: the bar's round table made wide (1.2 m), a dark felt let into its top, and before each place a low steel
+  // rail the player's own cards lean in (js/18wh-cards.js)
+  tableCard: model(
+    35,
+    35,
+    22,
+    k => {
+      k.cyl(17.5, 17.5, 4, 0, 1, 15);
+      k.cyl(17.5, 17.5, 1.8, 2, 19, 13);
+      k.cyl(17.5, 17.5, 17.4, 20, 20, 15);
+      k.cyl(17.5, 17.5, 17.4, 21, 21, 2);
+      k.cyl(17.5, 17.5, 15.4, 21, 21, 7);
+      k.ring(17.5, 17.5, 16.6, 17.6, 20, 21, 13);
+    },
+    64,
+  ),
   // a bar chair: wooden round seat at 0.45 m, four legs, a curved low back of three slats
   chairB: model(
     13,
