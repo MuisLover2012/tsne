@@ -48,6 +48,10 @@
       ["trolley", 5.5, 5.2, 0.2],
       ["hangGoods", 3.55, 3.85, S, 0.3],
       ["scrapHeap", 2.2, 5.4, 0.4],
+      // what Hesk sells (content/trade.js): her counter across the aisle below her, the sealant on it, a bin of rattle tins beside it
+      ["counterShop", 4.1, 2.4, S],
+      ["sealRow", 4.35, 2.42, S, 0.47],
+      ["rattleBin", 3.3, 2.45, S],
       ["ventRound", 1.03, 4.6, 0, 0.9],
       ["pendant", 4.1, 2.1, 0],
       ["pendant", 3.6, 3.8, 0],
@@ -57,12 +61,15 @@
       { x: 3.6, y: 3.8, r: 2.8, i: 1.4, z: 1.0, c: TEAL, hang: true, fl: "buzz" }, // over the aisle
       { x: 6.2, y: 3.5, r: 2.0, i: 1.0, z: 0.7, c: [255, 190, 130], cone: false }, // inside the cage, a small warm lamp
     ],
+    // the wire cage of counted tins (js/18wg-hands.js)
+    chests: [{ x: 6.2, y: 4.0, n: "Wire cage", items: { cells: 18, stim: 1, pick2: 1 }, lock: { tier: 2 } }],
     reads: [
       {
         x: 1.9,
         y: 1.7,
         ask: "Read the board",
-        note: "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask.",
+        note: "Today: rattle tins, 3. Sealant, 5. Tins: not for you. Water: none till second bell. Filters: don't ask.",
+        learn: ["Hesk", { rattle: 3, seal: 5 }], // her prices, to hold other keepers to (js/18we-sway.js)
       },
     ],
     fx: [{ k: "drip", x: 1.4, y: 2.9, z: 0.8, every: [1.1, 2.2] }], // the tank's leak, into its puddle

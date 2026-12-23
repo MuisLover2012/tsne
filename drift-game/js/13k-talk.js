@@ -220,14 +220,18 @@ function showTalk(node) {
   const p = TALK.p;
   if (!node || !p || p.dead || p.enemy) return endTalk();
   const n = talkNode(p, node);
+  if (TALK.p !== p) return; // what was said ended the talk (they snapped and came at you, 18wd)
   Object.assign(TALK, { node, opts: n.opts, sel: 0, shown: false });
   talkSay(p, n.text);
   emit("talkline", { who: p, part: n.part || node, at: TALK.say.t0 });
   put(
     "dlgOpts",
-    n.opts.map((o, i) => `<li data-i="${i}"${o.dim ? ' class="dim"' : ""}><b>${i + 1}</b> ${o[0]}</li>`).join(""),
+    n.opts
+      .map((o, i) => `<li data-i="${i}"${o.dim ? ' class="dim"' : ""}><b>${i + 1}</b> ${o[0]}${readBarHtml(o[2])}</li>`)
+      .join(""),
     1,
   );
+  put("dlgRead", mindTells(p)); // their tells, as well as you read them (18wd)
   $("dlgOpts").classList.toggle("many", n.opts.length > 5); // a shop's long list stands in two rows (css)
   $("dlgOpts").style.visibility = "hidden"; // the answers wait until the line has been said
   $("dlgKeys").style.cssText = TALK.learn > 0 ? "visibility: hidden" : "display: none";
@@ -261,7 +265,7 @@ function talkSay(p, line) {
 // your words, then as much of theirs as has been said; when it is out, the answers
 function talkType() {
   const s = TALK.say;
-  if (!s) return;
+  if (!s || !TALK.p) return;
   const wait = TIME < s.t0 || handing(); // your own words first, or your hands (13x: with nothing said there is nothing to read)
   $("dlgSaid").style.visibility = wait && !s.you ? "hidden" : "";
   if (wait) return void (put("dlgName", "You"), put("dlgText", s.you));
@@ -357,7 +361,7 @@ function talkStep(dt) {
   if (p.dead || p.enemy || (HOSTILE && !TALK.hot) || (p.state !== TALK.from && TALK_ENDS.includes(p.state))) return endTalk();
   if (TALK.shown && talkOver() && TIME > s.t1 + TALK.stay[0] + TALK.stay[1] * s.text.length) return endTalk();
   if (p.state === "confront" || p.ask) return;
-  if (d > TALK.reach || (d > TALK.reach / 2 && !los(p.x, p.y, P.x, P.y))) talkLeave();
+  if (d > TALK.reach || (d > TALK.reach / 2 && !(p.chatDef && p.chatDef.through) && !los(p.x, p.y, P.x, P.y))) talkLeave(); // (through: said through a shut door)
 }
 on("youhurt", () => TALK.p && endTalk());
 // while you talk the view leans in on them, a little, as far as you look their way (how much of cam's zoom: 13-walkview)

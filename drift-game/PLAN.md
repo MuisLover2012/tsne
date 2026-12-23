@@ -101,9 +101,15 @@ Each layer only uses the ones below it.
       can read in the dark, a light of its own for each place, a galaxy band in space; a title, settings, Continue and checkpoints; who
       shot you, a down screen, reload on an empty trigger; bodies that crumple and flinch where they are hit (`js/13r-falls.js`); the
       ambush ends in a choice (`js/18zb-hold.js`).
-- [x] **The ending is yours to fly (22 Dec 2026).** From Oru's lamp you carry the package to their launch, strap it down and fly it home:
-      their lamps going out, the wrecks, a patrol's searchlight, the burn, the Concord's dock (`js/18zf-launch.js`). Next: what follows each
-      ending on the Concord.
+- [x] **Their ship is a place (22 Dec 2026).** A nave with galleries and a reactor drum; the man, the package and the hangar in any order, each by
+      talk, stealth or force, remembered in `AMBU.deeds`; it breaks apart as you go (`js/18zb-hold.js`, `js/18zg-breaking.js`), and the hangar
+      breaks off with you in it (`js/18zh-adrift.js`). Since: a camp and a street on its floor, two dozen people who pack and carry, and run when she
+      breaks; a blow for each step (`js/18zga-blows.js`), flames as tongues (`js/05ce-flames.js`). Next: more to do for the people in the hall.
+- [x] **The first story ends adrift (22 Dec 2026).** Their hangar breaks loose with you in it, you choose what you hold on to, and you wake among
+      dead hulls with Wen behind the one door that shuts (`js/18zh-adrift.js`, `js/18zi-stranded.js`). It took the place of the flight home.
+      Next: a way across to the nearest hull (its light and rope are there, and the quest points at them).
+- [ ] **Nobody comes here.** The wrecks round you as places: a way over to the nearest one, air and lamps as what you live on, who else is out
+      there, and what follows from Wen's trust and from whom or what you kept. The quest is open and has one step so far.
 
 ## Rules that keep it manageable
 - Core play never calls a system directly: it emits an event.
@@ -123,12 +129,14 @@ Each layer only uses the ones below it.
   Floor wear redone (`js/04j-ground.js`): one soft dirt field per floor instead of black blots and black walk-line shoulders.
 - [x] **The ambush (after the intro).** Board the runner with the man, fly for the Concord, a fight you lose, the blast that throws
   everyone apart (he's taken), all in first person with life scenes (no cutscenes), then clear your boarded runner, cross their open deck and fight aboard their ship (`18z-ambush`,
-  `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). Next: a goal aboard their ship (sem).
+  `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). The boarding seen from your own bridge: he is blown down the hold, you watch them take him from the rail, then they search the ship toward you (`18zd-taken`). Next: a goal aboard their ship (sem).
 - [x] **Space fights you can fly and win a bit (sem).** The ambush flight starts in the chase view with a 50 hull (`shipMax()`, a fight's own
   `hull`, `dmgMul`, `mercy`), smoother chase camera, mouse and gun kick; the spacewalk fight telegraphs longer, has fewer shooters at once,
   gentler bolts, a steadier aim and drift that bleeds off. Numbers measured with `tools/spacefight.js`, clips with `tools/spaceclip.js`.
 - [x] **Runner Seven, narrow like a real ship.** Fittings at a person's size (`propScale`), 1-cell passages and a 2-cell cabin with
   recesses, padded walls curving into the ceiling (`hullPad`), a snug cockpit; the opening scenes and the ambush re-blocked to fit.
+- [x] **Runner Seven, one ship inside and out (sem).** Her inside is her outside's hull, cell for cell: drive room, lock and yellow hatch, the
+  hold you live in, a stair, and the bridge up in the glass bubble with a look down the whole ship (`RUNNER_GEO`, `13wd-runnerkit`).
 - [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
   - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn
@@ -152,9 +160,11 @@ Each layer only uses the ones below it.
       `18tb-bodies`, `ambush-blast`)
     - [ ] The fight as a bullet hell, hard by how you move and not by numbers (thread "Build space flight and combat")
     - [x] The crossing over their open deck: in their suit among their crew, then through a battle (`18ze`, `17y`, `17z`, `13y`)
+    - [x] Two walls across their open deck, four ways through each, and what you did there kept (`18zea-walls`, `content/walls.js`)
     - [ ] The sidearm and the side jobs acted out in the world
-    - [ ] The hold and the ending flown by you
+    - [x] The boarding seen from your own bridge, her inside the same ship as her outside, two walls over their deck, their ship in three goals, and every ending adrift
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
+  - [x] Round 8: trade in the shops: buy, sell and haggle with each keeper (fair offer, lowball, a flaw with Nerve; patience and mood), a ledger card, loans the debt collector knows (`18wc-trade`, `content/trade.js`)
   - [x] Round 6: the Well's shops. Five doors stand open and lead into rooms of their own (pawn shop, clinic, loan sharks, debt collector,
     the general store's stock room; `content/levels/shop-*.js`), each with its light, goods and a person; coming out puts you outside the same
     door (`arrives`); other unit doors stay shut. No vaulting up a rail onto a higher floor (smoke checks it).
@@ -212,3 +222,6 @@ Each layer only uses the ones below it.
   nostrils was tried and taken out: the nose is a small plain bump.
 - [x] **Heads sculpted in finer voxels.** A rounded skull, a shaped jaw, cheekbones, ears and set-back eyes, a head shape per person
   (`headCut`), eleven kinds of hair and the beards with volume, and soft shading so a round face shades round (`js/03c-heads.js`).
+- [x] **The station, grand and whole (sem).** Far walls, floors and rails keep their lines at any distance (`farTexel`, `thinQuad`); every door shows
+  where it leads: the bar's stair, shop frames and signs, the hall seen from inside the shops (`content/views/`, `04q-hall`); the Well is
+  twice as tall, with a stopped fan, homes, bridges and a crane over the plaza (`high`, `13wb-hallkit`), and freight among the clutter.

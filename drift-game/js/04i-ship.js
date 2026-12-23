@@ -219,7 +219,57 @@ const lowBulk = m64(58, 10, 30, k => {
   for (const x of [2, 55]) k.box(x, x + 1, 0, 9, 0, 27, 15); // the end posts
 });
 
+// a low locker that fills the hull's shoulder beside the helm, under the glass: 2.2 m long, sill high (0.36 cell), a pale worn cap to lean on.
+// `kind`: "drawers" (three flat drawers, straps, a rail), "breaker" (an open panel of breakers and lamps) or "med" (a red lid with a pale bar)
+function sillModel(kind) {
+  return m64(64, 29, 23, k => {
+    k.box(0, 63, 0, 27, 0, 20, 14);
+    k.box(0, 63, 0, 28, 21, 22, 13); // the cap
+    for (let x = 0; x < 64; x += 5) k.paint(x, x + 1, 27, 28, 22, 22, 12); // worn bright by elbows
+    k.box(0, 63, 0, 26, 0, 1, 15);
+    for (const x of [0, 62]) k.box(x, x + 1, 28, 28, 0, 20, 15);
+    if (kind === "drawers")
+      for (const x of [3, 23, 43]) {
+        k.box(x, x + 17, 28, 28, 4, 17, 15);
+        k.box(x + 1, x + 16, 28, 28, 5, 16, x === 23 ? 7 : 14);
+        k.box(x + 6, x + 11, 28, 28, 13, 13, 0);
+        k.box(x + 2, x + 3, 28, 28, 14, 15, 4);
+      }
+    if (kind === "breaker") {
+      k.box(3, 60, 28, 28, 3, 18, 15);
+      k.box(5, 58, 27, 28, 4, 17, 0);
+      for (let x = 7; x < 56; x += 4)
+        for (const z of [6, 12]) {
+          k.box(x, x + 1, 27, 28, z, z + 3, (x * 3 + z) % 11 < 2 ? 3 : 13);
+          k.box(x, x, 28, 28, z - 1, z - 1, (x * 7 + z) % 13 < 3 ? 18 : 22);
+        }
+      k.box(10, 24, 28, 28, 17, 18, 4);
+    }
+    if (kind === "med") {
+      k.bev(5, 40, 26, 28, 4, 18, 2, 1);
+      k.box(19, 26, 28, 28, 9, 13, 12);
+      k.box(11, 34, 28, 28, 17, 17, 13);
+      k.box(46, 58, 28, 28, 5, 16, 15);
+      for (let z = 6; z < 16; z += 3) k.box(47, 57, 28, 28, z, z, 0);
+    }
+  });
+}
+
+// a narrow steel locker with a louvre, 1.4 m: it stands under the bridge
+const shipLocker = m64(26, 18, 42, k => {
+  k.box(0, 25, 0, 16, 0, 41, 14);
+  k.box(1, 24, 17, 17, 2, 40, 13);
+  for (const z of [32, 34, 36]) k.box(5, 20, 17, 17, z, z, 0);
+  k.box(20, 21, 17, 17, 18, 23, 0);
+  k.box(4, 12, 17, 17, 25, 28, 4);
+  k.paint(1, 24, 17, 17, 2, 7, 15);
+});
+
 Object.assign(PROP_M, {
+  sillLocker: sillModel("drawers"),
+  sillBreaker: sillModel("breaker"),
+  sillMed: sillModel("med"),
+  shipLocker,
   lowBulk,
   hullPad,
   cargoRack: cargoRackModel(41),
@@ -236,4 +286,5 @@ Object.assign(PROP_M, {
 });
 for (const m of ["hullPad", "shipPlant", "deskScreens", "holoPlant", "floorClutter", "pipeRiser"])
   Object.assign(PROP_M[m], { thru: true, noShadow: true });
-for (const m of ["cargoRack", "cargoRackB", "shipBunk", "shipCabinet", "machineYel", "machineTank"]) PROP_M[m].noVault = true;
+for (const m of ["cargoRack", "cargoRackB", "shipBunk", "shipCabinet", "shipLocker", "machineYel", "machineTank"])
+  PROP_M[m].noVault = true;

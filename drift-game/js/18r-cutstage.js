@@ -115,6 +115,18 @@ const STAGE_ITEMS = {
     },
     64,
   ),
+  // what someone carries off when there is no time: a blanket rolled round it all, tied twice
+  bundle: model(
+    18,
+    10,
+    10,
+    k => {
+      k.cylX(4.5, 4.5, 4.4, 0, 17, 2);
+      for (const x of [4, 13]) k.cylX(4.5, 4.5, 4.8, x, x + 1, 15);
+      k.box(1, 3, 3, 6, 8, 9, 13);
+    },
+    64,
+  ),
   // a pawned parcel in grey wrap with a paper tag tied to its cord (the pawn shop's boy shelves them): 0.3 x 0.2 x 0.17 m
   parcel: model(
     9,
@@ -377,8 +389,9 @@ function stageCue(sc, c) {
     if (!MAP[y] || MAP[y][x] !== "D") bad("breach needs a door's cell: breach X Y");
     const o = optsOf(w.slice(3), bad),
       d = o.for ?? 5,
-      ew = !solid(x - 1, y) && !solid(x + 1, y),
-      from = o.from ? dirOf(sc, o.from, { x: 0, y: 0 }, t0, bad) : ew ? PI : -PI / 2,
+      way = o.from ? dirOf(sc, o.from, { x: 0, y: 0 }, t0, bad) : null,
+      ew = way === null ? !solid(x - 1, y) && !solid(x + 1, y) : Math.abs(Math.cos(way)) > 0.5, // (which way its passage runs)
+      from = way ?? (ew ? PI : -PI / 2),
       out = ew ? [Math.cos(from) < 0 ? 1 : -1, 0] : [0, Math.sin(from) < 0 ? 1 : -1];
     st.breaches.push({ t0, t1: t0 + d, x, y, ew, out });
     st.doors.push({ t0: 0, d: 0, key: y * MW + x, to: 0 }, { t0: t0 + d, d: 0.3, key: y * MW + x, to: 1 });
@@ -724,7 +737,7 @@ function stageLamps(sc, t) {
           cone: L.z === undefined ? undefined : false,
         });
     }
-  return out;
+  return sc.dark ? out.filter(l => l.x < sc.dark[0] || l.x > sc.dark[1]) : out; // (dark: someone has cut the power between these two x)
 }
 // a tube knocked loose: it coughs on for a second, then burns with a dip now and then
 const tubeStutter = (u, seed) => (luck(Math.floor(u * 15), seed) < (u < 1.3 ? 0.4 : 0.05) ? 0.2 : 1);

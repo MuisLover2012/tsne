@@ -400,7 +400,6 @@ function laneDraw() {
     far = Math.hypot(c[0] - EC.x, c[1] - EC.y, c[2] - EC.z);
   if (H && far < LANE.gone && inView(c, H.len * 0.6))
     drawModel(LANE.M, c, holdBasis(), { dark: LANE.look.dark + far / LANE.gone, time: TIME });
-  emit("lanedraw", { halos }); // whatever else a story has out here (18zf)
   // the buoys, every `step` along the lane: lit ones, then dead ones, then none
   const N = D.burn,
     Y = D.buoys,

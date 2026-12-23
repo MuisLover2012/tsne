@@ -4,7 +4,7 @@
 //   lamps waking rib after rib over your ship (content/levels/berth-four.js). In the hall he walks and talks as a life scene
 //   (board-berth, content/life/ambush.js) that goes on as you do
 // 2 you open her side hatch and step in, he steps in after you
-// 3 the hatch slides shut behind you both. In a breath of dark this lock becomes the one inside her (level runner-launch)
+// 3 the hatch slides shut behind you both. In a breath of dark this lock becomes the one inside her (level runner-launch), the same way round
 // 4 the dark lifts, and the ambush goes on from there (18z ambushStart)
 // You can walk and look all the way. Words, places and numbers: AMBUSH_DATA.dock. index.html#ambush=berth starts at the hall's door.
 const BOARDING = {
@@ -112,12 +112,8 @@ function boardShut() {
   if (t < D.dark[0] + D.dark[1] + D.dark[2]) return;
   const { x, y, a } = P,
     [lx, ly] = D.lock;
-  ambushStart();
-  Object.assign(P, {
-    x: clamp(lx + y - hy, lx + 0.4, lx + 1.6),
-    y: clamp(ly - (x - hx - 0.5), ly - 0.2, ly + 0.2),
-    a: a - Math.PI / 2,
-  });
+  ambushStart(); // (the lock inside her lies as it does outside: you stand where you stood, turned as you were)
+  Object.assign(P, { x: clamp(lx + x - hx, lx + 0.3, lx + 0.7), y: clamp(ly + y - hy, ly + 1.2, ly + 2.3), a });
   sfx("hiss", 0.8);
   boardIs(4);
 }

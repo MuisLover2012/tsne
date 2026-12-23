@@ -252,6 +252,7 @@ const SUIT_TABS = [
         row("Chest armour", armorNow().n + (armorNow().dur ? " · " + Math.ceil(S.ap) + " / " + armorNow().dur : "")) +
         row("Damage taken", pct(stat("dmgTaken", 1)) + " after armour") +
         row("Power cells", String(S.cr)) +
+        row("Standing", crimeStanding()) + // how wanted you are, by faction (18wf)
         row("Ammo", S.mag + " + " + S.res) +
         row("Skill points", SK.free ? "no limit" : skillPtsFree() + " free") +
         `</table><div class="chArm">` +

@@ -83,6 +83,8 @@ function addPerson(d, s0) {
   PEOPLE.push(p);
   return p;
 }
+// what someone says in trouble: their own words for it (`says` in the level's `people`), or the market's
+const lineOf = (p, key, line) => (p.says && p.says[key]) || line;
 const personById = id => PEOPLE.find(p => p.id === id);
 // every frame: what each person does, by state
 function peopleTick(dt) {
@@ -141,7 +143,7 @@ function peopleTick(dt) {
       // the warden checks out trouble, gun drawn
       p.act = "aim";
       if (steer(p, p.goTo[0], p.goTo[1], PPL.walk * 1.6, dt)) turnTo(p, p.fa + Math.sin(TIME * 1.5 + p.sd) * dt, 2, dt);
-      if (p.quiet > 12) settle(p, "All clear. Back to it.");
+      if (p.quiet > 12) settle(p, lineOf(p, "clear", "All clear. Back to it."));
     } else if (p.state === "confront") {
       // the warden walks up to you to settle the robbery; run off and she treats you as hostile
       p.act = "walk";
@@ -254,9 +256,9 @@ function watchAim(p, dt) {
   else if (p.role === "guard") {
     if (!p.warned) {
       p.warned = true;
-      bark(p, "Lower your weapon. Now.", 1);
+      bark(p, lineOf(p, "gun", "Lower your weapon. Now."), 1);
     }
-    if (p.aimedT > PPL.warnT) turnHostile(p, "You were warned.");
+    if (p.aimedT > PPL.warnT) turnHostile(p, lineOf(p, "warned", "You were warned."));
   }
 }
 // something happened at (x, y) (to victim, if anyone): tell everyone who saw or heard it, and let them react.
@@ -278,6 +280,7 @@ function witness(o, kind, x, y, victim) {
   o.disp = Math.max(0, o.disp - sev * 6 * (1 + bond * 2));
   o.fear = Math.min(1, o.fear + sev * 0.15 * (1 + bond));
   o.quiet = 0;
+  emit("witness", { who: o, kind, sev: sev * (1 + bond), x, y, victim }); // their mind takes it in too (18wd)
   react(o, kind, sev, x, y, victim, bond);
 }
 // a body in plain view (a guard's or one of their own) that this person hasn't seen yet
@@ -293,6 +296,7 @@ function spotBodies(p) {
 // how each kind of person reacts
 function react(o, kind, sev, x, y, victim, bond) {
   if (hotheadReact(o, kind, sev, victim, bond)) return; // a hothead comes at you instead (13o)
+  if (o.role !== "guard" && mindSnap(o)) return; // who they are decides first: some come at you, some run (18wd)
   const near = Math.hypot(P.x - o.x, P.y - o.y) < 7;
   if (o.role === "citizen") {
     if (o.state !== "flee" && o.state !== "cower")
@@ -317,12 +321,24 @@ function react(o, kind, sev, x, y, victim, bond) {
       bark(o, kind === "kill" ? "Oh, no. No no no." : "Get down!", 1);
     }
   } else if (o.role === "guard") {
-    if (sev >= 3) turnHostile(o, victim && bond > 0.5 ? "You'll pay for " + victim.name + "!" : "That's it. You're done!");
+    if (sev >= 3)
+      turnHostile(
+        o,
+        lineOf(o, "fight", victim && bond > 0.5 ? "You'll pay for " + victim.name + "!" : "That's it. You're done!"),
+      );
     else if (o.state === "calm" || o.state === "alarmed") {
       o.state = "alarmed";
       o.goTo = [x, y];
       o.path = null;
-      bark(o, kind === "shot" ? "Who's firing in my market?" : kind === "body" ? "A body. Who did this?" : "What's going on?", 1);
+      bark(
+        o,
+        lineOf(
+          o,
+          kind,
+          kind === "shot" ? "Who's firing in my market?" : kind === "body" ? "A body. Who did this?" : "What's going on?",
+        ),
+        1,
+      );
     }
   }
 }
@@ -373,7 +389,7 @@ function hurtPerson(p, dmg, dx, dy) {
   sfx("hitb");
   if (brawling(p)) return peopleEvent("brawl", p.x, p.y, p); // a fistfight it started: it fights on (13o)
   peopleEvent("hurt", p.x, p.y, p);
-  if (p.role === "guard") turnHostile(p, "Big mistake.");
+  if (p.role === "guard") turnHostile(p, lineOf(p, "hurt", "Big mistake."));
   else if (p.role === "vendor") surrender(p);
   else {
     flee(p, "Aaah! Help!");
@@ -437,6 +453,7 @@ function robTill(p) {
   toast("+" + PPL.till + " power cells, +12 charge packs", 1.6);
   bark(p, "Take it... take it and go.", 1);
   peopleEvent("rob", p.x, p.y, p);
+  emit("rob", { who: p, cr: PPL.till }); // a crime for the factions to hear of (18wf)
 }
 // the robbed vendor goes to tell the warden, if there is one to tell
 function reportRobbery(p) {
@@ -502,5 +519,5 @@ function drawPerson(p) {
 function talkTarget() {
   if (P.drag || P.down > 0) return null;
   const p = personInFront(1.6);
-  return p && ["calm", "surrender", "alarmed", "lead"].includes(p.state) ? p : null; // (lead: walking you somewhere, 18u)
+  return p && ["calm", "surrender", "alarmed", "lead", "follow"].includes(p.state) ? p : null; // (lead: walking you somewhere, 18u)
 }

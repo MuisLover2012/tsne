@@ -43,7 +43,9 @@ function chatTalk(p, node) {
   return {
     text: p.chatLine,
     part: p.chatLine === p.chatNow.text ? p.chatNow.part : null,
-    opts: left.length ? left.map(([o, i]) => [o[0], () => (o[1] === null ? chatEnds(p, o) : "r" + i)]) : [["Leave.", () => null]],
+    opts: left.length
+      ? left.map(([o, i]) => [o[0], () => (o[1] === null ? chatEnds(p, o) : "r" + i), o[3] && o[3](p)]) // o[3]: the read bar (18wd readOpt)
+      : [["Leave.", () => null]],
   };
 }
 // an answer that ends the talk (null): what it does is done, and a line it returns is said after all (you have not got the cells)
@@ -134,7 +136,17 @@ function chatStart(f) {
 // sp talks to you with the body of scene L's `id`. still: they stay as they are and turn head and chest only (18t), and as far
 // on their feet as the scene's `swing` lets them. A scene with parts keeps its people as they are, unless its entry says `turns: true`
 function chatWith(sp, L, id, still) {
-  Object.assign(CHAT, { sp, who: sp, L, sc: L.sc, id, t0: TIME, t1: 0, fa: sp.fa, still: still || (L.parts.length > 0 && !L.turns) });
+  Object.assign(CHAT, {
+    sp,
+    who: sp,
+    L,
+    sc: L.sc,
+    id,
+    t0: TIME,
+    t1: 0,
+    fa: sp.fa,
+    still: still || (L.parts.length > 0 && !L.turns),
+  });
   const w = L.swing && L.swing[id];
   if (!w) CHAT.swing = null;
   else if (!CHAT.swing || CHAT.swing.of !== w) CHAT.swing = { of: w, at: 0, to: 0, v: 0, ph: 0, t: TIME };
@@ -213,8 +225,8 @@ actorAt = (sc, id, t) => {
 // whatever the scene's part for it has them do, and the reactions and moods the line begins with. t: the scene's clock
 function chatActs(s, t) {
   const q = TALK.say,
-    age = TIME - q.t0;
-  if (age < 0) return;
+    age = q ? TIME - q.t0 : -1;
+  if (age < 0) return; // (nothing said yet: a read bar may ask where everyone stands before the first line)
   if (TIME < q.t1 && !s.talk) Object.assign(s, { talk: age, left: q.t1 - TIME, seed: textSeed(q.text) % 97, q });
   for (const name of (q.act || "").split(" ")) {
     const R = REACTS[name];

@@ -20,6 +20,7 @@
     Wd = PI;
   shopRoom({
     id: "shop-pawn",
+    out: "out-plaza",
     name: "The pawn shop",
     room: [1, 1, 6, 5],
     door: 3,
@@ -81,6 +82,16 @@
         reach: 2.4,
         ask: "Look at the suit",
         note: "Tag 31. One hull suit, worn. Pawned for rent. Thirty cells to redeem.",
+      },
+      {
+        // the keeper's own console, behind the cage: only while nobody sits at it (what it proves: content/quests/intro-gun.js)
+        x: 3.5,
+        y: 1.15,
+        reach: 1.3,
+        ask: "Read the open message",
+        note: "Same hour, same berth. Tell yours you're counting stock. Bring the good bottle this time. Burn this.",
+        proof: "pawnMessage",
+        when: () => pawnSeatFree(),
       },
     ],
     fx: [

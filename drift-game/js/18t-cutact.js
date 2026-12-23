@@ -33,7 +33,7 @@ const ACT = {
   off: 4, // a touch is off when its gap or depth is over this many centimetres (or the arm can't reach) for longer than a blink
   gap: 0.8, // how far apart two carriers walk with a body between them, cells: the head hangs clear of the one behind it
   footRoom: 0.1, // and how far past the feet the one who takes the ankles stands, cells
-  headRoom: 0.14, // how far past the top of a lying body's head the one who lifts it under the arms stands, cells
+  headRoom: 0.02, // how far past the top of a lying body's head the one who lifts it under the arms stands, cells
   near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
   lifeRate: 12, // and at most this many times a second
   turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1, part: when their part of the talk began }
@@ -1461,18 +1461,24 @@ function actCarry(sc, lead, mate, body, t0, d) {
 function limpPose(sc, a, s, t) {
   const q = s.limp,
     k = smooth01((t - q.t0) / (q.d || 0.01)),
-    r = v => v.map(x => x * k),
+    was = k < 1 ? actorAt(sc, a.id, (s.carried ? s.carried.t0 : q.t0) - 0.001) : null, // before the carry began: where they lay (carried, 18r moves them)
+    N = was && was.body ? bodyNow(sc, a, was.body, q.t0) : null, // others had them in a pose (18tb): it comes up out of that one
+    r = (v, w = [0, 0, 0]) => v.map((x, i) => w[i] + (x - w[i]) * k),
     rig = {
-      spine: r(LIMP.spine),
+      spine: r(LIMP.spine, N ? N.spine : undefined),
       hip: [0, 0],
       shrug: [0, 0],
       squat: 0,
       hands: [null, null],
       face: { eyes: "shut" },
-      legs: k > 0.02 ? LIMP.legs.map(l => l.map((p, j) => mix3(j ? [p[0] * 0.55, 0, 2.6] : [p[0] * 0.75, 0.5, 13], p, k))) : null,
+      legs: N
+        ? LIMP.legs.map((l, i) => l.map((p, j) => mix3(N.legs[i][j], p, k)))
+        : k > 0.02
+          ? LIMP.legs.map(l => l.map((p, j) => mix3(j ? [p[0] * 0.55, 0, 2.6] : [p[0] * 0.75, 0.5, 13], p, k)))
+          : null,
       far: true,
     },
-    B = actBuild(a, "idle", mixArms(ARM_POSES.down, LIMP.arms, k), r(LIMP.head), rig, true),
+    B = actBuild(a, "idle", mixArms(N ? N.arms : ARM_POSES.down, LIMP.arms, k), r(LIMP.head, N ? N.head : undefined), rig, true),
     L = B.m.limbs,
     mid = (A, j) => planGrid(mix3(A[0][j], A[1][j], 0.5)),
     at = (id, p) => {
@@ -1486,21 +1492,18 @@ function limpPose(sc, a, s, t) {
   if (k >= 1) return { ...B, place: fitFrame(B.m, pA, pB, wA, wB, [0, 1, 0], [0, 0, 1]) };
   // the lift: the ankles and the shoulders each rise from where they lay to the hands that hold them, so the body
   // comes up whole between the two and never swings through either of them
-  const was = actorAt(sc, a.id, (s.carried ? s.carried.t0 : q.t0) - 0.001), // before the carry began: where they lay (carried, 18r moves them)
-    from = was.fall ? actorFall(a, was, t) : { m: actFrame(a, was).m, x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
+  const from = was.fall ? actorFall(a, was, t) : { m: actFrame(a, was).m, x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
     up = smooth01(Math.min(1, k * 1.4)), // off the deck a little ahead of moving across
     lift = (w0, w1) => [w0[0] + (w1[0] - w0[0]) * k, w0[1] + (w1[1] - w0[1]) * k, w0[2] + (w1[2] - w0[2]) * up];
+  let ends = N ? null : [planPoint(from, [0, 0, 2.6]), planPoint(from, [0, 0, 40])]; // its ankles and shoulders where they lay
+  if (N) {
+    const lay = bodyBuilt(sc, a, { ...was, hands: null }, q.t0),
+      A = lay.m.limbs;
+    ends = [mid(A.legs, 2), mid(A.arms, 0)].map(p => frameWorld(rigFrame({ m: lay.m, ...lay.place }), p));
+  }
   return {
     ...B,
-    place: fitFrame(
-      B.m,
-      pA,
-      pB,
-      lift(planPoint(from, [0, 0, 2.6]), wA),
-      lift(planPoint(from, [0, 0, 40]), wB),
-      [0, 1, 0],
-      [0, 0, 1],
-    ), // its ankles and shoulders where they lay
+    place: fitFrame(B.m, pA, pB, lift(ends[0], wA), lift(ends[1], wB), [0, 1, 0], [0, 0, 1]),
   };
 }
 

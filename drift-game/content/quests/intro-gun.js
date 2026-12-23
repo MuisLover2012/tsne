@@ -87,6 +87,7 @@
             "What's in the back?",
             "A sidearm. Ten cells. I sell it to someone with a reason. Have you a reason? No. It stays in the back.",
           ],
+          ["Let me see what you've got.", "", () => tradeOpen("pawn")],
           ["Nothing.", null],
         ],
       };
@@ -100,6 +101,7 @@
           ? ["(Nerve) The grip's cracked. Eight.", null, pick("haggle", "pawnhag")]
           : ["(Nerve) The grip's cracked. Eight.", "Ten. You haggle like a lost kid. Ten, or it stays back there."],
         ...PAWN_MORE.map(f => f()).filter(Boolean),
+        ["Let me see what you've got.", "", () => tradeOpen("pawn")],
         ["Not now.", null],
       ],
     };
@@ -125,4 +127,23 @@
       ],
     };
   });
+  // the keeper's secret (content/minds.js): the message on their console is the proof, and with a hold over them the gun is free. Pushed
+  // too far they come at you with their hands
+  on("read", r => r && r.proof && gainEvidence(r.proof, 2, "The keeper is meeting someone. The partner doesn't know."));
+  swayChat("well-pawn", {
+    id: "pawnGun",
+    want: "give me the sidearm",
+    ways: ["blackmail"],
+    when: p => open() && (!!secretFor(p) || !!swayHold(p)),
+    ask: "{wary} ...Give? I sell. What's this about?",
+    lines: { ok: { hold: "{cross} ...Keep your voice down. Wait here." } },
+    give: () => (PAWN.give = true), // (they fetch it once the talk is over and they stand at the hatch)
+  });
+  on("tick", () => {
+    if (PAWN.give && !open()) PAWN.give = false;
+    if (PAWN.give && !TALK.p && pawnGive()) PAWN.give = false;
+  });
+  let snapped = false;
+  on("mind:snap", d => (snapped = LEVEL.id === "shop-pawn" && d.to === "fight"));
+  on("tick", () => snapped && !TALK.p && ((snapped = false), pawnFight()));
 })();

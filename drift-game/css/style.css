@@ -1164,6 +1164,23 @@ body.talkside #dlgOpts.many { columns: 1; }
 #dlgOpts li.dim { opacity: 0.45; } /* a check you would fail */
 #dlgOpts.off { opacity: 0.35; } /* you look away: E is for something else */
 #dlgKeys { font: 400 11px var(--uMono); letter-spacing: 0.06em; color: var(--uDim); white-space: nowrap; }
+/* the ledger card of a trade (18wc-trade): at the right while you buy, sell or haggle: the thing picked out turning, what it does, the
+   price (the first one struck through once haggled), the keeper's patience and your cells */
+#trade {
+  right: max(3%, 18px); top: 50%; transform: translateY(-50%); width: calc(230px * var(--tS)); box-sizing: border-box; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 6px; background: rgb(12 14 22 / 0.78); border: 1px solid var(--uLine); backdrop-filter: blur(6px);
+  font: 300 calc(13px * var(--tS))/1.4 var(--uSans); color: var(--uInk); text-shadow: 0 1px 3px #000; pointer-events: none;
+}
+#trHead { font: 400 10px var(--uMono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--uOn); }
+#trModel { width: 100%; height: auto; image-rendering: pixelated; }
+#trName { font: 500 calc(16px * var(--tS)) var(--uSans); }
+#trWhat { margin: 0; color: var(--uDim); font-size: 0.92em; }
+#trPrice { font: 400 calc(14px * var(--tS)) var(--uMono); }
+#trPrice b { font-size: 1.35em; color: rgb(var(--hot)); font-weight: 500; }
+#trPrice s { color: var(--uDim); margin-right: 2px; }
+#trPat, #trCells { font: 400 11px var(--uMono); letter-spacing: 0.05em; color: var(--uDim); }
+#trPat span { color: var(--uOn); letter-spacing: 0.2em; }
+#trCells b { color: var(--uInk); }
 /* the suit menu's screens run the full height of the screen, so a long page (Character, Inventory) scrolls out at the
    screen's own edges instead of being cut off by a hard line; the top fades softly as it scrolls away, and the bottom
    sinks under the key hint's dark fade. Picks and highlights in the menu are orange, not red */
@@ -1429,3 +1446,22 @@ body.qcard #toast { max-width: calc(32 * var(--vw) / var(--tS)); }
   #qcard.out .qLine { animation: none !important; }
 }
 @keyframes qFade { from { opacity: 0; } }
+/* reading people (18wd): their tells under their name, and a bar beside each answer that pushes them: their resist as a band, your lever as a tick */
+#dlgRead { display: block; font: italic 400 0.78em/1.3 var(--uMono); color: rgb(var(--ink) / 0.5); margin: -1px 0 4px; }
+#dlgRead:empty { display: none; }
+.rdBar { position: relative; display: inline-block; vertical-align: middle; width: 4.2em; height: 0.42em; margin-left: 0.7em; background: rgb(var(--ink) / 0.12); border-radius: 1px; }
+.rdBar > i { position: absolute; top: 0; bottom: 0; background: rgb(var(--ink) / 0.35); }
+.rdBar > i.rdAt { width: 2px; top: -0.18em; bottom: -0.18em; margin-left: -1px; background: rgb(var(--ink) / 0.9); }
+.rdBar.sure > i:first-child { background: rgb(110 200 140 / 0.6); }
+.rdBar.maybe > i:first-child { background: rgb(230 170 70 / 0.65); }
+.rdBar.short > i:first-child { background: rgb(220 90 80 / 0.6); }
+.thought { font-style: italic; opacity: 0.85; }
+/* hands (js/18wg-hands.js): the lock face and the panel grid in a small box beside the crosshair, the attention meter over a back */
+.handsBox { display: none; z-index: 30; text-shadow: none; }
+#handsUi { left: 50%; top: 50%; transform: translate(-50%, -42%); width: 250px; padding: 12px 15px 10px; background: var(--uBg); border: 1px solid var(--uLine); border-radius: 10px; backdrop-filter: blur(6px); }
+#handsUi .hT { display: block; font: 500 13px var(--uSans); color: var(--uInk); margin-bottom: 4px; }
+#handsUi canvas { display: block; width: 220px; height: 220px; }
+#handsUi .hF { display: block; font: 400 10px/1.5 var(--uMono); color: var(--uDim); margin-top: 4px; }
+#handsMeter { left: 50%; top: 38%; transform: translateX(-50%); width: 64px; height: 5px; background: rgb(var(--ink) / 0.14); border-radius: 1px; }
+#handsMeter .hm { display: block; height: 100%; background: rgb(230 170 70 / 0.75); }
+#handsMeter .hm.hot { background: rgb(220 90 80 / 0.85); }

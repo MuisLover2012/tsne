@@ -238,6 +238,8 @@
     lamps.push({ x: 8.5, y: 14.5, z: 1.0, r: 2.4, i: 0.9, c: [200, 225, 210], hang: true, cone: false });
     tilesN.push([7, 14], [9, 14], [8, 15]);
   }
+  // a footlocker against the back wall of the shut berth at the far end (its lock and the chest: `locks`, `chests` below)
+  props.push(["chest", X0(8) + 1.3, 12.62, -PI / 2]);
   // ---- the lobby: a call panel, a bin, a lit sign over the lift; the light you see from your door ----
   props.push(["liftPanel", 31.984, 6.5, PI, 0.33], ["binS", 29.35, 9.7, 0], ["signBox", 31.9, 7.98, PI, 1.1]);
   lamps.push(
@@ -290,6 +292,12 @@
     // what the intro (js/18u-intro.js) and the life system (js/18v-life.js) read
     holds, // doors held open, shut or part open: [x, y, 0..1] (every berth door is one)
     unlocked: UNLOCKED, // shut doors E opens (the rest say "Locked."; js/18v-life.js)
+    // two shut berths with real locks (js/18wg-hands.js); a footlocker in the far one
+    locks: [
+      { x: X0(5), y: 9, tier: 1, n: "Shut berth" },
+      { x: X0(8), y: 9, tier: 2, n: "Shut berth" },
+    ],
+    chests: [{ x: X0(8) + 1.3, y: 12.4, n: "Footlocker", items: { pick1: 1, cells: 6, stim: 1 } }],
     lift: { ...car.lift, to: "well" },
     fx: [
       { k: "steam", x: 25, y: 8.5, z: 0.55, dir: [0, -1, 0.1], rate: 45, speed: 0.9, haze: 0.8 }, // a leak at the pipe joint

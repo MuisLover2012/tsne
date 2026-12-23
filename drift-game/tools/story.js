@@ -1,9 +1,9 @@
 // The whole main story played from the start screen as a person would, by a bot (a few minutes; much longer on a busy machine):
-//   node drift-game/tools/story.js [--shots DIR] [--from STAGE] [--fate both|man|box] [--until STAGE] [--easy]
+//   node drift-game/tools/story.js [--shots DIR] [--from STAGE] [--fate both|man|box|none] [--until STAGE] [--easy]
 // It only looks, presses keys, presses E on the prompt that shows, picks answers and shoots. The game's clock is stepped without
 // drawing between pictures. A picture at every change (level, quest step, prompt, voice line, card, fade) and every few seconds,
 // on sheets of 24 in DIR. --from: a checkpoint (the game's own test starts, index.html#ambush=STAGE, or `intro`).
-// --easy (or a fight) keeps your health full for the bot, and says so in the log. Ends with the times per stage and PASS / STUCK.
+// --easy (or a fight) keeps your health and spare rounds up for the bot, and says so in the log. Ends with the times per stage and PASS / STUCK.
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -60,8 +60,9 @@ function installBot(opts) {
   // which stage of the story this is
   B.stage = () => {
     if (LOOKS.on && INTRO.lock === "build") return "0-builder";
-    if (AMBU.stage >= 5 && LEVEL.id === "berth-row") return "9-home";
-    if (typeof LAU !== "undefined" && AMBU.stage >= 5 && LAU.st) return "9-launch";
+    if (AMBU.ended) return "11-over";
+    if (LEVEL.id === "adrift") return "10-adrift";
+    if (LOOSE.on) return "9-loose";
     if (AMBU.stage >= 4) return "8-hold";
     if (AMBU.stage === 3 && LEVEL.id === AMBUSH_DATA.cross.level) return "7-crossing";
     if (AMBU.stage >= 2) return "6-boarded";
@@ -91,7 +92,7 @@ function installBot(opts) {
       B.pathT = B.t + 0.6;
     }
     const p = B.path;
-    while (p && p.length > 1 && Math.hypot(p[0][0] - P.x, p[0][1] - P.y) < 0.6) p.shift();
+    while (p && p.length > 1 && Math.hypot(p[0][0] - P.x, p[0][1] - P.y) < 0.4) p.shift();
     const q = p && p.length && d > 1.6 ? p[0] : [x, y],
       off = look(Math.atan2(q[1] - P.y, q[0] - P.x), 0, 0.14);
     hold("KeyW", off < 0.9);
@@ -105,8 +106,17 @@ function installBot(opts) {
     return false;
   };
   // an answer of the talk: the ones that move the story first, then one not tried yet, never the way out while there is more
-  const WANT = [/four cells\. here/i, /^whose\?/i, /ten cells\. here/i, /eight\./i, /want something|bangs/i];
-  const FATES = { both: /^both\./i, man: /^him\. the box/i, box: /^the box\. he/i };
+  const WANT = [
+    /four cells\. here/i,
+    /^whose\?/i,
+    /ten cells\. here/i,
+    /eight\./i,
+    /want something|bangs/i,
+    /^forty-one\.$/i,
+    /i need a cell/i,
+    /off the dead ship/i,
+    /need the box|bring the launch back|he comes with me|get up\. we|let me through/i,
+  ];
   function talk() {
     halt();
     if (!TALK.shown) return (B.readT = 0);
@@ -117,8 +127,7 @@ function installBot(opts) {
     const o = TALK.opts.map(v => v[0]),
       key = TALK.p.name + "|" + TALK.say.text;
     const seen = (B.seenOpt[key] = B.seenOpt[key] || []);
-    let i = o.findIndex(t => FATES[B.fate].test(t));
-    if (i < 0) i = o.findIndex((t, k) => !seen.includes(k) && WANT.some(r => r.test(t)));
+    let i = o.findIndex((t, k) => !seen.includes(k) && WANT.some(r => r.test(t)));
     if (i < 0) i = o.findIndex((t, k) => !seen.includes(k) && !/^(leave|no\.|not now|nothing)/i.test(t));
     if (i < 0) i = o.length - 1;
     seen.push(i);
@@ -147,6 +156,12 @@ function installBot(opts) {
     return true;
   }
   const trigger = on => hold("KeyJ", on);
+  // up or down to the middle of somebody, wherever the floors under you both are
+  const aimAt = e =>
+    (P.pitch +=
+      ((-(riseAt(P.x, P.y) + EYE - 0.2 * P.cr - riseAt(e.x, e.y) - 0.5) / Math.hypot(e.x - P.x, e.y - P.y)) * (FV / RS) -
+        P.pitch) *
+      0.3);
   // anyone to shoot? aim and fire
   function fight() {
     if (typeof ENEMIES === "undefined" || !HOSTILE || P.held) return (trigger(false), false);
@@ -159,7 +174,7 @@ function installBot(opts) {
     if (!best || !S.armed) return (trigger(false), false);
     halt();
     const off = look(Math.atan2(best.e.y - P.y, best.e.x - P.x), null, 0.2);
-    P.pitch *= 0.8;
+    aimAt(best.e);
     if (S.mag === 0) tap("KeyR");
     trigger(off < 0.06 && Math.floor(B.t * 5) % 2 === 0); // (J: the trigger without the mouse held)
     return true;
@@ -194,10 +209,10 @@ function installBot(opts) {
     const left = ENEMIES.filter(e => !e.dead);
     if (!left.length || !S.armed) return false;
     const e = left.sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
-    if (!los(P.x, P.y, e.x, e.y) || Math.hypot(e.x - P.x, e.y - P.y) > 9) return (walk(e.x, e.y, 2), trigger(false), true);
+    if (!los(P.x, P.y, e.x, e.y) || Math.hypot(e.x - P.x, e.y - P.y) > 9) return (walk(e.x, e.y, 0.5), trigger(false), true); // (near on the plan can be a floor below)
     halt();
     const off = look(Math.atan2(e.y - P.y, e.x - P.x), null, 0.2);
-    P.pitch *= 0.8;
+    aimAt(e);
     if (S.mag === 0) tap("KeyR");
     trigger(off < 0.08 && Math.floor(B.t * 5) % 2 === 0);
     return true;
@@ -269,9 +284,10 @@ function installBot(opts) {
       mouseDown = !!SF.came;
       return true;
     }
+    if (AMBU.raid && AMBU.stage === 1) return (AMBU.hold && usePrompt(), halt(), true);
     if (AMBU.stage === 2) {
-      if (AMBU.hold) return (usePrompt(), halt(), true);
-      if (S.armed && ENEMIES.some(e => !e.dead)) return (usePrompt() || hunt(), true);
+      // (from the bridge, where you see the whole ship: a shot at whoever shows, and down to the last ones)
+      if (S.armed && ENEMIES.some(e => !e.dead)) return (hunt(), true);
       return false;
     }
     if (AMBU.stage === 3 && LEVEL.id === AMBUSH_DATA.cross.level) {
@@ -287,38 +303,57 @@ function installBot(opts) {
           hold("KeyE", true);
         } else {
           hold("KeyE", false);
-          walk(P.x < 110.9 && Math.abs(P.y - 30.5) > 0.15 ? 110.6 : 114.4, 30.5, 0.3);
+          walk(P.x < 110.9 && Math.abs(P.y - 30.5) > 0.3 ? 110.6 : 114.4, 30.5, 0.25);
         }
         return true;
       }
-      if (CROSS.st === "shut" || CROSS.st === "battle") return (walk(110.52, 31.86, 0.4, true), true);
-      return (walk(106, 30.5, 0.5), true);
-    }
-    if (AMBU.stage === 4 || (AMBU.stage === 5 && !AMBU.fate)) {
-      if (HOSTILE || ENEMIES.some(e => !e.dead && los(P.x, P.y, e.x, e.y))) return hunt();
-      if (ENEMIES.some(e => !e.dead)) return hunt();
-      if (AMBU.stage === 5) B.want = /oru/i; // the choice is made talking to him
-      const oru = AMBU.stage === 5 && lifeSpot("their-hold", "oru");
-      if (!oru) return false;
-      if (usePrompt()) return (halt(), true);
-      return (walk(oru.x, oru.y, 1.6), true);
-    }
-    if (AMBU.stage >= 5 && LAU.st === "go") return false; // follow the mark to the hatch
-    if (AMBU.stage >= 5 && LAU.st === "board") {
-      if (usePrompt()) return (halt(), true);
-      const a = AMBUSH_DATA.launch.strap;
-      walk(LAU.held ? a.x : 4.9, LAU.held ? a.y : 33.5, 0.7);
-      return true;
-    }
-    if (AMBU.stage >= 5 && LAU.st && MODE === "ship") {
-      if (LAU.pat && LAU.pat.st === "ask") {
-        hold("KeyW", false);
-        return true;
+      if (WALL.past < 2 && CROSS.st === "battle") {
+        if (WALL.friend) return (walk(92.4, 29.4, 0.4, true), true);
+        if (P.x < 75.8) return (walk(76.2, 28.6, 0.4, true), true);
+        return (usePrompt(), halt(), true);
       }
-      if (usePrompt()) return true;
-      if (LAU.st === "fly") fly(LAU.pat && LAU.pat.st !== "gone" ? 0.5 : 0);
-      hold("KeyW", LAU.st !== "seat" && !BRG.held);
-      return true;
+      if (CROSS.st === "shut" || CROSS.st === "battle") return (walk(110.52, 31.86, 0.4, true), true);
+      // the gate: a word with the deck boss; then up to the barricade from behind the crates before it, and call out
+      if (WALL.past < 1 && WALL.gate < 1) {
+        B.want = /deck boss/i;
+        const boss = wallBoss();
+        if (HOSTILE) return fight() || (walk(47, 33.5, 0.6), true);
+        if (
+          WALL.let ||
+          (Math.hypot(boss.x - P.x, boss.y - P.y) < 2.4 && (look(Math.atan2(boss.y - P.y, boss.x - P.x)), usePrompt()))
+        )
+          return (halt(), true);
+        return (walk(boss.x - 1.6, boss.y, 0.4), true);
+      }
+      return (walk(CROSS.st === "found" || CROSS.st === "hail" || WALL.past ? 64 : 60, 30.5, 0.5), true);
+    }
+    if (AMBU.stage === 4 && LEVEL.id === "their-ship") {
+      // their ship: Oru first (your word for the package), then the man, by what the talk with Dov allows, then the great door
+      const man = B.fate === "man" || B.fate === "both",
+        box = B.fate !== "man";
+      if (HOSTILE) return hunt();
+      B.want = ARK.mine ? /talk to (dov|nesh|stranger|harl)/i : /talk to (oru|dov|nesh|stranger|harl)/i; // (Oru once: the rest is up to your hands)
+      if (TALK.p) return false;
+      const to = P.x > 76 ? { x: 99.6, y: 25.9 } : !ARK.mine && !ARK.gone ? lifeSpot("last-lamp", "oru") : box && !ARK.gone ? { x: 36.6, y: 37.2 } : man && !ARK.leave ? personById("dov") : man && !ARK.up ? lifeSpot("sick-bay", "man") : !ARK.wind ? personById("harl") : { x: 78, y: 24.4 }; // prettier-ignore
+      if (!to) return (halt(), true);
+      if (Math.hypot(to.x - P.x, to.y - P.y) < 1.5 && usePrompt()) return (halt(), true);
+      return (walk(to.x, to.y, 1), true);
+    }
+    if (LOOSE.on && LEVEL.id === "loose") {
+      // it comes apart: the strap by the post, then what --fate says you hold on to
+      const [x, y] = loosePost(),
+        L = lifeOf("loose-man"),
+        next = ["man", "box"].find(k => AMBU.got[k] && !LOOSE.held[k] && (B.fate === k || B.fate === "both"));
+      if (P.held) return (halt(), true);
+      if (LOOSE.t > 24 && next) {
+        const q = next === "man" ? lifeWhere(L, "man", L.t) : LOOSE.box;
+        look(Math.atan2(q.y - P.y, q.x - P.x));
+        if (promptCB && (next === "man" ? /hand/ : /package/).test(vis("prompt"))) tap("KeyE");
+        return (halt(), true);
+      }
+      if (LOOSE.t < 15) return (halt(), true);
+      if (promptCB && /strap/.test(vis("prompt"))) tap("KeyE");
+      return (walk(x, y, 0.7), true);
     }
     return false;
   }
@@ -329,7 +364,7 @@ function installBot(opts) {
       MODE,
       "held " + P.held,
       typeof AMBU !== "undefined" ? "ambu " + AMBU.stage : "",
-      typeof LAU !== "undefined" ? "lau " + LAU.st : "",
+      LOOSE.on ? "loose " + LOOSE.t.toFixed(0) : "",
       typeof CROSS !== "undefined" ? "cross " + CROSS.st : "",
       "foes " + ENEMIES.filter(e => !e.dead).length,
     ].join(" ");
@@ -339,9 +374,10 @@ function installBot(opts) {
     if (S.hp < (B.hp ?? S.hp) - 0.5) B.hurt++;
     if (opts.easy || ENEMIES.some(e => !e.dead && HOSTILE)) {
       if (S.hp < S.maxHp * 0.5) {
-        if (!B.easied) ((B.easied = true), B.note("EASY health kept full for the bot"));
+        if (!B.easied) ((B.easied = true), B.note("EASY health and spare rounds kept up for the bot"));
         S.hp = S.maxHp;
       }
+      if (S.armed && S.res < 7) S.res = 14; // (it shoots worse than you do)
     }
     B.hp = S.hp;
     const h = !!HOSTILE;
@@ -547,7 +583,7 @@ function installBot(opts) {
     was = info;
     const stageT = info.t - (stages.at(-1) || [0, 0])[1];
     if (errs.length) result = "STUCK page error: " + errs[0];
-    else if (/to be continued/i.test(info.card) && /berth/i.test(info.level) && info.stage > "8") result = "PASS";
+    else if (info.stage === "11-over") result = "PASS";
     else if (UNTIL && info.stage.includes(UNTIL)) result = "stopped at --until " + UNTIL;
     else if (info.t - lastChange > 100 || stageT > 420 || info.t > LIMIT)
       result = `STUCK in ${info.stage}, ${info.level} (${info.x},${info.y}), step "${info.step}", prompt "${info.prompt}" ${info.dbg}`;

@@ -219,9 +219,7 @@ function endEVA() {
   $("stealth").style.display = "";
   const al = ES.ship && LEVEL.airlock;
   if (ES.ship) undockRunner(); // the runner's boxes off again: it flies on from here
-  P.x = al ? al.x + 0.4 : 4.5;
-  P.y = al ? al.y : 1.6;
-  P.a = al ? 0 : PI / 2;
+  [P.x, P.y, P.a] = al ? al.back : [4.5, 1.6, PI / 2];
   P.vx = P.vy = 0;
   P.pitch = 0;
   sfx("hiss");
@@ -596,6 +594,7 @@ on("built", () => {
   if (!al) return;
   const [cx, cy] = al.wall;
   CUR.things.push({ x: al.x, y: al.y, n: "Airlock", a: () => "cycle it and go outside", f: startEVA });
+  if (al.ship) return; // (your own ship's lock has its leaf and its lamp: 13wd)
   LAMPS.push({ x: al.x, y: cy + 1.3, r: 2.4, i: 0.8, c: [140, 255, 180], fl: 0 }); // a green lamp over the door
   CCL[(cy + 1) * MW + cx] = CEIL_LAMP;
   for (let f = 0; f < 4; f++) WCACHE[(cy * MW + cx) * 4 + f] = HATCH_TEX;

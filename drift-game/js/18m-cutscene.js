@@ -602,6 +602,7 @@ function actorAt(sc, id, t) {
     }
   stageResolve(sc, id, s, t);
   if (s.pl) Object.assign(s, thingPose(sc, a, s, t)); // a thing in someone's hands, or set down by them (18t)
+  if (a.hidden) s.vis = false; // taken out of the scene (18wf lifts someone who snaps into a person of the level)
   return s;
 }
 

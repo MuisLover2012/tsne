@@ -1024,6 +1024,39 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return { t, tap, dead: e.dead, hostile: HOSTILE };
     });
     check("takedown from behind: a tap does nothing, holding strike does it", td.t && !td.tap && td.dead && !td.hostile, td);
+    // ---- stealth counts: walking up behind a guard is heard at low stealth (it turns round), crouching or high stealth gets you in ----
+    const sneak = await ev(() => {
+      // walk (or crouch) from 3.5 m behind a guard facing away; true if you reach takedown range with it still unaware
+      const reach = (st, crouch) => {
+        resetRoom(0);
+        const e = ENEMIES[0];
+        e.pat = null;
+        e.x = e.hx = 21.5;
+        e.y = e.hy = 6;
+        e.fa = e.fa0 = 0;
+        place(18, 6, 0);
+        addMod("test", "stealth", { add: st - stealthStat() });
+        addMod("test", "takedowns", { add: 1 });
+        let got = false;
+        sim(4, () => {
+          keys.KeyW = true;
+          keys.KeyC = crouch;
+          if (takedownTarget() === e) return !(got = true);
+          if (!unaware(e)) return false;
+        });
+        keys.KeyW = keys.KeyC = false;
+        sim(0.4); // stand up
+        const sus = +e.sus.toFixed(2);
+        dropMods("test");
+        return { got, sus };
+      };
+      return { walk1: reach(1, false), walk9: reach(9, false), crouch4: reach(4, true), crouch1: reach(1, true) };
+    });
+    check(
+      "stealth counts: at stealth 1 a guard hears you walk up and turns; crouched, or at stealth 9, you get behind it",
+      !sneak.walk1.got && sneak.walk9.got && sneak.crouch4.got,
+      sneak,
+    );
     // ---- a heavy is too sturdy for one takedown; armour soaks hits and the stall patches it ----
     const tdh = await ev(() => {
       resetRoom(3);
@@ -3631,7 +3664,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       keys.KeyS = false;
       standUp();
       const r = {
-        glass: !!CUR.view && LEVEL.glass.length >= 5,
+        glass: !!CUR.out && (renderWalk(), BRG.seen > 2000), // (the true space outside, in a good part of the picture)
         rooms: LEVEL.rects.length >= 5,
         kit: ["cargoRack", "shipBunk", "shipCabinet", "machineYel", "deskScreens", "holoPlant"].every(m =>
           PROPS.some(p => p.m === m),
@@ -3650,7 +3683,12 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       step(0.1);
       promptCB && promptCB();
       r.back =
-        MODE === "walk" && LEVEL.id === "runner" && P.x < 3 && !EVA_BOXES.some(b => b.k === "runner") && GRADE === LEVEL.grade;
+        MODE === "walk" &&
+        LEVEL.id === "runner" &&
+        (P.x | 0) === RUNNER_GEO.lock.x &&
+        P.y < 5.2 &&
+        !EVA_BOXES.some(b => b.k === "runner") &&
+        GRADE === LEVEL.grade;
       CUR.things.find(t => t.n === "Helm").f();
       MODES.ship.draw(1 / 60);
       r.cockpit = SH.view === "cockpit" && HV.f !== null;
@@ -3663,6 +3701,93 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       "Runner Seven: cramped and night-blue with its ship kit, glass at the helm, galley, spacewalk round her from the lock",
       Object.values(r7).every(Boolean),
       r7,
+    );
+    // she is one ship: every open cell of her inside, moved by RUNNER_GEO.shift, lies in the hull or the canopy of her outside, the glass and the hatch are
+    // where they are outside, and you can walk from the drive room up to the seat and back, in all three of her levels
+    const fits = await ev(() => {
+      const G = RUNNER_GEO,
+        [sx, sy, sz] = G.shift,
+        r = {},
+        near = NEAR_SHIPS.runner.boxes.map(b => runnerBox(b)),
+        leaf = near.filter(b => b[7] === "hatch"),
+        glass = near.filter(b => b[6] === 9 && b[5] > 2.5),
+        HULL = [15, 28.5, 14.4, 18.6, 1.675, 4.95], // (with the spine on her back)
+        CANOPY = [27, 32.3, 15.3, 17.7, 3.9, 5.15],
+        inBox = (x, y, z, B) => x >= B[0] && x <= B[1] && y >= B[2] && y <= B[3] && z >= B[4] && z <= B[5];
+      r.hatch =
+        Math.abs(Math.min(...leaf.map(b => b[0])) - G.lock.x) < 0.05 &&
+        Math.abs(Math.min(...leaf.map(b => b[3])) - G.lock.hull) < 0.15;
+      r.glass =
+        Math.abs(Math.min(...glass.map(b => b[0])) - G.glass.x[0]) < 0.05 &&
+        Math.abs(Math.max(...glass.map(b => b[1])) - G.glass.x[1]) < 0.05;
+      const keepLife = {};
+      for (const id of ["runner", "runner-launch", "runner-boarded"]) {
+        keepLife[id] = LEVELS[id].life;
+        LEVELS[id].life = null;
+        useLevel(id);
+        resetRoom(0);
+        ENEMIES = [];
+        MODE = "walk";
+        const out = [];
+        for (let y = 0; y < MH; y++)
+          for (let x = 0; x < MW; x++) {
+            if (MAP[y][x] !== "." && MAP[y][x] !== "D") continue;
+            const X = x + 0.5 + sx,
+              Y = Math.max(y + 0.5, G.lock.hull + 0.05) + sy,
+              Z = CUR.fh[y * MW + x] + sz;
+            for (const h of [0.02, 0.75]) if (!inBox(X, Y, Z + h, HULL) && !inBox(X, Y, Z + h, CANOPY)) out.push([x, y, h]);
+          }
+        r[id + " fits"] = out.length === 0;
+        const walk = (a, b) => {
+          [P.x, P.y] = a;
+          P.vx = P.vy = 0;
+          for (let i = 0; i < 60 * 14; i++) {
+            const way = navPath(P.x, P.y, ...b) || [b],
+              g = way.find(q => Math.hypot(q[0] - P.x, q[1] - P.y) > 0.15) || b;
+            P.a = Math.atan2(g[1] - P.y, g[0] - P.x);
+            keys.KeyW = true;
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            updWalk(1 / 60);
+            if (Math.hypot(P.x - b[0], P.y - b[1]) < 0.35) return true;
+          }
+          return false;
+        };
+        r[id + " walk"] = walk([8.8, 6.5], [22.1, 6.5]) && riseAt(P.x, P.y) === G.up && walk([22.1, 6.5], [11.5, 6.4]);
+        keys.KeyW = false;
+        LEVELS[id].life = keepLife[id];
+      }
+      // a frame from the rail, and one from the seat
+      useLevel("runner");
+      resetRoom(0);
+      // the lockers under the bridge's foot are not offered from the rail over them, nor her galley from inside the lock
+      const offer = (x, y, a) => (Object.assign(P, { x, y, a }), levelThing()?.n);
+      r.offers =
+        offer(21.05, 6.3, 3.2) !== "Lockers" &&
+        offer(20.4, 6.4, -1.57) !== "Footlocker" &&
+        offer(21.6, 6.3, -1.57) === "Footlocker";
+      r.ms = [
+        [21.9, 6.4, PI, 0],
+        [22.75, 6.5, 0, 0.3],
+      ].map(([x, y, a, cr]) => {
+        Object.assign(P, { x, y, ex: x, ey: y, a, cr, pitch: -20 });
+        let best = 99;
+        for (let i = 0; i < 60; i++) {
+          const t = performance.now();
+          renderWalk();
+          best = Math.min(best, performance.now() - t);
+        }
+        return +best.toFixed(1);
+      });
+      P.cr = 0;
+      useLevel("training");
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "Runner Seven inside is the ship outside: every cell in her hull, the hatch and the glass where they are, a walk from her drive to her helm, quick from the rail and the seat",
+      Object.entries(fits).every(([k, v]) => (k === "ms" ? Math.max(...v) < 14 : v)),
+      fits,
     );
     // sounds are recipes in a table: every gun sound and footstep has one
     const sr = await ev(() =>
@@ -3907,7 +4032,7 @@ hide people
       playScene("opening3");
       const sc = CUT.sc,
         at = (id, t) => actorAt(sc, id, t),
-        door = DOORS[6 * MW + 3]; // the lock's inner door (content/levels/runner.js)
+        door = DOORS[5 * MW + 11]; // the lock's inner door (content/levels/runner.js)
       cutSeek(2);
       renderWalk();
       r.lamp0 = sc.lamp;
@@ -5662,12 +5787,11 @@ hide people
         ambf.after === ambf.norm,
       ambf,
     );
-    // the boarding, played round you (js/18zd-taken.js, content/life/ambush.js): one shot throws you onto the floor of your bridge and him to
-    // its door; you lie there awake under a rack while they come for him. The scene starts anew for each way through it
+    // the boarding, played round you (js/18zd-taken.js, content/life/ambush.js): one shot into your bridge; you go down with your seat, belted,
+    // he goes over the rail and down the hold; from the rail you see them come and take him. The scene starts anew for each way through it
     await ev(() => {
-      // a fresh boarding with its clock, `from`: on the deck with the scene at that second. step(s, keys held), until(test, at most s), to(scene
-      // second), the prompt now, E
-      window.boarding = from => {
+      // a fresh boarding with its clock. step(s), until(test, at most s), to(scene second), the prompt now, E
+      window.boarding = free => {
         for (const k in keys) keys[k] = false;
         endFlight();
         resetRoom(0);
@@ -5676,127 +5800,214 @@ hide people
           b = {
             L,
             B: AMBUSH_DATA.blast,
-            step: (sec, held = "") => {
-              keys.KeyW = held === "KeyW";
+            step: sec => {
               for (let i = 0; i < Math.round(sec * 60); i++) {
                 TIME += 1 / 60;
                 FDT = 1 / 60;
                 MODES.walk.upd(1 / 60);
+                mdx = mdy = 0;
               }
-              keys.KeyW = false;
             },
             until: (f, max) => {
               for (let i = 0; i < max * 60 && !f(); i++) b.step(1 / 60);
               return !!f();
             },
-            to: t => {
-              L.t = t;
-              AMBU.hold.jolts = b.B.jolts.filter(j => j[0] < t).length;
-            },
+            // (whoever stepped in before that second has done so)
+            to: t => ((L.t = t), (AMBU.raid.jolts = b.B.jolts.filter(j => j[0] < t).length), b.step(0.05)),
             phase: () => (AMBU.hold ? AMBU.hold.phase : ""),
             ask: () => (b.step(1 / 60), promptCB && $("prompt").style.display !== "none" ? $("prompt").textContent.slice(2) : ""),
             use: () => (b.ask() ? (promptCB(), true) : false),
-            at: (x, y, far) => Math.hypot(P.x - x, P.y - y) < far,
           };
-        if (from !== undefined) (b.until(() => b.phase() === "down", 3), b.to(from), b.step(0.05));
+        if (free) b.until(() => (b.use(), !AMBU.hold), 9);
         return b;
+      };
+      // someone who plays the four who stay, from the moment he has been carried out: "hidden" waits behind the plate and takes whoever comes
+      // up from behind, "dark" puts the hold's lamps out first, "gun" shoots from the rail with your sidearm, "bare" is "hidden" and never fires
+      window.raidBot = (way, max) => {
+        ambushTry("ship");
+        const r = { way, downs: 0, took: 0, shot: 0 },
+          live = () => ENEMIES.filter(e => !e.dead),
+          dist = e => Math.hypot(e.x - P.x, e.y - P.y),
+          face = e => (P.a = Math.atan2(e.y - P.y, e.x - P.x)),
+          use = n => CUR.things.find(t => t.n === n && !(t.off && t.off())).f(),
+          kill = d => (d.how === "takedown" ? r.took++ : r.shot++),
+          nook = [23.1, 6];
+        let mark = null,
+          gun = way === "gun",
+          dark = way !== "dark",
+          still = {},
+          held = null,
+          hurt = false,
+          left = 0,
+          stowed = new Set(),
+          down = false,
+          path = null,
+          at = 0;
+        // walk there; in and out of the place behind the plate by its gap
+        const walk = (x, y, near = 0.15) => {
+          const inside = P.x > 22.6 && P.y < 6.4,
+            to = x > 22.6 && y < 6.4;
+          if (inside && !to) [x, y, near] = [22.45, 5.72, 0.02];
+          else if (P.x > 22.1 && P.y < 6.02 && !to && !inside) [x, y, near] = [22.05, 6.2, 0.02];
+          else if (to && P.x < 22.3) [x, y, near] = P.y <= 5.8 ? [22.8, 5.72, 0.02] : Math.hypot(P.x - 22.1, P.y - 6) < 0.2 ? [22.2, 5.72, 0.02] : [22.1, 5.95, 0.02]; // prettier-ignore
+          const d = Math.hypot(x - P.x, y - P.y);
+          if (d < near) return true;
+          if (TIME > at) [path, at] = [navPath(P.x, P.y, x, y), TIME + 0.4];
+          const q = (d > 0.8 && !(P.x > 22 && P.y < 6.3) && (path || []).find(p => Math.hypot(p[0] - P.x, p[1] - P.y) > 0.3)) || [
+            x,
+            y,
+          ];
+          P.a = Math.atan2(q[1] - P.y, q[0] - P.x);
+          keys.KeyW = true;
+          return false;
+        };
+        const act = () => {
+          if (P.down > 0) return void (down || r.downs++, (down = true));
+          down = false;
+          for (const k of ["KeyW", "KeyQ", "KeyJ", "KeyR"]) keys[k] = false;
+          P.crT = true;
+          const near = live().sort((a, b) => dist(a) - dist(b))[0],
+            td = takedownTarget();
+          if (held && td) return void (face(td), (keys.KeyQ = true));
+          held = null;
+          if (gun) {
+            if (!KIT.gun && !KIT.second) return void (walk(21.7, 6.25) && use("Footlocker"));
+            if (live().length === 1 && !near.aggro && near.x < 21 && ++left > 600)
+              return void (P.x > 21 && P.y < 7 ? walk(21.6, 7.35, 0.3) : walk(near.x, near.y, 0.9) && (face(near), melee())); // (the last keeps below)
+            const e =
+              near &&
+              live()
+                .sort((a, b) => dist(a) - dist(b))
+                .find(q => los(P.x, P.y, q.x, q.y));
+            hurt = S.hp < (hurt ? 75 : 50); // hit twice: down behind the plate until you have your breath back
+            if (hurt || !e || P.rel > 0 || S.mag < 1) {
+              keys.KeyR = S.mag < 1;
+              if (!hurt || !e || dist(e) > 1.5) return void (hurt ? walk(...nook) : walk(21.75, 6.3));
+            }
+            P.crT = false;
+            const z = riseAt(P.x, P.y) + EYE - 0.2 * P.cr - riseAt(e.x, e.y) - 0.5,
+              a = angDiff(P.a, Math.atan2(e.y - P.y, e.x - P.x));
+            P.a += a * 0.3;
+            P.pitch += ((-z / dist(e)) * (FV / RS) - P.pitch) * 0.3;
+            if (Math.abs(a) < 0.04) ((keys.KeyJ = (TIME * 4) % 1 < 0.5), P.cd <= 0 && renderWalk());
+            return;
+          }
+          if (!dark) return void (walk(22, 6.1) && (use("Breaker board"), (dark = true)));
+          // somebody up here who has not seen you: once he has stood a while, round behind him
+          const c = live().find(e => e.x > 20.9 && !e.aggro);
+          if (c) {
+            if (still.e !== c || Math.hypot(c.x - still.x, c.y - still.y) > 0.1) still = { e: c, x: c.x, y: c.y, t: TIME };
+            if (TIME - still.t < 3 && mark !== c) return void walk(...nook);
+            mark = c;
+            const ahead = (P.x - c.x) * Math.cos(c.fa) + (P.y - c.y) * Math.sin(c.fa);
+            if (ahead < -0.2 * dist(c) || walk(c.x - Math.cos(c.fa) * 0.75, c.y - Math.sin(c.fa) * 0.75, 0.2)) {
+              walk(c.x, c.y, 0.5);
+              if (dist(c) < 1.15) (face(c), takedownTarget() && (held = c));
+            }
+            return;
+          }
+          if (HOSTILE || live().some(e => e.aggro)) {
+            if (near && dist(near) < 1.5) return void (face(near), melee());
+            if (way !== "bare" && (KIT.gun || KIT.second)) gun = true;
+          }
+          const lies = ENEMIES.find(e => e.dead && e.x > 20.6 && !stowed.has(e));
+          if (lies && dist(lies) < 1.6)
+            for (const i of bodyItems(lies).map(q => q.id)) if (i === "sidegun" || i === "cells") takeFromBody(lies, i);
+          if (P.drag) {
+            if (walk(...nook) || TIME > at + 9) (stowed.add(P.drag), (P.drag = null)); // hauled out of sight
+            return;
+          }
+          if (lies && !HOSTILE && walk(lies.x, lies.y, 0.6)) (face(lies), (P.drag = dragTarget()) || stowed.add(lies));
+          else if (!lies || HOSTILE) walk(...nook);
+        };
+        const stop = on("kill", kill);
+        r.t = 0;
+        for (; r.t < max * 60 && !AMBU.cleared; r.t++) {
+          TIME += 1 / 60;
+          FDT = 1 / 60;
+          act();
+          MODES.walk.upd(1 / 60);
+          mdx = mdy = 0;
+        }
+        stop();
+        for (const k of ["KeyW", "KeyQ", "KeyJ", "KeyR"]) keys[k] = false;
+        r.t = Math.round(r.t / 60);
+        r.clear = AMBU.cleared && AMBU.stage === 3 && live().length === 0;
+        return r;
       };
     });
     const thrown = await ev(() => {
       const b = boarding(),
         { B, L } = b,
-        [ax, ay, az] = B.down.at,
+        [bx, by, bz] = B.belt.at,
         r = {};
       r.start =
-        LEVEL.id === "runner-boarded" && b.phase() === "thrown" && !ENEMIES.length && BIG.crew.list.length === B.deck.length;
-      let spin = 0,
-        low = 9,
-        high = 0;
+        LEVEL.id === "runner-boarded" && b.phase() === "belted" && !ENEMIES.length && BIG.crew.list.length === B.deck.length;
+      let far = 0,
+        low = 9;
       P.a += 0.4; // (your own look goes with it)
-      b.step(1 / 60);
-      r.own = AMBU.hold.own[0] > 0.3;
       b.until(() => {
-        const z = EYE - 0.2 * P.cr + P.jz;
-        spin = Math.max(spin, Math.abs(P.spin));
-        low = Math.min(low, z);
-        high = Math.max(high, z);
-        return b.phase() === "down";
-      }, 3);
-      r.over = spin > 60 && high > 0.7 && high < ceilAt(ax, ay) - 0.05 && low > 0.05 && low < 0.2; // over, under the ceiling, onto the deck, not through it
-      b.step(1);
-      r.lies = b.at(ax, ay, 0.02) && Math.abs(EYE - 0.2 * P.cr + P.jz - az) < 0.02 && HS.hold.name === "lie" && P.held;
-      const m = actorAt(L.sc, "man", 3);
-      r.him = Math.abs(angDiff(B.down.way, Math.atan2(m.y - ay, m.x - ax))) < 0.4 && Math.hypot(m.x - ax, m.y - ay) < 2.4; // he lies in front of you
+        far = Math.max(far, Math.hypot(P.x - 22.75, P.y - 6.5));
+        low = Math.min(low, EYE - 0.2 * P.cr + P.jz);
+        return L.t > 1.5;
+      }, 4);
+      r.stays = far < 0.6 && low > 0.25 && low < 0.45; // you go down with the seat, never off the bridge nor through its floor
+      r.lies = Math.hypot(P.x - bx, P.y - by) < 0.03 && Math.abs(EYE - 0.2 * P.cr + P.jz - bz) < 0.04 && P.held;
+      const m = [0.3, 0.6, 0.9, 2.3].map(t => actorAt(L.sc, "man", t));
+      r.him =
+        m[0].x > 21 && m[1].x < m[0].x - 1 && m[2].x < m[1].x - 1 && m[3].x < 14.4 && Math.hypot(m[3].x - 11.5, m[3].y - 5.5) < 3; // over the rail, down the hold, near the hatch
+      r.quiet = !HOSTILE && !!HS.hold;
+      // the belt: your head yours all the time, a pull gives a little, the third is the last
+      const a0 = P.a;
+      P.a += 3;
+      b.step(0.1);
+      r.look = Math.abs(angDiff(a0, P.a)) > 0.8 && Math.abs(angDiff(P.a, Math.PI)) <= B.belt.yaw + 0.02;
+      b.until(() => b.ask(), 4);
+      r.asks = b.ask() === B.belt.a[0];
+      const x0 = P.x;
+      let pulls = 0;
+      r.first = b.use() && ++pulls && (b.step(0.2), !b.ask());
+      b.step(B.belt.over);
+      r.gives = P.x < x0 - 0.01;
+      r.free = b.until(() => (b.use() && pulls++, !AMBU.hold), 8) && pulls === B.belt.tries;
+      r.low =
+        !P.held && P.cr > 0.8 && P.spin === 0 && P.jz === 0 && !HS.hold && P.x < 22.2 && Math.abs(angDiff(P.a, Math.PI)) < 1;
       return r;
     });
     check(
-      "boarded: one shot throws you out of your seat and over, onto the floor of your bridge, looking down the ship at him; your look stays yours",
+      "boarded: you go down belted in your seat and stay on your bridge, he goes over the rail and down to the hatch; three pulls and you are out, low at the rail",
       Object.values(thrown).every(Boolean),
       thrown,
     );
-    // lying there: how far your head turns, a hand stretched out toward him, and the rack over your legs, which gives a little twice
-    const lying = await ev(() => {
-      const b = boarding(3),
-        { B } = b,
-        { down: D, rack: R } = B,
-        rack = PROPS.find(p => p.m === R.prop),
-        r = {};
-      P.a += 3;
-      b.step(0.1);
-      r.look = Math.abs(Math.abs(angDiff(D.way, P.a)) - D.yaw) < 0.01;
-      const [hx] = ambHandAt(-1),
-        x0 = P.x;
-      b.step(1.2, "KeyW");
-      r.reach = x0 - P.x > D.reach * 0.8 && hx - ambHandAt(-1)[0] > 0.02 && ambHandAt(1)[2] < 0.05; // the left hand out, the right flat
-      b.step(1.5);
-      r.back = Math.abs(P.x - x0) < 0.02;
-      const at = rack.x;
-      r.shove = b.ask() === R.a && b.use();
-      b.step(0.2);
-      r.busy = !b.ask();
-      b.step(R.over + 0.4);
-      r.gives = Math.abs(rack.x - at) > 0.05;
-      b.use();
-      b.step(R.over + 0.4);
-      r.notYet = !b.ask(); // the last one only when they have gone
-      return r;
-    });
-    check(
-      "on the floor of your bridge: you look round, stretch out toward him, and shove at the rack twice; it gives a little",
-      Object.values(lying).every(Boolean),
-      lying,
-    );
-    // what you see: he is hauled off his box and held down by two right in front of you, one takes the box, and he is dragged off; the four who
-    // stay stand where the level's guards are, and the one nearest has his back to you
+    // what you see from the rail: two seize him, one takes the box, he is lifted by two and carried out; the four who stay step in one by one and
+    // are the level's guards when he is gone. Low at the rail nobody sees you
     const taken = await ev(() => {
-      const b = boarding(24.5),
+      const b = boarding(true),
         { B, L } = b,
-        [ax, ay] = B.down.at,
         who = (id, t) => actorAt(L.sc, id, t),
         apart = (p, q) => Math.hypot(p.x - q.x, p.y - q.y),
         r = {};
-      const down = who("man", 24.5);
-      r.near = apart(down, { x: ax, y: ay }) < 2.2 && Math.abs(angDiff(B.down.way, Math.atan2(down.y - ay, down.x - ax))) < 0.4;
-      r.held = ["c1", "c3"].every(id => apart(who(id, 24.5), down) < 0.7);
-      r.none = !b.ask(); // no shoving while they stand there
-      r.box = apart(who("pkg", 33), who("c2", 33)) < 0.5;
-      r.gone = who("man", 52).x < down.x - 12 && ["c1", "c3"].every(id => apart(who(id, 52), who("man", 52)) < 1);
-      b.to(L.dur - 1);
-      r.over = b.until(() => AMBU.hold.over, 3) && AMBU.stage === 2 && b.phase() === "down" && !S.armed;
-      r.guards = ENEMIES.length === 4 && ["g1", "g2", "g3", "g4"].every((id, i) => apart(who(id, L.dur), ENEMIES[i]) < 0.3);
-      r.back = Math.abs(angDiff(ENEMIES[0].fa, Math.atan2(ay - ENEMIES[0].y, ax - ENEMIES[0].x))) > 2.6;
-      // up: whatever you had not shoved yet, and you are free, low, unseen
-      let shoves = 0;
-      r.up = b.until(() => (b.ask() === B.rack.a && b.use() && shoves++, !AMBU.hold), 12) && shoves === B.rack.tries;
-      r.free = !P.held && P.cr > 0.8 && P.spin === 0 && P.jz === 0 && P.fovK === 1 && !HS.hold && !BIG.crew && SOUND_DIM === 1;
-      const x = P.x;
-      P.a = Math.PI;
-      b.step(1.5, "KeyW");
-      r.walks = P.x < x - 0.5 && !HOSTILE && ENEMIES.every(e => !e.dead && e.sus < 0.05); // nobody heard you get up
+      r.held = ["c1", "c3"].every(id => apart(who(id, 17), who("man", 17)) < 0.7);
+      r.box = apart(who("pkg", 24.5), who("c2", 24.5)) < 0.5;
+      r.lifted = [35, 36.5, 38].every(
+        t => who("man", t).carried && ["c1", "c3"].every(id => apart(who(id, t), who("man", t)) < 1),
+      );
+      r.gone = !who("man", 40).vis && who("c1", 39.4).y < 4;
+      r.sees = P.watching && P.x - 21 < 1.1; // at the rail, looking down to him
+      const seen = [];
+      for (const t of [11.5, 14, 20, 39]) (b.to(t), seen.push(ENEMIES.length));
+      r.steps = seen.join() === "1,2,3,3";
+      r.closer = b.until(() => P.fovK > B.peek.near - 0.2, 4);
+      r.unseen = !HOSTILE && ENEMIES.every(e => e.sus < 0.05 && !e.aggro);
+      b.to(B.out);
+      r.guards = AMBU.stage === 2 && AMBU.raid.out && ENEMIES.length === 4 && stat("takedowns", 1) > 0; // (the belt)
+      b.to(L.dur);
+      b.step(0.5);
+      r.over = !AMBU.raid && !BIG.crew && SOUND_DIM === 1 && P.fovK === 1 && !P.watching;
       return r;
     });
     check(
-      "they take him in front of you: held by two, the box taken, dragged off; four stay, each where the scene left them; three shoves and you are up",
+      "from your rail you see them take him: held by two, the box taken, lifted by two and carried out; four stay, stepping in one by one; nobody sees you",
       Object.values(taken).every(Boolean),
       taken,
     );
@@ -5804,38 +6015,34 @@ hide people
     const clipB = await ev(() => {
       const { L } = boarding(),
         bad = [];
-      for (const t of [6, 12.5, 16.9, 19.4, 24.5, 26.2, 30.5, 35.5, 39.2, 43.5, 47])
+      for (const t of [2.4, 5, 8, 12.5, 14.5, 17, 19, 22, 24.5, 28, 30.8, 34.3, 36, 38])
         for (const c of actClips(L.sc, t)) if (c.deep > 4) bad.push(`${t}: ${c.who}'s ${c.part} into ${c.into} ${c.deep} cm`);
       return { bad };
     });
-    check("no clipping: they lie, bend, hold and drag without going into each other or the room", !clipB.bad.length, clipB);
-    // one bends over you to see whether you live: lie still, or look about slowly, and he goes; move, and he knocks you out: black, and you come to
-    // where you lay with him gone. A save made in the middle of it starts from the shot
-    const seen = await ev(() => {
-      const r = {};
-      let b = boarding(33.7);
-      const C = b.B.check;
-      b.until(() => ((P.a += (C.slow / 60) * 0.8), b.L.t > C.at[1] + 0.3), 5);
-      r.still = b.phase() === "down" && AMBU.hold.moved < 0.01;
-      b = boarding(33.7);
-      r.moved = b.until(() => ((P.a = b.B.down.way + 0.5 * Math.sin(TIME * 6)), b.phase() === "flat"), 3);
-      b.step(b.B.flat.in + 0.3);
-      r.black = INTRO.fade > 0.95 && P.held;
-      r.wakes = b.until(() => b.phase() === "down", 10) && INTRO.fade < 0.01 && b.at(...b.B.down.at.slice(0, 2), 0.02);
-      r.said = $("toast").innerHTML.includes("They are gone");
-      r.gone = b.until(() => AMBU.hold.over, 8) && ENEMIES.length === 4 && b.ask() === b.B.rack.a;
-      boarding(12);
+    check("no clipping: they stoop, kneel, lift and carry without going into each other or the room", !clipB.bad.length, clipB);
+    // seen in the middle of it: they are quicker about it and he is carried out all the same. A save in the middle starts from the shot
+    const shown = await ev(() => {
+      const b = boarding(true),
+        r = {};
+      b.to(20);
+      HOSTILE = true;
+      ENEMIES[0].aggro = true;
+      b.step(0.1);
+      r.quicker = b.L.pace === b.B.hurry;
+      S.hp = 1e6; // (they shoot)
+      r.goes = b.until(() => AMBU.raid && AMBU.raid.out, 20) && AMBU.stage === 2;
+      boarding(true).to(20);
       applySave(saveData());
       r.saved =
-        LEVEL.id === "runner-boarded" && AMBU.hold && AMBU.hold.phase === "thrown" && lifeOf("ambush-blast").state === "run";
+        LEVEL.id === "runner-boarded" && b.phase() === "belted" && lifeOf("ambush-blast").state === "run" && !ENEMIES.length;
       return r;
     });
     check(
-      "one of them looks whether you live: still and he goes, move and it is black until they have gone; a save in the middle starts from the shot",
-      Object.values(seen).every(Boolean),
-      seen,
+      "shown yourself: he is carried out all the same, quicker; a save in the middle starts from the shot",
+      Object.values(shown).every(Boolean),
+      shown,
     );
-    // the cues it is built of (18r, 18tb): the shot, boots on the hull, the lock cut open, dark air and back, and someone who gets up from others'
+    // the cues it is built of (18r, 18tb): the shot, boots on the hull, the hatch cut open, dark air and back, and someone who gets up from others'
     // hands is a body of their own again, on every frame
     const cues = await ev(() => {
       const { L } = boarding(),
@@ -5844,27 +6051,134 @@ hide people
         r = {};
       r.shot = st.blasts.length === 1 && st.blasts[0].t0 < 0.05;
       r.boots = st.boots.length > 4 && st.boots.every((q, i, a) => !i || q.t0 !== a[i - 1].t || q.t !== a[i - 1].t);
-      r.lock = st.breaches.length === 1 && DOORS[6 * MW + 3].open < 0.1;
+      r.lock = st.breaches.length === 1 && DOORS[5 * MW + 11].open < 0.1;
       stageAir(sc, 14);
       const dark = AMB;
       airBack();
-      r.air = dark > LEVEL.amb + 0.4 && Math.abs(AMB - LEVEL.amb) < 0.01;
+      r.air = dark > LEVEL.amb + 0.2 && Math.abs(AMB - LEVEL.amb) < 0.01;
       // getting up out of others' hands, or off their knees: whole at every step of it
       let ups = 0;
-      for (const id of ["man", "c1", "c3", "g1"])
+      for (const id of ["man", "c1", "c3"])
         for (const { act: q } of sc.actors[id].cues.filter(c => c.act && c.act.ease && !c.act.pose))
           for (const u of [0.01, 0.5, 0.99, 1.2]) {
             const t = q.t0 + q.d * u,
               m = castBody(sc, id, actorAt(sc, id, t), t);
             if (m && isFinite(m.x + m.y)) ups++;
           }
-      r.whole = ups >= 12;
+      r.whole = ups >= 8;
+      // out of the pose he lay in and into their arms: no jump as they take hold (his hips, from frame to frame)
+      let jump = 0;
+      const hips = t => {
+        const m = castBody(sc, "man", actorAt(sc, "man", t), t),
+          p = planPoint(m, [0, 0, 27]);
+        return p;
+      };
+      for (let t = 30.9; t < 34.6; t += 1 / 30) {
+        const [p, q] = [hips(t), hips(t + 1 / 30)];
+        jump = Math.max(jump, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+      }
+      r.lift = jump < 0.09;
+      r.jump = +jump.toFixed(3) || true;
       return r;
     });
     check(
-      "the boarding's cues: the shot, boots overhead, the lock cut open, the air dark and back, whole again when they get up",
+      "the boarding's cues: the shot, boots overhead, the hatch cut open, the air dark and back, whole again when they get up, no jump in the lift",
       Object.values(cues).every(Boolean),
       cues,
+    );
+    // what is on your bridge: the footlocker (as the gun's quest ended), the med box, the wrenches, the breakers, the steam; the plate hides you
+    // from the head of the stair and from the rail; low at the rail you are not seen from below
+    const bridge = await ev(() => {
+      const r = {},
+        use = n => CUR.things.find(t => t.n === n && !(t.off && t.off())).f(),
+        sees = (x, y, a, b) => los(x, y, a, b) && !coverBetween(x, y, a, b, EYE - 0.18),
+        was = QS.gun;
+      ambushTry("ship");
+      sim(0.2);
+      Object.assign(P, { x: 23.1, y: 6, ex: 23.1, ey: 6, crT: true, cr: 1 });
+      r.hides = [[21.2, 7.3], [21.5, 7.2], [21.5, 6.6], [22.4, 7.2]].every(([x, y]) => !sees(x, y, 23.1, 6)); // prettier-ignore
+      Object.assign(P, { x: 21.9, y: 6.6, ex: 21.9, ey: 6.6 });
+      r.rail = !los(15, 6.5, 21.9, 6.6);
+      Object.assign(P, { x: 21.3, ex: 21.3, cr: 0 });
+      r.stands = los(15, 6.5, 21.3, 6.6);
+      r.reach = !sameFloor(21.5, 6.5, 20.5, 6.5) && sameFloor(21.5, 7.3, 20.5, 7.5); // no blow through the edge of the deck
+      r.way = !!navPath(17.6, 5.7, 21.5, 6.6) && !!navPath(21.5, 6.6, 23.1, 5.8); // up the stair, and behind the plate
+      const s0 = S.stims;
+      use("Med box");
+      use("Tool roll");
+      r.takes = S.stims === s0 + 1 && S.decoys >= 2 && !CUR.things.some(t => t.n === "Med box" && !t.off());
+      use("Breaker board");
+      const L = lifeOf("ambush-blast"),
+        q = AMBUSH_DATA.ship.things.find(t => t.id === "breaker"),
+        lit = () => stageLamps(L.sc, L.t).filter(l => l.x > q.dark[0] && l.x < q.dark[1]).length;
+      r.dark = lit() === 0 && ENEMIES.filter(e => e.inv).length === 1; // and one of them comes to look
+      use("Breaker board");
+      r.light = lit() > 0;
+      Object.assign(ENEMIES[0], { x: 17, y: 7.5 });
+      use("Steam valve");
+      r.steam = ENEMIES[0].blind > 2 && ENEMIES.filter(e => e.blind > 0).length === 1 && unaware(ENEMIES[0]);
+      // the footlocker: the gun you got, or, if you only said you had one, no gun
+      for (const [o, gun] of [
+        ["buy", true],
+        ["stolen", true],
+        ["lie", false],
+      ]) {
+        QS.gun = { out: o };
+        ambushTry("ship");
+        const n = S.stims;
+        S.armed = false;
+        use("Footlocker");
+        r[o] = AMBU.gun === gun && S.armed === gun && (gun || S.stims === n + 1);
+      }
+      was ? (QS.gun = was) : delete QS.gun;
+      return r;
+    });
+    check(
+      "your bridge: gun or no gun in the footlocker, med box, wrenches, breakers, steam; the plate and the rail hide you, the deck's edge stops a blow",
+      Object.values(bridge).every(Boolean),
+      bridge,
+    );
+    // the four who stay, played through three ways and without a gun at all; and left alone, the first foot is on your stair some 40 s after
+    const wonBack = await ev(() => {
+      const r = {};
+      for (const [w, max] of [["hidden", 420], ["dark", 420], ["gun", 420], ["bare", 420]]) r[w] = raidBot(w, max); // prettier-ignore
+      return r;
+    });
+    check(
+      "your ship can be won back from hiding, in the dark, with the gun, and without firing a shot",
+      ["hidden", "dark", "gun", "bare"].every(w => wonBack[w].clear) &&
+        wonBack.hidden.took > 0 &&
+        wonBack.gun.shot > 2 &&
+        wonBack.bare.shot === 0,
+      wonBack,
+    );
+    const alone = await ev(() => {
+      ambushTry("ship");
+      const r = {};
+      let t = 0;
+      const on = () => ENEMIES.some(e => e.x > 17.3 && e.x < 21 && e.y > 7);
+      for (; t < 90 && !on(); t += 1 / 60) sim(1 / 60);
+      r.stair = t > 32 && t < 55;
+      r.t = Math.round(t);
+      r.hidden = !HOSTILE;
+      for (let i = 0; i < 1200 && !r.up; i++)
+        (sim(1 / 60), (r.up = HOSTILE || P.down > 0 || ENEMIES.some(e => e.x > 21 && e.y < 7.3))); // and up here, where you still sit
+      // going down: again as he has just been carried out
+      ENEMIES[1].dead = true;
+      if (hurtYou(500, "shot", ENEMIES[0])) playerDown();
+      for (let i = 0; i < 600 && P.down > 0; i++) sim(1 / 60);
+      sim(0.1);
+      const [x, y] = AMBUSH_DATA.ship.back;
+      r.again = AMBU.stage === 2 && !AMBU.raid && live(4) && Math.hypot(P.x - x, P.y - y) < 0.1 && P.cr > 0.5;
+      function live(n) {
+        return ENEMIES.filter(e => !e.dead).length === n;
+      }
+      return r;
+    });
+    check(
+      "left alone, they come up your stair after some 40 s; going down, it starts again with him gone",
+      Object.values(alone).every(Boolean),
+      alone,
     );
     // the staging cue a scene waits with (18v): a gate holds its clock until the game opens it
     const stg = await ev(() => {
@@ -5883,153 +6197,493 @@ hide people
       return r;
     });
     check("a gate holds a life scene's clock until it is opened", stg.held && stg.opens, stg);
-    // how the first story ends (18zb): the hold's door opens unseen, Oru's line knows how many lie on the deck, each answer has its own
-    // way to the launch and way home, the choice is kept in a save, and Oru leads you on at once (no black screen)
-    const hold = await ev(() => {
+    // the raiders' ship inside (18zb, 18zg, content/life/their-hold.js): it loads, its three goals can be walked to, and each way works
+    const ship = await ev(() => {
       const r = {},
-        step = n => {
-          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
-        };
-      ambushTry("deck");
-      const H = AMBUSH_DATA.hold,
-        door = () => CUR.things.find(t => t.n === H.doorName);
-      r.shut = holdDoor().hold === 0 && door().x > 0;
-      HOSTILE = true;
-      door().f();
-      r.notHunted = holdDoor().hold === 0;
-      HOSTILE = false;
-      door().f();
-      r.opens = holdDoor().hold === 1 && AMBU.stage === 5;
-      S.armed = true;
-      for (const [x, y] of [
-        [6.3, 20.6],
-        [5.3, 20.45],
-      ]) {
-        Object.assign(P, { x, y, a: Math.PI });
-        step(15);
-      }
-      r.gunDown = !S.armed && lifeOf("their-hold").state === "run";
-      r.none = CHATS["hold-oru"]().text === H.none;
-      const live = ENEMIES;
-      for (const e of live) e.dead = true;
-      r.all = CHATS["hold-oru"]().text === H.all.replace("%", "Seven");
-      r.ends = ["both", "man", "box"].every(
-        k => lifeOf("hold-go-" + k) && lifeOf("launch-ride-" + k) && H.say[k] && AMBUSH_DATA.launch.home[k].text,
-      );
-      for (const e of live) e.dead = false;
-      const f = chatFind();
-      chatStart(f);
-      r.talk = f.id === "oru" && document.body.classList.contains("talking");
-      talkSkip();
-      talkPick(3);
-      talkSkip();
-      talkPick(1);
-      talkSkip();
-      talkPick(0);
-      r.chose = AMBU.fate === "man" && !TALK.p;
-      r.saved = SAVERS.ambush.save().fate === "man";
-      step(60);
-      const go = lifeOf("hold-go-man");
-      r.leads = LAU.st === "go" && go.state === "run" && go.t > 0.5 && lifeOf("their-hold").hidden && !(INTRO.fade > 0);
-      r.savedGo = SAVERS.ambush.save().launch === "go";
-      emit("newgame");
-      r.fresh = !AMBU.fate && !AMBU.stage && !LAU.st;
-      useLevel("training");
-      resetRoom(0);
-      return r;
-    });
-    check(
-      "the raiders' hold: the door opens when no one hunts you, guns down, Oru counts the fallen, your choice is the ending",
-      Object.values(hold).every(Boolean),
-      hold,
-    );
-    // the way home in their launch (18zf), flown to its end: strap the package down, sit, let go of the clamps, their lamps go out, the
-    // patrol's light finds you and what is aboard answers it, the burn, the dock's light, the card, and your own room, paid
-    const home = await ev(() => {
-      const r = {},
-        step = n => {
+        step = (n, f) => {
           for (let i = 0; i < n; i++) {
-            ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
-            if (++drawn % 40 === 0) MODES[MODE].draw(1 / 60); // (every part of the way is drawn too: what is out there, the cabin, the dock)
+            ((TIME += 1 / 60), (FDT = 1 / 60), updWalk(1 / 60));
+            if (f && f() === false) break;
           }
         },
-        until = (sec, f) => {
-          for (let i = 0; i < sec * 60 && !f(); i++) step(1);
-          return !!f();
+        // the cells you can walk to from (x, y), over floors no more than a step apart
+        flood = (x, y) => {
+          const seen = new Set([y * MW + x]),
+            q = [[x, y]];
+          while (q.length) {
+            const [a, b] = q.pop();
+            for (const [u, v] of [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ]) {
+              const [m, n] = [a + u, b + v],
+                k = n * MW + m,
+                t = MAP[n][m];
+              if (
+                seen.has(k) ||
+                !(t === "." || (t === "D" && DOORS[k].hold !== 0)) ||
+                (CUR.nowalk && CUR.nowalk[k]) ||
+                Math.abs(CUR.fh[k] - CUR.fh[b * MW + a]) > MOVE.stepH
+              )
+                continue;
+              seen.add(k);
+              q.push([m, n]);
+            }
+          }
+          return (a, b) => seen.has(b * MW + a);
         },
-        stick = () => CUR.things.find(t => t.n === AMBUSH_DATA.launch.seat.n),
-        D = AMBUSH_DATA.launch;
-      let ended = 0,
-        drawn = 0;
-      on("story", d => d.at === "ended" && ended++);
-      ambushTry("launch");
+        // walk there with your own feet, by the ways a person can go; true once you are there
+        go = (x, y, sec = 40) => {
+          for (let i = 0; i < sec * 60; i++) {
+            const d = Math.hypot(x - P.x, y - P.y);
+            if (d < 0.35) return ((keys.KeyW = false), true);
+            if (i % 30 === 0 || !go.path) go.path = navPath(P.x, P.y, x, y);
+            const w = (go.path || []).find(q => Math.hypot(q[0] - P.x, q[1] - P.y) > 0.3) || [x, y];
+            P.a = Math.atan2(w[1] - P.y, w[0] - P.x);
+            keys.KeyW = true;
+            step(1);
+          }
+          keys.KeyW = false;
+          return false;
+        },
+        pick = re => {
+          talkSkip();
+          const i = TALK.opts.findIndex(o => re.test(o[0]));
+          if (i < 0) return false;
+          talkPick(i);
+          return true;
+        },
+        talkTo = id => startTalk(personById(id)),
+        chat = (scene, id) => {
+          const q = lifeSpot(scene, id);
+          if (!q) return console.log(scene, id, lifeOf(scene).hidden);
+          Object.assign(P, { x: q.x, y: q.y + (id === "oru" ? -0.9 : 0.9), a: id === "oru" ? 1.57 : -1.57 });
+          chatStart({ L: lifeOf(scene), id, q: { ...q, fa: 0 } });
+        },
+        fresh = (at, deeds = {}) => {
+          emit("newgame");
+          ambushTry(at || "ship-in");
+          Object.assign(AMBU.deeds, deeds);
+          step(2);
+        };
+      fresh();
+      r.loads = LEVEL.id === "their-ship" && AMBU.stage === 4 && PEOPLE.length === 6 && holdHigh() === 9;
+      r.asks = holdStep() === AMBUSH_DATA.quest.steps.look;
+      Object.assign(P, { x: 34.5, y: 31, ex: 34.5, ey: 31 });
+      step(3); // (down there the bridge is not in the way)
+      const can = flood(3, 24);
+      Object.assign(P, { x: 3.7, y: 24.5, ex: 3.7, ey: 24.5 });
+      r.reach = [[56, 8], [34, 37], [73, 24], [77, 24], [45, 8]].filter(q => !can(...q)); // prettier-ignore
+      r.reach = r.reach.length ? !(r.cut = r.reach) : true;
+      r.noLeap = !can(35, 40);
+      step(60 * 21);
+      r.heard = ARK.know.man && ARK.know.box;
+      // the man, talked out of there: he walks with you, down to the great door
+      fresh("man", { pilot: true });
+      talkTo("dov");
+      r.leave = pick(/pilot/) && ARK.leave;
+      endTalk();
+      step(40);
+      r.in = go(58.4, 4.4);
+      chat("sick-bay", "man");
+      pick(/Get up/);
+      step(60 * 4);
+      r.with = AMBU.got.man && AMBU.deeds.sick === "talk" && !!ARK.mate;
+      let far = 0,
+        jump = 0,
+        was = null;
+      const track = () => {
+        const m = ARK.mate || P;
+        far = Math.max(far, Math.hypot(m.x - P.x, m.y - P.y));
+        if (was) jump = Math.max(jump, Math.hypot(m.x - was[0], m.y - was[1]));
+        was = [m.x, m.y];
+      };
+      const upd = on("tick", track);
+      r.down = go(72, 24.5, 120);
+      upd();
+      step(120);
+      r.follows = Math.hypot(ARK.mate.x - P.x, ARK.mate.y - P.y) < 3 && far < 12;
+      r.noJump = jump < 0.12;
+      r.walked = [+far.toFixed(1), +jump.toFixed(3)];
+      talkTo("harl");
+      r.gate = pick(/pilot/) && ARK.wind;
+      endTalk();
+      step(60 * 6);
+      r.lobby = go(78, 23.6) && ARK.mate && AMBU.stage === 4;
+      let out = 0;
+      const had = window.breakLoose;
+      window.breakLoose = () => out++;
+      r.hangar = go(...hangarAt([18.6, 14]).slice(0, 2), 60);
+      P.a = -1.57;
       step(5);
-      r.aboard = LAU.st === "board" && LAU.held && !!LEVEL.bridge && CUR.out === OUTB && SAVERS.ambush.save().launch === "board";
-      stick().f();
-      r.handsFull = LAU.st === "board";
-      Object.assign(P, { x: D.strap.x + 0.6, y: D.strap.y - 0.7, a: 2.3 });
-      step(3);
-      promptCB();
-      r.strapped = until(4, () => !LAU.held) && PROPS.includes(LAU.belt) && !HS.hold;
-      stick().f();
-      r.sits = MODE === "ship" && LAU.st === "seat" && lifeOf("launch-ride-both").state === "run";
+      if (promptCB) promptCB();
+      r.out = out === 1;
+      window.breakLoose = had;
+      return r;
+    });
+    check("their ship: loads high over the hall, all three goals on foot, the man talked free walks with you to the launch", Object.values(ship).every(Boolean), ship); // prettier-ignore
+    const ways = await ev(() => {
+      const r = {},
+        step = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), updWalk(1 / 60));
+        },
+        fresh = (at, deeds = {}) => {
+          emit("newgame");
+          ambushTry(at || "ship-in");
+          Object.assign(AMBU.deeds, deeds);
+          step(2);
+        },
+        use = n => {
+          const t = CUR.things.find(q => q.n === n && q.x > 0);
+          if (t) t.f();
+          return !!t;
+        },
+        put = (x, y, a = 0) => (Object.assign(P, { x, y, ex: x, ey: y, a }), step(3)),
+        pick = re => {
+          talkSkip();
+          const i = TALK.opts.findIndex(o => re.test(o[0]));
+          if (i >= 0) talkPick(i);
+          return i >= 0;
+        },
+        oru = () => {
+          put(34.6, 34.9, 1);
+          const q = lifeSpot("last-lamp", "oru");
+          chatStart({ L: lifeOf("last-lamp"), id: "oru", q: { ...q, fa: 0 } });
+          return pick(/I need the box/);
+        },
+        take = () => lifeGo("last-lamp", "take-box");
+      // into the sick bay by the duct
+      fresh("man");
+      r.closet = use("Pump closet");
+      put(50.3, 3.5);
+      r.duct = use("Duct cover");
       step(70);
-      r.hands = HS.hold && HS.hold.name === "helm" && !PROPS.some(p => p.m === "launchstick"); // your hands have the stick and the lever
-      promptCB();
-      r.loose = until(3, () => LAU.st === "fly") && !BRG.held;
-      r.deck = LAU.deck.cargo.length > 100 && LAU.deck.lamps.length > 6; // what you fly over is the deck you ran over
-      r.folk = LAU.deck.folk.length === D.folk.length && LAU.deck.folk.every(f => f[2] >= 1); // their people stand on its plates
-      r.dials = PROPS.filter(p => p.m === "launchdial").length === 3; // her console: a dial behind each needle
-      const fate = AMBU.fate,
-        glass = () => ((LAU.blinkT = TIME - 0.05), lauDash(0), LAUM.glint.x > 0);
-      AMBU.fate = "box";
-      r.glint = glass(); // alone with the box, her glass gives you its blink,
-      AMBU.fate = fate;
-      r.noGlint = !glass(); // and not with him aboard
-      LAU.blinkT = -9;
-      const him = () => lifeWhere(lauRide(), "man", lauRide().t);
-      r.beside = until(5, () => him().x > 6); // he has come to stand at your shoulder,
-      r.lampsOut = until(9, () => LAU.rows === D.rows.length) && !Object.keys(BIG.lit).length;
-      [SH.x, SH.y, SH.z] = toWorld(LAU.from, basis3(D.yaw, 0), [D.found + 1, 0, 0]);
-      step(2);
-      r.found = LAU.pat && LAU.pat.st === "ask" && LAU.pat.beam === 1;
-      emit("lit", { hands: false });
-      r.light = LAUL.beam > 0.3; // its lamp falls into the cabin
-      r.answered = until(14, () => LAU.pat.st === "dark" && !LAU.pat.lit) && LAU.pat.beam === 0;
-      r.letGo = until(20, () => LAU.pat.st === "gone");
-      step(2);
-      promptCB();
-      r.burns = LANE.st === "burn" && !BIG.on;
-      r.sat = Math.abs(him().x - 3.75) < 0.1; // (and gone back to the bench)
-      step(90);
-      r.dash = LAUM.needles.length === 3 && LAUM.say[0] > 0.6 && LAUM.a[0] < -0.1; // the needles are up, the cord hangs back
-      r.quiet = !/Stand up/.test($("prompt").textContent); // nothing to press while you look ahead
-      r.arrives = until(24, () => LAU.st === "home");
-      keys.KeyW = true;
-      r.docks = until(30, () => LAU.st === "light");
-      keys.KeyW = false;
-      const cr = S.cr;
-      r.home =
-        until(8, () => AMBU.ended) && LEVEL.id === D.home.level && MODE === "walk" && !BRG.on && S.cr === cr + D.home.both.pay;
-      r.once = ended === 1 && SAVERS.ambush.save().ended === true;
-      const door = CUR.things.find(t => t.n === "Door" && t.y === LEVEL.intro.door.y && t.x > 0),
-        D8 = DOORS[introDoorKey()];
-      if (door) door.f();
-      step(60);
-      r.out = D8.open > 0.9 && personById("hob").hidden; // your own door lets you out, and Hob isn't at it
-      r.quest = questDone(QUEST_LOG.find(q => q.id === AMBUSH_DATA.quest.id));
-      r.card = $("cutTitle").textContent === D.card;
-      r.free = until(9, () => !LAU.end) && $("cutTitle").style.display === "none" && INTRO.fade === 0;
+      put(53.4, 3.5);
+      holdManUp();
+      step(250);
+      r.byDuct = AMBU.deeds.sick === "duct" && AMBU.got.man;
+      put(56.5, 9.4, 1);
+      Object.assign(ARK.mate, { x: 56.5, y: 8.4 });
+      step(60 * 5);
+      r.seen = !!personById("dov").enemy; // they see him leave, and nobody told them
+      // by force
+      fresh("man");
+      for (const id of ["dov", "ila"]) (turnHostile(personById(id), "x"), (personById(id).enemy.dead = true));
+      step(5);
+      r.forced = use("Sick bay") && DOORS[7 * MW + 56].hold === 1;
+      holdManUp();
+      r.byForce = AMBU.deeds.sick === "force";
+      // the box: trusted with it, against the man, on your word, taken, stolen
+      fresh("oru", { pilot: true });
+      r.trust = oru() && pick(/Trust me/) && AMBU.deeds.oru === "trust" && ARK.mine;
+      take();
+      step(3);
+      r.hands = AMBU.got.box && HS.hold && HS.hold.name === "parcel" && !S.armed;
+      put(34.6, 25.4, -1.57);
+      toggleGun();
+      step(3);
+      r.dropped = !AMBU.got.box && !!ARK.boxAt && PROPS.includes(ARK.prop);
+      fresh("oru");
+      r.deal = oru() && pick(/Keep the man/) && AMBU.deeds.oru === "deal" && ARK.traded;
+      fresh("oru", { shot: 2 });
+      r.word = oru() && !TALK.opts.some(o => /Trust me/.test(o[0])) && pick(/launch back/) && AMBU.deeds.promise === true;
+      fresh("oru");
+      put(34.6, 34.9, 1);
+      step(20);
+      take();
+      step(4);
+      r.taken = AMBU.deeds.oru === "force" && !!personById("rill").enemy;
+      fresh("oru");
+      put(35.9, 41.3, -1.57);
+      r.grate = use("Loose grating");
+      step(70);
+      keys.KeyC = true;
+      P.cr = 1;
+      put(36.2, 38.9, -1.4);
+      take();
+      r.stolen = AMBU.deeds.stolen === true && !personById("rill").enemy;
+      keys.KeyC = false;
+      // kept in a save, and back again
+      const kept = JSON.stringify([SAVERS.hold.save(), SAVERS.breaking.save(), SAVERS.ambush.save()]);
+      emit("newgame");
+      ambushTry("ship-in");
+      const [a, b, c] = JSON.parse(kept);
+      SAVERS.ambush.load(c);
+      SAVERS.hold.load(a);
+      SAVERS.breaking.load(b);
+      step(3);
+      r.kept = ARK.by === "you" && HS.hold && lifeOf("last-lamp").state === "done" && ARK.grate > 0;
+      return r;
+    });
+    check("their ship: the man by the duct or by force, the box by trust, trade, promise, force or theft; it takes both hands; it is saved", Object.values(ways).every(Boolean), ways); // prettier-ignore
+    // it comes apart as you come further, and never takes the last way out
+    const apart = await ev(() => {
+      const r = {},
+        step = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), updWalk(1 / 60));
+        },
+        way = (a, b, c, d) => {
+          const p = navPath(a, b, c, d);
+          return !!p && Math.hypot(p[p.length - 1][0] - c, p[p.length - 1][1] - d) < 0.6;
+        },
+        put = (x, y) => (Object.assign(P, { x, y, ex: x, ey: y }), step(4));
+      emit("newgame");
+      ambushTry("ship-in");
+      step(4);
+      r.starts = WRECK.at === 0 && FLICKER.nave(0, 3) === 1;
+      // the street through the camp and round the drum: 2 cells wide, nothing standing in it
+      const lane = [[8, 24, 28.6, 24], [28.9, 24, 28.9, 18.5], [28.9, 18.5, 40.9, 18.5], [28.9, 24, 28.9, 29.6], [28.9, 29.6, 40.6, 29.6], [41, 18.5, 41, 24], [41, 24, 73, 24]]; // prettier-ignore
+      r.street = lane.every(([x0, y0, x1, y1]) => Array.from({ length: 60 }, (_, i) => [x0 + ((x1 - x0) * i) / 59, y0 + ((y1 - y0) * i) / 59]).every(([x, y]) => !PROPS.some(p => Math.abs(p.x - x) < p.hx + 0.9 && Math.abs(p.y - y) < p.hy + 0.9))); // prettier-ignore
+      r.camp =
+        PROPS.filter(p => /^(cageBed|cageTall|campStall|washRack|bundles)/.test(p.m)).length > 30 &&
+        YARD_KIT.navestave({ r: 4, high: 14, k: 0 }).length > 8;
+      put(60, 10.2);
+      holdBridge();
+      r.bridge = ARK.high && way(60, 10.2, 63, 37.5);
+      const seen = CUR.fhSeen[20 * MW + 62];
+      r.under = seen === 0 && CUR.fh[20 * MW + 62] === 9;
+      Object.assign(ARK, { traded: true, gone: true });
+      put(44.6, 24.5);
+      step(60 * 4);
+      r.people = PASSER.list.length >= 12 && PASSER.run && PASSER.list.some(o => o.mv) && lifeOf("camp-pack").turned === true; // (they drop it and run)
+      let tip = 0;
+      for (let i = 0; i < 100; i++) (step(24), (tip = Math.max(tip, Math.abs(P.tip))));
+      // the big blows (18zga): each came though nobody looked, the beam hangs, the floor leaned and stands level again; and they stay so in a save
+      r.blows =
+        ["jet", "lamps", "beamA", "beamB", "tip"].every(k => WRECK.blows[k] === true) &&
+        tip > 3 &&
+        !P.tip &&
+        Math.abs(YARD.pose.beamA) < 0.2;
+      r.burns = FLAMES.list.length >= 3 && FLICKER.burning(TIME, 0) > 0.5 && FLICKER.burning(TIME, 9) > 0.1;
+      const kept = JSON.parse(JSON.stringify(SAVERS.breaking.save()));
+      WRECK.blows = {};
+      breakBlowsPut();
+      const up = YARD.pose.beamA > 1.5;
+      SAVERS.breaking.load(kept);
+      r.keeps = up && YARD.pose.beamA === 0 && WRECK.blows.jet === true;
+      r.further = WRECK.at >= 4 && FLICKER.nave(0, 3) === 0;
+      r.loose = WRECK.fallen.loose === 1 && CUR.fh[9 * MW + 28] === 4.5;
+      put(60, 10.2);
+      put(62.4, 8.4);
+      step(60 * 3);
+      r.fell = WRECK.fallen.bridge === 1 && !ARK.high;
+      Object.assign(ARK, { gate: 1, wind: true, duct: 1 });
+      step(60 * 2);
+      r.shut = WRECK.fallen.bulkhead === 1 && DOORS[41 * MW + 60].hold === 0;
+      // from everywhere, to the great door and (the leaf down again) by the slot into the lobby
+      const from = [[4, 24.5], [20, 9.5], [56.5, 10], [68, 38], [35, 36], [20, 13], [70, 38], [66, 24]]; // prettier-ignore
+      r.out = from.every(p => way(...p, 77, 24.5));
+      r.slot = way(68, 24, 74.5, 38.5);
+      put(68, 24);
+      const t = [];
+      for (let i = 0; i < 15; i++) {
+        const a = performance.now();
+        renderWalk();
+        t.push(performance.now() - a);
+      }
+      r.ms = +Math.min(...t).toFixed(1); // (the quickest: the machine may be busy)
       emit("newgame");
       useLevel("training");
       resetRoom(0);
       return r;
     });
-    check(
-      "the way home in their launch: strapped down, let go, lamps out, the patrol answered, the burn, her dock, home and paid",
-      Object.values(home).every(Boolean),
-      home,
-    );
+    check("their ship comes apart: lamps, gallery, bridge and bulkhead go as you come further, and a way out always stays", Object.values(apart).every(Boolean) && apart.ms < 30, apart); // prettier-ignore
+    // the end of the first story (18zh, 18zi): their hangar comes apart round you and you wake adrift, once for each ending: both, man, box, none. Played
+    // from the hatch with your own hands (the strap, a hand, the package), drawn all the way, then on through Wen's room to the mouth
+    const loose = await ev(() => {
+      const r = {},
+        T = [],
+        said = [],
+        sayWas = say;
+      let n = 0;
+      say = (who, text, o) => (said.push(who), sayWas(who, text, o));
+      const step = (sec, f) => {
+          for (let i = 0; i < sec * 60 && !(f && f()); i++) {
+            ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
+            if (++n % 30) continue;
+            const t = performance.now();
+            MODES[MODE].draw(1 / 60);
+            T.push(performance.now() - t);
+          }
+          return f ? !!f() : true;
+        },
+        press = re => {
+          if ($("prompt").style.display === "none" || !re.test($("prompt").textContent) || HANDOVER.on) return false;
+          promptCB();
+          return true;
+        },
+        put = (x, y, tx, ty) => Object.assign(P, { x, y, vx: 0, vy: 0, a: Math.atan2(ty - y, tx - x) }),
+        use = (k, x, y) => {
+          const [tx, ty] = AMBUSH_DATA.adrift[k].at;
+          put(x, y, tx, ty);
+          step(0.1);
+          const ok = press(new RegExp(AMBUSH_DATA.adrift[k].a));
+          return (step(2.4), ok); // the hand is back down (1.95 s)
+        },
+        // one ending: who is with you at the hatch, do you get the strap round you, what you hold on to
+        run = (key, had, strap, hold) => {
+          ambushTry("loose");
+          AMBU.deeds = key === "man" ? { shot: 6 } : key === "box" ? { pilot: true } : {};
+          AMBU.got = { ...had };
+          const h = CUR.things.find(t => t.n === AMBUSH_DATA.loose.hatch.n);
+          h.f();
+          let free = 0,
+            pulls = 0;
+          const over = step(62, () => {
+            const [px, py] = loosePost(),
+              t = LOOSE.t;
+            if (LEVEL.id !== "loose") return true;
+            if (!P.held) free++;
+            if (strap && t > 15 && t < 23.5) {
+              put(px - 0.6, py - 0.35, px, py);
+              if (LOOSE.tied < 3 && press(/strap/)) pulls++;
+            }
+            const next = t > 27 && t < 33.4 ? hold.find(k => !LOOSE.held[k]) : null;
+            if (next) {
+              const m = lifeWhere(lifeOf("loose-man"), "man", lifeOf("loose-man").t),
+                to = next === "man" ? [m.x + 0.4, m.y - 0.27] : [LOOSE.box.x, LOOSE.box.y];
+              P.a = Math.atan2(to[1] - P.y, to[0] - P.x);
+              press(next === "man" ? /hand/ : /package/);
+            }
+            return false;
+          });
+          const { man, box } = AMBU.got;
+          r[key + "Got"] =
+            over &&
+            LEVEL.id === "adrift" &&
+            man === hold.includes("man") &&
+            box === hold.includes("box") &&
+            (!strap || pulls === 3);
+          r[key + "Free"] = free > 40 * 60; // your feet are your own for all but the throw and the wind
+          r[key + "Trace"] = !!AMBU.deeds.lostman === (had.man && !man) && !!AMBU.deeds.lostbox === (had.box && !box);
+          step(9);
+          r[key + "Up"] = !P.held && !(INTRO.fade > 0) && P.jz < 0.01;
+        },
+        // and on: the bottle, the door and what you say, the air, the lamp, the mouth
+        live = (key, how, answer) => {
+          r[key + "Way"] = [
+            [13.5, 15.5],
+            [22.4, 26.5],
+            [50.4, 17.5],
+          ].every(([x, y]) => (navPath(P.x, P.y, x, y) || []).length); // on foot, all of it
+          if (how === "trust" && !AMBU.deeds.pilot) use("bottle", 22.4, 26.5);
+          put(13.5, 15.5, 13.5, 14);
+          step(0.1);
+          press(/knock/);
+          step(1.5); // (said through a shut door: it goes on)
+          talkSkip();
+          const i = TALK.opts.findIndex(o => answer.test(o[0]));
+          r[key + "Choice"] = TALK.opts.length >= 3 && i >= 0;
+          talkPick(i);
+          talkSkip();
+          r[key + "Wen"] = AMBU.deeds.wen === how && !TALK.p && lifeOf("adrift-" + how).state === "run";
+          r[key + "Door"] = step(3, () => ADR.door === 1) && DOORS[14 * MW + 13].hold === 1;
+          if (!ADR.bottle) use("bottle", 22.4, 26.5);
+          put(12.1, 12.2, 11, 12.2);
+          r[key + "Air"] = use("valve", 11.9, 12.2) && ADR.air;
+          for (let k = 0; k < 4; k++) use("crank", 13.5, 10.9);
+          r[key + "Lamp"] = ADR.lamp && adriftLamp(TIME, 10) > 0.8;
+          if (AMBU.got.box) r[key + "Box"] = use("box", 14.6, 11) && ADR.box && !PROPS.find(p => p.m === "package").gone;
+          step(12);
+          const save = JSON.parse(JSON.stringify({ a: SAVERS.ambush.save(), b: SAVERS.adrift.save() }));
+          said.length = 0;
+          put(50.4, 17.5, 60, 17.5);
+          step(16);
+          r[key + "End"] =
+            AMBU.ended &&
+            trackedStep().t === QUESTS.nobody.steps[0][0] &&
+            questOf("nobody").at === 1 &&
+            questDone(QUEST_LOG.find(q => q.id === "ambush")) &&
+            said.includes("Wen") &&
+            said.includes("Stranger") === AMBU.got.man;
+          return save;
+        },
+        both = { man: true, box: true };
+      run("both", both, true, ["man", "box"]);
+      const save = live("both", "trust", /bottle/);
+      const lines = [adrEnding()];
+      // the save from Wen's room, loaded into a fresh game
+      emit("newgame");
+      ambGo("adrift");
+      SAVERS.ambush.load(save.a);
+      SAVERS.adrift.load(save.b);
+      step(1);
+      r.load =
+        AMBU.stage === 7 &&
+        !AMBU.ended &&
+        ADR.lamp &&
+        AMBU.deeds.wen === "trust" &&
+        lifeOf("adrift-trust").t > 12 &&
+        !P.held &&
+        AMBU.got.man &&
+        AMBU.got.box;
+      emit("newgame");
+      run("man", both, false, ["man"]);
+      live("man", "force", /open it for you/);
+      lines.push(adrEnding());
+      emit("newgame");
+      run("box", both, false, ["box"]);
+      live("box", "trust", /not here to hurt/);
+      lines.push(adrEnding());
+      emit("newgame");
+      run("none", { man: true, box: false }, false, []);
+      live("none", "deal", /wind your lamp/);
+      lines.push(adrEnding());
+      r.lines = new Set(lines).size === 4;
+      // a save made while it comes apart starts at the hatch again, with whoever was there
+      emit("newgame");
+      ambushTry("loose");
+      breakLoose();
+      AMBU.got.man = false;
+      const mid = SAVERS.ambush.save();
+      r.again = mid.stage === 6 && mid.got.man;
+      say = sayWas;
+      emit("newgame");
+      T.sort((a, b) => a - b);
+      const ms = [T[T.length >> 1], T[Math.floor(T.length * 0.95)]].map(v => +v.toFixed(1));
+      useLevel("training");
+      resetRoom(0);
+      return { r, ms };
+    });
+    check("their hangar breaks loose and you wake adrift, four endings, three ways with Wen, saved and loaded", Object.values(loose.r).every(Boolean), Object.entries(loose.r).filter(([, v]) => !v).map(([k]) => k)); // prettier-ignore
+    // what comes next (18zi): from the torn edge a rope and a light on the nearest hull. Look at them and the quest goes on, with a mark there
+    const hook = await ev(() => {
+      const r = {},
+        step = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), updWalk(1 / 60));
+        };
+      ambushTry("adrift");
+      Object.assign(P, { held: false, x: 50.5, y: 17, a: 2.5 });
+      ADR.up = 0;
+      AMBU.deeds.wen = "trust";
+      adrSee();
+      step(80);
+      const log = () => QUEST_LOG.find(q => q.id === "nobody").steps;
+      r.first = questOf("nobody").at === 1 && log()[0].where() === null;
+      const m = adrHookMark();
+      P.a = Math.atan2(m.y - P.y, m.x - P.x);
+      renderWalk();
+      step(80);
+      r.next = questOf("nobody").at === 2 && log()[0].done() && log()[1].where().x > 58;
+      const el = $("bark"); // a line over a head keeps off the message at the top
+      toast("Some message", 3);
+      el.style.display = "block";
+      el.textContent = "Some line";
+      el.style.left = "50%";
+      el.style.top = $("toast").getBoundingClientRect().top / UIK + 20 + "px";
+      barkClear(el, $("toast"));
+      r.clear = el.getBoundingClientRect().bottom <= $("toast").getBoundingClientRect().top;
+      el.style.display = "none";
+      emit("newgame");
+      useLevel("training");
+      resetRoom(0);
+      return r;
+    });
+    check("adrift: a rope and a light on the nearest hull carry the next quest on; a spoken line keeps off a message", Object.values(hook).every(Boolean), hook); // prettier-ignore
+    console.log("     the end, a frame drawn: half under " + loose.ms[0] + " ms, 95 of 100 under " + loose.ms[1]);
+    check("the end: a frame is drawn in time", loose.ms[0] < 45, loose.ms);
     // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)
     const sky = await ev(() => {
       resetRoom(0);
@@ -6628,20 +7282,24 @@ hide people
       ip = await ic.newPage(),
       ierrs = [];
     ip.on("pageerror", e => ierrs.push(e.message));
-    await ip.goto(URL + "#intro");
-    await ip.waitForTimeout(700);
-    await ip.evaluate(() => {
-      window.sim = (sec, fn) => {
-        for (let i = 0; i < sec * 60; i++) {
-          if (i % 60 === 59 && window.gc) gc(); // native canvas memory grows unseen by the collector: collect each second
-          TIME += 1 / 60;
-          FDT = 1 / 60;
-          if (fn && fn(i / 60) === false) break;
-          updWalk(1 / 60);
-          mdx = mdy = 0;
-        }
-      };
-    });
+    // the intro from its start on a clean page, stepped by hand
+    const introFresh = async () => {
+      await ip.goto(URL + "#intro");
+      await ip.waitForTimeout(700);
+      await ip.evaluate(() => {
+        window.sim = (sec, fn) => {
+          for (let i = 0; i < sec * 60; i++) {
+            if (i % 60 === 59 && window.gc) gc(); // native canvas memory grows unseen by the collector: collect each second
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            if (fn && fn(i / 60) === false) break;
+            updWalk(1 / 60);
+            mdx = mdy = 0;
+          }
+        };
+      });
+    };
+    await introFresh();
     const iv = f => ip.evaluate(f);
     const start = await iv(() => ({
       on: INTRO.on && LEVEL.id === "berth-row" && INTRO.lock === "wake",
@@ -7175,8 +7833,14 @@ hide people
             "OWING. Berth 12: 40. Berth 19: 8, and a kettle. Berth 31: 3 weeks. Berth 44: paid in furniture.",
           ],
           "shop-loan": ["Read the terms", "Terms. One in five, each ten days. No cells, no signature. No signature, no door."],
-          "shop-clinic": ["Read the slate", "Stitches: 4. Setting a bone: 9. Burns: ask. Air sickness: we can't fix. Pay first."],
-          "shop-store": ["Read the board", "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask."],
+          "shop-clinic": [
+            "Read the slate",
+            "Stims: 6. Patching you up: 3. Setting a bone: 9. Air sickness: we can't fix. Pay first.",
+          ],
+          "shop-store": [
+            "Read the board",
+            "Today: rattle tins, 3. Sealant, 5. Tins: not for you. Water: none till second bell. Filters: don't ask.",
+          ],
         };
       INTRO.on = false;
       INTRO.lock = null;
@@ -7206,6 +7870,403 @@ hide people
       Object.values(shopsRead).every(Boolean),
       shopsRead,
     );
+    // ---- trade in the shops (js/18wc-trade.js, content/trade.js): buy, haggle, sell, a loan the debt collector knows, the ledger card ----
+    const trade = await iv(() => {
+      const r = {},
+        cr = S.cr,
+        nrv = SK.stat.nrv,
+        stuff = [S.decoys, S.armor, S.hp];
+      INTRO.on = false;
+      SK.stat.nrv = 0;
+      applySkills();
+      MINDS.st = {};
+      Object.assign(SWAY, { comp: {}, holds: {}, done: {} });
+      INTRO.lock = null;
+      // talk to a keeper of a shop's life scene, and pick the answer that matches
+      const talk = (lvl, scene, id) => {
+        introGo(lvl);
+        const L = lifeOf(scene),
+          q = actorAt(L.sc, id, L.t);
+        Object.assign(P, { x: q.x, y: q.y + 1 });
+        chatStart({ L, id, q });
+        return TALK.opts.map(o => o[0]);
+      };
+      const pick = re => {
+        const i = TALK.opts.findIndex(o => re.test(o[0]));
+        if (i < 0) return null;
+        talkSkip();
+        talkSel(i);
+        talkPick(i);
+        return TALK.p ? TALK.p.chatLine : "";
+      };
+      Object.assign(TRADE, { st: {}, debt: null });
+      S.cr = 20;
+      S.decoys = 0;
+      r.offered = talk("shop-store", "storeIn", "hesk")[0] === "Show me what you sell.";
+      pick(/^Show me/);
+      emit("ui", { dt: 0.016 });
+      r.card = $("trade").style.display !== "none" && $("trName").textContent === "Rattle tin";
+      swayLearn("Kord", { rattle: 2 }); // (a word overheard: Kord sells tins for 2)
+      pick(/^Rattle tin/);
+      // no dice: Hesk's floor for a tin is 3 at Nerve 0, so 2 misses and costs patience (twice the same); a rival's price brings her down
+      r.read = TALK.opts.some(o => /^\(Haggle\)/.test(o[0]) && o[2] && o[2].k);
+      pick(/^\(Haggle\)/);
+      r.missed = TRADE.h.ask === 3 && tradePat("store") < 100 && tradePat("store") > 0;
+      pick(/^\(Rival\) Kord/);
+      emit("ui", { dt: 0.016 });
+      r.haggled = TRADE.h.ask === 2 && /<s>3<\/s>/.test($("trPrice").innerHTML);
+      pick(/^Buy it/);
+      r.bought = S.cr === 18 && S.decoys === 1 && tradeSt("store").stock.rattle === 3;
+      pick(/^Suit sealant/); // a lowball far under the floor insults: the rest of her patience goes
+      pick(/^\(Lowball\)/);
+      r.insulted = tradePat("store") <= 0 && tradeSt("store").mood < 0.5 && !TALK.opts.some(o => /^\(Haggle\)/.test(o[0]));
+      pick(/^Something else/);
+      pick(/^I've got something/);
+      pick(/^Rattle tin/);
+      pick(/^Deal/);
+      r.sold = S.decoys === 0 && S.cr === 19;
+      pick(/^That's all/);
+      r.cardGone = (endTalk(), $("trade").style.display === "none");
+      talk("shop-loan", "loanIn", "ysa");
+      pick(/^Lend me 10/);
+      r.loan = S.cr === 29 && tradeDebt() === 12;
+      talk("shop-debt", "debtIn", "kord");
+      r.kordKnows = /12 cells, to Ysa/.test(TALK.p.chatLine);
+      endTalk();
+      r.saved = applySave(saveData()) !== false && tradeDebt() === 12;
+      Object.assign(TRADE, { st: {}, debt: null, h: null });
+      Object.assign(SWAY, { comp: {}, holds: {}, done: {} });
+      MINDS.st = {};
+      SK.stat.nrv = nrv;
+      applySkills();
+      S.cr = cr;
+      [S.decoys, S.armor, S.hp] = stuff;
+      return r;
+    });
+    check(
+      "trade: a keeper's talk opens their stock with a ledger card; a haggle under the floor misses and tires them, a rival's price lowers it (struck through), buying takes cells and stock, a lowball under the floor insults, selling pays, a loan is owed and the debt collector knows it, and it saves",
+      Object.values(trade).every(Boolean),
+      trade,
+    );
+    // ---- minds (js/18wd-mind.js, content/minds.js): traits, feelings, memory, reading, snapping ----
+    const minds = await iv(() => {
+      const r = {},
+        foc = SK.stat.foc,
+        armed = S.armed;
+      MINDS.st = {};
+      introGo("shop-debt");
+      const L = lifeOf("debtIn"),
+        kord = lifeSpeaker(L, "kord"),
+        stranger = { id: "nobody.x", name: "Nobody" };
+      // the same person every time: written traits stay, unwritten ones come from the name and do not change
+      r.written = mindOf(kord).key === "kord" && mindOf(kord).T.greed === 82;
+      r.seeded = JSON.stringify(mindOf(stranger).T) === JSON.stringify(mindTraits("nobody.x"));
+      // reading: Focus narrows the band, and the truth is inside it
+      SK.stat.foc = 0;
+      const wide = readOpt(kord, 50, 40, 100, "t");
+      SK.stat.foc = 10;
+      const tight = readOpt(kord, 50, 40, 100, "t");
+      r.band = wide.hi - wide.lo > 0.5 && tight.hi - tight.lo < 0.1 && tight.lo <= 0.5 && tight.hi >= 0.5 && tight.k === "short";
+      r.tells = /hot-headed/.test(mindTells(kord)) && /ledgers/.test(mindTells(kord));
+      SK.stat.foc = 0;
+      r.tellsLow = !/hot-headed/.test(mindTells(kord));
+      // memory sets where anger rests; feelings slide back
+      mindRemember(kord, "threatened", 2);
+      for (let i = 0; i < 200; i++) mindTick(0.1);
+      r.grudge = mindOf(kord).s.anger > 10 && mindOf(kord).s.trust < 45;
+      // hard to set off: one insult does nothing; a hot one pushed and pushed fights; a skittish one runs instead
+      S.armed = false;
+      r.calm = mindProvoke(kord, "insult") === null;
+      for (let i = 0; i < 8; i++) mindProvoke(kord, "threatFail");
+      r.fights = mindOf(kord).s.last === "fight";
+      const pawn = { id: "x.pk", name: "Pawn keeper" };
+      r.flees = mindProvoke(pawn, "shot") === null && mindProvoke(pawn, "shot") === "flee"; // one shot frightens, the second sends him running
+      // the talk box shows their tells, and an answer with a read carries the bar
+      SK.stat.foc = 5;
+      chatStart({ L, id: "kord", q: actorAt(L.sc, "kord", L.t) });
+      r.box = $("dlgRead").textContent.length > 0;
+      r.saved = applySave(saveData()) !== false && MINDS.st.kord && MINDS.st.kord.mem.length === 1;
+      endTalk();
+      SK.stat.foc = foc;
+      S.armed = armed;
+      MINDS.st = {};
+      return r;
+    });
+    check(
+      "minds: written and worked-out traits stay the same, Focus narrows the read band round the truth and shows more tells, memory sets a grudge, an insult alone sets nobody off but a hot one pushed fights and a skittish one runs, the talk box shows tells, and it saves",
+      Object.values(minds).every(Boolean),
+      minds,
+    );
+    // ---- sway (js/18we-sway.js, content/sway.js): bribes, appeals, threats, blackmail and holds, all Resist vs Lever ----
+    const sway = await iv(() => {
+      const r = {},
+        was = { nrv: SK.stat.nrv, cr: S.cr, armed: S.armed, debt: TRADE.debt },
+        crimes = [],
+        off = on("crime", d => crimes.push(d));
+      const fresh = () => ((MINDS.st = {}), (MINDS.ev = {}), Object.assign(SWAY, { comp: {}, holds: {}, done: {} }));
+      const nerve = n => ((SK.stat.nrv = n), applySkills());
+      const talk = (lvl, scene, id) => {
+        if (LEVEL.id !== lvl) introGo(lvl);
+        const L = lifeOf(scene),
+          q = actorAt(L.sc, id, L.t);
+        Object.assign(P, { x: q.x, y: q.y + 1 });
+        chatStart({ L, id, q });
+        return lifeSpeaker(L, id);
+      };
+      const has = re => TALK.opts.some(o => re.test(o[0]));
+      const pick = re => {
+        const i = TALK.opts.findIndex(o => re.test(o[0]));
+        if (i < 0) return null;
+        talkSkip();
+        talkSel(i);
+        talkPick(i);
+        return TALK.p ? TALK.p.chatLine : "";
+      };
+      INTRO.on = false;
+      INTRO.lock = null;
+      fresh();
+      nerve(0);
+      S.armed = false;
+      // the Dock warden: 3 cells is not enough for him, 6 is; the gate opens and stays open
+      const dg = talk("well", "dockgate", "dg"),
+        gate = DOORS[25 * MW + WELL_GEO.dock.gate[0]];
+      S.cr = 10;
+      r.ask = has(/^\(Ask\)/);
+      pick(/^\(Ask\)/);
+      r.bars = TALK.opts.filter(o => o[2] && o[2].k).length >= 6 && has(/^\(Gain\)/) && has(/^\(Threaten\)/);
+      pick(/^\(Bribe\) 3/);
+      r.bribeNo = S.cr === 10 && !has(/^\(Bribe\) 3/) && has(/^\(Bribe\) 6/) && mindOf(dg).s.pat < 100;
+      pick(/^\(Bribe\) 6/);
+      r.bribeYes = S.cr === 4 && gate.hold === 1 && SWAY.done.dockgate === 1;
+      endTalk();
+      introGo("well");
+      r.stays = DOORS[25 * MW + WELL_GEO.dock.gate[0]].hold === 1;
+      // persuasion: the same appeal fails at Nerve 0 and lands at Nerve 2, and again the same way; everyone has an appeal that fits
+      fresh();
+      r.persuade = !swayPush(dg, "persuade", "greed") && (fresh(), nerve(2), swayPush(dg, "persuade", "greed"));
+      fresh();
+      r.same =
+        swayPush(dg, "persuade", "greed") &&
+        JSON.stringify(swayWeigh(dg, "bribe", 3)) === JSON.stringify(swayWeigh(dg, "bribe", 3));
+      r.fits = Array.from({ length: 30 }, (_, i) => ({ id: "stranger" + i })).every(
+        q => Math.max(...Object.values(swayFit(q))) >= 60,
+      );
+      // a threat: a drawn gun and Body weigh in
+      nerve(0);
+      const t0 = swayWeigh(dg, "intimidate").lev;
+      S.armed = true;
+      r.threat = swayWeigh(dg, "intimidate").lev === t0 + 30;
+      S.armed = false;
+      // a failed bribe to someone loyal is a crime
+      fresh();
+      const sef = { id: "Sef", name: "Sef" };
+      r.crime = !swayPush(sef, "bribe", 6) && crimes.some(c => c.kind === "bribe" && c.victim === sef);
+      // rival prices: Hesk's board and the clinic patient's word
+      emit("read", LEVELS["shop-store"].reads[0]);
+      r.board = SWAY.comp.seal && SWAY.comp.seal.p === 5 && SWAY.comp.rattle.who === "Hesk";
+      talk("shop-clinic", "clinicIn", "pt");
+      pick(/^Where's a rattle/);
+      r.gossip = SWAY.comp.rattle.p === 2 && SWAY.comp.rattle.who === "Kord";
+      endTalk();
+      // Kord: no blackmail without proof; with his ledger it fails at Nerve 0 (and he goes for you), lands at Nerve 4 and wins a hold:
+      // a free tin, then his book wiped
+      fresh();
+      let kord = talk("shop-debt", "debtIn", "kord");
+      r.noProof = !has(/^\(Blackmail\)/);
+      endTalk();
+      gainEvidence("kordLedger", 2);
+      kord = talk("shop-debt", "debtIn", "kord");
+      pick(/^\(Blackmail\)/);
+      r.bmFail = !swayHold(kord) && mindOf(kord).s.last === "fight" && mindOf(kord).s.anger > 50;
+      endTalk();
+      MINDS.st = {};
+      nerve(4);
+      kord = talk("shop-debt", "debtIn", "kord");
+      pick(/^\(Blackmail\)/);
+      r.hold = !!swayHold(kord) && mindRemembers(kord, "blackmailed");
+      S.cr = 0;
+      pick(/^Show me/);
+      pick(/^Rattle tin/);
+      pick(/^\(Hold\)/);
+      r.free = !!TRADE.h && TRADE.h.ask === 0 && (pick(/^Buy it/), tradeSt("debt").stock.rattle === 0);
+      endTalk();
+      TRADE.debt = { to: "loan", owed: 12, took: 10 };
+      kord = talk("shop-debt", "debtIn", "kord");
+      pick(/^\(Ask\)/);
+      pick(/^\(Hold\)/);
+      r.favour = !TRADE.debt && swayHold(kord).n === 2;
+      endTalk();
+      r.saved = applySave(saveData()) !== false && swayHold(kord) && SWAY.done.kordBook === 1;
+      off();
+      fresh();
+      Object.assign(TRADE, { st: {}, debt: was.debt, h: null });
+      nerve(was.nrv);
+      S.cr = was.cr;
+      S.armed = was.armed;
+      return r;
+    });
+    check(
+      "sway: the Dock warden takes 6 cells but not 3 and the gate stays open, appeals land by Nerve and the same way twice, everyone has an appeal that fits, a gun weighs in a threat, a failed bribe to the loyal is a crime, a price board and gossip teach rival prices, blackmailing Kord fails and makes him fight at Nerve 0 but wins a hold at Nerve 4 (a free tin, his book wiped), and it saves",
+      Object.values(sway).every(Boolean),
+      sway,
+    );
+    // ---- crime (js/18wf-crime.js, content/factions.js): witnesses, reports, heat, wanted, allies, refusals, fines ----
+    const crime = await iv(() => {
+      const r = {},
+        cr = S.cr,
+        armed = S.armed;
+      MINDS.st = {};
+      crimeClear();
+      introGo("shop-debt");
+      const L = lifeOf("debtIn"),
+        kord = lifeSpeaker(L, "kord");
+      // a crime done to Kord: he knows it was you, and (not loyal, not scared enough) goes to tell; it lands in time
+      crimeAt({ kind: "hurt", sev: 3, x: P.x, y: P.y, victim: kord });
+      r.remembers = mindRemembers(kord, "crime");
+      r.going = CRIME.reports.some(q => q.p === kord);
+      crimeReportTick(100);
+      r.heat = heatOf("krediet") === 30 && wantedOf("krediet") === 1;
+      // a shift later the heat reaches the krediet's ally, the wacht, at half
+      CLOCK.m += CRIME_CFG.shift + 1;
+      crimeReportTick(0.01);
+      r.ally = heatOf("wacht") === 15;
+      // a paid warden sees a takedown and keeps quiet; a loyal one reports it at once over the radio
+      const paid = { id: "t.paid", name: "Warden" },
+        loyal = { id: "t.loyal", name: "Warden" },
+        td = { kind: "takedown", sev: 4 };
+      mindRemember(paid, "paid", 1);
+      crimeWitness({ o: { p: paid, x: P.x + 20, y: P.y }, c: 90 }, td);
+      r.bribed = heatOf("wacht") === 15;
+      crimeWitness({ o: { p: loyal, x: P.x + 20, y: P.y }, c: 90 }, td);
+      r.loyal = heatOf("wacht") === 51 && wantedOf("wacht") === 2;
+      // wanted 2 with the krediet: Kord won't trade, he wants it squared; paying clears it
+      crimeHeat("krediet", 20);
+      S.cr = 100;
+      chatStart({ L, id: "kord", q: actorAt(L.sc, "kord", L.t) });
+      const sq = TALK.opts.findIndex(o => /Square it/.test(o[0]));
+      r.refuses = TALK.p === kord && kord.talk === crimeTalk && sq === 0 && !TALK.opts.some(o => /sell/.test(o[0]));
+      talkPick(sq);
+      r.fine = heatOf("krediet") === 0 && wantedOf("krediet") === 0 && S.cr < 100;
+      endTalk();
+      r.back = kord.talk !== crimeTalk;
+      r.saved = applySave(saveData()) !== false && heatOf("wacht") === 51 && CRIME.lv.wacht === 2;
+      // pushed too far, he steps out of his scene as a real person who comes at you
+      S.armed = false;
+      const L2 = lifeOf("debtIn"), // (loading remade the room's scenes)
+        kord2 = lifeSpeaker(L2, "kord");
+      mindOf(kord2).s.fear = 0; // (the hurt scared him; let that pass)
+      mindOf(kord2).s.last = null;
+      for (let i = 0; i < 8; i++) mindProvoke(kord2, "threatFail");
+      r.lifted = L2.sc.actors.kord.hidden && PEOPLE.some(p => p.id === "debtIn.kord" && p.state === "brawl");
+      S.cr = cr;
+      S.armed = armed;
+      crimeClear();
+      MINDS.st = {};
+      return r;
+    });
+    check(
+      "crime: a witness remembers and reports, heat makes you wanted and reaches an ally a shift later, a paid witness keeps quiet, a loyal warden reports at once, a wanted keeper refuses until you pay, it saves, and a cast member who snaps steps out of the scene",
+      Object.values(crime).every(Boolean),
+      crime,
+    );
+    // ---- hands (js/18wg-hands.js): pickpocketing, locks with rings, keys, panels ----
+    const hands = await iv(() => {
+      const r = {},
+        ref = SK.stat.ref,
+        foc = SK.stat.foc,
+        crimes = [];
+      on("crime", c => crimes.push(c.kind));
+      Object.assign(THIEF, { inv: {}, took: {}, open: {}, fried: {}, codes: [] });
+      MINDS.st = {};
+      INTRO.on = false;
+      introGo("berth-row");
+      const L = lifeOf("counter"),
+        ketch = lifeSpeaker(L, "ketch");
+      // behind Ketch as he counts: he is the one in reach, and the lift runs while E is held
+      const behind = () => {
+        const w = actorAt(L.sc, "ketch", L.t || 0);
+        P.x = w.x - Math.cos(w.fa) * 0.8;
+        P.y = w.y - Math.sin(w.fa) * 0.8;
+        P.a = w.fa;
+        P.cr = 1; // crouched: a stand-up E is for doors and talk
+        MINDS.seen = mindsAbout();
+        return pocketFind();
+      };
+      const lift = () => {
+        pocketStart();
+        let out = null;
+        for (let i = 0; i < 400 && THIEF.pp; i++) out = pocketStep(0.05, true);
+        return out;
+      };
+      SK.stat.ref = 0;
+      const c0 = S.res;
+      r.found = behind() && THIEF.cand.p === ketch;
+      r.caught = lift() === "caught" && S.res === c0 && mindRemembers(ketch, "caught") && crimes.includes("pickpocket");
+      // the same lift with steadier hands (and Ketch calm again) takes his cells
+      MINDS.st = {};
+      SK.stat.ref = 2;
+      behind();
+      r.took = lift() === "took" && S.res === c0 + 14 && THIEF.took.ketch === 1;
+      // locks: no picks, no try; the docks gate is past bent picks; a ring per tier, each solved at its fixed spot
+      introGo("well");
+      const gate = LEVEL.locks[0];
+      r.noPicks = /picks/.test(lockCant(gate) || "");
+      handsGive("pick1");
+      r.tooHard = /past your hands/.test(lockCant(gate) || "");
+      introGo("berth-row");
+      const L2 = LEVEL.locks.find(l => l.tier === 2),
+        D = DOORS[L2.y * MW + L2.x];
+      P.x = L2.x + 0.5;
+      P.y = L2.y - 0.6;
+      P.a = Math.PI / 2;
+      lockUse(L2, () => (D.hold = 1), L2.x + 0.5, L2.y + 0.5);
+      r.opened = !!THIEF.ui;
+      THIEF.ui.at = (lockSpot(L2, 0) + 0.5) % 1; // a miss first: it scrapes and counts
+      lockTick(0);
+      lockSet();
+      r.miss = THIEF.ui && THIEF.ui.miss === 1;
+      for (let i = 0; i < 4 && THIEF.ui; i++) {
+        THIEF.ui.at = lockSpot(L2, THIEF.ui.ring);
+        lockTick(0);
+        lockSet();
+      }
+      r.picked = !THIEF.ui && lockOpen(L2) && D.hold === 1;
+      // a key opens at once: the Dry Cell's toilets with the barkeep's key
+      introGo("dry-cell");
+      handsGive("dryKey");
+      const T = LEVEL.locks[0];
+      lockUse(T, null, T.x + 0.5, T.y + 0.5);
+      r.key = !THIEF.ui && lockOpen(T);
+      // a panel by the docks gate opens it: a jack, Focus for the budget, the cheapest route walked
+      introGo("well");
+      handsGive("jack");
+      SK.stat.foc = 10;
+      const pn = LEVEL.panels.find(p => /^door/.test(p.does));
+      P.x = pn.x;
+      P.y = pn.y + 0.5;
+      panelUse(pn);
+      const g = THIEF.ui && THIEF.ui.g;
+      r.panelOpen = !!g;
+      for (let k = 1; g && k < g.route.length && THIEF.ui; k++) {
+        const a = g.route[k - 1],
+          b = g.route[k];
+        panelMove((b % g.n) - (a % g.n), ((b / g.n) | 0) - ((a / g.n) | 0));
+      }
+      const GD = DOORS[25 * MW + gate.x];
+      r.panelDoor = !THIEF.ui && GD.hold === 1 && lockOpen(gate);
+      r.saved = applySave(saveData()) !== false && THIEF.inv.pick1 === 1 && THIEF.open["dry-cell:11,9"] === 1;
+      SK.stat.ref = ref;
+      SK.stat.foc = foc;
+      P.cr = 0;
+      MINDS.st = {};
+      Object.assign(THIEF, { inv: {}, took: {}, open: {}, fried: {}, codes: [] });
+      return r;
+    });
+    check(
+      "hands: a lift behind Ketch is felt with slow hands and takes his cells with steadier ones, no picks no try, a tier-5 gate past bent picks, a lock's rings solved at their fixed spots (a miss counted), a key opens at once, a panel's cheapest route opens the docks gate, and it saves",
+      Object.values(hands).every(Boolean),
+      hands,
+    );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};
@@ -7223,7 +8284,11 @@ hide people
       let row = true,
         specks = 0;
       for (let i = 0; i < 16; i++) row = row && c3[i] === 15 && c3[i * 16] === 15;
-      for (let y = 1; y < 16; y++) for (let x = 1; x < 16; x++) if (c3[y * 16 + x] !== 14) specks++;
+      for (let y = 1; y < 16; y++)
+        for (let x = 1; x < 16; x++) {
+          const q = y * 16 + x; // (a strip of pipe is a line and stays: a speck is unlike what is on every side of it)
+          if ([q - 1, q + 1, q - 16, q + 16].every(o => o % 16 === 0 || o > 255 || c3[o] !== c3[q])) specks++;
+        }
       r.far = WTEX.w.mc.length === 4 && FLT[0][0].ms[3].length === 64 && row && specks === 0;
       // a unit's front is the face of the terrace over it (`faces`): from the market terrace, the loan sharks' door is drawn
       // under the top gallery's edge, its lit transom glowing
@@ -7233,7 +8298,7 @@ hide people
       for (let y = 0; y < HZ; y++) if (FB[y * W + (W >> 1)] >= XE) lit++;
       r.faces = !!CUR.faces && WTEX[CUR.faces[20 * MW + 4]] === WTEX.uLoanO && lit >= 2;
       // lit by its lamps: a lamp over every bay's door on both floors, pools on a dark ground, lamplight amber
-      r.lit = LEVEL.lamps.length >= 60 && LEVEL.amb >= 1.5 && LEVEL.warm > 0 && CUR.litz === LEVEL.ceil;
+      r.lit = LEVEL.lamps.length >= 60 && LEVEL.amb >= 1.5 && LEVEL.warm > 0 && CUR.litz === CUR.high.from; // (the tall hall over that has its own looks: `high`)
       return r;
     });
     check("well clean: no neon lettering; the units and the bar are marked by their light", clean.noLetters, clean);
@@ -7249,7 +8314,7 @@ hide people
       clean,
     );
     check(
-      "well clean: a lamp over every bay, pools of amber light on a dark ground, walls lit to the roof (`litz`)",
+      "well clean: a lamp over every bay, pools of amber light on a dark ground, walls lit up to the old roof (`litz`)",
       clean.lit,
       clean,
     );
@@ -7285,8 +8350,8 @@ hide people
         const cx = W >> 1,
           seen = new Set(),
           px = [];
-        for (let yy = HZ - 6; yy < HZ + 30; yy++)
-          for (let xx = cx - 9; xx < cx + 9; xx++) (seen.add(FB[yy * W + xx]), px.push(FB[yy * W + xx]));
+        for (let yy = HZ - 28; yy < HZ + 20; yy++)
+          for (let xx = cx - 14; xx < cx + 14; xx++) (seen.add(FB[yy * W + xx]), px.push(FB[yy * W + xx]));
         return { n: seen.size, px };
       };
       const hash = () => {
@@ -7315,9 +8380,45 @@ hide people
       return r;
     });
     check(
-      "open shop doors: the opening shows the shop's own room (many colours, not a flat panel), it shifts when you step sideways, a view with no door is the same with the feature off, and five doors are listed",
-      insd.colours >= 10 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 5,
+      "open shop doors: the opening shows the shop's own room (many colours, not a flat panel), it shifts when you step sideways, a view with no door is the same with the feature off, and the five shops and the bar's stair are listed",
+      insd.colours >= 10 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 7,
       insd,
+    );
+    // ---- every way in shows where it leads (content/views/), and the Well goes on up to its own roof (`high`, js/13wb-hallkit.js) ----
+    const ways = await iv(() => {
+      INTRO.on = false;
+      const r = { lost: [], blind: [] };
+      for (const id in LEVELS)
+        for (const d of LEVELS[id].insides || []) if (!LEVELS[d.shop] && !VIEWS[d.shop]) r.lost.push(id + ">" + d.shop);
+      for (const id of ["dry-cell", ...Object.keys(LEVELS).filter(i => i.startsWith("shop-"))])
+        if (!(LEVELS[id].insides || []).length) r.blind.push(id);
+      introGo("well");
+      const B = insideBake("bar-stair");
+      r.down = B.z0 < -1 && B.layers.length > 0;
+      // a ray down the stair meets a tread lower than the lobby's floor
+      insideStair(B, 0.77, -0.77, 1);
+      r.steps = insideStair(B, 0.77, -0.77, 1) > 1.2;
+      r.tall =
+        CUR.ceil >= 14 &&
+        CUR.high.rows.every(row => row.every(k => WTEX[k])) &&
+        YARD_KIT.skybridge({ len: 9, gap: [3, 5] }).length > 20;
+      // far off, a wall's seams stay: a block with a dark line in it is darker than its main colour, and a rail is a pixel wide at least
+      r.thin = [
+        [0, 0],
+        [90, 0],
+        [90, 0.2],
+        [0, 0.2],
+      ];
+      const q = r.thin.map(p => [...p]);
+      thinQuad(q);
+      const ys = q.map(p => p[1]);
+      r.thin = Math.max(...ys) - Math.min(...ys);
+      return r;
+    });
+    check(
+      "every way in shows where it leads: each open door has its room or view, the shops and the bar look out on the hall, the bar's stair goes down; the Well's upper storeys have their looks; a far rail is a whole pixel",
+      !ways.lost.length && !ways.blind.length && ways.down && ways.steps && ways.tall && ways.thin >= 0.99,
+      ways,
     );
     // ---- the look of the places: walls that line up (04-surfaces), lamps that colour what they light (04a-light), glows that stay
     // in front of nothing, a shop's room seen straight through its door (13r-inside) ----
@@ -7623,7 +8724,9 @@ hide people
       // a ship's structure: the piers are braced steel frames (tile I), a girder crosses the hall on every pair, the walls are
       // hull plate with a rib on each cell edge and a pipe run, no cloth awnings anywhere, hazard strips at the stair heads
       r.frames = G.piers.every(([x, y]) => MAP[y][x][0] === "I" && MAP[y][G.W - 1 - x][0] === "I") && !!WTEX.I.up;
-      r.girders = PROPS.filter(p => p.m === "girder4" && p.z + fh(p.x | 0, p.y | 0) > 6).length === 25;
+      r.girders =
+        PROPS.filter(p => p.m === "girder4" && p.z + fh(p.x | 0, p.y | 0) > 6).length === 5 && // the deck's edge; over the hall the roof's own frames
+        LEVEL.yard.models.filter(m => m.kit === "roofframe" && m.at[2] === LEVEL.ceil).length >= 4;
       r.plate = WTEX.w.wa && WV.well.length > 1 && WV.well.every(t => t.wa);
       r.noCloth = !PROPS.some(p => /^awning/.test(p.m)) && !PROP_M.awning2;
       r.hazard = PROPS.filter(p => p.m === "hazardStrip").length >= 8;
@@ -7708,7 +8811,9 @@ hide people
       r.ceils =
         !!CUR.ch &&
         CUR.ch[25 * MW + 35] === 5 &&
-        CUR.ch[25 * MW + 20] === LEVEL.ceil &&
+        CUR.ch[25 * MW + 20] === 7 && // the deck, and the tall hall it looks out on
+        CUR.ch[12 * MW + 16] === LEVEL.ceil &&
+        LEVEL.ceil > 12 &&
         Math.abs(CUR.ch[29 * MW + 15] - 4.2) < 0.01;
       // marked by colour: the banded wall, the lit lane on the floor from the lift, cold lamps; pipes, trolleys and cargo in it
       r.signs =
@@ -7738,7 +8843,7 @@ hide people
         !!w &&
         Math.hypot(w.x - D.gate[0], w.y - D.gate[1]) < 2 &&
         L.state === "run" &&
-        /closed/i.test((CHATS[(LIFE_CHAT.dockgate || {}).dg] || {}).text || "");
+        /closed/i.test([CHATS[(LIFE_CHAT.dockgate || {}).dg]].map(c => (typeof c === "function" ? c() : c) || {})[0].text || ""); // (a function since 18we gives him a favour)
       // people come out of it: the dynamo hands start their walk inside the corridor
       const dy = LIFE.list.find(l => l.id === "dynamo"),
         d1 = actorAt(dy.sc, "d1", 0.01),
@@ -8176,7 +9281,7 @@ hide people
         one.filter(d => d > 4 && d < 12).length > 20 &&
         one.filter((d, i) => Math.abs(d - two[i]) > 3).length > 20;
       r.inside = YARD.faces.some(f => f.m.room && f.g.some(v => v > 0.5)) && LEVEL.yard.models.some(m => m.room && m.move); // the crane, lit by the bay's lamps
-      r.level = !LEVELS.well.yard && YARD.of === CUR;
+      r.level = !LEVELS["dry-cell"].yard && YARD.of === CUR;
       // you can walk from the lock down the hall, over the middle bridge to the collar; the rail stops you at the gulf
       Object.assign(P, { x: LEVEL.arrive[0], y: LEVEL.arrive[1], a: 0, vx: 0, vy: 0 });
       keys.KeyW = true;
@@ -8434,6 +9539,8 @@ hide people
       seats,
     );
     // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
+    await ip.goto("about:blank"); // (what a long page has drawn piles up in the browser's memory: gigabytes by here)
+    await introFresh();
     const side = await iv(() => {
       const R = { gun: {}, deals: {}, back: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
       // run a chat by its answers (js/18w-chat.js chatTalk on a stand-in), as E and the talk panel would
@@ -9321,7 +10428,7 @@ hide people
         const fa1 = actorAt(L.sc, who, L.t).fa,
           T = ACT.turnTo;
         endTalk();
-        sim(0.8);
+        sim(2); // (on his feet the barkeep takes a second and a half to turn back)
         return {
           turned: Math.abs(angDiff(fa0, fa1)),
           head: !!(T && T.id === who && T.k > 0.9),
@@ -9331,7 +10438,7 @@ hide people
       const bd = talkTo(5.9, 5.6, 0, "bd");
       r.perched = !!bd && bd.turned < 0.01 && bd.head && !ACT.turnTo;
       const kp = talkTo(8, 4.5, Math.PI / 2, "kp");
-      r.keeper = !!kp && kp.turned > 1 && !kp.head && kp.after < 0.05; // turns round to you, and back after
+      r.keeper = !!kp && kp.turned > 1 && kp.after < 0.05; // turns round to you on his feet, and back after
       if (!r.perched) r.bd = bd;
       if (!r.keeper) r.kp = kp;
       return r;
@@ -10563,10 +11670,10 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       go(30.5, 15.9, 4);
       r.behind =
         run(8, () => BOARDING.st === 3) && Math.hypot(lifeWhere(L, "man", L.t).x - P.x, lifeWhere(L, "man", L.t).y - P.y) < 1.6;
-      r.aboard = run(4, () => LEVEL.id === "runner-launch") && P.x < 3 && AMBU.stage === 1;
+      r.aboard = run(4, () => LEVEL.id === "runner-launch") && (P.x | 0) === RUNNER_GEO.lock.x && P.y < 6.6 && AMBU.stage === 1;
       const up = lifeOf("ambush-aboard"),
         m = lifeWhere(up, "man", up.t);
-      r.there = up.state === "run" && m.x < P.x && Math.hypot(m.x - P.x, m.y - P.y) < 1.2; // he is still behind you
+      r.there = up.state === "run" && m.y < P.y && Math.hypot(m.x - P.x, m.y - P.y) < 1.2; // he is still behind you
       r.light = run(3, () => BOARDING.st === 0) && INTRO.fade === 0;
       keys.KeyW = false;
       ambQuest(false);
@@ -10697,12 +11804,12 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       let gap = 0;
       skyFight("");
       S.hp = 100;
-      for (const x of [45, 62]) {
+      for (const x of [60, 91]) {
         skyFight("near");
         const at = {};
         for (let i = 0; i < 70; i++) {
           battleSim(0.1, x, 31);
-          for (const s of SKYF.ships) if (s.low && s.p && Math.abs(s.p[1] - 31) < 8) at[s.k] = [s.p[0] - x, s.p[2]].map(v => +v.toFixed(1)); // prettier-ignore
+          for (const s of SKYF.ships) if (s.low && s.p && Math.abs(s.p[1] - 31) < 8 && s.p[0] > x + 8 && !(at[s.k] && at[s.k][1] < s.p[2])) at[s.k] = [s.p[0] - x, s.p[2]].map(v => +v.toFixed(1)); // prettier-ignore
           const l = skyLights().reduce((m, l) => (l.spot ? m : Math.max(m, l.k)), 0); // (the lamps of the two on station aside)
           gap = SKYF.t > 2 && l < 2 ? gap + 0.1 : 0;
           r.dark = Math.max(r.dark, +gap.toFixed(1));
@@ -10725,21 +11832,22 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       skyFight("");
       const fh = CUR.fh.slice(),
         nav = NAV.slice(),
-        where = { at: [73, 17], rest: [96, 30], turn: 20 },
+        where = AMBUSH_DATA.cross.crash,
+        [wx, wy] = where.rest,
         r = {},
         same = () => fh.every((v, i) => v === CUR.fh[i]) && nav.every((v, i) => v === NAV[i]);
-      r.stood = riseAt(84.5, 21.5) > 4 && riseAt(84.5, 23.5) > 3;
+      r.stood = riseAt(84.5, 12.5) > 9 && riseAt(84.5, 23.5) > 9; // (a whole piece of the second wall)
       deckCrash(where);
       battleSim(1, 60, 40);
       r.falling = SKYF.crash.cells === null && same();
       S.hp = 100;
-      Object.assign(P, { x: 88, y: 25.5, vx: 0, vy: 0 }); // in its way
-      battleSim(DECK_BATTLE.crash.time + DECK_BATTLE.crash.slide);
+      Object.assign(P, { x: 78, y: 15.5, vx: 0, vy: 0 }); // in its way
+      battleSim(DECK_BATTLE.crash.time + where.slide);
       r.hurt = 100 - S.hp;
       r.out = riseAt(P.x, P.y) < DECK_BATTLE.deck + 0.5;
       r.cells = SKYF.crash.cells.length;
-      r.high = riseAt(96, 30);
-      r.nav = NAV[((30 * NAVR) | 0) * NW + ((96 * NAVR) | 0)] === 1;
+      r.high = riseAt(wx, wy);
+      r.nav = NAV[((wy * NAVR) | 0) * NW + ((wx * NAVR) | 0)] === 1;
       // it burns, brighter than anything near; its pilot's window can be reached; the stack it went through lies all over; the way past is open
       battleSim(1, 60, 40);
       r.burns = skyLights().filter(l => l.r > 15 && l.k > 1.5).length;
@@ -10747,21 +11855,21 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.by =
         riseAt(by.x, by.y) < DECK_BATTLE.deck + 0.3 &&
         SKYF.crash.cells.some(i => Math.hypot((i % MW) + 0.5 - by.x, ((i / MW) | 0) + 0.5 - by.y) < 2);
-      r.torn = SKYF.stack.every(b => b.t === Infinity) && riseAt(84.5, 23.5) < DECK_BATTLE.deck + 0.3 && riseAt(94.2, 19.4) > 2;
+      r.torn = SKYF.stack.every(b => b.t === Infinity) && riseAt(86.5, 13.5) < DECK_BATTLE.deck + 0.3 && riseAt(91.6, 20.8) > 2;
       const open = (x, y) => !solid(x + 0.5, y + 0.5) && riseAt(x + 0.5, y + 0.5) < DECK_BATTLE.deck + 0.3,
         seen = new Set(["70 31"]);
       for (const c of seen) {
         const [x, y] = c.split(" ").map(Number);
         for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(x + i, y + j)) seen.add(x + i + " " + (y + j)); // prettier-ignore
       }
-      r.past = seen.has("109 31") && seen.has((by.x | 0) + " " + (by.y | 0));
+      r.past = seen.has("109 31") && seen.has("86 13") && seen.has((by.x | 0) + " " + (by.y | 0));
       skyFight("");
       r.gone = same();
       deckCrash({ ...where, done: true });
-      r.done = SKYF.crash.cells.length === r.cells && riseAt(96, 30) === r.high;
+      r.done = SKYF.crash.cells.length === r.cells && riseAt(wx, wy) === r.high;
       battleSim(0.5, 80, 31);
       ambGo("their-deck");
-      r.fresh = !SKYF.crash && riseAt(96, 30) < DECK_BATTLE.deck + 0.5;
+      r.fresh = !SKYF.crash && riseAt(wx, wy) < DECK_BATTLE.deck + 0.5;
       return r;
     });
     check(
@@ -10927,20 +12035,61 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     await xp.goto(URL + "#ambush=cross");
     await xp.waitForTimeout(700);
     const cross = await xp.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
       const C = AMBUSH_DATA.cross,
         r = {},
-        run = (s, until) => {
-          for (let i = 0; i < s * 60; i++) {
-            TIME += 1 / 60;
-            FDT = 1 / 60;
+        W = (window.XW = {
+          // the crossing's checks play with the keys: run(seconds, until) steps the game, go(x, y) walks or runs there
+          run(s, until, whole = true) {
+            for (let i = 0; i < s * 60; i++) {
+              TIME += 1 / 60;
+              FDT = 1 / 60;
+              if (i % 60 === 59 && window.gc) gc(); // native canvas memory grows unseen by the collector: collect each second
+              if (whole) S.hp = S.maxHp;
+              (MODES[MODE] || MODES.walk).upd(1 / 60);
+              if (i % 90 === 0) (MODES[MODE] || MODES.walk).draw(1 / 60);
+              if (until && until()) return true;
+            }
+            return !until;
+          },
+          step(x, y, fast) {
+            P.a += angDiff(P.a, Math.atan2(y - P.y, x - P.x)) * 0.15;
+            keys.KeyW = true;
+            keys.ShiftLeft = !!fast;
+            return Math.hypot(x - P.x, y - P.y) < 0.4;
+          },
+          halt: () => Object.keys(keys).forEach(k => (keys[k] = false)),
+          // there on foot, hurt as it comes: true once you stand there
+          go(x, y, s = 12, fast = true) {
+            const ok = W.run(s, () => P.down > 0 || W.step(x, y, fast), false) && !(P.down > 0);
+            W.halt();
+            return ok;
+          },
+          put: (x, y, a = 0) => (Object.assign(P, { x, y, a, ex: x, ey: y, vx: 0, vy: 0, flo: null, jz: 0 }), W.run(0.1)),
+          // a wall as its test start has it, with nothing done yet
+          fresh(part, deeds = {}) {
+            W.halt();
+            endTalk();
+            AMBU.deeds = deeds;
+            HOSTILE = false;
+            for (const k of ["nrv", "body"]) SK.stat[k] = 0;
+            wallsTry(part);
             S.hp = S.maxHp;
-            updWalk(1 / 60);
-            if (until && until()) return true;
-          }
-          return !until;
-        },
-        is = (st, s) => run(s, () => CROSS.st === st),
-        put = (x, y, a = 0) => (Object.assign(P, { x, y, a, ex: x, ey: y, vx: 0, vy: 0 }), run(0.1));
+            W.run(0.2);
+          },
+          // the answer that starts so
+          say(text) {
+            for (let i = 0; i < 4 && TALK.p; i++) talkSkip();
+            const i = TALK.p ? TALK.opts.findIndex(o => o[0].includes(text)) : -1;
+            if (i >= 0) talkPick(i);
+            W.run(0.6);
+            return i >= 0;
+          },
+          // to the deck boss, and into the talk
+          boss: () => W.go(49.4, 30.2, 9, false) && W.run(1, () => promptCB && $("prompt").textContent.includes("deck boss")) && (promptCB(), W.run(0.6), !!TALK.p), // prettier-ignore
+        }),
+        { run, put } = W,
+        is = (st, s) => run(s, () => CROSS.st === st);
       r.lock = CROSS.st === "lock" && riseAt(P.x, P.y) > HD.on.deck + 3.5 && !S.armed && !!P.disguise && run(0.2);
       put(14.5, 28.6, -Math.PI / 2);
       promptCB();
@@ -10955,17 +12104,178 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       put(24, 33.4);
       // a sled of crates over the middle way: its crew stops for you, and goes on
       r.sled = run(2, () => CROSS.sled === 1) && lifeOf("sled-over").state === "run" && run(7) && lifeOf("sled-over").t > 5.5;
-      r.found = is("found", 40) && CROSS.hit > 0 && P.disguise.blown && S.armed;
+      // nobody can walk or leap over the first wall while its gate is down, and it has no gap but that and the flank
+      const reach = from => {
+        const seen = new Set([from + " 30"]);
+        for (const c of seen) {
+          const [x, y] = c.split(" ").map(Number);
+          for (const [i, j] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            // prettier-ignore
+            const [a, b] = [x + i, y + j];
+            if (a < 3 || a > 110 || b < 4 || b > 56 || riseAt(a + 0.5, b + 0.5) - riseAt(x + 0.5, y + 0.5) > 3.3) continue;
+            seen.add(a + " " + b);
+          }
+        }
+        return x => [...seen].filter(c => +c.split(" ")[0] === x).map(c => +c.split(" ")[1]).sort((a, b) => a - b).join(); // prettier-ignore
+      };
+      const [one, two] = [reach(40)(53), reach(66)(86)];
+      r.walls = one === "44" && two === "27,28,29,30,31,32,33,45" ? true : null;
+      r.open = one + " | " + two;
+      // hang about before it, and they find your four and come
+      put(43, 34);
+      r.found = is("found", 90) && CROSS.hit > 0 && P.disguise.blown && S.armed;
       applySave(saveData());
       r.saved = CROSS.st === "found" && Math.hypot(P.x - C.again.found[0], P.y - C.again.found[1]) < 0.1;
       r.alarm = run(6, () => HOSTILE) && run(0.1) && ENEMIES.filter(e => C.run.works.includes(e.name)).every(e => e.meek);
-      r.hail = is("hail", 15) && is("battle", 9) && !HOSTILE && FLICKER.deck(TIME + 6, 70) === 0;
+      return r;
+    });
+    check(
+      "the crossing: out of your dark lock and down, a wave, a sled, two walls with no way over or round; two who find your four, the alarm (the workers hide); you start again where you were found",
+      Object.values(cross).every(Boolean),
+      cross,
+    );
+    // ---- wall one, the gate: a check for each way through (js/18zea-walls.js, content/walls.js) ----
+    const suit = await xp.evaluate(() => {
+      const { run, go, say, boss, fresh, halt } = XW,
+        r = {};
+      fresh("gate");
+      r.shut = !go(56, 30.5, 5) && P.x < 53;
+      fresh("gate");
+      r.talk = boss() && TALK.opts.length > 2;
+      r.asked = say("cell") && WALL.gate === 0 && TALK.opts.length > 1;
+      r.answer = say("Forty-one") && WALL.let === "suit";
+      r.open = run(5, () => WALL.gate === 1) && !HOSTILE;
+      if (TALK.p) endTalk();
+      r.through = go(59.4, 30.5) && AMBU.deeds.wall1 === "suit" && CROSS.again === "battle";
+      r.hail = go(66, 30.5) && run(14, () => CROSS.st === "hail") && run(9, () => CROSS.st === "battle") && !HOSTILE;
       playerDown();
-      r.again = run(9, () => !(P.down > 0) && CROSS.st === "battle" && Math.abs(P.x - C.again.battle[0]) < 1);
-      // the one at the wreck: hold E beside them, the pilot comes out, and nobody shuts the airlock on you; saved. Then as if you had walked on
-      const W = C.wreck,
-        [wx, wy] = (run(20, () => crossWreckOn()), crossWreckAt([W.stand[0] - 0.9, W.stand[1] + 0.5]));
-      put(wx, wy, -0.5);
+      r.again = run(9, () => !(P.down > 0) && CROSS.st === "battle" && Math.abs(P.x - AMBUSH_DATA.cross.again.battle[0]) < 1);
+      // three answers nobody here would give, and they know; before that they are only wary
+      fresh("gate");
+      r.wary = boss() && say("Just open") && !HOSTILE && WALL.doubt === 1;
+      for (let i = 0; i < 2; i++) {
+        run(6, () => !TALK.p); // (they have had enough of you for now)
+        run(6, () => promptCB && $("prompt").textContent.includes("deck boss"));
+        promptCB && promptCB();
+        r["again" + i] = run(0.6) && say("Just open");
+      }
+      r.known = run(8, () => HOSTILE) && WALL.gate === 0;
+      halt();
+      return r;
+    });
+    check("the gate, in their suit: it stays shut until you have talked; the right answers open it, three wrong ones raise the alarm; through it the patrol comes, and you start again there", Object.values(suit).every(Boolean), suit); // prettier-ignore
+    const turned = await xp.evaluate(() => {
+      const { run, go, say, boss, fresh } = XW,
+        r = {};
+      for (const [stat, a, b] of [
+        ["nrv", "(Nerve)", "lamps go"],
+        ["body", "(Strong)", "shot to pieces"],
+      ]) {
+        // prettier-ignore
+        fresh("gate");
+        const n = wallCrew().length,
+          stims = S.stims;
+        r[stat + "0"] = boss() && say(a) && WALL.doubt === 1 && !WALL.let; // (without it nobody believes you)
+        fresh("gate");
+        SK.stat[stat] = 1;
+        r[stat] = boss() && say(a) && say(b) && WALL.let === "talk" && WALL.friend && S.stims === stims + 1;
+        r[stat + "crew"] = n === 5 && wallCrew().length === 3;
+        r[stat + "in"] = run(5, () => WALL.gate === 1) && go(59.4, 30.5) && AMBU.deeds.wall1 === "talk" && !HOSTILE;
+      }
+      return r;
+    });
+    check("the gate, with Nerve or Strong: the boss believes you, it opens, a stim for you, and part of the crew goes inside, so fewer hold the barricade", Object.values(turned).every(Boolean), turned); // prettier-ignore
+    const flank = await xp.evaluate(() => {
+      const { run, go, step, fresh, halt } = XW,
+        r = {};
+      // into the light and before their eyes: the alarm
+      fresh("gate");
+      go(44.6, 36.6);
+      r.seen = (go(48, 43), run(14, () => CROSS.st === "found" || HOSTILE)); // prettier-ignore
+      // wait for the light and the loader's back, then over the container and through the next
+      fresh("gate");
+      go(44.6, 36.6, 12, false);
+      go(45.4, 40.2, 12, false);
+      r.wait = run(40, () => { const w = ENEMIES.find(e => e.name === "Loader"); return w.di === 1 && w.task === "inspect" && WALL.beam.x < 46.5; }); // prettier-ignore
+      let up = false;
+      r.over = run(14, () => {
+        if (P.x < 50.2 && !up) step(50.4, 44.5);
+        else (step(62, 44.5), up || ((up = true), tryJump()));
+        return P.x > 58.6 || P.down > 0;
+      }, false); // prettier-ignore
+      halt();
+      r.side = AMBU.deeds.wall1 === "side" && !HOSTILE && !(P.down > 0) && WALL.gate === 0;
+      const c = LEVEL.chests;
+      r.cases =
+        c.length === 2 && c[0].x < 53 && c[1].x > 88 && c.every(c => c.items.stim === 2 && riseAt(c.x, c.y) < HD.on.deck + 1);
+      XW.put(c[0].x - 0.9, c[0].y, 0);
+      r.opens = run(1, () => promptCB && $("prompt").textContent.includes("Medic case"));
+      return r;
+    });
+    check("the first wall's dark flank: the searchlight or the loader raise the alarm; timed right you climb over and through unseen; a medic case there, one behind the second wall", Object.values(flank).every(Boolean), flank); // prettier-ignore
+    const forced = await xp.evaluate(() => {
+      const { run, go, fresh, halt, put } = XW,
+        r = {};
+      fresh("gate");
+      put(51.4, 33.1);
+      r.locked = $("prompt").textContent.includes("locked");
+      for (const e of ENEMIES) if (e.x < 60) hurtFoe(e, 999, 1, 0, 1, 0.5, "shot");
+      put(51.4, 33.1);
+      r.winch = run(1, () => promptCB && $("prompt").textContent.includes("wind the gate"));
+      promptCB();
+      keys.KeyE = true;
+      r.half = run(1.5) && WALL.gate > 0.2 && WALL.gate < 0.7 && !!HS.hold && !S.armed;
+      r.up = run(4, () => WALL.gate === 1);
+      halt();
+      r.through = go(52, 30.5) && go(59.4, 30.5) && AMBU.deeds.wall1 === "fight";
+      return r;
+    });
+    check("the gate, by force: with the boss down the winch is yours, two hands and four seconds", Object.values(forced).every(Boolean), forced); // prettier-ignore
+    // ---- wall two, the barricade ----
+    const theirs = await xp.evaluate(() => {
+      const { run, go, say, fresh, halt, put } = XW,
+        r = {},
+        through = () => go(77, 31.8) && go(84.4, 31.8) && go(86.5, 32) && go(86.6, 29.4) && go(92, 29.4) && AMBU.deeds.wall2;
+      // they know you from the gate: not a round of theirs at you
+      fresh("barricade", { wall1: "talk" });
+      deckStrafe({ a: [100, 40], b: [64, 40] });
+      for (let i = 0; i < 40; i++) ((TIME += FDT = 0.05), updWalk(0.05)); // (a slow computer's frames: a run of fire once hung there)
+      r.fewer = wallCrew().length === 3 && WALL.friend;
+      r.friend = through() === "talk" && CROSS.again === "past";
+      r.byThem = !BOLTS.some(b => b.e && b.e.holds);
+      playerDown();
+      r.again = run(9, () => !(P.down > 0) && Math.abs(P.x - AMBUSH_DATA.cross.again.past[0]) < 1.5);
+      // you call out to them from behind the containers
+      fresh("barricade");
+      put(76.2, 28.6);
+      r.ask = run(2, () => promptCB && $("prompt").textContent.includes("Call out"));
+      promptCB();
+      run(1);
+      r.believe = say("dead ship") && WALL.friend;
+      halt();
+      r.called = through() === "talk";
+      // the wrong word, or too many of theirs shot, and they do not listen again
+      fresh("barricade", { shot: 4 });
+      put(76.2, 28.6);
+      promptCB && promptCB();
+      run(1);
+      r.no = say("dead ship") && !WALL.friend && WALL.called;
+      return r;
+    });
+    check("the barricade, with them: known from the gate or called out to, they let you through untouched; with their dead behind you they do not listen", Object.values(theirs).every(Boolean), theirs); // prettier-ignore
+    const pilot = await xp.evaluate(() => {
+      const { run, go, fresh, put } = XW,
+        r = {},
+        W = AMBUSH_DATA.cross.wreck;
+      // the one at the wreck: hold E beside them, the pilot comes out, and the barricade has seen it; saved
+      fresh("barricade");
+      const [wx, wy] = crossWreckAt([W.stand[0] - 0.9, W.stand[1] + 0.5]);
+      put(wx, wy, 0);
       r.asks = run(3, () => promptCB && $("prompt").textContent.includes(W.n)) && !CROSS.helped;
       promptCB();
       keys.KeyE = true;
@@ -10974,22 +12284,95 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.posts = Math.abs(crossFrameAt(-1)[2] - crossFrameAt(1)[2]) > 0.1;
       keys.KeyE = false;
       r.lets = run(0.1) && !CROSS.pull && !HS.hold;
-      put(wx, wy, -0.5);
+      put(wx, wy, 0);
       run(0.2);
       promptCB();
       keys.KeyE = true;
       r.free =
         run(4, () => CROSS.helped) && run(0.3) && lifeOf("deck-wreck").part.name === "free" && saveData().parts.crossing.helped;
       keys.KeyE = false;
+      r.deed = AMBU.deeds.pilot === true && WALL.friend;
       // he is hauled out of the glass and laid on the deck, drawn all the way
       const hauled = () => actorAt(lifeOf("deck-wreck").sc, "pilot", lifeOf("deck-wreck").t);
       r.out = [0.6, 0.9, 1, 1.5].every(s => run(s) && (MODES.walk.draw(1 / 60), !!hauled().body)) && hauled().hz < 0.15;
+      // a run of fire that finds one of them is not your doing
+      hurtFoe(wallCrew()[0], 1, 1, 0, 0, 0, "sky");
+      r.notYou = WALL.friend && !AMBU.deeds.shot;
+      return r;
+    });
+    check("the wreck's pilot: you pull with the one who is there, he comes out, and the barricade is with you", Object.values(pilot).every(Boolean), pilot); // prettier-ignore
+    const fires = await xp.evaluate(() => {
+      const { run, go, fresh, put, halt } = XW,
+        r = {},
+        calm = i => run(8, () => { const u = (TIME + WALL.fires[i].phase) % AMBUSH_DATA.walls.fires.loop; return u > 1.45 && u < 1.55; }), // prettier-ignore
+        far = () => { for (const e of wallCrew()) e.cd = 1e9; }; // prettier-ignore
+      // through the ship that lies in the wall: over the deck behind its tail, and past its fires
+      fresh("barricade");
+      CROSS.next = 1e9; // (the runs of fire have their own checks)
+      r.ship = [[66, 24], [67.5, 13], [69.5, 9.2], [73.3, 7.9], [76.6, 5.6], [82.6, 10.5], [82.6, 12.2]].every(q => go(...q)) && calm(1) && go(90.6, 14.4) && AMBU.deeds.wall2 === "side"; // prettier-ignore
+      // through the container on fire on the other flank
+      fresh("barricade");
+      CROSS.next = 1e9;
+      far();
+      r.box = [[61.6, 34], [61.4, 55], [78.6, 55], [82, 45.5]].every(q => go(...q)) && calm(3) && go(91, 45.5) && AMBU.deeds.wall2 === "side"; // prettier-ignore
+      // and it burns whoever stands in it
+      put(83.4, 45.5);
+      S.hp = S.maxHp;
+      run(4, null, false);
+      r.burns = S.hp < S.maxHp - 20 || P.down > 0;
+      halt();
+      return r;
+    });
+    check("the barricade's flanks: through the patrol's ship and through a container on fire, both by timing the flames", Object.values(fires).every(Boolean), fires); // prettier-ignore
+    const forcedTwo = await xp.evaluate(() => {
+      const { run, go, fresh } = XW,
+        r = {};
+      fresh("barricade");
+      const crew = wallCrew();
+      for (const e of crew.slice(0, 3)) hurtFoe(e, 999, 1, 0, 1, 0.5, "shot");
+      r.leave = run(2, () => !wallCrew().length); // (the last two give it up)
+      CROSS.next = 1e9;
+      r.through =
+        go(77, 31.8) && go(84.4, 31.8) && go(86.5, 32) && go(86.6, 29.4) && go(92, 29.4) && AMBU.deeds.wall2 === "fight";
+      return r;
+    });
+    check("the barricade, by force: with three of them down the rest leave it", Object.values(forcedTwo).every(Boolean), forcedTwo); // prettier-ignore
+    // a bot that does nothing but run, straight at both walls, in the suit or not: it must fail at each, whatever its luck
+    const runner = await xp.evaluate(n => {
+      const { run, step, fresh, halt } = XW,
+        out = [];
+      for (let k = 0; k < n; k++) {
+        const gate = k % 4 === 0,
+          lane = [30.4, 30.6, 31.8, 32.4][k % 4],
+          to = [[84.2, 32.4], [86.5, 32], [86.6, 29.4], [95, 29.4]]; // prettier-ignore
+        window.__seed(k);
+        fresh(gate ? "gate" : "barricade");
+        let far = 0;
+        const through = run(18, () => {
+          far = Math.max(far, P.x);
+          if (gate) (step(60, lane, true), P.x > 50.5 && tryJump()); // (leaping at the gate does not help either)
+          else if (P.x < 78) step(80, lane, true);
+          else if (to.length > 1 && step(...to[0], true)) to.shift();
+          else step(...to[0], true);
+          return P.down > 0 || P.x > (gate ? 58 : 92);
+        }, false) && !(P.down > 0); // prettier-ignore
+        halt();
+        out.push([gate ? "gate" : "barricade", through, +far.toFixed(1), P.down > 0]);
+      }
+      return out;
+    }, 4);
+    check("a runner who only runs gets past neither wall", runner.every(r => !r[1]) && runner.slice(1).every(r => r[3]), runner); // prettier-ignore
+    // ---- their airlock ----
+    const inside = await xp.evaluate(() => {
+      const { run, put, fresh } = XW,
+        C = AMBUSH_DATA.cross,
+        r = {},
+        is = (st, s) => run(s, () => CROSS.st === st);
+      fresh("barricade", { wall1: "talk" });
+      WALL.past = 2;
+      CROSS.helped = true; // (you helped at the wreck: nobody shuts it on you)
       put(107, 31);
-      r.held =
-        run(C.door.shut) &&
-        CROSS.st === "battle" &&
-        !solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5) &&
-        lifeOf("deck-held").t > 4;
+      r.held = run(C.door.shut) && CROSS.st === "battle" && !solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5) && lifeOf("deck-held").t > 4; // prettier-ignore
       CROSS.helped = false;
       put(106, 30.5);
       r.shut = is("shut", 9) && run(2) && solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5);
@@ -11006,14 +12389,10 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       keys.KeyW = true;
       r.in = run(9, () => LEVEL.id === AMBUSH_DATA.deck.level) && AMBU.stage === 4 && !HD.on;
       keys.KeyW = false;
-      r.thuds = run(4, () => CROSS.thud > TIME + 2) && AMB < LEVEL.amb; // the fight goes on over your head
+      r.thuds = run(40, () => WRECK.shook > 0 && AMB < LEVEL.amb); // the fight goes on over your head
       return r;
     });
-    check(
-      "the crossing: out of your dark lock and down, a wave, two who find your four, the alarm (the workers hide), the hail and the dark, the battle; you start again where you were found or where it began; their airlock shuts, and is wound open",
-      Object.values(cross).every(Boolean),
-      cross,
-    );
+    check("the crossing: their airlock is held for whoever helped, shuts on whoever did not, and is wound open by hand", Object.values(inside).every(Boolean), inside); // prettier-ignore
     check("crossing: no page errors", xerrs.length === 0, xerrs.slice(0, 2));
     await xc.close();
   });

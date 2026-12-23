@@ -582,7 +582,7 @@ const SPACE_WORLD = {
 const SPW = { src: null, fleet: null, concord: null, key: null };
 // the scene-like record the fleet painters want for this moment's world (laid out once per world)
 function spaceWorld() {
-  const w = (SF.on && SF.on.world) || SPACE_WORLD;
+  const w = (CUR && CUR.open && (CUR.open.world || AMBUSH_DATA.loose.world)) || (SF.on && SF.on.world) || SPACE_WORLD; // (a hall open to space has its own: 17yb)
   if (SPW.src !== w) Object.assign(SPW, { src: w, fleet: w.fleet, concord: w.concord, fleetKey: null, key: cutLight(w) });
   return SPW;
 }

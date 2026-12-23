@@ -1,7 +1,7 @@
 // ===== the pawn keeper's back room (the gun quest, content/quests/intro-gun.js; content/levels/shop-pawn.js): sneaking in while they go
 // their round (content/life/side-gun.js `pawnIn`), what they see and hear, the warning and the three seconds, the tags you can pull off
 // their string to draw them, the gun off the rack, the fist fight if you stay, and what is said of it afterwards =====
-const PAWN = { lost: false, won: false, shouted: false }; // saved: thrown out after a fight, beat them, their shout heard
+const PAWN = { lost: false, won: false, shouted: false, give: false }; // saved: thrown out after a fight, beat them, their shout heard, they owe you the gun
 const PAWN_AT = {
   flapX: 6.55, // the open end of the cage
   line: 3.1, // further north than this is the keeper's side
@@ -113,6 +113,11 @@ function pawnKeeper() {
     if (L && !L.hidden) return { L, s: actorAt(L.sc, "pk", L.t) };
   }
   return null;
+}
+// is nobody sitting at the console (someone may read what is open on it)
+function pawnSeatFree() {
+  const K = !BRAWL.on && pawnKeeper();
+  return !K || Math.hypot(K.s.x - 3.5, K.s.y - 1.65) > 0.7;
 }
 // are they at the hatch, to be talked to (anywhere but the shop: yes)
 function pawnHome() {
@@ -553,9 +558,9 @@ on("reset", () => {
   BRAWL.on = false;
   Object.assign(PAWN_H, { warn: 0, face: 0, heard: 0, look: false, fall: -1, hiss: false, squeak: false });
 });
-on("newgame", () => Object.assign(PAWN, { lost: false, won: false, shouted: false }));
+on("newgame", () => Object.assign(PAWN, { lost: false, won: false, shouted: false, give: false }));
 saveable(
   "pawn",
   () => ({ ...PAWN }),
-  d => Object.assign(PAWN, { lost: false, won: false, shouted: false }, d),
+  d => Object.assign(PAWN, { lost: false, won: false, shouted: false, give: false }, d),
 );

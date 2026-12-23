@@ -72,12 +72,22 @@ function navPatch(x0, y0, x1, y1) {
       const x = (i + 0.5) / NAVR,
         y = (j + 0.5) / NAVR;
       NAV[j * NW + i] =
-        wallCell(x - r, y - r) || wallCell(x + r, y - r) || wallCell(x - r, y + r) || wallCell(x + r, y + r) || propAt(x, y, r)
+        wallCell(x - r, y - r) ||
+        wallCell(x + r, y - r) ||
+        wallCell(x - r, y + r) ||
+        wallCell(x + r, y + r) ||
+        propAt(x, y, r) ||
+        (CUR.rise && !CUR.leap && navLedge(x, y, 0.3))
           ? 1
           : 0;
     }
 }
-// the nav cell at a point; if that one is blocked, the nearest open one (or -1)
+// is there a ledge within r of (x, y) (they keep off it, and go round by the stairs; the grid is half a cell fine)
+const navLedge = (x, y, r) => {
+  const own = riseAt(x, y);
+  return [[-r, -r], [r, -r], [-r, r], [r, r]].some(([a, b]) => !wallCell(x + a, y + b) && Math.abs(riseAt(x + a, y + b) - own) > MOVE.stepH); // prettier-ignore
+};
+// the nav cell at a point; if that one is blocked, the nearest open one on the same floor (or -1)
 function navCell(x, y) {
   const i = clamp((x * NAVR) | 0, 0, NW - 1),
     j = clamp((y * NAVR) | 0, 0, NH - 1);
@@ -87,7 +97,8 @@ function navCell(x, y) {
       for (let u = -r; u <= r; u++) {
         const a = i + u,
           b = j + v;
-        if (a >= 0 && b >= 0 && a < NW && b < NH && !NAV[b * NW + a]) return b * NW + a;
+        if (a >= 0 && b >= 0 && a < NW && b < NH && !NAV[b * NW + a] && sameFloor(x, y, (a + 0.5) / NAVR, (b + 0.5) / NAVR))
+          return b * NW + a;
       }
   return -1;
 }
@@ -746,7 +757,7 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
         (1 - Math.min(1, P.vis)) * 0.12), // harder to hit in the dark
     an = Math.atan2(ty - e.y, tx - e.x) + sp + missAngle(e, d), // at your eye: when you lean out, that's all they can hit
     v = 14, // fast enough that you can't sidestep a bolt you see coming
-    tz = CH - 0.1 + (CUR.leap ? riseAt(P.x, P.y) - riseAt(e.x, e.y) : 0), // your chest (13y: on another floor than theirs)
+    tz = CH - 0.1 + (CUR.rise ? riseAt(P.x, P.y) - riseAt(e.x, e.y) : 0), // your chest (13y: on another floor than theirs)
     z0 = gz + (e.lift || 0); // from the muzzle: a guard stands up out of cover to fire over it
   BOLTS.push({
     x: gx,
@@ -788,6 +799,11 @@ function updEnemies(dt) {
     e.flash -= dt;
     e.fl -= dt;
     e.rk -= dt;
+    if (e.blind > 0) {
+      e.blind -= dt; // it stands there and sees nothing (18zd: steam)
+      brake(e, dt);
+      continue;
+    }
     if (e.slideT > 0) {
       slideTick(e, dt);
       continue;
@@ -882,7 +898,7 @@ function updBolts(dt, CH) {
       }
     } else if (!b.dodged && dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
       BOLTS.splice(i, 1);
-      const down = hurtYou(BOLT_DMG, "bolt", b.by);
+      const down = hurtYou(BOLT_DMG * ((b.by && b.by.harm) || 1), "bolt", b.by);
       gunJolt(-40 * stat("flinch", 1), Math.random() < 0.5 ? -2.5 : 2.5); // a hit knocks the view (some perks: less)
       P.shake = 0.18;
       rumble(220, 0.8, 0.4);

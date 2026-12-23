@@ -14,7 +14,7 @@ function los(ax, ay, bx, by) {
     const t = i / n;
     if (solid(ax + (bx - ax) * t, ay + (by - ay) * t)) return false;
   }
-  return !CUR.leap || clearOver(ax, ay, bx, by); // (nothing that stands on the deck in between: 13y)
+  return !CUR.rise || clearOver(ax, ay, bx, by); // (nothing that stands on the deck in between: 13y)
 }
 // stand at a spot, facing angle a, at rest
 function goWalk(x, y, a) {
@@ -237,7 +237,7 @@ function shotReact(e) {
   heardThing(e.x, e.y, 5, e);
 }
 // hurt a guard (a strike): flinch, knockback, stagger; down at zero
-// how: what did it ("strike", or "blast" for a blast that doesn't give you away)
+// how: what did it ("strike", or "blast" for a blast that doesn't give you away, "sky" for the battle over you: not your doing)
 function hurtFoe(e, dmg, dx, dy, kb, stag, how = "strike") {
   if (e.dead) return;
   e.hp -= dmg;
@@ -250,7 +250,7 @@ function hurtFoe(e, dmg, dx, dy, kb, stag, how = "strike") {
   e.kvy = dy * kb;
   e.stag = Math.max(e.stag || 0, stag);
   emit(e.hp > 0 ? "hurt" : "kill", { who: e, dmg, how });
-  if (how !== "blast") goHostile();
+  if (how !== "blast" && how !== "sky") goHostile();
   P.hm = 0.18;
   P.hmh = false;
   P.hmk = false;
@@ -545,11 +545,11 @@ function fireKick() {
 function traceShot(dx, dy, rv) {
   const den = H / 2 - HZ + rv * FV,
     over = t => CHt - (den * t) / FV, // its height over your own floor, and over the floor it is above there
-    zAt = CUR.leap ? t => over(t) - FHO(CX + dx * t, CY + dy * t) : over;
+    zAt = CUR.rise ? t => over(t) - FHO(CX + dx * t, CY + dy * t) : over;
   const h = { kind: "wall", who: null, t: 0, zAt, dx, dy };
-  if (CUR.leap) [h.kind, h.t] = leapShot(dx, dy, over);
+  if (CUR.rise) [h.kind, h.t] = leapShot(dx, dy, over);
   else h.t = rayWall(CX, CY, dx, dy);
-  const surf = CUR.leap || !den ? null : den > 0 ? ["floor", (CHt * FV) / den] : ["ceil", ((CHt - (CUR.ceil || 1)) * FV) / den];
+  const surf = CUR.rise || !den ? null : den > 0 ? ["floor", (CHt * FV) / den] : ["ceil", ((CHt - (CUR.ceil || 1)) * FV) / den];
   if (surf && surf[1] < h.t) [h.kind, h.t] = surf;
   // bodies: an upright cylinder, lower when crouched (or cowering, or sitting to eat)
   const body = (kind, o, low) => {
@@ -559,7 +559,7 @@ function traceShot(dx, dy, rv) {
       pp = Math.abs(px * dy - py * dx);
     if (pr < 0.1 || pp > 0.2) return;
     const t = pr - Math.sqrt(0.04 - pp * pp),
-      z = CUR.leap ? over(t) - FHO(o.x, o.y) - (o.lift || 0) : zAt(t);
+      z = CUR.rise ? over(t) - FHO(o.x, o.y) - (o.lift || 0) : zAt(t);
     if (t > 0 && t < h.t && z > 0 && z < TOP_Z * (low ? 0.73 : 1)) [h.kind, h.who, h.t] = [kind, o, t];
   };
   for (const e of ENEMIES) if (!e.dead && !e.held) body("enemy", e, e.crouch); // not someone you're holding
