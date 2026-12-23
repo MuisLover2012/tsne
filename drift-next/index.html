@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Drift, new build</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #07080d;
+        overflow: hidden;
+        color: #d9d3c6;
+        font: 15px/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        image-rendering: pixelated;
+      }
+      #dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 3px;
+        height: 3px;
+        margin: -1px;
+        background: #e8dcc4;
+        opacity: 0.55;
+      }
+      #ask {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 58%;
+        text-align: center;
+        text-shadow: 0 1px 3px #000;
+      }
+      #ask b {
+        border: 1px solid #c98a4b;
+        padding: 0 7px;
+        margin-right: 8px;
+        color: #f0b46c;
+      }
+      #start {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #07080da8;
+        cursor: pointer;
+        text-align: center;
+      }
+      #start h1 {
+        font-size: 44px;
+        letter-spacing: 0.3em;
+        margin: 0 0 12px 0.3em;
+        font-weight: 400;
+      }
+      #start p {
+        margin: 3px 16px;
+        color: #a9a496;
+      }
+      #fps {
+        position: absolute;
+        right: 10px;
+        top: 8px;
+        color: #a9a496;
+        font-size: 12px;
+        text-align: right;
+        white-space: pre;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="dot"></div>
+    <div id="ask" hidden></div>
+    <div id="fps" hidden></div>
+    <div id="start">
+      <h1>DRIFT</h1>
+      <p>New build, first piece: your cabin and Berth Row</p>
+      <p id="go">Click to start</p>
+      <p>WASD walk, Shift run, C crouch, mouse look, E use, F3 frame times</p>
+    </div>
+    <script src="js/01-math.js"></script>
+    <script src="js/02-gl.js"></script>
+    <script src="js/03-shaders.js"></script>
+    <script src="js/04-world.js"></script>
+    <script src="js/05-kit.js"></script>
+    <script src="js/06-draw.js"></script>
+    <script src="js/07-sound.js"></script>
+    <script src="js/08-body.js"></script>
+    <script src="js/09-use.js"></script>
+    <script src="js/11-models.js"></script>
+    <script src="js/12-people.js"></script>
+    <script src="js/13-scenes.js"></script>
+    <script src="js/14-hud.js"></script>
+    <script src="js/15-quest.js"></script>
+    <script src="js/16-save.js"></script>
+    <script src="content/people.js"></script>
+    <script src="content/berth-row-life.js"></script>
+    <script src="content/berth-row.js"></script>
+    <script src="js/10-main.js"></script>
+  </body>
+</html>
