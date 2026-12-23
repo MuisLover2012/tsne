@@ -229,3 +229,13 @@ Each layer only uses the ones below it.
   are put (`03d-gait`), people step round you (`18va-dodge`, `roundBody`), two raiders lift a man between them (`18tc-carry`), the
   takedown stays in your own eyes (`13z-takedown`), and a vault happens only when it is meant (`13aa-vault`). Left over: side-steps and
   getting up from a knee; a target who sits is still taken standing.
+- [x] **No loading between places (sem: "a door just opens and closes").** The places next door are made in spare moments while you walk
+  about (`18xa-ahead`); doors between levels open and you walk through (`18xb-doorways`), the lock to the docks is an airlock you walk
+  about in, and so is the lift (`18x-transit`). No black fades. Left over: a new place's first frame takes some three to five frames' time.
+- [x] **Every texture looked at (sem: "a lot of weird textures ... doors cut off at the bottom like a hobbit door").** All wall, door, floor
+  and ceiling textures and a close view of each in every place. Shut doors, shop doors, the bar's door and the cell doors run down to
+  the floor at a person's size (`shutDoor`, `portLeaf`); shop windows show what is behind them; nothing at hand height on the upper
+  walls and no fitting cut by a low ceiling (`wallOver`); one teal line in the docks' hallway; brown soil and boards; calm bath tiles.
+- [x] **Solid (sem: "it all seems a bit airy").** Rails climb with the stairs, hanging and standing things touch what holds them, people at a
+  rail rest their hands on it; `tools/solid.js` measures it. Slow work is spread over frames (`FRAME_ROOM`). Left over: small talk where
+  the hands do nothing (the store's haggle, the hall's queue), see sem's rebuild list.

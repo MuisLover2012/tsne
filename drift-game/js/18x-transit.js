@@ -5,15 +5,13 @@
 // It feels like a heavy car on ropes: the doors ease shut, the brake lets go (the car sags a hair), it gathers speed on an S-curve,
 // runs, slows on the same curve, bobs on its ropes and settles. Your knees give with every change of speed (a damped spring on your
 // eye), the car sways softly on its rails, the motor hums and the shaft rushes louder and higher as it goes faster, and the shaft's
-// lamps pass the door gap at the car's speed. The next level is made so that no frame hitches:
-//   1. while the car travels, its slow part (the standing and walking poses of the people in its life scenes, the panel's
-//      digits) is built a few milliseconds a frame (`transitPrep`: voxPerson answers from a cache), and the car runs on until that is done; the models the
-//      next place shows first go to the front of the warm-up queue (03-voxels LAZY), so the doors open on people already made;
-//   2. at the stop, when the car stands still behind shut doors, `introGo` builds the map, but its light is baked only round the car
-//      at once (06-level BUILD_NEAR) and the rest of the light and the guards' nav grid a few milliseconds a frame (buildMore) before
-//      the bell; the doors open only once all of it is done. The picture before and after the swap is the same.
+// lamps pass the door gap at the car's speed. You can walk about in the car all the while. No frame hitches, because the next level is
+// made ready before (18xa-ahead): while you are still on your way to the lift, and what is left of it while the car runs (it runs on
+// until that is done). At the stop, when the car stands still behind shut doors, `introGo` picks it all up; the guards' nav grid and
+// anything still missing follow a few milliseconds a frame (buildMore), and the doors open once all of it is done. The picture before
+// and after the swap is the same.
 // `INTRO.ride` is the ride in progress and `INTRO.arrive` the doors opening after it (other files read INTRO.ride to know you are
-// held in a car). How to give a level a lift, floors, timing: content/README.md "Lifts".
+// in a moving car). How to give a level a lift, floors, timing: content/README.md "Lifts".
 const TRANSIT = {
   shut: 1.4, // seconds for the doors to ease shut
   brake: 0.5, // the brake lets go: the car sags a hair on its ropes before it moves
@@ -24,24 +22,10 @@ const TRANSIT = {
   settle: 0.75, // the car bobs on its ropes after the stop, smaller and smaller (the bell rings)
   still: 0.25, // standing still after the swap, before the doors open (longer if the next place is not all built yet)
   open: 1.5, // seconds for the doors to ease open
-  budget: 5, // milliseconds of building in one frame
+  budget: 5, // milliseconds of building in one frame, if the next place is not all made yet
   // how the car moves you: yaw (radians) and pitch (buffer rows) of the sway, roll (degrees), heave (how far your eye gives, in cells
   // for each unit of the car's acceleration), tremble (buffer rows of the rails' fine shake at full speed)
   sway: { yaw: 0.004, pitch: 0.55, roll: 0.3, heave: 0.011, tremble: 0.12 },
-};
-// the poses a person of a life scene shows in plain frames (standing and the walk: 03-voxels GAITS), built one at a time by the
-// prep; any other (a run, a crouch) is built the first time it's needed (their sets are lazy: 03-voxels personSet)
-const TRANSIT_POSES = ["idle", ...gaitNames("walk")];
-const TRANSIT_CACHE = new Map();
-// voxPerson answers again from a cache when asked for the same look and pose: the prep builds them ahead, the real level then
-// finds them made (a plain call only; a posed head, arms or rig is built as always)
-const voxPersonBuild = voxPerson;
-voxPerson = function (o, name, arms, head, rig) {
-  if (arms || head || rig) return voxPersonBuild(o, name, arms, head, rig);
-  const k = JSON.stringify(o) + "|" + name;
-  let m = TRANSIT_CACHE.get(k);
-  if (!m) TRANSIT_CACHE.set(k, (m = voxPersonBuild(o, name)));
-  return m;
 };
 // the doors of the lift in this level: `lift.doors` (a wide goods lift has several side by side), else the one `lift.door`
 function liftDoors() {
@@ -71,8 +55,6 @@ function transitRide() {
   INTRO.ride = {
     t: 0,
     t0: 0, // when this phase began
-    x: P.x,
-    y: P.y,
     to: L.to,
     from,
     dest,
@@ -82,9 +64,6 @@ function transitRide() {
     go,
     vc: Math.max(1, n) / go, // full speed, in floors a second
     dir: dest >= from ? "up" : "down",
-    prep: transitPrep(L.to, from, dest, dest >= from ? "up" : "down"),
-    hot: [], // the models the next place shows first: everyone as their scene starts (meshed before the doors open)
-    warm: [], // and their steps (meshed too if there is time)
     sw: { a: 0, p: 0 },
     look: transitLook({ ...LEVEL, warm: L.warm0 ?? LEVEL.warm, amb: AMB, gain: LGAIN, air: CUR.air }),
     look1: transitLook(to),
@@ -95,86 +74,25 @@ function transitRide() {
     eye: 0, // your eye's give (cells) and how fast it moves: a damped spring the car's acceleration pushes
     ev: 0,
   };
+  transitDigits(INTRO.ride, next || {});
   setPrompt(null);
-  WARM_HOLD = true; // no model is meshed by the warm-up while you are in the car (the hot ones are, behind still doors: transitWarm)
+  WARM_HOLD = true; // no model is meshed by the warm-up while the car moves (what the next place shows is made by 18xa)
   sfx("liftDoor", 0.9, { pos: [L.at[0], L.at[1]] });
   transitPanel(from, INTRO.ride.dir);
   transitHush(true);
 }
-// the slow work of the next level as small steps: the poses of everyone in its life scenes, in a generator (one pose a step)
-function* transitPrep(id, from, dest, dir) {
-  const keep = LEVEL,
-    lvl = LEVELS[id],
-    done = new Set(),
-    R = INTRO.ride || { hot: [], warm: [] },
-    nl = lvl.lift || {};
-  // the panel's digits this ride shows, and the next car's own, made and meshed before they are needed
-  for (let f = Math.min(from, dest); f <= Math.max(from, dest); f++)
-    for (const d of [dir, "-"]) {
-      const m = PROP_M[liftPanelModel(f, d)];
-      if (m) m.faces;
-      yield;
-    }
+// the panel's digits this ride shows, and the next car's own, made before they are needed
+function transitDigits(R, nl) {
+  for (let f = Math.min(R.from, R.dest); f <= Math.max(R.from, R.dest); f++)
+    for (const d of [R.dir, "-"]) PROP_M[liftPanelModel(f, d)]?.faces;
   if (nl.floor !== undefined) PROP_M[liftPanelModel(nl.floor, nl.dir || "-")]?.faces;
-  for (const e of LIFE_SETS[lvl.life] || []) {
-    let sc = null;
-    LEVEL = lvl; // a scene is read against the level it plays in (its people), for this one call only
-    try {
-      sc = compileScene(e.scene, LIFE_SRC[e.scene]);
-    } catch (err) {
-      sc = null;
-    }
-    LEVEL = keep;
-    yield;
-    for (const a of sc ? Object.values(sc.actors) : []) {
-      if (a.ship || a.prop || a.item) continue;
-      const look = a.look,
-        k = JSON.stringify(look);
-      if (!done.has(k)) {
-        done.add(k);
-        for (const name of TRANSIT_POSES) {
-          voxPerson(look, name);
-          yield;
-        }
-      }
-      // what sceneWarm (18m-cutscene) does for this actor, a pose a step; the real call then finds it all made
-      if (!a.set) a.set = personSet(look, true);
-      R.warm.push(a.set.walk0, a.set.walk6); // a walk's steps
-      for (const c of a.cues)
-        if (c.pose && (ARM_POSES[c.pose] || !a.set[c.pose])) {
-          actorModel(a, { pose: c.pose });
-          yield;
-        }
-      R.hot.push(actorModel(a, a.init).m); // as the scene starts
-      yield;
-    }
-  }
-}
-// run the prep for a few milliseconds; true when it is all done
-function transitPrepRun(R) {
-  const t0 = performance.now();
-  do {
-    if (R.prep.next().done) return true;
-  } while (performance.now() - t0 < R.T.budget);
-  return false;
-}
-// mesh the models the next place shows first, behind the still, shut doors after the swap, for about this many milliseconds (one model
-// can take longer: nothing on the screen moves); true when everyone as they start is done (their steps go on only while there is time)
-function transitWarm(R, ms, more) {
-  const t0 = performance.now();
-  while (R.hot.length && performance.now() - t0 < ms) {
-    const m = R.hot.pop();
-    if (m) (m.faces, m.lo && m.lo.faces);
-  }
-  while (more && R.warm.length && performance.now() - t0 < ms) R.warm.pop()?.faces;
-  return !R.hot.length;
 }
 // swap to the next level while the car stands still behind shut doors, and put you in the same place of its car: your spot and your
 // eye are carried over from one car to the other (turned if the two cars face different ways)
 function transitSwap() {
   const R = INTRO.ride,
     A0 = LEVEL.lift.arrive,
-    { a, pitch, cr } = P,
+    { a, pitch, cr, crT, vx, vy, spd, step, bodyA, gph } = P,
     rx = P.x - A0[0],
     ry = P.y - A0[1],
     ox = P.ex - P.x, // your eye off your feet (a lean): the camera of this very frame is drawn from it
@@ -190,12 +108,8 @@ function transitSwap() {
   P.y = A1[1] + rx * s + ry * c;
   P.ex = P.x + ox * c - oy * s;
   P.ey = P.y + ox * s + oy * c;
-  P.a = a + da;
-  P.pitch = pitch;
-  P.cr = cr;
-  R.x = P.x;
-  R.y = P.y;
-  R.swapped = true;
+  Object.assign(P, { a: a + da, pitch, cr, crT, spd, step, gph, vx: vx * c - vy * s, vy: vx * s + vy * c }); // (you may be walking about)
+  if (bodyA !== undefined) P.bodyA = bodyA + da;
   liftHold(0);
   for (const d of liftDoors()) d.open = 0;
   transitPanel(R.dest, "-");
@@ -363,6 +277,21 @@ SFX.liftBell = (nz, tone) => {
   tone("sine", 880, 878, 0.9, 0.07);
   tone("sine", 659, 657, 1.2, 0.065, 0.3);
 };
+// keep you inside the car, your body's radius off its walls and doors, moving you `most` cells at the most (as it starts you may still
+// stand in its open doors)
+function transitIn(most) {
+  const [x, y] = LEVEL.lift.at,
+    r = 1 - MOVE.r;
+  for (const [k, v, m] of [
+    ["x", "vx", x],
+    ["y", "vy", y],
+  ]) {
+    const q = clamp(P[k], m - r, m + r);
+    if (q === P[k]) continue;
+    P[k] += clamp(q - P[k], -most, most);
+    P[v] = 0;
+  }
+}
 // each frame of a ride: the doors ease shut, the brake lets go, the car gathers speed, runs (the counter ticks, lamps pass, the next
 // level's slow work goes on; it runs on until that is done), slows, bobs and settles; then the swap, and the rest of the build
 // behind the still, shut doors
@@ -375,11 +304,9 @@ function rideTick(dt) {
   R.t += dt;
   let u = R.t - R.t0;
   const next = ph => ((R.phase = ph), (R.t0 = R.t), (u = 0));
-  P.x = R.x;
-  P.y = R.y; // you stay in the car; you can look about
-  P.vx = P.vy = 0;
-  // the next level's slow work goes on while the car travels (not while the doors shut: a step can be long, and moving doors show it)
-  if (R.phase !== "shut" && R.phase !== "swapped" && !R.ready) R.ready = transitPrepRun(R);
+  transitIn(R.phase === "shut" ? dt * 3 : 9); // you can walk about in the car, not out of it
+  // most of the next level was made while you were on your way here (18xa); what is left goes on while the car travels
+  if (R.phase !== "swapped" && !R.ready) R.ready = aheadRun(R.to, R.phase === "run" && u > R.go ? AHEAD.wait : T.budget);
   if (R.phase === "shut") {
     liftHold(1 - transitEase(u / T.shut));
     if (u >= T.shut) (sfx("liftThud", 0.8, at), next("brake"), sfx("liftBrake", 0.9, at));
@@ -400,8 +327,7 @@ function rideTick(dt) {
   transitShaft(R, dt);
   transitHum(R, R.phase !== "shut" && R.phase !== "swapped");
   if (R.phase === "swapped") {
-    const ready = buildMore(T.budget) && transitWarm(R, T.budget * 2, u < T.still);
-    if (ready && u > T.still) {
+    if (buildMore(T.budget * 2) && u > T.still) {
       transitHum(R, false, true);
       P.vz = 0;
       INTRO.ride = null;
@@ -463,6 +389,7 @@ on("built", () => {
   TRANSIT_WALLED = []; // (a level built and never walked leaves its list behind)
   const L = LEVEL.lift;
   if (!L) return;
+  transitWall();
   const f = L.arrive[2],
     [fx, fy] = [Math.cos(f), Math.sin(f)], // toward the door
     ends = s => [L.at[0] + fx * 0.6 - fy * 0.9 * s, L.at[1] + fy * 0.6 + fx * 0.9 * s]; // along the door's width
@@ -491,7 +418,6 @@ on("built", () => {
     for (let f = 0; f < 4; f++) WCACHE[(y * MW + x) * 4 + f] = WTEX.L || WCACHE[(y * MW + x) * 4 + f];
     ((CFL[y * MW + x] = FLT[0][0]), (CCL[y * MW + x] = CEILS[0]));
   }
-  for (const [x, y] of L.doors || [L.door]) (TRANSIT_WALLED.push([x, y]), (MAP[y][x] = "#"));
   CUR.things.push({
     get x() {
       return !INTRO.ride && !INTRO.lock ? L.panel[0] : -99;
@@ -502,6 +428,10 @@ on("built", () => {
     f: transitRide,
   });
 });
+// make the door cells walls for the light
+function transitWall() {
+  for (const [x, y] of LEVEL.lift.doors || [LEVEL.lift.door]) (TRANSIT_WALLED.push([x, y]), (MAP[y][x] = "#"));
+}
 // the door cells are doors again (the light is baked: a built level always goes on to a reset or a frame)
 function transitUnwall() {
   for (const [x, y] of TRANSIT_WALLED) MAP[y][x] = "D";

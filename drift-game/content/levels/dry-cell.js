@@ -93,8 +93,8 @@
     // the hull's services run through the room: a pipe run high on the south wall, a round vent in the east wall
     ...[4, 5, 6, 7, 8, 9, 10].map(x => ["pipeRun", x + 0.5, 8.93, -PI / 2, 1.2]),
     ["ventRound", 12.97, 5.5, PI, 0.95],
-    ["cable", 9.8, 2.2, 0.4, 0.2],
-    ["cable", 10.2, 7.35, 1.2, 0.35], // the dead lamp over C: its wire left hanging
+    ["cable", 9.8, 2.2, 0.4, 0.625],
+    ["cable", 10.2, 7.35, 1.2, 0.625], // the dead lamp over C: its wire left hanging
     // wear, warm and greasy rather than wet (DISARRAY.md): each cluster has a cause
     // the leak: a rag-wrapped pipe over a bucket in the back corner (fx and grime below)
     ["pipeRag", 7.0, 8.9, -PI / 2, 0.85],
@@ -107,7 +107,7 @@
     ["crateDump", 12.3, 8.85, 0],
     // the dead lamp's panel left open on the west wall, a dead screen cracked on the east
     ["panelOpen", 4.1, 2.7, 0, 0],
-    ["screenCracked", 12.93, 3.9, PI, 0.6],
+    ["screenCracked", 12.97, 3.9, PI, 0.6],
   ];
   addLevel({
     id: "dry-cell",
@@ -132,7 +132,7 @@
     ],
     locks: [{ x: 11, y: 9, tier: 1, key: "dryKey", n: "Toilets" }], // the barkeep keeps the key (js/18wg-hands.js)
     tiles: { L: [[10, 1]], ">": [[0, 6]] }, // the patched pane
-    doorTex: { "*": "L" },
+    doorTex: { "*": "P" },
     glass,
     ceils: [
       [2, 6, 3, 6, 1.25],

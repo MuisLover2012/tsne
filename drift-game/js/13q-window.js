@@ -409,7 +409,8 @@ function viewConcord(L, lanes, C, rnd) {
   }
 }
 // build everything a view shows (once per level and picture size): layers far to near, hulls and the Concord painted in
-function viewBuild(V) {
+const viewBuild = V => drain(viewBuildRun(V));
+function* viewBuildRun(V) {
   const key = V.seed + ":" + W;
   if (VIEW_CACHE[key]) return VIEW_CACHE[key];
   const keep = { ...EC },
@@ -417,6 +418,7 @@ function viewBuild(V) {
     sky = viewLayer(Infinity),
     layers = (V.layers || []).map(d => ({ def: d, L: viewLayer(d.d) })).sort((a, b) => b.L.d - a.L.d);
   viewStars(sky, V, rnd);
+  yield;
   const lanes = layers.length ? layers[0].L : sky;
   if (V.concord) viewConcord(sky, lanes, V.concord, rnd);
   const heading = V.heading ?? Math.PI;
@@ -434,7 +436,9 @@ function viewBuild(V) {
         kinds[(rnd() * kinds.length) | 0],
       ]);
     ships.sort((a, b) => a[2] - b[2]);
-    for (const [u, v, size, kind, yaw] of ships)
+    for (const [u, v, size, kind, yaw] of ships) {
+      Object.assign(EC, keep); // (between steps the camera out in space is as it was)
+      yield;
       viewHull(
         L,
         windowHull(kind, rnd),
@@ -446,6 +450,7 @@ function viewBuild(V) {
         def.dim || 0,
         rnd,
       );
+    }
   }
   // shuttles: a hull of their own, sliding along their layer
   for (const s of V.shuttles || []) {
@@ -470,7 +475,8 @@ function viewBuild(V) {
     layers.push({ def: s, L });
   }
   Object.assign(EC, keep);
-  for (const l of layers) if (l.L.px) viewColumns(l.L);
+  yield;
+  for (const l of layers) if (l.L.px) (viewColumns(l.L), yield);
   viewColumns(sky);
   const out = {
     sky,

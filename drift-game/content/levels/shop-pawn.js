@@ -40,8 +40,8 @@
       ["cot", 8.7, 1.32, S],
       ["crateStack", 9.5, 3.45, 0.3],
       ["looseBoard", 6.3, 3.55, 0.3],
-      ["tagRow", 3.4, 1.4, S, 0.35],
-      ["tagRow", 5.0, 1.4, S, 0.3],
+      ["tagRow", 3.4, 1.37, S, 0.35],
+      ["tagRow", 4.9, 1.33, S, 0.3],
       // the suit on its rack right behind the cage's show window, lit: the player's own, tagged
       ["hullSuitRack", 2.5, 2.4, S],
       // the cage: a counter front with wire over it across the room, the show window before the suit, the hatch right of the door's line

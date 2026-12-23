@@ -48,47 +48,62 @@
 }
 // ===== the docks' rot (DISARRAY.md): dirty copies of the hallway's and the bay's walls and floors, and a few broken fittings =====
 // Walls (tile keys for `tiles`): `dG` the hallway's banded wall, grimy; `dX` the same with its lit line dead; `dS` a leak's
-// streak down it; `dP` a welded patch plate over the band; `wS` and `wP` the bay's hull plate with a
+// streak down it; `dP` a welded patch plate over the band (each with an `h` behind it for the upper hall); `wS` and `wP` the bay's hull plate with a
 // leak's streak and with a patch. Floors (`acoustics.zones`): `dockG` grimy concrete, `dockO` an oil stain, `dockR` damp
 // run-off, `dockM` a mismatched steel plate let into the floor, `dockL` the teal lane worn and dead, `dockLh` half of it lit.
 {
-  const band = (x, y) => (y >= 12 && y <= 16 ? (y === 14 ? [27, 0] : [7, y === 12 || y === 16 ? 0.25 : 0.05]) : wellBody(x, y)),
-    deadBand = (x, y) => (y >= 12 && y <= 16 ? (y === 14 ? [0, 0.1] : [15, y === 12 || y === 16 ? 0.3 : 0.12]) : wellBody(x, y)),
+  // (x, y): the plate's own texel; v: the row counted from the top of the storey that stands on the floor before it (see hallOf)
+  const band = (x, y, v) =>
+      v >= 12 && v <= 16 ? (v === 14 ? [27, 0] : [7, v === 12 || v === 16 ? 0.25 : 0.05]) : wellBody(x, y),
+    deadBand = (x, y, v) =>
+      v >= 12 && v <= 16 ? (v === 14 ? [0, 0.1] : [15, v === 12 || v === 16 ? 0.3 : 0.12]) : wellBody(x, y),
     lit = c => c >= 16,
     // dirt that gathers low on a wall, with a wavy tide line, and large soft blotches (no speckle)
     grime = (x, y, k) =>
       Math.max(0, (y - 19 + (vnz(x / 5, 1, k, 6) - 0.5) * 6) / 12) * 0.45 + Math.max(0, vnz(x / 9, y / 9, k + 1, 4) - 0.55) * 0.9,
-    dirty = (base, k) => (x, y) => {
-      const [c, s] = base(x, y);
-      return lit(c) ? [c, s] : [c, s + grime(x, y, k)];
-    },
+    dirty =
+      (base, k) =>
+      (x, y, v = y) => {
+        const [c, s] = base(x, y, v);
+        return lit(c) ? [c, s] : [c, s + grime(x, v, k)];
+      },
     // a leak's streak: a soft dark run from the storey line down, widest at its head, a black wet core
-    streak = (base, k, cx) => (x, y) => {
-      const [c, s] = dirty(base, k)(x, y),
-        w = 5.5 - y * 0.08 + (vnz(y / 4, 2, k, 8) - 0.5) * 2,
-        d = Math.abs(x - cx - (vnz(y / 6, 3, k, 5) - 0.5) * 3);
-      if (d > w) return [c, s];
-      if (lit(c)) return [15, 0.3]; // the line is out where the water runs over it
-      return d < w * 0.25 ? [0, 0.25] : [c, s + 0.6 * (1 - d / w)];
-    },
+    streak =
+      (base, k, cx) =>
+      (x, y, v = y) => {
+        const [c, s] = dirty(base, k)(x, y, v),
+          w = 5.5 - v * 0.08 + (vnz(v / 4, 2, k, 8) - 0.5) * 2,
+          d = Math.abs(x - cx - (vnz(v / 6, 3, k, 5) - 0.5) * 3);
+        if (d > w) return [c, s];
+        if (lit(c)) return [15, 0.3]; // the line is out where the water runs over it
+        return d < w * 0.25 ? [0, 0.25] : [c, s + 0.6 * (1 - d / w)];
+      },
     // a patch: a newer, paler plate welded over a hole, a dark seam round it, a bolt in each corner, a scorch above it
-    patch = (base, k, x0, y0, x1, y1) => (x, y) => {
-      const [c, s] = dirty(base, k)(x, y);
-      if (x < x0 || x > x1 || y < y0 || y > y1)
-        return y < y0 && y >= y0 - 5 && x > x0 && x < x1 && !lit(c) ? [c, s + (0.3 * (y - y0 + 6)) / 6] : [c, s];
-      if (x === x0 || x === x1 || y === y0 || y === y1) return [0, 0.15]; // the weld's dark seam
-      if ((x === x0 + 2 || x === x1 - 2) && (y === y0 + 2 || y === y1 - 2)) return [15, 0.1];
-      return [13, 0.5 + (vnz(x / 5, y / 5, k + 2, 5) - 0.5) * 0.25 + (y - y0) * 0.012]; // newer plate, paler than the wall
-    },
-    wallOf = fn => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true }), { wa: true });
-  WTEX.dG = wallOf(dirty(band, 801));
-  WTEX.dX = wallOf(dirty(deadBand, 803));
-  WTEX.dS = wallOf(streak(deadBand, 805, 15));
-  WTEX.dP = wallOf(patch(band, 807, 5, 7, 25, 23));
+    patch =
+      (base, k, x0, y0, x1, y1) =>
+      (x, y, v = y) => {
+        const [c, s] = dirty(base, k)(x, y, v);
+        if (x < x0 || x > x1 || v < y0 || v > y1)
+          return v < y0 && v >= y0 - 5 && x > x0 && x < x1 && !lit(c) ? [c, s + (0.3 * (v - y0 + 6)) / 6] : [c, s];
+        if (x === x0 || x === x1 || v === y0 || v === y1) return [0, 0.15]; // the weld's dark seam
+        if ((x === x0 + 2 || x === x1 - 2) && (v === y0 + 2 || v === y1 - 2)) return [15, 0.1];
+        return [13, 0.5 + (vnz(x / 5, v / 5, k + 2, 5) - 0.5) * 0.25 + (v - y0) * 0.012]; // newer plate, paler than the wall
+      },
+    wallOf = (fn, seed) => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true, seed }), { wa: true }),
+    // a look of the hallway's wall, once, with plain plates over it: `key` for the lower hall, `key`h for the upper one, whose floor lies
+    // half a storey up: there the look sits half a plate higher, so the line is at your chest and the plates still line up down the hall
+    hallOf = (key, fn) => {
+      const half = (d, seed) => wallOf((x, y) => (y + d >= 0 && y + d < 32 ? fn(x, y, y + d) : wellBody(x, y)), seed);
+      WTEX[key] = Object.assign(wallOf(fn), { up: WTEX.w });
+      WTEX[key + "h"] = Object.assign({}, WTEX.w, { tall: { 5: half(16, 9031), 6: half(-16, 9032) } });
+    };
+  hallOf("dG", dirty(band, 801));
+  hallOf("dX", dirty(deadBand, 803));
+  hallOf("dS", streak(deadBand, 805, 15));
+  hallOf("dP", patch(band, 807, 5, 7, 25, 23));
   WTEX.wS = wallOf(streak(wellBody, 809, 18));
   WTEX.wP = wallOf(patch(wellBody, 811, 6, 18, 24, 30));
-  WTEX.dP.up = WTEX.dG; // a patch is on the first storey only
-  WTEX.wP.up = WTEX.w;
+  WTEX.wP.up = WTEX.wS.up = WTEX.w; // a patch, a leak: on the first storey only
   // floors: the Well's concrete (one slab a cell, a joint on its edges), dirtier
   const slab = k => (x, y) =>
       x <= 1 || y <= 1 ? [15, 0.1] : [14, -0.02 + fbase(x, y, 116) * 0.8 + Math.max(0, vnz(x / 8, y / 8, k, 4) - 0.42) * 1.0],

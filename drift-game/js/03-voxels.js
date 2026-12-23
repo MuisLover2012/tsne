@@ -112,7 +112,7 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person, head) {
     lf = null;
   Object.defineProperty(o, "faces", {
     get() {
-      if (!f) ((f = greedy(paintHead(g, X, Y, Z, head), X * 2, Y * 2, Z * 2, true)), (o.built = true));
+      if (!f) f = timed(() => greedy(paintHead(g, X, Y, Z, head), X * 2, Y * 2, Z * 2, true), o);
       return f;
     },
     enumerable: true,
@@ -121,7 +121,7 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person, head) {
   const lo = { X, Y, Z, s };
   Object.defineProperty(lo, "faces", {
     get() {
-      if (!lf) ((lf = greedy(g, X, Y, Z, true)), (o.built = true));
+      if (!lf) lf = timed(() => greedy(g, X, Y, Z, true), o);
       return lf;
     },
   });
@@ -133,6 +133,27 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person, head) {
   o.lo = lo;
   LAZY.push(o);
   return o;
+}
+// how many milliseconds this frame may still spend on making something that can as well be shown a frame or two later (a wall's grime, the
+// room behind a door): 19-main sets it each frame, no limit in a new place's first frames; without the game's own loop there is none
+let FRAME_ROOM = Infinity;
+let ROOM_OPEN = 0; // frames left without a limit
+const ROOM_MS = 4;
+// do fn now if this frame has room for it, and count what it took. Returns whether it was done
+function inRoom(fn) {
+  if (FRAME_ROOM <= 0) return false;
+  const t = performance.now();
+  fn();
+  FRAME_ROOM -= performance.now() - t;
+  return true;
+}
+// make a model's faces and count the time against the frame's room (o: the model, built from now on)
+function timed(fn, o) {
+  const t = performance.now(),
+    r = fn();
+  FRAME_ROOM -= performance.now() - t;
+  o.built = true;
+  return r;
 }
 // true while a system holds the warm-up back (18x-transit: in a lift car, where a model meshed in a moving frame would show as a hitch)
 let WARM_HOLD = false;
@@ -1190,6 +1211,8 @@ const ARM_POSES = {
   table: [[-6.6, 5, 33], [-2.8, 10.5, 32.6], [6.6, 5, 33], [2.6, 10.5, 32.6]],
   // leanTable, standing at a low round table (top 0.34 cell, 22 in the body's frame) with both forearms on it, the body bent over them
   leanTable: [[-6.6, 5, 27], [-2.8, 11, 23.5], [6.6, 5, 27], [2.8, 11, 23.5]],
+  // leanRail, standing at a rail (its cap at 0.4375 cell, 28.3 in the body's frame; stand 0.17 cell from its middle) with both forearms across it
+  leanRail: [[-7.4, 4.5, 32], [-3.4, 11.5, 31.2], [7.4, 4.5, 32], [3.4, 11.5, 31.2]],
   lips: [[-6.6, 5, 33], [-2.8, 10.5, 32.6], [7, 4, 34], [2.4, 5.4, 44]],
   rest: [[-6.6, 5, 33], [-2.8, 10.5, 32.6], [7.2, 5, 33], [5.6, 11.2, 32.8]],
   polishA: [[-6.4, 3.5, 32.5], [-1.6, 8, 35.5], [6.4, 3.5, 32.5], [1.4, 8.6, 37.6]],

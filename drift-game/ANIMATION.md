@@ -26,6 +26,8 @@ not a head into the person carrying it, not legs into a seat, not a coat hanging
   deep as it sticks out below. Big things (bars, stalls, counters) are measured too, and smoke checks every life scene.
 - **Arms alone in a loop keep the seat**: after `pose sit`, `loop table lips` plays `sit+table sit+lips`.
   It exits 1 if anything is over 4 cm for longer than a blink (0.35 s). A scene isn't finished until it passes.
+- **Nothing rests on air.** `node drift-game/tools/solid.js LEVEL --scenes` lists hands, seats and things in a level's scenes with nothing under
+  them, and people who jump to a new spot. At a rail use the pose `leanRail` (hands on the cap), not `lean`.
 - In-game code uses the same measure: `clipDepths(b, [targets])` (03b-rig) for any two drawn models, `actClips(sc, t)`
   (18t) for everyone in a scene against each other, the scene's things and the room's props. Smoke runs a check
   ("no clipping: ...") on the club, the helm and the two-person carry; add your scene's key moments to it.

@@ -148,7 +148,7 @@
     ["binS", 24.3, 8.78, 0],
     ["bucket", 25.5, 8.62, 0],
     ["scrap", 24.6, 8.3, 1],
-    ["cable", 22, 7.12, PI / 2, 0.1],
+    ["cable", 22, 7.12, PI / 2, 0.525],
   );
   // ---- wear: a runners' ship held together with patches; every broken thing has a cause (the old pipe leaks, the lamps are on the
   // same bad circuit, what nobody can afford to move stays where it was dumped). Everything sits against a wall or in a corner:
@@ -165,8 +165,8 @@
     // the washroom's old basin leak, run off into the corner
     ["puddle", 12.3, 10.95, 0.5],
     // a hanging cable where the lamp circuit burnt out, and a loose one on the south wall
-    ["cable", 19.2, 8.89, -PI / 2, 0.1],
-    ["cable", 4.6, 8.89, -PI / 2, 0.1],
+    ["cable", 19.2, 8.89, -PI / 2, 0.525],
+    ["cable", 4.6, 8.89, -PI / 2, 0.525],
     // trash that missed the bin, a dropped charge pack, a broom nobody puts back
     ["package", 29.6, 9.5, 1.2],
     // cargo dumped in the lobby's south-east corner when the lift stopped taking it (Odd sweeps the north side)
@@ -241,7 +241,7 @@
   // a footlocker against the back wall of the shut berth at the far end (its lock and the chest: `locks`, `chests` below)
   props.push(["chest", X0(8) + 1.3, 12.62, -PI / 2]);
   // ---- the lobby: a call panel, a bin, a lit sign over the lift; the light you see from your door ----
-  props.push(["liftPanel", 31.984, 6.5, PI, 0.33], ["binS", 29.35, 9.7, 0], ["signBox", 31.9, 7.98, PI, 1.1]);
+  props.push(["liftPanel", 31.984, 6.5, PI, 0.33], ["binS", 29.35, 9.7, 0], ["signBox", 31.96, 7.98, PI, 1.1]);
   lamps.push(
     { x: 30.5, y: 7.5, z: 1.5, r: 5.5, i: 2.1, c: WARM, cone: false },
     { x: 30.5, y: 8.9, z: 1.5, r: 3.5, i: 1.0, c: AMBER, cone: false },

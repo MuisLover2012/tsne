@@ -106,7 +106,8 @@
       Object.assign(
         fitted(t, FITTINGS[n]),
         t.wa ? { wa: true } : null,
-        n === "dials" ? { up: t.up || t } : t.up ? { up: t.up } : null,
+        t.up ? { up: t.up } : null,
+        n === "louvre" || n === "ribs" ? null : { low: true }, // something at hand height: never on the storeys over it
       ),
     );
   const all = ["hatch", "louvre", "loom", "dials", "stencil", "ribs"];

@@ -103,10 +103,27 @@ function buildMore(ms) {
   const t0 = performance.now();
   return bakeMore(ms) && groundMore(ms - (performance.now() - t0)) && navMore(ms - (performance.now() - t0));
 }
+// run something made in steps (a generator) to its end at once, and give what it returns
+function drain(run) {
+  for (;;) {
+    const r = run.next();
+    if (r.done) return r.value;
+  }
+}
 // build the level's map, floor and ceiling tiles, props and lamps, then bake its light
 function buildRoom() {
-  const L = LEVEL,
-    W = L.w,
+  const L = LEVEL;
+  drain(layRoom(L));
+  emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)
+  bakeLight(BUILD_NEAR);
+  LM[0] = -9;
+  seed = 31;
+  makeDust(L.dust || 220);
+}
+// the first part of it, a step at a time (18xa-ahead lays the next level's in spare moments): everything the level's own data says
+// (its light is baked after the systems have added theirs)
+function* layRoom(L) {
+  const W = L.w,
     H = L.h;
   MW = W;
   MH = H;
@@ -121,6 +138,7 @@ function buildRoom() {
   seed = L.seed || 1;
   dressWalls(map, props, W, H, L.dress || 0);
   if (L.wear) wearPieces(L, map, props); // some piers and rails swapped for worn ones (04h-wear)
+  yield;
   const fl = [],
     cl = [];
   spaceBuild(L); // how each part of the level sounds (02b-acoustics); soft or odd floors get their own look too
@@ -140,8 +158,10 @@ function buildRoom() {
   WEAR = {};
   CFL = fl;
   CCL = cl;
+  yield;
   applyGrime(L); // the level's painted wear: stains, rust, patches, puddles (04g-grime)
-  for (const t of new Set([...CFL, ...CCL])) if (t && !t.rip) ripMaps(t); // the floor copies (04-surfaces), now rather than mid-walk
+  yield;
+  for (const t of new Set([...CFL, ...CCL])) if (t && !t.rip) (ripMaps(t), yield); // the floor copies (04-surfaces), now rather than mid-walk
   PROPS = props.filter(fitProp);
   LAMPS = lamps;
   DOORS = {};
@@ -186,14 +206,9 @@ function buildRoom() {
   AMB = L.amb;
   LGAIN = L.gain;
   GRADE = L.grade || 0; // `grade`: the room's own cold grade (01-core), steel-blue all but its warm, bright lights
-  WCACHE.length = 0;
-  for (let i = 0; i < W * H * 4; i++) WCACHE.push(null); // packed from the start: a sparse array is a slow dictionary
+  WCACHE = [];
+  for (let i = 0; i < W * H * 8; i++) WCACHE.push(null); // packed from the start: a sparse array is a slow dictionary
   hungFaces();
-  emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)
-  bakeLight(BUILD_NEAR);
-  LM[0] = -9;
-  seed = 31;
-  makeDust(L.dust || 220);
 }
 // the raised cells the yard draws (`yardFloor`: [[x0, y0, x1, y1], ...]), as a mark for each cell of the level
 function yardFloor(boxes, W, H) {
