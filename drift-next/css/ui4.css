@@ -1,1 +1,1172 @@
-/* Hull paint: look 4 */
+/* ===== look 4: Hull paint. Flat slabs of paint on the ship's plates: bone, near-black, one red; teal is only for what is yours by where you come from.
+   Slabs are ::before (cut with a ragged clip-path), their hard flat shadows ::after: so words are never cut. Letters: Anton and Barlow Condensed (both OFL) ===== */
+@font-face {
+  font-family: "Paint Big";
+  src: url(fonts/anton-latin-400-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Paint Say";
+  font-weight: 400 700;
+  src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");
+}
+.ui4 {
+  --ink: 239 230 210;
+  --dim: 180 171 152;
+  --on: 226 57 31;
+  --bg: 14 13 18;
+  --bone: #efe6d2;
+  --black: #0e0d12;
+  --soft: #2b2932;
+  --red: #e2391f;
+  --rust: #7d1a0d;
+  --teal: #1f8f8a;
+  --deep: #0b4745;
+  --big: "Paint Big", Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif;
+  --say: "Paint Say", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+  --slab1: polygon(0.45em 0, 6.4% 0, 6.9% 0.09em, 7.5% 0.05em, 7.9% 0, 10.2% 0, 11.1% 0.05em, 12.6% 0.05em, 13.4% 0, 25.5% 0, 26.4% 0.13em, 27.6% 0.13em, 28.3% 0, 37.4% 0, 38.1% 0.09em, 39.1% 0.05em, 39.7% 0, 52.7% 0, 53.4% 0.05em, 54.5% 0.05em, 55.1% 0, 58.7% 0, 59.0% 0.13em, 59.4% 0.07em, 59.6% 0, 100% 0, calc(100% - 0.18em) 38%, calc(100% - 0.30em) 46%, calc(100% - 0.45em) 100%, 91.5% 100%, 90.8% calc(100% - 0.09em), 89.6% calc(100% - 0.09em), 89.0% 100%, 79.7% 100%, 79.0% calc(100% - 0.09em), 77.8% calc(100% - 0.09em), 77.2% 100%, 59.8% 100%, 58.9% calc(100% - 0.05em), 57.6% calc(100% - 0.03em), 56.9% 100%, 30.3% 100%, 29.9% calc(100% - 0.05em), 29.4% calc(100% - 0.03em), 29.1% 100%, 21.6% 100%, 20.7% calc(100% - 0.09em), 19.2% calc(100% - 0.09em), 18.5% 100%, 11.2% 100%, 10.3% calc(100% - 0.13em), 9.1% calc(100% - 0.13em), 8.3% 100%, 0 100%, 0.16em 64%, 0.30em 55%);
+  --slab2: polygon(0.2em 0, 44.4% 0, 45.3% 0.05em, 46.5% 0.05em, 47.2% 0, 54.1% 0, 54.8% 0.13em, 55.8% 0.07em, 56.4% 0, 86.4% 0, 87.0% 0.05em, 87.8% 0.03em, 88.3% 0, 100% 0, calc(100% - 0.24em) 38%, calc(100% - 0.36em) 46%, calc(100% - 0.6em) 100%, 93.7% 100%, 92.9% calc(100% - 0.13em), 91.8% calc(100% - 0.07em), 91.1% 100%, 77.7% 100%, 77.4% calc(100% - 0.13em), 77.0% calc(100% - 0.07em), 76.8% 100%, 67.5% 100%, 67.2% calc(100% - 0.05em), 66.8% calc(100% - 0.03em), 66.6% 100%, 14.4% 100%, 14.2% calc(100% - 0.13em), 13.8% calc(100% - 0.13em), 13.5% 100%, 10.6% 100%, 10.1% calc(100% - 0.09em), 9.2% calc(100% - 0.05em), 8.8% 100%, 0 100%, 0.07em 64%, 0.21em 55%);
+  --slab3: polygon(0.7em 0, 30.0% 0, 30.8% 0.05em, 32.1% 0.03em, 32.8% 0, 35.8% 0, 36.1% 0.09em, 36.5% 0.09em, 36.8% 0, 41.1% 0, 42.0% 0.09em, 43.3% 0.09em, 44.1% 0, 50.3% 0, 50.7% 0.13em, 51.2% 0.07em, 51.5% 0, 79.4% 0, 80.0% 0.05em, 80.8% 0.05em, 81.3% 0, 90.3% 0, 91.2% 0.13em, 92.4% 0.07em, 93.1% 0, 100% 0, calc(100% - 0.08em) 38%, calc(100% - 0.20em) 46%, calc(100% - 0.2em) 100%, 91.7% 100%, 90.9% calc(100% - 0.09em), 89.7% calc(100% - 0.09em), 89.1% 100%, 79.4% 100%, 78.6% calc(100% - 0.09em), 77.4% calc(100% - 0.05em), 76.7% 100%, 73.6% 100%, 72.7% calc(100% - 0.13em), 71.3% calc(100% - 0.13em), 70.5% 100%, 54.6% 100%, 54.1% calc(100% - 0.05em), 53.5% calc(100% - 0.05em), 53.1% 100%, 48.6% 100%, 48.0% calc(100% - 0.05em), 47.0% calc(100% - 0.03em), 46.5% 100%, 44.3% 100%, 43.6% calc(100% - 0.09em), 42.6% calc(100% - 0.09em), 42.0% 100%, 31.2% 100%, 30.8% calc(100% - 0.09em), 30.1% calc(100% - 0.05em), 29.8% 100%, 19.9% 100%, 19.2% calc(100% - 0.09em), 18.0% calc(100% - 0.05em), 17.3% 100%, 0 100%, 0.24em 64%, 0.39em 55%);
+  --brush1: polygon(0.4em 0, 7.2% 0, 8.0% 0.09em, 9.2% 0.05em, 9.9% 0, 60.4% 0, 60.6% 0.13em, 61.0% 0.07em, 61.3% 0, 70.3% 0, 70.8% 0.05em, 71.5% 0.03em, 72.0% 0, 74.9% 0, 75.6% 0.09em, 76.5% 0.05em, 77.0% 0, 85.9% 0, 86.7% 0.05em, 87.8% 0.05em, 88.4% 0, calc(100% - 0.31em) 0, calc(100% - 1.75em) 8%, calc(100% - 0.28em) 13%, calc(100% - 1.53em) 18%, calc(100% - 0.00em) 23%, calc(100% - 0.91em) 33%, calc(100% - 0.34em) 38%, calc(100% - 1.03em) 48%, calc(100% - 0.19em) 59%, calc(100% - 0.91em) 68%, calc(100% - 0.24em) 78%, calc(100% - 1.94em) 89%, calc(100% - 0.13em) 95%, calc(100% - 1.00em) 100%, 66.6% 100%, 66.0% calc(100% - 0.09em), 65.2% calc(100% - 0.09em), 64.7% 100%, 60.1% 100%, 59.5% calc(100% - 0.05em), 58.6% calc(100% - 0.03em), 58.1% 100%, 36.4% 100%, 36.0% calc(100% - 0.05em), 35.4% calc(100% - 0.03em), 35.0% 100%, 12.6% 100%, 12.1% calc(100% - 0.13em), 11.3% calc(100% - 0.13em), 10.9% 100%, 7.4% 100%, 6.7% calc(100% - 0.05em), 5.8% calc(100% - 0.05em), 5.2% 100%, 0 100%, 0.14em 64%, 0.28em 55%);
+  --brush2: polygon(0.6em 0, 15.0% 0, 15.4% 0.04em, 16.0% 0.04em, 16.4% 0, 30.1% 0, 30.9% 0.07em, 32.2% 0.07em, 32.9% 0, 50.5% 0, 51.4% 0.10em, 52.6% 0.10em, 53.4% 0, 62.6% 0, 63.6% 0.04em, 65.0% 0.02em, 65.8% 0, 72.0% 0, 72.9% 0.04em, 74.1% 0.02em, 74.8% 0, 89.1% 0, 89.9% 0.04em, 91.3% 0.02em, 92.0% 0, calc(100% - 0.33em) 0, calc(100% - 1.67em) 4%, calc(100% - 0.14em) 9%, calc(100% - 1.89em) 17%, calc(100% - 0.21em) 25%, calc(100% - 1.21em) 34%, calc(100% - 0.12em) 41%, calc(100% - 1.46em) 48%, calc(100% - 0.26em) 59%, calc(100% - 1.32em) 63%, calc(100% - 0.00em) 71%, calc(100% - 0.78em) 78%, calc(100% - 0.09em) 83%, calc(100% - 0.69em) 94%, calc(100% - 1.09em) 100%, 86.8% 100%, 85.9% calc(100% - 0.04em), 84.6% calc(100% - 0.04em), 83.9% 100%, 79.3% 100%, 79.1% calc(100% - 0.07em), 78.7% calc(100% - 0.07em), 78.5% 100%, 72.7% 100%, 72.2% calc(100% - 0.04em), 71.3% calc(100% - 0.04em), 70.8% 100%, 54.1% 100%, 53.4% calc(100% - 0.07em), 52.3% calc(100% - 0.03em), 51.8% 100%, 37.3% 100%, 36.9% calc(100% - 0.07em), 36.3% calc(100% - 0.07em), 35.9% 100%, 29.2% 100%, 28.5% calc(100% - 0.04em), 27.4% calc(100% - 0.02em), 26.9% 100%, 22.0% 100%, 21.4% calc(100% - 0.07em), 20.5% calc(100% - 0.07em), 20.0% 100%, 0 100%, 0.21em 64%, 0.35em 55%);
+  --stencil: linear-gradient(#000 0 47%, transparent 47% 53%, #000 53%);
+  --chips: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H1000V1000H0ZM232 925L227 935L224 925L227 919ZM504 217L495 232L486 217L495 199ZM109 789L100 799L94 807L88 789L91 775L102 782ZM719 176L705 195L687 185L688 168L707 151ZM961 816L957 836L945 843L936 816L945 801L954 799ZM279 430L269 443L261 440L256 423L270 418ZM20 743L13 753L8 743L13 732ZM47 650L41 674L24 662L25 650L28 629L43 633ZM971 43L965 63L953 43L965 30ZM434 151L434 156L430 158L426 151L429 148L434 145ZM818 459L816 461L813 459L816 453ZM546 940L535 957L521 960L517 940L522 928L534 913ZM406 622L405 627L402 625L399 622L401 617L404 618ZM384 578L379 589L371 578L379 568ZM372 433L366 446L356 453L350 433L356 414L366 416ZM277 956L269 974L261 956L269 936ZM370 758L369 763L366 762L366 756L369 756ZM464 656L464 665L457 660L452 656L456 648L464 645ZM730 592L725 601L721 592L725 585ZM267 398L259 409L251 414L248 398L250 382L261 384ZM336 851L330 866L313 861L318 842L330 831ZM708 452L700 482L679 468L679 439L699 424ZM540 324L528 339L516 324L528 308ZM400 164L394 182L386 175L382 164L384 147L394 147ZM459 912L452 931L446 926L438 912L445 893L454 899ZM175 257L173 264L166 262L166 257L166 250L172 251ZM372 377L360 406L343 377L360 347ZM300 831L295 842L285 847L281 831L285 818L294 818ZM715 200L712 207L708 206L706 200L708 196L711 193ZM214 329L213 333L211 332L209 329L211 324L214 324ZM525 226L516 245L503 226L516 210ZM660 273L657 277L654 273L657 267ZM282 60L278 67L274 68L272 60L274 55L279 56ZM360 506L354 523L341 519L336 506L340 477L353 478ZM430 662L427 668L421 665L423 658L427 653ZM402 747L399 752L396 747L399 741ZM979 224L977 228L974 229L974 224L974 220L977 220ZM83 349L78 362L69 363L61 349L70 336L80 331ZM545 654L543 658L539 659L537 654L539 649L542 650ZM300 543L297 559L287 562L285 543L289 524L296 533ZM841 920L836 928L828 932L828 912L836 910ZM722 337L720 343L717 343L714 337L717 330L720 329ZM114 842L109 854L101 860L94 842L101 834L110 823ZM636 806L635 811L632 812L632 806L633 801L636 803ZM818 505L802 535L786 523L790 487L802 490ZM297 893L288 908L279 893L288 881Z'/%3E%3C/svg%3E");
+}
+.ui4 body {
+  font: 600 calc(clamp(18px, 1.4vw, 36px) * var(--size)) / 1.2 var(--say);
+}
+.ui4 :is(#hud, #hud button) {
+  text-shadow: none;
+}
+.ui4 b {
+  font-weight: inherit;
+}
+/* a slab and its flat shadow (:where: every piece may choose its own paint) */
+:where(.ui4 :is(#ask strong, #ask span, #ask small, #todo, #cells, #tell, .found, .bubble, #said, #said i, #opts button, #paintmine span, #mrows button, .tabs button, #macts button, #mback, #mtext p, #paintside p, #paintside .ways > *, #cardline, #vgun:not(:empty))) {
+  position: relative;
+  isolation: isolate;
+  --paint: var(--black);
+  --under: var(--rust);
+  --cut: var(--slab1);
+}
+.ui4 :is(#ask strong, #ask span, #ask small, #todo, #cells, #tell, .found, .bubble, #said, #said i, #opts button, #paintmine span, #mrows button, .tabs button, #macts button, #mback, #mtext p, #paintside p, #paintside .ways > *, #cardline, #vgun:not(:empty))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--paint);
+  clip-path: var(--cut);
+}
+.ui4 :is(#said, #said i, #opts button, #paintmine span, #macts button, #mrows button.on, .tabs button.on, #tell, #mtext p, #paintside p)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  translate: 0.3em 0.34em;
+  background: var(--under);
+  clip-path: var(--cut);
+}
+.ui4 #hud > :is(#todo, #cells, #tell, #cardline) {
+  position: absolute;
+}
+.ui4 .bubble {
+  position: absolute;
+}
+@keyframes paintin {
+  from {
+    translate: var(--from, 70px) 0;
+    opacity: 0;
+  }
+}
+@keyframes paintup {
+  from {
+    translate: 0 40px;
+    opacity: 0;
+  }
+}
+/* ---------- in play ---------- */
+.ui4 #dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  box-shadow: 0 0 0 1px var(--black);
+  background: var(--bone);
+}
+.ui4 #hud:has(#talk:not([hidden])) #dot {
+  display: none;
+}
+.ui4 #dot.on {
+  background: var(--red);
+  scale: 1.7;
+  rotate: 45deg;
+}
+.ui4 #mark::before {
+  width: 16px;
+  height: 14px;
+  margin: -7px -8px;
+  rotate: none;
+  box-shadow: none;
+  background: var(--red);
+  clip-path: polygon(0 0, 100% 10%, 54% 100%);
+}
+.ui4 #ask {
+  left: calc(50% + 34px);
+  top: calc(50% + 12px);
+  display: grid;
+  justify-items: start;
+  rotate: -2deg;
+}
+.ui4 #ask strong {
+  padding: 0.12em 0.7em 0.16em 0.6em;
+  font: 400 1.55em/1.2 var(--big);
+  text-transform: uppercase;
+  color: var(--black);
+  --paint: var(--bone);
+}
+.ui4 #ask strong i {
+  margin-left: 0.8em;
+  font: 600 0.62em/1 var(--say);
+  text-transform: none;
+}
+.ui4 #ask small {
+  margin-left: 0.8em;
+  padding: 0.25em 1em 0.3em 0.7em;
+  font-size: 1em;
+}
+.ui4 #ask span {
+  display: flex;
+  align-items: center;
+  margin: -2px 0 0 1.1em;
+  padding: 0 1em 0 0;
+  min-height: 2em;
+  font-size: 1.12em;
+  --cut: var(--slab2);
+}
+.ui4 #ask span + span {
+  margin: 4px 0 0 1.9em;
+}
+.ui4 #ask b {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-width: 1.75em;
+  margin-right: 0.6em;
+  font: 400 1.05em/1 var(--big);
+  background: var(--red);
+  clip-path: polygon(0.2em 0, 100% 0, calc(100% - 0.25em) 100%, 0 100%);
+}
+.ui4 #todo {
+  left: var(--l);
+  top: var(--t);
+  max-width: min(23em, 46vw);
+  padding: 0.35em 1.1em 0.4em 1.5em;
+  rotate: -1deg;
+  background: linear-gradient(var(--red), var(--red)) 0.45em 50% / 0.5em 58% no-repeat;
+}
+.ui4 #cells {
+  right: var(--r);
+  bottom: var(--b);
+  padding: 0.1em 0.9em 0.1em 0.7em;
+  color: var(--black);
+  --paint: var(--bone);
+  rotate: -2deg;
+}
+.ui4 .num {
+  font: 400 1.7em/1.2 var(--big);
+}
+.ui4 :is(#cells, .cells) i {
+  width: 0.6em;
+  height: 1.05em;
+  vertical-align: -0.05em;
+  background: var(--red);
+  clip-path: polygon(0 12%, 25% 12%, 25% 0, 75% 0, 75% 12%, 100% 12%, 100% 100%, 0 100%);
+}
+.ui4 #tell {
+  top: 17%;
+  padding: 0.3em 1em 0.35em;
+  font-size: 1.25em;
+  color: var(--black);
+  --paint: var(--bone);
+  rotate: -1.2deg;
+}
+.ui4 .bubble {
+  padding: 0.35em 0.9em 0.4em;
+  max-width: 24em;
+  color: var(--black);
+  --paint: var(--bone);
+  --cut: var(--slab2);
+}
+.ui4 .found {
+  padding: 0 1.1em 0 0;
+  --cut: var(--slab2);
+}
+.ui4 .found canvas {
+  width: 56px;
+  height: 56px;
+  background: var(--red);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+.ui4 .x {
+  margin-left: 0.35em;
+  color: inherit;
+  font: 400 1em/1 var(--big);
+}
+/* health, breath, shots */
+.ui4 #vital {
+  left: var(--l);
+  bottom: calc(var(--b) + 4px);
+}
+.ui4 #vital .meter {
+  rotate: -2deg;
+  transform-origin: 0 100%;
+}
+.ui4 .meter {
+  gap: 0.24em;
+}
+.ui4 .meter i {
+  width: 1.55em;
+  height: 1.05em;
+  background: var(--black);
+  transform: skewX(-14deg);
+}
+.ui4 .meter b {
+  background: var(--red);
+}
+.ui4 .meter.br {
+  margin-top: 0.3em;
+}
+.ui4 .meter.br i {
+  width: 1.9em;
+  height: 0.42em;
+}
+.ui4 .meter.br b {
+  background: var(--bone);
+}
+.ui4 #vital.low .hp i {
+  background: var(--rust);
+}
+.ui4 #vital.low .hp i:first-child {
+  scale: 1.35;
+  transform-origin: 0 100%;
+  margin-right: 0.6em;
+  animation: paintlow 0.7s steps(2, jump-none) infinite alternate;
+}
+@keyframes paintlow {
+  to {
+    background: var(--bone);
+  }
+}
+.ui4 #vgun {
+  position: fixed !important;
+  right: var(--r);
+  bottom: var(--b);
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0 1em 0 0.7em;
+}
+.ui4 #vgun .num {
+  font-size: 2.7em;
+  line-height: 1.25;
+}
+.ui4 #hud #fight .word {
+  font: 400 1.9em/1.2 var(--big);
+  text-transform: uppercase;
+}
+.ui4 #hud:has(#vital:not([hidden])) #cells {
+  bottom: calc(var(--b) + 4.6em);
+}
+.ui4 .skills #mrows button.on small {
+  font: 600 0.62em/1 var(--say);
+  text-transform: none;
+}
+.ui4 .skills #mrows button.on em i {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.ui4 .skills #mrows button.on em i.got {
+  background: #fff;
+}
+/* thumbs */
+.ui4 #thumbs button {
+  border: 0;
+  border-radius: 0;
+  background: var(--black);
+  color: var(--bone);
+  font-size: 16px;
+  clip-path: polygon(9% 0, 60% 3%, 100% 0, 97% 52%, 91% 100%, 40% 97%, 0 100%, 4% 40%);
+}
+.ui4 :is(#hud #thumbs #tuse, #hud #thumbs button:active, #hud #thumbs button.on) {
+  background: var(--red);
+}
+.ui4 :is(#stick, #knob) {
+  border-radius: 0;
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+.ui4 #stick {
+  border: 0;
+  background: rgb(var(--bg) / 0.45);
+}
+.ui4 #knob {
+  background: var(--bone);
+}
+/* ---------- a talk: who, on red; their line, on bone; your choices, a stack slapped on from the side ---------- */
+.ui4 #low {
+  left: 0;
+  right: 0;
+  bottom: calc(var(--b) + 1.2em);
+  display: grid;
+  justify-items: center;
+}
+.ui4 #said {
+  max-width: 34em;
+  padding: 0.5em 1.4em 0.6em 1.1em;
+  font-size: 1.15em;
+  color: var(--black);
+  --paint: var(--bone);
+  --under: var(--black);
+}
+.ui4 #said i {
+  width: max-content;
+  margin: -1.5em 0 0.35em -1.7em;
+  padding: 0.05em 0.7em 0.1em 0.5em;
+  font: 400 1.25em/1.2 var(--big);
+  text-transform: uppercase;
+  color: var(--bone);
+  --paint: var(--red);
+  --under: var(--rust);
+}
+.ui4 #hud:not(.cards) #low:has(#talk:not([hidden])) {
+  inset: 0;
+  display: block;
+}
+.ui4 #hud:not(.cards) #low:has(#talk:not([hidden])) #said {
+  position: absolute;
+  left: 3.4vw;
+  bottom: 6vh;
+  width: 42vw;
+  max-width: none;
+  padding: 1.5em 2em 0.95em 1.4em;
+  font-size: 1.5em;
+  line-height: 1.16;
+  rotate: -1.4deg;
+  --under: var(--black);
+}
+.ui4 #hud:not(.cards) #low:has(#talk:not([hidden])) #said i {
+  position: absolute;
+  left: -4vw;
+  bottom: calc(100% - 1.02rem);
+  margin: 0;
+  padding: 0 0.85em 0 4.4vw;
+  font-size: min(9.4rem, 62vw / var(--letters, 6));
+  line-height: 1.14;
+  rotate: -2.6deg;
+  --cut: var(--brush1);
+  animation: paintin 0.22s cubic-bezier(0.2, 1.3, 0.5, 1) backwards;
+  --from: -30vw;
+}
+.ui4 #hud:not(.cards) #low:has(#talk:not([hidden])) #said i::after {
+  translate: 0.05em 0.07em;
+}
+.ui4 #opts {
+  font-size: calc(1em * var(--fit, 1));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.ui4 #hud:not(.cards) :is(#opts, #paintmine) {
+  position: absolute;
+  right: -1.3em;
+  top: 0;
+  bottom: 0;
+  width: calc(51vw + 1.3em);
+  padding: 3vh 0 3vh 5vw;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+.ui4 #opts > :first-child,
+.ui4 #paintmine > :first-child {
+  margin-top: auto;
+}
+.ui4 #opts > :last-child,
+.ui4 #paintmine > :last-child {
+  margin-bottom: auto;
+}
+.ui4 #opts button {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 0.75em;
+  min-height: 3em;
+  padding: 0.5em 2.4em 0.55em 0.8em;
+  font-size: 1.38em;
+  line-height: 1.08;
+  --under: var(--rust);
+  rotate: var(--a);
+  transform-origin: 90% 50%;
+  transition: scale 0.13s cubic-bezier(0.2, 1.6, 0.5, 1), translate 0.13s cubic-bezier(0.2, 1.6, 0.5, 1);
+  animation: paintin 0.24s calc(var(--i) * 28ms) cubic-bezier(0.2, 1.2, 0.5, 1) backwards;
+}
+.ui4 #opts button + button {
+  margin-top: 0.4em;
+}
+.ui4 #opts b {
+  grid-row: 1 / 3;
+  min-width: 0.8em;
+  text-align: center;
+  font: 400 2.15em/1 var(--big);
+  color: var(--red);
+}
+.ui4 #opts button span {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+.ui4 #opts button:nth-child(4n + 1) {
+  --a: -1.1deg;
+  margin-left: 2.6em;
+}
+.ui4 #opts button:nth-child(4n + 2) {
+  --a: 0.3deg;
+  margin-left: 0.7em;
+  --cut: var(--slab2);
+}
+.ui4 #opts button:nth-child(4n + 3) {
+  --a: -0.7deg;
+  margin-left: 3.3em;
+  --cut: var(--slab3);
+}
+.ui4 #opts button:nth-child(4n) {
+  --a: 0.6deg;
+  margin-left: 1.6em;
+}
+.ui4 #opts button.old {
+  --paint: var(--soft);
+  --under: var(--black);
+  color: #c4bba7;
+}
+.ui4 #opts button.old b {
+  color: #c4bba7;
+}
+.ui4 #hud:not(.cards) #opts.many button {
+  min-height: 2.7em;
+  font-size: 1.15em;
+}
+/* yours by where you come from: teal, bigger, with the mark stencilled on */
+.ui4 #opts button:has(.tag) {
+  padding-top: 0.6em;
+  padding-bottom: 0.7em;
+  --paint: var(--teal);
+  --under: var(--deep);
+  color: #fff;
+}
+.ui4 #opts button:has(.tag) b {
+  color: var(--bone);
+}
+.ui4 #opts button:has(.tag) span {
+  grid-row: 2;
+}
+.ui4 .tag {
+  font: 400 1.35em/1.15 var(--big);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  -webkit-mask: var(--stencil);
+  mask: var(--stencil);
+}
+.ui4 #opts .tag {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: start;
+  font-size: 1.75em;
+  color: var(--bone);
+}
+.ui4 #opts button.on,
+.ui4 #opts button:hover {
+  --paint: var(--red);
+  --under: var(--black);
+  color: #fff;
+}
+.ui4 #opts button.on {
+  scale: 1.09;
+  translate: -1em 0;
+  z-index: 2;
+}
+.ui4 #opts button:has(.tag):is(.on, :hover) {
+  --paint: var(--teal);
+  --under: var(--bone);
+}
+.ui4 #opts button:is(.on, :hover) b {
+  color: var(--black);
+}
+.ui4 #hud:not(.cards) #paintmine span {
+  display: block;
+  margin-left: 2em;
+  padding: 0.7em 3em 0.8em 1.2em;
+  font-size: 1.35em;
+  color: #fff;
+  --paint: var(--red);
+  --under: var(--black);
+  rotate: -1.4deg;
+  animation: paintin 0.15s backwards;
+  --from: -30px;
+}
+/* the card table: small slabs in a row at the foot */
+.ui4 #hud.cards #paintmine {
+  display: none;
+}
+.ui4 #hud.cards #opts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 10px;
+  padding: 8px;
+}
+.ui4 #hud.cards #opts button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0.25em 1.1em 0.3em 0.6em;
+  font-size: 1.05em;
+}
+.ui4 #hud.cards #opts :is(button, .on) {
+  scale: none;
+}
+.ui4 #hud.cards #opts b {
+  font-size: 1.4em;
+}
+.ui4 #cardline {
+  padding: 0.3em 1.2em 0.4em;
+}
+/* ---------- menus: a wide flat coat of dark paint, cut off slanting; the world stands past its edge ---------- */
+.ui4 #start {
+  overflow: hidden;
+  isolation: isolate;
+}
+.ui4 #start::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--black);
+  clip-path: polygon(0 0, 71% 0, 69.4% 9%, 69.8% 11%, 66% 31%, 66.6% 33%, 61.7% 58%, 61.1% 59%, 59.4% 70%, 59.9% 72%, 54% 100%, 0 100%);
+  animation: paintin 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  --from: -40vw;
+}
+.ui4 #start:has(:is(#mside, #paintside):not([hidden]))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--red);
+  clip-path: polygon(55.6% 13%, 71% 11.4%, 71.4% 12.8%, 73% 11.2%, 92.6% 9%, 92% 17%, 92.6% 18.5%, 90.4% 39%, 89.6% 40%, 87.4% 63%, 88% 65%, 86% 84%, 74% 85.4%, 73.4% 84%, 71% 85.8%, 45.4% 89%, 47% 75%, 46.4% 73.5%, 50.2% 47%, 51% 46%, 53% 31%, 52.5% 29.5%);
+  animation: paintin 0.22s 0.05s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+  --from: 50vw;
+}
+.ui4 #start #mbox {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  display: grid;
+  grid-template: "head tabs" auto "rows side" minmax(0, 1fr) "foot side" auto / 53vw minmax(0, 1fr);
+  padding: 0 var(--r) var(--b) 0;
+}
+.ui4 #mtabs {
+  grid-area: tabs;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 0.35em;
+  padding-top: calc(var(--t) + 0.4em);
+}
+.ui4 .tabs button {
+  justify-content: center;
+  padding: 0 0.95em;
+  font-size: 1.1em;
+  --cut: var(--slab2);
+  white-space: nowrap;
+}
+.ui4 .tabs button:nth-child(odd) {
+  rotate: -1.5deg;
+}
+.ui4 .tabs button:nth-child(even) {
+  rotate: 1deg;
+  translate: 0 0.2em;
+}
+.ui4 .tabs button.on {
+  font: 400 1.45em/1 var(--big);
+  text-transform: uppercase;
+  color: var(--black);
+  --paint: var(--bone);
+  --under: var(--red);
+}
+.ui4 .tabs button.on::after {
+  translate: 0.16em 0.18em;
+}
+.ui4 #mhead {
+  grid-area: head;
+  z-index: 1;
+}
+.ui4 #start #mhead h1 {
+  width: max-content;
+  margin: -0.12em 0 calc(var(--letters, 8) * 0.02em) -0.06em;
+  font: 400 min(8.6vw, 23vh, 104vw / var(--letters, 8)) / 1.12 var(--big);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-2.6deg) skewX(-5deg);
+  transform-origin: 100% 0;
+  animation: paintin 0.22s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+  --from: -40vw;
+}
+.ui4 #start #mhead p {
+  max-width: 44vw;
+  margin: 0.1em 0 0.7em 4.4vw;
+  color: rgb(var(--dim));
+}
+.ui4 #mrows {
+  grid-area: rows;
+  align-self: stretch;
+  padding: 0.5em 0 1em 3.6vw;
+  overflow-x: hidden;
+}
+.ui4 #start .list button {
+  width: calc(100% - 2.6em);
+  min-height: max(44px, 2em);
+  padding: 0.2em 1.2em 0.25em 0.8em;
+  font-size: 1.16em;
+  --paint: var(--soft);
+  --cut: var(--slab2);
+}
+.ui4 .list button + button {
+  margin-top: 0.22em;
+}
+.ui4 .list button:nth-child(3n + 1) {
+  rotate: -0.35deg;
+}
+.ui4 #start .list button:nth-child(3n) {
+  rotate: 0.3deg;
+  margin-left: 0.45em;
+  --cut: var(--slab3);
+}
+.ui4 .list em:not(.tag) {
+  color: rgb(var(--dim));
+}
+.ui4 .list .off {
+  opacity: 1;
+  color: rgb(var(--dim));
+}
+.ui4 .list .tag {
+  margin-left: 0.7em;
+  font-size: 0.86em;
+  color: var(--red);
+}
+.ui4 #start #mrows.list button.on {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-left: -0.5em;
+  padding: 0.12em 3em 0.18em 0.8em;
+  color: #fff;
+  --paint: var(--red);
+  --under: var(--rust);
+  --cut: var(--brush1);
+  rotate: -0.8deg;
+}
+.ui4 #start.set #mrows button.on {
+  font: 400 1.5em/1.2 var(--big);
+  text-transform: uppercase;
+}
+.ui4 #start.set #mrows button.on em {
+  font: 600 0.8em/1.2 var(--say);
+  text-transform: none;
+}
+.ui4 .skills .list button.on > span,
+.ui4 .list button.on .n {
+  font: 400 1.45em/1.2 var(--big);
+  text-transform: uppercase;
+}
+.ui4 #start .list button.on :is(em, em:not(.tag), .tag, .x, small, small u) {
+  color: #fff;
+}
+.ui4 #start .list button.on .tag {
+  font-size: 0.62em;
+}
+.ui4 p.none {
+  font: 400 2em/1.2 var(--big);
+}
+/* the chosen thing on its red shape */
+.ui4 :is(#mside, #paintside) {
+  grid-area: side;
+  align-self: end;
+  position: relative;
+  padding: 0 0 5.5vh 0;
+  z-index: 1;
+}
+.ui4 #mthing {
+  width: min(36vw, 58vh);
+  height: auto;
+  margin: 0 auto -5vh 6vw;
+  aspect-ratio: 1;
+}
+.ui4 :is(#mtext, #paintside) h2 {
+  width: max-content;
+  max-width: 100%;
+  font: 400 min(6.4vw, 78vw / var(--letters, 8)) / 1.12 var(--big);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--bone);
+  transform: rotate(-2.6deg) skewX(-5deg);
+  transform-origin: 0 100%;
+}
+.ui4 #mtext p:empty {
+  display: none;
+}
+.ui4 :is(#mtext, #paintside) p {
+  width: fit-content;
+  max-width: 25em;
+  margin: 0.1em 0 0 1em;
+  padding: 0.55em 1.4em 0.65em 1em;
+  font-size: 1.12em;
+  color: var(--black);
+  --paint: var(--bone);
+  --under: var(--black);
+  rotate: -1deg;
+}
+.ui4 #macts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em 0.8em;
+  margin: 0.8em 0 0 0.5em;
+}
+.ui4 #macts button {
+  padding: 0 1.3em 0 0;
+  min-height: max(46px, 2.3em);
+  font-size: 1.2em;
+  rotate: -1deg;
+  --under: var(--rust);
+}
+.ui4 #macts button + button {
+  rotate: 0.8deg;
+}
+.ui4 #macts b {
+  min-width: 1.5em;
+  margin: 0 0.35em 0 0.2em;
+  text-align: center;
+  font: 400 1.5em/1 var(--big);
+  color: var(--red);
+}
+.ui4 #macts b:empty {
+  min-width: 0.6em;
+  margin: 0;
+}
+.ui4 #macts button:hover {
+  --paint: var(--bone);
+  color: var(--black);
+}
+/* the painted side: every way a setting can be; the skills of a way */
+.ui4 #paintside {
+  align-self: center;
+  padding: 4vh 0 0;
+}
+.ui4 #paintside h2 {
+  font-size: min(8.4vw, 70vw / var(--letters, 8));
+}
+.ui4 #paintside .ways {
+  display: grid;
+  justify-items: start;
+  gap: 0.45em;
+  margin: 0.6em 0 1em 1.2em;
+}
+.ui4 #paintside .ways > * {
+  display: flex;
+  align-items: center;
+  min-height: max(44px, 2.1em);
+  padding: 0 1.4em 0 1em;
+  font-size: 1.3em;
+}
+.ui4 #paintside .ways > :nth-child(even) {
+  margin-left: 0.9em;
+  --cut: var(--slab2);
+}
+.ui4 #paintside .ways > .on {
+  font: 400 1.75em/1 var(--big);
+  text-transform: uppercase;
+  color: var(--black);
+  --paint: var(--bone);
+}
+.ui4 :is(#mfoot, #mhave) {
+  grid-area: foot;
+  margin: 0.4em 0 0 4.4vw;
+  color: rgb(var(--dim));
+}
+.ui4 #mfoot {
+  max-width: 44vw;
+  align-self: end;
+}
+.ui4 #mhave {
+  color: var(--bone);
+}
+.ui4 #mhave ~ #mfoot:not(:empty) {
+  padding-bottom: 2.6em;
+}
+.ui4 #mhave[hidden] ~ #mfoot:not(:empty) {
+  padding-bottom: 0;
+}
+.ui4 #mhave {
+  align-self: end;
+}
+.ui4 #mback {
+  position: absolute;
+  z-index: 3;
+  right: var(--r);
+  bottom: var(--b);
+  padding: 0 1.3em 0 1em;
+  --paint: var(--bone);
+  color: var(--black);
+}
+.ui4 .way #mrows button.on em {
+  color: #fff;
+  opacity: 1;
+}
+/* few rows: they are the picture themselves */
+.ui4 #start:is(.start, .pause, .sure, .end, .parts) #mbox {
+  grid-template: "tabs tabs" auto "head head" auto "rows rows" minmax(0, 1fr) "foot foot" auto / 100%;
+}
+.ui4 #start:is(.start, .pause, .sure, .end, .parts) #mrows {
+  width: 62vw;
+}
+.ui4 #start:is(.start, .pause, .sure, .end) #mrows button {
+  width: max-content;
+  min-height: 0;
+  padding: 0.02em 0.9em 0.06em 0.45em;
+  font: 400 min(4.9vw, 9vh) / 1.2 var(--big);
+  text-transform: uppercase;
+  --paint: transparent;
+}
+.ui4 #start:is(.start, .pause, .sure, .end) #mrows button.on {
+  padding-right: 1.6em;
+  font-size: min(7.4vw, 13.6vh);
+  --paint: var(--red);
+}
+.ui4 #start:is(.start, .pause, .sure, .end) #mrows button.on::after {
+  translate: 0.1em 0.12em;
+}
+.ui4 #start.parts #mrows button {
+  width: max-content;
+  padding-right: 2.4em;
+  font-size: max(16px, min(1.35em, 4.6vh));
+}
+.ui4 #start.parts #mrows.list button.on {
+  font: 400 min(1.9em, 6vh) / 1.2 var(--big);
+  text-transform: uppercase;
+}
+.ui4 #start:is(.start, .pause, .sure, .end) #mrows.list button.on {
+  width: max-content;
+  min-width: 34%;
+}
+/* the first screen: the name over everything, sliced through and slipped */
+.ui4 #start.start #mhead h1 {
+  position: relative;
+  margin: 0.03em 0 0 0.02em;
+  font-size: min(35vw, 54vh);
+  line-height: 1.02;
+  color: transparent;
+}
+.ui4 #start.start #mhead h1::before,
+.ui4 #start.start #mhead h1::after {
+  content: "Drift";
+  position: absolute;
+  inset: 0;
+  color: var(--bone);
+  clip-path: polygon(0 0, 100% 0, 100% 44%, 71% 50%, 70% 48.6%, 40% 55%, 39% 57%, 0 64%);
+  -webkit-mask: var(--chips) 0 0 / 100% 100%;
+  mask: var(--chips) 0 0 / 100% 100%;
+}
+.ui4 #start.start #mhead h1::after {
+  color: var(--red);
+  translate: 0.024em 0.014em;
+  clip-path: polygon(0 64%, 39% 57%, 40% 55%, 70% 48.6%, 71% 50%, 100% 44%, 100% 100%, 0 100%);
+}
+.ui4 #start.start #mhead p {
+  max-width: 36em;
+}
+.ui4 #start.start #mrows button {
+  font-size: min(3.4vw, 6.4vh);
+}
+.ui4 #start.start #mrows button.on {
+  font-size: min(4.8vw, 8.8vh);
+}
+/* making your character: the same paint on the same pieces */
+.ui4 #who {
+  text-shadow: none;
+}
+.ui4 #who .side {
+  background: var(--black);
+  clip-path: polygon(0 0, 100% 0, 98.6% 22%, 99.4% 23.5%, 95% 71%, 95.8% 72%, 93.4% 100%, 0 100%);
+}
+@media (max-aspect-ratio: 1/1) {
+  .ui4 #who .side {
+    clip-path: polygon(0 4%, 48% 1.5%, 50% 2.6%, 100% 0, 100% 100%, 0 100%);
+  }
+}
+.ui4 #who h2 {
+  font: 400 2.2em/1.1 var(--big);
+  text-transform: uppercase;
+}
+.ui4 #who .cards {
+  background: var(--black);
+}
+.ui4 #who :is(.foot button, .three button, .six button, .row, .dots button, #whoname) {
+  border-radius: 0;
+}
+.ui4 #who .foot button {
+  background: var(--soft);
+  clip-path: var(--slab2);
+  padding: 9px 18px;
+}
+.ui4 #who .foot .go {
+  color: #fff;
+  background: var(--red);
+}
+/* ---------- a phone on its side ---------- */
+@media (max-height: 500px) {
+  .ui4 body {
+    font-size: calc(16px * var(--size));
+  }
+  .ui4 {
+    --b: max(10px, env(safe-area-inset-bottom));
+    --t: max(8px, env(safe-area-inset-top));
+  }
+  .ui4 #hud:not(.cards) #low:has(#talk:not([hidden])) #said {
+    left: max(3vw, env(safe-area-inset-left));
+    bottom: 5vh;
+    width: 38vw;
+    padding: 1.55em 1.3em 0.6em 1em;
+    font-size: 1.12em;
+  }
+  .ui4 #hud:not(.cards) #low:has(#talk:not([hidden])) #said i {
+    font-size: min(4.6rem, 44vw / var(--letters, 6));
+  }
+  .ui4 #hud:not(.cards) :is(#opts, #paintmine) {
+    width: calc(57vw + 1.3em);
+    padding: 6px 0 6px 5vw;
+  }
+  .ui4 #opts button {
+    min-height: 44px;
+    padding: 0.2em calc(2.6em + env(safe-area-inset-right)) 0.25em 0.6em;
+    font-size: 1.06em;
+    line-height: 1.05;
+  }
+  .ui4 #opts button + button {
+    margin-top: 0.22em;
+  }
+  .ui4 #opts b {
+    font-size: 1.6em;
+  }
+  .ui4 #opts .tag {
+    font-size: 1.3em;
+  }
+  .ui4 #opts button:has(.tag) {
+    padding-block: 0.25em 0.3em;
+  }
+  .ui4 #opts button.on {
+    scale: 1.05;
+  }
+  .ui4 #start .list button {
+    font-size: 1.05em;
+  }
+  .ui4 .tabs button {
+    padding: 0 0.7em;
+    font-size: 1em;
+  }
+  .ui4 .tabs button.on {
+    font-size: 1.2em;
+  }
+  .ui4 #start #mhead p {
+    margin-bottom: 0.2em;
+  }
+  .ui4 :is(#mtext, #paintside) p {
+    font-size: 1em;
+    padding: 0.35em 1em 0.4em 0.8em;
+  }
+  .ui4 #mthing {
+    width: min(20vw, 42vh);
+  }
+  .ui4 #macts {
+    margin-top: 0.4em;
+  }
+  .ui4 #start.start #mrows {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 2px 18px;
+  }
+  .ui4 #start.start #mrows button {
+    margin: 0;
+  }
+}
+@media (pointer: coarse) {
+  .ui4 #start:is(.start, .pause, .sure, .end) #mrows button {
+    min-height: 44px;
+  }
+  .ui4 #start #mtabs {
+    margin-right: 0 !important;
+  }
+  .ui4 #hud #vgun {
+    right: auto;
+    left: calc(var(--l) + 11em);
+  }
+  .ui4 #hud #todo {
+    max-width: 40vw;
+  }
+}
+/* ---------- a phone held upright: the red shape at the foot, rows over it ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .ui4 body {
+    font-size: calc(clamp(17px, 2.4vw, 30px) * var(--size));
+  }
+  .ui4 #start #mbox {
+    padding: 0 0 var(--b);
+    grid-template: "tabs" auto "head" auto "rows" minmax(0, 1fr) "side" auto "have" auto "foot" auto / minmax(0, 1fr) !important;
+  }
+  .ui4 #hud:not(.cards) #low:has(#talk:not([hidden])) #said {
+    left: 4vw;
+    right: 6vw;
+    width: auto;
+    bottom: 57vh;
+    padding: 1.5em 1.2em 0.6em 0.9em;
+    font-size: 1.15em;
+  }
+  .ui4 #hud:not(.cards) #low:has(#talk:not([hidden])) #said i {
+    font-size: min(5rem, 100vw / var(--letters, 6));
+  }
+  .ui4 #hud:not(.cards) :is(#opts, #paintmine) {
+    top: 44vh;
+    width: calc(100vw + 1.3em);
+    padding: 6px 0 10px 3vw;
+  }
+  .ui4 #opts button {
+    min-height: 44px;
+    padding: 0.25em 2.5em 0.3em 0.6em;
+    font-size: 1.05em;
+  }
+  .ui4 #opts button + button {
+    margin-top: 0.3em;
+  }
+  .ui4 #opts b {
+    font-size: 1.7em;
+  }
+  .ui4 #opts .tag {
+    font-size: 1.35em;
+  }
+  .ui4 #opts button.on {
+    scale: 1.04;
+  }
+  .ui4 #start::before {
+    clip-path: polygon(0 0, 100% 0, 98% 24%, 98.8% 25%, 95% 55%, 95.8% 56%, 90% 100%, 0 100%);
+  }
+  .ui4 #start:is(.start, .pause, .sure, .end)::before {
+    clip-path: polygon(0 0, 100% 0, 100% 60%, 63% 66.6%, 62% 65.8%, 30% 72%, 28% 73.6%, 0 78%);
+  }
+  .ui4 #start:has(:is(#mside, #paintside):not([hidden]))::after {
+    display: none;
+  }
+  .ui4 #start #mtabs {
+    justify-content: flex-start;
+    gap: 1px;
+    padding: calc(var(--t) + 2px) 6px 4px;
+  }
+  .ui4 .tabs button {
+    padding: 0 0.6em;
+    font-size: 1em;
+    --paint: var(--soft);
+  }
+  .ui4 .tabs button.on {
+    font-size: 1.2em;
+  }
+  .ui4 #start #mhead h1 {
+    margin-top: 0.05em;
+    font-size: min(19vw, 176vw / var(--letters, 8), 13vh);
+  }
+  .ui4 #start.start #mhead h1 {
+    margin-top: calc(var(--t) + 0.04em);
+    font-size: min(43vw, 34vh);
+  }
+  .ui4 #start #mhead p,
+  .ui4 #mfoot {
+    max-width: 86vw;
+  }
+  .ui4 #start:not(.page) #mrows {
+    width: auto;
+  }
+  .ui4 #start:is(.start, .pause, .sure, .end) #mbox {
+    align-content: start;
+    grid-template: "tabs" auto "head" auto "rows" auto "foot" auto "have" auto / minmax(0, 1fr) !important;
+  }
+  .ui4 #start:is(.start, .pause, .sure, .end) #mhave ~ #mfoot {
+    padding-bottom: 0;
+  }
+  .ui4 #start:is(.start, .pause, .sure, .end) #mrows button {
+    font-size: min(10.5vw, 5.6vh);
+  }
+  .ui4 #start:is(.start, .pause, .sure, .end) #mrows button.on {
+    font-size: min(15vw, 8vh);
+  }
+  .ui4 #mhave {
+    grid-area: have;
+  }
+  .ui4 #mhave ~ #mfoot:not(:empty) {
+    padding-bottom: 0;
+  }
+  /* the red shape is the side's own here */
+  .ui4 :is(#mside, #paintside) {
+    align-self: end;
+    isolation: isolate;
+    min-height: 31vh;
+    margin-top: 4px;
+    padding: 2.4em 4vw 1.5em 5vw;
+  }
+  .ui4 :is(#mside, #paintside)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--red);
+    clip-path: polygon(0 9%, 38% 5%, 40% 7%, 100% 0, 97% 48%, 98% 50%, 95% 90%, 52% 94%, 50% 92.5%, 0 97%);
+  }
+  .ui4 #mthing {
+    position: absolute;
+    right: 5vw;
+    top: 1vh;
+    width: min(34vw, 17vh);
+    margin: 0;
+  }
+  .ui4 :is(#mtext, #paintside) h2 {
+    font-size: min(15vw, 9vh, 150vw / var(--letters, 8));
+  }
+  .ui4 #mtext p {
+    margin-top: 1.6em;
+  }
+  .ui4 #mside:has(#mthing:not([hidden])) h2 {
+    font-size: min(14vw, 8vh, 112vw / var(--letters, 8));
+  }
+  .ui4 #paintside .ways {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0.5em 0 0.7em;
+  }
+  .ui4 #paintside .ways > :nth-child(even) {
+    margin-left: 0;
+  }
+  .ui4 #hud #vital {
+    bottom: calc(var(--b) + 60px);
+  }
+  .ui4 #hud #vgun {
+    left: var(--l);
+    bottom: calc(var(--b) + 60px + 2.6em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui4 *::after,
+  .ui4 #opts button {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+  }
+}

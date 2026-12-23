@@ -1,1 +1,1476 @@
-/* Runner's log: look 5 */
+/* ================= 5. Runner's log: everything is in your own notebook. Pale recycled paper, ink, one red pencil, dull orange tape =================
+   What you write is LogHand; what others say and what is printed is LogType. The pictures (--logpaper, --logtape...) are drawn by js/14e-log.js */
+@font-face {
+  font-family: LogHand;
+  src: url(fonts/patrick-hand-latin-400-normal.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: LogType;
+  src: url(fonts/courier-prime-latin-400-normal.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: LogType;
+  font-weight: 700;
+  src: url(fonts/courier-prime-latin-700-normal.woff2) format("woff2");
+  font-display: swap;
+}
+.ui5 {
+  --hand: LogHand, "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  --type: LogType, "Courier New", Courier, monospace;
+  --pen: #1b2233;
+  --soft: #535a62;
+  --red: #c23b22;
+  --blue: #2a5682;
+  --deep: 12px;
+}
+/* ---- a sheet of paper: ::before is the sheet with its torn edges, ::after its shadow ---- */
+.ui5
+  :is(
+    #ask,
+    #cells,
+    #tell,
+    #vital,
+    #said,
+    .found,
+    .bubble,
+    #hud:not(.cards) #low:has(#talk:not([hidden])),
+    #hud.cards #opts button,
+    #mhead.none,
+    #logside .slip,
+    .start #mrows
+  )::before,
+.ui5 #start:not(.start) #mbox::before,
+.ui5 #start:not(.start) #mbox::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--logpaper) #d9d8c4;
+  image-rendering: pixelated;
+  -webkit-mask:
+    linear-gradient(#000, #000) center / calc(100% - 2 * var(--deep) + 2px) calc(100% - 2 * var(--deep) + 2px) no-repeat,
+    var(--logtl) 0 0 / var(--deep) auto repeat-y,
+    var(--logtr) 100% 0 / var(--deep) auto repeat-y,
+    var(--logtt) 0 0 / auto var(--deep) repeat-x,
+    var(--logtb) 0 100% / auto var(--deep) repeat-x;
+  mask:
+    linear-gradient(#000, #000) center / calc(100% - 2 * var(--deep) + 2px) calc(100% - 2 * var(--deep) + 2px) no-repeat,
+    var(--logtl) 0 0 / var(--deep) auto repeat-y,
+    var(--logtr) 100% 0 / var(--deep) auto repeat-y,
+    var(--logtt) 0 0 / auto var(--deep) repeat-x,
+    var(--logtb) 0 100% / auto var(--deep) repeat-x;
+}
+.ui5 :is(#ask, #cells, #tell, #vital, #said, .found, .bubble, #logside .slip, #hud.cards #opts button) {
+  --deep: 6px;
+  isolation: isolate;
+  color: var(--pen);
+  text-shadow: none;
+}
+.ui5 :is(#ask, #cells, #tell, #vital, #said, .found, .bubble)::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  z-index: -2;
+  box-shadow: 0 3px 12px 3px rgb(4 6 14 / 0.6);
+}
+.ui5 :is(#ask, #cells, #tell, #vital, #said, .found, .bubble, #logside .slip, #hud.cards #opts button)::before {
+  background: var(--logplain) #e2e0cd;
+}
+/* ---- in play ---- */
+.ui5 #dot {
+  background: #e8e6d2;
+  box-shadow: 0 0 0 1px rgb(20 24 38 / 0.7);
+}
+.ui5 #dot.on {
+  background: var(--red);
+  box-shadow: 0 0 0 1px #e8e6d2;
+}
+.ui5 #mark::before {
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  background:
+    linear-gradient(var(--red) 0 0) 50% 0 / 4px 100% no-repeat,
+    linear-gradient(var(--red) 0 0) 0 50% / 100% 4px no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 0 1px #e8e6d2) drop-shadow(0 0 2px #000);
+}
+/* the tag on what you look at */
+.ui5 #ask {
+  left: 50%;
+  top: 56%;
+  margin-left: 26px;
+  min-width: 9em;
+  max-width: min(44vw, 22em);
+  padding: 12px 20px 13px 17px;
+  display: grid;
+  gap: 5px;
+  font: 1.22em/1.15 var(--hand);
+  rotate: -1.2deg;
+  transform-origin: 0 0;
+  animation: logslip 0.18s ease-out both;
+}
+.ui5 #ask strong {
+  font-weight: 400;
+  font-size: 1.14em;
+}
+.ui5 #ask strong i {
+  margin-left: 0.7em;
+  font: 0.68em var(--type);
+  color: var(--soft);
+}
+.ui5 #ask small {
+  font: 0.76em/1.35 var(--type);
+  color: var(--soft);
+}
+.ui5 #ask span {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.ui5 :is(#ask span b, #macts b) {
+  flex: none;
+  min-width: 1.7em;
+  padding: 0.26em 0.35em 0.12em;
+  border: 2px solid var(--red);
+  border-radius: 3px;
+  color: var(--red);
+  font: 700 0.78em/1.1 var(--type);
+  text-align: center;
+  rotate: -3deg;
+}
+@keyframes logslip {
+  from {
+    opacity: 0;
+    transform: translateY(9px) rotate(3deg);
+  }
+}
+/* the task: writing on a strip of tape */
+.ui5 #todo,
+.ui5 #loghead b {
+  background: var(--logtape) #c98645;
+  image-rendering: pixelated;
+  color: #1a1d2b;
+  text-shadow: none;
+  clip-path: polygon(0 0, 3px 14%, 0 30%, 4px 46%, 1px 64%, 4px 82%, 0 100%, 100% 100%, calc(100% - 4px) 84%, 100% 66%, calc(100% - 3px) 48%, 100% 30%, calc(100% - 4px) 14%, 100% 0);
+}
+.ui5 #todo {
+  left: var(--l);
+  top: var(--t);
+  max-width: min(52vw, 32em);
+  padding: 0.28em 1em 0.3em;
+  font: 1.14em/1.15 var(--hand);
+  rotate: -0.7deg;
+}
+.ui5 #cells {
+  right: var(--r);
+  top: var(--t);
+  bottom: auto !important;
+  padding: 11px 18px 10px;
+  font: 1.14em/1 var(--hand);
+  rotate: 1deg;
+}
+.ui5 :is(.cells, #cells) i {
+  background: linear-gradient(var(--pen) 0 3px, #c98645 3px 11px, var(--pen) 11px);
+}
+.ui5 #tell {
+  top: 11%;
+  padding: 13px 24px 11px;
+  font: 1.1em/1.3 var(--hand);
+}
+.ui5 .found {
+  position: relative;
+  padding: 7px 18px 7px 12px;
+  font: 1.08em/1.1 var(--hand);
+}
+.ui5 .found span i:first-child,
+.ui5 .x {
+  color: var(--soft);
+}
+.ui5 .bubble {
+  max-width: 25ch;
+  padding: 11px 15px 9px;
+  font: 1em/1.25 var(--type);
+  rotate: -0.6deg;
+}
+.ui5 #low {
+  left: 0;
+  right: 0;
+  bottom: 10%;
+}
+.ui5 #said {
+  position: relative;
+  width: max-content;
+  max-width: min(84vw, 40em);
+  margin: 0 auto;
+  padding: 13px 24px 11px;
+  font: 1em/1.3 var(--type);
+}
+.ui5 #said i {
+  font: 1.1em/1.1 var(--hand);
+  color: var(--blue);
+}
+.ui5 .logown[hidden],
+.ui5 #hud.cards :is(#loghead, #logrec),
+.ui5 #hud:not(:has(#talk:not([hidden]))) :is(#loghead, #logrec) {
+  display: none;
+}
+/* health, breath, shots: strokes on a small slip */
+.ui5 #vital {
+  left: var(--l);
+  bottom: var(--b);
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 7px 17px;
+  padding: 13px 19px 13px 18px;
+  rotate: -1deg;
+}
+.ui5 .meter.hp {
+  gap: 10px;
+}
+.ui5 .meter.hp i {
+  width: 7px;
+  height: 27px;
+  rotate: 7deg;
+  background: rgb(27 34 51 / 0.17);
+}
+.ui5 .meter.hp i:nth-child(even) {
+  rotate: 3deg;
+  translate: 0 1px;
+}
+.ui5 .meter.hp b {
+  background: var(--pen);
+}
+.ui5 .meter.hp i.out::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 11px;
+  width: 17px;
+  height: 4px;
+  background: var(--red);
+  rotate: -38deg;
+}
+.ui5 .meter.br {
+  gap: 6px;
+}
+.ui5 .meter.br i {
+  width: 23px;
+  height: 6px;
+  background: rgb(47 93 140 / 0.24);
+}
+.ui5 .meter.br b {
+  background: #2f5d8c;
+}
+.ui5 #vgun {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  padding-left: 16px;
+  border-left: 2px dashed rgb(27 34 51 / 0.35);
+  text-align: center;
+}
+.ui5 #vgun:empty {
+  display: none;
+}
+.ui5 #vgun .num {
+  display: block;
+  font: 700 1.75em/0.95 var(--type);
+  padding-top: 0.14em;
+}
+.ui5 #vgun s {
+  display: block;
+  font: 0.86em/1 var(--hand);
+}
+.ui5 #vital.low .meter.hp b {
+  background: var(--red);
+}
+.ui5 #vital.low::before {
+  background: #ecc3ac;
+}
+/* ---- a talk: the page it is written on ---- */
+.ui5 #hud:not(.cards) #low:has(#talk:not([hidden])) {
+  left: auto;
+  right: 3.2vw;
+  top: 3.5vh;
+  bottom: -26px;
+  width: min(43vw, 860px);
+  padding: 26px 40px 44px 66px;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  rotate: 0.9deg;
+  color: var(--pen);
+  text-shadow: none;
+  animation: logpage 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.08) both;
+}
+@keyframes logpage {
+  from {
+    opacity: 0;
+    transform: translate(60px, 90px) rotate(5deg);
+  }
+}
+.ui5 #hud:not(.cards) #low:has(#talk:not([hidden]))::before {
+  background:
+    radial-gradient(circle at 26px 50%, #20222b 0 6px, rgb(27 34 51 / 0.25) 6px 8px, transparent 8px) 0 0 / 100% 78px,
+    linear-gradient(90deg, transparent 50px, rgb(194 59 34 / 0.35) 50px 52px, transparent 52px),
+    radial-gradient(ellipse at 100% 0, rgb(120 88 44 / 0.34), transparent 34%),
+    radial-gradient(ellipse at 8% 100%, rgb(96 82 48 / 0.3), transparent 40%),
+    radial-gradient(circle at 88% 92%, transparent 60px, rgb(110 74 36 / 0.2) 61px 66px, transparent 68px),
+    var(--logpaper) #d9d8c4;
+}
+.ui5 #hud:not(.cards) #low:has(#talk:not([hidden]))::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  z-index: -2;
+  box-shadow:
+    0 0 0 5px rgb(10 12 22 / 0.35),
+    -8px 14px 46px 14px rgb(4 5 12 / 0.72);
+}
+.ui5 #hud:not(.cards):has(#talk:not([hidden])) #said {
+  display: none;
+}
+.ui5 #loghead {
+  flex: none;
+  margin: 0 0 12px -8px;
+}
+.ui5 #loghead b {
+  display: inline-block;
+  padding: 0.12em 0.95em 0.14em;
+  font: 1.5em/1.15 var(--hand);
+  rotate: -1.6deg;
+}
+.ui5 #logrec {
+  flex: 0 1000 auto; /* (the record gives way first) */
+  min-height: 3em;
+  padding-top: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  -webkit-mask: linear-gradient(transparent, #000 14px);
+  mask: linear-gradient(transparent, #000 14px);
+}
+.ui5 #logrec p {
+  flex: none;
+  color: #5c6165;
+  padding: 0.18em 0;
+}
+.ui5 #logrec .they {
+  font: 0.94em/1.32 var(--type);
+}
+.ui5 #logrec .me {
+  padding-left: 1.4em;
+  font: 1.12em/1.2 var(--hand);
+  color: #54759a;
+}
+.ui5 #logrec .me span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  text-decoration-color: rgb(47 93 140 / 0.45);
+}
+.ui5 #logrec :is(.me, .they):nth-last-child(-n + 2) {
+  color: #3a414e;
+}
+.ui5 #logrec .me:nth-last-child(-n + 2) {
+  color: var(--blue);
+}
+.ui5 #logrec .they:last-child {
+  color: var(--pen);
+  font-size: 1.14em;
+  font-weight: 700;
+  animation: logink 0.3s ease-out both;
+}
+.ui5 #logrec .me:last-child {
+  animation: logink 0.2s ease-out both;
+}
+@keyframes logink {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+.ui5 #hud:not(.cards) #talk {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0 -22px 0 -14px;
+  padding: 0 22px 0 14px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.ui5 #hud:not(.cards) #opts {
+  position: relative;
+  max-height: 100%;
+  margin-top: 12px;
+  padding: 12px 0 8px;
+  border-top: 2px solid rgb(27 34 51 / 0.55);
+}
+.ui5 #hud:not(.cards) #opts button {
+  position: relative;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: 16px;
+  padding: 5px 0;
+  font: 1.34em/1.12 var(--hand);
+  color: var(--pen);
+  text-shadow: none;
+  animation: logwrite 0.22s calc(var(--i) * 0.035s) ease-out both;
+}
+@keyframes logwrite {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+.ui5 #hud:not(.cards) #opts button > b {
+  flex: none;
+  width: 1.42em;
+  height: 1.42em;
+  display: grid;
+  place-items: center;
+  font: 0.86em/1 var(--hand);
+  border: 2px solid var(--pen);
+  border-radius: 9px 3px 7px 2px / 3px 8px 2px 9px;
+  rotate: -2deg;
+}
+.ui5 #hud:not(.cards) #opts button:nth-child(even) > b {
+  border-radius: 2px 8px 3px 9px / 8px 2px 7px 3px;
+  rotate: 2deg;
+}
+.ui5 #hud:not(.cards) #opts button > span {
+  text-wrap: balance;
+}
+.ui5 #hud:not(.cards) #opts button.old {
+  color: #666b6c;
+}
+.ui5 #hud:not(.cards) #opts button.old > b {
+  border-color: #8b8f8a;
+}
+.ui5 #hud:not(.cards) #opts button.on {
+  color: var(--pen);
+}
+.ui5 #hud:not(.cards) #opts button.on > b {
+  background: var(--red);
+  border-color: var(--red);
+  color: #f3f0dc;
+}
+.ui5 .logstroke {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.ui5 .logstroke path {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: 1.05;
+}
+.ui5 .on > .logstroke path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.26s ease-out;
+}
+.ui5 #mrows .on > .logstroke path {
+  animation: logdraw 0.26s ease-out both;
+}
+@keyframes logdraw {
+  from {
+    stroke-dashoffset: 1.05;
+  }
+}
+/* what only you can say: a badge of your own, taped to the page */
+.ui5 #hud:not(.cards) #opts button.mine {
+  display: grid;
+  grid-template: "pic num tag" auto "pic num words" 1fr / auto auto minmax(0, 1fr);
+  gap: 0 14px;
+  width: calc(100% + 18px);
+  margin: 12px 0 6px -10px;
+  padding: 8px 14px 10px 10px;
+  background: var(--logplain) #ebe7d0;
+  box-shadow:
+    0 0 0 2px var(--pen),
+    3px 5px 0 1px rgb(27 34 51 / 0.32);
+  rotate: -0.8deg;
+}
+.ui5 #opts button.mine::before {
+  content: "";
+  position: absolute;
+  right: 26px;
+  top: -13px;
+  width: 92px;
+  height: 24px;
+  background: var(--logtape) #c98645;
+  rotate: 3deg;
+}
+.ui5 #opts button.mine canvas {
+  grid-area: pic;
+  width: 60px;
+  height: 60px;
+  background: #37506a;
+  box-shadow: 0 0 0 2px var(--pen);
+}
+.ui5 #opts button.mine > b {
+  grid-area: num;
+  align-self: center;
+}
+.ui5 #opts button.mine > span {
+  grid-area: words;
+  justify-self: start;
+}
+.ui5 #opts button.mine .tag {
+  grid-area: tag;
+  justify-self: start;
+  margin: 1px 0 4px;
+  padding: 0.3em 0.55em 0.1em;
+  border: 2px solid var(--red);
+  border-radius: 3px;
+  color: var(--red);
+  font: 700 0.62em/1.05 var(--type);
+  rotate: -1deg;
+}
+/* at the card table: slips in a row */
+.ui5 #hud.cards #opts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+}
+.ui5 #hud.cards #opts button {
+  position: relative;
+  padding: 9px 20px 7px 14px;
+  font: 1.12em/1.1 var(--hand);
+  align-items: center;
+}
+.ui5 #hud.cards #opts button.on {
+  color: var(--red);
+}
+.ui5 #hud.cards #opts button.on::before {
+  background: #f1eed8;
+}
+.ui5 #hud.cards #opts button.on span {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+/* ---- menus: the open notebook ---- */
+.ui5 #start {
+  display: grid;
+  place-items: center;
+  color: var(--pen);
+  background: rgb(8 10 20 / 0.72);
+}
+.ui5 #start:not(.start) #mbox {
+  width: min(92vw, 1240px, 150vh);
+  height: min(90vh, 860px);
+  display: grid;
+  grid-template: "tabs tabs" 46px "head side" auto "rows side" minmax(0, 1fr) "have foot" auto / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 92px;
+  padding: 0 46px 24px;
+  isolation: isolate;
+  font-family: var(--hand);
+  animation: logbook 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.05) both;
+}
+@keyframes logbook {
+  from {
+    opacity: 0;
+    transform: translateY(46px) rotate(-2deg);
+  }
+}
+.ui5 #start:not(.start) #mbox::before {
+  inset: 46px 50% 0 0;
+  background:
+    radial-gradient(ellipse at 0 100%, rgb(110 84 44 / 0.34), transparent 38%),
+    linear-gradient(270deg, rgb(27 34 51 / 0.3), transparent 60px),
+    var(--logpaper) #d9d8c4;
+}
+.ui5 #start:not(.start) #mbox::after {
+  inset: 46px 0 0 50%;
+  background:
+    radial-gradient(ellipse at 100% 0, rgb(110 84 44 / 0.3), transparent 36%),
+    radial-gradient(circle at 78% 90%, transparent 66px, rgb(110 74 36 / 0.17) 67px 73px, transparent 75px),
+    linear-gradient(90deg, rgb(27 34 51 / 0.3), transparent 60px),
+    var(--logpaper) #d9d8c4;
+}
+/* the board under the pages, and the wire in the middle */
+.ui5 #logbind {
+  position: absolute;
+  inset: 40px -11px -11px;
+  z-index: -2;
+  background: var(--logboard) #38465a;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 3px #1d2536,
+    0 24px 70px 10px rgb(2 3 8 / 0.8);
+}
+.ui5 #logbind::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 24px);
+  top: 26px;
+  bottom: 26px;
+  width: 48px;
+  background: var(--logwire) 0 0 / 48px 33px repeat-y;
+  image-rendering: pixelated;
+}
+.ui5 #logbind {
+  z-index: auto;
+  pointer-events: none;
+  background: none;
+  box-shadow: none;
+}
+.ui5 #logbind::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--logboard) #38465a;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 3px #1d2536,
+    0 24px 70px 10px rgb(2 3 8 / 0.8);
+}
+/* index tabs stick out over the top */
+.ui5 #mtabs {
+  grid-area: tabs;
+  align-items: flex-end;
+  gap: 8px;
+  margin-left: -10px;
+}
+.ui5 #mtabs button {
+  position: relative;
+  z-index: -1;
+  min-height: 46px;
+  padding: 0 1.1em;
+  translate: 0 8px;
+  border-radius: 7px 7px 0 0;
+  background: #7f93a0;
+  box-shadow: inset 0 0 0 2px rgb(27 34 51 / 0.55);
+  font: 1.12em/1 var(--hand);
+  white-space: nowrap;
+  transition: translate 0.12s;
+}
+.ui5 #mtabs button:nth-child(2) {
+  background: #cf8f4f;
+}
+.ui5 #mtabs button:nth-child(3) {
+  background: #8ea583;
+}
+.ui5 #mtabs button:nth-child(4) {
+  background: #c9ae62;
+}
+.ui5 #mtabs button:nth-child(5) {
+  background: #bd7a68;
+}
+.ui5 #mtabs button:hover {
+  translate: 0 4px;
+}
+.ui5 #mtabs button.on {
+  z-index: 1;
+  translate: 0 6px;
+  font-size: 1.28em;
+  min-height: 48px;
+  background: #d9d8c4;
+  box-shadow:
+    inset 0 5px 0 var(--red),
+    0 -1px 0 1px rgb(27 34 51 / 0.35);
+  clip-path: inset(-4px -4px 0);
+}
+.ui5 #mhead {
+  grid-area: head;
+  padding: 24px 0 10px;
+}
+.ui5 #mhead h1 {
+  font: 2.1em/1 var(--hand);
+}
+.ui5 #mhead p {
+  margin-top: 5px;
+  font: 0.94em/1.3 var(--type);
+  color: var(--soft);
+}
+.ui5 .pause #mhead p {
+  display: none;
+}
+.ui5 #start:not(.start) #mrows {
+  grid-area: rows;
+  margin: 0 -12px;
+  padding: 2px 12px 8px;
+}
+.ui5 #mrows button {
+  position: relative;
+  min-height: 46px;
+  padding: 4px 6px 4px 16px;
+  font: 1.26em/1.12 var(--hand);
+  border-bottom: 1px solid rgb(27 34 51 / 0.2);
+}
+.ui5 #mrows .note,
+.ui5 #mrows .x {
+  font: 0.7em/1 var(--type);
+  color: var(--soft);
+}
+.ui5 #mrows .x {
+  font-weight: 700;
+}
+.ui5 #mrows .tag {
+  display: inline-block;
+  margin-left: 0.8em;
+  padding: 0.26em 0.5em 0.06em;
+  background: #cf9455;
+  font: 0.66em/1.1 var(--type);
+  color: var(--pen);
+  rotate: -1.5deg;
+}
+.ui5 p.none {
+  font: 1.2em/1.3 var(--hand);
+}
+.ui5 #mrows .off {
+  opacity: 1;
+  color: #666b6c;
+}
+/* tasks: a checklist */
+.ui5 .tasks #mrows button {
+  justify-content: flex-start;
+  padding-left: 6px;
+}
+.ui5 .tasks #mrows button::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--pen);
+  border-radius: 2px 6px 3px 7px;
+}
+.ui5 .tasks #mrows .off::before {
+  background:
+    linear-gradient(48deg, transparent 43%, var(--red) 43% 57%, transparent 57%),
+    linear-gradient(-48deg, transparent 43%, var(--red) 43% 57%, transparent 57%);
+}
+.ui5 .tasks #mrows .off .n {
+  text-decoration: line-through 2px var(--red);
+}
+.ui5 .tasks #mrows .note {
+  margin-left: auto;
+}
+/* the form: each value has its ring */
+.ui5 .set #mrows em {
+  min-width: 5.4em;
+  padding: 0.16em 0.7em;
+  border: 2px solid rgb(27 34 51 / 0.55);
+  border-radius: 48% 52% 50% 50% / 58% 50% 52% 46%;
+  text-align: center;
+  color: var(--blue);
+}
+.ui5 .set #mrows .on em {
+  border-color: var(--red);
+  color: var(--red);
+}
+/* ---- the right page ---- */
+.ui5 #mside,
+.ui5 #logside {
+  grid-area: side;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 26px 4px 10px;
+}
+.ui5 #mside {
+  display: flex;
+  flex-direction: column;
+}
+.ui5 #mthing {
+  display: none;
+}
+.ui5 #logpic {
+  align-self: center;
+  flex: none;
+  width: min(100%, 390px, 44vh);
+  aspect-ratio: 1;
+  margin: 8px 0 24px;
+  background:
+    radial-gradient(ellipse at 50% 88%, rgb(27 34 51 / 0.16), transparent 52%),
+    var(--logplain) #e9e7d6;
+  border: 7px solid #efeddd;
+  box-shadow:
+    0 0 0 1px rgb(27 34 51 / 0.4),
+    3px 6px 12px rgb(27 34 51 / 0.4);
+  rotate: 1.6deg;
+}
+.ui5 #mtext h2,
+.ui5 #logside h2 {
+  font: 1.85em/1.05 var(--hand);
+  margin-bottom: 0.3em;
+}
+.ui5 #mtext p,
+.ui5 #logside p {
+  font: 1.24em/1.28 var(--hand);
+  color: var(--blue);
+}
+.ui5 #macts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 16px;
+}
+.ui5 #macts button {
+  gap: 0.55em;
+  padding: 4px 16px 4px 12px;
+  font: 1.18em/1.1 var(--hand);
+  background: var(--logplain) #e9e7d6;
+  box-shadow:
+    0 0 0 2px var(--pen),
+    3px 4px 0 1px rgb(27 34 51 / 0.3);
+}
+.ui5 #macts button:hover {
+  background: #f4f1dd;
+}
+.ui5 #macts button:active {
+  transform: translate(2px, 3px);
+}
+.ui5 #macts b:empty {
+  display: none;
+}
+.ui5 #logside ul {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  font: 1.26em/1.2 var(--hand);
+}
+.ui5 #logside li {
+  padding: 0.38em 0 0.3em;
+  border-bottom: 1px solid rgb(27 34 51 / 0.2);
+}
+.ui5 #logside ul:not(.typed) li::before {
+  content: "";
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  margin-right: 13px;
+  vertical-align: -2px;
+  border: 2px solid var(--pen);
+  border-radius: 2px 6px 3px 7px;
+}
+.ui5 #logside ul:not(.typed) li.got::before {
+  background: var(--red);
+  box-shadow: inset 0 0 0 2px #d9d8c4;
+}
+.ui5 #logside ul.typed,
+.ui5 #logside p.typed {
+  font: 0.98em/1.3 var(--type);
+  color: var(--pen);
+}
+.ui5 #logside .keyed b {
+  display: inline-block;
+  margin-top: 0.8em;
+  padding: 0.3em 0.6em 0.12em;
+  border: 2px solid var(--red);
+  border-radius: 3px;
+  color: var(--red);
+  font: 700 0.8em/1.1 var(--type);
+}
+.ui5 #logside .sten,
+.ui5 .start #mhead h1 {
+  width: min(100%, 380px);
+  aspect-ratio: 106 / 28;
+  font-size: 0 !important;
+  -webkit-mask: var(--logdrift) 0 0 / 100% 100% no-repeat;
+  mask: var(--logdrift) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.ui5 #logside .sten {
+  display: block;
+  width: min(78%, 330px);
+  margin: 6px 0 22px;
+  background: rgb(27 34 51 / 0.86);
+  rotate: -2deg;
+}
+.ui5 #logside .slip {
+  position: relative;
+  margin: 20px 0 8px;
+  padding: 22px 22px 16px;
+  color: var(--pen);
+}
+.ui5 #logside .slip::before {
+  background: #f1efdf;
+}
+.ui5 #logside .slip::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 46px);
+  top: -9px;
+  width: 92px;
+  height: 24px;
+  background: var(--logtape);
+  rotate: -2deg;
+}
+/* every value of the chosen setting, to tick */
+.ui5 #logside .form button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 48px;
+  font: 1.34em/1.1 var(--hand);
+}
+.ui5 #logside .form i {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--pen);
+  border-radius: 2px 7px 3px 8px;
+}
+.ui5 #logside .form .on i {
+  background: var(--red);
+  box-shadow: inset 0 0 0 3px #d9d8c4;
+}
+.ui5 #logside .form span {
+  padding: 0.12em 0.8em;
+  border: 3px solid transparent;
+  border-radius: 48% 52% 50% 50% / 58% 50% 52% 46%;
+}
+.ui5 #logside .form .on span {
+  border-color: var(--red);
+}
+.ui5 #mhave {
+  grid-area: have;
+  padding: 12px 6px 0;
+  font-size: 1.1em;
+}
+.ui5 #mhave .meter.hp i {
+  width: 6px;
+  height: 21px;
+}
+.ui5 #mfoot {
+  grid-area: foot;
+  align-self: end;
+  padding-top: 10px;
+  font: 0.86em/1.3 var(--type);
+  color: var(--soft);
+}
+.ui5 .pause #mfoot {
+  display: none;
+}
+.ui5 #mback {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  padding: 0 18px;
+  background: var(--logtape) #c98645;
+  font: 1.1em/1 var(--hand);
+}
+/* skills: ways with their marks and how far you are */
+.ui5 :is(.skills, .way) #mrows button {
+  font-size: 1.26em;
+  padding: 6px 6px 6px 16px;
+}
+.ui5 .skills #mrows small {
+  font: 0.7em var(--type);
+  color: var(--soft);
+}
+.ui5 .way #mrows small {
+  display: none;
+}
+.ui5 .skills #mrows em i {
+  width: 13px;
+  height: 13px;
+  box-shadow: inset 0 0 0 2px var(--pen);
+  rotate: none;
+  transform: none;
+  border-radius: 1px 4px 2px 4px;
+}
+.ui5 .skills #mrows em i.late {
+  width: 17px;
+  height: 17px;
+  margin-top: -2px;
+}
+.ui5 .skills #mrows em i.got {
+  background: var(--red);
+}
+.ui5 .skills #mrows b {
+  top: auto;
+  bottom: -2px;
+  height: 3px;
+}
+.ui5 .skills #mrows b i {
+  background: #2f5d8c;
+}
+.ui5 .way #mrows em {
+  font: 0.72em var(--type);
+}
+.ui5 .way #mrows em:is(.points, .first) {
+  color: var(--soft);
+  opacity: 1;
+}
+.ui5 .way #mrows em.yes {
+  color: var(--red);
+  font-weight: 700;
+}
+/* one loose page: a question, the end */
+.ui5 #start.logone:not(.start) #mbox {
+  width: min(92vw, 560px);
+  height: auto;
+  grid-template: "head" auto "rows" auto "foot" auto / minmax(0, 1fr);
+  padding: 20px 46px 34px;
+  rotate: -1deg;
+}
+.ui5 #start.logone:not(.start) #mbox::before {
+  inset: 0;
+}
+.ui5 #start.logone:not(.start) #mbox::after,
+.ui5 #start.logone:not(.start) #logbind::after {
+  display: none;
+}
+.ui5 #start.logone:not(.start) #logbind {
+  inset: 10px;
+}
+/* ---- the start: the closed cover ---- */
+.ui5 #start.start {
+  place-items: center start;
+  padding-left: max(var(--l), 8vw);
+  background: linear-gradient(90deg, rgb(6 8 16 / 0.7), transparent 75%);
+}
+.ui5 .start #mbox {
+  width: min(560px, 86vw);
+  height: min(86vh, 700px);
+  padding: 58px 50px 30px 86px;
+  display: grid;
+  grid-template: "head" auto "rows" 1fr "foot" auto / minmax(0, 1fr);
+  isolation: isolate;
+  background: var(--logboard) #38465a;
+  border-radius: 4px 12px 14px 4px;
+  box-shadow:
+    inset 0 0 0 3px #1d2536,
+    inset -7px -7px 0 rgb(12 16 30 / 0.35),
+    7px 7px 0 -1px #bdbcaa,
+    11px 11px 0 -1px #8d8d80,
+    16px 26px 70px 12px rgb(2 3 8 / 0.8);
+  rotate: -1.6deg;
+  animation: logbook 0.3s ease-out both;
+}
+/* wire on its side, tape over a split corner */
+.ui5 .start #logbind {
+  inset: 0 auto 0 0;
+  width: 60px;
+}
+.ui5 .start #logbind::before {
+  background: linear-gradient(90deg, rgb(12 16 30 / 0.4) 44px, rgb(12 16 30 / 0.7) 44px 47px, transparent 47px);
+  box-shadow: none;
+  z-index: 0;
+}
+.ui5 .start #logbind::after {
+  left: -15px;
+  top: 34px;
+  bottom: 34px;
+}
+.ui5 .start #mbox::after {
+  content: "";
+  position: absolute;
+  right: -46px;
+  top: 18px;
+  width: 150px;
+  height: 38px;
+  background: var(--logtape) #c98645;
+  image-rendering: pixelated;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.4);
+  rotate: 44deg;
+}
+.ui5 .start #mhead {
+  padding: 0;
+}
+.ui5 .start #mhead h1 {
+  background: #d3d1b9;
+}
+.ui5 .start #mhead p {
+  max-width: 24em;
+  margin: 12px 0 22px;
+  color: #c6c9bd;
+  font: 1em/1.35 var(--type);
+}
+.ui5 .start #mrows {
+  position: relative;
+  align-self: start;
+  isolation: isolate;
+  overflow: visible;
+  margin-left: -8px;
+  padding: 26px 30px 24px;
+}
+.ui5 .start #mrows button,
+.ui5 .pause #mrows button {
+  font-size: 1.62em;
+  min-height: 62px;
+}
+.ui5 .start #mrows button:last-of-type {
+  border: 0;
+}
+.ui5 .start #mfoot {
+  color: #aab0ad;
+  padding-top: 14px;
+}
+.ui5 #logside li small {
+  display: block;
+  margin: 3px 0 4px 30px;
+  font: 0.72em/1.35 var(--type);
+  color: var(--soft);
+}
+@media (min-height: 800px) and (min-width: 1200px) {
+  .ui5 #hud:not(.cards) #opts button {
+    font-size: 1.46em;
+    min-height: 56px;
+  }
+  .ui5 #logrec {
+    font-size: 1.08em;
+  }
+}
+/* ---- small screens ---- */
+@media (pointer: coarse) {
+  .ui5 #start:has(#mtabs:not([hidden])):not(.pause) #mtabs {
+    margin-right: 78px;
+  }
+  .ui5 #ask {
+    left: 50%;
+    top: 54%;
+    margin-left: 18px;
+  }
+  .ui5 #vital {
+    bottom: auto;
+    top: var(--t);
+  }
+  .ui5 #hud:has(#vital:not([hidden])) #todo {
+    top: calc(var(--t) + 78px);
+  }
+}
+@media (max-height: 500px) {
+  .ui5 #hud:not(.cards) #low:has(#talk:not([hidden])) {
+    top: -10px;
+    bottom: -14px;
+    right: max(-6px, calc(env(safe-area-inset-right) - 8px));
+    width: 55vw;
+    padding: 18px 20px 20px 42px;
+    rotate: 0.4deg;
+  }
+  .ui5 #hud:not(.cards) #low:has(#talk:not([hidden]))::before {
+    background:
+      radial-gradient(circle at 18px 50%, #20222b 0 4px, rgb(27 34 51 / 0.25) 4px 6px, transparent 6px) 0 0 / 100% 56px,
+      linear-gradient(90deg, transparent 33px, rgb(194 59 34 / 0.35) 33px 34px, transparent 34px),
+      radial-gradient(ellipse at 100% 0, rgb(120 88 44 / 0.3), transparent 34%),
+      var(--logpaper) #d9d8c4;
+  }
+  .ui5 #loghead {
+    position: absolute;
+    right: 100%;
+    margin-right: -26px !important;
+    top: 24px;
+    margin: 0;
+  }
+  .ui5 #loghead b {
+    font-size: 1.25em;
+  }
+  .ui5 #logrec {
+    min-height: 2.7em;
+    padding-left: 12px;
+  }
+  .ui5 #logrec .they:last-child {
+    font-size: 1em;
+  }
+  .ui5 #hud:not(.cards) #talk {
+    margin: 0 -14px 0 -10px;
+    padding: 0 14px 0 10px;
+  }
+  .ui5 #hud:not(.cards) #opts {
+    margin-top: 4px;
+    padding: 2px 0;
+  }
+  .ui5 #hud:not(.cards) #opts button {
+    min-height: 44px;
+    gap: 12px;
+    padding: 1px 0;
+    font-size: 1.16em;
+    line-height: 1.02;
+  }
+  .ui5 #hud:not(.cards) #opts.many {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .ui5 #hud:not(.cards) #opts.many button:not(.mine) {
+    margin-bottom: -4px;
+  }
+  .ui5 #hud:not(.cards) #low:has(#opts.many) {
+    padding-top: 12px !important;
+    padding-bottom: 17px !important;
+  }
+  .ui5 #hud:not(.cards) #opts.many .short {
+    width: 50%;
+  }
+  .ui5 #hud:not(.cards) #opts button.mine {
+    margin: 6px 0 4px -6px;
+    width: calc(100% + 10px);
+    padding: 4px 8px 5px 6px;
+    gap: 0 10px;
+  }
+  .ui5 #opts button.mine canvas {
+    width: 40px;
+    height: 40px;
+    align-self: center;
+  }
+  .ui5 #opts button.mine .tag {
+    font-size: 0.75em;
+    margin: 0 0 2px;
+  }
+  .ui5 #opts button.mine::before {
+    height: 14px;
+    width: 60px;
+    top: -7px;
+  }
+  .ui5 #start:not(.start) #mbox {
+    width: calc(100vw - var(--l) - var(--r) - 8px);
+    height: calc(100vh - 16px);
+    grid-template-rows: 40px auto minmax(0, 1fr) auto;
+    gap: 0 62px;
+    padding: 0 24px 10px;
+  }
+  .ui5 #start:not(.start) #mbox::before {
+    top: 40px;
+  }
+  .ui5 #start:not(.start) #mbox::after {
+    top: 40px;
+  }
+  .ui5 #logbind {
+    inset: 35px -6px -6px;
+  }
+  .ui5 #mtabs button,
+  .ui5 #mtabs button.on {
+    min-height: 44px;
+    font-size: 1.12em;
+    padding: 0 0.9em;
+  }
+  .ui5 #mhead {
+    padding: 11px 0 3px;
+  }
+  .ui5 #mhead h1 {
+    font-size: 1.5em;
+  }
+  .ui5 #mhead p {
+    margin-top: 1px;
+  }
+  .ui5 #mrows button {
+    min-height: 44px;
+    font-size: 1.2em;
+    padding: 1px 4px 1px 12px;
+  }
+  .ui5 #mrows :is(.note, .x, .tag) {
+    font-size: 0.74em;
+  }
+  .ui5 #mside,
+  .ui5 #logside {
+    padding: 12px 2px 4px;
+  }
+  .ui5 #logpic {
+    width: 33vh;
+    margin: 2px 0 9px;
+    border-width: 4px;
+  }
+  .ui5 #mtext h2,
+  .ui5 #logside h2 {
+    font-size: 1.35em;
+  }
+  .ui5 #mtext p,
+  .ui5 #logside p {
+    font-size: 1.12em;
+    line-height: 1.15;
+  }
+  .ui5 #macts {
+    margin-top: 8px;
+  }
+  .ui5 #logside .sten {
+    width: 150px;
+    margin: 2px 0 8px;
+  }
+  .ui5 #logside .slip {
+    margin: 14px 0 4px;
+    padding: 16px 16px 11px;
+  }
+  .ui5 #logside .form button {
+    min-height: 44px;
+    font-size: 1.2em;
+  }
+  .ui5 #mhave {
+    padding-top: 5px;
+  }
+  .ui5 .start #mbox {
+    height: auto;
+    max-height: calc(100vh - 20px);
+    width: min(620px, 80vw);
+    padding: 14px 34px 12px 66px;
+  }
+  .ui5 .start #mhead h1 {
+    width: 210px;
+  }
+  .ui5 .start #mhead p {
+    margin: 2px 0 6px;
+    max-width: 30em;
+  }
+  .ui5 .start #mrows {
+    padding: 10px 22px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+  }
+  .ui5 .start #mrows button,
+  .ui5 .pause #mrows button {
+    font-size: 1.32em;
+    min-height: 46px;
+  }
+  .ui5 .start #mfoot {
+    padding-top: 6px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .ui5 #hud:not(.cards) #low:has(#talk:not([hidden])) {
+    left: 6px;
+    right: 6px;
+    top: 36vh;
+    bottom: -16px;
+    width: auto;
+    padding: 18px 20px calc(var(--b) + 4px) 44px;
+    rotate: 0.4deg;
+  }
+  .ui5 #hud:not(.cards) #low:has(#talk:not([hidden]))::before {
+    background:
+      radial-gradient(circle at 19px 50%, #20222b 0 5px, rgb(27 34 51 / 0.25) 5px 7px, transparent 7px) 0 0 / 100% 64px,
+      linear-gradient(90deg, transparent 35px, rgb(194 59 34 / 0.35) 35px 36px, transparent 36px),
+      radial-gradient(ellipse at 100% 0, rgb(120 88 44 / 0.3), transparent 34%),
+      var(--logpaper) #d9d8c4;
+  }
+  .ui5 #loghead {
+    position: absolute;
+    left: 26px;
+    top: -14px;
+    margin: 0;
+  }
+  .ui5 #hud:not(.cards) #opts {
+    margin-top: 6px;
+    padding: 6px 0;
+  }
+  .ui5 #hud:not(.cards) #opts button {
+    min-height: 44px;
+    gap: 12px;
+    padding: 2px 0;
+    font-size: 1.16em;
+    line-height: 1.08;
+  }
+  .ui5 #opts button.mine canvas {
+    width: 48px;
+    height: 48px;
+  }
+  .ui5 #opts button.mine .tag {
+    font-size: 0.75em;
+  }
+  .ui5 #hud:not(.cards) #low:has(#opts.many) {
+    top: 33vh !important;
+  }
+  .ui5 #finds {
+    top: 44%;
+  }
+  .ui5 .start #mbox::after {
+    top: -8px;
+    right: -30px;
+    width: 104px;
+    height: 30px;
+  }
+  .ui5 #ask {
+    left: 12vw;
+    margin: 0;
+    max-width: 62vw;
+  }
+  .ui5 #todo {
+    max-width: calc(100vw - var(--l) - 84px);
+  }
+  .ui5 #hud #cells {
+    top: calc(var(--t) + 66px) !important;
+    right: var(--r) !important;
+  }
+  .ui5 #start:not(.start) #mbox {
+    width: calc(100vw - 22px);
+    height: calc(100vh - 34px);
+    grid-template: "tabs" 46px "head" auto "rows" minmax(0, 1fr) "side" auto "have" auto "foot" auto / minmax(0, 1fr) !important;
+    padding: 0 22px 18px 24px;
+    gap: 0;
+  }
+  .ui5 #start:not(.start) #mbox::before {
+    inset: 46px 0 0;
+  }
+  .ui5 #start:not(.start) #mbox::after,
+  .ui5 #start:not(.start) #logbind::after {
+    display: none;
+  }
+  .ui5 #logbind {
+    inset: 41px -5px -6px;
+  }
+  .ui5 #mtabs {
+    gap: 3px;
+    margin: 0 !important;
+  }
+  .ui5 #mtabs button,
+  .ui5 #mtabs button.on {
+    font-size: 1em;
+    padding: 0 0.62em;
+  }
+  .ui5 #mhead {
+    padding: 18px 60px 6px 0;
+  }
+  .ui5 #mhead h1 {
+    font-size: 1.7em;
+  }
+  .ui5 #mback {
+    top: 62px;
+    right: 10px;
+  }
+  .ui5 #mside,
+  .ui5 #logside {
+    max-height: 41vh;
+    padding: 14px 0 6px;
+    border-top: 2px solid rgb(27 34 51 / 0.55);
+  }
+  .ui5 #mside {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 18px;
+  }
+  .ui5 #logpic {
+    grid-row: 1 / 3;
+    width: 132px;
+    margin: 4px 0 8px;
+    align-self: start;
+  }
+  .ui5 #mside:has(#logpic[hidden]) {
+    grid-template-columns: 1fr;
+  }
+  .ui5 #mtext h2,
+  .ui5 #logside h2 {
+    font-size: 1.4em;
+  }
+  .ui5 #mtext p,
+  .ui5 #logside p {
+    font-size: 1.12em;
+    line-height: 1.2;
+  }
+  .ui5 #start.start {
+    place-items: center;
+    padding: 0;
+  }
+  .ui5 #start.start #mbox {
+    grid-template: "head" auto "rows" auto "foot" auto / minmax(0, 1fr) !important;
+    height: auto;
+    padding: 34px 26px 26px 58px;
+  }
+  .ui5 .start #mhead h1 {
+    width: min(100%, 270px);
+  }
+  .ui5 .start #mrows {
+    padding: 18px 20px;
+  }
+}

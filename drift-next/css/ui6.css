@@ -1,1 +1,1451 @@
-/* Dealt cards: look 6 */
+/* Dealt cards: look 6. Everything is a thick worn card with chipped corners and a hard flat shadow. js/14f-deal.js lays them out.
+   A card: --face its colour, --edge its thickness, --word its words. The face is ::before, cut to shape; the shadows come from a filter, so they follow the chips.
+   Fonts: Lilita One and Rubik, both SIL Open Font License */
+@font-face {
+  font-family: DealTitle;
+  src: url(fonts/deal-lilita.woff2) format("woff2");
+}
+@font-face {
+  font-family: DealText;
+  src: url(fonts/deal-rubik.woff2) format("woff2");
+  font-weight: 300 900;
+}
+.ui6 {
+  --title: DealTitle, "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --on: 211 161 59;
+  --bg: 36 27 43;
+  --bone: #e8dfcb;
+  --inkc: #17151c;
+  --table: #241b2b;
+  --shade: rgb(14 9 18 / 0.62);
+  --cut: polygon(0 11px, 2px 5px, 5px 2px, 11px 0, calc(100% - 20px) 0, calc(100% - 15px) 3px, calc(100% - 8px) 3px, calc(100% - 3px) 7px, calc(100% - 2px) 14px, 100% 19px, 100% calc(100% - 11px), calc(100% - 2px) calc(100% - 5px), calc(100% - 5px) calc(100% - 2px), calc(100% - 11px) 100%, 34px 100%, 30px calc(100% - 3px), 24px calc(100% - 2px), 21px 100%, 11px 100%, 5px calc(100% - 2px), 2px calc(100% - 5px), 0 calc(100% - 11px));
+  --cut2: polygon(0 11px, 2px 5px, 5px 2px, 11px 0, 40% 0, calc(40% + 4px) 3px, calc(40% + 10px) 2px, calc(40% + 13px) 0, calc(100% - 11px) 0, calc(100% - 5px) 2px, calc(100% - 2px) 5px, 100% 11px, 100% calc(100% - 18px), calc(100% - 4px) calc(100% - 14px), calc(100% - 5px) calc(100% - 7px), calc(100% - 12px) calc(100% - 4px), calc(100% - 17px) 100%, 11px 100%, 5px calc(100% - 2px), 2px calc(100% - 5px), 0 calc(100% - 11px));
+  --cut3: polygon(0 20px, 3px 15px, 3px 8px, 8px 4px, 15px 3px, 19px 0, calc(100% - 11px) 0, calc(100% - 5px) 2px, calc(100% - 2px) 5px, 100% 11px, 100% 62%, calc(100% - 3px) calc(62% + 4px), calc(100% - 2px) calc(62% + 10px), 100% calc(62% + 13px), 100% calc(100% - 11px), calc(100% - 2px) calc(100% - 5px), calc(100% - 5px) calc(100% - 2px), calc(100% - 11px) 100%, 11px 100%, 5px calc(100% - 2px), 2px calc(100% - 5px), 0 calc(100% - 11px));
+}
+.ui6 body {
+  font-family: DealText, Rubik, "Nunito Sans", "Segoe UI", sans-serif;
+  font-weight: 500;
+  line-height: 1.3;
+}
+/* the colours, and what is written on each */
+.ui6 {
+  --face: var(--bone);
+  --edge: #a2937a;
+  --word: var(--inkc);
+}
+.ui6 [data-face="bone"] { --face: var(--bone); --edge: #a2937a; --word: var(--inkc); }
+.ui6 [data-face="moss"] { --face: #6f8450; --edge: #414f2f; --word: #fffaec; }
+.ui6 [data-face="dusk"] { --face: #4a6fa0; --edge: #2a4263; --word: #fffaec; }
+.ui6 [data-face="brick"] { --face: #b5482f; --edge: #6e2718; --word: #fffaec; }
+.ui6 [data-face="plum"] { --face: #7b4a72; --edge: #482842; --word: #fffaec; }
+.ui6 [data-face="relic"] { --face: #7b4a72; --edge: #d3a13b; --word: #fffaec; }
+.ui6 [data-face="ochre"] { --face: #d3a13b; --edge: #8a6420; --word: var(--inkc); }
+.ui6 [data-face="ink"] { --face: #3d3547; --edge: #110d15; --word: #fffaec; }
+/* ---- the card itself ---- */
+.ui6 :is(#opts button, #dealfly button, #said, #ask, #todo, #tell, #cells, .found, #vgun, .bubble, #mrows button, #mside, #macts button, #mtabs button, #mback, #dealtitle b, #thumbs button) {
+  isolation: isolate;
+  color: var(--word);
+  text-shadow: none !important;
+  filter: drop-shadow(0 var(--thick, 5px) 0 var(--edge)) drop-shadow(var(--far, 4px) var(--far, 4px) 0 var(--shade));
+}
+.ui6 :is(#opts button, #dealfly button, #said, #ask, #todo, #tell, #cells, .found, #vgun, .bubble, #mrows button, #mside, #macts button, #mtabs button, #mback, #dealtitle b, #thumbs button)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--deal-wear, none) 0 0 / 288px, var(--face);
+  image-rendering: pixelated;
+  box-shadow:
+    inset 0 3px 0 rgb(255 255 255 / 0.38),
+    inset 0 -3px 0 rgb(0 0 0 / 0.1);
+  clip-path: var(--cut);
+}
+.ui6 :is(#opts, #dealfly, #mrows, #dealtitle) > :nth-child(3n + 2)::before {
+  clip-path: var(--cut2);
+}
+.ui6 :is(#opts, #dealfly, #mrows, #dealtitle) > :nth-child(3n)::before {
+  clip-path: var(--cut3);
+}
+/* a small chit with a number or a key */
+.ui6 :is(#opts b, #dealfly b, #ask span b, #macts b:not(:empty)) {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.75em;
+  height: 1.75em;
+  padding: 0 0.3em;
+  border-radius: 7px 8px 6px 9px;
+  background: var(--inkc);
+  color: #fffaec;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ================= talk ================= */
+.ui6 #low {
+  inset: 0;
+  overflow: hidden;
+}
+.ui6 #said {
+  position: absolute;
+  left: 50%;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(92vw, 46em);
+  padding: 0.75em 1.4em 0.75em;
+  font-size: 1.1em;
+  --face: #2f2538;
+  --edge: #130e18;
+  --word: #fff4dd;
+}
+.ui6 #said i {
+  position: absolute;
+  left: 18px;
+  bottom: calc(100% - 6px);
+  padding: 0.16em 0.8em 0.12em;
+  border-radius: 9px 11px 3px 4px;
+  background: #d3a13b;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.4), 0 3px 0 #8a6420;
+  color: var(--inkc);
+  font: 400 1.1em/1.25 var(--title);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.ui6 #said i:empty {
+  display: none;
+}
+.ui6 #hud:not(.cards) #talk:not([hidden]) {
+  position: absolute;
+  inset: 0;
+}
+.ui6 #hud:not(.cards) #low:has(#talk:not([hidden])) #said {
+  width: min(92vw, 52em);
+  font-size: 1.24em;
+  font-weight: 600;
+  line-height: 1.28;
+  text-align: center;
+  text-wrap: balance;
+}
+.ui6 #hud:not(.cards) #low:has(#opts:not([hidden])):has(#talk:not([hidden])) #said {
+  transform: translate(-50%, calc(-1 * var(--low, 220px) - 34px));
+  animation: dealstrip 0.24s cubic-bezier(0.25, 1.3, 0.5, 1);
+}
+@keyframes dealstrip {
+  from {
+    transform: translate(-50%, 0);
+  }
+}
+.ui6 #hud:not(.cards) #opts,
+.ui6 #dealfly {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0;
+  height: 0;
+}
+.ui6 #hud:not(.cards) :is(#opts, #dealfly) button {
+  position: absolute;
+  left: calc(var(--w, 200px) / -2);
+  bottom: -4px;
+  width: var(--w, 200px);
+  height: var(--h, 220px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45em;
+  padding: 0.7em 1.2em 2.5em 1em;
+  font-size: var(--fs, 19px);
+  font-weight: 600;
+  line-height: 1.17;
+  --thick: 0px;
+  --far: 3px;
+  transform-origin: 50% 100%;
+  transform: translate(calc(var(--x, 0px) + var(--push, 0px)), var(--y, 0px)) rotate(var(--turn, 0deg));
+  transition: transform 0.2s cubic-bezier(0.25, 1.4, 0.5, 1);
+}
+/* the edge of the card that lies under it */
+.ui6 #hud:not(.cards) :is(#opts, #dealfly) button {
+  filter: drop-shadow(-1px 0 0 var(--edge)) drop-shadow(-3px 3px 0 var(--edge)) drop-shadow(-5px 2px 0 rgb(14 9 18 / 0.4));
+}
+.ui6 #hud:not(.cards) #opts button {
+  animation: dealdeal 0.3s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+  animation-delay: calc(var(--i) * 22ms);
+}
+@keyframes dealdeal {
+  from {
+    transform: translate(calc(var(--x, 0px) * 0.2), 110%) rotate(-14deg);
+  }
+}
+.ui6 :is(#opts, #dealfly) button span {
+  width: 100%;
+}
+.ui6 #hud:not(.cards) :is(#opts, #dealfly) button.on {
+  z-index: 3;
+  transform: translate(var(--x, 0px), -24px) scale(1.07);
+  filter: drop-shadow(0 6px 0 var(--edge)) drop-shadow(9px 10px 0 rgb(14 9 18 / 0.55));
+}
+.ui6 :is(#opts, #dealfly) button.on::before {
+  background: linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.15));
+  background: var(--deal-wear, none) 0 0 / 288px, var(--lit, #fff6e2);
+}
+.ui6 :is(#opts, #dealfly) button.on b {
+  background: #b5482f;
+}
+.ui6 #hud:not(.cards) #opts button.on ~ button {
+  --push: var(--shove, 22px);
+}
+.ui6 #hud:not(.cards) #opts button:has(~ .on) {
+  --push: calc(-1 * var(--shove, 22px));
+}
+/* said before: the colour has gone out of it */
+.ui6 #opts button.old {
+  --face: #a99f94;
+  --lit: #c9bfb0;
+  --edge: #6b6260;
+  --word: #38313a;
+}
+.ui6 #opts button.old b {
+  background: #6b6260;
+}
+/* what only you can say: another card altogether */
+.ui6 :is(#opts, #dealfly) button:has(.tag) {
+  --face: #38588a;
+  --lit: #4a6fa0;
+  --edge: #d3a13b;
+  --word: #fffaec;
+}
+.ui6 :is(#opts, #dealfly) button:has(.tag)::before {
+  box-shadow:
+    inset 0 0 0 5px #d3a13b,
+    inset 0 3px 0 5px #f4d489,
+    inset 0 0 0 7px #21365a;
+}
+.ui6 #hud:not(.cards) :is(#opts, #dealfly) .tag {
+  order: -1;
+  align-self: stretch;
+  margin: -0.7em -1.2em 0.05em -1em;
+  padding: 0.5em 0.9em 0.45em;
+  background: linear-gradient(#e9bd58, #d3a13b 60%, #bd8b2c);
+  clip-path: inset(0 0 0 0 round 10px 14px 0 0);
+  box-shadow: inset 0 -3px 0 #8a6420;
+  color: #2b1c08;
+  font: 400 1em/1.05 var(--title);
+  letter-spacing: 0.015em;
+}
+.ui6 :is(#opts, #dealfly) button:has(.tag) b {
+  background: #d3a13b;
+  color: var(--inkc);
+}
+.ui6 #opts button.old:has(.tag) {
+  --face: #66738a;
+  --lit: #76859e;
+}
+/* played: up to the person it goes */
+.ui6 #hud:not(.cards) #dealfly button {
+  z-index: 9;
+  animation: dealplay 0.46s cubic-bezier(0.4, 0, 0.7, 0.6) both;
+  will-change: transform, opacity;
+}
+@keyframes dealplay {
+  0% {
+    transform: translate(var(--x, 0px), -30px) scale(1.1);
+  }
+  30% {
+    transform: translate(calc(var(--x, 0px) * 0.8), -70px) scale(1.14) rotate(-3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, -62vh) scale(0.3) rotate(24deg);
+    opacity: 0;
+  }
+}
+/* at the card table the choices are small chits */
+.ui6 #hud.cards #low {
+  inset: auto 0 max(18px, env(safe-area-inset-bottom)) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  overflow: visible;
+}
+.ui6 #hud.cards #said {
+  position: relative;
+  left: 0;
+  bottom: 0;
+  transform: none;
+}
+.ui6 #hud.cards #opts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.ui6 #hud.cards #opts[hidden] {
+  display: none;
+}
+.ui6 #hud.cards #opts button {
+  position: relative;
+  align-items: center;
+  padding: 6px 18px 6px 10px;
+  font-weight: 700;
+}
+
+/* ================= in play ================= */
+.ui6 #dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #fff4dd;
+  box-shadow: 0 0 0 2px rgb(23 21 28 / 0.55);
+}
+.ui6 #ask {
+  left: calc(50% + 30px);
+  top: 50%;
+  transform: translateY(-34%) rotate(-1.2deg);
+  display: grid;
+  gap: 0.35em;
+  max-width: min(20em, 44vw);
+  padding: 0.6em 1.2em 0.75em 0.8em;
+  font-weight: 600;
+  animation: dealpop 0.18s cubic-bezier(0.25, 1.5, 0.5, 1);
+}
+@keyframes dealpop {
+  from {
+    opacity: 0;
+    transform: translate(-14px, -20%) rotate(-7deg);
+  }
+}
+.ui6 #ask strong {
+  font: 400 1.22em/1.1 var(--title);
+}
+.ui6 #ask strong i {
+  margin-left: 0.7em;
+  font: 600 0.78em/1 DealText, sans-serif;
+  color: #8f3520;
+}
+.ui6 #ask small {
+  font-size: 0.92em;
+  color: #554a50;
+}
+.ui6 #ask span {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.ui6 #ask span:first-of-type b {
+  background: #b5482f;
+}
+.ui6 #todo {
+  left: 50%;
+  top: -9px;
+  width: max-content;
+  max-width: min(34em, 62vw);
+  translate: -50% 0;
+  rotate: -0.6deg;
+  padding: calc(0.55em + 9px) 1.4em 0.55em;
+  text-align: center;
+  font-weight: 600;
+  --face: #d3a13b;
+  --edge: #8a6420;
+}
+.ui6 #todo.new {
+  animation: dealtask 0.34s cubic-bezier(0.25, 1.4, 0.5, 1);
+}
+@keyframes dealtask {
+  from {
+    transform: translateY(-110%) rotate(3deg);
+  }
+}
+.ui6 #cells {
+  right: var(--r);
+  top: var(--t);
+  padding: 0.45em 1em 0.45em 0.8em;
+  rotate: 1deg;
+}
+.ui6 :is(#cells, #mhave .cells) b {
+  font: 400 1.35em/1 var(--title);
+}
+.ui6 #tell {
+  top: 17%;
+  padding: 0.5em 1.2em;
+  font-size: 1.08em;
+  font-weight: 600;
+}
+.ui6 .bubble {
+  padding: 0.4em 0.9em 0.45em;
+  font-weight: 600;
+  line-height: 1.22;
+  --thick: 3px;
+  --far: 3px;
+}
+.ui6 #mark::before {
+  width: 15px;
+  height: 15px;
+  margin: -8px;
+  border-radius: 3px;
+  background: #d3a13b;
+  box-shadow:
+    3px 3px 0 #8a6420,
+    5px 5px 0 var(--shade);
+}
+.ui6 #finds {
+  gap: 14px;
+  top: 30%;
+}
+.ui6 .found {
+  position: relative;
+  gap: 12px;
+  padding: 7px 18px 7px 8px;
+  font-weight: 700;
+  animation: dealfound 4.2s ease both;
+}
+.ui6 .found:nth-child(even) {
+  rotate: -1.5deg;
+}
+.ui6 .found:nth-child(odd) {
+  rotate: 1.2deg;
+}
+.ui6 .found canvas {
+  width: 58px;
+  height: 58px;
+  border-radius: 7px;
+  background: #4b3a52;
+}
+.ui6 .found span i:first-child {
+  display: block;
+  color: #8f3520;
+  font-size: 0.86em;
+}
+.ui6 :is(.found, #dealname) .x {
+  color: inherit;
+}
+@keyframes dealfound {
+  0% {
+    transform: translateX(130%) rotate(18deg);
+  }
+  6%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(40%);
+    opacity: 0;
+  }
+}
+/* health, breath, shots */
+.ui6 #vital {
+  left: var(--l);
+  bottom: var(--b);
+}
+.ui6 .meter i {
+  border-radius: 5px;
+}
+.ui6 #vital .hp {
+  gap: 7px;
+}
+.ui6 #vital .hp i {
+  width: 27px;
+  height: 36px;
+  background: rgb(23 21 28 / 0.55);
+}
+.ui6 #vital .hp i:nth-child(even) {
+  rotate: 3deg;
+}
+.ui6 #vital .hp i:nth-child(odd) {
+  rotate: -2deg;
+}
+.ui6 #vital .hp b {
+  width: 100%;
+  border-radius: 5px 6px 4px 7px;
+  background: #c4523a;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    inset 0 0 0 4px rgb(0 0 0 / 0.1),
+    0 4px 0 #6e2718,
+    3px 6px 0 var(--shade);
+  opacity: calc(0.45 + var(--v, 1) * 0.55);
+  transition:
+    transform 0.3s ease-in,
+    opacity 0.3s;
+}
+.ui6 #vital .hp .out b {
+  transform: translate(8px, 34px) rotate(70deg) rotateY(120deg);
+  opacity: 0;
+}
+.ui6 #vital.low .hp b {
+  background: #ee6a3c;
+  animation: deallow 0.9s steps(2) infinite;
+}
+@keyframes deallow {
+  50% {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+}
+.ui6 #vital .br {
+  gap: 7px;
+  margin-top: 13px;
+}
+.ui6 #vital .br i {
+  width: 49px;
+  height: 9px;
+  background: rgb(23 21 28 / 0.55);
+}
+.ui6 #vital .br b {
+  border-radius: 4px;
+  background: #7ba0d0;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    0 3px 0 #2a4263;
+}
+.ui6 #vgun {
+  position: fixed;
+  right: var(--r);
+  bottom: var(--b);
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0.3em 0.9em;
+  font-weight: 700;
+}
+.ui6 #vgun .num {
+  font: 400 1.9em/1.1 var(--title);
+}
+.ui6 #vgun:empty {
+  display: none;
+}
+.ui6 #hud:has(#vital:not([hidden])) #cells {
+  bottom: auto;
+}
+.ui6 #hud #fight .lit {
+  bottom: calc(var(--b) + 84px);
+}
+.ui6 #hud #thumbs button {
+  --face: rgb(232 223 203 / 0.82);
+  --thick: 4px;
+  --far: 0px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-weight: 700;
+}
+.ui6 #hud #thumbs #tuse {
+  --face: #d3a13b;
+  --edge: #8a6420;
+}
+.ui6 #tpause i {
+  background: var(--inkc);
+}
+.ui6 #stick {
+  border-color: rgb(232 223 203 / 0.5);
+}
+
+/* ================= menus: the table ================= */
+.ui6 #start {
+  background:
+    var(--deal-cloth, none) 0 0 / 256px,
+    radial-gradient(ellipse 75% 70% at 42% 44%, #3a2b44, #241b2b 70%, #1b1421);
+  image-rendering: pixelated;
+}
+.ui6 #start #mbox {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: max(20px, var(--t)) max(3.4vw, var(--r)) max(16px, env(safe-area-inset-bottom)) max(3.4vw, var(--l));
+  display: grid;
+  grid-template: "tabs tabs" auto "head side" auto "rows side" minmax(0, 1fr) "foot have" auto / minmax(0, 1fr) minmax(0, 23em);
+  gap: 0 2.6em;
+}
+/* the dividers of a box of cards */
+.ui6 #mtabs {
+  grid-area: tabs;
+  gap: 8px;
+  margin: 0 0 1.3em;
+  padding: 0 14px;
+  align-items: flex-end;
+  border-bottom: 9px solid #120d17;
+  box-shadow: 0 5px 0 #46354f;
+}
+.ui6 #mtabs button {
+  position: relative;
+  justify-content: center;
+  min-width: 8.2em;
+  min-height: 46px;
+  padding: 4px 20px 0;
+  font: 400 1.16em/1 var(--title);
+  letter-spacing: 0.02em;
+  --thick: 0px;
+  --far: 0px;
+  opacity: 1;
+}
+.ui6 #mtabs button::before {
+  clip-path: polygon(0 100%, 0 12px, 3px 5px, 12px 0, calc(100% - 22px) 0, calc(100% - 17px) 3px, calc(100% - 9px) 3px, calc(100% - 2px) 9px, 100% 16px, 100% 100%);
+}
+.ui6 #mtabs button:nth-child(1) { --face: #b5482f; --word: #fffaec; }
+.ui6 #mtabs button:nth-child(2) { --face: #d3a13b; }
+.ui6 #mtabs button:nth-child(3) { --face: #7b4a72; --word: #fffaec; }
+.ui6 #mtabs button:nth-child(4) { --face: #6f8450; --word: #fffaec; }
+.ui6 #mtabs button:nth-child(5) { --face: #4a6fa0; --word: #fffaec; }
+.ui6 #mtabs button:not(.on) {
+  --word: #fffaec;
+}
+.ui6 #mtabs button:not(.on)::before {
+  filter: brightness(0.62);
+}
+.ui6 #mtabs button.on {
+  min-height: 60px;
+  font-size: 1.36em;
+}
+.ui6 #mhead {
+  grid-area: head;
+  padding: 0 0 0.7em 4px;
+  color: #f3e8d2;
+}
+.ui6 #mhead h1 {
+  font: 400 2.1em/1.05 var(--title);
+}
+.ui6 #mhead p {
+  color: #c9b8c4;
+}
+.ui6 #mrows {
+  grid-area: rows;
+  align-self: stretch;
+  margin: 0 -16px;
+  padding: 20px 16px 22px;
+}
+.ui6 #start:not(.page) #mrows {
+  grid-column: 1 / 3;
+}
+.ui6 #mrows button {
+  position: relative;
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 0.16s cubic-bezier(0.25, 1.5, 0.5, 1);
+}
+.ui6 #mrows.dealin button {
+  animation: dealrow 0.26s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+  animation-delay: min(calc(var(--i) * 16ms), 0.12s);
+}
+@keyframes dealrow {
+  from {
+    opacity: 0;
+    transform: translate(60px, -90px) rotate(16deg);
+  }
+}
+.ui6 #start #mrows button.on {
+  z-index: 2;
+  transform: translateY(-7px) scale(1.035);
+  --thick: 11px;
+  --far: 8px;
+}
+/* the chosen one has a bright rim */
+.ui6 #start #mrows button.on::before {
+  box-shadow: inset 0 0 0 4px #ffe9b8;
+}
+.ui6 .list .off {
+  opacity: 1;
+  --face: #a99f94;
+  --word: #38313a;
+}
+/* wide cards: words and settings */
+.ui6 #mrows:not(.dealgrid):not(.dealacts) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  grid-auto-rows: max-content;
+  gap: 20px 24px;
+}
+.ui6 #start #mrows:not(.dealgrid):not(.dealacts) button {
+  min-height: 3.6em;
+  padding: 0.5em 1.1em 0.5em 1.2em;
+  font: 400 1.36em/1.15 var(--title);
+  letter-spacing: 0.01em;
+  transform: rotate(calc(var(--turn, 0deg) * 0.45));
+}
+.ui6 #start.page #mrows:not(.dealgrid) {
+  grid-template-columns: 1fr;
+}
+.ui6 #start.page #mrows:not(.dealgrid) button .note {
+  font-weight: 600;
+  opacity: 0.75;
+}
+.ui6 #start.set #mrows em {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 10.5em;
+  min-height: 48px;
+  font: 700 0.84em/1.1 DealText, sans-serif;
+  border-radius: 9px 7px 10px 8px;
+  background: var(--inkc);
+  color: #ffe9b8;
+  text-align: center;
+}
+.ui6 #start.set #mrows em::before,
+.ui6 #start.set #mrows em::after {
+  content: "\2039";
+  flex: none;
+  width: 1.5em;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  padding-bottom: 0.14em;
+  border-radius: 9px 3px 3px 8px;
+  background: #d3a13b;
+  box-shadow: inset 0 -4px 0 #8a6420;
+  color: var(--inkc);
+  font: 400 1.6em/1 var(--title);
+  width: 1.2em;
+}
+.ui6 #start.set #mrows em::after {
+  content: "\203a";
+  border-radius: 3px 7px 10px 3px;
+}
+/* cards with a picture: things you own */
+.ui6 #mrows.dealgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5em, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 20px 15px;
+}
+.ui6 #start #mrows.dealgrid button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+  padding: 0.28em 0.5em 0.5em;
+  text-align: center;
+}
+.ui6 .dealgrid .note {
+  order: -2;
+  font-size: 0.86em;
+  line-height: 1.95em;
+  font-weight: 700;
+  color: var(--word);
+}
+.ui6 .dealgrid .dealpic {
+  order: -1;
+  width: 100%;
+  height: 6.3em;
+  object-fit: contain;
+  padding: 5px;
+  border-radius: 6px 6px 0 0;
+  background: #332839;
+  box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.35);
+}
+.ui6 .dealgrid .n {
+  flex: 1;
+  min-height: 2.9em;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: 3px 6px;
+  border-radius: 0 0 6px 6px;
+  background: var(--bone);
+  color: var(--inkc);
+  font-size: 0.98em;
+  font-weight: 700;
+  line-height: 1.12;
+}
+.ui6 .dealgrid .tag {
+  color: #8f3520;
+  font-size: 0.84em;
+  font-weight: 700;
+}
+.ui6 .x {
+  color: inherit;
+}
+.ui6 .dealgrid .x {
+  position: absolute;
+  right: -7px;
+  top: -8px;
+  z-index: 2;
+  min-width: 2.1em;
+  padding: 0.38em 0.4em 0.34em;
+  margin: 0;
+  border-radius: 9px 8px 10px 7px;
+  background: #fff4dd;
+  box-shadow:
+    0 3px 0 #a2937a,
+    2px 5px 0 var(--shade);
+  font: 400 1.05em/1 var(--title);
+}
+/* the big card at the side: picture over, words under */
+.ui6 #mside {
+  grid-area: side;
+  position: relative;
+  align-self: start;
+  max-height: 100%;
+  padding: 0.7em 0.8em 0.9em;
+  rotate: 0.8deg;
+  --thick: 9px;
+  --far: 10px;
+}
+.ui6 #mside::before {
+  bottom: var(--acts, 0);
+}
+.ui6 #mside.dealflip {
+  animation: dealflip 0.2s cubic-bezier(0.2, 1, 0.4, 1);
+}
+@keyframes dealflip {
+  from {
+    transform: perspective(900px) rotateY(75deg);
+    opacity: 0.4;
+  }
+}
+.ui6 #dealname {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 1.5em;
+  padding: 0 0.35em 0.35em;
+  font: 400 1.15em/1 var(--title);
+}
+.ui6 #dealname b {
+  font-weight: 400;
+  font-size: 1.25em;
+}
+.ui6 #dealname b::before {
+  content: "\00d7";
+}
+.ui6 #mthing {
+  width: 100%;
+  height: min(17em, 36vh);
+  object-fit: contain;
+  padding: 0.6em;
+  border-radius: 8px 8px 0 0;
+  background: radial-gradient(circle at 50% 55%, #57445f, #2c2233 72%);
+  box-shadow: inset 0 6px 0 rgb(0 0 0 / 0.3);
+}
+.ui6 #mtext {
+  padding: 0.75em 1em 0.95em;
+  border-radius: 0 0 8px 8px;
+  background: var(--bone);
+  color: var(--inkc);
+}
+.ui6 .bare #mtext {
+  border-radius: 8px;
+}
+.ui6 #mtext h2 {
+  font: 400 1.6em/1.05 var(--title);
+  margin-bottom: 0.25em;
+}
+.ui6 #macts {
+  display: grid;
+  gap: 14px;
+}
+.ui6 #macts:not(:empty) {
+  padding: 0.9em 0.3em 0.35em;
+}
+.ui6 #macts button {
+  position: relative;
+  gap: 0.7em;
+  min-height: 50px;
+  padding: 0.3em 1em 0.3em 0.7em;
+  font-size: 1.06em;
+  font-weight: 700;
+  --face: #fff4dd;
+  --edge: #a2937a;
+  --word: var(--inkc);
+  --thick: 6px;
+  --far: 2px;
+  transition: transform 0.1s;
+}
+.ui6 #macts button:first-child {
+  --face: #d3a13b;
+  --edge: #8a6420;
+}
+.ui6 :is(#macts, #mrows, #opts) button:active,
+.ui6 #mback:active {
+  --thick: 1px;
+}
+.ui6 #macts button:is(:hover, :active) {
+  transform: translateY(2px);
+  --thick: 3px;
+}
+.ui6 #mfoot {
+  grid-area: foot;
+  align-self: center;
+  padding: 0.6em 4px 0;
+  color: #b9a7b6;
+}
+.ui6 #mhave {
+  grid-area: have;
+  justify-content: flex-end;
+  padding-top: 0.6em;
+  color: #f3e8d2;
+}
+.ui6 #mhave .hp i {
+  width: 17px;
+  height: 23px;
+  background: #120d17;
+}
+.ui6 #mhave .hp b {
+  width: 100%;
+  border-radius: 4px;
+  background: #c4523a;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    0 3px 0 #6e2718;
+}
+.ui6 #mhave .hp .out b {
+  opacity: 0;
+}
+.ui6 #mback {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  top: max(10px, env(safe-area-inset-top));
+  z-index: 3;
+  padding: 0 18px;
+  font-weight: 700;
+}
+.ui6 p.none {
+  color: #c9b8c4;
+  font-size: 1.15em;
+}
+/* pause, start: big cards standing in a row, each with a picture */
+.ui6 #mrows.dealacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px;
+  align-content: safe center;
+  justify-content: center;
+}
+.ui6 #start #mrows.dealacts button {
+  width: 13.2em;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 0.65em 0.65em 0.55em;
+  gap: 0.5em;
+  text-align: center;
+  font: 400 1.18em/1.05 var(--title);
+}
+.ui6 .dealacts .dealpic {
+  order: -1;
+  width: 100%;
+  height: 9.6em;
+  object-fit: contain;
+  padding: 10px;
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 55%, rgb(255 244 221 / 0.16), transparent 70%), #2c2233;
+  box-shadow: inset 0 5px 0 rgb(0 0 0 / 0.3);
+}
+.ui6 #start .dealacts button {
+  align-items: stretch;
+  font-size: 1.5em;
+}
+/* skills: a wide card a way, with a pip for each skill */
+.ui6 #start:is(.skills, .way) #mrows small {
+  display: block;
+  margin: 0.2em 0 0;
+  font-size: 0.8em;
+  font-weight: 500;
+  color: inherit;
+  opacity: 0.8;
+}
+.ui6 #start:is(.skills, .way) #mrows small u {
+  color: #8f3520;
+  font-weight: 700;
+}
+.ui6 #start.skills #mrows em i {
+  width: 17px;
+  height: 24px;
+  transform: none;
+  border-radius: 4px;
+  background: rgb(23 21 28 / 0.22);
+  box-shadow: inset 0 3px 0 rgb(23 21 28 / 0.25);
+}
+.ui6 #start.skills #mrows em i.got {
+  background: #6f8450;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    0 3px 0 #414f2f;
+}
+.ui6 #start.skills #mrows button > b {
+  left: 16px;
+  right: 16px;
+  top: auto;
+  bottom: 8px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(23 21 28 / 0.18);
+}
+.ui6 #start.skills #mrows button > b i {
+  border-radius: 3px;
+  background: #b5482f;
+}
+/* the start page: five cards dealt onto the table, one letter each */
+.ui6 #dealtitle {
+  display: none;
+}
+.ui6 #start.start #dealtitle {
+  grid-area: tabs;
+  justify-self: center;
+  display: flex;
+  gap: 1.6vw;
+  padding: 3vh 0 1vh;
+}
+.ui6 #dealtitle b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(15.5vw, 27vh);
+  height: min(20vw, 35vh);
+  font: 400 min(17vw, 29vh) / 1 var(--title);
+  --thick: 12px;
+  --far: 13px;
+  animation: dealletter 0.34s cubic-bezier(0.2, 1.15, 0.4, 1) backwards;
+}
+.ui6 #dealtitle b::before {
+  box-shadow:
+    inset 0 5px 0 rgb(255 255 255 / 0.35),
+    inset 0 0 0 1.1vh rgb(0 0 0 / 0.09);
+}
+.ui6 #dealtitle b:nth-child(1) { rotate: -5deg; --face: #b5482f; --edge: #6e2718; --word: #fff4dd; }
+.ui6 #dealtitle b:nth-child(2) { rotate: 2.5deg; translate: 0 1.6vh; --face: #e8dfcb; animation-delay: 40ms; }
+.ui6 #dealtitle b:nth-child(3) { rotate: -2deg; translate: 0 -0.6vh; --face: #d3a13b; --edge: #8a6420; animation-delay: 80ms; }
+.ui6 #dealtitle b:nth-child(4) { rotate: 4deg; translate: 0 1.2vh; --face: #4a6fa0; --edge: #2a4263; --word: #fff4dd; animation-delay: 120ms; }
+.ui6 #dealtitle b:nth-child(5) { rotate: -3deg; --face: #7b4a72; --edge: #482842; --word: #fff4dd; animation-delay: 160ms; }
+@keyframes dealletter {
+  from {
+    opacity: 0;
+    transform: translate(20vw, -60vh) rotate(50deg);
+  }
+}
+.ui6 #start.start #mhead {
+  grid-column: 1 / 3;
+  text-align: center;
+  padding: 5vh 0 0;
+}
+.ui6 #start.start #mhead h1 {
+  position: absolute;
+  opacity: 0;
+  font-size: 1px;
+}
+.ui6 #start.start #mhead p {
+  font-size: 1.15em;
+  color: #e6d8dc;
+}
+.ui6 #start.start #mfoot {
+  grid-column: 1 / 3;
+  text-align: center;
+}
+.ui6 #start.start #mrows.dealacts button {
+  width: 10em;
+}
+.ui6 #start.start .dealacts .dealpic {
+  height: 6em;
+}
+
+/* ================= a finger ================= */
+@media (pointer: coarse) {
+  .ui6 #vgun {
+    right: auto;
+    left: calc(var(--l) + 196px);
+  }
+  .ui6 #hud #fight .lit {
+    bottom: calc(var(--b) + 76px);
+  }
+}
+/* ================= a phone on its side ================= */
+@media (max-height: 500px) {
+  .ui6 {
+    --shove: 15px;
+  }
+  .ui6 #hud:not(.cards) #low:has(#talk:not([hidden])) #said {
+    width: max-content;
+    max-width: min(88vw, 46em);
+    padding: 0.6em 1.2em 0.5em 1.2em;
+    font-size: 1.08em;
+  }
+  .ui6 #hud:not(.cards) #low:has(#opts:not([hidden])):has(#talk:not([hidden])) #said {
+    transform: translate(-50%, calc(-1 * var(--low, 150px) + 2px));
+  }
+  .ui6 #said i {
+    left: 12px;
+    font-size: 1em;
+    padding: 0.05em 0.7em 0;
+  }
+  .ui6 #hud:not(.cards) :is(#opts, #dealfly) button {
+    padding: 0.5em 0.75em 1.5em 0.95em;
+    gap: 0.3em;
+  }
+  .ui6 #hud:not(.cards) :is(#opts, #dealfly) .tag {
+    margin: -0.5em -0.75em 0 -0.95em;
+    padding: 0.4em 0.6em 0.3em;
+  }
+  .ui6 #hud:not(.cards) :is(#opts, #dealfly) button.on {
+    transform: translate(var(--x, 0px), -12px) scale(1.05);
+  }
+  .ui6 #start #mbox {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17.6em);
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    column-gap: 1.6em;
+  }
+  .ui6 #mtabs {
+    margin-bottom: 0.7em;
+    padding: 0 6px;
+    gap: 5px;
+    border-bottom-width: 6px;
+    box-shadow: 0 3px 0 #46354f;
+  }
+  .ui6 #mtabs button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 2px 8px 0;
+    white-space: nowrap;
+  }
+  .ui6 #mtabs button.on {
+    min-height: 50px;
+    font-size: 1.24em;
+  }
+  .ui6 #mhead {
+    padding-bottom: 0;
+  }
+  .ui6 #mhead h1 {
+    font-size: 1.45em;
+  }
+  .ui6 #start.page #mhead p {
+    display: none;
+  }
+  .ui6 #start.start #mhead {
+    padding-top: 6vh;
+  }
+  .ui6 #start.start #mfoot {
+    padding-top: 0;
+  }
+  .ui6 #start.set #mhead {
+    min-height: 46px;
+  }
+  .ui6 #mrows {
+    padding-top: 17px;
+    padding-bottom: 14px;
+  }
+  .ui6 #mrows.dealgrid {
+    grid-template-columns: repeat(auto-fill, minmax(7em, 1fr));
+    gap: 15px 13px;
+  }
+  .ui6 .dealgrid .dealpic {
+    height: 4em;
+  }
+  .ui6 .dealgrid .n {
+    min-height: 2.5em;
+  }
+  .ui6 #mrows:not(.dealgrid):not(.dealacts) {
+    gap: 13px 16px;
+  }
+  .ui6 #start #mrows:not(.dealgrid):not(.dealacts) button {
+    min-height: 52px;
+    padding: 0.25em 0.7em 0.25em 0.9em;
+    font-size: 1.2em;
+  }
+  .ui6 #start.set #mrows em {
+    min-height: 44px;
+  }
+  .ui6 #mrows.dealacts {
+    gap: 18px;
+  }
+  .ui6 #start #mrows.dealacts button {
+    width: 8.4em;
+    padding: 0.45em;
+    gap: 0.3em;
+  }
+  .ui6 .dealacts .dealpic {
+    height: 4.6em;
+    padding: 4px;
+  }
+  .ui6 #start.start #mrows.dealacts button {
+    width: 7.6em;
+  }
+  .ui6 #start.start .dealacts .dealpic {
+    height: 3.2em;
+  }
+  .ui6 #start.start #dealtitle {
+    padding: 1vh 0 0;
+  }
+  .ui6 #dealtitle b {
+    height: 32vh;
+    width: 25vh;
+    font-size: 26vh;
+    --thick: 7px;
+    --far: 8px;
+  }
+  .ui6 #mside {
+    padding: 0.45em 0.5em 0.6em;
+    --thick: 6px;
+    --far: 6px;
+  }
+  .ui6 #mthing {
+    height: 25vh;
+    padding: 4px;
+  }
+  .ui6 #mtext {
+    padding: 0.4em 0.8em 0.55em;
+    line-height: 1.22;
+  }
+  .ui6 #mtext h2 {
+    font-size: 1.3em;
+    margin-bottom: 0.1em;
+  }
+  .ui6 #macts {
+    grid-template-columns: repeat(auto-fit, minmax(6.4em, 1fr));
+    gap: 8px;
+  }
+  .ui6 #macts:not(:empty) {
+    padding: 0.55em 0.1em 0.2em;
+  }
+  .ui6 #macts button {
+    min-height: 44px;
+    padding: 0.1em 0.7em;
+    font-size: 1em;
+    line-height: 1.1;
+    --thick: 4px;
+  }
+  .ui6 #mhave,
+  .ui6 #mfoot {
+    padding-top: 0.2em;
+  }
+  .ui6 #start.page #mhave {
+    grid-column: 1;
+    justify-self: start;
+    justify-content: flex-start;
+  }
+  .ui6 #start.page #mside {
+    grid-row-end: -1;
+  }
+}
+/* ================= a phone held upright ================= */
+@media (max-aspect-ratio: 1/1) {
+  .ui6 #start#start #mbox {
+    grid-template: "head" auto "tabs" auto "rows" minmax(0, 1fr) "side" auto "have" auto "foot" auto / minmax(0, 1fr) !important;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .ui6 #start.start#start #mbox {
+    grid-template: "tabs" auto "head" auto "rows" minmax(0, 1fr) "foot" auto / minmax(0, 1fr) !important;
+  }
+  .ui6 #start#start :is(#mhead, #mrows, #mfoot) {
+    grid-column: 1 !important;
+  }
+  .ui6 #start:not(.start) #mhead {
+    min-height: 54px;
+    padding-right: 96px;
+  }
+  .ui6 #mhead h1 {
+    font-size: 1.7em;
+  }
+  .ui6 #start#start #mtabs {
+    margin: 6px 0 4px !important;
+    padding: 0 2px;
+    gap: 4px;
+  }
+  .ui6 #start #mtabs button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 2px 6px 0;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .ui6 #start #mtabs button.on {
+    min-height: 54px;
+    font-size: 17px;
+  }
+  .ui6 #mrows {
+    margin: 0 -12px;
+    padding: 18px 12px 18px;
+  }
+  .ui6 #mrows.dealgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+  .ui6 .dealgrid .dealpic {
+    height: 5em;
+  }
+  .ui6 .dealgrid .n {
+    font-size: 0.92em;
+  }
+  .ui6 #start #mrows:not(.dealgrid):not(.dealacts) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .ui6 #start #mrows:not(.dealgrid):not(.dealacts) button {
+    min-height: 58px;
+    padding: 0.3em 0.7em 0.3em 0.9em;
+    font-size: 1.2em;
+  }
+  .ui6 #mrows.dealacts {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: safe center;
+    gap: 18px;
+  }
+  .ui6 #start#start #mrows.dealacts button {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.8em;
+    width: min(100%, 15em);
+    text-align: left;
+  }
+  .ui6 #start#start .dealacts .dealpic {
+    width: 4.4em;
+    height: 4.2em;
+    padding: 4px;
+  }
+  /* the big card lies on its side */
+  .ui6 #start #mside {
+    display: grid;
+    grid-template: "name name" auto "thing text" auto "acts acts" auto / 7.4em minmax(0, 1fr);
+    margin: 4px 0 14px;
+    rotate: none;
+    --far: 5px;
+  }
+  .ui6 #dealname {
+    grid-area: name;
+  }
+  .ui6 #start #mthing {
+    grid-area: thing;
+    height: 100%;
+    min-height: 7em;
+    max-height: 9em;
+    padding: 6px;
+    border-radius: 8px 0 0 8px;
+  }
+  .ui6 #start #mtext {
+    grid-area: text;
+    max-height: 26vh;
+    overflow-y: auto;
+    border-radius: 0 8px 8px 0;
+  }
+  .ui6 #start .bare #mtext,
+  .ui6 #start #mside.bare #mtext {
+    grid-column: 1 / 3;
+    border-radius: 8px;
+  }
+  .ui6 #mtext h2 {
+    font-size: 1.3em;
+  }
+  .ui6 #macts {
+    grid-area: acts;
+    grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+    gap: 10px;
+  }
+  .ui6 #start.start #dealtitle {
+    gap: 2.4vw;
+    padding: 5vh 0 1vh;
+  }
+  .ui6 #dealtitle b {
+    width: 16.4vw;
+    height: 24vw;
+    font-size: 19vw;
+    --thick: 7px;
+    --far: 7px;
+  }
+  /* the hand is a stack, two by two */
+  .ui6 #hud:not(.cards) :is(#opts, #dealfly) {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: auto;
+    height: auto;
+    max-height: 54vh;
+    margin: 0 -8px;
+    padding: 8px 8px 10px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    touch-action: pan-y;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: max-content;
+    gap: 11px 9px;
+  }
+  .ui6 #dealfly {
+    pointer-events: none;
+  }
+  .ui6 #hud:not(.cards) #opts[hidden],
+  .ui6 #hud:not(.cards) #dealfly:empty {
+    display: none;
+  }
+  .ui6 #hud:not(.cards) :is(#opts, #dealfly) button {
+    position: relative;
+    left: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+    min-height: 54px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55em;
+    padding: 0.45em 0.7em 0.55em 0.55em;
+    transform: rotate(var(--turn, 0deg));
+    filter: drop-shadow(0 4px 0 var(--edge)) drop-shadow(3px 3px 0 var(--shade));
+  }
+  .ui6 #hud:not(.cards) :is(#opts, #dealfly) button span {
+    flex: 1;
+    width: auto;
+  }
+  .ui6 #hud:not(.cards) :is(#opts, #dealfly) .tag {
+    flex: 1 0 100%;
+    margin: -0.45em -0.7em 0 -0.55em;
+    padding: 0.35em 0.9em 0.3em;
+  }
+  .ui6 #hud:not(.cards) #opts button.on {
+    transform: scale(1.03);
+  }
+  .ui6 #hud:not(.cards) #opts button:last-child:nth-child(odd) {
+    grid-column: 1 / 3;
+  }
+  .ui6 #hud:not(.cards) #low:has(#talk:not([hidden])) #said {
+    width: calc(100vw - 24px);
+    padding: 0.6em 1em 0.65em;
+    font-size: 1.12em;
+  }
+  .ui6 #todo {
+    left: 14px;
+    translate: 0 0;
+    max-width: calc(100vw - 100px);
+    text-align: left;
+  }
+  .ui6 #hud #cells {
+    right: 16px !important;
+    top: calc(var(--t) + 66px) !important;
+  }
+  .ui6 #ask {
+    left: 50%;
+    top: 55%;
+    transform: translateX(-50%);
+    max-width: 80vw;
+    animation: none;
+  }
+  .ui6 #hud #vital {
+    bottom: auto;
+    top: calc(var(--t) + 72px);
+  }
+  .ui6 #vgun {
+    bottom: auto;
+    top: calc(var(--t) + 140px);
+    left: var(--l);
+  }
+}
+/* at the card table a low screen keeps the choices at the right, off your own cards (25-cards) */
+@media (max-height: 460px) {
+  .ui6 #hud.cards #low {
+    left: auto;
+    right: 10px;
+    bottom: 8px;
+    align-items: flex-end;
+  }
+  .ui6 #hud.cards #opts {
+    gap: 9px;
+    align-items: stretch;
+  }
+}
