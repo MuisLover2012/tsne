@@ -5,21 +5,23 @@ One piece at a time: each is played through, checked and published before the ne
 
 | # | Piece | What is in it | State |
 |---|---|---|---|
-| 1 | Berth Row, the opening | waking, clothes, Hob and the rent, the row, the lift | done, being tried |
-| 2 | Berth Row, the rest | the shove, Vos and Sill, the patcher, the trade, the sweeper, the cough, the row coming home | |
-| 3 | The lift and the Well | the ride with no loading screen, the main hall, shops, crowd | |
-| 4 | The bar | the poker table (from `claude/kesh-poker`), the man with the package | |
-| 5 | The docks | the walk to the ship with your companion beside you, the flight, the ambush | |
-| 6 | Your ship and adrift | repairs, the spacewalk | |
-| 7 | Stealth and fighting | guards, sight and noise, cover, guns; tuned with bots as before | |
-| 8 | Menus, gear, skills, saves | the suit menu, items, builds, maps | |
+| 1 | Berth Row | waking, clothes, Hob and the rent, the row and its people, the lift | playable; the shove, the trade, the patcher, the sweeper to come |
+| 2 | The lift and the Well | the ride you can walk in, the main hall, shops, crowd | hall playable; shops to come |
+| 3 | The bar | the poker table, the man with the package | playable by itself; to be joined to the Well |
+| 4 | Fighting for every playstyle | dodges, guns that are ways of moving, foes with readable shots | first two guns and foes; four guns to come |
+| 5 | Stealth | sight and noise, steam, grabbing, running silent | steam hides you; the rest to come |
+| 6 | The skill tree | from weak to wildly able, each playstyle its own way; every skill gives something new to do | to come (js/24-skills.js, FIGHT.md) |
+| 7 | Consequences | haggling, bribes, blackmail, pickpocketing, locks, witnesses, being wanted, being remembered | to come (js/26-minds.js) |
+| 8 | The ship and space fights | flying, volleys, damage you see in the cabin | first fight playable; needs to be harder |
+| 9 | The docks and the way out | the walk with your companion, the ambush, being adrift, repairs, the spacewalk | to come |
+| 10 | Menus and gear | suit menu, items, map | to come |
 
 ## What sem asked for, and where it lands
 - No gaps, nothing floating, hands on what they hold: `tools/check.js`, `tools/people.js check` (every piece).
-- Doors that open and close, no loading screens between areas: piece 3 on.
-- A companion who walks beside you and never jumps ahead: piece 5.
-- A real card game you can follow: piece 4.
-- The lift ride: you can move, no frame drops: piece 3.
+- Doors that open and close, no loading screens between areas: done for Berth Row to the Well.
+- A companion who walks beside you and never jumps ahead: piece 9.
+- A real card game you can follow: playable.
+- The lift ride: you can move, no frame drops: done; not yet measured on a real graphics card.
 
 ## Reused from the old game
 Story, lines, names and lore (the world bible), colours and shapes, sound recipes, the poker rules, difficulty numbers.
@@ -28,3 +30,4 @@ Not reused: the drawing, the way places are built, bodies and poses.
 ## Open
 - Memory made per frame is about 28 KB (aim 20). Frame time on a real graphics card is not measured.
 - `sceneKnock` (knocking on other doors) is not made.
+- The remake is at https://claude.ai/artifact/5BrH1LPzVC48221UqsC6xj (slug 21e85c17-471d-4848-b205-4dd8987270ec).

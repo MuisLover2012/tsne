@@ -17,7 +17,7 @@ function questScene(id, then) {
 }
 // things that happen at set times from now: [seconds, () => {}]
 const questBeats = list => QUEST.beats.push(...list.map(([t, f]) => ({ t, f })));
-// Hob's words are sem's own (from the first game)
+// Hob's words come from the first game
 const HOB_TALK = {
   start: "hello",
   part: id => typeof scenePart === "function" && scenePart("hobdoor", id),
