@@ -6480,7 +6480,7 @@ hide people
         was = [m.x, m.y];
       };
       const upd = on("tick", track);
-      r.down = go(72, 24.5, 120);
+      r.down = go(60, 24.5, 120) && go(72, 24.5); // (the bridge gives way once you are down)
       upd();
       step(120);
       r.follows = Math.hypot(ARK.mate.x - P.x, ARK.mate.y - P.y) < 3 && far < 12;
