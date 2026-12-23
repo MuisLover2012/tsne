@@ -207,7 +207,7 @@
     },
   };
   // and what only one of them ever does
-  const PISTOL = [16.17, 6.745, 0.344]; // where Kesh's pistol comes to lie: in front of his cards, short of the open ones
+  const PISTOL = [16.17, 6.735, 0.344]; // where Kesh's pistol comes to lie: in front of his cards, short of the open ones
   const ONCE = {
     ks: {
       // the left hand draws in to the cards and back, while Vash looks elsewhere

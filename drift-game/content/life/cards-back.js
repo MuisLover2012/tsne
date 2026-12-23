@@ -1,10 +1,8 @@
 // ===== The empty bar and Kesh's quiet table, acted out (the talk and what comes of it are in content/quests/bar-cards.js) =====
 // Kesh and his two, Orrin's neighbour beside them, play at table C; the keeper walks over with a cup; Imre gets up and asks you to
-// make a fourth; in the back room behind (13,7) you sit across from Kesh. On that table, each on its own: your card near you, his beyond
-// it, the stakes at the side, the deck by his right hand, his left wrist with a card under it. The hand's scripts are written
-// with the table's middle at (10.6, 7.1) and Kesh to the south; `rot` turns them onto the back room's table, Kesh to the west.
-// Scenes: kcards / kalone (table C), cup_SEAT, imre_SEAT, walk_SEAT (into the back), backidle, deal2 / deal4 / dealall,
-// bcturn (your move), bcwin, bclose, bcown, bcgun, bcout, bcend.
+// make a fourth; in the back room behind (13,7) you sit across from Kesh. The cards and markers on that table are the game's
+// (js/18wh-cards.js); what the three do with them is content/life/card-table.js (the seat coordinates it uses: LIFE_CARDS.tbl).
+// Scenes: kcards / kalone (table C), cup_SEAT, imre_SEAT, walk_SEAT (into the back), backidle, bcgun, bcout, bcend, bcdoor.
 const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/quests/bar-cards.js)
   BACKT = [16.3, 6.7], // the back room's table (content/levels/dry-cell.js has the same)
   rotXY = (x, y) => [+(BACKT[0] - (y - 7.1)).toFixed(3), +(BACKT[1] + (x - 10.6)).toFixed(3)];
@@ -151,7 +149,7 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
       k.box(2, 7, 1, 4, 0, 6, 15); // the grip
       k.box(9, 11, 2, 3, 4, 6, 14); // the trigger guard
     },
-    256,
+    192,
   );
 
   // ...the same lying on its side, as he lays it on the table: the slide toward the far side, the grip toward him
@@ -168,14 +166,14 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
       k.box(2, 7, 0, 6, 1, 4, 15); // the grip
       k.box(9, 11, 4, 6, 2, 3, 14); // the trigger guard
     },
-    256,
+    192,
   );
   // where the right hand closes on each (18t thingContact), and the two ways it is carried: brought out over the table, and
   // inside the coat (not seen)
   const grip = (p, n) => ({ pgripR: { p, n, kind: "pgrip", shape: "grip", wrap: 1.3 } });
   STAGE_ITEMS.keshgun.contacts = grip([4.5, 1, 3.5], [0, 1, 0]);
   STAGE_ITEMS.keshgunflat.contacts = grip([4.5, 3, 5], [0, 0, -1]);
-  CARRY.aim = { at: [4.5, 13.5, 37], yaw: -PI / 2, hands: { R: "pgripR" } };
+  CARRY.aim = { at: [3.8, 15, 39], yaw: -PI / 2, hands: { R: "pgripR" } };
   CARRY.coat = { at: [1.5, 4.5, 36], yaw: -PI / 2, hands: { R: "pgripR" }, hidden: true };
 
   // your hands (13s): a cup brought to your mouth and set down, a card turned over, the top of the deck palmed, his wrist lifted
@@ -306,6 +304,15 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
           .concat(["L", "R"].map(h => `0     ${restHand(id, h, 0)}`))
           .join("\n"),
       ).join("\n"),
+    // sitting down at T: the hands come in above the edge and are laid on the top, never up through it
+    sitDown = (id, T) =>
+      [
+        `${T.toFixed(2)}  ${id} pose sit+guard`,
+        ...["L", "R"].map(h => `${T.toFixed(2)}  ${reach(id, h, [REST[id][h][0], REST[id][h][1], 0.44], 0.4)}`),
+        `${(T + 0.5).toFixed(2)}  ${id} feel ${MOOD[id]} over .8`,
+        `${(T + 0.5).toFixed(2)}  ${id} look at ${MIDDLE} over .6`,
+        ...["L", "R"].map(h => `${(T + 0.5).toFixed(2)}  ${restHand(id, h, 0.4)}`),
+      ].join("\n"),
     AWAY = { ks: "15.5 7.65 0.75", vs: "18.5 8.3 0.3" }; // over Kesh's shoulder to the door; past Vash's, the crates and kegs
   LIFE_CARDS.tbl = { BK, seatAt, REST, MIDDLE, AWAY, reach, restHand, stance, people: () => castAt(AT_B, BK) };
   LIFE_CARDS.looksAway = L => L.t >= 3.2 && L.t <= 5.5; // (backidle's own clock: the script below)
@@ -472,50 +479,53 @@ ${at(10.5, "wait 0.1")}
 `);
   }
 
-  // ---- you follow: Imre at the door, Kesh after, Vash last, who shuts it. `from` is where Imre starts (beside your seat, or
-  // seated at the table when you walked up to it)
+  // ---- you follow: Imre at the door, Kesh after, Vash last, who shuts it, and each to their chair. `from` is where Imre
+  // starts (beside your seat, or seated at the table when you walked up to it)
   const walkTo = (name, from, pose, door) => {
     // Imre is at the door after their walk; all that follows is clocked from then
     const pts = [[from[0], from[1]], ...door.map(q => q.split(" ").map(Number)), [13.5, 7.5]],
       off = Math.max(0, 0.6 + far(pts) / 0.9 + 0.3 - 6.5),
-      t = v => (v + off).toFixed(1);
+      t = v => (v + off).toFixed(1),
+      settle = (id, at) => sitDown(id, +t(at));
     return `
 scene ${name} "The back room"
 ${castAt(AT_C, ["ks", "vs", "hd"])}
 ${cast("im", from[0], from[1], from[2], pose)}
-cast deck = item deck at 16.235 6.81 0.344 face W hidden
 0     im look at you over .4
 0.1   im pose idle
 0.1   im lean straight over .3
 0.3   say im "Bring your cells." for 1.6
 0.6   im walk to ${door.concat("13.5 7.5").join(", ")}
-4.0   ks pose idle
-4.5   ks walk to 11.1 7.5, 12.3 7.4
+4.3   ks walk to 10.86 7.36 speed .9
+4.7   ks walk to 11.1 7.5, 12.3 7.4
 ${t(6.5)}   door 13 7 open
 ${t(6.5)}   sfx hatch vol .7
 ${t(7.0)}   im walk to 14.6 7.5
 ${t(8.4)}   say im "Watch your step. Kegs." for 2
 ${t(9.0)}   gate follow
-${t(9.1)}   im walk to 16 6.3, 16.3 6.36
-${t(9.1)}   ks walk to 13.5 7.45, 14.6 7.5, 16.06 6.7
-${t(12.0)}  im face S over .5
-${t(12.3)}  im pose cross
-${t(10.6)}  vs walk to 10.1 7.4, 10.8 7.6, 12.6 7.4, 13.5 7.45, 14.6 7.5
-${t(13.8)}  ks face E over .5
-${t(14.1)}  ks pose sit+table
-${t(14.4)}  say ks "Sit. That one." for 2
-${t(14.4)}  ks look at you over .4
-${t(16.2)}  vs face W over .8
+${t(9.1)}   im walk to 15.4 6.2, 16.04 6.35 speed .9
+${t(11.6)}  im walk to 16.3 6.35 speed .8
+${t(9.1)}   ks walk to 13.5 7.45, 14.6 7.5, 15.7 7.02, 15.95 6.94 speed .9
+${t(11.95)}  im face S over .35
+${settle("im", 11.9)}
+${t(10.6)}  vs walk to 10.15 7.62, 10.8 7.66, 12.6 7.4, 13.5 7.45, 14.6 7.5 speed .9
+${t(13.3)}  ks walk to 15.95 6.7 speed .8
+${t(13.65)}  ks face E over .35
+${settle("ks", 13.62)}
+${t(15.0)}  say ks "Sit. That one." for 2
+${t(15.0)}  ks look at you over .4
+${t(16.2)}  vs face W over .6
+${t(16.4)}  ks look at ${MIDDLE} over .5
 ${t(16.6)}  gate in
 ${t(16.7)}  door 13 7 shut
 ${t(16.7)}  sfx hatch vol .8
 ${t(16.8)}  vs look at you over .3
-${t(17.6)}  vs walk to 14.75 7.0
-${t(20.6)}  vs face E over .4
-${t(21.0)}  vs pose cross
-${t(21.4)}  deck show
-${t(21.6)}  sfx knock vol .5
-${t(22.0)}  wait 0.1
+${t(17.3)}  vs walk to 15.6 7.3, 16.04 7.05 speed .9
+${t(19.3)}  vs walk to 16.3 7.05 speed .8
+${t(19.62)}  vs face N over .3
+${settle("vs", 19.66)}
+${t(21.0)}  sfx knock vol .5
+${t(21.4)}  wait 0.1
 `;
   };
   for (const seat in IMRE)
@@ -556,97 +566,106 @@ ${stance()}
 12    wait 0.1
 `);
 
-  // ---- the hand itself (turned onto the back table from where it was written, at (10.6, 7.1) with Kesh south)
-  const rot = src =>
-    src
-      .replace(/\b(10\.\d+) (7\.\d+)\b/g, (_, x, y) => rotXY(+x, +y).join(" "))
-      .replace(/\bface ([NSEW])\b/g, (_, d) => "face " + { N: "E", S: "W", E: "S", W: "N" }[d]);
-  const who = `${cast("ks", 10.6, 7.34, "N", "sit+table")}
-${cast("vs", 10.9, 8.65, "N", "cross")}
-${cast("im", 10.26, 7.1, "E", "cross")}`;
-  const AT = {
-      mine: "10.56 7.015 0.344", // your card
-      pot: "10.69 7.078 0.344", // your stake, out at the side
-      yours: "10.69 7.047 0.344", // your row, nearest you
-      his4: "10.69 7.093 0.344", // his rows behind it
-      his: "10.575 7.1 0.344", // his card
-      under: "10.481 7.18 0.344", // the card under his wrist
-      deck: "10.71 7.165 0.344",
-      top: "10.71 7.165 0.36", // on the deck
-      handL: "10.508 7.168 0.346", // his left palm at rest, over that card
-      handR: "10.69 7.21 0.346", // his right, by the deck
-    },
-    item = (id, name, at, face = "S", hidden = false) =>
-      `cast ${id} = item ${name} at ${AT[at] || at} face ${face}${hidden ? " hidden" : ""}`;
-  const addHand = (name, title, body) =>
-    addLifeScene(
-      rot(`
+  // ---- what stops the game
+  // Vash up from the chair and out from between it and the table (from stance)
+  const vashUp = T => [`${T}  vs release both over .3`, `${(T + 0.1).toFixed(2)}  vs walk to 16.05 7.1 speed .8`].join("\n");
+  const scene = (name, title, body) =>
+    addLifeScene(`
 scene ${name} "${title}"
+${castAt(AT_B, BK)}
+${stance()}
 ${body}
-`),
-    );
+`);
 
-  // the gun. He brings it up over the table and waits for you; when the man is in the door (gate man) he lets it down
-  addHand(
+  // the gun: out of their coat and over the table at you, Imre back with their hands up, Vash on their feet; they wait for you, and
+  // when the man is in the door (gate man) he lets it down and puts it away
+  scene(
     "bcgun",
     "Kesh's gun",
-    `${who}
-${item("deck", "deck", "deck")}
-${item("kg", "keshgun", "10.61 7.08 0.455", "W", true)}
+    `cast pg = item keshgun at 16.1 6.7 0.45 face E hidden
 0     ks feel angry 1 over .2
 0     ks look at you over .2
 0     ks lean back .4 over .3
-0.2   kg show
-0.2   ks touch R 10.615 7.14 0.48 grip over .5
+0.05  ks hold pg coat over .3
+0.35  pg show
+0.35  ks hold pg aim over .55
 0.3   sfx knock vol .8
 0.4   sfx knock vol .5
 0.5   say ks "Hands where I see them." for 2
-0.4   im walk to 10.0 7.1 back speed .5
-0.6   vs walk to 10.95 8.8 back speed .5
-0.6   vs look at you over .3
-0.8   im feel afraid .7 over .4
+0.3   im feel afraid .8 over .4
+0.3   im release both over .3
+0.4   im lean back .9 over .45
+0.45  im pose sit+hands
+0.5   im look at you over .3
+${vashUp(0.35)}
+1.2   vs face E over .4
+1.2   vs look at you over .3
 1.4   gate answer
 1.5   wait 0.1
 1.7   gate man
-1.8   ks look at 10.6 5.4 0.7 over .6
+1.8   ks look at 18.0 6.7 0.7 over .6
 5.6   say ks "...Yours. You should have said." for 2.8
-6.0   kg slide to 10.66 7.16 0.344 over .7
-6.0   ks touch R 10.665 7.21 0.36 grip over .7
-6.9   ks release both over .5
-6.4   ks pose sit+rest
-6.5   ks lean straight over .5
-6.6   kg hide
-6.6   ks look away over .6
+6.0   ks hold pg coat over .7
+6.4   ks look away over .6
 6.6   ks feel calm .7 over .8
+6.7   pg hide
+6.75  ${restHand("ks", "R", 0.55)}
+6.9   ks lean straight over .5
 6.8   vs look free over .5
-7.0   im feel calm .6 over .8
-8.6   wait 0.1
-`,
+7.0   im feel pleased .6 over .8
+7.0   im lean straight over .6
+7.6   vs walk to 16.3 7.05 speed .8
+${sitDown("im", 7.0)}
+7.5   ks look at ${MIDDLE} over .5
+7.95  vs face N over .3
+${sitDown("vs", 7.92)}
+9.5   wait 0.1`,
   );
 
   // you got up: Vash looks at Kesh, Kesh nods, and the door opens. And the same when the hands are over
   const door = (name, title, line, who2) =>
-    addLifeScene(`
-scene ${name} "${title}"
-${castAt(AT_B, ["ks", "im", "vs"])}
-cast deck = item deck at 16.235 6.81 0.344 face W
-0     ks feel calm .7
-0.1   vs look at ks over .4
+    scene(
+      name,
+      title,
+      `0.1   vs look at ks over .4
 0.9   ks react nod
 0.9   ks look at you over .4
 1.4   say ${who2} "${line}" for 2.6
-1.8   vs pose idle
-2.2   vs walk to 14.7 7.55
+${vashUp(1.6)}
+2.6   vs walk to 14.7 7.55
 4.8   door 13 7 open
 4.8   sfx hatch vol .8
 5.2   vs face E over .4
 6.6   vs walk to 14.75 7.0
 9.6   vs face E over .4
 10.0  vs pose cross
-10.6  wait 0.1
-`);
+10.6  wait 0.1`,
+    );
   door("bcout", "Up you get", "Door's there.", "ks");
   door("bcend", "Game's over", "Ha. Come back when you're rich.", "im");
+
+  // Vash in front of the door with his arms crossed (the toll: content/quests/bar-cards.js); then aside, and opens it
+  scene(
+    "bcdoor",
+    "Vash at the door",
+    `0.1   vs look at ks over .4
+0.7   ks react nod
+0.9   ks look at you over .4
+${vashUp(0.9)}
+1.9   vs walk to 14.45 7.5
+3.3   vs face E over .4
+3.4   vs look at you over .3
+3.6   vs pose cross
+4.2   gate toll
+4.3   vs pose idle
+4.5   vs walk to 14.6 6.6
+5.6   vs face W over .4
+5.8   door 13 7 open
+5.8   sfx hatch vol .8
+6.2   vs face S over .5
+6.7   vs look at you over .4
+7.0   wait 0.1`,
+  );
 
   // ---- who is where
   // held: they never stop short because you are in their way (you sit where they are coming to)
@@ -658,6 +677,6 @@ cast deck = item deck at 16.235 6.81 0.344 face W
     ...Object.keys(KEEPAT).flatMap(s => [story("cup_" + s), story("pour_" + s), story("cupat_" + s)]),
     ...Object.keys(IMRE).flatMap(s => [story("imre_" + s), story("walk_" + s)]),
     story("walk_table"),
-    ...["bcgun", "bcout", "bcend"].map(story),
+    ...["bcgun", "bcout", "bcend", "bcdoor"].map(story),
   ]);
 })();
