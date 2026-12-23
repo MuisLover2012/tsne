@@ -1,155 +1,287 @@
-// ===== shaders. Everything in the world is a box; one box is one instance, its 36 corners are made on the card =====
-const MAX_LIT = 6; // the most lamps that light one room's boxes
-const BOX_VS = `
-layout(location=0) in vec3 aMin; layout(location=1) in vec3 aMax; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMat;
-uniform mat4 uView, uModel;
-const vec2 Q[6] = vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
+// ===== shaders. Everything in the world is a box; one box is one instance. Only the three faces that look at you are made =====
+const MAX_LAMPS = 96, // in a place
+  CELL_LAMPS = 8; // the most lamps that light one spot
+// a lamp as the card reads it: at + reach, colour + fill, (shadow map, room, map of moving things, is a spot), direction, its lens
+const LAMPS_GLSL = `
+struct Lamp { vec4 pos, col, info, dir; mat4 mat; };
+layout(std140) uniform Lamps { Lamp L[${MAX_LAMPS}]; };
 `;
+const BOX_VS =
+  `
+layout(location=0) in vec3 aMin; layout(location=1) in vec3 aMax; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMat; layout(location=4) in vec4 aTurn;
+uniform mat4 uView, uModel; uniform vec3 uFrom; uniform float uThin; // uFrom: the eye (or lamp) as this thing sees it; uThin: a pixel's size at 1 m
+const vec2 Q[6] = vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
+vec3 turn(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+` + LAMPS_GLSL;
+// one corner: c 0..1 in the box, w its place in the world, n the way the face looks, tu and tv the ways the paint runs
 const BOX_CORNER = `
-  int f = gl_VertexID / 6, ax = f >> 1; bool hi = (f & 1) == 1;
-  vec2 q = Q[gl_VertexID % 6]; if (hi) q = q.yx;
-  vec3 d = aMax - aMin, c, n = vec3(0), tu = vec3(0), tv = vec3(0);
-  float s = hi ? 1. : 0.;
-  if (ax == 0) { c = vec3(s, q.x, q.y); n.x = 1.; tu.z = 1.; tv.y = 1.; q = q.yx; }
-  else if (ax == 1) { c = vec3(q.y, s, q.x); n.y = 1.; tu.x = 1.; tv.z = 1.; q = q.yx; }
+  int ax = gl_VertexID / 6, bits = int(aMat.x * 255. + .5);
+  vec2 q = Q[gl_VertexID % 6];
+  vec4 qt = normalize(aTurn);
+  vec3 mid = (aMin + aMax) * .5, d = aMax - aMin, c, n = vec3(0), tu = vec3(0), tv = vec3(0);
+  vec3 e = turn(vec4(-qt.xyz, qt.w), uFrom - mid);
+  vec3 dd = max(d, vec3(length(e) * uThin)); // (never thinner than a pixel, so thin things do not flicker)
+  bool gone = abs(e[ax]) <= dd[ax] * .5;
+  float s = e[ax] > 0. ? 1. : 0.;
+  if (ax == 0) { c = vec3(s, q.y, q.x); n.x = 1.; tu.z = 1.; tv.y = 1.; }
+  else if (ax == 1) { c = vec3(q.x, s, q.y); n.y = 1.; tu.x = 1.; tv.z = 1.; }
   else { c = vec3(q.x, q.y, s); n.z = 1.; tu.x = 1.; tv.y = 1.; }
-  n *= hi ? 1. : -1.;
-  vec4 w = uModel * vec4(aMin + d * c, 1.);
+  n *= s * 2. - 1.;
+  vec4 w = uModel * vec4(mid + turn(qt, dd * (c - .5)), 1.);
 `;
 const SHADOW_VS =
-  BOX_VS + `void main() {` + BOX_CORNER + `gl_Position = uView * w; if (aMat.y > .5) gl_Position = vec4(2.,2.,2.,1.); }`; // (what glows casts no shadow)
+  BOX_VS + `void main() {` + BOX_CORNER + `gl_Position = uView * w; if (gone || bits >= 128) gl_Position = vec4(2.,2.,2.,1.); }`;
 const SHADOW_FS = `void main() {}`;
 const SCENE_VS =
   BOX_VS +
   `
-out vec3 vW, vN, vTu, vTv; out vec2 vQ; flat out vec2 vS; flat out vec4 vCol, vMat;
+out vec3 vW, vN, vTu, vTv; out vec2 vQ; flat out vec2 vS; flat out vec4 vCol, vMat; flat out float vOn, vRim;
 void main() {` +
   BOX_CORNER +
   `
-  vW = w.xyz; mat3 m = mat3(uModel); vN = m * n; vTu = m * tu; vTv = m * tv;
-  vS = vec2(dot(d, tu), dot(d, tv)); vQ = q * vS; vCol = aCol; vMat = aMat;
-  gl_Position = uView * w;
+  vW = w.xyz; mat3 m = mat3(uModel); vN = m * turn(qt, n); vTu = m * turn(qt, tu); vTv = m * turn(qt, tv);
+  vS = vec2(dot(d, tu), dot(d, tv)); vQ = q * vS; vCol = aCol; vMat = vec4(float(bits & 15), aMat.yzw); vRim = float((bits >> 4) & 7) / 7.;
+  int g = int(aMat.y * 255. + .5); vOn = g > 0 && g < 255 ? L[g - 1].info.w : 1.; // (a lamp's own face is as bright as the lamp is on)
+  gl_Position = gone ? vec4(2., 2., 2., 1.) : uView * w;
 }`;
-// the light of the lamps on a point, shared by the surfaces and the haze
-const LIGHT_GLSL = `
-uniform vec4 uLPos[${MAX_LIT}]; uniform vec4 uLCol[${MAX_LIT}]; uniform mat4 uLMat[${MAX_LIT}]; uniform vec4 uLInfo[${MAX_LIT}]; uniform int uLN;
-uniform highp sampler2DArrayShadow uShadow;
-// how much of lamp i reaches p: 0 in shadow or outside its cone
-float lampSees(int i, vec3 p) {
-  vec4 s = uLMat[i] * vec4(p, 1.);
-  if (s.w <= 0.) return 0.;
-  vec3 q = s.xyz / s.w; float r = length(q.xy);
-  if (r >= 1.) return 0.;
-  q = q * .5 + .5;
-  return texture(uShadow, vec4(q.xy, uLInfo[i].x, q.z - .0004)) * smoothstep(1., .72, r);
+// the light of the lamps on a point, shared by the surfaces, the haze and the dust
+const LIGHT_GLSL =
+  LAMPS_GLSL +
+  `
+uniform highp sampler2DArrayShadow uStill, uMoving;
+// how much of lamp i reaches p: 0 in shadow. r: how far from the middle of the lamp's view (1 is its edge)
+float lampSees(int i, vec3 p, float bias, out float r) {
+  r = 2.;
+  if (L[i].info.x < 0.) return 1.;
+  vec4 s = L[i].mat * vec4(p, 1.);
+  if (s.w <= 0.) return 1.;
+  vec3 q = s.xyz / s.w; vec2 a = abs(q.xy); r = max(a.x, a.y);
+  if (r >= 1.) return 1.;
+  q = q * .5 + .5; q.z -= bias;
+  float k = texture(uStill, vec4(q.xy, L[i].info.x, q.z));
+  if (L[i].info.z >= 0. && k > 0.) k *= texture(uMoving, vec4(q.xy, L[i].info.z, q.z));
+  return k;
 }
-float lampFade(int i, float d) { float k = clamp(1. - d / uLPos[i].w, 0., 1.); return k * k / (1. + d * d * .55); }
+float lampFade(int i, float d) { float k = clamp(1. - d / L[i].pos.w, 0., 1.); return k * k / (1. + d * d * .55); }
+// lamp i seen from the way l (from the lamp to the point): a panel shines most straight ahead and nothing sideways, a spot has an edge
+float lampAim(int i, vec3 l) {
+  float c = dot(l, L[i].dir.xyz);
+  return L[i].dir.w > 0. ? smoothstep(L[i].dir.w, mix(L[i].dir.w, 1., .35), c) : smoothstep(-.12, .75, c);
+}
 `;
-const SCENE_FS =
-  `
-in vec3 vW, vN, vTu, vTv; in vec2 vQ; flat in vec2 vS; flat in vec4 vCol, vMat;
-uniform vec3 uEye, uAmb; uniform float uTime;
-out vec4 o;
-` +
-  LIGHT_GLSL +
-  `
+const NOISE_GLSL = `
 float h2(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
-const float T = .025; // one painted pixel: 2.5 cm
-void main() {
-  vec3 N = normalize(vN), base = vCol.rgb * vCol.rgb;
-  float kind = floor(vMat.x * 255. + .5), glow = vMat.y, seed = vMat.z * 255., wear = vMat.w;
-  float foot = max(length(fwidth(vQ)), 1e-5), near = clamp(1.6 - foot / T * .8, 0., 1.);
-  // work out the light once per painted pixel, so shadows have the same grain as the paint
-  vec2 tq = (floor(vQ / T) + .5) * T, dq = (tq - vQ) * step(foot, T);
-  vec3 W = vW + vTu * dq.x + vTv * dq.y;
-  if (glow > .5) { o = vec4(base * (1. + vMat.w * 24.), 1.); return; }
-  vec2 g = floor(vQ / T) + seed * 17.;
-  float grain = (h2(g) - .5) * near, big = noise(tq * 2.3 + seed) - .5, mid = noise(tq * 9. + seed * 3.) - .5;
-  vec2 e2 = min(tq, vS - tq); float edge = min(e2.x, e2.y), big2 = step(.12, min(vS.x, vS.y));
-  float line = clamp(T / foot, 0., 1.); // (a line thinner than a pixel fades instead of flickering)
-  float rough = .62, metal = .35;
-  vec3 c = base;
-  if (kind < .5) { // painted steel: mottled, its rims rubbed bare
-    c *= 1. + grain * .13 + big * .5 * wear + mid * .22 * wear;
-    float rim = step(edge, T) * big2 * line;
-    c = mix(c, vec3(.42, .30, .19) , rim * (.34 + .5 * wear) * (.55 + mid));
-    float sc = step(.83, noise(vec2(tq.x * 3. + seed, tq.y * 60.))) * near * wear;
-    c += sc * .035; c *= 1. - .45 * smoothstep(.35, 0., tq.y) * step(.5, abs(N.x) + abs(N.z)) * wear * (.6 + mid);
-  } else if (kind < 1.5) { // deck plate: raised studs, walked smooth in the middle
-    vec2 p = mod(floor(tq / T), 6.); float stud = step(p.x, 1.) * step(1., p.y) * step(p.y, 3.) + step(3., p.x) * step(p.x, 4.) * step(4., p.y);
-    c *= 1. + grain * .16 + big * .7 * wear; c += stud * .02 * near; c = mix(c, vec3(.30, .22, .15), step(edge, T) * line * .4);
-    rough = .42 + big * .3; metal = .6;
-  } else if (kind < 2.5) { // cloth: woven, no shine
-    float weave = mod(g.x + g.y, 2.) - .5; c *= 1. + weave * .14 * near + big * .5 + grain * .2; rough = 1.; metal = 0.;
-  } else if (kind < 3.5) { // rubber and plastic
-    c *= 1. + grain * .08 + big * .25; rough = .75; metal = .08;
-  } else { // hazard paint
-    float st = step(.5, fract((tq.x + tq.y) * 5.)); c = mix(vec3(.02, .02, .03), base, st) * (1. + grain * .2);
-    c = mix(c, vec3(.06), step(.62, noise(tq * 14. + seed)) * wear);
-  }
-  vec3 V = normalize(uEye - W), col = c * uAmb * (.72 + .28 * N.y) ;
-  for (int i = 0; i < uLN; i++) {
-    vec3 L = uLPos[i].xyz - W; float d = length(L); L /= d;
-    float f = lampFade(i, d); if (f <= 0.) continue;
-    float nl = max(dot(N, L), 0.), s = nl > 0. ? lampSees(i, W + N * .02) : 0.;
-    vec3 hv = normalize(L + V); float sh = mix(110., 5., rough), sp = pow(max(dot(N, hv), 0.), sh) * (sh + 8.) * .025 * metal;
-    col += uLCol[i].rgb * f * (c * (nl * s + uLCol[i].w * uLInfo[i].y * (.65 + .35 * nl)) + sp * nl * s * mix(vec3(.6), c * 5., .5));
-  }
-  o = vec4(col, 1.);
-}`;
-const FULL_VS = `out vec2 vUv; void main() { vUv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(vUv * 2. - 1., 0., 1.); }`;
-// half size: dark in corners where things meet (a), and the lamps' light on the dusty air (rgb)
-const AIR_FS =
+`;
+const SCENE_FS =
   `
-in vec2 vUv; uniform sampler2D uDepth; uniform mat4 uInv; uniform vec3 uEye, uFwd; uniform float uHaze, uPix; uniform vec2 uSize;
+in vec3 vW, vN, vTu, vTv; in vec2 vQ; flat in vec2 vS; flat in vec4 vCol, vMat; flat in float vOn, vRim;
+uniform vec3 uEye, uAmb; uniform float uTime; uniform ivec4 uGrid; uniform vec4 uCells; uniform int uRoom; uniform bool uSoft;
+uniform highp usampler2D uNear; // for every cell of every room: the lamps that light it, strongest first
 out vec4 o;
 ` +
   LIGHT_GLSL +
+  NOISE_GLSL +
   `
-vec3 spot(vec2 uv) { float z = texture(uDepth, uv).r; vec4 p = uInv * vec4(vec3(uv, z) * 2. - 1., 1.); return p.xyz / p.w; }
+uniform float uT; // one painted pixel: 2.5 cm, finer on what you hold before your eyes
+#define T uT
+// the made-up script on a w x h grid of dots: letters of joined strokes hanging on a line
+float script(vec2 p, float seed) {
+  vec2 cell = vec2(5., 8.), i = floor(p / cell), f = floor(p - i * cell); float id = h2(i + seed * 7.3);
+  if (id < .16 || f.y < 1. || f.y > 6.) return 0.;
+  float b = h2(i * 3.1 + seed), k = h2(i * 5.7 + seed + 9.);
+  float on = step(abs(f.y - 2.), .1) * step(f.x, 3. + step(.3, b)); // the line
+  on += step(abs(f.x - floor(b * 3.)), .1) * step(2., f.y) * step(f.y, 3. + floor(id * 4.)); // a stem up
+  on += step(abs(f.x - 1. - floor(k * 3.)), .1) * step(f.y, 2. + floor(k * 3.));
+  on += step(abs(f.y - 4. - floor(b * 2.)), .1) * step(1., f.x) * step(f.x, 1. + floor(k * 4.)); // a bar
+  return min(on, 1.);
+}
 void main() {
-  vec3 P = spot(vUv), px = spot(vUv + vec2(1./uSize.x, 0)), py = spot(vUv + vec2(0, 1./uSize.y));
+  vec3 N = normalize(vN), base = vCol.rgb * vCol.rgb;
+  float kind = vMat.x, seed = vMat.z * 255., wear = vMat.w, wet = 0.;
+  vec2 ft = max(fwidth(vQ), vec2(1e-5)); float foot = max(ft.x, ft.y), near = clamp(1.6 - foot / T * .8, 0., 1.);
+  // work out the light once per painted pixel, so shadows have the same grain as the paint
+  vec2 tq = (floor(vQ / T) + .5) * T, dq = (min(tq, vS) - vQ) * step(foot, T);
+  vec3 W = vW + vTu * dq.x + vTv * dq.y, V = normalize(uEye - W);
+  vec2 g = floor(vQ / T) + seed * 17., e2 = min(vQ, vS - vQ);
+  bool writes = kind > 5.5 && kind < 7.5;
+  if (vMat.y > 0. && !writes) { // what glows: a white heart, its edge in the lamp's colour
+    float in1 = smoothstep(0., max(min(vS.x, vS.y) * .3, .02), min(e2.x, e2.y)), b = vMat.w * vOn;
+    vec3 c = mix(base, vec3(1.0, 1.02, 1.05) * dot(base, vec3(.35, .5, .15)) * 1.15, in1 * smoothstep(.15, .6, vMat.w));
+    o = vec4(c * (.22 + b * (2.2 + 3.6 * in1)) * mix(.12, 1., clamp(vOn * 1.5, 0., 1.)), 0.); return;
+  }
+  float grain = (h2(g) - .5) * near, big = noise(tq * 2.3 + seed) - .5, mid = noise(tq * 9. + seed * 3.) - .5;
+  float rough = .62, metal = .35, alpha = 1.; vec3 c = base, add = vec3(0), NR = N; float rim = 0.;
+  // the edge of a plate, rubbed bare: a line of one painted pixel, and never thinner than one on the screen
+  if (vRim > 0. && vMat.y == 0.) {
+    vec2 wide = max(vec2(T), ft), on = step(e2, wide) * step(.1, vS.yx) * smoothstep(3., 9., vS / ft);
+    vec2 side = sign(vQ - vS * .5); rim = max(on.x, on.y);
+    NR = normalize(N + (on.y > .5 ? vTv * side.y : vTu * side.x) * .75 * rim);
+    rim *= vRim * (.82 + .5 * mid + grain * .5) * smoothstep(-.1, .55, .62 + noise(tq * 3.1 + seed + 5.) - .7 + wear * .5);
+  }
+  if (kind < .5) { // painted steel: mottled, its rims rubbed bare
+    c *= 1. + grain * .16 + big * .8 * wear + mid * .34 * wear;
+    float sc = step(.86, noise(vec2(tq.x * 3. + seed, tq.y * 60.))) * near * wear;
+    c += sc * .02 * (base + .3); c *= 1. - .5 * smoothstep(.3, 0., tq.y) * step(.5, abs(N.x) + abs(N.z)) * wear * (.6 + mid);
+    c = mix(c, c * vec3(1., .72, .5), smoothstep(.2, .42, noise(tq * vec2(6., 1.4) + seed * 2.) - .4) * wear * .5); // rust that ran down
+  } else if (kind < 1.5) { // deck plate: raised studs, walked smooth in the middle
+    vec2 p = mod(floor(tq / T), 6.); float stud = step(p.x, 1.) * step(1., p.y) * step(p.y, 3.) + step(3., p.x) * step(p.x, 4.) * step(4., p.y);
+    c *= 1. + grain * .2 + big * .9 * wear + mid * .25; c += c * (stud - .35) * .22 * near;
+    rough = .4 + big * .3; metal = .6; wet = .12 + max(0., big) * .5;
+  } else if (kind < 2.5) { // cloth: woven, no shine
+    float weave = mod(floor(vQ.x / T) + floor(vQ.y / T), 2.) - .5; c *= 1. + weave * .16 * near + big * .5 + mid * .3 + grain * .2; rough = 1.; metal = 0.;
+  } else if (kind < 3.5) { // rubber and plastic
+    c *= 1. + grain * .08 + big * .25; rough = .6; metal = .12;
+  } else if (kind < 4.5) { // hazard paint
+    float st = step(.5, fract((tq.x + tq.y) * 5.)); c = mix(vec3(.012, .012, .02), base, st) * (1. + grain * .2);
+    c = mix(c, vec3(.03), step(.62, noise(tq * 14. + seed)) * wear);
+  } else if (kind < 5.5) { // a pane: mostly what is behind it, a sheen, dirt at its edges
+    float f = pow(1. - abs(dot(N, V)), 4.), dirt = smoothstep(.07, 0., min(e2.x, e2.y)) * .35 + max(0., big) * .16 * wear;
+    c = base * .5; alpha = clamp(.1 + dirt + f * .5, 0., .85); rough = .08; metal = 1.;
+    add = vec3(.02, .03, .05) * (f * 2. + .12) + vec3(.03, .04, .06) * smoothstep(.02, 0., abs(fract((vQ.x + vQ.y * .6) * .55 + dot(V, vTu) * .5) - .5) - .05);
+  } else if (kind < 7.5) { // a screen, or a sign: writing that shines on dark glass
+    bool sign = kind > 6.5; float t = sign ? max(.02, floor(min(vS.x, vS.y) / 9. / .01) * .01) : .0125;
+    vec2 p = vS.x >= vS.y || !sign ? vQ : vec2(vS.y - vQ.y, vQ.x), sz = vS.x >= vS.y || !sign ? vS : vS.yx;
+    p -= sign ? vec2(t * 2., (sz.y - 8. * t) * .5) : vec2(t * 2., t);
+    if (dot(vTu, cross(vTv, vN)) * (sz.x == vS.x ? 1. : -1.) < 0.) p.x = sz.x - t * 4. - p.x; // (read from the left, whichever side it is on)
+    vec2 cp = floor(p / t); float w = 0.;
+    if (p.x > 0. && p.y > 0. && p.x < sz.x - t * 4. && p.y < (sign ? 8. * t : sz.y - t * 2.)) w = script(cp, seed) * (sign ? 1. : step(cp.x / 5., 4. + 14. * h2(vec2(floor(cp.y / 8.), seed))));
+    w = mix(w, .045, clamp(foot / t * .8 - .8, 0., 1.) * step(.001, w + .3 * step(t, min(e2.x, e2.y)))); // (too far to read: an even shine)
+    float b = vMat.y > 0. ? vMat.w * vOn : 0.;
+    add = base * w * b * 3.4 + base * b * (sign ? .03 : .07) * (.8 + .2 * step(1., mod(cp.y, 2.)));
+    c = sign ? mix(vec3(.012, .013, .02), base * .5, w * .7) : vec3(.006, .008, .014); rough = .12; metal = .9;
+    float f = pow(1. - abs(dot(N, V)), 3.); add += vec3(.012, .016, .028) * (f * 3. + .25 * smoothstep(.1, -.1, abs(vQ.x / vS.x + vQ.y / vS.y - .8) - .08));
+  } else { c *= 1. + grain * .07 + mid * .1; rough = .8; metal = .05; } // skin
+  c = mix(c, kind > .5 ? vec3(.40, .27, .15) : vec3(.72, .46, .21), rim); rough = mix(rough, .5, rim);
+  if (vCol.a > 0. && N.y > .5) { // water: dark, smooth, in puddles that follow the low spots
+    float p = smoothstep(.5 - vCol.a * .5, .62 - vCol.a * .5, noise(W.xz * 1.7 + 3.) * .7 + noise(W.xz * 6.) * .3); wet = mix(wet, 1., p); c *= 1. - .55 * p; rough = mix(rough, .06, p); metal = mix(metal, 1., p);
+  }
+  vec3 col = c * uAmb * vec3(1., 1.2, 1.75) * (.62 + .38 * N.y) * (1. + rim * .6);
+  vec2 cell = clamp(floor((W.xz - uCells.xy) * uCells.zw), vec2(0), vec2(uGrid.yz) - 1.);
+  int at = uGrid.x + (int(cell.y) * uGrid.y + int(cell.x)) * 2; 
+  for (int j = 0; j < ${CELL_LAMPS}; j++) {
+    int i = int(texelFetch(uNear, ivec2((at + (j >> 2)) & 255, (at + (j >> 2)) >> 8), 0)[j & 3]);
+    if (i == 255) break;
+    vec3 to = L[i].pos.xyz - W; float d = length(to); to /= d;
+    float f = lampFade(i, d); if (f * L[i].col.a <= 0.) continue;
+    bool own = int(L[i].info.y) == uRoom; float nl = max(dot(NR, to), 0.), s = 0., r;
+    if (nl > 0. && (own || L[i].info.x >= 0.)) {
+      s = lampAim(i, -to);
+      // (asked at four points round this one: a lamp is not a dot, so its shadows have soft edges)
+      if (s > 0.) {
+        vec3 p = W + N * .02, a = (vTu + vTv * .4) * .022, b = (vTv - vTu * .4) * .022; float r1;
+        float k = lampSees(i, p + a, .0004, r);
+        s *= uSoft ? (k + lampSees(i, p - a, .0004, r1) + lampSees(i, p + b, .0004, r1) + lampSees(i, p - b, .0004, r1)) * .25 : k;
+        if (!own) s *= smoothstep(1., .85, r);
+      }
+    }
+    vec3 hv = normalize(to + V); float sh = mix(140., 5., rough), sp = pow(max(dot(N, hv), 0.), sh) * (sh + 8.) * .02 * metal;
+    float round_ = 0.;
+    if (own) { // what comes back off the walls: from the lamp's side, and up from the pool it makes
+      vec3 up = L[i].pos.xyz + L[i].dir.xyz * 1.9 - W; float ud = length(up);
+      round_ = L[i].col.a * f * (.35 + .65 * max(dot(N, to), 0.)) + L[i].col.a * .5 * lampFade(i, ud + .8) * max(dot(N, up / ud) * .7 + .3, 0.);
+    }
+    col += L[i].col.rgb * (c * (nl * s * f + round_) + sp * nl * s * f * mix(vec3(.6), c * 5., .5) * (1. - rim));
+  }
+  o = vec4(col * (kind > 4.5 && kind < 5.5 ? alpha : 1.) + add, kind > 4.5 && kind < 5.5 ? alpha : wet * step(.9, N.y));
+}`;
+// dust in the light: specks that drift round you and shine where a lamp reaches them
+const DUST_VS =
+  `
+uniform mat4 uView; uniform vec3 uEye; uniform float uTime, uDust; uniform int uAir[4]; uniform vec4 uAirK; out vec3 vC;
+` +
+  LIGHT_GLSL +
+  `
+float h1(float n) { return fract(sin(n * 91.345) * 47453.545); }
+void main() {
+  float n = float(gl_VertexID); vec3 q = vec3(h1(n + .1), h1(n + .4), h1(n + .7)), v = vec3(h1(n + .2), h1(n + .5), h1(n + .8)) - .5;
+  q += (v * vec3(.05, .03, .05) - vec3(0, .008, 0)) * uTime + sin(uTime * (.3 + v) + n) * .012;
+  vec3 b = vec3(6., 2.6, 6.), p = uEye + (fract(q - uEye / b) - .5) * b; vC = vec3(0);
+  for (int k = 0; k < 4; k++) { int i = uAir[k]; if (i < 0) break;
+    vec3 l = p - L[i].pos.xyz; float d = length(l), r, f = lampFade(i, d); if (f < .004) continue; f *= lampAim(i, l / d) * uAirK[k]; vC += L[i].col.rgb * f * lampSees(i, p, .0004, r); }
+  vec4 s = uView * vec4(p, 1.); vC = min(vC * uDust, vec3(.16)) * smoothstep(.25, .8, s.w) * smoothstep(3.2, 2., s.w);
+  gl_Position = dot(vC, vec3(1)) < .004 ? vec4(2., 2., 2., 1.) : s; gl_PointSize = 1.;
+}`;
+const DUST_FS = `in vec3 vC; out vec4 o; void main() { o = vec4(vC, 0.); }`;
+const FULL_VS = `out vec2 vUv; void main() { vUv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(vUv * 2. - 1., 0., 1.); }`;
+// half size: dark in corners where things meet (a); the lamps' light on the dusty air, and what a wet or worn floor mirrors (rgb)
+const AIR_FS =
+  `
+in vec2 vUv; uniform sampler2D uDepth, uMain; uniform mat4 uView; uniform vec3 uEye, uFwd, uAcross, uUpward; uniform float uHaze, uPix; uniform vec2 uSize, uLens;
+uniform ivec3 uSteps; uniform int uAir[4]; uniform vec4 uAirK; uniform float uTime; // uSteps: samples for corners, air, mirror
+out vec4 o;
+` +
+  LIGHT_GLSL +
+  NOISE_GLSL +
+  `
+float deep(float z) { return uLens.y / (z * 2. - 1. + uLens.x); } // metres straight ahead, from what the depth picture holds
+vec3 ray(vec2 uv) { vec2 n = uv * 2. - 1.; return uFwd + uAcross * n.x + uUpward * n.y; }
+vec3 spot(vec2 uv) { return ray(uv) * deep(texture(uDepth, uv).r); } // seen from the eye
+void main() {
+  float z = texture(uDepth, vUv).r;
+  if (z < .05) { o = vec4(0., 0., 0., 1.); return; } // (your own hands)
+  vec3 P = ray(vUv) * deep(z), px = spot(vUv + vec2(1./uSize.x, 0)), py = spot(vUv + vec2(0, 1./uSize.y));
   vec3 mx = spot(vUv - vec2(1./uSize.x, 0)), my = spot(vUv - vec2(0, 1./uSize.y));
   vec3 a = length(px - P) < length(P - mx) ? px - P : P - mx, b = length(py - P) < length(P - my) ? py - P : P - my;
-  vec3 N = normalize(cross(a, b)); float dist = length(P - uEye);
+  vec3 N = normalize(cross(a, b)); float dist = length(P); vec3 dir = P / dist;
   float r0 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-  float occ = 0., R = .32;
-  for (int i = 0; i < 10; i++) {
-    float t = (float(i) + r0) / 10., an = (float(i) + r0) * 2.39996;
-    vec2 uv = vUv + vec2(cos(an) * uSize.y / uSize.x, sin(an)) * t * R * uPix / max(dot(P - uEye, uFwd), .2);
+  float occ = 0., R = .4, n = float(uSteps.x);
+  for (int i = 0; i < uSteps.x; i++) {
+    float t = (float(i) + r0) / n, an = (float(i) + r0) * 2.39996;
+    vec2 uv = vUv + vec2(cos(an) * uSize.y / uSize.x, sin(an)) * t * R * uPix / max(dot(P, uFwd), .2);
     vec3 v = spot(uv) - P; float l = length(v);
     occ += max(dot(v, N) / (l + 1e-4) - .12, 0.) * smoothstep(R * 1.6, R * .4, l);
   }
-  vec3 air = vec3(0), dir = (P - uEye) / dist; float far = min(dist, 14.), st = far / 10.;
-  for (int k = 0; k < 10; k++) {
-    vec3 p = uEye + dir * (float(k) + r0) * st;
-    for (int i = 0; i < min(uLN, 4); i++) { float d = distance(p, uLPos[i].xyz), f = lampFade(i, d); if (f > .002) air += uLCol[i].rgb * f * lampSees(i, p); }
+  vec3 air = vec3(0);
+  if (uSteps.y > 0) {
+    float st = min(dist, 14.) / float(uSteps.y), r;
+    for (int k = 0; k < uSteps.y; k++) {
+      vec3 p = uEye + dir * (float(k) + r0) * st;
+      for (int j = 0; j < 4; j++) { int i = uAir[j]; if (i < 0) break;
+        vec3 l = p - L[i].pos.xyz; float d = length(l), f = lampFade(i, d); if (f < .003) continue; f *= lampAim(i, l / d) * uAirK[j];
+        if (f > .002) air += L[i].col.rgb * f * lampSees(i, p, .0004, r); }
+    }
+    air *= st * uHaze * vec3(1.15, .92, .85);
   }
-  o = vec4(air * st * uHaze, 1. - clamp(occ * .24, 0., .8));
+  float wet = texelFetch(uMain, ivec2(vUv * uSize), 0).a;
+  if (uSteps.z > 0 && wet > .05) {
+    vec3 rd = normalize(reflect(dir, vec3(0, 1, 0)) + (vec3(noise((P + uEye).xz * 14.), 0., noise((P + uEye).zx * 14.)) - .5) * vec3(.05, 0., .05));
+    float t = .06 + r0 * .08, was = 0.; vec3 hit = vec3(0);
+    for (int k = 0; k < uSteps.z; k++) {
+      vec4 q = uView * vec4(uEye + P + rd * t, 1.); vec2 uv = q.xy / q.w * .5 + .5;
+      if (q.w < .05 || uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) break;
+      float w = deep(texture(uDepth, uv).r);
+      if (q.w > w + .01 && q.w < w + .12 + (t - was) * 1.3) {
+        vec2 rim = smoothstep(vec2(0), vec2(.12), min(uv, 1. - uv)); hit = min(texture(uMain, uv).rgb, vec3(3.)) * rim.x * rim.y; break; }
+      was = t; t = t * 1.22 + .05;
+    }
+    float f = pow(1. - max(-dir.y, 0.), 3.); air += hit * wet * (.05 + .6 * f) * smoothstep(12., 5., dist);
+  }
+  o = vec4(air, 1. - clamp(occ * 2.9 / n, 0., .88));
 }`;
 // a blur one way, for the glow round bright things and to calm the half-size picture
 const BLUR_FS = `
 in vec2 vUv; uniform sampler2D uTex; uniform vec2 uStep; uniform float uCut; out vec4 o;
 void main() { vec4 s = vec4(0); float w = 0.;
   for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.); vec4 c = texture(uTex, vUv + uStep * float(i));
-    if (uCut > 0.) c.rgb *= smoothstep(uCut, uCut * 2.2, max(c.r, max(c.g, c.b))); s += c * k; w += k; }
+    if (uCut > 0.) c.rgb *= smoothstep(uCut * .6, uCut * 2.2, max(c.r, max(c.g, c.b))); s += c * k; w += k; }
   o = s / w; }`;
 // the finish: corners, air, glow, the game's night-blue and amber, a fine dither, and whole square pixels on the screen
 const FINISH_FS = `
-in vec2 vUv; uniform sampler2D uTex, uAir, uGlow; uniform vec2 uSize; uniform float uUp, uFade; out vec4 o;
+in vec2 vUv; uniform sampler2D uTex, uAir, uGlow, uGlowWide; uniform vec2 uSize; uniform float uUp, uFade; out vec4 o;
 const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy / uUp); vec2 uv = (vec2(p) + .5) / uSize;
   vec4 air = texture(uAir, uv); vec3 c = texelFetch(uTex, p, 0).rgb;
-  float lum = dot(c, vec3(.3, .6, .1)); c *= mix(air.a, 1., smoothstep(1.2, 4., lum));
-  c += air.rgb + texture(uGlow, uv).rgb * .42;
-  c = c * 1.25; c = c * (2.3 * c + .05) / (c * (2.1 * c + .6) + .1);
-  float l = dot(c, vec3(.3, .59, .11));
-  c += mix(vec3(.030, .036, .072), vec3(0), smoothstep(0., .34, l)); c *= mix(vec3(.93, .97, 1.1), vec3(1.05, 1., .92), smoothstep(.05, .5, l));
-  vec2 v = uv - .5; c *= 1. - dot(v, v) * .62;
-  c = pow(max(c, 0.), vec3(1. / 2.05));
-  float q = 44.; c = floor(c * q + (B[(p.y & 3) * 4 + (p.x & 3)] + .5) / 16.) / q;
+  float lum = dot(c, vec3(.3, .6, .1)); c *= mix(air.a, 1., smoothstep(.7, 2.5, lum));
+  c += air.rgb + texture(uGlow, uv).rgb * .13 + texture(uGlowWide, uv).rgb * .10 * vec3(1.1, .9, .75);
+  c *= 1.42; float l0 = dot(c, vec3(.3, .59, .11)), l = l0 * (2.5 * l0 + .012) / (l0 * (2.35 * l0 + .62) + .165); // (a film's curve: deep darks, soft lights)
+  c = mix(c * (l / max(l0, 1e-5)), c * (2.5 * c + .012) / (c * (2.35 * c + .62) + .15), .45); // (half on the whole colour, half on each part, so orange stays orange)
+  c = mix(c, vec3(l) * vec3(.70, .92, 1.85), .66 * smoothstep(.13, 0., l) * (1. - .8 * smoothstep(.45, .8, (max(c.r, c.g) - c.b) / (max(c.r, c.g) + 1e-4)))); // (but strong paint keeps its colour) // the dark goes blue
+  c += vec3(.0016, .0022, .0078);
+  vec2 v = uv - .5; c *= 1. - dot(v, v) * .55;
+  c = pow(max(c, 0.), vec3(1. / 2.2));
+  float q = 30.; c = floor(c * q + (B[(p.y & 3) * 4 + (p.x & 3)] + .5) / 16.) / q;
   o = vec4(c * uFade, 1.);
 }`;

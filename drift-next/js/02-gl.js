@@ -3,27 +3,32 @@ const cv = document.getElementById("c"),
   gl = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
 if (!gl) document.getElementById("go").textContent = "This browser has no WebGL 2, which the new build needs.";
 const FLOAT_OK = gl && !!gl.getExtension("EXT_color_buffer_float");
-// a program from its two shaders, with its uniforms by name in `u`
-function glProgram(vs, fs) {
-  const p = gl.createProgram();
-  for (const [type, src] of [
-    [gl.VERTEX_SHADER, vs],
-    [gl.FRAGMENT_SHADER, fs],
-  ]) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, "#version 300 es\nprecision highp float;\nprecision highp int;\n" + src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    gl.attachShader(p, s);
-  }
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-  const u = {};
-  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
-    const n = gl.getActiveUniform(p, i).name;
-    u[n.replace("[0]", "")] = gl.getUniformLocation(p, n);
-  }
-  return { p, u };
+// programs from pairs of shaders, with their uniforms by name in `u`. All are started before any is asked for, so the card
+// can compile them side by side
+function glPrograms(...pairs) {
+  const started = pairs.map(pair => {
+    const p = gl.createProgram(),
+      sh = pair.map((src, i) => {
+        const s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER);
+        gl.shaderSource(s, "#version 300 es\nprecision highp float;\nprecision highp int;\n" + src);
+        gl.compileShader(s);
+        gl.attachShader(p, s);
+        return s;
+      });
+    gl.linkProgram(p);
+    return { p, sh };
+  });
+  return started.map(({ p, sh }) => {
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+      throw new Error([...sh.map(s => gl.getShaderInfoLog(s)), gl.getProgramInfoLog(p)].join("\n"));
+    const u = {};
+    for (let i = (gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0) - 1; i >= 0; i--) {
+      const n = gl.getActiveUniform(p, i).name;
+      u[n.replace("[0]", "")] = gl.getUniformLocation(p, n);
+    }
+    sh.forEach(s => gl.deleteShader(s));
+    return { p, u };
+  });
 }
 // a picture of w x h to draw into: soft colours that may be brighter than white, with depth if asked
 function glTarget(w, h, depth) {

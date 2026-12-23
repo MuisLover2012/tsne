@@ -10,95 +10,236 @@ const BODY = {
   pitch: 0,
   r: 0.24,
   tall: 1.78,
-  low: 0,
-  step: 0,
-  eye: 1.66,
+  low: 0, // 0 standing, 1 crouched
+  step: 0, // footfalls so far: one at every whole number
+  pace: 0, // how much of a walk you are in, eased (1 walking, about 1.9 running)
+  lift: 0, // how far your eyes still trail behind a step up or down
   ground: true,
   old: [0, 0, 0],
+  was: null, // the numbers of the step before, to draw in between
+  stuck: 0, // how long you have pushed against something
+  gaze: null, // what your eyes go to by themselves, see bodyGaze
+  pose: null, // a set movement of your eyes (getting out of bed), see bodyPose
 };
-const WALK = { speed: 1.9, run: 3.6, crouch: 1, grip: 14, stepUp: 0.32, eye: 1.66, eyeLow: 1.02, bob: 0.018, stride: 0.72 };
-const KEYS = {};
+const WALK = { speed: 1.9, run: 3.7, crouch: 0.95, start: 9.5, stop: 13, stepUp: 0.32, eye: 1.66, eyeLow: 1.02, bob: 0.014, stride: 0.74, runStride: 1.12 }; // prettier-ignore
+// what you ask of your body, from keys, pad or thumb (10-main fills it in every frame): forward and right from -1 to 1
+const KEYS = {},
+  INPUT = { f: 0, s: 0, run: false, low: false, to: null }; // to: [vx, vz], a step your body takes itself to reach a thing
+// stand at x, z looking along yaw
 function bodyPlace(x, z, yaw) {
-  Object.assign(BODY, { x, y: 0, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, old: [x, 0, z] });
+  Object.assign(BODY, { x, y: 0, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, pace: 0, lift: 0, pose: null, old: [x, 0, z] });
+  BODY.was = null;
 }
-// push the body out of every solid box it overlaps, sideways
-function bodyClear() {
+const bodyTop = () => BODY.y + lerp(BODY.tall, 1.15, BODY.low);
+const NOBODY = [];
+// the people round you
+const bodyPeople = () => (typeof PEOPLE !== "undefined" ? PEOPLE : NOBODY);
+// push the body out of what it overlaps, the deepest first, so flat walls stay flat and corners let you round
+function bodyClear(solids) {
   const b = BODY,
-    top = b.y + lerp(b.tall, 1.15, b.low);
-  for (let k = 0; k < 3; k++)
-    for (const s of solidNear(b.x, b.z)) {
+    top = bodyTop();
+  for (let k = 0; k < 5; k++) {
+    let deep = 1e-5,
+      ox = 0,
+      oz = 0;
+    for (const s of solids) {
       if (s[4] <= b.y + WALK.stepUp || s[1] >= top) continue;
-      const nx = clamp(b.x, s[0], s[3]),
-        nz = clamp(b.z, s[2], s[5]);
-      let dx = b.x - nx,
-        dz = b.z - nz,
+      const dx = b.x - clamp(b.x, s[0], s[3]),
+        dz = b.z - clamp(b.z, s[2], s[5]),
         d = Math.hypot(dx, dz);
-      if (d >= b.r) continue;
-      if (d < 1e-6) {
-        const o = [b.x - s[0], s[3] - b.x, b.z - s[2], s[5] - b.z],
-          i = o.indexOf(Math.min(...o));
-        [dx, dz] = [[-1, 0], [1, 0], [0, -1], [0, 1]][i]; // prettier-ignore
-        b.x += dx * (o[i] + b.r);
-        b.z += dz * (o[i] + b.r);
-      } else {
-        b.x += (dx / d) * (b.r - d);
-        b.z += (dz / d) * (b.r - d);
-        const into = (b.vx * dx + b.vz * dz) / d;
-        if (into < 0) ((b.vx -= (into * dx) / d), (b.vz -= (into * dz) / d));
+      if (b.r - d <= deep) continue;
+      if (d > 1e-6) ((deep = b.r - d), (ox = dx / d), (oz = dz / d));
+      else {
+        const w = b.x - s[0],
+          e = s[3] - b.x,
+          n = b.z - s[2],
+          q = s[5] - b.z,
+          m = Math.min(w, e, n, q);
+        deep = m + b.r;
+        ox = m === w ? -1 : m === e ? 1 : 0;
+        oz = ox ? 0 : m === n ? -1 : 1;
       }
     }
+    for (const p of bodyPeople()) {
+      if (p.hidden || !p.at) continue;
+      const dx = b.x - p.at[0],
+        dz = b.z - p.at[p.at.length - 1],
+        d = Math.hypot(dx, dz) || 1e-6,
+        r = b.r + (p.r || 0.24);
+      if (r - d > deep) ((deep = r - d), (ox = dx / d), (oz = dz / d));
+    }
+    if (!ox && !oz) return;
+    b.x += ox * deep;
+    b.z += oz * deep;
+    const into = b.vx * ox + b.vz * oz;
+    if (into < 0) ((b.vx -= into * ox), (b.vz -= into * oz));
+  }
+}
+// would you stand in something at x, z?
+function bodyHits(solids, x, z) {
+  const top = bodyTop();
+  for (const s of solids)
+    if (s[4] > BODY.y + WALK.stepUp && s[1] < top && Math.hypot(x - clamp(x, s[0], s[3]), z - clamp(z, s[2], s[5])) < BODY.r - 0.01) return true; // prettier-ignore
+  return false;
+}
+// walking against the edge of something (a rib, a door jamb) that you could pass with a small step aside: which way, or 0
+function bodyAside(solids, dx, dz) {
+  for (const off of [0.1, 0.2, 0.3, 0.4])
+    for (const s of [1, -1]) {
+      const x = BODY.x - dz * off * s,
+        z = BODY.z + dx * off * s;
+      if (!bodyHits(solids, x, z) && !bodyHits(solids, x + dx * 0.22, z + dz * 0.22)) return s;
+    }
+  return 0;
 }
 // how high the floor is under the body
-function bodyFloor() {
+function bodyFloor(solids) {
   const b = BODY;
   let y = -9;
-  for (const s of solidNear(b.x, b.z)) {
+  for (const s of solids) {
     if (s[4] > b.y + WALK.stepUp || s[4] < y) continue;
     if (Math.hypot(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r * 0.8) y = s[4];
   }
   return y;
 }
+// is there room above you to stand up?
+function bodyHeadroom(solids) {
+  const b = BODY;
+  for (const s of solids)
+    if (s[1] < b.y + b.tall && s[4] > b.y + 1.15 && Math.hypot(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r - 0.02) return false; // prettier-ignore
+  return true;
+}
+// one step of 1/120 s
 function bodyStep(dt) {
-  const b = BODY,
-    f = (KEYS.KeyW ? 1 : 0) - (KEYS.KeyS ? 1 : 0),
-    s = (KEYS.KeyD ? 1 : 0) - (KEYS.KeyA ? 1 : 0),
-    n = Math.hypot(f, s) || 1,
-    fast = KEYS.ShiftLeft && f > 0 && !KEYS.KeyC,
-    v = lerp(fast ? WALK.run : WALK.speed, WALK.crouch, b.low),
+  const b = BODY;
+  b.old = [b.x, b.y, b.z];
+  b.was = { low: b.low, step: b.step, pace: b.pace, lift: b.lift, poseT: b.pose ? b.pose.t : 0 };
+  if (b.pose) return bodyPoseStep(dt);
+  const solids = solidNear(b.x, b.z, 0.8),
+    n = Math.max(1, Math.hypot(INPUT.f, INPUT.s)),
+    run = INPUT.run && INPUT.f > 0.3 && b.low < 0.3,
+    v = lerp(run ? WALK.run : WALK.speed * (INPUT.f < -0.3 ? 0.8 : 1), WALK.crouch, b.low),
     c = Math.cos(b.yaw),
     q = Math.sin(b.yaw),
-    k = 1 - Math.exp(-WALK.grip * dt);
-  b.old = [b.x, b.y, b.z];
-  b.vx += (((c * f - q * s) / n) * v - b.vx) * k;
-  b.vz += (((q * f + c * s) / n) * v - b.vz) * k;
-  b.low = clamp(b.low + (KEYS.KeyC ? dt : -dt) * 5, 0, 1);
+    to = INPUT.to,
+    dx = (to ? to[0] : ((c * INPUT.f - q * INPUT.s) / n) * v) - b.vx,
+    dz = (to ? to[1] : ((q * INPUT.f + c * INPUT.s) / n) * v) - b.vz,
+    d = Math.hypot(dx, dz),
+    push = (INPUT.f || INPUT.s || to ? WALK.start : WALK.stop) * dt, // legs push only so hard: weight in starts, stops and turns
+    k = d > 1e-9 ? Math.min(1 - Math.exp(-16 * dt), push / d) : 0;
+  b.vx += dx * k;
+  b.vz += dz * k;
+  if (!INPUT.f && !INPUT.s && !to && Math.hypot(b.vx, b.vz) < 0.02) b.vx = b.vz = 0;
+  const wantLow = INPUT.low || (b.low > 0 && !bodyHeadroom(solids));
+  b.low = clamp(b.low + (wantLow ? dt : -dt) * 4.2, 0, 1);
   b.x += b.vx * dt;
   b.z += b.vz * dt;
-  bodyClear();
-  const floor = bodyFloor();
+  bodyClear(solids);
+  const wx = c * INPUT.f - q * INPUT.s,
+    wz = q * INPUT.f + c * INPUT.s,
+    wl = Math.hypot(wx, wz);
+  if (wl > 0.3 && !to) {
+    const on = ((b.x - b.old[0]) * wx + (b.z - b.old[2]) * wz) / wl / dt;
+    b.stuck = on < v * 0.4 ? (b.stuck || 0) + dt : 0;
+    if (b.stuck > 0.05) {
+      const s = bodyAside(solids, wx / wl, wz / wl),
+        g = 9 * dt; // you slip round it
+      if (s) ((b.vx -= (wz / wl) * s * g), (b.vz += (wx / wl) * s * g), (b.stuck = 0.05));
+    }
+  }
+  const floor = bodyFloor(solids);
   b.vy -= 14 * dt;
-  b.y += b.vy * dt;
-  b.ground = b.y <= floor + 0.02;
-  if (b.y < floor) ((b.y = floor - b.y > 0.02 ? lerp(b.y, floor, 1 - Math.exp(-18 * dt)) : floor), (b.vy = 0));
+  let y = b.y + b.vy * dt;
+  b.ground = y <= floor + 0.03 || (b.ground && b.vy < 0 && b.y - floor < WALK.stepUp); // (down a step you stay on your feet)
+  if (b.ground) {
+    if (Math.abs(floor - b.y) > 0.004) b.lift = clamp(b.lift + b.y - floor, -0.4, 0.4); // your feet are on it at once, your eyes follow
+    y = floor;
+    b.vy = 0;
+  }
+  if (floor < -5) ((y = b.y), (b.vy = 0)); // never fall out of the world
+  b.y = y;
+  b.lift *= Math.exp(-11 * dt);
   const went = Math.hypot(b.x - b.old[0], b.z - b.old[2]),
-    was = Math.floor(b.step);
-  b.step += went / WALK.stride / (fast ? 1.45 : 1);
-  if (Math.floor(b.step) !== was && b.ground) sfx("step", null, fast ? 1 : 0.6);
+    was = Math.floor(b.step),
+    pace = went / dt / WALK.speed;
+  b.pace += (pace - b.pace) * (1 - Math.exp(-9 * dt));
+  b.step += went / lerp(WALK.stride, WALK.runStride, clamp(b.pace - 1, 0, 1)) / (b.low > 0.5 ? 0.8 : 1);
+  if (Math.floor(b.step) !== was && b.ground && b.pace > 0.15) sfx(b.low > 0.5 ? "stepSoft" : "step", null, pace > 1.3 ? 1 : 0.6);
+}
+// ---- set movements of your eyes: keys [time, x, y, z, yaw, pitch, roll], smooth through all of them. You can still look round
+// while they run: what your hand adds stays added. `then` is called at the end; hold: true stays at the first key until bodyPoseGo
+function bodyPose(keys, then, hold) {
+  BODY.pose = { keys, then, hold, t: 0 };
+  BODY.was = null;
+  BODY.vx = BODY.vz = BODY.pace = 0;
+  BODY.yaw = keys[0][4];
+  BODY.pitch = keys[0][5];
+}
+// value i of a set movement at time t
+function bodyPoseAt(keys, t, i) {
+  let k = 0;
+  while (k < keys.length - 2 && t > keys[k + 1][0]) k++;
+  const a = keys[k],
+    b = keys[k + 1] || a,
+    len = b[0] - a[0] || 1,
+    u = clamp((t - a[0]) / len, 0, 1),
+    slope = j => (j <= 0 || j >= keys.length - 1 ? 0 : (keys[j + 1][i] - keys[j - 1][i]) / (keys[j + 1][0] - keys[j - 1][0])),
+    u2 = u * u,
+    u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * a[i] + (u3 - 2 * u2 + u) * len * slope(k) + (3 * u2 - 2 * u3) * b[i] + (u3 - u2) * len * slope(k + 1); // prettier-ignore
+}
+function bodyPoseStep(dt) {
+  const p = BODY.pose,
+    was = p.t;
+  if (p.hold) return;
+  p.t += dt;
+  BODY.yaw += bodyPoseAt(p.keys, p.t, 4) - bodyPoseAt(p.keys, was, 4);
+  BODY.pitch = clamp(BODY.pitch + bodyPoseAt(p.keys, p.t, 5) - bodyPoseAt(p.keys, was, 5), -1.45, 1.45);
+  const end = p.keys[p.keys.length - 1];
+  if (p.t < end[0]) return;
+  const { yaw, pitch } = BODY;
+  bodyPlace(end[1], end[3], yaw);
+  BODY.pitch = pitch;
+  if (p.then) p.then();
+}
+// your eyes go to something by themselves (somebody starts to talk to you), softly, until you look elsewhere
+// `within` (radians): near enough, no need to look right at it
+const bodyGaze = (at, secs = 1.1, within = 0) => (BODY.gaze = { at, t: secs, within });
+function bodyGazeTick(dt) {
+  const g = BODY.gaze;
+  if (!g) return;
+  if ((g.t -= dt) <= 0 || BODY.pose) return void (BODY.gaze = null);
+  const v = vec.sub(val(g.at), USE_CAM.eye),
+    y = Math.atan2(v[2], v[0]) - BODY.yaw,
+    dy = Math.atan2(Math.sin(y), Math.cos(y)),
+    dp = Math.atan2(v[1], Math.hypot(v[0], v[2])) - BODY.pitch,
+    off = Math.hypot(dy, dp),
+    k = off > g.within ? (1 - Math.exp(-7 * dt)) * (1 - g.within / off) : 0;
+  BODY.yaw += dy * k;
+  BODY.pitch += dp * k;
 }
 // where your eyes are, `t` of the way from the last step to this one
 function bodyCam(t) {
   const b = BODY,
-    sp = Math.min(1, Math.hypot(b.vx, b.vz) / WALK.speed),
-    w = b.step * Math.PI;
+    w = b.was || b,
+    mix = k => lerp(w[k], b[k], t),
+    fov = innerWidth < innerHeight ? 1.35 : 1.12;
+  if (b.pose) {
+    const T = lerp(w.poseT ?? b.pose.t, b.pose.t, t),
+      at = i => bodyPoseAt(b.pose.keys, T, i);
+    return { eye: [at(1), at(2), at(3)], yaw: b.yaw, pitch: b.pitch, roll: at(6), fov };
+  }
+  const pace = Math.min(1.5, mix("pace")),
+    s = mix("step") * Math.PI;
   return {
     eye: [
       lerp(b.old[0], b.x, t),
-      lerp(b.old[1], b.y, t) + lerp(WALK.eye, WALK.eyeLow, smooth(b.low)) - Math.abs(Math.sin(w)) * WALK.bob * 2 * sp,
+      lerp(b.old[1], b.y, t) + mix("lift") + lerp(WALK.eye, WALK.eyeLow, smooth(mix("low"))) - (0.5 + 0.5 * Math.cos(2 * s)) * WALK.bob * 2 * pace, // (lowest as the foot lands)
       lerp(b.old[2], b.z, t),
     ],
     yaw: b.yaw,
     pitch: b.pitch,
-    roll: Math.cos(w) * 0.0022 * sp,
-    fov: 1.12,
+    roll: Math.cos(s) * 0.002 * pace,
+    fov,
   };
 }

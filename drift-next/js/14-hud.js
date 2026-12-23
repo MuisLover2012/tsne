@@ -1,1 +1,255 @@
-// ===== hud: prompts, bubbles, menus =====
+// ===== hud: the small prompt, what people say, choices, the line for what to do now, and the menus =====
+// All words on the screen are elements of index.html; how they look is css/hud.css
+const HUD = { end: false, told: 0, line: "", idle: 0, bubbles: [], sel: 0, menu: null };
+const TALK = { on: null, node: null, page: 0, t: 0, ready: false }; // the talk you are in
+const el = id => document.getElementById(id);
+// set an element's words only when they change (the browser then has nothing to do)
+function hudText(e, html) {
+  if (e.words === html) return;
+  e.words = html;
+  e.innerHTML = html;
+}
+const hudShow = (e, on) => e.hidden === !on || (e.hidden = !on);
+// the name of the key that does it, for what you play with: keys, pad or thumbs
+const hudKey = second => ({ pad: ["A", "X"], touch: ["", ""] }[PLAYWITH.now] || ["E", "F"])[second ? 1 : 0]; // prettier-ignore
+// the small prompt for the thing you look at
+function hudAsk(u) {
+  const show = !!u && PLAYING && !TALK.on,
+    say = show && u.say(),
+    say2 = show && u.say2 && u.say2();
+  hudShow(el("ask"), show && PLAYWITH.now !== "touch");
+  if (show) hudText(el("ask"), (say ? `<b>${hudKey()}</b>${say}` : "") + (say2 ? `<b>${hudKey(1)}</b>${say2}` : ""));
+  el("dot").className = show ? "on" : "";
+  hudShow(el("tuse"), !!say && PLAYWITH.now === "touch");
+  hudShow(el("tuse2"), !!say2 && PLAYWITH.now === "touch");
+  if (say) hudText(el("tuse"), say);
+  if (say2) hudText(el("tuse2"), say2);
+}
+// a line in passing, near the top
+function hudTell(text, secs = 3.2) {
+  hudText(el("tell"), text);
+  hudShow(el("tell"), true);
+  HUD.told = secs;
+}
+// what to do now, small in the corner; it comes up bright and then stays dim
+function hudLine(text) {
+  if (HUD.line === text) return;
+  HUD.line = text;
+  HUD.idle = 0;
+  hudText(el("todo"), text);
+  hudShow(el("todo"), !!text);
+  el("todo").classList.remove("new");
+  void el("todo").offsetWidth;
+  el("todo").classList.add("new");
+}
+// a place in the world on the screen: [x, y] in css pixels and how far it is, or null when it is behind you
+function hudSpot(at, cam = USE_CAM) {
+  const E = handEyeAxes(cam),
+    f = handEye({ p: at, x: E.x, y: E.y, z: E.z }, E).p;
+  if (f[2] > -0.05) return null;
+  const k = innerHeight / 2 / Math.tan(cam.fov / 2) / -f[2];
+  return [innerWidth / 2 + f[0] * k, innerHeight / 2 - f[1] * k, Math.hypot(...f)];
+}
+// somebody says something: a bubble over their head while you can see them, else words at the bottom with who and from where.
+// person: one of PEOPLE, or { name, at: [x, y, z], voice, where } for a voice from behind a wall
+function say(person, text, secs) {
+  const talk = person.head ? person.head() : person.at,
+    len = typeof voiceSay === "function" ? voiceSay(text, talk, person.voice, person.id || person.name) || 0 : 0;
+  for (const b of HUD.bubbles) if (b.person === person) (b.e.remove(), (b.gone = true)); // one line at a time from one mouth
+  HUD.bubbles = HUD.bubbles.filter(b => !b.gone);
+  const e = document.createElement("div");
+  e.className = "bubble";
+  e.textContent = text;
+  el("bubbles").appendChild(e);
+  HUD.bubbles.push({ person, text, e, t: Math.max(secs || 0, len + 0.6, 1.2 + text.length * 0.045) });
+  return len;
+}
+// put the bubbles where the heads are; the nearest one you cannot see goes to the bottom line
+function hudBubbles(dt) {
+  let low = null;
+  for (const b of HUD.bubbles) {
+    b.t -= dt;
+    if (b.t <= 0) (b.e.remove(), (b.gone = true));
+    else {
+      const at = b.person.head ? b.person.head() : b.person.at,
+        far = Math.hypot(...vec.sub(at, USE_CAM.eye)),
+        wall = b.person.where !== undefined, // a voice from behind something, that the story wants you to hear
+        clear = !wall && far < 9 && useSees(USE_CAM.eye, at),
+        s = clear && hudSpot(vec.add(at, [0, 0.24, 0])),
+        seen = s && s[0] > 40 && s[0] < innerWidth - 40 && s[1] > 30 && s[1] < innerHeight * 0.8;
+      hudShow(b.e, !!seen);
+      if (seen) b.e.style.transform = `translate(${Math.round(s[0])}px, ${Math.round(s[1])}px) translate(-50%, -100%)`;
+      else if (wall || (clear && far < 5)) low = b; // (talk from behind a wall that is not yours to hear is only heard, not read)
+    }
+  }
+  HUD.bubbles = HUD.bubbles.filter(b => !b.gone);
+  if (TALK.on) return;
+  hudShow(el("said"), !!low);
+  if (low) hudText(el("said"), `<i>${low.person.name || ""}${low.person.where ? ", " + low.person.where : ""}</i>${low.text}`);
+}
+// ---- talks: { start, nodes: { id: { say: [lines], opts: [[words, next]], next, part, run } } }. Choices stand small at the bottom ----
+function talkOpen(person, tree, done) {
+  Object.assign(TALK, { on: tree, person, done });
+  if (person.head) bodyGaze(person.head);
+  hudShow(el("talk"), true);
+  talkGo(tree.start);
+}
+function talkGo(id) {
+  const n = id && TALK.on.nodes[id];
+  if (!n) return talkShut();
+  Object.assign(TALK, { node: n, id, page: -1, ready: false });
+  if (TALK.on.part) TALK.on.part(n.part || id);
+  if (n.run) n.run();
+  talkNext();
+}
+// the next line, or the choices when he has said it all
+function talkNext() {
+  const n = TALK.node;
+  if (TALK.page < n.say.length - 1) {
+    const text = n.say[++TALK.page],
+      p = TALK.person,
+      len = typeof voiceSay === "function" ? voiceSay(text, p.head ? p.head() : p.at, p.voice, p.id) || 0 : 0;
+    TALK.t = Math.max(len + 0.35, 0.8 + text.length * 0.05);
+    hudShow(el("said"), true);
+    hudText(el("said"), `<i>${p.name}</i>${text}`);
+    if (TALK.page === n.say.length - 1 && n.opts) talkChoices(n.opts);
+    return;
+  }
+  if (!n.opts) return talkGo(n.next);
+}
+function talkChoices(opts) {
+  TALK.ready = true;
+  HUD.sel = 0;
+  hudShow(el("opts"), true);
+  hudText(el("opts"), opts.map(([w], i) => `<button data-i="${i}"><b>${i + 1}</b>${w}</button>`).join("") + "<!--" + TALK.id + "-->");
+  talkMark();
+}
+function talkMark() {
+  [...el("opts").children].forEach((b, i) => b.classList.toggle("on", i === HUD.sel));
+}
+// pick a choice
+function talkPick(i) {
+  if (!TALK.on) return;
+  if (!TALK.ready) return talkNext(); // (a press skips on to his next line)
+  const o = TALK.node.opts[i];
+  if (!o) return;
+  hudShow(el("opts"), false);
+  TALK.ready = false;
+  sfx("switch", null, 0.25);
+  if (o[2]) o[2]();
+  talkGo(o[1]);
+}
+function talkTurn(d) {
+  if (!TALK.ready) return;
+  HUD.sel = (HUD.sel + d + TALK.node.opts.length) % TALK.node.opts.length;
+  talkMark();
+}
+function talkShut() {
+  const done = TALK.done;
+  Object.assign(TALK, { on: null, node: null, ready: false });
+  for (const id of ["talk", "said", "opts"]) hudShow(el(id), id === "talk");
+  if (done) done();
+}
+// every frame: clocks, bubbles, the mark
+function hudTick(dt) {
+  if (HUD.told > 0 && (HUD.told -= dt) <= 0) hudShow(el("tell"), false);
+  hudBubbles(dt);
+  if (TALK.on && !TALK.ready && (TALK.t -= dt) <= 0) talkNext();
+  HUD.idle += dt;
+  hudShow(el("cells"), QUEST.cells !== undefined && QUEST.showCells > 0);
+  if (QUEST.showCells > 0) ((QUEST.showCells -= dt), hudText(el("cells"), `${QUEST.cells} cells`));
+  const at = HUD.idle > 14 && !TALK.on && !HUD.end && questMark(); // only when you have been looking for a while
+  let s = at && hudSpot(at);
+  if (at && !s) s = [vec.dot(vec.sub(at, USE_CAM.eye), handEyeAxes(USE_CAM).x) > 0 ? 1e5 : -1e5, innerHeight / 2, 0];
+  hudShow(el("mark"), !!s);
+  if (s) el("mark").style.transform = `translate(${Math.round(clamp(s[0], 24, innerWidth - 24))}px, ${Math.round(clamp(s[1], 60, innerHeight - 130))}px)`; // prettier-ignore
+}
+// ---- menus: start, pause, settings, the end card ----
+// what you can set: [name, key in SET, choices [[words, value]]]
+const SETTINGS = [
+  ["Picture", "pic", [["Chunky", 240], ["Normal", 360], ["Fine", 540]]], // prettier-ignore
+  ["Brightness", "bright", [["Darker", 0.85], ["As made", 1], ["Lighter", 1.2], ["Light", 1.45]]], // prettier-ignore
+  ["Sound", "vol", [["Off", 0], ["Low", 0.35], ["Middle", 0.65], ["Full", 1]]], // prettier-ignore
+  ["Looking", "look", [["Slow", 0.6], ["Normal", 1], ["Quick", 1.5], ["Fast", 2.2]]], // prettier-ignore
+  ["Up and down", "flip", [["Normal", 0], ["Turned round", 1]]], // prettier-ignore
+  ["Words", "text", [["Small", 0.88], ["Normal", 1], ["Large", 1.25], ["Largest", 1.5]]], // prettier-ignore
+  ["Head movement", "bob", [["Normal", 1], ["Little", 0.4], ["None", 0]]], // prettier-ignore
+];
+const SET = { pic: 360, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1 };
+// make the settings count
+function settingsApply() {
+  if (DRAW.h !== SET.pic) ((DRAW.h = SET.pic), gl && DRAW.main && drawSize());
+  cv.style.filter = SET.bright === 1 ? "" : `brightness(${SET.bright})`;
+  if (typeof soundVolume === "function") soundVolume(SET.vol);
+  document.documentElement.style.setProperty("--size", SET.text);
+  WALK.bob = 0.014 * SET.bob;
+}
+const MENUS = {
+  start: () => [
+    ["DRIFT", "A bed in Berth 31. Rent is due."],
+    saveHas()
+      ? [["Go on", () => playGo()], ["Start over", () => playFresh()], ["Settings", () => menuOpen("set")]] // prettier-ignore
+      : [["Start", () => playFresh()], ["Settings", () => menuOpen("set")]], // prettier-ignore
+    PLAYWITH.now === "touch" ? "Left thumb walks, right thumb looks." : "WASD walk · mouse look · E use · F knock · Shift run · C crouch · Esc pause",
+  ],
+  pause: () => [
+    ["Paused", HUD.line || ""],
+    [["Go on", () => playGo()], ["Settings", () => menuOpen("set")], ["Start over", () => menuOpen("sure")]], // prettier-ignore
+    PLAYWITH.now === "touch" ? "" : "WASD walk · mouse look · E use · F knock · Shift run · C crouch",
+  ],
+  sure: () => [
+    ["Start over?", "You wake up in your bunk again."],
+    [["Keep playing", () => playGo()], ["Start over", () => playFresh()]], // prettier-ignore
+    "",
+  ],
+  end: () => [
+    ["To be continued", "The Well is below. The lift goes no further for now."],
+    [["Walk round the row", () => questStay()], ["Start over", () => playFresh()]], // prettier-ignore
+    "",
+  ],
+  set: () => [
+    ["Settings", ""],
+    [
+      ...SETTINGS.map(([n, k, c]) => {
+        const i = Math.max(0, c.findIndex(o => o[1] === SET[k])); // prettier-ignore
+        return [`${n}<em>${c[i][0]}</em>`, d => ((SET[k] = c[(i + (d || 1) + c.length) % c.length][1]), settingsApply(), saveSettings(), menuOpen("set", 1)), 1]; // prettier-ignore
+      }),
+      ["Back", () => menuOpen(HUD.back || "pause")],
+    ],
+    "",
+  ],
+};
+// show a menu; keep: stay on the same row
+function menuOpen(id, keep) {
+  if (id === "set" && HUD.menu !== "set") HUD.back = HUD.menu;
+  const [head, rows, foot] = MENUS[id]();
+  if (!keep) HUD.sel = 0;
+  HUD.menu = id;
+  HUD.rows = rows;
+  const m = el("start");
+  m.className = id;
+  m.hidden = false;
+  hudText(el("mhead"), `<h1>${head[0]}</h1><p>${head[1]}</p>`);
+  hudText(el("mrows"), rows.map(([w], i) => `<button data-i="${i}">${w}</button>`).join(""));
+  hudText(el("mfoot"), foot);
+  menuMark();
+}
+function menuMark() {
+  [...el("mrows").children].forEach((b, i) => b.classList.toggle("on", i === HUD.sel));
+}
+function menuTurn(d) {
+  HUD.sel = (HUD.sel + d + HUD.rows.length) % HUD.rows.length;
+  menuMark();
+}
+// press a row; d: -1 or 1 for the one before or after in a setting
+function menuPick(i = HUD.sel, d) {
+  const r = HUD.rows[i];
+  if (!r || (d && !r[2])) return;
+  HUD.sel = i;
+  sfx("switch", null, 0.25);
+  r[1](d);
+}
+function menuShut() {
+  HUD.menu = null;
+  el("start").hidden = true;
+}

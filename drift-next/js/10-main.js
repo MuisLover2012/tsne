@@ -1,4 +1,4 @@
-// ===== main: input and the loop =====
+// ===== main: what you play with (keys, mouse, pad, thumbs) and the loop =====
 const $ = id => document.getElementById(id),
   STEP = 1 / 120;
 let last = 0,
@@ -6,20 +6,52 @@ let last = 0,
   time = 0,
   PLAYING = false;
 const FRAMES = [];
+const PLAYWITH = { now: matchMedia("(pointer: coarse)").matches ? "touch" : "keys", low: false, stick: null, view: null, pad: {}, drag: false, lockAt: 0 };
+// call another file's function if it is there; a fault in it is told once and never stops the game
+const TOLD = new Set();
+function callSafe(name, f, ...args) {
+  if (typeof f !== "function") return;
+  try {
+    return f(...args);
+  } catch (e) {
+    if (!TOLD.has(name)) (TOLD.add(name), console.error("fault in " + name + ": " + e.message + "\n" + e.stack));
+  }
+}
+// the world goes on by dt: your body in steps of 1/120 s, everything else once
 function tick(dt) {
-  bodyStep(dt);
-  for (const m of PLACE.movers) if (m.tick) m.tick(dt);
+  inputRead();
+  for (rest += dt; rest >= STEP; rest -= STEP) bodyStep(STEP);
+  bodyGazeTick(dt);
+  useTick(dt);
+  for (const m of PLACE.movers) if (m.tick) callSafe("mover " + m.name, m.tick, dt);
+  if (PLACE.tick) callSafe("place", PLACE.tick, dt);
+  if (typeof sceneTick === "function") callSafe("sceneTick", sceneTick, dt);
+  callSafe("questTick", questTick, dt);
+  hudTick(dt);
+  saveTick(dt);
+}
+// draw where things are now
+function drawNow() {
+  const cam = bodyCam(BODY.was ? rest / STEP : 1);
+  if (BODY.pose && BODY.pose.hold) {
+    // a sleeper's breath, and the first blinks
+    cam.eye[1] += Math.sin(time * 1.5) * 0.004;
+    if (PLAYING) cam.fade = clamp(0.35 + QUEST.t * 0.45 - 0.3 * Math.max(0, 1 - Math.abs(QUEST.t - 1.3) * 6), 0.3, 1);
+  }
+  useLook(cam);
+  if (BODY.pose && BODY.pose.hold && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<b>${hudKey()}</b>Get up`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
+  handsPlace(cam);
+  drawFrame(cam, time);
 }
 function frame(now) {
   const gap = now - last,
-    dt = clamp(gap / 1000, 0, 0.05),
+    dt = clamp(gap / 1000, 0, 0.1),
     t0 = performance.now();
   last = now;
   time += dt;
-  if (PLAYING) for (rest += dt; rest >= STEP; rest -= STEP) tick(STEP);
-  const cam = bodyCam(rest / STEP);
-  useLook(cam);
-  drawFrame(cam, time);
+  padRead(dt);
+  if (PLAYING) tick(dt);
+  drawNow();
   FRAMES.push([gap, performance.now() - t0]);
   if (FRAMES.length > 120) FRAMES.shift();
   if (!$("fps").hidden && FRAMES.length % 20 === 0) {
@@ -29,32 +61,290 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+// ---- what you ask of your body ----
+function inputRead() {
+  const k = KEYS,
+    s = PLAYWITH.stick,
+    p = PLAYWITH.pad;
+  INPUT.f = clamp((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + (s ? s.f : 0) + (p.f || 0), -1, 1);
+  INPUT.s = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + (s ? s.s : 0) + (p.s || 0), -1, 1);
+  INPUT.run = !!(k.ShiftLeft || k.ShiftRight || (s && s.run) || p.run);
+  INPUT.low = !!k.KeyC || PLAYWITH.low;
+  if (BODY.pose && BODY.pose.hold && (INPUT.f > 0.5 || k.Space)) questRise();
+}
+// turn your head by so many radians
+function lookBy(x, y) {
+  if (Math.abs(x) + Math.abs(y) > 0.004) BODY.gaze = null;
+  BODY.yaw += x;
+  BODY.pitch = clamp(BODY.pitch + (SET.flip ? y : -y), -1.45, 1.45);
+}
+// the use button, whatever it is on what you play with
+function pressUse(second) {
+  if (HUD.menu) return;
+  if (BODY.pose) return questRise();
+  if (TALK.on) return talkPick(HUD.sel);
+  usePress(second);
+}
+// ---- starting, pausing, going on ----
+// go into the place `id`, with your hands and the story's things in it
+function placeStart(id) {
+  const make = PLACES[id];
+  let hands;
+  PLACES[id] = () => {
+    const p = make();
+    p.uses ||= [];
+    p.movers ||= [];
+    p.story ||= p.spots || {}; // the places the story uses: bunk, locker, doorCell, lift...
+    hands = handsBuild(p.rooms[0]);
+    p.movers.push(...hands);
+    return p;
+  };
+  try {
+    ACT = USE = HANDS.hold = null;
+    INPUT.to = null;
+    placeOpen(id);
+  } finally {
+    PLACES[id] = make;
+  }
+  bodyPlace(...PLACE.spawn);
+  if (PLACE.ready) callSafe("ready", PLACE.ready);
+  callSafe("questUses", questUses);
+}
+function playGo() {
+  menuShut();
+  PLAYING = true;
+  $("hud").classList.add("live");
+  callSafe("soundStart", soundStart);
+  settingsApply();
+  PLAYWITH.lockAt = performance.now();
+  if (PLAYWITH.now !== "keys" || !cv.requestPointerLock) return;
+  const p = cv.requestPointerLock();
+  if (p && p.catch) p.catch(() => {}); // (no lock, as in some frames of a page: then you look by dragging)
+}
+// from the top: a clean place, in your bunk
+function playFresh() {
+  if (TALK.on) ((TALK.done = null), talkShut());
+  HUD.end = false;
+  for (const b of HUD.bubbles) b.t = 0;
+  saveWrite(SAVE_KEY, null);
+  if (QUEST.on) placeStart("berth-row");
+  questStart();
+  playGo();
+}
+// stop playing and show a menu
+function playStop(menu = "pause") {
+  if (menu === "pause") saveNow();
+  PLAYING = false;
+  INPUT.f = INPUT.s = 0;
+  PLAYWITH.stick = PLAYWITH.view = null;
+  for (const k in KEYS) KEYS[k] = false;
+  menuOpen(menu);
+  $("hud").classList.remove("live");
+  hudAsk(null);
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+// ---- keys and mouse ----
 addEventListener("keydown", e => {
+  if (e.code === "F3") return (e.preventDefault(), ($("fps").hidden = !$("fps").hidden));
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(e.code)) e.preventDefault();
+  PLAYWITH.now = "keys";
+  if (HUD.menu) {
+    const c = e.code;
+    if (c === "ArrowDown" || c === "KeyS") menuTurn(1);
+    else if (c === "ArrowUp" || c === "KeyW") menuTurn(-1);
+    else if (c === "ArrowRight" || c === "KeyD") menuPick(HUD.sel, 1);
+    else if (c === "ArrowLeft" || c === "KeyA") menuPick(HUD.sel, -1);
+    else if (e.repeat) return;
+    else if (c === "Enter" || c === "KeyE" || c === "Space") (e.preventDefault(), menuPick());
+    else if (c === "Escape") menuBack();
+    return;
+  }
   if (e.repeat) return;
   KEYS[e.code] = true;
-  if (e.code === "KeyE" && USE && PLAYING) USE.go();
-  if (e.code === "F3") (e.preventDefault(), ($("fps").hidden = !$("fps").hidden));
+  if (e.code === "KeyE") pressUse();
+  if (e.code === "KeyF") pressUse(true);
+  if (e.code === "Escape" || e.code === "KeyP") playStop();
+  if (TALK.on) {
+    if (/^Digit[1-9]$/.test(e.code) && TALK.ready) talkPick(+e.code[5] - 1);
+    if (e.code === "ArrowDown") talkTurn(1);
+    if (e.code === "ArrowUp") talkTurn(-1);
+    if (e.code === "Enter" || e.code === "Space") talkPick(HUD.sel);
+  }
 });
+// Escape in a menu: one back
+function menuBack() {
+  if (HUD.menu === "set") menuOpen(HUD.back || "pause");
+  else if (HUD.menu === "sure") menuOpen("pause");
+  else if (HUD.menu === "pause") playGo();
+}
 addEventListener("keyup", e => (KEYS[e.code] = false));
 addEventListener("blur", () => Object.keys(KEYS).forEach(k => (KEYS[k] = false)));
+addEventListener("pagehide", () => PLAYING && saveNow());
+document.addEventListener("visibilitychange", () => document.hidden && PLAYING && playStop());
 addEventListener("mousemove", e => {
-  if (!document.pointerLockElement) return;
-  BODY.yaw += e.movementX * 0.0021;
-  BODY.pitch = clamp(BODY.pitch - e.movementY * 0.0021, -1.45, 1.45);
+  if (!PLAYING || !(document.pointerLockElement || PLAYWITH.drag)) return;
+  if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; // (some browsers throw a wild jump in now and then)
+  const k = 0.0021 * SET.look;
+  lookBy(e.movementX * k, e.movementY * k);
 });
-$("start").onclick = () => {
-  $("start").hidden = PLAYING = true;
-  soundStart();
+cv.addEventListener("mousedown", e => {
+  if (!PLAYING) return;
+  PLAYWITH.now = "keys";
+  if (TALK.on) return talkPick(HUD.sel);
+  if (document.pointerLockElement) return pressUse(e.button === 2);
+  PLAYWITH.drag = true;
   const p = cv.requestPointerLock && cv.requestPointerLock();
   if (p && p.catch) p.catch(() => {});
-};
-document.addEventListener("pointerlockchange", () => {
-  if (!document.pointerLockElement) (($("start").hidden = false), (PLAYING = false), ($("go").textContent = "Click to go on"));
 });
+addEventListener("mouseup", () => (PLAYWITH.drag = false));
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("wheel", e => TALK.on && talkTurn(Math.sign(e.deltaY)), { passive: true });
+document.addEventListener("pointerlockchange", () => {
+  if (!document.pointerLockElement && PLAYING && PLAYWITH.now === "keys") playStop();
+});
+// the menu's rows and the talk's choices, for mouse and finger
+$("mrows").addEventListener("pointermove", e => {
+  const b = e.target.closest("button");
+  if (b && +b.dataset.i !== HUD.sel) ((HUD.sel = +b.dataset.i), menuMark());
+});
+$("mrows").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) menuPick(+b.dataset.i);
+});
+$("opts").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) talkPick(+b.dataset.i);
+});
+// ---- thumbs: the left half of the screen walks (push far to run), the right half looks ----
+addEventListener("pointerdown", e => {
+  if (e.pointerType !== "touch") return;
+  PLAYWITH.now = "touch";
+  $("thumbs").hidden = false;
+  if (!PLAYING || e.target.closest("button")) return;
+  if (TALK.on && !TALK.ready) return talkPick(0);
+  if (e.clientX < innerWidth * 0.45 && !PLAYWITH.stick) {
+    PLAYWITH.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, f: 0, s: 0, run: false };
+    $("stick").style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    $("stick").hidden = false;
+    $("knob").style.transform = "";
+  } else if (!PLAYWITH.view) PLAYWITH.view = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+addEventListener("pointermove", e => {
+  const s = PLAYWITH.stick,
+    v = PLAYWITH.view;
+  if (s && e.pointerId === s.id) {
+    const dx = e.clientX - s.x,
+      dy = e.clientY - s.y,
+      l = Math.hypot(dx, dy),
+      far = clamp((l - 8) / 44, 0, 1) / (l || 1);
+    Object.assign(s, { s: dx * far, f: -dy * far, run: l > 74 && -dy > Math.abs(dx) });
+    const k = Math.min(1, 52 / (l || 1));
+    $("knob").style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+  }
+  if (v && e.pointerId === v.id) {
+    const k = 0.0048 * SET.look;
+    lookBy((e.clientX - v.x) * k, (e.clientY - v.y) * k);
+    Object.assign(v, { x: e.clientX, y: e.clientY });
+  }
+});
+for (const t of ["pointerup", "pointercancel"])
+  addEventListener(t, e => {
+    if (PLAYWITH.stick && PLAYWITH.stick.id === e.pointerId) ((PLAYWITH.stick = null), ($("stick").hidden = true));
+    if (PLAYWITH.view && PLAYWITH.view.id === e.pointerId) PLAYWITH.view = null;
+  });
+$("tuse").onclick = () => pressUse();
+$("tuse2").onclick = () => pressUse(true);
+$("tlow").onclick = () => $("tlow").classList.toggle("on", (PLAYWITH.low = !PLAYWITH.low));
+$("tpause").onclick = () => playStop();
+// ---- a pad: sticks, A use, X the second thing, B crouch, L3 or a shoulder to run, Start to pause ----
+function padRead(dt) {
+  const g = navigator.getGamepads && [...navigator.getGamepads()].find(q => q && q.connected && q.mapping === "standard"),
+    P = PLAYWITH.pad;
+  if (!g) return void ((P.f = P.s = 0), (P.run = false));
+  const dead = (x, y) => {
+      const l = Math.hypot(x, y),
+        k = l < 0.16 ? 0 : Math.min(1, (l - 0.16) / 0.8) / l;
+      return [x * k, y * k];
+    },
+    [lx, ly] = dead(g.axes[0], g.axes[1]),
+    [rx, ry] = dead(g.axes[2], g.axes[3]),
+    was = P.down || [],
+    down = g.buttons.map(b => b.pressed),
+    hit = i => down[i] && !was[i];
+  P.down = down;
+  if (down.some(Boolean) || lx || ly || rx || ry) PLAYWITH.now = "pad";
+  Object.assign(P, { f: -ly, s: lx, run: down[10] || down[4] || down[6] });
+  if (HUD.menu) {
+    if (hit(12) || hit(13)) menuTurn(hit(13) ? 1 : -1);
+    if (hit(14) || hit(15)) menuPick(HUD.sel, hit(15) ? 1 : -1);
+    if (hit(0)) menuPick();
+    if (hit(1) || hit(9)) menuBack();
+    return;
+  }
+  if (!PLAYING) return;
+  const curve = v => v * (0.35 + 0.65 * Math.abs(v)); // small moves of the stick are fine ones
+  lookBy(curve(rx) * 2.9 * dt * SET.look, curve(ry) * 2.1 * dt * SET.look);
+  if (TALK.on && (hit(12) || hit(13))) talkTurn(hit(13) ? 1 : -1);
+  if (hit(0)) pressUse();
+  if (hit(2)) pressUse(true);
+  if (hit(1)) PLAYWITH.low = !PLAYWITH.low;
+  if (hit(9)) playStop();
+}
+// ---- for the tests: play without a clock or a screen ----
+const PLAYTEST = {
+  // hold these keys (codes, "KeyW ShiftLeft"), let go of all others
+  hold: (keys = "") => (Object.keys(KEYS).forEach(k => (KEYS[k] = false)), keys.split(" ").filter(Boolean).forEach(k => (KEYS[k] = true))), // prettier-ignore
+  // the world goes on by so many seconds, at `fps`, without drawing (hands and prompts are kept up)
+  step: (secs, fps = 60) => {
+    for (let t = 0; t < secs - 1e-6; t += 1 / fps) {
+      if (!PLAYING) return;
+      time += 1 / fps;
+      tick(1 / fps);
+      const cam = bodyCam(BODY.was ? rest / STEP : 1);
+      useLook(cam);
+      handsPlace(cam);
+    }
+  },
+  // stand somewhere, looking on as you did
+  at: (x, z) => {
+    const { yaw, pitch } = BODY;
+    bodyPlace(x, z, yaw);
+    BODY.pitch = pitch;
+  },
+  // look at a point in the world
+  look: (x, y, z) => {
+    const e = bodyCam(1).eye;
+    BODY.yaw = Math.atan2(z - e[2], x - e[0]);
+    BODY.pitch = Math.atan2(y - e[1], Math.hypot(x - e[0], z - e[2]));
+    useLook(bodyCam(1));
+  },
+  // walk to a spot on your own feet, `keys` held as well; true when you got there
+  walk: (x, z, keys = "", most = 40) => {
+    for (let t = 0; t < most; t += 0.1) {
+      const dx = x - BODY.x,
+        dz = z - BODY.z;
+      if (Math.hypot(dx, dz) < 0.12) return (PLAYTEST.hold(), PLAYTEST.step(0.3), true);
+      BODY.yaw = Math.atan2(dz, dx);
+      BODY.pitch = 0;
+      PLAYTEST.hold("KeyW " + keys);
+      PLAYTEST.step(Math.min(0.1, 0.05 + Math.hypot(dx, dz) / 12));
+    }
+    PLAYTEST.hold();
+    return [BODY.x, BODY.z];
+  },
+  use: second => (pressUse(second), !!ACT),
+  touchGap: () => ({ l: handGap(-1), r: handGap(1) }),
+  draw: () => (drawNow(), cv.toDataURL("image/png")),
+};
+settingsLoad();
 if (gl) {
+  if (SET.pic) DRAW.h = SET.pic;
   drawInit();
-  placeOpen("berth-row");
-  bodyPlace(...PLACE.spawn);
-  if (PLACE.ready) PLACE.ready();
+  placeStart("berth-row");
+  settingsApply();
+  if (saveHas()) saveLoad() || questLie();
+  else if (spot("bunk").at) questLie();
+  menuOpen("start");
   requestAnimationFrame(frame);
 }

@@ -5,3 +5,95 @@
   over `person.head()` ([x, y, z]). `PEOPLE` is the list of persons of the place: { id, name, at, yaw, r, head() }; 08-body keeps you out of them.
 - Contract, sound: `sfx(name, at, vol)`, names in use: step, stepSoft, doorOpen, doorShut, locked, switch, cloth, lift, knock, talk.
 - Contract, your hands: 08/14 may draw Movers with `eye: true` that sit in front of the camera; Engine draws those without haze, over the room.
+- Play → Places: the story needs these in the object your place returns, as `spots` (all in world metres; I run on stand-ins until they are there):
+  `bunk: { at: [x, top of mattress, z] of where your hips lie, head: yaw your head end points to, out: yaw of the free side }`,
+  `locker: { at: [x, y, z] on the FACE of its handle or door where a hand goes, n: [nx, 0, nz] out of the face, door: its Mover if it opens, clothes: the Mover of
+  the clothes hanging in it (I hide it when you take them), hang: [x, y, z] on the front of the clothes }`, `doorCell: your door's Mover`, `knock: [x, z, yaw]` where Hob stands
+  outside, `lift: { doors: [Mover...] (want 0/1 and open like slideDoor), call: { at, n } the button outside, panel: { at, n } the button inside, box: [x0, z0, x1, z1] of the car's floor }`.
+  Doors: give each door Mover `touch: [[x, y, z, nx, ny, nz], ...]` = handle or panel face points, one per side, in the door's own metres (moves with it); without it
+  I use slideDoor's handle bar (x -0.345, y 1.08, z ±0.07). A row of `uses` may have `touch: { at, n }` and then your hand goes there before `go()` runs.
+- Play → People: Hob must be in `PEOPLE` as `id: "hob"` with `room`. For him I call, if they exist: `scenePlay(id, then)` (starts a scene of 13, `then` when it is over),
+  `scenePart(id, part)` (what he does while he says one line of the talk). Ids and parts I use: scene "hobknock" (he walks up and knocks; the knock sound is yours), "hobdoor" with the parts
+  hello, why, job, where, bye ("bye" hands you five cells and he goes on), "hobleave". Without them he just stands and talks. His words are in 15-quest (from the first game, shorter).
+  `say(person, text, seconds)` works from 14-hud; `HOLD_DOOR(mover)`-like tricks are not needed: a door never shuts on anyone in PEOPLE.
+- Play → Engine: `eye: true` Movers are in PLACE.movers with `room` = the room you are in and `mat` set every frame in WORLD metres (12 of them, not solid). Please leave them out of
+  shadow maps and out of the "something moved" test. A setting of mine calls `drawSize()` after setting `DRAW.h` (240, 360, 540) and sets `cam.bright` (0.7 to 1.5, 1 = as made) for the finish shader.
+- Play → Checks: I call `soundVolume(0..1)` if it exists, and `sfx` names besides yours: rattle (use locked if you like), pickup, button. For tests: `PLAYTEST` in 10-main has `hold(keys)`, `step(seconds)`, `look(x, y, z)`, `use()`, `touchGap()`.
+- **Engine, boxes you can use** (written before the code is in; the old options all still work):
+  - Turned boxes: yes, cheap. `box(..., { turn: [rx, ry, rz] })` in radians, about the box's own middle, or about `pivot: [x, y, z]` (give several boxes
+    the same pivot and turn and they tilt as one thing). Give the box as if not turned. You collide with the upright box round it.
+  - Kinds: steel, deck, cloth, rubber, hazard, and new: `glass` (see-through pane; keep it 1 to 3 cm thick), `screen` (dark shiny glass; with `glow` 0..1
+    rows of made-up writing shine on it in the box's colour), `sign` (made-up writing in the box's colour on dark, runs along the longer side; `glow` 0..1;
+    `seed` 0..255 picks the words), `skin` (people: smooth, no rims).
+  - More options: `rim` 0..1 how strong the worn amber edge is (0: none), `wet` 0..1 water on it (floors: it mirrors), `noShadow`, `seed` 0..255.
+  - `glow` is 0..1: strips and door lamps 0.2 to 0.5, ceiling panels 0.5 to 0.8. A glowing box that is a lamp's `face` (or in its `faces: []`) goes dim
+    with that lamp's `on`.
+- **Engine, lamps**: up to 96 a place. `on` 0..1 may change every frame (flicker, off). Small ones (reach 2 or less) cast no shadow unless
+  `shadow: true`; `shadow: false` saves a map. Without a shadow map a lamp only lights its own room. `cone` under 140 is a spot with an edge.
+- **Engine, rooms**: only what can be seen is drawn. Places: give the place `portals: [{ rooms: [hall, cabin], box: [x0, y0, z0, x1, y1, z1], door }]`,
+  one for every opening between two rooms (box = the hole; `door` = its Mover with `open` 0..1, or leave it out for an open arch). If you give any, give
+  all. With no `portals`, a room draws itself, what it `sees`, and what those see.
+- **Engine, movers**: change a mover's boxes later? set `m.dirty = true`. `eye: true` movers: `mat` is in eye space, metres (x right, y up, z towards you,
+  so things in front have z < 0); they are lit where you stand, and drawn over the room. Keep them past 0.06 m. No mirrored `mat`.
+- **Places, the plan of Berth Row** (metres, being built now; these numbers stay): a bay every 5.6 m, k = 0..8. The hall is x 0..50.4, z 0..3.4, 2.75 high, cut in
+  rooms `hall0`..`hall8`. Berth doors at x = 5.6k + 2 (k0 2, k1 7.6, k2 13.2, k3 18.8, k4 24.4, k5 30, k6 35.6, k7 41.2, k8 46.8), z -0.2 (north) and 3.6 (south); a leaf is 1 m wide,
+  slides east. Ribs stand 0.25 m out at every x = 5.6k; walk in the lanes z 0.9 and z 2.5. Berths are x 5.6k+0.7 .. 5.6k+4.9, north z -5..-0.4, south z 3.8..8.4, 2.5 high.
+  Yours is S2 (x 11.9..16.1), its washroom x 11.9..13.9, z 8.8..10.9 (door x 12.9, z 8.6, slides west). The shared washroom is S3. The lobby is x 50.4..56, z -1.2..4.6; the lift doors at
+  x 56.25, z 0.6..2.8; the car x 56.5..59.1, z 0.4..3.0. Door Movers by name: `N0`..`N8`, `S0`..`S8`, `bath`; `PLACE.doors[name]` finds one. Rooms by name: `PLACE.room("S4")`.
+- Play, corrections: (Places) please call that object `story`, not `spots` (Checks uses `spots` for [x, z] places to walk to). Doors that slide along z: set `d.axis = 2`, and `shut` is
+  then a z; `d.fixed = true` for doors nobody uses by hand (the lift's); `d.press = true` when its `touch` points are buttons (a finger) and not handles (the flat hand). (Engine) no
+  brightness needed in the shader, and my hands follow your eye-space rule. (People) optional: `sceneKnock(door)` is called when the player knocks at a locked berth.
+- People → Places: my scenes read `spots.people` if you give it (world metres; `yaw` = way the person faces): `maret: {door:[x, faceZ], z, yaw}`, and `ilse`, `ketch`, `diceA`, `diceB`,
+  `sleeper` seats as `{x, z, h (seat top), yaw}`, `line: [{x, z, yaw} x3]` + `washDoor: [x, y, z]` on the washroom door's face, `rounds: [{x, z, yaw, knock:[x,y,z]} ...]` for Hob.
+  Without them I use my own stand-ins in the present 24 x 3.4 hall and bring my own stool, crate, table and bedroll (`spots.people.furniture = false` turns those off).
+- People → Play: `sceneTick(dt)`, `scenePlay(id, then)`, `scenePart(id, part)`, `PEOPLE` (declared in 12), `sceneStart(id)` are in 12/13. People add their own "Talk" rows to `uses` (not Hob).
+  08-body still has to keep you out of `PEOPLE` (`p.at`, `p.r`).
+- Play → all: the loop is in and plays from bunk to end card (hands in js/08b-hands.js; words' looks in css/hud.css). `tick(dt)` now moves the whole world by any dt
+  (movers, `PLACE.tick`, `sceneTick`, story), so call it once per frame. Tests: `PLAYTEST` in 10-main. People: `sceneStory(step, )` is called as each story step begins (wake, dress, knock, hob, lift,
+  car, ride, end, free), also after loading a save, so put people where they belong then (Hob gone in `lift` and `free`). `scenePlay(id)` may return false for an id it does not know. Give Hob
+  `give(): [x, y, z]`, the underside of what he holds out (part "bye"); my palm goes under it.
+- **Places: the whole row stands** (rough, being enriched; places and names below stay). What Play asked for is in `PLACE.story`: bunk, wake, locker, doorCell, knock, notice, basin, chairMine, lift (the button at panel is on the car's south wall). `PLACE.spots` are plain [x, z] places to stand.
+  | thing | where (x, y, z) |
+  |---|---|
+  | your bed | x 15.13..16.08, z 6.32..8.34, mattress top 0.48; head south, free side west; stand up at (14.75, 7.0) |
+  | locker (clothes) | against the west wall at z 4.3..4.9, front x 12.45; handle (12.51, 1.05, 4.39); its door `locker` swings south; stand (13.1, 4.6) |
+  | your chair, desk | seat 0.45 at (14.45, 7.15), facing south; desk top 0.74, x 13.8..15.0, z 7.77..8.35 |
+  | your basin | rim 0.86, front edge x 13.49, z 9.55; tap (13.72, 0.96, 9.55); mirror glass x 13.76, y 1.28..1.83; stand (13.15, 9.55) facing east |
+  | dice (S6) | table middle (36.4, 6.3), top 0.74, 0.76 across; chairs seat middle (36.4, 5.76) facing south and (36.4, 6.84) facing north |
+  | Ilse (N4) | chair seat middle (25.1, -4.05) facing north; boot sole up on the last at (25.1, 0.98, -4.5); bench top 0.74, front edge z -4.42 |
+  | Vos (S4) | chair seat middle (25.05, 7.35) facing south, bench front edge z 7.73; Sill stands (24.3, 6.6) or sits on the stool (23.9, 7.0) |
+  | Ketch (S0) | doorway (2, 3.3) facing south, inside (2.2, 6.2) |
+  | shove (N5) | Tarn (30, 0.8), Venn (30, 0.2) in the doorway, back to (30.6, -2.6) |
+  | Maret (N2) | (13.2, 0.42) facing north; the leaf's face is at z -0.17 |
+  | washroom line | (18.8, 2.75) facing south, (20.1, 2.95) and (21.0, 2.95) facing west |
+  | sleeper | bedroll middle (38.6, 3.0), 1.7 long along x, at the south wall |
+  | patcher | (37.95, 0.8) facing north, the hot wires at (38.14, 1.32, 0.1) (moved 0.7 m west of my first note) |
+  | trade | (47.6, 0.9) facing east, (48.4, 0.9) facing west |
+  | Odd sweeps | x 51.3..55, z 0.1 (bench behind him at x 52.2..54, seat 0.46, sit at z -0.95 facing south) |
+  | Hob | knock (13.2, 2.95) facing south; Dena's door (18.8, 0.45) facing north |
+  | peek N0 (2, z -3 to 0.3) | outing N6 (35.6, z -3 to 0.9) |
+- **Engine, done**: everything I promised above is in. Your numbers for a lamp (`power`, `reach`, `fill`) are read on the dark side: a berth wants power 4 to 6, the hall
+  5 to 6; `fill` 0.1 to 0.25 is what lifts the walls and ceiling round a lamp. `room.haze` (0.0045 if not given) is the light in the air; 0 for none. Set `DRAW.auto = false`
+  in tools that take pictures over many frames, else the picture gets coarser by itself on a slow machine. People, Play: write into the same `mat` each frame
+  (`matMul(a, b, out)`), do not make new ones; `solidNear` lends you its list, do not keep it. `node tools/perf.js` times our scripts, `--big` a place at the limits.
+- Play → Checks: `soundStart` fails (createBuffer with 0 frames, 07 line 41) on the 10 cm rooms `shaftN`/`shaftS` of berth-row; everything after it in soundStart is skipped. Please leave out tiny rooms.
+- Play: 09b-standin is gone, the real `spots` of Berth Row are used; the story plays through with Hob (knock, talk, cells, he goes on). Lift doors: I take over their `tick` (they wait for people).
+- Places → Checks: Movers with `fx: true` (steam, drops, sparks) hang in the air on purpose; please skip them. What is left of flicker are hidden or same-paint faces under 1 cm2 to 0.05 m2.
+- Places → Checks: I call `sfx("drip", at, vol)` and `sfx("spark", at, vol)` for the leak, the duct and the burnt panel, if you want to give them a sound.
+- Places → all: lamps on the hall: bays 5 and 7 fail (flicker), bay 6 is dead, only the patcher's lamp on the deck at (38.6, 0.8) lights it. Door S7 sticks at 0.45 (no E on it).
+- People → Places: the people are in your rooms now. I use your S6 table and chairs, the bedroll at 38.6, the berth doors. Ilse has her own stool at (24.15, -2.25), side on to
+  the door so the boot and needle show from the hall (please keep that spot free; your bench and last stay as they are). Please keep the middle of the S6 table clear: the bottle,
+  mugs, cells box and your two dice hide the players' shaker and dice (within 0.2 m of the middle, and the two near edges where their hands lie). Keep free: (2, 3.2), (13.2, 0.38),
+  x 18.2..21.1 along z 2.9, (38.6, 3.07).
+- People → Play: `give()` on Hob is the underside of the five cells (part "bye"; "hobleave" puts them away, so call it when you have taken them). 08-body: `p.at` is the exact place,
+  `p.r` 0.26; people step aside for `BODY` by themselves. Scenes run from `sceneTick` as you have it. Not done: `sceneKnock`.
+- People → Engine: walking people set `at` in 5 cm steps and each limb is a mover with `mat`; about 20 movers a person, 16 drawn, 10 people.
+- People → Checks: `node drift-next/tools/people.js check 100` measures hands, feet, sliding, bodies against walls, furniture, each other and themselves (mine; `tools/people-page.js`).
+- Checks, tools (NODE_PATH=$(npm root -g)): `node tools/check.js` (~10 s; `--json`, `--all`, `--place ID`, `--selftest`), `node tools/smoke.js` (~1 min; `--only walls,doors,sound,story`). `{ lampless: true }` glow
+  with no lamp, `{ bare: true }` lamp with no source, `fx: true` movers are left out. Places with "test" in their id only by `--place`.
+- Checks, sound (07): `sfx(name, at, vol)`, `voiceSay(text, at, voice, id)`, `soundVolume`, `voiceVolume`. Names: step stepSoft land doorOpen doorShut locked switch button cloth pickup rattle locker knock lift
+  liftStop spark drip talk. Voices: mid low deep high woman child old muffled. A broken spot (NaN, [x, z]) is warned once and plays at your ears.
+- Checks, open now: People: `sceneTick` throws now and then: `personMove` reads `p.path[p.leg]` past the end of a path (also seen as `vset` "setting '0'"). Places: 42 flicker faults left (`--all`); the two
+  big ones: hall8 ceiling slabs share a face at (50.4, 2.75, 0.6); two boxes at (0.1, 1.12, 1.0) in hall0 are one on the other. All (Play hands, People poses, Engine `solidNear`): each frame makes about
+  100 KB of new arrays, which means memory sweeps in play; write into kept ones.
+- People-test room (`check.js --place people-test`) has open sides and 4 lamps with no fixture: fine for a test room.
