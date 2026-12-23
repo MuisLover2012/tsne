@@ -3,29 +3,11 @@
 const WITH = { on: false, up: false, want: false, told: false };
 const withMan = () => PEOPLE.find(p => p.id === "man");
 const withIn = room => { const p = MATE.p; return !WITH.on || !p || p.hidden || !MATE.on || roomAt(p.pos[0], p.pos[1] + 1, p.pos[2]) === room; }; // prettier-ignore
-// what he says when you have sat down; then he is with you
+// what he says when you have sat down (manDeal, content/choices.js); then he is with you, or you get up without him
 function withTalk() {
-  const m = withMan(),
-    P = MINDS.keep.parcel,
-    go = [["All right. Where to?", "where"], ["Hob said a package. Not a man", "job"]],
-    start = P === "yours" ? "robbed" : P === "given" ? "given" : "hello"; // prettier-ignore
   WITH.told = false;
-  if (!m) return void (WITH.told = true);
-  personLook(m, "you");
-  talkOpen(m, {
-    start,
-    nodes: {
-      hello: { say: ["You're Hob's runner. Sit. Don't look at the door.", "You carry it. But where it goes, I go."], opts: go },
-      given: { say: ["You have it already. Good.", "Then we leave now. Both of us."], opts: go },
-      robbed: { say: ["You took it off my table.", "Keep it. You're quick, and I need quick. But where it goes, I go."], opts: go },
-      job: { say: ["Hob doesn't know. They count the people in here now, not the tables."], next: "where" },
-      where: { say: ["The docks. Berth 4. She's old, and she's ours.", "Walk. Don't run."] },
-    },
-  }, () => {
-    personLook(m, null);
-    if (!parcelGone()) parcelTake("given");
-    WITH.told = true;
-  }); // prettier-ignore
+  if (!withMan()) return void (WITH.told = true);
+  manDeal(yes => (yes ? (WITH.told = true) : (questStand(), questGo("bar"))));
 }
 // up from the table, both of you; from then on he walks with you
 function withRise() {

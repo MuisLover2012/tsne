@@ -230,7 +230,7 @@ function foeCalm(f, dt, d, to) {
   if (f.see && off < wide) {
     const move = Math.min(1, 0.55 + BODY.pace * 0.45),
       r = 1.9 * (1 - Math.min(d, 21) / 22) ** 1.7 * lerp(0.14, 1, SNEAK.light) * lerp(1, 0.42, BODY.low) * move * lerp(1, 0.35, smooth(clamp((off - 0.3) / 0.8, 0, 1)));
-    f.seen += dt * (d < 2.4 ? Math.max(r, 2.6) : r) * (f.wary ? 1.9 : 1);
+    f.seen += dt * (d < 2.4 ? Math.max(r, 2.6) : r) * (f.wary ? 1.9 : 1) * (PLACE.notice ? PLACE.notice(f, d) : 1); // (notice: in a coat like theirs you go by)
     if (f.seen > 0.15) ((f.lx = BODY.x), (f.lz = BODY.z));
     if (f.seen >= 1) return (foeWake(f), to);
   } else if (f.state !== "check" && f.state !== "search") f.seen = Math.max(f.wary ? 0.12 : 0, f.seen - dt * (f.wary ? 0.06 : 0.13));
@@ -283,7 +283,7 @@ function foeCalm(f, dt, d, to) {
     const w = f.way0[f.wayN % f.way0.length];
     if (len2(w[0] - p.x, w[1] - p.z) < 0.6) {
       f.wayN++;
-      f.stay = 1.6 + Math.random() * 2;
+      f.stay = w[3] ?? 1.6 + Math.random() * 2; // (a fourth number in a stop: how long they stand there)
       f.turned = w[2];
     } else navWay(f, w[0], w[1]);
   }
@@ -321,7 +321,7 @@ function foeFinds(f, dt) {
     const x = g.p.pos[0] - f.p.x,
       z = g.p.pos[2] - f.p.z,
       d = len2(x, z);
-    if (d > 9 || Math.abs(turnTo(f.p.yaw, Math.atan2(z, x))) > 1.1) continue;
+    if (d > (lightAt(g.p.pos[0], 0.4, g.p.pos[2]) < 0.13 ? 2.4 : 9) || Math.abs(turnTo(f.p.yaw, Math.atan2(z, x))) > 1.1) continue;
     vset(LOOK_O, f.p.x, 1.6, f.p.z);
     vset(LOOK_D, x, 0.25 - 1.6, z);
     const l = Math.hypot(x, 1.35, z);
@@ -346,7 +346,7 @@ function grabCan(f) {
     dz = p.z - BODY.z,
     d = len2(dx, dz);
   if (d > HOLD.reach || Math.abs(BODY.y) > 0.5 || Math.abs(turnTo(BODY.yaw, Math.atan2(dz, dx))) > 0.75) return false;
-  if (f.kind === "hauler" && !skill("next")) return false;
+  if (f.K.tool === "bar" && !skill("next")) return false;
   const behind = Math.abs(turnTo(p.yaw, Math.atan2(-dz, -dx))) > 1.6;
   return f.state === "stagger" || (behind && (!f.awake || !f.see || skill("next")));
 }

@@ -12,6 +12,7 @@
       }
     </style>
     <link rel="stylesheet" href="css/hud.css" />
+    <link rel="stylesheet" href="css/who.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -22,6 +23,13 @@
       <div id="ask" hidden></div>
       <div id="todo" hidden></div>
       <div id="cells" hidden></div>
+      <canvas id="ways" hidden></canvas>
+      <div id="vital" hidden>
+        <div id="vhp" class="meter hp"></div>
+        <div id="vbr" class="meter br"></div>
+        <div id="vgun"></div>
+      </div>
+      <div id="finds"></div>
       <div id="tell" hidden></div>
       <div id="low">
         <div id="said" hidden></div>
@@ -32,14 +40,22 @@
         <button id="tuse" hidden></button>
         <button id="tuse2" hidden></button>
         <button id="tlow">Crouch</button>
-        <button id="tpause" aria-label="Pause">II</button>
+        <button id="tpause" aria-label="Pause"><i></i><i></i></button>
       </div>
       <div id="fps" hidden></div>
     </div>
     <div id="start" class="start">
       <div id="mbox">
-        <div id="mhead"><h1>DRIFT</h1><p>Wake in Berth 31, see Hob about the rent, and go down to the Well.</p></div>
-        <div id="mrows"></div>
+        <nav id="mtabs" class="tabs" hidden></nav>
+        <button id="mback">Back</button>
+        <div id="mhead"><h1>Drift</h1><p>Wake in Berth 31, see Hob about the rent, and go down to the Well.</p></div>
+        <div id="mrows" class="list"></div>
+        <div id="mside" hidden>
+          <canvas id="mthing" width="132" height="132"></canvas>
+          <div id="mtext"></div>
+          <div id="macts"></div>
+        </div>
+        <div id="mhave" hidden></div>
         <div id="mfoot">Loading...</div>
       </div>
     </div>
@@ -59,6 +75,7 @@
     <script src="js/12-people.js"></script>
     <script src="js/13-scenes.js"></script>
     <script src="js/14-hud.js"></script>
+    <script src="js/14b-ui.js"></script>
     <script src="js/15-quest.js"></script>
     <script src="js/16-save.js"></script>
     <script src="js/17-world.js"></script>
@@ -81,6 +98,7 @@
     <script src="js/34-depart.js"></script>
     <script src="js/35-with.js"></script>
     <script src="content/backgrounds.js"></script>
+    <script src="content/things.js"></script>
     <script src="content/people.js"></script>
     <script src="content/berth-row-life.js"></script>
     <script src="content/berth-row.js"></script>

@@ -1,12 +1,13 @@
 // ===== sound: all made in code. A recipe per thing, heard from where it happens, through walls, in the room you are in =====
 // sfx(name, at, vol, o): at = [x, y, z] in the world, or nothing for your own body. Names: the keys of SFX; others are silent.
-// voiceSay(text, at, voice, id): a mumbled line. soundVolume(0..1) for all, voiceVolume(0..1) for voices only.
+// voiceSay(text, at, voice, id): a murmured line. soundVolume(0..1) for all, voiceVolume(0..1) for voices only,
+// voiceMode("full" | "soft" | "off"): the setting "Voices". BEDS: the quiet warm sound under each place.
 // A place may give `drips: [[x, y, z]]` (water from a pipe) and `acoustic: "soft"` on a room that rings less.
 let AC = null;
 // how loud the room's own sound is: the hum (well under your footsteps) and the worst lamp's buzz
-const HUM = 0.013,
-  BUZZ = 0.012;
-const SOUND = { vol: 0.8, voice: 0.9, g: null, live: [], timer: 0, dripAt: [], lastStep: 1 };
+const HUM = 0.01,
+  BUZZ = 0.006;
+const SOUND = { vol: 0.8, voice: 0.9, mode: "full", g: null, live: [], timer: 0, dripAt: [], lastStep: 1 };
 
 // ---------- the graph ----------
 // everything goes: source -> (place in the world) -> master -> soft limit -> speakers; a send goes to the room's echo
@@ -25,9 +26,15 @@ function soundGraph(C) {
   g.limit.connect(C.destination);
   g.master = C.createGain();
   g.master.gain.value = SOUND.vol;
-  g.master.connect(g.limit);
+  // the very top a little down for everything: nothing hisses for hours
+  const shelf = C.createBiquadFilter();
+  shelf.type = "highshelf";
+  shelf.frequency.value = 4000;
+  shelf.gain.value = -6;
+  g.master.connect(shelf);
+  shelf.connect(g.limit);
   g.voice = C.createGain();
-  g.voice.gain.value = SOUND.voice;
+  g.voice.gain.value = voiceLoud();
   g.voice.connect(g.master);
   return g;
 }
@@ -176,7 +183,7 @@ function soundChain(g, at, o = {}) {
     console.warn(`sound: no way to place ${JSON.stringify(at)} from ${[BODY.x, BODY.y, BODY.z, BODY.yaw, BODY.low]}`);
     p = { v: 1, pan: 0, lp: 16000 };
   }
-  lp.frequency.value = Math.min(p.lp, C.sampleRate * 0.45);
+  lp.frequency.value = Math.min(p.lp, o.lp || 16000, C.sampleRate * 0.45);
   gain.gain.value = p.v;
   pan.pan.value = p.pan;
   lp.connect(gain);
@@ -202,7 +209,8 @@ function soundChain(g, at, o = {}) {
 
 // ---------- the recipes ----------
 // the two things every recipe is made of: a burst of filtered noise and a gliding tone. Both rise in 4 ms and fall to nothing
-function soundKit(g, out, v, t) {
+// (r: every pitch in it times this, so the same shot twice is not quite the same)
+function soundKit(g, out, v, t, r = 1) {
   const C = g.C;
   const env = (start, dur, peak, rise) => {
     const e = C.createGain(),
@@ -224,8 +232,8 @@ function soundKit(g, out, v, t) {
       s.buffer = g.noise;
       f.type = type;
       f.Q.value = q;
-      f.frequency.setValueAtTime(f0, a);
-      f.frequency.exponentialRampToValueAtTime(f1, a + dur);
+      f.frequency.setValueAtTime(f0 * r, a);
+      f.frequency.exponentialRampToValueAtTime(f1 * r, a + dur);
       s.connect(f);
       f.connect(env(a, dur, peak, rise));
       s.start(a, Math.random() * Math.max(0, 1.9 - dur));
@@ -236,8 +244,8 @@ function soundKit(g, out, v, t) {
       const o = C.createOscillator(),
         a = t + at;
       o.type = type;
-      o.frequency.setValueAtTime(f0, a);
-      o.frequency.exponentialRampToValueAtTime(f1, a + dur);
+      o.frequency.setValueAtTime(f0 * r, a);
+      o.frequency.exponentialRampToValueAtTime(f1 * r, a + dur);
       if (lp) {
         const f = C.createBiquadFilter();
         f.type = "lowpass";
@@ -308,23 +316,23 @@ const SFX = {
     k.tone("square", 165, 160, 0.22, 0.05, 0.28, 0.02, 900);
   },
   switch: k => {
-    k.nz(0.018, 5200, 2600, 0.2, "highpass", 1);
-    k.tone("sine", 340, 180, 0.04, 0.12);
-    k.nz(0.014, 3600, 2000, 0.09, "highpass", 1, 0.06);
+    k.nz(0.022, 1700, 900, 0.3, "bandpass", 0.8);
+    k.tone("sine", 300, 170, 0.05, 0.14);
+    k.nz(0.018, 1300, 800, 0.14, "bandpass", 0.8, 0.06);
   },
   button: k => {
     SFX.switch(k);
-    k.tone("triangle", 880, 880, 0.09, 0.05, 0.05);
+    k.tone("sine", 520, 510, 0.12, 0.05, 0.05, 0.012);
   },
   cloth: k => {
     for (let i = 0; i < 4; i++)
-      k.nz(0.11 + Math.random() * 0.1, 1500 + Math.random() * 2200, 700, 0.17, "bandpass", 0.9, i * 0.1, 0.04);
+      k.nz(0.11 + Math.random() * 0.1, 900 + Math.random() * 1100, 500, 0.2, "bandpass", 0.9, i * 0.1, 0.04);
     k.nz(0.3, 500, 250, 0.13, "lowpass", 0.7, 0.05, 0.1);
   },
   pickup: k => {
-    k.nz(0.09, 2200, 900, 0.22, "bandpass", 1, 0, 0.02);
-    k.tone("triangle", 1500, 1400, 0.05, 0.1, 0.05);
-    k.tone("triangle", 2250, 2100, 0.04, 0.07, 0.11);
+    k.nz(0.09, 1500, 700, 0.24, "bandpass", 0.9, 0, 0.02);
+    k.tone("triangle", 820, 780, 0.06, 0.08, 0.05);
+    k.tone("sine", 1230, 1180, 0.05, 0.05, 0.11);
   },
   rattle: k => {
     for (let i = 0; i < 4; i++) {
@@ -396,6 +404,12 @@ const SFX = {
     }
     k.tone("sawtooth", 210, 90, 0.09, 0.05, 0, 0.004, 1800);
   },
+  // a machine that wakes, runs a little and rests
+  hum: k => {
+    k.tone("triangle", 82, 98, 1.8, 0.2, 0, 0.5, 420);
+    k.tone("sine", 164, 196, 1.6, 0.12, 0.05, 0.5);
+    k.nz(1.6, 260, 340, 0.1, "lowpass", 0.5, 0.05, 0.5);
+  },
   drip: k => {
     const f = 850 + Math.random() * 500;
     k.tone("sine", f, f * 1.9, 0.05, 0.09);
@@ -412,7 +426,32 @@ function soundSpot(name, at) {
   return null;
 }
 // other files' recipes brought to level: no bang peaks over 0.6 on its own (the limiter is for when many meet); one is raised to be heard
-const SFX_TRIM = { noBreath: 2.5, maul: 0.8, gate: 0.5, blast: 0.57, slam: 0.57, hullhit: 0.72, shipheavy: 0.75, foeboom: 0.8, tack: 0.76, lightsOut: 0.82 };
+const SFX_TRIM = {
+  noBreath: 2.5, maul: 0.8, gate: 0.5, blast: 0.57, slam: 0.57, hullhit: 0.72,
+  bodyFall: 0.85, shipheavy: 0.75, foeboom: 0.7,
+  adhiss: 0.6,
+  adfill: 0.8,
+  adtear: 0.65,
+  adzap: 0.8, tack: 0.7, lightsOut: 0.82,
+  shipslow: 0.55, cloud: 1.1, spark: 1.6, cellOut: 1.6, charge: 0.6, turn: 0.6, spit: 0.65, needle: 0.62, foeCall: 0.75, rattle: 0.75, shieldhit: 0.7, ironHit: 0.7,
+  stagger: 0.8, slowIn: 0.8, foering: 0.85, clank: 0.8,
+}; // prettier-ignore
+// how dark the ones are that were shrill (lowpass, Hz): the snap stays, the hiss and the ring at the top go
+const SFX_DARK = {
+  adhiss: 1800,
+  adfill: 1800,
+  adtear: 2000,
+  adzap: 2600,
+  adjet: 1900,
+  adbreath: 1700,
+  adhook: 2000,
+  needleIn: 2200, clank: 2000, dice: 2100, shaker: 2000, cellOut: 1900, ironBack: 1700, cloud: 1900, cellFall: 1800, blast: 1700, spark: 3400,
+  slide: 1700, gate: 1900, cell: 2000, shipbrake: 1700, breathOut: 1600, breathIn: 1700, drumOut: 1900, dodge: 2000, hullhit: 1700, ironIn: 1800,
+  ironHit: 2000, ironPull: 1900, gateOpen: 2000, gateShut: 2200, doorOpen: 2000, stagger: 1900, by: 2000, shipdash: 1700, whizz: 1800, ironOut: 2000,
+  needle: 2000, tack: 2300, blockShut: 2200, charge: 1700, toolFall: 2000, shieldhit: 1800, maul: 2300, cellIn: 2200, rattle: 2200, lightsOut: 2000,
+}; // prettier-ignore
+// the ones with a tune keep their pitch, and steps have their own; all others differ a little each time
+const SFX_TUNED = new Set(["step", "stepSoft", "land", "earned", "shiplock", "shieldup", "shipalarm"]);
 // play a sound by name at a spot (or in your ears when no spot is given). o (tests): { graph, when, flat }
 function sfx(name, at = null, vol = 1, o = {}) {
   if (name === "talk") return voiceSay(o.text || "Mm. Hm, yes.", at, o.voice, o.id, o);
@@ -420,7 +459,7 @@ function sfx(name, at = null, vol = 1, o = {}) {
     make = SFX[name];
   if (!g || !make) return;
   at = soundSpot(name, at);
-  const c = soundChain(g, at, { wet: SFX_WET[name], flat: o.flat });
+  const c = soundChain(g, at, { wet: SFX_WET[name], flat: o.flat, lp: SFX_DARK[name] });
   if (!c.heard) return;
   // the body's own steps pass the vol as speed; the rest as loudness
   const loud = name === "step" || name === "stepSoft" ? Math.min(1, 0.4 + vol * 0.6) : clamp(vol, 0, 1);
@@ -432,29 +471,47 @@ function sfx(name, at = null, vol = 1, o = {}) {
     into.frequency.value = 110;
     into.connect(c.in);
   }
-  make(soundKit(g, into, loud * (SFX_TRIM[name] || 1), o.when ?? g.C.currentTime + 0.005), vol);
+  make(
+    soundKit(
+      g,
+      into,
+      loud * (SFX_TRIM[name] || 1),
+      o.when ?? g.C.currentTime + 0.005,
+      SFX_TUNED.has(name) ? 1 : 0.96 + Math.random() * 0.08,
+    ),
+    vol,
+  );
 }
 
-// ---------- voices: made-up babble with the rhythm and tune of the line (from the first game's mumble) ----------
+// ---------- voices: a soft murmur with the rhythm and tune of the line, not its words ----------
+// the mouth's three rings (Hz) for each round vowel, drawn in towards the middle: no wide "ee", nothing that whistles
 const VOWELS = {
-  ah: [730, 1090, 2440],
-  eh: [530, 1840, 2480],
-  ee: [300, 2250, 2990],
-  oh: [570, 850, 2410],
-  oo: [320, 900, 2240],
-  uh: [640, 1190, 2390],
+  ah: [660, 1080, 2350],
+  eh: [500, 1480, 2350],
+  ee: [340, 1780, 2450],
+  oh: [480, 860, 2250],
+  oo: [340, 820, 2150],
+  uh: [570, 1150, 2300],
 };
-const VOICE_BASE = { f: 120, tract: 1, breath: 0.14, rate: 1, lp: 4200, amp: 1, lift: 0.15 };
+// f: pitch (Hz); tract: size of the head (more = smaller); breath: air in it; rate: speed; lp: how dark (Hz); amp: loudness;
+// lift: how far the tune falls over a phrase; sing: how lively the tune is; gravel: a soft roughness, 0 to 1
+const VOICE_BASE = { f: 116, tract: 1, breath: 0.3, rate: 1, lp: 2700, amp: 1, lift: 0.16, sing: 1, gravel: 0.1 };
 const VOICES = {
-  mid: {},
-  low: { f: 100, tract: 0.95, breath: 0.16 },
-  deep: { f: 82, tract: 0.9, breath: 0.2, rate: 0.92 },
-  high: { f: 205, tract: 1.17, breath: 0.2 },
-  woman: { f: 200, tract: 1.17, breath: 0.22 },
-  child: { f: 285, tract: 1.32, breath: 0.18, rate: 1.08 },
-  old: { f: 132, breath: 0.26, rate: 0.85 },
-  muffled: { f: 128, lp: 1500, breath: 0.2 },
+  mid: { amp: 1.65 },
+  low: { f: 98, tract: 0.95, rate: 0.94, sing: 0.85, gravel: 0.2, amp: 1.7 },
+  deep: { f: 84, tract: 0.9, rate: 0.88, sing: 0.75, gravel: 0.25, lp: 2300, amp: 2.6 },
+  high: { f: 148, tract: 1.07, rate: 1.08, sing: 1.2, gravel: 0, amp: 1.2 },
+  young: { f: 158, tract: 1.1, rate: 1.1, sing: 1.3, gravel: 0, amp: 0.95 },
+  woman: { f: 186, tract: 1.15, breath: 0.36, gravel: 0, amp: 1.05 },
+  child: { f: 246, tract: 1.27, breath: 0.4, rate: 1.05, sing: 1.25, gravel: 0, lp: 2500, amp: 0.75 },
+  old: { f: 122, breath: 0.42, rate: 0.84, gravel: 0.4, sing: 0.9, amp: 1.35 },
+  tired: { f: 106, breath: 0.5, rate: 0.8, sing: 0.55, lift: 0.22, lp: 2200, gravel: 0.15, amp: 1.5 },
+  muffled: { f: 122, breath: 0.2, lp: 900, amp: 1.5 },
+  // people with a voice of their own: found by who speaks, whatever voice is asked for (behind the door or face to face)
+  hob: { f: 90, tract: 0.92, breath: 0.4, rate: 0.88, sing: 0.85, lift: 0.2, lp: 2000, gravel: 0.75, amp: 2.2, own: true },
 };
+// the setting "Voices": how loud, and how dark at most (Hz). Choose with voiceMode(name)
+const VOICE_MODES = { full: { vol: 1, lp: 9999 }, soft: { vol: 0.5, lp: 1300 }, off: { vol: 0, lp: 1300 } };
 // which vowel a group of letters makes
 const VOWEL_OF = [
   [/^(oo|ou|ew|ue|ui)/, "oo"],
@@ -465,142 +522,342 @@ const VOWEL_OF = [
   [/^e/, "eh"],
   [/^u/, "uh"],
 ];
+// how a syllable begins: [how far the voice closes, a breath of air, for how long (s)]. Hums stay open; hard letters only shut the lips a moment
+const ONSET_OF = [
+  [/[mnlrwy]$/i, [0.45, 0, 0.05]],
+  [/(s|sh|f|th|h|c|z|v|ch)$/i, [0.2, 1, 0.08]],
+  [/[ptkbdgqjx]$/i, [0.12, 0.45, 0.045]],
+];
 // someone's voice: a name in VOICES or { of, f, ... }, shifted a little by who they are so no two sound alike
 function voiceOf(voice, id = "?") {
-  const h = [...String(id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7),
+  const who = String(id).replace(/^far:/, "").toLowerCase(),
+    h = [...who].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7),
     own = typeof voice === "object" && voice ? voice : null,
-    V = { ...VOICE_BASE, ...VOICES[own ? own.of || "mid" : voice || "mid"], ...own, seed: h };
-  V.f *= 1 + (hash(h) - 0.5) * 0.16;
-  V.tract *= 1 + (hash(h + 1) - 0.5) * 0.07;
+    V = {
+      ...VOICE_BASE,
+      ...(VOICES[who]?.own ? VOICES[who] : { ...VOICES[own ? own.of || "mid" : voice || "mid"], ...own }),
+      seed: h,
+    };
+  if (V.own) return V;
+  V.f *= 1 + (hash(h) - 0.5) * 0.2;
+  V.tract *= 1 + (hash(h + 1) - 0.5) * 0.09;
+  V.rate *= 1 + (hash(h + 2) - 0.5) * 0.16;
+  V.breath *= 0.75 + hash(h + 3) * 0.5;
+  V.sing *= 0.8 + hash(h + 4) * 0.4;
   return V;
 }
-// a line planned: each sound's start, vowel, pitch and length. Commas and stops pause; a question rises
+const SMALL_WORD =
+  /^(a|an|the|of|to|in|is|it|it's|i|i'm|and|or|at|on|as|you|you're|he|he's|we|be|for|my|me|so|that|was|are|do|can)$/i;
+// a line planned: each sound's start, vowel, length, pitch and weight. About two of three syllables are heard. The first of a long
+// word carries the weight. Commas and stops pause; a comma hangs, a question rises, all else comes down to rest
 function mumblePlan(text, V) {
   const syl = [];
   let t = 0,
+    skip = 0,
     phrase = [];
   const endPhrase = how => {
+    const n = phrase.length;
     phrase.forEach((s, i) => {
-      const p = phrase.length > 1 ? i / (phrase.length - 1) : 0,
-        last = i === phrase.length - 1;
-      s.f0 = (1.07 - V.lift * p) * (1 + (hash(V.seed + s.t * 7) - 0.5) * 0.12) * (how === "!" ? 1.18 : 1);
-      s.f1 = s.f0 * (how === "?" && last ? 1.35 : last ? 0.88 : 0.97);
-      s.a = (how === "!" ? 1.15 : 1) * (0.8 + hash(V.seed + s.t * 5) * 0.3);
+      const last = i === n - 1,
+        p = n > 1 ? i / (n - 1) : 0.5,
+        own = (hash(V.seed + s.t * 7) - 0.5) * 0.1;
+      s.f0 = 1 + V.lift * (0.5 - p) + V.sing * (own + (s.big ? 0.09 : -0.02)) + (how === "!" ? 0.08 : 0);
+      s.f1 = s.f0 * (!last ? 0.96 : how === "?" ? 1 + 0.26 * V.sing : how === "," ? 1.05 : 0.82);
+      if (how === "?" && last) s.f0 *= 0.95;
+      s.a = (s.big ? 1 : 0.68) * (0.9 + hash(V.seed + s.t * 5) * 0.2) * (1 - 0.22 * p);
+      if (last) s.dur *= 1.35; // the end of a phrase is drawn out
     });
+    if (n) t += phrase[n - 1].dur * 0.26;
     phrase = [];
   };
-  for (const [word] of text.matchAll(/[A-Za-z']+|[.?!,;:…]+/g)) {
-    if (/^[^A-Za-z']/.test(word)) {
-      endPhrase(word.includes("?") ? "?" : word.includes("!") ? "!" : ".");
-      t += (/[.?!…]/.test(word) ? 0.24 : 0.12) / V.rate;
+  for (const [word] of text.matchAll(/[A-Za-z']+|[0-9]+|[.?!,;:…]+/g)) {
+    if (/^[.?!,;:…]/.test(word)) {
+      endPhrase(word.includes("?") ? "?" : word.includes("!") ? "!" : /[,;:]/.test(word) ? "," : ".");
+      t += (/[.?!…]/.test(word) ? 0.3 : 0.17) / V.rate;
       continue;
     }
-    const groups = word.match(/[aeiouy]+/gi) || ["u"];
-    if (groups.length > 1 && /[^aeiouy]e$/i.test(word)) groups.pop();
-    for (const v of groups) {
-      const s = { t, v: VOWEL_OF.find(([r]) => r.test(v.toLowerCase()))[1], dur: (0.13 + v.length * 0.02) / V.rate };
-      t += s.dur * 0.95;
+    const parts = [...(/^[0-9]/.test(word) ? "nana" : word).matchAll(/([^aeiouy]*)([aeiouy]+)/gi)],
+      small = SMALL_WORD.test(word);
+    if (parts.length > 1 && /[^aeiouy]e$/i.test(word)) parts.pop();
+    if (!parts.length) parts.push(["", "m", "u"]);
+    parts.forEach(([, c, v], i) => {
+      // small words and the tails of long ones: every other one is swallowed
+      if ((small || i) && phrase.length && ++skip % 2) return void (t += 0.03 / V.rate);
+      const big = !small && !i,
+        s = {
+          t,
+          v: VOWEL_OF.find(([r]) => r.test(v.toLowerCase()))[1],
+          on: (ONSET_OF.find(([r]) => r.test(c)) || [0, [0.5, 0, 0.04]])[1],
+          dur: ((big ? 0.19 : 0.145) + Math.min(word.length, 8) * (big ? 0.008 : 0)) / V.rate,
+          big,
+        };
+      t += s.dur;
       phrase.push(s);
       syl.push(s);
-    }
-    t += 0.035 / V.rate;
+    });
+    t += 0.02 / V.rate;
   }
   endPhrase(".");
-  return { syl, len: t + 0.15 };
+  return { syl, len: t + 0.2 };
 }
-// the buzz of the throat, one wave per audio context
-function soundBuzz(C) {
+// the plan as smooth lines through time, 200 points a second: loudness, air, pitch and the mouth's three rings. Nothing in them
+// jumps, so nothing clicks; between two syllables of a phrase the voice dips and never quite stops
+function mumbleLines(P, V) {
+  const N = Math.ceil(P.len * 50) * 4 + 1,
+    gain = new Float32Array(N),
+    air = new Float32Array(N),
+    pitch = new Float32Array(N),
+    mouth = [0, 1, 2].map(() => new Float32Array(N)),
+    ease = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  let k = 0,
+    rough = 0,
+    drift = 0,
+    fp = P.syl[0].f0;
+  const at = VOWELS[P.syl[0].v].slice();
+  for (let i = 0; i < N; i++) {
+    const t = i / 200;
+    while (k < P.syl.length - 1 && t >= P.syl[k + 1].t) k++;
+    const s = P.syl[k],
+      next = P.syl[k + 1],
+      u = t - s.t,
+      p = clamp(u / s.dur, 0, 1),
+      linked = next && next.t - s.t - s.dur < 0.1,
+      before = k && s.t - P.syl[k - 1].t - P.syl[k - 1].dur < 0.1 ? P.syl[k - 1].a * s.on[0] : 0,
+      after = linked ? s.a * next.on[0] : 0;
+    // up in 50 ms (most of it in 30), a slow sag, and down to where the next one starts
+    const up = before + (s.a - before) * ease((u - s.on[2] * 0.4) / 0.05),
+      off = linked ? ease((u - s.dur + 0.075) / 0.075) : ease((u - s.dur * 0.55) / (s.dur * 0.75));
+    gain[i] = up * (1 - 0.15 * p) * (1 - off) + after * off;
+    air[i] = s.on[1] * s.a * ease((u + 0.01) / 0.03) * (1 - ease((u - s.on[2] * 0.4) / 0.07));
+    // the throat of an old man: loudness and pitch tremble, unevenly and not deep
+    rough += (Math.random() * 2 - 1 - rough) * 0.42;
+    drift += (Math.random() * 2 - 1) * 0.05 - drift * 0.03;
+    gain[i] *= 1 - V.gravel * 0.42 * Math.max(0, rough);
+    fp += (s.f0 + (s.f1 - s.f0) * ease(p) - fp) * 0.13;
+    pitch[i] = V.f * fp * (1 + drift * 0.02 + V.gravel * rough * 0.018 + 0.005 * Math.sin(t * 31 + V.seed));
+    // the mouth is on its way to the next shape before the sound is over
+    const to = VOWELS[(next && linked && p > 0.75 ? next : s).v];
+    for (let j = 0; j < 3; j++) {
+      at[j] += (to[j] - at[j]) * 0.12;
+      mouth[j][i] = at[j] * V.tract * (j ? 1 : 0.86 + 0.14 * clamp(gain[i] / (s.a || 1), 0, 1));
+    }
+  }
+  gain[0] = gain[N - 1] = air[0] = air[N - 1] = 0;
+  // (handing a line over costs time by the point: 100 a second is plenty, 50 for the mouth)
+  const thin = (line, n) => line.filter((_, i) => i % n === 0);
+  return {
+    gain: thin(gain, 2),
+    air: thin(air, 2),
+    pitch: thin(pitch, 2),
+    mouth: mouth.map(m => thin(m, 4)),
+    secs: (N - 1) / 200,
+  };
+}
+// the throat, one wave per audio context: round, each octave up 11 dB softer (a hard buzz falls 6 to 8)
+function soundThroat(C) {
   if (!C.glottal) {
-    const re = new Float32Array(40),
-      im = new Float32Array(40);
-    for (let k = 1; k < 40; k++) im[k] = 1 / k ** 1.35;
+    const re = new Float32Array(32),
+      im = new Float32Array(32);
+    for (let k = 1; k < 32; k++) {
+      const a = 1 / k ** 1.8;
+      re[k] = a * Math.cos(k * k * 0.35); // (the parts do not all peak at once: a softer edge at the same loudness)
+      im[k] = a * Math.sin(k * k * 0.35);
+    }
     C.glottal = C.createPeriodicWave(re, im);
   }
   return C.glottal;
+}
+// is this line said to you (0), or by others in the background (1)? Whoever you talk with, and voices the story sends through a wall, are for you
+function voiceAside(at, id) {
+  if (typeof TALK !== "undefined" && TALK.on) return TALK.person && (TALK.person.id === id || TALK.person.name === id) ? 0 : 1;
+  if (!at || String(id).startsWith("far:")) return 0;
+  const ear = soundEar();
+  return clamp((Math.hypot(at[0] - ear[0], at[1] - ear[1], at[2] - ear[2]) - 1.8) / 3, 0, 1);
 }
 // say a line out loud from `at`. Returns how long it takes (s). A new line from the same id cuts the old one off
 function voiceSay(text, at = null, voice, id = "?", o = {}) {
   const g = o.graph || SOUND.g,
     V = voiceOf(voice, id),
-    P = mumblePlan(text, V);
-  if (!g || !P.syl.length) return P.len;
+    P = mumblePlan(text, V),
+    mode = VOICE_MODES[SOUND.mode];
+  if (!g || !P.syl.length || (!mode.vol && !o.graph)) return P.len;
   at = soundSpot("talk", at);
+  const aside = o.graph ? o.aside || 0 : voiceAside(at, id);
   if (!o.graph) {
     for (const l of SOUND.live) if (l.id === id) l.stop();
     SOUND.live = SOUND.live.filter(l => !l.dead);
-    while (SOUND.live.length >= 2) SOUND.live.shift().stop(); // never a crowd of voices
+    // never a crowd of voices; and somebody in the background never cuts off who speaks to you
+    while (SOUND.live.length >= 2) {
+      const i = Math.max(
+        0,
+        SOUND.live.findIndex(l => l.aside > 0.5),
+      );
+      if (SOUND.live[i].aside < aside) return P.len;
+      SOUND.live.splice(i, 1)[0].stop();
+    }
   }
   const C = g.C,
+    S = mumbleLines(P, V),
     t0 = o.when ?? C.currentTime + 0.03,
-    end = t0 + P.len,
-    chain = soundChain(g, at, { voice: true, wet: 0.35, flat: o.flat }),
+    chain = soundChain(g, at, { voice: true, wet: 0.2 + aside * 0.15, flat: o.flat }),
     src = C.createOscillator(),
-    br = C.createBufferSource(),
-    brG = C.createGain(),
-    env = C.createGain(),
-    lp = C.createBiquadFilter(),
+    noise = C.createBufferSource(),
     out = C.createGain();
-  src.setPeriodicWave(soundBuzz(C));
+  const node = (kind, set, from) => {
+    const n = C["create" + kind]();
+    for (const k in set) typeof n[k] === "object" ? (n[k].value = set[k]) : (n[k] = set[k]);
+    if (from) from.connect(n);
+    return n;
+  };
+  src.setPeriodicWave(soundThroat(C));
   src.frequency.value = V.f;
-  br.buffer = g.noise;
-  br.loop = true;
-  brG.gain.value = V.breath * 0.6;
-  env.gain.value = 0;
-  lp.type = "lowpass";
-  lp.frequency.value = V.lp;
-  out.gain.value = 0.36 * V.amp;
-  br.connect(brG);
-  const bands = [1, 0.5, 0.28].map((gain, j) => {
-    const f = C.createBiquadFilter(),
-      n = C.createGain();
-    f.type = "bandpass";
-    f.frequency.value = VOWELS.uh[j] * V.tract;
-    f.Q.value = VOWELS.uh[j] / [90, 110, 160][j];
-    n.gain.value = gain * 2.2;
-    src.connect(f);
-    brG.connect(f);
-    f.connect(n);
-    n.connect(env);
-    return f;
+  noise.buffer = g.noise;
+  noise.loop = true;
+  // warm air without hiss, breathed through the same mouth
+  const warm = node("BiquadFilter", { type: "lowpass", frequency: 1500, Q: 0.4 }, noise),
+    breath = node("Gain", { gain: V.breath * 0.42 }, warm),
+    open = node("Gain", { gain: 0 });
+  // the chest: the lowest of the voice, straight past the mouth
+  const chest = node("BiquadFilter", { type: "lowpass", frequency: V.f * 2.2, Q: 0.5 }, src);
+  node("Gain", { gain: 0.34 }, chest).connect(open);
+  S.mouth.forEach((line, j) => {
+    const f = node("BiquadFilter", { type: "bandpass", frequency: line[0], Q: [3.2, 4.2, 4.5][j] }, src);
+    breath.connect(f);
+    node("Gain", { gain: [2.4, 1.2, 0.5][j] }, f).connect(open);
+    f.frequency.setValueCurveAtTime(line, t0, S.secs);
   });
-  env.connect(lp);
-  lp.connect(out);
+  src.frequency.setValueCurveAtTime(S.pitch, t0, S.secs);
+  open.gain.setValueCurveAtTime(S.gain, t0, S.secs);
+  // s, f, t: a touch of air, low and wide
+  const puff = node("Gain", { gain: 0 }, node("BiquadFilter", { type: "bandpass", frequency: 1700 * V.tract, Q: 0.6 }, noise));
+  puff.gain.setValueCurveAtTime(
+    S.air.map(a => a * 0.09),
+    t0,
+    S.secs,
+  );
+  // the top taken off, twice, gently
+  const dark = Math.min(V.lp * (1 - 0.5 * aside), mode.lp),
+    top = node("BiquadFilter", { type: "lowpass", frequency: dark, Q: 0.5 }, open);
+  puff.connect(top);
+  const lp = node("BiquadFilter", { type: "lowpass", frequency: dark * 1.3, Q: 0.5 }, top),
+    hp = node("BiquadFilter", { type: "highpass", frequency: 75, Q: 0.5 }, lp);
+  const vol = 0.2 * V.amp * (1 - 0.5 * aside);
+  out.gain.value = vol;
+  hp.connect(out);
   out.connect(chain.in);
-  for (const s of P.syl) {
-    const a = t0 + s.t;
-    VOWELS[s.v].forEach((F, j) => bands[j].frequency.setTargetAtTime(F * V.tract, Math.max(0, a - 0.01), 0.018));
-    src.frequency.setTargetAtTime(V.f * s.f0, a, 0.012);
-    src.frequency.setTargetAtTime(V.f * s.f1, a + s.dur * 0.35, s.dur * 0.35);
-    env.gain.setTargetAtTime(s.a, a, s.dur * 0.16);
-    env.gain.setTargetAtTime(0, a + s.dur * 0.6, s.dur * 0.14);
-  }
-  out.gain.setValueAtTime(0.36 * V.amp, end - 0.04);
-  out.gain.linearRampToValueAtTime(0, end);
-  for (const n of [src, br]) (n.start(t0), n.stop(end + 0.01));
+  const end = t0 + S.secs;
+  for (const n of [src, noise]) (n.start(t0), n.stop(end + 0.01));
   if (!o.graph) {
-    const line = {
+    SOUND.live.push({
       id,
       end,
+      aside,
       move: chain.move,
       stop() {
         if (this.dead) return;
         this.dead = true;
         const n = C.currentTime;
-        out.gain.cancelScheduledValues(n);
-        out.gain.setValueAtTime(out.gain.value, n);
-        out.gain.linearRampToValueAtTime(0, n + 0.04);
-        for (const x of [src, br]) x.stop(n + 0.05);
+        out.gain.setValueAtTime(vol, n);
+        out.gain.linearRampToValueAtTime(0, n + 0.09);
+        for (const x of [src, noise]) x.stop(n + 0.1);
       },
-    };
-    SOUND.live.push(line);
+    });
   }
   return P.len;
 }
 
-// ---------- the room's own sound: the ship's hum, buzzing lamps, a dripping pipe ----------
+// ---------- the room's own sound: the ship's hum, the place's bed, buzzing lamps, a dripping pipe ----------
+// what lies under each place, felt more than heard: three round tones (Hz) that swell and sink by themselves, air (how much, how dark in
+// Hz) and people (a far murmur). loud: of the whole. A place that isn't here gets `other`
+const BEDS = {
+  "berth-row": { tones: [110, 164.8, 220], air: 0.5, dark: 300, people: 0, loud: 1 },
+  well: { tones: [82.4, 123.5, 164.8], air: 1, dark: 260, people: 0.3, loud: 1 },
+  bar: { tones: [116.5, 174.6, 233], air: 0.3, dark: 340, people: 0.8, loud: 1.1 },
+  docks: { tones: [87.3, 130.8, 174.6], air: 1.1, dark: 380, people: 0.1, loud: 1 },
+  lane: { tones: [87.3, 130.8, 196], air: 0.4, dark: 220, people: 0, loud: 0.7 },
+  ship: { tones: [98, 146.8, 196], air: 0.6, dark: 260, people: 0, loud: 0.9 },
+  flight: { tones: [98, 146.8, 196], air: 0.2, dark: 220, people: 0, loud: 0.6 },
+  arena: { tones: [77.8, 116.5, 155.6], air: 0.7, dark: 240, people: 0, loud: 0.8 },
+  other: { tones: [98, 146.8, 196], air: 0.6, dark: 280, people: 0, loud: 0.8 },
+};
+const BED = 0.0055; // how loud a bed is
+// the parts of a bed, silent until soundBed says which place it is
+function soundBedParts(g) {
+  const C = g.C,
+    out = C.createGain(),
+    bed = { out, id: null, tones: [] };
+  out.gain.value = 0;
+  out.connect(g.master);
+  // a slow wave up and down on a loudness, so nothing stands still
+  const swell = (param, hz, deep) => {
+    const o = C.createOscillator(),
+      n = C.createGain();
+    o.frequency.value = hz;
+    n.gain.value = deep;
+    o.connect(n);
+    n.connect(param);
+    o.start();
+  };
+  for (let i = 0; i < 3; i++) {
+    const o = C.createOscillator(),
+      n = C.createGain();
+    n.gain.value = [0.55, 0.3, 0.16][i];
+    swell(n.gain, [0.061, 0.083, 0.047][i], [0.2, 0.17, 0.12][i]);
+    o.connect(n);
+    n.connect(out);
+    o.start();
+    bed.tones.push(o.frequency);
+  }
+  const noise = (type, f, q) => {
+    const s = C.createBufferSource(),
+      w = C.createBiquadFilter(),
+      n = C.createGain();
+    s.buffer = g.noise;
+    s.loop = true;
+    w.type = type;
+    w.frequency.value = f;
+    w.Q.value = q;
+    n.gain.value = 0;
+    s.connect(w);
+    w.connect(n);
+    s.start(0, Math.random());
+    return { w, n };
+  };
+  const air = noise("lowpass", 280, 0.4);
+  air.n.connect(out);
+  // people far off: two dark bands that come and go at the pace of talk
+  const people = C.createGain();
+  people.gain.value = 0;
+  people.connect(out);
+  for (const [f, a, b] of [
+    [290, 2.3, 0.71],
+    [430, 3.1, 0.53],
+  ]) {
+    const v = noise("bandpass", f, 1.6);
+    v.n.gain.value = 0.5;
+    swell(v.n.gain, a, 0.22);
+    swell(v.n.gain, b, 0.24);
+    v.n.connect(people);
+  }
+  return Object.assign(bed, { air: air.n.gain, dark: air.w.frequency, people: people.gain });
+}
+// let the bed be that of place `id`; it goes over in some `slow` seconds
+function soundBed(amb, id, slow = 1.5) {
+  const bed = amb.bed,
+    b = BEDS[id] || BEDS.other,
+    t = amb.C.currentTime;
+  if (bed.id === id) return;
+  bed.id = id;
+  const go = (param, v) => (slow ? param.setTargetAtTime(v, t, slow) : (param.value = v));
+  bed.tones.forEach((f, i) => go(f, b.tones[i]));
+  go(bed.air, b.air);
+  go(bed.dark, b.dark);
+  go(bed.people, b.people * 1.6);
+  go(bed.out.gain, b.loud * BED);
+}
 function soundAmbience(g) {
   const C = g.C,
-    amb = { hum: C.createGain(), buzz: [] };
+    amb = { C, hum: C.createGain(), buzz: [], bed: soundBedParts(g) };
   amb.hum.gain.value = 0;
   amb.hum.connect(g.master);
   for (const [f, v] of [
@@ -629,7 +886,7 @@ function soundAmbience(g) {
   f.connect(a);
   a.connect(amb.hum);
   air.start();
-  // the three nearest lamps buzz: a thin edge of mains hum, a little different each
+  // the three nearest lamps buzz: a low, round edge of mains hum, a little different each
   for (let i = 0; i < 3; i++) {
     const o = C.createOscillator(),
       hp = C.createBiquadFilter(),
@@ -638,8 +895,8 @@ function soundAmbience(g) {
     o.type = "sawtooth";
     o.frequency.value = 100 + i * 0.4;
     hp.type = "bandpass";
-    hp.frequency.value = 1900 + i * 500;
-    hp.Q.value = 2;
+    hp.frequency.value = 420 + i * 110;
+    hp.Q.value = 1;
     gain.gain.value = 0;
     o.connect(hp);
     hp.connect(gain);
@@ -657,6 +914,7 @@ function soundTick() {
   const t = g.C.currentTime,
     ear = soundEar();
   g.amb.hum.gain.setTargetAtTime(HUM, t, 0.8);
+  soundBed(g.amb, PLACE.id);
   const lamps = PLACE.rooms
     .flatMap(r => r.lamps)
     .filter(l => l.on && !l.bare)
@@ -700,26 +958,37 @@ function soundVolume(v) {
   SOUND.vol = clamp(v, 0, 1);
   if (SOUND.g) SOUND.g.master.gain.setTargetAtTime(SOUND.vol, AC.currentTime, 0.03);
 }
+// how loud the voices' own way out is: their volume and the setting "Voices"
+const voiceLoud = () => SOUND.voice * VOICE_MODES[SOUND.mode].vol;
 // the volume of voices alone, 0 to 1
 function voiceVolume(v) {
   SOUND.voice = clamp(v, 0, 1);
-  if (SOUND.g) SOUND.g.voice.gain.setTargetAtTime(SOUND.voice, AC.currentTime, 0.03);
+  if (SOUND.g) SOUND.g.voice.gain.setTargetAtTime(voiceLoud(), AC.currentTime, 0.03);
+}
+// the setting "Voices": "full", "soft" (a quiet, dark murmur) or "off"
+function voiceMode(name) {
+  if (VOICE_MODES[name]) SOUND.mode = name;
+  voiceVolume(SOUND.voice);
 }
 // for the tools: render offline at full volume and measure. peak; loud: the loudest quarter second (RMS, dB); onset and tail:
 // is there a jump at the start or end; secs: how long. What is rendered: every name, a voice, the hum, three lamps buzzing at
 // their worst, and a busy moment (steps, talk, a door and knocks at once, over hum and buzz, ringing in the room)
 async function soundMeasure() {
   const out = {},
-    keep = [SOUND.vol, SOUND.voice];
+    keep = [SOUND.vol, SOUND.voice, SOUND.mode];
   SOUND.vol = SOUND.voice = 1;
+  SOUND.mode = "full";
   const line = "No! Who is that, at my door?";
   const room = (g, hum, buzz) => {
     const amb = soundAmbience(g);
     amb.hum.gain.value = hum;
+    if (hum) soundBed(amb, "bar", 0); // (the fullest of the beds)
     for (const b of amb.buzz) b.gain.gain.value = buzz;
   };
   const scenes = {
-    ...Object.fromEntries(Object.keys(SFX).map(n => [n, g => sfx(n, null, 1, { graph: g, when: 0.05, flat: true })])),
+    ...Object.fromEntries(
+      Object.keys(SFX).map(n => [n === "hum" ? "humOnce" : n, g => sfx(n, null, 1, { graph: g, when: 0.05, flat: true })]),
+    ),
     talk: g => voiceSay(line, null, "deep", "x", { graph: g, when: 0.05, flat: true }),
     hum: g => room(g, HUM, 0),
     buzz: g => room(g, 0, BUZZ),
@@ -758,6 +1027,6 @@ async function soundMeasure() {
       secs: +(end / 48000).toFixed(2),
     };
   }
-  [SOUND.vol, SOUND.voice] = keep;
+  [SOUND.vol, SOUND.voice, SOUND.mode] = keep;
   return out;
 }

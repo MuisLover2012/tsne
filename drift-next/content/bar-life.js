@@ -411,7 +411,7 @@ function keeperTalk() {
       thanks: { say: ["That's how it's done."] },
       later: { say: ["Later gets longer every time I hear it."] },
       what: { say: ["Get off my counter."] },
-      who: { say: barTrust("keeper", 50) ? ["He pays in new cells. Nobody down here has new cells.", "Keeps his hand on that thing and his eyes on my door. He's not guarding it. He's scared of it. Go easy."] : ["A man with a package. Looks like what it is."], opts: [...cup, ...ask.slice(1)] }, // prettier-ignore
+      who: { say: barTrust("keeper", 50) ? ["He pays in new cells. Nobody down here has new cells.", "Keeps his hand on that thing and his eyes on my door. He's not guarding it. He's scared of it. Go easy.", "Tell him Brakka says you're safe. He'll know I mean it."] : ["A man with a package. Looks like what it is."], run: () => barTrust("keeper", 50) && factSet("bar.word"), opts: [...cup, ...ask.slice(1)] }, // prettier-ignore
       kesh: { say: barTrust("keeper", 50) ? ["Kesh deals. When he's losing, watch his right hand, not his face.", "You didn't hear that from me."] : ["Kesh deals. People lose. I sell to both."], opts: [...cup, ask[0], ask[2]] }, // prettier-ignore
     },
   }, () => personLook(k, null)); // prettier-ignore
@@ -435,6 +435,7 @@ const parcelGone = () => MINDS.keep.parcel === "yours" || MINDS.keep.parcel === 
 function parcelTake(how) {
   const it = SCENES.items.parcel;
   MINDS.keep.parcel = how;
+  if (!fact("bar.way")) parcelWay(how === "yours" ? "stolen" : MINDS.keep.how || "given");
   handsGrab(1, it.m, true);
   sfx("cloth", null, 0.8);
   worldAfter(0.1, () => handTouch(1, { at: () => vec.add(USE_CAM.eye, [Math.cos(BODY.yaw) * 0.34, -0.42, Math.sin(BODY.yaw) * 0.34]), n: [0, 1, 0], form: "take" }, 0.5));
@@ -467,6 +468,7 @@ function parcelReturn() {
   const it = SCENES.items.parcel,
     t = PLACE.story.man.table;
   MINDS.keep.parcel = "";
+  factSet("bar.way", undefined);
   itemSet(it, [t[0] - 0.16, 0.826, t[2]], 0);
   it.settle = 1;
   it.show = true;
@@ -489,15 +491,17 @@ function manSays(start) {
     ask = (way, words, no) => [words, null, () => {
         T[way] = true;
         const ok = mindPush("man", way, { hard: 67 });
+        if (ok) MINDS.keep.how = way === "threat" ? "threat" : "talk";
         BARS.next = ok ? (way === "threat" ? "scared" : "yes") : mindOpen("man") ? no : "tired";
       }], // prettier-ignore
     ways = [["others", "You haven't slept. Let me carry it for you", "noPat"], ["duty", "Hob sent me. You were told I'd come", "noDuty"], ["gain", "There's cells in it for you if I take it", "noGain"], ["threat", "Slide it over. Now", "noThreat"]].filter(q => !T[q[0]]).map(q => ask(...q)), // prettier-ignore
+    owed = (words, key, how) => [words, "yes", () => (MINDS.keep.how = how), { need: () => !!fact(key) }],
     bye = ["Leave him be", null];
   personLook(m, "you");
   talkOpen(m, {
     start,
     nodes: {
-      hello: { say: [{ warm: "You again. Keep your voice down.", calm: "You're in my light.", cold: "Not here. Not you.", angry: "Get away from this table.", afraid: "Please. I don't want trouble." }[mindMood("man")]], opts: [["What's in it?", "what"], ...ways, bye] }, // prettier-ignore
+      hello: { say: [{ warm: "You again. Keep your voice down.", calm: "You're in my light.", cold: "Not here. Not you.", angry: "Get away from this table.", afraid: "Please. I don't want trouble." }[mindMood("man")]], opts: [["What's in it?", "what"], owed("Brakka says I'm safe", "bar.word", "sent"), owed("Kesh's marker. You owe it to me now", "bar.marker", "cards"), ...ways, bye] }, // prettier-ignore
       what: { say: ["It ticks when it's quiet. So I sit where it's loud.", "I was only told who to give it to."], opts: [...ways, bye] },
       noPat: { say: ["Kind of you. No."], opts: [...ways, bye] },
       noDuty: { say: ["Anybody can say a name."], opts: [...ways, bye] },
@@ -763,6 +767,10 @@ Object.assign(CARD_HOST, {
     const you = barSeat(on, "you");
     for (const id in KESH_USUAL) MINDS.keep.bank[id] = barSeat(on, id).stack;
     if (you.stack > on.start * 1.4 && !on.thrown) for (const id in KESH_USUAL) if (barSeat(on, id).stack < 20) mindTake(id, "beaten", id);
+    if (you.stack >= on.start * 1.4 && !on.thrown && !parcelGone() && !fact("bar.marker")) {
+      factSet("bar.marker"); // (what the hooded man lost to Kesh is yours to ask for now)
+      worldAfter(2.2, () => say(barOne("kesh"), "Take the hooded one's marker too. He owes me a favour. Now he owes you.", 4));
+    }
     if (pistolOut()) actorRun("kesh", keshPistol(false));
   },
 });
@@ -789,7 +797,7 @@ function barUses() {
     touch: () => ({ at: vec.add(SCENES.items.parcel.F.p, [0.03, 0.09, 0.06]), n: [0, 1, 0], form: "take", hold: 0.05, s: 1 }),
     go: parcelGrab,
   });
-  U.push({ at: head("kesh"), near: 1.9, say: () => (CARDS.on || BODY.pose ? "" : "Talk to Kesh"), go: CARD_HOST.welcome });
+  U.push({ at: head("kesh"), near: 1.9, say: () => (CARDS.on || BODY.pose || barOne("kesh").hidden ? "" : "Talk to Kesh"), go: CARD_HOST.welcome });
   barSettle();
 }
 function barTick(dt) {

@@ -15,13 +15,15 @@ function gunBox(m, x0, x1, y0, y1, w, c, o) {
 // how a hand lies on a gun, in the gun's axes. p: the wrist, x: where the fingers point, y: out of the back of the hand
 const GUN_HOLDS = {
   // the right hand round a grip that goes down, the first finger at the trigger
-  grip: { p: [-0.07, -0.046, 0.034], x: [1, -0.1, -0.3], y: [0.3, 0.05, 1], curl: [[0.32, 0.75], [1.18, 1.5], [1.22, 1.5], [1.26, 1.5]], thumb: [0.3, 1.25] }, // prettier-ignore
+  grip: { p: [-0.07, -0.046, 0.034], x: [1, -0.1, -0.3], y: [0.3, 0.05, 1], curl: [[0.32, 0.75], [1.18, 1.5], [1.22, 1.5], [1.26, 1.5]], thumb: [0.35, 0.75, 0.7] }, // prettier-ignore
   // the left hand round the right one
-  cup: { p: [-0.052, -0.075, -0.062], x: [1, 0.12, 0.1], y: [0.1, -0.25, -1], curl: [[0.95, 1.1], [1.0, 1.15], [1.05, 1.15], [1.1, 1.2]], thumb: [0.05, 0.12] }, // prettier-ignore
+  cup: { p: [-0.05, -0.076, -0.066], x: [0.92, 0.14, 0.38], y: [0.38, -0.2, -0.92], curl: [[0.85, 1.15], [0.9, 1.2], [0.95, 1.2], [1.0, 1.2]], thumb: [0.3, 0.05, 0.1] }, // prettier-ignore
   // the left hand over a bar that runs along the gun
-  bar: { p: [0.27, 0.092, -0.142], x: [-0.02, -0.34, 1], y: [-0.05, 1, 0.34], curl: [[1.1, 1.35], [1.15, 1.4], [1.18, 1.4], [1.2, 1.4]], thumb: [0.5, 0.6] }, // prettier-ignore
+  bar: { p: [0.235, 0.096, -0.128], x: [0.5, -0.3, 0.85], y: [-0.12, 1, 0.32], curl: [[1.1, 1.35], [1.15, 1.4], [1.18, 1.4], [1.2, 1.4]], thumb: [0.35, 0.5, 1.0] }, // prettier-ignore
+  // the left hand on the side of the big drum, its fingers over the top (the drum: 0.074 round)
+  drum: { p: [0.114, 0.007, -0.221], x: [0.1, 0.75, 0.65], y: [-0.1, 0.65, -0.75], curl: [[0.38, 0.5], [0.4, 0.5], [0.42, 0.52], [0.46, 0.55]], thumb: [0.7, 0.2, 0.55] }, // prettier-ignore
   // the left hand under what runs along the gun
-  under: { p: [0.23, -0.036, -0.1], x: [0.32, -0.12, 1], y: [0.1, -1, -0.28], curl: [[0.75, 0.95], [0.8, 1], [0.85, 1], [0.9, 1]], thumb: [0.35, 0.3] }, // prettier-ignore
+  under: { p: [0.23, -0.036, -0.1], x: [0.32, -0.12, 1], y: [0.1, -1, -0.28], curl: [[0.75, 0.95], [0.8, 1], [0.85, 1], [0.9, 1]], thumb: [0.2, 0.3, 0.95] }, // prettier-ignore
 };
 const GUNS = {
   // The Tack: a plate fastener cut down to one hand. Light, quick; a hit gives you your dodge back
@@ -158,16 +160,16 @@ const GUNS = {
       time: 1.9,
       hand: [
         [0, { ...GUN_HOLDS.bar }],
-        [0.14, { p: [0.1, 0.03, -0.245], x: [0.35, -0.25, 1], y: [-0.2, 1, 0.3], curl: [[0.55, 0.6], [0.55, 0.6], [0.6, 0.65], [0.65, 0.7]], thumb: [0.6, 0.4] }], // prettier-ignore
-        [0.2, { p: [0.1, 0.02, -0.232], x: [0.35, -0.25, 1], y: [-0.2, 1, 0.3], curl: [[0.75, 0.8], [0.75, 0.8], [0.8, 0.85], [0.85, 0.9]], thumb: [0.5, 0.6] }], // prettier-ignore
-        [0.4, { p: [-0.05, -0.3, -0.33], x: [0.45, -0.25, 0.9], y: [-0.2, 1, 0.3], curl: [[0.75, 0.8], [0.75, 0.8], [0.8, 0.85], [0.85, 0.9]], thumb: [0.5, 0.6] }], // prettier-ignore
-        [0.5, { p: [-0.05, -0.34, -0.33], x: [0.45, -0.25, 0.9], y: [-0.2, 1, 0.3], curl: [[0.75, 0.8], [0.75, 0.8], [0.8, 0.85], [0.85, 0.9]], thumb: [0.5, 0.6] }], // prettier-ignore
-        [0.68, { p: [0.09, 0.02, -0.275], x: [0.35, -0.25, 1], y: [-0.2, 1, 0.3], curl: [[0.75, 0.8], [0.75, 0.8], [0.8, 0.85], [0.85, 0.9]], thumb: [0.5, 0.6] }], // prettier-ignore
-        [0.75, { p: [0.1, 0.02, -0.23], x: [0.35, -0.25, 1], y: [-0.2, 1, 0.3], curl: [[0.75, 0.8], [0.75, 0.8], [0.8, 0.85], [0.85, 0.9]], thumb: [0.5, 0.6] }], // prettier-ignore
+        [0.14, { ...GUN_HOLDS.drum, p: [0.114, 0.033, -0.252] }],
+        [0.2, { ...GUN_HOLDS.drum, p: [0.114, 0.007, -0.221] }],
+        [0.4, { ...GUN_HOLDS.drum, p: [-0.05, -0.3, -0.33] }],
+        [0.5, { ...GUN_HOLDS.drum, p: [-0.05, -0.34, -0.33] }],
+        [0.68, { ...GUN_HOLDS.drum, p: [0.1, 0.007, -0.27] }],
+        [0.75, { ...GUN_HOLDS.drum, p: [0.114, 0.007, -0.221] }],
         [0.92, { ...GUN_HOLDS.bar }],
         [1, { ...GUN_HOLDS.bar }],
       ],
-      cell: { mid: [0.13, 0, 0], out: 0.21, grab: 0.21, on: 0.75, by: [0.03, -0.032, 0.124], held: true },
+      cell: { mid: [0.13, 0, 0], out: 0.21, grab: 0.21, on: 0.75, by: [0.06, 0.098, 0], held: true },
       tilt: [[0, 0, 0, 0], [0.14, 0.12, 0.12, 0.3], [0.22, 0.1, 0.16, 0.36], [0.68, 0.14, 0.14, 0.34], [0.75, 0.06, 0.22, 0.3], [0.9, 0.02, 0, 0], [1, 0, 0, 0]],
       sounds: [[0.18, "drumOut"], [0.73, "drumIn"], [0.88, "blockShut"]],
     },
@@ -697,7 +699,7 @@ function gunsTick(dt, mine) {
     if (G.t >= R.cell.on && G.load[G.id] < g.load) G.load[G.id] = g.load;
     if (G.t >= 1) ((G.state = "ready"), (G.t = 0));
   }
-  G.up = Math.min(1, G.up + mine / 0.3);
+  G.up = clamp(G.up + (TALK.on && !FOES.list.some(f => f.awake && !f.dead) ? -mine / 0.4 : mine / 0.3), 0, 1); // (down while you talk with somebody)
   const can = G.state === "ready" && G.rest <= 0 && !FIGHT.down && !ACT;
   if (g.auto) {
     G.spin = clamp(G.spin + (G.firing && G.state === "ready" && G.load[G.id] > 0 ? mine / g.auto : -mine * 1.6), 0, 1);
@@ -775,7 +777,7 @@ function gunHold(o, H, G) {
     Y = vec.sub(handPut(G, H.y[0], H.y[1], H.y[2]), G.p);
   frameTo(o.f, handFrame(at, X, Y));
   for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) o.curl[i][j] = H.curl[i][j];
-  for (let j = 0; j < 2; j++) o.thumb[j] = H.thumb[j];
+  for (let j = 0; j < 3; j++) o.thumb[j] = H.thumb[j] || 0;
 }
 const HA = poseKept(),
   HB = poseKept();

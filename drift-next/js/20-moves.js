@@ -474,6 +474,7 @@ function fightHurt(n, at, sure) {
 function fightAgain() {
   FIGHT.down = 0;
   PACES.slow = 0;
+  if (PLACE.again) return PLACE.again(); // (a place that puts you back at its last door by itself)
   placeStart(PLACE.id);
 }
 // ---- the marks on the screen ----
@@ -582,7 +583,7 @@ function fightHud() {
     fade(s, v);
     if (v > 0) ((s.style.transform = `rotate(${Math.round((g.a * 180) / Math.PI)}deg)`), s.classList.toggle("blow", !!g.blow));
   }
-  const word = FIGHT.down > 1.2 ? "You are down. Press any key to try again." : FIGHT.won > 1.2 ? "The hold is quiet." : typeof grabWord === "function" ? grabWord() : "";
+  const word = FIGHT.down > 1.2 ? "You are down. Press any key to try again." : FIGHT.won > 1.2 && !PLACE.again ? "The hold is quiet." : typeof grabWord === "function" ? grabWord() : "";
   if (FHUD.wordWas !== word) ((FHUD.word.textContent = FHUD.wordWas = word), (FHUD.word.hidden = !word), FHUD.word.classList.toggle("tip", !!GRAB.f || !!GRAB.can || !!GRAB.next));
 }
 // ---- the clock of a fight ----

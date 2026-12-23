@@ -1,0 +1,372 @@
+/* making your character: plain words over the mirror, nothing round them but the dark of the mirror's edge */
+#who {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  cursor: grab;
+  touch-action: none;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+#who.held:active {
+  cursor: grabbing;
+}
+#who h2 {
+  margin: 0 0 14px;
+  font-weight: 400;
+  font-size: 1.55em;
+  line-height: 1.2;
+}
+#who .side {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: min(560px, 47vw);
+  padding: max(28px, 7vh) 34px 26px max(28px, 4vw);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(90deg, rgb(var(--bg) / 0.94) 88%, transparent);
+  cursor: default;
+}
+#who nav {
+  display: flex;
+  gap: 4px 20px;
+  margin-bottom: 14px;
+}
+#who nav button {
+  padding: 6px 0;
+  color: rgb(var(--ink) / 0.6);
+  border-bottom: 2px solid transparent;
+}
+#who nav button.on {
+  color: rgb(var(--ink));
+  border-color: rgb(var(--on));
+}
+#who .rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink) / 0.3) transparent;
+}
+#who .row {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+#who .row.on {
+  background: rgb(var(--ink) / 0.07);
+}
+#who .row i {
+  font-style: normal;
+  width: 6.2em;
+  flex: none;
+  color: rgb(var(--ink) / 0.72);
+}
+#who .row b {
+  flex: 1;
+  font-weight: 400;
+  text-align: center;
+}
+#who .row [data-d] {
+  width: 40px;
+  height: 40px;
+  text-align: center;
+  font-size: 1.5em;
+  line-height: 1;
+  color: rgb(var(--on));
+}
+#who .row.wide {
+  align-items: flex-start;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+#who .dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#who .dots button {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+#who .dots button.on {
+  outline: 2px solid rgb(var(--on));
+  outline-offset: 2px;
+}
+#who input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: none;
+}
+#who input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  background: rgb(var(--ink) / 0.35);
+}
+#who input[type="range"]::-moz-range-track {
+  height: 3px;
+  background: rgb(var(--ink) / 0.35);
+}
+#who input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 22px;
+  margin-top: -10px;
+  border-radius: 2px;
+  background: rgb(var(--on));
+}
+#who input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 22px;
+  border: 0;
+  border-radius: 2px;
+  background: rgb(var(--on));
+}
+#who input[type="range"] + b {
+  flex: 0 0 4.6em;
+  text-align: right;
+}
+#whoname {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: max(16px, 1.1em);
+  color: rgb(var(--ink));
+  background: rgb(var(--ink) / 0.08);
+  border: 0;
+  border-bottom: 2px solid rgb(var(--ink) / 0.4);
+  border-radius: 4px 4px 0 0;
+  outline: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#whoname:focus {
+  border-color: rgb(var(--on));
+}
+#who .other {
+  padding: 8px;
+  color: rgb(var(--on));
+}
+#who .foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 14px;
+}
+#who .foot button {
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: rgb(var(--ink) / 0.1);
+  white-space: nowrap;
+}
+#who .foot button:hover {
+  background: rgb(var(--ink) / 0.2);
+}
+#who .foot .go {
+  margin-left: auto;
+  color: #14100c;
+  text-shadow: none;
+  background: rgb(var(--on));
+}
+#who .foot .go:hover {
+  background: rgb(var(--on) / 0.85);
+}
+#who button:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 2px;
+}
+#who .turn {
+  position: absolute;
+  right: 12%;
+  bottom: 4%;
+  margin: 0;
+  padding: 0 40px;
+  font-size: 0.85em;
+  color: rgb(var(--ink) / 0.6);
+}
+/* six ways here */
+#who .cards {
+  position: absolute;
+  inset: 0;
+  padding: max(18px, 4vh) max(20px, 4vw);
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--bg) / 0.86);
+  cursor: default;
+}
+#who .six {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: max-content;
+  align-content: safe center;
+  gap: 14px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 3px;
+}
+#who .six button {
+  display: grid;
+  align-content: start;
+  padding: 0 0 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgb(var(--ink) / 0.06);
+  opacity: 0.72;
+  transition: opacity 0.12s;
+}
+#who .six button:hover {
+  opacity: 0.9;
+}
+#who .six button.on {
+  opacity: 1;
+  background: rgb(var(--ink) / 0.11);
+  box-shadow: 0 0 0 2px rgb(var(--on));
+}
+#who .six img {
+  width: 100%;
+  aspect-ratio: auto;
+  height: min(150px, 15vh);
+  object-fit: cover;
+  image-rendering: pixelated;
+  background: #0d0e15;
+}
+#who .six h3 {
+  margin: 10px 14px 2px;
+  font-size: 1.15em;
+  font-weight: 500;
+}
+#who .six p {
+  margin: 4px 14px 0;
+  font-size: 0.88em;
+  line-height: 1.28;
+  color: rgb(var(--ink) / 0.8);
+}
+#who .six .can,
+#who .six .cost {
+  padding-left: 1.3em;
+  position: relative;
+  color: rgb(var(--ink));
+}
+#who .six .can::before,
+#who .six .cost::before {
+  content: "+";
+  position: absolute;
+  left: 0;
+  color: rgb(var(--on));
+}
+#who .six .cost::before {
+  content: "–";
+}
+#who .six .cost {
+  color: rgb(var(--ink) / 0.7);
+}
+/* the two questions */
+#who .ask {
+  justify-content: center;
+}
+#who .three {
+  display: grid;
+  gap: 10px;
+}
+#who .three button {
+  padding: 13px 16px;
+  border-radius: 6px;
+  background: rgb(var(--ink) / 0.08);
+}
+#who .three button:hover,
+#who .three button.on {
+  background: rgb(var(--ink) / 0.16);
+  box-shadow: inset 3px 0 0 rgb(var(--on));
+}
+#who .three b {
+  font-weight: 500;
+  font-size: 1.1em;
+}
+#who .three p {
+  margin: 2px 0 0;
+  color: rgb(var(--ink) / 0.75);
+}
+/* a phone on its side */
+@media (max-height: 460px) {
+  #who h2 {
+    font-size: 1.15em;
+    margin-bottom: 4px;
+  }
+  #who .side {
+    width: min(430px, 54vw);
+    padding: 10px 30px 10px max(16px, env(safe-area-inset-left));
+  }
+  #who .look .rows,
+  #who nav {
+    margin-bottom: 4px;
+  }
+  #who nav {
+    gap: 0 18px;
+  }
+  #who nav button {
+    min-height: 38px;
+  }
+  #who .row {
+    min-height: 42px;
+  }
+  #who .foot {
+    padding-top: 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  #who .foot button {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 0.92em;
+  }
+  #who .cards {
+    padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  }
+  #who .six {
+    align-content: start;
+    grid-template-columns: repeat(6, 270px);
+    gap: 10px;
+    touch-action: pan-x pan-y;
+  }
+  #who .six img {
+    height: 60px;
+  }
+  #who .three {
+    gap: 6px;
+  }
+  #who .three button {
+    padding: 7px 12px;
+  }
+}
+/* a phone upright: you above, the words below */
+@media (max-aspect-ratio: 1/1) {
+  #who .side {
+    top: auto;
+    width: 100%;
+    height: 52%;
+    padding: 34px 18px 14px;
+    background: linear-gradient(0deg, rgb(var(--bg) / 0.95) 85%, transparent);
+  }
+  #who .turn {
+    display: none;
+  }
+  #who .six {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+}

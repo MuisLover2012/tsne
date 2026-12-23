@@ -12,32 +12,35 @@ function selfBuild(room) {
   const all = [],
     add = (name, wear, part, up, fill) => {
       const m = new Mover("self:" + part, room, [0, -9, 0]);
-      Object.assign(m, { person: true, self: true, hidden: true, mat: matMove(0, -9, 0), wear, up });
-      fill(m);
+      Object.assign(m, { person: true, self: true, hidden: true, mat: matMove(0, -9, 0), wear, up, fill });
+      fill(m, lookColours(WEARS[wear]));
       (SELF.parts[name] ||= []).push(m);
       all.push(m);
     },
     k = SELF_K;
   SELF.parts = {};
   for (const w in WEARS) {
-    const o = WEARS[w],
-      C = lookColours(o);
-    add("chest", w, "chest", BONE.waist * k - 0.03, m => buildChest(m, o, C, k, 1));
-    add("hips", w, "hips", 0, m => buildPelvis(m, o, C, k, 1));
+    const o = WEARS[w];
+    add("chest", w, "chest", BONE.waist * k - 0.03, (m, C) => buildChest(m, o, C, k, 1));
+    add("hips", w, "hips", 0, (m, C) => buildPelvis(m, o, C, k, 1));
     // a head behind your eyes: you never see it, its shadow has it
-    add("head", w, "head", 0, m => {
+    add("head", w, "head", 0, (m, C) => {
       bit(m, 0, -0.18, -0.17, 0.09, 0.18, 0.09, C.skin2);
       bit(m, 0, -0.03, -0.165, 0.13, 0.17, 0.14, C.skin2);
       bit(m, 0, 0.06, -0.17, 0.16, 0.13, 0.17, C.hair);
     });
     for (const s of [-1, 1]) {
       // (in a body's own frame the left side is 1)
-      add("thigh" + s, w, "thigh" + -s, 0, m => buildThigh(m, o, C, k, 1, -s));
-      add("shin" + s, w, "shin" + -s, 0, m => buildShin(m, o, C, k, 1));
-      add("foot" + s, w, "foot" + -s, 0, m => buildFoot(m, C, 1));
+      add("thigh" + s, w, "thigh" + -s, 0, (m, C) => buildThigh(m, o, C, k, 1, -s));
+      add("shin" + s, w, "shin" + -s, 0, (m, C) => buildShin(m, o, C, k, 1));
+      add("foot" + s, w, "foot" + -s, 0, (m, C) => buildFoot(m, C, 1));
     }
   }
   SELF.all = all;
+}
+// the same parts again, after your look changed (ownLook, 08b)
+function selfShape() {
+  for (const m of SELF.all || []) if (m.fill) ((m.list.length = 0), m.fill(m, lookColours(WEARS[m.wear])), (m.gpu = null));
 }
 // write a part's place: origin, then the way its y goes, the way ahead it faces (made square to y)
 function selfPut(name, px, py, pz, ux, uy, uz, ax, ay, az, room) {

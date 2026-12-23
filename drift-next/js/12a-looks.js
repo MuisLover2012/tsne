@@ -616,6 +616,7 @@ function buildHead(m, o, C, k) {
       }
       if (o.stubble && y < 0.084 && z > -0.02 && !(ax < 0.03 && y > 0.042 && y < 0.07 && front)) return scatter(x * 71 + 50, y * 71, z * 71 + 50) < o.stubble ? "stub" : y < 0.028 ? "dim" : "skin2"; // prettier-ignore
       const hairy = st !== "bald" && st !== "monk" && st !== "buzz";
+      if (typeof HAIRS !== "undefined" && HAIRS[st] && HAIRS[st].scalp && y > line(x, z) + 0.004) return HAIRS[st].scalp(x, y, z); // (more hair: 36-who)
       if (hairy && y > line(x, z) + 0.004) return "hairD";
       if (st === "monk" && y > line(x, z) && y < 0.17 && z < 0.03) return "hairD";
       if (st === "buzz" && y > line(x, z)) return "stub";
@@ -642,6 +643,7 @@ function buildHead(m, o, C, k) {
     if (st === "bald" || st === "buzz") return null;
     const low = line(x, z),
       thick = 0.014 + ragged(x, z) * 0.25;
+    if (typeof HAIRS !== "undefined" && HAIRS[st]) return HAIRS[st].at(x, y, z, low, skull, shade, ragged(x, z));
     if (st === "monk") return y > low - 0.01 && y < 0.172 + ragged(x, z) && z < (M ? 0.012 : 0.025) && skull(x, y, z, M ? thick * 0.62 : thick) ? shade(x, y, z) : null;
     if (st === "afro") return y > low - 0.01 && skull(x, y, z, 0.034 + scatter(x * 60 + 50, y * 60, z * 60 + 50) * 0.016) && !(z > 0.06 && y < 0.2) ? (scatter(x * 71 + 50, y * 71, z * 71 + 50) < 0.35 ? "hairD" : "hair") : null; // prettier-ignore
     if (st === "bun" && Math.hypot(x, (y - 0.19) * 1.1, z + 0.128) < 0.042) return (Math.floor(Math.atan2(x, y - 0.19) * 3) & 1) ? "hairD" : "hair"; // prettier-ignore
@@ -656,7 +658,7 @@ function buildHead(m, o, C, k) {
   if (M && o.brow !== "none")
     for (const e of [-1, 1]) {
       // brows: a thin bar each, a finger above the eye; an old one's are bushy
-      const h = old ? 0.0125 : o.brow === "thin" || o.fem ? 0.0055 : 0.0085,
+      const h = o.browH ?? (old ? 0.0125 : o.brow === "thin" || o.fem ? 0.0055 : 0.0085),
         x = 0.0345 * e * wide;
       bit(m, x * k, (0.1555 + (old ? 0.001 : 0)) * k, 0.0855 * k, (o.fem ? 0.031 : 0.036) * k, h * k, (old ? 0.021 : 0.014) * k, C.brow, [0, e * 0.2, -e * (old ? 0.2 : 0.1)]);
       if (!old) continue;
@@ -675,6 +677,7 @@ function buildHead(m, o, C, k) {
   bit(m, bent * 0.05 * k, (low + 0.005) * k, (no - 0.012) * k, nw * k, 0.016 * k, 0.022 * k, N, [-0.2, 0, 0]);
   bit(m, bent * 0.05 * k, (low + 0.001) * k, 0.09 * k, nw * 1.65 * k, 0.012 * k, 0.018 * k, C.skin2);
   bit(m, bent * 0.05 * k, (low - 0.0055) * k, 0.092 * k, nw * 1.1 * k, 0.003 * k, 0.014 * k, C.deep);
+  if (o.marks) whoMarks(m, o, C, k); // (scars and freckles: 36-who)
   // ears
   if (o.hood === undefined && !(o.style === "long"))
     for (const e of [-1, 1]) {
@@ -699,6 +702,11 @@ const EYECUTS = [[0.026, 0.021, 0], [0.029, 0.018, 0.05], [0.022, 0.024, 0], [0.
 function buildEyes(m, C, k) {
   const o = C.o;
   if (o.make) {
+    if (o.eyeCut) {
+      const [w, h, slant, up] = o.eyeCut; // (an eye chosen for a face: width, height, slant, how high)
+      for (const s of [-1, 1]) bit(m, s * 0.0335 * k, up * k, -0.0125 * k, w * k, h * k, 0.012 * k, C.iris, [0, s * 0.12, -s * slant]);
+      return;
+    }
     // a heavy make: a flat dark block right under the brow, nothing in it (12 moves it with the look: it is all "iris")
     for (const s of [-1, 1]) bit(m, s * 0.0335 * k, (o.old ? 0.008 : 0.0115) * k, -0.0125 * k, (o.old ? 0.022 : 0.0245) * k, (o.old ? 0.0105 : 0.0145) * k, 0.012 * k, C.iris, [0, s * 0.12, -s * 0.13]);
     return;

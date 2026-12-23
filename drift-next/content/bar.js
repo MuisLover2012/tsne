@@ -162,7 +162,7 @@ addPlaceSteps("bar", function* () {
       modelAt(bar, "chair", x + dx, 0, z + dz, side, { c });
       patched(bar, x + dx * 0.77, z + dz * 0.77, 0.45, 0.16, 0.12, dx * 5 + dz * 3);
     }
-    hangLamp(bar, x, z, 1.86, H, { r: 0.27, power: 4.2, reach: 6, cone: 162, c: [1, 0.76, 0.5], pure: true, fill: 0.34, tin: [0.36, 0.2, 0.13] }); // (its own colour, so that the suits can be told apart)
+    hangLamp(bar, x, z, 1.86, H, { r: 0.27, power: 6, reach: 6.5, cone: 165, c: [1, 0.76, 0.5], pure: true, fill: 0.34, tin: [0.36, 0.2, 0.13] }); // (its own colour, so that the suits can be told apart)
   }
 
   yield;
@@ -228,6 +228,18 @@ addPlaceSteps("bar", function* () {
   wallLamp(n, 8.9, 1.72, { power: 1.4, reach: 3.6, fill: 0.4, fail: "dip", failing: 0.3 });
   ceilingLamp(bar, 2.1, 7.2, H, { w: 0.6, d: 0.3, power: 3, reach: 5, c: WARM, fill: 0.24, fail: "stutter", failing: 0.4 });
   ceilingLamp(bar, 10.2, 2.4, H, { w: 0.7, d: 0.3, dead: true });
+  // light on the walls behind the tables, so whoever sits there stands out before it; what the years of elbows and backs did
+  wallLamp(n, 11.7, 1.72, { shadow: false, power: 2.2, reach: 4.2, fill: 0.5, c: LAMP });
+  wallLamp(w, 2.6, 1.72, { shadow: false, power: 2, reach: 4.2, fill: 0.5, c: LAMP, fail: "dip", failing: 0.4 });
+  for (const [put, u, v, q, h] of [[s, 7.2, 1.3, 2.3, 0.4], [w, 5.2, 1.1, 0.9, 0.7], [n, 11.1, 1.2, 0.4, 0.6], [n, 9.4, 1.2, 0.3, 0.6], [e, 5.7, 1.2, 1.1, 0.5]]) handDirt(put, u, v, q, h);
+  footDirt(bar, 2.1, 7.7, 4.4, 3.2, 0, 14);
+  footDirt(bar, 2.6, 3.1, 7, 3.1, 0, 14);
+  footDirt(bar, 7.2, 3.6, 11.4, 6.6, 0, 12);
+  pipeTape(bar, 9.4, 2.36, 8.82, 0.075, 0.5);
+  modelAt(bar, "bucket", 0.75, 0, 1.9, "W");
+  puddle(bar, 1.0, 2.1, 0.7, 0.6);
+  ticks.push(drip([0.95, H - 0.05, 1.9], 0.25, bar, 3.7));
+  heightMarks(w, 3.2, 0.046, 6);
   // the drip in the corner by the crates
   modelAt(bar, "bucket", 12.1, 0, 7.6, "N");
   ticks.push(drip([12.1, H - 0.05, 7.75], 0.25, bar, 2.3));

@@ -23,7 +23,7 @@ function dockWall(at, u0, u1, v0, v1, seed, hole) {
       at(a + 0.05, b + 0.05, 0, a + w - 0.05, b + h - 0.05, 0.1 + 0.06 * Math.floor(r * 4), c, { wear: 1 });
       if (t > 0.8) at(a + 0.5, b + 0.5, 0.06, a + w - 0.5, b + 0.5 + h * 0.4, 0.36, C.rib, { wear: 1, solid: false });
       else if (t < 0.12) for (let q = 0; q < 4; q++) at(a + 0.63, b + 0.4 + q * 0.42, 0.06, a + w - 0.57, b + 0.58 + q * 0.42, 0.34, C.rib, { wear: 0.8, solid: false });
-      if (r > 0.6 && r < 0.72) at(a + 0.4 + w * 0.5 * t, b - h * 0.9 * t, 0.06, a + 0.62 + w * 0.5 * t, b + h * 0.7, 0.297, [0.2, 0.12, 0.085], { rim: 0, solid: false, wear: 1 }); // a run of rust
+      if (r > 0.6 && r < 0.72) at(a + 0.4 + w * 0.5 * t, b - h * 0.9 * t, 0.06, a + 0.62 + w * 0.5 * t, b + h * 0.7, 0.28 + 0.02 * t, [0.2, 0.12, 0.085], { rim: 0, solid: false, wear: 1 }); // a run of rust
     }
 }
 // a ship on clamps, bow to the east: a blunt hull of plates round (x, y, z), l long, w wide, h high, with drives, a bridge and patches
@@ -74,7 +74,7 @@ function dockYours(B) {
     B.box(-0.1, -0.5, q > 0 ? 1.8 : -1.94, 2.02, 0.94, q > 0 ? 1.94 : -1.8, pick(q + 31), o);
     B.box(-0.1, 1.94, q > 0 ? 1.8 : -1.94, 2.02, 2.34, q > 0 ? 1.94 : -1.8, pick(q + 37), o);
     B.box(-0.13, 0.9, q > 0 ? 1.77 : -1.96, 0.74, 1.98, q > 0 ? 1.96 : -1.77, C.rib, o);
-    B.box(-0.36, -0.6, q > 0 ? 1.9 : -2.5, -0.108, 2.4, q > 0 ? 2.5 : -1.9, C.rib, o);
+    B.box(-0.36, -0.6, q > 0 ? 1.91 : -2.5, -0.108, 2.4, q > 0 ? 2.5 : -1.91, C.rib, o);
     B.box(-0.4, -0.42, q * 2.2 - 0.34, 3.9, 0.2, q * 2.2 + 0.2, [0.3, 0.28, 0.3], { ...o, turn: [0, q * 0.13, 0] }); // the tubes that carry the guns
     // tanks along her side, and the drives
     B.box(-9.6, 0.1, q > 0 ? 1.0 : -2.7, -6.6, 1.9, q > 0 ? 2.7 : -1.0, pick(q + 41), o);
@@ -114,8 +114,8 @@ function* dockBay(B, near) {
   for (let x = x0 + 6; x < x1; x += 8) (N(x - 0.4, deep, 0, x + 0.4, roof, 0.9, C.rib, o), S(x - 0.4, 0, 0, x + 0.4, roof, 0.6, C.rib, o));
   for (let z = z0 + 6; z < z1; z += 8) (z < 12 || z > 15) && W(z - 0.4, z < edge ? deep : 0, 0, z + 0.4, roof, 0.7, C.rib, o);
   // round the big door: a thick frame, painted in slants
-  for (const q of [-1, 1]) B.box(x1 - 1.3, door.y0 - 1, q > 0 ? door.z - 0.04 : -door.z - 1.4, x1 + 1.4, door.y1 + 1.42, q > 0 ? door.z + 1.4 : -door.z + 0.04, C.paint, { wear: 1, kind: "hazard" });
-  B.box(x1 - 1.35, door.y1 - 0.04, -door.z, x1 + 1.4, door.y1 + 1.4, door.z, C.paint, { wear: 1, kind: "hazard" });
+  for (const q of [-1, 1]) B.box(x1 - 1.3, door.y0 - 1, q > 0 ? door.z - 0.04 : -door.z - 1.4, x1 + 1.46, door.y1 + 1.42, q > 0 ? door.z + 1.4 : -door.z + 0.04, C.paint, { wear: 1, kind: "hazard" });
+  B.box(x1 - 1.35, door.y1 - 0.04, -door.z, x1 + 1.49, door.y1 + 1.4, door.z, C.paint, { wear: 1, kind: "hazard" });
   B.box(x1 - 1.35, door.y0 - 1.1, -door.z, x1 + 1.43, door.y0 + 0.04, door.z, C.plate, o);
   // ---- the roof: dark plates, deep beams, girders along, ducts ----
   B.box(x0 - 1.1, roof - 0.02, z0 - 1.1, x1 + 1.1, roof + 1.1, z1 + 1.1, C.dark, { wear: 0.3 });
@@ -137,7 +137,7 @@ function* dockBay(B, near) {
   const rail = (a, b) => {
     const n = Math.max(1, Math.round((b - a) / 1.7));
     for (let i = 0; i <= n; i++) { const x = lerp(a, b, i / n); B.box(x - 0.035, 0, edge + 0.12, x + 0.033, 1.06, edge + 0.19, C.rib, o); } // prettier-ignore
-    for (const y of [0.52, 1.06]) B.box(a - 0.035, y, edge + 0.115, b + 0.035, y + 0.06, edge + 0.195, y > 1 ? C.paint : C.rib, o);
+    for (const y of [0.52, 1.06]) B.box(a - 0.039, y, edge + 0.115, b + 0.039, y + 0.06, edge + 0.195, y > 1 ? C.paint : C.rib, o);
     B.box(a, 0.01, edge + 0.14, b, 0.16, edge + 0.17, C.rib, o);
   };
   rail(x0 + 0.1, plank[0] - 0.05);
@@ -167,8 +167,8 @@ function* dockBay(B, near) {
     for (const u of [0.04, w - 0.16]) B.box(x + u, y + 0.01, z - 0.05, x + u + 0.12, y + h - 0.01, z, C.rib, { ...o, solid: false });
     for (let q = 0.4; q < w - 0.4; q += 0.42) B.box(x + q, y + 0.18, z - 0.03, x + q + 0.2, y + h - 0.18, z, c.map(v => v * 0.8), { ...o, solid: false });
   };
-  for (const [x, z, n] of [[-43, 17.6, 2], [-39.6, 18.6, 1], [-24.6, 17.8, 3], [-20.9, 17.8, 2], [-17.4, 18.8, 1], [7.4, 17.8, 2], [11.1, 17.8, 3], [15.6, 18.8, 1], [27, 17.4, 2], [31, 17.4, 2], [36, 18, 1]]) for (let k = 0; k < n; k++) crate(x + 0.16 * hash(x + k), k * 1.66, z + 0.2 * hash(x * 2 + k), 3.3, 1.66, 2.9, x + k * 3); // prettier-ignore
-  for (const [x, z, s, i] of [[-13.6, 9.6, 1.1, 1], [-12.3, 9.9, 0.8, 2], [-13.4, 11, 0.7, 3], [4.6, 9.4, 1.2, 4], [6.2, 9.5, 0.9, 5], [20, 9.6, 1.2, 6], [21.5, 10, 1, 7], [-37, 9.7, 1.1, 8]]) crate(x, 0, z, s, s * 0.85, s, i * 7); // prettier-ignore
+  for (const [x, z, n] of [[-43, 17.6, 2], [-39.6, 18.6, 1], [-24.6, 17.8, 3], [-20.9, 17.8, 2], [-17.4, 18.8, 1], [7.4, 17.8, 2], [11.1, 17.8, 3], [15.6, 18.8, 1], [27, 17.3, 2], [31, 17.3, 2], [36, 18, 1]]) for (let k = 0; k < n; k++) crate(x + 0.16 * hash(x + k), k * 1.66, z + 0.2 * hash(x * 2 + k), 3.3, 1.66, 2.9, x + k * 3); // prettier-ignore
+  for (const [x, z, s, i] of [[-13.6, 9.6, 1.1, 1], [-12.3, 9.9, 0.8, 2], [-13.25, 11, 0.7, 3], [4.6, 9.4, 1.2, 4], [6.2, 9.5, 0.9, 5], [20, 9.6, 1.2, 6], [21.5, 10, 1, 7], [-37, 9.7, 1.1, 8]]) crate(x, 0, z, s, s * 0.85, s, i * 7); // prettier-ignore
   // columns with the berths' numbers (plain digits)
   if (near) {
     const put = (z, sg) => (a, b, d, u, v, e, c, q) => B.box(Math.min(a, u), b, sg > 0 ? z + d : z - e, Math.max(a, u), v, sg > 0 ? z + e : z - d, c, q);
@@ -239,7 +239,7 @@ addPlaceSteps("docks", function* () {
   const ship = yield* shipSteps({ space: null, shutters: true }),
     movers = ship.movers,
     [helm, hold] = ship.rooms,
-    bay = new Room("bay", [DOCK.x0 - 0.2, DOCK.z0 - 1, DOCK.x1 + 2, DOCK.z1 + 0.6, -10, 20], [0.088, 0.08, 0.108]),
+    bay = new Room("bay", [DOCK.x0 - 0.2, DOCK.z0 - 1, DOCK.x1 + 1, DOCK.z1 + 0.6, -10, 20], [0.088, 0.08, 0.108]),
     lock = new Room("lock", LOCK_AT, LOCK_AMB),
     doors = {},
     ticks = [...ship.kit.ticks];
@@ -286,6 +286,7 @@ addPlaceSteps("docks", function* () {
   // ---- your berth: the gangplank to her hatch, its rails, the lamp over the hatch ----
   const [a, b] = plank;
   bay.box(a, -0.16, 2.56, b, -0.006, edge + 0.02, C.plate, { ...o, kind: "deck" });
+  bay.box(-4.05, -0.139, 2.38, -2.55, -0.001, 2.65, C.rib, { ...o, solid: false }); // (the sill her hatch's frame stands on)
   for (const x of [a - 0.05, b - 0.03]) {
     bay.box(x, -0.16, 2.7, x + 0.08, 0.1, edge, C.paint, { wear: 1 });
     for (const z of [2.757, 4.45, 6.15, 7.85]) bay.box(x + 0.008, 0.09, z, x + 0.072, 1, z + 0.08, C.rib, o);
@@ -299,6 +300,9 @@ addPlaceSteps("docks", function* () {
   bay.lamp(-3.3, 2.4, 2.95, { c: DOCK_C[1], power: 8, reach: 6.5, cone: 160, fill: 0.35, shadow: false, face: over, dir: [0, -0.8, 0.5] });
   // ---- the lock you come in by, and the doorway to it ----
   dockLock(lock, movers, doors, null, bay);
+  const tally = new Room("tally", RAID_HUT, LOCK_AMB); // (the hut with the lift to the Tally Hold: content/raid.js)
+  (tally.sees.push(bay), bay.sees.push(tally));
+  raidHut(bay, tally, movers, doors);
   bay.box(x0 - 0.5, -0.05, 12.6, x0, 0.002, 14.4, C.plate, { kind: "deck", wear: 1 });
   // the doorway's frame on the bay's side
   for (const z of [12.41, 14.41]) bay.box(x0 - 0.05, 0, z, x0 + 0.5, 2.5, z + 0.18, C.paint, { wear: 1, kind: "hazard" });
@@ -334,7 +338,7 @@ addPlaceSteps("docks", function* () {
   modelAt(bay, "radio", gate + 0.7, 1.09, G[1] + 0.14, "N");
   modelAt(bay, "mug", gate - 0.55, 1.09, G[1] + 0.12, "N");
   modelAt(bay, "stool", gate + 0.5, 0, 16.6, "S");
-  ceilingLamp({ box: (...q) => bay.box(...q), lamp: (...q) => bay.lamp(...q) }, gate, 15.7, 2.5, { w: 0.8, d: 0.24, power: 5, reach: 5, c: [1, 0.72, 0.42], shadow: false });
+  ceilingLamp({ box: (...q) => bay.box(...q), lamp: (...q) => bay.lamp(...q) }, gate, 15.7, 2.54, { w: 0.8, d: 0.24, power: 5, reach: 5, c: [1, 0.72, 0.42], shadow: false });
   yield;
   // ---- the crane: a bridge that rolls along the rails, a load hanging from it ----
   const crane = new Mover("crane", bay, [6, 13.4, -13]),
@@ -367,19 +371,43 @@ addPlaceSteps("docks", function* () {
   const arc = bay.lamp(-14, -1.2, -13.6, { bare: true, shadow: false, pure: true, on: 0, power: 26, reach: 14, c: [0.6, 0.78, 1], fill: 0.4, dir: [0, 0, 1] });
   ticks.push(sparks([-14, -1.4, -14.2], bay, arc, 1.3, 1));
   ticks.push(steam([-20.4, 0.3, 21.2], bay, [0.1, 1, -0.5], 10));
+  // ---- what the people of the docks leave: a corner to sit out the wait by the gate, washing before the south wall, dirt, taped lines ----
+  modelAt(bay, "bucket", -39.1, 0, 9.4, "N");
+  puddle(bay, -39, 10, 1.5, 0.9);
+  ticks.push(drip([-39.1, 10, 9.55], 0.24, bay, 2.9));
+  modelAt(bay, "roundTable", -36.3, 0, 19.2, "N");
+  modelAt(bay, "stool", -37.1, 0, 19.3, "W");
+  modelAt(bay, "mug", -36.4, 0.74, 19.3, "S");
+  modelAt(bay, "bottle", -36.1, 0.74, 19.1, "S");
+  for (const x of [-37.9, -34.2]) bay.box(x - 0.04, 0, 20.2, x + 0.04, 2.35, 20.28, C.rib, o);
+  washLine(bay, -37.9, 20.24, -34.2, 20.24, 2.3, 6, 4.4, 0.16);
+  footDirt(bay, -45, 13.4, -32, 13.2, 0, 22);
+  footDirt(bay, -29.6, 13.2, -5, 11.6, 0, 26);
+  footDirt(bay, -3.3, 11.4, -3.3, 8.7, 0, 9);
+  footDirt(bay, 3, 13.6, 24, 14.2, 0, 20);
+  {
+    pipeRun(bay, [[-22.6, 0.05, 21.3], [-22.6, 1.1, 21.3], [-18.2, 1.1, 21.3], [-18.2, 3.2, 21.3]], 0.09, C.teal);
+    for (const x of [-21.6, -19.3]) pipeTape(bay, x, 1.1, 21.3, 0.09, 0.42);
+  }
+  // the dark east end: a warm lamp low on a stack of cargo, where the runner passes and stops
+  bay.box(15.9, 2.35, 17.5, 16.3, 2.5, 18.85, C.rib, { ...o, solid: false });
+  const low = bay.box(15.95, 2.29, 17.52, 16.25, 2.35, 17.8, [1, 0.8, 0.52], { glow: 0.45, solid: false });
+  bay.box(16.06, 1.64, 18.7, 16.14, 2.4, 19.3, C.rib, { ...o, solid: false });
+  bay.lamp(16.1, 2.24, 17.5, { c: DOCK_C[0], power: 26, reach: 11, cone: 170, dir: [0, -0.4, -0.9], fill: 0.5, shadow: false, face: low });
   if (bay.fx) movers.push(...bay.fx);
   const hatch = movers.find(m => m.name === "hatch");
   Object.assign(hatch, { locked: false, fixed: false, open: 1, want: 1 });
   hatch.tick(0);
   const P = {
     name: "The docks",
-    rooms: [helm, hold, lock, bay],
+    rooms: [helm, hold, lock, tally, bay],
     movers,
-    portals: [...ship.portals, { rooms: [hold, bay], box: [-3.8, 0, 2.0, -2.8, 2.05, 2.62], door: hatch }, { rooms: [lock, bay], box: [-47.05, 0, 13, -46.5, 2.05, 14], door: doors.quay }], // prettier-ignore
+    portals: [...ship.portals, { rooms: [hold, bay], box: [-3.8, 0, 2.0, -2.8, 2.05, 2.62], door: hatch }, { rooms: [lock, bay], box: [-47.05, 0, 13, -46.5, 2.05, 14], door: doors.quay }, { rooms: [tally, bay], box: [-2.5, 0, 17.4, -1.5, 2.05, 18.1], door: doors.hut }], // prettier-ignore
     doors: { ...doors, hatch },
     kit: ship.kit,
     bar,
     lock,
+    tally,
     spots: { lock: [-49.4, 13.4], gate: [gate - 2, 13.2], quay: [-16, 13], plank: [-3.3, 9.4], hold: [-3, 0.6] },
     spawn: [-50.6, 13.9, 0],
     next: [{ id: "lane", box: [-20, 2, 10, 20] }],
@@ -409,6 +437,7 @@ function docksReady() {
   mateStop();
   doorUse(PLACE.doors.hatch);
   lockUses(PLACE.doors.dock, PLACE.doors.quay, "well", PLACE.lock, [-LOCK_TO[0], 0, -LOCK_TO[1]]);
+  raidDocks();
   doorSet(PLACE.doors.quay, true);
   hudTell("Berth 4. Walk with him.", 4);
 }
@@ -428,9 +457,10 @@ function docksTick(dt) {
   // the gate: he asks, he is told, the bar goes up; shut again once you are both through
   if (!D.asked && x > DOCK.gate - 5 && x < DOCK.gate && BODY.z > 9) {
     D.asked = true;
-    if (g) (say(g, "Which berth?", 1.8), personLook(g, "you"));
-    worldAfter(1.9, () => m && say(m, "Four.", 1.4));
-    worldAfter(3.1, () => ((bar.want = 1), g && say(g, "Mind the edge.", 2), sfx("doorOpen", bar.at)));
+    const [ask, told, by] = docksWords(); // (content/choices.js: what he has heard of you)
+    if (g) (say(g, ask, 1.8), personLook(g, "you"));
+    worldAfter(1.9, () => m && say(m, told, 1.4));
+    worldAfter(3.1, () => ((bar.want = 1), g && say(g, by, 2), sfx("doorOpen", bar.at)));
     worldAfter(7, () => g && personLook(g, null));
   }
   const inWay = Math.abs(x - DOCK.gate) < 1.6 || (m && Math.abs(m.pos[0] - DOCK.gate) < 1.6);

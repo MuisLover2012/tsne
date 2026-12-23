@@ -4,7 +4,8 @@ const $ = id => document.getElementById(id),
 let last = 0,
   rest = 0,
   time = 0,
-  PLAYING = false;
+  PLAYING = false,
+  frameDt = 0;
 const FRAMES = [];
 const PLAYWITH = { now: matchMedia("(pointer: coarse)").matches ? "touch" : "keys", low: false, stick: null, view: null, pad: {}, drag: false, lockAt: 0 };
 const TOLD = new Set();
@@ -31,20 +32,24 @@ function tick(dt) {
   if (typeof fightTick === "function") callSafe("fightTick", fightTick, dt);
   callSafe("questTick", questTick, dt);
   callSafe("worldTick", worldTick, dt);
+  callSafe("whoTick", whoTick, dt);
   hudTick(dt);
   saveTick(dt);
 }
 // draw where things are now
 function drawNow() {
+  if (WHO.on) return whoDraw(); // (you stand before the mirror)
   const cam = bodyCam(!BODY.fresh ? rest / STEP : 1);
   if (BODY.pose && BODY.pose.hold) {
     // a sleeper's breath, and the first blinks
     cam.eye[1] += Math.sin(time * 1.5) * 0.004;
     if (PLAYING) cam.fade = clamp(0.35 + QUEST.t * 0.45 - 0.3 * Math.max(0, 1 - Math.abs(QUEST.t - 1.3) * 6), 0.3, 1);
   }
+  uiCam(cam, frameDt);
   useLook(cam);
-  if (BODY.pose && BODY.pose.hold && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<b>${hudKey()}</b>Get up`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
+  if (BODY.pose && BODY.pose.hold && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<span><b>${hudKey()}</b>Get up</span>`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
   handsPlace(cam);
+  callSafe("wrist", wristPlace, cam);
   selfPlace(cam);
   drawFrame(cam, time);
 }
@@ -54,9 +59,11 @@ function frame(now) {
     t0 = performance.now();
   last = now;
   time += dt;
+  frameDt = dt;
   padRead(dt);
   if (PLAYING) tick(dt);
   drawNow();
+  uiTurning(now);
   const f = FRAMES.length < 120 ? [0, 0] : FRAMES.shift();
   f[0] = gap;
   f[1] = performance.now() - t0;
@@ -103,8 +110,9 @@ function placeStart(id) {
     p.uses ||= [];
     p.movers ||= [];
     p.story ||= p.spots || {}; // the places the story uses: bunk, locker, doorCell, lift...
+    callSafe("whoWear", whoWear); // (your skin and your colours: 36-who)
     hands = handsBuild(p.rooms[0]);
-    p.movers.push(...hands);
+    p.movers.push(...hands, ...(callSafe("wrist", wristBuild, p.rooms[0]) || []));
     selfBuild(p.rooms[0]);
     return p;
   };
@@ -123,7 +131,7 @@ function placeStart(id) {
 function playGo() {
   PLAYWITH.locked = performance.now();
   menuShut();
-  PLAYING = true;
+  PLAYING = UI.playing = true;
   $("hud").classList.add("live");
   callSafe("soundStart", soundStart);
   settingsApply();
@@ -158,7 +166,7 @@ function playFresh() {
 }
 // stop playing and show a menu
 function playStop(menu = "pause") {
-  if (menu === "pause") saveNow();
+  if (menu === "pause" || UI.tabs.includes(menu)) saveNow();
   PLAYING = false;
   INPUT.f = INPUT.s = 0;
   PLAYWITH.stick = PLAYWITH.view = null;
@@ -178,9 +186,11 @@ addEventListener("keydown", e => {
     const c = e.code;
     if (c === "ArrowDown" || c === "KeyS") menuTurn(1);
     else if (c === "ArrowUp" || c === "KeyW") menuTurn(-1);
-    else if (c === "ArrowRight" || c === "KeyD") menuPick(HUD.sel, 1);
-    else if (c === "ArrowLeft" || c === "KeyA") menuPick(HUD.sel, -1);
+    else if (c === "ArrowRight" || c === "KeyD") menuSide(1);
+    else if (c === "ArrowLeft" || c === "KeyA") menuSide(-1);
     else if (e.repeat) return;
+    else if (c === "Tab") uiTabsNow().length ? uiTabGo(e.shiftKey ? -1 : 1) : 0;
+    else if (c === "KeyF") uiAct(1);
     else if (c === "Enter" || c === "KeyE" || c === "Space") (e.preventDefault(), menuPick());
     else if (c === "Escape") menuBack();
     return;
@@ -191,6 +201,8 @@ addEventListener("keydown", e => {
   if (e.code === "KeyE") pressUse();
   if (e.code === "KeyF") pressUse(true);
   if (e.code === "Escape" || e.code === "KeyP") playStop();
+  if (!HELM.on && (e.code === "Tab" || e.code === "KeyI")) uiOpen("items");
+  if (!HELM.on && e.code === "KeyJ") uiOpen("tasks");
   if (TALK.on) {
     if (/^Digit[1-9]$/.test(e.code) && TALK.ready) talkPick(+e.code[5] - 1);
     if (e.code === "ArrowDown") talkTurn(1);
@@ -198,6 +210,12 @@ addEventListener("keydown", e => {
     if (e.code === "Enter" || e.code === "Space") talkPick(HUD.sel);
   }
 });
+// left or right in a menu: turn the row's setting, or go to the next tab
+function menuSide(d) {
+  const r = HUD.rows[HUD.sel];
+  if (r && r[2]) menuPick(HUD.sel, d);
+  else uiTabGo(d);
+}
 // Escape in a menu: one back
 function menuBack() {
   if (HUD.menu === "set") menuOpen(HUD.back || "pause");
@@ -236,12 +254,19 @@ document.addEventListener("pointerlockchange", () => {
 // the menu's rows and the talk's choices, for mouse and finger
 $("mrows").addEventListener("pointermove", e => {
   const b = e.target.closest("button");
-  if (b && +b.dataset.i !== HUD.sel) ((HUD.sel = +b.dataset.i), menuMark());
+  if (b && e.pointerType !== "touch" && +b.dataset.i !== HUD.sel) ((HUD.sel = +b.dataset.i), menuMark());
 });
 $("mrows").addEventListener("click", e => {
   const b = e.target.closest("button");
-  if (b) menuPick(+b.dataset.i);
+  if (!b) return;
+  // (a finger on a thing with more than one use chooses it; its uses are the buttons beside it)
+  const r = UI.page && UI.page.now[+b.dataset.i];
+  if (r && !r.turn && (r.acts || !r.go)) ((HUD.sel = +b.dataset.i), menuMark());
+  else menuPick(+b.dataset.i);
 });
+$("mtabs").addEventListener("click", e => (e = e.target.closest("button")) && (sfx("switch", null, 0.18), menuOpen(e.dataset.tab)));
+$("macts").addEventListener("click", e => (e = e.target.closest("button")) && uiAct(+e.dataset.a));
+$("mback").onclick = () => menuBack();
 $("opts").addEventListener("click", e => {
   const b = e.target.closest("button");
   if (b) talkPick(+b.dataset.i);
@@ -309,9 +334,12 @@ function padRead(dt) {
   P.down = down;
   if (down.some(Boolean) || lx || ly || rx || ry) PLAYWITH.now = "pad";
   Object.assign(P, { f: -ly, s: lx, run: down[10] || down[4] || down[6] });
+  if (WHO.on) return whoPad(hit, rx, dt);
   if (HUD.menu) {
     if (hit(12) || hit(13)) menuTurn(hit(13) ? 1 : -1);
-    if (hit(14) || hit(15)) menuPick(HUD.sel, hit(15) ? 1 : -1);
+    if (hit(14) || hit(15)) menuSide(hit(15) ? 1 : -1);
+    if (hit(4) || hit(5)) uiTabGo(hit(5) ? 1 : -1);
+    if (hit(2)) uiAct(1);
     if (hit(0)) menuPick();
     if (hit(1) || hit(9)) menuBack();
     return;
@@ -325,6 +353,7 @@ function padRead(dt) {
   if (hit(2)) pressUse(true);
   if (hit(1)) PLAYWITH.low = !PLAYWITH.low;
   if (hit(9)) playStop();
+  if (hit(8) && !HELM.on) uiOpen("items");
 }
 // ---- for the tests: play without a clock or a screen ----
 const PLAYTEST = {

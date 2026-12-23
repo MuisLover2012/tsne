@@ -17,31 +17,7 @@ function questScene(id, then) {
 }
 // things that happen at set times from now: [seconds, () => {}]
 const questBeats = list => QUEST.beats.push(...list.map(([t, f]) => ({ t, f })));
-// Hob's words come from the first game
-const HOB_TALK = {
-  start: "hello",
-  part: id => typeof scenePart === "function" && scenePart("hobdoor", id),
-  nodes: {
-    hello: {
-      say: [
-        "Rent. You're late again. Same payment as last time.",
-        "Listen, I like you's, but I need the cash. Can't have everyone know I got a freeloader in here...",
-        "I got you a job. It pays well. But you'll have to go today.",
-      ],
-      opts: [["Why are you helping me?", "why"], ["I know. I'm short.", "where"]], // prettier-ignore
-    },
-    why: {
-      say: [
-        "I know it's rough out here, kid. Not too many people looking for a solo runner like yourself.",
-        "But yas know, when I was your age I was also on my own...",
-        "Anyway, go down to the bar, get a drink. I told the guy you'd meet him there.",
-      ],
-      opts: [["Where's the bar?", "where"]],
-    },
-    where: { say: ["The Dry Cell. Bottom of the Well, you can't miss it. Lift's at the end of the row."], next: "bye" },
-    bye: { say: ["Here. Five cells. For some grog."], opts: [["Take them", null, () => questTake()]] }, // prettier-ignore
-  },
-};
+// (what is said at the door, and every answer: HOB_DOOR in content/choices.js)
 const HOB_VOICE = "old";
 const HOB_CALLS = [
   "Kid? You in there? It's Hob.",
@@ -109,7 +85,7 @@ const STORY = [
       QUEST.busy = true;
       HUD.bubbles.forEach(b => (b.t = 0));
       questScene("hobdoor");
-      questBeats([[0.5, () => talkOpen(hobMan() || voiceAt("Hob", "", vec.add(spot("doorCell").at, [0, 1.6, -0.6]), "old"), HOB_TALK)]]); // prettier-ignore
+      questBeats([[0.5, () => talkOpen(hobMan() || voiceAt("Hob", "", vec.add(spot("doorCell").at, [0, 1.6, -0.6]), "old"), HOB_DOOR, hobDone)]]); // prettier-ignore
     },
     done: () => !QUEST.busy,
   },
@@ -117,7 +93,7 @@ const STORY = [
     id: "lift",
     line: "Go down to the bar: the lift is at the end of the row",
     mark: () => val((spot("lift").call || {}).at),
-    begin: () => questScene("hobleave"),
+    begin: () => fact("row.hob") && questScene("hobleave"),
     done: () => questInLift(0.3),
   },
   {
@@ -165,11 +141,11 @@ const STORY = [
     id: "board",
     line: "Shut the hatch, then take the helm",
     mark: () => (PLACE.id === "docks" ? val(PLACE.uses.find(u => u.door === PLACE.doors.hatch).at) : null),
-    begin: () => WITH.on || withHere(),
+    begin: () => (afterSet(), WITH.on || withHere()),
     done: () => PLACE.id === "lane" && HELM.on,
   },
   { id: "out", line: "", back: "board", done: () => PLACE.id === "lane" && !HELM.away },
-  { id: "raid", line: "", back: "board", done: () => HELM.won && HELM.t > HELM.won + 5 },
+  { id: "raid", line: "", back: "board", begin: () => afterSet(), done: () => HELM.won && HELM.t > HELM.won + 5 },
   { id: "end", line: "", back: "free", begin: () => ((WITH.on = false), (HUD.end = true), playStop("end")), done: () => !HUD.end },
   { id: "free", line: "", begin: () => questStand() },
 ];
@@ -337,10 +313,12 @@ function questCells() {
 // take the cells out of Hob's open hand: your fingers close on them from above, and they come along in yours
 function questTake() {
   const hob = hobMan(),
+    had = QUEST.cells,
     it = questCells(),
     top = it ? Math.max(...it.m.list.map(b => b.b[1])) : 0,
     lies = it ? vec.add(it.F.p, it.F.y, top) : vec.add(hob ? hob.at : [BODY.x, 0, BODY.z], [0, 1.05, 0]); // (his hand sways: yours goes to where it is now)
   bodyGaze(lies, 0.9);
+  QUEST.busy = "take";
   useTouch({ at: lies, n: [0, 1, 0], form: "take", hold: 0.3, s: 1, time: 0.55 }, () => {
     QUEST.cells += 5;
     QUEST.showCells = 5;
@@ -351,7 +329,7 @@ function questTake() {
       [0.75, () => ((HANDS.hold = null), it && (it.show = false))],
     ]);
   });
-  questBeats([[3, () => QUEST.busy && ((QUEST.busy = false), QUEST.cells < 8 && (QUEST.cells = 8))]]); // (whatever happens, he goes on)
+  questBeats([[3, () => QUEST.busy && ((QUEST.busy = false), QUEST.cells < had + 5 && (QUEST.cells = had + 5))]]); // (whatever happens, he goes on)
 }
 // the lift goes down: a jolt, and in that moment you are in the Well's own car, high up its shaft (js/17-world.js)
 function questDown() {

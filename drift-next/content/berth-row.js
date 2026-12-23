@@ -120,7 +120,7 @@ addPlaceSteps("berth-row", function* () {
       { c: LAMP, power: 6.4 },
       { c: WARM, power: 5.8, fail: "dip", failing: 0.25 },
       { c: LAMP, power: 6 },
-      { c: SICK, power: 4, fail: "stutter", failing: 0.6 },
+      { c: SICK, power: 4.6, fail: "stutter", failing: 0.6 },
       { dead: true },
       { c: SICK, power: 3.6, fail: "start", failing: 0.6 },
       { c: LAMP, power: 5.4 },
@@ -145,7 +145,7 @@ addPlaceSteps("berth-row", function* () {
     HAS_ROOM = ["N0", "N1", "N4", "N5", "N6", "N7", "N8", "S0", "S1", "S2", "S3", "S4", "S6", "S7"],
     UNLIT = ["N6", "S7", "N7", "S1", "S5", "N8"],
     REAL = ["S2", "S0", "N4", "N2", "S8", "N5", "N0"], // door lamps that throw real light; the others only glow
-    FACES = { N0: { power: 3.2, reach: 5, fill: 0.2, dir: [-0.27, -0.16, 0.95] } }; // (this one looks over the hall, on Ketch in the doorway opposite)
+    FACES = { N2: { power: 0.45, reach: 2.4 }, N0: { power: 3.2, reach: 5, fill: 0.2, dir: [-0.27, -0.16, 0.95] } }; // (this one looks over the hall, on Ketch in the doorway opposite)
   for (const side of ["N", "S"])
     for (let k = 0; k < 9; k++) {
       const id = side + k,
@@ -187,6 +187,17 @@ addPlaceSteps("berth-row", function* () {
       put(u - 0.05, 1.12, 0, u + 0.05, 1.3, 0.07, 15, SOFT);
       put(u - 0.02, 1.24, 0.07, u + 0.02, 1.26, 0.074, dead ? BLACK : d.locked ? [0.9, 0.2, 0.15] : [0.3, 0.8, 0.5], dead ? SOFT : { glow: 0.05, solid: false, lampless: true }); // prettier-ignore
     }
+
+  // over your own door a hooded lamp on an arm, looking back at whoever knocks: it lights a face and a belly, not a back
+  {
+    const r = rooms.hall2,
+      [x, y, z] = [12.72, 2.3, 3.1];
+    r.s(x - 0.07, y - 0.09, 0, x + 0.07, y + 0.1, 0.105, 15, SOFT);
+    r.box(x - 0.018, y + 0.03, z, x + 0.018, y + 0.066, 3.32, 15, SOFT);
+    r.box(x - 0.1, y - 0.03, z - 0.13, x + 0.1, y + 0.03, z + 0.07, [0.5, 0.27, 0.17], { solid: false, wear: 1 });
+    const face = r.box(x - 0.06, y - 0.055, z - 0.09, x + 0.06, y - 0.03, z + 0.03, [1, 0.82, 0.55], { glow: 0.25, solid: false });
+    r.lamp(x, y - 0.07, z, { shadow: false, power: 1.6, reach: 3.4, cone: 140, dir: [0.35, -0.9, 0.1], c: LAMP, fill: 0.3, face });
+  }
 
   yield;
   // ---- the shafts behind the berths, which their windows look into (nobody walks there: bounds of no size) ----
@@ -324,6 +335,10 @@ addPlaceSteps("berth-row", function* () {
       inside = r.lamp(12.385, 1.575, 4.6, { power: 1.6, reach: 2.2, cone: 170, dir: [-0.45, -0.89, 0], c: [1, 0.84, 0.62], face: strip, on: 0, shadow: true, fill: 0.3 }); // prettier-ignore
     ticks.push(() => (inside.on = clamp((leaf.open || 0) * 5, 0, 1)));
     modelAt(r, "boots", 12.02, 0.09, 4.62, "W");
+    // a tube over the locker, for the mirror on its door: only burns while you look at yourself (36-who)
+    r.box(11.94, 2.19, 4.28, 12.004, 2.25, 4.92, 15, SOFT); // (its holder, on the wall)
+    const tube = r.box(12.0, 2.2, 4.3, 12.06, 2.24, 4.9, [1, 0.88, 0.7], { glow: 0.02, solid: false });
+    story.mirror = { at: [12.5, 1.4, 4.65], stand: [14.5, 4.9], lamp: r.lamp(12.5, 2.12, 4.05, { power: 3.3, reach: 5, cone: 120, dir: [0.9, -0.36, 0.3], c: [0.86, 0.88, 0.9], face: tube, on: 0, fill: 0.24 }) };
     b.toWest("hooks", 1.75, 1.72, { cloth: "moss" });
     b.toWest("shelf", 3.05, 1.5, { seed: 4 });
     paperSheet(b.face.west, 6.05, 1.55, 0.3, 0.4, 5, { c: [0.6, 0.46, 0.34] });
@@ -333,7 +348,7 @@ addPlaceSteps("berth-row", function* () {
     puddle(r, 15.5, 5.45, 0.8, 0.7);
     dampStain(r, 15.45, 5.3, 0.9, 1.1, 2.4595);
     ticks.push(drip([15.6, 2.355, 5.4], 0.22, r, 3.4));
-    floorPatch(r, 13.55, 5.55, 14.35, 6.15);
+    floorPatch(r, 13.55, 5.55, 14.35, 6.15, [0.27, 0.28, 0.33]); // (bare steel: a warm colour made it read as a rug)
     tapedCable(r, 14.55, 3.92, 14.72, 7.85);
     b.toEast("shelf", 3.4, 1.42, { seed: 9, w: 1 });
     // the reading lamp over the pillow: dead bulb glass, cold; a chart of the hull; the rent slip by the door
@@ -355,13 +370,13 @@ addPlaceSteps("berth-row", function* () {
     r.box(13.965, 2.11, 4.565, 14.015, 2.17, 4.615, 15, SOFT);
     const bulb = r.box(13.97, 2.05, 4.57, 14.01, 2.11, 4.61, [1, 0.8, 0.52], { glow: 0.3, solid: false });
     r.lamp(13.98, 2.06, 4.5, {
-      power: 1.7,
-      reach: 3.6,
-      cone: 100,
+      power: 6,
+      reach: 4,
+      cone: 80,
       dir: [-0.33, -0.28, -0.9],
       c: [1, 0.7, 0.42],
       face: bulb,
-      fill: 0.2,
+      fill: 0.1,
     });
     // a water pipe from the ceiling of the west wall into the washroom, with its tap wheel
     pipeRun(r, [[12.02, 2.46, 7.3], [12.02, 0.5, 7.3], [12.02, 0.5, 8.38]], 0.032, [0.17, 0.36, 0.4]); // prettier-ignore
@@ -402,6 +417,16 @@ addPlaceSteps("berth-row", function* () {
       chairMine: { at: [14.45, 0.45, 7.15], yaw: PI / 2, desk: 0.74 },
       basin: { at: [13.5, 0.86, 9.55], stand: [13.15, 9.55, 0], tap: [13.72, 0.98, 9.55], mirror: [13.762, 1.55, 9.55] },
       notice: { at: [14.95, 1.5, 3.85], n: [0, 0, 1] },
+      // the wall opposite your door stays calm, so Hob stands out before it: Maret pounds one door on, and he knocks there on his round
+      people: {
+        maret: { door: [18.96, -0.17], z: 0.26, yaw: -PI / 2 },
+        rounds: [[2, 0.32, -1], [13.2, 0.32, -1], [30, 3.02, 1], [35.6, 0.32, -1], [46.8, 3.02, 1]].map(([x, z, s]) => ({
+          x,
+          z,
+          yaw: (s * PI) / 2,
+          knock: [x - 0.16 * s, 1.42, s < 0 ? -0.17 : 3.57],
+        })),
+      },
       doorCell: doors.S2,
       knock: [13.2, 2.95, PI / 2],
     });
@@ -481,6 +506,11 @@ addPlaceSteps("berth-row", function* () {
     r.box(21.69, 1.28, 4.25, 21.665, 1.78, 6.45, 15, SOFT);
     r.box(21.665, 1.31, 4.28, 21.66, 1.75, 6.42, [0.42, 0.52, 0.58], { solid: false, rim: 0, wet: 0.5, wear: 0.4 });
     for (const z of [4.98, 5.72]) r.box(21.66, 1.31, z - 0.005, 21.658, 1.75, z + 0.005, BLACK, SOFT);
+    // a warm bulb somebody hung over the mirror when the tubes began to go: it lights the face you wash
+    r.box(21.55, 2.42, 5.3, 21.67, 2.46, 5.42, 15, SOFT);
+    r.box(21.604, 2.2, 5.354, 21.616, 2.42, 5.366, BLACK, SOFT);
+    r.lamp(21.52, 2.1, 5.36, { c: LAMP, shadow: false, power: 3.4, reach: 4.6, cone: 168, dir: [-0.7, -0.7, 0], fill: 0.4, face: r.box(21.57, 2.12, 5.32, 21.65, 2.2, 5.4, [1, 0.8, 0.5], { glow: 0.4, solid: false }) });
+    washLine(r, 17.52, 6.3, 21.62, 6.3, 2.2, 3, 8.8);
     pipeRun(r, [[21.6, 2.44, 4.1], [21.6, 1.95, 4.1], [21.6, 1.95, 6.6], [21.6, 2.44, 6.6]], 0.03, [0.17, 0.36, 0.4]); // prettier-ignore
     // the pump that gives out: a tank on the west wall, its gauge, pipes to the floor, wet boards
     r.box(17.52, 0.3, 4.55, 17.95, 1.35, 5.35, [0.2, 0.36, 0.38], { wear: 1 });
@@ -780,13 +810,13 @@ addPlaceSteps("berth-row", function* () {
     S.forEach(([a, b, w, h, c, head], i) => paperSheet(n, u + a, v + b, w, h, i * 7 + 3, { c, head, d: 0.054 + i * 0.0014 }));
     n(u - 0.5, v + 0.55, 0, u + 0.5, v + 0.6, 0.16, 15, SOFT); // a strip light over it
     const f = n(u - 0.45, v + 0.54, 0.08, u + 0.45, v + 0.555, 0.13, [1, 0.8, 0.55], { glow: 0.12, solid: false });
-    r.lamp(u, v + 0.52, 0.2, { power: 1.3, reach: 2.6, dir: [0, -0.96, -0.28], c: WARM, face: f });
+    r.lamp(u, v + 0.52, 0.2, { shadow: false, power: 1.3, reach: 2.6, dir: [0, -0.96, -0.28], c: WARM, face: f });
   }
   // the washroom: a bare tube over its door, wet plates before it, the duct that takes its damp air away, and the drip under it
   yield;
   {
     const r = rooms.hall3;
-    tubeLamp(r.s, 18.8, 2.4, 1.2, { c: [0.62, 0.86, 1], power: 2.2, reach: 3.6 });
+    tubeLamp(r.s, 18.8, 2.4, 1.2, { shadow: false, c: [0.62, 0.86, 1], power: 2.2, reach: 3.6 });
     const tin = [0.33, 0.34, 0.4],
       duct = (h, x0, x1) => {
         h.box(x0, 2.42, 2.35, x1, 2.7, 2.85, tin, { wear: 1, solid: false });
@@ -912,6 +942,14 @@ addPlaceSteps("berth-row", function* () {
     ticks.push(sparks([u + 0.24, 1.32, 0.1], r, l, 1.7));
   }
   ticks.push(sparks([doorX(7) + 0.5, 1.4, 3.42], rooms.hall7, null, 2.6, -1));
+  // what people do to a wall in years: hands at every door, feet down the middle, a child's marks by the notice board, tape on the pipes
+  for (let k = 0; k < 9; k++)
+    for (const [put, id] of [[rooms["hall" + k].n, "N"], [rooms["hall" + k].s, "S"]]) if (id + k !== "S3" && id + k !== "S0" && hash(k * 2.3 + (id === "S")) > 0.35) handDirt(put, doorX(k) - 0.86, 1.15, 0.24, 0.6, 0.046, k * 3 + (id === "S" ? 7 : 1)); // prettier-ignore
+  for (let k = 0; k < 9; k++) footDirt(rooms["hall" + k], k * BAY + 0.6, 1.7, k * BAY + 5, 1.7, 0, 5);
+  heightMarks(rooms.hall4.n, 27.7, 0.046);
+  for (const [x, y, z, t] of [[11.9, 2.57, 0.15, 0.075], [29.6, 2.42, 0.12, 0.045], [41.4, 2.57, 0.15, 0.075]]) pipeTape(hall(x), x, y, z, t, 0.34);
+  // washing before the dark bay, the bucket that catches the lobby's drip
+  washLine(rooms.hall1, 7.05, 0.09, 7.05, 3.31, 2.52, 4, 3.7, 0.08);
   // the leak: a pipe on the south wall with a split joint and a rag, a bucket under it, the puddle where it ran over
   yield;
   {
@@ -940,7 +978,7 @@ addPlaceSteps("berth-row", function* () {
     const L = 3.15,
       r = room("lobby", [50.4, -1.2, 56.2, 4.6], [0.055, 0.055, 0.075]),
       o = {
-        c: [0.56, 0.42, 0.27],
+        c: [0.45, 0.37, 0.3],
         plate: 1.4,
         mix: 0.12,
         top: 2.45,
@@ -968,7 +1006,7 @@ addPlaceSteps("berth-row", function* () {
     for (const z of [-0.16, 3.56]) w(z - 0.144, 0, 0, z + 0.144, L - 0.01, 0.24, 15, { wear: 1 });
     w(-0.02, H - 0.02, 0, 3.42, L, 0.2, [0.31, 0.31, 0.37], { wear: 1 });
     ceilingLamp(r, 53.2, 1.0, L, { w: 1.4, d: 0.4, power: 6.4, reach: 8.5, c: [1, 0.76, 0.48] });
-    ceilingLamp(r, 53.2, 3.2, L, { w: 1.4, d: 0.4, power: 3.6, reach: 7, c: [1, 0.7, 0.4] });
+    ceilingLamp(r, 53.2, 3.2, L, { w: 1.4, d: 0.4, power: 2.6, reach: 6, c: [1, 0.7, 0.4], fail: "dip", failing: 0.3 });
     roofGrille(r, 51.4, 2, L - 0.04, 0.8, 0.5);
     roofGrille(r, 55, -0.4, L - 0.04, 0.8, 0.5);
     // the lift's frame, its sign, the floor it is on, the call button
@@ -995,6 +1033,13 @@ addPlaceSteps("berth-row", function* () {
     modelAt(r, "crateDump", 53.25, 0, 4.54, "S", { scale: 0.9 });
     modelAt(r, "tarp", 52.05, 0, 4.54, "S", { scale: 0.75 });
     modelAt(r, "bin", 50.9, 0, -1.14, "N");
+    footDirt(r, 50.8, 1.7, 55.6, 1.7, 0, 16);
+    handDirt(e, 3.75, 1.15, 0.4, 0.6);
+    handDirt(s, 52.4, 1.1, 0.8, 0.5);
+    modelAt(r, "bucket", 54.9, 0, -0.5, "N");
+    puddle(r, 54.8, -0.2, 0.9, 0.6);
+    ticks.push(drip([54.9, L - 0.05, -0.35], 0.24, r, 2.3));
+    modelAt(r, "bedroll", 51.3, 0, 4.5, "S", { scale: 1.3 });
     n(52.2, 0.42, 0.05, 54, 0.46, 0.45, [0.42, 0.29, 0.19], { wear: 1 });
     for (const x of [52.35, 53.8]) n(x - 0.03, 0, 0.08, x + 0.03, 0.42, 0.42, 15);
     n(52.2, 0.7, 0.05, 54, 0.92, 0.09, [0.42, 0.29, 0.19], { wear: 1, solid: false });
@@ -1043,7 +1088,7 @@ addPlaceSteps("berth-row", function* () {
       line2: [20.1, 2.95],
       line3: [21, 2.95],
       washroom: [20.6, 5.35],
-      maret: [13.2, 0.5],
+      maret: [18.8, 0.5],
       ketch: [2, 3.3],
       shove: [30, 0.8], // prettier-ignore
       venn: [30.6, -2.6],

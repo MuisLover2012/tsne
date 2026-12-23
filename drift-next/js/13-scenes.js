@@ -630,7 +630,7 @@ function* sceneSteps() {
   for (const d of life.people) {
     const p = yield* personSteps(d);
     yield;
-    p.lines = d.lines;
+    p.lines = d.lines && [...d.lines]; // (its own: content/choices.js gives people other words)
     p.voice = d.voice;
     p.give = d.give;
     if (d.seat) personSeated(p, d.seat);

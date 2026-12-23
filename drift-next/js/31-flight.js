@@ -1192,7 +1192,7 @@ function helmRise() {
   helmThumbs();
 }
 // a hand round a grip: it goes where the grip goes
-FORMS.grip = { curl: [[0.75, 1.0], [0.95, 1.15], [1.0, 1.2], [1.05, 1.2]], thumb: [0.15, 0.85], on: "palm" }; // prettier-ignore
+FORMS.grip = { curl: [[0.75, 1.0], [0.95, 1.15], [1.0, 1.2], [1.05, 1.2]], thumb: [0.15, 0.55, 0.9], on: "palm" }; // prettier-ignore
 function helmGrip(m, s) {
   const at = [0, 0, 0], n = [0, 0, 0], along = [0, 0, 0], M = m.mat; // prettier-ignore
   const turn = (o, x, y, z, w) => { for (let i = 0; i < 3; i++) o[i] = M[i] * x + M[4 + i] * y + M[8 + i] * z + w * M[12 + i]; return o; }; // prettier-ignore

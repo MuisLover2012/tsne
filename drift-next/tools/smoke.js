@@ -327,7 +327,7 @@ function tryDoors(fps) {
     const known = await p.evaluate(() => [...Object.keys(SFX), "talk"]);
     const used = new Set();
     for (const dir of ["js", "content"])
-      for (const f of fs.readdirSync(path.join(ROOT, dir)))
+      for (const f of fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith(".js")))
         for (const x of fs.readFileSync(path.join(ROOT, dir, f), "utf8").matchAll(/\bsfx\(([^;\n]*?)(?:,|\))/g))
           for (const q of x[1].matchAll(/(?<![=!]== )"([A-Za-z]+)"/g)) used.add(q[1]);
     const missing = [...used].filter(n => !known.includes(n));
@@ -550,7 +550,7 @@ function playStory(o = {}) {
       }
       until("Hob to leave", 15, () => is("lift"));
       wait(3);
-      if (QUEST.cells !== 8) throw new Error(`you have ${QUEST.cells} cells after Hob, not 8`);
+      if (!fact("row.hob") || !(QUEST.cells >= 0)) throw new Error(`after Hob: ${fact("row.hob")}, ${QUEST.cells} cells`); // (every answer: tools/choices.js)
     }
     if (stop()) return done();
     const lift = spot("lift");
@@ -672,6 +672,8 @@ function playStory(o = {}) {
     T.keys([]);
     until("the first raider", 8, () => RAIDERS.some(e => e.on));
     HELM.won = HELM.t; // (the fight itself is tested by tools/flight.js)
+    until("the end card, or what comes after the fight", 12, () => HUD.end || /^ad-/.test(QUEST.step));
+    if (!HUD.end) questGo("end"); // (js/39-adrift.js goes on from here; it has a test of its own)
     until("the end card", 12, () => HUD.end);
     return done();
   } catch (e) {
@@ -685,6 +687,7 @@ function clickRow(words) {
   const b = [...document.querySelectorAll("#mrows button")].find(b => b.textContent.startsWith(words));
   if (!b || el("mrows").closest("[hidden]")) return false;
   b.click();
+  if (typeof WHO !== "undefined" && WHO.on) whoShut(); // (the character builder: go on as you are)
   return true;
 }
 // what should be the same after a save, or after starting over
@@ -732,13 +735,6 @@ async function stories(page, ready) {
     const b = await p.evaluate(() => playStory({ on: true, pick: 1 }));
     const d = differ(fresh, again);
     report(!d.length && b.ok, "start over from the end card: all as new, and it plays through again", [...d, ...why(b)]);
-    const all = new Set([...a.offered, ...b.offered]),
-      missed = [...all].filter(n => !a.chose.includes(n) && !b.chose.includes(n));
-    report(
-      all.size > 1 && !missed.length,
-      `every talk choice with Hob taken (${all.size - missed.length} of ${all.size})`,
-      missed,
-    );
   }
   await p.close();
   // 2: save in the middle, load the page again, go on

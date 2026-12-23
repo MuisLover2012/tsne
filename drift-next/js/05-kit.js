@@ -426,11 +426,11 @@ function doorLeaf(d, w, top, c, o = {}) {
       if (y < 1.77 && y + h > 1.24) continue; // (not over the number or the window)
       // (each patch's edges on a grid of its own, so no two sides lie in one plane and flicker)
       const spot = (n, x0, y0, x1, y1, d, col) => {
-        const at = v => Math.floor(v / 0.03) * 0.03 + Math.floor(n / 8) * 0.01 + 0.0015 + (n % 8) * 0.001;
+        const at = v => Math.floor(v / 0.03) * 0.03 + 0.0015 + (n % 28) * 0.00105;
         f(at(x0), at(y0), 0.0262, Math.max(at(x1), at(x0) + 0.03), Math.max(at(y1), at(y0) + 0.03), d, col, { rim: 0, wear: 1 });
       };
       spot(i, x, y, x + w, y + h, 0.0372 + i * 0.0018, [0.3, 0.27, 0.27].map(v => v * (0.8 + 0.4 * k))); // prettier-ignore
-      spot(i + 9, x + w * 0.3, y - h * 0.4, x + w * 0.8, y, 0.0381 + i * 0.0018, [0.32, 0.2, 0.14]);
+      spot(i + (o.bare ?? 9), x + w * 0.3, y - h * 0.4, x + w * 0.8, y, 0.0381 + i * 0.0018, [0.32, 0.2, 0.14]);
     }
     // the handle: two feet and a bar you can close a hand round
     for (const y of [0.92, 1.21]) f(-0.36, y, 0.026, -0.33, y + 0.03, 0.06, 15);
@@ -819,4 +819,65 @@ function steam(at, room, dir, n = 14) {
   puffs.forEach((m, i) => (m.spin = hash(i * 1.9) - 0.5));
   go(0);
   return go;
+}
+// ----- what people leave behind -----
+// dirt of many hands on a face at depth d, about (u, v): a few dull smears (their depths keep clear of a wall's plates, so nothing flickers)
+function handDirt(put, u, v, w, h, d = 0.046, seed = u * 3.1) {
+  [0.1, 1, 1.9, 2.8, 4.9].forEach((k, i) => {
+    const p = u + (hash(seed + i * 2.7) - 0.5) * w,
+      q = v + (hash(seed + i * 5.1) - 0.5) * h,
+      a = w * (0.06 + 0.12 * hash(seed + i * 1.3)),
+      b = h * (0.06 + 0.15 * hash(seed + i * 3.9));
+    put(p - a, q - b, d - 0.012 - i * 0.001, p + a, q + b, d + k / 1000, [0.25, 0.205, 0.185].map(c => c * (0.8 + 0.5 * hash(seed + i))), { solid: false, rim: 0, wear: 1, noShadow: true }); // prettier-ignore
+  });
+}
+// a floor worn where feet go, from (x0, z0) to (x1, z1) along x or z, at height y: flat scuffs, one after the other, never over each other
+function footDirt(room, x0, z0, x1, z1, y = 0, n = 12) {
+  const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0),
+    long = Math.abs(alongX ? x1 - x0 : z1 - z0) / n;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n,
+      side = (hash(z0 + i * 3.3 + x1) - 0.5) * 0.9,
+      x = lerp(x0, x1, t) + (alongX ? 0 : side),
+      z = lerp(z0, z1, t) + (alongX ? side : 0),
+      l = Math.min(0.2, long * (0.12 + 0.3 * hash(i * 2.1 + x0))),
+      w = 0.04 + 0.07 * hash(i * 6.3 + z1),
+      [a, b] = alongX ? [l, w] : [w, l];
+    room.box(x - a, y - 0.004, z - b, x + a, y + 0.0051, z + b, [0.2, 0.185, 0.195].map(c => c * (0.85 + 0.35 * hash(i * 1.9 + z0))), { kind: "deck", solid: false, rim: 0, wear: 1, noShadow: true });
+  }
+}
+// how tall a child was, year after year: scratches on a post or a panel, each a little higher, the last one long ago
+function heightMarks(put, u, d, n = 7) {
+  for (let i = 0; i < n; i++) {
+    const v = 0.62 + i * 0.064 + 0.02 * hash(i * 3.7 + u), // (all under the groove between the wall's two rows of panels)
+      w = 0.05 + 0.035 * hash(i * 1.9);
+    put(u - w, v, d - 0.001, u + w, v + 0.009, d + 0.002, [0.74, 0.68, 0.56], { solid: false, rim: 0, wear: 0.3, turn: spin(put, (hash(i + u) - 0.5) * 0.12) });
+  }
+  put(u + 0.12, 0.62, d - 0.001, u + 0.128, 0.62 + n * 0.066, d + 0.0014, [0.5, 0.45, 0.38], { solid: false, rim: 0 });
+}
+// tape wound round a pipe that runs along x, r thick, its middle at (x, y, z), and a stain where it still weeps
+function pipeTape(room, x, y, z, r, l = 0.3) {
+  for (let i = 0; i < 5; i++) {
+    const p = x - l / 2 + (l * i) / 5,
+      k = r * (1.06 + 0.1 * hash(x + i * 2.3));
+    room.box(p, y - k, z - k, p + l / 4.4, y + k, z + k, [0.31, 0.28, 0.23].map(v => v * (0.7 + 0.45 * hash(i * 4.1 + x))), { kind: "cloth", solid: false, rim: 0, turn: [0, 0, (hash(i + x) - 0.5) * 0.24] }); // prettier-ignore
+  }
+}
+// washing on a line from (x0, y, z0) to (x1, y, z1), along x or along z: n pieces, no two alike
+function washLine(room, x0, z0, x1, z1, y, n, seed, sag = 0.12) {
+  const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0),
+    DYES = [[0.4, 0.22, 0.15], [0.46, 0.41, 0.33], [0.2, 0.28, 0.31], [0.32, 0.33, 0.25], [0.3, 0.17, 0.17]]; // prettier-ignore
+  cable(room, [x0, y, z0], [x1, y, z1], sag, BLACK, 0.007);
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.3 + 0.3 * hash(seed + i)) / n,
+      w = 0.15 + 0.16 * hash(seed * 3 + i),
+      h = 0.35 + 0.45 * hash(seed + i * 7.1),
+      top = y - 4 * sag * t * (1 - t) + 0.012,
+      x = lerp(x0, x1, t),
+      z = lerp(z0, z1, t),
+      c = DYES[Math.floor(hash(seed + i * 3.3) * 4.99)],
+      piece = (a, b, v0, v1) => (alongX ? room.box(x + a, v0, z - 0.011, x + b, v1, z + 0.011, c, { kind: "cloth", solid: false, wear: 1 }) : room.box(x - 0.011, v0, z + a, x + 0.011, v1, z + b, c, { kind: "cloth", solid: false, wear: 1 })); // prettier-ignore
+    piece(-w / 2, w / 2, top - h, top);
+    if (hash(i + seed) > 0.45) (piece(-w / 2 - 0.09, -w / 2, top - h * 0.45, top - 0.01), piece(w / 2, w / 2 + 0.09, top - h * 0.5, top - 0.01)); // (sleeves)
+  }
 }

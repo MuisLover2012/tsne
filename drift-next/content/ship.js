@@ -161,7 +161,7 @@ function* shipSteps(o = {}) {
     r.box(-0.3, 0, -0.52, 0.1, 0.012, 0.52, [0.5, 0.36, 0.2], { kind: "hazard", solid: false });
     for (const x of [-1.9, -4.1]) (wallRib(n, x, H, { dark: true }), x < -4 && wallRib(s, x - 0.3, H, { dark: true }), roofBeam(r, x + 0.004, -2.0, 2.0, H));
     // the side hatch
-    const hatch = slideDoor([hold], movers, -3.3, 2.3, { name: "hatch", main: true, locked: true, c: [0.72, 0.42, 0.14] });
+    const hatch = slideDoor([hold], movers, -3.3, 2.303, { name: "hatch", main: true, locked: true, c: [0.72, 0.42, 0.14] });
     hatch.fixed = true;
     wallLamp(s, -2.38, 1.86, { c: [1, 0.35, 0.15], power: 0.8, reach: 2.6 });
     // the stern: the drive behind its bulkhead, warm through the bars; your bunk

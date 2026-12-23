@@ -120,9 +120,14 @@ function wavesTick(dt) {
   sfx("lightsOn", null, 1);
 }
 // someone who fights: { kind, x, z, yaw }
-function foeMake(d, nth = 0) {
+// (made: their body, if a place has made it in steps with personSteps(foeWho(d, nth)))
+function foeWho(d, nth = 0) {
+  const L = FOE_KINDS[d.kind].looks;
+  return { id: d.kind + FOES.list.length, name: d.name || d.kind, look: L[nth % L.length], x: d.x, z: d.z, yaw: d.yaw || 0, stance: { width: 0.15, free: [0.02, 0.09], toe: 0.16 } }; // prettier-ignore
+}
+function foeMake(d, nth = 0, made) {
   const K = FOE_KINDS[d.kind],
-    p = personMake({ id: d.kind + FOES.list.length, name: d.kind, look: K.looks[nth % K.looks.length], x: d.x, z: d.z, yaw: d.yaw || 0, stance: { width: 0.15, free: [0.02, 0.09], toe: 0.16 } }); // prettier-ignore
+    p = made || personMake(foeWho(d, nth));
   PEOPLE.splice(PEOPLE.indexOf(p), 1); // (the scenes don't move or pose this one; only a stand-in keeps others out)
   const body = { id: p.id, at: [d.x, 0, d.z], r: 0.27 };
   PEOPLE.push(body);
@@ -263,7 +268,7 @@ function toolWrite(f) {
   if (!f.tip) return;
   const T = f.tip.mat,
     k = f.charge,
-    side = f.kind === "hauler" ? 0.02 : 0.041;
+    side = f.K.tool === "bar" ? 0.02 : 0.041;
   f.tip.hidden = k < 0.03;
   T[0] = T[5] = T[10] = k * (1 + 0.12 * Math.sin(FOES.t * 40));
   for (let i = 0; i < 3; i++) T[12 + i] = f.tip.at[i] = W.p[i] + W.x[i] * (f.tool.reach + 0.03) + W.y[i] * side;
@@ -287,7 +292,7 @@ function standAt(x, z, r) {
   return floor;
 }
 function navBuild() {
-  const b = PLACE.rooms[0].bounds,
+  const b = PLACE.nav || PLACE.rooms[0].bounds, // (a place of many rooms says where they may walk: nav: [x0, z0, x1, z1])
     w = Math.floor((b[2] - b[0]) / NAV_S),
     h = Math.floor((b[3] - b[1]) / NAV_S),
     N = (FOES.nav = { x: b[0], z: b[1], w, h, ok: new Uint8Array(w * h), far: new Int16Array(w * h), q: new Int32Array(w * h) });
@@ -454,7 +459,7 @@ function foeWake(f, call = true) {
   f.wait = 0.5 + Math.random() * 0.4;
   if (call) {
     sfx("foeCall", f.p.pos, 0.9);
-    for (const g of FOES.list) if (g !== f && len2(g.p.x - f.p.x, g.p.z - f.p.z) < 14) foeWake(g, false);
+    for (const g of FOES.list) if (g !== f && len2(g.p.x - f.p.x, g.p.z - f.p.z) < (PLACE.shout || 14)) foeWake(g, false);
   }
 }
 // a loud thing at (x, z), heard as far as `far`
@@ -682,10 +687,21 @@ function haulerStep(f, dt, d) {
         const x = p.x + Math.cos(f.lock) * 1.55,
           z = p.z + Math.sin(f.lock) * 1.55;
         for (let i = 0; i < 9; i++) fxSpark(x, 0.05, z, 0, 2.2, 0, 5, 0.4);
-        for (let i = 0; i < 13; i++) foeShot(x, 0.2, z, f.lock + (i - 6) * 0.2, 5.2, 0.2);
+        const n = B.n || 13; // (how many shots the slam throws along the deck, and how far apart)
+        for (let i = 0; i < n; i++) foeShot(x, 0.2, z, f.lock + (i - (n - 1) / 2) * (B.gap || 0.2), 5.2, 0.2);
         if (off * d < 0.55 && off < 1 && d < K.reach) fightHurt(2, p.pos);
-      } else if (d < K.reach && off < 1.35 && top > B.over && BODY.y < 1.3) {
+      } else if (!B.cast && d < K.reach && off < 1.35 && top > B.over && BODY.y < 1.3) {
         if (fightHurt(2, p.pos)) moveShove(Math.cos(f.lock) * 4, 1.8, Math.sin(f.lock) * 4);
+      }
+    }
+    // a blow that flings hot shots off the bar's head, in the shape B.cast
+    if (B.cast) {
+      foeAim(f, dt, 8);
+      while (f.told < B.cast.shots.length && f.t - B.hit >= B.cast.shots[f.told].t) {
+        const s = B.cast.shots[f.told];
+        if (!f.told || B.cast.shots[f.told - 1].t !== s.t) sfx("spit", p.pos, 1);
+        f.told++;
+        foeShotNew(f, s);
       }
     }
     if (f.t >= B.end) ((f.state = "think"), (f.t = 0), (f.blow = null), (f.open = false), (f.wait = foeRand(...K.rest)));
@@ -701,6 +717,16 @@ function haulerStep(f, dt, d) {
       sfx("heave", p.pos, 1);
     }
     f.ways = 0;
+    return;
+  }
+  // from further off: only who has such a blow (K.casts)
+  if (K.casts && f.see && d > 3 && d < 12 && (f.castT = (f.castT ?? 1) - dt) <= 0 && foesBusy() < 2 && FOES.turn <= 0) {
+    Object.assign(f, { state: "attack", t: 0, blow: BLOWS[K.casts[f.castN = ((f.castN ?? -1) + 1) % K.casts.length]], told: 0, castT: foeRand(2.2, 3.4), hitDone: false, swung: false, lock: p.yaw, open: false, ways: 0 }); // prettier-ignore
+    f.tx = BODY.x;
+    f.tz = BODY.z;
+    FOES.turn = 0.4;
+    sfx("heave", p.pos, 1);
+    sfx("charge", p.pos, 1);
     return;
   }
   f.fast = d > 4 ? K.rush : K.pace;

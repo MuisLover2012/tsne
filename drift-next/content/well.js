@@ -104,7 +104,7 @@ addPlaceSteps("well", function* () {
     if (nz) y -= 0.003; // (where two meet in a corner, not in one plane)
     const t = 0.1;
     r.box(x0, y - 0.42, z0, x1 + (nx ? nx * t : 0), y + 0.02, z1 + (nz ? nz * t : 0), [0.42, 0.31, 0.22], { wear: 1 });
-    r.box(x0, y - 0.347, z0, x1 + nx * (t + 0.02), y - 0.3, z1 + nz * (t + 0.02), 15, SOFT);
+    r.box(x0 + (nz ? 0.004 : 0), y - 0.347, z0, x1 + nx * (t + 0.02), y - 0.3, z1 + nz * (t + 0.02), 15, SOFT);
     const l = nx ? z1 - z0 : x1 - x0;
     for (let q = 0.5; q < l; q += 1.4) {
       const w = 0.045,
@@ -149,15 +149,15 @@ addPlaceSteps("well", function* () {
     }
   };
   const e = 0.07;
-  rail(top, 44 + e, -9.4, 44 + e, -0.5, D);
-  rail(top, 44 + e, 3.9, 44 + e, 12.8, D);
+  rail(top, 44 + e, -9.38, 44 + e, -0.5, D);
+  rail(top, 44 + e, 3.9, 44 + e, 12.78, D);
   rail(mid, 32 + e, -5.8, 32 + e, -0.5, M);
   rail(mid, 32 + e, 3.9, 32 + e, 9.2, M);
-  rail(mid, X0, -5.8 - e, 32, -5.8 - e, M);
-  rail(mid, X0, 9.2 + e, 32, 9.2 + e, M);
-  for (const z of [-9.8 - e, 13.2 + e]) (rail(top, X0, z, 18, z, D), rail(top, 20.4, z, 43.6, z, D));
-  rail(top, 18 + e, -9.8, 18 + e, 13.2, D);
-  rail(top, 20.4 - e, -9.8, 20.4 - e, 13.2, D);
+  rail(mid, X0 + 0.004, -5.8 - e, 32, -5.8 - e, M);
+  rail(mid, X0 + 0.004, 9.2 + e, 32, 9.2 + e, M);
+  for (const z of [-9.8 - e, 13.2 + e]) (rail(top, X0 + 0.004, z, 18, z, D), rail(top, 20.4, z, 43.58, z, D));
+  rail(top, 18 + e, -9.796, 18 + e, 13.196, D);
+  rail(top, 20.4 - e, -9.796, 20.4 - e, 13.196, D);
   yield;
 
   // ---------- the two flights: 20 steps of 16.5 cm each, 4.4 m wide, closed under, bars at both sides ----------
@@ -176,7 +176,7 @@ addPlaceSteps("well", function* () {
       for (let i = 0; i < 20; i++) {
         const x = xTop - 0.15 - i * 0.3,
           y = y1 - (i + 1) * 0.165;
-        r.box(x - 0.15, y0 - 0.1, z, x + 0.15, y + 0.24, z + s * 0.1, SLATE, { wear: 1 }); // its closed side
+        r.box(x - 0.15, y0 - 0.1, z, x + (i ? 0.15 : 0.146), y + 0.24, z + s * 0.1, SLATE, { wear: 1 }); // its closed side
         r.box(x - 0.014, y + 0.24, z + s * 0.035, x + 0.014, y + 1.07, z + s * 0.065, SLATE, { wear: 1 });
       }
       const a = Math.atan2(y1 - y0, 6),
@@ -254,7 +254,7 @@ addPlaceSteps("well", function* () {
     s.r.lamp(...at, { dir: [out[0] * 0.7, -0.75, out[2] * 0.7], c: s.c, power: s.power || 5.5, reach: s.power ? 8 : 5.6, cone: 158, fill: s.power ? 0.5 : 0.3, face });
     // the water keeper's cold tubes, upright at both sides of her counter: seen from the stairs
     if (s.cold) for (const [q, d] of [[a - 0.3, -1], [b + 0.24, 1]]) {
-      put(q - 0.02, 0.5, 0.06, q + 0.08, 2.3, 0.12, SLATE, { wear: 1, solid: false });
+      put(q - 0.02, 0.5, 0.06, q + 0.08, 2.306, 0.12, SLATE, { wear: 1, solid: false });
       const tube = put(q + 0.005, 0.6, 0.12, q + 0.055, 2.2, 0.16, d > 0 ? [0.5, 0.6, 0.68] : [0.78, 0.92, 1], { glow: d > 0 ? 0.16 : 0.4, solid: false, lampless: d > 0 });
       if (d < 0) s.r.lamp(q + 0.03, 1.5, s.line + 0.36, { dir: [0.2, -0.35, 0.9], c: s.c, power: 5, reach: 7, cone: 168, fill: 0.5, face: tube });
     }
@@ -307,10 +307,10 @@ addPlaceSteps("well", function* () {
     const put = wallFace(r, side, line),
       a = q.door[0],
       b = q.window[1];
-    for (const [u, v] of [[a - 0.12, a], [q.door[1], q.window[0]], [b, b + 0.12]]) put(u, 0, 0.004, v, 2.42, 0.13, RUST, { wear: 1 });
+    for (const [u, v] of [[a - 0.123, a + 0.004], [q.door[1] - 0.004, q.window[0] + 0.004], [b - 0.004, b + 0.123]]) put(u, 0, 0.004, v, 2.42, 0.13, RUST, { wear: 1 });
     put(a - 0.127, 2.3, 0.007, b + 0.127, 2.46, 0.2, SLATE, { wear: 1, solid: false });
     put(a - 0.25, 2.5, 0, b + 0.25, 2.54, 0.8, RUST, { wear: 1, solid: false });
-    put(q.window[0], 0.02, 0.004, b, 0.89, 0.07, BROWN, { wear: 1, solid: false });
+    put(q.window[0], 0.02, 0.004, b, 0.89, 0.074, BROWN, { wear: 1, solid: false });
     for (let u = q.window[0] + 0.2; u < b - 0.05; u += 0.24) put(u, 0.96, -0.06, u + 0.022, 2.3, -0.038, SLATE, { solid: false, wear: 1 });
     const face = put((a + b) / 2 - 0.5, 2.42, 0.4, (a + b) / 2 + 0.5, 2.5, 0.48, c.map(v => 0.45 + v * 0.55), { glow: 0.45, solid: false }),
       s = side === "N" ? 1 : -1;
@@ -341,7 +341,7 @@ addPlaceSteps("well", function* () {
   const lane = yield* wellLane(W, [[0.2, 3.2, 2.75]]),
     bar = wallFace(P, "W", X0),
     leaves = [-1, 1].map(s => {
-      bar(AX + s * 1.5, 0, 0.004, AX + s * 1.95, 3.0, 0.55, SLATE, { wear: 1 });
+      bar(AX + s * 1.496, 0, 0.004, AX + s * 1.95, 3.0, 0.55, SLATE, { wear: 1 });
       bar(AX + s * 1.6, 0.2, 0.55, AX + s * 1.85, 2.72, 0.6, RUST, { wear: 1, solid: false });
       const d = new Mover("big" + (s < 0 ? "A" : "B"), P, [X0, 0, AX]),
         leaf = (a, v0, d0, b, v1, d1, c, o) => d.box(d0, v0, s * a, d1, v1, s * b, c, o);
@@ -434,7 +434,7 @@ addPlaceSteps("well", function* () {
             put(u + ww * 0.48, v + 0.003, 0.096, u + ww * 0.54, v + 0.916, 0.11, SLATE, SOFT);
             if (t < 0.2) put(u, v + 0.92 * hash(t * 13), 0.096, u + ww, v + 0.92, 0.106, [0.3, 0.2, 0.14], { kind: "cloth", solid: false }); // a blind half down
           } else if (t < 0.8) put(u, v, 0.05, u + ww, v + 0.92, 0.095, BLACK, SOFT);
-          else for (let m = 0; m < 3; m++) put(u - 0.05, v + 0.06 + m * 0.3, 0.09, u + ww + 0.05, v + 0.26 + m * 0.3, 0.115, [0.36, 0.25, 0.17], { solid: false, wear: 1 });
+          else for (let m = 0; m < 3; m++) put(u - 0.05, v + 0.06 + m * 0.3, 0.09, u + ww + 0.05, v + 0.26 + m * 0.3, 0.112, [0.36, 0.25, 0.17], { solid: false, wear: 1 });
         }
         if (k < 0.18) put(p + w * 0.4, y0 + 0.2, 0.06, p + w * 0.4 + 0.75, y0 + 0.8, 0.5, [0.34, 0.33, 0.36], { wear: 1, solid: false }); // a cooler box
       }
@@ -451,7 +451,7 @@ addPlaceSteps("well", function* () {
   over(-5.9, 7.4, 0.16, 9.3, 10.0, 0.18, [0.06, 0.07, 0.1], { kind: "rubber", solid: false });
   over(-5.6, 7.6, 0.18, -1.2, 7.66, 0.19, [1, 0.5, 0.2], { glow: 0.1, solid: false, lampless: true });
   for (let i = 0; i < 6; i++) over(-5.9 + i * 2.6, 7.4, 0.18, -5.86 + i * 2.6, 10, 0.2, NIGHT, SOFT);
-  over(3.2, 7.4, 0.18, 5.7, 10, 0.21, RUST, { wear: 1, solid: false }); // one field gone, tin over it
+  over(3.2, 7.394, 0.18, 5.7, 10.006, 0.21, RUST, { wear: 1, solid: false }); // one field gone, tin over it
   // the wall between the plaza's end and the galleries' floors
   yield;
   // the roof: plates, beams, two dead light wells, the great pipes under it
@@ -516,7 +516,7 @@ addPlaceSteps("well", function* () {
   post(top, 45.2, 4.6, D, { fail: "stutter", failing: 0.2 });
   // lamps under the ledge over the galleries, on the walls
   const hood = (r, side, line, u, o = {}) => wallLamp(wallFace(r, side, line), u, o.v || 2.35, { size: 1.5, c: LAMP, power: 8, reach: 7.5, fill: 0.3, glow: 0.35, ...o });
-  for (const [x, o] of [[11.6, {}], [21, { fail: "start", failing: 0.5 }], [31, {}], [38, { dead: true }]]) (hood(DECK, "N", Z0, x, o), hood(DECK, "S", Z1, x - 1.4, x === 21 ? {} : o));
+  for (const [x, o] of [[11.6, {}], [21, { fail: "start", failing: 0.5 }], [31, {}], [38, { dead: true }]]) (hood(DECK, "N", Z0, x, o), hood(DECK, "S", Z1, x - (x === 21 ? 0.5 : 1.4), x === 21 ? {} : o));
   for (const x of [11.6, 24.4, 38.4]) (hood(MID, "S", 13.2, x, x > 30 ? { fail: "dip", failing: 0.4 } : {}), hood(MID, "N", -9.8, x - 0.8, x < 15 ? { dead: true } : {}));
   hood(DECK, "E", X1, -4.6);
   hood(DECK, "E", X1, -10.4, { fail: "start", failing: 0.5 });
@@ -600,7 +600,46 @@ addPlaceSteps("well", function* () {
   bench(P, 28.4, 7.4, 0, true);
   bench(P, 30.9, 4.35, 0, false);
   hazardStrip(DECK, 55.6, 0.42, 55.84, 2.98);
-  for (const [x, z] of [[15, 1.6], [22.5, 1.2]]) floorGrate(P, x - 1, z - 0.6, x + 1, z + 0.6);
+  // ---- what the people of the Well leave behind. On the deck: the way from the lift to the stairs is trodden bare; somebody lives by the wall there ----
+  footDirt(DECK, 55, 1.7, 44.6, 1.7, 0, 26);
+  footDirt(DECK, 52, 3, 49, 17, 0, 18);
+  footDirt(P, 25, 1.7, 7.4, 1.7, 0, 30);
+  footDirt(P, 20, 0.4, 20, -1.6, 0, 8);
+  hood(DECK, "S", Z1, 45.9, { power: 10, shadow: false });
+  floorPatch(DECK, 47.4, 3.1, 49.1, 4.2);
+  floorPatch(DECK, 51.7, -2.6, 52.9, -1.2, [0.25, 0.28, 0.3]);
+  hazardStrip(DECK, 44.4, -0.5, 44.62, 3.9);
+  post(top, 50.4, -1.5, D, { power: 24, reach: 11, shadow: false });
+  post(top, 50.4, 9.6, D, { power: 6, c: DEEP, shadow: false });
+  modelAt(top, "crateDump", 49.5, D, -3.4, "N", { scale: 0.8 });
+  modelAt(top, "bedroll", 50.9, D, -4.4, "N", { scale: 1.6 });
+  modelAt(top, "mug", 50, D, -3.2, "N");
+  for (const z of [-7.4, -4.3]) top.box(51.96, D, z - 0.04, 52.04, D + 2.12, z + 0.04, SLATE, { wear: 1 });
+  washLine(DECK, 52, -7.4, 52, -4.3, 2.08, 5, 2.2);
+  modelAt(top, "bucket", 47.2, D, 6.4, "N");
+  puddle(DECK, 47.3, 6.8, 1.4, 0.9);
+  // the mid gallery: a lamp at its bend, a bench under it, a bucket under a drip, a child's marks beside a door
+  hood(MID, "N", -9.8, 33.3, { power: 9, shadow: false });
+  bench(mid, 32.9, -9.3, M, true);
+  modelAt(mid, "bucket", 30.2, M, -7.2, "N");
+  puddle(MID, 30.3, -6.9, 1.2, 0.8);
+  footDirt(MID, 34, -7.6, 10, -7.6, 0, 26);
+  footDirt(MID, 33, 11.2, 10, 11.2, 0, 22);
+  heightMarks(wallFace(MID, "S", 13.2), 35.9, 0.05);
+  for (const [r, side, line, u] of [[MID, "S", 13.2, 35.7], [MID, "N", -9.8, 17.6], [P, "N", -5.8, 16.9]]) handDirt(wallFace(r, side, line), u - 0.32, 1.1, 0.34, 0.6, 0.0885, u);
+  // the plaza's south side: a lamp over the shut shops, washing between two posts, a stove people sit round
+  hood(P, "S", 9.2, 16.2, { power: 9, shadow: false, v: 2.3, fail: "dip", failing: 0.2 });
+  modelAt(P, "potStove", 15.4, 0, 8.7, "S", { scale: 1.1 });
+  modelAt(P, "stool", 14.5, 0, 7.9, "N");
+  modelAt(P, "packCrate", 16.1, 0, 7.7, "N");
+  for (const x of [17.9, 20.9]) P.box(x - 0.04, 0, 7.96, x + 0.04, 2.22, 8.04, SLATE, { wear: 1 });
+  washLine(P, 17.9, 8, 20.9, 8, 2.18, 5, 6.1);
+  handDirt(wallFace(P, "W", X0), 3.75, 1.2, 0.5, 0.8, 0.047);
+  handDirt(wallFace(P, "W", X0), -0.35, 1.2, 0.5, 0.8, 0.047);
+  pipeTape(P, 12.6, 2.62, -5.6, 0.07, 0.5);
+  pipeTape(P, 24.1, 2.62, -5.6, 0.07, 0.4);
+  pipeTape(mid, 27.2, 5.95, 12.9, 0.13, 0.6);
+  for (const [x, z] of [[15, 3.4], [22.5, 3.2]]) floorGrate(P, x - 1, z - 0.6, x + 1, z + 0.6);
   for (const [x, z] of [[36, 1.7], [34.6, -7]]) floorGrate(MID, x - 0.8, z - 0.5, x + 0.8, z + 0.5);
   yield;
 
@@ -631,7 +670,7 @@ addPlaceSteps("well", function* () {
   for (let i = 0; i < 12; i++) {
     const y = 11 + i * 1.2,
       x = X0 + 3 + 45 * hash(i * 3.7);
-    cable(high, [x, y + 1, Z0 + 0.1], [x + 5 * (hash(i * 1.9) - 0.5), y + 2 * hash(i), Z1 - 0.1], 1 + hash(i * 5.1), BLACK, 0.022);
+    cable(high, [x, y + 1, Z0 - 0.05], [x + 5 * (hash(i * 1.9) - 0.5), y + 2 * hash(i), Z1 + 0.05], 1 + hash(i * 5.1), BLACK, 0.022);
   }
   for (const x of [22, 36]) cable(high, [X0, 12 + x * 0.2, -4 + x * 0.3], [X1, 14 + x * 0.1, 8 - x * 0.3], 1.6, BLACK, 0.025);
   yield;
@@ -742,7 +781,7 @@ addPlaceSteps("well", function* () {
     for (const v of [0.05, 1.05, 2.0]) SH(56.09, l + v, 0.6, 56.14, l + v + 0.05, 2.8, [0.4, 0.3, 0.22], { wear: 1 });
   }
   // two lone lamps on the way
-  for (const [z, y] of [[2.1, 33.4], [1.3, 48.9]]) wallLamp(fronts.get(shaftAt(y)), z, y, { size: 1.5, c: DEEP, power: 4.5, reach: 4.5, glow: 0.4, fill: 0.3 });
+  for (const [z, y] of [[2.1, 33.4], [1.32, 48.9]]) wallLamp(fronts.get(shaftAt(y)), z, y, { size: 1.5, c: DEEP, power: 4.5, reach: 4.5, glow: 0.4, fill: 0.3 });
   yield;
 
   // ---------- what is seen from where ----------
