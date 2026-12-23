@@ -232,3 +232,6 @@ Each layer only uses the ones below it.
 - [x] **No loading between places (sem: "a door just opens and closes").** The places next door are made in spare moments while you walk
   about (`18xa-ahead`); doors between levels open and you walk through (`18xb-doorways`), the lock to the docks is an airlock you walk
   about in, and so is the lift (`18x-transit`). No black fades. Left over: a new place's first frame takes some three to five frames' time.
+- [x] **Solid (sem: "it all seems a bit airy").** Rails climb with the stairs, hanging and standing things touch what holds them, people at a
+  rail rest their hands on it; `tools/solid.js` measures it. Slow work is spread over frames (`FRAME_ROOM`). Left over: small talk where
+  the hands do nothing (the store's haggle, the hall's queue), see sem's rebuild list.
