@@ -286,5 +286,3 @@ Object.assign(PROP_M, {
 });
 for (const m of ["hullPad", "shipPlant", "deskScreens", "holoPlant", "floorClutter", "pipeRiser"])
   Object.assign(PROP_M[m], { thru: true, noShadow: true });
-for (const m of ["cargoRack", "cargoRackB", "shipBunk", "shipCabinet", "shipLocker", "machineYel", "machineTank"])
-  PROP_M[m].noVault = true;

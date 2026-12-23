@@ -221,17 +221,21 @@ function shoulderCam() {
   P.tps = (P.tps ?? want) + (want - (P.tps ?? want)) * Math.min(1, FDT * 6);
   const side = P.tps;
   let d = orbit ? 1.9 : 1.45;
+  // how high you are: the floor under you, and over it in a jump or on the way over a rail and down (13aa); eased
+  const floor = CUR.fh ? fhAt(P.x, P.y) : 0,
+    up = floor + (P.vault ? P.vault.lift || 0 : P.jz * (P.jz > 0.8 ? 1 : 0.6));
+  P.tpz = Math.abs(up - (P.tpz ?? up)) > 3 ? up : (P.tpz ?? up) + (up - (P.tpz ?? up)) * Math.min(1, FDT * 14);
   for (; d > 0.35; d -= 0.05) {
     const qx = P.x - fx * d + rx * side,
       qy = P.y - fy * d + ry * side;
-    if (!solid(qx, qy) && !solid(P.x - fx * d, P.y - fy * d) && !propAt(qx, qy, 0.05)) break;
+    if (!solid(qx, qy) && !solid(P.x - fx * d, P.y - fy * d) && !propAt(qx, qy, 0.05) && cellRise(qx, qy) < P.tpz + 0.45) break;
   }
   // ease out to the free distance, but snap in at once so a wall never cuts the view
   d = P.tpd && d > P.tpd ? P.tpd + (d - P.tpd) * Math.min(1, FDT * 4) : d;
   const sd = Math.min(side, d * 0.3);
   CX = P.x - fx * d + rx * sd;
   CY = P.y - fy * d + ry * sd;
-  CHt = EYE + 0.1 + (orbit ? 0.15 : 0) - 0.18 * (P.cr || 0) - (P.slide > 0 ? 0.12 : 0) + P.jz * 0.6;
+  CHt = EYE + 0.1 + (orbit ? 0.15 : 0) - 0.18 * (P.cr || 0) - (P.slide > 0 ? 0.12 : 0) + P.tpz - (CUR.fh ? fhAt(CX, CY) : 0);
   P.tpd = d;
   // the body turns toward where you move; with a gun it always faces where you aim
   const mv = Math.hypot(P.vx, P.vy) > 0.3;

@@ -328,6 +328,7 @@ function moveTick(dt) {
       (air ? stat("airAccel", MOVE.airAccel) : 1);
     accelBody(P, wx, wy, a, dt);
   }
+  if (P.vault) return vaultTick(0); // (just came down on something)
   const ox = P.x,
     oy = P.y;
   bodyMove(P, P.vx * dt, P.vy * dt, MOVE.r);
@@ -415,7 +416,7 @@ function updWalk(dt) {
   else if (u) setPrompt(u.n + " · " + u.a(), u.f);
   else if (dg)
     bodyPrompt(dg); // search it, drag it or hide it (13m)
-  else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));
+  else if (vs) setPrompt("Vault", null, padOn() ? "A" : "Space");
   else if (tk) setPrompt("Hold: silent takedown", null, holdKey());
   else askPrompt();
 }
@@ -479,82 +480,6 @@ function spotFree(x, y, r) {
   if (solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r) || propAt(x, y, r)) return false;
   return !ENEMIES.some(e => !e.dead && Math.hypot(e.x - x, e.y - y) < r + 0.2);
 }
-// the vault in front of you, if any: waist-high cover within reach, and open floor on its far side. Returns [x, y]
-function vaultSpot() {
-  if (P.slide > 0 || P.vault || P.dodgeT > 0) return null;
-  const c = Math.cos(P.a),
-    s = Math.sin(P.a),
-    r = MOVE.r,
-    over = (x, y, p, m) => Math.abs(x - p.x) < p.hx + m && Math.abs(y - p.y) < p.hy + m;
-  let t0 = -1;
-  for (let t = 0.05; t <= 0.7 && t0 < 0; t += 0.05) {
-    const x = P.x + c * t,
-      y = P.y + s * t;
-    if (solid(x, y)) return null;
-    for (const p of PROPS)
-      if (!p.gone && over(x, y, p, r)) {
-        if (p.h > MOVE.vaultH || p.mm.noVault || LEVEL.noVault) return null; // furniture (`noVault` on the model, 04e-interior, or on the whole level: the Well's shops) is never vaulted
-        t0 = t;
-      }
-  }
-  if (t0 < 0) return null;
-  const fh = CUR.fh,
-    hAt = (x, y) => (fh ? fh[clamp(y | 0, 0, MH - 1) * MW + clamp(x | 0, 0, MW - 1)] : 0),
-    own = hAt(P.x, P.y);
-  for (let t = t0; t <= t0 + 1.6; t += 0.05) {
-    const x = P.x + c * t,
-      y = P.y + s * t;
-    if (solid(x, y)) return null;
-    if (hAt(x, y) - own > MOVE.stepH) return null; // a rail on the edge of a higher floor: no climbing up over it
-    for (const p of PROPS) if (!p.gone && p.h > MOVE.vaultH && over(x, y, p, 0)) return null;
-    if (spotFree(x, y, r + 0.02)) return [x, y];
-  }
-  return null;
-}
-// start a vault to (x, y): hands on the cover, swing over, land; it makes a little noise
-function startVault(to) {
-  const T = stat("vaultT", MOVE.vaultT);
-  P.vault = { x0: P.x, y0: P.y, x1: to[0], y1: to[1], t: 0, T, sp: Math.max(MOVE.walk, P.spd), ...vaultCover(P.x, P.y, ...to) };
-  P.slide = 0;
-  P.trig = true;
-  sfx("vault");
-}
-// the cover on a vault's way, for your body to go over (13-walk): how high it stands (h) and the stretch of the way
-// (a to b, 0 to 1) in which the body is over it
-function vaultCover(x0, y0, x1, y1) {
-  const c = { h: 0, a: 1, b: 0 };
-  for (let i = 0; i <= 40; i++) {
-    const e = i / 40,
-      x = x0 + (x1 - x0) * e,
-      y = y0 + (y1 - y0) * e;
-    for (const p of PROPS)
-      if (!p.gone && p.h <= MOVE.vaultH && Math.abs(x - p.x) < p.hx + 0.2 && Math.abs(y - p.y) < p.hy + 0.2)
-        Object.assign(c, { h: Math.max(c.h, p.h), a: Math.min(c.a, e), b: Math.max(c.b, e) });
-  }
-  return c.h ? c : { h: 0, a: 0.4, b: 0.6 };
-}
-// the vault in flight: you move along an eased path with your eye rising and dropping, then land moving on
-function vaultTick(dt) {
-  const v = P.vault;
-  v.t += dt;
-  const k = Math.min(1, v.t / v.T),
-    e = k * k * (3 - 2 * k);
-  P.x = v.x0 + (v.x1 - v.x0) * e;
-  P.y = v.y0 + (v.y1 - v.y0) * e;
-  P.vz = Math.sin(k * Math.PI) * 0.22;
-  P.cr += (0.45 - P.cr) * Math.min(1, dt * 12);
-  P.spd = v.sp;
-  if (k >= 1) {
-    const d = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) || 1;
-    P.vx = ((v.x1 - v.x0) / d) * v.sp;
-    P.vy = ((v.y1 - v.y0) / d) * v.sp;
-    P.vault = null;
-    P.vz = 0;
-    P.dip = 0.8;
-    if (takeBuffered("jump")) tryJump(); // a jump pressed during the vault: off the far side and up
-    sfx(footKey("L", P.x, P.y), 0.8);
-  }
-}
 // you went down: the view sinks to the deck and tips over, the room goes quiet, then it resets
 function downTick(dt) {
   P.down -= dt;
@@ -562,9 +487,11 @@ function downTick(dt) {
   fxTick(dt, true); // particles (05c-fx)
   if (P.down <= 0) resetRoom();
 }
-// Space (A on a pad) with no cover to vault: jump, if your feet are on the deck. A slide can be jumped out of
+// Space (A on a pad): over the cover in front of you (13aa), or else a jump, if your feet are on the deck. A slide can be jumped out of
 function tryJump() {
   if (P.down > 0) return void (P.down < DOWN.time - DOWN.skip && (P.down = 0.01)); // down: try again now
+  const over = vaultSpot();
+  if (over) return startVault(over);
   if (P.drag || (P.cr > 0.6 && P.slide <= 0)) return;
   if ((P.jz > 0 || P.jv > 0) && !P.vault && wallJump()) return;
   // too early (still in the air, vaulting or dodging): remember it, and jump the moment you can
@@ -618,6 +545,7 @@ function jumpTick(dt) {
   if (P.jz <= 0 && P.jv <= 0) return false;
   P.jv -= stat("grav", MOVE.grav) * dt; // grav: how hard the place pulls at you (17y: on a hull outside, weakly)
   P.jz += P.jv * dt;
+  if (comeDownOn()) return true; // onto something: on off it (13aa)
   // the ceiling: your head bumps it and you drop back (chained wall jumps would otherwise carry you through)
   const top = (CUR.ch ? ceilAt(P.x, P.y) : CUR.ceil || 9) - EYE - 0.18;
   if (P.jz > top) {

@@ -954,11 +954,6 @@ on("built", () => {
 });
 // Furniture never offers a vault (js/13a-move.js vaultSpot): you can't hop a bar, a shop counter or a bed into a corner you can't
 // leave. Small seats and bins are `step`: you push past them (a chair, a stool), so a room is never shut by its furniture.
-for (const m of (
-  "bed desk armchair wardrobe locker toiletT basinT barRound tableR riser backShelf stall crateStack caseSeat counterShop " +
-  "planterDead column parapet bedroll"
-).split(" "))
-  PROP_M[m].noVault = true;
 for (const m of ["chairS", "chairB", "barStool", "stoolHigh", "binS"]) PROP_M[m].step = true;
 
 // ===== standing water on the Well's plaza =====
@@ -1150,7 +1145,6 @@ Object.assign(PROP_M, {
 for (const m of ["cableHang", "ductDent", "fanStopped", "screenCracked", "pipeRag", "lampHang", "panelOpen"])
   Object.assign(PROP_M[m], { thru: true, noShadow: true });
 PROP_M.trashPile.step = true;
-for (const m of ["crateDump", "tarp"]) PROP_M[m].noVault = true;
 // cables come off a roof truss, for a tall hall (thru; 1.5 x 0.1 x 1.1 cells; its top is the truss's foot): two loops sagging
 // between their clamps, one parted and hanging with a bare end. Thick enough to read from the floor far below
 PROP_M.trussCable = Object.assign(

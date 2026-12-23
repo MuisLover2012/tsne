@@ -779,8 +779,6 @@ PROP_M.cargoBox = model(21, 21, 21, k => {
   for (const x of [0, 20]) k.box(x, x, 8, 12, 9, 11, 7);
   k.box(8, 12, 20, 20, 12, 13, 27);
 });
-for (const m of ["stallTea", "stallCloth", "stallLamps", "waterTank", "workbench", "trolley", "cargoBox"])
-  PROP_M[m].noVault = true;
 // the Dry Cell's front (tile A): warm lit panes either side of its door, shelves of bottles behind; concrete above
 WTEX.A = Object.assign(
   wall(

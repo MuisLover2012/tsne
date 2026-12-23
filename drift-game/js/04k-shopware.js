@@ -135,5 +135,3 @@ function wireCage(k, kind) {
   }
 }
 for (const m of ["hangGoods", "tagRow"]) Object.assign(PROP_M[m], { thru: true, noShadow: true });
-for (const m of ["hullSuitRack", "safeBox", "wireCage", "wireHatch", "wireShow", "toolTray", "dripStand"])
-  PROP_M[m].noVault = true;

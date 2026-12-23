@@ -751,8 +751,7 @@ function gunFrame(place, hip, turn, off, pivot) {
 // where the planting hand goes in a vault: on the cover's near top edge, passing under you as you go over (voxels)
 function ledgePoint() {
   const v = P.vault,
-    k = clamp(v.t / v.T, 0, 1),
-    e = k * k * (3 - 2 * k),
+    e = vaultAlong(v),
     ahead = (v.a + 0.12 - e) * Math.hypot(v.x1 - v.x0, v.y1 - v.y0) + 0.2;
   return [clamp(ahead, 0.25, 0.36) * 300, -30, clamp(v.h - CHt, -0.11, -0.06) * 300];
 }

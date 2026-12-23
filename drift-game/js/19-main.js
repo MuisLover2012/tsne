@@ -46,11 +46,7 @@ addEventListener("keydown", e => {
     if (["Space", "Tab"].includes(e.code)) e.preventDefault();
     return;
   }
-  if (e.code === "Space" && P && !e.repeat) {
-    const vs = vaultSpot();
-    if (vs) startVault(vs);
-    else tryJump();
-  }
+  if (e.code === "Space" && P && !e.repeat) tryJump(); // or a vault
   if (e.code === "KeyH") toggleGun();
   if (e.code === "KeyG" && !e.repeat) throwDecoy();
   if (e.code === "KeyN" && !e.repeat) throwSmoke(); // a smoke bomb (15f)

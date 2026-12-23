@@ -754,18 +754,6 @@ function playerBody() {
   const [ox, oy] = still && !settle ? gaitOffset(P, ph) : NO_OFFSET;
   return { x: x + ox, y: y + oy, fa, m, oz: bp.oz + P.jz + lift, lean: [lx, ly] };
 }
-// the vault's moment for your body and how high it is carried: up to the cover's top as you come to it, over it with
-// the legs swung aside, and down beyond (v: P.vault; h the cover's height, a to b the stretch of the way over it)
-function vaultPose(v) {
-  const k = Math.min(1, v.t / v.T),
-    e = k * k * (3 - 2 * k), // how far along the way (vaultTick)
-    sm = u => smooth01(clamp(u, 0, 1)),
-    name = e < v.a * 0.45 ? "vaultReach" : e < v.a ? "vaultPlant" : e <= v.b ? "vaultOver" : "vaultLand",
-    top = Math.max(0, v.h - VAULTBODY.hand);
-  return [name, top * sm(e / Math.max(v.a, 0.01)) * sm((1 - e) / Math.max(1 - v.b, 0.01))];
-}
-// your body in a vault: how high the planted hand is in the frame going over (so it rests on the cover's top)
-const VAULTBODY = { hand: 0.182 };
 // the frames of hanging on a wall, in turn: breathing, a slow sway each way
 const HANG_CYCLE = ["hang", "hang1", "hang", "hang2"];
 // your body on a wall: how far its feet stand from the wall's face (gap), how far it tips out from the wall (tilt,
