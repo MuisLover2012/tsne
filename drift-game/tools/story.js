@@ -336,6 +336,8 @@ function installBot(opts) {
       if (TALK.p) return false;
       const to = P.x > 76 ? { x: 99.6, y: 25.9 } : !ARK.mine && !ARK.gone ? lifeSpot("last-lamp", "oru") : box && !ARK.gone ? { x: 36.6, y: 37.2 } : man && !ARK.leave ? personById("dov") : man && !ARK.up ? lifeSpot("sick-bay", "man") : !ARK.wind ? personById("harl") : { x: 78, y: 24.4 }; // prettier-ignore
       if (!to) return (halt(), true);
+      // from the galleries to the east end: down the west stair first (the street under the bridge is a way only from the floor)
+      if (to.x > 62 && P.x < 62 && ARK.high && !navPath(P.x, P.y, to.x, to.y)) return (walk(31, 16.5, 0.5), true);
       if (Math.hypot(to.x - P.x, to.y - P.y) < 1.5 && usePrompt()) return (halt(), true);
       return (walk(to.x, to.y, 1), true);
     }

@@ -36,10 +36,11 @@ let NAV = null,
   NAVC = null,
   NAVH = null,
   ALERT = null; // ALERT: where the guards last knew you were, shared once the alarm is up
-// is a map cell a wall for walking (doors count as open: they slide open for anyone near)
+// is a map cell a wall for walking (doors count as open: they slide open for anyone near; a drop or a drum, `nowalk`, counts)
 function wallCell(x, y) {
   if (x < 0 || y < 0 || x >= MW || y >= MH) return true;
   const t = MAP[y | 0][x | 0];
+  if (CUR.nowalk && CUR.nowalk[(y | 0) * MW + (x | 0)]) return true;
   return (t !== "." && t !== "D") || (!!CUR.leap && riseAt(x, y) > CUR.leap + MOVE.stepH); // (or something standing on the deck, 13y)
 }
 // build the nav grid for the room: a fine cell is blocked if a guard's body there would touch a wall or a prop

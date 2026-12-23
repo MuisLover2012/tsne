@@ -820,7 +820,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   close by fill the meter fast. The call-in timer (`CALL` in 13b-stealth) only matters when you're spotted while
   sneaking: it drains at half speed while the caller can't see you and 1.5× faster once another guard is fighting
   you, and each hit on the caller knocks it back 1.2 s (up to 4 s), so you can still shut it down.
-- **Moving** (`js/13c-ai.js`): paths on a grid twice as fine as the map (A*, then pulled straight), turning at a set
+- **Moving** (`js/13c-ai.js`): paths on a grid twice as fine as the map (A*, then pulled straight; walls, props, ledges and `nowalk` cells such as a pit or the drum are shut), turning at a set
   rate, accelerating like you, keeping apart from each other and from you. If a guard stops making progress it finds
   a new path, then side-steps.
 - **States:** unaware guards *patrol* their route (or hold a post), *stare*, and *search* where they saw or heard

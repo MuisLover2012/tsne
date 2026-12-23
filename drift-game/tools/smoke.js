@@ -6611,6 +6611,7 @@ hide people
       r.camp =
         PROPS.filter(p => /^(cageBed|cageTall|campStall|washRack|bundles)/.test(p.m)).length > 30 &&
         YARD_KIT.navestave({ r: 4, high: 14, k: 0 }).length > 8;
+      r.round = !navFree(35, 24) && way(36.6, 37.2, 54.3, 9.7); // (the way on foot knows the drum is there)
       put(60, 10.2);
       holdBridge();
       r.bridge = ARK.high && way(60, 10.2, 63, 37.5);
