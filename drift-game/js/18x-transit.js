@@ -83,7 +83,8 @@ function transitRide() {
 }
 // the panel's digits this ride shows, and the next car's own, made before they are needed
 function transitDigits(R, nl) {
-  for (let f = Math.min(R.from, R.dest); f <= Math.max(R.from, R.dest); f++) for (const d of [R.dir, "-"]) PROP_M[liftPanelModel(f, d)]?.faces;
+  for (let f = Math.min(R.from, R.dest); f <= Math.max(R.from, R.dest); f++)
+    for (const d of [R.dir, "-"]) PROP_M[liftPanelModel(f, d)]?.faces;
   if (nl.floor !== undefined) PROP_M[liftPanelModel(nl.floor, nl.dir || "-")]?.faces;
 }
 // swap to the next level while the car stands still behind shut doors, and put you in the same place of its car: your spot and your
@@ -281,7 +282,10 @@ SFX.liftBell = (nz, tone) => {
 function transitIn(most) {
   const [x, y] = LEVEL.lift.at,
     r = 1 - MOVE.r;
-  for (const [k, v, m] of [["x", "vx", x], ["y", "vy", y]]) {
+  for (const [k, v, m] of [
+    ["x", "vx", x],
+    ["y", "vy", y],
+  ]) {
     const q = clamp(P[k], m - r, m + r);
     if (q === P[k]) continue;
     P[k] += clamp(q - P[k], -most, most);

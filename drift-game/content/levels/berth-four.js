@@ -163,7 +163,7 @@
     setups: [{ name: "Berth four", foes: [] }],
     spawn: [3.8, 14, 0],
     arrive: [3.8, 14, 0],
-    exits: [{ x: 3, y: 14, to: "docks", n: "The docks", verb: "go back up" }],
+    exits: [{ x: 3, y: 14, to: "docks", n: "The docks", verb: "go back up", leaf: "b4West" }],
     reads: [
       { x: 74.4, y: 2.9, ask: "Read the plate", note: "Berth four. Door opens from the ship. One ship, one door, no waiting." },
     ],
@@ -174,6 +174,8 @@
         { kit: "berth", at: SHE, room: true, live: true, gain: 1.5 },
         { near: "runner", less: "hatch", at: SHE, room: true, live: true, gain: 2.8 },
         { near: "runner", only: "hatch", at: SHE, room: true, live: true, gain: 2.8, move: { key: "hatch", by: [0, 0.2, 0], then: [-1.04, 0, 0] } }, // prettier-ignore
+        // the two leaves of the way back to the docks (js/18xb-doorways.js)
+        ...[-1, 1].map(side => ({ kit: "b4Leaf", a: { side }, at: [SHE[0] + back, 14, UP], room: true, live: true, gain: 1.5, move: { key: "b4West", by: [0, side * 0.25, 0], then: [0, side * 0.59, 0] } })), // prettier-ignore
       ],
     },
     hall: HALL,

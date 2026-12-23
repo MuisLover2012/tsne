@@ -146,6 +146,7 @@ function frame(t) {
   if (!PAUSEO && !MENUO) md.upd(dt * (MODE === "walk" || MODE === "ship" ? timeScale(dt) : 1));
   md.draw(dt);
   present();
+  emit("shown");
   mdx = mdy = 0;
   // models still to mesh: one in the spare time of a quick frame only (a person takes a few ms), so a busy frame never
   // carries one on top; anything needed before then is meshed when it is first drawn

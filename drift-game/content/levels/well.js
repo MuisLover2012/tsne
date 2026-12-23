@@ -909,8 +909,21 @@
     }
   }
   const exits = [
-    { x: 16, y: 2.5, to: "dry-cell", n: "The Dry Cell", in: [16, 3.75] },
-    { x: GEO.dock.far + 0.5, y: 25.5, to: "docks", n: "The docks", verb: "go through", in: [GEO.dock.far - 0.55, 25.5] }, // through the lock
+    { x: 16, y: 2.5, to: "dry-cell", n: "The Dry Cell" },
+    // through the lock, which the docks have as well (js/18xb-doorways.js)
+    {
+      x: FAR + 0.5,
+      y: 25.5,
+      to: "docks",
+      n: "The docks",
+      verb: "go through",
+      lock: {
+        box: [GATE + 1.3, DOCK.y0 + 0.3, FAR - 0.35, DOCK.y1 + 0.7],
+        back: [GATE, 25],
+        ahead: [FAR, 25],
+        shift: [3 - (FAR - 1), 21 - 25],
+      },
+    },
     ...SHOPS.map(({ id, n, x, y }) => ({ x, y, to: id, n })), // E on an open door: go in
   ];
   GEO.lift = car.lift;

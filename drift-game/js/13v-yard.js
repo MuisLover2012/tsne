@@ -354,7 +354,14 @@ function yardBuild() {
   const Y = LEVEL.yard;
   let K = YARD_KEPT.get(LEVEL.id);
   if (!K || K.sig !== yardSig()) K = drain(yardMake());
-  Object.assign(YARD, { of: CUR, amb: Y.amb ?? 2.75, lamps: Y.lamps || [], faces: K.faces, live: K.live, lmc: LMC.yard ? LMC : null });
+  Object.assign(YARD, {
+    of: CUR,
+    amb: Y.amb ?? 2.75,
+    lamps: Y.lamps || [],
+    faces: K.faces,
+    live: K.live,
+    lmc: LMC.yard ? LMC : null,
+  });
 }
 // make the faces of the level's yard, a step at a time, and keep them (it returns what YARD_KEPT holds)
 function* yardMake() {
@@ -389,7 +396,10 @@ function* yardLiveBuild(all) {
   if (!faces.length) return null;
   const beats = [];
   for (const l of LAMPS) if (l.fl && !beats.some(b => b[0] === l.fl && b[1] === lampSeed(l))) beats.push([l.fl, lampSeed(l)]);
-  yield* yardGroupsRun(faces, [yardRoomLamps(l => !l.fl), ...beats.map(([fl, n]) => yardRoomLamps(l => l.fl === fl && lampSeed(l) === n))]);
+  yield* yardGroupsRun(faces, [
+    yardRoomLamps(l => !l.fl),
+    ...beats.map(([fl, n]) => yardRoomLamps(l => l.fl === fl && lampSeed(l) === n)),
+  ]);
   for (const f of faces) if (f.m.gain) for (const g of f.gs) if (g) for (let i = 0; i < g.length; i++) g[i] *= f.m.gain;
   // a lamp's own lens (a box whose look is its flicker's name and seed, "b4wake 3") glows only while it does
   const lens = [];

@@ -684,7 +684,8 @@ function wallLook(t, mx, my, side, dir, f, z) {
     t === "#"
       ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
       : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
-  if (tex.alts && !HUNG.has((my * MW + mx) * 4 + face)) tex = tex.alts[(hsh(mx, my, side * 2 + (f > 0) + 79) * tex.alts.length) | 0]; // one of its looks (04m-plates)
+  if (tex.alts && !HUNG.has((my * MW + mx) * 4 + face))
+    tex = tex.alts[(hsh(mx, my, side * 2 + (f > 0) + 79) * tex.alts.length) | 0]; // one of its looks (04m-plates)
   if (tex.tall)
     tex = tex.tall[Math.floor(z)] || tex; // a wall with a look for every storey, counted from level 0 (04l)
   else if (f > 0 && tex.up) tex = tex.up === true ? CUR.pool[0] : tex.up; // a wall with its own upper storeys (the window glass)

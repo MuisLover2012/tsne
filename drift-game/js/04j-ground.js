@@ -108,24 +108,24 @@ function groundCell(i) {
     kept = Q.tiles.get(i);
   if (!t0 || !t0.c || (t0.lit ??= t0.c.some(c => c >= 16))) return; // (a floor with a light in it, the docks' lane, stays as it is)
   if (kept && kept.from === t0) return void (CFL[i] = kept.tex);
-    const open = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && MAP[y][x] === ".",
-      // a side that dirt gathers against: a wall, or a step up to a higher floor (not a door or a window)
-      against = (nx, ny) => {
-        if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) return true;
-        const m = MAP[ny][nx];
-        return m === "D" || m === "G" ? false : m !== "." ? true : FH(nx, ny) - FH(cx, cy) > 0.04;
-      },
-      sides = GROUND_SIDES.map(([dx, dy]) => against(cx + dx, cy + dy)),
-      // an outside corner's wall cell, diagonal from this one, also gathers a little dirt round it
-      diag = GROUND_DIAG.map(([dx, dy]) => !open(cx + dx, cy + dy) && against(cx + dx, cy + dy));
-    groundBase(G, cx, cy, Q.sd, 0.35 + 0.65 * Q.lv(cx, cy), sides, diag);
-    for (let k = 0; k < entries.length; k++) {
-      const [a0, a1, b0, b1] = reach[k];
-      if (a1 < cx || a0 > cx + 1 || b1 < cy || b0 > cy + 1) continue;
-      const { g, x, y } = entries[k];
-      groundEntry(G, g, (x - cx) * 64, (y - cy) * 64, cx * 64, cy * 64);
-    }
-    CFL[i] = groundTex(G, t0, cx * 64, cy * 64, Q.sd);
+  const open = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && MAP[y][x] === ".",
+    // a side that dirt gathers against: a wall, or a step up to a higher floor (not a door or a window)
+    against = (nx, ny) => {
+      if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) return true;
+      const m = MAP[ny][nx];
+      return m === "D" || m === "G" ? false : m !== "." ? true : FH(nx, ny) - FH(cx, cy) > 0.04;
+    },
+    sides = GROUND_SIDES.map(([dx, dy]) => against(cx + dx, cy + dy)),
+    // an outside corner's wall cell, diagonal from this one, also gathers a little dirt round it
+    diag = GROUND_DIAG.map(([dx, dy]) => !open(cx + dx, cy + dy) && against(cx + dx, cy + dy));
+  groundBase(G, cx, cy, Q.sd, 0.35 + 0.65 * Q.lv(cx, cy), sides, diag);
+  for (let k = 0; k < entries.length; k++) {
+    const [a0, a1, b0, b1] = reach[k];
+    if (a1 < cx || a0 > cx + 1 || b1 < cy || b0 > cy + 1) continue;
+    const { g, x, y } = entries[k];
+    groundEntry(G, g, (x - cx) * 64, (y - cy) * 64, cx * 64, cy * 64);
+  }
+  CFL[i] = groundTex(G, t0, cx * 64, cy * 64, Q.sd);
   if (Q.stamps[i]) {
     paintPlanes(CFL, { [i]: Q.stamps[i] });
     if (!CFL[i].rip) ripMaps(CFL[i]);

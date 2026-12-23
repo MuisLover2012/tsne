@@ -37,7 +37,7 @@ const ACT = {
   actedBudget: [1, 0, true], // both for a scene marked `acted` (18v), whose new bodies are shown at once (true: they change too fast to wait a frame for their faces)
 };
 // this frame's count of bodies built for the level's life (actBuild), and whether the body being worked out is one of them
-const ACT_BUILD = { t: -1, n: 0, life: false, last: -1, calm: false, most: 1, gap: 0, whole: false, line: new Map() }; // last: when the last body for the life was built; most, gap, whole: the budget of the scene it is in; line: who waits for one, since when
+const ACT_BUILD = { t: -1, n: 0, life: false, last: -1, calm: false, easy: 0, most: 1, gap: 0, whole: false, line: new Map() }; // last: when the last body for the life was built; most, gap, whole: the budget of the scene it is in; line: who waits for one, since when
 const ACT_VERBS = [
   "look",
   "glance",
@@ -1135,7 +1135,7 @@ function actModel(sc, id, t) {
   ACT_BUILD.life = !!sc.rate && !sc.vip; // the watched scene is built outside the life's budget
   [ACT_BUILD.most, ACT_BUILD.gap, ACT_BUILD.whole] = acted ? ACT.actedBudget : [ACT.budget, ACT.buildGap, false];
   if (sc.handy === undefined) sc.handy = sc.order.some(k => sc.actors[k].cues.some(c => ACT_HANDS.includes(c.v)));
-  ACT_BUILD.calm = !sc.handy && !s.hold; // nobody's hands on anything: a first body may wait a few frames (actBuild)
+  ACT_BUILD.calm = (!sc.handy && !s.hold) || TIME < ACT_BUILD.easy; // nobody's hands on anything: a first body may wait a few frames (actBuild)
   if (M.busy[id]) return s.body ? bodyBuilt(sc, a, { ...s, hands: null }, tq) : actPose(sc, a, s, tq, true); // two people touching each other: this one first without its touches
   M.busy[id] = true;
   const r = s.limp ? limpPose(sc, a, s, tq) : s.body ? bodyBuilt(sc, a, s, tq) : actPose(sc, a, s, tq, false);

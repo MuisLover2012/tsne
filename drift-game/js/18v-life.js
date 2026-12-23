@@ -63,6 +63,7 @@ function lifeEntry(e) {
   const sc = sceneOf(e.scene);
   sc.life = true; // its walks turn into their way and out of it (18t walkFacing)
   sc.acted = !!e.acted;
+  sc.rate = LIFE_LOD.at(-1)[1]; // until lifeTick knows how far off it is: else a frame before that builds a body for everyone in the level
   sceneWarm(sc);
   const first = sc.actors[sc.order[0]] && sc.actors[sc.order[0]].init;
   return {
