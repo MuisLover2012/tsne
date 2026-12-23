@@ -393,6 +393,7 @@
     h: H,
     rects,
     doors: [[4, 21]],
+    panels: [{ x: 12.5, y: 20.3, tier: 2, does: "lights", n: "Fitter's panel" }], // the shorting panel she works at (js/18wg-hands.js)
     doorStyle: "frame",
     doorTex: { "*": "K" },
     tiles,
@@ -413,7 +414,9 @@
       says: [
         [9, 21.5, 1.2, "The Holdfast lets its docks rot. The ships still come."],
         [17.5, 21.5, 1.2, "One floor down. Mind the steps."],
+        [22.5, 21.5, 1.2, "@recall"],
         [27, 21.5, 1.2, "Out here fuel is the only coin. Remember it."],
+        [31.5, 21.5, 1.2, "?air"],
         [35.5, 22, 1.5, "There. The berths."],
       ],
     },

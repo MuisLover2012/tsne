@@ -1,0 +1,16 @@
+# staying and standing there: thrown out, and back in they are waiting
+level shop-pawn
+quest gun 1
+at 6.7 3.2
+look 6.4 2.2 0.7
+walk 6.7 2.55
+wait 3.5
+look 5 2.5 0.7
+wait 1.5
+still windup
+wait 12
+level shop-pawn
+at 4.45 3.45
+look 4.45 2.75 0.6
+talk pawnIn.pk
+wait 4

@@ -1,4 +1,4 @@
-// ===== Side jobs in the Dry Cell and the Well (the intro, js/18u-intro.js): ways to earn the cells for the sidearm (intro-gun.js). Three small quests in the Dry Cell and the Well,
+// ===== Side jobs in the Dry Cell and the Well (the intro, js/18u-intro.js): ways to earn the cells for the sidearm (intro-gun.js). Two small quests in the Dry Cell and the Well (High card is content/quests/bar-cards.js),
 // each with more than one way to end. Quests: addQuest (js/18y-quests.js); talks: addChat with a function, so what people say follows
 // the quest (js/18w-chat.js); an answer's third item runs when you pick it. Who stands where: content/life/*.js and *-talk.js.
 (() => {
@@ -265,64 +265,5 @@
           };
     }
     return { text: "Got a cell? Not to take. Just to look at.", opts: [["No.", null]] };
-  });
-  // ---- High card: Kesh deals at the smoker's table. Played straight he always wins (the card under his wrist) ----
-  addQuest({
-    id: "cards",
-    n: "High card",
-    d: "Kesh deals high card for two cells a hand at a table in the Dry Cell. Crown always wins, he says.",
-    steps: [["Sit in on Kesh's game", () => lifeSpot("kesh", "ks") || (lifeOf("kesh") ? { x: 10.6, y: 7.34 } : null)]], // (mid-hand a deal has him)
-    outs: {
-      lost: "You played Kesh straight and lost two cells. Nobody wins at Kesh's table.",
-      cheat: "You palmed a card and took Kesh for four. He knows. He paid anyway.",
-      called: "You called the card under Kesh's wrist. He paid you two to sit somewhere else.",
-    },
-  });
-  // the hand is played out at the table (content/life/side-cards.js): your two go in as your hands lay them (he puts four on them), the job ends by what you
-  // pressed E on, and cells won change hands as you take them
-  const won = (out, n) => () => (questCells(n, "off Kesh"), end("cards", out)),
-    lost = () => Q("cards").out || end("cards", "lost"),
-    CARDS = { from: ["kesh", "keshafter"] };
-  addDeal("cards", { ...CARDS, gates: { "give-pot": () => questCells(-2, "Kesh's table") }, rest: lost });
-  addDeal("cardsturn", {
-    ...CARDS,
-    asks: {
-      loop: [
-        { t: "Turn your card", at: [10.56, 7.015, 0.35], hands: "turn", on: () => dealPlay("cardslost") },
-        {
-          t: "Take the top one instead",
-          at: [10.71, 7.165, 0.36],
-          hands: "palm",
-          when: L => LIFE_CARDS.looksAway(L),
-          on: () => dealPlay("cardscheat"),
-        },
-        { t: "Lift his hand", at: [10.502, 7.185, 0.37], hands: "lift", on: () => dealPlay("cardscalled") },
-      ],
-    },
-    rest: lost,
-  });
-  addDeal("cardslost", { ...CARDS, gates: { taken: lost } });
-  addDeal("cardscheat", { ...CARDS, gates: { "take-six": won("cheat", 6) } });
-  addDeal("cardscalled", { ...CARDS, gates: { "take-four": won("called", 4) } });
-  addDeal("cardsgone", { ...CARDS, gates: { taken: lost } });
-  on("cardsturn", () => DEAL.id === "cards" && dealPlay("cardsturn"));
-  on("cardsroom", () => ["keep", "smoker"].forEach(id => lifeOf(id) && lifePart(lifeOf(id), "cardsee")));
-  on("cardsroomoff", () => ["keep", "smoker"].forEach(id => lifeOf(id) && lifePart(lifeOf(id), null)));
-  // get up and walk away from a hand in play, and he keeps the stake
-  on("tick", () => {
-    if (DEAL.id === "cardsturn" && Math.hypot(P.x - 10.6, P.y - 7.1) > 2.2) dealPlay("cardsgone");
-  });
-  addChat("q-kesh", () => {
-    const out = Q("cards").out;
-    if (out === "cheat") return { text: "Not you. Hands where I can see them, quick-fingers.", opts: [["Fair.", null]] };
-    if (out === "called") return { text: "Sit somewhere else, I said. You're bad for business.", opts: [["Going.", null]] };
-    if (out === "lost") return { text: "Back for another? No? Wise. The deck likes me.", opts: [["I noticed.", null]] };
-    return {
-      text: "Two cells a hand. High card takes it. Sit, if you've two.",
-      opts: [
-        ["Deal me in.", null, () => (short(2) ? "Come back when you've two." : void dealPlay("cards"))],
-        ["Not today.", null],
-      ],
-    };
   });
 })();

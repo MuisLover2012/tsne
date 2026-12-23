@@ -9,6 +9,7 @@ wait 4.5
 pick cracked
 wait 3
 look 4.45 2.85 0.55
+wait 8
 do Take the sidearm
 wait 2.6
 until over

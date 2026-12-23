@@ -12,6 +12,7 @@ const QCARD = {
   hold: { new: 6, next: 4, done: 6, where: 4.5 }, // seconds a card stands
   out: 0.45, // ...and takes to go
   again: 2, // a card cut off (a talk began) sooner than this comes back later
+  seen: 0.8, // ...but not one of a `once` quest that stood longer than this
   label: { new: "New", story: "Your story", done: "Done", where: "Where you were" },
   sound: { new: ["qNew", 0.9], next: ["qNext", 0.7], done: ["qDone", 0.9], where: ["qNext", 0.5] },
 };
@@ -177,7 +178,9 @@ function qcTick(dt) {
     O.t += dt;
     O.left -= dt;
     if (busy && !O.out) {
-      if (O.t < QCARD.again) qcAsk(O.c.id, O.c.kind, O.c.from);
+      // (a quest that says `once` shows each of its cards one time, once it has been there long enough to read)
+      const read = O.t > QCARD.seen && QUEST_LOG.some(q => q.id === O.c.id && q.once);
+      if (O.t < QCARD.again && !read) qcAsk(O.c.id, O.c.kind, O.c.from);
       qcLeave();
     } else if (O.left <= 0) O.out ? qcRemove() : qcLeave();
   }

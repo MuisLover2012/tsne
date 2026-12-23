@@ -215,7 +215,7 @@ function calmPerson(p, dt) {
     if ((p.callT -= dt) <= 0 && d < 8 && !DEAL.id) {
       p.callT = 12 + Math.random() * 10;
       const c = p.calls || CALLS[p.role];
-      bark(p, c[(Math.random() * c.length) | 0]);
+      if (!p.hidden) bark(p, c[(Math.random() * c.length) | 0]); // (someone not there says nothing)
     }
   }
   if ((p.tT -= dt) <= 0) nextTask(p);
@@ -280,6 +280,7 @@ function witness(o, kind, x, y, victim) {
   o.disp = Math.max(0, o.disp - sev * 6 * (1 + bond * 2));
   o.fear = Math.min(1, o.fear + sev * 0.15 * (1 + bond));
   o.quiet = 0;
+  emit("witness", { who: o, kind, sev: sev * (1 + bond), x, y, victim }); // their mind takes it in too (18wd)
   react(o, kind, sev, x, y, victim, bond);
 }
 // a body in plain view (a guard's or one of their own) that this person hasn't seen yet
@@ -295,6 +296,7 @@ function spotBodies(p) {
 // how each kind of person reacts
 function react(o, kind, sev, x, y, victim, bond) {
   if (hotheadReact(o, kind, sev, victim, bond)) return; // a hothead comes at you instead (13o)
+  if (o.role !== "guard" && mindSnap(o)) return; // who they are decides first: some come at you, some run (18wd)
   const near = Math.hypot(P.x - o.x, P.y - o.y) < 7;
   if (o.role === "citizen") {
     if (o.state !== "flee" && o.state !== "cower")
@@ -451,6 +453,7 @@ function robTill(p) {
   toast("+" + PPL.till + " power cells, +12 charge packs", 1.6);
   bark(p, "Take it... take it and go.", 1);
   peopleEvent("rob", p.x, p.y, p);
+  emit("rob", { who: p, cr: PPL.till }); // a crime for the factions to hear of (18wf)
 }
 // the robbed vendor goes to tell the warden, if there is one to tell
 function reportRobbery(p) {
@@ -524,5 +527,5 @@ function personBody(p) {
 function talkTarget() {
   if (P.drag || P.down > 0) return null;
   const p = personInFront(1.6);
-  return p && (p.state === "calm" || p.state === "surrender" || p.state === "alarmed" || p.state === "follow") ? p : null;
+  return p && ["calm", "surrender", "alarmed", "lead", "follow"].includes(p.state) ? p : null; // (lead: walking you somewhere, 18u)
 }

@@ -224,7 +224,7 @@ const KIT_MAY = {
   cycleWeapon: () => false,
   throwDecoy: (can = DECOY) => !INTRO.on && (S[can.key] ?? can.n) > 0,
   useStim: () => !INTRO.on,
-  melee: () => !INTRO.on,
+  melee: () => !INTRO.on || BRAWL.on, // (bare hands in the pawn shop, 18we)
   takedownTarget: () => !INTRO.on,
 };
 for (const [k, may] of Object.entries(KIT_MAY)) {

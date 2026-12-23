@@ -1,0 +1,38 @@
+# the Nerve lie, seated: a long look at your coat, then "...Good."
+# sat at the counter: he comes in from the vestibule, the two by the door hush, he takes the stool along from yours
+level dry-cell
+run delete QS.gun; questSet("cards", 0, "out"); INTRO.on = true; meetForget(); INTRO.step = 5; introQuest(true); introCast();
+run seatSit("stoolN", true)
+look 3.2 6.5 0.6
+stat nrv 1
+wait 1
+run emit("barman", { how: "wait" })
+wait 5
+look 8.58 4.4 0.5
+wait 14
+still sat
+talk manin.man
+wait 3
+still a0hello
+pick Seat
+wait 3
+still a1seat
+pick do you want
+wait 3
+still a2job1
+wait 3
+still a3job2
+pick fly it
+wait 4
+still a4ask
+pick Always
+wait .6
+still b1
+wait .8
+still b2
+wait .8
+still b3
+wait 1.2
+still b4
+wait 1.5
+still b5

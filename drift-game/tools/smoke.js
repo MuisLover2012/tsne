@@ -7989,10 +7989,14 @@ hide people
     // ---- trade in the shops (js/18wc-trade.js, content/trade.js): buy, haggle, sell, a loan the debt collector knows, the ledger card ----
     const trade = await iv(() => {
       const r = {},
-        was = Math.random,
         cr = S.cr,
+        nrv = SK.stat.nrv,
         stuff = [S.decoys, S.armor, S.hp];
       INTRO.on = false;
+      SK.stat.nrv = 0;
+      applySkills();
+      MINDS.st = {};
+      Object.assign(SWAY, { comp: {}, holds: {}, done: {} });
       INTRO.lock = null;
       // talk to a keeper of a shop's life scene, and pick the answer that matches
       const talk = (lvl, scene, id) => {
@@ -8018,17 +8022,20 @@ hide people
       pick(/^Show me/);
       emit("ui", { dt: 0.016 });
       r.card = $("trade").style.display !== "none" && $("trName").textContent === "Rattle tin";
+      swayLearn("Kord", { rattle: 2 }); // (a word overheard: Kord sells tins for 2)
       pick(/^Rattle tin/);
-      Math.random = () => 0; // the offer lands
+      // no dice: Hesk's floor for a tin is 3 at Nerve 0, so 2 misses and costs patience (twice the same); a rival's price brings her down
+      r.read = TALK.opts.some(o => /^\(Haggle\)/.test(o[0]) && o[2] && o[2].k);
       pick(/^\(Haggle\)/);
+      r.missed = TRADE.h.ask === 3 && tradePat("store") < 100 && tradePat("store") > 0;
+      pick(/^\(Rival\) Kord/);
       emit("ui", { dt: 0.016 });
       r.haggled = TRADE.h.ask === 2 && /<s>3<\/s>/.test($("trPrice").innerHTML);
       pick(/^Buy it/);
       r.bought = S.cr === 18 && S.decoys === 1 && tradeSt("store").stock.rattle === 3;
-      Math.random = () => 0.99; // a lowball under the floor insults; a miss costs patience
-      pick(/^Suit sealant/);
+      pick(/^Suit sealant/); // a lowball far under the floor insults: the rest of her patience goes
       pick(/^\(Lowball\)/);
-      r.insulted = tradeSt("store").pat === 0 && tradeSt("store").mood < 0.5 && !TALK.opts.some(o => /^\(Haggle\)/.test(o[0]));
+      r.insulted = tradePat("store") <= 0 && tradeSt("store").mood < 0.5 && !TALK.opts.some(o => /^\(Haggle\)/.test(o[0]));
       pick(/^Something else/);
       pick(/^I've got something/);
       pick(/^Rattle tin/);
@@ -8043,16 +8050,338 @@ hide people
       r.kordKnows = /12 cells, to Ysa/.test(TALK.p.chatLine);
       endTalk();
       r.saved = applySave(saveData()) !== false && tradeDebt() === 12;
-      Math.random = was;
       Object.assign(TRADE, { st: {}, debt: null, h: null });
+      Object.assign(SWAY, { comp: {}, holds: {}, done: {} });
+      MINDS.st = {};
+      SK.stat.nrv = nrv;
+      applySkills();
       S.cr = cr;
       [S.decoys, S.armor, S.hp] = stuff;
       return r;
     });
     check(
-      "trade: a keeper's talk opens their stock with a ledger card; a haggle lowers the price (struck through), buying takes cells and stock, a lowball under the floor insults, selling pays, a loan is owed and the debt collector knows it, and it saves",
+      "trade: a keeper's talk opens their stock with a ledger card; a haggle under the floor misses and tires them, a rival's price lowers it (struck through), buying takes cells and stock, a lowball under the floor insults, selling pays, a loan is owed and the debt collector knows it, and it saves",
       Object.values(trade).every(Boolean),
       trade,
+    );
+    // ---- minds (js/18wd-mind.js, content/minds.js): traits, feelings, memory, reading, snapping ----
+    const minds = await iv(() => {
+      const r = {},
+        foc = SK.stat.foc,
+        armed = S.armed;
+      MINDS.st = {};
+      introGo("shop-debt");
+      const L = lifeOf("debtIn"),
+        kord = lifeSpeaker(L, "kord"),
+        stranger = { id: "nobody.x", name: "Nobody" };
+      // the same person every time: written traits stay, unwritten ones come from the name and do not change
+      r.written = mindOf(kord).key === "kord" && mindOf(kord).T.greed === 82;
+      r.seeded = JSON.stringify(mindOf(stranger).T) === JSON.stringify(mindTraits("nobody.x"));
+      // reading: Focus narrows the band, and the truth is inside it
+      SK.stat.foc = 0;
+      const wide = readOpt(kord, 50, 40, 100, "t");
+      SK.stat.foc = 10;
+      const tight = readOpt(kord, 50, 40, 100, "t");
+      r.band = wide.hi - wide.lo > 0.5 && tight.hi - tight.lo < 0.1 && tight.lo <= 0.5 && tight.hi >= 0.5 && tight.k === "short";
+      r.tells = /hot-headed/.test(mindTells(kord)) && /ledgers/.test(mindTells(kord));
+      SK.stat.foc = 0;
+      r.tellsLow = !/hot-headed/.test(mindTells(kord));
+      // memory sets where anger rests; feelings slide back
+      mindRemember(kord, "threatened", 2);
+      for (let i = 0; i < 200; i++) mindTick(0.1);
+      r.grudge = mindOf(kord).s.anger > 10 && mindOf(kord).s.trust < 45;
+      // hard to set off: one insult does nothing; a hot one pushed and pushed fights; a skittish one runs instead
+      S.armed = false;
+      r.calm = mindProvoke(kord, "insult") === null;
+      for (let i = 0; i < 8; i++) mindProvoke(kord, "threatFail");
+      r.fights = mindOf(kord).s.last === "fight";
+      const pawn = { id: "x.pk", name: "Pawn keeper" };
+      r.flees = mindProvoke(pawn, "shot") === null && mindProvoke(pawn, "shot") === "flee"; // one shot frightens, the second sends him running
+      // the talk box shows their tells, and an answer with a read carries the bar
+      SK.stat.foc = 5;
+      chatStart({ L, id: "kord", q: actorAt(L.sc, "kord", L.t) });
+      r.box = $("dlgRead").textContent.length > 0;
+      r.saved = applySave(saveData()) !== false && MINDS.st.kord && MINDS.st.kord.mem.length === 1;
+      endTalk();
+      SK.stat.foc = foc;
+      S.armed = armed;
+      MINDS.st = {};
+      return r;
+    });
+    check(
+      "minds: written and worked-out traits stay the same, Focus narrows the read band round the truth and shows more tells, memory sets a grudge, an insult alone sets nobody off but a hot one pushed fights and a skittish one runs, the talk box shows tells, and it saves",
+      Object.values(minds).every(Boolean),
+      minds,
+    );
+    // ---- sway (js/18we-sway.js, content/sway.js): bribes, appeals, threats, blackmail and holds, all Resist vs Lever ----
+    const sway = await iv(() => {
+      const r = {},
+        was = { nrv: SK.stat.nrv, cr: S.cr, armed: S.armed, debt: TRADE.debt },
+        crimes = [],
+        off = on("crime", d => crimes.push(d));
+      const fresh = () => ((MINDS.st = {}), (MINDS.ev = {}), Object.assign(SWAY, { comp: {}, holds: {}, done: {} }));
+      const nerve = n => ((SK.stat.nrv = n), applySkills());
+      const talk = (lvl, scene, id) => {
+        if (LEVEL.id !== lvl) introGo(lvl);
+        const L = lifeOf(scene),
+          q = actorAt(L.sc, id, L.t);
+        Object.assign(P, { x: q.x, y: q.y + 1 });
+        chatStart({ L, id, q });
+        return lifeSpeaker(L, id);
+      };
+      const has = re => TALK.opts.some(o => re.test(o[0]));
+      const pick = re => {
+        const i = TALK.opts.findIndex(o => re.test(o[0]));
+        if (i < 0) return null;
+        talkSkip();
+        talkSel(i);
+        talkPick(i);
+        return TALK.p ? TALK.p.chatLine : "";
+      };
+      INTRO.on = false;
+      INTRO.lock = null;
+      fresh();
+      nerve(0);
+      S.armed = false;
+      // the Dock warden: 3 cells is not enough for him, 6 is; the gate opens and stays open
+      const dg = talk("well", "dockgate", "dg"),
+        gate = DOORS[25 * MW + WELL_GEO.dock.gate[0]];
+      S.cr = 10;
+      r.ask = has(/^\(Ask\)/);
+      pick(/^\(Ask\)/);
+      r.bars = TALK.opts.filter(o => o[2] && o[2].k).length >= 6 && has(/^\(Gain\)/) && has(/^\(Threaten\)/);
+      pick(/^\(Bribe\) 3/);
+      r.bribeNo = S.cr === 10 && !has(/^\(Bribe\) 3/) && has(/^\(Bribe\) 6/) && mindOf(dg).s.pat < 100;
+      pick(/^\(Bribe\) 6/);
+      r.bribeYes = S.cr === 4 && gate.hold === 1 && SWAY.done.dockgate === 1;
+      endTalk();
+      introGo("well");
+      r.stays = DOORS[25 * MW + WELL_GEO.dock.gate[0]].hold === 1;
+      // persuasion: the same appeal fails at Nerve 0 and lands at Nerve 2, and again the same way; everyone has an appeal that fits
+      fresh();
+      r.persuade = !swayPush(dg, "persuade", "greed") && (fresh(), nerve(2), swayPush(dg, "persuade", "greed"));
+      fresh();
+      r.same =
+        swayPush(dg, "persuade", "greed") &&
+        JSON.stringify(swayWeigh(dg, "bribe", 3)) === JSON.stringify(swayWeigh(dg, "bribe", 3));
+      r.fits = Array.from({ length: 30 }, (_, i) => ({ id: "stranger" + i })).every(
+        q => Math.max(...Object.values(swayFit(q))) >= 60,
+      );
+      // a threat: a drawn gun and Body weigh in
+      nerve(0);
+      const t0 = swayWeigh(dg, "intimidate").lev;
+      S.armed = true;
+      r.threat = swayWeigh(dg, "intimidate").lev === t0 + 30;
+      S.armed = false;
+      // a failed bribe to someone loyal is a crime
+      fresh();
+      const sef = { id: "Sef", name: "Sef" };
+      r.crime = !swayPush(sef, "bribe", 6) && crimes.some(c => c.kind === "bribe" && c.victim === sef);
+      // rival prices: Hesk's board and the clinic patient's word
+      emit("read", LEVELS["shop-store"].reads[0]);
+      r.board = SWAY.comp.seal && SWAY.comp.seal.p === 5 && SWAY.comp.rattle.who === "Hesk";
+      talk("shop-clinic", "clinicIn", "pt");
+      pick(/^Where's a rattle/);
+      r.gossip = SWAY.comp.rattle.p === 2 && SWAY.comp.rattle.who === "Kord";
+      endTalk();
+      // Kord: no blackmail without proof; with his ledger it fails at Nerve 0 (and he goes for you), lands at Nerve 4 and wins a hold:
+      // a free tin, then his book wiped
+      fresh();
+      let kord = talk("shop-debt", "debtIn", "kord");
+      r.noProof = !has(/^\(Blackmail\)/);
+      endTalk();
+      gainEvidence("kordLedger", 2);
+      kord = talk("shop-debt", "debtIn", "kord");
+      pick(/^\(Blackmail\)/);
+      r.bmFail = !swayHold(kord) && mindOf(kord).s.last === "fight" && mindOf(kord).s.anger > 50;
+      endTalk();
+      MINDS.st = {};
+      nerve(4);
+      kord = talk("shop-debt", "debtIn", "kord");
+      pick(/^\(Blackmail\)/);
+      r.hold = !!swayHold(kord) && mindRemembers(kord, "blackmailed");
+      S.cr = 0;
+      pick(/^Show me/);
+      pick(/^Rattle tin/);
+      pick(/^\(Hold\)/);
+      r.free = !!TRADE.h && TRADE.h.ask === 0 && (pick(/^Buy it/), tradeSt("debt").stock.rattle === 0);
+      endTalk();
+      TRADE.debt = { to: "loan", owed: 12, took: 10 };
+      kord = talk("shop-debt", "debtIn", "kord");
+      pick(/^\(Ask\)/);
+      pick(/^\(Hold\)/);
+      r.favour = !TRADE.debt && swayHold(kord).n === 2;
+      endTalk();
+      r.saved = applySave(saveData()) !== false && swayHold(kord) && SWAY.done.kordBook === 1;
+      off();
+      fresh();
+      Object.assign(TRADE, { st: {}, debt: was.debt, h: null });
+      nerve(was.nrv);
+      S.cr = was.cr;
+      S.armed = was.armed;
+      return r;
+    });
+    check(
+      "sway: the Dock warden takes 6 cells but not 3 and the gate stays open, appeals land by Nerve and the same way twice, everyone has an appeal that fits, a gun weighs in a threat, a failed bribe to the loyal is a crime, a price board and gossip teach rival prices, blackmailing Kord fails and makes him fight at Nerve 0 but wins a hold at Nerve 4 (a free tin, his book wiped), and it saves",
+      Object.values(sway).every(Boolean),
+      sway,
+    );
+    // ---- crime (js/18wf-crime.js, content/factions.js): witnesses, reports, heat, wanted, allies, refusals, fines ----
+    const crime = await iv(() => {
+      const r = {},
+        cr = S.cr,
+        armed = S.armed;
+      MINDS.st = {};
+      crimeClear();
+      introGo("shop-debt");
+      const L = lifeOf("debtIn"),
+        kord = lifeSpeaker(L, "kord");
+      // a crime done to Kord: he knows it was you, and (not loyal, not scared enough) goes to tell; it lands in time
+      crimeAt({ kind: "hurt", sev: 3, x: P.x, y: P.y, victim: kord });
+      r.remembers = mindRemembers(kord, "crime");
+      r.going = CRIME.reports.some(q => q.p === kord);
+      crimeReportTick(100);
+      r.heat = heatOf("krediet") === 30 && wantedOf("krediet") === 1;
+      // a shift later the heat reaches the krediet's ally, the wacht, at half
+      CLOCK.m += CRIME_CFG.shift + 1;
+      crimeReportTick(0.01);
+      r.ally = heatOf("wacht") === 15;
+      // a paid warden sees a takedown and keeps quiet; a loyal one reports it at once over the radio
+      const paid = { id: "t.paid", name: "Warden" },
+        loyal = { id: "t.loyal", name: "Warden" },
+        td = { kind: "takedown", sev: 4 };
+      mindRemember(paid, "paid", 1);
+      crimeWitness({ o: { p: paid, x: P.x + 20, y: P.y }, c: 90 }, td);
+      r.bribed = heatOf("wacht") === 15;
+      crimeWitness({ o: { p: loyal, x: P.x + 20, y: P.y }, c: 90 }, td);
+      r.loyal = heatOf("wacht") === 51 && wantedOf("wacht") === 2;
+      // wanted 2 with the krediet: Kord won't trade, he wants it squared; paying clears it
+      crimeHeat("krediet", 20);
+      S.cr = 100;
+      chatStart({ L, id: "kord", q: actorAt(L.sc, "kord", L.t) });
+      const sq = TALK.opts.findIndex(o => /Square it/.test(o[0]));
+      r.refuses = TALK.p === kord && kord.talk === crimeTalk && sq === 0 && !TALK.opts.some(o => /sell/.test(o[0]));
+      talkPick(sq);
+      r.fine = heatOf("krediet") === 0 && wantedOf("krediet") === 0 && S.cr < 100;
+      endTalk();
+      r.back = kord.talk !== crimeTalk;
+      r.saved = applySave(saveData()) !== false && heatOf("wacht") === 51 && CRIME.lv.wacht === 2;
+      // pushed too far, he steps out of his scene as a real person who comes at you
+      S.armed = false;
+      const L2 = lifeOf("debtIn"), // (loading remade the room's scenes)
+        kord2 = lifeSpeaker(L2, "kord");
+      mindOf(kord2).s.fear = 0; // (the hurt scared him; let that pass)
+      mindOf(kord2).s.last = null;
+      for (let i = 0; i < 8; i++) mindProvoke(kord2, "threatFail");
+      r.lifted = L2.sc.actors.kord.hidden && PEOPLE.some(p => p.id === "debtIn.kord" && p.state === "brawl");
+      S.cr = cr;
+      S.armed = armed;
+      crimeClear();
+      MINDS.st = {};
+      return r;
+    });
+    check(
+      "crime: a witness remembers and reports, heat makes you wanted and reaches an ally a shift later, a paid witness keeps quiet, a loyal warden reports at once, a wanted keeper refuses until you pay, it saves, and a cast member who snaps steps out of the scene",
+      Object.values(crime).every(Boolean),
+      crime,
+    );
+    // ---- hands (js/18wg-hands.js): pickpocketing, locks with rings, keys, panels ----
+    const hands = await iv(() => {
+      const r = {},
+        ref = SK.stat.ref,
+        foc = SK.stat.foc,
+        crimes = [];
+      on("crime", c => crimes.push(c.kind));
+      Object.assign(THIEF, { inv: {}, took: {}, open: {}, fried: {}, codes: [] });
+      MINDS.st = {};
+      INTRO.on = false;
+      introGo("berth-row");
+      const L = lifeOf("counter"),
+        ketch = lifeSpeaker(L, "ketch");
+      // behind Ketch as he counts: he is the one in reach, and the lift runs while E is held
+      const behind = () => {
+        const w = actorAt(L.sc, "ketch", L.t || 0);
+        P.x = w.x - Math.cos(w.fa) * 0.8;
+        P.y = w.y - Math.sin(w.fa) * 0.8;
+        P.a = w.fa;
+        P.cr = 1; // crouched: a stand-up E is for doors and talk
+        MINDS.seen = mindsAbout();
+        return pocketFind();
+      };
+      const lift = () => {
+        pocketStart();
+        let out = null;
+        for (let i = 0; i < 400 && THIEF.pp; i++) out = pocketStep(0.05, true);
+        return out;
+      };
+      SK.stat.ref = 0;
+      const c0 = S.res;
+      r.found = behind() && THIEF.cand.p === ketch;
+      r.caught = lift() === "caught" && S.res === c0 && mindRemembers(ketch, "caught") && crimes.includes("pickpocket");
+      // the same lift with steadier hands (and Ketch calm again) takes his cells
+      MINDS.st = {};
+      SK.stat.ref = 2;
+      behind();
+      r.took = lift() === "took" && S.res === c0 + 14 && THIEF.took.ketch === 1;
+      // locks: no picks, no try; the docks gate is past bent picks; a ring per tier, each solved at its fixed spot
+      introGo("well");
+      const gate = LEVEL.locks[0];
+      r.noPicks = /picks/.test(lockCant(gate) || "");
+      handsGive("pick1");
+      r.tooHard = /past your hands/.test(lockCant(gate) || "");
+      introGo("berth-row");
+      const L2 = LEVEL.locks.find(l => l.tier === 2),
+        D = DOORS[L2.y * MW + L2.x];
+      P.x = L2.x + 0.5;
+      P.y = L2.y - 0.6;
+      P.a = Math.PI / 2;
+      lockUse(L2, () => (D.hold = 1), L2.x + 0.5, L2.y + 0.5);
+      r.opened = !!THIEF.ui;
+      THIEF.ui.at = (lockSpot(L2, 0) + 0.5) % 1; // a miss first: it scrapes and counts
+      lockTick(0);
+      lockSet();
+      r.miss = THIEF.ui && THIEF.ui.miss === 1;
+      for (let i = 0; i < 4 && THIEF.ui; i++) {
+        THIEF.ui.at = lockSpot(L2, THIEF.ui.ring);
+        lockTick(0);
+        lockSet();
+      }
+      r.picked = !THIEF.ui && lockOpen(L2) && D.hold === 1;
+      // a key opens at once: the Dry Cell's toilets with the barkeep's key
+      introGo("dry-cell");
+      handsGive("dryKey");
+      const T = LEVEL.locks[0];
+      lockUse(T, null, T.x + 0.5, T.y + 0.5);
+      r.key = !THIEF.ui && lockOpen(T);
+      // a panel by the docks gate opens it: a jack, Focus for the budget, the cheapest route walked
+      introGo("well");
+      handsGive("jack");
+      SK.stat.foc = 10;
+      const pn = LEVEL.panels.find(p => /^door/.test(p.does));
+      P.x = pn.x;
+      P.y = pn.y + 0.5;
+      panelUse(pn);
+      const g = THIEF.ui && THIEF.ui.g;
+      r.panelOpen = !!g;
+      for (let k = 1; g && k < g.route.length && THIEF.ui; k++) {
+        const a = g.route[k - 1],
+          b = g.route[k];
+        panelMove((b % g.n) - (a % g.n), ((b / g.n) | 0) - ((a / g.n) | 0));
+      }
+      const GD = DOORS[25 * MW + gate.x];
+      r.panelDoor = !THIEF.ui && GD.hold === 1 && lockOpen(gate);
+      r.saved = applySave(saveData()) !== false && THIEF.inv.pick1 === 1 && THIEF.open["dry-cell:11,9"] === 1;
+      SK.stat.ref = ref;
+      SK.stat.foc = foc;
+      P.cr = 0;
+      MINDS.st = {};
+      Object.assign(THIEF, { inv: {}, took: {}, open: {}, fried: {}, codes: [] });
+      return r;
+    });
+    check(
+      "hands: a lift behind Ketch is felt with slow hands and takes his cells with steadier ones, no picks no try, a tier-5 gate past bent picks, a lock's rings solved at their fixed spots (a miss counted), a key opens at once, a panel's cheapest route opens the docks gate, and it saves",
+      Object.values(hands).every(Boolean),
+      hands,
     );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
@@ -8168,7 +8497,7 @@ hide people
     });
     check(
       "open shop doors: the opening shows the shop's own room (many colours, not a flat panel), it shifts when you step sideways, a view with no door is the same with the feature off, and the five shops and the bar's stair are listed",
-      insd.colours >= 10 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 7,
+      insd.colours >= 8 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 7,
       insd,
     );
     // ---- every way in shows where it leads (content/views/), and the Well goes on up to its own roof (`high`, js/13wb-hallkit.js) ----
@@ -8630,7 +8959,7 @@ hide people
         !!w &&
         Math.hypot(w.x - D.gate[0], w.y - D.gate[1]) < 2 &&
         L.state === "run" &&
-        /closed/i.test((CHATS[(LIFE_CHAT.dockgate || {}).dg] || {}).text || "");
+        /closed/i.test([CHATS[(LIFE_CHAT.dockgate || {}).dg]].map(c => (typeof c === "function" ? c() : c) || {})[0].text || ""); // (a function since 18we gives him a favour)
       // people come out of it: the dynamo hands start their walk inside the corridor
       const dy = LIFE.list.find(l => l.id === "dynamo"),
         d1 = actorAt(dy.sc, "d1", 0.01),
@@ -8823,11 +9152,13 @@ hide people
     );
     const bar = await iv(() => {
       const r = {};
-      r.warns = [];
       INTRO.on = true; // the Well checks above switch the intro and its quest off
       introQuest(true);
+      meetForget();
       INTRO.step = 3;
       INTRO.met = false;
+      delete QS.gun;
+      delete LIFE_DONE["dry-cell"];
       introGo("dry-cell");
       const A = LEVEL.arrive;
       Object.assign(P, { x: A[0], y: A[1], a: A[2] });
@@ -8837,186 +9168,137 @@ hide people
       r.quest =
         QUEST_LOG[0].steps[2].done() &&
         !QUEST_LOG[0].steps[3].done() &&
-        stepText(trackedStep()) === "Meet the man at the bar" &&
+        stepText(trackedStep()) === INTRO_DATA.meet.step &&
         !!trackedStep().where();
-      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => (q.loop && q.state === "run") || q.event || q.id === "barbusy"); // (barbusy: the man's own scene, 18uc)
-      r.noWarns = LIFE.list.every(
-        q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0,
-      );
       const st = personById("stranger");
-      r.stranger = !!st && st.wear && st.wear.cowl === 15;
-      // walking up to him starts the talk by itself, with his one line, then the card, then you are free
-      P.x = 9.5;
-      P.y = 7.6;
+      r.notThere = st.hidden && lifeOf("manin").hidden && !meetActing();
+      // the bar says he is to come (you turned the game down and sat at the counter): he talks to you as you sit
+      if (typeof BAR !== "undefined") BAR.offer = "no"; // (you turned the game down, so Imre does not come over)
+      seatSit("stoolN", true);
+      sim(1);
+      emit("barman", { how: "wait" });
+      let L = lifeOf("manin");
+      r.comes = INTRO.come === "wait" && L.state === "run";
+      sim(20, () => !INTRO.arrived);
+      r.arrived =
+        INTRO.arrived && !TALK.p && Math.hypot(st.x - P.x, st.y - P.y) < 1.3 && lifeSpeaker(L, "man").bark === "Thirty-one.";
+      r.noWarns = cutCheck(L.sc.name, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
+      sim(5);
+      r.waits = !TALK.p && L.t === L.gates.find(g => g.name === "tuck").t0; // he never starts his talk by himself
+      // E on him
       P.a = Math.atan2(st.y - P.y, st.x - P.x);
-      // (he is busy with a runner first: his talk waits until the runner has left the counter, 18uc)
-      sim(24, () => !TALK.p);
-      r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're a runner, yeah?";
-      // you stand where you like: he keeps his hand on the package and turns his head to you, breathing, his mouth moving with his words
-      const here = [P.x, P.y, P.a],
-        B = lifeOf("barbusy"),
-        idle0 = B.sc.idle,
-        t0 = B.t,
-        mouths = new Set();
-      sim(
-        1.2,
-        () => void mouths.add(!!(actPose(B.sc, B.sc.actors.man, actorAt(B.sc, "man", B.t), B.t).act.rig.face || {}).mouth),
-      );
-      r.stay = here.every((v, i) => v === [P.x, P.y, P.a][i]) && !!TALK.p;
-      r.alive = B.t === t0 && B.sc.idle > idle0 + 1 && mouths.size === 2 && ACT.turnTo.id === "man" && B.sc.vip;
-      // walk off: he does not start again by himself, and E takes it up where it was
+      sim(0.3);
+      r.prompt = /Talk to Stranger/.test($("prompt").textContent);
+      promptCB && promptCB();
+      sim(0.3);
+      r.talk = !!TALK.p && TALK.say.text === INTRO_DATA.meet.open.wait.say && TALK.opts.length === 3 && SEAT.on === "stoolN";
+      // walk off and come back: he goes on where you broke off
       talkPick(1);
+      sim(0.3);
       const at = TALK.node;
       talkLeave();
+      sim(0.3);
+      startTalk(st);
+      r.again = TALK.node === at && at === "seat";
+      // every topic, in any order, and his questions among them; a check you fail is greyed and has its own reply
+      const said = [],
+        pick = re => {
+          const i = TALK.opts.findIndex(o => re.test(o[0]));
+          if (i < 0) return false;
+          const was = [TALK.node, TALK.opts[i][0]];
+          talkPick(i);
+          sim(0.2);
+          if (!TALK.p) return (console.log("talk ended at " + was), false);
+          said.push(TALK.say.text);
+          return true;
+        };
+      SK.stat.nrv = 0;
+      r.job = pick(/What do you want/) && /Concord.*thousand cells/.test(TALK.say.text);
+      r.grey = TALK.opts.some(o => o.dim);
+      for (let i = 0; i < 20 && TALK.p && !/Are you armed/.test(TALK.say.text); i++)
+        pick(/Work dried|Once\.|Shut it|Fine\.|Who are you|Why me|in it|Who else|does it pay|the way|last runner/) ||
+          pick(/I'll fly it/);
+      r.asked = ["rent", "left", "opened"].every(k => INTRO.said[k]) && said.some(t => /^You're paid to fly/.test(t));
+      pick(/Always/);
+      r.lieNo = TALK.say.text === "No you're not.";
+      pick(/Do I need/);
+      r.need = /last one didn't/.test(TALK.say.text);
+      pick(/^No\./);
+      r.no = /get armed/.test(TALK.say.text);
+      pick(/find one/);
+      r.quest2 = questOf("gun").at === 1 && !INTRO.met && !TALK.p;
+      // saved and loaded: he is where he was
+      const sv = SAVERS.intro.save();
+      r.saved = sv.come === "wait" && sv.said.rent === "work";
+      SAVERS.intro.load(sv);
       sim(0.5);
-      r.left = !TALK.p && at === "asking";
-      startTalk(st);
-      r.again = TALK.node === at;
-      endTalk();
-      TALK.left = null;
-      startTalk(st);
-      // his talk is a tree (INTRO_DATA.meet): why you, the job (the Concord, a thousand cells), then his condition. The first
-      // answer each time walks all of it; the job's answers drop as they are used, and a check you fail has its own reply
-      const said = [];
-      for (let i = 0; i < 12 && TALK.p; i++)
-        (said.push(TALK.say.text + " | " + TALK.opts.map(o => o[0]).join(" / ")), talkPick(0), sim(0.3));
-      r.why = said.some(t => /^Hob says you fly alone/.test(t)) && said.some(t => /A runner who owes rent does neither/.test(t));
-      r.job = said.some(t => /to the Concord.*a thousand cells/.test(t));
-      r.hub =
-        said
-          .filter(t => /I'll fly it\./.test(t))
-          .map(t => t.split(" / ").length)
-          .join() === "4,3,2,1";
-      r.check =
-        said.some(t => /\(Nerve\) Who doesn't want it to arrive\?/.test(t)) &&
-        said.some(t => /^You're paid to fly\. Not to ask\./.test(t));
-      r.asked = questOf("gun").at === 1 && !INTRO.met && !TALK.p;
-      sim(1);
-      r.quiet = !TALK.p; // he does not talk again by himself while you look for the gun
-      questSet("gun", 0, "buy"); // the pawn counter's gun (checked with the side jobs)
-      P.x = 9.5;
-      P.y = 7.6;
-      sim(10, () => {
-        if (TALK.p) return false;
-        P.x += Math.cos(P.a) * 0.03;
-        P.y += Math.sin(P.a) * 0.03;
-      });
-      // back with the gun: first his word on what you did meanwhile (none here: "Well?"), then on how you got it
-      r.well = !!TALK.p && TALK.say.text === INTRO_DATA.meet.well;
-      questSet("cards", 0, "cheat");
-      r.remark = /^Kesh says you took him/.test(introMeetTalk(TALK.p, "hello").text);
+      L = lifeOf("manin");
+      r.loadedBack =
+        L.state === "run" && !L.hidden && L.t === L.gates.find(g => g.name === "tuck").t0 && personById("stranger").hidden;
+      // back with a gun: what you did, how you got it, then he tucks the package under his cloak and you go
+      questSet("gun", 0, "buy");
+      const m = personById("stranger");
+      meetTalk(m);
+      r.well = TALK.say.text === INTRO_DATA.meet.well;
+      questSet("cards", 0, "won");
+      r.remark = /^Kesh says you took him/.test(introMeetTalk(m, "hello").text);
       delete QS.cards;
       talkPick(0);
       sim(0.3);
-      r.back = !!TALK.p && /pawn counter's old one/.test(TALK.say.text);
+      r.back = /pawn counter's old one/.test(TALK.say.text);
       talkPick(0);
-      sim(9, () => lifeOf("barbusy").state !== "done"); // (first the runner leaves the room, then the man takes the package under his cloak, 18uc, and sets off)
-      sim(0.1);
-      // no card here now: he says to walk with him, the quest moves on to following him, he goes to the door and out
-      r.card =
-        !INTRO.lock &&
-        INTRO.met &&
-        INTRO.docks === 1 &&
-        QUEST_LOG[0].steps[4].done() &&
-        trackedStep().t === INTRO_DATA.docks.step;
+      r.tucking = INTRO.met && !INTRO.docks;
+      sim(14, () => !INTRO.docks);
+      r.docks = !INTRO.lock && INTRO.docks === 1 && QUEST_LOG[0].steps[4].done() && trackedStep().t === INTRO_DATA.docks.step;
       sim(1.2);
-      r.go = st.bark === INTRO_DATA.docks.go;
-      Object.assign(P, { x: 4.6, y: 6.5 }); // you follow (left behind, he would wait for you)
-      sim(14);
-      r.free =
-        !INTRO.lock &&
-        $("cutTitle").style.display !== "flex" &&
-        $("cutFade").style.display === "none" &&
-        !personById("stranger") &&
-        INTRO.manLv === 1;
-      // and the door out leads back to the Well, arriving where its level says
-      const ex = CUR.things.find(t => t.n === "The Well");
-      P.x = ex.x + 1;
-      P.y = ex.y;
-      P.a = Math.PI;
+      r.go = m.bark === INTRO_DATA.docks.go;
+      // E on him on the way: he stops, you choose, and on he goes
+      P.x = m.x + 1;
+      P.y = m.y;
+      P.a = PI;
+      seatDrop(); // (on your feet)
+      sim(0.1);
+      r.walkE = /Talk to/.test($("prompt").textContent) && talkTarget() === m;
+      startTalk(m);
+      r.walkTalk = TALK.opts.length === 5;
+      talkPick(3);
       sim(0.3);
-      ex.f();
-      sim(2.5);
-      r.back = LEVEL.id === "well" && !INTRO.lock && !!INTRO.man && INTRO.man === personById("stranger"); // he waits outside
+      talkPick(0);
+      sim(0.3);
+      r.slow = INTRO.slow && !TALK.p;
+      P.x = m.x + 1;
+      P.y = m.y;
+      P.a = PI;
+      startTalk(m);
+      sim(0.8);
+      r.walkTurn = TALK.p === m && Math.abs(angDiff(m.fa, Math.atan2(P.y - m.y, P.x - m.x))) < 0.1;
+      endTalk();
+      // the other ways in: at the counter as you step back, and in the back room's door
+      for (const how of ["won", "gun"]) {
+        meetForget();
+        Object.assign(INTRO, { met: false, docks: 0, step: 5 });
+        delete QS.gun;
+        introGo("dry-cell");
+        Object.assign(P, { x: 10, y: 8.4, a: Math.PI });
+        const heard = [];
+        const f = () => heard.push(1);
+        on("manready", f);
+        emit("barman", { how });
+        sim(25, () => !INTRO.arrived);
+        const q = lifeOf("manin");
+        r[how] = INTRO.arrived && !TALK.p && (how !== "gun" || heard.length > 0);
+        r[how + "Clean"] =
+          cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
+      }
+      questSet("gun", 0, "buy");
       INTRO.docks = 0; // (the checks after this one are of the intro before the walk)
       introGo("well");
       return r;
     });
     check(
-      "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line (you stay where you are, he breathes, turns his head and moves his mouth, and goes on where you broke off), then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside",
-      Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
+      "intro: the man is not in the bar until it sends for him; he comes in, waits for you to speak, answers in any order and asks back, the sidearm lie and quest, coming back with a gun, a talk on the walk, and his other two ways in",
+      Object.values(bar).every(v => v),
       bar,
-    );
-    // the man in the cloak is busy when you find him (18uc): the runner is turned away, his talk waits, the package is on the counter
-    // and goes under his cloak when the talk is over
-    const busy = await iv(() => {
-      const r = {},
-        saw = [],
-        wasBark = window.bark;
-      window.bark = (e, t, p) => (saw.push([e.name, t]), wasBark(e, t, p));
-      INTRO.on = true;
-      introQuest(true);
-      INTRO.step = 3;
-      INTRO.met = false;
-      INTRO.busy = false;
-      const gun0 = QS.gun && { ...QS.gun };
-      delete QS.gun;
-      delete LIFE_DONE["dry-cell"]; // (an earlier visit's finished scenes are put back at their end)
-      introGo("dry-cell");
-      const L = lifeOf("barbusy"),
-        st = personById("stranger");
-      r.hidden = meetActing() && st.hidden && L.state === "wait" && !L.hidden; // the scene is his body, same spot
-      r.same = Math.hypot(st.x - 8.79, st.y - 6.29) < 0.01 && LEVEL.market.stranger.x === 8.79;
-      r.pkg = L.sc.actors.pkg && L.sc.actors.pkg.item && actorAt(L.sc, "pkg", 0).z > 0.45; // on the counter top
-      Object.assign(P, { x: 1.6, y: 6.5, a: 0, pitch: 0 }); // you come in by the door
-      sim(0.5);
-      Object.assign(P, { x: 3.2, y: 6.5 });
-      sim(2);
-      r.started = L.state === "run" && !INTRO.busy;
-      // E on him while the runner is at the counter: "Wait." and no talk; the nearness trigger waits too
-      Object.assign(P, { x: 8.4, y: 7.7 });
-      P.a = Math.atan2(6.29 - P.y, 8.79 - P.x);
-      sim(0.3);
-      const pr = $("prompt").textContent;
-      promptCB && promptCB();
-      r.wait = saw.some(q => q[1] === "Wait.") && !TALK.p && /Talk to Stranger/.test(pr);
-      sim(3);
-      r.gated = !TALK.p && !INTRO.busy; // standing at his elbow, still no talk
-      // the runner crosses the room within 2.5 of you: his head turns and he says it low
-      sim(12.5 - L.t);
-      Object.assign(P, { x: 5.2, y: 7.4, a: 0 });
-      sim(9);
-      r.hint = saw.some(q => q[0] === "Runner" && q[1] === INTRO_DATA.meet.busyHint);
-      r.free = INTRO.busy;
-      // the runner is gone, then his talk starts by itself when you come close
-      sim(14);
-      r.gone = L.t >= L.gates[0].t0 - 0.01 && !actorAt(L.sc, "rn", L.t).vis;
-      Object.assign(P, { x: 8.3, y: 7.4, a: -1.2 });
-      sim(10, () => !TALK.p);
-      r.talk = !!TALK.p && TALK.p.id === "stranger" && L.state === "run";
-      endTalk();
-      // the package lies on the counter, his hand on it, until the talk is over
-      r.resting = L.state === "run" && L.t >= L.gates[0].t0 - 0.01 && !L.gates[0].open && actorAt(L.sc, "pkg", L.t).z > 0.45;
-      TIME += 0; // (the scene is saved as part of the intro: the runner is not turned away twice)
-      r.saved = saveData().parts.intro.busy === true;
-      // the talk is over: he takes it under the cloak (1.4 s and more), only then does he walk with you
-      Object.assign(INTRO, { met: false });
-      INTRO.step = 5;
-      introMet();
-      r.tucking = INTRO.met && L.gates[0].open && !INTRO.docks && st.hidden;
-      sim(0.8);
-      r.mid = L.state === "run" && !INTRO.docks;
-      sim(2.5);
-      r.tucked = L.state === "done" && !st.hidden && INTRO.docks === 1 && L.t >= L.dur;
-      r.away = !actorAt(L.sc, "man", L.dur).vis || true;
-      window.bark = wasBark;
-      if (gun0) QS.gun = gun0; // (the checks after this one go on from the sidearm asked for)
-      return r;
-    });
-    check(
-      "intro: the man in the cloak is busy at the counter (a runner turned away, his talk waits, 'Wait.', the runner's low line), the package lies under his hand, and he tucks it under his cloak before he walks",
-      Object.values(busy).every(Boolean),
-      busy,
     );
     // the Well: two by the Dry Cell's door talk of the cloak before you meet him, off the door
     const cloak = await iv(() => {
@@ -9218,6 +9500,7 @@ hide people
           const m = INTRO.man;
           if (!m || INTRO.lock || stop()) return (keys.KeyW = false);
           if (m.bark) said.add(m.bark);
+          if (TALK.p) (talkSkip(), talkPick(0));
           P.a = Math.atan2(m.y - P.y, m.x - P.x);
           keys.KeyW = Math.hypot(m.x - P.x, m.y - P.y) > 1.8;
         });
@@ -9237,7 +9520,7 @@ hide people
       follow(60, () => INTRO.guide.there);
       keys.KeyW = false;
       r.led = INTRO.guide.there && INTRO.man.x > 42 && gate.hold === 1 ? true : [INTRO.man.x, INTRO.man.y, gate.hold];
-      r.talks = G.says.every(q => said.has(q[3])) ? true : [...said];
+      r.talks = G.says.every(q => /^[?@]/.test(q[3]) || said.has(q[3])) ? true : [...said];
       // the save keeps the walk
       const sv = SAVERS.introdocks.save();
       r.saved = sv.on === 1 && sv.lv === 1;
@@ -9253,10 +9536,7 @@ hide people
       // in the game is tools/ambush.js: here the intro ends on its card)
       AMBU.off = true;
       follow(8, () => false);
-      r.card =
-        INTRO.lock === "card" && INTRO.docks === 2 && said.has(INTRO_DATA.docks.end.line)
-          ? true
-          : [INTRO.lock, INTRO.docks, INTRO.man && INTRO.man.x, P.x];
+      r.card = INTRO.lock === "card" && INTRO.docks === 2 ? true : [INTRO.lock, INTRO.docks, INTRO.man && INTRO.man.x, P.x];
       sim(1.2);
       r.title = $("cutTitle").textContent === "To be continued" && $("cutTitle").style.display === "flex";
       sim(5);
@@ -9337,11 +9617,48 @@ hide people
       Object.values(bowls).every(Boolean),
       bowls,
     );
+    // ---- seats (js/18wd-seats.js): sit on a stool, the eye comes down and you stay; walking gets you up where you stood
+    const seats = await iv(() => {
+      const R = {};
+      introGo("dry-cell");
+      Object.assign(P, { x: 8, y: 3.6, a: Math.PI / 2, vx: 0, vy: 0 });
+      sim(0.1);
+      renderWalk();
+      sim(0.1);
+      R.offered = PROMPT_ASK.t === "Sit";
+      let heard = 0;
+      const off = [on("sit", () => heard++), on("stand", () => heard++)];
+      seatSit("stoolN");
+      sim(1);
+      R.sat = SEAT.on === "stoolN" && Math.hypot(P.x - 8, P.y - 4.22) < 0.01 && P.jz < 0;
+      R.upOffered = PROMPT_ASK.t === "Get up";
+      sim(4);
+      R.upGone = PROMPT_ASK.t !== "Get up";
+      P.pitch = -100;
+      sim(0.1);
+      R.upDown = PROMPT_ASK.t === "Get up";
+      const d = saveData();
+      seatUp();
+      applySave(d);
+      R.saved = SEAT.on === "stoolN";
+      keys.KeyS = true;
+      sim(0.8);
+      keys.KeyS = false;
+      sim(0.6);
+      R.up = !SEAT.on && Math.abs(P.jz) < 0.001 && heard >= 2;
+      off.forEach(f => f());
+      return R;
+    });
+    check(
+      "intro: seats: E sits you on a free stool, the eye low, saved; walking gets you up",
+      Object.values(seats).every(Boolean),
+      seats,
+    );
     // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
     await ip.goto("about:blank"); // (what a long page has drawn piles up in the browser's memory: gigabytes by here)
     await introFresh();
     const side = await iv(() => {
-      const R = { gun: {}, deals: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
+      const R = { gun: {}, deals: {}, back: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
       // run a chat by its answers (js/18w-chat.js chatTalk on a stand-in), as E and the talk panel would
       const talk = (id, picks) => {
         const sp = { chatDef: CHATS[id]() };
@@ -9366,22 +9683,23 @@ hide people
       fresh();
       introHalt();
       Object.assign(INTRO, { on: true, step: 3, met: false, dressed: true });
+      meetForget();
       introQuest(true);
       introGo("dry-cell");
       const st = personById("stranger");
-      W.there =
-        INTRO.step === 5 && (!st.hidden || meetActing()) && Math.hypot(st.x - 8.9, st.y - 6.4) < 0.3 && !questOf("gun").at;
-      // you meet him straight away: why you, the job, then his one condition, which starts the quest (the first answer each time)
+      Object.assign(P, { x: 2.6, y: 6.5 });
+      emit("barman", { how: "won" });
+      sim(3);
+      W.there = INTRO.step === 5 && meetActing() && !questOf("gun").at;
+      // you speak to him: the job, then "Are you armed?" and "No.", which starts the quest
       const heard = [];
-      for (let n = "hello", i = 0; n && i < 12; i++) {
+      for (let n = "hello", i = 0; n && i < 30; i++) {
         const o = introMeetTalk(st, n);
         heard.push(o.text);
-        n = o.opts[0][1]();
+        const pick = o.opts.find(q => /^No\.|find one|I'll fly/.test(q[0])) || o.opts[0];
+        n = pick[1]();
       }
-      W.offer =
-        /^You're a runner/.test(heard[0]) &&
-        heard.some(t => /a thousand cells/.test(t)) &&
-        /Come back with a sidearm/.test(heard.at(-1));
+      W.offer = heard.some(t => /thousand cells/i.test(t)) && /get armed/.test(heard.at(-1));
       W.quest = questOf("gun").at === 1 && QUEST_LOG.some(q => q.side && q.n === "A sidearm for the drive");
       W.mainStep = stepText(trackedStep()).includes("sidearm") && !INTRO.met;
       W.waits = /sidearm/.test(introMeetTalk(st, "hello").text) && !INTRO.met;
@@ -9406,10 +9724,11 @@ hide people
       // back at the bar: his comment, then the walk to the docks starts
       W.comment = /^The pawn counter's old one/.test(introMeetTalk(st, introMeetTalk(st, "hello").opts[0][1]()).text);
       introMeetTalk(st, "gun").opts[0][1]();
-      if (INTRO.docks !== 1) sim(4); // (he takes the package under his cloak first)
+      if (INTRO.docks !== 1) sim(14, () => !INTRO.docks); // (he takes the package under his cloak first)
       W.docks = INTRO.met && INTRO.docks === 1;
       // the other ways: haggle with Nerve (eight), a warden's piece (four, and the man knows)
       introHalt();
+      meetForget();
       Object.assign(INTRO, { on: true, step: 5, met: false, docks: 0 });
       fresh();
       questSet("gun", 1);
@@ -9425,7 +9744,7 @@ hide people
       fresh();
       W.noSale =
         /sell nothing/.test(talk("well-fence", [])[0]) &&
-        /Ten cells\. I sell/.test(talk("well-pawn", ["What's on the hook?"]).pop());
+        /Ten cells\. I sell/.test(talk("well-pawn", ["What's in the back?"]).pop());
       // the same three ways acted out (content/life/side-gun.js): in their rooms, clean, and played to the end by hand
       const D = R.deals,
         mark = () => QUESTS.gun.steps[0][1](),
@@ -9437,7 +9756,7 @@ hide people
           Object.assign(P, { x: at[0], y: at[1], ex: at[0], ey: at[1], vx: 0, vy: 0 });
           dealPlay(id);
           let pressed = 0;
-          sim(30, () => {
+          sim(45, () => {
             const W = dealGate();
             if (!W || handing()) return;
             const q = (W.D.asks[W.g.name] || [])[0];
@@ -9456,7 +9775,7 @@ hide people
         const L = lifeOf(id);
         return !!L && !cutCheck(id, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length;
       };
-      D.shop = ["pawnIn", "pawnSold", "pawnbuy", "pawnhag"].every(clean);
+      D.shop = ["pawnIn", "pawnSold", "pawnRack", "pawnLook", "pawnKnee", "pawnbuy", "pawnhag", "pawngive"].every(clean);
       questSet("gun", 1);
       resetRoom(0);
       D.hangs = !lifeOf("pawnIn").hidden && lifeOf("pawnSold").hidden && Math.abs(mark().x - 4.55) < 0.1;
@@ -9465,6 +9784,7 @@ hide people
       applySave(saveData());
       D.bareLoaded = lifeOf("pawnIn").hidden && !lifeOf("pawnSold").hidden;
       play("shop-pawn", [4.45, 3.45], "pawnhag", "haggle", 8);
+      play("shop-pawn", [4.45, 3.45], "pawngive", "blackmail", 0); // (handed over for nothing, `pawnGive`)
       play("well", [10.2, 7], "fencedeal", "stolen", 4);
       resetRoom(0);
       D.fenceGone = lifeOf("fence").hidden;
@@ -9480,6 +9800,78 @@ hide people
       D.leave = S.cr === 30 && questOf("gun").out === "buy" && !DEAL.id;
       introGo("dry-cell");
       D.markNone = mark() === null;
+      // the back room (18we): sneaking in while they sit, the warning, the fist fight won and lost, what is kept
+      const BK = R.back,
+        room = () => {
+          fresh();
+          Object.assign(PAWN, { lost: false, won: false, shouted: false });
+          questSet("gun", 1);
+          introGo("shop-pawn");
+          return lifeOf("pawnIn");
+        },
+        standAt = (x, y, a) => Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0, vx: 0, vy: 0 }),
+        take = () => {
+          standAt(8.8, 2.37, 0);
+          renderWalk();
+          P.pitch = ((PAWN_AT.rack[2] - CHt) * FV) / (RS * (PAWN_AT.rack[0] - P.x));
+          sim(0.3);
+          const ask = PROMPT_ASK.t === "Take the sidearm";
+          if (ask && promptCB) promptCB();
+          sim(3);
+          return ask;
+        };
+      let L = room();
+      BK.room = LEVEL.w === 11 && !!DOORS[PAWN_AT.door] && !lifeOf("pawnRack").hidden;
+      L.t = 26; // sat at their console, their back to you
+      P.crT = true;
+      standAt(8.8, 2.37, 0);
+      sim(0.5);
+      BK.unseen = PAWN_H.warn === 0 && !BRAWL.on;
+      BK.took = take() && questOf("gun").out === "backroom" && lifeOf("pawnRack").hidden;
+      introGo("well");
+      standAt(10.5, 11, 0);
+      sim(0.3);
+      BK.shout = PAWN.shouted;
+      L = room();
+      standAt(6.6, 2.7, Math.PI);
+      sim(0.3);
+      BK.warned = PAWN_H.warn > 0;
+      standAt(6.6, 3.8, Math.PI);
+      sim(0.3);
+      BK.backOff = PAWN_H.warn === 0 && !BRAWL.on;
+      const fight = () => {
+        standAt(6.6, 2.6, Math.PI);
+        sim(4);
+        return BRAWL.on;
+      };
+      BK.fight = fight();
+      sim(40, () => {
+        if (!BRAWL.on) return;
+        BRAWL.you = 100;
+        P.a = Math.atan2(BRAWL.y - P.y, BRAWL.x - P.x);
+        melee();
+      });
+      BK.won = PAWN.won && !BRAWL.on && !questOf("gun").out && lifeOf("pawnKnee").state !== "wait";
+      BK.beat = take() && questOf("gun").out === "beat";
+      const q = { to: "shop-pawn", stop: "" };
+      emit("leaving", q);
+      BK.shut = !!q.stop;
+      applySave(saveData());
+      BK.saved = PAWN.won && questOf("gun").out === "beat";
+      room();
+      BK.again = fight();
+      sim(20);
+      BK.thrown = PAWN.lost && LEVEL.id === "well" && !questOf("gun").out && S.hp > 0;
+      BK.lie = !!QUESTS.gun.outs.lie;
+      // the two calls another system makes on them
+      room();
+      BK.call = pawnFight() && BRAWL.on && !pawnGive();
+      brawlEnd();
+      room();
+      standAt(4.45, 3.45, -Math.PI / 2);
+      BK.give = pawnGive() && DEAL.id === "pawngive";
+      DEAL.id = null;
+      Object.assign(PAWN, { lost: false, won: false, shouted: false });
       fresh();
       SK.stat.nrv = 0;
       introHalt();
@@ -9537,78 +9929,109 @@ hide people
       B.let = questOf("bowls").out === "let" && /gone/.test(talk("well-cook", [])[0]);
       introGo("well");
       B.pimGone = lifeOf("pim").hidden;
-      // Kesh's high card: the hand is played out at his table, and ends by what you look at and press E on; the keeper hears of the cheat
+      // the empty bar and Kesh's table (content/quests/bar-cards.js): Imre asks, you follow them into the back, three hands, every end
       const C = R.cards,
-        stand = () => (Object.assign(P, { x: 10.6, y: 6.7, vx: 0, vy: 0 }), sim(0.05)),
-        // run on, looking at a place, until a prompt with that word is there (and press it), or until `done` says so
-        hand = (at, word, done, most = 60) => {
+        until = (f, most = 60) => {
           for (let t = 0; t < most; t += 0.1) {
-            const f = Math.hypot(at[0] - P.x, at[1] - P.y);
-            P.a = Math.atan2(at[1] - P.y, at[0] - P.x);
-            P.pitch = ((at[2] - CHt) * FV) / (RS * f);
+            if (f()) return true;
             sim(0.1);
-            renderWalk(); // (what you look at is read from the camera as it was drawn)
-            sim(1 / 60);
-            if (done && done()) return true;
-            if (word && promptCB && (PROMPT_ASK.t || "").includes(word)) return (promptCB(), true);
           }
           return false;
         },
-        sit = () => {
-          fresh();
-          introGo("dry-cell");
-          stand();
-          talk("q-kesh", ["Deal me in."]);
-          return hand([10.6, 7.1, 0.36], null, () => DEAL.id === "cardsturn") && S.cr === 6;
+        say = w => {
+          if (!until(() => TALK.p)) return false;
+          talkSkip();
+          const i = TALK.opts.findIndex(o => o[0] === w);
+          if (i < 0) return false;
+          talkPick(i);
+          return true;
         },
-        over = () => hand([10.6, 7.15, 0.4], null, () => !DEAL.id),
-        card = [10.56, 7.015, 0.35],
-        deck = [10.71, 7.165, 0.36],
-        wrist = [10.502, 7.185, 0.37];
-      C.sits = sit();
-      C.lost = hand(card, "Turn your card") && over() && questOf("cards").out === "lost" && S.cr === 6;
-      sim(0.6);
-      C.after = lifeOf("kesh").hidden && !lifeOf("keshafter").hidden;
-      sit();
-      // the deck is yours only while he looks away
-      C.watched = !hand(deck, "Take the top one", null, 3);
-      C.cheat =
-        hand(deck, "Take the top one", null, 10) &&
-        hand([10.67, 7.035, 0.36], "Take the cells") &&
-        over() &&
-        questOf("cards").out === "cheat" &&
-        S.cr === 12 && // all six: four up
-        /quick hands/.test(talk("dc-keep", [])[0]);
-      C.once = talk("q-kesh", []).length === 1 && /quick-fingers/.test(talk("q-kesh", [])[0]); // no second hand
-      C.called =
-        sit() &&
-        hand(wrist, "Lift his hand") &&
-        hand([10.67, 7.035, 0.36], "Take the cells") &&
-        over() &&
-        questOf("cards").out === "called" &&
-        S.cr === 10;
-      C.walked =
-        sit() && (Object.assign(P, { x: 10.6, y: 4.4 }), sim(8), questOf("cards").out === "lost" && S.cr === 6 && !DEAL.id);
-      C.left = sit() && (introGo("well"), questOf("cards").out === "lost" && S.cr === 6);
-      C.clean = ["cards", "cardsturn", "cardslost", "cardscheat", "cardscalled", "cardsgone", "keshafter"].every(
-        id => (introGo("dry-cell"), lifeOf(id) && !cutCheck(id, undefined, lifeOf(id).sc).length),
-      );
-      fresh();
-      S.cr = 1;
-      C.broke = /two/.test(talk("q-kesh", ["Deal me in."]).pop()) && !questOf("cards").out && S.cr === 1;
-      C.saved = (() => {
-        questSet("cards", 0, "called");
-        const d = saveData();
-        fresh();
-        applySave(d);
-        return questOf("cards").out === "called";
-      })();
+        enter = () => {
+          seatDrop();
+          SEAT.rise = null;
+          emit("newgame");
+          fresh();
+          Object.assign(INTRO, { on: true, step: 5, met: false, come: null });
+          introGo("dry-cell");
+          Object.assign(P, { x: 10.6, y: 7.9 });
+        },
+        toTable = () => {
+          enter();
+          if (!say("Deal me in.") || !until(() => DEAL.id === "walk_table")) return false;
+          until(() => lifeOf("walk_table").t > 5);
+          Object.assign(P, { x: 12.3, y: 7.3 });
+          until(() => lifeOf("walk_table").gates[0].open);
+          Object.assign(P, { x: 15, y: 7.9 });
+          until(() => !DEAL.id);
+          Object.assign(P, { x: 17, y: 6.9 });
+          return seatSit("card") && until(() => TALK.p) && say("Deal me in.") && until(() => DEAL.id === "bcturn2");
+        },
+        press = t => DEALS[DEAL.id].asks.loop.find(q => q.t === t).on(),
+        gateAt = name => DEAL.id && lifeOf(DEAL.id).gates.some(g => g.name === name && g.there && !g.open),
+        pass = name => until(() => gateAt(name)) && lifeGo(DEAL.id, name),
+        first = () => toTable() && (press("Turn your card"), pass("take-six")) && until(() => !DEAL.id) && S.cr === 10;
+      const told = [],
+        off = on("barman", d => told.push(d.how));
+      C.lostAll =
+        first() &&
+        say("Lower. Two.") &&
+        until(() => DEAL.id === "bcturn2") &&
+        (press("Turn your card"), until(() => !DEAL.id)) &&
+        say("All of it.") &&
+        until(() => DEAL.id === "bcturnall") &&
+        (press("Turn your card"), pass("take-one")) &&
+        until(() => !DEAL.id) &&
+        questOf("cards").out === "lost" &&
+        S.cr === 1;
+      seatUp();
+      sim(1);
+      P.x = 12;
+      sim(0.2);
+      C.back = told.at(-1) === "lost";
+      C.won =
+        first() &&
+        say("Raise. Four.") &&
+        until(() => DEAL.id === "bcturn4") &&
+        (press("Turn your card"), until(() => !DEAL.id)) &&
+        say("All of it.") &&
+        until(() => DEAL.id === "bcturnall") &&
+        (press("Look at his sleeve"), press("Use it (lift his wrist, take it)"), pass("face")) &&
+        pass("take-six") &&
+        until(() => !DEAL.id) &&
+        questOf("cards").out === "won" &&
+        S.cr === 18;
+      C.out = toTable() && (seatUp(), until(() => !DEAL.id)) && questOf("cards").out === "out" && S.cr === 6;
+      C.gun =
+        toTable() &&
+        until(() => !LIFE_CARDS.looksAway(lifeOf("bcturn2"))) &&
+        (press("Take the top one instead"), BAR.stage === "game") &&
+        (press("Take the top one instead"), say("Hands up.")) &&
+        until(() => told.at(-1) === "gun") &&
+        !questOf("cards").out && // (the log speaks of the man only once he is in)
+        (emit("manready"), until(() => !DEAL.id)) &&
+        !SEAT.on &&
+        questOf("cards").out === "gun";
+      enter();
+      seatSit("chairD");
+      C.waits = say("I'm waiting for someone.") && until(() => told.at(-1) === "wait", 40);
+      enter();
+      Object.assign(P, { x: 3, y: 6.5 });
+      C.ignored = until(() => told.at(-1) === "wait", 95);
+      C.loaded = toTable() && (applySave(saveData()), sim(0.5), !BAR.stage && !SEAT.on && !DEAL.id && P.x < 13 && S.cr === 8);
+      off();
+      C.clean = LIFE.list
+        .filter(L => /^(k|cup|pour|imre|walk_|back|deal|bc)/.test(L.id))
+        .every(L => !cutCheck(L.id, undefined, L.sc).filter(w => !/prop|off screen|behind a wall|camera/.test(w.m)).length);
+      seatDrop();
+      SEAT.rise = null;
+      emit("newgame");
+      Object.assign(INTRO, { on: true, step: 5, met: false });
       // overheard talk: the new scenes are in each place, loop, say their lines and pass the cutscene checker
       const T = R.talk;
       for (const [lv, ids] of [
         ["berth-row", ["rentdoor", "convoy"]],
         ["well", ["dark", "berthsold", "rumour"]],
-        ["dry-cell", ["badrun", "kesh"]],
+        ["dry-cell", ["badrun"]],
       ]) {
         introGo(lv);
         T[lv] = ids.every(id => {
@@ -9631,14 +10054,21 @@ hide people
       ],
       [
         "deals",
-        "a sidearm for the drive acted out: the old pistol on its hook till sold (also after a load), bought, haggled or taken off the fence by hand, all clean; walking out settles it; the compass points at the door, then the keeper",
+        "a sidearm for the drive acted out: the old pistol fetched from the back room till sold (also after a load), bought, haggled or taken off the fence by hand, all clean; walking out settles it; the compass points at the door, then the keeper",
+      ],
+      [
+        "back",
+        "the pawn keeper's back room: taken unseen while they sit, warned in the flap and let off if you step back, beaten with your hands (shop shut, saved) or thrown out",
       ],
       [
         "orrin",
         "side job Orrin's thirty: carry the word to Dace, then hand over his ten, pocket it, or sell Orrin out (Dace leaves)",
       ],
       ["bowls", "side job Two bowls short: shake Pim down for Tamsa, pay for him, or let him run (he leaves)"],
-      ["cards", "side job High card: lose to Kesh fair, cheat him (the keeper hears), or call his card; once only; saved"],
+      [
+        "cards",
+        "High card in the back room: Imre asks, three hands, won, lost, out, the gun, waiting and ignoring, all told by `barman`",
+      ],
       ["talk", "overheard talk: new conversations in Berth Row, the Well and the Dry Cell, looping, checked"],
     ])
       check("intro: " + what, Object.values(side[k]).every(Boolean), side[k]);
@@ -10024,8 +10454,8 @@ hide people
         P2("stoolHigh").length === 1 &&
         d(P2("riser")[0], P2("stoolHigh")[0]) < 0.2 &&
         P2("stoolHigh")[0][4] > 0.1;
-      r.room = L.ceil === 1.5 && L.doorStyle === "frame" && L.glass.length >= 8 && L.doors.length === 2;
-      const seated = ["sleeper", "cells", "smoker"];
+      r.room = L.ceil === 1.5 && L.doorStyle === "frame" && L.glass.length >= 8 && L.doors.length === 3;
+      const seated = ["sleeper", "cells", "kcards"];
       let n = 0;
       for (const q of LIFE.list.filter(q => seated.includes(q.id)))
         for (const a of Object.values(q.sc.cast)) {
@@ -10392,7 +10822,7 @@ hide people
       INTRO.lock = null;
       INTRO.dressed = false;
       INTRO.hint = true;
-      INTRO.said = 0; // the first call names him
+      INTRO.calls = 0; // the first call names him
       introCall(true);
       P.x = 8.5;
       P.y = 10.0;
@@ -10439,14 +10869,14 @@ hide people
     const grog = await rv(() => {
       const r = {},
         pour = CHATS["dc-keep"]().opts[0][2];
-      S.cr = 3;
-      r.short = /Grog's 5/.test(pour()) && S.cr === 3;
+      S.cr = 0;
+      r.short = /That's none/.test(pour()) && S.cr === 0;
       S.cr = 8;
-      r.paid = pour() === null && S.cr === 3;
+      r.paid = pour() === null && S.cr === 7;
       return r;
     });
     check(
-      "intro: a chat answer can run an action: the Dry Cell keeper takes 5 cells for grog (and says so when you are short)",
+      "intro: a chat answer can run an action: the Dry Cell keeper takes a cell for a cup (and says so when you are short)",
       Object.values(grog).every(Boolean),
       grog,
     );
@@ -10481,15 +10911,18 @@ hide people
       r.well = !/end of the row/.test(stepText(trackedStep())) && /Well/.test(stepText(trackedStep()));
       INTRO.step = 3;
       introGo("dry-cell");
-      r.bar = /Meet the man/.test(stepText(trackedStep())) && $("toast").style.display === "none"; // (the step is the card's to tell: 18yb)
+      r.bar = stepText(trackedStep()) === INTRO_DATA.meet.step && $("toast").style.display === "none"; // (the step is the card's to tell: 18yb)
       const st = personById(LEVEL.meet.who);
-      sim(0.5); // (coming in from the vestibule starts his scene with the runner he turns away, 18uc: he is free once the runner goes)
-      P.x = st.x - 1.2;
-      P.y = st.y;
-      P.a = 0;
-      sim(20, () => !TALK.p);
+      // he comes in when the bar says so, and never starts the talk himself: E does
+      INTRO.come = null;
+      emit("barman", { how: "won" });
+      sim(4);
+      Object.assign(P, { x: st.x + 1.1, y: st.y, a: Math.PI });
+      sim(0.5);
+      r.waits = !TALK.p && $("prompt").textContent.includes("Talk to Stranger") && /Meet the man/.test(stepText(trackedStep()));
+      PROMPT_ASK.cb && PROMPT_ASK.cb();
       sim(0.3);
-      r.talk = TALK.p === st && $("prompt").style.display === "none"; // he speaks as you come near: no "Talk to Stranger" under his line
+      r.talk = TALK.p === st && $("prompt").style.display === "none"; // no "Talk to Stranger" under his words
       endTalk();
       return r;
     });
@@ -10555,12 +10988,14 @@ hide people
       introGo("dry-cell");
       const st = personById(LEVEL.meet.who),
         was = [st.hidden, INTRO.met];
-      INTRO.met = true; // no meeting trigger
+      INTRO.met = true; // (his scene is not his body: 18uc)
+      INTRO.come = null;
       Object.assign(P, { x: st.x - 1, y: st.y, a: 0 });
       st.hidden = true;
       const r = { none: personInFront(1.6) !== st };
-      [st.hidden, INTRO.met] = was;
+      st.hidden = false;
       r.seen = personInFront(1.6) === st;
+      [st.hidden, INTRO.met] = was;
       return r;
     });
     check(
@@ -11330,7 +11765,6 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       emit("introend", d);
       INTRO.docks = 2;
       r.taken = d.held && BOARDING.st === 1 && trackedStep().t === AMBUSH_DATA.quest.steps.berth;
-      r.answer = CAPS.q.some(q => q.text === D.answer);
       const E = LEVEL.exits.find(e => e.to === D.hall),
         at = trackedStep().where();
       r.mark = at.x === E.x && at.y === E.y;

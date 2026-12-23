@@ -56,27 +56,29 @@ function lifeInit() {
   LIFE.speakers = [];
   LIFE.fx = (LEVEL.fx || []).map(f => ({ ...f, st: {}, t: Math.random() * 2 }));
   for (const [x, y, v] of LEVEL.holds || []) if (DOORS[y * MW + x]) DOORS[y * MW + x].hold = v;
-  for (const e of LIFE_SETS[LEVEL.life] || []) {
-    const sc = compileScene(e.scene, LIFE_SRC[e.scene]);
-    sc.life = true; // its walks turn into their way and out of it (18t walkFacing)
-    sc.acted = !!e.acted;
-    sceneWarm(sc);
-    const first = sc.actors[sc.order[0]] && sc.actors[sc.order[0]].init;
-    LIFE.list.push({
-      ...e,
-      id: e.scene,
-      sc,
-      t: 0,
-      dur: sc.dur,
-      state: e.always ? "run" : "wait",
-      hidden: !!e.event, // a scene that waits for an event shows nobody until it starts
-      at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
-      hold0: {},
-      gates: sc.stage.gates.map(g => ({ ...g, open: false, wait: 0 })),
-      parts: lifeParts(sc),
-      staged: lifeStaged(sc),
-    });
-  }
+  for (const e of LIFE_SETS[LEVEL.life] || []) LIFE.list.push(lifeEntry(e));
+}
+// one scene of a level, compiled and ready (also to put one that was rebuilt in its place, 18uc)
+function lifeEntry(e) {
+  const sc = compileScene(e.scene, LIFE_SRC[e.scene]);
+  sc.life = true; // its walks turn into their way and out of it (18t walkFacing)
+  sc.acted = !!e.acted;
+  sceneWarm(sc);
+  const first = sc.actors[sc.order[0]] && sc.actors[sc.order[0]].init;
+  return {
+    ...e,
+    id: e.scene,
+    sc,
+    t: 0,
+    dur: sc.dur,
+    state: e.always ? "run" : "wait",
+    hidden: !!e.event, // a scene that waits for an event shows nobody until it starts
+    at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
+    hold0: {},
+    gates: sc.stage.gates.map(g => ({ ...g, open: false, wait: 0 })),
+    parts: lifeParts(sc),
+    staged: lifeStaged(sc),
+  };
 }
 on("reset", lifeInit);
 // the level's shut doors you can use: E on an unlocked one slides it open (it shuts again when you are away), E on the rest says Locked
@@ -86,10 +88,12 @@ on("built", () => {
     open = (x, y) => (DOORS[key(x, y)] ? DOORS[key(x, y)].open > 0.05 : true);
   for (const [x, y, v] of LEVEL.holds || []) {
     if (v !== 0 || key(x, y) === skip || (CUR.bare && CUR.bare[key(x, y)])) continue; // (a ship's own hatch is opened by whoever draws it)
+    if ((LEVEL.locks || []).some(l => l.x === x && l.y === y)) continue; // a real lock: its door is js/18wg-hands.js's
     const free = (LEVEL.unlocked || []).some(u => u[0] === x && u[1] === y);
     CUR.things.push({
       get x() {
-        return open(x, y) || (LEVEL.intro && INTRO.on && INTRO.lock) ? -99 : x + 0.5;
+        // (a locked door is not offered while a scene has you: someone is about to open it)
+        return open(x, y) || (!free && DEAL.id) || (LEVEL.intro && INTRO.on && INTRO.lock) ? -99 : x + 0.5;
       },
       y: y + 0.5,
       n: "Door",

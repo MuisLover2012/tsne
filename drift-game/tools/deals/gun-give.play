@@ -1,0 +1,11 @@
+# for nothing (the call another thread makes): pawnGive()
+level shop-pawn
+quest gun 1
+at 4.45 3.45
+look 4.45 2.75 0.6
+wait 1
+run pawnGive()
+wait 16
+look 4.47 2.93 0.45
+do Take the sidearm
+wait 4

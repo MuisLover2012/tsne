@@ -3,29 +3,31 @@
 // your feet and your view. Their stock is a list of answers ("Stim — 5 cells"); picking one opens it: what it is, the price, and the ways
 // to answer it:
 //   Buy          at the price that stands now
-//   (Haggle)     a fair offer, a fifth under: they take it, meet you halfway, or lose a bit of patience
-//   (Lowball)    half: below what they will ever take it insults them (two patience, and they like you less); above it, a fair offer
-//   (Nerve)      a flaw you point out (with a point in Nerve): a fifth off, once an item, and no patience spent. Without Nerve they laugh
-// A keeper's patience is the number of misses they stand a visit (filled again when you come back into the room); at none they haggle
-// no more. Their mood remembers you across visits: fair dealing and buying warm them, insults cool them, and a cold keeper charges more.
-// The Speech stats lower every price (stat "price") and Nerve's persuade (stat "persuade") makes every offer land more often.
-// Selling works the same way round: they offer a share of what it is worth, and you may haggle up to a ceiling.
+//   (Haggle)     a fair offer, a fifth under; (Lowball) half. No dice: each keeper has a floor for each thing (tradeFloor, 18we: their
+//                greed raises it, their trust in you and your Nerve lower it). An offer at or over it lands; under it they meet you
+//                halfway and lose patience by how far under you were; far under insults them. Each offer shows a read bar (18wd).
+//   (Eye)        a real flaw, seen only with a good read (readLevel 4+): it lowers their floor, once an item, no patience spent
+//   (Rival)      what another keeper sells it for (a price board, a word overheard: 18we swayLearn): they come down to it if they can
+//   (Hold)       a hold you have over them (blackmail, 18we): half off, or free with strong proof
+// A keeper's patience lives in their mind (18wd s.pat, shown as pips): it fills again slowly while you are not pushing; at none they
+// haggle no more and trust you less. Their mood remembers you across visits and moves their trust: a cold keeper charges more.
+// Selling works the same way round: they offer a share of what it is worth, and come up to a ceiling of theirs (tradeCeil, 18we).
 // While a trade is open a ledger card stands at the side (#trade): the thing picked out, turning, what it does, its price (the first
 // price struck through once you have haggled it down), the keeper's patience and your cells.
 // Loans (content/trade.js `loan`) are a trade too: cells now, more owed; the debt is kept and other keepers know of it (tradeDebt).
 const GOODS = {}, // what can change hands: { n, d, cr, model, has(), give(), take(), ok() }
-  TRADERS = {}, // keepers by id: { who, shop, sells: { good: stock }, buys: [good], mark, floor, give, patience, buyAt, buyTop, flaws, lines }
+  TRADERS = {}, // keepers by id: { who, shop, sells: { good: stock }, buys: [good], mark, floor, patience, buyAt, buyTop, flaws, lines }
   TRADE = {
-    st: {}, // per keeper: { stock, mood, pat, flaw: [goods whose flaw was used this visit] }
+    st: {}, // per keeper: { stock, mood, flaw: [goods whose flaw was used this visit] }
     debt: null, // a loan you owe: { to, owed, took }
-    h: null, // the deal open now: { tid, g, sell, ask, first }
+    h: null, // the deal open now: { tid, g, sell, ask, first, comp: rival price used, flaw: flaw used }
     n: 0, // lines said, to turn through the keepers' lines
     cv: null, // the ledger card's canvas, the model on it and its angle
     m: null,
     a: 0.6,
   };
 // the numbers every keeper starts from, unless their own say otherwise
-const TRADE_DEF = { mark: 1, floor: 0.7, give: 0.45, patience: 3, buyAt: 0.4, buyTop: 0.65, cut: 0.2, low: 0.5, mood: [-3, 3] };
+const TRADE_DEF = { mark: 1, floor: 0.7, patience: 3, buyAt: 0.4, buyTop: 0.65, cut: 0.2, low: 0.5, insult: 0.6, mood: [-3, 3] };
 // the lines every keeper starts from: {n} the thing, {p} the price, {o} your offer. "{shrug} ..." is what they do with it (18w)
 const TRADE_LINES = {
   list: ["What'll it be?", "Look, don't lick.", "It's all for sale. Even the shelf."],
@@ -38,7 +40,7 @@ const TRADE_LINES = {
   sold: ["{nod} Pleasure.", "{nod} It's yours. No returns."],
   broke: ["{shake} That's {p} cells. You've {c}."],
   out: ["{shrug} Gone. Sold the last one."],
-  laugh: ["{laugh} Says who? {p}."],
+  match: ["{sigh} {w}. Of course it's {w}. ...{p}, then."],
   buyList: ["Let's see it, then."],
   offer: ["{n}? I'll give you {o}."],
   bought: ["{nod} {o}. Pleasure doing business."],
@@ -57,31 +59,28 @@ function addTrader(id, def) {
 // a keeper's state, made on first sight
 function tradeSt(tid) {
   const T = TRADERS[tid];
-  return (TRADE.st[tid] ??= { stock: { ...T.sells }, mood: 0, pat: T.patience, flaw: [] });
+  return (TRADE.st[tid] ??= { stock: { ...T.sells }, mood: 0, flaw: [] });
 }
-// one of a keeper's lines, filled in, turning through them as the talk goes on
+// one of a keeper's lines, filled in ({w}: the rival keeper), turning through them as the talk goes on
 function tradeLine(tid, k, f = {}) {
   const L = [].concat(TRADERS[tid].lines[k]),
     s = L[TRADE.n++ % L.length];
-  return s.replace(/\{([npoc])\}/g, (_, x) => f[x] ?? (x === "c" ? S.cr : ""));
+  return s.replace(/\{([npocw])\}/g, (_, x) => f[x] ?? (x === "c" ? S.cr : ""));
 }
 // how much a keeper's mood moves what they ask (cold: more) and what they offer (warm: more)
 const tradeMoodMul = tid => 1 - 0.03 * Math.max(0, tradeSt(tid).mood) + 0.1 * Math.max(0, -tradeSt(tid).mood);
 // what a keeper asks for a thing before you haggle: its worth, their mark-up, your Speech and their mood
 const tradeAsk = (tid, g) => Math.max(1, Math.round(GOODS[g].cr * TRADERS[tid].mark * stat("price", 1) * tradeMoodMul(tid)));
-// the least they will ever take for it
-const tradeFloor = (tid, g) => Math.max(1, Math.floor(GOODS[g].cr * TRADERS[tid].mark * TRADERS[tid].floor));
 // what they offer for a thing of yours, and the most you can talk them up to
 const tradeBid = (tid, g) => Math.max(1, Math.round((GOODS[g].cr * TRADERS[tid].buyAt) / tradeMoodMul(tid)));
 const tradeTop = (tid, g) => Math.max(tradeBid(tid, g), Math.round(GOODS[g].cr * TRADERS[tid].buyTop));
-// warm a keeper to you, or cool them
+// warm a keeper to you, or cool them: their mind's trust moves with it (18wd)
 function tradeMood(tid, d) {
   const s = tradeSt(tid),
     [lo, hi] = TRADERS[tid].mood;
   s.mood = Math.max(lo, Math.min(hi, s.mood + d));
+  mindFeel(tradeMind(tid), { trust: d * 5 });
 }
-// how likely an offer lands with this keeper now: their give, your persuasion, their mood
-const tradeOdds = tid => TRADERS[tid].give + stat("persuade", 0) / 100 + 0.06 * tradeSt(tid).mood;
 // a number of cells, said right
 const cellsN = n => n + (n === 1 ? " cell" : " cells");
 // a chat of the trade (18w): it says it is one, and which thing each answer is about, for the ledger card
@@ -119,12 +118,15 @@ function tradeItem(tid, g, text) {
     fair = Math.max(1, ask - Math.max(1, Math.round(ask * T.cut))),
     low = Math.max(1, Math.floor(ask * T.low)),
     flaw = T.flaws && T.flaws[g],
-    canHaggle = s.pat > 0 && ask > 1,
+    canHaggle = tradePat(tid) > 0 && ask > 1,
+    bar = o => () => readOpt(tradeMind(tid), tradeFloor(tid, g), o, ask, "haggle" + g),
     opts = [
       [`Buy it — ${cellsN(ask)}`, "", () => tradeBuy(tid, g)],
-      canHaggle && fair < ask && tradeOpt(`(Haggle) ${fair}.`, () => tradeOffer(tid, g, fair, false)),
-      canHaggle && low < fair && tradeOpt(`(Lowball) ${low}.`, () => tradeOffer(tid, g, low, true)),
-      canHaggle && flaw && !s.flaw.includes(g) && tradeOpt(flaw[0], () => tradeFlaw(tid, g)),
+      canHaggle && fair < ask && [...tradeOpt(`(Haggle) ${fair}.`, () => tradeOffer(tid, g, fair)), bar(fair)],
+      canHaggle && low < fair && [...tradeOpt(`(Lowball) ${low}.`, () => tradeOffer(tid, g, low)), bar(low)],
+      canHaggle && flaw && !s.flaw.includes(g) && readLevel() >= 4 && tradeOpt(flaw[0], () => tradeFlaw(tid, g)),
+      canHaggle && tradeRivalOpt(tid, g),
+      tradeHoldOpt(tid, g),
       tradeOpt("Something else.", () => tradeOpen(tid)),
       tradeBye(tid),
     ].filter(Boolean);
@@ -136,40 +138,33 @@ function tradeItem(tid, g, text) {
     g,
   );
 }
-// you name a price: they take it, meet you halfway, or say no (and lose a little patience); far too low insults them
-function tradeOffer(tid, g, o, lowball) {
+// you name a price: at or over their floor it lands; under it they meet you halfway and tire by how far under; far under insults
+function tradeOffer(tid, g, o) {
   const h = TRADE.h,
-    s = tradeSt(tid),
     floor = tradeFloor(tid, g),
-    p = tradeOdds(tid),
-    r = Math.random(),
     f = { n: GOODS[g].n, o };
-  if (o < floor && lowball) {
-    s.pat = Math.max(0, s.pat - 2);
-    tradeMood(tid, -1);
-    return tradeItem(tid, g, tradeLine(tid, "insult", f));
-  }
-  if (r < p && o >= floor) {
+  if (o >= floor) {
     h.ask = o;
     return tradeItem(tid, g, tradeLine(tid, "win", f));
   }
+  if (o < floor * TRADERS[tid].insult) {
+    tradeTire(tid, 2);
+    tradeMood(tid, -1);
+    mindProvoke(tradeMind(tid), "insult");
+    return tradeItem(tid, g, tradeLine(tid, "insult", f));
+  }
   const mid = Math.max(floor, Math.round((h.ask + o) / 2));
-  if (r < p + 0.3 && mid < h.ask) {
-    h.ask = mid;
-    return tradeItem(tid, g, tradeLine(tid, "meet", { ...f, p: mid }));
-  }
-  s.pat--;
-  return tradeItem(tid, g, tradeLine(tid, s.pat > 0 ? "lose" : "tired", { ...f, p: h.ask }));
+  tradeTire(tid, clamp(0.5 + (2 * (floor - o)) / floor, 0.5, 2));
+  if (tradePat(tid) <= 0) return tradeItem(tid, g, tradeLine(tid, "tired", { ...f, p: h.ask }));
+  if (mid >= h.ask) return tradeItem(tid, g, tradeLine(tid, "lose", { ...f, p: h.ask }));
+  h.ask = mid;
+  return tradeItem(tid, g, tradeLine(tid, "meet", { ...f, p: mid }));
 }
-// you point out what is wrong with it: with Nerve they give a fifth (never under the least they take); without, they laugh and tire
+// you point out a real flaw (only offered with a good read): their floor drops by their cut, and so does the price
 function tradeFlaw(tid, g) {
-  const h = TRADE.h,
-    s = tradeSt(tid);
-  s.flaw.push(g);
-  if (rankOf("nrv") < 1) {
-    s.pat--;
-    return tradeItem(tid, g, tradeLine(tid, s.pat > 0 ? "laugh" : "tired", { p: h.ask }));
-  }
+  const h = TRADE.h;
+  tradeSt(tid).flaw.push(g);
+  h.flaw = true;
   h.ask = Math.max(tradeFloor(tid, g), h.ask - Math.max(1, Math.round(h.ask * TRADERS[tid].cut)));
   return tradeItem(tid, g, TRADERS[tid].flaws[g][1].replace(/\{p\}/g, h.ask));
 }
@@ -210,7 +205,6 @@ function tradeSellList(tid, text) {
 }
 // one thing of yours they look at: their offer, and haggling it up
 function tradeSellItem(tid, g, text) {
-  const s = tradeSt(tid);
   let h = TRADE.h;
   if (!h || h.g !== g || !h.sell) {
     const bid = tradeBid(tid, g);
@@ -219,7 +213,11 @@ function tradeSellItem(tid, g, text) {
   const up = Math.min(tradeTop(tid, g), h.ask + Math.max(1, Math.round(h.ask * TRADERS[tid].cut))),
     opts = [
       [`Deal — ${cellsN(h.ask)}`, "", () => tradeSold(tid, g)],
-      s.pat > 0 && up > h.ask && tradeOpt(`(Haggle) ${up}.`, () => tradeAskUp(tid, g, up)),
+      tradePat(tid) > 0 &&
+        up > h.ask && [
+          ...tradeOpt(`(Haggle) ${up}.`, () => tradeAskUp(tid, g, up)),
+          () => readOpt(tradeMind(tid), 2 * GOODS[g].cr - tradeCeil(tid, g), 2 * GOODS[g].cr - up, 2 * GOODS[g].cr, "sell" + g),
+        ],
       tradeOpt("Keep it.", () => tradeSellList(tid)),
     ].filter(Boolean);
   return tradeChat(
@@ -230,15 +228,14 @@ function tradeSellItem(tid, g, text) {
     g,
   );
 }
-// you ask more for your thing: they come up to it, or stay, and tire
+// you ask more for your thing: up to their ceiling they come up to it; over it they stay, and tire
 function tradeAskUp(tid, g, o) {
-  const s = tradeSt(tid);
-  if (Math.random() < tradeOdds(tid)) {
+  if (o <= tradeCeil(tid, g)) {
     TRADE.h.ask = o;
     return tradeSellItem(tid, g, tradeLine(tid, "win", { o }));
   }
-  s.pat--;
-  return tradeSellItem(tid, g, tradeLine(tid, s.pat > 0 ? "firm" : "tired", { o: TRADE.h.ask, p: TRADE.h.ask }));
+  tradeTire(tid, 1);
+  return tradeSellItem(tid, g, tradeLine(tid, tradePat(tid) > 0 ? "firm" : "tired", { o: TRADE.h.ask, p: TRADE.h.ask }));
 }
 // you hand it over and the cells are yours
 function tradeSold(tid, g) {
@@ -269,6 +266,7 @@ function tradeTalk(chatId, tid, extra) {
     return {
       ...c,
       text,
+      keeper: tid, // (18we adds blackmail when you hold proof of their secret)
       opts: [
         T.sells && ["Show me what you sell.", "", () => tradeOpen(tid)],
         T.buys && !T.sells && ["I've got something to sell.", "", () => tradeSellList(tid)],
@@ -313,13 +311,14 @@ function tradeCard(dt) {
   const tid = c.trade,
     T = TRADERS[tid],
     s = tradeSt(tid),
+    pat = Math.ceil(tradePat(tid) / (100 / T.patience) - 0.001),
     g = (c.goods && c.goods[TALK.sel]) ?? c.focus,
     G = g && GOODS[g],
     h = TRADE.h && TRADE.h.g === g ? TRADE.h : null,
     ask = h ? h.ask : G ? (c.goods.includes(g) && TRADE.h && TRADE.h.sell ? tradeBid(tid, g) : tradeAsk(tid, g)) : 0,
     first = h && h.first !== h.ask ? `<s>${h.first}</s> ` : "",
     left = G && !G.service && s.stock[g] !== undefined ? ` · ${s.stock[g]} on the shelf` : "",
-    pips = "●".repeat(Math.max(0, s.pat)) + "○".repeat(Math.max(0, T.patience - s.pat));
+    pips = "●".repeat(Math.max(0, pat)) + "○".repeat(Math.max(0, T.patience - pat));
   put("trHead", `${T.who} · ${T.shop}`);
   put("trName", G ? G.n : "");
   put("trWhat", G ? G.d : "");
@@ -339,9 +338,9 @@ function tradeCard(dt) {
 }
 on("ui", d => tradeCard(d && d.dt));
 on("talkend", () => (($("trade").style.display = "none"), (TRADE.h = null)));
-// back in the room: every keeper's patience is whole again, and flaws can be pointed out again
+// back in the room: flaws can be pointed out again (patience fills by itself, slowly: 18wd)
 on("reset", () => {
-  for (const tid in TRADE.st) Object.assign(TRADE.st[tid], { pat: TRADERS[tid] ? TRADERS[tid].patience : 3, flaw: [] });
+  for (const tid in TRADE.st) TRADE.st[tid].flaw = [];
 });
 on("newgame", () => Object.assign(TRADE, { st: {}, debt: null, h: null }));
 saveable(

@@ -1,0 +1,24 @@
+# the keeper's message on the console, then the hatch: the gun for nothing
+level shop-pawn
+quest gun 1
+stat nrv 3
+at 3.5 2.1
+look 3.5 1.15 0.5
+wait 0.6
+do Read the open message
+wait 1
+still read
+at 4.45 3.45
+look pawnIn.pk
+wait 1
+talk pawnIn.pk
+pick (Ask)
+pick (Blackmail)
+wait 1
+pick (Hold)
+pick Good
+wait 24
+look pawngive.pgf
+do Take the sidearm
+wait 3
+still give

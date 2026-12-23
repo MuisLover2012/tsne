@@ -30,10 +30,11 @@ function introQuest(on) {
         where: () => (INTRO.step >= 3 && INTRO.step < 5 ? introSpot("goal") : null),
       },
       {
-        t: Q.steps[3],
+        t: () => (INTRO.come ? Q.steps[3] : INTRO_DATA.meet.step),
         at: INTRO_DATA.meet.level,
         done: () => !!questOf(GUN).at,
-        where: () => (INTRO.step === 5 && !questOf(GUN).at && LEVEL.meet ? personSpot(LEVEL.meet.who) : null),
+        where: () =>
+          INTRO.step === 5 && !questOf(GUN).at && LEVEL.meet ? (INTRO.come ? personSpot(LEVEL.meet.who) : waitSpot()) : null,
       },
       {
         t: Q.steps[4],
@@ -46,6 +47,11 @@ function introQuest(on) {
     ],
   });
 }
+// where to wait for him: a free stool at the counter
+const waitSpot = () => {
+  const s = (LEVEL.seats || [])[0];
+  return s ? { x: s.x, y: s.y } : meetAt(MEET.stools[0], MEET.stool);
+};
 // the black cover over the picture (0 clear, 1 black)
 function introFade(v) {
   INTRO.fade = v;
@@ -64,7 +70,8 @@ function introStart(build) {
   INTRO.met = false;
   INTRO.ride = null;
   INTRO.opened = false;
-  INTRO.said = 0;
+  meetForget();
+  INTRO.calls = 0;
   INTRO.hint = false;
   introGo("berth-row");
   emit("story", { at: "start" }); // nothing on you but your clothes from here on (the story's kit, 18za)
@@ -86,6 +93,10 @@ function introStart(build) {
   introPlace(...introSpot("mirror").stand);
   looksOpen("build", () => ((INTRO.lock = "knock"), introPreStart()));
 }
+// nothing of the man yet: not come, nothing asked, nothing answered
+function meetForget() {
+  Object.assign(INTRO, { come: null, spot: null, arrived: false, asked: [], said: {}, talked: null, due: null, slow: false });
+}
 // stand you at x, y facing a, your eye there too, looking level
 const introPlace = (x, y, a) => Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0 });
 // go to a level keeping everything of yours (the cutscene engine's trick), and place you where its spawn says
@@ -105,16 +116,49 @@ function personSpot(id) {
   const p = personById(id);
   return p ? { x: p.x, y: p.y } : null;
 }
-// ---- meeting the man at the bar: he is expected. Come close or press E: he says why you, what the job is and his one condition
-// (a sidearm), which starts the quest; come back with the gun (any way) and he has a word on what you did meanwhile and on how
-// you got it, then he walks you to the docks. The words and the tree are INTRO_DATA.meet (content/intro.js) ----
-// one answer of his talk: its words (a check names its stat in front), and where it leads (`go` starts the quest and ends the talk)
+// ---- meeting the man at the bar: he is expected, and comes when the bar says (18uc). His talk: how he opens it (by how he came), the
+// job, topics in any order with his own questions among them, "Are you armed?" (a lie with Nerve, the sidearm quest without), and when
+// you come back with a gun a word on what you did meanwhile and on how you got it; then he walks you to the docks. The words and the
+// tree are INTRO_DATA.meet (content/intro.js) ----
+// one answer of his talk: its words (a check names its stat in front, greyed if you lack it), and where it leads
 function meetOpt([words, to, need]) {
-  const next = () => (need && rankOf(need[0]) < need[1] ? need[2] : to);
-  return [
-    need ? `(${STAT_BY[need[0]].n}) ${words}` : words,
-    () => ((INTRO.asked = (INTRO.asked || []).concat(to)), next() === "go" ? (questSet(GUN, 1), null) : next()),
-  ];
+  const lack = need && rankOf(need[0]) < need[1];
+  const o = [need ? `(${STAT_BY[need[0]].n}) ${words}` : words, () => meetTake(lack ? need[2] : to, to)];
+  o.dim = lack;
+  return o;
+}
+// what an answer does: `to` is where it was meant to go (a topic you asked, even if the check failed), `next` where it goes
+function meetTake(next, to = next) {
+  const T = INTRO_DATA.meet,
+    topic = T.hub.some(h => h[1] === to) && to !== "arm";
+  if (topic && !INTRO.asked.includes(to)) INTRO.asked.push(to);
+  if (topic && INTRO.asked.length % 2 === 0) INTRO.due = Object.keys(T.asks).find(k => !(k in INTRO.said)) || null;
+  if (next === "go") return (questSet(GUN, 1), null);
+  if (next === "lie") return (questSet(GUN, 0, "lie"), "lie");
+  if (next === "met") return (introMet(), null);
+  if (next === "half") meetHalf();
+  return next;
+}
+// half now, as far as he goes: fifty, taken off the counter
+function meetHalf() {
+  if (INTRO.said.half) return;
+  INTRO.said.half = 1;
+  const [x, y] = (INTRO.spot || MEET.old).pkg || [MEET.old.x, MEET.old.y],
+    take = () => questCells(50, "Half now");
+  // (in reach, your hand goes for them; else no step is made up to him: your view stays on his face)
+  if (Math.hypot(x - P.x, y - P.y) > HANDOVER.reach) return take();
+  handTake(["cells"], () => [x, y, 0.5, 0], take);
+}
+// his question, asked in the same breath as a reply: your answer is kept in INTRO.said
+function meetAsk(id, say) {
+  return {
+    text: say + " " + INTRO_DATA.meet.asks[id].ask,
+    part: "ask",
+    opts: INTRO_DATA.meet.asks[id].opts.map(([words, value, reply]) => [
+      words,
+      () => ((INTRO.said[id] = value), (INTRO.due = null), (INTRO.reply = reply), "ack"),
+    ]),
+  };
 }
 // what he has heard of your side jobs: the first remark that fits, else his plain "Well?"
 function meetRemark() {
@@ -122,22 +166,28 @@ function meetRemark() {
     r = T.remarks.find(([q, out]) => questOf(q).out === out);
   return r ? r[2] : T.well;
 }
-// the talk of the man at the bar. part: what he does while he says it, one of the parts of his scene `barbusy` (else the one named as
-// the node)
-function introMeetTalk(p, node) {
+// the talk of the man at the bar. part: what he does while he says it, one of the parts of his scene (else the one named as the node)
+function introMeetTalk(p, node = "hello") {
   const M = LEVEL.meet,
     T = INTRO_DATA.meet,
     out = questOf(GUN).out;
   if (INTRO.met && M.after) return { text: M.after, opts: [["Leave.", () => null]] };
-  if (out)
+  if (out && out !== "lie")
     return node === "gun"
       ? { text: T.back[out], opts: [[T.follow, () => (introMet(), null)]], part: out === "stolen" ? "backStolen" : "back" }
       : { text: meetRemark(), opts: [[T.show, () => (handShow(), "gun")]], part: "well" };
-  if (questOf(GUN).at) return { text: T.wait, opts: [[T.leave, () => null]], part: "wait" };
-  const N = T.nodes[node] || T.nodes[T.start];
-  if (N === T.nodes[T.start]) INTRO.asked = [];
-  const opts = N.hub ? T.hub.filter((o, i) => i === T.hub.length - 1 || !(INTRO.asked || []).includes(o[1])) : N.opts;
-  return { text: N.say, opts: opts.map(meetOpt) };
+  if (out === "lie") node = "lie";
+  else if (questOf(GUN).at) return { text: T.wait, opts: [[T.leave, () => null]], part: "wait" };
+  const opener = T.open[INTRO.come === "gun" ? "gun" : INTRO.come === "wait" || !INTRO.come ? "wait" : "found"];
+  if (node === "hello" && INTRO.talked) node = "more"; // you have heard the job: on from there
+  const N = T.nodes[node] || opener,
+    hub = N.hub || (N === T.nodes.price && INTRO.said.half);
+  if (node === "job") INTRO.talked = 1;
+  let say = node === "ack" ? INTRO.reply : (INTRO.come === "gun" && N.sayGun) || N.say;
+  const part = N.part || node;
+  if (hub && INTRO.due && node !== "ack") return meetAsk(INTRO.due, say);
+  const opts = hub ? T.hub.filter(o => o[1] === "arm" || !INTRO.asked.includes(o[1])) : N.again ? T.nodes[N.again].opts : N.opts;
+  return { text: say, part, opts: opts.map(meetOpt) };
 }
 // the end of the talk: the man tucks the package under his cloak (18uc) and then sets off with you (or, with no docks, a card shows)
 function introMet() {
@@ -154,16 +204,6 @@ function introAfterMeet() {
   INTRO.t = 0;
   setPrompt(null);
 }
-// the nearness trigger: within `near` cells of him, the first time
-on("tick", () => {
-  const M = LEVEL.meet;
-  if (!INTRO.on || !M || INTRO.met || INTRO.step !== 5 || INTRO.lock || TALK.p || CUT.on) return;
-  const q = questOf(GUN);
-  if (q.at && !q.out) return; // looking for a sidearm: he speaks when you speak to him
-  const p = personById(M.who);
-  if (TALK.left && TALK.left.who === p) return; // you walked off on him: it is for you to speak now
-  if (p && (!p.hidden || meetActing()) && Math.hypot(p.x - P.x, p.y - P.y) < M.near) meetTalk(p);
-});
 // the intro's people in a level just made (or loaded): the man at the bar and Hob get their talks, Hob is at your door only
 // until you have answered it, and your door stays shut until you are dressed
 function introCast() {
@@ -172,7 +212,7 @@ function introCast() {
   if (st) {
     Object.assign(st, { talk: introMeetTalk, story: true }); // the man at the bar
     if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
-    st.hidden = meetActing(); // he waits at the counter (while the scene of 18uc plays him, his body is that scene's)
+    st.hidden = !INTRO.come || meetActing(); // not come yet, or his body is the scene's (18uc)
   }
   const hob = personById("hob");
   if (hob) {
@@ -478,9 +518,9 @@ on("prompt", A => {
 });
 // Hob's voice through the door: the next line of his calls, a mumble from his side of the door with its caption (INTRO.said counts them)
 function introCall(knock) {
-  INTRO.said |= 0;
+  INTRO.calls |= 0;
   const C = INTRO_DATA.wake.calls,
-    t = C[INTRO.said++ % C.length],
+    t = C[INTRO.calls++ % C.length],
     hob = personById("hob");
   if (knock) sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
   say("Hob", t, { voice: hob.voice, at: [hob.x, hob.y] });
@@ -557,13 +597,29 @@ saveable(
     dressed: INTRO.dressed,
     outfit: INTRO.outfit || null,
     met: INTRO.met,
-    busy: !!INTRO.busy, // the runner has been turned away (18uc)
+    come: INTRO.come,
+    spot: INTRO.spot,
+    arrived: !!INTRO.arrived,
+    asked: INTRO.asked,
+    said: INTRO.said,
+    talked: INTRO.talked,
+    slow: !!INTRO.slow,
   }),
   d => {
     INTRO.on = !!d.on;
     INTRO.met = !!d.met;
-    INTRO.busy = !!d.busy;
     INTRO.step = d.step || 0;
+    meetForget();
+    const old = d.come === undefined && INTRO.step >= 5; // a save from before he came and went: he stands where he stood
+    Object.assign(INTRO, {
+      come: old ? "out" : d.come || null,
+      spot: old ? meetCounter(Math.atan2(MEET.old.y - 5.5, MEET.old.x - 8), false) : d.spot || null,
+      arrived: old || !!d.arrived,
+      asked: d.asked || [],
+      said: d.said || {},
+      talked: d.talked || (old && questOf(GUN).at ? 1 : null),
+      slow: !!d.slow,
+    });
     INTRO.dressed = !!d.dressed;
     INTRO.outfit = d.outfit || null;
     introHalt();
@@ -614,11 +670,52 @@ function introDocksStart() {
   if (INTRO.guide) INTRO.guide.pending = [D.go, TIME + 0.7];
   return true;
 }
-// E on him while he walks, or once the card has shown: one line
-const introDocksTalk = () => ({
-  text: INTRO.docks === 2 ? INTRO_DATA.docks.end.after : INTRO_DATA.docks.talk,
-  opts: [["Leave.", () => null]],
-});
+// E on him while he walks: he stops and you choose what to ask; a question of his own waits the same way. Once the card has shown, a line
+function introDocksTalk(p, node) {
+  const D = INTRO_DATA.docks,
+    G = INTRO.guide;
+  if (INTRO.docks === 2) return { text: D.end.after, opts: [["Leave.", () => null]] };
+  if (G && G.ask === "which")
+    return {
+      text: D.end.line,
+      opts: D.end.opts.map(w => [w, () => ((G.ask = null), (G.endT = TIME + D.end.pause), null)]),
+    };
+  if (G && G.ask) {
+    const A = D.asks[G.ask];
+    return node === "reply"
+      ? { text: INTRO.reply, opts: [[D.talk.on, () => ((G.ask = null), null)]] }
+      : { text: A.say, opts: A.opts.map(([w, reply]) => [w, () => ((INTRO.reply = reply), "reply")]) };
+  }
+  if (node === "reply") return { text: INTRO.reply, opts: [[D.talk.on, () => null]] };
+  return {
+    text: D.talk.say,
+    opts: D.talk.opts.map(([w, reply, does]) => [
+      w,
+      () => {
+        if (does === "slow") INTRO.slow = true;
+        INTRO.reply = reply;
+        return reply ? "reply" : null;
+      },
+    ]),
+  };
+}
+// what he says at a place on the way: "?name" asks you something and stops him, "@recall" is something from what you told him
+function introSay(line) {
+  const D = INTRO_DATA.docks,
+    p = INTRO.man;
+  if (line[0] === "?") return void (INTRO.guide.ask = line.slice(1));
+  if (line === "@recall") {
+    const id = Object.keys(D.recall).find(k => D.recall[k][INTRO.said[k]]);
+    line = questOf(GUN).out === "lie" ? D.lieLine : id ? D.recall[id][INTRO.said[id]] : D.recallNone;
+  }
+  bark(p, line, 1);
+}
+// he has something to hear from you: he stands and faces you, says it once you are by him, and again (E) if you walk off
+function introAsking(p, G, d, dt) {
+  brake(p, dt);
+  turnTo(p, Math.atan2(P.y - p.y, P.x - p.x), 3, dt);
+  if (G.asked !== G.ask && d < INTRO_DATA.docks.end.near && !TALK.p) ((G.asked = G.ask), startTalk(p, "hello"));
+}
 // the man in a level just made (or loaded): with you in the place he has come to, at the dock for good once the card has shown,
 // gone from everywhere else; the life scenes his coming changes; a gate he has already been through stands open
 function introDocksCast() {
@@ -645,7 +742,13 @@ function introDocksCast() {
     );
   Object.assign(p, { state: "lead", act: "walk", talk: introDocksTalk, hidden: false });
   INTRO.man = p;
-  INTRO.guide = { ...G, said: {}, waitT: D.waitEvery, there: INTRO.docks === 2 };
+  INTRO.guide = {
+    ...G,
+    via: INTRO.docks === 1 && LEVEL.meet ? meetWayOut(p) : null,
+    said: {},
+    waitT: D.waitEvery,
+    there: INTRO.docks === 2,
+  };
 }
 on("reset", introDocksCast);
 // each frame of the walk: he goes on while you keep up (or are ahead of him), waits and calls when you fall behind, says his
@@ -664,6 +767,7 @@ function introDocksTick(dt) {
     gate.hold = Math.min(1, gate.hold + dt * 1.2);
   if (!G.there && left < 0.3) G.there = true;
   if (TALK.p) return void brake(p, dt);
+  if (G.ask) return void introAsking(p, G, d, dt);
   if (G.there && G.leave) {
     // out through the door ahead of you: he waits on the other side
     PEOPLE.splice(PEOPLE.indexOf(p), 1);
@@ -676,7 +780,8 @@ function introDocksTick(dt) {
     const end = INTRO.docks === 1 && G.i === D.route.length - 1;
     turnTo(p, end || INTRO.docks === 2 || d > D.far ? G.to[2] || 0 : Math.atan2(P.y - p.y, P.x - p.x), 3, dt);
     if (!end || d > D.end.near) return;
-    if (!G.endT) (say(D.end.line), (G.endT = TIME + D.end.pause));
+    if (!G.endT)
+      G.ask = "which"; // (his last question: the card waits for your answer)
     else if (TIME >= G.endT) {
       INTRO.docks = 2;
       const next = { held: false }; // what comes after the intro (js/18z-ambush.js) may take over from the card
@@ -691,9 +796,12 @@ function introDocksTick(dt) {
     return;
   }
   if (d < D.far || Math.hypot(G.to[0] - P.x, G.to[1] - P.y) < left) {
-    steer(p, G.to[0], G.to[1], D.pace, dt);
+    const via = G.via || [];
+    if (via.length && Math.hypot(p.x - via[0][0], p.y - via[0][1]) < 0.3) via.shift();
+    const [tx, ty] = via[0] || G.to; // (G.to has a facing as well)
+    steer(p, tx, ty, INTRO.slow ? D.slowPace : D.pace, dt);
     for (const [i, [x, y, r, line]] of G.says.entries())
-      if (!G.said[i] && Math.hypot(p.x - x, p.y - y) < r) ((G.said[i] = 1), say(line));
+      if (!G.said[i] && Math.hypot(p.x - x, p.y - y) < r) ((G.said[i] = 1), introSay(line));
     return;
   }
   brake(p, dt);

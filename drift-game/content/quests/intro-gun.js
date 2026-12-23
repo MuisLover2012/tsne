@@ -22,13 +22,18 @@
       return LEVEL.id === "shop-pawn" ? lifeSpot("pawnIn", "pk") || lifeSpot(DEAL.id, "pk") : null;
     };
   addDeal("pawnbuy", {
-    from: ["pawnIn", "pawnSold"],
+    from: ["pawnIn", "pawnSold", "pawnRack"],
     gates: { "give-ca-cb": pay("buy"), grab: done("buy") },
     asks: { grab: [{ t: "Take the sidearm", at: "pgf", hands: "takegun", with: ["oldgun"] }] },
   });
   addDeal("pawnhag", {
-    from: ["pawnIn", "pawnSold"],
+    from: ["pawnIn", "pawnSold", "pawnRack"],
     gates: { "give-ca-cb": pay("haggle"), grab: done("haggle") },
+    asks: { grab: [{ t: "Take the sidearm", at: "pgf", hands: "takegun", with: ["oldgun"] }] },
+  });
+  addDeal("pawngive", {
+    from: ["pawnIn", "pawnSold", "pawnRack"],
+    gates: { grab: done("blackmail") },
     asks: { grab: [{ t: "Take the sidearm", at: "pgf", hands: "takegun", with: ["oldgun"] }] },
   });
   addDeal("fencedeal", {
@@ -39,21 +44,37 @@
   addQuest({
     id: "gun",
     n: "A sidearm for the drive",
-    d: "The man at the Dry Cell has a run for you: a ship, a crate, three lanes. He won't take an unarmed runner. The pawn counter by the bar has an old sidearm on a hook, and the Well has other sellers.",
+    d: "The man at the Dry Cell has a run for you: a ship, a crate, three lanes. He won't take an unarmed runner. The pawn keeper by the bar keeps an old sidearm in their back room, and the Well has other sellers.",
     steps: [["Get a sidearm (the pawn counter in the Well)", mark, "well"]],
     outs: {
       buy: "You bought the pawn counter's old sidearm for ten cells.",
       haggle: "You talked the pawn keeper down to eight cells for the old sidearm.",
       stolen: "You bought a warden's sidearm off the books for four cells. It was never his to sell.",
+      backroom: "You took the old sidearm off the pawn keeper's rack while their back was turned.",
+      beat: "You beat the pawn keeper with your hands and took the old sidearm. Their shop is shut.",
+      blackmail: "The pawn keeper handed you the old sidearm for nothing, and did not look at you.",
+      lie: "You told him you were armed. You are not.",
     },
   });
+  addChat("well-watch", { text: "Walk on. We are only looking.", opts: [["Right.", null]] });
   // the pawn keeper: the price is ten; with some Nerve it is eight
   addChat("well-pawn", () => {
     const out = Q().out,
       nerve = rankOf("nrv") >= 1;
+    if (!pawnHome()) return { text: "In a moment.", opts: [["Right.", null]] };
+    if (PAWN.won) return { text: "{hurt} You have what you came for. Go.", opts: [["Going.", null]] };
+    if (out === "backroom" && PAWN.shouted)
+      return {
+        text: "{wary} You. Something of mine walked out of here. Know anything?",
+        opts: [
+          ["No.", "Then count your own strings. Out of my light."],
+          ["It's walking with me.", "...Then let it walk. Till somebody asks who sold it."],
+        ],
+      };
+    if (out === "blackmail") return { text: "{angry} You have it. We are done.", opts: [["For now.", null]] };
     if (out === "buy" || out === "haggle")
       return {
-        text: "Mind the kick. It's older than the hull it hangs in. ...Than it hung in.",
+        text: "Mind the kick. It's older than the hull it hung in.",
         part: "sold",
         opts: [["I will.", null]],
       };
@@ -63,19 +84,24 @@
         part: "pre",
         opts: [
           [
-            "What's on the hook?",
-            "A sidearm. Ten cells. I sell it to someone with a reason. Have you a reason? No. It keeps hanging.",
+            "What's in the back?",
+            "A sidearm. Ten cells. I sell it to someone with a reason. Have you a reason? No. It stays in the back.",
           ],
+          ["Let me see what you've got.", "", () => tradeOpen("pawn")],
           ["Nothing.", null],
         ],
       };
     return {
-      text: "Pawn. ...The sidearm? Older than the hull it hangs in. Fires, mostly. Ten cells.",
+      text: PAWN.lost
+        ? "You. Hands on your own side of the ledge. ...The sidearm is still ten."
+        : "Pawn. ...The sidearm? It's in the back. Older than this hull. Fires, mostly. Ten cells.",
       opts: [
         ["Ten cells. Here.", null, pick("buy", "pawnbuy")],
         nerve
           ? ["(Nerve) The grip's cracked. Eight.", null, pick("haggle", "pawnhag")]
-          : ["(Nerve) The grip's cracked. Eight.", "Ten. You haggle like a lost kid. Ten, or the hook."],
+          : ["(Nerve) The grip's cracked. Eight.", "Ten. You haggle like a lost kid. Ten, or it stays back there."],
+        ...PAWN_MORE.map(f => f()).filter(Boolean),
+        ["Let me see what you've got.", "", () => tradeOpen("pawn")],
         ["Not now.", null],
       ],
     };
@@ -101,4 +127,23 @@
       ],
     };
   });
+  // the keeper's secret (content/minds.js): the message on their console is the proof, and with a hold over them the gun is free. Pushed
+  // too far they come at you with their hands
+  on("read", r => r && r.proof && gainEvidence(r.proof, 2, "The keeper is meeting someone. The partner doesn't know."));
+  swayChat("well-pawn", {
+    id: "pawnGun",
+    want: "give me the sidearm",
+    ways: ["blackmail"],
+    when: p => open() && (!!secretFor(p) || !!swayHold(p)),
+    ask: "{wary} ...Give? I sell. What's this about?",
+    lines: { ok: { hold: "{cross} ...Keep your voice down. Wait here." } },
+    give: () => (PAWN.give = true), // (they fetch it once the talk is over and they stand at the hatch)
+  });
+  on("tick", () => {
+    if (PAWN.give && !open()) PAWN.give = false;
+    if (PAWN.give && !TALK.p && pawnGive()) PAWN.give = false;
+  });
+  let snapped = false;
+  on("mind:snap", d => (snapped = LEVEL.id === "shop-pawn" && d.to === "fight"));
+  on("tick", () => snapped && !TALK.p && ((snapped = false), pawnFight()));
 })();

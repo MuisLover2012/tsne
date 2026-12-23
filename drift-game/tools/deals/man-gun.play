@@ -1,0 +1,12 @@
+# he stands in the back room's door, then takes you to the table by the window
+level dry-cell
+run delete QS.gun; INTRO.on = true; meetForget(); INTRO.step = 5; introQuest(true); introCast();
+at 10 8.2
+look 12.7 7.4 0.7
+wait 0.5
+run emit("barman", { how: "gun" })
+wait 2
+still door
+look manin.man
+wait 16
+still table

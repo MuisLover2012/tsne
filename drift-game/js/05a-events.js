@@ -60,6 +60,10 @@
 //   berth     { st }             your ship in her berth (17q): cold, warm, ready, loose, free, out, and "door" as it starts to move
 //   berthout  {}                 you have flown her out of it
 //   lane      { st }             the long burn (17n): "burn" lit, "lamps" the last lit buoys are behind you, "done"
+//   rob       { who, cr }        you emptied a vendor's till (13j robTill)
+//   hudbits   [bits]             the line under the stealth meter is being written: push your own words (13n alertHud)
+//   crime     { kind, sev, x, y, victim }  something you did that the law cares about (any system; 18wf listens)
+//   report / wanted  { who, f, heat, kind } / { f, lv, was }  a witness reported you; your wanted level with a faction changed (18wf)
 //   story     { at, part }       the story reached a point that changes what you own (18za-kit): "start" you wake with
 //                                nothing, "aboard" your sidearm goes into the footlocker, "gun" you take it out, "later" a test
 //                                start past the boarded ship

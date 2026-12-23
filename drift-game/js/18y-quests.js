@@ -30,6 +30,7 @@ function questLog() {
     QUEST_LOG.push({
       id,
       side: true,
+      once: def.once,
       main: !!def.main, // (what the whole story goes on with)
       n: def.n,
       d: q.out ? def.d + " " + def.outs[q.out] : def.d,

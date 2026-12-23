@@ -619,6 +619,7 @@ function actorAt(sc, id, t) {
     }
   stageResolve(sc, id, s, t);
   if (s.pl) Object.assign(s, thingPose(sc, a, s, t)); // a thing in someone's hands, or set down by them (18t)
+  if (a.hidden) s.vis = false; // taken out of the scene (18wf lifts someone who snaps into a person of the level)
   return s;
 }
 
@@ -853,6 +854,9 @@ const cutProp = (x, y) =>
 // stopped in the middle of a walk (18v): the feet draw together, a step each (s.halt: 0..1 of the way there)
 const haltName = (s, kind) =>
   s.halt < 1 ? `gs:${kind}:${Math.round(walkFrame(s.ph) * GAIT_FRAMES)}:${s.halt < 0.5 ? 0 : 1}` : "idle";
+const cutCounter = (x, y) =>
+  PROPS.some(p => /^bar(Round|Stool)/.test(p.m) && Math.abs(x - p.x) < p.hx + 0.12 && Math.abs(y - p.y) < p.hy + 0.12);
+
 // ---- drawing the cast ----
 // the model for a person this frame
 function actorModel(a, s) {
@@ -1170,6 +1174,8 @@ function cutCheck(name, touches, sc0) {
             const x = p.x + ((q.x - p.x) * d) / (L || 1),
               y = p.y + ((q.y - p.y) * d) / (L || 1);
             if (i === 1 && d < 0.35 && cutProp(p.x, p.y)) continue; // getting up out of a seat
+            if ((i === 1 && d < 0.7 && cutCounter(p.x, p.y)) || (i === c.pts.length - 1 && L - d < 0.7 && cutCounter(q.x, q.y)))
+              continue; // stepping up to a round counter or a stool of it, or away (their square footprints reach past them)
             if (cutWall(x, y) || cutProp(x, y)) {
               warn(c.ln, `${id} walks through a ${cutWall(x, y) ? "wall" : "prop"} near ${x.toFixed(1)} ${y.toFixed(1)}`);
               break;

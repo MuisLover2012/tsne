@@ -64,6 +64,8 @@
       Array.from({ length: 8 }, (_, x) => (y >= 1 && y <= 2 && x >= 2 && x <= 5 ? DAIS : 0)),
     ),
     step: "S",
+    // the safe: Ysa's keycard opens it, else the best hands on the station (js/18wg-hands.js)
+    chests: [{ x: 6.3, y: 1.75, n: "Safe", items: { cells: 45, pick3: 1 }, lock: { tier: 4, key: "ysaCard" } }],
     reads: [
       {
         x: 4.85,

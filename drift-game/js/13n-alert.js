@@ -220,6 +220,7 @@ function alertHud() {
         "</b>",
     );
   }
+  emit("hudbits", bits); // systems add their own words (18wf: how wanted you are)
   bits.push(clockText());
   return "<small>" + bits.join(" · ") + "</small>";
 }

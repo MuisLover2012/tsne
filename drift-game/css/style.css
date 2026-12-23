@@ -1140,6 +1140,11 @@ body.cut #compass { display: none !important; }
 /* talking (13k-talk): nothing of the picture is taken: what they say stands low in the middle like any caption (#cap), your
    answers hang under it, the one picked out lit. The answers keep room for three, so the caption mostly stays where it is */
 #dlg { display: none; left: 0; right: 0; bottom: max(4%, 20px); flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+/* a talk that must not stand over the face of who says it (the man in the cloak, 18uc): at the left, narrow */
+body.talkside #dlg { align-items: flex-start; padding-left: max(3%, 12px); }
+body.talkside :is(#dlgSaid, #dlgOpts) { max-width: calc(34 * var(--vw)); min-width: 0; }
+body.talkside #dlgOpts { max-height: 22em; }
+body.talkside #dlgOpts.many { columns: 1; }
 #dlgSaid {
   max-width: min(calc(620px * var(--tS)), calc(84 * var(--vw))); box-sizing: border-box; text-align: center;
   font: 300 calc(16px * var(--tS))/1.4 var(--uSans); color: var(--uInk);
@@ -1156,6 +1161,7 @@ body.cut #compass { display: none !important; }
 #dlgOpts li b { position: absolute; left: 1.3em; top: 0.45em; font: 400 0.8em/1.6 var(--uMono); color: rgb(var(--ink) / 0.4); }
 #dlgOpts li.on, #dlgOpts li:hover { color: rgb(var(--hot)); box-shadow: inset 2px 0 0 var(--uOn); }
 #dlgOpts li.on b { color: var(--uOn); }
+#dlgOpts li.dim { opacity: 0.45; } /* a check you would fail */
 #dlgOpts.off { opacity: 0.35; } /* you look away: E is for something else */
 #dlgKeys { font: 400 11px var(--uMono); letter-spacing: 0.06em; color: var(--uDim); white-space: nowrap; }
 /* the ledger card of a trade (18wc-trade): at the right while you buy, sell or haggle: the thing picked out turning, what it does, the
@@ -1440,3 +1446,22 @@ body.qcard #toast { max-width: calc(32 * var(--vw) / var(--tS)); }
   #qcard.out .qLine { animation: none !important; }
 }
 @keyframes qFade { from { opacity: 0; } }
+/* reading people (18wd): their tells under their name, and a bar beside each answer that pushes them: their resist as a band, your lever as a tick */
+#dlgRead { display: block; font: italic 400 0.78em/1.3 var(--uMono); color: rgb(var(--ink) / 0.5); margin: -1px 0 4px; }
+#dlgRead:empty { display: none; }
+.rdBar { position: relative; display: inline-block; vertical-align: middle; width: 4.2em; height: 0.42em; margin-left: 0.7em; background: rgb(var(--ink) / 0.12); border-radius: 1px; }
+.rdBar > i { position: absolute; top: 0; bottom: 0; background: rgb(var(--ink) / 0.35); }
+.rdBar > i.rdAt { width: 2px; top: -0.18em; bottom: -0.18em; margin-left: -1px; background: rgb(var(--ink) / 0.9); }
+.rdBar.sure > i:first-child { background: rgb(110 200 140 / 0.6); }
+.rdBar.maybe > i:first-child { background: rgb(230 170 70 / 0.65); }
+.rdBar.short > i:first-child { background: rgb(220 90 80 / 0.6); }
+.thought { font-style: italic; opacity: 0.85; }
+/* hands (js/18wg-hands.js): the lock face and the panel grid in a small box beside the crosshair, the attention meter over a back */
+.handsBox { display: none; z-index: 30; text-shadow: none; }
+#handsUi { left: 50%; top: 50%; transform: translate(-50%, -42%); width: 250px; padding: 12px 15px 10px; background: var(--uBg); border: 1px solid var(--uLine); border-radius: 10px; backdrop-filter: blur(6px); }
+#handsUi .hT { display: block; font: 500 13px var(--uSans); color: var(--uInk); margin-bottom: 4px; }
+#handsUi canvas { display: block; width: 220px; height: 220px; }
+#handsUi .hF { display: block; font: 400 10px/1.5 var(--uMono); color: var(--uDim); margin-top: 4px; }
+#handsMeter { left: 50%; top: 38%; transform: translateX(-50%); width: 64px; height: 5px; background: rgb(var(--ink) / 0.14); border-radius: 1px; }
+#handsMeter .hm { display: block; height: 100%; background: rgb(230 170 70 / 0.75); }
+#handsMeter .hm.hot { background: rgb(220 90 80 / 0.85); }

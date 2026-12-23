@@ -147,6 +147,7 @@ Each layer only uses the ones below it.
     patcher, pawn counter, job boards, four stalls), and a cargo corridor leads off the deck to the docks gate (shut, a warden);
     per-cell ceilings (`ceils`) cost nothing where a cell keeps the level's height, so the lift car has its low ceiling.
   - [x] Round 4 (Q): the man is late, you wait; three side jobs with several endings each (`js/18y-quests.js`, `content/quests/intro-side.js`)
+  - [x] The pawn keeper's back room: buy, haggle, sneak it off the rack or fight for it with bare hands (`js/18we-brawl.js`)
   - [x] A sidearm for the drive: the man waits at the bar and will not take you unarmed; one quest, three ways (buy, haggle with Nerve, a stolen warden's gun), `content/quests/intro-gun.js`; replaces the late-man wait
   - [ ] The story played, not shown (sem: "keep the player in the driver's seat"). Rule: you never lose the controls; story happens round you.
     - [x] From the dock to the fight: he follows you to berth four and aboard, you wake her, let go, fly her out and light the long burn (`18zc`, `17p`, `17q`, `17n`, `09b`)
@@ -160,7 +161,7 @@ Each layer only uses the ones below it.
     - [ ] The fight as a bullet hell, hard by how you move and not by numbers (thread "Build space flight and combat")
     - [x] The crossing over their open deck: in their suit among their crew, then through a battle (`18ze`, `17y`, `17z`, `13y`)
     - [x] Two walls across their open deck, four ways through each, and what you did there kept (`18zea-walls`, `content/walls.js`)
-    - [ ] The sidearm and the side jobs acted out in the world
+    - [x] The sidearm and the side jobs acted out in the world; the bar rebuilt as sem's route: an empty bar, High card in the back room (it can end with a gun on you), the man comes to you, lie or fetch a gun seven ways
     - [x] The boarding seen from your own bridge, her inside the same ship as her outside, two walls over their deck, their ship in three goals, and every ending adrift
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
   - [x] Round 8: trade in the shops: buy, sell and haggle with each keeper (fair offer, lowball, a flaw with Nerve; patience and mood), a ledger card, loans the debt collector knows (`18wc-trade`, `content/trade.js`)
