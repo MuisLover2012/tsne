@@ -681,6 +681,8 @@ addLife("berth-row", S => {
             ["take", 1, "stylus"],
             ["nod"],
             ["all", ...tally],
+            // out from your door into the middle of the hall, so you can get by
+            ["walk", () => [[who("hob").x, 2.2]], 0.7, knockAt[2]],
             ...write,
             ["call", () => sceneStart("hobround")],
           ],

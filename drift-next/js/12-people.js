@@ -687,7 +687,7 @@ function personMake(d) {
     C = lookColours(o);
   const p = {
     id: d.id, name: d.name || d.id, look: o, k, w,
-    x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
+    x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, held: 0, letting: false, letX: 0, letZ: 0, letIdle: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
     at: [d.x, 0, d.z], spot: [d.x, 0, d.z], pos: v3(d.x, 0, d.z), r: 0.26, room: roomAt(d.x, 1, d.z) || PLACE.rooms[0], movers: [], hidden: false,
     seat: null, sit: 0, sitting: false, crouch: 0, crouchWant: 0, lean: 0, leanWant: 0, leanV: 0, tilt: 0, tiltWant: 0, twist: 0, twistWant: 0,
     look_: null, lookAt: v3(), headYaw: 0, headPitch: 0, headVY: 0, headVP: 0, drop: 0, dropWant: 0, shut: false, blink: 2 + Math.random() * 4, glance: 0, nod: 0,
@@ -880,12 +880,15 @@ function bodiesClear(p, x, z, gap) {
   }
   return true;
 }
-// standing, and you come close: a step aside, to whichever side of your way there is room, and back when you have gone
+// standing, and you walk at them: a step aside, further off your line (never into it), and back when you have gone
 function giveWay(p) {
   const rx = p.x + p.ox - BODY.x,
     rz = p.z + p.oz - BODY.z,
     d = len2(rx, rz) || 1e-3;
-  if (!p.aside && d < 0.68) {
+  const pushing = yourWish(),
+    // how far to one side of your line they are (the sign says which side)
+    off = pushing ? rx * WISH.z - rz * WISH.x : 0;
+  if (!p.aside && (pushing ? d < 0.68 && rx * WISH.x + rz * WISH.z > 0 && Math.abs(off) < 0.5 : d < 0.5)) {
     const ux = rx / d,
       uz = rz / d;
     // the side with room; of two, the one you are less in
@@ -893,7 +896,13 @@ function giveWay(p) {
     for (const k of [first, -first, 0]) {
       const nx = k ? -uz * k * 0.58 + ux * 0.1 : ux * 0.45,
         nz = k ? ux * k * 0.58 + uz * 0.1 : uz * 0.45;
-      if (clearAt(p.x + nx, p.z + nz, 0.22) && bodiesClear(p, p.x + nx, p.z + nz, 0.52)) {
+      const to = (p.x + nx - BODY.x) * WISH.z - (p.z + nz - BODY.z) * WISH.x;
+      if (pushing && (to * off < 0 || Math.abs(to) < Math.abs(off) + 0.15)) continue;
+      if (
+        clearAt(p.x + nx, p.z + nz, 0.22) &&
+        bodiesClear(p, p.x + nx, p.z + nz, 0.52) &&
+        !throughDoor(p.x, p.z, p.x + nx, p.z + nz)
+      ) {
         p.aside = true;
         p.asideX = nx;
         p.asideZ = nz;
@@ -904,6 +913,87 @@ function giveWay(p) {
   if (!p.aside) return;
   if (len2(BODY.x - p.x, BODY.z - p.z) > 1.05 && d > 0.8) p.aside = false;
   else ((WANT.x = p.asideX), (WANT.z = p.asideZ));
+}
+// which way you are trying to walk (not the way you manage to): written into `WISH`, false when you press nothing
+const WISH = { x: 0, z: 0 };
+function yourWish() {
+  if (typeof INPUT === "undefined" || (!INPUT.f && !INPUT.s)) return false;
+  const c = Math.cos(BODY.yaw),
+    s = Math.sin(BODY.yaw),
+    x = c * INPUT.f - s * INPUT.s,
+    z = s * INPUT.f + c * INPUT.s,
+    l = len2(x, z) || 1;
+  WISH.x = x / l;
+  WISH.z = z / l;
+  return true;
+}
+// does the straight way from (ax, az) to (bx, bz) go through a doorway? (a leaf is no part of the rooms' boxes, and nobody
+// steps into someone's berth to let you by)
+function throughDoor(ax, az, bx, bz) {
+  for (const id in PLACE.doors) {
+    const d = PLACE.doors[id];
+    if (d.axis || (az - d.at[2]) * (bz - d.at[2]) >= 0) continue;
+    const x = ax + ((bx - ax) * (d.at[2] - az)) / (bz - az);
+    if (Math.abs(x - d.shut) < 0.75) return true;
+  }
+  return false;
+}
+// somewhere to stand out of your way: clear of you, off the line you are pushing along, and as far from walls as can be
+// (in a passage that is towards its middle). Written into p.letX, p.letZ; false if there is nowhere better
+function letSpot(p, pushing) {
+  const px = p.x + p.ox,
+    pz = p.z + p.oz,
+    far = len2(BODY.x - px, BODY.z - pz) || 1e-3,
+    wx = pushing ? WISH.x : (px - BODY.x) / far,
+    wz = pushing ? WISH.z : (pz - BODY.z) / far;
+  let best = 0;
+  for (let r = 0.6; r < 1.55; r += 0.3)
+    for (let i = 0; i < 16; i++) {
+      const x = px + Math.cos((i * Math.PI) / 8) * r,
+        z = pz + Math.sin((i * Math.PI) / 8) * r,
+        mx = (px + x) / 2,
+        mz = (pz + z) / 2;
+      // (never through a wall, another person or you)
+      if (!clearAt(x, z, 0.26) || !clearAt(mx, mz, 0.2) || !bodiesClear(p, x, z, 0.52) || throughDoor(px, pz, x, z)) continue;
+      const you = len2(x - BODY.x, z - BODY.z);
+      if (you < 0.8 || len2(mx - BODY.x, mz - BODY.z) < Math.min(far, 0.58) - 0.04) continue;
+      const along = (x - BODY.x) * wx + (z - BODY.z) * wz,
+        off = along > -0.2 ? Math.abs((x - BODY.x) * wz - (z - BODY.z) * wx) : you,
+        room = clearAt(x, z, 0.7) ? 3 : clearAt(x, z, 0.52) ? 2 : clearAt(x, z, 0.38) ? 1 : 0,
+        score = Math.min(off, 1) * 2 + room * 0.45 + Math.min(you, 1.4) * 0.3 - r * 0.35;
+      if (score > best) ((best = score), (p.letX = x), (p.letZ = z));
+    }
+  return best > 0;
+}
+// are you standing on the next stretch of someone's way
+function inHisWay(p) {
+  if (!p.path) return false;
+  const q = p.path[p.leg],
+    ax = q[0] - p.x,
+    az = q[1] - p.z,
+    t = clamp(((BODY.x - p.x) * ax + (BODY.z - p.z) * az) / (ax * ax + az * az || 1), 0, 1);
+  return len2(p.x + ax * t - BODY.x, p.z + az * t - BODY.z) < 0.6;
+}
+// walking and held up by you, or being pushed at, for half a second: out of your way, eyes on you, until you are by
+function letBy(p, dt, stopped) {
+  const far = len2(BODY.x - p.pos[0], BODY.z - p.pos[2]),
+    pushing = yourWish(),
+    // (slipping round someone is not being held up: only when you are all but stopped)
+    pushedAt =
+      pushing &&
+      far < BODY.r + p.r + 0.1 &&
+      len2(BODY.vx, BODY.vz) < 0.45 &&
+      WISH.x * (p.pos[0] - BODY.x) + WISH.z * (p.pos[2] - BODY.z) > 0;
+  p.held = stopped || pushedAt ? p.held + dt : Math.max(0, p.held - dt * 2);
+  if (p.held > 0.5) {
+    p.held = 0;
+    if (letSpot(p, pushing)) ((p.letting = true), (p.letIdle = 0));
+  }
+  if (!p.letting) return;
+  p.letIdle = pushing ? 0 : p.letIdle + dt;
+  // you are by (well away from where he was and where he stands), or you have stopped to stand somewhere else
+  const home = len2(BODY.x - p.x, BODY.z - p.z);
+  if ((far > 1.1 && home > 1.3) || (p.letIdle > 2.5 && far > 0.8 && home > 0.8 && !inHisWay(p))) p.letting = false;
 }
 // one step of time for where someone is: path, turning, giving way, and their feet
 function personMove(p, dt) {
@@ -928,9 +1018,13 @@ function personMove(p, dt) {
   WANT.stop = false;
   const walking = !!p.path && want > 0.05;
   if (p.sit < 0.02 && !p.sitting && !p.hidden) {
+    let stopped = false;
     if (typeof BODY !== "undefined") {
-      if (walking) avoid(p, BODY.x, BODY.z, 0.62, dx, dz, true, true);
-      else giveWay(p);
+      if (walking) {
+        avoid(p, BODY.x, BODY.z, 0.62, dx, dz, true, true);
+        stopped = WANT.stop;
+      } else giveWay(p);
+      letBy(p, dt, stopped);
     }
     const mine = PEOPLE.indexOf(p);
     for (let i = 0; i < PEOPLE.length; i++) {
@@ -941,6 +1035,12 @@ function personMove(p, dt) {
       if (walking) avoid(p, bodyX(q), bodyZ(q), 0.55, dx, dz, true, !theirs || mine > i);
       else if (!theirs && mine > i) avoid(p, bodyX(q), bodyZ(q), 0.5, 0, 0, false, true);
     }
+  }
+  if (p.letting) {
+    // (his own way waits: he is only getting out of yours)
+    WANT.x = p.letX - p.x;
+    WANT.z = p.letZ - p.z;
+    WANT.stop = true;
   }
   if (WANT.stop) ((want = 0), (p.waited += dt));
   else p.waited = 0;
@@ -1268,7 +1368,7 @@ function poseHead(p, dt) {
     C = p.chest;
   let yaw = Math.sin(p.t * 0.31) * Math.sin(p.t * 0.13) * 0.35,
     pitch = 0.04 + Math.sin(p.t * 0.23) * 0.04,
-    at = p.look_;
+    at = p.letting ? "you" : p.look_;
   if (at === "you") at = typeof BODY !== "undefined" ? vset(p.lookAt, BODY.x, BODY.y + 1.6, BODY.z) : null;
   if (at) {
     IN[0] = 0;
