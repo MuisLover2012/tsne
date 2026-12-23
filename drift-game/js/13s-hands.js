@@ -552,13 +552,6 @@ const HANDS = {
       [1, "eye", [70, -56, -112], [0.2, 0.3, 0], "open"],
     ],
   },
-  // flat on the deck, your arms out in front of you: each hand lies where HS.hold says, in the world (18zd)
-  lie: {
-    loop: true,
-    shade: 0.5, // the light is ahead of you: the side of them you see is dark
-    L: [[0, "deck", null, [0, 0.12, 0.1], "open"]],
-    R: [[0, "deck", null, [0, 0.02, -0.1], "open"]],
-  },
   // both hands round the rim of a wheel in front of you: each where HS.hold says, in the world (18ze)
   wheel: {
     loop: true,
@@ -566,7 +559,14 @@ const HANDS = {
     L: [[0, "deck", null, [0.12, 0.5, 0.35], "fist"]],
     R: [[0, "deck", null, [-0.12, 0.5, -0.35], "fist"]],
   },
-  // a parcel carried in both hands in front of you, low (HS.hold, 18zf)
+  // holding on: one hand on a post, the other on a hand or flat on the floor, each where HS.hold says (18zh)
+  grip: {
+    loop: true,
+    shade: -0.9,
+    L: [[0, "deck", null, [0.1, 0.35, 0.3], "fist"]],
+    R: [[0, "deck", null, [-0.1, 0.2, -0.25], "fist"]],
+  },
+  // a parcel carried in both hands in front of you, low (HS.hold, 18zh)
   parcel: {
     loop: true,
     L: [[0, "eye", [112, -26, -44], [0.35, 0.25, -0.5], "open"]],
@@ -931,10 +931,15 @@ function handsOpen() {
   rasterBox();
   return hz;
 }
-// done: no floor reflections over what was drawn, and the horizon back
+// what is held in front of the view (drawn after the room) is finished as itself: no floor reflections over it, and the room's
+// lamplight (18r washLight) by its own shades, not by those of what is behind it, which would show through
+function heldOver() {
+  if (!(GLOSS > 0) && !POST.wash) return;
+  for (let y = Math.max(0, FB_BOX[1]); y <= FB_BOX[3]; y++)
+    for (let x = FB_BOX[0], i = y * W + x; x <= FB_BOX[2]; x++, i++) if (ZBUF[i] > 0) ((REFA[i] = 0), (WASHFB[i] = FB[i]));
+}
+// done, and the horizon back
 function handsShut(hz) {
-  if (GLOSS > 0)
-    for (let y = Math.max(0, FB_BOX[1]); y <= FB_BOX[3]; y++)
-      for (let x = FB_BOX[0], i = y * W + x; x <= FB_BOX[2]; x++, i++) if (ZBUF[i] > 0) REFA[i] = 0;
+  heldOver();
   HZ = hz;
 }

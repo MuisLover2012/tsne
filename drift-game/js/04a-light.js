@@ -185,7 +185,7 @@ function updLight() {
   }
   for (const l of LAMPS) {
     if (!l.bk) continue;
-    const lv = l.off ? 1 : lampBeat(l);
+    const lv = l.off ? 1 : Math.round(lampBeat(l) * 20) / 20; // (in steps: a slow swell need not lay its light anew every frame)
     lampShare(l, LMK.map, lv - (anew ? 1 : (l.kept ?? 1)));
     l.kept = lv;
   }

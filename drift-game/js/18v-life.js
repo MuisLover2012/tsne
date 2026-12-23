@@ -8,7 +8,9 @@
 //   loop: true       it starts over when it ends (the script must end where it began)
 //   story: true      it is for you: a line said while its speaker is out of your sight shows as a caption (09b); "you" may speak
 //   skip: true       it keeps up with you: a stretch between two gates you have both opened already is left out (lifeSkip)
+//   after: "id"      (with loop) once lifeTurn() is called it does not go round again but goes on as that scene (or as a function says)
 //   held: true       you are held in place while it plays (a scripted hold): it never waits for you, and its people don't block you
+//   see: N           drawn from this many cells off (26): people far down a great hall
 //   acted: true      its bodies are worked out as often as a cutscene's (18t actModel): for a fast scene close by with many people in it
 // While a scene's clock waits (at a gate, before it starts, after its end, in a talk with you) its people live on: they breathe, sway
 // and blink (sc.idle). What someone does while you talk to them stands in the script as parts (`part NAME`, lifePart below).
@@ -228,7 +230,7 @@ function lifeTick(dt) {
     const far = Math.hypot(L.at[0] - P.x, L.at[1] - P.y);
     L.sc.rate = LIFE_LOD.find(q => far < q[0])[1];
     const was = L.t,
-      blocked = !L.hidden && !L.held && far < 14 && lifeBlocks(L, dt); // someone walking into you: the scene holds still
+      blocked = !L.hidden && !L.held && far < 22 && lifeBlocks(L, dt); // someone walking into you: the scene holds still
     if (L.part || L.next) lifeLines(L, partTick(L, dt) ? L.t : was);
     else if (L.state === "run" && !blocked && !chatHolds(L)) lifeRun(L, dt);
     // the bodies' own clock runs on whatever the scene's does; a walk that was stopped draws in its feet
@@ -250,11 +252,17 @@ function lifeRun(L, dt) {
   lifeLines(L, was);
   lifeDoors(L);
   if (L.t < L.dur) return;
-  if (L.loop) return void (L.t -= L.dur);
+  if (L.loop && !L.turned) return void (L.t -= L.dur);
   L.t = L.dur;
   L.state = "done";
   lifeDoors(L);
   emit("lifedone", { name: L.id });
+  const next = L.turned && (typeof L.after === "function" ? L.after() : L.after); // (what they do now that things have changed)
+  if (next) ((L.hidden = true), lifeStart(next));
+}
+// things have changed for good: every round scene with an `after` hurries to its end and goes on as that one, which begins as the round one ends
+function lifeTurn() {
+  for (const L of LIFE.list) if (L.loop && L.after && !L.turned) Object.assign(L, { turned: true, pace: 1.5 });
 }
 // does the script light or break anything (lights, lamps, sparks, smoke, a breach, a torch)? Then it is staged as a cutscene is
 const lifeStaged = sc => {
@@ -379,7 +387,7 @@ function lifeDoors(L) {
 // soft shadows under the people of the scenes that are near and in view
 function lifeShadows() {
   for (const L of LIFE.list) {
-    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > 26 || L.hidden) continue;
+    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > (L.see || 26) || L.hidden) continue;
     for (const id of L.sc.order) {
       const s = actorAt(L.sc, id, L.t);
       if (s.vis && !s.down && !L.sc.actors[id].prop && !L.sc.actors[id].item) floorShadow(s.x, s.y, 0.2 * (s.size || 1));
@@ -390,7 +398,7 @@ function lifeShadows() {
 function lifeDraw() {
   for (const sp of LIFE.speakers) sp.rect = null;
   for (const L of LIFE.list) {
-    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > 26 || L.hidden) continue;
+    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > (L.see || 26) || L.hidden) continue;
     const sc = L.sc;
     for (const id of sc.order) {
       const a = sc.actors[id],
@@ -400,7 +408,7 @@ function lifeDraw() {
         drawVox(a.look, s.x, s.y, s.fa, false, s.z);
         continue;
       }
-      if (!voxSeen(s.x, s.y, 0.8)) continue;
+      if (!voxSeen(s.x, s.y, 0.8) || (!s.z && yardHidesBody(s.x, s.y))) continue;
       const b = castBody(sc, id, s, L.t);
       if (LIFE.stage) VMARK = 2;
       const face = CHAT.L === L && CHAT.id === id && CHAT.who, // the one you talk to (18w)

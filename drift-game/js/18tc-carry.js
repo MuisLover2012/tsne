@@ -302,7 +302,9 @@ function limpPose(sc, a, s, t) {
     F = carry2Fight(H, t),
     L = actorAt(sc, H.lead, t),
     M = actorAt(sc, H.mate, t),
-    r = v => v.map(x => x * curl),
+    was = H.dir > 0 && curl < 1 ? actorAt(sc, a.id, H.t0 - 0.001) : null, // others had him in a pose (18tb): he comes up out of that one
+    N = was && was.body ? bodyNow(sc, a, was.body, H.t0) : null,
+    r = (v, w = [0, 0, 0]) => v.map((x, i) => w[i] + (x - w[i]) * curl),
     e = F.e,
     // his walking carriers: the weight swings behind their steps
     swing = L.mv ? Math.sin(PI * L.ph - 1.2) * LIMP.swing : 0,
@@ -317,23 +319,23 @@ function limpPose(sc, a, s, t) {
         span = Math.sqrt(Math.max(1, LEG_LEN[0] ** 2 - (splay - 2.3) ** 2)),
         knee = [sd * splay, Math.cos(th) * span, hip[2] + Math.sin(th) * span],
         ank = [sd * (splay + 0.5), knee[1] + Math.cos(sh) * LEG_LEN[1], knee[2] + Math.sin(sh) * LEG_LEN[1]],
-        lie = [
+        lie = (N && N.legs[i]) || [
           [sd * 2.3, 0, 13],
           [sd * 2.3, 0, 2.6],
         ];
       return [mix3(lie[0], knee, curl), mix3(lie[1], ank, curl)];
     }),
     q = v => v.map(x => Math.round(x * 2) / 2),
-    arms = mixArms(ARM_POSES.down, LIMP.arms, curl).map(v => [...v]);
+    arms = mixArms(N ? N.arms : ARM_POSES.down, LIMP.arms, curl).map(v => [...v]);
   if (e && F.kind === 2) {
     arms[2] = mix3(arms[2], LIMP.paw[0], e);
     arms[3] = mix3(arms[3], LIMP.paw[1], e);
   }
   const twist = F.kind === 0 ? e * F.side : 0,
-    spine = r(LIMP.spine);
+    spine = r(LIMP.spine, N ? N.spine : undefined);
   spine[2] += 0.3 * twist;
   spine[1] += 0.1 * twist;
-  const head = r(LIMP.head);
+  const head = r(LIMP.head, N ? N.head : undefined);
   head[0] += 0.15 * twist;
   head[1] += 0.3 * (F.kind === 2 ? e : 0);
   const rig = {
@@ -343,7 +345,7 @@ function limpPose(sc, a, s, t) {
       squat: 0,
       hands: [null, null],
       face: { eyes: e > 0.3 ? "open" : "shut", mouth: e > 0.5 ? "open" : undefined },
-      legs: curl > 0.02 ? legs.map(l => l.map(q)) : null,
+      legs: curl > 0.02 || N ? legs.map(l => l.map(q)) : null,
       far: true,
     },
     B = actBuild(a, "idle", arms, head, rig, true),

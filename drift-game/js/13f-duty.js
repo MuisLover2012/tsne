@@ -1,6 +1,6 @@
 // ===== duties: what guards do when nothing is wrong, and how they keep track of each other =====
 // A guard's duties are a loop of tasks (set per guard in the level file, content/levels/): walk to a point, work a console, stand watch,
-// rest by the barrels, check the crates, or meet another guard and talk. Busy guards notice less (FOCUS): head down at
+// rest by the barrels, check the crates (with a word on it as it gets there: `say`), or meet another guard and talk. Busy guards notice less (FOCUS): head down at
 // a console you can slip past; a guard on watch sweeps wide and sees further.
 // They keep track of each other: every so often the first guard calls a roll call over the radio and each answers.
 // One who doesn't answer (because you took them down) gets checked on: the nearest guard walks to where they should be,
@@ -44,6 +44,7 @@ function dutyTick(e, dt) {
     return;
   }
   if (d.near) stepUp(e, d, dt);
+  if (d.say && e.task === "walk") dutySay(e, d);
   e.task = d.kind;
   if (e.look == null) e.look = d.fa ?? e.fa;
   if (d.kind === "talk") return talkTick(e, d, dt);
@@ -51,6 +52,21 @@ function dutyTick(e, dt) {
   const sweep = d.kind === "watch" ? 1.1 : d.kind === "console" ? 0.08 : d.kind === "rest" ? 0.3 : 0.6;
   turnTo(e, e.look + Math.sin(TIME * (d.kind === "watch" ? 0.5 : 0.9) + e.sd) * sweep, 1.3, dt);
   if ((e.dT -= dt) <= 0) nextDuty(e);
+}
+// a word as it gets there (a duty's `say`: [line, what the nearest other answers]), the first time round
+function dutySay(e, d) {
+  const said = (e.said = e.said || new Set()),
+    [line, answer] = d.say;
+  if (said.has(d)) return;
+  said.add(d);
+  bark(e, line, 1);
+  if (!answer) return;
+  const reply = () => {
+    const far = o => Math.hypot(o.x - e.x, o.y - e.y),
+      mate = ENEMIES.filter(o => o !== e && !o.dead && !o.aggro && !o.held).sort((a, b) => far(a) - far(b))[0];
+    if (mate && !e.dead && !e.aggro) bark(mate, answer, 1);
+  };
+  RADIO.q.push({ t: 1.4 + line.length * 0.05, f: reply });
 }
 // at the spot: a last step up to what they work at (d.near), closer than paths go
 function stepUp(e, d, dt) {

@@ -62,11 +62,11 @@ const YARD_KIT = {
     return B;
   },
   // containers lashed down on a deck, on whole cells of the level (its `yardFloor`): each block [x0, y0, x1, y1 (cells), how many high];
-  // a small one is containers side by side, a big one is built of wide ones with only its outside made. h: how high one stands, base: the
+  // a small one is containers side by side, a big one is built of wide ones with only its outside made; a sixth number: how high its foot is. h: how high one stands, base: the
   // deck's height, cols: the paints
   cargo({ blocks, base = 1, h = 1.2, cols = [15, 14, 15, 2, 3, 14, 7, 15, 13] }) {
     const B = [];
-    for (const [n, [x0, y0, x1, y1, high]] of blocks.entries()) {
+    for (const [n, [x0, y0, x1, y1, high, up = 0]] of blocks.entries()) {
       const w = x1 + 1 - x0,
         l = y1 + 1 - y0,
         along = w >= l, // the long way of the containers
@@ -82,11 +82,80 @@ const YARD_KIT = {
               a1 = ((i + 1) * A) / nose - 0.02,
               c0 = (j * C) / lanes + 0.015,
               c1 = ((j + 1) * C) / lanes - 0.015,
-              z = base + k * h,
+              z = base + up + k * h,
               c = cols[(hsh(n * 7 + i, j * 5 + k, 1471) * cols.length) | 0];
             B.push([...(along ? [x0 + a0, x0 + a1, y0 + c0, y0 + c1] : [x0 + c0, x0 + c1, y0 + a0, y0 + a1]), z, z + h - 0.02, c, "rib", 1.2]); // prettier-ignore
           }
     }
+    return B;
+  },
+  // a cage gate that goes up between two walls: x 0 on its near side, `cells` its place [x0, y0, x1, y1], `high`: the whole of it. Bars and a frame, a heavy
+  // foot, plates low down so that nobody crawls under
+  cagegate({ cells: [, y0, , y1], high }) {
+    const w = y1 + 1 - y0,
+      top = high - 0.15,
+      B = [
+        [0.44, 0.6, 0.02, w - 0.02, 0, 0.16, 4, "hazard", 0.8],
+        [0.47, 0.57, 0.02, w - 0.02, 0.16, 0.52, 14, "plate", 1],
+        ...[1.05, 1.6, 2.15].map(z => [0.47, 0.57, 0.02, w - 0.02, z, z + 0.07, 14]),
+        [0.44, 0.6, 0.02, w - 0.02, top - 0.1, top, 13, "plate", 1],
+      ];
+    for (let y = 0.05; y < w - 0.05; y += 0.24) B.push([0.49, 0.55, y, y + 0.055, 0.5, top, y % 0.96 < 0.24 ? 13 : 14]);
+    return B;
+  },
+  // what it hangs in: two posts with guides, a beam with the drum over it, chains; a lamp's bracket on either tower and the housing of the winch
+  gatehouse({ cells: [gx, y0, , y1], high, wheel: { at } }) {
+    const w = y1 + 1 - y0,
+      B = [
+        [0.3, 0.75, 0, 0.12, 0, high + 1.3, 15, "plate", 1],
+        [0.3, 0.75, w - 0.12, w, 0, high + 1.3, 15, "plate", 1],
+        [0.2, 0.9, 0, w, high + 1.3, high + 1.9, 14, "truss", 0.6],
+        [0.35, 0.7, 0.4, w - 0.4, high + 0.75, high + 1.1, 13, "tank", 0.8],
+        [-0.06, 0.02, 0.1, w - 0.1, high + 1.35, high + 1.75, 4, "hazard", 1],
+      ];
+    // bars that stay, from the top of the shut gate to the beam: no way over it
+    for (let y = 0.2; y < w - 0.1; y += 0.32) B.push([0.24, 0.29, y, y + 0.05, high - 0.02, high + 1.32, 13]);
+    B.push([0.22, 0.31, 0.1, w - 0.1, high - 0.05, high + 0.03, 14]);
+    for (const y of [0.55, w - 0.6]) B.push([0.5, 0.54, y, y + 0.05, high - 0.2, high + 0.9, 0]);
+    // the winch by the south tower: a plate, its housing (the wheel is a model of its own), a pipe up to the beam
+    const [u, v, z] = [at[0] - gx, at[1] - y0, at[2] - 1];
+    B.push([u + 0.03, u + 0.09, v - 0.32, v + 0.32, z - 0.5, z + 0.4, 14, "plate", 0.8], [u + 0.02, u + 0.05, v - 0.08, v + 0.08, z - 0.08, z + 0.08, 13], [u + 0.01, u + 0.03, v - 0.3, v + 0.3, z - 0.46, z - 0.38, 4, "hazard", 0.5], [u + 0.02, u + 0.08, v - 0.27, v - 0.21, z + 0.4, high + 1.4, 13]); // prettier-ignore
+    return B;
+  },
+  // the inside of an open container you walk through, `len` cells along x, one cell wide: liner, ribs, sill, its doors standing open at both ends
+  throughbox({ len, high, burnt }) {
+    const c = burnt ? 0 : 15,
+      B = [
+        [0, len, 0, 0.03, 0, high, c, "rib", 0.8],
+        [0, len, 0.97, 1, 0, high, c, "rib", 0.8],
+        [0, len, 0, 1, high, high + 0.06, c, "rib", 0.8],
+        [0, len, 0.03, 0.97, 0, 0.015, burnt ? 0 : 14, "plate", 1],
+      ];
+    for (const x of [0, len]) {
+      const s = x ? 1 : -1,
+        on = (a, b) => (s > 0 ? [x + a, x + b] : [x - b, x - a]);
+      B.push([...on(-0.08, 0.05), 0, 0.08, 0, high, 3, "plate", 1], [...on(-0.08, 0.05), 0.92, 1, 0, high, 3, "plate", 1], [...on(-0.08, 0.05), 0, 1, high - 0.08, high + 0.04, 3, "plate", 1]); // prettier-ignore
+      B.push([...on(0.02, 0.5), -0.05, 0, 0.02, high - 0.02, burnt ? 15 : 3, "rib", 0.8], [...on(0.02, 0.5), 1, 1.05, 0.02, high - 0.02, burnt ? 15 : 3, "rib", 0.8]); // prettier-ignore
+    }
+    return B;
+  },
+  // what they hold a gap with: breastworks of plates and crates (`stands`: [cells, how high]; the low ones are steps to fire from), and a gun on
+  // three legs at `gun` [x, y, z], its muzzle west
+  barricade({ stands, gun: [gx, gy, gz] }) {
+    const B = [];
+    for (const [n, [[x0, y0, x1, y1], h]] of stands.entries()) {
+      if (h < 0.45) {
+        B.push([x0 + 0.02, x1 + 0.98, y0 + 0.02, y1 + 0.98, 0, h, 14, "grate", 1]);
+        continue;
+      }
+      for (let y = y0; y <= y1; y++) {
+        const r = hsh(n, y, 91);
+        B.push([x0 + 0.1, x1 + 0.9, y + 0.01, y + 0.99, 0, h, [15, 14, 2, 14, 3][(r * 5) | 0], r > 0.5 ? "rib" : "plate", 0.8]);
+        B.push([x0 - 0.02, x0 + 0.1, y + 0.04 + r * 0.1, y + 0.96, 0, h + 0.05 + r * 0.05, r > 0.7 ? 4 : 13, r > 0.7 ? "hazard" : "plate", 0.7]); // prettier-ignore
+      }
+    }
+    B.push([gx - 0.62, gx - 0.1, gy - 0.025, gy + 0.025, gz - 0.025, gz + 0.025, 0], [gx - 0.68, gx - 0.6, gy - 0.04, gy + 0.04, gz - 0.04, gz + 0.04, 15], [gx - 0.16, gx + 0.2, gy - 0.07, gy + 0.07, gz - 0.07, gz + 0.09, 15, "plate", 0.4], [gx - 0.05, gx + 0.08, gy + 0.07, gy + 0.2, gz - 0.1, gz + 0.05, 2]); // prettier-ignore
+    B.push([gx - 0.03, gx + 0.03, gy - 0.03, gy + 0.03, 0.25, gz, 13], [gx - 0.3, gx + 0.2, gy - 0.02, gy + 0.02, 0.25, 0.3, 13], [gx - 0.03, gx + 0.03, gy - 0.25, gy + 0.25, 0.25, 0.3, 13]); // prettier-ignore
     return B;
   },
   // the front of a bridge tower standing on a deck, seen from the deck: its face at x 0 (it goes on to `deep`), `half` wide to either side of

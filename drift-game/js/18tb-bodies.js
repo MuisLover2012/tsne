@@ -223,32 +223,6 @@ const BODIES = {
     ],
     brow: "worried",
   },
-  // the same, the eyes going up after the boots overhead
-  proppedup: {
-    hip: [0, 0.078],
-    up: [0, 0.97, 0.24],
-    front: [1, 0, 0],
-    spine: [0.1, 0.45, 0],
-    head: [0.35, -0.6, 0.45],
-    arms: [
-      [-13.5, 0.5, 29],
-      [-4.4, 5, 32],
-      [8, 1.9, 39.6],
-      [8.7, 10, 36.9],
-    ],
-    hands: ["flat", "flat"],
-    legs: [
-      [
-        [-8.5, 7.7, 18.8],
-        [-4.1, 3, 10.7],
-      ],
-      [
-        [0.8, 3.3, 14.2],
-        [-1.4, 2.1, 4.1],
-      ],
-    ],
-    brow: "worried",
-  },
   // the same, looking back over the shoulder down the ship
   proppedback: {
     hip: [0, 0.078],
@@ -511,31 +485,6 @@ const BODIES = {
     ],
     brow: "angry",
   },
-  // one knee and one fist on the deck, the trunk almost level: looking right into your eyes
-  bendclose: {
-    hip: [-0.04, 0.2],
-    up: [0.93, 0, 0.37],
-    front: [0.37, 0, -0.93],
-    spine: [-0.1, 0, 0],
-    head: [0, -1.1, 0],
-    arms: [
-      [-8.7, 6.9, 42.1],
-      [-3.1, 9.7, 47.9],
-      [7.8, 7, 37.1],
-      [7.4, 15.3, 34.9],
-    ],
-    hands: [null, "fist"],
-    legs: [
-      [
-        [-4.6, 10.6, 22.1],
-        [-5.2, 7.2, 12.2],
-      ],
-      [
-        [9.5, 2.7, 32.9],
-        [10, 11.7, 27.7],
-      ],
-    ],
-  },
   // ---- end of the boarding ----
   // held there: one arm twisted up their back, the head pressed down and trying to lift
   pinned: {
@@ -656,25 +605,6 @@ const BODIES = {
       ],
     ],
     loose: 0.6,
-  },
-  // the same, looking back the way they came
-  draggedlook: {
-    as: "dragged",
-    head: [0, 0.16, 0.04],
-    brow: "worried",
-  },
-  // and one open hand coming up toward them (the upper arms stay where those two hold them)
-  draggedreach: {
-    as: "dragged",
-    head: [0, 0.08, 0.04],
-    arms: [
-      [-5.5, 6, 33.5],
-      [-5, 13, 29],
-      [5.5, 6, 33.5],
-      [0.3, 12, 39],
-    ],
-    hands: [null, "flat"],
-    brow: "worried",
   },
   // ---- out of the wreck (deck-wreck): he faces back into the ship while they have him from behind ----
   // slumped in the seat under the glass
@@ -882,6 +812,16 @@ function bodySpot(sc, S, t) {
   const from = S.was ? bodySpot(sc, S.was, q.t0) : S.from;
   return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, fa: from.fa + angDiff(from.fa, to.fa) * k };
 }
+// how high the floor under them counts at time t: eased from the floor they came from to the one they come down on
+function bodyFloor(sc, S, t) {
+  const q = S.now,
+    to = q.by ? bodyHeld(sc, q, t) : q,
+    k = bodyK(q, t),
+    at = fhAt(to.x, to.y);
+  if (k >= 1) return at;
+  const from = S.was ? bodyFloor(sc, S.was, q.t0) : fhAt(S.from.x, S.from.y);
+  return from + (at - from) * k;
+}
 // what the rest of the scene should know of someone others handle: where they are, how high their head is (hz), and that they are down (stageResolve, 18r)
 function bodyState(sc, s, t) {
   const q = s.body.now,
@@ -988,6 +928,8 @@ function bodyBuilt(sc, a, s, t) {
   }
   const q = s.talk ? sc.says.find(r => r.who === a.id && t >= r.t0 && t < r.t1) : null;
   if (q && lipOpen(sc, a, q, t)) rig.face.mouth = "open";
-  const B = actBuild(a, "idle", rows, N.head, rig, true);
-  return { ...B, place: lay(B.m) };
+  const B = actBuild(a, "idle", rows, N.head, rig, true),
+    place = lay(B.m);
+  if (CUR.fh) place.oz += bodyFloor(sc, s.body, t) - fhAt(place.x, place.y); // (off one floor and onto another: it does not jump at the edge)
+  return { ...B, place };
 }

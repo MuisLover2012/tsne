@@ -20,6 +20,7 @@
 <div id="shipHurt"></div>
 <div class="ui" id="shipBoss"></div>
 <div class="ui" id="stealth"></div><div class="ui" id="fin"></div><div class="ui" id="bark"></div><div class="ui" id="cap"></div><div class="ui" id="cr"></div><div class="ui lbar" id="barT"></div><div class="ui lbar" id="barB"></div>
+<div class="ui" id="trade" style="display: none"><b id="trHead"></b><canvas id="trModel" width="150" height="120"></canvas><strong id="trName"></strong><p id="trWhat"></p><div id="trPrice"></div><div id="trPat"></div><div id="trCells"></div></div>
 <div class="ui" id="dlg"><div id="dlgSaid"><b id="dlgName"></b><span id="dlgText"></span></div><div id="dlgAsk"><ol id="dlgOpts"></ol></div><small id="dlgKeys"></small></div>
 <div class="ui" id="cutFade"></div><div class="ui" id="cutTitle"></div><div class="ui" id="cutSub"></div><div class="ui" id="cutSkip">Press again to skip</div>
 <div class="ui" id="startPick" style="pointer-events:auto"><div class="tMenu"><h1>Drift</h1><p>Year two thousand. Halfway there.</p><button class="btn" id="bCont">Continue<small></small></button><button class="btn" id="bMain">New game</button><button class="btn" id="bDemo">Training deck</button><button class="btn" id="bSet">Settings</button></div><div id="titleLine"></div><small class="tSkip">Enter or click: skip</small></div>
@@ -56,6 +57,7 @@
 <script src="js/05a-events.js"></script>
 <script src="js/05b-stats.js"></script>
 <script src="js/05c-fx.js"></script>
+<script src="js/05ce-flames.js"></script>
 <script src="js/05d-haze.js"></script>
 <script src="js/05e-stairs.js"></script>
 <script src="js/04e-interior.js"></script>
@@ -65,10 +67,13 @@
 <script src="js/04i-ship.js"></script>
 <script src="js/04j-ground.js"></script>
 <script src="js/04k-shopware.js"></script>
+<script src="js/04ka-goods.js"></script>
+<script src="js/04q-hall.js"></script>
 <script src="js/04m-plates.js"></script>
 <script src="js/04n-hullplates.js"></script>
 <script src="js/04o-wrecked.js"></script>
-<script src="js/04p-launch.js"></script>
+<script src="js/04p-lastlamp.js"></script>
+<script src="js/04r-campware.js"></script>
 <script src="js/06-level.js"></script>
 <!-- content: each level is data in its own file (format in content/README.md) -->
 <script src="content/lift-car.js"></script>
@@ -105,6 +110,7 @@
 <script src="js/13h-tactics.js"></script>
 <script src="js/13i-cover.js"></script>
 <script src="js/13j-people.js"></script>
+<script src="js/13ja-passers.js"></script>
 <script src="js/13k-talk.js"></script>
 <script src="js/13l-struggle.js"></script>
 <script src="js/13z-takedown.js"></script>
@@ -115,6 +121,7 @@
 <script src="js/13q-window.js"></script>
 <script src="js/13r-falls.js"></script>
 <script src="js/13r-inside.js"></script>
+<script src="content/views/holdfast.js"></script>
 <script src="js/13s-hands.js"></script>
 <script src="js/13v-reloads.js"></script>
 <script src="js/13x-handover.js"></script>
@@ -123,6 +130,10 @@
 <script src="js/13u-holds.js"></script>
 <script src="js/13v-yard.js"></script>
 <script src="js/13w-yardkit.js"></script>
+<script src="js/13wa-navekit.js"></script>
+<script src="js/13wb-hangar.js"></script>
+<script src="js/13wb-hallkit.js"></script>
+<script src="js/13wd-runnerkit.js"></script>
 <script src="js/14-armor.js"></script>
 <script src="js/14b-heal.js"></script>
 <script src="js/15a-weapons.js"></script>
@@ -158,6 +169,8 @@
 <script src="js/17s-bighull.js"></script>
 <script src="js/17y-hulldeck.js"></script>
 <script src="js/17z-skyfight.js"></script>
+<script src="js/17yb-open.js"></script>
+<script src="js/17yc-wrecks.js"></script>
 <script src="content/space/hull-raid.js"></script>
 <script src="content/space/ship-types.js"></script>
 <script src="content/space/cutter-raid.js"></script>
@@ -199,6 +212,7 @@
 <script src="js/18w-chat.js"></script>
 <script src="js/18wa-reads.js"></script>
 <script src="js/18wb-deals.js"></script>
+<script src="js/18wc-trade.js"></script>
 <script src="js/18y-quests.js"></script>
 <script src="js/18yb-questcard.js"></script>
 <script src="content/life/berth-row.js"></script>
@@ -206,6 +220,7 @@
 <script src="content/life/docks.js"></script>
 <script src="content/life/dry-cell.js"></script>
 <script src="content/life/shops.js"></script>
+<script src="content/trade.js"></script>
 <script src="content/life/side-gun.js"></script>
 <script src="content/life/berth-row-talk.js"></script>
 <script src="content/life/well-talk.js"></script>
@@ -215,6 +230,7 @@
 <script src="content/life/side-orrin.js"></script>
 <script src="content/life/side-bowls.js"></script>
 <script src="content/quests/intro-side.js"></script>
+<script src="content/quests/adrift.js"></script>
 <script src="content/quests/intro-gun.js"></script>
 <script src="js/18u-intro.js"></script>
 <script src="js/18uc-meet.js"></script>
@@ -223,18 +239,25 @@
 <script src="js/18z-ambush.js"></script>
 <script src="js/18za-kit.js"></script>
 <script src="js/18zb-hold.js"></script>
-<script src="js/18zf-launch.js"></script>
 <script src="js/18zc-boarding.js"></script>
 <script src="js/18zd-taken.js"></script>
 <script src="js/18ze-crossing.js"></script>
+<script src="js/18zea-walls.js"></script>
+<script src="js/18zg-breaking.js"></script>
+<script src="js/18zga-blows.js"></script>
+<script src="js/18zh-adrift.js"></script>
+<script src="js/18zi-stranded.js"></script>
 <script src="content/intro.js"></script>
 <script src="content/ambush.js"></script>
+<script src="content/walls.js"></script>
 <script src="content/levels/their-deck.js"></script>
+<script src="content/levels/hangar-part.js"></script>
+<script src="content/levels/their-ship.js"></script>
+<script src="content/levels/adrift.js"></script>
 <script src="content/life/ambush.js"></script>
 <script src="content/life/their-deck.js"></script>
 <script src="content/life/their-hold.js"></script>
-<script src="content/space/launch-home.js"></script>
-<script src="content/life/launch.js"></script>
+<script src="content/life/adrift.js"></script>
 <script src="js/18y-title.js"></script>
 <script src="js/19-main.js"></script>
 </body>

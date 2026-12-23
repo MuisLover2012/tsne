@@ -60,8 +60,8 @@ cast b = item cells at ${at(7.08, 0.07)} hidden
 0.91  b show
 2.0   bd lean ${lean} over .7
 2.2   bd look at ${at(7.08)} over .5
-2.7   bd touch L ${at(7.02, -0.07, 0.62)} point over .35
-3.3   bd touch L ${at(7.02, 0.04, 0.62)} point over .35
+2.7   bd touch L ${at(7.02, -0.07, 0.56)} point over .35
+3.3   bd touch L ${at(7.02, 0.04, 0.56)} point over .35
 3.8   bd release L over .4
 4.0   say bd "Ten. ...Ten's ten." for 2
 4.4   bd look at you over .5

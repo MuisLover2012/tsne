@@ -532,19 +532,15 @@ E or Enter shows the whole line at once and the voice stops.
   Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
   it in at a third of its hull, breaches and all.
 - **Walking your runner** (17f-cabin, `content/levels/runner.js`): out in the open, with no fight on and under
-  6 m/s, B (E) stands you up. The autopilot squares the runner up and holds it there, and you walk Runner Seven, a
-  small, cramped, worn-out ship laid out like sem's cutaway and lit like their night shot. It is narrow like a working ship:
-  1-cell passages and a 2-cell cabin, bunk, galley and drives in recesses, padded walls that curve into the ceiling
-  (`hullPad`), a snug cockpit with the dash in the nose; only the hold is roomy (lit dark blue under the level's
-  `grade`, amber work lights on the machinery, screens glowing, grime and `wear` everywhere). From the stern: the lock
-  (its outer hatch takes you on a spacewalk round the runner itself, where it hangs, to weld its breaches); the cargo
-  hold, crates strapped in racks (lockers: rounds back to 90, stims to 3); the living cabin (the bunk in the wall with
-  its little screen: full health; the cabinets' heater: a ration, +25 health a minute; a round table with a plant; the
-  gear closet in the corner; clutter on the deck); the machinery bay, yellow drive machinery either side of the
-  walkway, a leaking pipe dripping into a bucket; and the cockpit: a work desk with screens and a holo plant (and the
-  footlocker to store things) behind the canopy's frame, then the helm seat behind the flight console under the glass
-  onto the fleet and the Concord. The ship props are in `js/04i-ship.js`. Outside she's dingy too: dark plating, patch
-  plates, rust runs and soot (`RUNNER_WEAR` in 18p-cutspace). The helm
+  6 m/s, B (E) stands you up. The autopilot squares the runner up and holds it there, and you walk Runner Seven: **the same ship
+  you see from outside** (inside + `RUNNER_GEO.shift` = outside, `content/ships/runner-near.js`), one small, worn hull from end to end.
+  At the stern the drive room, the drive's round casing glowing in the end wall, machinery, a leak over a bucket; beside it the lock with
+  the outside's own yellow hatch, wheel and port (a spacewalk round the runner where it hangs, to weld its breaches); then the hold, where
+  you live: galley (a ration, +25 health a minute), bunk (full health; the last courier's marks cut into the frame at its foot), table,
+  closet, racks of cargo; a steep stair along the south side, the desk and the lockers (rounds back to 90, stims to 3) under the bridge;
+  and two cells up the bridge, your head in the glass bubble: from its rail you look down the whole ship, from the seat over the console
+  at the real space outside. Ribs, cove, trunk, bubble and hatch are the yard kit in `js/13wd-runnerkit.js`, the furniture
+  `js/04i-ship.js`. Outside she's dingy too: dark plating, patch plates, rust runs and soot (`RUNNER_WEAR` in 18p-cutspace). The helm
   puts you back in the seat where you left off, in the cockpit view.
 - **The cockpit view** (17l-helm, V or d-pad up; always after sitting down at your own helm): you sit in the runner's
   nose behind the glass: the roof and its ribs overhead, the canopy frame, the flight console in front with three live
@@ -870,6 +866,12 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   starts talking at a time (`CHATTER`), so a squad doesn't echo itself; ("What was that?", "Contact! Calling it in!",
   "Where'd they go?", "Must be the vents."), so you can read the AI while you play.
 - **Going down:** the view sinks to the deck and tips, then the room resets on the same setup.
+- **The stealth stat counts** (`SNEAK`, `sneakBy`, `hearReach` in 13b): 1 to 10, 3 for a new courier (`START`), +0.6 a
+  Nerve point, gear ±0.5. Against stealth 4, at 1 guards see you 1.2× as far and fill their meter 1.35× as fast; at 10,
+  0.65× and 0.45×. Guards hear you move close by even at a walk (about 3.8 cells at stealth 1, 2.8 at 4, 1 at 10;
+  crouched under half; standing still is silent) and turn to look, so at low stealth you crouch the last steps. A choke
+  (13l) closes more slowly at low stealth (below about 3 it needs Q presses too or you're thrown off) and is heard
+  further (4.4 cells at 1, 2 at 4). A guard who sees a choke, or sees the body drop, spots you at once.
 
 ## Guards at work, and the ranged stealth build (`js/13f-duty.js`, shooting in `js/13-walk.js`)
 - **Named guards with duties:** each guard (Vel, Rook, Sable, Teo, Brask, Mara, Quill, Ivo) loops through tasks
@@ -1042,8 +1044,8 @@ the camera is back with you (`KILLCAM.grace`, through `P.safe`, which `hurtYou` 
 Fair means you can always read what's coming; it doesn't mean easy. Two bots check the balance against the three
 guards in the hall with the alarm already up (24 runs each):
 - `tools/story.js`, a bot that plays the main story from the start screen as a player would (keys, E on the prompt, picking answers,
-  shooting): `--shots DIR` puts labelled pictures on sheets of 24, `--from berth|flight|ship|hold|launch` starts at a checkpoint,
-  `--fate both|man|box` (only `both` tried), `--easy` keeps your health full (it also does in any fight, and the log says so).
+  shooting): `--shots DIR` puts labelled pictures on sheets of 24, `--from berth|flight|ship|loose|adrift` starts at a checkpoint,
+  `--fate both|man|box|none` (what it holds on to as the hangar breaks), `--easy` keeps your health full (it also does in any fight, and the log says so).
 - `tools/rush.js`, a reckless charge, dies about 60-70% of the time with average aim (58% in an older run; now it
   rarely dies, 1 in 12 (0 of 12 since tempers: timid Sable hangs back and aims a little worse), ending most runs on 20-45 health: the bot's aim tracks a dodging guard perfectly, so it
   over-rates a charge. It was already this low before the dodges and the harder bolts, 16 damage, 80% vest soak).
@@ -1121,7 +1123,7 @@ you, more so if they were close.
 | 02-audio | sound effects: recipes in the `SFX` table, played by `sfx`; simple blips `snd` |
 | 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
 | 02c-mumble | mumble speech: people talk in made-up voiced babble built from the line (`mumble`, `mumblePlan`), vowels (`VOWELS`, the station's own ue, oe, ae), tongues (`ACCENTS`: corp, market, hull), voices (`VOICES`, `voiceFor` from a person's voice, temper, rank and helmet), the typewriter (`typeTimes`). Hear it: `node tools/mumble.js` |
-| 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
+| 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels; `thinQuad` (a long face thinner than a pixel is drawn one pixel wide, so far rails and rims stay whole lines) |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`; `bodyPose`, grime `wearAndTear`), `drawVox` |
 | 03d-gait | feet that stay put: the ground a footfall covers (`gaitReach`), which gait suits a speed (`gaitKind`), the step cycle of anyone moving (`gaitAdvance`, from guards' and people's `walkedTo` and your own body), drawing the feet together at a stop (`gaitSettle`), stepping round (`treadName`), holding the body while one frame shows (`gaitOffset`), a scene's walk fitted to whole footfalls (`cueGait`). Measure: `node tools/feet.js [--sheet]` |
 | 03b-rig | the posable body: a spine that bends and twists and a head that turns (`rigBend`, `rigWarp`), shaped hands (`rigHand`, `HAND_SHAPES`), and touch math: where a model's surface is (`touchSurface`), the arm for a palm on a point (`touchArm`), placing a body by two points (`fitFrame`), measuring a touch (`touchGap`), how far one model cuts into another (`clipDepths`, `bodyPart`). Guides: `ACTING.md`, `ANIMATION.md` |
@@ -1140,6 +1142,7 @@ you, more so if they were close.
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
 | 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash, casing, coldgas, vent; `jetKind`, `sparkKind`, `chipKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
+| 05ce-flames | fire as tongues with a dark core, not round puffs: `fireAt(foot, tip, wide, seed, k)` each frame for a fire that burns (heights over the level's lowest floor), drawn over the finished frame behind what stands nearer; `fireBurns` hurts whoever stands in it. Sparks and smoke are 05c's |
 | 05d-haze | smoke and steam that hang in the room: a density grid over the deck (`HAZE`, `hazeAdd`, `hazeLine`, `hazeTick` spreads and thins it), drawn by marching one ray per 8×8 block through a softened grid (`hazeColours`, `hazeSoft`, `hazeDraw`; nothing in clear air, only inside the box round the haze `HZBOX`, one march per screen column shared by its blocks), and guards see through it worse (`hazeSight`) |
 | 05e-stairs | real stairs: where two open cells differ by a step (0.04 to `MOVE.stepH`) the half cell either side of their edge is N = round(rise / `STAIR.rise` 0.0625) small treads (`buildStairs` once per level into `CUR.stairs`; `treadOff`, `treadAt`); `drawWalls` (13-walkview) splits a ray's stretch through a step cell at the riser lines (`treads`: floor piece per tread, a riser where it goes up), other cells keep the old path; `fhAt` (the walking height) is unchanged and runs through the middle of every tread. For walkers: `stairAt` (axis, up, treads per cell, place `w`), `walkPhase` (one footfall per tread, set by the place, settles onto the treads without a pop; used by `walkStep`), `stairMode`; the poses `st:FRAME:DIR:TREADS` (03-voxels `stairFoot`, 16 frames a cycle). A scene's people take the same gait on a flight (18t `stairWalk`, `stairLegs`: the acted bodies near you and the plain frames far off); for them it comes in over the first half tread of a flight and goes over the last, or over the half tread past it when they turn off the flight (the pose `st:FRAME:DIR:TREADS:K:REACH`: K of the way from the walk `wk:FRAME/16:REACH` into the stair gait), and the walk's own cycle carries on from where the stair's left off. `node tools/stairs.js DIR --shots --perf` takes the stair views and times them |
 | 06-level | levels (and `CUR.fh`, the floor heights): `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
@@ -1157,6 +1160,7 @@ you, more so if they were close.
 | 13h-tactics | fair accuracy and warning flares, combat roles, ducking, reloads, flushing campers, tactical calls |
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
+| 13ja-passers | the many who only go about a great hall (`PASSER`, level key `passers`): along their way with a bundle and back, up and down the stairs, or at a rail; `passersRun` sends them all to the end of their way |
 | 13k-talk | talking with your view and feet free (`TALK`, `startTalk`, `talkStep`, `talkLeave`): their line (`talkSay`, `{shrug}` tags), your answers (`talkPick`, `talkSel`, wheel, keys, pad), the small lean of the view (`talkLean`), the light on whoever you talk to (`talkFace`: a little brighter, with the scenes' thin rim), what each person of the market says (`talkNode`); events `talk`, `talkline`, `talkend` |
 | 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), your main gun's type (`WMAIN`, `mainGunType`: from a gun chest, else the build's) |
 | 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`) and their starting kit |
@@ -1192,6 +1196,8 @@ you, more so if they were close.
 | 17w-impact | hits both ways: `slugHitsCutter`, `hurtCutter`, `slugHitsYou`, `shipHit`, the freeze (`hitHold`), enemies knocked about (`knockShip`), warnings (`threatTick`), the plates under your ship (`platesDraw`), `IMPACT` |
 | 17x-reel | your ship's stagger when hit: where it struck (`hullPoint`), the pose (`reeled`), the view (`reelLag`, `reelTilt`), dead engines (`reelOut`), bolts glancing off (`glanceOff`), `REEL` |
 | 17y-hulldeck | out on a hull on your feet, for a level with `hull` (`their-deck`): space from your eye on the big ship (`hullSky`, `hullAt`, `hullDir`), the space camera shared with the walking view (`deckDraw`), a weak pull (stats `grav`, `jumpV`), your breath, light that comes and goes on all that stands there (`hullLight`: a flash from afar, a glow, a beam); `HD.dark`: when its lamps began to go out; `hullLight` takes any lights, also far ones that come in through windows only (`panes`) |
+| 17yb-open | open space seen from a walking level (`OPEN`, level key `open`): the hangar's mouth, its curtain of light, the battle or the quiet outside, flashes and what is near |
+| 17yc-wrecks | broken hulls (`wreckHull`, `HULKS`), the graveyard round a level (level key `wrecks`) and the rest of their ship as it turns away (`restShip`, `restAt`) |
 | 17z-skyfight | the battle over that deck, numbers in `content/space/deck-battle.js`: its stages (`skyFight`), a run of fire over the plates (`deckStrafe`), a ship that comes down through a stack of containers (`deckCrash`, `wreckBy`), low passes (`skyLow`), the big ship's guns, ships on their ways, rounds, fire and pieces, its drawing (`skyFightNear`: what hides much of the deck, before the deck itself; `skyFightDraw`, `skyFightGlow`) and its sounds |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
@@ -1221,18 +1227,25 @@ you, more so if they were close.
 | 04f-docks | the docks' wall looks: `WTEX.f` the dock's glass (thin frames, clear panes), `WTEX.a` an airlock collar, `WTEX.j` a bridge's lattice girder side; the docks' rot (round 5): dirty walls `dG dX dS dP wS wP`, floors `dockG dockO dockR dockM dockL dockLh`, broken fittings `dockPostDead`, `hoodLampDead`, `dockCables`, `dockPanel`, `dockDrum`, `dockPool` |
 | 04g-grime | a level's painted wear (`grime`): stains, rust, scorch, cracks, patch plates, worn stripes, dirt, corners, floor edges, walk lines, dents, puddles and oil, baked into copies of the wall and face (WEAR), floor (CFL) and ceiling (CCL) textures, shared where alike; test room `content/levels/wear-test.js` |
 | 04h-wear | a level's `wear`: base grime made from its map (wall feet, corners, ledge run-off, roof streaks, rust, floor edges, walk lines, ceiling soot) and worn pieces swapped in; worn piers (`Ir`, `Id`, `Ip`) and rails (`wellRailRust/Dent/Chain/Tape/BentN`); test room `content/levels/wear-test.js` |
-| 04i-ship | ship interior props at real scale for Runner Seven (`PROP_M`: hullPad, lowBulk, cargoRack, shipBunk, shipCabinet, shipPlant, machineYel, machineTank, deskScreens, holoPlant, floorClutter, pipeRiser; sizes in content/README.md, "Ship props"); try them in `content/levels/runner.js` |
+| 04i-ship | ship interior props at real scale for Runner Seven (`PROP_M`: hullPad, lowBulk, cargoRack, shipBunk, shipCabinet, shipPlant, machineYel, machineTank, deskScreens, holoPlant, floorClutter, pipeRiser, shipLocker, and the low lockers under her glass: sillLocker, sillBreaker, sillMed; sizes in content/README.md, "Ship props"); try them in `content/levels/runner.js` |
 | 04k-shopware | props of the Well's shops (`PROP_M`): `hullSuitRack` (your pawned hull suit on its rack), `hangGoods`, `tagRow`, `dripStand`, `toolTray`, `safeBox`, `wireCage`, `wireHatch`; all but the hanging ones are `noVault` |
+| 04ka-goods | the goods the shops sell, set out in their rooms at 128 voxels to a cell: `stimCase`, `stimTray`, `rattleBin`, `sealRow`, `packCrate`, `wrapStand`, `cellTray` |
+| 04q-hall | what marks a way in, and what is too big for one storey: `doorFrame<X>` and `blade<X>` (a deep lit frame and a hung picture sign for Loan, Debt, Clin, Pawn, Store), `barFront`, `barSign`, `barLeaves`, `wellLeaves`; the Well's `greatFan`, `clothRed/Teal/Grey`, `freightRust/Teal/Grey` (3 x 1.25 x 1.3 cells); the looks of its upper storeys (`hiWarm`, `hiDark`, `hiPipe`, …) |
 | 04m-plates | fittings on the plain hull plate (`FITTINGS`: hatch, louvre, cable loom, dials, stencil, ribs) and bits in the concrete floors (`FLOOR_BITS`: crack, drain, ring bolt, patch, joint), added to the Well's wall set and the hallway tiles (`alts`: a tile's looks, picked by cell) |
 | 04o-wrecked | what one shot does to a bridge, as props: the console burst open (`dashBurst`), the seat bent back (`seatTorn`), the ceiling's rack come down (`rackDown`), the star of cracks in the glass (`glassStar`) |
-| 04p-launch | the raiders' last warm lamp on its drum (`lastLamp`), the hatch's hand wheel (`hatchWheel`), and their launch's fittings: one plain dark console board (`launchdash`, flag `calm`: no wear on it) with three round dials of their own (`launchdial`, needles `launchneedle0` to `24`), her stick and lever in worn leather (`launchstick`), the box's light in her front pane (`launchglint`), the cord in her window (`charm...`), the bench with its straps (`launchBench`), the package strapped to it (`packageBelt`) |
-| 13r-inside | the rooms behind open doors: `INSIDE` (the tuning table), `insideBake` (once per door, the first time it is in view: the shop's own walls, floor and ceiling textures lit by its lamps, and up to 5 depth layers of its props' front-most voxels), `insidePixel` (the eye ray against the layers then the box, per doorway pixel: texel colour 254 in `unitDoorOpen`, called from `drawWalls`). Nothing runs for frames without an open door |
+| 04p-lastlamp | the raiders' last warm lamp on its drum (`lastLamp`) |
+| 04r-campware | what the raiders' people live in on the floor of their ship: beds in cages of cargo frame (`cageBed`, `cageTall`), `campStall`, `washRack`, `bundles` |
+| 13r-inside | the rooms behind open doors: `INSIDE` (the tuning table), `insideBake` (once per door, the first time it is in view: the shop's own walls, floor and ceiling textures lit by its lamps, and up to 5 depth layers of its props' front-most voxels), `insidePixel` (the eye ray against the layers then the box, per doorway pixel: texel colour 254 in `unitDoorOpen`, called from `drawWalls`). Nothing runs for frames without an open door. `addView` adds a room that is only looked into (`content/views/`), which may have a `stair`; an entry with `full` shows it over the whole wall cell |
 | 13s-hands | your hands in first person: voxel forearms (`forearm`, the very voxels `gunArms` builds round a gun, 04c `armKit`) and hand shapes (`handShape`, `HAND_FORMS`), the things they hold (`HELD`, the magazine cut from the gun by `gunKitOfHands`), and every action as keyframes (`HANDS`: stim, throw, vault, wall hang, gun butt, punch, hauling a body, sprinting empty-handed, lying on the deck: a hold of your whole body has your hands through `HS.hold = { name, at(side) }`). `handsAction` says which is on, `handsDraw` plays it with the gun (`drawViewmodel`); nothing on: the gun is drawn as ever. Reloads are in 13v. Bandaging (15i) uses the same arms. `node tools/hands.js [name ...]` writes contact sheets of each (`--list`; `reload-KIND:N` for a type's variant N, `cycle-sniper`, `cycle-scatter`) |
 | 13v-reloads | reloading, one recipe per way a gun is loaded (`RELOADS`, added to `HANDS`): `reloadKind` picks by the body, then the type (16 recipes for the forty guns). Moving parts (slide, cylinder, break barrels, pump, bolt, charging handle, top cover) are cut out of the gun (`PARTS`, `cutParts`) and warmed with the hands; the bolt and the pump are worked after a shot (`CYCLES`), inside the fire cooldown; a sound per step, once each (`reloadSounds`); in third person your body uses the guards' reload poses over its own legs (`reloadBody`) |
 | 13x-handover | your own hands giving, taking and showing (`HANDOVER`): `handGive(things, at, done)` and `handTake` (you step up, a hand or both go to the place `at` in the world, `done` at the touch, so a thing is never seen twice), `handShow` (your sidearm, turned over on your open palm). `handing()` is true until it changed hands: the talk's next line and the scene's next part wait for it. The moves are `HANDS.give`, `take`, `show` (13s) |
 | 13u-holds | the pictures of holding people: the limp body over your shoulder (`slingModel`, `slungAt`), the dragged one (`towModel`), a held guard's stumbling steps and struggle (`heldModel`, `stumbleLegs`, `chokeLegs`), easing pick-up and put-down (`holdEase`). Look: `node tools/poses.js carry drag shield choke --bright` |
 | 13v-yard | big things made of boxes in a walking level, outside its glass or in the room (level key `yard`): their plate textures (`YTEX`), faces with a grid of baked light (`yardFaces`, `yardLight`), the lamps' colours outside (`yardHues`), drawn after the walls and floors against `ZBUF`, pixel by pixel (`yardDraw`, `yardFace`), nearest first (`nearFirst`: for any set of plates, also the battle's, the hall's and the launch's), the lamps' glows (`yardGlows`); `live` models follow lamps that wake or flicker (`yardLiveBuild`, `yardLiveLight`), `move: { key }` a leaf the game slides (`YARD.pose`) |
+| 13wb-hangar | the raiders' launch hangar in any level (`HANGAR`, `hangarSet`: whole, gone, open, torn), its gate, `hangarAt` and `inHangar`. Placed by `withHangar` in content/levels/hangar-part.js |
 | 13w-yardkit | what stands in a yard, each a builder of boxes (`YARD_KIT`): `hauler` (a ship: containers, tanks or a closed hull), `finger` (a pier), `portal`, `gangway`, `beam`, `hoist`, `stack`; the Holdfast's berths use it too (17n) |
+| 13wa-navekit | the pieces of the raiders' ship inside, more builders for `YARD_KIT`: ribs, bays, faces, the drum, galleries and their rails, the bridge, `navedark` (a bay whose lamps are out), `naveleaf`, `navegrate`, and shafts of light (`LEVEL.shafts`) |
+| 13wb-hallkit | the yard's kit for a great hall: `skybridge` (whole, or with its middle fallen out), `balcony`, `roofframe`, `ducts` |
+| 13wd-runnerkit | your runner from the inside, as the yard's boxes: `runnerHull`, `runnerCove`, `runnerDrive`, `runnerBridge` (the glass bubble), `runnerRail`, `runnerLock`, `runnerHatch` (its leaf: `YARD.pose.hatch` 0 to 1), `runnerOut` (her own outside through her glass); placed by `runnerYard` in `content/levels/runner.js` |
 | 13t-acts | what a standing body does: acts as data (`ACTS` loops over `LOOP_POSES`: guards stand, watch, talk, console, inspect, rest, radio, reload, search; the market's people mind, restock, sweep, eat, chat, buy, look, watch, cower, surrender), built per look: fight and fright ones ahead in spare time, the rest one a frame as first seen while all is calm, at most `LOOP_CFG.keep` kept (`warmActs`, `gactModel`), eased through half-way bodies; the turn on the spot in small steps, head first (`turnStep`); the voxel pickups, thrown canisters and pulse charges (`drawThing`) and the bolts' streaks (`boltStreak`). Look at them: `node tools/poses.js --plain` |
 | 13y-heights | raised floors you leap onto, for a level with `leap`: containers that stop a body, a look, a shot, a bolt and a torch as high as they are (`riseAt`, `CUR.leap`) |
 | 04j-ground | the floor's wear as one soft dirt field over a level's floors (neglect patches, dirt along walls and in corners, spills, paler walked lines), painted per cell with no repeats and no black; near the lift first on a ride (`groundMore`); `ground: { base, edge, spill }`; try `content/levels/wear-test.js` or the Well |
@@ -1255,15 +1268,20 @@ you, more so if they were close.
 | 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, what a body does with a line said to you (`chatWith`, `chatActs`, a scene's parts), and finished life scenes staying finished per level in the intro; a chat may be a function (talk that follows a quest), an answer whose `act` ran ends the choices; `talkLines` times an overheard talk; `lifeSpot` (a life person's place, for a quest's compass mark) |
 | 18wa-reads | things to read: a level's `reads: [{ x, y, ask, note }]`, E at one puts its words up (`readTarget`); the shops' notice, slate, board and tag |
 | 18wb-deals | deals: what you chose in a talk, played out in a life scene with your own hands (`addDeal`, `dealPlay`): gates `take-ID`, `give-ID`, and `asks` (of the things there, the one you look at); easing people from one scene to another (`lifeHop`); `when` on a life scene (who is about, `whenSync`). Watch one from your own eyes: `node tools/deal.js tools/deals/NAME.play` |
+| 18wc-trade | trade with the shops' keepers: buying, selling, haggling (fair offer, lowball, a flaw with Nerve; the keeper's patience and mood), loans and debt, the ledger card `#trade` (`addGoods`, `addTrader`, `tradeTalk`, `tradeOpen`, `tradeLoan`, `tradeDebt`); goods and keepers in `content/trade.js` |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where, level]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
 | 18yb-questcard | the quest cards: what you see upper left when a quest starts, moves on or ends (`qcLook`, `qcShow`, numbers in `QCARD`); they wait while the screen is busy (`qcBusy`); `#cards` shows them on the training deck. Look: `#qcard` at the end of `css/style.css` |
-| 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), your boarded runner (how they board her: 18zd) (the footlocker's gun, clearing her), what comes after the crossing (18ze) and its card; `#ambush` / `#ambush=berth|flight|blast|ship|cross|battle|deck|hold|launch` |
-| 18ze-crossing | over their open deck on foot, from your lock to their airlock (`CROSS`, `CROSS_TICK`: one function a part; the wave, the pair that goes to your ship, the alarm and its searchlights, who runs and who hides `crossFlee`, runs of fire `crossStrafe`, the sled `crossSled`, the one at the wreck `crossWreck` and the airlock held for you `crossHeld`, the wheel `crossHandAt`, the blows heard inside their ship `crossThud`, where you start again `CROSS.again`, saved); data `AMBUSH_DATA.cross`, radio `content/life/their-deck.js` |
+| 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), your boarded runner (how they board her: 18zd) (the footlocker's gun, clearing her), what comes after the crossing (18ze) and its card; `#ambush` / `#ambush=berth|flight|blast|ship|cross|gate|battle|barricade|ship-in|man|oru|hangar|loose|adrift` |
+| 18ze-crossing | over their open deck on foot, from your lock to their airlock (`CROSS`, `CROSS_TICK`: one function a part; the wave, the pair that goes to your ship, the alarm and its searchlights, who runs and who hides `crossFlee`, runs of fire `crossStrafe`, the sled `crossSled`, the one at the wreck `crossWreck` and the airlock held for you `crossHeld`, a wheel in your hands `wheelHands`, the blows heard inside their ship `crossThud`, where you start again `CROSS.again`, saved); data `AMBUSH_DATA.cross`, radio `content/life/their-deck.js` |
+| 18zea-walls | the two walls over their open deck (`WALL`; what you did is kept in `AMBU.deeds`: wall1, wall2, pilot): the gate and its winch (`wallGate`, `wallWind`), what the talk with the deck boss comes to (`wallLet`, `wallTurn`, `wallDoubt`, `wallAlarm`), the dark flank (`wallSide`), who holds the barricade and at whom they shoot (`wallHold`, `wallShoot`, `wallFriend`), the fires over two ways through (`wallFires`), where you start again (`wallPassed`), the test starts (`wallsTry`); places, numbers and words in `content/walls.js` |
 | 18za-kit | the story's kit: you own what you woke with, bought, found or took (`KIT`, saved). `kitStart` on the event `story` puts the demo's kit away (no rounds, stims, noise-makers, armour or suit; build `none`), `kitGun` / `kitStow` move the sidearm (on you from its sale, into the footlocker aboard, out of it with spare rounds), `kitSecond` is a boarder's gun off a body (the loot kind `sidegun`), `kitKeep` / `kitBack`: going down puts you back with what you came into the room with, not a build's kit. The suit menu lists only what is yours (`kitOwns`, else "Nothing"; quick slots `kitSlot`), the HUD leaves out what you have none of (`HUD_BARE`, 09-ui), keys that need the thing do nothing without it (`KIT_MAY`), the lock stays shut without a suit or a gun (event `lockout`, 17-eva), the Character screen says who you are (`BACKGROUND`, 18b). Start over gives the demo's kit back (`kitStop`). Numbers and words: `AMBUSH_DATA.kit` |
 | 18zc-boarding | walking aboard with the man behind you (`BOARDING`, saved): he follows you over the docks (`boardFollow`), acts as a life scene in the hall (`boardHall`), you open her hatch (`boardHatch`) and it shuts on you both (`boardShut`); data `AMBUSH_DATA.dock`; `#ambush=berth` |
-| 18zb-hold | how the first story ends: the shut door on the raiders' ship, the speaker's warning, guns down from the moment it opens, the dark round their one lamp, what you tell Oru (`ambFate`); then 18zf takes over. Data `AMBUSH_DATA.hold` |
-| 18zf-launch | the way home in their launch (`LAU`), all of it yours: Oru leads you to the hatch (`launchCall`), the package in your hands and strapped down (`lauCarry`), the stick (`lauSit`), the clamps, their lamps going out (`lauFly`), the patrol's searchlight (`lauSeek`, `lauFound`, `lauPatrol`), the burn (`lauBurn`), the Concord's dock (`lauHome`, `lauHall`), the card and home (`lauEnd`, `launchHome`); what it saves (`launchAt`, `launchBack`); `#ambush=hold`, `#ambush=launch`. Data `AMBUSH_DATA.launch`, `content/space/launch-home.js`, `content/life/launch.js` |
-| 18zd-taken | boarded: one shot throws you onto the floor of your bridge and you see them take him, awake (`ambBlast`, `ambHoldTick`; what has you now is `AMBU.hold.phase`: thrown, down, flat, up), the way your eyes go (`alongRows`), your hands on the deck (`ambHandAt`), the rack over your legs (`ambRack`, `ambShove`), the one who looks whether you live (`ambWatched`), knocked out (`ambFlat`), put there at once (`ambLeftThere`); data `AMBUSH_DATA.blast` |
+| 18zb-hold | inside the raiders' ship: the man, the package and the way out, each in more than one way (`ARK`, saved as `hold`): the man gets up and walks with you (`holdManUp`, `mateTick`), the package in both your hands or under his cloak (`boxHold`, `boxDown`, `boxPass`), the duct, the grating and the leaf in the great door (`holdCover`, `holdGateGo`), the bridge you walk over and under (`holdBridge`, `CUR.fhSeen`), what Oru thinks of you (`holdTrust`), what the log asks for (`holdStep`), the launch's hatch (`holdOut`, then 18zh); `#ambush=ship-in|man|oru|hangar`. Data `AMBUSH_DATA.hold` |
+| 18zg-breaking | their ship comes apart as you come further, never by a clock (`WRECK`, saved as `breaking`; `breakLevel`): blows (`breakQuake`), lamps and cells going dark bay by bay (`FLICKER.nave`, `breakBulbs`), fires and steam (`breakFires`), what falls once you are clear of it (`BREAK_FALLS`). Data `AMBUSH_DATA.breaking` |
+| 18zga-blows | the big things that happen as the raiders' ship comes apart (`BLOWS`: a burning pipe, the lamps dying toward you, a beam that swings down and slams, the floor leaning; data `breaking.blows` and `steps[].blows` in content/ambush.js). Each waits until its place is in your picture (`breakSees`) or `wait` is over, comes once, and is kept in the save; `breakDust`, `breakSparks` |
+| 18zh-adrift | their hangar breaks loose with you in it (`breakLoose`, `LOOSE`): blasts, the throw, the strap, the wind, what you hold on to, the rest of the ship turning away. Data `AMBUSH_DATA.loose` |
+| 18zi-stranded | adrift (`adriftStart`, `ADR`, saved): the knock and the door, the bottle, the valve, the crank and its lamp, the shelf, where you see what is left, how the story ends (`adrEnding`). Data `AMBUSH_DATA.adrift` |
+| 18zd-taken | boarded: one shot into your bridge; you go down with your seat, belted, and see them come for him (`ambBlast`, `ambHoldTick`; what has you is `AMBU.hold.phase`: belted, loose), the way your eyes go (`alongRows`), the belt (`ambPull`, `ambBeltHand`), the raid's clock beside whatever you do (`AMBU.raid`, `ambRaidTick`), what is on your bridge (`THING_DOES`: `ambGrab`, `ambBreaker`, `ambSteam`), the torn belt as a choke (`ambStrap`); data `AMBUSH_DATA.blast` and `.ship` |
 | 18y-title | the title over the live docks (`TITLE`), the prologue's lines, Continue (`titleSave`), checkpoints (`CHECK`) |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeRun`, `lifeDraw`), what they do for each line of a talk with you (`part`, `lifePart`, `partTick`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18v-focus | a life scene's `focus` cue: your view eases toward the action and holds there softly (closer in, the rest hushed, a touch slower; a hard flick breaks free), and the watched scene is acted every frame (`ATTN`, `focusCue`, `focusTick`, `lifeHush`). Guide: `LIFE.md` ("Focus") |
@@ -1404,7 +1422,7 @@ half a second. In a fight only the small "next step" card comes. A waiting "next
 shows the step). What is behind you is never told again: a load, Start over and a freshly opened page take the quests over
 silently. A toast that comes while a card stands keeps to the middle of the screen.
 
-**The Well** (`content/levels/well.js`, `content/life/well.js`), round 3, rebuilt from scratch: a stepped atrium (32 x 32 cells, roof at 7; the level is 47 wide with the docks corridor, its gate and lock),
+**The Well** (`content/levels/well.js`, `content/life/well.js`), round 3, rebuilt from scratch: a stepped atrium (32 x 32 cells, roof at 7, since then 15: see "The Well, grand"; the level is 47 wide with the docks corridor, its gate and lock),
 its plan and sections drawn in the level file's top comment. Three floors step down toward the middle like terraces: the deck and the top
 galleries (3.0), the landing, the middle galleries and two market terraces (1.5), the plaza (0). ONE way down: a straight stair 4 cells wide
 on the hall's long axis, two flights of five steps (0.25 each, a cell deep) with the landing between; the lift stands at the south end of the
@@ -1440,6 +1458,19 @@ it a pressure lock and a far door: the exit to the docks (the gate opens when th
 `piers`, `dock` to the 40 people of the life file, each with a talk. Stills from twenty fixed spots:
 `node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]`. Per-cell ceilings are cheap now: `drawWalls` draws a ceiling column by
 column only over cells whose height differs from the level's `ceil`; the rest is drawn row by row as on a level without `ceils`.
+**The Well, grand** (sem: "redesigning the hall to feel a bit more grandiose while still run down"; `content/levels/well.js`): the floors, doors,
+stalls and shops stand where they stood; the roof between the piers is now at 15 (`ROOF`), the deck and the top galleries keep their
+ceiling at 7 (`CEIL`), so you come out of the lift under a low roof and look out into the tall hall. Over 7 the walls are homes stacked eight
+storeys high, most of them dark (level key `high`: `{ from, rows }`, a list of `WTEX` looks a storey, `highLook` in 06-level). The air is a
+`yard` (13v, kit 13wb-hallkit): three bridges (one lost its middle), balconies, roof frames, ducts, a crane with its load still on the hook,
+lit by lamps of its own (`own: true`: a room model lit by the yard's lamps, not the room's). The end wall over the bar holds the air
+plant's stopped fan (`greatFan`), the works' light behind it: what you walk toward. Bigger clutter: freight boxes on the deck and terraces.
+
+**Ways in** (sem: the doorways "dont make sense like towards the cellar or into shops they very empty"): every door shows where it leads. The
+Dry Cell's double door stands under a canopy and a ring of light (`barFront`) and opens on a lit stair down to the bar's own door; from the bar
+you see the same stair going up. Every shop has a deep lit frame and a hung sign with a picture, its opening as wide as the frame (`unitDoorOpen`), and
+from inside its door looks out on the hall (`shopRoom`'s `out`, else `"out-gallery"`). These are views (`content/views/holdfast.js`).
+
 **The dock's depth** (sem: "the dock feels so flat"; `js/13v-yard.js`, `js/13w-yardkit.js`, `yard` in `content/levels/docks.js`): what
 stands outside the glass is real 3D, not a painted picture: three ships moored nose in (tanks, containers, a closed hull), a gangway to
 each, piers between them with lamps running off into the dark, lattice frames over the berths and a crane carrying a container along.
@@ -1492,6 +1523,8 @@ Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `conten
 
 **The shops, round 7: rooms worth walking into** (`js/04k-shopware.js`, `js/18wa-reads.js`, the five `shop-*.js`): each room is composed from the door view: a lit keeper at work under a key lamp, something dark and close on one side, a dressed back wall, no bare middle (a cage across the pawn shop with a hatch and its goods on cords at head height; the clinic's curtained bay, the medic's chair, drip stand and tray; the debt office's two leaning stacks of seized furniture that make the way in a bend; the loan clerk's dais, one floor step up with a low stool before it; the store's aisles of racks and caged tins), at most 6 lamps in pools with one small light of a second colour in each, and every keeper doing real work with real things in the hands (parcels shelved, an arm dressed, a ledger written, tins counted; `parcel`, `ledger`, `tin` in `STAGE_ITEMS`). **Things to read**: a level's `reads: [{ x, y, ask, note }]` (the pawn shop's tag on the hull suit, the debt board, the loan terms, the clinic's slate, the store's ration board); E near one and looking at it shows `note` (`readTarget`, js/18wa-reads.js). **`noVault: true`** on a level stops every prop's vault prompt (all five shops). New props (64 to a cell): `hullSuitRack`, `hangGoods`, `tagRow`, `dripStand`, `toolTray`, `safeBox`, `wireCage`, `wireHatch`. **The red slatted benches are gone** from the Well and the docks: `caseSeat` (a worn steel cargo case, top at 0.42 m) takes their place, and the people who sat (the plaza's two, the clinic's patient, the dock hand, the runner waiting for a berth) sit on cases; `WELL_GEO.cases` holds the plaza's.
 
+**The shops, round 8: buying, selling and haggling** (`js/18wc-trade.js`, goods and keepers in `content/trade.js`). Each keeper's own talk gets "Show me what you sell." (and "I've got something to sell."); the rest is still the talk, so you keep your feet and your view. The stock is a list of answers ("Stim — 6 cells"); one picked out offers **Buy it**, **(Haggle)** a fifth under (they take it, meet you halfway, or lose patience), **(Lowball)** half (under their floor it insults them: two patience and they like you less), and **(Nerve)** a flaw you point out (a fifth off, once an item, no patience spent; without a point in Nerve they laugh). Patience is filled again each time you come back into the room; mood stays (fair deals and buying warm a keeper, insults cool them, a cold keeper asks more). Speech (`stat("price")`) lowers every price and Nerve's `persuade` makes offers land more often. Selling is the same the other way round, up to a ceiling (`buyAt`, `buyTop`). While a trade is open the **ledger card** (`#trade`, right of the screen) shows the thing picked out turning (its `ITEM_MODELS` model), what it does, its price with the first one struck through once haggled, the shelf count, the keeper's patience pips and your cells. The keepers: **Hesk** (store: rattle tins = noise-makers, suit sealant; stingy, two patience), **Sef** (clinic: stims and patching you up; firm on medicine, and once, hurt and broke, "(Honest) I'm hurt, and I've nothing." gets you patched for free), **Kord** (debt collector: what the debts left behind, a scrap wrap, charge packs; buys anything cheap), **Ysa** (loan sharks: lends 5 or 10 cells for a fifth more; pay back any time) and **the pawn keeper** (`tradeOpen("pawn")`, opened from their own talk: no guns, pays best for your things). A loan is kept (`TRADE.debt`) and Kord greets you with it from his book. Saved: `trade` (each keeper's stock, mood; the debt). **What they sell is there to see** (`js/04ka-goods.js`): Hesk's counter across the aisle below her with the sealant on it and a bin of rattle tins beside it, Sef's lit stim case on the north wall and a tray on her desk, Kord's scrap wrap on a stand at the bend and a crate of charge packs by his desk, the cells Ysa lends in a tray on her desk.
+
 **Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from
 the floor under your eye (`PF`, smooth: `fhAt` blends the four nearest cell centres, a drop cell counting as the one you stand in), so eye height, the
 gun and the rest of the game work as on a flat floor. `drawWalls` steps each column's cells near to far; each cell's floor is drawn between the rows its
@@ -1507,10 +1540,11 @@ no column ends in mid-air on a big open map. Smoke sweeps for both ("no holes": 
 drawn, and nothing may survive; the level's ceiling may only show under cells that have it), `tools/glitchsweep.js` sweeps wider.
 
 **Far copies** (`shrink`, `blockMip`, `ripMaps` in js/04-surfaces.js; `LOD_PX`, `FLOOR_TPX`, `FLJ` in js/13-walk.js): every texture has four sizes,
-`mc`/`ms` = 64, 32 (every other texel, as before), 16 and 8. A 16 or 8 texel is its block's mean relief and its block's colour when
-that fills more than 3/4 of the block, else the texture's main colour: thin lines, seam crossings and lone lit specks fade into the
-surface with distance instead of shimmering into dashes and dots. Walls pick the size by the pixels a storey takes (less at a slant):
-64 over 58, 32 from 32, 16 from 16, else 8.
+`mc`/`ms` = 64, 32 (every other texel, as before), 16 and 8. A 16 or 8 texel (`farTexel`, numbers in `FAR`) is
+the texture's main colour, or its block's when that fills most of it, darkened or lightened to what the block looks like together, its
+lines counted three times: a seam stays an unbroken, softer line at any distance and does not drop out until you come close (sem).
+Walls pick the size by the pixels a storey takes (less at a slant): 64 over 58, 32 from `LOD_PX[0]`, 16 from `LOD_PX[1]`, else 8, and
+neighbouring columns change over one by one.
 Floors and ceilings (`drawFloors`, `planeSpan`) use `rip`: copies sized along x and along y apart (64/32/16/8 each way, 16 in all, made
 for a level's floor and ceiling tiles when it loads). Each pixel takes, each way, the largest copy whose texels it spans less than one
 of (`FLOOR_TPX`): the step to the next row counts along the view, the step to the next column across it. So a floor seen at a slant is
@@ -1531,7 +1565,7 @@ scenes (LIFE.md). **Aboard on foot** (`js/18zc-boarding.js`, `AMBUSH_DATA.dock`)
 He comes in behind you, puts a hand on the rail ("That's her?"), comes down the stair after you and talks on the gangway (life scene
 `board-berth`; its gates `down`, `hatch`, `in` open as you go on; he hurries when you are far ahead). E opens her side hatch, you step into the
 lock, he steps in after you, the hatch slides shut on both of you, and in a breath of dark that lock becomes the one inside her
-(`runner-launch`), you and him standing as you stood. The inner door opens and he goes up the cabin behind you, looking her over (`ambush-aboard`).
+(`runner-launch`), you and him standing as you stood. The inner door opens and he walks up the hold and the stair behind you, looking her over (`ambush-aboard`).
 **The way out**: E at the helm sits you down in her real bridge (17p); you wake her, let go, fly her out of the great door (17q), light the long
 burn (17n), and may get up and walk while it runs. He stands at the glass by your seat and talks as you go (`ambush-ride`: its gates `woke`,
 `loose`, `door`, `out`, `burn`, `lamps`, `dark`, `drives`, `pass`, `lights`, `hurt`, `engine` are opened by what you do). If you are not at
@@ -1547,50 +1581,48 @@ flight`) lasts 11 to 25 s of fighting; a bot with no input lasts until the flak.
 At zero hull, or when you gave up, their ship catches her (17o; `ambTaken`; what is said meanwhile: scenes `ambush-snare`, `ambush-yield`) and
 `ambBlast` runs once: the boarding.
 
-**Boarded** (`js/18zd-taken.js`, scene `ambush-blast` in `content/life/ambush.js`, numbers in `AMBUSH_DATA.blast`; 53 s, your head your own all the
+**Boarded** (`js/18zd-taken.js`, scene `ambush-blast` in `content/life/ambush.js`, numbers in `AMBUSH_DATA.blast`; 40 s, your head your own all the
 way). It is your ship: nobody tells you what to do on it. While their lines pull her down the gun on their tower lights up in front of your glass
-(`SNARE.gun`, 17o) and puts one shot into her nose. The white clears and you are in the air, in `runner-boarded`: the console burst open, the seat bent
-back, the glass starred, the ceiling's rack down (props in `js/04o-wrecked.js`), a few dim red pools, the inner doors jammed open. What has you is
-`AMBU.hold.phase`:
-- **Thrown** (`thrown`): your eyes follow `thrown.path` out of the seat, over, under the ceiling and down onto the deck (`P.spin` turns the picture), your
-  own look on top of it. The same hit throws him past you: blown, down on his side by the door, the box sliding to a stop between you.
-- **On the floor of your bridge** (`down`): awake, looking down the ship at him, a little closer than usual (`P.fovK`), your hands flat on the deck before
-  you (`HS.hold`, `ambHandAt`). Look about; forward stretches your left hand out toward him; E shoves at the rack over your legs, twice while he and you
-  talk (it gives a little), the third time only when they have gone.
-- **What you see:** he comes to, props himself on an elbow, sees that you live ("Runner." "Still here."). Boots over your head, sparks at the far lock: "They
-  came for me. Not for you." He drags himself to the box; two come up the ship at a run, haul him off it, throw him down and hold him there. "Where's your
-  runner?" "Dead. Your gun did that." One picks the box up right in front of you ("It's warm."). Every hand on him is a `touch`, his body goes from pose to
-  pose (`body`, 18tb).
-- **One looks whether you live** (`check`): he bends down until his visor fills the picture. Lie still, or turn your eyes slower than `check.slow`, and he
-  says "Not breathing."; move, and he makes sure (`flat`): black, and you come to where you lay with all of them gone. No fail screen.
-- **Taken:** their captain calls, and the two drag him off backwards, his face and one hand to you all the way down the ship.
-- **Up** (`up`): the last shove, onto your knees and into a crouch; nothing holds you any more. The four who stayed are the level's guards, each where the
-  scene left them; the nearest has his back to you, and getting up makes no sound. A save made while you lie there starts from the shot again.
+(`SNARE.gun`, 17o) and puts one shot into her nose: white, the console bursts, the glass stars, the lamps go, sound comes back slowly (`dimBang`).
+- **Down with your seat** (`AMBU.hold.phase` `belted`): its back breaks and you go over with it (`fall.path`), half on your side on your own bridge. You
+  never fly; he does: past you, over the rail, down the hold to the hatch. E pulls at the belt, three times, each gives a little (`belt`); then you are
+  out of it (`loose`), low behind the rail, and nothing holds you any more.
+- **From the rail** you look down the whole ship; looking straight down it brings it closer (`peek`, `P.fovK`) and puts the stealth meter away. The
+  hatch is cut and swings, cold light and smoke, and they step in one by one. Two seize him and throw him down. "Where's your runner?" "Dead. Your gun
+  did that." One takes the box; one asks about the bridge and hears why it is left for last. Then two pick him up, under the arms and at the ankles,
+  and carry him out. The four who stay are the level's guards, each stepping in at his `in.t`. Show yourself or shoot: he is carried out all the
+  same, quicker (`hurry`).
+- **They search the ship** from the stern forward in duties, talking about what they find (`say` on a duty). The first foot is on your stair some 40 s
+  after he is gone, sooner if they hear you. No timer is shown.
+- **What you have up there** (`AMBUSH_DATA.ship`): the footlocker (your gun as the quest `gun` ended; if you lied about carrying one, a stim and no
+  gun), the med box, two wrenches to throw, the breaker board (the hold goes dark and one comes to look), the steam valve (whoever is at the foot of
+  the stair sees nothing for 3 s: `e.blind`, 13c), and the plate against the seat, which hides you from the stair and the rail (the slot by the
+  north lockers is the way in; they can come in too). The belt stays in your hands: from behind it chokes a man who has not seen you, whatever you have learned.
+- Low at the rail nobody below sees you (level key `rails`); a blow does not reach past the edge of a deck (`sameFloor`, 13y). After the last of them
+  she is yours. Go down, and it starts again as he has just been carried out; a save made before that starts from the shot.
 
-The look: dark air with hard light (`air dark`); the emergency light is a few dim pools (`STAGE.red`), the red rim on people is faint
-(`STAGE.rim.redK`). Lamps this close to people stay weak (power .1 to .2, and no `torch at` right beside them): a strong pool washes the shape out of
-everyone. `#ambush=blast` starts it, `#ambush=ship` puts you on the floor after it.
+The look: dark air with hard light (`air dark`); the emergency light is a few dim pools (`STAGE.red`), and their cold lamps stand behind them, so that from
+the rail they are dark against light. The rail is broken where he went through
+it, so nothing hides them. The four who stay are people, not soldiers (`hp`, `harm`, `rank` of a foe), and the air going out past the glass covers half your
+steps (`ship.airloss`). `#ambush=blast` starts it, `#ambush=ship` puts you at the rail as he has gone.
 **What you carry** (`js/18za-kit.js`, numbers in `AMBUSH_DATA.kit`): nothing from the demo. You come to with your clothes and your
 cells. The gun stays away until E on the footlocker ("take your sidearm"; the footlocker is out of use while they come aboard, a
 thing's `off`): it is the one you got in the Well (the pawn counter's
 old heavy pistol, or the warden's piece), loaded, with a few spare rounds. The four boarders carry the rest (their `carry` and
 `suit` in the level): each has its gun (the first you take is your second gun, Tab swaps; the next give their charge pack) and
-charge packs, one a stim, one two noise-makers, the heavy one by the lock a weave vest, sealant and a stim, and every one wears a
+charge packs, one a stim, one two noise-makers, the one by the lock a weave vest, sealant and a stim, and every one wears a
 **vac suit**: search the body and take it ("Spacer's soft suit · holds air"; the body is left in its undersuit). Your own hull suit
 hangs in the pawn shop with tag 31, so without theirs the lock stays shut ("No suit. Yours hangs in the pawn shop...", event
 `lockout`); the quest step "Take a vac suit off one of them" marks the nearest body. Going down puts you back with what you came
 into the room with (not with the demo's kit, and your cells stay yours); the suit and their gun stay taken. With the last one
 down your ship is clear (after a load or going down the boarders lie where they stood, their suits still on them): her lock takes
-you out over their open deck, sealed into their suit (**The crossing** below), to the airlock in their tower. Their ship inside is the
-demo room's deck (`spacer-deck`, a copy of `training` with seven
-spacers; where the demo has its market a raider has stores: cases, crates, drums and a stack in place of the benches, the
-table, the plants and the vending machine, and no bench to wait on). How it ends is
-**The hold** below. The quest "Dead in the lane" tracks the steps. Saved
-(`ambush`: stage, gun, cleared, flying, fate, launch, ended). Test: `node tools/ambush.js [--shots]` plays it all headless. Smoke's intro checks set
+you out over their open deck, sealed into their suit (**The crossing** below), to the airlock in their tower. Their ship inside is `their-ship`: **Their ship** below.
+The quest "Dead in the lane" tracks the steps. Saved
+(`ambush`: stage, gun, cleared, flying, got, deeds, ended; `adrift` for what follows). Test: `node tools/ambush.js [--shots]` plays it all headless. Smoke's intro checks set
 `AMBU.off` so the intro still ends on its own card there.
 
 **The crossing** (`js/18ze-crossing.js`, places, times and words in `AMBUSH_DATA.cross`, the radio in `content/life/their-deck.js`, the level
-`content/levels/their-deck.js`; about 85 s if you walk straight on, all of it on your own feet). The parts (`CROSS.st`): **lock**, your dark lock
+`content/levels/their-deck.js`; 90 s if you know the words, all of it on your own feet; two walls stand across it, **The two walls** below). The parts (`CROSS.st`): **lock**, your dark lock
 over their deck, your breath and their radio talking about the man; E opens her side hatch (a real leaf
 with an inside; the last air goes out as a white breath, `crossGust`, and the sound with it). **out**, the leap down is
 yours. **ask**, the deck boss sees a suit at the lock: E waves with your own arm, and two walk over to your ship as you pass them;
@@ -1599,52 +1631,68 @@ sleeves on your arms: `cross.wear`), so keep your distance, or go round behind t
 wing (`crossCuts`: torch, sparks, light), and two bring a sled of crates over the middle way, stop for you and go on (scenes `sled-over`,
 `sled-left`). **found**: the two find the four you left (or you give yourself away): your gun comes up, the
 tower's two searchlights feel for you (`crossBeams`), who only works here runs and hides (`meek`: no part in a fight, 13c), the rest hunt
-you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17z): nobody cares
-about you any more. The crew runs for the airlock or hides, the patrol's runs of fire lie across the way you are going (`crossStrafe`: walking
+you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17z): nobody hunts
+you any more; only the barricade still shoots at who comes. The crew runs for the airlock or hides, the patrol's runs of fire lie across the way you are going (`crossStrafe`: walking
 straight on is the mistake, and there is a second and a quarter to see it), and one of its ships comes down over the middle way. One of the crew is at its canopy, pulling (scene `deck-wreck`; where it is: one line,
 `cross.wreck`, in the wreck's own frame): hold E for three seconds and you pull with them, your hands on two posts of the glass (`crossFrameAt`,
 `crashLid`; your eyes go to it unless you look elsewhere); the deck hand hauls the pilot out under the arms, lays him down, and two drag him to the airlock;
-somebody holds that door for you (`CROSS.helped`, saved; one more line in the hold). Walk on and it is simply not done. **shut**: the
+somebody holds that door for you (`CROSS.helped`, saved; `AMBU.deeds.pilot` opens doors inside). Walk on and it is simply not done. **shut**: the
 airlock shuts before you; hold E at its wheel, both hands on it, for five seconds in all. Runs come up to the door: let go and step aside, the
-wheel stays where it is. Then their ship, where dull blows come through the hull until the hold's door opens (`cross.inside`). You start again in your lock, where they found you, or where the battle began (`CROSS.again`, saved).
-Try: `#ambush=cross`, `#ambush=battle`.
+wheel stays where it is. Then their ship, where dull blows come through the hull (`cross.inside`, 18zg says when). You start again in your lock, where they found you, behind the first wall or behind the second (`CROSS.again`, saved).
+Try: `#ambush=cross`, `#ambush=gate`, `#ambush=battle`, `#ambush=barricade`.
 
-**The hold** (`js/18zb-hold.js`, words in `AMBUSH_DATA.hold`, people and talks in `content/life/their-hold.js`): one door on their deck is
-shut. E opens it when no one hunts you, so you can clear the deck or slip past it. With four of them down a voice on the speaker asks
-you to stop. Behind the door are the ones who don't fight, round the ship's last warm lamp; your gun stays down. Oru, whose ship it
-is, says how many of the crew you left lying, why they took the box (told, never proven: a made mind that could build a fire without
-fuel; the man says cargo) and asks what you take: both, only the man, or only the box (`AMBU.fate`, saved). The door opens on one
-picture: Oru before the lamp, the others round it with their faces to you, the man on a case, the package on another, its small light
-blinking twice. A lamp with a height (`z`) glows there instead of on the ceiling, and `AMBUSH_DATA.hold.dark` deepens the shadows (`AMB`)
-while you are in there. A room can have its own light in a level with `tints: [{ r: [x0, y0, x1, y1], warm, hue }]` (`levelWash`,
-13-walkview), which is how the hold turns from alarm red to lamplight as you step in.
+**The two walls** (`js/18zea-walls.js`; places, times and words in `content/walls.js`; the containers in `content/levels/their-deck.js`): containers
+stand across the whole deck twice, too high to leap, and each opening asks something of you. **The gate** (x 52 to 58, before the alarm): a cage
+between two towers, held by the deck boss and two hands. In their suit you talk: the radio on the way there told you the right words ("suit"),
+wrong ones make the boss wary, the third raises the alarm. Nerve or Strong turn the boss ("talk"): it opens, a stim for you, no alarm, and two of the
+barricade's five go inside. On the south flank a container to climb and one to crawl through ("side"): a searchlight goes round and one of them loads
+crates; either sees you for a second and the alarm goes. Or shoot, and wind the gate up yourself with the boss down ("fight"). **The
+barricade** (x 84 to 90, in the battle): its crew shoots at the patrol, and at you from 23 cells on, 15 a round, whatever you wear. It knows you if you
+turned the boss or pulled the pilot out, or you call out to it from behind the crates before it ("talk"): then it holds the sky off you. Without it: the
+gap the patrol's ship breaks on the north side, over its fires, or a burning container on the south side ("side"), or past the crew ("fight"; with
+two left they run). A medic case stands on each wall's far way (`chests` in the level). A run straight on fails at both: smoke has a bot for it.
 
-**The way home** (`js/18zf-launch.js`, numbers and words in `AMBUSH_DATA.launch`, the talk in `content/life/launch.js`): no black screen,
-nothing takes your hands off it. You lift the package off its case and carry it before you in both hands (`HANDS.parcel`), or the man gets
-up and comes along; Oru walks ahead to the hatch (the life scenes `hold-go-both`, `-man`, `-box`; stand in the way and Oru waits, five
-seconds at most) and works its wheel. Behind it is the launch: a cabin of two by four cells in the same level (`LEVEL.launch`: her seat).
-From the moment the hatch opens she is a bridge (17p) and her glass shows the real space (`content/space/launch-home.js`): she hangs nose
-down on the front of their tower, their deck in her glass, your own ship torn on it. You strap the package to the bench, sit down, let go of
-the clamps and fly: slow (`top`), pulling left, one drive that coughs, no guns, no view from outside. Their lamps go out under you row by
-row, you come through the wrecks of the battle, and a patrol's searchlight sweeps over them until it finds you. Hold still and they hear
-you (or they stop you themselves). With the man aboard he says four words and they put out their light; with the package, every light on
-their ship goes out for three seconds and when it is back they have seen nothing; with both he begins and it is quicker. With the package
-alone it blinks twice at you on the way, behind your back, and her front pane gives it back to you as a small warm square (`LAUM.glass`); you
-can knock back. As you leave, a handful of their people stand on the plates with hand lamps and look up; one lifts an arm
-(`launch.folk`, `lauDrawFolk`). Then you light the drive (`17n`, a lane with no Holdfast behind it; a
-lane's `ask` gives it prompts of its own), the Concord grows from one light to all there is (`burn.near`), and you fly into the lit hall
-at the end of her dock's arm (`lauHall`). The light takes the picture, "To be continued", and you are home in Berth 31 some days later:
-paid a thousand for both, four hundred for the man alone, nothing for the box alone. The ride's scene (`launch-ride-*`) waits at gates that
-the flight opens, and skips what is late. Your right hand is round her one stick and your left round the lever of her drive (`HANDS.helm`,
-`LAUH`): the stick leans the way you steer, a little late, the lever goes with the thrust, and what the props `launchstick` shows when nobody
-holds them is then drawn with your hands. Her dash is alive (`LAUM`, `lauDash`): three needles (speed, drive, heat; models `launchneedle0` to
-`24`) and a washer on a cord that swings as she turns and burns. The deck you leave is the one you ran over (`lauDeck`, `lauDrawDeck`: the
-containers, lamps and wreck of `their-deck`, `launch.stacks` of the big ship's model left out for them), the patrol is the battle's boat and
-comes round your bow facing you (`lauRound`, `LAUNCH.patrol.round`). Light falls in through her panes (`launch.panes`, the event `lit`,
-`LAUL`): the searchlight hard and white with the posts' shadows, the Concord warm until it is everything, and only the dials on the burn. The
-man gets up as you sit down and leans in forward of your right shoulder, a hand on her side pane (while he is aboard, the far lights read which way a thing faces over a wider span, `broad` in `hullLight`), while you lift off and again before the Concord. "Stand
-up" is offered on the burn once you look down or back for a moment (17c `lookedAway`). Her sounds: `launchdrive`, `launchcreak`. Saved: `launch` (go, or board) and `ended`: a load puts you at the start of that part. The event
-`story` { at: "ended" } comes as you wake at home. Try it with `#ambush=hold` or `#ambush=launch`.
+**Their ship** (`content/levels/their-ship.js`, the flow `js/18zb-hold.js`, how it breaks `js/18zg-breaking.js`, people and talks
+`content/life/their-hold.js`, numbers `AMBUSH_DATA.hold` and `.breaking`): one hall 72 cells long, 32 wide and 19 high, its ribs like a
+cathedral's, two floors of galleries down both sides, the old reactor drum in the middle on its last light. You come in high up at the west
+end. Its ribs, faces, drum, bridge and rails are the yard's (`js/13wa-navekit.js`); floors and stairs are the level's. Down its
+floor runs a street of worn plates (`navefloor`: plates, hoses, lit grates over the pump way), with beds, stalls and washing back to back on both sides
+(`camp`, `street` in the level; smoke keeps the street 2 wide). The yard covers nearly all of the hall, so it is painted first and the walls only where it
+leaves room (level key `yard.hides`, `yardWalls`: `yardIsFirst`, 13v); props and people behind others are skipped (`yardHides`), and things far off are drawn at half and quarter detail (`yard.far`, `VOXFAR`; `halfGrid`). Three goals, none forced:
+- **the man**, in the sick bay on the north gallery: talk round Dov and Ila (Oru's word, the pilot you helped, Nerve or Body), slide the cover off
+  the duct in the pump closet next door, or fight. Taken out under their eyes without leave, they shoot. He then walks two steps behind you by the
+  ways a person can walk; he can wait, and carry the package;
+- **the package**, on a case by Oru's lamp in the south transept: Oru gives it for what you did (`AMBU.deeds`), trades it (the man, or your word to
+  bring the launch back), or you take it: before everyone, which sets the hall's two walkers on you, or crouched, by the grating behind the lamp.
+  It takes both hands: H puts it down;
+- **the hangar** (`hangarPart`, 13wb), behind the leaf in the great door: Harl and Sot wind it up for you, you wind it yourself, or you go by the
+  pump way under the floor (in at the slot at the foot of the bulkhead, or behind the lamp). At the launch's hatch the end begins (18zh).
+`AMBU.deeds` keeps it: `sick` (talk, duct, force), `oru` (trust, deal, force), `promise`, `broke`, `stolen`, `shame`, `gate`, `shot`. It breaks apart as you come
+further (off the gallery, past the drum, the man, the package, behind the door): blows, dark bays, fires, steam, a piece of the north gallery, the
+bridge, a bulkhead in the pump way, and with each step one big blow where you look (18zga): the gallery, a jet of fire and the lamps dying toward you, a beam that
+swings down and slams, the floor leaning; the stairs, the floor and the slot always stay. A level with `tall: true` has shots, looks and people's
+ways mind its floors' heights.
+
+People: a camp of small scenes along the street (`camp-*` in the life file: packing, names off a list, washing, bundles to the great door, one who won't
+leave a bed: what you say to them counts, `deeds.bed`) and the passers (13ja). From step `breaking.run` on `lifeTurn` (18v, `after` in `addLife`) lets every round
+scene end and go on as people running for the door.
+
+**It comes apart** (`js/18zh-adrift.js`, times and words in `AMBUSH_DATA.loose`, the hangar `js/13wb-hangar.js`, the level `loose`): your hand is
+on the hatch of their one launch when the battle gets to their magazines. `breakLoose()` plays about a minute in first person; your look is
+always yours and your feet too, but for the throw (a second and a half) and the wind (you hang in the strap). Blasts come nearer, the launch is
+torn off her rails and out of the mouth, the posts have straps (E three times: loose, round you, shut), the light in the mouth fails, the
+west wall goes and the air with it. Then there is time to hold on to him, the package, both (only if the strap is shut) or the rail
+(`looseChoice`); what you let go is gone (`AMBU.got`, `AMBU.deeds.lostman`, `lostbox`), and nothing here is a fail screen. The rest of their ship
+turns away from you, burning, in silence (`restShip`, `js/17yc-wrecks.js`). A save made here starts at the hatch again.
+
+**Adrift** (stage 7, `js/18zi-stranded.js`, `AMBUSH_DATA.adrift`, people and talks in `content/life/adrift.js`, the level `adrift`): you wake six
+hours later in the torn hall among dead hulls. Someone knocks: Wen, of their crew, behind the one door that still shuts. You talk through it
+(a chat with `through: true` goes on through a shut door), and Wen has heard what you did on the ship (`AMBU.deeds`). Three ways in: trust (a
+bottle of air, or you helped their pilot), a deal, or force; `AMBU.deeds.wen` keeps which. Then the air, four turns of a lamp's crank, a shelf for
+the package (it blinks, the lamp answers), a talk with each of them, and out on a tongue of the hull you see where you are. There "The Concord
+run" closes with a line for what you kept and how it stands with Wen (`adrEnding`), and "Nobody comes here" opens (`content/quests/adrift.js`): from the
+torn edge you see a light blink and a rope hang on the nearest hull (`hook` in the data, `adrBow`, `adrHookDraw`); rest your eye on it and the quest's second step marks it. You are
+free to walk and save. Try them with `#ambush=loose` and `#ambush=adrift`; `node tools/story.js --from loose --fate both|man|box|none` plays both on foot.
 
 ## The battle over their deck (`js/17z-skyfight.js`, numbers in `content/space/deck-battle.js`)
 
@@ -1665,11 +1713,11 @@ While you walk over the raiders' big ship, a patrol of the Concord's comes for i
   it. There it lies, solid for the guards' ways too, its back broken and one wing standing up torn (`DECK_BATTLE.wreck`): gas burns out of it, its
   scar in the plates glows for half a minute, its fire is the strongest light on the deck. Low on the side you come from is the pilot's lit window:
   **`wreckBy()`** says where to stand and which way to look; `SKYF.crash.lid` (0 to 1) swings the glass up, `SKYF.crash.out = true` empties the
-  seat. On its way it ploughs through a loose stack of containers (`DECK_BATTLE.stack`: how each stood and how it ends up): they are shoved,
+  seat. On its way it ploughs through a piece of the second wall (`DECK_BATTLE.stack`: how each stood and how it ends up): they are shoved,
   thrown over it, torn in two, and what lands is solid; the south side stays open and nothing lies before the break in the wreck, so from the west
   you see it burn. `done`: at once.
 - **Its light has a rhythm**: each shot of a big gun lights the whole deck for a tenth of a second, two boats on station feel over the stacks with
-  their lamps all the time (`DECK_BATTLE.watch`), fires stay. **Low passes** (`DECK_BATTLE.low`): on two stretches of the way (x 43 to 52, 60 to 71)
+  their lamps all the time (`DECK_BATTLE.watch`), fires stay. **Low passes** (`DECK_BATTLE.low`): on two stretches of the way (x 58 to 65, 89 to 97)
   a burning raider flees low between the stacks before you, a patrol boat on its tail; they light the deck, shake it and pull up dust.
 
 It is all drawn with the deck's own depths, so ships pass behind containers and the tower. Its light is real: every gun's flash, searchlight and

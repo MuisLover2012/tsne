@@ -76,6 +76,30 @@ function up2(g, X, Y, Z) {
   h.box = [2 * bx0, 2 * bx1 + 1, 2 * by0, 2 * by1 + 1, 2 * bz0, 2 * bz1 + 1]; // every voxel is in here: greedy needn't look for them
   return h;
 }
+// a grid at half its detail: a cell is there when three of its eight are, in the colour it has most of
+function halfGrid(g, X, Y, Z) {
+  const [x2, y2, z2] = [(X + 1) >> 1, (Y + 1) >> 1, (Z + 1) >> 1],
+    h = new Uint8Array(x2 * y2 * z2).fill(255),
+    c = [];
+  for (let z = 0; z < z2; z++)
+    for (let y = 0; y < y2; y++)
+      for (let x = 0; x < x2; x++) {
+        c.length = 0;
+        for (let o = 0; o < 8; o++) {
+          const [a, b, d] = [2 * x + (o & 1), 2 * y + ((o >> 1) & 1), 2 * z + (o >> 2)];
+          if (a < X && b < Y && d < Z && g[(d * Y + b) * X + a] !== 255) c.push(g[(d * Y + b) * X + a]);
+        }
+        if (c.length < 3) continue;
+        let best = c[0],
+          most = 0;
+        for (const v of c) {
+          const n = c.filter(q => q === v).length;
+          if (n > most) ((most = n), (best = v));
+        }
+        h[(z * y2 + y) * x2 + x] = best;
+      }
+  return h;
+}
 const UP = true; // the finer models; off falls back to the plain grid
 // built lazily (on first sight, or a few each frame in spare time) so the game still starts fast
 const LAZY = [];
@@ -101,6 +125,11 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person, head) {
       return lf;
     },
   });
+  // and half of that again, for the far end of a great hall (VOXFAR)
+  const far = { X: (X + 1) >> 1, Y: (Y + 1) >> 1, Z: (Z + 1) >> 1, s: s * 2 };
+  let ff = null;
+  Object.defineProperty(far, "faces", { get: () => (ff ||= greedy(halfGrid(g, X, Y, Z), far.X, far.Y, far.Z, true)) });
+  lo.lo = far;
   o.lo = lo;
   LAZY.push(o);
   return o;
@@ -1661,12 +1690,17 @@ function voxSeen(cx, cy, r) {
     if (ZBV[x] > ctY - r - 0.6) return ctY;
   return 0;
 }
+// how many pixels a fine voxel has to be to be drawn as it is: more in a great place full of things (level key `yard.far`)
+let VOXFAR = 0;
 // tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
 function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
   oz = (oz || 0) + FHO(cx, cy); // standing on a floor that is higher or lower than yours
   if (m.lo) {
     const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
-    if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
+    if (t > 0 && (m.s * FV) / t < Math.max(m.far || 0.5, VOXFAR)) {
+      m = m.lo;
+      if (VOXFAR && m.lo && (m.s * FV) / t < 0.55) m = m.lo;
+    } // level of detail: a fine voxel under half a pixel (or `far` of one: a thing made of many small bits)
   }
   const X = m.X,
     Y = m.Y,
@@ -1751,6 +1785,7 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
     lit = !m.calm && (mxx - mnx) * (mxy - mny) > LITF.area * RS * RS && darkest === 99 && !flash && m !== GUNM && m !== GUNM.adsM,
     lmc = lit ? lmAt(cx, cy) : 0,
     foot = Math.abs(oz - FHO(cx, cy)) < 0.02 && !tilt ? oz : -9,
+    thin = darkest === 99 && m !== GUNM && m !== GUNM.adsM, // (things, not people: a far rail stays a line)
     soft = m.soft && softShades(ax, ay, az, KL);
   for (let k = 0; k < f.length; k += 6) {
     const d = f[k + 4],
@@ -1769,6 +1804,7 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
       pts[j][2] = LIZ[q];
     }
     if (bad) continue;
+    if (thin) thinQuad(pts);
     const c = f[k + 5] & 63,
       turn = f[k + 5] >> 6,
       sh = turn < 4 ? shadeN[d] + turn * 0.2 : soft[turn] * 0.75 + shadeN[d] * 0.25 + 0.1;
