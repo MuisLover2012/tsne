@@ -67,7 +67,7 @@
       ["keys", 11.75, 4.75, 0.25, STAGE_Z],
       ["stoolLow", 12.3, 4.8, 0, STAGE_Z],
       ["mic", 11.1, 6.1, 0, STAGE_Z],
-      ["bass", 12.2, 7.44, PI - 0.4, STAGE_Z],
+      ["bass", 12.2, 7.44, PI - 0.4, STAGE_Z - 2 / 32],
       ["amp", 12.7, 7.85, PI - 0.3, STAGE_Z],
       ["drums", 12.45, 6.3, PI, STAGE_Z],
       ["stoolLow", 12.75, 6.3, 0, STAGE_Z],

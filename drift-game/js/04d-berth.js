@@ -429,6 +429,33 @@ const wellRail = (n, more) =>
     if (more) more(k);
   });
 for (const n of [1, 2, 3, 4]) PROP_M["wellRail" + n] = Object.assign(wellRail(n), { noShadow: true });
+// a rail that goes up a flight of steps with it, one cell long, for steps that climb `RAIL_UP.rise` voxels a cell (the Well's: a quarter
+// of a cell). Its panel and cap run up the slope, so its foot follows the treads with no gap under it, and a skirt on the void side
+// laps down over the ends of the steps. up: 1 when it climbs along its own x, -1 when it goes down. post: "low" or "high", an end
+// post there. It is placed `RAIL_UP.under` voxels below its cell's floor
+const RAIL_UP = { rise: 8, under: 8 };
+const wellRailUp = (up, post) =>
+  model(32, 4, 30, k => {
+    const at = x => RAIL_UP.under + Math.round(((up > 0 ? x : 31 - x) - 15.5) * (RAIL_UP.rise / 32)), // the slope at x
+      end = post && (up > 0) === (post === "high") ? 29 : 0;
+    for (let x = 0; x < 32; x++) {
+      const z = at(x);
+      k.box(x, x, 0, 2, z - 2, z + 12, 14);
+      k.box(x, x, 0, 2, z + 13, z + 13, 13);
+      k.box(x, x, 3, 3, z - 4, z + 1, 15); // the skirt over the steps' ends
+      k.box(x, x, 3, 3, z + 1, z + 1, 19); // and the lit strip along it
+      const r = hsh(x >> 1, up + 2, 401);
+      if (x > 1 && !(x & 1) && r < 0.12) k.box(x, x, 0, 2, z + 12 - ((2 + r * 50) | 0), z + 12, 15); // rust runs under the cap
+    }
+    k.box(0, 0, 0, 2, at(0) - 2, at(0) + 12, 15);
+    if (post) (k.box(end, end + 2, 0, 3, at(end) - 4, at(end) + 14, 15), k.box(end, end + 2, 0, 3, at(end) + 15, at(end) + 15, 13));
+  });
+for (const [nm, up] of [
+  ["Up", 1],
+  ["Down", -1],
+])
+  for (const post of ["", "Low", "High"])
+    PROP_M["wellRail" + nm + post + 1] = Object.assign(wellRailUp(up, post.toLowerCase()), { noShadow: true, top: 28 });
 // the same length of rail as open bars (the docks' gulf): a painted top bar, two thin ones, a kick plate, posts every half cell
 for (const n of [1, 2, 3, 4])
   PROP_M["wellRailOpen" + n] = Object.assign(

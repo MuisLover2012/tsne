@@ -8,7 +8,7 @@ function fitProp(p) {
   if (!M) return false;
   const a = Math.abs(Math.sin(p.fa)) > 0.7;
   p.mm = M;
-  p.h = M.Z * M.s;
+  p.h = (M.top ?? M.Z) * M.s; // (`top`: how far a thing that also reaches down below its floor stands up over it, in voxels)
   p.hx = ((a ? M.X : M.Y) * M.s) / 2;
   p.hy = ((a ? M.Y : M.X) * M.s) / 2;
   if (M.thru) p.hx = p.hy = -1; // a wall fitting or a rug (04e `thru`): no footprint, it blocks no one

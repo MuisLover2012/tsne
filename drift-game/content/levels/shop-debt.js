@@ -40,8 +40,8 @@
       ["cargoBox", 1.4, 3.2, 0.1, 0.66],
       ["crateStack", 2.1, 3.35, 0.2],
       ["cargoBox", 2.05, 3.3, 0.3, 0.38],
-      ["tagRow", 1.7, 3.65, S, 0.45],
-      ["tagRow", 2.2, 3.7, S, 0.2],
+      ["tagRow", 1.7, 3.56, S, 0.45],
+      ["tagRow", 2.2, 3.56, S, 0.2],
       ["planterDead", 1.3, 2.3, 0],
       // seized chairs and crates by the west wall, a seized screen still on
       ["crateStack", 1.45, 4.4, 0.2],
@@ -55,8 +55,8 @@
       ["armchair", 4.5, 4.35, Wd, 0.86],
       ["wardrobe", 4.55, 5.2, Wd, 0],
       ["chairS", 4.5, 5.2, 0.5, 0.86],
-      ["tagRow", 4.05, 4.5, S, 0.5],
-      ["tagRow", 4.05, 5.3, S, 0.4],
+      ["tagRow", 4.4, 4.5, Wd, 0.5],
+      ["tagRow", 4.4, 5.3, Wd, 0.4],
       ["trolley", 4.4, 5.75, Wd],
       // what Kord sells (content/trade.js): a scrap wrap on its stand at the bend, a crate of charge packs by the door
       ["wrapStand", 3.45, 2.35, S + 0.5],

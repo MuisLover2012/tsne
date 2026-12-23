@@ -181,10 +181,27 @@
       }
     }
   const T = 3 / 64; // half a rail's thickness
+  // which way the floor climbs along y through the open cell (x, y) of a flight: 1, -1, or 0 on a flat floor
+  const climb = (x, y) => {
+    const h = FH[y][x],
+      step = q => (open(x, q) && Math.abs(FH[q][x] - h) < 0.45 ? FH[q][x] - h : 0);
+    return Math.sign(step(y + 1) - step(y - 1));
+  };
   for (const ax of ["v", "h"])
     for (const [k, list] of Object.entries(runs[ax])) {
       const [d, line, h] = k.split(",").map((v, i) => (i ? +v : v));
       list.sort((a, b) => a - b);
+      // beside a flight of steps each cell is a rail that climbs with them (04d-berth wellRailUp), a post at the flight's ends
+      const cell = d === "W" || d === "E" ? line : -1,
+        way = cell < 0 ? 0 : climb(cell, list[0]);
+      if (way) {
+        const y = list[0],
+          rail = q => (runs.v[d + "," + line + "," + (h + q * way * 0.25)] || []).includes(y + q),
+          post = !rail(-way) ? "Low" : !rail(way) ? "High" : "",
+          up = (d === "E" ? 1 : -1) * way > 0 ? "Up" : "Down"; // (its own x runs south or north by the side it faces)
+        props.push(["wellRail" + up + post + 1, d === "E" ? line + 1 - T + 1 / 64 : line + T - 1 / 64, y + 0.5, d === "E" ? E : Wd, -0.25]);
+        continue;
+      }
       for (let i = 0; i < list.length; ) {
         let n = 1;
         while (n < 4 && list[i + n] === list[i] + n) n++;
@@ -547,15 +564,15 @@
   ])
     for (const l of lamps) if (near(l, x, y)) Object.assign(l, { fl: mode, c: c || l.c });
   for (const l of lamps) if (near(l, 16, 12.5) || near(l, 34.5, 25.5)) Object.assign(l, { dead: true }); // a roof light over the stair, a corridor lamp: dark fittings
-  // cables off the roof trusses (the girders run east-west at y 6.5, 10.5 .. 22.5, their foot at CEIL - 0.6): looms that came
+  // cables off the deck's low roof, just inside its edge (over the plaza the roof is far higher, at ROOF): looms that came
   // off their clamps when lamps were rewired from below and nobody went back up
   for (const [x, y] of [
-    [8.6, 22.5],
-    [19.3, 22.5],
-    [22.6, 22.5],
-    [11.5, 22.5],
+    [8.6, 23.3],
+    [19.3, 23.3],
+    [22.6, 23.3],
+    [11.5, 23.3],
   ])
-    props.push(["trussCable", x, y, 0, CEIL - 0.6 - 36 / 32 - fh(x, y)]);
+    props.push(["trussCable", x, y, 0, CEIL - 36 / 32 - fh(x, y)]);
   // the burnt unit on the plaza's east side (y 3..5): a fire inside; its door is dark, its lamp dead, soot up its front
   // (grime below), the doorstep taped off against the wall and a heap of what was dragged out of it
   props.push(["scrapHeap", 22.62, 5.45, Wd], ["trashPile", 22.6, 3.5, 2.2]);
@@ -580,7 +597,7 @@
   props.push(["crateDump", 7.3, 3.5, S], ["trashPile", 6.2, 3.5, 1]);
   props.push(["freightTeal", 27.2, 27.3, N], ["crateStack", 28.95, 27.4, 0.3], ["trashPile", 25.4, 27.5, 1.4]);
   props.push(["cableHang", 29.93, 6.5, Wd, 0.75], ["lampHang", 29.93, 15.5, Wd, 1.3 - 0.38]); // the burnt stretch's lamp, off its mount
-  props.push(["cable", 5.7, 9.2, 0, CEIL - 0.6 - 0.9 - MID]);
+  props.push(["cable", 4.5, 9.2, 0, CEIL - 28 / 32 - TOP]);
   // the dead light's cause, on the west top gallery's outer wall between two berth doors: a service panel hanging open, a cable
   // off its clips above it, soot from the short; the lamps either side are out or dying
   props.push(["panelOpen", 1.1, 10.0, E], ["cableHang", 1.1, 10.0, E, 0.75]);
@@ -592,7 +609,7 @@
   // the dump in the deck's south-west corner, left "for now" against the wall: crates off a stack, a tarp, trash beside them
   props.push(
     ["freightGrey", 3.7, 27.3, S], // two freight boxes, the upper one dropped on askew
-    ["freightRust", 3.95, 27.2, S + 0.09, 1.31],
+    ["freightRust", 3.95, 27.2, S + 0.09, 1.28],
     ["crateDump", 2.55, 25.9, E],
     ["tarp", 5.75, 27.5, -Math.PI / 2],
     ["trashPile", 5.6, 26.7, 0.4],
@@ -856,6 +873,8 @@
     air("skybridge", { len: 22, w: 1.2, rods: ROOF - 11.2, gap: [8.4, 13.2], seed: 3 }, [5, 11, 11.2]),
     air("skybridge", { len: 22, w: 1, rods: ROOF - 13 }, [5, 7.2, 13]),
     ...[4.6, 10, 14.6, 20].map(y => air("roofframe", { len: 22 }, [5, y, ROOF])),
+    // what the ring lamp over the plaza hangs by: a wire off each of its rods, up to the roof or to the bridge that crosses over it
+    air("lampwires", { r: 1.52, from: 5.2, to: ROOF, low: 12.5 }, [GEO.plaza[0], GEO.plaza[1], 0]),
     // the crane: its rail along the hall, the load it never set down
     air("beam", { len: 19.5, w: 0.5, h: 0.7, c: 4 }, [22.2, 3, ROOF - 2.3], Math.PI / 2),
     air("hoist", { drop: 2.6, c: 3 }, [22.2, 14.2, ROOF - 2.3], 0.5),

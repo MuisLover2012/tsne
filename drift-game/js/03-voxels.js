@@ -1190,6 +1190,8 @@ const ARM_POSES = {
   table: [[-6.6, 5, 33], [-2.8, 10.5, 32.6], [6.6, 5, 33], [2.6, 10.5, 32.6]],
   // leanTable, standing at a low round table (top 0.34 cell, 22 in the body's frame) with both forearms on it, the body bent over them
   leanTable: [[-6.6, 5, 27], [-2.8, 11, 23.5], [6.6, 5, 27], [2.8, 11, 23.5]],
+  // leanRail, standing at a rail (its cap at 0.4375 cell, 28.3 in the body's frame; stand 0.17 cell from its middle) with both forearms across it
+  leanRail: [[-7.4, 4.5, 32], [-3.4, 11.5, 31.2], [7.4, 4.5, 32], [3.4, 11.5, 31.2]],
   lips: [[-6.6, 5, 33], [-2.8, 10.5, 32.6], [7, 4, 34], [2.4, 5.4, 44]],
   rest: [[-6.6, 5, 33], [-2.8, 10.5, 32.6], [7.2, 5, 33], [5.6, 11.2, 32.8]],
   polishA: [[-6.4, 3.5, 32.5], [-1.6, 8, 35.5], [6.4, 3.5, 32.5], [1.4, 8.6, 37.6]],

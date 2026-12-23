@@ -104,23 +104,23 @@ cast led = item ledger at 2.4 1.8 0.5 hidden
   // Hesk moves a pile of tins one by one along the rack, counting aloud, and back again: two tins here, so the round ends as it began
   addLifeScene(`
 scene storeIn "The store room"
-cast hesk = ${looks.hesk} at 4.15 1.62 face N name "Hesk" voice oldwoman pose idle chat storeIn-hesk
-cast t1 = item tin at 3.95 1.47 0.32 face N hidden
-cast t2 = item tin at 4.05 1.47 0.32 face N hidden
+cast hesk = ${looks.hesk} at 4.42 1.62 face N name "Hesk" voice oldwoman pose idle chat storeIn-hesk
+cast t1 = item tin at 4.28 1.31 0.35 face N hidden
+cast t2 = item tin at 4.38 1.31 0.35 face N hidden
 0     t1 show
 0     t2 show
 0     hesk feel tired .8
-1     hesk take t1 offer over 1.2
+1     hesk take t1 front over 1.2
 2.4   say hesk "One." for 1
-3     hesk put t1 at 4.3 1.47 0.32 face N over 1.0
-4.5   hesk take t2 offer over 1.2
+3     hesk put t1 at 4.58 1.31 0.35 face N over 1.0
+4.5   hesk take t2 front over 1.2
 5.9   say hesk "Two." for 1
-6.5   hesk put t2 at 4.4 1.47 0.32 face N over 1.0
+6.5   hesk put t2 at 4.68 1.31 0.35 face N over 1.0
 8     say hesk "Forty tins. There were forty-four." for 2.8
-11    hesk take t1 offer over 1.2
-12.4  hesk put t1 at 3.95 1.47 0.32 face N over 1.0
-14    hesk take t2 offer over 1.2
-15.4  hesk put t2 at 4.05 1.47 0.32 face N over 1.0
+11    hesk take t1 front over 1.2
+12.4  hesk put t1 at 4.28 1.31 0.35 face N over 1.0
+14    hesk take t2 front over 1.2
+15.4  hesk put t2 at 4.38 1.31 0.35 face N over 1.0
 17    hesk look at 3.5 5.5 over .6
 17.6  say hesk "Count it again. Count it twice." for 2.6
 20.5  hesk look at 4.2 1.4 over .6
