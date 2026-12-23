@@ -679,7 +679,9 @@ function voiceAside(at, id) {
 const VOICE_WAYS = {};
 // choose how everybody speaks: "murmur" or a name in VOICE_WAYS
 function voiceWay(name) {
-  if (name === "murmur" || VOICE_WAYS[name]) SOUND.way = name;
+  if (name !== "murmur" && !VOICE_WAYS[name]) return;
+  SOUND.way = name;
+  VOICE_WAYS[name]?.ready?.();
 }
 // remember who is speaking, so the voice follows you and can be cut off without a click
 function voiceLive(C, id, end, aside, chain, out, nodes) {

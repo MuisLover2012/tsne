@@ -44,6 +44,7 @@ if (require.main === module)
     p.on("pageerror", e => console.log("ERR", e.message));
     await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
     await p.goto("file://" + path.resolve(__dirname, "../index.html"));
+    const starts = {}; // when each line of a clip begins (s), for subtitles
     for (const [name, lines] of Object.entries(CLIPS)) {
       if (only && only !== name) continue;
       const r = await p.evaluate(
@@ -74,10 +75,11 @@ if (require.main === module)
           const u = new Uint8Array(pcm.buffer);
           let s = "";
           for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
-          return { pcm: btoa(s), edge: jump / (peak || 1), secs: L.length / 48000 };
+          return { at, pcm: btoa(s), edge: jump / (peak || 1), secs: L.length / 48000 };
         },
         [way, lines],
       );
+      starts[name] = r.at.map(x => +x.toFixed(2));
       const raw = path.join(dir, name + ".raw"),
         wav = path.join(dir, name + ".wav"),
         ff = (...x) => String(spawnSync("ffmpeg", ["-hide_banner", "-y", ...x]).stderr);
@@ -94,5 +96,6 @@ if (require.main === module)
         `${way} ${name}: ${r.secs.toFixed(1)} s, ${lufs}, peak ${top}, harsh ${pc(rms("highpass=f=2000:p=2,highpass=f=2000:p=2,lowpass=f=5000:p=2,lowpass=f=5000:p=2,"))}%, hiss ${pc(rms("highpass=f=5000:p=2,highpass=f=5000:p=2,"))}%, edge ${r.edge.toFixed(3)}`,
       );
     }
+    fs.writeFileSync(path.join(dir, "starts.json"), JSON.stringify(starts));
     await b.close();
   })();
