@@ -126,11 +126,13 @@ function talkNext() {
   }
   if (!n.opts) return talkGo(n.next);
 }
-function talkChoices(opts) {
+// a choice: [words, next, run, { need: () => is it there at all, tag: "why you can say this" }]
+function talkChoices(all) {
+  const opts = (TALK.opts = all.filter(o => !o[3] || !o[3].need || o[3].need()));
   TALK.ready = true;
   HUD.sel = 0;
   hudShow(el("opts"), true);
-  hudText(el("opts"), opts.map(([w], i) => `<button data-i="${i}"><b>${i + 1}</b>${w}</button>`).join("") + "<!--" + TALK.id + "-->");
+  hudText(el("opts"), opts.map(([w, , , x], i) => `<button data-i="${i}"><b>${i + 1}</b>${x && x.tag ? `<em>${x.tag}</em> ` : ""}${w}</button>`).join("") + "<!--" + TALK.id + "-->");
   talkMark();
 }
 function talkMark() {
@@ -140,7 +142,7 @@ function talkMark() {
 function talkPick(i) {
   if (!TALK.on) return;
   if (!TALK.ready) return talkNext(); // (a press skips on to his next line)
-  const o = TALK.node.opts[i];
+  const o = TALK.opts[i];
   if (!o) return;
   hudShow(el("opts"), false);
   TALK.ready = false;
@@ -150,7 +152,7 @@ function talkPick(i) {
 }
 function talkTurn(d) {
   if (!TALK.ready) return;
-  HUD.sel = (HUD.sel + d + TALK.node.opts.length) % TALK.node.opts.length;
+  HUD.sel = (HUD.sel + d + TALK.opts.length) % TALK.opts.length;
   talkMark();
 }
 function talkShut() {

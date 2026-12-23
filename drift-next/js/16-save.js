@@ -41,6 +41,7 @@ function saveNow() {
     at: [BODY.x, BODY.z, BODY.yaw, BODY.pitch, BODY.y].map(v => +v.toFixed(3)),
     doors: PLACE.movers.flatMap((m, i) => (m.want !== undefined ? [[m.name, i, m.want]] : [])),
     quest: questSave(),
+    ledger: ledgerOut(),
     parts: savePartsOut(),
   });
 }
@@ -49,6 +50,7 @@ function saveLoad() {
   const s = saveRead(SAVE_KEY);
   try {
     if (!s || !PLACES[s.place]) return false;
+    ledgerIn(s.ledger);
     placeStart(s.place);
     for (const [name, i, want] of s.doors || []) {
       const m = PLACE.movers[i];

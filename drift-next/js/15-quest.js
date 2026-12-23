@@ -452,6 +452,7 @@ function questUses() {
 // start the story from the top (the place has just been made)
 function questStart() {
   Object.assign(QUEST, { on: true, step: "", dressed: false, cells: 3, showCells: 0, beats: [], calls: 0, said: 0, busy: false, pressed: false, seated: false, next: 0 }); // prettier-ignore
+  ledgerIn(Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => k.startsWith("you.")))); // (a new story, but still you)
   WORLD.mem = {};
   WITH.on = false;
   HANDS.wear = "night";

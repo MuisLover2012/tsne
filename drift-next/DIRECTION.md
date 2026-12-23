@@ -25,3 +25,16 @@
 - **Acts have results that stay**: seen, remembered, told on, paid back.
 - Reuse design, rules and numbers from `drift-game/` where they were good; write the code new, for this base.
 - Berth Row as it is now is the bar for the look (`/mnt/project-files/drift/remake/new-look/`).
+
+## New wishes, the evening of 23 Dec
+> "The hands of your character looks very off ... the main player's hands also look very weird."
+
+> "Is it possible for the speaking noises to be a bit less harsh on the ears, right now it feels a bit off. I want the UI to change, not to be like
+> before but also not like this. I love Bethesda where you always get to pick as a player, and have real agency. I would like for you to be able to
+> pick your character." "Like a character builder and a background picker, yes, but the starting point will always be a runner; how you got there is
+> a question up to you."
+
+> "Also a third person mode for both on foot and in ship, with the in-ship mode being the norm, and I like the look the og version had of the first
+> person steering more, looked futuristic."
+
+> "I want this to be done really fast."

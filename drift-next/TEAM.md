@@ -41,3 +41,34 @@ each, scripts under a minute.
 Their notes go in `NOTES-2.md` (one section each); team one's stay in `NOTES.md`. New files are already in `index.html`. A change in a file of
 someone else: write it down for its owner. If it is small and you can't go on without it, make it, and say so in your notes and report.
 A place in the making opens with `index.html#place-ID` in the browser, or `placeOpen("ID")` in a script.
+
+## The third team (ten more, all Opus 5.6, evening of 23 Dec). Read DIRECTION.md (last part) first
+| who | files | job |
+|---|---|---|
+| Hands | `js/08b-hands.js`, `js/08c-self.js` | your own hands and arms, made again |
+| Voice | `js/07-sound.js` | voices that are pleasant to hear; the sound of the whole |
+| UI | `css/hud.css`, `js/14-hud.js`, the menu parts of `js/10-main.js` | a new look for everything on the screen |
+| Who | `js/36-who.js`, `content/backgrounds.js`, `content/who.js` if needed | the character builder and the background picker |
+| Choices | `content/choices.js`, `js/15-quest.js`, `js/26-minds.js` | the story with real choices and what comes of them |
+| Gear | `js/38-gear.js`, `content/well-shops.js` | what you carry, the coat's pockets, buying, selling, stealing |
+| Jobs | `content/jobs.js` | small jobs in the Row and the Well, each with several ways and endings |
+| Raid | `content/raid.js` | the first place you go into for something: sneak, fight, talk or trick your way |
+| Adrift | `js/39-adrift.js`, `content/wreck.js` | the ambush, being left behind, outside in a suit, repairs |
+| Look | `js/05-kit.js`, `js/11-models.js`, `content/berth-row.js`, `content/bar.js`, `content/well.js` (boxes and lamps), `content/docks.js` (same) | light, wear, faults of every place |
+
+Team one and two go on: Play (`12a-looks.js`, `content/people.js`): bodies. People (`12`, `13`, `js/37-view.js`): third person on foot.
+Ship (`30`, `31`, `32`, `34`, `content/ship.js`): the futuristic cockpit and third person in flight.
+
+**Shared by all (made by the overseer, there now):**
+- `js/27-ledger.js`: what is true in your game. `fact("row.x")`, `factSet("row.x", v)`, `factAdd`, `onFact(key, fn)`. In the save by itself. Use it for
+  every result of a choice, with a key "place.what", and list yours in NOTES-3.md.
+- `content/backgrounds.js`: six ways you became a runner: hauler, fallen, guard, thief, choir, tinker. `isFrom("tinker")`. **Everybody who writes a
+  scene gives at least two backgrounds something of their own there**, and never locks a story shut for the others.
+- A choice in a talk: `[words, next, run, { need: () => isFrom("guard"), tag: "Guard" }]`; what isn't true isn't shown.
+- Cells are `QUEST.cells`. How people feel about you: `mindDid` and friends (26). Skills: `skill(id)` (24).
+- Your file is already in `index.html`. Need a change in someone else's file? Small and needed: make it and note it. Otherwise note it for them.
+- Real choices: at least two ways that both work, are clearly told beforehand, and lead to something you SEE later (a person gone, a door shut, a
+  price, a friend, a job). No good/evil points.
+- Lines short, plain and human. Player choices say what you will actually do or say. No planets, no real places, no made-up writing.
+- Many of us share four cores: one browser each, test only your own piece, `--only` where a tool has it, never the full smoke.
+- Notes for others: a section with your name in `NOTES-3.md` (append only). Nobody commits.
