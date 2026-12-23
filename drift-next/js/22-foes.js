@@ -36,16 +36,11 @@ const FA = v3(), FB = v3(), FC = v3(), FD = v3(); // prettier-ignore
 
 // ---- what a place needs for it ----
 function foesReady(P) {
-  const room = P.rooms[0],
-    lit = { glow: 1, solid: false, lampless: true, noShadow: true };
+  const room = P.rooms[0];
   FOES.shots.length = 0;
   for (let i = 0; i < 72; i++) {
-    // a shot: a white heart in an orange skin, made round with three crossed boxes
-    const m = new Mover("fx", room, [0, -9, 0]);
-    for (const [a, b, c] of [[0.062, 0.042, 0.042], [0.042, 0.062, 0.042], [0.042, 0.042, 0.062], [0.054, 0.054, 0.03], [0.03, 0.054, 0.054], [0.054, 0.03, 0.054]]) m.box(-a, -b, -c, a, b, c, [1, 0.42, 0.12], { ...lit, glow: 0.55 }); // prettier-ignore
-    Object.assign(m, { fx: true, hidden: true, mat: matMove(0, -9, 0) });
-    P.movers.push(m);
-    FOES.shots.push({ m, on: false, x: 0, y: 0, z: 0, vx: 0, vz: 0, h: 0, vy: 0, t: 0 });
+    // (what you see of a shot, a soft hot ball, is drawn by puffsDraw in 23)
+    FOES.shots.push({ on: false, mine: false, x: 0, y: 0, z: 0, vx: 0, vz: 0, h: 0, vy: 0, t: 0 });
   }
   const big = { reach: 60, power: 40, cone: 179, pure: true, shadow: false, bare: true, on: 0, fill: 0.5, dir: [0, -1, 0] },
     mid = [(room.bounds[0] + room.bounds[2]) / 2, 1.5, (room.bounds[1] + room.bounds[3]) / 2];
@@ -64,6 +59,65 @@ function foesOpen() {
   navBuild();
   const seen = {};
   for (const d of PLACE.foes || []) foeMake(d, (seen[d.kind] = (seen[d.kind] || 0) + 1) - 1);
+  // those who come later are made now and wait outside the world, so nothing stalls when they come
+  FOES.wave = 0;
+  FOES.pause = 0;
+  const need = {};
+  for (const W of PLACE.waves || []) {
+    const n = {};
+    for (const k of W.who) n[k] = (n[k] || 0) + 1;
+    for (const k in n) need[k] = Math.max(need[k] || 0, n[k]);
+  }
+  for (const k in need) while ((seen[k] || 0) < need[k]) foeAway(foeMake({ kind: k, x: PLACE.spawn[0], z: PLACE.spawn[1] }, (seen[k] = (seen[k] || 0) + 1) - 1));
+}
+// out of the world until a wave needs them
+function foeAway(f) {
+  f.off = f.dead = true;
+  f.rag = f.fallen = null;
+  f.p.hidden = f.tool.hidden = true;
+  f.tip.hidden = true;
+  const i = PEOPLE.indexOf(f.body);
+  if (i >= 0) PEOPLE.splice(i, 1);
+}
+// back on their feet at (x, z), whole and awake
+function foeBack(f, x, z, yaw) {
+  const p = f.p;
+  Object.assign(f, { off: false, dead: false, hp: f.K.hp, hurt: 0, state: "think", t: 0, wait: 0.8 + Math.random(), rag: null, fallen: null, awake: true, wary: true, seen: 0, blow: null, charge: 0, vx: 0, vz: 0, ways: 0, moved: false, open: false, kickX: 0, kickZ: 0, lost: 0, lx: BODY.x, lz: BODY.z, ball: 0, found: false, holdOff: 0 }); // prettier-ignore
+  p.hidden = f.tool.hidden = false;
+  p.shut = false;
+  for (const i of [0, 1]) foeGrip(f, i);
+  personPlace(p, x, z, yaw);
+  f.tx = BODY.x;
+  f.tz = BODY.z;
+  if (!PEOPLE.includes(f.body)) PEOPLE.push(f.body);
+  f.body.at[0] = x;
+  f.body.at[2] = z;
+}
+// when all are down: the lights fail, and in the dark the next ones come in (PLACE.waves: [{ who: [kinds], say }])
+function wavesTick(dt) {
+  const W = PLACE.waves,
+    F = FOES;
+  if (!W || F.noWaves || FIGHT.down || F.wave >= W.length) return void (F.dark = 0);
+  if (F.live) return void (F.dark = Math.max(0, (F.dark || 0) - dt * 1.4));
+  F.pause += dt;
+  if (F.pause > 3.2 && !F.told2) ((F.told2 = true), sfx("lightsOut", null, 1), hudTell(W[F.wave].say, 3.4));
+  F.dark = clamp((F.pause - 3.2) / 0.35, 0, 1);
+  if (F.pause < 4.6) return;
+  const free = F.list.slice();
+  for (const f of F.list) foeAway(f);
+  const at = PLACE.doors.slice().sort((a, b) => len2(b[0] - BODY.x, b[1] - BODY.z) - len2(a[0] - BODY.x, a[1] - BODY.z));
+  W[F.wave].who.forEach((k, i) => {
+    const n = free.findIndex(f => f.kind === k);
+    if (n < 0) return;
+    const [f] = free.splice(n, 1),
+      [x, z] = at[i % at.length];
+    foeBack(f, x, z, Math.atan2(BODY.z - z, BODY.x - x));
+  });
+  FIGHT.hp = Math.min(FIGHT.max, FIGHT.hp + 2); // (a breather)
+  F.wave++;
+  F.pause = 0;
+  F.told2 = false;
+  sfx("lightsOn", null, 1);
 }
 // someone who fights: { kind, x, z, yaw }
 function foeMake(d, nth = 0) {
@@ -87,16 +141,17 @@ function foeMake(d, nth = 0) {
     PLACE.movers.push(f.tip);
   }
   // both hands on the tool: the first arm asked puts the tool where it is this moment, then both hold on to it
-  const hold = i => {
-    const a = armGo(p, i, "world", 0.05, 0.95);
-    a.hasF = true;
-    a.grip = GRIP.hold;
-    a.at = o => (i === 0 && toolPlace(f), handOnTool(f, i, a, o));
-  };
-  hold(0);
-  hold(1);
+  foeGrip(f, 0);
+  foeGrip(f, 1);
+  Object.assign(f, { home: [d.x, d.z, d.yaw || 0], way0: d.way || null, wayN: 0, lx: d.x, lz: d.z, lost: 0, wary: false, known: null, look: v3(), stay: 1 + Math.random() * 2, ball: 0 });
   FOES.list.push(f);
   return f;
+}
+function foeGrip(f, i) {
+  const a = armGo(f.p, i, "world", 0.05, 0.95);
+  a.hasF = true;
+  a.grip = GRIP.hold;
+  a.at = o => (i === 0 && toolPlace(f), handOnTool(f, i, a, o));
 }
 // ---- what they carry (x along it, y up, z right; zero is the rear hand) ----
 function toolBuild(kind, room) {
@@ -362,8 +417,10 @@ function foesTick(dt) {
   for (const s of FIGHT.signs) s.k = Math.max(0, s.k - dt * 5);
   let tip = null;
   for (const f of FOES.list) {
+    if (f.off) continue;
     if (f.dead) {
       ragStep(f, dt);
+      if (f.ball > 0) foeBallTick(f, dt);
       continue;
     }
     FOES.live++;
@@ -373,7 +430,8 @@ function foesTick(dt) {
   FOES.tip.on = tip ? tip.charge * 0.9 : Math.max(0, FOES.tip.on - dt * 6);
   if (tip) vset(FOES.tip.at, tip.tip.mat[12], tip.tip.mat[13], tip.tip.mat[14]);
   foeShotsTick(dt);
-  FIGHT.won = FOES.list.length && !FOES.live && !FIGHT.down ? (FIGHT.won || 0) + dt : 0;
+  wavesTick(dt);
+  FIGHT.won = FOES.list.length && !FOES.live && !FIGHT.down && (FOES.noWaves || !PLACE.waves || FOES.wave >= PLACE.waves.length) ? (FIGHT.won || 0) + dt : 0;
 }
 const foeRand = (a, b) => a + Math.random() * (b - a);
 // how many are striking or shooting now
@@ -385,6 +443,12 @@ function foesBusy() {
 function foeWake(f, call = true) {
   if (f.awake || f.dead) return;
   f.awake = true;
+  f.seen = 1;
+  f.wary = true;
+  f.lost = 0;
+  f.lx = BODY.x;
+  f.lz = BODY.z;
+  f.alarm = 0.9; // (the mark over their head flares)
   f.state = "think";
   f.t = 0;
   f.wait = 0.5 + Math.random() * 0.4;
@@ -395,7 +459,12 @@ function foeWake(f, call = true) {
 }
 // a loud thing at (x, z), heard as far as `far`
 function foesHear(x, z, far) {
-  for (const f of FOES.list) if (!f.dead && len2(f.p.x - x, f.p.z - z) < far) foeWake(f, false);
+  for (const f of FOES.list) {
+    if (f.dead || f.state === "held" || len2(f.p.x - x, f.p.z - z) > far) continue;
+    if (f.awake) ((f.lx = x), (f.lz = z));
+    else if (f.see || len2(f.p.x - x, f.p.z - z) < far * 0.55) foeWake(f, false);
+    else foeHears(f, x, z, 0.8);
+  }
 }
 function foeStep(f, dt) {
   const p = f.p,
@@ -408,21 +477,30 @@ function foeStep(f, dt) {
   f.hurt = Math.max(0, f.hurt - dt * 0.9);
   if ((f.seeT -= dt) <= 0) {
     f.seeT = 0.12;
-    f.see = d < 24 && seesYou(p.x, 1.62 * p.k, p.z) && (typeof bodyHidden !== "function" || !bodyHidden(p.x, p.z));
+    f.line = d < 26 && seesYou(p.x, 1.62 * p.k, p.z);
+    f.see = f.line && d < 24 && (typeof bodyHidden !== "function" || !bodyHidden(p.x, p.z));
   }
+  if (f.state === "held") return heldStep(f, dt);
+  if (f.ball > 0) foeBallTick(f, dt);
   let vx = 0,
     vz = 0,
+    walk = false,
     twist = 0,
     lean = 0,
     aim = 0,
     face = p.face;
-  if (FIGHT.down) ((f.state = "idle"), (f.charge = 0), (f.blow = null));
-  if (f.state === "idle") {
-    if (!FIGHT.down && f.see && d < 15 && Math.abs(turnTo(p.yaw, to)) < 1.25) f.seen += dt * (d < 5 ? 3 : 1);
-    if (f.seen > 0.55) foeWake(f);
+  if (FIGHT.down) ((f.state = "idle"), (f.awake = false), (f.charge = 0), (f.blow = null));
+  if (!f.awake) {
+    // calm, or wondering, or looking for you (23)
+    face = foeCalm(f, dt, d, to);
+    walk = f.walk;
   } else {
-    p.look_ = "you";
-    face = to;
+    if (f.see) ((f.lost = 0), (f.lx = BODY.x), (f.lz = BODY.z));
+    else if ((f.lost += dt) > 3.6 && f.state !== "attack" && f.state !== "stagger" && !FIGHT.down) foeLose(f);
+    const toLast = f.see ? to : Math.atan2(f.lz - p.z, f.lx - p.x);
+    p.look_ = f.see ? "you" : vset(f.look, f.lx, 1.3, f.lz);
+    face = toLast;
+    walk = f.state === "go";
     if (f.state === "stagger") {
       if (f.t > f.wait) ((f.state = "think"), (f.t = 0), (f.wait = 0.25));
       lean = -0.22;
@@ -433,24 +511,26 @@ function foeStep(f, dt) {
       haulerStep(f, dt, d);
       if (f.blow) ((face = f.lock), (twist = gunKeys(f.blow.keys, f.t, 6)), (lean = gunKeys(f.blow.keys, f.t, 7)));
     }
+  }
+  {
     // along the way they chose
-    if (f.state === "go" && f.ways) {
+    if (walk && f.ways) {
       while (f.wayI < f.ways - 1 && (len2(f.way[f.wayI * 2] - p.x, f.way[f.wayI * 2 + 1] - p.z) < 0.25 || navLine(p.x, p.z, f.way[f.wayI * 2 + 2], f.way[f.wayI * 2 + 3]))) f.wayI++;
       const x = f.way[f.wayI * 2] - p.x,
         z = f.way[f.wayI * 2 + 1] - p.z,
         l = len2(x, z);
       if (l < 0.2 && f.wayI >= f.ways - 1) f.ways = 0;
       else {
-        const v = f.fast || K.pace;
+        const v = f.awake ? f.fast || K.pace : f.slowly || 1.05;
         vx = (x / l) * v;
         vz = (z / l) * v;
-        if (!f.see && d > 4) face = Math.atan2(z, x);
+        if (!f.awake || (!f.see && d > 4)) face = Math.atan2(z, x);
       }
     }
   }
   // out of each other's way, and out of yours
   for (const g of FOES.list) {
-    if (g === f || g.dead) continue;
+    if (g === f || g.dead || g.state === "held") continue;
     const x = p.x - g.p.x,
       z = p.z - g.p.z,
       l = len2(x, z) || 1;
@@ -459,7 +539,7 @@ function foeStep(f, dt) {
   const ax = vx + (f.kickX || 0) - f.vx,
     az = vz + (f.kickZ || 0) - f.vz,
     al = len2(ax, az),
-    ak = al > 1e-6 ? Math.min(1, ((f.kickX ? 40 : 7) * dt) / al) : 0;
+    ak = al > 1e-6 ? Math.min(1, ((f.kickX || f.kickZ ? 150 : 7) * dt) / al) : 0;
   f.vx += ax * ak;
   f.vz += az * ak;
   if (f.kickX || f.kickZ) ((f.kickX *= Math.exp(-7 * dt)), (f.kickZ *= Math.exp(-7 * dt)), len2(f.kickX, f.kickZ) < 0.15 && (f.kickX = f.kickZ = 0));
@@ -484,7 +564,7 @@ function foeStep(f, dt) {
   p.twistWant = twist;
   p.leanWant = lean;
   if (f.blow) ((p.twist += (twist - p.twist) * Math.min(1, 16 * dt)), (p.crouchWant = Math.max(0, lean - 0.1) * 0.9), (p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 9 * dt)));
-  else p.crouchWant = f.state === "stagger" ? 0.25 : f.awake ? 0.16 : 0;
+  else p.crouchWant = f.state === "stagger" ? 0.25 : f.awake ? 0.16 : f.state === "search" || f.state === "check" ? 0.08 : 0;
   f.aim += (aim - f.aim) * (1 - Math.exp(-9 * dt));
   personPose(p, dt);
   toolWrite(f);
@@ -500,6 +580,7 @@ function navOk(x, z) {
 // where a shot or blow aims: you, a little behind where you are going (so a change of direction beats it)
 function foeAim(f, dt, quick) {
   const k = 1 - Math.exp(-quick * dt);
+  if (!f.see) return void ((f.tx += (f.lx - f.tx) * k), (f.tz += (f.lz - f.tz) * k)); // (they shoot where they last saw you)
   f.tx += (BODY.x - f.tx) * k;
   f.ty += (BODY.y + lerp(1.2, 0.75, BODY.low) - f.ty) * k;
   f.tz += (BODY.z - f.tz) * k;
@@ -556,8 +637,8 @@ function gunnerStep(f, dt, d) {
       for (let i = 0; i < 9; i++) {
         const a = Math.random() * 6.283,
           r = foeRand(K.near, K.far),
-          x = BODY.x + Math.cos(a) * r,
-          z = BODY.z + Math.sin(a) * r;
+          x = f.lx + Math.cos(a) * r,
+          z = f.lz + Math.sin(a) * r;
         if (!navOk(x, z)) continue;
         const go = len2(x - p.x, z - p.z),
           s = (seesYou(x, 1.5, z) ? 5 : 0) - Math.abs(go - 3.2) * 0.8 + Math.random();
@@ -623,7 +704,7 @@ function haulerStep(f, dt, d) {
     return;
   }
   f.fast = d > 4 ? K.rush : K.pace;
-  if ((f.stepT -= dt) <= 0) ((f.stepT = 0.35), navWay(f, BODY.x, BODY.z));
+  if ((f.stepT -= dt) <= 0) ((f.stepT = 0.35), navWay(f, f.lx, f.lz));
 }
 // ---- their shots ----
 function foeShotNew(f, s) {
@@ -644,10 +725,10 @@ function foeShot(x, y, z, a, v, h, vy = 0) {
   s.h = h ?? -1;
   s.vy = vy;
   s.t = 0;
+  s.mine = false;
 }
 function foeShotEnd(s, spark) {
   s.on = false;
-  s.m.hidden = true;
   if (spark) for (let i = 0; i < 3; i++) fxSpark(s.x, s.y, s.z, -s.vx * 0.2, 0.7, -s.vz * 0.2, 2.6, 0.25);
 }
 function foeShotsTick(dt) {
@@ -672,7 +753,19 @@ function foeShotsTick(dt) {
       z = s.z - b.z,
       d2 = x * x + z * z;
     if (d2 < dn) ((dn = d2), (near = s));
-    if (d2 < 0.0529 && s.y > b.y + 0.02 && s.y < top && !bodySafe()) {
+    if (s.mine || GRAB.f) {
+      const f = shotMeets(s);
+      if (f) {
+        foeShotEnd(s, true);
+        vset(FA, s.vx, 0, s.vz);
+        vunit(FA);
+        vset(FB, s.x, s.y, s.z);
+        if (f === GRAB.f) heldHit(f, FA, FB);
+        else (foeHurt(f, 2, FA, FB, false), !f.dead && foeStagger(f, FA, 1.8));
+        continue;
+      }
+    }
+    if (!s.mine && d2 < 0.0529 && s.y > b.y + 0.02 && s.y < top && !bodySafe()) {
       vset(FA, s.x - s.vx, s.y, s.z - s.vz);
       if (fightHurt(1, FA)) {
         foeShotEnd(s, true);
@@ -682,20 +775,6 @@ function foeShotsTick(dt) {
     // one that goes by your ear
     if (!s.by && d2 < 0.5 && x * s.vx + z * s.vz > 0) ((s.by = true), sfx("by", [s.x, s.y, s.z], 0.8));
     if (d2 > 1) s.by = false;
-    const M = s.m.mat,
-      k = Math.min(1, 0.5 + s.t * 6),
-      a = s.t * 5,
-      c = Math.cos(a) * k,
-      q = Math.sin(a) * k;
-    M[0] = c;
-    M[2] = q;
-    M[5] = k;
-    M[8] = -q;
-    M[10] = c;
-    M[12] = s.m.at[0] = s.x;
-    M[13] = s.m.at[1] = s.y;
-    M[14] = s.m.at[2] = s.z;
-    s.m.hidden = false;
   }
   const G = FOES.glow;
   G.on += ((near ? 1 : 0) - G.on) * Math.min(1, 12 * dt);
@@ -705,7 +784,7 @@ function foeShotsTick(dt) {
 function dangerSoon(gap, soon) {
   const b = BODY;
   for (const s of FOES.shots) {
-    if (!s.on) continue;
+    if (!s.on || s.mine) continue;
     const x = b.x - s.x,
       z = b.z - s.z,
       v2 = s.vx * s.vx + s.vz * s.vz,
@@ -735,11 +814,11 @@ function rayLine(o, d, max, a, b, r) {
   return m > r * r || t <= 0 || t >= max ? -1 : Math.max(0, t - Math.sqrt(r * r - m) * 0.8);
 }
 // the first of them on a ray; the same object every time, or null
-function foesRay(o, d, max) {
+function foesRay(o, d, max, but) {
   HIT.foe = null;
   HIT.d = max;
   for (const f of FOES.list) {
-    if (f.dead) continue;
+    if (f.dead || f.state === "held" || (but && but.includes(f))) continue;
     const p = f.p,
       k = p.k,
       x = p.x - o[0],
@@ -763,15 +842,16 @@ function foesRay(o, d, max) {
   return HIT.foe ? HIT : null;
 }
 // n damage along dir at the point `at`
-function foeHurt(f, n, dir, at, head) {
+function foeHurt(f, n, dir, at, head, through) {
   if (f.dead) return;
   const p = f.p,
     c = Math.cos(p.yaw),
     s = Math.sin(p.yaw),
     front = -(dir[0] * c + dir[2] * s),
     side = dir[0] * s - dir[2] * c;
+  if (!f.awake) n *= 2; // (they did not see it coming)
   foeWake(f, true);
-  if (f.K.plate && front > 0.3 && !f.open && f.state !== "stagger" && !head) {
+  if (f.K.plate && !through && front > 0.3 && !f.open && f.state !== "stagger" && !head) {
     n *= f.K.plate;
     fxSparks(at, dir, 4);
     sfx("clank", at, 0.9);
@@ -800,28 +880,96 @@ function foeStagger(f, dir, push) {
   f.p.leanV -= 2.6;
   sfx("grunt", f.p.pos, 1);
 }
-// the pressure shot: whoever is in front is thrown back, shots go out
-function foesBlown(o, d, far, wide) {
-  for (const s of FOES.shots) {
-    if (!s.on) continue;
-    const x = s.x - o[0], y = s.y - o[1], z = s.z - o[2], l = len3(x, y, z); // prettier-ignore
-    if (l < far * 1.7 && x * d[0] + y * d[1] + z * d[2] > l * 0.6) foeShotEnd(s, true);
-  }
+// one of them within reach of a shot (for shots that are yours now, and for the one you hold in front of you)
+function shotMeets(s) {
   for (const f of FOES.list) {
-    if (f.dead) continue;
+    if (f.dead || (!s.mine && f !== GRAB.f)) continue;
+    if (len2(f.p.x - s.x, f.p.z - s.z) < 0.34 && s.y < 1.85) return f;
+  }
+  return null;
+}
+// shots in front of you go out like candles; says how many
+function foesSweep(o, d, far, wide) {
+  let n = 0;
+  for (const s of FOES.shots) {
+    if (!s.on || s.mine) continue;
+    const x = s.x - o[0], y = s.y - o[1], z = s.z - o[2], l = len3(x, y, z); // prettier-ignore
+    if (l < far && x * d[0] + y * d[1] + z * d[2] > l * wide) (n++, foeShotEnd(s, true));
+  }
+  if (n) deed("breacher", Math.min(n, 3));
+  return n;
+}
+// theirs become yours: shots near your line in the slow moment turn round and look for who sent them (the Needle's skill)
+function shotsTurn(o, d) {
+  if (!skill("turn")) return;
+  let n = 0;
+  for (const s of FOES.shots) {
+    if (!s.on || s.mine) continue;
+    const x = s.x - o[0], y = s.y - o[1], z = s.z - o[2], t = x * d[0] + y * d[1] + z * d[2]; // prettier-ignore
+    if (t < 0 || len3(x - d[0] * t, y - d[1] * t, z - d[2] * t) > 1.5) continue;
+    let best = null,
+      bd = 1e9;
+    for (const f of FOES.list) {
+      const l = f.dead ? 1e9 : len2(f.p.x - s.x, f.p.z - s.z);
+      if (l < bd) ((bd = l), (best = f));
+    }
+    if (!best) break;
+    n++;
+    s.mine = true;
+    s.t = 0;
+    s.h = -1;
+    s.vx = ((best.p.x - s.x) / bd) * 13;
+    s.vz = ((best.p.z - s.z) / bd) * 13;
+    s.vy = ((1.2 - s.y) / bd) * 13;
+    for (let i = 0; i < 2; i++) fxSpark(s.x, s.y, s.z, 0, 0, 0, 3, 0.25);
+  }
+  if (n) (sfx("turn", null, 1), deed("slow", 1));
+}
+// someone thrown hits others with their whole body (the hold's throw, and the Gate's second skill)
+function foeBall(f, dir, v = 5) {
+  f.ball = 0.75;
+  if (!f.dead) ((f.kickX = dir[0] * 17), (f.kickZ = dir[2] * 17));
+  else if (f.rag) for (let n = 0; n < 13; n++) ((f.rag.b[n * 3] -= (dir[0] * v) / 120), (f.rag.b[n * 3 + 1] -= 2 / 120), (f.rag.b[n * 3 + 2] -= (dir[2] * v) / 120));
+  f.ballX = dir[0];
+  f.ballZ = dir[2];
+}
+function foeBallTick(f, dt) {
+  f.ball -= dt;
+  const x = f.rag ? f.rag.a[0] : f.p.x,
+    z = f.rag ? f.rag.a[2] : f.p.z;
+  for (const g of FOES.list) {
+    if (g === f || g.dead || g.state === "held" || len2(g.p.x - x, g.p.z - z) > 0.85) continue;
+    f.ball = 0;
+    vset(FA, f.ballX, 0, f.ballZ);
+    vset(FB, g.p.x, 1.1, g.p.z);
+    foeStagger(g, FA, 2.8);
+    foeHurt(g, 3, FA, FB, false);
+    if (!f.dead) foeHurt(f, 2, FA, FB, false);
+    return;
+  }
+}
+// the pressure shot: whoever is in front is thrown back, shots go out. Says how many it threw
+function foesBlown(o, d, far, wide) {
+  let n = 0;
+  foesSweep(o, d, far * 1.7, 0.6);
+  for (const f of FOES.list) {
+    if (f.dead || f.state === "held") continue;
     const x = f.p.x - o[0], y = 1.1 - o[1], z = f.p.z - o[2], l = len3(x, y, z); // prettier-ignore
     if (l > far || x * d[0] + y * d[1] + z * d[2] < l * wide || !seesYou(f.p.x, 1.2, f.p.z)) continue;
     vset(FA, x / l, 0, z / l);
     vset(FB, f.p.x, 1.1, f.p.z);
+    n++;
     foeStagger(f, FA, 3.4);
     foeHurt(f, 1.5, FA, FB, false);
   }
+  return n;
 }
 // ---- falling: from the last pose the body becomes thirteen weights joined by its bones, and stays where it comes to rest -----
 const RAG_R = [0.11, 0.11, 0.11, 0.11, 0.12, 0.075, 0.075, 0.05, 0.05, 0.05, 0.05, 0.045, 0.045];
 const RAG_TOP = [2, 3, 4];
 function foeFall(f, dir, push, head) {
   const p = f.p;
+  if (f === GRAB.f) grabEnd();
   f.dead = true;
   f.state = "dead";
   f.charge = 0;
@@ -856,7 +1004,7 @@ function foeFall(f, dir, push, head) {
   p.talk = 0;
   sfx("grunt", p.pos, 1);
   // what they held drops out of their hands
-  f.fallen = { vy: 0.6, vx: (dir[0] / l) * 1.1, vz: (dir[2] / l) * 1.1, spin: (Math.random() - 0.5) * 3, still: false };
+  if (!f.fallen) f.fallen = { vy: 0.6, vx: (dir[0] / l) * 1.1, vz: (dir[2] / l) * 1.1, spin: (Math.random() - 0.5) * 3, still: false };
 }
 function ragStep(f, dt) {
   const R = f.rag,
@@ -1058,6 +1206,19 @@ function toolFall(f, dt) {
   if (f.tip) f.tip.hidden = true;
 }
 Object.assign(SFX, {
+  turn: k => {
+    k.tone("sine", 300, 1300, 0.4, 0.3, 0, 0.05);
+    k.nz(0.35, 700, 4200, 0.2, "bandpass", 2, 0, 0.1);
+  },
+  lightsOut: k => {
+    k.tone("sine", 120, 34, 0.7, 0.7);
+    k.nz(0.06, 3000, 900, 0.3);
+    k.tone("sawtooth", 98, 40, 0.9, 0.12, 0.03, 0.01, 500);
+  },
+  lightsOn: k => {
+    k.nz(0.05, 2200, 800, 0.3, "bandpass", 2);
+    k.tone("sawtooth", 50, 100, 0.8, 0.12, 0.02, 0.2, 700);
+  },
   charge: k => {
     k.tone("sawtooth", 180, 620, 0.72, 0.1, 0, 0.35, 1800);
     k.tone("sine", 360, 1240, 0.72, 0.13, 0, 0.4);

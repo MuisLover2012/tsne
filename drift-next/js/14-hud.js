@@ -202,8 +202,9 @@ function settingsApply() {
 const PARTS = [
   ["The Well", "well", "WASD walk · mouse look · Shift run"],
   ["The bar and the card table", "bar", "WASD walk · E sit down at the card table · 1 to 5 choose"],
-  ["A fight", "arena", "Mouse shoot · right mouse the gun's trick · Q dodge · Space leap · Shift + C slide · 1 2 guns · R reload"],
+  ["A fight", "arena", "Mouse shoot · right mouse the gun's trick · Q dodge · Space leap · Shift + C slide · E grab from behind · 1 to 4 guns · K skills"],
   ["Flying and a space fight", "flight", "WASD and mouse fly · Space dash · mouse buttons shoot"],
+  ["The docks, and out into the lane", "docks", "WASD walk · mouse look · E shut the hatch, take the helm · then W flies"],
   ["Your ship", "ship", "WASD walk · E take the helm · F get up"],
 ];
 const MENUS = {

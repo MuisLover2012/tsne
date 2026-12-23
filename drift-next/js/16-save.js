@@ -24,7 +24,7 @@ saveParts().hooked = true; // (so 13 does not hang itself round these functions 
 function savePartsOut() {
   const K = saveParts(),
     out = {};
-  if (typeof SCENES !== "undefined" && PLACE === SCENES.place) for (const name in K) if (K[name].save) out[name] = K[name].save();
+  if (typeof SCENES !== "undefined" && PLACE === SCENES.place) for (const name in K) if (K[name].save && !worldKeeps(name)) out[name] = K[name].save();
   return out;
 }
 function savePartsIn(parts) {

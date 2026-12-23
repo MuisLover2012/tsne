@@ -6,6 +6,8 @@ const WORLD = {
   hurry: 5, // the same, once you wait for it
   scrap: [], // what is left of the place you came from, thrown away a little at a time
   worst: 0, // the longest frame's work so far, ms (for the tools)
+  mem: {}, // what places you left keep of their people ({ name: value }), given back when you return
+  later: [], // what is to happen when something is so: { place, when, then }
   swap: 0, // how long the last change-over took, ms
 };
 // a place whose making is spread out: `make` is a generator that stops (`yield`) after every ms or so of work and returns what addPlace's would
@@ -78,11 +80,15 @@ function* worldMake(id) {
   if (SOUND.g) for (const r of PLACE.rooms) (soundEcho(SOUND.g, r), yield);
 }
 // start making place `id` (nothing happens if it is being made already)
-function worldNear(id) {
-  if (!PLACES[id] || (WORLD.next && WORLD.next.id === id)) return;
+// `fast`: you wait for it, so more of each frame goes into it
+function worldNear(id, fast) {
+  if (WORLD.next && WORLD.next.id === id) return void (WORLD.next.fast ||= fast);
+  if (!PLACES[id]) return;
   worldDrop();
-  WORLD.next = { id, from: PLACE, work: worldMake(id), ready: false, kept: worldEmpty(), wait: null };
+  WORLD.next = { fast, id, from: PLACE, work: worldMake(id), ready: false, kept: worldEmpty(), wait: null };
 }
+// does `name` (saveable in 13) belong to the place being made? It is not to be saved yet
+const worldKeeps = name => !!WORLD.next && (WORLD.next.kept.scenes.keeps || []).includes(name);
 const worldReady = id => !!(WORLD.next && WORLD.next.id === id && WORLD.next.ready);
 // give up the place that was being made
 function worldDrop() {
@@ -104,6 +110,7 @@ function worldSwap() {
     mine = old.movers.filter(m => m.eye || m.self),
     packs = mine.map(m => m.gpu);
   WORLD.next = null;
+  for (const n of SCENES.keeps || []) if (KEPT[n] && KEPT[n].save) WORLD.mem[n] = KEPT[n].save();
   worldTurn(kept);
   // your hands and body come along, with what the card has of them
   for (const m of mine) if (!PLACE.movers.includes(m)) PLACE.movers.push(m);
@@ -125,6 +132,7 @@ function worldSwap() {
   for (const n of kept.scenes.keeps || []) if (!(SCENES.keeps || []).includes(n)) delete KEPT[n]; // (the old place's people are not saved any more)
   callSafe("questUses", questUses);
   if (PLACE.ready) callSafe("ready", PLACE.ready);
+  for (const n of SCENES.keeps || []) if (n in WORLD.mem && KEPT[n] && KEPT[n].load) KEPT[n].load(WORLD.mem[n]);
   WORLD.scrap.push(kept);
   if (wait.then) wait.then();
   WORLD.swap = performance.now() - t0;
@@ -144,7 +152,12 @@ function worldScrap() {
   WORLD.scrap.shift();
 }
 // every frame. A place says where its neighbours begin to be made: `next: [{ id, box: [x0, z0, x1, z1] }]`
-function worldTick() {
+function worldTick(dt = 0) {
+  for (let i = WORLD.later.length; i--; ) {
+    const l = WORLD.later[i];
+    if (l.place !== PLACE) WORLD.later.splice(i, 1);
+    else if ((l.t += dt) && l.when(l.t)) (WORLD.later.splice(i, 1), l.then());
+  }
   if (DRAW.lost) return void (WORLD.next = null);
   const t0 = performance.now();
   if (WORLD.next && WORLD.next.from !== PLACE) worldDrop(); // (another place was opened meanwhile)
@@ -152,7 +165,7 @@ function worldTick() {
     for (const n of PLACE.next) if (BODY.x > n.box[0] && BODY.z > n.box[1] && BODY.x < n.box[2] && BODY.z < n.box[3]) worldNear(n.id);
   const N = WORLD.next;
   if (N && !N.ready) {
-    const most = N.wait ? WORLD.hurry : WORLD.budget;
+    const most = N.wait || N.fast ? WORLD.hurry : WORLD.budget;
     worldTurn(N.kept);
     try {
       do if (N.work.next().done) N.ready = true;
@@ -167,6 +180,37 @@ function worldTick() {
   else if (WORLD.scrap.length) worldScrap();
   const ms = performance.now() - t0;
   if (ms > WORLD.worst) WORLD.worst = ms;
+}
+// call `then` as soon as `when(seconds since now)` is true; forgotten if you are in another place by then
+const worldWhen = (when, then) => WORLD.later.push({ place: PLACE, when, then, t: 0 });
+const worldAfter = (secs, then) => worldWhen(t => t >= secs, then);
+
+// ---------- a lock: a small room between two doors that is the same in two places. Door d leads on to place `id`: using it shuts `other`
+// behind you, and once that is shut you are in the other place, where the door of the same name opens. Both doors have their row in uses ----------
+const LOCK = { on: false };
+function lockUses(d, other, id, room) {
+  doorUse(other);
+  doorUse(d);
+  d.leads = true; // (behind it is nothing in this place)
+  const u = PLACE.uses[PLACE.uses.length - 1],
+    say = u.say,
+    inside = () => roomAt(BODY.x, BODY.y + 1, BODY.z) === room;
+  LOCK.on = false;
+  u.say = () => (LOCK.on ? "" : say());
+  u.say2 = null;
+  u.go = () => {
+    if (LOCK.on || !inside()) return;
+    LOCK.on = true;
+    doorSet(other, false);
+    worldNear(id, true);
+    worldWhen(
+      () => !inside() || (other.open === 0 && worldReady(id)),
+      () => {
+        LOCK.on = false;
+        if (inside()) worldJoin(id, { then: () => doorSet(PLACE.doors[d.name], true) });
+      },
+    );
+  };
 }
 
 // ---------- the lift: a car that is the same in every place it stops, so you can be moved from one to the next inside it ----------
@@ -233,6 +277,16 @@ function liftDoors(room, movers, y, open, gate) {
     movers.push(d);
     return d;
   });
+}
+// do you stand in the car
+const liftIn = () => BODY.x > LIFT.x0 + 0.05 && BODY.x < LIFT.x1 && BODY.z > LIFT.z0 && BODY.z < LIFT.z1;
+// the doors shut, and then the car goes: `go`. If you are not in it they open again
+function liftLeave(doors, go) {
+  for (const d of doors) doorSet(d, false);
+  worldWhen(
+    () => doors.every(d => d.open === 0),
+    () => (liftIn() ? go() : doors.forEach(d => doorSet(d, true))),
+  );
 }
 // put car L at height y, and you with it if you stand in it
 function liftMove(L, y) {

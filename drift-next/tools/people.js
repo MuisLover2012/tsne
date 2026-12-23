@@ -2,7 +2,7 @@
 //   poses OUT          every pose from front, side and close by, evenly lit
 //   walk OUT           a strip of a walk, a slow walk, a turn, sitting down
 //   scene ID T0 T1 N OUT [view]   N frames of a scene's person between T0 and T1 seconds
-//   check [SECONDS [story]]  hands against what they touch, feet against the floor, sliding, bodies against furniture and each other
+//   check [SECONDS [story | PLACE]]  hands against what they touch, feet against the floor, sliding, bodies against furniture and each other
 const { chromium } = require("playwright");
 const path = require("path"),
   fs = require("fs");
@@ -22,7 +22,7 @@ const [cmd = "check", ...rest] = process.argv.slice(2);
     const [who, t0, t1, n, out, view] = rest;
     save(out, await p.evaluate(([who, t0, t1, n, view]) => T.scene(who, +t0, +t1, +n, view), [who, t0, t1, n, view || "3q"]));
   }
-  if (cmd === "check") console.log(await p.evaluate(([s, story]) => T.check(s, story), [+(rest[0] || 90), rest[1] === "story"]));
+  if (cmd === "check") console.log(await p.evaluate(([s, story, place]) => T.check(s, story, place), [+(rest[0] || 90), rest[1] === "story", rest[1] === "story" ? undefined : rest[1]]));
   if (cmd === "png") save(rest[1], await p.evaluate(fs.readFileSync(rest[0], "utf8")));
   if (cmd === "eval") console.log(await p.evaluate(rest[0]));
   await b.close();

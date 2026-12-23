@@ -13,7 +13,10 @@ function bot({ how, gun, most }) {
   T.hold();
   placeStart("arena");
   T.step(0.1);
+  FOES.noWaves = true;
+  GUN.have = Object.keys(GUNS);
   if (gun !== "tack") (gunTake(gun), T.step(0.7));
+  if (how === "still") for (const f of FOES.list) f.off || foeWake(f, false);
   const times = [];
   let t = 0,
     next = 0,
@@ -120,6 +123,7 @@ function moves() {
   out.slide = { m: far(x, z), low: +low.toFixed(2) };
   // the Maul's push: straight down from standing, then away in the air
   from(9, 8.2, 0);
+  GUN.have.push("maul");
   gunTake("maul");
   T.step(0.8);
   [x, z] = [B.x, B.z];
@@ -129,6 +133,485 @@ function moves() {
   for (let i = 0; i < 90; i++) (T.step(1 / 60), (top = Math.max(top, B.y)));
   out.push = { m: far(x, z), up: +top.toFixed(2) };
   return out;
+}
+// runs in the page: noticing, hiding, holding, and each skill once. A list of [ok, words]
+function sneak() {
+  const T = PLAYTEST,
+    B = BODY,
+    out = [],
+    say = (ok, w) => out.push([!!ok, w]),
+    r2 = v => +v.toFixed(2);
+  PLAYING = true;
+  // the arena with only the foes asked for: [[which, x, z, yaw], ...], you at (x, z)
+  const set = (foes, x, z, yaw, got = []) => {
+    T.hold();
+    FOES.noWaves = true;
+    SKILLED.lent = false;
+    SKILLED.got = {};
+    for (const g of got) SKILLED.got[g] = true;
+    placeStart("arena");
+    T.step(0.05);
+    GUN.have = Object.keys(GUNS);
+    for (const f of FOES.list) if (!foes.some(q => FOES.list[q[0]] === f)) foeAway(f);
+    const L = foes.map(([n, fx, fz, fy]) => {
+      const f = FOES.list[n];
+      if (f.dead) (foeBack(f, fx, fz, fy), Object.assign(f, { awake: false, state: "idle", wary: false }));
+      f.way0 = null;
+      f.home = [fx, fz, fy];
+      personPlace(f.p, fx, fz, fy);
+      return f;
+    });
+    bodyPlace(x, z, yaw);
+    B.pitch = 0;
+    return L;
+  };
+  // how long until they have seen you, standing `d` metres in front of them (at most 20 s)
+  const seenIn = (keys, dark, cloud) => {
+    const [f] = set([[1, 6, 8.2, Math.PI / 2]], 6, 13.4, 0);
+    if (dark) for (const l of PLACE.rooms[0].lamps) l.on = 0;
+    if (cloud) STEAM.all.push({ at: [6, 0.1, 11], r: 1.7, thick: 1, life: 99, seed: 1, lit: [] });
+    T.hold(keys);
+    let t = 0,
+      head = 0;
+    for (; t < 20 && !f.awake; t += 1 / 60) (T.step(1 / 60), !head && f.p.look_ && (head = t));
+    T.hold();
+    return [r2(t), r2(head)];
+  };
+  const open = seenIn(""), low = seenIn("KeyC"), dark = seenIn("KeyC", true), steam = seenIn("", false, true); // prettier-ignore
+  say(open[0] > 0.8 && open[0] < 4 && open[1] < open[0] * 0.6, `5 m in front, in the light: the head turns after ${open[1]} s, seen after ${open[0]} s`);
+  say(low[0] > open[0] * 1.6, `crouched: ${low[0]} s; crouched in the dark: ${dark[0]} s; behind steam: ${steam[0]} s (20: never)`);
+  say(dark[0] > low[0] * 1.6 && steam[0] >= 19.9, "the dark hides you, and steam does so wholly");
+  // noise: past someone's back, 3 m away
+  const loud = (keys, got) => {
+    const [f] = set([[1, 6, 8, -Math.PI / 2]], 1.5, 11, 0, got);
+    T.hold(keys);
+    let top = 0;
+    for (let i = 0; i < 150; i++) (T.step(1 / 60), (top = Math.max(top, f.seen)));
+    T.hold();
+    return r2(top);
+  };
+  const run = loud("KeyW ShiftLeft"), walk = loud("KeyW"), soft = loud("KeyW KeyC"), silent = loud("KeyW ShiftLeft", ["silent"]); // prettier-ignore
+  say(run > 0.7 && soft === 0 && silent === 0, `running 3 m behind a back: noticed ${run}, walking ${walk}, crouching ${soft}, running on soft soles ${silent}`);
+  // lost, searched for, given up, not forgotten
+  {
+    const [f] = set([[1, 6, 8, 0]], 9, 8, Math.PI);
+    foeWake(f);
+    T.step(0.3);
+    bodyPlace(27.2, 13.2, 0);
+    let t = 0,
+      searched = 0;
+    for (; t < 45 && f.state !== "idle"; t += 0.1) (T.step(0.1), f.state === "search" && (searched += 0.1));
+    say(searched > 3 && f.wary, `lost: searches ${searched.toFixed(0)} s, and stays wary (${f.state} after ${t.toFixed(0)} s)`);
+  }
+  // a body on the floor is found, and the others hear of it
+  {
+    const [f, g, h] = set([[0, 6, 8, 0], [1, 1.5, 8, 0], [3, 1.5, 3, Math.PI]], 25, 15, 0);
+    T.step(0.2);
+    foeFall(f, [1, 0, 0], 0.5, false);
+    T.step(2.5);
+    say(f.found && g.wary && h.wary, "a body is found by who sees it, and the others are told");
+  }
+  // the quiet way in, in the arena as it is: crouched through the steam to the one at the edge, nobody wakes; and running the same way
+  const quiet = keys => {
+    T.hold();
+    SKILLED.got = {};
+    FOES.noWaves = true;
+    placeStart("arena");
+    T.step(0.1);
+    let t = 0,
+      woke = 0;
+    for (const [x, z] of [[2.2, 10], [2.4, 11], [6.2, 11.4], [6.6, 13.6], [9.7, 13.6]]) { // prettier-ignore
+      T.hold(keys);
+      for (let i = 0; i < 1500 && Math.hypot(x - B.x, z - B.z) > 0.25 && !GRAB.can; i++) {
+        B.yaw = Math.atan2(z - B.z, x - B.x);
+        T.step(1 / 60);
+        t += 1 / 60;
+        woke = Math.max(woke, FOES.list.filter(f => f.awake).length);
+      }
+    }
+    T.hold();
+    const f = FOES.list[0],
+      can = !!GRAB.can;
+    if (can) (pressTest("KeyE"), T.step(0.4), pressTest("KeyE"), T.step(2));
+    return { t: t.toFixed(0), woke: Math.max(woke, FOES.list.filter(f => f.awake).length), took: f.dead, x: r2(B.x), z: r2(B.z) };
+  };
+  const q1 = quiet("KeyW KeyC"), q2 = quiet("KeyW ShiftLeft"); // prettier-ignore
+  say(q1.took && !q1.woke, `the quiet way in: crouched to the first one in ${q1.t} s, taken, ${q1.woke} awake (at ${q1.x}, ${q1.z}); running the same way wakes ${q2.woke}`);
+  // from behind: take, how the bodies fit, choke
+  const near = (a, b, c, d) => {
+    let m = 9;
+    for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) m = Math.min(m, Math.hypot(...[0, 1, 2].map(k => a[k] + ((b[k] - a[k]) * i) / 12 - c[k] - ((d[k] - c[k]) * j) / 12)));
+    return m;
+  };
+  {
+    const [f] = set([[0, 6, 8, 0]], 5, 8, 0);
+    T.step(0.1);
+    const can = !!GRAB.can;
+    pressTest("KeyE");
+    let deep = 0;
+    const parts = [-9, -9, -9, -9, 0];
+    for (let i = 0; i < 90; i++) {
+      T.step(1 / 60);
+      if (i === 40) T.hold("KeyW");
+      if (i < 24) continue;
+      // how deep things lie in each other: your trunk in theirs, your forearm in their neck and chest
+      const p = f.p,
+        N = p.neck.p,
+        top = [N[0], N[1] + 0.12, N[2]],
+        mine = 0.14 + 0.13 - near([B.x, 0.95, B.z], [B.x, 1.4, B.z], p.pelvis.p, N);
+      // (the arm as it is drawn: elbow to wrist, and up to the shoulder; their neck, their head, their trunk)
+      const h = HANDS.arms[-1],
+        el = h.frames.fore.p,
+        wr = h.last.f.p,
+        head = [0.1, 0.2].map(v => [0, 1, 2].map(k => N[k] + p.neck.y[k] * v));
+      parts[0] = Math.max(parts[0], mine);
+      parts[1] = Math.max(parts[1], 0.036 + 0.055 - near(el, wr, N, top));
+      parts[2] = Math.max(parts[2], 0.036 + 0.095 - near(el, wr, head[0], head[1]));
+      parts[3] = Math.max(parts[3], 0.036 + 0.1 - near(el, wr, p.pelvis.p, p.chest.p));
+      parts[4] = Math.max(parts[4], h.short);
+      deep = Math.max(...parts.slice(0, 4));
+    }
+    T.hold();
+    const held = f.state === "held";
+    pressTest("KeyE");
+    let t = 0;
+    for (; t < 4 && !f.dead; t += 1 / 60) T.step(1 / 60);
+    say(can && held && f.dead && deep < 0.04, `held from behind, walked with, choked in ${t.toFixed(1)} s; deepest overlap ${(Math.max(0, deep) * 100).toFixed(1)} cm (cm, below 0: apart; trunks, arm in neck, in head, in chest, arm too short: ${parts.map(v => (v * 100).toFixed(1)).join(", ")})`);
+  }
+  {
+    const [f, g] = set([[0, 6, 8, 0], [1, 9.3, 8, 0]], 5, 8, 0);
+    T.step(0.1);
+    pressTest("KeyE");
+    T.step(0.5);
+    fightMouse(2, true);
+    T.step(0.7);
+    say(f.dead && (g.state === "stagger" || g.dead), "thrown: they knock down who they meet");
+  }
+  {
+    const [f] = set([[0, 6, 8, 0]], 5, 8, 0);
+    T.step(0.1);
+    pressTest("KeyE");
+    T.step(0.5);
+    for (let i = 0; i < 3; i++) foeShot(9, 1.2, 7.9, Math.PI, 7, null);
+    T.step(0.6);
+    say(FIGHT.hp === 5 && GRAB.hp <= f.K.hp - 3, "used as cover: three shots meet them, none meets you");
+  }
+  // ---- each skill ----
+  {
+    set([], 3, 15.2, 0, ["wallkick"]);
+    T.step(0.2);
+    T.hold("KeyW ShiftLeft");
+    B.yaw = 0.5;
+    T.step(0.45);
+    fightKey("Space");
+    T.step(0.3);
+    const vz = B.vz;
+    fightKey("Space");
+    say(B.vz < -2 && B.vy > 4, `wall kick: from ${r2(vz)} to ${r2(B.vz)} m/s away from the wall, and up again`);
+  }
+  {
+    set([], 2, 9.3, 0, ["slideload"]);
+    GUN.load.tack = 0;
+    T.hold("KeyW ShiftLeft");
+    T.step(0.7);
+    fightKey("KeyC");
+    say(GUN.load.tack === 8, "a slide loads the gun");
+  }
+  {
+    set([], 4, 8.2, 0, ["storm"]);
+    T.step(0.1);
+    T.hold("KeyW");
+    slowStart();
+    fightKey("Space");
+    T.step(0.15);
+    let n = 0,
+      air = 0;
+    for (let i = 0; i < 150 && !B.ground; i++) ((n += moveDodge() ? 1 : 0), (B.yaw += 0.02), T.step(1 / 60), (air += 1 / 60));
+    say(n >= 4 && FIGHT.breath > 1.9, `storm: ${n} dodges in the air in one slow moment, ${air.toFixed(1)} s off the ground, for no breath`);
+  }
+  {
+    const [f] = set([[2, 8.5, 8.2, Math.PI]], 2, 8.2, 0, ["ram"]);
+    T.hold("KeyW ShiftLeft");
+    for (let i = 0; i < 200 && B.x < 6; i++) T.step(1 / 60);
+    fightKey("KeyC");
+    let hit = false;
+    for (let i = 0; i < 50; i++) (T.step(1 / 60), (hit ||= f.state === "stagger"));
+    say(hit, "boots first: a slide takes the big one's legs away");
+  }
+  {
+    const [f, g] = set([[0, 6.5, 8.2, 0], [1, 4.6, 9.2, 0]], 5, 8.2, 0, ["drop"]);
+    foeShot(5.5, 1, 7, 0, 0.1, null);
+    fightKey("Space");
+    T.step(0.3);
+    fightKey("KeyC");
+    T.step(0.35);
+    say(f.state === "stagger" && g.state === "stagger" && !FOES.shots.some(s => s.on), "hammer: both beside where you land reel, and the shot is out");
+  }
+  {
+    set([], 5, 8.2, 0, ["ride"]);
+    gunTake("maul");
+    T.step(0.8);
+    fightKey("Space");
+    T.hold("Space");
+    let air = 0,
+      top = 0;
+    for (let i = 0; i < 400; i++) (T.step(1 / 60), !B.ground && (air += 1 / 60), (top = Math.max(top, B.y)));
+    say(air > 3 && top > 1.5 && GUN.load.maul === 0, `ride the pressure: ${air.toFixed(1)} s in the air on one drum, ${r2(top)} m up`);
+  }
+  {
+    const [f] = set([[0, 9, 8, Math.PI]], 4, 8, 0, ["cloud"]);
+    foeWake(f);
+    T.step(0.5);
+    fightKey("KeyG");
+    T.step(3.5);
+    say(!f.awake && f.state === "search", `your own steam: they lose you (${f.state})`);
+  }
+  {
+    const [f, g, h] = set([[0, 5, 8, 0], [1, 8.5, 9, 0], [2, 10.4, 6.8, 0]], 4, 8, 0, ["next"]);
+    T.step(0.1);
+    let t = 0;
+    for (; t < 6 && !(f.dead && g.dead && h.dead); t += 1 / 60) {
+      const n = GRAB.next || GRAB.can;
+      if (!GRAB.f && !GRAB.dash) for (const q of [f, g, h]) if (!q.dead) { B.yaw = Math.atan2(q.p.z - B.z, q.p.x - B.x); break; } // prettier-ignore
+      if (n || (GRAB.f && GRAB.in >= 1)) pressTest("KeyE");
+      T.step(1 / 60);
+    }
+    say(f.dead && g.dead && h.dead, `one after another: three, the big one too, in ${t.toFixed(1)} s`);
+  }
+  {
+    const [f] = set([[0, 9, 8, Math.PI]], 4, 8, 0, ["turn"]);
+    gunTake("needle");
+    T.step(0.9);
+    foeWake(f);
+    const hp = f.hp;
+    for (let i = -1; i < 2; i++) foeShot(7, 1.4, 8 + i * 0.6, Math.PI, 5, null);
+    B.yaw = 0.35; // (past them: the needle itself hits nobody)
+    B.yaw = 0.16;
+    B.pitch = 0;
+    fightMouse(2, true);
+    T.step(0.1);
+    const world = PACES.world;
+    fightMouse(0, true);
+    fightMouse(0, false);
+    T.step(0.05);
+    const n = FOES.shots.filter(s => s.on && s.mine).length;
+    fightMouse(2, false);
+    T.step(0.8);
+    say(n >= 2 && world < 0.5 && (f.dead || f.hp < hp), `turned round: ${n} of their shots fly back (time at ${r2(world)})`);
+  }
+  {
+    set([], 5, 8, 0, ["hang"]);
+    gunTake("needle");
+    T.step(0.8);
+    const fall = hang => {
+      fightKey("Space");
+      T.step(0.3);
+      if (hang) fightMouse(2, true);
+      let t = 0;
+      for (; t < 6 && !B.ground; t += 1 / 60) T.step(1 / 60);
+      fightMouse(2, false);
+      T.step(2.5);
+      return t;
+    };
+    const a = fall(false), b = fall(true); // prettier-ignore
+    say(b > a * 3, `hang: ${b.toFixed(1)} s in the air instead of ${a.toFixed(1)}`);
+  }
+  for (const got of [[], ["door"]]) {
+    set([], 4, 8, 0, got);
+    gunTake("gate");
+    T.step(0.8);
+    for (let i = -1; i < 2; i++) foeShot(8, 1.2, 8 + i * 0.12, Math.PI, 6, null);
+    moveCharge();
+    T.step(0.6);
+    say(got.length ? FIGHT.hp === 5 : FIGHT.hp < 5, got.length ? "behind the plate: the same charge, nothing gets through" : "a charge into shots without the skill hurts");
+  }
+  {
+    const [f, g] = set([[0, 7, 8, Math.PI], [1, 9, 8, Math.PI]], 4, 8, 0, ["skittle"]);
+    gunTake("gate");
+    T.step(0.8);
+    const load = GUN.load.gate;
+    moveCharge();
+    let both = false;
+    for (let i = 0; i < 60; i++) (T.step(1 / 60), (both ||= (f.dead || f.state === "stagger") && (g.dead || g.state === "stagger")));
+    say(both && GUN.load.gate === load, `skittles: the charge fires by itself, one flies into the other; loads left ${GUN.load.gate}`);
+  }
+  {
+    set([], 4, 8, 0);
+    gunTake("gate");
+    T.step(0.8);
+    for (let i = -2; i < 3; i++) foeShot(7, 1.5, 8 + i * 0.25, Math.PI, 5, null);
+    fightMouse(0, true);
+    fightMouse(0, false);
+    T.step(0.05);
+    say(!FOES.shots.some(s => s.on), "the Gate's blast sweeps five shots away");
+  }
+  {
+    const [f] = set([[2, 7, 8, Math.PI]], 4, 8, 0, ["iron"]);
+    foeWake(f);
+    const hp = f.hp;
+    f.open = true;
+    B.pitch = -0.1;
+    fightKey("KeyV");
+    T.step(0.35);
+    const one = f.hp,
+      st = IRON.state;
+    ironKey(false);
+    fightKey("KeyV");
+    ironKey(false);
+    T.step(0.6);
+    say(one < hp && f.hp < hp && IRON.state === "", `the iron: ${st} in them (${r2(hp - one)}), called back into your hand`);
+  }
+  {
+    const [f] = set([[0, 9, 8, Math.PI]], 4, 8, 0, ["iron", "pull"]);
+    f.hp = 9;
+    B.pitch = -0.05;
+    fightKey("KeyV");
+    T.step(0.4);
+    ironKey(false);
+    fightKey("KeyV");
+    let d = 9;
+    for (let i = 0; i < 60; i++) (T.step(1 / 60), (d = Math.min(d, Math.hypot(f.p.x - B.x, f.p.z - B.z))));
+    ironKey(false);
+    const x = B.x;
+    set([], 8, 14, 0, ["iron", "pull"]);
+    B.pitch = -0.13;
+    fightKey("KeyV");
+    T.step(0.9);
+    const far = IRON.state;
+    ironKey(false);
+    fightKey("KeyV");
+    T.step(1.3);
+    say(d < 2.4, `on the line: from 5 m to ${r2(d)} m from you`);
+    say(B.x > 13.5, `and you over the gap to where it sits: x 8 to ${r2(B.x)}`);
+  }
+  SKILLED.got = {};
+  FOES.noWaves = false;
+  T.hold();
+  return out;
+}
+// thumbs: real touches on two sizes of phone. Do the buttons keep apart, does a drag on Shoot aim, does the left thumb walk meanwhile
+async function thumbs(b, say, pics) {
+  for (const [w, h] of [[844, 390], [667, 375]]) { // prettier-ignore
+    const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }),
+      p = await c.newPage(),
+      cdp = await c.newCDPSession(p),
+      touch = (type, ...pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id, radiusX: 12, radiusY: 12, force: 1 })) }).then(() => p.waitForTimeout(type === "touchMove" ? 40 : 5)),
+      go = secs => p.evaluate(s => PLAYTEST.step(s), secs);
+    p.on("pageerror", e => say(false, "ERR " + e.message));
+    await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
+    await p.goto("file://" + path.resolve(__dirname, "../index.html") + "#place-arena");
+    await p.evaluate(() => ((document.getElementById("start").hidden = true), (HUD.menu = null), (PLAYING = true), settingsApply(), $("hud").classList.add("live"), (FOES.noWaves = true), PLAYTEST.step(0.1)));
+    await touch("touchStart", [w * 0.5, h * 0.3, 9]);
+    await touch("touchEnd");
+    // everything there can be at once: all skills, all guns, someone to grab
+    const boxes = await p.evaluate(() => {
+      SKILLED.lent = true;
+      GUN.have = Object.keys(GUNS);
+      GUN.id = "needle";
+      GRAB.can = FOES.list[0];
+      PLAYWITH.now = "touch";
+      fightHud();
+      hudShow($("tuse"), true);
+      $("tuse").textContent = "Take the Needle";
+      return [...document.querySelectorAll("#fbtn button, #tuse, #tlow, #tpause, #fight .hp")].filter(e => e.offsetParent && !e.hidden).map(e => ((r = e.getBoundingClientRect()), { n: e.textContent || "marks", x: r.x, y: r.y, w: r.width, h: r.height, round: e.closest("#fbtn") }));
+      var r;
+    });
+    const bad = [];
+    for (let i = 0; i < boxes.length; i++) {
+      const a = boxes[i];
+      if (a.x < 0 || a.y < 0 || a.x + a.w > w || a.y + a.h > h) bad.push(a.n + " off the screen");
+      for (const o of boxes.slice(i + 1)) {
+        // (round ones by their middles, others by their corners)
+        const gx = Math.max(a.x - o.x - o.w, o.x - a.x - a.w), gy = Math.max(a.y - o.y - o.h, o.y - a.y - a.h), // prettier-ignore
+          gap = a.round && o.round ? Math.hypot(a.x + a.w / 2 - o.x - o.w / 2, a.y + a.h / 2 - o.y - o.h / 2) - (a.w + o.w) / 2 : Math.max(gx, gy);
+        if (gap < 3) bad.push(`${a.n} on ${o.n} (${gap.toFixed(0)})`);
+      }
+    }
+    say(!bad.length, `${w}x${h}: ${boxes.length} buttons and marks, ${bad.join(", ") || "none touch each other"}`);
+    if (pics) (await p.evaluate(() => (drawNow(), drawNow())), await p.screenshot({ path: path.join(pics, `touch-${w}.png`) }));
+    // the Maul: left thumb walks, right thumb shoots and drags
+    await p.evaluate(() => ((SKILLED.lent = false), hudShow($("tuse"), false), GUN.id = "tack", gunTake("maul"), PLAYTEST.step(0.7), (window.A = { x: BODY.x, z: BODY.z, yaw: BODY.yaw, load: GUN.load.maul })));
+    const s = boxes.find(q => q.n === "Shoot"),
+      sx = s.x + s.w / 2,
+      sy = s.y + s.h / 2;
+    await touch("touchStart", [120, h - 110, 1]);
+    await touch("touchMove", [120, h - 160, 1]);
+    await touch("touchStart", [120, h - 160, 1], [sx, sy, 2]);
+    await go(0.6);
+    for (let i = 1; i <= 8; i++) (await touch("touchMove", [120, h - 160, 1], [sx - i * 10, sy - i * 2, 2]), await go(0.05));
+    const mid = await p.evaluate(() => ({ yaw: BODY.yaw - A.yaw, went: Math.hypot(BODY.x - A.x, BODY.z - A.z), shots: A.load - GUN.load.maul, firing: GUN.firing }));
+    await touch("touchEnd", [sx - 80, sy - 16, 2]);
+    await go(0.1);
+    const end = await p.evaluate(() => GUN.firing);
+    await touch("touchEnd");
+    say(mid.yaw < -0.2 && mid.went > 0.8 && mid.shots > 3 && mid.firing && !end, `${w}x${h}: a drag on Shoot turns ${mid.yaw.toFixed(2)}, ${mid.shots} shots meanwhile, the left thumb walks ${mid.went.toFixed(1)} m, letting go stops the gun`);
+    // the other buttons, each pressed for real
+    const tap = async n => {
+      const q = await p.evaluate(n => ((r = [...document.querySelectorAll("#fbtn button, #tlow")].find(e => e.textContent === n).getBoundingClientRect()), [r.x + r.width / 2, r.y + r.height / 2]), n);
+      await touch("touchStart", [q[0], q[1], 3]);
+      const v = await p.evaluate(() => (PLAYTEST.step(0.05), { kind: MOVE.kind, y: BODY.vy, state: GUN.state, next: GUN.next, blast: GUN.blast > 0 }));
+      await touch("touchEnd");
+      await go(1.2);
+      return v;
+    };
+    const d = await tap("Dodge"), l = await tap("Leap"), g = await tap("Blast"), n = await tap("Load"), k = await tap("Gun"); // prettier-ignore
+    say(d.kind === "dodge" && l.y > 3 && g.blast && n.state === "reload" && k.next === "gate", `${w}x${h}: Dodge, Leap, Blast, Load and Gun do what they say`);
+    // aim help: one who stands a little beside the middle
+    const help = await p.evaluate(() => {
+      const f = FOES.list[0];
+      Object.assign(FIGHT, { down: 0, hp: 5 });
+      bodyPlace(5, 8, 0);
+      f.way0 = null;
+      f.home = [9, 8.5, 0];
+      for (const g of FOES.list) g !== f && !g.off && foeAway(g);
+      if (f.dead) foeBack(f, 9, 8.5, 0);
+      personPlace(f.p, 9, 8.5, 0);
+      Object.assign(f, { awake: true, state: "stagger", t: 0, wait: 30, hp: 99 });
+      gunTake("tack");
+      PLAYTEST.step(0.6);
+      const go = now => ((PLAYWITH.now = now), (BODY.yaw = HELP.yaw = HELP.mine = 0), (GUN.firing = true), PLAYTEST.step(0.25), (GUN.firing = false), BODY.yaw);
+      return [go("touch"), go("keys")];
+    });
+    say(help[0] > 0.04 && help[0] < 0.2 && Math.abs(help[1]) < 0.001, `aim help on touch: ${help[0].toFixed(2)} of 0.12 in a quarter second; with a mouse ${help[1].toFixed(2)}`);
+    const fit = await p.evaluate(() => {
+      const out = [];
+      for (const m of ["skills", "way"]) {
+        SKILLED.way = "steamer";
+        playStop(m);
+        const s = $("start"),
+          rows = [...$("mrows").children];
+        s.scrollTop = 0;
+        out.push([m, Math.round(rows[rows.length - 1].getBoundingClientRect().bottom), s.scrollHeight - s.clientHeight, Math.min(...rows.map(r => r.offsetHeight))]);
+      }
+      return out;
+    });
+    say(fit.every(f => f[1] < h || f[2] > 0), `${w}x${h}: the skill screens fit or scroll: ${fit.map(f => `${f[0]} ends at ${f[1]}, rows at least ${f[3]} high`).join("; ")}`);
+    if (pics) (await p.evaluate(() => (menuOpen("skills"), drawNow())), await p.screenshot({ path: path.join(pics, `skills-${w}.png`) }));
+    await c.close();
+  }
+}
+// runs in the page: the waves, one after another, everyone felled at once
+function waves() {
+  const T = PLAYTEST,
+    out = [];
+  FOES.noWaves = false;
+  PLAYING = true;
+  placeStart("arena");
+  T.step(0.1);
+  let t = 0;
+  while (t < 60 && !FIGHT.won) {
+    const L = FOES.list.filter(f => !f.dead);
+    if (L.length) (out.push(L.map(f => f.kind[0]).join("") + "@" + Math.min(...L.map(f => Math.hypot(f.p.x - BODY.x, f.p.z - BODY.z))).toFixed(0) + "m"), L.forEach(f => foeFall(f, [1, 0, 0], 2, false)));
+    let slow = 0;
+    for (let i = 0; i < 30; i++) {
+      const a = performance.now();
+      T.step(1 / 60);
+      slow = Math.max(slow, performance.now() - a);
+    }
+    waves.slow = Math.max(waves.slow || 0, slow);
+    t += 0.5;
+  }
+  return [out, t, +waves.slow.toFixed(1), !!FIGHT.won];
 }
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-precise-memory-info", "--js-flags=--expose-gc"] }),
@@ -152,6 +635,18 @@ function moves() {
   } else {
     const say = (ok, what) => (console.log((ok ? "ok   " : "BAD  ") + what), ok || bad++);
     const show = r => `${r.gun}, ${r.how}: ${r.won ? "won" : r.lost ? "lost" : "neither"} in ${r.secs} s, ${r.hits} hurt, ${r.dodges} dodges, ${r.slow} slow, ${r.shots} shots, ${r.left} left; script ${r.middle} ms a step (99 of 100 under ${r.slow99})`;
+    await p.evaluate(() => {
+      window.pressTest = c => fightKey(c);
+      // (nothing done here is kept)
+      window.saveWrite = () => {};
+    });
+    if (!args.includes("--fights")) for (const [ok, w] of await p.evaluate(sneak)) say(ok, w);
+    if (!args.includes("--fights")) {
+      await thumbs(b, say, args.includes("--pics") ? args[args.indexOf("--pics") + 1] : null);
+      const w = await p.evaluate(waves);
+      say(w[3] && w[0].length === 4, `waves: ${w[0].join(", ")}; the slowest step ${w[2]} ms`);
+    }
+    if (args.includes("--sneak")) return (await b.close(), process.exit(bad ? 1 : 0));
     const m = await p.evaluate(moves);
     say(m.dodge.m > 1.2 && m.dodge.m < 2.2 && m.dodge.safe > 0.18, `dodge ${m.dodge.m} m, nothing touches you for ${m.dodge.safe} s`);
     say(m.gap.over && m.gap.hp === 5, `a running leap gets over the gap, ${m.gap.up} m high`);

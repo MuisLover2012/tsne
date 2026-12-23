@@ -33,3 +33,22 @@ second each), and **what is in the gun** (you see it on the gun).
 | **Trickster** | thrown things, wire, a borrowed voice | nothing is thrown away: whatever you throw can be **called back**, and hits both ways | one knife | the room fights for you: lamps, valves, magnets, and their own shots |
 
 Guns can be mixed; each skill tree changes how one of these moves, never how hard it hits.
+
+## What is in the game now (stage 2)
+**Guns** (`GUNS`, js/21): Tack, Maul, **Gate** (two loads; its blast sweeps shots away; right button: a charge that fires by itself into whoever you
+run into, and that hit pays for the next load) and **Needle** (one shot through everybody in its line and through plates; right button: hold your breath
+and time slows while you have any; whoever falls to it gives the needle back).
+**Hiding** (js/23): what counts is the light on you, crouching, how far, whether you move, and where their head points. Head first, then the body, then a small mark;
+then they come to look; only then they fight. Steps are heard: crouched 1.3 m, walking 4 m, running 9.5 m. They lose you, search where they last saw you, go back, and stay wary.
+Who finds a body tells the others.
+**The hold**: from behind (or while they reel) E takes them. They stop shots for you and you still shoot; E chokes (1.5 s), right button throws them into others, Q lets go.
+**Skills** (`WAYS`, js/24): any way earns points by its own deeds, any point buys any skill whose turn it is.
+
+| way | first | second | last |
+|---|---|---|---|
+| Runner | Off the wall: kick off walls | Load on the hip: a slide loads the gun | Storm: free dodges in the air as long as time is slow |
+| Rammer | Boots first: a slide takes legs away | Hammer: straight down from the air | Ride the pressure: the Maul carries you |
+| Steamer | Soft soles: running makes no sound | Your own steam (G) | One after another: also the big ones, then straight to the next |
+| Slow hand | Turned round: their shots fly back | Hang: in the air with your breath held | |
+| Breacher | Behind the plate: nothing comes through in a charge | Skittles: who you blast flies into the next | |
+| Trickster | The iron (V): out and back, hits both ways | On the line (hold V): pulls them to you, or you to it | |

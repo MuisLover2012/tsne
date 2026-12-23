@@ -568,12 +568,46 @@ function playStory(o = {}) {
     until("the ride down to the Well", 45, () => is("well"));
     const b = spot("bar").at;
     log.push("out of the lift, and down both flights to the bar");
-    for (const [x, z] of [[50, 1.7], [31.2, 1.7], [24.4, 0.6], [b[0] + 1.9, b[2]]]) if (PLAYTEST.walk(x, z) !== true && !HUD.end) throw new Error(`stuck in the Well at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}`); // prettier-ignore
-    until("the end card at the bar", 5, () => HUD.end);
+    const go = (...pts) => {
+      for (const [x, z] of pts) if (PLAYTEST.walk(x, z) !== true && !HUD.end) throw new Error(`stuck in ${PLACE.id} on the way to ${x}, ${z} at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}`); // prettier-ignore
+    };
+    const door = d => () => val(PLACE.uses.find(u => u.door === PLACE.doors[d]).at);
+    go([50, 1.7], [31.2, 1.7], [24.4, 0.6], [b[0] + 1.1, b[2]]);
+    useAt([6, 1.2, 1.78], "the big door");
+    wait(2.4);
+    log.push("through the passage to the porch, and into the bar");
+    go([4.8, 1.8], [4.8, 12.9], [2.2, 13]);
+    useAt(door("stair"), "the stair door");
+    wait(1.2);
+    go([2.1, 10.3]);
+    useAt(door("street"), "the porch's other door");
+    until("the bar", 12, () => is("bar") && PLACE.doors.street.open > 0.9);
+    go([2.1, 8.2], [4.1, 7.1]);
+    useAt(() => spot("man").chair.at, "the chair");
+    until("the end card at the table", 9, () => HUD.end);
+    if (o.back) {
+      // stand up again, and all the way back to Berth Row
+      questStay();
+      until("standing", 4, () => !BODY.pose);
+      go([2.2, 7.8]);
+      if (!PLACE.doors.street.want) useAt(door("street"), "the bar's door");
+      wait(1.2);
+      go([2.1, 10.4]);
+      useAt(door("stair"), "the porch's door to the Well");
+      until("the Well", 12, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
+      go([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
+      if (!PLACE.movers.find(m => m.name === "bigA").want) useAt([5.76, 1.2, 1.78], "the big door from inside");
+      wait(2.4);
+      go([8, 1.8], [24.4, 0.6], [31.2, 1.7], [50, 1.7], [57.4, 1.75]);
+      useAt(() => PLACE.lift.panel.at, "the panel in the car");
+      until("Berth Row again", 50, () => PLACE.id === "berth-row" && spot("lift").doors.every(d => d.open > 0.9));
+      go([52, 1.7]);
+      if (!spot("locker").clothes.hidden) throw new Error("your clothes hang in the locker again");
+    }
     return done();
   } catch (e) {
     T.keys([]);
-    return { ok: false, step: QUEST.step, why: e.message, log, chose, offered };
+    return { ok: false, step: QUEST.step, why: e.message + (/undefined|null/.test(e.message) ? " " + e.stack.split("\n").slice(1, 4).join(" ") : ""), log, chose, offered };
   }
 }
 
@@ -618,6 +652,11 @@ async function stories(page, ready) {
   const fresh = await p.evaluate(() => (clickRow("Start"), SMOKE.step(60), gameState()));
   const a = await p.evaluate(() => playStory({ on: true, pick: 0 }));
   report(a.ok, a.ok ? `the story plays from waking to the end card (${a.secs} s of game, ${a.walked} m walked)` : "the story does not play through", why(a)); // prettier-ignore
+  const r2 = await page();
+  await ready(r2);
+  const back = await r2.evaluate(() => (clickRow("Start"), playStory({ on: true, back: true })));
+  report(back.ok, "from the bar's table back through the Well and up to Berth Row", why(back));
+  await r2.close();
   const again = await p.evaluate(() => (clickRow("Start over") ? (SMOKE.step(60), gameState()) : null));
   if (!again) report(false, 'the end card has no working "Start over"');
   else {

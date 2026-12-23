@@ -17,6 +17,7 @@ Energy: 100. It comes back when you stop spending. A shot that slips past close 
 ## Hands
 Keys: W A S D move, E and Q up and down, mouse turns, Space dash, Shift boost, C brake turn, X lock on, Tab next raider, Z and V roll, left mouse cannon, right mouse heavy shot,
 F get up. Pad: left stick move, right stick turn, A dash, B brake turn, L3 boost, R3 lock on, Y next, LB and RB roll, RT cannon, LT heavy shot, d-pad up and down.
+R (pad X, touch Catch) throws a volley back, once learned.
 Touch: left thumb moves, right thumb turns, buttons for the rest; the cannon fires by itself at what you are locked on to.
 Your two hands stay on the stick and the lever, and move them.
 
@@ -25,14 +26,26 @@ Raiders hold 60 to 90 m off and circle. They fire **patterns**: slow, bright, ea
 A light one comes quickly (a fan). A heavy one is announced: the ship glows in that colour and hums for about 0.8 s, fires, and then is **open**: slow, silent, takes half
 again as much. So: read it, slip through it, hit back. Hits close together stagger a raider: it tumbles and cannot shoot. A shot that is on its way to hit you turns white.
 
+**The first fight builds** (`SPFIGHTS.first`): `scout` alone, one light fan and one ring; then `hook` and `kite` together (one winds up its heavy pattern while the other drives you, never two at once);
+then `lance`, one strong pilot (hull 760): it opens by sowing purple lights across your way that hang, wake and come one after another, later two yellow wheels turning against each other.
+**Close passes pay:** eight shots that just miss load a free heavy shot: at once, 2.6 times as strong, always staggers. Beads round the sight count them.
+**Fair:** a raider you cannot see does not shoot, nor one closer than 20 m or behind a wreck; a shot from outside your view passes by.
+Measured by `tools/flight.js` (10 fights each): who dodges well wins 10 of 10 with 5 plates; the two middling pilots win about half, mostly with 1 to 3 plates; who flies straight always loses.
+
 ## What a hit does (no bars on the glass)
-One shield charge (back after 7 s without a hit): a blue ripple over the glass. Then the hull, five plates, one a hit:
+One shield charge (back after 30 s without a hit; nothing hits you for 0.8 s after a hit): a blue ripple over the glass. Then the hull, five plates, one a hit:
 1 sparks from the left desk, a crack in the corner of the glass; 2 the right screen dies, a roof plate drops on its hinge; 3 steam, a second crack, the red lamp turns on;
 4 the cabin lamp goes out: only the red lamp and the light from outside; 5 she is lost. Five lamps on the desk show the plates, a bar beside them the energy.
-The damage stays when the fight is over. You mend it by hand (next stage).
+The damage stays when the fight is over. You mend it by hand (not made yet).
+
+## Leaving the docks (js/34-depart.js, place `lane`)
+Walk aboard, the hatch waits for your companion, shuts, and the place is changed behind it. Sit: storm plates go up, the bay door opens, the clamps let go (6 s). W flies her out; Shift, or 9 s of waiting, runs her
+2.4 km down the lane, and the first raider comes. No cut, no picture you do not control.
 
 ## What you learn, and in what order
 1. Fly to the wreck: move, turn. 2. The first raider's fan: strafe. 3. Its ring: dash. 4. The second raider behind you: brake turn. 5. The open moment: heavy shot.
+**Learned already** (Skills, Pilot; js/32-pilot.js; close passes earn the points): Last instant (a dash in the last moment slows the world to 0.22, not you), Give it back (catch a volley in a net, throw it at
+what you look at), Slingshot (boost close past a wreck: flung off at 109 m a second).
 **Later, new things to do, never "+10%"**: slip (a dash through a shot fills your energy), a second dash in a row, slow time inside a dash, a hook to throw a raider into a wreck, going dark (drive off,
 drift behind a hull, they lose you), a stolen pattern fired back. Weak at first: one raider is a fight. At the end: a whole wing is a dance.
 

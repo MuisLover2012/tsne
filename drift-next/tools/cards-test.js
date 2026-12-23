@@ -3,7 +3,7 @@
 const fs = require("fs"),
   path = require("path"),
   src = fs.readFileSync(path.join(__dirname, "../js/25-cards.js"), "utf8").split("// (end of the rules)")[0],
-  R = new Function(src + "\nreturn { CARD_HANDS, cardsShuffled, cardsValue, cardsKind, cardsWords, cardsMaking, cardsOdds, pokerGame, pokerDeal, pokerAct, pokerMay, pokerPots, pokerThink };")();
+  R = new Function(src + "\nreturn { CARD_HANDS, cardsShuffled, cardsValue, cardsKind, cardsWords, cardsMaking, cardsOdds, pokerGame, pokerDeal, pokerAct, pokerMay, pokerPots, pokerThink, pokerStash, pokerSwap };")();
 let bad = 0,
   n = 0;
 const ok = (what, yes, more = "") => (n++, yes || (bad++, console.log("WRONG  " + what + " " + more)));
@@ -44,6 +44,27 @@ ok("4000 hands of seven, against all their fives", same === 4000, same);
 const S = (id, put, folded) => ({ id, put, folded }),
   pots = R.pokerPots([S("a", 5), S("b", 20), S("c", 50), S("d", 50, true)]);
 ok("side pots", JSON.stringify(pots.map(p => [p.n, p.who.map(q => q.id).join("")])) === '[[20,"abc"],[45,"bc"],[60,"c"]]', JSON.stringify(pots.map(p => [p.n, p.who.map(q => q.id).join("")]))); // prettier-ignore
+// ---- a card kept out of the deck and swapped in (a cheat): still 48 cards, none of them twice, and never a worse hand
+let clean = 0;
+for (let i = 0; i < 3000; i++) {
+  const G = R.pokerGame(["you", "vash", "kesh", "imre"].map(id => ({ id, stack: 40, tight: 0.4, bluff: 0.3 })), 1, rnd);
+  R.pokerDeal(G);
+  R.pokerStash(G);
+  let swapped = false;
+  while (!G.over) {
+    const k = G.seats[2];
+    if (!swapped && G.board.length === 3 && !k.folded) {
+      const was = R.cardsValue([...k.hole, ...G.board]);
+      R.pokerSwap(G, k);
+      swapped = true;
+      if (R.cardsValue([...k.hole, ...G.board]) < was) clean -= 9;
+    }
+    R.pokerAct(G, rnd() < 0.1 ? { act: "fold" } : { act: "call" });
+  }
+  const all = [...G.seats.flatMap(p => p.hole), ...G.board, ...G.deck, G.stash].map(c => c.r + "." + c.s);
+  clean += all.length === 48 && new Set(all).size === 48;
+}
+ok("3000 hands with a card kept back", clean === 3000, clean);
 // ---- many hands, with wild and with thinking players
 const HANDS = +(process.argv[2] || 20000),
   t0 = Date.now(),

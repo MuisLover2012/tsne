@@ -134,9 +134,7 @@ const STORY = [
     back: "lift",
     begin: () => {
       QUEST.pressed = false;
-      sfx("lift", null, 1);
-      // (a jolt, and in that moment you are in the Well's own car, high up its shaft: js/17-world.js)
-      questBeats([[0.35, () => ((BODY.lift += 0.045), worldJoin("well", { move: [0, WELL.top, 0], then: () => PLACE.ride() }))]]);
+      questDown();
     },
     done: () => PLACE.id === "well",
   },
@@ -145,10 +143,17 @@ const STORY = [
     id: "well",
     line: "Find the bar: the big door at the bottom of the Well",
     mark: () => val(spot("bar").at),
-    done: () => PLACE.id === "well" && len2(BODY.x - spot("bar").at[0], BODY.z - spot("bar").at[2]) < 2.2 && BODY.y < 1,
+    done: () => PLACE.id === "bar",
   },
+  {
+    id: "bar",
+    line: "The man with the package: sit down at his table",
+    mark: () => val((spot("man").chair || {}).at),
+    done: () => PLACE.id === "bar" && QUEST.seated,
+  },
+  { id: "sit", line: "", back: "bar", done: () => QUEST.t > 3.2 },
   { id: "end", line: "", back: "free", begin: () => ((HUD.end = true), playStop("end")), done: () => !HUD.end },
-  { id: "free", line: "", begin: () => (spot("lift").doors || []).forEach(d => doorSet(d, true)) },
+  { id: "free", line: "", begin: () => questStand() },
 ];
 let STEP_NOW = null;
 const stepNow = () => (STEP_NOW && STEP_NOW.id === QUEST.step ? STEP_NOW : (STEP_NOW = STORY.find(s => s.id === QUEST.step)));
@@ -161,6 +166,34 @@ function questGo(id) {
   if (typeof sceneStory === "function") sceneStory(id);
   if (s.begin) s.begin();
   saveNow();
+}
+// sit down on the chair across from the man, and get up again. The place says where: story.man.chair { at, seat: [x, z], yaw (the way you
+// look when you sit), out: [x, z] where you stand beside it }
+function questSit() {
+  const c = spot("man").chair,
+    f = BODY.y,
+    e = bodyCam(1).eye,
+    turn = BODY.yaw + Math.atan2(Math.sin(c.yaw - BODY.yaw), Math.cos(c.yaw - BODY.yaw)),
+    [x, z] = c.seat,
+    k = [Math.cos(c.yaw), Math.sin(c.yaw)],
+    leg = (t, a, h, b) => [t, a[0], f + h, a[1], b[0], f + SELF.ankle, b[1], 0],
+    back = [x - k[0] * 0.13, z - k[1] * 0.13],
+    foot = [x + k[0] * 0.3, z + k[1] * 0.3];
+  handFree(1);
+  bodyPose([[0, e[0], e[1], e[2], BODY.yaw, BODY.pitch, 0], [1.0, c.out[0], f + 1.6, c.out[1], turn, -0.25, 0], [1.9, x, f + 1.38, z, turn, -0.3, 0], [2.5, x, f + 1.27, z, turn, -0.08, 0], [1e6, x, f + 1.27, z, turn, -0.08, 0]], null); // prettier-ignore
+  BODY.pose.legs = [leg(0, [e[0], e[2]], 0.93, [e[0], e[2]]), leg(1.0, c.out, 0.92, c.out), leg(1.9, back, 0.56, foot), leg(2.5, back, 0.53, foot), leg(1e6, back, 0.53, foot)];
+  sfx("cloth", null, 0.7);
+  worldAfter(2.6, () => (QUEST.seated = true));
+}
+function questStand() {
+  const c = spot("man").chair;
+  if (!QUEST.seated || !c || !BODY.pose) return;
+  QUEST.seated = false;
+  const f = BODY.y,
+    e = bodyCam(1).eye,
+    y = BODY.yaw;
+  sfx("cloth", null, 0.7);
+  bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [0.8, e[0], f + 1.4, e[2], y, -0.25, 0], [1.6, c.out[0], f + WALK.eye, c.out[1], y, -0.05, 0]], saveNow);
 }
 // every frame: the beats, then the step
 function questTick(dt) {
@@ -301,6 +334,12 @@ function questTake() {
   });
   questBeats([[3, () => QUEST.busy && ((QUEST.busy = false), QUEST.cells < 8 && (QUEST.cells = 8))]]); // (whatever happens, he goes on)
 }
+// the lift goes down: a jolt, and in that moment you are in the Well's own car, high up its shaft (js/17-world.js)
+function questDown() {
+  sfx("lift", null, 1);
+  worldNear("well", true);
+  worldAfter(0.35, () => ((BODY.lift += 0.045), worldJoin("well", { move: [0, WELL.top, 0], then: () => PLACE.ride() })));
+}
 // are you inside the lift, `in` metres past its doorsill?
 function questInLift(pad) {
   const b = spot("lift").box;
@@ -357,6 +396,9 @@ function questUses() {
       go: questDress,
     });
   }
+  const chair = spot("man").chair;
+  if (chair) U.push({ at: chair.at, near: 1.8, say: () => (BODY.pose ? "" : "Sit down"), go: questSit });
+  if (L.clothes && PLACE.id === "berth-row" && QUEST.on && QUEST.dressed) L.clothes.hidden = true; // (back from the Well: you wear them)
   if (spot("doorCell").at) spot("doorCell").guard = () => (QUEST.dressed ? "" : "Not like this. Put your clothes on first.");
   if (!lift.call) return;
   // its doors wait for people like every other door, only slower; they are shut until you call it
@@ -368,21 +410,21 @@ function questUses() {
   U.push({
     at: lift.call.at,
     near: 1.9,
-    say: can(() => (open() ? "" : "Call the lift")),
+    say: () => (open() ? "" : "Call the lift"),
     touch: { ...lift.call, form: "press", hold: 0.22 },
     go: () => {
       sfx("button", val(lift.call.at));
-      questBeats([[0.9, () => lift.doors.forEach(d => doorSet(d, true))]]);
+      worldAfter(0.9, () => lift.doors.forEach(d => doorSet(d, true)));
     },
   });
   U.push({
     at: lift.panel.at,
     near: 1.9,
-    say: can(() => (!open() || !questInLift(-0.1) ? "" : "Down to the Well")),
+    say: () => (!open() || !questInLift(-0.1) ? "" : "Down to the Well"),
     touch: { ...lift.panel, form: "press", hold: 0.22 },
     go: () => {
       sfx("button", val(lift.panel.at));
-      if (QUEST.step === "free") return hudTell("The lift goes no further for now.");
+      if (!QUEST.on || QUEST.step !== "car") return void worldAfter(0.5, () => liftLeave(lift.doors, questDown));
       QUEST.pressed = true;
       questBeats([[0.5, () => lift.doors.forEach(d => doorSet(d, false))]]);
     },
@@ -390,13 +432,15 @@ function questUses() {
 }
 // start the story from the top (the place has just been made)
 function questStart() {
-  Object.assign(QUEST, { on: true, step: "", dressed: false, cells: 3, showCells: 0, beats: [], calls: 0, said: 0, busy: false, pressed: false, next: 0 }); // prettier-ignore
+  Object.assign(QUEST, { on: true, step: "", dressed: false, cells: 3, showCells: 0, beats: [], calls: 0, said: 0, busy: false, pressed: false, seated: false, next: 0 }); // prettier-ignore
+  WORLD.mem = {};
   HANDS.wear = "night";
+  if (spot("locker").clothes) spot("locker").clothes.hidden = false;
   questGo("wake");
 }
 const questSave = () => ({ step: QUEST.step, dressed: QUEST.dressed, cells: QUEST.cells, calls: QUEST.calls });
 function questLoad(q) {
-  Object.assign(QUEST, { on: true, dressed: !!q.dressed, cells: q.cells ?? 3, showCells: 0, beats: [], calls: q.calls || 0, said: 0, busy: false, pressed: false }); // prettier-ignore
+  Object.assign(QUEST, { on: true, dressed: !!q.dressed, cells: q.cells ?? 3, showCells: 0, beats: [], calls: q.calls || 0, said: 0, busy: false, pressed: false, seated: false }); // prettier-ignore
   HANDS.wear = QUEST.dressed ? "day" : "night";
   const m = spot("locker").clothes;
   if (m) m.hidden = QUEST.dressed;

@@ -66,7 +66,7 @@ void main() {` +
 const SPACE_FS =
   `
 in vec3 vW, vN, vTu, vTv; in vec2 vQ; flat in vec2 vS; flat in vec4 vCol, vMat; flat in float vRim;
-uniform vec3 uEye, uFwd; uniform mat4 uSunMat; uniform highp sampler2DShadow uSunMap; uniform float uT, uFlash, uLampOn; uniform vec4 uAt[8]; uniform vec3 uLit[8]; out vec4 o;` +
+uniform vec3 uEye, uFwd; uniform mat4 uSunMat; uniform highp sampler2DShadow uSunMap; uniform float uT, uFlash, uLampOn, uIn; uniform vec4 uAt[8]; uniform vec3 uLit[8]; out vec4 o;` +
   SPACE_SKY_GLSL +
   `
 void main() {
@@ -90,7 +90,7 @@ void main() {
   } else if (kind > 3.5 && kind < 4.5) c = mix(vec3(.012, .012, .02), base, step(.5, fract((tq.x + tq.y) / uT * .09)));
   // the edges, rubbed bare; only light brings them out
   vec2 wide = max(vec2(uT * .55), ft), e = min(vQ, vS - vQ), on2 = step(e, wide) * smoothstep(3., 9., vS / ft); float rim = max(on2.x, on2.y) * vRim * .6 * smoothstep(.25, .6, noise(vQ * .2 / uT + seed)) * clamp(uT * 3. / foot, .25, 1.);
-  vec3 bare = vec3(.62, .37, .17), light = vec3(0); float nl = dot(N, uSun);
+  vec3 bare = vec3(.62, .37, .17), light = vec3(0); float nl = uIn > .5 ? -.2 : dot(N, uSun); // (uIn: in a hall, where no far light comes)
   if (nl > 0.) { vec4 s = uSunMat * vec4(vW + N * (1.2 + dist * .0012), 1.); vec3 q = s.xyz * .5 + .5; float k = 1.;
     if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1. && q.z < 1.) k = texture(uSunMap, vec3(q.xy, q.z - .0008));
     light += vec3(2.15, 1.42, .84) * nl * k; vec3 h = normalize(uSun - dir); add += vec3(1., .6, .3) * pow(max(dot(N, h), 0.), 24.) * .16 * k * (c + .04); }
@@ -302,6 +302,7 @@ function spaceMesh(p, t) {
   gl.uniform3f(p.u.uFrom, e[0], e[1], e[2]);
   gl.uniformMatrix4fv(p.u.uModel, false, t.mat);
   gl.uniform1f(p.u.uFlash, t.flash || 0);
+  gl.uniform1f(p.u.uIn, t.indoor ? 1 : 0);
   gl.uniform1f(p.u.uT, t.mesh.pixel || 0.5);
   for (const c of m.chunks) {
     if (!boxInView(c.lo, c.hi)) continue;

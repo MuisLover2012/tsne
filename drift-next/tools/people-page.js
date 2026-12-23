@@ -171,11 +171,12 @@ const T = (() => {
       }
       return s.url();
     },
-    check(secs, story) {
-      placeOpen("berth-row");
+    check(secs, story, place = "berth-row") {
+      placeOpen(place);
+      const home = place === "berth-row";
       // with "story": you are dressed and out in the hall, so Vos gets up and goes
       if (story) ((QUEST.on = QUEST.dressed = true), bodyPlace(22.2, 1.7, 0));
-      else bodyPlace(11, 7.5, -Math.PI / 2);
+      else bodyPlace(...(home ? [11, 7.5, -Math.PI / 2] : PLACE.spawn));
       sceneTick(1 / 60);
       const worst = {},
         note = (k, v, t) => {
@@ -183,7 +184,7 @@ const T = (() => {
           worst[k].n++;
         },
         solids = [];
-      for (const r of PLACE.rooms) for (const b of r.list) if (b.solid) solids.push([...b.a, ...b.b, r.name]);
+      for (const r of PLACE.rooms) for (const b of r.list) if (b.solid) solids.push([...boxTurn(b).lo, ...b.hi, r.name]);
       for (const m of PLACE.movers) if (m.name.startsWith("furn")) for (const b of m.list) if (b.solid) solids.push([b.a[0] + m.at[0], b.a[1], b.a[2] + m.at[2], b.b[0] + m.at[0], b.b[1], b.b[2] + m.at[2], m.name]); // prettier-ignore
       const samples = m => {
         if (m.pts) return m.pts;
@@ -215,7 +216,7 @@ const T = (() => {
       while (t < secs) {
         const t0 = performance.now();
         sceneTick(1 / 60);
-        PLACE.doors.S4.tick(1 / 60);
+        if (home) PLACE.doors.S4.tick(1 / 60);
         cost += performance.now() - t0;
         t += 1 / 60;
         frames++;
@@ -227,7 +228,7 @@ const T = (() => {
             if (f.swing === 0 && p.sit < 0.01) {
               if (!planted[key]) (planted[key] = ball), steps++;
               else note("slide " + p.id, Math.hypot(ball[0] - planted[key][0], ball[2] - planted[key][2]), t);
-              note("sole off floor " + p.id, Math.abs(ball[1]), t);
+              note("sole off floor " + p.id, Math.abs(ball[1] - (p.base || 0)), t);
             } else planted[key] = null;
           });
           for (const a of p.arms)

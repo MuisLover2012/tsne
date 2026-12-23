@@ -385,6 +385,7 @@ function moverReady(m) {
 }
 // where every mover is now; tells the lamps near those that moved
 function moversLook() {
+  lampsMoved();
   for (const m of PLACE.movers) {
     if (!m.gpu || m.dirty) moverReady(m);
     if (m.eye || (m.hidden && m.gone)) continue;
@@ -419,20 +420,52 @@ function moversLook() {
     }
   }
 }
-// can lamp l throw the shadow of mover m
-function lampHas(l, m) {
-  if (l.map < 0 || !m.room || !m.room.shades || !m.room.shades.includes(l)) return false;
-  const x = l.at[0] - m.ball[0],
-    y = l.at[1] - m.ball[1],
-    z = l.at[2] - m.ball[2],
-    r = l.reach + m.ball[3];
+// the lamps that can throw the shadow of mover m, kept with it: asked anew only once it, or a lamp, is half a metre from where it was
+// (with 300 moving pieces and 50 lamps, asking all of them for all of them was most of our time in a frame)
+const NO_LAMPS = [],
+  LAMPS_GONE = { turn: 0 };
+function lampsBy(m) {
+  const r = m.room,
+    shades = r && r.shades;
+  if (!shades) return NO_LAMPS;
+  const k = (m.by ||= { list: [], at: new Float64Array(4), shades: null, turn: 0 }),
+    p = k.at,
+    b = m.ball,
+    x = b[0] - p[0],
+    y = b[1] - p[1],
+    z = b[2] - p[2];
+  if (k.shades === shades && k.turn === LAMPS_GONE.turn && x * x + y * y + z * z < 0.25) return k.list;
+  k.shades = shades;
+  k.turn = LAMPS_GONE.turn;
+  p.set(b);
+  k.list.length = 0;
+  for (const l of shades) if (lampNear(l, b, 1.01)) k.list.push(l);
+  return k.list;
+}
+// does lamp l reach the ball b, with `more` to spare
+function lampNear(l, b, more) {
+  const x = l.at[0] - b[0],
+    y = l.at[1] - b[1],
+    z = l.at[2] - b[2],
+    r = l.reach + b[3] + more;
   return x * x + y * y + z * z < r * r;
 }
+// lamps that move (a lift's, a gun's): the lists above are out of date once one is half a metre on
+function lampsMoved() {
+  for (const l of DRAW.lamps) {
+    const w = (l.was ||= new Float64Array([1e6, 0, 0])),
+      x = l.at[0] - w[0],
+      y = l.at[1] - w[1],
+      z = l.at[2] - w[2];
+    if (x * x + y * y + z * z > 0.25) (w.set(l.at), LAMPS_GONE.turn++);
+  }
+}
+// can lamp l throw the shadow of mover m
+const lampHas = (l, m) => l.map >= 0 && lampNear(l, m.ball, 0) && lampsBy(m).includes(l);
 // the lamps that reach mover m must make their maps again: the moving ones, and the still ones too if it was or gets part of them
 function lampsStir(m, still) {
-  if (!m.room || !m.room.shades) return;
-  for (const l of m.room.shades) {
-    if (!lampHas(l, m)) continue;
+  for (const l of lampsBy(m)) {
+    if ((l.liveStale && !still) || !lampNear(l, m.ball, 0)) continue;
     l.liveStale = true;
     if (still) l.stale = true;
   }
@@ -485,7 +518,15 @@ function shadowMap(l, live) {
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, n);
     }
   }
-  for (const m of PLACE.movers) if (!m.eye && !m.gone && m.baked !== live && lampHas(l, m)) drawMover(p, m, m.now, l.at, false);
+  for (const m of PLACE.movers) if (!m.eye && !m.gone && m.baked !== live && lampHas(l, m) && !lampTiny(l, m)) drawMover(p, m, m.now, l.at, false);
+}
+// so small from lamp l that its shadow map has no point for it (eyes and mouths under a lamp high up)
+function lampTiny(l, m) {
+  const x = l.at[0] - m.ball[0],
+    y = l.at[1] - m.ball[1],
+    z = l.at[2] - m.ball[2],
+    r = (m.ball[3] * DRAW.size) / 1.4;
+  return r * r < x * x + y * y + z * z;
 }
 // get the card ready to draw shadow maps
 function shadowsStart() {
@@ -512,11 +553,7 @@ function drawShadows(eye) {
   }
   for (const m of PLACE.movers) {
     if (m.baked || m.eye || m.gone || !m.room || !m.room.shades) continue;
-    for (const l of m.room.shades) {
-      if (l.near || l.on <= 0.004) continue;
-      const x = l.at[0] - m.ball[0], y = l.at[1] - m.ball[1], z = l.at[2] - m.ball[2], r = l.reach + m.ball[3]; // prettier-ignore
-      if (x * x + y * y + z * z < r * r && (l.room.seen.on || anySeen(l.rooms))) l.near = true;
-    }
+    for (const l of lampsBy(m)) if (!l.near && l.on > 0.004 && lampNear(l, m.ball, 0) && (l.room.seen.on || anySeen(l.rooms))) l.near = true;
   }
   for (let i = 0; i < slots.length; i++) if (slots[i] && !slots[i].near) ((slots[i].slot = -1), (slots[i] = null));
   for (const l of lamps) {
@@ -899,6 +936,7 @@ function drawFrame(cam, time) {
     gl.drawArrays(gl.POINTS, 0, q.dust);
     gl.useProgram(progScene.p);
   }
+  if (typeof puffsDraw === "function") puffsDraw(time % 1000); // (steam and hot shots: 23-stealth)
   glassOn(false);
   drawEyes(progScene, here);
   gl.disable(gl.DEPTH_TEST);

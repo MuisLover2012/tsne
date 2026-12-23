@@ -12,9 +12,10 @@ const FLY = {
   cannon: { every: 0.12, speed: 270, dmg: 3 },
   heavy: { wind: 0.28, wait: 0.9, en: 30, speed: 190, dmg: 26, push: 9 },
   core: 1.55, // only this much of you can be hit
+  coils: 8, // close passes until the heavy shot is loaded
   graze: 4.6, // closer than this without a hit: energy back
-  mercy: 1.0, // seconds after a hit in which the next ones pass
-  shield: 7, // seconds without a hit until it is back
+  mercy: 0.8, // seconds after a hit in which the next ones pass
+  shield: 30, // seconds without a hit until it is back
   plates: 5,
   edge: 640, // how far from the lane's middle before she is drawn back
 }; // prettier-ignore
@@ -26,7 +27,7 @@ const HELM = {
   trig: false, heavy: false, cd: 0, side: 1, windT: 0, hcd: 0,
   shield: 1, plates: 5, mercy: 0, calm: 9, hold: 0, jolt: new Float64Array(3), joltV: new Float64Array(3), flash: 0, blue: 0,
   lock: null, near: null, dead: 0, won: 0, t: 0, wave: 0, dodged: 0, hits: 0, seed: 1, lit: 0, raid: null, keys: {}, pad: [],
-  acc: new Float64Array(3), sway: new Float64Array(3), drive: null,
+  charge: 0, full: 0, sling: 0, fair: [9, 0, 9], acc: new Float64Array(3), sway: new Float64Array(3), drive: null,
 }; // prettier-ignore
 // the fight's own dice, so a test is the same every time
 const spDice = () => (HELM.seed = (HELM.seed * 16807) % 2147483647) / 2147483647;
@@ -47,9 +48,9 @@ function helmAxes() {
 const spTurn = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ----- shots, sparks, pieces: pools -----
-const SPSHOTS = Array.from({ length: 520 }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, r: 0, c: null, mine: false, heavy: false, near: false, white: false })), // prettier-ignore
+const SPSHOTS = Array.from({ length: 520 }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, r: 0, c: null, mine: false, heavy: false, near: false, white: false, full: false, wait: 0, to: 0, seek: null, age: 0, warn: 0 })), // prettier-ignore
   SPBITS = Array.from({ length: 420 }, () => ({ k: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 0, w: 0, grow: 0, r: 0, g: 0, b: 0, a: 1 })),
-  SP_RGB = { fan: [1, 0.13, 0.05], ring: [1, 0.08, 0.5], spiral: [1, 0.27, 0.0], wall: [0.15, 0.7, 1] },
+  SP_RGB = { fan: [1, 0.13, 0.05], ring: [1, 0.08, 0.5], spiral: [1, 0.27, 0.0], wall: [0.15, 0.7, 1], sow: [0.62, 0.22, 1], braid: [1, 0.62, 0.05] },
   SP_MINE = [1, 0.66, 0.24],
   SP_HEAVY = [0.45, 0.85, 1];
 let spShotAt = 0,
@@ -69,7 +70,9 @@ function spShotNew(x, y, z, dx, dy, dz, speed, r, c, mine) {
     s.r = r;
     s.c = c;
     s.mine = mine;
-    s.heavy = s.near = s.white = false;
+    s.heavy = s.near = s.white = s.full = false;
+    s.wait = s.age = s.warn = 0;
+    s.seek = null;
     return s;
   }
   return null;
@@ -124,6 +127,17 @@ function raiderMesh(make) {
       bx(1.0, -1.2, q * 5.6 - 0.25, 4.2, -0.7, q * 5.6 + 0.25, dark);
       bx(-4, 0, q * 5.6 - 0.15, -1.5, 2.2, q * 5.6 + 0.15, bone, { turn: [q * 0.25, 0, 0.5] });
     }
+  } else if (make === "lance") {
+    // a long pale blade with a ring of spikes swept back round its waist: like neither of the others, from any side
+    const pale = [0.72, 0.68, 0.6];
+    bx(2, -0.55, -0.5, 12.5, 0.5, 0.5, pale, { turn: [0.78, 0, 0] });
+    bx(12, -0.28, -0.25, 15.5, 0.24, 0.25, dark, { turn: [0.78, 0, 0] });
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * 6.2832, l = k % 2 ? 5.4 : 7.6; // prettier-ignore
+      bx(-3.6, 1.2, -0.3, -1.6, l, 0.3, k % 2 ? rust : pale, { turn: [a, 0, 0], pivot: [0, 0, 0] });
+      bx(-9.2, l - 0.7, -0.17, -2.4, l + 0.05, 0.17, k % 2 ? dark : pale, { turn: [a, 0, 0], pivot: [0, 0, 0] });
+    }
+    bx(-7.4, -1.1, -1.1, -5, 1.1, 1.1, rust, { turn: [0.78, 0, 0] });
   } else {
     // a flat kite: two slabs of somebody's hull swept forward, a cage of guns under it
     for (const q of [-1, 1]) {
@@ -143,20 +157,39 @@ function raiderMesh(make) {
   }
   return m;
 }
+// mesh: whose body; hold: how far off it likes to stay; at: how big it is to hit
 const RAIDER_KINDS = {
-  hook: {
-    hull: 260, stag: 95, hold: 46, speed: 1.05, limit: 0.75, at: 6,
+  // the first: alone, one row of shots at a time, and a ring you can see coming
+  scout: {
+    mesh: "hook", hull: 250, stag: 95, hold: 50, speed: 1, limit: 0.7, at: 6,
     guns: [
-      { p: "fan", cd: [0.8, 1.5], n: 7, gap: 0.055, speed: 46, burst: 3 },
-      { p: "ring", cd: [4, 6.5], heavy: true, n: [8, 14], r: [0.075, 0.15], speed: 36, times: 3, every: 0.36 },
+      { p: "fan", cd: [0.6, 0.95], n: 9, gap: 0.05, speed: 56, burst: 4 },
+      { p: "ring", cd: [1.89, 2.73], heavy: true, n: [8, 14], r: [0.075, 0.15], speed: 46, times: 3, every: 0.36 },
+    ],
+  },
+  // two that hunt together: the hook drives you with rows while the kite winds up, and the other way round
+  hook: {
+    mesh: "hook", hull: 190, stag: 90, hold: 46, speed: 1.1, limit: 0.75, at: 6,
+    guns: [
+      { p: "fan", cd: [0.22, 0.34], n: 13, gap: 0.05, speed: 74, burst: 8 },
+      { p: "ring", cd: [1.3, 1.95], heavy: true, n: [8, 14], r: [0.075, 0.15], speed: 52, times: 4, every: 0.34 },
     ],
   },
   kite: {
-    hull: 330, stag: 120, hold: 60, speed: 0.9, limit: 1.25, at: 6,
+    mesh: "kite", hull: 220, stag: 110, hold: 62, speed: 0.9, limit: 1.15, at: 6,
     guns: [
-      { p: "fan", cd: [1.1, 1.9], n: 5, gap: 0.05, speed: 48, burst: 3 },
-      { p: "spiral", cd: [4.5, 7], heavy: true, arms: 4, len: 2.6, rate: 9, r: 0.14, spin: 1.9, speed: 33 },
-      { p: "wall", cd: [6, 9], heavy: true, n: 7, hole: 2, gap: 0.05, speed: 30 },
+      { p: "fan", cd: [0.31, 0.5], n: 13, gap: 0.045, speed: 72, burst: 6, tilt: 0.8 },
+      { p: "spiral", cd: [1.3, 1.95], heavy: true, arms: 4, len: 2.4, rate: 9, r: 0.15, spin: 1.9, speed: 48 },
+      { p: "wall", cd: [1.69, 2.34], heavy: true, n: 7, hole: 2, gap: 0.05, speed: 43 },
+    ],
+  },
+  // the one they answer to: sows lights across your way that wake and come for you, and braids two streams
+  lance: {
+    mesh: "lance", hull: 760, stag: 170, hold: 54, speed: 1.35, limit: 0.7, at: 6, slip: 0.7, first: [1.9, 1, 2.2], // (it opens with its lights, so you learn who this is)
+    guns: [
+      { p: "fan", cd: [0.22, 0.31], n: 13, gap: 0.045, speed: 85, burst: 9, tilt: 0.6 },
+      { p: "sow", cd: [0.9, 1.3], heavy: true, len: 1.7, rate: 28, speed: 115, dash: 58 },
+      { p: "braid", cd: [1.1, 1.6], heavy: true, len: 3.2, rate: 14, arms: 4, r: 0.14, spin: 1.5, speed: 74 },
     ],
   },
 }; // prettier-ignore
@@ -165,15 +198,15 @@ const SP_WIND = 0.85,
   SP_OPEN = 1.7;
 let RAIDER_MESH = null;
 function raiderNew(kind, x, y, z) {
-  RAIDER_MESH ||= { hook: raiderMesh("hook"), kite: raiderMesh("kite") };
+  RAIDER_MESH ||= { hook: raiderMesh("hook"), kite: raiderMesh("kite"), lance: raiderMesh("lance") };
   const K = RAIDER_KINDS[kind];
   let e = RAIDERS.find(q => q.kind === kind && !q.on);
   if (!e) {
-    e = { kind, K, thing: spaceThing(RAIDER_MESH[kind], [0, 0, 0], [0, 0, 0], { still: false }), cd: new Float64Array(K.guns.length) };
+    e = { kind, K, thing: spaceThing(RAIDER_MESH[K.mesh], [0, 0, 0], [0, 0, 0], { still: false }), cd: new Float64Array(K.guns.length) };
     RAIDERS.push(e);
   }
-  Object.assign(e, { on: true, x, y, z, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: 0, roll: 0, hull: K.hull, stag: 0, stagT: 0, open: 0, gun: null, gunT: 0, wind: 0, n: 0, side: spDice() < 0.5 ? -1 : 1, sideT: 1.5, flash: 0, kx: 0, ky: 0, d: 1e9, off: 0, smokeT: 0, slipT: 0, slipWait: 2, sx: 0, sy: 0 }); // prettier-ignore
-  for (let i = 0; i < e.cd.length; i++) e.cd[i] = K.guns[i].heavy ? 4 + spDice() * 3 : 1.5 + spDice();
+  Object.assign(e, { on: true, x, y, z, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: 0, roll: 0, hull: K.hull, stag: 0, stagT: 0, open: 0, gun: null, gunT: 0, wind: 0, n: 0, side: spDice() < 0.5 ? -1 : 1, sideT: 1.5, flash: 0, kx: 0, ky: 0, d: 1e9, off: 0, smokeT: 0, slipT: 0, slipWait: 2, sx: 0, sy: 0, blind: 0, seen: 0 }); // prettier-ignore
+  for (let i = 0; i < e.cd.length; i++) e.cd[i] = K.first ? K.first[i] : K.guns[i].heavy ? 4 + spDice() * 3 : 1.5 + spDice();
   e.thing.hidden = false;
   e.thing.flash = 0;
   if (!PLACE.space.things.includes(e.thing)) {
@@ -214,15 +247,16 @@ function raiderShot(e, g, a, b, r = 0.95) {
     l = len3(x, y, z);
   spShotNew(e.x + SPLEAD[0] * 8, e.y + SPLEAD[1] * 8, e.z + SPLEAD[2] * 8, x / l, y / l, z / l, g.speed, r, SP_RGB[g.p], false);
 }
+const FANLEAD = [1, 0.5, 0.15, 0.75]; // (the first row where you will be, the next where you are: swing back and you meet it)
 const SPPATTERN = {
   // shots side by side across your way, a few times
   fan(e, g, dt) {
-    const at = Math.floor(e.gunT / 0.24);
+    const at = Math.floor(e.gunT / 0.2);
     if (at < e.n) return;
     if (e.n >= g.burst) return true;
     e.n++;
-    spLeadYou(e.x, e.y, e.z, g.speed, 1 - ((e.n - 1) % 3) * 0.45); // (the first where you will be, the last where you are)
-    const tilt = (e.n - 2) * 0.35 * e.side;
+    spLeadYou(e.x, e.y, e.z, g.speed, FANLEAD[(e.n - 1) % 4]);
+    const tilt = (e.n - 2) * (g.tilt || 0.35) * e.side;
     for (let i = 0; i < g.n; i++) { const o = (i - (g.n - 1) / 2) * g.gap; raiderShot(e, g, o * Math.cos(tilt), o * Math.sin(tilt)); } // prettier-ignore
     sfx("foeshot", null, 0.35);
   },
@@ -255,7 +289,34 @@ const SPPATTERN = {
     sfx("foering", null, 0.7);
     return true;
   },
+  // it cuts across in front of you and leaves lights hanging; one after another they wake and come
+  sow(e, g) {
+    while (e.n < e.gunT * g.rate) {
+      e.n++;
+      spLeadYou(e.x, e.y, e.z, g.speed, 0);
+      const s = spShotNew(e.x, e.y + Math.sin(e.n * 0.9) * 3, e.z, 0, 0, 0, 0, 0.95, SP_RGB.sow, false);
+      if (s) ((s.wait = 1.15), (s.to = g.speed), (s.life = 7));
+      if (e.n % 3 === 0) sfx("foeshot", null, 0.25);
+    }
+    return e.gunT > g.len;
+  },
+  // two wheels of shots turning against each other: the way through opens and shuts
+  braid(e, g) {
+    while (e.n < e.gunT * g.rate) {
+      const t = e.n++ / g.rate, q = e.n % 2 ? 1 : -1; // prettier-ignore
+      spLeadYou(e.x, e.y, e.z, g.speed, 0.6);
+      for (let i = 0; i < g.arms; i++) { const a = q * t * g.spin + (i / g.arms) * 6.2832, r = g.r * (0.18 + 0.82 * Math.abs(Math.sin(t * 1.7 + (q > 0 ? 0 : 0.8)))); raiderShot(e, g, Math.cos(a) * r, Math.sin(a) * r); } // prettier-ignore
+      if (e.n % 4 === 0) sfx("foeshot", null, 0.2);
+    }
+    return e.gunT > g.len;
+  },
 };
+// is there a big hull between a raider and you? (asked a few times a second)
+function spBehind(e) {
+  const S = SPACE.ship.at, H = PLACE.space.hits; // prettier-ignore
+  for (let k = 1; k < 8; k++) for (let i = 0; i < H.length; i++) if (hullGap(H[i], lerp(e.x, S[0], k / 8), lerp(e.y, S[1], k / 8), lerp(e.z, S[2], k / 8)) < 0) return true; // prettier-ignore
+  return false;
+}
 const spHeavyNow = () => {
   for (const e of RAIDERS) if (e.on && (e.wind > 0 || (e.gun && e.gun.heavy))) return true;
   return false;
@@ -284,14 +345,15 @@ function raiderTick(e, dt) {
     if (Math.random() < dt * 22) spBitNew(4, e.x + spWild(4), e.y + spWild(2), e.z + spWild(4), e.vx + spWild(16), e.vy + spWild(16), e.vz + spWild(16), 0.4, 0.14, 0, 0.6, 0.8, 1);
   } else {
     if ((e.sideT -= dt) < 0) ((e.side = -e.side), (e.sideT = 1.6 + spDice() * 2));
-    const slow = e.wind > 0 || (e.gun && e.gun.heavy) ? 0.4 : e.open > 0 ? 0.22 : 1,
+    const sow = e.gun && e.gun.dash && e.wind <= 0,
+      slow = sow || d < 32 ? 1 : e.wind > 0 || (e.gun && e.gun.heavy) ? 0.4 : e.open > 0 ? 0.22 : 1,
       gap = d - K.hold,
-      run = d > 150 ? 62 : 27 * K.speed;
+      run = sow ? e.gun.dash : d > 150 || e.blind > 1 ? 62 : d < 32 ? 44 : 27 * K.speed;
     // round you, but where you can see it: past its limit it comes back to the front
     let side = e.side,
       up = Math.sin(HELM.t * 0.7 + K.hold) * 0.5;
     const right = -(dx * SPAX.r[0] + dy * SPAX.r[1] + dz * SPAX.r[2]);
-    if (e.off > K.limit) ((side = right > 0 ? 1 : -1), (up = clamp(s.at[1] - e.y, -1, 1) * 0.4));
+    if (e.off > K.limit && !sow) ((side = right > 0 ? 1 : -1), (up = clamp(s.at[1] - e.y, -1, 1) * 0.4));
     const hx = dz, hz = -dx, h = len2(hx, hz) || 1, // prettier-ignore
       k = clamp(gap * 0.05, -1, 1),
       wx = (dx * k * 1.4 + (hx / h) * side) * run * slow,
@@ -320,7 +382,7 @@ function raiderTick(e, dt) {
     } else if (e.slipWait < 0 && slow === 1 && d < 190) {
       for (const s of SPSHOTS) {
         if (!s.on || !s.mine || len3(s.x - e.x, s.y - e.y, s.z - e.z) > 60) continue;
-        ((e.slipT = 0.42), (e.slipWait = 2.2 + spDice() * 1.8), (e.sx = spDice() < 0.5 ? -1 : 1), (e.sy = spDice() * 2 - 1));
+        ((e.slipT = 0.42), (e.slipWait = (2.2 + spDice() * 1.8) * (K.slip || 1)), (e.sx = spDice() < 0.5 ? -1 : 1), (e.sy = spDice() * 2 - 1));
         sfx("whizz", null, 0.3);
         break;
       }
@@ -366,10 +428,11 @@ function raiderGuns(e, dt, d) {
     k = (hidden ? 0.45 : 1) * (e.hull < e.K.hull * 0.5 ? 1.35 : 1),
     G = e.K.guns;
   for (let i = 0; i < G.length; i++) e.cd[i] -= dt * k;
-  if (d > 190 || d < 9) return;
+  if ((e.seen += dt * 60) > 12) ((e.seen = 0), (e.blind = spBehind(e) ? e.blind + 0.2 : 0));
+  if (d > 190 || d < 20 || e.blind) return; // (it does not shoot at a wreck: it comes round it)
   for (let i = G.length - 1; i >= 0; i--) {
     const g = G[i];
-    if (e.cd[i] > 0 || (g.heavy && (hidden || spHeavyNow()))) continue;
+    if (e.cd[i] > 0 || hidden || (g.heavy && spHeavyNow())) continue; // (what you cannot see does not shoot)
     e.cd[i] = g.cd[0] + spDice() * (g.cd[1] - g.cd[0]);
     e.gun = g;
     e.gunT = 0;
@@ -392,7 +455,7 @@ function raiderHurt(e, s) {
   spBurst(s.x, s.y, s.z, e.vx, e.vy, e.vz, s.heavy ? 26 : 5, s.heavy ? 1.6 : 0.6);
   sfx("foehit", null, s.heavy ? 0.7 : 0.35);
   HELM.mark = 0.12;
-  if (e.stagT <= 0 && (e.stag += s.heavy ? 45 : 5) > e.K.stag) {
+  if (e.stagT <= 0 && (e.stag += s.heavy ? (s.full ? 200 : 45) : 5) > e.K.stag) {
     e.stag = 0;
     e.stagT = 2.4;
     e.gun = null;
@@ -456,10 +519,12 @@ function helmRead() {
   helmOnce("dash", k.Space || b(0) || (T && T.dash), helmDash);
   helmOnce("brake", k.KeyC || b(1) || (T && T.brake), helmBrake);
   helmOnce("lock", k.KeyX || b(11) || (T && T.lock), helmLock);
+  helmOnce("net", k.KeyR || b(2) || (T && T.net), helmNet);
   helmOnce("next", k.Tab || b(3), helmNext);
   helmOnce("heavy", H.heavy || k.KeyK || b(6) || (T && T.heavy), helmHeavy);
   helmOnce("boostpad", b(10) || (T && T.boost), () => (H.boostOn = !H.boostOn));
   H.boostKey = !!(k.ShiftLeft || k.ShiftRight);
+  if (H.away) H.fire = false;
   if (H.dead > 3.2) helmOnce("again", k.Space || k.KeyE || H.trig || b(0) || (T && T.dash), spFightAgain);
 }
 // call f as a button goes down
@@ -471,7 +536,7 @@ function helmOnce(name, down, f) {
 // a quick hop the way you push (back if you push nowhere); for most of it nothing hits you
 function helmDash() {
   const H = HELM, w = H.wish, D = FLY.dash; // prettier-ignore
-  if (H.dead || H.dashT >= 0 || H.dashWait > 0) return;
+  if (H.dead || H.away || H.dashT >= 0 || H.dashWait > 0) return;
   if (H.en < D.cost) return sfx("dry", null, 0.5);
   helmSpend(D.cost);
   const n = len3(w[0], w[1], w[2]);
@@ -479,12 +544,13 @@ function helmDash() {
   H.dashT = 0;
   H.safe = D.safe;
   H.brakeT = -1;
+  helmBlink();
   sfx("shipdash", null, 0.8);
 }
 // she stops hard and comes about: onto the raider that is furthest behind you, or right round
 function helmBrake() {
   const H = HELM;
-  if (H.dead || H.brakeT >= 0 || H.en < FLY.brake.cost) return;
+  if (H.dead || H.away || H.brakeT >= 0 || H.en < FLY.brake.cost) return;
   helmSpend(FLY.brake.cost);
   let best = null;
   for (const e of RAIDERS) if (e.on && e.d < 340 && e.off > 0.6 && (!best || e.off > best.off)) best = e;
@@ -496,6 +562,17 @@ function helmBrake() {
   } else ((H.brakeTo[0] = Math.PI * (H.wish[1] < 0 ? -1 : 1)), (H.brakeTo[1] = -H.aim[1]));
   H.brakeT = 0;
   sfx("shipbrake", null, 0.8);
+}
+// a shot went by close: her coils drink it. Eight of them and the next heavy shot is loaded: no wait, no cost, and it goes through
+function helmCharge() {
+  const H = HELM;
+  deed("pilot");
+  if (H.charge >= 1) return;
+  H.charge += 1 / FLY.coils;
+  if (H.charge < 0.999) return;
+  H.charge = 1;
+  H.full = 0.4;
+  sfx("shieldup", null, 0.7);
 }
 function helmSpend(n) {
   HELM.en = Math.max(0, HELM.en - n);
@@ -516,9 +593,10 @@ function helmNext() {
 }
 function helmHeavy() {
   const H = HELM;
-  if (H.dead || H.windT > 0 || H.hcd > 0 || H.dashT >= 0 || H.en < FLY.heavy.en) return;
-  helmSpend(FLY.heavy.en);
-  H.windT = FLY.heavy.wind;
+  const full = H.charge >= 1;
+  if (H.dead || H.away || H.windT > 0 || (!full && (H.hcd > 0 || H.dashT >= 0 || H.en < FLY.heavy.en))) return;
+  if (!full) helmSpend(FLY.heavy.en);
+  H.windT = full ? 0.01 : FLY.heavy.wind;
   sfx("shipwind", null, 0.5);
 }
 
@@ -587,6 +665,7 @@ function helmFly(dt) {
     go = 26;
     if (u >= 1) ((H.dashT = -1), (H.dashWait = FLY.dash.wait));
   } else if (H.brakeT >= 0) ((top *= 0.15), (go = FLY.brake.stop));
+  if (H.flung > 0) go = 0.6; // (the sling has her: 32)
   if (H.dead) ((top = 0), (go = 0.25));
   const k = 1 - Math.exp(-go * dt),
     v = S.vel;
@@ -641,8 +720,9 @@ function helmGuns(dt) {
     const x = S.at[0] + m[0] * 4 - m[4] * 1.1, y = S.at[1] + m[1] * 4 - m[5] * 1.1, z = S.at[2] + m[2] * 4 - m[6] * 1.1, F = FLY.heavy; // prettier-ignore
     spGunWay(x, y, z, F.speed);
     const s = spShotNew(x, y, z, SHIPAIM[0], SHIPAIM[1], SHIPAIM[2], F.speed, 0.9, SP_HEAVY, true);
-    if (s) ((s.heavy = true), (s.dmg = F.dmg), (s.vx += S.vel[0]), (s.vy += S.vel[1]), (s.vz += S.vel[2]));
+    if (s) ((s.heavy = true), (s.dmg = H.charge >= 1 ? F.dmg * 2.6 : F.dmg), (s.vx += S.vel[0]), (s.vy += S.vel[1]), (s.vz += S.vel[2]));
     for (let i = 0; i < 3; i++) S.vel[i] -= SHIPAIM[i] * F.push;
+    if (H.charge >= 1) ((H.charge = 0), s && ((s.full = true), (s.r = 1.5)), (H.joltV[0] -= 0.7), (H.hold = 0.05));
     H.hcd = F.wait;
     H.joltV[0] -= 0.9;
     H.lit = 0.5;
@@ -663,6 +743,13 @@ function helmGuns(dt) {
   H.lit = Math.max(H.lit, 0.14);
   sfx("shipgun", null, 0.4);
 }
+// a shot thrown back bends after the one it is for
+function shotSeek(s, dt) {
+  const e = s.seek, v = len3(s.vx, s.vy, s.vz), x = e.x - s.x, y = e.y - s.y, z = e.z - s.z, l = len3(x, y, z) || 1, k = 1 - Math.exp(-7 * dt); // prettier-ignore
+  s.vx += ((x / l) * v - s.vx) * k;
+  s.vy += ((y / l) * v - s.vy) * k;
+  s.vz += ((z / l) * v - s.vz) * k;
+}
 // every shot in the air: on, into what it hits, and past you
 function spShotsTick(dt) {
   const S = SPACE.ship,
@@ -671,11 +758,21 @@ function spShotsTick(dt) {
   for (let i = 0; i < SPSHOTS.length; i++) {
     const s = SPSHOTS[i];
     if (!s.on) continue;
+    s.age += dt;
     if ((s.life -= dt) <= 0) {
       s.on = false;
       continue;
     }
+    if (s.wait > 0) {
+      // hanging: it wakes and comes for you
+      if ((s.wait -= dt) > 0) continue;
+      spLeadYou(s.x, s.y, s.z, s.to, 0.45);
+      s.vx = SPLEAD[0] * s.to;
+      s.vy = SPLEAD[1] * s.to;
+      s.vz = SPLEAD[2] * s.to;
+    }
     if (s.mine) {
+      if (s.seek && s.seek.on) shotSeek(s, dt);
       for (const e of RAIDERS) {
         if (!e.on) continue;
         // the nearest it comes to the raider in this step
@@ -697,12 +794,17 @@ function spShotsTick(dt) {
         miss = T > 0 ? Math.sqrt((x + vx * T) ** 2 + (y + vy * T) ** 2 + (z + vz * T) ** 2) : 99,
         hit = FLY.core + s.r * 0.55;
       s.white = T > 0 && T < 0.9 && miss < hit;
+      s.warn = s.white ? s.warn + dt : 0; // (how long it has been white: the tests ask)
       if (T > 0 && T <= dt && miss < hit) {
-        if (H.safe > 0 || H.mercy > 0) {
+        const seen = -(vx * SPAX.f[0] + vy * SPAX.f[1] + vz * SPAX.f[2]) > 0.34 * Math.sqrt(vv); // (from outside your view it goes by: never a hit you could not see)
+        if (H.safe > 0 || H.mercy > 0 || !seen) {
           if (H.safe > 0 && !s.near) ((s.near = true), H.dodged++);
         } else if (!H.dead) {
           s.on = false;
           const l = Math.sqrt(vv);
+          H.fair[0] = Math.min(H.fair[0], s.age);
+          H.fair[1] = Math.max(H.fair[1], Math.acos(clamp(-(vx * SPAX.f[0] + vy * SPAX.f[1] + vz * SPAX.f[2]) / l, -1, 1)));
+          H.fair[2] = Math.min(H.fair[2], s.warn);
           helmHit(vx / l, vy / l, vz / l, false, s.c);
           continue;
         }
@@ -710,6 +812,7 @@ function spShotsTick(dt) {
         s.near = true;
         H.en = Math.min(100, H.en + 5);
         H.dodged++;
+        helmCharge();
         sfx("whizz", null, 0.45);
       }
     }
@@ -824,7 +927,7 @@ function helmSun(l) {
     Q = SUNL,
     d = Q.d;
   for (let i = 0; i < 3; i++) d[i] = m[i * 4] * s[0] + m[i * 4 + 1] * s[1] + m[i * 4 + 2] * s[2];
-  l.on = clamp(d[0] * 2.2 + 0.5, 0, 1) * clamp((0.93 - d[1]) * 4, 0, 1);
+  l.on = clamp(d[0] * 2.2 + 0.5, 0, 1) * clamp((0.93 - d[1]) * 4, 0, 1) * (HELM.away ? clamp((SPACE.ship.at[0] - BAY_AT[0] - DOCK.x1) / 9, 0, 1) : 1); // (none in the bay)
   if (l.on < 0.01 || Math.abs(d[0] - Q.was[0]) + Math.abs(d[1] - Q.was[1]) + Math.abs(d[2] - Q.was[2]) < 0.012) return;
   for (let i = 0; i < 3; i++) ((Q.was[i] = d[i]), (Q.b[i] = d[i]), (l.dir[i] = -d[i]), (l.at[i] = d[i] * 3.6 + (i ? (i > 1 ? 0 : 1.35) : 1.7)));
   const k = len2(d[0], d[2]) || 1;
@@ -841,21 +944,23 @@ function helmSun(l) {
 
 // ----- the fight -----
 const SPFIGHTS = {
-  // two raiders on the lane: one shows you a fan and a ring, then the other comes from the side
+  // it builds: one alone; two that work together; then the one they answer to. after: seconds once the sky is empty
   first: [
-    { at: 2.5, kind: "hook", far: 250, side: -0.25, up: 0.1, say: "Something is coming up the lane. No lamps." },
-    { at: 24, or: 0.55, kind: "kite", far: 240, side: 0.7, up: 0.15, say: "A second one, on the right." },
+    { at: 2.5, kinds: ["scout"], far: 250, side: -0.25, up: 0.1, say: "Something is coming up the lane. No lamps." },
+    { after: 3.5, kinds: ["hook", "kite"], far: 240, side: 0.6, up: 0.12, say: "Two more. One from each side." },
+    { after: 4.5, kinds: ["lance"], far: 270, side: 0.1, up: 0.2, say: "One alone. The others were only sent ahead of it." },
   ],
 };
 function spFightStart(id) {
   const H = HELM;
-  Object.assign(H, { raid: id, wave: 0, t: 0, dead: 0, won: 0, shield: 1, plates: FLY.plates, en: 100, mercy: 0, calm: 9, lock: null, dodged: 0, hits: 0, lit: 0, blue: 0, dashT: -1, brakeT: -1, held: 0, bank: 0, boostOn: false, windT: 0, hold: 0, blastT: 0 }); // prettier-ignore
+  Object.assign(H, { raid: id, wave: 0, t: 0, dead: 0, won: 0, shield: 1, plates: FLY.plates, en: 100, mercy: 0, calm: 9, lock: null, dodged: 0, hits: 0, lit: 0, blue: 0, dashT: -1, brakeT: -1, held: 0, bank: 0, boostOn: false, windT: 0, hold: 0, blastT: 0, charge: 0, full: 0, quiet: 0, away: null, sling: 0, slung: false, flung: 0, slow: 0, world: 1, netT: -1, netRest: 0, caught: 0 });
+  ((H.fair[0] = H.fair[2] = 9), (H.fair[1] = 0)); // of all hits: the youngest shot, the furthest from the middle of your view, the shortest warning // prettier-ignore
   for (const e of RAIDERS) ((e.on = false), (e.thing.hidden = true));
   for (const s of SPSHOTS) s.on = false;
   for (const b of SPBITS) b.life = 0;
   helmBreak(0);
   // (both craft go to the card now, not in the middle of the fight)
-  for (const w of SPFIGHTS[id] || []) { const e = raiderNew(w.kind, 0, -5000, 0); e.on = false; e.thing.hidden = true; } // prettier-ignore
+  for (const w of SPFIGHTS[id] || []) for (const k of w.kinds) { const e = raiderNew(k, 0, -5000, 0); e.on = false; e.thing.hidden = true; } // prettier-ignore
 }
 function spFightAgain() {
   const S = SPACE.ship;
@@ -878,19 +983,23 @@ function spFightTick(dt) {
     if (was < 3.4 && H.dead >= 3.4) hudTell(PLAYWITH.now === "touch" ? "Tap Dash to try again." : PLAYWITH.now === "pad" ? "Press A to try again." : "Press Space to try again.", 30);
     return;
   }
+  const alone = !RAIDERS.some(e => e.on);
+  H.quiet = alone ? H.quiet + dt : 0;
   if (H.wave < F.length) {
-    const w = F[H.wave],
-      first = RAIDERS.find(e => e.on);
-    if (H.t > w.at || (w.or && first && first.hull < first.K.hull * w.or) || (H.wave && !first)) {
-      const S = SPACE.ship, a = H.aim[0] + w.side; // prettier-ignore
-      raiderNew(w.kind, S.at[0] + Math.cos(a) * w.far, S.at[1] + w.far * w.up, S.at[2] + Math.sin(a) * w.far);
+    const w = F[H.wave];
+    if (w.at ? H.t > w.at : H.quiet > w.after) {
+      const S = SPACE.ship;
+      w.kinds.forEach((k, i) => {
+        const a = H.aim[0] + (i ? -w.side : w.side);
+        raiderNew(k, S.at[0] + Math.cos(a) * w.far, S.at[1] + w.far * w.up, S.at[2] + Math.sin(a) * w.far);
+      });
       hudTell(w.say, 4);
       sfx("shipalarm", null, 0.6);
       H.wave++;
     }
     return;
   }
-  if (!H.won && !RAIDERS.some(e => e.on)) {
+  if (!H.won && alone) {
     H.won = H.t;
     H.lock = null;
     hudTell(H.plates === FLY.plates ? "They are gone. Not a mark on her." : "They are gone. She will need mending.", 5);
@@ -911,7 +1020,12 @@ function helmTick(dt) {
     for (let left = dt; left > 1e-6; left -= 1 / 120) {
       const q = Math.min(left, 1 / 120);
       if (H.on) {
+        if (H.away) {
+          departFly(q); // (leaving the berth: 34)
+          continue;
+        }
         helmFly(q);
+        pilotTick(q);
         helmGuns(q);
       } else {
         // nobody at the helm: she drifts, turning a little
@@ -922,13 +1036,14 @@ function helmTick(dt) {
         S.roll *= Math.exp(-0.8 * q);
         helmAxes();
       }
-      for (let i = 0; i < RAIDERS.length; i++) if (RAIDERS[i].on) raiderTick(RAIDERS[i], q);
-      spShotsTick(q);
+      for (let i = 0; i < RAIDERS.length; i++) if (RAIDERS[i].on) raiderTick(RAIDERS[i], q * H.world);
+      spShotsTick(q * H.world);
       H.mercy = Math.max(0, H.mercy - q);
       H.calm += q;
       if (H.shield < 1 && H.calm > FLY.shield && !H.dead) ((H.shield = 1), sfx("shieldup", null, 0.5));
     }
-  if (!still) for (const b of SPBITS) if (b.t < b.life) ((b.t += dt), (b.x += b.vx * dt), (b.y += b.vy * dt), (b.z += b.vz * dt), (b.w += b.grow * dt)); // prettier-ignore
+  const dw = dt * H.world;
+  if (!still) for (const b of SPBITS) if (b.t < b.life) ((b.t += dw), (b.x += b.vx * dw), (b.y += b.vy * dw), (b.z += b.vz * dw), (b.w += b.grow * dw)); // prettier-ignore
   spacePose(S.mat, S.at[0], S.at[1], S.at[2], S.yaw, S.pitch, S.roll);
   // the head on its neck: thrown by blows and by the drive, back on a spring
   for (let i = 0; i < 3; i++) {
@@ -992,10 +1107,11 @@ function helmDraw(time) {
       if (glows++ % 6 === 0) spaceLight(s.x, s.y, s.z, 26, s.c[0] * 0.9, s.c[1] * 0.9, s.c[2] * 0.9);
     }
   }
-  if (!H.on || H.k < 0.9 || H.dead) return;
+  if (!H.on || H.k < 0.9 || H.dead || H.away) return;
   // your sight: a small ring where you look, a mark round the raider you hold, a tick where one is outside your view
   const D = 60, f = SPAX.f, at = S.ship.at, x = at[0] + f[0] * D, y = at[1] + f[1] * D, z = at[2] + f[2] * D, hot = H.mark > 0; // prettier-ignore
   spaceSprite(2, x, y, z, x, y, z, hot ? 1.5 : 1.15, hot ? 2.4 : 1.2, hot ? 1.6 : 0.85, hot ? 0.9 : 0.5, 0.8);
+  pilotDraw(x, y, z, time);
   if (H.windT > 0) spaceSprite(2, x, y, z, x, y, z, 1.4 + 9 * H.windT, 0.5, 1.2, 1.6, 0.9);
   for (const e of RAIDERS) {
     if (!e.on) continue;
@@ -1029,6 +1145,7 @@ function helmReady(kit) {
   const H = HELM,
     S = SPACE.ship;
   H.kit = kit;
+  H.away = null;
   H.on = false;
   H.k = 0;
   vecTo(SPACE.seat, HELM_EYE);
@@ -1066,7 +1183,7 @@ function helmSit(quick) {
 function helmRise() {
   const H = HELM;
   if (!H.on || H.k < 1) return;
-  if (RAIDERS.some(e => e.on) || (H.raid && !H.won)) return hudTell("Not now.", 1.5);
+  if (RAIDERS.some(e => e.on) || (H.away && H.away.t > 0.4) || (H.raid && !H.won)) return hudTell("Not now.", 1.5);
   H.on = false;
   handFree(1, 0.5);
   handFree(-1, 0.5);
@@ -1094,7 +1211,7 @@ function helmCam(C) {
   C.yaw = lerp(H.from[3], y, k);
   C.pitch = lerp(H.from[4], p - 0.0, k);
   C.roll = -H.bank * 0.35 * k + H.jolt[2] * 0.25 * calm;
-  FLYCAM.fov += ((H.boosting || H.dashT >= 0 ? 1.27 : 1.2) - FLYCAM.fov) * 0.09;
+  FLYCAM.fov += ((H.away && H.away.k === "burn" ? 1.36 : H.boosting || H.dashT >= 0 || H.flung > 0 ? 1.29 : H.slow > 0 ? 1.12 : 1.2) - FLYCAM.fov) * 0.09;
   C.fov = lerp(1.12, innerWidth < innerHeight ? 1.4 : FLYCAM.fov, k);
   C.fade = H.dead > 2.2 ? clamp(1 - (H.dead - 2.2) * 0.9, 0.12, 1) : 1;
   BODY.x = e[0];
@@ -1142,19 +1259,21 @@ addEventListener("mousedown", e => {
 addEventListener("mouseup", e => (e.button === 2 ? (HELM.heavy = false) : (HELM.trig = false)));
 addEventListener("blur", () => (HELM.trig = HELM.heavy = false));
 addEventListener("keydown", e => HELM.on && PLAYING && e.code === "KeyF" && !e.repeat && helmRise());
-// buttons for thumbs, only while you fly
+// buttons for thumbs, only while you fly: big where the thumb lies, the seldom ones above. [id, words, from the right, from the bottom, size]
+const THUMBS = [["dash", "Dash", 8, 8, 78], ["heavy", "Heavy", 94, 8, 66], ["brake", "Turn", 8, 94, 60], ["lock", "Hold", 76, 82, 58], ["net", "Catch", 142, 82, 54], ["boost", "Boost", 168, 8, 58], ["upk", "Up", 8, 162, 52], ["downk", "Down", 68, 148, 52]]; // prettier-ignore
 function helmThumbs() {
   let box = $("fthumbs");
   if (!box) {
     box = document.createElement("div");
     box.id = "fthumbs";
-    box.style.cssText = "position:absolute;right:14px;bottom:14px;width:236px;height:190px;pointer-events:none";
-    const T = (HELM.touch = { up: 0, dash: false, brake: false, lock: false, heavy: false, boost: false });
-    for (const [id, name, x, y, s] of [["dash", "Dash", 0, 0, 78], ["heavy", "Heavy", 86, 0, 64], ["brake", "Turn", 0, 86, 60], ["lock", "Hold", 68, 72, 56], ["boost", "Boost", 158, 0, 56], ["upk", "Up", 132, 72, 48], ["downk", "Down", 184, 72, 48]]) { // prettier-ignore
+    box.style.cssText = "position:absolute;right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));width:230px;height:220px;pointer-events:none";
+    const T = (HELM.touch = { up: 0, dash: false, brake: false, lock: false, heavy: false, boost: false, net: false });
+    for (const [id, name, x, y, s] of THUMBS) {
       const b = document.createElement("button");
+      b.dataset.id = id;
       b.textContent = name;
-      b.style.cssText = `position:absolute;right:${x}px;bottom:${y}px;width:${s}px;height:${s}px;border-radius:50%;border:1px solid rgb(236 232 225/.5);background:rgb(8 9 14/.45);text-align:center;font-size:13px;pointer-events:auto`;
-      const set = on => (id === "upk" ? (T.up = on ? 1 : 0) : id === "downk" ? (T.up = on ? -1 : 0) : (T[id] = on));
+      b.style.cssText = `position:absolute;right:${x}px;bottom:${y}px;width:${s}px;height:${s}px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:1px solid rgb(236 232 225/.5);background:rgb(8 9 14/.45);text-align:center;font-size:13px;pointer-events:auto;touch-action:none`;
+      const set = on => ((b.style.background = on ? "rgb(255 170 90/.5)" : "rgb(8 9 14/.45)"), id === "upk" ? (T.up = on ? 1 : 0) : id === "downk" ? (T.up = on ? -1 : 0) : (T[id] = on));
       b.addEventListener("pointerdown", e => (e.preventDefault(), set(true)));
       for (const n of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(n, () => set(false));
       box.append(b);
@@ -1162,6 +1281,7 @@ function helmThumbs() {
     $("thumbs").append(box);
   }
   box.hidden = !HELM.on;
+  for (const b of box.children) if (b.dataset.id === "net") b.hidden = !skill("throw");
   $("tlow").hidden = HELM.on;
 }
 
@@ -1255,7 +1375,7 @@ const HELMTEST = {
       d = null;
     for (; t < most && !H.dead && !H.won; t += 1 / 60) {
       PLAYTEST.hold("");
-      if (who === "straight") ((KEYS.KeyW = true), (H.trig = true));
+      if (who === "straight") ((KEYS.KeyW = true), (H.trig = true), (H.lock ||= H.near));
       else {
         // ("human": looks four times a second, is wrong one time in four, and shoots half the time)
         const slow = who === "human";
@@ -1280,6 +1400,6 @@ const HELMTEST = {
     }
     PLAYTEST.hold("");
     H.trig = H.heavy = false;
-    return { who, end: H.won ? "won" : H.dead ? "lost" : "time", secs: +t.toFixed(1), plates: H.plates, hits: H.hits, past: H.dodged, left: RAIDERS.filter(e => e.on).length };
+    return { who, end: H.won ? "won" : H.dead ? "lost" : "time", secs: +t.toFixed(1), plates: H.plates, hits: H.hits, past: H.dodged, wave: H.wave, fair: [...H.fair], left: RAIDERS.filter(e => e.on).length };
   },
 };

@@ -5,7 +5,7 @@
 //   west half    the round table at (4.6, 5.4) where the man with the package sits; the dead machine on the south wall
 //   south wall   the door to the stair at x 2.1, with a small porch behind it; the patched bench x 5.9..8.5 and its table (7.2, 7.72)
 // Who is there and what they do: content/bar-life.js. The card game: js/25-cards.js (it reads `cards` below).
-addPlace("bar", () => {
+addPlaceSteps("bar", function* () {
   const PI = Math.PI,
     H = 2.5,
     movers = [],
@@ -69,6 +69,7 @@ addPlace("bar", () => {
   floorGrate(bar, 1.5, 7.95, 2.7, 8.75);
   roofGrille(bar, 6.2, 5.6, H - 0.04, 0.9, 0.5);
 
+  yield;
   // ---- the counter: a worn steel top on a front of welded plates, a foot rail, a lift at its west end ----
   {
     const x0 = 2.4,
@@ -143,6 +144,7 @@ addPlace("bar", () => {
     }
   }
 
+  yield;
   // ---- Kesh's card table: a round steel top with a rubber mat let into it, on one thick foot ----
   const CT = [10.2, 5.5],
     TOP = 0.74;
@@ -163,6 +165,7 @@ addPlace("bar", () => {
     hangLamp(bar, x, z, 1.86, H, { r: 0.27, power: 4.2, reach: 6, cone: 162, c: [1, 0.76, 0.5], pure: true, fill: 0.34, tin: [0.36, 0.2, 0.13] }); // (its own colour, so that the suits can be told apart)
   }
 
+  yield;
   // ---- the round table in the west half ----
   {
     const [x, z] = [4.6, 5.4];
@@ -171,6 +174,7 @@ addPlace("bar", () => {
     modelAt(bar, "chair", x + 0.1, 0, z + 0.86, "S", { c: HIDE });
     hangLamp(bar, x, z, 1.7, H, { power: 4.8, reach: 6, fill: 0.5 });
   }
+  yield;
   // ---- the bench on the south wall, hide on a steel box, more tape than hide; its table and a chair ----
   {
     const [a, b] = [5.9, 8.5];
@@ -190,6 +194,7 @@ addPlace("bar", () => {
     modelAt(bar, "bottle", 7.5, TOP, 7.78, "N", { c: [0.16, 0.3, 0.24], scale: 0.9 });
     hangLamp(bar, 7.2, 7.72, 1.72, H, { power: 4.4, reach: 5.4, fill: 0.45, fail: "stutter", failing: 0.5 });
   }
+  yield;
   // ---- the dead machine: a game cabinet nobody has fed for years, its glass cracked, its door hanging ----
   {
     const x = 4.85,
@@ -206,6 +211,7 @@ addPlace("bar", () => {
     s(x + 0.16, 0.14, 0.62, x + 0.185, 0.78, 1.0, c, { wear: 1, solid: false }); // its hatch, never shut again
     for (let i = 0; i < 3; i++) s(x - 0.24 + i * 0.12, 0.2 + i * 0.05, 0.627, x - 0.225 + i * 0.12, 0.62, 0.66, [[0.45, 0.16, 0.1], [0.12, 0.26, 0.3], BLACK][i], { solid: false, kind: "rubber" }); // prettier-ignore
   }
+  yield;
   // ---- by the walls ----
   modelAt(bar, "crateStack", 12.35, 0, 0.3, "N");
   modelAt(bar, "packCrate", 11.6, 0, 0.12, "N");
@@ -226,6 +232,7 @@ addPlace("bar", () => {
   modelAt(bar, "bucket", 12.1, 0, 7.6, "N");
   ticks.push(drip([12.1, H - 0.05, 7.75], 0.25, bar, 2.3));
 
+  yield;
   // ---- the back room: stores, a table for quieter games ----
   {
     const r = room("back", [8.2, -4.2, 12.8, -0.2], [0.06, 0.05, 0.06], 0.009),
@@ -253,21 +260,10 @@ addPlace("bar", () => {
     bar.sees.push(r);
     r.sees.push(bar);
   }
-  // ---- the porch: cold light, the foot of the stair up to the Well ----
+  yield;
+  // ---- the porch: cold light, the end of the passage from the Well (built the same in both places: barPorch, below) ----
   {
-    const r = room("porch", [0.6, 9.2, 3.6, 12], [0.05, 0.06, 0.09], 0.006),
-      h = 2.4;
-    deckAndRoof(r, 0.8, 9.4, 3.4, 11.6, h, { worn: 0.9 });
-    hullWall(r, "N", 9.4, 0.8, 3.4, h, [hole(2.1)], { worn: 0.4, top: 2.1 });
-    const ps = hullWall(r, "S", 11.6, 0.8, 3.4, h, [hole(2.1)], { worn: 0.4, top: 2.1 }),
-      pw = hullWall(r, "W", 0.8, 9.4, 11.6, h, [], { worn: 0.4, top: 2.1, plain: [[9.8, 11.4]] });
-    hullWall(r, "E", 3.4, 9.4, 11.6, h, [], { worn: 0.5, top: 2.1 });
-    tubeLamp(pw, 10.5, 1.95, 0.9, { c: COLD, power: 2.4, reach: 4, fill: 0.3, fail: "stutter", failing: 0.4 });
-    modelAt(r, "trashPile", 3.1, 0, 11.3, "S", { scale: 0.7 });
-    hazardStrip(r, 1.5, 11.2, 2.7, 11.3);
-    void ps;
-    doors.street = slideDoor([bar, r], movers, 2.1, 9.2, { name: "street", c: [0.78, 0.36, 0.17], bare: 14, slide: 1 });
-    doors.stair = slideDoor([r], movers, 2.1, 11.8, { name: "stair", c: [0.4, 0.3, 0.25], locked: true, slide: 1 });
+    const r = (rooms.porch = barPorch(movers, doors, { bar }));
     portals.push({ rooms: [bar, r], box: [1.6, 0, 9, 2.6, 2.05, 9.4], door: doors.street });
     bar.sees.push(r);
     r.sees.push(bar);
@@ -283,14 +279,36 @@ addPlace("bar", () => {
     room: k => rooms[k],
     // the card table: the middle of its top, and who sits which way from it ("you" east). What the cards need to know (js/25-cards.js)
     cards: { at: [CT[0], TOP, CT[1]], you: 0, seats: [["vash", PI / 2], ["kesh", PI], ["imre", -PI / 2]] }, // prettier-ignore
-    story: { man: { table: [4.6, TOP, 5.4], seat: { x: 3.7, z: 5.4, h: 0.45, yaw: 0 } } },
+    story: { man: { table: [4.6, TOP, 5.4], seat: { x: 3.7, z: 5.4, h: 0.45, yaw: 0 }, chair: { at: [4.7, 0.8, 6.3], seat: [4.68, 6.1], yaw: -PI / 2 - 0.35, out: [4.05, 6.75] } } },
     spots: { door: [2.1, 8.1], counter: [5.2, 3.2], card: [11.8, 6.6], man: [3.3, 6.3], bench: [8.9, 7.6], back: [10.2, -1.6], porch: [2.1, 10.4], keeper: [2.1, 1.1] }, // prettier-ignore
     spawn: [2.1, 8.0, -0.95],
     uses: [],
-    ready: () => Object.values(doors).forEach(doorUse),
+    next: [{ id: "well", box: [0, 6.5, 5, 9.1] }],
+    ready: () => (doorUse(doors.back), lockUses(doors.stair, doors.street, "well", rooms.porch)),
+    settle: () => barSettle(),
     tick: dt => {
       for (const t of ticks) t(dt);
-      if (typeof cardsTick === "function") cardsTick(dt);
+      cardsTick(dt);
+      barTick(dt);
     },
   };
 });
+// the porch between the bar (`bar`, north of it) and the Well's passage (`lane`, south of it): the closed spot where one place is changed for the
+// other (lockUses in js/17-world.js), so it must be the same to the box in both. Gives the room; its doors `street` and `stair` go into `doors`
+function barPorch(movers, doors, { bar, lane }) {
+  const r = new Room("porch", [0.6, 9.2, 3.6, 12, -1, 3], [0.05, 0.06, 0.09]),
+    h = 2.4,
+    way = [[1.46, 2.74, 2.17]];
+  r.haze = 0.006;
+  deckAndRoof(r, 0.8, 9.4, 3.4, 11.6, h, { worn: 0.9 });
+  hullWall(r, "N", 9.4, 0.8, 3.4, h, way, { worn: 0.4, top: 2.21 });
+  hullWall(r, "S", 11.6, 0.8, 3.4, h, way, { worn: 0.4, top: 2.21 });
+  const pw = hullWall(r, "W", 0.8, 9.4, 11.6, h, [], { worn: 0.4, top: 2.21, plain: [[9.8, 11.4]] });
+  hullWall(r, "E", 3.4, 9.4, 11.6, h, [], { worn: 0.5, top: 2.21 });
+  tubeLamp(pw, 10.5, 1.95, 0.9, { c: [0.55, 0.7, 0.95], power: 2.4, reach: 4, fill: 0.3, fail: "stutter", failing: 0.4 });
+  modelAt(r, "trashPile", 3.1, 0, 11.3, "S", { scale: 0.7 });
+  hazardStrip(r, 1.5, 11.2, 2.7, 11.3);
+  doors.street = slideDoor(bar ? [bar, r] : [r], movers, 2.1, 9.2, { name: "street", c: [0.78, 0.36, 0.17], bare: 14, slide: 1 });
+  doors.stair = slideDoor(lane ? [r, lane] : [r], movers, 2.1, 11.8, { name: "stair", c: [0.4, 0.3, 0.25], bare: 14, slide: 1 });
+  return r;
+}

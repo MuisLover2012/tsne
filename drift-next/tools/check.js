@@ -35,7 +35,7 @@ function measure() {
   const doors = PLACE.movers.filter(m => m.want !== undefined);
   const setDoors = open => {
     for (const d of doors) {
-      d.want = d.open = open && (!d.locked || d.fixed) ? 1 : 0;
+      d.want = d.open = open && !d.leads && (!d.locked || d.fixed) ? 1 : 0;
       if (d.tick) d.tick(0);
     }
   };
@@ -56,11 +56,12 @@ function measure() {
         z = z.map((v, i) => Math.max(v, w[i]));
       }
       if (m.mat) for (const [i, j] of [[0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1]]) if (Math.abs(m.mat[i * 4 + j]) > 0.002) turned = true; // prettier-ignore
-      return { a, b: z, box: b, m, turned };
+      return { a, b: z, lo: a, hi: z, box: b, m, turned };
     });
   const collect = () => {
     const all = [];
-    for (const r of rooms) for (const b of r.list) all.push({ a: b.a, b: b.b, box: b, room: r });
+    // (a turned box: a, b as if it were not turned; lo, hi the upright box round it as it stands; quat its turn)
+    for (const r of rooms) for (const b of r.list) all.push({ a: b.a, b: b.b, lo: boxTurn(b).lo, hi: b.hi, quat: b.quat, turned: !!b.quat, box: b, room: r });
     for (const m of PLACE.movers)
       if (!m.hidden && !m.eye && !m.fx) all.push(/* fx: steam, drops, sparks: in the air on purpose */ ...moverBoxes(m));
     return all;
@@ -80,13 +81,13 @@ function measure() {
       while (up[i] !== i) i = up[i] = up[up[i]];
       return i;
     };
-  const byX = all.map((_, i) => i).sort((i, j) => all[i].a[0] - all[j].a[0]);
+  const byX = all.map((_, i) => i).sort((i, j) => all[i].lo[0] - all[j].lo[0]);
   for (let p = 0; p < N; p++) {
     const s = all[byX[p]];
     for (let q = p + 1; q < N; q++) {
       const t = all[byX[q]];
-      if (t.a[0] > s.b[0] + TOL) break;
-      if (t.a[1] > s.b[1] + TOL || s.a[1] > t.b[1] + TOL || t.a[2] > s.b[2] + TOL || s.a[2] > t.b[2] + TOL) continue;
+      if (t.lo[0] > s.hi[0] + TOL) break;
+      if (t.lo[1] > s.hi[1] + TOL || s.lo[1] > t.hi[1] + TOL || t.lo[2] > s.hi[2] + TOL || s.lo[2] > t.hi[2] + TOL) continue;
       up[find(byX[p])] = find(byX[q]);
     }
   }
@@ -112,9 +113,9 @@ function measure() {
     bins = new Map(),
     key = (i, j, k) => ((i + 512) * 1024 + (j + 512)) * 1024 + (k + 512);
   all.forEach((s, n) => {
-    for (let i = Math.floor(s.a[0] / C); i <= Math.floor(s.b[0] / C); i++)
-      for (let j = Math.floor(s.a[1] / C); j <= Math.floor(s.b[1] / C); j++)
-        for (let k = Math.floor(s.a[2] / C); k <= Math.floor(s.b[2] / C); k++) {
+    for (let i = Math.floor(s.lo[0] / C); i <= Math.floor(s.hi[0] / C); i++)
+      for (let j = Math.floor(s.lo[1] / C); j <= Math.floor(s.hi[1] / C); j++)
+        for (let k = Math.floor(s.lo[2] / C); k <= Math.floor(s.hi[2] / C); k++) {
           const q = key(i, j, k);
           bins.has(q) ? bins.get(q).push(n) : bins.set(q, [n]);
         }
@@ -142,7 +143,7 @@ function measure() {
     const w = s.b[0] - s.a[0],
       d = s.b[2] - s.a[2],
       h = s.b[1] - s.a[1];
-    if ((s.m && (s.m.person || s.turned)) || [w, h, d].filter(v => v >= 1).length >= 2 || Math.min(w, d) < 0.03) return;
+    if ((s.m && s.m.person) || s.turned || Math.max(w, d) > 8 /* a skirting along a wall */ || [w, h, d].filter(v => v >= 1).length >= 2 || Math.min(w, d) < 0.03) return;
     const nx = Math.min(12, Math.max(2, Math.ceil(w / 0.08))),
       nz = Math.min(12, Math.max(2, Math.ceil(d / 0.08)));
     let on = 0,
@@ -194,10 +195,10 @@ function measure() {
     at3 = (i, j, k) => (k * dim[1] + j) * dim[0] + i;
   const openAll = collect();
   for (const s of openAll) {
-    const r = [0, 1, 2].map(i => [
-      Math.max(0, Math.ceil((s.a[i] - 0.015 - lo[i]) / V)),
-      Math.floor((s.b[i] + 0.015 - lo[i]) / V),
-    ]);
+    if (s.quat) continue; // (cables, cloth, awnings: nothing that closes a room is turned)
+    const r = [0, 1, 2].map(i => [Math.max(0, Math.ceil((s.a[i] - 0.015 - lo[i]) / V)), Math.floor((s.b[i] + 0.015 - lo[i]) / V)]);
+    // a wall or floor thinner than the net's mesh still closes it: one layer at its middle
+    if ([0, 1, 2].filter(i => s.b[i] - s.a[i] > 0.3).length >= 2) for (let i = 0; i < 3; i++) if (r[i][1] < r[i][0]) r[i][0] = r[i][1] = Math.round(((s.a[i] + s.b[i]) / 2 - lo[i]) / V); // prettier-ignore
     for (let k = r[2][0]; k <= r[2][1]; k++)
       for (let j = r[1][0]; j <= r[1][1]; j++) if (r[0][1] >= r[0][0]) vox.fill(1, at3(r[0][0], j, k), at3(r[0][1], j, k) + 1);
   }
@@ -231,7 +232,7 @@ function measure() {
         v = (ax + 2) % 3,
         faces = all
           .map((s, n) => ({ s, n, p: side ? s.b[ax] : s.a[ax] }))
-          .filter(f => !(f.s.m && (f.s.m.person || f.s.turned)))
+          .filter(f => !f.s.turned && !(f.s.m && f.s.m.person))
           .sort((a, b) => a.p - b.p);
       for (let i = 0; i < faces.length; i++)
         for (let j = i + 1; j < faces.length && faces[j].p - faces[i].p < 0.0008; j++) {
@@ -260,61 +261,6 @@ function measure() {
         }
     }
   for (const f of flick.sort((a, b) => b.area - a.area)) say("flicker", f.at, `${r2(f.area * 1e4)} cm2 on a ${f.face} face: ${desc(f.s)} and ${desc(f.t)}`); // prettier-ignore
-
-  // --- hole (seeing out): rays from eyes all over the place; a ray that meets no box leaves the place
-  setDoors(false);
-  const slab = (o, d, s) => {
-    let t0 = 0,
-      t1 = 1e9;
-    for (let i = 0; i < 3; i++) {
-      const a = (s.a[i] - 0.0005 - o[i]) / d[i],
-        b = (s.b[i] + 0.0005 - o[i]) / d[i];
-      t0 = Math.max(t0, Math.min(a, b));
-      t1 = Math.min(t1, Math.max(a, b));
-    }
-    return t0 <= t1;
-  };
-  const hits = (o, d) => {
-    const cell = o.map(v => Math.floor(v / C)),
-      step = d.map(v => (v < 0 ? -1 : 1)),
-      next = o.map((v, i) => ((cell[i] + (d[i] < 0 ? 0 : 1)) * C - v) / d[i]),
-      wide = d.map(v => Math.abs(C / v));
-    for (;;) {
-      for (const n of bins.get(key(...cell)) || []) if (slab(o, d, all[n])) return true;
-      const i = next[0] < next[1] ? (next[0] < next[2] ? 0 : 2) : next[1] < next[2] ? 1 : 2;
-      cell[i] += step[i];
-      next[i] += wide[i];
-      if (cell[i] * C > hi[i] + C || (cell[i] + 1) * C < lo[i] - C) return false;
-    }
-  };
-  const dirs = [];
-  for (let i = 0; i < 700; i++) {
-    const y = 1 - (2 * (i + 0.5)) / 700,
-      r = Math.sqrt(1 - y * y),
-      a = i * 2.399963;
-    dirs.push([Math.cos(a) * r + 1e-7, y + 1e-7, Math.sin(a) * r + 1e-7]);
-  }
-  const eyes = [];
-  for (const r of rooms)
-    for (let x = r.bounds[0] + 0.33; x < r.bounds[2]; x += 0.8)
-      for (let z = r.bounds[1] + 0.37; z < r.bounds[3]; z += 0.8)
-        for (const y of [1.66, 1.02, 0.3]) {
-          const p = [x, y, z];
-          if (!inside(p) && vox[voxOf(p)] === 2) eyes.push(p);
-        }
-  const leaks = new Map(),
-    skip = Math.max(1, Math.ceil(eyes.length / 260));
-  const inPlace = p => p[1] > -0.1 && p[1] < hi[1] && rooms.some(r => p[0] >= r.bounds[0] && p[2] >= r.bounds[1] && p[0] <= r.bounds[2] && p[2] <= r.bounds[3]); // prettier-ignore
-  for (let e = 0; e < eyes.length; e += skip)
-    for (const d of dirs) {
-      if (hits(eyes[e], d)) continue;
-      let t = 0;
-      while (t < 40 && inPlace(eyes[e].map((v, i) => v + d[i] * t))) t += 0.05;
-      const p = eyes[e].map((v, i) => v + d[i] * t),
-        k = p.map(v => Math.round(v / 0.8)).join();
-      leaks.has(k) ? leaks.get(k).n++ : leaks.set(k, { p, from: eyes[e], n: 1 });
-    }
-  for (const l of [...leaks.values()].sort((a, b) => b.n - a.n)) if (l.n >= 2) say("hole", l.p, `you see out here (${l.n} rays), from ${l.from.map(r2).join(",")}`, roomName(l.from)); // prettier-ignore
 
   // --- walking: flood the floor with the body's real width and height; then see what has a way back
   setDoors(true);
@@ -407,6 +353,71 @@ function measure() {
     }
   }
 
+  // --- hole (seeing out): rays from eyes all over the place; a ray that meets no box leaves the place
+  setDoors(false);
+  const slab = (o, d, s) => {
+    if (s.quat) {
+      // (into the box's own frame: turned back round its middle)
+      const q = [-s.quat[0], -s.quat[1], -s.quat[2], s.quat[3]],
+        m = mid(s);
+      o = quatPut(q, o.map((v, i) => v - m[i])).map((v, i) => v + m[i]); // prettier-ignore
+      d = quatPut(q, d).map(v => v || 1e-7);
+    }
+    let t0 = 0,
+      t1 = 1e9;
+    for (let i = 0; i < 3; i++) {
+      const a = (s.a[i] - 0.0005 - o[i]) / d[i],
+        b = (s.b[i] + 0.0005 - o[i]) / d[i];
+      t0 = Math.max(t0, Math.min(a, b));
+      t1 = Math.min(t1, Math.max(a, b));
+    }
+    return t0 <= t1;
+  };
+  const hits = (o, d) => {
+    const cell = o.map(v => Math.floor(v / C)),
+      step = d.map(v => (v < 0 ? -1 : 1)),
+      next = o.map((v, i) => ((cell[i] + (d[i] < 0 ? 0 : 1)) * C - v) / d[i]),
+      wide = d.map(v => Math.abs(C / v));
+    for (;;) {
+      for (const n of bins.get(key(...cell)) || []) if (slab(o, d, all[n])) return true;
+      const i = next[0] < next[1] ? (next[0] < next[2] ? 0 : 2) : next[1] < next[2] ? 1 : 2;
+      cell[i] += step[i];
+      next[i] += wide[i];
+      if (cell[i] * C > hi[i] + C || (cell[i] + 1) * C < lo[i] - C) return false;
+    }
+  };
+  const dirs = [];
+  for (let i = 0; i < 700; i++) {
+    const y = 1 - (2 * (i + 0.5)) / 700,
+      r = Math.sqrt(1 - y * y),
+      a = i * 2.399963;
+    dirs.push([Math.cos(a) * r + 1e-7, y + 1e-7, Math.sin(a) * r + 1e-7]);
+  }
+  const eyes = [];
+  // a place with floors over each other: eyes where you can walk (`queue`), of lying, crouching and standing height
+  if (PLACE.ground) for (let n = 0; n < queue.length; n += Math.ceil(queue.length / 260)) eyes.push([X(queue[n].i), queue[n].y + [1.66, 1.02, 0.3][n % 3], Z(queue[n].k)]);
+  else for (const r of rooms)
+    for (let x = r.bounds[0] + 0.33; x < r.bounds[2]; x += 0.8)
+      for (let z = r.bounds[1] + 0.37; z < r.bounds[3]; z += 0.8)
+        for (const y of [1.66, 1.02, 0.3]) {
+          const p = [x, y, z];
+          if (!inside(p) && vox[voxOf(p)] === 2) eyes.push(p);
+        }
+  const leaks = new Map(),
+    skip = Math.max(1, Math.ceil(eyes.length / 260));
+  const inPlace = p => p[1] > (PLACE.ground ? lo[1] : -0.1) && p[1] < hi[1] && rooms.some(r => p[0] >= r.bounds[0] && p[2] >= r.bounds[1] && p[0] <= r.bounds[2] && p[2] <= r.bounds[3] && (r.bounds.length < 6 || (p[1] >= r.bounds[4] && p[1] <= r.bounds[5]))); // prettier-ignore
+  for (let e = 0; e < eyes.length; e += skip)
+    for (const d of dirs) {
+      if (hits(eyes[e], d)) continue;
+      let t = 0;
+      while (t < 40 && inPlace(eyes[e].map((v, i) => v + d[i] * t))) t += 0.05;
+      const p = eyes[e].map((v, i) => v + d[i] * t),
+        k = p.map(v => Math.round(v / 0.8)).join();
+      leaks.has(k) ? leaks.get(k).n++ : leaks.set(k, { p, from: eyes[e], n: 1 });
+    }
+  for (const l of [...leaks.values()].sort((a, b) => b.n - a.n)) if (l.n >= 2) say("hole", l.p, `you see out here (${l.n} rays), from ${l.from.map(r2).join(",")}`, roomName(l.from)); // prettier-ignore
+
+  setDoors(true);
   // --- door: with it open, how wide and high is the way through
   for (const d of doors) {
     const was = d.locked;
@@ -443,12 +454,12 @@ function measure() {
   const lamps = rooms.flatMap(r => r.lamps);
   for (const l of lamps) {
     if (l.bare) continue; // light that is meant to have no source (a window's spill)
-    if (!glows.some(s => dist(l.at, s) <= 0.3)) say("lamp", l.at, all.some(s => dist(l.at, s) <= 0.3) ? "lamp with a fixture but nothing glowing on it" : "lamp with no fixture, in mid air", l.room.name); // prettier-ignore
+    if (![l.face, ...(l.faces || [])].some(f => f && f.glow) && !glows.some(s => dist(l.at, s) <= 0.3)) say("lamp", l.at, all.some(s => dist(l.at, s) <= 0.3) ? "lamp with a fixture but nothing glowing on it" : "lamp with no fixture, in mid air", l.room.name); // prettier-ignore
   }
   for (const s of glows) {
     const big = Math.max(...[0, 1, 2].map(i => s.b[i] - s.a[i]));
     if (s.box.lampless || big < 0.12 || (s.m && s.m.person)) continue;
-    if (!lamps.some(l => dist(l.at, s) <= 0.6)) say("glow", mid(s), `glowing ${desc(s)} with no lamp near`);
+    if (!lamps.some(l => l.face === s.box || (l.faces || []).includes(s.box) || dist(l.at, s) <= 0.6)) say("glow", mid(s), `glowing ${desc(s)} with no lamp near`);
   }
   return out;
 }

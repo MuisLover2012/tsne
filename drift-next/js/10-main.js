@@ -202,6 +202,7 @@ function menuBack() {
   if (HUD.menu === "set") menuOpen(HUD.back || "pause");
   else if (HUD.menu === "sure") menuOpen("pause");
   else if (HUD.menu === "pause") playGo();
+  else if (MENUS[HUD.menu] && MENUS[HUD.menu].back) MENUS[HUD.menu].back(); // (a screen that says itself where back is: the skills, 24)
 }
 addEventListener("keyup", e => (KEYS[e.code] = false));
 addEventListener("blur", () => Object.keys(KEYS).forEach(k => (KEYS[k] = false)));
@@ -215,7 +216,7 @@ addEventListener("mousemove", e => {
   lookBy(e.movementX * k, e.movementY * k);
 });
 cv.addEventListener("mousedown", e => {
-  if (!PLAYING) return;
+  if (!PLAYING || performance.now() - (PLAYWITH.touched || -9e9) < 900) return; // (browsers make a mouse press out of a tap: that is not one)
   PLAYWITH.now = "keys";
   if (TALK.on) return talkPick(HUD.sel);
   const shot = typeof fightMouse === "function" && fightMouse(e.button, true);
@@ -247,6 +248,7 @@ $("opts").addEventListener("click", e => {
 // ---- thumbs: the left half of the screen walks (push far to run), the right half looks ----
 addEventListener("pointerdown", e => {
   if (e.pointerType !== "touch") return;
+  PLAYWITH.touched = performance.now();
   PLAYWITH.now = "touch";
   $("thumbs").hidden = false;
   if (!PLAYING || e.target.closest("button")) return;
@@ -278,6 +280,7 @@ addEventListener("pointermove", e => {
 });
 for (const t of ["pointerup", "pointercancel"])
   addEventListener(t, e => {
+    if (e.pointerType === "touch") PLAYWITH.touched = performance.now();
     if (PLAYWITH.stick && PLAYWITH.stick.id === e.pointerId) ((PLAYWITH.stick = null), ($("stick").hidden = true));
     if (PLAYWITH.view && PLAYWITH.view.id === e.pointerId) PLAYWITH.view = null;
   });

@@ -97,7 +97,7 @@ function cardsMaking(list, v) {
 // a game: seats [{ id, stack, ... }] in the order they act, the dealer last. All that happens is told in G.events, in order:
 // { k: "pay" (the cell to be in), "deal", "check", "call", "raise", "fold", "sweep" (bets to the middle), "board", "back" (what nobody matched), "show", "win", "over" }
 function pokerGame(seats, ante = 1, rnd = Math.random) {
-  return { seats: seats.map(s => ({ hole: [], bet: 0, put: 0, folded: true, out: false, ...s })), ante, rnd, board: [], deck: [], pot: 0, bet: 0, min: 0, raises: 0, need: [], turn: -1, open: false, over: true, events: [] }; // prettier-ignore
+  return { seats: seats.map(s => ({ hole: [], bet: 0, put: 0, folded: true, out: false, ...s })), ante, rnd, board: [], deck: [], pot: 0, bet: 0, min: 0, raises: 0, need: [], turn: -1, open: false, over: true, stash: null, events: [] }; // prettier-ignore
 }
 const pokerLive = G => G.seats.filter(p => !p.folded);
 function pokerPay(p, n) {
@@ -109,13 +109,34 @@ function pokerPay(p, n) {
 }
 // a new hand: everyone who has cells pays one and is dealt two cards
 function pokerDeal(G) {
-  Object.assign(G, { board: [], deck: cardsShuffled(G.rnd), pot: 0, open: false, over: false });
+  Object.assign(G, { board: [], deck: cardsShuffled(G.rnd), pot: 0, open: false, over: false, stash: null });
   for (const p of G.seats) Object.assign(p, { hole: [], bet: 0, put: 0, out: p.stack <= 0, folded: p.stack <= 0 });
   for (const p of pokerLive(G)) G.events.push({ k: "pay", who: p.id, n: pokerPay(p, G.ante) });
   pokerSweep(G);
   for (let i = 0; i < 2; i++) for (const p of pokerLive(G)) p.hole.push(G.deck.pop());
   G.events.push({ k: "deal" });
   pokerRound(G);
+}
+// a cheat's card: the highest one left goes out of the deck before anybody sees it (G.stash)
+function pokerStash(G) {
+  let b = 0;
+  for (let i = 1; i < G.deck.length; i++) if (G.deck[i].r > G.deck[b].r) b = i;
+  G.stash = G.deck.splice(b, 1)[0];
+}
+// which of seat p's two cards that one would be better than, with the board as it is (-1: neither)
+function pokerSwaps(G, p) {
+  const worth = j => cardsValue([G.stash, p.hole[1 - j], ...G.board]),
+    j = worth(0) >= worth(1) ? 0 : 1;
+  return worth(j) > cardsValue([...p.hole, ...G.board]) ? j : -1;
+}
+// ... and it comes into his hand for the other. Gives which of the two went
+function pokerSwap(G, p) {
+  const j = pokerSwaps(G, p),
+    c = p.hole[j];
+  if (j < 0) return j;
+  p.hole[j] = G.stash;
+  G.stash = c;
+  return j;
 }
 function pokerSweep(G) {
   let n = 0;
@@ -253,7 +274,10 @@ function pokerThink(G, p, odds, rnd = Math.random) {
 // held, laid open. A small lamp in the rim burns before whoever has to act. Beside each bet, and beside the pot, stands a counter.
 // CARDS.on: the game you sit at, or null. The place says where: PLACE.cards { at: [x, top, z], you: the way from the middle to your chair, seats: [[person, way]...] }
 // (in the order they act, the dealer in second place: he gives the cards and the first word is to the one after him).
-const CARDS = { place: null, on: null, T: null, know: {}, stake: 40, line: "", seen: "" };
+// You play with chips, five to a cell of yours. CARD_HOST: what the people of the table do beside the game (content/bar-life.js fills it):
+// bank(): { id: chips }, begin(on), trick(on), ask(on, G) -> more choices, rise(on) -> true when somebody has a word first, left(on)
+const CARDS = { place: null, on: null, T: null, know: {}, per: 5, line: "", seen: "" };
+const CARD_HOST = {};
 const CARD = { w: 0.094, h: 0.132, t: 0.0022, gap: 0.101 },
   CARD_INK = [[0.62, 0.07, 0.05], [0.05, 0.05, 0.07], [0.04, 0.2, 0.42], [0.06, 0.3, 0.12]], // prettier-ignore
   CHIP = { r: 0.0165, h: 0.0072, high: 8, gap: 0.037 };
@@ -367,6 +391,13 @@ function counterSet(it, n) {
   if (n) cardNumber((x0, z0, x1, z1, c) => m.box(x0, 0.0092, z0, x1, 0.0102, z1, c, { ...lean, rim: 0, glow: 0.3, lampless: true }), n, n > 99 ? -0.017 : -0.02, n > 99 ? 0.034 : 0.04, [1, 0.6, 0.2]);
   m.dirty = true;
 }
+// the lamp in the table before somebody: a bar of glass in a dark frame, its light on the mat round it
+function cardLampBuild(m, flat, on) {
+  const bar = (l, w, y0, y1, c, o) => m.box(flat ? -w : -l, y0, flat ? -l : -w, flat ? w : l, y1, flat ? l : w, c, { solid: false, rim: 0, ...o });
+  if (on) (bar(0.105, 0.03, 0, 0.0012, [0.5, 0.2, 0.04], { glow: 0.16, lampless: true }), bar(0.088, 0.017, 0, 0.003, [0.9, 0.42, 0.1], { glow: 0.3, lampless: true }));
+  bar(0.076, 0.0125, 0, 0.007, [0.1, 0.08, 0.08]);
+  bar(0.07, 0.008, 0.007, 0.011, on ? [1, 0.72, 0.3] : [0.16, 0.09, 0.05], on ? { glow: 1, lampless: true } : {});
+}
 // lay out the table of the place you are in
 function cardsMake() {
   const D = PLACE.cards,
@@ -387,8 +418,8 @@ function cardsMake() {
       off = flat ? [-0.075 * you[0], -0.075 * you[1]] : [0.1 * right[0], 0.1 * right[1]];
     s.count = cardThing("count:" + id, [bet[0] + off[0], bet[1] + 0.022, bet[2] + off[1]]);
     counterSet(s.count, 0);
-    for (const on of [0, 1]) s["lamp" + on] = cardThing("turn:" + id, at(0.585, 0), m => m.box(flat ? -0.014 : -0.055, 0, flat ? -0.055 : -0.014, flat ? 0.014 : 0.055, 0.011, flat ? 0.055 : 0.014, on ? [1, 0.55, 0.16] : [0.12, 0.08, 0.06], on ? { glow: 0.5, solid: false, lampless: true } : SOFT)); // prettier-ignore
-    pileSet(s.stack, CARDS.stake);
+    for (const on of [0, 1]) s["lamp" + on] = cardThing("turn:" + id, id === "you" ? at(0.268, 0.03) : at(0.54, 0), m => cardLampBuild(m, flat, on));
+    pileSet(s.stack, id === "you" ? 0 : ((CARD_HOST.bank && CARD_HOST.bank()) || {})[id] ?? 40);
     pileSet(s.put, 0);
     pileSet(s.hand, 0);
     T.seats.push(s);
@@ -424,7 +455,7 @@ function cardsMake() {
     at: cardSpot(D.you, 0.86, 0, 0.12),
     near: 2.1,
     say: () => (CARDS.on || BODY.pose ? "" : "Sit in"),
-    go: cardsSit,
+    go: () => (CARD_HOST.welcome ? CARD_HOST.welcome() : cardsSit()),
   });
   cardsEl();
 }
@@ -432,7 +463,7 @@ const cardIt = c => CARDS.T.cards[c.r + "." + c.s];
 // send a card somewhere: { p, face: 1 up, -1 down, by: who holds it, j: which of the two, dur, lift }
 function cardGo(it, o) {
   frameCopy(it.from, it.F);
-  Object.assign(it, { k: 0, dur: 0.3, lift: 0.03, by: null, raise: 0, ...o });
+  Object.assign(it, { k: 0, dur: 0.3, lift: 0.03, by: null, arm: 0, raise: 0, ...o });
   if (o.p) it.p = [...o.p];
   if (!CARDS.T.moving.includes(it)) CARDS.T.moving.push(it);
   it.m.hidden = false;
@@ -444,8 +475,8 @@ function cardTarget(it) {
   const F = it.to,
     a = PLACE.cards.you;
   if (it.by && it.by.p) {
-    itemInHand(F, it.by.p, 0, "fan");
-    cardFan(F, it.j, 0.027);
+    itemInHand(F, it.by.p, it.arm || 0, "fan");
+    if (!it.arm) cardFan(F, it.j, 0.027);
     return;
   }
   vset(F.x, Math.sin(a) * it.face, 0, -Math.cos(a) * it.face);
@@ -543,7 +574,8 @@ const YOURS = { list: [], i: 0, t: 0, from: v3(), at: v3(), n: [0, 1, 0], left: 
 function yoursHold() {
   const g = YOURS.left,
     y = PLACE.cards.you;
-  cardSpot(y, 0.47, -0.27, 0.1, g.at);
+  const tall = clamp(innerWidth / innerHeight / 1.4, 0, 1); // (a phone held upright sees little to the sides)
+  cardSpot(y, 0.47 + 0.02 * (1 - tall), lerp(0.05, -0.27, tall), lerp(0.05, 0.1, tall), g.at);
   const e = cardSpot(y, 0.7, 0, 0.55);
   for (let i = 0; i < 3; i++) g.n[i] = g.at[i] - e[i];
   vunit(g.n);
@@ -595,7 +627,8 @@ function yoursTick(dt) {
   yoursNext();
 }
 // sit down at the empty chair: round its side, down, in
-function cardsSit() {
+// `cells` of your own go into chips
+function cardsSit(cells = Math.min(8, QUEST.cells)) {
   const y = PLACE.cards.you,
     face = y + Math.PI,
     top = PLACE.cards.at[1],
@@ -619,10 +652,21 @@ function cardsSit() {
   const T = CARDS.T;
   // the ones who act: you first after the dealer? no: the one after the dealer; the dealer last
   const order = [...PLACE.cards.seats.slice(2).map(q => q[0]), "you", PLACE.cards.seats[0][0], PLACE.cards.seats[1][0]];
-  const G = pokerGame(order.map(id => ({ id, stack: CARDS.stake, ...(CARD_FOLK[id] || {}) })), 1); // prettier-ignore
-  CARDS.on = { G, wait: 2.7, busy: 0, think: null, phase: "between", hand: 0, shown: 0, asked: false };
+  const bank = (CARD_HOST.bank && CARD_HOST.bank()) || {},
+    mine = cells * CARDS.per + (MINDS.keep.odd || 0),
+    G = pokerGame(order.map(id => ({ id, stack: id === "you" ? mine : (bank[id] ?? 40), ...(CARD_FOLK[id] || {}) })), 1); // prettier-ignore
+  QUEST.cells -= cells;
+  QUEST.showCells = 4;
+  MINDS.keep.odd = 0;
+  CARDS.on = { G, wait: 2.7, busy: 0, think: null, hand: 0, shown: 0, start: mine, next: null, lean: 0, low: [...c, floor + top + 0.57] };
   T.potN = 0;
-  for (const s of T.seats) (pileSet(s.stack, CARDS.stake), pileSet(s.put, 0), counterSet(s.count, 0));
+  T.board = null;
+  T.muck = 0;
+  pileSet(T.pot, 0);
+  counterSet(T.potCount, 0);
+  for (const s of T.seats) (pileSet(s.stack, G.seats.find(p => p.id === s.id).stack), pileSet(s.put, 0), counterSet(s.count, 0), (s.acting = 0));
+  if (CARD_HOST.begin) CARD_HOST.begin(CARDS.on);
+  el("hud").classList.add("cards");
   for (const s of T.seats) if (s.p) (delete SCENES.actors[s.id], cardsHome(s, 0.8), personLook(s.p, cardsEyes("you")));
   cardsLine("", "");
 }
@@ -632,14 +676,25 @@ function cardsLeave() {
     b = cardSpot(y, 0.8, 0),
     out = cardSpot(y, 1.02, -0.62),
     e = bodyCam(1).eye,
-    yaw = BODY.yaw;
+    yaw = BODY.yaw,
+    on = CARDS.on,
+    you = on.G.seats.find(p => p.id === "you"),
+    got = Math.floor(you.stack / CARDS.per);
+  // your chips are cells again; what is left over waits for you at the table
+  QUEST.cells += got;
+  if (got) ((QUEST.showCells = 4), sfx("cell", e, 0.7));
+  MINDS.keep.odd = you.stack % CARDS.per;
+  pileSet(CARDS.T.seats[0].stack, 0);
+  for (const s of CARDS.T.seats) (pileSet(s.put, 0), counterSet(s.count, 0));
+  el("hud").classList.remove("cards");
+  if (CARD_HOST.left) CARD_HOST.left(on);
   cardsClear();
   handFree(-1);
   handFree(1);
   YOURS.list = [];
   CARDS.on = null;
   for (const s of CARDS.T.seats) (cardsLamp(s, 0), s.p && (armLap(s.p, 0, 0.8), personLook(s.p, null), (s.p.leanWant = 0)));
-  bodyPose([[1.3, e[0], e[1], e[2], yaw, BODY.pitch, 0], [2.0, b[0], BODY.y + 1.35, b[2], yaw, -0.25, 0], [2.8, out[0], BODY.y + WALK.eye, out[2], yaw, -0.05, 0]], null); // prettier-ignore
+  bodyPose([[1.3, e[0], e[1], e[2], yaw, BODY.pitch, 0], [2.0, b[0], BODY.y + 1.35, b[2], yaw, -0.25, 0], [2.8, out[0], BODY.y + WALK.eye, out[2], yaw, -0.05, 0]], saveNow); // prettier-ignore
   BODY.pose.t = 1.3;
   sfx("cloth", null, 0.7);
   cardsLine("", "");
@@ -649,7 +704,12 @@ function cardsLeave() {
 const CARD_DOWN = [0, -1, 0];
 const seatOf = id => CARDS.T.seats.find(s => s.id === id);
 const cardsEyes = id => (id === "you" ? seatOf("you").eye : seatOf(id).p.head_);
-const cardsQuick = () => (CARDS.on && CARDS.on.G.seats.find(p => p.id === "you").folded ? 0.5 : 1); // once you are out of the hand it goes quicker
+// have you nothing more to say in this hand (folded, or all in)?
+const cardsOut = () => {
+  const you = CARDS.on.G.seats.find(p => p.id === "you");
+  return CARDS.on.hand > 0 && (you.folded || (!you.stack && !CARDS.on.G.over));
+};
+const cardsQuick = () => (CARDS.on && cardsOut() ? 0.36 : 0.85); // once you are out of the hand it goes quicker
 // the right hand back to its place on the table's edge
 function cardsHome(s, dur = 0.5) {
   armTouch(s.p, 1, s.home, CARD_DOWN, dur, 0.3, "palm", s.f);
@@ -687,14 +747,20 @@ function cardsCarry(s, n, to, land) {
     ["call", () => (take(), (s.carrying = true))],
     ["touch", 1, pileTop(to, 0.03), CARD_DOWN, 0.38 * q, 0.55, "hold", s.f],
     ["call", () => ((s.carrying = false), drop())],
-    ["touch", 1, s.home, CARD_DOWN, 0.34 * q, 0.3, "palm", s.f],
+    CARD_ON,
+    ["touch", 1, s.home, CARD_DOWN, 0.34, 0.3, "palm", s.f],
   ];
 }
 // play somebody's steps, and go on with the game when they are done
+// (from the step CARD_ON on the game goes on already, while the hand still goes home)
+const CARD_ON = ["wait", 0];
 function cardsBeat(s, steps, extra = 0) {
-  const on = CARDS.on;
+  const on = CARDS.on,
+    done = ["call", () => (on.busy--, s.acting--, (on.wait = Math.max(on.wait, extra)))],
+    i = steps.indexOf(CARD_ON);
   on.busy++;
-  actorRun(s.id, steps, false, () => (on.busy--, (on.wait = Math.max(on.wait, extra))));
+  s.acting = (s.acting || 0) + 1;
+  actorRun(s.id, i < 0 ? [...steps, done] : [...steps.slice(0, i), done, ...steps.slice(i + 1)]);
 }
 // a sign: what a body gives away. It is played while they think, before the cells go in
 function cardsTell(s, mood) {
@@ -713,7 +779,7 @@ function cardsTell(s, mood) {
       tap = [["touch", 1, up, CARD_DOWN, 0.09, 0.45, "palm", s.f], ["touch", 1, s.home, CARD_DOWN, 0.07, 0.3, "palm", s.f], ["sfx", "knock", 0.12, s.home]]; // prettier-ignore
     return [...tap, ...tap, ...tap, ["wait", 0.2], ...tap, ...tap, ...tap];
   }
-  return [["wait", 0.9]];
+  return [["wait", 0.6]];
 }
 
 // ---------- the game goes on ----------
@@ -740,9 +806,22 @@ function cardsTick(dt) {
   if (!on) return;
   yoursTurn();
   yoursTick(dt);
+  cardsLean(dt);
+  const G = on.G,
+    e = G.events[0];
   if (on.wait > 0) return void (on.wait -= dt);
-  if (on.busy > 0 || TALK.on || YOURS.list[YOURS.i]) return;
-  const G = on.G;
+  if (TALK.on) return;
+  // once you are out, they do not wait for each other's hands
+  if (cardsOut() && on.busy > 0 && !on.next && !YOURS.list[YOURS.i]) {
+    if (e) return e.k in CARD_WORD && !seatOf(e.who).acting ? cardsPlay(G.events.shift()) : undefined;
+    if (!G.over && !seatOf(G.seats[G.turn].id).acting) return cardsThink(G, G.seats[G.turn], seatOf(G.seats[G.turn].id), dt);
+  }
+  if (on.busy > 0 || YOURS.list[YOURS.i]) return;
+  if (on.next) {
+    const f = on.next;
+    on.next = null;
+    return f();
+  }
   if (G.events.length) return cardsPlay(G.events.shift());
   if (G.over) return cardsBetween();
   const p = G.seats[G.turn],
@@ -751,22 +830,39 @@ function cardsTick(dt) {
   if (!s.p) return cardsAsk(G, p);
   cardsThink(G, p, s, dt);
 }
+const CARD_WORD = { check: 1, call: 1, raise: 1, fold: 1 };
+// when cards are shown you lean in over the table, and back again after
+function cardsLean(dt) {
+  const on = CARDS.on,
+    keys = BODY.pose && BODY.pose.keys,
+    a = PLACE.cards.you;
+  if (!keys || keys.length < 5) return;
+  on.leaned = lerp(on.leaned || 0, on.lean, 1 - Math.exp(-3.5 * dt));
+  const k = on.leaned;
+  for (const q of keys.slice(3)) {
+    q[1] = on.low[0] - Math.cos(a) * 0.2 * k;
+    q[2] = on.low[3] + 0.05 * k;
+    q[3] = on.low[2] - Math.sin(a) * 0.2 * k;
+  }
+}
 // one of them thinks: a look at their cards, at you; the sums are done a few at a time; the sign, then the act
 function cardsThink(G, p, s, dt) {
   const on = CARDS.on;
   let H = on.think;
   if (!H || H.p !== p) {
-    H = on.think = { p, t: 0, odds: { won: 0, of: 0 }, long: (0.55 + Math.random() * 0.6) * cardsQuick(), did: false };
+    H = on.think = { p, t: 0, odds: { won: 0, of: 0 }, long: cardsOut() ? 0.05 : 0.3 + Math.random() * 0.45, did: false };
     personLook(s.p, s.fan.length ? s.fan[0].F.p : null);
     for (const q of CARDS.T.seats) if (q.p && q !== s) personLook(q.p, cardsEyes(s.id));
   }
   H.t += dt;
-  if (H.odds.of < 120) cardsOdds(H.odds, p.hole, G.board, pokerLive(G).length - 1, 4);
+  const many = cardsOut() ? 48 : 120;
+  if (H.odds.of < many) cardsOdds(H.odds, p.hole, G.board, pokerLive(G).length - 1, 5);
   if (H.t > 0.4 && !H.up) ((H.up = true), personLook(s.p, CARDS.T.pot.F.p));
-  if (H.t < H.long || H.odds.of < 120) return;
+  if (H.t < H.long || H.odds.of < many) return;
   if (!H.act) {
     H.act = pokerThink(G, p, H.odds.won / H.odds.of);
-    if (H.act.mood && Math.random() < 0.85) {
+    if (p.gives) H.act = { act: "fold" }; // (he has been told to)
+    if (H.act.mood && !cardsOut() && Math.random() < 0.85) {
       const steps = cardsTell(s, H.act.mood),
         know = (CARDS.know[s.id] || {})[H.act.mood];
       p.told = H.act.mood;
@@ -795,6 +891,8 @@ function cardsAsk(G, p) {
     opts.push([`All in: ${p.stack}`, null, act({ act: "raise", to: may.most })]);
   }
   if (may.due) opts.push(["Fold: give up your cards", null, act({ act: "fold" })]);
+  if (CARD_HOST.ask) opts.push(...CARD_HOST.ask(CARDS.on, G));
+  if (CARD_HOST.trick) CARD_HOST.trick(CARDS.on, G);
   cardsLine(null, `Your turn. ${pot} in the middle, ${may.due ? may.due + " to stay in" : "nothing to pay"}`);
   cardsChoose(opts);
 }
@@ -812,21 +910,44 @@ function cardsBetween() {
     G = on.G,
     you = G.seats.find(p => p.id === "you"),
     left = G.seats.filter(p => p.stack > 0).length,
-    up = ["Get up from the table", null, cardsLeave];
+    rise = () => (CARD_HOST.rise && CARD_HOST.rise(on)) || cardsLeave(),
+    up = ["Get up from the table", null, () => (on.next = rise)],
+    cells = you.stack >= CARDS.per ? `, worth ${Math.floor(you.stack / CARDS.per)} cells` : "";
   for (const s of CARDS.T.seats) cardsLamp(s, 0);
   if (!on.hand) return cardsNewHand();
-  if (you.stack <= 0) return (cardsLine("You have no cells left", ""), cardsChoose([up]));
-  if (left < 2) return (cardsLine(`You have every cell on the table: ${you.stack}`, ""), cardsChoose([up]));
-  cardsLine(`You have ${you.stack} cells`, "");
-  cardsChoose([["Deal me in (1 cell)", null, cardsNewHand], up]);
+  if (you.stack <= 0) return (cardsLine("You have no chips left", ""), cardsChoose([up]));
+  if (left < 2) return (cardsLine(`You have every chip on the table: ${you.stack}${cells}`, ""), cardsChoose([up]));
+  cardsLine(`You have ${you.stack} chips${cells}`, "");
+  cardsChoose([["Deal me in (1 chip)", null, cardsNewHand], up]);
 }
 function cardsNewHand() {
   const on = CARDS.on;
   on.hand++;
   cardsClear();
   cardsFirst(on.G);
+  if (CARD_HOST.deal) CARD_HOST.deal(on, on.G);
 }
 const cardsFirst = G => ((G.events.length = 0), pokerDeal(G));
+// chips from one seat to another outside the game (a debt, a gift, a price)
+function cardsGive(from, to, n) {
+  const G = CARDS.on.G,
+    a = G.seats.find(p => p.id === from),
+    b = G.seats.find(p => p.id === to),
+    A = seatOf(from),
+    B = seatOf(to),
+    T = CARDS.T;
+  n = Math.min(n, a.stack);
+  if (!n) return 0;
+  a.stack -= n;
+  b.stack += n;
+  pileSet(A.stack, a.stack);
+  pileSet(T.ride, n);
+  thingAt(T.ride, A.stackAt);
+  sfx("cell", A.stackAt, 0.6);
+  CARDS.on.busy++;
+  pileSlide(T.ride, B.stackAt, 0.8, () => (pileSet(T.ride, 0), pileSet(B.stack, b.stack), sfx("cell", B.stackAt, 0.7), CARDS.on && CARDS.on.busy--));
+  return n;
+}
 // all the cards back to the deck
 function cardsClear() {
   const T = CARDS.T;
@@ -872,7 +993,7 @@ function cardsPlay(e) {
     const steps = cardsCarry(s, e.n, s.bet, bet(e.n));
     if (steps) cardsBeat(s, [["look", s.stackAt], ...steps]);
     if (G.events[0] && G.events[0].k === "pay") cardsPlay(G.events.shift());
-    else cardsLine("", "One cell each to be dealt in");
+    else cardsLine("", "One chip each to be dealt in");
   } else if (e.k === "sweep") {
     // the dealer pulls all bets to the middle
     const D = T.dealer,
@@ -882,6 +1003,7 @@ function cardsPlay(e) {
       ["set", "leanWant", 0.4],
       ["touch", 1, cardSpot(D.a, 0.24, 0.02, 0.05), CARD_DOWN, 0.45 * q, 0.4, "palm", D.f],
       ["call", () => ((D.p.leanWant = 0), sfx("cell", T.pot.F.p, 0.5), pileSet(T.pot, (T.potN += n)), counterSet(T.potCount, T.potN))],
+      CARD_ON,
       ["touch", 1, D.home, CARD_DOWN, 0.45 * q, 0.3, "palm", D.f],
     ]);
     on.wait = 0.2;
@@ -897,11 +1019,13 @@ function cardsPlay(e) {
     for (let j = 0; j < 2; j++)
       for (const { p, s } of live)
         steps.push(
-          ["touch", 1, pileTop(T.deckAt, 0.03), CARD_DOWN, 0.13, 0.4, "hold", D.f],
+          (s === D && j && G.sleeve
+            ? ["touch", 1, out => vadd(out, D.p.arms[0].wr, CARD_DOWN, -0.05), CARD_DOWN, 0.42, 0.5, "hold"] // (out of his other sleeve)
+            : ["touch", 1, pileTop(T.deckAt, 0.03), CARD_DOWN, 0.115, 0.4, "hold", D.f]),
           ["call", () => {
               const it = cardIt(p.hole[j]),
                 at = cardSpot(s.a, s.id === "you" ? 0.36 : 0.43, -0.09 + (j - 0.5) * CARD.gap, j * 0.0005);
-              thingAt(it, T.deckAt);
+              thingAt(it, s === D && j && G.sleeve ? D.p.arms[0].wr : T.deckAt);
               vset(it.F.y, 0, -1, 0);
               vcross(it.F.x, it.F.y, it.F.z);
               it.F.p[1] += 0.03;
@@ -910,7 +1034,7 @@ function cardsPlay(e) {
               s.fan[j] = it;
               sfx("cloth", s.lay, 0.5);
             }],
-          ["touch", 1, vadd(v3(), pileTop(T.deckAt, 0.05), [Math.cos(s.a), 0, Math.sin(s.a)], 0.09), CARD_DOWN, 0.12, 0.35, "hold", D.f],
+          ["touch", 1, vadd(v3(), pileTop(T.deckAt, 0.05), [Math.cos(s.a), 0, Math.sin(s.a)], 0.05), CARD_DOWN, 0.1, 0.35, "hold", D.f],
         ); // prettier-ignore
     steps.push(["set", "leanWant", 0], ["touch", 1, D.home, CARD_DOWN, 0.4, 0.3, "palm", D.f]);
     cardsBeat(D, live.some(q => q.s === D) ? [...steps, ...cardsPick(D)] : steps); // (out of cells, he still deals)
@@ -932,7 +1056,7 @@ function cardsPlay(e) {
       yoursLater(0.6, mine);
     }
   } else if (e.k === "check") {
-    const steps = [["touch", 1, pileUp(s, 0.03), CARD_DOWN, 0.22 * q, 0.95, "fist", s.f], ["touch", 1, pileUp(s, 0.002), CARD_DOWN, 0.08, 0.95, "fist", s.f], ["sfx", "knock", 0.5, s.home], ["touch", 1, pileUp(s, 0.03), CARD_DOWN, 0.09, 0.95, "fist", s.f], ["touch", 1, pileUp(s, 0.002), CARD_DOWN, 0.08, 0.95, "fist", s.f], ["sfx", "knock", 0.5, s.home], ["touch", 1, s.home, CARD_DOWN, 0.35 * q, 0.3, "palm", s.f]]; // prettier-ignore
+    const steps = [["touch", 1, pileUp(s, 0.03), CARD_DOWN, 0.22 * q, 0.95, "fist", s.f], ["touch", 1, pileUp(s, 0.002), CARD_DOWN, 0.08, 0.95, "fist", s.f], ["sfx", "knock", 0.5, s.home], ["touch", 1, pileUp(s, 0.03), CARD_DOWN, 0.09, 0.95, "fist", s.f], ["touch", 1, pileUp(s, 0.002), CARD_DOWN, 0.08, 0.95, "fist", s.f], ["sfx", "knock", 0.5, s.home], CARD_ON, ["touch", 1, s.home, CARD_DOWN, 0.35, 0.3, "palm", s.f]]; // prettier-ignore
     cardsLine(null, `${who} ${verb("knocks", "knock")}: ${verb("puts", "put")} in nothing`);
     if (s.p) cardsBeat(s, steps);
     else {
@@ -943,7 +1067,7 @@ function cardsPlay(e) {
   } else if (e.k === "call" || e.k === "raise") {
     const steps = cardsCarry(s, e.n, s.bet, bet(e.n));
     cardsLine(null, e.all ? `${who} ${verb("goes", "go")} all in with ${s.put.n > 0 ? s.put.n + e.n : e.n}` : e.k === "call" ? `${who} ${verb("calls", "call")} with ${e.n}` : e.first ? `${who} ${verb("bets", "bet")} ${e.to}` : `${who} ${verb("raises", "raise")} to ${e.to}`); // prettier-ignore
-    if (steps) cardsBeat(s, [["look", s.stackAt], ["set", "leanWant", Math.max(s.p.leanWant, 0.16)], ...steps, ["set", "leanWant", 0]], 0.2);
+    if (steps) cardsBeat(s, [["look", s.stackAt], ["set", "leanWant", Math.max(s.p.leanWant, 0.16)], ...steps, ["set", "leanWant", 0]], 0.15);
   } else if (e.k === "fold") {
     cardsLine(null, `${who} ${verb("folds", "fold")}`);
     const away = () => {
@@ -951,7 +1075,7 @@ function cardsPlay(e) {
       s.fan = [];
       sfx("cloth", s.lay, 0.6);
     };
-    if (s.p) cardsBeat(s, [["touch", 0, [s.lay[0], s.lay[1] + 0.05, s.lay[2]], CARD_DOWN, 0.4 * q, 0.35, "palm", s.f], ["call", away], ["lap", 0, 0.6], ["set", "leanWant", -0.08]], 0.1); // prettier-ignore
+    if (s.p) cardsBeat(s, [["touch", 0, [s.lay[0], s.lay[1] + 0.05, s.lay[2]], CARD_DOWN, 0.4 * q, 0.35, "palm", s.f], ["call", away], CARD_ON, ["set", "leanWant", -0.08], ["lap", 0, 0.6]], 0.1); // prettier-ignore
     else (handTouch(-1, { at: cardSpot(s.a, 0.33, -0.12, 0.05), n: [0, 1, 0], form: "take" }, 0.35), yoursLater(0.35, () => (away(), handFree(-1), cardsHave())), (on.wait = 0.7)); // prettier-ignore
   } else if (e.k === "board") {
     const D = T.dealer,
@@ -960,7 +1084,7 @@ function cardsPlay(e) {
     e.cards.forEach((c, i) => {
       const at = cardSpot(PLACE.cards.you, 0.022, (n0 + i - 2) * CARD.gap);
       steps.push(
-        ["touch", 1, pileTop(T.deckAt, 0.03), CARD_DOWN, 0.26, 0.4, "hold", D.f],
+        ["touch", 1, pileTop(T.deckAt, 0.03), CARD_DOWN, 0.24 * q, 0.4, "hold", D.f],
         ["call", () => {
             const it = cardIt(c);
             thingAt(it, T.deckAt);
@@ -970,17 +1094,19 @@ function cardsPlay(e) {
             cardGo(it, { p: at, face: 1, dur: 0.45, lift: 0.07 });
             sfx("cloth", at, 0.6);
           }],
-        ["touch", 1, vadd(v3(), at, [Math.cos(D.a), 0, Math.sin(D.a)], 0.28), CARD_DOWN, 0.38, 0.4, "palm", D.f],
+        ["touch", 1, vadd(v3(), at, [Math.cos(D.a), 0, Math.sin(D.a)], 0.32), CARD_DOWN, 0.3 * q, 0.4, "palm", D.f],
       );
     }); // prettier-ignore
     steps.push(["set", "leanWant", 0], ["touch", 1, D.home, CARD_DOWN, 0.45, 0.3, "palm", D.f]);
     T.board = [...(T.board || []), ...e.cards];
     for (const p of T.seats) if (p.p && p !== D) (personLook(p.p, T.pot.F.p), (p.p.leanWant = 0));
-    cardsBeat(D, [...steps, ["call", cardsHave], ["wait", 0.1]]);
+    cardsBeat(D, [...steps.slice(0, -2), ["call", cardsHave], ["wait", 0.35 * q], CARD_ON, ...steps.slice(-2)]);
     cardsLine(null, ["", "", "", "Three open cards, for everybody", "The fourth open card", "The fifth and last open card"][T.board.length]);
   } else if (e.k === "show") {
+    cardsPotAside(true);
+    on.lean = 1;
     const lay = () => {
-      for (const [j, it] of s.fan.entries()) cardGo(it, { p: cardSpot(s.a, s.p ? (s === T.dealer ? 0.375 : 0.43) : 0.36, 0, 0).map((v, i) => v + (cardSpot(PLACE.cards.you, 0, (j - 0.5) * CARD.gap)[i] - PLACE.cards.at[i])), face: 1, dur: 0.35 }); // prettier-ignore
+      for (const [j, it] of s.fan.entries()) cardGo(it, { p: cardSpot(s.a, s.p ? (s === T.dealer ? 0.18 : 0.4) : 0.33, 0, 0).map((v, i) => v + (cardSpot(PLACE.cards.you, 0, (j - 0.5) * CARD.gap)[i] - PLACE.cards.at[i])), face: 1, dur: 0.35 }); // prettier-ignore
       sfx("cloth", s.lay, 0.7);
       const p = G.seats.find(x => x.id === s.id);
       if (p.told) ((CARDS.know[s.id] = { ...CARDS.know[s.id], [p.told]: true }), (p.told = null)); // (now you have seen what the sign meant)
@@ -988,7 +1114,7 @@ function cardsPlay(e) {
     const h = G.seats.find(x => x.id === s.id).hole,
       b = T.board || [];
     cardsLine(null, `${who} ${verb("shows", "show")} ${h[0].r} and ${h[1].r}: ${cardsWords(cardsValue([...h, ...b]))}`);
-    if (s.p) cardsBeat(s, [["look", s.lay], ["touch", 0, [s.lay[0], s.lay[1] + 0.05, s.lay[2]], CARD_DOWN, 0.4, 0.35, "palm", s.f], ["call", lay], ["lap", 0, 0.5]], 0.2); // prettier-ignore
+    if (s.p) cardsBeat(s, [["look", s.lay], ["touch", 0, [s.lay[0], s.lay[1] + 0.05, s.lay[2]], CARD_DOWN, 0.4 * q, 0.35, "palm", s.f], ["call", lay], ["wait", 0.35 * q], CARD_ON, ["lap", 0, 0.5]], 0.15); // prettier-ignore
     else (handTouch(-1, { at: cardSpot(s.a, 0.36, -0.08, 0.05), n: [0, 1, 0], form: "take" }, 0.35), yoursLater(0.36, () => (lay(), handFree(-1))), (on.wait = 0.8)); // prettier-ignore
   } else if (e.k === "back") {
     cardsLine(null, `${e.n} ${verb("go back to " + s.name, "come back to you")}: nobody matched ${e.n === 1 ? "it" : "them"}`);
@@ -1011,13 +1137,26 @@ function cardsPlay(e) {
     } else cardsLine(`${who} ${verb("wins", "win")} ${e.n}`, "Everybody else folded");
     for (const o of T.seats) if (o.p) (personLook(o.p, o === s ? T.pot.F.p : cardsEyes(s.id)), (o.p.leanWant = o === s ? 0.25 : -0.06), o === s && (o.p.nod = 1)); // prettier-ignore
     on.busy++;
-    yoursLater(e.v ? 2.4 : 0.5, () => (on.busy--, cardsPay(s, e.n)));
+    yoursLater(e.v ? (cardsOut() ? 1.1 : 2.1) : 0.35, () => (on.busy--, cardsPay(s, e.n)));
   } else if (e.k === "over") {
     for (const o of T.seats) if (o.p) ((o.p.leanWant = 0), cardsAll(o));
     T.board = null;
     T.muck = 0;
-    on.wait = 0.5;
+    on.lean = 0;
+    cardsPotAside(false);
+    on.wait = 0.2;
   }
+}
+// the pot goes to the side, so that the dealer's cards can lie open right behind the board; and back
+function cardsPotAside(on) {
+  const T = CARDS.T,
+    way = PLACE.cards.you + Math.PI;
+  if (!!T.aside === on) return;
+  T.aside = on;
+  const to = cardSpot(way, on ? 0.15 : 0.125, on ? 0.24 : 0.05),
+    n = cardSpot(way, on ? 0.24 : 0.13, on ? 0.24 : -0.1, 0.022);
+  pileSlide(T.pot, to, 0.35);
+  pileSlide(T.potCount, n, 0.35);
 }
 const pileUp = (s, y) => [s.home[0], s.home[1] + y, s.home[2]];
 // their left hand takes the two cards up
@@ -1045,9 +1184,10 @@ function cardsPay(s, n) {
   if (!s.p) return yoursDo([{ to: [from[0], from[1] + 0.05, from[2]], dur: 0.45, form: "take", then: start }, { to: pileTop(s.stackAt, 0.05), dur: 0.6 }, { to: s.home, dur: 0.4, form: "flat" }]); // prettier-ignore
   cardsBeat(s, [
     ["set", "leanWant", 0.75],
-    ["touch", 1, [from[0], from[1] + 0.05, from[2]], CARD_DOWN, 0.6, 0.5, "hold", s.f],
+    ["touch", 1, [from[0], from[1] + 0.05, from[2]], CARD_DOWN, 0.45, 0.5, "hold", s.f],
     ["call", start],
     ["touch", 1, pileTop(s.stackAt, 0.05), CARD_DOWN, 0.6, 0.5, "hold", s.f],
+    CARD_ON,
     ["set", "leanWant", 0],
     ["touch", 1, s.home, CARD_DOWN, 0.4, 0.3, "palm", s.f],
   ]);
@@ -1074,7 +1214,12 @@ function cardsEl() {
   if (ELS.cardline) return;
   const e = document.createElement("div");
   e.id = "cardline";
-  e.style.cssText = "left:50%;top:14px;transform:translateX(-50%);text-align:center;width:max-content;max-width:92vw";
+  e.style.cssText = "left:50%;top:14px;transform:translateX(-50%);text-align:center;width:max-content;max-width:min(92vw, 100vw - 116px)";
+  // on a phone the choices keep off your cards
+  const c = document.createElement("style");
+  c.textContent = `#hud.cards #tlow { display: none }
+    @media (max-height: 460px) { #hud.cards #low { left: auto; right: 10px; bottom: 8px; align-items: flex-end } #hud.cards #opts { flex-direction: column; max-width: 36vw } #hud.cards #opts button { text-align: left } }`;
+  document.head.appendChild(c);
   el("hud").appendChild(e);
   ELS.cardline = e;
 }

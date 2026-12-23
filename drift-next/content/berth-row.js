@@ -13,7 +13,7 @@
 //   7   empty, unlocked                                the door that sticks half open, a room burnt out
 //   8   store, unlocked, a chest                       shut; the leaking pipe stands before it (x 43.6)
 // Worn everywhere, worst round bay 6 (WORN_OUT). Lamps 1 and 3 dip, 5 and 7 fail, 6 is dead: one burnt circuit (the patched panel at x 37.9 on the north wall).
-addPlace("berth-row", () => {
+addPlaceSteps("berth-row", function* () {
   const PI = Math.PI,
     BAY = 5.6,
     WORN_OUT = [0.45, 0.3, 0.3, 0.35, 0.45, 0.65, 0.85, 0.7, 0.4], // how much of each bay's wall is spoilt
@@ -68,6 +68,7 @@ addPlace("berth-row", () => {
   };
   // ---- the hall, a room for each bay ----
   for (let k = 0; k < 9; k++) {
+    yield;
     const x0 = BAY * k,
       x1 = x0 + BAY,
       r = room("hall" + k, [x0, -0.2, x1, 3.6]),
@@ -136,6 +137,7 @@ addPlace("berth-row", () => {
     rooms[name].box(x - 0.03, 2.35, 0.03, x + 0.03, 2.49, 0.21, 15, SOFT);
   }
 
+  yield;
   // ---- the berth doors: a leaf, a plate with its number, a lamp with its wire ----
   const OPEN = { N1: 1, N4: 1, N5: 1, S0: 1, S1: 1, S3: 1, S4: 1, S6: 1, S7: 0.45 },
     FREE = ["S2", "N7", "N8"],
@@ -186,10 +188,12 @@ addPlace("berth-row", () => {
       put(u - 0.02, 1.24, 0.07, u + 0.02, 1.26, 0.074, dead ? BLACK : d.locked ? [0.9, 0.2, 0.15] : [0.3, 0.8, 0.5], dead ? SOFT : { glow: 0.05, solid: false, lampless: true }); // prettier-ignore
     }
 
+  yield;
   // ---- the shafts behind the berths, which their windows look into (nobody walks there: bounds of no size) ----
   shaft(room("shaftN", [-2, -5.3, -1.9, -5.2], [0.03, 0.035, 0.06]), "N", -2, 52, -5.2, -12, -3, 6);
   shaft(room("shaftS", [-2, 8.6, -1.9, 8.7], [0.03, 0.035, 0.06]), "S", -2, 52, 8.6, 16, -3, 6);
 
+  yield;
   // ---- the shell of a berth: floor, walls, roof, lamp, window. Gives back its walls and a way to say where: at(u, v) = u metres from the
   // west wall, v metres in from the door's wall ----
   const berth = (id, o = {}) => {
@@ -283,6 +287,7 @@ addPlace("berth-row", () => {
   const story = {}; // what the story puts its hands on (15-quest)
 
   // ---- BERTH 31, yours ----
+  yield;
   {
     const b = berth("S2", {
         paint: "ochre",
@@ -402,7 +407,9 @@ addPlace("berth-row", () => {
     });
   }
 
+  yield;
   // ---- S0: Ketch, who hoards ----
+  yield;
   {
     const b = berth("S0", { paint: "brown", window: 3, flat: [[0.5, 4]], lamp: { power: 3.8, c: LAMP } });
     b.free("bed", 3.62, 4.54, 0, "S", { cloth: "wine", made: true, flip: true });
@@ -426,7 +433,9 @@ addPlace("berth-row", () => {
     b.toEast("shelf", 3.5, 1.45, { things: "tins", seed: 12 });
     b.toFront("crateDump", 3.2, 0, { scale: 0.75 });
   }
+  yield;
   // ---- S1: emptied by the row keeper ----
+  yield;
   {
     const b = berth("S1", { paint: "blue", window: 3, worn: 0.5, flat: [[0.8, 3]], lamp: { power: 2.4, c: COLD } });
     b.free("bed", 3.62, 4.54, 0, "S", { noMattress: true, flip: true });
@@ -442,7 +451,9 @@ addPlace("berth-row", () => {
     b.face.east(6.05, 1.5, 0.0451, 6.25, 1.75, 0.047, [0.42, 0.45, 0.53], SOFT);
     paperSheet(rooms.hall1.s, 9.05, 1.75, 0.2, 0.26, 31, { c: [0.78, 0.74, 0.62], head: [0.62, 0.16, 0.14], d: 0.048 });
   }
+  yield;
   // ---- S3: the shared washroom ----
+  yield;
   {
     const r = rooms.S3,
       [x0, x1] = [17.5, 21.7],
@@ -486,7 +497,9 @@ addPlace("berth-row", () => {
     r.box(19.4, 0, 5.5, 19.8, 0.008, 5.9, 15, SOFT);
     for (let i = 0; i < 6; i++) r.box(19.44 + i * 0.06, 0.008, 5.54, 19.47 + i * 0.06, 0.01, 5.86, BLACK, SOFT);
   }
+  yield;
   // ---- S4: Vos and Sill, a berth full of dead charge packs ----
+  yield;
   {
     const b = berth("S4", { paint: "brown", window: 1.2, flat: [[1, 3.8]], lamp: { power: 4.2, c: WARM, v: 2.6 } });
     b.free("bed", 3.62, 4.54, 0, "S", { cloth: "rust", flip: true });
@@ -511,7 +524,9 @@ addPlace("berth-row", () => {
     b.toEast("crateDump", 0.5, 0, { scale: 0.7 });
     for (const [u, v, y, a] of [[0.4, 2.0, 0, 0.2], [0.45, 2.35, 0, -0.1], [0.42, 2.18, 0.14, 0]]) b.free("pack", u, v, y, "W", { yaw: a }); // prettier-ignore
   }
+  yield;
   // ---- S6: dice under a low lamp ----
+  yield;
   {
     const b = berth("S6", { paint: "green", hung: [0.85], flat: [[1.8, 3]], gone: [[37.9, 4.4]], lamp: null }),
       [x, z] = b.at(2.1, 2.5),
@@ -540,7 +555,9 @@ addPlace("berth-row", () => {
     b.toBack("bottle", 0.7, 0.34, { c: [0.4, 0.24, 0.12] });
     b.toEast("bin", 0.8, 0);
   }
+  yield;
   // ---- S7: burnt out, its door jammed ----
+  yield;
   {
     const b = berth("S7", {
         paint: "grey",
@@ -562,7 +579,9 @@ addPlace("berth-row", () => {
     for (const [u, l] of [[1.5, 1.1], [1.9, 0.7], [2.5, 1.3]]) cable(r, [b.x0 + u, 2.5, 5.6], [b.x0 + u, 2.48 - l, 5.6], 0, BLACK, 0.012), r.box(b.x0 + u - 0.03, 2.43, 5.57, b.x0 + u + 0.03, 2.47, 5.63, 15, SOFT); // prettier-ignore
     r.lamp(b.x0 + 2.4, 1.6, 5.7, { power: 2.4, reach: 5.5, fill: 0.3, c: COLD, bare: true });
   }
+  yield;
   // ---- N0: poor and tidy ----
+  yield;
   {
     const b = berth("N0", { paint: "blue", window: 1.4, hung: [1.4], flat: [[0.8, 1.8]], lamp: { power: 3, c: WARM } });
     b.free("bed", 3.62, 4.54, 0, "N", { cloth: "grey", made: true });
@@ -571,7 +590,9 @@ addPlace("berth-row", () => {
     b.toWest("hooks", 1.2, 1.72, { cloth: "wine" });
     b.free("stool", 2.4, 3.9);
   }
+  yield;
   // ---- N1: lived in, nobody home ----
+  yield;
   {
     const b = berth("N1", { paint: "ochre", window: 2.2, hung: [0.3], flat: [[1.8, 4]], lamp: { power: 4.4, c: WARM } });
     b.free("bed", 3.62, 4.54, 0, "N", { cloth: "moss", made: true });
@@ -593,7 +614,9 @@ addPlace("berth-row", () => {
     b.toEast("jugs", 1.4, 0, { scale: 0.8 });
     paperSheet(b.face.east, -2.6, 1.6, 0.4, 0.5, 9, { c: [0.35, 0.45, 0.45] });
   }
+  yield;
   // ---- N4: Ilse, who mends boots ----
+  yield;
   {
     const b = berth("N4", {
         paint: "ochre",
@@ -627,7 +650,9 @@ addPlace("berth-row", () => {
     b.toEast("tarp", 1.2, 0, { scale: 0.7 });
     b.toFront("hooks", 3.2, 1.72, { cloth: "sand" });
   }
+  yield;
   // ---- N5: Venn, who owes everybody ----
+  yield;
   {
     const b = berth("N5", {
         paint: "blue",
@@ -651,7 +676,9 @@ addPlace("berth-row", () => {
     b.free("bottle", 0.62, 4.0, 0, "N", { c: [0.4, 0.24, 0.12] });
     b.free("jugs", 2.2, 4.45, 0, "N", { scale: 0.7 });
   }
+  yield;
   // ---- N6: dark but for one small green light ----
+  yield;
   {
     const b = berth("N6", { paint: "grey" });
     ceilingLamp(b.r, b.x0 + 2.1, -2.6, b.h, { w: 0.6, d: 0.3, dead: true });
@@ -662,7 +689,9 @@ addPlace("berth-row", () => {
     const f = b.r.box(b.x0 + 2.25, 0.74, -4.7, b.x0 + 2.33, 0.86, -4.62, [0.5, 1, 0.6], { glow: 0.12, solid: false });
     b.r.lamp(b.x0 + 2.29, 1.0, -4.5, { power: 0.8, reach: 4, c: [0.5, 1, 0.65], dir: [0, -0.3, 0.95], face: f });
   }
+  yield;
   // ---- N7: empty. N8: a store with a chest ----
+  yield;
   {
     const b = berth("N7", {
       paint: "grey",
@@ -685,11 +714,13 @@ addPlace("berth-row", () => {
     c.free("packCrate", 2.9, 4.3, 0, "N", { yaw: 0.2 });
   }
 
+  yield;
   // ---- the hall's own things ----
   const hall = x => rooms["hall" + clamp(Math.floor(x / BAY), 0, 8)],
     onN = (n, x, y = 0, p) => modelAt(hall(x), n, x, y, 0.046, "N", p),
     onS = (n, x, y = 0, p) => modelAt(hall(x), n, x, y, 3.354, "S", p);
   // the west end: a sealed bulkhead that nobody opens, and what was swept up against it
+  yield;
   {
     const r = rooms.hall0,
       w = hullWall(r, "W", 0, 0, 3.4, H, [], { kind: "plate", c: [0.27, 0.27, 0.33] });
@@ -729,6 +760,7 @@ addPlace("berth-row", () => {
   // Maret's door, k2: a bin
   onN("bin", 15.1);
   // the notice board of k3, on the north wall
+  yield;
   {
     const r = rooms.hall3,
       n = r.n,
@@ -751,6 +783,7 @@ addPlace("berth-row", () => {
     r.lamp(u, v + 0.52, 0.2, { power: 1.3, reach: 2.6, dir: [0, -0.96, -0.28], c: WARM, face: f });
   }
   // the washroom: a bare tube over its door, wet plates before it, the duct that takes its damp air away, and the drip under it
+  yield;
   {
     const r = rooms.hall3;
     tubeLamp(r.s, 18.8, 2.4, 1.2, { c: [0.62, 0.86, 1], power: 2.2, reach: 3.6 });
@@ -812,6 +845,7 @@ addPlace("berth-row", () => {
   onS("mug", 37.05);
   onS("bottle", 36.92);
   onS("package", 36.65, 0);
+  yield;
   {
     const r = rooms.hall6,
       face = modelAt(r, "handLamp", 38.05, 1.3, 3.4, "S");
@@ -826,6 +860,7 @@ addPlace("berth-row", () => {
       shadow: true,
     });
   }
+  yield;
   {
     const r = rooms.hall6,
       n = r.n,
@@ -878,6 +913,7 @@ addPlace("berth-row", () => {
   }
   ticks.push(sparks([doorX(7) + 0.5, 1.4, 3.42], rooms.hall7, null, 2.6, -1));
   // the leak: a pipe on the south wall with a split joint and a rag, a bucket under it, the puddle where it ran over
+  yield;
   {
     const r = rooms.hall7,
       x = 43.7;
@@ -896,8 +932,10 @@ addPlace("berth-row", () => {
   onN("cargoBox", 48.6, 0, { scale: 0.6 });
   onN("package", 48.5, 0.864);
 
+  yield;
   // ---- the lobby: the one well lit, painted place on the row ----
   const lift = {};
+  yield;
   {
     const L = 3.15,
       r = room("lobby", [50.4, -1.2, 56.2, 4.6], [0.055, 0.055, 0.075]),

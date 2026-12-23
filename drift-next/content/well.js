@@ -9,6 +9,7 @@
 const WELL = { deck: 6.6, mid: 3.3, roof: 28, top: 60, x0: 6, x1: 56, z0: -14.3, z1: 17.7, axis: 1.7 };
 // how high the floor is at (x, z): of two floors over each other the lower one, but the galleries at the sides are up
 WELL.ground = (x, z) => {
+  if (x < WELL.x0 - 0.15) return 0; // (the passage to the bar)
   const v = Math.abs(z - WELL.axis),
     steps = (from, base) => base + Math.ceil((x - from) / 0.3 - 1e-6) * 0.165;
   if (x > 44 || v > 11.5) return WELL.deck;
@@ -23,6 +24,7 @@ addPlaceSteps("well", function* () {
     rooms = {},
     portals = [],
     uses = [],
+    doors = {},
     RUST = [0.37, 0.27, 0.21],
     BROWN = [0.4, 0.33, 0.28],
     SLATE = [0.27, 0.29, 0.36],
@@ -31,10 +33,12 @@ addPlaceSteps("well", function* () {
     LAMP = [1, 0.6, 0.28],
     DEEP = [1, 0.46, 0.16],
     WARM = [1, 0.7, 0.4],
+    COLD = [0.36, 0.5, 1],
     room = (name, bounds, amb) => (rooms[name] = new Room(name, bounds, amb)),
     hall = (name, y0, y1, amb) => room(name, [X0 - 0.2, Z0 - 0.2, X1 + 0.18, Z1 + 0.2, y0, y1], amb);
   // the car first: it stands in the shaft, whose rooms it goes through
   const car = room("car", [56.2, 0.4, 59.1, 3, D - 1, D + 2.7], [0.05, 0.05, 0.07]),
+    pawn = room("pawn", [PAWN.x0 - 0.2, PAWN.z0 - 0.2, PAWN.x1 + 0.2, PAWN.z1 + 0.35, -0.5, 2.9], [0.07, 0.055, 0.035]), // (before the plaza, whose bounds go over it)
     plaza = hall("plaza", -2, M - 0.2, [0.05, 0.044, 0.06]),
     mid = hall("mid", M - 0.2, D - 0.2, [0.046, 0.042, 0.06]),
     top = hall("top", D - 0.2, 10.4, [0.042, 0.04, 0.06]),
@@ -58,6 +62,7 @@ addPlaceSteps("well", function* () {
     box: (a, b, c, d, e, f, col, o) => r.box(a, b + y, c, d, e + y, f, col, o && o.pivot ? { ...o, pivot: [o.pivot[0], o.pivot[1] + y, o.pivot[2]] } : o),
     lamp: (x, h, z, o) => r.lamp(x, h + y, z, o),
   });
+  const W = { room, rooms, up, movers, doors, portals, plaza, top, pawn };
   const P = plaza,
     MID = up(mid, M),
     DECK = up(top, D);
@@ -94,9 +99,10 @@ addPlaceSteps("well", function* () {
   yield;
   // a beam along a floor's open edge, from (x0, z0) to (x1, z1), looking the way n
   const edge = (r, x0, z0, x1, z1, y, nx, nz) => {
+    if (nz) y -= 0.003; // (where two meet in a corner, not in one plane)
     const t = 0.1;
     r.box(x0, y - 0.42, z0, x1 + (nx ? nx * t : 0), y + 0.02, z1 + (nz ? nz * t : 0), [0.42, 0.31, 0.22], { wear: 1 });
-    r.box(x0, y - 0.34, z0, x1 + nx * (t + 0.02), y - 0.3, z1 + nz * (t + 0.02), 15, SOFT);
+    r.box(x0, y - 0.347, z0, x1 + nx * (t + 0.02), y - 0.3, z1 + nz * (t + 0.02), 15, SOFT);
     const l = nx ? z1 - z0 : x1 - x0;
     for (let q = 0.5; q < l; q += 1.4) {
       const w = 0.045,
@@ -159,7 +165,7 @@ addPlaceSteps("well", function* () {
     for (let i = 0; i < 19; i++) {
       const x = xTop - i * 0.3,
         y = y1 - (i + 1) * 0.165;
-      r.box(x - 0.3, y0 - 0.1, z0 + 0.1, x, y - 0.03, z1 - 0.1, [0.2, 0.18, 0.2], { wear: 0.9 });
+      r.box(x - 0.3, y0 - 0.1, z0 + 0.1, x - 0.004, y - 0.03, z1 - 0.1, [0.2, 0.18, 0.2], { wear: 0.9 });
       r.box(x - 0.315, y - 0.03, z0 + 0.1, x, y, z1 - 0.1, [0.34, 0.29, 0.27].map(v => v * (0.85 + 0.3 * hash(i * 3.1 + y0))), { kind: "deck", wear: 1 });
       r.box(x - 0.322, y - 0.035, z0 + 0.1, x - 0.29, y + 0.002, z1 - 0.1, i % 19 && hash(i + y1) > 0.2 ? [0.55, 0.38, 0.22] : RUST, { solid: false, wear: 1 });
     }
@@ -176,7 +182,7 @@ addPlaceSteps("well", function* () {
         mx = xTop - 3,
         my = (y0 + y1) / 2 + 1.02;
       r.box(mx - l, my - 0.03, z + s * 0.015, mx + l, my + 0.035, z + s * 0.085, [0.5, 0.36, 0.24], { wear: 1, solid: false, turn: [0, 0, a] });
-      for (const [x, y] of [[xTop + 0.04, y1], [xTop - 6.04, y0]]) r.box(x - 0.07, y, z - 0.03, x + 0.07, y + 1.14, z + s * 0.11 + 0.02 * s, RUST, { wear: 1 });
+      for (const [x, y] of [[xTop + 0.04, y1], [xTop - 6.04, y0]]) r.box(x - 0.07, y - 0.18, z - 0.033, x + 0.07, y + 1.14, z + s * 0.11 + 0.02 * s, RUST, { wear: 1 });
     }
   };
   flight(top, 44, M, D);
@@ -186,19 +192,19 @@ addPlaceSteps("well", function* () {
   // ---------- shops: a bay in a wall, its counter across the mouth, shelves of goods behind, its own light ----------
   // side, line: the wall; y: its floor; u: the bay's middle; w: how wide; c: its light; goods: the colours on its shelves
   const SHOPS = [
-    { id: "water", r: P, side: "N", line: -5.8, y: 0, u: 28.6, w: 2.6, c: [0.45, 0.8, 0.8], goods: [[0.2, 0.42, 0.46], [0.3, 0.5, 0.52], [0.5, 0.52, 0.5]], tall: true },
+    { id: "water", r: P, side: "N", line: -5.8, y: 0, u: 28.6, w: 2.6, c: [0.62, 0.86, 1], power: 10, cold: true, goods: [[0.2, 0.42, 0.46], [0.3, 0.5, 0.52], [0.5, 0.52, 0.5]], tall: true },
     { id: "repair", r: P, side: "N", line: -5.8, y: 0, u: 21.6, w: 3.4, c: LAMP, goods: [[0.4, 0.4, 0.45], RUST, [0.5, 0.34, 0.16]] },
-    { id: "pawn", r: P, side: "N", line: -5.8, y: 0, u: 11.8, w: 2.4, c: DEEP, goods: [[0.45, 0.2, 0.16], [0.5, 0.42, 0.24], SLATE], bars: true },
-    { id: "parts", r: P, side: "S", line: 9.2, y: 0, u: 23.4, w: 3.4, c: LAMP, goods: [SLATE, [0.42, 0.42, 0.46], [0.24, 0.36, 0.38]] },
-    { id: "suits", r: P, side: "S", line: 9.2, y: 0, u: 13.6, w: 3, c: WARM, goods: [[0.45, 0.28, 0.18], [0.3, 0.32, 0.25], [0.4, 0.38, 0.34]], cloth: true },
+    { id: "parts", shut: "mesh", r: P, side: "S", line: 9.2, y: 0, u: 23.4, w: 3.4, c: LAMP, goods: [SLATE, [0.42, 0.42, 0.46], [0.24, 0.36, 0.38]] },
+    { id: "suits", shut: "shutter", r: P, side: "S", line: 9.2, y: 0, u: 13.6, w: 3, c: WARM, goods: [[0.45, 0.28, 0.18], [0.3, 0.32, 0.25], [0.4, 0.38, 0.34]], cloth: true },
     { id: "galley", r: P, side: "E", line: 32, y: 0, u: 6.6, w: 3.6, c: WARM, goods: [[0.5, 0.42, 0.3], [0.42, 0.22, 0.14], [0.46, 0.46, 0.48]] },
-    { id: "loan", r: MID, side: "E", line: 44, y: M, u: -5.4, w: 2.6, c: DEEP, goods: [NIGHT, SLATE, [0.3, 0.2, 0.18]], bars: true },
-    { id: "debt", r: MID, side: "E", line: 44, y: M, u: 8.8, w: 2.6, c: LAMP, goods: [[0.4, 0.36, 0.3], NIGHT, SLATE] },
-    { id: "clinic", r: MID, side: "N", line: -9.8, y: M, u: 27.4, w: 3, c: [0.75, 0.9, 0.7], goods: [[0.55, 0.57, 0.55], [0.4, 0.5, 0.48], SLATE] },
-    { id: "store", r: DECK, side: "S", line: Z1, y: D, u: 50, w: 3.4, c: WARM, goods: [[0.45, 0.3, 0.2], [0.3, 0.4, 0.4], [0.5, 0.45, 0.32]] },
-    { id: "hiring", r: DECK, side: "N", line: Z0, y: D, u: 50, w: 3.4, c: LAMP, goods: [NIGHT, [0.36, 0.33, 0.3], SLATE], bars: true },
+    { id: "loan", shut: "shutter", r: MID, side: "E", line: 44, y: M, u: -5.4, w: 2.6, c: DEEP, goods: [NIGHT, SLATE, [0.3, 0.2, 0.18]], bars: true },
+    { id: "debt", shut: "shutter", r: MID, side: "E", line: 44, y: M, u: 8.8, w: 2.6, c: LAMP, goods: [[0.4, 0.36, 0.3], NIGHT, SLATE] },
+    { id: "clinic", shut: "burnt", r: MID, side: "N", line: -9.8, y: M, u: 27.4, w: 3, c: [0.75, 0.9, 0.7], goods: [[0.55, 0.57, 0.55], [0.4, 0.5, 0.48], SLATE] },
+    { id: "hiring", shut: "mesh", r: DECK, side: "N", line: Z0, y: D, u: 50, w: 3.4, c: LAMP, goods: [NIGHT, [0.36, 0.33, 0.3], SLATE], bars: true },
   ];
-  const shopHoles = (side, line) => SHOPS.filter(s => s.side === side && s.line === line).map(s => [s.u - s.w / 2, s.u + s.w / 2, 2.35, 0.95]);
+  // (two you walk into: content/well-shops.js; the others keep shut for a reason you can see: SHOP_SHUT)
+  const INTO = [["N", -5.8, PAWN], ["S", Z1, STORE]].map(([side, line, q]) => ({ side, line, holes: [[...q.door, 2.3], [...q.window, 2.3, 0.95]] }));
+  const shopHoles = (side, line) => SHOPS.filter(s => s.side === side && s.line === line).map(s => [s.u - s.w / 2, s.u + s.w / 2, 2.35, 0.95]).concat(...INTO.filter(q => q.side === side && q.line === line).map(q => q.holes));
   const shop = s => {
     const put = wallFace(s.r, s.side, s.line),
       a = s.u - s.w / 2,
@@ -211,7 +217,8 @@ addPlaceSteps("well", function* () {
     put(a - 0.1, 0, deep - 0.1, b + 0.1, 2.5, deep, BROWN.map(v => v * 0.8), { wear: 1 });
     for (const [p, q] of [[a - 0.1, a], [b, b + 0.1]]) put(p, 0, deep, q, 2.5, -0.2, BROWN.map(v => v * 0.8), { wear: 1 });
     // shelves, and what stands on them
-    for (const h of [0.75, 1.2, 1.65, 2.08]) {
+    if (s.shut) shopShut(put, a, b, s.shut, k);
+    else for (const h of [0.75, 1.2, 1.65, 2.08]) {
       put(a + 0.05, h, deep, b - 0.05, h + 0.03, deep + 0.36, [0.36, 0.25, 0.17], SOFT);
       for (let q = a + 0.1, i = 0; q < b - 0.16; i++) {
         const w = 0.09 + 0.2 * hash(k + i * 3.1 + h * 5),
@@ -224,24 +231,31 @@ addPlaceSteps("well", function* () {
     // the counter, its front of tin, and a few things on it
     put(a, 0.92, -0.36, b, 0.98, 0.16, [0.46, 0.33, 0.21], { wear: 1 });
     put(a - 0.02, 0.93, 0.16, b + 0.02, 0.985, 0.19, RIM, { wear: 1, solid: false });
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 4 && !s.shut; i++) {
       const q = lerp(a + 0.2, b - 0.3, (i + 0.3 * hash(k + i)) / 3.3),
         h = 0.06 + 0.14 * hash(k + i * 4.4);
-      if (Math.abs(q - s.u) > 0.35) put(q, 0.98, -0.2, q + 0.1 + 0.1 * hash(i + k), 0.98 + h, 0.02, s.goods[i % 3], SOFT);
+      if (q > s.u + 0.36 || q < s.u - 0.6) put(q, 0.98, -0.2, q + 0.1 + 0.1 * hash(i + k), 0.98 + h, 0.02, s.goods[i % 3], SOFT);
     }
     // its frame: two posts, a hood of plate leaning out, a rolled shutter under it
-    for (const q of [a - 0.09, b]) put(q, 0, 0, q + 0.09, 2.45, 0.12, RUST, { wear: 1 });
+    for (const q of [a - 0.093, b - 0.004]) put(q, 0, 0.004, q + 0.097, 2.45, 0.124, RUST, { wear: 1 });
     put(a - 0.09, 2.35, 0, b + 0.09, 2.5, 0.22, [0.36, 0.34, 0.38], { wear: 1, solid: false });
-    put(a - 0.2, 2.52, 0, b + 0.2, 2.56, 0.75, RUST, { wear: 1, solid: false });
+    put(a - 0.2, 2.527, 0.003, b + 0.2, 2.567, 0.75, RUST, { wear: 1, solid: false });
     for (const q of [a - 0.12, b + 0.08]) put(q, 2.28, 0, q + 0.04, 2.52, 0.6, SLATE, SOFT);
-    if (s.bars) for (let q = a + 0.13; q < b; q += 0.15) (Math.abs(q - s.u) > 0.34 && put(q - 0.012, 0.98, -0.04, q + 0.012, 2.35, -0.016, SLATE, { solid: false, wear: 1 }));
+    if (s.bars && !s.shut) for (let q = a + 0.13; q < b; q += 0.15) (Math.abs(q - s.u) > 0.34 && put(q - 0.012, 0.98, -0.04, q + 0.012, 2.35, -0.016, SLATE, { solid: false, wear: 1 }));
+    if (s.shut) return;
     // the light over the counter
     const face = put(s.u - 0.35, 2.26, -0.42, s.u + 0.35, 2.31, -0.3, s.c.map(v => 0.5 + v * 0.5), { glow: 0.4, solid: false }),
       out = { N: [0, 0, 1], S: [0, 0, -1], W: [1, 0, 0], E: [-1, 0, 0] }[s.side];
     put(s.u - 0.4, 2.31, -0.45, s.u + 0.4, 2.36, -0.27, 15, SOFT);
     for (const q of [-0.3, 0.28]) put(s.u + q, 2.35, -0.37, s.u + q + 0.02, 2.51, -0.35, 15, SOFT);
     const at = s.side === "N" || s.side === "S" ? [s.u, 2.22, s.line - out[2] * 0.3] : [s.line - out[0] * 0.3, 2.22, s.u];
-    s.r.lamp(...at, { dir: [out[0] * 0.7, -0.75, out[2] * 0.7], c: s.c, power: 5.5, reach: 5.6, cone: 158, fill: 0.3, face });
+    s.r.lamp(...at, { dir: [out[0] * 0.7, -0.75, out[2] * 0.7], c: s.c, power: s.power || 5.5, reach: s.power ? 8 : 5.6, cone: 158, fill: s.power ? 0.5 : 0.3, face });
+    // the water keeper's cold tubes, upright at both sides of her counter: seen from the stairs
+    if (s.cold) for (const [q, d] of [[a - 0.3, -1], [b + 0.24, 1]]) {
+      put(q - 0.02, 0.5, 0.06, q + 0.08, 2.3, 0.12, SLATE, { wear: 1, solid: false });
+      const tube = put(q + 0.005, 0.6, 0.12, q + 0.055, 2.2, 0.16, d > 0 ? [0.5, 0.6, 0.68] : [0.78, 0.92, 1], { glow: d > 0 ? 0.16 : 0.4, solid: false, lampless: d > 0 });
+      if (d < 0) s.r.lamp(q + 0.03, 1.5, s.line + 0.36, { dir: [0.2, -0.35, 0.9], c: s.c, power: 5, reach: 7, cone: 168, fill: 0.5, face: tube });
+    }
   };
 
   // ---------- walls round the three floors ----------
@@ -263,6 +277,7 @@ addPlaceSteps("well", function* () {
   wall(MID, "E", 44, 3.9, 13.2, h2);
   wall(MID, "W", X0, -9.8, 13.2, D - M - 0.1, [], { worn: 0.5 });
   yield;
+  P.box(X0 - 0.19, h1 - 0.02, -5.7, X0 - 0.01, M - 0.08, 9.1, NIGHT, SOFT); // (the slit between the two floors' walls)
   const h3 = 10.6 - D;
   wall(DECK, "N", Z0, X0, X1, h3, [], { top: 2.7, c: RUST });
   yield;
@@ -272,42 +287,84 @@ addPlaceSteps("well", function* () {
   wall(DECK, "W", X0, Z0, Z1, h3, [], { top: 2.7 });
   yield;
   for (const s of SHOPS) (shop(s), yield);
+  yield* wellStore(W, D);
+  yield;
+  yield* wellPawn(W);
+  yield;
+  // their fronts: a frame round door and window, a hood of plate, a lamp under it in the shop's own colour
+  for (const [r, side, line, q, c] of [[P, "N", -5.8, PAWN, [1, 0.78, 0.36]], [DECK, "S", Z1, STORE, [0.5, 0.88, 0.95]]]) {
+    const put = wallFace(r, side, line),
+      a = q.door[0],
+      b = q.window[1];
+    for (const [u, v] of [[a - 0.12, a], [q.door[1], q.window[0]], [b, b + 0.12]]) put(u, 0, 0.004, v, 2.42, 0.13, RUST, { wear: 1 });
+    put(a - 0.127, 2.3, 0.007, b + 0.127, 2.46, 0.2, SLATE, { wear: 1, solid: false });
+    put(a - 0.25, 2.5, 0, b + 0.25, 2.54, 0.8, RUST, { wear: 1, solid: false });
+    put(q.window[0], 0.02, 0.004, b, 0.89, 0.07, BROWN, { wear: 1, solid: false });
+    for (let u = q.window[0] + 0.2; u < b - 0.05; u += 0.24) put(u, 0.96, -0.06, u + 0.022, 2.3, -0.038, SLATE, { solid: false, wear: 1 });
+    const face = put((a + b) / 2 - 0.5, 2.42, 0.4, (a + b) / 2 + 0.5, 2.5, 0.48, c.map(v => 0.45 + v * 0.55), { glow: 0.45, solid: false }),
+      s = side === "N" ? 1 : -1;
+    r.lamp((a + b) / 2, 2.38, line + s * 0.46, { c, dir: [0, -0.9, s * 0.4], power: 6.5, reach: 6, cone: 165, fill: 0.45, face });
+  }
+  yield;
 
   // ---------- doors nobody opens yet: orange leaves in heavy frames, a number, a small light ----------
   const deadDoor = (r, side, line, u, n, lit) => {
     const put = wallFace(r, side, line),
       c = [[0.62, 0.3, 0.15], [0.5, 0.26, 0.15], [0.3, 0.34, 0.36]][n % 3];
     for (const q of [u - 0.68, u + 0.54]) put(q, 0, 0.0, q + 0.14, 2.3, 0.2, SLATE, { wear: 1 });
-    put(u - 0.68, 2.16, 0, u + 0.68, 2.34, 0.21, SLATE, { wear: 1 });
+    put(u - 0.686, 2.16, 0.004, u + 0.686, 2.346, 0.21, SLATE, { wear: 1 });
     put(u - 0.54, 0, 0, u + 0.54, 2.16, 0.075, c, { wear: 1 });
     put(u - 0.36, 0.5, 0.075, u + 0.36, 1.2, 0.082, c.map(v => v * 0.75), SOFT);
     put(u - 0.24, 1.5, 0.075, u + 0.24, 1.74, 0.086, lit ? [1, 0.62, 0.28] : BLACK, lit ? { glow: 0.12, solid: false, lampless: true } : SOFT);
-    put(u + 0.38, 0.9, 0.075, u + 0.42, 1.25, 0.13, 13, SOFT);
+    put(u + 0.38, 0.9, 0.07, u + 0.42, 1.25, 0.13, 13, SOFT);
     put(u - 0.54, 0.02, 0.075, u + 0.54, 0.16, 0.088, RUST, SOFT);
     numberPlate(put, u + 0.86, 1.62, n, { d: 0.05 });
   };
   [[9, 12], [15, 13], [25.4, 14], [34, 15], [40, 16]].forEach(([u, n], i) => (deadDoor(DECK, "N", Z0, u, n, i % 2), deadDoor(DECK, "S", Z1, u + 0.7, n + 10, (i + 1) % 2)));
-  [[9.4, 31], [15.4, 32], [21, 33], [35, 34], [41, 35]].forEach(([u, n], i) => (deadDoor(MID, "S", 13.2, u, n, i % 2), i === 2 || deadDoor(MID, "N", -9.8, u + 0.6, n + 10, i === 3)));
+  [[10.6, 31], [17, 32], [21, 33], [35, 34], [41, 35]].forEach(([u, n], i) => (deadDoor(MID, "S", 13.2, u, n, i % 2), i === 2 || deadDoor(MID, "N", -9.8, u + 0.6, n + 10, i === 3)));
   deadDoor(P, "N", -5.8, 16.4, 51, 0);
   deadDoor(P, "S", 9.2, 28.6, 52, 1);
   yield;
 
-  // ---------- the bar's door: two wide leaves at the end of the axis, a hood with three lamps, worn posts ----------
-  const bar = wallFace(P, "W", X0);
-  for (const s of [-1, 1]) {
-    bar(AX + s * 1.5, 0, 0, AX + s * 1.95, 3.0, 0.55, SLATE, { wear: 1 });
-    bar(AX + s * 1.6, 0.2, 0.55, AX + s * 1.85, 2.8, 0.6, RUST, { wear: 1, solid: false });
-    bar(AX + s * 0.012, 0.01, -0.12, AX + s * 1.5, 2.7, -0.05, [0.6, 0.27, 0.12], { wear: 1 });
-    for (const [a, b] of [[0.2, 1.0], [1.12, 1.2], [1.32, 2.0], [2.12, 2.55]]) bar(AX + s * 0.16, a, -0.05, AX + s * 1.36, b, -0.02, a > 1.3 && a < 2 ? [1, 0.55, 0.2] : [0.5, 0.22, 0.1], a > 1.3 && a < 2 ? { glow: 0.22, solid: false, lampless: true } : { solid: false, wear: 1 });
-    for (let i = 0; i < 5; i++) bar(AX + s * (0.28 + i * 0.24), 1.3, -0.02, AX + s * (0.31 + i * 0.24), 2.02, 0, SLATE, SOFT);
-    bar(AX + s * 0.07, 0.85, -0.05, AX + s * 0.12, 1.5, 0.04, 13, SOFT);
-  }
-  bar(AX - 1.5, 0, -0.3, AX + 1.5, 2.75, -0.12, BLACK, {});
-  bar(AX - 2.1, 2.72, 0, AX + 2.1, 2.92, 0.9, SLATE, { wear: 1, solid: false });
-  bar(AX - 2.1, 2.92, 0, AX + 2.1, 2.98, 0.95, RUST, { wear: 1, solid: false });
+  // ---------- the bar's door: two wide leaves at the end of the axis that slide into the wall, a hood with three lamps, worn posts ----------
+  const lane = yield* wellLane(W, [[0.2, 3.2, 2.75]]),
+    bar = wallFace(P, "W", X0),
+    leaves = [-1, 1].map(s => {
+      bar(AX + s * 1.5, 0, 0.004, AX + s * 1.95, 3.0, 0.55, SLATE, { wear: 1 });
+      bar(AX + s * 1.6, 0.2, 0.55, AX + s * 1.85, 2.72, 0.6, RUST, { wear: 1, solid: false });
+      const d = new Mover("big" + (s < 0 ? "A" : "B"), P, [X0, 0, AX]),
+        leaf = (a, v0, d0, b, v1, d1, c, o) => d.box(d0, v0, s * a, d1, v1, s * b, c, o);
+      leaf(0.004, 0.012, -0.16, 1.5, 2.74, -0.07, [0.6, 0.27, 0.12], { wear: 1 });
+      for (const f of [-0.07, -0.16]) {
+        const o = f > -0.1 ? 0.03 : -0.03;
+        for (const [a, b] of [[0.2, 1.0], [1.12, 1.2], [2.12, 2.55]]) leaf(0.16, a, f, 1.36, b, f + o, [0.5, 0.22, 0.1], { solid: false, wear: 1 });
+        leaf(0.16, 1.32, f, 1.36, 2.0, f + o, [1, 0.55, 0.2], { glow: 0.22, solid: false, lampless: true });
+        for (let i = 0; i < 5; i++) leaf(0.28 + i * 0.24, 1.3, f + o, 0.31 + i * 0.24, 2.02, f + o * 1.6, SLATE, SOFT);
+        leaf(0.06, 0.85, f, 0.1, 1.5, f + o * 2.2, 13, SOFT);
+      }
+      Object.assign(d, { shut: AX, axis: 2, wide: s * 1.4, half: 1.6, rate: 0.7, open: 0, want: 0 });
+      d.tick = dt => doorTick(d, dt);
+      movers.push(d);
+      return d;
+    });
+  portals.push({ rooms: [plaza, lane], box: [5.6, 0, 0.2, 6.05, 2.75, 3.2], door: leaves[0] });
+  P.box(5.66, -0.06, 0.2, 6.02, 0.003, 3.2, 15, { kind: "deck" });
+  bar(AX - 2.1, 2.72, 0.004, AX + 2.1, 2.92, 0.9, SLATE, { wear: 1, solid: false });
+  bar(AX - 2.1, 2.92, 0.007, AX + 2.1, 2.98, 0.95, RUST, { wear: 1, solid: false });
   const barFaces = [-1.2, 0, 1.2].map(q => bar(AX + q - 0.3, 2.66, 0.35, AX + q + 0.3, 2.72, 0.55, [1, 0.8, 0.55], { glow: 0.45, solid: false }));
   P.lamp(X0 + 0.5, 2.6, AX, { dir: [0.45, -0.9, 0], c: DEEP, power: 9, reach: 8, cone: 160, fill: 0.3, face: barFaces[0], faces: barFaces.slice(1) });
-  uses.push({ at: [X0 + 0.02, 1.2, AX + 0.1], near: 1.9, say: () => "Try the door", go: () => (sfx("locked", [X0, 1.2, AX], 1), hudTell("Shut until the next shift.")) });
+  const bigTouch = () => {
+    const out = BODY.x > X0 - 0.1 ? 1 : -1;
+    return { at: [X0 - 0.115 + out * 0.115, 1.15, AX + 0.08], n: [out, 0, 0], form: "hook", hold: 0.3 };
+  };
+  uses.push({
+    at: () => [BODY.x > X0 - 0.1 ? X0 + 0.01 : X0 - 0.24, 1.2, AX + (!leaves[0].want ? 0.08 : BODY.z > AX ? 1.46 : -1.46)], // (on the side you stand)
+    near: 2,
+    tight: () => leaves[0].open > 0.4,
+    say: () => (leaves[0].want ? "Close" : "Open"),
+    touch: () => (leaves[0].want ? null : bigTouch()),
+    go: () => leaves.forEach(d => doorSet(d, !d.want)),
+  });
 
   // ---------- piers: ribbed columns from the mid galleries to the roof ----------
   for (const x of [8.4, 15, 24.4, 32, 44])
@@ -315,11 +372,11 @@ addPlaceSteps("well", function* () {
       const w = 0.36,
         seg = (r, a, b) => {
           r.box(x - w, a, z - w, x + w, b, z + w, [0.25, 0.24, 0.29], { wear: 1 });
-          for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) r.box(x + i * w - 0.07, a, z + j * w - 0.07, x + i * w + 0.07, b, z + j * w + 0.07, SLATE, { wear: 1, solid: false });
+          for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) r.box(x + i * w - 0.07, a + 0.004, z + j * w - 0.07, x + i * w + 0.07, b, z + j * w + 0.07, SLATE, { wear: 1, solid: false });
           for (let y = a + 0.7; y < b; y += 2.2) r.box(x - w - 0.1, y, z - w - 0.1, x + w + 0.1, y + 0.16, z + w + 0.1, [0.42, 0.29, 0.2], { wear: 1, solid: false });
         };
-      seg(mid, M, D - 0.34);
-      seg(top, D, 10.4);
+      seg(mid, M - 0.42, D - 0.34);
+      seg(top, D - 0.34, 10.4);
       seg(high, 10.4, R);
       pipe(high, [x + 0.55, 10.4, z], [x + 0.55, R, z], 0.07, RUST);
       pipe(top, [x + 0.55, D, z - s * 0.1], [x + 0.55, 10.4, z - s * 0.1], 0.07, RUST);
@@ -347,10 +404,10 @@ addPlaceSteps("well", function* () {
         put(p + 0.28, y1 - 0.75, 0, q - 0.05, y1 - 0.12, 0.05, [0.24, 0.22, 0.25], { wear: 1, solid: false });
         // a ledge, a rail before it, something left on it
         if (k > 0.25) {
-          put(p, y0 - 0.12, 0, q, y0, ledge, [0.3, 0.23, 0.19], { wear: 1, solid: false });
-          put(p, y0 + 0.95, ledge - 0.05, q, y0 + 1.0, ledge, [0.42, 0.3, 0.2], { wear: 1, solid: false });
-          put(p, y0 + 0.5, ledge - 0.04, q, y0 + 0.53, ledge - 0.01, SLATE, SOFT);
-          for (const t of [0, 0.5]) put(p + t * w, y0, ledge - 0.06, p + t * w + 0.05, y0 + 0.95, ledge - 0.01, SLATE, SOFT);
+          put(p + 0.003, y0 - 0.12, 0.003, q - 0.003, y0 - 0.004, ledge, [0.3, 0.23, 0.19], { wear: 1, solid: false });
+          put(p + 0.009, y0 + 0.95, ledge - 0.05, q - 0.009, y0 + 1.0, ledge, [0.42, 0.3, 0.2], { wear: 1, solid: false });
+          put(p + 0.011, y0 + 0.5, ledge - 0.04, q - 0.011, y0 + 0.53, ledge - 0.01, SLATE, SOFT);
+          for (const t of [0, 0.5]) put(p + t * w + 0.013, y0 - 0.006, ledge - 0.063, p + t * w + 0.063, y0 + 0.956, ledge - 0.006, SLATE, SOFT);
           if (k > 0.72) for (let j = 0; j < 3; j++) put(p + 0.5 + j * 0.62, y0 + 0.2 - 0.15 * hash(j + k), ledge, p + 0.98 + j * 0.62, y0 + 0.99, ledge + 0.03, [[0.42, 0.24, 0.17], [0.4, 0.38, 0.32], [0.2, 0.28, 0.3]][Math.floor(hash(k * 9 + j) * 2.99)], { kind: "cloth", solid: false, wear: 1 });
         }
         // two windows: lit, dim, dark, or boarded up
@@ -363,7 +420,7 @@ addPlaceSteps("well", function* () {
           if (t < 0.4) {
             const g = [[1, 0.56, 0.22], [1, 0.66, 0.34], [1, 0.45, 0.15], [0.9, 0.72, 0.45]][Math.floor(t * 9.9)];
             put(u, v, 0.05, u + ww, v + 0.92, 0.096, g.map(c => c * (0.5 + 0.5 * hash(t * 77))), { glow: 0.06 + 0.12 * hash(t * 55), solid: false, lampless: true });
-            put(u + ww * 0.48, v, 0.096, u + ww * 0.54, v + 0.92, 0.11, SLATE, SOFT);
+            put(u + ww * 0.48, v + 0.003, 0.096, u + ww * 0.54, v + 0.916, 0.11, SLATE, SOFT);
             if (t < 0.2) put(u, v + 0.92 * hash(t * 13), 0.096, u + ww, v + 0.92, 0.106, [0.3, 0.2, 0.14], { kind: "cloth", solid: false }); // a blind half down
           } else if (t < 0.8) put(u, v, 0.05, u + ww, v + 0.92, 0.095, BLACK, SOFT);
           else for (let m = 0; m < 3; m++) put(u - 0.05, v + 0.06 + m * 0.3, 0.09, u + ww + 0.05, v + 0.26 + m * 0.3, 0.115, [0.36, 0.25, 0.17], { solid: false, wear: 1 });
@@ -399,9 +456,9 @@ addPlaceSteps("well", function* () {
       high.box(x + s - 0.02, y - 0.5, z0, x + s + 0.08, y - 0.24, z1, SLATE, { wear: 1, solid: false });
     }
   };
-  oldBridge(33, 14, Z0 + 0.9, Z1 - 0.9);
-  oldBridge(11, 17.4, Z0 + 0.9, 7.5);
-  oldBridge(41, 20.8, Z0 + 0.9, Z1 - 0.9);
+  oldBridge(33, 14.03, Z0 + 0.9, Z1 - 0.9);
+  oldBridge(11, 17.43, Z0 + 0.9, 7.5);
+  oldBridge(41, 20.83, Z0 + 0.9, Z1 - 0.9);
   yield;
 
   // ---------- pipes and ducts on the lower walls ----------
@@ -483,14 +540,14 @@ addPlaceSteps("well", function* () {
         b(p + 0.05 + (j % 3) * 0.15, 0.95, 0.2 + (j > 2 ? 0.24 : 0), p + 0.15 + (j % 3) * 0.15, 0.98 + 0.12 * k, 0.4 + (j > 2 ? 0.24 : 0), [[0.52, 0.28, 0.13], [0.36, 0.4, 0.24], [0.42, 0.42, 0.45], [0.24, 0.36, 0.38]][(i + (x > 15 ? 1 : 0)) % 4].map(v => v * (0.7 + 0.5 * k)), SOFT);
       }
     }
-    const face = b(-0.09, 1.98, 0.2, 0.09, 2.1, 0.38, [1, 0.8, 0.5], { glow: 0.5, solid: false });
+    const face = b(-0.09, 1.98, 0.2, 0.09, 2.1, 0.38, lampO.c ? [1, 0.42, 0.3] : [1, 0.8, 0.5], { glow: 0.5, solid: false });
     b(-0.008, 2.1, 0.28, 0.008, 2.27, 0.3, BLACK, SOFT);
-    P.lamp(x, 1.95, z + s * 0.29, { c: WARM, power: 4.5, reach: 5, cone: 165, fill: 0.35, face, ...lampO });
+    P.lamp(x, 1.95, z + s * 0.29, { c: WARM, power: 7, reach: 6.5, cone: 170, fill: 0.6, face, ...lampO }); // (strong and low, so the faces round it can be read)
   };
   stall(20.2, -2.2, 1, [[0.45, 0.24, 0.15], [0.36, 0.2, 0.14], [0.4, 0.34, 0.24]]);
   stall(13, -2.4, 1, [[0.24, 0.3, 0.3], [0.32, 0.32, 0.28]]);
   stall(20.8, 5.7, -1, [[0.4, 0.36, 0.28], [0.44, 0.25, 0.16]]);
-  stall(13.4, 5.9, -1, [[0.36, 0.17, 0.13], [0.3, 0.24, 0.2], [0.42, 0.3, 0.18]], { fail: "stutter", failing: 0.3 });
+  stall(13.4, 5.9, -1, [[0.5, 0.12, 0.09], [0.34, 0.1, 0.09], [0.44, 0.2, 0.13]], { c: [1, 0.2, 0.1], power: 14, reach: 8.5, pure: true }); // the red one
   yield;
   const N0 = -5.74,
     S0 = 9.14;
@@ -517,7 +574,7 @@ addPlaceSteps("well", function* () {
   modelAt(top, "cargoBox", 54.6, D + 1.59, -13.2, "N", { scale: 0.7 });
   modelAt(top, "crateDump", 46.6, D, -13.6, "N", { scale: 1.1 });
   modelAt(top, "crateStack", 54.6, D, 16.9, "S", { scale: 1.3 });
-  modelAt(top, "tarp", 45.8, D, 17.2, "S", { scale: 1.3 });
+  modelAt(top, "tarp", 45.8, D, 17.5, "S", { scale: 1.3 });
   modelAt(top, "bin", 55.2, D, 5.6, "E");
   modelAt(top, "scrapHeap", 29, D, -13.9, "N", { scale: 0.8 });
   modelAt(top, "crateStack", 22.8, D, 17.2, "S", { scale: 1.1 });
@@ -554,18 +611,18 @@ addPlaceSteps("well", function* () {
       if (hash(i + seed) > 0.5) for (const q of [0, w * 0.62]) r.box(x - 0.01, t - h - 0.35, z + q + 0.01, x + 0.01, t - h + 0.02, z + q + w * 0.36, c.map(v => v * 0.9), { kind: "cloth", solid: false, wear: 1 });
     }
   };
-  washing(top, 15.2, 9.6, -9.4, 12.8, 9, 3.1);
-  washing(top, 24.6, 9.2, -9.4, 12.8, 8, 7.7);
-  washing(high, 32.2, 13, -9.4, 12.8, 10, 5.5);
-  washing(high, 15.2, 15.6, -9.4, 12.8, 9, 9.3);
-  washing(high, 24.6, 18.4, -9.4, 12.8, 8, 2.3);
+  washing(top, 15.2, 9.6, -9.5, 12.9, 9, 3.1);
+  washing(top, 24.6, 9.2, -9.5, 12.9, 8, 7.7);
+  washing(high, 32.2, 13, -9.5, 12.9, 10, 5.5);
+  washing(high, 15.2, 15.6, -9.5, 12.9, 9, 9.3);
+  washing(high, 24.6, 18.4, -9.5, 12.9, 8, 2.3);
   washing(mid, 8.6, 6.0, -5.6, -9.4, 0, 1);
   for (let i = 0; i < 12; i++) {
     const y = 11 + i * 1.2,
       x = X0 + 3 + 45 * hash(i * 3.7);
     cable(high, [x, y + 1, Z0 + 0.1], [x + 5 * (hash(i * 1.9) - 0.5), y + 2 * hash(i), Z1 - 0.1], 1 + hash(i * 5.1), BLACK, 0.022);
   }
-  for (const x of [22, 36]) cable(high, [X0 + 0.2, 12 + x * 0.2, -4 + x * 0.3], [X1 - 0.2, 14 + x * 0.1, 8 - x * 0.3], 1.6, BLACK, 0.025);
+  for (const x of [22, 36]) cable(high, [X0, 12 + x * 0.2, -4 + x * 0.3], [X1, 14 + x * 0.1, 8 - x * 0.3], 1.6, BLACK, 0.025);
   yield;
 
   // ---------- steam from the pipes ----------
@@ -583,6 +640,23 @@ addPlaceSteps("well", function* () {
       put(z + 0.1, a, 0.16, z + 0.2, b, 0.24, RUST, { wear: 1, solid: false });
     }
   for (let y = 12; y < R; y += 3.4) EH(0.6, y, -0.08, 2.8, y + 0.09, 0.02, [0.42, 0.3, 0.2], { wear: 1, solid: false });
+  // the wall round the shaft is blue-black, with cold lamps up it: from everywhere in the hall this is the way out
+  const INK = [[0.055, 0.075, 0.15], [0.08, 0.1, 0.18], [0.045, 0.06, 0.12]];
+  for (const [u0, u1] of [[-3.1, 0.24], [3.16, 6.5]])
+    for (let i = 0; i < 2; i++) {
+      const a = lerp(u0, u1, i / 2) + 0.02,
+        b = lerp(u0, u1, (i + 1) / 2) - 0.02;
+      if (u0 < 0 || i) E(a, D + 2.95, 0.02, b, 10.38, 0.13, INK[i], { solid: false, wear: 1 });
+      for (let f = 0; f < 5; f++) EH(a, 10.42 + f * 3.4, 0.02, b, 13.72 + f * 3.4, 0.36, INK[(i + f) % 3], { solid: false, wear: 1, wet: 0.3 });
+    }
+  for (const [u, y] of [[-0.7, 12.2], [4.1, 15.6], [-0.7, 20.4]]) {
+    const face = EH(u - 0.05, y - 0.9, 0.4, u + 0.05, y + 0.9, 0.45, [0.62, 0.76, 1], { glow: 0.42, solid: false });
+    EH(u - 0.12, y - 1, 0.36, u + 0.12, y + 1, 0.4, SLATE, SOFT);
+    high.lamp(X1 - 0.6, y, u, { c: COLD, dir: [-0.6, -0.7, 0], power: 34, reach: 15, cone: 168, fill: 0.5, face });
+  }
+  for (const u of [-0.75, 4.15]) wallLamp(wallFace(top, "E", X1), u, D + 2.35, { size: 1.5, c: COLD, power: 7, reach: 7, fill: 0.5, glow: 0.4 });
+  E(0.58, D + 2.55, -0.05, 2.82, D + 2.68, 0.004, SLATE, SOFT);
+  E(0.58, D + 3.5, -0.03, 2.82, D + 3.6, 0.002, SLATE, SOFT);
   E(0.6, D + 2.12, -0.02, 2.8, D + 2.4, 0.155, [0.42, 0.4, 0.44], { wear: 1 });
   top.box(56, D - 0.3, 0.6, 56.3, D + 0.004, 2.8, 15, { kind: "deck" });
   tubeLamp(up(top, D).box ? wallFace(DECK, "E", X1) : E, 1.7, 2.62, 1.5, { c: LAMP, power: 4, reach: 6 });
@@ -621,8 +695,8 @@ addPlaceSteps("well", function* () {
   yield;
   // the landings: 7 is Berth Row's, shut behind you; then two decks you look into, and one bricked up with plate
   for (const [i, l] of LAND.entries()) {
-    front(0.42, l + 2.12, -0.2, 2.98, l + 2.3, 0.05, SLATE, { solid: false, wear: 1 });
-    front(0.42, l - 0.12, -0.2, 2.98, l, 0.1, [0.4, 0.3, 0.2], { solid: false, wear: 1, kind: "hazard" });
+    front(0.42, l + 2.12, -0.19, 2.98, l + 2.3, 0.05, SLATE, { solid: false, wear: 1 });
+    front(0.42, l - 0.12, -0.19, 2.98, l - 0.005, 0.1, [0.4, 0.3, 0.2], { solid: false, wear: 1, kind: "hazard" });
     digits(front, 7 - i, 3.2, l + 1.35, 0.01, 0.34, [0.9, 0.55, 0.26], -1);
     const lampSide = i && wallLamp(fronts.get(shaftAt(l + 1.8)), 0.32, l + 1.95, { size: 1.4, c: i === 2 ? [1, 0.5, 0.2] : LAMP, power: 5, reach: 5, glow: 0.4, fill: 0.3 });
     // (none at the first: seen from the car it must look like Berth Row's side of the same doors)
@@ -641,8 +715,8 @@ addPlaceSteps("well", function* () {
     const x0 = 50.5,
       look = LOOKS[i],
       SH = (a, b, c, d, e2, f, col, o) => look.box(a, b, c, d, e2, f, col, { solid: false, ...o });
-    SH(x0, l - 0.1, 0.2, 56.2, l, 3.2, [0.28, 0.25, 0.25], { kind: "deck", wear: 1 });
-    SH(x0, l + 2.3, 0.2, 56.2, l + 2.4, 3.2, NIGHT);
+    SH(x0, l - 0.1, 0.2, 56.19, l, 3.2, [0.28, 0.25, 0.25], { kind: "deck", wear: 1 });
+    SH(x0, l + 2.3, 0.2, 56.19, l + 2.4, 3.2, NIGHT);
     SH(x0, l, 0.1, 56, l + 2.3, 0.3, BROWN.map(v => v * 0.7), { wear: 1 });
     SH(x0, l, 3.1, 56, l + 2.3, 3.3, BROWN.map(v => v * 0.7), { wear: 1 });
     SH(x0 - 0.1, l, 0.2, x0, l + 2.3, 3.2, TEAL, { wear: 1 });
@@ -651,7 +725,7 @@ addPlaceSteps("well", function* () {
     SH(53.1, l + 0.7, 2.4, 53.6, l + 1.1, 2.9, SLATE, { wear: 1 });
     SH(51.603 + i * 0.3, l + 1.99, 0.28, 51.617 + i * 0.3, l + 2.004, 3.12, BLACK); // the line it hangs on
     for (let q = 0; q < 3; q++) SH(51.6 + i * 0.3, l + 1.0 + 0.2 * hash(q + i), 0.6 + q * 0.5, 51.62 + i * 0.3, l + 2.0, 1.0 + q * 0.5, [[0.42, 0.24, 0.17], [0.42, 0.38, 0.3], TEAL][q], { kind: "cloth" });
-    const face = SH(52.4, l + 2.22, 1.3, 53.2, l + 2.28, 1.7, [1, 0.8, 0.5], { glow: 0.45 });
+    const face = SH(52.4, l + 2.23, 1.3, 53.2, l + 2.3, 1.7, [1, 0.8, 0.5], { glow: 0.45 });
     look.lamp(52.8, l + 2.18, 1.5, { c: i === 1 ? WARM : DEEP, power: 7, reach: 7.5, cone: 165, fill: 0.35, face, dir: [0.3, -0.9, 0] });
     for (let z = 0.66; z < 2.8; z += 0.17) SH(56.1, l, z, 56.13, l + 2.12, z + 0.03, [0.4, 0.3, 0.22], { wear: 1 });
     for (const v of [0.05, 1.05, 2.0]) SH(56.09, l + v, 0.6, 56.14, l + v + 0.05, 2.8, [0.4, 0.3, 0.22], { wear: 1 });
@@ -687,17 +761,29 @@ addPlaceSteps("well", function* () {
   };
   const ride = () => {
     carGo(TOP);
-    Object.assign(RIDE, { on: true, v: 0, t: 0, hum: 0 });
+    Object.assign(RIDE, { on: true, up: false, v: 0, t: 0, hum: 0 });
     for (const d of lift.doors) ((d.open = d.want = 0), (d.speed = 0), doorTick(d, 0));
     L.gate(0);
+  };
+  // up again: at the top a jolt, and you stand in Berth Row's car
+  const goUp = dt => {
+    const y = Math.min(TOP, L.y + RIDE.v * dt);
+    if ((RIDE.hum -= dt) < 0 && y < TOP - 8) ((RIDE.hum = 6), sfx("lift", null, 0.55));
+    carGo(y);
+    if (y < TOP) return;
+    RIDE.on = false;
+    BODY.lift += 0.03;
+    sfx("liftStop", null, 1);
+    worldJoin("berth-row", { move: [0, -TOP, 0], then: () => worldAfter(0.7, () => spot("lift").doors.forEach(d => doorSet(d, true))) });
   };
   ticks.push(dt => {
     if (!RIDE.on) return void (L.lamp.on += (1 - L.lamp.on) * Math.min(1, dt * 2));
     RIDE.t += dt;
-    RIDE.v += clamp(speedAt(L.y) - RIDE.v, -dt * 1.1, dt * 0.9);
+    RIDE.v += clamp((RIDE.up ? Math.min(3.3, Math.sqrt(1.4 * Math.max(0, TOP - L.y)) + 0.03) : speedAt(L.y)) - RIDE.v, -dt * 1.1, dt * 0.9);
     L.lamp.on += ((L.y > R + 4 ? 0.62 : 0.3) - L.lamp.on) * Math.min(1, dt * 1.2); // (its lamp sinks, so what is outside is seen)
-    const y = Math.max(D, L.y - RIDE.v * dt);
+    if (RIDE.up) return goUp(dt);
     if ((RIDE.hum -= dt) < 0 && L.y > D + 6) ((RIDE.hum = 6), sfx("lift", null, 0.55));
+    const y = Math.max(D, L.y - RIDE.v * dt);
     // over a joint in the rails now and then: a small knock through the floor
     if (Math.floor(y / 7.6) !== Math.floor(L.y / 7.6)) ((BODY.lift -= 0.012), sfx("rattle", null, 0.25));
     carGo(y);
@@ -705,18 +791,20 @@ addPlaceSteps("well", function* () {
     RIDE.on = false;
     BODY.lift -= 0.03;
     sfx("liftStop", null, 1);
-    setTimeoutIn(0.7, () => lift.doors.forEach(d => doorSet(d, true)));
+    worldAfter(0.7, () => lift.doors.forEach(d => doorSet(d, true)));
   });
-  let later = null;
-  const setTimeoutIn = (t, f) => (later = { t, f });
-  ticks.push(dt => {
-    if (later && (later.t -= dt) <= 0) {
-      const f = later.f;
-      later = null;
-      f();
-    }
+  const liftOpen = () => lift.doors.some(d => d.want);
+  uses.push({
+    at: L.panel.at,
+    near: 1.9,
+    say: () => (RIDE.on || !liftOpen() || !liftIn() ? "" : "Up to Berth Row"),
+    touch: { ...L.panel, form: "press", hold: 0.22 },
+    go: () => {
+      sfx("button", L.panel.at);
+      worldNear("berth-row"); // (there is time for it all the way up)
+      worldAfter(0.5, () => liftLeave(lift.doors, () => (sfx("lift", null, 1), Object.assign(RIDE, { on: true, up: true, v: 0, t: 0, hum: 3 }))));
+    },
   });
-  uses.push({ at: L.panel.at, near: 1.9, say: () => (RIDE.on ? "" : "Go up"), go: () => (sfx("button", L.panel.at), hudTell("The lift stays down until the next shift.")) });
   for (const r of Object.values(rooms)) if (r.fx) movers.push(...r.fx);
 
   return {
@@ -725,11 +813,13 @@ addPlaceSteps("well", function* () {
     movers,
     portals,
     uses,
-    doors: {},
+    doors,
+    next: [{ id: "bar", box: [0, -5.8, 15, 14] }], // (the bar is made while you cross the plaza)
+    ready: () => lockUses(doors.street, doors.stair, "bar", rooms.porch),
     ground: WELL.ground,
-    story: { lift, bar: { at: [X0 + 0.1, 1.5, AX] }, people: {} },
+    story: { lift: { ...lift, panel: null, call: null }, bar: { at: [X0 + 0.1, 1.5, AX] }, people: {} },
     // where people can stand, all to be walked to from the lift
-    spots: { car: [57.8, 1.7], deck: [50, 1.7], rail: [44.7, -5], terrace: [36, -3], stairFoot: [25, 1.7], plaza: [17, 0.4], bar: [8, 1.7], midNorth: [20, -8], topSouth: [30, 15.4] },
+    spots: { car: [57.8, 1.7], deck: [50, 1.7], rail: [44.7, -5], terrace: [36, -3], stairFoot: [25, 1.7], plaza: [17, 0.4], bar: [8, 1.7], lane: [4.8, 7], stair: [2.1, 13], porch: [2.1, 10.4], pawn: [11.6, -7.4], pawnBack: [12.6, -9.6], store: [48.9, 19.4], hesk: [49.9, 21.7], midNorth: [20, -8], topSouth: [30, 15.4] },
     room: n => rooms[n],
     spawn: [57.8, 1.7, Math.PI],
     lift: L,
