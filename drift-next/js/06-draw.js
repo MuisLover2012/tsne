@@ -121,7 +121,7 @@ function drawPack(boxes, cell) {
     list.sort((p, q) => q.size - p.size);
     const ch = { vao: gl.createVertexArray(), from: n, n: list.length, glass: key[0] === "g", sizes: new Float32Array(list.map(b => b.size)), lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }; // prettier-ignore
     for (const b of list) {
-      boxWrite(b, n++, bytes, DRAW.faceOf);
+      boxWrite(b, n++, bytes, DRAW.faceOf, boxes);
       for (let i = 0; i < 3; i++) ((ch.lo[i] = Math.min(ch.lo[i], b.lo[i])), (ch.hi[i] = Math.max(ch.hi[i], b.hi[i])));
     }
     if (ch.glass) pack.glass = true;
@@ -139,6 +139,9 @@ function drawPack(boxes, cell) {
       [4, gl.UNSIGNED_BYTE, true, 24],
       [4, gl.UNSIGNED_BYTE, true, 28],
       [4, gl.SHORT, true, 32],
+      [4, gl.SHORT, true, 40],
+      [3, gl.SHORT, true, 48],
+      [3, gl.UNSIGNED_BYTE, true, 56],
     ].forEach(([k, type, norm, o], i) => {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, k, type, norm, BOX_BYTES, at + o);
@@ -176,6 +179,11 @@ function drawPlace() {
   let maps = 0;
   PLACE.rooms.forEach((r, i) => ((r.id = i), (r.seen = { on: 0, box: new Float32Array(4), peek: null })));
   all.forEach((l, i) => {
+    // (the older setting `flicker` becomes one of the three ways to fail; it must not blink by itself any more)
+    if (l.flicker && !l.fail)
+      ((l.fail = ["dip", "stutter", "start"][Math.floor(hash(l.at[0] * 1.9 + l.at[2]) * 2.99)]),
+        (l.failing = l.flicker),
+        (l.flicker = 0));
     const shade = l.shadow ?? l.reach > 2;
     Object.assign(l, {
       id: i,
@@ -185,10 +193,13 @@ function drawPlace() {
       liveStale: true,
       near: false,
       mat: lampMat(l),
+      flick: 1,
+      burn: lampBurn(l),
     });
     l.rooms = PLACE.rooms.filter(r => r === l.room || r.sees.includes(l.room));
     for (const f of [l.face, ...(l.faces || [])]) if (f) DRAW.faceOf.set(f, i);
   });
+  for (const r of PLACE.rooms) r.shades = all.filter(l => l.map >= 0 && l.rooms.includes(r)); // (the lamps that can throw a shadow in it)
   for (const r of PLACE.rooms) r.gpu = drawPack(r, 4);
   for (const l of all) l.chunks = PLACE.rooms.flatMap(r => r.gpu.chunks).filter(c => !c.glass && ballMeets(c, l.at, l.reach));
   for (const m of PLACE.movers) moverReady(m);
@@ -256,24 +267,90 @@ function lampMat(l) {
     u = [b[1] * rr[2] - b[2] * rr[1], b[2] * rr[0] - b[0] * rr[2], b[0] * rr[1] - b[1] * rr[0]];
   return matMul(matLens((Math.min(l.cone, 150) * Math.PI) / 180, 1, 0.05, l.reach), matView(l.at, rr, u, b));
 }
+// the colour a lamp burns with: warm ones are sodium lamps, deep orange, deepest in small rooms; cold ones stay as they are.
+// `pure: true` on a lamp keeps the colour it was given
+const SODIUM = { hall: [1.06, 0.82, 0.5], room: [1.1, 0.74, 0.4] };
+function lampBurn(l) {
+  const [r, g, b] = l.c,
+    warm = l.pure ? 0 : clamp((r - b) / Math.max(r, 0.01) / 0.4, 0, 1),
+    q = l.room.bounds,
+    s = (q[2] - q[0]) * (q[3] - q[1]) > 0 && Math.min(q[2] - q[0], q[3] - q[1]) < 4 ? SODIUM.hall : SODIUM.room;
+  return l.c.map((v, i) => v * lerp(1, s[i], warm));
+}
+// lamps that fail. A lamp's `fail`: "dip" (sinks slowly and comes back), "stutter" (two or three catches, now and then), "start" (tries to
+// light, dies, tries again, burns a while). `failing` 0 to 1: how often. l.flick (0 to 1) is what is left of its light, on top of `on`.
+// Never a strobe: only one lamp of the place catches at a time, and never more than two and a half times a second.
+// SET.steady (the setting "Steady lights") stops it all. lampBuzz(lamp, what), if there is one, is told when it starts: "dip", "catch", "try", "lit"
+const FLICK = { busy: 0, t: 0 };
+function lampsFail(time) {
+  const F = FLICK,
+    t = time < F.t || time > F.t + 1 ? (F.busy = 0, time) : time, // prettier-ignore
+    calm = typeof SET !== "undefined" && !!SET.steady;
+  F.t = t;
+  for (const l of DRAW.lamps) {
+    if (!l.fail) continue;
+    if (calm || l.on <= 0.004) {
+      l.flick = l.fail === "start" ? 0.8 : 1;
+      l.act = null;
+      continue;
+    }
+    if (!l.act || Math.abs(t - l.from) > 60) lampRest(l, t, 0.3);
+    const u = t - l.from;
+    if (l.act === "rest") {
+      l.flick = l.dark ? 0.03 : 0.985 + 0.015 * Math.sin(t * 7 + l.id); // (no more than a breath)
+      if (u < l.long || (l.fail !== "dip" && t < F.busy)) continue;
+      l.act = l.fail;
+      l.from = t;
+      l.turn = (l.turn || 0) + 1;
+      if (l.fail === "stutter") ((l.long = hash(l.turn + l.id) < 0.5 ? 0.95 : 1.4), (F.busy = t + l.long + 0.4));
+      else if (l.fail === "start") ((l.long = 0.9), (l.good = !!l.dark && l.turn % 4 === 0), (F.busy = t + 1.3));
+      else l.long = 2.5 + 2 * hash(l.turn + l.id);
+      if (typeof lampBuzz === "function")
+        lampBuzz(l, l.fail === "dip" ? "dip" : l.fail === "stutter" ? "catch" : l.good ? "lit" : "try");
+      continue;
+    }
+    const v = u / l.long;
+    if (v >= 1) {
+      if (l.fail === "start") l.dark = !l.good;
+      lampRest(l, t, 1);
+    } else if (l.act === "dip") l.flick = 1 - 0.62 * smooth(Math.min(1, Math.min(v, 1 - v) * 2.6));
+    else if (l.act === "stutter") {
+      // a catch every 0.45 s: gone in 0.05 s, back in 0.2
+      const c = (u % 0.45) / 0.45;
+      l.flick = c < 0.12 ? 1 - 0.75 * (c / 0.12) : c < 0.3 ? 0.25 : Math.min(1, 0.25 + ((c - 0.3) / 0.45) * 0.75);
+    } else if (l.good) l.flick = 0.03 + 0.97 * smooth(v);
+    else if (!l.dark)
+      l.flick = 1 - 0.97 * smooth(Math.min(1, v * 1.6)); // (it dies)
+    else l.flick = 0.03 + 0.45 * smooth(Math.min(1, Math.min(v * 6, (1 - v) * 1.6)));
+  }
+}
+// let a failing lamp be for a while
+function lampRest(l, t, k) {
+  const h = hash(l.id * 3.7 + (l.turn || 0) * 1.3),
+    often = 1.6 - (l.failing ?? 0.5) * 1.2;
+  l.act = "rest";
+  l.from = t;
+  l.long = (l.fail === "start" ? (l.dark ? 0.8 + h * 1.6 : 7 + h * 9) : l.fail === "dip" ? 5 + h * 11 : 4 + h * 10) * often * k;
+}
 // how the lamps are this frame
 function sendLamps() {
   const d = DRAW.lampData;
   let o = 0;
   for (const l of DRAW.lamps) {
-    const k = l.power * l.on;
+    const on = l.on * l.flick,
+      k = l.power * on;
     d[o] = l.at[0];
     d[o + 1] = l.at[1];
     d[o + 2] = l.at[2];
     d[o + 3] = l.reach;
-    d[o + 4] = l.c[0] * k;
-    d[o + 5] = l.c[1] * k;
-    d[o + 6] = l.c[2] * k;
-    d[o + 7] = l.on > 0.004 ? Math.max(l.fill, 0.001) : 0;
+    d[o + 4] = l.burn[0] * k;
+    d[o + 5] = l.burn[1] * k;
+    d[o + 6] = l.burn[2] * k;
+    d[o + 7] = on > 0.004 ? Math.max(l.fill, 0.001) : 0;
     d[o + 8] = l.map;
     d[o + 9] = l.room.id;
     d[o + 10] = l.slot;
-    d[o + 11] = l.on;
+    d[o + 11] = on;
     d[o + 12] = l.dir[0];
     d[o + 13] = l.dir[1];
     d[o + 14] = l.dir[2];
@@ -302,7 +379,7 @@ function moverReady(m) {
 function moversLook() {
   for (const m of PLACE.movers) {
     if (!m.gpu || m.dirty) moverReady(m);
-    if (m.eye) continue;
+    if (m.eye || (m.hidden && m.gone)) continue;
     const t = m.now,
       gone = !!m.hidden;
     let moved = gone !== m.gone;
@@ -336,7 +413,7 @@ function moversLook() {
 }
 // can lamp l throw the shadow of mover m
 function lampHas(l, m) {
-  if (l.map < 0 || !l.rooms.includes(m.room)) return false;
+  if (l.map < 0 || !m.room || !m.room.shades || !m.room.shades.includes(l)) return false;
   const x = l.at[0] - m.ball[0],
     y = l.at[1] - m.ball[1],
     z = l.at[2] - m.ball[2],
@@ -345,7 +422,8 @@ function lampHas(l, m) {
 }
 // the lamps that reach mover m must make their maps again: the moving ones, and the still ones too if it was or gets part of them
 function lampsStir(m, still) {
-  for (const l of DRAW.lamps) {
+  if (!m.room || !m.room.shades) return;
+  for (const l of m.room.shades) {
     if (!lampHas(l, m)) continue;
     l.liveStale = true;
     if (still) l.stale = true;
@@ -423,8 +501,14 @@ function drawShadows(eye) {
     l.near = false;
     const dx = l.at[0] - eye[0], dy = l.at[1] - eye[1], dz = l.at[2] - eye[2]; // prettier-ignore
     far[l.id] = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (l.map < 0 || l.on <= 0.004 || !(l.room.seen.on || anySeen(l.rooms))) continue;
-    for (const m of PLACE.movers) if (!m.baked && !m.eye && !m.gone && lampHas(l, m)) { l.near = true; break; } // prettier-ignore
+  }
+  for (const m of PLACE.movers) {
+    if (m.baked || m.eye || m.gone || !m.room || !m.room.shades) continue;
+    for (const l of m.room.shades) {
+      if (l.near || l.on <= 0.004) continue;
+      const x = l.at[0] - m.ball[0], y = l.at[1] - m.ball[1], z = l.at[2] - m.ball[2], r = l.reach + m.ball[3]; // prettier-ignore
+      if (x * x + y * y + z * z < r * r && (l.room.seen.on || anySeen(l.rooms))) l.near = true;
+    }
   }
   for (let i = 0; i < slots.length; i++) if (slots[i] && !slots[i].near) ((slots[i].slot = -1), (slots[i] = null));
   for (const l of lamps) {
@@ -758,6 +842,7 @@ function drawFrame(cam, time) {
     now = time % 1000;
   roomsLook(here);
   gl.disable(gl.BLEND);
+  lampsFail(time);
   drawShadows(CAM.eye);
   sendLamps();
   DRAW.count = 0;
@@ -783,7 +868,7 @@ function drawFrame(cam, time) {
   drawRooms(p, true);
   // dust
   airLamps(here);
-  const haze = (here && here.haze) ?? 0.0045;
+  const haze = (here && here.haze) ?? 0.0055;
   if (q.dust) {
     p = progDust;
     gl.useProgram(p.p);

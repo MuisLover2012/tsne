@@ -260,7 +260,7 @@ function questCuff() {
       return [c * f - q * r, u, q * f + c * r];
     },
     arm = () => HANDS.arms[-1].parts["fore:day"].frame,
-    cuff = () => handOut(arm(), [0.215, SLEEVES.day.w + 0.004, 0]); // the top of the left cuff, from the arm as it is drawn
+    cuff = () => handOut(arm(), [CUFF.at, CUFF.top, 0]); // the top of the left cuff, from the arm as it is drawn
   // your eyes go off to the lit wall beside the locker: the dark sleeves show against it
   const L = spot("locker");
   bodyGaze([L.at[0] - L.n[0] * 0.5 + L.n[2] * 0.85, 1.28, L.hang[2] - L.n[0] * 0.85 - L.n[2] * 0.5], 1.4);

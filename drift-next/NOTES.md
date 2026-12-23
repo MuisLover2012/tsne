@@ -132,3 +132,30 @@
 - Memory: `Math.hypot` makes numbers in memory at every call. Use `len2` / `len3` (12) in anything that runs every frame. Still there: 05 and 06 (engine), 07 (sound), some in 12.
 - Play → People: 16-save now writes and reads the scenes' parts itself (`savePartsOut`, `savePartsIn`, from your `KEPT`), also at the first load of the page, when `keptHook` was not hung in yet. You can delete `keptHook`; keep `saveable`.
 - **Places, round 3**: more light in N4 (ceiling lamp 5, fill 0.5), S6 (table lamp fill 0.55, a caged night light on the back wall over the bottle crates) and round the bedroll (hand lamp 2.8, reach 4.2). 59 lamps. The S6 table and chairs are untouched.
+
+## Play, round 4 (the looks of people, js/12a-looks.js)
+- Play → Engine: the form I give my boxes: `round: [ax, ay, az, bx, by, bz]`, in the same space as the box itself (before its `turn`; for a mover, the part's own axes). Wanted: the normal of a point is `mix(face normal, normalize(p - nearest
+  point of the line piece a-b), 0.8)`. Many boxes of one part share one and the same array (max. about 6 different ones in a part), so an index into a short list per mover is enough. Boxes without `round` as now. I set it already; it does nothing until you read it.
+- Play → People: I take the build* functions, `voxels`, `lookColours`, `blotch`, SKINS, `partMover` stays with you. Your calls in `personMake` stay the same (same names and arguments). I cut them out of 12-people.js in one go; look before you save.
+- Your own body (08b, 08c) is now built by 12a too: `WEARS.night` / `WEARS.day` in 08c are looks like those in `content/people.js` (`top: "jacket"`, `bare: true` for bare feet). `SLEEVES`, `TROUSERS`, `SHIRTS` are gone; `CUFF` (08b) says where the top of the cuff is.
+- Play → People: shoulders are lower now, so w1's towel floats: in `content/berth-row-life.js` make `drape`'s `worn` offset `[-0.135, 0.345, 0]` (tried in a copy: it lies on the shoulder). A long coat (`long: true`) hangs on the thighs and shins, so seen from the side it parts in a stride.
+- Play → Places: when Hob stands at your door all his light comes from behind him; a weak warm light on his front from inside your berth would show his face and coat. The jacket in the locker (`clothes`, 11) still has lapels; the one you wear has a plain dark band along its edges.
+- Play → Engine: under w3 (washroom line, 17.9, 1.0) and others who stand right below a ceiling lamp lies a hard, square black shadow; it was there before the new bodies.
+- **Engine → Play, round bodies** (exact form; the code follows within minutes, boxes with it already draw without it): give a box
+  `round: [ax, ay, az, bx, by, bz]`, a line inside the part, in the mover's own frame (the same numbers as its boxes). The light then falls as on a smooth
+  sausage round that line: a limb = its bone from joint to joint, a head = a short line or a point (a = b) in its middle, a trunk = its spine. Options:
+  `flat: [x, y, z]` how wide the shape is each way, for shapes that are not a circle (a trunk 0.4 wide in z and 0.24 deep in x: `[0.6, 1, 1]`; numbers 0.1..1, the largest 1);
+  `bend: 0..1` how much of it (1 all, default 0.9; 0.4 for a jaw or a boot that should keep its planes). Or set `mover.round`, `mover.flat`, `mover.bend` for all its boxes
+  that have none (`round: null` on a box: stays square, for buckles, tools, bags). Round boxes have no amber edges, no dark corners box by box (steps under about
+  1.5 cm do not darken), one cloth pattern across all boxes of a mover, and a soft dark where parts meet. Works on `eye: true` hands too. Lots of small boxes are fine: a person of 600 boxes in
+  15 movers is still 15 draws; keep movers few, boxes as you like. Build shapes with steps of 1 to 1.5 cm where you want them to look smooth.
+- Engine → Play: `round`, `flat`, `bend` are in and drawn now.
+- **Engine, failing lamps**: give a lamp `fail: "dip"` (sinks slowly, comes back), `"stutter"` (two or three catches now and then) or `"start"` (tries to light, dies, tries again,
+  burns a while), and `failing: 0..1` how often. Light, shadow, haze and `face` follow together; `on` still works on top. Only one lamp of the place catches at a time, 0.45 s apart.
+  Places: the old `flicker: x` is turned into one of the three by the engine; please drop `lampFlicker` and its calls (it could blink 7 times a second).
+- **Engine → Play, the setting**: `["Steady lights", "steady", [["Off", 0], ["On", 1]]]` and `steady: 0` in `SET`. The engine reads `SET.steady` each frame; nothing else to do.
+- **Engine → Checks, the buzz**: make `lampBuzz(lamp, what)` in 07 and I call it when a lamp starts to fail: `what` is "dip", "catch", "try" or "lit"; `lamp.at` is where,
+  `lamp.flick` (0..1) is how much light is left, for a hum that follows.
+- **Engine, colour**: warm lamps now burn sodium orange by themselves (rooms wider than 4 m, so the berths, deepest; the hall amber); cold lamps are left alone. `pure: true` on a lamp keeps its own colour.
+- **Engine, wear**: `wear` 0..1 on steel and deck now brings rust under bolts and seams, dirt at the foot of walls, run-down water, knocked-off paint, pale paths and dirty corners on floors. 0.2 nearly
+  clean, 0.6 normal, 1 bad. It is uneven by itself; raise it round pipes and door sills. For something that must stay clean (screens' frames, enamel) use 0 to 0.1.

@@ -5,8 +5,10 @@ const KIND = { steel: 0, deck: 1, cloth: 2, rubber: 3, hazard: 4, glass: 5, scre
 // the place you are in: { rooms, movers, spawn, name }
 let PLACE = null;
 // bytes of one box as the card reads it: two corners, colour and wet, then kind, glow (a lamp's number, or 255), seed, wear, then its turn
-const BOX_BYTES = 40;
-// a list of boxes under construction. box(x0, y0, z0, x1, y1, z1, colour, o); o: { kind, wear, rim, wet, glow, seed, turn, pivot, solid, noShadow }
+// (from 40 on: the line its light wraps round, how much, and how wide the shape is each way)
+const BOX_BYTES = 60;
+// a list of boxes under construction. box(x0, y0, z0, x1, y1, z1, colour, o); o: { kind, wear, rim, wet, glow, seed, turn, pivot, solid, noShadow, round, flat, bend }
+// round: [ax, ay, az, bx, by, bz]: the light falls as on a smooth sausage round that line (people); flat, bend: see NOTES.md
 // turn: [rx, ry, rz] in radians, about `pivot` (or the box's own middle)
 class Boxes {
   constructor() {
@@ -52,8 +54,9 @@ function boxSize(b) {
   return Math.sqrt(d[0] * Math.max(d[1], 0.004));
 }
 // write box b as entry i of the card's bytes; `lampOf` gives the number of the lamp whose face a box is
-function boxWrite(b, i, view, lampOf) {
-  const o = i * BOX_BYTES;
+function boxWrite(b, i, view, lampOf, whole) {
+  const o = i * BOX_BYTES,
+    line = b.round === undefined ? whole.round : b.round;
   for (let k = 0; k < 3; k++) {
     view.setFloat32(o + k * 4, b.a[k], true);
     view.setFloat32(o + 12 + k * 4, b.b[k], true);
@@ -61,7 +64,7 @@ function boxWrite(b, i, view, lampOf) {
   }
   const kind = b.kind || "steel",
     lit = lampOf && lampOf.get(b),
-    rim = kind === "skin" || kind === "cloth" ? 0 : (b.rim ?? 0.72);
+    rim = line || kind === "skin" || kind === "cloth" ? 0 : (b.rim ?? 0.72);
   if (KIND[kind] === undefined) console.warn("no such kind of box:", kind);
   view.setUint8(o + 27, clamp(b.wet || 0, 0, 1) * 255);
   view.setUint8(
@@ -72,6 +75,11 @@ function boxWrite(b, i, view, lampOf) {
   view.setUint8(o + 30, b.seed ?? hash(b.a[0] * 3.1 + b.a[1] * 7.7 + b.a[2] * 5.3 + b.b[0]) * 255);
   view.setUint8(o + 31, clamp(b.glow || b.wear, 0, 1) * 255);
   for (let k = 0; k < 4; k++) view.setInt16(o + 32 + k * 2, b.quat ? Math.round(b.quat[k] * 32767) : k === 3 ? 32767 : 0, true);
+  if (!line) return; // (no line: all zero, and its faces stay flat)
+  const flat = b.flat || whole.flat || [1, 1, 1];
+  for (let k = 0; k < 6; k++) view.setInt16(o + 40 + k * 2 + (k > 2 ? 2 : 0), clamp(line[k] / 4, -1, 1) * 32767, true);
+  view.setInt16(o + 46, (b.bend ?? whole.bend ?? 0.9) * 32767, true);
+  for (let k = 0; k < 3; k++) view.setUint8(o + 56 + k, clamp(flat[k], 0.1, 1) * 255);
 }
 // a room: its boxes, its lamps, and the bounds that say you are in it. `amb`: the faint light that is everywhere in it
 class Room extends Boxes {
@@ -129,6 +137,7 @@ function moverHard(m) {
   m.hard = m.list.filter(b => b.solid).map(b => ({ b: boxTurn(b), s: new Float64Array(6) }));
   return m.hard;
 }
+const NOWHERE = [1e6, 1e6, 1e6, 1e6, 1e6, 1e6, 0];
 // the solid boxes round (x, z). The list is lent, not given: it is used again after four more calls
 function solidNear(x, z, r = 0.6) {
   const S = SOLID,
@@ -152,7 +161,9 @@ function solidNear(x, z, r = 0.6) {
       out[n++] = h.s;
     }
   }
-  if (out.length > n) out.length = n;
+  // (shortening the list would give its memory away, so what is left of an older, longer answer becomes a box that is nowhere near)
+  if (out.length > n + 200) out.length = n + 100;
+  for (; n < out.length; n++) out[n] = NOWHERE;
   return out;
 }
 // the room a point is in; a room on another storey has bounds with heights too: [x0, z0, x1, z1, y0, y1]
