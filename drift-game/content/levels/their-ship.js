@@ -212,7 +212,7 @@
   // ---- what stands in it: the sick bay, the lobby, the lamp in the south transept, and what the people live with out in the hall ----
   const things = [
     ["bunk", 54.2, 2.5, 0], ["bunk", 56.2, 2.5, 0], ["medpod", 53.6, 5.2, 0], ["trolley", 57.6, 2.5, 0], ["caseSeat", 59.5, 2.9, Math.PI - 0.35], ["lockers", 61.3, 2.4, S],
-    ["stool", 60.6, 5.4, 0], ["waterTank", 61.4, 6.3, Wd], ["wallShelf", 60.5, 2.1, S, 0.5],
+    ["stool", 60.6, 5.4, 0], ["waterTank", 61.4, 6.3, Wd], ["wallShelf", 60.5, 2.05, S, 0.5],
     ["tanks", 47.2, 3.4, S], ["pipeRiser", 49, 3.14, S], ["barrel", 44.5, 5.5, 0], ["workbench", 47.8, 5.6, N],
     ["lastLamp", 34.5, 35.6, 0], ["caseSeat", 36.62, 37.2, Math.PI / 2 - 0.2], ["caseSeat", 32.95, 36.35, 0], ["caseSeat", 34.3, 33.6, S], ["bedroll", 30.2, 38.2, 0], ["bedroll", 29.6, 36.4, S],
     ["bedroll", 38.9, 38.4, 0.2], ["bedroll", 39.6, 36.8, S], ["bedroll", 31.8, 39.2, 0.1], ["potStove", 38.6, 34.4, 0], ["jugs", 39.4, 34.6, 0], ["crateStack", 40.6, 39, 0], ["crate", 28.8, 34.4, 0.3],

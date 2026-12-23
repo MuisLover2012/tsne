@@ -51,6 +51,15 @@ Object.assign(YARD_KIT, {
     }
     return B;
   },
+  // four wires over a ring lamp's rods (04e ringLamp, its middle at 0 0, the rods `r` out), from the height `from` up to `to`; those on
+  // the far side in y only up to `low`, where something crosses over them
+  lampwires({ r, from, to, low = to }) {
+    return [0.8, 2.4, 3.9, 5.5].map(a => {
+      const x = r * Math.cos(a),
+        y = r * Math.sin(a);
+      return [x - 0.02, x + 0.02, y - 0.02, y + 0.02, from, y > 0 ? low : to, 15];
+    });
+  },
   // the roof's frames: a deep lattice beam across the hall (x 0 to `len`) with a knee at each end
   roofframe({ len, h = 1.3 }) {
     const B = [

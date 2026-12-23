@@ -50,6 +50,20 @@
       ["noticeBoard", 1.96, 4.4, Wd, 0.9],
     ],
   });
+  // from the docks through berth four's hatch: a short lock of its own, unlit but for one lamp at its near end, open on the dark hall
+  addView("berth-lock", {
+    room: [0, 0, 1, 3],
+    door: 0.5,
+    walls: "well",
+    ceil: 1,
+    amb: 0.7,
+    lamps: [{ x: 1.8, y: 3.4, r: 2.4, i: 1.5 }],
+    props: [
+      ["hoodLamp", 1.94, 3.4, Wd, 0.6],
+      ["handrail", 0.05, 2.4, E, 0],
+      ["trashPile", 0.3, 1.2, 0.5, 0],
+    ],
+  });
   // from a shop out over the Well: the gallery's deck, its open rail, the void, and the fronts across the hall with homes over them
   const over = y => {
     const looks = ["hiWarm", "hiDark", "hiPale", "hiHalf", "hiWarm", "hiShut"],

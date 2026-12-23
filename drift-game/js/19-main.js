@@ -146,10 +146,12 @@ function frame(t) {
   if (!PAUSEO && !MENUO) md.upd(dt * (MODE === "walk" || MODE === "ship" ? timeScale(dt) : 1));
   md.draw(dt);
   present();
+  emit("shown");
   mdx = mdy = 0;
   // models still to mesh: one in the spare time of a quick frame only (a person takes a few ms), so a busy frame never
   // carries one on top; anything needed before then is meshed when it is first drawn
   if (LAZY.length && performance.now() - t0 < WARM_SPARE) warmModels(2);
+  aheadTick(performance.now() - t0); // the places next door, made ready a little at a time (18xa)
   requestAnimationFrame(frame);
 }
 // what each mode does in a frame: on foot (the deck), or out on a spacewalk (17-eva)

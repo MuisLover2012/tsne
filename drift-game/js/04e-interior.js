@@ -965,9 +965,10 @@ WTEX.N = wall(
 
 // Things that hang on a wall, lie on the floor or stand on something are not obstacles (the engine's prop footprint ignores height):
 // soft props, and anything lifted 0.2 or more off the floor, do not block the player or offer a vault.
-on("built", () => {
+function softProps() {
   for (const p of PROPS) if (p.mm && (p.mm.soft || p.mm.step || (p.z || 0) >= 0.2)) p.hx = p.hy = -1;
-});
+}
+on("built", softProps);
 // Furniture never offers a vault (js/13a-move.js vaultSpot): you can't hop a bar, a shop counter or a bed into a corner you can't
 // leave. Small seats and bins are `step`: you push past them (a chair, a stool), so a room is never shut by its furniture.
 for (const m of ["chairS", "chairB", "barStool", "stoolHigh", "binS"]) PROP_M[m].step = true;

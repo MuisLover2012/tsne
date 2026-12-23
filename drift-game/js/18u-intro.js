@@ -262,51 +262,7 @@ on("built", () => {
       f: introDress,
     });
   }
-  for (const e of LEVEL.exits || [])
-    CUR.things.push({ x: e.x, y: e.y, n: e.n, a: () => e.verb || "go in", f: () => introExit(e) });
 });
-// ---- exits: a door to another level. E on it, or walking in, fades out, loads `to`, and puts you at its `arrive` (else `spawn`) ----
-const EXIT = { t: -1, to: null, cool: 0 };
-// start going through an exit of this level
-function introExit(e) {
-  if (EXIT.t >= 0 || !LEVELS[e.to]) return void (LEVELS[e.to] || toast("The door is stuck.", 1.6));
-  const d = { to: e.to, stop: "" }; // (a system may keep you here: 18zc)
-  emit("leaving", d);
-  if (d.stop) return void toast(d.stop, 1.8);
-  EXIT.t = 0;
-  EXIT.to = e.to;
-  EXIT.came = LEVEL.id;
-  setPrompt(null);
-  sfx("hatch", 0.8, { pos: [e.x, e.y] });
-}
-// each frame of an exit: the door opens, the picture fades, the level changes, the picture comes back
-function exitTick(dt) {
-  if (EXIT.cool > 0) EXIT.cool -= dt;
-  if (EXIT.t < 0) {
-    for (const e of LEVEL.exits || []) {
-      const d = e.in && DOORS[Math.floor(e.y) * MW + Math.floor(e.x)];
-      if (d && EXIT.cool <= 0 && Math.hypot(P.x - e.in[0], P.y - e.in[1]) < 0.55) introExit(e); // walked in through the door
-    }
-    return;
-  }
-  EXIT.t += dt;
-  P.vx = P.vy = P.spd = 0;
-  if (EXIT.t < 0.5) introFade(clamp(EXIT.t / 0.5, 0, 1));
-  else if (EXIT.to) {
-    introGo(EXIT.to);
-    const A = LEVEL.arrive || LEVEL.spawn;
-    P.x = A[0];
-    P.y = A[1];
-    P.a = A[2];
-    EXIT.to = null;
-    EXIT.cool = 2;
-    emit("exit", { to: LEVEL.id, from: EXIT.came });
-  } else {
-    introFade(clamp(1 - (EXIT.t - 0.5) / 0.5, 0, 1));
-    if (EXIT.t > 1.05) EXIT.t = -1;
-  }
-}
-on("tick", d => exitTick(d.dt));
 // ---- Hob at your door: the life scene INTRO_DATA.hob.scene (content/life/berth-row.js) is his body from the moment the door opens. It
 // waits at its gate `talk` while he talks (a part for each line), then he holds the cells out at the gate `take-cells`, and goes on down
 // the row. You are free all the while; he stands in the way out, and your door shuts behind him ----
@@ -574,8 +530,7 @@ function introHalt() {
   if (INTRO.ride) transitHum(INTRO.ride, false, true);
   if (LOOKS.on) looksClose(); // the builder or the locker (18ua)
   INTRO.lock = INTRO.ride = INTRO.arrive = INTRO.pre = null;
-  EXIT.t = -1;
-  EXIT.to = null;
+  passHalt();
   $("cutTitle").style.display = "none";
 }
 // Start over leaves the intro
@@ -766,7 +721,7 @@ on("leaving", () => {
     MEET.after = null;
   }
   const p = INTRO.docks === 1 && INTRO.man;
-  introLeft = p ? { dx: p.x - P.x, dy: p.y - P.y, d: Math.hypot(p.x - P.x, p.y - P.y) } : null;
+  introLeft = p ? { dx: p.x - P.x, dy: p.y - P.y, fa: p.fa, d: Math.hypot(p.x - P.x, p.y - P.y) } : null;
 });
 function introHandover(lock) {
   const p = INTRO.man,
@@ -777,7 +732,7 @@ function introHandover(lock) {
   if (!w) return void Object.assign(G, { greet: TIME + 1.4 }); // he has waited: a look at you, and on
   const x = P.x + w.dx,
     y = P.y + w.dy;
-  if (lock && w.d < 3 && navFree(x, y) && los(P.x, P.y, x, y)) return void Object.assign(p, { x, y, fa: P.a });
+  if (lock && w.d < 3 && navFree(x, y) && los(P.x, P.y, x, y)) return void Object.assign(p, { x, y, fa: w.fa });
   Object.assign(p, { x: P.x, y: P.y, fa: P.a, hidden: true });
   Object.assign(G, { door: [P.x, P.y, P.a], comes: TIME + clamp(w.d / INTRO_DATA.docks.pace, 0.8, 4) });
 }
@@ -802,7 +757,7 @@ function introDocksTick(dt) {
     say = t => bark(p, t, 1);
   if (G.pending && TIME >= G.pending[1] && !TALK.p) (say(G.pending[0]), (G.pending = null));
   const gate = G.gate && DOORS[G.gate[1] * MW + G.gate[0]];
-  if (gate && gate.hold < 1 && Math.hypot(p.x - G.gate[0] - 0.5, p.y - G.gate[1] - 0.5) < 3.2)
+  if (gate && !AIRLOCK.phase && gate.hold < 1 && Math.hypot(p.x - G.gate[0] - 0.5, p.y - G.gate[1] - 0.5) < 3.2)
     gate.hold = Math.min(1, gate.hold + dt * 1.2);
   if (!G.there && left < 0.3) G.there = true;
   if (TALK.p) return void brake(p, dt);
@@ -860,13 +815,7 @@ function introDocksTick(dt) {
   if ((G.waitT -= dt) <= 0) ((G.waitT = D.waitEvery), say(D.wait[(Math.random() * D.wait.length) | 0]));
 }
 on("tick", d => introDocksTick(d.dt));
-// coming into a level from one that names its own way in (`arrives: { "level id": [x, y, facing] }`): you stand there
-on("exit", d => {
-  const A = LEVEL.arrives && LEVEL.arrives[d.from];
-  if (A) Object.assign(P, { x: A[0], y: A[1], a: A[2] });
-  const e = LEVELS[d.from] && (LEVELS[d.from].exits || []).find(e => e.to === LEVEL.id);
-  introHandover(!!(e && e.in));
-});
+on("exit", d => introHandover(d.lock)); // you came in by a door (18xb)
 on("newgame", () => (INTRO.docks = 0));
 saveable(
   "introdocks",
