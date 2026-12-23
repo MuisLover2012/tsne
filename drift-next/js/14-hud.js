@@ -154,6 +154,7 @@ function talkNext() {
     TALK.t = Math.max(len + 0.35, 0.8 + text.length * 0.05);
     hudShow(el("said"), true);
     hudText(el("said"), `<i>${p.name}</i>${text}`);
+    uiHook("line", p.name, text, false);
     if (TALK.page === n.say.length - 1 && n.opts) talkChoices(n.opts);
     return;
   }
@@ -178,6 +179,7 @@ function talkChoices(all) {
       "-->",
   );
   talkMark();
+  uiHook("choices", opts);
 }
 const talkKey = w => (TALK.person.id || TALK.person.name || "") + ":" + w; // (what you said to whom: then it stands dimmer)
 function talkMark() {
@@ -193,6 +195,7 @@ function talkPick(i) {
   TALK.ready = false;
   sfx("switch", null, 0.25);
   UI.seen.add(talkKey(o[0]));
+  uiHook("line", "", o[0], true);
   if (o[2]) o[2]();
   talkGo(o[1]);
 }
@@ -205,6 +208,7 @@ function talkShut() {
   const done = TALK.done;
   Object.assign(TALK, { on: null, node: null, ready: false });
   for (const id of ["talk", "said", "opts"]) hudShow(el(id), false);
+  uiHook("talkOff");
   if (done) done();
 }
 // every frame: clocks, bubbles, the mark
@@ -236,10 +240,10 @@ const SETTINGS = [
   ["Looking", "look", [["Slow", 0.6], ["Normal", 1], ["Quick", 1.5], ["Fast", 2.2]]], // prettier-ignore
   ["Up and down", "flip", [["Normal", 0], ["Turned round", 1]]], // prettier-ignore
   ["Words", "text", [["Small", 0.88], ["Normal", 1], ["Large", 1.25], ["Largest", 1.5]]], // prettier-ignore
-  ["Screen", "ui", [["On your wrist", 1], ["Lists", 2], ["Amber glass", 3]]], // prettier-ignore
+  ["Screen", "ui", [["Hull paint", 4], ["Runner's log", 5], ["Dealt cards", 6]]], // prettier-ignore
   ["Head movement", "bob", [["Normal", 1], ["Little", 0.4], ["None", 0]]], // prettier-ignore
 ];
-const SET = { pic: 360, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1, ui: 2 };
+const SET = { pic: 360, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1, ui: 4 };
 // make the settings count
 function settingsApply() {
   if (DRAW.h !== SET.pic) ((DRAW.h = SET.pic), gl && DRAW.main && drawSize());
@@ -247,7 +251,7 @@ function settingsApply() {
   if (typeof soundVolume === "function") soundVolume(SET.vol);
   document.documentElement.style.setProperty("--size", SET.text);
   WALK.bob = 0.014 * SET.bob;
-  const asked = (location.hash.match(/ui=([123])/) || [])[1];
+  const asked = (location.hash.match(/ui=([1-6])/) || [])[1];
   if (!UI.set) ((UI.set = true), asked && (SET.ui = +asked));
   if (UI.look !== SET.ui || !UI.on) ((UI.on = true), uiLook(SET.ui));
 }
@@ -347,6 +351,7 @@ function menuMark() {
     if (i === HUD.sel && b.scrollIntoView) b.scrollIntoView({ block: "nearest" });
   });
   uiSide();
+  uiHook("mark");
 }
 function menuTurn(d) {
   if (!HUD.rows.length) return;
@@ -367,4 +372,5 @@ function menuShut() {
   el("start").hidden = true;
   wristOff();
   document.documentElement.classList.remove("inmenu");
+  uiHook("menuOff");
 }

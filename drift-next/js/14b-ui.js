@@ -14,6 +14,15 @@ const UI = {
   spin: 0,
   vital: "",
 };
+// A look with files of its own (css/uiN.css, js/14x-*.js) puts itself here: UI_LOOKS[n] = { cam, on, off, line, choices, talkOff, menu, mark, menuOff, tick }.
+// All are optional. cam: { wide, tall }, each [how much closer, turn, dip] in a talk (see uiCam). on(), off(): the look is chosen, left.
+// line(name, text, mine): a line of a talk is said, by them or by you. choices(opts): the choices stand in #opts. talkOff(): the talk is over.
+// menu(page): a menu is drawn (page: null for start, pause, settings). mark(): another row is chosen. menuOff(): menus are gone. tick(dt): every frame of play
+const UI_LOOKS = {};
+const uiHook = (name, a, b, c) => {
+  const l = UI_LOOKS[UI.look];
+  if (l && l[name]) l[name](a, b, c);
+};
 const uiEsc = s => String(s ?? "").replace(/</g, "&lt;");
 // a new element with a class, put into `into`
 function uiMake(kind, cls, into, html) {
@@ -119,6 +128,7 @@ function uiMenu(page) {
   hudShow(el("mhave"), t.length > 0);
   if (page && !page.now.length) hudText(el("mrows"), `<p class="none">${uiVal(page.empty) || "Nothing yet."}</p>`);
   document.documentElement.classList.toggle("inmenu", !!HUD.menu);
+  uiHook("menu", page || null);
 }
 // what you have, for the foot of every page: cells and how you are
 const uiHave = () => `<span class="cells"><i></i>${uiCells(QUEST.cells ?? 0)}</span>${uiMeter("hp", FIGHT.max)}`;
@@ -256,6 +266,7 @@ function uiTick(dt) {
     hudText(el("vgun"), say);
     el("vital").classList.toggle("low", FIGHT.hp < 2);
   }
+  uiHook("tick", dt);
   if (UI.look === 2 || !el("ways").hidden) uiWays();
   if (UI.look === 1 && TALK.on && TALK.person.head) {
     const s = hudSpot(TALK.person.head());
@@ -327,7 +338,12 @@ function uiCam(cam, dt) {
   WRIST.k = go(WRIST.k, WRIST.want() ? 1 : 0, 3.4);
   const k = smooth(UI.zoom);
   if (k > 0) {
-    const [close, turn, dip] = tall ? [0.9, 0, -0.16] : [0, [0.88, 0, 0], [0.72, 0.17, -0.02], [0.8, 0, -0.1]][UI.look];
+    const own = UI_LOOKS[UI.look] && UI_LOOKS[UI.look].cam,
+      [close, turn, dip] = own
+        ? own[tall ? "tall" : "wide"]
+        : tall
+          ? [0.9, 0, -0.16]
+          : [0, [0.88, 0, 0], [0.72, 0.17, -0.02], [0.8, 0, -0.1]][UI.look];
     cam.fov *= lerp(1, close, k);
     cam.yaw += turn * k * (cam.fov / 0.8);
     cam.pitch += dip * k;
@@ -503,12 +519,14 @@ function wristOff() {
   e.style.width = e.style.height = e.style.transform = e.style.opacity = e.ls = "";
   e.lw = e.lh = 0;
 }
-// ---- which look: #ui=1, 2 or 3 in the address, else the setting ----
+// ---- which look: #ui=1 to 6 in the address, else the setting ----
 function uiLook(n) {
+  uiHook("off");
   UI.look = n;
-  document.documentElement.classList.remove("ui1", "ui2", "ui3");
+  document.documentElement.classList.remove("ui1", "ui2", "ui3", "ui4", "ui5", "ui6");
   document.documentElement.classList.add("ui" + n);
   wristOff();
+  uiHook("on");
 }
 // in a menu the thing beside the list goes on turning
 function uiTurning(now) {
