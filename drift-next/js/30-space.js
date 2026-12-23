@@ -19,7 +19,7 @@ const SPACE = {
   count: 0,
 }; // prettier-ignore
 const SPRITES = { max: 1500, n: 0, d: null }; // 12 numbers each: a, b, width, kind, colour, solid
-const SPR = { glow: 0, orb: 1, ring: 2, smoke: 3, beam: 4, mark: 5 };
+const SPR = { glow: 0, orb: 1, ring: 2, smoke: 3, beam: 4, mark: 5, line: 6 };
 let progSpace, progSky, progStar, progDrift, progSprite, spaceSunMap, spriteBuf, spriteVao;
 
 // ----- shaders -----
@@ -104,7 +104,7 @@ const SPRITE_VS = `
 layout(location=0) in vec3 aA; layout(location=1) in vec3 aB; layout(location=2) in vec2 aK; layout(location=3) in vec4 aC;
 uniform mat4 uView; uniform vec3 uEye, uRight, uUp; uniform float uThin; out vec2 vP; flat out vec4 vC; flat out vec3 vK; flat out float vPix;
 const vec2 Q[6] = vec2[6](vec2(-1,-1),vec2(1,-1),vec2(1,1),vec2(-1,-1),vec2(1,1),vec2(-1,1));
-void main() { vec2 q = Q[gl_VertexID]; vec3 d = aB - aA; float l = length(d), far = length(aA - uEye), w = max(aK.x, far * uThin * .9); vec3 x = uRight, y = uUp, m = (aA + aB) * .5;
+void main() { vec2 q = Q[gl_VertexID]; vec3 d = aB - aA; float l = length(d), far = length(aA - uEye), w = max(aK.x, far * uThin * (aK.y > 5.5 ? .55 : .9)); vec3 x = uRight, y = uUp, m = (aA + aB) * .5;
   if (l > .01) { x = d / l; y = normalize(cross(x, m - uEye)); } vP = vec2(q.x * (l * .5 + w) / w, q.y); vK = vec3(aK.y, l * .5 / w, fract(aA.x * .37 + aA.z * .11)); vC = aC; vPix = far * uThin / w;
   gl_Position = uView * vec4(m + x * q.x * (l * .5 + w) + y * q.y * w, 1.); }`;
 const SPRITE_FS =
@@ -120,6 +120,7 @@ void main() { vec2 p = vP; p.x = sign(p.x) * max(0., abs(p.x) - vK.y); float r =
   else if (k < 2.5) o = vec4(vC.rgb * step(1. - max(vPix * 1.3, .05), r) * vC.a, 0.); // a thin ring
   else if (k < 3.5) { float n = noise(p * 2.3 + vK.z * 90.) * .65 + noise(p * 6. + vK.z * 31.) * .35, a = vC.a * smoothstep(1., .35, r + (n - .5) * .9); o = vec4(vC.rgb * a * (.5 + n), a); } // smoke
   else if (k < 4.5) o = vec4(mix(vC.rgb * 2.2, vec3(4., 3.7, 3.), step(r, .4)) * step(r, .75) + vC.rgb * pow(1. - r, 2.), step(r, .6)); // a beam
+  else if (k > 5.5) o = vec4(vC.rgb, 0.); // a thin flat line: light on glass
   else { vec2 a = abs(p); float e = max(a.x, a.y) * 1.42, t = max(vPix * 1.6, .06); o = vec4(vC.rgb * vC.a * step(1. - t, e) * step(e, 1.) * step(.62, min(a.x, a.y) * 1.42), 0.); } } // four corners`;
 
 // ----- getting it ready -----
@@ -234,6 +235,7 @@ function spaceCam() {
     S.up[i] = x * C.up[0] + y * C.up[1] + z * C.up[2];
     S.fwd[i] = x * C.fwd[0] + y * C.fwd[1] + z * C.fwd[2];
   }
+  if (CHASE.out) chaseCam(); // (seen from outside: 31b)
   const v = S.view, r = S.right, u = S.up, f = S.fwd, e = S.eye; // prettier-ignore
   for (let i = 0; i < 3; i++) ((v[i * 4] = r[i]), (v[i * 4 + 1] = u[i]), (v[i * 4 + 2] = -f[i]), (v[i * 4 + 3] = 0));
   v[12] = -(r[0] * e[0] + r[1] * e[1] + r[2] * e[2]);
@@ -365,7 +367,7 @@ function spaceDraw(time) {
   gl.uniform3f(p.u.uFwd, S.ship.mat[0], S.ship.mat[1], S.ship.mat[2]);
   gl.uniform3f(p.u.uSun, S.sun[0], S.sun[1], S.sun[2]);
   gl.uniform1f(p.u.uThin, CAM.thin);
-  gl.uniform1f(p.u.uLampOn, S.lamp);
+  gl.uniform1f(p.u.uLampOn, CHASE.out ? S.lamp * 0.35 : S.lamp);
   gl.uniformMatrix4fv(p.u.uSunMat, false, spaceSunMap.mat);
   gl.uniform4fv(p.u.uAt, SPLIT.at);
   gl.uniform3fv(p.u.uLit, SPLIT.c);

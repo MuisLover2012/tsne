@@ -1147,7 +1147,7 @@ addLife("berth-row", S => {
     keeps: {
       // Venn is out for good once it has happened
       shove: {
-        save: () => (who("venn").gone ? 1 : 0),
+        save: () => (who("venn")?.gone ? 1 : 0),
         load: gone => {
           if (!gone) return;
           const v = who("venn");
@@ -1162,7 +1162,7 @@ addLife("berth-row", S => {
         },
       },
       vos: {
-        save: () => (who("vos").gone ? 1 : 0),
+        save: () => (who("vos")?.gone ? 1 : 0),
         load: gone => {
           if (!gone) return;
           const p = who("vos"),

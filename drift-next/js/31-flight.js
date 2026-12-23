@@ -27,7 +27,7 @@ const HELM = {
   trig: false, heavy: false, cd: 0, side: 1, windT: 0, hcd: 0,
   shield: 1, plates: 5, mercy: 0, calm: 9, hold: 0, jolt: new Float64Array(3), joltV: new Float64Array(3), flash: 0, blue: 0,
   lock: null, near: null, dead: 0, won: 0, t: 0, wave: 0, dodged: 0, hits: 0, seed: 1, lit: 0, raid: null, keys: {}, pad: [],
-  charge: 0, full: 0, sling: 0, fair: [9, 0, 9], acc: new Float64Array(3), sway: new Float64Array(3), drive: null,
+  charge: 0, full: 0, sight: new Float64Array(3), sightAt: 150, sling: 0, fair: [9, 0, 9], acc: new Float64Array(3), sway: new Float64Array(3), drive: null,
 }; // prettier-ignore
 // the fight's own dice, so a test is the same every time
 const spDice = () => (HELM.seed = (HELM.seed * 16807) % 2147483647) / 2147483647;
@@ -506,21 +506,25 @@ const SPYOU = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
 // what you ask of her now: on, right, up (at most 1 long), from keys, pad or thumb
 function helmRead() {
   const k = KEYS, s = PLAYWITH.stick, p = PLAYWITH.pad, H = HELM, w = H.wish, D = p.down || H.pad, b = i => (D[i] ? 1 : 0), T = H.touch; // prettier-ignore
-  w[0] = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) + (s ? s.f : 0) + (p.f || 0);
+  const over = s && H.lock ? 1 : 0; // (a thumb, holding a raider: its up and down are hers)
+  w[0] = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) + (s && !over ? s.f : 0) + (p.f || 0);
   w[1] = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + (s ? s.s : 0) + (p.s || 0);
-  w[2] = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + b(12) - b(13) + (T ? T.up : 0);
+  w[2] = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + b(12) - b(13) + (over ? s.f : 0);
+  if (T && PLAYWITH.now === "touch" && (H.tick = (H.tick || 0) + 1) % 12 === 0) helmThumbsNow();
   const n = len3(w[0], w[1], w[2]);
   if (n > 1) ((w[0] /= n), (w[1] /= n), (w[2] /= n));
-  H.roll = (k.KeyV ? 1 : 0) - (k.KeyZ ? 1 : 0) + b(5) - b(4);
+  H.roll = (k.KeyB ? 1 : 0) - (k.KeyZ ? 1 : 0) + b(5) - b(4);
   H.keyX = (k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0);
   H.keyY = (k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0);
   const auto = PLAYWITH.now === "touch" && H.lock;
   H.fire = H.trig || !!k.KeyJ || b(7) || auto;
   helmOnce("dash", k.Space || b(0) || (T && T.dash), helmDash);
   helmOnce("brake", k.KeyC || b(1) || (T && T.brake), helmBrake);
-  helmOnce("lock", k.KeyX || b(11) || (T && T.lock), helmLock);
+  helmOnce("lock", k.KeyX || (T && T.lock), helmLock);
+  helmOnce("view", k.KeyV || b(11) || (T && T.view), chaseTurn);
+  helmOnce("hold", b(3), helmHold);
   helmOnce("net", k.KeyR || b(2) || (T && T.net), helmNet);
-  helmOnce("next", k.Tab || b(3), helmNext);
+  helmOnce("next", k.Tab, helmNext);
   helmOnce("heavy", H.heavy || k.KeyK || b(6) || (T && T.heavy), helmHeavy);
   helmOnce("boostpad", b(10) || (T && T.boost), () => (H.boostOn = !H.boostOn));
   H.boostKey = !!(k.ShiftLeft || k.ShiftRight);
@@ -585,6 +589,13 @@ function helmLock() {
   for (const e of RAIDERS) if (e.on && e.d < FLY.lock.range && (!best || e.off < best.off)) best = e;
   H.lock = best;
   if (best) sfx("shiplock", null, 0.5);
+}
+// one button for it all (the pad's Y): hold the nearest, then the next one; the only one: let go
+function helmHold() {
+  const H = HELM, was = H.lock; // prettier-ignore
+  if (!was) return helmLock();
+  helmNext();
+  if (H.lock === was) H.lock = null;
 }
 function helmNext() {
   let best = null;
@@ -703,7 +714,7 @@ function spGunWay(x, y, z, speed) {
     SHIPAIM[0] = e.x + (e.vx - S.vel[0]) * t - x;
     SHIPAIM[1] = e.y + (e.vy - S.vel[1]) * t - y;
     SHIPAIM[2] = e.z + (e.vz - S.vel[2]) * t - z;
-  } else for (let i = 0; i < 3; i++) SHIPAIM[i] = S.at[i] + SPAX.f[i] * 150 - (i ? (i > 1 ? z : y) : x);
+  } else for (let i = 0; i < 3; i++) SHIPAIM[i] = HELM.sight[i] - (i ? (i > 1 ? z : y) : x);
   const l = len3(SHIPAIM[0], SHIPAIM[1], SHIPAIM[2]) || 1;
   for (let i = 0; i < 3; i++) SHIPAIM[i] /= l;
 }
@@ -713,6 +724,10 @@ function helmGuns(dt) {
     m = S.mat;
   H.near = null;
   for (const e of RAIDERS) if (e.on && (!H.near || e.off < H.near.off)) H.near = e;
+  // your sight stands as far off as what you look at, so the shots go where it is, from the seat and from outside
+  const e = H.lock || H.near;
+  H.sightAt += ((e && e.off < 0.35 ? clamp(e.d, 40, 260) : 150) - H.sightAt) * (1 - Math.exp(-6 * dt));
+  for (let i = 0; i < 3; i++) H.sight[i] = S.at[i] + SPAX.f[i] * H.sightAt;
   H.hcd = Math.max(0, H.hcd - dt);
   H.cd -= dt;
   if (H.windT > 0) {
@@ -889,17 +904,22 @@ function helmCabin(dt) {
   // the faces
   K.shield.hidden = H.shield < 1 && !(H.calm > FLY.shield - 1.4 && Math.floor(H.t * 5) % 2);
   K.power.hidden = K.power.dead ? Math.floor(H.t * 3.1) % 5 > 0 : false;
-  K.power.mat[10] = Math.max(0.02, H.en / 100);
+  { // (the bar of the drive shrinks toward its left end)
+    const m = K.power.mat, l = K.right.mat, q = Math.max(0.02, H.en / 100); // prettier-ignore
+    for (let i = 0; i < 3; i++) ((m[8 + i] = l[8 + i] * q), (m[12 + i] = l[12 + i] - l[8 + i] * 0.32 * (1 - q)));
+  }
   let b = 0;
   for (const e of RAIDERS) {
     if (!e.on || b >= K.blips.length || e.d > 420) continue;
     const m = K.blips[b++],
-      dx = e.x - SPACE.ship.at[0], dz = e.z - SPACE.ship.at[2], r = Math.min(0.088, (Math.sqrt(dx * dx + dz * dz) / 420) * 0.17), a = Math.atan2(dz, dx) - H.aim[0]; // prettier-ignore
+      dx = e.x - SPACE.ship.at[0], dz = e.z - SPACE.ship.at[2], r = Math.min(RADAR.r * 0.97, (Math.sqrt(dx * dx + dz * dz) / 300) * RADAR.r), a = Math.atan2(dz, dx) - H.aim[0]; // prettier-ignore
     m.hidden = e.wind > 0 && Math.floor(H.t * 10) % 2 === 0;
-    m.mat[13] = 0.857 + Math.cos(a) * r;
-    m.mat[14] = Math.sin(a) * r;
+    const D = K.dish.mat, x = Math.cos(a) * r, z = Math.sin(a) * r, h = clamp((e.y - SPACE.ship.at[1]) / 1100, -0.1, 0.1), t = m.thread; // prettier-ignore
+    for (let i = 0; i < 3; i++) ((t.mat[12 + i] = D[12 + i] + D[i] * x + D[8 + i] * z), (m.mat[12 + i] = t.mat[12 + i] + (i === 1 ? h : 0)));
+    t.hidden = m.hidden;
   }
-  for (; b < K.blips.length; b++) K.blips[b].hidden = true;
+  for (; b < K.blips.length; b++) K.blips[b].hidden = K.blips[b].thread.hidden = true;
+  K.bowl.on = n >= 4 ? 0.3 : 0.8 + 0.2 * Math.sin(H.t * 2.3);
   // sparks, the plate on its hinge, steam
   if (n >= 1) K.sparkL(dt);
   if (n >= 2) K.sparkR(dt);
@@ -1057,6 +1077,7 @@ function helmTick(dt) {
   H.blastT = Math.max(0, (H.blastT || 0) - dt);
   if (H.raid) spFightTick(dt);
   helmCabin(dt);
+  chaseTick(dt);
   helmHum();
 }
 // what of it all is drawn in space (30 calls it, first thing in a frame)
@@ -1107,9 +1128,11 @@ function helmDraw(time) {
       if (glows++ % 6 === 0) spaceLight(s.x, s.y, s.z, 26, s.c[0] * 0.9, s.c[1] * 0.9, s.c[2] * 0.9);
     }
   }
+  chaseDraw(time);
+  if (H.on) glassDraw(time);
   if (!H.on || H.k < 0.9 || H.dead || H.away) return;
   // your sight: a small ring where you look, a mark round the raider you hold, a tick where one is outside your view
-  const D = 60, f = SPAX.f, at = S.ship.at, x = at[0] + f[0] * D, y = at[1] + f[1] * D, z = at[2] + f[2] * D, hot = H.mark > 0; // prettier-ignore
+  const hot = H.mark > 0, a0 = H.sight, D = 60 / Math.max(len3(a0[0] - E[0], a0[1] - E[1], a0[2] - E[2]), 1), x = E[0] + (a0[0] - E[0]) * D, y = E[1] + (a0[1] - E[1]) * D, z = E[2] + (a0[2] - E[2]) * D; // (60 m off, on the line from your eye to it) // prettier-ignore
   spaceSprite(2, x, y, z, x, y, z, hot ? 1.5 : 1.15, hot ? 2.4 : 1.2, hot ? 1.6 : 0.85, hot ? 0.9 : 0.5, 0.8);
   pilotDraw(x, y, z, time);
   if (H.windT > 0) spaceSprite(2, x, y, z, x, y, z, 1.4 + 9 * H.windT, 0.5, 1.2, 1.6, 0.9);
@@ -1131,7 +1154,7 @@ function helmDraw(time) {
     spaceSprite(4, X, Y, Z, X + (R[0] * ca + U[0] * cb) * 0.45, Y + (R[1] * ca + U[1] * cb) * 0.45, Z + (R[2] * ca + U[2] * cb) * 0.45, 0.05, warn, 0.3 * warn, 0.1);
   }
   // the shield: a ripple over the glass
-  if (H.blue > 0.02) {
+  if (H.blue > 0.02 && !CHASE.out) {
     const g = H.blue, X = E[0] + S.fwd[0] * 5, Y = E[1] + S.fwd[1] * 5, Z = E[2] + S.fwd[2] * 5; // prettier-ignore
     spaceSprite(2, X, Y, Z, X, Y, Z, 1 + (1 - g) * 6, 0.4, 1, 1.8, g * 1.4);
     spaceSprite(2, X, Y, Z, X, Y, Z, 0.4 + (1 - g) * 4.4, 0.3, 0.7, 1.4, g);
@@ -1178,12 +1201,13 @@ function helmSit(quick) {
   for (const [s, m] of [[1, "stick"], [-1, "lever"]]) handTouch(s, helmGrip(H.kit[m], s), quick ? 0.01 : 0.9); // prettier-ignore
   $("dot").style.visibility = "hidden";
   helmThumbs();
-  if (H.raid) hudTell(PLAYWITH.now === "touch" ? "Left thumb moves her, right thumb turns. Dash through what you cannot get round." : PLAYWITH.now === "pad" ? "Left stick moves her, right stick turns. A dashes. R3 holds on to a raider." : "W A S D to move, E and Q up and down. Space to dash. X holds on to a raider.", 7); // prettier-ignore
+  if (H.raid) hudTell(PLAYWITH.now === "touch" ? "Left thumb moves her, right thumb turns. Hold a raider, and your left thumb also takes her up and down." : PLAYWITH.now === "pad" ? "Left stick moves her, right stick turns. A dashes. Y holds on to a raider." : "W A S D to move, E and Q up and down. Space to dash. X holds on to a raider.", 7); // prettier-ignore
 }
 function helmRise() {
   const H = HELM;
   if (!H.on || H.k < 1) return;
   if (RAIDERS.some(e => e.on) || (H.away && H.away.t > 0.4) || (H.raid && !H.won)) return hudTell("Not now.", 1.5);
+  if (CHASE.k > 0) return void (CHASE.rise = true); // (in through the roof first)
   H.on = false;
   handFree(1, 0.5);
   handFree(-1, 0.5);
@@ -1192,7 +1216,6 @@ function helmRise() {
   helmThumbs();
 }
 // a hand round a grip: it goes where the grip goes
-FORMS.grip = { curl: [[0.75, 1.0], [0.95, 1.15], [1.0, 1.2], [1.05, 1.2]], thumb: [0.15, 0.55, 0.9], on: "palm" }; // prettier-ignore
 function helmGrip(m, s) {
   const at = [0, 0, 0], n = [0, 0, 0], along = [0, 0, 0], M = m.mat; // prettier-ignore
   const turn = (o, x, y, z, w) => { for (let i = 0; i < 3; i++) o[i] = M[i] * x + M[4 + i] * y + M[8 + i] * z + w * M[12 + i]; return o; }; // prettier-ignore
@@ -1208,6 +1231,7 @@ function helmCam(C) {
     calm = SET.steady ? 0.3 : 1;
   const y = H.aim[0] - S.yaw, p = H.aim[1] - S.pitch; // prettier-ignore
   for (let i = 0; i < 3; i++) e[i] = lerp(H.from[i], HELM_EYE[i] + H.jolt[i] * calm, k);
+  if (CHASE.k > 0) ((e[1] += 0.98 * smooth(Math.min(1, CHASE.k / CHASE.cut))), (e[0] -= 0.12 * Math.min(1, CHASE.k / CHASE.cut))); // (up through the roof)
   C.yaw = lerp(H.from[3], y, k);
   C.pitch = lerp(H.from[4], p - 0.0, k);
   C.roll = -H.bank * 0.35 * k + H.jolt[2] * 0.25 * calm;
@@ -1259,21 +1283,35 @@ addEventListener("mousedown", e => {
 addEventListener("mouseup", e => (e.button === 2 ? (HELM.heavy = false) : (HELM.trig = false)));
 addEventListener("blur", () => (HELM.trig = HELM.heavy = false));
 addEventListener("keydown", e => HELM.on && PLAYING && e.code === "KeyF" && !e.repeat && helmRise());
-// buttons for thumbs, only while you fly: big where the thumb lies, the seldom ones above. [id, words, from the right, from the bottom, size]
-const THUMBS = [["dash", "Dash", 8, 8, 78], ["heavy", "Heavy", 94, 8, 66], ["brake", "Turn", 8, 94, 60], ["lock", "Hold", 76, 82, 58], ["net", "Catch", 142, 82, 54], ["boost", "Boost", 168, 8, 58], ["upk", "Up", 8, 162, 52], ["downk", "Down", 68, 148, 52]]; // prettier-ignore
+// buttons for thumbs, only while you fly, and only those that do something now (`when`): in a quiet sky two of them. Close to the corner where the
+// thumb lies: dash, heavy, boost; turn, hold and catch in an arc over them. While you hold a raider the left thumb's up and down are hers too
+// (she keeps her distance by herself). [id, words, from the right, from the bottom, size, when]
+const thFight = () => HELM.near && !HELM.away && !HELM.dead;
+const THUMBS = [
+  ["dash", "Dash", 4, 4, 68, () => !HELM.away],
+  ["heavy", "Heavy", 78, 4, 54, () => thFight()],
+  ["boost", "Boost", 138, 4, 48, () => !HELM.dead && !(HELM.away && HELM.away.k !== "out")],
+  ["brake", "Turn", 4, 78, 50, () => thFight()],
+  ["lock", "Hold", 62, 66, 48, () => thFight()],
+  ["net", "Catch", 116, 58, 48, () => thFight() && skill("throw")],
+  ["view", "", 0, 0, 40, () => !HELM.dead],
+]; // prettier-ignore
 function helmThumbs() {
   let box = $("fthumbs");
   if (!box) {
     box = document.createElement("div");
     box.id = "fthumbs";
-    box.style.cssText = "position:absolute;right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));width:230px;height:220px;pointer-events:none";
-    const T = (HELM.touch = { up: 0, dash: false, brake: false, lock: false, heavy: false, boost: false, net: false });
-    for (const [id, name, x, y, s] of THUMBS) {
-      const b = document.createElement("button");
+    box.style.cssText = "position:absolute;inset:0;pointer-events:none";
+    const T = (HELM.touch = { dash: false, brake: false, lock: false, heavy: false, boost: false, net: false, view: false });
+    for (const [id, name, x, y, s, when] of THUMBS) {
+      const b = document.createElement("button"), view = id === "view", rest = "rgb(8 9 14/.28)"; // prettier-ignore
       b.dataset.id = id;
-      b.textContent = name;
-      b.style.cssText = `position:absolute;right:${x}px;bottom:${y}px;width:${s}px;height:${s}px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:1px solid rgb(236 232 225/.5);background:rgb(8 9 14/.45);text-align:center;font-size:13px;pointer-events:auto;touch-action:none`;
-      const set = on => ((b.style.background = on ? "rgb(255 170 90/.5)" : "rgb(8 9 14/.45)"), id === "upk" ? (T.up = on ? 1 : 0) : id === "downk" ? (T.up = on ? -1 : 0) : (T[id] = on));
+      b.when = when;
+      if (view) (b.setAttribute("aria-label", "Look from outside"), (b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4l3 9 5 4-8-1-8 1 5-4z"/></svg>'));
+      else b.textContent = name;
+      const place = view ? "right:calc(max(6px,env(safe-area-inset-right)) + 56px);top:max(8px,env(safe-area-inset-top))" : `right:calc(max(6px,env(safe-area-inset-right)) + ${x}px);bottom:calc(max(6px,env(safe-area-inset-bottom)) + ${y}px)`;
+      b.style.cssText = `position:absolute;${place};width:${s}px;height:${s}px;min-width:0;min-height:0;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid rgb(236 232 225/.38);background:${rest};text-align:center;font-size:12px;pointer-events:auto;touch-action:none`;
+      const set = on => ((b.style.background = on ? "rgb(255 170 90/.5)" : rest), (T[id] = on));
       b.addEventListener("pointerdown", e => (e.preventDefault(), set(true)));
       for (const n of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(n, () => set(false));
       box.append(b);
@@ -1281,8 +1319,15 @@ function helmThumbs() {
     $("thumbs").append(box);
   }
   box.hidden = !HELM.on;
-  for (const b of box.children) if (b.dataset.id === "net") b.hidden = !skill("throw");
   $("tlow").hidden = HELM.on;
+  helmThumbsNow();
+}
+// show the ones that do something now (asked a few times a second)
+function helmThumbsNow() {
+  for (const b of $("fthumbs").children) {
+    const on = !!b.when();
+    if (b.on !== on) ((b.on = on), (b.style.display = on ? "grid" : "none"), on || (HELM.touch[b.dataset.id] = false));
+  }
 }
 
 // ----- sounds -----

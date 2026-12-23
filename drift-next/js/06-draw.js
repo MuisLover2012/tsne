@@ -1328,6 +1328,7 @@ function drawFrame(cam, time) {
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   if (PLACE.space) spaceDraw(time); // (what is outside the windows: 30-space)
+  const inside = !(PLACE.space && CHASE.out); // (your ship seen from outside: only space is drawn)
   let p = progScene;
   gl.useProgram(p.p);
   gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);
@@ -1339,13 +1340,13 @@ function drawFrame(cam, time) {
   glUse(p.u.uStill, 0, DRAW.still.tex, gl.TEXTURE_2D_ARRAY);
   glUse(p.u.uMoving, 1, DRAW.moving.tex, gl.TEXTURE_2D_ARRAY);
   glUse(p.u.uNear, 2, DRAW.near);
-  drawRooms(p, false);
+  if (inside) drawRooms(p, false);
   glassOn(true);
-  drawRooms(p, true);
+  if (inside) drawRooms(p, true);
   // dust
   airLamps(here);
-  const haze = (here && here.haze) ?? 0.0055;
-  if (q.dust) {
+  const haze = inside ? ((here && here.haze) ?? 0.0055) : 0;
+  if (q.dust && inside) {
     p = progDust;
     gl.useProgram(p.p);
     gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
@@ -1361,9 +1362,9 @@ function drawFrame(cam, time) {
     gl.drawArrays(gl.POINTS, 0, q.dust);
     gl.useProgram(progScene.p);
   }
-  if (typeof puffsDraw === "function") puffsDraw(time % 1000); // (steam and hot shots: 23-stealth)
+  if (inside && typeof puffsDraw === "function") puffsDraw(time % 1000); // (steam and hot shots: 23-stealth)
   glassOn(false);
-  drawEyes(progScene);
+  if (inside) drawEyes(progScene);
   gl.disable(gl.DEPTH_TEST);
   // corners, air, mirror
   p = progAir;

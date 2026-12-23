@@ -87,26 +87,61 @@ function gearBox(b, o, d, most) {
   vecTo(GRAY.n, quatPut(b.quat, n));
   return t0;
 }
+// the boxes of the rooms round a point, gathered once and used until you are somewhere else: a look for a spot asks some thirty rays
+const GEAR_NEAR = { place: null, at: [0, 0, 0], r: 0, n: -1, list: [] };
+function gearNear(o, max) {
+  const N = GEAR_NEAR;
+  let n = 0;
+  for (const r of PLACE.rooms) n += r.list.length;
+  if (N.place === PLACE && N.n === n && Math.max(Math.abs(o[0] - N.at[0]), Math.abs(o[1] - N.at[1]), Math.abs(o[2] - N.at[2])) + max <= N.r) return N.list;
+  if (max > 8) return null; // (a long way: room by room)
+  Object.assign(N, { place: PLACE, at: [...o], r: Math.max(max, 2.7) + 0.7, n, list: [] });
+  const R = N.r;
+  for (const r of PLACE.rooms) {
+    const b = r.bounds;
+    if (o[0] < b[0] - R || o[0] > b[2] + R || o[2] < b[1] - R || o[2] > b[3] + R || (b.length > 5 && (o[1] < b[4] - R || o[1] > b[5] + R))) continue;
+    for (const q of r.list) {
+      if (!q.lo && q.turn) boxTurn(q);
+      const lo = q.lo || q.a,
+        hi = q.hi || q.b;
+      if (lo[0] > o[0] + R || hi[0] < o[0] - R || lo[2] > o[2] + R || hi[2] < o[2] - R || lo[1] > o[1] + R || hi[1] < o[1] - R) continue;
+      if (!gearThin(q)) N.list.push(q);
+    }
+  }
+  return N.list;
+}
+// too small to carry or stop anything, or glass
+const gearThin = b => b.kind === "glass" || (b.b[0] - b.a[0]) * (b.b[1] - b.a[1]) + (b.b[2] - b.a[2]) < 0.004;
 // the first thing a ray from o along d meets: { t, n, box, m }, or null. skip: a mover to look through
 function gearRay(o, d, max, skip) {
   let best = max,
     hit = null;
   const take = (b, m, O, turn) => {
-    if (b.kind === "glass" || (b.b[0] - b.a[0]) * (b.b[1] - b.a[1]) + (b.b[2] - b.a[2]) < 0.004) return;
     const t = gearBox(b, O, turn || d, best);
     if (t < 0) return;
     best = t;
     hit = { t, n: [...GRAY.n], box: b, m };
   };
-  for (const r of PLACE.rooms) {
+  // (where the ray goes: from lo to hi)
+  const x0 = Math.min(o[0], o[0] + d[0] * max),
+    x1 = Math.max(o[0], o[0] + d[0] * max),
+    y0 = Math.min(o[1], o[1] + d[1] * max),
+    y1 = Math.max(o[1], o[1] + d[1] * max),
+    z0 = Math.min(o[2], o[2] + d[2] * max),
+    z1 = Math.max(o[2], o[2] + d[2] * max),
+    all = q => {
+      const lo = q.lo || q.a,
+        hi = q.hi || q.b;
+      if (lo[0] <= x1 && hi[0] >= x0 && lo[2] <= z1 && hi[2] >= z0 && lo[1] <= y1 && hi[1] >= y0) take(q, null, o);
+    },
+    near = gearNear(o, max);
+  if (near) for (let i = 0; i < near.length; i++) all(near[i]);
+  else for (const r of PLACE.rooms) {
     const b = r.bounds;
     if (o[0] < b[0] - max || o[0] > b[2] + max || o[2] < b[1] - max || o[2] > b[3] + max || (b.length > 5 && (o[1] < b[4] - max || o[1] > b[5] + max))) continue;
     for (const q of r.list) {
-      const lo = q.lo || q.a,
-        hi = q.hi || q.b;
       if (!q.lo && q.turn) boxTurn(q);
-      if (lo[0] > o[0] + max || hi[0] < o[0] - max || lo[2] > o[2] + max || hi[2] < o[2] - max || lo[1] > o[1] + max || hi[1] < o[1] - max) continue;
-      take(q, null, o);
+      if (!gearThin(q)) all(q);
     }
   }
   for (const m of PLACE.movers) {
@@ -114,7 +149,7 @@ function gearRay(o, d, max, skip) {
     if (!m.mat) {
       if (Math.abs(m.at[0] - o[0]) > max + 3 || Math.abs(m.at[2] - o[2]) > max + 3) continue;
       const O = [o[0] - m.at[0], o[1] - m.at[1], o[2] - m.at[2]];
-      for (const b of m.list) take(b, m, O);
+      for (const b of m.list) if (!gearThin(b)) take(b, m, O);
       continue;
     }
     const M = m.mat;
@@ -125,7 +160,7 @@ function gearRay(o, d, max, skip) {
       D = own(d);
     for (const b of m.list) {
       const was = hit;
-      take(b, m, O, D);
+      if (!gearThin(b)) take(b, m, O, D);
       if (hit !== was) hit.n = [0, 1, 2].map(i => M[i] * hit.n[0] + M[4 + i] * hit.n[1] + M[8 + i] * hit.n[2]);
     }
   }
@@ -193,7 +228,7 @@ function gearSpot(id, cam = USE_CAM) {
   if (far > 1.05 && far < 2.2 && p[1] - BODY.y < 0.3) {
     // (on the deck, a little further than you can reach: right before you)
     p = [cam.eye[0] + ((p[0] - cam.eye[0]) / far) * 1, p[1] + 0.3, cam.eye[2] + ((p[2] - cam.eye[2]) / far) * 1];
-    const low = gearRay(p, DOWN, 0.6);
+    const low = gearRay(p, GEAR_DOWN, 0.6);
     if (!low || low.n[1] < 0.95) return null;
     p[1] -= low.t;
     far = 1;
@@ -253,10 +288,11 @@ function gearLie(row, key) {
   PLACE.movers.push(L.m);
   GEAR.laid.push(L);
   const S = gearSize(id),
+    mid = v3(),
     use = {
       gear: L,
       name: L.T.name,
-      at: () => [L.at[0], L.at[1] + S.h * 0.6, L.at[2]],
+      at: () => vset(mid, L.at[0], L.at[1] + S.h * 0.6, L.at[2]),
       near: 2.15,
       say: () => (GEAR.hand || L.flying ? "" : L.ware ? "Ask the price" : owner ? "Steal it" : L.T.big ? "Lift it" : "Take it"),
       say2: () => (GEAR.hand || L.flying || L.T.big ? "" : L.ware ? "Slip it in your pocket" : owner ? "" : "Pocket it"),
@@ -289,7 +325,12 @@ function gearOpen() {
   Object.assign(GEAR, { place: PLACE, data: D, laid: [], fly: [], spot: null });
   const got = D.got[id] || [];
   (GEAR.rows[id] || []).forEach((r, i) => got.includes(r[0] + "@" + i) || gearLie(r, r[0] + "@" + i));
-  for (const r of D.lay[id] || []) gearLie(r, "");
+  for (const r of PLACE.rooms) (r.loose || []).forEach((q, i) => got.includes(`${q[0]}@${r.name}:${i}`) || gearLie(q, `${q[0]}@${r.name}:${i}`));
+  for (const r of D.lay[id] || []) {
+    // (saved while it was in the air: it comes down now)
+    const L = gearLie(r, "");
+    if (L && !gearRay([r[1], r[2] + 0.05, r[3]], GEAR_DOWN, 0.09, L.m)) gearFling(L, [...L.at], [0, 0, 0]);
+  }
   if (typeof shopsOpen === "function") shopsOpen();
 }
 // what stood on a thing that was taken comes down
@@ -299,6 +340,23 @@ function gearSettle() {
     const low = gearRay([L.at[0], L.at[1] + 0.03, L.at[2]], GEAR_DOWN, 2.5, L.m);
     if (low && low.t > 0.045) gearFling(L, [...L.at], [0, 0, 0]);
   }
+}
+
+// the small loose models of a room become things you can take: GEAR_LOOSE[model] = (o) => the thing's id, or null to leave it as it is.
+// o.fixed: leave this one. They get their place in `room.loose` while the room is built, and are laid out when you come in
+const GEAR_LOOSE = {};
+{
+  const put = modelAt,
+    YAW = { N: 0, S: Math.PI, W: -Math.PI / 2, E: Math.PI / 2 };
+  modelAt = (room, name, x, y, z, side = "N", o = {}) => {
+    const like = GEAR_LOOSE[name],
+      rows = like && room instanceof Room && !o.fixed && like(o, y);
+    if (!rows) return put(room, name, x, y, z, side, o);
+    const [c, q] = [Math.round(Math.cos(YAW[side])), Math.round(Math.sin(YAW[side]))];
+    if (name === "shelf") put(room, name, x, y, z, side, { ...o, things: "empty" });
+    // (each: its id, and where its middle is before the model's own back: u along it, v out from the wall)
+    for (const [id, u, v, turn = 0] of rows) (room.loose ||= []).push([id, x + c * u - q * v, y + 0.01, z + q * u + c * v, YAW[side] + turn + (o.yaw || 0)]);
+  };
 }
 
 // ---------- in your hand ----------
@@ -318,7 +376,7 @@ function gearWrap(r) {
         t = clamp((cx - x) * dx + (cy - y) * dy, 0, l);
       return len2(x + dx * t - cx, y + dy * t - cy) - r - T;
     },
-    curl = FINGERS.map(([, l1, l2]) => {
+    curl = FINGERS.map(([, , l1, l2]) => {
       const x = ARM.palm - 0.004;
       let a = 1.55,
         b = 1.6;
@@ -676,7 +734,9 @@ function gearPlace(cam) {
   for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) P.curl[i][j] = lerp(W.curl[i][j], 0.18, open);
   P.thumb[0] = lerp(W.thumb[0], 0.7, open);
   P.thumb[1] = lerp(W.thumb[1], 0.1, open);
-  P.thumb[2] = 0;
+  P.thumb[2] = 0.7;
+  const kind = gearGrip(h.id)[0];
+  h.goals[s].carved = !open && kind !== "palm" ? carvedFor(gearGrip(h.id)[1]) : ""; // (08b: a hand closed round something that thick)
   gearTakeHands(h);
 }
 const vecTo2 = (o, a) => ((o[0] = a[0]), (o[1] = a[1]));
@@ -727,7 +787,7 @@ function gearTick(dt) {
   }
   if (typeof shopTick === "function") shopTick(dt);
   const h = GEAR.hand;
-  if (GEAR.button) hudShow(GEAR.button, !!h && PLAYWITH.now === "touch");
+  if (GEAR.button) hudShow(GEAR.button, !!h && h.stage === "carry" && !TALK.on && PLAYWITH.now === "touch");
   if (!h) return;
   if ((BODY.pose || HELM.on) && h.stage === "carry") return void gearPocket(true); // (you need your hands)
   h.t += dt;
@@ -928,7 +988,7 @@ if (typeof uiPage === "function")
 const HELD_USE = {
   held: true,
   name: () => THINGS[gearHeld()].name,
-  info: () => (PLAYWITH.now !== "keys" || (gearData().holds || 0) > 8 ? "" : GEAR.hand.big ? "T throw" : "T throw · hold R look"),
+  info: () => ((gearData().holds || 0) > 8 || PLAYWITH.now === "touch" ? "" : PLAYWITH.now === "pad" ? FIGHT.on ? "Cross down: throw" : "Right trigger: throw" : GEAR.hand.big ? "T throw" : "T throw · hold R look"),
   at: () => USE_CAM.eye,
   say: () => (GEAR.hand.stage !== "carry" ? "" : GEAR.spot ? "Put it down" : (gearUses(gearHeld())[0] || {}).say || ""),
   say2: () => (GEAR.hand.stage !== "carry" || GEAR.hand.big ? "" : "Pocket it"),
@@ -944,14 +1004,17 @@ function gearRight(u, cam) {
 // somebody you look at, near enough to give them something
 function gearWho() {
   const c = USE_CAM;
+  let who = null,
+    best = 0.93;
   for (const p of PEOPLE) {
     if (!p.feet || p.hidden || len2(p.pos[0] - c.eye[0], p.pos[2] - c.eye[2]) > 1.9) continue;
     const h = p.head(),
       d = [h[0] - c.eye[0], h[1] - 0.15 - c.eye[1], h[2] - c.eye[2]],
       l = vec.len(d);
-    if (Math.abs(d[1]) < 1.2 && (d[0] * Math.cos(c.yaw) * Math.cos(c.pitch) + d[1] * Math.sin(c.pitch) + d[2] * Math.sin(c.yaw) * Math.cos(c.pitch)) / l > 0.93 && useSees(c.eye, h)) return p;
+    const on = (d[0] * Math.cos(c.yaw) * Math.cos(c.pitch) + d[1] * Math.sin(c.pitch) + d[2] * Math.sin(c.yaw) * Math.cos(c.pitch)) / l;
+    if (Math.abs(d[1]) < 1.2 && on > best && useSees(c.eye, h)) ((who = p), (best = on));
   }
-  return null;
+  return who;
 }
 {
   const look = useLook,
@@ -1002,7 +1065,7 @@ function gearWho() {
   };
 }
 // the row "Talk" a person has of themselves
-const USE_WAS = p => PLACE.uses.find(u => u.at && !u.gear && !u.door && p.useAt && u.at() === p.useAt);
+const USE_WAS = p => PLACE.uses.find(u => u.at && !u.gear && !u.door && p.useAt && val(u.at) === p.useAt);
 addEventListener("load", () => {
   const read = inputRead,
     turn = lookBy;
@@ -1017,6 +1080,15 @@ addEventListener("load", () => {
     if (!GEAR.near || !GEAR.hand) return turn(x, y);
     GEAR.turn[0] = clamp(GEAR.turn[0] - x * 1.6, -1.9, 1.5);
     GEAR.turn[1] = clamp(GEAR.turn[1] - y * 1.6, -1.2, 1.2);
+  };
+  // a pad's right trigger throws it; in a fight the trigger is the gun's: down on the cross throws
+  const pad = padRead;
+  padRead = dt => {
+    const was = PLAYWITH.pad.down || [];
+    pad(dt);
+    const down = PLAYWITH.pad.down || [],
+      n = FIGHT.on ? 13 : 7;
+    if (GEAR.hand && PLAYING && !HUD.menu && !TALK.on && !WHO.on && !HELM.on && down[n] && !was[n]) gearThrow();
   };
   // buttons for thumbs
   const box = $("thumbs");

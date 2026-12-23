@@ -1,14 +1,16 @@
 // ===== your ship: an old courier, forty years of repairs. The helm in front, the hold where you live behind it. Bow to the east. Metres =====
 //   x -6.2 .. -0.2  the hold (z -2.1..2.1, 2.4 high): bunk in the stern, stove and table to the south, the side hatch (z 2.2), a slot of window north
-//   x 0 .. 2.9      the helm (z -1.6..1.6, 2.15 high): the seat at (1.02, 0), sticks at (1.8, 0.25) and (1.8, -0.25), slanted glass all round
+//   x 0 .. 2.9      the helm (z -1.6..1.6, 2.15 high): the seat at (1.02, 0), sticks at (1.8, 0.25) and (1.8, -0.25), one wide window all round
 // Space stands behind the glass (js/30-space.js). The same ship is the place "ship" (you walk) and "flight" (you sit, and they come).
 const HELM_EYE = [1.2, 1.31, 0], // the pilot's eyes
   HELM_STICK = [1.8, 0.75, 0.25],
   HELM_LEVER = [1.8, 0.75, -0.25],
-  GLASS_LEAN = 0.4636; // how far the front glass leans back (radians)
+  GLASS_LEAN = 0.503, // how far the front glass leans back (radians)
+  GLASS_FOOT = [2.9, 0.79, 0], // the middle of its lower edge
+  RADAR = { at: [2.3, 0.99, 0], r: 0.165, tilt: 0.3 }; // the picture that floats over the desk
 // a crack in the front glass round (u right of the middle, v up along the glass from its foot), `size` long; hidden until she is hit
 function glassCrack(room, u, v, size, seed) {
-  const m = new Mover("crack", room, [2.9, 0.92, 0]),
+  const m = new Mover("crack", room, GLASS_FOOT),
     s = Math.sin(GLASS_LEAN), c = Math.cos(GLASS_LEAN), // prettier-ignore
     line = (x0, y0, x1, y1, w, b) => {
       const l = Math.hypot(x1 - x0, y1 - y0) / 2, x = (x0 + x1) / 2, y = (y0 + y1) / 2; // prettier-ignore
@@ -21,7 +23,7 @@ function glassCrack(room, u, v, size, seed) {
       const l = r * 0.3,
         X = x + Math.cos(a) * l,
         Y = y + Math.sin(a) * l;
-      if (Math.abs(X) > 1.12 || Y < 0.02 || Y > 1.2) break;
+      if (Math.abs(X) > 1.5 || Y < 0.02 || Y > 1.3) break;
       line(x, y, X, Y, 0.0015 - k * 0.0002, 0.75 - k * 0.15);
       if (k === 1 || (k === 2 && i % 2)) { const b = a + 1.5 + hash(i + k) * 0.5; line(X, Y, X + Math.cos(b) * l * 0.8, Y + Math.sin(b) * l * 0.8, 0.0008, 0.4); } // prettier-ignore
       x = X;
@@ -29,7 +31,7 @@ function glassCrack(room, u, v, size, seed) {
       a += (hash(seed + i * 5 + k) - 0.5) * 0.7;
     }
   }
-  m.mat = new Float32Array([0, 0, 1, 0, -s, c, 0, 0, -c, -s, 0, 0, 2.9, 0.92, 0, 1]);
+  m.mat = new Float32Array([0, 0, 1, 0, -s, c, 0, 0, -c, -s, 0, 0, ...GLASS_FOOT, 1]);
   Object.assign(m, { hidden: true, fx: true });
   return m;
 }
@@ -47,95 +49,84 @@ function* shipSteps(o = {}) {
   helm.sees.push(hold);
   hold.sees.push(helm);
   helm.haze = 0.001;
-  // ---- the helm: floor, roof, sides ----
+  // ---- the helm: one wide window from wall to wall on frames a finger thick; what holds her together below it is dark and worn ----
   {
     const r = helm,
       H = 2.15,
-      th = GLASS_LEAN;
-    deckAndRoof(r, 0, -1.6, 2.4, 1.6, H, { plate: 1.1, worn: 0.8, c: [0.24, 0.24, 0.29] });
-    r.box(2.4, -0.3, -1.3, 3.05, -0.01, 1.3, [0.2, 0.2, 0.26]);
-    const wall = { top: 1.93, core: 0.12, plate: 1, c: W, mix: 0.2, worn: 0.35 };
+      th = GLASS_LEAN,
+      INK = [0.15, 0.16, 0.22],
+      SLATE = [0.24, 0.245, 0.31],
+      BRASS = [0.62, 0.42, 0.2],
+      line = (x0, y0, z0, x1, y1, z1, c, g = 0.05, q = {}) => r.box(x0, y0, z0, x1, y1, z1, c, { glow: g, solid: false, lampless: true, ...q });
+    deckAndRoof(r, 0, -1.6, 2.3, 1.6, H, { plate: 1.1, worn: 0.6, c: [0.2, 0.2, 0.26] });
+    r.box(2.3, -0.3, -1.7, 3.05, -0.01, 1.7, INK);
     for (const [side, z] of [["N", -1.6], ["S", 1.6]]) { // prettier-ignore
-      const put = hullWall(r, side, z, 0, 2, H, [[0.86, 1.9, 1.84, 1.02]], wall);
-      for (const [a, b, c, d] of [[0.82, 0.98, 1.94, 1.027], [0.82, 1.833, 1.94, 1.88], [0.824, 1.02, 0.869, 1.84], [1.891, 1.02, 1.936, 1.84]]) put(a, b, -0.112, c, d, 0.06, [0.3, 0.29, 0.33], { wear: 1, solid: false }); // prettier-ignore
-      put(0.86, 1.02, -0.1, 1.9, 1.84, -0.09, [0.3, 0.36, 0.42], { kind: "glass", wear: 0.5 });
-      put(1.36, 1.02, -0.097, 1.385, 1.84, -0.06, 15, S);
+      const q = Math.sign(z);
+      hullWall(r, side, z, 0, 0.46, H, [], { top: 1.93, core: 0.12, plate: 1, c: SLATE, mix: 0.2, worn: 0.3 });
+      const flat = (x0, y0, x1, y1, d, c, o2 = {}) => r.box(x0, y0, q > 0 ? z - d : z - 0.14, x1, y1, q > 0 ? z + 0.14 : z + d, c, { wear: 0.6, ...o2 });
+      for (const [a, b] of [[0.46, 1.26], [1.275, 2.1], [2.115, 2.96]]) flat(a, -0.1, b, 0.74, 0.01, SLATE); // prettier-ignore
+      flat(0.46, 0.742, 2.98, GLASS_FOOT[1], 0.05, INK, { wear: 0.9 });
+      flat(0.46, 1.98, 2.297, 2.17, 0.03, INK, { wear: 0.8 });
+      flat(0.46, GLASS_FOOT[1], 0.5, 1.98, 0.035, INK, { wear: 0.9 });
+      flat(1.575, GLASS_FOOT[1], 1.59, 1.98, 0.012, INK, { wear: 1, solid: false }); // (one thin rib)
+      r.box(0.5, GLASS_FOOT[1], z + q * 0.05 - 0.004, 2.9, 1.98, z + q * 0.05 + 0.004, [0.3, 0.36, 0.42], { kind: "glass", wear: 0.4 });
+      line(0.52, GLASS_FOOT[1] - 0.012, z - q * 0.0545 - 0.002, 2.8, GLASS_FOOT[1] - 0.006, z - q * 0.0545 + 0.002, [0.3, 0.75, 0.85], 0.03);
+      // her cannons, out there
+      r.box(2.6, 0.3, 1.62 * q - 0.1, 3.5, 0.54, 1.62 * q + 0.1, [0.3, 0.28, 0.3], { wear: 1 });
+      r.box(3.05, 0.34, 1.1 * q, 3.3, 0.48, 1.6 * q, INK, { wear: 1 });
+      r.box(3.5, 0.39, 1.62 * q - 0.04, 4.75, 0.47, 1.62 * q + 0.04, [0.2, 0.2, 0.25], { wear: 1 });
+      r.box(4.62, 0.36, 1.62 * q - 0.065, 4.84, 0.5, 1.62 * q + 0.065, BRASS, { wear: 1 });
     }
-    hullWall(r, "W", 0, -1.6, 1.6, H, [[-0.52, 0.52, 1.98]], { ...wall, core: 0.1 });
-    // the front: a wall to the sill, the slanted frame, the glass
-    r.box(2.86, -0.1, -1.18, 2.98, 0.9, 1.18, DARK);
-    for (const z of [-0.78, 0, 0.78]) r.box(2.83, 0.05, z - 0.36, 2.86, 0.6, z + 0.36, W, { wear: 0.9 });
-    r.box(2.8, 0.88, -1.2, 3.0, 0.935, 1.2, [0.33, 0.31, 0.34], { wear: 1 });
-    r.box(2.24, 2.0, -1.2, 2.44, 2.16, 1.2, [0.3, 0.29, 0.34], { wear: 1 });
-    const lean = (z, w, d, c, q = {}) => r.box(2.625 - d, 1.47 - 0.64, z - w, 2.625 + d, 1.47 + 0.64, z + w, c, { solid: false, turn: [0, 0, th], ...q });
-    for (const z of [-1.15, 1.15]) (lean(z, 0.045, 0.05, [0.33, 0.31, 0.34], { wear: 1 }), lean(z * 0.985, 0.018, 0.062, RIM, { wear: 1 }));
-    for (const z of [-0.7, 0.7]) lean(z, 0.014, 0.03, [0.27, 0.26, 0.31], { wear: 1 });
+    hullWall(r, "W", 0, -1.6, 1.6, H, [[-0.52, 0.52, 1.98]], { top: 1.93, core: 0.1, plate: 1, c: SLATE, mix: 0.2, worn: 0.35 });
+    // the front: a low wall, a sill, two corner blades, a header
+    r.box(2.86, -0.1, -1.6, 2.976, 0.76, 1.6, DARK);
+    r.box(2.82, 0.745, -1.565, 2.97, GLASS_FOOT[1] - 0.002, 1.565, INK, { wear: 1 });
+    r.box(2.16, 1.985, -1.565, 2.34, 2.165, 1.565, INK, { wear: 1 });
+    line(2.157, 2.0, -1.5, 2.16, 2.006, 1.5, [1, 0.6, 0.25], 0.03);
+    const lean = (z, w, d, c, o2 = {}) => r.box(2.57 - d, 1.4 - 0.69, z - w, 2.57 + d, 1.4 + 0.69, z + w, c, { solid: false, turn: [0, 0, th], ...o2 });
     for (const q of [-1, 1]) {
-      // the quarters between the front glass and the sides
-      const along = (x0, z0, x1, z1, y0, y1, d, c) => {
-        const l = Math.hypot(x1 - x0, z1 - z0) / 2 + 0.02, x = (x0 + x1) / 2, z = (z0 + z1) / 2; // prettier-ignore
-        r.box(x - l, y0, z - d, x + l, y1, z + d, c, { turn: [0, Math.atan2(-(z1 - z0), x1 - x0), 0], wear: 1 });
-      };
-      along(2, 1.62 * q, 2.92, 1.18 * q, -0.1, 0.9, 0.05, W);
-      along(1.98, 1.6 * q, 2.92, 1.15 * q, 0.88, 0.935, 0.09, [0.33, 0.31, 0.34]);
-      along(1.98, 1.6 * q, 2.36, 1.15 * q, 2.0, 2.16, 0.08, [0.3, 0.29, 0.34]);
-      r.box(1.95, 0.003, 1.6 * q - 0.068, 2.05, H - 0.004, 1.6 * q + 0.068, [0.3, 0.29, 0.34], { wear: 1 });
-      // her snub nose and the two cannons, out there
-      r.box(2.6, 0.34, 1.62 * q - 0.12, 3.5, 0.6, 1.62 * q + 0.12, [0.3, 0.28, 0.3], { wear: 1 });
-      r.box(2.7, 0.38, 1.1 * q, 3.1, 0.56, 1.6 * q, [0.24, 0.23, 0.27], { wear: 1 });
-      r.box(3.5, 0.41, 1.62 * q - 0.045, 4.75, 0.5, 1.62 * q + 0.045, [0.2, 0.2, 0.25], { wear: 1 });
-      r.box(4.62, 0.38, 1.62 * q - 0.075, 4.84, 0.53, 1.62 * q + 0.075, [0.42, 0.28, 0.18], { wear: 1 });
-      r.box(3.1, 0.5, q * 0.45 - 0.3, 4.6, 0.74, q * 0.45 + 0.3, q > 0 ? [0.36, 0.34, 0.36] : [0.44, 0.25, 0.15], { wear: 1, turn: [q * 0.16, 0, -0.05] });
+      lean(q * 1.6, 0.022, 0.036, INK, { wear: 1 });
+      lean(q * 1.572, 0.003, 0.003, [0.35, 0.85, 0.95], { glow: 0.03, lampless: true });
     }
-    r.box(2.97, 0.36, -0.5, 4.6, 0.55, 0.5, [0.2, 0.2, 0.25], { wear: 1 });
-    r.box(4.55, 0.42, -0.62, 4.95, 0.68, 0.62, [0.3, 0.29, 0.33], { wear: 1 });
-    r.box(3.05, 0.71, -0.05, 4.9, 0.8, 0.05, [0.26, 0.25, 0.3], { wear: 1, turn: [0, 0, -0.03] });
-    // ---- the desk: its slope, the hood with three round and square faces, plain switches ----
-    r.box(2.12, 0, -1.12, 2.82, 0.66, 1.12, [0.2, 0.2, 0.26], { wear: 0.6 });
-    r.box(2.08, 0.66, -1.14, 2.84, 0.71, 1.14, [0.29, 0.28, 0.32], { wear: 0.9 });
-    r.box(2.36, 0.71, -0.62, 2.8, 0.985, 0.62, [0.17, 0.17, 0.23], { wear: 0.8 });
-    r.box(2.3, 0.985, -0.65, 2.8, 1.01, 0.65, [0.3, 0.28, 0.31], { wear: 1 });
-    for (const z of [-0.4, 0, 0.4]) {
-      panelFrame(wallFace(r, "E", 2.36), z - 0.165, 0.745, z + 0.165, 0.97, 0.014, 0.02, 15);
-      r.box(2.352, 0.759, z - 0.151, 2.36, 0.956, z + 0.151, [0.02, 0.026, 0.04], { kind: "rubber", solid: false });
-    }
-    for (let i = 0; i < 22; i++) {
-      const z = -1.05 + i * 0.1,
-        k = hash(i * 3.3);
-      if (Math.abs(z) < 0.66 && i % 2) continue;
-      r.box(2.16, 0.71, z, 2.19, 0.735 + k * 0.012, z + 0.035, k > 0.7 ? [0.55, 0.2, 0.1] : [0.4, 0.38, 0.36], S);
-      if (Math.abs(z) > 0.66) {
-        r.box(2.28 + k * 0.2, 0.71, z - 0.02, 2.32 + k * 0.2, 0.724, z + 0.05, [0.5, 0.46, 0.4], S);
-        if (k > 0.45) r.box(2.56, 0.71, z, 2.576, 0.717, z + 0.016, k > 0.75 ? [1, 0.35, 0.15] : [1, 0.75, 0.35], { glow: 0.12, solid: false, lampless: true });
-      }
-    }
-    // the two posts with your controls, pedals, seat
+    // her prow, out there: a pale blade between two dark cheeks
+    r.box(2.97, 0.3, -0.62, 4.5, 0.42, 0.62, INK, { wear: 1 });
+    for (const q of [-1, 1]) r.box(3.0, 0.4, q * 0.46 - 0.26, 4.5, 0.56, q * 0.46 + 0.26, q > 0 ? [0.36, 0.34, 0.36] : [0.44, 0.25, 0.15], { wear: 1, turn: [q * 0.16, 0, -0.06] });
+    r.box(3.0, 0.5, -0.1, 7.2, 0.62, 0.1, [0.6, 0.55, 0.46], { wear: 1, turn: [0, 0, -0.05], pivot: [3, 0.55, 0] });
+    // ---- the desk: three leaves of black glass, lit from inside, on a dark plinth (the leaves themselves are movers, below) ----
+    r.box(2.3, 0, -1.55, 2.86, 0.645, 1.55, INK, { wear: 0.5 });
+    r.box(2.24, 0, -1.5, 2.3, 0.09, 1.5, BRASS, { wear: 1 });
+    for (const z of [-1.12, -0.56, 0, 0.56, 1.12]) r.box(2.285, 0.12, z - 0.004, 2.302, 0.58, z + 0.004, BRASS, { wear: 1, solid: false });
+    // your controls grow out of two thin arms; pedals; the seat
     for (const p of [HELM_STICK, HELM_LEVER]) {
-      r.box(p[0] - 0.07, 0.56, p[2] - 0.075, 2.12, 0.655, p[2] + 0.075, [0.23, 0.23, 0.28], { wear: 1 });
-      r.box(p[0] - 0.055, 0.655, p[2] - 0.055, p[0] + 0.055, 0.675, p[2] + 0.055, [0.33, 0.3, 0.3], { wear: 1, solid: false });
-      r.box(p[0] - 0.035, 0.675, p[2] - 0.035, p[0] + 0.035, 0.75, p[2] + 0.035, BLACK, { kind: "rubber", solid: false });
+      r.box(p[0] - 0.02, 0.665, p[2] - 0.02, 2.36, 0.69, p[2] + 0.02, INK, { wear: 1 });
+      r.box(p[0] + 0.02, 0.6905, p[2] - 0.002, 2.24, 0.693, p[2] + 0.002, [0.35, 0.85, 0.95], { glow: 0.03, solid: false, lampless: true });
+      r.box(p[0] - 0.034, 0.66, p[2] - 0.034, p[0] + 0.034, 0.7, p[2] + 0.034, BRASS, { wear: 1, solid: false });
+      r.box(p[0] - 0.02, 0.7, p[2] - 0.02, p[0] + 0.02, 0.75, p[2] + 0.02, BLACK, { kind: "rubber", solid: false });
       r.box(1.9, 0.02, p[2] * 0.6 - 0.06, 1.93, 0.24, p[2] * 0.6 + 0.06, [0.4, 0.38, 0.38], { turn: [0, 0, -0.5], wear: 1, solid: false }); // prettier-ignore
-      r.box(1.9, 0, p[2] * 0.6 - 0.015, 2.12, 0.07, p[2] * 0.6 + 0.015, 15, S);
+      r.box(1.9, 0, p[2] * 0.6 - 0.015, 2.3, 0.05, p[2] * 0.6 + 0.015, 15, S);
     }
-    r.box(0.82, 0, -0.16, 1.2, 0.34, 0.16, [0.2, 0.2, 0.25], { wear: 0.9 });
-    r.box(0.6, 0.34, -0.245, 1.26, 0.4, 0.245, [0.26, 0.25, 0.29], { wear: 0.9 });
-    r.box(0.78, 0.4, -0.235, 1.25, 0.475, 0.235, [0.42, 0.2, 0.11], { kind: "cloth" });
-    r.box(0.64, 0.42, -0.24, 0.76, 1.22, 0.24, [0.4, 0.19, 0.11], { kind: "cloth", turn: [0, 0, 0.1] });
-    r.box(0.58, 0.3, -0.25, 0.66, 1.25, 0.25, [0.24, 0.24, 0.29], { wear: 1, turn: [0, 0, 0.1] });
-    for (const z of [-0.2, 0.17]) r.box(0.735, 0.55, z - 0.015, 0.75, 1.2, z + 0.03, [0.16, 0.16, 0.18], { kind: "cloth", solid: false, turn: [0, 0, 0.1] }); // straps
-    r.box(1.0, 0.476, -0.1, 1.09, 0.482, 0.08, [0.34, 0.34, 0.3], { kind: "cloth", solid: false, turn: [0, 0.3, 0] }); // a mended tear
-    // overhead: switches, pipes, a charm that swings
-    r.box(1.0, 2.02, -0.3, 1.62, 2.11, 0.3, [0.22, 0.22, 0.28], { wear: 0.9, solid: false });
-    for (let i = 0; i < 12; i++) r.box(1.08 + (i % 4) * 0.13, 1.995, -0.22 + Math.floor(i / 4) * 0.17, 1.1 + (i % 4) * 0.13, 2.02, -0.17 + Math.floor(i / 4) * 0.17, i === 5 ? [0.7, 0.2, 0.1] : [0.45, 0.42, 0.4], S); // prettier-ignore
-    pipe(r, [0, 2.06, -1.42], [2, 2.06, -1.42], 0.035, [0.42, 0.24, 0.16], { joints: 1.1 });
-    pipe(r, [0, 2.07, 1.46], [2, 2.07, 1.46], 0.028, [0.2, 0.32, 0.35], { joints: 0.9 });
-    for (const [i, y] of [1.95, 1.985, 2.02].entries()) cable(r, [0.02, y, 1.36 - i * 0.02], [2, y, 1.36 - i * 0.02], 0.05, [BLACK, [0.4, 0.16, 0.09], BLACK][i], 0.011); // prettier-ignore
+    r.box(0.86, 0, -0.1, 1.12, 0.34, 0.1, INK, { wear: 0.9 });
+    r.box(0.62, 0.34, -0.245, 1.26, 0.4, 0.245, SLATE, { wear: 0.9 });
+    r.box(0.78, 0.4, -0.235, 1.25, 0.475, 0.235, [0.3, 0.17, 0.12], { kind: "cloth" });
+    r.box(0.64, 0.42, -0.2, 0.75, 1.3, 0.2, [0.28, 0.16, 0.12], { kind: "cloth", turn: [0, 0, 0.1] });
+    r.box(0.59, 0.3, -0.21, 0.65, 1.36, 0.21, SLATE, { wear: 1, turn: [0, 0, 0.1] });
+    for (const q of [-1, 1]) (r.box(0.62, 0.62, q * 0.225 - 0.022, 0.8, 1.3, q * 0.225 + 0.022, INK, { wear: 1, turn: [0, 0, 0.1] }), line(0.575, 0.6, q * 0.12 - 0.003, 0.586, 1.24, q * 0.12 + 0.003, [1, 0.6, 0.25], 0.035, { turn: [0, 0, 0.1], pivot: [0.62, 0.83, 0] })); // prettier-ignore
+    // over your head: thin rays of brass that run from above the seat to the window, a small lamp at the foot of each
+    for (let i = -4; i <= 4; i++) {
+      r.box(0.95, 2.125, -0.006, 2.2, 2.148, 0.006, BRASS, { wear: 1, solid: false, turn: [0, -i * 0.155, 0], pivot: [0.6, 2.13, 0] });
+      line(0.93, 2.119, -0.01, 0.95, 2.13, 0.01, i % 3 === 1 ? [0.12, 0.1, 0.1] : [1, 0.62, 0.28], i % 3 === 1 ? 0 : 0.09, { turn: [0, -i * 0.155, 0], pivot: [0.6, 2.13, 0] });
+    }
+    r.box(1.9, 2.0995, 0.8, 2.02, 2.15, 1.24, INK, { wear: 1, solid: false }); // (what a loose plate hangs from)
+    pipe(r, [0, 2.06, -1.42], [2, 2.06, -1.42], 0.03, [0.42, 0.24, 0.16], { joints: 1.1 });
+    pipe(r, [0, 2.07, 1.46], [2, 2.07, 1.46], 0.025, [0.2, 0.32, 0.35], { joints: 0.9 });
     tapedCable(r, 0.05, 0.75, 2.05, 0.9);
   }
   yield;
   // ---- the lights of the helm ----
-  const cabin = ceilingLamp(helm, 0.5, 0, 2.15, { w: 0.4, d: 0.16, power: 1.7, reach: 4, c: WARM, fill: 0.22, fail: "dip", failing: 0.3 }),
-    desk = helm.lamp(2.18, 1.0, 0, { bare: true, shadow: false, dir: [-0.8, -0.6, 0], power: 0.5, reach: 1.7, c: [1, 0.6, 0.3], fill: 0.35 }),
+  const cabin = ceilingLamp(helm, 0.42, 0, 2.15, { w: 0.3, d: 0.1, power: 1.2, reach: 3.6, c: WARM, fill: 0.2, fail: "dip", failing: 0.3 }),
+    // out of the desk: warm on your hands from the sides, cold from the bowl between them
+    desk = helm.lamp(2.2, 0.98, 0, { bare: true, shadow: false, dir: [-0.75, -0.35, 0], power: 2.4, reach: 1.6, c: [1, 0.62, 0.3], fill: 0.6 }),
+    bowl = helm.lamp(2.36, 0.8, 0, { bare: true, shadow: false, dir: [-0.6, 0.8, 0], power: 1.1, reach: 1.6, c: [0.3, 0.8, 1], fill: 0.6 }),
     // the light from outside: it swings round the ship as she turns (31-flight moves it)
     sun = helm.lamp(4.4, 2.2, -1.2, { bare: true, pure: true, shadow: true, dir: [-0.9, -0.3, 0.3], power: 60, reach: 9.5, cone: 70, c: [1, 0.7, 0.42], fill: 0.02 }), // prettier-ignore
     redBox = helm.box(1.52, 2.0, -0.82, 1.68, 2.1, -0.66, [1, 0.22, 0.1], { glow: 0.4, solid: false }),
@@ -216,33 +207,61 @@ function* shipSteps(o = {}) {
     stick = part("stick", HELM_STICK),
     lever = part("lever", HELM_LEVER);
   for (const m of [stick, lever]) {
-    m.box(-0.013, 0, -0.013, 0.013, 0.13, 0.013, [0.38, 0.36, 0.38], S);
-    m.box(-0.024, 0.11, -0.02, 0.022, 0.255, 0.02, [0.1, 0.1, 0.13], { kind: "rubber", solid: false });
-    m.box(-0.02, 0.11, -0.024, 0.018, 0.255, 0.024, [0.1, 0.1, 0.13], { kind: "rubber", solid: false });
-    m.box(-0.03, 0.255, -0.026, 0.034, 0.285, 0.026, [0.34, 0.32, 0.34], { solid: false, wear: 1 });
-    m.box(0.0, 0.285, -0.01, 0.02, 0.293, 0.01, m === stick ? [0.8, 0.2, 0.08] : [0.7, 0.5, 0.2], S);
+    m.box(-0.011, 0, -0.011, 0.011, 0.13, 0.011, [0.62, 0.42, 0.2], S);
+    m.box(-0.022, 0.12, -0.018, 0.02, 0.25, 0.018, [0.08, 0.085, 0.12], { kind: "rubber", solid: false });
+    m.box(-0.018, 0.12, -0.022, 0.016, 0.25, 0.022, [0.08, 0.085, 0.12], { kind: "rubber", solid: false });
+    m.box(-0.024, 0.25, -0.022, 0.024, 0.262, 0.022, [0.62, 0.42, 0.2], { solid: false, wear: 1 });
+    glow(m, -0.012, 0.262, -0.012, 0.012, 0.285, 0.012, m === stick ? [1, 0.42, 0.15] : [0.35, 0.85, 0.95], 0.09);
   }
-  // left face: five plates (five lamps), the shield under them. right face: energy. middle: who is round you
+  // the desk's three leaves. Each lies in its own frame: x up its slope, z across it, y out of the glass
+  const leaf = (x, y, z, yaw, tilt, w) => {
+      const m = part("leaf", [x, y, z]);
+      spacePose(m.mat, x, y, z, yaw, tilt, 0);
+      m.box(0, -0.05, -w, 0.5, 0, w, [0.07, 0.08, 0.125], { kind: "rubber", solid: false });
+      m.box(-0.016, -0.055, -w - 0.01, 0, 0.004, w + 0.01, [0.62, 0.42, 0.2], { wear: 1, solid: false });
+      return m;
+    },
+    on = (l, name) => Object.assign(part(name, [l.mat[12], l.mat[13], l.mat[14]]), { mat: Float32Array.from(l.mat), fx: true }),
+    dots = (m, x, z0, z1, n, c, g = 0.05, s = 0.0035) => { for (let i = 0; i < n; i++) { const z = lerp(z0, z1, n > 1 ? i / (n - 1) : 0); glow(m, x - s, 0, z - s, x + s, 0.0025, z + s, c, g); } }, // prettier-ignore
+    CY = [0.3, 0.85, 0.95],
+    AM = [1, 0.62, 0.26],
+    mid = leaf(2.24, 0.66, 0, 0, 0.3, 0.52),
+    left = leaf(2.2, 0.66, -1.06, -0.32, 0.3, 0.5),
+    right = leaf(2.2, 0.66, 1.06, 0.32, 0.3, 0.5);
+  // left leaf: five plates of light (your hull), the shield's line under them; right leaf: what the drive has left. Round them rows of points
+  // nobody has read for a long time: only light, no writing
   const plates = [0, 1, 2, 3, 4].map(i => {
-      const m = part("plate", [2.35, 0.9, -0.52 + i * 0.054]);
-      glow(m, -0.004, -0.032, 0, 0, 0.032, 0.038, [1, 0.62, 0.24]);
+      const m = on(left, "plate");
+      glow(m, 0.222, 0, -0.3 + i * 0.125, 0.262, 0.003, -0.2 + i * 0.125, AM);
       return m;
     }),
-    shield = part("shield", [2.35, 0.8, -0.52]),
-    power = part("power", [2.35, 0.86, 0.27]),
-    dish = part("dish", [2.35, 0.857, 0]);
-  glow(shield, -0.004, -0.014, 0, 0, 0.014, 0.254, [0.35, 0.7, 1]);
-  glow(power, -0.004, -0.045, 0, 0, 0.045, 0.26, [1, 0.72, 0.3]);
-  for (let i = 1; i < 10; i++) helm.box(2.344, 0.81, 0.265 + i * 0.026, 2.347, 0.91, 0.27 + i * 0.026, [0.03, 0.03, 0.05], { solid: false, rim: 0 }); // (the bar's divisions)
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832; for (const q of [0.092, 0.05]) dish.box(-0.003, Math.sin(a) * q - 0.0016, Math.cos(a) * q - 0.0016, -0.001, Math.sin(a) * q + 0.0016, Math.cos(a) * q + 0.0016, [0.8, 0.45, 0.2], { glow: 0.04, solid: false, lampless: true }); } // prettier-ignore
-  glow(dish, -0.004, -0.004, -0.004, -0.001, 0.004, 0.004, [1, 0.9, 0.7], 0.1);
+    shield = on(left, "shield"),
+    power = on(right, "power"),
+    dish = part("dish", RADAR.at);
+  glow(shield, 0.155, 0, -0.3, 0.168, 0.003, 0.3, CY);
+  for (let i = 0; i < 16; i++) glow(power, 0.222, 0, -0.32 + i * 0.04, 0.262, 0.003, -0.297 + i * 0.04, [1, 0.72, 0.3]);
+  for (const [m, w] of [[left, 0.42], [right, 0.42]]) (dots(m, 0.4, -w, w, 34, CY), dots(m, 0.43, -w * 0.9, w * 0.4, 20, CY, 0.03), dots(m, 0.09, -w, w * 0.2, 15, AM), dots(m, 0.06, -w * 0.4, w, 11, [1, 0.3, 0.14]));
+  for (const q of [-1, 1]) (dots(mid, 0.1, q * 0.3, q * 0.48, 7, AM, 0.05, 0.005), dots(mid, 0.4, q * 0.22, q * 0.48, 14, CY), dots(mid, 0.14, q * 0.3, q * 0.48, 4, [1, 0.3, 0.14], 0.05, 0.005));
+  // the bowl in the middle, out of which the picture of what is round you rises
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * 6.2832; for (const [q, s, c] of [[0.17, 0.003, AM], [0.125, 0.0022, CY]]) glow(mid, 0.2 + Math.cos(a) * q - s, 0, Math.sin(a) * q - s, 0.2 + Math.cos(a) * q + s, 0.0025, Math.sin(a) * q + s, c, 0.04); } // prettier-ignore
+  mid.box(0.14, 0.0, -0.06, 0.26, 0.004, 0.06, [0.62, 0.42, 0.2], { wear: 1, solid: false });
+  glow(mid, 0.165, 0.004, -0.035, 0.235, 0.006, 0.035, [0.6, 0.95, 1], 0.12);
+  spacePose(dish.mat, ...RADAR.at, 0, RADAR.tilt, 0);
+  for (const [n, q, s] of [[56, 1, 0.0021], [30, 0.62, 0.0017], [14, 0.27, 0.0015]]) for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832; glow(dish, Math.cos(a) * RADAR.r * q - s, -s, Math.sin(a) * RADAR.r * q - s, Math.cos(a) * RADAR.r * q + s, s, Math.sin(a) * RADAR.r * q + s, CY, 0.05); } // prettier-ignore
+  for (let i = 1; i < 9; i++) for (const q of [-1, 1]) glow(dish, i * 0.019 - 0.0012, -0.0012, q * i * 0.0125 - 0.0012, i * 0.019 + 0.0012, 0.0012, q * i * 0.0125 + 0.0012, CY, 0.03); // (what you see of it)
+  glow(dish, -0.012, -0.003, -0.003, 0.012, 0.003, 0.003, [1, 0.9, 0.7], 0.12);
+  glow(dish, -0.012, -0.002, -0.011, -0.005, 0.002, 0.011, [1, 0.9, 0.7], 0.12);
+  // a raider in it: a red point over or under the plane, a smaller one in the plane below it
   const blips = [0, 1, 2, 3].map(() => {
-    const m = part("blip", [2.346, 0.857, 0]);
-    glow(m, -0.002, -0.007, -0.007, 0, 0.007, 0.007, [1, 0.25, 0.12], 0.3);
+    const m = part("blip", RADAR.at);
+    glow(m, -0.006, -0.006, -0.006, 0.006, 0.006, 0.006, [1, 0.25, 0.12], 0.3);
     m.hidden = true;
+    m.thread = part("thread", RADAR.at);
+    glow(m.thread, -0.0025, -0.001, -0.0025, 0.0025, 0.001, 0.0025, [1, 0.45, 0.2], 0.08);
+    Object.assign(m.thread, { hidden: true, fx: true });
     return m;
   });
-  for (const m of [...plates, shield, power, dish, ...blips]) m.fx = true;
+  for (const m of [shield, power, dish, ...plates, ...blips]) m.fx = true;
   yield;
   // ---- what breaks ----
   const cracks = [glassCrack(helm, -0.92, 0.32, 0.5, 3), glassCrack(helm, 0.9, 0.86, 0.75, 8), glassCrack(helm, -0.45, 1.0, 1.0, 15), glassCrack(helm, 0.12, 0.45, 1.5, 21)], // prettier-ignore
@@ -258,7 +277,7 @@ function* shipSteps(o = {}) {
   // the storm plates over all her windows, shut while she is berthed: shutters(1) shut, (0) gone up
   const plates2 = o.shutters ? shipShutters(helm, hold, movers) : null;
   yield;
-  const kit = { shutters: plates2, ticks, helm, hold, stick, lever, plates, shield, power, blips, cracks, flap, sparkL, sparkR, smoke, puffs: helm.fx.filter(m => m.name === "steam"), cabin, desk, sun, red, burst }; // prettier-ignore
+  const kit = { shutters: plates2, ticks, helm, hold, stick, lever, plates, shield, power, dish, bowl, right, blips, cracks, flap, sparkL, sparkR, smoke, puffs: helm.fx.filter(m => m.name === "steam"), cabin, desk, sun, red, burst }; // prettier-ignore
   return {
     name: "Your ship",
     rooms: [helm, hold],
@@ -271,7 +290,7 @@ function* shipSteps(o = {}) {
     spawn: [-4.2, 0.55, -0.12],
     uses: [
       {
-        at: [0.9, 0.9, 0],
+        at: [0.64, 1.41, 0], // (just over the back of the seat: seen from behind, from the side and from the front)
         near: 2.1,
         off: () => HELM.on,
         say: () => "Take the helm",
@@ -299,12 +318,8 @@ function shipShutters(helm, hold, movers) {
   };
   const ribs = (b, w, h, d) => { b(-w, 0, 0, w, h, d); for (let y = 0.14; y < h - 0.05; y += 0.27) b(-w + 0.02, y, -0.018, w - 0.02, y + 0.05, d + 0.018, [0.29, 0.27, 0.3]); b(-w, 0.004, -0.02, w, 0.06, d + 0.02, [0.62, 0.42, 0.16], { kind: "hazard" }); }; // prettier-ignore
   // the front one lies along the slanted glass, the quarters beside it, then the two sides and the slot of the hold
-  add(helm, [2.7, 1.5, 0], [0, 0, 1, 0, -sn, cs, 0, 0, -cs, -sn, 0, 0, 3.02, 0.84, 0, 1], [-sn * 1.45, cs * 1.45, 0], b => ribs(b, 1.2, 1.36, 0.035));
-  for (const q of [-1, 1]) {
-    const a = Math.atan2(-0.44 * q, 0.92); // (along the sill from the front corner to the side)
-    add(helm, [2.5, 1.5, 1.45 * q], [Math.cos(a), 0, Math.sin(a), 0, 0, 1, 0, 0, -Math.sin(a), 0, Math.cos(a), 0, 2.52, 0.84, 1.47 * q - (q > 0 ? 0 : 0.05), 1], [0, 1.3, 0], b => (ribs(b, 0.62, 1.22, 0.03), b(-0.62, 0, 0, 0.62, 1.22, 0.06)));
-    add(helm, [1.38, 1.5, 1.8 * q], [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1.38, 0.98, 1.76 * q - (q > 0 ? 0 : 0.03), 1], [0, 1, 0], b => ribs(b, 0.6, 0.92, 0.03));
-  }
+  add(helm, [2.7, 1.5, 0], [0, 0, 1, 0, -sn, cs, 0, 0, -cs, -sn, 0, 0, 3.05, 0.72, 0, 1], [-sn * 1.6, cs * 1.6, 0], b => ribs(b, 1.68, 1.5, 0.035));
+  for (const q of [-1, 1]) add(helm, [1.7, 1.5, 1.8 * q], [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1.72, 0.72, 1.78 * q - (q > 0 ? 0 : 0.03), 1], [0, 1.4, 0], b => ribs(b, 1.32, 1.36, 0.03));
   add(hold, [-2.35, 1.5, -2.3], [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -2.35, 1.2, -2.36, 1], [0, 0.6, 0], b => ribs(b, 0.5, 0.56, 0.03));
   const set = k => {
     for (const m of list) {
@@ -392,6 +407,7 @@ function* laneSteps() {
   }
   // work lamps still burning on the wrecks, on their last cells
   lights.push({ at: [120, -4, 172], c: [1, 0.42, 0.13], reach: 110, size: 12, fail: 0.4 }, { at: [470, 6, 215], c: [0.55, 0.75, 1], reach: 120, size: 11 }, { at: [590, 118, -98], c: [1, 0.45, 0.15], reach: 90, size: 10, fail: 0.7 }, { at: [250, -30, 170], c: [1, 0.35, 0.1], reach: 130, size: 14 }); // prettier-ignore
+  things.push(...chaseThings()); // (herself, seen from outside: 31b)
   return spaceMake({
     things,
     lights,

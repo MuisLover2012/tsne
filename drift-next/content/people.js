@@ -14,7 +14,27 @@ const LOOKS = {
 }; // prettier-ignore
 // Hob as he is in the game: fat, bald and old, in one worn, oil-stained overall that no longer fits
 LOOKS.hob = { ...HOB, h: 1.69, build: 1, make: 2, fat: 1, broad: 0.9, bib: true, under: [0.5, 0.455, 0.385], gaunt: 0, belly: 0, chin: "round", wide: 1.02, stubble: 0.5, hair: [0.56, 0.54, 0.5], top: "overall", suit: [0.43, 0.365, 0.3], patch: [0.34, 0.285, 0.235], scarf: [0.4, 0.33, 0.25], dark: DYE.mud, side: 1, stain: true, keys: true, cells: 3 };
-const FOLK = {
+// whose head it is: hair, beard and marks of everybody, in one table, so that no two who stand together look alike (styles: 12a and HAIRS in 36-who)
+const HAIR = { black: [0.13, 0.1, 0.1], dark: [0.2, 0.14, 0.11], brown: [0.33, 0.21, 0.13], red: [0.47, 0.22, 0.11], fair: [0.55, 0.43, 0.27], iron: [0.34, 0.32, 0.31], grey: [0.56, 0.53, 0.5], white: [0.72, 0.7, 0.66] }; // prettier-ignore
+const HEADS = {
+  maret: { hair: HAIR.dark, marks: ["mole"] }, ilse: { hair: HAIR.white }, ketch: { beard: "short", stubble: 0, hair: HAIR.black, marks: ["cheek"] },
+  w1: { style: "twists", hair: HAIR.black, beard: "short" }, w2: { style: "ponytail", hair: HAIR.red, marks: ["freckles"] }, w3: { style: "swept", hair: HAIR.brown },
+  d1: { hair: HAIR.black }, d2: { style: "crest", hair: HAIR.dark, marks: ["brow"] }, vos: { style: "swept", hair: HAIR.fair },
+  tarn: { style: "rows", hair: HAIR.black, beard: "short", marks: ["brow"] }, venn: { style: "curls", hair: HAIR.brown }, buyer: { style: "topknot", hair: HAIR.dark, beard: "short" },
+  seller: { style: "long", hair: HAIR.black }, patch: { style: "curls", hair: HAIR.red, marks: ["freckles"] }, odd: { style: "monk", hair: HAIR.white, beard: "long" }, sill: { hair: HAIR.grey, beard: "long" },
+  kesh: { style: "swept", hair: HAIR.iron, beard: "short" }, vash: { beard: "long", hair: HAIR.black }, keeper: { style: "topknot", hair: HAIR.grey }, imre: { style: "long", hair: HAIR.red },
+  drinker: { style: "long", hair: HAIR.grey, beard: "long" }, b1: { style: "locs", hair: HAIR.dark }, b2: { style: "bob", hair: HAIR.fair },
+  dguard: { style: "swept", hair: HAIR.dark, marks: ["cheek"] }, lane1: { style: "short", hair: HAIR.brown, beard: "short" }, lane2: { style: "bun", hair: HAIR.red }, newone: { style: "curls", hair: HAIR.fair },
+  dock1: { style: "twists", hair: HAIR.black, beard: "short" }, dock2: { style: "rows", hair: HAIR.black }, dock3: { style: "monk", hair: HAIR.grey, beard: "long" }, dena: { style: "long", hair: HAIR.iron },
+  tess: { style: "curls", hair: HAIR.dark }, bram: { style: "long", hair: HAIR.brown, beard: "short" }, oke: { beard: "long", hair: HAIR.black }, runa: { hair: HAIR.white }, pell: { style: "swept", hair: HAIR.fair },
+  gorm: { beard: "long", hair: HAIR.dark, marks: ["brow"] }, sava: { style: "locs", hair: HAIR.black }, hesk: { hair: HAIR.white }, tamo: { style: "topknot", hair: HAIR.dark, beard: "short" }, hale: { hair: HAIR.white, beard: "long" },
+  dov: { style: "short", hair: HAIR.red, beard: "short", marks: ["cheek"] }, issa: { style: "rows", hair: HAIR.black }, noor: { style: "long", hair: HAIR.dark }, wick: { style: "twists", hair: HAIR.dark }, tamsin: { style: "crest", hair: HAIR.fair },
+  orrin: { hair: HAIR.grey, beard: "short" }, ansa: { style: "curls", hair: HAIR.red, marks: ["freckles"] }, hutman: { style: "short", hair: HAIR.black, beard: "short", marks: ["cheek"] }, grab: { style: "crest", hair: HAIR.dark },
+}; // prettier-ignore
+// everybody there is. Whoever is written in here, in this file or in a later one, gets the head of their name from HEADS
+const headOn = (id, d) => (d && d.look && typeof d.look === "object" && HEADS[id] && Object.assign(d.look, HEADS[id]), d);
+const FOLK = new Proxy({}, { set: (all, id, d) => ((all[id] = headOn(id, d)), true) });
+Object.assign(FOLK, {
   maret: {
     voice: "woman",
     name: "Maret",
@@ -80,8 +100,10 @@ const FOLK = {
     look: { h: 1.76, fat: -0.1, broad: 1, skin: 13, hair: [0.17, 0.13, 0.12], style: "short", chin: "strong", nose: "straight", stubble: 0.35, gaunt: 0.3, top: "jersey", suit: DYE.slate, patch: DYE.sand, under: DYE.ash, dark: DYE.umber, side: -1, hoodDown: true, cap: DYE.mud, strap: true, knees: true },
     lines: ["Waiting on the lift. Same as ever.", "Ask me after the shift."],
   },
-};
+});
 for (const id in FOLK) if (typeof FOLK[id].look === "string") FOLK[id].look = LOOKS[FOLK[id].look];
+Object.assign(FOE_KINDS.hauler.looks[0], { style: "short", hair: HAIR.red, beard: "long" });
+Object.assign(Object.values(FOE_KINDS)[0].looks[1], { style: "ponytail", hair: HAIR.fair, marks: ["brow"] });
 // a bare, evenly lit floor to look people over on (tools/people.js)
 addPlace("people-test", () => {
   const r = new Room("floor", [-20, -20, 20, 20], [0.16, 0.14, 0.15]);

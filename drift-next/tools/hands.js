@@ -85,7 +85,7 @@ function bench(form, s, yaw, roll, pitch, far = 0.42) {
   frameTo(f, handFrame(o.map(i => E.p[i] - E.z[i] * far - X[i] * 0.09), X, o.map(i => up[i] * c(roll) + side[i] * q(roll))));
   handParts(h.frames, f, s, F.curl, F.thumb);
   frameTo(h.frames.fore, handFrame(o.map(i => f.p[i] - f.x[i] * ARM.fore), f.x, f.y));
-  for (const t of [-1, 1]) for (const m of HANDS.arms[t].list) (m.hidden = t !== s || m.name.includes("up:") || (m.wear && m.wear !== HANDS.wear)) || handEyeMat(m.frame, E, m.mat);
+  for (const t of [-1, 1]) for (const m of HANDS.arms[t].list) (m.hidden = t !== s || m.name.includes("up:") || (m.wear && m.wear !== HANDS.wear) || (m.shape && m.shape !== form)) || handEyeMat(m.frame, E, m.mat);
   for (const m of SELF.all) m.hidden = true;
   for (const m of PLACE.movers) if (m.name.startsWith("gun:")) m.hidden = true;
   drawFrame(cam, time);
@@ -112,6 +112,7 @@ lift: "H.row(14, 1.5, 0, 0); H.use(q => q.touch && val(q.touch).form === 'press'
   gateload: "H.gun('gate', { reload: .6 })",
   needle: "H.gun('needle')",
   needleload: "H.gun('needle', { reload: .62 })",
+  iron: "H.row(14, 1.5, 0, 0); gearGive('hook', 1); gearShow('hook'); PLAYTEST.step(1)",
   dodge: "H.gun('tack'); PLAYTEST.hold('KeyD'); PLAYTEST.step(.02); fightKey('KeyQ'); PLAYTEST.step(.12)",
   crouch: "H.gun('tack'); PLAYTEST.hold('KeyC'); PLAYTEST.step(.6)",
 };
@@ -133,7 +134,7 @@ const SHEET = "down door lift cuff cells cup cards stick tack maul gate needlelo
       const [url, said, dbg] = await p.evaluate(code => {
         (0, eval)(code);
         document.getElementById("start").hidden = true;
-        H.no ? (H.no = 0) : drawFrame(bodyCam(1), time);
+        H.no ? (H.no = 0) : ((c, w) => (handsPlace(c), w && w(c), drawFrame(c, time)))(bodyCam(1), typeof wristPlace === "function" && wristPlace);
         const url = cv.toDataURL("image/png"),
           said = [-1, 1].map(s => {
             const h = HANDS.arms[s],

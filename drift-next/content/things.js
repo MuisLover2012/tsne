@@ -267,6 +267,62 @@ Object.assign(WEARS, {
 });
 }
 // what each background has on them from the first day
+// ---------- the small loose things of the rooms: the models of js/11-models.js, as things to take (js/38-gear.js: GEAR_LOOSE) ----------
+{
+// a model of 11, its middle dz before its own back, turned to the front
+const own = (name, dz, o = {}) => m => MODELS[name]((x0, y0, z0, x1, y1, z1, c, p = {}) => m.box(x0, y0, z0 - dz, x1, y1, z1 - dz, c, p.pivot ? { ...p, pivot: [p.pivot[0], p.pivot[1], p.pivot[2] - dz] } : { ...p }), o); // prettier-ignore
+// the nearest of a few colours: its place in the list
+const nearest = (c, list) => (c ? list.map((q, i) => [q.reduce((n, v, k) => n + Math.abs(v - c[k]), 0), i]).sort((a, b) => a[0] - b[0])[0][1] : 0);
+const MUGS = [[0.5, 0.5, 0.55], [0.45, 0.27, 0.18], [0.35, 0.45, 0.45]],
+  GLASS = [[0.2, 0.36, 0.3], [0.42, 0.24, 0.1]],
+  BOOTS = [[0.2, 0.17, 0.17], [0.3, 0.2, 0.15]]; // prettier-ignore
+MUGS.forEach((c, i) => addThing("mug" + i, { name: ["Tin mug", "Clay mug", "Painted mug"][i], say: ["Dented by three owners.", "Somebody down here still has a wheel and an oven.", "The paint is gone where the lips go."][i], kind: "keep", worth: 1, grip: ["side", 0.04], make: own("mug", 0.04, { c }) })); // prettier-ignore
+GLASS.forEach((c, i) => addThing("bottle" + i, { name: "Bottle", say: ["Empty. It still smells of the bar.", "Brown glass, empty. It would break well."][i], kind: "keep", worth: 1, grip: ["side", 0.035, 0.09], make: own("bottle", 0.035, { c }) })); // prettier-ignore
+BOOTS.forEach((c, i) => addThing("boots" + i, { name: "Pair of boots", say: ["Worn flat on the outside. A long way in these.", "Good soles. Somebody will miss them."][i], kind: "clothes", worth: 2, bulk: 3, grip: ["side", 0.06, 0.2], make: m => own("boots", 0.06, { c, off: 0.04 })({ box: (x0, y0, z0, x1, y1, z1, k, p) => m.box(-x1, y0, -z1, -x0, y1, -z0, k, p) }) })); // prettier-ignore
+addThing("radio", { name: "Small radio", say: "It finds the fleet's voices, on a good night.", kind: "parts", worth: 3, bulk: 3, grip: ["side", 0.05, 0.11], make: own("radio", 0.05), use: [{ say: "Turn the knob", keep: true, go: () => (sfx("spark", null, 0.2), gearNoise([BODY.x, BODY.y + 1, BODY.z], 6), hudTell(["Somebody is counting, very far off. Then only hiss.", "A song, half of it. It stops where the hull is thick.", "Hiss. Then your own berth's hum, coming back."][Math.floor(time) % 3])) }] }); // prettier-ignore
+addThing("bucket", { name: "Bucket", say: "Whatever drips, drips in here.", kind: "tools", worth: 1, bulk: 20, big: true, grip: ["both"], make: own("bucket", 0.15) }); // prettier-ignore
+// books of a shelf: [colour, how thick, how high, name, what it says inside]
+const BOOKS = [
+  [CLOTHS.teal, 0.034, 0.2, "Pump manual", "How to mend a pump nobody makes any more. Page nine is worn through."],
+  [CLOTHS.rust, 0.026, 0.18, "Book of debts", "Names, and what they owe. Yours is in it, crossed out twice."],
+  [CLOTHS.grey, 0.044, 0.215, "Book of the lanes", "Every lane of the hull. Half of them are shut now."],
+  [CLOTHS.sand, 0.03, 0.19, "Child's reader", "A is for air. Somebody drew a cat beside it."],
+  [CLOTHS.night, 0.038, 0.225, "Songs of the long dark", "The words are here. Nobody wrote down the tune."],
+  [CLOTHS.moss, 0.024, 0.175, "What grows under lamps", "Beans, mostly. And a long sad part about apples."],
+  [CLOTHS.wine, 0.04, 0.205, "The two brothers", "A story. The last pages are torn out."],
+]; // prettier-ignore
+BOOKS.forEach(([c, t, h, name, text], i) =>
+  addThing("book" + i, { name, say: "The cloth is worn at the corners.", kind: "keep", worth: 1, grip: ["side", t / 2, h * 0.45], use: [{ say: "Read a page", keep: true, go: () => (sfx("cloth", null, 0.3), hudTell(text)) }], make: m => {
+    for (const z of [-t / 2, t / 2 - 0.004]) m.box(-0.07, 0, z, 0.07, h, z + 0.004, c, { kind: "cloth" });
+    m.box(0.066, 0, -t / 2 + 0.0005, 0.0705, h, t / 2 - 0.0005, c, { kind: "cloth" }); // its back
+    m.box(-0.065, 0.004, -t / 2 + 0.004, 0.066, h - 0.004, t / 2 - 0.004, PAPER, { kind: "cloth" });
+    m.box(0.0702, h * 0.2, -t / 2 + 0.001, 0.0712, h * 0.26, t / 2 - 0.001, RIM);
+  } }),
+); // prettier-ignore
+const CANS = [CLOTHS.rust, CLOTHS.teal, CLOTHS.sand];
+CANS.forEach((c, i) => addThing("can" + i, { name: ["Tin of screws", "Tin of buttons", "Tin of tea dust"][i], say: ["Sorted by nobody.", "None of them match.", "Enough for one cup. You keep saving it."][i], kind: i ? "keep" : "parts", worth: 1, grip: ["side", 0.043], make: m => (m.box(-0.043, 0, -0.043, 0.043, 0.11, 0.043, TINNY), m.box(-0.0445, 0.03, -0.0445, 0.0445, 0.085, 0.0445, c), m.box(-0.036, 0.11, -0.036, 0.036, 0.116, 0.036, TINNY)), use: [{ say: "Shake it", keep: true, go: () => (sfx("rattle", null, 0.3), gearNoise([BODY.x, BODY.y + 1, BODY.z], 5)) }] })); // prettier-ignore
+Object.assign(GEAR_LOOSE, {
+  // (what stands on a shelf over your head, or is drawn small, stays part of the room)
+  mug: (o, y) => (y > 1.2 ? null : [["mug" + nearest(o.c, MUGS), 0, 0.04]]),
+  bottle: (o, y) => (y > 1.2 ? null : [["bottle" + nearest(o.c, GLASS), 0, 0.035]]),
+  boots: o => (o.scale ? null : [["boots" + nearest(o.c, BOOTS), 0, 0.06, Math.PI]]),
+  radio: o => (o.scale ? null : [["radio", 0, 0.05]]),
+  bucket: o => (o.scale ? null : [["bucket", 0, 0.15]]),
+  // a shelf only when it says so (loose: true): each book and tin for itself
+  shelf: o => {
+    if (!o.loose) return null;
+    const w = o.w || 0.9,
+      rows = [];
+    for (let i = 0, x = -w / 2 + 0.05; x < w / 2 - 0.1; i++) {
+      const r = hash((o.seed || 1) * 3 + i),
+        q = Math.floor(hash((o.seed || 1) + i * 7) * 97);
+      if (r > 0.72) (rows.push(["can" + (q % 3), x + 0.045, 0.1]), (x += 0.11 + r * 0.06));
+      else (rows.push(["book" + (q % 7), x + BOOKS[q % 7][1] / 2, 0.1, Math.PI / 2]), (x += BOOKS[q % 7][1] + 0.003));
+    }
+    return rows;
+  },
+}); // prettier-ignore
+}
 const GEAR_FROM = {
   hauler: ["hook", "gloves"], fallen: ["ring", "sealed"], guard: ["guardcap", "bandage"], thief: ["pick", "lampstick"], choir: ["figure", "flatbread"], tinker: ["wrench", "fuse"], // prettier-ignore
 };
@@ -283,3 +339,4 @@ gearLay("bar", [
 ]); // prettier-ignore
 gearLay("docks", [["wrench", -1.75, 0.8, 1.7, 0.4], ["tape", -1.6, 0.8, 1.95, 0]]);
 gearLay("well", [["eye", 48.85, 8, 22.68, 0, "hesk"], ["bandage", 49.6, 8, 22.68, 0, "hesk"]].map(([id, x, , z, yaw, who]) => [id, x, 7.85, z, yaw, who]));
+gearLay("raid", [["guardcoat", 18.0, 0.8, 1.2, 0, ""], ["guardcap", 5.3, 1.08, 18.35, 1.57, ""]]);

@@ -352,7 +352,7 @@ function uiCam(cam, dt) {
 }
 // ---- look 1: a slab worn on your left arm, always there. Its lamps are your health; lifted, it is the menu ----
 const WRIST = {
-  k: 0, list: [], hp: [], br: [], at: 0.142, w: 0.122, h: 0.076, top: 0.064, far: 0.27, frames: {},
+  k: 0, list: [], hp: [], br: [], at: 0.142, w: 0.0915, h: 0.057, top: 0.054, far: 0.2025, frames: {},
   // is it lifted: every menu but the first one, when you have an arm free to lift
   want: () => UI.look === 1 && !!HUD.menu && UI.playing && innerWidth > innerHeight && !(BODY.pose && BODY.pose.hold) && !(typeof HELM === "object" && HELM.on) && WRIST.list.length > 0,
 }; // prettier-ignore
@@ -386,20 +386,20 @@ function wristBuild(room) {
     b.box(x0 - 0.012, 0.04, s * (z + 0.001), x1 + 0.012, t + 0.002, s * (z + 0.009), pale, o); // the rails over and under the glass
     for (let i = 0; i < 7; i++)
       b.box(
-        x0 + 0.006 + i * 0.0178,
+        x0 + 0.006 + i * 0.01335,
         t + 0.001,
         s * (z + 0.003),
-        x0 + 0.01 + i * 0.0178,
+        x0 + 0.01 + i * 0.01335,
         t + 0.0035,
         s * (z + 0.0075),
         i === 3 ? [0.7, 0.3, 0.09] : steel,
         o,
       );
-    b.box(W.at - 0.022, t + 0.001, s * (z + 0.0088), W.at + 0.022, t - 0.012, s * (z + 0.0125), steel, o);
-    b.box(W.at + s * (W.w / 2 + 0.001), 0.034, -z - 0.004, W.at + s * (W.w / 2 + 0.013), t + 0.003, z + 0.004, steel, o);
-    b.box(W.at + s * 0.045 - 0.012, -0.042, -0.05, W.at + s * 0.045 + 0.012, 0.034, -0.04, dark, { ...o, kind: "cloth" }); // the straps
-    b.box(W.at + s * 0.045 - 0.012, -0.042, 0.04, W.at + s * 0.045 + 0.012, 0.034, 0.05, dark, { ...o, kind: "cloth" });
-    b.box(W.at + s * 0.045 - 0.012, -0.05, -0.05, W.at + s * 0.045 + 0.012, -0.04, 0.05, dark, { ...o, kind: "cloth" });
+    b.box(W.at - 0.0165, t + 0.001, s * (z + 0.0088), W.at + 0.0165, t - 0.012, s * (z + 0.0125), steel, o);
+    b.box(W.at + s * (W.w / 2 + 0.001), 0.03, -z - 0.004, W.at + s * (W.w / 2 + 0.013), t + 0.003, z + 0.004, steel, o);
+    b.box(W.at + s * 0.033 - 0.012, -0.042, -0.05, W.at + s * 0.033 + 0.012, 0.034, -0.04, dark, { ...o, kind: "cloth" }); // the straps
+    b.box(W.at + s * 0.033 - 0.012, -0.042, 0.04, W.at + s * 0.033 + 0.012, 0.034, 0.05, dark, { ...o, kind: "cloth" });
+    b.box(W.at + s * 0.033 - 0.012, -0.05, -0.05, W.at + s * 0.033 + 0.012, -0.04, 0.05, dark, { ...o, kind: "cloth" });
     for (const q of [-1, 1])
       b.box(
         W.at + s * (W.w / 2 + 0.007) - 0.003,
@@ -412,18 +412,18 @@ function wristBuild(room) {
         o,
       ); // bolts
   }
-  b.box(x1 + 0.013, 0.042, -0.012, x1 + 0.021, 0.056, 0.012, [0.62, 0.27, 0.08], o); // the knob
+  b.box(x1 + 0.013, 0.036, -0.009, x1 + 0.019, 0.047, 0.009, [0.62, 0.27, 0.08], o); // the knob
   b.box(x1 + 0.002, t + 0.003, 0.006, x1 + 0.011, t + 0.007, 0.024, [0.62, 0.27, 0.08], o);
   for (let i = 0; i < 5; i++) {
     const m = add("hp" + i),
-      x = x0 + 0.013 + i * 0.02;
-    m.box(x, t - 0.002, -0.022, x + 0.014, t - 0.0008, 0.008, [1, 0.6, 0.2], { solid: false, glow: 0.8 });
+      x = x0 + 0.0098 + i * 0.015;
+    m.box(x, t - 0.002, -0.0165, x + 0.0105, t - 0.0008, 0.006, [1, 0.6, 0.2], { solid: false, glow: 0.8 });
     W.hp.push(m);
   }
   for (let i = 0; i < 3; i++) {
     const m = add("br" + i),
-      x = x0 + 0.013 + i * 0.0333;
-    m.box(x, t - 0.002, 0.016, x + 0.027, t - 0.0008, 0.024, [1, 0.83, 0.5], { solid: false, glow: 0.6 });
+      x = x0 + 0.0098 + i * 0.025;
+    m.box(x, t - 0.002, 0.012, x + 0.02, t - 0.0008, 0.018, [1, 0.83, 0.5], { solid: false, glow: 0.6 });
     W.br.push(m);
   }
   return W.list;
@@ -435,8 +435,9 @@ function wristPlace(cam) {
   const W = WRIST,
     arm = HANDS.arms[-1];
   if (!W.list.length || !arm) return;
-  const on = UI.look === 1;
-  for (const m of W.list) ((m.wear = on ? "" : "off"), (m.hidden = !on)); // (the other looks do without it)
+  // (the other looks do without it; and both hands on a gun is no moment to read it)
+  const on = UI.look === 1 && (W.k > 0 || !(FIGHT.on && gunNow() && !GRAB.f));
+  for (const m of W.list) ((m.wear = on ? "" : "off"), (m.hidden = !on));
   if (!on) return;
   for (let i = 0; i < 5; i++) W.hp[i].wear = !W.k && i < Math.ceil(FIGHT.on ? FIGHT.hp : 5) ? "" : "off";
   for (let i = 0; i < 3; i++) W.br[i].wear = !W.k && i < Math.round(FIGHT.on ? FIGHT.breath : 3) ? "" : "off";

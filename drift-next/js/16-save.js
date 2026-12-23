@@ -38,7 +38,7 @@ function saveNow() {
   SAVE.last = 0;
   saveWrite(SAVE_KEY, {
     place: PLACE.id,
-    at: [BODY.x, BODY.z, BODY.yaw, BODY.pitch, BODY.y].map(v => +v.toFixed(3)),
+    at: (HELM.on ? [0.4, 0.95, Math.PI, 0, 0] : [BODY.x, BODY.z, BODY.yaw, BODY.pitch, BODY.y]).map(v => +v.toFixed(3)),
     doors: PLACE.movers.flatMap((m, i) => (m.want !== undefined ? [[m.name, i, m.want]] : [])),
     quest: questSave(),
     ledger: ledgerOut(),

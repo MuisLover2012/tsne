@@ -95,6 +95,50 @@ const args = process.argv.slice(2),
   say(s.sling > 95, `flung off the wreck at ${Math.round(s.sling)} m a second (boost: 56)`);
   say(!s.cover, `with a wreck between, it does not shoot (${s.cover})`);
   say(s.full[0] && !s.full[1], "eight close passes load a heavy shot that costs nothing");
+  // ---- from outside: V goes out and back; the shots go where the sight stands on the screen, in both; the fight itself does not change ----
+  const v = await p.evaluate(() => {
+    const H = HELM, S = SPACE.ship, out = { off: [] }, step = (n, f) => { for (let i = 0; i < n; i++) (f && f(i), (time += 1 / 60), tick(1 / 60)); }; // prettier-ignore
+    const eyeTo = q => { const e = SPACE.eye, a = [0, 1, 2].map(i => q[i] - e[i]), l = len3(...a), f = SPACE.fwd, d = (a[0] * f[0] + a[1] * f[1] + a[2] * f[2]) / l; return [a.map(x => x / l), d]; }; // prettier-ignore
+    const press = k => ((KEYS[k] = true), step(1), (KEYS[k] = false));
+    SET.fly = 0;
+    let jump = 0, was = null; // prettier-ignore
+    for (const side of [0, 1]) {
+      let most = 0;
+      for (const [y, p] of [[0.5, 0.3], [-0.7, -0.2], [2.2, 0.1]]) { // prettier-ignore
+        spFightAgain();
+        H.t = -1e3;
+        H.aim[0] = y;
+        H.aim[1] = p;
+        S.yaw = y;
+        S.pitch = p;
+        step(80);
+        for (const s of SPSHOTS) s.on = false;
+        H.trig = true;
+        step(1);
+        H.trig = false;
+        const s = SPSHOTS.find(s => s.on && s.mine);
+        // where it is when it has gone as far as the sight, seen from your eye
+        let near = 1e9, at = null; // prettier-ignore
+        for (let i = 0; i < 70 && s.on; i++) { const d = len3(s.x - H.sight[0], s.y - H.sight[1], s.z - H.sight[2]); if (d < near) ((near = d), (at = [s.x, s.y, s.z])); step(1); } // prettier-ignore
+        drawNow();
+        const a = eyeTo(at)[0], b = eyeTo(H.sight)[0]; // prettier-ignore
+        most = Math.max(most, Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 57.3);
+      }
+      out.off.push(most);
+      if (!side) { press("KeyV"); drawNow(); was = [...SPACE.eye]; step(70, () => { drawNow(); jump = Math.max(jump, len3(...SPACE.eye.map((v, i) => v - was[i]))); was = [...SPACE.eye]; }); out.out = CHASE.out && SET.fly; } // prettier-ignore
+    }
+    out.jump = jump;
+    // (every second fight in a row starts from other leftovers, so each is played twice)
+    const same = [0, 0, 1, 1].map(k => ((SET.fly = k), JSON.stringify(HELMTEST.play("human", 60, 99))));
+    out.same = same[0] === same[2] && same[1] === same[3];
+    press("KeyV");
+    step(70);
+    out.back = !CHASE.k && !SET.fly;
+    return out;
+  });
+  say(v.out && v.back && v.jump < 2, `V: outside and in again, the eye moves at most ${v.jump.toFixed(2)} m in one frame`);
+  say(v.off[0] < 0.7 && v.off[1] < 0.7, `the shots go to your sight: ${v.off[0].toFixed(2)} degrees off from the seat, ${v.off[1].toFixed(2)} from outside`);
+  say(v.same, "a fight is the same from both");
   await p.close();
   // ---- thumbs ----
   for (const [w, h] of [[844, 390], [667, 375]]) { // prettier-ignore
@@ -106,14 +150,16 @@ const args = process.argv.slice(2),
     await q.goto(url);
     const touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) }),
       run = n => q.evaluate(n => { for (let i = 0; i < n; i++) ((time += 1 / 60), tick(1 / 60)); hudTick(1 / 60); }, n);
-    const go = await q.evaluate(() => { const r = [...document.querySelectorAll("#mrows button")][0].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); // prettier-ignore
-    await q.touchscreen.tap(...go);
-    await q.evaluate(() => ((SKILLED.lent = true), helmThumbs()));
+    await q.touchscreen.tap(w / 2, 4);
+    await q.evaluate(() => (menuShut(), playFresh())); // (the menu's first row opens the character builder)
     await run(30);
+    const few = await q.evaluate(() => [...document.querySelectorAll("#fthumbs button")].filter(b => b.offsetWidth).length);
+    await q.evaluate(() => (SKILLED.lent = true));
+    await run(200);
     const B = await q.evaluate(() => [...document.querySelectorAll("#thumbs button")].map(b => { const r = b.getBoundingClientRect(); return { id: b.dataset.id || b.id, x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2, w: r.width, h: r.height, round: getComputedStyle(b).borderRadius.includes("50%") }; }).filter(b => b.w)); // prettier-ignore
     const over = [];
     B.forEach((a, i) => (a.x - a.w / 2 < 0 || a.x + a.w / 2 > w || a.y - a.h / 2 < 0 || a.y + a.h / 2 > h ? over.push(a.id + " off the screen") : 0, B.slice(i + 1).forEach(c => Math.hypot(a.x - c.x, a.y - c.y) < a.r + c.r + 1 && over.push(a.id + "/" + c.id))));
-    say(!over.length && B.length >= 9, `${w}x${h}: ${B.length} buttons, none over another ${over.join(", ")}`);
+    say(!over.length && B.length === 8 && few <= 3, `${w}x${h}: ${few + 1} buttons in a quiet sky, ${B.length} at most in a fight, over ${Math.round((B.reduce((n, b) => n + b.w * b.h, 0) / w / h) * 1000) / 10}% of the window, none over another ${over.join(", ")}`);
     const at = id => B.find(b => b.id === id),
       stick = [w * 0.18, h * 0.7, 1],
       up = [w * 0.18, h * 0.7 - 50, 1],
@@ -124,12 +170,13 @@ const args = process.argv.slice(2),
     await run(20);
     did.on = await q.evaluate(() => HELM.wish[0] > 0.5 && len3(...SPACE.ship.vel) > 10);
     await touch("touchEnd", []);
-    for (const [id, test] of [["dash", "HELM.dashT >= 0"], ["heavy", "HELM.windT > 0 || HELM.hcd > 0"], ["lock", "!!HELM.lock"], ["net", "HELM.netT >= 0"], ["brake", "HELM.brakeT >= 0"], ["boost", "HELM.boosting"], ["upk", "HELM.wish[2] > 0.3"], ["downk", "HELM.wish[2] < -0.3"]]) { // prettier-ignore
+    for (const [id, test] of [["dash", "HELM.dashT >= 0"], ["heavy", "HELM.windT > 0 || HELM.hcd > 0"], ["lock", "!!HELM.lock"], ["net", "HELM.netT >= 0"], ["brake", "HELM.brakeT >= 0"], ["boost", "HELM.boosting"], ["view", "SET.fly === 1"], ["rise", "HELM.wish[2] > 0.5 && Math.abs(HELM.wish[0]) < 0.1"]]) { // prettier-ignore
       await touch("touchStart", [stick]);
       await touch("touchMove", [up]);
       await run(70);
       await q.evaluate(() => ((HELM.en = 100), (HELM.lock = null), (HELM.netRest = HELM.hcd = 0), RAIDERS.some(e => e.on) || (HELM.t = 3)));
-      await touch("touchStart", [up, [at(id).x, at(id).y, 2]]);
+      if (id === "rise") await q.evaluate(() => (HELM.lock = RAIDERS.find(e => e.on)));
+      else await touch("touchStart", [up, [at(id).x, at(id).y, 2]]);
       await run(2);
       did[id] = await q.evaluate(test);
       await touch("touchEnd", []);

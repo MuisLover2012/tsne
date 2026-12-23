@@ -15,15 +15,15 @@ function gunBox(m, x0, x1, y0, y1, w, c, o) {
 // how a hand lies on a gun, in the gun's axes. p: the wrist, x: where the fingers point, y: out of the back of the hand
 const GUN_HOLDS = {
   // the right hand round a grip that goes down, the first finger at the trigger
-  grip: { p: [-0.07, -0.046, 0.034], x: [1, -0.1, -0.3], y: [0.3, 0.05, 1], curl: [[0.32, 0.75], [1.18, 1.5], [1.22, 1.5], [1.26, 1.5]], thumb: [0.35, 0.75, 0.7] }, // prettier-ignore
+  grip: { carved: "grip", p: [-0.078, -0.05, 0.022], x: [1, 0.42, -0.5], y: [0.3, 0.05, 1], curl: [[0.32, 0.75], [1.18, 1.5], [1.22, 1.5], [1.26, 1.5]], thumb: [0.35, 0.75, 0.7] }, // prettier-ignore
   // the left hand round the right one
-  cup: { p: [-0.05, -0.076, -0.066], x: [0.92, 0.14, 0.38], y: [0.38, -0.2, -0.92], curl: [[0.85, 1.15], [0.9, 1.2], [0.95, 1.2], [1.0, 1.2]], thumb: [0.3, 0.05, 0.1] }, // prettier-ignore
+  cup: { carved: "cup", p: [-0.062, -0.082, -0.052], x: [0.9, 0.42, 0.55], y: [0.38, -0.2, -0.92], curl: [[0.85, 1.15], [0.9, 1.2], [0.95, 1.2], [1.0, 1.2]], thumb: [0.3, 0.05, 0.1] }, // prettier-ignore
   // the left hand over a bar that runs along the gun
-  bar: { p: [0.235, 0.096, -0.128], x: [0.5, -0.3, 0.85], y: [-0.12, 1, 0.32], curl: [[1.1, 1.35], [1.15, 1.4], [1.18, 1.4], [1.2, 1.4]], thumb: [0.35, 0.5, 1.0] }, // prettier-ignore
+  bar: { carved: "bar", p: [0.205, 0.045, -0.1], x: [0.8, 0.35, 0.5], y: [-0.12, 1, 0.32], curl: [[1.1, 1.35], [1.15, 1.4], [1.18, 1.4], [1.2, 1.4]], thumb: [0.35, 0.5, 1.0] }, // prettier-ignore
   // the left hand on the side of the big drum, its fingers over the top (the drum: 0.074 round)
   drum: { p: [0.114, 0.007, -0.221], x: [0.1, 0.75, 0.65], y: [-0.1, 0.65, -0.75], curl: [[0.38, 0.5], [0.4, 0.5], [0.42, 0.52], [0.46, 0.55]], thumb: [0.7, 0.2, 0.55] }, // prettier-ignore
   // the left hand under what runs along the gun
-  under: { p: [0.23, -0.036, -0.1], x: [0.32, -0.12, 1], y: [0.1, -1, -0.28], curl: [[0.75, 0.95], [0.8, 1], [0.85, 1], [0.9, 1]], thumb: [0.2, 0.3, 0.95] }, // prettier-ignore
+  under: { carved: "under", p: [0.168, -0.052, -0.066], x: [0.8, 0.4, 0.5], y: [-0.45, -0.2, -0.85], curl: [[0.75, 0.95], [0.8, 1], [0.85, 1], [0.9, 1]], thumb: [0.2, 0.3, 0.95] }, // prettier-ignore
 };
 const GUNS = {
   // The Tack: a plate fastener cut down to one hand. Light, quick; a hit gives you your dodge back
@@ -38,7 +38,7 @@ const GUNS = {
     sound: "tack",
     bore: 0.036,
     muzzle: [0.198, 0.036, 0],
-    hold: { ready: [0.085, -0.142, 0.4], turn: [0, 0, 0], run: [0.1, -0.2, 0.33], runTurn: [-0.55, 0.35, 0.2] },
+    hold: { ready: [0.1, -0.132, 0.48], turn: [0, 0, -0.08], run: [0.1, -0.2, 0.33], runTurn: [-0.55, 0.35, 0.2] },
     right: GUN_HOLDS.grip,
     left: GUN_HOLDS.cup,
     build(part) {
@@ -265,7 +265,7 @@ const GUNS = {
     muzzle: [0.67, 0.046, 0],
     hold: { ready: [0.15, -0.185, 0.27], turn: [0, 0, 0], run: [0.13, -0.27, 0.2], runTurn: [0.4, -0.6, 0.15], aim: [0, -0.0935, 0.27] },
     right: GUN_HOLDS.grip,
-    left: { ...GUN_HOLDS.under, p: [0.27, -0.016, -0.094] },
+    left: { ...GUN_HOLDS.under, carved: "underN", p: [0.18, -0.026, -0.034] },
     trick: () => breathHold(true),
     build(part) {
       const m = part("body");
@@ -307,11 +307,11 @@ const GUNS = {
     reload: {
       time: 0.82,
       hand: [
-        [0, { ...GUN_HOLDS.under, p: [0.27, -0.016, -0.094] }],
+        [0, { ...GUN_HOLDS.under, p: [0.18, -0.026, -0.034] }],
         [0.24, { p: [-0.1, -0.3, -0.12], x: [0.8, 0.3, 0.2], y: [0.1, -0.5, -0.8], curl: [[0.9, 1.1], [0.95, 1.1], [1, 1.1], [1, 1.1]], thumb: [0.1, 0.5] }], // prettier-ignore
         [0.5, { p: [-0.13, 0.075, -0.075], x: [0.85, -0.1, 0.5], y: [-0.2, 0.75, -0.6], curl: [[0.65, 0.9], [0.7, 0.9], [0.8, 1], [0.9, 1]], thumb: [0.35, 0.7] }], // prettier-ignore
         [0.72, { p: [-0.02, 0.055, -0.075], x: [0.85, -0.1, 0.5], y: [-0.2, 0.75, -0.6], curl: [[0.65, 0.9], [0.7, 0.9], [0.8, 1], [0.9, 1]], thumb: [0.35, 0.7] }], // prettier-ignore
-        [1, { ...GUN_HOLDS.under, p: [0.27, -0.016, -0.094] }],
+        [1, { ...GUN_HOLDS.under, p: [0.18, -0.026, -0.034] }],
       ],
       cell: { mid: [0.05, 0.046, 0], out: 0, grab: 0.24, on: 0.72, by: [0.1, 0.03, 0.03] },
       tilt: [[0, 0, 0, 0], [0.24, 0.12, 0.1, 0.1], [0.72, 0.1, 0.12, 0.14], [0.8, -0.02, 0, 0.02], [1, 0, 0, 0]],
@@ -814,7 +814,7 @@ function gunsPlace(cam, E, room) {
   // the barrel looks at what you look at, 9 m away
   gunTurn(G, "x", "z", -Math.atan(x / 9) - S.swayX * 0.9 + H.runTurn[1] * r * -1 - U);
   gunTurn(G, "x", "y", Math.atan((-y - g.bore) / 9) + S.rise * 0.9 + S.swayY * 0.7 + H.runTurn[0] * r + R - away * 0.9 + S.tuck * 0.55 - down);
-  gunTurn(G, "y", "z", H.runTurn[2] * r + S.roll + dodge * 0.22 + L - S.slide * 0.3 * (S.id === "tack" ? 1 : 0.4));
+  gunTurn(G, "y", "z", H.runTurn[2] * r + S.roll + dodge * 0.22 + L + (H.turn[2] || 0) * (1 - aim) - S.slide * 0.3 * (S.id === "tack" ? 1 : 0.4));
   // the parts
   for (const n in parts) {
     const m = parts[n],
@@ -844,7 +844,9 @@ function gunsPlace(cam, E, room) {
   // the hands
   const RH = S.hands[1],
     LH = S.hands[-1];
+  if (LH) LH.carved = GRAB.f || S.state === "reload" ? "" : g.left.carved;
   if (RH) {
+    RH.carved = g.right.carved;
     gunHold(RH.pose, g.right, G);
     const pull = g.auto ? +S.firing : clamp(S.back * 30, 0, 1);
     RH.pose.curl[0][0] += 0.15 * pull;

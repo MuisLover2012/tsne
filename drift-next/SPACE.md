@@ -1,6 +1,11 @@
 # Space: how she flies, how she fights (one page)
 
-You fly from the seat, in first person. You never see your ship from outside: you feel it through the cabin.
+You fly from the seat, in first person; that is the normal way. **V** (pad: press the right stick; touch: the small button at the top) takes your eye up through the roof to behind her, and back. It is kept
+in the settings ("Flying"). All that moves and shoots is the same in both; the shots go to the ring of your sight in both. From outside she leans, her two drives swing, a dash rolls her once round (the cabin never does).
+
+## What is written on the glass (js/31b-glass.js)
+Light only, no signs but digits. Left: her hull in five pieces, the shield a ring round it. Right: how hot her drive runs (all you ask of her heats it) and metres a second. Top: the way you look, in degrees.
+Middle: a level line. At a raider: how far, how much of it is left, how near it is to stagger. Round your sight twelve pieces: the red one is the side a shot comes from. Over the desk: who is round you, higher or lower.
 
 ## How she moves (metres, seconds; numbers from the first game, 17u-fly)
 | | |
@@ -15,10 +20,10 @@ Energy: 100. It comes back when you stop spending. A shot that slips past close 
 **Not sick-making:** a steady frame and nose always in view, never more shake than a finger's width, no roll with the mouse, `Steady lights` also stops the shake.
 
 ## Hands
-Keys: W A S D move, E and Q up and down, mouse turns, Space dash, Shift boost, C brake turn, X lock on, Tab next raider, Z and V roll, left mouse cannon, right mouse heavy shot,
-F get up. Pad: left stick move, right stick turn, A dash, B brake turn, L3 boost, R3 lock on, Y next, LB and RB roll, RT cannon, LT heavy shot, d-pad up and down.
+Keys: W A S D move, E and Q up and down, mouse turns, Space dash, Shift boost, C brake turn, X lock on, Tab next raider, Z and B roll, V from outside, left mouse cannon, right mouse heavy shot,
+F get up. Pad: left stick move, right stick turn, A dash, B brake turn, L3 boost, R3 from outside, Y lock on, next, let go, LB and RB roll, RT cannon, LT heavy shot, d-pad up and down.
 R (pad X, touch Catch) throws a volley back, once learned.
-Touch: left thumb moves, right thumb turns, buttons for the rest; the cannon fires by itself at what you are locked on to.
+Touch: left thumb moves, right thumb turns, buttons for the rest, only those that do something now; while you hold a raider the left thumb's up and down are hers; the cannon fires by itself at what you are locked on to.
 Your two hands stay on the stick and the lever, and move them.
 
 ## What a fight is

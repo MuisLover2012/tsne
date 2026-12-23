@@ -1,7 +1,7 @@
 // ===== who: making your character: how you look and how you became a runner =====
 // You stand before the mirror on your locker's door (the berth itself, no screen of its own); `WHO.me` is the short list of choices, kept in the
 // ledger as `you.look`; `whoLook()` makes a full look of it for 12a. Backgrounds and the two questions: content/backgrounds.js. Look: css/who.css
-const WHO = { on: false, page: "look", tab: 0, row: 0, me: null, name: "Kesh", they: "they", voice: "mid", from: "hauler", why: "", owes: "", p: null, work: null, turn: 0, spin: 0, near: 0, t: 0 };
+const WHO = { on: false, page: "look", tab: 0, row: 0, me: null, name: "Sarn", they: "they", voice: "mid", from: "hauler", why: "", owes: "", p: null, work: null, turn: 0, spin: 0, near: 0, t: 0 };
 
 // ---------- what there is to choose from ----------
 const WHO_SKINS = ["37231e", "482c23", "5a3a2c", "6d4837", "805541", "94644a", "a87052", "b67f61", "c49073", "cfa186", "dab49b", "e2c4b1"];
@@ -22,7 +22,7 @@ const WHO_STYLES = [["Short", "short"], ["Cropped", "buzz"], ["Bald", "bald"], [
 const WHO_NECKS = [["Bare", {}], ["Scarf", { scarf: 1 }], ["Rolled collar", { roll: true }], ["Hood down", { hoodDown: true }]]; // prettier-ignore
 const WHO_THEY = { she: ["she", "her", "her", "is", "has"], he: ["he", "him", "his", "is", "has"], they: ["they", "them", "their", "are", "have"] }; // prettier-ignore
 const WHO_VOICES = [["Even", "mid"], ["Low", "low"], ["Deep", "deep"], ["Light", "high"], ["Warm", "woman"], ["Tired", "tired"], ["Worn", "old"]].filter(v => typeof VOICES === "undefined" || VOICES[v[1]]); // prettier-ignore
-const WHO_NAMES = ["Kesh", "Sarn", "Ossa", "Veyl", "Dace", "Nemmi", "Tovik", "Talla", "Jorr", "Pell", "Wick", "Brack", "Moth", "Rill", "Ovan", "Iska", "Tamber", "Corro", "Hesk", "Quen", "Sede", "Marrow", "Ansk", "Lune", "Orrin", "Dett", "Suvi", "Harl"]; // prettier-ignore
+const WHO_NAMES = ["Sarn", "Ossa", "Veyl", "Dace", "Nemmi", "Tovik", "Talla", "Jorr", "Pell", "Wick", "Brack", "Moth", "Rill", "Ovan", "Iska", "Tamber", "Corro", "Hesk", "Quen", "Sede", "Marrow", "Ansk", "Lune", "Orrin", "Dett", "Suvi", "Harl"]; // prettier-ignore
 // who you are when you touch nothing
 const WHO_PLAIN = { h: 1.75, fat: 0.05, build: 1, broad: 1, curved: 0, age: 29, skin: 6, jaw: 0, nose: 0, brow: 0, eyes: 0, wide: 1, hollow: 0.1, beard: 0, marks: 0, hair: 0, hairC: 1, jacket: "slate", shirt: 0, legs: 0, cuff: 0, neck: 0, knees: 1 }; // prettier-ignore
 
@@ -119,11 +119,12 @@ function whoLookOf(me, wear = "day") {
 const whoLook = wear => whoLookOf(fact("you.look"), wear);
 const whoSkin = () => rgbHex(SKINS[whoLook().skin]);
 const whoVoice = () => fact("you.voice") || "mid";
-const youName = () => fact("you.name") || "Kesh";
+const youName = () => fact("you.name") || "Sarn";
 // she, he or they; also "them", "their", "is", "has" as they go with it
 const youThey = (w = "they") => (WHO_THEY[fact("you.they")] || WHO_THEY.they)[Math.max(0, ["they", "them", "their", "is", "has"].indexOf(w))];
 // the clothes of 08c, in your colours and your skin: before your arms and body are built
 function whoWear() {
+  WALK.eye = fact("you.look") ? clamp(1.66 + (whoLook().h - 1.75) * 0.5, 1.56, 1.76) : 1.66; // (as tall as you are, as far as seats and doors allow)
   if (!fact("you.look")) return;
   const o = whoLook();
   SKINS.you = SKINS[o.skin];
@@ -317,19 +318,19 @@ function whoDraw() {
   // the whole of you, or your face: it comes nearer and looks up at your eyes
   const n = WHO.near,
     head = p.eyes.p[1] > 1 ? p.eyes.p[1] : 1.55 * p.k,
-    far = lerp(tall ? 2.5 : 2.08, 0.9, n),
+    far = lerp(2.08, 0.9, n),
     y = lerp(0.93 * p.k + 0.08, head - 0.035, n),
     yaw = Math.PI + WHO.turn + 0.0;
-  C.fov = lerp(0.98, 0.78, n);
+  C.fov = tall ? lerp(1.5, 1.15, n) : lerp(0.98, 0.78, n); // (a phone held upright: you stand in the upper half, the words are below)
   // where you stand is a third from the right: the words are on the left
   const side = tall ? 0 : Math.atan(Math.tan(C.fov / 2) * (innerWidth / innerHeight) * (WHO.page === "look" ? 0.32 : WHO.page === "from" ? 0.74 : 0.42)),
     dir = Math.atan2(M.stand[1] - M.at[2], M.stand[0] - M.at[0]);
   WHO.side = WHO.side === undefined || WHO.t < 0.05 ? side : lerp(WHO.side, side, k);
   C.eye[0] = M.stand[0] - Math.cos(dir) * far;
-  C.eye[1] = y + lerp(0.12, 0.02, n) + (tall ? -0.25 * (1 - n) : 0);
+  C.eye[1] = y + lerp(0.12, 0.02, n);
   C.eye[2] = M.stand[1] - Math.sin(dir) * far;
   C.yaw = dir - WHO.side;
-  C.pitch = -lerp(0.1, 0.0, n) - (tall ? 0.16 : 0);
+  C.pitch = tall ? -lerp(0.48, 0.3, n) : -lerp(0.1, 0.0, n);
   personPlace(p, M.stand[0], M.stand[1], yaw + dir);
   p.look_ = Math.abs(Math.atan2(Math.sin(WHO.turn), Math.cos(WHO.turn))) < 1 ? [M.at[0], head, M.at[2]] : null;
   personPose(p, dt || 0.001);
@@ -549,14 +550,28 @@ const whoForce = (door, done) => ({
     worldAfter(0.35, () => (doorSet(door, true), sfx("locker", door.at, 1), done && done()));
   },
 });
+// the spot on the side of a thing that your eyes meet (its middle lies inside it, out of sight and out of reach)
+function whoSide(m) {
+  const dx = m.at[0] - BODY.x,
+    dz = m.at[2] - BODY.z,
+    l = len2(dx, dz) || 1;
+  if (canDo("lift") && l < 3)
+    for (const h of [0.95, 0.7, 0.45]) {
+      const y = m.at[1] + h,
+        t = useRay([BODY.x, y, BODY.z], [dx / l, 0, dz / l], l);
+      if (t < l - 0.05) return [BODY.x + (dx / l) * t, y, BODY.z + (dz / l) * t];
+    }
+  return [m.at[0], m.at[1] + 0.9, m.at[2]];
+}
 // hauler: something heavy goes [dx, dz] metres over the deck, once, at the pace of your legs
 const whoShove = (m, [dx, dz], done) => ({
-  at: () => [m.at[0], m.at[1] + 0.9, m.at[2]],
+  at: () => whoSide(m),
   near: 1.9,
   say: () => (canDo("lift") && !m.shoved ? "Shove it aside" : ""),
   touch: () => {
     const l = len2(dx, dz) || 1;
-    return { at: [m.at[0], 1.05, m.at[2]], n: [-dx / l, 0, -dz / l], form: "flat", hold: 0.9 };
+    const at = whoSide(m);
+    return { at, n: [-dx / l, 0, -dz / l], form: "flat", hold: 0.9, stand: [at[0] - (dx / l) * 0.5, at[2] - (dz / l) * 0.5] };
   },
   go: () => {
     const [x, z] = [m.at[0], m.at[2]];
@@ -631,13 +646,13 @@ const whoPanel = o => ({
     worldAfter(0.3, () => (sfx("switch", o.at, 1), o.go(o.on)));
   },
 });
-// guard: where they will walk. list: [{ p, route: [[x, z], ...] }]; marks on the deck run ahead of each of them, on their way round
+// guard: where they will walk. list: [{ p, route: [[x, z], ...], off, once }]; once: a way with an end, not a round; marks on the deck run ahead of each of them, on their way round
 function whoRounds(list) {
   WHO.rounds = list;
   if (!canDo("rounds") || !list.length) return;
   WHO.marks = [];
   WHO.marksIn = PLACE;
-  for (let i = 0; i < Math.min(4, list.length) * 6; i++) {
+  for (let i = 0; i < Math.min(8, list.length) * 6; i++) {
     const m = new Mover("fx:round", PLACE.rooms[0], [0, -9, 0]);
     for (const e of [-1, 1]) m.box(-0.13, 0.006, -0.018, 0.05, 0.012, 0.018, [1, 0.62, 0.28], { glow: 0.16, solid: false, lampless: true, noShadow: true, turn: [0, e * 0.7, 0], pivot: [0.05, 0, 0] }); // prettier-ignore
     Object.assign(m, { fx: true, hidden: true, mat: matMove(0, -9, 0) });
@@ -647,11 +662,11 @@ function whoRounds(list) {
 }
 const ROUND = [0, 0, 0];
 // the spot `d` metres further on a route that goes round, from the point of it nearest to (x, z)
-function roundAt(R, x, z, d) {
+function roundAt(R, x, z, d, once) {
   let best = 1e9,
     leg = 0,
     k = 0;
-  for (let i = 0; i < R.length; i++) {
+  for (let i = 0; i < R.length - (once ? 1 : 0); i++) {
     const a = R[i],
       b = R[(i + 1) % R.length],
       l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1,
@@ -660,6 +675,7 @@ function roundAt(R, x, z, d) {
     if (q < best) ((best = q), (leg = i), (k = t));
   }
   for (let n = 0; n < 40; n++, leg++, k = 0) {
+    if (once && leg >= R.length - 1) return null;
     const a = R[leg % R.length],
       b = R[(leg + 1) % R.length],
       l = len2(b[0] - a[0], b[1] - a[1]) || 1e-6;
@@ -679,9 +695,11 @@ function roundsTick() {
   WHO.marks.forEach((m, i) => {
     const r = WHO.rounds[Math.floor(i / 6)],
       p = r.p;
-    m.hidden = !!(p.dead || p.hidden || r.route.length < 2 || (r.off && r.off()) || len2(p.at[0] - BODY.x, p.at[2] - BODY.z) > 16);
+    m.hidden = !p || !!(p.dead || p.hidden || r.route.length < 2 || (r.off && r.off()) || len2(p.at[0] - BODY.x, p.at[2] - BODY.z) > 16);
     if (m.hidden) return;
-    const [x, z, a] = roundAt(r.route, p.at[0], p.at[2], 0.7 + (i % 6) * 0.75 + ((time * 0.9) % 0.75)),
+    const at = roundAt(r.route, p.at[0], p.at[2], 0.7 + (i % 6) * 0.75 + ((time * 0.9) % 0.75), r.once);
+    if ((m.hidden = !at)) return;
+    const [x, z, a] = at,
       c = Math.cos(a),
       s = Math.sin(a),
       M = m.mat;
@@ -702,14 +720,75 @@ const youVoice = () => ({ name: "You", where: "", id: "you", voice: whoVoice(), 
 Object.assign(WHO, { jobs: [], place: null });
 // from 10-main, every frame while you play
 function whoTick(dt) {
-  if (WHO.place !== PLACE) {
+  if (WHO.place !== PLACE && SCENES.place === PLACE) {
     WHO.place = PLACE;
     WHO.jobs.length = 0;
     if (PLACE.id === "berth-row") whoRow31();
+    whoPeople();
     if (PLACE.rounds) whoRounds(val(PLACE.rounds)); // (a place may say itself who walks where)
   }
   for (let i = WHO.jobs.length; i--; ) if (!WHO.jobs[i](dt)) WHO.jobs.splice(i, 1);
   roundsTick();
+  whoKnown(dt);
+}
+// ---------- who knows you: what your past costs you, and who comes back to it (content/backgrounds.js: WARY, OWED) ----------
+// on coming into a place: who thinks less (or more) of you from the start, and who has something to settle with you
+function whoPeople() {
+  WHO.known = [];
+  WHO.owed = null;
+  WHO.quiet = 3;
+  if (!QUEST.on) return;
+  const here = id => PEOPLE.find(p => p.id === id);
+  for (const w of WARY[fact("you.from")] || []) {
+    const p = w.at === PLACE.id && here(w.id);
+    if (!p) continue;
+    if (!fact("who.wary." + w.id)) (mindFeel(w.id, { trust: w.trust }), factSet("who.wary." + w.id, "seen"));
+    WHO.known.push({ p, w, next: 0 });
+  }
+  for (const o of OWED) {
+    const p = o.at === PLACE.id && fact(o.key) === o.is && here(o.id);
+    if (!p || !o.open(fact("who.owed." + o.is))) continue;
+    WHO.owed = { p, o, called: false };
+    PLACE.uses.unshift({ at: () => [p.pos[0], p.neck.p[1], p.pos[2]], near: 2.3, say: () => (WHO.owed && WHO.owed.o === o && !p.hidden && !TALK.on ? o.name : ""), go: () => whoSettle(p, o) });
+  }
+}
+// the talk with the one who has something to settle; it is over when an answer was given
+function whoSettle(p, o) {
+  personLook(p, "you");
+  WHO.owed.called = true;
+  talkOpen(p, val(o.tree), () => {
+    personLook(p, null);
+    if (fact("who.owed." + o.is)) WHO.owed = null;
+  });
+}
+// can this one see you from where they are, near enough to speak?
+const whoNear = (p, far) => !p.hidden && !p.dead && Math.abs(p.pos[1] - BODY.y) < 1.5 && len2(p.pos[0] - BODY.x, p.pos[2] - BODY.z) < far && useSees([...p.head()], USE_CAM.eye);
+// four times a second: they look a second time, and say it once
+function whoKnown(dt) {
+  if (!WHO.known || (WHO.beat = (WHO.beat || 0) - dt) > 0) return;
+  WHO.beat = 0.25;
+  WHO.quiet -= 0.25;
+  if (BODY.pose || HUD.menu || TALK.on) return;
+  const story = HUD.bubbles.some(b => /^(you|man|hob)$/.test(b.person.id)), // (never into a line of the story)
+    calm = WHO.quiet <= 0 && !story && !HUD.bubbles.some(b => b.person.pos && len2(b.person.pos[0] - BODY.x, b.person.pos[2] - BODY.z) < 2.6); // (nor of somebody close by, for a while)
+  if (calm && WHO.owed && !WHO.owed.called && whoNear(WHO.owed.p, 4.5)) {
+    WHO.owed.called = true;
+    WHO.quiet = 9;
+    mindGlance(WHO.owed.p, "you", 5);
+    return say(WHO.owed.p, WHO.owed.o.call, 2.8);
+  }
+  for (const k of WHO.known) {
+    if (((k.next -= 0.25) > 0 && k.said) || !whoNear(k.p, 5.5) || (/^lane/.test(k.w.id) && LANE.away)) continue; // (the moment you slip by is yours)
+    if (k.next <= 0) ((k.next = 7), k.w.trust < 0 && mindGlance(k.p, "you", 2.6));
+    k.said ||= fact("who.wary." + k.w.id) === "said";
+    k.waits = (k.waits || 0) + 0.25;
+    if (k.said || !(calm || (k.waits > 4 && WHO.quiet <= 0 && !story))) continue;
+    WHO.quiet = 9;
+    k.said = true;
+    factSet("who.wary." + k.w.id, "said");
+    mindGlance(k.p, "you", 3.4);
+    return say(k.p, k.w.say, 2.8);
+  }
 }
 // a few loose cells that lie somewhere; `from`: they slide in from there. Taken is taken (a fact)
 function whoCells(key, n, x, z, from) {
@@ -770,7 +849,7 @@ function whoRow31() {
   // choir: behind the door across from yours, 22, lives a believer
   if (D.N2) {
     D.N2.blessed = !!fact("row.believer");
-    U.push(whoWords(D.N2, "We are carried. Take these. Eat something, child.", () => (factSet("row.believer"), worldAfter(1.4, () => (sfx("cloth", D.N2.at, 0.5), whoCells("row.believerCells", 2, D.N2.shut + 0.12, 0.32, [D.N2.shut + 0.12, -0.12])))))); // prettier-ignore
+    U.push(whoWords(D.N2, "The one who left. ...We are carried. Take these. Go.", () => (factSet("row.believer"), worldAfter(1.4, () => (sfx("cloth", D.N2.at, 0.5), whoCells("row.believerCells", 2, D.N2.shut + 0.12, 0.32, [D.N2.shut + 0.12, -0.12])))))); // prettier-ignore
   }
   // thief: whoever stands with their back to you
   for (const [id, cells] of [["w1", 1], ["w2", 2], ["w3", 1], ["ketch", 3], ["tarn", 2], ["venn", 1], ["maret", 1]]) if (man(id)) U.push(whoTake(man(id), { cells })); // prettier-ignore

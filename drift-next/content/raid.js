@@ -440,6 +440,8 @@ addPlaceSteps("raid", function* () {
     steams: [{ at: [12.2, 0.1, 18.8], r: 1.5 }, { at: [22.6, 0.1, 8.9], r: 1.5 }], // prettier-ignore
     guns: ["tack"],
     foes: [],
+    // where each of them walks, for who once wore the coat (36-who); not once they are after you
+    rounds: () => RAID_FOES.filter(d => d.way).map(d => { const foe = () => RAID.foes.find(f => f.post === d); return { get p() { return foe() && foe().p; }, route: d.way, off: () => foe().dead || foe().awake }; }), // prettier-ignore
     notice: (f, d) => raidNotice(f, d),
     again: () => raidAgain(),
     ready: () => raidReady(),
@@ -545,7 +547,10 @@ function raidLock(d, other, id, room, move, go) {
 // the quay's side of it: content/docks.js calls this when the docks open
 function raidDocks() {
   raidLock(PLACE.doors.hold, PLACE.doors.hut, "raid", PLACE.tally, RAID_UP.map(v => -v), () => {
-    if (MATE.on) mateStop();
+    const m = MATE.p;
+    if (!MATE.on) return;
+    mateTo([[-2, Math.min(m.pos[2], 17)], [-4.4, 16.4]], -Math.PI / 2); // (he waits on the quay, and never in the door: it would not shut)
+    say(m, "I'll wait here.", 1.6);
   });
   if (fact("raid.shut")) ((PLACE.doors.hut.locked = true), (PLACE.doors.hut.want = 0));
 }

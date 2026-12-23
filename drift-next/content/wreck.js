@@ -157,6 +157,7 @@ function* adriftSteps(from) {
   out.haze = hulk.haze = 0.0002;
   yield;
   dockYours(out);
+  shipAtRest(out);
   // round her hatch: a sill with teeth, a lamp, rails to hold, the ring for your line
   for (const x of [-4.12, -2.58]) out.box(x, -0.05, 2.6, x + 0.1, 2.35, 2.74, [0.55, 0.32, 0.15], o);
   out.box(-4.12, -0.16, 2.44, -2.48, -0.02, 2.82, [0.5, 0.36, 0.2], { kind: "hazard" });
@@ -311,10 +312,11 @@ function* adriftSteps(from) {
   P.portals = [P.portals[0], { rooms: [hold, out], box: [-3.8, 0, 2.0, -2.8, 2.05, 2.6], door: hatch }, { rooms: [helm, out], box: [2.3, 0.9, -1.3, 2.95, 2.0, 1.3] }, { rooms: [hold, out], box: [-2.75, 1.24, -2.3, -1.95, 1.72, -2.1] }];
   for (const q of [-1, 1]) P.portals.push({ rooms: [helm, out], box: [0.86, 1.02, q * 1.7 - 0.1, 1.9, 1.84, q * 1.7 + 0.1] });
   A.toHulk = { rooms: [out, hulk], box: [-60, -40, 13.8, 60, 40, 14.2] };
+  // faces that would lie in one plane are moved apart by a millimetre or two, so that they never shimmer
+  for (const q of [out, hulk, ...movers.filter(m => m.name.startsWith("ad "))]) (q.list || []).forEach((b, n) => { for (let j = 0; j < 3; j++) { const e = ((n * (j + 2)) % 9) * 0.00095, w = b.b[j] - b.a[j]; if (w > 0.025) ((b.a[j] += e), (b.b[j] -= e)); } }); // prettier-ignore
   const tick = P.tick, helmUse = P.uses[0], off = helmUse.off; // prettier-ignore
   helmUse.off = () => off() || !adHelm();
   P.uses.push(...adUses(A, hatch));
-  P.uses[0] = { ...P.uses[0], at: [0.65, 1.3, 0] }; // (the back of the seat: its middle lies inside it, and you would not see it from behind)
   P.tick = dt => {
     tick(dt);
     adTick(dt);
@@ -326,11 +328,16 @@ addPlaceSteps("outside", () => adriftSteps("outside"));
 FOLK.lead = { voice: "deep", name: "The one in front", look: { h: 1.76, fat: -0.2, broad: 1.08, skin: 12, hair: [0.3, 0.28, 0.27], style: "short", chin: "strong", nose: "broken", brow: "thick", gaunt: 0.5, stubble: 0.5, top: "jacket", suit: DYE.rust, under: DYE.ash, patch: DYE.mud, dark: DYE.ink, side: 1, scarf: DYE.sand, strap: true, knees: true } }; // prettier-ignore
 FOLK.grab = { voice: "high", name: "The other", look: { h: 1.84, fat: -0.4, broad: 1.02, skin: 4, hair: [0.15, 0.12, 0.11], style: "buzz", chin: "long", nose: "hooked", gaunt: 0.7, top: "vest", suit: DYE.moss, under: DYE.umber, patch: DYE.rust, dark: DYE.ink, side: -1, goggles: true, wraps: true } }; // prettier-ignore
 FOLK.gone = { voice: "mid", name: "A runner", look: { h: 1.72, fat: -0.6, broad: 0.95, skin: 4, hair: [0.2, 0.16, 0.14], style: "short", chin: "long", nose: "straight", gaunt: 1, old: true, top: "overall", suit: DYE.slate, patch: DYE.umber, dark: DYE.mud, side: 1, scarf: DYE.rust, knees: true } }; // prettier-ignore
+// the lane guard, and Hob's two: who comes instead of the raiders (content/meets.js)
+FOLK.gfront = { ...FOLK.dguard, name: "The lane guard" };
+FOLK.gother = { ...FOLK.dguard, voice: "young", name: "The young guard", look: { ...FOLK.dguard.look, h: 1.74, fat: -0.3, broad: 0.96, skin: 4, style: "short", nose: "straight", chin: "pointed", stubble: 0 } };
+FOLK.hfront = { ...FOLK.dock2, name: "Hob's friend" };
+FOLK.hother = { ...FOLK.dock1, name: "The loader" };
 const adriftLife = () => ({
   people: [
     { id: "man", ...FOLK.man, x: -0.72, z: 0.3, yaw: 0 },
-    { id: "lead", ...FOLK.lead, x: -3.1, z: 5.2, yaw: -Math.PI / 2 },
-    { id: "grab", ...FOLK.grab, x: -3.6, z: 5.6, yaw: -Math.PI / 2 },
+    { id: "lead", ...FOLK[(adMeets().cast || ["lead"])[0]], x: -3.1, z: 5.2, yaw: -Math.PI / 2 },
+    { id: "grab", ...FOLK[(adMeets().cast || ["", "grab"])[1]], x: -3.6, z: 5.6, yaw: -Math.PI / 2 },
     { id: "gone", ...FOLK.gone, x: HULK.seat[0] + 0.3, z: HULK.seat[1], y: HULK.y0 + 0.1, yaw: 0, shut: true, seat: { x: HULK.seat[0] - 0.04, z: HULK.seat[1], yaw: 0, h: HULK.y0 + 0.45 } },
   ],
   items: [],

@@ -47,7 +47,7 @@ function drawNow() {
   }
   uiCam(cam, frameDt);
   useLook(cam);
-  if (BODY.pose && BODY.pose.hold && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<span><b>${hudKey()}</b>Get up</span>`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
+  if (BODY.pose && (BODY.pose.hold || (BODY.pose.up && QUEST.seated)) && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<span><b>${hudKey()}</b>Get up</span>`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
   handsPlace(cam);
   callSafe("wrist", wristPlace, cam);
   selfPlace(cam);
@@ -85,6 +85,7 @@ function inputRead() {
   INPUT.run = !!(k.ShiftLeft || k.ShiftRight || (s && s.run) || p.run);
   INPUT.low = !!k.KeyC || PLAYWITH.low;
   if (BODY.pose && BODY.pose.hold && (INPUT.f > 0.5 || k.Space)) questRise();
+  else if (BODY.pose && BODY.pose.up && (INPUT.f || INPUT.s || k.Space)) BODY.pose.up();
 }
 // turn your head by so many radians
 function lookBy(x, y) {
@@ -96,7 +97,7 @@ function lookBy(x, y) {
 function pressUse(second) {
   if (HUD.menu) return;
   if (TALK.on) return talkPick(HUD.sel); // (first: at the card table you sit, which is a pose, and still choose)
-  if (BODY.pose) return questRise();
+  if (BODY.pose) return BODY.pose.up ? BODY.pose.up() : questRise();
   usePress(second);
 }
 // ---- starting, pausing, going on ----

@@ -423,6 +423,12 @@ function keptHook() {
 // ---------- steps ----------
 const resolve = v => (typeof v === "function" ? v() : v);
 const offAside = p => len2(p.ox, p.oz) > 0.09;
+// still aside for you? After 3 s they go back to their spot if you are not on it, and after 6 s they do it from where they stand
+function asideWait(p, A) {
+  if (!offAside(p) || A.t > 6) return false;
+  if (A.t > 3 && len2(p.x - BODY.x, p.z - BODY.z) > 0.6) ((p.aside = false), (p.insist = time + 1.5));
+  return true;
+}
 // each step: (p, A, ...args) called every tick until it returns true. A.fresh is true on the first call
 const STEPS = {
   wait: (p, A, t) => A.t >= t,
@@ -455,7 +461,7 @@ const STEPS = {
   touch(p, A, i, at, n, dur, curl, grip, f) {
     if (A.fresh) A.on = false;
     if (!A.on) {
-      if (offAside(p)) return false;
+      if (asideWait(p, A)) return false;
       A.on = true;
       A.t = 0;
       armTouch(p, i, at, n, dur, curl, grip, f);
@@ -479,7 +485,7 @@ const STEPS = {
     const it = SCENES.items[name];
     if (A.fresh) A.on = false;
     if (!A.on) {
-      if (offAside(p)) return false;
+      if (asideWait(p, A)) return false;
       A.on = true;
       A.t = 0;
       armToThing(p, i, it.F, it.kind, dur);

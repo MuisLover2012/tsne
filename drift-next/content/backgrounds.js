@@ -65,3 +65,116 @@ const ASKED = [
     ],
   },
 ]; // prettier-ignore
+// what the cost on each card comes to: who thinks less of you from the start (trust, 26-minds), looks at you twice, and says it once.
+// at: the place; more than 0: they are glad of you. The two shops greet you by themselves (well-shops.js), the docks' guard too (choices.js: docksWords)
+const WARY = {
+  hauler: [
+    { at: "well", id: "lane2", trust: -14, say: "Struck-off crew. Eyes on that one." },
+    { at: "docks", id: "dguard", trust: -14, say: "Still looking at you, hauler." },
+    { at: "docks", id: "dock1", trust: 20, say: "Look who it is! They never filled your place." },
+  ],
+  fallen: [
+    { at: "berth-row", id: "w1", trust: -14, say: "Quiet. The upper rings are listening." },
+    { at: "berth-row", id: "patch", trust: -12, say: "You say 'please' like it's an order." },
+    { at: "well", id: "tess", trust: -10, say: "One cell. Same for you as for anybody." },
+    { at: "bar", id: "keeper", trust: -10, say: "We don't bow in here." },
+  ],
+  guard: [
+    { at: "berth-row", id: "w2", trust: -14, say: "That one wore the coat. Don't forget it." },
+    { at: "well", id: "lane2", trust: -16, say: "I know that face. You left us a man short." },
+    { at: "well", id: "issa", trust: -18, say: "Your lot broke my table. I remember you." },
+    { at: "docks", id: "dguard", trust: -10, say: "Six years in the coat. For this?" },
+  ],
+  thief: [
+    { at: "well", id: "sava", trust: -14, say: "I counted these before you came." },
+    { at: "well", id: "ulm", trust: -12, say: "Hands out of your pockets, you." },
+    { at: "bar", id: "keeper", trust: -10, say: "Eleven cups. I count them at closing." },
+  ],
+  choir: [
+    { at: "berth-row", id: "ilse", trust: -10, say: "You're the one who left. They still leave a gap when they sing." },
+    { at: "well", id: "runa", trust: -12, say: "The one who left. You eat well without us?" },
+    { at: "docks", id: "dock3", trust: -10, say: "You left the hall. The Drift didn't leave you." },
+  ],
+  tinker: [
+    { at: "berth-row", id: "ilse", trust: -12, say: "Keep those hands off my heater. It's asleep." },
+    { at: "well", id: "runa", trust: -14, say: "Don't touch my stove. I know what you wake up." },
+    { at: "docks", id: "dock3", trust: -12, say: "We ask before we open them. You people never ask." },
+  ],
+}; // prettier-ignore
+const owedEnd = (is, how, more) => () => (factSet("who.owed." + is, how), more && more());
+// who comes back to your two answers in the first hour. call: what they say as you come by; the answer is kept as `who.owed.debt` and so on
+// (`you.owes` "hob" comes back at Hob's own door: choices.js)
+const OWED = [
+  {
+    key: "you.why", is: "debt", at: "berth-row", id: "maret", name: "Talk to Maret", call: "You're in my book as well.",
+    open: was => !was || (was === "late" && laterOn()),
+    tree: () => ({ start: "a", nodes: {
+      a: { say: [fact("who.owed.debt") === "late" ? "I didn't find you once. Now I've found you." : "Same book as him in there. Five cells, since the last dark."], opts: [
+        ["All five. Cross me out", "paid", owedEnd("debt", "paid", () => (choicePay(5), mindDid("paid", "maret"))), { need: () => QUEST.cells >= 5 }],
+        ["One now", "part", owedEnd("debt", "part", () => choicePay(1)), { need: () => QUEST.cells >= 1 }],
+        ["You didn't see me", "late", owedEnd("debt", "late"), { need: () => fact("who.owed.debt") !== "late" }],
+        ["No", "no", owedEnd("debt", "refused", () => mindDid("unpaid", "maret"))],
+      ] },
+      paid: { say: ["...Huh. Nobody does that.", "There. No line under your name."] },
+      part: { say: ["One. I'll write one. It keeps them off your door a while."] },
+      late: { say: ["Then I didn't. Once."] },
+      no: { say: ["I'll write that down too. Word for word."] },
+    } }),
+  },
+  {
+    key: "you.why", is: "blame", at: "well", id: "oke", name: "Talk to the mender", call: "You. They put the pump on you, didn't they?",
+    open: was => !was,
+    tree: () => ({ start: "a", nodes: {
+      a: { say: ["I had that pump open after. Somebody cut the seal. From the inside.", "You never had a key to the inside."], opts: [
+        ["Who had one?", "who", owedEnd("blame", "asked")],
+        ["Say that out loud, then", "loud", owedEnd("blame", "loud")],
+        ["It's done. Leave it", "leave", owedEnd("blame", "left")],
+      ] },
+      who: { say: ["Three people. Two are dead. The third gives the lane guards their orders."] },
+      loud: { say: ["And lose my bench? ...Ask me again when I'm braver."], run: () => mindFeel("oke", { fear: 12 }) },
+      leave: { say: ["If you say so. I kept the seal. In case."] },
+    } }),
+  },
+  {
+    key: "you.why", is: "chosen", at: "well", id: "tamsin", name: "Talk to the carrier", call: "They say nobody made you run. Is that true?",
+    open: was => !was,
+    tree: () => ({ start: "a", nodes: {
+      a: { say: ["I've carried the same pack for six years. I look at the lift every day."], opts: [
+        ["Then walk into it", "go", owedEnd("chosen", "go", () => mindFeel("tamsin", { trust: 12 }))],
+        ["It's cold out there. Keep the pack", "stay", owedEnd("chosen", "stay")],
+        ["It was the only door open", "door", owedEnd("chosen", "door", () => mindFeel("tamsin", { trust: 8 }))],
+      ] },
+      go: { say: ["...After this shift. Maybe after this shift."] },
+      stay: { say: ["That's what they all say. The ones who went."] },
+      door: { say: ["That isn't what they say about you. I like it better."] },
+    } }),
+  },
+  {
+    key: "you.owes", is: "crew", at: "well", id: "hale", name: "Talk to the old one", call: "You take the stairs like Varrok did.",
+    open: was => !was,
+    tree: () => ({ start: "a", nodes: {
+      a: { say: ["Varrok taught you. I can hear it. Heel last.", "They sat here, the night before that job. Left me something to hold."], opts: [
+        ["What did they leave?", "what", owedEnd("crew", "asked")],
+        ["Did they say where they were going?", "where", owedEnd("crew", "where")],
+        ["Keep it. They would want that", "keep", owedEnd("crew", "kept", () => mindFeel("hale", { trust: 20 }))],
+      ] },
+      what: { say: ["Two cells, and a word: for the one with the light step. Take them. I've been hungry next to them for a year."], run: () => ((QUEST.cells += 2), (QUEST.showCells = 4), sfx("pickup", null, 0.6)) },
+      where: { say: ["Under the docks. They said: if I'm late, don't wait. I waited."] },
+      keep: { say: ["Then I eat tonight. Both of you, good children."] },
+    } }),
+  },
+  {
+    key: "you.owes", is: "nobody", at: "well", id: "pell", name: "Talk to the runner", call: "I saw you, that first week. On the stairs.",
+    open: was => !was,
+    tree: () => ({ start: "a", nodes: {
+      a: { say: ["You asked me for water. I looked at the wall.", "I think about that wall."], opts: [
+        ["So do I", "so", owedEnd("nobody", "kept")],
+        ["You'd have gone thirsty too. It's done", "done", owedEnd("nobody", "forgiven", () => mindFeel("pell", { trust: 25 }))],
+        ["Then make it right. Now", "right", owedEnd("nobody", "paid", () => mindFeel("pell", { trust: -6 }))],
+      ] },
+      so: { say: ["Yes. I thought you would."] },
+      done: { say: ["It isn't. But thank you."] },
+      right: { say: ["It's one cell. It's all I've got till the shift."], run: () => ((QUEST.cells += 1), (QUEST.showCells = 4), sfx("pickup", null, 0.6)) },
+    } }),
+  },
+]; // prettier-ignore

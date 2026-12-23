@@ -34,8 +34,24 @@ const HELP = () => {
       return true;
     },
     talk: (...picks) => { for (const w of picks) { T.s(14, () => TALK.ready || !TALK.on); const i = TALK.on ? TALK.opts.findIndex(o => o[0].includes(w)) : -1; if (i < 0) return "no choice " + w; talkPick(i); } return T.s(20, () => !TALK.on); }, // prettier-ignore
-    fresh: (id = "adrift") => { QUEST.on = false; LEDGER.facts = {}; HUD.end = false; if (TALK.on) ((TALK.done = null), talkShut()); placeStart(id); menuShut(); PLAYING = true; PLAYTEST.hold(); T.s(0.3); }, // prettier-ignore
+    fresh: (id = "adrift", facts = {}) => { QUEST.on = false; LEDGER.facts = { ...facts }; HUD.end = false; if (TALK.on) ((TALK.done = null), talkShut()); placeStart(id); menuShut(); PLAYING = true; PLAYTEST.hold(); T.s(0.3); }, // prettier-ignore
     end: () => [ADR.step, fact("adrift.man"), fact("adrift.parcel"), fact("adrift.how")].join(" "),
+    // fight both: careful (back when an arm goes up, strike when they stand open), or only striking
+    brawl: careful => {
+      T.s(70, () => {
+        const near = f => Math.hypot(f.p.pos[0] - BODY.x, f.p.pos[2] - BODY.z), all = ADR.foes.filter(q => !q.gone).sort((a, b) => near(a) - near(b)), up = all.find(f => f.wind > 0); // prettier-ignore
+        const f = (careful && up) || all.find(q => careful && q.tired > 0.2) || all[0];
+        if (!f || ADR.won) return true;
+        T.look(f.p.head());
+        const slow = up && up.wind < up.wound0 - 0.25; // (a person needs a quarter of a second to see it)
+        if (up && !(up.seen > 0)) up.wound0 = up.wind;
+        if (up) up.seen = 1;
+        for (const q of all) if (q !== up) q.seen = 0;
+        PLAYTEST.hold(!careful ? "" : slow ? (BODY.x > -0.9 || BODY.x < -5 ? "KeyD" : "KeyS") : f.tired > 0.3 && near(f) > 1.5 ? "KeyW" : "");
+        if (USE && USE.say() === "Hit" && (!careful || f.tired > 0.2)) pressUse();
+      });
+      PLAYTEST.hold();
+    },
     toHook: () => { T.s(8); ADR.t = 59; T.s(3, () => ADR.step === "hook"); T.s(1); return ADR.step; }, // prettier-ignore
   };
 };
@@ -58,10 +74,11 @@ const HELP = () => {
     fight: [() => {
       T.fresh(); T.toHook(); PLAYTEST.walk(-2.15, 0.95, "", 5); T.use(PLACE.adrift.wrench.at, "Take the wrench"); PLAYTEST.walk(-1.4, 0.1);
       T.s(30, () => ADR.foes.length);
-      T.s(50, () => { const f = ADR.foes.filter(q => !q.gone).sort((a, b) => Math.hypot(a.p.pos[0] - BODY.x, a.p.pos[2] - BODY.z) - Math.hypot(b.p.pos[0] - BODY.x, b.p.pos[2] - BODY.z))[0]; if (!f) return true; T.look(f.p.head()); PLAYTEST.hold(f.wind > 0 && f.wind < 0.35 ? "KeyS" : ""); if (USE && USE.say() === "Hit" && !(f.wind > 0 && f.wind < 0.35)) pressUse(); }); PLAYTEST.hold(); // prettier-ignore
+      T.brawl(true);
       T.s(20, () => ADR.step === "dark");
       return T.end() + " hits " + ADR.hits;
     }, "dark here kept fight"], // prettier-ignore
+    mash: [() => { T.fresh(); T.toHook(); PLAYTEST.walk(-2.15, 0.95, "", 5); T.use(PLACE.adrift.wrench.at, "Take the wrench"); PLAYTEST.walk(-1.4, 0.1); T.s(30, () => ADR.foes.length); T.brawl(false); T.s(20, () => ADR.step === "dark"); return T.end() + " hits " + ADR.hits; }, "dark taken gone fight"], // (striking without a look at their arms loses) prettier-ignore
     beaten: [() => (T.fresh(), T.toHook(), T.s(30, () => TALK.on), T.talk("Get off my ship"), T.s(60, () => ADR.step === "dark"), T.end()), "dark taken gone fight"],
   };
   for (const w in ways) { const r = await run(ways[w][0]); say(r.startsWith(ways[w][1]), `raid, ${w.padEnd(6)}: ${r}`); } // prettier-ignore
@@ -106,13 +123,36 @@ const HELP = () => {
   await shot("back");
   await go("weight again, on your feet", () => (T.s(4), [ADR.step, ADR.float, Math.abs(BODY.y) < 0.02, PLACE.adrift.floats.filter(f => !f.rest).length]), ["where", 0, true, 0]);
   await go("the helm, and a choice", () => (PLAYTEST.walk(-1, 0), PLAYTEST.walk(0.3, 0.85), window.sat = T.use([0.9, 0.9, 0], "helm"), T.s(4), sat === true ? T.talk("After them") : sat));
-  await go("the end card", () => (T.s(14, () => !PLAYING), [HUD.menu, fact("adrift.next"), ADR.go]), ["end", "after", "end"]);
+  await go("the end card", () => (T.s(14, () => TALK.on), T.talk("Say nothing"), T.s(14, () => !PLAYING), [HUD.menu, fact("adrift.next"), ADR.go]), ["end", "after", "end"]);
   // ---- fair air ----
   await go("no air: you come round where you were", () => { T.fresh("outside"); ADR.air = 0.01; T.s(14, () => ADR.air > 0.9); T.s(4); return [ADR.step, ADR.black > 0.9, BODY.z < 3]; }, ["outside", true, true]);
   // ---- the other ending, and what backgrounds bring ----
-  await go("your friend here, and home", () => { T.fresh(); for (const [f, v] of [["man", "here"], ["parcel", "kept"], ["fuse", 3], ["pump", 2], ["dead", true], ["seated", true]]) adFact(f, v); adGo("where"); T.s(2); const m = !adMan("man").hidden; PLAYTEST.at(-1, 0); PLAYTEST.walk(0.3, 0.85); const u = T.use([0.65, 1.3, 0], "helm"); T.s(4); const w = u === true ? T.talk("Home. You") : u; T.s(14, () => !PLAYING); return [m, u, w, HUD.menu, fact("adrift.next")]; }, [true, true, true, "end", "home"]); // prettier-ignore
+  await go("your friend here, and home", () => { T.fresh(); for (const [f, v] of [["man", "here"], ["parcel", "kept"], ["fuse", 3], ["pump", 2], ["dead", true], ["seated", true]]) adFact(f, v); adGo("where"); T.s(2); const m = !adMan("man").hidden; PLAYTEST.at(-1, 0); PLAYTEST.walk(0.3, 0.85); const u = T.use([0.65, 1.3, 0], "helm"); T.s(4); const w = u === true ? T.talk("Home. You") : u; T.s(14, () => TALK.on); T.talk("Nobody. Scrap"); T.s(14, () => !PLAYING); return [m, u, w, HUD.menu, fact("adrift.next")]; }, [true, true, true, "end", "home"]); // prettier-ignore
   await go("a tinker needs no wrench for the pin", () => { T.fresh(); LEDGER.facts["you.from"] = "tinker"; T.toHook(); PLAYTEST.walk(-2.15, 0.75, "", 5); for (let i = 0; i < 3; i++) window.pinned = T.use([-1.75, 1.98, 0.35], "pin", 1.6); T.s(20, () => ADR.step === "dark"); return [pinned, T.end()]; }, [true, "dark here kept cut"]); // prettier-ignore
   await go("a thief keeps the package in hiding", () => { T.fresh(); LEDGER.facts["you.from"] = "thief"; T.toHook(); PLAYTEST.walk(-3.9, 0.1); T.use([-4.0, 0.7, -1.2], "Hide"); T.s(50, () => ADR.step === "dark"); return T.end(); }, "dark taken kept hide"); // prettier-ignore
+  // ---- who comes, by what you did (content/meets.js): each way out of each, then both last scenes ----
+  const meets = {
+    friend: { facts: { "with.truth": "told" }, talks: { "Let him talk|Go. And come back": "dark taken kept deal", "Let him talk|No. Take the": "dark here gone deal" } },
+    guards: { facts: { "walk.named": "man" }, talks: { "Take him, then": "dark taken kept deal", "Take the package": "dark here gone deal", "wrong face": "dark here kept deal", "I walked those rounds~guard": "dark here kept deal", "I am of the upper~fallen": "dark here kept deal" }, hide: "dark taken kept hide" },
+    hob: { facts: { "row.hob": "honest", "row.hobFeels": "warm" }, talks: { "Take him with you": "dark taken kept deal", "Take the package to Hob": "dark here gone deal", "We stay together": "dark here kept deal", "his favours": "dark here kept deal" }, hide: "dark here kept hide" },
+    raiders: { facts: { "bar.opened": true }, talks: { "Take it. I want": "dark here gone deal", "What does it say|take him to it": "dark taken kept deal", "make it quiet~tinker": "dark here kept deal" }, hide: "dark here gone hide" },
+    nobody: { facts: {}, talks: { "Two people": "dark here kept deal", "Go in there": "dark taken kept deal", "Sleep, old~choir": "dark here kept deal", "Cargo hand~hauler": "dark here kept deal" }, hide: "dark here gone hide" },
+    "": { facts: {}, talks: { "I hauled for~hauler": "dark here gone deal", "The Drift takes~choir": "dark here gone deal" } },
+  }; // prettier-ignore
+  for (const id in meets) {
+    const M = meets[id];
+    for (const t in M.talks) {
+      const [words, from] = t.split("~"), facts = { ...M.facts, "after.meets": id, ...(from ? { "you.from": from } : {}) }; // prettier-ignore
+      const r = await p.evaluate(([facts, picks]) => { T.fresh("adrift", facts); T.toHook(); PLAYTEST.walk(-2.2, 0.1); T.s(30, () => TALK.on); const k = T.talk(...picks); T.s(25, () => ADR.step === "dark"); return T.end() + (k === true ? "" : k); }, [facts, words.split("|")]); // prettier-ignore
+      say(r === M.talks[t], `${id || "plain"}, "${t}": ${r}`);
+      if (from) say(await run(() => !!fact("adrift.gift") || isFrom("tinker")), `   and it brings the ${from} something`);
+      if (t === "Take him, then" || t === "Two people" || t === "Take him with you") say(true, "   sum: " + JSON.stringify(await run(() => adSum())));
+    }
+    if (M.hide) { const r = await p.evaluate(f => { T.fresh("adrift", f); T.toHook(); PLAYTEST.walk(-3.9, 0.1); T.use([-4.0, 0.7, -1.2], "Hide"); T.s(50, () => ADR.step === "dark"); return T.end(); }, { ...M.facts, "after.meets": id }); say(r === M.hide, `${id}, hiding: ${r}`); } // prettier-ignore
+  }
+  for (const [from, words] of [["guard", "The lane guard let them"], ["fallen", "You talk like the upper"]]) say(await p.evaluate(([from, w]) => { T.fresh("adrift", { "you.from": from }); T.s(9); PLAYTEST.walk(-3.1, 0.3, "", 6); return T.use(adMan("man").head(), "Talk") === true && T.talk(w, "I carry the") === true && fact("adrift.word") === "no"; }, [from, words]), `quiet talk, ${from}`); // prettier-ignore
+  await go("the choir's words for the dead runner", () => { T.fresh("outside", { "you.from": "choir" }); T.fly(-3.4, 0.7, 14.5); T.fly(-3.4, 0.6, 19.2); T.fly(-0.6, 0.1, 19.7); T.fly(2.3, 0.6, 20.5); return [T.use(PLACE.adrift.tin.at, "old words", 1.4, true), fact("adrift.tin")]; }, [true, "left"]); // prettier-ignore
+  await go("he comes back for you", () => { T.fresh("adrift", { "after.meets": "friend", "adrift.man": "taken", "adrift.parcel": "kept", "adrift.fuse": 3, "adrift.pump": 2, "adrift.dead": true }); adGo("back"); T.s(2.5); const m = adMan("man"); return [m.hidden, fact("adrift.man"), m.seat !== undefined || !!m.sitting, HUD.bubbles.some(b => b.person === m)]; }, [false, "here", true, true]); // prettier-ignore
   // ---- a save in each step comes back to it ----
   await go("saves", () => ADSTEPS.slice(1).map(id => { T.fresh("adrift"); QUEST.on = true; for (const [f, v, n] of [["man", "taken", 2], ["parcel", "gone", 2], ["fuse", 3, 3], ["pump", 2, 3], ["dead", true, 3]]) if (ADSTEPS.indexOf(id) >= n) adFact(f, v); questGo("ad-" + id); T.s(2); BODY.pose = null; saveNow(); LEDGER.facts = {}; QUEST.on = false; const ok = saveLoad(); PLAYING = true; T.s(2); return ok && ADR.step === id && (id === "back" ? adHas(PLACE.adrift.spark) : true); }), [true, true, true, true, true, true, true]); // prettier-ignore
   // ---- from the seat of the space fight, without a cut ----

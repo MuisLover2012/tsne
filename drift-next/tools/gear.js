@@ -179,7 +179,286 @@ const path = require("path");
     for (let i = 0; i < 200; i++) gearSpot("tin");
     return +((performance.now() - t) / 200).toFixed(3);
   });
-  say(r < 5, "ms to find a spot to put it (12 times a second)", r);
+  say(r < 1, "ms to find a spot to put it (12 times a second)", r);
+  // ---- giving: a small thing, a good thing, their own thing, and somebody who wants one thing only ----
+  r = await p.evaluate(() => {
+    playPart("berth-row");
+    S(0.5);
+    HANDS.wear = "day";
+    const q = PEOPLE.find(k => k.feet && !k.hidden && mindMood(k.id) !== "angry" && ["ilse", "odd", "tarn"].includes(k.id)) || PEOPLE.find(k => k.feet && !k.hidden),
+      id = q.id,
+      out = { id },
+      give = (thing, hot) => {
+        if (GEAR.hand) gearPocket(true);
+        gearGive(thing, 1, hot ? { hot } : {});
+        const n = gearHas(thing);
+        gearShow(thing, hot || "");
+        S(0.5);
+        bodyPlace(q.pos[0] + Math.cos(q.yaw) * 1.1, q.pos[2] + Math.sin(q.yaw) * 1.1, 0);
+        who(id);
+        const offered = USE && USE.say2 && USE.say2();
+        S(0.1);
+        usePress(true);
+        S(1.2);
+        return [offered, n - gearHas(thing), mindOf(id).mem.map(m => m.k).join(" ")];
+      };
+    out.tip = give("ration");
+    out.helped = give("tin");
+    out.back = give("cap", id);
+    GEAR.gifts[id] = t => t === "letter";
+    out.no = give("dust");
+    out.yes = give("letter");
+    delete GEAR.gifts[id];
+    out.n = fact("gear.gave." + id);
+    return out;
+  });
+  say(r.tip[0] === "Give it" && r.tip[1] === 1 && /tip/.test(r.tip[2]) && /helped/.test(r.helped[2]) && r.back[1] === 1 && /returned/.test(r.back[2]), "given: a small thing, a good one, and their own back", r);
+  say(r.no[1] === 0 && r.yes[1] === 1 && r.n === 4, "one who only wants one thing", r);
+  // ---- twice caught: out. A fine opens the door again ----
+  r = await p.evaluate(() => {
+    if (GEAR.hand) gearPocket(true);
+    playPart("well");
+    S(0.3);
+    HANDS.wear = "day";
+    delete MINDS.st.hesk;
+    factSet("gear.caught.hesk", 0);
+    bodyPlace(49.2, 19.8, 1.57);
+    S(0.5);
+    const out = {};
+    for (let i = 0; i < 2; i++) {
+      for (let n = 0; n < 300 && !gearSeen("hesk"); n++) (mindGlance(mindBody("hesk"), "you", 3), S(0.05));
+      at("tape");
+      usePress(true);
+      S(1.5);
+    }
+    out.barred = fact("shop.hesk.barred");
+    QUEST.cells = 9;
+    at("fuse");
+    usePress();
+    out.said = pick("trouble");
+    S(5);
+    out.after = [!!fact("shop.hesk.barred"), QUEST.cells, !!SCENES.actors.hesk];
+    at("fuse");
+    usePress();
+    out.open = pick("Leave it");
+    S(1);
+    return out;
+  });
+  say(r.barred && /Out/.test(r.said) && /Go$/.test(r.said) && !r.after[0] && r.after[1] === 5 && r.after[2] && /Pay/.test(r.open), "twice caught: out; four cells open it again", r);
+  // ---- what you owe ----
+  r = await p.evaluate(() => {
+    const D = gearData(),
+      out = {};
+    delete MINDS.st.tamo;
+    D.debt.tamo = 4;
+    D.since = D.clock;
+    QUEST.cells = 6;
+    bodyPlace(11.8, -7.75, -1.57, 0);
+    S(0.5);
+    shopTalk("tamo");
+    out.ask = pick("Just looking");
+    S(1);
+    const trust = mindOf("tamo").trust;
+    D.clock += 601;
+    S(7);
+    out.late = [trust, mindOf("tamo").trust, mindOf("tamo").mem.map(m => m.k).join(" ")];
+    shopTalk("tamo");
+    pick("Pay the 4");
+    S(5);
+    out.paid = [D.debt.tamo, QUEST.cells];
+    return out;
+  });
+  say(/4 cells you owe/.test(r.ask) && r.late[1] < r.late[0] && /unpaid/.test(r.late[2]) && r.paid[0] === 0 && r.paid[1] === 2, "a debt is asked for, resented when late, and paid", r);
+  // ---- what you did is in the price ----
+  r = await p.evaluate(() => {
+    for (const k of ["tamo", "hesk"]) delete MINDS.st[k];
+    SHOP.bid = null;
+    const of = (k, v) => {
+        const was = fact(k) || false;
+        factSet(k, v);
+        const n = [shopPrice("hesk", "gloves"), shopPrice("tamo", "singer"), shopPays("tamo", "shard")];
+        factSet(k, was);
+        return n;
+      },
+      from = fact("you.from"),
+      out = { plain: of("x", 1), straight: of("job.box", "straight"), bolt: of("job.box", "bolt"), wanted: of("walk.wanted", true) };
+    for (const b of Object.keys(BACKGROUNDS)) out[b] = of("you.from", b);
+    factSet("you.from", from);
+    factSet("walk.wanted", true);
+    bodyPlace(11.8, -7.75, -1.57, 0);
+    S(0.5);
+    at("singer");
+    usePress();
+    out.said = pick("Leave it");
+    S(0.5);
+    factSet("walk.wanted", false);
+    factSet("shop.tamo.sold", 1);
+    QUEST.cells = 40;
+    shopTalk("tamo");
+    pick("under the counter");
+    out.under = pick("Lane|coat");
+    S(5);
+    out.coat = gearHas("guardcoat");
+    return out;
+  });
+  say(r.straight[0] < r.plain[0] && r.bolt[0] > r.plain[0] && r.wanted[1] > r.plain[1] && r.wanted[2] <= r.plain[2] && /list/.test(r.said), "prices follow what you did, and they say so", r);
+  say(r.coat === 1, "the guard's coat from under Tamo's counter", r.under);
+  // ---- relics ----
+  r = await p.evaluate(() => {
+    const out = {},
+      from = fact("you.from"),
+      told = [],
+      tell = hudTell;
+    hudTell = t => (told.push(t), tell(t));
+    factSet("gear.singer", false);
+    factSet("you.from", "hauler");
+    while (gearHas("fuse")) gearTake("fuse");
+    while (gearHas("wrench")) gearTake("wrench");
+    if (GEAR.hand) gearPocket(true);
+    if (!gearHas("singer")) gearGive("singer");
+    gearShow("singer");
+    S(0.6);
+    out.broken = gearUses("singer").map(u => u.say);
+    gearGive("fuse");
+    out.fuse = gearUses("singer").map(u => u.say);
+    gearGive("wrench");
+    out.both = gearUses("singer").map(u => u.say);
+    BODY.pitch = 0.6;
+    S(0.2);
+    usePress();
+    S(0.3);
+    out.after = [gearUses("singer").map(u => u.say), gearHas("fuse"), gearHeld()];
+    usePress();
+    S(0.2);
+    factSet("you.from", "tinker");
+    gearPocket(true);
+    for (const t of ["eye", "shard"]) {
+      gearGive(t);
+      gearShow(t);
+      S(0.6);
+      FIGHT.breath = 0;
+      BODY.pitch = 0.6;
+      S(0.2);
+      gearUse(gearUses(t)[0]);
+      S(0.1);
+      gearPocket(true);
+    }
+    out.breath = FIGHT.breath;
+    hudTell = tell;
+    factSet("you.from", from);
+    out.told = told;
+    return out;
+  });
+  say(!r.broken.join().includes("Mend") && !r.fuse.join().includes("Mend") && r.both.join().includes("Mend") && r.after[0][0] === "Let it sing" && r.after[1] === 0 && r.after[2] === "singer", "the singer: a fuse and a wrench, and it sings", r);
+  say(r.told.some(t => /long note|One long/.test(t)) && r.told.some(t => /It turns|Nobody is near/.test(t)) && r.breath > 0, "the eye and the shard do what they do", r.told);
+  // ---- the coat, off the rack of the raid; a mug thrown there ----
+  r = await p.evaluate(() => {
+    playPart("raid");
+    S(0.5);
+    HANDS.wear = "day";
+    GUN.have.length || (GUN.have = ["pistol"]);
+    FIGHT.on = true;
+    S(0.5);
+    if (GEAR.hand) gearPocket(true);
+    gearGive("mug0");
+    gearShow("mug0");
+    S(0.8);
+    const h = GEAR.hand,
+      out = { side: h && h.s, arm: h && HANDS.arms[-1].goal === h.goals[-1], fight: FIGHT.on, coat: GEAR.laid.some(L => L.id === "guardcoat") };
+    window.near0 = GEAR.laid.length;
+    BODY.pitch = 0.1;
+    PLAYTEST.draw();
+    return out;
+  });
+  await shot("fight-hold");
+  r.thrown = await p.evaluate(() => (PLAYWITH.now === "keys", dispatchEvent(new KeyboardEvent("keydown", { code: "KeyT" })), S(3), [gearHeld(), GEAR.laid.length - near0, GEAR.fly.length]));
+  say(r.side === -1 && r.arm && r.coat && r.thrown[0] === "" && r.thrown[1] === 1 && r.thrown[2] === 0, "in a fight: the left hand holds it, and throws it", r);
+  // ---- the pad and the thumbs ----
+  r = await p.evaluate(() => {
+    playPart("berth-row");
+    S(0.3);
+    FIGHT.on = false;
+    HANDS.wear = "day";
+    bodyPlace(14, 7, 1);
+    gearGive("hook");
+    gearShow("hook");
+    S(0.6);
+    const pad = { connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+    Object.defineProperty(navigator, "getGamepads", { value: () => [pad], configurable: true });
+    PLAYWITH.padSeen = true;
+    padRead(0.016);
+    pad.buttons[7].pressed = true;
+    padRead(0.016);
+    S(3);
+    const out = [gearHeld()];
+    PLAYWITH.padSeen = false;
+    PLAYWITH.now = "touch";
+    $("thumbs").hidden = false;
+    S(0.1);
+    out.push(GEAR.button.hidden);
+    gearGive("hook");
+    gearShow("hook");
+    S(0.6);
+    out.push(GEAR.button.hidden);
+    return out;
+  });
+  say(r[0] === "" && r[1] && !r[2], "a pad's right trigger throws; the thumb button shows only with something in your hand", r);
+  if (dir) await p.setViewportSize({ width: 844, height: 390 });
+  await shot("thumbs", () => (PLAYTEST.look(14.4, 0.8, 8.0), S(0.2), void PLAYTEST.draw()));
+  r = await p.evaluate(() => {
+    const box = [...document.querySelectorAll("#thumbs > button")].filter(b => !b.hidden && b.offsetWidth).map(b => [b.id, b.getBoundingClientRect()]),
+      over = [];
+    for (const [a, p] of box) for (const [b, q] of box) if (a < b && p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) over.push(a + "/" + b);
+    PLAYWITH.now = "keys";
+    return { n: box.length, over };
+  });
+  say(r.n > 3 && !r.over.length, "no thumb button lies over another", r);
+  if (dir) await p.setViewportSize({ width: 1600, height: 900 });
+  // ---- a whole save, and back: what you hold, wear, have, laid down, took, what they think ----
+  r = await p.evaluate(() => {
+    questLoad({ step: "free", dressed: true, cells: 5 });
+    S(0.3);
+    if (GEAR.hand) gearPocket(true);
+    S(0.2);
+    PLAYWITH.now = "keys";
+    bodyPlace(14, 7, 1);
+    const M = GEAR.laid.find(L => L.key === "mug0@S2:0");
+    PLAYTEST.look(M.at[0], M.at[1] + 0.04, M.at[2]);
+    S(0.05);
+    usePress(true);
+    S(1.6);
+    gearGive("dockcoat");
+    gearWearOn("dockcoat");
+    gearGive("tin", 1, { hot: "hesk" });
+    gearGive("book3");
+    gearShow("book3");
+    S(0.7);
+    BODY.pitch = -0.4;
+    bodyPlace(13.9, 7.3, 1);
+    for (const [x, z] of [[14.1, 7.85], [14.6, 8.05], [14.3, 7.95], [13.8, 7.9]]) if (!GEAR.spot) (PLAYTEST.look(x, 0.75, z), S(0.2)); // (the hook may lie there)
+    usePress();
+    S(1);
+    gearShow("hook");
+    S(0.6);
+    S(0.6);
+    const see = () => JSON.stringify([gearData().have.map(q => [q.id, q.n, q.hot]), gearHeld(), GEAR.hand && GEAR.hand.id, gearOn("body"), HANDS.wear, GEAR.laid.map(L => L.id + L.at.map(v => v.toFixed(2))).sort(), gearData().debt]);
+    const was = see(),
+      mug = GEAR.laid.some(L => L.key === "mug0@S2:0"),
+      book = GEAR.laid.some(L => L.id === "book3" && !L.key);
+    saveNow();
+    const kept = JSON.stringify(saveRead(SAVE_KEY));
+    // another game in between
+    ledgerIn({});
+    playPart("well");
+    S(0.5);
+    saveWrite(SAVE_KEY, JSON.parse(kept));
+    const ok = saveLoad();
+    S(1);
+    const now = see();
+    const [x, y] = [JSON.parse(was), JSON.parse(now)];
+    return { ok, same: was === now, mug, book, not: x.map((v, i) => (JSON.stringify(v) === JSON.stringify(y[i]) ? 0 : [i, Array.isArray(v) ? v.filter(q => !JSON.stringify(y[i]).includes(JSON.stringify(q))) : v, Array.isArray(y[i]) ? y[i].filter(q => !JSON.stringify(v).includes(JSON.stringify(q))) : y[i]])).filter(Boolean) };
+  });
+  say(r.ok && r.same && !r.mug && r.book, "saved and loaded again: all of it is where it was", r);
   await b.close();
   console.log(bad ? bad + " faults" : "all well");
   process.exit(bad ? 1 : 0);
