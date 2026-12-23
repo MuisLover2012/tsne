@@ -152,7 +152,9 @@ Object.assign(HOLDS, {
   bluetin: { at: [0, 0.06, 0.02], y: [0, 0, 1], z: [0, 1, 0], curl: 0.15, grip: "palm" },
   leadbox: { at: [0, 0.06, 0.02], y: [0, 0, 1], z: [0, 1, 0], curl: 0.15, grip: "palm" },
 });
-const LEAD = { kind: "rubber", wear: 0.4 };
+const LEAD = { kind: "rubber", wear: 0.4 },
+  LEAD_PALE = [0.74, 0.72, 0.7], // (lighter than lead is: it has to be found on a dark deck)
+  LEAD_LID = [0.88, 0.86, 0.82];
 Object.assign(ITEM_SHAPES, {
   // a flat tin with a blue lid, standing on zero
   bluetin: m => {
@@ -161,17 +163,18 @@ Object.assign(ITEM_SHAPES, {
   },
   // a small lead box with two straps, standing on zero
   leadbox: m => {
-    m.box(-0.085, 0, -0.06, 0.085, 0.085, 0.06, [0.5, 0.47, 0.44], LEAD);
-    m.box(-0.092, 0.085, -0.067, 0.092, 0.112, 0.067, [0.6, 0.57, 0.53], LEAD);
-    for (const x of [-0.05, 0.03]) m.box(x, -0.001, -0.07, x + 0.02, 0.115, 0.07, [0.52, 0.3, 0.16], LEAD);
+    m.box(-0.085, 0, -0.06, 0.085, 0.085, 0.06, LEAD_PALE, LEAD);
+    m.box(-0.092, 0.085, -0.067, 0.092, 0.112, 0.067, LEAD_LID, LEAD);
+    for (const x of [-0.05, 0.03]) m.box(x, -0.001, -0.07, x + 0.02, 0.115, 0.07, [0.8, 0.42, 0.16], LEAD);
+    m.box(-0.016, 0.07, 0.06, 0.012, 0.1, 0.074, [0.95, 0.7, 0.3], { wear: 0.4, glow: 0.04 }); // its brass catch
   },
   // the same one open: its lid beside it, a grey pea in the middle with a ring of light round it
   leadopen: m => {
-    m.box(-0.085, 0, -0.06, 0.085, 0.02, 0.06, [0.5, 0.47, 0.44], LEAD);
-    for (const [a, b, x, z] of [[-0.085, -0.06, -0.06, 0.06], [0.06, -0.06, 0.085, 0.06], [-0.06, -0.06, 0.06, -0.035], [-0.06, 0.035, 0.06, 0.06]]) m.box(a, 0.02, b, x, 0.085, z, [0.5, 0.47, 0.44], LEAD); // prettier-ignore
-    m.box(-0.05, 0.02, -0.03, 0.05, 0.026, 0.03, [0.5, 0.85, 1], { glow: 0.35, noShadow: true });
-    m.box(-0.016, 0.026, -0.016, 0.016, 0.058, 0.016, [0.62, 0.6, 0.56]);
-    m.box(0.12, 0, -0.067, 0.147, 0.134, 0.117, [0.6, 0.57, 0.53], { ...LEAD, turn: [0, 0.2, 0] });
+    m.box(-0.085, 0, -0.06, 0.085, 0.02, 0.06, LEAD_PALE, LEAD);
+    for (const [a, b, x, z] of [[-0.085, -0.06, -0.06, 0.06], [0.06, -0.06, 0.085, 0.06], [-0.06, -0.06, 0.06, -0.035], [-0.06, 0.035, 0.06, 0.06]]) m.box(a, 0.02, b, x, 0.085, z, LEAD_PALE, LEAD); // prettier-ignore
+    m.box(-0.05, 0.02, -0.03, 0.05, 0.026, 0.03, [0.5, 0.85, 1], { glow: 0.8, noShadow: true });
+    disc((...q) => m.box(...q), 0, 0, 0.021, 0.026, 0.064, [0.95, 0.9, 0.78], { wear: 0, glow: 0.06 }); // the pea
+    m.box(0.12, 0, -0.067, 0.147, 0.134, 0.117, LEAD_LID, { ...LEAD, turn: [0, 0.2, 0] });
   },
 });
 FOLK.dena = { voice: "woman", name: "Dena", look: { h: 1.6, fat: -0.5, broad: 0.88, fem: true, build: 0, skin: 3, hair: [0.3, 0.28, 0.27], style: "bob", chin: "pointed", nose: "small", gaunt: 0.7, top: "coat", suit: DYE.umber, patch: DYE.ash, under: DYE.bone, dark: DYE.mud, side: 1, scarf: DYE.rust } }; // prettier-ignore

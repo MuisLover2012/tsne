@@ -266,6 +266,15 @@ p.none {
   right: var(--r);
   bottom: var(--b);
 }
+/* what you hold, thrown: beside the button to crouch */
+#tthrow {
+  right: calc(var(--r) + 96px);
+  bottom: var(--b);
+}
+#hud.fighting #tthrow {
+  right: 256px; /* (left of the button to load) */
+  bottom: 20px;
+}
 #thumbs #tpause {
   right: max(10px, env(safe-area-inset-right));
   top: max(10px, env(safe-area-inset-top));

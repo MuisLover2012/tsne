@@ -150,7 +150,7 @@ function departFly(dt) {
   if (x < DOCK.x1 + 8 && A.k !== "burn") {
     // inside: never into a wall, she is held off it softly
     const y = S.at[1] - BAY_AT[1], z = S.at[2] - BAY_AT[2]; // prettier-ignore
-    if (Math.abs(z) > 4.4) ((S.at[2] = BAY_AT[2] + Math.sign(z) * 4.4), (v[2] = 0));
+    if (Math.abs(z) > 2.4) ((S.at[2] = BAY_AT[2] + Math.sign(z) * 2.4), (v[2] = 0));
     if (y > 4.2 || y < -3) ((S.at[1] = BAY_AT[1] + clamp(y, -3, 4.2)), (v[1] = 0));
   }
   H.en = 100;

@@ -4,17 +4,17 @@ const ARM = { up: 0.3, fore: 0.27, palm: 0.09, thick: 0.0185 };
 const CUFF = { at: 0.222, top: 0.0405 }; // the cuff of the sleeve: how far down the forearm, how high above its bone
 // the four fingers from the thumb's side out: how far along the palm and where across it they start, the lengths of their three parts
 const FINGERS = [
-  [0.0885, -0.0312, 0.036, 0.0225, 0.0195],
-  [0.0925, -0.0104, 0.0395, 0.0255, 0.0205],
-  [0.0895, 0.0104, 0.037, 0.024, 0.02],
-  [0.082, 0.0302, 0.029, 0.0185, 0.0175],
+  [0.0885, -0.0308, 0.036, 0.0225, 0.0195],
+  [0.0905, -0.0103, 0.0395, 0.0255, 0.0205],
+  [0.0895, 0.0103, 0.037, 0.024, 0.02],
+  [0.0865, 0.0308, 0.029, 0.0185, 0.0175],
 ];
 const TIP_BEND = 0.62; // the last joint of a finger goes along with its middle one, this much
 const THUMB_LONG = [0.036, 0.031, 0.0255];
 // how a hand is held. curl: [root, middle] turn of each finger; thumb: [out to the side, bent, brought across under the palm]; on: which
 // part lies on the thing (tip: the end of the first finger; pad: the middle finger's soft side; knuckle: the front of a fist; palm)
 const FORMS = {
-  rest: { curl: [[0.3, 0.42], [0.38, 0.5], [0.46, 0.56], [0.54, 0.6]], thumb: [0.5, 0.3, 0.45] }, // prettier-ignore
+  rest: { curl: [[0.62, 0.85], [0.66, 0.88], [0.7, 0.9], [0.75, 0.92]], thumb: [0.12, 0.35, 0.8] }, // prettier-ignore
   fist: { curl: [[1.36, 1.62], [1.42, 1.62], [1.46, 1.6], [1.5, 1.56]], thumb: [-0.05, 0.95, 1.25], on: "knuckle" }, // prettier-ignore
   loose: { curl: [[0.5, 0.6], [0.62, 0.7], [0.72, 0.75], [0.82, 0.8]], thumb: [0.42, 0.45, 0.6], on: "pad" }, // prettier-ignore
   hook: { curl: [[0.62, 1.12], [0.66, 1.15], [0.7, 1.15], [0.76, 1.15]], thumb: [0.3, 0.5, 0.95], on: "hook" }, // prettier-ignore
@@ -22,6 +22,8 @@ const FORMS = {
   flat: { curl: [[0.1, 0.07], [0.08, 0.06], [0.1, 0.07], [0.14, 0.1]], thumb: [0.62, 0.12, 0.12], on: "pad" }, // prettier-ignore
   take: { curl: [[0.72, 0.5], [0.7, 0.55], [0.78, 0.6], [0.88, 0.66]], thumb: [0.42, 0.3, 1.0], on: "pad" }, // prettier-ignore
   offer: { curl: [[0.22, 0.26], [0.2, 0.28], [0.24, 0.32], [0.32, 0.36]], thumb: [0.75, 0.2, 0.2], on: "palm" }, // prettier-ignore
+  grip: { curl: [[0.75, 1.0], [0.95, 1.15], [1.0, 1.2], [1.05, 1.2]], thumb: [0.15, 0.55, 0.9], on: "palm" }, // (round a stick) prettier-ignore
+  drum: { curl: [[0.38, 0.5], [0.4, 0.5], [0.42, 0.52], [0.46, 0.55]], thumb: [0.7, 0.2, 0.55], on: "palm" }, // (on something big and round) prettier-ignore
   round: { curl: [[0.62, 0.72], [0.66, 0.74], [0.7, 0.78], [0.78, 0.8]], thumb: [0.42, 0.42, 1.25], on: "palm" }, // (round a cup) prettier-ignore
 };
 // what your own hands and sleeves look like; `ownLook` changes it. skin: a name of SKINS (12a), "rrggbb" or [r, g, b]; glove: null or a
@@ -134,8 +136,8 @@ function ownColours(w) {
     hide = OWN.glove ? rgb(OWN.glove) : null,
     s = (r, g, b) => [[skin[0] * r, skin[1] * g, skin[2] * b], "skin"],
     glove = f => [tone(hide, f), "rubber"],
-    bare = { base: s(1, 1, 1), back: s(1.07, 1.06, 1.05), low: s(0.88, 0.82, 0.8), gap: s(0.6, 0.49, 0.46), joint: s(1.0, 0.84, 0.78), nail: s(1.2, 1.22, 1.22), dirt: s(0.9, 0.86, 0.84) }, // prettier-ignore
-    worn = hide && { base: glove(1), back: glove(1.14), low: glove(0.84), gap: glove(0.42), joint: glove(1.3), nail: glove(1), dirt: glove(0.72) }; // prettier-ignore
+    bare = { base: s(1, 1, 1), low: s(0.88, 0.82, 0.8), gap: s(0.6, 0.49, 0.46), band: [[0.42, 0.37, 0.3], "cloth"] }, // prettier-ignore
+    worn = hide && { base: glove(1), low: glove(0.84), gap: glove(0.42), joint: glove(1.3), band: glove(1.14) }; // prettier-ignore
   return {
     palm: worn || bare,
     root: worn || bare,
@@ -155,69 +157,160 @@ function ownColours(w) {
     bandD: [[0.3, 0.26, 0.21], "cloth"],
   };
 }
-// one part of finger i, l long, `n` which part (0 at the root, 2 the tip): a block, darker cloth of skin in the gaps between the fingers, and
-// at the tip a narrower end with a nail
-function fingerPart(m, i, n, l, s, K, b) {
-  const w = [0.0183, 0.0176, 0.0166][n] * (i === 3 ? 0.91 : 1) * b,
-    h = [0.0188, 0.0174, 0.0156][n] * (i === 3 ? 0.92 : 1) * b,
-    back = -h * 0.28,
-    end = n < 2 ? l + h * 0.2 : l,
-    side = 0.0104;
-  if (n < 2) ownBox(m, back, end, -h / 2, h / 2, -w / 2, w / 2, K.base);
-  else {
-    ownBox(m, back, l - 0.0045, -h / 2, h / 2, -w / 2, w / 2, K.base);
-    ownBox(m, l - 0.0045, l, -h * 0.4, h * 0.3, -w * 0.38, w * 0.38, K.base);
-    ownBox(m, l * 0.42, l - 0.0018, h * 0.3, h * 0.5 + 0.0007, -w * 0.31, w * 0.31, K.nail);
-  }
-  ownBox(m, back, end, -h / 2 - 0.0006, -h * 0.2, -w * 0.42, w * 0.42, K.low); // its soft side
-  if (n) ownBox(m, back * 0.9, h * 0.2, 0, h / 2 + 0.0006, -w * 0.36, w * 0.36, K.joint); // the skin over the joint
-  // the gap to the next one: never a hole you can look through
-  const z0 = i > 0 ? -side : 0,
-    z1 = i < 3 ? side : 0;
-  if (n < 2) ownBox(m, back, l, -h * 0.34, h * 0.3, Math.min(z0 * s, z1 * s), Math.max(z0 * s, z1 * s), K.gap);
+// ---- hands carved whole round what they hold: for the things you look at for hours. Small voxels on one grid, in the axes of the thing held ----
+// (guns: x along the barrel, y up, z right, zero the top of the grip; fists: the palm's own axes)
+const CARVE = 0.0064;
+// how far a point lies outside a round bar from a to b, r thick at a and q at b
+function barFar(x, y, z, a, b, r, q) {
+  const X = b[0] - a[0],
+    Y = b[1] - a[1],
+    Z = b[2] - a[2],
+    t = clamp(((x - a[0]) * X + (y - a[1]) * Y + (z - a[2]) * Z) / (X * X + Y * Y + Z * Z || 1), 0, 1);
+  return len3(x - a[0] - X * t, y - a[1] - Y * t, z - a[2] - Z * t) - lerp(r, q, t);
 }
-function thumbPart(m, n, l, s, K, b) {
-  const w = [0.0245, 0.0208, 0.0198][n] * b,
-    h = [0.0235, 0.0192, 0.017][n] * b,
-    back = n ? -h * 0.28 : -0.01;
-  if (n < 2) ownBox(m, back, l + h * 0.2, -h / 2, h / 2, -w / 2, w / 2, K.base);
-  else {
-    ownBox(m, back, l - 0.005, -h / 2, h / 2, -w / 2, w / 2, K.base);
-    ownBox(m, l - 0.005, l, -h * 0.4, h * 0.3, -w * 0.36, w * 0.36, K.base);
-    ownBox(m, l * 0.4, l - 0.002, h * 0.3, h / 2 + 0.0008, -w * 0.33, w * 0.33, K.nail);
+// parts: { bars: [[a, b, ra, rb], ...], line: [a, b] the light goes round, bend, root: where it grows out of the hand, band: x of a cloth wound round it }.
+// Each voxel belongs to the part it lies deepest in; where two fingers meet there is one dark line; none where a part has no `root` (backs, and thumbs on a pistol).
+// Returns the boxes, each with the name of its colour (worked out once for each shape, see CARVES)
+function carvedShape(parts) {
+  const v = CARVE,
+    out = [];
+  for (const P of parts) {
+    P.lo = [1e9, 1e9, 1e9];
+    P.hi = [-1e9, -1e9, -1e9];
+    for (const [a, b, ra, rb] of P.bars)
+      for (let i = 0; i < 3; i++) ((P.lo[i] = Math.min(P.lo[i], a[i] - ra, b[i] - rb)), (P.hi[i] = Math.max(P.hi[i], a[i] + ra, b[i] + rb)));
+    for (let i = 0; i < 3; i++) ((P.lo[i] = (Math.floor(P.lo[i] / v) - 1) * v), (P.hi[i] = (Math.ceil(P.hi[i] / v) + 1) * v));
   }
-  if (n) ownBox(m, back * 0.9, h * 0.22, 0, h / 2 + 0.0006, -w * 0.36, w * 0.36, K.joint);
+  const deep = (P, x, y, z) => {
+    let d = 9;
+    for (const [a, b, ra, rb] of P.bars) d = Math.min(d, barFar(x, y, z, a, b, ra, rb));
+    return d;
+  };
+  parts.forEach((P, me) => {
+    const near = parts.filter(Q => Q !== P && [0, 1, 2].every(i => Q.lo[i] < P.hi[i] && Q.hi[i] > P.lo[i])),
+      box = new Boxes(),
+      [A, B] = P.line;
+    voxels(box, v, ...P.lo, ...P.hi, (x, y, z) => {
+      const mine = deep(P, x, y, z);
+      if (mine > 0) return null;
+      let line = false;
+      for (const Q of near) {
+        const d = deep(Q, x, y, z);
+        if (d < mine || (d === mine && parts.indexOf(Q) < me)) return null;
+        if (Q.root && P.root && d - mine < v * 0.6) line = true;
+      }
+      return line ? "gap" : P.band && Math.abs(x - P.band) < 0.013 ? "band" : "base";
+    }, { gap: ["gap"], base: ["base"], band: ["band"] }, [...A, ...B]); // prettier-ignore
+    for (const b of box.list) out.push({ a: b.a, b: b.b, name: b.c, round: b.round, bend: P.bend || 0.92 });
+  });
+  return out;
 }
-// the palm: narrow at the wrist, fuller to the knuckles; the ball of the thumb and the heel of the hand below
-function palmBuild(m, C, s, b) {
-  const K = C.palm,
-    p = (x0, x1, y0, y1, z0, z1, c) => ownBox(m, x0, x1, y0 * b, y1 * b, Math.min(z0 * s, z1 * s), Math.max(z0 * s, z1 * s), c);
-  p(-0.03, 0.02, -0.0145, 0.0125, -0.0265, 0.0265, C.tip.base); // the wrist
-  p(-0.03, 0.012, -0.011, 0.0095, -0.0295, 0.0295, C.tip.base);
-  p(0.006, 0.05, -0.0135, 0.0115, -0.0345, 0.0355, K.base);
-  p(0.034, 0.079, -0.0135, 0.0108, -0.0405, 0.0392, K.base);
-  p(0.018, 0.074, 0.0105, 0.0138, -0.028, 0.026, K.back); // its back, a step higher
-  p(0.074, 0.087, -0.0125, 0.0072, -0.0395, 0.0285, K.gap); // between the roots of the fingers it is dark
-  for (let i = 0; i < 4; i++) {
-    const [x, z] = FINGERS[i],
-      w = i === 3 ? 0.0084 : 0.0092;
-    p(x - 0.028, x + 0.002, 0, 0.0128, z - w + 0.0006, z + w - 0.0006, K.back); // a ridge to each knuckle
-    p(x - 0.0135, x + 0.0015, 0.006, 0.0152, z - w * 0.86, z + w * 0.86, K.joint);
-    if (i) p(0.062, 0.0865, 0.0095, 0.0122, z - 0.0113, z - 0.0093, K.gap); // the hollow between two knuckles
-    p(x - 0.02, x + 0.004, -0.0165, -0.006, z - w, z + w, K.low); // the pads under the fingers
+const CARVES = {};
+// the boxes of shape `n` for hand s, in the colours K
+function carvedBuild(m, n, s, K) {
+  const has = (CARVES[n + s] ||= carvedShape(n === "wrist" ? [{ bars: WRIST_SHAPE, line: [[0, 0, 0], [ARM.fore, 0, 0]], bend: 0.92 }] : CARVED[n][1](s)));
+  for (const q of has) {
+    const c = K[q.name === "band" && OWN.mark !== "band" ? "base" : q.name];
+    m.box(...q.a, ...q.b, c[0], { ...OWN_BOX, kind: c[1], round: q.round, bend: q.bend });
   }
-  p(0.006, 0.054, -0.0235, -0.011, -0.037, -0.003, K.low); // the ball of the thumb
-  p(0.004, 0.06, -0.0205, -0.011, 0.004, 0.0355, K.low); // the heel
-  p(0.03, 0.066, -0.012, 0.0055, -0.0455, -0.038, K.base); // the skin between thumb and finger
-  if (OWN.dirt > 0.2) {
-    p(0.03, 0.041, 0.0135, 0.0142, 0.006, 0.02, K.dirt);
-    p(0.041, 0.049, 0.0135, 0.0142, 0.012, 0.024, K.dirt);
-    p(0.052, 0.058, 0.0135, 0.0142, -0.022, -0.01, K.dirt);
-    p(0.012, 0.02, 0.0112, 0.0119, -0.02, -0.004, K.dirt);
+}
+// a finger or a thumb through some points, r thick at its root and q at its tip
+function carvedFinger(pts, r = 0.0099, q = 0.0092) {
+  const n = pts.length - 1;
+  return { bars: pts.slice(1).map((b, i) => [pts[i], b, lerp(r, q, i / n), lerp(r, q, (i + 1) / n)]), line: [pts[0], pts[n]], root: pts[0] };
+}
+// the back of a hand: from the wrist w to each of its knuckles, and more bars of its own
+const carvedBack = (w, knuckles, r, more = []) => ({ bars: [...knuckles.map(k => [w, k, r, 0.0118]), ...more], line: [w, knuckles[1].map((v, i) => (v + knuckles[2][i]) / 2)], bend: 0.92 }); // prettier-ignore
+// the hands: [which hand (0: both), () => its parts]
+const WRIST_SHAPE = [-1, 1].map(q => [[0.222, -0.001, q * 0.0085], [ARM.fore + 0.004, -0.001, q * 0.0085], 0.017, 0.017]);
+const CARVED = {
+  // the right hand on a grip: the web high under the slide, the thumb along the frame, three fingers round the front
+  grip: [1, () => {
+    const w = [-0.08, -0.052, 0.026], Y = [-0.045, -0.0645, -0.084]; // prettier-ignore
+    return [
+      carvedBack(w, [[0.016, -0.018, 0.035], [0.02, -0.042, 0.039], [0.018, -0.063, 0.04], [0.012, -0.082, 0.038]], 0.019, [[w, [-0.043, -0.012, 0.004], 0.018, 0.0175], [w, [-0.043, -0.072, 0.002], 0.018, 0.018], [[-0.043, -0.012, 0.004], [-0.043, -0.072, 0.002], 0.0175, 0.018], [[-0.043, -0.07, 0.002], [-0.026, -0.094, 0.004], 0.018, 0.016], [[-0.046, -0.01, -0.006], [-0.004, -0.007, -0.021], 0.0175, 0.0155], [[-0.046, -0.01, 0.002], [-0.03, -0.007, 0.012], 0.018, 0.0165]]), // prettier-ignore
+      carvedFinger([[0.018, -0.017, 0.034], [0.045, -0.013, 0.029], [0.076, -0.014, 0.02]]),
+      ...Y.map(y => carvedFinger([[0.018, y, 0.038], [0.042, y, 0.026], [0.045, y, -0.008], [0.028, y, -0.03]])),
+      { ...carvedFinger([[-0.046, -0.011, -0.01], [-0.008, -0.004, -0.0265], [0.044, -0.004, -0.0245]], 0.0135, 0.0098), root: null },
+    ]; // prettier-ignore
+  }],
+  // the left hand round the right one, its thumb below the other
+  cup: [-1, () => {
+    const w = [-0.064, -0.09, -0.056], Y = [-0.05, -0.069, -0.088, -0.106]; // prettier-ignore
+    return [
+      { ...carvedBack(w, Y.map((y, i) => [0.022 - i * 0.003, y, -0.048]), 0.019, [[w, [-0.03, -0.055, -0.036], 0.018, 0.018], [[-0.03, -0.045, -0.034], [0.02, -0.045, -0.034], 0.016, 0.014], [w, [-0.036, -0.086, -0.024], 0.02, 0.02], [[-0.036, -0.086, -0.024], [0.01, -0.095, -0.034], 0.02, 0.016], [[-0.05, -0.074, -0.052], [0.0, -0.074, -0.046], 0.022, 0.02], [[-0.034, -0.032, -0.036], [0.012, -0.022, -0.036], 0.0135, 0.0115]]) }, // prettier-ignore
+      ...Y.map(y => carvedFinger([[0.022, y, -0.048], [0.058, y, -0.034], [0.066, y, 0.008]])),
+      { ...carvedFinger([[-0.036, -0.046, -0.046], [0.008, -0.027, -0.0475], [0.058, -0.0245, -0.043]], 0.0135, 0.0098), root: null },
+    ];
+  }],
+  // the left hand over the Maul's bar
+  bar: [-1, () => {
+    const w = [0.193, 0.046, -0.112], X = [0.236, 0.255, 0.274, 0.292]; // prettier-ignore
+    return [
+      { ...carvedBack(w, [...X].reverse().map(x => [x, 0.066, -0.08]), 0.019, [[w, [0.25, 0.045, -0.098], 0.018, 0.013]]) },
+      ...X.map(x => carvedFinger([[x, 0.066, -0.077], [x, 0.058, -0.053], [x, 0.03, -0.054]])),
+      carvedFinger([[0.22, 0.034, -0.103], [0.255, 0.028, -0.099], [0.3, 0.032, -0.094]], 0.0135, 0.0098),
+    ];
+  }],
+  under: [-1, () => carvedUnder(0.182, 0.0295, 0.0465, -0.0215)],
+  underN: [-1, () => carvedUnder(0.195, 0.016, 0.016, 0.0065)],
+}; // prettier-ignore
+// the left hand under something that runs along a gun: from x, `w` half as wide as the thing, `W` at the thumb's height, `y` its underside
+function carvedUnder(x, w, W, y) {
+  const at = [x - 0.022, y - 0.034, -W - 0.03],
+    X = [0.085, 0.066, 0.047, 0.029].map(q => x + q);
+  return [
+    carvedBack(at, X.map(q => [q, y - 0.013, w - 0.004]), 0.019, [[at, [x + 0.05, y - 0.016, -W + 0.004], 0.019, 0.015]]), // prettier-ignore
+    ...X.map(q => carvedFinger([[q, y - 0.012, w - 0.004], [q, y - 0.004, w + 0.0095], [q, y + 0.014, w + 0.0098]])),
+    carvedFinger([[x + 0.004, y - 0.02, -W - 0.012], [x + 0.045, y - 0.001, -W - 0.012], [x + 0.092, y + 0.006, -W - 0.0098]], 0.0135, 0.0098), // prettier-ignore
+  ];
+}
+// a hand held in one of the FORMS, in the palm's own axes: every way your hand is shown when it is not round one of the things above
+for (const n in FORMS) CARVED[n] = [0, s => carvedForm(FORMS[n], s)];
+function carvedForm(F, s) {
+  const f = {};
+  for (const n of ["palm", "t0", "t1", "t2", ...F4.flat()]) f[n] = frameKept();
+  handParts(f, frameKept(), s, F.curl, F.thumb);
+  const end = (g, l) => [0, 1, 2].map(i => g.p[i] + g.x[i] * l),
+    w = [-0.018, -0.001, 0];
+  return [
+    { ...carvedBack(w, [0, 1, 2, 3].map(i => f["a" + i].p), 0.018, [[[0, -0.002, -0.016 * s], [0.03, -0.004, -0.024 * s], 0.016, 0.016], [[0, -0.002, 0.014 * s], [0.05, -0.007, 0.026 * s], 0.017, 0.015]]), band: s < 0 ? 0.04 : 0 }, // prettier-ignore
+    ...[0, 1, 2, 3].map(i => carvedFinger([f["a" + i].p, f["b" + i].p, f["c" + i].p, end(f["c" + i], FINGERS[i][4] - 0.009)])),
+    carvedFinger([f.t0.p, f.t1.p, f.t2.p, end(f.t2, THUMB_LONG[2] - 0.009)], 0.0135, 0.0098),
+  ];
+}
+// the form nearest to how the fingers are turned now; the one shown stays until another is clearly nearer
+function formNear(o, was) {
+  let best = "rest",
+    d = 99;
+  for (const n in FORMS) {
+    const F = FORMS[n];
+    let e = n === was ? -0.25 : 0;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) e += Math.abs(F.curl[i][j] - o.curl[i][j]);
+    for (let j = 0; j < 3; j++) e += Math.abs((F.thumb[j] || 0) - (o.thumb[j] || 0)) * 0.6;
+    if (e < d) ((d = e), (best = n));
   }
-  if (C.gloved) (p(-0.012, 0.008, -0.0165, 0.0145, -0.032, 0.032, C.palm.joint), p(-0.0005, 0.0045, 0.0145, 0.0157, -0.012, 0.012, C.palm.gap)); // prettier-ignore
-  else if (OWN.mark === "band" && s < 0) for (let i = 0; i < 3; i++) p(0.026 + i * 0.0125, 0.0385 + i * 0.0125, -0.0245 + i * 0.002, 0.0152 + (i & 1) * 0.0008, -0.0372 - i * 0.002, 0.0372 + i * 0.0014, i & 1 ? C.bandD : C.band); // prettier-ignore
-  else if (OWN.mark === "scar" && s > 0) for (let i = 0; i < 4; i++) p(0.03 + i * 0.009, 0.041 + i * 0.009, 0.0135, 0.0145, -0.018 + i * 0.007, -0.0145 + i * 0.007, K.nail); // prettier-ignore
+  return best;
+}
+// a fist of either hand round a rod or a bottle `r` thick, which stands across the palm (where, 38-gear says)
+const FISTS = [0.015, 0.024, 0.034];
+for (const r of FISTS) CARVED["fist" + r] = [0, s => carvedFist(r, s)];
+function carvedFor(r) {
+  if (r > 0.039) return "";
+  let b = FISTS[0];
+  for (const f of FISTS) if (Math.abs(f - r) < Math.abs(b - r)) b = f;
+  return "fist" + b;
+}
+function carvedFist(r, s) {
+  const [x, y] = gearWrap(r).hold,
+    Z = [-0.0295, -0.0098, 0.0098, 0.0292].map(z => z * s),
+    w = [-0.018, -0.001, 0];
+  r += 0.003; // (handles have bands and corners)
+  return [
+    { ...carvedBack(w, Z.map(z => [0.088, 0, z]), 0.018, [[[0, -0.002, -0.016 * s], [0.03, -0.004, -0.024 * s], 0.016, 0.016], [[0, -0.002, 0.014 * s], [0.05, -0.012, 0.024 * s], 0.017, 0.015]]) }, // prettier-ignore
+    ...Z.map(z => carvedFinger([[0.09, -0.003, z], [Math.max(x + r + 0.0095, 0.098), y, z], [x + r * 0.4, y - r - 0.0098, z], [x - r * 0.75, y - r - 0.005, z], [x - r - 0.009, y - r * 0.35, z]])),
+    carvedFinger([[0.014, -0.015, -0.031 * s], [0.04, y - r * 0.7, -0.034 * s], [x + 0.012, y - r - 0.024, -0.02 * s]], 0.0135, 0.0098),
+  ]; // prettier-ignore
 }
 // a length of sleeve from x0 to x1 along the bone, carved from small voxels as everybody's clothes are (12a). R: [[at, radius], ...].
 // Cloth lies in folds that run askew round the arm, deep near the elbow; `look(x, a)` may name another colour for a spot
@@ -247,7 +340,7 @@ function foreBuild(m, C, w, s, b) {
   ring(0.204, 0.213, r, "cuffD");
   ring(0.213, 0.24, r, "cuff");
   ring(0.24, 0.249, r, "cuffL");
-  ownBox(m, 0.249, 0.2505, -r * 0.78, r * 0.78, -r * 0.78, r * 0.78, C.dark); // the shade inside it
+  ownBox(m, 0.248, 0.2498, -r * 0.62, r * 0.62, -r * 0.62, r * 0.62, C.cuffD); // the shade inside it
   if (!day) return;
   ownBox(m, 0.215, 0.238, r * 0.9, r + 0.0022, -0.0075, 0.0075, C.cuffD); // its strap and button
   ownBox(m, 0.223, 0.23, r, r + 0.004, -0.0035, 0.0035, [[0.46, 0.41, 0.33], "steel"]);
@@ -263,14 +356,13 @@ function handsBuild(room) {
         all.push((parts[name] = m));
         return m;
       },
-      names = ["palm", "t0", "t1", "t2"];
-    for (const w in WEARS) names.push("up:" + w, "fore:" + w);
-    for (let i = 0; i < 4; i++) names.push("a" + i, "b" + i, "c" + i);
-    for (const n of names) add(n);
+      frames = {};
+    for (const n of ["up", "fore", "palm", "t0", "t1", "t2", ...F4.flat()]) frames[n] = frameKept();
+    for (const w in WEARS) for (const n of ["up", "fore"]) Object.assign(add(n + ":" + w), { frame: frames[n], wear: w });
+    Object.assign(add("wrist"), { frame: frames.fore, wear: "" });
+    for (const n in CARVED) if (CARVED[n][0] !== -s) Object.assign(add(n), { frame: CARVED[n][0] ? GUN.G : frames.palm, wear: "", shape: n }); // prettier-ignore
     handsShape(parts, s);
-    const frames = {};
-    for (const name in parts) ((frames[name.split(":")[0]] ||= frameKept()), (parts[name].frame = frames[name.split(":")[0]]), (parts[name].wear = name.split(":")[1] || ""));
-    HANDS.arms[s] = { s, parts, list: Object.values(parts), frames, k: 0, speed: 0, goal: null, from: null, last: poseKept(), has: false, short: 0 };
+    HANDS.arms[s] = { s, shape: "", parts, list: Object.values(parts), frames, k: 0, speed: 0, goal: null, from: null, last: poseKept(), has: false, short: 0 };
   }
   return all;
 }
@@ -284,9 +376,8 @@ function handsShape(parts, s) {
     sleeveBuild(parts["up:" + w], -0.02, ARM.up + 0.02, [[0, 0.056], [0.15, 0.053], [0.3, 0.05]], C, s + 4, b, null, 0.0165);
     foreBuild(parts["fore:" + w], C, w, s, b);
   }
-  palmBuild(parts.palm, C, s, 0.5 + b * 0.5);
-  for (let i = 0; i < 4; i++) for (let n = 0; n < 3; n++) fingerPart(parts["abc"[n] + i], i, n, FINGERS[i][2 + n], s, n ? C.tip : C.root, 0.6 + b * 0.4); // prettier-ignore
-  for (let n = 0; n < 3; n++) thumbPart(parts["t" + n], n, THUMB_LONG[n], s, n < 2 ? C.root : C.tip, 0.6 + b * 0.4);
+  carvedBuild(parts.wrist, "wrist", s, C.palm);
+  for (const n in parts) if (parts[n].shape) carvedBuild(parts[n], n, s, C.palm);
 }
 // change how your own hands and sleeves look (see OWN), at once: ownLook({ skin: "6f4a3c", sleeve: [0.3, 0.2, 0.2], glove: null }).
 // Your body's clothes and skin (08c) go along, unless `body` is false (that part is slow: a third of a second or so)
@@ -316,7 +407,7 @@ function handParts(out, f, s, curl, thumb) {
     const [x, z, la, lb] = FINGERS[i],
       a = out[F4[i][0]],
       b = out[F4[i][1]],
-      fan = (i - 1.35) * 0.055 * s * clamp(1 - curl[i][0], 0, 1); // open fingers spread a little
+      fan = (i - 1.35) * 0.012 * s * clamp(1 - curl[i][0], 0, 1); // open fingers spread a little
     handBend(a, f, x, 0.0005, z * s, curl[i][0]);
     for (let j = 0; j < 3; j++) ((HT3[j] = a.x[j]), (a.x[j] += a.z[j] * fan), (a.z[j] -= HT3[j] * fan));
     handBend(b, a, la, 0, 0, curl[i][1]);
@@ -627,10 +718,11 @@ function handsPlace(cam) {
     for (let i = 0; i < 3; i++) ((F.up.p[i] += (el[i] - sh[i]) * cut), (F.up.x[i] *= 1 - cut));
     frameTo(F.fore, handFrame(el, vec.sub(pose.f.p, el), pose.f.y));
     handParts(F, pose.f, s, pose.curl, pose.thumb);
+    h.shape = (h.goal && h.k >= 1 && h.goal.carved) || formNear(pose, h.shape); // a hand carved round its thing, or the nearest form
     for (let i = 0; i < h.list.length; i++) {
       const m = h.list[i];
       m.room = room;
-      m.hidden = m.wear !== "" && m.wear !== HANDS.wear;
+      m.hidden = (m.wear !== "" && m.wear !== HANDS.wear) || (m.shape !== undefined && m.shape !== h.shape);
       if (!m.hidden) handEyeMat(m.frame, E, m.mat);
     }
   }
@@ -665,8 +757,7 @@ function handGap(s) {
   const h = HANDS.arms[s];
   if (!h || !h.goal || h.k < 1) return null;
   const { at, n } = handGoal(h.goal, USE_CAM, s),
-    on = FORMS[h.goal.form].on,
-    m = h.parts[{ tip: "c0", hook: "c1", pad: "c1", knuckle: "a1", palm: "palm" }[on]];
+    m = h.parts[h.shape];
   let gap = 9,
     off = 9;
   for (const b of m.list)

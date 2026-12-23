@@ -363,11 +363,55 @@ function laneName(who) {
 function laneRun() {
   const g = choiceWho("lane1");
   laneDone("run");
-  withJudge(-1, "I said walk!", 1.8);
+  withJudge(-1, "I said walk!", 7);
   handTouch(1, { at: () => [g.pos[0], 1.32, g.pos[2]], n: () => [Math.cos(BODY.yaw + Math.PI), 0, Math.sin(BODY.yaw + Math.PI)], form: "flat" }, 0.2);
   worldAfter(0.22, () => (sfx("stagger", g.pos, 0.8), actorRun("lane1", [["set", "leanWant", -0.3], ["walk", [[g.pos[0] + 0.1, -1.35]], 1.8, null], ["set", "leanWant", 0], ["look", "you"], ["say", "Hey! I have your face, runner!", 2.6], ["wait", 4]], false, () => sceneStart("lanes")))); // prettier-ignore
   worldAfter(0.55, () => handFree(1));
-  worldAfter(3.6, () => laneSay("lane2", "Let them run. It's a dock. Where would they go?"));
+  // and she comes after you: as far as the docks' door, not further
+  delete SCENES.actors.lane2;
+  LANE.chase = { t: 0, next: 0, near: 0, over: 0 };
+}
+// how fast she runs, how long she is startled first, where the docks' door stops her
+const LANE_RUN = { pace: 2.9, wait: 2, stop: 31.1 };
+function laneChase(dt) {
+  const C = LANE.chase,
+    g = choiceWho("lane2"),
+    d = g && len2(g.pos[0] - BODY.x, g.pos[2] - BODY.z);
+  if (!g) return void (LANE.chase = null);
+  C.t += dt;
+  if (C.over) {
+    // a last look, then back to her post
+    if ((C.over -= dt) > 0) return;
+    LANE.chase = null;
+    if (!SCENES.actors.lane1 || SCENES.actors.lane1.loop) return sceneStart("lanes");
+    return actorRun("lane2", [["look", null], ["walk", [[28.6, -4.2]], 1, Math.PI]]);
+  }
+  personLook(g, "you");
+  if (C.t < LANE_RUN.wait) return;
+  if (!C.said && C.t > 4.4) ((C.said = true), laneSay("lane2", "Stop! Stop that one!", 1.8));
+  if ((C.next -= dt) <= 0 && d > 0.7) {
+    C.next = 0.3;
+    const x = Math.min(BODY.x, LANE_RUN.stop), z = clamp(BODY.z, -5.4, -0.9); // prettier-ignore
+    if (len2(x - g.pos[0], z - g.pos[2]) > 0.3) personWalk(g, [[x, z]], LANE_RUN.pace);
+  }
+  C.near = d < 0.95 && BODY.y < 1 ? C.near + dt : 0;
+  if (C.near > 0.35) {
+    // she has your sleeve: you tear loose, and something stays in her hand
+    const n = Math.min(2, QUEST.cells);
+    g.path = null;
+    sfx("cloth", null, 1);
+    armHold(g, 1, [-0.12, 0.2, 0.5], [0, 1, 0.3], [0, 0, 1], 0.2, 0.1);
+    worldAfter(0.7, () => armRest(g, 1, 0.8));
+    BODY.vx += (BODY.x - g.pos[0]) * 2.5;
+    BODY.vz += (BODY.z - g.pos[2]) * 2.5;
+    if (n) (choicePay(n), hudTell(n > 1 ? "She tears two cells off your belt" : "She tears a cell off your belt", 3.5));
+    laneSay("lane2", n ? "I'll keep these, then. Run, runner." : "Nothing on you. Not even that. Run, then.", 2.8);
+    return void (C.over = 3.2);
+  }
+  if (C.t > 9 || BODY.x < 20 || (BODY.x > 32.6 && g.pos[0] > LANE_RUN.stop - 0.5)) {
+    laneSay("lane2", BODY.x > 32 ? "Let them run. It's a dock. Where would they go?" : "Go on, run! I have your face!", 2.8);
+    C.over = 3;
+  }
 }
 // the two traders again, a little helped: the guards go and look
 function laneDecoy() {
@@ -430,7 +474,8 @@ const laneSees = p => {
   return l < 3.7 && ((x * Math.cos(p.yaw) + z * Math.sin(p.yaw)) / l > 0.3 || (l < 2 && BODY.low < 0.5));
 };
 function laneTick(dt) {
-  if (PLACE.id !== "well") return;
+  if (PLACE.id !== "well") return void (LANE.chase = null);
+  if (LANE.chase) laneChase(dt);
   if (LANE.jug && BODY.x > 30.9) (laneSetDown(), laneNow() && laneDone("water"), withJudge(1, "...Water. I should have thought of water.", 2.5));
   if (!laneNow() || BODY.y > 1 || BODY.z > -0.4 || BODY.z < -6) return;
   const g = choiceWho("lane1");
@@ -501,7 +546,8 @@ const docksWords = () =>
   fact("walk.check") === "run" ? ["You. They called down about you.", "Berth 4. We're late.", "Then be gone before I hear them twice."]
   : fact("walk.named") === "man" ? ["Berth 4. They said. Hood and all.", "...Yes.", "Safe trip, sir. Everybody knows you're here."]
   : fact("walk.check") === "water" ? ["Water?", "Berth 4.", "About time. Mind the edge."]
-  : isFrom("hauler") ? ["Well, look who it is. Which berth?", "Four.", "Go on. Good to see you standing."]
+  : isFrom("hauler") ? ["Wait. You're on the crew list. Which berth?", "Four.", "Go. Slowly. I'm looking at your hands."]
+  : isFrom("guard") ? ["I know you. You put the coat down. Which berth?", "Four.", "Go on, then. I didn't see you. That's twice now."]
   : ["Which berth?", "Four.", "Mind the edge."]; // prettier-ignore
 
 // ===== 5. what is different when you come (back) into a place =====
@@ -587,6 +633,13 @@ function ilseTalk() {
     },
   }, () => personLook(p, null)); // prettier-ignore
 }
+// who wore the coat sees where the two of them will go when they are drawn away, and back (36-who)
+change("well", () => canDo("rounds"), () => {
+  const far = (p, x) => !p || !p.path || len2(p.path[p.path.length - 1][0] - x, 0) > 0.5,
+    ways = { lane1: [[28.6, -2.35], [24, -1.2], [19.9, 0.7]], lane2: [[28.6, -4.2], [24, -2.4], [19.6, -0.4], [17.8, 0.1]] };
+  whoRounds(Object.entries(ways).flatMap(([id, way]) => [way, [...way].reverse()].map(route => ({ p: choiceWho(id), route, once: true, off: () => far(choiceWho(id), route[route.length - 1][0]) }))));
+  if (laneNow()) worldAfter(6, () => hudTell("The two at the docks' door watch the water stall every few breaths. They always did.", 5));
+}); // prettier-ignore
 change("well", () => fact("walk.wanted"), () => { LANE.wanted = true; wordsOf("gorm", ["Your face is on a list. In you go, before I read it."]); wordsOf("hale", ["They asked me about you. I said you were taller."]); }); // prettier-ignore
 change("well", () => fact("walk.named") === "kesh", () => wordsOf("gorm", ["Quiet in there without Kesh. Too quiet to pay me."])); // prettier-ignore
 change("well", () => fact("bar.way") === "threat", () => wordsOf("gorm", ["You're the one who scared the hooded man. Behave."])); // prettier-ignore

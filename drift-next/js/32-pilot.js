@@ -137,8 +137,8 @@ Object.assign(SFX, {
       PLAYWITH.now === "touch"
         ? "Left thumb moves, right thumb turns. Close shots fill the beads: then Heavy costs nothing."
         : PLAYWITH.now === "pad"
-          ? "Left stick move · right stick turn · up, down on the cross · A dash · B turn round · RT guns · LT heavy shot · R3 hold on · L3 boost · X catch · bumpers roll"
-          : `W A S D move · E Q up, down · mouse turn · Space dash · C turn round · Shift boost · left mouse guns · right mouse heavy shot · X hold on · Tab the next one · Z V roll${skill("throw") ? " · R catch" : ""}${HELM.raid && !HELM.won ? "" : " · F get up"}`;
+          ? "Left stick move · right stick turn · up, down on the cross · A dash · B turn round · RT guns · LT heavy shot · Y hold on, next · R3 from outside · L3 boost · X catch · bumpers roll"
+          : `W A S D move · E Q up, down · mouse turn · Space dash · C turn round · Shift boost · left mouse guns · right mouse heavy shot · X hold on · Tab the next one · Z B roll · V from outside${skill("throw") ? " · R catch" : ""}${HELM.raid && !HELM.won ? "" : " · F get up"}`;
     return m;
   };
 }

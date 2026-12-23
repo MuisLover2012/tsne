@@ -255,6 +255,8 @@ const SHOPS = {
     no: "I don't sell soup. I don't buy it either.", mark: "", out: "The hatch is shut. For you.",
     tick: "All right. But I know where everybody's things are. Yours too.", noTick: "Tick is for friends. I have two.",
     owe: n => `${n} you owe. I don't forget, I own things.`, paid: "Lovely. Friends again.", missing: "A gap on my shelf. I like a gap when somebody paid for it.",
+    // what does not lie on the counter: for who he trusts, has bought from him or sold him something; not for a guard. [thing, ...], and his words
+    under: ["guardcoat", "guardcap"], underSay: "A lane guard's coat, and the cap. He left them here for a drink. In the lanes they look at the coat first, up close at the cap.", underNo: "Under it? Dust, and my knees. Sell me something first. Then we know each other.",
     small: ["The guns? Nobody came back for them. Think about that.", "Found it. Didn't ask where."],
   },
 }; // prettier-ignore
@@ -271,6 +273,40 @@ const HAGGLE = [
   { id: "choir", say: "Say the blessing for a full shelf", way: "duty", hard: 12, from: "choir", tag: "Choir", yes: "My mother said that. Take it for less.", no: "Blessings I have. Cells I need." },
 ]; // prettier-ignore
 addMind("tamo", { greed: 78, pride: 34, nerve: 48, temper: 40, loyal: 28, trust: 45 });
+// what you did, and what you were, on the price: [when, times, what they say with the price]. The first line that is new to you is said, once
+const SHOP_KNOWS = {
+  hesk: [
+    [() => fact("job.box") === "straight", 0.75, "You brought a box down and didn't look. That's worth a cell to me."],
+    [() => ["cheat", "bolt", "sold"].includes(fact("job.box")), 1.35, "I sent a box once. For what came out of it, you pay a little every time."],
+    [() => !!fact("job.box.seen") && !fact("job.box"), 1.15, "Pell says you knelt down with my box. Pell says a lot. You pay more."],
+    [() => fact("row.ilseHelped"), 0.88, "Ilse told me what you did about her heat."],
+    [() => ["in", "well"].includes(fact("job.shove")), 0.92, "I heard about Venn. Good."],
+    [() => fact("job.heat") === "told", 1.12, "Somebody lost a berth over a heater. I hear who talked."],
+    [() => !!fact("row.putOut"), 1.15, "You sleep warm, and somebody else doesn't. It's in the price."],
+    [() => fact("walk.wanted"), 1.2, "They showed me your face this morning. Standing next to you costs extra."],
+    [() => isFrom("fallen"), 1.15, "Upper ring price. You can hear why when you talk."],
+    [() => isFrom("thief"), 1.1, "With you I count twice. Counting costs."],
+  ],
+  tamo: [
+    [() => fact("walk.wanted"), 1.25, "A face on a list! You need things more than other people do."],
+    [() => fact("raid.crate") || fact("raid.key"), 0.85, "Somebody went through the lane's hold. No, no. I say nothing. I like them."],
+    [() => fact("job.box") === "sold", 0.88, "For the one who sold me Hesk's box? A friend's price."],
+    [() => fact("job.debt") === "squeezed", 1.1, "You squeeze people for Kesh. So I ask a bit more. In case."],
+    [() => isFrom("guard"), 1.2, "For the coat, a coat's price."],
+    [() => isFrom("tinker"), 0.9, "You know what these are. I can't lie to you as much."],
+    [() => isFrom("choir"), 1.1, "Your people always want it more than they say."],
+  ],
+}; // prettier-ignore
+const shopKnows = id => SHOP_KNOWS[id].filter(r => r[0]());
+// what you did, as one number: 1 is nothing. It never more than halves or doubles a price
+const shopNamed = id => clamp(shopKnows(id).reduce((k, r) => k * r[1], 1), 0.6, 1.7);
+// the reason they have not told you yet, or ""
+function shopWhy(id) {
+  const told = (gearData().told ||= {}),
+    row = shopKnows(id).find(r => !told[id + SHOP_KNOWS[id].indexOf(r)]);
+  if (row) told[id + SHOP_KNOWS[id].indexOf(row)] = 1;
+  return row ? row[2] : "";
+}
 const SHOP = { on: null, bid: null, held: null, coin: [], next: 4 };
 const shopOf = id => SHOPS[id] && SHOPS[id].place === PLACE.id && SHOPS[id];
 const shopFact = (id, k) => `shop.${id}.${k}`;
@@ -297,11 +333,13 @@ function shopsOpen() {
 function shopPrice(id, thing) {
   const m = mindMood(id),
     k = { warm: 0.85, calm: 1, cold: 1.25, angry: 1.6, afraid: 0.8 }[m] * (0.9 + mindTemper(id).greed / 400),
+    named = shopNamed(id),
+    plain = Math.round(THINGS[thing].worth * k),
     bid = SHOP.bid && SHOP.bid.thing === thing ? SHOP.bid.cut : 1,
-    full = Math.max(1, Math.round(THINGS[thing].worth * k));
+    full = Math.max(1, named < 0.93 ? Math.min(plain - 1, Math.round(plain * named)) : named > 1.07 ? Math.max(plain + 1, Math.round(plain * named)) : plain); // (what you did is worth a cell at least)
   return Math.max(1, Math.min(Math.round(full * bid), full - Math.round((1 - bid) * 5))); // (each good word is worth a cell at least)
 }
-const shopPays = (id, thing, hot) => Math.max(THINGS[thing].worth ? 1 : 0, Math.floor(THINGS[thing].worth * SHOPS[id].pays * (hot ? 0.75 : 1) * ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) + 0.25)) + (SHOP.bid && SHOP.bid.thing === thing ? Math.round((1 - SHOP.bid.cut) * 5) * Math.max(1, Math.round(THINGS[thing].worth / 8)) : 0);
+const shopPays = (id, thing, hot) => Math.max(THINGS[thing].worth ? 1 : 0, Math.floor(THINGS[thing].worth * SHOPS[id].pays * (hot ? 0.75 : 1) * ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) * clamp(1 / shopNamed(id), 0.75, 1.25) + 0.25)) + (SHOP.bid && SHOP.bid.thing === thing ? Math.round((1 - SHOP.bid.cut) * 5) * Math.max(1, Math.round(THINGS[thing].worth / 8)) : 0);
 // the keeper stops what they do and turns to you; then goes on with it
 function shopStop(p) {
   if (SCENES.actors[p.id]) ((SHOP.held = SCENES.actors[p.id]), delete SCENES.actors[p.id]);
@@ -380,11 +418,11 @@ function shopAsk(L) {
   let then = () => shopGoOn(p);
   const nodes = {
     price: shopNode(
-      () => [`${T.name}. ${gearCount(price()).replace(/^./, c => c.toUpperCase())}.`],
+      () => [SHOP.bid.tried.length ? "" : shopWhy(id), `${T.name}. ${gearCount(price()).replace(/^./, c => c.toUpperCase())}.`].filter(Boolean),
       () => [
         [`Pay ${gearCount(price())}`, "sold", () => ((n => (then = () => shopPay(id, n, get)))(price()), mindDid("paid", id)), { need: () => QUEST.cells >= price() }],
         ["Talk the price down", "ways", null, { need: () => SHOP.bid.tried.length < 3 && mindOpen(id) && price() > 1 }],
-        ...swaps().map(r => [`Swap it for your ${thingName(r.id)}`, "swap", () => (then = () => (gearShow(r.id, r.hot || ""), worldAfter(0.45, () => (gearPutFor(S.yours, () => (shopTakeIn(id), get()))))))]),
+        ...swaps().map(r => [`Swap it for your ${thingName(r.id).replace(/^the /, "")}`, "swap", () => (then = () => (gearShow(r.id, r.hot || ""), worldAfter(0.45, () => (gearPutFor(S.yours, () => (shopTakeIn(id), get()))))))]),
         ["Take it and pay later", null, () => shopCredit(id, price(), n => (then = get)), { need: () => QUEST.cells < price() || owe() > 0 }],
         ["Leave it", null],
       ],
@@ -401,7 +439,7 @@ function shopCredit(id, n, ok) {
   const D = gearData(),
     p = mindBody(id),
     S = SHOPS[id],
-    good = mindOf(id).trust >= 45 && !(D.debt[id] > 0) && !["angry", "cold"].includes(mindMood(id)) && !(isFrom("thief") || isFrom("fallen"));
+    good = mindOf(id).trust >= 45 && !(D.debt[id] > 0) && !["angry", "cold"].includes(mindMood(id)) && shopNamed(id) < 1.3 && !(isFrom("thief") || (isFrom("fallen") && shopNamed(id) > 1));
   say(p, good ? S.tick : D.debt[id] > 0 ? S.owe(D.debt[id]) + " First that." : S.noTick, 3);
   if (!good) return;
   D.debt[id] = (D.debt[id] || 0) + n;
@@ -498,13 +536,27 @@ function shopTalk(id) {
         : [
             [`Pay the ${gearCount(owe())} you owe`, "paid", () => settle(owe()), { need: () => owe() > 0 && QUEST.cells >= owe() }],
             ["What will you give me for this?", null, () => (then = () => (shopGoOn(p), shopOffer(id))), { need: () => !!GEAR.hand && !GEAR.hand.big }],
-            ...D.have.filter(r => S.wants.includes(THINGS[r.id].kind) && THINGS[r.id].worth > 0 && (S.hot || (!r.hot && THINGS[r.id].kind !== "hot"))).sort((a, b) => THINGS[b.id].worth - THINGS[a.id].worth).slice(0, 3).map(r => [`Offer your ${thingName(r.id)}`, null, () => (then = () => (gearShow(r.id, r.hot || ""), worldAfter(0.5, () => shopOffer(id)))), { need: () => !GEAR.hand }]),
+            ...D.have.filter(r => S.wants.includes(THINGS[r.id].kind) && THINGS[r.id].worth > 0 && (S.hot || (!r.hot && THINGS[r.id].kind !== "hot"))).sort((a, b) => THINGS[b.id].worth - THINGS[a.id].worth).slice(0, 3).map(r => [`Offer your ${thingName(r.id).replace(/^the /, "")}`, null, () => (then = () => (gearShow(r.id, r.hot || ""), worldAfter(0.5, () => shopOffer(id)))), { need: () => !GEAR.hand }]),
+            ["Anything under the counter?", "under", null, { need: () => !!S.under }],
             [id === "hesk" ? "Why do you count them?" : "Whose are those guns?", "small"],
             ["Just looking", null],
           ],
   ); // prettier-ignore
-  talkOpen(p, { start: "hello", nodes: { hello, paid: { say: [S.paid], next: null }, small: { say: [S.small[0]], next: "hello2" }, hello2: { ...hello, say: ["Well?"], run: () => (hello.run(), (TALK.node.say = ["Well? Buying?"])) } } }, () => then());
+  // under the counter: he names a thing and its price, and it goes straight into your pockets
+  const under = shopNode(
+    () => ((SHOP.bid = null), shopUnder(id) ? [S.underSay] : [isFrom("guard") ? "You wore one. Go and ask for yours back." : S.underNo]),
+    () =>
+      shopUnder(id)
+        ? [
+            ...S.under.filter(t => !gearHas(t)).map(t => [`${THINGS[t].name}: ${gearCount(shopPrice(id, t))}`, "got", () => ((n => (then = () => shopPay(id, n, () => gearGive(t))))(shopPrice(id, t)), mindDid("paid", id)), { need: () => QUEST.cells >= shopPrice(id, t) }]),
+            ["Not today", null],
+          ]
+        : [["Fine", null]],
+  ); // prettier-ignore
+  talkOpen(p, { start: "hello", nodes: { hello, under, got: { say: ["You never saw me. I never saw you."], next: null }, paid: { say: [S.paid], next: null }, small: { say: [S.small[0]], next: "hello2" }, hello2: { ...hello, say: ["Well?"], run: () => (hello.run(), (TALK.node.say = ["Well? Buying?"])) } } }, () => then());
 }
+// does this keeper show you what lies under the counter?
+const shopUnder = id => !!SHOPS[id].under && !isFrom("guard") && mindMood(id) !== "angry" && (isFrom("thief") || !!fact(shopFact(id, "sold")) || mindOf(id).trust >= 50 || !!fact("raid.crate"));
 // caught with your hand on it: the first time words, the second time the door
 function shopCaught(id) {
   const S = SHOPS[id];

@@ -19,7 +19,7 @@ A talk tree may have `away: () => ...`: done when you walk off (over 3.4 m) in t
 ## Who (js/36-who.js, content/backgrounds.js)
 **Facts**: `you.from` (hauler fallen guard thief choir tinker), `you.name`, `you.they` ("she" "he" "they"), `you.look` (an object, use `whoLook()`), `you.voice`,
 `you.why` and `you.owes` (the answers to "how you became a runner"; ids are in content/backgrounds.js, `ASKED`: why = "debt" "blame" "chosen"; owes = "hob" "crew" "nobody"). They stay when you start over unless you choose anew.
-**Words**: `youName()` "Kesh" · `youThey()` she/he/they · `youThey("them")` her/him/them · `youThey("their")` her/his/their · `youThey("is")` is/are, `youThey("has")`.
+**Words**: `youName()` "Sarn" · `youThey()` she/he/they · `youThey("them")` her/him/them · `youThey("their")` her/his/their · `youThey("is")` is/are, `youThey("has")`.
 **Your look**: `whoLook("day" | "night")` gives a full look for `personMake({ look })` (make 2, height, fat, broad, skin, hair, face, clothes). `whoSkin()` = [r, g, b]. `whoVoice()` for `say`.
 `WEARS.night / .day` (08c) are written from it, so arms and body built after the choice are yours: `whoWear()` does that; then `placeStart` builds them again.
 **What your background can do**: `canDo(what)`, true for one background each:
@@ -31,7 +31,12 @@ A talk tree may have `away: () => ...`: done when you walk off (over 3.4 m) in t
 | "steal" | thief | take from a pocket, unseen, no sound | `whoTake(person, { cells: 2, name: "a key", got: () => {} })` |
 | "words" | choir | the old words: a believer helps you | `whoWords(door or person, "their answer", () => {})` |
 | "mend" | tinker | wake a dead panel, or put a live one to sleep | `whoPanel({ at: [x, y, z], n: [0, 0, 1], say: "Wake the panel", go: on => {} })` |
-For the guard a place may simply have `rounds: () => [{ p, route }]`: the marks come by themselves. On Berth Row five have something already (the guard has nobody to watch there: Raid and Docks, please give `rounds`) (door 36 jammed, door 26, door 22, pockets, the open box at x 32.5); facts `row.forced` `row.houseDoor` `row.believer` `row.lamps` ("awake"/"asleep"), `who.took.ID`.
+For the guard a place may simply have `rounds: () => [{ p, route }]`: the marks come by themselves. On Berth Row five have something already (the guard has nobody to watch there; the raid, the docks and the Well have rounds) (door 36 jammed, door 26, door 22, pockets, the open box at x 32.5); facts `row.forced` `row.houseDoor` `row.believer` `row.lamps` ("awake"/"asleep"), `who.took.ID`.
+A way with an end instead of a round: `{ p, route, once: true, off: () => ... }`.
+**What it costs you** (`WARY` in content/backgrounds.js): per background who starts with less trust (once, fact `who.wary.ID`), looks at you a second time, and says one line. Add a row `{ at, id, trust, say }` for your people.
+**Who comes back to the two answers** (`OWED`, same file): debt: Maret on the Row · blame: Oke · chosen: Tamsin · crew: Hale · nobody: Pell (all in the Well) · hob: at his own door. They call out, then "Talk to ..." is offered until you answer. Facts `who.owed.debt` = "paid" "part" "late" "refused", `.blame` = "asked" "loud" "left", `.chosen` = "go" "stay" "door", `.crew` = "asked" "where" "kept", `.nobody` = "kept" "forgiven" "paid". For later: Oke kept the cut seal; Varrok (who taught you) went under the docks.
+**Your height** sets `WALK.eye` (1.56 to 1.76): read it, don't write 1.66.
+**Changed in files of others**: `raid.js` (`rounds`), `docks.js` (`DGUARD_WAY`: the gate guard walks a round, `rounds`), `choices.js` (the lane guards' ways for the guard; `docksWords` for hauler and guard).
 Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `{ need: () => canDo("words"), tag: "Choir" }`.
 
 ## Gear (js/38-gear.js: what you carry; content/well-shops.js: the two shops)
@@ -78,7 +83,10 @@ Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `
 - (Voice) made in `39-adrift.js`: `SFX_TRIM.adhook` 0.7 to 0.5 (it peaked over the 0.6 limit); its other sounds are darkened in `SFX_DARK`.
 
 ## Hands (js/08b-hands.js, js/08c-self.js, tools/hands.js)
-- Your hands are built new: a palm, four fingers of three parts and a thumb of three parts, flat faces, dark gaps between the fingers, nails and knuckles.
+- Each hand is carved whole from small voxels round soft lines, one shape for each hold (`CARVED`): no joints that open, no slivers. A shape is a list of parts (back, fingers, thumb), each some round bars; `carvedShape` cuts them.
+- **Held things you look at for long**: give the goal `carved: "name"` and the hand carved for it shows once it arrived (guns: `grip`, `cup`, `bar`, `under`, `underN`, in the gun's own axes; rods and bottles: `carvedFor(thickness)`).
+  Without `carved`, the carved form of `FORMS` nearest to the pose is shown. So a new hold needs a row in `FORMS` only if none there fits.
+- `FINGERS` is [x, z, three lengths] now.
 - **Your look (for Who)**: `ownLook({ skin, sleeve, cuff, glove, open, build, dirt, mark })` changes hands, sleeves and body at once, in play. `skin`: a name in `SKINS`, "rrggbb" or
   [r, g, b]; `glove`: null or a colour, `open: true` leaves the fingertips bare; `build`: 0.9 to 1.15, how thick hands and arms are; `mark`: "band", "scar" or null. Now: `OWN`.
   `ownLook({...}, false)` leaves the body for later (quick: for a slider while it moves).
@@ -87,7 +95,7 @@ Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `
 - A wrist never bends further than `WRIST_EASE` (29 degrees): the elbow and the unseen shoulder give way. So choose a hold by how the hand lies; the arm follows.
 - `node drift-next/tools/hands.js` draws the sheet of holds; `--only tack,door --big`, `--reload maul` (ten moments), `--forms all` (every form from four sides).
   **Look at `--forms` before you add a form.**
-- For UI: the slab on the left arm (14b) covers the hand and a fifth of the picture with the Maul. It would sit better a quarter smaller and flatter on the sleeve.
+- The device on the left arm (14b) is a quarter smaller and flatter, and not drawn while a gun is in both hands (unless its menu is lifted).
 
 ## Jobs (content/jobs.js; test: `node tools/jobs.js [--only shove,heat.coil] [--pics DIR]`, plays 31 runs, about 5 minutes)
 - `addJob(id, { name, ways, ends, notes: [[when, line]], places: { place: { uses, settle, tick } } })`. Your own small job: the same call from your file. `jobIs(id)` how it ended ("" while open), `jobEnd(id, end, way)`.
@@ -115,6 +123,10 @@ Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `
 **Places** (`js/39-adrift.js`, `content/wreck.js`): "adrift" (your ship, her skin, the wreck beside her, the fleet as a web of lamps) and "outside" (the same, opened at the hatch: the row "Outside" in "Try a part"). The story goes there by itself after the first space fight: the ship is swapped for this one in one frame, with your seat, plates and hands kept.
 - **Steps in `STORY`** (each saves), before "end": ad-quiet, ad-hook, ad-dark, ad-suited, ad-outside, ad-spark, ad-back, ad-where. `adGo(step)` moves on; `adDress()` sets the whole scene from the facts, so any step can be opened cold.
 - **Facts**: `adrift.how` "fight" "hide" "deal" "cut"; `adrift.man` "taken" "here"; `adrift.parcel` "gone" "kept"; `adrift.word` "yes" "no" (would you give your friend up?); `adrift.gift` (they left you a bottle of air); `adrift.tin` "taken" "left" (the dead runner's tin: somebody at home may know it); `adrift.sentry`; `adrift.next` "after" "home" (**the next chapter starts from this one**). The rest (`fuse`, `pump`, `dead`, `seated`, `bottle`) only say what is mended.
+- **Who comes** (`content/meets.js`, new, one line in `index.html`): `after.meets` picks a row of `AD_MEETS`: friend (raiders; your passenger offers himself, and **comes back** when you are in again), guards (the face you gave them, or your running), hob (his people make your ship look dead, and leave air), raiders (the opened package calls them; hiding does not help it), nobody (a salvage machine, no people, no fight). Without the fact: the plain raid. A new one is a row there, nothing in 39.
+- **More facts**: `adrift.back` (he came back) `adrift.safe` (he is with Hob's people) `adrift.parcelTo` "hob" · `adrift.wanted` (the guards wrote your name down) `adrift.face` "forgotten" · `adrift.hob` "refused" "hurt" · `adrift.quiet` (the package is asleep) · `adrift.listed` (the machine's list) · `adrift.heard` (you spoke on their radio) · `adrift.homeAs` "name" "nobody".
+- **The last minute** (`AD_LAST`) differs for "after" and "home"; the end card is `adSum()`: who is safe, who is not, who knows your name, what is still open. Choices, Jobs: add a line there when a choice of yours should show.
+- **The fight aboard**: they block what they see coming; a blow that misses leaves them open for 1.1 s. Only striking loses, stepping back wins (both are in the test).
 - **Backgrounds**: guard and fallen in the quiet talk; hauler and choir with the raiders, choir at the tin; thief keeps the package when hiding, and the sentry wakes later; tinker knocks the pin out by hand, needs one turn of the crank, and gets the sentry's cell from the front.
 - **Wrapped by 39**: `bodyStep`, `bodyCam`, `selfPlace`, `handsPlace`, `sfx` (dull in the helmet), `worldTick`, `MENUS.end`. All do nothing unless `adHere()`. In the suit `HANDS.wear` is "day"; the suit lies over those sleeves.
 - **Hands**: a low thing on a table that you cannot stand close to needs `touch.d: 0.5`, or the arm never arrives and nothing happens (the wrench did that).
@@ -141,3 +153,26 @@ Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `
   Give something to somebody (F while you look at them): `GEAR.gifts[personId] = thingId => true` to take it with your own words. A keeper's talk is `shopTalk(id)`, their lines and wares `SHOPS` (well-shops.js); facts `shop.hesk.barred / owed / short / sold`, `gear.caught.ID`, `gear.stolen.ID`, `gear.gave.ID`.
   Whether somebody sees your hands: `gearSeen(id)` (their eyes, not a number). In a fight you hold things in the left hand, the gun stays in the right.
 - Gear -> View: a held thing is an eye mover (`GEAR.hand.m`, its world frame `GEAR.hand.F`): draw it at the outside body's hand. The bag, the strap and the cap are parts of `SELF`. Clothes are looks in `WEARS` (coat, docker, guard) and `HANDS.wear` says which.
+
+### Gear, second round
+- **A held thing in the hand of an outside figure (View)**: `GEAR.hand` is null or `{ id, s (1 right, -1 left), big (both arms), stage, F, m }`. Build your own mover once per id: `THINGS[id].make(mover)` (it stands on y = 0, x ahead).
+  How it sits: `gearSit(id, s)` gives its axes in the hand's own axes (`x y z`), the point `g` of the thing that is held, where the hand holds it (`hold`), and `curl`, `thumb` for the fingers. With the figure's hand frame f (`{ p, x: along the fingers, y: back of the hand, z }`): `gearFrame(out, f, gearSit(id, s))` writes the thing's frame. Yours now stands upright at `touch`; with this a wrench lies in the fist.
+  `h.stage` "throw" "put" "mouth" "pocket" "out" (giving) with `h.t` seconds since it began, if the figure should show it. What you wear: `HANDS.wear` ("day" "coat" "docker" "guard", looks in `WEARS`), cap `gearOn("head")` with `THINGS[id].cap(mover)`; the figure still knows only "night" and "day".
+- **Small things of rooms can be taken**: `modelAt(room, "mug" | "bottle" | "boots" | "radio" | "bucket", ...)` in a Room now lays a real thing there (`GEAR_LOOSE` in content/things.js; `room.loose`). `fixed: true` keeps it part of the room; so does a bottle or mug above 1.2 m, or boots with a `scale`. A shelf with `loose: true` has books and tins to take (both in berth 31). Their keys count per room: put new ones after the old, or saves mix them up.
+- **Prices**: `SHOP_KNOWS[keeper]` = `[when, times, what they say once]`: add a row for your fact.
+- **Coat and cap of a guard**: the bar's back room, the raid (Dorrel's counter and the tally table), and under Tamo's counter for who he knows. **Throw**: T, pad right trigger (in a fight: cross down), a thumb button.
+
+## Ship (js/31b-glass.js new; content/ship.js, js/30, 31, 32, 34)
+- **Cockpit** made again: one wide window, a desk of three leaves of black glass (movers "leaf"), what matters written in light on the window. `glassLine(u, v, U, V, colour)`, `glassArc`, `glassDigits(n, u, v, h, colour)` draw on it
+  (u right, v up, 1 is 45 degrees), sprites of kind 6 in js/30. `kit.power`, `shield`, `plates`, `blips` are still there; new: `dish`, `bowl`, `right`.
+- **From outside**: `CHASE` (k 0..1, `out`: the cabin is not drawn), `chaseTurn()`, `SET.fly`. In the adrift place, and 1.5 s after the fight is won in the story, the view goes back inside by itself.
+- She has wings, two drives and a wheel at her stern now, the same everywhere: `shipAtRest(room)` puts them on her in the docks and at the wreck.
+- Ship -> Engine: in `drawFrame` (06) `inside` is false when she is seen from outside: rooms, dust, steam, hands and haze are skipped. Lamps' shadows are still made then: could be skipped too.
+- Ship -> Adrift: I took out your own spot for "Take the helm" in wreck.js: the plain ship's is right now ([0.64, 1.41, 0], just over the seat's back).
+- Keys: V view, B (was V) rolls right. Pad: R3 view, Y holds, next, lets go.
+- Ship -> Checks: `tools/flight.js` opened the first row of the start menu, which is the character builder now; it starts by `playFresh` instead.
+
+## View: third person on foot (js/37-view.js, People)
+- **V**, pad right stick click, touch button "View"; wheel or pinch for distance. Settings kept: `SET.third` (on foot), `SET.far`. Flight keeps its own: `SET.fly` (Ship). 37 leaves V and the pad alone while `HELM.on`.
+- **The iron (melee) had V on foot: it is on H now.** 37 takes both keys before anyone else. For Fight: the skills text in 24 (`iron`, `pull`) still says V.
+- The figure is a person of 12 taken off `PEOPLE`; 37 wraps `selfPlace` (move and pose it) and `drawFrame` (outside camera). `VIEW.k > 0` means you are seen from outside.

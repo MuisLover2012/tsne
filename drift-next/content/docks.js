@@ -148,6 +148,7 @@ function* dockBay(B, near) {
   dockShip(B, -31, -2.5, -1.5, 26, 7.5, 6.5, 12, [0.3, 0.35, 0.34]);
   dockShip(B, 30, -3, -23, 20, 7, 6, 23, [0.42, 0.33, 0.26]);
   dockYours(B);
+  shipAtRest(B);
   yield;
   // cradles: legs out of the trough, a saddle under each ship
   for (const [x, z, w, y] of [[-22, -21, 13, -6.1], [6, -21, 13, -6.1], [-39, -1.5, 7.5, -5.6], [-24, -1.5, 7.5, -5.6], [25, -23, 7, -5.8], [36, -23, 7, -5.8], [-8.2, 0, 4, -1.3], [0.6, 0, 4, -1.3]]) { // prettier-ignore
@@ -408,6 +409,7 @@ addPlaceSteps("docks", function* () {
     bar,
     lock,
     tally,
+    rounds: () => [{ p: docksWho("dguard"), route: [[-31.2, 15.35], ...DGUARD_WAY] }],
     spots: { lock: [-49.4, 13.4], gate: [gate - 2, 13.2], quay: [-16, 13], plank: [-3.3, 9.4], hold: [-3, 0.6] },
     spawn: [-50.6, 13.9, 0],
     next: [{ id: "lane", box: [-20, 2, 10, 20] }],
@@ -458,9 +460,10 @@ function docksTick(dt) {
   if (!D.asked && x > DOCK.gate - 5 && x < DOCK.gate && BODY.z > 9) {
     D.asked = true;
     const [ask, told, by] = docksWords(); // (content/choices.js: what he has heard of you)
-    if (g) (say(g, ask, 1.8), personLook(g, "you"));
-    worldAfter(1.9, () => m && say(m, told, 1.4));
-    worldAfter(3.1, () => ((bar.want = 1), g && say(g, by, 2), sfx("doorOpen", bar.at)));
+    const a = 0.5 + ((g && say(g, ask, 1.8)) || 1.4), b = a + 0.5 + told.length * 0.05; // (each waits for the other to have said it) // prettier-ignore
+    if (g) personLook(g, "you");
+    worldAfter(a, () => m && say(m, told, 1));
+    worldAfter(b, () => ((bar.want = 1), g && say(g, by, 2), sfx("doorOpen", bar.at)));
     worldAfter(7, () => g && personLook(g, null));
   }
   const inWay = Math.abs(x - DOCK.gate) < 1.6 || (m && Math.abs(m.pos[0] - DOCK.gate) < 1.6);
@@ -489,6 +492,8 @@ FOLK.dock1 = { voice: "mid", name: "Loader", look: { h: 1.8, fat: 0.7, broad: 1.
 FOLK.dock2 = { voice: "woman", name: "Loader", look: { h: 1.7, fat: -0.1, broad: 1, fem: true, skin: 13, hair: [0.13, 0.1, 0.1], style: "ponytail", chin: "pointed", nose: "straight", top: "vest", suit: DYE.sand, under: DYE.teal, patch: DYE.umber, dark: DYE.mud, side: -1, goggles: true, wraps: true, knees: true }, lines: ["Berth two is late again."] }; // prettier-ignore
 FOLK.dock3 = { voice: "old", name: "Fitter", look: { h: 1.72, fat: -0.6, broad: 0.9, skin: 4, hair: [0.5, 0.47, 0.43], style: "short", chin: "long", nose: "hooked", old: true, gaunt: 0.4, top: "apron", suit: DYE.moss, patch: DYE.bone, dark: DYE.mud, side: 1, tools: true, pushed: true }, lines: ["She'll fly. They all fly once."] }; // prettier-ignore
 FOLK.dock4 = { voice: "high", name: "Runner", look: { h: 1.76, fat: -0.4, broad: 0.96, build: 0, skin: 2, hair: [0.13, 0.1, 0.1], style: "afro", chin: "round", nose: "small", top: "jersey", suit: DYE.plum, patch: DYE.ash, dark: DYE.ink, side: -1, hoodDown: true, cap: DYE.mud, strap: true }, lines: ["Can't stop."] }; // prettier-ignore
+// his round: out of the box, along the wall, back (36-who shows it to who once wore the coat)
+const DGUARD_WAY = [[-32.9, 15.6], [-35.6, 14.9], [-39.2, 15.4], [-38.8, 17.3], [-34.6, 17.2], [-32.9, 15.7]]; // prettier-ignore
 addLife("docks", () => {
   const N = -Math.PI / 2, So = Math.PI / 2, W = Math.PI, who = docksWho, face = id => () => who(id).neck.p, person = (id, x, z, yaw, o = {}) => ({ id, ...FOLK[id], x, z, yaw, ...o }), down = [0, -1, 0]; // prettier-ignore
   const folded = ["all", ["hold", 1, [0.078, 0.145, 0.262], [1, 0.25, -0.1], [0, 0, -1], 0.7, 0.3], ["hold", 0, [-0.085, 0.08, 0.27], [-1, 0.2, -0.1], [0, 0, -1], 0.7, 0.3]], hips = ["all", ["hold", 0, [0.23, 0, 0.03], [-0.35, -0.5, 0.8], [-1, 0, 0], 0.7, 0.35], ["hold", 1, [-0.23, 0, 0.03], [0.35, -0.5, 0.8], [1, 0, 0], 0.7, 0.35]], free = ["all", ["rest", 0, 0.7], ["rest", 1, 0.7]], palm = ["hold", 0, [0.24, 0.12, 0.3], [0.2, 0.1, 1], [0, 1, 0], 0.6, 0.2]; // prettier-ignore
@@ -504,7 +509,7 @@ addLife("docks", () => {
     items: [],
     furniture: [],
     scenes: {
-      gateman: { auto: true, loop: true, acts: { dguard: [folded, ["wait", 7], free, ["touch", 1, [-31.5, 1.09, 14.95], down, 0.7, 0.2, "palm", [0, 0, -1]], ["wait", 6], ["rest", 1, 0.6], ["wait", 3]] } }, // prettier-ignore
+      gateman: { auto: true, loop: true, acts: { dguard: [folded, ["wait", 7], free, ["touch", 1, [-31.5, 1.09, 14.95], down, 0.7, 0.2, "palm", [0, 0, -1]], ["wait", 6], ["rest", 1, 0.6], ["walk", DGUARD_WAY, 0.95, W], ["wait", 2], ["walk", [[-31.2, 15.35]], 0.9, N - 0.5]] } }, // prettier-ignore
       loaders: {
         auto: true,
         loop: true,

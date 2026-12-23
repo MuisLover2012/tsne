@@ -137,7 +137,7 @@ const pics = process.argv.includes("--pics") ? process.argv[process.argv.indexOf
   say(M.frame < 16, `the longest step while you walk and the next place is made: ${M.frame.toFixed(1)} ms`);
   say(!!o.no || o.ready, `the hatch waits for him ("${o.no}"), the next place is ready: ${o.ready}`);
   say(o.place === "lane" && o.moved < 0.02 && o.swap < 12, `hatch shut, over in ${o.swap.toFixed(1)} ms; you and he moved ${(o.moved * 1000).toFixed(0)} mm`);
-  say(o.helm && o.dark === 6 && !o.off[1], `the plates are shut, then all up; she is free ${o.off[0].toFixed(1)} s after you sit`);
+  say(o.helm && o.dark === 4 && !o.off[1], `the plates are shut, then all up; she is free ${o.off[0].toFixed(1)} s after you sit`);
   say(!o.wall, `flown out in ${o.out.toFixed(1)} s, pushing at the wall all the way: ${o.wall} frames in it or in the door`);
   say(o.slip < 460 && o.top > 250 && o.end < 60, `down the lane in ${o.run.toFixed(1)} s, at most ${Math.round(o.top)} m a second, ${Math.round(o.end)} at the end, no jump`);
   say(o.foes === 1, "and the first one comes");

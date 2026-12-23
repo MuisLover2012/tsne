@@ -176,6 +176,7 @@ function questSit() {
   handFree(1);
   bodyPose([[0, e[0], e[1], e[2], BODY.yaw, BODY.pitch, 0], [1.0, c.out[0], f + 1.6, c.out[1], turn, -0.25, 0], [1.9, x, f + 1.38, z, turn, -0.3, 0], [2.5, x, f + 1.27, z, turn, -0.08, 0], [1e6, x, f + 1.27, z, turn, -0.08, 0]], null); // prettier-ignore
   BODY.pose.legs = [leg(0, [e[0], e[2]], 0.93, [e[0], e[2]]), leg(1.0, c.out, 0.92, c.out), leg(1.9, back, 0.56, foot), leg(2.5, back, 0.53, foot), leg(1e6, back, 0.53, foot)];
+  if (!QUEST.on) BODY.pose.up = questStand; // (no story to get you up again: you do it yourself)
   sfx("cloth", null, 0.7);
   worldAfter(2.6, () => (QUEST.seated = true));
 }

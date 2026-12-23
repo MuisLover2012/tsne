@@ -154,6 +154,7 @@ function mateShows(dt) {
   for (const q of M.shows) {
     if (q.t !== undefined || len2(q.at[0] - BODY.x, q.at[1] - BODY.z) > q.r) continue;
     if (len2(p.pos[0] - BODY.x, p.pos[2] - BODY.z) > 2.6) continue; // (he tells you when he is with you)
+    if (TALK.on || HUD.bubbles.some(b => !b.gone && b.t > 0.4 && b.person !== p && b.person.pos && len2(b.person.pos[0] - BODY.x, b.person.pos[2] - BODY.z) < 5)) continue; // (not while others near you speak)
     q.t = 0;
     M.show = q;
     if (q.say) say(p, q.say, q.secs || 2.6);

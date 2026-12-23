@@ -147,10 +147,24 @@ const dyed = c => {
     g = (v[0] + v[1] + v[2]) / 3;
   return v.map(q => clamp((g + (q - g) * 1.22) * 1.04, 0, 1));
 };
-// worn cloth `n` at a point: stained here and there, more so low down (`more`)
-const cloth = (n, x, y, z, more = 0) => (blotch(x, y, z) < 0.1 + more ? n + "S" : n);
-// knitwear: ribs that run down, by the angle round the body
-const knit = (n, a, y, ribs = 26) => (Math.round((a / Math.PI) * ribs) & 1 ? n : n + "S");
+// 0..1, changing slowly from place to place: patches wider than a hand with soft outlines, never single voxels
+function patchy(x, y, z) {
+  const u = x * 8.5 + 40,
+    v = y * 7 + 40,
+    w = z * 8.5 + 40,
+    i = Math.floor(u),
+    j = Math.floor(v),
+    k = Math.floor(w),
+    p = smooth(u - i),
+    q = smooth(v - j),
+    n = smooth(w - k),
+    row = (b, c) => lerp(scatter(i, b, c), scatter(i + 1, b, c), p);
+  return lerp(lerp(row(j, k), row(j + 1, k), q), lerp(row(j, k + 1), row(j + 1, k + 1), q), n);
+}
+// worn cloth `n` at a point: stained in a few large patches, more so low down (`more`)
+const cloth = (n, x, y, z, more = 0) => (patchy(x, y, z) < 0.22 + more * 0.7 ? n + "S" : n);
+// knitwear: plain from a step away, one broad shallow rib in four a shade darker
+const knit = (n, a, y, ribs = 26) => ((Math.round((a / Math.PI) * ribs * 0.5) & 3) === 0 ? n + "S" : n);
 // a cloth wound round and round: turns that climb as they go
 const wound = (n, a, y, step = 0.034) => {
   const t = (((y + (a / Math.PI) * step * 0.5) / step) % 1) + 1;
@@ -167,11 +181,13 @@ const MAKES = [
   null,
   { body: 0.026, headVox: 0.0175, bend: 0.3, head: 1.17, sink: -0.004, sx: 0.88, trunk: 1.04, hip: 1.16, thigh: 1.2, shin: 1.34, boot: 1.16, dirt: 0.16,
     upper: [[-0.06, 0.05], [0, 0.063], [0.06, 0.066], [0.2, 0.061], [0.29, 0.057], [0.34, 0.05]], fore: [[-0.04, 0.052], [0, 0.057], [0.1, 0.057], [0.2, 0.051], [0.3, 0.049]] },
-  { body: 0.0215, headVox: 0.0155, bend: 0.5, head: 1.12, sink: -0.008, sx: 0.9, trunk: 1, hip: 1.12, thigh: 1.13, shin: 1.24, boot: 1.12, dirt: 0.13,
-    upper: [[-0.06, 0.048], [0, 0.06], [0.06, 0.062], [0.2, 0.056], [0.29, 0.053], [0.34, 0.047]], fore: [[-0.04, 0.048], [0, 0.053], [0.1, 0.053], [0.2, 0.046], [0.3, 0.043]] },
+  { body: 0.0215, headVox: 0.0155, bend: 0.5, head: 1.12, sink: -0.008, sx: 0.9, trunk: 1, hip: 1.12, thigh: 1.24, shin: 1.33, boot: 1.12, dirt: 0.13,
+    upper: [[-0.06, 0.05], [0, 0.064], [0.06, 0.067], [0.14, 0.062], [0.23, 0.053], [0.29, 0.051], [0.34, 0.046]], fore: [[-0.04, 0.047], [0, 0.052], [0.07, 0.053], [0.15, 0.046], [0.22, 0.038], [0.3, 0.034]] },
   { body: 0.0185, headVox: 0.0145, bend: 0.7, head: 1.07, sink: -0.008, sx: 0.93, trunk: 0.94, hip: 1.06, thigh: 1.06, shin: 1.13, boot: 1.07, dirt: 0.1,
     upper: [[-0.06, 0.042], [0, 0.054], [0.06, 0.055], [0.2, 0.049], [0.29, 0.047], [0.34, 0.042]], fore: [[-0.04, 0.042], [0, 0.047], [0.1, 0.047], [0.2, 0.04], [0.3, 0.036]] },
 ]; // prettier-ignore
+// clothes are lit as the round thing they are on, hardly by the faces of their voxels: else every step of a belly is a brick with a dark joint
+const CALM = 0.93;
 const makeOf = o => MAKES[o.make || 0];
 // how fat someone is, 0 to 1 (under 0: thin): `fat` in the look, or a guess from the rest of it
 const fatOf = o => {
@@ -184,16 +200,32 @@ const GUT = {
   side: [[-0.2, 0.05], [-0.15, 0.062], [-0.11, 0.088], [-0.05, 0.104], [0.03, 0.09], [0.11, 0.056], [0.2, 0.024], [0.3, 0.004]],
   back: [[-0.22, 0.03], [-0.1, 0.03], [0, 0.024], [0.2, 0.026], [0.33, 0.016]],
 }; // prettier-ignore
-// a trunk's half width and front at y from the waist, for hands that must stay clear of it (12); written into GIRTH
-const GIRTH = [0, 0];
+// a trunk's half width and front at y from the waist, for hands that must stay clear of it (12); written into GIRTH.
+// (asked many times a frame: worked out once for each look, every half centimetre from 0.3 m under the waist)
+const GIRTH = new Float64Array(2),
+  GIRTHS = new WeakMap(),
+  GIRTH_N = 150;
 function girthAt(o, w, y) {
+  const T = GIRTHS.get(o) || girthTable(o, w),
+    i = Math.max(0, Math.min(GIRTH_N - 1, Math.round((y + 0.3) * 200)));
+  GIRTH[0] = T[i];
+  GIRTH[1] = T[i + GIRTH_N];
+  return GIRTH;
+}
+// all of them for one look: half widths first, then fronts
+function girthTable(o, w) {
   const M = makeOf(o),
     f = fatOf(o),
     T = M ? TRUNK_BIG : TRUNK,
-    big = M ? M.trunk : 1;
-  GIRTH[0] = prof(T.half, y) * big * w + prof(GUT.side, y) * f;
-  GIRTH[1] = prof(T.front, y) * big + prof(GUT.front, y) * f;
-  return GIRTH;
+    big = M ? M.trunk : 1,
+    all = new Float64Array(GIRTH_N * 2);
+  for (let i = 0; i < GIRTH_N; i++) {
+    const y = i / 200 - 0.3;
+    all[i] = prof(T.half, y) * big * w + prof(GUT.side, y) * f;
+    all[i + GIRTH_N] = prof(T.front, y) * big + prof(GUT.front, y) * f;
+  }
+  GIRTHS.set(o, all);
+  return all;
 }
 // the padded trunk of a heavy make: half widths, front and back; y from the waist
 const TRUNK_BIG = {
@@ -204,13 +236,12 @@ const TRUNK_BIG = {
 const WORN_CLOTH = /^(top|under|leg|second|scarf)([LSGD]?)$/;
 // a cloth's colour gone dark, where little light comes: under an arm, along a hem
 const shaded = c => (c && WORN_CLOTH.test(c) && !c.endsWith("D") ? c.replace(/[LSG]$/, "") + "G" : c);
-// years of wear on a heavy make: patches of dirt and of pale, rubbed cloth, a hand wide
+// years of wear on a heavy make: a few big soft patches of dirt
 function grimed(M, c, x, y, z) {
   if (!M || !c) return c;
   const q = WORN_CLOTH.exec(c);
   if (!q || q[2]) return c;
-  const n = scatter(Math.floor(x * 24 + 40), Math.floor(y * 21 + 40), Math.floor(z * 24 + 43)) * 0.75 + scatter(Math.floor(x * 47 + 40), Math.floor(y * 47 + 40), Math.floor(z * 47 + 41)) * 0.25; // prettier-ignore
-  return n < 0.03 + M.dirt * 0.2 ? c + "G" : n < 0.1 + M.dirt * 0.4 ? c + "S" : n > 0.965 ? c + "L" : c;
+  return patchy(x * 0.8 + 7, y * 0.8 + 3, z * 0.8 + 5) < 0.2 + M.dirt ? c + "S" : c;
 }
 // a grid of whole voxels of size s, big enough for `half` metres each way
 const wholes = (half, s) => Math.ceil(half / s) * s;
@@ -236,42 +267,43 @@ function covering(o, x, y, z, a) {
     // oilcloth wrapped over to one side: the upper flap lies thicker, its edge worn pale, a strap and toggles hold it
     const e = x * s - lapEdge(y),
       over = front && e < 0;
-    if (front && Math.abs(e) < 0.013) return { r: t + 0.014, c: "topL" };
-    if (front && e > 0.012 && e < 0.034) return { r: t - 0.004, c: "topD" }; // the shade under its edge
+    if (front && Math.abs(e) < (o.make ? 0.016 : 0.013)) return { r: t + (o.make ? 0.01 : 0.014), c: "topL" };
+    if (front && e > 0.012 && e < 0.034) return { r: t - (o.make ? 0 : 0.004), c: o.make ? "topG" : "topD" }; // the shade under its edge
     if (y > 0.085 && y < 0.112 && front) return { r: t + 0.016, c: Math.abs(e + 0.03) < 0.016 ? "metal" : "hide" }; // the strap across
     if (y < (o.make ? 0.026 : 0.012)) return { r: t + 0.012, c: "hide" }; // the belt
-    const fold = Math.sin(a * 5 + y * 9) > 0.72;
+    const fold = Math.sin(a * 5 + y * 9) > 0.86;
     if (y > 0.268 + Math.cos(a * 2) * 0.012) return { r: t + 0.007, c: y < 0.286 ? "topG" : cloth("top", x, y, z, -0.05) }; // a second layer over the shoulders, against drips
     return { r: t + (over ? 0.01 : 0), c: fold ? "topS" : cloth("top", x, y, z, y < 0.1 ? 0.14 : 0) };
   }
   if (g === "vest") {
     // quilting: rolls that run round, sewn down in lines
     const roll = ((y + 0.0595) / 0.0525) % 1,
-      sewn = roll < 0.3,
+      sewn = !o.make && roll < 0.3,
+      seam = o.make && (((y + 0.02) / 0.09) % 1 + 1) % 1 < 0.2, // (a heavy make: three broad rolls, a shallow seam between)
       gap = front && Math.abs(x - 0.012 * s) < 0.018 && y > 0.02;
     if (y > 0.29 || Math.abs(x) > 0.178) return { r: 0.004, c: knit("under", a, y) };
     if (gap) return { r: 0.004, c: knit("under", a, y) };
     if (front && Math.abs(Math.abs(x - 0.012 * s) - 0.026) < 0.01) return { r: t, c: "topD" };
-    return { r: t - (sewn ? 0.01 : 0), c: sewn ? "topG" : roll > 0.8 ? "topL" : cloth("top", x, y, z, y < 0.08 ? 0.2 : 0) };
+    return { r: t - (sewn ? 0.01 : 0), c: sewn ? "topG" : seam ? "topS" : !o.make && roll > 0.8 ? "topL" : cloth("top", x, y, z, y < 0.08 ? 0.2 : 0) };
   }
   if (g === "overall" && o.bib) {
     // trousers up over the belly, with a bib and two straps, over a thick old shirt
     const ax = Math.abs(x),
-      wide = prof([[0.08, 0.15], [0.13, 0.112], [0.205, 0.088]], y); // prettier-ignore
+      wide = prof([[0.055, 0.3], [0.1, 0.135], [0.13, 0.112], [0.205, 0.088]], y); // prettier-ignore
     if (front && y < 0.205 && ax < wide) {
       if (y > 0.19 || ax > wide - 0.013) return { r: t + 0.012, c: "topG" };
       if (ax < 0.05 && y > 0.125 && y < 0.178) return { r: t + 0.018, c: y > 0.165 ? "topL" : ax > 0.038 ? "topG" : "top" }; // its pocket
       return { r: t + 0.01, c: cloth("top", x, y, z, 0.02) };
     }
-    if (y < 0.085) return { r: t + 0.01, c: y > 0.07 ? "topG" : cloth("top", x, y, z, 0.05) };
+    if (y < 0.085) return { r: t + 0.01, c: y > 0.066 ? "topS" : cloth("top", x, y, z, 0.05) };
     if (Math.abs(ax - (front ? 0.074 : 0.03 + y * 0.16)) < 0.017 && y > 0.08) return { r: t + 0.01, c: front && y < 0.222 ? "hide" : "topS" };
-    return { r: t, c: Math.sin(a * 6 + y * 25) > 0.86 ? "underG" : cloth("under", x, y, z, 0.06) };
+    return { r: t, c: cloth("under", x, y, z, 0.04) };
   }
   if (g === "overall") {
     if (y > 0.262 && y < 0.278) return { r: t, c: "topD" }; // the yoke
-    if (front && Math.abs(x) < 0.05 && y > 0.05 && y < 0.262) return { r: t + 0.008, c: Math.abs(x) > 0.036 ? "topD" : (y * 100) % 7 < 1.6 ? "topG" : "topS" }; // the flap over its closing
+    if (front && Math.abs(x) < 0.05 && y > 0.05 && y < 0.262) return { r: t + 0.008, c: Math.abs(x) > 0.036 ? "topG" : o.make || (y * 100) % 7 >= 1.6 ? "topS" : "topG" }; // the flap over its closing
     if (y < (o.make ? 0.026 : 0.012)) return { r: t + 0.01, c: "hide" };
-    const fold = Math.sin(a * 6 + y * 25) > 0.8 && y < 0.14;
+    const fold = !o.make && Math.sin(a * 6 + y * 25) > 0.8 && y < 0.14;
     return { r: t + (y < 0.09 ? 0.008 : 0), c: fold ? "topG" : cloth("top", x, y, z, y < 0.1 ? 0.15 : 0.03) };
   }
   if (g === "wrap") {
@@ -282,7 +314,7 @@ function covering(o, x, y, z, a) {
     if (open) return { r: 0.002, c: "under" };
     if (front && Math.abs(e) < 0.014) return { r: t + 0.01, c: "secondG" };
     if (front && e > 0 && y > 0.2 && Math.abs(x) < 0.02 + (y - 0.2) * 0.42) return { r: t + 0.008, c: "secondG" };
-    const fold = Math.abs(((a * 3 + y * 12) % 2) - 1) > 0.86;
+    const fold = !o.make && Math.abs(((a * 3 + y * 12) % 2) - 1) > 0.86;
     return { r: t + (front && e < 0 ? 0.007 : 0), c: fold ? "topG" : cloth("top", x, y, z, y < 0.12 ? 0.12 : 0.02) };
   }
   if (g === "jacket") {
@@ -293,13 +325,13 @@ function covering(o, x, y, z, a) {
     if (front && ax < gap + 0.02) return { r: t + 0.005, c: "topG" };
     if (y > 0.262 && y < 0.278) return { r: t, c: "topG" };
     if (front && ax > 0.085 && ax < 0.14 && y > 0.13 && y < 0.2) return { r: t + 0.006, c: y > 0.182 ? "topL" : ax < 0.095 || ax > 0.13 || y < 0.14 ? "topG" : "topS" }; // chest pockets
-    const fold = Math.sin(a * 5 + y * 21) > 0.82 && y < 0.16;
+    const fold = !o.make && Math.sin(a * 5 + y * 21) > 0.82 && y < 0.16;
     return { r: t, c: fold ? "topG" : cloth("top", x, y, z, y < 0.1 ? 0.12 : 0.03) };
   }
   if (g === "apron") {
     // a heavy work apron over a jersey: a bib, two straps over the shoulders, a loop with something in it
     const bib = front && Math.abs(x) < prof([[0, 0.13], [0.16, 0.1], [0.22, 0.085]], y) && y < 0.225; // prettier-ignore
-    if (bib) return { r: t + 0.012, c: y > 0.205 ? "hideL" : Math.abs(x) > prof([[0, 0.116], [0.16, 0.086], [0.22, 0.071]], y) ? "hideD" : blotch(x, y, z) < 0.06 ? "hideD" : "hide" }; // prettier-ignore
+    if (bib) return { r: t + 0.012, c: y > 0.205 ? "hideL" : Math.abs(x) > prof([[0, 0.116], [0.16, 0.086], [0.22, 0.071]], y) ? "hideD" : "hide" }; // prettier-ignore
     if (Math.abs(Math.abs(x) - 0.072) < 0.014 && y > 0.05) return { r: t + 0.01, c: "hideD" };
     if (y < 0.03) return { r: t + 0.01, c: "hideD" };
     return { r: t, c: knit("top", a, y, 30) };
@@ -321,9 +353,10 @@ function buildChest(m, o, C, k, w) {
     belly = M ? 0 : (o.belly || 0) * 0.014,
     side = o.side || 1,
     neck = o.neck ?? (M ? 0.06 + fat * 0.016 : 0.046),
-    H = y => prof(T.half, y) * big * w * (fem ? (y < 0.12 ? 0.9 : 0.94) : 1) * (M && y > 0.08 ? lerp(1, o.broad ?? 1, clamp((y - 0.08) / 0.12, 0, 1)) : 1) + prof(GUT.side, y) * fat,
+    H = y => prof(T.half, y) * big * w * (fem ? (M ? lerp(0.86, 0.95, smooth(clamp((y - 0.04) / 0.14, 0, 1))) : y < 0.12 ? 0.9 : 0.94) : 1) * (M && y > 0.08 ? lerp(1, o.broad ?? 1, clamp((y - 0.08) / 0.12, 0, 1)) : 1) + prof(GUT.side, y) * fat,
     F = y => prof(T.front, y) * big + prof(GUT.front, y) * fat + bump(y, 0.02, 0.09, belly),
-    R = roundOf(k, 0, -0.1, -0.005, 0, 0.23, -0.005);
+    bulge = M ? Math.max(0, fat) : 0,
+    R = M ? roundOf(k, 0, -0.03, 0.075 * bulge, 0, 0.2, 0.012 * bulge) : roundOf(k, 0, -0.1, -0.005, 0, 0.23, -0.005);
   // is there something round the neck at this point: a rolled collar, a scarf, a hood that hangs down. Its colour, or null
   const collar = (x, y, z, a) => {
     const r = Math.hypot(x, (z + 0.008) * 1.02) / (M ? 1.16 + fat * 0.17 : 1),
@@ -331,7 +364,7 @@ function buildChest(m, o, C, k, w) {
     if (o.scarf !== undefined) {
       // two turns of it, the upper one narrower, and an end that hangs down the chest
       for (const [h, rad, thick] of [[0.296, 0.092, 0.024], [0.326, 0.08, 0.022]]) if (Math.hypot(r - rad, y - h - up) < thick) return Math.sin(a * 9 + h * 200) > 0.55 ? "scarfG" : y - h - up < -0.01 ? "scarfS" : "scarf"; // prettier-ignore
-      if (z > 0.05 && Math.abs(x - 0.045 * side - (0.3 - y) * 0.1) < 0.03 && y < 0.3 && y > 0.12) {
+      if (!o.bib && z > 0.05 && Math.abs(x - 0.045 * side - (0.3 - y) * 0.1) < 0.03 && y < 0.3 && y > 0.12) {
         const f = F(y) + 0.03;
         if (z < f && z > f - 0.03) return y < 0.14 ? (Math.round(x * 90) & 1 ? "scarfG" : null) : y < 0.17 && y > 0.155 ? "scarfD" : Math.abs(x - 0.045 * side - (0.3 - y) * 0.1) > 0.016 ? "scarfS" : "scarf"; // prettier-ignore
       }
@@ -353,12 +386,12 @@ function buildChest(m, o, C, k, w) {
     if (y < hem || !oval(x, z, half + flare + (M ? 0.026 : 0), (z > 0 ? f : b) + flare * (M && z > 0 ? 0.6 : 1), 2.4)) return null;
     if (y < hem + 0.018) return "secondG";
     if (Math.abs(a) < 0.07 && z > 0 && y < 0.29) return "secondG";
-    return Math.sin(a * 9) > 0.3 ? (blotch(x, y, z) < 0.2 ? "secondS" : "second") : "secondG";
+    return Math.sin(a * 9) > 0.3 ? (patchy(x, y, z) < 0.3 ? "secondS" : "second") : "secondG";
   };
   const gx = M ? wholes(0.33 * k, s) : 14 * s,
     gz = M ? wholes(0.23 * k, s) : 10 * s,
     gf = M ? wholes((0.23 + Math.max(0, fat) * 0.14) * k, s) : gz;
-  if (M) m.bend = M.bend;
+  if (M) ((m.bend = CALM), (m.flat = [1, 1, lerp(0.68, 0.95, bulge)]));
   voxels(m, s, -gx, M ? -wholes(0.04 * k, s) : -4 * s, -gz, gx, M ? wholes(0.385 * k, s) : 22 * s, gf, (X, Y, Z) => {
     const x = X / k,
       y = Y / k,
@@ -374,11 +407,12 @@ function buildChest(m, o, C, k, w) {
       f = F(y) + fem * bump(y, 0.17, 0.055, 0.016) * (ax < 0.12 ? 1 : 0),
       b = prof(T.back, y) * big + prof(GUT.back, y) * fat;
     if (y > slope) return null;
+    if (M && y < slope - 0.06 && y < 0.25 && oval(x, z, half - 0.05, (z > 0 ? f : b) - 0.05, 2.4)) return "top"; // (deep inside: nobody sees it)
     const cp = cape(x, y, z, a, half, f, b);
     if (cp) return grimed(M, cp, x, y, z);
     if (!oval(x, z, half + 0.036, (z > 0 ? f : b) + 0.036, 2.4)) return null;
     const g = covering(o, M ? x * 0.92 : x, paunch ? Math.max(y, 0.05) : y, z, a);
-    if (o.stain && z > 0 && Math.hypot((x - 0.075) * 0.9, y - 0.03) < 0.06 + Math.sin(a * 13) * 0.014 + Math.sin(y * 70) * 0.01) g.c = "topG"; // oil, wiped there for years
+    if (o.stain && z > 0 && Math.hypot((x - 0.075) * 0.9, y - 0.03) < 0.066 + Math.sin(a * 4) * 0.012) g.c = "topG"; // oil, wiped there for years
     if (!oval(x, z, half + g.r * 0.7, (z > 0 ? f : b) + g.r, 2.4)) return null;
     if (o.strap && y > -0.03 && Math.abs(x * side * -1 - (y - 0.17) * 0.8) < 0.02 && z > 0) return "hide";
     if (o.strap && y > -0.03 && z < 0 && Math.abs(x * side * -1 - (y - 0.17) * 0.8) < 0.02) return "hide";
@@ -412,21 +446,23 @@ function buildPelvis(m, o, C, k, w) {
     fat = M ? fatOf(o) : 0,
     paunch = fat > 0.3, // (the belly hangs over the belt)
     side = o.side || 1,
-    R = roundOf(k, 0, -0.12, 0, 0, 0.2, 0);
+    R = M ? roundOf(k, 0, paunch ? 0.03 : -0.12, 0.075 * Math.max(0, fat), 0, paunch ? 0.09 : 0.2, 0.075 * Math.max(0, fat)) : roundOf(k, 0, -0.12, 0, 0, 0.2, 0);
   const gx = M ? wholes(0.29 * k, s) : 12 * s,
     gz = M ? wholes(0.2 * k, s) : 9 * s,
     gf = M ? wholes((0.18 + Math.max(0, fat) * 0.17) * k, s) : gz;
-  if (M) m.bend = M.bend;
+  if (M) ((m.bend = CALM), (m.flat = [1, 1, lerp(0.72, 0.95, Math.max(0, fat))]));
   const HALF = M ? [[-0.1, 0.13], [-0.02, 0.148], [0.06, 0.154], [0.1, 0.14], [0.17, 0.12]] : [[-0.1, 0.13], [-0.02, 0.152], [0.06, 0.15], [0.12, 0.13], [0.17, 0.13]],
     DEEP = M ? [[-0.1, 0.092], [0, 0.108], [0.09, 0.1], [0.17, 0.08]] : [[-0.1, 0.08], [0, 0.1], [0.1, 0.086], [0.17, 0.084]]; // prettier-ignore
+  const tuck = y => 0.018 * smooth(clamp((y - 0.07) / 0.03, 0, 1)); // (up there it lies under the chest, and must not come through it)
   voxels(m, s, -gx, -wholes(M ? 0.09 * k : 5 * s, s), -gz, gx, M ? wholes(0.165 * k, s) : 9 * s, gf, (X, Y, Z) => {
     const x = X / k,
       y = Y / k,
       z = Z / k,
       a = Math.atan2(x, z),
-      half = prof(HALF, y) * hip * (w * 0.8 + 0.2) * (o.fem ? 1.03 : 1) + prof(GUT.side, y - 0.12) * fat, // prettier-ignore
-      deep = prof(DEEP, y) * hip + (M ? prof(z > 0 ? GUT.front : GUT.back, y - 0.12) * fat : z > 0 ? (o.belly || 0) * 0.01 : 0); // prettier-ignore
+      half = prof(HALF, y) * hip * (w * 0.8 + 0.2) * (o.fem ? (M ? 1.07 : 1.03) : 1) + prof(GUT.side, y - 0.12) * fat - (M && !paunch ? tuck(y) : 0), // prettier-ignore
+      deep = prof(DEEP, y) * hip + (M ? prof(z > 0 ? GUT.front : GUT.back, y - 0.12) * fat : z > 0 ? (o.belly || 0) * 0.01 : 0) - (M && !paunch ? tuck(y) : 0); // prettier-ignore
     const low = paunch ? (z > 0 ? -0.05 + x * x * 2.1 : 0) : hem; // the lower edge of the belly: it hangs deepest in the middle
+    if (M && oval(x, z, half - 0.05, deep - 0.05, 2.4)) return "legG"; // (deep inside)
     if (paunch && y > low) {
       const g = covering(o, x * 0.92, 0.055, z, a);
       if (!oval(x, z, half + g.r * 0.7, deep + g.r, 2.4)) return null;
@@ -444,7 +480,7 @@ function buildPelvis(m, o, C, k, w) {
         const e = x * side - lerp(0.1, 0.13, (0.1 - y) / 0.2);
         if (long && z > 0 && Math.abs(e) < 0.012) return "topL";
         if (g === "jersey" || g === "vest") return knit(g === "vest" ? "under" : "top", a, y);
-        return fold < -0.82 ? "topG" : fold > 0.9 ? "topL" : grimed(M, cloth("top", x, y, z, 0.1), x, y, z);
+        return fold < -0.82 ? (M ? "topS" : "topG") : fold > 0.9 && !M ? "topL" : grimed(M, cloth("top", x, y, z, 0.1), x, y, z);
       }
       return null;
     }
@@ -498,7 +534,7 @@ function buildSkirt(m, o, C, k, w, part) {
   const cut = (x, y, z, t) => {
     const fold = Math.sin(Math.atan2(x, z) * 7 + 0.6 + t * 0.8);
     if (y < bot + 0.022) return "topG";
-    if (t > 0.7 && blotch(x, y, z) < 0.12) return "topS"; // years of wet decks
+    if (t > 0.7 && patchy(x, y, z) < 0.25) return "topS"; // years of wet decks
     return fold < -0.8 ? "topG" : fold > 0.92 ? "topL" : cloth("top", x, y, z, 0.05 + t * 0.12);
   };
   if (part > 1) {
@@ -539,7 +575,7 @@ function buildHead(m, o, C, k) {
   const M = makeOf(o),
     s = (M ? (M.headVox / 1.75) * (o.h || 1.74) : 0.014 * k),
     st = o.style || "short",
-    [chin, jaw] = JAWS[o.chin || "square"],
+    [chin, jaw] = JAWS[o.chin || "square"].map(v => v * (o.make && o.fem ? 0.93 : 1)), // (a woman's jaw is finer)
     wide = o.wide ?? 1,
     gaunt = o.gaunt ?? 0,
     old = o.old ? 1 : 0,
@@ -575,12 +611,18 @@ function buildHead(m, o, C, k) {
   const gx = M ? wholes(0.12 * k, s) : 9 * s,
     gb = M ? wholes(0.15 * k, s) : 11 * s,
     gy = M ? wholes(0.285 * k, s) : 21 * s;
-  voxels(m, s, -gx, M ? -wholes(0.03 * k, s) : 0, -gb, gx, gy, gx, (X, Y, Z) => {
+  voxels(m, s, -gx, M ? -wholes((o.beard === "long" ? 0.06 : 0.03) * k, s) : 0, -gb, gx, gy, gx, (X, Y, Z) => {
     const x = X / k,
       y = Y / k,
       z = Z / k,
       ax = Math.abs(x),
       a = Math.atan2(x, z);
+    if (M && o.beard && y < 0.09 && !skull(x, y, z, 0)) {
+      // a beard: thick on the chin and along the jaw, open round the mouth; a long one falls on the chest in front
+      const longer = o.beard === "long",
+        end = (longer ? -0.05 : 0.0) + ragged(x, z) * 0.5 + ax * (longer ? 0.7 : 0.25);
+      if (y > end && z > (y < 0.012 ? 0.035 : -0.028) && skull(x, clamp(y, 0.03, 0.1), z, y < 0.05 && ax < 0.05 ? 0.021 : 0.0165)) if (!(ax < 0.031 && y > 0.036 && y < 0.071)) return y > 0.071 && ax < 0.05 && ax > 0.03 ? null : (strand(x, z) * 5) % 3 === 0 ? "hairD" : "hair"; // prettier-ignore
+    }
     // under the skull, the top of the neck goes with the head
     if (fat > 0.25 && y < 0.03 && y > -0.028 && !skull(x, y, z, 0) && oval(x, z - 0.012, 0.05 + fat * 0.022, 0.052 + fat * 0.022, 2.3)) return y > 0.004 ? "dim" : "skin2"; // a second chin
     if (y < 0.05 && !skull(x, y, z, 0)) return M ? (oval(x, z + 0.012, 0.054, 0.056, 2) ? "deep" : null) : oval(x, z + 0.012, 0.044, 0.046, 2) ? "dim" : null;
@@ -614,6 +656,7 @@ function buildHead(m, o, C, k) {
         if (y > 0.042 && y < 0.07 && ax < 0.03) return y > 0.056 ? "skin2" : "lip"; // the lips, round the mouth itself
         if (o.mark2 === "scar" && x > 0.02 && x < 0.034 && y > 0.07 && y < 0.18) return "lip";
       }
+      if (M && o.beard && y < 0.085 && z > -0.02 && !(ax < 0.031 && y > 0.034)) return "hairD";
       if (o.stubble && y < 0.084 && z > -0.02 && !(ax < 0.03 && y > 0.042 && y < 0.07 && front)) return scatter(x * 71 + 50, y * 71, z * 71 + 50) < o.stubble ? "stub" : y < 0.028 ? "dim" : "skin2"; // prettier-ignore
       const hairy = st !== "bald" && st !== "monk" && st !== "buzz";
       if (typeof HAIRS !== "undefined" && HAIRS[st] && HAIRS[st].scalp && y > line(x, z) + 0.004) return HAIRS[st].scalp(x, y, z); // (more hair: 36-who)
@@ -628,13 +671,13 @@ function buildHead(m, o, C, k) {
       if (old && front && ax > 0.028 && ax < 0.046 && y > 0.04 && y < 0.088) return "dim"; // the years, from the nose down past the mouth
       if (old && front && y > 0.168 && y < 0.182 && ax < 0.05) return "skin2"; // and across the brow
       if (z > 0.03 && y > 0.12 && y < 0.17 && ax > 0.06) return "skin2"; // the temples
-      return blotch(x, y, z) < 0.12 + old * 0.12 ? "skin2" : "skin";
+      return patchy(x * 2, y * 2, z * 2) < 0.2 + old * 0.1 ? "skin2" : "skin";
     }
     // brow ridge
     if (M && y > 0.122 && y < 0.17 && ax < 0.062 && z > 0.05) return null;
     if (y > 0.14 && y < 0.154 && ax < 0.054 && ax > 0.0 && z > 0.05 && z < prof(F, y) + (o.brow === "thin" ? 0.006 : 0.012)) return ax > 0.012 && o.brow !== "none" ? "brow" : "skin2"; // prettier-ignore
     // a beard
-    if (o.beard && y < 0.088 && z > -0.03 && skull(x, Math.max(y, 0.02), z, 0.014) && y > (o.beard === "long" ? -0.02 : 0.0) && !(ax < 0.026 && y > 0.046 && y < 0.066)) return y > 0.072 && ax < 0.045 && ax > 0.02 ? null : shade(x, y, z); // prettier-ignore
+    if (!M && o.beard && y < 0.088 && z > -0.03 && skull(x, Math.max(y, 0.02), z, 0.014) && y > (o.beard === "long" ? -0.02 : 0.0) && !(ax < 0.026 && y > 0.046 && y < 0.066)) return y > 0.072 && ax < 0.045 && ax > 0.02 ? null : shade(x, y, z); // prettier-ignore
     if (capped || o.hood !== undefined) {
       // what comes out from under it
       if (st !== "bald" && st !== "monk" && z < 0.02 && y > 0.05 + ragged(x, z) && y < 0.15 && skull(x, y, z, 0.01)) return shade(x, y, z);
@@ -726,34 +769,34 @@ function buildEyes(m, C, k) {
 function sleeve(o, t, x, y, z, a, side) {
   const g = o.top || "jersey",
     own = side === (o.side || 1);
-  if (o.pushed && t > 1.28) return t < 1.42 ? { r: 0.012, c: Math.sin(t * 60) > 0 ? "under" : "underG" } : { r: -0.004, c: t > 1.9 ? "skin" : blotch(x, y, z) < 0.15 ? "skin2" : "skin" }; // prettier-ignore
+  if (o.pushed && t > 1.28) return t < 1.42 ? { r: 0.012, c: Math.sin(t * 60) > 0 ? "under" : "underG" } : { r: -0.004, c: t > 1.9 ? "skin" : patchy(x, y, z) < 0.25 ? "skin2" : "skin" }; // prettier-ignore
   const elbow = Math.abs(t - 1) < 0.13 && z < 0.012;
   if (g === "coat") {
     if (t > 1.68 && t < 1.93) return { r: 0.016, c: t < 1.71 ? "topD" : t > 1.9 ? "topL" : cloth("top", x, y, z, 0.1) }; // a wide cuff, turned back
     if (elbow && o.worn !== false) return { r: 0.009, c: "topL" };
     const f = Math.sin(t * 24 + a * 1.4);
-    return { r: 0.01 + (Math.abs(t - 0.98) < 0.3 ? f * 0.004 : 0), c: Math.abs(t - 0.98) < 0.3 && f < -0.5 ? "topG" : cloth("top", x, y, z, 0.03) };
+    return { r: 0.01 + (Math.abs(t - 0.98) < 0.3 ? f * 0.004 : 0), c: Math.abs(t - 0.98) < 0.3 && f < -0.6 ? "topS" : cloth("top", x, y, z, 0.03) };
   }
   if (g === "jacket") {
     if (t > 1.76 && t < 1.94) return { r: 0.009, c: t < 1.8 || t > 1.9 ? "markD" : "mark" };
     const f = Math.sin(t * 24 + a * 1.2);
-    return { r: 0.008 + (Math.abs(t - 1) < 0.3 ? f * 0.003 : 0), c: Math.abs(t - 1) < 0.3 && f < -0.5 ? "topG" : cloth("top", x, y, z, 0.05) };
+    return { r: 0.008 + (Math.abs(t - 1) < 0.3 ? f * 0.003 : 0), c: Math.abs(t - 1) < 0.3 && f < -0.6 ? "topS" : cloth("top", x, y, z, 0.05) };
   }
   if (g === "vest") return { r: 0.005, c: elbow ? (t > 1.08 || t < 0.92 ? "secondG" : "second") : knit("under", a, y, 9) };
   if (g === "overall" && o.bib) {
     if (t > 1.78 && t < 1.92) return { r: 0.008, c: "underG" };
     const f = Math.sin(t * 26 + a);
-    return { r: 0.008 + (Math.abs(t - 1) < 0.3 ? f * 0.003 : 0), c: Math.abs(t - 1) < 0.3 && f < -0.5 ? "underG" : cloth("under", x, y, z, 0.06) };
+    return { r: 0.008 + (Math.abs(t - 1) < 0.3 ? f * 0.003 : 0), c: Math.abs(t - 1) < 0.3 && f < -0.6 ? "underS" : cloth("under", x, y, z, 0.06) };
   }
   if (g === "overall") {
     if (t > 1.78 && t < 1.92) return { r: 0.006, c: "hideD" };
     const f = Math.sin(t * 26 + a);
-    return { r: 0.007 + (t > 1.5 ? 0.004 : 0) + (Math.abs(t - 1) < 0.3 ? f * 0.003 : 0), c: elbow ? "second" : Math.abs(t - 1) < 0.3 && f < -0.5 ? "topG" : cloth("top", x, y, z, t > 1.4 ? 0.2 : 0.04) }; // prettier-ignore
+    return { r: 0.007 + (t > 1.5 && !o.make ? 0.004 : 0) + (Math.abs(t - 1) < 0.3 ? f * 0.003 : 0), c: elbow ? "second" : Math.abs(t - 1) < 0.3 && f < -0.6 ? "topS" : cloth("top", x, y, z, t > 1.4 ? 0.2 : 0.04) }; // prettier-ignore
   }
   if (g === "wrap") {
     if (t > 1.3) return { r: 0.004, c: wound(own ? "second" : "under", a, y, 0.03) }; // cloth wound round the forearm
     const f = Math.sin(t * 22 + a * 1.2);
-    return { r: 0.008 + (t > 1.12 ? 0.007 : 0) + (t > 0.7 ? f * 0.003 : 0), c: t > 1.24 ? "topD" : t > 0.7 && f < -0.55 ? "topG" : cloth("top", x, y, z, 0.05) }; // prettier-ignore
+    return { r: 0.008 + (t > 1.12 ? 0.007 : 0) + (t > 0.7 ? f * 0.003 : 0), c: t > 1.24 ? "topD" : t > 0.7 && f < -0.6 ? "topS" : cloth("top", x, y, z, 0.05) }; // prettier-ignore
   }
   // knitted
   if (t > 1.72 && t < 1.94) return { r: 0.006, c: Math.round(a * 4) & 1 ? "topS" : "topG" };
@@ -768,7 +811,7 @@ function buildUpper(m, o, C, k, w, side) {
     A = M ? M.upper : [[-0.06, 0.03], [0, 0.043], [0.06, 0.043], [0.2, 0.037], [0.245, 0.036], [0.29, 0.037], [0.34, 0.034]], // prettier-ignore
     R = roundOf(k, 0, -0.012, 0, 0, -L, 0);
   const g = M ? wholes(0.105 * k, s) : 5 * s;
-  if (M) m.bend = M.bend;
+  if (M) m.bend = CALM;
   voxels(m, s, -g, M ? -wholes((L + 0.04) * k, s) : -Math.round((L + 0.034) / 0.0155) * s, -g, g, M ? wholes(0.04 * k, s) : 3 * s, g, (X, Y, Z) => {
     const x = X / k,
       y = Y / k,
@@ -778,11 +821,13 @@ function buildUpper(m, o, C, k, w, side) {
       g = sleeve(o, t, x, y, z, a, side);
     // round at the top, leaning in to the neck; a round elbow
     let r = prof(A, -y) * f + g.r + (M ? fatOf(o) * prof([[0, 0.012], [0.12, 0.017], [0.29, 0.009]], -y) : 0);
-    if (y > -0.03) return Math.hypot(x + side * 0.01, (y + 0.03) * 1.2, z) < r * 1.03 ? g.c : null;
-    if (y < -L) return Math.hypot(x, (y + L) * 1.1, z) < r ? g.c : null;
+    const back = M ? 0.02 * smooth(t) : 0, // (the elbow sits behind the straight line from shoulder to wrist: no arm hangs like a pipe)
+      into = M && x * side < 0 ? 0.02 * smooth(clamp(1 + y / 0.17, 0, 1)) : 0; // (the armpit is full: no light between arm and body up there)
+    if (y > -0.03) return Math.hypot((x + side * 0.01) * (into ? 0.8 : 1), (y + 0.03) * (M ? 1.38 : 1.2), z) < r * 1.03 ? g.c : null;
+    if (y < -L) return Math.hypot(x, (y + L) * 1.1, z + back) < r ? g.c : null;
     // the muscle sits a little to the front above the elbow, the bone behind at the joint
     const mid = bump(-y, 0.13, 0.07, 0.004) - bump(-y, L, 0.03, 0.005);
-    if (!oval(x, z - mid, r, r * 1.04, 2.2)) return null;
+    if (!oval(x, z - mid + back, r + into, r * 1.04, 2.2)) return null;
     return M && x * side < -0.02 && y < -0.05 ? shaded(g.c) : grimed(M, g.c, x, y, z); // (dark on the side to the body)
   }, C, R); // prettier-ignore
 }
@@ -796,7 +841,7 @@ function buildFore(m, o, C, k, w) {
     side = m.name.endsWith("-1") ? -1 : 1;
   const g0 = M ? wholes(0.08 * k, s) : 4 * s,
     long = L + 0.014; // (a heavy make's sleeve comes down over the wrist)
-  if (M) m.bend = M.bend;
+  if (M) m.bend = CALM;
   voxels(m, s, -g0, M ? -wholes(long * k, s) : -Math.round(L / 0.0145) * s, -g0, g0, M ? wholes(0.05 * k, s) : 3 * s, g0, (X, Y, Z) => {
     const x = X / k,
       y = Y / k,
@@ -806,9 +851,10 @@ function buildFore(m, o, C, k, w) {
     const bare = M ? o.pushed && t > 1.93 : t > 1.93,
       g = bare ? { r: 0, c: o.glove !== undefined ? "hide" : "skin" } : sleeve(o, t, x, y, z, a, side),
       r = prof(A, -y) * f + g.r + (M ? fatOf(o) * 0.007 : 0) - (M && g.c.startsWith("skin") ? 0.012 : 0);
-    if (y > 0) return Math.hypot(x, y, z) < r * 0.98 ? g.c : null;
+    const back = M ? 0.02 * smooth(clamp(1 + y / 0.2, 0, 1)) : 0;
+    if (y > 0) return Math.hypot(x, y, z + back) < r * 0.98 ? g.c : null;
     if (M && o.top === "jacket" && y < -0.256) return null; // (its cuff ends at the wrist)
-    if (M) return !oval(x, z, r, r, 2.2) ? null : (t > 1.955 && g.c !== "skin") || x * side < -0.03 ? shaded(g.c) : grimed(M, g.c, x, y, z);
+    if (M) return !oval(x, z + back, r, r, 2.2) ? null : (t > 1.955 && g.c !== "skin") || x * side < -0.03 ? shaded(g.c) : grimed(M, g.c, x, y, z);
     return oval(x, z, r * (t > 1.7 ? 1.1 : 1), r * (t > 1.7 ? 0.92 : 1), 2.1) ? g.c : null;
   }, C, R); // prettier-ignore
 }
@@ -918,7 +964,7 @@ function buildThigh(m, o, C, k, w, side) {
     R = roundOf(k, 0, -0.02, 0, 0, -L, 0),
     apron = g === "apron";
   const g0 = M ? wholes(0.145 * k, s) : 7 * s;
-  if (M) m.bend = M.bend;
+  if (M) m.bend = CALM;
   voxels(m, s, -g0, M ? -wholes((L + 0.045) * k, s) : -Math.round((L + 0.04) / 0.0185) * s, -g0, g0, M ? wholes(0.055 * k, s) : 3 * s, g0, (X, Y, Z) => {
     const x = X / k,
       y = Y / k,
@@ -939,7 +985,7 @@ function buildThigh(m, o, C, k, w, side) {
         if (oval(x, z, rx - 0.024, rz - 0.024, sq) && !(o.long && out < -0.06)) return y < -skirt + 0.03 ? (oval(x, z, r, r, 2.2) ? n : null) : n;
         if (!long && y < -skirt + 0.022) return "topG";
         if (long && !o.long && side === (o.side || 1) && z > 0 && Math.abs(out - 0.02) < 0.012) return "topL"; // the edge of the flap comes down here
-        if (long && y < -skirt + 0.14 && blotch(x, y, z) < (o.long ? 0.12 : 0.3)) return "topS"; // years of wet decks
+        if (long && y < -skirt + 0.14 && patchy(x, y, z) < (o.long ? 0.12 : 0.3)) return "topS"; // years of wet decks
         return fold < -0.82 ? "topG" : fold > 0.9 ? "topL" : cloth("top", x, y, z, 0.05 + q * 0.12);
       }
       return null;
@@ -947,16 +993,17 @@ function buildThigh(m, o, C, k, w, side) {
     const front = z > 0.01;
     if (apron && z > 0.0 && y < 0.03 && y > -0.3 && Math.abs(a) < 1.25) {
       // the apron falls over the front of each thigh
-      if (oval(x, z, r + 0.02, r + 0.016, 2.3) && !oval(x, z, r - 0.004, r - 0.002, 2.3)) return y < -0.28 ? "hideD" : blotch(x, y, z) < 0.08 ? "hideD" : "hide";
+      if (oval(x, z, r + 0.02, r + 0.016, 2.3) && (M || !oval(x, z, r - 0.004, r - 0.002, 2.3))) return y < -0.28 ? "hideD" : "hide";
     }
     if (y > 0) return Math.hypot(x, y * 1.5, z) < r ? n : null;
+    if (M && Math.hypot(x, z) < r - 0.04) return n; // (deep inside)
     const fold = Math.sin(-y * 95 + a * 2),
       creased = y < -0.34 && z < 0.02,
       pad = o.knees && front && y < -0.33;
     const rr = r + (pad ? 0.012 : 0) + (creased ? fold * 0.003 : 0);
     if (y < -L) return Math.hypot(x, (y + L) * 1.05, z) < rr ? (pad ? "second" : n) : null;
     if (!oval(x, z, rr, rr * 1.03, 2.2)) return null;
-    if (pad) return y > -0.345 ? "secondD" : Math.round(x * 54) & 1 ? "second" : "secondG";
+    if (pad) return y > -0.345 ? "secondD" : Math.round(x * 54) & 1 ? "second" : M ? "secondS" : "secondG";
     if (out > 0.035 && y < -0.12 && y > -0.25 && Math.abs(z) < 0.045 && !long) return y > -0.145 ? n + "D" : Math.abs(z) > 0.032 ? n + "G" : n + "S"; // a pocket on the side
     if (!o.knees && o.patch !== undefined && side === -(o.side || 1) && front) {
       const q = patchAt(x, y + 0.36, 0.04, 0.046);
@@ -964,7 +1011,7 @@ function buildThigh(m, o, C, k, w, side) {
     }
     if (Math.abs(a) > 1.45 && Math.abs(a) < 1.65 && out > 0) return n + "G"; // the seam
     if (M && out < -0.045) return n + "G"; // dark between the legs
-    return creased && fold < -0.5 ? n + "G" : grimed(M, cloth(n, x, y, z, 0.05), x, y, z);
+    return creased && fold < -0.6 ? n + (M ? "S" : "G") : grimed(M, cloth(n, x, y, z, 0.05), x, y, z);
   }, C, R); // prettier-ignore
 }
 function buildShin(m, o, C, k, w) {
@@ -979,7 +1026,7 @@ function buildShin(m, o, C, k, w) {
     R = roundOf(k, 0, 0, 0, 0, -L, 0);
   const side = m.name.endsWith("-1") ? -1 : 1;
   const g0 = M ? wholes(0.1 * k, s) : 5 * s;
-  if (M) m.bend = M.bend;
+  if (M) m.bend = CALM;
   voxels(m, s, -g0, M ? -wholes((L + 0.005) * k, s) : -Math.round((L + 0.01) / 0.0175) * s, -g0, g0, M ? wholes(0.045 * k, s) : 3 * s, g0, (X, Y, Z) => {
     const x = X / k,
       y = Y / k,
@@ -996,7 +1043,7 @@ function buildShin(m, o, C, k, w) {
     if (boot) {
       const lace = Math.abs(a) < 0.35;
       r += t < top + 0.07 ? 0.014 : 0.009 + (Math.sin(t * 60) > 0.6 ? 0.003 : 0);
-      c = t < top + 0.07 ? "bootL" : lace ? ((t * 40) % 2 < 1 ? "bootL" : "bootD") : blotch(x, y, z) < 0.3 ? "bootD" : "boot";
+      c = t < top + 0.07 ? "bootL" : lace ? ((t * 40) % 2 < 1 ? "bootL" : "bootD") : patchy(x, y, z) < 0.35 ? "bootD" : "boot";
       if (t > top + 0.24 && t < top + 0.3) c = "hideL";
     } else if (o.wraps && t > 0.2) {
       r += 0.004;
@@ -1006,9 +1053,9 @@ function buildShin(m, o, C, k, w) {
       const fold = Math.sin(t * 46 + a * 1.5),
         low = smooth(clamp((t - 0.18) / (top - 0.18), 0, 1));
       r += 0.007 + low * 0.009 + fold * 0.003 * low;
-      c = fold < -0.55 && low > 0.3 ? n + "G" : cloth(n, x, y, z, t * 0.35);
+      c = fold < -0.6 && low > 0.3 ? n + (M ? "S" : "G") : cloth(n, x, y, z, t * 0.35);
     }
-    if (pad) return Math.hypot(x, z) < r + 0.012 && y < 0.03 ? (y < -0.055 ? "secondD" : Math.round(x * 57) & 1 ? "second" : "secondG") : null;
+    if (pad) return Math.hypot(x, z) < r + 0.012 && y < 0.03 ? (y < -0.055 ? "secondD" : Math.round(x * 57) & 1 ? "second" : M ? "secondS" : "secondG") : null;
     if (y > 0) return Math.hypot(x, y * 1.15, z) < r * 0.98 ? c : null;
     return oval(x, z - calf, r, r * 1.05, 2.2) ? (M && !boot && t > top - 0.05 ? shaded(c) : grimed(M, c, x, y, z)) : null;
   }, C, R); // prettier-ignore
@@ -1047,7 +1094,7 @@ function buildBareFoot(m, C, k) {
       half = prof([[-0.065, 0.02], [-0.04, 0.03], [0.02, 0.03], [0.09, 0.043], [0.12, 0.043]], z), // prettier-ignore
       top = prof([[-0.065, -0.01], [-0.02, 0.03], [0.02, 0.022], [0.07, -0.03], [0.12, -0.055]], z); // prettier-ignore
     if (z > 0.12 || y > top || Math.abs(x) > half * Math.sqrt(1 - clamp((y + 0.085) / (top + 0.085), 0, 1) ** 2 * 0.6)) return null;
-    return blotch(x, y, z) < 0.15 ? "skin2" : "skin";
+    return patchy(x, y, z) < 0.25 ? "skin2" : "skin";
   }, C, R); // prettier-ignore
   const side = m.name.endsWith("-1") ? -1 : 1;
   for (let i = 0; i < 5; i++) {

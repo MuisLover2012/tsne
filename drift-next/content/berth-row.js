@@ -334,13 +334,13 @@ addPlaceSteps("berth-row", function* () {
     const strip = r.box(12.37, 1.584, 4.36, 12.4, 1.6, 4.84, [1, 0.86, 0.66], { glow: 0.5, solid: false }),
       inside = r.lamp(12.385, 1.575, 4.6, { power: 1.6, reach: 2.2, cone: 170, dir: [-0.45, -0.89, 0], c: [1, 0.84, 0.62], face: strip, on: 0, shadow: true, fill: 0.3 }); // prettier-ignore
     ticks.push(() => (inside.on = clamp((leaf.open || 0) * 5, 0, 1)));
-    modelAt(r, "boots", 12.02, 0.09, 4.62, "W");
+    modelAt(r, "boots", 12.02, 0.09, 4.62, "W", { fixed: true }); // (behind the locker's door)
     // a tube over the locker, for the mirror on its door: only burns while you look at yourself (36-who)
     r.box(11.94, 2.19, 4.28, 12.004, 2.25, 4.92, 15, SOFT); // (its holder, on the wall)
     const tube = r.box(12.0, 2.2, 4.3, 12.06, 2.24, 4.9, [1, 0.88, 0.7], { glow: 0.02, solid: false });
     story.mirror = { at: [12.5, 1.4, 4.65], stand: [14.5, 4.9], lamp: r.lamp(12.5, 2.12, 4.05, { power: 3.3, reach: 5, cone: 120, dir: [0.9, -0.36, 0.3], c: [0.86, 0.88, 0.9], face: tube, on: 0, fill: 0.24 }) };
     b.toWest("hooks", 1.75, 1.72, { cloth: "moss" });
-    b.toWest("shelf", 3.05, 1.5, { seed: 4 });
+    b.toWest("shelf", 3.05, 1.5, { seed: 4, loose: true });
     paperSheet(b.face.west, 6.05, 1.55, 0.3, 0.4, 5, { c: [0.6, 0.46, 0.34] });
     modelAt(r, "chest", 11.95, 0, 6.8, "W", { scale: 0.55 });
     // the floor: a drip from the pipe under the ceiling and what catches it, a hole under a welded plate, the lamp's cable taped down
@@ -350,7 +350,7 @@ addPlaceSteps("berth-row", function* () {
     ticks.push(drip([15.6, 2.355, 5.4], 0.22, r, 3.4));
     floorPatch(r, 13.55, 5.55, 14.35, 6.15, [0.27, 0.28, 0.33]); // (bare steel: a warm colour made it read as a rug)
     tapedCable(r, 14.55, 3.92, 14.72, 7.85);
-    b.toEast("shelf", 3.4, 1.42, { seed: 9, w: 1 });
+    b.toEast("shelf", 3.4, 1.42, { seed: 9, w: 1, loose: true });
     // the reading lamp over the pillow: dead bulb glass, cold; a chart of the hull; the rent slip by the door
     wallLamp(b.face.east, 8.15, 1.25, { size: 0.7, lamp: false, c: LAMP, glow: 0.05 });
     r.box(16.075, 1.36, 8.13, 16.05, 2.18, 8.17, 15, SOFT);

@@ -488,7 +488,7 @@ function giveWay(p) {
   const pushing = yourWish(),
     // how far to one side of your line they are (the sign says which side)
     off = pushing ? rx * WISH.z - rz * WISH.x : 0;
-  if (!p.aside && (pushing ? d < 0.68 && rx * WISH.x + rz * WISH.z > 0 && Math.abs(off) < 0.5 : d < 0.5)) {
+  if (!p.aside && !(p.insist > time) && (pushing ? d < 0.68 && rx * WISH.x + rz * WISH.z > 0 && Math.abs(off) < 0.5 : d < 0.5)) {
     const ux = rx / d,
       uz = rz / d;
     // the side with room; of two, the one you are less in
