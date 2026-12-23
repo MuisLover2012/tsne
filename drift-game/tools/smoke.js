@@ -10532,6 +10532,26 @@ hide people
       Object.values(plan).every(Boolean),
       plan,
     );
+    // ---- Kesh's table acted out (content/life/card-table.js): a scene for every act, one touch told in each, nothing cut into
+    const acts = await iv(() => {
+      useLevel("dry-cell");
+      resetRoom(0);
+      const told = LIFE_CARDS.beats.every(n => (LIFE_SRC[n].src.match(/emit cardhit/g) || []).length === 1),
+        off = ["backidle", "ct_ks_bet", "ct_im_fold", "ct_vs_rake"].flatMap(n => {
+          SCENES[n] = LIFE_SRC[n];
+          playScene(n);
+          cutSeek(0);
+          const rows = actCheck(n, 0.1, 0.25).filter(r => r.bad > 0.35);
+          delete SCENES[n];
+          return rows.map(r => n + ": " + r.touch);
+        });
+      return { beats: LIFE_CARDS.beats.length, told, off };
+    });
+    check(
+      "card table: a scene for every act, the touch told once in each, hands on the felt and nobody in the table or a chair",
+      acts.beats === 29 && acts.told && !acts.off.length,
+      acts,
+    );
     // ---- Berth Row's wear (round 5, R): flat puddles, a sick flickering lamp, dumps only in corners; nobody in a life scene walks into a prop ----
     const rowWear = await iv(() => {
       introGo("berth-row");

@@ -1424,6 +1424,9 @@ which (`AMBUSH_DATA.ship.tookBy`). The late-man wait (`late`, `introWaiting`, `i
   lost, out, or with his gun on you; the man in the cloak hears which by the event `barman`. Watch each way, from the bar's door to the
   talk with him: `node tools/deal.js tools/deals/bar-NAME.play` (`wait`, `won`, `lost`, `gun`). "Get up" stands only just after you sit and
   while you look down.
+What the three do at the table is `content/life/card-table.js`: a scene `ct_WHO_ACT` for every act (deal, check, bet, fold, the
+tells, the pistol), built from a table in seat coordinates, each saying `emit cardhit` as the hand touches; `backidle` between them
+(`cards-back.js`), with `LIFE_CARDS.looksAway` true while Kesh and Vash both look elsewhere.
 People greet you after by how it ended. **Overheard talk** (`content/life/*-talk.js`, timed by `talkLines` in 18w): the rent ("Hob been
 round?") and a convoy at the docks in Berth Row; a ship gone dark, a sold berth and a fusion rumour in the Well; a salvage run gone bad in the Dry Cell.
 

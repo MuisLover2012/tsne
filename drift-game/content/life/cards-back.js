@@ -315,7 +315,7 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
       ].join("\n"),
     AWAY = { ks: "15.5 7.65 0.75", vs: "18.5 8.3 0.3" }; // over Kesh's shoulder to the door; past Vash's, the crates and kegs
   LIFE_CARDS.tbl = { BK, seatAt, REST, MIDDLE, AWAY, reach, restHand, stance, people: () => castAt(AT_B, BK) };
-  LIFE_CARDS.looksAway = L => L.t >= 3.2 && L.t <= 5.5; // (backidle's own clock: the script below)
+  LIFE_CARDS.looksAway = L => L.t >= 3.1 && L.t <= 5.6; // (backidle's own clock: the script below)
 
   // ---- table C: the four of them at it, laughing, a hand slapping the top, cells sliding
   const tableC = name => `
@@ -542,12 +542,12 @@ ${castAt(AT_B, BK, true)}
 ${stance()}
 0.8   im glance at ${own("im")} for 1.2
 1.6   vs look at you over .6
-2.9   ks look at ${AWAY.ks} over .45
-2.9   vs look at ${AWAY.vs} over .5
+2.7   ks look at ${AWAY.ks} over .45
+2.7   vs look at ${AWAY.vs} over .5
 3.4   im look at you over .5
 4.6   im look at ks over .4
-5.5   ks look at ${MIDDLE} over .5
-5.5   vs look at ${MIDDLE} over .6
+5.6   ks look at ${MIDDLE} over .5
+5.6   vs look at ${MIDDLE} over .6
 6.0   im look at ${MIDDLE} over .4
 6.2   ks glance at you for 1.4
 6.4   vs glance at ${own("vs")} for 1.2
