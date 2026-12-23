@@ -134,7 +134,7 @@ cast roll = item bundle at 20.4 25.6 0
 16.4  a put roll at 45.02 29.5 0 over 1.2
 18    a walk to 44.6 28.2 over 1.4 face W
 20    say a "That's everything. That's all of it." for 2
-23    a run to 34 30.8, 22.4 28.8, 20.6 25.6 speed 2.2
+23    a run to 34 30.8, 22.4 29, 20.5 27.6, 20.6 25.6 speed 2.2
 23.6  b run to 32 30.4, 23.4 28.6 speed 2
 37.5  roll hide
 38    a walk to 20.6 25.6 over .4 face W
@@ -190,7 +190,7 @@ cast roll = item bundle at 60.4 22.6 0
 3     a pose idle over .5
 2     b run to 65.4 23.8, 69.4 21.6 speed 2
 8     b walk to 70 20.4 over 1.4 face N
-12    b run to 66 23.2, 60.4 22.6 speed 1.6
+12    b run to 69.2 22.6, 66 23.2, 60.4 22.6 speed 1.6
 20    b walk to 60.4 22.6 over .3 face E
 22    wait .1
 `);
@@ -381,8 +381,8 @@ ${cast("b", "a", "24.4 25.2 face S pose crouch", 'name "A grandchild" voice low'
 ${scoot("old", 2.3, [24.4, 25.75], [24.4, 25.59], 0.6)}
 2.95  old pose idle over 1.1
 3     old walk to 24.4 25.45 over .8 face N
-4.2   old walk to 24.3 24.8, 27.6 25, ${SOUTH}, 69.4 29 speed 1.5
-4.8   b walk to 27 25.2, 27.8 25.8, ${SOUTH}, 68.4 29.4 speed 1.5
+4.9   old walk to 24.3 24.8, 27.6 25, ${SOUTH}, 69.4 29 speed 1.5
+4.2   b walk to 27 25.2, 27.8 25.8, ${SOUTH}, 68.4 29.4 speed 1.5
 44    wait .1
 `);
   addLifeScene(`

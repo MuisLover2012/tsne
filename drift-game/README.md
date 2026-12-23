@@ -105,7 +105,7 @@ and 2 (light, brown, pale, ashen, dark) are shown in real skin tones of their ow
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
-  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, hide it in a cargo bin, hold by a body to take its uniform, vault; never a takedown) · H holster · V third person ·
+  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, hide it in a cargo bin, hold by a body to take its uniform; never a takedown) · H holster · V third person ·
   P or Esc pause · O back to the level editor (only in a play-test) · [ ] brightness. Click the screen to take the mouse. In full screen the browser keeps Esc for itself,
   so losing the mouse mid-play (Esc, or switching windows) pauses the game (16-pause).
 - Keys added since: F stim · B bandage (Patch up) · Y tag (Sharp eye) · N smoke bomb (Smoke screen) · 1/2 or Tab swap main gun and sidearm · T next variant.
@@ -791,8 +791,12 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   moves the guards.
 - Head bob dips once per step (less when crouched or aiming); a slide or dodge ends with a small dip. Footsteps sound
   once per step.
-- Vault (Space, or E/A at the prompt): over waist-high cover in front of you to open floor beyond, in about 0.4 s,
-  your eye rising and dropping; tall cover can't be vaulted. It makes a little noise.
+- Vault (`js/13aa-vault.js`, numbers in `VAULT`): Space (A) goes over cover only when it is meant: on your feet, within an arm's reach,
+  square to it, pushing on or standing, and with free floor right behind it. Only solid cover made for it (`vault` on the model: crates,
+  barriers, chests, benches, drums, rails), never a bucket, a cup or furniture. You go straight across from the speed you came with to the
+  speed you leave with; your eye keeps over the top; a crate (0.8 s) takes longer than a rail (0.45 s). A rail at the edge of a higher
+  floor drops you off it, and you fall. It makes a little noise. Coming down on top of something out of a jump you go on off it
+  (`comeDownOn`). In third person the hand rests on the cover and no part of the body goes through it.
 - Jump (Space, or A on a pad, when there's no cover in front to vault): about 0.44 cells high and 0.6 s in the air.
   You keep your speed (a running jump carries over 2 cells) but steer only a quarter as well in the air; no jumping
   again mid-air, while crouched (except out of a slide) or while dragging a body. You clear anything lower than your
@@ -1151,7 +1155,8 @@ you, more so if they were close.
 | 10-player | your look and the third-person body |
 | 13-walk | walking, shooting and damage, health; your own body in third person (`playerBody`) and your gun (`drawViewmodel`, the scope) |
 | 13-walkview | the view: `renderWalk`, the camera (`walkCamera`, `shoulderCam`), walls, floors and the floor sheen (`reflectFloor`), floor heights (`floorSpan`, `fhAt`), bodies and props, sprites, trails, the crosshair, and `walkPost` (sets up the finish) |
-| 13a-move | your movement, collision, look, vault, lean, going down |
+| 13a-move | your movement, collision, look, lean, jump, going down |
+| 13aa-vault | going over cover (`VAULT`, `vaultSpot`, `startVault`, `vaultTick`), coming down on something (`comeDownOn`), your body in it (`vaultPose`) |
 | 13b-stealth | detection meters, noise, takedowns, melee, callouts, dragging bodies, head icons, the stealth meter |
 | 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
 | 13d-gadgets | the noise-maker, shooting out lights (crack, then out) |
@@ -1331,7 +1336,7 @@ double door, seen straight down the hall. Berth rooms you can see into are furni
 differences. **Every berth door is a real door** (`doorStyle: "frame"`, drawn by `frameDoor` / `doorHits` in js/13-walk.js: the wall is a slab
 across the middle of the door cell with a shallow alcove each side, a frame of jambs and a header standing out of the slab, and a leaf 0.04
 thick on a track that slides into a pocket in the wall; you can stand in the alcoves, only the slab and frame block (`pushDoor`). Sizes: `DOOR`
-in js/06-level.js. Furniture never offers a vault (`noVault` in js/04e-interior.js), nor does anything in a level marked `noVault` (the Well's shops; Runner
+in js/06-level.js. Only models marked `vault` offer one (js/13aa-vault.js), and nothing does in a level marked `noVault` (the Well's shops; Runner
 Seven, whose fittings and floor clutter are walked round), and chairs, stools and bins are pushed past (`step`); people
 of life scenes block you but not in a doorway (`nearDoor`), and pressed against someone a second you squeeze past (`slipPast`, js/13a-move.js).
 Where floors have heights a neighbouring floor over `MOVE.stepH` higher or lower is a ledge. Life people further than `ACT.near` cells use

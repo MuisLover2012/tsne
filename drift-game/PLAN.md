@@ -225,3 +225,7 @@ Each layer only uses the ones below it.
 - [x] **The station, grand and whole (sem).** Far walls, floors and rails keep their lines at any distance (`farTexel`, `thinQuad`); every door shows
   where it leads: the bar's stair, shop frames and signs, the hall seen from inside the shops (`content/views/`, `04q-hall`); the Well is
   twice as tall, with a stopped fan, homes, bridges and a crane over the plaza (`high`, `13wb-hallkit`), and freight among the clutter.
+- [x] **Movement round (sem: people drift, the cloaked man stops dead, awkward takedown and carry, weird vaulting).** Feet stay where they
+  are put (`03d-gait`), people step round you (`18va-dodge`, `roundBody`), two raiders lift a man between them (`18tc-carry`), the
+  takedown stays in your own eyes (`13z-takedown`), and a vault happens only when it is meant (`13aa-vault`). Left over: side-steps and
+  getting up from a knee; a target who sits is still taken standing.
