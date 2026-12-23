@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Drift: three ways to speak</title>
+<meta name="claude:search" content="A listening page for a game called Drift. Play the same short conversation in three ways of speaking (played notes, real words, short human sounds) and compare them with how the game sounds now. Dark, with a steel corridor from the game and subtitles under it.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0c13;color:#f0e8d8;font:17px/1.5 Barlow,"Segoe UI",sans-serif}
+#stage{position:relative;height:min(52vh,520px);min-height:300px;background:#0b0c13 url(row.jpg) center 42%/cover;image-rendering:pixelated}
+#stage::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b0c1300 45%,#0b0c13f0 92%)}
+#said{position:absolute;z-index:1;left:16px;right:16px;bottom:22px;text-align:center;font-size:clamp(19px,2.4vw,25px);line-height:1.35;min-height:3.6em;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+#said b{color:#ff9d4a;font-weight:600;font-size:16px}
+#said span{max-width:34em}
+main{max-width:1080px;margin:auto;padding:22px 16px 48px}
+h1{font-size:34px;line-height:1.08;margin:0 0 4px;font-weight:600}
+p{margin:0}
+.who{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid #f0e8d8;outline-offset:2px}
+.who button{min-height:44px;padding:8px 16px;background:#1f2230}
+.who button[aria-pressed=true]{background:#f0e8d8;color:#0b0c13}
+#ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#ways button{background:#262a3b;padding:18px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+#ways button:hover{background:#2f3449}
+#ways strong{font-size:23px;line-height:1.15;font-weight:600}
+#ways small{font-size:16px;color:#cbc3b5;flex:1}
+#ways em{font-style:normal;font-weight:600;margin-top:8px}
+#ways button.on{background:#ff9d4a;color:#14100a}
+#ways button.on small{color:#2c1c0b}
+#ways u{position:absolute;left:0;bottom:0;height:5px;width:0;background:#14100a}
+#ways button[data-w=murmur]{grid-column:1/-1;background:#171923}
+#ways button[data-w=murmur].on{background:#cbc3b5}
+#ways button[data-w=murmur] strong{font-size:19px}
+#err{color:#ffb98a;min-height:1.5em;margin-top:12px}
+@media(max-width:720px){#ways{grid-template-columns:1fr}#stage{height:38vh;min-height:250px}}
+</style></head><body>
+<div id="stage"><div id="said" aria-live="off"></div></div>
+<main>
+<h1>Three ways to speak</h1>
+<p>Same lines each time. Tap another way while one plays, and it takes over from the same line.</p>
+<div class="who" id="who"></div>
+<div id="ways"></div>
+<p id="err" role="status"></p>
+</main>
+<script>
+{
+const LINES={"hob":[["Hob","Rent. You're late again."],["Hob","I like you, kid. But I can't have everyone know I keep a freeloader."]],"maret":[["Maret","He's in there. I can hear him breathing."],["Maret","Enough that I'm standing here."]],"guard":[["Guard","Hey! What was that for?"],["Guard","Mind your own. Just passing? Then pass."]],"venn":[["Venn","Not my pump. Don't look at me."],["Venn","Why am I even in this line?"]],"talk":[["Hob","Listen. There's a job. It pays well, but it's today."],["You","Where's the bar?"],["Hob","Bottom of the Well. You can't miss it."],["Maret","Two days, Hob. Two days."],["Hob","Hah. Don't butter me, there's too much of me already."]]},
+ STARTS={"notes":{"hob":[0.1,2.79],"maret":[0.1,3.29],"guard":[0.1,2.48],"venn":[0.1,2.7],"talk":[0.1,5.25,7.04,10.87,13.88]},"words":{"hob":[0.1,2.54],"maret":[0.1,2.72],"guard":[0.1,2.16],"venn":[0.1,2.12],"talk":[0.1,4.61,6.26,9.75,12.05]},"hums":{"hob":[0.1,2.57],"maret":[0.1,3.03],"guard":[0.1,2.28],"venn":[0.1,2.49],"talk":[0.1,4.85,6.49,9.64,12.42]},"murmur":{"hob":[0.1,2.57],"maret":[0.1,3.03],"guard":[0.1,2.28],"venn":[0.1,2.49],"talk":[0.1,4.85,6.49,9.64,12.42]}},
+ WHO=[["talk","A conversation"],["hob","Hob"],["maret","Maret"],["guard","A guard"],["venn","Venn"]],
+ WAYS=[["notes","1. Played notes","No voice at all. Everybody has an instrument of their own, one soft note per syllable."],
+  ["words","2. Real words","People say their lines in spoken English, like in a Bethesda game."],
+  ["hums","3. Short sounds","One hm, hah or sigh with a line. The rest you read."],
+  ["murmur","How it sounds now","The soft murmur in the game today, to compare with."]];
+const $=i=>document.getElementById(i),au=new Audio();
+let who="talk",way=null,seek=0;
+// every clip is fetched beforehand, so that it starts at once and can begin at any line
+const blobs={};
+for(const [c] of WHO)for(const [w] of WAYS)fetch(w+"-"+c+".mp3").then(r=>r.ok?r.blob():Promise.reject()).then(b=>blobs[w+c]=URL.createObjectURL(new Blob([b],{type:"audio/mpeg"}))).catch(()=>{});
+$("who").innerHTML=WHO.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join("");
+$("ways").innerHTML=WAYS.map(([k,n,t])=>`<button data-w="${k}"><strong>${n}</strong><small>${t}</small><em></em><u></u></button>`).join("");
+// which line is being said
+const lineNow=()=>{const s=STARTS[way||"notes"][who];let i=0;while(i<s.length-1&&au.currentTime>=s[i+1]-.05)i++;return i};
+// put the words, the buttons and the bar as they are now
+function show(){
+ const on=way&&!au.paused&&!au.ended,l=LINES[who][way?lineNow():0];
+ $("said").innerHTML=`<b>${l[0]}</b><span>${l[1]}</span>`;
+ for(const b of $("who").children)b.setAttribute("aria-pressed",b.dataset.k===who);
+ for(const b of $("ways").children){const me=on&&b.dataset.w===way;b.classList.toggle("on",me);b.querySelector("em").textContent=me?"Stop":"Play";
+  b.querySelector("u").style.width=me&&au.duration?100*au.currentTime/au.duration+"%":0}
+}
+// play a way, from the start or from a line
+function play(w,line){
+ way=w;$("err").textContent="";seek=line?STARTS[w][who][line]-.05:0;
+ au.src=blobs[w+who]||w+"-"+who+".mp3";
+ au.play().catch(e=>{if(e.name!=="AbortError")$("err").textContent="The sound did not start. Tap once more."});
+}
+au.addEventListener("loadedmetadata",()=>{if(seek)au.currentTime=seek});
+for(const e of["play","pause","ended","timeupdate"])au.addEventListener(e,show);
+$("ways").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const on=way&&!au.paused&&!au.ended;
+ if(on&&b.dataset.w===way)au.pause();else play(b.dataset.w,on?lineNow():0)});
+$("who").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const on=way&&!au.paused&&!au.ended;who=b.dataset.k;
+ if(on)play(way,0);else{au.pause();au.removeAttribute("src");way=null;show()}});
+show();
+}
+</script></body></html>
