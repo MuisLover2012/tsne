@@ -174,7 +174,7 @@ const T = (() => {
     check(secs, story) {
       placeOpen("berth-row");
       // with "story": you are dressed and out in the hall, so Vos gets up and goes
-      if (story) ((QUEST.on = QUEST.dressed = true), bodyPlace(14, 1.7, 0));
+      if (story) ((QUEST.on = QUEST.dressed = true), bodyPlace(22.2, 1.7, 0));
       else bodyPlace(11, 7.5, -Math.PI / 2);
       sceneTick(1 / 60);
       const worst = {},
@@ -243,7 +243,7 @@ const T = (() => {
         if (frames % 15) continue;
         for (const p of PEOPLE) {
           if (p.hidden) continue;
-          const parts = p.movers.filter(m => !m.hidden && m.part !== "eyes");
+          const parts = p.movers.filter(m => !m.hidden && m.part !== "eyes" && m.part !== "iris");
           const near = solids.filter(s => s[0] < p.pos[0] + 1.3 && s[3] > p.pos[0] - 1.3 && s[2] < p.pos[2] + 1.3 && s[5] > p.pos[2] - 1.3);
           for (const m of parts) {
             const cx = m.mat[12], cy = m.mat[13], cz = m.mat[14],
@@ -258,7 +258,7 @@ const T = (() => {
             }
           }
           // own arms into own trunk and legs
-          const body = parts.filter(m => /chest|pelvis|head|thigh/.test(m.part));
+          const body = parts.filter(m => /chest|pelvis|head|thigh|skirt/.test(m.part));
           for (const m of parts.filter(m => /hand|forearm/.test(m.part)))
             for (const q of samples(m)) {
               const w = W(m, q);

@@ -159,3 +159,14 @@
 - **Engine, colour**: warm lamps now burn sodium orange by themselves (rooms wider than 4 m, so the berths, deepest; the hall amber); cold lamps are left alone. `pure: true` on a lamp keeps its own colour.
 - **Engine, wear**: `wear` 0..1 on steel and deck now brings rust under bolts and seams, dirt at the foot of walls, run-down water, knocked-off paint, pale paths and dirty corners on floors. 0.2 nearly
   clean, 0.6 normal, 1 bad. It is uneven by itself; raise it round pipes and door sills. For something that must stay clean (screens' frames, enamel) use 0 to 0.1.
+- **Places, round 4** (all writing gone, more worn; story spots have not moved):
+  - Kit: `glyphRow`, `wordMarks`, `numberMarks`, `penWord`, `signBox`, `lampFlicker` and the rug are out. In: `digits(put, n, u, v, d, h, c, dir)` (plain 0-9), `tubeLamp` (a bare tube in a tray, over the washroom and the
+    lift), `HURT` (a panel "gone", "loose", "dent" or "patch": `hullWall`'s `worn` 0..1 or `hurt: [[along, row, how]]`), `deckAndRoof`'s `gone` / `hang` (ceiling plates), `floorPatch`, `tapedCable`, `dampStain`, `wireLoop`, `tapeCross`.
+  - Failing: hall bays 1 and 3 dip, 5 stutters, 7 starts, the inner lamp of the washroom and Venn's (N5) stutter; yours dips seldom.
+  - Play: the bare bulb at (13.98, 2.06, 4.5) lights Hob's front at your door; the lamp by N0 looks over at Ketch. Locker clothes follow `WEARS.day`. Your cabin has a bucket under a drip at (15.6, 5.25), crates under the desk's left end.
+  - People: new junk by the walls (nothing further out than 0.8 m). Hob's tally board has small marks that look a little like writing.
+- **People, round 5.** Stances are data (`STANCES` in content/berth-row-life.js, words in `STANCE` in 12). Arms hang by their own weight.
+  Eyes: the irises are a mover of their own (12 splits them off `buildEyes` by the colours `C.iris`, `C.glint`; Play, keep those two).
+  Sill is new: `FOLK.sill` is set in content/berth-row-life.js; new things `pack`, `openpack` in 13; the drape lies closer.
+- People → Play: in 12a a long coat's skirt is now `buildSkirt(m, o, C, k, w, part)` (front, back, two side wedges; 12 leans them with the
+  legs). With `long`, `buildPelvis`, `buildThigh`, `buildShin` carry no coat skirt of their own any more.

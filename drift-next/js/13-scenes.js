@@ -17,6 +17,7 @@ const HOLDS = {
   stylus: { at: [0.0096, 0.1, 0.024], y: [0, 1, 0], z: [0, 0, 1], curl: 0.55, grip: "pinch" },
   tin: { at: [0, 0.06, 0.02], y: [0, 0, 1], z: [0, 1, 0], curl: 0.15, grip: "palm" },
   towel: { at: [0, 0.06, 0.046], y: [1, 0, 0], z: [0, 1, 0], curl: 0.55, grip: "hold" },
+  pack: { at: [0, 0.062, 0.018], y: [0, 0, 1], z: [0, 1, 0], curl: 0.3, grip: "palm" },
 };
 const ITEM_SHAPES = {
   cup: m => {
@@ -77,6 +78,24 @@ const ITEM_SHAPES = {
     for (const [a, b, x, z] of [[-0.09, -0.07, -0.08, 0.07], [0.08, -0.07, 0.09, 0.07], [-0.08, -0.07, 0.08, -0.06], [-0.08, 0.06, 0.08, 0.07]]) m.box(a, 0.006, b, x, 0.042, z, c); // prettier-ignore
   },
   // big pale dice with dark pips on every side, to be read from across a room
+  // a charge pack: a flat case of cells, one split open, its light out. Zero under its middle
+  pack: m => {
+    const c = [0.3, 0.33, 0.38];
+    m.box(-0.085, 0, -0.05, 0.085, 0.05, 0.05, c);
+    for (let i = 0; i < 4; i++) m.box(-0.07 + i * 0.038, 0.05, -0.036, -0.042 + i * 0.038, 0.062, 0.036, [0.2, 0.3, 0.32], { kind: "rubber" });
+    m.box(-0.089, 0.014, -0.054, -0.07, 0.036, 0.054, [0.5, 0.3, 0.16]);
+    m.box(0.012, 0.0625, -0.03, 0.018, 0.064, 0.02, [0.04, 0.03, 0.04]); // the crack
+    m.box(0.086, 0.012, -0.02, 0.098, 0.034, 0.02, PAL[4]);
+  },
+  // one with its lid off: the cells bare, a few wires
+  openpack: m => {
+    const c = [0.3, 0.33, 0.38];
+    m.box(-0.1, 0, -0.065, 0.1, 0.02, 0.065, c);
+    for (const [a, b, x, z] of [[-0.1, -0.065, -0.092, 0.065], [0.092, -0.065, 0.1, 0.065], [-0.092, -0.065, 0.092, -0.057], [-0.092, 0.057, 0.092, 0.065]]) m.box(a, 0.02, b, x, 0.055, z, c); // prettier-ignore
+    for (let i = 0; i < 4; i++) m.box(-0.078 + i * 0.043, 0.02, -0.045, -0.046 + i * 0.043, 0.062, 0.045, i === 2 ? [0.14, 0.12, 0.14] : [0.45, 0.42, 0.34]);
+    m.box(-0.07, 0.062, -0.01, 0.07, 0.068, -0.002, [0.62, 0.26, 0.16], { turn: [0, 0.25, 0] });
+    m.box(-0.06, 0.062, 0.018, 0.04, 0.068, 0.025, [0.2, 0.45, 0.45], { turn: [0, -0.2, 0] });
+  },
   die: m => {
     const h = 0.024,
       q = 0.0048,
@@ -102,21 +121,27 @@ const ITEM_SHAPES = {
   // thrown over a shoulder: zero on top of the shoulder, hanging down in front and behind
   drape: m => {
     const c = [0.74, 0.7, 0.57],
-      s = [0.75, 0.33, 0.22];
-    m.box(-0.055, 0, -0.14, 0.055, 0.022, 0.148, c, { kind: "cloth" });
-    m.box(-0.052, -0.27, 0.126, 0.052, 0.008, 0.148, c, { kind: "cloth" });
-    m.box(-0.052, -0.22, -0.14, 0.052, 0.008, -0.12, c, { kind: "cloth" });
+      s = [0.75, 0.33, 0.22],
+      lie = { kind: "cloth" };
+    // over the top of the shoulder, then down close to the chest and the back
+    m.box(-0.052, 0.004, -0.078, 0.052, 0.024, 0.078, c, lie);
+    for (const way of [1, -1]) {
+      m.box(-0.052, -0.012, way > 0 ? 0.07 : -0.098, 0.052, 0.012, way > 0 ? 0.098 : -0.07, c, lie);
+      m.box(-0.052, -0.05, way > 0 ? 0.09 : -0.11, 0.052, -0.006, way > 0 ? 0.11 : -0.09, c, lie);
+    }
+    m.box(-0.052, -0.27, 0.102, 0.052, -0.042, 0.121, c, lie);
+    m.box(-0.052, -0.22, -0.118, 0.052, -0.042, -0.099, c, lie);
     for (const [y, z] of [
-      [-0.23, 0.125],
-      [-0.19, -0.142],
+      [-0.23, 0.101],
+      [-0.19, -0.12],
     ])
-      m.box(-0.054, y, z, 0.054, y + 0.025, z + 0.025, s, { kind: "cloth" });
+      m.box(-0.054, y, z, 0.054, y + 0.025, z + 0.022, s, lie);
     for (let i = 0; i < 5; i++)
       for (const [y, z] of [
-        [-0.29, 0.13],
-        [-0.24, -0.136],
+        [-0.29, 0.106],
+        [-0.24, -0.114],
       ])
-        m.box(-0.048 + i * 0.022, y, z, -0.04 + i * 0.022, y + 0.022, z + 0.008, c, { kind: "cloth" }); // the fringe
+        m.box(-0.048 + i * 0.022, y, z, -0.04 + i * 0.022, y + 0.022, z + 0.008, c, lie); // the fringe
   },
 };
 // one thing: { name, kind, at: [x, y, z], yaw, hidden }

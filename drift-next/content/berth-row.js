@@ -6,22 +6,22 @@
 //   0   someone looks out; a poor, tidy room           Ketch counts his cells: hoarded tins, a chest (open)
 //   1   open, its owner out: bed made, a warm lamp     emptied by the row keeper: a bare bed, a rolled mattress (open)
 //   2   shut (Maret pounds here)                       BERTH 31, yours, its washroom behind
-//   3   shut (Dena coughs)                             the shared washroom, a lit sign (open)
+//   3   shut (Dena coughs)                             the shared washroom, a bare blue tube over it (open)
 //   4   Ilse mends boots at her bench (open)           Vos and Sill, dead charge packs (open)
 //   5   Venn's; Tarn shoves him here (open)            shut
 //   6   dark; someone steps out and back               dice at a round table under a low lamp (open)
 //   7   empty, unlocked                                the door that sticks half open, a room burnt out
 //   8   store, unlocked, a chest                       shut; the leaking pipe stands before it (x 43.6)
-// Lamps 5 and 7 fail, 6 is dead: one burnt circuit (the patched panel at x 37.9 on the north wall).
+// Worn everywhere, worst round bay 6 (WORN_OUT). Lamps 1 and 3 dip, 5 and 7 fail, 6 is dead: one burnt circuit (the patched panel at x 37.9 on the north wall).
 addPlace("berth-row", () => {
   const PI = Math.PI,
     BAY = 5.6,
+    WORN_OUT = [0.45, 0.3, 0.3, 0.35, 0.45, 0.65, 0.85, 0.7, 0.4], // how much of each bay's wall is spoilt
     H = 2.75,
     movers = [],
     rooms = {},
     portals = [],
     doors = {},
-    flicker = [],
     ticks = [],
     WARM = [1, 0.7, 0.4],
     LAMP = [1, 0.62, 0.32],
@@ -43,24 +43,49 @@ addPlace("berth-row", () => {
     doorX = k => BAY * k + 2,
     link = (a, b, box, door) => (rooms[a].sees.push(rooms[b]), rooms[b].sees.push(rooms[a]), portals.push({ rooms: [rooms[a], rooms[b]], box, door })); // prettier-ignore
 
+  // where ceiling plates of the hall are gone, or hang down by an edge
+  const ROOF = {
+    gone: [[7.5, 2.9], [16.2, 0.6], [24, 0.6], [30.9, 2.9], [34.3, 1.7], [37.2, 0.6], [38.6, 1.7], [42.2, 2.9], [45.4, 0.6]], // prettier-ignore
+    hang: [
+      [32, 0.6],
+      [36.1, 2.9],
+      [40.6, 0.6],
+    ],
+  };
+  // ribs whose slit of light is dead, besides those of the dark bays
+  const DARK_RIBS = ["S2", "N4", "N5", "S7", "S8"];
+  // panels spoilt where everybody sees them, low on the wall under what hangs there: [x, row, how]
+  const HALL_HURT = {
+    N: [[4.6, 0, "patch"], [8.9, 0, "loose"], [10.1, 0, "patch"], [14.4, 0, "dent"], [20.3, 0, "gone"], [21.6, 0, "patch"], [26.2, 0, "dent"]], // prettier-ignore
+    S: [
+      [3.6, 0, "dent"],
+      [9.1, 0, "gone"],
+      [14.4, 0, "patch"],
+      [20.9, 0, "patch"],
+      [26.6, 0, "loose"],
+      [48.6, 0, "patch"],
+    ],
+  };
   // ---- the hall, a room for each bay ----
   for (let k = 0; k < 9; k++) {
     const x0 = BAY * k,
       x1 = x0 + BAY,
       r = room("hall" + k, [x0, -0.2, x1, 3.6]),
       dark = k === 6;
-    deckAndRoof(r, x0, 0, x1, 3.4, H, { plate: 1.12 });
-    const n = hullWall(r, "N", 0, x0, x1, H, [hole(doorX(k))], { mix: 0.34, plate: 1.25, plain: HANGS.N }),
-      s = hullWall(r, "S", 3.4, x0, x1, H, [hole(doorX(k))], { mix: 0.34, plate: 1.25, plain: HANGS.S });
+    deckAndRoof(r, x0, 0, x1, 3.4, H, { plate: 1.12, worn: 0.6 + 0.4 * WORN_OUT[k], ...ROOF });
+    const worn = WORN_OUT[k],
+      n = hullWall(r, "N", 0, x0, x1, H, [hole(doorX(k))], { mix: 0.34, plate: 1.25, plain: HANGS.N, worn, hurt: HALL_HURT.N }),
+      s = hullWall(r, "S", 3.4, x0, x1, H, [hole(doorX(k))], { mix: 0.34, plate: 1.25, plain: HANGS.S, worn, hurt: HALL_HURT.S });
     Object.assign(r, { n, s });
     if (k) {
-      wallRib(n, x0, H, { dark: dark || k === 7 });
-      wallRib(s, x0, H, { dark: dark || k === 5 });
+      const [darkN, darkS] = [dark || k === 7 || DARK_RIBS.includes("N" + k), dark || k === 5 || DARK_RIBS.includes("S" + k)];
+      wallRib(n, x0, H, { dark: darkN });
+      wallRib(s, x0, H, { dark: darkS });
       roofBeam(r, x0, 0.2, 3.2, H);
       // the light of the two slits, soft and without a shadow
-      if (!dark && k !== 7)
+      if (!darkN)
         r.lamp(x0, 1.4, 0.45, { bare: true, shadow: false, power: 0.5, reach: 2.4, dir: [0, -0.2, 1], c: LAMP, fill: 0.5 });
-      if (!dark && k !== 5)
+      if (!darkS)
         r.lamp(x0, 1.4, 2.95, { bare: true, shadow: false, power: 0.5, reach: 2.4, dir: [0, -0.2, -1], c: LAMP, fill: 0.5 });
       link("hall" + (k - 1), "hall" + k, [x0 - 0.05, 0, 0, x0 + 0.05, H, 3.4]);
     }
@@ -87,20 +112,19 @@ addPlace("berth-row", () => {
     if (k % 2) roofGrille(r, x0 + 4.6, 1.7, H - 0.04, 0.8, 0.5);
     else roofGrille(r, x0 + 1.2, 1.7, H - 0.04, 0.8, 0.5);
     if (k % 3 !== 1) floorGrate(r, doorX(k) - 0.62, 0.32, doorX(k) + 0.62, 0.98);
-    if (k % 3 !== 2) floorGrate(r, doorX(k) - 0.62, 2.42, doorX(k) + 0.62, 3.08);
+    if (k % 3 !== 2 || k === 2) floorGrate(r, doorX(k) - 0.62, 2.42, doorX(k) + 0.62, 3.08);
     const light = [
       { c: COLD, power: 3, reach: 6 },
-      { c: WARM, power: 5.8 },
+      { c: WARM, power: 5.8, fail: "dip", failing: 0.35 },
       { c: LAMP, power: 6.4 },
-      { c: WARM, power: 5.8 },
+      { c: WARM, power: 5.8, fail: "dip", failing: 0.25 },
       { c: LAMP, power: 6 },
-      { c: SICK, power: 4, flicker: 0.3 },
+      { c: SICK, power: 4, fail: "stutter", failing: 0.6 },
       { dead: true },
-      { c: SICK, power: 3.6, flicker: 0.5 },
+      { c: SICK, power: 3.6, fail: "start", failing: 0.6 },
       { c: LAMP, power: 5.4 },
     ][k];
-    const l = ceilingLamp(r, x0 + 2.8, 1.7, H, { reach: 7.6, fill: 0.24, ...light });
-    if (light.flicker) flicker.push(l);
+    ceilingLamp(r, x0 + 2.8, 1.7, H, { reach: 7.6, fill: 0.24, ...light });
   }
   // both ends of the pipes: collars in the west bulkhead and in the lobby's wall
   for (const [name, x] of [
@@ -118,7 +142,8 @@ addPlace("berth-row", () => {
     NUMBER = { N: k => 20 + k, S: k => 29 + k },
     HAS_ROOM = ["N0", "N1", "N4", "N5", "N6", "N7", "N8", "S0", "S1", "S2", "S3", "S4", "S6", "S7"],
     UNLIT = ["N6", "S7", "N7", "S1", "S5", "N8"],
-    REAL = ["S2", "S0", "N4", "N2", "S8", "N5"]; // door lamps that throw real light; the others only glow
+    REAL = ["S2", "S0", "N4", "N2", "S8", "N5", "N0"], // door lamps that throw real light; the others only glow
+    FACES = { N0: { power: 3.2, reach: 5, fill: 0.2, dir: [-0.27, -0.16, 0.95] } }; // (this one looks over the hall, on Ketch in the doorway opposite)
   for (const side of ["N", "S"])
     for (let k = 0; k < 9; k++) {
       const id = side + k,
@@ -151,10 +176,10 @@ addPlace("berth-row", () => {
         const t = { solid: false, turn: [0, 0, -0.32], pivot: [u - 0.11, 1.6, 0.05] };
         hall.box(u - 0.13, 1.45, 0.045, u + 0.13, 1.62, 0.057, [0.56, 0.56, 0.6], { ...t, wear: 0.9 });
         hall.box(u - 0.115, 1.465, 0.057, u + 0.115, 1.605, 0.061, [0.16, 0.17, 0.22], t);
-        glyphRow((a, b, c, e, f, g, h, p) => hall.box(a, b, c, e, f, g, h, { ...p, ...t }), numberMarks(23), u, 1.485, 0.061, 0.1, [0.98, 0.76, 0.46], 1, { mid: true }); // prettier-ignore
+        digits((a, b, c, e, f, g, h, p) => hall.box(a, b, c, e, f, g, h, { ...p, ...t }), 23, u, 1.485, 0.061, 0.1, [0.98, 0.76, 0.46]); // prettier-ignore
       } else numberPlate(put, u, 1.54, NUMBER[side](k));
       const dead = UNLIT.includes(id);
-      wallLamp(put, u, 1.9, { dead, lamp: !dead && REAL.includes(id), c: LAMP, power: 1.5, reach: 3.4 });
+      wallLamp(put, u, 1.9, { dead, lamp: !dead && REAL.includes(id), c: LAMP, power: 1.5, reach: 3.4, ...FACES[id] });
       put(u - 0.014, 2.03, 0, u + 0.014, 2.55, 0.105, 15, SOFT); // its wire in a tube, up to the run
       // the lock: a small box, red when it is shut to you
       put(u - 0.05, 1.12, 0, u + 0.05, 1.3, 0.07, 15, SOFT);
@@ -177,17 +202,24 @@ addPlace("berth-row", () => {
       back = S ? 8.4 : -5,
       h = o.h || 2.5,
       w = o.window,
-      wall = { plate: 1.4, mix: o.mix ?? 0.2, c: WALLS[o.paint || "grey"] },
+      wall = { plate: 1.4, mix: o.mix ?? 0.2, c: WALLS[o.paint || "grey"], worn: o.worn ?? 0.3 },
+      hurt = o.hurt || {}, // (panels spoilt on purpose, by wall: [along the wall, row, how])
+      hung = (o.hung || []).map(u => [x0 + u - 0.35, x0 + u + 0.35]), // (things on the front or back wall)
+      sx = doorX(k) + 0.9,
       flat = (o.flat || []).map(([p, q]) => (S ? [front + p, front + q] : [front - q, front - p])); // (where things hang, metres in from the door)
-    deckAndRoof(r, x0, Math.min(front, back), x1, Math.max(front, back), h, { plate: 1.05, c: o.floor });
+    deckAndRoof(r, x0, Math.min(front, back), x1, Math.max(front, back), h, { plate: 1.05, c: o.floor, worn: 0.8, gone: o.gone });
     const face = {
-      front: hullWall(r, S ? "N" : "S", front, x0, x1, h, [hole(doorX(k))], wall),
-      back: hullWall(r, S ? "S" : "N", back, x0, x1, h, [...(w ? [[x0 + w - 0.4, x0 + w + 0.4, 1.72, 1.3]] : []), ...(o.holes || [])], wall), // prettier-ignore
-      west: hullWall(r, "W", x0, Math.min(front, back), Math.max(front, back), h, [], { ...wall, plain: flat }),
-      east: hullWall(r, "E", x1, Math.min(front, back), Math.max(front, back), h, [], { ...wall, plain: flat }),
+      front: hullWall(r, S ? "N" : "S", front, x0, x1, h, [hole(doorX(k))], {
+        ...wall,
+        plain: [[sx - 0.15, sx + 0.15], ...hung],
+        hurt: hurt.front,
+      }),
+      back: hullWall(r, S ? "S" : "N", back, x0, x1, h, [...(w ? [[x0 + w - 0.4, x0 + w + 0.4, 1.72, 1.3]] : []), ...(o.holes || [])], { ...wall, plain: hung, hurt: hurt.back }), // prettier-ignore
+      west: hullWall(r, "W", x0, Math.min(front, back), Math.max(front, back), h, [], { ...wall, plain: flat, hurt: hurt.west }),
+      east: hullWall(r, "E", x1, Math.min(front, back), Math.max(front, back), h, [], { ...wall, plain: flat, hurt: hurt.east }),
     };
     if (w) {
-      windowSlot(face.back, x0 + w, 1.3, 1.72, 0.8);
+      windowSlot(face.back, x0 + w, 1.3, 1.72, 0.8, o.cracked);
       link(id, S ? "shaftS" : "shaftN", [x0 + w - 0.4, 1.3, back - 0.2, x0 + w + 0.4, 1.72, back + 0.2]);
     }
     // what every berth has: posts in the corners, a switch by the door with its tube up the wall and over the ceiling, a sprinkler pipe
@@ -200,8 +232,7 @@ addPlace("berth-row", () => {
         r.box(x, 0.2, z, x + d * 0.13, h, z + e * 0.13, 15, { wear: 0.9 });
         r.box(x, -0.005, z, x + d * 0.17, 0.24, z + e * 0.17, 15, { wear: 1 });
       }
-    const sx = doorX(k) + 0.9,
-      zi = S ? 1 : -1;
+    const zi = S ? 1 : -1;
     face.front(sx - 0.05, 1.22, 0, sx + 0.05, 1.38, 0.07, [0.42, 0.42, 0.47], SOFT);
     face.front(sx - 0.015, 1.27, 0.07, sx + 0.015, 1.33, 0.085, 15, SOFT);
     face.front(sx - 0.012, 1.38, 0, sx + 0.012, h - 0.03, 0.105, 15, SOFT);
@@ -228,9 +259,8 @@ addPlace("berth-row", () => {
       B = S ? "S" : "N",
       F = S ? "N" : "S";
     if (o.lamp) {
-      const [lx, lz] = at(o.lamp.u ?? 2.1, o.lamp.v ?? 2.2),
-        l = ceilingLamp(r, lx, lz, h, { w: 0.6, d: 0.3, reach: 6, power: 3.4, fill: 0.24, c: LAMP, ...o.lamp });
-      if (o.lamp.flicker) flicker.push(l);
+      const [lx, lz] = at(o.lamp.u ?? 2.1, o.lamp.v ?? 2.2);
+      ceilingLamp(r, lx, lz, h, { w: 0.6, d: 0.3, reach: 6, power: 3.4, fill: 0.24, c: LAMP, ...o.lamp });
     }
     return {
       r,
@@ -259,11 +289,16 @@ addPlace("berth-row", () => {
         flat: [[0.6, 4]],
         window: 2.7,
         holes: [hole(12.9)],
-        lamp: { u: 2.1, v: 2.1, power: 4.6, c: WARM },
+        lamp: { u: 2.1, v: 2.1, power: 4.6, c: WARM, fail: "dip", failing: 0.1 },
+        worn: 0,
+        cracked: true,
+        gone: [[12.5, 6.6]],
+        hurt: { east: [[4.5, 0, "gone"], [7, 0, "patch"]], west: [[5.9, 0, "dent"]], front: [[15.6, 0, "patch"], [15.5, 1, "dent"]], back: [[15.7, 0, "patch"]] }, // prettier-ignore
       }),
       r = b.r;
-    modelAt(r, "bed", 15.6, 0, 8.34, "S", { cloth: "teal", flip: true });
-    b.toBack("desk", 2.5);
+    modelAt(r, "bed", 15.6, 0, 8.34, "S", { cloth: "teal", flip: true, thin: true, mended: true });
+    b.toBack("desk", 2.5, 0, { propped: true });
+    for (const y of [0, 0.344]) modelAt(r, "packCrate", 14.98, y, 8.08, "E"); // two crates where the desk's legs were
     b.free("chair", 2.55, 3.55, 0, "N", {});
     modelAt(r, "deskLamp", 14.05, 0.74, 8.3, "S");
     r.lamp(14.05, 1.08, 8.1, { power: 1.6, reach: 2.6, cone: 130, c: [1, 0.74, 0.42], face: r.list[r.list.length - 1] });
@@ -288,7 +323,13 @@ addPlace("berth-row", () => {
     b.toWest("shelf", 3.05, 1.5, { seed: 4 });
     paperSheet(b.face.west, 6.05, 1.55, 0.3, 0.4, 5, { c: [0.6, 0.46, 0.34] });
     modelAt(r, "chest", 11.95, 0, 6.8, "W", { scale: 0.55 });
-    modelAt(r, "rug", 14.3, 0, 6.2, "N", { w: 1.5, d: 1, cloth: "wine" });
+    // the floor: a drip from the pipe under the ceiling and what catches it, a hole under a welded plate, the lamp's cable taped down
+    modelAt(r, "bucket", 15.6, 0, 5.25, "N", { c: [0.36, 0.33, 0.32] });
+    puddle(r, 15.5, 5.45, 0.8, 0.7);
+    dampStain(r, 15.45, 5.3, 0.9, 1.1, 2.4595);
+    ticks.push(drip([15.6, 2.355, 5.4], 0.22, r, 3.4));
+    floorPatch(r, 13.55, 5.55, 14.35, 6.15);
+    tapedCable(r, 14.55, 3.92, 14.72, 7.85);
     b.toEast("shelf", 3.4, 1.42, { seed: 9, w: 1 });
     // the reading lamp over the pillow: dead bulb glass, cold; a chart of the hull; the rent slip by the door
     wallLamp(b.face.east, 8.15, 1.25, { size: 0.7, lamp: false, c: LAMP, glow: 0.05 });
@@ -300,10 +341,23 @@ addPlace("berth-row", () => {
       b.face.east(5.45 - a, 1.46 + i * 0.05, 0.049, 5.45 + a, 1.468 + i * 0.05, 0.051, [0.78, 0.66, 0.42], SOFT);
     }
     b.face.east(5.445, 1.44, 0.049, 5.455, 1.9, 0.052, [0.78, 0.66, 0.42], SOFT);
-    glyphRow(b.face.east, wordMarks(12, 7), 5.2, 1.33, 0.049, 0.05, [0.78, 0.66, 0.42]);
     r.box(16.05, 1.98, 5.12, 16.04, 2.03, 5.2, RIM, SOFT);
     paperSheet(b.face.front, 14.95, 1.5, 0.22, 0.3, 77, { c: [0.78, 0.74, 0.62], head: [0.62, 0.16, 0.14] });
     b.toFront("bin", 3.85, 0);
+    // a bare bulb by the door, for whoever stands before it
+    r.box(13.95, 2.42, 4.55, 14.03, 2.46, 4.63, 15, SOFT);
+    r.box(13.984, 2.17, 4.584, 13.996, 2.42, 4.596, BLACK, SOFT);
+    r.box(13.965, 2.11, 4.565, 14.015, 2.17, 4.615, 15, SOFT);
+    const bulb = r.box(13.97, 2.05, 4.57, 14.01, 2.11, 4.61, [1, 0.8, 0.52], { glow: 0.3, solid: false });
+    r.lamp(13.98, 2.06, 4.5, {
+      power: 1.7,
+      reach: 3.6,
+      cone: 100,
+      dir: [-0.33, -0.28, -0.9],
+      c: [1, 0.7, 0.42],
+      face: bulb,
+      fill: 0.2,
+    });
     // a water pipe from the ceiling of the west wall into the washroom, with its tap wheel
     pipeRun(r, [[12.02, 2.46, 7.3], [12.02, 0.5, 7.3], [12.02, 0.5, 8.38]], 0.032, [0.17, 0.36, 0.4]); // prettier-ignore
     for (const y of [0.9, 1.9]) r.box(11.94, y, 7.25, 12.07, y + 0.04, 7.35, 15, SOFT);
@@ -374,7 +428,7 @@ addPlace("berth-row", () => {
   }
   // ---- S1: emptied by the row keeper ----
   {
-    const b = berth("S1", { paint: "blue", window: 3, flat: [[0.8, 3]], lamp: { power: 2.4, c: COLD } });
+    const b = berth("S1", { paint: "blue", window: 3, worn: 0.5, flat: [[0.8, 3]], lamp: { power: 2.4, c: COLD } });
     b.free("bed", 3.62, 4.54, 0, "S", { noMattress: true, flip: true });
     b.free("bedroll", 2.2, 4.3, 0, "S", { scale: 1.1 });
     b.toWest("shelf", 2.4, 1.5, { things: "empty" });
@@ -395,7 +449,7 @@ addPlace("berth-row", () => {
       T = [0.3, 0.4, 0.44];
     tiledRoom(r, x0, 3.8, x1, 8.4, 2.5, { N: [hole(18.8)] }, T);
     ceilingLamp(r, 18.9, 5.2, 2.5, { fill: 0.26, power: 4.4, reach: 6, c: PALE });
-    flicker.push(ceilingLamp(r, 19.6, 7.1, 2.5, { power: 2.2, reach: 5, c: PALE, flicker: 0.25 }));
+    ceilingLamp(r, 19.6, 7.1, 2.5, { power: 2.2, reach: 5, c: PALE, fail: "stutter", failing: 0.4 });
     // three stalls at the back: thin walls on feet, doors ajar, one taped off
     for (let i = 0; i < 3; i++) {
       const x = x0 + 0.62 + i * 1.12;
@@ -410,7 +464,7 @@ addPlace("berth-row", () => {
     r.box(x0, 0.16, 6.955, x0 + 0.1, 1.95, 6.985, [0.24, 0.32, 0.4], SOFT);
     r.box(x0, 1.95, 6.94, x0 + 3.48, 2.0, 7.015, 13, SOFT);
     r.box(x0 + 3.41, 0, 6.946, x0 + 3.47, 1.95, 7.01, 13);
-    r.box(18.7, 1.2, 6.94, 19.72, 1.28, 6.956, [0.86, 0.6, 0.22], { kind: "hazard", solid: false });
+    r.box(18.7, 1.2, 6.94, 19.72, 1.25, 6.956, [0.42, 0.4, 0.34], LCLOTH);
     // basins on the east wall under one long mirror, a trough of a pipe over them
     for (const z of [4.6, 5.35, 6.1]) modelAt(r, "basin", 21.69, 0, z, "E");
     r.box(21.69, 1.28, 4.25, 21.665, 1.78, 6.45, 15, SOFT);
@@ -459,7 +513,7 @@ addPlace("berth-row", () => {
   }
   // ---- S6: dice under a low lamp ----
   {
-    const b = berth("S6", { paint: "green", lamp: null }),
+    const b = berth("S6", { paint: "green", hung: [0.85], flat: [[1.8, 3]], gone: [[37.9, 4.4]], lamp: null }),
       [x, z] = b.at(2.1, 2.5),
       r = b.r;
     modelAt(r, "roundTable", x, 0, z, "N");
@@ -488,7 +542,16 @@ addPlace("berth-row", () => {
   }
   // ---- S7: burnt out, its door jammed ----
   {
-    const b = berth("S7", { paint: "grey", mix: 0.5 }),
+    const b = berth("S7", {
+        paint: "grey",
+        mix: 0.3,
+        worn: 0.9,
+        hung: [1.7, 3.3, 3.9],
+        gone: [
+          [41.2, 6.9],
+          [43, 7.2],
+        ],
+      }),
       r = b.r;
     ceilingLamp(r, b.x0 + 2.1, 6, b.h, { w: 0.6, d: 0.3, dead: true });
     b.free("bed", 3.62, 4.54, 0, "S", { noMattress: true, flip: true });
@@ -501,17 +564,16 @@ addPlace("berth-row", () => {
   }
   // ---- N0: poor and tidy ----
   {
-    const b = berth("N0", { paint: "blue", window: 1.4, flat: [[0.8, 1.8]], lamp: { power: 3, c: WARM } });
+    const b = berth("N0", { paint: "blue", window: 1.4, hung: [1.4], flat: [[0.8, 1.8]], lamp: { power: 3, c: WARM } });
     b.free("bed", 3.62, 4.54, 0, "N", { cloth: "grey", made: true });
     b.toBack("shelf", 1.4, 1.08, { seed: 31, w: 0.8 });
     b.toWest("chest", 3.2, 0, { scale: 0.6 });
     b.toWest("hooks", 1.2, 1.72, { cloth: "wine" });
     b.free("stool", 2.4, 3.9);
-    b.free("rug", 2.3, 2.6, 0, "N", { w: 1.2, d: 0.8, cloth: "moss" });
   }
   // ---- N1: lived in, nobody home ----
   {
-    const b = berth("N1", { paint: "ochre", window: 2.2, flat: [[1.8, 4]], lamp: { power: 4.4, c: WARM } });
+    const b = berth("N1", { paint: "ochre", window: 2.2, hung: [0.3], flat: [[1.8, 4]], lamp: { power: 4.4, c: WARM } });
     b.free("bed", 3.62, 4.54, 0, "N", { cloth: "moss", made: true });
     b.toBack("desk", 2.0);
     b.free("chair", 2.0, 3.45, 0, "S");
@@ -528,13 +590,19 @@ addPlace("berth-row", () => {
     b.toWest("shelf", 2.5, 1.5, { seed: 25, w: 1.1 });
     b.toWest("shelf", 2.5, 1.12, { seed: 29, w: 1.1 });
     b.toEast("shelf", 3.4, 1.45, { seed: 6 });
-    b.free("rug", 2.2, 2.3, 0, "N", { w: 1.6, d: 1.1, cloth: "teal" });
     b.toEast("jugs", 1.4, 0, { scale: 0.8 });
     paperSheet(b.face.east, -2.6, 1.6, 0.4, 0.5, 9, { c: [0.35, 0.45, 0.45] });
   }
   // ---- N4: Ilse, who mends boots ----
   {
-    const b = berth("N4", { paint: "ochre", window: 0.8, flat: [[1.6, 4]], lamp: { power: 5, fill: 0.5, c: WARM } }),
+    const b = berth("N4", {
+        paint: "ochre",
+        window: 0.8,
+        hung: [3.2],
+        gone: [[25.8, -4.4]],
+        flat: [[1.6, 4]],
+        lamp: { power: 5, fill: 0.5, c: WARM },
+      }),
       r = b.r;
     b.free("bed", 3.62, 4.54, 0, "N", { cloth: "rust", made: true });
     b.toBack("bench", 2.0, 0, { w: 1.7 });
@@ -561,7 +629,14 @@ addPlace("berth-row", () => {
   }
   // ---- N5: Venn, who owes everybody ----
   {
-    const b = berth("N5", { paint: "blue", window: 1.6, flat: [[2, 3.2]], lamp: { power: 3.4, c: SICK } }),
+    const b = berth("N5", {
+        paint: "blue",
+        window: 1.6,
+        flat: [[2, 3.2]],
+        worn: 0.55,
+        gone: [[31.3, -3.4]],
+        lamp: { power: 3.4, c: SICK, fail: "stutter", failing: 0.4 },
+      }),
       r = b.r;
     b.free("bed", 3.62, 4.54, 0, "N", { cloth: "night" });
     b.toWest("locker", 1.2, 0, { n: 25 });
@@ -589,11 +664,18 @@ addPlace("berth-row", () => {
   }
   // ---- N7: empty. N8: a store with a chest ----
   {
-    const b = berth("N7", { paint: "grey", window: 2, flat: [[1.2, 2.4]], lamp: { power: 1.6, c: COLD, flicker: 0.3 } });
+    const b = berth("N7", {
+      paint: "grey",
+      window: 2,
+      worn: 0.6,
+      gone: [[40.6, -1.4]],
+      flat: [[1.2, 2.4]],
+      lamp: { power: 1.6, c: COLD },
+    });
     b.free("bed", 3.62, 4.54, 0, "N", { bare: true });
     b.free("tarp", 1.1, 3.8, 0, "N", { scale: 0.8 });
     b.toWest("shelf", 1.8, 1.5, { things: "empty" });
-    const c = berth("N8", { paint: "green", lamp: { power: 2.8, c: WARM } });
+    const c = berth("N8", { paint: "green", worn: 0, lamp: { power: 2.8, c: WARM } });
     c.toBack("chest", 2.2, 0, { scale: 0.62 });
     c.toWest("cargoBox", 3.6, 0, { scale: 0.8 });
     c.toWest("cargoBox", 2.35, 0, { scale: 0.7 });
@@ -636,7 +718,7 @@ addPlace("berth-row", () => {
   onS("fanStopped", 32.6, 1.25);
   onN("fanStopped", 49, 1.25);
   onS("jugs", 9.95, 0, { scale: 0.7 });
-  // what the walls carry: pipes with wheels, switch boxes, fire hoses, and each bay's mark in worn paint
+  // what the walls carry: pipes with wheels, switch boxes, fire hoses
   for (const x of [5.05, 16.35, 44.4]) valvePipe(hall(x).n, x, 2.55);
   for (const x of [16.2, 33.3]) valvePipe(hall(x).s, x, 2.66, { r: 0.035, c: [0.33, 0.22, 0.18] });
   for (const x of [6.35, 28.75]) hoseCase(hall(x).n, x, 0.95);
@@ -644,10 +726,8 @@ addPlace("berth-row", () => {
   for (const x of [25.8, 48.35]) fuseBox(hall(x).n, x, 1.25, 2.6);
   for (const x of [5.05, 21.6]) fuseBox(hall(x).s, x, 1.25, 2.55);
   fuseBox(rooms.hall5.n, 32.5, 1.25, 2.6, { open: true }); // where the circuit of bays 5 to 7 burnt
-  for (const [x, side, i] of [[4.0, "n", 0], [15.25, "s", 2], [26.3, "s", 4], [43, "n", 7]]) glyphRow(hall(x)[side], [10 + i, i], x, 1.36, 0.0455, 0.55, [0.5, 0.44, 0.4], side === "n" ? 1 : -1, { mid: true, deep: 0.0015 }); // prettier-ignore
-  // Maret's door, k2: a coat hook and a bin; your door, k2: a worn mat
+  // Maret's door, k2: a bin
   onN("bin", 15.1);
-  hall(13.2).box(12.75, 0, 2.5, 13.65, 0.012, 3.0, [0.3, 0.19, 0.14], LCLOTH);
   // the notice board of k3, on the north wall
   {
     const r = rooms.hall3,
@@ -670,27 +750,61 @@ addPlace("berth-row", () => {
     const f = n(u - 0.45, v + 0.54, 0.08, u + 0.45, v + 0.555, 0.13, [1, 0.8, 0.55], { glow: 0.12, solid: false });
     r.lamp(u, v + 0.52, 0.2, { power: 1.3, reach: 2.6, dir: [0, -0.96, -0.28], c: WARM, face: f });
   }
-  // the washroom's sign and its own lamp, the duct that takes its damp air away, and the drip under it
+  // the washroom: a bare tube over its door, wet plates before it, the duct that takes its damp air away, and the drip under it
   {
     const r = rooms.hall3;
-    signBox(r.s, 18.8, 2.42, 1.7, 0.42, 11, { c: [0.35, 0.9, 1], glow: 0.09 });
-    r.lamp(18.8, 2.3, 3.0, { power: 1.6, reach: 3.2, c: [0.45, 0.85, 1], dir: [0, -0.9, -0.4], bare: true });
-    glyphRow(r.s, [10, 13, 17], 19.78, 1.5, 0.045, 0.16, [0.4, 0.75, 0.8], -1, { mid: true });
-    const duct = (h, x0, x1) => {
-      h.box(x0, 2.42, 2.35, x1, 2.7, 2.85, [0.33, 0.34, 0.4], { wear: 0.9, solid: false });
-      for (let x = Math.ceil(x0 / 1.4) * 1.4; x < x1; x += 1.4)
-        h.box(x - 0.03, 2.395, 2.325, x + 0.03, H, 2.875, 15, { solid: false });
-    };
+    tubeLamp(r.s, 18.8, 2.4, 1.2, { c: [0.62, 0.86, 1], power: 2.2, reach: 3.6 });
+    const tin = [0.33, 0.34, 0.4],
+      duct = (h, x0, x1) => {
+        h.box(x0, 2.42, 2.35, x1, 2.7, 2.85, tin, { wear: 1, solid: false });
+        for (let x = Math.ceil(x0 / 1.4) * 1.4; x < x1; x += 1.4)
+          h.box(x - 0.03, 2.395, 2.325, x + 0.03, H, 2.875, 15, { solid: false });
+      };
     duct(r, 20.3, 22.4);
-    duct(rooms.hall4, 22.4, 26.6);
+    duct(rooms.hall4, 22.4, 23.6);
+    duct(rooms.hall4, 25.4, 26.6);
+    // where its hangers gave: two lengths sag to the middle, taped where they part, a strap still round the low place
+    {
+      const h = rooms.hall4,
+        a = 0.17;
+      for (const [x, s] of [[23.58, -1], [25.42, 1]]) h.box(Math.min(x, x - s * 0.95), 2.425, 2.36 + s * 0.002, Math.max(x, x - s * 0.95), 2.69, 2.84 - s * 0.002, tin, { wear: 1, solid: false, turn: [0, 0, s * a], pivot: [x, 2.69, 2.6] }); // prettier-ignore
+      h.box(24.38, 2.24, 2.345, 24.63, 2.56, 2.855, [0.42, 0.4, 0.34], LCLOTH);
+      for (const z of [2.33, 2.86]) h.box(24.49, 2.3, z, 24.52, H, z + 0.01, 15, SOFT);
+      cable(h, [24.75, 2.72, 2.6], [24.75, 2.05, 2.6], 0, BLACK, 0.01);
+      h.box(24.7, 2.7, 2.55, 24.8, H, 2.65, 15, SOFT);
+    }
     r.box(20.3, 2.44, 2.85, 20.8, 2.69, 3.4, [0.33, 0.34, 0.4], { wear: 0.9, solid: false });
     rooms.hall4.box(26.1, 2.44, 2.85, 26.6, 2.69, 3.4, [0.33, 0.34, 0.4], { wear: 0.9, solid: false });
+    // the drip under it, its tray, the wet
     puddle(r, 20.5, 2.75, 0.8, 0.5);
+    puddle(r, 17.55, 2.65, 1, 0.7);
+    puddle(r, 19.65, 3.05, 0.7, 0.45);
   }
   onN("bucket", 26.4);
-  modelAt(hall(26.8), "broom", 26.88, 0, 0.05, "N", { scale: 0.7 });
-  onN("packCrate", 27.3);
+  modelAt(hall(26.8), "broom", 26.9, 0, 0.05, "N", { scale: 0.72 });
+  onN("packCrate", 27.36);
   onS("bin", 27.5);
+  // what nobody carries away, pushed against the walls, more of it towards the dead bay
+  onN("packCrate", 9.25);
+  onS("scrap", 10.6, 0, { scale: 0.5 });
+  onS("packCrate", 15.35);
+  onN("trashPile", 17.1);
+  onN("scrap", 21.6, 0, { scale: 0.5 });
+  onS("scrap", 28.9, 0, { scale: 0.6 });
+  onN("crateDump", 31.75, 0, { scale: 0.55 });
+  onS("trashPile", 32.7);
+  onS("scrapHeap", 34.4, 0, { scale: 0.5 });
+  onN("scrapHeap", 39.95, 0, { scale: 0.6 });
+  onS("trashPile", 40);
+  onN("tarp", 42.55, 0, { scale: 0.6 });
+  onS("crateDump", 45.7, 0, { scale: 0.65 });
+  // damp: stains under the ceiling, a tray under the worst of it
+  for (const [x, z, w, d] of [[9.2, 0.7, 1.2, 0.9], [20.4, 2.6, 1.4, 1], [28.9, 2.8, 1, 0.8], [36.2, 1.2, 1.6, 1.2], [40.4, 2.6, 1.3, 1], [43.6, 2.7, 1.6, 1.1]]) dampStain(hall(x), x, z, w, d, H - 0.0405); // prettier-ignore
+  hall(31.2).box(30.95, 0, 2.62, 31.4, 0.012, 3.02, TINNY, { solid: false, wear: 1 });
+  for (const [a, b, c, d] of [[30.95, 2.62, 31.4, 2.64], [30.95, 3.0, 31.4, 3.02], [30.95, 2.64, 30.97, 3.0], [31.38, 2.64, 31.4, 3.0]]) hall(31.2).box(a, 0.012, b, c, 0.05, d, TINNY, { solid: false, wear: 1 }); // prettier-ignore
+  hall(31.2).box(30.97, 0.012, 2.64, 31.38, 0.026, 3.0, [0.05, 0.08, 0.12], { wet: 1, rim: 0, solid: false });
+  puddle(hall(31.2), 31.3, 2.75, 1.1, 0.8);
+  ticks.push(drip([31.17, 2.68, 2.82], 0.026, hall(31.2), 1.9));
   // the dead stretch: a hanging cable by lamp 5, a bedroll with someone's few things, the panel being patched
   cable(rooms.hall5, [33.1, 2.55, 3.35], [33.2, 1.1, 3.33], 0, BLACK, 0.014);
   // the sleeper's own hand lamp hangs over them on its last cell: nobody lies in a dead bay without one
@@ -787,9 +901,27 @@ addPlace("berth-row", () => {
   {
     const L = 3.15,
       r = room("lobby", [50.4, -1.2, 56.2, 4.6], [0.055, 0.055, 0.075]),
-      o = { c: [0.56, 0.42, 0.27], plate: 1.4, mix: 0.12, top: 2.45 };
+      o = {
+        c: [0.56, 0.42, 0.27],
+        plate: 1.4,
+        mix: 0.12,
+        top: 2.45,
+        worn: 0.3,
+        plain: [
+          [51.8, 54.2],
+          [50.6, 51.9],
+          [3, 3.7],
+        ],
+      };
     link("hall8", "lobby", [50.35, 0, 0, 50.45, H, 3.4]);
-    deckAndRoof(r, 50.4, -1.2, 56, 4.6, L, { plate: 1.15 });
+    deckAndRoof(r, 50.4, -1.2, 56, 4.6, L, {
+      plate: 1.15,
+      worn: 0.8,
+      gone: [
+        [52, 4],
+        [55, 1],
+      ],
+    });
     const w = hullWall(r, "W", 50.4, -1.2, 4.6, L, [[-0.02, 3.42, H + 0.01]], o),
       n = hullWall(r, "N", -1.2, 50.4, 56, L, [], o),
       s = hullWall(r, "S", 4.6, 50.4, 56, L, [], o),
@@ -811,15 +943,15 @@ addPlace("berth-row", () => {
     for (const [p, q] of [[-0.72, 0.41], [2.99, 4.12]]) r.box(56.296, -0.11, p + 0.004, 56.33, 2.305, q - 0.004, DARK, SOFT); // prettier-ignore
     r.box(56.18, 2.125, -0.65, 56.32, 2.3, 4.05, DARK, SOFT);
     r.box(56.19, -0.1, -0.65, 56.31, 0, 4.05, DARK, SOFT);
-    signBox(e, 1.7, 2.68, 2.1, 0.52, 3, { glow: 0.16 });
-    r.lamp(55.6, 2.5, 1.7, { power: 1.6, reach: 3.4, dir: [-0.35, -0.93, 0], c: [1, 0.55, 0.22], bare: true });
+    tubeLamp(e, 1.35, 2.72, 1.1, { c: [1, 0.66, 0.34], power: 1.8 }); // two tubes over the lift, one of them dead
+    e(2.0, 2.675, 0, 2.6, 2.765, 0.1, [0.4, 0.42, 0.46], { solid: false, wear: 1 });
     hazardStrip(r, 55.62, 0.5, 55.84, 2.9);
     e(3.24, 1.02, 0, 3.5, 1.46, 0.07, [0.5, 0.52, 0.56], { solid: false, wear: 0.8 });
     e(3.27, 1.24, 0.07, 3.47, 1.42, 0.074, BLACK, SOFT);
-    glyphRow(e, [7], 3.37, 1.27, 0.074, 0.12, [1, 0.62, 0.22], 1, { mid: true, glow: 0.08 });
+    digits(e, 7, 3.37, 1.27, 0.074, 0.12, [1, 0.62, 0.22], 1, { glow: 0.08 });
     e(3.33, 1.1, 0.07, 3.41, 1.18, 0.085, [1, 0.6, 0.24], { glow: 0.06, solid: false, lampless: true });
     e(3.355, 1.46, 0, 3.385, 2.45, 0.05, 15, SOFT);
-    // cargo dumped when the lift stopped taking it, in the south-east corner; a bin and a bench on the north side; a map of the decks
+    // cargo dumped when the lift stopped taking it, in the south-east corner; a bin and a bench on the north side; a dead screen
     modelAt(r, "cargoBox", 54.6, 0, 4.54, "S", { scale: 0.8 });
     modelAt(r, "cargoBox", 54.7, 1.152, 4.45, "S", { scale: 0.5 });
     modelAt(r, "crateDump", 53.25, 0, 4.54, "S", { scale: 0.9 });
@@ -830,16 +962,14 @@ addPlace("berth-row", () => {
     n(52.2, 0.7, 0.05, 54, 0.92, 0.09, [0.42, 0.29, 0.19], { wear: 1, solid: false });
     n(52.5, 1.3, 0.045, 53.7, 2.1, 0.07, 15, SOFT);
     n(52.54, 1.34, 0.07, 53.66, 2.06, 0.074, [0.1, 0.14, 0.2], SOFT);
-    for (let i = 0; i < 7; i++) {
-      const y = 1.4 + i * 0.09,
-        a = 0.2 + 0.25 * hash(i + 3);
-      n(53 - a, y, 0.074, 53 + a, y + 0.012, 0.077, i === 5 ? [1, 0.6, 0.24] : [0.4, 0.62, 0.66], i === 5 ? { glow: 0.04, solid: false, lampless: true } : SOFT); // prettier-ignore
-      glyphRow(n, wordMarks(i + 4, 3), 53.45, y - 0.015, 0.074, 0.05, [0.6, 0.6, 0.55]);
-    }
-    n(52.995, 1.38, 0.074, 53.005, 2.0, 0.076, [0.4, 0.62, 0.66], SOFT);
+    // (dead for years: its glass is cracked and taped, one bar of it still glows)
+    n(52.6, 1.42, 0.074, 53.05, 1.434, 0.077, [1, 0.6, 0.24], { glow: 0.03, solid: false, lampless: true });
+    for (const [i, a] of [0.5, 1.2, 2.4, 3.7, -0.7].entries()) n(53.2, 1.698, 0.074, 53.2 + [0.4, 0.3, 0.45, 0.3, 0.38][i], 1.702, 0.0765 + i * 0.0005, [0.5, 0.55, 0.6], { solid: false, rim: 0, turn: [0, 0, a], pivot: [53.2, 1.7, -1.1] }); // prettier-ignore
+    tapeCross(n, 53.2, 1.7, 0.6, 0.0785);
     wallLamp(s, 51.4, 2.0, { c: LAMP, power: 1.4 });
     s(51.386, 2.13, 0, 51.414, 2.45, 0.09, 15, SOFT);
-    s(50.9, 1.3, 0.045, 51.9, 1.75, 0.055, [0.42, 0.5, 0.52], { kind: "sign", solid: false, seed: 90 });
+    s(50.95, 1.3, 0.045, 51.5, 1.75, 0.049, [0.4, 0.37, 0.32], LCLOTH); // what is left of a bill
+    s(51.5, 1.52, 0.045, 51.75, 1.75, 0.049, [0.4, 0.37, 0.32], LCLOTH);
     // ---- the car ----
     const c = room("car", [56.2, 0.4, 59.1, 3], [0.05, 0.06, 0.08]),
       M = [0.52, 0.55, 0.6],
@@ -862,7 +992,7 @@ addPlace("berth-row", () => {
     }
     cs(56.86, 1.0, 0, 57.2, 1.66, 0.06, [0.62, 0.64, 0.68], { solid: false, wear: 0.7 });
     cs(56.9, 1.32, 0.06, 57.16, 1.62, 0.064, BLACK, SOFT);
-    glyphRow(cs, [7], 57.03, 1.36, 0.064, 0.2, [1, 0.62, 0.22], -1, { mid: true, glow: 0.08 });
+    digits(cs, 7, 57.03, 1.36, 0.064, 0.2, [1, 0.62, 0.22], -1, { glow: 0.08 });
     for (const x of [56.95, 57.03, 57.11])
       cs(x - 0.025, 1.16, 0.06, x + 0.025, 1.21, 0.075, [1, 0.6, 0.24], { glow: 0.05, solid: false, lampless: true });
     paperSheet(ce, 0.95, 1.55, 0.26, 0.36, 88, { d: 0.05 });
@@ -936,7 +1066,6 @@ addPlace("berth-row", () => {
     uses: [],
     ready: () => Object.values(doors).forEach(d => !d.stuck && doorUse(d)),
     tick: dt => {
-      for (const l of flicker) lampFlicker(l, dt);
       for (const t of ticks) t(dt);
     },
   };

@@ -73,9 +73,114 @@ const PANELS = {
     put(m[2] - 0.13, y - 0.09, 0.05, m[2] - 0.1, y + 0.09, 0.085, RIM, SOFT);
   },
 };
+// a turn by a round the line that comes straight out of a wall
+const spin = (put, a) => (put.side === "N" || put.side === "S" ? [0, 0, a] : [a, 0, 0]);
+// what stands behind a panel that is gone: a dark hollow, two bars, pipes, a few loose wires
+function hollow(put, a, b, u, v, seed) {
+  put(a, b, 0, u, v, 0.003, BLACK, SOFT);
+  for (const k of [0.22, 0.74]) put(a, lerp(b, v, k), 0.003, u, lerp(b, v, k) + 0.045, 0.014, 15, SOFT);
+  const paint = [[0.15, 0.32, 0.36], [0.4, 0.22, 0.14], [0.3, 0.3, 0.35]]; // prettier-ignore
+  const edges = [u - 0.2, u - 0.12, lerp(a, u, 0.7), lerp(a, u, 0.24)]; // (where a wire's side may not lie: in one plane they would flicker)
+  for (let i = 0, q = a + 0.1 + 0.1 * hash(seed); q < u - 0.1; i++, q += 0.15 + 0.22 * hash(seed + i * 3.1)) {
+    const r = 0.014 + 0.004 * Math.floor(hash(seed * 3 + i) * 3.99),
+      c = paint[Math.floor(hash(seed + i * 5.3) * 2.99)];
+    edges.push(q - r, q + r);
+    put(q - r, b + 0.003 + i * 0.0014, 0.0145, q + r, v - 0.003 - i * 0.0014, 0.014 + r * 1.4, c, { solid: false, wear: 1 });
+    if (hash(seed + i * 7.7) < 0.5)
+      put(q - r - 0.01, lerp(b, v, 0.45), 0.003, q + r + 0.01, lerp(b, v, 0.45) + 0.04, 0.0215 + r * 1.4, 15, SOFT);
+  }
+  for (let i = 0; i < 4; i++) {
+    const l = (v - b) * (0.35 + 0.5 * hash(seed + i * 4.4)),
+      d = 0.056 + i * 0.004;
+    let q = lerp(a + 0.08, u - 0.12, hash(seed * 2.1 + i * 1.9));
+    while (edges.some(e => Math.abs(e - q) < 0.0015 || Math.abs(e - q - 0.011) < 0.0015)) q += 0.0032;
+    edges.push(q, q + 0.011);
+    put(q, v - l, 0.003, q + 0.011, v - 0.012 - i * 0.0012, d, [BLACK, [0.5, 0.17, 0.1], [0.55, 0.4, 0.16], [0.12, 0.26, 0.3]][i], { kind: "rubber", solid: false, turn: spin(put, (hash(seed + i) - 0.5) * 0.12) }); // prettier-ignore
+  }
+}
+// the seams of a weld along the edges of a plate: dull lumps, no two alike
+function weldSeam(put, a, b, u, v, d, seed) {
+  const lump = (x, y, i) => {
+    const k = 0.012 + 0.012 * hash(seed + i * 2.3);
+    put(x - k, y - k * 0.8, d - 0.0025, x + k, y + k * 0.8, d + 0.0088 + 0.005 * hash(seed + i), [0.21, 0.19, 0.2], {
+      solid: false,
+      rim: 0.2,
+      wear: 1,
+    });
+  };
+  let i = 0;
+  for (let x = a + 0.028; x < u - 0.027; x += 0.055, i++) (lump(x, b, i), lump(x, v, i + 50));
+  for (let y = b + 0.05; y < v - 0.03; y += 0.055, i++) (lump(a, y, i + 100), lump(u, y, i + 150));
+}
+// water that ran down a face at depth d for years, from v1: thin streaks, darker at the top
+function streaks(put, u, v1, w, l, d = 0.045, c = [0.27, 0.215, 0.19]) {
+  for (let i = 0; i < 6; i++) {
+    const q = u + ((i + 0.6 * hash(u * 3 + i * 1.7)) / 5.6 - 0.5) * w,
+      k = 0.005 + 0.01 * hash(u + i * 2.9);
+    put(q - k, v1 - l * (0.35 + 0.65 * hash(u + i * 5.1)), 0, q + k, v1, d + 0.0065 + i * 0.0009, c.map(p => p * (0.8 + 0.5 * hash(i + u))), { solid: false, rim: 0, wear: 1 }); // prettier-ignore
+  }
+}
+// two crossing strips of tape
+function tapeCross(put, u, v, l, d, c = [0.42, 0.4, 0.34]) {
+  for (const [i, a] of [0.7, -0.6].entries()) put(u - l / 2, v - 0.025, d, u + l / 2, v + 0.025, d + 0.002 + i * 0.002, c, { kind: "cloth", solid: false, turn: spin(put, a) }); // prettier-ignore
+}
+// what the years did to a wall's panels: names as in PANELS, for hullWall's o.worn and o.hurt
+const HURT = {
+  // gone, but for a strip at its foot and a corner still on its bolt
+  gone(put, a, b, u, v, c, seed) {
+    hollow(put, a, b, u, v, seed);
+    put(a, b, 0.003, lerp(a, u, 0.7), b + 0.07, 0.0362, c, { wear: 1, solid: false });
+    put(a, b + 0.07, 0.003, lerp(a, u, 0.24), b + 0.13, 0.0362, c, { wear: 1, solid: false });
+    put(u - 0.2, v - 0.1, 0.003, u, v, 0.072, c, { wear: 1, solid: false });
+    put(u - 0.12, v - 0.16, 0.003, u, v - 0.1, 0.072, c, { wear: 1, solid: false });
+    put(u - 0.09, v - 0.08, 0.072, u - 0.05, v - 0.04, 0.084, RIM, SOFT);
+  },
+  // hanging askew on one bolt before the hollow
+  loose(put, a, b, u, v, c, seed) {
+    hollow(put, a, b, u, v, seed);
+    const x = put.side === "W" || put.side === "E",
+      h = [a + 0.1, v - 0.08],
+      p = x ? [put.line, h[1], h[0]] : [h[0], h[1], put.line],
+      k = (x ? 1 : -1) * (0.05 + 0.03 * hash(seed)),
+      o = { wear: 1, solid: false, turn: spin(put, k), pivot: p };
+    put(a + 0.05, b + 0.1, 0.082, u - 0.08, v - 0.03, 0.105, c, o);
+    put(h[0] - 0.02, h[1] - 0.02, 0, h[0] + 0.02, h[1] + 0.02, 0.118, RIM, SOFT);
+  },
+  // beaten in: a frame of plate, the middle pushed back to a fold
+  dent(put, a, b, u, v, c, seed) {
+    const f = 0.13,
+      m = lerp(a + f, u - f, 0.35 + 0.3 * hash(seed)),
+      P = { wear: 1, solid: false };
+    panelFrame(put, a, b, u, v, f, 0.045, c, { wear: 0.8 });
+    put(
+      a + f,
+      b + f,
+      0,
+      u - f,
+      v - f,
+      0.006,
+      c.map(q => q * 0.6),
+      P,
+    );
+    for (const [p, q, s] of [[a + f, m, 1], [m, u - f, -1]]) put(p, b + f, 0.014, q, v - f, 0.026, c, { ...P, turn: [0, s * put.dir * Math.atan(0.026 / (q - p)), 0] }); // prettier-ignore
+    panelBolts(put, a, b, u, v, 0.045);
+  },
+  // a plate of another colour welded over a hole
+  patch(put, a, b, u, v, c, seed) {
+    PANELS.plate(put, a, b, u, v, c);
+    const w = Math.min(0.62, (u - a) * 0.55),
+      h = 0.34 + 0.16 * hash(seed),
+      p = lerp(a + 0.06, u - w - 0.06, hash(seed * 1.3)),
+      q = lerp(b + 0.08, v - h - 0.08, hash(seed * 2.9));
+    put(p, q, 0.045, p + w, q + h, 0.056, [[0.34, 0.24, 0.19], [0.24, 0.29, 0.32], [0.42, 0.4, 0.4]][Math.floor(hash(seed * 4.1) * 2.99)], { wear: 1, solid: false }); // prettier-ignore
+    weldSeam(put, p, q, p + w, q + h, 0.049, seed);
+    if (q - b > 0.12) streaks(put, p + w * 0.4, q - 0.02, w * 0.7, q - b - 0.04);
+  },
+};
 // a hull wall between a and b, h high, `holes` [[a, b, top, foot]] left open for doors (foot 0) and windows: a dark core, a skirting, two
 // rows of panels standing proud, a rail, and a band under the ceiling. o.plate: a panel's width; o.c: its colour; o.mix: how many
-// panels are something else than a plate (0 to 1), o.plain [[a, b]]: where they must be plates because something hangs there; o.top: where the rail sits; o.core: how thick the wall is behind its face
+// panels are something else than a plate (0 to 1), o.plain [[a, b]]: where they must be plates because something hangs there; o.top: where the rail sits; o.core: how thick the wall is behind its face;
+// o.worn 0 to 1: how many panels the years have spoilt (HURT), o.hurt [[u, row, name]]: this one, so
 function hullWall(room, side, line, a, b, h, holes = [], o = {}) {
   const put = wallFace(room, side, line),
     top = o.top || 2.18,
@@ -109,7 +214,10 @@ function hullWall(room, side, line, a, b, h, holes = [], o = {}) {
           odd = r < (o.mix ?? 0.3) && !(o.plain || []).some(z => p0 + (i + 1) * w > z[0] && p0 + i * w < z[1]),
           kind =
             o.kind || (!odd || w < 0.5 ? (r > 0.7 ? "pressed" : "plate") : ["louvre", "bars", "hatch"][Math.floor(r * 97) % 3]);
-        PANELS[kind](put, p0 + i * w + 0.03, v0, p0 + (i + 1) * w - 0.03, v1, o.c || STEEL);
+        const own = (o.hurt || []).find(z => z[1] === row && p0 + i * w <= z[0] && p0 + (i + 1) * w > z[0]),
+          bad = hash(line * 3.1 + p * 1.7 + i * 5.3 + row * 8.7 + (alongKey[side] || 0) + room.bounds[0]) < (o.worn || 0) && !(o.plain || []).some(z => p0 + (i + 1) * w > z[0] && p0 + i * w < z[1]), // prettier-ignore
+          hurt = own ? own[2] : bad && w > 0.5 ? ["patch", "dent", "gone", "loose", "patch"][Math.floor(r * 83) % 5] : null;
+        (HURT[hurt] || PANELS[kind])(put, p0 + i * w + 0.03, v0, p0 + (i + 1) * w - 0.03, v1, o.c || STEEL, r * 40 + i);
       });
     if (!f) put(inA(p), 1.14, 0, inB(q), 1.18, 0.021, BLACK, SOFT); // the groove between the rows, with a cable in it
   }
@@ -126,7 +234,8 @@ function hullWall(room, side, line, a, b, h, holes = [], o = {}) {
   return put;
 }
 const alongKey = { N: 0, S: 11, W: 23, E: 37 };
-// a floor of deck plates and a ceiling of dark ones, over the cells x0..x1, z0..z1. o.roof: its ceiling plates' colour; o.kind: "deck" or "steel"
+// a floor of deck plates and a ceiling of dark ones, over the cells x0..x1, z0..z1. o.roof: its ceiling plates' colour; o.kind: "deck" or "steel";
+// o.gone [[x, z]]: where a ceiling plate has fallen and wires hang out; o.hang [[x, z]]: where one hangs down by its edge
 function deckAndRoof(room, x0, z0, x1, z1, h, o = {}) {
   const s = o.plate || 1.2,
     nx = Math.max(1, Math.round((x1 - x0) / s)),
@@ -141,10 +250,57 @@ function deckAndRoof(room, x0, z0, x1, z1, h, o = {}) {
         d = lerp(z0, z1, (j + 1) / nz),
         r = hash(a * 3.3 + c * 5.1);
       const col = (o.c || [0.27, 0.28, 0.35]).map(v => v * (0.9 + 0.2 * r));
-      room.box(a + 0.012, -0.05, c + 0.012, b - 0.012, 0, d - 0.012, col, { kind: o.kind || "deck", wear: 0.7 });
-      room.box(a + 0.03, h - 0.04, c + 0.03, b - 0.03, h, d - 0.03, o.roof || [0.17, 0.18, 0.26], { wear: 0.5, solid: false });
+      room.box(a + 0.012, -0.05, c + 0.012, b - 0.012, 0, d - 0.012, col, { kind: o.kind || "deck", wear: o.worn ?? 0.7 });
+      const here = l => (l || []).some(q => q[0] >= a && q[0] < b && q[1] >= c && q[1] < d),
+        tile = o.roof || [0.17, 0.18, 0.26];
+      if (here(o.gone) || here(o.hang)) {
+        room.box(a + 0.03, h - 0.003, c + 0.03, b - 0.03, h, d - 0.03, BLACK, { solid: false, rim: 0 });
+        for (const k of [0.3, 0.7])
+          room.box(lerp(a, b, k) - 0.03, h - 0.03, c + 0.05, lerp(a, b, k) + 0.03, h - 0.002, d - 0.07, 15, SOFT);
+        room.box(a + 0.03, h - 0.045, lerp(c, d, 0.4), b - 0.03, h - 0.03, lerp(c, d, 0.4) + 0.05, [0.4, 0.22, 0.14], {
+          solid: false,
+          wear: 1,
+        });
+        for (let q = 0; q < 3; q++)
+          wireLoop(room, lerp(a, b, 0.3 + 0.4 * (q % 2)) + q * 0.008, h - 0.022, lerp(c, d, 0.14 + 0.1 * q), lerp(c, d, 0.7 + 0.08 * q), 0.1 + 0.12 * hash(r * 9 + q), [BLACK, [0.45, 0.16, 0.1], [0.12, 0.26, 0.3]][q]); // prettier-ignore
+        if (here(o.hang)) room.box(a + 0.05, h - 0.053, c + 0.034, b - 0.05, h - 0.024, d - 0.05, tile, { wear: 1, solid: false, turn: [0.3, 0, 0], pivot: [a, h - 0.02, c + 0.03] }); // prettier-ignore
+      } else room.box(a + 0.03, h - 0.04, c + 0.03, b - 0.03, h, d - 0.03, tile, { wear: o.worn ? 0.9 : 0.5, solid: false });
       if (o.vents && r < o.vents) roofGrille(room, (a + b) / 2, (c + d) / 2, h - 0.04);
     }
+}
+// a wire that hangs in a loop under a ceiling at x, from z0 to z1, its ends at y: small steps end to end
+function wireLoop(room, x, y, z0, z1, sag, c) {
+  const n = 18,
+    at = i => y - 4 * sag * (i / n) * (1 - i / n);
+  for (let i = 0; i < n; i++) room.box(x - 0.007, Math.min(at(i), at(i + 1)) - 0.006, lerp(z0, z1, i / n), x + 0.007, Math.max(at(i), at(i + 1)) + 0.006, lerp(z0, z1, (i + 1) / n), c, { kind: "rubber", solid: false }); // prettier-ignore
+}
+// a plate welded over a hole in the floor, a finger's edge high
+function floorPatch(room, x0, z0, x1, z1, c = [0.33, 0.26, 0.22]) {
+  room.box(x0, 0, z0, x1, 0.006, z1, c, { wear: 1, solid: false });
+  const put = (u0, v0, d0, u1, v1, d1, col, o) => room.box(u0, Math.max(0, d0), v0, u1, d1, v1, col, o);
+  weldSeam(put, x0, z0, x1, z1, 0.003, x0 + z0);
+  for (const x of [x0 + 0.05, x1 - 0.08])
+    for (const z of [z0 + 0.05, z1 - 0.08]) room.box(x, 0.006, z, x + 0.03, 0.01, z + 0.03, RIM, SOFT);
+}
+// a cable along the floor from (x0, z0) to (x1, z1), taped down every half metre
+function tapedCable(room, x0, z0, x1, z1) {
+  cable(room, [x0, 0.008, z0], [x1, 0.008, z1], 0, BLACK, 0.008);
+  const l = Math.hypot(x1 - x0, z1 - z0),
+    a = Math.atan2(x1 - x0, z1 - z0);
+  for (let t = 0.3; t < l; t += 0.55) {
+    const x = lerp(x0, x1, t / l),
+      z = lerp(z0, z1, t / l);
+    room.box(x - 0.085, 0, z - 0.024, x + 0.085, 0.018, z + 0.024, [0.42, 0.4, 0.34], { kind: "cloth", solid: false, turn: [0, a + (hash(t + x0) - 0.5) * 0.5, 0] }); // prettier-ignore
+  }
+}
+// a damp stain under a ceiling (its face at y), in a few ragged pieces
+function dampStain(room, x, z, w, d, y) {
+  for (let i = 0; i < 5; i++) {
+    const k = 0.35 + 0.5 * hash(x + i * 1.3),
+      a = x + (hash(x * 2 + i) - 0.5) * w * 0.4,
+      b = z + (hash(z * 3 + i * 1.9) - 0.5) * d * 0.4;
+    room.box(a - (w * k) / 2, y - 0.001 - i * 0.0011, b - (d * (1.2 - k)) / 2, a + (w * k) / 2, y + 0.004 + i * 0.0011, b + (d * (1.2 - k)) / 2, [0.13 - i * 0.012, 0.09 - i * 0.008, 0.075], { solid: false, rim: 0, wear: 1 }); // prettier-ignore
+  }
 }
 // a grille in the ceiling
 function roofGrille(room, x, z, y, w = 0.7, d = 0.4) {
@@ -167,7 +323,7 @@ function floorGrate(room, x0, z0, x1, z1) {
 // a flat strip of hazard paint on the floor
 const hazardStrip = (room, x0, z0, x1, z1) =>
   room.box(x0, 0, z0, x1, 0.007, z1, [0.86, 0.6, 0.22], { kind: "hazard", wear: 0.8, solid: false });
-// a lamp panel in the ceiling, with its light. o.dead: no light, a dark glass; o.flicker: 0 to 1, how often it fails (lampFlicker, each tick)
+// a lamp panel in the ceiling, with its light. o.dead: no light, a dark glass; o.fail, o.failing: how it fails (see 06)
 function ceilingLamp(room, x, z, h, o = {}) {
   const w = o.w || 0.9,
     d = o.d || 0.36,
@@ -182,14 +338,6 @@ function ceilingLamp(room, x, z, h, o = {}) {
     return null;
   }
   return room.lamp(x, y - 0.1, z, { ...o, c, face, t: hash(x) * 5 });
-}
-// a failing lamp: on for a while, then a stutter
-function lampFlicker(l, dt) {
-  l.t += dt;
-  const n = Math.floor(l.t * 14),
-    bad = hash(Math.floor(l.t * 0.9) * 1.7 + l.at[0]) < l.flicker,
-    on = bad && hash(n * 0.77 + l.at[0]) < 0.55 ? 0.12 : 1;
-  l.on = on * (0.94 + 0.06 * Math.sin(l.t * 31));
 }
 // a small caged wall lamp on its own box, its light looking out and down. (u, v) its middle; o.lamp false: glow only; o.dead
 function wallLamp(put, u, v, o = {}) {
@@ -266,10 +414,28 @@ function doorLeaf(d, w, top, c, o = {}) {
     f(-0.22, 1.54, 0.034, 0.22, 1.72, 0.038, [0.07, 0.09, 0.2], { kind: "rubber" });
     f(-0.36, 0.5, 0.026, 0.36, 1.22, 0.029, inset, { wear: 1 });
     f(-0.42, 0.08, 0.026, 0.42, 0.32, 0.04, [0.3, 0.27, 0.27], { wear: 1 });
+    // where the paint is gone to the steel: round the handle, at the foot, along the edges
+    for (let i = 0; i < (o.bare ?? 9); i++) {
+      const q = hash((o.n || 5) * 2.7 + i * 3.3 + s),
+        k = hash((o.n || 5) + i * 5.9),
+        low = i % 3,
+        x = low === 1 ? -0.412 + 0.1 * q : -0.38 + 0.68 * q,
+        y = low === 1 ? 0.78 + 0.6 * k : low ? 0.34 + 0.2 * k : 0.5 + 1.2 * k * k,
+        w = 0.03 + 0.09 * hash(i * 1.7 + q),
+        h = 0.02 + 0.13 * hash(i + k * 9);
+      if (y < 1.77 && y + h > 1.24) continue; // (not over the number or the window)
+      // (each patch's edges on a grid of its own, so no two sides lie in one plane and flicker)
+      const spot = (n, x0, y0, x1, y1, d, col) => {
+        const at = v => Math.floor(v / 0.03) * 0.03 + Math.floor(n / 8) * 0.01 + 0.0015 + (n % 8) * 0.001;
+        f(at(x0), at(y0), 0.0262, Math.max(at(x1), at(x0) + 0.03), Math.max(at(y1), at(y0) + 0.03), d, col, { rim: 0, wear: 1 });
+      };
+      spot(i, x, y, x + w, y + h, 0.0372 + i * 0.0018, [0.3, 0.27, 0.27].map(v => v * (0.8 + 0.4 * k))); // prettier-ignore
+      spot(i + 9, x + w * 0.3, y - h * 0.4, x + w * 0.8, y, 0.0381 + i * 0.0018, [0.32, 0.2, 0.14]);
+    }
     // the handle: two feet and a bar you can close a hand round
     for (const y of [0.92, 1.21]) f(-0.36, y, 0.026, -0.33, y + 0.03, 0.06, 15);
     f(-0.362, 0.9, 0.058, -0.328, 1.26, 0.082, 13, { wear: 0.9 });
-    if (o.n !== undefined) glyphRow((u0, v0, d0, u1, v1, d1, col, p) => f(u0, v0, d0, u1, v1, d1, col, p), numberMarks(o.n), 0.02, 1.28, 0.036, 0.11, [0.95, 0.72, 0.42], s > 0 ? 1 : -1); // prettier-ignore
+    if (o.n !== undefined) digits(f, o.n, 0, 1.287, 0.036, 0.106, [0.95, 0.72, 0.42], s);
   }
 }
 // a sliding door in a wall that runs along x: `rooms` [north of the wall, south of it] each get their half of the frame (one room: both),
@@ -328,112 +494,58 @@ function hingeLeaf(name, room, movers, at, shut, wide) {
   movers.push(d);
   return d;
 }
-// ---- the made-up script. Print: small block marks for plates and labels. Hand: joined strokes for signs ----
-// marks on a grid 4 wide and 5 high, each row a number of four bits; the first ten are the digits
-const MARKS = [0xf999f, 0x31113, 0xe2784, 0xf171f, 0x99f41, 0xc4f1e, 0x8e99e, 0xf1248, 0x6f96f, 0x79f13, 0xa4e4a, 0xf4644, 0x9b6d9, 0x4e4a1, 0xf0f8f, 0x26a2f, 0x8c8f1, 0x5a5f4, 0xe1f8e, 0x272a5]; // prettier-ignore
-const numberMarks = n => [Math.floor(n / 10) % 10, n % 10];
-// some words of print, always the same for the same seed
-const wordMarks = (seed, n) =>
-  Array.from({ length: n }, (_, i) => (hash(seed * 3.1 + i * 7.7) < 0.17 && i ? -1 : 10 + Math.floor(hash(seed + i * 1.3) * 10)));
-// a row of marks, its left end at u (its middle with o.mid), foot at v, on a face at depth d, h high, running along dir
-function glyphRow(put, marks, u, v, d, h, c, dir = 1, o = {}) {
-  const px = h / 5,
-    at = o.mid ? -((marks.length * 5 - 1) * px) / 2 : 0;
-  marks.forEach((m, i) => {
-    if (m < 0) return;
-    for (let r = 0; r < 5; r++) {
-      const bits = (MARKS[m] >> (r * 4)) & 15;
-      for (let a = 0; a < 4; a++) {
-        if (!(bits & (8 >> a))) continue;
+// the ten digits on a grid 5 wide and 7 high, a string of rows from the top, each row a number of five bits (base 32)
+const DIGITS = ["ehjlphe", "4c4444e", "eh1248v", "v2421he", "26aiv22", "vgu11he", "68guhhe", "v124888", "ehhehhe", "ehhf12c"].map(
+  d => [...d].map(q => parseInt(q, 32)),
+);
+// a plain number on a face at depth d: its middle at u, its foot at v, h high, running along dir (1: to larger u)
+function digits(put, n, u, v, d, h, c, dir = 1, o = {}) {
+  const px = h / 7,
+    list = [...String(n)].map(Number),
+    at = -((list.length * 6 - 1) * px) / 2;
+  list.forEach((m, i) =>
+    DIGITS[m].forEach((bits, row) => {
+      for (let a = 0; a < 5; a++) {
+        if (!(bits & (16 >> a))) continue;
         let b = a;
-        while (b < 3 && bits & (8 >> (b + 1))) b++;
-        const p = at + (i * 5 + a) * px,
-          q = at + (i * 5 + b + 1) * px;
-        put(u + dir * p, v + r * px, d, u + dir * q, v + (r + 1) * px, d + (o.deep || 0.004), c, { solid: false, glow: o.glow, lampless: true, kind: o.glow ? undefined : "rubber" }); // prettier-ignore
+        while (b < 4 && bits & (16 >> (b + 1))) b++;
+        const p = at + (i * 6 + a) * px,
+          q = at + (i * 6 + b + 1) * px;
+        put(u + dir * p, v + (6 - row) * px, d, u + dir * q, v + (7 - row) * px, d + 0.004, c, { solid: false, glow: o.glow, lampless: true, kind: o.glow ? undefined : "rubber" }); // prettier-ignore
         a = b;
       }
-    }
-  });
+    }),
+  );
 }
-const PEN = ["0,.2 .15,1.15 .45,1.3 .42,.6 .2,0 .5,.3 .8,.62 1,.1", "0,0 .1,.45 .35,.55 .6,.4 .7,0 1,.05", "0,.5 .1,.1 .4,0 .8,.15 .9,.5 .95,.05 1,0", "0,0 .4,.6 .55,1 .35,1.05 .3,.6 .4,.05 1,.1", "0,.3 .3,.5 .7,.45 .8,.15 .5,0 .25,.2 .5,.45 1,.4", "0,.45 .3,.1 .5,-.4 .35,-.55 .2,-.3 .6,.05 1,.15"].map(g => g.split(" ").map(p => p.split(",").map(Number))); // prettier-ignore
-// a word in joined strokes (a sign's lettering): w wide from u, baseline v, letters h high, drawn in squares of px
-function penWord(put, seed, u, v, w, h, d, c, dir = 1, o = {}) {
-  const px = o.px || 0.022,
-    n = o.n || 6,
-    gw = w / (n + 0.6),
-    pts = [],
-    cells = new Set();
-  for (let i = 0; i < n; i++) {
-    const wide = i ? gw : gw * 1.6,
-      at = i ? gw * (i + 0.6) : 0;
-    for (const [a, b] of PEN[i ? 1 + Math.floor(hash(seed * 2.3 + i) * 5) : 0]) pts.push([at + a * wide, b * h]);
-  }
-  pts.push([w * 0.98, -h * 0.2], [w * 0.5, -h * 0.32], [w * 0.1, -h * 0.18]);
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const [p0, p1, p2, p3] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]],
-      f = (k, t) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t); // prettier-ignore
-    for (let t = 0; t < 1; t += 0.04) {
-      const a = Math.round(f(0, t) / px),
-        b = Math.round(f(1, t) / px);
-      cells.add(b * 1000 + a + 500);
-      cells.add(b * 1000 + a + 501);
-    }
-  }
-  const list = [...cells].sort((a, b) => a - b);
-  for (let i = 0; i < list.length; ) {
-    let j = i;
-    while (list[j + 1] === list[j] + 1) j++;
-    const row = Math.floor(list[i] / 1000),
-      a = list[i] - row * 1000 - 500,
-      b = list[j] - row * 1000 - 499;
-    put(u + dir * a * px, v + row * px, d, u + dir * b * px, v + (row + 1) * px, d + (o.deep || 0.02), c, {
-      solid: false,
-      glow: o.glow,
-      lampless: true,
-      rim: 0,
-    });
-    i = j + 1;
-  }
+// a bare tube in a tin tray on a wall. (u, v) its middle, l long; its light looks out and down. o: c, power, reach, fail ...
+function tubeLamp(put, u, v, l, o = {}) {
+  const c = o.c || [0.7, 0.88, 1];
+  put(u - l / 2, v - 0.045, 0, u + l / 2, v + 0.045, 0.1, [0.4, 0.42, 0.46], { solid: false, wear: 1 });
+  for (const s of [-1, 1]) put(u + s * (l / 2 - 0.05), v - 0.035, 0.1, u + s * (l / 2 - 0.09), v + 0.035, 0.155, 15, SOFT);
+  const face = put(u - l / 2 + 0.09, v - 0.02, 0.115, u + l / 2 - 0.09, v + 0.02, 0.15, c.map(q => 0.45 + q * 0.55), { glow: 0.3, solid: false }), // prettier-ignore
+    z = { N: 1, S: -1, W: 1, E: -1 }[put.side],
+    x = put.side === "N" || put.side === "S";
+  return put.room.lamp(x ? u : put.line + z * 0.24, v - 0.05, x ? put.line + z * 0.24 : u, { dir: x ? [0, -0.86, z * 0.5] : [z * 0.5, -0.86, 0], cone: 165, reach: 3.6, power: 1.8, ...o, c, face }); // prettier-ignore
 }
-// a sign box on a wall: a dark case with a rim, a word that glows, and a bracket at each end. (u, v) its middle
-function signBox(put, u, v, w, h, seed, o = {}) {
-  const c = o.c || [1, 0.5, 0.16];
-  put(u - w / 2, v - h / 2, 0.03, u + w / 2, v + h / 2, 0.15, [0.11, 0.09, 0.12], SOFT);
-  const f = (a, b, p, q) => put(a, b, 0.15, p, q, 0.175, 15, SOFT);
-  (f(u - w / 2, v - h / 2, u + w / 2, v - h / 2 + 0.03), f(u - w / 2, v + h / 2 - 0.03, u + w / 2, v + h / 2));
-  (f(u - w / 2, v - h / 2 + 0.03, u - w / 2 + 0.03, v + h / 2 - 0.03),
-    f(u + w / 2 - 0.03, v - h / 2 + 0.03, u + w / 2, v + h / 2 - 0.03));
-  for (const s of [-1, 1])
-    put(u + s * w * 0.36 - 0.03, v - h / 2 - 0.03, 0, u + s * w * 0.36 + 0.03, v + h / 2 + 0.03, 0.03, RIM, SOFT);
-  const inner = w - 0.2;
-  penWord(put, seed, u - put.dir * (inner / 2), v - h * 0.16, inner, h * 0.36, 0.15, c, put.dir, { glow: o.dead ? 0 : o.glow || 0.13, px: o.px, n: o.n }); // prettier-ignore
-}
-// a small steel plate with a number in the made-up digits, screwed to a wall. (u, v) its middle
+// a small steel plate with a number, screwed to a wall. (u, v) its middle
 function numberPlate(put, u, v, n, o = {}) {
   const d = o.d || 0.045;
   put(u - 0.13, v - 0.085, 0, u + 0.13, v + 0.085, d + 0.012, [0.56, 0.56, 0.6], { wear: 0.9, solid: false });
   put(u - 0.115, v - 0.07, d + 0.012, u + 0.115, v + 0.07, d + 0.016, [0.16, 0.17, 0.22], SOFT);
-  glyphRow(put, numberMarks(n), u, v - 0.05, d + 0.016, 0.1, [0.98, 0.76, 0.46], put.dir, { mid: true });
+  digits(put, n, u, v - 0.05, d + 0.016, 0.1, [0.98, 0.76, 0.46], put.dir);
 }
-// a sheet of paper on a wall: lines of print, a pin or tape. (u, v) its middle
+// a sheet of paper on a wall: a few plain faint lines, a stamp, a pin; its lower corner torn off now and then. (u, v) its middle
 function paperSheet(put, u, v, w, h, seed, o = {}) {
   const d = o.d ?? 0.045,
-    c = o.c || [0.72, 0.68, 0.58];
-  put(u - w / 2, v - h / 2, d, u + w / 2, v + h / 2, d + 0.004, c, { kind: "cloth", solid: false });
+    c = (o.c || [0.72, 0.68, 0.58]).map(q => q * (0.72 + 0.2 * hash(seed))),
+    ink = c.map(q => q * 0.62),
+    torn = hash(seed * 1.7) < 0.4 ? h * 0.22 : 0,
+    P = { kind: "cloth", solid: false };
+  put(u - w / 2, v - h / 2 + torn, d, u + w / 2, v + h / 2, d + 0.004, c, P);
+  if (torn) put(u - w / 2, v - h / 2, d, u + w * 0.12, v - h / 2 + torn, d + 0.004, c, P);
   if (o.head) put(u - w / 2 + 0.02, v + h / 2 - 0.055, d + 0.004, u + w / 2 - 0.02, v + h / 2 - 0.025, d + 0.007, o.head, SOFT);
-  const px = 0.012,
-    n = Math.floor((w - 0.04) / (px * 5));
-  for (let y = v + h / 2 - (o.head ? 0.1 : 0.06) - 0.03, i = 0; y > v - h / 2 + 0.02; y -= px * 7.5, i++) {
-    // small print: words as short bars, so a sheet costs a dozen boxes and not hundreds
-    let q = -w / 2 + 0.02;
-    while (q < w / 2 - 0.04) {
-      const l = Math.min(0.03 + hash(seed + i * 5 + q * 91) * 0.07, w / 2 - 0.02 - q);
-      if (i && y - px * 7.5 <= v - h / 2 + 0.02 && q > 0) break;
-      put(u + put.dir * q, y, d + 0.004, u + put.dir * (q + l), y + px * 2.4, d + 0.006, o.ink || [0.24, 0.2, 0.22], SOFT);
-      q += l + 0.02;
-    }
-    if (n < 0) break;
-  }
+  const n = Math.floor((h - torn - 0.14) / 0.05);
+  for (let i = 0; i < n; i++) put(u - w / 2 + 0.03, v + h / 2 - 0.105 - i * 0.05, d + 0.004, u + w / 2 - 0.03, v + h / 2 - 0.099 - i * 0.05, d + 0.0055, ink, P); // prettier-ignore
   put(u - 0.012, v + h / 2 - 0.025, d + 0.004, u + 0.012, v + h / 2 - 0.004, d + 0.016, o.pin || [0.7, 0.2, 0.22], SOFT);
 }
 // a structural rib on a wall, from the floor to the ceiling: plinth, web with bolts, cap, and a slit of light (o.dark: without)
@@ -457,7 +569,7 @@ function roofBeam(room, x, z0, z1, h) {
 }
 // a window slot in a wall: its frame and a thick sill; what you see through it is another room (see shaft).
 // The wall needs a hole [u - w / 2, u + w / 2, top, foot] where it stands
-function windowSlot(put, u, foot, top, w) {
+function windowSlot(put, u, foot, top, w, crack) {
   const t = 0.05,
     a = u - w / 2,
     b = u + w / 2;
@@ -470,6 +582,18 @@ function windowSlot(put, u, foot, top, w) {
     put(p, q, -0.195, r, s, 0.07, 15, { wear: 0.9, solid: false });
   put(a - t, foot - t - 0.03, 0, b + t, foot - t, 0.11, RIM, { wear: 1, solid: false });
   put(u - 0.015, foot, -0.12, u + 0.015, top, -0.09, 15, SOFT);
+  if (!crack) return;
+  // a crack across the pane from the middle bar out, and the tape that holds it
+  const v = lerp(foot, top, 0.45);
+  for (const [i, k] of [0.5, 0.12, -0.3, 2.75, -2.8].entries()) {
+    const l = [0.36, 0.3, 0.27, 0.34, 0.25][i];
+    put(u, v - 0.002, -0.106 + i * 0.0006, u + l, v + 0.002, -0.103 + i * 0.0006, [0.26, 0.29, 0.33], { solid: false, rim: 0, turn: spin(put, k), pivot: put.side === "N" || put.side === "S" ? [u, v, put.line] : [put.line, v, u] }); // prettier-ignore
+  }
+  put(a + 0.004, v + 0.03, -0.1, u + 0.03, v + 0.075, -0.086, [0.42, 0.4, 0.34], {
+    kind: "cloth",
+    solid: false,
+    turn: spin(put, 0.12),
+  });
 }
 // the dark shaft behind the berths: a room you only look into, with ribs, pipes and other people's lit windows on its far side
 function shaft(room, side, x0, x1, near, far, h0, h1) {
@@ -527,7 +651,7 @@ function tiledRoom(room, x0, z0, x1, z1, h, holes, c) {
           q = lerp(a, b, (i + 1) / nx) - 0.008,
           v = 0.05 + j * s,
           r = hash(line * 3 + i * 5.7 + j * 11.3 + alongKey[side]);
-        if (r < 0.012) continue; // (one has fallen off)
+        if (r < 0.06) continue; // (some have fallen off)
         const k = (j === 4 ? 0.62 : 0.9) + 0.2 * r;
         // tiles are cut to fit round a door: what is left of one beside it, else what is left over it
         const paint = c.map(w => w * k),
@@ -648,7 +772,7 @@ function fuseBox(put, u, y, v, o = {}) {
   }
   put(u - 0.18, y + 0.02, 0.12, u + 0.18, y + 0.53, 0.13, [0.36, 0.38, 0.43], { wear: 0.9, solid: false });
   put(u + 0.12, y + 0.22, 0.13, u + 0.145, y + 0.33, 0.15, 13, SOFT);
-  put(u - 0.12, y + 0.33, 0.13, u + 0.06, y + 0.46, 0.133, [0.86, 0.6, 0.22], { kind: "hazard", solid: false });
+  put(u - 0.12, y + 0.33, 0.13, u + 0.06, y + 0.46, 0.133, [0.56, 0.38, 0.16], { wear: 1, solid: false });
   put(u - 0.12, y + 0.1, 0.13, u - 0.1, y + 0.12, 0.134, o.c || [1, 0.6, 0.25], { glow: 0.05, solid: false, lampless: true });
 }
 // a red case with a rolled hose behind its bars, for fire
@@ -659,7 +783,6 @@ function hoseCase(put, u, y) {
   for (const [k, d] of [[0.24, 0.13], [0.185, 0.15], [0.12, 0.165]]) for (const s of [-1, 1]) (put(u - k * 0.8, y + 0.32 + s * k - 0.022, 0.05, u + k * 0.8, y + 0.32 + s * k + 0.022, d, [0.5, 0.45, 0.34], C2), put(u + s * k - 0.022, y + 0.32 - k * 0.8, 0.05, u + s * k + 0.022, y + 0.32 + k * 0.8, d - 0.002, [0.5, 0.45, 0.34], C2)); // prettier-ignore
   put(u - 0.05, y + 0.27, 0.05, u + 0.05, y + 0.37, 0.19, 13, SOFT);
   for (const q of [-0.16, 0.14]) put(u + q, y + 0.03, 0.182, u + q + 0.02, y + 0.61, 0.194, c, SOFT);
-  glyphRow(put, [11, 16, 13], u, y + 0.7, 0.045, 0.09, [0.75, 0.25, 0.18], put.dir, { mid: true });
 }
 const C2 = { kind: "cloth", solid: false };
 // steam out of a split at `at`: small pale flecks that drift the way `dir` points and rise

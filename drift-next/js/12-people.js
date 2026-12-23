@@ -5,7 +5,13 @@ const BONE = { hipX: 0.095, hip: 0.918, thigh: 0.42, shin: 0.42, ankle: 0.085, b
 // where on a hand the contact is, [along the fingers, out of the palm]: flat palm, knuckles of a fist, finger tips, a thing held
 const HAND = 0.8; // how big hands are built; the grips below and the holds (13) are measured on hands this size
 const GRIP = { palm: [0.056, 0.0152], fist: [0.056, 0.045], pinch: [0.1, 0.024], needle: [0.136, 0.024], hold: [0.06, 0.0336] };
-const CURLS = [0.05, 0.35, 0.65, 1];
+const CURLS = [0.05, 0.42, 0.65, 1];
+// how someone stands when nothing is asked of them. on: the leg that has the weight (1 left, -1 right) and how far the hips go over it (shift);
+// width: from the middle to each foot; free: the other foot [out, forward] and how far its heel is up; toe: how far the feet turn out;
+// stoop: the back bent forward (under 0: the shoulders rest back); feet, hips: both feet and the hips moved forward (for leaning on a wall)
+const STANCE = { on: 1, shift: 0.022, width: 0.108, free: [0.01, 0.035], heel: 0, toe: 0.09, stoop: 0, feet: 0, hips: 0 };
+// where a long coat's skirt begins and ends, metres under the hips
+const SKIRT = [-0.05, -0.52];
 
 // ---------- small vector work, everything written into arrays made once ----------
 // (vectors are typed, and lengths are worked out by hand: a plain array and Math.hypot make new numbers on the heap every frame)
@@ -214,7 +220,7 @@ function newArm(side) {
 }
 // one foot: where it stands (x, z, the way it points), or its swing from one place to the next
 function newFoot(side) {
-  return { side, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, swing: 0, dur: 0.4, heel: 0, fx: 0, fy: 0, fz: 0, fyaw: 0, fheel: 0, ankle: v3(), hip: v3(), knee: v3(), end: v3(), frame: newFrame(), thigh: newFrame(), shin: newFrame() }; // prettier-ignore
+  return { side, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, swing: 0, dur: 0.4, heel: 0, lift: 0, fx: 0, fy: 0, fz: 0, fyaw: 0, fheel: 0, ankle: v3(), hip: v3(), knee: v3(), end: v3(), frame: newFrame(), thigh: newFrame(), shin: newFrame() }; // prettier-ignore
 }
 // make someone: { id, name, look: {...}, x, z, yaw }
 function personMake(d) {
@@ -227,9 +233,11 @@ function personMake(d) {
     x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, held: 0, letting: false, letX: 0, letZ: 0, letIdle: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
     at: [d.x, 0, d.z], spot: [d.x, 0, d.z], pos: v3(d.x, 0, d.z), r: 0.26, room: roomAt(d.x, 1, d.z) || PLACE.rooms[0], movers: [], hidden: false,
     seat: null, sit: 0, sitting: false, crouch: 0, crouchWant: 0, lean: 0, leanWant: 0, leanV: 0, tilt: 0, tiltWant: 0, twist: 0, twistWant: 0,
-    look_: null, lookAt: v3(), headYaw: 0, headPitch: 0, headVY: 0, headVP: 0, drop: 0, dropWant: 0, shut: false, blink: 2 + Math.random() * 4, glance: 0, nod: 0,
+    look_: null, lookAt: v3(), headYaw: 0, headPitch: 0, headVY: 0, headVP: 0, drop: 0, dropWant: 0, shut: false, blink: 2 + Math.random() * 4, nod: 0,
     t: Math.random() * 20, breath: 0, sway: 0, hipY: BONE.hip * k, moving: 0, lastFoot: 1, gap: 0,
     root: newFrame(), pelvis: newFrame(), chest: newFrame(), neck: newFrame(), eyes: newFrame(), mouth: newFrame(), talk: 0, talkNode: null, talkPage: -1,
+    stance: { ...STANCE, ...d.stance }, G: Float64Array.of(0, 2 + Math.random() * 3, 0, 0, 0, 0, 0, 0, 0, 0), seen: 0,
+    hang: (BONE.shoulderX * w + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.01 : 0) + (o.belly || 0) * 0.004) * k,
     armBones: Float64Array.of(BONE.upper * k, BONE.fore * k), legBones: Float64Array.of(BONE.thigh * k, BONE.shin * k),
     arms: [newArm(1), newArm(-1)], feet: [newFoot(1), newFoot(-1)], parts: {}, head_: v3(),
   }; // prettier-ignore
@@ -238,7 +246,13 @@ function personMake(d) {
   P.pelvis = partMover(p, "pelvis", m => buildPelvis(m, o, C, k, w));
   P.chest = partMover(p, "chest", m => buildChest(m, o, C, k, w));
   P.head = partMover(p, "head", m => buildHead(m, o, C, k));
-  P.eyes = partMover(p, "eyes", m => buildEyes(m, C, k));
+  const iris = b => b.c === C.iris[0] || b.c === C.glint[0];
+  P.eyes = partMover(p, "eyes", m => (buildEyes(m, C, k), (m.list = m.list.filter(b => !iris(b)))));
+  P.iris = partMover(p, "iris", m => (buildEyes(m, C, k), (m.list = m.list.filter(iris))));
+  if (o.long) {
+    P.skirt = [0, 1, 2, 3].map(i => partMover(p, "skirt" + i, m => buildSkirt(m, o, C, k, w, i)));
+    p.skirt = new Float64Array(4); // how far its front and its back lean out (metres for each metre down), its swing and the swing's speed
+  }
   P.mouth = partMover(p, "mouth", m => buildMouth(m, o, C, k));
   P.upper = [1, -1].map(s => partMover(p, "upperarm" + s, m => buildUpper(m, o, C, k, w, s)));
   P.fore = [1, -1].map(s => partMover(p, "forearm" + s, m => buildFore(m, o, C, k, w)));
@@ -255,13 +269,16 @@ function personPlace(p, x, z, yaw) {
   Object.assign(p, { x, z, ox: 0, oz: 0, yaw, face: yaw, v: 0, path: null });
   for (const f of p.feet) (restSpot(p, f, x, z, yaw), Object.assign(f, { x: f.tx, z: f.tz, yaw: f.tyaw, swing: 0, heel: 0 }));
 }
-// where a foot stands when its owner stands at (x, z) facing yaw
+// where a foot stands when its owner stands at (x, z) facing yaw: on the move or seated square, else the way they stand
 function restSpot(p, f, x, z, yaw) {
-  const w = (p.sitting ? 0.13 : 0.108) * p.k * f.side,
-    fwd = (p.sitting ? 0 : f.side > 0 ? 0.015 : -0.015) * p.k;
+  const st = p.stance,
+    still = !p.sitting && !p.path,
+    free = still && f.side !== st.on,
+    w = ((p.sitting ? 0.13 : still ? st.width : 0.108) + (free ? st.free[0] : 0)) * p.k * f.side,
+    fwd = (p.sitting ? 0 : (f.side > 0 ? 0.01 : -0.01) + (still ? st.feet + (free ? st.free[1] : 0) : 0)) * p.k;
   f.tx = x + Math.sin(yaw) * w + Math.cos(yaw) * fwd;
   f.tz = z - Math.cos(yaw) * w + Math.sin(yaw) * fwd;
-  f.tyaw = yaw - f.side * 0.09;
+  f.tyaw = yaw - f.side * (p.sitting ? 0.09 : st.toe);
 }
 
 // ---------- what someone can be told ----------
@@ -407,8 +424,9 @@ const SIDES_L = [-1, 1],
   SIDES_R = [1, -1],
   TURNS = [0, 0.8, -0.8, 1.6, -1.6];
 // where anyone on the people list stands (the list is shared: others may stand on it who only have `at` and `r`)
-const bodyX = q => (q.pos || q.at)[0],
-  bodyZ = q => (q.pos ? q.pos[2] : q.at[q.at.length - 1]);
+// (someone seated fills the room between their seat and where their feet are, not the spot they would stand up to)
+const bodyX = q => (q.sit > 0.5 ? (q.seat.x + q.pos[0]) / 2 : (q.pos || q.at)[0]),
+  bodyZ = q => (q.sit > 0.5 ? (q.seat.z + q.pos[2]) / 2 : q.pos ? q.pos[2] : q.at[q.at.length - 1]);
 // is (x, z) at least `gap` from everybody but `p`
 function bodiesClear(p, x, z, gap) {
   for (let i = 0; i < PEOPLE.length; i++) {
@@ -569,6 +587,9 @@ function personMove(p, dt) {
       if (q === p || q.hidden) continue;
       const theirs = !!q.path && q.v > 0.02;
       // of two who walk, the later one gives way; of two who stand, neither moves unless really close
+      // (one who stands clear of where this walk ends is not in its way)
+      const end = walking && !theirs && p.leg === p.path.length - 1 ? p.path[p.leg] : null;
+      if (end && len2(bodyX(q) - end[0], bodyZ(q) - end[1]) > 0.56) continue;
       if (walking) avoid(p, bodyX(q), bodyZ(q), 0.55, dx, dz, true, !theirs || mine > i);
       else if (!theirs && mine > i) avoid(p, bodyX(q), bodyZ(q), 0.5, 0, 0, false, true);
     }
@@ -688,8 +709,11 @@ function poseFeet(p, hipX, hipZ) {
     if (f.swing === 0) {
       const behind = (hipX - f.x) * c + (hipZ - f.z) * s,
         heel = clamp((behind - 0.11) * 2.6, 0, 0.7) * p.moving;
-      f.heel = heel;
-      footAnkle(f.ankle, p.k, f.x, f.z, f.yaw, heel);
+      // the foot without the weight stands with its heel a little up, so that knee gives
+      const up = f.side !== p.stance.on ? p.stance.heel * (1 - p.moving) * (1 - p.sit) : 0;
+      f.lift += clamp(up - f.lift, -0.02, 0.006);
+      f.heel = Math.max(heel, f.lift);
+      footAnkle(f.ankle, p.k, f.x, f.z, f.yaw, f.heel);
     } else {
       const u = f.swing,
         t = smooth(u);
@@ -700,6 +724,7 @@ function poseFeet(p, hipX, hipZ) {
         lerp(f.fy, T1[1], t) + Math.sin(Math.PI * u) * (0.055 + 0.03 * p.moving),
         lerp(f.fz, T1[2], t),
       );
+      f.lift = 0;
       f.heel = f.fheel * Math.max(0, 1 - u * 2.2) ** 2 - Math.sin(Math.PI * clamp((u - 0.45) / 0.55, 0, 1)) * 0.18;
     }
   }
@@ -715,6 +740,7 @@ function personPose(p, dt) {
   poseLegs(p);
   for (let i = 0; i < 2; i++) poseArm(p, i, dt);
   poseWrite(p);
+  if (p.skirt) poseSkirt(p, dt);
 }
 // where someone stands, how far down they sit, and which foot the weight is over
 function poseWeight(p, dt) {
@@ -736,10 +762,11 @@ function poseWeight(p, dt) {
   let over = 0;
   if (fl.swing > 0) over = -Math.sin(Math.PI * fl.swing) * 0.03;
   else if (fr.swing > 0) over = Math.sin(Math.PI * fr.swing) * 0.03;
-  else over = Math.sin(p.t * 0.43) * Math.sin(p.t * 0.17 + 1) * 0.028 * (1 - p.moving);
+  else over = (p.stance.on * p.stance.shift + Math.sin(p.t * 0.43) * Math.sin(p.t * 0.17 + 1) * 0.012) * (1 - p.moving);
   p.sway += (over - p.sway) * Math.min(1, 7 * dt);
-  let hx = p.pos[0] + s * p.sway,
-    hz = p.pos[2] - c * p.sway;
+  const out = p.stance.hips * (1 - p.moving) * p.k;
+  let hx = p.pos[0] + s * p.sway + c * out,
+    hz = p.pos[2] - c * p.sway + s * out;
   if (S > 0 && p.seat) {
     hx = lerp(hx, p.seat.x, S);
     hz = lerp(hz, p.seat.z, S);
@@ -789,18 +816,19 @@ function poseTrunk(p, dt) {
   IN[0] = 0;
   IN[1] = 0;
   IN[2] = 0;
-  IN[3] = bend * 0.45 + p.lean * 0.3 - (p.seat && p.seat.h < 0.2 ? 0.2 * S : 0);
+  const stoop = p.stance.stoop;
+  IN[3] = bend * 0.45 + p.lean * 0.3 + stoop * 0.25 - (p.seat && p.seat.h < 0.2 ? 0.2 * S : 0);
   IN[4] = step * 0.07 + p.twist * 0.3;
-  IN[5] = -p.sway * 0.8;
+  IN[5] = -p.sway * 1.5;
   childOf(P, R);
   vcopy(P.p, HIPS);
   const br = Math.sin(p.breath);
   IN[0] = 0;
   IN[1] = BONE.waist * k + br * 0.004;
   IN[2] = 0;
-  IN[3] = bend * 0.55 + p.lean * 0.7 - br * 0.012;
+  IN[3] = bend * 0.55 + p.lean * 0.7 + stoop * 0.75 - br * 0.012;
   IN[4] = -step * 0.14 + p.twist * 0.7;
-  IN[5] = p.tilt + p.sway * 0.7;
+  IN[5] = p.tilt + p.sway * 2;
   childOf(C, P);
 }
 // both legs, from the hips to where the feet are
@@ -839,6 +867,67 @@ function poseLegs(p) {
     vcross(F.x, F.y, F.z);
   }
 }
+// a long coat's skirt: a front and a back that hang from the hips and lean with the legs, and between them a gusset on each side that
+// opens with them. Each leans as far as the legs inside it need (they never come through), gives way at once and falls back a little
+// late; the whole of it swings behind a stride
+const LEGS = new Float64Array(18); // hip, knee, ankle of both legs, seen from the hips: x left, y up, z forward
+function poseSkirt(p, dt) {
+  const R = p.root,
+    at = p.pelvis.p,
+    S = p.skirt,
+    k = p.k;
+  for (let i = 0; i < 2; i++) {
+    const f = p.feet[i];
+    for (let j = 0; j < 3; j++) {
+      const q = j === 0 ? f.hip : j === 1 ? f.knee : f.end,
+        x = q[0] - at[0],
+        z = q[2] - at[2],
+        n = i * 9 + j * 3;
+      LEGS[n] = x * R.x[0] + z * R.x[2];
+      LEGS[n + 1] = q[1] - at[1];
+      LEGS[n + 2] = x * R.z[0] + z * R.z[2];
+    }
+  }
+  // how far each leg needs the front and the back to lean, at four heights
+  const top = SKIRT[0] * k,
+    rest = 0.11 * k;
+  let front = 0,
+    back = 0;
+  for (let h = 1; h <= 4; h++) {
+    const y = lerp(SKIRT[0], SKIRT[1], h / 4) * k,
+      down = top - y;
+    for (let i = 0; i < 2; i++) {
+      const n = i * 9 + (y >= LEGS[i * 9 + 4] ? 0 : 3),
+        u = clamp((LEGS[n + 1] - y) / Math.max(0.01, LEGS[n + 1] - LEGS[n + 4]), 0, 1),
+        z = lerp(LEGS[n + 2], LEGS[n + 5], u),
+        r = (n % 9 === 0 ? 0.08 : 0.068) * k * (0.7 + p.w * 0.3);
+      front = Math.max(front, (z + r - rest) / down);
+      back = Math.max(back, (r - z - rest) / down);
+    }
+  }
+  S[3] = (S[3] + (-p.v * 0.09 - S[2]) * 60 * dt) * Math.max(0, 1 - 5 * dt);
+  S[2] += S[3] * dt;
+  const slow = Math.min(1, 5 * dt),
+    fast = Math.min(1, 24 * dt),
+    toF = Math.max(front, S[2]),
+    toB = Math.max(back, -S[2]);
+  S[0] = Math.max(front, S[0] + (toF - S[0]) * (toF > S[0] ? fast : slow));
+  S[1] = Math.max(back, S[1] + (toB - S[1]) * (toB > S[1] ? fast : slow));
+  for (let e = 0; e < 4; e++) {
+    const m = p.parts.skirt[e].mat,
+      // a point d below the top moves forward by lean * d; a gusset's own z runs from the back's edge (0) to the front's
+      lean = e === 0 ? S[0] : -S[1],
+      wide = e < 2 ? 1 : S[0] + S[1],
+      shift = lean * top;
+    for (let c = 0; c < 3; c++) {
+      m[c] = R.x[c];
+      m[4 + c] = R.y[c] - R.z[c] * lean;
+      m[8 + c] = R.z[c] * wide;
+      m[12 + c] = at[c] + R.z[c] * shift;
+    }
+    m[15] = 1;
+  }
+}
 // every part's matrix, and roughly where someone is
 function poseWrite(p) {
   const k = p.k,
@@ -853,7 +942,7 @@ function poseWrite(p) {
   frameMat(M.chest, C);
   frameMat(M.head, N);
   const shut = p.shut ? 0.16 : p.blink < 0.12 ? 0.18 : 1;
-  IN[0] = clamp(p.glance, -1, 1) * 0.008;
+  IN[0] = 0;
   IN[1] = 0.124 * k;
   IN[2] = 0.093 * k;
   IN[3] = 0;
@@ -861,6 +950,12 @@ function poseWrite(p) {
   IN[5] = 0;
   childOf(p.eyes, N);
   frameMat(M.eyes, p.eyes, shut);
+  IN[0] = p.G[GZ.eyeX] * 0.0058 * k;
+  IN[1] = (0.124 + p.G[GZ.eyeY] * 0.0022) * k;
+  IN[2] = 0.093 * k;
+  IN[3] = IN[4] = IN[5] = 0;
+  childOf(p.eyes, N);
+  frameMat(M.iris, p.eyes, shut);
   // the mouth opens and closes while there is something being said, and hangs shut the rest of the time
   const open = p.talk > 0 ? Math.abs(Math.sin(p.t * 17) * Math.sin(p.t * 5.3 + 1)) : 0;
   IN[0] = 0;
@@ -899,39 +994,78 @@ function poseWrite(p) {
     if (!m.part.startsWith("hand")) m.hidden = p.hidden;
   }
 }
-// the head turns to what is looked at, as far as a neck goes; the eyes get there first
+// what someone's eyes are about, by place in p.G: how long more they look at you (noticed), until they may again (rested), the next idle
+// look (idleT) and where it is (idleY, idleP), the head still to wait, what is wanted (wantY, wantP), where the irises sit (eyeX, eyeY)
+const GZ = { noticed: 0, rested: 1, idleT: 2, idleY: 3, idleP: 4, headWait: 5, wantY: 6, wantP: 7, eyeX: 8, eyeY: 9 };
+// how someone notices you going by: the eyes first, the head after, then back to their own business; not again for a while
+function noticeYou(p, dt) {
+  if (p.G[GZ.noticed] > 0) {
+    if ((p.G[GZ.noticed] -= dt) <= 0) p.G[GZ.rested] = 4 + hash(p.t + 3) * 5;
+    return;
+  }
+  if ((p.G[GZ.rested] -= dt) > 0 || p.shut || p.letting || typeof BODY === "undefined") return;
+  const x = BODY.x - p.pos[0],
+    z = BODY.z - p.pos[2];
+  if (x * x + z * z > 6.8 || Math.abs(turnTo(p.yaw, Math.atan2(z, x))) > 1.9) return;
+  p.G[GZ.noticed] = (p.look_ && p.look_ !== "you" ? 1.1 : 1.6) + hash(p.t) * 1.4;
+}
+// with nothing to look at, the eyes wander: now here, now there
+function lookAbout(p, dt) {
+  if ((p.G[GZ.idleT] -= dt) > 0) return;
+  p.G[GZ.idleT] = 0.9 + hash(p.t) * 3;
+  p.G[GZ.idleY] = (hash(p.t + 7) - 0.5) * 1.5;
+  p.G[GZ.idleP] = 0.02 + (hash(p.t + 13) - 0.4) * 0.28;
+}
+// what the eyes are on (p.G[GZ.wantY], p.G[GZ.wantP], seen from the chest): you, the thing they were told to, or nothing much. Says which
+function gazeWant(p) {
+  let at = p.letting || p.G[GZ.noticed] > 0 ? "you" : p.look_;
+  const which = at === "you" ? 2 : at ? 1 : 0;
+  if (at === "you") at = typeof BODY !== "undefined" ? vset(p.lookAt, BODY.x, BODY.y + 1.6, BODY.z) : null;
+  p.G[GZ.wantY] = p.G[GZ.idleY];
+  p.G[GZ.wantP] = p.G[GZ.idleP];
+  if (!at) return which;
+  const C = p.chest;
+  IN[0] = 0;
+  IN[1] = (BONE.neck + 0.12) * p.k - BONE.waist * p.k;
+  IN[2] = 0;
+  atIn(T2, C);
+  vadd(T2, at, T2, -1);
+  seenBy(T3, C, T2);
+  p.G[GZ.wantY] = Math.atan2(T3[0], T3[2]);
+  p.G[GZ.wantP] = Math.atan2(-T3[1], len2(T3[0], T3[2]));
+  if (Math.abs(p.G[GZ.wantY]) > 2.2) ((p.G[GZ.wantY] = p.G[GZ.idleY]), (p.G[GZ.wantP] = p.G[GZ.idleP]));
+  return which;
+}
+// the eyes go to a thing at once; the head follows a moment later, as far as a neck goes
 function poseHead(p, dt) {
   const k = p.k,
     C = p.chest;
-  let yaw = Math.sin(p.t * 0.31) * Math.sin(p.t * 0.13) * 0.35,
-    pitch = 0.04 + Math.sin(p.t * 0.23) * 0.04,
-    at = p.letting ? "you" : p.look_;
-  if (at === "you") at = typeof BODY !== "undefined" ? vset(p.lookAt, BODY.x, BODY.y + 1.6, BODY.z) : null;
-  if (at) {
-    IN[0] = 0;
-    IN[1] = (BONE.neck + 0.12) * k - BONE.waist * k;
-    IN[2] = 0;
-    atIn(T2, C);
-    vadd(T2, at, T2, -1);
-    seenBy(T3, C, T2);
-    yaw = Math.atan2(T3[0], T3[2]);
-    pitch = Math.atan2(-T3[1], len2(T3[0], T3[2]));
-    if (Math.abs(yaw) > 2.2) ((yaw = 0), (pitch = 0));
-  }
-  yaw = clamp(yaw, -1.2, 1.2);
-  pitch = clamp(pitch, -0.45, 0.75);
+  noticeYou(p, dt);
+  lookAbout(p, dt);
+  const which = gazeWant(p);
+  if (which !== p.seen) ((p.seen = which), (p.G[GZ.headWait] = 0.28));
+  p.G[GZ.headWait] -= dt;
   p.drop += (p.dropWant - p.drop) * Math.min(1, 1.6 * dt);
   p.nod *= 1 - Math.min(1, 1.5 * dt);
-  p.headVY = (p.headVY + (yaw - p.headYaw) * 49 * dt) * Math.max(0, 1 - 14 * dt);
+  // a small look aside is the eyes' alone
+  let yaw = p.headYaw,
+    pitch = p.headPitch;
+  if (p.G[GZ.headWait] <= 0) {
+    const part = which === 0 ? (Math.abs(p.G[GZ.wantY]) > 0.4 ? 0.75 : 0.15) : p.G[GZ.noticed] > 0 && p.look_ && p.look_ !== "you" ? 0.55 : 1;
+    yaw = clamp(p.G[GZ.wantY] * part, -1.2, 1.2);
+    pitch = clamp(which === 0 ? p.G[GZ.wantP] * 0.5 - p.stance.stoop * 0.6 : p.G[GZ.wantP], -0.45, 0.75);
+  }
+  p.headVY = (p.headVY + (yaw - p.headYaw) * 40 * dt) * Math.max(0, 1 - 12.5 * dt);
   p.headYaw += p.headVY * dt;
-  p.headVP = (p.headVP + (pitch - p.headPitch) * 49 * dt) * Math.max(0, 1 - 14 * dt);
+  p.headVP = (p.headVP + (pitch - p.headPitch) * 40 * dt) * Math.max(0, 1 - 12.5 * dt);
   p.headPitch += p.headVP * dt;
-  p.glance = (yaw - p.headYaw) * -2.5;
+  p.G[GZ.eyeX] = clamp((p.G[GZ.wantY] - p.headYaw) / 0.45, -1, 1);
+  p.G[GZ.eyeY] = clamp((p.headPitch - p.G[GZ.wantP]) / 0.45, -1, 1);
   p.blink -= dt;
   if (p.blink < 0) p.blink = 2.5 + hash(p.t) * 4;
   IN[0] = 0;
   IN[1] = (BONE.neck - BONE.waist) * k;
-  IN[2] = p.drop * 0.02;
+  IN[2] = p.drop * 0.02 + Math.max(0, p.stance.stoop) * 0.09;
   IN[3] = p.headPitch * 0.9 + p.drop + Math.sin(p.nod * 14) * p.nod * 0.16;
   IN[4] = p.headYaw;
   IN[5] = p.drop * 0.25;
@@ -955,28 +1089,37 @@ function armGoal(p, i) {
   IN[1] = (BONE.chest - BONE.waist + 0.085) * k;
   IN[2] = -0.005;
   atIn(a.sh, C);
-  IN[0] = side * 0.7;
-  IN[1] = -0.45;
-  IN[2] = -0.55;
+  if (a.kind === "rest") {
+    // a hanging arm: the elbow goes back, not out
+    IN[0] = side * 0.2;
+    IN[1] = -0.2;
+    IN[2] = -1;
+  } else {
+    IN[0] = side * 0.7;
+    IN[1] = -0.45;
+    IN[2] = -0.55;
+  }
   alongIn(POLE, C);
   if (a.kind === "rest") {
+    // it hangs from the shoulder by its own weight, close to the body; the hand goes on from the forearm, its palm to the thigh
     const other = p.feet[1 - i],
       same = f,
-      fwd = (other.ankle[0] - same.ankle[0]) * p.root.z[0] + (other.ankle[2] - same.ankle[2]) * p.root.z[2],
+      R = p.root,
+      fwd = (other.ankle[0] - same.ankle[0]) * R.z[0] + (other.ankle[2] - same.ankle[2]) * R.z[2],
       sw = clamp(fwd * 0.85, -0.42, 0.42) * p.moving + Math.sin(p.breath * 0.5 + i) * 0.015,
-      len = (BONE.upper + BONE.fore - 0.012) * k;
-    IN[0] = side * (BONE.shoulderX * p.w + 0.038) * k;
-    IN[1] = (BONE.chest - BONE.waist + 0.085) * k - Math.cos(sw) * len;
-    IN[2] = Math.sin(sw) * len + 0.02;
-    atIn(SW, C);
+      len = (BONE.upper + BONE.fore - 0.006) * k,
+      aside = side * (p.hang - BONE.shoulderX * k * p.w * 0.98),
+      down = -Math.cos(sw) * len,
+      ahead = Math.sin(sw) * len + 0.025 * k;
+    vset(SW, a.sh[0] + R.x[0] * aside + R.z[0] * ahead, a.sh[1] + down, a.sh[2] + R.x[2] * aside + R.z[2] * ahead);
     IN[0] = 0;
-    IN[1] = -Math.cos(sw + 0.12);
-    IN[2] = Math.sin(sw + 0.12);
-    alongIn(SF, C);
+    IN[1] = -Math.cos(sw + 0.15);
+    IN[2] = Math.sin(sw + 0.15);
+    alongIn(SF, R);
     IN[0] = -side;
     IN[1] = 0;
-    IN[2] = 0;
-    alongIn(SN, C);
+    IN[2] = -0.22;
+    alongIn(SN, R);
   } else if (a.kind === "local") {
     pointOf(SW, C, a.pos);
     turnOf(SF, C, a.f);
@@ -1032,6 +1175,9 @@ function armBones(p, i) {
     C = p.chest,
     side = a.side,
     G = a.grip;
+  // a hand that crosses to the other side takes its elbow forward with it, or the forearm would go through the chest
+  const over = clamp((-side * ((SW[0] - C.p[0]) * C.x[0] + (SW[1] - C.p[1]) * C.x[1] + (SW[2] - C.p[2]) * C.x[2])) / (0.07 * k), 0, 1);
+  if (over > 0) vadd(POLE, POLE, C.z, over * 2);
   reach2(a.sh, SW, p.armBones, POLE, a.el, a.wr);
   // remember this pose in the chest's frame
   vadd(T2, a.wr, C.p, -1);

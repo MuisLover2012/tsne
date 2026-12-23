@@ -1,4 +1,24 @@
 // ===== what the people of Berth Row do: each has a short list of steps (13-scenes), most of them round and round =====
+// Sill, who shares S4 with Vos and nurses dead charge packs back (his look as in content/people.js, where the rest are)
+FOLK.sill = {
+  voice: "old",
+  name: "Sill",
+  look: { h: 1.7, build: 0, skin: 12, hair: [0.55, 0.52, 0.48], style: "short", chin: "round", nose: "broad", wide: 1.02, gaunt: 0.35, old: true, beard: "short", top: "apron", suit: DYE.moss, patch: DYE.sand, dark: DYE.ink, side: 1, pushed: true, tools: true, hat: "knit", cap: DYE.umber },
+  lines: ["Dead ones weigh the same.", "Leave me to it."],
+}; // prettier-ignore
+// how each of them stands or carries their back (12-people: STANCE says what the words mean)
+const STANCES = {
+  maret: { shift: 0.03, width: 0.128, free: [0.02, 0.075], toe: 0.15 },
+  ketch: { on: -1, width: 0.142, free: [0.01, 0.02], toe: 0.18, stoop: -0.05 },
+  w1: { shift: 0.055, free: [0.045, 0.075], heel: 0.32, toe: 0.12 },
+  w2: { on: -1, shift: 0.042, width: 0.092, free: [-0.025, 0.1], heel: 0.24, stoop: 0.08 },
+  w3: { shift: 0.025, free: [0, 0.035], stoop: -0.15, feet: 0.15, hips: 0.07 }, // shoulders against the wall
+  hob: { on: -1, shift: 0.032, width: 0.125, free: [0.02, 0.05], toe: 0.18, stoop: 0.2 },
+  ilse: { stoop: 0.2 },
+  d1: { stoop: 0.07 },
+  vos: { shift: 0.038, free: [0.02, 0.06], heel: 0.16, stoop: 0.07 },
+  sill: { stoop: 0.24, width: 0.12 },
+};
 addLife("berth-row", S => {
   const PI = Math.PI,
     N = -PI / 2,
@@ -18,9 +38,11 @@ addLife("berth-row", S => {
     // Vos: on the stool in S4 to begin with, on the lobby's bench at the end
     vos = S.vos || { x: 23.9, z: 6.73, h: 0.45, yaw: 0 },
     vosBench = S.vosBench || { x: 53.1, z: -0.9, h: 0.46, yaw: So },
+    // Sill: on the chair at the work bench along S4's back wall
+    sill = S.sillSeat || { x: 25.05, z: 7.36, h: 0.45, yaw: So },
     // the washroom's door stands open: the first in line raps on its frame and calls in
     washDoor = S.washDoor || [18.23, 1.42, 3.33],
-    line = S.line || [{ x: 18.45, z: 2.82, yaw: So }, { x: 19.7, z: 2.93, yaw: W }, { x: 20.6, z: 2.86, yaw: W }], // prettier-ignore
+    line = S.line || [{ x: 18.45, z: 2.82, yaw: So }, { x: 19.7, z: 2.93, yaw: W }, { x: 20.6, z: 3.17, yaw: N }], // (the last leans on the wall) // prettier-ignore
     knockAt = S.knock || [(PLACE.story && PLACE.story.knock && PLACE.story.knock[0]) || 13.2, 2.95, So],
     rounds = S.rounds || [
       { x: 2, z: 0.32, yaw: N, knock: [2.16, 1.42, -0.17] },
@@ -44,8 +66,8 @@ addLife("berth-row", S => {
       ["wait", 0.05],
     ],
     crossed = [
-      ["hold", 1, [0.07, 0.13, 0.19], [1, 0.25, -0.1], [0, 0, -1], 0.7, 0.3],
-      ["hold", 0, [-0.08, 0.08, 0.22], [-1, 0.2, -0.1], [0, 0, -1], 0.7, 0.3],
+      ["hold", 1, [0.078, 0.145, 0.262], [1, 0.25, -0.1], [0, 0, -1], 0.7, 0.3],
+      ["hold", 0, [-0.085, 0.08, 0.27], [-1, 0.2, -0.1], [0, 0, -1], 0.7, 0.3],
     ],
     maretSteps = [
       ["walk", [[maret.door[0] - 0.12, maret.z]], 0.6, maret.yaw],
@@ -237,10 +259,10 @@ addLife("berth-row", S => {
       ["wait", 1.4],
       ["set", "shut", false],
       ["set", "leanWant", 0],
-      ["hold", 1, [-0.21, 0.5, 0.0], [0.5, 0.75, -0.3], [1, -0.4, 0], 0.8, 0.5],
-      ["hold", 1, [-0.19, 0.53, 0.02], [0.5, 0.75, -0.3], [1, -0.4, 0], 0.18, 0.7],
-      ["hold", 1, [-0.21, 0.5, 0.0], [0.5, 0.75, -0.3], [1, -0.4, 0], 0.18, 0.4],
-      ["hold", 1, [-0.19, 0.53, 0.02], [0.5, 0.75, -0.3], [1, -0.4, 0], 0.18, 0.7],
+      ["hold", 1, [-0.17, 0.5, 0.1], [0.5, 0.75, -0.3], [1, -0.4, 0], 0.8, 0.5],
+      ["hold", 1, [-0.15, 0.53, 0.11], [0.5, 0.75, -0.3], [1, -0.4, 0], 0.18, 0.7],
+      ["hold", 1, [-0.17, 0.5, 0.1], [0.5, 0.75, -0.3], [1, -0.4, 0], 0.18, 0.4],
+      ["hold", 1, [-0.15, 0.53, 0.11], [0.5, 0.75, -0.3], [1, -0.4, 0], 0.18, 0.7],
       ["rest", 1, 0.9],
       ["look", null],
       ["wait", 5],
@@ -442,18 +464,107 @@ addLife("berth-row", S => {
     ["lap", 1, 1.4],
   ];
 
-  // ---------- Vos: up off the stool in S4, out, lock the door, off to the lift lobby to wait ----------
-  // (once only, when you are dressed and out in the hall near enough to see it)
-  const near = () => typeof QUEST !== "undefined" && QUEST.on && QUEST.dressed && BODY.z < 3.4 && Math.abs(BODY.x - 24.4) < 13,
+  // ---------- S4: Sill at the bench nursing dead packs, Vos on the stool with one of them ----------
+  // (when you come by the door they talk it over, and Vos goes to the shift: once only)
+  const near = () => typeof QUEST !== "undefined" && QUEST.on && QUEST.dressed && BODY.z < 7.5 && Math.abs(BODY.x - 24.4) < 3.4,
     s4 = () => PLACE.doors.S4,
     lockBox = [25.38, 1.21, 3.33],
+    BENCH = 0.74,
+    workAt = [25.12, BENCH + 0.075, 7.9], // the open pack Sill works on
+    leftAt = [24.6, BENCH, 7.9], // where Vos leaves the other one
+    onWork = (dx, dz, up = 0) => [workAt[0] + dx, workAt[1] + up, workAt[2] + dz],
+    probe = (dx, dz) => [
+      ["touch", 1, onWork(dx, dz, 0.035), [0, -1, 0], 0.45, 0.55, "needle", [0.15, -0.6, 0.8]],
+      ["touch", 1, onWork(dx, dz), [0, -1, 0], 0.16, 0.55, "needle", [0.15, -0.6, 0.8]],
+      ["sfx", "cell", 0.25],
+      ["wait", 0.5],
+    ],
+    atWork = [
+      ["set", "leanWant", 0.2],
+      ["set", "twistWant", 0],
+      ["look", workAt],
+      ["touch", 0, [workAt[0] + 0.15, BENCH + 0.012, workAt[2] - 0.05], [0, -1, 0], 0.7, 0.3, "palm", [-0.3, 0, 1]],
+    ],
+    sillwork = [
+      ...atWork,
+      ...probe(0.03, -0.02),
+      ...probe(-0.02, 0.01),
+      ...probe(0.0, -0.03),
+      ["wait", 0.8],
+      ...probe(-0.03, -0.01),
+      // he sits back, shuts his eyes a moment, and bends to it again
+      ["set", "leanWant", 0.0],
+      ["hold", 1, [-0.16, 0.13, 0.3], [0.2, 0.2, 1], [1, 0, 0], 0.8, 0.5],
+      ["set", "shut", true],
+      ["wait", 1.3],
+      ["set", "shut", false],
+      ["wait", 0.6],
+    ],
+    lapPack = ["hold", 0, [0.1, 0.07, 0.3], [-0.45, 0, 1], [0, 1, 0], 0.8, 0.35],
+    atSill = () => who("sill").neck.p,
+    atVos = () => who("vos").neck.p,
+    atPack = () => item("pack").F.p,
     vosSteps = [
-      ["look", [24.4, 1.3, 3.6]],
-      ["when", near, 1],
-      ["say", "...Shift. Right.", 2],
-      ["wait", 1.2],
+      lapPack,
+      ["look", atPack],
+      ["when", near, 0.6],
+      ["call", () => sceneStart("s4talk")],
+    ],
+    vosTalk = [
+      // he lifts it where Sill can see it
+      ["set", "leanWant", 0.06],
+      ["hold", 0, [0.08, 0.22, 0.36], [-0.6, 0, 0.8], [0, 1, 0], 0.9, 0.35],
+      ["wait", 0.5],
+      ["say", "Cell's cracked.", 1.8],
+      ["wait", 0.7],
+      ["look", atSill],
+      ["signal", "vos1"],
+      ["until", "sill1"],
+      ["wait", 1.0],
+      // and holds it out to him, his other hand open under it
+      ["set", "twistWant", -0.4],
+      ["set", "leanWant", 0.22],
+      [
+        "all",
+        ["hold", 0, [-0.06, 0.2, 0.44], [-0.8, 0, 0.6], [0, 1, 0], 0.8, 0.35],
+        ["hold", 1, [-0.28, 0.12, 0.34], [-0.2, 0.1, 1], [0, 1, 0], 0.8, 0.15],
+      ],
+      ["say", "It held four days. Last week.", 2.6],
+      ["wait", 2.2],
+      ["signal", "vos2"],
+      ["until", "sill2"],
+      // nothing comes. He takes it back, looks at it, drags a hand down his face
+      ["wait", 0.9],
+      ["set", "twistWant", 0],
+      ["set", "leanWant", 0.14],
+      ["all", lapPack, ["lap", 1, 0.8]],
+      ["look", atPack],
+      ["wait", 1.8],
+      ["set", "shut", true],
+      ["hold", 1, [-0.03, 0.43, 0.2], [0.5, 0.85, 0], [0, 0, -1], 0.8, 0.15],
+      ["hold", 1, [-0.03, 0.33, 0.2], [0.5, 0.85, 0], [0, 0, -1], 0.9, 0.2],
+      ["set", "shut", false],
+      ["rest", 1, 0.5],
+      ["wait", 0.5],
+      // he gets up, leaves it on the bench and lays a hand on the old man's shoulder
       ["stand"],
-      ["set", "gone", 1], // (from here on, a save puts Vos on the bench)
+      ["set", "gone", 1], // (from here on, a save puts Vos on the bench in the lobby)
+      ["set", "leanWant", 0],
+      ["walk", [[24.45, 7.42]], 0.5, 0.9],
+      ["set", "leanWant", 0.3],
+      ["put", 0, "pack", leftAt, 0.3, 0.9],
+      ["set", "leanWant", 0.02],
+      ["rest", 0, 0.6],
+      ["face", 0.15],
+      ["look", atSill],
+      ["touch", 1, o => toWorld(o, who("sill").chest, -0.2, 0.34 * who("sill").k, 0), [0, -1, 0], 0.8, 0.25],
+      ["signal", "vos3"],
+      ["until", "sill3"],
+      ["say", "...Shift. Right.", 1.8],
+      ["wait", 1.0],
+      ["rest", 1, 0.6],
+      ["signal", "vos4"],
+      ["look", null],
       [
         "walk",
         [
@@ -496,6 +607,55 @@ addLife("berth-row", S => {
       ["sit", vosBench],
       ["all", ["lap", 0, 0.8], ["lap", 1, 0.8]],
       ["call", () => sceneStart("voswait")],
+    ],
+    sillTalk = [
+      // he hears, and finishes what he is at before he looks
+      ...atWork,
+      ["until", "vos1"],
+      ...probe(0.02, 0.0),
+      ["hold", 1, [-0.17, 0.12, 0.38], [0.15, 0, 1], [1, 0, 0], 0.5, 0.55],
+      ["look", atVos],
+      ["set", "twistWant", -0.2],
+      ["wait", 1.1],
+      ["say", "Then it's dead.", 1.8],
+      ["wait", 1.5],
+      ["signal", "sill1"],
+      ["set", "twistWant", 0],
+      ["look", workAt],
+      ...probe(-0.02, -0.02),
+      ["until", "vos2"],
+      // a long look at the thing held out to him, and a shake of the head
+      ["hold", 1, [-0.17, 0.1, 0.36], [0.15, 0, 1], [1, 0, 0], 0.5, 0.55],
+      ["look", atPack],
+      ["wait", 1.6],
+      ["look", atVos],
+      ["set", "tiltWant", 0.1],
+      ["wait", 0.25],
+      ["set", "tiltWant", -0.09],
+      ["wait", 0.3],
+      ["set", "tiltWant", 0],
+      ["say", "Four days of nothing, now.", 2.4],
+      ["wait", 1.8],
+      ["signal", "sill2"],
+      ["look", workAt],
+      ...probe(0.02, -0.03),
+      ...probe(-0.01, 0.02),
+      // the hand on his shoulder: he stops, and does not turn round at once
+      ["until", "vos3"],
+      ["hold", 1, [-0.17, 0.08, 0.34], [0.15, 0, 1], [1, 0, 0], 0.6, 0.55],
+      ["set", "leanWant", 0.08],
+      ["wait", 0.9],
+      ["look", atVos],
+      ["wait", 0.7],
+      ["nod"],
+      ["say", "Go on. I'll look at it.", 2.2],
+      ["wait", 1.6],
+      ["signal", "sill3"],
+      ["until", "vos4"],
+      ["wait", 2.5],
+      ["look", leftAt],
+      ["wait", 2],
+      ["call", () => sceneStart("sillwork")],
     ],
     voswait = [
       ["look", [56.2, 1.4, 1.7]],
@@ -600,6 +760,8 @@ addLife("berth-row", S => {
       dice: { auto: true, loop: true, acts: { d1: d1Steps, d2: d2Steps } },
       sleep: { auto: true, loop: true, acts: { sleeper: sleepSteps } },
       vos: { auto: true, acts: { vos: vosSteps } },
+      sillwork: { auto: true, loop: true, acts: { sill: sillwork } },
+      s4talk: { acts: { vos: vosTalk, sill: sillTalk } },
       voswait: { loop: true, acts: { vos: voswait } },
       hobround: { auto: true, loop: true, acts: { hob: hobRound } },
       // ---- your story: the knock on your door, the talk, the five cells (15-quest asks for these) ----
@@ -690,7 +852,7 @@ addLife("berth-row", S => {
       },
     };
 
-  const P = (id, x, z, yaw, more) => ({ id, ...FOLK[id], x, z, yaw, ...more }),
+  const P = (id, x, z, yaw, more) => ({ id, ...FOLK[id], x, z, yaw, stance: STANCES[id], ...more }),
     seated = (id, s, more) => P(id, s.x, s.z, s.yaw, { seat: s, ...more });
   const give = [0, 0, 0];
   return {
@@ -710,7 +872,8 @@ addLife("berth-row", S => {
       P("w3", l3.x, l3.z, l3.yaw, { arms: [[[0.29, -0.04, 0.1], [0, -0.1, 1], [-1, 0, 0], 0.55], null] }),
       seated("d1", dA),
       seated("d2", dB),
-      seated("vos", vos, { arms: ["lap", "lap"] }),
+      seated("vos", vos, { arms: [null, "lap"] }),
+      seated("sill", sill),
       seated("sleeper", sl, { arms: ["lap", "lap"], drop: 0.7, shut: true }),
       P("hob", rounds[0].x, 1.7, rounds[0].yaw, {
         give: () => vset(give, item("cells").F.p[0], item("cells").F.p[1] - 0.01, item("cells").F.p[2]),
@@ -734,9 +897,12 @@ addLife("berth-row", S => {
       },
       { name: "tin", kind: "tin", at: [ketch.x, 1, ketch.z], held: ["ketch", 0] },
       ...[0, 1, 2, 3].map(i => ({ name: "c" + i, kind: "cell", at: [ketch.x, 0.9, ketch.z], hidden: true })),
-      { name: "drape", kind: "drape", at: [l1.x, 1.4, l1.z], worn: ["w1", [-0.135, 0.388, 0]] },
+      { name: "drape", kind: "drape", at: [l1.x, 1.4, l1.z], worn: ["w1", [-0.135, 0.345, 0]] },
       { name: "cup", kind: "cup", at: [l2.x, 1, l2.z], held: ["w2", 1] },
       { name: "towel", kind: "towel", at: [l3.x, 0.9, l3.z], held: ["w3", 0] },
+      { name: "pack", kind: "pack", at: [vos.x + 0.3, 0.75, vos.z], held: ["vos", 0] },
+      { name: "openpack", kind: "openpack", at: [workAt[0], BENCH, workAt[2]], yaw: 0.15 },
+      { name: "probe", kind: "stylus", at: [sill.x, 1, sill.z + 0.3], held: ["sill", 1] },
       { name: "shaker", kind: "shaker", at: cupAt(1), yaw: dA.yaw },
       { name: "die0", kind: "die", at: on(-0.02, 0.03, DIE), yaw: 0.4 },
       { name: "die1", kind: "die", at: on(0.07, -0.07, DIE), yaw: 1.3 },
@@ -756,6 +922,7 @@ addLife("berth-row", S => {
           personSeated(p, vosBench);
           for (let i = 0; i < 2; i++) (armLap(p, i, 0.05), (p.arms[i].t = 1));
           p.gone = 1;
+          itemPut(item("pack"), leftAt, 0.3);
           d.want = d.open = 0;
           d.locked = true;
           d.tick(0);

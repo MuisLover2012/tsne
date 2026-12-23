@@ -306,25 +306,13 @@ function buildPelvis(m, o, C, k, w) {
     hem = { jacket: -0.03, coat: -0.1, wrap: -0.075, overall: 0.06, vest: 0.02, jersey: 0.035, apron: 0.05 }[g],
     side = o.side || 1,
     R = roundOf(k, 0, -0.12, 0, 0, 0.2, 0);
-  voxels(m, s, -12 * s, -(o.long ? 15 : 5) * s, -9 * s, 12 * s, 9 * s, 9 * s, (X, Y, Z) => {
+  voxels(m, s, -12 * s, -5 * s, -9 * s, 12 * s, 9 * s, 9 * s, (X, Y, Z) => {
     const x = X / k,
       y = Y / k,
       z = Z / k,
       a = Math.atan2(x, z),
       half = prof([[-0.1, 0.13], [-0.02, 0.152], [0.06, 0.15], [0.12, 0.13], [0.17, 0.13]], y) * (w * 0.8 + 0.2) * (o.fem ? 1.03 : 1), // prettier-ignore
       deep = prof([[-0.1, 0.08], [0, 0.1], [0.1, 0.086], [0.17, 0.084]], y) + (z > 0 ? (o.belly || 0) * 0.01 : 0); // prettier-ignore
-    if (y < -0.085 && o.long) {
-      // the middle of the long coat hangs straight down from the hips, before and behind the legs, as far as it can without showing in a stride
-      const q = clamp((-0.085 - y) / 0.5, 0, 1),
-        fold = Math.sin(x * 62 + 0.8) * 0.006 * q,
-        fz = 0.076 + q * 0.012 + fold,
-        bz = -0.092 - q * 0.02 + fold,
-        e = x * side;
-      if (y < -0.27 || Math.abs(x) > 0.1 || !(Math.abs(z - fz) < 0.012 || Math.abs(z - bz) < 0.012)) return null;
-      if (z > 0 && Math.abs(e - 0.045) < 0.011) return "topL"; // the edge of the flap comes down here
-      if (z > 0 && e > 0.055 && e < 0.075) return "topG";
-      return fold > 0.0035 * q && q > 0.15 ? "topS" : cloth("top", x, y, z, q * 0.12);
-    }
     if (y > hem) {
       // the skirt of the coat, the hem of a jacket: standing out more as it goes down, in folds
       const fold = Math.sin(a * 8 + 0.6),
@@ -372,6 +360,53 @@ function buildPelvis(m, o, C, k, w) {
       bit(m, x * k, (B - 0.045) * k, z * k, 0.013 * k, (0.1 - i * 0.015) * k, 0.012 * k, i === 1 ? C.hideL : C.metalD, [0, u, 0.05 * i]);
       bit(m, x * k, (B - 0.01) * k, z * k, 0.026 * k, 0.02 * k, 0.018 * k, C.hide, [0, u, 0]);
     }
+}
+
+// a long coat's skirt, in the hips' own frame but upright. part 0 the front, its flap crossed over, 1 the back, 2 and 3 the gussets at the
+// sides: a wedge as long at each height as it is deep under the top (12 leans front and back and stretches the wedges between them)
+function buildSkirt(m, o, C, k, w, part) {
+  const s = 0.0175 * k,
+    side = o.side || 1,
+    top = SKIRT[0],
+    bot = SKIRT[1],
+    wider = 0.6 + w * 0.4,
+    R = roundOf(k, 0, 0, -0.005, 0, -0.6, -0.005),
+    j0 = Math.floor(bot / 0.0175),
+    j1 = Math.ceil(top / 0.0175);
+  const cut = (x, y, z, t) => {
+    const fold = Math.sin(Math.atan2(x, z) * 7 + 0.6 + t * 0.8);
+    if (y < bot + 0.022) return "topG";
+    if (t > 0.7 && blotch(x, y, z) < 0.12) return "topS"; // years of wet decks
+    return fold < -0.8 ? "topG" : fold > 0.92 ? "topL" : cloth("top", x, y, z, 0.05 + t * 0.12);
+  };
+  if (part > 1) {
+    const way = part === 2 ? 1 : -1;
+    voxels(m, s, -15 * s, j0 * s, 0, 15 * s, j1 * s, 30 * s, (X, Y, Z) => {
+      const x = X / k,
+        y = Y / k,
+        z = Z / k,
+        t = clamp((top - y) / (top - bot), 0, 1),
+        half = lerp(0.182, 0.208, t) * wider - 0.004;
+      if (y > top || y < bot || z > top - y || x * way > half || x * way < half - 0.02) return null;
+      return cut(x, y, z * 0.6, t);
+    }, C, R); // prettier-ignore
+    return;
+  }
+  voxels(m, s, -15 * s, j0 * s, -10 * s, 15 * s, j1 * s, 10 * s, (X, Y, Z) => {
+    const x = X / k,
+      y = Y / k,
+      z = Z / k + 0.005,
+      t = clamp((top - y) / (top - bot), 0, 1),
+      half = lerp(0.182, 0.208, t) * wider,
+      deep = lerp(0.112, 0.128, t);
+    if (y > top || y < bot || (part ? z > 0.012 : z < -0.012) || !oval(x, z, half, deep, 2.8) || oval(x, z, half - 0.02, deep - 0.02, 2.8)) return null; // prettier-ignore
+    const e = x * side - lerp(0.035, 0.07, t);
+    if (part === 0 && z > 0 && y > bot + 0.022) {
+      if (Math.abs(e) < 0.011) return "topL"; // the edge of the flap comes down here
+      if (e > 0.011 && e < 0.03) return "topD";
+    }
+    return cut(x, y, z, t);
+  }, C, R); // prettier-ignore
 }
 
 // ---------- the head ----------
@@ -651,7 +686,7 @@ function buildThigh(m, o, C, k, w, side) {
     f = 0.5 + w * 0.5,
     n = g === "overall" ? "top" : "leg",
     long = g === "coat",
-    skirt = long ? L + (o.long ? 0.012 : -0.04) : g === "wrap" ? 0.13 : 0,
+    skirt = long && !o.long ? L - 0.04 : g === "wrap" ? 0.13 : 0, // (a long coat's skirt is its own part)
     A = [[-0.05, 0.05], [0, 0.074], [0.06, 0.077], [0.2, 0.066], [0.36, 0.052], [0.42, 0.053], [0.47, 0.046]], // prettier-ignore
     R = roundOf(k, 0, -0.02, 0, 0, -L, 0),
     apron = g === "apron";
@@ -711,21 +746,12 @@ function buildShin(m, o, C, k, w) {
     top = o.wraps ? 0.62 : (o.bootTop ?? 0.5), // where the boot begins, down the shin
     A = [[-0.05, 0.044], [0, 0.052], [0.05, 0.05], [0.12, 0.053], [0.25, 0.044], [0.36, 0.037], [0.43, 0.039]], // prettier-ignore
     R = roundOf(k, 0, 0, 0, 0, -L, 0);
-  const reach = o.long ? 7 : 5,
-    side = m.name.endsWith("-1") ? -1 : 1;
-  voxels(m, s, -reach * s, -Math.round((L + 0.01) / 0.0175) * s, -reach * s, reach * s, 3 * s, reach * s, (X, Y, Z) => {
+  const side = m.name.endsWith("-1") ? -1 : 1;
+  voxels(m, s, -5 * s, -Math.round((L + 0.01) / 0.0175) * s, -5 * s, 5 * s, 3 * s, 5 * s, (X, Y, Z) => {
     const x = X / k,
       y = Y / k,
       z = Z / k,
       a = Math.atan2(x, z);
-    if (o.long && y < 0.03 && y > -0.17) {
-      // the last of the long coat hangs over the shins, and swings with them
-      const fold = Math.sin(a * 5 + side),
-        r = 0.091 - y * 0.05 + fold * 0.005,
-        hem = y < -0.15 + fold * 0.008;
-      const sq = x * side > 0 ? 2.3 : 8;
-      if (oval(x, z, x * side > 0 ? r + 0.01 : 0.115, z > 0 ? r - 0.012 : r + 0.004, sq) && !oval(x, z, x * side > 0 ? r - 0.026 : 0.09, r - 0.03, sq)) return hem ? "topG" : fold < -0.82 ? "topS" : blotch(x, y, z) < 0.1 - y ? "topS" : fold > 0.9 ? "topL" : "top"; // prettier-ignore
-    }
     const
       t = clamp(-y / L, 0, 1),
       boot = t > top,
