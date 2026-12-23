@@ -239,7 +239,7 @@ const SETTINGS = [
   ["Screen", "ui", [["On your wrist", 1], ["Lists", 2], ["Amber glass", 3]]], // prettier-ignore
   ["Head movement", "bob", [["Normal", 1], ["Little", 0.4], ["None", 0]]], // prettier-ignore
 ];
-const SET = { pic: 360, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1, ui: 1 };
+const SET = { pic: 360, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1, ui: 2 };
 // make the settings count
 function settingsApply() {
   if (DRAW.h !== SET.pic) ((DRAW.h = SET.pic), gl && DRAW.main && drawSize());
