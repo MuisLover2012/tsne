@@ -309,7 +309,8 @@ function fightHud() {
 #fight .sign.blow::before { background: rgb(255 66 36); height: 34px }
 #fight .hit { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0; background: linear-gradient(45deg, transparent 46%, #ffe3b4 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #ffe3b4 46% 54%, transparent 54%); -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px) }
 #fight .word { position: absolute; left: 0; right: 0; top: 44%; text-align: center; font-size: 1.25em }
-#fbtn button { position: absolute; pointer-events: auto; width: 62px; height: 62px; border-radius: 50%; background: rgb(12 12 18 / .5); border: 1px solid rgb(236 232 225 / .35); text-align: center; font-size: 12px }`;
+#fbtn { inset: 0; pointer-events: none }
+#fbtn button { position: absolute; padding: 0; pointer-events: auto; width: 62px; height: 62px; border-radius: 50%; background: rgb(12 12 18 / .5); border: 1px solid rgb(236 232 225 / .35); text-align: center; font-size: 12px }`;
     document.head.append(style);
     e = document.createElement("div");
     e.id = "fight";
@@ -318,7 +319,7 @@ function fightHud() {
     $("hud").prepend(e);
     const T = document.createElement("div");
     T.id = "fbtn";
-    for (const [name, right, bottom, press, up] of [["Shoot", 18, 112, () => fightMouse(0, true), () => fightMouse(0, false)], ["Dodge", 92, 60, moveDodge], ["Leap", 18, 36, moveLeap], ["Trick", 92, 136, () => fightMouse(2, true), () => fightMouse(2, false)]]) { // prettier-ignore
+    for (const [name, right, bottom, press, up] of [["Shoot", 26, 92, () => fightMouse(0, true), () => fightMouse(0, false)], ["Dodge", 104, 92, moveDodge], ["Leap", 116, 18, moveLeap], ["Trick", 26, 166, () => fightMouse(2, true), () => fightMouse(2, false)]]) { // prettier-ignore
       const b = document.createElement("button");
       b.textContent = name;
       b.style.cssText = `right:${right}px;bottom:${bottom}px`;

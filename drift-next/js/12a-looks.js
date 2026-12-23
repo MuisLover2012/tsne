@@ -547,17 +547,17 @@ function buildMouth(m, o, C, k) {
   const half = (o.mw ?? 0.021) * k;
   m.box(-half, -0.0032 * k, -0.03 * k, half, 0.0032 * k, -0.0125 * k, C.mouth[0], { kind: "skin", solid: false, rim: 0 });
 }
-// the eyes: small, set in under the brow: a dull white, the iris, a dark line of lashes over it, a glint
+// the eyes: dark shapes set into the face, no white in them, and one small light that moves with the look. Four cuts, so faces differ
+const EYECUTS = [[0.026, 0.021, 0], [0.029, 0.018, 0.05], [0.022, 0.024, 0], [0.029, 0.016, 0]]; // width, height, slant
 function buildEyes(m, C, k) {
   const o = C.o,
     at = 0.034 * (o.wide ?? 1),
-    z = -0.021;
+    z = -0.021,
+    [w, h, slant] = EYECUTS[o.eyes ?? (o.old ? 1 : Math.floor((at * 1000 + (o.h || 1.74) * 100 + (o.skin || 0)) % 4))];
   for (const s of [-1, 1]) {
     const x = s * at;
-    bit(m, x * k, -0.001 * k, z * k, 0.027 * k, 0.0095 * k, 0.006 * k, C.white, [0, s * 0.22, 0]);
-    bit(m, (x - s * 0.001) * k, -0.0005 * k, (z + 0.0025) * k, 0.0115 * k, 0.0105 * k, 0.005 * k, C.iris, [0, s * 0.22, 0]);
-    bit(m, x * k, 0.0055 * k, (z + 0.003) * k, 0.031 * k, 0.0042 * k, 0.008 * k, C.lash, [0, s * 0.22, -s * (o.old ? 0.16 : 0.05)]);
-    bit(m, (x + 0.003) * k, 0.0018 * k, (z + 0.0052) * k, 0.003 * k, 0.003 * k, 0.002 * k, C.glint);
+    bit(m, x * k, 0.0005 * k, (z + 0.001) * k, w * k, h * k, 0.007 * k, C.lash, [0, s * 0.22, -s * slant]);
+    bit(m, (x + 0.005) * k, 0.005 * k, (z + 0.005) * k, 0.0055 * k, 0.0055 * k, 0.002 * k, C.glint);
   }
 }
 

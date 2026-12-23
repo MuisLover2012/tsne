@@ -198,15 +198,35 @@ function settingsApply() {
   document.documentElement.style.setProperty("--size", SET.text);
   WALK.bob = 0.014 * SET.bob;
 }
+// the parts you can step into by themselves, apart from the story: [name, place, how to play it]
+const PARTS = [
+  ["The Well", "well", "WASD walk · mouse look · Shift run"],
+  ["The bar and the card table", "bar", "WASD walk · E sit down at the card table · 1 to 5 choose"],
+  ["A fight", "arena", "Mouse shoot · right mouse the gun's trick · Q dodge · Space leap · Shift + C slide · 1 2 guns · R reload"],
+  ["Flying and a space fight", "flight", "WASD and mouse fly · Space dash · mouse buttons shoot"],
+  ["Your ship", "ship", "WASD walk · E take the helm · F get up"],
+];
 const MENUS = {
+  parts: () => [
+    ["Try a part", "New places in the making. Your story is kept."],
+    [
+      ...PARTS.map(([w, id]) => [w, () => playPart(id)]),
+      PARTS.some(p => p[1] === PLACE.id) && !QUEST.on ? ["Back to the story", () => playStory()] : ["Back", () => menuOpen("start")],
+    ],
+    "",
+  ],
   start: () => [
-    ["DRIFT", "First piece: wake in Berth 31, see Hob about the rent, walk Berth Row to the lift. About five minutes."],
+    ["DRIFT", "Wake in Berth 31, see Hob about the rent, and go down to the Well."],
     saveHas()
-      ? [["Go on", () => playGo()], ["Start over", () => playFresh()], ["Settings", () => menuOpen("set")]] // prettier-ignore
-      : [["Start", () => playFresh()], ["Settings", () => menuOpen("set")]], // prettier-ignore
+      ? [["Go on", () => playGo()], ["Start over", () => playFresh()], ["Try a part", () => menuOpen("parts")], ["Settings", () => menuOpen("set")]] // prettier-ignore
+      : [["Start", () => playFresh()], ["Try a part", () => menuOpen("parts")], ["Settings", () => menuOpen("set")]], // prettier-ignore
     PLAYWITH.now === "touch" ? "Left thumb walks, right thumb looks." : "WASD walk · mouse look · E use · F knock · Shift run · C crouch · Esc pause",
   ],
-  pause: () => [
+  pause: () => !QUEST.on && PLACE.id !== "berth-row" ? [
+    ["Paused", ""],
+    [["Go on", () => playGo()], ["Again from the start", () => playPart(PLACE.id)], ["Try another part", () => menuOpen("parts")], ["Settings", () => menuOpen("set")]],
+    PLAYWITH.now === "touch" ? "" : (PARTS.find(p => p[1] === PLACE.id) || [])[2] || "",
+  ] : [
     ["Paused", HUD.line || ""],
     [["Go on", () => playGo()], ["Settings", () => menuOpen("set")], ["Start over", () => menuOpen("sure")]], // prettier-ignore
     PLAYWITH.now === "touch" ? "" : "WASD walk · mouse look · E use · F knock · Shift run · C crouch",

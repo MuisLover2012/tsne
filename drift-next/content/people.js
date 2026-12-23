@@ -34,7 +34,7 @@ const FOLK = {
   hob: {
     voice: "old",
     name: "Hob",
-    look: "hobA",
+    look: "hobC",
   },
   w1: {
     voice: "mid",

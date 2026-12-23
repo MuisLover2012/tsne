@@ -97,6 +97,7 @@ function pressUse(second) {
 function placeStart(id) {
   const make = PLACES[id];
   let hands;
+  hudShow(el("tell"), false); // (what was said in the last place)
   PLACES[id] = () => {
     const p = make();
     p.uses ||= [];
@@ -119,6 +120,7 @@ function placeStart(id) {
   callSafe("questUses", questUses);
 }
 function playGo() {
+  PLAYWITH.locked = performance.now();
   menuShut();
   PLAYING = true;
   $("hud").classList.add("live");
@@ -130,13 +132,26 @@ function playGo() {
   if (p && p.catch) p.catch(() => {}); // (no lock, as in some frames of a page: then you look by dragging)
 }
 // from the top: a clean place, in your bunk
+// step into one part by itself, with no story running (and so nothing saved over it)
+function playPart(id) {
+  if (TALK.on) ((TALK.done = null), talkShut());
+  HUD.end = QUEST.on = false;
+  for (const b of HUD.bubbles) b.t = 0;
+  placeStart(id);
+  playGo();
+}
+// from a part back to the story, where you left it
+function playStory() {
+  placeStart("berth-row");
+  saveHas() && saveLoad() ? playGo() : playFresh();
+}
 function playFresh() {
   if (TALK.on) ((TALK.done = null), talkShut());
   if (!QUEST.on && PLACE.fight) return (placeStart(PLACE.id), playGo()); // (the arena, opened by itself: no story in it)
   HUD.end = false;
   for (const b of HUD.bubbles) b.t = 0;
   saveWrite(SAVE_KEY, null);
-  if (QUEST.on) placeStart("berth-row");
+  if (QUEST.on || PLACE.id !== "berth-row") placeStart("berth-row");
   questStart();
   playGo();
 }
@@ -194,6 +209,7 @@ addEventListener("pagehide", () => PLAYING && saveNow());
 document.addEventListener("visibilitychange", () => document.hidden && PLAYING && playStop());
 addEventListener("mousemove", e => {
   if (!PLAYING || !(document.pointerLockElement || PLAYWITH.drag)) return;
+  if (performance.now() - PLAYWITH.locked < 200) return; // (taking hold of the mouse can itself count as a big move)
   if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; // (some browsers throw a wild jump in now and then)
   const k = 0.0021 * SET.look;
   lookBy(e.movementX * k, e.movementY * k);
@@ -212,6 +228,7 @@ addEventListener("mouseup", e => ((PLAYWITH.drag = false), typeof fightMouse ===
 addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("wheel", e => TALK.on && talkTurn(Math.sign(e.deltaY)), { passive: true });
 document.addEventListener("pointerlockchange", () => {
+  PLAYWITH.locked = performance.now();
   if (!document.pointerLockElement && PLAYING && PLAYWITH.now === "keys") playStop();
 });
 // the menu's rows and the talk's choices, for mouse and finger
