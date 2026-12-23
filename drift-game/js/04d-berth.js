@@ -437,7 +437,7 @@ const RAIL_UP = { rise: 8, under: 8 };
 const wellRailUp = (up, post) =>
   model(32, 4, 30, k => {
     const at = x => RAIL_UP.under + Math.round(((up > 0 ? x : 31 - x) - 15.5) * (RAIL_UP.rise / 32)), // the slope at x
-      end = post && (up > 0) === (post === "high") ? 29 : 0;
+      end = post && up > 0 === (post === "high") ? 29 : 0;
     for (let x = 0; x < 32; x++) {
       const z = at(x);
       k.box(x, x, 0, 2, z - 2, z + 12, 14);
@@ -448,7 +448,8 @@ const wellRailUp = (up, post) =>
       if (x > 1 && !(x & 1) && r < 0.12) k.box(x, x, 0, 2, z + 12 - ((2 + r * 50) | 0), z + 12, 15); // rust runs under the cap
     }
     k.box(0, 0, 0, 2, at(0) - 2, at(0) + 12, 15);
-    if (post) (k.box(end, end + 2, 0, 3, at(end) - 4, at(end) + 14, 15), k.box(end, end + 2, 0, 3, at(end) + 15, at(end) + 15, 13));
+    if (post)
+      (k.box(end, end + 2, 0, 3, at(end) - 4, at(end) + 14, 15), k.box(end, end + 2, 0, 3, at(end) + 15, at(end) + 15, 13));
   });
 for (const [nm, up] of [
   ["Up", 1],

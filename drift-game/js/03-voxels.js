@@ -112,7 +112,7 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person, head) {
     lf = null;
   Object.defineProperty(o, "faces", {
     get() {
-      if (!f) ((f = greedy(paintHead(g, X, Y, Z, head), X * 2, Y * 2, Z * 2, true)), (o.built = true));
+      if (!f) f = timed(() => greedy(paintHead(g, X, Y, Z, head), X * 2, Y * 2, Z * 2, true), o);
       return f;
     },
     enumerable: true,
@@ -121,7 +121,7 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person, head) {
   const lo = { X, Y, Z, s };
   Object.defineProperty(lo, "faces", {
     get() {
-      if (!lf) ((lf = greedy(g, X, Y, Z, true)), (o.built = true));
+      if (!lf) lf = timed(() => greedy(g, X, Y, Z, true), o);
       return lf;
     },
   });
@@ -133,6 +133,27 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person, head) {
   o.lo = lo;
   LAZY.push(o);
   return o;
+}
+// how many milliseconds this frame may still spend on making something that can as well be shown a frame or two later (a wall's grime, the
+// room behind a door): 19-main sets it each frame, no limit in a new place's first frames; without the game's own loop there is none
+let FRAME_ROOM = Infinity;
+let ROOM_OPEN = 0; // frames left without a limit
+const ROOM_MS = 4;
+// do fn now if this frame has room for it, and count what it took. Returns whether it was done
+function inRoom(fn) {
+  if (FRAME_ROOM <= 0) return false;
+  const t = performance.now();
+  fn();
+  FRAME_ROOM -= performance.now() - t;
+  return true;
+}
+// make a model's faces and count the time against the frame's room (o: the model, built from now on)
+function timed(fn, o) {
+  const t = performance.now(),
+    r = fn();
+  FRAME_ROOM -= performance.now() - t;
+  o.built = true;
+  return r;
 }
 // true while a system holds the warm-up back (18x-transit: in a lift car, where a model meshed in a moving frame would show as a hitch)
 let WARM_HOLD = false;

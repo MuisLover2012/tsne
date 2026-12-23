@@ -139,6 +139,7 @@ function frame(t) {
   last = t;
   TIME += dt;
   FDT = dt;
+  FRAME_ROOM = ROOM_OPEN-- > 0 ? Infinity : ROOM_MS;
   pollPad(dt);
   DARK = -BRIGHT;
   const md = MODES[MODE] || MODES.walk;
