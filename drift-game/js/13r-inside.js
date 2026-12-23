@@ -117,7 +117,7 @@ function insideWall(L, pic, side, dir, flip, cellAt, pointAt, z0, tile) {
     }
   }
 }
-let CUR_POOL = null; // the wall set of the shop being baked
+let CUR_POOL = null; // the wall set of the shop being baked (its walls are baked across steps: set again before each)
 // bake a floor or ceiling picture (`w` x `d` cells of the room from its west edge x0 and the wall y0): `at(i, j)` the texture of a cell
 function insidePlane(L, pic, kind, texAt, x0, y0, flipT) {
   const R = INSIDE.res,
@@ -183,8 +183,9 @@ function insideBox(id) {
   if (!INS_BOX.has(id)) INS_BOX.set(id, insideBake(id));
   return INS_BOX.get(id);
 }
-// bake the box behind a door from the level `id`: faces, then layers (only those with something in them, sorted nearest first)
-function insideBake(id) {
+const insideBake = id => drain(insideBakeRun(id));
+// bake the box behind a door from the level `id`, a piece a step: faces, then layers (only those with something in them, sorted nearest first)
+function* insideBakeRun(id) {
   const L = LEVELS[id] || VIEWS[id],
     R = INSIDE.res,
     [x0, y0, x1, y1] = L.room,
@@ -223,6 +224,8 @@ function insideBake(id) {
     z0,
     tile,
   );
+  yield;
+  CUR_POOL = WV[L.walls || "ship"];
   B.west = insidePic(Dr, Hr);
   insideWall(
     L,
@@ -238,6 +241,8 @@ function insideBake(id) {
     z0,
     tile,
   );
+  yield;
+  CUR_POOL = WV[L.walls || "ship"];
   B.east = insidePic(Dr, Hr);
   insideWall(
     L,
@@ -256,12 +261,15 @@ function insideBake(id) {
   const fname = L.acoustics && L.acoustics.floor,
     ft = (fname && FLOOR_TEX[fname]) || FLT[0],
     cset = typeof L.ceilTex === "string" ? CEIL_SETS[L.ceilTex] : null;
+  yield;
   B.floor = insidePic(Wc, Dr);
   insidePlane(L, B.floor, "floor", (x, y) => ft[(hsh(x, y, 60) * ft.length) | 0], x0, y0, false);
+  yield;
   B.ceil = insidePic(Wc, Dr);
   insidePlane(L, B.ceil, "ceil", (x, y) => (cset || CEILS)[(hsh(x, y, 61) * (cset || CEILS).length) | 0], x0, y0, false);
   for (let k = 0; k < n; k++) B.layers.push(insidePic(Wc, Hr, true));
-  for (const p of L.props || []) insideProp(B, L, p);
+  for (const p of L.props || []) (yield, insideProp(B, L, p));
+  yield;
   // each layer stands at the mean depth of what it holds, so near and far things slide against each other as they should
   const keep = [];
   for (let k = 0; k < n; k++) {

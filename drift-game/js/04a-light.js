@@ -58,6 +58,7 @@ function lightKept() {
   LMS.set(K.s);
   LMF.set(K.f);
   LMC.sum.set(K.sum);
+  if (K.hue) (LMC.hue.set(K.hue), Object.assign(LMC, { dirty: false, yard: K.yard })); // (its colours are all worked out: 18xa)
   LAMPS.forEach((l, i) => K.bk[i] && (l.bk = K.bk[i]));
   BAKE = null;
   LMK.of = null;

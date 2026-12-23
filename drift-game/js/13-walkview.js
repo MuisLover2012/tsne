@@ -676,6 +676,21 @@ const LOD_PX = [30, 10];
 // down, a fixed pattern on the screen, so where the size changes is a soft dithered band, not a hard ring that moves with you
 const FLOOR_TPX = 1 / 64,
   FLJ = BAY.map((_, i) => 2 ** (BAY[(i * 7 + 3) & 15] - 0.5));
+// the texture of storey f of wall t ("#", "D" or a WTEX key) at cell (mx, my), for a ray going `dir` (1 or -1) across `side`; z: the
+// height there, counted from the level's 0
+function wallLook(t, mx, my, side, dir, f, z) {
+  const face = side * 2 + (dir > 0 ? 1 : 0);
+  let tex =
+    t === "#"
+      ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
+      : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
+  if (tex.alts && !HUNG.has((my * MW + mx) * 4 + face)) tex = tex.alts[(hsh(mx, my, side * 2 + (f > 0) + 79) * tex.alts.length) | 0]; // one of its looks (04m-plates)
+  if (tex.tall)
+    tex = tex.tall[Math.floor(z)] || tex; // a wall with a look for every storey, counted from level 0 (04l)
+  else if (f > 0 && tex.up) tex = tex.up === true ? CUR.pool[0] : tex.up; // a wall with its own upper storeys (the window glass)
+  if (CUR.high && z >= CUR.high.from) tex = highLook(mx, my, face, Math.floor(z + 1e-6));
+  return tex;
+}
 // the walls, doors and floor-height edges, one screen column at a time (CE the ceiling over your eye, FK the fog)
 function drawWalls(CE, FK) {
   FFK = FK;
@@ -791,16 +806,7 @@ function drawWalls(CE, FK) {
         let fr = zf - f;
         if (f !== fl) {
           fl = f;
-          tex =
-            t === "#"
-              ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
-              : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
-          if (tex.alts && !HUNG.has((my * MW + mx) * 4 + side * 2 + (dir > 0 ? 1 : 0)))
-            tex = tex.alts[(hsh(mx, my, side * 2 + (f > 0) + 79) * tex.alts.length) | 0]; // one of its looks (04m-plates)
-          if (tex.tall)
-            tex = tex.tall[Math.floor(zf + zw)] || tex; // a wall with a look for every storey, counted from level 0 (04l)
-          else if (f > 0 && tex.up) tex = tex.up === true ? CUR.pool[0] : tex.up; // a wall with its own upper storeys (the window glass)
-          if (HI && zf + zw >= HI.from) tex = highLook(mx, my, side * 2 + (dir > 0 ? 1 : 0), Math.floor(zf + zw + 1e-6));
+          tex = wallLook(t, mx, my, side, dir, f, zf + zw);
           const wr = WEAR[my * MW + mx]; // its storey counts from the floor of the cell the ray came from (04g-grime wallGrime)
           if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + Math.floor(zt - hp + 0.01));
           tc = tex.mc[lv];

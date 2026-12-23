@@ -60,7 +60,7 @@ function lifeInit() {
 }
 // one scene of a level, compiled and ready (also to put one that was rebuilt in its place, 18uc)
 function lifeEntry(e) {
-  const sc = compileScene(e.scene, LIFE_SRC[e.scene]);
+  const sc = sceneOf(e.scene);
   sc.life = true; // its walks turn into their way and out of it (18t walkFacing)
   sc.acted = !!e.acted;
   sceneWarm(sc);

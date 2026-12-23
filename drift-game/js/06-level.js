@@ -161,7 +161,7 @@ function* layRoom(L) {
   yield;
   applyGrime(L); // the level's painted wear: stains, rust, patches, puddles (04g-grime)
   yield;
-  for (const t of new Set([...CFL, ...CCL])) if (t && !t.rip) ripMaps(t); // the floor copies (04-surfaces), now rather than mid-walk
+  for (const t of new Set([...CFL, ...CCL])) if (t && !t.rip) (ripMaps(t), yield); // the floor copies (04-surfaces), now rather than mid-walk
   PROPS = props.filter(fitProp);
   LAMPS = lamps;
   DOORS = {};

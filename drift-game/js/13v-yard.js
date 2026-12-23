@@ -235,14 +235,15 @@ function yardGrid(f, lamps) {
 }
 // a box's painted face (b[9]: { d, s: the axis it looks along and which way, paint(u, z) => [colour, shade], px: texels a cell }): u and z
 // are the place along the box and up it, in the model's own cells
-function yardPicture(pic, b, k) {
+function* yardPicture(pic, b, k) {
   const ua = pic.d === 0 ? 1 : 0,
     w = Math.max(4, Math.round((b[ua * 2 + 1] - b[ua * 2]) * (pic.px || 16))),
     h = Math.max(4, Math.round((b[5] - b[4]) * (pic.px || 16))),
     c = new Uint8Array(w * h),
     s = new Float32Array(w * h),
     a = new Float32Array(w * h).fill(1);
-  for (let y = 0; y < h; y++)
+  for (let y = 0; y < h; y++) {
+    if (y % 8 === 7) yield;
     for (let x = 0; x < w; x++) {
       const [col, sh] = pic.paint(
         b[ua * 2] + ((x + 0.5) / w) * (b[ua * 2 + 1] - b[ua * 2]),
@@ -251,6 +252,8 @@ function yardPicture(pic, b, k) {
       c[y * w + x] = col;
       s[y * w + x] = sh;
     }
+  }
+  yield;
   return [yardMips(c, s, a, w, h)];
 }
 // faces lit by groups of lamps that come and go: each face keeps a grid a group (none where it doesn't reach)...
@@ -334,7 +337,7 @@ function* yardFacesRun(m, lamps) {
           dim =
             (n[2] < -0.5 ? 0.45 : n[2] > 0.5 ? -0.2 : Math.abs(n[0]) > 0.5 ? 0.12 : 0) - // undersides are darker, tops catch the starlight
             (key ? key[3] * Math.max(0, n[0] * key[0] + n[1] * key[1] + n[2] * key[2]) : 0);
-        const f = { m, o, n, U, V, lu, lv, sc, gw, gh, mid, two, c: b[6], look: b[7], tx: pic ? yardPicture(pic, b, k) : YTEX[name], pic: !!pic, dim, seed: i * 7 + d, far: 0, rad: Math.hypot(lu, lv) / 2 }; // prettier-ignore
+        const f = { m, o, n, U, V, lu, lv, sc, gw, gh, mid, two, c: b[6], look: b[7], tx: pic ? yield* yardPicture(pic, b, k) : YTEX[name], pic: !!pic, dim, seed: i * 7 + d, far: 0, rad: Math.hypot(lu, lv) / 2 }; // prettier-ignore
         f.g = yardGrid(f, lamps);
         out.push(f);
       }
@@ -351,7 +354,7 @@ function yardBuild() {
   const Y = LEVEL.yard;
   let K = YARD_KEPT.get(LEVEL.id);
   if (!K || K.sig !== yardSig()) K = drain(yardMake());
-  Object.assign(YARD, { of: CUR, amb: Y.amb ?? 2.75, lamps: Y.lamps || [], faces: K.faces, live: K.live, lmc: null });
+  Object.assign(YARD, { of: CUR, amb: Y.amb ?? 2.75, lamps: Y.lamps || [], faces: K.faces, live: K.live, lmc: LMC.yard ? LMC : null });
 }
 // make the faces of the level's yard, a step at a time, and keep them (it returns what YARD_KEPT holds)
 function* yardMake() {
@@ -408,7 +411,11 @@ function yardLiveLight() {
 // the colours of the yard's lamps on the level's colour map (04a-light), over the solid cells outside
 function yardHues() {
   YARD.lmc = LMC;
-  for (const l of YARD.lamps) {
+  drain(yardHuesRun(YARD.lamps));
+}
+function* yardHuesRun(lamps) {
+  for (const l of lamps) {
+    yield;
     const h = lampHue(l),
       [x, y] = l.at;
     if (!h) continue;
