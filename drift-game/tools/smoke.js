@@ -8552,7 +8552,7 @@ hide people
         const L = lifeOf(id);
         return !!L && !cutCheck(id, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length;
       };
-      D.shop = ["pawnIn", "pawnSold", "pawnRack", "pawnLook", "pawnKnee", "pawnbuy", "pawnhag"].every(clean);
+      D.shop = ["pawnIn", "pawnSold", "pawnRack", "pawnLook", "pawnKnee", "pawnbuy", "pawnhag", "pawngive"].every(clean);
       questSet("gun", 1);
       resetRoom(0);
       D.hangs = !lifeOf("pawnIn").hidden && lifeOf("pawnSold").hidden && Math.abs(mark().x - 4.55) < 0.1;
@@ -8561,6 +8561,7 @@ hide people
       applySave(saveData());
       D.bareLoaded = lifeOf("pawnIn").hidden && !lifeOf("pawnSold").hidden;
       play("shop-pawn", [4.45, 3.45], "pawnhag", "haggle", 8);
+      play("shop-pawn", [4.45, 3.45], "pawngive", "blackmail", 0); // (handed over for nothing, `pawnGive`)
       play("well", [10.2, 7], "fencedeal", "stolen", 4);
       resetRoom(0);
       D.fenceGone = lifeOf("fence").hidden;
@@ -8639,6 +8640,14 @@ hide people
       sim(20);
       BK.thrown = PAWN.lost && LEVEL.id === "well" && !questOf("gun").out && S.hp > 0;
       BK.lie = !!QUESTS.gun.outs.lie;
+      // the two calls another system makes on them
+      room();
+      BK.call = pawnFight() && BRAWL.on && !pawnGive();
+      brawlEnd();
+      room();
+      standAt(4.45, 3.45, -Math.PI / 2);
+      BK.give = pawnGive() && DEAL.id === "pawngive";
+      DEAL.id = null;
       Object.assign(PAWN, { lost: false, won: false, shouted: false });
       fresh();
       SK.stat.nrv = 0;

@@ -31,6 +31,11 @@
     gates: { "give-ca-cb": pay("haggle"), grab: done("haggle") },
     asks: { grab: [{ t: "Take the sidearm", at: "pgf", hands: "takegun", with: ["oldgun"] }] },
   });
+  addDeal("pawngive", {
+    from: ["pawnIn", "pawnSold", "pawnRack"],
+    gates: { grab: done("blackmail") },
+    asks: { grab: [{ t: "Take the sidearm", at: "pgf", hands: "takegun", with: ["oldgun"] }] },
+  });
   addDeal("fencedeal", {
     from: "fence",
     gates: { "give-c4": pay("stolen"), grab: done("stolen") },
@@ -47,6 +52,7 @@
       stolen: "You bought a warden's sidearm off the books for four cells. It was never his to sell.",
       backroom: "You took the old sidearm off the pawn keeper's rack while their back was turned.",
       beat: "You beat the pawn keeper with your hands and took the old sidearm. Their shop is shut.",
+      blackmail: "The pawn keeper handed you the old sidearm for nothing, and did not look at you.",
       lie: "You told him you were armed. You are not.",
     },
   });
@@ -65,6 +71,7 @@
           ["It's walking with me.", "...Then let it walk. Till somebody asks who sold it."],
         ],
       };
+    if (out === "blackmail") return { text: "{angry} You have it. We are done.", opts: [["For now.", null]] };
     if (out === "buy" || out === "haggle")
       return {
         text: "Mind the kick. It's older than the hull it hung in.",
@@ -92,6 +99,7 @@
         nerve
           ? ["(Nerve) The grip's cracked. Eight.", null, pick("haggle", "pawnhag")]
           : ["(Nerve) The grip's cracked. Eight.", "Ten. You haggle like a lost kid. Ten, or it stays back there."],
+        ...PAWN_MORE.map(f => f()).filter(Boolean),
         ["Not now.", null],
       ],
     };

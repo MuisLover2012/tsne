@@ -1,0 +1,8 @@
+# the fight seen from where you stand: eyes on them, not fighting back
+level shop-pawn
+quest gun 1
+at 6.6 4.2
+walk 6.6 2.6
+run window.eyes = setInterval(() => { if (BRAWL.on) { P.a = Math.atan2(BRAWL.y - P.y, BRAWL.x - P.x); P.pitch = 0; BRAWL.you = 100; } }, 10)
+run pawnFight()
+wait 8
