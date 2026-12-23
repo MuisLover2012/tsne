@@ -703,7 +703,10 @@ function introDocksTalk(p, node) {
 function introSay(line) {
   const D = INTRO_DATA.docks,
     p = INTRO.man;
-  if (line[0] === "?") return void (INTRO.guide.ask = line.slice(1));
+  if (line[0] === "?") {
+    if (Math.hypot(P.x - p.x, P.y - p.y) < D.far) INTRO.guide.ask = line.slice(1); // (out of earshot he lets it be)
+    return;
+  }
   if (line === "@recall") {
     const id = Object.keys(D.recall).find(k => D.recall[k][INTRO.said[k]]);
     line = questOf(GUN).out === "lie" ? D.lieLine : id ? D.recall[id][INTRO.said[id]] : D.recallNone;
@@ -714,7 +717,9 @@ function introSay(line) {
 function introAsking(p, G, d, dt) {
   brake(p, dt);
   turnTo(p, Math.atan2(P.y - p.y, P.x - p.x), 3, dt);
-  if (G.asked !== G.ask && d < INTRO_DATA.docks.end.near && !TALK.p) ((G.asked = G.ask), startTalk(p, "hello"));
+  if (G.ask !== "which" && d > INTRO_DATA.docks.far * 2)
+    G.ask = null; // you have gone on without answering
+  else if (G.asked !== G.ask && d < INTRO_DATA.docks.end.near && !TALK.p) ((G.asked = G.ask), startTalk(p, "hello"));
 }
 // the man in a level just made (or loaded): with you in the place he has come to, at the dock for good once the card has shown,
 // gone from everywhere else; the life scenes his coming changes; a gate he has already been through stands open
@@ -751,13 +756,47 @@ function introDocksCast() {
   };
 }
 on("reset", introDocksCast);
+// from one place to the next he is where you left him: beside you through a lock, in after you when you went ahead of him, and waiting
+// for you just past the door only when you saw him go out first
+let introLeft = null; // as you go: where he is from you (null: gone on ahead)
+on("leaving", () => {
+  if (INTRO.on && INTRO.met && !INTRO.docks && introDocksData()) {
+    // you are off before he has the package under his cloak: he comes after you
+    Object.assign(INTRO, { docks: 1, manLv: 0, man: personById(INTRO_DATA.docks.who.id) });
+    MEET.after = null;
+  }
+  const p = INTRO.docks === 1 && INTRO.man;
+  introLeft = p ? { dx: p.x - P.x, dy: p.y - P.y, d: Math.hypot(p.x - P.x, p.y - P.y) } : null;
+});
+function introHandover(lock) {
+  const p = INTRO.man,
+    G = INTRO.guide,
+    w = introLeft;
+  introLeft = null;
+  if (!p || !G || INTRO.docks !== 1 || G.i < 1) return;
+  if (!w) return void Object.assign(G, { greet: TIME + 1.4 }); // he has waited: a look at you, and on
+  const x = P.x + w.dx,
+    y = P.y + w.dy;
+  if (lock && w.d < 3 && navFree(x, y) && los(P.x, P.y, x, y)) return void Object.assign(p, { x, y, fa: P.a });
+  Object.assign(p, { x: P.x, y: P.y, fa: P.a, hidden: true });
+  Object.assign(G, { door: [P.x, P.y, P.a], comes: TIME + clamp(w.d / INTRO_DATA.docks.pace, 0.8, 4) });
+}
+// he is still on the other side of the door you came by: he steps in once you are clear of it
+function introComesIn(p, G) {
+  if (TIME < G.comes || (Math.hypot(P.x - G.door[0], P.y - G.door[1]) < 0.9 && TIME < G.comes + 6)) return;
+  Object.assign(p, { x: G.door[0], y: G.door[1], fa: G.door[2], hidden: false });
+  G.comes = 0;
+  sfx("hatch", 0.7, { pos: [p.x, p.y] });
+}
 // each frame of the walk: he goes on while you keep up (or are ahead of him), waits and calls when you fall behind, says his
 // lines as he passes their places, and waits at the level's end; on the dock, with you beside him, his last line and the card
 function introDocksTick(dt) {
   const D = INTRO_DATA.docks,
     p = INTRO.man,
     G = INTRO.guide;
-  if (!p || !G || !INTRO.on || INTRO.lock || CUT.on || EXIT.t >= 0) return;
+  if (!p || !G || !INTRO.on || INTRO.lock || CUT.on) return;
+  if (G.comes) return void introComesIn(p, G);
+  if (EXIT.t >= 0) return void brake(p, dt);
   const d = Math.hypot(P.x - p.x, P.y - p.y),
     left = Math.hypot(G.to[0] - p.x, G.to[1] - p.y),
     say = t => bark(p, t, 1);
@@ -767,9 +806,19 @@ function introDocksTick(dt) {
     gate.hold = Math.min(1, gate.hold + dt * 1.2);
   if (!G.there && left < 0.3) G.there = true;
   if (TALK.p) return void brake(p, dt);
+  if (G.greet > TIME) return void (brake(p, dt), turnTo(p, Math.atan2(P.y - p.y, P.x - p.x), 4, dt));
   if (G.ask) return void introAsking(p, G, d, dt);
   if (G.there && G.leave) {
-    // out through the door ahead of you: he waits on the other side
+    // out through the door ahead of you: it opens for him, he goes through, it shuts; he waits on the other side
+    const e = LEVEL.exits[0],
+      D = DOORS[Math.floor(e.y) * MW + Math.floor(e.x)];
+    if (D && !G.out) ((G.out = TIME), sfx("hatch", 0.8, { pos: [e.x, e.y] }));
+    if (D && Math.hypot(e.x - p.x, e.y - p.y) > 0.25 && TIME < G.out + 4) {
+      D.hold = Math.min(1, (D.hold || 0) + dt * 2);
+      if (D.hold < 0.8) return void (brake(p, dt), turnTo(p, Math.atan2(e.y - p.y, e.x - p.x), 5, dt));
+      return void steer(p, e.x, e.y, 1.1, dt);
+    }
+    if (D) D.hold = 0;
     PEOPLE.splice(PEOPLE.indexOf(p), 1);
     INTRO.man = null;
     INTRO.manLv = G.i + 1;
@@ -795,11 +844,13 @@ function introDocksTick(dt) {
     }
     return;
   }
-  if (d < D.far || Math.hypot(G.to[0] - P.x, G.to[1] - P.y) < left) {
+  if (d < D.far) G.ahead = false;
+  if (Math.hypot(G.to[0] - P.x, G.to[1] - P.y) < left) G.ahead = true; // you went on before him: he keeps coming, wherever you go from there
+  if (d < D.far || G.ahead) {
     const via = G.via || [];
     if (via.length && Math.hypot(p.x - via[0][0], p.y - via[0][1]) < 0.3) via.shift();
     const [tx, ty] = via[0] || G.to; // (G.to has a facing as well)
-    steer(p, tx, ty, INTRO.slow ? D.slowPace : D.pace, dt);
+    steer(p, tx, ty, d > D.far + 2 ? D.hurry : INTRO.slow ? D.slowPace : D.pace, dt); // (you ran on ahead: he makes up the ground)
     for (const [i, [x, y, r, line]] of G.says.entries())
       if (!G.said[i] && Math.hypot(p.x - x, p.y - y) < r) ((G.said[i] = 1), introSay(line));
     return;
@@ -813,6 +864,8 @@ on("tick", d => introDocksTick(d.dt));
 on("exit", d => {
   const A = LEVEL.arrives && LEVEL.arrives[d.from];
   if (A) Object.assign(P, { x: A[0], y: A[1], a: A[2] });
+  const e = LEVELS[d.from] && (LEVELS[d.from].exits || []).find(e => e.to === LEVEL.id);
+  introHandover(!!(e && e.in));
 });
 on("newgame", () => (INTRO.docks = 0));
 saveable(
