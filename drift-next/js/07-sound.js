@@ -7,7 +7,7 @@ let AC = null;
 // how loud the room's own sound is: the hum (well under your footsteps) and the worst lamp's buzz
 const HUM = 0.01,
   BUZZ = 0.006;
-const SOUND = { vol: 0.8, voice: 0.9, mode: "full", g: null, live: [], timer: 0, dripAt: [], lastStep: 1 };
+const SOUND = { vol: 0.8, voice: 0.9, mode: "full", way: "murmur", g: null, live: [], timer: 0, dripAt: [], lastStep: 1 };
 
 // ---------- the graph ----------
 // everything goes: source -> (place in the world) -> master -> soft limit -> speakers; a send goes to the room's echo
@@ -674,13 +674,38 @@ function voiceAside(at, id) {
   const ear = soundEar();
   return clamp((Math.hypot(at[0] - ear[0], at[1] - ear[1], at[2] - ear[2]) - 1.8) / 3, 0, 1);
 }
+// other ways to speak, each in a file of its own (07b, 07c, 07d). VOICE_WAYS.x = { plan(text, V, id) -> { len (s), ... },
+// play({ C, g, V, P, id, t0, aside, out }) -> { stop: [nodes that take stop(time)], end } }. "murmur" is the one in this file
+const VOICE_WAYS = {};
+// choose how everybody speaks: "murmur" or a name in VOICE_WAYS
+function voiceWay(name) {
+  if (name === "murmur" || VOICE_WAYS[name]) SOUND.way = name;
+}
+// remember who is speaking, so the voice follows you and can be cut off without a click
+function voiceLive(C, id, end, aside, chain, out, nodes) {
+  SOUND.live.push({
+    id,
+    end,
+    aside,
+    move: chain.move,
+    stop() {
+      if (this.dead) return;
+      this.dead = true;
+      const n = C.currentTime;
+      out.gain.setValueAtTime(out.gain.value, n);
+      out.gain.linearRampToValueAtTime(0, n + 0.09);
+      for (const x of nodes) x.stop(n + 0.1);
+    },
+  });
+}
 // say a line out loud from `at`. Returns how long it takes (s). A new line from the same id cuts the old one off
 function voiceSay(text, at = null, voice, id = "?", o = {}) {
   const g = o.graph || SOUND.g,
     V = voiceOf(voice, id),
-    P = mumblePlan(text, V),
+    way = VOICE_WAYS[SOUND.way],
+    P = way ? way.plan(text, V, id) : mumblePlan(text, V),
     mode = VOICE_MODES[SOUND.mode];
-  if (!g || !P.syl.length || (!mode.vol && !o.graph)) return P.len;
+  if (!g || (!way && !P.syl.length) || (!mode.vol && !o.graph)) return P.len;
   at = soundSpot("talk", at);
   const aside = o.graph ? o.aside || 0 : voiceAside(at, id);
   if (!o.graph) {
@@ -697,9 +722,22 @@ function voiceSay(text, at = null, voice, id = "?", o = {}) {
     }
   }
   const C = g.C,
-    S = mumbleLines(P, V),
     t0 = o.when ?? C.currentTime + 0.03,
-    chain = soundChain(g, at, { voice: true, wet: 0.2 + aside * 0.15, flat: o.flat }),
+    chain = soundChain(g, at, { voice: true, wet: 0.2 + aside * 0.15, flat: o.flat });
+  if (way) {
+    const out = C.createGain(),
+      lp = C.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.Q.value = 0.5;
+    lp.frequency.value = Math.min(mode.lp, 9000 - 6000 * aside);
+    out.gain.value = 1 - 0.5 * aside;
+    out.connect(lp);
+    lp.connect(chain.in);
+    const said = way.play({ C, g, V, P, id, t0, aside, out });
+    if (!o.graph) voiceLive(C, id, said.end, aside, chain, out, said.stop);
+    return P.len;
+  }
+  const S = mumbleLines(P, V),
     src = C.createOscillator(),
     noise = C.createBufferSource(),
     out = C.createGain();
@@ -747,22 +785,7 @@ function voiceSay(text, at = null, voice, id = "?", o = {}) {
   out.connect(chain.in);
   const end = t0 + S.secs;
   for (const n of [src, noise]) (n.start(t0), n.stop(end + 0.01));
-  if (!o.graph) {
-    SOUND.live.push({
-      id,
-      end,
-      aside,
-      move: chain.move,
-      stop() {
-        if (this.dead) return;
-        this.dead = true;
-        const n = C.currentTime;
-        out.gain.setValueAtTime(vol, n);
-        out.gain.linearRampToValueAtTime(0, n + 0.09);
-        for (const x of [src, noise]) x.stop(n + 0.1);
-      },
-    });
-  }
+  if (!o.graph) voiceLive(C, id, end, aside, chain, out, [src, noise]);
   return P.len;
 }
 
