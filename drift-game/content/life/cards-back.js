@@ -254,6 +254,38 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
     };
   const castAt = (at, ids, chat) => ids.map(id => cast(id, ...at[id], chat)).join("\n");
 
+  // ---- the back table in seat coordinates, the same numbers the game lays its cards by (js/18wh): for each of the three the
+  // way from the table's middle out to them; `out` cells that way, `side` cells to their right, z above the deck
+  const BK = ["ks", "im", "vs"],
+    OUT = { ks: [-1, 0], im: [0, -1], vs: [0, 1] },
+    seatAt = (id, out, side, z = 0.346) => {
+      const [ux, uy] = OUT[id];
+      return [BACKT[0] + ux * out + uy * side, BACKT[1] + uy * out - ux * side, z].map(v => +v.toFixed(3)).join(" ");
+    },
+    // where their hands lie between moves: at the edge, either side of their cards, clear of their markers. Kesh's left
+    // lies further in, its wrist over the crown in its place (cardsSleeveAt)
+    REST = {
+      ks: { L: [0.165, -0.115, 0.357], R: [0.25, 0.07] },
+      im: { L: [0.247, -0.085], R: [0.248, 0.082] },
+      vs: { L: [0.24, -0.092], R: [0.243, 0.09] },
+    },
+    MOOD = { ks: "calm .7", im: "pleased .6", vs: "wary .6" },
+    MIDDLE = `${BACKT.join(" ")} 0.36`,
+    // a hand to a place on the table, the elbow held out so the forearm lies along the top and not through it
+    reach = (id, h, place, over, opts = "flat") =>
+      `${id} touch ${h} ${seatAt(id, ...place)} ${opts} over ${over} elbow .65 0 .05`,
+    restHand = (id, h, over) => reach(id, h, REST[id][h], over),
+    // how everyone sits as a back-room scene begins and as it ends: the same in all of them, so none jumps into another
+    stance = () =>
+      BK.map(id =>
+        [`0     ${id} feel ${MOOD[id]} over .05`, `0     ${id} look at ${MIDDLE} over .05`]
+          .concat(["L", "R"].map(h => `0     ${restHand(id, h, 0)}`))
+          .join("\n"),
+      ).join("\n"),
+    AWAY = { ks: "15.5 7.65 0.75", vs: "18.5 8.3 0.3" }; // over Kesh's shoulder to the door; past Vash's, the crates and kegs
+  LIFE_CARDS.tbl = { BK, seatAt, REST, MIDDLE, AWAY, reach, restHand, stance, people: () => castAt(AT_B, BK) };
+  LIFE_CARDS.looksAway = L => L.t >= 3.2 && L.t <= 5.5; // (backidle's own clock: the script below)
+
   // ---- table C: the four of them at it, laughing, a hand slapping the top, cells sliding
   const tableC = name => `
 scene ${name} "Cards at table C"
@@ -466,21 +498,37 @@ ${t(22.0)}  wait 0.1
     addLifeScene(walkTo("walk_" + seat, [...IMRE[seat].at, IMRE[seat].face], "leanTable", IMRE[seat].door));
   addLifeScene(walkTo("walk_table", AT_C.im, "cross", []));
 
-  // ---- the table in the back, between hands
+  // ---- the table in the back, between hands (and while you think): hands at the edge, a look at your own cards, at you, at
+  // each other; once a round Kesh turns to the door and Vash to the kegs at the same moment (LIFE_CARDS.looksAway: the deck
+  // is nobody's then)
+  const own = id => seatAt(id, 0.205, 0, 0.38);
   addLifeScene(`
 scene backidle "A quiet table"
-${castAt(AT_B, ["ks", "im", "vs"], true)}
-cast deck = item deck at 16.235 6.81 0.344 face W
-0     ks feel calm .7
-0     im feel pleased .6
-0     vs feel wary .6
-0     ks look at you over .4
-3.0   im look at ks over .4
-5.0   vs look at you over .6
-8.0   ks look at deck over .4
-10.0  ks look at you over .4
-11.0  vs look free over .5
-11.5  im look free over .5
+${castAt(AT_B, BK, true)}
+${stance()}
+0.8   im glance at ${own("im")} for 1.2
+1.6   vs look at you over .6
+2.9   ks look at ${AWAY.ks} over .45
+2.9   vs look at ${AWAY.vs} over .5
+3.4   im look at you over .5
+4.6   im look at ks over .4
+5.5   ks look at ${MIDDLE} over .5
+5.5   vs look at ${MIDDLE} over .6
+6.0   im look at ${MIDDLE} over .4
+6.2   ks glance at you for 1.4
+6.4   vs glance at ${own("vs")} for 1.2
+7.0   ${reach("im", "R", [0.248, 0.082, 0.362], 0.18)}
+7.2   ${restHand("im", "R", 0.14)}
+7.4   ${reach("im", "R", [0.248, 0.082, 0.362], 0.18)}
+7.6   ${restHand("im", "R", 0.14)}
+7.8   im look at vs over .4
+8.0   ks glance at ${own("ks")} for 1.1
+8.4   vs lean back .5 over .9
+9.2   im look at you over .5
+10.0  vs lean straight over .9
+10.4  ks look at vs over .4
+10.6  im look at ${MIDDLE} over .5
+11.3  ks look at ${MIDDLE} over .4
 12    wait 0.1
 `);
 

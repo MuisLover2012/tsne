@@ -376,9 +376,13 @@ function actCue(sc, a, c, cue) {
       tgt = T.tgt;
       i = T.i;
     }
+    // `elbow OUT AHEAD UP`: where the elbow goes while the hand is there (a forearm laid along a table, not through it)
+    const j = w.indexOf("elbow", i),
+      elbow = j < 0 ? null : w.splice(j, 4).slice(1).map(Number);
+    if (elbow && elbow.some(isNaN)) bad(`${a.id} ${v} ... elbow OUT AHEAD UP`);
     const o = optsOf(w.slice(i), bad),
       d = o.over ?? ACT.reach;
-    for (const h of sides(w[2])) actHand(a, h, t0, d, tgt, shapeOf(o));
+    for (const h of sides(w[2])) actHand(a, h, t0, d, tgt && elbow ? { ...tgt, elbow } : tgt, shapeOf(o), o.low);
     cue.t1 = t0 + d;
   } else if (v === "raw") {
     // raw "{'spine':[0.2,0,0]}": numbers straight into the rig, over everything else (for trying things out)
@@ -424,7 +428,8 @@ function actPush(b, q) {
   b.cues.sort((p, r) => p.t0 - r.t0);
 }
 // from t0, over d seconds, hand h (L or R) of a goes to tgt (null: lets go and goes back to its pose)
-const actHand = (a, h, t0, d, tgt, shape) => actPush(a, { k: "hand", h, t0, d, tgt, shape });
+// (low: it goes there along the top of what it is on, without the lift of a reach: something pushed with the fingers)
+const actHand = (a, h, t0, d, tgt, shape, low) => actPush(a, { k: "hand", h, t0, d, tgt, shape, low });
 // the contact a hand takes on a thing carried in a style: the style's own for that hand, swapped over for a left carry
 function carryHands(style, left) {
   const H = CARRY[style].hands,
@@ -994,7 +999,8 @@ function handGoal(sc, me, side, q, t) {
   const g = q && q.tgt;
   if (!g) return null;
   const fw = [Math.cos(me.fa), Math.sin(me.fa), 0],
-    right = [-Math.sin(me.fa), Math.cos(me.fa), 0];
+    right = [-Math.sin(me.fa), Math.cos(me.fa), 0],
+    elbowDir = ([out, ahead, up]) => unit3(add3(add3(mul3(right, side * out), mul3(fw, ahead)), [0, 0, up]));
   if (g.thing) {
     const T = sc.actors[g.thing],
       P = actorAt(sc, g.thing, t),
@@ -1003,8 +1009,8 @@ function handGoal(sc, me, side, q, t) {
       n = frameDir(F, c.n),
       // the fingers: across to the other side for the far face, down for a hanging carry, else the way they face
       f = c.kind === "front" ? mul3(right, -side) : c.kind === "hang" ? [0, 0, -1] : c.kind === "back" ? [0, 0, 1] : fw,
-      shape = q.shape || { under: "cup", hang: "grip" }[c.kind] || "flat";
-    return { at: frameWorld(F, c.p), n, f, shape, wrap: c.wrap / (me.size || 1) };
+      shape = q.shape || c.shape || { under: "cup", hang: "grip" }[c.kind] || "flat";
+    return { at: frameWorld(F, c.p), n, f, shape, wrap: c.wrap / (me.size || 1), elbow: g.elbow && elbowDir(g.elbow) };
   }
   if (g.who) {
     const B = castBody(sc, g.who, actorAt(sc, g.who, t), t),
@@ -1040,7 +1046,7 @@ function handGoal(sc, me, side, q, t) {
       f: axis && dot3(f, [0, 0, 1]) < -0.2 ? mul3(f, -1) : f,
       shape: q.shape || (part.grip ? "grip" : part.cup ? "cup" : "flat"),
       wrap: part.grip || 1.5,
-      elbow: part.elbow && unit3(add3(add3(mul3(right, side * part.elbow[0]), mul3(fw, part.elbow[1])), [0, 0, part.elbow[2]])), // (where the elbow goes: [out, ahead, up] of the toucher)
+      elbow: (g.elbow || part.elbow) && elbowDir(g.elbow || part.elbow), // (where the elbow goes: [out, ahead, up] of the toucher)
     };
   }
   // a point: the palm rests on it, facing down, or (palm DIR) against it that way with the fingers up (palm up: ahead)
@@ -1051,6 +1057,7 @@ function handGoal(sc, me, side, q, t) {
     f: g.n && !g.n[2] ? [0, 0, 1] : fw,
     shape: q.shape || "flat",
     wrap: 1.5,
+    elbow: g.elbow && elbowDir(g.elbow),
   };
 }
 // each hand's touch this moment: where the palm must be (easing from where it was, in an arc, coming onto the surface
@@ -1083,7 +1090,7 @@ function actGoals(sc, a, s, t, rows, b, U) {
       B = N || free,
       on = N ? k : 1 - k, // how far onto its target the hand is
       g = N || W,
-      lift = Math.sin(PI * k),
+      lift = now.low ? 0 : Math.sin(PI * k),
       at = add3(mix3(A.at, B.at, k), add3([0, 0, 0.022 * lift], mul3(g.n, -0.03 * lift))),
       closing = smooth01((on - 0.6) / 0.4);
     out[i] = {
