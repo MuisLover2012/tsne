@@ -132,7 +132,7 @@
     ],
     locks: [{ x: 11, y: 9, tier: 1, key: "dryKey", n: "Toilets" }], // the barkeep keeps the key (js/18wg-hands.js)
     tiles: { L: [[10, 1]], ">": [[0, 6]] }, // the patched pane
-    doorTex: { "*": "L" },
+    doorTex: { "*": "P" },
     glass,
     ceils: [
       [2, 6, 3, 6, 1.25],

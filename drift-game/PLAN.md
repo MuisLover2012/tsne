@@ -229,3 +229,7 @@ Each layer only uses the ones below it.
   are put (`03d-gait`), people step round you (`18va-dodge`, `roundBody`), two raiders lift a man between them (`18tc-carry`), the
   takedown stays in your own eyes (`13z-takedown`), and a vault happens only when it is meant (`13aa-vault`). Left over: side-steps and
   getting up from a knee; a target who sits is still taken standing.
+- [x] **Every texture looked at (sem: "a lot of weird textures ... doors cut off at the bottom like a hobbit door").** All wall, door, floor
+  and ceiling textures and a close view of each in every place. Shut doors, shop doors, the bar's door and the cell doors run down to
+  the floor at a person's size (`shutDoor`, `portLeaf`); shop windows show what is behind them; nothing at hand height on the upper
+  walls and no fitting cut by a low ceiling (`wallOver`); one teal line in the docks' hallway; brown soil and boards; calm bath tiles.

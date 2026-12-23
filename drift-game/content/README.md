@@ -347,7 +347,10 @@ door cell, so each side is a shallow alcove; a frame (jambs and a header) stands
 the leaf is a slab 0.04 thick on a track in the middle that slides into a pocket in the wall (`pairs`: two leaves part from the middle).
 The opening is about 1 m wide and 2 m tall (0.45 x 0.9 cell; a pair's spans both cells), with wall over the header up to the ceiling,
 so only the door is seen to move. The leaf wears a door panel of its own, never the wall's look: `DOOR_LEAF` in `js/04d-berth.js`,
-picked by the door's `doorTex` key (K the row's cell doors, L the lift's leaves, B the Dry Cell's door, anything else a rust door). The
+picked by the door's `doorTex` key (K the row's cell doors, L the lift's leaves, B the Dry Cell's wide double door, P a single door with
+a port, anything else a rust door). A leaf is painted whole down to row 31, the floor: no wall's base strip or kick plate on it, or the
+door looks cut off. So are the hall's shut doors (`shutDoor`): a wall texel is a third wider than high, so a door twice as high as wide
+is about 12 by 26 texels. The
 frame's trim and reveals take `WTEX[frameTex]` (default `X`).
 Its sizes are `DOOR` in `js/06-level.js`. You can stand in the alcoves; only the slab and frame block (`js/13a-move.js` pushDoor).
 

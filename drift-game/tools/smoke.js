@@ -8597,7 +8597,11 @@ hide people
     // in front of nothing, a shop's room seen straight through its door (13r-inside) ----
     const lookOf = await iv(() => {
       INTRO.on = false;
-      const r = { twins: 0, faces: 0, doors: 0, hung: 0 };
+      const r = { twins: 0, faces: 0, doors: 0, hung: 0, cut: 0 };
+      // a door's leaf is one piece from its middle to its foot, no wall's base strip across it
+      r.short = Object.entries({ W: WTEX.W, V: WTEX.V, uShutD: WTEX.uShutD, uLitD: WTEX.uLitD, ...DOOR_LEAF })
+        .filter(([k, t]) => k !== "L" && t.c[59 * 64 + 23] !== t.c[32 * 64 + 23])
+        .map(e => e[0]);
       for (const id in LEVELS) {
         useLevel(id);
         if (window.gc) gc(); // every level's textures at once would fill the memory
@@ -8611,6 +8615,11 @@ hide people
               r.faces++;
               if (t !== CUR.pool[0] && t === (side ? wallTex(x - 1, y, 1, f & 1) : wallTex(x, y - 1, 0, f & 1))) r.twins++; // the same fitting next door
               if (HUNG.has((y * MW + x) * 4 + f) && t !== CUR.pool[0]) r.hung++;
+              // over the first storey: no fitting a low ceiling cuts off, nothing that belongs at hand height
+              if (!CUR.pool.includes(t)) continue;
+              const o = wallOver(x, y, side, f & 1),
+                [sx, sy, sz] = faceSpot(x, y, side, f & 1, FACE);
+              if (o !== CUR.pool[0] && (o.low || ceilAt(sx, sy) - sz < 1.9)) r.cut++;
             }
           }
         for (const [x, y] of LEVEL.doors || [])
@@ -8656,11 +8665,13 @@ hide people
       return r;
     });
     check(
-      "walls line up: no fitting twice in a row, plain plate round every door and behind what hangs on a wall, no boards by a club's ceiling; a shop's room is seen straight; glows don't show through walls; lamps colour what they light",
+      "walls line up: no fitting twice in a row, plain plate round every door and behind what hangs on a wall, no boards by a club's ceiling, no fitting cut off by a low ceiling; every door's leaf reaches the floor; a shop's room is seen straight; glows don't show through walls; lamps colour what they light",
       lookOf.faces > 2000 &&
         !lookOf.twins &&
         !lookOf.doors &&
         !lookOf.hung &&
+        !lookOf.cut &&
+        !lookOf.short.length &&
         lookOf.up &&
         lookOf.seen > 500 &&
         lookOf.bend < 0.01 &&
@@ -9497,7 +9508,9 @@ hide people
       r.lamps = hall.length === 5 && hall.filter(l => l.fl).length === 2 && LEVEL.lamps.filter(l => l.fl).length <= 4;
       r.pools = lit(19) > lit(16) * 1.5 && lit(6) > lit(10) * 1.3 && lit(32) > lit(28) * 1.3; // light, dark, light
       r.walls =
-        ["dG", "dX", "dS", "dP", "wS", "wP"].every(k => WTEX[k] && WTEX[k].wa && LEVEL.tiles[k].length > 0) &&
+        ["dG", "dX", "dS", "dP", "wS", "wP"].every(k => WTEX[k] && LEVEL.tiles[k].length > 0) &&
+        ["wS", "wP"].every(k => WTEX[k].wa) && // the bay's plates line up over its heights; the hallway's teal line runs at chest height, once
+        ["dG", "dX", "dS", "dP"].every(k => !WTEX[k].wa && WTEX[k].up && WTEX[k].up !== WTEX[k]) &&
         MAP[19][8] === "dS" &&
         MAP[23][12] === "dP";
       r.floors =

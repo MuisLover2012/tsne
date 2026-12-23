@@ -80,15 +80,18 @@
       if ((x === x0 + 2 || x === x1 - 2) && (y === y0 + 2 || y === y1 - 2)) return [15, 0.1];
       return [13, 0.5 + (vnz(x / 5, y / 5, k + 2, 5) - 0.5) * 0.25 + (y - y0) * 0.012]; // newer plate, paler than the wall
     },
-    wallOf = fn => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true }), { wa: true });
-  WTEX.dG = wallOf(dirty(band, 801));
-  WTEX.dX = wallOf(dirty(deadBand, 803));
-  WTEX.dS = wallOf(streak(deadBand, 805, 15));
-  WTEX.dP = wallOf(patch(band, 807, 5, 7, 25, 23));
+    wallOf = fn => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true }), { wa: true }),
+    // the hallway's plates start at the floor before them, which lies at half and quarter heights: the line stays at your chest all the way
+    // down the stair, once, with plain plates over it
+    hallOver = Object.assign({}, WTEX.w, { wa: false }),
+    hallOf = fn => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true }), { up: hallOver });
+  WTEX.dG = hallOf(dirty(band, 801));
+  WTEX.dX = hallOf(dirty(deadBand, 803));
+  WTEX.dS = hallOf(streak(deadBand, 805, 15));
+  WTEX.dP = hallOf(patch(band, 807, 5, 7, 25, 23));
   WTEX.wS = wallOf(streak(wellBody, 809, 18));
   WTEX.wP = wallOf(patch(wellBody, 811, 6, 18, 24, 30));
-  WTEX.dP.up = WTEX.dG; // a patch is on the first storey only
-  WTEX.wP.up = WTEX.w;
+  WTEX.wP.up = WTEX.wS.up = WTEX.w; // a patch, a leak: on the first storey only
   // floors: the Well's concrete (one slab a cell, a joint on its edges), dirtier
   const slab = k => (x, y) =>
       x <= 1 || y <= 1 ? [15, 0.1] : [14, -0.02 + fbase(x, y, 116) * 0.8 + Math.max(0, vnz(x / 8, y / 8, k, 4) - 0.42) * 1.0],

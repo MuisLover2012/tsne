@@ -588,8 +588,8 @@ function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
     v += rl * RELIEF;
     let e = 16;
     if (c >= 16) {
+      if (c < 32) v *= 0.3; // (32 and up are the browns, not lights)
       c -= 16;
-      v *= 0.3;
       e = XE;
     }
     let l = (v * 8 + BAY[bi]) | 0;
@@ -793,7 +793,7 @@ function drawWalls(CE, FK) {
           fl = f;
           tex =
             t === "#"
-              ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
+              ? (f > 0 ? wallOver : wallTex)(mx, my, side, dir) // a plainer panel above the first storey
               : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
           if (tex.alts && !HUNG.has((my * MW + mx) * 4 + side * 2 + (dir > 0 ? 1 : 0)))
             tex = tex.alts[(hsh(mx, my, side * 2 + (f > 0) + 79) * tex.alts.length) | 0]; // one of its looks (04m-plates)

@@ -377,6 +377,7 @@ function wall(body, o = {}) {
     { hi, grain: o.grain, ht: o.ht, seed: o.seed },
   );
   if (o.up) t.up = o.up;
+  if (o.low) t.low = true; // (something at hand height, never on the storeys above)
   return t;
 }
 const plates = (x, y) => {
@@ -583,16 +584,16 @@ const WV = {
   hangar: [
     wall(plates, { k: 1, rv: 1, streak: 1 }),
     wall(pipes, { k: 2 }),
-    wall(hazard, { k: 3 }),
+    wall(hazard, { low: true, k: 3 }),
     wall(vent, { k: 4 }),
     wall(conduit, { up: true, k: 5 }),
   ],
   walk: [
     wall(plates, { k: 6, dirt: 0.4, rv: 1 }),
     wall(ribs, { k: 7, dirt: 0.4 }),
-    wall(screen(1), { k: 8, dirt: 0.4 }),
+    wall(screen(1), { low: true, k: 8, dirt: 0.4 }),
     wall(ribs, { k: 9, dirt: 0.4 }),
-    wall(screen(2), { k: 10, dirt: 0.4 }),
+    wall(screen(2), { low: true, k: 10, dirt: 0.4 }),
   ],
   council: [
     wall(wains, { k: 11, trim: 4, dirt: 0.3 }),
@@ -609,10 +610,10 @@ const WV = {
   south: [
     wall(pipes, { k: 14, dirt: 1.4 }),
     wall(conduit, { up: true, k: 15, dirt: 1.4 }),
-    wall(cables, { k: 16, dirt: 1.4 }),
+    wall(cables, { low: true, k: 16, dirt: 1.4 }),
     wall(vent, { k: 17, dirt: 1.4 }),
     wall(plates, { k: 18, dirt: 1.4, rv: 1, streak: 1 }),
-    wall(hazard, { k: 19, dirt: 1.4 }),
+    wall(hazard, { low: true, k: 19, dirt: 1.4 }),
   ],
   // a club: old dark boards up to a rail that runs all round, worn plate above, the odd vent in it
   club: [
@@ -663,6 +664,34 @@ function wallTex(mx, my, side, st) {
   let t = WCACHE[k];
   if (t) return t;
   t = MAP[my][mx] === "D" || HUNG.has(k) ? CUR.pool[0] : pickPanel(CUR.pool, mx, my, f);
+  // what hangs on a world-aligned plate would be cut off by a floor at half height
+  if (t.wa && t !== CUR.pool[0]) {
+    const z = faceSpot(mx, my, side, st, FACE)[2];
+    if (Math.abs(z - Math.round(z)) > 0.02) t = CUR.pool[0];
+  }
+  return (WCACHE[k] = t);
+}
+// the spot before a wall face, in the middle of its cell, and the floor's height there
+const FACE = [0, 0, 0];
+function faceSpot(mx, my, side, st, o) {
+  o[0] = side ? mx + 0.5 : mx + (st > 0 ? -0.5 : 1.5);
+  o[1] = side ? my + (st > 0 ? -0.5 : 1.5) : my + 0.5;
+  o[2] = CUR.fh ? fhAt(o[0], o[1]) : 0;
+  return o;
+}
+// the panel over the first storey: the plain plate in a low room, where the ceiling would cut any fitting off; in a tall one another
+// panel of the set than the one below, but nothing that belongs at hand height. A cell with a look of its own keeps it (a lift, a hatch)
+function wallOver(mx, my, side, st) {
+  const k = (MH * MW + my * MW + mx) * 4 + side * 2 + (st > 0 ? 1 : 0); // (kept behind the first storey's)
+  let t = WCACHE[k];
+  if (t) return t;
+  const own = wallTex(mx, my, side, st);
+  if (!CUR.pool.includes(own)) t = own;
+  else {
+    const [x, y, z] = faceSpot(mx, my, side, st, FACE);
+    t = ceilAt(x, y) - z < 1.9 ? CUR.pool[0] : wallTex(mx, my, side, -st);
+    if (t.low || t.up === true || t === own) t = CUR.pool[0];
+  }
   return (WCACHE[k] = t);
 }
 // ----- worn walls: a damaged wall cell keeps its scars where they were made -----
@@ -852,10 +881,10 @@ const FLOOR_TEX = {
       (x, y) => {
         const n = vnz(x / 5, y / 5, k, 8),
           sp = hsh(x, y, k + 9);
-        if (sp < 0.025) return [6, 0.1]; // a tuft
+        if (sp < 0.02) return [7, 0.35]; // a tuft
         if (sp > 0.965) return [15, 0.2]; // a stone
-        if (n > 0.64) return [0, 0.25]; // a damp patch
-        return [1, -0.4 + (n - 0.5) * 0.5 + (hsh(x, y, k + 3) - 0.5) * 0.3];
+        if (n > 0.66) return [37, 0.55 + (hsh(x, y, k + 3) - 0.5) * 0.2]; // a damp patch
+        return [37, 0.12 + (n - 0.5) * 0.7 + (hsh(x, y, k + 3) - 0.5) * 0.25];
       },
       { wear: 0, grain: 0.35, ht: { 1: 0.5, 2: 0.45, 6: 0.7, 15: 0.8 } },
     ),
@@ -867,9 +896,9 @@ const FLOOR_TEX = {
           off = (row * 11 + k) % 32,
           xb = (x + off) & 31;
         if ((y & 7) === 0) return [0, 0.2]; // the gap between boards
-        if (xb === 0) return [1, 0]; // a board's end
+        if (xb === 0) return [0, 0.1]; // a board's end
         const g = Math.sin((xb + row * 7) * 0.9 + (y & 7) * 0.3 + vnz(xb / 4, row, k, 8) * 4);
-        return [g > 0.93 ? 1 : 15, -0.3 + g * 0.08 + (hsh(row, (x + off) >> 5, k) - 0.5) * 0.3];
+        return [37, (g > 0.93 ? 0.3 : 0.1) + g * 0.06 + (hsh(row, (x + off) >> 5, k) - 0.5) * 0.3];
       },
       { wear: 0.5, grain: 0.12 },
     ),
