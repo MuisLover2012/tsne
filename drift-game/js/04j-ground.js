@@ -47,10 +47,10 @@ function groundOn(L) {
   return !!(L.wear || (L.grime || []).some(g => g.at && FLOOR_DIRT_K.has(g.k)));
 }
 
-// the floor cells still to paint ({ L, G, cells, ... }; groundMore), and the last level's painted tiles, so dying and
-// coming back, or a load, doesn't paint them all again ({ id, tiles: Map cell -> tile })
-let GROUND_Q = null,
-  GROUND_KEEP = null;
+// the floor cells still to paint ({ L, G, cells, ... }; groundMore), and the painted tiles of the levels you were in or that were made
+// ready ahead (18xa), so dying, a load or a door doesn't paint them all again (level id -> Map cell -> tile)
+let GROUND_Q = null;
+const GROUND_KEPT = new Map();
 
 // paint the ground field into every open floor cell (CFL), with the level's floor field entries (each { g, x, y }: a
 // grime entry and its point in cells), then the cell's stamped marks (stamps: by cell, as paintPlanes takes them) on top.
@@ -62,7 +62,7 @@ function paintGround(L, entries, stamps) {
   G.base *= O.base ?? 1;
   G.edge *= O.edge ?? 1;
   G.spill *= O.spill ?? 1;
-  if (GROUND_KEEP?.id !== L.id) GROUND_KEEP = { id: L.id, tiles: new Map() };
+  if (!GROUND_KEPT.has(L.id)) GROUND_KEPT.set(L.id, new Map());
   const cells = [];
   for (let cy = 0; cy < MH; cy++) for (let cx = 0; cx < MW; cx++) if (MAP[cy][cx] === ".") cells.push(cy * MW + cx);
   const near = BUILD_NEAR;
@@ -71,6 +71,7 @@ function paintGround(L, entries, stamps) {
     L,
     G,
     FH,
+    tiles: GROUND_KEPT.get(L.id),
     entries,
     stamps,
     cells,
@@ -104,10 +105,9 @@ function groundCell(i) {
     cx = i % MW,
     cy = (i / MW) | 0,
     t0 = CFL[i],
-    kept = GROUND_KEEP.tiles.get(i);
+    kept = Q.tiles.get(i);
   if (!t0 || !t0.c || (t0.lit ??= t0.c.some(c => c >= 16))) return; // (a floor with a light in it, the docks' lane, stays as it is)
-  if (kept && kept.from === t0) CFL[i] = kept.tex;
-  else {
+  if (kept && kept.from === t0) return void (CFL[i] = kept.tex);
     const open = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && MAP[y][x] === ".",
       // a side that dirt gathers against: a wall, or a step up to a higher floor (not a door or a window)
       against = (nx, ny) => {
@@ -126,12 +126,11 @@ function groundCell(i) {
       groundEntry(G, g, (x - cx) * 64, (y - cy) * 64, cx * 64, cy * 64);
     }
     CFL[i] = groundTex(G, t0, cx * 64, cy * 64, Q.sd);
-    GROUND_KEEP.tiles.set(i, { from: t0, tex: CFL[i] });
-  }
   if (Q.stamps[i]) {
     paintPlanes(CFL, { [i]: Q.stamps[i] });
     if (!CFL[i].rip) ripMaps(CFL[i]);
   }
+  Q.tiles.set(i, { from: t0, tex: CFL[i] });
 }
 // the four sides (n e s w) and the four corners (nw ne se sw) of a cell
 const GROUND_SIDES = [

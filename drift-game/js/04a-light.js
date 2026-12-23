@@ -20,6 +20,7 @@ function bakeLight(near) {
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) sol[y * MW + x] = MAP[y][x] !== "." && MAP[y][x] !== "D" ? 1 : 0;
   BAKE = { sol, q: [] };
   for (const l of LAMPS) if (!l.off && FLICKER[l.fl]) l.bk = []; // a broken lamp's own share of the map (lampShare)
+  if (lightKept()) return; // (baked before, or ahead of time: 18xa)
   if (!near) bakeTile(0, 0, MW, MH);
   else {
     const T = 2; // tiles of 2 x 2 cells, the nearest first
@@ -29,14 +30,51 @@ function bakeLight(near) {
     BAKE.q.sort((a, b) => far(b) - far(a)); // popped from the end
     while (BAKE.q.length && far(BAKE.q[BAKE.q.length - 1]) < r) bakeTile(...BAKE.q.pop());
   }
-  if (!BAKE.q.length) BAKE = null;
+  if (!BAKE.q.length) bakeDone();
   LM[0] = -9;
+}
+// finished light maps by level id, so that a level you have been in, or that was made ready ahead (18xa), is lit at once. Each is good
+// only for the very lamps, walls and things it was baked from (lightSig)
+const LIGHT_KEPT = new Map();
+// what a bake comes from, as one string: the solid cells, the lamps, what stands on the floor
+function lightSig() {
+  let h = 7;
+  for (const v of BAKE.sol) h = (h * 31 + v + 1) | 0;
+  if (CUR.leap) h = 0; // (its raised things shade too: never kept)
+  const at = v => Math.round(v * 1000);
+  return JSON.stringify([
+    MW,
+    h,
+    CUR.ceil,
+    LAMPS.map(l => [l.x, l.y, l.z, l.r, l.i, l.c, l.fl, !!l.off, !!l.dead]),
+    PROPS.map(p => (p.gone || p.mm.noShadow ? 0 : [at(p.x), at(p.y), at(p.hx), at(p.hy)])),
+  ]);
+}
+// lay the kept light of this level over the empty maps; false if there is none that fits
+function lightKept() {
+  const K = LIGHT_KEPT.get(LEVEL.id);
+  BAKE.sig = lightSig();
+  if (!K || K.sig !== BAKE.sig || CUR.leap) return false;
+  LMS.set(K.s);
+  LMF.set(K.f);
+  LMC.sum.set(K.sum);
+  LAMPS.forEach((l, i) => K.bk[i] && (l.bk = K.bk[i]));
+  BAKE = null;
+  LMK.of = null;
+  LM[0] = -9;
+  return true;
+}
+// a bake is all done: keep it
+function bakeDone() {
+  if (!CUR.leap)
+    LIGHT_KEPT.set(LEVEL.id, { sig: BAKE.sig, s: LMS.slice(), f: LMF.slice(), sum: LMC.sum.slice(), bk: LAMPS.map(l => l.bk) });
+  BAKE = null;
 }
 // bake more of a light bake that is still going on, for about this many milliseconds; true when there is none left
 function bakeMore(ms) {
   const t0 = performance.now();
   while (BAKE && BAKE.q.length && performance.now() - t0 < ms) bakeTile(...BAKE.q.pop());
-  if (BAKE && !BAKE.q.length) BAKE = null;
+  if (BAKE && !BAKE.q.length) bakeDone();
   return !BAKE;
 }
 // bake the light of the cells cx0..cx1-1, cy0..cy1-1 (bakeLight)

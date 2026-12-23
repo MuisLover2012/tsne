@@ -177,6 +177,12 @@ function insideProp(B, L, p) {
           }
       }
 }
+// the box of the room `id`, baked once for good
+const INS_BOX = new Map();
+function insideBox(id) {
+  if (!INS_BOX.has(id)) INS_BOX.set(id, insideBake(id));
+  return INS_BOX.get(id);
+}
 // bake the box behind a door from the level `id`: faces, then layers (only those with something in them, sorted nearest first)
 function insideBake(id) {
   const L = LEVELS[id] || VIEWS[id],
@@ -276,7 +282,7 @@ function insideBake(id) {
 function insidePixel(x, y, rdx, rdy, perp, u, z0, d) {
   if (!INSIDE.on) return 0;
   INS_TINT = d.tint;
-  const B = d.box || (d.box = insideBake(d.shop)),
+  const B = d.box || (d.box = insideBox(d.shop)),
     dt = rdx * d.ix + rdy * d.iy;
   if (dt < 1e-3) return 0;
   const ds = rdx * d.rx + rdy * d.ry,
