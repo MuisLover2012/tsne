@@ -31,7 +31,8 @@ const ITEM_SHAPES = {
     const c = [0.5, 0.14, 0.14];
     m.box(-0.036, -0.045, -0.036, 0.036, -0.033, 0.036, c, { kind: "rubber" });
     for (const [a, b, x, z] of [[-0.038, -0.038, -0.026, 0.038], [0.026, -0.038, 0.038, 0.038], [-0.026, -0.038, 0.026, -0.026], [-0.026, 0.026, 0.026, 0.038]]) m.box(a, -0.033, b, x, 0.075, z, c, { kind: "rubber" }); // prettier-ignore
-    for (const y of [-0.02, 0.055]) (m.box(-0.04, y, -0.04, 0.04, y + 0.012, -0.036, PAL[4]), m.box(-0.04, y, 0.036, 0.04, y + 0.012, 0.04, PAL[4]));
+    for (const y of [-0.02, 0.055])
+      (m.box(-0.04, y, -0.04, 0.04, y + 0.012, -0.036, PAL[4]), m.box(-0.04, y, 0.036, 0.04, y + 0.012, 0.04, PAL[4]));
   },
   boot: m => {
     const lea = [0.36, 0.22, 0.15];
@@ -39,7 +40,9 @@ const ITEM_SHAPES = {
     m.box(-0.05, 0.02, -0.095, 0.05, 0.15, 0.005, lea, { kind: "rubber" }); // the shaft
     m.box(-0.053, 0.11, -0.098, 0.053, 0.135, 0.008, PAL[4], { kind: "rubber" });
     m.box(-0.06, -0.056, -0.105, 0.06, -0.04, 0.128, [0.62, 0.45, 0.28], { kind: "rubber" }); // the new sole, pale
-    for (let i = -4; i <= 4; i++) for (const s of [-0.046, 0.04]) m.box(s, -0.061, i * 0.024 - 0.004 + 0.012, s + 0.008, -0.056, i * 0.024 + 0.012 + 0.008, PAL[12]); // stitches
+    for (let i = -4; i <= 4; i++)
+      for (const s of [-0.046, 0.04])
+        m.box(s, -0.061, i * 0.024 - 0.004 + 0.012, s + 0.008, -0.056, i * 0.024 + 0.012 + 0.008, PAL[12]); // stitches
   },
   board: m => {
     m.box(-0.1, -0.007, -0.075, 0.1, 0.007, 0.075, [0.45, 0.32, 0.2], { kind: "rubber" });
@@ -73,10 +76,24 @@ const ITEM_SHAPES = {
     m.box(-0.08, 0.008, -0.06, 0.08, 0.01, 0.06, [0.08, 0.05, 0.05]);
     for (const [a, b, x, z] of [[-0.09, -0.07, -0.08, 0.07], [0.08, -0.07, 0.09, 0.07], [-0.08, -0.07, 0.08, -0.06], [-0.08, 0.06, 0.08, 0.07]]) m.box(a, 0.006, b, x, 0.042, z, c); // prettier-ignore
   },
+  // big pale dice with dark pips on every side, to be read from across a room
   die: m => {
-    m.box(-0.016, -0.016, -0.016, 0.016, 0.016, 0.016, [1, 0.96, 0.84], { kind: "rubber" });
-    for (const [x, z] of [[-0.009, -0.009], [0.003, 0.003]]) m.box(x, 0.016, z, x + 0.006, 0.0175, z + 0.006, [0.05, 0.03, 0.05]); // prettier-ignore
-    m.box(-0.004, -0.004, 0.016, 0.004, 0.004, 0.0175, [0.05, 0.03, 0.05]);
+    const h = 0.024,
+      q = 0.0048,
+      ink = [0.05, 0.03, 0.05];
+    m.box(-h, -h, -h, h, h, h, [1, 0.96, 0.84], { kind: "rubber", glow: 0.04 });
+    for (let axis = 0; axis < 3; axis++)
+      for (const side of [-1, 1])
+        for (let i = 0; i < 1 + ((axis * 2 + (side + 1) / 2) % 3); i++) {
+          const n = 1 + ((axis * 2 + (side + 1) / 2) % 3),
+            u = n === 1 ? 0 : (i - (n - 1) / 2) * 0.014,
+            c = [u, u, u],
+            a = [c[0] - q, c[1] - q, c[2] - q],
+            e = [c[0] + q, c[1] + q, c[2] + q];
+          a[axis] = side > 0 ? h : -h - 0.0015;
+          e[axis] = side > 0 ? h + 0.0015 : -h;
+          m.box(a[0], a[1], a[2], e[0], e[1], e[2], ink);
+        }
   },
   towel: m => {
     m.box(-0.05, -0.1, -0.035, 0.05, 0.1, 0.035, [0.72, 0.68, 0.55], { kind: "cloth" });
@@ -89,8 +106,17 @@ const ITEM_SHAPES = {
     m.box(-0.055, 0, -0.14, 0.055, 0.022, 0.148, c, { kind: "cloth" });
     m.box(-0.052, -0.27, 0.126, 0.052, 0.008, 0.148, c, { kind: "cloth" });
     m.box(-0.052, -0.22, -0.14, 0.052, 0.008, -0.12, c, { kind: "cloth" });
-    for (const [y, z] of [[-0.23, 0.125], [-0.19, -0.142]]) m.box(-0.054, y, z, 0.054, y + 0.025, z + 0.025, s, { kind: "cloth" });
-    for (let i = 0; i < 5; i++) for (const [y, z] of [[-0.29, 0.13], [-0.24, -0.136]]) m.box(-0.048 + i * 0.022, y, z, -0.04 + i * 0.022, y + 0.022, z + 0.008, c, { kind: "cloth" }); // the fringe
+    for (const [y, z] of [
+      [-0.23, 0.125],
+      [-0.19, -0.142],
+    ])
+      m.box(-0.054, y, z, 0.054, y + 0.025, z + 0.025, s, { kind: "cloth" });
+    for (let i = 0; i < 5; i++)
+      for (const [y, z] of [
+        [-0.29, 0.13],
+        [-0.24, -0.136],
+      ])
+        m.box(-0.048 + i * 0.022, y, z, -0.04 + i * 0.022, y + 0.022, z + 0.008, c, { kind: "cloth" }); // the fringe
   },
 };
 // one thing: { name, kind, at: [x, y, z], yaw, hidden }
@@ -107,6 +133,36 @@ function itemMake(d) {
   SCENES.items[d.name] = it;
   return it;
 }
+// throw a thing from where it is (or `from`) to lie at `to`: an arc, two small bounces, tumbling until it stops
+function itemThrow(it, from, to, yaw, dur = 0.7) {
+  const f = it.fly || (it.fly = { from: v3(), to: v3(), t: 0, dur: 1, yaw: 0, on: false });
+  vcopy(f.from, from);
+  vcopy(f.to, to);
+  f.t = 0;
+  f.dur = dur;
+  f.yaw = yaw;
+  f.on = true;
+  it.by = it.on = it.of = null;
+  it.show = true;
+}
+// a thrown thing, one step on: in the air for the first 60%, then two lower hops
+function itemFly(it, dt) {
+  const f = it.fly,
+    F = it.F;
+  f.t += dt;
+  const u = Math.min(1, f.t / f.dur),
+    along = u < 0.6 ? (u / 0.6) * 0.8 : 1 - 0.2 * Math.pow((1 - u) / 0.4, 2),
+    hop = u < 0.6 ? Math.sin((Math.PI * u) / 0.6) * 0.13 : u < 0.84 ? Math.sin((Math.PI * (u - 0.6)) / 0.24) * 0.05 : Math.sin((Math.PI * (u - 0.84)) / 0.16) * 0.016; // prettier-ignore
+  vmix(F.p, f.from, f.to, along);
+  F.p[1] = lerp(f.from[1], f.to[1], Math.min(1, u / 0.6)) + hop;
+  const turn = Math.pow(1 - u, 1.6) * 4 * Math.PI,
+    cy = Math.cos(f.yaw),
+    sy = Math.sin(f.yaw);
+  vset(F.y, Math.sin(turn) * cy, Math.cos(turn), Math.sin(turn) * sy);
+  vset(F.z, Math.cos(turn) * cy, -Math.sin(turn), Math.cos(turn) * sy);
+  vcross(F.x, F.y, F.z);
+  if (u >= 1) f.on = false;
+}
 // put a thing somewhere, upright, its z turned to `yaw`
 function itemSet(it, at, yaw) {
   vcopy(it.F.p, at);
@@ -114,6 +170,7 @@ function itemSet(it, at, yaw) {
   vset(it.F.y, 0, 1, 0);
   vcross(it.F.x, it.F.y, it.F.z);
   it.by = it.on = it.of = null;
+  if (it.fly) it.fly.on = false;
 }
 const ALONG = v3(1, 0.01, 0.02),
   HX = v3(),
@@ -217,7 +274,8 @@ function itemsStep(dt) {
       m.at[2] = Math.round(b[2] * 10) / 10;
       continue;
     }
-    if (it.on) {
+    if (it.fly && it.fly.on) itemFly(it, dt);
+    else if (it.on) {
       const C = it.on.chest,
         k = it.on.k;
       toWorld(F.p, C, it.off[0] * k * it.on.w, it.off[1] * k, it.off[2] * k);
@@ -266,7 +324,8 @@ function furnitureMake(f, n) {
   if (f.kind === "stool") {
     m.box(-w, h - 0.05, -d, w, h, d, c);
     m.box(-w, h - 0.064, -d, w, h - 0.05, d, rim);
-    for (const x of [-w + 0.02, w - 0.06]) for (const z of [-d + 0.02, d - 0.06]) m.box(x, 0, z, x + 0.04, h - 0.064, z + 0.04, c);
+    for (const x of [-w + 0.02, w - 0.06])
+      for (const z of [-d + 0.02, d - 0.06]) m.box(x, 0, z, x + 0.04, h - 0.064, z + 0.04, c);
     m.box(-w + 0.04, 0.12, -0.012, w - 0.04, 0.14, 0.012, c, { solid: false });
   } else if (f.kind === "table") {
     m.box(-w, h - 0.035, -d, w, h, d, [0.33, 0.24, 0.17], { kind: "rubber" });
@@ -278,7 +337,8 @@ function furnitureMake(f, n) {
     for (const x of [-w - 0.006, w - 0.024]) m.box(x, 0, d - 0.02, x + 0.03, h - 0.03, d + 0.006, rim);
   } else if (f.kind === "bedroll") {
     m.box(-w, 0, -d, w, h, d, [0.2, 0.24, 0.3], { kind: "cloth", solid: false });
-    for (let z = -d + 0.1; z < d; z += 0.22) m.box(-w - 0.004, 0, z, w + 0.004, h + 0.004, z + 0.04, [0.5, 0.24, 0.2], { kind: "cloth", solid: false });
+    for (let z = -d + 0.1; z < d; z += 0.22)
+      m.box(-w - 0.004, 0, z, w + 0.004, h + 0.004, z + 0.04, [0.5, 0.24, 0.2], { kind: "cloth", solid: false });
     m.box(w - 0.1, 0, -d, w + 0.12, 0.15, -d + 0.2, [0.62, 0.55, 0.42], { kind: "cloth", solid: false }); // a pack to lean on
   }
   m.mat = matMove(f.x, 0, f.z);
@@ -288,10 +348,15 @@ function furnitureMake(f, n) {
 
 // ---------- steps ----------
 const resolve = v => (typeof v === "function" ? v() : v);
-const offAside = p => Math.hypot(p.ox, p.oz) > 0.09;
+const offAside = p => len2(p.ox, p.oz) > 0.09;
 // each step: (p, A, ...args) called every tick until it returns true. A.fresh is true on the first call
 const STEPS = {
   wait: (p, A, t) => A.t >= t,
+  // stay at this step until `ready()` has held for `secs` seconds
+  when(p, A, ready, secs = 0) {
+    if (A.fresh || !ready()) A.since = A.t;
+    return A.t - A.since >= secs && ready();
+  },
   walk(p, A, points, pace, yaw) {
     if (A.fresh) personWalk(p, resolve(points), pace, yaw ?? null);
     return !personBusy(p);
@@ -505,7 +570,12 @@ function sceneOpen() {
       itemTake(it, p, i);
       it.settle = 1;
     }
-    if (d.worn) itemWear(it, PEOPLE.find(q => q.id === d.worn[0]), d.worn[1]);
+    if (d.worn)
+      itemWear(
+        it,
+        PEOPLE.find(q => q.id === d.worn[0]),
+        d.worn[1],
+      );
   }
   // everyone is first put into the pose their day starts from, all at once
   for (const d of life.people)
@@ -537,7 +607,8 @@ function sceneUses() {
         p.nod = 1;
         const was = p.look_;
         p.look_ = "you";
-        p.lookBack = [was, 3.5];
+        p.lookWas = was;
+        p.lookBack = 3.5;
         if (typeof say === "function") say(p, lines[n++ % lines.length], 2.6);
       },
     });
@@ -549,7 +620,7 @@ function sceneTick(dt) {
   if (PLACE !== SCENES.place) sceneOpen();
   if (!SCENES.used && PLACE.uses && PEOPLE.length) sceneUses();
   for (const id in SCENES.actors) actorStep(SCENES.actors[id], dt);
-  for (let i = 0; i < PEOPLE.length; i++) personMove(PEOPLE[i], dt);
+  for (let i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].feet) personMove(PEOPLE[i], dt);
   // bodies are posed once for every drawn frame, not for every step of the clock
   SCENES.acc += dt;
   if (SCENES.acc < 1 / 70) return;
@@ -557,10 +628,8 @@ function sceneTick(dt) {
   SCENES.acc = 0;
   for (let i = 0; i < PEOPLE.length; i++) {
     const p = PEOPLE[i];
-    if (p.lookBack && (p.lookBack[1] -= d) <= 0) {
-      p.look_ = p.lookBack[0];
-      p.lookBack = null;
-    }
+    if (!p.feet) continue; // (someone else's stand-in: nothing of ours to pose)
+    if (p.lookBack > 0 && (p.lookBack -= d) <= 0) p.look_ = p.lookWas;
     personPose(p, d);
   }
   itemsStep(d);

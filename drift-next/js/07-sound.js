@@ -3,6 +3,9 @@
 // voiceSay(text, at, voice, id): a mumbled line. soundVolume(0..1) for all, voiceVolume(0..1) for voices only.
 // A place may give `drips: [[x, y, z]]` (water from a pipe) and `acoustic: "soft"` on a room that rings less.
 let AC = null;
+// how loud the room's own sound is: the hum (well under your footsteps) and the worst lamp's buzz
+const HUM = 0.013,
+  BUZZ = 0.012;
 const SOUND = { vol: 0.8, voice: 0.9, g: null, live: [], timer: 0, dripAt: [], lastStep: 1 };
 
 // ---------- the graph ----------
@@ -308,8 +311,8 @@ const SFX = {
   rattle: k => {
     for (let i = 0; i < 4; i++) {
       const at = i * 0.07 + Math.random() * 0.025;
-      k.tone("triangle", 600 + Math.random() * 500, 420, 0.05, 0.13, at);
-      k.nz(0.04, 3200, 1200, 0.2, "bandpass", 3, at);
+      k.tone("triangle", 600 + Math.random() * 500, 420, 0.05, 0.26, at);
+      k.nz(0.04, 3200, 1200, 0.36, "bandpass", 3, at);
     }
   },
   locker: k => {
@@ -319,13 +322,41 @@ const SFX = {
     k.tone("triangle", 619, 610, 0.25, 0.06, 0.02);
     k.nz(0.1, 800, 200, 0.34);
   },
-  knock: k => {
-    for (const at of [0, 0.24, 0.5]) {
-      k.tone("sine", 170, 85, 0.13, 0.42, at);
-      k.nz(0.06, 1300, 300, 0.3, "lowpass", 0.8, at);
-      k.tone("triangle", 312, 306, 0.2, 0.06, at);
-      k.tone("triangle", 731, 722, 0.12, 0.025, at);
+  // one rap on a steel leaf: whoever raps calls it once for each time the fist lands
+  knock: (k, v, at = 0) => {
+    k.tone("sine", 170, 85, 0.13, 0.42, at);
+    k.nz(0.06, 1300, 300, 0.3, "lowpass", 0.8, at);
+    k.tone("triangle", 312, 306, 0.2, 0.06, at);
+    k.tone("triangle", 731, 722, 0.12, 0.025, at);
+  },
+  knocks: (k, v) => [0, 0.24, 0.5].forEach(at => SFX.knock(k, v, at)),
+  // two dice landing on a steel table: a click and two smaller hops
+  dice: k => {
+    for (const [at, g] of [
+      [0, 1],
+      [0.035, 0.8],
+      [0.13, 0.45],
+      [0.21, 0.2],
+    ]) {
+      k.nz(0.02, 4200, 1800, 0.34 * g, "bandpass", 2.5, at);
+      k.tone("triangle", 1900, 1500, 0.03, 0.14 * g, at);
     }
+  },
+  // the same two dice shaken in a tin cup
+  shaker: k => {
+    for (let i = 0; i < 7; i++) {
+      const at = i * 0.045 + Math.random() * 0.02;
+      k.nz(0.022, 3800, 1700, 0.3, "bandpass", 3, at);
+      k.tone("triangle", 1100 + Math.random() * 700, 900, 0.028, 0.1, at);
+    }
+  },
+  // a cell dropped into a tin
+  cell: k => {
+    k.nz(0.025, 2600, 900, 0.3, "bandpass", 2);
+    k.tone("triangle", 1240, 1220, 0.22, 0.17);
+    k.tone("triangle", 2930, 2890, 0.14, 0.06);
+    k.tone("sine", 520, 500, 0.06, 0.12);
+    k.nz(0.018, 2400, 1100, 0.14, "bandpass", 2, 0.09);
   },
   lift: k => {
     k.tone("sine", 90, 50, 0.16, 0.34); // the brake off
@@ -605,7 +636,7 @@ function soundTick() {
   if (!g || !PLACE || g.C.state !== "running") return;
   const t = g.C.currentTime,
     ear = soundEar();
-  g.amb.hum.gain.setTargetAtTime(0.07, t, 0.8);
+  g.amb.hum.gain.setTargetAtTime(HUM, t, 0.8);
   const lamps = PLACE.rooms
     .flatMap(r => r.lamps)
     .filter(l => l.on && !l.bare)
@@ -618,7 +649,7 @@ function soundTick() {
     if (n && n.d < 6) {
       const p = soundPlaceAt(n.l.at),
         bad = hash(n.l.at[0] * 7 + n.l.at[2]); // some ballasts are worse than others
-      v = p.v * (p.lp < 2000 ? 0.15 : 1) * (0.004 + bad * bad * 0.02);
+      v = p.v * (p.lp < 2000 ? 0.15 : 1) * (0.2 + bad * bad * 0.8) * BUZZ;
       pan = p.pan;
     }
     b.gain.gain.setTargetAtTime(v, t, 0.15);
@@ -654,36 +685,57 @@ function voiceVolume(v) {
   SOUND.voice = clamp(v, 0, 1);
   if (SOUND.g) SOUND.g.voice.gain.setTargetAtTime(SOUND.voice, AC.currentTime, 0.03);
 }
-// for the tools: render every sound at full volume, offline, and measure it: peak, and the jump at its start and end
+// for the tools: render offline at full volume and measure. peak; loud: the loudest quarter second (RMS, dB); onset and tail:
+// is there a jump at the start or end; secs: how long. What is rendered: every name, a voice, the hum, three lamps buzzing at
+// their worst, and a busy moment (steps, talk, a door and knocks at once, over hum and buzz, ringing in the room)
 async function soundMeasure() {
   const out = {},
     keep = [SOUND.vol, SOUND.voice];
   SOUND.vol = SOUND.voice = 1;
-  for (const name of [...Object.keys(SFX), "talk"]) {
-    const C = new OfflineAudioContext(2, 48000 * 4, 48000),
-      g = soundGraph(C);
-    if (name === "talk") voiceSay("No! Who is that, at my door?", null, "deep", "x", { graph: g, when: 0.05, flat: true });
-    else sfx(name, null, 1, { graph: g, when: 0.05, flat: true });
-    const d = (await C.startRendering()).getChannelData(0);
+  const line = "No! Who is that, at my door?";
+  const room = (g, hum, buzz) => {
+    const amb = soundAmbience(g);
+    amb.hum.gain.value = hum;
+    for (const b of amb.buzz) b.gain.gain.value = buzz;
+  };
+  const scenes = {
+    ...Object.fromEntries(Object.keys(SFX).map(n => [n, g => sfx(n, null, 1, { graph: g, when: 0.05, flat: true })])),
+    talk: g => voiceSay(line, null, "deep", "x", { graph: g, when: 0.05, flat: true }),
+    hum: g => room(g, HUM, 0),
+    buzz: g => room(g, 0, BUZZ),
+    busy: g => {
+      room(g, HUM, BUZZ);
+      voiceSay(line, null, "deep", "x", { graph: g, when: 0.1 });
+      voiceSay("Rent. You are late again.", null, "old", "y", { graph: g, when: 0.2 });
+      sfx("doorShut", null, 1, { graph: g, when: 0.2 });
+      sfx("knocks", null, 1, { graph: g, when: 0.3 });
+      for (let i = 0; i < 5; i++) sfx("step", null, 1, { graph: g, when: 0.2 + i * 0.32 });
+    },
+  };
+  for (const [name, play] of Object.entries(scenes)) {
+    const C = new OfflineAudioContext(2, 48000 * 4, 48000);
+    play(soundGraph(C));
+    const d = (await C.startRendering()).getChannelData(0),
+      win = 12000;
     let peak = 0,
-      jump = 0,
       end = 0,
-      last = 0;
+      sum = 0,
+      loud = 0;
     for (let i = 0; i < d.length; i++) {
       const a = Math.abs(d[i]);
       peak = Math.max(peak, a);
       if (a > 0.001) end = i;
-      jump = Math.max(jump, Math.abs(d[i] - last));
-      last = d[i];
+      sum += d[i] * d[i] - (i >= win ? d[i - win] * d[i - win] : 0);
+      loud = Math.max(loud, sum / win);
     }
     let first = 0;
     while (first < d.length && Math.abs(d[first]) < 1e-6) first++;
     out[name] = {
       peak: +peak.toFixed(3),
+      loud: +(10 * Math.log10(loud + 1e-12)).toFixed(1),
       onset: +Math.abs(d[first] || 0).toFixed(4),
       tail: +Math.abs(d[d.length - 1]).toFixed(5),
       secs: +(end / 48000).toFixed(2),
-      jump: +jump.toFixed(3),
     };
   }
   [SOUND.vol, SOUND.voice] = keep;

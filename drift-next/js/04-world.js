@@ -135,12 +135,12 @@ function solidNear(x, z, r = 0.6) {
     k = S.cell,
     out = S.lent[(S.turn = (S.turn + 1) & 3)],
     mark = ++S.mark;
-  out.length = 0;
+  let n = 0; // (written over the old ones: emptying a list first would throw its memory away)
   for (let i = Math.floor((x - r) / k); i <= Math.floor((x + r) / k); i++)
     for (let j = Math.floor((z - r) / k); j <= Math.floor((z + r) / k); j++) {
       const cell = S.still.get(i * 4096 + j);
       if (!cell) continue;
-      for (const s of cell) if (s[6] !== mark) ((s[6] = mark), out.push(s));
+      for (const s of cell) if (s[6] !== mark) ((s[6] = mark), (out[n++] = s));
     }
   for (const m of PLACE.movers) {
     if (m.eye || m.hidden) continue;
@@ -149,9 +149,10 @@ function solidNear(x, z, r = 0.6) {
         at = m.at;
       if (lo[0] + at[0] > x + r || hi[0] + at[0] < x - r || lo[2] + at[2] > z + r || hi[2] + at[2] < z - r) continue;
       for (let i = 0; i < 3; i++) ((h.s[i] = lo[i] + at[i]), (h.s[i + 3] = hi[i] + at[i]));
-      out.push(h.s);
+      out[n++] = h.s;
     }
   }
+  if (out.length > n) out.length = n;
   return out;
 }
 // the room a point is in; a room on another storey has bounds with heights too: [x0, z0, x1, z1, y0, y1]

@@ -145,7 +145,8 @@ const STORY = [
   { id: "end", line: "", back: "free", begin: () => ((HUD.end = true), playStop("end")), done: () => !HUD.end },
   { id: "free", line: "", begin: () => (spot("lift").doors || []).forEach(d => doorSet(d, true)) },
 ];
-const stepNow = () => STORY.find(s => s.id === QUEST.step);
+let STEP_NOW = null;
+const stepNow = () => (STEP_NOW && STEP_NOW.id === QUEST.step ? STEP_NOW : (STEP_NOW = STORY.find(s => s.id === QUEST.step)));
 // begin a step
 function questGo(id) {
   const s = STORY.find(q => q.id === id);
@@ -160,7 +161,7 @@ function questGo(id) {
 function questTick(dt) {
   if (!QUEST.on) return;
   for (const b of QUEST.beats) if ((b.t -= dt) <= 0) ((b.gone = true), b.f());
-  if (QUEST.beats.some(b => b.gone)) QUEST.beats = QUEST.beats.filter(b => !b.gone);
+  for (let i = QUEST.beats.length; i--; ) if (QUEST.beats[i].gone) QUEST.beats.splice(i, 1);
   QUEST.t += dt;
   const s = stepNow();
   if (!s) return;
@@ -201,6 +202,20 @@ function questLie() {
     true,
   );
   BODY.pose.bed = y; // your hands lie on it
+  // your hips and your feet on the way: along the bed, over its edge, on the deck, under you
+  const hip = y + 0.11,
+    F = SELF.ankle,
+    key = (t, hb, ho, hy, fb, fo, fy, flat) => [t, x + h[0] * hb + o[0] * ho, hy, z + h[1] * hb + o[1] * ho, x + h[0] * fb + o[0] * fo, fy, z + h[1] * fb + o[1] * fo, flat], // prettier-ignore
+    back = SELF.back;
+  BODY.pose.legs = [
+    key(0, 0, 0, hip, -0.8, 0, y + 0.1, 1),
+    key(0.6, 0, 0, hip, -0.78, 0.02, y + 0.12, 1),
+    key(1.2, 0, 0.04, hip, -0.55, 0.3, y + 0.16, 0.85),
+    key(1.65, 0, 0.12, hip, -0.3, 0.66, y + 0.06, 0.3),
+    key(2.1, 0, 0.2, hip, 0, 0.72, F, 0),
+    key(2.6, 0, 0.36, hip + 0.1, 0, 0.74, F, 0),
+    [3.4, S[0] - Math.cos(end) * back, 0.94, S[1] - Math.sin(end) * back, S[0] - Math.cos(end) * back, F, S[1] - Math.sin(end) * back, 0],
+  ];
 }
 function questRise() {
   const p = BODY.pose;
@@ -242,8 +257,10 @@ function questCuff() {
     },
     arm = () => HANDS.arms[-1].parts["fore:day"].frame,
     cuff = () => handOut(arm(), [0.215, SLEEVES.day.w + 0.004, 0]); // the top of the left cuff, from the arm as it is drawn
-  if (BODY.pitch > -0.12) bodyGaze(() => vec.add(USE_CAM.eye, view(1, 0, -0.34)), 1.3);
-  handTouch(-1, { at: () => vec.add(USE_CAM.eye, view(0.5, 0.07, -0.25)), n: [0, 1, 0], form: "loose", still: [0.3, 0.9, 0.12] }, 0.5);
+  // your eyes go off to the lit wall beside the locker: the dark sleeves show against it
+  const L = spot("locker");
+  bodyGaze([L.at[0] - L.n[0] * 0.5 + L.n[2] * 0.85, 1.28, L.hang[2] - L.n[0] * 0.85 - L.n[2] * 0.5], 1.4);
+  handTouch(-1, { at: () => vec.add(USE_CAM.eye, view(0.5, 0.05, -0.2)), n: [0, 1, 0], form: "loose", still: [0.3, 0.9, 0.12] }, 0.5);
   questBeats([
     [0.4, () => handTouch(1, { at: cuff, n: () => arm().y, form: "take", along: () => view(0.75, -0.55, 0) }, 0.42)],
     [1.0, () => sfx("cloth", null, 0.6)],
@@ -291,6 +308,20 @@ const questWall = () => {
     h = [Math.cos(B.out), Math.sin(B.out)];
   return [B.at[0] - h[0] * 1.2, 1.2, B.at[2] - h[1] * 1.2];
 };
+// the point on the front of a hanging thing at height y (n: the way it looks out), measured on its boxes
+function questFront(m, hang, n, y) {
+  const ax = Math.abs(n[0]) > 0.5 ? 0 : 2,
+    az = 2 - ax,
+    out = Math.sign(n[ax]),
+    p = [...hang];
+  let far = -9;
+  p[1] = y;
+  p[az] += 0.07; // (beside its opening)
+  for (const b of m ? m.list : [])
+    if (b.a[1] + m.at[1] < y && b.b[1] + m.at[1] > y && b.a[az] + m.at[az] < p[az] && b.b[az] + m.at[az] > p[az]) far = Math.max(far, out * ((out > 0 ? b.b : b.a)[ax] + m.at[ax]));
+  if (far > -9) p[ax] = out * far;
+  return p;
+}
 // what of the place the story uses: rows for PLACE.uses. Called once the place stands
 function questUses() {
   const L = spot("locker"),
@@ -298,19 +329,22 @@ function questUses() {
     U = PLACE.uses,
     can = f => () => (QUEST.on ? f() : ""); // prettier-ignore
   if (L.at) {
+    // square before the locker, so far off its face; and the front of the clothes at chest height, where your hand goes
+    const standAt = (p, d) => [L.hang[0] * Math.abs(L.n[2]) + (p[0] + L.n[0] * d) * Math.abs(L.n[0]), L.hang[2] * Math.abs(L.n[0]) + (p[2] + L.n[2] * d) * Math.abs(L.n[2])],
+      front = questFront(L.clothes, L.hang, L.n, 1.33);
     if (L.door)
       U.push({
         at: L.at,
         near: 1.9,
         say: can(() => (QUEST.busy || L.door.want ? "" : "Open the locker")),
-        touch: { at: handRide(L.door, L.at), n: handRide(L.door, L.n, 0), form: "flat", hold: 0.3 },
+        touch: { at: handRide(L.door, L.at), n: handRide(L.door, L.n, 0), form: "hook", hold: 0.3, stand: standAt(L.at, 0.74), look: [L.hang[0], 1.3, L.hang[2]], lookFor: 1.8 },
         go: () => ((L.door.want = 1), sfx("locker", L.door.at, 0.6), sfx("cloth", L.door.at, 0.2)),
       });
     U.push({
       at: () => val(L.hang) || val(L.at),
       near: 1.9,
       say: can(() => (QUEST.busy || QUEST.dressed || (L.door && L.door.open < 0.7) ? "" : "Put your clothes on")),
-      touch: () => ({ at: L.hang || L.at, n: L.n, form: "take", hold: 0.65 }),
+      touch: () => ({ at: front, n: L.n, form: "take", hold: 0.65, s: 1, stand: standAt(front, 0.8), look: [front[0], 1.32, front[2]], lookFor: 3.4 }),
       go: questDress,
     });
   }

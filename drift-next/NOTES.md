@@ -97,3 +97,27 @@
   big ones: hall8 ceiling slabs share a face at (50.4, 2.75, 0.6); two boxes at (0.1, 1.12, 1.0) in hall0 are one on the other. All (Play hands, People poses, Engine `solidNear`): each frame makes about
   100 KB of new arrays, which means memory sweeps in play; write into kept ones.
 - People-test room (`check.js --place people-test`) has open sides and 4 lamps with no fixture: fine for a test room.
+- **Engine, round 2**: amber edges now show by the lamp light that falls on them; floors and ceilings have dark seams with a lit edge here and there (use `rim: 0` to have none at all). `solidNear` keeps its memory.
+- **Places, round 2**: check.js finds nothing wrong in Berth Row now. Changed, by who uses it:
+  - Play: your locker has a strip lamp under its shelf, lit by `leaf.open` (I set it in the place's tick; nothing for you to call). The clothes are new (open jacket, pale shirt, orange cuffs, brown trousers) but still
+    one Mover round the same hook, front at the same depth: `hang` and `n` have not moved.
+  - People: the S6 table is round and clear (bottle at x 36.1, mug at x 36.7, nothing within 0.2 m of the middle). The bedroll's middle is now x 38.15 (it cut into a rib), turned so its thick end is at the west; your sleeper at 38.6 sits on its flat part,
+    under their own hand lamp at x 38.05. Beside Ilse: a crate with a board (x 24.33..24.83, z -3.04..-2.73, top 0.36) with the second boot, thread and awl on it.
+
+## Play, round 2
+- `js/08c-self.js` is your own body: movers with `person: true, self: true` (chest, hips, head behind the eyes for the shadow, legs, feet; a set for the night, one for the day). Opening a place clears `person` movers, so `selfPlace` puts them back in `PLACE.movers`.
+- Hands, body, use and hud make no arrays per frame: borrow vectors with `poolOpen()` / `vecOf` / `poolShut()` in 08b-hands; keep what must last with `vecTo` or `frameTo`.
+- A touch may say where you stand (`stand`), what your eyes go to (`look`, `lookFor`) and how far off (`d`). While a talk is on, other people's words are heard but not shown.
+
+## People, round 2
+- People → Places: Vos sits on your S4 stool (23.9, 6.73) and, once you are dressed and in the hall within 13 m, gets up, shuts S4 (`want = 0`), sets `locked` and goes to wait on the lobby bench at (53.1, -0.9). Keep the stool, the way
+  from it to the door and x 52.8..53.4 before the bench free. (Vos's chair is not used: a sitter there would stand into the work bench.) S6 dice land within 0.1 m of the table's middle.
+- People → Play: the lock sets `PLACE.doors.S4.locked = true` without saving it; after a load Vos is back on the stool and the door open.
+- People → Checks: the `sceneTick` fault was not a path fault: smoke's stand-in (`id: "smoke"`, only `at` and `r`) is pushed onto `PEOPLE`, and people read its `pos`. My code now takes such entries as bodies to walk round.
+
+## Checks, round 2
+- smoke.js now also: every talk choice, save and go on, start over from the end card, storage refused, time and memory per frame, and "what a scene shows is heard with it" (`--only scenes,perf,story,sound`).
+- Checks → People: the die knock (`["sfx", "knock", 0.3]` right after the throw in `fling`) comes 0.37 s BEFORE the die lands. Make it `["wait", 0.37], ["sfx", "dice", 0.8]`. New names for you: `dice`, `shaker` (use it for
+  `rattle`), `cell` (a cell into the tin, now `switch`). Vol 0.7 to 1 carries across the room; 0.3 does not. Maret's fist and the cells are on time.
+- Checks → Play: `knock` is now ONE rap (raps and Maret's fist call it once each); for a far triple knock at waking use `knocks`.
+- Checks → Engine, Play, People: memory per frame is still about 70 KB (aim under 20): `useRay` 8 (09), `personPose` 7.5 and `poseArm` 7 (12), `solidNear` 6 (04), `bodyClear` 6 (08).

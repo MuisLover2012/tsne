@@ -101,24 +101,32 @@ void main() {
   vec3 N = normalize(vN), base = vCol.rgb * vCol.rgb;
   float kind = vMat.x, seed = vMat.z * 255., wear = vMat.w, wet = 0.;
   vec2 ft = max(fwidth(vQ), vec2(1e-5)); float foot = max(ft.x, ft.y), near = clamp(1.6 - foot / T * .8, 0., 1.);
-  // work out the light once per painted pixel, so shadows have the same grain as the paint
-  vec2 tq = (floor(vQ / T) + .5) * T, dq = (min(tq, vS) - vQ) * step(foot, T);
-  vec3 W = vW + vTu * dq.x + vTv * dq.y, V = normalize(uEye - W);
+  // the painted pixels halve in size as you come near, again and again, so none is ever a big square on the screen
+  float fine = clamp(log2(T / (foot * 2.2)), 0., 5.), T1 = T * exp2(-floor(fine));
+  vec2 tq = (floor(vQ / T1) + .5) * T1;
+  vec3 W = vW, V = normalize(uEye - W); // (light is asked for just where the point is: the middle of its painted pixel may lie behind a frame)
   vec2 g = floor(vQ / T) + seed * 17., e2 = min(vQ, vS - vQ);
+  // (the side of a thin plate, less than a pixel or two wide on the screen, is lit like its front: else it is a row of dark dots)
+  N = normalize(mix(N, V, .85 * smoothstep(3., 1.2, min(vS.x / ft.x, vS.y / ft.y))));
   bool writes = kind > 5.5 && kind < 7.5;
   if (vMat.y > 0. && !writes) { // what glows: a white heart, its edge in the lamp's colour
     float in1 = smoothstep(0., max(min(vS.x, vS.y) * .3, .02), min(e2.x, e2.y)), b = vMat.w * vOn;
     vec3 c = mix(base, vec3(1.0, 1.02, 1.05) * dot(base, vec3(.35, .5, .15)) * 1.15, in1 * smoothstep(.15, .6, vMat.w));
     o = vec4(c * (.22 + b * (2.2 + 3.6 * in1)) * mix(.12, 1., clamp(vOn * 1.5, 0., 1.)), 0.); return;
   }
-  float grain = (h2(g) - .5) * near, big = noise(tq * 2.3 + seed) - .5, mid = noise(tq * 9. + seed * 3.) - .5;
+  float grain = mix(h2(floor(vQ / T1) + seed * 17.), h2(floor(vQ / T1 * 2.) + seed * 13.), fract(fine)) - .5; grain *= near * mix(1., .55, min(fine * .5, 1.));
+  float big = noise(tq * 2.3 + seed) - .5, mid = noise(tq * 9. + seed * 3.) - .5;
   float rough = .62, metal = .35, alpha = 1.; vec3 c = base, add = vec3(0), NR = N; float rim = 0.;
   // the edge of a plate, rubbed bare: a line of one painted pixel, and never thinner than one on the screen
   if (vRim > 0. && vMat.y == 0.) {
-    vec2 wide = max(vec2(T), ft), on = step(e2, wide) * step(.1, vS.yx) * smoothstep(3., 9., vS / ft);
-    vec2 side = sign(vQ - vS * .5); rim = max(on.x, on.y);
-    NR = normalize(N + (on.y > .5 ? vTv * side.y : vTu * side.x) * .75 * rim);
-    rim *= vRim * (.82 + .5 * mid + grain * .5) * smoothstep(-.1, .55, .62 + noise(tq * 3.1 + seed + 5.) - .7 + wear * .5);
+    vec2 wide = max(vec2(T), ft), on = step(e2, wide) * step(.1, vS.yx) * smoothstep(3., 9., vS / ft) * mix(vec2(.5), vec2(1.), clamp(T / ft, 0., 1.)); // (fainter far off)
+    vec2 side = sign(vQ - vS * .5), at = vQ + seed * 3.;
+    float worn = smoothstep(.28, .62, noise(at * 2.6) * .65 + noise(at * 11.) * .35 + (wear - .5) * .3);
+    if (N.y < -.7 || (N.y > .7 && (kind == 1. || min(vS.x, vS.y) > .8))) { // floors and ceilings: dark seams, and here and there one lit edge
+      c *= 1. - .6 * max(on.x, on.y); on *= step(side, vec2(0.)) * .5 * smoothstep(.45, .7, noise(at * 1.3 + 40.)); worn = .25 + .75 * worn;
+    } else worn = .4 + .6 * worn;
+    rim = max(on.x, on.y); NR = normalize(N + (on.y > on.x ? vTv * side.y : vTu * side.x) * .75 * step(.01, rim));
+    rim *= vRim * worn * (1. + grain * .3);
   }
   if (kind < .5) { // painted steel: mottled, its rims rubbed bare
     c *= 1. + grain * .16 + big * .8 * wear + mid * .34 * wear;
@@ -153,11 +161,11 @@ void main() {
     c = sign ? mix(vec3(.012, .013, .02), base * .5, w * .7) : vec3(.006, .008, .014); rough = .12; metal = .9;
     float f = pow(1. - abs(dot(N, V)), 3.); add += vec3(.012, .016, .028) * (f * 3. + .25 * smoothstep(.1, -.1, abs(vQ.x / vS.x + vQ.y / vS.y - .8) - .08));
   } else { c *= 1. + grain * .07 + mid * .1; rough = .8; metal = .05; } // skin
-  c = mix(c, kind > .5 ? vec3(.40, .27, .15) : vec3(.72, .46, .21), rim); rough = mix(rough, .5, rim);
+  vec3 bare = kind > .5 ? vec3(.40, .27, .15) : vec3(.72, .46, .21), fall = vec3(0);
   if (vCol.a > 0. && N.y > .5) { // water: dark, smooth, in puddles that follow the low spots
     float p = smoothstep(.5 - vCol.a * .5, .62 - vCol.a * .5, noise(W.xz * 1.7 + 3.) * .7 + noise(W.xz * 6.) * .3); wet = mix(wet, 1., p); c *= 1. - .55 * p; rough = mix(rough, .06, p); metal = mix(metal, 1., p);
   }
-  vec3 col = c * uAmb * vec3(1., 1.2, 1.75) * (.62 + .38 * N.y) * (1. + rim * .6);
+  vec3 col = c * uAmb * vec3(1., 1.2, 1.75) * (.62 + .38 * N.y);
   vec2 cell = clamp(floor((W.xz - uCells.xy) * uCells.zw), vec2(0), vec2(uGrid.yz) - 1.);
   int at = uGrid.x + (int(cell.y) * uGrid.y + int(cell.x)) * 2; 
   for (int j = 0; j < ${CELL_LAMPS}; j++) {
@@ -182,8 +190,11 @@ void main() {
       vec3 up = L[i].pos.xyz + L[i].dir.xyz * 1.9 - W; float ud = length(up);
       round_ = L[i].col.a * f * (.35 + .65 * max(dot(N, to), 0.)) + L[i].col.a * .5 * lampFade(i, ud + .8) * max(dot(N, up / ud) * .7 + .3, 0.);
     }
-    col += L[i].col.rgb * (c * (nl * s * f + round_) + sp * nl * s * f * mix(vec3(.6), c * 5., .5) * (1. - rim));
+    col += L[i].col.rgb * sp * nl * s * f * mix(vec3(.6), c * 5., .5) * (1. - rim); fall += L[i].col.rgb * (nl * s * f + round_);
   }
+  // bare metal shows by the lamps' light; where they do not reach, an edge is hardly there
+  rim *= .06 + .94 * smoothstep(.03, .5, dot(fall, vec3(.4, .5, .1)));
+  col = mix(col, bare * uAmb, rim) + fall * mix(c, bare, rim);
   o = vec4(col * (kind > 4.5 && kind < 5.5 ? alpha : 1.) + add, kind > 4.5 && kind < 5.5 ? alpha : wet * step(.9, N.y));
 }`;
 // dust in the light: specks that drift round you and shine where a lamp reaches them

@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Drift, new build</title>
+    <style>
+      html {
+        background: #07080d;
+        color: #ece8e1;
+      }
+    </style>
     <link rel="stylesheet" href="css/hud.css" />
   </head>
   <body>
@@ -29,11 +35,11 @@
       </div>
       <div id="fps" hidden></div>
     </div>
-    <div id="start">
+    <div id="start" class="start">
       <div id="mbox">
-        <div id="mhead"></div>
+        <div id="mhead"><h1>DRIFT</h1><p>First piece: wake in Berth 31, see Hob about the rent, walk Berth Row to the lift. About five minutes.</p></div>
         <div id="mrows"></div>
-        <div id="mfoot"></div>
+        <div id="mfoot">Loading...</div>
       </div>
     </div>
     <script src="js/01-math.js"></script>
@@ -45,6 +51,7 @@
     <script src="js/07-sound.js"></script>
     <script src="js/08-body.js"></script>
     <script src="js/08b-hands.js"></script>
+    <script src="js/08c-self.js"></script>
     <script src="js/09-use.js"></script>
     <script src="js/11-models.js"></script>
     <script src="js/12-people.js"></script>

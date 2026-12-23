@@ -515,8 +515,8 @@ function tiledRoom(room, x0, z0, x1, z1, h, holes, c) {
       gaps = holes[side] || [];
     let u = a;
     for (const [p, q, t] of [...gaps, [b, b, h]]) {
-      if (p > u) put(u, -0.1, -0.2, p, h, 0, [0.12, 0.14, 0.18], { wear: 0.3 });
-      if (q > p) put(p, t, -0.2, q, h, 0, [0.12, 0.14, 0.18], { wear: 0.3 });
+      if (p > u) put(u, -0.1, -0.2, p, h, 0, [0.12, 0.14, 0.18], { wear: 0.3, rim: 0 });
+      if (q > p) put(p, t, -0.2, q, h, 0, [0.12, 0.14, 0.18], { wear: 0.3, rim: 0 });
       u = q;
     }
     const nx = Math.round((b - a) / s),
@@ -527,19 +527,20 @@ function tiledRoom(room, x0, z0, x1, z1, h, holes, c) {
           q = lerp(a, b, (i + 1) / nx) - 0.008,
           v = 0.05 + j * s,
           r = hash(line * 3 + i * 5.7 + j * 11.3 + alongKey[side]);
-        if (gaps.some(g => q > g[0] && p < g[1] && v < g[2])) continue;
         if (r < 0.012) continue; // (one has fallen off)
         const k = (j === 4 ? 0.62 : 0.9) + 0.2 * r;
-        put(
-          p,
-          v,
-          0,
-          q,
-          v + s - 0.016,
-          0.01,
-          c.map(w => w * k),
-          { solid: false, wear: 0.35, rim: 0.15 },
-        );
+        // tiles are cut to fit round a door: what is left of one beside it, else what is left over it
+        const paint = c.map(w => w * k),
+          top = v + s - 0.016,
+          gap = gaps.find(g => q > g[0] && p < g[1] && v < g[2]),
+          tile = (p, v, q) =>
+            q - p > 0.012 && top - v > 0.012 && put(p, v, 0, q, top, 0.01, paint, { solid: false, wear: 0.35, rim: 0.15 });
+        if (!gap) tile(p, v, q);
+        else {
+          tile(p, v, Math.min(q, gap[0] - 0.004));
+          tile(Math.max(p, gap[1] + 0.004), v, q);
+          tile(Math.max(p, gap[0] - 0.004), gap[2] + 0.004, Math.min(q, gap[1] + 0.004));
+        }
       }
     const lip = side === "E" || side === "W" ? 0.04 : 0;
     put(a + lip, h - 0.1, 0, b - lip, h, 0.04, 15, SOFT);
@@ -616,7 +617,7 @@ function valvePipe(put, u, v, o = {}) {
     (put(u - 0.08, y, 0, u + 0.08, y + 0.05, 0.03, 15, SOFT),
       put(u - 0.06, y + 0.01, 0.03, u + 0.06, y + 0.04, d + r + 0.012, 15, SOFT));
   put(u - 0.075, 1.0, 0.055, u + 0.075, 1.2, d + 0.075, 15, SOFT);
-  put(u - 0.015, 1.085, d + 0.075, u + 0.015, 1.115, d + 0.13, WORN, SOFT);
+  put(u - 0.015, 1.085, d + 0.075, u + 0.015, 1.115, d + 0.127, WORN, SOFT);
   const w = o.wheel || [0.62, 0.2, 0.13],
     [a, b] = [d + 0.115, d + 0.13];
   put(u - 0.09, 1.09, a, u + 0.09, 1.11, b, w, SOFT);

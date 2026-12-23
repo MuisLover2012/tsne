@@ -171,9 +171,11 @@ const T = (() => {
       }
       return s.url();
     },
-    check(secs) {
+    check(secs, story) {
       placeOpen("berth-row");
-      bodyPlace(11, 7.5, -Math.PI / 2);
+      // with "story": you are dressed and out in the hall, so Vos gets up and goes
+      if (story) ((QUEST.on = QUEST.dressed = true), bodyPlace(14, 1.7, 0));
+      else bodyPlace(11, 7.5, -Math.PI / 2);
       sceneTick(1 / 60);
       const worst = {},
         note = (k, v, t) => {
@@ -213,6 +215,7 @@ const T = (() => {
       while (t < secs) {
         const t0 = performance.now();
         sceneTick(1 / 60);
+        PLACE.doors.S4.tick(1 / 60);
         cost += performance.now() - t0;
         t += 1 / 60;
         frames++;

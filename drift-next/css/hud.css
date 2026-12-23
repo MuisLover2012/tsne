@@ -209,6 +209,26 @@ button {
 #opts button.on b {
   color: rgb(var(--on));
 }
+/* a talk: his words stand beside him, over the choices, so you see his face and his hands */
+#low:has(#talk:not([hidden])) {
+  bottom: 22px;
+}
+#low:has(#talk:not([hidden])) #said {
+  position: fixed;
+  left: max(20px, 5vw);
+  top: 34%;
+  width: min(25ch, 25vw);
+  text-align: left;
+}
+@media (max-aspect-ratio: 11/10) {
+  #low:has(#talk:not([hidden])) #said {
+    left: 16px;
+    right: 16px;
+    top: 72px;
+    width: auto;
+    text-align: center;
+  }
+}
 #fps {
   right: 10px;
   top: 8px;

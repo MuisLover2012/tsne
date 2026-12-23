@@ -49,12 +49,22 @@ const PAPER = [0.72, 0.68, 0.58],
 const C = { kind: "cloth" },
   LOOSE = { solid: false },
   LCLOTH = { kind: "cloth", solid: false };
-// a flat round thing of radius r with its middle at (x, z), from y0 to y1: strips of one paint, each 2 mm lower than the one before
-function disc(m, x, z, r, y0, y1, c, o) {
-  [0.2, 0.42, 0.62, 0.78, 0.9, 0.98].forEach((k, i) => {
-    const w = Math.sqrt(1 - k * k * 0.99);
-    m(x - r * w, y0 + i * 0.0018, z - r * k, x + r * w, y1 - i * 0.0018, z + r * k, c, o);
-  });
+// a flat round thing of radius r with its middle at (x, z), from y0 to y1: one square in the middle and thin slices on its four sides, so
+// its edge reads round and few seams cross it
+function disc(m, x, z, r, y0, y1, c, o = {}) {
+  const e = r * Math.SQRT1_2,
+    n = Math.max(6, Math.round((e * 2) / 0.022)),
+    p = { ...o, solid: false, rim: 0 },
+    at = i => -e + (2 * e * i) / n;
+  m(x - e, y0, z - e, x + e, y1, z + e, c, { ...o, rim: 0 });
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [at(i), at(i + 1)],
+      h = Math.sqrt(r * r - ((a + b) / 2) ** 2);
+    for (const s of [-1, 1]) {
+      m(x + a, y0, z + s * e, x + b, y1, z + s * h, c, p);
+      m(x + s * e, y0, z + a, x + s * h, y1, z + b, c, p);
+    }
+  }
 }
 // models by name: (put, o) lays the boxes. Heights are for real bodies: seats 0.45, tables 0.74, mattress 0.48
 const MODELS = {
@@ -63,8 +73,8 @@ const MODELS = {
     const c = CLOTHS[o.cloth || "teal"],
       f = [0.3, 0.31, 0.38];
     for (const x of [-0.455, 0.395]) for (const z of [0.02, 0.98, 1.94]) m(x, 0, z, x + 0.06, 0.3, z + 0.06, 15); // legs
-    m(-0.475, 0.26, 0, -0.43, 0.38, 2.02, f, { wear: 0.9 });
-    m(0.43, 0.26, 0, 0.475, 0.38, 2.02, f, { wear: 0.9 });
+    m(-0.475, 0.264, 0, -0.43, 0.38, 2.02, f, { wear: 0.9 });
+    m(0.43, 0.264, 0, 0.475, 0.38, 2.02, f, { wear: 0.9 });
     m(-0.43, 0.26, 0, 0.43, 0.38, 0.05, f);
     m(-0.43, 0.26, 1.97, 0.43, 0.38, 2.02, f, { wear: 0.9 });
     for (let z = 0.16; z < 1.9; z += 0.22) m(-0.43, 0.3, z, 0.43, 0.33, z + 0.07, 15); // slats
@@ -82,14 +92,14 @@ const MODELS = {
     if (o.made) {
       m(-0.42, 0.475, 0.62, 0.42, 0.515, 1.96, c, LCLOTH);
       m(-0.462, 0.375, 0.66, -0.415, 0.505, 1.96, c, LCLOTH);
-      m(0.415, 0.375, 0.7, 0.462, 0.505, 1.97, c, LCLOTH);
+      m(0.415, 0.375, 0.7, 0.462, 0.505, 1.958, c, LCLOTH);
       m(-0.487, 0.2, 0.68, -0.46, 0.505, 1.94, c, LCLOTH);
       m(-0.424, 0.478, 0.58, 0.424, 0.528, 0.78, PAPER, LCLOTH);
     } else {
       // thrown back: a flat part at the foot, folds, a corner hanging over the free side
       m(-0.42, 0.475, 1.16, 0.42, 0.51, 1.96, c, LCLOTH);
       m(-0.462, 0.375, 1.18, -0.415, 0.505, 1.96, c, LCLOTH);
-      m(0.415, 0.375, 1.17, 0.462, 0.505, 1.97, c, LCLOTH);
+      m(0.415, 0.375, 1.17, 0.462, 0.505, 1.958, c, LCLOTH);
       m(-0.43, 0.475, 1.12, 0.43, 0.58, 1.3, c, LCLOTH);
       m(-0.4, 0.58, 1.15, 0.38, 0.61, 1.26, c, LCLOTH);
       m(-0.1, 0.51, 1.3, 0.44, 0.545, 1.52, c, LCLOTH);
@@ -182,22 +192,67 @@ const MODELS = {
     glyphRow(put, numberMarks(o.n ?? 31), -0.29 * s, 1.32, 0.026, 0.08, 15, 1, { mid: true });
     for (const y of [0.3, 1.7]) m(-0.03, y, -0.01, 0.012, y + 0.1, 0.034, RIM, LOOSE);
   },
-  // the runner's clothes on their hanger: built round the hook (y 0), 0.44 wide, looking along +z
+  // the runner's clothes on their hanger: built round the hook (y 0), 0.53 wide, looking along +z. A jacket hanging open over a pale
+  // shirt: sloping shoulders, a stand-up collar, sleeves with the orange cuffs you wear later; the trousers hang under it
   clothes(m, o) {
-    const c = CLOTHS.grey,
-      d = [0.2, 0.22, 0.32];
+    const c = [0.36, 0.37, 0.48],
+      d = [0.22, 0.23, 0.32],
+      e = [0.72, 0.36, 0.16],
+      t = [0.34, 0.26, 0.2];
     m(-0.008, -0.05, -0.008, 0.008, 0.02, 0.008, 13, LOOSE);
-    m(-0.19, -0.07, -0.01, 0.19, -0.05, 0.01, 13, LOOSE);
-    m(-0.21, -0.62, -0.06, 0.21, -0.07, 0.05, c, LCLOTH); // the jacket
-    m(-0.05, -0.62, 0.05, 0.05, -0.1, 0.056, d, LCLOTH);
-    m(-0.012, -0.6, 0.056, 0.012, -0.1, 0.06, RIM, LOOSE);
+    m(-0.15, -0.085, -0.01, 0.15, -0.065, 0.01, 13, LOOSE);
+    m(-0.2, -0.6, -0.055, 0.2, -0.13, -0.01, d, LCLOTH); // the jacket's back and lining
+    m(-0.085, -0.57, -0.01, 0.085, -0.1, 0.025, PAPER, LCLOTH); // the shirt
+    m(-0.006, -0.56, 0.025, 0.006, -0.12, 0.028, [0.5, 0.46, 0.38], LCLOTH);
+    m(-0.06, -0.1, -0.02, 0.06, -0.075, 0.022, PAPER, LCLOTH);
     for (const s of [-1, 1]) {
-      m(s * 0.2, -0.64, -0.05, s * 0.265, -0.1, 0.035, c, LCLOTH); // sleeves
-      m(s * 0.198, -0.5, -0.052, s * 0.268, -0.46, 0.037, [0.75, 0.36, 0.16], LCLOTH);
-      m(s * 0.07, -0.42, 0.05, s * 0.18, -0.3, 0.06, d, LCLOTH); // pockets
-      m(s * 0.02, -1.16, -0.045, s * 0.16, -0.62, 0.03, d, LCLOTH); // trousers
+      m(s * 0.062, -0.59, -0.012, s * 0.203, -0.125, 0.046, c, LCLOTH); // a front
+      m(s * 0.05, -0.585, 0.02, s * 0.062, -0.27, 0.05, WORN, LOOSE); // its zip
+      m(s * 0.055, -0.62, -0.058, s * 0.206, -0.585, 0.05, d, LCLOTH); // the hem
+      m(s * 0.045, -0.29, 0.04, s * 0.105, -0.095, 0.056, d, { ...LCLOTH, turn: [0, 0, s * 0.22] }); // a lapel
+      m(s * 0.05, -0.135, -0.056, s * 0.225, -0.085, 0.047, c, { ...LCLOTH, turn: [0, 0, -s * 0.3] }); // a shoulder
+      m(s * 0.055, -0.1, -0.05, s * 0.085, -0.03, 0.035, d, { ...LCLOTH, turn: [0, 0, -s * 0.15] }); // the collar's side
+      const arm = { ...LCLOTH, turn: [0, 0, s * 0.05], pivot: [s * 0.23, -0.13, 0] };
+      m(s * 0.207, -0.6, -0.045, s * 0.262, -0.125, 0.035, c, arm); // a sleeve
+      m(s * 0.203, -0.655, -0.05, s * 0.266, -0.595, 0.04, e, arm); // its cuff
+      m(s * 0.206, -0.36, -0.046, s * 0.263, -0.33, 0.037, d, arm); // a band at the elbow
+      m(s * 0.09, -0.5, 0.045, s * 0.185, -0.4, 0.056, d, LCLOTH); // pockets
+      m(s * 0.086, -0.42, 0.05, s * 0.189, -0.395, 0.061, c, LCLOTH);
+      m(s * 0.012, -1.17, -0.04, s * 0.15, -0.6, 0.028, t, LCLOTH); // a trouser leg
+      m(s * 0.03, -0.93, 0.025, s * 0.132, -0.8, 0.036, [0.26, 0.2, 0.17], LCLOTH); // its knee
+      m(s * 0.008, -1.18, -0.044, s * 0.154, -1.14, 0.032, [0.26, 0.2, 0.17], LCLOTH);
     }
-    m(-0.14, -0.11, 0.0, 0.14, -0.04, 0.045, d, LCLOTH); // the collar
+    m(-0.21, -0.615, -0.059, 0.21, -0.59, -0.056, d, LCLOTH);
+    m(-0.058, -0.095, -0.058, 0.058, -0.034, -0.035, d, LCLOTH); // the collar's back
+    m(0.1, -0.26, 0.044, 0.17, -0.225, 0.05, e, LCLOTH); // a tag on the chest
+  },
+  // a mender's things, on a crate's top 0.44 wide: a spool of thread, an awl, a boot with its sole half off (toe along +x)
+  mending(m, o) {
+    const l = [0.42, 0.25, 0.15],
+      B = { kind: "rubber", solid: false };
+    m(-0.2, 0, 0.02, -0.14, 0.008, 0.08, [0.45, 0.3, 0.18], LOOSE); // the spool
+    m(-0.192, 0.008, 0.028, -0.148, 0.05, 0.072, [0.75, 0.6, 0.36], LCLOTH);
+    m(-0.2, 0.05, 0.02, -0.14, 0.058, 0.08, [0.45, 0.3, 0.18], LOOSE);
+    m(-0.19, 0, 0.2, -0.11, 0.024, 0.224, [0.6, 0.24, 0.14], { solid: false, turn: [0, 0.5, 0] }); // the awl
+    m(-0.115, 0.009, 0.178, -0.035, 0.014, 0.183, 13, { solid: false, turn: [0, 0.5, 0] });
+    m(-0.08, 0, 0.07, 0.2, 0.024, 0.165, [0.13, 0.12, 0.13], B); // the boot
+    m(-0.075, 0.024, 0.074, 0.19, 0.095, 0.161, l, B);
+    m(-0.075, 0.095, 0.074, 0.045, 0.27, 0.161, l, B);
+    m(-0.079, 0.235, 0.07, 0.049, 0.255, 0.165, [0.3, 0.17, 0.11], B);
+    m(-0.055, 0.2705, 0.09, 0.025, 0.272, 0.145, BLACK, LOOSE);
+    for (let i = 0; i < 4; i++) m(0.052 + i * 0.026, 0.095, 0.1, 0.06 + i * 0.026, 0.101, 0.135, PAPER, LOOSE); // its laces
+  },
+  // a hand lamp on its hook, hung from the wall (the hook at y 0): a last cell, a cage, a weak bulb. Its light hangs at (0, -0.2, 0.09)
+  handLamp(m, o) {
+    m(-0.02, -0.03, 0, 0.02, 0.04, 0.012, 13, LOOSE);
+    m(-0.006, -0.004, 0.012, 0.006, 0.008, 0.1, 13, LOOSE);
+    m(-0.006, 0.008, 0.088, 0.006, 0.03, 0.1, 13, LOOSE);
+    for (const s of [-1, 1]) m(s * 0.036, -0.13, 0.085, s * 0.044, -0.012, 0.095, 13, LOOSE); // the handle
+    m(-0.044, -0.014, 0.084, 0.044, -0.004, 0.096, 13, LOOSE);
+    m(-0.05, -0.16, 0.04, 0.05, -0.13, 0.14, [0.5, 0.3, 0.16], { solid: false, wear: 1 });
+    for (const [x, z] of [[-0.04, 0.05], [0.034, 0.05], [-0.04, 0.124], [0.034, 0.124]]) m(x, -0.25, z, x + 0.006, -0.16, z + 0.006, 13, LOOSE); // prettier-ignore
+    m(-0.05, -0.33, 0.04, 0.05, -0.25, 0.14, [0.3, 0.32, 0.36], { solid: false, wear: 1 });
+    return m(-0.022, -0.235, 0.068, 0.022, -0.165, 0.112, [1, 0.66, 0.34], { glow: 0.35, solid: false });
   },
   // a pair of boots, toes along +z
   boots(m, o) {
@@ -217,7 +272,7 @@ const MODELS = {
     const w = o.w || 0.9;
     m(-w / 2, -0.03, 0, w / 2, 0, 0.22, [0.4, 0.29, 0.2], { solid: false, wear: 0.9 });
     for (const x of [-w / 2 + 0.1, w / 2 - 0.12]) {
-      m(x, -0.185, 0, x + 0.02, -0.029, 0.02, 15, LOOSE);
+      m(x - 0.003, -0.185, 0, x + 0.023, -0.029, 0.021, 15, LOOSE);
       m(x + 0.001, -0.055, 0.015, x + 0.019, -0.029, 0.18, 15, LOOSE);
       m(x + 0.002, -0.11, 0.015, x + 0.018, -0.05, 0.08, 15, LOOSE);
     }
@@ -337,7 +392,7 @@ const MODELS = {
   // a towel rail with a towel over it, on the wall: the bar at y 0
   towel(m, o) {
     for (const x of [-0.26, 0.24]) m(x, -0.02, 0, x + 0.02, 0.02, 0.08, 15, LOOSE);
-    m(-0.27, -0.011, 0.06, 0.27, 0.009, 0.08, 13, LOOSE);
+    m(-0.27, -0.011, 0.061, 0.27, 0.009, 0.0785, 13, LOOSE);
     const c = CLOTHS[o.cloth || "sand"];
     m(-0.17, -0.5, 0.08, 0.14, 0.014, 0.095, c, LCLOTH);
     m(-0.17, -0.36, 0.045, 0.14, 0.014, 0.06, c, LCLOTH);
@@ -394,7 +449,7 @@ const MODELS = {
   // a round table, 0.76 across, top at 0.74, on one foot
   roundTable(m, o) {
     const c = [0.4, 0.27, 0.18];
-    disc(m, 0, 0, 0.38, 0.7, 0.74, c, { rim: 0, wear: 0.9, seed: 7 });
+    disc(m, 0, 0, 0.38, 0.7, 0.74, c, { rim: 0, wear: 0.2, seed: 7 });
     m(-0.2, 0.67, -0.2, 0.2, 0.701, 0.2, 15);
     m(-0.04, 0.04, -0.04, 0.04, 0.67, 0.04, 15);
     m(-0.26, 0, -0.05, 0.26, 0.04, 0.05, 15);
@@ -450,7 +505,7 @@ const MODELS = {
   },
   // a hand's worth of tools lying on a bench: a hammer, an awl, a pair of tongs, a coil of thread
   tools(m, o) {
-    m(-0.3, 0, 0.05, -0.05, 0.02, 0.075, [0.45, 0.3, 0.18], { solid: false, turn: [0, 0.2, 0] });
+    m(-0.3, 0, 0.05, -0.058, 0.02, 0.075, [0.45, 0.3, 0.18], { solid: false, turn: [0, 0.2, 0] });
     m(-0.09, 0, 0.0, -0.05, 0.035, 0.11, 15, { solid: false, turn: [0, 0.2, 0] });
     m(0.02, 0, 0.12, 0.17, 0.014, 0.13, 13, LOOSE);
     m(0.17, 0, 0.11, 0.25, 0.026, 0.14, [0.55, 0.28, 0.15], LOOSE);

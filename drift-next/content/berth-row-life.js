@@ -7,13 +7,16 @@ addLife("berth-row", S => {
     who = id => PEOPLE.find(p => p.id === id),
     item = name => SCENES.items[name],
     // where each does their thing (metres, as the place's plan in NOTES.md has them; spots.people may say otherwise)
-    maret = S.maret || { door: [13.36, -0.17], z: 0.38, yaw: N },
+    maret = S.maret || { door: [13.36, -0.17], z: 0.26, yaw: N },
     // (on her own stool in the middle of her berth, side on to the door: from the hall you see the boot and the needle)
     ilse = S.ilse || { x: 24.15, z: -2.25, h: 0.43, yaw: 0 },
     ketch = S.ketch || { x: 2, z: 3.2, yaw: N },
     dA = S.diceA || { x: 36.4, z: 5.76, h: 0.45, yaw: So },
     dB = S.diceB || { x: 36.4, z: 6.84, h: 0.45, yaw: N },
     sl = S.sleeper || { x: 38.6, z: 3.07, h: 0.35, yaw: N },
+    // Vos: on the stool in S4 to begin with, on the lobby's bench at the end
+    vos = S.vos || { x: 23.9, z: 6.73, h: 0.45, yaw: 0 },
+    vosBench = S.vosBench || { x: 53.1, z: -0.9, h: 0.46, yaw: So },
     // the washroom's door stands open: the first in line raps on its frame and calls in
     washDoor = S.washDoor || [18.23, 1.42, 3.33],
     line = S.line || [{ x: 18.45, z: 2.82, yaw: So }, { x: 19.7, z: 2.93, yaw: W }, { x: 20.6, z: 2.86, yaw: W }], // prettier-ignore
@@ -34,7 +37,7 @@ addLife("berth-row", S => {
       cock,
       ["set", "leanWant", -0.04],
       ["wait", 0.06],
-      ["set", "leanWant", 0.14],
+      ["set", "leanWant", 0.08],
       ["touch", 1, door, into, 0.13, 1, "fist", [0, 1, 0]],
       ["sfx", "knock", 0.9, door],
       ["wait", 0.05],
@@ -57,7 +60,7 @@ addLife("berth-row", S => {
       ...bang,
       // her other hand flat on the door, her ear close to it
       ["all", ["touch", 0, [maret.door[0] - 0.33, 1.3, maret.door[1]], into, 0.8, 0.05, "palm", [0, 1, 0]], ["rest", 1, 0.8]],
-      ["set", "leanWant", 0.24],
+      ["set", "leanWant", 0.18],
       ["set", "twistWant", -0.35],
       ["set", "tiltWant", 0.08],
       ["look", [maret.door[0] + 1.6, 1.35, maret.door[1] + 0.25]],
@@ -104,7 +107,11 @@ addLife("berth-row", S => {
       ...sew(0.03, 0.06),
       // she draws the thread tight and holds the boot up to look over the stitches
       ["set", "leanWant", 0.02],
-      ["all", ["hold", 0, [0.16, 0.2, 0.34], [-1, 0, 0.1], [0, 0, -1], 0.9, 0.55], ["hold", 1, [-0.3, 0.4, 0.2], [0.2, 0.2, 1], [0.7, -0.6, 0], 0.9, 0.6]],
+      [
+        "all",
+        ["hold", 0, [0.16, 0.2, 0.34], [-1, 0, 0.1], [0, 0, -1], 0.9, 0.55],
+        ["hold", 1, [-0.3, 0.4, 0.2], [0.2, 0.2, 1], [0.7, -0.6, 0], 0.9, 0.6],
+      ],
       ["say", "Ninth sole this month.", 2.4],
       ["wait", 2.4],
       grip,
@@ -133,13 +140,7 @@ addLife("berth-row", S => {
       ["say", count[i] + "...", 0.9],
       ["wait", 0.3],
     ],
-    lift = i => [
-      ["look", atTin],
-      ["grab", 1, "c" + i, 0.8],
-      pocket,
-      ["stow", 1, "c" + i],
-      ["wait", 0.25],
-    ],
+    lift = i => [["look", atTin], ["grab", 1, "c" + i, 0.8], pocket, ["stow", 1, "c" + i], ["wait", 0.25]],
     ketchSteps = [
       ...drop(0),
       ...drop(1),
@@ -253,70 +254,123 @@ addLife("berth-row", S => {
     mz = (dA.z + dB.z) / 2,
     on = (u, v, y = TOP) => [mx + ux * u - uz * v, y, mz + uz * u + ux * v],
     CUP = TOP + 0.046,
-    cupAt = s => on(-s * 0.06, s * 0.02, CUP), // where the shaker is left, near the middle
-    throwAt = s => on(-s * 0.13, s * 0.1, CUP),
-    shake = (s, up) => ["hold", 1, [-0.17, 0.24 + up, 0.36], [0.15, up * 3, 1], [1, 0, -0.15], 0.14, 0.7],
-    reachIn = [
-      ["set", "leanWant", 0.48],
-      ["set", "twistWant", 0.28],
-      ["wait", 0.55],
-    ],
-    sitBack = [
-      ["set", "leanWant", 0.08],
-      ["set", "twistWant", 0],
-    ],
-    roll = (s, yaw) => [
-      ["look", () => item("shaker").F.p],
-      ...reachIn,
-      ["grab", 1, "shaker", 0.9],
-      ["show", "die0", false],
-      ["show", "die1", false],
-      ...sitBack,
-      shake(s, 0.03),
-      shake(s, -0.03),
-      shake(s, 0.03),
-      shake(s, -0.03),
-      shake(s, 0.03),
-      shake(s, -0.03),
-      ...reachIn,
-      ["put", 1, "shaker", throwAt(s), yaw, 0.45],
-      ["sfx", "knock", 0.45],
-      ["wait", 0.7],
+    DIE = TOP + 0.024,
+    cupAt = s => on(-s * 0.1, s * 0.15, CUP), // where the shaker stands, by the roller's right hand
+    mouth = [0, 0, 0],
+    // the shaker held out to the roller's right, at the height of the face, and rattled: seen from anywhere in the room
+    shake = up => ["hold", 1, [-0.37, 0.34 + up, 0.25 + up * 0.5], [0.1, 0.15 + up * 5, 1], [1, 0, -0.1], 0.1, 0.75],
+    rattle = ["sfx", "rattle", 0.3],
+    fling = s => [
+      // wound back high, then swung down and tipped out over the middle
+      ["set", "leanWant", -0.02],
+      ["hold", 1, [-0.34, 0.5, 0.12], [0, 0.8, 0.6], [1, 0, 0], 0.3, 0.75],
+      ["wait", 0.12],
+      ["set", "leanWant", 0.36],
+      ["hold", 1, [-0.17, 0.17, 0.47], [0, -0.75, 0.65], [1, 0, 0], 0.17, 0.75],
       [
         "call",
         () => {
-          for (let i = 0; i < 2; i++) {
-            const a = throwAt(s);
-            itemSet(item("die" + i), [a[0] + (i ? 0.012 : -0.012), TOP + 0.016, a[2] + (i ? 0.018 : -0.018)], i * 1.3 + a[0] * 7 + SCENES.clock);
-            item("die" + i).show = true;
-          }
+          const F = item("shaker").F;
+          vadd(vcopy(mouth, F.p), mouth, F.y, 0.085);
+          // (two throws of each roller: different faces, different places)
+          for (let i = 0; i < 2; i++)
+            itemThrow(
+              item("die" + i),
+              mouth,
+              on(s * (i ? 0.07 : -0.02), (i ? -0.07 : 0.03) * s, DIE),
+              i * 1.9 + s + SCENES.clock,
+              0.62 + i * 0.13,
+            );
         },
       ],
-      ["grab", 1, "shaker", 0.3],
-      ["put", 1, "shaker", cupAt(s), yaw, 0.8],
+      ["sfx", "knock", 0.3],
+    ],
+    reachIn = [
+      ["set", "leanWant", 0.48],
+      ["set", "twistWant", 0.28],
+      ["wait", 0.45],
+    ],
+    sitBack = [
+      ["set", "leanWant", 0.06],
+      ["set", "twistWant", 0],
+    ],
+    roll = s => [
+      ["look", () => item("shaker").F.p],
+      ...reachIn,
+      ["grab", 1, "shaker", 0.8],
+      ["show", "die0", false],
+      ["show", "die1", false],
+      ...sitBack,
+      ["hold", 1, [-0.37, 0.34, 0.25], [0.1, 0.15, 1], [1, 0, -0.1], 0.6, 0.75],
+      rattle,
+      shake(0.08),
+      shake(-0.05),
+      shake(0.08),
+      rattle,
+      shake(-0.05),
+      shake(0.08),
+      shake(-0.05),
+      rattle,
+      shake(0.08),
+      shake(-0.05),
+      ...fling(s),
+      ["wait", 0.45],
+      ...reachIn,
+      ["put", 1, "shaker", cupAt(s), 0, 0.6],
       ["lap", 1, 0.5],
       ...sitBack,
       ["signal", "rolled" + s],
     ],
     // both hands lying on the table in front of them
     onTable = s => [
-      ["touch", 0, on(-s * 0.27, -s * 0.17), [0, -1, 0], 0.8, 0.3, "palm", [ux * s, 0, uz * s]],
-      ["touch", 1, on(-s * 0.27, s * 0.2), [0, -1, 0], 0.8, 0.3, "palm", [ux * s, 0, uz * s]],
+      ["touch", 0, on(-s * 0.27, -s * 0.17), [0, -1, 0], 0.6, 0.3, "palm", [ux * s, 0, uz * s]],
+      ["touch", 1, on(-s * 0.27, s * 0.2), [0, -1, 0], 0.6, 0.3, "palm", [ux * s, 0, uz * s]],
     ],
+    // won: both arms straight up over the head
+    cheer = [
+      ["set", "leanWant", -0.12],
+      [
+        "all",
+        ["hold", 0, [0.34, 0.66, 0.08], [0.2, 1, 0], [0, 0, 1], 0.35, 0.95],
+        ["hold", 1, [-0.34, 0.66, 0.08], [-0.2, 1, 0], [0, 0, 1], 0.35, 0.95],
+      ],
+      ["nod"],
+      ["hold", 1, [-0.3, 0.56, 0.12], [-0.2, 1, 0], [0, 0, 1], 0.16, 0.95],
+      ["hold", 1, [-0.34, 0.68, 0.08], [-0.2, 1, 0], [0, 0, 1], 0.16, 0.95],
+      ["hold", 1, [-0.3, 0.56, 0.12], [-0.2, 1, 0], [0, 0, 1], 0.16, 0.95],
+      ["hold", 1, [-0.34, 0.68, 0.08], [-0.2, 1, 0], [0, 0, 1], 0.16, 0.95],
+      ["wait", 0.5],
+    ],
+    // lost: thrown back, both hands clutching the head, which shakes
+    despair = [
+      ["set", "leanWant", -0.16],
+      [
+        "all",
+        ["hold", 0, [0.17, 0.52, 0.11], [-0.5, 1, 0], [-1, -0.3, 0], 0.45, 0.45],
+        ["hold", 1, [-0.17, 0.52, 0.11], [0.5, 1, 0], [1, -0.3, 0], 0.45, 0.45],
+      ],
+      ["set", "tiltWant", 0.16],
+      ["wait", 0.35],
+      ["set", "tiltWant", -0.16],
+      ["wait", 0.35],
+      ["set", "tiltWant", 0.12],
+      ["wait", 0.35],
+      ["set", "tiltWant", 0],
+      ["wait", 0.6],
+    ],
+    lookDice = ["look", () => item("die0").F.p],
     d1Steps = [
       ["say", "Double or nothing.", 1.8],
-      ...roll(1, dA.yaw),
+      ...roll(1),
       ["set", "leanWant", 0.3],
-      ["look", on(0, 0)],
+      lookDice,
       ["all", ...onTable(1)],
       ["until", "rolled-1"],
-      ["look", on(0.1, 0)],
-      ["wait", 0.8],
-      // lost: back from the table, a hand over his eyes
-      ["set", "leanWant", -0.04],
-      ["all", ["hold", 0, [0.07, 0.42, 0.2], [-0.8, 0.6, 0], [0, 0, -1], 0.6, 0.2], ["lap", 1, 0.6]],
-      ["say", "...Again.", 1.4],
-      ["wait", 1.6],
+      ["set", "leanWant", 0.42],
+      lookDice,
+      ["wait", 0.7],
+      ["say", "...No. Again.", 1.6],
+      ...despair,
       ["set", "leanWant", 0.3],
       ["all", ...onTable(1)],
       ["wait", 1],
@@ -326,18 +380,19 @@ addLife("berth-row", S => {
       ["all", ...onTable(-1)],
       ["look", () => item("shaker").F.p],
       ["until", "rolled1"],
-      ["look", on(-0.1, 0)],
+      ["set", "leanWant", 0.42],
+      lookDice,
       ["wait", 0.9],
       ["say", "You've nothing.", 1.8],
-      ["nod"],
-      ["wait", 1],
-      ...roll(-1, dB.yaw),
-      ["wait", 0.4],
-      ["nod"],
+      // a finger at the dice, and back
+      ["hold", 1, [-0.1, 0.16, 0.5], [0.2, -0.6, 0.8], [0, -1, -0.4], 0.35, 0.65],
+      ["wait", 0.7],
+      ...roll(-1),
+      ["set", "leanWant", 0.4],
+      lookDice,
+      ["wait", 0.7],
       ["say", "Ha!", 1],
-      ["set", "leanWant", -0.1],
-      ["all", ["hold", 0, [0.3, 0.3, 0.28], [0, 1, 0.3], [-0.3, 0, 1], 0.5, 0.05], ["hold", 1, [-0.3, 0.3, 0.28], [0, 1, 0.3], [0.3, 0, 1], 0.5, 0.05]],
-      ["wait", 1],
+      ...cheer,
       ["set", "leanWant", 0.3],
       ["all", ...onTable(-1)],
       ["look", () => who("d1").neck.p],
@@ -362,15 +417,107 @@ addLife("berth-row", S => {
     ["lap", 1, 1.4],
   ];
 
+  // ---------- Vos: up off the stool in S4, out, lock the door, off to the lift lobby to wait ----------
+  // (once only, when you are dressed and out in the hall near enough to see it)
+  const near = () => typeof QUEST !== "undefined" && QUEST.on && QUEST.dressed && BODY.z < 3.4 && Math.abs(BODY.x - 24.4) < 13,
+    s4 = () => PLACE.doors.S4,
+    lockBox = [25.38, 1.21, 3.33],
+    vosSteps = [
+      ["look", [24.4, 1.3, 3.6]],
+      ["when", near, 1],
+      ["say", "...Shift. Right.", 2],
+      ["wait", 1.2],
+      ["stand"],
+      [
+        "walk",
+        [
+          [24.45, 6.0],
+          [24.4, 4.3],
+          [24.4, 2.95],
+        ],
+        0.9,
+      ],
+      ["walk", [[25.55, 2.88]], 0.6, So],
+      // he pulls the door to behind him and sets the lock
+      ["look", () => s4().at],
+      [
+        "call",
+        () => {
+          const d = s4();
+          if (d.want) (sfx("doorShut", d.at), (d.want = 0));
+        },
+      ],
+      ["when", () => s4().open === 0, 0.2],
+      ["look", lockBox],
+      ["touch", 1, lockBox, [0, 0, 1], 0.6, 0.55, "pinch"],
+      ["wait", 0.2],
+      ["call", () => ((s4().locked = true), sfx("locked", s4().at))],
+      ["touch", 1, [lockBox[0], lockBox[1] - 0.05, lockBox[2]], [0, 0, 1], 0.14, 0.55, "pinch"],
+      ["wait", 0.35],
+      ["rest", 1, 0.6],
+      // down the row to the lift lobby
+      ["look", null],
+      [
+        "walk",
+        [
+          [26.6, 2.2],
+          [50.2, 2.2],
+          [52.2, 1.0],
+          [53.1, -0.3],
+        ],
+        0.95,
+      ],
+      ["sit", vosBench],
+      ["all", ["lap", 0, 0.8], ["lap", 1, 0.8]],
+      ["call", () => sceneStart("voswait")],
+    ],
+    voswait = [
+      ["look", [56.2, 1.4, 1.7]],
+      ["wait", 6],
+      ["look", null],
+      ["set", "leanWant", 0.16],
+      ["wait", 4],
+      ["set", "leanWant", -0.03],
+      ["wait", 3],
+      ["hold", 1, [-0.03, 0.36, 0.2], [0.6, 0.8, 0], [0, 0, -1], 0.8, 0.2],
+      ["wait", 1.2],
+      ["lap", 1, 0.9],
+    ];
+
   // ---------- Hob goes from door to door with his rent tally ----------
   const tally = [
       ["hold", 0, [0.15, 0.04, 0.23], [-0.55, 0.05, 0.83], [0, 1, -0.1], 0.6, 0.15],
       ["hold", 1, [-0.26, -0.16, 0.12], [0.1, -0.5, 0.85], [1, 0, 0], 0.6, 0.55],
     ],
-    onBoard = (x, z) => o => toWorld(o, item("tally").F, x, 0.012, z),
+    onBoard =
+      (x, z, up = 0.012) =>
+      o =>
+        toWorld(o, item("tally").F, x, up, z),
+    tallyAt = () => item("tally").F.p,
+    // the board brought up to read, one name on it found and tapped twice with the stylus, then back to you
+    consult = (x, z) => [
+      ["look", tallyAt],
+      [
+        "all",
+        ["hold", 0, [0.11, 0.1, 0.24], [-0.7, 0.05, 0.7], [0, 1, -0.35], 0.6, 0.15],
+        ["touch", 1, onBoard(x, z, 0.05), [0, -1, 0], 0.65, 0.55, "needle"],
+      ],
+      ["wait", 0.25],
+      ["touch", 1, onBoard(x, z), [0, -1, 0], 0.11, 0.55, "needle"],
+      ["touch", 1, onBoard(x, z, 0.055), [0, -1, 0], 0.16, 0.55, "needle"],
+      ["touch", 1, onBoard(x, z), [0, -1, 0], 0.11, 0.55, "needle"],
+      ["wait", 0.35],
+      ["look", "you"],
+      ["nod"],
+      ["wait", 0.9],
+    ],
     write = [
       ["look", () => item("tally").F.p],
-      ["all", ["hold", 0, [0.11, 0.1, 0.24], [-0.7, 0.05, 0.7], [0, 1, -0.35], 0.6, 0.15], ["touch", 1, onBoard(-0.04, -0.02), [0, -1, 0], 0.7, 0.55, "needle"]],
+      [
+        "all",
+        ["hold", 0, [0.11, 0.1, 0.24], [-0.7, 0.05, 0.7], [0, 1, -0.35], 0.6, 0.15],
+        ["touch", 1, onBoard(-0.04, -0.02), [0, -1, 0], 0.7, 0.55, "needle"],
+      ],
       ["touch", 1, onBoard(0.0, -0.015), [0, -1, 0], 0.18, 0.55, "needle"],
       ["touch", 1, onBoard(-0.02, 0.01), [0, -1, 0], 0.18, 0.55, "needle"],
       ["touch", 1, onBoard(0.035, 0.012), [0, -1, 0], 0.18, 0.55, "needle"],
@@ -382,7 +529,13 @@ addLife("berth-row", S => {
     ],
     hobTo = (x, z) => () => {
       const p = who("hob");
-      return Math.abs(p.x - x) < 0.6 ? [[x, z]] : [[p.x, 1.7], [x, 1.7], [x, z]];
+      return Math.abs(p.x - x) < 0.6
+        ? [[x, z]]
+        : [
+            [p.x, 1.7],
+            [x, 1.7],
+            [x, z],
+          ];
     },
     knocks = (at, yaw) => {
       const n = [Math.cos(yaw), 0, Math.sin(yaw)],
@@ -420,6 +573,8 @@ addLife("berth-row", S => {
       washline: { auto: true, loop: true, acts: { w1: w1Steps, w2: w2Steps, w3: w3Steps } },
       dice: { auto: true, loop: true, acts: { d1: d1Steps, d2: d2Steps } },
       sleep: { auto: true, loop: true, acts: { sleeper: sleepSteps } },
+      vos: { auto: true, acts: { vos: vosSteps } },
+      voswait: { loop: true, acts: { vos: voswait } },
       hobround: { auto: true, loop: true, acts: { hob: hobRound } },
       // ---- your story: the knock on your door, the talk, the five cells (15-quest asks for these) ----
       hobknock: {
@@ -435,18 +590,21 @@ addLife("berth-row", S => {
         },
       },
       hobdoor: {
-        acts: { hob: [["look", "you"], ["all", ...tally]] },
+        acts: {
+          hob: [
+            ["look", "you"],
+            ["all", ...tally],
+          ],
+        },
         parts: {
           who: "hob",
           hello: [
             ["look", "you"],
             ["all", ...tally],
+            ["wait", 0.9],
+            ...consult(0, 0),
             ["hold", 1, [-0.24, 0.13, 0.36], [0, 0.1, 1], [0.2, 1, 0], 0.7, 0.15],
             ["wait", 1.4],
-            ["look", () => item("tally").F.p],
-            ["touch", 1, onBoard(0, 0), [0, -1, 0], 0.7, 0.55, "needle"],
-            ["touch", 1, onBoard(0.04, 0), [0, -1, 0], 0.3, 0.55, "needle"],
-            ["look", "you"],
             ["all", ...tally],
           ],
           why: [
@@ -456,11 +614,16 @@ addLife("berth-row", S => {
             ["wait", 2.4],
             ["look", [knockAt[0] - 4, 0.6, 1.7]],
             ["wait", 1.8],
-            ["look", "you"],
             ["set", "leanWant", 0],
+            ...consult(0.03, 0.015),
             ["all", ...tally],
           ],
-          job: [["look", "you"], ["nod"], ["hold", 1, [-0.2, 0.14, 0.34], [0.2, 0.2, 1], [1, 0, 0], 0.7, 0.3], ["wait", 1.5], ["all", ...tally]],
+          job: [
+            ...consult(-0.03, -0.012),
+            ["hold", 1, [-0.2, 0.14, 0.34], [0.2, 0.2, 1], [1, 0, 0], 0.7, 0.3],
+            ["wait", 1.5],
+            ["all", ...tally],
+          ],
           where: [
             // he points down the row to the lift, then down
             ["look", [56, 1.4, 1.7]],
@@ -506,28 +669,49 @@ addLife("berth-row", S => {
     furniture: S.furniture === false ? [] : [{ kind: "stool", x: ilse.x, z: ilse.z, h: ilse.h, w: 0.34, d: 0.32 }],
     people: [
       P("maret", maret.door[0] - 0.16, maret.z, maret.yaw),
-      seated("ilse", ilse, { drop: 0, arms: [[[0.13, 0.07, 0.3], [-1, 0, 0.1], [0, 0, -1], 0.55], [pull, [0.25, -0.1, 1], [0.6, -0.8, 0], 0.6]] }),
+      seated("ilse", ilse, {
+        drop: 0,
+        arms: [
+          [[0.13, 0.07, 0.3], [-1, 0, 0.1], [0, 0, -1], 0.55],
+          [pull, [0.25, -0.1, 1], [0.6, -0.8, 0], 0.6],
+        ],
+      }),
       P("ketch", ketch.x, ketch.z, ketch.yaw, { arms: [[[0.1, 0.07, 0.35], [-0.8, 0, 0.6], [0, 1, 0], 0.15], null] }),
       P("w1", l1.x, l1.z, l1.yaw),
       P("w2", l2.x, l2.z, l2.yaw, { arms: [null, [[-0.19, 0.04, 0.24], [0.2, 0, 1], [1, 0, -0.2], 0.6]] }),
       P("w3", l3.x, l3.z, l3.yaw, { arms: [[[0.29, -0.04, 0.1], [0, -0.1, 1], [-1, 0, 0], 0.55], null] }),
       seated("d1", dA),
       seated("d2", dB),
+      seated("vos", vos, { arms: ["lap", "lap"] }),
       seated("sleeper", sl, { arms: ["lap", "lap"], drop: 0.7, shut: true }),
-      P("hob", rounds[0].x, 1.7, rounds[0].yaw, { give: () => vset(give, item("cells").F.p[0], item("cells").F.p[1] - 0.01, item("cells").F.p[2]), arms: [[[0.15, 0.04, 0.23], [-0.55, 0.05, 0.83], [0, 1, -0.1], 0.15], [[-0.26, -0.16, 0.12], [0.1, -0.5, 0.85], [1, 0, 0], 0.55]] }),
+      P("hob", rounds[0].x, 1.7, rounds[0].yaw, {
+        give: () => vset(give, item("cells").F.p[0], item("cells").F.p[1] - 0.01, item("cells").F.p[2]),
+        arms: [
+          [[0.15, 0.04, 0.23], [-0.55, 0.05, 0.83], [0, 1, -0.1], 0.15],
+          [[-0.26, -0.16, 0.12], [0.1, -0.5, 0.85], [1, 0, 0], 0.55],
+        ],
+      }),
     ],
     items: [
       { name: "boot", kind: "boot", at: [ilse.x + 0.3, 0.9, ilse.z], held: ["ilse", 0] },
       { name: "needle", kind: "needle", at: [ilse.x + 0.3, 0.9, ilse.z], held: ["ilse", 1] },
-      { name: "thread", kind: "thread", at: [ilse.x + 0.3, 0.9, ilse.z], line: [() => toWorld(sewAt, item("boot").F, ...sewL), () => toWorld(stitchEye, item("needle").F, 0, -0.035, 0)] },
+      {
+        name: "thread",
+        kind: "thread",
+        at: [ilse.x + 0.3, 0.9, ilse.z],
+        line: [
+          () => toWorld(sewAt, item("boot").F, sewL[0], sewL[1], sewL[2]),
+          () => toWorld(stitchEye, item("needle").F, 0, -0.035, 0),
+        ],
+      },
       { name: "tin", kind: "tin", at: [ketch.x, 1, ketch.z], held: ["ketch", 0] },
       ...[0, 1, 2, 3].map(i => ({ name: "c" + i, kind: "cell", at: [ketch.x, 0.9, ketch.z], hidden: true })),
       { name: "drape", kind: "drape", at: [l1.x, 1.4, l1.z], worn: ["w1", [-0.135, 0.388, 0]] },
       { name: "cup", kind: "cup", at: [l2.x, 1, l2.z], held: ["w2", 1] },
       { name: "towel", kind: "towel", at: [l3.x, 0.9, l3.z], held: ["w3", 0] },
       { name: "shaker", kind: "shaker", at: cupAt(1), yaw: dA.yaw },
-      { name: "die0", kind: "die", at: on(-0.13, -0.07, TOP + 0.016), yaw: 0.4 },
-      { name: "die1", kind: "die", at: on(-0.16, -0.1, TOP + 0.016), yaw: 1.3 },
+      { name: "die0", kind: "die", at: on(-0.02, 0.03, DIE), yaw: 0.4 },
+      { name: "die1", kind: "die", at: on(0.07, -0.07, DIE), yaw: 1.3 },
       { name: "tally", kind: "board", at: [rounds[0].x, 1, 1.7], held: ["hob", 0] },
       { name: "stylus", kind: "stylus", at: [rounds[0].x, 1, 1.7], held: ["hob", 1] },
       { name: "cells", kind: "cells", at: [rounds[0].x, 1, 1.7], hidden: true },

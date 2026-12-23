@@ -28,31 +28,46 @@ function useRay(o, d, max, skip) {
 }
 // can your eyes see the point? (what is within 12 cm of it is the thing itself)
 function useSees(eye, at) {
-  const v = vec.sub(at, eye),
-    l = Math.hypot(...v);
-  return useRay(eye, v.map(q => q / (l || 1)), l) > l - 0.12; // prettier-ignore
+  const x = at[0] - eye[0],
+    y = at[1] - eye[1],
+    z = at[2] - eye[2],
+    l = Math.hypot(x, y, z) || 1;
+  SIGHT[0] = x / l;
+  SIGHT[1] = y / l;
+  SIGHT[2] = z / l;
+  return useRay(eye, SIGHT, l) > l - 0.12;
 }
+const SIGHT = [0, 0, 0],
+  RANK = new Map(); // how well you look at each thing in reach: less is better
 // find what you look at, and show what you can do with it
 function useLook(cam) {
   USE_CAM = cam;
-  const d = [Math.cos(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.sin(cam.yaw) * Math.cos(cam.pitch)],
-    found = [];
-  if (!ACT && !BODY.pose && !HUD.end)
-    for (const u of PLACE.uses) {
-      if (u.off && u.off()) continue;
-      const v = vec.sub(val(u.at), cam.eye),
-        l = Math.hypot(...v),
-        c = vec.dot(v, d) / (l || 1);
-      // near things may be further from the middle of your view; what lies nearest to the middle wins
-      if (l < (u.near || 1.9) && c > (u.tight && u.tight() ? 0.965 : lerp(0.72, 0.93, clamp(l / 2, 0, 1)))) found.push([Math.acos(Math.min(1, c)) * l + l * 0.05, u]);
-    }
-  found.sort((a, b) => a[0] - b[0]);
   USE = null;
-  for (const [, u] of found)
-    if ((u.say() || (u.say2 && u.say2())) && useSees(cam.eye, val(u.at))) {
-      USE = u;
-      break;
+  if (!ACT && !BODY.pose && !HUD.end) {
+    const dx = Math.cos(cam.yaw) * Math.cos(cam.pitch),
+      dy = Math.sin(cam.pitch),
+      dz = Math.sin(cam.yaw) * Math.cos(cam.pitch);
+    for (const u of PLACE.uses) {
+      RANK.set(u, 99);
+      if (u.off && u.off()) continue;
+      const at = val(u.at),
+        x = at[0] - cam.eye[0],
+        y = at[1] - cam.eye[1],
+        z = at[2] - cam.eye[2],
+        l = Math.hypot(x, y, z) || 1;
+      if (l >= (u.near || 1.9)) continue;
+      const c = (x * dx + y * dy + z * dz) / l;
+      // near things may be further from the middle of your view; what lies nearest to the middle wins
+      if (c > (u.tight && u.tight() ? 0.965 : lerp(0.72, 0.93, clamp(l / 2, 0, 1)))) RANK.set(u, Math.acos(Math.min(1, c)) * l + l * 0.05);
     }
+    for (let n = 0; n < 4 && !USE; n++) {
+      let best = null;
+      for (const u of PLACE.uses) if (RANK.get(u) < (best ? RANK.get(best) : 99)) best = u;
+      if (!best) break;
+      if ((best.say() || (best.say2 && best.say2())) && useSees(cam.eye, val(best.at))) USE = best;
+      RANK.set(best, 99);
+    }
+  }
   hudAsk(USE);
 }
 // use the thing you look at; `second` for the other thing it can do
@@ -65,27 +80,49 @@ function usePress(second) {
     touch = val(second ? u.touch2 : u.touch);
   touch ? useTouch(touch, go) : go();
 }
-// put a hand on a point and do `go` as it lands. touch: { at, n, form, hold: seconds it stays, raps: how often it knocks, s: which hand }
+// put a hand on a point and do `go` as it lands. touch: { at, n, form, hold: seconds it stays, raps: how often it knocks, s: which hand,
+// d: how far off you stand, stand: [x, z] where, look: [x, y, z] what your eyes go to, within: how near to it (radians) is good }
 function useTouch(touch, go) {
   const at = val(touch.at),
+    n = val(touch.n),
     side = -Math.sin(BODY.yaw) * (at[0] - BODY.x) + Math.cos(BODY.yaw) * (at[2] - BODY.z),
     s = touch.s || (HANDS.hold ? -HANDS.hold.s : side < -0.16 ? -1 : 1),
-    goal = { at: touch.at, n: touch.n, form: touch.form || "press", lift: touch.raps ? 0.07 : 0 };
-  ACT = { s, touch, goal, go, t: 0, stage: "reach", late: 0 };
-  handTouch(s, goal, touch.time || 0.36);
-  if (!BODY.gaze) bodyGaze([at[0], at[1] - 0.07, at[2]], 0.9, 0.2); // you see what your hand does
+    form = touch.form || "press",
+    goal = { at: touch.at, n: touch.n, form, lift: touch.raps ? 0.07 : 0 };
+  ACT = { s, touch, goal, go, t: 0, stage: "reach", late: 0, stand: touch.stand ? [...touch.stand] : null };
+  // before a button you stand a little to the side, so that your arm comes in from the corner of the picture
+  if (!ACT.stand && form === "press" && Math.abs(n[1]) < 0.5) ACT.stand = [at[0] + n[0] * 0.66 - n[2] * 0.15 * s, at[2] + n[2] * 0.66 + n[0] * 0.15 * s];
+  handTouch(s, goal, touch.time || 0.42);
+  if (touch.look) bodyGaze(touch.look, touch.lookFor || 1, touch.within ?? 0.05);
+  else if (!BODY.gaze) bodyGaze([at[0], at[1] - 0.07, at[2]], 0.9, 0.26); // you see what your hand does
 }
-// the step your body takes so that the hand can reach: towards the thing, or back when you stand on top of it
+const STEP_TO = [0, 0];
+// the step your body takes so that the hand can reach: to where you want to stand, near enough for your arm. Returns how much it still
+// falls short; ACT.off says how far you are from that spot
 function useStep() {
+  poolOpen();
   const g = handGoal(ACT.goal, USE_CAM, ACT.s),
-    sh = handShoulder(USE_CAM, ACT.s),
-    far = Math.hypot(...vec.sub(g.f.p, sh)) - 0.64,
-    dx = g.at[0] - BODY.x,
-    dz = g.at[2] - BODY.z,
-    d = Math.hypot(dx, dz) || 1,
-    near = 0.56 - d,
-    v = far > 0.005 ? clamp(far * 7, 0.15, 1.5) : near > 0.02 && ACT.stage === "reach" ? -clamp(near * 5, 0, 0.7) : 0;
-  INPUT.to = v || !(INPUT.f || INPUT.s) || ACT.stage === "reach" ? [(dx / d) * v, (dz / d) * v] : null;
+    far = vec.len(vec.sub(g.f.p, handShoulder(USE_CAM, ACT.s))) - handsReach() - HANDS.lean + 0.03,
+    x = g.at[0] - BODY.x,
+    z = g.at[2] - BODY.z,
+    d = Math.hypot(x, z) || 1,
+    S = ACT.stand,
+    want = ACT.touch.d || 0.66;
+  let dx = S ? S[0] - BODY.x : (x / d) * (d - want),
+    dz = S ? S[1] - BODY.z : (z / d) * (d - want);
+  poolShut();
+  if (!S && d > want && far < 0) dx = dz = 0; // near enough
+  ACT.off = Math.hypot(dx, dz);
+  if (ACT.off < 0.06 && far > 0) {
+    // (your arm is too short from there: a little nearer)
+    if (S) ((S[0] += (x / d) * far * 0.2), (S[1] += (z / d) * far * 0.2));
+    else ((dx = (x / d) * far), (dz = (z / d) * far));
+  }
+  const l = Math.hypot(dx, dz),
+    v = l > 0.01 ? Math.min(l * 7, 1.5) / l : 0;
+  STEP_TO[0] = dx * v;
+  STEP_TO[1] = dz * v;
+  INPUT.to = STEP_TO;
   return far;
 }
 // the clock of what your hand does
@@ -97,7 +134,7 @@ function useTick(dt) {
   a.t += dt;
   const far = a.stage === "reach" ? useStep() : (INPUT.to = null, 0); // (once it is there, your feet are yours again)
   if (a.stage === "reach") {
-    if (h.k >= 1 && far < 0.05) ((a.stage = "on"), (a.t = 0));
+    if (h.k >= 1 && far < 0.03 && (a.off < 0.06 || a.t > 0.9)) ((a.stage = "on"), (a.t = 0));
     else if (a.t > 1.6) return useStop(); // (something is in the way: the hand comes back, nothing happens)
     else return;
     if (!a.touch.raps) a.go();
@@ -124,16 +161,19 @@ function useStop() {
   ACT = null;
 }
 // ---- doors ----
+// is somebody at x, z in the way of the door?
+const doorHits = (d, x, z) =>
+  d.axis ? Math.abs(x - d.at[0]) < 0.36 && Math.abs(z - d.shut) < (d.half || 0.78) : Math.abs(z - d.at[2]) < 0.36 && Math.abs(x - d.shut) < (d.half || 0.78);
+function doorBusy(d) {
+  if (doorHits(d, BODY.x, BODY.z)) return true;
+  for (const p of bodyPeople()) if (p.at && !p.hidden && doorHits(d, p.at[0], p.at[p.at.length - 1])) return true;
+  return false;
+}
 // a sliding door goes to where it should be; it never shuts on you or on anybody: with someone in it, it opens again and waits.
 // d: { at, shut, open, want, wide, locked, axis: 0 slides along x (or 2: along z), half: half the opening and a body, rate: its speed }
 function doorTick(d, dt) {
   const ax = d.axis || 0,
-    az = 2 - ax,
-    hits = (x, z) => {
-      const p = [x, 0, z];
-      return Math.abs(p[az] - d.at[az]) < 0.36 && Math.abs(p[ax] - d.shut) < (d.half || 0.78);
-    },
-    inWay = d.want < d.open && (hits(BODY.x, BODY.z) || bodyPeople().some(p => p.at && !p.hidden && hits(p.at[0], p.at[p.at.length - 1]))),
+    inWay = d.want < d.open && doorBusy(d),
     to = inWay ? 1 : d.want,
     was = d.open;
   d.speed = lerp(d.speed || 0, clamp((to - d.open) * 9, -(d.rate || 1.5), d.rate || 1.5), 1 - Math.exp(-10 * dt)); // it gets going and slows down softly
@@ -146,7 +186,7 @@ function doorTick(d, dt) {
 // the middle of the strip of a leaf that still shows when it has slid into its wall
 const doorEdge = d => (d.wide > 0 ? d.list[0].a[d.axis || 0] + 0.03 : d.list[0].b[d.axis || 0] - 0.03);
 // where a hand goes on a door, on the side you stand: its handle, or the edge that shows when it is open
-function doorTouch(d, form = "flat", hold) {
+function doorTouch(d, form = "hook", hold) {
   const ax = d.axis || 0,
     az = 2 - ax,
     out = Math.sign([BODY.x, 0, BODY.z][az] - d.at[az]) || 1,
@@ -181,7 +221,7 @@ function doorUse(d) {
     near: 1.9,
     tight: () => d.open > 0.4, // (look at its edge to shut it, not at what is behind it)
     say: () => (d.fixed ? "" : d.locked ? "Try the door" : d.want ? "Close" : "Open"),
-    touch: () => doorTouch(d, d.touch && d.press ? "press" : "flat", d.locked ? 0.5 : 0.3),
+    touch: () => doorTouch(d, d.press ? "press" : d.open > 0.4 ? "flat" : "hook", d.locked ? 0.5 : 0.3),
     go: () => {
       const no = d.guard && !d.want && d.guard();
       if (no) hudTell(no);

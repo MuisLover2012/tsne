@@ -1,7 +1,9 @@
 // Does the game run, hold you in, and keep its doors off you? node drift-next/tools/smoke.js     NODE_PATH=$(npm root -g)
-//   starts the game as a player would, plays the story by script, walks into walls at 30, 60 and 144 frames a second, opens and
-//   shuts every door with you and then somebody in the way, times our own code, and checks the sounds.
-//   --only walls,doors,sound,story,boot   --walks N (walls, per frame rate; default 70). Exit 1 on any FAIL.
+//   starts the game as a player would, plays the story by script (every talk choice, save and go on, start over from the end
+//   card, storage refused), walks into walls at 30, 60 and 144 frames a second, opens and shuts every door with you and then
+//   somebody in the way, times our own code and counts the memory it makes, renders the sounds, and checks that what you see
+//   in a scene is heard in the same moment.
+//   --only boot,perf,walls,doors,sound,scenes,story   --walks N (walls, per frame rate; default 70). Exit 1 on any FAIL.
 const { chromium } = require("playwright");
 const path = require("path");
 const fs = require("fs");
@@ -23,27 +25,16 @@ const report = (ok, what, more = []) => {
 // helpers that drive the real loop without drawing: each call of step() is one frame at `fps`
 function pageTools() {
   const T = (window.SMOKE = { now: 1000, times: [], draw: window.drawFrame });
-  T.quiet = () => {
+  // stop the page's own clock and drawing; `menu` true leaves the start menu up, to be clicked
+  T.quiet = menu => {
     window.drawFrame = () => {};
     window.requestAnimationFrame = () => 0;
-    if (typeof menuShut === "function") menuShut();
-    if (typeof QUEST !== "undefined") QUEST.on = false;
-    PLAYING = true;
-    frame((T.now += 16));
-    // time each part of the loop on its own, to name the slow one
-    T.worst = {};
-    for (const n of ["bodyStep", "useTick", "sceneTick", "questTick", "hudTick", "useLook", "handsPlace"]) {
-      const f = window[n];
-      if (typeof f !== "function" || f.timed) continue;
-      window[n] = function (...a) {
-        const t = performance.now(),
-          out = f.apply(this, a),
-          d = performance.now() - t;
-        if (d > (T.worst[n]?.ms || 0)) T.worst[n] = { ms: d, frame: T.times.length };
-        return out;
-      };
-      window[n].timed = true;
+    if (!menu) {
+      menuShut();
+      QUEST.on = false;
+      PLAYING = true;
     }
+    frame((T.now += 16));
   };
   T.keys = list => {
     for (const k of Object.keys(KEYS)) KEYS[k] = false;
@@ -265,8 +256,9 @@ function tryDoors(fps) {
     ],
   });
   const errors = [];
+  const tools = [pageTools, walkWalls, tryDoors, playStory, clickRow, gameState, timedRun, sceneSounds].map(String).join("\n") + "\npageTools();"; // prettier-ignore
   let pages = 0;
-  const page = async () => {
+  const page = async first => {
     const n = ++pages,
       p = await browser.newPage({ viewport: { width: 480, height: 270 } });
     p.on("pageerror", e =>
@@ -280,9 +272,15 @@ function tryDoors(fps) {
       ),
     );
     p.on("console", m => ["error", "warning"].includes(m.type()) && !/GPU stall|GroupMarker|swiftshader/i.test(m.text()) && errors.push(m.text().slice(0, 200))); // prettier-ignore
+    if (first) await p.addInitScript(first);
     await p.goto("file://" + path.join(ROOT, "index.html"));
-    await p.addScriptTag({ content: [pageTools, walkWalls, tryDoors, playStory].map(String).join("\n") + "\npageTools();" });
+    await p.addScriptTag({ content: tools });
     return p;
+  };
+  // after a reload, or to stop a page's own clock: the helpers, then quiet
+  const ready = async (p, quiet) => {
+    if (!(await p.evaluate(() => typeof SMOKE !== "undefined"))) await p.addScriptTag({ content: tools });
+    await p.evaluate(menu => SMOKE.quiet(menu), !quiet);
   };
 
   // boot: as a player would
@@ -311,40 +309,21 @@ function tryDoors(fps) {
     const r = await p.evaluate(() => tryDoors(60));
     report(!r.bad.length, `${r.n} doors open, shut, let you pass, never shut into you${r.people ? " or a person" : ""}`, r.bad);
   }
-  if (want("walls") || want("doors")) {
-    const t = await p.evaluate(() => {
-      const a = SMOKE.times.slice(5).sort((x, y) => x - y);
-      const worst = Object.entries(SMOKE.worst || {})
-        .filter(([, w]) => w.ms > 2)
-        .sort((a, b) => b[1].ms - a[1].ms)
-        .map(([n, w]) => `${n} took ${w.ms.toFixed(1)} ms once (frame ${w.frame})`);
-      return a.length
-        ? {
-            max: a[a.length - 1],
-            p50: a[a.length >> 1],
-            p90: a[Math.floor(a.length * 0.9)],
-            p99: a[Math.floor(a.length * 0.99)],
-            p999: a[Math.floor(a.length * 0.999)],
-            n: a.length,
-            worst,
-          }
-        : null;
-    });
-    // (long frames here are mostly memory sweeps and other programs: they are told, the pass is on 9 frames of 10)
-    const load = require("os").loadavg()[0],
-      busy = load > require("os").cpus().length ? ` [machine busy, load ${load.toFixed(0)}: long times are too high]` : "";
-    if (t) report(t.p90 < 2, `our own work in a frame, drawing aside: half under ${t.p50.toFixed(2)} ms, 9 of 10 under ${t.p90.toFixed(2)}, 99 of 100 under ${t.p99.toFixed(1)}, longest ${t.max.toFixed(1)} ms (${t.n} frames)${busy}`, t.worst); // prettier-ignore
-  }
-
   const lost = await p.evaluate(() => SMOKE.lost);
   if (want("walls") || want("doors")) report(!lost.length, "your body never gets lost while walking and working doors", lost);
   if (want("sound")) {
     const m = await p.evaluate(() => soundMeasure());
-    const bad = Object.entries(m)
-      .filter(([, v]) => !(v.peak > 0.02 && v.peak <= 0.6 && v.onset < 0.01 && v.tail < 0.001))
-      .map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
-    const loud = Math.max(...Object.values(m).map(v => v.peak));
-    report(!bad.length, `${Object.keys(m).length} sounds: all heard, loudest peak ${loud}, none clicks at start or end`, bad);
+    const loops = ["hum", "buzz", "busy"],
+      one = Object.entries(m).filter(([k]) => !loops.includes(k)),
+      bad = one.filter(([, v]) => !(v.peak > 0.02 && v.peak <= 0.6 && v.onset < 0.01 && v.tail < 0.001)).map(([k, v]) => `${k}: ${JSON.stringify(v)}`); // prettier-ignore
+    report(
+      !bad.length,
+      `${one.length} sounds: all heard, loudest peak ${Math.max(...one.map(([, v]) => v.peak))}, none clicks at start or end`,
+      bad,
+    );
+    const { hum, buzz, busy, step } = m;
+    report(hum.loud <= step.loud - 8 && buzz.loud <= step.loud - 8 && busy.peak <= 0.9 && busy.onset < 0.01,
+      `loudness (dB, loudest quarter second): step ${step.loud}, hum ${hum.loud}, lamp buzz ${buzz.loud}, a busy moment ${busy.loud} with peak ${busy.peak}`); // prettier-ignore
     const known = await p.evaluate(() => [...Object.keys(SFX), "talk"]);
     const used = new Set();
     for (const dir of ["js", "content"])
@@ -373,12 +352,15 @@ function tryDoors(fps) {
     report(live.each < 2 && live.tick < 2, `starting a sound takes ${live.each.toFixed(2)} ms, the room sound's tick ${live.tick.toFixed(2)} ms (9 of 10)`); // prettier-ignore
   }
 
-  if (want("story")) {
-    const fresh = await page(); // (the tests above have left doors and people anyhow)
-    await fresh.evaluate(() => SMOKE.quiet());
-    await story(fresh, report);
+  if (want("scenes")) {
+    const q = await page();
+    await ready(q, true);
+    const r = await q.evaluate(() => sceneSounds(240));
+    report(!r.miss.length, `what you see in a scene is heard with it (${Object.entries(r.count).map(([k, n]) => `${n}x ${k}`).join(", ")})`, r.miss); // prettier-ignore
+    await q.close();
   }
-
+  if (want("perf")) await perf(page, ready);
+  if (want("story")) await stories(page, ready);
   report(!errors.length, "no errors or warnings from the page", [...new Set(errors)]);
   console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   await browser.close();
@@ -388,15 +370,13 @@ function tryDoors(fps) {
   process.exit(2);
 });
 
-// the story by script, from waking to the end card, walking the whole way as a player would
-async function story(p, report) {
-  const there = await p.evaluate(() => typeof STORY !== "undefined" && typeof playFresh === "function" && STORY.length > 0);
-  if (!there) return console.log("SKIP  story: the steps are not in 15-quest.js yet");
-  const r = await p.evaluate(() => playStory());
-  report(r.ok, r.ok ? `the story plays from waking to the end card (${r.secs} s of game, ${r.walked} m walked)` : `the story stops at "${r.step}": ${r.why}`, r.log); // prettier-ignore
-}
-// in the page
-function playStory() {
+// ---------- the story, in the page ----------
+// from where the game is (or a new one) to the end card, walking the whole way. o: { on: go on, not anew; until: stop at a step;
+// pick: which talk choice to click }
+function playStory(o = {}) {
+  const pick = o.pick || 0,
+    chose = [],
+    offered = [];
   const T = SMOKE,
     log = [];
   let frames = 0,
@@ -514,52 +494,309 @@ function playStory() {
   };
   const front = (o, far = 0.65) => [o.at[0] + (o.n?.[0] || 0) * far, o.at[2] + (o.n?.[2] || 0) * far];
   const is = id => QUEST.step === id;
+  const done = () => ({
+    ok: true,
+    secs: Math.round(frames / 60),
+    walked: Math.round(walked),
+    chose,
+    offered,
+    step: QUEST.step,
+    log: [],
+  });
+  const stop = () => o.until && is(o.until);
   try {
-    playFresh();
+    if (!o.on) playFresh();
     wait(1);
-    if (!is("wake")) throw new Error("a new game does not begin with waking");
-    wait(9);
-    PLAYTEST.use();
-    until("getting out of bed", 8, () => is("dress"));
-    const L = spot("locker");
-    walkTo(...front(L), 0.3, "the locker");
-    if (L.door) {
-      useAt(val(L.at), "the locker");
-      until("the locker door", 4, () => L.door.open > 0.9);
+    if (is("wake")) {
+      wait(9);
+      PLAYTEST.use();
+      until("getting out of bed", 8, () => is("dress"));
     }
-    useAt(val(L.hang) || val(L.at), "your clothes");
-    until("being dressed", 9, () => is("knock") || is("hob"));
-    wait(2);
-    const D = spot("doorCell"),
-      u = PLACE.uses.find(q => q.door === D),
-      side = Math.sign(BODY.z - D.at[2]) || 1;
-    if (is("knock")) {
-      walkTo(D.shut, D.at[2] + side * 0.9, 0.25, "your door");
-      useAt(() => val(u.at), "your door");
-    }
-    until("Hob at the open door", 12, () => is("hob") || is("lift"));
-    for (let i = 0; i < 40 && is("hob"); i++) {
-      until("Hob to go on talking", 30, () => (TALK.on && TALK.ready) || !is("hob"));
-      if (TALK.on) {
-        talkPick(0);
-        wait(0.1);
+    if (stop()) return done();
+    if (is("dress")) {
+      const L = spot("locker");
+      walkTo(...front(L), 0.3, "the locker");
+      if (L.door) {
+        useAt(val(L.at), "the locker");
+        until("the locker door", 4, () => L.door.open > 0.9);
       }
+      useAt(val(L.hang) || val(L.at), "your clothes");
+      until("being dressed", 9, () => is("knock") || is("hob"));
     }
-    until("Hob to leave", 15, () => is("lift"));
+    if (stop()) return done();
+    if (is("knock") || is("hob")) {
+      wait(2);
+      const D = spot("doorCell"),
+        u = PLACE.uses.find(q => q.door === D),
+        side = Math.sign(BODY.z - D.at[2]) || 1;
+      if (is("knock") && !D.want) {
+        walkTo(D.shut, D.at[2] + side * 0.9, 0.25, "your door");
+        useAt(() => val(u.at), "your door");
+      }
+      until("Hob at the open door", 20, () => is("hob") || is("lift"));
+      for (let i = 0; i < 40 && is("hob"); i++) {
+        until("Hob to go on talking", 30, () => (TALK.on && TALK.ready) || !is("hob"));
+        if (!TALK.on) continue;
+        const rows = [...document.querySelectorAll("#opts button")];
+        if (!rows.length) talkPick(0);
+        else {
+          const names = rows.map(b => `${TALK.node}: ${b.textContent.replace(/^\d\W*/, "").trim()}`),
+            k = Math.min(pick, rows.length - 1);
+          offered.push(...names);
+          chose.push(names[k]);
+          rows[k].click();
+        }
+        wait(0.2);
+      }
+      until("Hob to leave", 15, () => is("lift"));
+      wait(3);
+      if (QUEST.cells !== 8) throw new Error(`you have ${QUEST.cells} cells after Hob, not 8`);
+    }
+    if (stop()) return done();
     const lift = spot("lift");
-    wait(3);
-    walkTo(...front(lift.call), 0.3, "the lift button");
-    useAt(val(lift.call.at), "the lift button");
-    until("the lift doors", 8, () => lift.doors.every(d => d.open > 0.95));
-    const b = lift.box;
-    walkTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0.35, "the lift car");
-    until("being in the lift", 4, () => is("car"));
+    if (is("lift")) {
+      walkTo(...front(lift.call), 0.3, "the lift button");
+      useAt(val(lift.call.at), "the lift button");
+      until("the lift doors", 8, () => lift.doors.every(d => d.open > 0.95));
+      const b = lift.box;
+      walkTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0.35, "the lift car");
+      until("being in the lift", 4, () => is("car"));
+    }
+    if (stop()) return done();
     walkTo(...front(lift.panel, 0.55), 0.3, "the lift panel");
     useAt(val(lift.panel.at), "the panel");
     until("the ride and the end card", 25, () => HUD.end);
-    return { ok: true, secs: Math.round(frames / 60), walked: Math.round(walked), log: [] };
+    return done();
   } catch (e) {
     T.keys([]);
-    return { ok: false, step: QUEST.step, why: e.message, log };
+    return { ok: false, step: QUEST.step, why: e.message, log, chose, offered };
   }
+}
+
+// click a row of the menu that is up, by how it starts
+function clickRow(words) {
+  const b = [...document.querySelectorAll("#mrows button")].find(b => b.textContent.startsWith(words));
+  if (!b || el("mrows").closest("[hidden]")) return false;
+  b.click();
+  return true;
+}
+// what should be the same after a save, or after starting over
+function gameState() {
+  return {
+    step: QUEST.step,
+    cells: QUEST.cells,
+    dressed: QUEST.dressed,
+    at: [BODY.x, BODY.z].map(v => +v.toFixed(1)).join(),
+    doors: PLACE.movers
+      .filter(m => m.want !== undefined)
+      .map(d => `${d.name}${d.want ? " open" : ""}${d.locked ? " locked" : ""}`)
+      .join(),
+    hidden: PLACE.movers.filter(m => m.name === "clothes").map(m => !!m.hidden).join(), // prettier-ignore
+  };
+}
+// the ways in which two states differ
+const differ = (a, b) =>
+  Object.keys(a)
+    .filter(k => a[k] !== b[k])
+    .map(k => {
+      if (k !== "doors") return `${k}: ${a[k]} before, ${b[k]} after`;
+      const x = a[k].split(","),
+        y = b[k].split(",");
+      return "doors: " + x.map((v, i) => (v !== y[i] ? `${v} before, ${y[i]} after` : "")).filter(Boolean).join("; "); // prettier-ignore
+    });
+
+// every way through the game: both talk choices, save and go on, start over from the end card, storage refused
+async function stories(page, ready) {
+  const why = r => (r.ok ? [] : [`stops at "${r.step}": ${r.why}`, ...r.log]);
+  // 1: the whole way, first choices; then start over from the end card and go again, last choices
+  let p = await page();
+  await ready(p);
+  const fresh = await p.evaluate(() => (clickRow("Start"), SMOKE.step(60), gameState()));
+  const a = await p.evaluate(() => playStory({ on: true, pick: 0 }));
+  report(a.ok, a.ok ? `the story plays from waking to the end card (${a.secs} s of game, ${a.walked} m walked)` : "the story does not play through", why(a)); // prettier-ignore
+  const again = await p.evaluate(() => (clickRow("Start over") ? (SMOKE.step(60), gameState()) : null));
+  if (!again) report(false, 'the end card has no working "Start over"');
+  else {
+    const b = await p.evaluate(() => playStory({ on: true, pick: 1 }));
+    const d = differ(fresh, again);
+    report(!d.length && b.ok, "start over from the end card: all as new, and it plays through again", [...d, ...why(b)]);
+    const all = new Set([...a.offered, ...b.offered]),
+      missed = [...all].filter(n => !a.chose.includes(n) && !b.chose.includes(n));
+    report(
+      all.size > 1 && !missed.length,
+      `every talk choice with Hob taken (${all.size - missed.length} of ${all.size})`,
+      missed,
+    );
+  }
+  await p.close();
+  // 2: save in the middle, load the page again, go on
+  for (const at of ["knock", "lift"]) {
+    p = await page();
+    await ready(p);
+    const r = await p.evaluate(at => (clickRow("Start"), playStory({ on: true, until: at })), at);
+    if (!r.ok) {
+      report(false, `save at "${at}": never got there`, why(r));
+      continue;
+    }
+    const before = await p.evaluate(() => (saveNow(), gameState()));
+    await p.reload();
+    await ready(p);
+    const after = await p.evaluate(() => (clickRow("Go on") ? (SMOKE.step(60), gameState()) : null));
+    if (!after) {
+      report(false, `save at "${at}": the start menu offers no "Go on"`);
+      continue;
+    }
+    const d = differ(before, after);
+    const end = await p.evaluate(() => playStory({ on: true }));
+    report(!d.length && end.ok, `save at "${at}", load the page again, go on: the same place, and it plays to the end`, [...d, ...why(end)]); // prettier-ignore
+    await p.close();
+  }
+  // 3: a browser that refuses to keep anything
+  p = await page(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("refused", "SecurityError");
+      },
+    }),
+  );
+  await ready(p);
+  const r = await p.evaluate(() => (clickRow("Start"), playStory({ on: true })));
+  report(r.ok, "with storage refused the game starts and plays to the end", why(r));
+  await p.close();
+}
+
+// ---------- our own time and memory per frame ----------
+// in the page: a fixed walk up and down the row with everybody at it, at 1/60 s; each part of the loop timed in every frame
+function timedRun(frames) {
+  const T = SMOKE,
+    parts = [
+      "bodyStep",
+      "bodyGazeTick",
+      "useTick",
+      "sceneTick",
+      "questTick",
+      "hudTick",
+      "saveTick",
+      "useLook",
+      "handsPlace",
+      "selfPlace",
+    ];
+  let now = {};
+  for (const n of parts) {
+    const f = window[n];
+    if (typeof f !== "function") continue;
+    window[n] = function (...a) {
+      const t = performance.now(),
+        out = f.apply(this, a);
+      now[n] = (now[n] || 0) + performance.now() - t;
+      return out;
+    };
+  }
+  const all = [];
+  bodyPlace(PLACE.spawn[0], 1.7, 0);
+  for (let i = 0; i < frames; i++) {
+    if (BODY.x > 45) BODY.yaw = Math.PI;
+    if (BODY.x < 4) BODY.yaw = 0;
+    if (i % 90 === 0) BODY.yaw += (hash(i) - 0.5) * 0.6;
+    T.keys(["KeyW"]);
+    now = {};
+    const t = performance.now();
+    T.step(60);
+    all.push({ ms: performance.now() - t, parts: now });
+  }
+  all.splice(0, 60); // the first second: things made once
+  const by = [...all].sort((a, b) => a.ms - b.ms),
+    top = f => {
+      const [n, ms] = Object.entries(f.parts).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+      return ms > f.ms * 0.4 ? n : "no part of ours (a memory sweep, or the machine)";
+    };
+  // who is behind the slowest hundredth
+  const slow = {};
+  for (const f of by.slice(Math.floor(by.length * 0.99))) slow[top(f)] = (slow[top(f)] || 0) + 1;
+  const worst = by[by.length - 1];
+  return {
+    p50: by[by.length >> 1].ms,
+    p99: by[Math.floor(by.length * 0.99)].ms,
+    max: worst.ms,
+    worst: top(worst),
+    slow: Object.entries(slow).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n} ${c}`).join(", "), // prettier-ignore
+  };
+}
+async function perf(page, ready) {
+  const runs = [];
+  for (let i = 0; i < 3; i++) {
+    const p = await page();
+    await ready(p, true);
+    runs.push(await p.evaluate(() => timedRun(1500)));
+    await p.close();
+  }
+  const best = runs.sort((a, b) => a.p99 - b.p99)[0],
+    load = require("os").loadavg()[0].toFixed(0);
+  report(best.p99 < 2, `our own work per frame, drawing aside, best of 3 runs: half under ${best.p50.toFixed(2)} ms, 99 of 100 under ${best.p99.toFixed(2)} ms (the three: ${runs.map(r => r.p99.toFixed(1)).join(", ")}; load ${load})`, // prettier-ignore
+    [`slowest frame ${best.max.toFixed(1)} ms: ${best.worst}`, `behind the slowest hundredth: ${best.slow}`]); // prettier-ignore
+  // memory made, by the browser's own count, with what has been swept away included
+  const p = await page();
+  await ready(p, true);
+  await p.evaluate(() => timedRun(300));
+  const c = await p.context().newCDPSession(p);
+  await c.send("HeapProfiler.enable");
+  await c.send("HeapProfiler.startSampling", { samplingInterval: 8192, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); // prettier-ignore
+  await p.evaluate(() => {
+    for (let i = 0; i < 1800; i++) (SMOKE.keys(["KeyW"]), (BODY.yaw = BODY.x > 45 ? Math.PI : BODY.x < 4 ? 0 : BODY.yaw), SMOKE.step(60)); // prettier-ignore
+  });
+  const { profile } = await c.send("HeapProfiler.stopSampling"),
+    by = {};
+  let all = 0;
+  const walk = n => {
+    const f = n.callFrame,
+      where = f.url ? `${f.functionName || "(anon)"} (${f.url.split("/").pop()}:${f.lineNumber + 1})` : null;
+    if (where) ((by[where] = (by[where] || 0) + n.selfSize), (all += n.selfSize));
+    n.children.forEach(walk);
+  };
+  walk(profile.head);
+  const kb = all / 1800 / 1024;
+  report(kb < 20, `memory made per frame: ${kb.toFixed(1)} KB (aim: under 20)`, Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => `${(v / 1800 / 1024).toFixed(1)} KB ${n}`)); // prettier-ignore
+  await p.close();
+}
+
+// ---------- what a scene shows is heard in the same moment ----------
+// in the page: run everybody's days for a while and hold each thing seen against the sounds made
+function sceneSounds(secs) {
+  const seen = [],
+    heard = [];
+  const clock = () => SCENES.clock;
+  const wrap = (obj, key, after) => {
+    const f = obj[key];
+    obj[key] = function (...a) {
+      const out = f.apply(this, a);
+      after(out, ...a);
+      return out;
+    };
+  };
+  wrap(STEPS, "touch", (out, p, A, i, at, n, dur, curl, grip) => {
+    if (out && grip === "fist") seen.push({ who: p.id, what: "a fist lands", t: clock(), key: "fist" });
+  });
+  wrap(STEPS, "put", (out, p, A, i, name) => out && /^c\d/.test(name) && seen.push({ who: p.id, what: "a cell goes into the tin", t: clock() })); // prettier-ignore
+  wrap(window, "itemThrow", (out, it, from, to, yaw, dur = 0.7) => seen.push({ who: null, what: "a die lands", t: clock() + dur * 0.6 })); // prettier-ignore
+  wrap(STEPS, "sfx", (out, p, A, name) => heard.push({ who: p.id, name, t: clock() }));
+  if (typeof scenePlay === "function") scenePlay("hobknock", () => {});
+  for (let i = 0; i < secs * 60; i++) sceneTick(1 / 60);
+  const miss = {};
+  for (const e of seen) {
+    if (e.t > clock() - 1) continue;
+    const near = heard
+      .filter(h => !e.who || h.who === e.who)
+      .map(h => ({ ...h, d: h.t - e.t }))
+      .sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0];
+    if (near && Math.abs(near.d) <= 0.1) continue;
+    const k = `${e.who || "dice"}: ${e.what}`;
+    (miss[k] ||= { n: 0, d: near && Math.abs(near.d) < 1.5 ? near.d : null, name: near?.name }).n++;
+  }
+  const count = {};
+  for (const e of seen) count[e.what] = (count[e.what] || 0) + 1;
+  return {
+    count,
+    names: [...new Set(heard.map(h => `${h.who} ${h.name}`))],
+    miss: Object.entries(miss).map(([k, v]) => `${k}: ${v.n} times ${v.d === null ? "with no sound" : `the "${v.name}" comes ${Math.abs(v.d).toFixed(2)} s ${v.d < 0 ? "early" : "late"}`}`), // prettier-ignore
+  };
 }

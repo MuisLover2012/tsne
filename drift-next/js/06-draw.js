@@ -170,6 +170,8 @@ function drawPlace() {
     console.warn(`${all.length} lamps in ${PLACE.id}; the card takes ${MAX_LAMPS}, the weakest stay dark`);
   all = all.sort((a, b) => b.power * b.reach - a.power * a.reach).slice(0, MAX_LAMPS);
   DRAW.lamps = all;
+  DRAW.far = new Float32Array(MAX_LAMPS); // how far each lamp is from you, and how long its moving map has waited (typed lists make no garbage)
+  DRAW.age = new Float32Array(MAX_LAMPS);
   DRAW.faceOf = new Map();
   let maps = 0;
   PLACE.rooms.forEach((r, i) => ((r.id = i), (r.seen = { on: 0, box: new Float32Array(4), peek: null })));
@@ -181,8 +183,6 @@ function drawPlace() {
       stale: true,
       slot: -1,
       liveStale: true,
-      age: 0.5,
-      far: 0.5,
       near: false,
       mat: lampMat(l),
     });
@@ -401,71 +401,76 @@ function shadowMap(l, live) {
   }
   for (const m of PLACE.movers) if (!m.eye && !m.gone && m.baked !== live && lampHas(l, m)) drawMover(p, m, m.now, l.at, false);
 }
+// get the card ready to draw shadow maps
+function shadowsStart() {
+  gl.useProgram(progShadow.p);
+  gl.uniform1f(progShadow.u.uThin, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFb);
+  gl.viewport(0, 0, DRAW.size, DRAW.size);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  gl.polygonOffset(2, 3);
+}
 // make the maps that are out of date, a few each frame: still ones two at a time (all of them in a place's first frame),
 // moving ones for the lamps nearest you
 function drawShadows(eye) {
   moversLook();
-  const { lamps, slots } = DRAW;
+  const { lamps, slots, far, age } = DRAW;
   let open = false;
-  const start = () => {
-    if (open) return;
-    open = true;
-    gl.useProgram(progShadow.p);
-    gl.uniform1f(progShadow.u.uThin, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFb);
-    gl.viewport(0, 0, DRAW.size, DRAW.size);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthMask(true);
-    gl.enable(gl.POLYGON_OFFSET_FILL);
-    gl.polygonOffset(2, 3);
-  };
   // which lamps have something moving near them, and how far they are
   for (const l of lamps) {
     l.near = false;
     const dx = l.at[0] - eye[0], dy = l.at[1] - eye[1], dz = l.at[2] - eye[2]; // prettier-ignore
-    l.far = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (l.map < 0 || l.on <= 0.004 || !(l.room.seen.on || l.rooms.some(roomSeen))) continue;
+    far[l.id] = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (l.map < 0 || l.on <= 0.004 || !(l.room.seen.on || anySeen(l.rooms))) continue;
     for (const m of PLACE.movers) if (!m.baked && !m.eye && !m.gone && lampHas(l, m)) { l.near = true; break; } // prettier-ignore
   }
   for (let i = 0; i < slots.length; i++) if (slots[i] && !slots[i].near) ((slots[i].slot = -1), (slots[i] = null));
   for (const l of lamps) {
     if (!l.near || l.slot >= 0) continue;
     let to = -1,
-      worst = l.far + 0.8; // (a lamp must be clearly nearer to take another's place)
+      worst = far[l.id] + 0.8; // (a lamp must be clearly nearer to take another's place)
     for (let i = 0; i < slots.length; i++) {
       if (!slots[i]) { to = i; break; } // prettier-ignore
-      if (slots[i].far > worst) ((worst = slots[i].far), (to = i));
+      if (far[slots[i].id] > worst) ((worst = far[slots[i].id]), (to = i));
     }
     if (to < 0) continue;
     if (slots[to]) slots[to].slot = -1;
     slots[to] = l;
     l.slot = to;
-    l.age = 1e6;
+    age[l.id] = 1e6;
     l.liveStale = true;
   }
   let left = DRAW.fresh ? 999 : 2;
   while (left-- > 0) {
     let best = null;
-    for (const l of lamps) if (l.stale && l.map >= 0 && (!best || l.far < best.far)) best = l;
+    for (const l of lamps) if (l.stale && l.map >= 0 && (!best || far[l.id] < far[best.id])) best = l;
     if (!best) break;
-    start();
+    if (!open) shadowsStart();
+    open = true;
     shadowMap(best, false);
     best.stale = false;
   }
-  for (const l of slots) if (l && l.liveStale) l.age += 1 + 6 / (1 + l.far);
+  for (const l of slots) if (l && l.liveStale) age[l.id] += 1 + 6 / (1 + far[l.id]);
   for (let k = DRAW.fresh ? 99 : 3; k > 0; k--) {
     let best = null;
-    for (const l of slots) if (l && l.liveStale && (!best || l.age > best.age)) best = l;
+    for (const l of slots) if (l && l.liveStale && (!best || age[l.id] > age[best.id])) best = l;
     if (!best) break;
-    start();
+    if (!open) shadowsStart();
+    open = true;
     shadowMap(best, true);
     best.liveStale = false;
-    best.age = 0.5;
+    age[best.id] = 0.5;
   }
   DRAW.fresh = false;
   if (open) gl.disable(gl.POLYGON_OFFSET_FILL);
 }
-const roomSeen = r => r.seen.on > 0;
+// is any of these rooms in view
+function anySeen(rooms) {
+  for (const r of rooms) if (r.seen.on) return true;
+  return false;
+}
 
 // ----- what can be seen -----
 const CAM = { vp: new Float32Array(16), view: new Float32Array(16), lens: new Float32Array(16), eyes: new Float32Array(16), eye: new Float32Array(3), fwd: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0], back: [0, 0, 0], thin: 0 }, // prettier-ignore
@@ -645,7 +650,9 @@ function airLamps(here) {
   d.fill(99);
   for (const l of DRAW.lamps) {
     if (l.on <= 0.004 || !here || !l.rooms.includes(here) || (l.map < 0 && l.room !== here)) continue;
-    let v = Math.hypot(l.at[0] - x, l.at[2] - z) + (l.reach < 3 ? 2 : 0),
+    const dx = l.at[0] - x,
+      dz = l.at[2] - z;
+    let v = Math.sqrt(dx * dx + dz * dz) + (l.reach < 3 ? 2 : 0),
       m = l;
     for (let i = 0; i < 5; i++)
       if (v < d[i]) {

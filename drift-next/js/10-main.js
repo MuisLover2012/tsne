@@ -7,12 +7,12 @@ let last = 0,
   PLAYING = false;
 const FRAMES = [];
 const PLAYWITH = { now: matchMedia("(pointer: coarse)").matches ? "touch" : "keys", low: false, stick: null, view: null, pad: {}, drag: false, lockAt: 0 };
-// call another file's function if it is there; a fault in it is told once and never stops the game
 const TOLD = new Set();
-function callSafe(name, f, ...args) {
+// call another file's function if it is there; a fault in it is told once and never stops the game
+function callSafe(name, f, a, b) {
   if (typeof f !== "function") return;
   try {
-    return f(...args);
+    return f(a, b);
   } catch (e) {
     if (!TOLD.has(name)) (TOLD.add(name), console.error("fault in " + name + ": " + e.message + "\n" + e.stack));
   }
@@ -23,7 +23,7 @@ function tick(dt) {
   for (rest += dt; rest >= STEP; rest -= STEP) bodyStep(STEP);
   bodyGazeTick(dt);
   useTick(dt);
-  for (const m of PLACE.movers) if (m.tick) callSafe("mover " + m.name, m.tick, dt);
+  for (const m of PLACE.movers) if (m.tick) callSafe(m.name, m.tick, dt);
   if (PLACE.tick) callSafe("place", PLACE.tick, dt);
   if (typeof sceneTick === "function") callSafe("sceneTick", sceneTick, dt);
   callSafe("questTick", questTick, dt);
@@ -32,7 +32,7 @@ function tick(dt) {
 }
 // draw where things are now
 function drawNow() {
-  const cam = bodyCam(BODY.was ? rest / STEP : 1);
+  const cam = bodyCam(!BODY.fresh ? rest / STEP : 1);
   if (BODY.pose && BODY.pose.hold) {
     // a sleeper's breath, and the first blinks
     cam.eye[1] += Math.sin(time * 1.5) * 0.004;
@@ -41,6 +41,7 @@ function drawNow() {
   useLook(cam);
   if (BODY.pose && BODY.pose.hold && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<b>${hudKey()}</b>Get up`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
   handsPlace(cam);
+  selfPlace(cam);
   drawFrame(cam, time);
 }
 function frame(now) {
@@ -52,8 +53,10 @@ function frame(now) {
   padRead(dt);
   if (PLAYING) tick(dt);
   drawNow();
-  FRAMES.push([gap, performance.now() - t0]);
-  if (FRAMES.length > 120) FRAMES.shift();
+  const f = FRAMES.length < 120 ? [0, 0] : FRAMES.shift();
+  f[0] = gap;
+  f[1] = performance.now() - t0;
+  FRAMES.push(f);
   if (!$("fps").hidden && FRAMES.length % 20 === 0) {
     const g = FRAMES.map(f => f[0]).sort((a, b) => a - b);
     $("fps").textContent =
@@ -97,6 +100,7 @@ function placeStart(id) {
     p.story ||= p.spots || {}; // the places the story uses: bunk, locker, doorCell, lift...
     hands = handsBuild(p.rooms[0]);
     p.movers.push(...hands);
+    selfBuild(p.rooms[0]);
     return p;
   };
   try {
@@ -257,10 +261,12 @@ $("tuse").onclick = () => pressUse();
 $("tuse2").onclick = () => pressUse(true);
 $("tlow").onclick = () => $("tlow").classList.toggle("on", (PLAYWITH.low = !PLAYWITH.low));
 $("tpause").onclick = () => playStop();
+addEventListener("gamepadconnected", () => (PLAYWITH.padSeen = true));
 // ---- a pad: sticks, A use, X the second thing, B crouch, L3 or a shoulder to run, Start to pause ----
 function padRead(dt) {
-  const g = navigator.getGamepads && [...navigator.getGamepads()].find(q => q && q.connected && q.mapping === "standard"),
-    P = PLAYWITH.pad;
+  const P = PLAYWITH.pad;
+  let g = null;
+  if (PLAYWITH.padSeen && navigator.getGamepads) for (const q of navigator.getGamepads()) if (q && q.connected && q.mapping === "standard") g ||= q;
   if (!g) return void ((P.f = P.s = 0), (P.run = false));
   const dead = (x, y) => {
       const l = Math.hypot(x, y),
@@ -301,9 +307,10 @@ const PLAYTEST = {
       if (!PLAYING) return;
       time += 1 / fps;
       tick(1 / fps);
-      const cam = bodyCam(BODY.was ? rest / STEP : 1);
+      const cam = bodyCam(!BODY.fresh ? rest / STEP : 1);
       useLook(cam);
       handsPlace(cam);
+      selfPlace(cam);
     }
   },
   // stand somewhere, looking on as you did
@@ -347,4 +354,4 @@ if (gl) {
   else if (spot("bunk").at) questLie();
   menuOpen("start");
   requestAnimationFrame(frame);
-}
+} else el("mfoot").textContent = "This browser gives no 3D picture (WebGL 2). Try another one, or turn it on in its settings.";

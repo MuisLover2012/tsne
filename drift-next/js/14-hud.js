@@ -2,7 +2,8 @@
 // All words on the screen are elements of index.html; how they look is css/hud.css
 const HUD = { end: false, told: 0, line: "", idle: 0, bubbles: [], sel: 0, menu: null };
 const TALK = { on: null, node: null, page: 0, t: 0, ready: false }; // the talk you are in
-const el = id => document.getElementById(id);
+const ELS = {},
+  el = id => (ELS[id] ||= document.getElementById(id));
 // set an element's words only when they change (the browser then has nothing to do)
 function hudText(e, html) {
   if (e.words === html) return;
@@ -11,7 +12,7 @@ function hudText(e, html) {
 }
 const hudShow = (e, on) => e.hidden === !on || (e.hidden = !on);
 // the name of the key that does it, for what you play with: keys, pad or thumbs
-const hudKey = second => ({ pad: ["A", "X"], touch: ["", ""] }[PLAYWITH.now] || ["E", "F"])[second ? 1 : 0]; // prettier-ignore
+const hudKey = second => PLAYWITH.now === "pad" ? (second ? "X" : "A") : PLAYWITH.now === "touch" ? "" : second ? "F" : "E";
 // the small prompt for the thing you look at
 function hudAsk(u) {
   const show = !!u && PLAYING && !TALK.on,
@@ -42,13 +43,20 @@ function hudLine(text) {
   void el("todo").offsetWidth;
   el("todo").classList.add("new");
 }
-// a place in the world on the screen: [x, y] in css pixels and how far it is, or null when it is behind you
-function hudSpot(at, cam = USE_CAM) {
+const SPOT = [0, 0, 0];
+// a place in the world on the screen: SPOT = [x, y] in css pixels and how far it is, or null when it is behind you
+function hudSpot(at, up = 0, cam = USE_CAM) {
   const E = handEyeAxes(cam),
-    f = handEye({ p: at, x: E.x, y: E.y, z: E.z }, E).p;
-  if (f[2] > -0.05) return null;
-  const k = innerHeight / 2 / Math.tan(cam.fov / 2) / -f[2];
-  return [innerWidth / 2 + f[0] * k, innerHeight / 2 - f[1] * k, Math.hypot(...f)];
+    x = at[0] - E.p[0],
+    y = at[1] + up - E.p[1],
+    z = at[2] - E.p[2],
+    deep = -(x * E.z[0] + y * E.z[1] + z * E.z[2]);
+  if (deep < 0.05) return null;
+  const k = innerHeight / 2 / Math.tan(cam.fov / 2) / deep;
+  SPOT[0] = innerWidth / 2 + (x * E.x[0] + y * E.x[1] + z * E.x[2]) * k;
+  SPOT[1] = innerHeight / 2 - (x * E.y[0] + y * E.y[1] + z * E.y[2]) * k;
+  SPOT[2] = Math.hypot(x, y, z);
+  return SPOT;
 }
 // somebody says something: a bubble over their head while you can see them, else words at the bottom with who and from where.
 // person: one of PEOPLE, or { name, at: [x, y, z], voice, where } for a voice from behind a wall
@@ -72,17 +80,18 @@ function hudBubbles(dt) {
     if (b.t <= 0) (b.e.remove(), (b.gone = true));
     else {
       const at = b.person.head ? b.person.head() : b.person.at,
-        far = Math.hypot(...vec.sub(at, USE_CAM.eye)),
+        far = Math.hypot(at[0] - USE_CAM.eye[0], at[1] - USE_CAM.eye[1], at[2] - USE_CAM.eye[2]),
         wall = b.person.where !== undefined, // a voice from behind something, that the story wants you to hear
-        clear = !wall && far < 9 && useSees(USE_CAM.eye, at),
-        s = clear && hudSpot(vec.add(at, [0, 0.24, 0])),
+        clear = !wall && !TALK.on && far < 9 && // (in a talk you only hear the others: their words would hang over his head)
+          useSees(USE_CAM.eye, at),
+        s = clear && hudSpot(at, 0.24),
         seen = s && s[0] > 40 && s[0] < innerWidth - 40 && s[1] > 30 && s[1] < innerHeight * 0.8;
       hudShow(b.e, !!seen);
       if (seen) b.e.style.transform = `translate(${Math.round(s[0])}px, ${Math.round(s[1])}px) translate(-50%, -100%)`;
       else if (wall || (clear && far < 5)) low = b; // (talk from behind a wall that is not yours to hear is only heard, not read)
     }
   }
-  HUD.bubbles = HUD.bubbles.filter(b => !b.gone);
+  for (let i = HUD.bubbles.length; i--; ) if (HUD.bubbles[i].gone) HUD.bubbles.splice(i, 1);
   if (TALK.on) return;
   hudShow(el("said"), !!low);
   if (low) hudText(el("said"), `<i>${low.person.name || ""}${low.person.where ? ", " + low.person.where : ""}</i>${low.text}`);
@@ -90,7 +99,7 @@ function hudBubbles(dt) {
 // ---- talks: { start, nodes: { id: { say: [lines], opts: [[words, next]], next, part, run } } }. Choices stand small at the bottom ----
 function talkOpen(person, tree, done) {
   Object.assign(TALK, { on: tree, person, done });
-  if (person.head) bodyGaze(person.head);
+  if (person.head) bodyGaze(person.head, 2.2, 0, -0.32, 3.2); // your eyes go to his face, just over the middle
   hudShow(el("talk"), true);
   talkGo(tree.start);
 }
@@ -147,7 +156,7 @@ function talkTurn(d) {
 function talkShut() {
   const done = TALK.done;
   Object.assign(TALK, { on: null, node: null, ready: false });
-  for (const id of ["talk", "said", "opts"]) hudShow(el(id), id === "talk");
+  for (const id of ["talk", "said", "opts"]) hudShow(el(id), false);
   if (done) done();
 }
 // every frame: clocks, bubbles, the mark
@@ -160,7 +169,12 @@ function hudTick(dt) {
   if (QUEST.showCells > 0) ((QUEST.showCells -= dt), hudText(el("cells"), `${QUEST.cells} cells`));
   const at = HUD.idle > 14 && !TALK.on && !HUD.end && questMark(); // only when you have been looking for a while
   let s = at && hudSpot(at);
-  if (at && !s) s = [vec.dot(vec.sub(at, USE_CAM.eye), handEyeAxes(USE_CAM).x) > 0 ? 1e5 : -1e5, innerHeight / 2, 0];
+  if (at && !s) {
+    const x = (at[0] - USE_CAM.eye[0]) * EYE.x[0] + (at[2] - USE_CAM.eye[2]) * EYE.x[2];
+    s = SPOT; // behind you: at the side to turn to
+    s[0] = x > 0 ? 1e5 : -1e5;
+    s[1] = innerHeight / 2;
+  }
   hudShow(el("mark"), !!s);
   if (s) el("mark").style.transform = `translate(${Math.round(clamp(s[0], 24, innerWidth - 24))}px, ${Math.round(clamp(s[1], 60, innerHeight - 130))}px)`; // prettier-ignore
 }
@@ -186,7 +200,7 @@ function settingsApply() {
 }
 const MENUS = {
   start: () => [
-    ["DRIFT", "A bed in Berth 31. Rent is due."],
+    ["DRIFT", "First piece: wake in Berth 31, see Hob about the rent, walk Berth Row to the lift. About five minutes."],
     saveHas()
       ? [["Go on", () => playGo()], ["Start over", () => playFresh()], ["Settings", () => menuOpen("set")]] // prettier-ignore
       : [["Start", () => playFresh()], ["Settings", () => menuOpen("set")]], // prettier-ignore

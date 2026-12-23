@@ -11,7 +11,16 @@ const rgbHex = h => [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16) / 255);
 const tone = (c, f) => (typeof c === "number" ? PAL[c] : c).map(v => Math.min(1, v * f));
 
 // ---------- small vector work, everything written into arrays made once ----------
-const v3 = (x = 0, y = 0, z = 0) => [x, y, z];
+// (vectors are typed, and lengths are worked out by hand: a plain array and Math.hypot make new numbers on the heap every frame)
+const v3 = (x = 0, y = 0, z = 0) => {
+  const o = new Float64Array(3);
+  o[0] = x;
+  o[1] = y;
+  o[2] = z;
+  return o;
+};
+const len2 = (x, y) => Math.sqrt(x * x + y * y),
+  len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 const vset = (o, x, y, z) => ((o[0] = x), (o[1] = y), (o[2] = z), o);
 const vcopy = (o, a) => vset(o, a[0], a[1], a[2]);
 const vadd = (o, a, b, s = 1) => vset(o, a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s);
@@ -19,10 +28,10 @@ const vmix = (o, a, b, t) => vset(o, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[
 const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const vcross = (o, a, b) => vset(o, a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]);
 function vunit(o) {
-  const l = Math.hypot(o[0], o[1], o[2]) || 1;
+  const l = len3(o[0], o[1], o[2]) || 1;
   return vset(o, o[0] / l, o[1] / l, o[2] / l);
 }
-const vdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const vdist = (a, b) => len3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 // a frame: where its zero is and which ways its x, y and z point
 const newFrame = () => ({ p: v3(), x: v3(1, 0, 0), y: v3(0, 1, 0), z: v3(0, 0, 1) });
@@ -40,40 +49,98 @@ const toLocal = (o, F, w) => dirLocal(o, F, w[0] - F.p[0], w[1] - F.p[1], w[2] -
 // a child frame at (x, y, z) of its parent, turned: roll, then pitch (top forward), then yaw (to the left)
 function frameChild(F, P, x, y, z, pitch = 0, yaw = 0, roll = 0) {
   toWorld(F.p, P, x, y, z);
-  const cr = Math.cos(roll),
+  const X = F.x,
+    Y = F.y,
+    Z = F.z,
+    PX = P.x,
+    PY = P.y,
+    PZ = P.z,
+    cr = Math.cos(roll),
     sr = Math.sin(roll),
     cp = Math.cos(pitch),
     sp = Math.sin(pitch),
     cw = Math.cos(yaw),
     sw = Math.sin(yaw);
-  dirWorld(F.x, P, cr * cw + sr * sp * sw, sr * cp, -cr * sw + sr * sp * cw);
-  dirWorld(F.y, P, -sr * cw + cr * sp * sw, cr * cp, sr * sw + cr * sp * cw);
-  dirWorld(F.z, P, cp * sw, -sp, cp * cw);
+  const xx = cr * cw + sr * sp * sw,
+    xy = sr * cp,
+    xz = -cr * sw + sr * sp * cw,
+    yx = -sr * cw + cr * sp * sw,
+    yy = cr * cp,
+    yz = sr * sw + cr * sp * cw,
+    zx = cp * sw,
+    zy = -sp,
+    zz = cp * cw;
+  // (written out, so no number is handed on: see frameBone)
+  X[0] = PX[0] * xx + PY[0] * xy + PZ[0] * xz;
+  X[1] = PX[1] * xx + PY[1] * xy + PZ[1] * xz;
+  X[2] = PX[2] * xx + PY[2] * xy + PZ[2] * xz;
+  Y[0] = PX[0] * yx + PY[0] * yy + PZ[0] * yz;
+  Y[1] = PX[1] * yx + PY[1] * yy + PZ[1] * yz;
+  Y[2] = PX[2] * yx + PY[2] * yy + PZ[2] * yz;
+  Z[0] = PX[0] * zx + PY[0] * zy + PZ[0] * zz;
+  Z[1] = PX[1] * zx + PY[1] * zy + PZ[1] * zz;
+  Z[2] = PX[2] * zx + PY[2] * zy + PZ[2] * zz;
   return F;
 }
 const AIM = v3();
 // a bone's frame: zero at `from`, its -y towards `to`, its z as near `front` as that allows
+// (this and reach2 are written out number by number: posing calls them for every limb, and nothing here goes on the heap)
 function frameBone(F, from, to, front) {
-  vcopy(F.p, from);
-  vunit(vset(F.y, from[0] - to[0], from[1] - to[1], from[2] - to[2]));
-  vadd(F.z, front, F.y, -vdot(front, F.y));
-  if (vdot(F.z, F.z) < 1e-8) vset(F.z, F.y[1], -F.y[0], 0);
-  vunit(F.z);
-  vcross(F.x, F.y, F.z);
+  const o = F.p,
+    Y = F.y,
+    Z = F.z,
+    X = F.x;
+  o[0] = from[0];
+  o[1] = from[1];
+  o[2] = from[2];
+  let yx = from[0] - to[0],
+    yy = from[1] - to[1],
+    yz = from[2] - to[2];
+  const l = Math.sqrt(yx * yx + yy * yy + yz * yz) || 1;
+  ((yx /= l), (yy /= l), (yz /= l));
+  const d = front[0] * yx + front[1] * yy + front[2] * yz;
+  let zx = front[0] - yx * d,
+    zy = front[1] - yy * d,
+    zz = front[2] - yz * d;
+  if (zx * zx + zy * zy + zz * zz < 1e-8) ((zx = yy), (zy = -yx), (zz = 0));
+  const m = Math.sqrt(zx * zx + zy * zy + zz * zz) || 1;
+  ((zx /= m), (zy /= m), (zz /= m));
+  Y[0] = yx;
+  Y[1] = yy;
+  Y[2] = yz;
+  Z[0] = zx;
+  Z[1] = zy;
+  Z[2] = zz;
+  X[0] = yy * zz - yz * zy;
+  X[1] = yz * zx - yx * zz;
+  X[2] = yx * zy - yy * zx;
   return F;
 }
-const IKU = v3(),
-  IKP = v3();
 // two bones a and b from S towards T, the joint bending towards `pole`: writes the joint and where the second bone ends. The bones never stretch
 function reach2(S, T, a, b, pole, joint, end) {
-  vset(IKU, T[0] - S[0], T[1] - S[1], T[2] - S[2]);
-  const d = clamp(Math.hypot(IKU[0], IKU[1], IKU[2]), Math.abs(a - b) + 0.03, a + b - 0.0005);
-  vunit(IKU);
-  vunit(vadd(IKP, pole, IKU, -vdot(pole, IKU)));
-  const c = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1),
-    s = Math.sqrt(1 - c * c);
-  vadd(joint, vadd(joint, S, IKU, a * c), IKP, a * s);
-  vadd(end, S, IKU, d);
+  let ux = T[0] - S[0],
+    uy = T[1] - S[1],
+    uz = T[2] - S[2];
+  const l = Math.sqrt(ux * ux + uy * uy + uz * uz),
+    min = Math.abs(a - b) + 0.03,
+    max = a + b - 0.0005,
+    d = l < min ? min : l > max ? max : l;
+  ((ux /= l || 1), (uy /= l || 1), (uz /= l || 1));
+  const q = pole[0] * ux + pole[1] * uy + pole[2] * uz;
+  let px = pole[0] - ux * q,
+    py = pole[1] - uy * q,
+    pz = pole[2] - uz * q;
+  const m = Math.sqrt(px * px + py * py + pz * pz) || 1;
+  ((px /= m), (py /= m), (pz /= m));
+  let c = (a * a + d * d - b * b) / (2 * a * d);
+  c = c < -1 ? -1 : c > 1 ? 1 : c;
+  const n = Math.sqrt(1 - c * c);
+  joint[0] = S[0] + ux * a * c + px * a * n;
+  joint[1] = S[1] + uy * a * c + py * a * n;
+  joint[2] = S[2] + uz * a * c + pz * a * n;
+  end[0] = S[0] + ux * d;
+  end[1] = S[1] + uy * d;
+  end[2] = S[2] + uz * d;
 }
 // write a frame into a mover's matrix; `squash` shortens its y (eyes that shut)
 function frameMat(mv, F, squash = 1) {
@@ -97,7 +164,8 @@ function voxels(m, size, x0, y0, z0, x1, y1, z1, f, C) {
     at = (i, j, k) => (j * nz + k) * nx + i;
   for (let j = 0; j < ny; j++)
     for (let k = 0; k < nz; k++)
-      for (let i = 0; i < nx; i++) g[at(i, j, k)] = f(x0 + (i + 0.5) * size, y0 + (j + 0.5) * size, z0 + (k + 0.5) * size) || null;
+      for (let i = 0; i < nx; i++)
+        g[at(i, j, k)] = f(x0 + (i + 0.5) * size, y0 + (j + 0.5) * size, z0 + (k + 0.5) * size) || null;
   for (let j = 0; j < ny; j++)
     for (let k = 0; k < nz; k++)
       for (let i = 0; i < nx; i++) {
@@ -131,17 +199,25 @@ function lookColours(o) {
     dark = o.dark ?? 15,
     hair = o.hair ?? 0;
   return {
-    skin: [skin, "rubber"],
-    dim: [tone(skin, 0.74), "rubber"],
+    skin: [skin, "skin"],
+    dim: [tone(skin, 0.74), "skin"],
     lip: [[skin[0] * 0.78, skin[1] * 0.55, skin[2] * 0.55], "rubber"],
     line: [[0.14, 0.09, 0.12], "rubber"],
     suit: [tone(suit, 1), "cloth"],
-    suitD: [tone(suit, 0.68), "cloth"],
-    suitL: [tone(suit, 1.22), "cloth"],
-    shirt: [tone(o.shirt ?? (o.acc === 4 ? 13 : 14), 0.8), "cloth"],
+    suitD: [tone(suit, 0.7), "cloth"],
+    suitL: [tone(suit, 1.14), "cloth"],
+    suitH: [tone(suit, 0.52), "cloth"], // hems and cuffs, black with handling
+    suitG: [tone(suit, 0.84), "cloth"], // grime
+    patch: [tone(o.patch ?? 14, 0.92), "cloth"],
+    patchD: [tone(o.patch ?? 14, 0.6), "cloth"],
+    skin2: [[skin[0] * 0.86, skin[1] * 0.73, skin[2] * 0.73], "skin"],
+    stub: [skin.map((v, i) => v * 0.48 + [0.34, 0.33, 0.36][i] * 0.52), "skin"],
+    browC: [[0.27, 0.23, 0.23], "cloth"],
+    shirt: [tone(o.shirt ?? [0.5, 0.46, 0.4], 0.85), "cloth"],
     acc: [tone(o.acc ?? 4, 1), "rubber"],
     trou: [tone(dark, dark === 0 ? 1.3 : 0.95), "cloth"],
     trouD: [tone(dark, 0.65), "cloth"],
+    trouG: [tone(dark, dark === 0 ? 1.05 : 0.8), "cloth"],
     belt: [tone(o.belt ?? 14, 0.62), "rubber"],
     buckle: [tone(4, 0.9), "steel"],
     boot: [[0.14, 0.11, 0.13], "rubber"],
@@ -153,146 +229,257 @@ function lookColours(o) {
     eye: [[0.01, 0.01, 0.015], "rubber"],
   };
 }
+// a fixed scatter of small blotches: a number 0..1 for the few centimetres round (x, y, z)
+function blotch(x, y, z) {
+  const h =
+    Math.imul(Math.floor(x * 31 + 40), 73856093) ^
+    Math.imul(Math.floor(y * 27 + 40), 19349663) ^
+    Math.imul(Math.floor(z * 31 + 40), 83492791);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+// worn cloth: here and there a darker stain
+const cloth = (x, y, z, more = 0) => (blotch(x, y, z) < 0.13 + more ? "suitG" : "suit");
+// a sewn patch `w` by `h` with its dark stitched edge, at (dx, dy) from its middle; null outside it
+const patchAt = (dx, dy, w, h) => (Math.abs(dx) > w || Math.abs(dy) > h ? null : Math.abs(dx) > w - 0.014 || Math.abs(dy) > h - 0.014 ? "patchD" : "patch"); // prettier-ignore
 // ---- the trunk ----
 function buildChest(m, o, C, k, w) {
   const belly = (o.belly || 0) * 0.012;
-  voxels(m, 0.024 * k, -0.24 * k, -0.048 * k, -0.144 * k, 0.24 * k, 0.456 * k, 0.168 * k, (X, Y, Z) => {
-    const x = X / k,
-      y = Y / k,
-      z = Z / k;
-    // the neck, then the collar round it
-    if (y > 0.35 && oval(x, z - 0.005, 0.052, 0.052, 2.2)) return "skin";
-    if (y > 0.34 && y < (o.coat ? 0.415 : 0.388) && oval(x, z, 0.098, 0.092) && !(z > 0.015 && Math.abs(x) < 0.05)) return o.coat ? "suitD" : "suitL"; // prettier-ignore
-    if (y > 0.384) return null;
-    const half = (y < 0.06 ? 0.147 : y < 0.16 ? 0.147 + (y - 0.06) * 0.28 : y < 0.29 ? 0.175 + (y - 0.16) * 0.12 : 0.19 - (y - 0.29) * 0.6) * w, // prettier-ignore
-      front = (y < 0.3 ? 0.11 : 0.11 - (y - 0.3) * 0.55) + (y < 0.14 ? belly : 0),
-      back = y < 0.32 ? 0.105 : 0.105 - (y - 0.32) * 0.5;
-    if (!oval(x, z, half, z > 0 ? front : back, 3)) return null;
-    const face = z > front - 0.03;
-    if (face && o.coat) {
-      if (Math.abs(x) < 0.03) return y > 0.3 ? "skin" : "shirt";
-      if (Math.abs(x) < 0.06 + Math.max(0, y - 0.24) * 0.3) return y > 0.2 ? "suitL" : "suitD"; // the lapels
-    } else if (face) {
-      if (Math.abs(x) < 0.014) return "suitD"; // the closure
-      if (y > 0.34 && Math.abs(x) < 0.04) return "skin";
-    }
-    if (face && o.strap !== undefined && Math.abs(x - (y - 0.19) * 0.75) < 0.028) return "belt";
-    if (face && x > 0.06 && x < 0.13 && y > 0.17 && y < 0.245) return y > 0.22 ? "suitD" : "suitL"; // a pocket and its flap
-    if (face && x < -0.07 && x > -0.11 && y > 0.21 && y < 0.245) return "acc"; // a tag
-    if (y > 0.29 && y < 0.315) return "suitD"; // the yoke seam
-    if (y < 0.025) return "suitD";
-    return "suit";
-  }, C);
+  voxels(
+    m,
+    0.024 * k,
+    -0.24 * k,
+    -0.048 * k,
+    -0.144 * k,
+    0.24 * k,
+    0.456 * k,
+    0.168 * k,
+    (X, Y, Z) => {
+      const x = X / k,
+        y = Y / k,
+        z = Z / k;
+      // the neck, then the collar round it
+      if (y > 0.35 && oval(x, z - 0.005, 0.052, 0.052, 2.2)) return "skin";
+      if (y > 0.34 && y < (o.coat ? 0.415 : 0.388) && oval(x, z, 0.098, 0.092) && !(z > 0.015 && Math.abs(x) < 0.05)) return o.coat ? "suitD" : "suitL"; // prettier-ignore
+      if (y > 0.384) return null;
+      const half = (y < 0.06 ? 0.147 : y < 0.16 ? 0.147 + (y - 0.06) * 0.28 : y < 0.29 ? 0.175 + (y - 0.16) * 0.12 : 0.19 - (y - 0.29) * 0.6) * w, // prettier-ignore
+        front = (y < 0.3 ? 0.11 : 0.11 - (y - 0.3) * 0.55) + (y < 0.14 ? belly : 0),
+        back = y < 0.32 ? 0.105 : 0.105 - (y - 0.32) * 0.5;
+      if (!oval(x, z, half, z > 0 ? front : back, 3)) return null;
+      const face = z > front - 0.03;
+      if (face && o.coat) {
+        if (Math.abs(x) < 0.03) return y > 0.3 ? "skin" : "shirt";
+        if (Math.abs(x) < 0.06 + Math.max(0, y - 0.24) * 0.3) return y > 0.2 ? "suitL" : "suitD"; // the lapels
+      } else if (face) {
+        if (Math.abs(x) < 0.014) return "suitD"; // the closure
+        if (y > 0.34 && Math.abs(x) < 0.04) return "skin";
+      }
+      if (face && o.strap !== undefined && Math.abs(x - (y - 0.19) * 0.75) < 0.028) return "belt";
+      if (face && x > 0.06 && x < 0.13 && y > 0.17 && y < 0.245) return y > 0.22 ? "suitD" : "suitL"; // a pocket and its flap
+      if (face && x < -0.07 && x > -0.11 && y > 0.21 && y < 0.245) return "acc"; // a tag
+      if (face && o.patch !== undefined) {
+        const q = patchAt(x + 0.075 * (o.side || 1), y - 0.1, 0.045, 0.04);
+        if (q) return q;
+      }
+      if (y > 0.29 && y < 0.315) return "suitD"; // the yoke seam
+      if (y < 0.025) return "suitH";
+      return cloth(x, y, z, y < 0.09 ? 0.2 : 0);
+    },
+    C,
+  );
 }
 function buildPelvis(m, o, C, k, w) {
-  voxels(m, 0.024 * k, -0.192 * k, -0.096 * k, -0.144 * k, 0.192 * k, 0.168 * k, 0.144 * k, (X, Y, Z) => {
-    const x = X / k,
-      y = Y / k,
-      z = Z / k;
-    if (!oval(x, z, (y > 0.1 ? 0.143 : 0.158) * w, y > 0.1 ? 0.102 : 0.108, 3)) return null;
-    if (y < -0.04 && Math.abs(x) < 0.02) return "trouD";
-    if (y < 0.045) return z < -0.06 && Math.abs(x) > 0.04 && Math.abs(x) < 0.11 && y > -0.02 ? "trouD" : "trou";
-    if (y < 0.1) {
-      if (z > 0.07 && Math.abs(x) < 0.035) return "buckle";
-      return Math.abs(Math.abs(x) - 0.11) < 0.02 ? "boot" : "belt"; // pouches' straps
-    }
-    return "suit";
-  }, C);
+  voxels(
+    m,
+    0.024 * k,
+    -0.192 * k,
+    -0.096 * k,
+    -0.144 * k,
+    0.192 * k,
+    0.168 * k,
+    0.144 * k,
+    (X, Y, Z) => {
+      const x = X / k,
+        y = Y / k,
+        z = Z / k;
+      if (!oval(x, z, (y > 0.1 ? 0.143 : 0.158) * w, y > 0.1 ? 0.102 : 0.108, 3)) return null;
+      if (y < -0.04 && Math.abs(x) < 0.02) return "trouD";
+      if (y < 0.045) return z < -0.06 && Math.abs(x) > 0.04 && Math.abs(x) < 0.11 && y > -0.02 ? "trouD" : "trou";
+      if (y < 0.1) {
+        if (z > 0.07 && Math.abs(x) < 0.035) return "buckle";
+        return Math.abs(Math.abs(x) - 0.11) < 0.02 ? "boot" : "belt"; // pouches' straps
+      }
+      return cloth(x, y, z);
+    },
+    C,
+  );
 }
 // ---- the head: skull, jaw, ears, nose, a heavy brow with flat black eyes under it, mouth, hair ----
 function buildHead(m, o, C, k) {
   const s = 0.0165 * k,
     st = o.style || "short",
-    chin = o.chin || ["round", "square", "pointed", "strong"][(((o.skin || 0) * 7 + (o.hair || 0) * 3 + (o.suit || 0)) % 4 + 4) % 4],
+    chin = o.chin || "square",
     jaw = { round: 0.064, square: 0.082, pointed: 0.052, strong: 0.078 }[chin];
   // half width and front and back of the bare skull at height y
   const skull = (x, y, z, n) => {
     if (y < -0.012 - n || y > 0.248 + n) return false;
     const t = clamp(y / 0.248, 0, 1),
       wide = t < 0.32 ? lerp(jaw, 0.095, t / 0.32) : t > 0.82 ? lerp(0.098, 0.066, (t - 0.82) / 0.18) : 0.097,
-      front = (t > 0.86 ? lerp(0.098, 0.06, (t - 0.86) / 0.14) : t < 0.1 ? 0.088 : 0.098) + (chin === "strong" && t < 0.14 ? 0.01 : 0),
+      front =
+        (t > 0.86 ? lerp(0.098, 0.06, (t - 0.86) / 0.14) : t < 0.1 ? 0.088 : 0.098) + (chin === "strong" && t < 0.14 ? 0.01 : 0),
       back = t < 0.3 ? lerp(0.045, 0.096, t / 0.3) : t > 0.82 ? lerp(0.1, 0.07, (t - 0.82) / 0.18) : 0.102;
     return oval(x, z, wide + n, (z > 0 ? front : back) + n, z > 0 ? 4 : 2.6);
   };
-  voxels(m, s, -9 * s, -2 * s, -9 * s, 9 * s, 19 * s, 9 * s, (X, Y, Z) => {
-    const x = X / k,
-      y = Y / k,
-      z = Z / k,
-      ax = Math.abs(x);
-    if (o.hood !== undefined && skull(x, y, z, 0.03) && !(z > 0.045 && ax < 0.084 && y < 0.2) && y > 0.01) {
-      if (!skull(x, y, z, 0)) return "hood";
-    }
-    if (skull(x, y, z, 0)) {
-      const face = z > 0.078;
-      if (face) {
-        if (y > 0.102 && y < 0.142 && ax > 0.014 && ax < 0.072 && z > 0.084) return null; // the eyes' hollows
-        if (y > 0.05 && y < 0.067 && ax < (o.mw ? 0.042 : 0.033)) return "line";
-        if (y > 0.034 && y <= 0.05 && ax < 0.028) return "lip";
-        if (o.mark === "scar" && x > 0.035 && x < 0.052 && y > 0.04 && y < 0.11) return "lip";
+  voxels(
+    m,
+    s,
+    -9 * s,
+    -2 * s,
+    -9 * s,
+    9 * s,
+    19 * s,
+    9 * s,
+    (X, Y, Z) => {
+      const x = X / k,
+        y = Y / k,
+        z = Z / k,
+        ax = Math.abs(x);
+      if (o.hood !== undefined && skull(x, y, z, 0.03) && !(z > 0.045 && ax < 0.084 && y < 0.2) && y > 0.01) {
+        if (!skull(x, y, z, 0)) return "hood";
       }
-      if (o.beard !== undefined && o.beard !== null && y < 0.083 && z > 0.01) return o.bst === "stubble" ? "dim" : "hair";
-      // the hairline: high on the brow, down over the sides and the back
-      const line = z > 0.05 ? 0.19 : z > 0.0 ? 0.16 : z > -0.05 ? 0.12 : 0.07;
-      if (st !== "bald" && y > line && st !== "monk" && st !== "mohawk" && st !== "crest") return ((x * 71 + z * 53) | 0) % 3 ? "hair" : "hairD";
-      if (st === "monk" && y > line && y < 0.2 && z < 0.03) return "hair";
-      return y < 0.02 ? "dim" : "skin";
-    }
-    // what stands out from the skull
-    if (ax > 0.09 && ax < 0.118 && y > 0.085 && y < 0.148 && z > -0.03 && z < 0.012) return ax > 0.103 && y > 0.1 && y < 0.132 ? "dim" : "skin"; // ears
-    if (ax < 0.017 && z > 0.09 && z < ((o.nose ?? 1) > 1 ? 0.13 : 0.118) && y > 0.073 && y < 0.128) return y < 0.09 || z < 0.11 ? "skin" : null; // the nose
-    if (o.brow !== "none" && y > 0.142 && y < (o.brow === "thin" ? 0.158 : 0.172) && ax > 0.012 && ax < 0.082 && z > 0.07 && z < 0.112) return "hairD"; // the brow
-    if (o.beard !== undefined && o.beard !== null && o.bst === "full" && y < 0.06 && skull(x, y, z, 0.016) && z > 0.02) return "hair";
-    if (o.hood !== undefined || st === "bald") return null;
-    const grown = skull(x, y, z, st === "buzz" ? 0.007 : 0.017),
-      cover = z > 0.05 ? 0.185 : z > 0 ? 0.152 : z > -0.05 ? 0.11 : 0.055;
-    if (st === "mohawk") return ax < 0.025 && skull(x, y, z, 0.05) && y > (z < -0.05 ? 0.14 : 0.19) ? "hair" : null;
-    if (st === "crest") return ax < 0.045 && skull(x, y, z, 0.028) && y > (z < -0.05 ? 0.13 : 0.19) ? "hair" : null;
-    if (st === "monk") return y > 0.07 && y < 0.19 && z < 0.01 && skull(x, y, z, 0.016) && y > cover ? "hair" : null;
-    if (st === "afro") return y > 0.12 && (z < 0.06 || y > 0.2) && oval(Math.hypot(x, (y - 0.17) * 1.1), z + 0.02, 0.145, 0.14, 2.2) && y < 0.31 ? (((x * 90 + y * 60 + z * 70) | 0) % 2 ? "hair" : "hairD") : null; // prettier-ignore
-    if (st === "bun" && Math.hypot(x, y - 0.185, z + 0.135) < 0.052) return "hairD";
-    if (st === "ponytail") {
-      if (Math.hypot(x, y - 0.17, z + 0.12) < 0.036) return "hair";
-      if (ax < 0.032 && y > -0.02 && y < 0.17 && z < -0.105 && z > -0.15) return "hairD";
-    }
-    if (st === "long" && y < 0.17 && y > -0.03 && z < 0.02 && skull(x, Math.max(y, 0.12), z, 0.024) && (ax > 0.085 || z < -0.085)) return "hair";
-    if (st === "fringe" && z > 0.07 && y > 0.17 + x * 0.2 && y < 0.22 && skull(x, y, z, 0.022)) return "hair";
-    return grown && y > cover ? (((x * 71 + z * 53 + y * 31) | 0) % 4 ? "hair" : "hairD") : null;
-  }, C);
+      if (skull(x, y, z, 0)) {
+        const face = z > 0.078;
+        if (face) {
+          if (y > 0.102 && y < 0.142 && ax > 0.014 && ax < 0.072 && z > 0.084) return null; // the eyes' hollows
+          if (y > 0.05 && y < 0.067 && ax < (o.mw ? 0.042 : 0.033)) return "line";
+          if (y > 0.034 && y <= 0.05 && ax < 0.028) return "lip";
+          if (o.mark === "scar" && x > 0.035 && x < 0.052 && y > 0.04 && y < 0.11) return "lip";
+        }
+        if (o.bst === "stubble" && y < 0.082 && z > 0.01) return blotch(x * 3, y * 3, z * 3) < 0.7 ? "stub" : "skin";
+        if (o.beard !== undefined && o.beard !== null && y < 0.083 && z > 0.01) return "hair";
+        // the years: a crease across the forehead and one from the nose down past the mouth
+        if (o.old && face && ((y > 0.183 && y < 0.196 && ax < 0.06) || (ax > 0.042 && ax < 0.056 && y > 0.03 && y < 0.082)))
+          return "dim";
+        // the hairline: high on the brow, down over the sides and the back
+        const line = z > 0.05 ? 0.19 : z > 0.0 ? 0.16 : z > -0.05 ? 0.12 : 0.07;
+        if (st !== "bald" && y > line && st !== "monk" && st !== "mohawk" && st !== "crest")
+          return ((x * 71 + z * 53) | 0) % 3 ? "hair" : "hairD";
+        if (st === "monk" && y > line && y < 0.2 && z < 0.03) return "hair";
+        return y < 0.02 ? "dim" : blotch(x, y, z) < 0.22 ? "skin2" : "skin";
+      }
+      // what stands out from the skull
+      if (ax > 0.09 && ax < 0.118 && y > 0.085 && y < 0.148 && z > -0.03 && z < 0.012)
+        return ax > 0.103 && y > 0.1 && y < 0.132 ? "dim" : "skin"; // ears
+      if (ax < 0.017 && z > 0.09 && z < ((o.nose ?? 1) > 1 ? 0.13 : 0.118) && y > 0.073 && y < 0.128)
+        return y < 0.09 || z < 0.11 ? "skin" : null; // the nose
+      if (o.brow === "line" && y > 0.142 && y < 0.158 && ax > 0.006 && ax < 0.086 && z > 0.07 && z < 0.114) return "browC"; // one grey line, right across
+      if (
+        o.brow !== "none" &&
+        o.brow !== "line" &&
+        y > 0.142 &&
+        y < (o.brow === "thin" ? 0.158 : 0.172) &&
+        ax > 0.012 &&
+        ax < 0.082 &&
+        z > 0.07 &&
+        z < 0.112
+      )
+        return "hairD"; // the brow
+      if (o.beard !== undefined && o.beard !== null && o.bst === "full" && y < 0.06 && skull(x, y, z, 0.016) && z > 0.02)
+        return "hair";
+      if (o.hood !== undefined || st === "bald") return null;
+      const grown = skull(x, y, z, st === "buzz" ? 0.007 : 0.017),
+        cover = z > 0.05 ? 0.185 : z > 0 ? 0.152 : z > -0.05 ? 0.11 : 0.055;
+      if (st === "mohawk") return ax < 0.025 && skull(x, y, z, 0.05) && y > (z < -0.05 ? 0.14 : 0.19) ? "hair" : null;
+      if (st === "crest") return ax < 0.045 && skull(x, y, z, 0.028) && y > (z < -0.05 ? 0.13 : 0.19) ? "hair" : null;
+      if (st === "monk") return y > 0.07 && y < 0.19 && z < 0.01 && skull(x, y, z, 0.016) && y > cover ? "hair" : null;
+      if (st === "afro") return y > 0.12 && (z < 0.06 || y > 0.2) && oval(Math.hypot(x, (y - 0.17) * 1.1), z + 0.02, 0.145, 0.14, 2.2) && y < 0.31 ? (((x * 90 + y * 60 + z * 70) | 0) % 2 ? "hair" : "hairD") : null; // prettier-ignore
+      if (st === "bun" && Math.hypot(x, y - 0.185, z + 0.135) < 0.052) return "hairD";
+      if (st === "ponytail") {
+        if (Math.hypot(x, y - 0.17, z + 0.12) < 0.036) return "hair";
+        if (ax < 0.032 && y > -0.02 && y < 0.17 && z < -0.105 && z > -0.15) return "hairD";
+      }
+      if (
+        st === "long" &&
+        y < 0.17 &&
+        y > -0.03 &&
+        z < 0.02 &&
+        skull(x, Math.max(y, 0.12), z, 0.024) &&
+        (ax > 0.085 || z < -0.085)
+      )
+        return "hair";
+      if (st === "fringe" && z > 0.07 && y > 0.17 + x * 0.2 && y < 0.22 && skull(x, y, z, 0.022)) return "hair";
+      return grown && y > cover ? (((x * 71 + z * 53 + y * 31) | 0) % 4 ? "hair" : "hairD") : null;
+    },
+    C,
+  );
 }
 // the eyes: two flat black blocks of their own, so they can glance and shut
 function buildEyes(m, C, k) {
-  for (const s of [-1, 1]) m.box((s * 0.05 - 0.019) * k, -0.014 * k, -0.012 * k, (s * 0.05 + 0.019) * k, 0.014 * k, 0.006 * k, C.eye[0], { kind: "rubber", solid: false });
+  for (const s of [-1, 1])
+    m.box((s * 0.05 - 0.019) * k, -0.014 * k, -0.012 * k, (s * 0.05 + 0.019) * k, 0.014 * k, 0.006 * k, C.eye[0], {
+      kind: "rubber",
+      solid: false,
+    });
 }
 // ---- arms ----
-function buildUpper(m, o, C, k, w) {
+function buildUpper(m, o, C, k, w, side) {
   const L = BONE.upper;
-  voxels(m, 0.022 * k, -0.077 * k, -(L + 0.044) * k, -0.077 * k, 0.077 * k, 0.066 * k, 0.077 * k, (X, Y, Z) => {
-    const x = X / k,
-      y = Y / k,
-      z = Z / k,
-      t = clamp(-y / L, 0, 1),
-      r = lerp(0.059, 0.046, t) * (0.6 + w * 0.4);
-    if (y > 0) return Math.hypot(x, y * 1.15, z) < r ? "suit" : null;
-    if (y < -L) return Math.hypot(x, y + L, z) < 0.044 ? "suit" : null;
-    if (!oval(x, z, r, r, 2.6)) return null;
-    if (o.coat && y < -0.05 && y > -0.075) return "suitD";
-    if (y < -0.1 && y > -0.15 && x * x > 0.001 && o.band !== undefined) return "acc";
-    return "suit";
-  }, C);
+  voxels(
+    m,
+    0.019 * k,
+    -0.076 * k,
+    -(L + 0.048) * k,
+    -0.076 * k,
+    0.076 * k,
+    0.066 * k,
+    0.076 * k,
+    (X, Y, Z) => {
+      const x = X / k,
+        y = Y / k,
+        z = Z / k,
+        t = clamp(-y / L, 0, 1),
+        fold = t > 0.8 && t < 0.87,
+        // thick at the shoulder, lean above the joint, the elbow standing out again
+        r =
+          ((t < 0.74 ? lerp(0.056, 0.038, t / 0.74) : lerp(0.038, 0.045, (t - 0.74) / 0.26)) + (fold ? 0.006 : 0)) *
+          (0.6 + w * 0.4);
+      if (y > 0) return Math.hypot(x, y * 1.15, z) < r ? "suit" : null;
+      if (y < -L) return Math.hypot(x, y + L, z) < 0.045 ? "suit" : null;
+      if (!oval(x, z, r, r, 2.6)) return null;
+      if (fold) return "suitD";
+      if (o.coat && y < -0.05 && y > -0.075) return "suitD";
+      if (o.patch !== undefined && side === (o.side || 1) && t > 0.86) return t > 0.95 ? "patchD" : "patch"; // an elbow patch
+      return cloth(x, y, z);
+    },
+    C,
+  );
 }
 function buildFore(m, o, C, k, w) {
   const L = BONE.fore;
-  voxels(m, 0.022 * k, -0.066 * k, -L * k, -0.066 * k, 0.066 * k, 0.044 * k, 0.066 * k, (X, Y, Z) => {
-    const x = X / k,
-      y = Y / k,
-      z = Z / k,
-      t = clamp(-y / L, 0, 1);
-    if (y > 0) return Math.hypot(x, y, z) < 0.044 ? "suit" : null;
-    const cuff = t > 0.76 && t < 0.92,
-      r = (t > 0.92 ? 0.03 : lerp(0.05, 0.037, t) + (cuff ? 0.008 : 0)) * (0.6 + w * 0.4);
-    if (!oval(x, z, r, r, 2.6)) return null;
-    return t > 0.92 ? "skin" : cuff ? (o.coat ? "suitL" : "suitD") : "suit";
-  }, C);
+  voxels(
+    m,
+    0.018 * k,
+    -0.063 * k,
+    -L * k,
+    -0.063 * k,
+    0.063 * k,
+    0.045 * k,
+    0.063 * k,
+    (X, Y, Z) => {
+      const x = X / k,
+        y = Y / k,
+        z = Z / k,
+        t = clamp(-y / L, 0, 1);
+      if (y > 0) return Math.hypot(x, y, z) < 0.045 ? "suit" : null;
+      const skin = t > 0.9,
+      cuff = t > 0.77 && !skin,
+      fold = (t > 0.06 && t < 0.12) || (t > 0.19 && t < 0.24),
+      // a little muscle under the elbow, then down to a narrow wrist
+      r = skin ? 0.024 * (0.6 + w * 0.4) : ((t < 0.3 ? lerp(0.043, 0.045, t / 0.3) : lerp(0.045, 0.027, (t - 0.3) / 0.6)) + (cuff ? 0.007 : fold ? 0.006 : 0)) * (0.6 + w * 0.4); // prettier-ignore
+      if (!oval(x, z, r, r, 2.6)) return null;
+      return skin ? "skin" : cuff ? "suitH" : fold ? "suitD" : cloth(x, y, z);
+    },
+    C,
+  );
 }
 // a hand with its fingers curled by `c` (0 open, 1 a fist); `side` 1 left, -1 right; the palm faces +z, fingers run down -y
 function buildHand(m, o, C, k, c, side) {
@@ -319,60 +506,108 @@ function buildHand(m, o, C, k, c, side) {
     return Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t, p[2] - a[2] - d[2] * t) < s[2];
   };
   const P = [0, 0, 0];
-  voxels(m, 0.0115 * k, -0.092 * k, -0.184 * k, -0.023 * k, 0.092 * k, 0.012 * k, 0.092 * k, (X, Y, Z) => {
-    P[0] = X / k;
-    P[1] = Y / k;
-    P[2] = Z / k;
-    const [x, y, z] = P;
-    if (y > -0.09 && Math.abs(x) < 0.045 - Math.max(0, y + 0.025) * 0.5 && Math.abs(z) < 0.019) return skin;
-    for (const s of seg) if (near(P, s)) return s[3];
-    return null;
-  }, C);
+  voxels(
+    m,
+    0.0115 * k,
+    -0.092 * k,
+    -0.184 * k,
+    -0.023 * k,
+    0.092 * k,
+    0.012 * k,
+    0.092 * k,
+    (X, Y, Z) => {
+      P[0] = X / k;
+      P[1] = Y / k;
+      P[2] = Z / k;
+      const [x, y, z] = P;
+      if (y > -0.09 && Math.abs(x) < 0.045 - Math.max(0, y + 0.025) * 0.5 && Math.abs(z) < 0.019) return skin;
+      for (const s of seg) if (near(P, s)) return s[3];
+      return null;
+    },
+    C,
+  );
 }
 // ---- legs ----
 function buildThigh(m, o, C, k, w, side) {
   const L = BONE.thigh;
-  voxels(m, 0.024 * k, -0.108 * k, -(L + 0.048) * k, -0.108 * k, 0.108 * k, 0.048 * k, 0.108 * k, (X, Y, Z) => {
-    const x = X / k,
-      y = Y / k,
-      z = Z / k,
-      t = clamp(-y / L, 0, 1),
-      r = lerp(0.079, 0.056, t) * (0.55 + w * 0.45);
-    // the coat's tails hang down over the outside and back of each thigh, and move with it
-    if (o.coat && y < 0.03 && y > -0.24 && (x * side > -0.01 || z < -0.02) && oval(x, z, r + 0.022, r + 0.022, 3) && !oval(x, z, r - 0.004, r - 0.004)) return y < -0.215 ? "suitD" : "suit"; // prettier-ignore
-    if (y > 0) return Math.hypot(x, y * 1.6, z) < r ? "trou" : null;
-    if (y < -L) return Math.hypot(x, y + L, z) < 0.054 ? "trou" : null;
-    if (!oval(x, z, r, r, 2.8)) return null;
-    if (x * side > r - 0.026 && y < -0.16 && y > -0.29 && !o.coat) return y > -0.19 ? "trouD" : "trou"; // a side pocket
-    return "trou";
-  }, C);
+  voxels(
+    m,
+    0.024 * k,
+    -0.108 * k,
+    -(L + 0.048) * k,
+    -0.108 * k,
+    0.108 * k,
+    0.048 * k,
+    0.108 * k,
+    (X, Y, Z) => {
+      const x = X / k,
+        y = Y / k,
+        z = Z / k,
+        t = clamp(-y / L, 0, 1),
+        r = lerp(0.079, 0.056, t) * (0.55 + w * 0.45);
+      // the coat's tails hang down over the outside and back of each thigh, and move with it
+      if (o.coat && y < 0.03 && y > -0.24 && (x * side > -0.01 || z < -0.02) && oval(x, z, r + 0.022, r + 0.022, 3) && !oval(x, z, r - 0.004, r - 0.004)) return y < -0.205 ? "suitH" : cloth(x, y, z, 0.1); // prettier-ignore
+      if (y > 0) return Math.hypot(x, y * 1.6, z) < r ? "trou" : null;
+      if (y < -L) return Math.hypot(x, y + L, z) < 0.054 ? "trou" : null;
+      if (!oval(x, z, r, r, 2.8)) return null;
+      if (x * side > r - 0.026 && y < -0.16 && y > -0.29 && !o.coat) return y > -0.19 ? "trouD" : "trou"; // a side pocket
+      if (o.patch !== undefined && side === -(o.side || 1) && z > 0.02) {
+        const q = patchAt(x, y + 0.34, 0.036, 0.042); // over the knee
+        if (q) return q;
+      }
+      return blotch(x, y, z) < 0.12 ? "trouG" : "trou";
+    },
+    C,
+  );
 }
 function buildShin(m, o, C, k, w) {
   const L = BONE.shin;
-  voxels(m, 0.022 * k, -0.077 * k, -(L + 0.01) * k, -0.077 * k, 0.077 * k, 0.044 * k, 0.077 * k, (X, Y, Z) => {
-    const x = X / k,
-      y = Y / k,
-      z = Z / k,
-      t = clamp(-y / L, 0, 1),
-      boot = t > 0.5,
-      r = (boot ? (t < 0.56 ? 0.066 : lerp(0.06, 0.052, (t - 0.56) / 0.44)) : lerp(0.056, 0.05, t * 2)) * (0.65 + w * 0.35);
-    if (y > 0) return Math.hypot(x, y * 1.2, z) < 0.054 ? "trou" : null;
-    if (!oval(x, z, r, r, 2.8)) return null;
-    if (boot) return t < 0.56 ? "bootL" : (t > 0.7 && t < 0.74) || (t > 0.84 && t < 0.875) ? "belt" : "boot";
-    return t < 0.1 && z > 0.02 ? "trouD" : "trou";
-  }, C);
+  voxels(
+    m,
+    0.022 * k,
+    -0.077 * k,
+    -(L + 0.01) * k,
+    -0.077 * k,
+    0.077 * k,
+    0.044 * k,
+    0.077 * k,
+    (X, Y, Z) => {
+      const x = X / k,
+        y = Y / k,
+        z = Z / k,
+        t = clamp(-y / L, 0, 1),
+        boot = t > 0.5,
+        r = (boot ? (t < 0.56 ? 0.066 : lerp(0.06, 0.052, (t - 0.56) / 0.44)) : lerp(0.056, 0.05, t * 2)) * (0.65 + w * 0.35);
+      if (y > 0) return Math.hypot(x, y * 1.2, z) < 0.054 ? "trou" : null;
+      if (!oval(x, z, r, r, 2.8)) return null;
+      if (boot) return t < 0.56 ? "bootL" : (t > 0.7 && t < 0.74) || (t > 0.84 && t < 0.875) ? "belt" : "boot";
+      return (t < 0.1 && z > 0.02) || t > 0.43 ? "trouD" : blotch(x, y, z) < 0.12 + t * 0.4 ? "trouG" : "trou";
+    },
+    C,
+  );
 }
 function buildFoot(m, C, k) {
-  voxels(m, 0.0213 * k, -0.064 * k, -0.085 * k, -0.064 * k, 0.064 * k, 0.0214 * k, 0.192 * k, (X, Y, Z) => {
-    const x = X / k,
-      y = Y / k,
-      z = Z / k,
-      half = z > 0.13 ? 0.056 - (z - 0.13) * 0.3 : 0.056,
-      top = z < 0.04 ? 0.022 : z < 0.11 ? -0.004 : -0.02;
-    if (Math.abs(x) > half || y > top) return null;
-    if (y < -0.063) return "sole";
-    return z > 0.13 ? "bootL" : "boot";
-  }, C);
+  voxels(
+    m,
+    0.0213 * k,
+    -0.064 * k,
+    -0.085 * k,
+    -0.064 * k,
+    0.064 * k,
+    0.0214 * k,
+    0.192 * k,
+    (X, Y, Z) => {
+      const x = X / k,
+        y = Y / k,
+        z = Z / k,
+        half = z > 0.13 ? 0.056 - (z - 0.13) * 0.3 : 0.056,
+        top = z < 0.04 ? 0.022 : z < 0.11 ? -0.004 : -0.02;
+      if (Math.abs(x) > half || y > top) return null;
+      if (y < -0.063) return "sole";
+      return z > 0.13 ? "bootL" : "boot";
+    },
+    C,
+  );
 }
 
 // ---------- a person ----------
@@ -405,7 +640,7 @@ function personMake(d) {
     C = lookColours(o);
   const p = {
     id: d.id, name: d.name || d.id, look: o, k, w,
-    x: d.x, z: d.z, ox: 0, oz: 0, aside: null, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
+    x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
     at: [d.x, 0, d.z], spot: [d.x, 0, d.z], pos: v3(d.x, 0, d.z), r: 0.26, room: roomAt(d.x, 1, d.z) || PLACE.rooms[0], movers: [], hidden: false,
     seat: null, sit: 0, sitting: false, crouch: 0, crouchWant: 0, lean: 0, leanWant: 0, leanV: 0, tilt: 0, tiltWant: 0, twist: 0, twistWant: 0,
     look_: null, lookAt: v3(), headYaw: 0, headPitch: 0, headVY: 0, headVP: 0, drop: 0, dropWant: 0, shut: false, blink: 2 + Math.random() * 4, glance: 0, nod: 0,
@@ -419,7 +654,7 @@ function personMake(d) {
   P.chest = partMover(p, "chest", m => buildChest(m, o, C, k, w));
   P.head = partMover(p, "head", m => buildHead(m, o, C, k));
   P.eyes = partMover(p, "eyes", m => buildEyes(m, C, k));
-  P.upper = [1, -1].map(s => partMover(p, "upperarm" + s, m => buildUpper(m, o, C, k, w)));
+  P.upper = [1, -1].map(s => partMover(p, "upperarm" + s, m => buildUpper(m, o, C, k, w, s)));
   P.fore = [1, -1].map(s => partMover(p, "forearm" + s, m => buildFore(m, o, C, k, w)));
   P.hands = [1, -1].map(s => CURLS.map((c, i) => partMover(p, "hand" + s + "." + i, m => buildHand(m, o, C, k, c, s))));
   P.thigh = [1, -1].map(s => partMover(p, "thigh" + s, m => buildThigh(m, o, C, k, w, s)));
@@ -508,17 +743,20 @@ function personLook(p, at) {
 }
 
 // ---------- moving ----------
-const ROOM_BOXES = [];
+const ROOM_BOXES = []; // x0, z0, x1, z1 of each, as they are gathered
+let SOLIDS = new Float64Array(0); // the same, packed for asking every frame
 // every solid thing someone's legs and hips could meet, gathered once when the place opens
 function peopleObstacles() {
   ROOM_BOXES.length = 0;
-  for (const r of PLACE.rooms) for (const b of r.list) if (b.solid && b.b[1] > 0.2 && b.a[1] < 1.5) ROOM_BOXES.push(b.a[0], b.a[2], b.b[0], b.b[2]);
+  for (const r of PLACE.rooms)
+    for (const b of r.list) if (b.solid && b.b[1] > 0.2 && b.a[1] < 1.5) ROOM_BOXES.push(b.a[0], b.a[2], b.b[0], b.b[2]);
   for (const m of PLACE.movers)
     if (!m.person && m.name.startsWith("furn")) for (const b of m.list) if (b.solid) ROOM_BOXES.push(b.a[0] + m.at[0], b.a[2] + m.at[2], b.b[0] + m.at[0], b.b[2] + m.at[2]); // prettier-ignore
+  SOLIDS = Float64Array.from(ROOM_BOXES);
 }
 // is there room to stand at (x, z)
 function clearAt(x, z, r = 0.2) {
-  const B = ROOM_BOXES;
+  const B = SOLIDS;
   for (let i = 0; i < B.length; i += 4) {
     const dx = x - (x < B[i] ? B[i] : x > B[i + 2] ? B[i + 2] : x),
       dz = z - (z < B[i + 1] ? B[i + 1] : z > B[i + 3] ? B[i + 3] : z);
@@ -533,7 +771,7 @@ function avoid(p, qx, qz, gap, dx, dz, moving, yields) {
     pz = p.z + p.oz,
     rx = qx - px,
     rz = qz - pz,
-    d = Math.hypot(rx, rz);
+    d = len2(rx, rz);
   if (moving) {
     const ahead = rx * dx + rz * dz,
       side = rx * -dz + rz * dx; // how far to the right of the way ahead
@@ -561,7 +799,7 @@ function avoid(p, qx, qz, gap, dx, dz, moving, yields) {
         far = gap - d + 0.03,
         nx = p.ox + (ux * c - uz * s) * far,
         nz = p.oz + (ux * s + uz * c) * far;
-      if (Math.hypot(nx, nz) < 0.8 && clearAt(p.x + nx, p.z + nz)) {
+      if (len2(nx, nz) < 0.8 && clearAt(p.x + nx, p.z + nz)) {
         WANT.x = nx;
         WANT.z = nz;
         return;
@@ -572,11 +810,22 @@ function avoid(p, qx, qz, gap, dx, dz, moving, yields) {
 const SIDES_L = [-1, 1],
   SIDES_R = [1, -1],
   TURNS = [0, 0.8, -0.8, 1.6, -1.6];
+// where anyone on the people list stands (the list is shared: others may stand on it who only have `at` and `r`)
+const bodyX = q => (q.pos || q.at)[0],
+  bodyZ = q => (q.pos ? q.pos[2] : q.at[q.at.length - 1]);
+// is (x, z) at least `gap` from everybody but `p`
+function bodiesClear(p, x, z, gap) {
+  for (let i = 0; i < PEOPLE.length; i++) {
+    const q = PEOPLE[i];
+    if (q !== p && len2(bodyX(q) - x, bodyZ(q) - z) <= gap) return false;
+  }
+  return true;
+}
 // standing, and you come close: a step aside, to whichever side of your way there is room, and back when you have gone
 function giveWay(p) {
   const rx = p.x + p.ox - BODY.x,
     rz = p.z + p.oz - BODY.z,
-    d = Math.hypot(rx, rz) || 1e-3;
+    d = len2(rx, rz) || 1e-3;
   if (!p.aside && d < 0.68) {
     const ux = rx / d,
       uz = rz / d;
@@ -585,15 +834,17 @@ function giveWay(p) {
     for (const k of [first, -first, 0]) {
       const nx = k ? -uz * k * 0.58 + ux * 0.1 : ux * 0.45,
         nz = k ? ux * k * 0.58 + uz * 0.1 : uz * 0.45;
-      if (clearAt(p.x + nx, p.z + nz, 0.22) && PEOPLE.every(q => q === p || Math.hypot(q.pos[0] - p.x - nx, q.pos[2] - p.z - nz) > 0.52)) {
-        p.aside = [nx, nz];
+      if (clearAt(p.x + nx, p.z + nz, 0.22) && bodiesClear(p, p.x + nx, p.z + nz, 0.52)) {
+        p.aside = true;
+        p.asideX = nx;
+        p.asideZ = nz;
         break;
       }
     }
   }
   if (!p.aside) return;
-  if (Math.hypot(BODY.x - p.x, BODY.z - p.z) > 1.05 && d > 0.8) p.aside = null;
-  else ((WANT.x = p.aside[0]), (WANT.z = p.aside[1]));
+  if (len2(BODY.x - p.x, BODY.z - p.z) > 1.05 && d > 0.8) p.aside = false;
+  else ((WANT.x = p.asideX), (WANT.z = p.asideZ));
 }
 // one step of time for where someone is: path, turning, giving way, and their feet
 function personMove(p, dt) {
@@ -605,9 +856,10 @@ function personMove(p, dt) {
     const q = p.path[p.leg];
     dx = q[0] - p.x;
     dz = q[1] - p.z;
-    left = Math.hypot(dx, dz);
+    left = len2(dx, dz);
     let rest = left;
-    for (let i = p.leg + 1; i < p.path.length; i++) rest += Math.hypot(p.path[i][0] - p.path[i - 1][0], p.path[i][1] - p.path[i - 1][1]);
+    for (let i = p.leg + 1; i < p.path.length; i++)
+      rest += len2(p.path[i][0] - p.path[i - 1][0], p.path[i][1] - p.path[i - 1][1]);
     if (left > 1e-4) ((dx /= left), (dz /= left), (p.face = Math.atan2(dz, dx)));
     want = Math.min(p.pace, Math.sqrt(2 * 0.9 * rest) + 0.08);
     if (Math.abs(turnTo(p.yaw, p.face)) > 0.9) want = 0; // turn first
@@ -627,8 +879,8 @@ function personMove(p, dt) {
       if (q === p || q.hidden) continue;
       const theirs = !!q.path && q.v > 0.02;
       // of two who walk, the later one gives way; of two who stand, neither moves unless really close
-      if (walking) avoid(p, q.pos[0], q.pos[2], 0.55, dx, dz, true, !theirs || mine > i);
-      else if (!theirs && mine > i) avoid(p, q.pos[0], q.pos[2], 0.5, 0, 0, false, true);
+      if (walking) avoid(p, bodyX(q), bodyZ(q), 0.55, dx, dz, true, !theirs || mine > i);
+      else if (!theirs && mine > i) avoid(p, bodyX(q), bodyZ(q), 0.5, 0, 0, false, true);
     }
   }
   if (WANT.stop) ((want = 0), (p.waited += dt));
@@ -636,13 +888,13 @@ function personMove(p, dt) {
   p.v += clamp(want - p.v, -2.6 * dt, 1.5 * dt);
   const ex = WANT.x - p.ox,
     ez = WANT.z - p.oz,
-    e = Math.hypot(ex, ez);
+    e = len2(ex, ez);
   if (e > 1e-4) {
     const s = Math.min(1, (0.85 * dt) / e);
     p.ox += ex * s;
     p.oz += ez * s;
   }
-  if (p.path && !p.sitting) {
+  if (p.path && !p.sitting && p.sit < 0.02) {
     const step = Math.min(left, p.v * dt);
     p.x += dx * step;
     p.z += dz * step;
@@ -671,7 +923,7 @@ function stepFeet(p, dt, dx, dz) {
       worst = going ? 0.06 : 0.075;
     for (const f of p.feet) {
       restSpot(p, f, p.pos[0], p.pos[2], p.yaw);
-      let err = Math.hypot(f.tx - f.x, f.tz - f.z) + Math.abs(turnTo(f.yaw, f.tyaw)) * 0.16;
+      let err = len2(f.tx - f.x, f.tz - f.z) + Math.abs(turnTo(f.yaw, f.tyaw)) * 0.16;
       if (going && f.side === p.lastFoot) err -= 0.2; // walking: left, right, left
       if (err > worst) ((worst = err), (pick = f));
     }
@@ -696,8 +948,8 @@ function stepFeet(p, dt, dx, dz) {
       let ahead = going ? p.v * (rem + f.dur * 0.62) : 0;
       if (going) {
         const q = p.path[p.path.length - 1],
-          rest = Math.hypot(q[0] - p.x, q[1] - p.z);
-        ahead = Math.min(ahead, p.path.leg === p.path.length - 1 ? rest : rest + 0.1);
+          rest = len2(q[0] - p.x, q[1] - p.z);
+        ahead = Math.min(ahead, p.leg === p.path.length - 1 ? rest : rest + 0.1);
       }
       restSpot(p, f, p.pos[0] + dx * ahead, p.pos[2] + dz * ahead, going ? p.yaw + turnTo(p.yaw, p.face) * 0.6 : p.yaw);
     }
@@ -708,7 +960,7 @@ function stepFeet(p, dt, dx, dz) {
       f.swing = 0;
       f.heel = 0;
       p.gap = going ? 0.06 : 0.02;
-      if (going && typeof sfx === "function" && Math.hypot(p.x - BODY.x, p.z - BODY.z) < 7) sfx("stepSoft", p.pos, 0.35);
+      if (going && typeof sfx === "function" && len2(p.x - BODY.x, p.z - BODY.z) < 7) sfx("stepSoft", p.pos, 0.35);
     }
   }
 }
@@ -752,7 +1004,12 @@ function poseFeet(p, hipX, hipZ) {
       const u = f.swing,
         t = smooth(u);
       footAnkle(T1, p.k, f.tx, f.tz, f.tyaw, 0);
-      vset(f.ankle, lerp(f.fx, T1[0], t), lerp(f.fy, T1[1], t) + Math.sin(Math.PI * u) * (0.055 + 0.03 * p.moving), lerp(f.fz, T1[2], t));
+      vset(
+        f.ankle,
+        lerp(f.fx, T1[0], t),
+        lerp(f.fy, T1[1], t) + Math.sin(Math.PI * u) * (0.055 + 0.03 * p.moving),
+        lerp(f.fz, T1[2], t),
+      );
       f.heel = f.fheel * Math.max(0, 1 - u * 2.2) ** 2 - Math.sin(Math.PI * clamp((u - 0.45) / 0.55, 0, 1)) * 0.18;
     }
   }
@@ -796,7 +1053,7 @@ function personPose(p, dt) {
   if (S < 0.5)
     for (const f of p.feet) {
       const w = BONE.hipX * k * f.side,
-        far = Math.hypot(hx + s * w - f.ankle[0], hz - c * w - f.ankle[2]);
+        far = len2(hx + s * w - f.ankle[0], hz - c * w - f.ankle[2]);
       hy = Math.min(hy, f.ankle[1] + Math.sqrt(Math.max(0, L * L - far * far)));
     }
   hy = Math.min(hy, p.hipY + 0.9 * dt); // it rises softly and sinks at once
@@ -810,10 +1067,28 @@ function personPose(p, dt) {
   const step = (fr.swing > 0 ? Math.sin(Math.PI * fr.swing) : 0) - (fl.swing > 0 ? Math.sin(Math.PI * fl.swing) : 0);
   vset(P.p, 0, 0, 0);
   vset(T1, hx, hy, hz);
-  frameChild(P, R, 0, 0, 0, bend * 0.45 + p.lean * 0.3 - (p.seat && p.seat.h < 0.2 ? 0.2 * S : 0), step * 0.07 + p.twist * 0.3, -p.sway * 0.8);
+  frameChild(
+    P,
+    R,
+    0,
+    0,
+    0,
+    bend * 0.45 + p.lean * 0.3 - (p.seat && p.seat.h < 0.2 ? 0.2 * S : 0),
+    step * 0.07 + p.twist * 0.3,
+    -p.sway * 0.8,
+  );
   vcopy(P.p, T1);
   const br = Math.sin(p.breath);
-  frameChild(C, P, 0, BONE.waist * k + br * 0.004, 0, bend * 0.55 + p.lean * 0.7 - br * 0.012, -step * 0.14 + p.twist * 0.7, p.tilt + p.sway * 0.7);
+  frameChild(
+    C,
+    P,
+    0,
+    BONE.waist * k + br * 0.004,
+    0,
+    bend * 0.55 + p.lean * 0.7 - br * 0.012,
+    -step * 0.14 + p.twist * 0.7,
+    p.tilt + p.sway * 0.7,
+  );
   poseHead(p, dt);
   // legs
   for (let i = 0; i < 2; i++) {
@@ -888,7 +1163,7 @@ function poseHead(p, dt) {
     toWorld(T2, C, 0, (BONE.neck + 0.12) * k - BONE.waist * k, 0);
     dirLocal(T3, C, at[0] - T2[0], at[1] - T2[1], at[2] - T2[2]);
     yaw = Math.atan2(T3[0], T3[2]);
-    pitch = Math.atan2(-T3[1], Math.hypot(T3[0], T3[2]));
+    pitch = Math.atan2(-T3[1], len2(T3[0], T3[2]));
     if (Math.abs(yaw) > 2.2) ((yaw = 0), (pitch = 0));
   }
   yaw = clamp(yaw, -1.2, 1.2);
@@ -900,7 +1175,16 @@ function poseHead(p, dt) {
   p.glance = (yaw - p.headYaw) * -2.5;
   p.blink -= dt;
   if (p.blink < 0) p.blink = 2.5 + hash(p.t) * 4;
-  frameChild(p.neck, C, 0, (BONE.neck - BONE.waist) * k, p.drop * 0.02, p.headPitch * 0.9 + p.drop + Math.sin(p.nod * 14) * p.nod * 0.16, p.headYaw, p.drop * 0.25);
+  frameChild(
+    p.neck,
+    C,
+    0,
+    (BONE.neck - BONE.waist) * k,
+    p.drop * 0.02,
+    p.headPitch * 0.9 + p.drop + Math.sin(p.nod * 14) * p.nod * 0.16,
+    p.headYaw,
+    p.drop * 0.25,
+  );
 }
 // where one arm should be this moment, blended from where it was, then bent to get there
 function poseArm(p, i, dt) {
@@ -921,7 +1205,13 @@ function poseArm(p, i, dt) {
       fwd = (other.ankle[0] - same.ankle[0]) * p.root.z[0] + (other.ankle[2] - same.ankle[2]) * p.root.z[2],
       sw = clamp(fwd * 0.85, -0.42, 0.42) * p.moving + Math.sin(p.breath * 0.5 + i) * 0.015,
       len = (BONE.upper + BONE.fore - 0.012) * k;
-    toWorld(SW, C, side * (BONE.shoulderX * p.w + 0.038) * k, (BONE.chest - BONE.waist + 0.085) * k - Math.cos(sw) * len, Math.sin(sw) * len + 0.02);
+    toWorld(
+      SW,
+      C,
+      side * (BONE.shoulderX * p.w + 0.038) * k,
+      (BONE.chest - BONE.waist + 0.085) * k - Math.cos(sw) * len,
+      Math.sin(sw) * len + 0.02,
+    );
     dirWorld(SF, C, 0, -Math.cos(sw + 0.12), Math.sin(sw + 0.12));
     dirWorld(SN, C, -side, 0, 0);
   } else if (a.kind === "local") {

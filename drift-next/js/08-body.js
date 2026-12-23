@@ -16,7 +16,8 @@ const BODY = {
   lift: 0, // how far your eyes still trail behind a step up or down
   ground: true,
   old: [0, 0, 0],
-  was: null, // the numbers of the step before, to draw in between
+  was: { low: 0, step: 0, pace: 0, lift: 0, poseT: 0 }, // the numbers of the step before, to draw in between
+  fresh: true, // no step taken yet since you were put here
   stuck: 0, // how long you have pushed against something
   gaze: null, // what your eyes go to by themselves, see bodyGaze
   pose: null, // a set movement of your eyes (getting out of bed), see bodyPose
@@ -27,8 +28,7 @@ const KEYS = {},
   INPUT = { f: 0, s: 0, run: false, low: false, to: null }; // to: [vx, vz], a step your body takes itself to reach a thing
 // stand at x, z looking along yaw
 function bodyPlace(x, z, yaw) {
-  Object.assign(BODY, { x, y: 0, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, pace: 0, lift: 0, pose: null, old: [x, 0, z] });
-  BODY.was = null;
+  Object.assign(BODY, { x, y: 0, z, yaw, hip: yaw, pitch: 0, vx: 0, vy: 0, vz: 0, pace: 0, lift: 0, pose: null, old: [x, 0, z], fresh: true });
 }
 const bodyTop = () => BODY.y + lerp(BODY.tall, 1.15, BODY.low);
 const NOBODY = [];
@@ -69,6 +69,8 @@ function bodyClear(solids) {
       if (r - d > deep) ((deep = r - d), (ox = dx / d), (oz = dz / d));
     }
     if (!ox && !oz) return;
+    b.pushX = ox;
+    b.pushZ = oz;
     b.x += ox * deep;
     b.z += oz * deep;
     const into = b.vx * ox + b.vz * oz;
@@ -84,8 +86,10 @@ function bodyHits(solids, x, z) {
 }
 // walking against the edge of something (a rib, a door jamb) that you could pass with a small step aside: which way, or 0
 function bodyAside(solids, dx, dz) {
-  for (const off of [0.1, 0.2, 0.3, 0.4])
-    for (const s of [1, -1]) {
+  // (straight against its face a small step only; at a slant, as in a door's recess, all the way out past the jamb)
+  const most = BODY.pushX * dx + BODY.pushZ * dz < -0.96 ? 0.4 : 0.75;
+  for (let off = 0.1; off <= most; off += 0.1)
+    for (let s = 1; s > -2; s -= 2) {
       const x = BODY.x - dz * off * s,
         z = BODY.z + dx * off * s;
       if (!bodyHits(solids, x, z) && !bodyHits(solids, x + dx * 0.22, z + dz * 0.22)) return s;
@@ -112,8 +116,15 @@ function bodyHeadroom(solids) {
 // one step of 1/120 s
 function bodyStep(dt) {
   const b = BODY;
-  b.old = [b.x, b.y, b.z];
-  b.was = { low: b.low, step: b.step, pace: b.pace, lift: b.lift, poseT: b.pose ? b.pose.t : 0 };
+  b.old[0] = b.x;
+  b.old[1] = b.y;
+  b.old[2] = b.z;
+  b.was.low = b.low;
+  b.was.step = b.step;
+  b.was.pace = b.pace;
+  b.was.lift = b.lift;
+  b.was.poseT = b.pose ? b.pose.t : 0;
+  b.fresh = false;
   if (b.pose) return bodyPoseStep(dt);
   const solids = solidNear(b.x, b.z, 0.8),
     n = Math.max(1, Math.hypot(INPUT.f, INPUT.s)),
@@ -170,7 +181,7 @@ function bodyStep(dt) {
 // while they run: what your hand adds stays added. `then` is called at the end; hold: true stays at the first key until bodyPoseGo
 function bodyPose(keys, then, hold) {
   BODY.pose = { keys, then, hold, t: 0 };
-  BODY.was = null;
+  BODY.fresh = true;
   BODY.vx = BODY.vz = BODY.pace = 0;
   BODY.yaw = keys[0][4];
   BODY.pitch = keys[0][5];
@@ -181,12 +192,15 @@ function bodyPoseAt(keys, t, i) {
   while (k < keys.length - 2 && t > keys[k + 1][0]) k++;
   const a = keys[k],
     b = keys[k + 1] || a,
+    p = keys[k - 1],
+    n = keys[k + 2],
     len = b[0] - a[0] || 1,
     u = clamp((t - a[0]) / len, 0, 1),
-    slope = j => (j <= 0 || j >= keys.length - 1 ? 0 : (keys[j + 1][i] - keys[j - 1][i]) / (keys[j + 1][0] - keys[j - 1][0])),
+    from = p ? (b[i] - p[i]) / (b[0] - p[0]) : 0, // how it leaves the one key and comes to the next
+    into = n ? (n[i] - a[i]) / (n[0] - a[0]) : 0,
     u2 = u * u,
     u3 = u2 * u;
-  return (2 * u3 - 3 * u2 + 1) * a[i] + (u3 - 2 * u2 + u) * len * slope(k) + (3 * u2 - 2 * u3) * b[i] + (u3 - u2) * len * slope(k + 1); // prettier-ignore
+  return (2 * u3 - 3 * u2 + 1) * a[i] + (u3 - 2 * u2 + u) * len * from + (3 * u2 - 2 * u3) * b[i] + (u3 - u2) * len * into;
 }
 function bodyPoseStep(dt) {
   const p = BODY.pose,
@@ -204,42 +218,48 @@ function bodyPoseStep(dt) {
 }
 // your eyes go to something by themselves (somebody starts to talk to you), softly, until you look elsewhere
 // `within` (radians): near enough, no need to look right at it
-const bodyGaze = (at, secs = 1.1, within = 0) => (BODY.gaze = { at, t: secs, within });
+// up: so much above (or under) the point, pull: how quickly
+const bodyGaze = (at, secs = 1.1, within = 0, up = 0, pull = 7) => (BODY.gaze = { at, t: secs, within, up, pull, age: 0 });
 function bodyGazeTick(dt) {
   const g = BODY.gaze;
   if (!g) return;
   if ((g.t -= dt) <= 0 || BODY.pose) return void (BODY.gaze = null);
-  const v = vec.sub(val(g.at), USE_CAM.eye),
-    y = Math.atan2(v[2], v[0]) - BODY.yaw,
+  const p = val(g.at),
+    e = USE_CAM.eye,
+    x = p[0] - e[0],
+    z = p[2] - e[2],
+    y = Math.atan2(z, x) - BODY.yaw,
     dy = Math.atan2(Math.sin(y), Math.cos(y)),
-    dp = Math.atan2(v[1], Math.hypot(v[0], v[2])) - BODY.pitch,
+    dp = Math.atan2(p[1] + (g.up || 0) - e[1], Math.hypot(x, z)) - BODY.pitch,
     off = Math.hypot(dy, dp),
-    k = off > g.within ? (1 - Math.exp(-7 * dt)) * (1 - g.within / off) : 0;
+    soft = Math.min(1, (g.age += dt) * 3), // the head gets going softly
+    k = off > g.within ? (1 - Math.exp(-(g.pull || 7) * soft * dt)) * (1 - g.within / off) : 0;
   BODY.yaw += dy * k;
   BODY.pitch += dp * k;
 }
-// where your eyes are, `t` of the way from the last step to this one
+const CAMERA = { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 1.12, fade: 1 };
+// where your eyes are, `t` of the way from the last step to this one (always the same object, written again)
 function bodyCam(t) {
   const b = BODY,
-    w = b.was || b,
-    mix = k => lerp(w[k], b[k], t),
-    fov = innerWidth < innerHeight ? 1.35 : 1.12;
+    w = b.fresh ? b : b.was,
+    C = CAMERA,
+    e = C.eye;
+  C.fov = innerWidth < innerHeight ? 1.35 : 1.12;
+  C.yaw = b.yaw;
+  C.pitch = b.pitch;
+  C.fade = 1;
   if (b.pose) {
-    const T = lerp(w.poseT ?? b.pose.t, b.pose.t, t),
-      at = i => bodyPoseAt(b.pose.keys, T, i);
-    return { eye: [at(1), at(2), at(3)], yaw: b.yaw, pitch: b.pitch, roll: at(6), fov };
+    const T = b.fresh ? b.pose.t : lerp(w.poseT, b.pose.t, t);
+    for (let i = 0; i < 3; i++) e[i] = bodyPoseAt(b.pose.keys, T, i + 1);
+    C.roll = bodyPoseAt(b.pose.keys, T, 6);
+    return C;
   }
-  const pace = Math.min(1.5, mix("pace")),
-    s = mix("step") * Math.PI;
-  return {
-    eye: [
-      lerp(b.old[0], b.x, t),
-      lerp(b.old[1], b.y, t) + mix("lift") + lerp(WALK.eye, WALK.eyeLow, smooth(mix("low"))) - (0.5 + 0.5 * Math.cos(2 * s)) * WALK.bob * 2 * pace, // (lowest as the foot lands)
-      lerp(b.old[2], b.z, t),
-    ],
-    yaw: b.yaw,
-    pitch: b.pitch,
-    roll: Math.cos(s) * 0.002 * pace,
-    fov,
-  };
+  const pace = Math.min(1.5, lerp(w.pace, b.pace, t)),
+    s = lerp(w.step, b.step, t) * Math.PI;
+  e[0] = lerp(b.old[0], b.x, t);
+  e[2] = lerp(b.old[2], b.z, t);
+  // (lowest as the foot lands)
+  e[1] = lerp(b.old[1], b.y, t) + lerp(w.lift, b.lift, t) + lerp(WALK.eye, WALK.eyeLow, smooth(lerp(w.low, b.low, t))) - (0.5 + 0.5 * Math.cos(2 * s)) * WALK.bob * 2 * pace; // prettier-ignore
+  C.roll = Math.cos(s) * 0.002 * pace;
+  return C;
 }
