@@ -6480,7 +6480,7 @@ hide people
         was = [m.x, m.y];
       };
       const upd = on("tick", track);
-      r.down = go(72, 24.5, 120);
+      r.down = go(60, 24.5, 120) && go(72, 24.5); // (the bridge gives way once you are down)
       upd();
       step(120);
       r.follows = Math.hypot(ARK.mate.x - P.x, ARK.mate.y - P.y) < 3 && far < 12;
@@ -8573,7 +8573,7 @@ hide people
       for (const id of ["dry-cell", ...Object.keys(LEVELS).filter(i => i.startsWith("shop-"))])
         if (!(LEVELS[id].insides || []).length) r.blind.push(id);
       introGo("well");
-      const B = insideBake("bar-stair");
+      const B = insideBox("bar-stair");
       r.down = B.z0 < -1 && B.layers.length > 0;
       // a ray down the stair meets a tread lower than the lobby's floor
       insideStair(B, 0.77, -0.77, 1);
@@ -12189,6 +12189,59 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     sp.on("pageerror", e => serrs.push(e.message));
     await sp.goto(URL + "#intro");
     await sp.waitForTimeout(700);
+    // a room behind a door is made a piece at a time within a frame's budget (03-voxels FRAME_ROOM), and comes out whole
+    const budget = await sp.evaluate(() => {
+      const d = { shop: "shop-pawn" },
+        r = {};
+      INS_BOX.delete(d.shop);
+      INS_RUN.delete(d.shop);
+      FRAME_ROOM = 0;
+      r.waits = insideShown(d) === null && !INS_RUN.has(d.shop);
+      for (r.frames = 0; !d.box && r.frames < 2000; r.frames++) ((FRAME_ROOM = 0.01), insideShown(d));
+      r.whole = !!d.box && d.box.layers.length > 0 && !INS_RUN.has(d.shop);
+      FRAME_ROOM = Infinity;
+      return r;
+    });
+    check(
+      "a room behind a door is made over several frames when a frame has no time left",
+      budget.waits && budget.whole && budget.frames > 5,
+      budget,
+    );
+    // the Well's stair rails climb with the steps: at both ends of each length its foot is under the step beside it, the cap at a hand's height
+    const rails = await sp.evaluate(() => {
+      INTRO.lock = null;
+      introGo("well");
+      const r = { n: 0, gap: -9, cap: [9, 0], flat: 0, rail: !!ARM_POSES.leanRail };
+      for (const p of PROPS) {
+        if (!/^wellRail/.test(p.m)) continue;
+        const side = p.x % 1 > 0.5 ? -0.3 : 0.3; // (the walkable side: towards the cell's middle)
+        if (!/^wellRail(Up|Down)/.test(p.m)) {
+          if (Math.abs(Math.cos(p.fa)) > 0.5 && Math.abs(fhAt(p.x + side, p.y - 0.4) - fhAt(p.x + side, p.y + 0.4)) > 0.1)
+            r.flat++;
+          continue;
+        }
+        r.n++;
+        // its lowest and highest voxel near both ends, against the step beside it
+        const F = rigFrame({ m: p.mm, x: p.x, y: p.y, fa: p.fa, oz: p.z, lean: null }),
+          G = F.G;
+        for (const x of [5, 26]) {
+          const w = [];
+          for (let y = 0; y < G.Y; y++)
+            for (let z = 0; z < G.Z; z++)
+              if (G.g[(z * G.Y + y) * G.X + x] !== 255) w.push(frameWorld(F, [x - F.px + 0.5, y - F.py + 0.5, z + 0.5]));
+          const step = fhAt(p.x + side, w[0][1]) - fhAt(p.x, p.y), // (a prop's height is from the floor it stands on)
+            zs = w.map(q => q[2] - step);
+          r.gap = Math.max(r.gap, Math.min(...zs));
+          r.cap = [Math.min(r.cap[0], ...[Math.max(...zs)]), Math.max(r.cap[1], ...zs)];
+        }
+      }
+      return r;
+    });
+    check(
+      "stairs: the Well's rails climb with the steps, no air under them, no flat rail beside a flight",
+      rails.n >= 8 && rails.gap < 0.05 && rails.cap[0] > 0.3 && rails.cap[1] < 0.6 && rails.flat === 0 && rails.rail,
+      rails,
+    );
     const data = await sp.evaluate(() => {
       INTRO.on = true;
       introQuest(true);

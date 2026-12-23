@@ -45,7 +45,9 @@ const aheadReady = id => AHEAD.done.has(id) || !AHEAD.on;
 function aheadStep(id) {
   let J = AHEAD.jobs.get(id);
   if (!J) AHEAD.jobs.set(id, (J = { run: aheadMake(id), world: null }));
-  const mine = worldTake();
+  const mine = worldTake(),
+    room = FRAME_ROOM;
+  FRAME_ROOM = Infinity; // (a step is made whole, whatever the frame has left: 03-voxels)
   let over = true;
   if (J.world) worldPut(J.world);
   try {
@@ -55,6 +57,7 @@ function aheadStep(id) {
   }
   J.world = worldTake();
   worldPut(mine);
+  FRAME_ROOM = room;
   if (over) (AHEAD.jobs.delete(id), AHEAD.done.add(id), aheadKeep(id));
   return over;
 }
@@ -98,7 +101,7 @@ function* aheadMake(id) {
   transitUnwall();
   yield;
   yield* aheadWalls();
-  for (const d of L.insides || []) if (!INS_BOX.has(d.shop)) INS_BOX.set(d.shop, yield* insideBakeRun(d.shop));
+  for (const d of L.insides || []) while (!insideStep(d.shop)) yield;
   yield;
   if (L.view) yield* viewBuildRun(L.view);
   yield;

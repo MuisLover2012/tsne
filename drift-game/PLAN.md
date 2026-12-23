@@ -236,3 +236,6 @@ Each layer only uses the ones below it.
   and ceiling textures and a close view of each in every place. Shut doors, shop doors, the bar's door and the cell doors run down to
   the floor at a person's size (`shutDoor`, `portLeaf`); shop windows show what is behind them; nothing at hand height on the upper
   walls and no fitting cut by a low ceiling (`wallOver`); one teal line in the docks' hallway; brown soil and boards; calm bath tiles.
+- [x] **Solid (sem: "it all seems a bit airy").** Rails climb with the stairs, hanging and standing things touch what holds them, people at a
+  rail rest their hands on it; `tools/solid.js` measures it. Slow work is spread over frames (`FRAME_ROOM`). Left over: small talk where
+  the hands do nothing (the store's haggle, the hall's queue), see sem's rebuild list.

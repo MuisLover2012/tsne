@@ -708,6 +708,7 @@ function wornTex(t, wr, face, f) {
   const marks = wr.marks.filter(m => m.face === face && m.f === f),
     grime = (wr.grime || []).filter(m => m.face === face && m.f === f); // a level's painted wear (04g-grime), under the scars
   const tex = marks.length ? wearMarks(t, marks, wr.hot, grime) : grime.length ? grimeTex(t, grime) : t; // (grime alone: a shared copy)
+  if (!tex) return t; // (its grime comes a frame or two later)
   wr.cache[k] = { base: t, ver: wr.ver, tex };
   return tex;
 }
