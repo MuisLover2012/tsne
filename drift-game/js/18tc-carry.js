@@ -11,13 +11,13 @@ const CARRY2 = {
   lower: 1.6,
   resist: 0.5,
   // where things are along the line from the lead's feet toward the rear one (0: under the lead), and how high
-  knee: [5, 24.4], // the lead's hands hook under here
-  shoulder: [19.1, 34], // and his shoulders lie here, against the rear one
+  knee: [5, 25.93], // the lead's hands hook under here
+  shoulder: [20.06, 34.75], // and his shoulders lie here, against the rear one
   mate: 30, // where the rear one's feet are while they carry
   lie: { knee: -1.8, shoulder: 22.2, mate: 45, side: 19 }, // lying: his knees, his shoulders, where the rear one squats; side: the lead steps in from here
   // the two carriers' squat (hips down), stance (feet apart) and bow, and how high the lead's knees are lifted to be gripped
   lead: { squat: 10, wide: 12, bow: 0.55, carry: 0.1 },
-  rear: { squat: 8, wide: 8, bow: 0.43, carry: -0.12 },
+  rear: { squat: 8, wide: 8, bow: 0.43, carry: -0.09 },
   coat: { splay: 0, gap: 0.8 }, // and more room for a coat or cloak hanging from him
   grip: 9,
   hook: 0.72,
@@ -28,7 +28,7 @@ const CARRY2 = {
     [11, 2, 34],
     [12, 8, 29],
   ],
-  gap: 30, // lead to rear while carrying
+  gap: 30.96, // lead to rear while carrying
   heavy: { gap: 14.6, splay: 12 }, // how much more for each 1.0 the rear one (gap) or the front one (knees held out) is wider than a middle build
   every: [1.5, 1], // a struggle every 1.5 to 2.5 s
   fight: 0.8, // and how long each lasts
@@ -38,8 +38,8 @@ const CARRY2_U = PSY * VS, // a plan voxel along the ground, and up, in cells
 // the limp man while carried: his trunk curls, the head rolls onto the rear one's shoulder; legs: knee and ankle for his
 // right (-x) and left leg; arms: the near one pushed out and trailing, the other across the belly
 const LIMP = {
-  spine: [0.25, 0, 0],
-  head: [0.85, 0.1, -0.5],
+  spine: [0.19, 0, 0],
+  head: [0.9, 0.1, -1.04],
   arms: [
     [-12.5, -1, 34],
     [-13.5, -4, 26],
@@ -50,9 +50,9 @@ const LIMP = {
     [13, 6, 35],
     [8, 12, 35],
   ], // his right arm when he claws at the arm on his chest
-  thigh: -0.47, // his thighs and shins in his own frame (radians from straight ahead), as he is tipped back about 45 degrees
-  shin: -2.1,
-  splay: 6, // how far out his knees are held (the lead stands between them)
+  thigh: -0.62, // his thighs and shins in his own frame (radians from straight ahead), as he is tipped back about 45 degrees
+  shin: -2.79,
+  splay: 5.26, // how far out his knees are held (the lead stands between them)
   shrug: 0,
   swing: 0.22, // how far his legs swing behind their steps
   up: [0, 0.73, 0.68], // the direction of his own that looks at the ceiling
@@ -319,10 +319,11 @@ function limpPose(sc, a, s, t) {
         span = Math.sqrt(Math.max(1, LEG_LEN[0] ** 2 - (splay - 2.3) ** 2)),
         knee = [sd * splay, Math.cos(th) * span, hip[2] + Math.sin(th) * span],
         ank = [sd * (splay + 0.5), knee[1] + Math.cos(sh) * LEG_LEN[1], knee[2] + Math.sin(sh) * LEG_LEN[1]],
-        lie = (N && N.legs[i]) || [
+        flat = [
           [sd * 2.3, 0, 13],
           [sd * 2.3, 0, 2.6],
-        ];
+        ], // (a knee drawn up goes down as the lead steps over him)
+        lie = N ? flat.map((p, j) => mix3(N.legs[i][j], p, carry2E(u, 0.02, 0.26))) : flat;
       return [mix3(lie[0], knee, curl), mix3(lie[1], ank, curl)];
     }),
     q = v => v.map(x => Math.round(x * 2) / 2),

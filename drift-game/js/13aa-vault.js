@@ -4,7 +4,7 @@
 // speed you came with, and your eye takes the way a head takes: up as the hands plant, over the top, down with a drop. The higher and
 // deeper the cover, the longer it takes: a rail is a hop, a crate a climb. A rail on the edge of a higher floor drops you off it.
 const VAULT = {
-  reach: 0.2, // how far from the cover your body may still be (cells), standing
+  reach: 0.24, // how far from the cover your body may still be (cells), standing
   lead: 0.09, // and how much further for each cell a second you come at it with
   face: Math.cos(0.7), // how square to it you look (and push)
   deep: 0.95, // the most that is gone over in one go
@@ -41,7 +41,7 @@ function vaultSpot() {
     if (p.gone || p.hx < 0) continue;
     const dx = p.x - P.x,
       dy = p.y - P.y,
-      ax = Math.abs(dy) < p.hy ? 0 : Math.abs(dx) < p.hx ? 1 : -1; // across which face
+      ax = Math.abs(dy) < p.hy + 0.08 ? 0 : Math.abs(dx) < p.hx + 0.08 ? 1 : -1; // across which face
     if (ax < 0) continue;
     const u = ax ? [0, Math.sign(dy)] : [Math.sign(dx), 0],
       d = ax ? Math.abs(dy) - p.hy : Math.abs(dx) - p.hx;
@@ -167,6 +167,7 @@ function comeDownOn() {
         !p.gone &&
         p.hx > 0 &&
         P.jz <= p.h &&
+        P.jz > p.h - 0.15 && // (just now past its top, not falling along its side)
         cellRise(p.x, p.y) - own < 0.2 &&
         Math.abs(P.x - p.x) < p.hx + r &&
         Math.abs(P.y - p.y) < p.hy + r,

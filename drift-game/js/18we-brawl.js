@@ -304,12 +304,12 @@ function brawlStep(x, y, speed, dt) {
   const B = BRAWL,
     d = Math.hypot(x - B.x, y - B.y);
   if (d < 0.05) return;
-  const go = Math.min(d, speed * dt);
+  const go = Math.min(d, speed * dt),
+    [x0, y0] = [B.x, B.y];
   B.x += ((x - B.x) / d) * go;
   B.y += ((y - B.y) / d) * go;
-  B.ph += go * CUT_STEP;
-  B.mv = true;
   pushOut(B, 0.2);
+  B.ph += gaitAdvance(B, B.x - x0, B.y - y0, dt, B.ph, { fa: B.fa, r: 0.2 }); // the feet by the ground covered (03d)
 }
 // their swing lands, unless you are out of its reach or its arc, or dodging
 function brawlLand(d, to) {
@@ -421,7 +421,7 @@ function brawlDraw() {
     // the whole body winds back and follows through, so the swing reads
     twist = B.st === "wind" ? -0.5 * side : B.st === "swing" ? 0.18 * side : 0,
     tip = struck ? -0.22 : B.st === "wind" ? -0.1 : B.st === "swing" ? 0.17 : B.st === "open" ? 0.12 : 0.04,
-    [legs, oz] = poseName(B.ph, B.mv, false, 0);
+    [legs, oz] = poseName(B.ph, B.mv, false, 0, ["back", "brisk", "run"].includes(B.gait) ? B.gait : null);
   B.rect = drawVox(brawlModel(pose, legs, struck), B.x, B.y, B.fa + twist, false, oz, [
     Math.cos(B.fa) * tip,
     Math.sin(B.fa) * tip,

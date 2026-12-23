@@ -405,7 +405,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       const can = !!vaultSpot();
       startVault(vaultSpot());
       let inside = 0;
-      sim(0.7, () => {
+      sim(0.9, () => {
         if (!P.vault && propAt(P.x, P.y, 0.15)) inside++;
       });
       const over = P.y;
@@ -10384,7 +10384,7 @@ hide people
       introGo("dry-cell");
       INTRO.lock = null;
       const bar = PROPS.find(p => p.m === "barRound");
-      r.noVault = PROP_M.barRound.noVault && PROP_M.bed.noVault && PROPS.filter(p => p.m === "chairB").every(p => p.hx < 0);
+      r.noVault = !PROP_M.barRound.vault && !PROP_M.bed.vault && PROPS.filter(p => p.m === "chairB").every(p => p.hx < 0);
       Object.assign(P, { x: bar.x - bar.hx - 0.3, y: bar.y, a: 0, vx: 0, vy: 0 });
       r.noVaultHere = vaultSpot() === null;
       // someone standing in a doorway doesn't stop you; pressed against someone a second, you squeeze past
