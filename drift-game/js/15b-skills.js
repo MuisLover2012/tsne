@@ -242,8 +242,13 @@ function treeWorldHtml(T, pick) {
     st = treeStatName(T);
   let html = "";
   for (let y = 0; y < L.rows; y++) {
-    const need = TIER_NEED[Math.min(y, TIER_NEED.length - 1)];
-    html += `<span class="tNeed${lvl >= need ? " ok" : ""}" data-at="${sel},${L.cols - 0.55},${y},0">${need ? st + " " + need : "start"}</span>`;
+    const need = TIER_NEED[Math.min(y, TIER_NEED.length - 1)],
+      right = Math.max(
+        ...Object.values(L.at)
+          .filter(p => p.y === y)
+          .map(p => p.x),
+      ); // just past the row's last perk
+    html += `<span class="tNeed${lvl >= need ? " ok" : ""}" data-at="${sel},${right + 0.62},${y},0">${need ? st + " " + need : "start"}</span>`;
   }
   for (const k of T.k) {
     const p = L.at[k.id],

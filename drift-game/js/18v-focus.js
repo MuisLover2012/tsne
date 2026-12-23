@@ -97,7 +97,7 @@ function focusTick() {
   ATTN.w += (hold - ATTN.w) * Math.min(1, dt * ATTN.ease[hold ? 0 : 1]);
   if (ATTN.w < 0.002) ATTN.w = 0;
   ATTN.on = want;
-  for (const L of LIFE.list) L.sc.vip = !!want && want.L === L && ATTN.w > 0.05; // its bodies are worked out as often as a cutscene's (18t actModel)
+  for (const L of LIFE.list) L.sc.vip = (!!want && want.L === L && ATTN.w > 0.05) || chatSeen(L); // its bodies (or those you talk to) are worked out as often as a cutscene's (18t actModel)
   if (want) ATTN.at = want.p;
   // the view: a share of the way round each frame (so a small move of yours is drawn back, softly), and level. Once you
   // broke free it stops pulling at once (the close-in, the hush and the slow-down still fade out)
@@ -123,7 +123,8 @@ function focusTick() {
 }
 on("tick", focusTick);
 // how loud a life scene is while a focus holds: the focused one as usual, every other one hushed (18v lifeLines, 18o lifeMusic)
-const lifeHush = L => (ATTN.on && ATTN.on.L === L ? 1 : ATTN.hush);
+// (LIFE.quiet, set by a scene that wants the room to itself: only story scenes are heard)
+const lifeHush = L => (LIFE.quiet && !L.story ? 0.3 : ATTN.on && ATTN.on.L === L ? 1 : ATTN.hush);
 // a room reset lets go at once
 on("reset", () => {
   focusUnslow();

@@ -17,7 +17,7 @@ on("shot", d => {
   peopleNearMiss(d.ax, d.ay, d.bx, d.by, d.who);
   peopleEvent("shot", d.x, d.y, null, d.quiet);
 });
-const PPL = { walk: 0.9, run: 2.5, see: 12, hearLoud: 14, hearQuiet: 3, cry: 8, help: 16, calmT: 20, warnT: 3, till: 60 };
+const PPL = { walk: 0.78, run: 2.5, see: 12, hearLoud: 14, hearQuiet: 3, cry: 8, help: 16, calmT: 20, warnT: 3, till: 60 };
 const SEV = { brawl: 1, shot: 1, aimed: 1.5, near: 2, scream: 2, body: 2.5, rob: 2.5, hurt: 3, kill: 4 };
 // what they say to each other on paired tasks, a pair at a time, by who does the task
 const PAIR_LINES = {
@@ -36,18 +36,17 @@ const CALLS = {
   guard: ["Keep it civil.", "Market's under watch.", "Move along, nothing to see."],
   citizen: ["...three more shifts.", "Ration bricks again.", "Wonder what the farm decks smell like."],
 };
-// their bodies: the guard set (walking, aiming, crouching) plus hands-up and working at a counter
+// their bodies: the guard set (walking, aiming, crouching) plus hands-up; what they do is acted (13t)
 function peopleSet(o) {
   const w = { ...LOOK, belt: 15, cy: {}, ...o };
-  return { ...personSet(w), hands: voxPerson(w, "hands"), work: voxPerson(w, "work") };
+  return { ...personSet(w), hands: voxPerson(w, "hands") };
 }
 const PEOPLE_VOX = {};
 // put everyone back at the start of their day
 function resetPeople() {
   PEOPLE.length = 0;
   if (TALK.p) endTalk();
-  TALK.k = 0;
-  TALK.last = null;
+  TALK.left = null;
   for (const d of LEVEL.people || []) addPerson(d, LEVEL.market[d.tasks[0].at]);
 }
 // put one person (a level's `people` entry) in the room at a spot { x, y, fa }; returns them (the intro's man, who walks
@@ -84,6 +83,8 @@ function addPerson(d, s0) {
   PEOPLE.push(p);
   return p;
 }
+// what someone says in trouble: their own words for it (`says` in the level's `people`), or the market's
+const lineOf = (p, key, line) => (p.says && p.says[key]) || line;
 const personById = id => PEOPLE.find(p => p.id === id);
 // every frame: what each person does, by state
 function peopleTick(dt) {
@@ -106,11 +107,11 @@ function peopleTick(dt) {
     }
     p.quiet += dt;
     p.flash -= dt;
-    p.fl = Math.max(0, (p.fl || 0) - dt);
     p.fear = Math.max(0, p.fear - dt * 0.01);
     watchAim(p, dt);
     if (p.state === "calm" || p.state === "alarmed") spotBodies(p);
-    if (p.state === "calm") calmPerson(p, dt);
+    if (TALK.p === p && p.state === "calm") listenTo(p, dt);
+    else if (p.state === "calm") calmPerson(p, dt);
     else if (p.state === "brawl")
       brawlTick(p, dt); // a hothead's fistfight (13o)
     else if (p.state === "flee") {
@@ -142,7 +143,7 @@ function peopleTick(dt) {
       // the warden checks out trouble, gun drawn
       p.act = "aim";
       if (steer(p, p.goTo[0], p.goTo[1], PPL.walk * 1.6, dt)) turnTo(p, p.fa + Math.sin(TIME * 1.5 + p.sd) * dt, 2, dt);
-      if (p.quiet > 12) settle(p, "All clear. Back to it.");
+      if (p.quiet > 12) settle(p, lineOf(p, "clear", "All clear. Back to it."));
     } else if (p.state === "confront") {
       // the warden walks up to you to settle the robbery; run off and she treats you as hostile
       p.act = "walk";
@@ -157,6 +158,11 @@ function peopleTick(dt) {
       if (p.runT > 6) turnHostile(p, "Running? Wrong choice.");
     }
   }
+}
+// whoever talks with you stands where they are (and turns to you: 13k talkStep)
+function listenTo(p, dt) {
+  p.act = "idle";
+  brake(p, dt);
 }
 // a calm person: keep away from you if scared, otherwise get on with the day
 function calmPerson(p, dt) {
@@ -206,10 +212,10 @@ function calmPerson(p, dt) {
     const sweep = k.act === "watch" ? 1 : k.act === "look" ? 0.4 : 0.15;
     turnTo(p, s.fa + Math.sin(TIME * 0.6 + p.sd) * sweep, 1.5, dt);
     // now and then a call out to the market (the vendor's wares, the warden's word, the citizen's mutter)
-    if ((p.callT -= dt) <= 0 && d < 8) {
+    if ((p.callT -= dt) <= 0 && d < 8 && !DEAL.id) {
       p.callT = 12 + Math.random() * 10;
       const c = p.calls || CALLS[p.role];
-      bark(p, c[(Math.random() * c.length) | 0]);
+      if (!p.hidden) bark(p, c[(Math.random() * c.length) | 0]); // (someone not there says nothing)
     }
   }
   if ((p.tT -= dt) <= 0) nextTask(p);
@@ -250,9 +256,9 @@ function watchAim(p, dt) {
   else if (p.role === "guard") {
     if (!p.warned) {
       p.warned = true;
-      bark(p, "Lower your weapon. Now.", 1);
+      bark(p, lineOf(p, "gun", "Lower your weapon. Now."), 1);
     }
-    if (p.aimedT > PPL.warnT) turnHostile(p, "You were warned.");
+    if (p.aimedT > PPL.warnT) turnHostile(p, lineOf(p, "warned", "You were warned."));
   }
 }
 // something happened at (x, y) (to victim, if anyone): tell everyone who saw or heard it, and let them react.
@@ -274,6 +280,7 @@ function witness(o, kind, x, y, victim) {
   o.disp = Math.max(0, o.disp - sev * 6 * (1 + bond * 2));
   o.fear = Math.min(1, o.fear + sev * 0.15 * (1 + bond));
   o.quiet = 0;
+  emit("witness", { who: o, kind, sev: sev * (1 + bond), x, y, victim }); // their mind takes it in too (18wd)
   react(o, kind, sev, x, y, victim, bond);
 }
 // a body in plain view (a guard's or one of their own) that this person hasn't seen yet
@@ -289,6 +296,7 @@ function spotBodies(p) {
 // how each kind of person reacts
 function react(o, kind, sev, x, y, victim, bond) {
   if (hotheadReact(o, kind, sev, victim, bond)) return; // a hothead comes at you instead (13o)
+  if (o.role !== "guard" && mindSnap(o)) return; // who they are decides first: some come at you, some run (18wd)
   const near = Math.hypot(P.x - o.x, P.y - o.y) < 7;
   if (o.role === "citizen") {
     if (o.state !== "flee" && o.state !== "cower")
@@ -313,12 +321,24 @@ function react(o, kind, sev, x, y, victim, bond) {
       bark(o, kind === "kill" ? "Oh, no. No no no." : "Get down!", 1);
     }
   } else if (o.role === "guard") {
-    if (sev >= 3) turnHostile(o, victim && bond > 0.5 ? "You'll pay for " + victim.name + "!" : "That's it. You're done!");
+    if (sev >= 3)
+      turnHostile(
+        o,
+        lineOf(o, "fight", victim && bond > 0.5 ? "You'll pay for " + victim.name + "!" : "That's it. You're done!"),
+      );
     else if (o.state === "calm" || o.state === "alarmed") {
       o.state = "alarmed";
       o.goTo = [x, y];
       o.path = null;
-      bark(o, kind === "shot" ? "Who's firing in my market?" : kind === "body" ? "A body. Who did this?" : "What's going on?", 1);
+      bark(
+        o,
+        lineOf(
+          o,
+          kind,
+          kind === "shot" ? "Who's firing in my market?" : kind === "body" ? "A body. Who did this?" : "What's going on?",
+        ),
+        1,
+      );
     }
   }
 }
@@ -352,9 +372,7 @@ function callHelp(p) {
 function hurtPerson(p, dmg, dx, dy) {
   p.hp -= dmg;
   p.flash = 0.1;
-  p.fl = 0.25; // flinch away from the hit
-  p.fdx = dx;
-  p.fdy = dy;
+  noteHit(p, p.x, p.y, 0.55, dx, dy, dmg); // a flinch where it was hit (13r)
   p.quiet = 0;
   p.disp = 0;
   bark(p, p.role === "citizen" ? "Aaah! Why?!" : "Agh!", 1);
@@ -371,7 +389,7 @@ function hurtPerson(p, dmg, dx, dy) {
   sfx("hitb");
   if (brawling(p)) return peopleEvent("brawl", p.x, p.y, p); // a fistfight it started: it fights on (13o)
   peopleEvent("hurt", p.x, p.y, p);
-  if (p.role === "guard") turnHostile(p, "Big mistake.");
+  if (p.role === "guard") turnHostile(p, lineOf(p, "hurt", "Big mistake."));
   else if (p.role === "vendor") surrender(p);
   else {
     flee(p, "Aaah! Help!");
@@ -435,6 +453,7 @@ function robTill(p) {
   toast("+" + PPL.till + " power cells, +12 charge packs", 1.6);
   bark(p, "Take it... take it and go.", 1);
   peopleEvent("rob", p.x, p.y, p);
+  emit("rob", { who: p, cr: PPL.till }); // a crime for the factions to hear of (18wf)
 }
 // the robbed vendor goes to tell the warden, if there is one to tell
 function reportRobbery(p) {
@@ -478,24 +497,35 @@ function turnHostile(p, line) {
   bark(e, line, 1);
   sfx("alert");
 }
-// how the person looks this frame (pose and lean), like drawEnemy for guards
+// draw one of the market's people
 function drawPerson(p) {
+  const b = personBody(p),
+    draw = () => drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean, personLight(p.x, p.y));
+  return p.dead ? draw() : talkFace(p, b.m, draw);
+}
+// how the person looks this frame (model, place, facing, lift and lean), like enemyBody for guards
+function personBody(p) {
   const v = p.vox;
-  if (p.dead) {
-    const t = topple(p, v.idle, p.fa); // falls like a guard (13-walk), resting on the deck
-    return drawVox(v.idle, p.x, p.y, p.fa, false, t.oz, t.lean);
+  if (p.dead) return Object.assign(fallBody(p, v), { flash: false }); // falls like a guard (13r), resting on the deck
+  // what they're doing (13t); the plain poses where no act fits, or until its bodies are made
+  const settle = gaitSettle(p),
+    a = actPerson(p),
+    [ox, oy] = gaitOffset(p, p.ph);
+  let m = settle && !p.react ? poseModel(v, settle) : a.m,
+    bp;
+  if (!m && p.act === "hands") m = v.hands;
+  else if (!m && p.act === "cower") m = v.crouch;
+  else if (!m) {
+    const mode = stairMode(p) || (p.gait === "run" || p.gait === "brisk" ? p.gait : null);
+    m = (bp = bodyPose(v, p.ph, p.mv, p.act === "aim", 0, mode)).m;
   }
-  let m;
-  if (p.act === "hands") m = v.hands;
-  else if (p.act === "cower" || p.act === "eat") m = v.crouch;
-  else if (!p.mv && (p.act === "mind" || p.act === "restock" || p.act === "sweep")) m = v.work;
-  else m = bodyPose(v, p.ph, p.mv, p.act === "aim", 0).m;
-  const fk = Math.max(0, (p.fl || 0) / 0.25);
-  return drawVox(m, p.x, p.y, p.fa, p.flash > 0, 0, [p.vx * 0.04 + p.fdx * 0.35 * fk, p.vy * 0.04 + p.fdy * 0.35 * fk]);
+  const b = { m, x: p.x + ox, y: p.y + oy, fa: a.fa, flash: p.flash > 0, oz: bp ? bp.oz : 0, lean: [p.vx * 0.04, p.vy * 0.04] };
+  if (p.react) reactBody(p, b, v, reactBase(p, v, m)); // the flinch where it was hit (13r)
+  return b;
 }
 // the person you could talk to: in front of you, close, and not running or hiding from you
 function talkTarget() {
   if (P.drag || P.down > 0) return null;
   const p = personInFront(1.6);
-  return p && (p.state === "calm" || p.state === "surrender" || p.state === "alarmed") ? p : null;
+  return p && ["calm", "surrender", "alarmed", "lead", "follow"].includes(p.state) ? p : null; // (lead: walking you somewhere, 18u)
 }

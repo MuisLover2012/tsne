@@ -142,12 +142,14 @@ function slipPast() {
 function pushOut(o, r) {
   const fh = CUR.fh,
     own = fh ? fh[clamp(o.y | 0, 0, MH - 1) * MW + clamp(o.x | 0, 0, MW - 1)] : 0;
+  if (CUR.leap) leapCarry(o, own);
   for (let cy = Math.floor(o.y - r); cy <= Math.floor(o.y + r); cy++)
     for (let cx = Math.floor(o.x - r); cx <= Math.floor(o.x + r); cx++) {
       const d = CUR.dframe && MAP[cy] && MAP[cy][cx] === "D" && DOORS[cy * MW + cx];
       if (d) pushDoor(o, r, d, cx, cy);
       else if (solid(cx + 0.5, cy + 0.5)) pushBox(o, r, cx, cy, cx + 1, cy + 1);
-      else if (fh && Math.abs(fh[cy * MW + cx] - own) > MOVE.stepH) pushBox(o, r, cx, cy, cx + 1, cy + 1); // a ledge up or down
+      else if (fh && (CUR.leap ? leapBlocks(o, fh[cy * MW + cx] - own) : Math.abs(fh[cy * MW + cx] - own) > MOVE.stepH))
+        pushBox(o, r, cx, cy, cx + 1, cy + 1); // a ledge up or down (or a thing you can leap onto, 13y)
     }
   if (o === P)
     for (const b of BLOCKERS) {
@@ -208,8 +210,9 @@ function lookTick(dt) {
     -120,
     95,
   ); // down to your feet, up to the ceiling (less than before: past this the view stretches badly)
-  // the gun lags a touch behind fast turns
-  P.sway += (((P.a - a0) / Math.max(dt, 0.001)) * -0.06 - P.sway) * Math.min(1, dt * 10);
+  // the gun lags a touch behind fast turns, a heavy one far more
+  const heft = stat("heft", 0);
+  P.sway += (((P.a - a0) / Math.max(dt, 0.001)) * -0.06 * (0.7 + 1.6 * heft) - P.sway) * Math.min(1, dt * (11 - 6 * heft));
   // recoil: each shot climbs the view, which mostly settles back
   const rr = P.rk * Math.min(1, dt * kick("recover"));
   P.rk -= rr;
@@ -279,7 +282,11 @@ function moveTick(dt) {
     }
   }
   // the speed you want, in your own frame: forward, back and sideways differ; diagonals are no faster
-  const base = run || crun ? stat("run", MOVE.run) : stat("walk", MOVE.walk);
+  const pace = stat("gunPace", 1),
+    out = clamp(P.gun, 0, 1), // a gun put away weighs nothing
+    base = (run || crun ? stat("run", MOVE.run) : stat("walk", MOVE.walk)) * (Math.max(1, pace) * (1 - out) + pace * out);
+  const near = P.nudge; // a system walks you a step (13x: up to what you hand over), while you don't walk yourself
+  P.nudge = null;
   let wf = f > 0 ? f * base : f * MOVE.back,
     ws = s * MOVE.strafe;
   const cap = f > 0.3 ? base : Math.max(MOVE.back, MOVE.strafe),
@@ -295,8 +302,7 @@ function moveTick(dt) {
     (P.drag ? stat(P.carry ? "carrySpeed" : "dragSpeed", P.carry ? 0.85 : 0.45) : 1); // hauling a body slows you (Pack mule less)
   const c = Math.cos(P.a),
     sn = Math.sin(P.a),
-    wx = (c * wf - sn * ws) * mul,
-    wy = (sn * wf + c * ws) * mul;
+    [wx, wy] = near && !f && !s ? near : [(c * wf - sn * ws) * mul, (sn * wf + c * ws) * mul];
   if (P.slide > 0) {
     // sliding: you keep your speed and bleed it off, and can steer only a little
     const k = Math.exp(-MOVE.slideDrag * dt);
@@ -318,9 +324,13 @@ function moveTick(dt) {
       turnBack = P.vx * wx + P.vy * wy < 0;
     const a =
       (!want ? MOVE.stop : (run || crun ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1)) *
+      (1 - 0.5 * stat("heft", 0) * out) * // a big gun is slow to get going and to stop (15a WHEFT)
       (air ? stat("airAccel", MOVE.airAccel) : 1);
     accelBody(P, wx, wy, a, dt);
   }
+  if (P.vault) return vaultTick(0); // (just came down on something)
+  const ox = P.x,
+    oy = P.y;
   bodyMove(P, P.vx * dt, P.vy * dt, MOVE.r);
   const spd = Math.hypot(P.vx, P.vy),
     ps = P.step;
@@ -328,6 +338,12 @@ function moveTick(dt) {
   P.run = run && spd > 1 && !air;
   P.crun = crun && spd > 1 && !air;
   staminaTick(dt);
+  // your body's legs (third person) go by the ground they cover, in the gait that suits the speed
+  if (P.slide <= 0 && P.dodgeT <= 0 && !air) {
+    const kind = P.run ? "run" : P.crun ? "crun" : null,
+      o = { fa: P.bodyA ?? P.a, aim: P.gun > 0.5 && !kind && P.rel <= 0, crouch: P.cr, kind, r: MOVE.r };
+    P.gph = (P.gph || 0) + gaitAdvance(P, P.x - ox, P.y - oy, dt, P.gph || 0, o);
+  }
   // steps: the head bobs once per step and each step makes a sound (soft when crouched); none in the air
   if (P.slide <= 0 && P.dodgeT <= 0 && !air) {
     P.step += spd * dt * 1.7;
@@ -338,13 +354,17 @@ function moveTick(dt) {
   }
   P.dip = Math.max(0, P.dip - dt * 3);
 }
-// doors slide open for you or a guard close by
+// doors slide open for you, a guard or someone who walks with you close by
 function doorTick(dt) {
   for (const k in DOORS) {
     const d = DOORS[k],
       cx = d.x + 0.5,
       cy = d.y + 0.5,
-      near = Math.hypot(P.x - cx, P.y - cy) < 1.9 || ENEMIES.some(e => !e.dead && Math.hypot(e.x - cx, e.y - cy) < 1.5);
+      by = e => Math.hypot(e.x - cx, e.y - cy) < 1.5,
+      near =
+        Math.hypot(P.x - cx, P.y - cy) < 1.9 ||
+        ENEMIES.some(e => !e.dead && by(e)) ||
+        PEOPLE.some(p => p.state === "lead" && !p.hidden && by(p));
     const was = d.open;
     d.open = d.hold !== undefined ? d.hold : clamp(d.open + (near ? 2.5 : -2.5) * dt, 0, 1); // hold: a door something keeps (18v-life, 18u-intro)
     if (was === 0 && d.open > 0) snd("door");
@@ -369,7 +389,7 @@ function updWalk(dt) {
   if (INTRO.lock) return introLock(dt); // the intro holds you for a moment (18u): waking, dressing
   if (P.stop > 0) return void (P.stop -= dt); // hit-stop: the world holds still for a moment
   if (P.down > 0) return downTick(dt);
-  if (TALK.p) return talkFace(dt); // talking: the world waits
+  if (TALK.p) talkStep(dt); // you talk to someone: everything else goes on (13k)
   if (GRAB.on) return struggleTick(dt); // locked in a struggle (13l): the room goes on, you don't
   P.melCd = Math.max(0, (P.melCd || 0) - dt);
   P.mel = Math.max(0, (P.mel || 0) - dt);
@@ -386,12 +406,13 @@ function updWalk(dt) {
   lootTick();
   peopleTick(dt);
   if (updEnemies(dt)) return;
-  if (TALK.p) return void setPrompt(null); // a talk begun this frame (someone spoke to you as you came near): no E prompt under it
+  if (TALK.p && talkFacing()) return void setPrompt(null); // E is for whoever you talk to (13k)
+  if (P.held) return askPrompt(); // a system holds you in place (18zd): E is for what it offers
   const tk = takedownTarget(),
     u = levelThing(),
     pp = !u && talkTarget(),
     dg = !tk && !u && !pp && (P.drag || dragTarget()),
-    vs = !tk && !u && !pp && !dg && !INTRO.ride && vaultSpot();
+    vs = !tk && !u && !pp && !dg && !INTRO.ride && !(typeof SEAT !== "undefined" && SEAT.on) && vaultSpot(); // (not from a seat)
   takedownHold(dt, tk);
   if (tk && P.tdHold > 0)
     setPrompt("Taking down… " + Math.round((P.tdHold / stat("takedownHold", TAKEDOWN_HOLD)) * 100) + "%", null, holdKey());
@@ -399,16 +420,18 @@ function updWalk(dt) {
   else if (u) setPrompt(u.n + " · " + u.a(), u.f);
   else if (dg)
     bodyPrompt(dg); // search it, drag it or hide it (13m)
-  else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));
+  else if (vs) setPrompt("Vault", null, padOn() ? "A" : "Space");
   else if (tk) setPrompt("Hold: silent takedown", null, holdKey());
-  else {
-    PROMPT_ASK.t = PROMPT_ASK.cb = null; // nothing here: a system may offer something ("prompt": 15g's human shield)
-    emit("prompt", PROMPT_ASK);
-    setPrompt(PROMPT_ASK.t, PROMPT_ASK.cb);
-  }
+  else askPrompt();
 }
 // what a system offers to do on E when nothing else is near ({ t: the words, cb: what E does }), filled by "prompt"
 const PROMPT_ASK = { t: null, cb: null };
+// nothing here: a system may offer something ("prompt": 15g's human shield)
+function askPrompt() {
+  PROMPT_ASK.t = PROMPT_ASK.cb = null;
+  emit("prompt", PROMPT_ASK);
+  setPrompt(PROMPT_ASK.t, PROMPT_ASK.cb);
+}
 // a wall or tall cover where your head would be at (x, y)
 const headBlocked = (x, y) =>
   solid(x, y) ||
@@ -461,63 +484,6 @@ function spotFree(x, y, r) {
   if (solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r) || propAt(x, y, r)) return false;
   return !ENEMIES.some(e => !e.dead && Math.hypot(e.x - x, e.y - y) < r + 0.2);
 }
-// the vault in front of you, if any: waist-high cover within reach, and open floor on its far side. Returns [x, y]
-function vaultSpot() {
-  if (P.slide > 0 || P.vault || P.dodgeT > 0) return null;
-  const c = Math.cos(P.a),
-    s = Math.sin(P.a),
-    r = MOVE.r,
-    over = (x, y, p, m) => Math.abs(x - p.x) < p.hx + m && Math.abs(y - p.y) < p.hy + m;
-  let t0 = -1;
-  for (let t = 0.05; t <= 0.7 && t0 < 0; t += 0.05) {
-    const x = P.x + c * t,
-      y = P.y + s * t;
-    if (solid(x, y)) return null;
-    for (const p of PROPS)
-      if (!p.gone && over(x, y, p, r)) {
-        if (p.h > MOVE.vaultH || p.mm.noVault) return null; // furniture (`noVault`, 04e-interior) is never vaulted
-        t0 = t;
-      }
-  }
-  if (t0 < 0) return null;
-  for (let t = t0; t <= t0 + 1.6; t += 0.05) {
-    const x = P.x + c * t,
-      y = P.y + s * t;
-    if (solid(x, y)) return null;
-    for (const p of PROPS) if (!p.gone && p.h > MOVE.vaultH && over(x, y, p, 0)) return null;
-    if (spotFree(x, y, r + 0.02)) return [x, y];
-  }
-  return null;
-}
-// start a vault to (x, y): hands on the cover, swing over, land; it makes a little noise
-function startVault(to) {
-  P.vault = { x0: P.x, y0: P.y, x1: to[0], y1: to[1], t: 0, T: stat("vaultT", MOVE.vaultT), sp: Math.max(MOVE.walk, P.spd) };
-  P.slide = 0;
-  P.trig = true;
-  sfx("vault");
-}
-// the vault in flight: you move along an eased path with your eye rising and dropping, then land moving on
-function vaultTick(dt) {
-  const v = P.vault;
-  v.t += dt;
-  const k = Math.min(1, v.t / v.T),
-    e = k * k * (3 - 2 * k);
-  P.x = v.x0 + (v.x1 - v.x0) * e;
-  P.y = v.y0 + (v.y1 - v.y0) * e;
-  P.vz = Math.sin(k * Math.PI) * 0.22;
-  P.cr += (0.45 - P.cr) * Math.min(1, dt * 12);
-  P.spd = v.sp;
-  if (k >= 1) {
-    const d = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) || 1;
-    P.vx = ((v.x1 - v.x0) / d) * v.sp;
-    P.vy = ((v.y1 - v.y0) / d) * v.sp;
-    P.vault = null;
-    P.vz = 0;
-    P.dip = 0.8;
-    if (takeBuffered("jump")) tryJump(); // a jump pressed during the vault: off the far side and up
-    sfx(footKey("L", P.x, P.y), 0.8);
-  }
-}
 // you went down: the view sinks to the deck and tips over, the room goes quiet, then it resets
 function downTick(dt) {
   P.down -= dt;
@@ -525,9 +491,12 @@ function downTick(dt) {
   fxTick(dt, true); // particles (05c-fx)
   if (P.down <= 0) resetRoom();
 }
-// Space (A on a pad) with no cover to vault: jump, if your feet are on the deck. A slide can be jumped out of
+// Space (A on a pad): over the cover in front of you (13aa), or else a jump, if your feet are on the deck. A slide can be jumped out of
 function tryJump() {
-  if (P.down > 0 || P.drag || (P.cr > 0.6 && P.slide <= 0)) return;
+  if (P.down > 0) return void (P.down < DOWN.time - DOWN.skip && (P.down = 0.01)); // down: try again now
+  const over = vaultSpot();
+  if (over) return startVault(over);
+  if (P.drag || (P.cr > 0.6 && P.slide <= 0)) return;
   if ((P.jz > 0 || P.jv > 0) && !P.vault && wallJump()) return;
   // too early (still in the air, vaulting or dodging): remember it, and jump the moment you can
   if (P.jz > 0 || P.jv > 0 || P.vault || P.dodgeT > 0) return bufferPress("jump");
@@ -578,8 +547,9 @@ function wallNormal() {
 // rise and fall; true while you're off the deck. Landing dips the view by how hard you came down, and thuds
 function jumpTick(dt) {
   if (P.jz <= 0 && P.jv <= 0) return false;
-  P.jv -= MOVE.grav * dt;
+  P.jv -= stat("grav", MOVE.grav) * dt; // grav: how hard the place pulls at you (17y: on a hull outside, weakly)
   P.jz += P.jv * dt;
+  if (comeDownOn()) return true; // onto something: on off it (13aa)
   // the ceiling: your head bumps it and you drop back (chained wall jumps would otherwise carry you through)
   const top = (CUR.ch ? ceilAt(P.x, P.y) : CUR.ceil || 9) - EYE - 0.18;
   if (P.jz > top) {

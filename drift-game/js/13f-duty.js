@@ -1,6 +1,6 @@
 // ===== duties: what guards do when nothing is wrong, and how they keep track of each other =====
 // A guard's duties are a loop of tasks (set per guard in the level file, content/levels/): walk to a point, work a console, stand watch,
-// rest by the barrels, check the crates, or meet another guard and talk. Busy guards notice less (FOCUS): head down at
+// rest by the barrels, check the crates (with a word on it as it gets there: `say`), or meet another guard and talk. Busy guards notice less (FOCUS): head down at
 // a console you can slip past; a guard on watch sweeps wide and sees further.
 // They keep track of each other: every so often the first guard calls a roll call over the radio and each answers.
 // One who doesn't answer (because you took them down) gets checked on: the nearest guard walks to where they should be,
@@ -15,7 +15,7 @@ const TALK_LINES = [
   ["Who's got the long watch?", "You. Always you."],
 ];
 // turn a duty written in a room's setup into a task: "w:x,y" walk to a point, "talk:spot:side" meet someone there,
-// or the name of a work spot in the level's work table
+// or the name of a work spot in the level's work table (sp: how fast it goes there; a walk if left out)
 function parseDuty(d) {
   if (typeof d !== "string") return d;
   if (d.startsWith("w:")) {
@@ -38,10 +38,13 @@ function postOf(o) {
 function dutyTick(e, dt) {
   const d = e.duties[e.di];
   if (!e.dT) e.dT = d.t[0] + Math.random() * (d.t[1] - d.t[0]);
-  if (!steer(e, d.x, d.y, AI.walk, dt)) {
+  const there = e.up === d && Math.hypot(e.x - d.x, e.y - d.y) < 0.8; // already stepped up to it (and not called away since)
+  if (!there && !steer(e, d.x, d.y, d.sp || AI.walk, dt)) {
     e.task = "walk";
     return;
   }
+  if (d.near) stepUp(e, d, dt);
+  if (d.say && e.task === "walk") dutySay(e, d);
   e.task = d.kind;
   if (e.look == null) e.look = d.fa ?? e.fa;
   if (d.kind === "talk") return talkTick(e, d, dt);
@@ -50,8 +53,35 @@ function dutyTick(e, dt) {
   turnTo(e, e.look + Math.sin(TIME * (d.kind === "watch" ? 0.5 : 0.9) + e.sd) * sweep, 1.3, dt);
   if ((e.dT -= dt) <= 0) nextDuty(e);
 }
+// a word as it gets there (a duty's `say`: [line, what the nearest other answers]), the first time round
+function dutySay(e, d) {
+  const said = (e.said = e.said || new Set()),
+    [line, answer] = d.say;
+  if (said.has(d)) return;
+  said.add(d);
+  bark(e, line, 1);
+  if (!answer) return;
+  const reply = () => {
+    const far = o => Math.hypot(o.x - e.x, o.y - e.y),
+      mate = ENEMIES.filter(o => o !== e && !o.dead && !o.aggro && !o.held).sort((a, b) => far(a) - far(b))[0];
+    if (mate && !e.dead && !e.aggro) bark(mate, answer, 1);
+  };
+  RADIO.q.push({ t: 1.4 + line.length * 0.05, f: reply });
+}
+// at the spot: a last step up to what they work at (d.near), closer than paths go
+function stepUp(e, d, dt) {
+  const k = Math.min(1, dt * 4),
+    ox = e.x,
+    oy = e.y;
+  e.up = d;
+  e.vx = e.vy = 0;
+  e.x += (d.x + Math.cos(d.fa) * d.near - e.x) * k;
+  e.y += (d.y + Math.sin(d.fa) * d.near - e.y) * k;
+  walkedTo(e, ox, oy, dt); // (the last step up to it is walked, not slid)
+}
 // move a guard on to its next duty
 function nextDuty(e) {
+  e.up = null;
   e.di = (e.di + 1) % e.duties.length;
   e.dT = 0;
   e.look = null;
@@ -70,7 +100,9 @@ function talkTick(e, d, dt) {
     const beat = Math.floor((e.talkT + (d.side ? 0 : 1.6)) / 3.2);
     if (beat !== e.beat) {
       e.beat = beat;
-      bark(e, TALK_LINES[(beat + d.talk.length) % TALK_LINES.length][d.side], 1);
+      // (level key `earshot`: how far off small talk is heard, on a place far wider than a room)
+      if (Math.hypot(e.x - P.x, e.y - P.y) < (LEVEL.earshot || 99))
+        bark(e, TALK_LINES[(beat + d.talk.length) % TALK_LINES.length][d.side], 1);
     }
     if ((e.dT -= dt) <= 0) {
       e.talkT = 0;
@@ -116,7 +148,11 @@ function bodyFound(e, body) {
     near.inv = [body.x, body.y];
     near.invT = 4;
     near.path = null;
-    RADIO.q.push({ t: 1.2, f: () => !near.dead && bark(near, "Copy, " + e.name + ". On my way.", 1) });
+    e.radioT = TIME + 1.8;
+    RADIO.q.push({
+      t: 1.2,
+      f: () => !near.dead && ((near.radioT = TIME + 1.6), bark(near, "Copy, " + e.name + ". On my way.", 1)),
+    });
   }
 }
 // the radio: a roll call every half minute or so. Each guard answers in turn; a silent one gets checked on
@@ -152,14 +188,20 @@ function radioTick(dt) {
     lead = on.find(o => !o.dead && !o.aggro);
   if (!lead || on.length < 2) return;
   bark(lead, pickLine(ROLL_ASK), 1);
+  lead.radioT = TIME + 1.6; // a hand to the helmet while on the radio (13t)
   let t = 1.4;
   for (const o of on) {
     if (o === lead || o.reported || o.deck) continue; // the market's warden isn't on the Unvoted's net
     if (!o.dead && (o.aggro || o.held)) continue; // busy fighting you, or in your grip: no "all quiet" from them
     const at = t;
-    if (!o.dead) RADIO.q.push({ t: at, roll: 1, f: () => !o.dead && bark(o, o.name + pickLine(ROLL_ANSWER), 1) });
+    if (!o.dead)
+      RADIO.q.push({ t: at, roll: 1, f: () => !o.dead && ((o.radioT = TIME + 1.6), bark(o, o.name + pickLine(ROLL_ANSWER), 1)) });
     else {
-      RADIO.q.push({ t: at, roll: 1, f: () => !lead.dead && bark(lead, o.name + "? " + o.name + ", respond.", 1) });
+      RADIO.q.push({
+        t: at,
+        roll: 1,
+        f: () => !lead.dead && ((lead.radioT = TIME + 2), bark(lead, o.name + "? " + o.name + ", respond.", 1)),
+      });
       RADIO.q.push({
         t: at + 2.2,
         roll: 1,

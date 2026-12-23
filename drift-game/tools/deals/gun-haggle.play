@@ -1,0 +1,16 @@
+# the grip's cracked: eight, with Nerve
+level shop-pawn
+stat nrv 1
+at 4.45 3.45
+look 4.45 2.75 0.6
+wait 1
+talk
+wait 4.5
+pick cracked
+wait 3
+look 4.45 2.85 0.55
+wait 8
+do Take the sidearm
+wait 2.6
+until over
+wait 1.5

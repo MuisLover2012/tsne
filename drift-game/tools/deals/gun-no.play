@@ -1,0 +1,16 @@
+# no Nerve, then too poor; answering fast
+level shop-pawn
+cells 9
+at 4.45 3.45
+look 4.45 2.75 0.6
+wait 1
+talk
+pick cracked
+wait 4
+still nonerve
+pick Ten cells
+wait 0.6
+still poor
+wait 2
+still poor2
+wait 2

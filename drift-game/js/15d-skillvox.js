@@ -17,7 +17,7 @@ const VOX = {
   fog: [40, 190], // where things start to fade out with distance and where they're gone
   // the camera: just behind and above the root, looking steeply down along the tree; follow moves it up the tree
   // with the picked perk. lens: the focal length as a share of the canvas width, small is a wide lens and a hard perspective
-  zoom: { back: -2, up: 40, look: 36, aim: 0.56, follow: 0.4, side: 0.5, lens: 0.32 },
+  zoom: { back: -2, up: 40, look: 36, aim: 0.56, follow: 0.4, side: 0.5, lens: 0.37 },
   locked: [84, 84, 92],
   open: [128, 126, 124],
   glass: [215, 222, 235], // a rank you don't hold: see-through

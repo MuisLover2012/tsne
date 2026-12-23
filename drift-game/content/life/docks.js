@@ -7,7 +7,7 @@
 // - parting: one going out for two years, one staying, at the south bridge's mouth
 // - watchers: two runners on the quay's rail, looking at the ships
 // - wardens: a warden pair walks the quay end to end
-// - waiting: one on a bench by the wall; a fitter at a panel and a dock hand resting in the hallway
+// - waiting: one on a case by the wall; a fitter at a panel and a dock hand resting in the hallway
 (() => {
   const G = DOCKS_GEO,
     f2 = n => n.toFixed(2),
@@ -56,7 +56,7 @@
     ],
     wardA: ["Keep to the quay, runner. The berths are crew only.", [["Just looking.", "Look from here."]]],
     wardB: ["Rail's there for a reason.", [["Noted.", null]]],
-    bench: ["Three days on this bench. They said a berth would come up.", [["Has one?", "Ask me in three days."]]],
+    bench: ["Three days on this crate. They said a berth would come up.", [["Has one?", "Ask me in three days."]]],
     fitter: [
       "Lamp ration's cut again. I've nothing left to cut it from.",
       [["Looks bad.", "It's held with tape and the Oath. Mostly tape."]],
@@ -173,11 +173,11 @@ cast bag = item pack at ${go} 0.45 hidden
 18    wait 0.1
 `);
   // ---- two runners on the quay's rail north of the middle bridge, looking out at the ships ----
-  const rail = G.gulf.x0 - 0.36;
+  const rail = G.gulf.x0 - 0.22;
   addLifeScene(`
 scene watchers "Two runners watch the ships"
-${cast("watchA", P(rail, 15.4), P(rail + 3, 15.4), "Runner", "mid", "pose leanTable")}
-${cast("watchB", P(rail, 16.3), P(rail + 3, 16.3), "Runner", "oldwoman", "pose leanTable")}
+${cast("watchA", P(rail, 15.4), P(rail + 3, 15.4), "Runner", "mid", "pose leanRail")}
+${cast("watchB", P(rail, 16.3), P(rail + 3, 16.3), "Runner", "oldwoman", "pose leanRail")}
 0     watchA feel bored .8
 2     say watchA "Tanker's been tied up nine days." for 2.2
 4.8   say watchB "Nobody can pay for what's in her." for 2.2
@@ -202,10 +202,10 @@ ${cast("wardB", P(wx + 0.6, 38.3), P(wx + 0.6, 30), "Dock warden", "mid")}
 62    say wardB "Don't say it." for 1.4
 94    wait 0.1
 `);
-  // ---- waiting: one on a bench by the bay's west wall; in the hallway a fitter at a wall panel and a dock hand resting ----
+  // ---- waiting: one on a case by the bay's west wall; in the hallway a fitter at a wall panel and a dock hand resting ----
   addLifeScene(`
 scene dockbench "Waiting for a berth"
-${cast("bench", P(34.25, 26.5), P(36, 26.5), "Runner", "old", "pose sit")}
+${cast("bench", P(34.3, 26.5), P(36, 26.5), "Runner", "old", "pose sit")}
 0     bench feel tired .9
 6     say bench "Three days. A berth'll come up." for 2.2
 20    wait 0.1
@@ -213,7 +213,7 @@ ${cast("bench", P(34.25, 26.5), P(36, 26.5), "Runner", "old", "pose sit")}
   addLifeScene(`
 scene hallhands "A fitter at a panel, a dock hand resting"
 ${cast("fitter", P(12.5, 20.42), P(12.5, 19), "Fitter", "high", "pose work")}
-${cast("rester", P(32.4, 22.75), P(32.4, 21), "Dock hand", "low", "pose sit")}
+${cast("rester", P(32.38, 22.75), P(31, 22.75), "Dock hand", "low", "pose sit")}
 0     rester feel tired .9
 4     say fitter "Hold, you old thing." for 1.6
 12    say rester "Stairs get longer every shift." for 2.2

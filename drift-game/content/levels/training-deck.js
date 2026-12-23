@@ -173,6 +173,7 @@
   addLevel({
     id: "training",
     name: "Training room",
+    coach: true, // it teaches: messages say what the guards are up to (09-ui coach)
     // size in cells; rects are the open floor [x0, y0, x1, y1], then doors and pillars as [x, y] cells
     w: 46,
     h: 32,
@@ -262,16 +263,17 @@
       { k: "alarm", x: 30.5, y: 9.5, r: 3, i: 0.6, ph: 4.5, c: [255, 60, 50] },
     ],
     // where guards work (13f-duty): the spot they stand on, the way they face, what they do there and for how long
+    // (near: once there, how far they step up to what they work at, so their hands reach it)
     work: {
-      hallConsole: { x: 27.6, y: 2.25, fa: -PI / 2, kind: "console", t: [8, 12] },
+      hallConsole: { x: 27.6, y: 2.25, fa: -PI / 2, near: 0.53, kind: "console", t: [8, 12] },
       hallWatch: { x: 18.6, y: 15.3, fa: -PI / 2, kind: "watch", t: [8, 12] },
       crates: { x: 21, y: 12.8, fa: PI / 2, kind: "inspect", t: [5, 8] },
       barrels: { x: 25.7, y: 8.5, fa: 0, kind: "rest", t: [9, 13] },
       corner: { x: 27.5, y: 15.5, fa: -2.4, kind: "watch", t: [12, 16] },
-      galConsole: { x: 43.6, y: 2.25, fa: -PI / 2, kind: "console", t: [8, 12] },
+      galConsole: { x: 43.6, y: 2.25, fa: -PI / 2, near: 0.53, kind: "console", t: [8, 12] },
       galWatch: { x: 31, y: 9.4, fa: -0.3, kind: "watch", t: [8, 12] },
       galEnd: { x: 43.5, y: 9.3, fa: PI, kind: "watch", t: [10, 14] },
-      yardConsole: { x: 14.2, y: 20.5, fa: PI, kind: "console", t: [8, 12] },
+      yardConsole: { x: 14.2, y: 20.5, fa: PI, near: 0.48, kind: "console", t: [8, 12] },
       yardRest: { x: 40, y: 28.4, fa: PI, kind: "rest", t: [10, 14] },
       yardWatch: { x: 27.5, y: 19.6, fa: PI / 2, kind: "watch", t: [8, 12] },
     },
@@ -341,7 +343,7 @@
     // ---- the market's people (13j-people): where they do things, and who they are ----
     // spots: where a task is done and which way the person faces there
     market: {
-      stall: { x: 3.5, y: 17.45, fa: PI / 2 },
+      stall: { x: 3.5, y: 17.9, fa: PI / 2 },
       restock: { x: 5.55, y: 17.6, fa: 0 },
       sweep: { x: 3.4, y: 21.6, fa: PI / 2 },
       buy: { x: 3.5, y: 19.45, fa: -PI / 2 },
@@ -451,7 +453,7 @@
         role: "citizen",
         temper: "hothead", // a dockhand with a short fuse: fists, no gun
         goal: "Docks keep cutting my shifts. One more cut and somebody's paying for it.",
-        wear: { skin: 6, hair: 0, style: "shaved", suit: 15, dark: 14, acc: 6, belt: 14, build: 2, strap: 14 },
+        wear: { skin: 13, hair: 0, style: "buzz", suit: 15, dark: 14, acc: 6, belt: 14, build: 2, strap: 14 },
         calls: ["What are you looking at?", "Short shift again. Figures.", "Somebody owes me."],
         tasks: [
           { at: "tableA", act: "chat", with: "saro", t: [12, 16] },
@@ -482,9 +484,11 @@
     walls: "ship",
     ceil: 1.45, // a high deck: walls run up past the doors
     // dramatic air: deep shadows (a darker base), cold dark haze, strong lamp glows
-    air: { fog: 0.15, dens: 0.085, fc: [16, 20, 34], hi: 0.48, lc: [255, 196, 140] },
-    amb: 2.2, // deep shadows...
+    air: { fog: 0.11, dens: 0.075, fc: [18, 23, 40], hi: 0.52, lc: [255, 196, 140] },
+    amb: 0.8, // shadows you can still see into...
     gain: 2.45, // ...and bright pools
+    warm: 0.3, // lit plate takes the lamps' amber, the shadows stay cold
+    warmHue: [1.36, 0.95, 0.62],
     seed: 4117, // the random seed for the pipes and ducts on the walls
     dress: 0.22, // how much of the plain wall gets pipes and ducts
     // the console that cycles the guard setups and resets the deck

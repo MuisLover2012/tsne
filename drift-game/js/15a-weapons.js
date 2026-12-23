@@ -8,16 +8,16 @@
 // of a guard's helmet or plate a round ignores: the long rifle and hand cannon), plus the plain
 // numbers: damage, fireCd, semi, pellets, spread, recoil, zoom, mag, reload, gunNoise, ammo.
 const WTYPES = {
-  pistol: { n: "Sidearm", mods: {} },
+  pistol: { n: "Sidearm", mods: { damage: { mul: 0.8 }, fireCd: { mul: 0.88 }, reload: { mul: 0.72 } } },
   cannon: {
     n: "Hand cannon",
     mods: {
-      fireCd: { mul: 0.5 },
-      damage: { mul: 1.35 },
-      reload: { mul: 0.45 },
-      mag: { add: 6 },
+      fireCd: { mul: 1.3 },
+      damage: { mul: 2 },
+      reload: { mul: 1.1 },
+      mag: { add: -4 },
       spread: { mul: 0.55 },
-      ammo: { add: 60 },
+      ammo: { add: 20 },
       armorPierce: { add: 0.3 },
     },
   },
@@ -27,16 +27,16 @@ const WTYPES = {
       fireCd: { mul: 0.45 },
       mag: { add: 12 },
       ammo: { add: 60 },
-      damage: { mul: 0.8 },
-      reload: { mul: 0.6 },
+      damage: { mul: 0.66 },
+      reload: { mul: 0.75 },
       spread: { mul: 0.7 },
     },
   },
   rifle: {
     n: "Assault rifle",
     mods: {
-      fireCd: { mul: 0.36 },
-      damage: { mul: 0.75 },
+      fireCd: { mul: 0.4 },
+      damage: { mul: 1 },
       mag: { add: 18 },
       ammo: { add: 180 },
       spread: { mul: 1.1 },
@@ -49,11 +49,11 @@ const WTYPES = {
     mods: {
       semi: { add: 1 },
       fireCd: { mul: 4 },
-      damage: { mul: 3.2 },
+      damage: { mul: 4 },
       zoom: { add: 2.2 },
       spread: { mul: 0.15 },
       mag: { add: -7 },
-      reload: { mul: 1.3 },
+      reload: { mul: 1.6 },
       gunNoise: { mul: 1.6 },
       armorPierce: { add: 0.5 },
     },
@@ -62,10 +62,10 @@ const WTYPES = {
     n: "Scatter gun",
     mods: {
       pellets: { add: 7 },
-      damage: { mul: 2.4 },
-      fireCd: { mul: 2.8 },
+      damage: { mul: 3.9 },
+      fireCd: { mul: 3 },
       mag: { add: -6 },
-      reload: { mul: 1.4 },
+      reload: { mul: 1.8 },
       gunNoise: { mul: 1.4 },
       ammo: { add: 20 },
     },
@@ -73,15 +73,15 @@ const WTYPES = {
   heavy: {
     n: "Machine gun",
     mods: {
-      fireCd: { mul: 0.3 },
-      damage: { mul: 0.8 },
+      fireCd: { mul: 0.32 },
+      damage: { mul: 0.9 },
       mag: { add: 48 },
       ammo: { add: 300 },
       spread: { mul: 1.3 },
-      reload: { mul: 2 },
+      reload: { mul: 2.4 },
     },
   },
-  smart: { n: "Smart gun", mods: { reload: { mul: 0.8 }, seek: { add: 0.05 } } },
+  smart: { n: "Smart gun", mods: { damage: { mul: 0.9 }, reload: { mul: 0.8 }, seek: { add: 0.05 } } },
 };
 // the variants, per type: name, one line, glow colour (16+ palette index), changes on top of the type, supp: quiet
 // (a can on a pistol). How each looks is in WLOOKS below
@@ -115,19 +115,19 @@ const WVARS = {
     },
   ],
   cannon: [
-    { n: "Bastion", d: "The classic hand cannon: fast, heavy and steady.", glow: 19, mods: {} },
+    { n: "Bastion", d: "The classic hand cannon: slow, heavy and steady. Two hits put a trooper down.", glow: 19, mods: {} },
     {
       n: "Judge's Hammer",
       d: "Each shot knocks them back. Five in the cylinder.",
       glow: 18,
-      mods: { damage: { mul: 1.6 }, fireCd: { mul: 1.8 }, stagger: { add: 0.4 }, mag: { add: -4 } },
+      mods: { damage: { mul: 1.6 }, fireCd: { mul: 1.6 }, stagger: { add: 0.4 }, mag: { add: -3 } },
     },
     { n: "Twin-tap", d: "Two rounds per pull.", glow: 20, mods: { burst: { add: 1 }, fireCd: { mul: 1.5 } } },
     {
       n: "Ember slug",
       d: "Rounds burst on impact and hurt anyone close.",
       glow: 28,
-      mods: { splash: { add: 1.2 }, damage: { mul: 0.8 }, fireCd: { mul: 1.6 }, mag: { add: -4 } },
+      mods: { splash: { add: 1.2 }, damage: { mul: 0.8 }, fireCd: { mul: 1.3 }, mag: { add: -2 } },
     },
     {
       n: "Headsman",
@@ -409,6 +409,20 @@ const WSOUND = {
   heavy: "gun",
   smart: "gunE",
 };
+// what a type weighs in your hands. pace: how fast you walk and run with it out (13a; a gun put away weighs nothing);
+// aim: how fast it comes up to the eye; swap: how long it takes to draw; heft (0 to 1): how slowly you set off and stop,
+// how far the gun trails behind a turn and how long it takes to come back up after a sprint. Small guns are quick and hit
+// lightly, big ones the other way round. (The machine gun's pace and turn are in 15g, with the perk that lifts them)
+const WHEFT = {
+  pistol: { pace: 1.05, aim: 1.35, swap: 0.75, heft: 0 },
+  smart: { pace: 1.03, aim: 1.2, swap: 0.85, heft: 0.08 },
+  smg: { pace: 1.03, aim: 1.2, swap: 0.9, heft: 0.15 },
+  cannon: { pace: 1, aim: 0.9, swap: 1.1, heft: 0.35 },
+  rifle: { pace: 0.95, aim: 0.95, swap: 1.25, heft: 0.4 },
+  scatter: { pace: 0.92, aim: 0.85, swap: 1.4, heft: 0.6 },
+  sniper: { pace: 0.88, aim: 0.65, swap: 1.7, heft: 0.75 },
+  heavy: { pace: 1, aim: 0.6, swap: 2, heft: 1 },
+};
 // each variant's own handling, fitted to what it does (in WVARS order). k: multiplies its kick (KICK0 keys);
 // aim: how fast it comes up to the eye; wt: how fast you move with it; size: how big it sits in your hands;
 // snd: its own shot sound. A heavy hitter snaps and settles slow, a spray gun buzzes, a quiet gun barely moves
@@ -566,12 +580,20 @@ function wearWeapon() {
   if (MAKER_FEEL[mk].beam) addMod("weapon", "beam", { add: MAKER_FEEL[mk].beam });
   const f = WFEEL[t][WPICK[t] || 0];
   for (const [k, x] of Object.entries(f.k || {})) addMod("weapon", "kick_" + k, k === "drift" ? { add: x } : { mul: x });
-  if (f.aim) addMod("weapon", "aimSpeed", { mul: f.aim });
+  const h = WHEFT[t];
+  addMod("weapon", "gunPace", { mul: h.pace });
+  addMod("weapon", "aimSpeed", { mul: h.aim * (f.aim || 1) });
+  addMod("weapon", "swap", { mul: h.swap });
+  addMod("weapon", "heft", { add: h.heft });
   if (f.wt) for (const k of ["walk", "run"]) addMod("weapon", k, { mul: f.wt });
   GUN_SOUND = f.snd || (mk === "corp" ? "gunE" : WSOUND[t]);
   GUN_TRACER = v.glow;
-  GUNM = gunModel(myLook(), v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0));
+  const made = [myLook(), v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0)],
+    key = JSON.stringify([made, f.size]);
+  if (key === GUNM.key) return; // (every room you come into dresses you again: the same gun in the same hands)
+  GUNM = gunModel(...made);
   GUNM.s *= f.size || 1; // bigger or smaller in your hands
+  GUNM.key = key;
 }
 // pick a variant of the type you carry; the room resets so you start with a full magazine of it (tests use it)
 function pickWeapon(i) {

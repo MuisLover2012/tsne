@@ -17,29 +17,44 @@
 //   ID hold THING [STYLE] [left] [over D] · ID take THING [STYLE] [left] [over D] · ID give THING to SOMEONE [STYLE] [over D]
 //   ID put THING at X Y Z [face DIR] [over D] · ID put THING down · ID push THING to X Y Z [left] [over D]
 //        STYLES (CARRY): front cradle chest out under side high cloak
-//   ID carry SOMEONE with MATE [over D]  (ID at the feet, MATE at the head; 18r hands it here)
+//   ID carry SOMEONE with MATE [over D]  (18tc-carry; 18r hands it there)
 
 const ACT = {
   rate: 30, // bodies are worked out this many times a second (their place and facing every frame)
   keep: 300, // models kept per person
   pose: 0.5, // seconds to ease into a pose
+  hop: 0.45, // seconds to ease from one scene, or one moment of it, to another (18wb lifeHop)
+  kneel: 0.6, // seconds to go down on one knee, or get up again
   look: 0.45, // seconds to turn the head
   reach: 0.55, // seconds for a hand to reach what it touches
   yaw: 1.2, // how far a head turns to either side, radians
-  cycle: (2 * GAIT.walk * PSY * VS) / GAIT.stance, // cells walked in one full walk cycle at full reach: the feet never slide
-  ramp: 0.24, // cells over which a walk's first and last steps grow and shrink
   off: 4, // a touch is off when its gap or depth is over this many centimetres (or the arm can't reach) for longer than a blink
-  gap: 0.64, // how far apart two carriers walk with a body between them, cells
   near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
   lifeRate: 12, // and at most this many times a second
-  turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1 }
+  turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1, part: when their part of the talk began }
   budget: 1, // new bodies built a frame for the level's life; past that a person keeps the body they had a moment longer
   buildGap: 0.1, // and at least this many seconds between two of them (a build costs a frame or two of its own)
+  actedBudget: [1, 0, true], // both for a scene marked `acted` (18v), whose new bodies are shown at once (true: they change too fast to wait a frame for their faces)
 };
 // this frame's count of bodies built for the level's life (actBuild), and whether the body being worked out is one of them
-const ACT_BUILD = { t: -1, n: 0, life: false, last: -1, calm: false }; // last: when the last body for the life was built
-const ACT_VERBS = ["look", "glance", "feel", "react", "lean", "touch", "release", "hold", "take", "give", "put", "push", "raw"];
-const ACT_HANDS = ACT_VERBS.slice(5); // the verbs that put hands on someone or something (a scene with any is acted at once)
+const ACT_BUILD = { t: -1, n: 0, life: false, last: -1, calm: false, easy: 0, most: 1, gap: 0, whole: false, line: new Map() }; // last: when the last body for the life was built; most, gap, whole: the budget of the scene it is in; line: who waits for one, since when
+const ACT_VERBS = [
+  "look",
+  "glance",
+  "feel",
+  "react",
+  "lean",
+  "touch",
+  "release",
+  "hold",
+  "take",
+  "give",
+  "put",
+  "push",
+  "raw",
+  "body",
+];
+const ACT_HANDS = ACT_VERBS.slice(5); // the verbs that put hands on someone or something (a scene with any is acted at once; body: handled by others, 18tb)
 // how a mood changes a body: lean and side (spine, radians), pitch and roll (head), shrug (shoulders up, plan voxels),
 // breath [breaths a second, depth], sway (how much the weight shifts), tempo (how fast gestures go), size (how big
 // they are), shake (a tremble), and the face and hands it tends to
@@ -232,13 +247,13 @@ const REACTS = {
 // contact of thingContact). `left` mirrors a style to the other side; hidden: it can't be seen (inside a coat)
 const CARRY = {
   front: { at: [0, 9.4, 31.5], yaw: 0, hands: { L: "sideL", R: "sideR" } }, // in both hands at the belly, a palm on each end
-  cradle: { at: [0, 8.6, 30.5], yaw: 0, hands: { L: "underL", R: "underR" } }, // lying on both palms
+  cradle: { at: [0, 8.6, 31.5], yaw: 0, hands: { L: "underL", R: "underR" } }, // lying on both palms
   chest: { at: [0, 6.6, 35.5], yaw: 0, hands: { L: "frontL", R: "frontR" } }, // hugged to the chest
   out: { at: [0, 14.5, 33.5], yaw: 0, hands: { L: "sideL", R: "sideR" } }, // held out to someone
   high: { at: [0, 9.5, 40], yaw: 0, hands: { L: "sideL", R: "sideR" } }, // held up to look at
   under: { at: [8.4, 2.2, 31.2], yaw: -PI / 2, hands: { R: "underR" } }, // tucked under an arm, the hand under its front end
   side: { at: [8.6, 0.6, 21], yaw: -PI / 2, hands: { R: "hang" } }, // hanging from one hand at the thigh
-  offer: { at: [5, 13.5, 33], yaw: -PI / 2, hands: { R: "under" } }, // held out on one palm
+  offer: { at: [5, 13.5, 35], yaw: -PI / 2, hands: { R: "under" } }, // held out on one palm
   cloak: { at: [-2.6, 3, 34], yaw: 0, hands: {}, hidden: true }, // inside the coat, against the chest
 };
 // places on someone's body a hand can go. at: a point of the body plan ([across, forward, height] from between the
@@ -257,6 +272,10 @@ const ACT_PARTS = {
   handL: { j: ["arms", 0, 2] },
   handR: { j: ["arms", 1, 2] },
   chest: { at: [0, 3.2, 35.5], from: [0, 1, 0] },
+  chestL: { at: [-3.2, 3.8, 39], from: [0, 1, 0], elbow: [0.8, 0.5, 0.5] },
+  chestR: { at: [3.2, 3.8, 39], coat: [3.1, 4.6, 39.2], from: [0, 1, 0], elbow: [0.8, 0.5, 0.5] },
+  hookL: { j: ["legs", 0, 0], to: 1, k: 1, under: 0.81, cup: true, elbow: [1.2, 2, 0.5], ease: 0.022 }, // a hand under the thigh by the knee, taking its weight
+  hookR: { j: ["legs", 1, 0], to: 1, k: 1, under: 0.81, cup: true, elbow: [1.2, 2, 0.5], ease: 0.022 },
   back: { at: [0, -3.2, 35.5], from: [0, -1, 0] },
   collar: { at: [0, -2.2, 41], from: [0, -1, 0.4], grip: 1.2 },
   head: { at: [0, 1, 48.5], from: [0, 0, 1] },
@@ -282,6 +301,7 @@ const POSE_HANDS = {
   shrug: [PALM_UP, PALM_UP],
   give: [PALM_UP, PALM_UP],
   think: [null, { shape: "fist" }],
+  hush: [null, { shape: "point", n: [-1, 0, 0], f: [0, 0, 1] }],
   hips: [
     { shape: "flat", n: [1, 0, 0], f: [0, 0.6, -1] },
     { shape: "flat", n: [-1, 0, 0], f: [0, 0.6, -1] },
@@ -296,9 +316,22 @@ const POSE_HANDS = {
   windup: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   strike: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   ...Object.fromEntries(
-    ["bar", "reachBar", "reachLow", "nudge", "table", "leanTable", "rest", "keysA", "keysB", "perch", "sit", "work", "slump"].map(
-      k => [k, [PALM_DOWN, PALM_DOWN]],
-    ),
+    [
+      "bar",
+      "reachBar",
+      "reachLow",
+      "nudge",
+      "table",
+      "leanTable",
+      "leanRail",
+      "rest",
+      "keysA",
+      "keysB",
+      "perch",
+      "sit",
+      "work",
+      "slump",
+    ].map(k => [k, [PALM_DOWN, PALM_DOWN]]),
   ),
   ...Object.fromEntries(["package", "hug", "parcel", "hold", "lift"].map(k => [k, [PALM_IN(-1), PALM_IN(1)]])),
 };
@@ -368,7 +401,9 @@ function actCue(sc, a, c, cue) {
     } catch (e) {
       bad(`${a.id} raw needs JSON in quotes, with ' for ": raw "{'spine':[0.2,0,0]}"`);
     }
-  } else actThingCue(sc, a, c, cue, cast);
+  } else if (v === "body")
+    bodyCue(sc, a, c, cue); // others have hold of them (18tb)
+  else actThingCue(sc, a, c, cue, cast);
 }
 // what a hand is to touch, read from word i: X Y Z, a thing in the cast (then maybe which face of it), or SOMEONE.PART
 function actTarget(sc, a, w, i, bad) {
@@ -387,11 +422,12 @@ function actTarget(sc, a, w, i, bad) {
   }
   const r = posWords(w, i);
   if (!r || r.p.path) bad(`${a.id} touch L|R|both X Y Z, a thing in the cast, or SOMEONE.PART`);
-  // `palm N|E|S|W`: the palm faces that way, fingers up (a hand on a wall or a door frame); else it rests on top
+  // `palm N|E|S|W`: the palm faces that way, fingers up (a hand on a wall or a door frame); `palm up`: an open hand
+  // held out; else it rests on top
   const j = w.indexOf("palm", r.i);
   if (j < 0) return { tgt: { p: r.p }, i: r.i };
-  const n = { N: [0, -1, 0], E: [1, 0, 0], S: [0, 1, 0], W: [-1, 0, 0] }[w[j + 1]];
-  if (!n) bad(`${a.id} touch ... palm N, E, S or W`);
+  const n = { N: [0, -1, 0], E: [1, 0, 0], S: [0, 1, 0], W: [-1, 0, 0], up: [0, 0, 1] }[w[j + 1]];
+  if (!n) bad(`${a.id} touch ... palm N, E, S, W or up`);
   w.splice(j, 2); // (read here, not as an option)
   return { tgt: { p: r.p, n }, i: r.i };
 }
@@ -553,6 +589,7 @@ function actState(s, c, t) {
   else if (q.k === "raw") s.raw = q.rig;
   else if (q.k === "carrier") s.carrier = q;
   else if (q.k === "limp") s.limp = q;
+  else if (q.k === "body") s.body = { now: q, was: s.body, from: { x: s.x, y: s.y, fa: s.fa } }; // others have hold of them (18tb)
 }
 
 // ---- things: where a thing is ----
@@ -584,7 +621,8 @@ function carryAt(sc, a, q, t) {
     B = sc.actors[q.by],
     st = CARRY[q.style],
     sg = q.left ? -1 : 1,
-    U = posePre(actLegs(H), null).U,
+    step = stairWalk(B, H), // on steps the body takes the stair's legs and sits lower (actPose), and what it carries with it
+    U = posePre(step ? stairLegs(step) : actLegs(H), null).U,
     m = a.look,
     hgt = m.Z * m.s;
   let fwd = st.at[1];
@@ -592,10 +630,11 @@ function carryAt(sc, a, q, t) {
     // held out to someone: as far toward them as leaves them room to take it
     const O = actorAt(sc, q.toward, t),
       d = Math.hypot(O.x - H.x, O.y - H.y);
-    fwd = clamp((d * 0.5) / (PSY * VS), 11, 17);
+    fwd = clamp((d * 0.5) / (PSY * VS * (H.size || 1)), 11, 17);
   }
   const p = bodyPoint(actFrame(B, H), U, [st.at[0] * sg, fwd, st.at[2]]);
-  return { x: p[0], y: p[1], z: p[2] - hgt / 2, fa: H.fa + st.yaw * sg, hid: st.hidden ? 1 : 0 };
+  const drop = step && step.k ? (STAIR.rise / 2) * step.k : 0;
+  return { x: p[0], y: p[1], z: p[2] - hgt / 2 - drop, fa: H.fa + st.yaw * sg, hid: st.hidden ? 1 : 0 };
 }
 // a point on a thing's surface for a hand, found on its real voxels and kept with the model: p (in its grid), n (the
 // way into it), kind, and wrap (half its thickness there, in a person's grid voxels, for a hand that closes round it)
@@ -636,7 +675,7 @@ function walkHeading(c, i) {
     ok = j => Math.hypot(P[j].x - P[j - 1].x, P[j].y - P[j - 1].y) > 0.1;
   for (let j = i; j >= 1; j--) if (ok(j)) return h(j);
   for (let j = i + 1; j < P.length; j++) if (ok(j)) return h(j);
-  return 0;
+  return h(i); // (nothing but a short step)
 }
 // the turn a walk starts with, from the facing before it to its first leg: how long it takes (tt) and how long the steps
 // wait for it (lag; they catch up on the way)
@@ -711,18 +750,82 @@ function actArms(s, M) {
     d = ACT.pose / M.tempo;
   return [from && s.pt < d ? mixArms(from, to, s.pt / d, 0.2) : to, poseParts(from && s.pt < d * 0.5 ? s.from : s.pose)[1]];
 }
+// a walk's stride this moment: [where in its cycle (0 to 1, by the ground covered: the feet never slide), how long the steps
+// are against the gait's own, the gait]
+function walkStride(s) {
+  const G = s.gait || { reach: 1, kind: "walk" };
+  return [(((s.ph / 2) % 1) + 1) % 1, Math.round(G.reach * 20) / 20, G.kind];
+}
 // the legs' name this frame: a moment of the walk, or what the pose says
 function actLegs(s) {
+  if ((s.pose || "idle") === "idle") {
+    if (s.settle) return s.settle; // just arrived: the feet drawn together
+    if (s.tread !== undefined) return treadName(s.tread); // stepping round on the spot
+  }
   if (s.mv && s.mode === "walk") {
-    const edge = Math.min(s.dist, s.wlen - s.dist) / ACT.ramp,
-      full = clamp((s.wspd || 0.9) / 0.95, 0.55, 1.1),
-      reach = Math.round(full * smooth01(edge) * 20) / 20,
-      u = Math.round(((s.dist / (ACT.cycle * full)) % 1) * 48) / 48,
-      ph = s.back ? (1 - u) % 1 : u; // stepping back: the cycle runs backwards, so the planted foot still stays put
-    return `wk:${ph}:${reach}`;
+    const [, reach, kind] = walkStride(s),
+      u = walkFrame(s.ph);
+    if (s.halt > 0.02) return haltName(s, kind);
+    return `wk:${u}:${reach}:${kind}`;
   }
   if (s.loop) return poseParts(s.loop.poses[0])[0];
-  return poseParts(s.pose || "idle")[0];
+  const k = s.mv ? 0 : kneelAt(s);
+  return k > 0.02 ? "kn:" + Math.round(k * 24) / 24 : poseParts(s.pose || "idle")[0];
+}
+// how far down on one knee someone is now (0 standing .. 1), for the poses that are low: going down and getting up take a moment
+const KNEELS = { crouch: 1, half: 0.5 };
+function kneelAt(s) {
+  const to = KNEELS[s.pose] || 0,
+    from = s.from && s.pt < ACT.kneel ? KNEELS[s.from] || 0 : to;
+  return from === to ? to : from + (to - from) * smooth01(s.pt / ACT.kneel);
+}
+// a scene's walker in a level with steps (05e-stairs): their step cycle at this moment of a forward walk, or null where the level
+// has no steps. a.stw is the walker's own state: the place, ph (the step cycle in footfalls: the walk's own on the flat, one
+// footfall a tread on a flight, walkPhase), stair and stN (the flight underfoot) and dir (the last one's way: up or down), off
+// (how far the walk's cycle has shifted: each gait takes over from the other where it left off), run (cells walked on this
+// flight), k (how much of the stair gait shows, in quarters: it comes in over the first half tread of a flight and goes over the
+// last, or over the first half tread past it when they turn off the flight) and reach (the walk's step length now).
+// A jump in place (a loop's start, a still) starts it afresh; asked again for the same moment, or one just passed, it stays
+function stairWalk(a, s) {
+  if (!(s.mv && s.mode === "walk") || s.back || !CUR || !CUR.stairs) return null;
+  const W =
+      a.stw || (a.stw = { x: 0, y: 0, ph: 0, off: 0, stair: 0, stN: 4, dir: 1, run: 0, ease: 0, k: 0, reach: 0, fresh: true }),
+    hx = Math.cos(s.fa),
+    hy = Math.sin(s.fa),
+    dx = s.x - W.x,
+    dy = s.y - W.y,
+    moved = Math.hypot(dx, dy),
+    [c, reach] = walkStride(s);
+  W.reach = reach;
+  if (W.fresh || moved > 0.6) {
+    Object.assign(W, { x: s.x, y: s.y, ph: 2 * c, off: 0, stair: 0, run: 9, ease: 0, fresh: false });
+    walkPhase(W, hx * 0.5, hy * 0.5, 0.5, 0); // (a long enough step that a cycle on a flight is set by the place at once)
+  } else if (moved > 1e-6 && dx * hx + dy * hy >= 0) {
+    const was = W.stair;
+    if (!was) W.ph = 2 * ((c + W.off) % 1);
+    W.x = s.x;
+    W.y = s.y;
+    walkPhase(W, dx, dy, moved, 0);
+    if (was && !W.stair) W.off = (((W.ph / 2 - c) % 1) + 1) % 1;
+    W.run = W.stair && was ? W.run + moved : 0;
+  } else return W;
+  const D = 0.5 / W.stN; // half a tread
+  let k = 0;
+  if (W.stair) {
+    W.dir = W.stair;
+    let left = 0; // how much of the next half tread is still the flight
+    for (let i = 1; i <= 4; i++) if (stairAt(s.x + (hx * D * i) / 4, s.y + (hy * D * i) / 4)) left++;
+    k = Math.min(W.run / D, left / 4);
+  }
+  W.ease = clamp(Math.max(k, W.ease - moved / D), 0, 1);
+  W.k = Math.round(W.ease * 4) / 4;
+  return W;
+}
+// the legs' name of a walker's step cycle (stairWalk): the stair gait on a flight, the walk off it, part of each at a flight's ends
+function stairLegs(W) {
+  const u = (((W.ph / 2) % 1) + 1) % 1,
+    st = `st:${Math.round(u * STAIR.frames) % STAIR.frames}:${W.dir}:${W.stN}`;
+  return W.k >= 1 ? st : W.k > 0 ? `${st}:${W.k}:${W.reach}` : `wk:${walkFrame(W.ph)}:${W.reach}`;
 }
 // a mood's numbers at time t: eased from the one before, each as strong as it was asked for
 function moodAt(s, t) {
@@ -812,17 +915,36 @@ function lookAngles(sc, s, to, t, seed) {
 // where the head points at time t: [yaw, pitch, eyes] (eyes: -1 or 1 while they run ahead of the head, to their left
 // or right). A look cue wins; else people look at who speaks, a moment late, each in their own time
 function actLook(sc, id, s, t) {
-  const T = ACT.turnTo;
-  if (T && T.sc === sc && T.id === id && T.k > 0) {
-    // turning to you as you talk to them (18w): the head and chest only, as far round as a neck and a twist go
-    const B = actLookOwn(sc, id, s, t),
-      d = Math.hypot(T.x - s.x, T.y - s.y) || 0.01,
-      yaw = clamp(-angDiff(s.fa, Math.atan2(T.y - s.y, T.x - s.x)), -ACT.yaw - 0.5, ACT.yaw + 0.5),
-      pitch = clamp(Math.atan2(headZ(s) - T.z, d), -0.5, 0.7),
-      k = smooth01(T.k);
-    return [B[0] + (yaw - B[0]) * k, B[1] + (pitch - B[1]) * k, Math.abs(yaw) > ACT.yaw && k < 1 ? (yaw > 0 ? -1 : 1) : 0];
-  }
-  return actLookOwn(sc, id, s, t);
+  const T = ACT.turnTo,
+    B = actLookOwn(sc, id, s, t);
+  if (!T || T.sc !== sc || T.id !== id || !(T.k > 0)) return glanceFrom(sc, id, s, t, B);
+  // turning to you as you talk to them (18w): the head and chest only, as far round as a neck and a twist go. A look their part of the
+  // talk gives them (since T.part) takes them off you, and back to you when it lets go
+  const d = Math.hypot(T.x - s.x, T.y - s.y) || 0.01,
+    far = ACT.yaw + 0.5,
+    you = [clamp(-angDiff(s.fa, Math.atan2(T.y - s.y, T.x - s.x)), -far, far), clamp(Math.atan2(headZ(s) - T.z, d), -0.5, 0.7)],
+    L = s.look,
+    at = q => (q && q.to.mode !== "free" && q.t0 >= T.part && lookAngles(sc, s, q.to, t, actSeed(id))) || you,
+    u = L ? smooth01((t - L.now.t0) / L.now.over) : 1,
+    [was, now] = L ? [at(L.was), at(L.now)] : [you, you],
+    k = smooth01(T.k),
+    to = i => clamp(was[i] + (now[i] - was[i]) * u, -far, far),
+    yaw = to(0);
+  return glanceFrom(sc, id, s, t, [
+    B[0] + (yaw - B[0]) * k,
+    B[1] + (to(1) - B[1]) * k,
+    Math.abs(yaw) > ACT.yaw && k < 1 ? (yaw > 0 ? -1 : 1) : 0,
+  ]);
+}
+// a glance on top of where the head points ([yaw, pitch, eyes]): there and back, the eyes going first
+function glanceFrom(sc, id, s, t, [yaw, pitch, eyes]) {
+  const g = s.glance;
+  if (!g || (s.loop && !(s.look && s.look.now.to.mode !== "free"))) return [yaw, pitch, eyes]; // (busy with a loop: only on a look of their own)
+  const G = lookAngles(sc, s, g.to, t, actSeed(id)) || [0, 0],
+    u = (t - g.t0) / g.d,
+    b = bell01(u, Math.min(0.4, 0.3 / g.d));
+  if (u < 0.25 || u > 0.8) eyes = G[0] > yaw ? -1 : 1;
+  return [clamp(yaw + (G[0] - yaw) * b, -ACT.yaw, ACT.yaw), pitch + (G[1] - pitch) * b, eyes];
 }
 // does someone stay where they are when they turn to you: seated, perched, low, or with their hands on something (a bar,
 // a table, a panel) that would swing round with them
@@ -831,7 +953,7 @@ function actAnchored(s) {
     [legs, arms] = poseParts(p);
   return legs !== "idle" || /^(crouch|kneel|work|lean|bar|table|drink|rest|lips)/.test(arms || p);
 }
-// where the head points by the scene alone (actLook without a talk's turn)
+// where the head points by the scene alone (actLook without a talk's turn, or a glance)
 function actLookOwn(sc, id, s, t) {
   const seed = actSeed(id),
     L = s.look,
@@ -855,16 +977,6 @@ function actLookOwn(sc, id, s, t) {
   let yaw = A[0] + (B[0] - A[0]) * k,
     pitch = A[1] + (B[1] - A[1]) * k,
     eyes = k > 0.02 && k < 0.6 && Math.abs(B[0] - A[0]) > 0.35 ? (B[0] > A[0] ? -1 : 1) : 0;
-  if (s.glance) {
-    // a glance: there and back, the eyes going first
-    const g = s.glance,
-      G = of(g.to, t),
-      u = (t - g.t0) / g.d,
-      b = bell01(u, Math.min(0.4, 0.3 / g.d));
-    if (u < 0.25 || u > 0.8) eyes = G[0] > yaw ? -1 : 1;
-    yaw += (G[0] - yaw) * b;
-    pitch += (G[1] - pitch) * b;
-  }
   // what a neck can't reach the eyes finish
   if (Math.abs(yaw) > ACT.yaw + 0.15 && Math.abs(yaw) < 2.2) eyes = yaw > 0 ? -1 : 1;
   if (Math.abs(yaw) >= 2.2) yaw = 0; // behind them: they don't try
@@ -905,7 +1017,7 @@ function handGoal(sc, me, side, q, t) {
       // the fingers: across to the other side for the far face, down for a hanging carry, else the way they face
       f = c.kind === "front" ? mul3(right, -side) : c.kind === "hang" ? [0, 0, -1] : c.kind === "back" ? [0, 0, 1] : fw,
       shape = q.shape || { under: "cup", hang: "grip" }[c.kind] || "flat";
-    return { at: frameWorld(F, c.p), n, f, shape, wrap: c.wrap };
+    return { at: frameWorld(F, c.p), n, f, shape, wrap: c.wrap / (me.size || 1) };
   }
   if (g.who) {
     const B = castBody(sc, g.who, actorAt(sc, g.who, t), t),
@@ -921,26 +1033,38 @@ function handGoal(sc, me, side, q, t) {
       c = frameWorld(F, planGrid(p1 ? mix3(p0, p1, part.k) : p0));
       if (p1) axis = unit3(sub3(frameWorld(F, planGrid(p1)), frameWorld(F, planGrid(p0))));
     } else {
-      const p = [11.5 + part.at[0], 11 + part.at[1], part.at[2] + (L.U || 0)];
+      const q = part.coat && sc.actors[g.who].look.coat ? part.coat : part.at, // (a thicker chest under a coat)
+        p = [11.5 + q[0], 11 + q[1], q[2] + (L.U || 0)];
       c = frameWorld(F, planGrid(L.warp ? L.warp.body(p) : p));
     }
     // come at it from the side the toucher is on (or the part's own), and stop on its surface
     const mine = [me.x - right[0] * -side * 0.08, me.y - right[1] * -side * 0.08, (me.up || 0) + 0.58],
-      out = part.from ? frameDir(F, planDir(part.from)) : unit3(sub3(mine, c)),
+      out = part.under
+        ? unit3(add3(mul3(right, side * part.under), [0, 0, -1]))
+        : part.from
+          ? frameDir(F, planDir(part.from))
+          : unit3(sub3(mine, c)),
       at = touchSurface(F, add3(c, mul3(out, 0.16)), mul3(out, -1), 0.2) || c,
       n = mul3(out, -1),
       f = axis ? square3(cross3(n, axis), n, fw) : fw;
     return {
-      at,
+      at: part.ease && sc.actors[g.who].look.coat ? add3(at, mul3(out, part.ease)) : at, // (ease: cells the hand rests off a coat, the cloth giving under it)
       n,
       f: axis && dot3(f, [0, 0, 1]) < -0.2 ? mul3(f, -1) : f,
       shape: q.shape || (part.grip ? "grip" : part.cup ? "cup" : "flat"),
       wrap: part.grip || 1.5,
+      elbow: part.elbow && unit3(add3(add3(mul3(right, side * part.elbow[0]), mul3(fw, part.elbow[1])), [0, 0, part.elbow[2]])), // (where the elbow goes: [out, ahead, up] of the toucher)
     };
   }
-  // a point: the palm rests on it, facing down, or (palm DIR) against it that way with the fingers up
+  // a point: the palm rests on it, facing down, or (palm DIR) against it that way with the fingers up (palm up: ahead)
   const p = placeOf(sc, g.p, t, () => {});
-  return { at: [p.x, p.y, p.z ?? 0.45], n: g.n || [0, 0, -1], f: g.n ? [0, 0, 1] : fw, shape: q.shape || "flat", wrap: 1.5 };
+  return {
+    at: [p.x, p.y, p.z ?? 0.45],
+    n: g.n || [0, 0, -1],
+    f: g.n && !g.n[2] ? [0, 0, 1] : fw,
+    shape: q.shape || "flat",
+    wrap: 1.5,
+  };
 }
 // each hand's touch this moment: where the palm must be (easing from where it was, in an arc, coming onto the surface
 // from outside), how it is shaped (open on the way, closing as it arrives) and what it reaches for; rows: the arms
@@ -985,6 +1109,7 @@ function actGoals(sc, a, s, t, rows, b, U) {
       },
       reach: N && k < 1 ? N.at : null,
       on,
+      elbow: g.elbow,
     };
   });
   return out;
@@ -994,37 +1119,59 @@ function actGoals(sc, a, s, t, rows, b, U) {
 // can this person be acted now (else 18m's own frames draw them: running, sneaking, knocked down, a body on a shoulder)
 const actable = (a, s) =>
   !(a.prop || a.item || a.ship) &&
-  !(s.down && !s.limp) &&
-  !(s.mv && s.mode !== "walk") &&
-  s.lift === undefined &&
-  !(s.stoop > 0) &&
-  !(s.fall && !s.limp);
+  (s.body ||
+    (!(s.down && !s.limp) && !(s.mv && s.mode !== "walk") && s.lift === undefined && !(s.stoop > 0) && !(s.fall && !s.limp)));
 // the model for a person this frame (castBody and castHands, 18m): their body at the nearest worked-out moment
 function actModel(sc, id, t) {
-  const rate = sc.rate ? Math.min(sc.rate, sc.vip ? ACT.rate : ACT.lifeRate) : ACT.rate, // the level's life is worked out less often (18v LIFE_LOD); a scene you are made to watch (vip, 18v-focus) as often as a cutscene
-    tq = rate ? Math.round(t * rate) / rate : t,
-    M = sc.act && sc.act.t === tq ? sc.act : (sc.act = { t: tq, by: {}, busy: {} });
-  if (M.by[id] !== undefined && !(ACT.turnTo && ACT.turnTo.sc === sc)) return M.by[id]; // one turning to you: every frame
+  const acted = sc.acted && !sc.vip, // (a scene with many people, played close by: 18v)
+    rate = sc.rate ? Math.min(sc.rate, sc.vip || acted ? ACT.rate : ACT.lifeRate) : ACT.rate, // the level's life is worked out less often (18v LIFE_LOD); a scene you are made to watch (vip, 18v-focus) as often as a cutscene
+    idle = sc.idle || 0, // how long its clock has waited so far (18v): their bodies lived on meanwhile
+    live = rate ? Math.round((t + idle) * rate) / rate : t + idle,
+    due = live - idle,
+    M = sc.act && sc.act.t === live ? sc.act : (sc.act = { t: live, by: {}, busy: {} });
   const a = sc.actors[id],
+    done = M.by[id];
+  // one turning to you, or walking (their feet must keep up with the ground): every frame
+  if (done !== undefined && !(ACT.turnTo && ACT.turnTo.sc === sc) && !(done && done.walking)) return done;
+  let tq = t,
     s = actorAt(sc, id, tq);
+  const walking = s.mv && s.mode === "walk";
+  if (!walking && due !== t) {
+    const then = actorAt(sc, id, due);
+    if (!then.mv) ((tq = due), (s = then)); // (not back into the walk they've just finished)
+  }
+  if (s.mv && sc.halt) s.halt = sc.halt; // stopped in the middle of a walk (18v): the feet draw in
+  stageArms(a, s.stowed); // a gun put away (18r)
   if (!actable(a, s) || (sc.rate && Math.hypot(s.x - P.x, s.y - P.y) > ACT.near)) return (M.by[id] = null); // far life: plain frames
+  // ...and whoever only walks or draws up their feet: each step would be a new body, shown late, the feet left behind
+  if ((walking || s.settle) && !s.hands && !s.hold && !s.body && !s.look && !s.talk) return (M.by[id] = null);
   ACT_BUILD.life = !!sc.rate && !sc.vip; // the watched scene is built outside the life's budget
+  [ACT_BUILD.most, ACT_BUILD.gap, ACT_BUILD.whole] = acted ? ACT.actedBudget : [ACT.budget, ACT.buildGap, false];
   if (sc.handy === undefined) sc.handy = sc.order.some(k => sc.actors[k].cues.some(c => ACT_HANDS.includes(c.v)));
-  ACT_BUILD.calm = !sc.handy && !s.hold; // nobody's hands on anything: a first body may wait a few frames (actBuild)
-  if (M.busy[id]) return actPose(sc, a, s, tq, true); // two people touching each other: this one first without its touches
+  ACT_BUILD.calm = (!sc.handy && !s.hold) || TIME < ACT_BUILD.easy; // nobody's hands on anything: a first body may wait a few frames (actBuild)
+  if (M.busy[id]) return s.body ? bodyBuilt(sc, a, { ...s, hands: null }, tq) : actPose(sc, a, s, tq, true); // two people touching each other: this one first without its touches
   M.busy[id] = true;
-  const r = s.limp ? limpPose(sc, a, s, tq) : actPose(sc, a, s, tq, false);
+  const r = s.limp ? limpPose(sc, a, s, tq) : s.body ? bodyBuilt(sc, a, s, tq) : actPose(sc, a, s, tq, false);
   M.busy[id] = false;
+  // (a body shown late, for the budget, must not be a walker's: their plain frames keep up)
+  if (walking && r && r.m.limbs && offStep(s, r.m.limbs.ph) > 0.25) return (M.by[id] = null);
+  // ...nor may someone drawing up their feet be shown the body from before (it stands: a jump of the boots)
+  if ((s.settle || s.halt > 0.02) && r && r.act && r.act.legs !== actLegs(s)) return (M.by[id] = null);
+  if (r) r.walking = walking;
   return (M.by[id] = r);
 }
+// how many footfalls a walker's step cycle is from the one a body was built at (ph: 0..1 of a cycle)
+const offStep = (s, ph) => (ph === undefined ? 0 : Math.abs(((((s.ph - 2 * ph + 1) % 2) + 2) % 2) - 1));
 // someone's body at time t as numbers, built: { m, oz, act: the numbers }. bare: without their touches
 function actPose(sc, a, s, t, bare) {
   const id = a.id,
+    live = t + (sc.idle || 0), // what a body does by itself (breathing, swaying, blinking) goes on while its scene waits
     seed = actSeed(id),
     M = moodAt(s, t),
-    legs = actLegs(s),
+    step = stairWalk(a, s),
+    legs = step ? stairLegs(step) : actLegs(s),
     stand = legs === "idle" && !s.mv,
-    seat = legs === "sit" || legs === "perch",
+    seat = legs === "sit" || legs === "perch" || legs.startsWith("floor"),
     BW = [0.88, 1, 1.12][a.look.build ?? 1],
     o = {
       lean: M.lean,
@@ -1041,23 +1188,25 @@ function actPose(sc, a, s, t, bare) {
       see: 0,
     };
   let [rows, handPose] = actArms(s, M);
+  rows = carry2Arms(s, rows); // (18tc)
+  if (legs.startsWith("floor")) o.lean += POSES[legs].sp[0]; // back against what is behind them (or leaning into getting up)
   // breathing: the shoulders rise and the chest opens a little with each breath in
-  const br = 0.5 - 0.5 * Math.cos(2 * PI * (t * M.breath[0] + seed));
+  const br = 0.5 - 0.5 * Math.cos(2 * PI * (live * M.breath[0] + seed));
   o.shrug[0] += M.breath[1] * br;
   o.shrug[1] += M.breath[1] * br;
   o.lean -= 0.02 * M.breath[1] * br;
   // never quite still: the weight goes from leg to leg, the shoulders tip the other way, the head rights itself
   if (stand) {
-    const wgt = weightAt(t, seed) * M.sway;
+    const wgt = weightAt(live, seed) * M.sway;
     o.hip[0] = 1.5 * wgt;
     o.side += 0.035 * wgt * 1.5;
     o.roll -= 0.03 * wgt;
   }
-  o.lean += 0.012 * M.sway * Math.sin(t * 0.83 + seed) * (seat ? 0.5 : 1);
+  o.lean += 0.012 * M.sway * Math.sin(live * 0.83 + seed) * (seat ? 0.5 : 1);
   if (s.mv) o.lean += 0.05; // into the walk
   if (M.shake) {
-    o.shrug[0] += M.shake * Math.sin(t * 53 + seed);
-    o.shrug[1] += M.shake * Math.sin(t * 47 + seed * 2);
+    o.shrug[0] += M.shake * Math.sin(live * 53 + seed);
+    o.shrug[1] += M.shake * Math.sin(live * 47 + seed * 2);
   }
   // a lean asked for (lean in, lean back ...), eased from the one before
   if (s.bend) {
@@ -1091,9 +1240,9 @@ function actPose(sc, a, s, t, bare) {
     }
   }
   // talking: the mouth on each syllable, the head with it, the brows up at the end of a question
-  const q = s.talk ? sc.says.find(r => r.who === id && t >= r.t0 && t < r.t1) : null;
+  const q = s.q || (s.talk ? sc.says.find(r => r.who === id && t >= r.t0 && t < r.t1) : null); // (s.q: a line said to you, 18w)
   if (q) {
-    if (lipOpen(sc, a, q, t)) {
+    if (lipOpen(sc, a, q, s.q ? TIME : t)) {
       o.face.mouth = o.face.mouth || (/!\s*$/.test(q.text) ? "wide" : "open");
       pitch += 0.035;
     }
@@ -1101,7 +1250,7 @@ function actPose(sc, a, s, t, bare) {
     pitch += 0.04 * Math.sin(s.talk * 2.9 + seed);
     yaw += 0.04 * Math.sin(s.talk * 1.7 + seed);
   }
-  yaw += 0.03 * Math.sin(t * 0.43 + seed);
+  yaw += 0.03 * Math.sin(live * 0.43 + seed);
   // the chest takes a share of a long look
   const turn = ACT.turnTo && ACT.turnTo.sc === sc && ACT.turnTo.id === id, // turning to you as you talk: more of the chest
     twist = turn ? clamp(yaw * 0.4, -0.6, 0.6) : clamp(yaw * (seat ? 0.15 : 0.25), -0.35, 0.35);
@@ -1109,12 +1258,12 @@ function actPose(sc, a, s, t, bare) {
   const head = [clamp(yaw - twist, -ACT.yaw, ACT.yaw), clamp(pitch, -0.6, 0.8), o.roll];
   // the face: the mood's, a blink every few seconds (and at the start of a look), the eyes ahead of the head
   const blinkP = 3.1 + (seed % 1.7),
-    bt = (t + seed * 3) % blinkP;
+    bt = (live + seed * 3) % blinkP;
   if (bt < 0.11 * (M.blink || 1)) o.face.eyes = o.face.eyes || "shut";
   if (M.brow && !o.face.brow) o.face.brow = M.brow;
   if (M.mouth && !o.face.mouth) o.face.mouth = M.mouth;
   if (eyes) o.face.gaze = eyes;
-  else if (M.dart && (t * 0.9 + seed) % 2.3 < 0.5) o.face.gaze = Math.floor(t * 0.9 + seed) % 2 ? 1 : -1; // darting eyes
+  else if (M.dart && (live * 0.9 + seed) % 2.3 < 0.5) o.face.gaze = Math.floor(live * 0.9 + seed) % 2 ? 1 : -1; // darting eyes
   // the hands: what the pose says, else a raised hand opens and a low one hangs loose (or makes a fist, in some moods)
   const PH = (handPose && POSE_HANDS[handPose]) || [null, null],
     hands = [0, 1].map(i => {
@@ -1127,9 +1276,11 @@ function actPose(sc, a, s, t, bare) {
     });
   const rig = { spine: [o.lean, o.side, o.twist], hip: o.hip, shrug: o.shrug, squat: o.squat, hands, face: o.face };
   // touches: each hand that has somewhere to be is put there, the body bending and sinking as far as it takes to reach
+  if (s.haul) carry2Rig(s, rig, head, t); // carrying a man between two (18tc): the squat before the hands are solved
   let U = posePre(legs, rig).U;
   if (!bare && s.hands) {
     const b = actFrame(a, s);
+    if (step && step.k) b.oz -= (STAIR.rise / 2) * step.k; // (the hands are solved where the body will be drawn)
     rows = (rows || ARM_POSES.down).map(r => [...r]);
     const goals = actGoals(sc, a, s, t, rows, b, posePre(legs, null).U);
     if (goals[0] || goals[1]) {
@@ -1139,7 +1290,7 @@ function actPose(sc, a, s, t, bare) {
         let far = 0;
         goals.forEach((g, i) => {
           if (!g) return;
-          const r = touchArm(b, U, BW, i, g.at, g.n, g.f, g.hand, null, rig, head);
+          const r = touchArm(b, U, BW, i, g.at, g.n, g.f, g.hand, g.elbow || null, rig, head);
           g.arm = r;
           if (r.over < 0.25) return;
           far = Math.max(far, r.over);
@@ -1148,7 +1299,7 @@ function actPose(sc, a, s, t, bare) {
           const e = Math.min(r.over, 6),
             d = r.away;
           const low = Math.max(0, -d[2]);
-          if (low > 0.3 && !seat && g.at[2] - (b.oz || 0) < 0.42) rig.squat = Math.min(22, rig.squat + e * 1.3 * low);
+          if (low > 0.3 && !seat && g.at[2] - (b.oz || 0) < 0.42) rig.squat = Math.min(rig.firm || 22, rig.squat + e * 1.3 * low);
           rig.spine[0] = clamp(
             rig.spine[0] + e * (0.035 * Math.max(0, d[1]) + (d[1] > 0.1 ? 0.02 * low : 0)),
             -0.3,
@@ -1179,7 +1330,22 @@ function actPose(sc, a, s, t, bare) {
     }
   }
   if (s.raw) Object.assign(rig, s.raw);
-  return actBuild(a, legs, rows, s.raw && s.raw.head ? s.raw.head : head, rig, !!rig.touch);
+  if (a.hop && !bare) rows = actHop(a, rows, head, rig);
+  const B = actBuild(a, legs, rows, s.raw && s.raw.head ? s.raw.head : head, rig, !!rig.touch);
+  return B && step && step.k ? { ...B, oz: B.oz - (STAIR.rise / 2) * step.k } : B; // on steps the body sits half a riser under the ramp: the lower foot on its tread
+}
+// someone whose scene jumped to another moment, or handed them over to another scene (18wb lifeHop): from the numbers they stood in then
+// (a.hop) to where they are now, in ACT.hop seconds. Changes head and rig, returns the arms
+function actHop(a, rows, head, rig) {
+  const { act: was, t0 } = a.hop,
+    k = smooth01((TIME - t0) / ACT.hop),
+    mix = (to, from) => to.forEach((v, i) => (to[i] = from[i] + (v - from[i]) * k));
+  if (k >= 1 || TIME < t0) return ((a.hop = null), rows);
+  mix(head, was.head);
+  for (const q of ["spine", "hip", "shrug"]) mix(rig[q], was.rig[q]);
+  rig.squat = (was.rig.squat || 0) + ((rig.squat || 0) - (was.rig.squat || 0)) * k;
+  if (k < 0.5) rig.hands = was.rig.hands;
+  return rows || was.rows ? mixArms(was.rows || ARM_POSES.down, rows || ARM_POSES.down, k) : rows;
 }
 // the model for these legs, arms, head and rig: kept by what it shows, the oldest dropped. Numbers are rounded to
 // what a voxel can show, so a body that barely moves isn't rebuilt
@@ -1194,7 +1360,7 @@ function actBuild(a, legs, rows, head, rig, fine) {
       hip: rig.hip.map(v => r(v, 4 * c)),
       shrug: rig.shrug.map(v => r(v, 4 * c)),
       squat: r(rig.squat || 0, 4),
-      far: rig.spine[0] > 0.15 || rig.squat > 3 || !!(A && A.some(p => p[1] > 11.5)),
+      far: rig.spine[0] > 0.15 || rig.squat > 3 || legs.startsWith("floor") || !!(A && A.some(p => p[1] > 11.5)),
       hands: rig.hands.map(
         h =>
           h && {
@@ -1214,139 +1380,56 @@ function actBuild(a, legs, rows, head, rig, fine) {
   // someone not yet acted (just come near, or a crowd seen at once) waits for a frame with room too, in their plain frames
   // (null), unless hands are on something in their scene; then shows the body at once (its voxels and faces in one frame)
   const wait = ACT_BUILD.life && (a.actLast || (!fine && ACT_BUILD.calm)),
-    over = wait && (ACT_BUILD.n >= ACT.budget || (a.actLast && Math.abs(TIME - ACT_BUILD.last) < ACT.buildGap));
+    over =
+      wait &&
+      ((FRAME_ROOM <= 0 && a.actLast) || // (this frame has made enough already: they stay as they were for one more)
+        ACT_BUILD.n + aheadOf(a) >= ACT_BUILD.most ||
+        (a.actLast && Math.abs(TIME - ACT_BUILD.last) < ACT_BUILD.gap));
   if (m) {
     C.delete(key); // seen again: back to the newest end
     C.set(key, m);
-    if (ACT_BUILD.life && m.built === false) {
-      if (over) return a.actLast || null; // its faces are still to make, and this frame has no room
+    if (ACT_BUILD.life && !ACT_BUILD.whole && m.built === false) {
+      if (over) return actWait(a); // its faces are still to make, and this frame has no room
       ACT_BUILD.n++;
       ACT_BUILD.last = TIME;
     }
   } else if (over)
-    return a.actLast || null; // over this frame's budget
+    return actWait(a); // over this frame's budget
   else {
+    const later = ACT_BUILD.life && !ACT_BUILD.whole && a.actLast; // shown (and its faces made) in a later frame
     if (ACT_BUILD.life) (ACT_BUILD.n++, (ACT_BUILD.last = TIME));
+    if (later && a.made) {
+      // the one made before is still to be shown: it goes first, or somebody who is never quite still would stay as they are for good
+      ACT_BUILD.line.delete(a);
+      a.actLast = a.made;
+      a.made = null;
+      return a.actLast;
+    }
     m = voxPerson(a.look, legs, A, H, R);
     if (LAZY[LAZY.length - 1] === m) LAZY.pop(); // its faces are made when it's first drawn (above), not in spare time (03 warmModels)
     C.set(key, m);
     if (C.size > ACT.keep) for (const k of [...C.keys()].slice(0, 80)) C.delete(k);
-    if (ACT_BUILD.life && a.actLast) return a.actLast; // shown (and its faces made) in a later frame
+    if (later) return ((a.made = { m, oz: 0, act: { legs, rows: A, head: H, rig: R } }), a.actLast);
   }
+  ACT_BUILD.line.delete(a);
+  a.made = null;
   return (a.actLast = { m, oz: 0, act: { legs, rows: A, head: H, rig: R } });
 }
-
-// ---- a limp body carried between two ----
-// how a carried body hangs: the hips sag between the hands at the ankles and under the arms, the knees ride up, the
-// head lolls back and the arms trail. legs: [knee, ankle] each, [across, forward, height] from between the feet
-const LIMP = {
-  spine: [0.34, 0, 0],
-  head: [0.25, -0.5, 0.12],
-  legs: [
-    [
-      [-4.6, 4.2, 14],
-      [-6.6, 6.2, 4.4],
-    ],
-    [
-      [4.6, 4.2, 14],
-      [6.6, 6.2, 4.4],
-    ],
-  ],
-  arms: [
-    [-8, -4.5, 37],
-    [-9.2, -10.5, 32.5],
-    [7.6, -2, 36.5],
-    [5.5, 3.5, 30.5],
-  ], // the left trails, the right lies across the belly
-  feet: [0, 0.5, 24.5], // where the one at the feet holds the ankles: at the hips, one each side (their body plan)
-  arms0: [0, 8.2, 31], // where the one at the head holds them up under the arms: in front of the chest
-};
-// LEAD and MATE carry BODY between them from t0, lifted over d: they step to its ends (the lead over the shins
-// facing the way the feet point, the mate at the head), crouch, take hold, and stand up with it; the mate then walks
-// in the lead's steps
-function actCarry(sc, lead, mate, body, t0, d) {
-  const B = castBody(sc, body.id, actorAt(sc, body.id, t0), t0),
-    an = planPoint(B, [0, 0, 4]),
-    top = planPoint(B, [0, 0, 54]),
-    l = Math.hypot(top[0] - an[0], top[1] - an[1]) || 1,
-    u = [(top[0] - an[0]) / l, (top[1] - an[1]) / l],
-    fa = Math.atan2(-u[1], -u[0]),
-    t1 = t0 + d * 0.3,
-    step = (a, x, y) => {
-      const s = actorAt(sc, a.id, t0),
-        pts = [
-          { x: s.x, y: s.y, z: undefined },
-          { x, y, z: undefined },
-        ],
-        len = Math.hypot(x - s.x, y - s.y);
-      if (len > 0.02) a.cues.push({ t0, t1, v: "walk", pts, len, mode: "walk", endFa: fa, ln: 0 });
-      else a.cues.push({ t0, t1, v: "face", d: { deg: (fa * 180) / PI }, from: s.fa, ln: 0 });
-      return { x, y };
-    };
-  step(lead, an[0] + u[0] * 0.1, an[1] + u[1] * 0.1);
-  const start = step(mate, top[0] - u[0] * 0.02, top[1] - u[1] * 0.02);
-  mate.cues.push({
-    t0: t1,
-    t1,
-    stage: "follow",
-    lead: lead.id,
-    start,
-    gap: l * (50 / 54) + 0.09,
-    gap1: ACT.gap,
-    g0: t0 + d * 0.6,
-    d: d * 0.4,
-  });
-  for (const h of ["L", "R"]) {
-    actHand(lead, h, t1, d * 0.3, { who: body.id, part: "ankle" + h });
-    actHand(mate, h, t1, d * 0.3, { who: body.id, part: "armpit" + h });
-  }
-  actPush(body, { k: "limp", t0: t0 + d * 0.6, d: d * 0.4, lead: lead.id, mate: mate.id });
-  for (const a of [lead, mate, body]) a.cues.sort((p, q) => p.t0 - q.t0);
+// no room for a new body this frame: they wait in line, and show the one they have
+function actWait(a) {
+  if (!ACT_BUILD.line.has(a)) ACT_BUILD.line.set(a, { from: TIME });
+  ACT_BUILD.line.get(a).at = TIME;
+  return a.actLast || null;
 }
-// a carried body at time t: built limp, and placed whole so its ankles are at the lead's hips and its shoulders in
-// front of the mate's chest, face up. Through the lift it comes up from where it lay
-function limpPose(sc, a, s, t) {
-  const q = s.limp,
-    k = smooth01((t - q.t0) / (q.d || 0.01)),
-    r = v => v.map(x => x * k),
-    rig = {
-      spine: r(LIMP.spine),
-      hip: [0, 0],
-      shrug: [0, 0],
-      squat: 0,
-      hands: [null, null],
-      face: { eyes: "shut" },
-      legs: k > 0.02 ? LIMP.legs.map(l => l.map((p, j) => mix3(j ? [p[0] * 0.55, 0, 2.6] : [p[0] * 0.75, 0.5, 13], p, k))) : null,
-      far: true,
-    },
-    B = actBuild(a, "idle", mixArms(ARM_POSES.down, LIMP.arms, k), r(LIMP.head), rig, true),
-    L = B.m.limbs,
-    mid = (A, j) => planGrid(mix3(A[0][j], A[1][j], 0.5)),
-    at = (id, p) => {
-      const H = actorAt(sc, id, t);
-      return bodyPoint(actFrame(sc.actors[id], H), posePre(actLegs(H), null).U, p);
-    },
-    to = fitFrame(B.m, mid(L.legs, 2), mid(L.arms, 0), at(q.lead, LIMP.feet), at(q.mate, LIMP.arms0), [0, 1, 0], [0, 0, 1]);
-  if (k >= 1) return { ...B, place: to };
-  // the lift: from lying where they fell
-  const was = actorAt(sc, a.id, q.t0 - 0.001),
-    from = was.fall ? fallBody(a, was, t) : { x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
-    lf = Math.hypot(...from.lean),
-    lt = Math.hypot(...to.lean),
-    af = Math.atan2(from.lean[1], from.lean[0]),
-    la = af + angDiff(af, Math.atan2(to.lean[1], to.lean[0])) * k,
-    lm = lf + (lt - lf) * k;
-  return {
-    ...B,
-    place: {
-      m: B.m,
-      x: from.x + (to.x - from.x) * k,
-      y: from.y + (to.y - from.y) * k,
-      fa: from.fa + angDiff(from.fa, to.fa) * k,
-      oz: from.oz + (to.oz - from.oz) * k,
-      lean: [Math.cos(la) * lm, Math.sin(la) * lm],
-    },
-  };
+// how many have waited longer than this one, and still do: they go first
+function aheadOf(a) {
+  const me = ACT_BUILD.line.get(a);
+  let n = 0;
+  for (const [b, w] of ACT_BUILD.line)
+    if (Math.abs(TIME - w.at) > 0.1)
+      ACT_BUILD.line.delete(b); // (out of sight, or no longer in need)
+    else if (b !== a && (!me || w.from < me.from)) n++;
+  return n;
 }
 
 // ---- checking ----
@@ -1386,11 +1469,75 @@ function actTouches(sc, t) {
   }
   return out;
 }
+// who cuts into what at time t (the standard: ANIMATION.md): each person against everyone near them (each pair once)
+// and against the room's props and the scene's things near them; a hand on someone or something is left to the touch
+// measure. Rows { who, part (of who: hand, arm, leg, head, body), into, n (voxels inside), deep (cm) } for every overlap
+function actClips(sc, t) {
+  const out = [],
+    tq = ACT.rate ? Math.round(t * ACT.rate) / ACT.rate : t,
+    ppl = sc.order
+      .filter(id => !(sc.actors[id].prop || sc.actors[id].item || sc.actors[id].ship))
+      .map(id => ({ id, s: actorAt(sc, id, tq) }))
+      .filter(p => p.s.vis)
+      .map(p => ({ ...p, b: castBody(sc, p.id, p.s, tq) })),
+    things = sc.order
+      .filter(id => sc.actors[id].prop && !sc.actors[id].ship)
+      .map(id => ({ id, s: actorAt(sc, id, tq) }))
+      .filter(p => p.s.vis)
+      .map(p => ({ id: p.id, b: { m: sc.actors[p.id].look, x: p.s.x, y: p.s.y, fa: p.s.fa, oz: p.s.z || 0, lean: null } }));
+  ppl.forEach((A, i) => {
+    const near = q => Math.hypot(q.b.x - A.b.x, q.b.y - A.b.y) < 0.7,
+      held = new Set(
+        ["L", "R"].map(h => A.s.hands && A.s.hands[h] && A.s.hands[h].now.tgt).flatMap(g => (g ? [g.who || g.thing] : [])),
+      ),
+      hands = (A.b.m.limbs && A.b.m.limbs.hands) || [],
+      grip = new Set(
+        ["L", "R"].flatMap((h, k) =>
+          A.s.hands && A.s.hands[h] && A.s.hands[h].now.tgt && hands[k] ? hands[k].cells.map(c => c.join()) : [],
+        ),
+      ),
+      ts = [
+        ...ppl.slice(i + 1).filter(near),
+        ...things.filter(near),
+        ...PROPS.filter(
+          p =>
+            p.mm &&
+            !p.gone &&
+            !p.mm.thru &&
+            Math.hypot(p.x - A.b.x, p.y - A.b.y) < 0.4 + (Math.hypot(p.mm.X, p.mm.Y) * p.mm.s) / 2,
+        ).map(p => ({
+          id: p.m,
+          b: { m: p.mm, x: p.x, y: p.y, fa: p.fa || 0, oz: p.z || 0, lean: null },
+        })),
+      ];
+    if (!ts.length) return;
+    clipDepths(
+      A.b,
+      ts.map(q => q.b),
+      k => (held.has(ts[k].id) ? grip : null),
+    ).forEach((r, k) => {
+      const part = r.n && bodyPart(A.b.m, r.cell);
+      if (r.n && !(part === "hand" && held.has(ts[k].id))) out.push({ who: A.id, part, into: ts[k].id, n: r.n, deep: r.deep });
+    });
+  });
+  return out;
+}
 // a scene's touches checked through its whole length: for each hand on each thing the worst gap and depth, and for
-// each carried thing how far it slips in the hand that holds it (it should not move there at all)
-function actCheck(name, step = 0.1) {
+// each carried thing how far it slips in the hand that holds it (it should not move there at all); with clips, also
+// everyone cutting into someone or something (actClips, every `clips` seconds)
+function actCheck(name, step = 0.1, clips = 0) {
   const sc = compileScene(name),
     worst = {};
+  if (clips)
+    for (let t = 0; t <= sc.dur; t += clips)
+      for (const r of actClips(sc, t)) {
+        const k = `${r.who}'s ${r.part} cuts into ${r.into}`,
+          w = worst[k] || (worst[k] = { touch: k, gap: 0, deep: 0, inside: 0, short: 0, bad: 0, from: t, to: t, clip: true });
+        w.to = t;
+        w.inside = Math.max(w.inside, r.n);
+        if (r.deep > w.deep) ((w.deep = r.deep), (w.deepAt = +t.toFixed(2)));
+        if (r.deep > ACT.off) w.bad = +(w.bad + clips).toFixed(2);
+      }
   for (let t = 0; t <= sc.dur; t += step)
     for (const r of actTouches(sc, t)) {
       const k = `${r.who} ${r.hand} on ${r.on}`,

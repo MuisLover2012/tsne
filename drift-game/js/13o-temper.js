@@ -7,8 +7,8 @@
 // A squad is as organised as its average rank (squadOrg). A rabble (outer-fleet scavengers) shouts over each other,
 // all shoot at once but badly, and never plans how to dig you out of cover. A drilled squad (elite guards) aims
 // better, its leader (the highest rank) gives each one its job by name, and it works the plan to corner you.
-// The same roles fly in ship fights (shipWant): reckless ships come head-on and break late, tactical ones go for your
-// tail, timid ones stand off at the edge of their guns' reach.
+// The same roles fly in ship fights (wingWish, 17v): each role keeps its own distance from you and circles there,
+// so the ones that push come in close and the timid ones stand off.
 // The market's people have tempers too: a hothead won't stand someone in its face for long, and takes the wrong word
 // badly. An unarmed one fights you with its fists (brawlTick); an armed one draws (and becomes a guard, 13j).
 const TEMPER = {
@@ -131,40 +131,22 @@ function rabblePlan(f) {
   );
   return true;
 }
-// ---- ships: the same jobs in a ship fight (17c asks shipWant which way each cutter heads while it attacks) ----
+// ---- ships: the same jobs in a ship fight (17v WING.hold: how far off each keeps) ----
 // give every ship in the fight its job once, by temper and then to fill what's missing; a drilled wing says so
 function wingRoles(foes) {
   const has = {};
   for (const e of foes) if (TEMPER[e.temper] && TEMPER[e.temper].role) has[(e.srole = TEMPER[e.temper].role)] = 1;
   for (const e of foes) if (!e.srole) has[(e.srole = !has.flank ? "flank" : !has.push ? "push" : "hang")] = 1;
+  if (bigDue()) return; // (their captain does the talking: 18z)
   const org = squadOrg(foes);
-  toast(
+  const line =
     org >= DRILL.drilled
-      ? 'Comms: "Two, take his tail. Three, stand off and lock him. I\'m going in."'
+      ? "Two, take the runner's tail. Three, stand off and lock it. I'm going in."
       : org < DRILL.rabble
-        ? "Comms: three voices shouting over each other."
-        : 'Comms: "Spread out, get on his tail!"',
-    2.4,
-  );
+        ? "Mine! Get off it! No, that one's mine!"
+        : "Spread out, get on the runner's tail!";
+  say("Comms", line, { voice: "radio" }); // their talk, picked up on the radio (a caption, 09b)
 }
-// where a ship heads while it attacks: straight at your lead (push), round to your tail (flank), or holding off near
-// the edge of its guns' reach (hang)
-function shipWant(e, lead, me, d, to) {
-  if (!e.srole) wingRoles(SF.foes);
-  if (e.srole === "flank") {
-    const f = SH.B.f,
-      behind = -(to[0] * f[0] + to[1] * f[1] + to[2] * f[2]) / (d || 1); // >0: it's behind you
-    if (behind > 0.5 || d < 40) return lead;
-    return norm3([me[0] - f[0] * 70 - e.x, me[1] - f[1] * 70 - e.y, me[2] - f[2] * 70 - e.z]);
-  }
-  if (e.srole === "hang") {
-    const hold = SHIP.enemyRange * 0.75;
-    if (d < hold * 0.7) return norm3([-to[0] + e.B.r[0] * d * 0.5, -to[1] + e.B.r[1] * d * 0.5, -to[2] + e.B.r[2] * d * 0.5]);
-  }
-  return lead;
-}
-// how close a ship comes before it breaks off past you: the reckless leave it late
-const shipBreak = e => (e.srole === "push" && e.temper === "reckless" ? 9 : 18);
 // ---- the market's people: hotheads ----
 // standing in someone's face (the market's people): how long, in seconds at an even temper, before the first warning,
 // the last one and the fight; how fast the heat drops again once you step back; and how much a hothead's own fuse
@@ -172,7 +154,8 @@ const shipBreak = e => (e.srole === "push" && e.temper === "reckless" ? 9 : 18);
 const HEAT = { near: 1.25, warn: 2, last: 4.2, fight: 6.2, cool: 0.6, hothead: 1.25 };
 // a hothead warns you twice, squaring up to you, then fights; anyone else just asks you to back off. True if busy
 function crowdCheck(p, dt, d) {
-  const close = d < HEAT.near && !TALK.p,
+  // (not through a shut door, nor someone a scene is playing just now: 18v)
+  const close = d < HEAT.near && !TALK.p && !p.hidden && los(p.x, p.y, P.x, P.y),
     hot = p.temper === "hothead",
     rate = clamp(1 + (60 - p.disp) / 60, 0.33, 2) * (hot ? HEAT.hothead : 1);
   p.heat = Math.max(0, (p.heat || 0) + (close ? dt * rate : -dt * HEAT.cool));
@@ -225,7 +208,7 @@ function brawlTick(p, dt) {
   sfx("impact", 0.7);
   P.shake = Math.max(P.shake || 0, 0.12);
   bark(p, ["Take that!", "Come on!", "Hah!"][(Math.random() * 3) | 0]);
-  if (hurtYou(9, "punch")) playerDown();
+  if (hurtYou(9, "punch", p)) playerDown();
 }
 // the fistfight's over: back to the day, sore and wary
 function endBrawl(p, line, fear) {

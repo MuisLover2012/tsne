@@ -12,17 +12,19 @@
 // low (under a third of your health), moving (mid-dodge, slide or jump), light (in no chest armour or light chest
 // armour)), and act (an ability, js/15c-abilities.js and the tree files 15e–15i). Perks give you something new to do,
 // not bigger numbers; a few rare ones carry a number.
-// Points: one stat point and one perk point a level (LEVELUP). While testing (LEVELUP.free) points never run out.
-const LEVELUP = { statStart: 0, perkStart: 0, statPer: 1, perkPer: 1, max: 30, free: true, xp: lv => 100 + 60 * (lv - 1) };
+// Points: two stat and two perk points to start (spent at the mirror in a new game, js/18ua-looks.js), then one of each a
+// level (LEVELUP). While testing (LEVELUP.free) points never run out.
+const LEVELUP = { statStart: 2, perkStart: 2, statPer: 1, perkPer: 1, max: 30, free: true, xp: lv => 100 + 60 * (lv - 1) };
 // you start as a courier with no training. These mods always apply (source "start"); perks earn them back.
 // Moves: no dodge, no slide, no wall jumps, no air dodge, no takedowns (perks add them); killcams only come with a perk.
-// Handling: slow to aim, more kick and spread, slow reloads. Full health (100).
+// Stealth 3 of 10 (Nerve raises it). Handling: slow to aim, more kick and spread, slow reloads. Full health (100).
 const START = {
   dodges: { add: -1 }, // dodge locked: Dodge gives it
   slides: { add: -1 }, // slide locked: Slide gives it
   wallJumps: { add: -3 }, // 3 → 0: Wall jump (+2), Hull kicker (+1)
   airDodges: { add: -1 }, // 1 → 0: Wall jump, Light touch
   takedowns: { add: -1 }, // takedowns locked: Takedowns gives them
+  stealth: { add: -1 }, // stealth 4 → 3: an untrained courier is seen and heard; Nerve trains it
   aimSpeed: { mul: 0.55 }, // raising the sights takes almost twice as long
   recoil: { mul: 1.5 }, // half again the kick
   spread: { mul: 1.4 }, // shots wander more
@@ -70,8 +72,9 @@ const STATS = [
   {
     id: "nrv",
     n: "Nerve",
-    d: "Keeping cool. A point: 6% harder to spot in the dark, 5% quieter, and talking and bargaining land 5% more often. Your Nerve moves grow with it: guards fooled by an untraceable shot search the wrong place 8% longer.",
+    d: "Keeping cool. A point: 0.6 more stealth (seen later, heard less close, a quicker and quieter choke), 6% harder to spot in the dark, 5% quieter, and talking and bargaining land 5% more often. Your Nerve moves grow with it: guards fooled by an untraceable shot search the wrong place 8% longer.",
     per: {
+      stealth: { add: 0.6 },
       darkSpot: { mul: -0.06 },
       stepNoise: { mul: -0.05 },
       persuade: { add: 5 },
@@ -558,7 +561,7 @@ const TREES = [
     stats: ["ref", "foc"],
     ship: true, // not a stat's main tree: the one tree for flying
     look: { hue: 190 },
-    d: "Flying your runner in a fight: locks, quick boosts, seekers, chaff, and the perfect boost.",
+    d: "Flying your runner in a fight: seekers, quicker rolls, chaff, and the perfect boost.",
     k: [
       {
         id: "burner",
@@ -571,14 +574,14 @@ const TREES = [
       {
         id: "shiplock",
         how: {
-          keys: "Hold the right mouse button with a ship in your sights.",
-          pad: "Hold LT with a ship in your sights.",
+          keys: "Works by itself on the ship you are locked on to (X).",
+          pad: "Works by itself on the ship you are locked on to (right stick click).",
         },
         n: "Target lock",
         up: "burner",
         max: 1,
         per: { shipLock: { add: 1 } },
-        d: "Lock on to a ship by holding it in your sights. The cannon swings onto the lead as the lock builds, so your rounds find it.",
+        d: "Stay locked on to a ship and a missile lock builds on it. Seekers need one.",
       },
       {
         id: "seekers",
@@ -596,16 +599,16 @@ const TREES = [
         up: "shiplock",
         max: 1,
         per: { lockedOnRate: { mul: 0.7 } },
-        d: "Ships take 30% longer to lock on to you.",
+        d: "Seekers fired at you turn 30% slower.",
       },
       {
         id: "qboost",
-        how: { keys: "Double-tap A or D.", pad: "LB dodges left, RB dodges right." },
+        how: { keys: "Space.", pad: "LB, RB or A." },
         n: "Quick boost",
         up: "burner",
         max: 1,
         per: { shipDodge: { add: 1 } },
-        d: "A hard sideways kick that costs EN. For a moment bolts pass through you, and it knocks back every lock on you.",
+        d: "Your roll costs 30% less EN, and bolts pass through you for longer.",
       },
       {
         id: "chaff",
@@ -614,16 +617,16 @@ const TREES = [
         up: "qboost",
         max: 1,
         per: { shipChaff: { add: 1 } },
-        d: "Drop chaff: it wipes every lock on you and pulls seekers off.",
+        d: "Drop chaff: every bolt near you is gone, and seekers after you lose you.",
       },
       {
         id: "perfectboost",
-        how: { auto: "Works by itself: quick boost just as a bolt reaches you." },
+        how: { auto: "Works by itself: roll just as a bolt reaches you." },
         n: "Perfect boost",
         up: "qboost",
         max: 1,
         per: { shipPerfect: { add: 1 } },
-        d: "A quick boost timed into a bolt is perfect: its EN comes back, your stagger clears and the quick boost is ready again.",
+        d: "A roll timed into a bolt is perfect: its EN comes back, the next roll is ready at once, and bolts pass through you a moment longer.",
       },
       {
         id: "counter",

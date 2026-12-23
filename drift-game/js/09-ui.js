@@ -6,6 +6,11 @@ function toast(t, d = 3) {
   $("toast").style.display = "block";
   toastT = d;
 }
+// the trainer's word on what the guards are up to: only on a level that teaches (`coach: true`, the training deck). In the story
+// you have it from the guards themselves
+function coach(t, d) {
+  if (LEVEL.coach) toast(t, d);
+}
 // flash the screen red when you are hit
 function hurtFlash() {
   $("hit").style.opacity = 0.35;
@@ -23,22 +28,28 @@ function hpBar(v, max, low, label = "HEALTH", cls = "") {
   v = Math.ceil(v);
   return `<span class="bar${low ? " lo" : ""} ${cls}"><span class="bl">${label}</span><span class="bt"><i style="width:${(k * 100).toFixed(1)}%"></i></span><b>${Math.max(0, v)}/${max}</b></span>`;
 }
+let HUD_BARE = false; // leave out the counts of what you have none of (the story, 18za)
 // the HUD: health in the corner, ammo bottom right, the stealth meter at the top
 function updHud(dt) {
   stealthHud();
   if (INTRO.on) return introHud(dt); // the intro has no combat bits
+  const stims = HUD_BARE && !S.stims && !(P.healLeft > 0),
+    throws = HUD_BARE && !S.decoys && !S.smokes;
   put(
     "hud",
     (P && P.stam < 1 ? hpBar(P.stam * 100, 100, P.winded, "STAMINA", "arm") + "<br>" : "") +
       hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))) +
-      `<br><span class="stims">STIMS ${S.stims}${P.healLeft > 0 ? " · healing" : ""} <small>(${padOn() ? "d-pad ↓" : "F"})</small></span>`,
+      (stims
+        ? ""
+        : `<br><span class="stims">STIMS ${S.stims}${P.healLeft > 0 ? " · healing" : ""} <small>(${padOn() ? "d-pad ↓" : "F"})</small></span>`),
     1,
   );
+  const thrown = throws ? "" : `NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}`;
   put(
     "ammo",
     S.armed
-      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}<br>NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}</small>`
-      : `<small>NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}</small>`,
+      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}<br>${thrown}</small>`
+      : `<small>${thrown}</small>`,
     1,
   );
   put("cr", `<small>${S.cr} PC</small>`, 1);
@@ -60,6 +71,8 @@ function introHud(dt) {
 }
 // messages time out and the red hit flash fades (every mode calls this once a frame)
 function fadeUi(dt) {
+  sayTick(); // captions (09b)
+  emit("ui", { dt }); // systems with things on the screen keep their clocks here (18yb quest cards)
   if (toastT > 0) {
     toastT -= dt;
     if (toastT <= 0) $("toast").style.display = "none";
@@ -140,7 +153,7 @@ const pressed = i => PAD.b[i] && !PAD.pb[i];
 // the menu on screen, if any: the pause menu or the suit menu (they take the pad instead
 // of play)
 function openMenu() {
-  for (const id of ["pause", "menu"]) {
+  for (const id of ["looks", "pause", "menu", "startPick"]) {
     const el = $(id);
     if (el && getComputedStyle(el).display !== "none") return el;
   }
@@ -196,18 +209,15 @@ function padMenu(el, mx, ly, dt) {
   PAD.navHeld = !!(sx || sy);
   const dx = pressed(15) ? 1 : pressed(14) ? -1 : step ? sx : 0,
     dy = pressed(13) ? 1 : pressed(12) ? -1 : step && !sx ? sy : 0;
-  if (el.id === "menu") return suitPad(dx, dy, ly, dt); // a screen of the suit menu has its own fixed layout (18b)
+  if (el.id === "menu") return suitPad(dx, dy, ly, dt);
+  if (el.id === "looks") return looksPad(dx, dy); // the character builder and the locker (18ua) // a screen of the suit menu has its own fixed layout (18b)
+  if (el.id === "startPick" && TITLE.line >= 0) return void (pressed(0) && startPicked(true)); // the prologue's lines (18y)
+  if (settingPad(el, dx)) return; // left and right on a settings row change it (16c)
   const cur = menuMove(el, dx, dy);
   if (!cur) return;
   if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls
   if (pressed(0)) cur.click();
-  else if (pressed(1) || pressed(9)) {
-    if (el.id === "pause") pauseBack();
-    else if (pressed(9)) {
-      el.style.display = "none"; // the start card: Menu starts play, full screen
-      goFull();
-    }
-  }
+  else if ((pressed(1) || pressed(9)) && el.id === "pause") pauseBack();
 }
 // read the pad once a frame: sticks to move and look, buttons to act; in a menu, it moves round the menu
 function pollPad(dt) {
@@ -236,7 +246,7 @@ function pollPad(dt) {
     PAD.on = true;
   }
   const menu = openMenu(),
-    mode = menu ? "menu" : CUT.on ? "cut" : TALK.p ? "talk" : MODE;
+    mode = menu ? "menu" : CUT.on ? "cut" : MODE;
   if (mode !== PAD.mode) {
     padRelease();
     PAD.mode = mode;
@@ -246,7 +256,6 @@ function pollPad(dt) {
   if ((mode === "eva" || mode === "ship") && pressed(8)) return openSuit(); // View: the suit menu on a spacewalk or at the helm too
   if (mode === "eva") return evaPad(mx, my, lx, ly, dt);
   if (mode === "ship") return shipPad(mx, my, lx, ly); // at the runner's helm (17c)
-  if (mode === "talk") return talkPad();
   if (mode === "cut") return cutPad();
   if (mode !== "walk" || !P) return;
   PAD.mx = mx;
@@ -254,12 +263,13 @@ function pollPad(dt) {
   // look: the curve shapes the amount, the direction stays as pushed
   const c = lk ? lookCurve(lk) / lk : 0;
   PAD.boost = Math.abs(lx) > 0.92 ? Math.min(1, PAD.boost + dt * 2.5) : Math.max(0, PAD.boost - dt * 6);
-  PAD.yaw = lx * c * PAD.yawMax * (1 + 0.5 * PAD.boost);
-  PAD.pitch = ly * c * PAD.pitchMax;
+  PAD.yaw = lx * c * PAD.yawMax * SET.stick * (1 + 0.5 * PAD.boost);
+  PAD.pitch = ly * c * PAD.pitchMax * SET.stick * SET.flip;
   // sprint: click the left stick; it stays on until you let the stick go
   if (pressed(10)) PAD.sprint = !PAD.sprint;
   if (Math.hypot(mx, my) < 0.2) PAD.sprint = false;
   padKey("ShiftLeft", PAD.sprint);
+  if (TALK.p) return talkPad(); // the buttons are for the talk
   // RT: fire, or punch with the gun away
   const rt = PAD.rt > 0.45;
   padKey("KeyJ", rt && S.armed);
@@ -313,6 +323,26 @@ function pollPad(dt) {
 }
 const padOn = () => PAD.on && TIME - PAD.last < 20;
 let promptCB = null;
+let BARS = 0; // how far in they are
+// black bars top and bottom while the game frames the picture (a cutscene, a killcam, a struggle): t, 0 to 1
+function filmBars(t) {
+  if (!t && !BARS) return;
+  BARS = t;
+  const r = cvRect(),
+    h = Math.round(t * r.height * 0.11) + "px";
+  for (const [id, y] of [
+    ["barT", r.top],
+    ["barB", r.bottom],
+  ]) {
+    const s = $(id).style;
+    s.display = t > 0 ? "block" : "none";
+    s.left = r.left + "px";
+    s.width = r.width + "px";
+    s.height = h;
+    s.top = id === "barT" ? y + "px" : "";
+    s.bottom = id === "barB" ? innerHeight - y + "px" : "";
+  }
+}
 // the interact prompt at the bottom of the screen ("E Talk to Pell"); null hides it. key overrides the shown button
 function setPrompt(t, cb, key) {
   promptCB = cb;

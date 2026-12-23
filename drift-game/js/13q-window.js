@@ -5,7 +5,7 @@
 // sphere inside two rings, its dock hanging under it. No planet and no sun: the fleet drifts between the stars.
 // Each distance is a layer: a flat picture standing that far out past the glass, painted once when the level is built
 // (viewBuild), so near hulls slide against far ones as the camera moves. A clear pixel (viewPixel, called from
-// drawWalls in 13-walk) looks the layers up nearest first. Levels without a view pay nothing.
+// drawWalls in 13-walkview) looks the layers up nearest first. Levels without a view pay nothing.
 // Layer pixels are palette shades (01-core); a shade with bits above VIEW_BITS set is a light that moves: codes 1-15
 // blink (each its own beat), 16-31 march along a lane (a traffic stream), and dark march steps are see-through.
 const VIEW_BITS = 11,
@@ -14,8 +14,6 @@ const VIEW_BITS = 11,
   VIEW_CACHE = {};
 // the moment the view shows: the scene's clock in a cutscene (so its frames can be drawn on their own), else play time
 const viewTime = () => (CUT.on ? CUT.t : TIME);
-// more kinds of hull, added by other files: VIEW_HULLS[kind](kit) builds one with windowHull's own tools (the docks' moored ships, js/13r-dockships.js)
-const VIEW_HULLS = {};
 
 // ---- building: the hulls, the stars, the Concord, painted into layers ----
 // a small seeded luck for one view, so the same level always looks out on the same fleet
@@ -96,8 +94,7 @@ function windowHull(kind, rnd) {
       ])
         box(x - 3.1, x - 2.4, y - r * 0.32, y + r * 0.32, z - r * 0.32, z + r * 0.32, 0); // dead bells
     };
-  if (VIEW_HULLS[kind]) VIEW_HULLS[kind]({ B, Lt, box, block, tube, windows, nav, engines, rnd });
-  else if (kind === "ark") {
+  if (kind === "ark") {
     // a city: stacked decks stepping in, rows of lit windows, masts and a dock at the bow
     const L = 18 + rnd() * 6;
     let w = 2.6,
@@ -412,7 +409,8 @@ function viewConcord(L, lanes, C, rnd) {
   }
 }
 // build everything a view shows (once per level and picture size): layers far to near, hulls and the Concord painted in
-function viewBuild(V) {
+const viewBuild = V => drain(viewBuildRun(V));
+function* viewBuildRun(V) {
   const key = V.seed + ":" + W;
   if (VIEW_CACHE[key]) return VIEW_CACHE[key];
   const keep = { ...EC },
@@ -420,6 +418,7 @@ function viewBuild(V) {
     sky = viewLayer(Infinity),
     layers = (V.layers || []).map(d => ({ def: d, L: viewLayer(d.d) })).sort((a, b) => b.L.d - a.L.d);
   viewStars(sky, V, rnd);
+  yield;
   const lanes = layers.length ? layers[0].L : sky;
   if (V.concord) viewConcord(sky, lanes, V.concord, rnd);
   const heading = V.heading ?? Math.PI;
@@ -437,8 +436,21 @@ function viewBuild(V) {
         kinds[(rnd() * kinds.length) | 0],
       ]);
     ships.sort((a, b) => a[2] - b[2]);
-    for (const [u, v, size, kind, yaw] of ships)
-      viewHull(L, windowHull(kind, rnd), u, v, size, yaw ?? heading + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.5, def.dim || 0, rnd);
+    for (const [u, v, size, kind, yaw] of ships) {
+      Object.assign(EC, keep); // (between steps the camera out in space is as it was)
+      yield;
+      viewHull(
+        L,
+        windowHull(kind, rnd),
+        u,
+        v,
+        size,
+        yaw ?? heading + (rnd() - 0.5) * 0.5,
+        (rnd() - 0.5) * 0.5,
+        def.dim || 0,
+        rnd,
+      );
+    }
   }
   // shuttles: a hull of their own, sliding along their layer
   for (const s of V.shuttles || []) {
@@ -463,7 +475,8 @@ function viewBuild(V) {
     layers.push({ def: s, L });
   }
   Object.assign(EC, keep);
-  for (const l of layers) if (l.L.px) viewColumns(l.L);
+  yield;
+  for (const l of layers) if (l.L.px) (viewColumns(l.L), yield);
   viewColumns(sky);
   const out = {
     sky,

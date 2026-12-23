@@ -1,0 +1,21 @@
+# pay, walk out of the shop in the middle: all is done; back in, the hook is bare (also after a load)
+level shop-pawn
+at 4.45 3.45
+look 4.45 2.75 0.6
+talk
+pick Ten cells
+wait 1
+level well
+wait 1
+level shop-pawn
+at 4.45 3.45
+look 4.3 2.8 0.55
+wait 1
+still bare
+run applySave(saveData());
+at 4.45 3.45
+wait 1
+still loaded
+talk
+wait 2
+still sold

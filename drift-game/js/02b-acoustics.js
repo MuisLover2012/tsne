@@ -56,6 +56,7 @@ const ROOMS = {
 };
 // a room's acoustics from what it's made of and its size in cells (w by l, ceiling h in storeys)
 function deriveRoom(kind, w, l, h) {
+  if (kind === "vacuum") return kind; // (outside: 17y)
   const K = KINDS[kind] || { surface: kind in SURFACES ? kind : "metal" },
     S0 = SURFACES[K.surface] || SURFACES.metal,
     H = h * (K.height || 1),
@@ -333,7 +334,7 @@ function roomBus(C, name) {
   wet.connect(hi); // the echo is coloured by the room's tone too
   return (byCtx[name] = { in: lo, rev: cv, R });
 }
-// the first time you walk into a place that sounds different, a quiet note says what you're hearing
+// the first time you walk into a place that sounds different, a quiet note says what you're hearing (on the training deck)
 function spaceTick() {
   if (typeof MODE === "undefined" || MODE !== "walk" || !P || !SPACE.zn) return;
   const i = spaceI(P.x, P.y);
@@ -343,7 +344,7 @@ function spaceTick() {
   SPACE.last = k;
   if (!was || was === k || SPACE.heard[k]) return; // arriving in a level says nothing; nor does a place already heard
   SPACE.heard[k] = 1;
-  toast("Sound: " + ROOMS[roomAt(P.x, P.y)].name + ", " + FLOORS[floorAt(P.x, P.y)].name + " underfoot", 1.6);
+  coach("Sound: " + ROOMS[roomAt(P.x, P.y)].name + ", " + FLOORS[floorAt(P.x, P.y)].name + " underfoot", 1.6);
 }
 
 // ---- footsteps on each floor (metal plate is SFX.clank in 02-audio) ----
@@ -437,7 +438,7 @@ for (const f of ["grate", "dirt", "wood", "mat"]) for (const m of "WRSL") SFX[f 
 const VOICE_CAP = { max: 2, range: 12, chatter: 10, second: 0.5, near: 3.5, nearVol: 0.8, farVol: 0.25, on: [] };
 function liveVoice(who, text, V, prio = 1) {
   try {
-    if (typeof MODE === "undefined" || MODE !== "walk" || !P) return null;
+    if (typeof MODE === "undefined" || (MODE !== "walk" && MODE !== "ship") || !P) return null; // (on a ship: whoever is aboard with you)
     const dx = who.x - P.x,
       dy = who.y - P.y,
       d = Math.hypot(dx, dy),

@@ -70,6 +70,7 @@ saveable(
     P.x = d.x;
     P.y = d.y;
     P.a = d.a;
+    if (!".D".includes(MAP[P.y | 0]?.[P.x | 0] || "#")) [P.x, P.y, P.a] = LEVEL.spawn; // the place was rebuilt since: never inside a wall
     P.vx = P.vy = 0;
   },
 );

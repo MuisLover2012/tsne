@@ -11,13 +11,16 @@ for f,s in src.items():
     for m in re.finditer(r'^(?:const|let) (\w+) = (?:\([^)]*\)|\w+) =>',s,re.M): defs.append((m.group(1),f,s[:m.start()].count('\n')+1))
 names=collections.Counter(d[0] for d in defs)
 dups=[n for n,c in names.items() if c>1]
-dead=[]
-for n,f,l in defs:
-    uses=len(re.findall(r'\b'+re.escape(n)+r'\b',allt))
-    if uses<=1: dead.append((n,f,l))
+# how often each name appears in code (comments left out: a name only mentioned there is still unused)
+toks=collections.Counter(re.findall(r'[A-Za-z_$][\w$]*',re.sub(r'(?m)//.*$','',allt)))
+dead=[(n,f,l) for n,f,l in defs if toks[n]<=1]
 print("functions:",len(defs)," duplicate names:",dups)
 print("never used:",len(dead))
 for d in dead: print("  ",d)
+# top-level constants and variables never read anywhere (comments don't count as a use)
+for f,s2 in src.items():
+    for m in re.finditer(r'^(?:const|let|var) ([A-Za-z_$][\w$]*)',s2,re.M):
+        if toks[m.group(1)]<=1: print("   unused name:",m.group(1),f,s2[:m.start()].count('\n')+1)
 # long functions
 lines={f:s.split('\n') for f,s in src.items()}
 lens=[]

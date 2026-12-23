@@ -1,0 +1,60 @@
+level dry-cell
+run delete QS.gun; questSet("cards", 0, "out"); INTRO.on = true; meetForget(); INTRO.step = 5; introQuest(true); introCast();
+stat nrv 1
+at 10.1 6.1
+wait 0.5
+run emit("barman", { how: "won" })
+look 9.2 5.4 0.6 0.6
+wait 22
+look manin.man
+wait 1
+talk manin.man
+pick busy
+pick the job
+wait 4.5
+still 00Whoareyou
+pick Who are you
+wait 4.5
+still 01Whyme
+pick Why me
+wait 4.5
+still 02Workdried
+pick Work dried
+wait 4.5
+still 03init
+pick in it
+wait 4.5
+still 04Whoelse
+pick Who else
+wait 4.5
+still 05Once
+pick Once.
+wait 4.5
+still 06doesitpay
+pick does it pay
+wait 4.5
+still 07Halfnow
+pick Half now
+wait 4.5
+still 08theway
+pick the way
+wait 4.5
+still 09Shutit
+pick Shut it
+wait 4.5
+still 10lastrunner
+pick last runner
+wait 4.5
+still 11flyit
+pick fly it
+wait 4.5
+still 12DoIneed
+pick Do I need
+wait 4.5
+still 13Always
+pick Always
+wait 4.5
+still 14Gowith
+pick Go with
+wait 6
+still tuck

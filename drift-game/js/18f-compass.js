@@ -2,7 +2,8 @@
 // headings, the step of the quest you're on (a bright mark with how far it is), and points of interest: the deck's
 // areas (named once you've been there) and the people who trade. Only the mark nearest the middle shows its name;
 // the quest mark always shows how far it is.
-// Quest steps say where they lead with where() in QUEST_LOG (18b); areas come from MAP_AREAS.
+// Quest steps say where they lead with where() in QUEST_LOG (18b), and which level that is in (`at`: elsewhere the mark is on the door
+// that goes there); areas come from MAP_AREAS.
 const CSTRIP = {
   half: 1.35, // radians from the middle to each end of the strip
   w: 560, // the strip's width in CSS pixels
@@ -42,20 +43,38 @@ function compassMark(i) {
   }
   return CMP.marks[i];
 }
-// the quest you're on (the first main one not done, else the first not done) and its next step
+// the quest you're on (the first main one not done, else the first not done) and its next step; while that step waits for a job of its
+// own (`by`: a side quest's id), the job's
 function trackedStep() {
-  const q = QUEST_LOG.find(q => q.main && !questDone(q)) || QUEST_LOG.find(q => !questDone(q));
-  return q && q.steps.find(s => !s.done());
+  const here = QUEST_LOG.filter(q => (!q.level || q.level === LEVEL.id) && !questDone(q)), // the training deck's own stay on it
+    next = q => q && q.steps.find(s => !s.done()),
+    st = next(here.find(q => q.main) || here[0]);
+  return (st && st.by && next(here.find(q => q.id === st.by))) || st;
+}
+// where a step leads you from here: its own spot, or the way to the level it is in (`at`)
+const stepSpot = st => (st.where && st.where()) || (st.at && st.at !== LEVEL.id ? wayTo(st.at) : null);
+// the way from this level to another: the exit (or the lift) here that leads there through as few doors as it takes, or null
+const WAY = { from: null, to: null, door: null };
+function wayTo(id) {
+  if (WAY.from === LEVEL && WAY.to === id) return WAY.door;
+  const first = { [LEVEL.id]: null },
+    line = [LEVEL.id];
+  for (const at of line) {
+    const { exits = [], lift } = LEVELS[at] || {};
+    for (const e of lift && lift.to ? [...exits, { to: lift.to, x: lift.at[0], y: lift.at[1] }] : exits)
+      if (!(e.to in first)) ((first[e.to] = at === LEVEL.id ? e : first[at]), line.push(e.to));
+  }
+  return Object.assign(WAY, { from: LEVEL, to: id, door: first[id] || null }).door;
 }
 // what the compass shows now: [{x, y, n, kind}]
 function compassPoints() {
   const pts = [],
     here = areaAt(P.x, P.y),
     st = trackedStep(),
-    to = st && st.where && st.where();
+    to = st && stepSpot(st);
   if (to) pts.push({ x: to.x, y: to.y, n: typeof st.t === "function" ? st.t() : st.t, kind: "quest" });
   for (const a of LEVEL.id === "training" ? MAP_AREAS : [])
-    if (a !== here) pts.push({ ...areaMid(a), n: SEEN.has(a.n) ? a.n : "Unknown", kind: "area" });
+    if (a !== here) pts.push({ ...areaMid(a), n: SEEN.has(a.n) ? a.n : "", kind: "area" });
   for (const p of PEOPLE) if (p.role === "vendor" && !p.dead) pts.push({ x: p.x, y: p.y, n: p.name, kind: "trade" });
   return pts;
 }
@@ -77,7 +96,7 @@ function compassTick() {
     if (m.className !== cls) m.className = cls;
     if (!compassPlace(m, p.rel)) return;
     const name = p === named,
-      h = `<em>${name ? p.n : ""}</em>${p.kind === "quest" || name ? `<small>${Math.round(d)} m</small>` : ""}`;
+      h = `<em>${name ? p.n : ""}</em>${p.kind === "quest" || (name && p.n) ? `<small>${Math.round(d)} m</small>` : ""}`;
     if (m.dataset.h !== h) ((m.innerHTML = h), (m.dataset.h = h)); // only touch the page when the text changes
   });
   for (let i = pts.length; i < CMP.marks.length; i++) CMP.marks[i].style.display = "none";

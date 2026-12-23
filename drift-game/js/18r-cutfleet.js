@@ -133,17 +133,17 @@ function fleetLayout(sc) {
   if (sc.fleetKey === key) return sc.fleetL;
   let n = 0;
   const R = () => hsh(seed, n++, 9191),
-    C = concordAt(sc),
+    C = concordAt({ concord: sc.concord }),
     ax = C ? norm3([C.x, C.y, C.z]) : [1, 0, 0],
     side = norm3(cross3(ax, [0, 0, 1])),
     up = cross3(side, ax),
     clear = sc.fleet.clear ?? FLEET.clear,
     at = (x, r, th) => [0, 1, 2].map(i => ax[i] * x + (side[i] * Math.cos(th) + up[i] * Math.sin(th) * FLEET.flat) * r),
-    L = { hulls: [], far: [], shuttles: [] };
+    L = { ax, hulls: [], far: [], shuttles: [] };
   for (let i = 0; i < FLEET.hulls; i++) {
     const len = 25 + R() ** 2 * 190,
       x = FLEET.span[0] + R() * (FLEET.span[1] - FLEET.span[0]),
-      r = clear + len * 0.6 + R() ** 1.5 * FLEET.reach,
+      r = clear + len * 0.6 + R() ** 1.5 * (sc.fleet.spread ?? FLEET.reach),
       p = at(x, r, R() * 6.283);
     if (Math.hypot(...p) < 260 + len || (C && Math.hypot(p[0] - C.x, p[1] - C.y, p[2] - C.z) < C.r * 3.4 + len)) continue;
     L.hulls.push({
@@ -152,7 +152,7 @@ function fleetLayout(sc) {
       B: basis3(Math.atan2(ax[1], ax[0]) + (R() - 0.5) * 0.7, (R() - 0.5) * 0.16, (R() - 0.5) * 0.6),
     });
   }
-  for (let i = 0; i < FLEET.far; i++) {
+  for (let i = 0; i < (sc.fleet.far ?? FLEET.far); i++) {
     const d = 2600 + R() * 7000,
       th = R() * 6.283,
       z = (R() * 2 - 1) * FLEET.flat * 0.6,
@@ -161,7 +161,12 @@ function fleetLayout(sc) {
       p = toC
         ? [C.x + (R() - 0.5) * 2600, C.y + (R() - 0.5) * 2600, C.z + (R() - 0.5) * 1100]
         : [s * Math.cos(th) * d, s * Math.sin(th) * d, z * d];
-    L.far.push({ p, c: R() < 0.05 ? 18 : R() < 0.2 ? 20 : 29, ph: R() * 6.283, bl: R() < 0.2 });
+    L.far.push({
+      p,
+      c: sc.fleet.calm ? (R() < 0.1 ? 20 : 29) : R() < 0.05 ? 18 : R() < 0.2 ? 20 : 29,
+      ph: R() * 6.283,
+      bl: R() < 0.2,
+    });
   }
   for (let i = 0; i < FLEET.shuttles; i++) {
     const x = -200 + R() * 1600,
@@ -189,11 +194,11 @@ function pinDot(p, c, lvl, big) {
   return q;
 }
 // a hull's windows and pin lights (pins blink, each in its own time); returns glows for the near pins
-function drawLights(M, p, B, d, t, halos) {
+function drawLights(M, p, B, d, t, halos, reach = 2600) {
   if (!M.lights) return;
   const lvl = 0.6 + d / 900,
     big = d < 120;
-  if (d < 2600) for (const l of M.lights) pinDot(toWorld(p, B, l), l[3], lvl, big);
+  if (d < reach) for (const l of M.lights) pinDot(toWorld(p, B, l), l[3], lvl, big);
   for (const l of M.nav) {
     if (Math.sin(t * 2.4 + l[4] * 9) < 0.55) continue;
     const q = pinDot(toWorld(p, B, l), l[3], 0, d < 400);
@@ -208,17 +213,25 @@ function drawLights(M, p, B, d, t, halos) {
       });
   }
 }
-// the hulls: far ones darker, tiny ones only their lights, small ones just their main body
-function drawHulls(L, light, t, halos) {
-  for (const h of L.hulls) {
+// the hulls: far ones darker, tiny ones only their lights, small ones just their main body; slide: how far they have slid back
+// along the way (a long burn, 17n; a hull that falls behind comes round again far ahead); thin: 0..1, how far they have gone into the dark
+function drawHulls(L, light, t, halos, reach, minPx = 3, haze = 1300, slide = 0, thin = 0) {
+  const [s0, s1] = FLEET.span;
+  for (const h0 of L.hulls) {
+    let h = h0;
+    if (slide) {
+      const x = dot3(h0.p, L.ax),
+        k = s0 + ((((x - slide - s0) % (s1 - s0)) + (s1 - s0)) % (s1 - s0)) - x;
+      h = { M: h0.M, B: h0.B, p: [h0.p[0] + L.ax[0] * k, h0.p[1] + L.ax[1] * k, h0.p[2] + L.ax[2] * k] };
+    }
     if (!inView(h.p, h.M.len * 0.6)) continue;
     const d = Math.hypot(h.p[0] - EC.x, h.p[1] - EC.y, h.p[2] - EC.z),
       px = (h.M.len * EC.fv) / d;
-    if (px > 3) {
+    if (px > minPx) {
       h.M.lod = h.M.lod || { boxes: h.M.boxes.slice(0, 3), tile: h.M.len / 4 };
-      drawModel(px < 40 ? h.M.lod : h.M, h.p, h.B, { light, time: t, dark: Math.min(2.2, d / 1300) });
+      drawModel(px < 40 ? h.M.lod : h.M, h.p, h.B, { light, time: t, dark: Math.min(2.2, d / haze) + thin * 2.6 });
     }
-    drawLights(h.M, h.p, h.B, d, t, halos);
+    if (thin < 0.6) drawLights(h.M, h.p, h.B, d + thin * 2600, t, halos, reach);
   }
 }
 // is something of radius rad at p anywhere in the picture
@@ -229,12 +242,13 @@ function inView(p, rad) {
   if (cz < rad) return true;
   const r = (rad * EC.fv) / cz,
     sx = W / 2 + (dot3(v, EC.r) * EC.fv) / cz,
-    sy = H / 2 - (dot3(v, EC.u) * EC.fv) / cz;
+    sy = camRow() - (dot3(v, EC.u) * camUp()) / cz;
   return sx > -r && sx < W + r && sy > -r && sy < H + r;
 }
 // lights of the fleet too far off to make out, and shuttles crawling between the near ships
-function drawTraffic(L, light, t, halos) {
+function drawTraffic(L, light, t, halos, thin = 0) {
   for (const f of L.far) if (!f.bl || Math.sin(t * 2 + f.ph) > 0.3) pinDot(f.p, f.c, 1.8 + Math.hypot(...f.p) / 5000, false);
+  if (thin > 0.3) return; // (no shuttles this far out)
   for (const s of L.shuttles) {
     const p = s.p.map((v, i) => v + s.v[i] * t),
       d = Math.hypot(p[0] - EC.x, p[1] - EC.y, p[2] - EC.z);
@@ -273,16 +287,96 @@ const FAR_STARS = Array.from({ length: 1800 }, (_, i) => {
   }
   return { d, c: hsh(i, 5, 65) < 0.08 ? 13 : 15, l: 0.6 + hsh(i, 6, 66) * 2.2 };
 });
+// the galaxy's dust: how bright the band is in each direction, worked out once as a map (longitude by latitude round the band),
+// uneven along its length with dark lanes through its middle
+const GALAXY = { w: 256, h: 48, wide: 0.62, step: 8, N: norm3([0.25, 0.85, 0.45]), map: null };
+GALAXY.U = norm3([GALAXY.N[1], -GALAXY.N[0], 0]);
+GALAXY.V = [
+  GALAXY.N[1] * GALAXY.U[2] - GALAXY.N[2] * GALAXY.U[1],
+  GALAXY.N[2] * GALAXY.U[0] - GALAXY.N[0] * GALAXY.U[2],
+  GALAXY.N[0] * GALAXY.U[1] - GALAXY.N[1] * GALAXY.U[0],
+];
+function galaxyMap() {
+  const { w, h } = GALAXY,
+    m = (GALAXY.map = new Float32Array(w * h)),
+    // soft noise that joins up round the band: nx by ny lumps
+    lump = (u, v, nx, ny, k) => {
+      const x = u * nx,
+        y = v * ny,
+        x0 = Math.floor(x),
+        y0 = Math.floor(y),
+        fx = smooth01(x - x0),
+        fy = smooth01(y - y0),
+        at = (i, j) => hsh(((i % nx) + nx) % nx, j, k);
+      return (
+        (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy
+      );
+    };
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const u = i / w,
+        v = j / (h - 1),
+        n = lump(u, v, 14, 4, 71) * 0.55 + lump(u, v, 34, 8, 72) * 0.3 + lump(u, v, 80, 18, 73) * 0.15,
+        lat = v * 2 - 1 + (lump(u, 0, 9, 1, 74) - 0.5) * 0.3,
+        lane = Math.exp(-(((lat - 0.06) / 0.13) ** 2)) * lump(u, v, 26, 6, 75) * 1.1;
+      m[j * w + i] =
+        Math.max(0, Math.exp(-((lat / 0.42) ** 2)) * (0.42 + n * 0.95) - 0.16 - lane * 0.5) * (1 - Math.abs(v * 2 - 1) ** 4);
+    }
+}
+// paint the band behind the stars: its brightness is read at every 8th pixel and eased between
+function drawGalaxy() {
+  if (!GALAXY.map) galaxyMap();
+  const { w, h, step, N, U, V, map, wide } = GALAXY,
+    nx = Math.ceil(W / step) + 1,
+    ny = Math.ceil(H / step) + 1,
+    hz = camRow(),
+    fy = camUp(),
+    g = GALAXY.grid && GALAXY.grid.length === nx * ny ? GALAXY.grid : (GALAXY.grid = new Float32Array(nx * ny));
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const sx = (i * step - W / 2) / EC.fv,
+        sy = (hz - j * step) / fy,
+        x = EC.f[0] + EC.r[0] * sx + EC.u[0] * sy,
+        y = EC.f[1] + EC.r[1] * sx + EC.u[1] * sy,
+        z = EC.f[2] + EC.r[2] * sx + EC.u[2] * sy,
+        l = Math.hypot(x, y, z),
+        lat = (x * N[0] + y * N[1] + z * N[2]) / l / wide;
+      if (lat <= -1 || lat >= 1) {
+        g[j * nx + i] = 0;
+        continue;
+      }
+      const a = Math.atan2(x * V[0] + y * V[1] + z * V[2], x * U[0] + y * U[1] + z * U[2]) / 6.2832 + 1;
+      g[j * nx + i] = map[((((lat + 1) / 2) * (h - 1) + 0.5) | 0) * w + (((a * w) | 0) % w)];
+    }
+  const c14 = shade(14, 0, 0, 0); // the darks of one grey-blue, looked up in place (shade(14, 4.7 - k * 2.6) written out)
+  for (let j = 0; j < ny - 1; j++)
+    for (let i = 0; i < nx - 1; i++) {
+      const a = g[j * nx + i],
+        b = g[j * nx + i + 1],
+        c = g[(j + 1) * nx + i],
+        d = g[(j + 1) * nx + i + 1];
+      if (a + b + c + d < 0.02) continue; // clear sky
+      for (let y = 0, py = j * step; y < step && py < H; y++, py++) {
+        const l = a + ((c - a) * y) / step,
+          r = (b + ((d - b) * y) / step - l) / step;
+        for (let x = 0, px = i * step; x < step && px < W; x++, px++) {
+          const k = l + r * x;
+          if (k > 0.02) FB[py * W + px] = c14 + ((37.6 - k * 20.8 + BAY[((py & 3) << 2) | (px & 3)]) | 0);
+        }
+      }
+    }
+}
 // the sky behind a space cutscene's fleet: dark, with stars and far lights
 function fleetSky() {
   FB.fill(shade(0, 2.2, 0, 0));
+  drawGalaxy();
   ZBUF.fill(0);
   DEP.fill(60);
   const dot = (d, c, l) => {
     const cz = dot3(d, EC.f);
     if (cz < 0.1) return;
     const x = (W / 2 + (dot3(d, EC.r) * EC.fv) / cz) | 0,
-      y = (H / 2 - (dot3(d, EC.u) * EC.fv) / cz) | 0;
+      y = (camRow() - (dot3(d, EC.u) * camUp()) / cz) | 0;
     if (x >= 0 && y >= 0 && x < W && y < H) FB[y * W + x] = shade(c, l, x, y);
   };
   for (const s of FAR_STARS) dot(s.d, s.c, s.l);
@@ -291,11 +385,14 @@ function fleetSky() {
 
 // ---- the Concord ----
 // where the Concord is in this scene (null without one): its middle and its sphere's radius
-const concordAt = sc => sc.concord && sc.concord.at && { ...sc.concord.at, z: sc.concord.at.z || 0, r: sc.concord.radius || 400 };
-// where the light on the ships comes from: the Concord's glow (and a little from above), or the station's sun
+// (near: how big it looks, as a share of how big it looks round the station: further back down the lane, 17n)
+const concordAt = sc =>
+  sc.concord && sc.concord.at && { ...sc.concord.at, z: sc.concord.at.z || 0, r: (sc.concord.radius || 400) * (sc.near || 1) };
+// where the light on the ships comes from: the Concord's glow (and a little from above), or a faint light from above
+const FLEET_LIGHT = norm3([0.55, -0.45, 0.5]);
 function cutLight(sc) {
   const C = concordAt(sc);
-  return C ? norm3([...norm3([C.x, C.y, C.z]).slice(0, 2), norm3([C.x, C.y, C.z])[2] + 0.7]) : SUN;
+  return C ? norm3([...norm3([C.x, C.y, C.z]).slice(0, 2), norm3([C.x, C.y, C.z])[2] + 0.7]) : FLEET_LIGHT;
 }
 // its rings: radius and half width and thickness (in sphere radii), the ring's axis, how fast it turns
 const CONCORD_RINGS = [
@@ -350,7 +447,8 @@ function drawConcordRing(C, g, t) {
   const ax = norm3(g.ax),
     a = norm3(cross3(ax, [1, 0, 0])),
     b = cross3(ax, a),
-    N = 72,
+    far = (g.r * C.r * EC.fv) / Math.max(1, Math.hypot(C.x - EC.x, C.y - EC.y, C.z - EC.z)), // the ring's radius on screen
+    N = far < 30 ? 24 : far < 60 ? 36 : 72, // a far ring needs fewer segments
     ro = g.r * C.r,
     ri = ro - g.th * C.r,
     hw = g.w * C.r,
@@ -434,7 +532,8 @@ function drawConcord(sc, t, light, halos) {
   if (!C) return;
   const s = drawSphere(C);
   for (const g of CONCORD_RINGS) drawConcordRing(C, g, t);
-  const D = norm3([-0.35, -0.93, -0.1]);
+  const D = norm3(sc.concord.dock || [-0.35, -0.93, -0.1]); // (which way its dock's arm points)
+  if (s && s.rp < 24) return void halos.push(concordGlow(sc, s)); // too far to make out its dock
   if (!sc.dockM || sc.dockM.R !== C.r) sc.dockM = { ...dockModel(C.r), R: C.r };
   drawModel(
     sc.dockM,
@@ -446,10 +545,18 @@ function drawConcord(sc, t, light, halos) {
       dark: 0.4,
     },
   );
-  if (s) {
-    halos.push({ x: s.x, y: s.y, z: 0, r: Math.max(10, s.rp * 2.6), i: 0.12, c: [255, 160, 100] });
-  }
+  if (s) halos.push(concordGlow(sc, s));
 }
+// the glow the post pass puts round the Concord's sphere
+const concordGlow = (sc, s) => ({
+  x: s.x,
+  y: s.y,
+  z: 0,
+  r: Math.max(10, s.rp * 2.6),
+  i: sc.concord.glow ?? 0.12,
+  c: [255, 160, 100],
+  concord: true, // (a ship in front of it puts it out: 17s coverConcord)
+});
 // the world round a scene in space: the sky with no sun, the Concord, the fleet, its traffic; returns glows
 function drawFleet(sc, t) {
   const halos = [],
@@ -458,8 +565,26 @@ function drawFleet(sc, t) {
   drawConcord(sc, t, light, halos);
   if (sc.fleet) {
     const L = fleetLayout(sc);
-    drawTraffic(L, light, t, halos);
-    drawHulls(L, light, t, halos);
+    drawTraffic(L, light, t, halos, sc.thin);
+    if (!(sc.thin >= 1)) drawHulls(L, light, t, halos, sc.fleet.reach, sc.fleet.minPx, sc.fleet.haze, sc.slide, sc.thin);
   }
   return halos;
 }
+
+// ---- the world round the station: in flight and on a spacewalk ----
+// The same fleet and Concord as a space cutscene, laid out round the station (0 0 0), the Concord far down the lane in +x.
+// A fight's data may name its own (`world: { fleet: { seed, clear }, concord: { at: {x, y, z}, radius } }`, ambush.js).
+// (far: how many lights too far to see as ships, calm: only white and a little amber, reach: how near a hull must be to show its window lights, minPx: the smallest a hull is drawn as a body, not just its lights, spread: how far out to the sides the near fleet goes, haze: the distance at which a hull is as dark as the sky)
+const SPACE_WORLD = {
+  fleet: { seed: 7, clear: 70, far: 520, calm: true, reach: 1100, minPx: 12, spread: 700, haze: 3200 },
+  concord: { at: { x: 5200, y: -460, z: 380 }, radius: 360, glow: 0.3 },
+};
+const SPW = { src: null, fleet: null, concord: null, key: null };
+// the scene-like record the fleet painters want for this moment's world (laid out once per world)
+function spaceWorld() {
+  const w = (CUR && CUR.open && (CUR.open.world || AMBUSH_DATA.loose.world)) || (SF.on && SF.on.world) || SPACE_WORLD; // (a hall open to space has its own: 17yb)
+  if (SPW.src !== w) Object.assign(SPW, { src: w, fleet: w.fleet, concord: w.concord, fleetKey: null, key: cutLight(w) });
+  return SPW;
+}
+// where the light on hulls comes from: the Concord's side, a little from above (never a sun)
+const spaceKey = () => spaceWorld() && SPW.key;

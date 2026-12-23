@@ -30,8 +30,8 @@ const openSight = (B, y0, y1, glow) => {
 const stock = (B, notch, y0, y1) => {
   B(26, 34, y0, y1, 13, 24, 15);
   B(27, 33, y0 + 3, y1 - 6, 15, 21, 0); // a cut-out to lighten it
-  B(25, 35, y0, y0 + 3, 10, 25, 0); // the pad
-  notch(25, 35, y0, y0 + 3, 11, 24, 2, 15);
+  B(25, 35, y0, y0 + 3, 10, 25, 15); // the pad
+  notch(25, 35, y0, y0 + 3, 11, 24, 2, 14);
 };
 // a raked pistol grip below the receiver, with grip texture
 const grip = (B, y, top = 13) => {
@@ -384,13 +384,13 @@ const STOCKS = {
   none: () => {},
   solid: ({ B }, b) => {
     for (let y = 3; y < b.r0; y++) B(26, 34, y, y, Math.round(9 + ((y - 3) / b.r0) * 5), BORE + 4, 15);
-    B(25, 35, 3, 5, 8, BORE + 5, 0);
+    B(25, 35, 3, 5, 8, BORE + 5, 15);
   },
   skel: ({ B }, b) => {
     B(27, 33, 4, b.r0, BORE + 2, BORE + 4, 15);
     for (let y = 4; y < b.r0; y++)
       B(27, 33, y, y, Math.round(10 + ((y - 4) / b.r0) * 4), Math.round(11 + ((y - 4) / b.r0) * 4), 15);
-    B(25, 35, 3, 6, 9, BORE + 5, 0);
+    B(25, 35, 3, 6, 9, BORE + 5, 15);
   },
   wire: ({ B }, b) => {
     B(29, 31, 8, b.r0, BORE + 3, BORE + 3, 13);
@@ -400,11 +400,11 @@ const STOCKS = {
   tube: ({ R, B }, b) => {
     R(30, BORE + 1, 2.5, 14, b.r0, 14);
     B(26, 34, 8, 14, 11, BORE + 5, 15);
-    B(25, 35, 7, 8, 10, BORE + 6, 0);
+    B(25, 35, 7, 8, 10, BORE + 6, 15);
   },
   thumb: ({ B }, b) => {
     for (let y = 3; y < b.r0; y++) B(26, 34, y, y, 9, BORE + 4, 15);
-    B(25, 35, 3, 5, 8, BORE + 5, 0);
+    B(25, 35, 3, 5, 8, BORE + 5, 15);
     B(26, 34, 14, b.r0 - 6, 13, BORE, 255); // the thumbhole
   },
   brace: ({ B }, b) => {
@@ -580,10 +580,11 @@ function gunBody(k, body) {
   RECVS[b.recv](k, b);
   BARRELS[b.barrel](k, b);
   STOCKS[b.stock](k, b);
-  MAGS[b.mag](k, b);
+  if (!k.nomag) MAGS[b.mag](k, b);
   GRIPS[b.grip](k, b);
   FORES[b.fore](k, b);
   SIGHTS[b.sight](k, b);
+  if (!b.bolt && b.recv !== "revolver" && b.mag !== "grip") k.B(21, 24, b.r0 + 14, b.r0 + 18, BORE, BORE + 2, 13); // a charging handle, on the left
   if (b.bolt) k.R(41, BORE - 1, 2, b.r0 + 4, b.r0 + 8, 15); // a bolt handle and knob
   k.B(28, 32, b.gy + 12, b.gy + 24, 7, 8, 15);
   k.B(28, 32, b.gy + 24, b.gy + 24, 7, 12, 15); // the trigger guard
@@ -598,6 +599,8 @@ function gunBody(k, body) {
     mag: b.magY,
     side: Math.round((b.r0 + b.r1) / 2),
     gy: b.gy,
+    r0: b.r0,
+    r1: b.r1,
     eye: b.eye,
     eyeY: b.eyeY,
     sy0: b.sy0,
@@ -713,36 +716,74 @@ const GUN_PARTS = {
     B(26, 34, 8, 11, 12, 25, 0);
   },
 };
-// your arms and hands round a gun: forearms from the elbows (off the bottom corners) to the wrists, gloved hands,
-// the right one on the grip, the left one under the grip (pistols) or on the forend at y = lh (long guns)
-function gunArms(set, lk, lh) {
+// your arms and gloves, in the voxels of the gun (x across, y forward, z up). Round a gun they are built into its model
+// (gunArms); the same pieces, built on their own, are the free hands of first person (13s-hands)
+const armKit = (set, lk) => {
   const sk = lk.glove ?? lk.skin,
-    sl = lk.suit,
-    arm = (x0, x1, y1, z1) => {
-      for (let y = 0; y <= y1; y++) {
-        const t = y / y1,
+    sl = lk.suit ?? 9,
+    dim = NEXT[sl]; // the sleeve is the suit's darker shade, so an arm this close doesn't outshine the room
+  // a round forearm that thins toward the wrist: a stripe in the suit's colour along its top, creases across it, a
+  // cuff, then the glove. It runs from the elbow (x0, y0, z0) to the wrist (x1, y1, z1), starting back at y = from
+  const tube = (x0, x1, y0, y1, z0, z1, from) => {
+      for (let y = from; y <= y1; y++) {
+        const t = (y - y0) / (y1 - y0),
           x = Math.round(x0 + (x1 - x0) * t),
-          z = Math.round(z1 * t),
-          th = Math.round(9 - t * 3.5);
-        set(x - th, x + th, y, y, Math.max(0, z - th), z + th, t > 0.82 ? sk : sl); // the cuff of the glove at the wrist
+          z = Math.round(z0 + (z1 - z0) * t),
+          cuff = t > 0.7 && t <= 0.82,
+          crease = t < 0.7 && (((y - y0 + YOFF) % 9) + 9) % 9 < 2,
+          r = 7.6 - Math.max(t, -0.2) * 2.4 + (cuff ? 1 : crease ? -0.8 : 0);
+        for (let d = -Math.floor(r); d <= r; d++) {
+          const w = Math.round(Math.sqrt(r * r - d * d)),
+            glove = t > 0.82,
+            c = glove ? ((((y1 - y) % 7) + 7) % 7 === 5 ? NEXT[sk] : sk) : cuff ? 15 : crease ? NEXT[dim] : dim; // (the glove's wrist is ribbed)
+          set(x - w, x + w, y, y, z + d, z + d, c);
+          if (d > r - 2.5 && c === dim) set(x - 1, x + 1, y, y, z + d, z + d, sl);
+        }
+      }
+    },
+    // a hand's block with its long edges rounded off, a dark strap round the glove near its wrist end
+    palm = (x0, x1, y0, y1, z0, z1, c = sk) => {
+      for (const [a, b, col] of [
+        [y0, y1, c],
+        [y0 + 2, y1 - y0 < 8 ? y0 + 1 : y0 + 3, NEXT[c]], // (nothing on a finger's short piece)
+      ]) {
+        set(x0 + 1, x1 - 1, a, b, z0, z1, col);
+        set(x0, x1, a, b, z0 + 1, z1 - 1, col);
+      }
+    },
+    // the hand at rest on a gun: the right one (side 1) on the grip; the left one (-1) under the grip of a pistol, or
+    // on the forend at y = lh
+    rest = (side, lh) => {
+      if (side > 0) {
+        palm(24, 36, 46, 58, 2, 14); // round the grip
+        set(22, 23, 58, 68, 15, 17, sk); // the thumb along the side
+        set(36, 37, 62, 66, 9, 11, sk); // trigger finger
+      } else if (!lh) {
+        palm(20, 30, 48, 60, 0, 10); // cupping the right
+        set(24, 36, 58, 60, 2, 12, sk);
+      } else {
+        palm(23, 37, lh - 6, lh + 6, 6, 13); // on the forend
+        for (let y = lh - 5; y <= lh + 4; y += 3) set(36, 38, y, y + 1, 13, 19, sk); // four fingers up its side
       }
     };
-  arm(52, 33, 44, 6);
-  set(24, 36, 46, 58, 2, 14, sk); // right hand round the grip
-  set(22, 23, 58, 68, 15, 17, sk); // the thumb along the side
-  set(36, 37, 62, 66, 9, 11, sk); // trigger finger
-  if (!lh) {
-    arm(6, 26, 44, 4);
-    set(20, 30, 48, 60, 0, 10, sk); // left hand cupping the right
-    set(24, 36, 58, 60, 2, 12, sk);
-  } else {
-    arm(4, 26, lh - 8, 10);
-    set(23, 37, lh - 6, lh + 6, 6, 13, sk); // left hand on the forend
-    set(36, 38, lh - 4, lh + 4, 13, 19, sk); // fingers up its side
+  return { sk, sl, tube, palm, rest };
+};
+// where each arm comes from at rest round a gun: its elbow (off the bottom corners) and its wrist
+const armRest = (side, lh) =>
+  side > 0 ? { e: [52, 0, 0], w: [33, 44, 6] } : lh ? { e: [4, 0, 0], w: [26, lh - 8, 10] } : { e: [6, 0, 0], w: [26, 44, 4] };
+// your arms and hands round a gun. The forearms run back past your eye, so their cut ends never show. lk.oneArm: the right
+// one only (the left one is busy, 13s-hands)
+function gunArms(set, lk, lh) {
+  const k = armKit(set, lk);
+  for (const side of lk.oneArm ? [1] : [1, -1]) {
+    const { e, w } = armRest(side, lh);
+    k.tube(e[0], w[0], e[1], w[1], e[2], w[2], -YOFF);
+    k.rest(side, lh);
   }
 }
-// wear and tear, so no gun looks fresh from the rack: chipped and dented edges, scratches, rust and grime in
-// patches, rubbed-through paint, and worn tape wrapped round the parts listed in tape ([y0, y1] bands)
+// wear and tear, so no gun looks fresh from the rack: edges rubbed to bare metal in runs, a few chips, patches of
+// rust and grime big enough to read as patches (single stray voxels only shimmer when the gun is this close), and worn
+// tape wrapped round the parts listed in tape ([y0, y1] bands)
 function gunWear(g, X, Y, Z, seed, tape) {
   const E = 255,
     at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? E : g[(z * Y + y) * X + x]),
@@ -762,18 +803,17 @@ function gunWear(g, X, Y, Z, seed, tape) {
           (at(x, y, z - 1) === E);
         if (!open) continue;
         const h = hsh(x * 7 + y, z * 13 + y * 3, seed),
-          patch = hsh(x >> 1, (y >> 1) + (z >> 1) * 41, seed + 9); // rust and grime come in small patches
-        if (open >= 2 && h < 0.22)
+          patch = hsh((x >> 2) + (y >> 2) * 7, (y >> 2) + (z >> 2) * 41, seed + 9), // rust and grime come in patches
+          run = hsh(y >> 3, (x >> 3) + (z >> 2) * 17, seed + 4); // and an edge is rubbed along a stretch of it
+        if (open >= 2 && run < 0.12 && h < 0.3)
           out.push([i, E]); // a chipped or dented edge
         else if (tape && tape.some(([a, b]) => y >= a && y <= b))
-          out.push([i, (y + z) % 3 ? 1 : 0]); // worn tape
-        else if (patch < 0.045)
-          out.push([i, h < 0.7 ? 1 : 2]); // rust
-        else if (patch > 0.93)
+          out.push([i, y % 3 ? 1 : 0]); // worn tape
+        else if (patch < 0.02 && h < 0.8)
+          out.push([i, 1]); // rust
+        else if (patch > 0.97 && h < 0.8)
           out.push([i, 0]); // grime
-        else if ((x + 2 * y + z) % 13 === 0 && h < 0.6)
-          out.push([i, 13]); // a scratch catching the light
-        else if (c === 15 && h > 0.93) out.push([i, 14]); // paint rubbed through
+        else if (open >= 2 && run > 0.45) out.push([i, c === 14 || c === 13 ? 13 : 14]); // an edge rubbed to bare metal
       }
   for (const [i, c] of out) g[i] = c;
 }
@@ -886,14 +926,16 @@ function makerCtx(g, k, at, kind) {
 // the gun in your hands: its parts (narrowed a little so aiming doesn't fill the view), worn, then your arms, and a
 // suppressor on pistols. Everything sits YOFF further forward so the back of the gun is just behind your eye
 const YOFF = 9;
-// cut: the aiming copy, with everything behind the sight that stands above the sight line taken off (adsModel)
-const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow = 0, look = {}, cut = false) => {
+// cut: the aiming copy, with everything behind the sight that stands above the sight line taken off (adsModel). nomag:
+// without its magazine, for reloading (13s-hands)
+const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow = 0, look = {}, cut = false, nomag = false) => {
   const m0 = {},
     m = prop(60, 146, 40, (set0, ell, g) => {
       const set = (x0, x1, y0, y1, ...r) => set0(x0, x1, y0 + YOFF, y1 + YOFF, ...r),
         slim = (x0, x1, y0, y1, ...r) => set(Math.round(30 + (x0 - 30) * 0.75), Math.round(30 + (x1 - 30) * 0.75), y0, y1, ...r),
         k = gunKit(slim),
         gn = GUNS[kind] || GUNS.pistol;
+      k.nomag = nomag;
       if (look.body) gunBody(k, look.body);
       else gn(slim, k);
       const sY = look.body ? Math.min(k.at.muz, 116) : 95; // a can over the muzzle, kept inside the model
@@ -923,6 +965,9 @@ const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow
       m0.eye = k.at.eye ?? 27.4;
       m0.muzF = muzzleEnd(g, k.at.bore ?? BORE) - 73;
       m0.muzU = (k.at.bore ?? BORE) + 0.5;
+      // for the hands (13s-hands): where the left one holds, the magazine's kind and place, the receiver's back and top
+      Object.assign(m0, { lh: k.lh, mag: look.body ? (look.body.mag ?? "straight") : "none", magY: k.at.mag });
+      Object.assign(m0, { gy: k.at.gy ?? 47, r0: k.at.r0 ?? 44, r1: k.at.r1 ?? 84, top: k.at.top });
     });
   m.s = 1 / 300;
   Object.assign(m, m0);

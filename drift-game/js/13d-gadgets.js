@@ -15,7 +15,8 @@ function throwDecoy(can = DECOY) {
   }
   S[can.key] = left - 1;
   P.thrCd = 0.6;
-  P.thr = 0.35; // the throwing arm, for the viewmodel
+  P.thr = 0.35; // the gun drops out of the throwing arm's way
+  handsPlay("throw", can.key === DECOY.key ? "decoys" : "can"); // (13s)
   const c = Math.cos(P.a),
     s = Math.sin(P.a),
     up = clamp(P.pitch / 180, -0.6, 1);
@@ -28,6 +29,7 @@ function throwDecoy(can = DECOY) {
     vz: 1.6 + up * 4,
     life: can.life,
     loud: can.loud, // clatters it can still make
+    born: TIME,
     can,
   });
   sfx("throw");
@@ -48,14 +50,14 @@ function updThrown(dt) {
     let hit = 0;
     const nx = t.x + t.vx * dt,
       ny = t.y + t.vy * dt;
-    if (solid(nx, t.y) || propHit(nx, t.y, t.z)) {
+    if (solid(nx, t.y) || propHit(nx, t.y, t.z) || zOver(t.z, t.x, t.y, nx, t.y) < 0) {
       hit = Math.abs(t.vx);
       t.vx *= -0.45;
-    } else t.x = nx;
-    if (solid(t.x, ny) || propHit(t.x, ny, t.z)) {
+    } else ((t.z = zOver(t.z, t.x, t.y, nx, t.y)), (t.x = nx));
+    if (solid(t.x, ny) || propHit(t.x, ny, t.z) || zOver(t.z, t.x, t.y, t.x, ny) < 0) {
       hit = Math.max(hit, Math.abs(t.vy));
       t.vy *= -0.45;
-    } else t.y = ny;
+    } else ((t.z = zOver(t.z, t.x, t.y, t.x, ny)), (t.y = ny));
     t.z += t.vz * dt;
     // the floor, or the top of a crate it lands on
     let floor = 0.03;
@@ -160,9 +162,11 @@ function lightsOut(x, y, r) {
       if (hitLight(l) && LAMPS.includes(l)) RELIGHT.t = RELIGHT.t || 0.05;
     }
 }
-// the canisters in the air or on the floor, as small sprites for the renderer's list
-function thrownSprites(list) {
-  for (const t of THROWN) list.push({ spr: DECOYS, x: t.x, y: t.y, h: 0.08, z: t.z - 0.03 });
+// the canisters in the air or lying where they came to rest (13t drawThing)
+function drawThrown() {
+  for (const t of THROWN) {
+    if (TIME - t.born < 0.05) continue; // not until the hand that throws it has opened (13s)
+    const flying = t.vz !== 0 || Math.hypot(t.vx, t.vy) > 0.3;
+    drawThing(t, t.can.key === DECOY.key ? "decoys" : "can", t.x, t.y, t.z, t.z - 0.03, flying, blinkOn(t.born));
+  }
 }
-// a small grey canister with a red light
-const DECOYS = { w: 4, h: 4, d: new Uint8Array([255, 14, 14, 255, 13, 18, 13, 13, 13, 13, 13, 14, 255, 14, 14, 255]) };
