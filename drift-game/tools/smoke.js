@@ -7952,6 +7952,7 @@ hide people
       const st = personById("stranger");
       r.notThere = st.hidden && lifeOf("manin").hidden && !meetActing();
       // the bar says he is to come (you turned the game down and sat at the counter): he talks to you as you sit
+      if (typeof BAR !== "undefined") BAR.offer = "no"; // (you turned the game down, so Imre does not come over)
       seatSit("stoolN", true);
       sim(1);
       emit("barman", { how: "wait" });
@@ -8033,6 +8034,10 @@ hide people
       // E on him on the way: he stops, you choose, and on he goes
       P.x = m.x + 1;
       P.y = m.y;
+      P.a = PI;
+      seatDrop(); // (on your feet)
+      sim(0.1);
+      r.walkE = /Talk to/.test($("prompt").textContent) && talkTarget() === m;
       startTalk(m);
       r.walkTalk = TALK.opts.length === 5;
       talkPick(3);
@@ -8040,6 +8045,13 @@ hide people
       talkPick(0);
       sim(0.3);
       r.slow = INTRO.slow && !TALK.p;
+      P.x = m.x + 1;
+      P.y = m.y;
+      P.a = PI;
+      startTalk(m);
+      sim(0.8);
+      r.walkTurn = TALK.p === m && Math.abs(angDiff(m.fa, Math.atan2(P.y - m.y, P.x - m.x))) < 0.1;
+      endTalk();
       // the other ways in: at the counter as you step back, and in the back room's door
       for (const how of ["won", "gun"]) {
         meetForget();

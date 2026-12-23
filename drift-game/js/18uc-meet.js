@@ -10,7 +10,23 @@ const MEET = {
   ring: [8, 5.5], // the counter's middle
   counter: 1.16, // where he stands at it, from its middle
   stool: 1.28, // where the stools stand
-  stools: [-2.356, -1.571, 1.571], // their angles (the west one is Orrin's)
+  stools: [-2.356, -1.571, 1.571], // the angles of the free ones
+  apart: 0.5, // how far round from yours his stool is (about 1.4 m)
+  table: { x: 5.55, y: 2.75, fa: PI / 2, z: 0.35, pkg: [5.45, 3.0], table: true }, // at the table by the window
+  tableD: {
+    x: 11.95,
+    y: 4.6,
+    fa: 2.55,
+    z: 0.35,
+    pkg: [11.71, 4.78],
+    table: true,
+    via: [
+      [10.2, 4.2],
+      [11.4, 4.1],
+    ],
+  }, // ...and at the leaner's
+  lit: 0.45,
+  lieLook: 2.4, // seconds he looks at your coat before "...Good."
   old: { x: 8.79, y: 6.29, fa: -2.356 }, // where he stood in saves made before he came and went
   after: null, // what to do once the tuck has finished (the walk to the docks)
   line: { wait: "Thirty-one.", won: null, lost: null, out: null, gun: null }, // said as he gets to you (null: INTRO_DATA.meet.line)
@@ -28,26 +44,62 @@ function meetPerson() {
 }
 // a place round the counter at the angle t, r cells from its middle
 const meetAt = (t, r) => ({ x: +(MEET.ring[0] + Math.cos(t) * r).toFixed(3), y: +(MEET.ring[1] + Math.sin(t) * r).toFixed(3) });
-// where he is to stand: beside you if you are at the counter, else at the counter's near side
+// where he is to be: if you sit or stand at the counter, on a stool of his own a little further along it, turned half to you, the
+// package between you; by a table's chair, across the table's corner from you
 function meetSpot(how) {
-  if (how === "gun") return { x: 5.55, y: 2.75, fa: PI / 2, z: 0.35, pkg: [5.45, 3.0], table: true };
-  if (how !== "wait") return meetCounter(-0.05);
-  const dx = P.x - MEET.ring[0],
-    dy = P.y - MEET.ring[1],
+  if (how === "gun") return MEET.table;
+  if (how !== "wait") return meetCounter(-0.05, 2.45);
+  const s = typeof SEAT !== "undefined" && SEAT.on ? SEAT.s : P;
+  if (s.y < 4 && s.x < 7) return MEET.table;
+  if (s.x > 10.5 && Math.hypot(s.x - 11.5, s.y - 5.14) < 0.6) return MEET.tableD;
+  const dx = s.x - MEET.ring[0],
+    dy = s.y - MEET.ring[1],
     you = Math.atan2(dy, dx);
   if (Math.hypot(dx, dy) > 1.75) return meetCounter(Math.atan2(6.29 - 5.5, 8.79 - 8));
-  return meetCounter(you + 0.55 * (Math.sin(you) < 0 ? -1 : 1)); // the side of you he comes from (the door is west)
+  const t = Math.abs(angDiff(you + MEET.apart, PI)) < 0.45 ? you - MEET.apart : you + MEET.apart, // (Orrin has the west side)
+    p = meetAt(t, MEET.stool),
+    k = meetAt(t + angDiff(t, you) * 0.15, 1.01),
+    mid = Math.atan2(MEET.ring[1] - p.y, MEET.ring[0] - p.x),
+    fa = mid + angDiff(mid, Math.atan2(s.y - p.y, s.x - p.x)) * 0.4;
+  return { ...p, fa: +fa.toFixed(3), z: 0.5, pkg: [k.x, k.y], perch: true };
 }
-function meetCounter(t) {
+// standing at the counter at the angle t (fa: how he is turned, else to its middle)
+function meetCounter(t, fa = angDiff(0, t + PI)) {
   const p = meetAt(t, MEET.counter),
     k = meetAt(t, 0.9);
-  return { ...p, fa: +angDiff(0, t + PI).toFixed(3), z: 0.5, pkg: [k.x, k.y] };
+  return { ...p, fa: +fa.toFixed(3), z: 0.5, pkg: [k.x, k.y] };
+}
+// the point just outside his stool: he comes to it and steps back onto the seat
+const meetOut = S => {
+  const t = Math.atan2(S.y - MEET.ring[1], S.x - MEET.ring[0]),
+    p = meetAt(t, MEET.stool + 0.26);
+  return [p.x, p.y];
+};
+// his stool, stood where he is to sit (out of your view as you sit down on yours)
+function meetStool(S) {
+  if (!S || !S.perch || PROPS.some(q => q.m === "barStool" && Math.hypot(q.x - S.x, q.y - S.y) < 0.05)) return;
+  const q = { m: "barStool", x: S.x, y: S.y, fa: S.fa };
+  PROPS = PROPS.filter(o => o.m !== "barStool" || Math.hypot(o.x - S.x, o.y - S.y) > 0.45); // (one in his way is pulled along to him)
+  if (fitProp(q)) PROPS.push(q);
+}
+on("sit", ({ id }) => {
+  if (INTRO.on && !INTRO.come && INTRO.step === 5 && LEVEL.id === "dry-cell" && /^stool/.test(id)) meetStool(meetSpot("wait"));
+});
+// his way from where the talk left him out to the door: round the counter, clear of it and its stools (18u walks him along it)
+function meetWayOut(p) {
+  if (p.y < 4 && p.x < 7)
+    return [
+      [4.9, 4.4],
+      [4.6, 6.3],
+    ];
+  return MEET_SCENES.around([p.x, p.y], [6.2, 6.6]).concat([[4.3, 6.5]]);
 }
 // build his scene for INTRO.come at INTRO.spot, in place of the one the room was made with
 function meetBuild() {
   const kind = INTRO.come === "gun" || INTRO.come === "wait" ? INTRO.come : "inside",
     L = meetScene();
   addLifeScene(MEET_SCENES[kind](INTRO.spot));
+  meetStool(INTRO.spot);
   const N = lifeEntry(L);
   Object.assign(N, { key: INTRO.come, held: true }); // held: he does not wait for someone in his way (you, sat where he passes)
   LIFE.list[LIFE.list.indexOf(L)] = N;
@@ -116,11 +168,53 @@ on("tick", d => {
   if (MEET.sat > 8) emit("barman", { how: "wait" });
 });
 on("reset", () => (MEET.sat = 0));
+// as he stands in the doorway the two muttering by it fall silent and watch him in
+const MEET_HUSH = { sc: "cells", from: 1.4, till: 7.5, turn: 0.6 };
+function meetHushed() {
+  const L = INTRO.come === "wait" && !INTRO.arrived && meetScene();
+  return L && L.state === "run" && L.t > MEET_HUSH.from && L.t < MEET_HUSH.till + 1 ? L : null;
+}
+on("tick", () => {
+  const C = LEVEL.meet && lifeOf(MEET_HUSH.sc);
+  if (C) C.pace = meetHushed() ? 1e-6 : 1;
+});
+const actorAtMeet = actorAt;
+actorAt = (sc, id, t) => {
+  const s = actorAtMeet(sc, id, t),
+    L = sc.name === MEET_HUSH.sc && meetHushed();
+  if (!L) return s;
+  const to = { ...actorAtMeet(L.sc, MEET.who, L.t), z: 0.72 },
+    man = { to: { x: to.x, y: to.y, z: to.z }, t0: t - (L.t - MEET_HUSH.from), over: MEET_HUSH.turn };
+  s.talk = 0;
+  s.look =
+    L.t < MEET_HUSH.till
+      ? { now: man, was: null }
+      : { now: { to: { mode: "ahead" }, t0: t - (L.t - MEET_HUSH.till), over: 0.8 }, was: man };
+  return s;
+};
+// "Always.": a long look at your coat before he answers
+on("talkline", ({ who, part }) => {
+  const q = TALK.say;
+  if (part !== "lie" || who !== meetPerson() || !q) return;
+  q.t0 += MEET.lieLook;
+  q.t1 += MEET.lieLook;
+  q.lip = q.lip.map(t => t + MEET.lieLook);
+});
+// the ring light over the counter is on his cowl and eyes: he is drawn a shade lighter than the room round him
+const castBodyMeet = castBody;
+castBody = (sc, id, s, t) => {
+  const b = castBodyMeet(sc, id, s, t);
+  if (sc.name === MEET.scene && id === MEET.who) Object.assign(b.m, { dk: -MEET.lit, calm: true }); // (calm: lit as one, by the light on him)
+  return b;
+};
+// his face is what you look at while you talk: the words stand at the left, clear of it
+on("talk", ({ who }) => document.body.classList.toggle("talkside", who === INTRO.man || (!!LEVEL.meet && who === meetPerson()))); // (walking too)
+on("talkend", () => document.body.classList.remove("talkside"));
 // E near him: "Talk to ..."
 on("prompt", A => {
   const st = meetPerson(),
     L = meetScene();
-  if (!st || !L || !meetActing() || !INTRO.arrived || TALK.p || INTRO.lock || CUT.on || DEAL.id) return;
+  if (!st || !L || !meetActing() || !INTRO.arrived || INTRO.met || TALK.p || INTRO.lock || CUT.on || DEAL.id) return;
   const dx = st.x - P.x,
     dy = st.y - P.y,
     d = Math.hypot(dx, dy) || 0.01;

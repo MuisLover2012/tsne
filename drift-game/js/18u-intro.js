@@ -139,22 +139,21 @@ function meetTake(next, to = next) {
   if (next === "half") meetHalf();
   return next;
 }
-// half now, as far as he goes: he lays fifty on the counter and your hand takes them
+// half now, as far as he goes: fifty, taken off the counter
 function meetHalf() {
   if (INTRO.said.half) return;
   INTRO.said.half = 1;
-  const [x, y] = (INTRO.spot || MEET.old).pkg || [MEET.old.x, MEET.old.y];
-  handTake(
-    ["cells"],
-    () => [x, y, 0.5, 0],
-    () => questCells(50, "Half now"),
-  );
+  const [x, y] = (INTRO.spot || MEET.old).pkg || [MEET.old.x, MEET.old.y],
+    take = () => questCells(50, "Half now");
+  // (in reach, your hand goes for them; else no step is made up to him: your view stays on his face)
+  if (Math.hypot(x - P.x, y - P.y) > HANDOVER.reach) return take();
+  handTake(["cells"], () => [x, y, 0.5, 0], take);
 }
 // his question, asked in the same breath as a reply: your answer is kept in INTRO.said
-function meetAsk(id, say, part) {
+function meetAsk(id, say) {
   return {
     text: say + " " + INTRO_DATA.meet.asks[id].ask,
-    part,
+    part: "ask",
     opts: INTRO_DATA.meet.asks[id].opts.map(([words, value, reply]) => [
       words,
       () => ((INTRO.said[id] = value), (INTRO.due = null), (INTRO.reply = reply), "ack"),
@@ -177,8 +176,8 @@ function introMeetTalk(p, node = "hello") {
     return node === "gun"
       ? { text: T.back[out], opts: [[T.follow, () => (introMet(), null)]], part: out === "stolen" ? "backStolen" : "back" }
       : { text: meetRemark(), opts: [[T.show, () => (handShow(), "gun")]], part: "well" };
-  if (questOf(GUN).at) return { text: T.wait, opts: [[T.leave, () => null]], part: "wait" };
   if (out === "lie") node = "lie";
+  else if (questOf(GUN).at) return { text: T.wait, opts: [[T.leave, () => null]], part: "wait" };
   const opener = T.open[INTRO.come === "gun" ? "gun" : INTRO.come === "wait" || !INTRO.come ? "wait" : "found"];
   if (node === "hello" && INTRO.talked) node = "more"; // you have heard the job: on from there
   const N = T.nodes[node] || opener,
@@ -186,7 +185,7 @@ function introMeetTalk(p, node = "hello") {
   if (node === "job") INTRO.talked = 1;
   let say = node === "ack" ? INTRO.reply : (INTRO.come === "gun" && N.sayGun) || N.say;
   const part = N.part || node;
-  if (hub && INTRO.due && node !== "ack") return meetAsk(INTRO.due, say, part);
+  if (hub && INTRO.due && node !== "ack") return meetAsk(INTRO.due, say);
   const opts = hub ? T.hub.filter(o => o[1] === "arm" || !INTRO.asked.includes(o[1])) : N.again ? T.nodes[N.again].opts : N.opts;
   return { text: say, part, opts: opts.map(meetOpt) };
 }
@@ -743,7 +742,13 @@ function introDocksCast() {
     );
   Object.assign(p, { state: "lead", act: "walk", talk: introDocksTalk, hidden: false });
   INTRO.man = p;
-  INTRO.guide = { ...G, said: {}, waitT: D.waitEvery, there: INTRO.docks === 2 };
+  INTRO.guide = {
+    ...G,
+    via: INTRO.docks === 1 && LEVEL.meet ? meetWayOut(p) : null,
+    said: {},
+    waitT: D.waitEvery,
+    there: INTRO.docks === 2,
+  };
 }
 on("reset", introDocksCast);
 // each frame of the walk: he goes on while you keep up (or are ahead of him), waits and calls when you fall behind, says his
@@ -791,7 +796,10 @@ function introDocksTick(dt) {
     return;
   }
   if (d < D.far || Math.hypot(G.to[0] - P.x, G.to[1] - P.y) < left) {
-    steer(p, G.to[0], G.to[1], INTRO.slow ? D.slowPace : D.pace, dt);
+    const via = G.via || [];
+    if (via.length && Math.hypot(p.x - via[0][0], p.y - via[0][1]) < 0.3) via.shift();
+    const [tx, ty] = via[0] || G.to; // (G.to has a facing as well)
+    steer(p, tx, ty, INTRO.slow ? D.slowPace : D.pace, dt);
     for (const [i, [x, y, r, line]] of G.says.entries())
       if (!G.said[i] && Math.hypot(p.x - x, p.y - y) < r) ((G.said[i] = 1), introSay(line));
     return;

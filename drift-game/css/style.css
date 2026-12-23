@@ -1140,6 +1140,11 @@ body.cut #compass { display: none !important; }
 /* talking (13k-talk): nothing of the picture is taken: what they say stands low in the middle like any caption (#cap), your
    answers hang under it, the one picked out lit. The answers keep room for three, so the caption mostly stays where it is */
 #dlg { display: none; left: 0; right: 0; bottom: max(4%, 20px); flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+/* a talk that must not stand over the face of who says it (the man in the cloak, 18uc): at the left, narrow */
+body.talkside #dlg { align-items: flex-start; padding-left: max(3%, 12px); }
+body.talkside :is(#dlgSaid, #dlgOpts) { max-width: calc(34 * var(--vw)); min-width: 0; }
+body.talkside #dlgOpts { max-height: 22em; }
+body.talkside #dlgOpts.many { columns: 1; }
 #dlgSaid {
   max-width: min(calc(620px * var(--tS)), calc(84 * var(--vw))); box-sizing: border-box; text-align: center;
   font: 300 calc(16px * var(--tS))/1.4 var(--uSans); color: var(--uInk);
