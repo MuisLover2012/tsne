@@ -30,6 +30,7 @@ const KEYS = {},
 function bodyPlace(x, z, yaw) {
   Object.assign(BODY, { x, y: 0, z, yaw, hip: yaw, pitch: 0, vx: 0, vy: 0, vz: 0, pace: 0, lift: 0, pose: null, old: [x, 0, z], fresh: true });
 }
+// (lengths with len2 and len3 from 12-people: Math.hypot makes little numbers in memory at every call)
 const bodyTop = () => BODY.y + lerp(BODY.tall, 1.15, BODY.low);
 const NOBODY = [];
 // the people round you
@@ -46,7 +47,7 @@ function bodyClear(solids) {
       if (s[4] <= b.y + WALK.stepUp || s[1] >= top) continue;
       const dx = b.x - clamp(b.x, s[0], s[3]),
         dz = b.z - clamp(b.z, s[2], s[5]),
-        d = Math.hypot(dx, dz);
+        d = len2(dx, dz);
       if (b.r - d <= deep) continue;
       if (d > 1e-6) ((deep = b.r - d), (ox = dx / d), (oz = dz / d));
       else {
@@ -64,7 +65,7 @@ function bodyClear(solids) {
       if (p.hidden || !p.at) continue;
       const dx = b.x - p.at[0],
         dz = b.z - p.at[p.at.length - 1],
-        d = Math.hypot(dx, dz) || 1e-6,
+        d = len2(dx, dz) || 1e-6,
         r = b.r + (p.r || 0.24);
       if (r - d > deep) ((deep = r - d), (ox = dx / d), (oz = dz / d));
     }
@@ -81,7 +82,7 @@ function bodyClear(solids) {
 function bodyHits(solids, x, z) {
   const top = bodyTop();
   for (const s of solids)
-    if (s[4] > BODY.y + WALK.stepUp && s[1] < top && Math.hypot(x - clamp(x, s[0], s[3]), z - clamp(z, s[2], s[5])) < BODY.r - 0.01) return true; // prettier-ignore
+    if (s[4] > BODY.y + WALK.stepUp && s[1] < top && len2(x - clamp(x, s[0], s[3]), z - clamp(z, s[2], s[5])) < BODY.r - 0.01) return true; // prettier-ignore
   return false;
 }
 // walking against the edge of something (a rib, a door jamb) that you could pass with a small step aside: which way, or 0
@@ -102,7 +103,7 @@ function bodyFloor(solids) {
   let y = -9;
   for (const s of solids) {
     if (s[4] > b.y + WALK.stepUp || s[4] < y) continue;
-    if (Math.hypot(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r * 0.8) y = s[4];
+    if (len2(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r * 0.8) y = s[4];
   }
   return y;
 }
@@ -110,7 +111,7 @@ function bodyFloor(solids) {
 function bodyHeadroom(solids) {
   const b = BODY;
   for (const s of solids)
-    if (s[1] < b.y + b.tall && s[4] > b.y + 1.15 && Math.hypot(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r - 0.02) return false; // prettier-ignore
+    if (s[1] < b.y + b.tall && s[4] > b.y + 1.15 && len2(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r - 0.02) return false; // prettier-ignore
   return true;
 }
 // one step of 1/120 s
@@ -127,7 +128,7 @@ function bodyStep(dt) {
   b.fresh = false;
   if (b.pose) return bodyPoseStep(dt);
   const solids = solidNear(b.x, b.z, 0.8),
-    n = Math.max(1, Math.hypot(INPUT.f, INPUT.s)),
+    n = Math.max(1, len2(INPUT.f, INPUT.s)),
     run = INPUT.run && INPUT.f > 0.3 && b.low < 0.3,
     v = lerp(run ? WALK.run : WALK.speed * (INPUT.f < -0.3 ? 0.8 : 1), WALK.crouch, b.low),
     c = Math.cos(b.yaw),
@@ -135,12 +136,12 @@ function bodyStep(dt) {
     to = INPUT.to,
     dx = (to ? to[0] : ((c * INPUT.f - q * INPUT.s) / n) * v) - b.vx,
     dz = (to ? to[1] : ((q * INPUT.f + c * INPUT.s) / n) * v) - b.vz,
-    d = Math.hypot(dx, dz),
+    d = len2(dx, dz),
     push = (INPUT.f || INPUT.s || to ? WALK.start : WALK.stop) * dt, // legs push only so hard: weight in starts, stops and turns
     k = d > 1e-9 ? Math.min(1 - Math.exp(-16 * dt), push / d) : 0;
   b.vx += dx * k;
   b.vz += dz * k;
-  if (!INPUT.f && !INPUT.s && !to && Math.hypot(b.vx, b.vz) < 0.02) b.vx = b.vz = 0;
+  if (!INPUT.f && !INPUT.s && !to && len2(b.vx, b.vz) < 0.02) b.vx = b.vz = 0;
   const wantLow = INPUT.low || (b.low > 0 && !bodyHeadroom(solids));
   b.low = clamp(b.low + (wantLow ? dt : -dt) * 4.2, 0, 1);
   b.x += b.vx * dt;
@@ -148,7 +149,7 @@ function bodyStep(dt) {
   bodyClear(solids);
   const wx = c * INPUT.f - q * INPUT.s,
     wz = q * INPUT.f + c * INPUT.s,
-    wl = Math.hypot(wx, wz);
+    wl = len2(wx, wz);
   if (wl > 0.3 && !to) {
     const on = ((b.x - b.old[0]) * wx + (b.z - b.old[2]) * wz) / wl / dt;
     b.stuck = on < v * 0.4 ? (b.stuck || 0) + dt : 0;
@@ -170,7 +171,7 @@ function bodyStep(dt) {
   if (floor < -5) ((y = b.y), (b.vy = 0)); // never fall out of the world
   b.y = y;
   b.lift *= Math.exp(-11 * dt);
-  const went = Math.hypot(b.x - b.old[0], b.z - b.old[2]),
+  const went = len2(b.x - b.old[0], b.z - b.old[2]),
     was = Math.floor(b.step),
     pace = went / dt / WALK.speed;
   b.pace += (pace - b.pace) * (1 - Math.exp(-9 * dt));
@@ -230,8 +231,8 @@ function bodyGazeTick(dt) {
     z = p[2] - e[2],
     y = Math.atan2(z, x) - BODY.yaw,
     dy = Math.atan2(Math.sin(y), Math.cos(y)),
-    dp = Math.atan2(p[1] + (g.up || 0) - e[1], Math.hypot(x, z)) - BODY.pitch,
-    off = Math.hypot(dy, dp),
+    dp = Math.atan2(p[1] + (g.up || 0) - e[1], len2(x, z)) - BODY.pitch,
+    off = len2(dy, dp),
     soft = Math.min(1, (g.age += dt) * 3), // the head gets going softly
     k = off > g.within ? (1 - Math.exp(-(g.pull || 7) * soft * dt)) * (1 - g.within / off) : 0;
   BODY.yaw += dy * k;

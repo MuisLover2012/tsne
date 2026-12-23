@@ -76,7 +76,7 @@ function selfBuild(room) {
 }
 // write a part's place: origin, then the way its y goes, the way ahead it faces (made square to y)
 function selfPut(name, px, py, pz, ux, uy, uz, ax, ay, az, room) {
-  const l = Math.hypot(ux, uy, uz) || 1;
+  const l = len3(ux, uy, uz) || 1;
   ux /= l;
   uy /= l;
   uz /= l;
@@ -84,7 +84,7 @@ function selfPut(name, px, py, pz, ux, uy, uz, ax, ay, az, room) {
   ax -= d * ux;
   ay -= d * uy;
   az -= d * uz;
-  const k = Math.hypot(ax, ay, az) || 1;
+  const k = len3(ax, ay, az) || 1;
   ax /= k;
   ay /= k;
   az /= k;
@@ -111,7 +111,7 @@ function selfLeg(s, hx, hy, hz, x, y, z, kx, ky, kz, fx, fz, dip, room) {
   let dx = x - hx,
     dy = y - hy,
     dz = z - hz,
-    l = Math.hypot(dx, dy, dz) || 1;
+    l = len3(dx, dy, dz) || 1;
   const T = SELF.thigh,
     H = SELF.shin,
     most = (T + H) * 0.999;
@@ -125,7 +125,7 @@ function selfLeg(s, hx, hy, hz, x, y, z, kx, ky, kz, fx, fz, dip, room) {
   kx -= d * dx;
   ky -= d * dy;
   kz -= d * dz;
-  const n = Math.hypot(kx, ky, kz) || 1,
+  const n = len3(kx, ky, kz) || 1,
     x1 = hx + dx * a + (kx / n) * o,
     y1 = hy + dy * a + (ky / n) * o,
     z1 = hz + dz * a + (kz / n) * o,
@@ -175,7 +175,7 @@ function selfPlace(cam) {
   SELF.t = time;
   b.hip = (b.hip ?? b.yaw) + (Math.abs(turn) > 1.2 ? turn - Math.sign(turn) * 1.2 : 0) + turn * (1 - Math.exp(-go * dt));
   SELF.turn = lerp(SELF.turn, SELF.turning && pace < 0.2 ? 1 : 0, 1 - Math.exp(-10 * dt));
-  const v = Math.hypot(b.vx, b.vz);
+  const v = len2(b.vx, b.vz);
   if (v > 0.15) {
     const k = 1 - Math.exp(-12 * dt);
     SELF.vx += (b.vx / v - SELF.vx) * k;
@@ -249,6 +249,7 @@ function selfBed(cam, room) {
   selfPut("chest", hx, hy, hz, nx - hx, ny - hy, nz - hz, c * (1 - flat), flat, q * (1 - flat), room);
   selfPut("hips", hx, hy, hz, nx - hx, ny - hy, nz - hz, c * (1 - flat), flat, q * (1 - flat), room);
   selfPut("head", cam.eye[0], cam.eye[1], cam.eye[2], -D[0], -D[1], -D[2], c * (1 - flat), flat, q * (1 - flat), room);
+  if (flat > 0.3) for (const m of SELF.parts.head) m.hidden = true; // (lying, you would see your own neck)
   for (let s = -1; s < 2; s += 2) {
     const sx = -q * SELF.wide * s,
       sz = c * SELF.wide * s;

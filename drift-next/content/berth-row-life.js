@@ -11,7 +11,8 @@ addLife("berth-row", S => {
     // (on her own stool in the middle of her berth, side on to the door: from the hall you see the boot and the needle)
     ilse = S.ilse || { x: 24.15, z: -2.25, h: 0.43, yaw: 0 },
     ketch = S.ketch || { x: 2, z: 3.2, yaw: N },
-    dA = S.diceA || { x: 36.4, z: 5.76, h: 0.45, yaw: So },
+    // (A sits at the table's east side, side on to the door: the middle of the table is open to anyone looking in)
+    dA = S.diceA || { x: 36.94, z: 6.3, h: 0.45, yaw: W },
     dB = S.diceB || { x: 36.4, z: 6.84, h: 0.45, yaw: N },
     sl = S.sleeper || { x: 38.6, z: 3.07, h: 0.35, yaw: N },
     // Vos: on the stool in S4 to begin with, on the lobby's bench at the end
@@ -22,11 +23,11 @@ addLife("berth-row", S => {
     line = S.line || [{ x: 18.45, z: 2.82, yaw: So }, { x: 19.7, z: 2.93, yaw: W }, { x: 20.6, z: 2.86, yaw: W }], // prettier-ignore
     knockAt = S.knock || [(PLACE.story && PLACE.story.knock && PLACE.story.knock[0]) || 13.2, 2.95, So],
     rounds = S.rounds || [
-      { x: 2, z: 0.38, yaw: N, knock: [2.16, 1.42, -0.17] },
-      { x: 18.8, z: 0.38, yaw: N, knock: [18.96, 1.42, -0.17] },
-      { x: 30, z: 2.96, yaw: So, knock: [29.84, 1.42, 3.57] },
-      { x: 35.6, z: 0.38, yaw: N, knock: [35.76, 1.42, -0.17] },
-      { x: 46.8, z: 2.96, yaw: So, knock: [46.64, 1.42, 3.57] },
+      { x: 2, z: 0.32, yaw: N, knock: [2.16, 1.42, -0.17] },
+      { x: 18.8, z: 0.32, yaw: N, knock: [18.96, 1.42, -0.17] },
+      { x: 30, z: 3.02, yaw: So, knock: [29.84, 1.42, 3.57] },
+      { x: 35.6, z: 0.32, yaw: N, knock: [35.76, 1.42, -0.17] },
+      { x: 46.8, z: 3.02, yaw: So, knock: [46.64, 1.42, 3.57] },
     ];
 
   // ---------- Maret pounds on a door ----------
@@ -136,7 +137,7 @@ addLife("berth-row", S => {
       ["look", atTin],
       ["put", 1, "c" + i, inTin(i), N, 0.9],
       ["call", p => (itemIn(item("c" + i), item("tin"), slot(i)), (p.nod = 0.5))],
-      ["sfx", "switch", 0.3],
+      ["sfx", "cell", 0.8],
       ["say", count[i] + "...", 0.9],
       ["wait", 0.3],
     ],
@@ -247,19 +248,24 @@ addLife("berth-row", S => {
 
   // ---------- two at dice, across the round table ----------
   const TOP = 0.74,
-    // a spot on the table: `u` from the middle towards B, `v` to A's right
-    ux = Math.cos(dA.yaw),
-    uz = Math.sin(dA.yaw),
-    mx = (dA.x + dB.x) / 2,
-    mz = (dA.z + dB.z) / 2,
-    on = (u, v, y = TOP) => [mx + ux * u - uz * v, y, mz + uz * u + ux * v],
+    // the table's middle, between the two chairs
+    mx = 36.4,
+    mz = (dB.z + 5.76) / 2,
+    on = (u, v, y = TOP) => [mx + u, y, mz + v],
+    // a spot on the table as player `s` sees it (1 is A, -1 B): `back` from the middle towards them, `right` to their right
+    pon = (s, back, right, y = TOP) => {
+      const yaw = (s > 0 ? dA : dB).yaw,
+        fx = Math.cos(yaw),
+        fz = Math.sin(yaw);
+      return [mx - fx * back - fz * right, y, mz - fz * back + fx * right];
+    },
     CUP = TOP + 0.046,
     DIE = TOP + 0.024,
-    cupAt = s => on(-s * 0.1, s * 0.15, CUP), // where the shaker stands, by the roller's right hand
+    cupAt = s => pon(s, 0.11, 0.16, CUP), // where the shaker stands, by the roller's right hand
     mouth = [0, 0, 0],
     // the shaker held out to the roller's right, at the height of the face, and rattled: seen from anywhere in the room
     shake = up => ["hold", 1, [-0.37, 0.34 + up, 0.25 + up * 0.5], [0.1, 0.15 + up * 5, 1], [1, 0, -0.1], 0.1, 0.75],
-    rattle = ["sfx", "rattle", 0.3],
+    rattle = ["sfx", "shaker", 0.8],
     fling = s => [
       // wound back high, then swung down and tipped out over the middle
       ["set", "leanWant", -0.02],
@@ -277,13 +283,14 @@ addLife("berth-row", S => {
             itemThrow(
               item("die" + i),
               mouth,
-              on(s * (i ? 0.07 : -0.02), (i ? -0.07 : 0.03) * s, DIE),
+              pon(s, i ? -0.07 : 0.02, i ? -0.07 : 0.03, DIE),
               i * 1.9 + s + SCENES.clock,
               0.62 + i * 0.13,
             );
         },
       ],
-      ["sfx", "knock", 0.3],
+      ["wait", 0.37], // (they take that long to come down)
+      ["sfx", "dice", 0.8],
     ],
     reachIn = [
       ["set", "leanWant", 0.48],
@@ -323,8 +330,26 @@ addLife("berth-row", S => {
     ],
     // both hands lying on the table in front of them
     onTable = s => [
-      ["touch", 0, on(-s * 0.27, -s * 0.17), [0, -1, 0], 0.6, 0.3, "palm", [ux * s, 0, uz * s]],
-      ["touch", 1, on(-s * 0.27, s * 0.2), [0, -1, 0], 0.6, 0.3, "palm", [ux * s, 0, uz * s]],
+      [
+        "touch",
+        0,
+        pon(s, 0.27, -0.17),
+        [0, -1, 0],
+        0.6,
+        0.3,
+        "palm",
+        [Math.cos((s > 0 ? dA : dB).yaw), 0, Math.sin((s > 0 ? dA : dB).yaw)],
+      ],
+      [
+        "touch",
+        1,
+        pon(s, 0.27, 0.22),
+        [0, -1, 0],
+        0.6,
+        0.3,
+        "palm",
+        [Math.cos((s > 0 ? dA : dB).yaw), 0, Math.sin((s > 0 ? dA : dB).yaw)],
+      ],
     ],
     // won: both arms straight up over the head
     cheer = [
@@ -428,6 +453,7 @@ addLife("berth-row", S => {
       ["say", "...Shift. Right.", 2],
       ["wait", 1.2],
       ["stand"],
+      ["set", "gone", 1], // (from here on, a save puts Vos on the bench)
       [
         "walk",
         [
@@ -717,5 +743,23 @@ addLife("berth-row", S => {
       { name: "cells", kind: "cells", at: [rounds[0].x, 1, 1.7], hidden: true },
     ],
     scenes,
+    // kept with the save: whether Vos has gone, and the lock left behind
+    keeps: {
+      vos: {
+        save: () => (who("vos").gone ? 1 : 0),
+        load: gone => {
+          if (!gone) return;
+          const p = who("vos"),
+            d = s4();
+          personSeated(p, vosBench);
+          for (let i = 0; i < 2; i++) (armLap(p, i, 0.05), (p.arms[i].t = 1));
+          p.gone = 1;
+          d.want = d.open = 0;
+          d.locked = true;
+          d.tick(0);
+          sceneStart("voswait");
+        },
+      },
+    },
   };
 });

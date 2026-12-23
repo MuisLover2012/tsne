@@ -7,16 +7,16 @@ const addLife = (place, make) => (LIFE[place] = make);
 // ---------- things: held, set down, or worn ----------
 // how a hand holds each kind of thing: where its zero sits (towards the thumb, along the fingers, out of the palm), and which way its y and z point there
 const HOLDS = {
-  shaker: { at: [0, 0.075, 0.058], y: [1, 0, 0], z: [0, 1, 0], curl: 0.62, grip: "hold" },
-  cup: { at: [0, 0.075, 0.056], y: [1, 0, 0], z: [0, 1, 0], curl: 0.62, grip: "hold" },
-  boot: { at: [0.09, 0.12, 0.055], y: [-1, 0, 0], z: [0, 1, 0], curl: 0.55, grip: "hold" },
-  board: { at: [0, 0.075, 0.03], y: [0, 0, 1], z: [0, 1, 0], curl: 0.15, grip: "palm" },
-  needle: { at: [0.012, 0.125, 0.03], y: [0, 1, 0], z: [0, 0, 1], curl: 0.55, grip: "pinch" },
-  cell: { at: [0.004, 0.125, 0.038], y: [0, 0, -1], z: [0, 1, 0], curl: 0.55, grip: "pinch" },
-  cells: { at: [0, 0.065, 0.034], y: [0, 0, 1], z: [0, 1, 0], curl: 0.05, grip: "palm" },
-  stylus: { at: [0.012, 0.125, 0.03], y: [0, 1, 0], z: [0, 0, 1], curl: 0.55, grip: "pinch" },
-  tin: { at: [0, 0.075, 0.024], y: [0, 0, 1], z: [0, 1, 0], curl: 0.15, grip: "palm" },
-  towel: { at: [0, 0.075, 0.05], y: [1, 0, 0], z: [0, 1, 0], curl: 0.55, grip: "hold" },
+  shaker: { at: [0, 0.06, 0.054], y: [1, 0, 0], z: [0, 1, 0], curl: 0.62, grip: "hold" },
+  cup: { at: [0, 0.06, 0.052], y: [1, 0, 0], z: [0, 1, 0], curl: 0.62, grip: "hold" },
+  boot: { at: [0.085, 0.1, 0.051], y: [-1, 0, 0], z: [0, 1, 0], curl: 0.55, grip: "hold" },
+  board: { at: [0, 0.06, 0.026], y: [0, 0, 1], z: [0, 1, 0], curl: 0.15, grip: "palm" },
+  needle: { at: [0.0096, 0.1, 0.024], y: [0, 1, 0], z: [0, 0, 1], curl: 0.55, grip: "pinch" },
+  cell: { at: [0.0032, 0.1, 0.031], y: [0, 0, -1], z: [0, 1, 0], curl: 0.55, grip: "pinch" },
+  cells: { at: [0, 0.052, 0.03], y: [0, 0, 1], z: [0, 1, 0], curl: 0.05, grip: "palm" },
+  stylus: { at: [0.0096, 0.1, 0.024], y: [0, 1, 0], z: [0, 0, 1], curl: 0.55, grip: "pinch" },
+  tin: { at: [0, 0.06, 0.02], y: [0, 0, 1], z: [0, 1, 0], curl: 0.15, grip: "palm" },
+  towel: { at: [0, 0.06, 0.046], y: [1, 0, 0], z: [0, 1, 0], curl: 0.55, grip: "hold" },
 };
 const ITEM_SHAPES = {
   cup: m => {
@@ -346,6 +346,36 @@ function furnitureMake(f, n) {
   return m;
 }
 
+// ---------- what is kept with the save ----------
+// there is no list of parts in this game's save (16) yet, so the scenes add their own to what it writes, and read it back after it
+const KEPT = {};
+// keep `name`: save() gives what to write, load(value) puts it back
+function saveable(name, save, load) {
+  KEPT[name] = { save, load };
+}
+// (once, when the game is all loaded: 16 comes after this file)
+function keptHook() {
+  if (KEPT.hooked || typeof saveWrite !== "function") return;
+  KEPT.hooked = true;
+  const write = saveWrite,
+    load = saveLoad;
+  saveWrite = (key, v) => {
+    if (key === SAVE_KEY && v && PLACE === SCENES.place) {
+      v.parts = {};
+      for (const name in KEPT) if (KEPT[name].save) v.parts[name] = KEPT[name].save();
+    }
+    write(key, v);
+  };
+  saveLoad = () => {
+    const s = saveRead(SAVE_KEY),
+      ok = load();
+    if (!ok) return ok;
+    if (PLACE !== SCENES.place) sceneOpen(); // (the place's people are made first, then put where the save had them)
+    for (const name in (s && s.parts) || {}) if (KEPT[name]) KEPT[name].load(s.parts[name]);
+    return ok;
+  };
+}
+
 // ---------- steps ----------
 const resolve = v => (typeof v === "function" ? v() : v);
 const offAside = p => len2(p.ox, p.oz) > 0.09;
@@ -587,6 +617,8 @@ function sceneOpen() {
       p.arms[i].t = 1;
     }
   SCENES.list = life.scenes;
+  keptHook();
+  for (const name in life.keeps) saveable(name, life.keeps[name].save, life.keeps[name].load);
   for (const id in life.scenes) if (life.scenes[id].auto) sceneStart(id);
   for (const p of PEOPLE) personPose(p, 1 / 60);
   itemsStep(1);
@@ -614,10 +646,29 @@ function sceneUses() {
     });
   }
 }
+// who is speaking: a new bubble over them, or a new line of the talk you are in, keeps their mouth going for as long as it takes to say
+function mouthsHear(dt) {
+  for (let i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].talk > 0) PEOPLE[i].talk -= dt;
+  if (typeof HUD !== "undefined")
+    for (let i = 0; i < HUD.bubbles.length; i++) {
+      const b = HUD.bubbles[i];
+      if (b.heard || !b.person.feet) continue;
+      b.heard = true;
+      b.person.talk = 0.3 + b.text.length * 0.052;
+    }
+  const p = typeof TALK !== "undefined" && TALK.on ? TALK.person : null;
+  if (p && p.feet && (p.talkNode !== TALK.node || p.talkPage !== TALK.page)) {
+    p.talkNode = TALK.node;
+    p.talkPage = TALK.page;
+    const line = TALK.node && TALK.node.say[TALK.page];
+    if (line) p.talk = 0.3 + line.length * 0.052;
+  }
+}
 // one step of everyone's day
 function sceneTick(dt) {
   SCENES.clock += dt;
   if (PLACE !== SCENES.place) sceneOpen();
+  mouthsHear(dt);
   if (!SCENES.used && PLACE.uses && PEOPLE.length) sceneUses();
   for (const id in SCENES.actors) actorStep(SCENES.actors[id], dt);
   for (let i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].feet) personMove(PEOPLE[i], dt);

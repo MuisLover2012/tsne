@@ -463,7 +463,7 @@ addPlace("berth-row", () => {
       [x, z] = b.at(2.1, 2.5),
       r = b.r;
     modelAt(r, "roundTable", x, 0, z, "N");
-    modelAt(r, "chair", x, 0, z - 0.76, "N");
+    modelAt(r, "chair", x + 0.76, 0, z, "E"); // (east of the table, so the doorway sees past the sitter: see People in NOTES.md)
     modelAt(r, "chair", x, 0, z + 0.76, "S", { c: [0.2, 0.36, 0.4] });
     // the lamp: a cable from the ceiling, a tin hood
     r.box(x - 0.05, 2.42, z - 0.05, x + 0.05, 2.46, z + 0.05, 15, SOFT);
@@ -472,7 +472,8 @@ addPlace("berth-row", () => {
     r.box(x - 0.13, 1.72, z - 0.13, x + 0.13, 1.78, z + 0.13, [0.24, 0.36, 0.3], SOFT);
     r.box(x - 0.19, 1.67, z - 0.19, x + 0.19, 1.72, z + 0.19, [0.24, 0.36, 0.3], { solid: false, wear: 1 });
     const face = r.box(x - 0.06, 1.645, z - 0.06, x + 0.06, 1.67, z + 0.06, [1, 0.85, 0.6], { glow: 0.4, solid: false });
-    r.lamp(x, 1.62, z, { power: 5, reach: 6, cone: 160, c: [1, 0.7, 0.38], face, fill: 0.3 });
+    r.lamp(x, 1.62, z, { power: 5, reach: 6, cone: 160, c: [1, 0.7, 0.38], face, fill: 0.55 });
+    wallLamp(b.face.back, b.x0 + 0.85, 1.75, { power: 1.6, reach: 4, fill: 0.4 }); // the night light over the bottle crates: they pour in the dark corner
     // (the middle and the two sides where they sit stay clear, for their dice, shaker and hands)
     modelAt(r, "bottle", x - 0.3, 0.74, z + 0.02, "N");
     modelAt(r, "mug", x + 0.3, 0.74, z - 0.06, "N", { c: [0.5, 0.3, 0.2] });
@@ -533,7 +534,7 @@ addPlace("berth-row", () => {
   }
   // ---- N4: Ilse, who mends boots ----
   {
-    const b = berth("N4", { paint: "ochre", window: 0.8, flat: [[1.6, 4]], lamp: { power: 3.6, c: WARM } }),
+    const b = berth("N4", { paint: "ochre", window: 0.8, flat: [[1.6, 4]], lamp: { power: 5, fill: 0.5, c: WARM } }),
       r = b.r;
     b.free("bed", 3.62, 4.54, 0, "N", { cloth: "rust", made: true });
     b.toBack("bench", 2.0, 0, { w: 1.7 });
@@ -701,13 +702,13 @@ addPlace("berth-row", () => {
     const r = rooms.hall6,
       face = modelAt(r, "handLamp", 38.05, 1.3, 3.4, "S");
     r.lamp(38.1, 1.1, 3.19, {
-      power: 2.4,
-      reach: 3,
+      power: 2.8,
+      reach: 4.2,
       cone: 170,
       dir: [0.2, -0.95, -0.2],
       c: [1, 0.62, 0.32],
       face,
-      fill: 0.25,
+      fill: 0.6,
       shadow: true,
     });
   }

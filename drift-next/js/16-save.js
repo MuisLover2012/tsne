@@ -18,6 +18,20 @@ const saveHas = () => {
   const s = saveRead(SAVE_KEY);
   return !!(s && s.place && s.quest);
 };
+// what the scenes keep with the save (`saveable` in 13): written here in saveNow, given back at the end of saveLoad
+const saveParts = () => (typeof KEPT !== "undefined" ? KEPT : {});
+saveParts().hooked = true; // (so 13 does not hang itself round these functions as well)
+function savePartsOut() {
+  const K = saveParts(),
+    out = {};
+  if (typeof SCENES !== "undefined" && PLACE === SCENES.place) for (const name in K) if (K[name].save) out[name] = K[name].save();
+  return out;
+}
+function savePartsIn(parts) {
+  const K = saveParts();
+  if (typeof sceneOpen === "function" && PLACE !== SCENES.place) sceneOpen(); // (the place's people are made first, then put where the save had them)
+  for (const name in parts || {}) if (K[name] && K[name].load) K[name].load(parts[name]);
+}
 // keep where you are: the place, your spot, the story and which doors stand open
 function saveNow() {
   if (!PLACE || BODY.pose || !QUEST.on) return;
@@ -27,6 +41,7 @@ function saveNow() {
     at: [BODY.x, BODY.z, BODY.yaw, BODY.pitch].map(v => +v.toFixed(3)),
     doors: PLACE.movers.flatMap((m, i) => (m.want !== undefined ? [[m.name, i, m.want]] : [])),
     quest: questSave(),
+    parts: savePartsOut(),
   });
 }
 // go back to it; false when there is nothing (good) to go back to
@@ -42,6 +57,7 @@ function saveLoad() {
     bodyPlace(...s.at.slice(0, 3));
     BODY.pitch = s.at[3] || 0;
     questLoad(s.quest);
+    savePartsIn(s.parts);
     return true;
   } catch (e) {
     console.warn("could not go back to the save", e);

@@ -240,7 +240,7 @@ addEventListener("pointermove", e => {
   if (s && e.pointerId === s.id) {
     const dx = e.clientX - s.x,
       dy = e.clientY - s.y,
-      l = Math.hypot(dx, dy),
+      l = len2(dx, dy),
       far = clamp((l - 8) / 44, 0, 1) / (l || 1);
     Object.assign(s, { s: dx * far, f: -dy * far, run: l > 74 && -dy > Math.abs(dx) });
     const k = Math.min(1, 52 / (l || 1));
@@ -269,7 +269,7 @@ function padRead(dt) {
   if (PLAYWITH.padSeen && navigator.getGamepads) for (const q of navigator.getGamepads()) if (q && q.connected && q.mapping === "standard") g ||= q;
   if (!g) return void ((P.f = P.s = 0), (P.run = false));
   const dead = (x, y) => {
-      const l = Math.hypot(x, y),
+      const l = len2(x, y),
         k = l < 0.16 ? 0 : Math.min(1, (l - 0.16) / 0.8) / l;
       return [x * k, y * k];
     },
@@ -323,7 +323,7 @@ const PLAYTEST = {
   look: (x, y, z) => {
     const e = bodyCam(1).eye;
     BODY.yaw = Math.atan2(z - e[2], x - e[0]);
-    BODY.pitch = Math.atan2(y - e[1], Math.hypot(x - e[0], z - e[2]));
+    BODY.pitch = Math.atan2(y - e[1], len2(x - e[0], z - e[2]));
     useLook(bodyCam(1));
   },
   // walk to a spot on your own feet, `keys` held as well; true when you got there
@@ -331,11 +331,11 @@ const PLAYTEST = {
     for (let t = 0; t < most; t += 0.1) {
       const dx = x - BODY.x,
         dz = z - BODY.z;
-      if (Math.hypot(dx, dz) < 0.12) return (PLAYTEST.hold(), PLAYTEST.step(0.3), true);
+      if (len2(dx, dz) < 0.12) return (PLAYTEST.hold(), PLAYTEST.step(0.3), true);
       BODY.yaw = Math.atan2(dz, dx);
       BODY.pitch = 0;
       PLAYTEST.hold("KeyW " + keys);
-      PLAYTEST.step(Math.min(0.1, 0.05 + Math.hypot(dx, dz) / 12));
+      PLAYTEST.step(Math.min(0.1, 0.05 + len2(dx, dz) / 12));
     }
     PLAYTEST.hold();
     return [BODY.x, BODY.z];

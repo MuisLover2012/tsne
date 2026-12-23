@@ -24,7 +24,7 @@ const FORMS = {
   loose: { curl: [[0.5, 0.6], [0.6, 0.7], [0.7, 0.75], [0.75, 0.8]], thumb: [0.15, 0.4], on: "pad" }, // prettier-ignore
   hook: { curl: [[0.3, 0.45], [0.26, 0.4], [0.28, 0.42], [0.36, 0.5]], thumb: [0.35, 0.3], on: "hook" }, // prettier-ignore
   press: { curl: [[0.06, 0.1], [1.15, 1.5], [1.3, 1.5], [1.35, 1.5]], thumb: [0.05, 0.75], on: "tip" }, // prettier-ignore
-  flat: { curl: [[0.05, 0.06], [0.04, 0.06], [0.05, 0.06], [0.07, 0.08]], thumb: [0.75, 0.1], on: "pad" }, // prettier-ignore
+  flat: { curl: [[0.12, 0.06], [0.11, 0.06], [0.12, 0.06], [0.14, 0.08]], thumb: [0.75, -0.6], on: "pad" }, // prettier-ignore
   take: { curl: [[0.5, 0.7], [0.5, 0.7], [0.55, 0.7], [0.6, 0.75]], thumb: [0.4, 0.6], on: "pad" }, // prettier-ignore
   offer: { curl: [[0.25, 0.3], [0.2, 0.3], [0.22, 0.3], [0.3, 0.35]], thumb: [0.7, 0.2], on: "palm" }, // prettier-ignore
 };
@@ -137,7 +137,7 @@ function handsBuild(room) {
     for (const [k, w] of Object.entries(SLEEVES)) {
       const u = add("up:" + k),
         f = add("fore:" + k);
-      u.box(-0.03, -0.045, -0.045, ARM.up + 0.02, 0.045, 0.045, w.c, o);
+      u.box(-0.03, -0.035, -0.035, ARM.up + 0.02, 0.035, 0.035, w.c, o);
       f.box(-0.035, -w.w - 0.006, -w.w - 0.006, 0.1, w.w + 0.006, w.w + 0.006, w.c, o);
       f.box(0.1, -w.w, -w.w, w.to, w.w, w.w, w.c, o);
       f.box(0.02, w.w - 0.002, -w.w * 0.5, w.to - 0.03, w.w + 0.0075, w.w * 0.5, w.c2, o); // a seam along the top
@@ -230,6 +230,11 @@ function handDown(yaw) {
 }
 // how much your hands lie on the mattress: until you stand up from it
 const handBed = () => (BODY.pose && BODY.pose.bed ? 1 - smooth(clamp((BODY.pose.t - 2.2) / 0.9, 0, 1)) : 0);
+// how much a hand at x, z has the mattress under it: 1 over it, 0 when it is a forearm's width past its edge
+function handOver(x, z) {
+  const e = BODY.pose && BODY.pose.edge;
+  return e ? 1 - smooth(clamp(((x - e[0]) * e[2] + (z - e[1]) * e[3] - 0.07) / 0.13, 0, 1)) : 0;
+}
 // your two shoulders, for where your eyes are
 const handShoulder = (cam, s) => {
   const yaw = handYaw(cam),
@@ -287,11 +292,11 @@ function handRest(cam, s) {
     c = Math.cos(yaw),
     q = Math.sin(yaw),
     D = handDown(yaw),
-    bed = handBed(),
     fwd = Math.min(0.05 + swing * 0.09 * walk + run * (0.25 + swing * 0.1), HANDS.room ?? 9),
     side = 0.165 - run * 0.02 - run * swing * 0.03,
     down = 0.72 - run * (0.36 + swing * 0.05) - Math.abs(swing) * 0.02 * walk,
     p = vecOf(cam.eye[0] + D[0] * down + c * fwd - q * side * s, cam.eye[1] + D[1] * down, cam.eye[2] + D[2] * down + q * fwd + c * side * s),
+    bed = Math.max(handBed(), handOver(p[0], p[2])),
     out = 0.18 * run * s,
     ahead = lerp(0.12, 0.86, run),
     hang = vecOf(c * ahead + q * out, lerp(-1, 0.42, run), q * ahead - c * out),
@@ -299,7 +304,7 @@ function handRest(cam, s) {
     back = bed ? vec.mix(vecOf(-q * s, 0, c * s), vecOf(0, 1, 0), bed) : vecOf(-q * s, 0.25 * run, c * s), // the back of the hand looks out to the side
     A = FORMS.rest,
     B = FORMS.fist;
-  if (bed) p[1] = Math.max(p[1], lerp(0, b.pose.bed + 0.07, bed));
+  if (bed) p[1] = Math.max(p[1], lerp(0, b.pose.bed + 0.085, bed));
   frameTo(o.f, handFrame(p, x, back));
   for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) o.curl[i][j] = lerp(A.curl[i][j], B.curl[i][j], run);
   for (let j = 0; j < 2; j++) o.thumb[j] = lerp(A.thumb[j], B.thumb[j], run);
@@ -421,6 +426,9 @@ function handsPlace(cam) {
       pole = vecOf(-c * 0.35 - q * s * wide, lerp(-1, 0.25, bed), -q * 0.35 + c * s * wide),
       el = handElbow(sh, pose.f.p, pole);
     frameTo(F.up, handFrame(sh, vec.sub(el, sh), vecOf(0.01, 1, 0.01)));
+    // looking down past arms that hang, only the half by the elbow shows: so near your eyes the rest fills the corners of the picture
+    const cut = 0.45 * smooth(clamp((-cam.pitch - 0.45) / 0.4, 0, 1)) * (1 - busy) * (1 - smooth(clamp((BODY.pace - 1.15) / 0.6, 0, 1)));
+    for (let i = 0; i < 3; i++) ((F.up.p[i] += (el[i] - sh[i]) * cut), (F.up.x[i] *= 1 - cut));
     frameTo(F.fore, handFrame(el, vec.sub(pose.f.p, el), pose.f.y));
     handParts(F, pose.f, s, pose.curl, pose.thumb);
     for (let i = 0; i < h.list.length; i++) {

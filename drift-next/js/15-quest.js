@@ -5,7 +5,7 @@ const hobMan = () => bodyPeople().find(p => p.id === "hob");
 const questHobNear = () => {
   const p = hobMan(),
     k = spot("knock");
-  return Math.hypot(p.at[0] - k[0], p.at[2] - k[1]) < 0.7;
+  return len2(p.at[0] - k[0], p.at[2] - k[1]) < 0.7;
 };
 // what the place says of a thing the story uses (berth-row.js, `spots`)
 const spot = k => (PLACE.story && PLACE.story[k]) || {};
@@ -60,7 +60,7 @@ const STORY = [
       const hob = voiceAt("Hob", "down the row", questHall(-7), "old"),
         n = voiceAt("Neighbour", "down the row", questHall(-7.4), "woman");
       questBeats([
-        [1.2, () => sfx("knock", hob.at, 0.6)],
+        [1.2, () => sfx("knocks", hob.at, 0.6)],
         [1.9, () => say(hob, "Rent.", 1.6)],
         [3.7, () => say(n, "Two days, Hob. Two days.", 2.2)],
         [6.2, () => sfx("doorShut", n.at, 0.6)],
@@ -95,7 +95,7 @@ const STORY = [
         say(voiceAt("Hob", "through the door", at, HOB_VOICE), HOB_CALLS[QUEST.calls++ % HOB_CALLS.length]);
       };
       if (questScene("hobknock", call)) return;
-      questBeats([0, 0.32, 0.64].map(t => [t, () => sfx("knock", at, 1)]));
+      sfx("knocks", at, 1);
       questBeats([[1.2, call]]);
     },
     // the door is open and he stands there (open it early and you see him coming)
@@ -202,6 +202,10 @@ function questLie() {
     true,
   );
   BODY.pose.bed = y; // your hands lie on it
+  // and its long edge on your side: a point of it, and the way out over it
+  const m = solidNear(x, z, 0.1).find(s => s[0] < x && s[3] > x && s[2] < z && s[5] > z && Math.abs(s[4] - y) < 0.03),
+    half = m ? Math.max(Math.abs(o[0]) * (o[0] > 0 ? m[3] - x : x - m[0]), Math.abs(o[1]) * (o[1] > 0 ? m[5] - z : z - m[2])) : 0.43;
+  BODY.pose.edge = [x + o[0] * half, z + o[1] * half, o[0], o[1]];
   // your hips and your feet on the way: along the bed, over its edge, on the deck, under you
   const hip = y + 0.11,
     F = SELF.ankle,

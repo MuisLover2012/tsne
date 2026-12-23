@@ -55,7 +55,7 @@ function hudSpot(at, up = 0, cam = USE_CAM) {
   const k = innerHeight / 2 / Math.tan(cam.fov / 2) / deep;
   SPOT[0] = innerWidth / 2 + (x * E.x[0] + y * E.x[1] + z * E.x[2]) * k;
   SPOT[1] = innerHeight / 2 - (x * E.y[0] + y * E.y[1] + z * E.y[2]) * k;
-  SPOT[2] = Math.hypot(x, y, z);
+  SPOT[2] = len3(x, y, z);
   return SPOT;
 }
 // somebody says something: a bubble over their head while you can see them, else words at the bottom with who and from where.
@@ -80,7 +80,7 @@ function hudBubbles(dt) {
     if (b.t <= 0) (b.e.remove(), (b.gone = true));
     else {
       const at = b.person.head ? b.person.head() : b.person.at,
-        far = Math.hypot(at[0] - USE_CAM.eye[0], at[1] - USE_CAM.eye[1], at[2] - USE_CAM.eye[2]),
+        far = len3(at[0] - USE_CAM.eye[0], at[1] - USE_CAM.eye[1], at[2] - USE_CAM.eye[2]),
         wall = b.person.where !== undefined, // a voice from behind something, that the story wants you to hear
         clear = !wall && !TALK.on && far < 9 && // (in a talk you only hear the others: their words would hang over his head)
           useSees(USE_CAM.eye, at),

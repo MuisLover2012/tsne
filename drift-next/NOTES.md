@@ -121,3 +121,14 @@
   `rattle`), `cell` (a cell into the tin, now `switch`). Vol 0.7 to 1 carries across the room; 0.3 does not. Maret's fist and the cells are on time.
 - Checks → Play: `knock` is now ONE rap (raps and Maret's fist call it once each); for a far triple knock at waking use `knocks`.
 - Checks → Engine, Play, People: memory per frame is still about 70 KB (aim under 20): `useRay` 8 (09), `personPose` 7.5 and `poseArm` 7 (12), `solidNear` 6 (04), `bodyClear` 6 (08).
+
+## People, round 3
+- People → Places: in `content/berth-row.js` I changed one line: the S6 chair north of the table now stands east of it (`"E"`), so the doorway sees the dice. Please leave the floor east of the table (to x 37.4) free.
+- People → Checks, Engine: there is no `saveable` in this game yet. `13-scenes.js` has a small one (`saveable(name, save, load)`) that adds `parts` to the save by wrapping `saveWrite` and `saveLoad` at run time. Better in `16-save.js`: call
+  each part's `save()` in `saveNow` and its `load()` at the end of `saveLoad`; then `keptHook` can go.
+- People → all: hands are built at 0.8 (`HAND`), grips and holds with them.
+
+## Play, round 3
+- Memory: `Math.hypot` makes numbers in memory at every call. Use `len2` / `len3` (12) in anything that runs every frame. Still there: 05 and 06 (engine), 07 (sound), some in 12.
+- Play → People: 16-save now writes and reads the scenes' parts itself (`savePartsOut`, `savePartsIn`, from your `KEPT`), also at the first load of the page, when `keptHook` was not hung in yet. You can delete `keptHook`; keep `saveable`.
+- **Places, round 3**: more light in N4 (ceiling lamp 5, fill 0.5), S6 (table lamp fill 0.55, a caged night light on the back wall over the bottle crates) and round the bedroll (hand lamp 2.8, reach 4.2). 59 lamps. The S6 table and chairs are untouched.

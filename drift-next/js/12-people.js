@@ -3,7 +3,8 @@ const PEOPLE = [];
 // bone lengths of a 1.75 m body; a person of another height has all of them times `k`
 const BONE = { hipX: 0.095, hip: 0.918, thigh: 0.42, shin: 0.42, ankle: 0.085, ball: 0.12, waist: 0.12, chest: 0.33, shoulderX: 0.228, neck: 0.425, upper: 0.29, fore: 0.27 }; // prettier-ignore
 // where on a hand the contact is, [along the fingers, out of the palm]: flat palm, knuckles of a fist, finger tips, a thing held
-const GRIP = { palm: [0.07, 0.019], fist: [0.07, 0.056], pinch: [0.125, 0.03], needle: [0.163, 0.03], hold: [0.075, 0.042] };
+const HAND = 0.8; // how big hands are built; the grips below and the holds (13) are measured on hands this size
+const GRIP = { palm: [0.056, 0.0152], fist: [0.056, 0.045], pinch: [0.1, 0.024], needle: [0.136, 0.024], hold: [0.06, 0.0336] };
 const CURLS = [0.05, 0.35, 0.65, 1];
 const SKINS = { 2: "70483a", 3: "a4694c", 4: "d6a07c", 12: "e2c4b0", 13: "ad978e" };
 const rgbHex = h => [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16) / 255);
@@ -46,9 +47,50 @@ function dirWorld(o, F, x, y, z) {
 // a world direction as frame F sees it
 const dirLocal = (o, F, x, y, z) => vset(o, x * F.x[0] + y * F.x[1] + z * F.x[2], x * F.y[0] + y * F.y[1] + z * F.y[2], x * F.z[0] + y * F.z[1] + z * F.z[2]); // prettier-ignore
 const toLocal = (o, F, w) => dirLocal(o, F, w[0] - F.p[0], w[1] - F.p[1], w[2] - F.p[2]);
-// a child frame at (x, y, z) of its parent, turned: roll, then pitch (top forward), then yaw (to the left)
-function frameChild(F, P, x, y, z, pitch = 0, yaw = 0, roll = 0) {
-  toWorld(F.p, P, x, y, z);
+// Posing passes its numbers in `IN` and its vectors as they are: a number handed to a function that the browser has not folded in
+// is put on the heap, and a pose makes hundreds of them
+const IN = new Float64Array(6);
+// the point IN (x, y, z) of frame F, in the world
+function atIn(o, F) {
+  pointOf(o, F, IN);
+}
+// the direction IN of frame F, in the world
+function alongIn(o, F) {
+  turnOf(o, F, IN);
+}
+// a point v of frame F, in the world
+function pointOf(o, F, v) {
+  const x = v[0],
+    y = v[1],
+    z = v[2];
+  o[0] = F.p[0] + F.x[0] * x + F.y[0] * y + F.z[0] * z;
+  o[1] = F.p[1] + F.x[1] * x + F.y[1] * y + F.z[1] * z;
+  o[2] = F.p[2] + F.x[2] * x + F.y[2] * y + F.z[2] * z;
+}
+// a direction v of frame F, in the world
+function turnOf(o, F, v) {
+  const x = v[0],
+    y = v[1],
+    z = v[2];
+  o[0] = F.x[0] * x + F.y[0] * y + F.z[0] * z;
+  o[1] = F.x[1] * x + F.y[1] * y + F.z[1] * z;
+  o[2] = F.x[2] * x + F.y[2] * y + F.z[2] * z;
+}
+// a world direction v as frame F sees it
+function seenBy(o, F, v) {
+  const x = v[0],
+    y = v[1],
+    z = v[2];
+  o[0] = x * F.x[0] + y * F.x[1] + z * F.x[2];
+  o[1] = x * F.y[0] + y * F.y[1] + z * F.y[2];
+  o[2] = x * F.z[0] + y * F.z[1] + z * F.z[2];
+}
+// a child frame of P at IN[0..2], turned by IN[3..5]: pitch (top forward), yaw (to the left), roll (roll first)
+function childOf(F, P) {
+  pointOf(F.p, P, IN);
+  const pitch = IN[3],
+    yaw = IN[4],
+    roll = IN[5];
   const X = F.x,
     Y = F.y,
     Z = F.z,
@@ -117,7 +159,9 @@ function frameBone(F, from, to, front) {
   return F;
 }
 // two bones a and b from S towards T, the joint bending towards `pole`: writes the joint and where the second bone ends. The bones never stretch
-function reach2(S, T, a, b, pole, joint, end) {
+function reach2(S, T, bones, pole, joint, end) {
+  const a = bones[0],
+    b = bones[1];
   let ux = T[0] - S[0],
     uy = T[1] - S[1],
     uz = T[2] - S[2];
@@ -212,7 +256,9 @@ function lookColours(o) {
     patchD: [tone(o.patch ?? 14, 0.6), "cloth"],
     skin2: [[skin[0] * 0.86, skin[1] * 0.73, skin[2] * 0.73], "skin"],
     stub: [skin.map((v, i) => v * 0.48 + [0.34, 0.33, 0.36][i] * 0.52), "skin"],
-    browC: [[0.27, 0.23, 0.23], "cloth"],
+    // brows: the hair's colour let down with skin, so they are not black bars; grey hair gives grey brows
+    brow: [skin.map((v, i) => v * 0.3 + tone(hair, hair === 13 ? 0.62 : 0.8)[i] * 0.7), "cloth"],
+    mouth: [[skin[0] * 0.5, skin[1] * 0.34, skin[2] * 0.33], "skin"],
     shirt: [tone(o.shirt ?? [0.5, 0.46, 0.4], 0.85), "cloth"],
     acc: [tone(o.acc ?? 4, 1), "rubber"],
     trou: [tone(dark, dark === 0 ? 1.3 : 0.95), "cloth"],
@@ -350,15 +396,12 @@ function buildHead(m, o, C, k) {
         const face = z > 0.078;
         if (face) {
           if (y > 0.102 && y < 0.142 && ax > 0.014 && ax < 0.072 && z > 0.084) return null; // the eyes' hollows
-          if (y > 0.05 && y < 0.067 && ax < (o.mw ? 0.042 : 0.033)) return "line";
-          if (y > 0.034 && y <= 0.05 && ax < 0.028) return "lip";
           if (o.mark === "scar" && x > 0.035 && x < 0.052 && y > 0.04 && y < 0.11) return "lip";
         }
         if (o.bst === "stubble" && y < 0.082 && z > 0.01) return blotch(x * 3, y * 3, z * 3) < 0.7 ? "stub" : "skin";
         if (o.beard !== undefined && o.beard !== null && y < 0.083 && z > 0.01) return "hair";
-        // the years: a crease across the forehead and one from the nose down past the mouth
-        if (o.old && face && ((y > 0.183 && y < 0.196 && ax < 0.06) || (ax > 0.042 && ax < 0.056 && y > 0.03 && y < 0.082)))
-          return "dim";
+        // the years: a line from the nose down past the mouth
+        if (o.old && face && ax > 0.042 && ax < 0.056 && y > 0.03 && y < 0.082) return "dim";
         // the hairline: high on the brow, down over the sides and the back
         const line = z > 0.05 ? 0.19 : z > 0.0 ? 0.16 : z > -0.05 ? 0.12 : 0.07;
         if (st !== "bald" && y > line && st !== "monk" && st !== "mohawk" && st !== "crest")
@@ -371,18 +414,17 @@ function buildHead(m, o, C, k) {
         return ax > 0.103 && y > 0.1 && y < 0.132 ? "dim" : "skin"; // ears
       if (ax < 0.017 && z > 0.09 && z < ((o.nose ?? 1) > 1 ? 0.13 : 0.118) && y > 0.073 && y < 0.128)
         return y < 0.09 || z < 0.11 ? "skin" : null; // the nose
-      if (o.brow === "line" && y > 0.142 && y < 0.158 && ax > 0.006 && ax < 0.086 && z > 0.07 && z < 0.114) return "browC"; // one grey line, right across
+      // the brows: one over each eye, skin showing between them
       if (
         o.brow !== "none" &&
-        o.brow !== "line" &&
         y > 0.142 &&
-        y < (o.brow === "thin" ? 0.158 : 0.172) &&
-        ax > 0.012 &&
-        ax < 0.082 &&
+        y < (o.brow === "thin" ? 0.158 : 0.17) &&
+        ax > 0.018 &&
+        ax < 0.069 &&
         z > 0.07 &&
         z < 0.112
       )
-        return "hairD"; // the brow
+        return "brow";
       if (o.beard !== undefined && o.beard !== null && o.bst === "full" && y < 0.06 && skull(x, y, z, 0.016) && z > 0.02)
         return "hair";
       if (o.hood !== undefined || st === "bald") return null;
@@ -411,6 +453,11 @@ function buildHead(m, o, C, k) {
     },
     C,
   );
+}
+// the mouth: a thin line of its own, so it can open while they speak
+function buildMouth(m, o, C, k) {
+  const half = (o.mw ? 0.03 : 0.023) * k;
+  m.box(-half, -0.0038 * k, -0.006 * k, half, 0.0038 * k, 0.0025 * k, C.mouth[0], { kind: "skin", solid: false });
 }
 // the eyes: two flat black blocks of their own, so they can glance and shut
 function buildEyes(m, C, k) {
@@ -645,7 +692,8 @@ function personMake(d) {
     seat: null, sit: 0, sitting: false, crouch: 0, crouchWant: 0, lean: 0, leanWant: 0, leanV: 0, tilt: 0, tiltWant: 0, twist: 0, twistWant: 0,
     look_: null, lookAt: v3(), headYaw: 0, headPitch: 0, headVY: 0, headVP: 0, drop: 0, dropWant: 0, shut: false, blink: 2 + Math.random() * 4, glance: 0, nod: 0,
     t: Math.random() * 20, breath: 0, sway: 0, hipY: BONE.hip * k, moving: 0, lastFoot: 1, gap: 0,
-    root: newFrame(), pelvis: newFrame(), chest: newFrame(), neck: newFrame(), eyes: newFrame(),
+    root: newFrame(), pelvis: newFrame(), chest: newFrame(), neck: newFrame(), eyes: newFrame(), mouth: newFrame(), talk: 0, talkNode: null, talkPage: -1,
+    armBones: Float64Array.of(BONE.upper * k, BONE.fore * k), legBones: Float64Array.of(BONE.thigh * k, BONE.shin * k),
     arms: [newArm(1), newArm(-1)], feet: [newFoot(1), newFoot(-1)], parts: {}, head_: v3(),
   }; // prettier-ignore
   p.head = () => toWorld(p.head_, p.neck, 0, 0.3 * k, 0);
@@ -654,9 +702,10 @@ function personMake(d) {
   P.chest = partMover(p, "chest", m => buildChest(m, o, C, k, w));
   P.head = partMover(p, "head", m => buildHead(m, o, C, k));
   P.eyes = partMover(p, "eyes", m => buildEyes(m, C, k));
+  P.mouth = partMover(p, "mouth", m => buildMouth(m, o, C, k));
   P.upper = [1, -1].map(s => partMover(p, "upperarm" + s, m => buildUpper(m, o, C, k, w, s)));
   P.fore = [1, -1].map(s => partMover(p, "forearm" + s, m => buildFore(m, o, C, k, w)));
-  P.hands = [1, -1].map(s => CURLS.map((c, i) => partMover(p, "hand" + s + "." + i, m => buildHand(m, o, C, k, c, s))));
+  P.hands = [1, -1].map(s => CURLS.map((c, i) => partMover(p, "hand" + s + "." + i, m => buildHand(m, o, C, k * HAND, c, s))));
   P.thigh = [1, -1].map(s => partMover(p, "thigh" + s, m => buildThigh(m, o, C, k, w, s)));
   P.shin = [1, -1].map(s => partMover(p, "shin" + s, m => buildShin(m, o, C, k, w)));
   P.foot = [1, -1].map(s => partMover(p, "foot" + s, m => buildFoot(m, C, k)));
@@ -756,6 +805,16 @@ function peopleObstacles() {
 }
 // is there room to stand at (x, z)
 function clearAt(x, z, r = 0.2) {
+  IN[0] = x;
+  IN[1] = z;
+  IN[2] = r;
+  return clearHere();
+}
+// the same, for the spot IN (x, z, radius)
+function clearHere() {
+  const x = IN[0],
+    z = IN[1],
+    r = IN[2];
   const B = SOLIDS;
   for (let i = 0; i < B.length; i += 4) {
     const dx = x - (x < B[i] ? B[i] : x > B[i + 2] ? B[i + 2] : x),
@@ -782,7 +841,7 @@ function avoid(p, qx, qz, gap, dx, dz, moving, yields) {
       const off = s * (gap + 0.04) + side,
         nx = p.ox - dz * off,
         nz = p.oz + dx * off;
-      if (Math.abs(off) < 0.75 && clearAt(p.x + nx, p.z + nz)) {
+      if (Math.abs(off) < 0.75 && ((IN[0] = p.x + nx), (IN[1] = p.z + nz), (IN[2] = 0.2), clearHere())) {
         WANT.x = nx;
         WANT.z = nz;
         if (ahead < 0.55 && Math.abs(side) < gap - 0.1) WANT.stop = true;
@@ -799,7 +858,7 @@ function avoid(p, qx, qz, gap, dx, dz, moving, yields) {
         far = gap - d + 0.03,
         nx = p.ox + (ux * c - uz * s) * far,
         nz = p.oz + (ux * s + uz * c) * far;
-      if (len2(nx, nz) < 0.8 && clearAt(p.x + nx, p.z + nz)) {
+      if (nx * nx + nz * nz < 0.64 && ((IN[0] = p.x + nx), (IN[1] = p.z + nz), (IN[2] = 0.2), clearHere())) {
         WANT.x = nx;
         WANT.z = nz;
         return;
@@ -975,12 +1034,6 @@ const T1 = v3(),
   SW = v3(),
   UP = v3(0, 1, 0),
   DOWN = v3(0, -1, 0);
-// a critically damped follow: towards `to`, gathering and shedding speed
-function ease(p, key, vel, to, rate, dt) {
-  const d = to - p[key];
-  p[vel] = (p[vel] + d * rate * rate * dt) * Math.max(0, 1 - 2 * rate * dt);
-  p[key] += p[vel] * dt;
-}
 // the sole's ankle for a foot standing at (x, z) pointing yaw with its heel raised by `heel` about the ball of the foot
 function footAnkle(o, k, x, z, yaw, heel) {
   const c = Math.cos(yaw),
@@ -1014,13 +1067,21 @@ function poseFeet(p, hipX, hipZ) {
     }
   }
 }
+// posing is cut into small steps: the browser only works numbers out in place in a small function, else each one goes on the heap
+const HIPS = v3(); // where the hips are this moment, handed from step to step
 // the matrices of one person for this moment
 function personPose(p, dt) {
-  const k = p.k,
-    R = p.root,
-    P = p.pelvis,
-    C = p.chest,
-    N = p.neck;
+  poseWeight(p, dt);
+  poseHips(p, dt);
+  poseTrunk(p, dt);
+  poseHead(p, dt);
+  poseLegs(p);
+  for (let i = 0; i < 2; i++) poseArm(p, i, dt);
+  poseWrite(p);
+}
+// where someone stands, how far down they sit, and which foot the weight is over
+function poseWeight(p, dt) {
+  const R = p.root;
   p.t += dt;
   p.breath += dt * (p.shut ? 1.1 : 1.7 + p.moving);
   const c = Math.cos(p.yaw),
@@ -1046,6 +1107,17 @@ function personPose(p, dt) {
     hx = lerp(hx, p.seat.x, S);
     hz = lerp(hz, p.seat.z, S);
   }
+  HIPS[0] = hx;
+  HIPS[2] = hz;
+}
+// how high the hips are
+function poseHips(p, dt) {
+  const k = p.k,
+    hx = HIPS[0],
+    hz = HIPS[2],
+    s = Math.sin(p.yaw),
+    c = Math.cos(p.yaw),
+    S = smooth(p.sit);
   poseFeet(p, hx, hz);
   // how high the hips can be with both feet on the floor
   const L = (BONE.thigh + BONE.shin) * k - 0.002;
@@ -1059,44 +1131,63 @@ function personPose(p, dt) {
   hy = Math.min(hy, p.hipY + 0.9 * dt); // it rises softly and sinks at once
   p.hipY = hy;
   if (p.seat) hy = lerp(hy, p.seat.h + 0.082 * k, S);
+  HIPS[1] = hy;
+}
+// the pelvis and chest: bending, leaning, breathing
+function poseTrunk(p, dt) {
+  const k = p.k,
+    R = p.root,
+    P = p.pelvis,
+    C = p.chest,
+    S = smooth(p.sit),
+    [fl, fr] = p.feet;
   // bending while getting down or up, and reaching
   const bend = Math.sin(Math.PI * p.sit) * 0.45 + p.crouch * 0.45 + p.moving * 0.05;
-  ease(p, "lean", "leanV", p.leanWant, 5, dt);
+  p.leanV = (p.leanV + (p.leanWant - p.lean) * 25 * dt) * Math.max(0, 1 - 10 * dt);
+  p.lean += p.leanV * dt;
   p.tilt += (p.tiltWant - p.tilt) * Math.min(1, 3 * dt);
   p.twist += (p.twistWant - p.twist) * Math.min(1, 3.5 * dt);
   const step = (fr.swing > 0 ? Math.sin(Math.PI * fr.swing) : 0) - (fl.swing > 0 ? Math.sin(Math.PI * fl.swing) : 0);
   vset(P.p, 0, 0, 0);
-  vset(T1, hx, hy, hz);
-  frameChild(
-    P,
-    R,
-    0,
-    0,
-    0,
-    bend * 0.45 + p.lean * 0.3 - (p.seat && p.seat.h < 0.2 ? 0.2 * S : 0),
-    step * 0.07 + p.twist * 0.3,
-    -p.sway * 0.8,
-  );
-  vcopy(P.p, T1);
+  IN[0] = 0;
+  IN[1] = 0;
+  IN[2] = 0;
+  IN[3] = bend * 0.45 + p.lean * 0.3 - (p.seat && p.seat.h < 0.2 ? 0.2 * S : 0);
+  IN[4] = step * 0.07 + p.twist * 0.3;
+  IN[5] = -p.sway * 0.8;
+  childOf(P, R);
+  vcopy(P.p, HIPS);
   const br = Math.sin(p.breath);
-  frameChild(
-    C,
-    P,
-    0,
-    BONE.waist * k + br * 0.004,
-    0,
-    bend * 0.55 + p.lean * 0.7 - br * 0.012,
-    -step * 0.14 + p.twist * 0.7,
-    p.tilt + p.sway * 0.7,
-  );
-  poseHead(p, dt);
+  IN[0] = 0;
+  IN[1] = BONE.waist * k + br * 0.004;
+  IN[2] = 0;
+  IN[3] = bend * 0.55 + p.lean * 0.7 - br * 0.012;
+  IN[4] = -step * 0.14 + p.twist * 0.7;
+  IN[5] = p.tilt + p.sway * 0.7;
+  childOf(C, P);
+}
+// both legs, from the hips to where the feet are
+function poseLegs(p) {
+  const k = p.k,
+    R = p.root,
+    P = p.pelvis,
+    S = smooth(p.sit);
   // legs
   for (let i = 0; i < 2; i++) {
     const f = p.feet[i];
-    toWorld(f.hip, P, BONE.hipX * k * f.side, 0, 0);
-    dirWorld(POLE, R, f.side * (0.12 + S * 0.06), S * (p.seat && p.seat.h < 0.2 ? 2.5 : 0.35), 1);
-    reach2(f.hip, f.ankle, BONE.thigh * k, BONE.shin * k, POLE, f.knee, f.end);
-    dirWorld(FRONT, R, f.side * 0.1, S * 0.6, 1);
+    IN[0] = BONE.hipX * k * f.side;
+    IN[1] = 0;
+    IN[2] = 0;
+    atIn(f.hip, P);
+    IN[0] = f.side * (0.12 + S * 0.06);
+    IN[1] = S * (p.seat && p.seat.h < 0.2 ? 2.5 : 0.35);
+    IN[2] = 1;
+    alongIn(POLE, R);
+    reach2(f.hip, f.ankle, p.legBones, POLE, f.knee, f.end);
+    IN[0] = f.side * 0.1;
+    IN[1] = S * 0.6;
+    IN[2] = 1;
+    alongIn(FRONT, R);
     frameBone(f.thigh, f.hip, f.knee, FRONT);
     frameBone(f.shin, f.knee, f.end, FRONT);
     const F = f.frame,
@@ -1110,7 +1201,13 @@ function personPose(p, dt) {
     vset(F.y, fc * sh, ch, fs * sh);
     vcross(F.x, F.y, F.z);
   }
-  for (let i = 0; i < 2; i++) poseArm(p, i, dt);
+}
+// every part's matrix, and roughly where someone is
+function poseWrite(p) {
+  const k = p.k,
+    P = p.pelvis,
+    C = p.chest,
+    N = p.neck;
   // write them out
   const M = p.parts,
     room = roomAt(p.pos[0], 1, p.pos[2]) || p.room;
@@ -1119,8 +1216,22 @@ function personPose(p, dt) {
   frameMat(M.chest, C);
   frameMat(M.head, N);
   const shut = p.shut ? 0.16 : p.blink < 0.12 ? 0.18 : 1;
-  frameChild(p.eyes, N, clamp(p.glance, -1, 1) * 0.008, 0.124 * k, 0.093 * k);
+  IN[0] = clamp(p.glance, -1, 1) * 0.008;
+  IN[1] = 0.124 * k;
+  IN[2] = 0.093 * k;
+  IN[3] = 0;
+  IN[4] = 0;
+  IN[5] = 0;
+  childOf(p.eyes, N);
   frameMat(M.eyes, p.eyes, shut);
+  // the mouth opens and closes while there is something being said, and hangs shut the rest of the time
+  const open = p.talk > 0 ? Math.abs(Math.sin(p.t * 17) * Math.sin(p.t * 5.3 + 1)) : 0;
+  IN[0] = 0;
+  IN[1] = (0.055 - open * 0.006) * k;
+  IN[2] = 0.0985 * k;
+  IN[3] = IN[4] = IN[5] = 0;
+  childOf(p.mouth, N);
+  frameMat(M.mouth, p.mouth, 1 + open * 2.4);
   for (let i = 0; i < 2; i++) {
     const a = p.arms[i],
       f = p.feet[i];
@@ -1160,8 +1271,12 @@ function poseHead(p, dt) {
     at = p.look_;
   if (at === "you") at = typeof BODY !== "undefined" ? vset(p.lookAt, BODY.x, BODY.y + 1.6, BODY.z) : null;
   if (at) {
-    toWorld(T2, C, 0, (BONE.neck + 0.12) * k - BONE.waist * k, 0);
-    dirLocal(T3, C, at[0] - T2[0], at[1] - T2[1], at[2] - T2[2]);
+    IN[0] = 0;
+    IN[1] = (BONE.neck + 0.12) * k - BONE.waist * k;
+    IN[2] = 0;
+    atIn(T2, C);
+    vadd(T2, at, T2, -1);
+    seenBy(T3, C, T2);
     yaw = Math.atan2(T3[0], T3[2]);
     pitch = Math.atan2(-T3[1], len2(T3[0], T3[2]));
     if (Math.abs(yaw) > 2.2) ((yaw = 0), (pitch = 0));
@@ -1170,54 +1285,65 @@ function poseHead(p, dt) {
   pitch = clamp(pitch, -0.45, 0.75);
   p.drop += (p.dropWant - p.drop) * Math.min(1, 1.6 * dt);
   p.nod *= 1 - Math.min(1, 1.5 * dt);
-  ease(p, "headYaw", "headVY", yaw, 7, dt);
-  ease(p, "headPitch", "headVP", pitch, 7, dt);
+  p.headVY = (p.headVY + (yaw - p.headYaw) * 49 * dt) * Math.max(0, 1 - 14 * dt);
+  p.headYaw += p.headVY * dt;
+  p.headVP = (p.headVP + (pitch - p.headPitch) * 49 * dt) * Math.max(0, 1 - 14 * dt);
+  p.headPitch += p.headVP * dt;
   p.glance = (yaw - p.headYaw) * -2.5;
   p.blink -= dt;
   if (p.blink < 0) p.blink = 2.5 + hash(p.t) * 4;
-  frameChild(
-    p.neck,
-    C,
-    0,
-    (BONE.neck - BONE.waist) * k,
-    p.drop * 0.02,
-    p.headPitch * 0.9 + p.drop + Math.sin(p.nod * 14) * p.nod * 0.16,
-    p.headYaw,
-    p.drop * 0.25,
-  );
+  IN[0] = 0;
+  IN[1] = (BONE.neck - BONE.waist) * k;
+  IN[2] = p.drop * 0.02;
+  IN[3] = p.headPitch * 0.9 + p.drop + Math.sin(p.nod * 14) * p.nod * 0.16;
+  IN[4] = p.headYaw;
+  IN[5] = p.drop * 0.25;
+  childOf(p.neck, C);
 }
 // where one arm should be this moment, blended from where it was, then bent to get there
 function poseArm(p, i, dt) {
+  armGoal(p, i);
+  armBlend(p, i, dt);
+  armBones(p, i);
+}
+// the goal: wrist (SW), fingers (SF) and palm (SN), in the world
+function armGoal(p, i) {
   const a = p.arms[i],
     k = p.k,
     C = p.chest,
     f = p.feet[i],
     side = a.side,
-    U = BONE.upper * k,
-    F = BONE.fore * k,
     G = a.grip;
-  toWorld(a.sh, C, side * BONE.shoulderX * k * p.w * 0.98, (BONE.chest - BONE.waist + 0.085) * k, -0.005);
-  dirWorld(POLE, C, side * 0.7, -0.45, -0.55);
-  // the goal: wrist (SW), fingers (SF) and palm (SN), in the world
+  IN[0] = side * BONE.shoulderX * k * p.w * 0.98;
+  IN[1] = (BONE.chest - BONE.waist + 0.085) * k;
+  IN[2] = -0.005;
+  atIn(a.sh, C);
+  IN[0] = side * 0.7;
+  IN[1] = -0.45;
+  IN[2] = -0.55;
+  alongIn(POLE, C);
   if (a.kind === "rest") {
     const other = p.feet[1 - i],
       same = f,
       fwd = (other.ankle[0] - same.ankle[0]) * p.root.z[0] + (other.ankle[2] - same.ankle[2]) * p.root.z[2],
       sw = clamp(fwd * 0.85, -0.42, 0.42) * p.moving + Math.sin(p.breath * 0.5 + i) * 0.015,
       len = (BONE.upper + BONE.fore - 0.012) * k;
-    toWorld(
-      SW,
-      C,
-      side * (BONE.shoulderX * p.w + 0.038) * k,
-      (BONE.chest - BONE.waist + 0.085) * k - Math.cos(sw) * len,
-      Math.sin(sw) * len + 0.02,
-    );
-    dirWorld(SF, C, 0, -Math.cos(sw + 0.12), Math.sin(sw + 0.12));
-    dirWorld(SN, C, -side, 0, 0);
+    IN[0] = side * (BONE.shoulderX * p.w + 0.038) * k;
+    IN[1] = (BONE.chest - BONE.waist + 0.085) * k - Math.cos(sw) * len;
+    IN[2] = Math.sin(sw) * len + 0.02;
+    atIn(SW, C);
+    IN[0] = 0;
+    IN[1] = -Math.cos(sw + 0.12);
+    IN[2] = Math.sin(sw + 0.12);
+    alongIn(SF, C);
+    IN[0] = -side;
+    IN[1] = 0;
+    IN[2] = 0;
+    alongIn(SN, C);
   } else if (a.kind === "local") {
-    toWorld(SW, C, a.pos[0], a.pos[1], a.pos[2]);
-    dirWorld(SF, C, a.f[0], a.f[1], a.f[2]);
-    dirWorld(SN, C, a.n[0], a.n[1], a.n[2]);
+    pointOf(SW, C, a.pos);
+    turnOf(SF, C, a.f);
+    turnOf(SN, C, a.n);
   } else {
     if (a.kind === "lap") {
       vmix(a.pos, f.hip, f.knee, p.sit > 0.5 ? 0.62 : 0.4);
@@ -1230,7 +1356,7 @@ function poseArm(p, i, dt) {
       else {
         // fingers carry on the way the forearm comes, laid flat on the thing
         vadd(T1, a.pos, a.n, -0.06);
-        reach2(a.sh, T1, U, F, POLE, T2, T3);
+        reach2(a.sh, T1, p.armBones, POLE, T2, T3);
         vset(SF, T3[0] - T2[0], T3[1] - T2[1], T3[2] - T2[2]);
       }
     }
@@ -1240,27 +1366,45 @@ function poseArm(p, i, dt) {
     vunit(SF);
     vadd(SW, vadd(SW, a.pos, SF, -G[0] * k), SN, -G[1] * k);
   }
+}
+// part of the way there, from where the arm was
+function armBlend(p, i, dt) {
+  const a = p.arms[i],
+    C = p.chest,
+    side = a.side;
   // blend from where the arm was (kept in the chest's frame, so it travels with the body)
   a.t = Math.min(1, a.t + dt / a.dur);
   const t = smooth(a.t);
   if (t < 1) {
-    toWorld(T1, C, a.from.w[0], a.from.w[1], a.from.w[2]);
+    pointOf(T1, C, a.from.w);
     const lift = Math.sin(Math.PI * t) * Math.min(0.09, vdist(T1, SW) * 0.22); // out round the body, not through it
     vmix(SW, T1, SW, t);
     vadd(SW, SW, p.root.z, lift * (a.kind === "lap" ? 0 : 0.8));
     vadd(SW, SW, p.root.x, lift * side * 0.6);
-    dirWorld(T2, C, a.from.f[0], a.from.f[1], a.from.f[2]);
+    turnOf(T2, C, a.from.f);
     vunit(vmix(SF, T2, SF, t));
-    dirWorld(T2, C, a.from.n[0], a.from.n[1], a.from.n[2]);
+    turnOf(T2, C, a.from.n);
     vunit(vmix(SN, T2, SN, t));
   }
   a.cur.curl = lerp(a.from.curl, a.curl, t);
-  reach2(a.sh, SW, U, F, POLE, a.el, a.wr);
+}
+// bend the arm to reach the wrist, and set the hand on the end of it
+function armBones(p, i) {
+  const a = p.arms[i],
+    k = p.k,
+    C = p.chest,
+    side = a.side,
+    G = a.grip;
+  reach2(a.sh, SW, p.armBones, POLE, a.el, a.wr);
   // remember this pose in the chest's frame
-  toLocal(a.cur.w, C, a.wr);
-  dirLocal(a.cur.f, C, SF[0], SF[1], SF[2]);
-  dirLocal(a.cur.n, C, SN[0], SN[1], SN[2]);
-  dirWorld(FRONT, C, side * 0.15, 0, 1);
+  vadd(T2, a.wr, C.p, -1);
+  seenBy(a.cur.w, C, T2);
+  seenBy(a.cur.f, C, SF);
+  seenBy(a.cur.n, C, SN);
+  IN[0] = side * 0.15;
+  IN[1] = 0;
+  IN[2] = 1;
+  alongIn(FRONT, C);
   frameBone(a.upper, a.sh, a.el, FRONT);
   frameBone(a.fore, a.el, a.wr, FRONT);
   // the hand: fingers along SF, palm towards SN
@@ -1269,9 +1413,20 @@ function poseArm(p, i, dt) {
   vunit(vset(H.y, -SF[0], -SF[1], -SF[2]));
   vunit(vadd(H.z, SN, H.y, -vdot(SN, H.y)));
   vcross(H.x, H.y, H.z);
-  toWorld(a.touch, H, 0, -G[0] * k, G[1] * k);
+  IN[0] = 0;
+  IN[1] = -G[0] * k;
+  IN[2] = G[1] * k;
+  atIn(a.touch, H);
   // how far the hand is from the thing it was told to touch (0 while still on its way)
-  a.err = a.t >= 1 && (a.kind === "world" || a.kind === "lap") ? vdist(a.touch, a.pos) : 0;
+  let ex = 0,
+    ey = 0,
+    ez = 0;
+  if (a.t >= 1 && (a.kind === "world" || a.kind === "lap")) {
+    ex = a.touch[0] - a.pos[0];
+    ey = a.touch[1] - a.pos[1];
+    ez = a.touch[2] - a.pos[2];
+  }
+  a.err = Math.sqrt(ex * ex + ey * ey + ez * ez);
 }
 // someone already seated when the place opens
 function personSeated(p, seat) {

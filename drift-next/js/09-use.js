@@ -8,21 +8,26 @@ let USE = null,
 const val = v => (typeof v === "function" ? v() : v);
 // how far a ray from o along d (one long) goes before it meets something solid, `max` at most
 function useRay(o, d, max, skip) {
+  const x = o[0],
+    y = o[1],
+    z = o[2],
+    // (one over the direction; a tiny one instead of none, so nothing is divided by zero)
+    ix = 1 / (Math.abs(d[0]) < 1e-7 ? 1e-7 : d[0]),
+    iy = 1 / (Math.abs(d[1]) < 1e-7 ? 1e-7 : d[1]),
+    iz = 1 / (Math.abs(d[2]) < 1e-7 ? 1e-7 : d[2]),
+    list = solidNear(x + (d[0] * max) / 2, z + (d[2] * max) / 2, max / 2 + 0.1);
   let best = max;
-  for (const s of solidNear(o[0] + (d[0] * max) / 2, o[2] + (d[2] * max) / 2, max / 2 + 0.1)) {
-    let a = 0,
-      b = best;
-    for (let i = 0; i < 3 && a <= b; i++) {
-      if (Math.abs(d[i]) < 1e-7) {
-        if (o[i] < s[i] || o[i] > s[i + 3]) b = -1;
-        continue;
-      }
-      const p = (s[i] - o[i]) / d[i],
-        q = (s[i + 3] - o[i]) / d[i];
-      a = Math.max(a, Math.min(p, q));
-      b = Math.min(b, Math.max(p, q));
-    }
-    if (a < b && a < best && !(skip && skip(s))) best = a;
+  for (let k = 0; k < list.length; k++) {
+    const s = list[k],
+      x0 = (s[0] - x) * ix,
+      x1 = (s[3] - x) * ix,
+      y0 = (s[1] - y) * iy,
+      y1 = (s[4] - y) * iy,
+      z0 = (s[2] - z) * iz,
+      z1 = (s[5] - z) * iz,
+      a = Math.max(0, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)),
+      b = Math.min(best, Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
+    if (a < b && !(skip && skip(s))) best = a;
   }
   return best;
 }
@@ -31,7 +36,7 @@ function useSees(eye, at) {
   const x = at[0] - eye[0],
     y = at[1] - eye[1],
     z = at[2] - eye[2],
-    l = Math.hypot(x, y, z) || 1;
+    l = len3(x, y, z) || 1;
   SIGHT[0] = x / l;
   SIGHT[1] = y / l;
   SIGHT[2] = z / l;
@@ -54,7 +59,7 @@ function useLook(cam) {
         x = at[0] - cam.eye[0],
         y = at[1] - cam.eye[1],
         z = at[2] - cam.eye[2],
-        l = Math.hypot(x, y, z) || 1;
+        l = len3(x, y, z) || 1;
       if (l >= (u.near || 1.9)) continue;
       const c = (x * dx + y * dy + z * dz) / l;
       // near things may be further from the middle of your view; what lies nearest to the middle wins
@@ -105,20 +110,20 @@ function useStep() {
     far = vec.len(vec.sub(g.f.p, handShoulder(USE_CAM, ACT.s))) - handsReach() - HANDS.lean + 0.03,
     x = g.at[0] - BODY.x,
     z = g.at[2] - BODY.z,
-    d = Math.hypot(x, z) || 1,
+    d = len2(x, z) || 1,
     S = ACT.stand,
     want = ACT.touch.d || 0.66;
   let dx = S ? S[0] - BODY.x : (x / d) * (d - want),
     dz = S ? S[1] - BODY.z : (z / d) * (d - want);
   poolShut();
   if (!S && d > want && far < 0) dx = dz = 0; // near enough
-  ACT.off = Math.hypot(dx, dz);
+  ACT.off = len2(dx, dz);
   if (ACT.off < 0.06 && far > 0) {
     // (your arm is too short from there: a little nearer)
     if (S) ((S[0] += (x / d) * far * 0.2), (S[1] += (z / d) * far * 0.2));
     else ((dx = (x / d) * far), (dz = (z / d) * far));
   }
-  const l = Math.hypot(dx, dz),
+  const l = len2(dx, dz),
     v = l > 0.01 ? Math.min(l * 7, 1.5) / l : 0;
   STEP_TO[0] = dx * v;
   STEP_TO[1] = dz * v;
@@ -209,12 +214,12 @@ function doorTouch(d, form = "hook", hold) {
 }
 // a door you can use: open and shut it; a locked one rattles, and can be knocked on. d.guard: () => words that say why you can't yet
 function doorUse(d) {
-  const ax = d.axis || 0;
+  const ax = d.axis || 0,
+    p = [0, 1.2, 0]; // where you look at it: one list, written over each time
   PLACE.uses.push({
     door: d,
     at: () => {
-      const p = [...d.at];
-      p[1] = 1.2;
+      p[2 - ax] = d.at[2 - ax];
       p[ax] = d.open > 0.4 ? d.at[ax] + doorEdge(d) : d.shut - 0.1;
       return p;
     },

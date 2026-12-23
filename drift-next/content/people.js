@@ -77,7 +77,7 @@ const FOLK = {
       belt: 15,
       build: 2,
       belly: 2,
-      brow: "line",
+      brow: "thin",
       old: true,
       bst: "stubble",
       coat: true,
