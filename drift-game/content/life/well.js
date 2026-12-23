@@ -354,8 +354,8 @@ ${cast("gb", "gB", P(27.4, 23.3), P(27.4, 20), "Warden", "mid")}
   // ---- two runners lean on the deck's rail west of the stair, looking down (in the arrival view) ----
   addLifeScene(`
 scene leaners "Two runners on the rail"
-${cast("a", "lean1", P(11.9, 23.36), P(11.9, 20), "Runner", "mid", "pose leanTable")}
-${cast("b", "lean2", P(10.9, 23.36), P(10.9, 20), "Runner", "woman", "pose leanTable")}
+${cast("a", "lean1", P(11.9, 23.22), P(11.9, 20), "Runner", "mid", "pose leanRail")}
+${cast("b", "lean2", P(10.9, 23.22), P(10.9, 20), "Runner", "woman", "pose leanRail")}
 0     a feel bored .8
 2     say a "Hall's busier than the runs." for 2
 4.6   say b "Hall's all there is." for 2

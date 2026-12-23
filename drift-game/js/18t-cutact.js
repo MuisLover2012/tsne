@@ -316,7 +316,7 @@ const POSE_HANDS = {
   windup: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   strike: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   ...Object.fromEntries(
-    ["bar", "reachBar", "reachLow", "nudge", "table", "leanTable", "rest", "keysA", "keysB", "perch", "sit", "work", "slump"].map(
+    ["bar", "reachBar", "reachLow", "nudge", "table", "leanTable", "leanRail", "rest", "keysA", "keysB", "perch", "sit", "work", "slump"].map(
       k => [k, [PALM_DOWN, PALM_DOWN]],
     ),
   ),
