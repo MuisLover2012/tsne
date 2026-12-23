@@ -8,8 +8,7 @@
 const SCENES = {};
 const CUT = { on: false, sc: null, t: 0, skipT: 0, opts: null, prevBar: 0 };
 // how fast people move in a scene (cells a second), and how far the walk cycle turns per cell (as in 13c)
-const CUT_SPEED = { walk: 0.9, run: 2.5, sneak: 0.55, fly: 6 },
-  CUT_STEP = 2.4;
+const CUT_SPEED = { walk: 0.9, run: 2.5, sneak: 0.55, fly: 6 };
 // poses an actor can hold: the standing ones every person has, and the gestures in ARM_POSES (03-voxels)
 const CUT_POSES = ["idle", "aim", "crouch", "crouchAim", "half", "halfAim", "jump", "slide"],
   CUT_LEGS = [...CUT_POSES, "sit", "perch", "floor", "floorhalf", "floorup"]; // what the legs can do under an arm pose (LEGS+ARMS: perch+slump)
@@ -151,6 +150,7 @@ function optsOf(w, bad) {
     "power",
     "every",
     "bob",
+    "resist",
   ];
   for (let i = 0; i < w.length; i++) {
     const k = w[i];
@@ -563,11 +563,12 @@ function actorAt(sc, id, t) {
         s.pitch = Math.atan2(q.z - p.z, Math.hypot(q.x - p.x, q.y - p.y));
       }
       if (Math.hypot(q.x - p.x, q.y - p.y) > 0.01) s.fa = Math.atan2(q.y - p.y, q.x - p.x) + (c.back ? PI : 0);
-      s.ph = (c.len * k * CUT_STEP * (c.back ? -1 : 1)) / (s.size || 1);
+      // the step cycle by the ground covered (03d cueGait): a whole number of steps, feet together at both ends
+      const G = cueGait(c, s.size || 1, cueLoad(a, c));
+      s.gait = G;
+      s.ph = G.rest + (c.len * ke * (c.back ? -1 : 1)) / G.len;
+      s.settle = undefined;
       s.back = c.back;
-      s.dist = c.len * ke; // how far along, of how far, and how fast: for a real walk's steps (18t)
-      s.wlen = c.len;
-      s.wspd = c.len / (c.t1 - c.t0 || 1);
       s.mv = k < 1;
       s.mode = c.mode;
       s.pose = c.hold || "idle";
@@ -575,10 +576,26 @@ function actorAt(sc, id, t) {
       s.from = null;
       s.loop = null;
       if (!s.mv && c.endFa !== null) s.fa = c.endFa;
-      if (sc.life && !a.ship) s.fa = walkFacing(c, fa0, i, Math.min(d, L), t);
+      if (!s.mv && !a.ship && G.kind !== "crouch") {
+        // arrived: the feet are drawn together, a small step each
+        const k2 = Math.floor((t - c.t1) / SETTLE);
+        if (k2 === 0 || k2 === 1) s.settle = `gs:${G.kind}:${Math.round(walkFrame(s.ph) * GAIT_FRAMES)}:${k2}`;
+      }
+      s.tread = undefined;
+      if (sc.life && !a.ship) {
+        s.fa = walkFacing(c, fa0, i, Math.min(d, L), t);
+        // turning into the walk before it sets off, or to the way they were told to face at its end: stepping round
+        const T = walkTurn(c, fa0);
+        if (t < c.t0 + T.lag) turnTread(s, angDiff(fa0, walkHeading(c, 1)), (t - c.t0) / T.tt);
+        else if (!s.mv && c.endFa !== null) {
+          const e = angDiff(walkHeading(c, c.pts.length - 1), c.endFa);
+          turnTread(s, e, (t - c.t1) / (0.2 + (0.45 * Math.abs(e)) / PI));
+        }
+      }
     } else if (c.d) {
       const to = dirOf(sc, c.d, s, c.t0, () => {});
       s.fa = c.from + angDiff(c.from, to) * (k * k * (3 - 2 * k));
+      if (!a.ship && !a.prop && !a.item) turnTread(s, angDiff(c.from, to), k);
     } else if (c.pose) {
       // a pose change eases over a moment (from: the pose before, pt: how long since it changed)
       const back = k >= 1 && c.back,
@@ -798,6 +815,24 @@ function cutCam(cam) {
   return 1;
 }
 
+// what weighs on someone through a walk cue c: what it has them hold, a body they carry between two, or a hand still on
+// someone as they go (hauling them along)
+function cueLoad(a, c) {
+  if (c.hold) return c.hold;
+  let held = null;
+  for (const q of a.cues) {
+    if (q.t0 > c.t0) continue;
+    if (q.stage === "carry") held = q.down ? null : "lift";
+    if (q.v === "touch" || q.v === "release") held = q.v === "touch" ? "drag" : null;
+  }
+  return held;
+}
+// someone standing turns by stepping round (about a step every half radian), not spinning on the spot: by (how far round
+// they are turning), k of the way there
+function turnTread(s, by, k) {
+  s.tread = Math.abs(by) > 0.5 && k < 1 ? Math.abs(by) * smooth01(clamp(k, 0, 1)) : undefined;
+}
+
 // doors stand open while someone in the scene is near them (worked out from the clock, like everything else)
 function cutDoors(sc, t) {
   if (sc.space) return;
@@ -815,22 +850,29 @@ const cutWall = (x, y) => solid(x, y) && MAP[y | 0] && MAP[y | 0][x | 0] !== "D"
 const cutProp = (x, y) =>
   PROPS.some(p => !p.gone && !PROP_M[p.m + "Door"] && Math.abs(x - p.x) < p.hx + 0.12 && Math.abs(y - p.y) < p.hy + 0.12);
 
+// stopped in the middle of a walk (18v): the feet draw together, a step each (s.halt: 0..1 of the way there)
+const haltName = (s, kind) =>
+  s.halt < 1 ? `gs:${kind}:${Math.round(walkFrame(s.ph) * GAIT_FRAMES)}:${s.halt < 0.5 ? 0 : 1}` : "idle";
 // ---- drawing the cast ----
 // the model for a person this frame
 function actorModel(a, s) {
-  if (s.mv) {
+  if (s.mv && !(s.halt > 0.02)) {
     const W = stairWalk(a, s), // on a flight of steps (18t): the stair gait, as for everyone who walks there
       up = W && W.stair;
-    return bodyPose(
-      a.set,
-      up ? W.ph : s.ph,
-      true,
-      false,
-      s.mode === "sneak" ? 1 : 0,
-      s.mode === "run" ? "run" : up ? stairMode(W) : null,
-      s.hold,
-    );
+    const G = s.gait,
+      pace = G && (G.kind === "run" || G.kind === "brisk") ? G.kind : null;
+    // a walk fitted to its length (03d cueGait) in steps longer or shorter than the gait's: frames of just that reach, so
+    // the feet still keep to the floor
+    if (G && !up && s.mode === "walk" && G.kind !== "run" && Math.abs(G.reach - 1) > 0.02) {
+      const name = `wk:${walkFrame(s.ph)}:${Math.round(G.reach * 20) / 20}:${G.kind}`;
+      return { m: poseModel(a.set, s.hold ? name + "+" + s.hold : name), oz: 0 };
+    }
+    return bodyPose(a.set, up ? W.ph : s.ph, true, false, s.mode === "sneak" ? 1 : 0, up ? stairMode(W) : pace, s.hold);
   }
+  const step =
+    (s.pose || "idle") === "idle" &&
+    (s.mv ? haltName(s, s.gait ? s.gait.kind : "walk") : s.settle || (s.tread !== undefined && treadName(s.tread)));
+  if (step && step !== "idle") return { m: poseModel(a.set, s.hold ? step + "+" + s.hold : step), oz: 0 };
   // holding something or someone (18r), stooping to lift it
   if (s.hold || s.stoop > 0.3 || s.lift < 0.6)
     return bodyPose(a.set, 0, false, false, s.stoop > 0.3 || s.lift < 0.6 ? 0.5 : 0, null, s.hold);
@@ -909,7 +951,21 @@ function castBody(sc, id, s, t) {
   if (!a.set && !a.item) a.set = personSet(a.look, true);
   const bp = a.item ? { m: a.look, oz: 0 } : actModel(sc, id, t) || actorModel(a, s); // acted (18t), or the plain frames
   if (bp.place) return bp.place; // a body carried between two: placed whole by its carriers (18t)
-  return stageBody(sc, a, s, { m: bp.m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz + (s.up || 0), lean: castLean(s, bp.act) }, t);
+  const [ox, oy] = castSnap(s, bp.m);
+  return stageBody(
+    sc,
+    a,
+    s,
+    { m: bp.m, x: s.x + ox, y: s.y + oy, fa: s.fa, oz: bp.oz + (s.up || 0), lean: castLean(s, bp.act) },
+    t,
+  );
+}
+// a walker drawn where the frame they're in has its feet, not creeping on past it (03d gaitOffset): m, the model shown
+function castSnap(s, m) {
+  const ph = m && m.limbs && m.limbs.ph;
+  if (!s.mv || !s.gait || ph === undefined || s.hands || s.hold) return NO_OFFSET; // (hands on someone: they stay with them)
+  const d = ((((s.ph - 2 * ph + 1) % 2) + 2) % 2) - 1; // footfalls the cycle has gone on past the frame's
+  return snapBy(clamp(d, -0.2, 0.2), s.gait.len, Math.cos(s.fa), Math.sin(s.fa));
 }
 // how far someone leans this moment, as drawVox's tilt: into a walk, forward in a nod, to their left (or right) in a
 // tilt. An acted body (18t) does all that with its spine and neck, and stands upright

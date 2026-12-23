@@ -60,9 +60,28 @@ let go of something moving (a body shoved away) comes back from where it let go,
 
 ### Carrying someone between two
 
-`LEAD carry BODY with MATE [over D]`: the two step to the ends of the body (LEAD over the shins, MATE at the head), crouch,
-take the ankles and under the arms, and stand up with it hanging limp between them; then walk LEAD, and MATE follows in step.
-Give it at least 1.6 s (the grips take the first 0.3 of D, he is down and held until 0.4 of D, then the lift takes the rest: over 3.6 that is 2.2 s). Both stand to walk: the body hangs between them with the ankles at the lead's hips (`LIMP.feet`, 27) and the shoulders in front of the mate's chest (`LIMP.arms0`, 10 forward and 40 up: lower or nearer and the mate squats to reach). The mate stands `ACT.headRoom` (0.14) past the head, the lead `ACT.footRoom` past the feet; send the mate round the body to its head first, not through it.
+```
+LEAD carry BODY with MATE [over D] [resist R]     # lift him (D 2 s if left out, at least 1.8) and carry him
+LEAD carry BODY down [over D]                     # lay him down on his back again (1.6 s)
+```
+
+The body is someone lying flat on the deck (`knock`), on a level floor. LEAD (in front) walks in from the side and stands between
+his legs with their back to him, a hand under each knee; MATE (the strong one, behind) squats at his head, arms under his armpits
+and hands on his chest, his back against their belly. So he hangs in a sagging curve, hips lowest, head by the carrier's
+shoulder, feet dangling. They squat, grip, dip and rise together. Then walk LEAD (`a walk to ...`): MATE follows along the same
+path, round corners too, out of step, and LEAD keeps facing away from MATE. R is how hard he fights (0 limp, .5 if left out): every
+1.5 to 2.5 s a twist, a weak kick or a paw at the arm on his chest, and the rear one hitches him up again. Lead him out the way
+his feet point. Give both carriers room to stand at his head and beside his knees. A hand-over to two others isn't built.
+
+```
+0.1   stranger knock toward E
+4     sp2 carry stranger with sp3 over 2 resist .6
+6.4   sp2 walk to 10.97 6.5, 8.95 6.5, 8.95 4.3 speed .55
+>0.3  sp2 carry stranger down over 1.6
+```
+
+Numbers in `CARRY2` and `LIMP` (`js/18tc-carry.js`); where the hands go in `ACT_PARTS` (`hookL/R`, `chestL/R`). A small test
+scene: `tools/acting/carry.scene` (`node tools/acting.js --file tools/acting/carry.scene --check`).
 
 ### A body that others handle
 

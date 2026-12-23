@@ -347,6 +347,7 @@ function takedown(e, loud) {
       o.path = null;
     }
   if (e.role) peopleEvent("kill", e.x, e.y, e, !loud); // the market's people: only those who see it (or hear a loud one)
+  emit("downed", { who: e, loud }); // the picture of laying them down (13z)
   toast(loud ? "Takedown." : "Silent takedown.", 1.2);
 }
 // a takedown on someone too sturdy to drop: a big chunk of their health, they reel, and the fight is on
@@ -692,7 +693,7 @@ function dragTick(dt) {
   if (!e) return;
   const moving = (P.spd || 0) > 0.4,
     me = playerBody() || {
-      ...bodyPose(PVOX.plain, P.step, moving, false, P.cr, null, "drag"),
+      ...bodyPose(PVOX.plain, P.gph || 0, moving, false, P.cr, null, "drag"),
       x: P.x,
       y: P.y,
       fa: P.a,
@@ -708,7 +709,7 @@ function dragTick(dt) {
     fa = Math.atan2(-dy, -dx),
     spin = e.fa === undefined || !e.drape ? 0 : angDiff(e.fa, fa) / Math.max(dt, 1 / 120);
   t.turn += (clamp(spin * 0.6, -1.4, 1.4) - t.turn) * Math.min(1, dt * 4); // how far the loose parts lag a turn
-  const sway = moving ? Math.sin(P.step * Math.PI) : 0,
+  const sway = moving ? Math.sin((P.gph || 0) * Math.PI) : 0,
     m = towPose(e, clamp(Math.round(sway + t.turn), -2, 2)),
     th = dragTilt(e, towPose(e, 0), h[2]),
     a = DRAG.ankle * PS * VS; // its ankles above its soles

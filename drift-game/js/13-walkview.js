@@ -121,7 +121,7 @@ function renderWalk() {
     if (TALK.k > 0.02) rimLight(0, TALK.k * TALK.rim); // whoever you talk to (13k)
     filmBars(cam.tk);
   }
-  if (P.down > 0 || cam.tk > 0) return;
+  if (P.down > 0 || cam.tk > 0) return void emit("hands"); // (in a shot only hands that are part of it: 13z)
   if (BRG.on) return void (HS.hold && drawBareHands(handsAction())); // (at the helm: no gun, no crosshair, only hands that hold something)
   emit("draw", {});
   if (!TPV) drawViewmodel(cam.a);
@@ -168,7 +168,7 @@ function walkCamera() {
   if (TPV) shoulderCam();
   // a cutscene (18m), a killcam (18q) or a struggle (13l) frames its own shots; the bob and kick fade out
   const cam = { x: CX, y: CY, a: ca, h: CHt, zm },
-    tk = CUT.on ? cutCam(cam) : KC.on ? killCam(cam) : struggleCam(cam);
+    tk = CUT.on ? cutCam(cam) : KC.on ? killCam(cam) : takedownCam(cam);
   if (tk > 0) {
     CX = cam.x;
     CY = cam.y;
@@ -238,7 +238,17 @@ function shoulderCam() {
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
 function drawBodies() {
-  const me = CUT.on ? null : KC.on ? killBody() : GRAB.on ? struggleBody() : playerBody(); // in a scene you are one of the cast; a takedown killcam strikes (18q)
+  const me = CUT.on
+    ? null
+    : KC.on
+      ? killBody()
+      : GRAB.on && takedownSeesBody()
+        ? struggleBody()
+        : GRAB.on
+          ? null
+          : TPV && TD.on
+            ? takedownBody()
+            : playerBody(); // in a scene you are one of the cast; a takedown killcam strikes (18q)
   if (me) floorShadow(me.x, me.y, 0.2);
   const hg = cutHidesGuards();
   for (const e of ENEMIES) if (!e.dead && !hg) floorShadow(e.x, e.y, 0.2);

@@ -215,7 +215,7 @@ const LIFE_LOD = [
   [1e9, 8],
 ];
 // every frame: start scenes, run their clocks, say their lines, move their doors, and the level's decay. The people of the
-// scenes near you stand in your way (BLOCKERS, 13a-move), and a scene waits while you stand in the way of one who walks
+// scenes near you stand in your way (BLOCKERS, 13a-move); one who walks steps round you, and the scene waits if they can't
 function lifeTick(dt) {
   BLOCKERS.length = 0;
   for (const L of LIFE.list) {
@@ -228,7 +228,7 @@ function lifeTick(dt) {
     const far = Math.hypot(L.at[0] - P.x, L.at[1] - P.y);
     L.sc.rate = LIFE_LOD.find(q => far < q[0])[1];
     const was = L.t,
-      blocked = !L.hidden && !L.held && far < 14 && lifeBlocks(L); // someone walking into you: the scene holds still
+      blocked = !L.hidden && !L.held && far < 14 && lifeBlocks(L, dt); // someone walking into you: the scene holds still
     if (L.part || L.next) lifeLines(L, partTick(L, dt) ? L.t : was);
     else if (L.state === "run" && !blocked && !chatHolds(L)) lifeRun(L, dt);
     // the bodies' own clock runs on whatever the scene's does; a walk that was stopped draws in its feet
@@ -277,8 +277,9 @@ function lifeStage() {
   LIFE.stage = { sc: L.sc, t: L.t };
   cutStage(L.sc, L.t, L.state === "done");
 }
-// put the scene's people in your way (BLOCKERS); true when one of them is walking and you stand just ahead of them
-function lifeBlocks(L) {
+// put the scene's people in your way (BLOCKERS); true when one of them is walking, you stand just ahead and there is no way round
+// you (18va-dodge: they step round you where they can)
+function lifeBlocks(L, dt) {
   let stop = false;
   for (const id of L.sc.order) {
     const a = L.sc.actors[id];
@@ -288,9 +289,14 @@ function lifeBlocks(L) {
     const dx = P.x - s.x,
       dy = P.y - s.y,
       d = Math.hypot(dx, dy);
-    if (d > 2) continue;
+    if (d > DODGE.near) continue;
     BLOCKERS.push({ x: s.x, y: s.y, r: 0.2 });
-    if (!s.mv || L.state !== "run" || d > 0.75) continue;
+    if (L.state !== "run") continue;
+    if (canDodge(s) || (L.sc.dodge && L.sc.dodge[id])) {
+      stop = dodgeStep(L, id, dt) || stop;
+      continue;
+    }
+    if (!s.mv || d > 0.75) continue;
     const n = actorAt(L.sc, id, L.t + 0.25), // where the next steps take them (not where they face: they may still have to turn)
       mx = n.x - s.x,
       my = n.y - s.y;

@@ -376,34 +376,57 @@ const headPen = (ht, hx, hy, zc0) => ({
 // knee to reach the deck: a little at full stride (the bob of a walk), more to kneel, or as far as the rig squats
 function posePre(name, rig) {
   const [pose0, hold] = name.split("+"), // "legs+arms": a frame of the legs with a held arm pose (a body on your shoulder)
-    gait = pose0.startsWith("wk:") ? pose0.split(":").slice(1).map(Number) : null,
+    [tag, ...part] = pose0.split(":"),
+    gait = tag === "wk" ? [+part[0], +part[1], part[2] || "walk"] : null, // "wk:PHASE:REACH[:GAIT]": a moment of a walk
+    settle = tag === "gs" || tag === "gsAim" ? settleFeet(part[0], +part[1], +part[2]) : null, // "gs:GAIT:FRAME:K": drawing up to a stop
+    tread = tag === "tr" ? +part[0] : null, // "tr:N": a foot picked up as they step round (0 the right, 1 the left)
     stair = pose0.startsWith("st:") ? pose0.split(":").slice(1).map(Number) : null, // "st:FRAME:DIR:TREADS": a stair gait (legTargets)
     ease = stair && stair[3] < 1 ? [stair[0] / STAIR.frames, stair[4]] : null, // "st:FRAME:DIR:TREADS:K:REACH": only K of the way from the walk at that moment into it (the first and last step of a flight)
     kneel = pose0.startsWith("kn:") ? +pose0.slice(3) : 0, // "kn:K": down on the right knee (as "crouch"), K of the way (0..1)
-    pose = gait || stair ? "idle" : pose0,
+    pose = gait || stair || settle || tread !== null ? "idle" : pose0,
     step = gaitFrame(pose), // a frame of a gait ("walk3", "runAim0": GAITS)
     side = /^side\d/.test(pose) ? +pose.slice(4) / SIDE_FRAMES : null, // a side-step's moment, 0..1
     spec = POSES[pose],
-    aim = pose.startsWith("aim") || pose.includes("Aim") || side !== null,
+    aim = tag === "gsAim" || pose.startsWith("aim") || pose.includes("Aim") || side !== null,
+    kind = step ? step.kind : gait ? gait[2] : stair ? "walk" : null, // which gait, and where in its cycle (0 to 1)
+    at = step ? step.i / GAIT_FRAMES : gait ? gait[0] : stair ? stair[0] / STAIR.frames : 0,
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : kneel,
-    swing = (g, reach) => Math.cos(g * 2 * Math.PI) * reach,
+    swing = (g, reach) => Math.cos((g - 0.04) * 2 * Math.PI) * reach, // (the arms a beat behind the legs)
     stride = gait
-      ? swing(...gait)
+      ? swing(gait[0], gait[1])
       : stair
         ? swing(stair[0] / STAIR.frames, 0.8) * (ease ? stair[3] : 1) + (ease ? swing(...ease) * (1 - stair[3]) : 0)
         : step
-          ? swing(step.i / GAIT_FRAMES, 1) // +1: the right leg (at -x) forward
+          ? swing(at, 1) // +1: the right leg (at -x) forward
           : 0,
     cx = 11.5,
     cy = 11,
     sit = pose === "sit",
-    U0 = -8 * ck - (sit ? 9 : 0) - (pose === "perch" ? PERCH_DROP : 0) - ((spec && spec.sq) || (step && stepSquat(step)) || 0),
+    squat = step ? stepSquat(step.kind, at) : gait ? stepSquat(gait[2], ((gait[0] % 1) + 1) % 1) * gait[1] : 0,
+    U0 = -8 * ck - (sit ? 9 : 0) - (pose === "perch" ? PERCH_DROP : 0) - ((spec && spec.sq) || squat),
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck),
-    pre = { pose, ck, stride, step, side, spec, sit, cx, cy, mix, gait: gait || ease, stair, limp: rig && rig.legs },
+    pre = {
+      pose,
+      ck,
+      stride,
+      step,
+      side,
+      spec,
+      sit,
+      cx,
+      cy,
+      mix,
+      gait: gait || ease,
+      stair,
+      settle,
+      tread,
+      limp: rig && rig.legs,
+    },
     U = U0 - ((rig && rig.squat) || 0),
     V = U - hipDrop(legTargets({ ...pre, T: z => z + U }));
   // (a gait's hips move in whole grid voxels, off the same edge as a standing body's, so its trunk doesn't shimmer)
-  return { pose, hold, aim, U: step || side !== null ? Math.round(V * PS) / PS - 0.05 : V, pre };
+  Object.assign(pre, { kind, at });
+  return { pose, hold, aim, U: step || side !== null || settle ? Math.floor(V * PS) / PS - 0.05 : V, pre }; // (down, never up: a planted leg reaches)
 }
 // the rig a pose needs for a trunk that leans (run, crouch run) or bends (slide, land, vault, dodge), or nothing
 function poseRig(name) {
@@ -440,12 +463,22 @@ function voxPerson(o, name, arms, head, rig) {
     marks = faceMarks(),
     BW = [0.88, 1, 1.12][o.build ?? 1],
     body = planTools(put, ell, cap, paint),
-    limbs = { arms: [], legs: [], U, BW }, // each limb's joints in plan voxels, to check lengths and find the hands (tools/clip.js); U: how far this pose sits below a standing body (planPoint)
+    limbs = { arms: [], legs: [], toes: [], U, BW }, // each limb's joints in plan voxels, to check lengths and find the hands (tools/clip.js); U: how far this pose sits below a standing body (planPoint)
     T = z => z + U,
     base = { g, hold, o, aim, U, sk, marks, BW, limbs, arms: arms || (!hold && pre.spec && pre.spec.arms), ...pre },
     q = { ...base, ...body, T };
   // a posed body (head turned, spine bent, shaped hands: 03b-rig) builds its head apart, bends the trunk and turns the
   // head on it, and only then hangs the arms from where the shoulders went; any other body is drawn straight
+  // the weight and life of a gait: the hips go over the planted foot, the shoulders turn against them, a coat's hem is left
+  // behind and swings late (not with a gun up: its muzzle stays where it is)
+  const G = GAITS[pre.kind],
+    B = bearingOf(o),
+    turn = 2 * Math.PI * pre.at;
+  q.sway = G && !aim && !hold ? -G.sway * B.sway * Math.sin(turn) : 0;
+  q.twist = G && !aim && !hold ? G.twist * B.twist * Math.cos(turn - 0.5) : 0;
+  q.trail = G ? G.trail * B.trail * (0.8 + 0.3 * Math.cos(2 * turn - 1.4)) : 0;
+  q.swing = B.arm;
+  if ((pre.kind && !pre.stair) || pre.settle) limbs.ph = pre.settle ? undefined : pre.at; // where in its cycle (03d, 18m castSnap)
   const posed = !!(head || rig),
     R = rig || {},
     H = posed ? new Uint8Array(g.length).fill(255) : g,
@@ -456,6 +489,7 @@ function voxPerson(o, name, arms, head, rig) {
         for (let z = T(29); z <= T(41); z++) body.paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
     };
   voxLegs(q);
+  q.cx += q.sway; // the trunk, head and arms ride with the hips
   voxTorso(q);
   if (!posed) {
     voxArms(q);
@@ -463,9 +497,9 @@ function voxPerson(o, name, arms, head, rig) {
   }
   // the head at full detail, sat on the finer body's neck (its heights count from there, in grid voxels)
   const zc0 = Math.round(T(42) * PS),
-    hx = PCX - cx,
+    hx = PCX - cx, // (the head's own middle: the sway is in q.cx)
     hy = PCY - cy;
-  voxHead({ ...base, g: H, face: R.face, ...headPen(ht, hx, hy, zc0) });
+  voxHead({ ...base, cx: q.cx, g: H, face: R.face, ...headPen(ht, hx, hy, zc0) });
   if (posed) {
     strap();
     limbs.warp = rigWarp(g, H, rigBend(head || [0, 0, 0], R, U));
@@ -566,59 +600,40 @@ function armourShell(q, plates) {
       }
   for (const [x, y, z, c] of add) g[vi(x, y, z)] = c;
 }
-// how far a foot reaches forward and back from the hip at full stride in a scene's walk and the first and last step of a
-// flight of stairs, in plan voxels; stance: the share of the cycle that foot spends planted (walkFoot)
-const GAIT = { walk: 6.5, stance: 0.62 };
 // the gaits everyone moves with, GAIT_FRAMES frames a cycle (two footfalls), the legs half a cycle apart, a foot landing
-// at every whole footfall. In plan voxels: stride (the foot's reach each way from the hip), stance (the share of the cycle
-// it is planted), lift (how high it clears the deck mid-swing), kick (the heel behind, early in the swing), knee (how high
-// it still is as the knee drives through), roll (heel first, then peeling up: 0 flat), squat and dip (how low the hips
-// ride, and how much lower at mid-stance), flight (how high the body flies between footfalls, in cells), lean (the trunk,
-// radians), arm (the swing)
+// at every whole footfall. The ground a footfall covers is stride / stance (gaitReach, 03d): that decides the step cycle of
+// everyone who walks, so a planted boot stays put. In plan voxels: stride (the foot's reach each way from the hip), stance
+// (the share of the cycle it is planted), lift (how high it clears the deck mid-swing), kick (the heel behind, early in the
+// swing), knee (how high it still is as the knee drives through), roll (heel first, then peeling up: 0 flat), squat and dip
+// (how low the hips ride, and how much lower at mid-stance), flight (how high the body flies between footfalls, in cells),
+// lean (the trunk, radians), arm (the swing), sway (the hips over the planted foot), twist (the shoulders against the hips),
+// trail (how far a coat's hem is left behind)
+// prettier-ignore
 const GAITS = {
-  walk: { stride: 7, stance: 0.6, lift: 2.6, kick: 2, knee: 1.2, roll: 1, squat: 0, dip: 0, flight: 0, lean: 0, arm: 0.8 },
-  back: { stride: 5.5, stance: 7 / 12, lift: 2, kick: 1.2, knee: 1, roll: 0.7, squat: 0, dip: 0, flight: 0, lean: 0, arm: 0.6 },
-  run: {
-    stride: 8.5,
-    stance: 0.32,
-    lift: 8.5,
-    kick: 7.5,
-    knee: 6,
-    roll: 0.6,
-    squat: 2,
-    dip: 1.6,
-    flight: 0.045,
-    lean: 0.2,
-    arm: 0.7,
-  },
-  crouch: { stride: 5.5, stance: 2 / 3, lift: 1.8, kick: 1, knee: 0.8, roll: 0, squat: 0, dip: 0, flight: 0, lean: 0, arm: 1.5 },
-  crun: {
-    stride: 8,
-    stance: 0.36,
-    lift: 6,
-    kick: 5.5,
-    knee: 3.5,
-    roll: 0.5,
-    squat: 6,
-    dip: 1,
-    flight: 0.012,
-    lean: 0.34,
-    arm: 0.45,
-  },
+  walk: { stride: 10.4, stance: 0.63, lift: 2.8, kick: 2.2, knee: 1.4, roll: 1, squat: 1, dip: 0, flight: 0, lean: 0, arm: 0.8, sway: 0.8, twist: 0.8, trail: 1 },
+  brisk: { stride: 9.2, stance: 0.36, lift: 5, kick: 4.5, knee: 3.2, roll: 0.8, squat: 2, dip: 0.8, flight: 0.012, lean: 0.08, arm: 0.7, sway: 0.5, twist: 0.9, trail: 2 },
+  back: { stride: 5.5, stance: 7 / 12, lift: 2, kick: 1.2, knee: 1, roll: 0.7, squat: 0, dip: 0, flight: 0, lean: 0, arm: 0.6, sway: 0.4, twist: 0.3, trail: 0 },
+  run: { stride: 10.8, stance: 0.31, lift: 8.5, kick: 7.5, knee: 6, roll: 0.6, squat: 2.5, dip: 1.6, flight: 0.045, lean: 0.2, arm: 0.7, sway: 0, twist: 1.1, trail: 3.4 },
+  crouch: { stride: 8.2, stance: 2 / 3, lift: 1.8, kick: 1, knee: 0.8, roll: 0, squat: 0, dip: 0, flight: 0, lean: 0, arm: 1.5, sway: 0, twist: 0, trail: 0 },
+  crun: { stride: 8, stance: 0.36, lift: 6, kick: 5.5, knee: 3.5, roll: 0.5, squat: 6, dip: 1, flight: 0.012, lean: 0.34, arm: 0.45, sway: 0, twist: 0, trail: 2 },
 };
+// how some people carry themselves, over the gait's own numbers (times its arm swing and sway, more trail to a coat); who:
+// by what they wear. A cloak: calm and even, hardly an arm moving, the cloth trailing late behind the legs
+const BEARING = { cloak: { arm: 0.15, sway: 0.4, twist: 0.3, trail: 1.7 }, plain: { arm: 1, sway: 1, twist: 1, trail: 1 } };
+const bearingOf = o => (o.coat && o.cowl != null ? BEARING.cloak : BEARING.plain);
 const GAIT_FRAMES = 12,
   SIDE_FRAMES = 8;
 // a gait frame's name taken apart ({ kind, i }), or null: "walk3", "crouchAim11"
 function gaitFrame(pose) {
-  const m = /^(walk|back|run|crouch|crun)(?:Aim)?(\d+)$/.exec(pose);
+  const m = /^(walk|brisk|back|run|crouch|crun)(?:Aim)?(\d+)$/.exec(pose);
   return m && { kind: m[1], i: +m[2] };
 }
 // the names of a gait's frames, in order
 const gaitNames = (kind, n = GAIT_FRAMES) => Array.from({ length: n }, (_, i) => kind + i);
-// how far a gait's hips ride below standing this frame: run and crouch run sink onto the planted leg
-function stepSquat({ kind, i }) {
+// how far a gait's hips ride below standing at c (0 to 1 through the cycle): run and crouch run sink onto the planted leg
+function stepSquat(kind, c) {
   const G = GAITS[kind],
-    q = ((i / GAIT_FRAMES) * 2) % 1; // through this footfall
+    q = (c * 2) % 1; // through this footfall
   return G.squat + (q < G.stance * 2 ? G.dip * Math.sin((Math.PI * q) / (G.stance * 2)) : 0);
 }
 // one foot of a gait at p (0 to 1 through the cycle, 0 as it lands ahead): how far forward of the hip its ankle is, how
@@ -837,6 +852,11 @@ function legTargets(q) {
       const [k, a, toe] = q.limp[side < 0 ? 0 : 1]; // toe: the boot's pitch (a limp foot)
       return { hip, knee: [cx + k[0], cy + k[1], k[2]], ank: [cx + a[0], cy + a[1], a[2]], plant: null, toe };
     }
+    if (q.settle) {
+      const [y, z] = q.settle[side < 0 ? 0 : 1];
+      return { hip, knee: ahead, ank: [hx, cy + y, z], plant: z < 3 ? "foot" : null, toe: 0 };
+    }
+    if (q.tread === (side < 0 ? 0 : 1)) return { hip, knee: ahead, ank: [hx, cy + 0.8, 4.8], plant: null, toe: 0 };
     if (step) {
       // a gait (GAITS): the right leg leads the cycle, the left half a cycle behind
       const G = GAITS[step.kind],
@@ -878,12 +898,13 @@ function legTargets(q) {
       ank = [hx, cy + fy, 2.6 + fz];
       if (!q.gait) return { hip, knee, ank, plant: fr ? "foot" : null };
       // the first and last step of a flight: part of the way from the walk into the stair gait
-      const [wKnee, wAnk] = walkFoot(q.gait, side, hx, cy),
+      const [wKnee, wAnk] = walkFoot([q.gait[0], q.gait[1], "walk"], side, hx, cy),
         k = q.stair[3],
         part = (w, st) => w.map((v, i) => v + (st[i] - v) * k);
       return { hip, knee: part(wKnee, knee), ank: part(wAnk, ank), plant: (k < 0.5 ? wAnk[2] < 3.6 : fr) ? "foot" : null };
     } else if (q.gait) {
-      [knee, ank] = walkFoot(q.gait, side, hx, cy);
+      const [to, a, toe, down] = walkFoot(q.gait, side, hx, cy);
+      return { hip, knee: to, ank: a, plant: down ? "foot" : null, toe };
     } else {
       knee = [hx, cy + s + 0.5, 13];
       ank = [hx, cy + s, 2.6];
@@ -896,22 +917,28 @@ function legTargets(q) {
     };
   });
 }
-// one leg of a real walk ([where in the cycle, how long the steps are], which side, the hip's place across and forward): its
-// [knee, ankle]. Each foot stays planted while the body passes over it (the heel peeling up at the end), then lifts and swings
-// through to land a stride ahead; the right foot is half a cycle behind the left
-function walkFoot(gait, side, hx, cy) {
-  const p = (((gait[0] + (side < 0 ? 0 : 0.5)) % 1) + 1) % 1,
-    S = GAIT.walk * gait[1],
-    u = p < GAIT.stance ? p / GAIT.stance : (p - GAIT.stance) / (1 - GAIT.stance),
-    fy = p < GAIT.stance ? S * (1 - 2 * u) : S * (2 * u * u * (3 - 2 * u) - 1),
-    lift =
-      p < GAIT.stance
-        ? Math.max(0, (u - 0.82) / 0.18) * 0.9
-        : Math.max(Math.sin(u * Math.PI), (1 - u) * 0.9) * (0.35 + gait[1] * 0.65);
-  return [
-    [hx, cy + fy * 0.6 + 0.5 + lift * 2.2, 13 + lift * 1.3],
-    [hx, cy + fy, 2.6 + lift * 3],
-  ];
+// one leg of a gait in shorter or longer steps ([where in the cycle, how long the steps are: 1 full, its kind]), which side,
+// the hip's place across and forward: its [knee to bend toward, ankle, boot's pitch, planted]. The right foot is half a cycle
+// behind the left
+function walkFoot([c, reach, kind], side, hx, cy) {
+  const G = GAITS[kind],
+    p = (((c + (side < 0 ? 0 : 0.5)) % 1) + 1) % 1,
+    k = 0.35 + reach * 0.65,
+    f = gaitFoot({ ...G, stride: G.stride * reach, lift: G.lift * k, kick: G.kick * reach, knee: G.knee * reach }, p);
+  return [[hx, cy + 10, 14], [hx, cy + f.y, f.z], f.toe, p < G.stance];
+}
+// the two feet of a walker drawing up to a stop from frame i of a gait ([ankle forward, height] right then left): k 0, the
+// foot in the air (or the further one) is halfway to under the hip; k 1, it is down there and the other is on its way. Only a
+// lifted foot moves, so nothing slides
+function settleFeet(kind, i, k) {
+  const G = GAITS[kind],
+    f = [0, 0.5].map(o => gaitFoot(G, (i / GAIT_FRAMES + o) % 1)),
+    first = f[0].z > f[1].z + 0.1 || (Math.abs(f[0].z - f[1].z) <= 0.1 && Math.abs(f[0].y) > Math.abs(f[1].y)) ? 0 : 1,
+    half = q => [q.y / 2, Math.max(2.6, q.z / 2) + 2.2];
+  return f.map((q, n) => {
+    if (n === first) return k ? [0, 2.6] : half(q);
+    return k ? half(q) : [q.y, q.z];
+  });
 }
 // one foot of the stair gait ([frame, direction (+1 up, -1 down), treads per cell], this foot's lead in cycles): [planted, how far
 // forward of the hip, how high above the lowest tread, how far its knee lifts], in plan voxels. The body is over a riser at
@@ -978,7 +1005,8 @@ function voxLegs(q) {
   // someone held on their feet is pushed along: their feet are out ahead of their hips and apart, clear of the holder's
   const held = q.hold && q.hold.startsWith("clutch") ? CLUTCH_FEET : null;
   for (const leg of legTargets(q)) {
-    const hip = leg.hip;
+    const hip = [leg.hip[0] + (q.sway || 0), leg.hip[1], leg.hip[2]];
+    leg.hip = hip;
     if (held) {
       const out = (hip[0] < q.cx ? -1 : 1) * held[0];
       leg.ank = [leg.ank[0] + out, leg.ank[1] + held[1], leg.ank[2]];
@@ -986,6 +1014,7 @@ function voxLegs(q) {
     }
     const [knee, ank] = legReach(leg);
     q.limbs.legs.push([hip, knee, ank]);
+    if (q.limbs.toes) q.limbs.toes.push(leg.toe || 0);
     cap(hip, knee, 2.4, 1.9, o.dark);
     cap(knee, ank, 1.9, 1.4, o.cy && o.cy.legs ? 14 : o.dark);
     if (o.cy && o.cy.legs) {
@@ -1008,7 +1037,7 @@ function voxLegs(q) {
 }
 // the coat's skirt, hips, waist, chest and shoulders, belt, pack and emblem
 function voxTorso(q) {
-  const { put, ell, paint, o, cx, cy, T, BW, sit, pose } = q;
+  const { put, ell, paint, o, cx, cy, T, BW, sit, pose, twist = 0, trail = 0 } = q;
   // long coat: a flared skirt from the belt to the knees, open at the front; sitting, it ends on the seat (the hem lies
   // there, it doesn't hang down through it)
   if (o.coat)
@@ -1019,9 +1048,9 @@ function voxTorso(q) {
       for (let y = 0; y < VY; y++)
         for (let x = 0; x < VX; x++) {
           const dx = (x + 0.5 - cx) / rx,
-            dy = (y + 0.5 - cy) / ry,
+            dy = (y + 0.5 - cy + trail * f * f) / ry,
             d = dx * dx + dy * dy;
-          if (d <= 1 && d > 0.55) put(x, y, z, Math.abs(x + 0.5 - cx) < 1 && y + 0.5 > cy ? o.acc : o.suit);
+          if (d <= 1 && d > 0.55) put(x, y, z, Math.abs(x + 0.5 - cx) < 1 && y + 0.5 > cy - trail * f * f ? o.acc : o.suit);
         }
     }
   // torso
@@ -1030,12 +1059,12 @@ function voxTorso(q) {
     // a guard's padded fatigues: a straight, square-shouldered trunk
     ell(cx, cy, T(31), 4.6 * BW, 3.3, 4.6, o.suit); // waist
     ell(cx, cy + 0.2, T(37), 5.1 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
-    ell(cx, cy, T(40.6), 5.9 * BW, 3.1, 2.2, o.suit); // shoulders
+    for (const sx of [-1, 1]) ell(cx + sx * 2 * BW, cy + sx * twist * 0.6, T(40.6), 3.9 * BW, 3.1, 2.2, o.suit); // shoulders
   } else {
     ell(cx, cy, T(31), 4.4 * BW, 3.1, 4.6, o.suit); // waist
     ell(cx, cy + 0.2, T(37.2), 4.8 * BW, 3.2 * (BW > 1 ? 1.05 : 1), 4.8, o.suit); // chest, tapering to the waist
     ell(cx, cy, T(40.5), 4.4 * BW, 2.8, 1.8, o.suit); // the top of the shoulders, sloping to the neck
-    for (const sx of [-1, 1]) ell(cx + sx * 5 * BW, cy, T(39.4), 1.9, 2.1, 2, o.suit); // rounded shoulder caps
+    for (const sx of [-1, 1]) ell(cx + sx * 5 * BW, cy + sx * twist, T(39.4), 1.9, 2.1, 2, o.suit); // rounded shoulder caps
   }
   // a belly (0 none, 1 round, 2 big): the trunk swells forward and a little wider, and hangs over the belt
   if (o.belly) {
@@ -1257,8 +1286,8 @@ function voxArms(q) {
   // (a posed body's shoulders go where its bent spine carries them, and lift with a shrug: 03b-rig)
   const W = q.limbs.warp,
     shrug = (q.rig && q.rig.shrug) || [0, 0],
-    sL = W ? W.body([cx - 5.5 * BW, cy, T(40) + shrug[0]]) : [cx - 5.5 * BW, cy, T(40)],
-    sR = W ? W.body([cx + 5.5 * BW, cy, T(40) + shrug[1]]) : [cx + 5.5 * BW, cy, T(40)];
+    sL = W ? W.body([cx - 5.5 * BW, cy, T(40) + shrug[0]]) : [cx - 5.5 * BW, cy - (q.twist || 0), T(40)],
+    sR = W ? W.body([cx + 5.5 * BW, cy, T(40) + shrug[1]]) : [cx + 5.5 * BW, cy + (q.twist || 0), T(40)];
   const CYB = o.cy || {},
     chromeArm = !!CYB.arms; // old gunmetal forearms with copper joints when there's an arm module
   // every arm is ARM_LEN long whatever its pose: a pose's elbow and hand say which way each part points, or, when
@@ -1340,8 +1369,17 @@ function voxSwingArms(q, arm, sL, sR) {
     const a = stride * G.arm;
     arm(sL, [cx - 8.6, cy + 2.5 - a, T(33)], [cx - 9.4, cy + 9.5 - a * 1.4, T(30)]);
     hR = arm(sR, [cx + 8.6, cy + 2.5 + a, T(33)], [cx + 9.4, cy + 9.5 + a * 1.4, T(30)]);
-  } else {
-    const a = stride * (G ? G.arm * 3.4 : 1.6);
+  } else if (q.kind)
+    // a walk: from the shoulder, the elbow bent and bending more as the hand comes forward, a little out from the body
+    [sL, sR].forEach((sh, k) => {
+      const out = k ? 1 : -1,
+        a = out * stride * GAITS[q.kind].arm * q.swing * (q.kind === "brisk" ? 0.8 : 0.6),
+        bend = (q.kind === "brisk" ? 0.55 : 0.12) + Math.max(0, a) * (q.kind === "brisk" ? 0.9 : 0.7),
+        el = [sh[0] + out * 1.3, sh[1] + Math.sin(a) * ARM_LEN[0], sh[2] - Math.cos(a) * ARM_LEN[0]];
+      hR = arm(sh, el, [el[0] - out * 0.2, el[1] + Math.sin(a + bend) * ARM_LEN[1], el[2] - Math.cos(a + bend) * ARM_LEN[1]]);
+    });
+  else {
+    const a = stride * 1.6;
     arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
     hR = arm(sR, [cx + 6.8, cy + a, T(33.5)], [cx + 7, cy + a * 2, T(27)]);
   }
@@ -1456,7 +1494,7 @@ function poseName(ph, moving, aim, crouch, mode) {
     return ["side" + (mode === "left" ? f : (SIDE_FRAMES - f) % SIDE_FRAMES), 0.005 * Math.sin(c * Math.PI) ** 2];
   }
   if (mode === "back") return [gaitPose("back", c, aim, true), gaitLift("back", c)];
-  const kind = mode === "run" && !aim ? "run" : "walk";
+  const kind = mode === "run" && !aim ? "run" : mode === "brisk" || mode === "run" ? "brisk" : "walk";
   return [gaitPose(kind, c, aim), gaitLift(kind, c)];
 }
 // a gait's frame at c (0 to 2 footfalls through the cycle). back: the cycle played backwards, entered where the forward
@@ -1500,8 +1538,8 @@ function personSet(o, lazy) {
 // make the frames a moving fighter needs, one at a time in spare time (13r warmLater), so none is built in a fight's
 // frame. you: your own body's moves too (vault, dodge, jump, crouch run); armed: with the gun out
 function warmPoses(v, you, armed) {
-  const aimed = [...gaitNames("walkAim"), ...gaitNames("side", SIDE_FRAMES), ...gaitNames("backAim"), ...gaitNames("crouchAim")],
-    loose = [...gaitNames("walk"), ...gaitNames("run")],
+  const aimed = [...["walk", "brisk", "back", "crouch"].flatMap(k => gaitNames(k + "Aim")), ...gaitNames("side", SIDE_FRAMES)],
+    loose = [...gaitNames("walk"), ...gaitNames("run"), ...gaitNames("brisk"), ...settleNames("walk"), ...treadNames],
     low = ["slideDown", "slide", "slideUp", ...gaitNames("crouch"), "half", "halfAim", "crouchAim"],
     mine = [
       ...["jumpPush", "jump", "jumpReach", "land", "landDeep"],
@@ -1636,7 +1674,11 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
     LX1 = X + 1,
     LY1 = Y + 1;
   const { ax, ay, az, o } = voxAxes(m, cx, cy, fa, oz, tilt);
-  const ctY = voxSeen(cx, cy, (Math.hypot(X, Y, m.Z) * VSc) / 2);
+  // a body lying down reaches far from its feet: with those behind your eye it can still be in front of you
+  const seenR = (Math.hypot(X, Y, m.Z) * VSc) / 2,
+    down = tilt ? Math.hypot(tilt[0], tilt[1]) : 0,
+    mid = down > 0.25 ? (m.Z * VSc) / 2 / down : 0,
+    ctY = voxSeen(cx, cy, seenR) || (mid ? voxSeen(cx + tilt[0] * mid, cy + tilt[1] * mid, seenR) : 0);
   if (!ctY) return null;
   let mnx = 1e9,
     mxx = -1e9,

@@ -207,18 +207,18 @@ function carryTick() {
   if (P.drag !== b || b.hidden) return carryDrop(b);
   const moving = (P.spd || 0) > 0.4,
     me = playerBody() || {
-      ...bodyPose(PVOX.plain, P.step, moving, false, P.cr, P.run ? "run" : P.crun ? "crun" : null, "carry"),
+      ...bodyPose(PVOX.plain, P.gph || 0, moving, false, P.cr, P.run ? "run" : P.crun ? "crun" : null, "carry"),
       x: P.x,
       y: P.y,
       fa: P.a,
       lean: [0, 0],
     },
-    m = slingPose(b, slingPhase(P.step, moving)),
+    m = slingPose(b, slingPhase(P.gph || 0, moving)),
     q = slungAt(me, m);
   b.drape = { m, lean: q.lean };
   b.x = q.x;
   b.y = q.y;
-  b.lift = q.oz - slingDrop(P.step, moving);
+  b.lift = q.oz - slingDrop(P.gph || 0, moving);
   b.fa = q.fa;
   b.dieT = Math.max(b.dieT ?? 1, 1);
   b.fl = 0;

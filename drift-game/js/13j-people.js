@@ -17,7 +17,7 @@ on("shot", d => {
   peopleNearMiss(d.ax, d.ay, d.bx, d.by, d.who);
   peopleEvent("shot", d.x, d.y, null, d.quiet);
 });
-const PPL = { walk: 0.9, run: 2.5, see: 12, hearLoud: 14, hearQuiet: 3, cry: 8, help: 16, calmT: 20, warnT: 3, till: 60 };
+const PPL = { walk: 0.78, run: 2.5, see: 12, hearLoud: 14, hearQuiet: 3, cry: 8, help: 16, calmT: 20, warnT: 3, till: 60 };
 const SEV = { brawl: 1, shot: 1, aimed: 1.5, near: 2, scream: 2, body: 2.5, rob: 2.5, hurt: 3, kill: 4 };
 // what they say to each other on paired tasks, a pair at a time, by who does the task
 const PAIR_LINES = {
@@ -480,23 +480,31 @@ function turnHostile(p, line) {
   bark(e, line, 1);
   sfx("alert");
 }
-// how the person looks this frame (pose and lean), like drawEnemy for guards
+// draw one of the market's people
 function drawPerson(p) {
+  const b = personBody(p),
+    draw = () => drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean, personLight(p.x, p.y));
+  return p.dead ? draw() : talkFace(p, b.m, draw);
+}
+// how the person looks this frame (model, place, facing, lift and lean), like enemyBody for guards
+function personBody(p) {
   const v = p.vox;
-  if (p.dead) {
-    const b = fallBody(p, v); // falls like a guard (13r), resting on the deck
-    return drawVox(b.m, b.x, b.y, b.fa, false, b.oz, b.lean, personLight(p.x, p.y));
-  }
+  if (p.dead) return Object.assign(fallBody(p, v), { flash: false }); // falls like a guard (13r), resting on the deck
   // what they're doing (13t); the plain poses where no act fits, or until its bodies are made
-  const a = actPerson(p);
-  let m = a.m,
+  const settle = gaitSettle(p),
+    a = actPerson(p),
+    [ox, oy] = gaitOffset(p, p.ph);
+  let m = settle && !p.react ? poseModel(v, settle) : a.m,
     bp;
   if (!m && p.act === "hands") m = v.hands;
   else if (!m && p.act === "cower") m = v.crouch;
-  else if (!m) m = (bp = bodyPose(v, p.ph, p.mv, p.act === "aim", 0, p.act === "run" ? null : stairMode(p))).m;
-  const b = { m, lean: [p.vx * 0.04, p.vy * 0.04] };
+  else if (!m) {
+    const mode = stairMode(p) || (p.gait === "run" || p.gait === "brisk" ? p.gait : null);
+    m = (bp = bodyPose(v, p.ph, p.mv, p.act === "aim", 0, mode)).m;
+  }
+  const b = { m, x: p.x + ox, y: p.y + oy, fa: a.fa, flash: p.flash > 0, oz: bp ? bp.oz : 0, lean: [p.vx * 0.04, p.vy * 0.04] };
   if (p.react) reactBody(p, b, v, reactBase(p, v, m)); // the flinch where it was hit (13r)
-  return talkFace(p, b.m, () => drawVox(b.m, p.x, p.y, a.fa, p.flash > 0, bp ? bp.oz : 0, b.lean, personLight(p.x, p.y)));
+  return b;
 }
 // the person you could talk to: in front of you, close, and not running or hiding from you
 function talkTarget() {

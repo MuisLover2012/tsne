@@ -375,11 +375,13 @@ E or Enter shows the whole line at once and the voice stops.
   far end of whatever is round the bore: barrel, can, a maker's pipe), just beyond it, hidden where the gun is in front.
 - **First-person gun**: drawn as if you looked straight ahead (`HZ_VIEW` in `drawViewmodel`), so it sits the same in
   your hands when you look up or down. The view tips at most 95 up and 120 down (further stretched the picture).
-- **Bodies in motion** (`GAITS` and `POSES` in 03-voxels, `playerBody` and `enemyBody` in 13-walk): walk, back, run, crouch
-  and crouch run are real cycles of 12 frames, left step then right step, and a foot lands each time the step count passes a
-  whole number. Side steps, a jump with push-off, tuck and landing, a slide, a vault that goes over the cover, a dodge.
-  Guards use the same frames. What a standing body does (guards at work, people at the market) is in 13t-acts, your own
-  hands in 13s-hands.
+- **Bodies in motion** (`GAITS` and `POSES` in 03-voxels, `playerBody` and `enemyBody` in 13-walk): walk, brisk, back, run,
+  crouch and crouch run are real cycles of 12 frames, left step then right step, and a foot lands each time the step count
+  passes a whole number. The hips go over the planted foot, the shoulders turn against them, the arms swing from the
+  shoulder, a coat's hem swings late; a cloaked figure walks calm, its arms almost still (`BEARING`). The ground a footfall
+  covers is the gait's own (03d-gait), so a planted boot stays put (`node tools/feet.js`). Side steps, a jump with
+  push-off, tuck and landing, a slide, a vault that goes over the cover, a dodge. Guards use the same frames. What a
+  standing body does (guards at work, people at the market) is in 13t-acts, your own hands in 13s-hands.
 - **Third person** (`shoulderCam` in 13-walkview): The camera eases back out after a wall pushes it in, follows a jump, and drops in a slide.
   Crouched or half-crouched, you move in the crouch gait (with its own aiming set) instead of gliding in the kneel. With empty hands the camera sits centred, further back and higher, and orbits freely: your
   body turns to face where you walk (`P.bodyA`). With a gun drawn it goes over the shoulder, your body faces where you
@@ -627,9 +629,8 @@ E or Enter shows the whole line at once and the voice stops.
   A side-step has its own leg cycle (`SIDE8`, legs in `POSE_SIDE`): the feet open wide and close again with one foot
   lifted, played backwards for the other way, and the body stays upright instead of leaning into it (`enemyBody`).
   Three rules hold for every guard: its feet always keep up with its body (`walkStep` advances the step cycle by the
-  ground covered, about 3 steps a second at a walk and 5 to 6 flat out (`stepsPerMetre`), with strides long enough
-  (`GAIT` in 03-voxels) that a planted foot slides about half as far as it used to, and a footstep sound on every foot
-  that lands; backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
+  ground covered over the gait's reach, 03d-gait: about 3.5 steps a second at a calm walk, brisk above 1.05 cells a second,
+  a run above 1.8; a footstep sound on every foot that lands; backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
   fight, in cover with you in sight, and through the warning and the burst), and it fires only after the gun has been
   up for `AI.raise` (0.18 s); every bolt and flash leaves the tip of that gun (`guardMuzzle`).
   A guard sprinting the last stretch to cover may drop into a slide (`slideStart`, `slideTick`, numbers in
@@ -970,7 +971,7 @@ are. Then they make a plan instead of just waiting for you:
 
 ## Struggles (`js/13l-struggle.js`, numbers in `STRUGGLE`)
 A takedown on someone too strong to drop at once (heavies) turns into a struggle. You lock an arm round their neck
-and the camera pulls out to the side. Mash the strike key (Q, B or middle mouse) to fill your grip while they fight
+(seen from your own eyes, below; third person pulls the camera out to the side). Mash the strike key (Q, B or middle mouse) to fill your grip while they fight
 it down; the more hurt they are, the weaker they fight, and a heavy thrashes slower and gives less than a trooper
 (`gripReact`). Fill it and you wrench them down into the killcam's strike. Run out of time or lose the grip and they
 throw you over their shoulder: you fly back, hit the deck (a little damage), lie dazed for a moment and get up with
@@ -1001,6 +1002,16 @@ haul at your arm and turn their head (`heldModel`). In a choke their legs kick a
 like a broken crate (`shieldBreak`, using 13p's `scatter`, which `shatter` also uses for props), leaving no body. Carry and drag
 work crouched too, and the body follows your shoulder and hands down. When they are let go or thrown,
 `keepApart` pushes them clear (the killcam's takedown uses the same fit). A strength stat (`grip`) will make the struggle easier later.
+
+**Takedowns from your own eyes** (`js/13z-takedown.js`, numbers in `TAKE`). The rules are 13b's and 13l's; this is only
+the picture. You step in (0.2 s) with your eye just behind and beside their neck, one forearm goes round their throat and
+the other hand takes the back of their head, and they are pulled back against you and fight (your view sways; a heavy
+knocks it about). When they go limp you sink with them and lay them down on their side, on their face if the way is narrow
+(falls `lowered` in 13r, from the very pose you held). A quick takedown is the same grab, a twist and down in 0.6 s
+(`snapped`). Your arms are drawn in the world, depth-tested against their body, and each palm is kept on their voxels
+(`takeStick`). Losing the struggle goes from your eyes to the side view of the throw without a cut. Third person and
+killcams keep their own cameras. Sheets: `node tools/takedown.js takedown-choke [fp|tpv|front|side]` (also `-quick`,
+`-heavy`, `-lose`).
 
 ## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)
 When you put down the last guard of a fight with at least three kills in it, the kill plays again in slow motion: the
@@ -1112,6 +1123,7 @@ you, more so if they were close.
 | 02c-mumble | mumble speech: people talk in made-up voiced babble built from the line (`mumble`, `mumblePlan`), vowels (`VOWELS`, the station's own ue, oe, ae), tongues (`ACCENTS`: corp, market, hull), voices (`VOICES`, `voiceFor` from a person's voice, temper, rank and helmet), the typewriter (`typeTimes`). Hear it: `node tools/mumble.js` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`; `bodyPose`, grime `wearAndTear`), `drawVox` |
+| 03d-gait | feet that stay put: the ground a footfall covers (`gaitReach`), which gait suits a speed (`gaitKind`), the step cycle of anyone moving (`gaitAdvance`, from guards' and people's `walkedTo` and your own body), drawing the feet together at a stop (`gaitSettle`), stepping round (`treadName`), holding the body while one frame shows (`gaitOffset`), a scene's walk fitted to whole footfalls (`cueGait`). Measure: `node tools/feet.js [--sheet]` |
 | 03b-rig | the posable body: a spine that bends and twists and a head that turns (`rigBend`, `rigWarp`), shaped hands (`rigHand`, `HAND_SHAPES`), and touch math: where a model's surface is (`touchSurface`), the arm for a palm on a point (`touchArm`), placing a body by two points (`fitFrame`), measuring a touch (`touchGap`), how far one model cuts into another (`clipDepths`, `bodyPart`). Guides: `ACTING.md`, `ANIMATION.md` |
 | 03c-heads | heads, sculpted finer than the body: `headSculpt` (skull, `headEars`, `headHair`, `headBeard`, `headFace`), a shape per person `headCut`, set into a body with `voxHead`, `headMarks` and `paintHead`; hoods, masks and goggles `headGear` |
 | 04-surfaces | textures (`mk`, `wall`, far copies `shrink`, floor copies `ripMaps`), wall sets (`WV`, `wallTex`), scarred copies of wall textures where walls were shot (`wornTex`), floors and ceilings, and the ceiling lamps. `pickPanel` picks a wall cell's panel (never the same fitting twice in a row), `wallTex` gives the plain plate round a door and behind what hangs on the wall (`hungFaces`), a panel's `up` is what it shows over the ground storey |
@@ -1232,8 +1244,10 @@ you, more so if they were close.
 | 18p-cutspace | cutscenes in space: ship models (`SHIPS`, `drawShip`), the space frame (`cutRenderSpace`), engine sound with doppler (`cutEngine`) and the space hum (`cutSpaceAmbience`) |
 | 18r-cutfleet | the world round a space cutscene: the fleet (`fleetHull`, `fleetLayout`, `drawHulls`, window and pin lights `drawLights`, shuttles and far lights `drawTraffic`, dust `cutMotes`), a sky with no sun (`fleetSky`), the Concord (`drawConcord`: sphere, rings, dock) and the light it gives (`cutLight`) |
 | 18s-cutfight | fights in space cutscenes: the `fire`, `blast` and `dead` cues (`shipCue`), bolts (`fightBolts`, `drawBolts`), hits and blasts (`drawHit`, `drawBlast`, `drawRing`), smoke from wounds (`drawWound`), parts torn loose (`loosePart`), dying engines (`enginePower`), the dead ship's turn (`shipAt`), their sounds (`cutFightSound`) |
+| 13z-takedown | takedowns in first person: the step in, your arms round their neck (`takeArm`, `takedownHands`), the camera (`takedownCam`), laying them down, your own body in third person (`takedownBody`); table `TAKE`; `tools/takedown.js` |
 | 18t-cutact | acting in cutscenes: moods, reactions, looks, breathing, weight shifts, lip movement (`actPose`), hands put on things and people, holding, handing over, putting down (`actThingCue`, `thingPose`), a limp body carried between two (`actCarry`, `limpPose`), and the touch and clipping checker (`actTouches`, `actClips`, `actCheck`), life walks that turn without snapping (`walkFacing`) and people who stay put when you talk to them (`actAnchored`, `ACT.turnTo`). Tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`. Guide: `ACTING.md`; test scenes in `tools/acting/` |
 | 18tb-bodies | a body that others handle in a scene (cue `ID body POSE`): blown over, slumped, hauled up, thrown, held down, dragged off by two. Poses as data (`BODIES`), the moves between them (`BODY_EASE`), where the two who hold someone have them (`bodyHeld`), the body built and laid in the room (`bodyBuilt`). Guide: `ACTING.md` |
+| 18tc-carry | two people lift, carry and lay down a man between them (cue `carry B with C [resist R]`, `carry B down`): the hanging pose, the lift, the struggle (`CARRY2`, `LIMP`); test scene `tools/acting/carry.scene` |
 | 18ua-looks | how you look: the character builder at the bathroom mirror before you wake (`LOOK_ROWS`, changes `LOOK`, saved as `look`; the reflection: `mirrorShot`, `mirrorTick`, `screenAt`, drawn by the game's own renderer) and the locker you dress from (`INTRO_DATA.wardrobe`); one glass panel `#looks` with you turning in it (`looksOpen`, `looksKey`, `looksPad`) |
 | 18u-intro | the playable intro: its state (`INTRO`, saved), the quest "A job, maybe", waking on the bunk and the knock, your door and closet (`introOpenDoor`, `introDress`), Hob's visit (`hobScene`, `hobTalk`), moving between levels keeping your things (`introGo`), a level's `exits` (`introExit`), meeting the man at the bar (`introMeetTalk`, `introMet`, the "To be continued" card). Words in `content/intro.js`. The lift's car is `content/lift-car.js` |
 | 18uc-meet | staging the meeting at the bar: the life scene `barbusy` (content/life/dry-cell-meet.js) plays the man until the talk is over (hand on the package, a runner turned away, his "Wait.", the tuck under his cloak); `meetActing`, `meetSync`, `meetTalk`, `meetTuck` |
@@ -1734,6 +1748,9 @@ every time it starts, and none of the game's own random numbers used up.
   contact sheet, a log of state changes and shouts, and with `--mp4` a clip, in /tmp/drift-scene. `--setup Squad --alert
   --god --you shoot`, `--you "walk:6,5;14,5"`, `--script file.js` for your own `sceneSetup()` and `sceneStep(t)`. Options
   at the top of the file.
+- `node drift-game/tools/feet.js [kind ...]`: how far a planted boot slides, for every kind of walker (guard walk, search and
+  run, market person, life scene near and far, the cloaked man, cutscene walk and run, you); `--sheet --out DIR` strips side
+  and front of a steady stretch, the start and the stop; `--seq KIND` every frame.
 - `node drift-game/tools/poses.js [move ...]` (a few seconds a move): your own body in third person through wallrun,
   hang, slide, run, crun, carry, carryrun, carrycrouch, shield, drag, dragcrouch, choke, bandage, dodge and jump, frame by frame from three camera angles
   (a fixed orbit round your body, so a drawn gun or a held guard doesn't turn the camera with you)
@@ -1741,6 +1758,7 @@ every time it starts, and none of the game's own random numbers used up.
   left to the wall (`tools/clip.js`, also used by smoke; its `heldOverlap` counts how much of a carried body or a human shield sits inside yours, which smoke keeps near zero; `handGaps` gives how far each hand is from the held body). Animation rules it checks: nothing through walls or the
   deck; on a wall the feet or hands touch it (gap under about 5 cm).
   `--plain [acts] [--out DIR]`: the same bodies on a plain ground, every gait, move and act as a strip from the side and the front.
+- `node drift-game/tools/takedown.js takedown-choke|quick|heavy|lose [fp|tpv|front|side]`: a contact sheet of a takedown.
 - `node drift-game/tools/hands.js [name ...]` (a few seconds a move): your first-person hands through each move (reload,
   stim, throw, vault ...), frame by frame into /tmp/drift-hands/NAME.png.
 - `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn

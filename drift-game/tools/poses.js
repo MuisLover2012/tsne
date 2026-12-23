@@ -41,15 +41,14 @@ const MOVES = {
 const ANGLES = { behind: 0, side: -Math.PI / 2, "other side": Math.PI / 2 };
 // --bright: the camera's turn round your facing
 const LAB_ANGLES = { "right side": -Math.PI / 2, "left side": Math.PI / 2, front: Math.PI, back: 0, "three-quarter": -0.7 };
-// the game's speeds (cells a second) and footfalls a cell at them, for how far a planted foot slides: yours (13a MOVE,
-// P.step 1.7 a cell), then a guard's (13c AI, stepsPerMetre)
+// the gaits each of you and a guard go in, for the planted foot against the gait's own reach (tools/feet.js measures it in play)
 const SPEEDS = {
-  you: { walk: 2.1, back: 1.45, run: 3.7, crouch: 1.05, crun: 2.41 },
-  guard: { walk: 0.95, back: 1.3, run: 2.6 },
+  you: ["walk", "brisk", "back", "run", "crouch", "crun"],
+  guard: ["walk", "brisk", "back", "run"],
 };
 // how far each planted foot slides against the deck per cycle of a gait, and the biggest jump of a joint between
 // neighbouring frames (runs in the game's page)
-function measure([who, speeds]) {
+function measure([who, kinds]) {
   const v = who === "you" ? PVOX.plain : EV,
     PV = PSY * VS,
     out = [],
@@ -69,10 +68,9 @@ function measure([who, speeds]) {
       });
       out.push(`${who} ${label}: biggest joint jump ${worst.toFixed(1)} plan voxels (${at})`);
     };
-  for (const [kind, sp] of Object.entries(speeds)) {
+  for (const kind of kinds) {
     const G = GAITS[kind],
-      perCell = who === "you" ? 1.7 : stepsPerMetre(sp),
-      travel = 2 / perCell, // cells a cycle
+      travel = 2 * gaitReach(kind), // cells a cycle
       slid = [0, 1].map(k => {
         // the planted frames of this leg, in the order they happen (backwards: the cycle reversed)
         const lead = k ? 6 : 0,
@@ -85,7 +83,7 @@ function measure([who, speeds]) {
         return Math.abs(world(on[on.length - 1], on.length - 1) - world(on[0], 0));
       });
     out.push(
-      `${who} ${kind} at ${sp}/s: a planted foot slides ${(slid[0] + slid[1]).toFixed(2)} cells a cycle of ${travel.toFixed(2)} cells travelled`,
+      `${who} ${kind}: a planted foot slides ${(slid[0] + slid[1]).toFixed(2)} cells a cycle of ${travel.toFixed(2)} cells travelled`,
     );
     jump(gaitNames(kind), kind);
   }

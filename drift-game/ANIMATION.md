@@ -40,13 +40,23 @@ not a head into the person carrying it, not legs into a seat, not a coat hanging
   1.6 s. Heavy things are carried with two hands, close.
 - **Seated people turn their head, not their chair.** Someone sitting in a booth or at a table looks round with the
   head and shoulders (`look at`); they don't spin on the seat.
-- **Two carriers keep their distance.** A body carried between two is rigid: they stay `ACT.gap` apart in a straight
-  line, also round corners (`trailPoint`), the one at the head stands clear of it while lifting (`ACT.headRoom`), the
-  one at the feet stands past the feet, not on the shins (`ACT.footRoom`).
+- **A man carried between two hangs, he is no plank.** The rear one holds him under the armpits against their belly, the front
+  one, back to him, under the knees: hips lowest, feet dangling, a weak struggle (18tc-carry, ACTING.md). The two stay a fixed
+  distance apart in a straight line, also round corners (`trailPoint`).
 
 - **Stairs: feet land on treads, the phase follows the place.** On steps (`stairAt`, 05e-stairs) a walker takes one footfall per tread, with the body over a riser at each footfall (`walkPhase`), and uses the stair frames (`st:` poses: the front foot a riser higher going up, lifted clear of the nosing; reaching down going down). At every footfall each foot is within 0.02 height units of the tread under it (smoke: "stairs: at every footfall..."). Never a flat walk cycle on a ramp. A scene's people follow the same rule (18t `stairWalk`, near and far): for them the stair gait comes in over the first half tread of a flight and goes over the last, and the walk's cycle carries on from where the stair's left off, so neither end pops (smoke: "stairs: a scene's walkers...").
 
+- **The gait's reach decides the phase; the feet stay put.** A gait (`GAITS`: walk, brisk, run, back, crouch, crun) says
+  how far one footfall carries a body (`stride / stance`, `gaitReach`), and everyone's step cycle advances by the ground
+  they really cover over that (`js/03d-gait.js`: `gaitAdvance` for guards, people and you, `cueGait` for a scene's walks,
+  which fits a whole number of footfalls from feet together to feet together). Never a steps-per-cell number of your own,
+  and never a pose that moves over the floor without a step: walking starts with the feet under the hips, gaits change
+  over as the planted foot passes under them, a stop draws the feet together a lifted foot at a time (`gaitSettle`), and a
+  standing turn steps round (`turnTread`). `node tools/feet.js` measures it on the drawn models: a planted boot slides
+  13% of a step at most (it was 45%; it only creeps within one drawn frame, the body moves on smoothly; smoke "feet: ...").
+
 - **A limp body hangs.** What is not held up falls straight down (a carried trunk, head, arms and shins) and swings late behind the step; someone held on their feet steps and struggles, never one frozen model sliding (13u-holds).
+- **A takedown is yours.** First person from the step in to the body on the deck: your arms on them (within 4 cm), one move, the camera eased and never cut; the held pose is what the fall starts from (13z-takedown).
 
 - **A step is a cycle.** A walk goes left, right, left: never the same frames forwards and then backwards. The foot lands
   when the step count passes a whole number, which is also when the step sounds.

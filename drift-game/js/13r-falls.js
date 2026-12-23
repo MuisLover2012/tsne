@@ -227,6 +227,27 @@ const FALLS = {
 };
 // how falls are chosen and fitted. long: how far a body lies from its feet; wall: the styles with a wall that near;
 // back: the furthest the feet slide the other way to make room
+// takedowns (13z): the legs give as you take their weight, and they are laid down on their side; a quick one twists
+// them round and puts them down in one go
+FALLS.lowered = [
+  [0, null, 0.02, 0, 0],
+  [0.16, "sag", 0.03, 0, 0],
+  [0.34, "knees", 0.14, 0, 0],
+  [0.5, "hips", 0.36, 0, 0],
+  [0.66, "chest*", 0.7, 0, 0],
+  [0.8, "down*", 0.96, 0, 0],
+  [0.92, "rest*", 1, 0, 0],
+];
+FALLS.snapped = [
+  [0, null, 0, 0, 0],
+  [0.14, null, 0, 0, 0],
+  [0.22, "wrench", 0.03, 0, 0],
+  [0.32, "knees", 0.14, 0, 0],
+  [0.43, "hips", 0.4, 0, 0],
+  [0.51, "chest*", 0.76, 0, 0],
+  [0.58, "down*", 1, 0, 0],
+  [0.64, "rest*", 1, 0, 0],
+];
 const FALL = { long: 0.82, back: 0.42, near: 2.2, heavy: 60, off: 0.035, wall: ["buckle", "slump"], lo: -0.3 };
 // a number from 0 to 1 that is this body's own (from where it went down), k picking which one
 const bodyRand = (seed, k) => (((Math.sin(seed * 91.7 + k * 12.9898) * 43758.5453) % 1) + 1) % 1;
@@ -412,16 +433,20 @@ function fallBody(o, v) {
     at = n => A[n] + (B[n] - A[n]) * w,
     key = fallKey(F, u < 0.5 ? i : i + 1),
     pm = key && fallModel(v, key),
-    m = pm ? pm.lo : F.from,
+    m = pm ? (pm.sharp ? pm : pm.lo) : F.from, // (a takedown makes the fine one: it's right under your eye)
     th = at(2) * F.tip * (Math.PI / 2),
-    fa = fa0 + angDiff(Math.atan2(dy, dx) + F.to, fa0) * at(3),
-    lean = [dx * th, dy * th],
+    held = F.lean0 ? 1 - smooth01(s / 0.35) : 0, // laid down from your grip (13z): from the lean they were held at
+    fa =
+      F.turnFrom != null
+        ? F.turnFrom + angDiff(F.turnFrom, fa0) * smooth01(s / 0.16)
+        : fa0 + angDiff(Math.atan2(dy, dx) + F.to, fa0) * at(3),
+    lean = held ? [dx * th + F.lean0[0] * held, dy * th + F.lean0[1] * held] : [dx * th, dy * th],
     along = F.laid ? 0 : at(4) + F.room * at(2 + (F.style === "slump" ? 1 : 0)),
     memo = F.memo;
   // rest the lowest point on the deck (kept while nothing moves)
   if (!memo || memo.m !== m || memo.fa !== fa || memo.th !== th || memo.dx !== dx)
     F.memo = { m, fa, th, dx, z: -voxLowest(m, fa, lean) };
-  return { m, x: o.x + dx * along, y: o.y + dy * along, fa, oz: F.memo.z, lean };
+  return { m, x: o.x + dx * along, y: o.y + dy * along, fa, oz: F.memo.z + (F.lift0 || 0) * held, lean };
 }
 
 // ---- hit reactions ----

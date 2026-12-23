@@ -146,8 +146,13 @@ function enemyBody(e) {
   // reloading, the gun comes off the shoulder (13t shows the reload)
   const up = aim && !(e.reload > 0 && !(e.tell > 0) && !(e.burst > 0));
   const slide = e.slideT > AI.slide.t - 0.1 ? "slideDown" : e.slideT < 0.12 ? "slideUp" : "slide", // down, along, up
-    mode = e.slideT > 0 ? slide : side || stairMode(e) || (Math.hypot(vx, vy) > 1.8 ? "run" : null),
-    bp = bodyPose(e.vox || EV, e.ph, e.mv, up, e.slideT > 0 ? 0 : e.crk, mode);
+    pace = e.gait === "run" || e.gait === "brisk" ? e.gait : null,
+    mode = e.slideT > 0 ? slide : side || stairMode(e) || pace,
+    settle = e.slideT > 0 || e.crk > 0.25 ? null : gaitSettle(e),
+    bp = settle
+      ? { m: poseModel(e.vox || EV, settle), oz: 0 }
+      : bodyPose(e.vox || EV, e.ph, e.mv, up, e.slideT > 0 ? 0 : e.crk, mode),
+    [ox, oy] = gaitOffset(e, e.ph);
   // the whole body tips only a little (the trunk's lean is in the frames, so the feet stay on the deck); a climb leans in
   const lk = e.slideT > 0 ? 0 : e.stair > 0 ? 0.07 : 0.01;
   let lx = (side ? F[0] * fw : vx) * lk,
@@ -169,8 +174,16 @@ function enemyBody(e) {
     ly += tp[1];
   }
   // lift: held up in a grip (13l); holdM: the pose someone holding them forces (15g human shield)
-  const b = { m: e.holdM || bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0) + (tp ? tp[2] : 0), lean: [lx, ly] };
-  if (e.held || e.holdM || tp) return b;
+  const b = {
+    m: e.holdM || bp.m,
+    x: e.x + ox,
+    y: e.y + oy,
+    fa,
+    flash,
+    oz: bp.oz + (e.lift || 0) + (tp ? tp[2] : 0),
+    lean: [lx, ly],
+  };
+  if (e.held || e.holdM || tp || (settle && !e.react)) return b;
   if (!e.react) return actGuard(e, b, up); // on duty, on the radio, reloading, searching (13t)
   return reactBody(e, b, e.vox || EV, reactBase(e, e.vox || EV, bp.m)); // the flinch where it was hit (13r)
 }
@@ -681,7 +694,8 @@ function playerBody() {
     side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null,
     dg = P.dodgeT > 0 && !P.wall && P.slide <= 0 && Math.hypot(P.vx, P.vy) > 0.5;
   // which moment of which move this is: hanging (swaying), vaulting, sliding, jumping, dodging, landing, or a gait
-  let mode = P.run ? "run" : P.crun ? "crun" : side,
+  const pace = P.gait === "run" || P.gait === "brisk" ? P.gait : null;
+  let mode = P.run ? "run" : P.crun ? "crun" : side || pace,
     lift = 0;
   if (P.wall) mode = P.wall.kind === "hang" ? HANG_CYCLE[Math.floor(P.wall.t / 0.45) % HANG_CYCLE.length] : "wallrun";
   else if (P.vault) [mode, lift] = vaultPose(P.vault);
@@ -693,15 +707,20 @@ function playerBody() {
   } else if (P.landT > 0.12) mode = P.dip + (0.3 - P.landT) * 3 > 0.7 ? "landDeep" : "land"; // the knees take the fall
   // a body on your shoulder (15f) or dragged by its ankles (13b): the plain set, your arms holding it
   const haul = P.carry ? "carry" : P.drag ? "drag" : null,
-    bp = bodyPose(
-      g && !haul && !P.vault ? PVOX.armed : PVOX.plain,
-      P.step,
-      mv,
-      aim && !haul,
-      P.slide > 0 || P.vault || dg ? 0 : P.cr,
-      mode,
-      /^hang\d/.test(mode) ? "hang" : haul, // the hands stay as they grip while the legs sway
-    );
+    ph = P.wall || P.vault ? P.step : P.gph || 0, // the legs' cycle: by the ground covered (03d)
+    set = g && !haul && !P.vault ? PVOX.armed : PVOX.plain,
+    settle = !mv && !haul && !P.wall && !P.vault && P.cr < 0.25 ? gaitSettle(P) : null,
+    bp = settle
+      ? { m: poseModel(set, settle), oz: 0 }
+      : bodyPose(
+          set,
+          ph,
+          mv,
+          aim && !haul,
+          P.slide > 0 || P.vault || dg ? 0 : P.cr,
+          mode,
+          /^hang\d/.test(mode) ? "hang" : haul, // the hands stay as they grip while the legs sway
+        );
   // the whole body tips only a little (the trunk's lean is in the frames, so the feet stay on the deck)
   const lk = P.slide > 0 || P.vault || dg || P.jz > 0.02 ? 0 : 0.012;
   let lx = P.vx * lk,
@@ -731,8 +750,9 @@ function playerBody() {
   }
   // a held pose: bodyM (bandaging, 15i), poseM (15g). Reloading, your arms work the gun while the legs carry on (13v)
   const still = !haul && !P.wall && !P.vault && !dg && P.slide <= 0 && P.jz <= 0.02,
-    m = P.bodyM || P.poseM || (still && reloadBody(P.step, mv, P.cr, mode)) || bp.m;
-  return { x, y, fa, m, oz: bp.oz + P.jz + lift, lean: [lx, ly] };
+    m = P.bodyM || P.poseM || (still && reloadBody(ph, mv, P.cr, mode)) || bp.m;
+  const [ox, oy] = still && !settle ? gaitOffset(P, ph) : NO_OFFSET;
+  return { x: x + ox, y: y + oy, fa, m, oz: bp.oz + P.jz + lift, lean: [lx, ly] };
 }
 // the vault's moment for your body and how high it is carried: up to the cover's top as you come to it, over it with
 // the legs swung aside, and down beyond (v: P.vault; h the cover's height, a to b the stretch of the way over it)

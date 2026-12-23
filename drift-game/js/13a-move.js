@@ -328,6 +328,8 @@ function moveTick(dt) {
       (air ? stat("airAccel", MOVE.airAccel) : 1);
     accelBody(P, wx, wy, a, dt);
   }
+  const ox = P.x,
+    oy = P.y;
   bodyMove(P, P.vx * dt, P.vy * dt, MOVE.r);
   const spd = Math.hypot(P.vx, P.vy),
     ps = P.step;
@@ -335,6 +337,12 @@ function moveTick(dt) {
   P.run = run && spd > 1 && !air;
   P.crun = crun && spd > 1 && !air;
   staminaTick(dt);
+  // your body's legs (third person) go by the ground they cover, in the gait that suits the speed
+  if (P.slide <= 0 && P.dodgeT <= 0 && !air) {
+    const kind = P.run ? "run" : P.crun ? "crun" : null,
+      o = { fa: P.bodyA ?? P.a, aim: P.gun > 0.5 && !kind && P.rel <= 0, crouch: P.cr, kind, r: MOVE.r };
+    P.gph = (P.gph || 0) + gaitAdvance(P, P.x - ox, P.y - oy, dt, P.gph || 0, o);
+  }
   // steps: the head bobs once per step and each step makes a sound (soft when crouched); none in the air
   if (P.slide <= 0 && P.dodgeT <= 0 && !air) {
     P.step += spd * dt * 1.7;

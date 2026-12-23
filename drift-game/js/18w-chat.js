@@ -143,7 +143,7 @@ function chatWith(sp, L, id, still) {
 // (`swing: { ID: [to their left, to their right, back] }` on its addLife entry: degrees, and how many cells they step back from it as
 // they do). When you are further round than an easy turn of the head (SWING.far) they shift their feet until you are within one
 // (SWING.easy), the way round that leaves the least for the neck
-const SWING = { far: 1.05, easy: 0.55, rate: 2.2, step: 0.55, reach: 0.4 }; // rate: radians a second; step: radians a footfall; reach: of a walk's step
+const SWING = { far: 1.05, easy: 0.55, rate: 2.2, step: 0.55 }; // rate: radians a second; step: radians a footfall
 function chatSwing(s, on) {
   const W = CHAT.swing;
   if (!W) return;
@@ -172,7 +172,7 @@ function chatSwing(s, on) {
   s.x -= Math.cos(s.fa) * out;
   s.y -= Math.sin(s.fa) * out;
   s.fa += W.at;
-  if (Math.abs(W.v) > 0.05) s.tread = [W.ph % 1, SWING.reach * clamp(Math.abs(W.v) / 1.2, 0, 1)];
+  s.tread = Math.abs(W.v) > 0.05 ? W.ph : undefined; // their feet step round with them
 }
 // is this scene waiting while you talk to someone in it?
 const chatHolds = L => !!TALK.p && CHAT.L === L && TALK.p === CHAT.sp;

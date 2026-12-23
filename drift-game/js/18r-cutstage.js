@@ -438,17 +438,20 @@ function stageActorCue(sc, a, c, cue) {
     cue.dir = o.to ? dirOf(sc, o.to, s, t0, bad) : s.fa + PI;
     cue.t1 = t0 + 0.45;
   } else if (v === "carry") {
-    // carry B [with C] [over D]: B is lifted (over D) and carried: over the shoulder, or between them, C at B's head
-    // walking in their steps
+    // carry B [with C] [over D] [resist R]: B is lifted (over D) and carried: over the shoulder, or between them, C behind
+    // B's head walking in their steps (18tc); carry B down [over D]: the two lay them down again
     const b = thing(2),
       o = optsOf(w.slice(3), bad),
       mate = w[3] === "with" ? thing(4) : null,
-      d = o.over ?? STAGE.lift;
+      down = w.includes("down"),
+      d = o.over ?? (down ? CARRY2.lower : mate ? CARRY2.lift : STAGE.lift);
+    cue.down = down;
     cue.mate = mate && mate.id;
     cue.body = b.id;
     cue.t1 = t0 + d;
+    if (down) return actSetDown(sc, a, b, t0, d);
     b.cues.push({ t0, t1: t0 + d, stage: "carried", lead: a.id, mate: cue.mate, ln: c.ln });
-    if (mate) actCarry(sc, a, mate, b, t0, d); // they step into place, crouch and lift: the body limp between their hands (18t)
+    if (mate) actCarry(sc, a, mate, b, t0, d, o.resist); // they step into place, squat and lift him between them (18tc)
     b.cues.sort((p, q) => p.t0 - q.t0);
   } else if (v === "hold" || v === "take") {
     // hold ITEM: it's in their hands now; take ITEM [over D]: they stoop, pick it up and stand holding it
@@ -490,9 +493,10 @@ function stageState(sc, s, c, t, k) {
   const v = c.stage;
   if (v === "knock") Object.assign(s, { down: true, fall: { t0: c.t0, dir: c.dir }, hold: null, mv: false });
   else if (v === "carry")
-    c.mate || Object.assign(s, { hold: "carry", lift: k, carryT: c.t0 }); // between two: acted (18t)
+    c.mate || c.down || Object.assign(s, { hold: "carry", lift: k, carryT: c.t0 }); // between two: acted (18tc)
   else if (v === "carried") s.carried = c;
   else if (v === "follow") Object.assign(s, { follow: c, hold: "lift" });
+  else if (v === "haul") carry2Haul(sc, s, c, t);
   else if (v === "take") {
     // stoop for the first part, stand back up holding it
     s.stoop = k < 0.7 ? Math.sin((k / 0.7) * PI) : 0;
@@ -522,6 +526,7 @@ function stageArms(a, stowed) {
 function stageResolve(sc, id, s, t) {
   const a = sc.actors[id];
   if (s.body) bodyState(sc, s, t); // others have hold of them (18tb)
+  if (s.haul) carry2Face(sc, s, t); // the front one of a two-person carry (18tc)
   if (s.follow) {
     const f = s.follow,
       L = actorAt(sc, f.lead, t),
@@ -532,6 +537,7 @@ function stageResolve(sc, id, s, t) {
       fa: p.fa,
       mv: L.mv,
       ph: L.ph + 0.5,
+      gait: L.gait,
       mode: L.mode,
       vis: L.vis,
       pose: "idle",
@@ -1022,7 +1028,7 @@ function carriedBody(sc, a, s, t) {
     const m = (a.poses.drape = a.poses.drape || slingModel(a.look, 0));
     to = { m, ...slungAt(L, m) };
   }
-  // between two the lift is acted (18t limpPose, from when their hands are on): until then the body lies where it fell
+  // between two the lift is acted (18tc limpPose, from when their hands are on): until then the body lies where it fell
   const k = c.mate && !s.limp ? 0 : EASE.inout(clamp((t - c.t0) / (c.t1 - c.t0), 0, 1));
   if (k >= 1) return to;
   // the lift: from lying where they fell, eased

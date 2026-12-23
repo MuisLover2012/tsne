@@ -184,7 +184,7 @@ function ramProps() {
 // your pose holding a shield (third person): your legs' own gait, your arms round them
 function shieldPose() {
   const moving = (P.spd || 0) > 0.4;
-  return bodyPose(PVOX.plain, P.step, moving, false, P.cr, shieldWay(), "shield").m;
+  return bodyPose(PVOX.plain, P.gph || 0, moving, false, P.cr, shieldWay(), "shield").m;
 }
 // which way your feet go with a shield: "back", "left", "right" or null (forward)
 function shieldWay() {
@@ -196,7 +196,7 @@ function shieldWay() {
 // the held guard this moment: stumbling where you push them, pulling at your arm, straining one way and another
 function clutchPose(e) {
   const t = JG.shield ? JG.shield.t : 0,
-    legs = stumbleLegs(P.step, (P.spd || 0) > 0.4, P.cr, shieldWay());
+    legs = stumbleLegs(P.gph || 0, (P.spd || 0) > 0.4, P.cr, shieldWay());
   return heldModel(e, legs, Math.floor(t / 1.1) % 3);
 }
 // the guard you could grab now: close, in front of you, in a fight, not a heavy or an elite (or null)

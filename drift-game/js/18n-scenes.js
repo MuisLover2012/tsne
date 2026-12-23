@@ -519,8 +519,8 @@ cast radio = look "{'suit':14}" at 12.9 7.38 hidden voice radio name "Radio"
 42.8  say sp1 "That's him. Lift." for 1.8
 43.4  sp4 take pkg
 42.6  cam at 14.3 6.5 h .9 look 11.86 6.38
-44.2  sp2 carry stranger with sp3 over 1
-45.3  sp2 walk to 10.97 6.5, 8.95 6.5, 6.15 6.5, 4.32 6.5, 2.25 6.5
+44.2  sp2 carry stranger with sp3 over 1.8
+46.1  sp2 walk to 10.97 6.5, 8.95 6.5, 6.15 6.5, 4.32 6.5, 2.25 6.5
 47.6  cam at 13.88 7.72 h .6 look 10.25 6.5 slats push .04
 48.6  sp4 walk to 11.79 6.5, 8.95 6.5, 6.15 6.5, 4.32 6.5, 3 6.5
 47.7  sp1 torch sweep

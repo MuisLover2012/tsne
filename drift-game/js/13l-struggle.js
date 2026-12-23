@@ -150,6 +150,7 @@ function struggleStart(e, choke = false) {
   Object.assign(GRAB, { on: true, e, ph: "hold", t: 0, pt: 0, grip: STRUGGLE.start, held: true, a, ax: P.x, ay: P.y, choke });
   Object.assign(GRAB, { side: Math.random() < 0.5 ? -1 : 1, noiseT: 0 });
   e.held = true; // the AI leaves them alone while you hold on (13c)
+  takedownBegin(e, "choke"); // your own eyes: where you both stood (13z)
   DLIGHTS = DLIGHTS.filter(l => l.k !== "grab");
   DLIGHTS.push((GRAB.light = { k: "grab", x: P.x, y: P.y, r: 3, i: 1.2, lv: 0 })); // a key light on the two of you
   e.fa = a; // they're facing away from you
@@ -174,7 +175,7 @@ function struggleTick(dt) {
   if (e.dead && g.ph === "hold") return struggleEnd();
   if (g.ph === "hold") return struggleHold(dt);
   setPrompt(null);
-  if (g.ph === "win") keepApart(e, struggleBody()); // driving them down: still pressed together, not through
+  if (g.ph === "win") gripPlace(e, struggleBody()); // driving them down: still pressed together, as fitted
   if (g.ph === "win" && g.pt >= STRUGGLE.win) {
     struggleEnd();
     e.hp = Math.min(e.hp, 1);
@@ -209,10 +210,11 @@ function struggleHold(dt) {
   g.sway = gripReact(e, g.a, g.t, 0.12 + 0.06 * g.grip, 0.12 + (1 - g.grip) * 0.22);
   e.holdM = heldModel(e, chokeLegs(g.t, g.grip), g.grip > 0.72 ? 0 : Math.floor(g.t / 0.7) % 3); // legs going, hands pulling
   gripPlace(e, struggleBody());
+  takedownHeld(e); // your own eyes: step in (13z)
   P.x = g.ax;
   P.y = g.ay;
   setPrompt((g.choke ? "Choke: " : "Hold on: ") + Math.round(g.grip * 100) + "%", null, padOn() ? "B ×" : "Q ×");
-  if (g.grip >= 1) return (struggleNext("win"), keepApart(e, struggleBody()));
+  if (g.grip >= 1) return struggleNext("win");
   if (g.grip <= 0 || g.t >= STRUGGLE.len) struggleThrow();
 }
 // they break free and throw you over their shoulder: work out where you land (short of any wall)

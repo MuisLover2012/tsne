@@ -184,10 +184,10 @@ function cutSound(sc, C, base, from = 0) {
       }
       if (c.pts) {
         const v = c.len / (c.t1 - c.t0),
-          n = Math.floor(c.len * CUT_STEP),
+          G = cueGait(c, actorAt(sc, id, c.t0).size || 1, cueLoad(sc.actors[id], c)),
           k = c.mode === "run" ? "deckR" : c.mode === "sneak" ? "deckS" : "deckW";
-        for (let i = 1; i <= n; i++) {
-          const t = c.t0 + i / (CUT_STEP * v),
+        for (let i = 1; i <= G.n; i++) {
+          const t = c.t0 + ((i - G.rest) * G.len) / v,
             s = actorAt(sc, id, t);
           play(k, t, s.x, s.y, 0.45);
           if (armour && i % 2) play("gear", t + 0.03, s.x, s.y, 0.3);

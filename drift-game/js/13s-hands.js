@@ -600,7 +600,7 @@ function handsAction() {
   const t = HS.timed,
     busy = P.busy > 0; // bandaging (15i draws those hands itself)
   if (t && (TIME - t.t0 >= t.dur || TIME < t.t0)) HS.timed = null;
-  const down = busy || (P.wall && P.wall.kind === "hang") ? 1 : 0;
+  const down = busy || (TD.on && !TPV) || (P.wall && P.wall.kind === "hang") ? 1 : 0;
   if (HS.down !== down) HS.down = clamp(HS.down + Math.sign(down - HS.down) * FDT * 6, 0, 1);
   if (busy) return null;
   if (HS.hold) return ((HS.k = 0), HS.hold.name);

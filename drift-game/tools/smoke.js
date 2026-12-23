@@ -5,6 +5,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 const { clipOf, heldOverlap, handGaps } = require("./clip.js");
+const { feetCheck } = require("./feet.js");
 const URL = "file://" + path.resolve(__dirname, "../index.html");
 const SHOTS = process.argv.includes("--shots");
 // Sections (each in its own browser context, closed when done, so memory is freed): core gpu editor intro lift speed deck.
@@ -1302,6 +1303,13 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return { bad };
     });
     check("gaits: a planted stance and a lifted swing for each foot, landing on the footfall", !gait.bad.length, gait);
+    // feet that stay put (tools/feet.js): every kind of walker, on the models as drawn
+    const feet = await feetCheck(b);
+    check(
+      "feet: a planted boot never slides more than 13% of a step, starting and stopping too (yours under a fifth)",
+      feet.ok,
+      feet,
+    );
     // a vault carries your body over the cover, never through it; jumping shows push-off, tuck, reach and a landing
     const moves = await ev(() => {
       resetRoom(0);
@@ -3775,8 +3783,13 @@ hide people
       r.mood =
         moodAt(actorAt(sc, "pell", 2), 2).lean > 0.1 &&
         actPose(sc, sc.actors.pell, actorAt(sc, "pell", 5), 5).act.rig.spine[0] > 0.1;
-      r.limp =
-        !!castBody(sc, "v", actorAt(sc, "v", 5.5), 5.5).m.limbs.warp && castBody(sc, "v", actorAt(sc, "v", 5.5), 5.5).oz > 0.2;
+      const lv = castBody(sc, "v", actorAt(sc, "v", 5.5), 5.5),
+        lz = p => frameWorld(rigFrame(lv), planGrid(p))[2];
+      r.limp = // (hips, knees and shoulders all off the deck)
+        !!lv.m.limbs.warp &&
+        [...lv.m.limbs.legs.map(l => l[1]), ...lv.m.limbs.arms.map(l => l[0]), [11.5, 11, 24 + lv.m.limbs.U]].every(
+          p => lz(p) > 0.2,
+        );
       const o1 = compileScene("opening1"),
         o3 = compileScene("opening3");
       r.opening = [...actTouches(o1, 45.9), ...actTouches(o3, 10), ...actTouches(o3, 47)].map(q => Math.max(q.gap, q.deep));
@@ -3796,6 +3809,51 @@ hide people
         ac.opening.length >= 7 &&
         ac.opening.every(v => v <= 4),
       ac,
+    );
+    // carried between two (18tc): he hangs in a sitting curve between knee and armpit holds, the rear one behind his
+    // head facing the front one's back, he fights now and then, and laid down he is flat on the deck again
+    const two = await ev(() => {
+      const n = addScene(`scene carrytest "two carry one"
+cast a = guard at 5.4 23.0 face W
+cast b = guard at 3.6 23.0 face E
+cast v = guard at 4.7 23.6 face E
+hide guards
+hide people
+0.1   v knock toward W
+4     a carry v with b over 2 resist .6
+6.4   a walk to 5.7 23.6, 5.9 24.2 speed .55
+>0.3  a carry v down over 1.6
+12    end
+`);
+      resetRoom(SETUP_START);
+      playScene(n);
+      const sc = CUT.sc,
+        body = t => castBody(sc, "v", actorAt(sc, "v", t), t),
+        z = (B, p) => frameWorld(rigFrame(B), planGrid(p))[2],
+        heights = t => {
+          const B = body(t),
+            L = B.m.limbs;
+          return { knee: z(B, L.legs[0][1]), hip: z(B, [11.5, 11, 24 + L.U]), sh: z(B, L.arms[0][0]) };
+        },
+        up = heights(6.3),
+        flat = heights(11.5),
+        a = actorAt(sc, "a", 7.2),
+        b = actorAt(sc, "b", 7.2),
+        poses = new Set([...Array(30)].map((_, i) => (cutSeek(6.5 + i * 0.1), body(6.5 + i * 0.1).m))),
+        r = { up, flat, touch: actTouches(sc, 7.2).map(q => Math.max(q.gap, q.deep)) };
+      cutSeek(7.2);
+      r.curve = up.hip < up.knee && up.knee < up.sh && up.hip > 0.15;
+      r.behind = Math.abs(angDiff(a.fa, Math.atan2(a.y - b.y, a.x - b.x))) < 0.2 && Math.hypot(a.x - b.x, a.y - b.y) < 0.55;
+      r.fights = poses.size > 4;
+      r.down = Math.max(flat.knee, flat.hip, flat.sh) < 0.1;
+      CUT.stop = true;
+      cutEnd();
+      return r;
+    });
+    check(
+      "carried between two: a sagging curve, the rear one behind the head, a struggle, laid down flat",
+      two.curve && two.behind && two.fights && two.down && two.touch.length === 4 && two.touch.every(v => v <= 4.5),
+      two,
     );
     check("the opening's club plays: a band in a loop, cigarette smoke", ob.plays && ob.smoke, ob);
     // no clipping (ANIMATION.md): at the club's tables, stools, booths and bar, at the helm, and through the boarders'
@@ -4158,6 +4216,64 @@ hide people
         st.lose.aggro &&
         st.lose.free,
       st,
+    );
+    // takedowns from your own eyes (13z): the grab, your palms on them, laid down, and your eyes back
+    const tdp = await ev(() => {
+      const kc = KC.off,
+        run = level => {
+          resetRoom(0);
+          KC.off = true;
+          for (const o of ENEMIES) o.hidden = o !== ENEMIES[0];
+          const e = ENEMIES[0];
+          Object.assign(e, { x: 14, y: 5, fa: 0, hp: 130, heavy: false, path: null, duties: null });
+          place(13.45, 5, 0);
+          S.armed = false;
+          P.gun = 0;
+          dropMods("test");
+          addMod("test", "takedowns", { add: level - stat("takedowns", 1) }); // 1: the choke, 2: the quick one
+          takedownStart(e);
+          let gap = 0,
+            near = 9,
+            shot = 0,
+            held = true;
+          sim(4, () => {
+            renderWalk();
+            if (!TD.on) return;
+            if (TD.kind === "choke") held = held && !TPV && GRAB.on;
+            if (TD.arms && TD.arms.on > 0.99) {
+              const p = bodyPoints(takeBody(e));
+              for (const q of [TD.arms.A.palm, TD.arms.B.palm]) {
+                let m = 9;
+                for (let i = 0; i < p.length; i += 3) m = Math.min(m, Math.hypot(p[i] - q[0], p[i + 1] - q[1], p[i + 2] - q[2]));
+                gap = Math.max(gap, m * 227); // cm
+                near = Math.min(near, Math.hypot(q[0] - CX, q[1] - CY, q[2] - CHt));
+              }
+              shot++;
+            }
+          });
+          const head = takeWorld(takeBody(e)).head[2];
+          dropMods("test");
+          return {
+            gap: +gap.toFixed(1),
+            near: +near.toFixed(2),
+            shot,
+            held,
+            style: e.fall && e.fall.style,
+            head: +head.toFixed(2),
+            done: e.dead && !TD.on,
+          };
+        };
+      const r = { choke: run(1), quick: run(2) };
+      KC.off = kc;
+      return r;
+    });
+    check(
+      "takedowns in first person: your palms on them, nothing in your eye, laid down on the deck",
+      [tdp.choke, tdp.quick].every(t => t.done && t.shot > 5 && t.gap <= 4 && t.near > 0.1 && t.head < 0.3) &&
+        tdp.choke.held &&
+        tdp.choke.style === "lowered" &&
+        tdp.quick.style === "snapped",
+      tdp,
     );
 
     const sk = await ev(() => {
@@ -10764,7 +10880,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         last = u;
         if (W.k > 0 && W.k < 1) {
           r[W.stair ? "on" : "off"]++; // easing in on the flight, and out past it (they turn off it at the foot)
-          if (/^st:\d+:-1:4:0\.\d+:0\.\d+$/.test(legs)) r.names++;
+          if (/^st:\d+:-1:4:0\.\d+:(0\.\d+|1(\.\d+)?)$/.test(legs)) r.names++; // (REACH is against the gait's own step: 1 at full)
         }
         if (W.k === 1 && Math.abs(W.ph - Math.round(W.ph)) < 0.034) {
           for (const l of voxPerson(a.look, legs).limbs.legs) {

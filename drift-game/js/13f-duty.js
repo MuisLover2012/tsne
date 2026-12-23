@@ -54,11 +54,14 @@ function dutyTick(e, dt) {
 }
 // at the spot: a last step up to what they work at (d.near), closer than paths go
 function stepUp(e, d, dt) {
-  const k = Math.min(1, dt * 4);
+  const k = Math.min(1, dt * 4),
+    ox = e.x,
+    oy = e.y;
   e.up = d;
-  brake(e, dt);
+  e.vx = e.vy = 0;
   e.x += (d.x + Math.cos(d.fa) * d.near - e.x) * k;
   e.y += (d.y + Math.sin(d.fa) * d.near - e.y) * k;
+  walkedTo(e, ox, oy, dt); // (the last step up to it is walked, not slid)
 }
 // move a guard on to its next duty
 function nextDuty(e) {

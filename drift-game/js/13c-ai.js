@@ -8,7 +8,7 @@ const NAVR = 2; // nav cells per map cell
 const BOLT_DMG = 16; // a guard's bolt: about six of them drop you with no armour
 // speeds in cells per second, turn rates in radians per second
 const AI = {
-  walk: 0.95,
+  walk: 0.9,
   search: 1.25,
   run: 2.6,
   strafe: 0.85, // side-stepping while aiming at you: a careful walk, not a glide
@@ -96,13 +96,21 @@ const navFree = (x, y) => {
     j = (y * NAVR) | 0;
   return i >= 0 && j >= 0 && i < NW && j < NH && !NAV[j * NW + i];
 };
-// can a guard walk straight from a to b (every fine cell along the line open)
+// is there a drop (or a ledge too high to step) between two points close together? (levels with floor heights: a pit's edge)
+const navDrop = (ax, ay, bx, by) =>
+  !!CUR.fh && !CUR.leap && Math.abs(CUR.fh[(ay | 0) * MW + (ax | 0)] - CUR.fh[(by | 0) * MW + (bx | 0)]) > MOVE.stepH;
+// can a guard walk straight from a to b (every fine cell along the line open, no drop on the way)
 function navLine(ax, ay, bx, by) {
   const d = Math.hypot(bx - ax, by - ay),
     n = Math.ceil(d / 0.12);
+  let px = ax,
+    py = ay;
   for (let i = 1; i <= n; i++) {
     const t = i / n;
-    if (!navFree(ax + (bx - ax) * t, ay + (by - ay) * t)) return false;
+    const x = ax + (bx - ax) * t,
+      y = ay + (by - ay) * t;
+    if (!navFree(x, y) || navDrop(px, py, x, y)) return false;
+    ((px = x), (py = y));
   }
   return true;
 }
@@ -165,6 +173,7 @@ function navPath(ax, ay, bx, by) {
         if (x < 0 || y < 0 || x >= NW || y >= NH) continue;
         const n = y * NW + x;
         if (NAV[n] || (u && v && (NAV[ky * NW + x] || NAV[y * NW + kx]))) continue;
+        if (CUR.fh && navDrop((kx + 0.5) / NAVR, (ky + 0.5) / NAVR, (x + 0.5) / NAVR, (y + 0.5) / NAVR)) continue;
         const ng = NAVG[k] + (u && v ? 1.414 : 1);
         if (NAVC[n] === NAVSTAMP && (NAVH[n] === -1 || ng >= NAVG[n])) continue;
         NAVC[n] = NAVSTAMP;
@@ -233,9 +242,11 @@ function steer(e, tx, ty, sp, dt, face = true) {
   const wd = Math.hypot(w[0] - e.x, w[1] - e.y) || 1;
   // slow down for the last stretch, and for sharp turns in the path
   const slow = Math.min(1, d / 0.7);
-  let wx = ((w[0] - e.x) / wd) * sp * slow,
-    wy = ((w[1] - e.y) / wd) * sp * slow;
-  [wx, wy] = separate(e, wx, wy);
+  let ux = (w[0] - e.x) / wd,
+    uy = (w[1] - e.y) / wd;
+  const round = face ? roundBody(e, ux, uy, wd, tx, ty) : null; // someone in the way: past them, on the freer side
+  if (round) [ux, uy] = round;
+  let [wx, wy] = separate(e, ux * sp * slow, uy * sp * slow, round);
   const wl = Math.hypot(wx, wy),
     cap = Math.max(sp * 1.3, 0.6); // being nudged apart never makes a guard much faster than it's going
   if (!face && wl > cap) [wx, wy] = [(wx / wl) * cap, (wy / wl) * cap];
@@ -256,8 +267,46 @@ function steer(e, tx, ty, sp, dt, face = true) {
   }
   return false;
 }
-// push the wanted velocity away from other guards close by and from you, so they spread out instead of stacking
-function separate(e, wx, wy) {
+// stepping round whoever stands in the way (you, a guard, one of the people, someone in a scene): look: how far ahead they
+// notice, gap: how far from them they pass, keep: seconds they stay with the side they chose
+const ROUND = { look: 1.4, gap: 0.5, keep: 0.7 };
+const roundList = [];
+// e is walking the way (ux, uy) with its next corner wd away, to (tx, ty): the way to go instead to pass the nearest one in the
+// way, or null when the way is clear (or there is no room on either side)
+function roundBody(e, ux, uy, wd, tx, ty) {
+  let by = null,
+    near = Math.min(ROUND.look, wd + 0.25),
+    off = 0;
+  roundList.length = 0;
+  roundList.push(P, ...ENEMIES, ...PEOPLE, ...BLOCKERS);
+  for (const o of roundList) {
+    if (o === e || o.dead || o.enemy || o.held || o.hidden || Math.hypot(o.x - tx, o.y - ty) < 0.45) continue; // (not whoever they are going to)
+    const dx = o.x - e.x,
+      dy = o.y - e.y,
+      ahead = dx * ux + dy * uy,
+      side = dx * -uy + dy * ux; // to their right (+) or left
+    if (ahead < 0.05 || ahead > near || Math.abs(side) > ROUND.gap - 0.06) continue;
+    if ((o.vx || 0) * ux + (o.vy || 0) * uy > 0.5) continue; // going the same way
+    ((by = o), (near = ahead), (off = side));
+  }
+  if (!by) return null;
+  if (!(e.roundT > TIME)) e.roundS = Math.abs(off) > 0.08 ? -Math.sign(off) : e.sd % 2 < 1 ? 1 : -1;
+  for (const s of [e.roundS, -e.roundS]) {
+    const x = by.x - uy * s * ROUND.gap,
+      y = by.y + ux * s * ROUND.gap;
+    if (!navLine(e.x, e.y, x, y)) continue;
+    e.roundS = s;
+    e.roundT = TIME + ROUND.keep;
+    const d = Math.hypot(x - e.x, y - e.y) || 1;
+    return [(x - e.x) / d, (y - e.y) / d];
+  }
+  return null;
+}
+// push the wanted velocity away from other guards close by and from you, so they spread out instead of stacking. round: the way
+// they are passing someone (roundBody): then it only pushes them sideways, never back the way they came
+function separate(e, wx, wy, round) {
+  const x0 = wx,
+    y0 = wy;
   for (const o of [...ENEMIES, ...PEOPLE]) {
     if (o === e || o.dead || o.enemy) continue;
     const dx = e.x - o.x,
@@ -276,7 +325,8 @@ function separate(e, wx, wy) {
     wx += (dx / d) * 1.5;
     wy += (dy / d) * 1.5;
   }
-  return [wx, wy];
+  const back = round ? (wx - x0) * round[0] + (wy - y0) * round[1] : 0;
+  return back < 0 ? [wx - back * round[0], wy - back * round[1]] : [wx, wy];
 }
 // ease a guard to a stop
 function brake(e, dt) {
@@ -289,14 +339,18 @@ function walkStep(e, dt) {
   const ox = e.x,
     oy = e.y;
   if (Math.abs(e.vx) + Math.abs(e.vy) > 0.01) bodyMove(e, e.vx * dt, e.vy * dt, AI.r);
-  const moved = Math.hypot(e.x - ox, e.y - oy);
-  e.mv = moved > 0.002;
-  walkPhase(e, e.x - ox, e.y - oy, moved, moved * stepsPerMetre(moved / dt)); // (05e-stairs: on steps the cycle follows the treads)
+  return walkedTo(e, ox, oy, dt);
+}
+// the step cycle of a guard or one of the people who has just moved from (ox, oy): by the gait's reach, or on steps by the
+// treads (05e-stairs). Returns that distance
+function walkedTo(e, ox, oy, dt) {
+  const dx = e.x - ox,
+    dy = e.y - oy,
+    moved = Math.hypot(dx, dy),
+    aim = e.act === "aim" || (!!e.st && aimsGun(e));
+  walkPhase(e, dx, dy, moved, gaitAdvance(e, dx, dy, dt, e.ph, { fa: e.fa ?? Math.PI / 2, aim, crouch: e.crk || 0, r: AI.r }));
   return moved;
 }
-// how many steps a guard (or anyone walking) takes per metre at speed v: quicker steps as they speed up, but each
-// step longer too, so a walk is about 3 steps a second and a flat-out run about 6
-const stepsPerMetre = v => Math.min(6, 1.8 + 1.3 * v) / Math.max(v, 0.3);
 // a guard sprinting the last stretch to cover drops into a slide when the way is straight and clear (AI.slide)
 function slideStart(e) {
   const sp = Math.hypot(e.vx, e.vy),
