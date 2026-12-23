@@ -38,3 +38,18 @@
 > person steering more, looked futuristic."
 
 > "I want this to be done really fast."
+
+## Wishes of the night of 24 Dec (all to be done now). The story: STORY.md
+> "The perspective is weird in first person: when I look down things don't seem to match up, floating arms, no neck, etc. This needs to be fixed.
+> Also I want the character creator to be looking into the mirror like the old game."
+> "The walking animation of the cloaked man as he follows you is very strange."
+> "The skill tree doesn't work. Give it a design and think it through more thoroughly, and propose a system that gets you from weak to OP with different
+> choices along the way."
+> "Is there a morality and consequence system, as in stealing and such? Special shop UI that has haggling built into it, not just prompts of asking,
+> with all of these systems coming together: sneaking around, stealing, getting caught will have implications such as being put into a holding
+> cell, paying a fine; aggression: having to fight, etc. Think these systems out further."
+> "The poker doesn't make sense with cards like 11 and such, and the animations aren't made correctly, sometimes my hand is in front of the card;
+> the dealing of the cards is also weird and clunky."
+> "Add a large variety of weapons."
+> "Include the things you just worked on like hands and different heads, so keep going with the work you just did but with a larger team that works
+> on different projects at the same time."
