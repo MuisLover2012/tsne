@@ -53,13 +53,13 @@ function partTurn(M, pt, o) {
   const ang = a.spin ? (o.time ?? TIME) * a.spin + (o.phase || 0) : ((o.pose && o.pose[a.key || pt.k]) || 0) * (a.mul || 1);
   return ang ? { p: a.p, ax: a.ax, c: Math.cos(ang), s: Math.sin(ang) } : null;
 }
-// draw a model at p with basis B, lit by the sun. glow: a level for its glowing parts (a flare), tint: a colour
+// draw a model at p with basis B, lit from the fleet's side (spaceKey). glow: a level for its glowing parts (a flare), tint: a colour
 // every plate is drawn in instead (a hit flash), skip(part): leave a part out, pose: angles for its moving parts
 // (M.anim), phase: where its self-turning parts start, blink: its glow parts tagged "blink" flash. light: where the
 // light comes from instead of the sun, time: the clock for blinking and spinning (a cutscene's), hurt(part): how
-// burnt a part is (darker plates, its lights out)
+// burnt a part is (darker plates, its lights out), lamps(part): does the light of its own lamps fall on it (17s bigParts)
 function drawModel(M, p, B, o = {}) {
-  const L = o.light || SUN,
+  const L = o.light || spaceKey(),
     tm = o.time ?? TIME,
     e = [EC.x - p[0], EC.y - p[1], EC.z - p[2]],
     eye = [dot3(e, B.f), dot3(e, B.r), dot3(e, B.u)]; // the camera in the model's own frame, to skip faces turned away
@@ -86,7 +86,11 @@ function drawModel(M, p, B, o = {}) {
       }
       const lit = Math.max(0, dot3(n, L)),
         c = off ? 15 : pt.c;
-      evaPoly(q, o.tint ?? c, o.tint != null ? 0.6 : 2.35 - lit * 2.2 + fc.v + (o.dark || 0) + burnt);
+      evaPoly(
+        q,
+        o.tint ?? c,
+        o.tint != null ? 0.6 : 2.35 - lit * 2.2 + fc.v + (o.dark || 0) + burnt - (o.lamps && o.lamps(pt) ? fc.lamp || 0 : 0),
+      );
     }
   }
 }
@@ -147,7 +151,7 @@ function updSlugs(dt) {
     const sp = Math.hypot(s.vx, s.vy, s.vz),
       d = [s.vx / sp, s.vy / sp, s.vz / sp],
       step = sp * dt;
-    if (s.hit(s, d, step) || fieldHit(s, d, step)) s.life = 0; // what it's for, then the rocks (17h)
+    if (s.hit(s, d, step) || fieldHit(s, d, step) || bigHit(s, d, step)) s.life = 0; // what it's for, then the rocks (17h), a big ship (17s)
     if (s.tick) s.tick(s, dt); // a bolt with a mind of its own: homing, flak, mines (17k)
     s.x += s.vx * dt;
     s.y += s.vy * dt;
@@ -199,6 +203,7 @@ function shipPlume(st, M, p, B, v, pow, dt) {
   o.bright *= 0.96 + Math.random() * 0.08; // a slight flicker
   st.jets = st.jets || [];
   M.eng.forEach((e, j) => {
+    if (st.out && st.out.includes(j)) return; // (torn off: 17g shipShed)
     const n = toWorld(p, B, e);
     fxJet((st.jets[j] = st.jets[j] || {}), K, n, back, v, dt, o);
     fxEmit(K, n[0], n[1], n[2], v[0], v[1], v[2], dt * 1.2, o.size * (0.8 + w * 0.5), 0.5 + w * 0.5); // the hot core
@@ -234,9 +239,9 @@ function drawSlugs() {
         x: q[0],
         y: q[1],
         z: 0,
-        r: (s.orb ? Math.max(2.5, 60 / q[2]) : 3) * RS,
-        i: s.orb ? 1 : 0.8,
-        c: s.rgb || [255, 90, 70],
+        r: (s.orb ? Math.max(2.5, 60 / q[2]) * (s.hot ? 1.35 : 1) : s.heavy ? Math.max(4, 90 / q[2]) : 3) * RS,
+        i: s.hot ? 1.7 : s.orb || s.heavy ? 1 : 0.8,
+        c: s.hot ? [255, 245, 235] : s.rgb || [255, 90, 70], // white: it will hit you (17w threatTick)
       });
   }
   return halos;

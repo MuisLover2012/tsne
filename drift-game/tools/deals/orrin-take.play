@@ -1,0 +1,17 @@
+# Orrin's thirty: take the turn; two cells for your legs, pushed along the bar
+level dry-cell
+quest orrin 0
+cells 5
+at 6.4 6.3
+look 6.85 5.55 0.42 over 0.6
+wait 1.5
+talk bd
+pick What turn
+pick I'll tell him
+look 6.92 5.57 0.58 over 0.8
+wait 3.5
+do Take the cells
+wait 1
+look 6.85 5.55 0.42 over 0.6
+until over
+wait 2

@@ -158,7 +158,7 @@ function equipVariant(t, i) {
 }
 // a body wearing a set of gear (slot to id), as raw voxels for the turning render
 function personModel(worn, chest) {
-  const o = { ...LOOK, ...gearLook(worn), belt: 15, cy: {} };
+  const o = { ...LOOK, you: true, belt: 15, ...gearLook(worn), cy: {} };
   if (chest !== undefined && o.plates) o.plates = { ...o.plates, chest };
   return voxPerson(o, "idle").raw;
 }
@@ -238,6 +238,7 @@ function gunStats(t, i) {
     ["Reload", n.rel.toFixed(2) + " s", Math.min(1, 0.45 / n.rel)],
     ["Accuracy", "spread " + Math.round(100 / n.acc) + "%", n.acc / M.acc],
     ["Noise", Math.round(n.noise * 100) + "%", n.noise / M.noise],
+    ["Handling", WHEFT[t].heft < 0.2 ? "quick" : WHEFT[t].heft < 0.5 ? "steady" : "sluggish", 1 - 0.85 * WHEFT[t].heft],
     ["Weight", GUN_WT[t] + " kg", null],
   ];
 }
@@ -452,24 +453,26 @@ function voxPoints(m) {
   return p;
 }
 const RGB = PAL.map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
-// draw a model turned by angle a, seen a little from above, filling the canvas; light from the upper left front
-function drawVoxTurn(cv, m, a) {
+// draw a model turned by angle a, seen a little from above, filling the canvas; light from the upper left front. `o` may
+// set its own scale and centre instead (k: pixels per voxel, x, y: where the model's middle goes), the tilt, and dim the light
+function drawVoxTurn(cv, m, a, o = {}) {
   const c = cv.getContext("2d"),
     { list, r, h } = voxPoints(m),
     ca = Math.cos(a),
     sa = Math.sin(a),
-    tilt = 0.38,
-    k = Math.min((cv.width * 0.86) / (2 * r), (cv.height * 0.8) / (h + 2 * r * tilt)),
-    W2 = cv.width / 2,
-    H2 = cv.height / 2,
+    tilt = o.tilt ?? 0.38,
+    k = o.k ?? Math.min((cv.width * 0.86) / (2 * r), (cv.height * 0.8) / (h + 2 * r * tilt)),
+    W2 = o.x ?? cv.width / 2,
+    H2 = o.y ?? cv.height / 2,
+    dim = o.dim ?? 1,
     pts = list.map(([x, y, z, v, ex, ey, up]) => {
       const rx = x * ca - y * sa,
         ry = x * sa + y * ca,
         nx = ex * ca - ey * sa,
         ny = ex * sa + ey * ca,
         light = 0.68 + 0.42 * Math.max(0, up) + 0.4 * Math.max(0, -0.5 * nx + 0.7 * ny) - 0.12 * Math.max(0, -up),
-        lit = v >= 16 ? 1.45 : light,
-        [cr, cg, cb] = RGB[v & 15];
+        lit = v >= 16 && v < 32 ? 1.45 : light * dim,
+        [cr, cg, cb] = v < 32 ? RGB[v & 15] : FLESH.rgb[v - 32];
       return [
         ry,
         z,
@@ -496,7 +499,7 @@ function previewLoop(now) {
   const dt = Math.min(0.1, (now - (PREV_T || now)) / 1000);
   PREV_T = now;
   PREV_A += (PAD.rx || 0) * 3 * dt;
-  if (PREV.a !== PREV_A) drawVoxTurn(PREV.cv, PREV.m, (PREV.a = PREV_A)); // drawn again only when it turns
+  if (PREV.a !== PREV_A) drawVoxTurn(PREV.cv, PREV.m, (PREV.a = PREV_A) + PREV.side); // drawn again only when it turns
   requestAnimationFrame(previewLoop);
 }
 // drag a preview with the mouse to turn it
@@ -513,7 +516,8 @@ function itemModel(it) {
 function showPreview(cv, it) {
   if (!cv || !it) return;
   const on = !!PREV;
-  PREV = { cv, m: itemModel(it) };
+  const m = itemModel(it);
+  PREV = { cv, m, side: m.Y > m.Z * 1.5 ? 0.55 : 0 }; // long things (guns) start turned further, to show their side
   if (!on) requestAnimationFrame(previewLoop);
 }
 
@@ -555,7 +559,7 @@ function equipDraw() {
         ),
       )
       .join("") +
-    `</div></div><div class="eqRight"><canvas id="eqPrev" width="760" height="420"></canvas>` +
+    `</div></div><div class="eqRight"><canvas id="eqPrev" width="700" height="600"></canvas>` +
     `<div class="eqInfo"><h3>${it.n}</h3><small>${it.q}</small><p>${it.d}</p>` +
     (it.stats
       ? `<table class="eqStats">${it.stats

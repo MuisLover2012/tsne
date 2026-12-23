@@ -16,6 +16,9 @@ const EVA = {
   brake: 3.5, // X: how fast the jets cancel drift
   burn: 4, // fuel per second of jets (boost twice as much)
   shove: 3.2, // pushing off the hull
+  steady: 0.7, // in a fight, how fast the suit bleeds your drift off a second while you hold no jet (0 outside fights)
+  aimSlow: 0.4, // in a fight, how much slower you look while aiming down the gun (0.4: 60% speed)
+  mouseEase: 30, // the mouse's turn is spread over a few frames at this rate a second
   r: 0.35, // your size, for bumping into things
   reach: 1.1, // how close the hull must be to grab it
   bounce: 0.3, // how much speed into a surface comes back out
@@ -40,14 +43,13 @@ const ES = {
   puffT: 0,
   hitT: 0,
 };
-// the sun and the stars, as directions (open space all round: no planet below)
-const SUN = norm3([0.55, -0.45, 0.5]),
-  STARS = Array.from({ length: 420 }, (_, i) => {
-    const z = hsh(i, 1, 501) * 2 - 1,
-      a = hsh(i, 2, 502) * 6.283,
-      s = Math.sqrt(1 - z * z);
-    return { d: [s * Math.cos(a), s * Math.sin(a), z], c: hsh(i, 3, 503) < 0.15 ? 20 : hsh(i, 4, 504) < 0.5 ? 28 : 29 };
-  });
+// the stars, as directions (open space all round: no planet, no sun; the fleet's light comes from spaceKey, 18r)
+const STARS = Array.from({ length: 420 }, (_, i) => {
+  const z = hsh(i, 1, 501) * 2 - 1,
+    a = hsh(i, 2, 502) * 6.283,
+    s = Math.sqrt(1 - z * z);
+  return { d: [s * Math.cos(a), s * Math.sin(a), z], c: hsh(i, 3, 503) < 0.15 ? 20 : hsh(i, 4, 504) < 0.5 ? 28 : 29 };
+});
 // a 3D vector at length 1
 function norm3(v) {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -173,7 +175,11 @@ function boxFaces(b, tile = 2.5) {
 // your own runner's lock (a level airlock with ship: true, while it holds station out in the open) the spacewalk is
 // round the runner itself, where it hangs, its breaches there to weld
 function startEVA() {
+  const q = { no: null, go: null };
+  emit("lockout", q); // a listener may keep the lock shut and say why (the story: no suit yet, no gun, 18za), or know where it leads (18ze)
+  if (q.no) return void toast(q.no, 3.5);
   if (!suitUp()) return;
+  if (q.go) return q.go();
   if (!EVA_BOXES.length) buildStation();
   ES.ship = !!(LEVEL.airlock && LEVEL.airlock.ship && CB.from);
   RW.at = ES.ship ? [SH.x, SH.y, SH.z] : null;
@@ -213,9 +219,7 @@ function endEVA() {
   $("stealth").style.display = "";
   const al = ES.ship && LEVEL.airlock;
   if (ES.ship) undockRunner(); // the runner's boxes off again: it flies on from here
-  P.x = al ? al.x + 0.4 : 4.5;
-  P.y = al ? al.y : 1.6;
-  P.a = al ? 0 : PI / 2;
+  [P.x, P.y, P.a] = al ? al.back : [4.5, 1.6, PI / 2];
   P.vx = P.vy = 0;
   P.pitch = 0;
   sfx("hiss");
@@ -276,14 +280,27 @@ function evaPad(mx, my, lx, ly, dt) {
   }
   if (pressed(13)) evaSeal();
 }
+// a mouse move spread over the next few frames (rate a second): the turn to make this frame, in the units of `per`
+// radians a pixel. q keeps what is still to turn, so a jerky mouse turns smoothly and no movement is lost
+function mouseTurn(q, dt, rate, per) {
+  const k = 1 - Math.exp(-dt * rate);
+  q.turnX = (q.turnX || 0) + mdx * per;
+  q.turnY = (q.turnY || 0) + mdy * per;
+  const out = [q.turnX * k, q.turnY * k];
+  q.turnX -= out[0];
+  q.turnY -= out[1];
+  return out;
+}
 // one frame outside: look, jets, the hull, air, and what E does here
 function updEVA(dt) {
   if (EF.dead > 0) return evaDeadTick(dt); // dead in the vacuum (17b)
   if (keys.KeyF && !ES.fHeld) evaSeal();
   ES.fHeld = !!keys.KeyF;
   const pd = PAD.eva || { mx: 0, my: 0, lx: 0, ly: 0 };
-  ES.yaw += mdx * 0.0022 + pd.lx * 2.6 * dt;
-  ES.pitch = clamp(ES.pitch - mdy * 0.0022 - pd.ly * 2 * dt, -1.5, 1.5);
+  const aimK = 1 - (evaFighting() ? EVA.aimSlow : 0) * P.ads, // aiming down the gun in a fight: a slower, steadier look
+    [mx, my] = mouseTurn(ES, dt, EVA.mouseEase, 0.0022 * aimK);
+  ES.yaw += mx + pd.lx * 2.6 * dt * aimK;
+  ES.pitch = clamp(ES.pitch - my - pd.ly * 2 * dt * aimK, -1.5, 1.5);
   const { f, r } = evaAxes(),
     fw = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - pd.my,
     st = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pd.mx,
@@ -337,7 +354,13 @@ function updEVA(dt) {
   ES.held = !!(keys.Space || PAD.b[0]);
   ES.inp = ES.grab ? { fw: 0, st: 0, up: 0, boost: false } : { fw, st, up, boost };
   evaMotionTick(dt); // how your body moves in the suit (17j)
-  // drift: nothing slows you down out here
+  // drift: nothing slows you down out here, except in a fight, where the suit's stabilisers bleed it off while no jet fires
+  if (!ES.grab && evaFighting() && Math.hypot(fw, st, up) < 0.05) {
+    const k = Math.exp(-dt * EVA.steady);
+    ES.vx *= k;
+    ES.vy *= k;
+    ES.vz *= k;
+  }
   ES.x += ES.vx * dt;
   ES.y += ES.vy * dt;
   ES.z += ES.vz * dt;
@@ -444,8 +467,13 @@ function evaHud(near) {
     1,
   );
 }
-// the camera's projection this frame
-const EC = { x: 0, y: 0, z: 0, f: [1, 0, 0], r: [0, 1, 0], u: [0, 0, 1], fv: 1 };
+// the camera's projection this frame: where it is, its axes, fv: pixels to a step aside at depth 1. A picture that slides as you look up
+// and down instead of tipping (the walking view's) has its own row straight ahead (hz) and its own pixels to a step up (fy): camSlide
+const EC = { x: 0, y: 0, z: 0, f: [1, 0, 0], r: [0, 1, 0], u: [0, 0, 1], fv: 1, hz: null, fy: null };
+const camRow = () => EC.hz ?? H / 2,
+  camUp = () => EC.fy ?? EC.fv;
+// draw through a picture that slides (hz, fy), or through one that tips again (nothing given): whoever sets it puts it back
+const camSlide = (hz = null, fy = null) => ((EC.hz = hz), (EC.fy = fy));
 // a polygon of world points: into the camera, cut at the near plane, onto the screen, filled with depth
 function evaPoly(q, col, lvl) {
   const cam = [];
@@ -471,7 +499,9 @@ function evaPoly(q, col, lvl) {
     }
   }
   if (cl.length < 3) return;
-  const pts = cl.map(c => [W / 2 + (c[0] * EC.fv) / c[2], H / 2 - (c[1] * EC.fv) / c[2], 1 / c[2]]);
+  const hz = camRow(),
+    fy = camUp(),
+    pts = cl.map(c => [W / 2 + (c[0] * EC.fv) / c[2], hz - (c[1] * fy) / c[2], 1 / c[2]]);
   fillPoly(pts, col, lvl);
 }
 // a world point on the screen: [x, y, depth], or null behind you
@@ -483,33 +513,18 @@ function evaProj(x, y, z) {
   if (cz < 0.05) return null;
   return [
     W / 2 + ((dx * EC.r[0] + dy * EC.r[1] + dz * EC.r[2]) * EC.fv) / cz,
-    H / 2 - ((dx * EC.u[0] + dy * EC.u[1] + dz * EC.u[2]) * EC.fv) / cz,
+    camRow() - ((dx * EC.u[0] + dy * EC.u[1] + dz * EC.u[2]) * camUp()) / cz,
     cz,
   ];
 }
-// space behind everything: black, the stars and the sun
+// space behind everything: black, the far stars and the fleet's old hulls with the Concord far off (18r spaceWorld); there is
+// no sun. Returns the glows the picture's post pass adds (pin lights, the Concord's), the one place that makes them
 function drawSky() {
-  FB.fill(shade(0, 2.2, 0, 0));
-  ZBUF.fill(0);
-  DEP.fill(60);
-  for (const s of STARS) {
-    const d = s.d,
-      cz = d[0] * EC.f[0] + d[1] * EC.f[1] + d[2] * EC.f[2];
-    if (cz < 0.1) continue;
-    const x = (W / 2 + ((d[0] * EC.r[0] + d[1] * EC.r[1] + d[2] * EC.r[2]) * EC.fv) / cz) | 0,
-      y = (H / 2 - ((d[0] * EC.u[0] + d[1] * EC.u[1] + d[2] * EC.u[2]) * EC.fv) / cz) | 0;
-    if (x >= 0 && y >= 0 && x < W && y < H) FB[y * W + x] = shade(s.c, 0.6, x, y);
-  }
-  const sp = evaProj(EC.x + SUN[0] * 100, EC.y + SUN[1] * 100, EC.z + SUN[2] * 100);
-  if (sp) {
-    const R = 5 * RS;
-    for (let y = -R; y <= R; y++)
-      for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) px(sp[0] + x, sp[1] + y, shade(28, 0, 0, 0));
-  }
-  return sp;
+  return drawFleet(Object.assign(spaceWorld(), laneSky()), TIME); // (in a lane the fleet slides past and the Concord grows, 17n)
 }
-// the hull, plates facing you, lit by the sun
+// the hull, plates facing you, lit from the fleet's side (spaceKey)
 function drawHull() {
+  const K = spaceKey();
   for (const b of EVA_BOXES) {
     const glow = b.c >= 16;
     for (const fc of b.faces) {
@@ -521,7 +536,7 @@ function drawHull() {
         else evaPoly(fc.q, b.c, 0);
         continue;
       }
-      const lit = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]);
+      const lit = Math.max(0, n[0] * K[0] + n[1] * K[1] + n[2] * K[2]);
       evaPoly(fc.q, b.c, 2.35 - lit * 2.2 + fc.v + (b.k === "solar" ? 0.3 : 0));
     }
   }
@@ -551,7 +566,7 @@ function renderEVA() {
   POST.refl = false;
   POST.bloom = 1.3;
   POST.tint = null;
-  POST.halos = [...(sp ? [{ x: sp[0], y: sp[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : []), ...fight];
+  POST.halos = [...sp, ...fight];
   evaOverlay(); // your gun, the crosshair, a breach (17b)
   visorBreath(); // (17j)
 }
@@ -579,6 +594,7 @@ on("built", () => {
   if (!al) return;
   const [cx, cy] = al.wall;
   CUR.things.push({ x: al.x, y: al.y, n: "Airlock", a: () => "cycle it and go outside", f: startEVA });
+  if (al.ship) return; // (your own ship's lock has its leaf and its lamp: 13wd)
   LAMPS.push({ x: al.x, y: cy + 1.3, r: 2.4, i: 0.8, c: [140, 255, 180], fl: 0 }); // a green lamp over the door
   CCL[(cy + 1) * MW + cx] = CEIL_LAMP;
   for (let f = 0; f < 4; f++) WCACHE[(cy * MW + cx) * 4 + f] = HATCH_TEX;

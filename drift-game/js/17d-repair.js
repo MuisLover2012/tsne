@@ -4,7 +4,7 @@
 // sparks. Float up to one, press E (B on a pad) and hold still while you weld it: the bigger the breach, the longer
 // (REPAIR.perDmg seconds a point). Drifting off stops the weld, and raiders don't wait for you to finish.
 // Or pay the crew at the helm to do it all (REPAIR.cr power cells a point of damage), and restock seekers and chaff.
-const REPAIR = { reach: 1.3, perDmg: 0.12, min: 1.5, cr: 0.25, seekerCr: 30, chaffCr: 8 };
+const REPAIR = { reach: 1.3, perDmg: 0.03, min: 1.5, cr: 0.1, seekerCr: 30, chaffCr: 8 };
 const RW = { spot: null, t: 0, need: 0, at: null }; // the weld under way; at: where the runner holds station, off the dock
 // where the runner sits for a spacewalk: in the dock, or out where it holds station (RW.at, set by a spacewalk from its
 // own lock, 17-eva); either way facing +x
@@ -98,7 +98,7 @@ function drawBreaches() {
 const repairHud = () =>
   SHIP_ST.spots.length ? `<small>RUNNER: ${SHIP_ST.spots.length} BREACHES · HULL ${hullPct(shipHull())}</small><br>` : "";
 // the dock's crew, at the helm: they patch every breach for credits
-const crewCost = () => Math.max(1, Math.ceil((SHIP.max - shipHull()) * REPAIR.cr));
+const crewCost = () => Math.max(1, Math.ceil((shipMax() - shipHull()) * REPAIR.cr));
 // pay the dock's crew to patch every breach
 function crewRepair() {
   if (!SHIP_ST.spots.length) return void toast("The runner needs nothing.", 1.4);

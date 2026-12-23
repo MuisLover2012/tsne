@@ -10,7 +10,7 @@ const SPFX = {
   chunkSpeed: 9, // how fast pieces leave the blast
   dust: 80, // motes round you
   dustBox: 46, // the size of the box of space they fill round the camera (they wrap round in it)
-  kick: 0.06, // your guns' kick on the view
+  kick: 0.13, // your guns' kick on the view
 };
 let WRECKS = [],
   FLASH3 = [];
@@ -105,6 +105,54 @@ function muzzleFlash(p, d, v) {
   FLASH3.push({ x: p[0], y: p[1], z: p[2], l: 0.05, max: 0.05, r: 6, c: [255, 210, 140] });
   SH.kick = SPFX.kick;
 }
+// a part of your runner shot off (a name in SHIPS.runner.spots): it flies off burning, an engine with it burns no more, and she
+// smokes where it was. from: the way the hit came
+function shipShed(name, from) {
+  if (SHIP_ST.gone.includes(name)) return;
+  const M = SHIPS.runner,
+    sp = M.spots[name],
+    at = toWorld([SH.x, SH.y, SH.z], SH.B, sp.at),
+    out = norm3(at.map((v, i) => v - [SH.x, SH.y, SH.z][i] - (from ? from[i] : 0)));
+  SHIP_ST.gone.push(name);
+  tornEngines();
+  WRECKS.push({
+    M: looseModel(M, name),
+    x: at[0],
+    y: at[1],
+    z: at[2],
+    vx: SH.vx * 0.86 + out[0] * 5,
+    vy: SH.vy * 0.86 + out[1] * 5,
+    vz: SH.vz * 0.86 + out[2] * 5,
+    B: { f: SH.B.f.slice(), r: SH.B.r.slice(), u: SH.B.u.slice() },
+    ax: norm3([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]),
+    w: 3.2,
+    l: 9,
+    burn: true,
+  });
+  shipBoom(...at, [SH.vx, SH.vy, SH.vz], 0.5);
+  SH.shake = Math.max(SH.shake || 0, 0.7);
+  emit("shipshed", { part: name });
+}
+// which engines went with the parts she lost, and the side she pulls to now
+function tornEngines() {
+  const M = SHIPS.runner;
+  SH.out = SHIP_ST.gone.flatMap(n => M.spots[n].eng || []);
+  SH.pull = Math.sign(SH.out.reduce((n, i) => n + M.eng[i][1], 0));
+}
+// your runner's torn-off parts, as drawModel leaves them out
+function tornOff() {
+  if (!SHIP_ST.gone.length) return null;
+  const sets = SHIP_ST.gone.map(n => spotBoxes(SHIPS.runner, n));
+  return pt => sets.some(s => s.has(pt.i));
+}
+// smoke and sparks where a part was torn off
+function tornSmoke(dt) {
+  for (const n of SHIP_ST.gone) {
+    if (Math.random() > dt * 22) continue;
+    const p = toWorld([SH.x, SH.y, SH.z], SH.B, SHIPS.runner.spots[n].at);
+    fxEmit(Math.random() < 0.4 ? sparkKind(19) : "vent", ...p, SH.vx * 0.8, SH.vy * 0.8, SH.vz * 0.8, 0.8, 0.9);
+  }
+}
 // a round striking a ship at a point: a white flash, sparks, chips of plate knocked off along the round's way
 function hitFlash(at, v, big) {
   fxEmit("flash", at[0], at[1], at[2], v[0], v[1], v[2], 0.08, big ? 2 : 1, 1);
@@ -116,9 +164,9 @@ function hitFlash(at, v, big) {
 function drawMotes() {
   if (!MOTES.length) for (let i = 0; i < SPFX.dust; i++) MOTES.push([Math.random(), Math.random(), Math.random()]);
   const L = SPFX.dustBox,
-    v = [SH.vx, SH.vy, SH.vz],
+    v = [SH.vx + LANE.v, SH.vy, SH.vz], // (on a long burn the lane runs past too, 17n)
     sp = Math.hypot(...v),
-    k = Math.min(0.09, 0.012 + sp * 0.0012) * (SH.boost ? 1.6 : 1);
+    k = Math.min(14 / Math.max(1, sp), Math.min(0.09, 0.012 + sp * 0.0012) * (SH.boost ? 1.6 : 1));
   if (sp < 2) return;
   for (const m of MOTES) {
     const p = [0, 1, 2].map(i => {
@@ -138,9 +186,9 @@ function poseShips(dt) {
   SH.podA = (SH.podA || 0) + (pod - (SH.podA || 0)) * ek;
   for (const e of SF.foes) {
     if (e.dead) continue;
-    // a cutter's blades lie flat as it comes at you and fold up when it runs or breaks off; a jink flicks them
+    // a cutter's blades lie flat as it comes at you and fold up when it runs or breaks off; a roll flicks them
     const blade = e.hulk ? 0.6 : e.mode === "attack" ? 0 : 0.45;
-    e.bladeA = (e.bladeA || 0) + (blade + Math.hypot(...e.jx) * 0.01 - (e.bladeA || 0)) * ek;
+    e.bladeA = (e.bladeA || 0) + (blade + (e.roll ? 0.4 : 0) - (e.bladeA || 0)) * ek;
     // a reaver's turret turns toward you
     const to = [SH.x - e.x, SH.y - e.y, SH.z - e.z],
       want = Math.atan2(dot3(to, e.B.r), dot3(to, e.B.f));

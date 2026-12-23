@@ -1,0 +1,11 @@
+# buying: standing at the hatch, your eyes follow the keeper to the back room and back (focus)
+level shop-pawn
+quest gun 1
+cells 40
+at 4.45 3.45
+look 4.45 2.75 0.6
+wait 1
+talk pawnIn.pk
+pick Ten cells
+look off
+wait 24

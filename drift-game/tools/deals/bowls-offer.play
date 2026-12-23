@@ -1,0 +1,18 @@
+# Two bowls short: Tamsa's offer, the dead cell from under the counter
+level well
+run document.head.insertAdjacentHTML("beforeend","<style>#toast{display:none!important}</style>")
+at 11.3 14.45
+look 11.47 15.2 0.45
+wait 0.5
+talk
+wait 9
+still cell-held
+wait 2
+pick What boy?
+wait 6
+still boy
+pick I'll talk to him
+wait 3
+look 11.47 15.2 0.45
+wait 1
+still counter-after

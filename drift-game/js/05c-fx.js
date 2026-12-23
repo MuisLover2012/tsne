@@ -154,6 +154,33 @@ const FXK = {
     g: 7,
   },
   // a puff of cold gas from a suit's or a ship's thrusters in vacuum: white, gone in a moment as it spreads
+  dustfall: {
+    draw: "smoke",
+    ramp: [
+      [0, 206, 190, 168, 0],
+      [0.06, 206, 190, 168, 0.95],
+      [0.5, 160, 150, 140, 0.6],
+      [1, 120, 116, 116, 0],
+    ],
+    s0: 0.16,
+    s1: 0.9,
+    drag: 0.5,
+    g: 1.3,
+    soft: 0,
+  },
+  // broken bits of a ship's vault that come down with it, and hop once
+  rubble: {
+    draw: "solid",
+    ramp: [
+      [0, 190, 180, 168, 1],
+      [1, 130, 126, 126, 1],
+    ],
+    s0: 0.02,
+    s1: 0.02,
+    drag: 0,
+    g: 4.6,
+    bounce: 0.3,
+  },
   coldgas: {
     draw: "smoke",
     ramp: [
@@ -181,6 +208,22 @@ const FXK = {
     s1: 0.55,
     drag: 2.4,
     g: 0,
+    soft: 0,
+  },
+  // a tongue of a fire that burns on: wide and yellow at its foot, thin and red where it goes out
+  flame: {
+    draw: "glow",
+    ramp: [
+      [0, 255, 190, 90, 0],
+      [0.12, 255, 176, 80, 0.55],
+      [0.45, 240, 110, 40, 0.42],
+      [0.8, 170, 50, 22, 0.24],
+      [1, 80, 20, 16, 0],
+    ],
+    s0: 0.13,
+    s1: 0.03,
+    drag: 0.6,
+    g: -1.1,
     soft: 0,
   },
   // the smoke a blast leaves in space: lit warm from inside at first, then dark and spreading, no up or down
@@ -591,7 +634,7 @@ function fxDraw(proj, focal, front = false) {
     if (K.solid) fxSquare(q[0], q[1], z, r, L[l], L[l + 1], L[l + 2], front);
     else fxBlob(q[0], q[1], z, r, K, L[l], L[l + 1], L[l + 2], alpha * near);
   }
-  FXL.on ||= FXL.n > 0; // (||=: the level's warm wash may already have switched the layer on)
+  FXL.on ||= FXL.n > 0; // (||=: a scene's light (18r) may already have switched the layer on)
 }
 // a soft round blob at screen (sx, sy), depth z, radius r pixels; a blob smaller than a pixel lands on one pixel, as
 // bright as its area

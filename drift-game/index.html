@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen:wght@400;700&family=Manrope:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/screens.css">
 <script>if (location.hash === "#editor") location.replace("editor.html");</script>
 </head>
 <body>
@@ -16,14 +17,23 @@
 <div class="ui" id="hud"></div><div class="ui" id="ammo"></div>
 <div class="ui" id="prompt"></div><div class="ui" id="playtest"><b>Play-test</b> &middot; <i>O</i> Back to editor</div>
 <div class="ui" id="toast"></div>
-<div class="ui" id="stealth"></div><div class="ui" id="fin"></div><div class="ui" id="bark"></div><div class="ui" id="cr"></div><div class="ui lbar" id="barT"></div><div class="ui lbar" id="barB"></div>
-<div class="ui" id="dlg"><div id="dlgName"></div><div id="dlgCol"><div id="dlgText"></div><ol id="dlgOpts"></ol></div><small>E skip line · 1-9 or click answer · Esc leave</small></div>
+<div id="shipHurt"></div>
+<div class="ui" id="shipBoss"></div>
+<div class="ui" id="stealth"></div><div class="ui" id="fin"></div><div class="ui" id="bark"></div><div class="ui" id="cap"></div><div class="ui" id="cr"></div><div class="ui lbar" id="barT"></div><div class="ui lbar" id="barB"></div>
+<div class="ui" id="trade" style="display: none"><b id="trHead"></b><canvas id="trModel" width="150" height="120"></canvas><strong id="trName"></strong><p id="trWhat"></p><div id="trPrice"></div><div id="trPat"></div><div id="trCells"></div></div>
+<div class="ui" id="dlg"><div id="dlgSaid"><b id="dlgName"></b><em id="dlgRead"></em><span id="dlgText"></span></div><div id="dlgAsk"><ol id="dlgOpts"></ol></div><small id="dlgKeys"></small></div>
 <div class="ui" id="cutFade"></div><div class="ui" id="cutTitle"></div><div class="ui" id="cutSub"></div><div class="ui" id="cutSkip">Press again to skip</div>
-<div class="ui" id="startPick" style="pointer-events:auto"><div class="panel box pbox"><h2>Drift</h2><button class="btn" id="bMain">Main game</button><button class="btn alt" id="bDemo">Demo room</button><p class="small" style="color:#566c86;margin-top:14px">Main game: start from scratch, in your berth &middot; Demo room: the training deck to try things</p></div></div>
+<div class="ui" id="startPick" style="pointer-events:auto"><div class="tMenu"><h1>Drift</h1><p>Year two thousand. Halfway there.</p><button class="btn" id="bCont">Continue<small></small></button><button class="btn" id="bMain">New game</button><button class="btn" id="bDemo">Training deck</button><button class="btn" id="bSet">Settings</button></div><div id="titleLine"></div><small class="tSkip">Enter or click: skip</small></div>
+<div class="ui" id="fell"></div><div class="ui" id="kept">Saved</div>
+<canvas class="ui" id="lkMirror"></canvas>
+<div class="ui" id="looks" style="pointer-events:auto"><div class="lkPane"><div id="lkSide"></div><canvas id="lkPrev" width="360" height="480"></canvas></div></div>
 <div class="ui" id="menu" style="pointer-events:auto"></div>
 <div class="ui" id="pause" style="pointer-events:auto"><div class="panel box pbox">
   <h2>Paused</h2>
-  <button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSave">Save (F5)</button><button class="btn alt" id="bLoad">Load (F9)</button><button class="btn alt" id="bReset">Start over (level 1, unlimited points)</button><button class="btn alt" id="bAll">Learn every skill (test)</button><button class="btn alt" id="bCtl">Controls</button><button class="btn alt" id="bSuit">Suit menu (I)</button><button class="btn alt" id="bEditor">Level editor</button><button class="btn alt" id="bQual">Detail</button><div class="tRow"><span>Text on screen</span><button class="btn alt" id="bTxtSize">Size</button><button class="btn alt" id="bTxtGlass">Backing</button><button class="btn alt" id="bTxtLook">Look</button></div>
+  <div class="pCols"><div class="pMain">
+  <button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSave">Save <small>F5</small></button><button class="btn alt" id="bLoad">Load <small>F9</small></button><button class="btn alt" id="bSuit">Suit menu <small>I</small></button><button class="btn alt" id="bCtl">Controls</button><button class="btn alt" id="bReset">Back to the title</button>
+  <div class="tRow two"><span>For testing</span><button class="btn alt" id="bAll">Learn every skill</button><button class="btn alt" id="bEditor">Level editor</button></div>
+  </div><div class="pSet"><div id="setRows"></div><button class="btn alt" id="bQual">Detail</button><div class="tRow"><span>Text on screen</span><button class="btn alt" id="bTxtSize">Size</button><button class="btn alt" id="bTxtGlass">Backing</button><button class="btn alt" id="bTxtLook">Look</button></div></div></div>
   <p class="small" style="color:#566c86;margin-top:14px">P or Esc pauses &middot; on a pad: Menu pauses, d-pad moves, A picks, B resumes</p>
 </div><div class="panel box cbox" id="ctlBox" style="display:none"></div></div>
 <script src="js/01-core.js"></script>
@@ -33,9 +43,13 @@
 <script src="js/02c-mumble.js"></script>
 <script src="js/03a-raster.js"></script>
 <script src="js/03-voxels.js"></script>
+<script src="js/03d-gait.js"></script>
 <script src="js/03b-rig.js"></script>
+<script src="js/03c-heads.js"></script>
 <script src="js/04-surfaces.js"></script>
+<script src="js/04-props.js"></script>
 <script src="js/04a-light.js"></script>
+<script src="js/04l-patina.js"></script>
 <script src="js/04b-dressing.js"></script>
 <script src="js/04c-guns.js"></script>
 <script src="js/04d-berth.js"></script>
@@ -43,12 +57,23 @@
 <script src="js/05a-events.js"></script>
 <script src="js/05b-stats.js"></script>
 <script src="js/05c-fx.js"></script>
+<script src="js/05ce-flames.js"></script>
 <script src="js/05d-haze.js"></script>
+<script src="js/05e-stairs.js"></script>
 <script src="js/04e-interior.js"></script>
 <script src="js/04f-docks.js"></script>
 <script src="js/04g-grime.js"></script>
 <script src="js/04h-wear.js"></script>
 <script src="js/04i-ship.js"></script>
+<script src="js/04j-ground.js"></script>
+<script src="js/04k-shopware.js"></script>
+<script src="js/04ka-goods.js"></script>
+<script src="js/04q-hall.js"></script>
+<script src="js/04m-plates.js"></script>
+<script src="js/04n-hullplates.js"></script>
+<script src="js/04o-wrecked.js"></script>
+<script src="js/04p-lastlamp.js"></script>
+<script src="js/04r-campware.js"></script>
 <script src="js/06-level.js"></script>
 <!-- content: each level is data in its own file (format in content/README.md) -->
 <script src="content/lift-car.js"></script>
@@ -58,14 +83,25 @@
 <script src="content/levels/runners-deck.js"></script>
 <script src="content/levels/berth-row.js"></script>
 <script src="content/levels/dry-cell.js"></script>
+<script src="content/levels/shop-kit.js"></script>
+<script src="content/levels/shop-pawn.js"></script>
+<script src="content/levels/shop-clinic.js"></script>
+<script src="content/levels/shop-loan.js"></script>
+<script src="content/levels/shop-debt.js"></script>
+<script src="content/levels/shop-store.js"></script>
 <script src="content/levels/well.js"></script>
 <script src="content/levels/docks.js"></script>
+<script src="content/levels/berth-four.js"></script>
 <script src="content/levels/lift-test.js"></script>
 <script src="content/levels/wear-test.js"></script>
+<script src="content/ships/runner-near.js"></script>
 <script src="js/09-ui.js"></script>
+<script src="js/09b-captions.js"></script>
 <script src="js/10-player.js"></script>
 <script src="js/13-walk.js"></script>
+<script src="js/13-walkview.js"></script>
 <script src="js/13a-move.js"></script>
+<script src="js/13aa-vault.js"></script>
 <script src="js/13b-stealth.js"></script>
 <script src="js/13c-ai.js"></script>
 <script src="js/13d-gadgets.js"></script>
@@ -75,14 +111,30 @@
 <script src="js/13h-tactics.js"></script>
 <script src="js/13i-cover.js"></script>
 <script src="js/13j-people.js"></script>
+<script src="js/13ja-passers.js"></script>
 <script src="js/13k-talk.js"></script>
 <script src="js/13l-struggle.js"></script>
+<script src="js/13z-takedown.js"></script>
 <script src="js/13m-disguise.js"></script>
 <script src="js/13n-alert.js"></script>
 <script src="js/13o-temper.js"></script>
 <script src="js/13p-break.js"></script>
 <script src="js/13q-window.js"></script>
-<script src="js/13r-dockships.js"></script>
+<script src="js/13r-falls.js"></script>
+<script src="js/13r-inside.js"></script>
+<script src="content/views/holdfast.js"></script>
+<script src="js/13s-hands.js"></script>
+<script src="js/13v-reloads.js"></script>
+<script src="js/13x-handover.js"></script>
+<script src="js/13y-heights.js"></script>
+<script src="js/13t-acts.js"></script>
+<script src="js/13u-holds.js"></script>
+<script src="js/13v-yard.js"></script>
+<script src="js/13w-yardkit.js"></script>
+<script src="js/13wa-navekit.js"></script>
+<script src="js/13wb-hangar.js"></script>
+<script src="js/13wb-hallkit.js"></script>
+<script src="js/13wd-runnerkit.js"></script>
 <script src="js/14-armor.js"></script>
 <script src="js/14b-heal.js"></script>
 <script src="js/15a-weapons.js"></script>
@@ -90,6 +142,7 @@
 <script src="js/16-pause.js"></script>
 <script src="js/16a-controls.js"></script>
 <script src="js/16b-text.js"></script>
+<script src="js/16c-settings.js"></script>
 <script src="js/17-eva.js"></script>
 <script src="js/17a-space.js"></script>
 <script src="js/17b-evafight.js"></script>
@@ -104,11 +157,28 @@
 <script src="js/17k-volleys.js"></script>
 <script src="js/17l-helm.js"></script>
 <script src="js/17m-dock.js"></script>
+<script src="js/17n-lane.js"></script>
+<script src="js/17o-snare.js"></script>
+<script src="js/17p-bridge.js"></script>
+<script src="js/17q-berth.js"></script>
+<script src="js/17r-solid.js"></script>
+<script src="js/17t-duel.js"></script>
+<script src="js/17u-fly.js"></script>
+<script src="js/17v-wing.js"></script>
+<script src="js/17w-impact.js"></script>
+<script src="js/17x-reel.js"></script>
+<script src="js/17s-bighull.js"></script>
+<script src="js/17y-hulldeck.js"></script>
+<script src="js/17z-skyfight.js"></script>
+<script src="js/17yb-open.js"></script>
+<script src="js/17yc-wrecks.js"></script>
 <script src="content/space/hull-raid.js"></script>
 <script src="content/space/ship-types.js"></script>
 <script src="content/space/cutter-raid.js"></script>
 <script src="content/space/ladder.js"></script>
 <script src="js/18-save.js"></script>
+<!-- (04l: berth four's looks and its waking lamps; loaded here because it saves) -->
+<script src="js/04l-berthfour.js"></script>
 <script src="content/skills.js"></script>
 <script src="js/15b-skills.js"></script>
 <script src="js/15c-abilities.js"></script>
@@ -128,27 +198,78 @@
 <script src="js/18m-cutscene.js"></script>
 <script src="js/18o-cutsound.js"></script>
 <script src="js/18p-cutspace.js"></script>
+<script src="content/space/deck-battle.js"></script>
 <script src="js/18r-cutfleet.js"></script>
 <script src="js/18s-cutfight.js"></script>
 <script src="js/18t-cutact.js"></script>
+<script src="js/18tb-bodies.js"></script>
+<script src="js/18tc-carry.js"></script>
 <script src="js/18q-killcam.js"></script>
 <script src="js/18r-cutstage.js"></script>
 <script src="js/18n-scenes.js"></script>
 <script src="js/18v-life.js"></script>
+<script src="js/18va-dodge.js"></script>
 <script src="js/18v-focus.js"></script>
 <script src="js/18w-chat.js"></script>
+<script src="js/18wa-reads.js"></script>
+<script src="js/18wb-deals.js"></script>
+<script src="js/18wd-seats.js"></script>
+<script src="js/18we-brawl.js"></script>
+<script src="js/18wc-trade.js"></script>
+<script src="js/18wd-mind.js"></script>
+<script src="js/18we-sway.js"></script>
+<script src="js/18wf-crime.js"></script>
+<script src="js/18wg-hands.js"></script>
 <script src="js/18y-quests.js"></script>
+<script src="js/18yb-questcard.js"></script>
 <script src="content/life/berth-row.js"></script>
 <script src="content/life/well.js"></script>
 <script src="content/life/docks.js"></script>
 <script src="content/life/dry-cell.js"></script>
+<script src="content/life/shops.js"></script>
+<script src="content/trade.js"></script>
+<script src="content/minds.js"></script>
+<script src="content/sway.js"></script>
+<script src="content/factions.js"></script>
+<script src="content/life/side-gun.js"></script>
 <script src="content/life/berth-row-talk.js"></script>
 <script src="content/life/well-talk.js"></script>
 <script src="content/life/dry-cell-talk.js"></script>
+<script src="content/life/cards-back.js"></script>
+<script src="content/life/dry-cell-meet.js"></script>
+<script src="content/life/side-orrin.js"></script>
+<script src="content/life/side-bowls.js"></script>
 <script src="content/quests/intro-side.js"></script>
+<script src="content/quests/adrift.js"></script>
+<script src="content/quests/intro-gun.js"></script>
+<script src="content/quests/bar-cards.js"></script>
 <script src="js/18u-intro.js"></script>
+<script src="js/18uc-meet.js"></script>
+<script src="js/18ua-looks.js"></script>
 <script src="js/18x-transit.js"></script>
+<script src="js/18z-ambush.js"></script>
+<script src="js/18za-kit.js"></script>
+<script src="js/18zb-hold.js"></script>
+<script src="js/18zc-boarding.js"></script>
+<script src="js/18zd-taken.js"></script>
+<script src="js/18ze-crossing.js"></script>
+<script src="js/18zea-walls.js"></script>
+<script src="js/18zg-breaking.js"></script>
+<script src="js/18zga-blows.js"></script>
+<script src="js/18zh-adrift.js"></script>
+<script src="js/18zi-stranded.js"></script>
 <script src="content/intro.js"></script>
+<script src="content/ambush.js"></script>
+<script src="content/walls.js"></script>
+<script src="content/levels/their-deck.js"></script>
+<script src="content/levels/hangar-part.js"></script>
+<script src="content/levels/their-ship.js"></script>
+<script src="content/levels/adrift.js"></script>
+<script src="content/life/ambush.js"></script>
+<script src="content/life/their-deck.js"></script>
+<script src="content/life/their-hold.js"></script>
+<script src="content/life/adrift.js"></script>
+<script src="js/18y-title.js"></script>
 <script src="js/19-main.js"></script>
 </body>
 </html>

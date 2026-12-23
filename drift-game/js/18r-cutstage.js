@@ -12,32 +12,157 @@
 // louvres, the closet door's swing, a carry's lift
 const STAGE = {
   hit: { len: 1.6, lean: 0.3, shake: 2.2, flash: [112, 94, 72], flashLen: 0.2 },
-  // the red emergency light: its colour, strength, the wash over the frame (grade: how far each pixel's colour turns
+  // the red emergency light: its colour, strength and reach (of each lamp's own radius), the wash over the frame (grade: how far each pixel's colour turns
   // to red light, its brightness kept; hue: red light's share of each channel), the haze it reddens
-  red: { c: [255, 46, 38], i: 0.8, tint: [10, 1, 1], grade: 0.8, hue: [2.1, 0.32, 0.4], fog: [40, 10, 13], dens: 1.5 },
+  red: {
+    c: [255, 46, 38],
+    i: 0.5,
+    reach: 0.7,
+    tint: [3, 0.3, 0.3],
+    grade: 0.26,
+    hue: [2.1, 0.32, 0.4],
+    fog: [16, 7, 10],
+    dens: 1.3,
+  },
+  air: { amb: 2.6, gain: 2.7 }, // the dark air of `air dark 1`: how dark an unlit surface is, how strongly lamps light (04a AMB, LGAIN)
   // a lamp-lit room's warm light (grade warm K): lit surfaces turn this hue (as red's), rose and amber; dark stays cold
   warm: { hue: [1.75, 0.74, 0.68] },
   // smoke cue: a cigarette's wisp (puffs a second, life, how fast it rises, how far it wavers) and a room's slow haze
   wisp: { rate: 12, life: 4, rise: 0.2, curl: 0.05 },
   haze: { n: 7, life: 14, size: 0.55, reach: 0.9 },
+  // a charge going off: how long its smoke hangs; its light (reach, power, how fast it dies, colour); fire, sparks and smoke: how many, how
+  // fast they fly out (cells a second), how long they last
+  blast: {
+    life: 4,
+    r: 5,
+    i: 3.2,
+    fall: 3.4,
+    c: [255, 176, 104],
+    fire: [16, 3.4, 0.5],
+    spark: [34, 4.2, 0.8],
+    smoke: [16, 1.3, 3.4],
+  },
+  boots: { every: 0.62, n: 7, life: 1.5 }, // on the hull above: seconds a step, bits of dust it shakes down, how long they fall
   // the scene's own lamps (lamp cue): their colours
   lamps: { warm: [255, 168, 92], cold: [150, 196, 235], red: [255, 46, 38] },
   spark: { c: [255, 168, 92], r: 2.4, i: 0.9, speed: 2.2 },
-  torch: { r: 4.6, i: 0.75, half: 0.3, c: [232, 226, 206], z: 0.5, sweep: 0.3, len: 3.2 },
-  slats: { n: 7, open: 0.8, body: [5, 6, 9], rim: [46, 54, 66], redRim: [110, 30, 30], edge: 0.08 },
-  rim: { cold: [62, 78, 104], red: [150, 34, 30], k: 0.9, depth: 0.8 }, // the rim light on the cast: colours, strength, how much further the background must be
+  torch: {
+    r: 5,
+    i: 1.3,
+    half: 0.34,
+    c: [232, 226, 206],
+    z: 0.5,
+    sweep: 0.3,
+    len: 3.2,
+    glare: [64, 70, 80],
+    pool: 1.8,
+    poolI: 2.3,
+    aim: 4,
+  }, // glare: the wash over the frame when one shines in your eyes; pool, poolI: how wide and strong the light lies round a spot on the deck it is held on; aim: held on something further off, it reaches this many times as far
+  // the louvres before your eyes: few, thin (your eye is close to them), top: how much of the gap you look through lies above the horizon (the
+  // rest is below it, where things happen), lit: their lips under a torch
+  slats: {
+    n: 3.4,
+    open: 0.92,
+    top: 0.36,
+    body: [5, 6, 9],
+    rim: [46, 54, 66],
+    redRim: [110, 30, 30],
+    lit: [215, 224, 236],
+    edge: 0.06,
+  },
+  rim: { cold: [62, 78, 104], red: [150, 34, 30], redK: 0.4, k: 0.9, depth: 0.8 }, // the rim light on the cast: colours, strength, how much further the background must be
   swing: 1.5,
   lift: 0.9,
 };
 // the cues it reads: commands of their own, and things a person does
-const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp", "smoke"],
-  STAGE_VERBS = ["knock", "carry", "hold", "take", "drop", "torch"];
+const STAGE_CUES = ["hit", "lights", "air", "sparks", "breach", "door", "lamp", "smoke", "gate", "part", "boots", "blast"],
+  STAGE_VERBS = ["knock", "carry", "hold", "take", "drop", "torch", "stow"];
+// power cells in a banded stack of n, as people hand them over (in your own hand: 13s heldCells): 0.18 x 0.12 m, 2 to 4 cm a cell
+const cellStack = n =>
+  model(
+    9,
+    6,
+    n + 2,
+    k => {
+      k.box(0, 8, 0, 5, 0, 0, 15);
+      for (let z = 1; z <= n; z++) {
+        k.bev(0, 8, 0, 5, z, z, z & 1 ? 13 : 14, 1);
+        for (const y of [0, 5]) k.box(1, 7, y, y, z, z, 20);
+      }
+      k.box(4, 4, 0, 5, 0, n + 1, 15); // the band round them
+    },
+    107,
+  );
 // things a scene's cast can hold (cast pkg = item package at X Y): their models
 const STAGE_ITEMS = {
   package: PROP_M.package, // the stranger's package, the same one as at the bar (04-surfaces)
-  cells: PROP_M.cells, // five power cells in a band (04d-berth): Hob's rent change
+  cells: cellStack(5), // five power cells in a band: Hob's rent change
+  cells1: cellStack(1),
+  cells2: cellStack(2),
+  cells3: cellStack(3),
   brick: PROP_M.brick, // a ration brick and a charge pack, traded in the row (04d-berth)
   pack: PROP_M.pack,
+  // a thrown charge, a short grey canister with a lamp on its end (it rolls across a deck and goes off)
+  charge: model(
+    8,
+    6,
+    6,
+    k => {
+      k.bev(0, 7, 0, 5, 0, 5, 15, 1);
+      k.box(1, 2, 1, 4, 5, 5, 19);
+      k.box(5, 6, 1, 4, 5, 5, 14);
+    },
+    64,
+  ),
+  // what someone carries off when there is no time: a blanket rolled round it all, tied twice
+  bundle: model(
+    18,
+    10,
+    10,
+    k => {
+      k.cylX(4.5, 4.5, 4.4, 0, 17, 2);
+      for (const x of [4, 13]) k.cylX(4.5, 4.5, 4.8, x, x + 1, 15);
+      k.box(1, 3, 3, 6, 8, 9, 13);
+    },
+    64,
+  ),
+  // a pawned parcel in grey wrap with a paper tag tied to its cord (the pawn shop's boy shelves them): 0.3 x 0.2 x 0.17 m
+  parcel: model(
+    9,
+    6,
+    5,
+    k => {
+      k.bev(0, 8, 0, 5, 0, 4, 14, 1);
+      k.box(4, 4, 0, 5, 0, 4, 15);
+      k.box(4, 5, 5, 5, 1, 3, 12);
+    },
+    64,
+  ),
+  // a ledger held open in the hand or laid on a desk: dark covers, two pale pages with ruled lines: 0.28 x 0.2 m
+  ledger: model(
+    8,
+    6,
+    2,
+    k => {
+      k.box(0, 7, 0, 5, 0, 0, 15);
+      k.box(0, 3, 0, 5, 1, 1, 12);
+      k.box(4, 7, 0, 5, 1, 1, 12);
+      for (const y of [1, 3]) k.box(1, 6, y, y, 1, 1, 14);
+    },
+    64,
+  ),
+  // a tin from the store's shelves: a steel can with a paper band, 0.1 m across, 0.13 m tall
+  tin: model(
+    3,
+    3,
+    4,
+    k => {
+      k.box(0, 2, 0, 2, 0, 3, 13);
+      k.box(0, 2, 0, 2, 1, 2, 12);
+    },
+    64,
+  ),
   // a broom held in the hand, at a person's scale (64 to a cell, 0.62 cell long: up to the chest; PROP_M.broom is a
   // leaning prop's, taller than whoever holds it): a thin handle, a bound head of straw
   broom: model(
@@ -98,6 +223,20 @@ fxBake("haze", {
   g: 0,
   soft: 0.5,
 });
+// grit shaken off a ceiling: pale specks that fall and fade (boots cue)
+fxBake("grit", {
+  draw: "smoke",
+  ramp: [
+    [0, 150, 140, 128, 0.75],
+    [0.7, 128, 118, 108, 0.5],
+    [1, 110, 102, 96, 0],
+  ],
+  s0: 0.007,
+  s1: 0.012,
+  drag: 0,
+  g: 0,
+  soft: 0,
+});
 fxBake("beam", {
   draw: "glow",
   ramp: [
@@ -121,7 +260,20 @@ const ramp01 = (t, t0, d) => (d > 0 ? EASE.inout(clamp((t - t0) / d, 0, 1)) : t 
 // ---- compiling ----
 // a fresh scene's staging lists
 function stageInit(sc) {
-  sc.stage = { hits: [], lights: [], sparks: [], breaches: [], doors: [], lamps: [], smokes: [] };
+  sc.stage = {
+    hits: [],
+    lights: [],
+    sparks: [],
+    breaches: [],
+    doors: [],
+    lamps: [],
+    smokes: [],
+    gates: [],
+    parts: [],
+    boots: [],
+    air: [],
+    blasts: [],
+  };
 }
 // a staging command: hit, lights, sparks, breach, door
 function stageCue(sc, c) {
@@ -138,16 +290,29 @@ function stageCue(sc, c) {
     st.hits.push({ t0, amt: n, a, ln: c.ln });
     sc.shakes.push({ t0, t1: t0 + STAGE.hit.len, amt: n * STAGE.hit.shake });
     c.t1 = t0 + STAGE.hit.len;
+  } else if (k === "gate") {
+    // gate NAME [for D]: a life scene's clock waits here (18v lifeGate) until the game opens it (lifeGo), or D s have passed
+    st.gates.push({ t0, name: w[1], max: optsOf(w.slice(2), bad).for ?? 0, ln: c.ln });
+  } else if (k === "part") {
+    // part [NAME [then OTHER]]: from here to the next part is what they do for one line of a talk with you (18v lifePart); no name: the
+    // end of them. then: it leaves them in the middle of something (a hand held out), and the part OTHER, or one more, goes on from there
+    st.parts.push({ t0, name: w[1], then: w[2] === "then" ? w.slice(3).filter(q => q !== ",") : null, ln: c.ln });
   } else if (k === "lights") {
     // lights red|off|on [over D]: the lamps stutter and die, the red emergency light comes up (or back to normal)
     if (!["red", "off", "on"].includes(w[1])) bad("lights red, lights off or lights on");
     const d = optsOf(w.slice(2), bad).over ?? (w[1] === "red" ? 1.6 : 0.6);
     st.lights.push({ t0, d, mode: w[1] });
     c.t1 = t0 + d;
+  } else if (k === "air") {
+    // air dark K [over D]: what no lamp reaches goes darker, and lamps and torches stand out harder against it (0: the room's own light)
+    if (w[1] !== "dark" || isNaN(+w[2])) bad("air dark K [over D]");
+    const d = optsOf(w.slice(3), bad).over ?? 1;
+    st.air.push({ t0, d, to: +w[2] });
+    c.t1 = t0 + d;
   } else if (k === "lamp") {
-    // lamp X Y [Z] [radius R] [power I] [warm|cold|red] [keep] [unseen] [for D]: a light of the scene's own (a practical
-    // or a key light on a dark face). It dies with the deck's lamps unless keep; a red one comes up with the
-    // emergency light; unseen: no glow of its own, only its light on things
+    // lamp X Y [Z] [radius R] [power I] [warm|cold|red] [keep] [unseen] [stutter] [for D]: a light of the scene's own (a
+    // practical or a key light on a dark face). It dies with the deck's lamps unless keep; a red one comes up with the
+    // emergency light; unseen: no glow of its own, only its light on things; stutter: a tube knocked loose
     const r = posWords(w, 1);
     if (!r || r.p.x === undefined) bad("lamp needs a place: lamp X Y [Z]");
     const o = optsOf(w.slice(r.i), bad),
@@ -163,6 +328,7 @@ function stageCue(sc, c) {
       kind,
       keep: !!o.keep,
       unseen: !!o.unseen,
+      stutter: !!o.stutter,
     });
   } else if (k === "smoke") {
     // smoke X Y [Z] [for D] [haze], or smoke ID: a cigarette's wisp curling up (off ID's right hand, following it), or
@@ -184,6 +350,29 @@ function stageCue(sc, c) {
       at: {},
     });
     c.t1 = t0 + (o.for ?? 0);
+  } else if (k === "boots") {
+    // boots X Y to X Y [over D] [every S]: someone walks on the hull above, from here to there: each step thuds through the plates and shakes
+    // dust off the ceiling
+    const r = posWords(w, 1),
+      o = r ? optsOf(w.slice(r.i), bad) : {};
+    if (!r || !o.to) bad("boots X Y to X Y [over D] [every S]");
+    const p = placeOf(sc, r.p, t0, bad),
+      q = placeOf(sc, o.to, t0, bad),
+      d = o.over ?? 4,
+      n = Math.max(1, Math.round(d / (o.every ?? STAGE.boots.every)));
+    for (let i = 0; i <= n; i++) {
+      const u = i / n,
+        t = t0 + d * u + (i & 1 ? 0.04 : 0);
+      st.boots.push({ t, x: p.x + (q.x - p.x) * u + (i & 1 ? 0.07 : -0.07), y: p.y + (q.y - p.y) * u, ln: c.ln + i });
+      sc.fire.push({ t, sfx: "hullstep", vol: i & 1 ? 0.8 : 1, at: [p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u] });
+    }
+    c.t1 = t0 + d;
+  } else if (k === "blast") {
+    // blast X Y [Z] [size S]: a charge goes off there: its flash and fire, sparks, smoke rolling out, and its light on the room (hit throws people)
+    const r = posWords(w, 1);
+    if (!r || r.p.x === undefined) bad("blast X Y [Z] [size S]");
+    st.blasts.push({ t0, x: r.p.x, y: r.p.y, z: r.p.z ?? 0.12, size: optsOf(w.slice(r.i), bad).size ?? 1, ln: c.ln });
+    c.t1 = t0 + STAGE.blast.life;
   } else if (k === "sparks") {
     // sparks X Y [Z] [for D]: a broken panel spitting sparks and smoke, flickering warm light round it
     const r = posWords(w, 1);
@@ -200,8 +389,9 @@ function stageCue(sc, c) {
     if (!MAP[y] || MAP[y][x] !== "D") bad("breach needs a door's cell: breach X Y");
     const o = optsOf(w.slice(3), bad),
       d = o.for ?? 5,
-      ew = !solid(x - 1, y) && !solid(x + 1, y),
-      from = o.from ? dirOf(sc, o.from, { x: 0, y: 0 }, t0, bad) : ew ? PI : -PI / 2,
+      way = o.from ? dirOf(sc, o.from, { x: 0, y: 0 }, t0, bad) : null,
+      ew = way === null ? !solid(x - 1, y) && !solid(x + 1, y) : Math.abs(Math.cos(way)) > 0.5, // (which way its passage runs)
+      from = way ?? (ew ? PI : -PI / 2),
       out = ew ? [Math.cos(from) < 0 ? 1 : -1, 0] : [0, Math.sin(from) < 0 ? 1 : -1];
     st.breaches.push({ t0, t1: t0 + d, x, y, ew, out });
     st.doors.push({ t0: 0, d: 0, key: y * MW + x, to: 0 }, { t0: t0 + d, d: 0.3, key: y * MW + x, to: 1 });
@@ -261,17 +451,20 @@ function stageActorCue(sc, a, c, cue) {
     cue.dir = o.to ? dirOf(sc, o.to, s, t0, bad) : s.fa + PI;
     cue.t1 = t0 + 0.45;
   } else if (v === "carry") {
-    // carry B [with C] [over D]: B is lifted (over D) and carried: over the shoulder, or between them, C at B's head
-    // walking in their steps
+    // carry B [with C] [over D] [resist R]: B is lifted (over D) and carried: over the shoulder, or between them, C behind
+    // B's head walking in their steps (18tc); carry B down [over D]: the two lay them down again
     const b = thing(2),
       o = optsOf(w.slice(3), bad),
       mate = w[3] === "with" ? thing(4) : null,
-      d = o.over ?? STAGE.lift;
+      down = w.includes("down"),
+      d = o.over ?? (down ? CARRY2.lower : mate ? CARRY2.lift : STAGE.lift);
+    cue.down = down;
     cue.mate = mate && mate.id;
     cue.body = b.id;
     cue.t1 = t0 + d;
+    if (down) return actSetDown(sc, a, b, t0, d);
     b.cues.push({ t0, t1: t0 + d, stage: "carried", lead: a.id, mate: cue.mate, ln: c.ln });
-    if (mate) actCarry(sc, a, mate, b, t0, d); // they step into place, crouch and lift: the body limp between their hands (18t)
+    if (mate) actCarry(sc, a, mate, b, t0, d, o.resist); // they step into place, squat and lift him between them (18tc)
     b.cues.sort((p, q) => p.t0 - q.t0);
   } else if (v === "hold" || v === "take") {
     // hold ITEM: it's in their hands now; take ITEM [over D]: they stoop, pick it up and stand holding it
@@ -288,15 +481,22 @@ function stageActorCue(sc, a, c, cue) {
       s = actorAt(sc, a.id, t0),
       p = o.to ? placeOf(sc, o.to, t0, bad) : { x: s.x + Math.cos(s.fa) * 0.3, y: s.y + Math.sin(s.fa) * 0.3 },
       at = actorAt(sc, it.id, t0),
-      h = { x: at.x, y: at.y, z: at.z || 0 }; // from where it is in their hands (18t)
+      h = { x: at.x, y: at.y, z: s.body ? Math.max(0.05, s.hz - 0.12) : at.z || 0 }; // from where it is in their hands (18t), or under someone thrown down
     actLetGo(sc, it, t0, 0.25);
     cue.t1 = t0 + (o.over ?? 0.6);
     it.cues.push({ t0, t1: cue.t1, stage: "fall", from: h, to: { x: p.x, y: p.y, z: 0 }, spin: 2 + luck(c.ln) * 4 });
     it.cues.sort((p, q) => p.t0 - q.t0);
+  } else if (v === "stow") {
+    // stow [off]: the gun goes away (slung, holstered): their body is the unarmed one from now on; stow off takes it out again
+    cue.stow = w[2] !== "off";
   } else {
-    // torch on|off|sweep: a light on their gun, still or sweeping side to side as they search
-    if (!["on", "off", "sweep"].includes(w[2])) bad("torch on, torch off or torch sweep");
-    cue.torch = w[2] === "off" ? null : w[2];
+    // torch on|off|sweep: a light on their gun, still or sweeping side to side as they search; torch at X Y [Z]: held on a spot (Z: how high it
+    // is); torch at ID [Z]: held on someone, following them
+    if (!["on", "off", "sweep", "at"].includes(w[2])) bad("torch on, torch off, torch sweep or torch at X Y [Z] | ID [Z]");
+    const r = w[2] === "at" && posWords(w, 3),
+      who = r && r.p.name && sc.actors[r.p.name] ? r.p.name : null;
+    if (w[2] === "at" && !r) bad("torch at X Y [Z] | ID [Z]");
+    cue.torch = w[2] === "off" ? null : who ? { who, z: +(w[4] ?? 0.5) } : r ? placeOf(sc, r.p, t0, bad) : w[2];
   }
 }
 
@@ -306,9 +506,10 @@ function stageState(sc, s, c, t, k) {
   const v = c.stage;
   if (v === "knock") Object.assign(s, { down: true, fall: { t0: c.t0, dir: c.dir }, hold: null, mv: false });
   else if (v === "carry")
-    c.mate || Object.assign(s, { hold: "carry", lift: k, carryT: c.t0 }); // between two: acted (18t)
+    c.mate || c.down || Object.assign(s, { hold: "carry", lift: k, carryT: c.t0 }); // between two: acted (18tc)
   else if (v === "carried") s.carried = c;
   else if (v === "follow") Object.assign(s, { follow: c, hold: "lift" });
+  else if (v === "haul") carry2Haul(sc, s, c, t);
   else if (v === "take") {
     // stoop for the first part, stand back up holding it
     s.stoop = k < 0.7 ? Math.sin((k / 0.7) * PI) : 0;
@@ -317,10 +518,28 @@ function stageState(sc, s, c, t, k) {
   else if (v === "held") Object.assign(s, { by: c.by, grab: c, fallen: null });
   else if (v === "fall") Object.assign(s, { by: null, fallen: c, fk: k });
   else if (v === "torch") s.torch = c.torch;
+  else if (v === "stow") s.stowed = c.stow;
+}
+// a person's gun away or in hand (the `stow` cue, from actorAt's s.stowed): their body, its poses and its acted frames are
+// swapped for the unarmed (gun 0) or the armed ones, each kept with its own caches
+function stageArms(a, stowed) {
+  if (a.item || a.prop || a.ship || (!a.look.gun && !a.vars)) return;
+  const want = stowed ? "plain" : "armed";
+  if ((a.hand || "armed") === want) return;
+  const V = (a.vars = a.vars || {});
+  V[a.hand || "armed"] = { look: a.look, set: a.set, poses: a.poses, act: a.act };
+  if (!V[want]) {
+    const look = { ...V.armed.look, gun: 0 };
+    V[want] = { look, set: personSet(look, true), poses: {}, act: null };
+  }
+  ({ look: a.look, set: a.set, poses: a.poses, act: a.act } = V[want]);
+  a.hand = want;
 }
 // what a person or thing's own cues can't say alone: someone carried, walking in another's steps, an item in hands
 function stageResolve(sc, id, s, t) {
   const a = sc.actors[id];
+  if (s.body) bodyState(sc, s, t); // others have hold of them (18tb)
+  if (s.haul) carry2Face(sc, s, t); // the front one of a two-person carry (18tc)
   if (s.follow) {
     const f = s.follow,
       L = actorAt(sc, f.lead, t),
@@ -331,6 +550,7 @@ function stageResolve(sc, id, s, t) {
       fa: p.fa,
       mv: L.mv,
       ph: L.ph + 0.5,
+      gait: L.gait,
       mode: L.mode,
       vis: L.vis,
       pose: "idle",
@@ -394,18 +614,21 @@ function trailPoint(sc, f, t) {
   const tr = f.trail || [],
     n = Math.min(tr.length - 1, Math.floor((t - f.t0) / 0.05)),
     L = actorAt(sc, f.lead, t);
-  let prev = { x: L.x, y: L.y },
-    left = f.gap1 === undefined ? f.gap : f.gap + (f.gap1 - f.gap) * smooth01((t - f.g0) / f.d);
+  const left = f.gap1 === undefined ? f.gap : f.gap + (f.gap1 - f.gap) * smooth01((t - f.g0) / f.d),
+    far = q => Math.hypot(q.x - L.x, q.y - L.y);
+  // back along the lead's path to the first point that is `left` away in a straight line (what is carried between
+  // them is rigid: round a corner the one behind keeps the same distance, not the same length of path)
+  let prev = { x: L.x, y: L.y };
   for (let i = n; i >= -1; i--) {
-    const q = i >= 0 ? tr[i] : f.start,
-      d = Math.hypot(q.x - prev.x, q.y - prev.y);
-    if (d >= left || i < 0) {
-      const k = d > 1e-6 ? Math.min(1, left / d) : 0,
+    const q = i >= 0 ? tr[i] : f.start;
+    if (far(q) >= left || i < 0) {
+      const a = far(prev),
+        b = far(q),
+        k = b - a > 1e-6 ? clamp((left - a) / (b - a), 0, 1) : 1,
         x = prev.x + (q.x - prev.x) * k,
         y = prev.y + (q.y - prev.y) * k;
       return { x, y, fa: Math.atan2(L.y - y, L.x - x) };
     }
-    left -= d;
     prev = q;
   }
   return { x: f.start.x, y: f.start.y, fa: 0 };
@@ -431,18 +654,27 @@ function stageDoors(sc, t) {
 
 // ---- the room at this moment: lamps, emergency light, torches, sparks, smoke ----
 // the room for the scene's clock: called each frame when the camera is set (cutCam)
-function cutStage(sc, t) {
+function cutStage(sc, t, still) {
   if (sc.space || !LM) return;
   const lights = stageLamps(sc, t);
+  if (sc.stage.air.length) stageAir(sc, t);
+  if (still) return (stageClosets(sc), stageLit(lights)); // a life scene that has ended: its light stays, its sparks and beams are over
   stageClosets(sc);
   fxClear(); // the scene's particles are built fresh for this moment
   for (const sp of sc.stage.sparks) if (t >= sp.t0 && t < sp.t1) sparkPanel(sp, t, lights);
   for (const b of sc.stage.breaches) if (t >= b.t0) breachCut(b, t, lights);
   for (const sm of sc.stage.smokes) if (t >= sm.t0 && t < sm.t1) (sm.haze ? hazeDrift : smokeWisp)(sc, sm, t);
+  for (const b of sc.stage.boots) if (t >= b.t && t < b.t + STAGE.boots.life) bootGrit(b, t - b.t);
+  for (const b of sc.stage.blasts) if (t >= b.t0 && t < b.t0 + STAGE.blast.life) blastFire(b, t - b.t0, lights);
+  sc.glare = 0;
   for (const id of sc.order) {
     const s = actorAt(sc, id, t);
-    if (s.torch && s.vis && !s.down) torchBeam(s, t, id, lights);
+    if (s.torch && s.vis && !s.down) torchBeam(sc, s, t, id, lights);
   }
+  stageLit(lights);
+}
+// the scene's lights on the room, over the room's own (kept in CUT.dl until the scene ends)
+function stageLit(lights) {
   DLIGHTS = (CUT.dl = CUT.dl || DLIGHTS.filter(l => l.k !== "scene")).concat(lights);
   updLight();
 }
@@ -470,12 +702,22 @@ function lightLevels(sc, t) {
   // the emergency light breathes slowly, like something running on its last cells
   return { lamp, red: red * (0.86 + 0.14 * Math.sin(t * 2.3)) };
 }
+// how dark the air is made at time t (air cue), and the level's own light set by it: STAGE.air says how far each step of it goes
+function stageAir(sc, t) {
+  let k = 0;
+  for (const A of sc.stage.air) if (t >= A.t0) k += (A.to - k) * smooth01((t - A.t0) / A.d);
+  AMB = LEVEL.amb + (STAGE.air.amb - LEVEL.amb) * k;
+  LGAIN = LEVEL.gain + (STAGE.air.gain - LEVEL.gain) * k;
+}
+// the level's own light back
+const airBack = () => ([AMB, LGAIN] = [LEVEL.amb, LEVEL.gain]);
 // the baked light, blended between the lamps on and off; returns the red emergency lights at the lamps' fittings
 function stageLamps(sc, t) {
   if (!sc.lm) sc.lm = stageBake();
   const { lamp, red } = lightLevels(sc, t),
     B = sc.lm;
   for (let i = 0; i < LMS.length; i++) LMS[i] = B.off[i] + (B.on[i] + B.fl[i] - B.off[i]) * lamp;
+  LMK.of = null; // (changed in place)
   LAMPS.forEach((l, i) => {
     l.i = B.i[i] * lamp;
     l.off = lamp < 0.03;
@@ -483,7 +725,7 @@ function stageLamps(sc, t) {
   sc.red = red;
   sc.lamp = lamp;
   const R = STAGE.red;
-  const out = red > 0.02 ? B.at.map(l => ({ k: "scene", x: l.x, y: l.y, r: l.r * 1.1, i: R.i * red, lv: 1, c: R.c })) : [];
+  const out = red > 0.02 ? B.at.map(l => ({ k: "scene", x: l.x, y: l.y, r: l.r * R.reach, i: R.i * red, lv: 1, c: R.c })) : [];
   for (const L of sc.stage.lamps)
     if (t >= L.t0 && t < L.t1) {
       const lv = L.kind === "red" ? red : L.keep ? 1 : lamp;
@@ -494,15 +736,17 @@ function stageLamps(sc, t) {
           y: L.y,
           z: L.z,
           r: L.r,
-          i: L.i,
+          i: L.i * (L.stutter ? tubeStutter(t - L.t0, L.x) : 1),
           lv,
           c: STAGE.lamps[L.kind],
           unseen: L.unseen,
           cone: L.z === undefined ? undefined : false,
         });
     }
-  return out;
+  return sc.dark ? out.filter(l => l.x < sc.dark[0] || l.x > sc.dark[1]) : out; // (dark: someone has cut the power between these two x)
 }
+// a tube knocked loose: it coughs on for a second, then burns with a dip now and then
+const tubeStutter = (u, seed) => (luck(Math.floor(u * 15), seed) < (u < 1.3 ? 0.4 : 0.05) ? 0.2 : 1);
 // the light map with the lamps on and with them off, kept for blending (built once a scene, put back when it ends)
 function stageBake() {
   const on = LMS,
@@ -523,12 +767,14 @@ function stageClosets(sc) {
   for (const p of PROPS) {
     if (!PROP_M[p.m + "Door"]) continue;
     const v = (sc.closets || {})[p.m] ?? 0,
-      slats = shotNow(sc) && shotNow(sc).o.slats;
-    p.mm = PROP_M[v > 0.001 || slats ? p.m + "Open" : p.m];
+      slats = stageSlats(sc);
+    p.mm = scaledModel(v > 0.001 || slats ? p.m + "Open" : p.m, p.sc);
   }
 }
 // the camera shot playing now
 const shotNow = sc => [...sc.cam].reverse().find(q => q.t0 <= CUT.t);
+// whether the louvres of a hiding place are over the view: a cutscene's shot with slats
+const stageSlats = sc => (!sc.life && shotNow(sc) && shotNow(sc).o.slats ? 1 : 0);
 // a broken panel: bursts of sparks at moments laid out by the clock, smoke curling up, warm light flickering with them
 function sparkPanel(sp, t, lights) {
   const S = STAGE.spark,
@@ -666,19 +912,66 @@ function breachCut(b, t, lights) {
     }
   }
 }
-// a torch on someone's gun: a cone of light on the light map, a glow at the lens, dust lit along the beam until a wall
-function torchBeam(s, t, id, lights) {
+// how squarely a torch at (ox, oy) pointing along a shines into your eyes (0..1): you are in its cone, within its reach,
+// and no wall stands between
+function torchGlare(ox, oy, a) {
+  const T = STAGE.torch,
+    dx = CX - ox,
+    dy = CY - oy,
+    d = Math.hypot(dx, dy),
+    off = Math.abs(angDiff(a, Math.atan2(dy, dx)));
+  if (d > T.r || d < 0.05 || off > T.half) return 0;
+  for (let u = 0.15; u < d; u += 0.15) if (solid(ox + (dx / d) * u, oy + (dy / d) * u)) return 0;
+  return (1 - off / T.half) ** 1.6 * (1 - d / T.r) ** 0.5;
+}
+// a torch on someone's gun: a cone of light on the light map, a glow at the lens, dust lit along the beam until a wall,
+// and its glare when it points at you (sc.glare, for stageFront)
+function torchBeam(sc, s, t, id, lights) {
   const T = STAGE.torch,
     seed = id.length * 1.7 + id.charCodeAt(0),
-    a = s.fa + (s.torch === "sweep" ? T.sweep * Math.sin(t * 0.85 + seed) + 0.12 * Math.sin(t * 2.3 + seed * 2) : 0),
     ox = s.x + Math.cos(s.fa) * 0.22,
-    oy = s.y + Math.sin(s.fa) * 0.22;
-  lights.push({ k: "scene", x: ox, y: oy, r: T.r, i: T.i, lv: 1, c: T.c, fa: a, half: T.half, z: T.z, cone: false });
-  for (let d = 0.2; d < T.len; d += 0.11) {
+    oy = s.y + Math.sin(s.fa) * 0.22,
+    at = s.torch.who ? { ...actorAt(sc, s.torch.who, t), z: s.torch.z } : s.torch.x === undefined ? null : s.torch, // held on someone, or on a spot
+    oz = T.z - (actable(sc.actors[id], s) ? kneelAt(s) * 0.14 : 0),
+    far = at && Math.max(0.12, Math.hypot(at.x - ox, at.y - oy)),
+    low = at && at.z < 0.3, // on the deck, or someone lying there: a pool of light round it, and none in your eyes
+    a = at
+      ? Math.atan2(at.y - oy, at.x - ox)
+      : s.fa + (s.torch === "sweep" ? T.sweep * Math.sin(t * 0.85 + seed) + 0.12 * Math.sin(t * 2.3 + seed * 2) : 0),
+    len = low ? far : T.len,
+    fall = at ? (oz - at.z) / far : 0.05;
+  if (low)
+    lights.push({ k: "scene", x: at.x, y: at.y, r: T.pool, i: T.poolI, lv: 1, c: T.c, z: at.z, cone: false, unseen: true });
+  else {
+    lights.push({
+      k: "scene",
+      x: ox,
+      y: oy,
+      r: Math.max(T.r, (far || 0) * T.aim),
+      i: T.i,
+      lv: 1,
+      c: T.c,
+      fa: a,
+      half: T.half,
+      z: oz,
+      cone: false,
+    });
+    sc.glare = Math.max(sc.glare || 0, torchGlare(ox, oy, a));
+  }
+  for (let d = low ? 0.02 : 0.2; d < len; d += low ? 0.05 : 0.11) {
     const x = ox + Math.cos(a) * d,
       y = oy + Math.sin(a) * d;
     if (solid(x, y)) break;
-    fxAt("beam", x, y, T.z - d * 0.05, 0, 1, 0.6 + d * 0.9, 0.16 * (1 - d / T.len) ** 1.4);
+    fxAt(
+      "beam",
+      x,
+      y,
+      oz - d * fall,
+      0,
+      1,
+      low ? 0.35 + (d / len) * 0.9 : 0.6 + d * 0.9,
+      low ? 0.1 : 0.16 * (1 - d / T.len) ** 1.4,
+    );
   }
 }
 
@@ -696,7 +989,7 @@ function stageBody(sc, a, s, b, t) {
       lean: [Math.cos(s.fa) * (s.tumble || 0), Math.sin(s.fa) * (s.tumble || 0)],
     };
   if (s.carried) return carriedBody(sc, a, s, t);
-  if (s.fall) return fallBody(a, s, t);
+  if (s.fall) return actorFall(a, s, t);
   // thrown by a hit: a hard lurch away from it that springs back
   for (const h of sc.stage.hits) {
     const u = t - h.t0;
@@ -707,15 +1000,19 @@ function stageBody(sc, a, s, b, t) {
   }
   return b;
 }
-// someone knocked down: they topple (13-walk's fall) and lie limp
-function fallBody(a, s, t) {
-  const m = a.set.idle,
-    o = (a.fallO = a.fallO || {});
-  o.dieT = t - s.fall.t0;
-  o.ddx = Math.cos(s.fall.dir);
-  o.ddy = Math.sin(s.fall.dir);
-  const T = topple(o, m, s.fa);
-  return { m, x: s.x, y: s.y, fa: s.fa, oz: T.oz, lean: T.lean };
+// someone knocked down: they fall (13r) and lie limp
+function actorFall(a, s, t) {
+  const o = (a.fallO = a.fallO || {});
+  Object.assign(o, {
+    staged: true,
+    x: s.x,
+    y: s.y,
+    fa: s.fa,
+    dieT: t - s.fall.t0,
+    ddx: Math.cos(s.fall.dir),
+    ddy: Math.sin(s.fall.dir),
+  });
+  return fallBody(o, a.set);
 }
 // someone being carried: lifted from where they lay (over the carry's first moments) to over the lead's shoulder, or
 // between the lead's hands at their ankles and the mate's at their head
@@ -733,19 +1030,23 @@ function carriedBody(sc, a, s, t) {
       uy = dy / l,
       an = DRAG.ankle * PS * VS;
     to = {
-      m: a.set.idle,
+      m: (a.poses.tow = a.poses.tow || towModel(a.look, 0)),
       x: h[0] - ux * an,
       y: h[1] - uy * an,
       oz: h[2],
       fa: Math.atan2(-uy, -ux),
       lean: [(ux * PI) / 2, (uy * PI) / 2],
     };
-  } else to = { m: (a.poses.drape = a.poses.drape || voxPerson(a.look, "drape")), ...slungAt(L) };
-  const k = EASE.inout(clamp((t - c.t0) / (c.t1 - c.t0), 0, 1));
+  } else {
+    const m = (a.poses.drape = a.poses.drape || slingModel(a.look, 0));
+    to = { m, ...slungAt(L, m) };
+  }
+  // between two the lift is acted (18tc limpPose, from when their hands are on): until then the body lies where it fell
+  const k = c.mate && !s.limp ? 0 : EASE.inout(clamp((t - c.t0) / (c.t1 - c.t0), 0, 1));
   if (k >= 1) return to;
   // the lift: from lying where they fell, eased
   const was = actorAt(sc, a.id, c.t0 - 0.001),
-    from = was.fall ? fallBody(a, was, t) : { m: a.set.idle, x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
+    from = was.fall ? actorFall(a, was, t) : { m: a.set.idle, x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
     lf = Math.hypot(...from.lean),
     lt = Math.hypot(...to.lean),
     af = Math.atan2(from.lean[1], from.lean[0]),
@@ -804,11 +1105,56 @@ function hazeDrift(sc, sm, t) {
     if (!solid(x, y)) fxAt("haze", x, y, z, u, S.life, 0.7 + r(4) * 0.6, smokeLit(x, y));
   }
 }
+// a boot has come down on the hull above, u s ago: grit falls out of the ceiling's seams there
+function bootGrit(b, u) {
+  const S = STAGE.boots;
+  for (let j = 0; j < S.n; j++) {
+    const r = q => luck(b.ln * 13 + j, q),
+      v = 0.35 + r(1) * 0.5, // each speck falls at its own speed
+      z = CUR.ceil - 0.02 - u * v - u * u * 0.25;
+    if (z > 0.02) fxAt("grit", b.x + (r(2) - 0.5) * 0.4, b.y + (r(3) - 0.5) * 0.3, z, u, S.life, 0.6 + r(4), smokeLit(b.x, b.y));
+  }
+}
+// a charge has gone off at b, u s ago: fire swelling and going out, sparks thrown round, smoke rolling out and up, its light dying down
+function blastFire(b, u, lights) {
+  const S = STAGE.blast,
+    out = (v, drag) => (v * (1 - Math.exp(-u * drag))) / drag; // how far something thrown at v has come, slowed by the air
+  lights.push({
+    k: "scene",
+    x: b.x,
+    y: b.y,
+    z: 0.4,
+    r: S.r,
+    i: S.i * b.size * Math.exp(-u * S.fall),
+    lv: 1,
+    c: S.c,
+    cone: false,
+    unseen: true,
+  });
+  for (const [i, kind] of ["fireball", "spark", "smoke"].entries()) {
+    const [n, speed, life] = S[["fire", "spark", "smoke"][i]];
+    for (let j = 0; j < n; j++) {
+      const r = q => luck(b.ln * 19 + i * 40 + j, q),
+        last = life * (0.6 + r(1) * 0.4);
+      if (u >= last) continue;
+      const a = r(2) * 2 * PI,
+        up = r(3) * 1.1,
+        v = speed * b.size * (0.35 + r(4) * 0.65),
+        d = out(v * Math.cos(up), i === 1 ? 1.5 : 5),
+        rise = i === 1 ? v * Math.sin(up) * u - 3.4 * u * u : out(v * Math.sin(up), 5) + (i === 2 ? u * 0.07 : 0),
+        x = b.x + Math.cos(a) * d,
+        y = b.y + Math.sin(a) * d,
+        z = clamp(b.z + rise, 0.01, CUR.ceil - 0.06);
+      if (!solid(x, y))
+        fxAt(kind, x, y, z, u, last, i === 2 ? 1.2 + r(5) : 0.45 + r(5) * 0.4, i === 2 ? smokeLit(x, y) * 0.8 : 1);
+    }
+  }
+}
 // how much a puff of smoke shows at (x, y): as much as the light falling there (smoke in the dark is lost in it)
 const smokeLit = (x, y) => clamp(0.3 + lmAt(x, y) * 1.4, 0.3, 1);
 // the closet doors swinging on their hinges, drawn with the cast (each closet's body is drawn open meanwhile)
 function stageDraw(sc) {
-  const slats = shotNow(sc) && shotNow(sc).o.slats;
+  const slats = stageSlats(sc);
   for (const p of PROPS) {
     const D = PROP_M[p.m + "Door"],
       v = (sc.closets || {})[p.m] ?? 0;
@@ -829,9 +1175,7 @@ function stageDraw(sc) {
 
 // ---- over the picture ----
 // after the frame's post settings: the red light washing the air, a hit's flash, and the louvres of a hiding place
-function stageFront() {
-  const sc = CUT.sc,
-    t = CUT.t;
+function stageFront(sc = CUT.sc, t = CUT.t) {
   if (sc.space || !sc.stage) return;
   const R = STAGE.red,
     red = sc.red || 0;
@@ -847,13 +1191,15 @@ function stageFront() {
     POST.dens *= 1 + (R.dens - 1) * red;
     washLight(red * R.grade, R.hue);
   } else if (sc.warm ?? LEVEL.warm) washLight((sc.warm ?? LEVEL.warm) * (sc.lamp ?? 1), STAGE.warm.hue);
-  rimLight(red);
-  const q = shotNow(sc);
-  if (q && q.o.slats) slatMask(sc, t, red);
+  rimLight(red * STAGE.rim.redK);
+  const glare = sc.glare || 0;
+  if (glare > 0.02) POST.tint = STAGE.torch.glare.map((v, i) => v * glare * glare + (POST.tint ? POST.tint[i] : 0)); // a wash only when it is full in your eyes
+  const slats = stageSlats(sc);
+  if (slats > 0) slatMask(sc, t, red, slats, Math.sqrt(glare)); // the slats' lips light up as soon as a beam brushes the door
 }
 // a rim of light round the cast where they stand against something further off, as a studio lights a dark figure off
-// a dark set (cold, or red under the emergency light)
-function rimLight(red) {
+// a dark set (cold, or red under the emergency light); in play, round whoever you talk to. amt: how strong
+function rimLight(red, amt = 1) {
   const R = STAGE.rim,
     col = R.cold.map((v, i) => v + (R.red[i] - v) * red),
     gl = FXL.glow;
@@ -866,7 +1212,7 @@ function rimLight(red) {
         k = (ZBUF[i - W] < z ? 1 : 0) + (ZBUF[i + 1] < z ? 0.7 : 0); // lit from above and one side
       if (!k) continue;
       const o = i * 3,
-        f = Math.min(1, k) * R.k;
+        f = Math.min(1, k) * R.k * amt;
       gl[o] += col[0] * f;
       gl[o + 1] += col[1] * f;
       gl[o + 2] += col[2] * f;
@@ -879,49 +1225,43 @@ function rimLight(red) {
 }
 // coloured light over everything (the red emergency light, a room's warm lamplight): each pixel's colour turned part of
 // the way (k, more on lit surfaces) to light of hue hu at the same brightness, added in the finish (01-core present, or
-// the glow layer on the graphics card) so the frame's own colours stay untouched underneath. What a window shows (13q VIEWZ) stays as it is: outside is cold
-function washLight(k, hu) {
-  const vz = CUR.view ? VIEWZ : null;
-  // what each shade gains (a table: the wash depends on nothing but the shade)
-  for (let v = 0; v < XN * 3; v += 3) {
-    const r = XRGB[v],
-      g = XRGB[v + 1],
-      b = XRGB[v + 2],
-      L = r * 0.3 + g * 0.55 + b * 0.15,
-      kk = k * Math.min(1, 0.25 + L / 70); // lit surfaces take the red; the deep shadow stays cold
-    WASHL[v] = (L * hu[0] - r) * kk;
-    WASHL[v + 1] = (L * hu[1] - g) * kk;
-    WASHL[v + 2] = (L * hu[2] - b) * kk;
+// GPU_FS in 01b-gpu) so the frame's own colours stay untouched underneath. What a window shows (13q VIEWZ) stays as it
+// is: outside is cold. `room`: a room's ordinary lamplight, which leaves surfaces their own colour (LITK). The table is only worked out again when k or hu change
+const WASHK = [-1, -1, -1, -1, -1];
+function washLight(k, hu, room = false) {
+  if (k !== WASHK[0] || hu[0] !== WASHK[1] || hu[1] !== WASHK[2] || hu[2] !== WASHK[3] || room !== WASHK[4]) {
+    WASHK[0] = k;
+    WASHK[4] = room;
+    [WASHK[1], WASHK[2], WASHK[3]] = hu;
+    // what each shade gains (the wash depends on nothing but the shade)
+    for (let v = 0; v < XN * 3; v += 3) {
+      const r = XRGB[v],
+        g = XRGB[v + 1],
+        b = XRGB[v + 2],
+        L = r * 0.3 + g * 0.55 + b * 0.15,
+        // lit surfaces take the light; the deep shadow stays cold
+        kk = k * (room ? LITM[v / 3] : Math.min(1, 0.25 + L / 70)),
+        own = room ? LITO[v / 3] : 0;
+      WASHL[v] = ((L + (r - L) * own) * hu[0] - r) * kk;
+      WASHL[v + 1] = ((L + (g - L) * own) * hu[1] - g) * kk;
+      WASHL[v + 2] = ((L + (b - L) * own) * hu[2] - b) * kk;
+    }
+    WASHL.dirty = true;
   }
-  if (!GPU) {
-    // drawn on this machine: present (01-core) adds it per pixel from the shades as they are now
-    WASHFB.set(FB);
-    if (vz) for (let i = 0, n = W * H; i < n; i++) if (vz[i] && vz[i] === ZBUF[i]) WASHFB[i] = XN;
-    POST.wash = WASHL;
-    return;
-  }
-  const gl = FXL.glow;
-  for (let y = 0; y < H; y++) {
-    FXL.x0[y] = 0;
-    FXL.x1[y] = W - 1;
-  }
-  for (let i = 0, n = W * H; i < n; i++) {
-    if (vz && vz[i] && vz[i] === ZBUF[i]) continue;
-    const v = FB[i] * 3,
-      o = i * 3;
-    gl[o] += WASHL[v];
-    gl[o + 1] += WASHL[v + 1];
-    gl[o + 2] += WASHL[v + 2];
-  }
-  FXL.on = true;
+  // which shade each pixel is washed by: the one it shows now (what you hold is drawn later and
+  // sets its own, 13s heldOver), or none (XN) where a window shows the outside
+  const vz = CUR.view || CUR.out ? VIEWZ : null;
+  WASHFB.set(FB);
+  if (vz) for (let i = 0, n = W * H; i < n; i++) if (vz[i] && vz[i] === ZBUF[i]) WASHFB[i] = XN;
+  POST.wash = WASHL;
 }
 // the louvres of a closet door right in front of the camera: dark slats across the frame with gaps to look out through,
 // their lower edges catching the room's light, softly out of focus, the edges of the door frame dark
-function slatMask(sc, t, red) {
+function slatMask(sc, t, red, k, glare = 0) {
   const L = STAGE.slats,
     pitch = H / L.n,
-    off = HZ - pitch * (L.open * 0.5 + 0.18), // a gap level with the eyes (a little over the horizon), where faces are
-    rim = L.rim.map((v, i) => v + (L.redRim[i] - v) * red),
+    off = HZ - pitch * L.top, // a gap level with the eyes, where faces are
+    rim = L.rim.map((v, i) => v + (L.redRim[i] - v) * red + (L.lit[i] - v) * glare), // the lips catch a torch that finds the door
     soft = 0.08,
     g0 = L.open,
     sm = FXL.smoke,
@@ -937,7 +1277,7 @@ function slatMask(sc, t, red) {
     FXL.x1[y] = W - 1;
     for (let x = 0; x < W; x++) {
       const e = Math.min(x, W - 1 - x) / (W * L.edge), // the door frame's dark edges
-        c = e < 1 ? Math.max(cov, 1 - e) : cov,
+        c = (e < 1 ? Math.max(cov, 1 - e) : cov) * k,
         i = y * W + x,
         o = i * 4,
         o3 = i * 3;
@@ -1023,6 +1363,14 @@ Object.assign(SFX, {
     tone("sine", 90, 45, 0.25, 0.3);
     nz(0.18, 600, 150, 0.15, "lowpass", 0.7);
   },
+  // a boot on the hull above you: a dull blow through the plate, and the frame humming with it
+  hullstep: (nz, tone) => {
+    const r = 0.92 + Math.random() * 0.16;
+    tone("sine", 74 * r, 38, 0.22, 0.34);
+    nz(0.09, 420 * r, 130, 0.2, "lowpass", 0.8);
+    tone("triangle", 196 * r, 188 * r, 0.45, 0.022, 0.015);
+    nz(0.12, 1500, 700, 0.02, "bandpass", 2, 0.05);
+  },
   // held breath let out, close: a soft rush of air
   breath: nz => {
     nz(0.6, 900, 500, 0.05, "bandpass", 0.6);
@@ -1041,6 +1389,7 @@ function stageEnd() {
   }
   if (CUT.dl) DLIGHTS = CUT.dl;
   CUT.dl = null;
-  for (const p of PROPS) if (PROP_M[p.m + "Door"]) p.mm = PROP_M[p.m];
+  if (CUT.sc && CUT.sc.stage && CUT.sc.stage.air.length) airBack();
+  for (const p of PROPS) if (PROP_M[p.m + "Door"]) p.mm = scaledModel(p.m, p.sc);
   fxClear();
 }

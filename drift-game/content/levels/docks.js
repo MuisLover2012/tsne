@@ -46,7 +46,7 @@
 //
 // The hallway: two bulkhead portals (a frame of wall with a one-cell opening) cut it into three pressure sections; pipes run
 // along its north wall, cold lamps every three cells, cargo parked against the south wall only. The bay: work lamps on posts
-// along the quay's rail, cargo marshalled in a block beside each bridge's mouth, benches on the west wall, an amber lamp over
+// along the quay's rail, cargo marshalled in a block beside each bridge's mouth, cargo cases to sit on along the west wall, an amber lamp over
 // every collar; the gulf is dark with a few dim lamps and cargo at the bottom. Rails on every drop.
 // Shared as DOCKS_GEO for the people in content/life/docks.js and the walk with the man (content/intro.js).
 (() => {
@@ -54,7 +54,7 @@
     CYAN = [140, 225, 240],
     COLD = [190, 210, 235],
     SICK = [200, 205, 150], // a failing lamp: weak and yellowish
-    W = 53,
+    W = 100, // (solid from x 52 on: the yard's lamps colour its ships as far as the map goes)
     H = 44,
     UP = 5.5, // the upper hall: level with the Well's deck
     Q = 4, // the quay, the bridges and the berth heads: one floor down
@@ -113,6 +113,10 @@
     if (onBridge(y)) tiles.a.push([GLASS, y]);
     else if (!PIERS.includes(y)) tiles.f.push([GLASS, y]);
   }
+  // berth four has a hall of its own, further south: a hatch at the end of the berth heads, its number over it (level berth-four)
+  tiles.b4a = [[48, BAY.y1 + 1], [49, BAY.y1 + 1]]; // prettier-ignore
+  props.push(["b4Sign", 49, BAY.y1 + 0.97, N, 1.32]);
+  lamps.push({ x: 49, y: BAY.y1 + 0.3, z: 1.25, r: 4.2, i: 1.9, c: AMBER, hang: true, cone: false });
   // the gulf is a drop: nobody walks or vaults into it (its floor is drawn darker: a shaft)
   const nowalk = [];
   for (let x = GULF.x0; x <= GULF.x1; x++) for (let y = BAY.y0; y <= BAY.y1; y++) if (!onBridge(y)) nowalk.push([x, y]);
@@ -136,7 +140,7 @@
         mid = i + n / 2,
         at = d === "E" || d === "S" ? line + 1 - T : line + T,
         v = d === "E" || d === "W";
-      props.push(["wellRail" + n, v ? at : mid, v ? mid : at, { E, W: Wd, S, N }[d], 0]);
+      props.push(["wellRailOpen" + n, v ? at : mid, v ? mid : at, { E, W: Wd, S, N }[d], 0]);
       i += n;
     }
   };
@@ -180,7 +184,7 @@
     ["cargoBox", 14.9, 22.58, 0.22, 0.66],
   );
   props.push(["crateDump", 25.0, 22.6, 0], ["trolley", 26.6, 22.45, N], ["binS", 31.4, 20.3, 0]);
-  props.push(["bench2", 32.4, 22.75, S]);
+  props.push(["caseSeat", 32.4, 22.75, Wd]);
   fx.push({ k: "sparks", x: 12.5, y: 20.1, z: 0.7, dir: [0, 1, 0.3], every: [5, 11], n: 3 }); // the panel the fitter works at
   lamp(12.5, 20.45, 0.75, AMBER, 0.9, 2.2); // the fitter's own work lamp, hung on the open panel
   props.push(["dockPanel", 12.5, HALL.y0 + 0.04, S, 0.42], ["dockCables", 15.4, 20.5, S, HALL.ceil - 0.8]); // open, its wiring out; cables down from the tray
@@ -224,7 +228,7 @@
     [28.5, 1.4, COLD],
   ])
     lamps.push({ x: 37, y, z: 3.6, r: 7, i, c }); // (their shafts show in the dock's air; the north one is weak, the south one gone)
-  // warm bracket lamps down the west wall, over the benches and the cargo; cold ones over the berth heads between the collars
+  // warm bracket lamps down the west wall, over the cases and the cargo; cold ones over the berth heads between the collars
   // (the two that lit nothing anyone needs are out)
   for (const [y, i] of [
     [6.2, 0],
@@ -251,7 +255,12 @@
     props.push(["cargoBox", 35.0, y, 0], ["cargoBox", 35.7, y, 0], ["cargoBox", 35.4, y + 0.03, 0.2, 0.66]);
     props.push(["cargoBox", 35.0, y + 0.7, 0], ["crateStack", 35.8, y + 0.75, 0.2], ["trolley", 36.9, y + 0.2, S]);
   }
-  props.push(["bench2", 34.25, 12.5, Wd], ["bench2", 34.25, 26.5, Wd], ["bench2", 34.25, 36.5, Wd], ["binS", 34.3, 25.4, 0]);
+  props.push(
+    ["caseSeat", 34.25, 12.5, Wd],
+    ["caseSeat", 34.25, 26.5, Wd],
+    ["caseSeat", 34.25, 36.5, Wd],
+    ["binS", 34.3, 25.4, 0],
+  );
   // what nobody came back for, in the corners and along the west wall: scrap at the quay's dark north end, a drum on its
   // side by the south block, water standing under each rust streak, litter by the bin
   props.push(
@@ -314,6 +323,49 @@
     spot("dockM", 39, 27),
     spot("dockM", 37, 24),
   ];
+  // ---- out in the yard (js/13v-yard.js): three ships moored nose in, a gangway to each, piers between them with lamps running
+  // off into the dark, frames over the berths with a crane at work, all seen through the glass ----
+  const OUT = 52,
+    WARM = [255, 176, 96],
+    WHITE = [205, 225, 255],
+    yardLamps = [],
+    yl = (x, y, z, r, i, c, more) => yardLamps.push({ at: [x, y, z], r, i, c, ...more });
+  const FINGERS = [2.6, 15.5, 27.5, 41.5];
+  for (const [k, y] of FINGERS.entries())
+    for (let x = 3.5; x < 44; x += 7) yl(OUT + x, y, 5.9, 11, 4.2, k % 2 ? WARM : WHITE, { dark: k === 0 && x > 20 && x < 30 });
+  const FRAMES = [62, 76, 90, 104];
+  for (const [k, x] of FRAMES.entries())
+    for (const y of [9, 21.5, 34]) yl(x - 1, y, 11.4, 15, 4, k % 2 ? WARM : WHITE, { bulb: 0.6 });
+  for (const b of BRIDGES) for (const s of [-2.6, 2.6]) yl(53.4, (b.y0 + b.y1 + 1) / 2 + s, 9.4, 15, 7, WHITE, { bulb: 0.4 }); // floods on the bows
+  // in the bay: lattice beams under the roof, a crane's two rails along the gulf with a container swinging down into it, stacks
+  // of containers in the gulf and one on the quay (its cells are shut)
+  for (const y of [7, 8, 9, 10]) nowalk.push([34, y], [35, y]);
+  const IN = [
+    ...[5.5, 11.5, 17.5, 25, 30.5, 36.5].map(y => ({ kit: "beam", a: { len: 17, w: 0.45, h: 0.9 }, at: [34, y, 8] })),
+    ...[41.3, 47.7].map(x => ({ kit: "beam", a: { len: 38, w: 0.35, h: 0.7, c: 13 }, at: [x, 3, 7.2], yaw: S })),
+    { kit: "beam", a: { len: 6.8, w: 0.8, h: 0.7, c: 4 }, at: [41.1, 13, 7.3], move: { by: [0, 4.5, 0], time: 14, wait: 9 } },
+    { kit: "hoist", a: { drop: 1.7, c: 4 }, at: [44.4, 13, 7.3], yaw: S, move: { by: [0, 4.5, 0], time: 14, wait: 9 } },
+    { kit: "beam", a: { len: 6.8, w: 0.8, h: 0.7, c: 4 }, at: [41.1, 29.6, 7.3] },
+    { kit: "stack", a: { n: 2, m: 2, high: 3, seed: 4 }, at: [44.6, 10.5, 0], yaw: S },
+    { kit: "stack", a: { n: 2, m: 2, high: 3, seed: 8 }, at: [47.6, 23.8, 0], yaw: S },
+    { kit: "stack", a: { n: 1, m: 3, high: 4, seed: 12 }, at: [47.4, 28.5, 0], yaw: S },
+    { kit: "stack", a: { n: 1, m: 1, high: 2, seed: 2 }, at: [35.7, 7.2, Q], yaw: S },
+  ].map(m => ({ ...m, room: true }));
+  const YARD_OUT = {
+    amb: 2.5,
+    lamps: yardLamps,
+    models: [
+      ...IN,
+      ...FINGERS.map(y => ({ kit: "finger", a: { len: 46 }, at: [OUT, y, 3.6] })),
+      ...FRAMES.map(x => ({ kit: "portal", a: { y0: -4, y1: 48, top: 13.5, legs: [-3, 14, 29, 47] }, at: [x, 0, 0] })),
+      ...BRIDGES.map(b => ({ kit: "gangway", a: { len: 4.6, h: 1.15 }, at: [OUT, (b.y0 + b.y1 + 1) / 2, 3.9] })),
+      { kit: "hauler", a: { len: 40, seed: 3, load: "tank", trim: 3 }, at: [55.6, 9, 5] },
+      { kit: "hauler", a: { len: 46, seed: 11, w: 7, h: 5.6, load: "box" }, at: [55.6, 21.5, 5] },
+      { kit: "hauler", a: { len: 30, seed: 7, w: 5.6, h: 4.8, load: "hold", trim: 2 }, at: [55.6, 34, 4.8] },
+      { kit: "beam", a: { len: 46, w: 0.7, h: 1 }, at: [60, 15.5, 10.6] },
+      { kit: "hoist", a: { drop: 3.2 }, at: [66, 15.5, 10.5], move: { by: [30, 0, 0], time: 26, wait: 7, phase: 12 } },
+    ],
+  };
   // ---- build the level's lists ----
   const rects = [];
   for (let y = 0; y < H; y++) {
@@ -341,6 +393,7 @@
     h: H,
     rects,
     doors: [[4, 21]],
+    panels: [{ x: 12.5, y: 20.3, tier: 2, does: "lights", n: "Fitter's panel" }], // the shorting panel she works at (js/18wg-hands.js)
     doorStyle: "frame",
     doorTex: { "*": "K" },
     tiles,
@@ -361,21 +414,27 @@
       says: [
         [9, 21.5, 1.2, "The Holdfast lets its docks rot. The ships still come."],
         [17.5, 21.5, 1.2, "One floor down. Mind the steps."],
+        [22.5, 21.5, 1.2, "@recall"],
         [27, 21.5, 1.2, "Out here fuel is the only coin. Remember it."],
+        [31.5, 21.5, 1.2, "?air"],
         [35.5, 22, 1.5, "There. The berths."],
       ],
     },
-    exits: [{ x: 1.5, y: 21.5, to: "well", n: "The Well", verb: "go back up" }],
+    exits: [
+      { x: 1.5, y: 21.5, to: "well", n: "The Well", verb: "go back up" },
+      { x: 49, y: BAY.y1 + 1.2, to: "berth-four", n: "Berth four" },
+    ],
+    arrives: { "berth-four": [49, BAY.y1 + 0.4, N] },
     walls: "well",
     ceil: BAY.ceil,
     ceils,
     ceilTex: "well",
     air: { fog: 0, dens: 0.08, fc: [22, 28, 42], hi: 0.14, hr: 0.25, lc: COLD },
-    amb: 2.0,
+    amb: 1.95,
     gain: 3,
     litz: BAY.ceil,
     fog: 0.035,
-    warm: 0.3,
+    warm: 0.45,
     warmHue: [1.42, 0.9, 0.5],
     seed: 5151,
     dress: 0,
@@ -406,7 +465,8 @@
         ...FLOOR_ROT,
       ],
     },
-    // out of the glass wall (js/13q-window.js): three ships moored alongside, bigger hulls at the outer moorings, the fleet far off
+    yard: YARD_OUT,
+    // out of the glass wall (js/13q-window.js), behind the yard: bigger hulls at the outer moorings, the fleet far off
     view: {
       face: 0,
       at: [GLASS, 21.5],
@@ -424,15 +484,6 @@
           ships: [
             [-0.8, 0.22, 0.9, "ark", 0.2],
             [0.75, 0.05, 0.7, "hab", 3.0],
-          ],
-        },
-        {
-          d: 10,
-          dim: -0.9,
-          ships: [
-            [-1.25, 0.52, 1.3, "freighter", 0],
-            [0, 0.52, 1.3, "liner", Math.PI],
-            [1.25, 0.52, 1.3, "tanker", 0],
           ],
         },
       ],

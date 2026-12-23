@@ -115,9 +115,11 @@
     spawn: [2, 4, 0],
     walls: "ship",
     ceil: 1.05, // a low deck: you can reach the ceiling
-    air: { fog: 0.2, dens: 0.1, fc: [26, 10, 10], hi: 0.4, lc: [255, 110, 80] },
-    amb: 2.4,
+    air: { fog: 0.15, dens: 0.1, fc: [26, 10, 10], hi: 0.4, lc: [255, 110, 80] },
+    amb: 1.2,
     gain: 2.3,
+    warm: 0.6,
+    warmHue: [1.6, 0.7, 0.42],
     seed: 913,
     dress: 0.5, // cramped: pipes and ducts everywhere
     // back to your runner through the lock (js/17e-board.js), and the crew's take in the cockpit

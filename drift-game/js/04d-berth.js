@@ -128,7 +128,7 @@ WTEX.F = wall(
   },
   { k: 60, dirt: 1.3, seed: 9004 },
 );
-// a framed door's leaf (13-walk frameDoor): a door panel of its own look, never the wall's, so only the door is seen to slide.
+// a framed door's leaf (13-walkview frameDoor): a door panel of its own look, never the wall's, so only the door is seen to slide.
 // The texture spans the leaf's width and one cell of height from its foot, so a 0.9 leaf shows rows 4..31 (row 4 its top edge).
 // paint: the panel's colour; kind "cell" (a vision slit, stencil, handle, kick plate) or "lift" (brushed, a hazard band at the foot)
 const leafTex = (paint, kind, seed) =>
@@ -156,7 +156,7 @@ MKN += 3;
 // the plain walls of the row: cold riveted plate, pipe runs, a conduit, a dull vent, dirtier than a deck's
 WV.berth = [
   wall(plates, { k: 54, dirt: 1.2, rv: 1, streak: 1 }),
-  wall(conduit, { k: 55, dirt: 1.2 }),
+  wall(conduit, { up: true, k: 55, dirt: 1.2 }),
   wall(ribs, { k: 56, dirt: 1.2 }),
   wall(pipes, { k: 57, dirt: 1.2 }),
   wall(plates, { k: 58, dirt: 1.4, rv: 1 }),
@@ -174,7 +174,7 @@ const worn = (patch, k) => (x, y) => {
   if (run < 0.22) {
     const len = 6 + hsh(x >> 1, 1, k + 4) * 12,
       top = y < 14 ? 3 : 16;
-    if (y - top < len && y >= top) return [run < 0.11 ? 1 : 7, 0.15 + ((y - top) / len) * 0.2];
+    if (y - top < len && y >= top) return [15, 0.45 + ((y - top) / len) * 0.2];
   }
   const py = y < 14 ? (y - 3) / 11 : (y - 16) / 11;
   return [15, -0.05 + py * 0.3 + hsh(x, y, k) * 0.12];
@@ -184,7 +184,7 @@ WV.dry = [
   wall(worn(true, 72), { k: 72, dirt: 1.6, rv: 1, trim: 15 }),
   wall(worn(false, 73), { k: 73, dirt: 1.9, rv: 1, streak: 1, trim: 15 }),
   wall(worn(false, 74), { k: 74, dirt: 1.5, rv: 1, trim: 15 }),
-  wall(conduit, { k: 75, dirt: 1.8, trim: 15 }),
+  wall(conduitOn(worn(false, 75)), { up: true, k: 75, dirt: 1.8, trim: 15 }),
   wall(pipes, { k: 76, dirt: 1.8, trim: 15 }),
 ];
 
@@ -208,8 +208,8 @@ const wellDoor = lit => (x, y) => {
 WTEX.W = wall(wellDoor(true), { k: 61, dirt: 0.8 });
 WTEX.V = wall(wellDoor(false), { k: 62, dirt: 0.9 });
 MKN++; // a retired counter texture's slot
-// the Dry Cell's door: a scarred steel leaf with a round port and a warm light behind it; X the same with a red bar and no port (it is
-// also framed doors' trim and reveals, js/06-level.js `ftex`)
+// the Dry Cell's door: a scarred steel leaf with a round port and a warm light behind it; X the same with a red bar and no port; Xf
+// with neither (framed doors' trim and reveals, js/06-level.js `ftex`)
 const doorLeaf = (port, c) => (x, y) => {
   if (x === 0 || x === 31) return [0, 0];
   if (x === 1 || x === 30) return [15, 0.2];
@@ -224,6 +224,7 @@ const doorLeaf = (port, c) => (x, y) => {
 WTEX.B = wall(doorLeaf(true, 19), { k: 65, dirt: 1.2 });
 MKN++; // a retired door leaf's slot
 WTEX.X = wall(doorLeaf(false, 18), { k: 67, dirt: 1.1 });
+WTEX.Xf = wall(doorLeaf(false, 0), { k: 67, dirt: 1.1, seed: 906 }); // the same steel with no lamp in it: framed doors' trim
 // framed doors' leaves by the level's doorTex key (`*` for the rest): teal cell doors on the row, darker steel in the lift, rust
 // for the shut units; the Dry Cell's door (B above) keeps its leaf
 const DOOR_LEAF = {
@@ -382,7 +383,20 @@ const unitDoor = (c, mark) => (x, y) => {
   if (x >= 20 && x <= 21 && y >= 17 && y <= 19) return [12, 0]; // the handle
   return [14, -0.12 + ((y - 6) / 25) * 0.3 + (x === 9 ? -0.1 : 0)];
 };
-const unitTex = fn => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true }), { up: WTEX.w });
+// a unit's door standing open: a wide doorway from the floor up, in a dark frame, the leaf slid back into the wall (a worn edge); the
+// opening is the reserved texel 254: drawWalls draws the real room there (13r-inside). `c`: the unit's colour, in the line round the frame
+const unitDoorOpen = c => (x, y) => {
+  if (x < 4 || x > 27) return wellBody(x, y);
+  if (y < 1) return [15, 0];
+  if (x === 4 || x === 27 || y === 1) return [13, -0.1]; // the frame's pale edge
+  if (x === 5 || x === 26 || y === 2) return y > 29 ? [15, 0.2] : [c, 0.4]; // the lit line in it
+  if (x === 6 || x === 25 || y === 3) return [0, 0];
+  if (x === 7) return [14, -0.25 + (y - 6) * 0.01]; // the leaf's edge
+  if (y === 31) return [(x >> 1) & 1 ? 4 : 15, 0]; // the sill
+  return [254, 0]; // the room behind: a baked box of the shop's own, ray-traced per pixel
+};
+// (`seed` for a texture made later, so the ones before it keep theirs)
+const unitTex = (fn, seed) => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true, seed }), { up: WTEX.w });
 // the units' looks by name (level keys `faces` and, for the one-letter names, `tiles`): loan sharks (green, bars), debt
 // collector (red), clinic (pale), the Hiring Hall (H, amber), the general store (E, goods on shelves), a shut or lit berth door
 Object.assign(WTEX, {
@@ -394,6 +408,12 @@ Object.assign(WTEX, {
   uClinD: unitTex(unitDoor(27, true)),
   uShutD: unitTex(unitDoor(15, false)),
   uLitD: unitTex(unitDoor(19, false)),
+  uLoanO: unitTex(unitDoorOpen(22), 9101),
+  uDebtO: unitTex(unitDoorOpen(18), 9102),
+  uClinO: unitTex(unitDoorOpen(27), 9103),
+  ">": unitTex(() => [254, 0], 9106), // nothing but the way on behind it (13r-inside, `full`)
+  O: unitTex(unitDoorOpen(20), 9104), // the pawn counter's door open
+  Q: unitTex(unitDoorOpen(23), 9105), // the general store's stock-room door open
   H: unitTex(unitPane("frost", 19)),
   E: unitTex(unitPane("shelf", 27)),
 });
@@ -409,6 +429,19 @@ const wellRail = (n, more) =>
     if (more) more(k);
   });
 for (const n of [1, 2, 3, 4]) PROP_M["wellRail" + n] = Object.assign(wellRail(n), { noShadow: true });
+// the same length of rail as open bars (the docks' gulf): a painted top bar, two thin ones, a kick plate, posts every half cell
+for (const n of [1, 2, 3, 4])
+  PROP_M["wellRailOpen" + n] = Object.assign(
+    model(32 * n, 3, 14, k => {
+      const x1 = 32 * n - 1;
+      k.box(0, x1, 0, 2, 0, 1, 14);
+      for (let x = 0; x <= x1; x += 16) k.box(x, x, 1, 1, 0, 12, 15);
+      for (const z of [5, 9]) k.box(0, x1, 1, 1, z, z, 14);
+      k.box(0, x1, 0, 2, 13, 13, 4);
+      for (let x = 0; x <= x1; x++) if (hsh(x >> 2, n, 88) < 0.3) k.box(x, x, 1, 1, 13, 13, 14); // where hands wore the paint off: down its middle, the edges stay a whole line
+    }),
+    { noShadow: true },
+  );
 // a lamp post 3 m high: a steel pole on a foot, a lit head (wellPost amber, wellPostC pale)
 const wellPost = c =>
   model(5, 5, 46, k => {
@@ -746,8 +779,6 @@ PROP_M.cargoBox = model(21, 21, 21, k => {
   for (const x of [0, 20]) k.box(x, x, 8, 12, 9, 11, 7);
   k.box(8, 12, 20, 20, 12, 13, 27);
 });
-for (const m of ["stallTea", "stallCloth", "stallLamps", "waterTank", "workbench", "trolley", "cargoBox"])
-  PROP_M[m].noVault = true;
 // the Dry Cell's front (tile A): warm lit panes either side of its door, shelves of bottles behind; concrete above
 WTEX.A = Object.assign(
   wall(

@@ -9,6 +9,7 @@ function useStim() {
   if (S.hp >= S.maxHp || P.healLeft > 0) return;
   S.stims--;
   P.healLeft = STIM.heal * stat("stimHeal", 1);
+  handsPlay("stim"); // your left hand does it (13s)
   sfx("tink");
   toast("Stim", 0.8);
 }

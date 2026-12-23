@@ -52,14 +52,14 @@ function helmStrut(a, b, w, c, lvl) {
   helmPoly([o(a, -w, -w * 0.6), o(b, -w, -w * 0.6), o(b, -w, 0), o(a, -w, 0)], c, lvl + 0.35); // its inner edge, darker
 }
 // a point on a screen (a quad: corner o, edges a and b in camera space) at s, t in 0..1, on the display
-function screenAt(Q, s, t) {
+function helmScreenAt(Q, s, t) {
   return evaProj(
     ...helmWorld([Q.o[0] + Q.a[0] * s + Q.b[0] * t, Q.o[1] + Q.a[1] * s + Q.b[1] * t, Q.o[2] + Q.a[2] * s + Q.b[2] * t]),
   );
 }
 // light one dot of a screen at s, t, a little in front of the screen so the depth test keeps it
 function screenDot(Q, s, t, c, n = 1) {
-  const q = screenAt(Q, s, t);
+  const q = helmScreenAt(Q, s, t);
   if (!q) return;
   const v = shade(c, 0.2, q[0] | 0, q[1] | 0);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) px(q[0] + x, q[1] + y, v);
@@ -97,7 +97,7 @@ function helmSway(dt) {
 function cockpitDraw() {
   helmSway(FDT);
   const L = HELM.lit - (SH.kick > 0 ? SH.kick * 2 : 0), // the guns' flash lights the frame
-    hot = SF.foes.some(e => !e.dead && e.lockOn > 0.5);
+    hot = SF.foes.some(e => !e.dead && !!e.gunRun);
   helmGlass();
   // the roof panel overhead and its two lamps
   helmPoly(
@@ -216,7 +216,7 @@ function systemsScreen(Q) {
   const bar = (t, f, c) => {
     for (let s = 0; s < 1; s += 0.025) screenDot(Q, 0.08 + s * 0.84, t, s < f ? c : 24);
   };
-  bar(0.75, shipHull() / SHIP.max, shipHull() < SHIP.max * 0.3 ? 18 : 27);
+  bar(0.75, shipHull() / shipMax(), shipHull() < shipMax() * 0.3 ? 18 : 27);
   bar(0.55, (SH.en ?? STRAIN.en) / STRAIN.en, 26);
   for (let i = 0; i < Math.min(16, SHIP_ST.spots.length); i++) screenDot(Q, 0.08 + i * 0.05, 0.3, 19, 2);
   for (let s = 0; s < 1; s += 0.02) screenDot(Q, 0.08 + s * 0.84, 0.12 + Math.sin(s * 30 + TIME * 5) * 0.04 * (0.3 + SH.thr), 23); // the drive's hum

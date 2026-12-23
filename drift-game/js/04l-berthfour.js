@@ -1,0 +1,232 @@
+// ===== berth four: the hall Runner Seven sits in (content/levels/berth-four.js): the looks of its great door, its stern wall and
+// its keeper's window, its rails and fittings, and the lamps that wake one after another as you step in =====
+// The hall itself is boxes, the same ones you fly her out of (yard kit "berth", js/17q-berth.js).
+const B4 = {
+  step: 0.36, // seconds between one rib's lamps waking and the next
+  rise: 0.45, // how long a lamp takes to strike up
+  lead: 0.9, // from stepping in to the first lamp
+  door: { half: 11, high: 7.5, four: [3.5, 1.5, 6.5, 6.5] }, // the great door: half its width, its height, the 4 [u0, z0, u1, z1]
+  cabin: { u: [15.6, 18.4], z: [4.4, 5.6] }, // the keeper's window
+  woke: false, // the lamps have been woken (saved)
+  t0: null, // when they started to wake (null: dark)
+  heard: 0, // how many clunks have sounded
+};
+// the hall's plate: big plates of different sizes, a few darker or patched, a seam round each, a stain running down
+function b4Plate(u, z, k) {
+  const row = Math.floor(z * 1.5 + 0.2),
+    w = 1.3 + hsh(row, k, 951) * 1.4,
+    col = Math.floor((u + hsh(row, 3, 951) * 3) / w),
+    du = (((u + hsh(row, 3, 951) * 3) % w) + w) % w,
+    dz = (z * 1.5 + 0.2) % 1,
+    kind = hsh(col, row, 952 + k);
+  if (dz < 0.06 || du < 0.05) return [0, 0.25];
+  if (dz > 0.93) return [13, 0.55]; // the lit lip under a seam
+  if (kind < 0.07) return [13, 0.75 + (vnz(u * 5, z * 5, 953, 5) - 0.5) * 0.2]; // a newer patch
+  if (kind > 0.93) return [15, dz > 0.3 && dz < 0.7 && (du * 8) % 1 < 0.45 ? 0.9 : 0.2]; // a louvre
+  if ((du < 0.14 || du > w - 0.1) && (dz * 4) % 1 < 0.16) return [13, 0.45]; // rivets
+  const streak = Math.max(0, vnz(u * 3, z * 0.5, 954, 6) - 0.62) * 1.6;
+  return [14, 0.15 + (kind > 0.5 ? 0.28 : 0) + streak];
+}
+// the blocky 4: true inside it, `u` across 0..3 and `v` up 0..5
+const b4Four = (u, v) =>
+  u >= 0 && u < 3 && v >= 0 && v < 5 && ((u >= 2 && v >= 0) || (v >= 1.6 && v < 2.6) || (u < 1 && v >= 2.6));
+// the great door: two leaves of ribbed plate meeting in the middle (u 0), a yellow and black band down the meeting edges, a pale
+// worn 4 on the south leaf, a dead beacon at each upper corner; z over its foot
+function b4DoorAt(u, z) {
+  const D = B4.door;
+  // cold marker lights: a row over the door and one along its foot (they show with every lamp out: her shape stands against them)
+  if (((z > D.high + 0.05 && z < D.high + 0.17) || (z > 0.45 && z < 0.62)) && (u + D.half) % 2 < 0.3) return [27, 0];
+  const m = Math.abs(u),
+    edge = D.half - m;
+  if (z > D.high || edge < 0.3) return [13, edge < 0.1 ? 0.2 : 0.7]; // the frame
+  if (Math.abs(edge - 0.85) < 0.28 && Math.abs(z - (D.high - 0.55)) < 0.28)
+    return Math.hypot(edge - 0.85, z - (D.high - 0.55)) < 0.18 ? [2, 0.9] : [0, 0.2]; // a beacon, dark
+  if (m < 0.07) return [0, 0.6]; // where the leaves meet
+  if (m < 1) {
+    if (m > 0.9) return [0, 0.2];
+    const worn = vnz(u * 4 + 60, z * 4, 961, 5);
+    return (((m + z) / 0.8) | 0) & 1 ? [0, 0.3] : worn > 0.72 ? [14, 0.3] : [4, 0.55 + worn * 0.5];
+  }
+  const [a, b, c, d] = D.four,
+    gu = ((u - a) / (c - a)) * 3,
+    gv = ((z - b) / (d - b)) * 5;
+  if (b4Four(gu, gv)) {
+    const worn = vnz(u * 3.5, z * 3.5, 962, 6) + vnz(u * 11, z * 11, 963, 4) * 0.4;
+    if (worn < 0.93) return [12, 0.25 + worn * 0.55]; // the paint, flaking
+  }
+  const zr = z % 1.5;
+  if (zr < 0.1) return [13, 0.35]; // a rib across the leaf
+  if (zr < 0.24) return [0, 0.35];
+  if (m % 2.6 < 0.14) return [13, 0.6]; // and a stiffener down it
+  if (m % 2.6 < 0.24) return [15, 0.5];
+  if (zr > 1.34 && (m * 4) % 1 < 0.14) return [13, 0.55]; // bolts over each rib
+  if (z < 0.35) return ((m + z) * 2.5) & 1 ? [4, 1.1] : [0, 0.3];
+  const kind = hsh((m / 1.3) | 0, (z / 1.5) | 0, 964 + (u < 0 ? 0 : 1));
+  return [
+    14,
+    0.2 + (kind > 0.7 ? 0.3 : 0) + (kind < 0.12 ? -0.15 : 0) + Math.max(0, vnz(u * 2 + 30, z * 0.4, 965, 6) - 0.6) * 1.8,
+  ];
+}
+// the stern wall over the balcony, y along the hall's width from her middle and z over the balcony's floor: the docks' hatch and
+// the 4 over it
+function b4WestAt(y, z) {
+  const du = y + 2.5; // from the middle of the hatch
+  if (Math.abs(du) < 1 && z < 1.15) {
+    // two leaves in a frame under a lintel, its foot striped
+    if (z > 1.02 || Math.abs(du) > 0.9) return [13, z > 1.08 ? 0.6 : 0.25];
+    if (Math.abs(du) < 0.03) return [0, 0.2];
+    if (z < 0.14) return ((y + z + 20) * 6) & 1 ? [4, 0.8] : [0, 0.2];
+    if (Math.abs(Math.abs(du) - 0.42) < 0.14 && Math.abs(z - 0.72) < 0.09) return [0, 0.5]; // a port in each leaf
+    return [15, (z * 5) % 1 < 0.12 ? 0.5 : 0.05];
+  }
+  const gu = ((0.95 - du) / 1.9) * 3, // (seen from the east, y runs to the left)
+    gv = ((z - 1.75) / 2.8) * 5;
+  if (b4Four(gu, gv) && vnz(y * 5 + 50, z * 5, 966, 5) < 0.72) return [12, 0.6];
+  return b4Plate(y + 20, z, 3);
+}
+// the keeper's cabin through its long window: mullions, a warm room behind and a figure at the desk
+function b4CabinAt(u, z) {
+  const C = B4.cabin,
+    [a, b] = C.u,
+    [lo, hi] = C.z;
+  if (u < a || u > b || z < lo || z > hi) return [13, z > hi + 0.2 ? 0.2 : z < lo - 0.3 ? 0.9 : 0.5];
+  if (((u - a) / (b - a)) * 3 < 0.04 || Math.abs((((u - a) / (b - a)) * 3) % 1) < 0.05) return [0, 0.2];
+  const h = Math.hypot((u - 16.55) * 1.1, z - 5.08); // the sitter: a head, shoulders, the chair's back
+  if (h < 0.17 || (z < 4.95 && Math.abs(u - 16.55) < 0.34 - (z - 4.4) * 0.15) || (z < 5.1 && Math.abs(u - 16.98) < 0.07))
+    return [0, 0.3];
+  if (z < 4.62) return [15, 0.3]; // the desk
+  if (Math.abs(u - 17.65) < 0.22 && Math.abs(z - 4.85) < 0.12) return [27, 0]; // one screen
+  return z > 5.45 || Math.hypot(u - 16.2, (z - 5.3) * 1.4) < 0.45 ? [20, 0] : [19, 0]; // warm light
+}
+// the hatch on the docks (content/levels/docks.js): a berth head's collar with plain wall over it
+WTEX.b4a = Object.assign({}, WTEX.a, { up: true });
+// the dark under the lock's floor, inside her: nothing to see
+WTEX.b4k = mk(() => [0, 0.5], { wear: 0, flat: true, seed: 939 });
+WTEX.b4k.up = WTEX.b4k;
+// ----- its fittings: 32 voxels to a cell -----
+// a hand chain n cells long: thin posts a cell apart, two chains slung between them, a toe board
+const b4Chain = n =>
+  model(32 * n, 2, 15, k => {
+    for (let x = 0; x <= 32 * n; x += 32) {
+      const px = Math.min(x, 32 * n - 2);
+      k.box(px, px + 1, 0, 1, 0, 13, 14);
+      k.box(px, px + 1, 0, 1, 14, 14, 13);
+    }
+    for (let x = 0; x < 32 * n; x++) {
+      const sag = Math.round(Math.sin(((x % 32) / 32) * Math.PI) * 1.4);
+      k.box(x, x, 0, 0, 13 - sag, 13 - sag, 14);
+      k.box(x, x, 0, 0, 7 - sag, 7 - sag, 15);
+    }
+    k.box(0, 32 * n - 1, 0, 1, 0, 0, 14);
+  });
+for (const n of [1, 2, 3, 4]) PROP_M["b4Chain" + n] = Object.assign(b4Chain(n), { noShadow: true });
+Object.assign(PROP_M, {
+  // the worn pale 4 painted on the docks' wall over the hatch
+  b4Sign: Object.assign(
+    model(34, 1, 48, k => {
+      for (let x = 0; x < 34; x++)
+        for (let z = 0; z < 48; z++)
+          if (b4Four((x / 34) * 3, (z / 48) * 5) && vnz(x * 0.28, z * 0.28, 968, 5) < 0.74) k.box(x, x, 0, 0, z, z, 12);
+    }),
+    { thru: true, noShadow: true },
+  ),
+  // a work lamp stood on the pit floor, tipped up at her belly: a tripod foot, a squat head, its face up
+  b4Floodlamp: Object.assign(
+    model(14, 14, 12, k => {
+      k.box(1, 12, 6, 7, 0, 0, 14);
+      k.box(6, 7, 1, 12, 0, 0, 14);
+      k.box(6, 7, 6, 7, 1, 6, 13);
+      k.box(3, 10, 3, 10, 7, 9, 15);
+      k.box(4, 9, 4, 9, 10, 10, 20);
+    }),
+    { noShadow: true },
+  ),
+  // a hose dumped on the pit floor: two loose coils and its coupling
+  b4Hose: Object.assign(
+    model(30, 22, 4, k => {
+      k.ring(11, 11, 7, 9, 0, 1, 15);
+      k.ring(14, 12, 6, 7.6, 1, 2, 0);
+      k.box(20, 29, 11, 12, 0, 1, 15);
+      k.box(27, 29, 10, 13, 0, 2, 13);
+    }),
+    { soft: true, noShadow: true },
+  ),
+  // a cradle arm up from the pit floor under her belly: a bolted foot, a braced post, a padded saddle. 1.7 cells high
+  b4Cradle: model(26, 34, 54, k => {
+    k.box(2, 23, 4, 29, 0, 3, 15);
+    for (const x of [3, 22]) for (const y of [5, 28]) k.box(x, x, y, y, 4, 4, 13);
+    k.box(8, 17, 12, 21, 4, 45, 14);
+    k.box(10, 15, 21, 21, 8, 40, 15);
+    for (let z = 4; z < 36; z++) k.box(11, 14, Math.round(28 - z * 0.2), Math.round(28 - z * 0.2) + 1, z, z, 13); // a brace
+    k.box(7, 18, 11, 22, 30, 32, 3); // a band of old paint
+    k.box(4, 21, 6, 27, 46, 49, 13);
+    k.box(5, 20, 7, 26, 50, 53, 0); // the pad
+  }),
+  // a clamp at her tail: a heavy jaw on a post
+  b4Clamp: model(16, 20, 50, k => {
+    k.box(2, 13, 4, 15, 0, 2, 15);
+    k.box(5, 10, 7, 12, 3, 40, 14);
+    k.box(3, 12, 2, 17, 40, 43, 13);
+    k.box(3, 12, 2, 4, 44, 49, 13);
+    k.box(3, 12, 15, 17, 44, 49, 13);
+    k.box(6, 9, 6, 13, 20, 23, 4);
+  }),
+  // a chain hoist under the roof: a trolley on its beam, a drum, a long chain down to a hook. 3.5 cells of chain
+  b4Hoist: Object.assign(
+    model(20, 10, 124, k => {
+      k.box(0, 19, 3, 6, 120, 123, 14); // the beam's stub
+      k.box(3, 16, 1, 8, 110, 119, 15);
+      k.box(5, 14, 0, 9, 111, 116, 4);
+      for (let z = 8; z < 110; z++) {
+        k.box(8, 8, 4, 5, z, z, z % 4 < 2 ? 13 : 14);
+        if (z > 20) k.box(12, 12, 4, 4, z, z, z % 4 < 2 ? 14 : 15);
+      }
+      k.box(6, 11, 3, 6, 4, 9, 13); // the block
+      k.box(8, 9, 4, 5, 0, 3, 13);
+      k.box(10, 11, 4, 5, 0, 1, 13);
+    }),
+    { thru: true, noShadow: true },
+  ),
+});
+// ----- the lamps waking: a level lamp with `fl: "b4wake"` and its place in the order as `seed` stays dark until berthWake, then
+// strikes up in its turn (its share of the light map is worked like a broken lamp's, 04a-light) -----
+FLICKER.b4wake = (t, n) => {
+  if (B4.t0 == null) return 0;
+  const a = (t - B4.t0 - B4.lead - (n - 1) * B4.step) / B4.rise;
+  if (a >= 1) return 1;
+  if (a <= 0) return 0;
+  return a < 0.45 ? (a < 0.18 ? 0.7 : 0.15) : a; // it catches, drops, and comes up
+};
+// wake the hall's lamps, from stern to nose (the first time you step in; later they are found on)
+function berthWake() {
+  if (B4.woke) return;
+  B4.woke = true;
+  B4.t0 = TIME;
+  B4.heard = 0;
+}
+// the clunk of each lamp as it strikes, from where it hangs
+on("tick", () => {
+  if (B4.t0 == null || !LEVEL || LEVEL.id !== "berth-four") return;
+  const due = Math.floor((TIME - B4.t0 - B4.lead) / B4.step) + 1;
+  for (const l of LAMPS)
+    if (l.fl === "b4wake" && l.seed > B4.heard && l.seed <= due) {
+      B4.heard = l.seed;
+      sfx("liftThud", 0.7, { pos: [l.x, l.y] });
+      sfx("clank", 0.3, { pos: [l.x, l.y] });
+    }
+});
+on("exit", d => {
+  if (d.to === "berth-four") berthWake();
+});
+on("newgame", () => {
+  B4.woke = false;
+  B4.t0 = null;
+});
+saveable(
+  "berthfour",
+  () => B4.woke,
+  d => {
+    B4.woke = !!d;
+    B4.t0 = d ? TIME - 99 : null;
+  },
+);

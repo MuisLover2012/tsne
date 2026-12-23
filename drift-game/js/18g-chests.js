@@ -116,7 +116,7 @@ const CHEST_TAB =
         `<div class="eqWrap"><div class="eqLeft">` +
         chestList(c.n, s.c, it, "Empty.") +
         chestList("On you", s.y, it, "Nothing to store.") +
-        `</div><div class="eqRight"><canvas id="eqPrev" width="760" height="420"></canvas>` +
+        `</div><div class="eqRight"><canvas id="eqPrev" width="700" height="600"></canvas>` +
         (it
           ? `<div class="eqInfo"><h3>${it.n}</h3><small>${it.q}</small><p>${it.d}</p>` +
             sBtn("move", take ? "Take it" : "Store it", "btn alt") +

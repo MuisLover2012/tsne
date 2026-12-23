@@ -99,11 +99,22 @@
         onHall("doorlamp", x0 + 1.18, side, 0.5);
         lamps.push({ x: x0 + 1.18, y: side === "N" ? 7.3 : 8.7, z: 0.5, r: 1.8, i: 0.55, c: AMBER, hang: true, cone: false });
       }
-      if (side === "N" && k === 3) props.push(["doorPlate", x0 + 1.5, 7.03, PI / 2 + 0.22, 0.6]); // one plate hanging by a screw
+      if (side === "N" && k === 3)
+        props.push(["doorPlate", x0 + 1.5, 7.03, PI / 2 + 0.22, 0.6]); // one plate hanging by a screw
       else onHall("doorPlate", x0 + 1.5, side, 0.62);
     }
     // a lamp for each bay, in the middle of the hall over the door; the dead stretch has none
-    if (!DEAD.includes(k)) lamps.push({ x: x0 + 0.5, y: 8, z: 1.3, r: 3.8, i: TIRED.includes(k) ? 0.8 : 1.15, c: TIRED.includes(k) ? SICK : AMBER, cone: false, fl: k === 7 || TIRED.includes(k) ? 1 : 0 });
+    if (!DEAD.includes(k))
+      lamps.push({
+        x: x0 + 0.5,
+        y: 8,
+        z: 1.3,
+        r: 3.8,
+        i: TIRED.includes(k) ? 0.8 : 1.15,
+        c: TIRED.includes(k) ? SICK : AMBER,
+        cone: false,
+        fl: k === 7 || TIRED.includes(k) ? 1 : 0,
+      });
   }
   // ---- the hall: a rib in the middle of every wall, a pipe run along the north wall, vents and pipes on the south, a few breaks ----
   for (const k of KS) {
@@ -169,12 +180,11 @@
       x0 = X0(k);
     r.west("bed", 3.55);
     r.back("desk", 1.35);
-    r.put("chairS", 1.3, 3.2, (-PI / 2) * -1);
+    r.put("chairS", 1.3, 3.65, (-PI / 2) * -1); // pulled in to the desk (whoever sits there reaches its top)
     r.back("windowSlot", 1.3, 0.52);
     r.west("locker", 1.35);
     if (k % 2) r.east("wallShelf", 3.0, 0.72);
     else r.back("wallShelf", 0.5, 0.7);
-    r.put("rug", 1.0, 2.3, 0);
     r.east("poster", 2.0, 0.5);
     r.put("deskLamp", 1.45, 3.82, -PI / 2, 0.34);
     if (k === 5) r.put("cup", 1.12, 3.83, 0, 0.34);
@@ -187,10 +197,9 @@
     if (k !== 6) {
       r.back("desk", 1.3);
       r.put("deskLamp", 1.45, 3.82, -PI / 2, 0.34);
-      r.put("rug", 0.95, 2.4, PI / 2);
     }
     if (k === 4) r.put("chairS", 1.25, 2.6, PI);
-    else if (k !== 6) r.put("chairS", 1.3, 3.2, PI / 2);
+    else if (k !== 6) r.put("chairS", 1.3, 3.65, PI / 2);
     r.back("windowSlot", 1.3, 0.52);
     r.west("locker", 1.35);
     r.west("framePic", 2.4, 0.55);
@@ -199,10 +208,10 @@
     if (k === 4) r.put("binS", 0.4, 3.6, 0);
     lamps.push({ x: x0 + 1, y: 11.5, z: 1.0, r: 3, i: 0.8, c: AMBER, cone: false });
   }
-  // dice (S6): a small desk in the middle of the room, a chair at each end
-  props.push(["desk", 21.0, 11.6, 0], ["chairS", 21.0, 10.95, PI / 2], ["chairS", 21.0, 12.25, -PI / 2]);
+  // dice (S6): a small round table in the middle of the room, a chair on each side, as close as the bar's (forearms on the top, knees under it)
+  props.push(["tableR", 21.0, 11.6, 0], ["chairS", 21.0, 11.36, PI / 2], ["chairS", 21.0, 11.84, -PI / 2]);
   // ---- your room, Berth 31 (S2): bed on the east wall with its head to the back, a shelf over it, a desk with its lamp under a window
-  // on the back wall, a chair, a rug, the locker by the door; the bathroom behind a door in the back wall, its own small tiled room
+  // on the back wall, a chair, the locker by the door; the bathroom behind a door in the back wall, its own small tiled room
   {
     const r = berth("S", X0(2));
     r.east("bed", 3.5);
@@ -213,10 +222,10 @@
     r.put("cup", 1.2, 3.84, 0, 0.34);
     r.back("windowSlot", 1.35, 0.52);
     r.put("chairS", 1.3, 3.2, PI / 2);
-    r.put("rug", 0.9, 2.5, PI / 2);
     r.west("locker", 1.35);
     r.west("jacket", 1.95, 0.3);
     r.west("framePic", 2.9, 0.55);
+    r.east("noticeSlip", 1.05, 0.55); // the rent notice by the door (the level's `reads`: E reads it)
     lamps.push({ x: 8.9, y: 11.4, z: 1.05, r: 3.2, i: 1.0, c: [255, 190, 120], cone: false });
     lamps.push({ x: 9.35, y: 12.6, z: 0.5, r: 1.6, i: 0.9, c: [255, 200, 130], hang: true, cone: false }); // the desk lamp's pool
     // the bathroom (8, 14): toilet against the south wall, basin and mirror cabinet on the east wall, a towel rail on the west wall
@@ -229,6 +238,8 @@
     lamps.push({ x: 8.5, y: 14.5, z: 1.0, r: 2.4, i: 0.9, c: [200, 225, 210], hang: true, cone: false });
     tilesN.push([7, 14], [9, 14], [8, 15]);
   }
+  // a footlocker against the back wall of the shut berth at the far end (its lock and the chest: `locks`, `chests` below)
+  props.push(["chest", X0(8) + 1.3, 12.62, -PI / 2]);
   // ---- the lobby: a call panel, a bin, a lit sign over the lift; the light you see from your door ----
   props.push(["liftPanel", 31.984, 6.5, PI, 0.33], ["binS", 29.35, 9.7, 0], ["signBox", 31.9, 7.98, PI, 1.1]);
   lamps.push(
@@ -271,15 +282,22 @@
       [29, 6, 31, 9, 1.6], // the lobby, a little higher
     ],
     air: { fog: 0.35, dens: 0.16, fc: [22, 28, 40], hi: 0.35, hr: 0.35, lc: AMBER },
-    amb: 1.25,
+    amb: 0.95,
     gain: 3,
-    warm: 0.4, // lamplight turns lit surfaces amber (js/13-walk.js)
+    warm: 0.55, // lamplight turns lit surfaces amber (levelWash in js/13-walkview.js)
+    warmHue: [1.42, 0.9, 0.5],
     seed: 3131,
     dress: 0,
     dust: 160,
     // what the intro (js/18u-intro.js) and the life system (js/18v-life.js) read
     holds, // doors held open, shut or part open: [x, y, 0..1] (every berth door is one)
     unlocked: UNLOCKED, // shut doors E opens (the rest say "Locked."; js/18v-life.js)
+    // two shut berths with real locks (js/18wg-hands.js); a footlocker in the far one
+    locks: [
+      { x: X0(5), y: 9, tier: 1, n: "Shut berth" },
+      { x: X0(8), y: 9, tier: 2, n: "Shut berth" },
+    ],
+    chests: [{ x: X0(8) + 1.3, y: 12.4, n: "Footlocker", items: { pick1: 1, cells: 6, stim: 1 } }],
     lift: { ...car.lift, to: "well" },
     fx: [
       { k: "steam", x: 25, y: 8.5, z: 0.55, dir: [0, -1, 0.1], rate: 45, speed: 0.9, haze: 0.8 }, // a leak at the pipe joint
@@ -296,8 +314,15 @@
       stand: [8.5, 10.3, -PI / 2],
       closet: { x: 8.55, y: 10.4 },
       closetProp: "locker",
+      // the character builder (js/18ua-looks.js): where you stand at the bathroom's mirror cabinet (x, y, facing), and its glass
+      // (the middle of its face x, y, its width, bottom and top), which faces west
+      mirror: { stand: [8.32, 14.3, -0.12], glass: [8.968, 14.3, 0.19, 0.536, 0.817] },
       goal: { x: 31.5, y: 7.9 },
     },
+    // the rent slip on the east wall of Berth 31, by the door (js/18wa-reads.js): Hob is named before he knocks
+    reads: [
+      { x: 9.85, y: 10.05, ask: "Read the notice", note: "BERTH 31 · RENT: 3 WEEKS LATE · SETTLE WITH THE ROW KEEPER · HOB" },
+    ],
     market: { hob: { x: 8.5, y: 8.3, fa: PI / 2 }, hide: [[1.5, 7.6]] },
     people: [
       {
@@ -307,6 +332,7 @@
         voice: { of: "old", f: 98, mouth: 0.5 },
         calls: ["Open up, kid.", "Rent, kid. Today."],
         wear: {
+          glove: null, // bare hands: you see what they do
           skin: 4,
           hair: 13,
           style: "monk",

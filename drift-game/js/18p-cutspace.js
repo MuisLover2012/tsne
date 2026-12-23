@@ -18,6 +18,7 @@ const mirror = bs =>
 const arrowhead = v => ({
   name: "Raider",
   glow: [255, 96, 70],
+  eye: [0.8, 0, 0.38], // its red slit burns when it looks your way (17c raiderEye)
   eng: v
     ? [
         [-2.2, 0.22, 0],
@@ -264,6 +265,19 @@ const SHIPS = {
       [-1.95, -1.45, -0.6, -0.57, -0.22, 0.18, 14],
       [-1.75, -1.65, -0.6, -0.55, 0.27, 0.31, 21],
       ...RUNNER_WEAR,
+      // the big patches and the pale 7, the same as on her near model (content/ships/runner-near.js)
+      [-1.04, -0.35, -0.52, -0.32, 0.32, 0.34, 13],
+      [-0.67, -0.03, -0.25, 0.25, 0.48, 0.495, 7],
+      [-2.08, -1.68, -0.24, 0.11, 0.48, 0.495, 12],
+      [-2.32, -1.55, -2.48, -1.95, 0.02, 0.045, 4],
+      [-2.27, -1.41, 1.96, 2.5, 0.02, 0.045, 9],
+      [-1.15, -0.4, 0.67, 1.15, 0.04, 0.06, 2],
+      [-2.62, -2.6, 0.33, 0.52, -0.03, 0.23, 2],
+      [-2.59, -1.41, -1.63, -1.15, 0.26, 0.275, 0, "pod"],
+      [-1.64, -1.47, -1.59, -1.19, 0.275, 0.29, 12, "pod"],
+      [-2.05, -1.64, -1.45, -1.33, 0.275, 0.29, 12, "pod"],
+      [-2.48, -2.05, -1.56, -1.44, 0.275, 0.29, 12, "pod"],
+      [-2.61, -2.08, 1.12, 1.57, 0.26, 0.275, 7, "pod"],
     ],
   },
   dart: {
@@ -394,6 +408,7 @@ const SHIPS = {
   cutter: {
     name: "Cutter",
     glow: [255, 90, 80],
+    eye: [2, 0, 0.42],
     eng: [
       [-3.3, -0.3, 0],
       [-3.3, 0.3, 0],
@@ -427,6 +442,7 @@ const SHIPS = {
   reaver: {
     name: "Reaver",
     glow: [255, 120, 70],
+    eye: [3.7, 0, 0.71],
     plume: 1.5,
     eng: [
       [-4.75, 0, 0],
@@ -510,6 +526,9 @@ const SHIPS = {
       [-36, -29, -9, 9, 1.5, 11, 15],
       [-35, -30, -6, 6, 11, 12.5, 14],
       [-29.1, -28.9, -7, 7, 8, 9, 18],
+      [-29, -28.1, -1.1, 1.1, 6, 7.3, 14], // the gun under the slit: its mount and two barrels
+      [-28.1, -26.3, -0.6, -0.25, 6.5, 6.85, 15],
+      [-28.1, -26.3, 0.25, 0.6, 6.5, 6.85, 15],
       [-33, -32.4, -0.3, 0.3, 12.5, 17, 14],
       [-32.9, -32.5, -0.25, 0.25, 17, 17.5, 18, "blink"],
       [-26, -25.5, -12, 12, 1.6, 1.66, 2],
@@ -741,9 +760,9 @@ function cutRenderSpace() {
   });
   const t = CUT.t,
     world = sc.fleet || sc.concord,
-    sun = world ? null : drawSky();
+    sky = world ? [] : drawSky();
   fxClear(); // the ships' plumes and the fight's sparks and smoke are built fresh for this moment
-  const halos = world ? drawFleet(sc, t) : [];
+  const halos = world ? drawFleet(sc, t) : sky;
   if (!sc.hide.station && !world) drawHull();
   for (const id of sc.order) {
     const a = sc.actors[id],
@@ -759,7 +778,7 @@ function cutRenderSpace() {
   POST.refl = false;
   POST.bloom = 1.3;
   POST.tint = null;
-  POST.halos = [...(sun ? [{ x: sun[0], y: sun[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : []), ...halos];
+  POST.halos = halos;
   cutOverlay();
 }
 

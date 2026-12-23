@@ -5,6 +5,8 @@ function togglePause(open = !PAUSEO) {
   PAUSEO = open;
   $("pause").style.display = open ? "flex" : "none";
   if (open) {
+    $("pause").querySelector("h2").textContent = STARTPICK ? "Settings" : "Paused"; // from the title (18y): no save, no suit
+    $("bResume").textContent = STARTPICK ? "Back" : "Resume";
     showControls(false); // always opens on its own list (16a)
     $("bEditor").textContent = PLAYTEST ? "Back to editor (O)" : "Level editor";
     freeMouse();
@@ -18,7 +20,7 @@ function togglePause(open = !PAUSEO) {
 document.addEventListener("pointerlockchange", () => {
   if (document.pointerLockElement) return;
   if (MOUSE_FREED) return void (MOUSE_FREED = false);
-  if (!PAUSEO && !MENUO && !TALK.p && !CUT.on) togglePause(true);
+  if (!PAUSEO && !MENUO && !CUT.on) togglePause(true);
 });
 // back (B, Esc, P): out of the controls screen first, then out of the pause menu
 function pauseBack() {

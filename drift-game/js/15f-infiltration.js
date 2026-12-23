@@ -3,7 +3,7 @@
 //   takedown   a choke on an unaware guard from behind (13b takedownStart, 13l struggleStart with choke): a few seconds
 //              of struggle that others can see and hear; not on heavies. On an elite or a boss it's only an opener:
 //              their armour is torn off and they reel, but they don't go down (takedownOpener)
-//   crouchrun  sprint while crouched: faster than a crouch walk, heard only close by (13a, stat crouchRun; the CRUN8
+//   crouchrun  sprint while crouched: faster than a crouch walk, heard only close by (13a, stat crouchRun; the `crun` gait
 //              frames in 03-voxels)
 //   rungrab    crouch running past a body, E throws it over your shoulder and you carry on (P.carry; the "carry" arms)
 //   unseen     a long shot doesn't give you away: guards who hear or see the hit go looking somewhere plausible but wrong
@@ -24,7 +24,6 @@ const INFIL = {
   opener: { dmg: 45, stag: 2.6, kb: 1.5 },
   // carrying: where its hips rest on you (your body plan: across, forward, height), how far it tips over (radians), its
   // hip height on its own plan, and how far a crouch lowers you when your body isn't drawn
-  carry: { at: [10.5, 0, 47], tilt: 2, hip: 24, low: 0.12 },
 };
 // a smoke bomb: thrown like a noise-maker (13d throwDecoy), silent when it lands
 const SMOKEBOMB = {
@@ -34,7 +33,7 @@ const SMOKEBOMB = {
   loud: 0,
   none: "No smoke bombs left.",
 };
-const INF = { smoke: 0, vanishT: 0, trace: null, vents: [], carried: null, drapes: {} };
+const INF = { smoke: 0, vanishT: 0, trace: null, vents: [], carried: null };
 
 // N: throw a smoke bomb
 const throwSmoke = () => throwDecoy(SMOKEBOMB);
@@ -138,12 +137,15 @@ function traceTick() {
   if (TIME > T.t) return void (INF.trace = null);
   const onYou = p => p && (Math.hypot(p[0] - T.x, p[1] - T.y) < 2.5 || Math.hypot(p[0] - P.x, p[1] - P.y) < 2.5),
     CH = EYE - 0.2 * P.cr + P.jz;
-  if (ALERT && onYou([ALERT.x, ALERT.y])) [ALERT.x, ALERT.y] = T.at;
+  if (ALERT && onYou([ALERT.x, ALERT.y])) {
+    [ALERT.x, ALERT.y] = T.at;
+    ALERT.fake = true; // a guess, not a sighting: they search there but don't shoot at it (13c lkGuess)
+  }
   for (const e of ENEMIES) {
     const d = Math.hypot(P.x - e.x, P.y - e.y);
     if (e.dead || d < INFIL.unseen.near || aiSees(e, d, CH)) continue; // close by, or looking right at you: they know
     if (onYou(e.lk)) {
-      e.lk = T.at.slice();
+      e.lk = e.lkFake = T.at.slice(); // marked as a guess (13c lkGuess)
       e.lost = Math.max(e.lost || 0, 1.5);
       e.path = null;
     }
@@ -189,53 +191,42 @@ on("bodyprompt", q => {
 });
 // throw a body over your shoulder
 function runGrab(b) {
+  holdEase(b);
+  for (let i = 0; i < SLING_SWING.length; i++) warmLater(() => slingPose(b, i), true);
   P.drag = INF.carried = b;
   P.carry = true;
   sfx("gearlift");
   P.shake = Math.max(P.shake, 0.06);
 }
-// the body slung over your right shoulder, limp: bent at the hips on the shoulder, chest down your back and legs
-// down your front under your arm. It is fixed to your shoulder, so it leans and bobs with you; let go (or stashed),
-// it drops at your feet
+// the body slung over your right shoulder, limp (13u slingModel): bent at the hips on the shoulder, chest down your
+// back and legs down your front under your arm. It is fixed to your shoulder, so it leans and bobs with you, sinks a
+// little after each footfall and its arms, head and shins swing late; let go (or stashed), it drops at your feet
 function carryTick() {
   const b = INF.carried;
   if (!b) return;
   if (P.drag !== b || b.hidden) return carryDrop(b);
-  const me = playerBody() || { m: PVOX.plain.idle, x: P.x, y: P.y, fa: P.a, lean: [0, 0], oz: P.jz - INFIL.carry.low * P.cr },
-    q = slungAt(me);
-  b.drape = { m: drapePose(b), lean: q.lean };
+  const moving = (P.spd || 0) > 0.4,
+    me = playerBody() || {
+      ...bodyPose(PVOX.plain, P.gph || 0, moving, false, P.cr, P.run ? "run" : P.crun ? "crun" : null, "carry"),
+      x: P.x,
+      y: P.y,
+      fa: P.a,
+      lean: [0, 0],
+    },
+    m = slingPose(b, slingPhase(P.gph || 0, moving)),
+    q = slungAt(me, m);
+  b.drape = { m, lean: q.lean };
   b.x = q.x;
   b.y = q.y;
-  b.lift = q.oz;
+  b.lift = q.oz - slingDrop(P.gph || 0, moving);
   b.fa = q.fa;
   b.dieT = Math.max(b.dieT ?? 1, 1);
   b.fl = 0;
   b.vx = b.vy = 0;
 }
-// where a body slung over the right shoulder of a carrier drawn as me lies: { x, y, oz, fa, lean } (also a cutscene's
-// carry, 18r)
-function slungAt(me) {
-  const C = INFIL.carry,
-    F = [Math.cos(me.fa), Math.sin(me.fa)],
-    th = C.tilt - (me.lean[0] * F[0] + me.lean[1] * F[1]), // tipped over backwards from them, less as they lean forward
-    s = planPoint(me, C.at), // where its hips rest
-    h = C.hip * PS * VS; // its hips above its feet
-  // facing behind the carrier, face down their back
-  return {
-    x: s[0] + F[0] * h * Math.sin(th),
-    y: s[1] + F[1] * h * Math.sin(th),
-    oz: s[2] - h * Math.cos(th),
-    fa: me.fa + Math.PI,
-    lean: [-F[0] * th, -F[1] * th],
-  };
-}
-// a guard's limp body for carrying, built once per kind of gear
-function drapePose(e) {
-  const k = JSON.stringify(e.wear || null);
-  return (INF.drapes[k] = INF.drapes[k] || voxPerson({ ...EO, ...(e.heavy ? { build: 2 } : {}), ...(e.wear || {}) }, "drape"));
-}
 // set a carried body down
 function carryDrop(b) {
+  if (b.drape && !b.hidden) holdEase(b);
   INF.carried = null;
   b.drape = null;
   P.carry = false;

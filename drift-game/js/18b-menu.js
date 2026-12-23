@@ -17,7 +17,7 @@ const SUIT_KEYS = { KeyI: -1, KeyK: 2, KeyM: 3, KeyL: 4 }; // -1: the wheel
 // the wheel: which tab sits at each point of it, and the line under its name
 const HUB = [
   { at: "up", tab: 2, sub: () => (SK.free ? "test mode" : skillPtsFree() + " points free") },
-  { at: "right", tab: 0, sub: () => BUILDS[BUILD].n },
+  { at: "right", tab: 0, sub: () => (BACKGROUND || BUILDS[BUILD]).n },
   { at: "down", tab: 3, sub: () => (P && areaAt(P.x, P.y) ? areaAt(P.x, P.y).n : "") },
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
@@ -100,6 +100,7 @@ const MAP_AREAS = [
 const SEEN = new Set(); // the areas you've been to
 // the area a cell is in, or null
 function areaAt(x, y) {
+  if (LEVEL.id !== "training") return null; // MAP_AREAS are the training deck's
   x |= 0;
   y |= 0;
   for (const a of MAP_AREAS) for (const [x0, y0, x1, y1] of a.r) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return a;
@@ -121,6 +122,7 @@ const guardsDown = () => ENEMIES.filter(e => e.dead).length;
 const QUEST_LOG = [
   {
     id: "walk",
+    level: "training",
     n: "Walk the deck",
     main: true,
     d: "The training deck is yours to learn before you fight on it. Go round every part of it.",
@@ -128,6 +130,7 @@ const QUEST_LOG = [
   },
   {
     id: "quiet",
+    level: "training",
     n: "Quiet the deck",
     d: "The guards run the deck. Put every one of them down, loud or quiet.",
     steps: [
@@ -149,6 +152,8 @@ const QUEST_LOG = [
 ];
 const questDone = q => q.steps.every(s => s.done());
 const stepText = s => (typeof s.t === "function" ? s.t() : s.t);
+// the steps the log shows: of a story quest what is behind you and what is next, never what is still to come
+const knownSteps = q => (q.level ? q.steps : q.steps.filter((s, i) => s.done() || q.steps.slice(0, i).every(p => p.done())));
 
 // ---- drawing
 // a button you can pick: k is its key (kept across redraws so the focus stays put); cls adds classes
@@ -160,7 +165,8 @@ function pickedOf(ids) {
   const s = SUIT_SEL[SUIT_TAB];
   return ids.includes(s) ? s : ids[0];
 }
-// the stats the character tab shows: label, key, base, and how to write the value
+// the stats the character tab shows: label, key, base, and how to write the value; a fifth entry marks a row about a build's
+// kit (its stims), left out when you are not a build (the story: BACKGROUND, 18za)
 const pct = v => Math.round(v * 100) + "%";
 // in five groups, one for each stat (Body, Endurance, Reflex, Nerve, Focus), its points in the heading
 const SUIT_STATS = [
@@ -179,7 +185,7 @@ const SUIT_STATS = [
       ["Damage taken", "dmgTaken", 1, pct],
       ["Stamina", "stamina", 1, pct],
       ["Air on a spacewalk", "breath", 1, pct],
-      ["Stims", "stims", 2, v => Math.round(v)],
+      ["Stims", "stims", 2, v => Math.round(v), true],
     ],
   ],
   [
@@ -216,37 +222,45 @@ const ARMOR_ROWS = [
   ["Arms", "arms"],
   ["Legs", "legs"],
 ];
+// one stat's card on the Character screen: its points as ten pips, and what it feeds, read live
+function statCard(g, rows, row) {
+  const lv = rankOf(g);
+  return (
+    `<section class="chCard"><header><b>${STAT_BY[g].n}</b><em>${lv} / 10</em></header><div class="chPips">` +
+    Array.from({ length: 10 }, (_, i) => `<i${i < lv ? ' class="lit"' : ""}></i>`).join("") +
+    `</div><table class="sTable">` +
+    rows
+      .filter(r => !(r[4] && BACKGROUND))
+      .map(([l, k, base, f]) => row(l, f(stat(k, base)), Math.abs(stat(k, base) - base) > 1e-6 ? "changed" : ""))
+      .join("") +
+    `</table></section>`
+  );
+}
+let BACKGROUND = null; // who you are when it is not a build: { n, d } (the story sets it, 18za)
 const SUIT_TABS = [
   {
     n: "Character",
     draw() {
-      const b = BUILDS[BUILD],
+      const b = BACKGROUND || BUILDS[BUILD],
         row = (l, v, c = "") => `<tr class="${c}"><td>${l}</td><td>${v}</td></tr>`;
       return (
-        `<div class="sCols"><div class="sDet">` +
-        `<canvas class="sPortrait" id="sPortrait" width="240" height="300"></canvas>` +
-        `<h3>Drifter</h3><p class="sNote">Your name comes with character creation. Change what you wear under Inventory.</p>` +
-        `<p><b>Background:</b> ${b.n}<br><small>${b.d}</small></p>` +
+        `<div class="sCols chCols"><div class="sDet chYou">` +
+        `<canvas class="sPortrait" id="sPortrait" width="300" height="260"></canvas>` +
+        `<h3>${b.n}</h3><p class="chBack">${b.d}</p>` +
         `<table class="sTable">` +
         row("Health", Math.ceil(S.hp) + " / " + S.maxHp) +
         row("Chest armour", armorNow().n + (armorNow().dur ? " · " + Math.ceil(S.ap) + " / " + armorNow().dur : "")) +
-        ARMOR_ROWS.map(([l, loc]) => row(l, Math.round(armorCut(armorAt(loc)) * 100) + "% stopped")).join("") +
         row("Damage taken", pct(stat("dmgTaken", 1)) + " after armour") +
         row("Power cells", String(S.cr)) +
+        row("Standing", crimeStanding()) + // how wanted you are, by faction (18wf)
         row("Ammo", S.mag + " + " + S.res) +
-        row("Skill points", SK.free ? "test mode: no limit" : skillPtsFree() + " free") +
-        `</table></div><div class="sDet"><h3>Stats</h3><table class="sTable">` +
-        SUIT_STATS.map(
-          ([g, rows]) =>
-            `<tr class="sGroup"><th colspan="2">${STAT_BY[g].n} · ${rankOf(g)} / 10</th></tr>` +
-            rows
-              .map(([l, k, base, f]) => {
-                const v = stat(k, base);
-                return row(l, f(v), Math.abs(v - base) > 1e-6 ? "changed" : "");
-              })
-              .join(""),
-        ).join("") +
-        `</table><p class="sNote">Highlighted: changed by your build, gun, armour or skills.</p></div></div>`
+        row("Skill points", SK.free ? "no limit" : skillPtsFree() + " free") +
+        `</table><div class="chArm">` +
+        ARMOR_ROWS.map(([l, loc]) => `<span><b>${Math.round(armorCut(armorAt(loc)) * 100)}%</b>${l}</span>`).join("") +
+        `</div><p class="sNote">How much of a hit there your armour stops.</p>` +
+        `</div><div class="chStats">` +
+        SUIT_STATS.map(([g, rows]) => statCard(g, rows, row)).join("") +
+        `<p class="sNote">A dot marks what your build, gun, armour or skills have changed.</p></div></div>`
       );
     },
     // your portrait: your body in what you wear, turning
@@ -280,11 +294,11 @@ const SUIT_TABS = [
         MAP_AREAS.map(a =>
           sBtn(
             "i:" + a.n,
-            `<span>${SEEN.has(a.n) ? a.n : "Unknown"}</span>${a === here ? "<em>you</em>" : ""}`,
+            `<span>${SEEN.has(a.n) ? a.n : "Not been there"}</span>${a === here ? "<em>you</em>" : ""}`,
             "sItem" + (a.n === id ? " on" : "") + (SEEN.has(a.n) ? "" : " empty"),
           ),
         ).join(""),
-        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the red arrow. Doors: red. The picked area is lit. The mini-map (PLAN step 4) will use this too.</p>`,
+        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><div class="mapLegend"><span><i class="you"></i>You</span><span><i></i>Doors</span><span><i class="pick"></i>The picked area</span></div>`,
       );
     },
     after() {
@@ -317,7 +331,9 @@ const SUIT_TABS = [
           )
           .join(""),
         `<h3>${q.n}</h3><p>${q.d}</p><ul class="sSteps">` +
-          q.steps.map(s => `<li class="${s.done() ? "done" : ""}">${stepText(s)}</li>`).join("") +
+          knownSteps(q)
+            .map(s => `<li class="${s.done() ? "done" : ""}">${stepText(s)}</li>`)
+            .join("") +
           `</ul>`,
       );
     },
@@ -557,7 +573,9 @@ function suitPad(dx, dy, ly, dt) {
   const el = $("menu");
   suitNav(dx, dy);
   if (Math.abs(ly) > 0.2) {
-    const sc = [...el.querySelectorAll(".eqInfo, .sBody, .panel")].find(x => x.scrollHeight > x.clientHeight + 2);
+    const sc = [...el.querySelectorAll(".eqInfo, .sDet, .skCard, .chStats, .sBody, .panel")].find(
+      x => x.scrollHeight > x.clientHeight + 2,
+    );
     if (sc) sc.scrollTop += ly * 700 * dt;
   }
   const acts = suitActs();

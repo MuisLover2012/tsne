@@ -85,7 +85,7 @@ then opening1b
 hide guards
 ambience club
 music smoky at 11.8 6.1
-cast you  = you at 5 3.62 face N pose perch+slump name "Runner"
+cast you  = you at 4.985 3.61 face N up .012 pose perch+slump name "Runner"
 cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 0.4 6.5 face E hidden name "Stranger" voice muffled
 cast pkg  = prop package at 0.4 6.5 0.4 hidden
 mark stand 4.45 3.7
@@ -99,14 +99,14 @@ cast horn = look "{'suit':15,'dark':0,'acc':2,'skin':12,'hair':0,'style':'buzz',
 cast bassp = look "{'suit':0,'dark':15,'acc':3,'skin':4,'hair':15,'style':'long'}" at 12.35 7.3 face W up .125
 cast drum = look "{'suit':14,'dark':0,'acc':13,'skin':4,'hair':0,'style':'ponytail','hand':'brushes'}" at 12.75 6.3 face W pose sit up .125
 # the room: at the bar, at the tables, in the booths, by the stage
-cast p1   = look "{'suit':14,'dark':0,'acc':3,'skin':12,'hair':15,'style':'long','coat':true,'hand':'glass'}" at 8.5 3.62 face N pose perch+bar
+cast p1   = look "{'suit':14,'dark':0,'acc':3,'skin':12,'hair':15,'style':'long','coat':true,'hand':'glass'}" at 8.5 3.61 face N up .012 pose perch+bar
 cast p2   = look "{'suit':7,'dark':15,'acc':13,'skin':4,'hair':0,'style':'bald','collar':'high'}" at 9.45 3.62 face NW pose perch+bar
-cast smk  = look "{'suit':2,'dark':0,'acc':13,'skin':12,'hair':0,'style':'bun','hand':'cig'}" at 7.5 5.5 face W pose sit
-cast p3   = look "{'suit':15,'dark':14,'acc':2,'skin':13,'hair':14,'style':'buzz','hood':14,'hand':'glass'}" at 3.75 5.65 face E pose sit
-cast p4   = look "{'suit':8,'dark':0,'acc':14,'skin':3,'hair':0,'style':'crest','strap':0}" at 9.45 5.8 face W pose sit+table
-cast b1   = look "{'suit':3,'dark':0,'acc':15,'skin':4,'hair':0,'style':'long','hand':'cig'}" at 3.45 8.45 face N pose sit
-cast b2   = look "{'suit':14,'dark':15,'acc':1,'skin':12,'hair':15,'style':'buzz'}" at 3.95 8.45 face N pose sit+table
-cast b3   = look "{'suit':0,'dark':14,'acc':7,'skin':13,'hair':0,'style':'bald','coat':true,'hand':'glass'}" at 8.5 8.45 face N pose sit
+cast smk  = look "{'suit':2,'dark':0,'acc':13,'skin':12,'hair':0,'style':'bun','hand':'cig'}" at 7.28 5.4 face W pose sit
+cast p3   = look "{'suit':15,'dark':14,'acc':2,'skin':13,'hair':14,'style':'buzz','hood':14,'hand':'glass'}" at 3.92 5.7 face E pose sit
+cast p4   = look "{'suit':8,'dark':0,'acc':14,'skin':3,'hair':0,'style':'crest','strap':0}" at 9.28 6.0 face W pose sit+table
+cast b1   = look "{'suit':3,'dark':0,'acc':15,'skin':4,'hair':0,'style':'long','hand':'cig'}" at 3.5 8.6 face N pose sit
+cast b2   = look "{'suit':14,'dark':15,'acc':1,'skin':12,'hair':15,'style':'buzz'}" at 3.85 8.6 face N pose sit+table
+cast b3   = look "{'suit':0,'dark':14,'acc':7,'skin':13,'hair':0,'style':'bald','coat':true,'hand':'glass'}" at 8.5 8.6 face N pose sit
 cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','coat':true,'collar':'high'}" at 10.35 7.55 face NE pose cross
 
 # everyone's life, from the start: the band playing, heads going with it, glasses and cigarettes
@@ -163,10 +163,8 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 22.2  hood walk to 1.9 6.5 speed .4
 # heads turn in the booth as it passes
 23.6  cam at 4.75 7.35 h .5 look 3.7 8.45 .45 zoom 1.5
-23.8  b2 pose sit
-23.9  b2 face NW over .7
+23.8  b2 pose sit+rest
 24.3  b1 pose sit
-24.5  b1 face NW over .9
 25.2  b1 look at hood
 25.2  b2 look at hood
 # slow, between the tables, the camera low behind the cloak
@@ -176,8 +174,6 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 28.6  hood look at you over .8
 27.5  b1 look free
 27.5  b2 look free
-27.5  b1 face N over .8
-27.5  b2 face N over .8
 27.6  b1 loop sit+rest sit+rest sit+lips sit+rest every 1.4
 27.6  b2 loop sit+table sit+table every 1.1 bob .02
 # the runner hasn't seen: the cloak comes up behind him, out of the dark
@@ -203,7 +199,7 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 # the package: out from under the cloak as he talks, and onto the bar
 44.6  hood face N over .5
 44.8  cam at 5.15 4.5 h .74 look 4.68 3.42 .5 zoom 1.05
-45    hood hold pkg offer left over .9
+45    hood hold pkg cradle over .9
 46.1  hood put pkg at spot over 1.1
 46.2  say hood "I need to get this to the Concord..." for 3.4
 47.6  hood face you over .6
@@ -239,7 +235,7 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 # the package goes back under the cloak; they go
 71.6  cam at 5.55 3.98 h .7 look 4.7 3.6 .55 zoom 1.1
 71.7  hood face N over .4
-72.1  hood take pkg chest over 1
+72.1  hood take pkg cradle over 1
 73.1  hood hold pkg cloak over .7
 74    you walk to 4.9 4.35, 3.3 4.9, 2.2 6.5, 0.7 6.5 speed .85
 75.4  hood walk to 3.4 4.7, 2.6 6.3 speed .8
@@ -258,27 +254,24 @@ level runner
 grade cold .6
 then opening2
 hide guards
-cast you  = you at 2 6.5 face E name "Runner"
-cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 2 6.5 face E hidden name "Stranger" voice muffled
+cast you  = you at 11.5 4.95 face S name "Runner"
+cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 11.5 4.9 face S hidden name "Stranger" voice muffled
 
-# in through the lock and up the aft passage
+# in through the lock and along the hold
 0     fade in 1.5
 0     bars on 0
-0     door 3 6 open
-0     door 8 6 open
-0     door 14 6 open
-0     door 18 6 open
+0     door 11 5 open
 0     you feel proud .5
 0     hood feel wary .6
-0     cam at 7.75 7.35 h .5 look 3.5 6.5 .55 zoom 1.2
+0     cam at 14.6 7.0 h .5 look 11.6 5.9 .55 zoom 1.2
 0.3   sfx hatch
-0.8   you walk to 5.6 6.5, 8.5 6.5, 10.86 6.38 speed .85
+0.8   you walk to 11.5 6.3, 13 6.5, 15.2 6.4 speed .85
 2.4   hood show
-2.4   hood walk to 5.6 6.5, 8.5 6.5, 10 6.62 speed .8
+2.4   hood walk to 11.5 6.2, 12.9 6.6, 14.3 6.62 speed .8
 3.2   say you "Runner Seven. She's old, but she's mine."
-# the commons: he looks the old ship over
-7.6   cam at 12.07 7.16 h .6 look 10.57 6.44 .58 zoom 1.2 push .03
-0     lamp 10.71 6.74 .9 radius 2.2 power .5 cold unseen keep
+# the hold, where you live: he looks the old ship over
+7.6   cam at 16.4 7.1 h .6 look 14.8 6.44 .58 zoom 1.2 push .03
+0     lamp 15 6.74 .9 radius 2.2 power .5 cold unseen keep
 0     lamp 21.9 6.56 .9 radius 2 power .5 cold unseen keep
 0     lamp 21.3 6.14 .9 radius 1.2 power .5 warm unseen keep
 8.4   hood react lookaround for 2.6
@@ -287,18 +280,18 @@ cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wra
 14    say hood "And it flies?" for 2
 16.2  you face hood over .6
 16.4  say you "Every day so far." for 2
-18.4  door 3 6 shut
-18.6  you walk to 14.5 6.5, 16.5 6.5 speed .9
+18.4  door 11 5 shut
+18.6  you walk to 16.2 7.45, 18.6 7.5 speed .9
 19.4  hood face E over .5
-19.6  hood walk to 14.5 6.5, 15.75 6.5 speed .85
-# onto the bridge
-21.6  cam at 22.9 7.22 h .66 look 20.2 6.38 .58 zoom 1.1
-21.6  you at 18.6 6.5 face E
-21.6  hood at 17.7 6.5 face E
-21.7  you walk to 21.7 6.5 speed .9
-21.7  hood walk to 20.6 6.02 speed .8 face E
-25.3  you at 22.75 6.5 face E
-25.3  you pose sit
+19.6  hood walk to 16 7.4, 17 7.5 speed .85
+# up the stair, onto the bridge
+21.6  cam at 22.7 5.9 h .66 look 21 7.4 .5 zoom 1.1
+21.6  you at 20 7.5 face E
+21.6  hood at 18.9 7.5 face E
+21.7  you walk to 21.4 7.3, 21.9 6.7 speed .9
+21.9  hood walk to 21.4 7.3, 21.5 6.1 speed .8 face E
+25.8  you at 22.75 6.5 face E
+25.8  you pose sit
 26    cam at 22.2 7.25 h .62 look 22.9 6.1 .55 zoom 1.2
 26.4  say you "Sit down. Strap in." for 2
 28.2  hood face you over .4
@@ -322,7 +315,7 @@ cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wra
 42.6  say you "So what's in the box?" off for 2.2
 44.9  hood look away over .6
 45.2  say hood "No questions. That was the arrangement." for 3
-48.4  cam at 19.6 6.5 h .8 look 23.6 6.5 .7 push .05
+48.4  cam at 21.2 6.7 h .8 look 23.6 6.5 .7 push .05
 50.6  fade out 1.6
 >     end
 `);
@@ -423,29 +416,26 @@ level runner
 grade cold .7
 hide guards
 cast you      = you at 22.75 6.5 face E pose sit name "Runner"
-cast stranger = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 20.7 6.02 face E name "Stranger" voice muffled
-cast pkg      = item package at 20.7 6.02
-cast sp1 = look "{'suit':14,'dark':0,'acc':2,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high'}" at 2.75 6.5 face E armed hidden torch name "Spacer"
-cast sp2 = look "{'suit':15,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0}" at 2.3 6.72 face E armed hidden torch name "Spacer"
-cast sp3 = look "{'suit':14,'dark':15,'acc':2,'mask':'breather','maskc':15,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high','hood':15}" at 1.7 6.3 face E armed hidden name "Spacer"
-cast sp4 = look "{'suit':15,'dark':0,'acc':2,'belt':0,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0,'collar':'high'}" at 1.45 6.72 face E armed hidden name "Spacer"
-cast sp5 = look "{'suit':14,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0}" at 2.3 6.28 face E armed hidden torch name "Spacer"
-cast radio = look "{'suit':14}" at 12.9 7.38 hidden voice radio name "Radio"
+cast stranger = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 21.3 5.95 face E name "Stranger" voice muffled
+cast pkg      = item package at 21.3 5.95
+cast sp1 = look "{'suit':14,'dark':0,'acc':2,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high'}" at 11.5 4.75 face S armed hidden torch name "Spacer"
+cast sp2 = look "{'suit':15,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0}" at 11.5 4.75 face S armed hidden torch name "Spacer"
+cast sp3 = look "{'suit':14,'dark':15,'acc':2,'mask':'breather','maskc':15,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high','hood':15}" at 11.5 4.75 face S armed hidden name "Spacer"
+cast sp4 = look "{'suit':15,'dark':0,'acc':2,'belt':0,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0,'collar':'high'}" at 11.5 4.75 face S armed hidden name "Spacer"
+cast sp5 = look "{'suit':14,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0}" at 11.5 4.75 face S armed hidden torch name "Spacer"
+cast radio = look "{'suit':14}" at 14.9 7.1 hidden voice radio name "Radio"
 
 # the bridge, dead: red light, the console dark under his hands
 0     fade in 1.2
 0     bars on 0
 0     lights red over .1
-0     sparks 20.5 7.34 .7
-0     door 8 6 open
-0     door 14 6 open
-0     door 18 6 open
+0     sparks 21.4 5.7 .6
 0     stranger hold pkg
 0     lamp 22 6.56 .8 radius 2 power .6 red unseen
-0     lamp 11.14 6.62 .8 radius 2.4 power .5 cold unseen
-0     lamp 12 6.68 .9 radius 3.4 power .8 cold unseen keep
-0     lamp 12.43 7.04 .5 radius 2.6 power .7 red unseen
-0     lamp 11.36 5.84 .8 radius 1.8 power .35 warm unseen
+0     lamp 13.2 6.62 .8 radius 2.4 power .5 cold unseen
+0     lamp 14 6.68 .9 radius 3.4 power .8 cold unseen keep
+0     lamp 14.4 7.04 .5 radius 2.6 power .7 red unseen
+0     lamp 12.8 5.84 .8 radius 1.8 power .35 warm unseen
 0     you feel tense
 0     stranger feel afraid .7
 0     you touch L 23.02 6.3 .43 grip
@@ -459,93 +449,90 @@ cast radio = look "{'suit':14}" at 12.9 7.38 hidden voice radio name "Radio"
 5.6   you release both over .4
 5.6   you look at stranger over .4
 5.7   say you "Unchained. They want her whole. So they're coming aboard." for 3.8
-9.7   cam at 19.4 6.74 h .6 look 21.8 6.38 .6
+9.7   cam at 22.9 5.8 h .6 look 21.4 7.1 .5
 9.8   you at 22.1 6.5 face W
 9.9   say you "Aft. Move!" for 1.4
-10.2  you run to 20.6 6.56, 18.5 6.5, 14.5 6.5, 11.86 6.38, 10.71 6.14 speed 2.8 face E
-11.1  stranger run to 18.5 6.5, 14.5 6.5, 11.64 6.14 speed 2.4 face W
-12.2  cam at 15.45 6.65 h .5 look 18.5 6.5 .55
-14.4  cam at 11.14 7.04 h .68 look 11.14 6.14 push .04
+10.2  you run to 21.55 7.2, 20.9 7.4, 16.4 7.4, 14.35 6.15 speed 2.8 face W
+11.1  stranger run to 21.5 7.2, 20.9 7.4, 16.4 7.4, 13.3 6.75 speed 2.6 face W
+12.2  cam at 14.6 6.9 h .5 look 18.5 7.4 1.2
+14.4  cam at 14 7.2 h .68 look 14 6.2 push .04
 16.8  sfx knock vol .6
       cam shake .15 for .5
       stranger react startle for .8
       you react flinch for .6
 17.2  stranger face NW over .7
 17.5  you face N over .6
-18.1  cam at 12.5 6.98 h .6 look 10.86 6.14 push .03
+18.1  cam at 15.4 7.0 h .6 look 13.5 6.2 push .03
 18.3  say you "Brace!" for 1.1
 19.5  hit 1.4 from W
-      sparks 9.34 5.62 .62
+      sparks 12.4 5.3 .9
       stranger knock toward E
-      stranger drop pkg to 12.78 7.0 over .7
-20.8  cam at 12.86 6.8 h .32 look 11.64 6.2
-21.9  cam at 10.97 5.62 h .5 look you
-21.5  you run to 12.21 6.44 speed 1.6
+      stranger drop pkg to 14.5 7.0 over .7
+20.8  cam at 15.6 6.9 h .32 look 14.2 6.3
+21.9  cam at 13.4 5.75 h .5 look you
+21.5  you run to 14.9 6.5 speed 1.6
 >     you face stranger over .3
 >     you pose crouch
 23.1  sfx knock vol 1.6
       cam shake .7 for 1
 23.4  you face W over .5
-23.5  cam at 8.06 6.41 h .45 look 4.18 6.52
-      breach 3 6 for 4.4
-25.1  cam at 12.21 6.56 h .55 look 13.5 7.82 .5
-25.4  you run to 13.1 7.72 speed 1.6 face E
->     you touch R 13.42 7.72 .5 grip over .25
+23.5  cam at 13.3 7.1 h .45 look 11.5 5.7
+      breach 11 5 for 4.4 from N
+25.1  cam at 14.6 6.8 h .55 look 15.8 5.5 .5
+25.4  you run to 15.83 6.15 speed 1.6 face N
+>     you touch R 15.66 5.58 .5 grip over .25
 >0.3  door closet open over .45
       you release R over .3
->0.5  you walk to 13.8 7.72 speed .8
->     you face W over .4
+>0.5  you walk to 15.83 5.28 speed .8
+>     you face S over .4
 >     you feel afraid over .5
       door closet shut over .7
 >0.7  you hide
-29.5  cam at 13.88 7.72 h .6 look 9.03 6.5 slats
+29.5  cam at 15.83 5.26 h .6 look 13.4 6.9 slats
 29.7  sp1 show
-      sp2 show
-      sp3 show
-      sp4 show
-      sp5 show
-      door 8 6 shut
-30.1  sp1 walk to 5.14 6.5, 7.52 6.5 speed .9
-30.2  cam at 8.06 6.41 h .45 look 4.18 6.52
-30.4  sp5 walk to 3.5 6.5, 4.41 6.5, 6.88 6.05 speed .95
-30.7  sp2 walk to 4.96 6.5, 6.24 6.95 speed .9
-31.1  sp3 walk to 3.5 6.5, 4.78 6.5, 5.6 6.1 speed .9
-31.6  sp4 walk to 2.5 6.5, 3.5 6.5, 4.8 6.8 speed .9
-35    cam at 13.88 7.72 h .6 look 11.53 6.01 slats push .05
-35.2  door 8 6 auto
-      sp1 walk to 8.95 6.48, 11.21 6.36, 13.14 6.01 speed 1.3 face S
-35.8  sp2 walk to 8.95 6.5, 12.29 6.53 speed 1.3 face W
-36.2  sp3 walk to 8.95 6.5, 10.71 6.5, 11.07 6.62, 11 5.96 speed 1.4 face E
-36.6  sp4 walk to 8.95 6.5, 11.79 6.56, 12.5 7.25 speed 1.3 face pkg
-35.5  sp5 walk to 8.95 6.5, 9.76 6.13 speed 1.4
+29.8  sp1 walk to 11.5 6.2, 12.3 6.6 speed 1
+30.2  cam at 13.3 7.1 h .45 look 11.5 5.7
+31    sp2 show
+      sp2 walk to 11.5 6.2, 11.5 7.1 speed 1
+32.2  sp5 show
+      sp5 walk to 11.5 6.2, 12.3 6.1 speed 1
+33.6  sp3 show
+      sp3 walk to 11.5 5.9, 11.7 6.45 speed 1
+33.6  sp1 walk to 12.8 6.4, 13.6 6.3 speed 1 face E
+35    cam at 15.83 5.26 h .6 look 13.9 6.5 slats push .05
+35.2  sp4 show
+      sp4 walk to 11.5 6.2, 11.9 7.1, 13.6 7.2, 14.4 7.2 speed 1.1 face pkg
+35.2  sp2 walk to 12.6 7.15, 13.9 6.7 speed 1.1 face N
+36.4  sp3 walk to 12.4 6.75, 13.0 6.05 speed 1.1 face E
+35.5  sp5 walk to 12.45 6.0 speed 1.4 face N
 40.8  sp1 pose crouch
 42.6  sp1 pose idle
 42.8  say sp1 "That's him. Lift." for 1.8
 43.4  sp4 take pkg
-42.6  cam at 14.4 5.35 h .9 look 11.86 6.38
-44.2  sp2 carry stranger with sp3 over 1
-45.3  sp2 walk to 10.97 6.5, 8.95 6.5, 6.15 6.5, 4.32 6.5, 2.25 6.5
-47.6  cam at 13.88 7.72 h .6 look 10.25 6.5 slats push .04
-48.6  sp4 walk to 11.79 6.5, 8.95 6.5, 6.15 6.5, 4.32 6.5, 3 6.5
+42.6  cam at 16.6 6.4 h .9 look 14 6.5
+44.2  sp2 carry stranger with sp3 over 1.8
+46.1  sp2 walk to 12.7 6.62, 12.2 6.45, 11.8 6.1, 11.6 5.6, 11.5 4.5
+47.6  cam at 15.83 5.26 h .6 look 12.4 6.4 slats push .04
+52.8  sp4 walk to 13 6.9, 11.5 6.3, 11.5 4.7
 47.7  sp1 torch sweep
-      sp1 walk to 14.5 6.5, 18.4 6.5, 20.4 5.78 speed .5
+      sp1 walk to 14.6 6.2, 16.4 7.4, 20.8 7.5, 21.5 7.0 speed .7
 48.1  sp5 torch sweep
-52.4  sp5 walk to 10.14 5.96, 12.21 6.08, 13.14 6.98, 13.1 7.72 speed 1.1 face E
-54.2  cam at 13.88 7.72 h .6 look 11.21 6.79 slats
-55.6  cam at 11.99 6.75 h .5 look 13.62 7.72
-55.8  sp2 hide
+52.4  sp5 walk to 13.6 6.4, 15.4 6.4, 15.83 6.1 speed 1.1 face N
+54.2  cam at 15.83 5.26 h .6 look 14.4 6.6 slats
+55.6  cam at 14.6 6.8 h .5 look 15.83 5.5
+52.6  sp2 hide
       sp3 hide
       stranger hide
 56.6  sp5 torch on
-      lamp 13.3 7.72 .5 radius .9 power .9 cold unseen
+      lamp 15.8 5.8 .5 radius .9 power .9 cold unseen
 57.2  say radio "We have him. Pull back." off
 >0.4  say sp5 "Nothing here." for 1.6
 >0.2  say radio "Then seal it. Let it drift." off
 >     sp4 hide
       pkg hide
->0.5  cam at 13.88 7.72 h .6 look 10.49 6.4 slats
-      sp5 walk to 12.57 6.5, 8.95 6.5, 6.24 6.48 speed 1.1
-+0.5  sp1 walk to 18.4 6.5, 8.95 6.5, 6.97 6.52 speed 1.1
+>0.5  cam at 15.83 5.26 h .6 look 13 6.4 slats
+      sp5 walk to 13 6.5, 11.5 6.3, 11.5 5.2 speed 1.1
++0.5  sp1 walk to 20.8 7.5, 16.4 7.45, 13 6.6, 11.6 6.2 speed 1.4
 +2.4  sfx hatch vol 1.4
 +1.0  cam shake .45 for 1.4
       sfx knock vol 1.4

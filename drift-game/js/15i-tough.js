@@ -8,7 +8,7 @@
 //   adrenaline  a hit that takes you under half health: you jump back up and move, reload and shrug hits off (cooldown)
 //   laststand   hit 0 health and you fight on for a few seconds; a kill brings you back, else you go down (cooldown)
 // (Long breath is plain numbers: stamina × 2, so sprinting drains half as fast.) Listens to "bandage" (the key, 19-main
-// and 09-ui), "youhurt", "kill", "tick", "viewmodel" (the first-person hands, 13-walk) and "reset". Timers live in TG.
+// and 09-ui), "youhurt", "kill", "tick", "viewmodel" (the first-person hands, 13s) and "reset". Timers live in TG.
 const HARDY = {
   patch: { cd: 30, heal: 0.2, cap: 0.75, time: 1.3 },
   reserve: { hp: 4, floor: 0.2 }, // health a second while sprinting dry; not below a fifth of your health
@@ -75,84 +75,56 @@ function bandageBody(t) {
   const pose = Math.floor(t / 0.22) & 1 ? "bandage" : "bandage2";
   return (TG.poses[pose] = TG.poses[pose] || voxPerson({ ...myLook(), belt: 15, cy: {} }, pose));
 }
-// a tapered piece of arm on the screen, from (ex, ey) wide we to (fx, fy) wide wf, at depth z, its upper edge lit
-function armQuad(ex, ey, fx, fy, we, wf, col, lvl, z) {
-  const L = Math.hypot(fx - ex, fy - ey) || 1,
-    nx = (-(fy - ey) / L) * RS,
-    ny = ((fx - ex) / L) * RS,
-    s = ny > 0 ? -1 : 1; // the side facing up
-  fillPoly(
-    [
-      [ex - nx * we, ey - ny * we, z],
-      [ex + nx * we, ey + ny * we, z],
-      [fx + nx * wf, fy + ny * wf, z],
-      [fx - nx * wf, fy - ny * wf, z],
-    ],
-    col,
-    lvl,
-  );
-  fillPoly(
-    [
-      [ex + s * nx * we, ey + s * ny * we, z + 0.001],
-      [ex + s * nx * we * 0.55, ey + s * ny * we * 0.55, z + 0.001],
-      [fx + s * nx * wf * 0.55, fy + s * ny * wf * 0.55, z + 0.001],
-      [fx + s * nx * wf, fy + s * ny * wf, z + 0.001],
-    ],
-    col,
-    lvl + 0.35,
-  );
-}
-// a gloved hand seen from above at (x, y), r across, a little lit on top
-function handBlob(x, y, r, col, lvl, z) {
-  r *= RS;
-  const pts = [];
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * 6.283;
-    pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, z]);
-  }
-  fillPoly(pts, col, lvl);
-  fillPoly(
-    pts
-      .slice(3, 7)
-      .map(p => [p[0], p[1] - 0, z + 0.001])
-      .concat([[x, y - r * 0.15, z + 0.001]]),
-    col,
-    lvl + 0.3,
-  );
-}
 // the bandage in first person: the left forearm comes up across the view, the right hand winds white cloth round it
 function drawBandage() {
   if (TPV || !(TG.patchT > 0)) return;
   const k = 1 - TG.patchT / HARDY.patch.time,
-    up = Math.min(1, k / 0.15, (1 - k) / 0.15), // raise the arms, then drop them
-    drop = (1 - up) * H * 0.6,
-    me = myLook(),
-    sl = me.suit ?? 9,
-    gl = me.glove ?? me.skin,
-    ex = W * 0.08,
-    ey = H + 24 * RS + drop,
-    wx = W * 0.5,
-    wy = H * 0.74 + drop,
-    at = a => [ex + (wx - ex) * a, ey + (wy - ey) * a], // a point along the forearm, elbow 0 to wrist 1
-    wind = k * 18, // the right hand circles the forearm
-    c = Math.cos(wind),
-    [mx, my] = at(0.62 + 0.2 * k),
-    hx = mx + Math.sin(wind) * 5 * RS,
-    hy = my - c * 13 * RS,
-    hz = c > 0 ? 9.5 : 8.5; // in front of the arm on the top of each turn, behind it underneath
-  armQuad(ex, ey, ...at(0.8), 24, 15, sl, 0.4, 9); // left sleeve
-  armQuad(...at(0.78), wx, wy, 12, 10, gl, 0.45, 9.01); // the bare wrist, being wrapped
-  handBlob(wx + 9 * RS, wy - 2 * RS, 12, gl, 0.5, 9.02); // left hand, flat, palm down
-  const bands = Math.floor(Math.min(1, k * 1.25) * 5);
-  for (let i = 0; i < bands; i++) {
-    const [ax, ay] = at(0.62 + i * 0.07),
-      [bx, by] = at(0.67 + i * 0.07);
-    armQuad(ax, ay, bx, by, 13, 12.5, 12, 0.55, 9.05);
-  }
-  line(hx, hy, mx, my, 12); // the strip being pulled
-  armQuad(W * 1.02, H + 34 * RS + drop, hx + 4 * RS, hy + 10 * RS, 26, 13, sl, 0.35, hz); // right sleeve
-  handBlob(hx, hy, 11, gl, 0.6, hz + 0.01); // right hand, holding the roll
-  handBlob(hx - 4 * RS, hy - 4 * RS, 4, 12, 0.7, hz + 0.02); // the roll of cloth
+    up = smooth01(Math.min(k / 0.18, (1 - k) / 0.18)), // raise the arms, then drop them
+    lk = armLook(),
+    l = handLight(CX + DX * 0.3, CY + DY * 0.3, 0.3),
+    at = (f, r, u) => [f * HVOX, r * HVOX, (u - (1 - up) * 70) * HVOX],
+    wrist = at(90, 0, -23),
+    elbow = at(36, -62, -58),
+    dir = vSub(elbow, wrist),
+    n = Math.hypot(...dir),
+    back = dir.map(v => v / n), // from the wrist back along the forearm
+    A = turned(VIEW, [Math.atan2(-back[1], -back[0]), Math.asin(-back[2]), 0]),
+    hz = handsOpen(),
+    left = handShape(lk, -1, "open");
+  drawArm({ side: -1, w: wrist, A: turned(A, [0, 0, -0.25]), B: VIEW, e: elbow, hand: left }, lk, 0, l);
+  // the cloth wound on so far, a ring at a time up the forearm
+  const bands = Math.floor(Math.min(1, k * 1.25) * 5),
+    ring = heldThing("band");
+  for (let i = 0; i < bands; i++)
+    drawHeld(
+      ring,
+      vAdd(
+        wrist,
+        back.map(v => v * (9 + i * 5) * HVOX),
+      ),
+      A,
+      l,
+    );
+  // the right hand circling the forearm with the roll, the strip running from it to the last ring
+  const turn = k * 18,
+    end = vAdd(
+      wrist,
+      back.map(v => v * (12 + bands * 4) * HVOX),
+    ),
+    roll = vAdd(end, at(Math.sin(turn) * 8, Math.sin(turn) * 6, Math.cos(turn) * 15 + (1 - up) * 70)),
+    hand = handShape(lk, 1, "pinch", [3, 3, 3, 8]);
+  const w = vSub(roll, along(VIEW, hand.hold));
+  drawArm({ side: 1, w, A: VIEW, B: VIEW, e: at(30, 60, -70), hand, item: heldThing("roll") }, lk, 0, l);
+  stripLine(end, roll);
+  handsShut(hz);
+}
+// the strip of cloth being pulled, between two points in view
+function stripLine(a, b) {
+  const fx = W / 2 / Math.hypot(PX, PY),
+    at = ([d, r, u]) => [W / 2 + (r / d) * fx, HZ - (u / d) * FV],
+    p = at(a),
+    q = at(b);
+  for (let i = 0; i < 2; i++) line(p[0], p[1] + i, q[0], q[1] + i, 12);
 }
 on("viewmodel", drawBandage);
 

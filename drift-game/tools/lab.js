@@ -22,6 +22,7 @@ function labRender(items, cam, tint) {
     up = [cy * sp, sy * sp, cp],
     L = unit3([0.4, -0.5, 0.75]),
     rgb = c => {
+      if (c >= 32 && FLESH.rgb[c - 32]) return FLESH.rgb[c - 32]; // skin
       const s = PAL[c & 15] || "ff00ff";
       return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
     };
@@ -35,7 +36,9 @@ function labRender(items, cam, tint) {
     const F = rigFrame(it.b),
       G = F.G,
       sz = Math.max(1, Math.ceil(F.s * cam.px * 1.25)),
-      hands = new Set(tint && it.b.m.limbs && it.b.m.limbs.hands ? it.b.m.limbs.hands.flatMap(q => (q ? q.cells.map(c => c.join()) : [])) : []),
+      hands = new Set(
+        tint && it.b.m.limbs && it.b.m.limbs.hands ? it.b.m.limbs.hands.flatMap(q => (q ? q.cells.map(c => c.join()) : [])) : [],
+      ),
       occ = (x, y, z) => frameCell(F, x, y, z);
     for (let z = 0; z < G.Z; z++)
       for (let y = -F.py; y < G.Y - F.py; y++)

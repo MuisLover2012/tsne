@@ -105,7 +105,6 @@ const SYS = [
       else introGo(id);
       S.armed = false;
       P.gun = 0;
-      if (id === "dry-cell") lifeStart("strangerin"); // the man walks in
       BP.frames = [];
       for (const n in BP.sys) BP.sys[n] = [];
       BP.on = true;

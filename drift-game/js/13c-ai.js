@@ -8,7 +8,7 @@ const NAVR = 2; // nav cells per map cell
 const BOLT_DMG = 16; // a guard's bolt: about six of them drop you with no armour
 // speeds in cells per second, turn rates in radians per second
 const AI = {
-  walk: 0.95,
+  walk: 0.9,
   search: 1.25,
   run: 2.6,
   strafe: 0.85, // side-stepping while aiming at you: a careful walk, not a glide
@@ -36,11 +36,12 @@ let NAV = null,
   NAVC = null,
   NAVH = null,
   ALERT = null; // ALERT: where the guards last knew you were, shared once the alarm is up
-// is a map cell a wall for walking (doors count as open: they slide open for anyone near)
+// is a map cell a wall for walking (doors count as open: they slide open for anyone near; a drop or a drum, `nowalk`, counts)
 function wallCell(x, y) {
   if (x < 0 || y < 0 || x >= MW || y >= MH) return true;
   const t = MAP[y | 0][x | 0];
-  return t !== "." && t !== "D";
+  if (CUR.nowalk && CUR.nowalk[(y | 0) * MW + (x | 0)]) return true;
+  return (t !== "." && t !== "D") || (!!CUR.leap && riseAt(x, y) > CUR.leap + MOVE.stepH); // (or something standing on the deck, 13y)
 }
 // build the nav grid for the room: a fine cell is blocked if a guard's body there would touch a wall or a prop
 function navReset() {
@@ -72,12 +73,22 @@ function navPatch(x0, y0, x1, y1) {
       const x = (i + 0.5) / NAVR,
         y = (j + 0.5) / NAVR;
       NAV[j * NW + i] =
-        wallCell(x - r, y - r) || wallCell(x + r, y - r) || wallCell(x - r, y + r) || wallCell(x + r, y + r) || propAt(x, y, r)
+        wallCell(x - r, y - r) ||
+        wallCell(x + r, y - r) ||
+        wallCell(x - r, y + r) ||
+        wallCell(x + r, y + r) ||
+        propAt(x, y, r) ||
+        (CUR.rise && !CUR.leap && navLedge(x, y, 0.3))
           ? 1
           : 0;
     }
 }
-// the nav cell at a point; if that one is blocked, the nearest open one (or -1)
+// is there a ledge within r of (x, y) (they keep off it, and go round by the stairs; the grid is half a cell fine)
+const navLedge = (x, y, r) => {
+  const own = riseAt(x, y);
+  return [[-r, -r], [r, -r], [-r, r], [r, r]].some(([a, b]) => !wallCell(x + a, y + b) && Math.abs(riseAt(x + a, y + b) - own) > MOVE.stepH); // prettier-ignore
+};
+// the nav cell at a point; if that one is blocked, the nearest open one on the same floor (or -1)
 function navCell(x, y) {
   const i = clamp((x * NAVR) | 0, 0, NW - 1),
     j = clamp((y * NAVR) | 0, 0, NH - 1);
@@ -87,7 +98,8 @@ function navCell(x, y) {
       for (let u = -r; u <= r; u++) {
         const a = i + u,
           b = j + v;
-        if (a >= 0 && b >= 0 && a < NW && b < NH && !NAV[b * NW + a]) return b * NW + a;
+        if (a >= 0 && b >= 0 && a < NW && b < NH && !NAV[b * NW + a] && sameFloor(x, y, (a + 0.5) / NAVR, (b + 0.5) / NAVR))
+          return b * NW + a;
       }
   return -1;
 }
@@ -96,13 +108,21 @@ const navFree = (x, y) => {
     j = (y * NAVR) | 0;
   return i >= 0 && j >= 0 && i < NW && j < NH && !NAV[j * NW + i];
 };
-// can a guard walk straight from a to b (every fine cell along the line open)
+// is there a drop (or a ledge too high to step) between two points close together? (levels with floor heights: a pit's edge)
+const navDrop = (ax, ay, bx, by) =>
+  !!CUR.fh && !CUR.leap && Math.abs(CUR.fh[(ay | 0) * MW + (ax | 0)] - CUR.fh[(by | 0) * MW + (bx | 0)]) > MOVE.stepH;
+// can a guard walk straight from a to b (every fine cell along the line open, no drop on the way)
 function navLine(ax, ay, bx, by) {
   const d = Math.hypot(bx - ax, by - ay),
     n = Math.ceil(d / 0.12);
+  let px = ax,
+    py = ay;
   for (let i = 1; i <= n; i++) {
     const t = i / n;
-    if (!navFree(ax + (bx - ax) * t, ay + (by - ay) * t)) return false;
+    const x = ax + (bx - ax) * t,
+      y = ay + (by - ay) * t;
+    if (!navFree(x, y) || navDrop(px, py, x, y)) return false;
+    ((px = x), (py = y));
   }
   return true;
 }
@@ -165,6 +185,7 @@ function navPath(ax, ay, bx, by) {
         if (x < 0 || y < 0 || x >= NW || y >= NH) continue;
         const n = y * NW + x;
         if (NAV[n] || (u && v && (NAV[ky * NW + x] || NAV[y * NW + kx]))) continue;
+        if (CUR.fh && navDrop((kx + 0.5) / NAVR, (ky + 0.5) / NAVR, (x + 0.5) / NAVR, (y + 0.5) / NAVR)) continue;
         const ng = NAVG[k] + (u && v ? 1.414 : 1);
         if (NAVC[n] === NAVSTAMP && (NAVH[n] === -1 || ng >= NAVG[n])) continue;
         NAVC[n] = NAVSTAMP;
@@ -213,6 +234,7 @@ function turnTo(e, ang, rate, dt) {
 // walk a guard toward a point along its path at speed sp: accelerates, keeps clear of the others, slides along walls,
 // and finds a new path if it stops making progress. Returns true once there.
 function steer(e, tx, ty, sp, dt, face = true) {
+  if (e.stair) sp *= STAIR.slow; // a little slower on steps
   const d = Math.hypot(tx - e.x, ty - e.y);
   if (d < 0.18) {
     brake(e, dt);
@@ -232,9 +254,11 @@ function steer(e, tx, ty, sp, dt, face = true) {
   const wd = Math.hypot(w[0] - e.x, w[1] - e.y) || 1;
   // slow down for the last stretch, and for sharp turns in the path
   const slow = Math.min(1, d / 0.7);
-  let wx = ((w[0] - e.x) / wd) * sp * slow,
-    wy = ((w[1] - e.y) / wd) * sp * slow;
-  [wx, wy] = separate(e, wx, wy);
+  let ux = (w[0] - e.x) / wd,
+    uy = (w[1] - e.y) / wd;
+  const round = face ? roundBody(e, ux, uy, wd, tx, ty) : null; // someone in the way: past them, on the freer side
+  if (round) [ux, uy] = round;
+  let [wx, wy] = separate(e, ux * sp * slow, uy * sp * slow, round);
   const wl = Math.hypot(wx, wy),
     cap = Math.max(sp * 1.3, 0.6); // being nudged apart never makes a guard much faster than it's going
   if (!face && wl > cap) [wx, wy] = [(wx / wl) * cap, (wy / wl) * cap];
@@ -255,8 +279,46 @@ function steer(e, tx, ty, sp, dt, face = true) {
   }
   return false;
 }
-// push the wanted velocity away from other guards close by and from you, so they spread out instead of stacking
-function separate(e, wx, wy) {
+// stepping round whoever stands in the way (you, a guard, one of the people, someone in a scene): look: how far ahead they
+// notice, gap: how far from them they pass, keep: seconds they stay with the side they chose
+const ROUND = { look: 1.4, gap: 0.5, keep: 0.7 };
+const roundList = [];
+// e is walking the way (ux, uy) with its next corner wd away, to (tx, ty): the way to go instead to pass the nearest one in the
+// way, or null when the way is clear (or there is no room on either side)
+function roundBody(e, ux, uy, wd, tx, ty) {
+  let by = null,
+    near = Math.min(ROUND.look, wd + 0.25),
+    off = 0;
+  roundList.length = 0;
+  roundList.push(P, ...ENEMIES, ...PEOPLE, ...BLOCKERS);
+  for (const o of roundList) {
+    if (o === e || o.dead || o.enemy || o.held || o.hidden || Math.hypot(o.x - tx, o.y - ty) < 0.45) continue; // (not whoever they are going to)
+    const dx = o.x - e.x,
+      dy = o.y - e.y,
+      ahead = dx * ux + dy * uy,
+      side = dx * -uy + dy * ux; // to their right (+) or left
+    if (ahead < 0.05 || ahead > near || Math.abs(side) > ROUND.gap - 0.06) continue;
+    if ((o.vx || 0) * ux + (o.vy || 0) * uy > 0.5) continue; // going the same way
+    ((by = o), (near = ahead), (off = side));
+  }
+  if (!by) return null;
+  if (!(e.roundT > TIME)) e.roundS = Math.abs(off) > 0.08 ? -Math.sign(off) : e.sd % 2 < 1 ? 1 : -1;
+  for (const s of [e.roundS, -e.roundS]) {
+    const x = by.x - uy * s * ROUND.gap,
+      y = by.y + ux * s * ROUND.gap;
+    if (!navLine(e.x, e.y, x, y)) continue;
+    e.roundS = s;
+    e.roundT = TIME + ROUND.keep;
+    const d = Math.hypot(x - e.x, y - e.y) || 1;
+    return [(x - e.x) / d, (y - e.y) / d];
+  }
+  return null;
+}
+// push the wanted velocity away from other guards close by and from you, so they spread out instead of stacking. round: the way
+// they are passing someone (roundBody): then it only pushes them sideways, never back the way they came
+function separate(e, wx, wy, round) {
+  const x0 = wx,
+    y0 = wy;
   for (const o of [...ENEMIES, ...PEOPLE]) {
     if (o === e || o.dead || o.enemy) continue;
     const dx = e.x - o.x,
@@ -275,7 +337,8 @@ function separate(e, wx, wy) {
     wx += (dx / d) * 1.5;
     wy += (dy / d) * 1.5;
   }
-  return [wx, wy];
+  const back = round ? (wx - x0) * round[0] + (wy - y0) * round[1] : 0;
+  return back < 0 ? [wx - back * round[0], wy - back * round[1]] : [wx, wy];
 }
 // ease a guard to a stop
 function brake(e, dt) {
@@ -288,14 +351,18 @@ function walkStep(e, dt) {
   const ox = e.x,
     oy = e.y;
   if (Math.abs(e.vx) + Math.abs(e.vy) > 0.01) bodyMove(e, e.vx * dt, e.vy * dt, AI.r);
-  const moved = Math.hypot(e.x - ox, e.y - oy);
-  e.mv = moved > 0.002;
-  e.ph += moved * stepsPerMetre(moved / dt);
+  return walkedTo(e, ox, oy, dt);
+}
+// the step cycle of a guard or one of the people who has just moved from (ox, oy): by the gait's reach, or on steps by the
+// treads (05e-stairs). Returns that distance
+function walkedTo(e, ox, oy, dt) {
+  const dx = e.x - ox,
+    dy = e.y - oy,
+    moved = Math.hypot(dx, dy),
+    aim = e.act === "aim" || (!!e.st && aimsGun(e));
+  walkPhase(e, dx, dy, moved, gaitAdvance(e, dx, dy, dt, e.ph, { fa: e.fa ?? Math.PI / 2, aim, crouch: e.crk || 0, r: AI.r }));
   return moved;
 }
-// how many steps a guard (or anyone walking) takes per metre at speed v: quicker steps as they speed up, but each
-// step longer too, so a walk is about 3 steps a second and a flat-out run about 6
-const stepsPerMetre = v => Math.min(6, 1.8 + 1.3 * v) / Math.max(v, 0.3);
 // a guard sprinting the last stretch to cover drops into a slide when the way is straight and clear (AI.slide)
 function slideStart(e) {
   const sp = Math.hypot(e.vx, e.vy),
@@ -536,6 +603,7 @@ function fightTick(e, d, see, dt, CH) {
     // the alarm is up: what one guard sees, they all know
     if (HOSTILE && ALERT && ALERT.t > (e.lkT || 0)) {
       e.lk = [ALERT.x, ALERT.y];
+      if (ALERT.fake) e.lkFake = e.lk;
       e.lkv = [ALERT.vx, ALERT.vy];
       e.lkT = ALERT.t;
     }
@@ -642,13 +710,14 @@ function fightTick(e, d, see, dt, CH) {
     !see &&
     (e.job === "pin" || ((e.role === "suppress" || e.role === "hang") && e.lost < 2.5)) &&
     e.lk &&
+    !lkGuess(e) &&
     los(e.x, e.y, e.lk[0], e.lk[1]);
   e.cd -= dt; // getting ready counts down whatever it's doing, so a guard moving in arrives ready to fire
   e.up = aimsGun(e) ? (e.up || 0) + dt : 0; // how long the gun has been up
   // it shoots from a fighting spot, or from cover when it can see you
   // a pillar right by you (where it sees you, knows you just were, or thinks you've gone to ground): blow it instead
   // (13p-break)
-  const spot = see ? [P.x, P.y] : GROUND.on ? [GROUND.x, GROUND.y] : e.lost < 4 ? e.lk : null,
+  const spot = see ? [P.x, P.y] : GROUND.on ? [GROUND.x, GROUND.y] : e.lost < 4 && !lkGuess(e) ? e.lk : null,
     col = (e.st === "fight" || e.st === "cover") && spot ? pillarShot(e, spot) : null;
   if (!col && (!(e.st === "fight" || (e.st === "cover" && see)) || !(see || supp))) return;
   const tx = col ? col.x : see ? P.ex : e.lk[0],
@@ -703,6 +772,8 @@ function holdFire(e, tx, ty, dt) {
   e.cd = Math.max(e.cd, 0.2);
   return true;
 }
+// its last known spot is only a guess (a false trail, 15f Untraceable): worth searching, not worth shooting at
+const lkGuess = e => !!e.lk && e.lk === e.lkFake;
 // where to look for you: where you were last seen, plus a second of where you were heading (if that's open floor)
 function predictSpot(e) {
   const [x, y] = e.lk,
@@ -741,8 +812,8 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
         (1 - Math.min(1, P.vis)) * 0.12), // harder to hit in the dark
     an = Math.atan2(ty - e.y, tx - e.x) + sp + missAngle(e, d), // at your eye: when you lean out, that's all they can hit
     v = 14, // fast enough that you can't sidestep a bolt you see coming
-    tz = CH - 0.1, // your chest
-    z0 = gz; // from the muzzle: a guard stands up out of cover to fire over it
+    tz = CH - 0.1 + (CUR.rise ? riseAt(P.x, P.y) - riseAt(e.x, e.y) : 0), // your chest (13y: on another floor than theirs)
+    z0 = gz + (e.lift || 0); // from the muzzle: a guard stands up out of cover to fire over it
   BOLTS.push({
     x: gx,
     y: gy,
@@ -783,13 +854,20 @@ function updEnemies(dt) {
     e.flash -= dt;
     e.fl -= dt;
     e.rk -= dt;
+    if (e.blind > 0) {
+      e.blind -= dt; // it stands there and sees nothing (18zd: steam)
+      brake(e, dt);
+      continue;
+    }
     if (e.slideT > 0) {
       slideTick(e, dt);
       continue;
     }
     const d = Math.hypot(P.x - e.x, P.y - e.y),
       ph = e.ph;
-    if (!HOSTILE && !e.aggro) {
+    if (e.meek)
+      dutyTick(e, dt); // no fighter: it only does what it has set out to do (running for cover, 18ze)
+    else if (!HOSTILE && !e.aggro) {
       senseTick(e, d, dt, CH);
       if (!e.aggro) calmTick(e, dt);
     } else {
@@ -828,9 +906,9 @@ function updBolts(dt, CH) {
   for (let i = BOLTS.length - 1; i >= 0; i--) {
     const b = BOLTS[i];
     hazeLine(b.x, b.y, b.x + b.vx * dt, b.y + b.vy * dt, HAZE.trail); // its trail hangs in the air (05d-haze)
+    b.z = zOver(b.z + b.vz * dt, b.x, b.y, b.x + b.vx * dt, b.y + b.vy * dt); // (over the floor under it: 13y)
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    b.z += b.vz * dt;
     const pr = propHit(b.x, b.y, b.z);
     if (solid(b.x, b.y) || b.z < 0 || b.z > (CUR.ceil || 1) || pr) {
       if (pr) hitProp(pr, b.x, b.y, b.z, b.vx / 14, b.vy / 14, BOLT_DMG, b.by || "guard");
@@ -875,7 +953,7 @@ function updBolts(dt, CH) {
       }
     } else if (!b.dodged && dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
       BOLTS.splice(i, 1);
-      const down = hurtYou(BOLT_DMG, "bolt");
+      const down = hurtYou(BOLT_DMG * ((b.by && b.by.harm) || 1), "bolt", b.by);
       gunJolt(-40 * stat("flinch", 1), Math.random() < 0.5 ? -2.5 : 2.5); // a hit knocks the view (some perks: less)
       P.shake = 0.18;
       rumble(220, 0.8, 0.4);

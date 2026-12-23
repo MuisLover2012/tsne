@@ -32,26 +32,47 @@ const bedModel = c =>
     },
     64,
   );
-// a locker: painted steel, a door with louvres and a handle, a number plate; 0.5 x 0.5 x 1.9 m
-const lockerModel = c =>
+// a locker: painted steel, a door with louvres and a handle, a number plate; 0.5 x 0.5 x 1.9 m. Open (`lockerOpen`): the door
+// swung out square on its hinges and the inside showing (a rail, clothes on hangers, a shelf with boots); the open model is
+// deeper, with as much empty room behind as the door takes in front, so it stands centred where the shut one does
+const lockerModel = (c, open) =>
   model(
     15,
-    16,
+    open ? 44 : 16,
     55,
     k => {
-      k.box(0, 14, 0, 13, 2, 54, 15);
-      k.box(0, 14, 0, 13, 54, 54, 13);
-      for (const x of [0, 13]) k.box(x, x + 1, 0, 13, 0, 1, 0); // feet
-      k.box(0, 14, 14, 14, 2, 53, c); // the door, proud of the body
-      k.box(0, 0, 14, 14, 2, 53, 13);
-      k.box(14, 14, 14, 14, 2, 53, 15);
-      for (const z of [44, 46, 48, 50]) k.box(2, 11, 15, 15, z, z, 0); // louvres at the top
-      for (const z of [5, 7, 9]) k.box(2, 11, 15, 15, z, z, 0); // and low down
-      k.box(10, 11, 15, 15, 24, 31, 12); // the handle
-      k.box(4, 8, 15, 15, 36, 38, 12); // a number plate
-      k.box(5, 5, 15, 15, 37, 37, 0);
-      k.box(7, 7, 15, 15, 37, 37, 0);
-      for (const z of [8, 27, 46]) k.box(0, 1, 15, 15, z, z + 1, 0); // hinges
+      const y = open ? 14 : 0, // the body's back
+        box = (x0, x1, y0, y1, z0, z1, v) => k.box(x0, x1, y0 + y, y1 + y, z0, z1, v);
+      box(0, 14, 0, 13, 2, 54, 15);
+      box(0, 14, 0, 13, 54, 54, 13);
+      for (const x of [0, 13]) box(x, x + 1, 0, 13, 0, 1, 0); // feet
+      if (open) {
+        box(1, 13, 1, 13, 3, 52, k.E); // hollow
+        box(1, 13, 1, 1, 3, 52, 0); // the dark back
+        box(1, 13, 7, 7, 46, 46, 13); // the rail
+        [10, 6, 3, 13].forEach((v, i) => {
+          const x = 2 + i * 3;
+          box(x, x + 1, 4, 10, 22, 45, v); // a hung garment
+          box(x, x + 1, 7, 7, 45, 47, 13); // its hanger
+        });
+        box(1, 13, 1, 13, 10, 10, 13); // a shelf, boots on it
+        box(3, 6, 5, 11, 11, 13, 0);
+        box(8, 11, 5, 11, 11, 13, 0);
+        box(0, 1, 14, 27, 2, 53, c); // the door, swung square out on the hinge side
+        for (const z of [44, 46, 48, 50, 5, 7, 9]) box(0, 0, 16, 25, z, z, 0); // its louvres, now facing the hinge side
+        box(1, 1, 16, 19, 24, 31, 12); // the handle, now on its inside face
+      } else {
+        box(0, 14, 14, 14, 2, 53, c); // the door, proud of the body
+        box(0, 0, 14, 14, 2, 53, 13);
+        box(14, 14, 14, 14, 2, 53, 15);
+        for (const z of [44, 46, 48, 50]) box(2, 11, 15, 15, z, z, 0); // louvres at the top
+        for (const z of [5, 7, 9]) box(2, 11, 15, 15, z, z, 0); // and low down
+        box(10, 11, 15, 15, 24, 31, 12); // the handle
+        box(4, 8, 15, 15, 36, 38, 12); // a number plate
+        box(5, 5, 15, 15, 37, 37, 0);
+        box(7, 7, 15, 15, 37, 37, 0);
+        for (const z of [8, 27, 46]) box(0, 1, 15, 15, z, z + 1, 0); // hinges
+      }
     },
     64,
   );
@@ -181,11 +202,11 @@ Object.assign(PROP_M, {
         [0, 10],
         [10, 10],
       ])
-        k.box(x, x + 1, y, y + 1, 0, 11, 15);
-      k.box(0, 11, 0, 11, 12, 13, 14); // the seat
-      k.box(1, 10, 1, 10, 13, 13, 13);
-      k.box(0, 1, 0, 1, 14, 24, 15); // the back: two posts and two rails
-      k.box(10, 11, 0, 1, 14, 24, 15);
+        k.box(x, x + 1, y, y + 1, 0, 9, 15);
+      k.box(0, 11, 0, 11, 10, 11, 14); // the seat: its top at 12/64, where a seated body's hips sit (ANIMATION.md)
+      k.box(1, 10, 1, 10, 11, 11, 13);
+      k.box(0, 1, 0, 1, 12, 24, 15); // the back: two posts and two rails
+      k.box(10, 11, 0, 1, 12, 24, 15);
       k.box(0, 11, 0, 1, 22, 24, 14);
       k.box(0, 11, 0, 1, 16, 17, 14);
     },
@@ -232,6 +253,7 @@ Object.assign(PROP_M, {
     64,
   ),
   locker: lockerModel(14),
+  lockerOpen: lockerModel(14, true),
   lockerB: lockerModel(7),
   // a tall painted-steel wardrobe with two doors; 1.0 x 0.55 x 1.9 m
   wardrobe: model(
@@ -479,14 +501,14 @@ Object.assign(PROP_M, {
     },
     64,
   ),
-  // a bar stool: a red leather pad, a chrome post, a foot ring and a round base; seat at 0.75 m
+  // a bar stool: a red leather pad, a chrome post, a foot ring and a round base; seat at 0.63 m (a perched body's hips)
   barStool: model(
     12,
     12,
-    24,
+    18,
     k => {
       k.cyl(6, 6, 5.5, 0, 1, 15);
-      k.cyl(6, 6, 1, 2, 21, 13);
+      k.cyl(6, 6, 1, 2, 15, 13);
       k.ring(6, 6, 3.5, 4.6, 8, 8, 13);
       for (const [x, y] of [
         [2, 6],
@@ -495,9 +517,9 @@ Object.assign(PROP_M, {
         [6, 10],
       ])
         k.box(x, x, y, y, 7, 8, 13);
-      k.cyl(6, 6, 5.8, 22, 23, 2);
-      k.cyl(6, 6, 5, 23, 23, 3);
-      k.cyl(6, 6, 6, 21, 21, 15);
+      k.cyl(6, 6, 5.8, 16, 17, 2); // the seat: its top at 18/64, 0.63 m, where a perched body's hips sit (ANIMATION.md)
+      k.cyl(6, 6, 5, 17, 17, 3);
+      k.cyl(6, 6, 6, 15, 15, 15);
     },
     64,
   ),
@@ -538,7 +560,7 @@ Object.assign(PROP_M, {
     21,
     22,
     k => {
-      k.cyl(10.5, 10.5, 6, 0, 1, 15);
+      k.cyl(10.5, 10.5, 3, 0, 1, 15); // a small foot, bolted to the deck: the feet of whoever sits there go beside it
       k.cyl(10.5, 10.5, 1.4, 2, 19, 13);
       k.cyl(10.5, 10.5, 10.4, 20, 20, 15);
       k.cyl(10.5, 10.5, 10.4, 21, 21, 2);
@@ -559,10 +581,10 @@ Object.assign(PROP_M, {
         [1, 11],
         [11, 11],
       ])
-        k.box(x, x, y, y, 0, 11, 2);
-      k.cyl(6.5, 6.5, 6.4, 12, 13, 1);
-      k.cyl(6.5, 6.5, 5.6, 13, 13, 2);
-      for (const x of [2, 6, 10]) k.box(x, x, 1, 1, 14, 24, 2);
+        k.box(x, x, y, y, 0, 9, 2);
+      k.cyl(6.5, 6.5, 6.4, 10, 11, 1);
+      k.cyl(6.5, 6.5, 5.6, 11, 11, 2);
+      for (const x of [2, 6, 10]) k.box(x, x, 1, 1, 12, 24, 2);
       for (const x of [3, 4, 5, 6, 7, 8, 9]) k.box(x, x, 1, 1, 21 + (Math.abs(x - 6) > 2 ? 0 : 1), 22, 3);
       k.box(1, 11, 1, 1, 24, 25, 3);
     },
@@ -633,19 +655,27 @@ Object.assign(PROP_M, {
     },
     64,
   ),
-  // a bench for two: a slatted wood seat at 0.45 m and back on a steel frame; 1.2 m
-  bench2: model(
-    35,
-    13,
-    25,
+  // a worn steel cargo case to sit on: dented grey body, dark edges, a lid seam, two latches, a faded stencil; seat top at
+  // 12/64 cell = 0.42 m (ANIMATION.md), 0.94 x 0.38 m
+  caseSeat: model(
+    30,
+    12,
+    12,
     k => {
-      for (const x of [2, 32]) {
-        k.box(x, x + 1, 1, 12, 0, 12, 15);
-        k.box(x, x + 1, 0, 1, 12, 24, 15);
-      }
-      k.box(0, 34, 2, 12, 11, 11, 14);
-      for (const y of [2, 5, 8, 11]) k.box(0, 34, y, y + 1, 12, 13, y & 1 ? 2 : 1); // seat slats
-      for (const z of [17, 21]) k.box(0, 34, 0, 1, z, z + 2, 2); // back slats
+      k.box(0, 29, 0, 11, 0, 11, 14);
+      for (const z of [0, 11])
+        for (const [x0, x1, y0, y1] of [
+          [0, 29, 0, 0],
+          [0, 29, 11, 11],
+          [0, 0, 0, 11],
+          [29, 29, 0, 11],
+        ])
+          k.box(x0, x1, y0, y1, z, z, 15);
+      for (const x of [0, 29]) for (const y of [0, 11]) k.box(x, x, y, y, 0, 11, 15);
+      k.box(1, 28, 1, 10, 11, 11, 13); // the lid, a shade lighter where it is worn
+      for (const y of [0, 11]) k.box(1, 28, y, y, 7, 7, 15); // the lid seam
+      for (const x of [8, 21]) for (const y of [0, 11]) k.box(x, x + 2, y, y, 5, 8, 7); // two latches a side
+      k.box(11, 18, 0, 0, 2, 4, 4); // a stencil
     },
     64,
   ),
@@ -855,11 +885,11 @@ Object.assign(PROP_M, {
     k.box(24, 29, 1, 10, 4, 5, 13);
   }),
   // a dim lit grating strip 1.4 m long for the middle of a hall floor (flat, you walk over it)
-  floorStrip: model(64, 6, 1, k => {
-    k.box(0, 63, 0, 5, 0, 0, 15);
-    for (let x = 2; x < 62; x += 4) k.box(x, x + 1, 1, 4, 0, 0, 0);
-    k.box(0, 63, 0, 0, 0, 0, 14);
-    k.box(0, 63, 5, 5, 0, 0, 14);
+  floorStrip: m64(128, 12, 1, k => {
+    k.box(0, 127, 0, 11, 0, 0, 15);
+    for (let x = 4; x < 124; x += 8) k.box(x, x + 3, 2, 9, 0, 0, 0);
+    k.box(0, 127, 0, 1, 0, 0, 14);
+    k.box(0, 127, 10, 11, 0, 0, 14);
   }),
   // a cup (3 cm) for a desk or a shelf
   cup: m64(4, 4, 5, k => {
@@ -887,6 +917,13 @@ Object.assign(PROP_M, {
     k.box(2, 5, 1, 1, 2, 4, 14);
     k.box(3, 4, 1, 1, 6, 7, 12);
   }),
+  // a worn paper notice stuck to a wall, 0.2 x 0.27 m, with lines of print and a red stamp (hang it with z about 0.55)
+  noticeSlip: m64(7, 1, 9, k => {
+    k.box(0, 6, 0, 0, 0, 8, 15);
+    for (const z of [7, 5, 4, 2]) k.box(1, z === 7 ? 4 : 5, 0, 0, z, z, 13);
+    k.box(4, 5, 0, 0, 1, 1, 8);
+    k.box(0, 0, 0, 0, 8, 8, 14);
+  }),
   // a jacket on a wall hook (hang it with z about 0.3)
   jacket: m64(10, 4, 18, k => {
     k.box(2, 7, 0, 0, 16, 17, 15);
@@ -898,7 +935,7 @@ Object.assign(PROP_M, {
   }),
 });
 PROP_M.floorStrip.soft = true;
-for (const m of ["windowSlot", "poster", "framePic", "jacket", "cup"]) PROP_M[m].noShadow = true;
+for (const m of ["windowSlot", "poster", "framePic", "noticeSlip", "jacket", "cup"]) PROP_M[m].noShadow = true;
 
 // bathroom tiles (tile N, Berth Row's bathroom): small green tiles in a grubby grout, a darker band low down
 WTEX.N = wall(
@@ -917,11 +954,6 @@ on("built", () => {
 });
 // Furniture never offers a vault (js/13a-move.js vaultSpot): you can't hop a bar, a shop counter or a bed into a corner you can't
 // leave. Small seats and bins are `step`: you push past them (a chair, a stool), so a room is never shut by its furniture.
-for (const m of (
-  "bed desk armchair wardrobe locker toiletT basinT barRound tableR riser backShelf stall crateStack bench2 counterShop " +
-  "planterDead column parapet bedroll"
-).split(" "))
-  PROP_M[m].noVault = true;
 for (const m of ["chairS", "chairB", "barStool", "stoolHigh", "binS"]) PROP_M[m].step = true;
 
 // ===== standing water on the Well's plaza =====
@@ -933,7 +965,7 @@ PROP_M.puddle.noShadow = true;
 // the Dry Cell's patched quarter of the round counter: the same shape as barRound for now
 PROP_M.barRoundB = PROP_M.barRound;
 
-// the dark slot in a door frame's stop that a sliding leaf runs into (js/13-walk.js frameDoor)
+// the dark slot in a door frame's stop that a sliding leaf runs into (js/13-walkview.js frameDoor)
 WTEX.dslot = wall(() => [0, -0.6], { k: 91, dirt: 0 });
 
 // ===== broken things, for a ship in disarray (round 5): each one at real scale, each with a cause =====
@@ -1113,7 +1145,6 @@ Object.assign(PROP_M, {
 for (const m of ["cableHang", "ductDent", "fanStopped", "screenCracked", "pipeRag", "lampHang", "panelOpen"])
   Object.assign(PROP_M[m], { thru: true, noShadow: true });
 PROP_M.trashPile.step = true;
-for (const m of ["crateDump", "tarp"]) PROP_M[m].noVault = true;
 // cables come off a roof truss, for a tall hall (thru; 1.5 x 0.1 x 1.1 cells; its top is the truss's foot): two loops sagging
 // between their clamps, one parted and hanging with a bare end. Thick enough to read from the floor far below
 PROP_M.trussCable = Object.assign(

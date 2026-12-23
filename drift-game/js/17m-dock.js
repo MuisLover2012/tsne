@@ -201,7 +201,17 @@ function drawDock() {
     sealed = t > S3 + 0.2,
     halos = [],
     lamp = sealed ? 21 : Math.sin(t * 9) > 0 ? 20 : 15;
-  if (DKS.kind !== "station") {
+  if (DKS.kind === "station") {
+    // the clamps: two arms on pylons from the port's face that shut round her stern at the end
+    const B = SH.B,
+      h0 = dockHatch(),
+      shut = easeIO((t - (S3 - 0.1)) / 0.45);
+    for (const s of [-1, 1]) {
+      const at = (f, r) => h0.map((v, i) => v + B.f[i] * f + B.r[i] * s * r);
+      dockBox(at(0.1, 2.6 - shut * 1.5), B, [0.5, 0.35, 0.32], 13, 1.6);
+      dockBox(at(-0.9, 2.9 - shut * 0.9), B, [0.9, 0.3, 0.4], 14, 1.6);
+    }
+  } else {
     // the collar: a ribbed tube down out of the belly hatch onto the hulk's spine, growing over the reach
     const len = DOCK.gap * easeIO((t - S2) / DOCK.reach) + 0.05,
       B = SH.B,
@@ -222,3 +232,8 @@ function drawDock() {
   if (fade > 0) for (let i = 0; i < FB.length; i++) if (Math.random() < fade) FB[i] = shade(0, 4.5, 0, 0);
   return halos;
 }
+// a reset of the room ends the shot
+on("reset", () => {
+  DKS.on = false;
+  if (typeof SF !== "undefined") SF.camBlend = null;
+});

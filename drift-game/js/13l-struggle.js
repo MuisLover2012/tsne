@@ -69,7 +69,8 @@ function bodyVoxels(m) {
   if (r)
     for (let z = 0; z < r.Z; z++)
       for (let y = 0; y < r.Y; y++)
-        for (let x = 0; x < r.X; x++) if (r.g[vi(x, y, z)] !== 255) out.push((x + 0.5) * k, (y + 0.5) * k, (z + 0.5) * k);
+        for (let x = 0; x < r.X; x++)
+          if (r.g[(z * r.Y + y) * r.X + x] !== 255) out.push((x + 0.5) * k, (y + 0.5) * k, (z + 0.5) * k);
   return (m.pts = new Float32Array(out));
 }
 // a body's voxels in the world: {m, x, y, fa, oz, lean} as drawVox takes them, into a flat array of x, y, z
@@ -149,9 +150,11 @@ function struggleStart(e, choke = false) {
   Object.assign(GRAB, { on: true, e, ph: "hold", t: 0, pt: 0, grip: STRUGGLE.start, held: true, a, ax: P.x, ay: P.y, choke });
   Object.assign(GRAB, { side: Math.random() < 0.5 ? -1 : 1, noiseT: 0 });
   e.held = true; // the AI leaves them alone while you hold on (13c)
+  takedownBegin(e, "choke"); // your own eyes: where you both stood (13z)
   DLIGHTS = DLIGHTS.filter(l => l.k !== "grab");
   DLIGHTS.push((GRAB.light = { k: "grab", x: P.x, y: P.y, r: 3, i: 1.2, lv: 0 })); // a key light on the two of you
   e.fa = a; // they're facing away from you
+  for (const legs of ["idle", "kickA", "kickB", "sag"]) warmLater(() => heldModel(e, legs), true); // their struggle (13u)
   P.vx = P.vy = 0;
   P.tdUsed = true;
   sfx("takedown");
@@ -172,7 +175,7 @@ function struggleTick(dt) {
   if (e.dead && g.ph === "hold") return struggleEnd();
   if (g.ph === "hold") return struggleHold(dt);
   setPrompt(null);
-  if (g.ph === "win") keepApart(e, struggleBody()); // driving them down: still pressed together, not through
+  if (g.ph === "win") gripPlace(e, struggleBody()); // driving them down: still pressed together, as fitted
   if (g.ph === "win" && g.pt >= STRUGGLE.win) {
     struggleEnd();
     e.hp = Math.min(e.hp, 1);
@@ -195,21 +198,24 @@ function struggleHold(dt) {
   }
   g.held = press;
   const hurt = clamp(e.hp / (e.heavy ? 230 : 130), 0, 1),
-    fight = g.choke ? -STRUGGLE.choke : STRUGGLE.fight * (STRUGGLE.hurt + (1 - STRUGGLE.hurt) * hurt);
+    // a choke closes by itself, slower at low stealth (below 3 it won't close in time without pressing too, 13b sneakBy)
+    fight = g.choke ? -STRUGGLE.choke * sneakBy(0.6, 1.5) : STRUGGLE.fight * (STRUGGLE.hurt + (1 - STRUGGLE.hurt) * hurt);
   g.grip = Math.min(1, g.grip - fight * dt);
   g.noiseT -= dt;
   if (g.noiseT <= 0) {
     g.noiseT = 0.8;
-    heardThing(e.x, e.y, g.choke ? STRUGGLE.chokeNoise : STRUGGLE.noise, e);
+    heardThing(e.x, e.y, g.choke ? STRUGGLE.chokeNoise * sneakBy(2.2, 0.7) : STRUGGLE.noise, e);
     sfx("hitb", 0.25);
   }
   // pulled back against you, thrashing harder as they get loose
   g.sway = gripReact(e, g.a, g.t, 0.12 + 0.06 * g.grip, 0.12 + (1 - g.grip) * 0.22);
+  e.holdM = heldModel(e, chokeLegs(g.t, g.grip), g.grip > 0.72 ? 0 : Math.floor(g.t / 0.7) % 3); // legs going, hands pulling
   gripPlace(e, struggleBody());
+  takedownHeld(e); // your own eyes: step in (13z)
   P.x = g.ax;
   P.y = g.ay;
   setPrompt((g.choke ? "Choke: " : "Hold on: ") + Math.round(g.grip * 100) + "%", null, padOn() ? "B ×" : "Q ×");
-  if (g.grip >= 1) return (struggleNext("win"), keepApart(e, struggleBody()));
+  if (g.grip >= 1) return struggleNext("win");
   if (g.grip <= 0 || g.t >= STRUGGLE.len) struggleThrow();
 }
 // they break free and throw you over their shoulder: work out where you land (short of any wall)
@@ -225,6 +231,7 @@ function struggleThrow() {
   }
   Object.assign(g, { lx: g.ax + Math.cos(back) * d, ly: g.ay + Math.sin(back) * d });
   struggleNext("fly");
+  e.holdM = null;
   e.fa = g.a + Math.PI; // they spin round to face you
   e.fl = 0;
   sfx("dash");
@@ -257,6 +264,7 @@ function struggleNext(ph) {
 // back to normal play
 function struggleEnd() {
   if (GRAB.e) GRAB.e.held = false;
+  if (GRAB.e) GRAB.e.holdM = null;
   if (GRAB.e) GRAB.e.lift = 0;
   GRAB.on = false;
   DLIGHTS = DLIGHTS.filter(l => l.k !== "grab");
@@ -313,8 +321,10 @@ function chokeBody(e) {
   return m;
 }
 
-// the struggle camera: out to one side to watch you both, then down with you on the deck (tk 0 to 1, like talkCam)
+// the struggle camera: out to one side to watch you both, then down with you on the deck. Returns how far into the shot (0 to 1; 0:
+// no struggle, your own eyes)
 function struggleCam(cam) {
+  if (!GRAB.on) return 0;
   const g = GRAB,
     e = g.e,
     deck = g.ph === "fly" || g.ph === "daze" || g.ph === "rise",
@@ -333,8 +343,8 @@ function struggleCam(cam) {
     qy = my + Math.sin(ang) * d;
     if (!solid(qx, qy) && !propAt(qx, qy, 0.1) && los(qx, qy, mx, my)) break;
   }
-  const h = deck ? 1.2 : 1.0,
-    look = deck ? 0.35 : 0.85,
+  const h = Math.min(deck ? 1.2 : 1, ceilAt(qx, qy) - 0.16), // under a ship's low ceiling, never in it
+    look = deck ? 0.35 : h - 0.15,
     dist = Math.hypot(mx - qx, my - qy) || 1,
     jolt = g.ph === "daze" ? Math.exp(-g.pt * 6) : 0; // the camera takes the landing
   g.light.x = (qx + mx) / 2;
