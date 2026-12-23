@@ -9,24 +9,34 @@ const tone = (c, f) => (typeof c === "number" ? PAL[c] : c).map(v => Math.min(1,
 const INSIDE = "*"; // a voxel nobody can see: any box may run through it
 // f(x, y, z) gives a voxel's colour (one of `C`) or nothing; every box of one colour is as large as it can be. `round`: the line its light
 // bends round (see `roundOf`)
-function voxels(m, size, x0, y0, z0, x1, y1, z1, f, C, round) {
+// (while LATER is a list, the work is put on it as a generator instead, for 12's personSteps to do a little at a time)
+let LATER = null;
+function voxels(m, ...how) {
+  if (LATER) LATER.push(voxelSteps(m, ...how));
+  else runAll(voxelSteps(m, ...how));
+  return m;
+}
+function* voxelSteps(m, size, x0, y0, z0, x1, y1, z1, f, C, round) {
   const nx = Math.max(1, Math.round((x1 - x0) / size)),
     ny = Math.max(1, Math.round((y1 - y0) / size)),
     nz = Math.max(1, Math.round((z1 - z0) / size)),
     all = new Array(nx * ny * nz).fill(null),
     at = (i, j, k) => (j * nz + k) * nx + i;
+  let n = 0;
   for (let j = 0; j < ny; j++)
-    for (let k = 0; k < nz; k++)
+    for (let k = 0; k < nz; k++, (n += nx) > 400 && ((n = 0), yield))
       for (let i = 0; i < nx; i++)
         all[at(i, j, k)] = f(x0 + (i + 0.5) * size, y0 + (j + 0.5) * size, z0 + (k + 0.5) * size) || null;
   const g = all.slice();
+  yield;
   for (let j = 1; j < ny - 1; j++)
     for (let k = 1; k < nz - 1; k++)
       for (let i = 1; i < nx - 1; i++)
         if (all[at(i, j, k)] && all[at(i - 1, j, k)] && all[at(i + 1, j, k)] && all[at(i, j - 1, k)] && all[at(i, j + 1, k)] && all[at(i, j, k - 1)] && all[at(i, j, k + 1)]) // prettier-ignore
           g[at(i, j, k)] = INSIDE;
+  yield;
   for (let j = 0; j < ny; j++)
-    for (let k = 0; k < nz; k++)
+    for (let k = 0; k < nz; k++, (n += nx) > 1600 && ((n = 0), yield))
       for (let i = 0; i < nx; i++) {
         const c = g[at(i, j, k)];
         if (!c || c === INSIDE) continue;
@@ -50,7 +60,6 @@ function voxels(m, size, x0, y0, z0, x1, y1, z1, f, C, round) {
         const s = C[c];
         m.box(x0 + i * size, y0 + j * size, z0 + k * size, x0 + (i + w) * size, y0 + (j + h) * size, z0 + (k + d) * size, s[0], { kind: s[1], wear: 0.25, seed: 0.37, solid: false, rim: 0, round }); // prettier-ignore
       }
-  return m;
 }
 // one small box of its own, turned if you like: buckles, noses, fingers
 const bit = (m, x, y, z, w, h, d, c, turn, round) => m.box(x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2, c[0], { kind: c[1], wear: 0.25, seed: 0.37, solid: false, rim: 0, turn, round }); // prettier-ignore

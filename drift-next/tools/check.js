@@ -186,7 +186,9 @@ function measure() {
   const lo = [1e9, 1e9, 1e9],
     hi = [-1e9, -1e9, -1e9];
   for (const s of all) for (let i = 0; i < 3; i++) ((lo[i] = Math.min(lo[i], s.a[i] - 0.2)), (hi[i] = Math.max(hi[i], s.b[i] + 0.2))); // prettier-ignore
-  const V = 0.06,
+  const big = (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]) > 20000, // (a hall of the Well's size is asked in a coarser net)
+    base = (x, z) => (PLACE.ground ? PLACE.ground(x, z) : 0),
+    V = big ? 0.16 : 0.06,
     dim = lo.map((v, i) => Math.ceil((hi[i] - v) / V) + 1),
     vox = new Uint8Array(dim[0] * dim[1] * dim[2]), // 0 empty, 1 solid, 2 air you can reach
     at3 = (i, j, k) => (k * dim[1] + j) * dim[0] + i;
@@ -202,7 +204,7 @@ function measure() {
   const voxOf = p => at3(...p.map((v, i) => Math.round((v - lo[i]) / V)));
   const todo = [];
   for (const s of spots) {
-    const v = voxOf([s.x, 1.5, s.z]);
+    const v = voxOf([s.x, base(s.x, s.z) + 1.5, s.z]);
     if (vox[v] === 0) ((vox[v] = 2), todo.push(v));
   }
   const steps = [1, -1, dim[0], -dim[0], dim[0] * dim[1], -dim[0] * dim[1]];
@@ -320,7 +322,7 @@ function measure() {
   const R = BODY.r,
     TALL = BODY.tall,
     UP = WALK.stepUp,
-    G = 0.05,
+    G = big ? 0.1 : 0.05,
     gx = Math.ceil((hi[0] - lo[0]) / G),
     gz = Math.ceil((hi[2] - lo[2]) / G),
     X = i => lo[0] + (i + 0.5) * G,
@@ -352,7 +354,7 @@ function measure() {
   const start = [];
   if (PLACE.spawn) {
     const [x, z] = PLACE.spawn,
-      y = stand(x, z, 0);
+      y = stand(x, z, base(x, z));
     if (y === null || y < -90) say("walk", [x, 0, z], "the spawn is inside something or over no floor");
     else start.push(node(Math.floor((x - lo[0]) / G), Math.floor((z - lo[2]) / G), y));
   }

@@ -222,8 +222,17 @@ function newArm(side) {
 function newFoot(side) {
   return { side, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, swing: 0, dur: 0.4, heel: 0, lift: 0, fx: 0, fy: 0, fz: 0, fyaw: 0, fheel: 0, ankle: v3(), hip: v3(), knee: v3(), end: v3(), frame: newFrame(), thigh: newFrame(), shin: newFrame() }; // prettier-ignore
 }
-// make someone: { id, name, look: {...}, x, z, yaw }
-function personMake(d) {
+// the small-box work of the parts just begun (12a), a little at a time; LATER is only set while a part is begun
+function* laterSteps() {
+  const jobs = LATER;
+  LATER = null;
+  yield;
+  for (const j of jobs) yield* j;
+  LATER = [];
+}
+// make someone: { id, name, look: {...}, x, z, yaw, y (the floor they are on, 0 if not given) }
+const personMake = d => runAll(personSteps(d));
+function* personSteps(d) {
   const o = d.look,
     k = (o.h || 1.74) / 1.75,
     w = [0.9, 1, 1.13][o.build ?? 1],
@@ -231,10 +240,10 @@ function personMake(d) {
   const p = {
     id: d.id, name: d.name || d.id, look: o, k, w,
     x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, held: 0, letting: false, letX: 0, letZ: 0, letIdle: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
-    at: [d.x, 0, d.z], spot: [d.x, 0, d.z], pos: v3(d.x, 0, d.z), r: 0.26, room: roomAt(d.x, 1, d.z) || PLACE.rooms[0], movers: [], hidden: false,
+    base: d.y || 0, at: [d.x, d.y || 0, d.z], spot: [d.x, d.y || 0, d.z], pos: v3(d.x, d.y || 0, d.z), r: 0.26, room: roomAt(d.x, 1 + (d.y || 0), d.z) || PLACE.rooms[0], movers: [], hidden: false,
     seat: null, sit: 0, sitting: false, crouch: 0, crouchWant: 0, lean: 0, leanWant: 0, leanV: 0, tilt: 0, tiltWant: 0, twist: 0, twistWant: 0,
     look_: null, lookAt: v3(), headYaw: 0, headPitch: 0, headVY: 0, headVP: 0, drop: 0, dropWant: 0, shut: false, blink: 2 + Math.random() * 4, nod: 0,
-    t: Math.random() * 20, breath: 0, sway: 0, hipY: BONE.hip * k, moving: 0, lastFoot: 1, gap: 0,
+    t: Math.random() * 20, breath: 0, sway: 0, hipY: BONE.hip * k + (d.y || 0), moving: 0, lastFoot: 1, gap: 0,
     root: newFrame(), pelvis: newFrame(), chest: newFrame(), neck: newFrame(), eyes: newFrame(), mouth: newFrame(), talk: 0, talkNode: null, talkPage: -1,
     stance: { ...STANCE, ...d.stance }, G: Float64Array.of(0, 2 + Math.random() * 3, 0, 0, 0, 0, 0, 0, 0, 0), seen: 0,
     hang: (BONE.shoulderX * w + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.01 : 0) + (o.belly || 0) * 0.004) * k,
@@ -243,23 +252,36 @@ function personMake(d) {
   }; // prettier-ignore
   p.head = () => toWorld(p.head_, p.neck, 0, 0.3 * k, 0);
   const P = p.parts;
+  LATER = [];
   P.pelvis = partMover(p, "pelvis", m => buildPelvis(m, o, C, k, w));
+  yield* laterSteps();
   P.chest = partMover(p, "chest", m => buildChest(m, o, C, k, w));
+  yield* laterSteps();
   P.head = partMover(p, "head", m => buildHead(m, o, C, k));
   const iris = b => b.c === C.iris[0] || b.c === C.glint[0];
+  yield* laterSteps();
   P.eyes = partMover(p, "eyes", m => (buildEyes(m, C, k), (m.list = m.list.filter(b => !iris(b)))));
+  yield* laterSteps();
   P.iris = partMover(p, "iris", m => (buildEyes(m, C, k), (m.list = m.list.filter(iris))));
   if (o.long) {
     P.skirt = [0, 1, 2, 3].map(i => partMover(p, "skirt" + i, m => buildSkirt(m, o, C, k, w, i)));
     p.skirt = new Float64Array(4); // how far its front and its back lean out (metres for each metre down), its swing and the swing's speed
   }
   P.mouth = partMover(p, "mouth", m => buildMouth(m, o, C, k));
+  yield* laterSteps();
   P.upper = [1, -1].map(s => partMover(p, "upperarm" + s, m => buildUpper(m, o, C, k, w, s)));
+  yield* laterSteps();
   P.fore = [1, -1].map(s => partMover(p, "forearm" + s, m => buildFore(m, o, C, k, w)));
+  yield* laterSteps();
   P.hands = [1, -1].map(s => CURLS.map((c, i) => partMover(p, "hand" + s + "." + i, m => buildHand(m, o, C, k * HAND, c, s))));
+  yield* laterSteps();
   P.thigh = [1, -1].map(s => partMover(p, "thigh" + s, m => buildThigh(m, o, C, k, w, s)));
+  yield* laterSteps();
   P.shin = [1, -1].map(s => partMover(p, "shin" + s, m => buildShin(m, o, C, k, w)));
+  yield* laterSteps();
   P.foot = [1, -1].map(s => partMover(p, "foot" + s, m => buildFoot(m, C, k)));
+  yield* laterSteps();
+  LATER = null;
   personPlace(p, d.x, d.z, d.yaw || 0);
   PEOPLE.push(p);
   return p;
@@ -306,7 +328,7 @@ function personStand(p) {
 }
 // the spot in front of a seat where one stands to sit down
 function seatFront(p, seat, o = v3()) {
-  const d = (seat.h < 0.2 ? 0.5 : 0.34) * p.k;
+  const d = (seat.h - p.base < 0.2 ? 0.5 : 0.34) * p.k;
   return vset(o, seat.x + Math.cos(seat.yaw) * d, 0, seat.z + Math.sin(seat.yaw) * d);
 }
 // move an arm (0 left, 1 right) to something new, over `dur` seconds, from wherever it is now
@@ -437,6 +459,7 @@ function bodiesClear(p, x, z, gap) {
 }
 // standing, and you walk at them: a step aside, further off your line (never into it), and back when you have gone
 function giveWay(p) {
+  if (Math.abs(BODY.y - p.base) > 1.7) return; // (you are on another floor)
   const rx = p.x + p.ox - BODY.x,
     rz = p.z + p.oz - BODY.z,
     d = len2(rx, rz) || 1e-3;
@@ -576,7 +599,7 @@ function personMove(p, dt) {
     let stopped = false;
     if (typeof BODY !== "undefined") {
       if (walking) {
-        avoid(p, BODY.x, BODY.z, 0.62, dx, dz, true, true);
+        if (Math.abs(BODY.y - p.base) < 1.7) avoid(p, BODY.x, BODY.z, 0.62, dx, dz, true, true);
         stopped = WANT.stop;
       } else giveWay(p);
       letBy(p, dt, stopped);
@@ -693,13 +716,13 @@ const T1 = v3(),
   UP = v3(0, 1, 0),
   DOWN = v3(0, -1, 0);
 // the sole's ankle for a foot standing at (x, z) pointing yaw with its heel raised by `heel` about the ball of the foot
-function footAnkle(o, k, x, z, yaw, heel) {
+function footAnkle(o, k, x, z, yaw, heel, base) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw),
     B = BONE.ball * k,
     A = BONE.ankle * k,
     back = B * Math.cos(heel) - A * Math.sin(heel),
-    up = B * Math.sin(heel) + A * Math.cos(heel);
+    up = B * Math.sin(heel) + A * Math.cos(heel) + base;
   return vset(o, x + c * (B - back), up, z + s * (B - back));
 }
 function poseFeet(p, hipX, hipZ) {
@@ -713,11 +736,11 @@ function poseFeet(p, hipX, hipZ) {
       const up = f.side !== p.stance.on ? p.stance.heel * (1 - p.moving) * (1 - p.sit) : 0;
       f.lift += clamp(up - f.lift, -0.02, 0.006);
       f.heel = Math.max(heel, f.lift);
-      footAnkle(f.ankle, p.k, f.x, f.z, f.yaw, f.heel);
+      footAnkle(f.ankle, p.k, f.x, f.z, f.yaw, f.heel, p.base);
     } else {
       const u = f.swing,
         t = smooth(u);
-      footAnkle(T1, p.k, f.tx, f.tz, f.tyaw, 0);
+      footAnkle(T1, p.k, f.tx, f.tz, f.tyaw, 0, p.base);
       vset(
         f.ankle,
         lerp(f.fx, T1[0], t),
@@ -749,12 +772,12 @@ function poseWeight(p, dt) {
   p.breath += dt * (p.shut ? 1.1 : 1.7 + p.moving);
   const c = Math.cos(p.yaw),
     s = Math.sin(p.yaw);
-  vset(R.p, p.pos[0], 0, p.pos[2]);
+  vset(R.p, p.pos[0], p.base, p.pos[2]);
   vset(R.z, c, 0, s);
   vset(R.x, s, 0, -c);
   vset(R.y, 0, 1, 0);
   // sitting down and getting up takes 1.2 s: the feet stay, the hips travel back and down
-  p.sit = clamp(p.sit + (p.sitting ? dt : -dt) / (p.seat && p.seat.h < 0.2 ? 1.8 : 1.25), 0, 1);
+  p.sit = clamp(p.sit + (p.sitting ? dt : -dt) / (p.seat && p.seat.h - p.base < 0.2 ? 1.8 : 1.25), 0, 1);
   const S = smooth(p.sit);
   p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 3.2 * dt);
   // the weight goes over the foot that stands, and shifts now and then when idle
@@ -785,7 +808,7 @@ function poseHips(p, dt) {
   poseFeet(p, hx, hz);
   // how high the hips can be with both feet on the floor
   const L = (BONE.thigh + BONE.shin) * k - 0.002;
-  let hy = BONE.hip * k - p.crouch * 0.34 * k;
+  let hy = p.base + BONE.hip * k - p.crouch * 0.34 * k;
   if (S < 0.5)
     for (const f of p.feet) {
       const w = BONE.hipX * k * f.side,
@@ -817,7 +840,7 @@ function poseTrunk(p, dt) {
   IN[1] = 0;
   IN[2] = 0;
   const stoop = p.stance.stoop;
-  IN[3] = bend * 0.45 + p.lean * 0.3 + stoop * 0.25 - (p.seat && p.seat.h < 0.2 ? 0.2 * S : 0);
+  IN[3] = bend * 0.45 + p.lean * 0.3 + stoop * 0.25 - (p.seat && p.seat.h - p.base < 0.2 ? 0.2 * S : 0);
   IN[4] = step * 0.07 + p.twist * 0.3;
   IN[5] = -p.sway * 1.5;
   childOf(P, R);
@@ -845,7 +868,7 @@ function poseLegs(p) {
     IN[2] = 0;
     atIn(f.hip, P);
     IN[0] = f.side * (0.12 + S * 0.06);
-    IN[1] = S * (p.seat && p.seat.h < 0.2 ? 2.5 : 0.35);
+    IN[1] = S * (p.seat && p.seat.h - p.base < 0.2 ? 2.5 : 0.35);
     IN[2] = 1;
     alongIn(POLE, R);
     reach2(f.hip, f.ankle, p.legBones, POLE, f.knee, f.end);
@@ -936,7 +959,7 @@ function poseWrite(p) {
     N = p.neck;
   // write them out
   const M = p.parts,
-    room = roomAt(p.pos[0], 1, p.pos[2]) || p.room;
+    room = roomAt(p.pos[0], 1 + p.base, p.pos[2]) || p.room;
   p.room = room;
   frameMat(M.pelvis, P);
   frameMat(M.chest, C);

@@ -279,6 +279,7 @@ function handGoal(g, cam, s) {
     o = GOALS[s],
     c = Math.cos(cam.yaw),
     q = Math.sin(cam.yaw);
+  if (g.pose) return g.pose; // (a hand on a gun: 21-guns says where)
   let f;
   if (g.still)
     // a hand held up in front of you, on nothing: still = the way its fingers point [ahead, right, up]
@@ -417,6 +418,7 @@ function handsPlace(cam) {
     q = Math.sin(cam.yaw),
     E = handEyeAxes(cam),
     bed = handBed();
+  if (typeof gunsPlace === "function") gunsPlace(cam, E, room);
   HANDS.room = handsAhead(cam); // how far a swinging hand may go before it meets a wall
   for (let s = -1; s < 2; s += 2) {
     const h = HANDS.arms[s];

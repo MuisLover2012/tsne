@@ -146,7 +146,7 @@ const ITEM_SHAPES = {
 };
 // one thing: { name, kind, at: [x, y, z], yaw, hidden }
 function itemMake(d) {
-  const m = new Mover("thing:" + d.name, roomAt(d.at[0], 1, d.at[2]) || PLACE.rooms[0], d.at);
+  const m = new Mover("thing:" + d.name, roomAt(d.at[0], d.at[1] > 2 ? d.at[1] : 1, d.at[2]) || PLACE.rooms[0], d.at);
   ITEM_SHAPES[d.kind](m);
   for (const b of m.list) b.solid = false;
   m.person = true;
@@ -592,21 +592,25 @@ function scenePart(id, part) {
   if (s && s.parts && s.parts[part]) actorRun(s.parts.who, s.parts[part]);
 }
 // a new place: its people, things and furniture are made, and everyone starts where their day has them
-function sceneOpen() {
+const sceneOpen = () => runAll(sceneSteps());
+function* sceneSteps() {
   SCENES.place = PLACE;
   SCENES.list = {};
   SCENES.actors = {};
   SCENES.items = {};
   SCENES.flags = {};
   SCENES.acc = 0;
+  SCENES.keeps = [];
   peopleClear();
   const make = LIFE[PLACE.id];
   if (!make) return;
   const life = make((PLACE.story || PLACE.spots || {}).people || {});
   (life.furniture || []).forEach(furnitureMake);
+  yield;
   peopleObstacles();
   for (const d of life.people) {
-    const p = personMake(d);
+    const p = yield* personSteps(d);
+    yield;
     p.lines = d.lines;
     p.voice = d.voice;
     p.give = d.give;
@@ -643,9 +647,10 @@ function sceneOpen() {
     }
   SCENES.list = life.scenes;
   keptHook();
+  SCENES.keeps = Object.keys(life.keeps || {});
   for (const name in life.keeps) saveable(name, life.keeps[name].save, life.keeps[name].load);
   for (const id in life.scenes) if (life.scenes[id].auto) sceneStart(id);
-  for (const p of PEOPLE) personPose(p, 1 / 60);
+  for (const p of PEOPLE) (personPose(p, 1 / 60), yield);
   itemsStep(1);
   SCENES.used = false;
 }

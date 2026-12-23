@@ -565,7 +565,11 @@ function playStory(o = {}) {
     if (stop()) return done();
     walkTo(...front(lift.panel, 0.55), 0.3, "the lift panel");
     useAt(val(lift.panel.at), "the panel");
-    until("the ride and the end card", 25, () => HUD.end);
+    until("the ride down to the Well", 45, () => is("well"));
+    const b = spot("bar").at;
+    log.push("out of the lift, and down both flights to the bar");
+    for (const [x, z] of [[50, 1.7], [31.2, 1.7], [24.4, 0.6], [b[0] + 1.9, b[2]]]) if (PLAYTEST.walk(x, z) !== true && !HUD.end) throw new Error(`stuck in the Well at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}`); // prettier-ignore
+    until("the end card at the bar", 5, () => HUD.end);
     return done();
   } catch (e) {
     T.keys([]);

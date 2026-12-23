@@ -20,13 +20,17 @@ function callSafe(name, f, a, b) {
 // the world goes on by dt: your body in steps of 1/120 s, everything else once
 function tick(dt) {
   inputRead();
-  for (rest += dt; rest >= STEP; rest -= STEP) bodyStep(STEP);
+  const slow = typeof fightPace === "function"; // the slow moment (20-moves): the world's share of the time, and yours
+  for (rest += slow ? dt * fightPace(dt) : dt; rest >= STEP; rest -= STEP) bodyStep(STEP);
   bodyGazeTick(dt);
   useTick(dt);
+  if (slow) dt *= PACES.world;
   for (const m of PLACE.movers) if (m.tick) callSafe(m.name, m.tick, dt);
   if (PLACE.tick) callSafe("place", PLACE.tick, dt);
   if (typeof sceneTick === "function") callSafe("sceneTick", sceneTick, dt);
+  if (typeof fightTick === "function") callSafe("fightTick", fightTick, dt);
   callSafe("questTick", questTick, dt);
+  callSafe("worldTick", worldTick, dt);
   hudTick(dt);
   saveTick(dt);
 }
@@ -84,8 +88,8 @@ function lookBy(x, y) {
 // the use button, whatever it is on what you play with
 function pressUse(second) {
   if (HUD.menu) return;
+  if (TALK.on) return talkPick(HUD.sel); // (first: at the card table you sit, which is a pose, and still choose)
   if (BODY.pose) return questRise();
-  if (TALK.on) return talkPick(HUD.sel);
   usePress(second);
 }
 // ---- starting, pausing, going on ----
@@ -128,6 +132,7 @@ function playGo() {
 // from the top: a clean place, in your bunk
 function playFresh() {
   if (TALK.on) ((TALK.done = null), talkShut());
+  if (!QUEST.on && PLACE.fight) return (placeStart(PLACE.id), playGo()); // (the arena, opened by itself: no story in it)
   HUD.end = false;
   for (const b of HUD.bubbles) b.t = 0;
   saveWrite(SAVE_KEY, null);
@@ -166,6 +171,7 @@ addEventListener("keydown", e => {
   }
   if (e.repeat) return;
   KEYS[e.code] = true;
+  if (typeof fightKey === "function" && fightKey(e.code)) return;
   if (e.code === "KeyE") pressUse();
   if (e.code === "KeyF") pressUse(true);
   if (e.code === "Escape" || e.code === "KeyP") playStop();
@@ -196,12 +202,13 @@ cv.addEventListener("mousedown", e => {
   if (!PLAYING) return;
   PLAYWITH.now = "keys";
   if (TALK.on) return talkPick(HUD.sel);
-  if (document.pointerLockElement) return pressUse(e.button === 2);
+  const shot = typeof fightMouse === "function" && fightMouse(e.button, true);
+  if (document.pointerLockElement) return shot || pressUse(e.button === 2);
   PLAYWITH.drag = true;
   const p = cv.requestPointerLock && cv.requestPointerLock();
   if (p && p.catch) p.catch(() => {});
 });
-addEventListener("mouseup", () => (PLAYWITH.drag = false));
+addEventListener("mouseup", e => ((PLAYWITH.drag = false), typeof fightMouse === "function" && fightMouse(e.button, false)));
 addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("wheel", e => TALK.on && talkTurn(Math.sign(e.deltaY)), { passive: true });
 document.addEventListener("pointerlockchange", () => {
@@ -292,6 +299,7 @@ function padRead(dt) {
   const curve = v => v * (0.35 + 0.65 * Math.abs(v)); // small moves of the stick are fine ones
   lookBy(curve(rx) * 2.9 * dt * SET.look, curve(ry) * 2.1 * dt * SET.look);
   if (TALK.on && (hit(12) || hit(13))) talkTurn(hit(13) ? 1 : -1);
+  if (typeof fightPad === "function" && fightPad(down, hit)) return;
   if (hit(0)) pressUse();
   if (hit(2)) pressUse(true);
   if (hit(1)) PLAYWITH.low = !PLAYWITH.low;

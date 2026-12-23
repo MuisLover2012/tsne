@@ -27,8 +27,9 @@ const WALK = { speed: 1.9, run: 3.7, crouch: 0.95, start: 9.5, stop: 13, stepUp:
 const KEYS = {},
   INPUT = { f: 0, s: 0, run: false, low: false, to: null }; // to: [vx, vz], a step your body takes itself to reach a thing
 // stand at x, z looking along yaw
-function bodyPlace(x, z, yaw) {
-  Object.assign(BODY, { x, y: 0, z, yaw, hip: yaw, pitch: 0, vx: 0, vy: 0, vz: 0, pace: 0, lift: 0, pose: null, old: [x, 0, z], fresh: true });
+// (y: the floor's height; left out, the place says how high it is there, `ground(x, z)`, or it is 0)
+function bodyPlace(x, z, yaw, y = PLACE && PLACE.ground ? PLACE.ground(x, z) : 0) {
+  Object.assign(BODY, { x, y, z, yaw, hip: yaw, pitch: 0, vx: 0, vy: 0, vz: 0, pace: 0, lift: 0, pose: null, old: [x, y, z], fresh: true });
 }
 // (lengths with len2 and len3 from 12-people: Math.hypot makes little numbers in memory at every call)
 const bodyTop = () => BODY.y + lerp(BODY.tall, 1.15, BODY.low);
@@ -62,7 +63,7 @@ function bodyClear(solids) {
       }
     }
     for (const p of bodyPeople()) {
-      if (p.hidden || !p.at) continue;
+      if (p.hidden || !p.at || Math.abs((p.base || 0) - b.y) > 1.7) continue;
       const dx = b.x - p.at[0],
         dz = b.z - p.at[p.at.length - 1],
         d = len2(dx, dz) || 1e-6,
@@ -127,6 +128,7 @@ function bodyStep(dt) {
   b.was.poseT = b.pose ? b.pose.t : 0;
   b.fresh = false;
   if (b.pose) return bodyPoseStep(dt);
+  if (typeof movesStep === "function") movesStep(dt); // 20-moves: dodge, slide, leap
   const solids = solidNear(b.x, b.z, 0.8),
     n = Math.max(1, len2(INPUT.f, INPUT.s)),
     run = INPUT.run && INPUT.f > 0.3 && b.low < 0.3,
@@ -175,7 +177,7 @@ function bodyStep(dt) {
     was = Math.floor(b.step),
     pace = went / dt / WALK.speed;
   b.pace += (pace - b.pace) * (1 - Math.exp(-9 * dt));
-  b.step += went / lerp(WALK.stride, WALK.runStride, clamp(b.pace - 1, 0, 1)) / (b.low > 0.5 ? 0.8 : 1);
+  if (!b.glide) b.step += went / lerp(WALK.stride, WALK.runStride, clamp(b.pace - 1, 0, 1)) / (b.low > 0.5 ? 0.8 : 1);
   if (Math.floor(b.step) !== was && b.ground && b.pace > 0.15) sfx(b.low > 0.5 ? "stepSoft" : "step", null, pace > 1.3 ? 1 : 0.6);
 }
 // ---- set movements of your eyes: keys [time, x, y, z, yaw, pitch, roll], smooth through all of them. You can still look round
@@ -262,5 +264,6 @@ function bodyCam(t) {
   // (lowest as the foot lands)
   e[1] = lerp(b.old[1], b.y, t) + lerp(w.lift, b.lift, t) + lerp(WALK.eye, WALK.eyeLow, smooth(lerp(w.low, b.low, t))) - (0.5 + 0.5 * Math.cos(2 * s)) * WALK.bob * 2 * pace; // prettier-ignore
   C.roll = Math.cos(s) * 0.002 * pace;
+  if (typeof movesCam === "function") movesCam(C);
   return C;
 }

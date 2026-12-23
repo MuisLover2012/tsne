@@ -38,7 +38,7 @@ function saveNow() {
   SAVE.last = 0;
   saveWrite(SAVE_KEY, {
     place: PLACE.id,
-    at: [BODY.x, BODY.z, BODY.yaw, BODY.pitch].map(v => +v.toFixed(3)),
+    at: [BODY.x, BODY.z, BODY.yaw, BODY.pitch, BODY.y].map(v => +v.toFixed(3)),
     doors: PLACE.movers.flatMap((m, i) => (m.want !== undefined ? [[m.name, i, m.want]] : [])),
     quest: questSave(),
     parts: savePartsOut(),
@@ -54,7 +54,7 @@ function saveLoad() {
       const m = PLACE.movers[i];
       if (m && m.name === name && m.want !== undefined) ((m.want = m.open = want), m.tick && m.tick(0));
     }
-    bodyPlace(...s.at.slice(0, 3));
+    bodyPlace(...s.at.slice(0, 3), s.at[4] || undefined);
     BODY.pitch = s.at[3] || 0;
     questLoad(s.quest);
     savePartsIn(s.parts);

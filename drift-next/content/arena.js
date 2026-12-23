@@ -1,1 +1,161 @@
-// ===== the fighting test rooms =====
+// ===== arena: a wrecked cargo hall to try the fighting in (index.html#place-arena). Two decks of floor with a torn gap between, crates, a gantry, steam =====
+addPlace("arena", () => {
+  const W = 28,
+    D = 16,
+    H = 6.4,
+    r = new Room("hold", [0, 0, W, D], [0.055, 0.06, 0.1]),
+    movers = [],
+    ticks = [],
+    RUST = [0.4, 0.24, 0.17],
+    BLUE = [0.2, 0.27, 0.36],
+    TEAL = [0.2, 0.31, 0.32],
+    SAND = [0.44, 0.38, 0.29];
+  r.haze = 0.005;
+  // the floor: west part, a strip along the gantry that still holds, east part; the pit between them
+  const floor = (x0, z0, x1, z1, o) => deckAndRoof(r, x0, z0, x1, z1, H, { worn: 0.85, plate: 1.35, ...o });
+  floor(0, 0, 12, D, { gone: [[4, 10], [9, 6]] }); // prettier-ignore
+  floor(12, 0, 14.2, 4.6);
+  floor(14.2, 0, W, D, { gone: [[20, 5]], hang: [[23.5, 11]] }); // prettier-ignore
+  r.box(12, H, 4.6, 14.2, H + 0.25, D, [0.09, 0.1, 0.17], { wear: 0.2 });
+  for (const [a, b] of [[11.94, 12], [14.2, 14.26]]) r.box(a, -3.4, 4.6, b, -0.02, D, [0.17, 0.17, 0.23], { wear: 1 }); // prettier-ignore
+  r.box(12, -3.4, 4.54, 14.2, -0.3, 4.6, [0.17, 0.17, 0.23], { wear: 1 });
+  r.box(12, -3.4, D, 14.2, -0.1, D + 0.12, [0.14, 0.14, 0.2]);
+  r.box(11.9, -3.6, 4.5, 14.3, -3.4, D, [0.1, 0.11, 0.16], { wear: 1 });
+  pipe(r, [12, -1.1, 7.2], [14.2, -1.1, 7.2], 0.09, RUST, { joints: 0.8 });
+  pipe(r, [12, -1.5, 11.6], [14.2, -1.5, 11.6], 0.13, STEEL, { joints: 0.9 });
+  r.box(11.7, -0.32, 4.6, 12.02, 0.012, D, [0.26, 0.24, 0.27], { wear: 1 });
+  r.box(14.18, -0.32, 4.6, 14.5, 0.012, D, [0.26, 0.24, 0.27], { wear: 1 });
+  hazardStrip(r, 11.35, 4.8, 11.62, D - 0.3);
+  hazardStrip(r, 14.58, 4.8, 14.85, D - 0.3);
+  for (let i = 0; i < 9; i++) {
+    // torn plate edges bent down into the gap
+    const z = 5.1 + i * 1.2 + hash(i) * 0.5,
+      e = i % 2;
+    r.box(e ? 13.95 : 11.98, -0.05, z, e ? 14.22 : 12.25, -0.02, z + 0.4 + hash(i + 9) * 0.4, [0.3, 0.27, 0.27], { wear: 1, solid: false, turn: [0, 0, e ? 0.7 : -0.7], pivot: [e ? 14.22 : 11.98, -0.03, z] }); // prettier-ignore
+  }
+  // the walls: the kit's two rows, and big plates above them
+  const walls = [["N", 0, 0, W], ["S", D, 0, W], ["W", 0, 0, D], ["E", W, 0, D]]; // prettier-ignore
+  for (const [side, line, a, b] of walls) {
+    const put = hullWall(r, side, line, a, b, 3, [], { worn: 0.4, mix: 0.35, plate: 1.75 });
+    put(a, 3, -0.2, b, H, 0, DARK, { wear: 0.4 });
+    const n = Math.round((b - a) / 2.7);
+    for (let i = 0; i < n; i++) {
+      const p = lerp(a, b, i / n) + 0.05,
+        q = lerp(a, b, (i + 1) / n) - 0.05,
+        k = hash(i * 3.1 + line);
+      (k < 0.2 ? HURT.gone : PANELS[k < 0.6 ? "plate" : "pressed"])(put, p, 3.1, q, 4.62, [0.29, 0.29, 0.36], i + line);
+      PANELS.plate(put, p, 4.7, q, H - 0.1, [0.22, 0.23, 0.31], i);
+      if (k > 0.55) streaks(put, p + 0.6, 4.5, 0.4, 1.2);
+    }
+    for (let u = a + 2.8; u < b - 1; u += 5.6) if (side === "N" || side === "S") wallRib(put, u, H, { dark: hash(u) < 0.5 });
+    if (side === "S") {
+      wallLamp(put, 6.6, 2.55, { size: 1.6, power: 9, reach: 7.5, glow: 0.3 });
+      wallLamp(put, 19.4, 2.55, { size: 1.6, power: 9, reach: 7.5, glow: 0.3, fail: "stutter", failing: 0.25 });
+      fuseBox(put, 22.4, 1.4, 3, { open: true });
+    }
+    if (side === "W") {
+      wallLamp(put, 8, 2.5, { size: 1.4, power: 6, reach: 7, c: [1, 0.36, 0.2] });
+      valvePipe(put, 12.6, 3, {});
+    }
+    if (side === "E") wallLamp(put, 9.4, 2.5, { size: 1.4, power: 6, reach: 7, c: [1, 0.36, 0.2] });
+  }
+  for (let x = 2.8; x < W; x += 5.6) roofBeam(r, x, 0.27, D - 0.27, H);
+  for (const z of [5.4, 10.8]) (r.box(0, H - 0.44, z - 0.1, W, H - 0.23, z + 0.1, [0.21, 0.22, 0.3], { wear: 0.8, solid: false }), r.box(0, H - 0.48, z - 0.18, W, H - 0.44, z + 0.18, [0.29, 0.28, 0.34], { wear: 0.9, solid: false })); // prettier-ignore
+  pipeRun(r, [[0, 5.2, 14.9], [9, 5.2, 14.9], [9, 5.2, 13.6], [W, 5.2, 13.6]], 0.13, RUST, { joints: 2.2 }); // prettier-ignore
+  pipeRun(r, [[0, 4.85, 15.2], [W, 4.85, 15.2]], 0.08, STEEL, { joints: 3 }); // prettier-ignore
+  for (const [x, a] of [[8.6, 0.7], [8.75, 1], [19.9, 0.8]]) wireLoop(r, x, H - 0.46, 5.4, 10.8, a, BLACK); // prettier-ignore
+  // work lamps that hang from the beams
+  const hang = (x, z, y, o) => {
+    r.box(x - 0.012, y + 0.2, z - 0.012, x + 0.012, H - 0.02, z + 0.012, BLACK, { kind: "rubber", solid: false });
+    r.box(x - 0.1, y + 0.1, z - 0.1, x + 0.1, y + 0.24, z + 0.1, 15, SOFT);
+    for (const [w, a, b] of [[0.32, 0.03, 0.1], [0.44, 0, 0.04]]) r.box(x - w, y + a, z - w, x + w, y + b, z + w, RUST, { wear: 1, solid: false }); // prettier-ignore
+    const face = r.box(x - 0.24, y - 0.015, z - 0.24, x + 0.24, y, z + 0.24, [1, 0.86, 0.66], { glow: 0.4, solid: false });
+    r.lamp(x, y - 0.05, z, { power: 17, reach: 12, cone: 150, fill: 0.24, face, ...o });
+  };
+  hang(5.6, 8.4, 3.7, {});
+  hang(13.1, 8.2, 4.1, { power: 12, fail: "dip", failing: 0.2 });
+  hang(19.6, 9.6, 3.7, {});
+  hang(25, 4.6, 3.7, { power: 12 });
+  // the gantry along the north wall, 2.4 m up, its stair at the west end and a broken end in the east
+  const G = 2.4;
+  r.box(4.23, G - 0.09, 0.29, 22.97, G - 0.05, 1.97, [0.24, 0.24, 0.3], { wear: 1 });
+  floorGrateHigh(4.2, 0.26, 23, 2.0);
+  function floorGrateHigh(x0, z0, x1, z1) {
+    for (const z of [z0, (z0 + z1) / 2 - 0.04, z1 - 0.1]) r.box(x0, G - 0.2, z, x1, G - 0.05, z + 0.1, [0.3, 0.29, 0.34], { wear: 1 });
+    r.box(x0, G - 0.05, z0, x1, G, z1, [0.31, 0.29, 0.31], { kind: "deck", wear: 1 });
+  }
+  for (let x = 4.3; x < 23.2; x += 3.7) {
+    r.box(x - 0.08, 0, 1.82, x + 0.08, G - 0.2, 1.98, [0.3, 0.29, 0.35], { wear: 1 });
+    r.box(x - 0.17, 0, 1.73, x + 0.17, 0.05, 2.07, 15);
+    r.box(x - 0.05, G, 1.9, x + 0.05, G + 1.02, 2.0, [0.36, 0.33, 0.34], { wear: 1 });
+  }
+  r.box(5.8, G + 0.95, 1.91, 15.6, G + 1.03, 1.99, [0.5, 0.33, 0.16], { wear: 1, solid: false });
+  r.box(5.8, G + 0.46, 1.93, 15.6, G + 0.51, 1.98, [0.36, 0.33, 0.34], { wear: 1, solid: false });
+  r.box(19, G + 0.95, 1.91, 23, G + 1.03, 1.99, [0.5, 0.33, 0.16], { wear: 1, solid: false });
+  for (let i = 0; i < 9; i++) r.box(1.8 + i * 0.27, i * 0.267, 0.3, 2.09 + i * 0.27, 0.267 + i * 0.267, 1.5, [0.29, 0.28, 0.33], { wear: 1 });
+  for (const x of [7.5, 14.4, 20.4]) {
+    const face = r.box(x - 0.4, G - 0.24, 1.2, x + 0.4, G - 0.21, 1.28, [1, 0.8, 0.55], { glow: 0.3, solid: false });
+    r.lamp(x, G - 0.28, 1.24, { power: 6, reach: 5.5, fill: 0.35, face, shadow: false });
+  }
+  // cargo: a crate has a frame, a body set in, straps; `h` 1.0 to hide behind and leap on, 2.3 to block the view
+  const crate = (x, z, w, d, h, c, y = 0) => {
+    r.box(x + 0.04, y + 0.03, z + 0.04, x + w - 0.04, y + h - 0.02, z + d - 0.04, c, { wear: 0.8 });
+    for (const [a, b] of [[0, 0], [w - 0.09, 0], [0, d - 0.09], [w - 0.09, d - 0.09]]) r.box(x + a, y, z + b, x + a + 0.09, y + h, z + b + 0.09, [0.31, 0.29, 0.31], { wear: 1 }); // prettier-ignore
+    for (const v of [0, h - 0.09]) {
+      for (const b of [0, d - 0.08]) r.box(x + 0.09, y + v, z + b, x + w - 0.09, y + v + 0.09, z + b + 0.08, [0.31, 0.29, 0.31], { wear: 1 });
+      for (const a of [0, w - 0.08]) r.box(x + a, y + v, z + 0.09, x + a + 0.08, y + v + 0.09, z + d - 0.09, [0.31, 0.29, 0.31], { wear: 1 });
+    }
+    const n = Math.max(2, Math.round(w / 0.42)),
+      m = Math.max(2, Math.round(d / 0.42));
+    for (let i = 1; i < n; i++) for (const b of [0.02, d - 0.05]) r.box(x + (w * i) / n - 0.03, y + 0.09, z + b, x + (w * i) / n + 0.03, y + h - 0.09, z + b + 0.03, c.map(v => v * 1.15), { wear: 1, solid: false }); // prettier-ignore
+    for (let i = 1; i < m; i++) for (const a of [0.02, w - 0.05]) r.box(x + a, y + 0.09, z + (d * i) / m - 0.03, x + a + 0.03, y + h - 0.09, z + (d * i) / m + 0.03, c.map(v => v * 1.15), { wear: 1, solid: false }); // prettier-ignore
+    r.box(x + 0.09, y + h - 0.03, z + 0.09, x + w - 0.09, y + h - 0.006, z + d - 0.09, c.map(v => v * 0.8), { wear: 1 });
+  };
+  crate(4.4, 5.2, 2.4, 1.1, 1, RUST);
+  crate(8.3, 9.9, 1.2, 2.4, 1, TEAL);
+  crate(3, 12.4, 2.4, 1.5, 2.3, BLUE);
+  crate(3.2, 11.2, 1.2, 1.15, 1, SAND);
+  crate(9.4, 4.7, 1.2, 1.2, 1, SAND);
+  crate(16, 5.4, 1.2, 2.4, 1, TEAL);
+  crate(18.6, 11.6, 2.6, 1.1, 1, RUST);
+  crate(22.6, 6.8, 1.3, 2.6, 2.3, RUST);
+  crate(24, 11.8, 2.4, 2.2, 1.2, BLUE);
+  crate(24.4, 12.1, 1.3, 1.3, 1, SAND, 1.2);
+  crate(15.6, 13.2, 1.2, 1.2, 1, SAND);
+  // a hauling cart on its side, plates, a coil of hose, oil
+  r.box(20.2, 0.02, 3.2, 21.9, 0.9, 3.34, [0.33, 0.24, 0.18], { wear: 1, turn: [0.22, 0, 0], pivot: [21, 0.02, 3.2] });
+  for (const x of [20.4, 21.6]) r.box(x - 0.13, 0.3, 3.33, x + 0.13, 0.56, 3.45, [0.1, 0.1, 0.12], { kind: "rubber", turn: [0.22, 0, 0], pivot: [21, 0.02, 3.2] });
+  floorPatch(r, 1.2, 6.2, 2.7, 7.3);
+  floorPatch(r, 17.4, 8.6, 18.4, 9.9, [0.3, 0.29, 0.33]);
+  puddle(r, 20.8, 9.6, 1.5, 1.2);
+  puddle(r, 16.9, 11.9, 1.1, 0.8);
+  tapedCable(r, 0.4, 3.4, 11, 3.4);
+  // burst pipes: a cloud that hides you (x, z, how far) and pushes nobody
+  const steams = [
+    { at: [7.4, 0.1, 13.2], r: 1.7 },
+    { at: [16.2, 0.1, 9.6], r: 1.6 },
+    { at: [23.6, 0.1, 3.9], r: 1.6 },
+  ];
+  for (const s of steams) {
+    const [x, , z] = s.at;
+    floorGrate(r, x - 0.6, z - 0.4, x + 0.6, z + 0.4);
+    pipe(r, [x - 0.8, 0.07, z + 0.5], [x + 0.8, 0.07, z + 0.5], 0.07, RUST, { joints: 0.7 });
+  }
+  const P = {
+    name: "The wrecked hold",
+    rooms: [r],
+    movers,
+    uses: [],
+    spawn: [1.6, 8.4, 0],
+    steams,
+    spots: [[2, 8], [10, 7.5], [17.5, 7.5], [26, 9]], // prettier-ignore
+    foes: [
+      { kind: "gunner", x: 18.4, z: 6.6, yaw: Math.PI },
+      { kind: "gunner", x: 21.6, z: 10.4, yaw: Math.PI },
+      { kind: "hauler", x: 10.6, z: 8.2, yaw: Math.PI },
+    ],
+    tick: dt => ticks.forEach(f => f(dt)),
+  };
+  if (typeof fightReady === "function") fightReady(P);
+  return P;
+});

@@ -117,10 +117,19 @@ class Mover extends Boxes {
 }
 // every solid box near (x, z), in world places: [x0, y0, z0, x1, y1, z1]
 const SOLID = { cell: 2, still: new Map(), lent: [[], [], [], []], turn: 0, mark: 0 };
-function solidBuild() {
+const solidBuild = () => runAll(solidSteps());
+// (work that may be spread over frames is a generator: it stops at every `yield`. runAll does all of it at once; 17-world a little a frame)
+function runAll(it) {
+  let r = it.next();
+  while (!r.done) r = it.next();
+  return r.value;
+}
+function* solidSteps() {
   SOLID.still.clear();
+  let n = 0;
   for (const r of PLACE.rooms)
     for (const b of r.list) {
+      if (!(++n % 200)) yield;
       if (!b.solid) continue;
       const t = boxTurn(b),
         s = [...t.lo, ...t.hi, 0], // (the last: which call saw it, so none comes twice)

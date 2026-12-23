@@ -102,9 +102,12 @@ function drawSize() {
 
 // ----- what is sent to the card -----
 // send a list of boxes: cut in chunks of `cell` metres, the biggest first in each, so far chunks draw only what can be seen
-function drawPack(boxes, cell) {
+const drawPack = (boxes, cell) => runAll(packSteps(boxes, cell));
+function* packSteps(boxes, cell) {
   const groups = new Map();
+  let k = 0;
   for (const b of boxes.list) {
+    if (!(++k % 200)) yield;
     boxTurn(b);
     b.size = boxSize(b);
     const mid = i => (b.lo[i] + b.hi[i]) / 2,
@@ -118,6 +121,7 @@ function drawPack(boxes, cell) {
     pack = { buf: gl.createBuffer(), chunks: [], glass: false, at: [0, 0, 0], r: 0 };
   let n = 0;
   for (const [key, list] of groups) {
+    if (n) yield;
     list.sort((p, q) => q.size - p.size);
     const ch = { vao: gl.createVertexArray(), from: n, n: list.length, glass: key[0] === "g", sizes: new Float32Array(list.map(b => b.size)), lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }; // prettier-ignore
     for (const b of list) {
@@ -127,6 +131,7 @@ function drawPack(boxes, cell) {
     if (ch.glass) pack.glass = true;
     pack.chunks.push(ch);
   }
+  yield;
   gl.bindVertexArray(null);
   gl.bindBuffer(gl.ARRAY_BUFFER, pack.buf);
   gl.bufferData(gl.ARRAY_BUFFER, bytes.buffer, gl.STATIC_DRAW);
@@ -166,7 +171,8 @@ function drawUnpack(pack) {
   if (i >= 0) DRAW.packs.splice(i, 1);
 }
 // a new place: its boxes go to the card, lamps get their numbers and shadow maps, and every spot of floor its list of lamps
-function drawPlace() {
+const drawPlace = () => runAll(placeSteps());
+function* placeSteps() {
   while (DRAW.packs.length) drawUnpack(DRAW.packs[0]);
   let all = PLACE.rooms.flatMap(r => r.lamps);
   if (all.length > MAX_LAMPS)
@@ -200,13 +206,14 @@ function drawPlace() {
     for (const f of [l.face, ...(l.faces || [])]) if (f) DRAW.faceOf.set(f, i);
   });
   for (const r of PLACE.rooms) r.shades = all.filter(l => l.map >= 0 && l.rooms.includes(r)); // (the lamps that can throw a shadow in it)
-  for (const r of PLACE.rooms) r.gpu = drawPack(r, 4);
+  for (const r of PLACE.rooms) ((r.gpu = yield* packSteps(r, r.cell || 4)), yield);
   for (const l of all) l.chunks = PLACE.rooms.flatMap(r => r.gpu.chunks).filter(c => !c.glass && ballMeets(c, l.at, l.reach));
-  for (const m of PLACE.movers) moverReady(m);
+  for (const m of PLACE.movers) (moverReady(m), yield);
   DRAW.still = shadowMaps(Math.max(1, maps), DRAW.still);
   DRAW.slots = new Array(DRAW.live).fill(null);
   DRAW.fresh = true;
-  lampLists();
+  yield;
+  yield* lampSteps();
 }
 // does the ball at p with radius r touch the box of a chunk
 function ballMeets(c, p, r) {
@@ -218,7 +225,7 @@ function ballMeets(c, p, r) {
   return d < r * r;
 }
 // for every cell of floor in every room, the lamps that light it, the strongest first
-function lampLists() {
+function* lampSteps() {
   const size = 1.5,
     out = [];
   for (const r of PLACE.rooms) {
@@ -231,7 +238,7 @@ function lampLists() {
     r.grid = new Int32Array([out.length / 4, nx, nz, 0]);
     r.cells = new Float32Array([x0, z0, 1 / cx, 1 / cz]);
     r.amb3 = new Float32Array(r.amb);
-    for (let j = 0; j < nz; j++)
+    for (let j = 0; j < nz; j++, yield)
       for (let i = 0; i < nx; i++) {
         const a = x0 + i * cx,
           b = z0 + j * cz,
@@ -370,6 +377,7 @@ function moverReady(m) {
   m.hard = null;
   m.dirty = false;
   m.now = new Float32Array(ONE);
+  m.now[12] = NaN; // (nowhere yet: so one that stands at 0, 0, 0 counts as put there too)
   m.ball = new Float64Array([1e6, 0, 0, m.gpu.r]); // (its middle and radius; a typed list, so writing it makes no garbage)
   m.idle = m.person ? 0 : 999; // (what stands still belongs to the still shadow maps)
   m.baked = false;
@@ -711,6 +719,11 @@ function drawRooms(p, glass) {
       if (m.room !== r || m.gone || m.eye || (glass && !m.gpu.glass)) continue;
       const rad = m.ball[3];
       if (!byDoor(s.peek, m.ball, m.ball, rad) || !ballInView(m.ball, rad)) continue;
+      // (smaller than a pixel from here: eyes, mouths and puffs of steam across a big hall)
+      const mx = m.ball[0] - eye[0],
+        my = m.ball[1] - eye[1],
+        mz = m.ball[2] - eye[2];
+      if (rad * rad < (mx * mx + my * my + mz * mz) * CAM.thin * CAM.thin * 0.8) continue;
       drawMover(p, m, m.now, eye, glass);
       DRAW.count += m.list.length;
     }
@@ -853,6 +866,7 @@ function drawFrame(cam, time) {
   gl.depthMask(true);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (PLACE.space) spaceDraw(time); // (what is outside the windows: 30-space)
   let p = progScene;
   gl.useProgram(p.p);
   gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);

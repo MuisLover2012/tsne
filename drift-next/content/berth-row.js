@@ -971,53 +971,14 @@ addPlace("berth-row", () => {
     s(50.95, 1.3, 0.045, 51.5, 1.75, 0.049, [0.4, 0.37, 0.32], LCLOTH); // what is left of a bill
     s(51.5, 1.52, 0.045, 51.75, 1.75, 0.049, [0.4, 0.37, 0.32], LCLOTH);
     // ---- the car ----
-    const c = room("car", [56.2, 0.4, 59.1, 3], [0.05, 0.06, 0.08]),
-      M = [0.52, 0.55, 0.6],
-      p = { kind: "pressed", c: M, plate: 1.3, top: 2.18, mix: 0 };
-    deckAndRoof(c, 56.5, 0.4, 59.1, 3, 2.45, { plate: 1.3, c: [0.33, 0.34, 0.4], roof: [0.4, 0.42, 0.48] });
-    c.box(56.3, -0.05, 0.6, 56.5, 0.004, 2.8, 15, { kind: "deck" });
-    const cw = hullWall(c, "W", 56.5, 0.4, 3, 2.45, [[0.6, 2.8, 2.12]], p),
-      cn = hullWall(c, "N", 0.4, 56.5, 59.1, 2.45, [], p),
-      cs = hullWall(c, "S", 3, 56.5, 59.1, 2.45, [], p),
-      ce = hullWall(c, "E", 59.1, 0.4, 3, 2.45, [], p);
-    ceilingLamp(c, 57.8, 1.7, 2.45, { w: 1.2, d: 0.5, power: 4, reach: 5.5, c: [0.8, 0.92, 1] });
-    for (const [put, a, b] of [
-      [cn, 56.7, 58.9],
-      [ce, 0.62, 2.78],
-      [cs, 57.5, 58.9],
-    ]) {
-      // prettier-ignore
-      put(a, 0.98, 0.075, b, 1.02, 0.115, 13, { solid: false, wear: 1 });
-      for (const q of [a + 0.1, (a + b) / 2, b - 0.1]) put(q - 0.02, 0.97, 0, q + 0.02, 1.0, 0.09, 15, SOFT);
-    }
-    cs(56.86, 1.0, 0, 57.2, 1.66, 0.06, [0.62, 0.64, 0.68], { solid: false, wear: 0.7 });
-    cs(56.9, 1.32, 0.06, 57.16, 1.62, 0.064, BLACK, SOFT);
-    digits(cs, 7, 57.03, 1.36, 0.064, 0.2, [1, 0.62, 0.22], -1, { glow: 0.08 });
-    for (const x of [56.95, 57.03, 57.11])
-      cs(x - 0.025, 1.16, 0.06, x + 0.025, 1.21, 0.075, [1, 0.6, 0.24], { glow: 0.05, solid: false, lampless: true });
-    paperSheet(ce, 0.95, 1.55, 0.26, 0.36, 88, { d: 0.05 });
-    void cw;
-    // its two leaves, one to each side
-    lift.doors = [-1, 1].map(q => {
-      const d = new Mover("lift" + (q < 0 ? "A" : "B"), r, [56.25, 0, 1.7]);
-      d.box(-0.03, 0.006, 0, 0.03, 2.12, q * 1.1, [0.5, 0.52, 0.57], { wear: 0.7 });
-      for (const f of [-1, 1]) {
-        d.box(f * 0.03, 0.15, q * 0.12, f * 0.036, 1.0, q * 0.98, [0.42, 0.44, 0.5], { solid: false, wear: 0.9 });
-        d.box(f * 0.03, 1.1, q * 0.12, f * 0.036, 2.0, q * 0.98, [0.42, 0.44, 0.5], { solid: false, wear: 0.9 });
-        d.box(f * 0.03, 0.006, q * 0.004, f * 0.034, 2.12, q * 0.05, [0.86, 0.6, 0.22], { kind: "hazard", solid: false });
-      }
-      Object.assign(d, { shut: 1.7, open: 1, want: 1, lift: true, touch: [] });
-      d.tick = dt => {
-        d.open += clamp(d.want - d.open, -dt * 0.9, dt * 0.9);
-        d.at[2] = d.shut + q * smooth(d.open) * 1.08;
-      };
-      d.tick(0);
-      movers.push(d);
-      return d;
-    });
+    // (js/17-world.js builds it: the same car stands in the Well, and you are moved from the one into the other on the way down)
+    const c = room("car", [56.2, 0.4, 59.1, 3], [0.05, 0.05, 0.07]),
+      ride = liftCar(c, movers, 0, 7);
+    lift.doors = liftDoors(r, movers, 0, 1, ride.gate);
     link("lobby", "car", [56, 0, 0.6, 56.5, 2.12, 2.8], lift.doors[0]);
     lift.call = { at: [55.915, 1.14, 3.37], n: [-1, 0, 0] };
-    lift.panel = { at: [57.03, 1.185, 2.925], n: [0, 0, -1] };
+    lift.panel = ride.panel;
+    lift.car = ride;
     lift.box = [56.5, 0.4, 59.1, 3];
   }
   story.lift = lift;
@@ -1062,6 +1023,7 @@ addPlace("berth-row", () => {
       s1: [8, 6], // prettier-ignore
     },
     room: n => rooms[n],
+    next: [{ id: "well", box: [40, -1.2, 60, 5] }], // (from here on the Well is made, a little every frame)
     spawn: [14.45, 6.6, PI],
     uses: [],
     ready: () => Object.values(doors).forEach(d => !d.stuck && doorUse(d)),

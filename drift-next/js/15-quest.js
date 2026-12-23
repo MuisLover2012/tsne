@@ -135,12 +135,17 @@ const STORY = [
     begin: () => {
       QUEST.pressed = false;
       sfx("lift", null, 1);
-      questBeats([
-        [0.35, () => (BODY.lift += 0.045)],
-        [6.4, () => (BODY.lift -= 0.05)],
-      ]);
+      // (a jolt, and in that moment you are in the Well's own car, high up its shaft: js/17-world.js)
+      questBeats([[0.35, () => ((BODY.lift += 0.045), worldJoin("well", { move: [0, WELL.top, 0], then: () => PLACE.ride() }))]]);
     },
-    done: () => QUEST.t > 7.4,
+    done: () => PLACE.id === "well",
+  },
+  { id: "down", line: "", back: "well", done: () => PLACE.id !== "well" || PLACE.arrived() },
+  {
+    id: "well",
+    line: "Find the bar: the big door at the bottom of the Well",
+    mark: () => val(spot("bar").at),
+    done: () => PLACE.id === "well" && len2(BODY.x - spot("bar").at[0], BODY.z - spot("bar").at[2]) < 2.2 && BODY.y < 1,
   },
   { id: "end", line: "", back: "free", begin: () => ((HUD.end = true), playStop("end")), done: () => !HUD.end },
   { id: "free", line: "", begin: () => (spot("lift").doors || []).forEach(d => doorSet(d, true)) },
@@ -356,8 +361,7 @@ function questUses() {
   if (!lift.call) return;
   // its doors wait for people like every other door, only slower; they are shut until you call it
   for (const d of lift.doors) {
-    const q = Math.sign(d.at[2] - d.shut) || 1;
-    Object.assign(d, { axis: 2, wide: q * 1.08, half: 1.3, rate: 0.75, open: 0, want: 0, fixed: true, tick: dt => doorTick(d, dt) });
+    d.open = d.want = 0;
     d.tick(0);
   }
   const open = () => lift.doors.some(d => d.want);
