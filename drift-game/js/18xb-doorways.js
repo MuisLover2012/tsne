@@ -160,6 +160,9 @@ function passFree(d) {
   if (d.was === undefined) delete d.hold;
   else d.hold = d.was;
 }
+// is somebody coming through the doorway of e? You may be walking up to them: then only E takes you out
+const wayTaken = e =>
+  [...PEOPLE, ...BLOCKERS].some(p => !p.hidden && p.state !== "lead" && Math.hypot(p.x - e.x, p.y - e.y) < 1.2);
 // walking into a doorway takes you through it, without E
 function exitWalkIn(dt) {
   if (EXIT.cool > 0 || AIRLOCK.phase || TALK.p || CUT.on || INTRO.lock || INTRO.ride || P.held || DEAL.id)
@@ -176,7 +179,7 @@ function exitWalkIn(dt) {
     if (along < 0.45 && off < 0.6 && (f * c - s * n) * W.nx + (f * n + s * c) * W.ny > 0.5) hit = e;
   }
   EXIT.push = hit ? EXIT.push + dt : 0;
-  if (EXIT.push < DOORWAY.push) return;
+  if (EXIT.push < DOORWAY.push || wayTaken(hit)) return;
   EXIT.push = 0;
   introExit(hit);
 }
