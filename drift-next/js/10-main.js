@@ -348,9 +348,11 @@ settingsLoad();
 if (gl) {
   if (SET.pic) DRAW.h = SET.pic;
   drawInit();
-  placeStart("berth-row");
+  const only = (location.hash.match(/^#place-([\w-]+)/) || [])[1]; // a place in the making: index.html#place-well
+  placeStart(PLACES[only] ? only : "berth-row");
   settingsApply();
-  if (saveHas()) saveLoad() || questLie();
+  if (PLACES[only]);
+  else if (saveHas()) saveLoad() || questLie();
   else if (spot("bunk").at) questLie();
   menuOpen("start");
   requestAnimationFrame(frame);
