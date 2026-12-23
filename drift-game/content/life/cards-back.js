@@ -268,12 +268,19 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
       vs: [10.33, 7.12, "E", "sit+cross"],
       im: [11.02, 7.1, "W", "cross"], // (on their feet: the one who fetches people)
     },
-    // and in the back: Kesh across from you, Imre at your right, Vash at your left
+    // and in the back: Kesh across from you, Imre at your right, Vash at your left. (`felt`: the hands over the edge of the
+    // card table, as far off they are drawn by their pose alone and the touches of the scenes are not worked out)
     AT_B = {
-      ks: [15.95, 6.7, "E", "sit+table"],
-      im: [16.3, 6.35, "S", "sit+table"],
-      vs: [16.3, 7.05, "N", "sit+table"],
+      ks: [15.95, 6.7, "E", "sit+felt"],
+      im: [16.3, 6.35, "S", "sit+felt"],
+      vs: [16.3, 7.05, "N", "sit+felt"],
     };
+  ARM_POSES.felt = [
+    [-7.6, 3, 34],
+    [-4.8, 8.5, 34.5],
+    [7.6, 3, 34],
+    [4.8, 8.5, 34.5],
+  ];
   const castAt = (at, ids, chat) => ids.map(id => cast(id, ...at[id], chat)).join("\n");
 
   // ---- the back table in seat coordinates, the same numbers the game lays its cards by (js/18wh): for each of the three the
@@ -294,8 +301,8 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
     MOOD = { ks: "calm .7", im: "pleased .6", vs: "wary .6" },
     MIDDLE = `${BACKT.join(" ")} 0.36`,
     // a hand to a place on the table, the elbow held out so the forearm lies along the top and not through it
-    reach = (id, h, place, over, opts = "flat") =>
-      `${id} touch ${h} ${seatAt(id, ...place)} ${opts} over ${over} elbow .65 0 .05`,
+    reach = (id, h, place, over, opts = "flat", elbow = ".65 0 .05") =>
+      `${id} touch ${h} ${seatAt(id, ...place)} ${opts} over ${over} elbow ${elbow}`,
     restHand = (id, h, over) => reach(id, h, REST[id][h], over),
     // how everyone sits as a back-room scene begins and as it ends: the same in all of them, so none jumps into another
     stance = () =>
@@ -304,14 +311,34 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
           .concat(["L", "R"].map(h => `0     ${restHand(id, h, 0)}`))
           .join("\n"),
       ).join("\n"),
-    // sitting down at T: the hands come in above the edge and are laid on the top, never up through it
+    // both hands to where they lie, from above the edge, never up through the top
+    handsBack = (id, T) =>
+      [
+        ...["L", "R"].map(h => `${T.toFixed(2)}  ${reach(id, h, [REST[id][h][0], REST[id][h][1], 0.44], 0.4)}`),
+        `${(T + 0.4).toFixed(2)}  ${id} feel ${MOOD[id]} over .8`,
+        `${(T + 0.4).toFixed(2)}  ${id} look at ${MIDDLE} over .6`,
+        ...["L", "R"].map(h => `${(T + 0.4).toFixed(2)}  ${restHand(id, h, 0.4)}`),
+      ].join("\n"),
+    // where somebody stands beside their chair (cells to their right of it: the side they come and go by), and the chair
+    BESIDE = { ks: 0.23, im: 0.23, vs: -0.23 },
+    spot = (id, side) => seatAt(id, 0.35, side).split(" ").slice(0, 2).join(" "),
+    beside = id => spot(id, BESIDE[id]),
+    // down beside the chair and across onto it, the hands low until they are there
     sitDown = (id, T) =>
       [
-        `${T.toFixed(2)}  ${id} pose sit+guard`,
-        ...["L", "R"].map(h => `${T.toFixed(2)}  ${reach(id, h, [REST[id][h][0], REST[id][h][1], 0.44], 0.4)}`),
-        `${(T + 0.5).toFixed(2)}  ${id} feel ${MOOD[id]} over .8`,
-        `${(T + 0.5).toFixed(2)}  ${id} look at ${MIDDLE} over .6`,
-        ...["L", "R"].map(h => `${(T + 0.5).toFixed(2)}  ${restHand(id, h, 0.4)}`),
+        `${T.toFixed(2)}  ${id} pose sit`,
+        `${(T + 0.3).toFixed(2)}  ${id} slide to ${spot(id, 0)} over .45`,
+        ...["L", "R"].map(h => `${(T + 0.65).toFixed(2)}  ${reach(id, h, [0.32, REST[id][h][1], 0.42], 0.3)}`),
+        handsBack(id, T + 0.95),
+      ].join("\n"),
+    // and up: the hands off the table, across to beside the chair, then onto their feet
+    getUp = (id, T) =>
+      [
+        ...["L", "R"].map(h => `${T.toFixed(2)}  ${reach(id, h, [0.32, REST[id][h][1], 0.42], 0.25)}`),
+        `${(T + 0.2).toFixed(2)}  ${id} release both over .3`,
+        `${(T + 0.2).toFixed(2)}  ${id} pose sit`,
+        `${(T + 0.25).toFixed(2)}  ${id} slide to ${beside(id)} over .4`,
+        `${(T + 0.6).toFixed(2)}  ${id} pose idle`,
       ].join("\n"),
     AWAY = { ks: "15.5 7.65 0.75", vs: "18.5 8.3 0.3" }; // over Kesh's shoulder to the door; past Vash's, the crates and kegs
   LIFE_CARDS.tbl = { BK, seatAt, REST, MIDDLE, AWAY, reach, restHand, stance, people: () => castAt(AT_B, BK) };
@@ -486,7 +513,7 @@ ${at(10.5, "wait 0.1")}
     const pts = [[from[0], from[1]], ...door.map(q => q.split(" ").map(Number)), [13.5, 7.5]],
       off = Math.max(0, 0.6 + far(pts) / 0.9 + 0.3 - 6.5),
       t = v => (v + off).toFixed(1),
-      settle = (id, at) => sitDown(id, +t(at));
+      down = (id, at) => sitDown(id, +t(at));
     return `
 scene ${name} "The back room"
 ${castAt(AT_C, ["ks", "vs", "hd"])}
@@ -496,22 +523,22 @@ ${cast("im", from[0], from[1], from[2], pose)}
 0.1   im lean straight over .3
 0.3   say im "Bring your cells." for 1.6
 0.6   im walk to ${door.concat("13.5 7.5").join(", ")}
-4.3   ks walk to 10.86 7.36 speed .9
-4.7   ks walk to 11.1 7.5, 12.3 7.4
+4.0   ks pose sit+guard
+4.15  ks slide to 10.84 7.34 over .45
+4.6   ks pose idle
+4.75  ks walk to 11.1 7.5, 12.3 7.4
 ${t(6.5)}   door 13 7 open
 ${t(6.5)}   sfx hatch vol .7
 ${t(7.0)}   im walk to 14.6 7.5
 ${t(8.4)}   say im "Watch your step. Kegs." for 2
 ${t(9.0)}   gate follow
-${t(9.1)}   im walk to 15.4 6.2, 16.04 6.35 speed .9
-${t(11.6)}  im walk to 16.3 6.35 speed .8
-${t(9.1)}   ks walk to 13.5 7.45, 14.6 7.5, 15.7 7.02, 15.95 6.94 speed .9
-${t(11.95)}  im face S over .35
-${settle("im", 11.9)}
+${t(9.1)}   im walk to 15.4 6.2, ${beside("im")} speed .9
+${t(9.1)}   ks walk to 13.5 7.45, 14.6 7.5, 15.7 7.02, ${beside("ks")} speed .9
+${t(11.6)}  im face S over .3
+${down("im", 11.85)}
 ${t(10.6)}  vs walk to 10.15 7.62, 10.8 7.66, 12.6 7.4, 13.5 7.45, 14.6 7.5 speed .9
-${t(13.3)}  ks walk to 15.95 6.7 speed .8
-${t(13.65)}  ks face E over .35
-${settle("ks", 13.62)}
+${t(13.35)}  ks face E over .25
+${down("ks", 13.6)}
 ${t(15.0)}  say ks "Sit. That one." for 2
 ${t(15.0)}  ks look at you over .4
 ${t(16.2)}  vs face W over .6
@@ -520,10 +547,9 @@ ${t(16.6)}  gate in
 ${t(16.7)}  door 13 7 shut
 ${t(16.7)}  sfx hatch vol .8
 ${t(16.8)}  vs look at you over .3
-${t(17.3)}  vs walk to 15.6 7.3, 16.04 7.05 speed .9
-${t(19.3)}  vs walk to 16.3 7.05 speed .8
-${t(19.62)}  vs face N over .3
-${settle("vs", 19.66)}
+${t(17.3)}  vs walk to 15.6 7.3, ${beside("vs")} speed .9
+${t(19.15)}  vs face N over .3
+${down("vs", 19.4)}
 ${t(21.0)}  sfx knock vol .5
 ${t(21.4)}  wait 0.1
 `;
@@ -567,8 +593,6 @@ ${stance()}
 `);
 
   // ---- what stops the game
-  // Vash up from the chair and out from between it and the table (from stance)
-  const vashUp = T => [`${T}  vs release both over .3`, `${(T + 0.1).toFixed(2)}  vs walk to 16.05 7.1 speed .8`].join("\n");
   const scene = (name, title, body) =>
     addLifeScene(`
 scene ${name} "${title}"
@@ -597,7 +621,7 @@ ${body}
 0.4   im lean back .9 over .45
 0.45  im pose sit+hands
 0.5   im look at you over .3
-${vashUp(0.35)}
+${getUp("vs", 0.3)}
 1.2   vs face E over .4
 1.2   vs look at you over .3
 1.4   gate answer
@@ -614,11 +638,11 @@ ${vashUp(0.35)}
 6.8   vs look free over .5
 7.0   im feel pleased .6 over .8
 7.0   im lean straight over .6
-7.6   vs walk to 16.3 7.05 speed .8
-${sitDown("im", 7.0)}
+7.0   im pose sit+felt
+${handsBack("im", 7.0)}
 7.5   ks look at ${MIDDLE} over .5
-7.95  vs face N over .3
-${sitDown("vs", 7.92)}
+7.2   vs face N over .4
+${sitDown("vs", 7.6)}
 9.5   wait 0.1`,
   );
 
@@ -631,7 +655,7 @@ ${sitDown("vs", 7.92)}
 0.9   ks react nod
 0.9   ks look at you over .4
 1.4   say ${who2} "${line}" for 2.6
-${vashUp(1.6)}
+${getUp("vs", 1.5)}
 2.6   vs walk to 14.7 7.55
 4.8   door 13 7 open
 4.8   sfx hatch vol .8
@@ -651,7 +675,7 @@ ${vashUp(1.6)}
     `0.1   vs look at ks over .4
 0.7   ks react nod
 0.9   ks look at you over .4
-${vashUp(0.9)}
+${getUp("vs", 0.9)}
 1.9   vs walk to 14.45 7.5
 3.3   vs face E over .4
 3.4   vs look at you over .3

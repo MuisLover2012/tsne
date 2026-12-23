@@ -2,14 +2,21 @@
 // Scenes ct_WHO_ACT, WHO ks (Kesh), im (Imre), vs (Vash): all three sit as in `backidle` (cards-back.js), one of them does it,
 // the other two watch. Each says `emit cardhit` as the hand touches: the game moves the cards and markers then. Every act is
 // a row or two of the tables below, written in seat coordinates (`out` from the table's middle, `side` to their right), so one
-// row serves all three seats. Cards in the rail lie 0.205 out, the markers 0.2 out and 0.125 to the right, the pot 0.1 toward you.
+// row serves all three seats. Cards in the rail lie 0.205 out, the markers 0.2 out and 0.125 to the right, the pot before you, to your left.
 (() => {
   const { BK, seatAt, REST, MIDDLE, AWAY, reach, restHand, stance, people } = LIFE_CARDS.tbl,
     at = (id, out, side, z) => seatAt(id, out, side, z),
     own = id => at(id, 0.205, 0, 0.38),
-    pot = [BACKT[0] + 0.1, BACKT[1]],
-    // the pot as each sees it: [out, side]; Kesh, across the table from you, gets as near as a sitting man can
-    potOf = id => (id === "ks" ? [0.0, 0] : [0.015, id === "im" ? -0.095 : 0.095]),
+    pot = [BACKT[0] + 0.12, BACKT[1] + 0.13],
+    // the pot (before you, to your left: cardsLay) as each sees it: [out, side]
+    potOf = id => ({ ks: [-0.12, 0.13], im: [-0.13, -0.12], vs: [0.13, 0.12] })[id],
+    // from a place of theirs toward the pot, at most `far` cells: as far as a sitting arm sends something
+    toPot = (id, [o, s], far) => {
+      const [po, ps] = potOf(id),
+        d = Math.hypot(po - o, ps - s),
+        k = Math.min(far, d) / d;
+      return [o + (po - o) * k, s + (ps - s) * k];
+    },
     // how quick each is: Kesh precise, Imre easy, Vash slow and heavy
     PACE = { ks: 0.9, im: 1, vs: 1.12 };
 
@@ -29,7 +36,7 @@
     check: {
       d: 1.15,
       own: () => [
-        hand(0, "R", [0.232, 0.07, 0.43], 0.28, "fist"),
+        hand(0, "R", [0.232, 0.07, 0.5], 0.28, "fist"),
         hand(0.28, "R", [0.222, 0.07, 0.346], 0.12, "fist low"),
         hit(0.42),
         hand(0.45, "R", [0.228, 0.07, 0.405], 0.1, "fist low"),
@@ -42,12 +49,12 @@
     // fingers on the markers, pushed out toward the middle
     bet: {
       d: 1.2,
-      own: () => [
+      own: id => [
         look(0, "stack", 0.25),
         hand(0, "R", [0.228, 0.118, 0.37], 0.38, "flat"),
         hit(0.4),
         lean(0.3, "in", 0.5, 0.35),
-        hand(0.42, "R", [0.14, 0.085, 0.352], 0.35, "flat low"),
+        hand(0.42, "R", [...toPot(id, [0.228, 0.118], 0.095), 0.352], 0.35, "flat low"),
         look(0.6, "you", 0.3),
         rest(0.8, "R", 0.38),
         lean(0.82, "straight", 1, 0.35),
@@ -56,12 +63,20 @@
     // both hands behind everything, the body after them
     allin: {
       d: 1.45,
-      own: () => [
+      own: id => [
         look(0, "stack", 0.25),
         ...both(0, s => [0.232, 0.11 + s * 0.042, 0.372], 0.42, "flat"),
         lean(0.1, "in", 1, 0.55),
         hit(0.44),
-        ...both(0.48, s => [0.115, 0.06 + s * 0.04, 0.352], 0.5, "flat low"),
+        ...both(
+          0.48,
+          s => {
+            const [o, q] = toPot(id, [0.232, 0.11], 0.12);
+            return [o, q + s * 0.04, 0.352];
+          },
+          0.5,
+          "flat low",
+        ),
         look(0.6, "you", 0.35),
         rest(1.05, "both", 0.45),
         lean(1.1, "straight", 1, 0.42),
@@ -97,7 +112,7 @@
     rake: {
       d: 1.4,
       own: id => {
-        const [o, s] = potOf(id);
+        const [o, s] = toPot(id, [0.22, 0.08], 0.19);
         return [
           look(0, "pot", 0.25),
           lean(0, "in", 1.1, 0.4),
@@ -156,11 +171,11 @@
   };
 
   // the tells, each their own: what somebody can't help doing with good cards (strong) or bad ones (weak)
-  const still = (to, dy) => ({ d: 1.4, own: () => [hit(0.1), look(0, to, 0.4), ...(dy ? [lean(0, "in", dy, 0.6)] : [])] });
+
   const TELLS = {
     im: {
-      // goes quite still, eyes down
-      strong: still("lap", 0),
+      // stops dead, the head down over their cards
+      strong: { d: 1.5, own: () => [hit(0.1), look(0, "lap", 0.35), lean(0.05, "in", 1.5, 0.5), lean(1.1, "straight", 1, 0.4)] },
       // the hands talk: up off the table, opened, turned over once
       weak: {
         d: 1.45,
@@ -176,8 +191,19 @@
       },
     },
     vs: {
-      // sits very still over the pot
-      strong: still("pot", 0.25),
+      // both forearms down across the table, and eyes on the pot: not a thing moves after
+      strong: {
+        d: 1.5,
+        own: () => [
+          hit(0.1),
+          look(0, "pot", 0.35),
+          ...both(0, s => [0.262, s * 0.07, 0.46], 0.25, "fist"),
+          ...both(0.27, s => [0.245, s * 0.025, 0.352], 0.2, "fist low"),
+          lean(0.2, "in", 1.1, 0.35),
+          rest(1.05, "both", 0.4),
+          lean(1.05, "straight", 1, 0.4),
+        ],
+      },
       // looks away, off to the side
       weak: {
         d: 1.4,
