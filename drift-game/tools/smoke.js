@@ -11060,6 +11060,36 @@ hide people
       unseen.none && unseen.seen,
       unseen,
     );
+    // ---- the walk with the man: he is where you left him, whichever of you goes through a door first ----
+    const together = await rv(() => {
+      const r = {},
+        away = () => Math.hypot(INTRO.man.x - P.x, INTRO.man.y - P.y),
+        go = to => {
+          introExit(LEVEL.exits.find(e => e.to === to));
+          sim(1.2);
+        };
+      introHalt();
+      meetForget();
+      Object.assign(INTRO, { on: true, step: 6, met: true, dressed: true, lock: null, docks: 0 });
+      introGo("dry-cell");
+      Object.assign(P, { x: 2.4, y: 6.5 });
+      go("well"); // you leave before he has even set off
+      r.behind = LEVEL.id === "well" && INTRO.docks === 1 && INTRO.man.hidden === true;
+      P.y += 4;
+      sim(6, () => INTRO.man.hidden);
+      r.through = !INTRO.man.hidden && Math.hypot(INTRO.man.x - LEVEL.arrive[0], INTRO.man.y - LEVEL.arrive[1]) < 0.4;
+      Object.assign(P, { x: WELL_GEO.dock.far - 0.7, y: 25.5, a: 0 });
+      Object.assign(INTRO.man, { x: P.x - 0.4, y: 24.8 });
+      go("docks"); // through the lock with him at your side
+      r.beside = LEVEL.id === "docks" && !INTRO.man.hidden && away() < 1.4;
+      introHalt();
+      return r;
+    });
+    check(
+      "the walk to the ship: the man never turns up ahead of you: in after you when you go first, at your side through the lock",
+      Object.values(together).every(Boolean),
+      together,
+    );
     const cut = await rv(() => {
       const r = {},
         R = { v: 0.5 };
