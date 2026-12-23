@@ -154,6 +154,30 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
     256,
   );
 
+  // ...the same lying on its side, as he lays it on the table: the slide toward the far side, the grip toward him
+  STAGE_ITEMS.keshgunflat = model(
+    22,
+    14,
+    6,
+    k => {
+      k.box(0, 21, 9, 13, 0, 5, 14); // the slide
+      k.box(0, 21, 13, 13, 1, 4, 13);
+      k.box(21, 21, 9, 13, 0, 5, 13);
+      k.box(21, 21, 10, 12, 2, 3, 0);
+      k.box(2, 19, 7, 8, 1, 4, 15); // the frame
+      k.box(2, 7, 0, 6, 1, 4, 15); // the grip
+      k.box(9, 11, 4, 6, 2, 3, 14); // the trigger guard
+    },
+    256,
+  );
+  // where the right hand closes on each (18t thingContact), and the two ways it is carried: brought out over the table, and
+  // inside the coat (not seen)
+  const grip = (p, n) => ({ pgripR: { p, n, kind: "pgrip", shape: "grip", wrap: 1.3 } });
+  STAGE_ITEMS.keshgun.contacts = grip([4.5, 1, 3.5], [0, 1, 0]);
+  STAGE_ITEMS.keshgunflat.contacts = grip([4.5, 3, 5], [0, 0, -1]);
+  CARRY.aim = { at: [4.5, 13.5, 37], yaw: -PI / 2, hands: { R: "pgripR" } };
+  CARRY.coat = { at: [1.5, 4.5, 36], yaw: -PI / 2, hands: { R: "pgripR" }, hidden: true };
+
   // your hands (13s): a cup brought to your mouth and set down, a card turned over, the top of the deck palmed, his wrist lifted
   // where your own card lies, seen from your eye (the palm goes from the deck to there)
   VIEW_AT.cardspot = () => {

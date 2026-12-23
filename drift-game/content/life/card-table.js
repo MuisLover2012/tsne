@@ -4,7 +4,7 @@
 // a row or two of the tables below, written in seat coordinates (`out` from the table's middle, `side` to their right), so one
 // row serves all three seats. Cards in the rail lie 0.205 out, the markers 0.2 out and 0.125 to the right, the pot 0.1 toward you.
 (() => {
-  const { BK, seatAt, MIDDLE, AWAY, reach, restHand, stance, people } = LIFE_CARDS.tbl,
+  const { BK, seatAt, REST, MIDDLE, AWAY, reach, restHand, stance, people } = LIFE_CARDS.tbl,
     at = (id, out, side, z) => seatAt(id, out, side, z),
     own = id => at(id, 0.205, 0, 0.38),
     pot = [BACKT[0] + 0.1, BACKT[1]],
@@ -155,6 +155,117 @@
     },
   };
 
+  // the tells, each their own: what somebody can't help doing with good cards (strong) or bad ones (weak)
+  const still = (to, dy) => ({ d: 1.4, own: () => [hit(0.1), look(0, to, 0.4), ...(dy ? [lean(0, "in", dy, 0.6)] : [])] });
+  const TELLS = {
+    im: {
+      // goes quite still, eyes down
+      strong: still("lap", 0),
+      // the hands talk: up off the table, opened, turned over once
+      weak: {
+        d: 1.45,
+        own: () => [
+          hit(0.1),
+          look(0, "you", 0.3),
+          ...both(0.05, s => [0.228, s * 0.11, 0.45], 0.36, "palm up flat"),
+          ...both(0.45, s => [0.232, s * 0.14, 0.435], 0.24, "palm up flat"),
+          ...both(0.72, s => [0.228, s * 0.11, 0.455], 0.22, "palm up flat"),
+          cue(0.3, "im react shrug for .8"),
+          rest(1.0, "both", 0.4),
+        ],
+      },
+    },
+    vs: {
+      // sits very still over the pot
+      strong: still("pot", 0.25),
+      // looks away, off to the side
+      weak: {
+        d: 1.4,
+        own: () => [hit(0.1), look(0, "away", 0.45), lean(0.1, "back", 0.4, 0.5), lean(0.98, "straight", 1, 0.4)],
+      },
+    },
+    ks: {
+      // leans in at you
+      strong: {
+        d: 1.4,
+        own: () => [hit(0.1), look(0, "you", 0.35), lean(0.05, "in", 1.7, 0.55), lean(0.98, "straight", 1, 0.4)],
+      },
+      // rubs his left wrist with his right hand
+      weak: {
+        d: 1.6,
+        own: () => [
+          hit(0.1),
+          look(0, "wrist", 0.3),
+          hand(0, "R", [0.212, -0.09, 0.39], 0.45, "grip"),
+          hand(0.48, "R", [0.238, -0.09, 0.392], 0.18, "grip low"),
+          hand(0.68, "R", [0.212, -0.09, 0.39], 0.18, "grip low"),
+          hand(0.88, "R", [0.238, -0.09, 0.392], 0.18, "grip low"),
+          look(0.8, "you", 0.3),
+          rest(1.12, "R", 0.45),
+        ],
+      },
+    },
+  };
+  // and what only one of them ever does
+  const PISTOL = [16.17, 6.745, 0.344]; // where Kesh's pistol comes to lie: in front of his cards, short of the open ones
+  const ONCE = {
+    ks: {
+      // the left hand draws in to the cards and back, while Vash looks elsewhere
+      slip: {
+        d: 1.12,
+        own: () => [
+          look(0, "vash", 0.25),
+          hand(0, "L", [0.215, -0.062, 0.368], 0.4, "flat low"),
+          hit(0.42),
+          hand(0.55, "L", [REST.ks.L[0], REST.ks.L[1], REST.ks.L[2]], 0.42, "flat low"),
+          look(0.62, "you", 0.3),
+        ],
+        others: {
+          vs: d => [`0.05  vs look at ${AWAY.vs} over .35`, `${R(d - 0.42)}  vs look at ${MIDDLE} over .38`],
+          im: d => [`0.1  im look at ${own("im")} over .3`, `${R(d - 0.42)}  im look at ${MIDDLE} over .38`],
+        },
+      },
+      // the pistol out of his coat and laid on the table, the hand taken off it, and back in his chair
+      pistol: {
+        d: 2.8,
+        cast: `cast pg = item keshgunflat at ${PISTOL.join(" ")} face W hidden`,
+        own: () => [
+          look(0, "lap", 0.3),
+          cue(0.05, "ks feel tense .8 over .4"),
+          cue(0.15, "ks hold pg coat over .35"),
+          cue(0.55, "pg show"),
+          cue(0.55, "ks hold pg aim over .55"),
+          look(0.8, "you", 0.4),
+          cue(1.15, `ks put pg at ${PISTOL.join(" ")} face W over .9`),
+          hit(1.82),
+          cue(1.82, "sfx knock vol .7"),
+          lean(2.0, "back", 0.9, 0.35),
+          rest(1.83, "R", 0.45),
+          cue(2.2, "ks feel calm .7 over .4"),
+          lean(2.42, "straight", 1, 0.35),
+          cue(2.74, "pg hide"), // (from here the game draws it: LIFE_CARDS.pistolAt)
+        ],
+      },
+    },
+    im: {
+      // the ten markers coming back: they look, don't believe it, then at you: warm
+      thanks: {
+        d: 2.2,
+        own: () => [
+          look(0, "stack", 0.25),
+          cue(0.15, "im feel curious 1 over .25"),
+          hand(0, "R", [0.228, 0.12, 0.37], 0.42, "flat"),
+          hit(0.44),
+          look(0.85, "you", 0.55),
+          cue(1.05, "im feel pleased 1 over .45"),
+          cue(1.35, "im react nod for .7"),
+          rest(1.4, "R", 0.5),
+          cue(1.75, "im feel pleased .6 over .4"),
+        ],
+      },
+    },
+  };
+
   // the looks a step may name
   const LOOK = {
     you: () => "you",
@@ -164,11 +275,14 @@
     row: () => MIDDLE,
     deck: id => at(id, DECK[0], DECK[1], 0.37),
     mid: () => MIDDLE,
+    lap: id => at(id, 0.27, 0, 0.3),
+    wrist: id => at(id, 0.19, -0.11, 0.37),
+    vash: () => "vs",
     away: id => (id === "im" ? "14.6 4.6 0.5" : AWAY[id]),
   };
   const R = v => +v.toFixed(2);
   // the script of one act: everyone as in backidle, the steps at their pace, the others' eyes on them, all of it put back
-  function beat(id, name, A, others) {
+  function beat(id, name, A) {
     const p = PACE[id],
       d = R(A.d * p),
       line = (t, s) => `${R(t * p).toFixed(2)}  ${s}`,
@@ -182,8 +296,8 @@
         return [line(t, a)];
       }),
       watch = BK.filter(q => q !== id).flatMap((q, i) =>
-        others && others[q]
-          ? others[q](d)
+        A.others && A.others[q]
+          ? A.others[q](d)
           : [`${R(0.12 + i * 0.14)}  ${q} look at ${id} over .4`, `${R(d - 0.42 + i * 0.03)}  ${q} look at ${MIDDLE} over .38`],
       );
     addLifeScene(`
@@ -202,6 +316,9 @@ ${d}  end
   LIFE_CARDS.beats = [];
   for (const id of BK) for (const name in ACTS) beat(id, name, ACTS[name]);
   for (const name in DEALER) beat("ks", name, DEALER[name]);
+  for (const id in TELLS) for (const name in TELLS[id]) beat(id, name, TELLS[id][name]);
+  for (const id in ONCE) for (const name in ONCE[id]) beat(id, name, ONCE[id][name]);
+  LIFE_CARDS.pistolAt = [...PISTOL, Math.PI]; // (the item `keshgunflat`, its face West, as the scene leaves it)
 
   // held, acted: like the other story scenes (cards-back.js)
   addLife(
