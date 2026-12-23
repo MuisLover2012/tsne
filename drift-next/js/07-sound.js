@@ -32,7 +32,9 @@ function soundGraph(C) {
   return g;
 }
 // the echo of a room of this size (metres), made once: early bounces off its walls, then a ringing steel tail
-function soundRoom(g, w, l, h, soft) {
+const soundRoom = (...a) => runAll(soundRoomSteps(...a));
+// (the same a little at a time, for a place that is made while you walk: 17-world)
+function* soundRoomSteps(g, w, l, h, soft) {
   const key = [w, l, h, soft].join();
   if (g.rooms.has(key)) return g.rooms.get(key);
   const C = g.C,
@@ -47,6 +49,7 @@ function soundRoom(g, w, l, h, soft) {
     let low = 0,
       e = 0;
     for (let i = Math.floor(sr * 0.008); i < n; i++) {
+      if (!(i % 6000)) yield;
       low += (Math.random() * 2 - 1 - low) * (soft ? 0.18 : 0.45);
       d[i] = low * Math.exp((-6.9 * i) / sr / rt) * Math.min(1, (n - i) / (sr * 0.05));
     }
@@ -54,27 +57,42 @@ function soundRoom(g, w, l, h, soft) {
       const i = Math.floor(((2 * m) / 343) * sr) + c * 37;
       if (i < n) d[i] += (1 - absorb) * (0.9 - k * 0.22);
     });
+    yield;
     for (let i = 0; i < n; i++) e += d[i] * d[i];
-    for (let i = 0; i < n; i++) d[i] /= Math.sqrt(e) || 1;
+    e = Math.sqrt(e) || 1;
+    yield;
+    for (let i = 0; i < n; i++) d[i] /= e;
+    yield;
   }
-  const conv = C.createConvolver(),
-    send = C.createGain(),
-    back = C.createGain();
-  conv.normalize = false;
-  conv.buffer = ir;
+  // in pieces of a fifth of a second, each with its own delay (one long echo takes 14 ms to hand over; together they sound the same)
+  const send = C.createGain(),
+    back = C.createGain(),
+    piece = Math.ceil(sr * 0.2);
   back.gain.value = clamp(0.12 + rt * 0.3, 0.1, 0.45);
-  send.connect(conv);
-  conv.connect(back);
+  for (let from = 0; from < n; from += piece) {
+    const conv = C.createConvolver(),
+      late = C.createDelay(2.2),
+      part = C.createBuffer(2, Math.min(piece, n - from), sr);
+    for (let c = 0; c < 2; c++) part.copyToChannel(ir.getChannelData(c).subarray(from, from + piece), c);
+    conv.normalize = false;
+    conv.buffer = part;
+    late.delayTime.value = from / sr;
+    send.connect(late);
+    late.connect(conv);
+    conv.connect(back);
+    yield;
+  }
   back.connect(g.master);
   g.rooms.set(key, send);
   return send;
 }
 // the echo of a room of the place
-function soundEcho(g, r) {
-  if (!r) return soundRoom(g, 6, 6, 2.5, false);
+const soundEcho = (g, r) => soundRoom(...soundEchoOf(g, r));
+function soundEchoOf(g, r) {
+  if (!r) return [g, 6, 6, 2.5, false];
   const [x0, z0, x1, z1] = r.bounds;
   const side = m => Math.max(2, 3 * Math.round(m / 3)) || 3; // rooms much alike share one echo
-  return soundRoom(g, side(x1 - x0), side(z1 - z0), r.tall || 2.6, r.acoustic === "soft");
+  return [g, side(x1 - x0), side(z1 - z0), r.tall || 2.6, r.acoustic === "soft"];
 }
 
 // ---------- where a sound is ----------
@@ -393,6 +411,8 @@ function soundSpot(name, at) {
   SOUND.told = true;
   return null;
 }
+// other files' recipes brought to level: no bang peaks over 0.6 on its own (the limiter is for when many meet); one is raised to be heard
+const SFX_TRIM = { noBreath: 2.5, maul: 0.8, gate: 0.5, blast: 0.57, slam: 0.57, hullhit: 0.72, shipheavy: 0.75, foeboom: 0.8, tack: 0.76, lightsOut: 0.82 };
 // play a sound by name at a spot (or in your ears when no spot is given). o (tests): { graph, when, flat }
 function sfx(name, at = null, vol = 1, o = {}) {
   if (name === "talk") return voiceSay(o.text || "Mm. Hm, yes.", at, o.voice, o.id, o);
@@ -412,7 +432,7 @@ function sfx(name, at = null, vol = 1, o = {}) {
     into.frequency.value = 110;
     into.connect(c.in);
   }
-  make(soundKit(g, into, loud, o.when ?? g.C.currentTime + 0.005), vol);
+  make(soundKit(g, into, loud * (SFX_TRIM[name] || 1), o.when ?? g.C.currentTime + 0.005), vol);
 }
 
 // ---------- voices: made-up babble with the rhythm and tune of the line (from the first game's mumble) ----------

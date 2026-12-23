@@ -111,6 +111,7 @@ function placeStart(id) {
   try {
     ACT = USE = HANDS.hold = null;
     INPUT.to = null;
+    if (HELM.on) (Object.assign(HELM, { on: false, k: 0, away: null, raid: null }), helmThumbs()); // (you left her at the helm: by the menu)
     placeOpen(id);
   } finally {
     PLACES[id] = make;

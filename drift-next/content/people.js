@@ -12,72 +12,72 @@ const LOOKS = {
   hobB: { ...HOB, top: "vest", suit: [0.29, 0.27, 0.22], under: [0.36, 0.23, 0.19], patch: DYE.mud, scarf: [0.44, 0.38, 0.27], dark: DYE.slate, side: -1, pushed: true, strap: true, glove: "open", keys: true },
   hobC: { ...HOB, top: "overall", suit: [0.29, 0.34, 0.27], patch: [0.33, 0.27, 0.2], cape: true, knees: true, hat: "knit", cap: [0.29, 0.29, 0.31], dark: DYE.mud, side: 1, keys: true, cells: 3 },
 }; // prettier-ignore
-// the same outfit C in three makes (MAKES in js/12a-looks.js), to choose from
-for (const make of [1, 2, 3]) LOOKS["hobC" + make] = { ...LOOKS.hobC, build: 1, make };
+// Hob as he is in the game: fat, bald and old, in one worn, oil-stained overall that no longer fits
+LOOKS.hob = { ...HOB, h: 1.69, build: 1, make: 2, fat: 1, broad: 0.9, bib: true, under: [0.5, 0.455, 0.385], gaunt: 0, belly: 0, chin: "round", wide: 1.02, stubble: 0.5, hair: [0.56, 0.54, 0.5], top: "overall", suit: [0.43, 0.365, 0.3], patch: [0.34, 0.285, 0.235], scarf: [0.4, 0.33, 0.25], dark: DYE.mud, side: 1, stain: true, keys: true, cells: 3 };
 const FOLK = {
   maret: {
     voice: "woman",
     name: "Maret",
-    look: { h: 1.68, fem: true, skin: 4, hair: [0.17, 0.13, 0.12], style: "bun", chin: "pointed", nose: "straight", brow: "thin", wide: 0.95, top: "wrap", suit: DYE.plum, patch: DYE.ash, under: DYE.bone, dark: DYE.ink, side: 1, wraps: true },
+    look: { h: 1.68, fat: -0.1, broad: 0.95, fem: true, skin: 4, hair: [0.17, 0.13, 0.12], style: "bun", chin: "pointed", nose: "straight", brow: "thin", wide: 0.95, top: "wrap", suit: DYE.plum, patch: DYE.ash, under: DYE.bone, dark: DYE.ink, side: 1, wraps: true },
     lines: ["He's in there. I can hear him breathing.", "Enough that I'm standing here."],
   },
   ilse: {
     voice: "old",
     name: "Ilse",
-    look: { h: 1.62, fem: true, build: 0, skin: 13, hair: [0.55, 0.52, 0.48], style: "bun", chin: "long", nose: "hooked", brow: "thin", wide: 0.94, gaunt: 0.6, old: true, top: "apron", suit: DYE.teal, patch: DYE.sand, dark: DYE.mud, side: -1, pushed: true, tools: true, hide: [0.33, 0.23, 0.15] },
+    look: { h: 1.62, fat: -0.7, broad: 0.88, fem: true, build: 0, skin: 13, hair: [0.55, 0.52, 0.48], style: "bun", chin: "long", nose: "hooked", brow: "thin", wide: 0.94, gaunt: 0.6, old: true, top: "apron", suit: DYE.teal, patch: DYE.sand, dark: DYE.mud, side: -1, pushed: true, tools: true, hide: [0.33, 0.23, 0.15] },
     lines: ["Ninth sole this month.", "Boots outlast everyone."],
   },
   ketch: {
     voice: "deep",
     name: "Ketch",
-    look: { h: 1.83, skin: 3, hair: [0.17, 0.13, 0.12], style: "bald", chin: "square", nose: "broken", wide: 1.06, top: "vest", suit: DYE.slate, under: DYE.umber, patch: DYE.mud, dark: DYE.ink, side: 1, stubble: 0.5, roll: true, knees: true, glove: "open" },
+    look: { h: 1.83, fat: 0.12, broad: 1.12, skin: 3, hair: [0.17, 0.13, 0.12], style: "bald", chin: "square", nose: "broken", wide: 1.06, top: "vest", suit: DYE.slate, under: DYE.umber, patch: DYE.mud, dark: DYE.ink, side: 1, stubble: 0.5, roll: true, knees: true, glove: "open" },
     lines: ["Mind your own.", "Just passing? Then pass."],
   },
   hob: {
     voice: "old",
     name: "Hob",
-    look: "hobC",
+    look: "hob",
   },
   w1: {
     voice: "mid",
     name: "Runner",
-    look: { h: 1.78, skin: 3, hair: [0.13, 0.1, 0.1], style: "short", chin: "strong", nose: "broad", top: "overall", suit: DYE.sand, patch: DYE.umber, dark: DYE.mud, side: 1, knees: true, tools: true },
+    look: { h: 1.78, fat: 0.05, broad: 1.03, skin: 3, hair: [0.13, 0.1, 0.1], style: "short", chin: "strong", nose: "broad", top: "overall", suit: DYE.sand, patch: DYE.umber, dark: DYE.mud, side: 1, knees: true, tools: true },
     lines: ["Pump's out again. Wait your turn."],
   },
   w2: {
     voice: "woman",
     name: "Runner",
-    look: { h: 1.66, fem: true, build: 0, skin: 12, hair: [0.13, 0.1, 0.1], style: "ponytail", chin: "pointed", nose: "small", wide: 0.95, top: "jersey", suit: DYE.rust, patch: DYE.mud, dark: DYE.ink, side: -1, scarf: DYE.moss, wraps: true },
+    look: { h: 1.66, fat: -0.4, broad: 0.92, fem: true, build: 0, skin: 12, hair: [0.13, 0.1, 0.1], style: "ponytail", chin: "pointed", nose: "small", wide: 0.95, top: "jersey", suit: DYE.rust, patch: DYE.mud, dark: DYE.ink, side: -1, scarf: DYE.moss, wraps: true },
     lines: ["Water's rationed anyway.", "Why am I even in this line?"],
   },
   w3: {
     voice: "high",
     name: "Runner",
-    look: { h: 1.85, build: 0, skin: 4, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "long", nose: "hooked", gaunt: 0.7, wide: 0.96, stubble: 0.3, top: "vest", suit: DYE.moss, under: DYE.ash, patch: DYE.rust, dark: DYE.ink, side: 1, pushed: true, strap: true },
+    look: { h: 1.85, fat: -0.7, broad: 0.98, build: 0, skin: 4, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "long", nose: "hooked", gaunt: 0.7, wide: 0.96, stubble: 0.3, top: "vest", suit: DYE.moss, under: DYE.ash, patch: DYE.rust, dark: DYE.ink, side: 1, pushed: true, strap: true },
     lines: ["Not my pump. Don't look at me."],
   },
   d1: {
     voice: "mid",
     name: "Runner",
-    look: { h: 1.79, build: 2, skin: 2, hair: [0.17, 0.13, 0.12], style: "afro", chin: "round", nose: "broad", wide: 1.05, belly: 1, beard: "short", top: "wrap", suit: DYE.rust, patch: DYE.slate, under: DYE.bone, dark: DYE.mud, side: -1 },
+    look: { h: 1.79, fat: 0.32, broad: 0.98, build: 2, skin: 2, hair: [0.17, 0.13, 0.12], style: "afro", chin: "round", nose: "broad", wide: 1.05, belly: 1, beard: "short", top: "wrap", suit: DYE.rust, patch: DYE.slate, under: DYE.bone, dark: DYE.mud, side: -1 },
     lines: ["Double or nothing. You in?"],
   },
   d2: {
     voice: "woman",
     name: "Runner",
-    look: { h: 1.69, fem: true, skin: 4, hair: [0.13, 0.1, 0.1], style: "bob", chin: "strong", nose: "broken", top: "overall", suit: DYE.teal, patch: DYE.plum, dark: DYE.mud, side: 1, pushed: true, under: DYE.ash, goggles: true, wraps: true },
+    look: { h: 1.69, fat: 0.1, broad: 1.04, fem: true, skin: 4, hair: [0.13, 0.1, 0.1], style: "bob", chin: "strong", nose: "broken", top: "overall", suit: DYE.teal, patch: DYE.plum, dark: DYE.mud, side: 1, pushed: true, under: DYE.ash, goggles: true, wraps: true },
     lines: ["He's got nothing. He still rolls."],
   },
   sleeper: {
     voice: "muffled",
     name: "Runner",
-    look: { h: 1.73, skin: 12, hair: [0.13, 0.1, 0.1], style: "short", chin: "round", nose: "small", stubble: 0.4, top: "coat", suit: DYE.ash, patch: DYE.umber, dark: DYE.ink, side: 1, hood: true, cap: DYE.umber },
+    look: { h: 1.73, fat: 0.2, broad: 0.94, skin: 12, hair: [0.13, 0.1, 0.1], style: "short", chin: "round", nose: "small", stubble: 0.4, top: "coat", suit: DYE.ash, patch: DYE.umber, dark: DYE.ink, side: 1, hood: true, cap: DYE.umber },
     lines: ["...five more minutes."],
   },
   vos: {
     voice: "mid",
     name: "Vos",
-    look: { h: 1.76, skin: 13, hair: [0.17, 0.13, 0.12], style: "short", chin: "strong", nose: "straight", stubble: 0.35, gaunt: 0.3, top: "jersey", suit: DYE.slate, patch: DYE.sand, under: DYE.ash, dark: DYE.umber, side: -1, hoodDown: true, cap: DYE.mud, strap: true, knees: true },
+    look: { h: 1.76, fat: -0.1, broad: 1, skin: 13, hair: [0.17, 0.13, 0.12], style: "short", chin: "strong", nose: "straight", stubble: 0.35, gaunt: 0.3, top: "jersey", suit: DYE.slate, patch: DYE.sand, under: DYE.ash, dark: DYE.umber, side: -1, hoodDown: true, cap: DYE.mud, strap: true, knees: true },
     lines: ["Waiting on the lift. Same as ever.", "Ask me after the shift."],
   },
 };

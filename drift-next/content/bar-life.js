@@ -4,47 +4,47 @@ Object.assign(FOLK, {
   kesh: {
     voice: "low",
     name: "Kesh",
-    look: { h: 1.79, build: 2, skin: 4, hair: [0.34, 0.32, 0.3], style: "short", chin: "square", nose: "broken", wide: 1.04, belly: 1, old: true, stubble: 0.5, top: "vest", suit: [0.24, 0.19, 0.17], under: [0.27, 0.2, 0.17], patch: DYE.rust, dark: DYE.ink, side: 1, pushed: true, wraps: true, keys: true },
+    look: { h: 1.79, fat: 0.6, broad: 0.98, build: 2, skin: 4, hair: [0.34, 0.32, 0.3], style: "short", chin: "square", nose: "broken", wide: 1.04, belly: 1, old: true, stubble: 0.5, top: "vest", suit: [0.24, 0.19, 0.17], under: [0.27, 0.2, 0.17], patch: DYE.rust, dark: DYE.ink, side: 1, pushed: true, wraps: true, keys: true },
   },
   vash: {
     voice: "deep",
     name: "Vash",
-    look: { h: 1.86, build: 2, skin: 3, hair: [0.12, 0.1, 0.1], style: "bald", chin: "strong", nose: "broad", wide: 1.1, beard: "short", top: "coat", suit: [0.2, 0.22, 0.24], patch: DYE.umber, under: DYE.ash, dark: DYE.ink, side: -1, glove: "open" },
+    look: { h: 1.86, fat: 0.3, broad: 1.12, build: 2, skin: 3, hair: [0.12, 0.1, 0.1], style: "bald", chin: "strong", nose: "broad", wide: 1.1, beard: "short", top: "coat", suit: [0.2, 0.22, 0.24], patch: DYE.umber, under: DYE.ash, dark: DYE.ink, side: -1, glove: "open" },
     lines: ["Hm.", "I'm counting."],
   },
   imre: {
     voice: "high",
     name: "Imre",
-    look: { h: 1.71, build: 0, skin: 4, hair: [0.3, 0.17, 0.1], style: "ponytail", chin: "pointed", nose: "hooked", gaunt: 0.5, wide: 0.96, top: "jersey", suit: [0.2, 0.25, 0.22], patch: DYE.umber, under: DYE.bone, dark: DYE.mud, side: 1, scarf: [0.34, 0.16, 0.13], pushed: true },
+    look: { h: 1.71, fat: -0.7, broad: 0.92, build: 0, skin: 4, hair: [0.3, 0.17, 0.1], style: "ponytail", chin: "pointed", nose: "hooked", gaunt: 0.5, wide: 0.96, top: "jersey", suit: [0.2, 0.25, 0.22], patch: DYE.umber, under: DYE.bone, dark: DYE.mud, side: 1, scarf: [0.34, 0.16, 0.13], pushed: true },
     lines: ["Tonight it turns. I can feel it.", "Make a fourth? Go on."],
   },
   keeper: {
     voice: "woman",
     name: "Brakka",
-    look: { h: 1.76, fem: true, build: 2, skin: 12, hair: [0.44, 0.4, 0.36], style: "bun", chin: "square", nose: "broad", wide: 1.06, old: true, top: "apron", suit: [0.3, 0.2, 0.17], patch: DYE.sand, dark: DYE.mud, side: 1, pushed: true, hide: [0.26, 0.18, 0.13] },
+    look: { h: 1.76, fat: 0.6, broad: 1.02, fem: true, build: 2, skin: 12, hair: [0.44, 0.4, 0.36], style: "bun", chin: "square", nose: "broad", wide: 1.06, old: true, top: "apron", suit: [0.3, 0.2, 0.17], patch: DYE.sand, dark: DYE.mud, side: 1, pushed: true, hide: [0.26, 0.18, 0.13] },
   },
   drinker: {
     voice: "old",
     name: "Runner",
-    look: { h: 1.72, skin: 2, hair: [0.4, 0.38, 0.36], style: "short", chin: "round", nose: "broad", wide: 1, old: true, beard: "short", top: "coat", suit: DYE.moss, patch: DYE.sand, under: DYE.ash, dark: DYE.ink, side: -1, hoodDown: true, cap: DYE.umber },
+    look: { h: 1.72, fat: 0.45, broad: 0.94, skin: 2, hair: [0.4, 0.38, 0.36], style: "short", chin: "round", nose: "broad", wide: 1, old: true, beard: "short", top: "coat", suit: DYE.moss, patch: DYE.sand, under: DYE.ash, dark: DYE.ink, side: -1, hoodDown: true, cap: DYE.umber },
     lines: ["That one's empty too."],
   },
   b1: {
     voice: "mid",
     name: "Runner",
-    look: { h: 1.77, skin: 4, hair: [0.14, 0.1, 0.1], style: "buzz", chin: "strong", nose: "straight", top: "overall", suit: DYE.rust, patch: DYE.slate, dark: DYE.mud, side: 1, knees: true, stubble: 0.4 },
+    look: { h: 1.77, fat: 0.1, broad: 1.05, skin: 4, hair: [0.14, 0.1, 0.1], style: "buzz", chin: "strong", nose: "straight", top: "overall", suit: DYE.rust, patch: DYE.slate, dark: DYE.mud, side: 1, knees: true, stubble: 0.4 },
     lines: ["We're talking."],
   },
   b2: {
     voice: "woman",
     name: "Runner",
-    look: { h: 1.67, fem: true, skin: 3, hair: [0.12, 0.1, 0.1], style: "bob", chin: "pointed", nose: "small", top: "wrap", suit: DYE.slate, patch: DYE.rust, under: DYE.bone, dark: DYE.ink, side: -1, scarf: DYE.mud },
+    look: { h: 1.67, fat: -0.2, broad: 0.92, fem: true, skin: 3, hair: [0.12, 0.1, 0.1], style: "bob", chin: "pointed", nose: "small", top: "wrap", suit: DYE.slate, patch: DYE.rust, under: DYE.bone, dark: DYE.ink, side: -1, scarf: DYE.mud },
     lines: ["Later."],
   },
   man: {
     voice: "muffled",
     name: "Stranger",
-    look: { h: 1.81, build: 0, skin: 3, hair: [0.2, 0.18, 0.18], style: "short", chin: "long", nose: "hooked", gaunt: 0.6, wide: 1, top: "coat", suit: [0.29, 0.26, 0.24], patch: DYE.ink, under: DYE.mud, dark: DYE.ink, side: 1, hood: true, cap: [0.24, 0.21, 0.2], scarf: [0.44, 0.25, 0.13] },
+    look: { h: 1.81, fat: -0.9, broad: 0.95, build: 0, skin: 3, hair: [0.2, 0.18, 0.18], style: "short", chin: "long", nose: "hooked", gaunt: 0.6, wide: 1, top: "coat", suit: [0.29, 0.26, 0.24], patch: DYE.ink, under: DYE.mud, dark: DYE.ink, side: 1, hood: true, cap: [0.24, 0.21, 0.2], scarf: [0.44, 0.25, 0.13] },
   },
 }); // prettier-ignore
 // how each plays (tight 0..1: what they need to stay in; bluff 0..1: how often they bet with nothing) and what their body does when their
@@ -812,7 +812,7 @@ function barSettle() {
   if (!m || !it) return;
   if (MINDS.keep.parcel === "offered") MINDS.keep.parcel = "";
   if (!parcelGone()) return;
-  m.hidden = true;
+  m.hidden = !(QUEST.on && ["well", "bar", "sit"].includes(QUEST.step)) && !WITH.on; // (in the story he waits for you, package or not)
   it.show = false;
   it.by = null;
   delete SCENES.actors.man;

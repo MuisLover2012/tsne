@@ -12,6 +12,7 @@ WELL.ground = (x, z) => {
   if (x < WELL.x0 - 0.15) return 0; // (the passage to the bar)
   const v = Math.abs(z - WELL.axis),
     steps = (from, base) => base + Math.ceil((x - from) / 0.3 - 1e-6) * 0.165;
+  if (x > 32.1 && x < 37.6 && z > -4.8 && z < -1.5) return 0; // (the lock to the docks, under the terrace)
   if (x > 44 || v > 11.5) return WELL.deck;
   if (x > 38 && v < 2.2) return Math.min(WELL.deck, steps(38, WELL.mid));
   if (x > 32 || v > 7.5) return WELL.mid;
@@ -39,6 +40,7 @@ addPlaceSteps("well", function* () {
   // the car first: it stands in the shaft, whose rooms it goes through
   const car = room("car", [56.2, 0.4, 59.1, 3, D - 1, D + 2.7], [0.05, 0.05, 0.07]),
     pawn = room("pawn", [PAWN.x0 - 0.2, PAWN.z0 - 0.2, PAWN.x1 + 0.2, PAWN.z1 + 0.35, -0.5, 2.9], [0.07, 0.055, 0.035]), // (before the plaza, whose bounds go over it)
+    lock = room("lock", LOCK_AT.map((v, i) => v - [LOCK_TO[0], LOCK_TO[1], LOCK_TO[0], LOCK_TO[1], 0, 0][i]), LOCK_AMB),
     plaza = hall("plaza", -2, M - 0.2, [0.05, 0.044, 0.06]),
     mid = hall("mid", M - 0.2, D - 0.2, [0.046, 0.042, 0.06]),
     top = hall("top", D - 0.2, 10.4, [0.042, 0.04, 0.06]),
@@ -265,7 +267,16 @@ addPlaceSteps("well", function* () {
   wall(P, "N", -5.8, X0, 32, h1, [], { c: RUST });
   yield;
   wall(P, "S", 9.2, X0, 32, h1);
-  wall(P, "E", 32, -5.8, -0.5, h1);
+  wall(P, "E", 32, -5.8, -0.5, h1, [[-3.79, -2.51, 2.17]]);
+  yield;
+  // the door to the docks: a painted frame with a lamp over it, stripes on the floor before it
+  dockLock(lock, movers, doors, P);
+  (P.sees.push(lock), lock.sees.push(P));
+  portals.push({ rooms: [P, lock], box: [31.9, 0, -3.65, 32.45, 2.05, -2.65], door: doors.dock });
+  for (const z of [-3.99, -2.51]) P.box(31.86, 0, z, 31.998, 2.4, z + 0.2, [0.7, 0.42, 0.16], { kind: "hazard", wear: 1 });
+  P.box(31.7, 2.4, -4.05, 31.998, 2.56, -2.25, SLATE, { wear: 1, solid: false });
+  P.lamp(31.6, 2.3, -3.15, { c: DEEP, power: 5, reach: 7, cone: 165, fill: 0.35, dir: [-0.3, -0.95, 0], shadow: false, face: P.box(31.72, 2.34, -3.6, 31.9, 2.4, -2.7, [1, 0.72, 0.4], { glow: 0.45, solid: false }) });
+  for (let i = 0; i < 3; i++) P.box(31.2 - i * 0.5, 0, -3.7, 31.4 - i * 0.5, 0.005, -2.6, [0.7, 0.42, 0.16], { kind: "hazard", wear: 1, solid: false });
   wall(P, "E", 32, 3.9, 9.2, h1);
   yield;
   wall(P, "W", X0, -5.8, 9.2, h1, [[0.2, 3.2, 2.75]], { c: RUST });
@@ -801,6 +812,7 @@ addPlaceSteps("well", function* () {
     touch: { ...L.panel, form: "press", hold: 0.22 },
     go: () => {
       sfx("button", L.panel.at);
+      if (WITH.on) return void say(PEOPLE.find(p => p.id === "man"), "Not up. The docks.", 2);
       worldNear("berth-row"); // (there is time for it all the way up)
       worldAfter(0.5, () => liftLeave(lift.doors, () => (sfx("lift", null, 1), Object.assign(RIDE, { on: true, up: true, v: 0, t: 0, hum: 3 }))));
     },
@@ -814,12 +826,16 @@ addPlaceSteps("well", function* () {
     portals,
     uses,
     doors,
-    next: [{ id: "bar", box: [0, -5.8, 15, 14] }], // (the bar is made while you cross the plaza)
-    ready: () => lockUses(doors.street, doors.stair, "bar", rooms.porch),
+    next: [{ id: "bar", box: [0, -5.8, 15, 14] }, { id: "docks", box: [20, -5.8, 38, -0.6] }], // (the bar is made while you cross the plaza)
+    ready: () => {
+      doors.dock.guard = () => (QUEST.on && !WITH.on && STORY.findIndex(s => s.id === QUEST.step) < STORY.findIndex(s => s.id === "docks") ? "Not yet. The man in the bar first." : "");
+      lockUses(doors.street, doors.stair, "bar", rooms.porch);
+      lockUses(doors.quay, doors.dock, "docks", rooms.lock, [LOCK_TO[0], 0, LOCK_TO[1]]);
+    },
     ground: WELL.ground,
     story: { lift: { ...lift, panel: null, call: null }, bar: { at: [X0 + 0.1, 1.5, AX] }, people: {} },
     // where people can stand, all to be walked to from the lift
-    spots: { car: [57.8, 1.7], deck: [50, 1.7], rail: [44.7, -5], terrace: [36, -3], stairFoot: [25, 1.7], plaza: [17, 0.4], bar: [8, 1.7], lane: [4.8, 7], stair: [2.1, 13], porch: [2.1, 10.4], pawn: [11.6, -7.4], pawnBack: [12.6, -9.6], store: [48.9, 19.4], hesk: [49.9, 21.7], midNorth: [20, -8], topSouth: [30, 15.4] },
+    spots: { car: [57.8, 1.7], deck: [50, 1.7], rail: [44.7, -5], terrace: [41, -4.6], dock: [31, -3.15], stairFoot: [25, 1.7], plaza: [17, 0.4], bar: [8, 1.7], lane: [4.8, 7], stair: [2.1, 13], porch: [2.1, 10.4], pawn: [11.6, -7.4], pawnBack: [12.6, -9.6], store: [48.9, 19.4], hesk: [49.9, 21.7], midNorth: [20, -8], topSouth: [30, 15.4] },
     room: n => rooms[n],
     spawn: [57.8, 1.7, Math.PI],
     lift: L,

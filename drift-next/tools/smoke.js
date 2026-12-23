@@ -371,7 +371,7 @@ function tryDoors(fps) {
 });
 
 // ---------- the story, in the page ----------
-// from where the game is (or a new one) to the end card, walking the whole way. o: { on: go on, not anew; until: stop at a step;
+// from where the game is (or a new one) to the end card (after the first fight in space, which is not fought here), walking the whole way. o: { on: go on, not anew; until: stop at a step;
 // pick: which talk choice to click }
 function playStory(o = {}) {
   const pick = o.pick || 0,
@@ -583,12 +583,8 @@ function playStory(o = {}) {
     useAt(door("street"), "the porch's other door");
     until("the bar", 12, () => is("bar") && PLACE.doors.street.open > 0.9);
     go([2.1, 8.2], [4.1, 7.1]);
-    useAt(() => spot("man").chair.at, "the chair");
-    until("the end card at the table", 9, () => HUD.end);
     if (o.back) {
-      // stand up again, and all the way back to Berth Row
-      questStay();
-      until("standing", 4, () => !BODY.pose);
+      // turn round, and all the way back to Berth Row
       go([2.2, 7.8]);
       if (!PLACE.doors.street.want) useAt(door("street"), "the bar's door");
       wait(1.2);
@@ -603,7 +599,80 @@ function playStory(o = {}) {
       until("Berth Row again", 50, () => PLACE.id === "berth-row" && spot("lift").doors.every(d => d.open > 0.9));
       go([52, 1.7]);
       if (!spot("locker").clothes.hidden) throw new Error("your clothes hang in the locker again");
+      return done();
     }
+    useAt(() => spot("man").chair.at, "the chair");
+    until("the man to speak", 12, () => TALK.on);
+    for (let i = 0; i < 40 && is("deal"); i++) {
+      until("the man to go on talking", 30, () => (TALK.on && TALK.ready) || !is("deal"));
+      if (TALK.on) talkPick(Math.min(pick, TALK.node.opts.length - 1));
+      wait(0.2);
+    }
+    until("both of you up from the table", 12, () => is("docks") && !BODY.pose && WITH.up);
+    // he walks with you: measured every tick from here on (he is never before you while you walk, never jumps, keeps up)
+    const M = (o.man = { n: 0, front: 0, far: 0, jump: 0 }),
+      old = mateTick;
+    let was = null, turned = 0, yaw = 0; // prettier-ignore
+    mateTick = dt => {
+      old(dt);
+      const m = MATE.p,
+        x = m.pos[0] - BODY.x,
+        z = m.pos[2] - BODY.z,
+        d = Math.hypot(x, z);
+      turned = Math.abs(turnTo(yaw, BODY.yaw)) > 0.015 ? 0.8 : turned - dt; // (you turning round at him is not him getting in your way)
+      yaw = BODY.yaw;
+      M.n++;
+      if (Math.hypot(BODY.vx, BODY.vz) > 0.5 && Math.abs(turnTo(BODY.yaw, Math.atan2(z, x))) < 0.6 && d < 4 && turned < 0) M.front++;
+      M.far = Math.max(M.far, d);
+      // (from one place to the next your own spot moves on as well: he is measured from you)
+      const j = was ? Math.hypot(x - was[0], z - was[1]) : 0;
+      if (j > M.jump) ((M.jump = j), (M.where = `${PLACE.id} ${BODY.x.toFixed(1)}, ${BODY.z.toFixed(1)}`));
+      was = [x, z];
+    };
+    log.push("back through the porch and the passage with him, and over the plaza to the docks' door");
+    go([3.4, 7.3], [2.2, 7.8]);
+    if (!PLACE.doors.street.want) useAt(door("street"), "the bar's door");
+    wait(1.2);
+    go([2.1, 10.5]);
+    useAt(door("stair"), "the porch's door to the Well");
+    until("the Well with him", 15, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
+    go([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
+    if (!PLACE.movers.find(m => m.name === "bigA").want) useAt([5.76, 1.2, 1.78], "the big door from inside");
+    wait(2.4);
+    go([8, 1.8], [22, -3.15], [31, -3.15]);
+    useAt(door("dock"), "the door to the docks");
+    wait(1.2);
+    go([36.4, -3.15]);
+    useAt(door("quay"), "the lock's other door");
+    until("the docks", 20, () => PLACE.id === "docks" && PLACE.doors.quay.open > 0.9);
+    log.push("over the quay, past the gate, aboard");
+    go([-45, 13.5], [-33.2, 13.2]);
+    until("the gate's bar to go up", 12, () => PLACE.bar.up > 0.95);
+    go([-26, 12.8], [-8, 11.5], [-3.3, 9.6], [-3.3, 1], [-2.4, -0.3]);
+    until("him aboard", 15, () => is("board"));
+    if (stop()) return done();
+    wait(3);
+    go([-3.2, 0.9]);
+    useAt(door("hatch"), "the hatch");
+    until("the ship in space", 25, () => PLACE.id === "lane");
+    mateTick = old;
+    if (M.front > M.n * 0.01) throw new Error(`walking with you he was before you in ${M.front} of ${M.n} ticks`);
+    if (M.jump > 0.15 || M.far > 6) throw new Error(`he jumped ${M.jump.toFixed(2)} m (${M.where}), and was ${M.far.toFixed(1)} m away at most`);
+    log.push("the helm, and out");
+    const helm = PLACE.uses.find(u => u.say && !(u.off && u.off()) && u.say() === "Take the helm");
+    if (!helm) throw new Error("the helm is not offered");
+    helm.go();
+    until("the clamps to let go", 20, () => HELM.away.k !== "berth");
+    T.keys(["KeyW"]);
+    until("the way out of the bay", 30, () => HELM.away.k !== "free");
+    T.keys(["KeyW", "ShiftLeft"]);
+    wait(0.1);
+    T.keys(["KeyW"]);
+    until("the end of the lane", 40, () => is("raid"));
+    T.keys([]);
+    until("the first raider", 8, () => RAIDERS.some(e => e.on));
+    HELM.won = HELM.t; // (the fight itself is tested by tools/flight.js)
+    until("the end card", 12, () => HUD.end);
     return done();
   } catch (e) {
     T.keys([]);
@@ -655,7 +724,7 @@ async function stories(page, ready) {
   const r2 = await page();
   await ready(r2);
   const back = await r2.evaluate(() => (clickRow("Start"), playStory({ on: true, back: true })));
-  report(back.ok, "from the bar's table back through the Well and up to Berth Row", why(back));
+  report(back.ok, "from the bar back through the Well and up to Berth Row", why(back));
   await r2.close();
   const again = await p.evaluate(() => (clickRow("Start over") ? (SMOKE.step(60), gameState()) : null));
   if (!again) report(false, 'the end card has no working "Start over"');

@@ -3,17 +3,17 @@
 FOLK.sill = {
   voice: "old",
   name: "Sill",
-  look: { h: 1.7, build: 0, skin: 12, hair: [0.55, 0.52, 0.48], style: "short", chin: "round", nose: "broad", wide: 1.02, gaunt: 0.35, old: true, beard: "short", top: "apron", suit: DYE.moss, patch: DYE.sand, dark: DYE.ink, side: 1, pushed: true, tools: true, hat: "knit", cap: DYE.umber },
+  look: { h: 1.7, fat: -0.2, broad: 0.92, build: 0, skin: 12, hair: [0.55, 0.52, 0.48], style: "short", chin: "round", nose: "broad", wide: 1.02, gaunt: 0.35, old: true, beard: "short", top: "apron", suit: DYE.moss, patch: DYE.sand, dark: DYE.ink, side: 1, pushed: true, tools: true, hat: "knit", cap: DYE.umber },
   lines: ["Dead ones weigh the same.", "Leave me to it."],
 }; // prettier-ignore
 // the rest of the row: the two at N5, two who trade, the patcher, and Odd with the broom
 Object.assign(FOLK, {
-  tarn: { voice: "deep", name: "Tarn", look: { h: 1.84, build: 2, skin: 4, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "square", nose: "broad", wide: 1.06, stubble: 0.4, top: "vest", suit: DYE.teal, under: DYE.umber, patch: DYE.mud, dark: DYE.ink, side: 1, knees: true }, lines: ["He owes. That's all."] },
-  venn: { voice: "high", name: "Venn", look: { h: 1.72, build: 0, skin: 12, hair: [0.3, 0.2, 0.12], style: "short", chin: "pointed", nose: "straight", gaunt: 0.5, stubble: 0.3, top: "jersey", suit: DYE.sand, patch: DYE.rust, dark: DYE.mud, side: -1 }, lines: ["Don't look at me like that."] },
-  seller: { voice: "woman", name: "Runner", look: { h: 1.67, fem: true, skin: 3, hair: [0.13, 0.1, 0.1], style: "bob", chin: "pointed", nose: "small", top: "coat", suit: DYE.plum, patch: DYE.ash, dark: DYE.ink, side: -1, hat: "knit", cap: DYE.teal }, lines: ["Not here to talk."] },
-  buyer: { voice: "mid", name: "Runner", look: { h: 1.8, skin: 2, hair: [0.17, 0.13, 0.12], style: "short", chin: "strong", nose: "broad", beard: "short", top: "wrap", suit: DYE.moss, patch: DYE.umber, under: DYE.bone, dark: DYE.mud, side: 1 }, lines: ["Walk on."] },
-  patch: { voice: "mid", name: "Runner", look: { h: 1.7, fem: true, skin: 4, hair: [0.3, 0.2, 0.12], style: "ponytail", chin: "strong", nose: "straight", top: "overall", suit: DYE.rust, patch: DYE.slate, dark: DYE.ink, side: 1, goggles: true, knees: true, tools: true, pushed: true }, lines: ["Stand clear of the sparks."] },
-  odd: { voice: "old", name: "Odd", look: { h: 1.66, build: 0, skin: 4, hair: [0.55, 0.52, 0.48], style: "bald", chin: "long", nose: "broad", old: true, stubble: 0.6, gaunt: 0.5, top: "overall", suit: DYE.ash, patch: DYE.moss, dark: DYE.mud, side: -1 }, lines: ["Every watch. Same dirt.", "Something to do with my hands."] },
+  tarn: { voice: "deep", name: "Tarn", look: { h: 1.84, fat: 0.12, broad: 1.04, build: 2, skin: 4, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "square", nose: "broad", wide: 1.06, stubble: 0.4, top: "vest", suit: DYE.teal, under: DYE.umber, patch: DYE.mud, dark: DYE.ink, side: 1, knees: true }, lines: ["He owes. That's all."] },
+  venn: { voice: "high", name: "Venn", look: { h: 1.72, fat: -0.8, broad: 0.9, build: 0, skin: 12, hair: [0.3, 0.2, 0.12], style: "short", chin: "pointed", nose: "straight", gaunt: 0.5, stubble: 0.3, top: "jersey", suit: DYE.sand, patch: DYE.rust, dark: DYE.mud, side: -1 }, lines: ["Don't look at me like that."] },
+  seller: { voice: "woman", name: "Runner", look: { h: 1.67, fat: 0, broad: 0.92, fem: true, skin: 3, hair: [0.13, 0.1, 0.1], style: "bob", chin: "pointed", nose: "small", top: "coat", suit: DYE.plum, patch: DYE.ash, dark: DYE.ink, side: -1, hat: "knit", cap: DYE.teal }, lines: ["Not here to talk."] },
+  buyer: { voice: "mid", name: "Runner", look: { h: 1.8, fat: 0.15, broad: 1.04, skin: 2, hair: [0.17, 0.13, 0.12], style: "short", chin: "strong", nose: "broad", beard: "short", top: "wrap", suit: DYE.moss, patch: DYE.umber, under: DYE.bone, dark: DYE.mud, side: 1 }, lines: ["Walk on."] },
+  patch: { voice: "mid", name: "Runner", look: { h: 1.7, fat: 0.05, broad: 1.02, fem: true, skin: 4, hair: [0.3, 0.2, 0.12], style: "ponytail", chin: "strong", nose: "straight", top: "overall", suit: DYE.rust, patch: DYE.slate, dark: DYE.ink, side: 1, goggles: true, knees: true, tools: true, pushed: true }, lines: ["Stand clear of the sparks."] },
+  odd: { voice: "old", name: "Odd", look: { h: 1.66, fat: -0.6, broad: 0.88, build: 0, skin: 4, hair: [0.55, 0.52, 0.48], style: "bald", chin: "long", nose: "broad", old: true, stubble: 0.6, gaunt: 0.5, top: "overall", suit: DYE.ash, patch: DYE.moss, dark: DYE.mud, side: -1 }, lines: ["Every watch. Same dirt.", "Something to do with my hands."] },
 }); // prettier-ignore
 // how each of them stands or carries their back (12-people: STANCE says what the words mean)
 const STANCES = {
@@ -22,7 +22,7 @@ const STANCES = {
   w1: { rest: ["belt", "pocket"], shift: 0.055, free: [0.045, 0.075], heel: 0.32, toe: 0.12 },
   w2: { rest: ["pocket", "thigh"], on: -1, shift: 0.042, width: 0.092, free: [-0.025, 0.1], heel: 0.24, stoop: 0.08 },
   w3: { rest: ["thigh", "thigh"], shift: 0.025, free: [0, 0.035], stoop: -0.15, feet: 0.15, hips: 0.07 }, // shoulders against the wall
-  hob: { on: -1, shift: 0.032, width: 0.125, free: [0.02, 0.05], toe: 0.18, stoop: 0.2 },
+  hob: { on: -1, shift: 0.026, width: 0.155, free: [0.01, 0.04], toe: 0.26, stoop: 0.17, hips: 0.02 },
   ilse: { stoop: 0.2 },
   d1: { stoop: 0.07 },
   vos: { rest: ["pocket", "thigh"], shift: 0.038, free: [0.02, 0.06], heel: 0.16, stoop: 0.07 },
@@ -47,8 +47,8 @@ addLife("berth-row", S => {
     ilse = S.ilse || { x: 24.15, z: -2.25, h: 0.43, yaw: 0 },
     ketch = S.ketch || { x: 2, z: 3.2, yaw: N },
     // (A sits at the table's east side, side on to the door: the middle of the table is open to anyone looking in)
-    dA = S.diceA || { x: 36.94, z: 6.3, h: 0.45, yaw: W },
-    dB = S.diceB || { x: 36.4, z: 6.84, h: 0.45, yaw: N },
+    dA = S.diceA || { x: 36.96, z: 6.3, h: 0.45, yaw: W },
+    dB = S.diceB || { x: 36.32, z: 6.84, h: 0.45, yaw: N },
     sl = S.sleeper || { x: 38.6, z: 3.07, h: 0.35, yaw: N },
     // Vos: on the stool in S4 to begin with, on the lobby's bench at the end
     vos = S.vos || { x: 23.9, z: 6.73, h: 0.45, yaw: 0 },
@@ -687,8 +687,8 @@ addLife("berth-row", S => {
 
   // ---------- Hob goes from door to door with his rent tally ----------
   const tally = [
-      ["hold", 0, [0.15, 0.04, 0.23], [-0.55, 0.05, 0.83], [0, 1, -0.1], 0.6, 0.15],
-      ["hold", 1, [-0.26, -0.16, 0.12], [0.1, -0.5, 0.85], [1, 0, 0], 0.6, 0.55],
+      ["hold", 0, [0.215, 0.05, 0.33], [-0.4, 0.05, 0.9], [0, 1, -0.1], 0.6, 0.15],
+      ["hold", 1, [-0.31, -0.13, 0.16], [0.1, -0.5, 0.85], [1, 0, 0], 0.6, 0.55],
     ],
     onBoard =
       (x, z, up = 0.012) =>
@@ -700,7 +700,7 @@ addLife("berth-row", S => {
       ["look", tallyAt],
       [
         "all",
-        ["hold", 0, [0.11, 0.1, 0.24], [-0.7, 0.05, 0.7], [0, 1, -0.35], 0.6, 0.15],
+        ["hold", 0, [0.16, 0.1, 0.33], [-0.6, 0.05, 0.8], [0, 1, -0.35], 0.6, 0.15],
         ["touch", 1, onBoard(x, z, 0.05), [0, -1, 0], 0.65, 0.55, "needle"],
       ],
       ["wait", 0.25],
@@ -716,7 +716,7 @@ addLife("berth-row", S => {
       ["look", () => item("tally").F.p],
       [
         "all",
-        ["hold", 0, [0.11, 0.1, 0.24], [-0.7, 0.05, 0.7], [0, 1, -0.35], 0.6, 0.15],
+        ["hold", 0, [0.16, 0.1, 0.33], [-0.6, 0.05, 0.8], [0, 1, -0.35], 0.6, 0.15],
         ["touch", 1, onBoard(-0.04, -0.02), [0, -1, 0], 0.7, 0.55, "needle"],
       ],
       ["touch", 1, onBoard(0.0, -0.015), [0, -1, 0], 0.18, 0.55, "needle"],
@@ -806,7 +806,7 @@ addLife("berth-row", S => {
             ["all", ...tally],
             ["wait", 0.9],
             ...consult(0, 0),
-            ["hold", 1, [-0.19, 0.03, 0.25], [0.15, -0.1, 1], [0.7, 0.7, 0], 0.9, 0.45],
+            ["hold", 1, [-0.24, 0.04, 0.33], [0.15, -0.1, 1], [0.7, 0.7, 0], 0.9, 0.45],
             ["set", "dropWant", 0.12],
             ["wait", 1.4],
             ["set", "dropWant", 0],
@@ -820,7 +820,7 @@ addLife("berth-row", S => {
             ["hold", 1, [-0.04, 0.42, 0.2], [0.5, 0.85, 0], [0, 0, -1], 0.8, 0.45],
             ["wait", 0.9],
             ["set", "shut", false],
-            ["hold", 1, [-0.22, -0.08, 0.16], [0.1, -1, 0.2], [1, 0, 0], 0.7, 0.55],
+            ["hold", 1, [-0.3, -0.1, 0.18], [0.1, -1, 0.2], [1, 0, 0], 0.7, 0.55],
             ["wait", 0.8],
             ["look", [knockAt[0] - 4, 0.6, 1.7]],
             ["wait", 1.8],
@@ -830,7 +830,7 @@ addLife("berth-row", S => {
           ],
           job: [
             ...consult(-0.03, -0.012),
-            ["hold", 1, [-0.2, 0.02, 0.25], [0.2, -0.1, 1], [1, 0.2, 0], 0.8, 0.5],
+            ["hold", 1, [-0.24, 0.03, 0.33], [0.2, -0.1, 1], [1, 0.2, 0], 0.8, 0.5],
             ["wait", 1.5],
             ["all", ...tally],
           ],
@@ -849,18 +849,18 @@ addLife("berth-row", S => {
           bye: [
             ["look", "you"],
             // the stylus goes into his coat, and the cells come out of it
-            ["hold", 1, [-0.19, 0.0, 0.16], [1, -0.2, 0], [0, 0, -1], 0.8, 0.5],
+            ["hold", 1, [-0.24, 0.06, 0.26], [1, -0.2, 0], [0, 0, -1], 0.8, 0.5],
             ["stow", 1, "stylus"],
             ["take", 1, "cells"],
             ["wait", 0.2],
-            ["hold", 1, [-0.13, 0.05, 0.36], [0.1, -0.05, 1], [0, 1, 0], 1.3, 0.2],
+            ["hold", 1, [-0.215, 0.05, 0.38], [0.1, -0.05, 1], [0, 1, 0], 1.3, 0.2],
           ],
         },
       },
       hobleave: {
         acts: {
           hob: [
-            ["hold", 1, [-0.19, 0.0, 0.16], [1, -0.2, 0], [0, 0, -1], 0.7, 0.5],
+            ["hold", 1, [-0.24, 0.06, 0.26], [1, -0.2, 0], [0, 0, -1], 0.7, 0.5],
             ["stow", 1, "cells"],
             ["take", 1, "stylus"],
             ["nod"],
@@ -926,7 +926,7 @@ addLife("berth-row", S => {
       ["set", "leanWant", 0.2],
       ["all", ["touch", 0, backOf(0.11), [0, 0, 1], 0.35, 0.1, "palm", [0, 1, 0]], ["touch", 1, backOf(-0.11), [0, 0, 1], 0.35, 0.1, "palm", [0, 1, 0]]],
       ["signal", "shoved"],
-      ["all", ["hold", 1, [-0.2, 0.2, 0.46], [0, 0.8, 0.5], [0, -0.3, 1], 0.2, 0.1], ["hold", 0, [0.27, -0.02, 0.12], [0, -1, 0.1], [-1, 0, 0], 0.5, 0.7]],
+      ["all", ["hold", 1, [-0.2, 0.2, 0.46], [0, 0.8, 0.5], [0, -0.3, 1], 0.2, 0.1], ["hold", 0, [0.34, -0.02, 0.12], [0, -1, 0.1], [-1, 0, 0], 0.5, 0.7]],
       ["set", "leanWant", 0],
       ["walk", [[30, -0.62]], 0.7, So],
       // the bag after him
@@ -1079,7 +1079,7 @@ addLife("berth-row", S => {
     furniture: S.furniture === false ? [] : [{ kind: "stool", x: ilse.x, z: ilse.z, h: ilse.h, w: 0.34, d: 0.32 }],
     people: [
       P("venn", 30, -1.05, So),
-      P("tarn", 30, -1.85, So),
+      P("tarn", 30, -1.85, So, { arms: [[[0.34, -0.02, 0.12], [0, -1, 0.1], [-1, 0, 0], 0.7]] }),
       P("seller", 47.6, 1.24, 0),
       P("buyer", 48.4, 1.24, W),
       P("patch", 37.95, 0.62, N),
@@ -1104,8 +1104,8 @@ addLife("berth-row", S => {
       P("hob", rounds[0].x, 1.7, rounds[0].yaw, {
         give: () => vset(give, item("cells").F.p[0], item("cells").F.p[1] - 0.01, item("cells").F.p[2]),
         arms: [
-          [[0.15, 0.04, 0.23], [-0.55, 0.05, 0.83], [0, 1, -0.1], 0.15],
-          [[-0.26, -0.16, 0.12], [0.1, -0.5, 0.85], [1, 0, 0], 0.55],
+          [[0.215, 0.05, 0.33], [-0.4, 0.05, 0.9], [0, 1, -0.1], 0.15],
+          [[-0.31, -0.13, 0.16], [0.1, -0.5, 0.85], [1, 0, 0], 0.55],
         ],
       }),
     ],

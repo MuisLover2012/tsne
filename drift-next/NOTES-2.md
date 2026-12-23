@@ -15,6 +15,12 @@
   are in place `id`, where the door of the same name opens. The man sits at his table already when you come from the Well; with `#place-bar` he still walks in.
 - **The lift** goes both ways: `liftLeave(doors, go)` shuts the doors and calls `go` if you stand in the car. `worldAfter(secs, f)`, `worldWhen(test, f)`: later, in this place (also without the story running).
 - What a place keeps of its people (`keeps` in addLife) is carried in `WORLD.mem` while you are away and given back. Not in the save yet if you save in another place.
+- **The way to the docks**: an orange door under the terrace (32.2, z -3.15) opens on the lock. `dockLock` (content/docks.js) builds that room for both
+  places; `lockUses(d, other, id, room, move)` takes how far on you stand (`LOCK_TO`). `slideDoorZ`: a sliding door in a wall along z.
+- **He comes with you** (js/35-with.js): sit at his table, he talks, you both get up (steps `sit`, `deal`, `rise`), then `docks` (walk), `board`, `out` (fly),
+  `raid` (the first fight), end card. `worldSwap` stands him in the next place where he stood in this one (`withLeave`, `withArrive`), so a place on the way
+  needs a hidden person `man`. A lock waits until he is in. He does not go up in the lift. `withHere()` puts him behind you after a load.
+- An echo is made in steps too (`soundRoomSteps`): it was the 44 ms hitch near the lift.
 - `room.cell`: how big the pieces are a room is drawn in (4 m; the Well's hall 8).
 **Heights**
 - A place may give `ground(x, z)`: how high the floor is there; `bodyPlace(x, z, yaw)` uses it, `bodyPlace(x, z, yaw, y)` says it outright. The save keeps your height.
@@ -67,7 +73,7 @@
 - **The docks** (`#place-docks`, content/docks.js), then place `lane` (js/34-depart.js: the same ship and bay, seen from inside; sit, plates up, fly out). Test: `tools/docks.js` (7 s). Pieces both share: `dockBay`, `dockWall`, `dockShip`, `dockYours`.
 - **Someone who walks with you** (js/33-mate.js), any place: `mateStart(person, shows)` (shows: things to point at on the way), `mateTick(dt)` in the place's tick, `mateTo(points, yaw)` to send them along points to a spot, `mateStop()`. Beside you at your
   pace, behind you where it is narrow, never across your way. It uses `personWalk` and `letBy`; nothing in 12 was changed.
-- Ship → Well: the way in is the docks' lock, x -52..-46, z 12..15; come in at [-50.6, 13.9], yaw 0, with `worldJoin("docks")`. The door and the quest step are not wired: the man must come with you from the bar.
+- The way in is the lock from the Well (see "Well"): the same room in both places, doors `dock` and `quay`.
 - Ship → Bar: I made the man's coat, hood and scarf lighter in bar-life.js (`suit`, `cap`, `scarf`): beside you in the docks he was a black shape. Change it as you like, but keep it readable in the dark.
 - Ship → Fight: the way `pilot` (Last instant, Give it back, Slingshot) is added to `WAYS` from js/32-pilot.js; 24 is not touched. Points come from close passes (30, 90, 200).
 - Ship → Play: one row in `PARTS` (14-hud) for the docks; 32 swaps the pause menu's list of keys for the flying ones at the helm, adds a Skills row there, and makes the rows of the part list closer on low screens.

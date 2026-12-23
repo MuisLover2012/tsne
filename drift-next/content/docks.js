@@ -100,10 +100,10 @@ function* dockBay(B, near) {
   const N = (a, b, d, u, v, e, c, q) => B.box(a, b, z0 + d, u, v, z0 + e, c, q), S = (a, b, d, u, v, e, c, q) => B.box(a, b, z1 - e, u, v, z1 - d, c, q), W = (a, b, d, u, v, e, c, q) => B.box(x0 + d, b, a, x0 + e, v, u, c, q), E = (a, b, d, u, v, e, c, q) => B.box(x1 - e, b, a, x1 - d, v, u, c, q); // prettier-ignore
   B.box(x0 - 1, deep, z0 - 1, x1 + 1, roof + 1, z0, C.dark, { wear: 0.3 });
   B.box(x0 - 1, -0.3, z1, x1 + 1, roof + 1, z1 + 1, C.dark, { wear: 0.3 });
-  // (the west wall has the lock's doorway in it, z 12.6..14.4)
-  B.box(x0 - 1, deep, z0, x0, roof + 1, 12.6, C.dark, { wear: 0.3 });
-  B.box(x0 - 1, -0.3, 14.4, x0, roof + 1, z1, C.dark, { wear: 0.3 });
-  B.box(x0 - 1, 2.35, 12.6, x0, roof + 1, 14.4, C.dark, { wear: 0.3 });
+  // (the west wall has the lock's doorway in it, z 12.6..14.4; it stands clear of the lock's own wall)
+  B.box(x0 - 0.79, deep, z0, x0, roof + 1, 12.6, C.dark, { wear: 0.3 });
+  B.box(x0 - 0.79, -0.3, 14.4, x0, roof + 1, z1, C.dark, { wear: 0.3 });
+  B.box(x0 - 0.79, 2.35, 12.6, x0, roof + 1, 14.4, C.dark, { wear: 0.3 });
   dockWall(N, x0, x1, deep, roof, 3);
   yield;
   dockWall(S, x0, x1, 0, roof, 17);
@@ -196,13 +196,52 @@ const DOCK_LAMPS = [
 const DOCK_FLOODS = [[-34, 15.4, -14, 1], [-12, 15.4, -10, 0], [12, 15.4, -14, 0], [32, 15.4, -8, 2], [-8, 15.4, 14, 0], [22, 15.4, 14, 1], [-36, 15.4, 13, 0]]; // prettier-ignore
 const DOCK_C = [[1, 0.6, 0.27], [1, 0.46, 0.16], [0.42, 0.56, 1]]; // prettier-ignore
 
+// ---------- the lock between the Well and the docks: the same room in both, LOCK_TO further on in the docks. Its door "dock" leads to the
+// Well's plaza, its door "quay" to the bay. `well`, `bay`: the room outside, in the place that has it ----------
+const LOCK_AT = [-52.2, 11.8, -46.8, 15.2, -0.5, 2.9], LOCK_AMB = [0.05, 0.05, 0.07], LOCK_TO = [-84.4, 16.65]; // prettier-ignore
+// a sliding door in a wall that runs along z: 05-kit's, turned
+function slideDoorZ(rooms, movers, x, z, o) {
+  const turned = r => ({ box: (a, b, c, d, e, f, col, p) => r.box(x + c, b, z + a, x + f, e, z + d, col, p) }),
+    main = rooms[0],
+    d = new Mover(o.name, main, [x, 0, z]),
+    list = [];
+  slideDoor(rooms.map(turned), list, 0, 0, o);
+  doorLeaf({ box: (a, b, c, d2, e, f, col, p) => d.box(c, b, a, f, e, d2, col, p) }, 1, 2.05, o.c, o);
+  Object.assign(d, { axis: 2, shut: z, open: 0, want: 0, locked: false, wide: 0.94, stuck: false });
+  d.touch = [[0.082, 1.08, -0.345, 1, 0, 0], [-0.082, 1.08, -0.345, -1, 0, 0]]; // prettier-ignore
+  d.tick = dt => doorTick(d, dt);
+  doorTick(d, 0);
+  movers.push(d);
+  return d;
+}
+function dockLock(r, movers, doors, well, bay) {
+  // (built in the docks' metres; for the Well it is moved, so its plates and their wear are the same)
+  const [mx, mz] = well ? LOCK_TO : [0, 0],
+    C = DOCKC, W = [0.36, 0.34, 0.36], way = [[12.86, 14.14, 2.17]], h = 2.5, // prettier-ignore
+    q = {
+      bounds: LOCK_AT,
+      name: "lock",
+      box: (a, b, c, d, e, f, col, o) => r.box(a - mx, b, c - mz, d - mx, e, f - mz, col, o && o.pivot ? { ...o, pivot: [o.pivot[0] - mx, o.pivot[1], o.pivot[2] - mz] } : o),
+      lamp: (x, y, z, o) => r.lamp(x - mx, y, z - mz, o),
+    };
+  deckAndRoof(q, -52, 12, -47, 15, h, { plate: 1.3, worn: 0.8, c: [0.26, 0.26, 0.31] });
+  hullWall(q, "N", 12, -52, -47, h, [], { c: W, worn: 0.3 });
+  hullWall(q, "S", 15, -52, -47, h, [], { c: W, worn: 0.3 });
+  hullWall(q, "W", -52, 12, 15, h, way, { c: W, worn: 0.3, top: 2.21 });
+  hullWall(q, "E", -47, 12, 15, h, way, { c: W, worn: 0.3, top: 2.21 });
+  for (const x of [-51.9, -47.45]) q.box(x, 0, 12.9, x + 0.35, 0.005, 14.1, C.paint, { kind: "hazard", wear: 1, solid: false });
+  ceilingLamp(q, -49.4, 13.5, h, { w: 1.2, d: 0.4, power: 4, reach: 6, c: [1, 0.7, 0.42], fail: "stutter", failing: 0.4 });
+  doors.dock = slideDoorZ(well ? [well, r] : [r], movers, -52.2 - mx, 13.5 - mz, { name: "dock", c: [0.78, 0.36, 0.17], bare: 14 });
+  doors.quay = slideDoorZ(bay ? [r, bay] : [r], movers, -46.8 - mx, 13.5 - mz, { name: "quay", c: [0.3, 0.36, 0.38], bare: 14 });
+}
 addPlaceSteps("docks", function* () {
   const C = DOCKC, o = { wear: 1 }, { edge, plank, gate, x0 } = DOCK, W = [0.36, 0.34, 0.36]; // prettier-ignore
   const ship = yield* shipSteps({ space: null, shutters: true }),
     movers = ship.movers,
     [helm, hold] = ship.rooms,
     bay = new Room("bay", [DOCK.x0 - 0.2, DOCK.z0 - 1, DOCK.x1 + 2, DOCK.z1 + 0.6, -10, 20], [0.088, 0.08, 0.108]),
-    lock = new Room("lock", [-52.2, 11.8, x0 - 0.2, 15.2], [0.05, 0.05, 0.07]),
+    lock = new Room("lock", LOCK_AT, LOCK_AMB),
+    doors = {},
     ticks = [...ship.kit.ticks];
   Object.assign(bay, { haze: 0.0022, cell: 8, tall: 9 });
   yield;
@@ -258,17 +297,9 @@ addPlaceSteps("docks", function* () {
   bay.box(-3.62, 2.52, 2.6, -2.98, 2.66, 2.86, C.rib, { ...o, solid: false });
   const over = bay.box(-3.56, 2.47, 2.64, -3.04, 2.52, 2.82, [1, 0.72, 0.4], { glow: 0.4, solid: false });
   bay.lamp(-3.3, 2.4, 2.95, { c: DOCK_C[1], power: 8, reach: 6.5, cone: 160, fill: 0.35, shadow: false, face: over, dir: [0, -0.8, 0.5] });
-  // ---- the lock you come in by ----
-  {
-    const r = lock;
-    deckAndRoof(r, -52, 12, x0 - 1, 15, 2.5, { plate: 1.3, worn: 0.8, c: [0.26, 0.26, 0.31] });
-    hullWall(r, "N", 12, -52, x0 - 1, 2.5, [], { c: W, worn: 0.3 });
-    hullWall(r, "S", 15, -52, x0 - 1, 2.5, [], { c: W, worn: 0.3 });
-    const w = hullWall(r, "W", -52, 12, 15, 2.5, [], { c: W, plain: [[12, 15]] });
-    for (const [q, u] of [[-1, 12.62], [1, 13.52]]) (w(u, 0.02, 0.07, u + 0.86, 2.1, 0.13, [0.46, 0.3, 0.16], { wear: 1 }), w(u + 0.1, 1.2, 0.13, u + 0.76, 1.8, 0.15, W, { wear: 1, solid: false }), w(q < 0 ? u + 0.8 : u, 0.02, 0.13, q < 0 ? u + 0.86 : u + 0.06, 2.1, 0.145, C.paint, { kind: "hazard", solid: false })); // prettier-ignore
-    r.box(x0 - 1.05, -0.05, 12.6, x0, 0.002, 14.4, C.plate, { kind: "deck", wear: 1 });
-    ceilingLamp(r, -49.4, 13.5, 2.5, { w: 1.2, d: 0.4, power: 4, reach: 6, c: [1, 0.7, 0.42], fail: "stutter", failing: 0.4 });
-  }
+  // ---- the lock you come in by, and the doorway to it ----
+  dockLock(lock, movers, doors, null, bay);
+  bay.box(x0 - 0.5, -0.05, 12.6, x0, 0.002, 14.4, C.plate, { kind: "deck", wear: 1 });
   // the doorway's frame on the bay's side
   for (const z of [12.41, 14.41]) bay.box(x0 - 0.05, 0, z, x0 + 0.5, 2.5, z + 0.18, C.paint, { wear: 1, kind: "hazard" });
   bay.box(x0 - 0.05, 2.36, 12.4, x0 + 0.52, 2.62, 14.6, C.plate, o);
@@ -344,10 +375,11 @@ addPlaceSteps("docks", function* () {
     name: "The docks",
     rooms: [helm, hold, lock, bay],
     movers,
-    portals: [...ship.portals, { rooms: [hold, bay], box: [-3.8, 0, 2.0, -2.8, 2.05, 2.62], door: hatch }, { rooms: [lock, bay], box: [x0 - 1.05, 0, 12.6, x0 + 0.1, 2.35, 14.4] }], // prettier-ignore
-    doors: { hatch },
+    portals: [...ship.portals, { rooms: [hold, bay], box: [-3.8, 0, 2.0, -2.8, 2.05, 2.62], door: hatch }, { rooms: [lock, bay], box: [-47.05, 0, 13, -46.5, 2.05, 14], door: doors.quay }], // prettier-ignore
+    doors: { ...doors, hatch },
     kit: ship.kit,
     bar,
+    lock,
     spots: { lock: [-49.4, 13.4], gate: [gate - 2, 13.2], quay: [-16, 13], plank: [-3.3, 9.4], hold: [-3, 0.6] },
     spawn: [-50.6, 13.9, 0],
     next: [{ id: "lane", box: [-20, 2, 10, 20] }],
@@ -376,6 +408,8 @@ function docksReady() {
   Object.assign(DOCKS, { step: "walk", asked: false, met: false });
   mateStop();
   doorUse(PLACE.doors.hatch);
+  lockUses(PLACE.doors.dock, PLACE.doors.quay, "well", PLACE.lock, [-LOCK_TO[0], 0, -LOCK_TO[1]]);
+  doorSet(PLACE.doors.quay, true);
   hudTell("Berth 4. Walk with him.", 4);
 }
 // (the people of a place opened by itself are there a tick later)
@@ -420,11 +454,11 @@ function docksTick(dt) {
     worldJoin("lane", { then: () => { const q = docksWho("man"); if (q && p) (personPlace(q, ...p), personPose(q, 1 / 60)); } }); // prettier-ignore
   }
 }
-FOLK.dguard = { voice: "deep", name: "Guard", look: { h: 1.84, build: 2, skin: 12, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "square", nose: "broken", wide: 1.06, top: "vest", suit: DYE.ink, under: DYE.slate, patch: DYE.umber, dark: DYE.ink, side: 1, strap: true, knees: true, glove: "open", stubble: 0.4 }, lines: ["Move along."] }; // prettier-ignore
-FOLK.dock1 = { voice: "mid", name: "Loader", look: { h: 1.8, build: 2, skin: 3, hair: [0.17, 0.13, 0.12], style: "bald", chin: "strong", nose: "broad", belly: 1, beard: "short", top: "overall", suit: DYE.rust, patch: DYE.mud, dark: DYE.ink, side: 1, pushed: true, under: DYE.ash, glove: "open" }, lines: ["Watch the load."] }; // prettier-ignore
-FOLK.dock2 = { voice: "woman", name: "Loader", look: { h: 1.7, fem: true, skin: 13, hair: [0.13, 0.1, 0.1], style: "ponytail", chin: "pointed", nose: "straight", top: "vest", suit: DYE.sand, under: DYE.teal, patch: DYE.umber, dark: DYE.mud, side: -1, goggles: true, wraps: true, knees: true }, lines: ["Berth two is late again."] }; // prettier-ignore
-FOLK.dock3 = { voice: "old", name: "Fitter", look: { h: 1.72, skin: 4, hair: [0.5, 0.47, 0.43], style: "short", chin: "long", nose: "hooked", old: true, gaunt: 0.4, top: "apron", suit: DYE.moss, patch: DYE.bone, dark: DYE.mud, side: 1, tools: true, pushed: true }, lines: ["She'll fly. They all fly once."] }; // prettier-ignore
-FOLK.dock4 = { voice: "high", name: "Runner", look: { h: 1.76, build: 0, skin: 2, hair: [0.13, 0.1, 0.1], style: "afro", chin: "round", nose: "small", top: "jersey", suit: DYE.plum, patch: DYE.ash, dark: DYE.ink, side: -1, hoodDown: true, cap: DYE.mud, strap: true }, lines: ["Can't stop."] }; // prettier-ignore
+FOLK.dguard = { voice: "deep", name: "Guard", look: { h: 1.84, fat: 0.12, broad: 1.1, build: 2, skin: 12, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "square", nose: "broken", wide: 1.06, top: "vest", suit: DYE.ink, under: DYE.slate, patch: DYE.umber, dark: DYE.ink, side: 1, strap: true, knees: true, glove: "open", stubble: 0.4 }, lines: ["Move along."] }; // prettier-ignore
+FOLK.dock1 = { voice: "mid", name: "Loader", look: { h: 1.8, fat: 0.7, broad: 1.05, build: 2, skin: 3, hair: [0.17, 0.13, 0.12], style: "bald", chin: "strong", nose: "broad", belly: 1, beard: "short", top: "overall", suit: DYE.rust, patch: DYE.mud, dark: DYE.ink, side: 1, pushed: true, under: DYE.ash, glove: "open" }, lines: ["Watch the load."] }; // prettier-ignore
+FOLK.dock2 = { voice: "woman", name: "Loader", look: { h: 1.7, fat: -0.1, broad: 1, fem: true, skin: 13, hair: [0.13, 0.1, 0.1], style: "ponytail", chin: "pointed", nose: "straight", top: "vest", suit: DYE.sand, under: DYE.teal, patch: DYE.umber, dark: DYE.mud, side: -1, goggles: true, wraps: true, knees: true }, lines: ["Berth two is late again."] }; // prettier-ignore
+FOLK.dock3 = { voice: "old", name: "Fitter", look: { h: 1.72, fat: -0.6, broad: 0.9, skin: 4, hair: [0.5, 0.47, 0.43], style: "short", chin: "long", nose: "hooked", old: true, gaunt: 0.4, top: "apron", suit: DYE.moss, patch: DYE.bone, dark: DYE.mud, side: 1, tools: true, pushed: true }, lines: ["She'll fly. They all fly once."] }; // prettier-ignore
+FOLK.dock4 = { voice: "high", name: "Runner", look: { h: 1.76, fat: -0.4, broad: 0.96, build: 0, skin: 2, hair: [0.13, 0.1, 0.1], style: "afro", chin: "round", nose: "small", top: "jersey", suit: DYE.plum, patch: DYE.ash, dark: DYE.ink, side: -1, hoodDown: true, cap: DYE.mud, strap: true }, lines: ["Can't stop."] }; // prettier-ignore
 addLife("docks", () => {
   const N = -Math.PI / 2, So = Math.PI / 2, W = Math.PI, who = docksWho, face = id => () => who(id).neck.p, person = (id, x, z, yaw, o = {}) => ({ id, ...FOLK[id], x, z, yaw, ...o }), down = [0, -1, 0]; // prettier-ignore
   const folded = ["all", ["hold", 1, [0.078, 0.145, 0.262], [1, 0.25, -0.1], [0, 0, -1], 0.7, 0.3], ["hold", 0, [-0.085, 0.08, 0.27], [-1, 0.2, -0.1], [0, 0, -1], 0.7, 0.3]], hips = ["all", ["hold", 0, [0.23, 0, 0.03], [-0.35, -0.5, 0.8], [-1, 0, 0], 0.7, 0.35], ["hold", 1, [-0.23, 0, 0.03], [0.35, -0.5, 0.8], [1, 0, 0], 0.7, 0.35]], free = ["all", ["rest", 0, 0.7], ["rest", 1, 0.7]], palm = ["hold", 0, [0.24, 0.12, 0.3], [0.2, 0.1, 1], [0, 1, 0], 0.6, 0.2]; // prettier-ignore

@@ -372,6 +372,13 @@ button {
   }
 }
 @media (pointer: coarse) {
+  #opts button {
+    min-height: 40px;
+  }
+  /* while you are choosing words, Crouch is not in the way of the last one */
+  #hud:has(#talk:not([hidden])) #tlow {
+    display: none;
+  }
   #todo {
     bottom: auto;
     top: 16px;
@@ -383,6 +390,27 @@ button {
   }
   #low {
     bottom: 24%;
+  }
+}
+/* a small screen held in the hand: rows a finger can hit, and the whole list still on it */
+@media (pointer: coarse) and (max-height: 460px) {
+  #start {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  #mrows button {
+    min-height: 40px;
+    align-items: center;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .set #mrows button {
+    min-height: 36px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .set #mhead p {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

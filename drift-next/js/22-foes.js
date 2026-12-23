@@ -5,14 +5,14 @@ const FOE_KINDS = {
   gunner: {
     hp: 4, poise: 1.6, pace: 2.1, near: 5.5, far: 10, tool: "spitter", rest: [0.9, 1.7], shapes: ["fan", "string", "shins", "fan", "chest"],
     looks: [
-      { h: 1.76, skin: 3, hair: [0.13, 0.1, 0.1], style: "short", chin: "strong", nose: "broken", stubble: 0.4, top: "vest", suit: [0.33, 0.27, 0.21], under: [0.33, 0.19, 0.15], patch: [0.2, 0.18, 0.18], dark: [0.17, 0.17, 0.2], side: 1, strap: true, knees: true, glove: "open", goggles: true, scarf: [0.44, 0.22, 0.13] },
-      { h: 1.7, fem: true, skin: 12, hair: [0.17, 0.13, 0.12], style: "ponytail", chin: "pointed", nose: "straight", top: "jacket", suit: [0.24, 0.27, 0.3], under: [0.36, 0.34, 0.3], patch: [0.36, 0.21, 0.15], dark: [0.2, 0.17, 0.16], side: -1, strap: true, knees: true, glove: "open", goggles: true, scarf: [0.42, 0.21, 0.13] },
+      { h: 1.76, fat: 0.1, broad: 1.05, skin: 3, hair: [0.13, 0.1, 0.1], style: "short", chin: "strong", nose: "broken", stubble: 0.4, top: "vest", suit: [0.33, 0.27, 0.21], under: [0.33, 0.19, 0.15], patch: [0.2, 0.18, 0.18], dark: [0.17, 0.17, 0.2], side: 1, strap: true, knees: true, glove: "open", goggles: true, scarf: [0.44, 0.22, 0.13] },
+      { h: 1.7, fat: -0.2, broad: 0.98, fem: true, skin: 12, hair: [0.17, 0.13, 0.12], style: "ponytail", chin: "pointed", nose: "straight", top: "jacket", suit: [0.24, 0.27, 0.3], under: [0.36, 0.34, 0.3], patch: [0.36, 0.21, 0.15], dark: [0.2, 0.17, 0.16], side: -1, strap: true, knees: true, glove: "open", goggles: true, scarf: [0.42, 0.21, 0.13] },
     ],
   },
   // walks at you with a long breaking bar; plated in front, open for a second after every blow
   hauler: {
     hp: 16, poise: 4.5, pace: 1.75, rush: 2.7, reach: 2.15, tool: "bar", plate: 0.35, rest: [0.35, 0.8], blows: ["sweep", "slam", "back"],
-    looks: [{ h: 1.93, build: 2, skin: 4, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "square", nose: "broad", wide: 1.08, beard: "short", belly: 1, top: "apron", suit: [0.3, 0.25, 0.23], patch: [0.36, 0.2, 0.13], hide: [0.24, 0.17, 0.13], dark: [0.16, 0.155, 0.18], side: 1, pushed: true, knees: true, tools: true, glove: "full", hat: "knit", cap: [0.36, 0.18, 0.12] }],
+    looks: [{ h: 1.93, fat: 0.6, broad: 1.12, build: 2, skin: 4, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "square", nose: "broad", wide: 1.08, beard: "short", belly: 1, top: "apron", suit: [0.3, 0.25, 0.23], patch: [0.36, 0.2, 0.13], hide: [0.24, 0.17, 0.13], dark: [0.16, 0.155, 0.18], side: 1, pushed: true, knees: true, tools: true, glove: "full", hat: "knit", cap: [0.36, 0.18, 0.12] }],
   },
 }; // prettier-ignore
 // the shapes shots come in. wind: how long it is announced; a: to the side of you (radians), t: when, v: metres a second, h: "you" (at your middle) or a

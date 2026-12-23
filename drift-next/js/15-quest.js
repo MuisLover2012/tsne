@@ -151,8 +151,26 @@ const STORY = [
     mark: () => val((spot("man").chair || {}).at),
     done: () => PLACE.id === "bar" && QUEST.seated,
   },
-  { id: "sit", line: "", back: "bar", done: () => QUEST.t > 3.2 },
-  { id: "end", line: "", back: "free", begin: () => ((HUD.end = true), playStop("end")), done: () => !HUD.end },
+  { id: "sit", line: "", back: "bar", done: () => QUEST.t > 1.2 },
+  { id: "deal", line: "", back: "bar", begin: () => withTalk(), done: () => WITH.told },
+  { id: "rise", line: "", back: "docks", begin: () => withRise(), done: () => QUEST.t > 2 && !BODY.pose },
+  {
+    id: "docks",
+    line: "Walk with him to the docks: the orange door under the terrace, down in the Well",
+    mark: () => withWay(),
+    begin: () => WITH.on || withHere(),
+    done: () => (PLACE.id === "docks" && DOCKS.step === "in") || PLACE.id === "lane",
+  },
+  {
+    id: "board",
+    line: "Shut the hatch, then take the helm",
+    mark: () => (PLACE.id === "docks" ? val(PLACE.uses.find(u => u.door === PLACE.doors.hatch).at) : null),
+    begin: () => WITH.on || withHere(),
+    done: () => PLACE.id === "lane" && HELM.on,
+  },
+  { id: "out", line: "", back: "board", done: () => PLACE.id === "lane" && !HELM.away },
+  { id: "raid", line: "", back: "board", done: () => HELM.won && HELM.t > HELM.won + 5 },
+  { id: "end", line: "", back: "free", begin: () => ((WITH.on = false), (HUD.end = true), playStop("end")), done: () => !HUD.end },
   { id: "free", line: "", begin: () => questStand() },
 ];
 let STEP_NOW = null;
@@ -201,6 +219,7 @@ function questTick(dt) {
   for (const b of QUEST.beats) if ((b.t -= dt) <= 0) ((b.gone = true), b.f());
   for (let i = QUEST.beats.length; i--; ) if (QUEST.beats[i].gone) QUEST.beats.splice(i, 1);
   QUEST.t += dt;
+  withTick(dt);
   const s = stepNow();
   if (!s) return;
   if (s.tick) s.tick(dt);
@@ -397,7 +416,7 @@ function questUses() {
     });
   }
   const chair = spot("man").chair;
-  if (chair) U.push({ at: chair.at, near: 1.8, say: () => (BODY.pose ? "" : "Sit down"), go: questSit });
+  if (chair) U.push({ at: chair.at, near: 1.8, say: () => (BODY.pose || WITH.on ? "" : "Sit down"), go: questSit });
   if (L.clothes && PLACE.id === "berth-row" && QUEST.on && QUEST.dressed) L.clothes.hidden = true; // (back from the Well: you wear them)
   if (spot("doorCell").at) spot("doorCell").guard = () => (QUEST.dressed ? "" : "Not like this. Put your clothes on first.");
   if (!lift.call) return;
@@ -434,6 +453,7 @@ function questUses() {
 function questStart() {
   Object.assign(QUEST, { on: true, step: "", dressed: false, cells: 3, showCells: 0, beats: [], calls: 0, said: 0, busy: false, pressed: false, seated: false, next: 0 }); // prettier-ignore
   WORLD.mem = {};
+  WITH.on = false;
   HANDS.wear = "night";
   if (spot("locker").clothes) spot("locker").clothes.hidden = false;
   questGo("wake");
@@ -441,6 +461,7 @@ function questStart() {
 const questSave = () => ({ step: QUEST.step, dressed: QUEST.dressed, cells: QUEST.cells, calls: QUEST.calls });
 function questLoad(q) {
   Object.assign(QUEST, { on: true, dressed: !!q.dressed, cells: q.cells ?? 3, showCells: 0, beats: [], calls: q.calls || 0, said: 0, busy: false, pressed: false, seated: false }); // prettier-ignore
+  WITH.on = false;
   HANDS.wear = QUEST.dressed ? "day" : "night";
   const m = spot("locker").clothes;
   if (m) m.hidden = QUEST.dressed;

@@ -13,7 +13,7 @@ const STANCE = { on: 1, shift: 0.022, width: 0.108, free: [0.01, 0.035], heel: 0
 // where a hand with nothing to do can rest, on the chest's own frame (metres of a 1.75 body, x for the left hand): on the belt, in a
 // pocket, on a strap, on a wall behind. "thigh" is the plain hanging arm
 const HAND_RESTS = {
-  belt: { pos: [0.11, 0.06, 0.158], f: [-0.5, -0.85, 0.15], n: [0, 0, -1], curl: 0.55 },
+  belt: { pos: [0.165, 0.075, 0.165], f: [-0.5, -0.85, 0.15], n: [0, 0, -1], curl: 0.55 },
   pocket: { pos: [0.17, -0.04, 0.11], f: [-0.1, -1, 0.1], n: [-0.3, 0, -1], curl: 0.65 },
   strap: { pos: [0.085, 0.27, 0.17], f: [-0.6, 0.8, 0], n: [0, 0, -1], curl: 0.68 },
   wall: { pos: [0.23, -0.05, -0.135], f: [0, -1, 0], n: [0, 0, -1], curl: 0.15 },
@@ -241,24 +241,26 @@ function* laterSteps() {
 // make someone: { id, name, look: {...}, x, z, yaw, y (the floor they are on, 0 if not given) }
 const personMake = d => runAll(personSteps(d));
 function* personSteps(d) {
-  const o = d.look,
-    k = (o.h || 1.74) / 1.75,
+  const o = d.look;
+  o.make ??= 2; // (everybody is built at make 2 unless their look says so)
+  const k = (o.h || 1.74) / 1.75,
     w = [0.9, 1, 1.13][o.build ?? 1],
     C = lookColours(o),
     M = makeOf(o), // (a heavy make: a larger head sunk in the collar, shoulders closer in under thick sleeves)
     hk = k * (M ? M.head : 1),
-    sx = M ? M.sx : 1;
+    sx = (M ? M.sx : 1) * (o.broad ?? 1),
+    fat = M ? Math.max(0, fatOf(o)) : 0;
   const p = {
-    hk, sx, sink: M ? M.sink : 0,
+    hk, sx, fat, sink: M ? M.sink : 0,
     id: d.id, name: d.name || d.id, look: o, k, w,
     x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, held: 0, letting: false, letX: 0, letZ: 0, letIdle: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
-    base: d.y || 0, at: [d.x, d.y || 0, d.z], spot: [d.x, d.y || 0, d.z], pos: v3(d.x, d.y || 0, d.z), r: 0.26, room: roomAt(d.x, 1 + (d.y || 0), d.z) || PLACE.rooms[0], movers: [], hidden: false,
+    base: d.y || 0, at: [d.x, d.y || 0, d.z], spot: [d.x, d.y || 0, d.z], pos: v3(d.x, d.y || 0, d.z), r: 0.26 + fat * 0.05, room: roomAt(d.x, 1 + (d.y || 0), d.z) || PLACE.rooms[0], movers: [], hidden: !!d.hidden,
     seat: null, sit: 0, sitting: false, crouch: 0, crouchWant: 0, lean: 0, leanWant: 0, leanV: 0, tilt: 0, tiltWant: 0, twist: 0, twistWant: 0,
     look_: null, lookAt: v3(), headYaw: 0, headPitch: 0, headVY: 0, headVP: 0, drop: 0, dropWant: 0, shut: false, blink: 2 + Math.random() * 4, nod: 0,
     t: Math.random() * 20, breath: 0, sway: 0, hipY: BONE.hip * k + (d.y || 0), moving: 0, lastFoot: 1, gap: 0,
     root: newFrame(), pelvis: newFrame(), chest: newFrame(), neck: newFrame(), eyes: newFrame(), mouth: newFrame(), talk: 0, talkNode: null, talkPage: -1,
     stance: { ...STANCE, ...d.stance }, turnIn: 0, leanIn: 0, prep: 0, prepSide: 0, readied: false, G: Float64Array.of(0, 2 + Math.random() * 3, 0, 0, 0, 0, 0, 0, 0, 0), seen: 0,
-    hang: (BONE.shoulderX * w * sx + (M ? 0.016 : 0) + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.01 : 0) + (o.belly || 0) * 0.004) * k,
+    hang: (BONE.shoulderX * w * sx + (M ? 0.016 : 0) + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.01 : 0) + (M ? fat * 0.105 : (o.belly || 0) * 0.004)) * k,
     armBones: Float64Array.of(BONE.upper * k, BONE.fore * k), legBones: Float64Array.of(BONE.thigh * k, BONE.shin * k),
     arms: [newArm(1), newArm(-1)], feet: [newFoot(1), newFoot(-1)], parts: {}, head_: v3(),
   }; // prettier-ignore
@@ -312,7 +314,7 @@ function restSpot(p, f, x, z, yaw) {
   const st = p.stance,
     still = !p.sitting && !p.path,
     free = still && f.side !== st.on,
-    w = ((p.sitting ? 0.13 : still ? st.width : 0.108) + (free ? st.free[0] : 0)) * p.k * f.side,
+    w = ((p.sitting ? 0.13 : still ? st.width + p.fat * 0.03 : 0.108 + p.fat * 0.03) + (free ? st.free[0] : 0)) * p.k * f.side,
     fwd = (p.sitting ? 0 : (f.side > 0 ? 0.01 : -0.01) + (still ? st.feet + (free ? st.free[1] : 0) : 0)) * p.k;
   f.tx = x + Math.sin(yaw) * w + Math.cos(yaw) * fwd;
   f.tz = z - Math.cos(yaw) * w + Math.sin(yaw) * fwd;
@@ -346,7 +348,7 @@ function personStand(p) {
 }
 // the spot in front of a seat where one stands to sit down
 function seatFront(p, seat, o = v3()) {
-  const d = (seat.h - p.base < 0.2 ? 0.5 : 0.34) * p.k;
+  const d = (seat.h - p.base < 0.2 ? 0.5 : 0.34) * p.k + Math.max(0, p.fat - 0.3) * 0.1; // (a big belly needs room to fold)
   return vset(o, seat.x + Math.cos(seat.yaw) * d, 0, seat.z + Math.sin(seat.yaw) * d);
 }
 // move an arm (0 left, 1 right) to something new, over `dur` seconds, from wherever it is now
@@ -467,11 +469,13 @@ const SIDES_L = [-1, 1],
 // (someone seated fills the room between their seat and where their feet are, not the spot they would stand up to)
 const bodyX = q => (q.sit > 0.5 ? (q.seat.x + q.pos[0]) / 2 : (q.pos || q.at)[0]),
   bodyZ = q => (q.sit > 0.5 ? (q.seat.z + q.pos[2]) / 2 : q.pos ? q.pos[2] : q.at[q.at.length - 1]);
+// how much more room two need for being wide: nothing for two slim ones (r is 0.26 to 0.31, from how fat someone is)
+const girthGap = (p, q) => (p.r || 0.26) + (q.r || 0.26) - 0.52;
 // is (x, z) at least `gap` from everybody but `p`
 function bodiesClear(p, x, z, gap) {
   for (let i = 0; i < PEOPLE.length; i++) {
     const q = PEOPLE[i];
-    if (q !== p && len2(bodyX(q) - x, bodyZ(q) - z) <= gap) return false;
+    if (q !== p && len2(bodyX(q) - x, bodyZ(q) - z) <= gap + girthGap(p, q)) return false;
   }
   return true;
 }
@@ -617,7 +621,7 @@ function personMove(p, dt) {
     let stopped = false;
     if (typeof BODY !== "undefined") {
       if (walking) {
-        if (Math.abs(BODY.y - p.base) < 1.7) avoid(p, BODY.x, BODY.z, 0.62, dx, dz, true, true);
+        if (Math.abs(BODY.y - p.base) < 1.7) avoid(p, BODY.x, BODY.z, 0.36 + p.r, dx, dz, true, true);
         stopped = WANT.stop;
       } else giveWay(p);
       letBy(p, dt, stopped);
@@ -626,13 +630,16 @@ function personMove(p, dt) {
     for (let i = 0; i < PEOPLE.length; i++) {
       const q = PEOPLE[i];
       if (q === p || q.hidden) continue;
+      // (nobody 3 m off is in anybody's way: looked at here, so that no number is handed on)
+      const Q = q.pos || q.at;
+      if (Math.abs(Q[0] - p.x) > 3 || Math.abs(Q[Q.length - 1] - p.z) > 3) continue;
       const theirs = !!q.path && q.v > 0.02;
       // of two who walk, the later one gives way; of two who stand, neither moves unless really close
       // (one who stands clear of where this walk ends is not in its way)
       const end = walking && !theirs && p.leg === p.path.length - 1 ? p.path[p.leg] : null;
-      if (end && len2(bodyX(q) - end[0], bodyZ(q) - end[1]) > 0.56) continue;
-      if (walking) avoid(p, bodyX(q), bodyZ(q), 0.55, dx, dz, true, !theirs || mine > i);
-      else if (!theirs && mine > i) avoid(p, bodyX(q), bodyZ(q), 0.5, 0, 0, false, true);
+      if (end && len2(bodyX(q) - end[0], bodyZ(q) - end[1]) > 0.56 + girthGap(p, q)) continue;
+      if (walking) avoid(p, bodyX(q), bodyZ(q), 0.55 + girthGap(p, q), dx, dz, true, !theirs || mine > i);
+      else if (!theirs && mine > i) avoid(p, bodyX(q), bodyZ(q), 0.5 + girthGap(p, q), 0, 0, false, true);
     }
   }
   if (p.letting) {
@@ -695,7 +702,7 @@ function stepFeet(p, dt, dx, dz) {
     } else if (pick) {
       p.readied = false;
       pick.swing = 1e-4;
-      pick.dur = going ? clamp(0.5 - (p.v - 0.55) * 0.2, 0.36, 0.55) : 0.34;
+      pick.dur = going ? clamp(0.5 - (p.v - 0.55) * 0.2, 0.36, 0.55) * (1 - p.fat * 0.18) : 0.34; // (a heavy body takes short steps)
       pick.fx = pick.ankle[0];
       pick.fy = pick.ankle[1];
       pick.fz = pick.ankle[2];
@@ -809,8 +816,8 @@ function poseWeight(p, dt) {
   // the weight goes over the foot that stands, and shifts now and then when idle
   const [fl, fr] = p.feet;
   let over = 0;
-  if (fl.swing > 0) over = -Math.sin(Math.PI * fl.swing) * 0.03;
-  else if (fr.swing > 0) over = Math.sin(Math.PI * fr.swing) * 0.03;
+  if (fl.swing > 0) over = -Math.sin(Math.PI * fl.swing) * (0.03 + p.fat * 0.03);
+  else if (fr.swing > 0) over = Math.sin(Math.PI * fr.swing) * (0.03 + p.fat * 0.03);
   else if (p.prep > 0) over = p.prepSide * 0.055;
   else over = (p.stance.on * p.stance.shift + Math.sin(p.t * 0.43) * Math.sin(p.t * 0.17 + 1) * 0.012) * (1 - p.moving);
   p.sway += (over - p.sway) * Math.min(1, 7 * dt);
@@ -917,8 +924,12 @@ function poseLegs(p) {
       ch = Math.cos(f.heel),
       sh = Math.sin(f.heel);
     vcopy(F.p, f.ankle);
-    vset(F.z, fc * ch, -sh, fs * ch);
-    vset(F.y, fc * sh, ch, fs * sh);
+    F.z[0] = fc * ch;
+    F.z[1] = -sh;
+    F.z[2] = fs * ch;
+    F.y[0] = fc * sh;
+    F.y[1] = ch;
+    F.y[2] = fs * sh;
     vcross(F.x, F.y, F.z);
   }
 }
@@ -1144,6 +1155,22 @@ function poseHead(p, dt) {
   IN[5] = p.drop * 0.25 + p.stance.on * 0.045 - p.turnIn * 0.2;
   childOf(p.neck, C);
 }
+// a wrist (SW) that would be in someone's own trunk comes out in front of it, a forearm's thickness off
+function offTrunk(p) {
+  if (!p.look.make) return;
+  const C = p.chest,
+    k = p.k;
+  vadd(T2, SW, C.p, -1);
+  seenBy(T3, C, T2);
+  const y = T3[1] / k,
+    part = smooth(clamp((0.3 - y) / 0.08, 0, 1)) * smooth(clamp((y + 0.24) / 0.06, 0, 1));
+  if (part <= 0 || T3[2] < -0.05) return;
+  const G = girthAt(p.look, p.w, y),
+    u = Math.abs(T3[0]) / ((G[0] + 0.04) * k);
+  if (u >= 1) return;
+  const need = (G[1] + 0.055) * k * Math.pow(1 - Math.pow(u, 2.4), 1 / 2.4);
+  if (T3[2] < need) vadd(SW, SW, C.z, (need - T3[2]) * part);
+}
 // where one arm should be this moment, blended from where it was, then bent to get there
 function poseArm(p, i, dt) {
   armGoal(p, i);
@@ -1169,7 +1196,7 @@ function armGoal(p, i) {
     IN[1] = -0.2;
     IN[2] = -1;
   } else {
-    IN[0] = side * 0.55; // (elbows near)
+    IN[0] = side * (0.55 + p.fat * 0.45); // (elbows near; out round a belly)
     IN[1] = -0.45;
     IN[2] = -0.55;
   }
@@ -1180,7 +1207,7 @@ function armGoal(p, i) {
       same = f,
       R = p.root,
       fwd = (other.ankle[0] - same.ankle[0]) * R.z[0] + (other.ankle[2] - same.ankle[2]) * R.z[2],
-      sw = clamp(fwd * 0.85, -0.42, 0.42) * p.moving + Math.sin(p.breath * 0.5 + i) * 0.015,
+      sw = clamp(fwd * 0.85, -0.42, 0.42) * (1 - p.fat * 0.3) * p.moving + Math.sin(p.breath * 0.5 + i) * 0.015,
       len = (BONE.upper + BONE.fore - 0.006) * k,
       aside = side * (p.hang - BONE.shoulderX * k * p.w * p.sx * 0.98),
       down = -Math.cos(sw) * len,
@@ -1195,10 +1222,12 @@ function armGoal(p, i) {
     IN[2] = -0.22;
     alongIn(SN, R);
     if (a.spot) restOn(p, a);
+    offTrunk(p);
   } else if (a.kind === "local") {
     pointOf(SW, C, a.pos);
     turnOf(SF, C, a.f);
     turnOf(SN, C, a.n);
+    offTrunk(p);
   } else {
     if (a.kind === "lap") {
       vmix(a.pos, f.hip, f.knee, p.sit > 0.5 ? 0.62 : 0.4);
@@ -1221,6 +1250,30 @@ function armGoal(p, i) {
     vunit(SF);
     vadd(SW, vadd(SW, a.pos, SF, -G[0] * k), SN, -G[1] * k);
   }
+}
+// how deep the forearm lies in the trunk, metres (0: clear of it), measured at three places along it
+function foreInTrunk(p, a) {
+  const C = p.chest,
+    k = p.k;
+  let worst = 0;
+  const E = a.el,
+    W = a.wr,
+    O = C.p;
+  for (let n = 1; n < 4; n++) {
+    // (a point along the forearm, written out so that no number is handed on)
+    const u = n * 0.28;
+    T2[0] = E[0] + (W[0] - E[0]) * u - O[0];
+    T2[1] = E[1] + (W[1] - E[1]) * u - O[1];
+    T2[2] = E[2] + (W[2] - E[2]) * u - O[2];
+    seenBy(T3, C, T2);
+    const y = T3[1] / k;
+    if (y > 0.28 || y < -0.2 || T3[2] < -0.14 * k) continue;
+    const G = girthAt(p.look, p.w, y),
+      out = Math.abs(T3[0]) / ((G[0] + 0.045) * k);
+    if (out >= 1) continue;
+    worst = Math.max(worst, Math.min((G[1] + 0.06) * k * Math.pow(1 - Math.pow(out, 2.4), 1 / 2.4) - T3[2], (1 - out) * (G[0] + 0.045) * k));
+  }
+  return worst;
 }
 // a hand with nothing to do goes to its own place (belt, pocket, strap, wall) while its owner stands, and lets go to walk
 function restOn(p, a) {
@@ -1268,6 +1321,14 @@ function armBones(p, i) {
   const over = clamp((-side * ((SW[0] - C.p[0]) * C.x[0] + (SW[1] - C.p[1]) * C.x[1] + (SW[2] - C.p[2]) * C.x[2])) / (0.07 * k), 0, 1);
   if (over > 0) vadd(POLE, POLE, C.z, over * 2);
   reach2(a.sh, SW, p.armBones, POLE, a.el, a.wr);
+  // a forearm that would lie in the trunk: the elbow goes out and forward until it lies on it
+  if (p.look.make)
+    for (let n = 0; n < 4; n++) {
+      const into = foreInTrunk(p, a) / k;
+      if (into < 0.004) break;
+      for (let j = 0; j < 3; j++) POLE[j] = POLE[j] + C.x[j] * (side * into * 16) + C.z[j] * (into * 14);
+      reach2(a.sh, SW, p.armBones, POLE, a.el, a.wr);
+    }
   // remember this pose in the chest's frame
   vadd(T2, a.wr, C.p, -1);
   seenBy(a.cur.w, C, T2);
@@ -1285,8 +1346,16 @@ function armBones(p, i) {
   // the hand: fingers along SF, palm towards SN
   const H = a.frame;
   vcopy(H.p, a.wr);
-  vunit(vset(H.y, -SF[0], -SF[1], -SF[2]));
-  vunit(vadd(H.z, SN, H.y, -vdot(SN, H.y)));
+  // (written out: see frameBone)
+  const Y = H.y,
+    Z = H.z;
+  for (let j = 0; j < 3; j++) Y[j] = -SF[j];
+  let l = Math.sqrt(Y[0] * Y[0] + Y[1] * Y[1] + Y[2] * Y[2]) || 1;
+  for (let j = 0; j < 3; j++) Y[j] /= l;
+  const d = SN[0] * Y[0] + SN[1] * Y[1] + SN[2] * Y[2];
+  for (let j = 0; j < 3; j++) Z[j] = SN[j] + Y[j] * -d;
+  l = Math.sqrt(Z[0] * Z[0] + Z[1] * Z[1] + Z[2] * Z[2]) || 1;
+  for (let j = 0; j < 3; j++) Z[j] /= l;
   vcross(H.x, H.y, H.z);
   IN[0] = 0;
   IN[1] = -G[0] * k;

@@ -172,7 +172,9 @@
   legs). With `long`, `buildPelvis`, `buildThigh`, `buildShin` carry no coat skirt of their own any more.
 
 ## Play, heavy makes of the people (sem's wish: nearer to the first game)
-- `make: 1 | 2 | 3` in a look (MAKES in js/12a-looks.js); without it a person is built as before. `LOOKS.hobC1/2/3` are the three to choose from; nobody in the game wears one yet, only you do (`WEARS`, make 3).
+- `make: 1 | 2 | 3` in a look (MAKES in js/12a-looks.js). Everybody is make 2 unless the look says otherwise (you: `WEARS`, make 3; `make: 0`: the old slim build).
+- Shape is data: `fat` (0 to 1; under 0 thin) reaches trunk, hips, skirt, limbs, neck, jaw and the walk; `broad` (0.86 to 1.14) the shoulders. Over 0.3 the belly hangs over the belt. `bib: true` with an overall: trousers with a bib over a shirt (`under`); `stain: true`: oil on the belly. Hob is `LOOKS.hob` in content/people.js.
+- Arms keep out of the trunk by themselves (`offTrunk` for the wrist, `foreInTrunk` for the forearm, both with `girthAt`). A hold in front of a fat person: z 0.33 or more, x 0.2 or more to the side, or it hides the belly.
 - In 12: `p.hk` (size of the head), `p.sx` (shoulders closer in), `p.sink` (head in the collar), and `hang` a little wider. Hands of a make are mitts (`buildMitt`), same GRIP. The eye of a make is all `C.iris`, no glint.
 - Your own fingers are blocks now and a little shorter and thicker (`ARM.palm`, `ARM.thick`, `FINGERS` in 08b): whoever holds things with them, look at your holds once.
 - **People, round 6.** A hand with nothing to do rests on its own place (`rest: [left, right]` in `STANCES`, places in `HAND_RESTS` in 12);

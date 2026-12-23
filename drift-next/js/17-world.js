@@ -77,7 +77,7 @@ function* worldMake(id) {
   yield;
   DRAW.fresh = false;
   // the echoes of its rooms
-  if (SOUND.g) for (const r of PLACE.rooms) (soundEcho(SOUND.g, r), yield);
+  if (SOUND.g) for (const r of PLACE.rooms) (yield* soundRoomSteps(...soundEchoOf(SOUND.g, r)), yield);
 }
 // start making place `id` (nothing happens if it is being made already)
 // `fast`: you wait for it, so more of each frame goes into it
@@ -108,7 +108,8 @@ function worldSwap() {
     [dx, dy, dz] = wait.move || [0, 0, 0],
     old = PLACE,
     mine = old.movers.filter(m => m.eye || m.self),
-    packs = mine.map(m => m.gpu);
+    packs = mine.map(m => m.gpu),
+    mate = withLeave();
   WORLD.next = null;
   for (const n of SCENES.keeps || []) if (KEPT[n] && KEPT[n].save) WORLD.mem[n] = KEPT[n].save();
   worldTurn(kept);
@@ -133,6 +134,7 @@ function worldSwap() {
   callSafe("questUses", questUses);
   if (PLACE.ready) callSafe("ready", PLACE.ready);
   for (const n of SCENES.keeps || []) if (n in WORLD.mem && KEPT[n] && KEPT[n].load) KEPT[n].load(WORLD.mem[n]);
+  withArrive(mate, dx, dz);
   WORLD.scrap.push(kept);
   if (wait.then) wait.then();
   WORLD.swap = performance.now() - t0;
@@ -186,9 +188,9 @@ const worldWhen = (when, then) => WORLD.later.push({ place: PLACE, when, then, t
 const worldAfter = (secs, then) => worldWhen(t => t >= secs, then);
 
 // ---------- a lock: a small room between two doors that is the same in two places. Door d leads on to place `id`: using it shuts `other`
-// behind you, and once that is shut you are in the other place, where the door of the same name opens. Both doors have their row in uses ----------
+// behind you, and once that is shut you are in the other place (`move` further on), where the door of the same name opens. Both doors have their row in uses ----------
 const LOCK = { on: false };
-function lockUses(d, other, id, room) {
+function lockUses(d, other, id, room, move) {
   doorUse(other);
   doorUse(d);
   d.leads = true; // (behind it is nothing in this place)
@@ -201,13 +203,13 @@ function lockUses(d, other, id, room) {
   u.go = () => {
     if (LOCK.on || !inside()) return;
     LOCK.on = true;
-    doorSet(other, false);
     worldNear(id, true);
+    worldWhen(() => withIn(room), () => LOCK.on && doorSet(other, false)); // (who walks with you comes in first)
     worldWhen(
-      () => !inside() || (other.open === 0 && worldReady(id)),
+      () => !inside() || (other.open === 0 && other.want === 0 && withIn(room) && worldReady(id)),
       () => {
         LOCK.on = false;
-        if (inside()) worldJoin(id, { then: () => doorSet(PLACE.doors[d.name], true) });
+        if (inside()) worldJoin(id, { move, then: () => doorSet(PLACE.doors[d.name], true) });
       },
     );
   };
