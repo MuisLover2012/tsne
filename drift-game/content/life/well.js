@@ -310,7 +310,8 @@ ${cast("la", "lis1", l1, prAt, "Runner", "mid", "pose cross")}
     [7.4, 16.97],
     [6.9, 5],
   ];
-  const trail = (off, back) => (back ? way.slice(0, -1).reverse() : way.slice(1, -1)).map(([x, y]) => P(x + off, y + off)).join(", ");
+  const trail = (off, back) =>
+    (back ? way.slice(0, -1).reverse() : way.slice(1, -1)).map(([x, y]) => P(x + off, y + off)).join(", ");
   const start = (i, off) => P(way[0][0] + i * 1.1, way[0][1] + off),
     end = (i, off) => P(way[6][0] + off, way[6][1] + off + i * 1.3),
     west = P(20, 25.3);

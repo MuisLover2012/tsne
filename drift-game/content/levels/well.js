@@ -199,7 +199,13 @@
           rail = q => (runs.v[d + "," + line + "," + (h + q * way * 0.25)] || []).includes(y + q),
           post = !rail(-way) ? "Low" : !rail(way) ? "High" : "",
           up = (d === "E" ? 1 : -1) * way > 0 ? "Up" : "Down"; // (its own x runs south or north by the side it faces)
-        props.push(["wellRail" + up + post + 1, d === "E" ? line + 1 - T + 1 / 64 : line + T - 1 / 64, y + 0.5, d === "E" ? E : Wd, -0.25]);
+        props.push([
+          "wellRail" + up + post + 1,
+          d === "E" ? line + 1 - T + 1 / 64 : line + T - 1 / 64,
+          y + 0.5,
+          d === "E" ? E : Wd,
+          -0.25,
+        ]);
         continue;
       }
       for (let i = 0; i < list.length; ) {
