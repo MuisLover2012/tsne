@@ -144,6 +144,7 @@ function mindVerdict(p) {
     snap = s.anger + T.temper / 2 - s.fear - (S.armed && !armed ? 20 : 0);
   return snap > 100 && T.nerve > 40 ? "fight" : s.fear > T.nerve + 30 ? "flee" : null;
 }
+// tip them over if their feelings say so: emits "mind:snap" once per climb, and a person of the level acts it out
 function mindSnap(p) {
   const M = mindOf(p),
     to = mindVerdict(p);
