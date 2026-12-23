@@ -736,11 +736,6 @@ const POSES = {
   slideDown: jumpPose([[0, 9, 3.4], [0.5, -1, 3]], [[-9, -3, 34], [-11, -7, 27], [8, 3, 33], [7, 9, 33]], { sq: 8, sp: [-0.3, 0, 0] }),
   slide: jumpPose([[0, 19.5, 3.4], [2.5, 4, 2.8]], [[-9, -9, 25], [-10, -12, 18.6], [8, -4, 30], [6.5, 4, 29]], { sq: 17, sp: [-0.6, 0, 0], hd: [0, 0.3, 0], wide: true, far: true }),
   slideUp: jumpPose([[0, 7, 2.6], [0, -4, 2.8]], [[-9, 0, 31], [-10, 4, 24], [9, 1, 32], [8, 8, 30]], { sq: 7, sp: [0.2, 0, 0] }),
-  // a vault to your right: reach for the top, plant the left hand and swing up, both legs over, come down
-  vaultReach: jumpPose([[0, -4, 3], [0, 3, 2.6]], [[-8, 7, 34], [-6, 14, 30], [9, 0, 33], [9, 3, 27]], { sq: 5, sp: [0.4, 0, 0] }),
-  vaultPlant: jumpPose([[7, -4, 14], [7, -1, 17]], [[-10, 4, 32], [-10, 8, 26], [10, 1, 37], [13, 3, 40]], { sq: 7, sp: [0.2, 0.45, 0], wide: true }),
-  vaultOver: jumpPose([[17, 1, 18], [15, 4, 21]], [[-12, 1, 31], [-13, 5, 23.5], [9, 2, 37], [13, 4, 39]], { sq: 8, sp: [0.1, 0.7, 0], wide: true }),
-  vaultLand: jumpPose([[2, 4, 4], [1, 8, 5]], [[-10, 1, 33], [-12, 4, 28], [10, 1, 35], [13, 4, 34]], { sq: 4, sp: [0.2, 0, 0] }),
   // your stance in a choke: the left foot forward, the right braced well back
   choke: { legs: [[-0.3, 3.2, 2.6], [0.6, -7.6, 2.6]], sq: 1, bare: true },
   // the one in the choke (bare: no rifle left in their hands): kicking and scrabbling, a foot off the deck at a time,
@@ -899,7 +894,8 @@ function legTargets(q) {
     }
     if (spec) {
       const [x, y, z] = spec.legs[side < 0 ? 0 : 1];
-      return { hip, knee: ahead, ank: [hx + x, cy + y, z], plant: z < 3 ? "foot" : null };
+      const knee = spec.knees === undefined ? ahead : [hx, cy + 10, spec.knees]; // (a vault says which way a knee bends: up, tucked)
+      return { hip, knee, ank: [hx + x, cy + y, z], plant: z < 3 ? "foot" : null };
     }
     if (ck) {
       knee = mix([hx, cy + 0.5, 13], side < 0 ? [hx, cy + 5.5, 15] : [hx, cy + 1.5, 2.4]);
@@ -1576,7 +1572,8 @@ function warmPoses(v, you, armed) {
       ...gaitNames("crun"),
       ...gaitNames("back"),
       ...["hang", "hang1+hang", "hang2+hang"],
-      ...(armed ? aimed : ["vaultReach", "vaultPlant", "vaultOver", "vaultLand"]),
+      ...vaultNames(),
+      ...(armed ? aimed : []),
     ];
   for (const n of you ? [...loose, ...low, ...mine] : [...loose, ...aimed, ...low]) warmLater(() => poseModel(v, n));
 }

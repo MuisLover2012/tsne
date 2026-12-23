@@ -117,7 +117,7 @@ function plainRows(who) {
       ...(you
         ? [
             ["jump: push, tuck, reach, land, hard landing", v, ["jumpPush", "jump", "jumpReach", "land", "landDeep"]],
-            ["vault: reach, plant, over, land", v, ["vaultReach", "vaultPlant", "vaultOver", "vaultLand"]],
+            ["vault: run in, plant, over", v, [0, 4, 9, 15].map(i => vaultFrame("low", 30, "in", i))],
             ["dodge right, left", armed, [...n3("R"), ...n3("L")]],
             ["dodge forward, back", armed, [...n3("F"), ...n3("B")]],
             ["hang", v, ["hang", "hang1+hang", "hang2+hang"]],

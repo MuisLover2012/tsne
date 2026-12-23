@@ -1387,7 +1387,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
             [wx, wy, wz] = [0, 1, 2].map(k => o[k] + ax[k] * x + ay[k] * y + az[k] * z);
           if (Math.abs(wx - p.x) < p.hx && Math.abs(wy - p.y) < p.hy && wz < p.h - 0.01) out.inside++;
         }
-        out.over = out.over || m === PVOX.plain.vaultOver;
+        out.over = out.over || (POSES[vaultPose(P.vault)[0]].up > 8 && m === PVOX.plain[vaultPose(P.vault)[0]]);
         vaultTick(1 / 60);
       }
       sim(0.5);

@@ -700,7 +700,7 @@ function playerBody() {
   if (P.wall) mode = P.wall.kind === "hang" ? HANG_CYCLE[Math.floor(P.wall.t / 0.45) % HANG_CYCLE.length] : "wallrun";
   else if (P.vault) [mode, lift] = vaultPose(P.vault);
   else if (P.slide > 0) mode = P.slide > MOVE.slideT - 0.1 ? "slideDown" : P.slide < 0.12 ? "slideUp" : "slide";
-  else if (P.jz > 0.02) mode = P.jv > 1.4 ? "jumpPush" : P.jv < -1.2 ? "jumpReach" : "jump";
+  else if (P.jz > 0.02) mode = P.jv > 1.4 ? "jumpPush" : P.jv < -0.9 ? "jumpReach" : "jump";
   else if (dg) {
     const k = 1 - P.dodgeT / MOVE.dodgeT;
     mode = "dodge" + (Math.abs(sd) > Math.abs(fw) ? (sd > 0 ? "R" : "L") : fw < 0 ? "B" : "F") + (k < 0.3 ? 0 : k < 0.72 ? 1 : 2);
@@ -708,7 +708,7 @@ function playerBody() {
   // a body on your shoulder (15f) or dragged by its ankles (13b): the plain set, your arms holding it
   const haul = P.carry ? "carry" : P.drag ? "drag" : null,
     ph = P.wall || P.vault ? P.step : P.gph || 0, // the legs' cycle: by the ground covered (03d)
-    set = g && !haul && !P.vault ? PVOX.armed : PVOX.plain,
+    set = g && !haul ? PVOX.armed : PVOX.plain,
     settle = !mv && !haul && !P.wall && !P.vault && P.cr < 0.25 ? gaitSettle(P) : null,
     bp = settle
       ? { m: poseModel(set, settle), oz: 0 }
