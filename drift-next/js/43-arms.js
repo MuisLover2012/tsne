@@ -82,7 +82,7 @@ const armStay = [[0, 0, 0, 0], [1, 0, 0, 0]]; // prettier-ignore
 Object.assign(GUNS, {
   // The Skip: a floor-layer's rubber stud gun. Its balls jump off the walls, and hit harder after every wall
   skip: {
-    name: "Skip", worth: 14, from: "traders of the Well, dock hands", who: "Runner, Trickster",
+    name: "Skip", worth: 14, from: "traders of the Well, dock hands", who: "Quick pistol, Tricks",
     say: "It jumps off walls, and each wall makes it worse. Hold the right button to see its way.",
     fire: 1.3, swap: 0.4, heavy: 1.1, noise: 14, drop: 0, sparks: 2, up: "cellIn",
     load: 6, gap: 0.3, hurt: 0.8, far: 26, jumps: 4,
@@ -137,7 +137,7 @@ Object.assign(GUNS, {
   },
   // The Hush: an air bolt gun for ducts where people slept. No sound at all; the other button shoots a rattle that calls them away
   hush: {
-    name: "Hush", worth: 20, from: "pawnshops, the coat of somebody quiet", who: "Steamer",
+    name: "Hush", worth: 20, from: "pawnshops, the coat of somebody quiet", who: "Sneaking",
     say: "Nobody hears it. Right button: a rattle that calls them somewhere else.",
     fire: 0.1, swap: 0.42, heavy: 1.05, noise: 0, drop: -1, sparks: 1, up: "cloth", dark: true,
     load: 3, gap: 0.62, hurt: 2.2,
@@ -189,7 +189,7 @@ Object.assign(GUNS, {
 Object.assign(GUNS, {
   // The Lob: it threw rescue lines to ships. Heavy balls that burst; the burst throws you too, and never hurts you
   lob: {
-    name: "Lob", worth: 32, from: "the big ship's men, wrecks", who: "Rammer",
+    name: "Lob", worth: 32, from: "the big ship's men, wrecks", who: "Heavy gun",
     say: "It bursts, and the burst throws you as well: shoot the floor and fly. Right button: burst them now.",
     fire: 3, swap: 0.55, heavy: 1.8, noise: 30, drop: -1, sparks: 3, up: "drumIn",
     load: 4, gap: 0.55, hurt: 0,
@@ -237,7 +237,7 @@ Object.assign(GUNS, {
   },
   // The Gyre: a saw's flywheel that spits studs. It lives on your own running: move and it sings, stand still and it dies
   gyre: {
-    name: "Gyre", worth: 38, from: "raiders, the yards", who: "Rammer, Runner",
+    name: "Gyre", worth: 38, from: "raiders, the yards", who: "Heavy gun, Quick pistol",
     say: "You wind it by moving. Stand still and it dies. Right button: all of it into your legs.",
     fire: 2, swap: 0.5, heavy: 1.5, noise: 26, drop: -1, sparks: 3, up: "drumIn",
     load: 40, gap: 0.1, hurt: 0.62, spread: 0.03, own: true, free: true,
@@ -297,7 +297,7 @@ Object.assign(GUNS, {
 Object.assign(GUNS, {
   // The Tie: a rigger's line gun. The first shot fastens a line, the second fastens its other end, and the line pulls
   tie: {
-    name: "Tie", worth: 34, from: "riggers, the docks", who: "Trickster",
+    name: "Tie", worth: 34, from: "riggers, the docks", who: "Tricks",
     say: "Two shots, one line: whatever they hit is pulled together. Right button: pull to yourself.",
     fire: 1.2, swap: 0.52, heavy: 1.4, noise: 18, drop: 3, sparks: 2, up: "cellIn",
     load: 2, gap: 0.42, hurt: 0.7,
@@ -399,7 +399,7 @@ Object.assign(GUNS, {
   },
   // The Torch: a hull cutter with its nozzle bored out. A tongue of rolling fire (49b): people burn, plates give way, crates char
   torch: {
-    name: "Torch", worth: 24, from: "hull cutters, any workshop", who: "Breacher",
+    name: "Torch", worth: 24, from: "hull cutters, any workshop", who: "Shotgun and shield",
     say: "A tongue of fire, six steps long. It sets people alight and eats through plates. Right button: a gout that goes on burning on the floor.",
     fire: 0.8, swap: 0.5, heavy: 1.5, noise: 16, drop: 3, sparks: 3, up: "drumIn",
     load: 100, gap: 0, hurt: 0, own: true, free: true, far: 6,
@@ -447,7 +447,7 @@ Object.assign(GUNS, {
   },
   // The Arc: the spark coil of a dead engine. It leaps from one to the next, round every plate; alone, one hardly feels it
   arc: {
-    name: "Arc", worth: 30, from: "engine rooms, the big ship's guards", who: "Breacher, Steamer",
+    name: "Arc", worth: 30, from: "engine rooms, the big ship's guards", who: "Shotgun and shield, Sneaking",
     say: "It leaps from one to the next: the more there are, the worse. Right button: all of it into the floor round you.",
     fire: 1, swap: 0.48, heavy: 1.3, noise: 20, drop: -1, sparks: 0, up: "cellIn", dark: true,
     load: 5, gap: 0.5, hurt: 1, far: 8,
@@ -501,7 +501,7 @@ function armUnsmooth(u) {
 Object.assign(GUNS, {
   // The Echo: a horn that swallows every shot that just misses you, and gives them back
   echo: {
-    name: "Echo", worth: 70, from: "one in the raid's store; relic traders whisper of another", who: "Runner, Slow hand", rare: true,
+    name: "Echo", worth: 70, from: "one in the raid's store; relic traders whisper of another", who: "Quick pistol, Sniper", rare: true,
     say: "Every shot that just misses you is yours now. Right button: give them all back at once.",
     fire: 1.6, swap: 0.5, heavy: 1.3, noise: 16, drop: -1, sparks: 0, up: "relicUp", dark: true,
     load: 8, gap: 0.14, hurt: 2, refill: 2,
@@ -542,7 +542,7 @@ Object.assign(GUNS, {
   },
   // The Swap: two rings that turn into each other. You and what it hits change places
   swap: {
-    name: "Swap", worth: 80, from: "relic traders, the Choir's locked chest", who: "Trickster, Runner", rare: true,
+    name: "Swap", worth: 80, from: "relic traders, the Choir's locked chest", who: "Tricks, Quick pistol", rare: true,
     say: "You and whoever it hits change places. Right button: mark where you stand; again: be there.",
     fire: 0.5, swap: 0.45, heavy: 1, noise: 6, drop: -1, sparks: 1, up: "relicUp", dark: true,
     load: 3, gap: 0.5, hurt: 1,
@@ -583,7 +583,7 @@ Object.assign(GUNS, {
   },
   // The Still: a cage with a small cold light in it. Where the light opens, nothing in the air goes on
   still: {
-    name: "Still", worth: 90, from: "nobody sells one twice; the big ship has it", who: "Slow hand, Trickster", rare: true,
+    name: "Still", worth: 90, from: "nobody sells one twice; the big ship has it", who: "Sniper, Tricks", rare: true,
     say: "Where it opens, things stop in the air, and people nearly. Right button: let go, and it all flies where you look.",
     fire: 0.5, swap: 0.45, heavy: 1.1, noise: 4, drop: -1, sparks: 0, up: "relicUp", dark: true,
     load: 2, gap: 0.7, hurt: 0,
@@ -629,7 +629,7 @@ const ARM_ROD = { ready: [0.21, -0.225, 0.4], turn: [0, 0, 0], run: [0.24, -0.27
 Object.assign(GUNS, {
   // The Knife: quiet work, done close
   knife: {
-    name: "Knife", slot: "hand", worth: 6, from: "anybody's kitchen; the ones who run at you", who: "Steamer",
+    name: "Knife", slot: "hand", worth: 6, from: "anybody's kitchen; the ones who run at you", who: "Sneaking",
     say: "From behind, one is enough, and nobody hears. Right button: throw it, then go and get it.",
     fire: 0.1, swap: 0.25, heavy: 0.7, up: "blade", dark: true, load: 1, gap: 0.36, hurt: 1.6, free: true,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.26, 0, 0],
@@ -652,7 +652,7 @@ Object.assign(GUNS, {
   },
   // The Baton: the guards' own. A touch and they reel; held up at the right moment it answers a blow
   baton: {
-    name: "Baton", slot: "hand", worth: 12, from: "the lane guards with shields", who: "Breacher, anybody caught without a gun",
+    name: "Baton", slot: "hand", worth: 12, from: "the lane guards with shields", who: "Shotgun and shield, anybody caught without a gun",
     say: "One touch and they reel. Right button, just before a blow lands: it is theirs.",
     fire: 0.1, swap: 0.3, heavy: 0.9, up: "blade", dark: true, load: 1, gap: 0.5, hurt: 1, free: true,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.5, 0, 0],
@@ -675,7 +675,7 @@ Object.assign(GUNS, {
   },
   // The Breaker: the haulers' own bar, for two hands. Slow, and nothing stands after it; it also bats shots back
   hammer: {
-    name: "Breaker", slot: "hand", worth: 18, from: "haulers (they drop it)", who: "Rammer",
+    name: "Breaker", slot: "hand", worth: 18, from: "haulers (they drop it)", who: "Heavy gun",
     say: "Slow, but plates and shields don't matter to it. From the air it shakes the deck. Right button: bat their shots back.",
     fire: 0.1, swap: 0.5, heavy: 1.9, up: "drumIn", dark: true, load: 1, gap: 0.98, hurt: 4, free: true,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.72, 0, 0],
@@ -701,7 +701,7 @@ Object.assign(GUNS, {
   },
   // The Iron: a cargo hook. It takes away what people hide behind; thrown on its line it comes back
   iron: {
-    name: "Iron", slot: "hand", worth: 8, from: "any dock", who: "Trickster",
+    name: "Iron", slot: "hand", worth: 8, from: "any dock", who: "Tricks",
     say: "It hooks and pulls: shields come off. Right button: out on its line, and back.",
     fire: 0.1, swap: 0.3, heavy: 1, up: "blade", dark: true, load: 1, gap: 0.55, hurt: 1.2, free: true,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.3, 0, 0],
@@ -753,7 +753,7 @@ Object.assign(GUNS, {
   },
   // The Kettle: pressed steam in a bottle. Where it breaks is a cloud, and in a cloud nobody sees you
   steam: {
-    name: "Kettle", slot: "throw", worth: 2, from: "the laundry in the Well, pipe fitters", who: "Steamer", stock: 3,
+    name: "Kettle", slot: "throw", worth: 2, from: "the laundry in the Well, pipe fitters", who: "Sneaking", stock: 3,
     say: "It breaks into a cloud. In there nobody sees you. Right button: at your own feet.",
     fire: 0.1, swap: 0.28, heavy: 0.8, up: "cloth", dark: true, load: 1, gap: 0.46, free: true, hurt: 0,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.12, 0, 0],
@@ -774,7 +774,7 @@ Object.assign(GUNS, {
   },
   // The Magnet: a crane's shoe. Shots bend into it, and whoever wears or carries iron is dragged along
   magnet: {
-    name: "Magnet", slot: "throw", worth: 6, from: "the crane yard, scrap sellers", who: "Trickster", stock: 2,
+    name: "Magnet", slot: "throw", worth: 6, from: "the crane yard, scrap sellers", who: "Tricks", stock: 2,
     say: "It drinks shots out of the air and drags iron people to it, for a few breaths.",
     fire: 0.1, swap: 0.28, heavy: 0.9, up: "cellIn", dark: true, load: 1, gap: 0.46, free: true, hurt: 0,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.12, 0, 0],
@@ -792,7 +792,7 @@ Object.assign(GUNS, {
   },
   // The Limpet: a hull charge. It stays where it lands, on walls and on people, until you say so
   limpet: {
-    name: "Limpet", slot: "throw", worth: 8, from: "breaking crews, the raid's store", who: "Breacher", stock: 3,
+    name: "Limpet", slot: "throw", worth: 8, from: "breaking crews, the raid's store", who: "Shotgun and shield", stock: 3,
     say: "It sticks to anything, also to people. Right button: now.",
     fire: 0.1, swap: 0.28, heavy: 0.9, up: "cellIn", dark: true, load: 1, gap: 0.46, free: true, hurt: 0,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.12, 0, 0],

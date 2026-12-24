@@ -638,29 +638,39 @@ function treeEvent(g, U, E, e) {
   }
   g.globalCompositeOperation = "source-over";
 }
+// the paths as the list shows them: guns first, then the quiet ones, then the ship
+const WAY_ORDER = ["rammer", "breacher", "runner", "slow", "steamer", "talker", "trickster", "pilot"];
+// what earns the next skill point on a path, and how far you are with it
+function wayNext(w) {
+  const W = WAYS[w];
+  if (!W) return "Follow any path to earn one.";
+  const have = SKILLED.deeds[w] || 0, most = W.at.find(a => a > have + 1e-6); // prettier-ignore
+  return most ? `Next point here: ${Math.floor(have)} of ${most} ${W.deed}.` : "You earned every point this path gives.";
+}
 // ---- the panel: what the chosen one is, in words and as a scene ----
 const TREE_WHY = {
-  first: "The step before it comes first.",
-  stage: "Only once you are Feared.",
-  points: "You have no spark. Do something worth one.",
-  shut: k => `You went the other way. It opens again when you are Unbound.`,
+  first: "First learn the skill before it on this path.",
+  stage: "The strongest skills open when you have 9 skills.",
+  points: k => `You have no skill point now. ${wayNext(k.way)}`,
+  shut: k => `You chose the other one here. This one opens again when you have 15 skills.`,
   bridge: k => `Two skills of the ${k.of.map(w => WAYS[w].name).join(" and two of the ")}.`,
   needs: k => `It needs ${SKILL_AT[k.needs].name}.`,
 };
 function treePanel() {
-  const T = TREE, id = T.sel, K = SKILL_AT[id], P = T.panel, n = skillPoints(), S = stageNow(), with_ = T.small ? "" : " to learn with"; // prettier-ignore
-  hudText(T.top, `<h1>${S.name}</h1><div class="sparks">${n > 0 ? "<i></i>".repeat(Math.min(n, 8)) : ""}<span>${SKILLED.lent ? (T.small ? "All lent" : "All of them are lent to you") : n === 1 ? "One spark" + with_ : n > 0 ? n + " sparks" + with_ : "No spark now"}</span></div>`);
+  const T = TREE, id = T.sel, K = SKILL_AT[id], P = T.panel, n = skillPoints(), S = stageNow(), with_ = T.small ? "" : " to spend"; // prettier-ignore
+  hudText(T.top, `<h1>${S.name}</h1><div class="sparks">${n > 0 ? "<i></i>".repeat(Math.min(n, 8)) : ""}<span>${SKILLED.lent ? (T.small ? "All lent" : "All of them are lent to you") : n === 1 ? (T.small ? "1 point" : "One skill point" + with_) : n > 0 ? n + (T.small ? " points" : " skill points") + with_ : (T.small ? "No points" : "No skill point now")}</span></div>`);
   hudText(T.lend, SKILLED.lent ? "Give them all back" : "Try them all");
   hudShow(T.lend, !QUEST.on);
   T.demo = K && DEMOS[id] ? id : "";
   hudShow(T.pc, !!T.demo);
   if (!K) {
-    // you: how far you are, what you may still dare
+    // you: the eight paths, how far you are on each and what earns the next point there
     const next = STAGES[skillStage() + 1], left = Object.keys(DARES).filter(k => !SKILLED.dares[k]); // prettier-ignore
+    const row = w => `<button data-way="${w}"><b>${WAYS[w].name}</b><i>${wayCount(w)} of ${WAYS[w].skills.length}</i><span>${WAYS[w].use}</span></button>`;
     hudText(
       T.words,
-      `<h2>${T.guide ? "This is you" : "You"}</h2><p>${T.guide ? "Every line that leaves you is a way to be. You have a spark: choose one of the lit ones. Where a way splits you take one side, and the other shuts for a long time." : next ? `${S.say}<br>${next.at - skillCount()} more, and you are ${next.name}.` : "There is nothing left in you that is shut."}</p>
-<h3>What gives a spark</h3><ul><li>Doing what a way is about. Look at one to see what counts.</li>${left.slice(0, T.small ? 2 : 4).map(k => `<li>${DARES[k]}</li>`).join("")}<li>Something older than the ship, held against your chest</li><li>People who show you a move cost you a favour, and no spark</li></ul>`,
+      `<h2>Your paths</h2><p>Play a path and you earn its skill points. Spend a point on any path you like.${next ? ` ${next.at - skillCount()} more skills and you are ${next.name}.` : ""}</p>
+<div class="ways">${WAY_ORDER.map(row).join("")}</div>${left.length ? `<p class="deed">Also worth a point: ${left.slice(0, 2).map(k => DARES[k].charAt(0).toLowerCase() + DARES[k].slice(1)).join("; ")}.</p>` : ""}`,
     );
     hudText(T.acts, "");
     return uiHook("tree", T);
@@ -671,7 +681,7 @@ function treePanel() {
     why = TREE_WHY[st];
   hudText(
     T.words,
-    `<h4>${K.bridge ? K.of.map(w => WAYS[w].name).join(" and ") : `${W.name}<s>${K.tier === 4 ? "the great one" : other ? "a fork" : ""}</s>`}</h4><h2>${K.name}</h2><p>${K.say}</p>${key ? `<p class="key"><b>${key}</b></p>` : ""}${K.price ? `<p class="price">${K.price}</p>` : ""}${st === "yes" && other && !SKILLED.got[other.id] && skillStage() < 3 ? `<p class="fork">Take it, and <b>${other.name}</b> shuts.</p>` : ""}${W && !T.small ? `<p class="deed">${W.idea}<br>A spark comes from ${W.deed || "flying"}${W2 ? `: ${Math.floor(SKILLED.deeds[K.way] || 0)} of ${W2}` : ""}.</p>` : ""}`,
+    `<h4>${K.bridge ? K.of.map(w => WAYS[w].name).join(" and ") : `${W.name}<s>${K.tier === 4 ? "the strongest" : other ? "choose one of two" : ""}</s>`}</h4><h2>${K.name}</h2><p>${K.say}</p>${key ? `<p class="key"><b>${key}</b></p>` : ""}${K.price ? `<p class="price">${K.price}</p>` : ""}${st === "yes" && other && !SKILLED.got[other.id] && skillStage() < 3 ? `<p class="fork">Take this, and <b>${other.name}</b> stays closed until you have 15 skills.</p>` : ""}${W && !T.small ? `<p class="deed">${W.use}<br>${wayNext(K.way)}</p>` : ""}`,
   );
   hudText(
     T.acts,
@@ -715,6 +725,11 @@ function treeDo(what) {
   }
   treePanel();
 }
+// go to a path: the first skill you can learn there, or the last you have
+function treeWay(w) {
+  const L = WAYS[w].skills;
+  treePick((L.find(k => skillState(k.id) === "yes") || L.filter(k => SKILLED.got[k.id]).pop() || L[0]).id);
+}
 // from the body: to the first one you may learn
 function treeBest() {
   const id = TREE.order.find(k => k !== "you" && skillState(k) === "yes") || TREE.order.find(k => SKILLED.got[k]) || "airstep";
@@ -750,6 +765,7 @@ function treeMake() {
   T.acts = uiMake("div", "acts", T.panel);
   T.big = uiMake("div", "big", e);
   T.lend.onclick = () => treeDo("lend");
+  T.words.onclick = q => (q = q.target.closest("[data-way]")) && treeWay(q.dataset.way);
   T.acts.onclick = q => (q = q.target.closest("button")) && treeDo(q.dataset.do);
   const find = q => {
     let best = null, bd = hudTouch() ? 34 : 24; // prettier-ignore
@@ -777,8 +793,7 @@ function treeMake() {
       let w = null, least = 9; // prettier-ignore
       for (const n in TREE_WAYS) ((o => o < least && ((least = o), (w = n)))(Math.abs(turnTo(a, (TREE_WAYS[n].a * Math.PI) / 180))));
       if (own) w = own(q.clientX, q.clientY);
-      const L = WAYS[w].skills;
-      return treePick((L.find(k => skillState(k.id) === "yes") || L.filter(k => SKILLED.got[k.id]).pop() || L[0]).id);
+      return treeWay(w);
     }
     const id = find(q);
     if (!id) return void (T.small && treePick("you"));
