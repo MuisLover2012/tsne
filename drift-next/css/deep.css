@@ -92,3 +92,8 @@
   .ui13 #tree .ways { gap: 0; margin: 0.3em 0 0.5em; font-size: 0.94em }
   .ui13 #tree .ways button { padding-block: 0.17em; min-height: 0 }
 }
+@media (min-height: 501px) and (max-height: 800px) and (min-aspect-ratio: 1/1) {
+  .ui13 #tree aside { top: 11vh; bottom: calc(var(--b) + 46px) }
+  .ui13 #tree .ways { font-size: 0.86em }
+  .ui13 #tree .ways button { padding-block: 0.08em }
+}
