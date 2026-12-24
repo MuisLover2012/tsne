@@ -72,3 +72,20 @@ Ship (`30`, `31`, `32`, `34`, `content/ship.js`): the futuristic cockpit and thi
 - Lines short, plain and human. Player choices say what you will actually do or say. No planets, no real places, no made-up writing.
 - Many of us share four cores: one browser each, test only your own piece, `--only` where a tool has it, never the full smoke.
 - Notes for others: a section with your name in `NOTES-3.md` (append only). Nobody commits.
+
+## The fourth team (ten, all Opus 5.6, night of 24 Dec). Read STORY.md and the end of DIRECTION.md first
+| who | files | job |
+|---|---|---|
+| Body | `08c-self.js`, `08b-hands.js`, `08-body.js`, mirror part of `36-who.js` | looking down at yourself; the builder in a real mirror; hands go on |
+| Story | `15-quest.js`, `content/choices.js`, `35-with.js`, `content/bar-life.js` (not the cards) | steps 1, 2, 3, 5, 6 |
+| Heist | `content/well-shops.js`, `content/heist.js` (new), `40-trade.js` (new) | the gun at the pawnshop in all its ways; the shop screen with haggling |
+| Crime | `41-law.js` (new), `content/cell.js` (new), `26-minds.js` | crime, witnesses, being wanted, fines, the holding cell, standing |
+| Poker | `25-cards.js`, card part of `content/bar-life.js` | cards, dealing, hands at the table |
+| Skills | `24-skills.js`, `42-tree.js` (new), `20-moves.js` | the skill system from weak to overpowered |
+| Weapons | `21-guns.js`, `43-arms.js` (new), `22-foes.js`, `content/arena.js` | many more weapons, each a way to play |
+| Fall | `39-adrift.js`, `content/wreck.js`, `content/meets.js`, `31-flight.js`, `34-depart.js`, `content/ship.js` | steps 6 (airlock) to 10 |
+| Boarding | `44-boarding.js` (new), `content/bigship.js` (new) | step 11 |
+| Walk | `12-people.js`, `13-scenes.js`, `33-mate.js`, `37-view.js`, `12a-looks.js`, `content/people.js` | how everybody walks and stands, faces, third person |
+
+Rules as for the third team (ledger, `isFrom`, notes, one browser each, nobody commits). Notes: append a section to NOTES-4.md. Fact keys you own go there
+within 8 minutes. Another thread of the project is designing the look of the screens; build yours on the pieces in `14b-ui.js` and keep logic apart from looks.

@@ -42,13 +42,9 @@ and time slows while you have any; whoever falls to it gives the needle back).
 then they come to look; only then they fight. Steps are heard: crouched 1.3 m, walking 4 m, running 9.5 m. They lose you, search where they last saw you, go back, and stay wary.
 Who finds a body tells the others.
 **The hold**: from behind (or while they reel) E takes them. They stop shots for you and you still shoot; E chokes (1.5 s), right button throws them into others, Q lets go.
-**Skills** (`WAYS`, js/24): any way earns points by its own deeds, any point buys any skill whose turn it is.
+**Skills** (js/24): seven ways with forks, four stages, a great skill at the end of each. All of it is in SKILLS.md.
 
-| way | first | second | last |
-|---|---|---|---|
-| Runner | Off the wall: kick off walls | Load on the hip: a slide loads the gun | Storm: free dodges in the air as long as time is slow |
-| Rammer | Boots first: a slide takes legs away | Hammer: straight down from the air | Ride the pressure: the Maul carries you |
-| Steamer | Soft soles: running makes no sound | Your own steam (G) | One after another: also the big ones, then straight to the next |
-| Slow hand | Turned round: their shots fly back | Hang: in the air with your breath held | |
-| Breacher | Behind the plate: nothing comes through in a charge | Skittles: who you blast flies into the next | |
-| Trickster | The iron (V): out and back, hits both ways | On the line (hold V): pulls them to you, or you to it | |
+## The other weapons (js/43-arms.js) and foes (js/22-foes.js)
+Eighteen more, each one idea; numbers are in its row of `GUNS`. Pistols: Skip (off walls), Hush (wakes nobody). Heavy: Lob (balls that also throw you), Gyre (winds up while you run). Long: Tie (a cord that pulls two together).
+Beams: Torch (through plates), Arc (leaps on). Relics: Echo (what just misses you is yours), Swap (change places), Still (shots hang). Hand: Knife, Baton, Breaker, Iron. Thrown: Flash, Kettle, Magnet, Limpet.
+Foes: warden (behind a plate), flay (two knives, leaps), drone (flies), drummer (Maul), breacher (Gate). Test: `tools/fight.js --arms` (each quirk), `--bots` (a bot must win with each; `BOTS="swap still"` for some).

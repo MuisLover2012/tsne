@@ -117,29 +117,66 @@ const STORY = [
   { id: "down", line: "", back: "well", done: () => PLACE.id !== "well" || PLACE.arrived() },
   {
     id: "well",
-    line: "Find the bar: the big door at the bottom of the Well",
+    line: "Find the bar: a man in a hood wants a runner",
     mark: () => val(spot("bar").at),
     done: () => PLACE.id === "bar",
   },
   {
     id: "bar",
-    line: "The man with the package: sit down at his table",
-    mark: () => val((spot("man").chair || {}).at),
+    line: "The man in the hood: he sits in the corner",
+    mark: () => manWay(),
+    begin: () => PLACE.id === "bar" && !fact("story.gunWanted") && !MINDS.keep.left && questBeats([[2.2, () => QUEST.step === "bar" && !QUEST.seated && hudTell("A hood in the corner. A full cup, and no hand on it", 4)]]),
     done: () => PLACE.id === "bar" && QUEST.seated,
   },
-  { id: "sit", line: "", back: "bar", done: () => QUEST.t > 1.2 },
-  { id: "deal", line: "", back: "bar", begin: () => withTalk(), done: () => WITH.told },
-  { id: "rise", line: "", back: "docks", begin: () => withRise(), done: () => QUEST.t > 2 && !BODY.pose },
+  // he tests you, and sends you off for a gun; or you get up before that
+  {
+    id: "test",
+    line: "",
+    back: "bar",
+    begin: () => questBeats([[1.2, () => manTest(lay => (lay ? questGo("lay") : (questStand(), questGo(fact("story.gunWanted") ? "gun" : "bar"))))]]),
+    done: () => false,
+  },
+  // no marker until somebody told you something (content/story.js)
+  {
+    id: "gun",
+    line: () => gunTask(),
+    mark: () => gunWay(),
+    begin: () => (QUEST.asked = false),
+    // (you may sit down with him all the same)
+    tick: () => {
+      if (!QUEST.seated) QUEST.asked = false;
+      else if (!QUEST.asked && !storyGun()) ((QUEST.asked = true), manEmpty(questStand));
+    },
+    done: () => !!storyGun() && !TALK.on,
+  },
+  {
+    id: "show",
+    line: "You have a gun. Show it to the man in the hood",
+    mark: () => manWay(),
+    tick: () => !fact("story.gunShown") && !storyGun() && !BODY.pose && questGo("gun"),
+    done: () => PLACE.id === "bar" && QUEST.seated && !TALK.on,
+  },
+  {
+    id: "lay",
+    line: "",
+    back: "show",
+    begin: () => {
+      const tell = () => manReveal(() => (fact("bar.way") ? questGo("rise") : (questStand(), questGo("show"))));
+      fact("story.gunShown") ? tell() : gunLay(tell);
+    },
+    done: () => false,
+  },
+  { id: "rise", line: "", back: "docks", begin: () => withRise(), done: () => QUEST.t > 5 && WITH.up && !BODY.pose },
   {
     id: "docks",
-    line: "Walk with him to the docks: the orange door under the terrace, down in the Well",
+    line: "Walk with him to the docks: the orange door under the terrace",
     mark: () => withWay(),
     begin: () => WITH.on || withHere(),
     done: () => (PLACE.id === "docks" && DOCKS.step === "in") || PLACE.id === "lane",
   },
   {
     id: "board",
-    line: "Shut the hatch, then take the helm",
+    line: () => (PLACE.id === "docks" ? "Shut the hatch, then take the helm" : "Take the helm"),
     mark: () => (PLACE.id === "docks" ? val(PLACE.uses.find(u => u.door === PLACE.doors.hatch).at) : null),
     begin: () => (afterSet(), WITH.on || withHere()),
     done: () => PLACE.id === "lane" && HELM.on,
@@ -156,7 +193,7 @@ function questGo(id) {
   const s = STORY.find(q => q.id === id);
   if (!s) return;
   Object.assign(QUEST, { step: id, t: 0 });
-  hudLine(s.line);
+  hudLine(val(s.line));
   if (typeof sceneStory === "function") sceneStory(id);
   if (s.begin) s.begin();
   saveNow();
@@ -189,6 +226,9 @@ function questStand() {
     y = BODY.yaw;
   sfx("cloth", null, 0.7);
   bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [0.8, e[0], f + 1.4, e[2], y, -0.25, 0], [1.6, c.out[0], f + WALK.eye, c.out[1], y, -0.05, 0]], saveNow);
+  // (your hips over the seat, then over your feet beside the chair)
+  const [x, z] = c.seat, cx = Math.cos(c.yaw), cz = Math.sin(c.yaw), foot = [x + cx * 0.3, f + SELF.ankle, z + cz * 0.3, 0]; // prettier-ignore
+  BODY.pose.legs = [[0, x - cx * 0.13, f + 0.53, z - cz * 0.13, ...foot], [0.8, x - cx * 0.02, f + 0.68, z - cz * 0.02, ...foot], [1.6, c.out[0], f + 0.92, c.out[1], c.out[0], f + SELF.ankle, c.out[1], 0]]; // prettier-ignore
 }
 // every frame: the beats, then the step
 function questTick(dt) {
@@ -200,6 +240,7 @@ function questTick(dt) {
   const s = stepNow();
   if (!s) return;
   if (s.tick) s.tick(dt);
+  if (s === stepNow() && typeof s.line === "function") hudLine(s.line());
   if (s === stepNow() && s.done && s.done()) questGo(STORY[STORY.indexOf(s) + 1].id);
 }
 const questMark = () => {
@@ -326,7 +367,7 @@ function questTake() {
     sfx("pickup", null, 0.8);
     if (it) (itemPut(it, [...it.F.p], 0), handsGrab(1, it.m));
     questBeats([
-      [0.7, () => ((QUEST.busy = false), hob && say(hob, "Don't keep the man waiting, kid.", 2.4))],
+      [0.7, () => ((QUEST.busy = false), hob && say(hob, "Don't keep him waiting, kid. He's waited enough.", 2.4))],
       [0.75, () => ((HANDS.hold = null), it && (it.show = false))],
     ]);
   });
@@ -395,7 +436,7 @@ function questUses() {
     });
   }
   const chair = spot("man").chair;
-  if (chair) U.push({ at: chair.at, near: 1.8, say: () => (BODY.pose || WITH.on ? "" : "Sit down"), go: questSit });
+  if (chair) U.push({ at: chair.at, near: 1.8, say: () => (BODY.pose || WITH.on || manGone() ? "" : "Sit down with him"), go: questSit });
   if (L.clothes && PLACE.id === "berth-row" && QUEST.on && QUEST.dressed) L.clothes.hidden = true; // (back from the Well: you wear them)
   if (spot("doorCell").at) spot("doorCell").guard = () => (QUEST.dressed ? "" : "Not like this. Put your clothes on first.");
   if (!lift.call) return;

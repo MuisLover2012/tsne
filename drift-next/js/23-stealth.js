@@ -340,21 +340,21 @@ const GV = v3(),
   GP = v3();
 // can you take f: from behind while they don't know, or while they reel
 function grabCan(f) {
-  if (f.dead || f.state === "held") return false;
+  if (f.dead || f.off || f.state === "held" || f.K.fly || (f.shield && f.awake && f.state !== "stagger")) return false; // (43, 22: drones, plates)
   const p = f.p,
     dx = p.x - BODY.x,
     dz = p.z - BODY.z,
     d = len2(dx, dz);
   if (d > HOLD.reach || Math.abs(BODY.y) > 0.5 || Math.abs(turnTo(BODY.yaw, Math.atan2(dz, dx))) > 0.75) return false;
-  if (f.K.tool === "bar" && !skill("next")) return false;
+  if (f.K.tool === "bar" && !skill("big")) return false;
   const behind = Math.abs(turnTo(p.yaw, Math.atan2(-dz, -dx))) > 1.6;
-  return f.state === "stagger" || (behind && (!f.awake || !f.see || skill("next")));
+  return f.state === "stagger" || (behind && (!f.awake || !f.see || skill("big")));
 }
 // E, in a fight: take, or choke who you hold. True when it did something
 function fightUse() {
   if (!FIGHT.on || FIGHT.down) return false;
   const G = GRAB;
-  G.long = skill("next") ? 0.3 : HOLD.choke;
+  G.long = skill("hop") || GREAT.on === "blind" ? 0.3 : HOLD.choke;
   if (G.f) return (G.choke || ((G.choke = 0.001), sfx("cloth", null, 0.9)), true);
   if (G.can) return (grabTake(G.can), true);
   if (G.next) return ((G.dash = 0.32), (G.to = G.next), sfx("dodge", null, 0.8), true);
@@ -369,6 +369,7 @@ function grabTake(f) {
   f.blow = null;
   f.charge = 0;
   f.tip.hidden = true;
+  if (f.shield) foeUnshield(f, [Math.cos(p.yaw), 0, Math.sin(p.yaw)]);
   f.fallen = { vy: 0.5, vx: Math.cos(p.yaw) * 0.8, vz: Math.sin(p.yaw) * 0.8, spin: 1.5, still: false };
   f.body.at[0] = f.body.at[2] = -99; // (you two touch now: nothing pushes you apart)
   p.path = null;
@@ -510,7 +511,7 @@ function grabTick(dt) {
       b.yaw += turnTo(b.yaw, Math.atan2(f.p.z - b.z, f.p.x - b.x)) * Math.min(1, dt * 16);
       if (f.dead) G.dash = 0;
       else if (d < 0.25 || G.dash <= 0) ((G.dash = 0), (b.yaw = f.p.yaw), d < 1.2 && grabTake(f));
-    } else if (!G.can && skill("next") && FIGHT.t - (G.last ?? -9) < 4) {
+    } else if (!G.can && ((skill("hop") && FIGHT.t - (G.last ?? -9) < 4) || GREAT.on === "blind")) {
       // the next one, a few steps away, for a few seconds after the last
       let best = 0.5;
       for (const f of FOES.list) {

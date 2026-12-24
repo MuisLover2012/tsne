@@ -255,6 +255,7 @@ function bodyCam(t) {
     const T = b.fresh ? b.pose.t : lerp(w.poseT, b.pose.t, t);
     for (let i = 0; i < 3; i++) e[i] = bodyPoseAt(b.pose.keys, T, i + 1);
     C.roll = bodyPoseAt(b.pose.keys, T, 6);
+    selfNod(C, b.pose.legs ? 1 - clamp(bodyPoseAt(b.pose.legs, T, 7) * 2, 0, 1) : b.pose.hold ? 0 : 1); // (08c)
     return C;
   }
   const pace = Math.min(1.5, lerp(w.pace, b.pace, t)),
@@ -265,5 +266,6 @@ function bodyCam(t) {
   e[1] = lerp(b.old[1], b.y, t) + lerp(w.lift, b.lift, t) + lerp(WALK.eye, WALK.eyeLow, smooth(lerp(w.low, b.low, t))) - (0.5 + 0.5 * Math.cos(2 * s)) * WALK.bob * 2 * pace; // prettier-ignore
   C.roll = Math.cos(s) * 0.002 * pace;
   if (typeof movesCam === "function") movesCam(C);
+  selfNod(C); // (looking down, your eyes tip round your neck: 08c)
   return C;
 }

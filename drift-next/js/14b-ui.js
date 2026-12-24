@@ -17,6 +17,8 @@ const UI = {
 // A look with files of its own (css/uiN.css, js/14x-*.js) puts itself here: UI_LOOKS[n] = { cam, on, off, line, choices, talkOff, menu, mark, menuOff, tick, shop, tree }.
 // All are optional. cam: { wide, tall }, each [how much closer, turn, dip] in a talk (see uiCam). on(), off(): the look is chosen, left.
 // line(name, text, mine): a line of a talk is said, by them or by you. choices(opts): the choices stand in #opts. talkOff(): the talk is over.
+// trade(TRADE): the shop (#trade, 40-trade.js) is drawn or another thing is chosen. tradeOff(): it is shut. The skills (42-tree.js): tree(TREE): its words are drawn. treeLay(TREE): put its plates elsewhere (TREE.at).
+// treeSize(TREE): the screen has another size. treeDraw(g, U, E, e, now): draw all of the canvas yourself. treeWayAt(x, y): which way a finger means from far off, or null
 // menu(page): a menu is drawn (page: null for start, pause, settings). mark(): another row is chosen. menuOff(): menus are gone. tick(dt): every frame of play
 const UI_LOOKS = {};
 const uiHook = (name, a, b, c) => {
@@ -128,7 +130,6 @@ function uiMenu(page) {
   hudShow(el("mhave"), t.length > 0);
   if (page && !page.now.length) hudText(el("mrows"), `<p class="none">${uiVal(page.empty) || "Nothing yet."}</p>`);
   document.documentElement.classList.toggle("inmenu", !!HUD.menu);
-  treeShow();
   uiHook("menu", page || null);
 }
 // what you have, for the foot of every page: cells and how you are
@@ -263,7 +264,7 @@ function uiTick(dt) {
     uiMeterSet(el("vbr"), FIGHT.breath, FIGHT.most);
     if (UI.breath !== FIGHT.breath) (el("vital").style.setProperty("--breath", (UI.breath = FIGHT.breath) / FIGHT.most), 0);
     const g = GUN.id && gunNow(),
-      say = g ? `<b class="num">${uiDigits(GUN.load[GUN.id], g.load > 9 ? 2 : 1)}</b><s>${g.name || GUN.id}</s>` : "";
+      say = g ? `${g.slot === "hand" ? "" : `<b class="num">${uiDigits(GUN.load[GUN.id] + (g.slot === "throw" ? ARMS.stock[GUN.id] || 0 : 0), g.load > 9 ? 2 : 1)}</b>`}<s>${g.name || GUN.id}</s>` : "";
     hudText(el("vgun"), say);
     el("vital").classList.toggle("low", FIGHT.hp < 2);
   }
@@ -285,7 +286,40 @@ function uiAt(e, x, y) {
   e.style.setProperty("--x", x + "px");
   e.style.setProperty("--y", y + "px");
 }
-// the strip at the top: marks every 15 degrees, the ship's four ways, and where your task is
+// the strip at the top: marks every 15 degrees, the ship's four ways, and where your task is. Its marks and words are drawn once, on two long
+// strips (the four ways, and the small marks); after that they are only shoved along and faded to the sides: writing with a shadow took 5 ms a time
+const COMPASS = { wide: 1.05, w: 0, big: null, small: null, fades: null, pen: null }; // (wide: radians each side)
+function compassMake(c, W, H, k) {
+  const long = Math.ceil((W / 2 / COMPASS.wide) * Math.PI * 2),
+    sheet = (w, draw) => {
+      const s = document.createElement("canvas");
+      s.width = w;
+      s.height = H;
+      draw(s.getContext("2d"));
+      return s;
+    },
+    font = `500 ${13 * k}px ${getComputedStyle(c).fontFamily}`,
+    strip = big =>
+      sheet(long + W, g => {
+        g.textAlign = "center";
+        g.font = font;
+        g.shadowColor = "#000";
+        g.shadowBlur = 4 * k;
+        g.fillStyle = "rgb(240 232 216)";
+        for (let i = -6; i < 36; i++) {
+          if ((i % 6 === 0) !== big) continue;
+          const x = Math.round(W / 2 + (i / 24) * long);
+          g.fillRect(x, 0, Math.max(1, Math.round(k)), (big ? 13 : i % 3 ? 6 : 9) * k);
+          if (big) g.fillText(["Fore", "Starboard", "Aft", "Port"][(i / 6 + 4) % 4], x, 28 * k);
+        }
+      }),
+    fade = most =>
+      sheet(W, g => {
+        for (let x = 0; x < W; x++) ((g.fillStyle = `rgb(0 0 0 / ${Math.min(1, most * Math.max(0, 1 - ((x + 0.5) / (W / 2) - 1) ** 2))})`), g.fillRect(x, 0, 1, H)); // prettier-ignore
+      });
+  Object.assign(COMPASS, { w: W, long, big: strip(true), small: strip(false), fades: [fade(1.6), fade(0.9)] });
+  COMPASS.pen = sheet(W, () => {}).getContext("2d");
+}
 function uiWays() {
   const c = el("ways"),
     show = UI.look === 2 && !TALK.on && !(typeof HELM === "object" && HELM.on);
@@ -297,37 +331,38 @@ function uiWays() {
     yaw = USE_CAM.yaw,
     at = questMark(),
     mark = at ? Math.atan2(at[2] - USE_CAM.eye[2], at[0] - USE_CAM.eye[0]) : null,
-    was = `${W} ${Math.round(yaw * 200)} ${mark === null ? "" : Math.round(mark * 100)}`;
-  if (UI.ways === was) return;
-  UI.ways = was;
-  if (c.width !== W) ((c.width = W), (c.height = H), (c.style.width = W / k + "px"), (c.style.height = H / k + "px"));
+    turned = Math.round(yaw * 200),
+    to = mark === null ? 1e6 : Math.round(mark * 100);
+  if (c.width === W && UI.wayYaw === turned && UI.wayTo === to) return;
+  UI.wayYaw = turned;
+  UI.wayTo = to;
+  if (c.width !== W || !COMPASS.big) {
+    ((c.width = W), (c.height = H), (c.style.width = W / k + "px"), (c.style.height = H / k + "px"));
+    compassMake(c, W, H, k);
+    if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => (COMPASS.big = null)); // (written with the wrong letters: again)
+  }
   const g = (c.pen ||= c.getContext("2d")),
-    wide = 1.05, // (radians each side)
-    put = a => {
-      const d = Math.atan2(Math.sin(a - yaw), Math.cos(a - yaw));
-      return [W / 2 + (d / wide) * (W / 2), Math.max(0, 1 - (d / wide) ** 2), d];
-    };
+    q = COMPASS.pen,
+    from = Math.round((((yaw / (Math.PI * 2)) % 1) + 1) % 1 * COMPASS.long); // prettier-ignore
   g.clearRect(0, 0, W, H);
-  g.textAlign = "center";
-  g.font = `500 ${13 * k}px ${getComputedStyle(c).fontFamily}`;
-  g.shadowColor = "#000";
   g.fillStyle = "rgb(240 232 216 / 0.35)";
   g.fillRect(W * 0.06, 0, W * 0.88, k);
-  g.shadowBlur = 4 * k;
-  for (let i = 0; i < 24; i++) {
-    const [x, o] = put((i * Math.PI) / 12);
-    if (o <= 0) continue;
-    const big = i % 6 === 0;
-    g.fillStyle = `rgb(240 232 216 / ${Math.min(1, o * (big ? 1.6 : 0.9))})`;
-    g.fillRect(Math.round(x), 0, Math.max(1, Math.round(k)), (big ? 13 : i % 3 ? 6 : 9) * k);
-    if (big) g.fillText(["Fore", "Starboard", "Aft", "Port"][i / 6], x, 28 * k);
+  for (let i = 0; i < 2; i++) {
+    q.globalCompositeOperation = "copy";
+    q.drawImage(i ? COMPASS.small : COMPASS.big, from, 0, W, H, 0, 0, W, H);
+    q.globalCompositeOperation = "destination-in";
+    q.drawImage(COMPASS.fades[i], 0, 0);
+    g.drawImage(q.canvas, 0, 0);
   }
   if (mark === null) return;
-  const d = put(mark)[2],
-    x = clamp(W / 2 + (d / wide) * (W / 2), 7 * k, W - 7 * k);
+  const d = Math.atan2(Math.sin(mark - yaw), Math.cos(mark - yaw)),
+    x = clamp(W / 2 + (d / COMPASS.wide) * (W / 2), 7 * k, W - 7 * k);
   g.fillStyle = "#ff9d4a";
+  g.shadowColor = "#000";
+  g.shadowBlur = 4 * k;
   g.beginPath();
   (g.moveTo(x, 13 * k), g.lineTo(x - 6 * k, 1 * k), g.lineTo(x + 6 * k, 1 * k), g.fill());
+  g.shadowBlur = 0;
 }
 // ---- your eyes, a little: closer to who you talk with; down to your wrist while you read it (look 1) ----
 function uiCam(cam, dt) {
@@ -521,15 +556,20 @@ function wristOff() {
   e.style.width = e.style.height = e.style.transform = e.style.opacity = e.ls = "";
   e.lw = e.lh = 0;
 }
-// ---- which look: #ui=1 to 6 in the address, else the setting ----
+// ---- which look: #ui=1 to 3 or 7 to 9 in the address, else the setting ----
 function uiLook(n) {
   uiHook("off");
   UI.look = n;
-  document.documentElement.classList.remove("ui1", "ui2", "ui3", "ui4", "ui5", "ui6");
+  document.documentElement.classList.remove("ui1", "ui2", "ui3", "ui7", "ui8", "ui9");
   document.documentElement.classList.add("ui" + n);
   wristOff();
   uiHook("on");
   uiAgain();
+}
+// a shop or the skills open while the look changes: drawn again
+function uiAgain() {
+  if (TRADE.on) ((TRADE.sig = ""), tradeDraw());
+  if (TREE.on) (treeLay(), treeSize(), treePanel());
 }
 // in a menu the thing beside the list goes on turning
 function uiTurning(now) {

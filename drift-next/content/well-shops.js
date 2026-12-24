@@ -109,16 +109,16 @@ function* wellPawn(W) {
   r.haze = 0.009;
   deckAndRoof(r, S.x0, S.z0, S.x1, S.z1, h, { worn: 0.95, c: [0.26, 0.22, 0.19], roof: [0.19, 0.15, 0.13], hang: [[14.4, -7]] });
   hullWall(r, "S", S.z1, S.x0, S.x1, h, [[...S.door, 2.3], [...S.window, 2.3, 0.95]], { c: WALL, worn: 0.4, top: 2.38 });
-  const n = hullWall(r, "N", S.z0, S.x0, S.x1, h, [], { c: WALL, worn: 0.3, plain: [[S.x0, S.x1]] }),
+  const n = hullWall(r, "N", S.z0, S.x0, S.x1, h, [[...PBACK.door, 2.05]], { c: WALL, worn: 0.3, plain: [[S.x0, S.x1]] }),
     w = hullWall(r, "W", S.x0, S.z0, S.z1, h, [], { c: WALL, worn: 0.45, plain: [[-10.9, -8.7]] }),
     e = hullWall(r, "E", S.x1, S.z0, S.z1, h, [], { c: WALL, worn: 0.4, plain: [[-8.5, -6.3]] });
   yield;
   goodsRack(n, 9.0, 10.9, 3.7, ODD, { from: 0.06, gap: 0.3 });
-  goodsRack(n, 12.7, 14.7, 8.1, ODD, { from: 0.06, gap: 0.25 });
+  goodsRack(e, -10.6, -9.6, 8.1, ODD, { from: 0.06, gap: 0.25 });
   goodsRack(e, -8.3, -6.6, 6.6, ODD, { from: 0.06, cloth: true, gap: 0.35 });
   // tags on strings from the shelves' things
-  for (let i = 0; i < 14; i++) {
-    const x = i < 7 ? 9.15 + i * 0.26 : 12.85 + (i - 7) * 0.26;
+  for (let i = 0; i < 7; i++) {
+    const x = 9.15 + i * 0.26;
     n(x, 1.02 + 0.03 * hash(i), 0.43, x + 0.045, 1.137, 0.44, [0.62, 0.55, 0.4], { solid: false, kind: "cloth", rim: 0 });
   }
   yield;
@@ -151,7 +151,6 @@ function* wellPawn(W) {
   yield;
   // your side: what nobody came back for
   modelAt(r, "crateStack", 9.4, 0, -6.75, "S", { scale: 0.95 });
-  modelAt(r, "chair", 14.2, 0, -9.7, "E", { c: [0.34, 0.25, 0.17] });
   modelAt(r, "packCrate", 9.1, 0, -10.4, "W");
   modelAt(r, "bin", 9.15, 0, -8.15, "W");
   // a suit on a stand by the window: an empty hull suit, its tag on it
@@ -234,6 +233,15 @@ function* wellLane(W, holes) {
 // wares: [thing, x, y, z, yaw] on the counter. takes(id): do they want it. pays: which part of its worth. yours: where your thing is put
 const SHOPS = {
   hesk: {
+    // how she haggles (js/40-trade.js). falls: what works on her, and what does not. tells: how she names a price, in turn
+    trade: {
+      falls: { praise: -0.6, fault: 1, other: 0.8, quiet: 0, leave: 0.3 }, tells: ["guess", "shaky", "talky", "hurry", "proud"], least: 0.6,
+      open: "Say what you want. I'll say what it costs.", first: "For what? Put something on the counter first.", pay: "For that? #.",
+      words: { guess: ["Let me think. #. Say, #.", "It was... #. I think it was #."], shaky: ["#. There's a dent. It's on the other side. #.", "#. The seal is good. Mostly."], talky: ["#, and that's fair, ask anyone, ask my sister, she'd say more, well, she's dead, but #.", "# is nothing, I pay nearly that, not that, but nearly, you see how it is."], hurry: ["#. I want this shelf empty before the count.", "#. Quick, the shift comes down in a minute."], proud: ["#. That one I'd eat myself.", "#. Oldest seal on the shelf. Look at it."] },
+      yes: { praise: "Hm. You looked properly, at least.", fault: "...You saw that. Yes. It comes off the price.", other: "Who? No, don't say. Fine.", quiet: "...What. All right, stop looking at me like that.", leave: "Wait. Wait. Come back.", own: "Well. That's worth something to me." },
+      no: { praise: "It's a tin. Don't sing to it.", fault: "There is nothing wrong with it. I count them and I wash them.", other: "Then buy it there.", quiet: "I can stand here as long as you.", leave: "Mind the plank.", own: "Once was enough." },
+      low: "Put that away before somebody sees it.", same: "I heard you the first time.", near: "A bit more. We are nearly there.", last: "No. That's the price, and that's the end.", end: "I've said it. I won't say it again.", go: "Go, then. The plank is loose.", won: "You're worse than my mother. Take it.", done: "Good. Written.",
+    },
     place: "well", name: "Hesk", inside: [46.8, 18.1, 53.2, 23], pays: 0.5, hot: false,
     get yours() { return [49.72, WELL.deck + 0.93, 20.6]; },
     wares: [["tin", 48.98, 0, 20.58, 0.4], ["tin", 49.12, 0, 20.72, 1.2], ["ration", 49.28, 0, 20.56, 0.2], ["water", 49.24, 0, 20.77, 0], ["bandage", 50.0, 0, 20.55, 0.5], ["tape", 50.16, 0, 20.62, 0], ["fuse", 50.32, 0, 20.55, 0], ["gloves", 50.5, 0, 20.66, 1.4]],
@@ -246,6 +254,15 @@ const SHOPS = {
     small: ["Forty years I've counted these. Never once more than the day before.", "When the tins go, the Row goes. So I count."],
   },
   tamo: {
+    // how he haggles. He likes to be told he has an eye, and he can't stand a silence; the shop next door he won't hear about
+    trade: {
+      falls: { praise: 1, fault: 0, other: -0.6, quiet: 0.8, leave: 0.4 }, tells: ["proud", "talky", "hurry", "guess", "shaky"], least: 0.6,
+      open: "Look, look. Point. Don't touch.", first: "You are bargaining about air. Put something on the counter.", pay: "For that, #. Don't cry.",
+      words: { proud: ["#. I had offers. I kept it. Look at the line of it.", "#. Cleaned it myself, eleven nights."], talky: ["#, a good price, a friend's price, I shouldn't, my wife would kill me, if I had one, #.", "#. And it's cheap, everybody says so, they say Tamo, you're too good, I say I know."], hurry: ["#. I'd like it gone before the lamps change.", "#. Now. Later I may not have it. Later I may not be here."], guess: ["What do I ask for this... #. Yes. #.", "#? It's a number. # is a number."], shaky: ["#. It works. It has worked.", "#. That's not a crack. That's... wear."] },
+      yes: { praise: "You have eyes. Nobody has eyes any more.", fault: "...That was there when I got it. Fine. Less.", other: "Him? He's a thief. I'm the honest one. Less, then.", quiet: "...All right! Say something, at least. Less.", leave: "Ah, ah, ah. Who said go? Come here.", own: "Ha. That's a trade I like." },
+      no: { praise: "Yes, yes. That costs extra, to hear me agree.", fault: "That's not a fault. That's its life.", other: "Then go to him. He sells soup.", quiet: "...You are asleep? The price is awake.", leave: "Go, go. It waits for somebody with cells.", own: "That works one time, friend." },
+      low: "For that I let you smell it.", same: "Louder doesn't make it more.", near: "Warmer. Warmer.", last: "No more. The hatch is open, my hand is shut.", end: "That is the price. I am tired.", go: "Off you go. It will still be here. Or it won't.", won: "I have been robbed, and I was awake for it. Take it, take it.", done: "Lovely. No papers.",
+    },
     place: "well", name: "Tamo", inside: [8.8, -10.9, 15, -6.2], pays: 0.55, hot: true,
     yours: [11.98, 0.99, -8.47],
     wares: [["shard", 11.36, 0, -8.5, 0.5], ["coil", 11.52, 0, -8.46, 0], ["wrench", 12.36, 0, -8.46, 0.1], ["cap", 12.62, 0, -8.46, 1.57], ["singer", 10.98, 0, -8.46, 1.2], ["lampstick", 10.72, 0, -8.46, 0.2], ["dockcoat", 10.4, 0, -8.46, 0]],
@@ -260,18 +277,6 @@ const SHOPS = {
     small: ["The guns? Nobody came back for them. Think about that.", "Found it. Didn't ask where."],
   },
 }; // prettier-ignore
-// ways to bring a price down: each speaks to one side of them (26-minds). need: only for who can say it. hard: how much it asks
-const HAGGLE = [
-  { id: "gain", say: "Say you'll be back and buy more", way: "gain", hard: 50, yes: "Hm. More than once? All right.", no: "They all come back. In words." },
-  { id: "duty", say: "Say it's for somebody who needs it", way: "duty", hard: 58, yes: "...Don't make me soft. Take it.", no: "Everybody needs. That's why there's a price." },
-  { id: "pride", say: "Say the shop next door asks less", way: "pride", hard: 50, yes: "Next door? Next door sells rust. Here. Mine is better and it's cheaper.", no: "Then go next door." },
-  { id: "hauler", say: "Offer to stack the heavy crates", way: "duty", hard: 8, from: "hauler", tag: "Hauler", yes: "My back thanks you.", no: "With that face? No." },
-  { id: "tinker", say: "Say the lamp needs a new contact, and set it", way: "gain", hard: 2, from: "tinker", tag: "Tinker", yes: "It stopped flickering. It never stopped flickering.", no: "Don't touch my lamp." },
-  { id: "fallen", say: "Name what it cost in the upper rings", way: "pride", hard: 12, from: "fallen", tag: "Fallen house", yes: "That little, up there? Thieves, all of them. Fine.", no: "You're not up there now." },
-  { id: "guard", say: "Look at what is under the counter, and say nothing", way: "others", hard: 14, from: "guard", tag: "Guard", yes: "...Let's not be difficult.", no: "Look all you like. You gave the coat back." },
-  { id: "thief", say: "Tell them how you would rob the place", way: "others", hard: 14, from: "thief", tag: "Thief", yes: "The back wall. Of course. I'll fix that. Less, then.", no: "Is that a joke or a plan?" },
-  { id: "choir", say: "Say the blessing for a full shelf", way: "duty", hard: 12, from: "choir", tag: "Choir", yes: "My mother said that. Take it for less.", no: "Blessings I have. Cells I need." },
-]; // prettier-ignore
 addMind("tamo", { greed: 78, pride: 34, nerve: 48, temper: 40, loyal: 28, trust: 45 });
 // what you did, and what you were, on the price: [when, times, what they say with the price]. The first line that is new to you is said, once
 const SHOP_KNOWS = {
@@ -283,12 +288,12 @@ const SHOP_KNOWS = {
     [() => ["in", "well"].includes(fact("job.shove")), 0.92, "I heard about Venn. Good."],
     [() => fact("job.heat") === "told", 1.12, "Somebody lost a berth over a heater. I hear who talked."],
     [() => !!fact("row.putOut"), 1.15, "You sleep warm, and somebody else doesn't. It's in the price."],
-    [() => fact("walk.wanted"), 1.2, "They showed me your face this morning. Standing next to you costs extra."],
+    [() => shopWanted(), 1.2, "They showed me your face this morning. Standing next to you costs extra."],
     [() => isFrom("fallen"), 1.15, "Upper ring price. You can hear why when you talk."],
     [() => isFrom("thief"), 1.1, "With you I count twice. Counting costs."],
   ],
   tamo: [
-    [() => fact("walk.wanted"), 1.25, "A face on a list! You need things more than other people do."],
+    [() => shopWanted(), 1.25, "A face on a list! You need things more than other people do."],
     [() => fact("raid.crate") || fact("raid.key"), 0.85, "Somebody went through the lane's hold. No, no. I say nothing. I like them."],
     [() => fact("job.box") === "sold", 0.88, "For the one who sold me Hesk's box? A friend's price."],
     [() => fact("job.debt") === "squeezed", 1.1, "You squeeze people for Kesh. So I ask a bit more. In case."],
@@ -307,7 +312,7 @@ function shopWhy(id) {
   if (row) told[id + SHOP_KNOWS[id].indexOf(row)] = 1;
   return row ? row[2] : "";
 }
-const SHOP = { on: null, bid: null, held: null, coin: [], next: 4 };
+const SHOP = { held: null, next: 4 };
 const shopOf = id => SHOPS[id] && SHOPS[id].place === PLACE.id && SHOPS[id];
 const shopFact = (id, k) => `shop.${id}.${k}`;
 // what lies on the counters today: what was sold comes back after six minutes of your time
@@ -329,17 +334,19 @@ function shopsOpen() {
     });
   }
 }
-// what they ask for it: their greed, how they feel about you, what you talked them down to
+const SHOP_MOOD = { warm: 0.85, calm: 1, cold: 1.25, angry: 1.6, afraid: 0.8 };
+// are they looking for you now? (once it is paid or forgotten, the price forgets too)
+const shopWanted = () => (lawIs() ? lawHeat() > 0 && (fact("walk.wanted") || lawWanted()) : fact("walk.wanted"));
+// what they ask for it before you talk: their greed, how they feel about you, what you did
 function shopPrice(id, thing) {
   const m = mindMood(id),
-    k = { warm: 0.85, calm: 1, cold: 1.25, angry: 1.6, afraid: 0.8 }[m] * (0.9 + mindTemper(id).greed / 400),
+    k = SHOP_MOOD[m] * (0.9 + mindTemper(id).greed / 400),
     named = shopNamed(id),
-    plain = Math.round(THINGS[thing].worth * k),
-    bid = SHOP.bid && SHOP.bid.thing === thing ? SHOP.bid.cut : 1,
-    full = Math.max(1, named < 0.93 ? Math.min(plain - 1, Math.round(plain * named)) : named > 1.07 ? Math.max(plain + 1, Math.round(plain * named)) : plain); // (what you did is worth a cell at least)
-  return Math.max(1, Math.min(Math.round(full * bid), full - Math.round((1 - bid) * 5))); // (each good word is worth a cell at least)
+    plain = Math.round(THINGS[thing].worth * k);
+  return Math.max(1, named < 0.93 ? Math.min(plain - 1, Math.round(plain * named)) : named > 1.07 ? Math.max(plain + 1, Math.round(plain * named)) : plain); // (what you did is worth a cell at least)
 }
-const shopPays = (id, thing, hot) => Math.max(THINGS[thing].worth ? 1 : 0, Math.floor(THINGS[thing].worth * SHOPS[id].pays * (hot ? 0.75 : 1) * ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) * clamp(1 / shopNamed(id), 0.75, 1.25) + 0.25)) + (SHOP.bid && SHOP.bid.thing === thing ? Math.round((1 - SHOP.bid.cut) * 5) * Math.max(1, Math.round(THINGS[thing].worth / 8)) : 0);
+// (never more than six parts in ten of what they ask for the same thing: nobody gets rich by carrying one tin to and fro)
+const shopPays = (id, thing, hot) => Math.max(THINGS[thing].worth ? 1 : 0, Math.min(Math.floor(shopPrice(id, thing) * 0.6), Math.floor(THINGS[thing].worth * SHOPS[id].pays * (hot ? 0.75 : 1) * ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) * clamp(1 / shopNamed(id), 0.75, 1.25) + 0.25)));
 // the keeper stops what they do and turns to you; then goes on with it
 function shopStop(p) {
   if (SCENES.actors[p.id]) ((SHOP.held = SCENES.actors[p.id]), delete SCENES.actors[p.id]);
@@ -379,135 +386,24 @@ function shopPay(id, n, then) {
     actorRun(id, [["look", at], ["touch", 1, [at[0], at[1] + 0.02, at[2]], [0, -1, 0], 0.5, 0.4, "palm"], ["call", gone], ["rest", 1, 0.5], ["look", "you"], ["wait", 0.6]], false, () => shopGoOn(p)); // prettier-ignore
   });
 }
-// the ways to talk that are still open for this thing
-const shopWays = (id, back) =>
-  HAGGLE.filter(h => (!h.from || isFrom(h.from)) && !(SHOP.bid.tried || []).includes(h.id)).slice(-4).map(h => [h.say, h.id, null, h.tag ? { tag: h.tag } : undefined]).concat([["Leave the price as it is", back]]); // prettier-ignore
-const shopTalkers = (id, back) =>
-  Object.fromEntries(
-    HAGGLE.map(h => [h.id, { say: [""], next: back, run: () => {
-      const ok = mindPush(id, h.way, { hard: h.hard });
-      SHOP.bid.tried.push(h.id);
-      if (ok) SHOP.bid.cut = Math.max(0.6, SHOP.bid.cut - 0.2);
-      TALK.node = { ...TALK.node, say: [ok ? h.yes : mindOpen(id) ? h.no : "Enough. That's the price."] };
-    } }]),
-  ); // prettier-ignore
 // a node whose words are worked out as it opens
 const shopNode = (words, opts, o = {}) => ({ say: [""], ...o, run: () => ((TALK.node = { ...TALK.node, say: [].concat(words()), opts: opts ? opts() : undefined, next: o.next }), o.run && o.run()) });
 const shopBarred = id => !!fact(shopFact(id, "barred"));
-// you ask the price of what lies there
-function shopAsk(L) {
-  const id = L.ware.shop,
-    S = SHOPS[id],
-    p = mindBody(id),
-    D = gearData(),
-    T = THINGS[L.id];
-  if (!p) return;
-  if (shopBarred(id)) return shopTalk(id);
-  shopStop(p);
-  SHOP.bid = { thing: L.id, cut: 1, tried: [] };
-  const price = () => shopPrice(id, L.id),
-    owe = () => D.debt[id] || 0,
-    get = () => {
-      (D.sold[id] ||= {})[L.ware.i] = Math.max(1, D.clock);
-      L.owner = L.hot = "";
-      L.ware = null;
-      USE = L.use;
-      usePress(); // (your hand goes to it: it is yours)
-    },
-    swaps = () => D.have.filter(r => THINGS[r.id].worth >= price() * 0.8 && r.id !== L.id && S.wants.includes(THINGS[r.id].kind) && (S.hot || !r.hot)).sort((a, b) => THINGS[a.id].worth - THINGS[b.id].worth).slice(0, 2);
-  let then = () => shopGoOn(p);
-  const nodes = {
-    price: shopNode(
-      () => [SHOP.bid.tried.length ? "" : shopWhy(id), `${T.name}. ${gearCount(price()).replace(/^./, c => c.toUpperCase())}.`].filter(Boolean),
-      () => [
-        [`Pay ${gearCount(price())}`, "sold", () => ((n => (then = () => shopPay(id, n, get)))(price()), mindDid("paid", id)), { need: () => QUEST.cells >= price() }],
-        ["Talk the price down", "ways", null, { need: () => SHOP.bid.tried.length < 3 && mindOpen(id) && price() > 1 }],
-        ...swaps().map(r => [`Swap it for your ${thingName(r.id).replace(/^the /, "")}`, "swap", () => (then = () => (gearShow(r.id, r.hot || ""), worldAfter(0.45, () => (gearPutFor(S.yours, () => (shopTakeIn(id), get()))))))]),
-        ["Take it and pay later", null, () => shopCredit(id, price(), n => (then = get)), { need: () => QUEST.cells < price() || owe() > 0 }],
-        ["Leave it", null],
-      ],
-    ),
-    ways: shopNode(() => "I'm listening. Not long.", () => shopWays(id, "price")),
-    sold: { say: [mindMood(id) === "warm" ? "For you, any time." : "Done."], next: null },
-    swap: { say: ["That for this? ...Put it here."], next: null },
-    ...shopTalkers(id, "price"),
-  }; // prettier-ignore
-  talkOpen(p, { start: "price", nodes }, () => then());
-}
-// on credit: only for who they trust; what you owe is remembered, and asked for
-function shopCredit(id, n, ok) {
-  const D = gearData(),
-    p = mindBody(id),
-    S = SHOPS[id],
-    good = mindOf(id).trust >= 45 && !(D.debt[id] > 0) && !["angry", "cold"].includes(mindMood(id)) && shopNamed(id) < 1.3 && !(isFrom("thief") || (isFrom("fallen") && shopNamed(id) > 1));
-  say(p, good ? S.tick : D.debt[id] > 0 ? S.owe(D.debt[id]) + " First that." : S.noTick, 3);
-  if (!good) return;
-  D.debt[id] = (D.debt[id] || 0) + n;
-  D.since = D.clock;
-  factSet(shopFact(id, "owed"), D.debt[id]);
-  ok(n);
-}
-// what you hold goes down at `at`; then: as it lies there
-function gearPutFor(at, then) {
-  if (!GEAR.hand) return;
-  GEAR.hand.stage = "carry";
-  gearPut(at);
-  GEAR.hand.after = L => ((SHOP.lies = L), then && then(L));
-}
-// the keeper puts away what lies before them
-function shopTakeIn(id) {
-  const L = SHOP.lies,
-    p = mindBody(id);
-  if (!L) return;
-  SHOP.lies = null;
-  L.use.say = L.use.say2 = () => "";
-  const off = () => (gearAway(L), sfx("cloth", L.at, 0.5));
-  if (!p || p.arms.some(a => a.holding)) return void worldAfter(1, off);
-  worldAfter(0.6, () => actorRun(id, [["look", [...L.at]], ["touch", 1, [L.at[0], L.at[1] + gearSize(L.id).h, L.at[2]], [0, -1, 0], 0.5, 0.5, "palm"], ["call", off], ["rest", 1, 0.6]], false, () => shopGoOn(p))); // prettier-ignore
-}
-// you put what you hold on the counter: what do they give for it?
+// you ask the price of what lies there, or offer what you hold: the shop screen (js/40-trade.js)
+const shopAsk = L => tradeOpen(L.ware.shop, { want: L });
 function shopOffer(id) {
   const h = GEAR.hand,
     S = SHOPS[id],
     p = mindBody(id);
   if (!h || !p) return;
-  const thing = h.id,
-    hot = h.hot,
-    T = THINGS[thing],
-    want = S.wants.includes(T.kind) && T.worth > 0;
-  if (shopBarred(id)) return shopTalk(id);
+  if (h.hot !== id) return tradeOpen(id, { give: h.id });
+  // (their own thing, over their own counter)
   shopStop(p);
-  if (hot === id) return void (say(p, "That is MINE.", 2.4), mindDid("caught", id), factAdd("gear.caught." + id), gearPutFor(S.yours, () => shopTakeIn(id)));
-  if (!want || (hot && !S.hot) || (T.kind === "hot" && !S.hot)) {
-    say(p, want || T.kind === "hot" ? S.mark || S.no : S.no, 2.6);
-    if (hot && !S.hot) mindFeel(id, { trust: -8 });
-    return void worldAfter(2, () => shopGoOn(p));
-  }
-  SHOP.bid = { thing, cut: 1, tried: [] };
-  const pays = () => shopPays(id, thing, hot);
-  let then = () => (shopGoOn(p), SHOP.lies && ((USE = SHOP.lies.use), usePress()));
-  gearPutFor(S.yours, () =>
-    talkOpen(
-      p,
-      {
-        start: "bid",
-        nodes: {
-          bid: shopNode(
-            () => [`${hot ? "Warm, this. Warm things go cheap. " : T.kind === "relic" ? "Now where did you... no. Don't say. " : ""}${gearCount(pays()).replace(/^./, c => c.toUpperCase())}.`],
-            () => [
-              [`Sell it for ${gearCount(pays())}`, "done", () => ((n => (then = () => ((QUEST.cells += n), (QUEST.showCells = 4), sfx("cell", S.yours, 0.9), shopTakeIn(id), factAdd(shopFact(id, "sold")))))(pays()), hot && mindFeel(id, { trust: 3 }))],
-              ["Ask for more", "ways", null, { need: () => SHOP.bid.tried.length < 3 && mindOpen(id) }],
-              ["Take it back", null],
-            ],
-          ),
-          ways: shopNode(() => "More? Say why.", () => shopWays(id, "bid")),
-          done: { say: [hot ? "I never saw it. Nor you." : "Mine now."], next: null },
-          ...shopTalkers(id, "bid"),
-        },
-      },
-      () => then(),
-    ),
-  ); // prettier-ignore
+  say(p, "That is MINE.", 2.4);
+  mindDid("caught", id);
+  factAdd("gear.caught." + id);
+  gearFree();
+  worldAfter(1.6, () => shopGoOn(p));
 }
 // the plain talk with a keeper
 function shopTalk(id) {
@@ -535,8 +431,7 @@ function shopTalk(id) {
         ? [[`Pay ${gearCount(fine)} for the trouble`, "paid", () => (factSet(shopFact(id, "barred"), false), factSet("gear.caught." + id, 0), mindFeel(id, { anger: -40, trust: 6 }), (then = () => shopPay(id, fine, () => {}))), { need: () => QUEST.cells >= fine }], ["Go", null]]
         : [
             [`Pay the ${gearCount(owe())} you owe`, "paid", () => settle(owe()), { need: () => owe() > 0 && QUEST.cells >= owe() }],
-            ["What will you give me for this?", null, () => (then = () => (shopGoOn(p), shopOffer(id))), { need: () => !!GEAR.hand && !GEAR.hand.big }],
-            ...D.have.filter(r => S.wants.includes(THINGS[r.id].kind) && THINGS[r.id].worth > 0 && (S.hot || (!r.hot && THINGS[r.id].kind !== "hot"))).sort((a, b) => THINGS[b.id].worth - THINGS[a.id].worth).slice(0, 3).map(r => [`Offer your ${thingName(r.id).replace(/^the /, "")}`, null, () => (then = () => (gearShow(r.id, r.hot || ""), worldAfter(0.5, () => shopOffer(id)))), { need: () => !GEAR.hand }]),
+            ["Let me see what you have", null, () => (then = () => tradeOpen(id, GEAR.hand ? { give: GEAR.hand.id } : {}))],
             ["Anything under the counter?", "under", null, { need: () => !!S.under }],
             [id === "hesk" ? "Why do you count them?" : "Whose are those guns?", "small"],
             ["Just looking", null],
@@ -544,7 +439,7 @@ function shopTalk(id) {
   ); // prettier-ignore
   // under the counter: he names a thing and its price, and it goes straight into your pockets
   const under = shopNode(
-    () => ((SHOP.bid = null), shopUnder(id) ? [S.underSay] : [isFrom("guard") ? "You wore one. Go and ask for yours back." : S.underNo]),
+    () => (shopUnder(id) ? [S.underSay] : [isFrom("guard") ? "You wore one. Go and ask for yours back." : S.underNo]),
     () =>
       shopUnder(id)
         ? [

@@ -3,7 +3,7 @@
 // Place "lane": the ship with that. HELM.away is where it is up to: { k: "berth" | "free" | "out" | "burn", t }. When it is done it is null
 // and the ship is the one of place "flight".
 const BAY_AT = [-2500, 6, 0]; // where your seat is in space while she is berthed
-const DEPART = { gone: 60, wide: 5, slow: 13, a: 95, top: 430, jaws: null, leaves: null, door: 0, meshes: null };
+const DEPART = { gone: 60, glide: -520, wide: 5, slow: 13, a: 95, top: 430, jaws: null, leaves: null, door: 0, meshes: null };
 function* departMeshes() {
   if (DEPART.meshes) return DEPART.meshes;
   const { x0, x1, z0, z1, roof, deep } = DOCK, C = DOCKC, bay = new Boxes(), leaf = new Boxes(), jaw = new Boxes(), shell = new Boxes(), o = { wear: 1 }; // prettier-ignore
@@ -67,6 +67,14 @@ function departSet(door, jaw) {
   for (const t of B.jaws) spacePose(t.mat, x + t.x, y, z + t.q * smooth(jaw) * 2.2, t.q > 0 ? 0 : Math.PI, 0, 0);
 }
 function departReady(kit) {
+  // the inner door goes down behind you (your ears feel it), but never while you are still in the lock, or under it
+  const down = () => {
+    if (PLACE.kit !== kit || HELM.kit !== kit) return;
+    if (BODY.z > 0.35 && BODY.x < LOCKROOM.x1 + 0.4) return worldAfter(0.3, down);
+    kit.lock.door.want = 0;
+    worldAfter(0.4, () => sfx("adhiss", kit.lock.door.at, 0.3));
+  };
+  worldAfter(0.4, down);
   helmReady(kit);
   const S = SPACE.ship;
   for (let i = 0; i < 3; i++) S.at[i] = BAY_AT[i];
@@ -77,10 +85,10 @@ function departReady(kit) {
 }
 function departTick(dt) {
   const A = HELM.away, H = HELM, S = SPACE.ship; // prettier-ignore
-  if (!A) return;
+  if (!A) return void fallLaneTick();
   const man = PEOPLE.find(p => p.id === "man"),
     once = (n, f) => A.said < n && ((A.said = n), f());
-  if (man && !man.look_) personLook(man, [3, 1.4, 0]); // (he looks out ahead)
+  if (man && !man.look_ && A.k !== "glide") personLook(man, [3, 1.4, 0]); // (he looks out ahead)
   if (H.on && H.k >= 1) A.t += dt;
   const t = A.t;
   if (A.k === "berth") {
@@ -100,7 +108,9 @@ function departTick(dt) {
   const x = S.at[0] - BAY_AT[0];
   if (A.k === "free" && x > DEPART.gone) ((A.k = "out"), (A.t = 0), man && say(man, "Now let her run.", 2.2), hudTell(PLAYWITH.now === "touch" ? "Boost: down the lane" : PLAYWITH.now === "pad" ? "Press the left stick: down the lane" : "Shift: down the lane", 5));
   if (A.k === "out" && (H.boosting || H.keys.boostpad || A.t > 9)) ((A.k = "burn"), sfx("shipheavy", null, 0.7), sfx("shipdash", null, 1));
-  if (A.k === "burn" && S.at[0] > -32) {
+  // half way down the lane she only glides: he sits down beside you (js/39b-fall.js)
+  if (A.k === "burn" && S.at[0] > DEPART.glide - 2) ((A.k = "glide"), (A.t = 0), (H.boostOn = false));
+  if (A.k === "glide" && fallGlide(dt, A)) {
     // there: the ship is hers again, and they come
     H.away = null;
     H.boostOn = false;
@@ -131,11 +141,15 @@ function departFly(dt) {
     ((f = (w[0] > 0 ? w[0] * (A.k === "free" ? D.slow : 26) : w[0] * 3) + (A.k === "out" ? 6 : 0)), (s = w[1] * 4.5), (u = w[2] * 4));
     if (A.door < 0.86) f = Math.min(f, Math.max(0, (24 - x) * 0.7)); // (she waits for the door)
   } else if (A.k === "burn") {
-    const left = -30 - S.at[0];
-    f = Math.min(D.top, v[0] + D.a * dt * 1.02, Math.sqrt(2 * D.a * Math.max(left, 0)) + FLY.cruise);
+    const left = D.glide - S.at[0];
+    f = Math.min(D.top, v[0] + D.a * dt * 1.02, Math.sqrt(2 * D.a * Math.max(left, 0)) + 8);
     s = -(S.at[2] - 0) * 0.8;
     u = -(S.at[1] - 0) * 0.8;
     go = 60;
+  } else if (A.k === "glide") {
+    f = 8;
+    s = w[1] * 3 - S.at[2] * 0.1;
+    u = w[2] * 3 - S.at[1] * 0.1;
   }
   const k = 1 - Math.exp(-go * dt),
     ks = 1 - Math.exp(-2.4 * dt);

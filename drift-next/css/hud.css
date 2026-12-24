@@ -331,18 +331,6 @@ p.none {
 #said i {
   display: block;
 }
-/* the shop and the tree (14c-bargain): each look lays them out */
-#shop {
-  position: fixed;
-  inset: 0;
-  z-index: 6;
-}
-.treeing :is(#mrows, #mside, #mhead) {
-  display: none !important;
-}
-:is(#shop, #tree) [data-do] {
-  cursor: pointer;
-}
 /* menus: the pieces */
 #start {
   position: fixed;

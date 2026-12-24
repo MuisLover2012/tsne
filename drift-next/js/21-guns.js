@@ -15,7 +15,7 @@ function gunBox(m, x0, x1, y0, y1, w, c, o) {
 // how a hand lies on a gun, in the gun's axes. p: the wrist, x: where the fingers point, y: out of the back of the hand
 const GUN_HOLDS = {
   // the right hand round a grip that goes down, the first finger at the trigger
-  grip: { carved: "grip", p: [-0.078, -0.05, 0.022], x: [1, 0.42, -0.5], y: [0.3, 0.05, 1], curl: [[0.32, 0.75], [1.18, 1.5], [1.22, 1.5], [1.26, 1.5]], thumb: [0.35, 0.75, 0.7] }, // prettier-ignore
+  grip: { carved: "pistol", p: [-0.078, -0.05, 0.022], x: [1, 0.42, -0.5], y: [0.3, 0.05, 1], curl: [[0.32, 0.75], [1.18, 1.5], [1.22, 1.5], [1.26, 1.5]], thumb: [0.35, 0.75, 0.7] }, // prettier-ignore
   // the left hand round the right one
   cup: { carved: "cup", p: [-0.062, -0.082, -0.052], x: [0.9, 0.42, 0.55], y: [0.38, -0.2, -0.92], curl: [[0.85, 1.15], [0.9, 1.2], [0.95, 1.2], [1.0, 1.2]], thumb: [0.3, 0.05, 0.1] }, // prettier-ignore
   // the left hand over a bar that runs along the gun
@@ -30,7 +30,13 @@ const GUNS = {
   tack: {
     name: "Tack",
     say: "A hit gives you your breath and your dodge back.",
-    fire: 1.15, swap: 0.38, heavy: 1, noise: 20, drop: 0, sparks: 4, up: "cellIn", // the size of its fire, how long to take it, how it drags
+    fire: 1.15,
+    swap: 0.38,
+    heavy: 1,
+    noise: 20,
+    drop: 0,
+    sparks: 4,
+    up: "cellIn", // the size of its fire, how long to take it, how it drags
     load: 8,
     gap: 0.15,
     hurt: 1,
@@ -53,7 +59,8 @@ const GUNS = {
       gunBox(m, 0.046, 0.051, -0.02, 0.004, 0.003, GUN_WORN, { turn: [0, 0, 0.25] });
       gunBox(m, 0.078, 0.12, -0.012, 0.004, 0.0155, GUN_DARK); // where the cell goes in
       gunBox(m, 0.1, 0.192, 0.028, 0.045, 0.0075, GUN_DARK); // the barrel
-      for (let i = 0; i < 6; i++) gunBox(m, 0.118 + i * 0.0095, 0.1225 + i * 0.0095, 0.0245, 0.0485, 0.0115, GUN_BRASS, { rim: 0.7 }); // its spring
+      for (let i = 0; i < 6; i++)
+        gunBox(m, 0.118 + i * 0.0095, 0.1225 + i * 0.0095, 0.0245, 0.0485, 0.0115, GUN_BRASS, { rim: 0.7 }); // its spring
       gunBox(m, 0.176, 0.198, 0.0225, 0.0505, 0.013, GUN_WORN); // the nose
       gunBox(m, 0.1975, 0.1985, 0.031, 0.042, 0.0055, [0.02, 0.02, 0.03], { rim: 0 });
       gunBox(m, 0.18, 0.187, 0.05, 0.0585, 0.0022, GUN_PAINT, { rim: 0 }); // the front sight
@@ -86,15 +93,32 @@ const GUNS = {
         [1, { ...GUN_HOLDS.cup }],
       ],
       cell: { mid: [0.1, -0.06, 0], out: 0.12, grab: 0.36, on: 0.71, by: [0.065, 0.047, 0.04] }, // drops, is taken from the belt, is home
-      tilt: [[0, 0, 0, 0], [0.16, 0.2, -0.75, 0.5], [0.62, 0.24, -0.85, 0.55], [0.71, 0.32, -0.8, 0.5], [0.86, 0.05, -0.12, 0.08], [1, 0, 0, 0]], // when, muzzle up, to the left, over
-      sounds: [[0.1, "cellOut"], [0.69, "cellIn"], [0.86, "blockShut"]],
+      tilt: [
+        [0, 0, 0, 0],
+        [0.16, 0.2, -0.75, 0.5],
+        [0.62, 0.24, -0.85, 0.55],
+        [0.71, 0.32, -0.8, 0.5],
+        [0.86, 0.05, -0.12, 0.08],
+        [1, 0, 0, 0],
+      ], // when, muzzle up, to the left, over
+      sounds: [
+        [0.1, "cellOut"],
+        [0.69, "cellIn"],
+        [0.86, "blockShut"],
+      ],
     },
   },
   // The Maul: a hull riveter with its stand cut off. It pushes back, and the push is how you move
   maul: {
     name: "Maul",
     say: "Its push moves you. Right button: all the pressure at once.",
-    fire: 2.6, swap: 0.52, heavy: 1.7, noise: 30, drop: 3, sparks: 3, up: "drumIn",
+    fire: 2.6,
+    swap: 0.52,
+    heavy: 1.7,
+    noise: 30,
+    drop: 3,
+    sparks: 3,
+    up: "drumIn",
     trick: () => gunBlast(gunNow()),
     load: 42,
     gap: 0.115,
@@ -122,7 +146,8 @@ const GUNS = {
       for (const x of [-0.1, 0.02, 0.27]) for (const s of [-1, 1]) gunBox(m, x, x + 0.012, 0.046, 0.058, [s * 0.034, s * 0.038], GUN_BRASS); // prettier-ignore
       gunBox(m, 0.11, 0.25, 0.006, 0.05, [0.034, 0.04], GUN_PAINT, { wear: 1 });
       gunBox(m, -0.09, 0.0, 0.012, 0.05, [-0.04, -0.034], GUN_PAINT, { wear: 1 });
-      for (let i = 0; i < 3; i++) gunBox(m, -0.086 + i * 0.032, -0.074 + i * 0.032, 0.012, 0.05, [-0.0412, -0.04], GUN_DARK, { rim: 0, wear: 1 });
+      for (let i = 0; i < 3; i++)
+        gunBox(m, -0.086 + i * 0.032, -0.074 + i * 0.032, 0.012, 0.05, [-0.0412, -0.04], GUN_DARK, { rim: 0, wear: 1 });
       // the bar the left hand holds, out on its left side on two posts
       for (const x of [0.185, 0.335]) gunBox(m, x, x + 0.018, 0.032, 0.054, [-0.082, -0.03], GUN_STEEL);
       gunBox(m, 0.18, 0.358, 0.032, 0.054, [-0.084, -0.062], GUN_DARK);
@@ -170,15 +195,33 @@ const GUNS = {
         [1, { ...GUN_HOLDS.bar }],
       ],
       cell: { mid: [0.13, 0, 0], out: 0.21, grab: 0.21, on: 0.75, by: [0.06, 0.098, 0], held: true },
-      tilt: [[0, 0, 0, 0], [0.14, 0.12, 0.12, 0.3], [0.22, 0.1, 0.16, 0.36], [0.68, 0.14, 0.14, 0.34], [0.75, 0.06, 0.22, 0.3], [0.9, 0.02, 0, 0], [1, 0, 0, 0]],
-      sounds: [[0.18, "drumOut"], [0.73, "drumIn"], [0.88, "blockShut"]],
+      tilt: [
+        [0, 0, 0, 0],
+        [0.14, 0.12, 0.12, 0.3],
+        [0.22, 0.1, 0.16, 0.36],
+        [0.68, 0.14, 0.14, 0.34],
+        [0.75, 0.06, 0.22, 0.3],
+        [0.9, 0.02, 0, 0],
+        [1, 0, 0, 0],
+      ],
+      sounds: [
+        [0.18, "drumOut"],
+        [0.73, "drumIn"],
+        [0.88, "blockShut"],
+      ],
     },
   },
   // The Gate: two loading tubes behind a piece of a hatch. Its blast sweeps shots out of the air; the right button runs you in behind the plate
   gate: {
     name: "Gate",
     say: "Its blast sweeps shots away. Right button: a charge, and who you hit pays for the next load.",
-    fire: 3.4, swap: 0.46, heavy: 1.5, noise: 30, drop: 0, sparks: 2, up: "gateShut",
+    fire: 3.4,
+    swap: 0.46,
+    heavy: 1.5,
+    noise: 30,
+    drop: 0,
+    sparks: 2,
+    up: "gateShut",
     load: 2,
     gap: 0.34,
     hurt: 0.5,
@@ -202,10 +245,13 @@ const GUNS = {
       gunBox(m, -0.07, 0.085, 0, 0.056, 0.03, GUN_STEEL, { wear: 0.9 }); // the lock
       gunBox(m, -0.074, 0.06, 0.056, 0.066, 0.02, GUN_WORN, { wear: 1 });
       gunBox(m, -0.095, -0.07, 0.008, 0.05, 0.022, GUN_DARK);
-      for (const s of [-1, 1]) (gunBox(m, 0.074, 0.098, -0.02, 0.01, [s * 0.03, s * 0.038], GUN_BRASS, { wear: 1 }), gunBox(m, -0.05, 0.04, 0.014, 0.042, [s * 0.03, s * 0.0335], [0.24, 0.32, 0.32], { wear: 1 })); // its hinge, old green paint
+      for (const s of [-1, 1])
+        (gunBox(m, 0.074, 0.098, -0.02, 0.01, [s * 0.03, s * 0.038], GUN_BRASS, { wear: 1 }),
+          gunBox(m, -0.05, 0.04, 0.014, 0.042, [s * 0.03, s * 0.0335], [0.24, 0.32, 0.32], { wear: 1 })); // its hinge, old green paint
       gunBox(m, 0.03, 0.076, -0.036, -0.03, 0.006, GUN_STEEL);
       gunBox(m, 0.072, 0.078, -0.033, 0, 0.006, GUN_STEEL);
-      for (const z of [-0.006, 0.006]) gunBox(m, 0.046 + z, 0.051 + z, -0.022, 0.002, [z - 0.002, z + 0.002], GUN_WORN, { turn: [0, 0, 0.25] });
+      for (const z of [-0.006, 0.006])
+        gunBox(m, 0.046 + z, 0.051 + z, -0.022, 0.002, [z - 0.002, z + 0.002], GUN_WORN, { turn: [0, 0, 0.25] });
       const t = part("tubes"); // (zero of these is the hinge, at [0.086, -0.006])
       for (const s of [-1, 1]) {
         const z = s * 0.024;
@@ -215,7 +261,11 @@ const GUNS = {
         gunBox(t, 0.3405, 0.3485, 0.016, 0.052, [z - 0.017, z + 0.017], [0.02, 0.02, 0.03], { rim: 0 });
       }
       gunBox(t, 0.07, 0.24, -0.02, 0.014, 0.028, [0.27, 0.19, 0.14], { kind: "cloth", rim: 0 }); // where the left hand holds
-      for (let i = 0; i < 8; i++) gunBox(t, 0.076 + i * 0.02, 0.09 + i * 0.02, -0.022, 0.015, 0.0295, i % 2 ? [0.2, 0.25, 0.26] : [0.16, 0.2, 0.21], { kind: "cloth", rim: 0 });
+      for (let i = 0; i < 8; i++)
+        gunBox(t, 0.076 + i * 0.02, 0.09 + i * 0.02, -0.022, 0.015, 0.0295, i % 2 ? [0.2, 0.25, 0.26] : [0.16, 0.2, 0.21], {
+          kind: "cloth",
+          rim: 0,
+        });
       gunBox(t, 0.02, 0.33, 0.056, 0.062, 0.006, GUN_WORN);
       for (const x of [0.05, 0.262]) gunBox(t, x, x + 0.016, 0.006, 0.064, 0.05, GUN_BRASS, { wear: 1 });
       // the piece of hatch at its front: a thick frame with cut corners, a yellow edge, bolts
@@ -229,10 +279,20 @@ const GUNS = {
       gunBox(t, 0.31, 0.318, 0.1, 0.114, 0.0035, GUN_PAINT, { rim: 0 });
       const c = part("cell"); // two loads: short tins with a brass foot
       for (const s of [-1, 1]) (gunBox(c, 0.092, 0.15, 0.012, 0.044, [s * 0.024 - 0.0145, s * 0.024 + 0.0145], [0.46, 0.2, 0.12], { wear: 0.6 }), gunBox(c, 0.084, 0.094, 0.01, 0.046, [s * 0.024 - 0.0165, s * 0.024 + 0.0165], GUN_BRASS)); // prettier-ignore
-      for (const n of [0, 1]) gunBox(part("shot" + n), -0.052, -0.034, 0.066, 0.0695, [n ? 0.004 : -0.014, n ? 0.014 : -0.004], GUN_LIT, { glow: 0.42 }); // a light for each load
+      for (const n of [0, 1])
+        gunBox(part("shot" + n), -0.052, -0.034, 0.066, 0.0695, [n ? 0.004 : -0.014, n ? 0.014 : -0.004], GUN_LIT, {
+          glow: 0.42,
+        }); // a light for each load
     },
     places: { tubes: [0.086, -0.006, 0] },
-    hinge: [[0, 0], [0.1, 0], [0.2, 0.62], [0.72, 0.62], [0.82, 0], [1, 0]], // how far the tubes hang down while it is loaded
+    hinge: [
+      [0, 0],
+      [0.1, 0],
+      [0.2, 0.62],
+      [0.72, 0.62],
+      [0.82, 0],
+      [1, 0],
+    ], // how far the tubes hang down while it is loaded
     reload: {
       time: 1.35,
       hand: [
@@ -246,15 +306,32 @@ const GUNS = {
         [1, { ...GUN_HOLDS.under }],
       ],
       cell: { mid: [0.117, 0.028, 0], out: 0.2, grab: 0.36, on: 0.66, by: [0.11, 0.03, 0.03] },
-      tilt: [[0, 0, 0, 0], [0.18, 0.28, 0.1, 0.12], [0.66, 0.3, 0.14, 0.16], [0.82, 0.06, 0, 0], [0.88, -0.05, 0, 0], [1, 0, 0, 0]],
-      sounds: [[0.12, "gateOpen"], [0.64, "cellIn"], [0.81, "gateShut"]],
+      tilt: [
+        [0, 0, 0, 0],
+        [0.18, 0.28, 0.1, 0.12],
+        [0.66, 0.3, 0.14, 0.16],
+        [0.82, 0.06, 0, 0],
+        [0.88, -0.05, 0, 0],
+        [1, 0, 0, 0],
+      ],
+      sounds: [
+        [0.12, "gateOpen"],
+        [0.64, "cellIn"],
+        [0.81, "gateShut"],
+      ],
     },
   },
   // The Needle: it once shot safety lines across docks. One needle, one shot. Hold your breath and the world holds its own
   needle: {
     name: "Needle",
     say: "One shot, through all in its way. Hold the right button: you hold your breath, and time slows.",
-    fire: 1.5, swap: 0.5, heavy: 1.35, noise: 13, drop: -1, sparks: 5, up: "cellIn",
+    fire: 1.5,
+    swap: 0.5,
+    heavy: 1.35,
+    noise: 13,
+    drop: -1,
+    sparks: 5,
+    up: "cellIn",
     load: 1,
     gap: 0.16,
     hurt: 5,
@@ -263,7 +340,13 @@ const GUNS = {
     sound: "needle",
     bore: 0.046,
     muzzle: [0.67, 0.046, 0],
-    hold: { ready: [0.15, -0.185, 0.27], turn: [0, 0, 0], run: [0.13, -0.27, 0.2], runTurn: [0.4, -0.6, 0.15], aim: [0, -0.0935, 0.27] },
+    hold: {
+      ready: [0.15, -0.185, 0.27],
+      turn: [0, 0, 0],
+      run: [0.13, -0.27, 0.2],
+      runTurn: [0.4, -0.6, 0.15],
+      aim: [0, -0.0935, 0.27],
+    },
     right: GUN_HOLDS.grip,
     left: { ...GUN_HOLDS.under, carved: "underN", p: [0.18, -0.026, -0.034] },
     trick: () => breathHold(true),
@@ -279,7 +362,11 @@ const GUNS = {
       for (const s of [-1, 1]) gunBox(m, -0.11, 0.66, 0.034, 0.05, [s * 0.007, s * 0.0135], GUN_WORN, { wear: 1 }); // two long rails with the needle's bed between
       gunBox(m, -0.11, 0.66, 0.03, 0.036, 0.0125, GUN_DARK);
       gunBox(m, 0.16, 0.36, 0.008, 0.03, 0.0145, [0.27, 0.19, 0.14], { kind: "cloth", rim: 0 });
-      for (let i = 0; i < 9; i++) gunBox(m, 0.166 + i * 0.021, 0.18 + i * 0.021, 0.0065, 0.031, 0.016, i % 2 ? [0.36, 0.33, 0.28] : [0.28, 0.26, 0.22], { kind: "cloth", rim: 0 });
+      for (let i = 0; i < 9; i++)
+        gunBox(m, 0.166 + i * 0.021, 0.18 + i * 0.021, 0.0065, 0.031, 0.016, i % 2 ? [0.36, 0.33, 0.28] : [0.28, 0.26, 0.22], {
+          kind: "cloth",
+          rim: 0,
+        });
       // four coils that throw it, each a little smaller
       for (let i = 0; i < 4; i++) {
         const x = 0.4 + i * 0.066,
@@ -314,8 +401,17 @@ const GUNS = {
         [1, { ...GUN_HOLDS.under, p: [0.18, -0.026, -0.034] }],
       ],
       cell: { mid: [0.05, 0.046, 0], out: 0, grab: 0.24, on: 0.72, by: [0.1, 0.03, 0.03] },
-      tilt: [[0, 0, 0, 0], [0.24, 0.12, 0.1, 0.1], [0.72, 0.1, 0.12, 0.14], [0.8, -0.02, 0, 0.02], [1, 0, 0, 0]],
-      sounds: [[0.46, "needleIn"], [0.72, "blockShut"]],
+      tilt: [
+        [0, 0, 0, 0],
+        [0.24, 0.12, 0.1, 0.1],
+        [0.72, 0.1, 0.12, 0.14],
+        [0.8, -0.02, 0, 0.02],
+        [1, 0, 0, 0],
+      ],
+      sounds: [
+        [0.46, "needleIn"],
+        [0.72, "blockShut"],
+      ],
     },
   },
 };
@@ -349,14 +445,18 @@ function gunBuild(id, room) {
   }
   return parts;
 }
-// what the fight needs in a place while it is made: the guns, sparks, lines of light, the lamp at the muzzle
+// a gun's movers for your hands, built when you first take it in this place
+function gunKit(id) {
+  if (GUN.kits[id]) return GUN.kits[id];
+  const kit = (GUN.kits[id] = gunBuild(id, PLACE.rooms[0]));
+  PLACE.movers.push(...Object.values(kit));
+  return kit;
+}
+// what the fight needs in a place while it is made: sparks, lines of light, the lamp at the muzzle
 function gunsReady(P) {
   const room = P.rooms[0];
   GUN.kits = {};
-  for (const id in GUNS) {
-    GUN.kits[id] = gunBuild(id, room);
-    P.movers.push(...Object.values(GUN.kits[id]));
-  }
+  armsReady(P);
   const add = (list, n, fill, extra) => {
     list.length = 0;
     for (let i = 0; i < n; i++) {
@@ -380,8 +480,25 @@ function gunsReady(P) {
 }
 function gunsOpen() {
   if (!FIGHT.on) return void (GUN.id = null);
-  Object.assign(GUN, { id: "tack", have: (PLACE.guns || Object.keys(GUNS)).slice(), aim: 0, held: false, next: null, state: "ready", t: 0, rest: 0, up: 0, firing: false, flash: 0, blast: 0, wheel: 0, tale: false });
-  for (const id in GUNS) GUN.load[id] = GUNS[id].load;
+  armsOpen(); // (what you carry: 43)
+  Object.assign(GUN, {
+    id: GUN.belt[0] || GUN.belt[1] || GUN.arm || GUN.bag || null,
+    aim: 0,
+    held: false,
+    next: null,
+    state: "ready",
+    t: 0,
+    rest: 0,
+    up: 0,
+    firing: false,
+    flash: 0,
+    blast: 0,
+    wheel: 0,
+    tale: false,
+  });
+  for (const id in GUNS) GUN.load[id] = GUNS[id].slot === "throw" && !GUN.have.includes(id) ? 0 : GUNS[id].load;
+  if (GUN.have.includes("echo")) GUN.load.echo = 2; // (it is not born with shots in it)
+  if (GUN.id) gunKit(GUN.id);
   Object.assign(GUN.light, { reach: 9, power: 15, on: 0 });
 }
 // ---- what you ask of a gun ----
@@ -391,13 +508,13 @@ function fightMouse(button, down) {
   if (button === 0) {
     GUN.firing = down;
     if (down) GUN.asked = 0.22; // (a press a little too early still counts)
-  } else if (button === 2) down ? gunTrick() : breathHold(false);
+  } else if (button === 2) down ? gunTrick() : (breathHold(false), gunNow().untrick && gunNow().untrick());
   return true;
 }
 function gunKey(code) {
   if (code === "KeyR") return (gunReload(), true);
   const n = "1234".indexOf(code.slice(5));
-  if (code.startsWith("Digit") && n >= 0) return (gunTake(Object.keys(GUNS)[n]), true);
+  if (code.startsWith("Digit") && n >= 0) return (gunTake(armsSlot(n)), true); // (1, 2 your two guns, 3 the hand weapon, 4 what you throw, again: the next of those)
   return false;
 }
 function gunPad(down, hit) {
@@ -412,13 +529,16 @@ function gunPad(down, hit) {
 }
 // the next of the guns you have
 function gunNext() {
-  const L = Object.keys(GUNS).filter(id => GUN.have.includes(id));
-  gunTake(L[(L.indexOf(GUN.id) + 1) % L.length]);
+  const L = [...GUN.belt, GUN.arm, GUN.bag].filter(id => id && GUN.have.includes(id));
+  if (L.length) gunTake(L[(L.indexOf(GUN.id) + 1) % L.length]);
 }
 function gunTake(id) {
   if (!GUNS[id] || id === GUN.id || GUN.state === "swap" || !GUN.have.includes(id)) return;
-  if (GRAB.f && id !== "tack") return; // (one hand is busy)
+  if (GRAB.f && GUNS[id].left !== GUN_HOLDS.cup && GUNS[id].left) return; // (one hand is busy)
   breathHold(false);
+  armsBelt(id);
+  gunKit(id);
+  GUN.last = GUN.id;
   GUN.next = id;
   GUN.state = "swap";
   GUN.t = 0;
@@ -427,11 +547,12 @@ function gunTake(id) {
 }
 function gunReload() {
   const g = gunNow();
-  if (!g || GUN.state !== "ready" || GUN.load[GUN.id] >= g.load || GRAB.f) return;
+  if (!g || !g.reload || GUN.state !== "ready" || GUN.load[GUN.id] >= g.load || GRAB.f) return;
+  if (g.slot === "throw" && !(ARMS.stock[GUN.id] > 0)) return void gunTake(GUN.belt[0] || GUN.belt[1] || GUN.arm); // (none left: back to your gun)
   GUN.state = "reload";
   GUN.t = 0;
   GUN.told = 0;
-  GUN.dropped = false;
+  GUN.dropped = GUN.filled = false;
 }
 // the right button: what only this gun can do
 function gunTrick() {
@@ -463,38 +584,41 @@ const SHOT = v3(),
 function gunFire(g) {
   const id = GUN.id,
     n = g.pellets || 1;
-  GUN.load[id]--;
+  if (!g.free) GUN.load[id]--;
   GUN.rest = g.gap;
   FIGHT.stats.shots++;
   gunAim();
   let hits = 0;
   THROUGH.length = 0;
-  for (let i = 0; i < n; i++) {
-    const s = (g.spread || 0) * (n > 1 ? Math.sqrt((i + Math.random()) / n) : 0.5 + Math.random() * 0.5),
-      a = n > 1 ? i * 2.4 : Math.random() * 6.283;
-    vcopy(SHOT, AIMD);
-    if (s) {
-      const c = Math.cos(BODY.yaw),
-        q = Math.sin(BODY.yaw);
-      SHOT[0] += -q * Math.cos(a) * s;
-      SHOT[1] += Math.sin(a) * s;
-      SHOT[2] += c * Math.cos(a) * s;
-      vunit(SHOT);
+  if (g.shoot)
+    hits = g.shoot(g) || 0; // (43: a gun with a way of its own)
+  else
+    for (let i = 0; i < n; i++) {
+      const s = (g.spread || 0) * (n > 1 ? Math.sqrt((i + Math.random()) / n) : 0.5 + Math.random() * 0.5),
+        a = n > 1 ? i * 2.4 : Math.random() * 6.283;
+      vcopy(SHOT, AIMD);
+      if (s) {
+        const c = Math.cos(BODY.yaw),
+          q = Math.sin(BODY.yaw);
+        SHOT[0] += -q * Math.cos(a) * s;
+        SHOT[1] += Math.sin(a) * s;
+        SHOT[2] += c * Math.cos(a) * s;
+        vunit(SHOT);
+      }
+      hits += gunLine(g, i);
     }
-    hits += gunLine(g, i);
-  }
   if (hits) gunHits(id, hits);
   if (g.sweep) foesSweep(EYEP, AIMD, g.sweep.far, g.sweep.wide);
   if (g.through && GUN.held) shotsTurn(EYEP, AIMD);
   gunKick(g.kick, 1);
-  gunLight(n > 1 ? 1.7 : 1);
+  if (!g.dark) gunLight(n > 1 ? 1.7 : 1);
   if (g.push) {
     const k = !BODY.ground ? g.push.air : MOVE.kind === "slide" ? g.push.slide : g.push.floor;
     if (MOVE.kind === "slide") MOVE.go = clamp(MOVE.go - (AIMD[0] * MOVE.dx + AIMD[2] * MOVE.dz) * k * 1.6, 0, 7.5);
     else if (MOVE.kind !== "charge") moveShove(-AIMD[0] * k, BODY.ground ? 0 : -AIMD[1] * k * 1.35, -AIMD[2] * k);
   }
-  sfx(g.sound, null, 1);
-  foesHear(BODY.x, BODY.z, g.noise);
+  if (g.sound) sfx(g.sound, null, 1);
+  if (g.noise) foesHear(BODY.x, BODY.z, g.noise);
 }
 // one line of a shot along SHOT: whoever is first in it, or all of them (`through`). Says how many it met
 function gunLine(g, i) {
@@ -521,6 +645,7 @@ function gunLine(g, i) {
 // what a hit gives you, by gun
 function gunHits(id, hits) {
   FIGHT.mark = 1;
+  if (GUNS[id].hits) GUNS[id].hits(hits);
   if (id === "tack") {
     // the Runner's gift: a hit is your next dodge
     FIGHT.breath = Math.min(FIGHT.most, FIGHT.breath + 1);
@@ -558,7 +683,7 @@ function gunKick(k, n) {
 // the fire at the muzzle lights the room, and throws one true shadow
 function gunLight(k) {
   const l = GUN.light;
-  GUN.flash = 1;
+  GUN.flash = gunNow() && gunNow().dark ? 0.29 : 1;
   GUN.flashN = (GUN.flashN || 0) ^ 1;
   l.on = k;
   for (let i = 0; i < 3; i++) ((l.at[i] = GUN.muz[i] + AIMD[i] * 0.12), (l.dir[i] = AIMD[i]));
@@ -577,6 +702,8 @@ function fxTracer(a, b) {
   f.vz = (b[2] - a[2]) / d;
   f.life = d;
   f.t = 0.3;
+  f.v = 0;
+  return f;
 }
 function fxSpark(x, y, z, vx, vy, vz, wild, life) {
   const f = FX.sparks[(FX.si = (FX.si + 1) % FX.sparks.length)];
@@ -589,11 +716,16 @@ function fxSpark(x, y, z, vx, vy, vz, wild, life) {
   f.t = f.life = life * (0.6 + Math.random() * 0.6);
 }
 function fxSparks(p, d, n) {
-  for (let i = 0; i < n; i++) fxSpark(p[0] - d[0] * 0.03, p[1] - d[1] * 0.03, p[2] - d[2] * 0.03, -d[0] * 1.6, 0.8, -d[2] * 1.6, 3.4, 0.3);
+  for (let i = 0; i < n; i++)
+    fxSpark(p[0] - d[0] * 0.03, p[1] - d[1] * 0.03, p[2] - d[2] * 0.03, -d[0] * 1.6, 0.8, -d[2] * 1.6, 3.4, 0.3);
 }
 function fxTick(dt) {
   for (const f of FX.tracers) {
     if (f.m.hidden && !f.life) continue;
+    if (f.t < 0) {
+      f.t += dt * (f.v || 95); // (it starts later: after the lines before it)
+      continue;
+    }
     // a line 2 m long that runs from the gun to what it hits
     const a = Math.max(0, f.t - 1.6),
       b = Math.min(f.life, f.t);
@@ -602,14 +734,20 @@ function fxTick(dt) {
       const M = f.m.mat,
         l = b - a,
         h = Math.sqrt(f.vx * f.vx + f.vz * f.vz) || 1e-6;
-      M[0] = f.vx * l; M[1] = f.vy * l; M[2] = f.vz * l; // prettier-ignore
-      M[8] = -f.vz / h; M[9] = 0; M[10] = f.vx / h; // prettier-ignore
-      M[4] = (-f.vx * f.vy) / h; M[5] = h; M[6] = (-f.vz * f.vy) / h; // prettier-ignore
+      M[0] = f.vx * l;
+      M[1] = f.vy * l;
+      M[2] = f.vz * l; // prettier-ignore
+      M[8] = -f.vz / h;
+      M[9] = 0;
+      M[10] = f.vx / h; // prettier-ignore
+      M[4] = (-f.vx * f.vy) / h;
+      M[5] = h;
+      M[6] = (-f.vz * f.vy) / h; // prettier-ignore
       M[12] = f.m.at[0] = f.x + f.vx * a;
       M[13] = f.m.at[1] = f.y + f.vy * a;
       M[14] = f.m.at[2] = f.z + f.vz * a;
       f.m.hidden = false;
-      f.t += dt * 95;
+      f.t += dt * (f.v || 95);
     }
   }
   for (const f of FX.sparks) {
@@ -650,7 +788,15 @@ function fxTick(dt) {
       s = Math.sin(f.spin),
       p = Math.cos(f.turn),
       q = Math.sin(f.turn);
-    M[0] = p * c; M[1] = s; M[2] = q * c; M[4] = -p * s; M[5] = c; M[6] = -q * s; M[8] = -q; M[9] = 0; M[10] = p; // prettier-ignore
+    M[0] = p * c;
+    M[1] = s;
+    M[2] = q * c;
+    M[4] = -p * s;
+    M[5] = c;
+    M[6] = -q * s;
+    M[8] = -q;
+    M[9] = 0;
+    M[10] = p; // prettier-ignore
     M[12] = f.m.at[0] = f.x;
     M[13] = f.m.at[1] = f.y;
     M[14] = f.m.at[2] = f.z;
@@ -681,6 +827,7 @@ function gunsTick(dt, mine) {
   const g = gunNow(),
     G = GUN;
   fxTick(dt);
+  armsTick(dt, mine);
   G.light.on = G.flash > 0.35 ? G.light.on * Math.exp(-mine * 14) : 0;
   G.flash = Math.max(0, G.flash - mine * 13);
   if (!g) return;
@@ -689,28 +836,37 @@ function gunsTick(dt, mine) {
   G.asked = Math.max(0, (G.asked || 0) - mine);
   if (G.state === "swap") {
     G.t += mine;
-    if (G.next && G.t > 0.2) ((G.id = G.next), (G.next = null), (G.up = 0), sfx(GUNS[G.id].up, null, 0.5));
+    if (G.next && G.t > 0.2) ((G.id = G.next), (G.next = null), (G.up = 0), sfx(GUNS[G.id].up, null, 0.5), armsSaid(G.id));
     if (!G.next && G.t > GUNS[G.id].swap) G.state = "ready";
   } else if (G.state === "reload") {
     const R = g.reload;
     G.t += mine / R.time;
     while (G.told < R.sounds.length && G.t >= R.sounds[G.told][0]) sfx(R.sounds[G.told++][1], null, 0.9);
-    if (!G.dropped && G.t >= R.cell.out + (R.cell.held ? 0.2 : 0)) ((G.dropped = true), poolOpen(), gunDrop(), poolShut());
-    if (G.t >= R.cell.on && G.load[G.id] < g.load) G.load[G.id] = g.load;
+    if (R.cell && !G.dropped && G.t >= R.cell.out + (R.cell.held ? 0.2 : 0))
+      ((G.dropped = true), poolOpen(), gunDrop(), poolShut());
+    if (G.t >= (R.cell || R).on && !G.filled) {
+      G.filled = true;
+      if (g.slot === "throw") ARMS.stock[G.id]--;
+      G.load[G.id] = Math.max(G.load[G.id], g.refill || g.load);
+    }
     if (G.t >= 1) ((G.state = "ready"), (G.t = 0));
   }
   G.up = clamp(G.up + (TALK.on && !FOES.list.some(f => f.awake && !f.dead) ? -mine / 0.4 : mine / 0.3), 0, 1); // (down while you talk with somebody)
+  if (g.tick) g.tick(g, mine, dt);
   const can = G.state === "ready" && G.rest <= 0 && !FIGHT.down && !ACT;
-  if (g.auto) {
+  if (g.own) {
+    // (it does its own shooting in its tick)
+  } else if (g.auto) {
     G.spin = clamp(G.spin + (G.firing && G.state === "ready" && G.load[G.id] > 0 ? mine / g.auto : -mine * 1.6), 0, 1);
     G.wheel += G.spin * G.spin * mine * 22;
     if (G.firing && !G.whine && G.spin < 0.3) ((G.whine = true), sfx("whine", null, 0.8));
     if (!G.firing) G.whine = false;
     if (can && G.firing && G.spin >= 1 && G.load[G.id] > 0) gunFire(g);
   } else if (can && G.asked > 0 && G.load[G.id] > 0) ((G.asked = 0), gunFire(g));
-  if (can && G.load[G.id] <= 0 && (G.firing || G.asked > 0)) (sfx("noBreath", null, 0.4), gunReload());
+  if (can && G.load[G.id] <= 0 && g.reload && (G.firing || G.asked > 0)) (sfx("noBreath", null, 0.4), gunReload());
   if (g.load === 1 && can && G.load[G.id] <= 0) gunReload();
-  if (G.held && ((FIGHT.breath -= mine * 0.95), (FIGHT.calm = MOVE_SET.breath.wait), FIGHT.breath <= 0)) ((FIGHT.breath = 0), breathHold(false));
+  if (G.held && ((FIGHT.breath -= mine * 0.95), (FIGHT.calm = MOVE_SET.breath.wait), FIGHT.breath <= 0))
+    ((FIGHT.breath = 0), breathHold(false));
   G.aim += ((G.held && G.state !== "swap" ? 1 : 0) - G.aim) * (1 - Math.exp(-14 * mine));
   // springs: the kick, and the weight that comes after your look
   const h = Math.min(mine, 0.033),
@@ -743,7 +899,10 @@ function gunsTick(dt, mine) {
     const a = HANDS.arms[i];
     if (!a) continue;
     G.hands[i] ||= { pose: { f: frameKept(), curl: [[0, 0], [0, 0], [0, 0], [0, 0]], thumb: [0, 0], at: v3(), n: v3(0, 1, 0) } }; // prettier-ignore
-    if (!a.goal) (Object.assign(a, { goal: G.hands[i], k: G.up < 0.5 ? 1 : 0, from: null, speed: 1 / 0.22 }));
+    if (i < 0 && !g.left && G.state !== "reload" && !GRAB.f && a.goal === G.hands[i])
+      handFree(i, 0.25); // (that hand is free)
+    else if (!a.goal && (i > 0 || g.left || GRAB.f || (G.state === "reload" && g.reload.hand)))
+      Object.assign(a, { goal: G.hands[i], k: G.up < 0.5 ? 1 : 0, from: null, speed: 1 / 0.22 });
   }
 }
 function gunsCam(C, k) {
@@ -788,7 +947,8 @@ function gunsPlace(cam, E, room) {
   for (const id in S.kits) if (!g || id !== S.id) for (const n in S.kits[id]) S.kits[id][n].hidden = true;
   if (!g) return;
   const H = g.hold,
-    parts = S.kits[S.id],
+    parts = S.kits[S.id] || gunKit(S.id),
+    W = armsPose(g), // (43: a swing, a throw, a thing taken from the belt: [right, up, ahead, muzzle up, right, over])
     r = smooth(S.run) * (0.75 + 0.25 * SET.bob),
     away = S.state === "swap" && S.next ? smooth(clamp(S.t / 0.2, 0, 1)) : 1 - smooth(S.up),
     step = BODY.step * Math.PI,
@@ -799,12 +959,31 @@ function gunsPlace(cam, E, room) {
     dodge = MOVE.lean,
     down = FIGHT.down ? smooth(clamp(FIGHT.down * 2, 0, 1)) : 0;
   let R = 0, U = 0, L = 0; // prettier-ignore
-  if (S.state === "reload") ((R = gunKeys(g.reload.tilt, S.t, 1)), (U = gunKeys(g.reload.tilt, S.t, 2)), (L = gunKeys(g.reload.tilt, S.t, 3)));
+  if (S.state === "reload")
+    ((R = gunKeys(g.reload.tilt, S.t, 1)), (U = gunKeys(g.reload.tilt, S.t, 2)), (L = gunKeys(g.reload.tilt, S.t, 3)));
   const aim = H.aim ? smooth(S.aim) * (S.state === "reload" ? 0.35 : 1) : 0,
     A = H.aim || H.ready,
-    x = lerp(lerp(H.ready[0], H.run[0], r), A[0], aim) - Math.abs(U) * 0.05 + bx + S.swayX * 0.35 - dodge * 0.03 - S.slide * 0.02,
-    y = lerp(lerp(H.ready[1], H.run[1], r), A[1], aim) + by + breathe + S.swayY * 0.3 - away * 0.34 - down * 0.4 + S.rise * 0.06 - S.tuck * 0.03 + Math.abs(U) * 0.06 + MOVE.dip * 0.25,
-    z = lerp(lerp(H.ready[2], H.run[2], r), A[2], aim) - S.back - S.tuck * 0.13;
+    x =
+      lerp(lerp(H.ready[0], H.run[0], r), A[0], aim) -
+      Math.abs(U) * 0.05 +
+      bx +
+      S.swayX * 0.35 -
+      dodge * 0.03 -
+      S.slide * 0.02 +
+      W[0],
+    y =
+      lerp(lerp(H.ready[1], H.run[1], r), A[1], aim) +
+      by +
+      breathe +
+      S.swayY * 0.3 -
+      away * 0.34 -
+      down * 0.4 +
+      S.rise * 0.06 -
+      S.tuck * 0.03 +
+      Math.abs(U) * 0.06 +
+      MOVE.dip * 0.25 +
+      W[1],
+    z = lerp(lerp(H.ready[2], H.run[2], r), A[2], aim) - S.back - S.tuck * 0.13 + W[2];
   for (let i = 0; i < 3; i++) {
     G.p[i] = E.p[i] + E.x[i] * x + E.y[i] * y - E.z[i] * z;
     G.x[i] = -E.z[i];
@@ -812,9 +991,25 @@ function gunsPlace(cam, E, room) {
     G.z[i] = E.x[i];
   }
   // the barrel looks at what you look at, 9 m away
-  gunTurn(G, "x", "z", -Math.atan(x / 9) - S.swayX * 0.9 + H.runTurn[1] * r * -1 - U);
-  gunTurn(G, "x", "y", Math.atan((-y - g.bore) / 9) + S.rise * 0.9 + S.swayY * 0.7 + H.runTurn[0] * r + R - away * 0.9 + S.tuck * 0.55 - down);
-  gunTurn(G, "y", "z", H.runTurn[2] * r + S.roll + dodge * 0.22 + L + (H.turn[2] || 0) * (1 - aim) - S.slide * 0.3 * (S.id === "tack" ? 1 : 0.4));
+  gunTurn(G, "x", "z", -Math.atan(x / 9) - S.swayX * 0.9 + H.runTurn[1] * r * -1 - U + W[4]);
+  gunTurn(
+    G,
+    "x",
+    "y",
+    Math.atan((-y - g.bore) / 9) + S.rise * 0.9 + S.swayY * 0.7 + H.runTurn[0] * r + R - away * 0.9 + S.tuck * 0.55 - down + W[3],
+  );
+  gunTurn(
+    G,
+    "y",
+    "z",
+    H.runTurn[2] * r +
+      S.roll +
+      dodge * 0.22 +
+      L +
+      (H.turn[2] || 0) * (1 - aim) -
+      S.slide * 0.3 * (S.id === "tack" ? 1 : 0.4) +
+      W[5],
+  );
   // the parts
   for (const n in parts) {
     const m = parts[n],
@@ -827,8 +1022,8 @@ function gunsPlace(cam, E, room) {
   }
   for (const n of [0, 1]) {
     const m = parts["fire" + n];
-    m.hidden = !(S.flash > 0.3 && S.flashN === n);
-    if (!m.hidden) (vecTo(m.frame.p, handPut(G, g.muzzle[0], g.muzzle[1], 0)), gunScale(m.frame, 0.6 + S.flash * 0.7));
+    m.hidden = !(S.flash > 0.3 && S.flashN === n) || S.away > 0;
+    if (!m.hidden) (vecTo(m.frame.p, handPut(G, g.muzzle[0], g.muzzle[1], g.muzzle[2])), gunScale(m.frame, 0.6 + S.flash * 0.7));
   }
   vecTo(S.muz, handPut(G, g.muzzle[0], g.muzzle[1], g.muzzle[2]));
   if (parts.block) {
@@ -837,14 +1032,15 @@ function gunsPlace(cam, E, room) {
     vecTo(parts.block.frame.p, handPut(G, -back, 0, 0));
   }
   if (parts.tubes) gunTurn(parts.tubes.frame, "y", "x", S.state === "reload" ? gunKeys(g.hinge, S.t, 1) : 0);
-  for (const n of [0, 1]) if (parts["shot" + n]) parts["shot" + n].hidden = S.load[S.id] <= n;
+  for (let n = 0; n < 8 && parts["shot" + n]; n++) parts["shot" + n].hidden = S.load[S.id] <= n;
+  if (g.move) g.move(parts, G, S);
   if (parts.cell && g.load === 1 && S.state !== "reload") parts.cell.hidden = S.load[S.id] < 1;
   if (parts.wheel) gunTurn(parts.wheel.frame, "y", "z", S.wheel);
   if (S.state !== "reload") S.empty = S.load[S.id] <= 0 ? 1 : 0;
   // the hands
   const RH = S.hands[1],
     LH = S.hands[-1];
-  if (LH) LH.carved = GRAB.f || S.state === "reload" ? "" : g.left.carved;
+  if (LH) LH.carved = GRAB.f || S.state === "reload" || !g.left ? "" : g.left.carved;
   if (RH) {
     RH.carved = g.right.carved;
     gunHold(RH.pose, g.right, G);
@@ -854,7 +1050,7 @@ function gunsPlace(cam, E, room) {
   }
   if (LH) {
     if (GRAB.f) grabHand(LH.pose);
-    else if (S.state === "reload") {
+    else if (S.state === "reload" && g.reload.hand) {
       const K = g.reload.hand;
       let k = 0;
       while (k < K.length - 2 && S.t > K[k + 1][0]) k++;
@@ -864,7 +1060,7 @@ function gunsPlace(cam, E, room) {
       const C = g.reload.cell,
         cell = parts.cell;
       // the new one comes in the left hand
-      if (S.t >= C.out && S.t < C.on) {
+      if (C && S.t >= C.out && S.t < C.on) {
         cell.hidden = S.t < C.grab;
         const f = LH.pose.f,
           home = smooth(clamp((S.t - C.on + 0.12) / 0.12, 0, 1)),
@@ -872,16 +1068,16 @@ function gunsPlace(cam, E, room) {
           q = vec.sub(h, vec.add(vec.scale(G.x, C.mid[0]), G.y, C.mid[1]));
         vecTo(cell.frame.p, vec.mix(q, cell.frame.p, home));
       }
-    } else gunHold(LH.pose, g.left, G);
+    } else if (g.left) gunHold(LH.pose, g.left, G);
   }
   // what is left in it
   const u = g.gauge;
-  if (u) {
+  if (u && parts.gauge) {
     const left = clamp(S.load[S.id] / g.load, 0, 1),
       f = parts.gauge.frame;
     vecTo(f.p, handPut(parts.cell && !g.gauge.long ? parts.cell.frame : G, u.at[0], u.at[1], u.at[2]));
-  parts.gauge.hidden = left <= 0 || (parts.cell.hidden && !u.long);
-  for (let i = 0; i < 3; i++) (u.long ? f.x : f.y)[i] *= Math.max(left, 0.02);
+    parts.gauge.hidden = left <= 0 || (!u.long && parts.cell && parts.cell.hidden);
+    for (let i = 0; i < 3; i++) (u.long ? f.x : f.y)[i] *= Math.max(left, 0.02);
   }
   for (const n in parts) if (!parts[n].hidden) handEyeMat(parts[n].frame, E, parts[n].mat);
 }

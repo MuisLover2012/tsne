@@ -1,11 +1,11 @@
-// Pictures of what is on the screen, in all three looks: node drift-next/tools/ui.js [--look 1,2,3] [--size 1600x900] [--touch] [--only talk,walk,fight,items,shop,skills,pause,start,set] [--out /tmp/ui]
+// Pictures of what is on the screen, in all looks: node drift-next/tools/ui.js [--look 7,8,9] [--size 1600x900] [--touch] [--only talk,walk,fight,items,shop,skills,pause,start,set] [--out /tmp/ui]
 const { chromium } = require("playwright");
 const path = require("path");
 const args = process.argv.slice(2),
   take = (k, d) => (args.includes(k) ? args.splice(args.indexOf(k), 2)[1] : d),
   touch = args.includes("--touch"),
   out = take("--out", "/tmp/ui"),
-  looks = take("--look", "1,2,3").split(",").map(Number),
+  looks = take("--look", "7,8,9").split(",").map(Number),
   only = take("--only", "talk,walk,fight,items").split(","),
   [w, h] = take("--size", "1600x900").split("x").map(Number);
 (async () => {
@@ -20,7 +20,7 @@ const args = process.argv.slice(2),
   p.on("pageerror", e => console.log("ERR", e.message));
   p.on("console", m => ["error"].includes(m.type()) && console.log(m.text().slice(0, 400)));
   await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
-  await p.goto("file://" + path.resolve(__dirname, "../index.html") + "#ui=4");
+  await p.goto("file://" + path.resolve(__dirname, "../index.html") + "#ui=7");
   const T0 = Date.now(),
     shot = async name => {
       for (const n of looks) {
@@ -40,6 +40,7 @@ const args = process.argv.slice(2),
           drawNow();
           BODY.gaze = had;
           uiTurning(performance.now() + 999);
+          if (TREE.on) for (let i = 0; i < 40; i++) treeDraw(TREE.last + 50);
         }, n);
         await p.waitForTimeout(200);
         await p.evaluate(() =>
@@ -150,7 +151,7 @@ const args = process.argv.slice(2),
     });
     await p.evaluate(() => previewShop());
     await shot("shop");
-    await p.evaluate(() => shopLeave());
+    await p.evaluate(() => tradeShut(true));
   }
   for (const m of ["items", "pause", "set", "skills"])
     if (only.includes(m)) {
@@ -166,8 +167,9 @@ const args = process.argv.slice(2),
             .forEach((id, i) => gearGive(id, i === 1 ? 3 : 1, { quiet: true }));
         PLAYTEST.step(0.1);
       });
-      await p.evaluate(m => (playStop("pause"), m !== "pause" && menuOpen(m)), m);
+      await p.evaluate(m => (m === "skills" && previewSkills(), playStop("pause"), m !== "pause" && menuOpen(m)), m);
       await shot(m);
+      if (m === "skills") (await p.evaluate(() => treeBest()), await shot("skill")); // (one of them chosen)
     }
   await b.close();
 })();

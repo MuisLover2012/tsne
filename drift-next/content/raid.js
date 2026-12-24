@@ -261,6 +261,8 @@ addPlaceSteps("raid", function* () {
     L.store = shopLamp(r, 7.4, 1.5, 2.3, h, { c: [1, 0.7, 0.4], power: 11, reach: 7 });
     L.cold = tubeLamp(w, 2, 2.4, 1.1, { power: 6, reach: 6, c: [0.55, 0.8, 0.95], fail: "stutter", failing: 0.6 });
     L.storeS = ceilingLamp(r, 6, 6.2, h, { w: 0.7, d: 0.3, power: 6, reach: 6, c: [1, 0.55, 0.26] });
+    // something in the gap between the two crates breathes light (js/45-ties.js: the Echo lies there)
+    L.echo = r.lamp(1.42, 0.34, 1.12, { c: [0.4, 0.82, 1], power: 1.5, reach: 2.4, cone: 360, fill: 0.5, lampless: true });
     puddle(r, 4.6, 6.6, 1.2, 0.6), dampStain(r, 4.6, 6.3, 1.4, 1, h - 0.04);
   }
   doors.store = slideDoorZ([store, cells], movers, 9.25, 4.2, { name: "store", c: [0.4, 0.38, 0.4], bare: 16 });
@@ -460,8 +462,8 @@ const RAID_FOES = [
   { id: "heavy", kind: "hauler", x: 23.2, z: 10.6, yaw: 0.4, way: [[23.2, 10.6, 0.4], [25.7, 14, 0], [20.4, 18.6, Math.PI]] },
   { id: "store", kind: "gunner", x: 7.3, z: 1.4, yaw: -Math.PI / 2, way: [[7.3, 1.4, -Math.PI / 2], [6.6, 3.6, Math.PI], [1.2, 2.6, Math.PI, 9]] },
   { id: "leader", kind: "leader", name: "Shift leader", x: 18.2, z: 2.2, yaw: -Math.PI / 2, way: [[18.2, 2.2, -Math.PI / 2], [13.9, 4.2, Math.PI], [19.4, 4.6, Math.PI / 2]] },
-  { id: "bay1", kind: "gunner", x: 30, z: 12.6, yaw: Math.PI, later: 1 },
-  { id: "bay2", kind: "gunner", x: 30, z: 14.6, yaw: Math.PI, later: 1 },
+  { id: "bay1", kind: "breacher", x: 30, z: 12.6, yaw: Math.PI, later: 1 },
+  { id: "bay2", kind: "flay", x: 30, z: 14.6, yaw: Math.PI, later: 1 },
   { id: "bunk1", kind: "hauler", x: 23.6, z: 21.9, yaw: -Math.PI / 2, later: 1 },
 ]; // prettier-ignore
 // the doors you came through: [box, where you stand again, height of your feet]
@@ -557,7 +559,7 @@ function raidDocks() {
 // the way back up: what you did becomes true
 function raidLeave() {
   const R = RAID,
-    hurt = FOES.list.filter(f => f.dead && !f.off).length,
+    hurt = FOES.list.filter(f => f.dead && !f.off && !f.yield).length,
     out = R.cellOpen || R.ansa === "gone";
   factSet("raid.hurt", R.hurt0 + hurt);
   if (R.seen) factSet("raid.seen", true);

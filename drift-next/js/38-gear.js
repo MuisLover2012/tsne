@@ -317,15 +317,46 @@ function gearAway(L) {
   else drop(D.lay[PLACE.id] || [], L.row);
   GEAR.fall.push(0.02); // (what stood on it comes down)
 }
+// the things of a place that is still being made (17), one at a time: gearOpen finds them lying there. PLACE.gear: { data, laid }
+function* gearSteps() {
+  const P = PLACE,
+    D = gearData(),
+    got = D.got[P.id] || [],
+    laid = [],
+    rows = (GEAR.rows[P.id] || []).map((r, i) => [r, r[0] + "@" + i]);
+  for (const r of P.rooms) (r.loose || []).forEach((q, i) => rows.push([q, `${q[0]}@${r.name}:${i}`]));
+  for (const [row, key] of rows) {
+    if (got.includes(key)) continue;
+    const mine = GEAR.laid;
+    GEAR.laid = laid;
+    try {
+      const L = gearLie(row, key);
+      if (L) P.uses.splice(P.uses.indexOf(L.use), 1); // (to be used only once you are there: gearOpen)
+    } finally {
+      GEAR.laid = mine;
+    }
+    yield;
+  }
+  P.gear = { data: D, laid, got: got.length };
+}
 // a place is new (or the save was loaded): lay out what belongs there
 function gearOpen() {
   const D = gearData(),
     id = PLACE.id;
   for (const L of GEAR.laid) if (PLACE.movers.includes(L.m)) (PLACE.movers.splice(PLACE.movers.indexOf(L.m), 1), PLACE.uses.splice(PLACE.uses.indexOf(L.use), 1));
   Object.assign(GEAR, { place: PLACE, data: D, laid: [], fly: [], spot: null });
-  const got = D.got[id] || [];
-  (GEAR.rows[id] || []).forEach((r, i) => got.includes(r[0] + "@" + i) || gearLie(r, r[0] + "@" + i));
-  for (const r of PLACE.rooms) (r.loose || []).forEach((q, i) => got.includes(`${q[0]}@${r.name}:${i}`) || gearLie(q, `${q[0]}@${r.name}:${i}`));
+  const G = PLACE.gear;
+  PLACE.gear = null;
+  if (G && G.data === D && G.got === (D.got[id] || []).length) GEAR.laid = G.laid;
+  else {
+    if (G) for (const L of G.laid) PLACE.movers.splice(PLACE.movers.indexOf(L.m), 1);
+    const all = gearSteps();
+    GEAR.laid = [];
+    for (const _ of all);
+    GEAR.laid = PLACE.gear.laid;
+    PLACE.gear = null;
+  }
+  for (const L of GEAR.laid) PLACE.uses.push(L.use);
   for (const r of D.lay[id] || []) {
     // (saved while it was in the air: it comes down now)
     const L = gearLie(r, "");
@@ -489,8 +520,9 @@ const gearDrop = () => gearFree();
 function gearPocket(now) {
   const h = GEAR.hand;
   if (!h) return;
-  if (h.big && !now) return hudTell("Too big for any pocket");
-  if (h.big) return gearLetFall();
+  const slung = !!THINGS[h.id].arm; // (a gun hangs from your shoulder under the coat)
+  if (h.big && !slung && !now) return hudTell("Too big for any pocket");
+  if (h.big && !slung) return gearLetFall();
   if (now) (gearGive(h.id, 1, { hot: h.hot, quiet: true }), gearFree());
   else ((h.stage = "pocket"), (h.t = 0));
 }
@@ -774,7 +806,9 @@ function gearTick(dt) {
   }
   if (D.hand && !GEAR.hand && THINGS[D.hand.id] && !BODY.pose) gearHold(D.hand.id, D.hand.hot);
   GEAR.lean ??= HANDS.lean;
-  HANDS.lean = (ACT && ACT.lean) || (GEAR.hand && (GEAR.hand.from || GEAR.hand.to)) ? 0.4 : GEAR.lean; // (you bend over a table for it)
+  // (you bend over a table for it; with the table or a stool against your legs, further)
+  const lean = ACT && ACT.touch.lean ? 0.4 + 0.28 * clamp((ACT.t - 0.5) * 2, 0, 1) * (ACT.stage === "reach") : GEAR.hand && (GEAR.hand.from || GEAR.hand.to) ? 0.4 : GEAR.lean; // prettier-ignore
+  HANDS.lean = Math.max(lean, HANDS.lean - dt * 0.7);
   if (GEAR.duck > 0) GEAR.duck -= dt;
   if (GEAR.warm > 0) GEAR.warm -= dt;
   for (let i = GEAR.fall.length; i--; ) if ((GEAR.fall[i] -= dt) <= 0) (GEAR.fall.splice(i, 1), gearSettle());
@@ -923,7 +957,7 @@ function gearBody(room) {
     soft = { kind: "cloth", wear: 0.8 };
   for (const [tag, d] of [["bag0", 0.04], ["bag1", 0.07], ["bag2", 0.1]])
     add("hips", 0, tag, m => {
-      const x = 0.152;
+      const x = girthAt(selfLook("day"), SELF.w, -0.12)[0] * SELF.k * 0.98 + 0.008;
       const c = [-0.17, 0.06],
         low = -0.2 - d * 0.5;
       m.box(x, low + 0.03, c[0], x + d, -0.01, c[1], leather, soft);
@@ -934,7 +968,16 @@ function gearBody(room) {
       if (d > 0.09) m.box(x + 0.015, -0.02, -0.13, x + d - 0.02, 0.026, -0.04, [0.42, 0.38, 0.3], soft); // something looks out of it
     });
   add("chest", SELF.parts.chest[0].up, "strap", m => {
-    for (let i = 0; i < 7; i++) m.box(0.15 - i * 0.045, 0.02 + i * 0.05, 0.118, 0.2 - i * 0.045, 0.085 + i * 0.05, 0.128, dark, soft);
+    // (close on the front of your chest, whatever its shape: 12a's girth)
+    const o = selfLook("day"),
+      k = SELF.k;
+    for (let i = 0; i < 20; i++) {
+      const y = 0.0 + i * 0.0145,
+        x = 0.17 - i * 0.0135,
+        G = girthAt(o, SELF.w, y),
+        z = G[1] * (1 - Math.min(0.97, Math.abs(x) / G[0]) ** 2.4) ** (1 / 2.4) - (y > 0.27 ? (y - 0.27) * 0.3 : 0);
+      m.box((x - 0.021) * k, (y - 0.012) * k, (z - 0.012) * k, (x + 0.021) * k, (y + 0.012) * k, (z + 0.019) * k, dark, soft);
+    }
   });
   for (const id in THINGS) if (THINGS[id].slot === "head") add("head", 0, "head:" + id, m => THINGS[id].cap(m));
 }
@@ -991,7 +1034,7 @@ const HELD_USE = {
   info: () => ((gearData().holds || 0) > 8 || PLAYWITH.now === "touch" ? "" : PLAYWITH.now === "pad" ? FIGHT.on ? "Cross down: throw" : "Right trigger: throw" : GEAR.hand.big ? "T throw" : "T throw · hold R look"),
   at: () => USE_CAM.eye,
   say: () => (GEAR.hand.stage !== "carry" ? "" : GEAR.spot ? "Put it down" : (gearUses(gearHeld())[0] || {}).say || ""),
-  say2: () => (GEAR.hand.stage !== "carry" || GEAR.hand.big ? "" : "Pocket it"),
+  say2: () => (GEAR.hand.stage !== "carry" || (GEAR.hand.big && !THINGS[gearHeld()].arm) ? "" : GEAR.hand.big ? "Sling it under your coat" : "Pocket it"),
   go: () => (GEAR.spot ? gearPut() : gearUse(gearUses(gearHeld())[0])),
   go2: () => gearPocket(),
 };

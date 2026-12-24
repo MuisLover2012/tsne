@@ -427,6 +427,7 @@ function soundSpot(name, at) {
 }
 // other files' recipes brought to level: no bang peaks over 0.6 on its own (the limiter is for when many meet); one is raised to be heard
 const SFX_TRIM = {
+  meteor: 0.68, breach: 0.8, fuse: 0.74, fallclamp: 0.62, lob: 0.72, burst: 0.62, arcRing: 0.7,
   noBreath: 2.5, maul: 0.8, gate: 0.5, blast: 0.57, slam: 0.57, hullhit: 0.72,
   bodyFall: 0.85, shipheavy: 0.75, foeboom: 0.7,
   adhiss: 0.6,

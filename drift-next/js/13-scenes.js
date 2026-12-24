@@ -528,6 +528,10 @@ const STEPS = {
   look: (p, A, at) => (personLook(p, resolve(at)), true),
   nod: p => ((p.nod = 1), true),
   say(p, A, text, secs = 2) {
+    const a = SCENES.actors[p.id];
+    if (a && a.loop && TALK.on && TALK.person !== p) return true; // (small talk round you waits while you talk with somebody)
+    // (in the places where people live nobody speaks into somebody else's words: they wait, but not for ever)
+    if (!p.hidden && A.t < 4.5 && TALK.person !== p && SPEAK_IN_TURN.includes(PLACE.id) && hudSpeaking(p) && len2(p.pos[0] - BODY.x, p.pos[2] - BODY.z) < 5.5) return false;
     if (typeof say === "function" && !p.hidden) say(p, text, secs);
     return true;
   },
@@ -584,6 +588,7 @@ function actorStep(a, dt) {
   }
 }
 const EMPTY = [];
+const SPEAK_IN_TURN = ["berth-row", "well", "bar", "docks"];
 // start a scene by its name: every part of it given to its person
 function sceneStart(id, then) {
   const s = SCENES.list[id];
@@ -650,6 +655,7 @@ function* sceneSteps() {
         i = d.held[1];
       armToThing(p, i, it.F, it.kind, 0.1);
       if (d.pose) armHold(p, i, d.pose[0], d.pose[1], d.pose[2], 0.1, HOLDS[it.kind].curl);
+      else armHold(p, i, [i ? -0.2 : 0.2, 0.02, 0.27], [0, 0, 1], [i ? 0.8 : -0.8, -0.6, 0], 0.1, HOLDS[it.kind].curl); // (in front of him, not where the thing was built)
       p.arms[i].t = 1;
       itemTake(it, p, i);
       it.settle = 1;
@@ -673,7 +679,9 @@ function* sceneSteps() {
   SCENES.list = life.scenes;
   keptHook();
   SCENES.keeps = Object.keys(life.keeps || {});
+  for (const name in KEPT) if (KEPT[name].of && KEPT[name].of !== PLACE.id) delete KEPT[name]; // (what the last place kept: its things are gone)
   for (const name in life.keeps) saveable(name, life.keeps[name].save, life.keeps[name].load);
+  for (const name in life.keeps) KEPT[name].of = PLACE.id;
   for (const id in life.scenes) if (life.scenes[id].auto) sceneStart(id);
   for (const p of PEOPLE) (personPose(p, 1 / 60), yield);
   itemsStep(1);
@@ -715,10 +723,12 @@ function mouthsHear(dt) {
   if (p && p.feet && (p.talkNode !== TALK.node || p.talkPage !== TALK.page)) {
     p.talkNode = TALK.node;
     p.talkPage = TALK.page;
-    const line = TALK.node && TALK.node.say[TALK.page];
+    const line = TALK.node && val(TALK.node.say[TALK.page]);
     if (line) p.talk = 0.3 + line.length * 0.052;
   }
 }
+// nothing about them is on the move
+const personStill = p => p.moving < 0.02 && p.talk <= 0 && p.arms[0].t >= 1 && p.arms[1].t >= 1 && !p.arms[0].at && !p.arms[1].at && p.feet[0].swing === 0 && p.feet[1].swing === 0 && (p.sit === 0 || p.sit === 1) && p.sitting === p.sit > 0.5 && Math.abs(p.leanWant - p.lean) < 0.01 && Math.abs(p.twistWant - p.twist) < 0.01 && Math.abs(p.face - p.yaw) < 0.01; // prettier-ignore
 // one step of everyone's day
 function sceneTick(dt) {
   SCENES.clock += dt;
@@ -736,7 +746,11 @@ function sceneTick(dt) {
     const p = PEOPLE[i];
     if (!p.feet) continue; // (someone else's stand-in: nothing of ours to pose)
     if (p.lookBack > 0 && (p.lookBack -= d) <= 0) p.look_ = p.lookWas;
-    personPose(p, d);
+    // (someone far from you who stands or sits still is posed every fourth time, nobody could tell; what has gathered up is made good)
+    p.late = (p.late || 0) + d;
+    if (!p.path && p.pos && Math.abs(p.pos[0] - BODY.x) + Math.abs(p.pos[2] - BODY.z) > 11 && p.late < 0.06 && personStill(p)) continue;
+    personPose(p, p.late);
+    p.late = 0;
   }
   itemsStep(d);
 }

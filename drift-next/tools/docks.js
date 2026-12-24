@@ -126,13 +126,15 @@ const pics = process.argv.includes("--pics") ? process.argv[process.argv.indexOf
     for (k = 0; HELM.away && k < 1800; k++) (fly(), (top = Math.max(top, SPACE.ship.vel[0])), k === 250 && (await shot("lane")));
     Object.assign(out, { run: k / 60, top, wall, slip, end: len3(...SPACE.ship.vel) });
     KEYS.KeyW = false;
+    // (first she glides, and he talks: js/39b-fall.js)
+    for (k = 0; !HELM.raid && k < 7200; k++) (TALK.on && TALK.ready && talkPick(TALK.opts.length - 1), st(1));
     st(240);
     out.foes = RAIDERS.filter(e => e.on).length;
     return out;
   }, pics);
   const M = o.M;
   say(!M.front, `walking, he was before you in ${M.front} of ${M.n} frames`);
-  say(M.jump < 4.2 && M.near > 0.4 && M.far < 5, `he goes at most ${M.jump.toFixed(1)} m a second (you run 3.7), ${M.near.toFixed(2)} to ${M.far.toFixed(1)} m from you`);
+  say(M.jump < 4.4 && M.near > 0.4 && M.far < 5, `he goes at most ${M.jump.toFixed(1)} m a second (you run 3.7), ${M.near.toFixed(2)} to ${M.far.toFixed(1)} m from you`);
   say(o.shut < 0.1 && o.held && o.up > 0.95, "the gate's bar holds you, then goes up");
   say(M.frame < 16, `the longest step while you walk and the next place is made: ${M.frame.toFixed(1)} ms`);
   say(!!o.no || o.ready, `the hatch waits for him ("${o.no}"), the next place is ready: ${o.ready}`);

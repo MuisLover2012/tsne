@@ -20,14 +20,23 @@ function viewTurn() {
 function viewFar(by) {
   SET.far = clamp(SET.far + by, 1.1, 3.6);
 }
+// what you have on, as one word: another word, another figure (coat, cap and gloves: 38-gear)
+const viewWorn = () => (WEARS[HANDS.wear] ? HANDS.wear : "day") + (typeof gearOn === "function" && HANDS.wear !== "night" ? "," + gearOn("head") + "," + gearOn("hands") : "");
 // build your figure, a person of 12 in your own look, taken off the list of people
 function viewFigure() {
-  const wear = HANDS.wear === "night" ? "night" : "day",
-    look = typeof whoLook === "function" && fact("you.look") ? whoLook(wear) : { ...WEARS[wear], skin: "w4", h: 1.76 };
-  if (VIEW.p) PLACE.movers = PLACE.movers.filter(m => m.who !== VIEW.p);
+  const wear = WEARS[HANDS.wear] ? HANDS.wear : "day",
+    own = typeof whoLook === "function" && fact("you.look") ? whoLook(wear === "night" ? "night" : "day") : { ...WEARS[wear === "night" ? "night" : "day"], skin: "w4", h: 1.76 }, // prettier-ignore
+    // (a coat you found or bought, over what you are: 38-gear)
+    look = wear === "night" || wear === "day" ? own : { ...own, ...WEARS[wear], skin: own.skin, fat: own.fat, hair: own.hair, make: own.make },
+    [, cap, gloves] = viewWorn().split(",");
+  if (cap) Object.assign(look, { hat: "knit", cap: cap === "guardcap" ? [0.15, 0.2, 0.32] : [0.34, 0.24, 0.16], hoodDown: undefined });
+  if (gloves) look.glove = "full";
+  const old = VIEW.p ? viewExtras() : []; // (what the last one held goes with him)
+  if (VIEW.p) PLACE.movers = PLACE.movers.filter(m => m.who !== VIEW.p && !old.includes(m));
   const p = personMake({ id: "you-outside", look: { ...look }, x: BODY.x, y: BODY.y, z: BODY.z, yaw: BODY.yaw, stance: { width: 0.12, free: [0.01, 0.03], toe: 0.12 } }); // prettier-ignore
   PEOPLE.splice(PEOPLE.indexOf(p), 1);
-  Object.assign(VIEW, { p, wear, arms: [null, null], held: null, heldId: "", gun: null, guns: {}, yaw: BODY.yaw, sit: false });
+  p.quiet = true;
+  Object.assign(VIEW, { p, wear: viewWorn(), arms: [null, null], held: null, heldId: "", gun: null, guns: {}, yaw: BODY.yaw, sit: false });
   for (let i = 0; i < 2; i++) VIEW.arms[i] = { on: false, at: v3(), n: v3(0, -1, 0), f: v3(1, 0, 0), fn: null };
   for (const a of VIEW.arms) a.fn = out => vcopy(out, a.at);
 }
@@ -144,72 +153,64 @@ function viewCam(cam, dt) {
 }
 
 // ---------- the figure's body ----------
-// its feet: planted ones stay; walking and running follow your own footfalls, standing they step back under you
-function viewFeet(p, dt, speed, air, slide) {
-  const run = clamp(BODY.pace - 1, 0, 1),
-    L = lerp(WALK.stride, WALK.runStride, run) * (BODY.low > 0.5 ? 0.8 : 1),
-    duty = lerp(1.1, 0.7, run),
-    dx = speed > 0.05 ? BODY.vx / speed : 0,
-    dz = speed > 0.05 ? BODY.vz / speed : 0;
+// its feet are those of everybody (12b), kept in time with your own footfalls; in the air and sliding they are drawn up or thrown ahead
+const VIEW_WAY = [[0, 0]];
+function viewFeet(p, dt, speed, air, slide, climb) {
+  const c = Math.cos(p.yaw),
+    s = Math.sin(p.yaw);
   for (let i = 0; i < 2; i++) {
     const f = p.feet[i],
-      s = f.side;
+      q = f.side,
+      off = air || slide || climb;
     // (left far behind by a jump of place, a dodge or a sudden turn: it is put down under you)
-    if (len2(f.x - p.x, f.z - p.z) > 0.85) {
-      f.x = f.tx = p.x + Math.sin(p.yaw) * 0.1 * s;
-      f.z = f.tz = p.z - Math.cos(p.yaw) * 0.1 * s;
+    if (off || len2(f.x - p.x, f.z - p.z) > 1.25 || Math.abs(f.gy - p.base) > 0.7) {
+      const ahead = slide ? 0.55 + i * 0.2 : climb ? 0.2 : air ? q * 0.14 : 0;
+      f.x = f.tx = p.x + s * 0.11 * q + c * ahead;
+      f.z = f.tz = p.z - c * 0.11 * q + s * ahead;
       f.yaw = f.tyaw = p.yaw;
-      f.swing = 0;
-    }
-    if (air || slide) {
-      // off the deck, or sliding on it: legs drawn up or thrown ahead
-      const ahead = slide ? 0.55 + i * 0.2 : s * 0.12;
-      f.tx = f.fx = p.x + Math.sin(p.yaw) * 0.11 * s + Math.cos(p.yaw) * ahead;
-      f.tz = f.fz = p.z - Math.cos(p.yaw) * 0.11 * s + Math.sin(p.yaw) * ahead;
-      f.fy = p.base + (air ? 0.42 + i * 0.16 : 0.06);
-      f.tyaw = f.fyaw = p.yaw;
-      f.swing = 0.45;
-      f.x = f.tx;
-      f.z = f.tz;
-      f.yaw = f.tyaw;
-      f.dur = 0.2;
-    } else if (speed > 0.25) {
-      let u = (BODY.step + i) % 2;
-      if (u < 0) u += 2;
-      if (u >= duty) {
-        const w = clamp((u - duty) / (2 - duty), 0.001, 0.999);
-        if (f.swing === 0) viewLift(f);
-        f.swing = w;
-        f.dur = 0.4;
-        const ahead = ((1 - w) * (2 - duty) + duty * 0.5) * L;
-        f.tx = p.x + dx * ahead + Math.sin(p.yaw) * 0.1 * s;
-        f.tz = p.z + dz * ahead - Math.cos(p.yaw) * 0.1 * s;
-        f.tyaw = p.yaw - s * 0.08;
-      } else if (f.swing > 0) viewPlant(f);
-    } else if (f.swing > 0) {
-      f.swing += dt / 0.28;
-      if (f.swing >= 1) viewPlant(f);
-    } else if (p.feet[1 - i].swing === 0) {
-      restSpot(p, f, p.x, p.z, p.yaw);
-      if (len2(f.tx - f.x, f.tz - f.z) + Math.abs(turnTo(f.yaw, f.tyaw)) * 0.16 > 0.13) ((viewLift(f), (f.swing = 0.001)), (f.dur = 0.28));
+      f.gy = f.ty = p.base;
+      f.land = f.strike = 0;
+      if (off) {
+        // (where it is now, and from there: no foot jumps)
+        const up = climb ? 0.25 + (i ? 0.3 : 0) * climb : air ? 0.2 + i * 0.16 : 0.05, e = Math.min(1, 14 * dt); // prettier-ignore
+        f.fx = f.ankle[0] + (f.tx - f.ankle[0]) * e;
+        f.fy = Math.max(p.base + 0.05, f.ankle[1] + (p.base + up + 0.09 - f.ankle[1]) * e);
+        f.fz = f.ankle[2] + (f.tz - f.ankle[2]) * e;
+        f.fyaw = p.yaw;
+        f.fheel = slide ? -0.2 : 0.5;
+        f.swing = 1e-3;
+        f.free = true;
+        f.dur = 0.24;
+      } else f.swing = 0;
     }
   }
+  if (air || slide || climb) return void ((p.path = null), (p.W[WK.on] = 0));
+  p.path = speed > 0.22 ? VIEW_WAY : null;
+  p.lead = BODY.step;
+  p.leadLong = lerp(WALK.stride, WALK.runStride, clamp(BODY.pace - 1, 0, 1)) * (BODY.low > 0.5 ? 0.8 : 1);
+  stepFeet(p, dt, speed ? BODY.vx / speed : 0, speed ? BODY.vz / speed : 0);
 }
-// a foot leaves the deck from where it is
-function viewLift(f) {
-  f.fx = f.ankle[0];
-  f.fy = f.ankle[1];
-  f.fz = f.ankle[2];
-  f.fyaw = f.yaw;
-  f.fheel = f.heel;
-}
-// a foot comes down where it was going
-function viewPlant(f) {
-  f.x = f.tx;
-  f.z = f.tz;
-  f.yaw = f.tyaw;
-  f.swing = 0;
-  f.heel = 0;
+// climbing or vaulting: is there an edge before you that your hands reach while you are off the deck? Its height, or 0; where, into VT
+function viewEdge() {
+  const c = Math.cos(BODY.yaw),
+    s = Math.sin(BODY.yaw),
+    B = VIEW.boxes;
+  let best = 0;
+  for (let i = 0; i < B.length; i += 2) {
+    const b = B[i],
+      m = B[i + 1],
+      top = b.b[1] + m[1] - BODY.y;
+    if (top < 0.35 || top > 2.1 || top < best) continue;
+    const x = clamp(BODY.x + c * 0.6, b.a[0] + m[0], b.b[0] + m[0]),
+      z = clamp(BODY.z + s * 0.6, b.a[2] + m[2], b.b[2] + m[2]),
+      on = (x - BODY.x) * c + (z - BODY.z) * s;
+    if (on < 0.05 || on > 0.75 || len2(x - BODY.x, z - BODY.z) > 0.8) continue;
+    best = top;
+    // (the near edge of it, in front of you)
+    const nx = clamp(BODY.x, b.a[0] + m[0], b.b[0] + m[0]), nz = clamp(BODY.z, b.a[2] + m[2], b.b[2] + m[2]); // prettier-ignore
+    vset(VT, nx, b.b[1] + m[1], nz);
+  }
+  return best;
 }
 // send arm i to the spot in VIEW.arms[i] (it follows as that moves), or let it hang again
 function viewArm(i, on, grip = "palm", dur = 0.3) {
@@ -239,14 +240,26 @@ function viewGun(p, room) {
       return (parts[name] = m);
     });
   }
-  const re = GUN.state === "reload" ? Math.sin(Math.PI * clamp(GUN.t, 0, 1)) : 0,
-    yaw = BODY.yaw - re * 0.3,
-    pitch = clamp(BODY.pitch, -1, 1) + GUN.rise * 0.9 + re * 0.55 - (TALK.on ? 0.9 : 0),
+  // a reload goes as each gun's own does (`reload` in 21 and 43): how the gun is tipped, the way of the left hand, the cell that comes out and in
+  const K = GUN.state === "reload" && g.reload ? g.reload : null,
+    T = clamp(GUN.t, 0, 1),
+    re = K ? Math.sin(Math.PI * T) : 0,
+    yaw = BODY.yaw + (K && K.tilt ? gunKeys(K.tilt, T, 2) * 0.55 : -re * 0.3),
+    roll = K && K.tilt ? gunKeys(K.tilt, T, 3) * 0.8 : 0,
+    pitch = clamp(BODY.pitch, -1, 1) + GUN.rise * 0.9 + (K && K.tilt ? gunKeys(K.tilt, T, 1) + re * 0.12 : re * 0.55) + (g.lay ? g.lay[0] * 0.8 + ARMS.W[4] * 0.8 : 0) - (TALK.on ? 0.9 : 0),
     cp = Math.cos(pitch),
     k = p.k;
   vset(VF, Math.cos(yaw) * cp, Math.sin(pitch), Math.sin(yaw) * cp);
   vset(VR, -Math.sin(yaw), 0, Math.cos(yaw));
   vcross(VA, VR, VF); // up, across the barrel
+  if (roll) {
+    const cr = Math.cos(roll), sr = Math.sin(roll); // prettier-ignore
+    for (let j = 0; j < 3; j++) {
+      const a = VA[j], r = VR[j]; // prettier-ignore
+      VA[j] = a * cr + r * sr;
+      VR[j] = r * cr - a * sr;
+    }
+  }
   const C = p.chest.p,
     ahead = (g.auto ? 0.24 : 0.46) - GUN.back - re * 0.14,
     out = g.auto ? 0.27 : 0.2,
@@ -268,6 +281,7 @@ function viewGun(p, room) {
     m.hidden = n === "gauge" && GUN.load[GUN.id] <= 0;
     vset(m.at, VB[0], VB[1], VB[2]);
   }
+  if (g.lay && g.move) g.move(parts, null, GUN); // (thrown: nothing in the hand)
   for (let j = 0; j < 3; j++) GUN.muz[j] = VB[j] + VF[j] * g.muzzle[0] + VA[j] * g.muzzle[1] + VR[j] * g.muzzle[2]; // (shots leave from here)
   const R = VIEW.arms[1],
     Lf = VIEW.arms[0];
@@ -282,7 +296,34 @@ function viewGun(p, room) {
     Lf.n[j] = VR[j] * 0.5 + VA[j] * 0.8;
     Lf.f[j] = VF[j];
   }
+  if (K && K.hand && g.left) viewReload(p, K, T, parts, g);
   return true;
+}
+// the left hand in a reload: along the gun's own points, in the gun's frame (VB, VF, VA, VR); it carries the new cell home
+function viewReload(p, K, T, parts, g) {
+  const H = K.hand,
+    L = VIEW.arms[0];
+  let i = 0;
+  while (i < H.length - 2 && T > H[i + 1][0]) i++;
+  const a = H[i][1], b = H[i + 1][1], t = smooth(clamp((T - H[i][0]) / (H[i + 1][0] - H[i][0]), 0, 1)), // prettier-ignore
+    at = j => lerp(a.p[j], b.p[j], t),
+    x = at(0), y = at(1), z = at(2), // prettier-ignore
+    // (what is taken from the belt is taken from the belt: at its lowest the hand goes there)
+    low = smooth(clamp((-y - 0.2) / 0.12, 0, 1)),
+    fx = Math.cos(p.yaw), fz = Math.sin(p.yaw); // prettier-ignore
+  for (let j = 0; j < 3; j++) {
+    const gun = VB[j] + VF[j] * x + VA[j] * y + VR[j] * z,
+      belt = p.pelvis.p[j] + (j === 0 ? fx * 0.17 + fz * 0.13 : j === 2 ? fz * 0.17 - fx * 0.13 : 0.1);
+    L.at[j] = lerp(gun, belt, low);
+    L.n[j] = lerp(VR[j] * 0.6 + VA[j] * 0.7, j === 0 ? -fx : j === 2 ? -fz : 0, low);
+    L.f[j] = lerp(VF[j] * 0.7 + VA[j] * 0.5, j === 1 ? -1 : 0, low);
+  }
+  const C = K.cell,
+    m = parts.cell;
+  if (!C || !m || T < C.out || T >= C.on) return;
+  m.hidden = T < C.grab;
+  const h = p.arms[0].touch;
+  if (!m.hidden) for (let j = 0; j < 3; j++) m.mat[12 + j] = h[j] - VF[j] * C.mid[0] - VA[j] * (C.mid[1] - 0.02);
 }
 // the thing in your hand, in the figure's
 function viewThing(p, room) {
@@ -339,6 +380,18 @@ function viewHands(p, room) {
     }
     return;
   }
+  if (VIEW.climb) {
+    // both hands flat on the edge, and you push yourself up over it
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw); // prettier-ignore
+    for (let i = 0; i < 2; i++) {
+      const a = VIEW.arms[i], q = i ? 1 : -1; // prettier-ignore
+      vset(a.at, VIEW.edge[0] - s * 0.2 * q + c * 0.04, VIEW.edge[1], VIEW.edge[2] + c * 0.2 * q + s * 0.04);
+      vset(a.n, 0, -1, 0);
+      vset(a.f, c, 0.1, s);
+      viewArm(i, true, "palm", 0.14);
+    }
+    return;
+  }
   const hand = use ? (ACT.s === 1 ? 1 : 0) : -1;
   for (let s = 0; s < 2; s++) {
     const a = VIEW.arms[s];
@@ -348,7 +401,7 @@ function viewHands(p, room) {
       vset(a.n, -n[0], -n[1], -n[2]);
       vset(a.f, Math.cos(p.yaw), Math.abs(n[1]) > 0.5 ? 0 : 0.15, Math.sin(p.yaw));
       viewArm(s, true, "palm", 0.35);
-    } else if (gun) viewArm(s, true, "hold", 0.25);
+    } else if (gun && (s === 1 || gunNow().left)) viewArm(s, true, "hold", 0.25); // (a blade or a bottle: one hand)
     else if (thing && (GEAR.hand.big || s === (GEAR.hand.s === 1 ? 1 : 0))) viewArm(s, true, "palm", 0.3);
     else viewArm(s, false);
   }
@@ -374,7 +427,8 @@ function viewBody(cam, dt) {
     legs = b.pose && b.pose.legs;
   const room = roomAt(cam.eye[0], cam.eye[1], cam.eye[2]) || PLACE.rooms[0];
   p.hidden = false;
-  p.base = b.y;
+  p.stairs = !!PLACE.ground && b.ground && Math.abs(PLACE.ground(b.x, b.z) - b.y) < 0.02;
+  if (!p.stairs || Math.abs(p.base - b.y) > 0.6) p.base = b.y;
   // hips turn to the way you look at once when you aim or move, else as your own do (08c)
   const armed = typeof GUN === "object" && FIGHT.on && GUN.id,
     want = seated && VIEW.sit ? p.seat.yaw : armed || speed > 0.3 || TALK.on ? b.yaw : (b.hip ?? b.yaw),
@@ -404,8 +458,13 @@ function viewBody(cam, dt) {
   }
   const moving = speed > 0.25 && !air;
   p.v = speed;
-  p.moving += ((moving ? 1 : 0) - p.moving) * Math.min(1, 8 * dt);
-  if (!p.sitting) viewFeet(p, dt, speed, air, slide);
+  p.W[WK.turn] = turn / Math.max(dt, 1e-3);
+  VIEW.climb = 0;
+  if (!b.ground && !slide && FIGHT.on && M.air > 0.02 && b.vy > -3) VIEW.climb = viewEdge();
+  VIEW.edge ||= v3();
+  if (VIEW.climb) vcopy(VIEW.edge, VT);
+  if (!moving) p.moving += (0 - p.moving) * Math.min(1, 7 * dt);
+  if (!p.sitting) viewFeet(p, dt, speed, air, slide, VIEW.climb > 0 ? 1 : 0);
   // weight and lean: into speed and turns; a dodge tips the whole of you; hurt throws you back
   const dodge = M.kind === "dodge" || M.kind === "airdodge",
     hurt = FIGHT.on ? clamp(FIGHT.hurt || 0, 0, 1) : 0,
@@ -413,7 +472,7 @@ function viewBody(cam, dt) {
     across = (-b.vx * Math.sin(p.yaw) + b.vz * Math.cos(p.yaw)) / 4;
   p.crouchWant = FIGHT.down ? 1 : slide ? 1 : Math.max(b.low, dodge ? 0.45 : 0);
   if (dodge || slide) p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 14 * dt);
-  p.leanWant = slide ? -0.45 : dodge ? clamp(ahead * 0.25, -0.35, 0.4) : clamp(ahead * 0.14, -0.1, 0.22) + b.low * 0.25 - hurt * 0.3 + (FIGHT.down ? 0.7 : 0);
+  p.leanWant = VIEW.climb ? 0.3 : slide ? -0.45 : dodge ? clamp(ahead * 0.25, -0.35, 0.4) : clamp(ahead * 0.14, -0.1, 0.22) + b.low * 0.25 - hurt * 0.3 + (FIGHT.down ? 0.7 : 0);
   p.tiltWant = clamp((dodge ? across * 0.22 : (turn / Math.max(dt, 1e-3)) * speed * -0.012) + across * 0.02, -0.4, 0.4);
   p.twistWant = armed ? 0.22 : 0;
   // the head looks where you look, or at whoever you talk with
@@ -426,7 +485,7 @@ function viewBody(cam, dt) {
   p.look_ = p.lookAt;
   p.G[GZ.rested] = 9;
   p.talk = 0;
-  if (!p.sitting && p.sit === 0) p.hipY = air ? floor * 0 + b.y + BONE.hip * p.k - p.crouch * 0.34 * p.k : p.hipY;
+  if (!p.sitting && p.sit === 0 && air) p.hipY = b.y + BONE.hip * p.k - p.crouch * 0.34 * p.k;
   if (!p.sitting) viewHands(p, room);
   personPose(p, dt);
 }
@@ -438,7 +497,8 @@ function viewHideOwn() {
 function viewPlace(cam) {
   const dt = clamp(time - (VIEW.t || time), 0, 0.1),
     inBed = viewLies(),
-    want = SET.third && !inBed && !(typeof HELM === "object" && HELM.on) && !(typeof adHere === "function" && adHere()) && !HUD.end ? 1 : 0;
+    // (at the card table you look at your own two cards, so with your own eyes)
+    want = SET.third && !inBed && !CARDS.on && !(typeof HELM === "object" && HELM.on) && !(typeof adHere === "function" && adHere()) && !HUD.end ? 1 : 0;
   VIEW.t = time;
   VIEW.live = false;
   if (inBed || (typeof HELM === "object" && HELM.on)) VIEW.k = 0;
@@ -449,8 +509,7 @@ function viewPlace(cam) {
     viewShow(false);
     return;
   }
-  const wear = HANDS.wear === "night" ? "night" : "day";
-  if (!VIEW.p || VIEW.wear !== wear) viewFigure();
+  if (!VIEW.p || VIEW.wear !== viewWorn()) viewFigure();
   viewEnter();
   viewCam(cam, dt);
   VIEW.live = true;
@@ -505,7 +564,7 @@ addEventListener("touchend", () => (VIEW.pinch = 0), { passive: true });
   const b = document.createElement("button");
   b.id = "tview";
   b.textContent = "View";
-  b.style.cssText = "position:absolute;right:12px;top:64px;min-width:52px;min-height:36px;opacity:.8";
+  b.style.cssText = "position:absolute;right:12px;top:76px;min-width:52px;min-height:36px;opacity:.8";
   b.onclick = () => viewTurn();
   document.getElementById("thumbs").appendChild(b);
 }

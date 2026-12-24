@@ -63,6 +63,8 @@ function* worldMake(id) {
   yield;
   yield* solidSteps();
   yield* sceneSteps();
+  if (PLACE.cards) (cardsMake(), yield); // (the table's cards and chips: 25b)
+  yield* gearSteps(); // (what lies about: 38)
   yield* placeSteps();
   // its lamps' shadows, which a place opened at once draws in its first frame
   moversLook();

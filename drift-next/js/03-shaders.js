@@ -35,18 +35,18 @@ const BOX_CORNER = `
 const PART_ROOM = 64, // the most parts in one list
   ROOMS_ROOM = 64; // the most rooms in a place
 const PART_VS =
-  BOX_VS.replace("uniform mat4 uView, uModel; uniform vec3 uFrom;", "uniform mat4 uView; mat4 uModel; vec3 uFrom; uniform vec3 uEye; uniform int uRoom, uWant;")
+  BOX_VS.replace("uniform mat4 uView, uModel; uniform vec3 uFrom;", "uniform mat4 uView; mat4 uModel; vec3 uFrom; uniform vec3 uEye; uniform int uRoom, uWant, uGlass;")
     .replace("in vec3 aFlat;", "in vec4 aFlatPart;\n#define aFlat aFlatPart.xyz\n") +
   `
 struct Part { vec4 r0, r1, r2, i0, i1, i2, is; };
 layout(std140) uniform Parts { Part PT[${PART_ROOM}]; };
-int inRoom; bool away; // away: not of the kind asked for (uWant 0: moving, 1: standing still, -1: all)
+int inRoom; bool away, ghost = false; // ghost: only its shadow is drawn (or it is only seen in mirrors, uGlass); away: not of the kind asked for (uWant 0: moving, 1: standing still, -1: all)
 void partLook() {
   if (uRoom >= 0) { uModel = mat4(1.); uFrom = uEye; inRoom = uRoom; away = false; return; }
   int k = int(aFlatPart.w * 255. + .5); vec4 e = vec4(uEye, 1.), is = PT[k].is;
   uModel = transpose(mat4(PT[k].r0, PT[k].r1, PT[k].r2, vec4(0., 0., 0., 1.)));
   uFrom = vec3(dot(PT[k].i0, e), dot(PT[k].i1, e), dot(PT[k].i2, e));
-  inRoom = int(is.y); away = is.x > 1.5 || (uWant >= 0 && int(is.x) != uWant);
+  inRoom = int(is.y); ghost = is.z > 1.5 || (uGlass == 0 && is.z > .5); away = is.x > 1.5 || (uWant >= 0 && int(is.x) != uWant);
 }
 `;
 const SHADE_VS =
@@ -69,7 +69,7 @@ void main() { partLook(); vRoom = inRoom;` +
     vN = m * normalize(mix(turn(qt, n), p / max(length(p), 1e-5), aLineA.w)); vO = vec3(dot(aMin, tu), dot(aMin, tv), 1.);
   }
   int g = int(aMat.y * 255. + .5); vOn = g > 0 && g < 255 ? L[g - 1].info.w : 1.; // (a lamp's own face is as bright as the lamp is on)
-  gl_Position = gone || away ? vec4(2., 2., 2., 1.) : uView * w;
+  gl_Position = gone || away || ghost ? vec4(2., 2., 2., 1.) : uView * w;
 }`;
 // the light of the lamps on a point, shared by the surfaces, the haze and the dust
 const LIGHT_GLSL =

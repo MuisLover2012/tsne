@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Drift screen looks</title>
-    <meta name="claude:search" content="A playable preview of three screen designs for Drift, a pixel-style game on worn old ships: Hull paint (loud painted slabs), Runner's log (a paper notebook) and Dealt cards (choices and things as cards). Pick a look and a screen in the bar on top to jump straight into a talk, a haggling shop, a skill tree, items, walking or a fight." />
+    <meta name="claude:search" content="A playable preview of three steampunk screen designs for Drift, a pixel-style game on worn old ships: Pressure (riveted copper, valves and gauges), Clockwork (dark iron and turning gears) and Steam glass (copper-capped tubes that fill with light). Pick a look and a screen in the bar on top to jump straight into a talk, a haggling shop, a skill tree, items, walking or a fight." />
     <style>
       * {
         box-sizing: border-box;
@@ -119,10 +119,10 @@
     </main>
     <script>
       {
-        const LOOKS = [[4, "Hull paint"], [5, "Runner's log"], [6, "Dealt cards"]], // prettier-ignore
+        const LOOKS = [[7, "Pressure"], [8, "Clockwork"], [9, "Steam glass"]], // prettier-ignore
           SHOWS = [["talk", "Talk"], ["shop", "Shop"], ["skills", "Skills"], ["items", "Items"], ["walk", "Walk"], ["fight", "Fight"], ["set", "Settings"], ["start", "Start"]], // prettier-ignore
           $ = id => document.getElementById(id),
-          now = { look: 4, show: "talk" };
+          now = { look: 7, show: "talk" };
         // the buttons, and which of them is on
         const mark = () => {
           for (const [id, key] of [["looks", "look"], ["shows", "show"]]) // prettier-ignore
