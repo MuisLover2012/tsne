@@ -674,7 +674,9 @@ function* sceneSteps() {
   SCENES.list = life.scenes;
   keptHook();
   SCENES.keeps = Object.keys(life.keeps || {});
+  for (const name in KEPT) if (KEPT[name].of && KEPT[name].of !== PLACE.id) delete KEPT[name]; // (what the last place kept: its things are gone)
   for (const name in life.keeps) saveable(name, life.keeps[name].save, life.keeps[name].load);
+  for (const name in life.keeps) KEPT[name].of = PLACE.id;
   for (const id in life.scenes) if (life.scenes[id].auto) sceneStart(id);
   for (const p of PEOPLE) (personPose(p, 1 / 60), yield);
   itemsStep(1);

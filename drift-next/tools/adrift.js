@@ -53,6 +53,7 @@ const HELP = () => {
     process.exit(bad.length ? 1 : 0);
   }
   p.on("pageerror", e => say(false, e.message));
+  p.on("console", m => m.text().startsWith("aboard") && console.log(m.text()));
   p.on("console", m => m.type() === "error" && say(false, m.text().slice(0, 500)));
   await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
   await p.goto("file://" + path.resolve(__dirname, "../index.html") + "#place-adrift");
@@ -132,6 +133,7 @@ const HELP = () => {
   await go("up in her shadow, lamps off", () => { T.s(30, () => TALK.on); T.s(2); const w = T.talk("Lamps off"); T.s(2.5); return [w, fact("fall.shadow"), fact("fall.choice")]; }, [true, "dark", "after"]); // prettier-ignore
   await shot("shadow");
   await go("docked: through the lock into her", () => { T.s(30, () => FALL.docked); const d = !HELM.on; T.s(3); PLAYTEST.walk(-1.5, 0.1); PLAYTEST.walk(-3.3, 0.2); const k = PLAYTEST.walk(-3.3, 1.45), u = T.use([-2.72, 1.3, 1.3], "inner door"); T.s(3); const w = T.use([PLACE.doors.hatch.at[0] - 0.02, 1.12, 2.24], "wheel", 0.4), had = typeof bigGo === "function" || !!PLACES.bigship; T.s(12, () => PLACE.id !== "adrift" || !PLAYING); return [d, k, u, w, had ? PLACE.id === "bigship" : HUD.menu === "end"]; }, [true, true, true, true, true]); // prettier-ignore
+  await go("aboard her: you can walk, look and open the next door", () => { T.s(2); const at = [BODY.x, BODY.z], far = Math.max(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => { PLAYTEST.walk(at[0] + x, at[1] + z); return Math.hypot(BODY.x - at[0], BODY.z - at[1]); })); console.log("aboard", JSON.stringify([at, far, BODY.pose && BODY.pose.k, HELM.on, QUEST.step, !!ACT])); return [far > 0.4, !BODY.pose, !HELM.on]; }, [true, true, true]); // prettier-ignore
   // ---- fair air ----
   await go("no air: you come round where you were", () => { T.fresh("outside"); ADR.air = 0.01; T.s(14, () => ADR.air > 0.9); T.s(4); return [ADR.step, ADR.black > 0.9, BODY.z < 3]; }, ["outside", true, true]);
   // ---- the other ending ----
