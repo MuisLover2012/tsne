@@ -183,10 +183,103 @@ const W = (() => {
     mateStop();
     return s.url();
   }
+  // ---------- what a body's hips, knees and feet do from frame to frame ----------
+  // the aims: how fast the hips may change their speed (m/s2, 95 of 100 frames and the worst), the foot from the end of the shin (cm), how
+  // far a standing foot slides (cm), how fast a knee turns (degrees/s), and how often the knee of a standing leg jerks to and fro
+  const AIMS = { hip: 12, hipRun: 35, worst: 40, gap: 0.5, slide: 0.8, knee: 750, kneeRun: 1300, shakes: 0 };
+  function watch() {
+    const A = [],
+      w = [{}, {}],
+      R = { gap: 0, slide: 0, knee: 0, shakes: 0, low: 1e9, high: -1e9, worst: 0, kt: 0, at: 0, st: 0, sh: "" };
+    let hip = null,
+      hv = null,
+      base = 0;
+    return {
+      R,
+      see(p, t = 0, slideToo = true) {
+        const h = p.pelvis.p[1] - p.base,
+          v = hip === null ? null : (h - hip) / DT;
+        if (v !== null && hv !== null) {
+          const a = Math.abs(v - hv) / DT;
+          A.push(a);
+          if (a > R.worst) ((R.worst = a), (R.at = t));
+        }
+        hip = h;
+        hv = v;
+        base = p.base;
+        R.low = Math.min(R.low, h);
+        R.high = Math.max(R.high, h);
+        p.feet.forEach((f, i) => {
+          const m = p.parts.foot[i].mat,
+            s = p.parts.shin[i].mat,
+            W = w[i],
+            L = BONE.shin * p.k,
+            // (the foot as it is drawn against the end of the shin as it is drawn)
+            gap = Math.hypot(m[12] - s[12] + s[4] * L, m[13] - s[13] + s[5] * L, m[14] - s[14] + s[6] * L) * 100,
+            knee = Math.acos(clamp(vdot(f.thigh.y, f.shin.y), -1, 1)) * 57.3,
+            kv = W.knee === undefined ? 0 : (knee - W.knee) / DT;
+          R.gap = Math.max(R.gap, gap);
+          if (Math.abs(kv) > R.knee) ((R.knee = Math.abs(kv)), (R.kt = t));
+          if (f.swing === 0 && W.down && kv * W.kv < 0 && Math.min(Math.abs(kv), Math.abs(W.kv)) > 70) (R.shakes++, (R.sh += t.toFixed(2) + " "));
+          W.down = f.swing === 0;
+          W.knee = knee;
+          W.kv = kv;
+          if (f.swing > 0 || !slideToo) return void (W.on = null);
+          // (what is on the floor: the ball when the heel is up, the heel when the toes are)
+          const heel = f.heel < 0, y = -BONE.ankle * p.k, z = (heel ? -0.055 : BONE.ball) * p.k, x = m[4] * y + m[8] * z + m[12], q = m[6] * y + m[10] * z + m[14]; // prettier-ignore
+          if (!W.on || W.on[2] !== heel) W.on = [x, q, heel];
+          const d = Math.hypot(x - W.on[0], q - W.on[1]) * 100;
+          if (d > R.slide) ((R.slide = d), (R.st = t));
+        });
+      },
+      // in words, and what is worse than the aims
+      tell(run, name = "") {
+        const a = A.slice().sort((x, y) => x - y),
+          p95 = a[Math.floor(a.length * 0.95)] || 0,
+          bad = [];
+        const no = (what, is, aim) => is > aim && bad.push(`${what} ${is.toFixed(1)} (aim ${aim})`);
+        no("hips p95", p95, run ? AIMS.hipRun : AIMS.hip);
+        no("hips worst", R.worst, AIMS.worst);
+        no("foot off its leg", R.gap, AIMS.gap);
+        no("slide", R.slide, AIMS.slide);
+        no("knee speed", R.knee, run ? AIMS.kneeRun : AIMS.knee);
+        no("standing knee shakes", R.shakes, AIMS.shakes);
+        if (bad.length) W.failed.push(name + ": " + bad.join(", "));
+        return `hips ${((R.high - R.low) * 100).toFixed(1)} cm, ${p95.toFixed(1)} m/s2 (worst ${R.worst.toFixed(0)}@${R.at.toFixed(1)}), knee ${R.knee.toFixed(0)}/s@${R.kt.toFixed(1)}, foot off leg ${R.gap.toFixed(2)}, slide ${R.slide.toFixed(2)}@${R.st.toFixed(1)}, shakes ${R.shakes} ${R.sh.slice(0, 30)}${bad.length ? "  <-- FAIL" : ""}`;
+      },
+    };
+  }
+  // one speed kept up on an open floor, in a direction seen from the body (0 ahead, PI back, PI/2 to the right)
+  function steady(who, v, way = 0, more = {}) {
+    stage();
+    bodyPlace(60, 60, 0);
+    const p = personMake({ id: who, ...FOLK[who], x: -20, z: 0, yaw: 0 }),
+      eye = watch(),
+      goal = [[0, 0]],
+      dx = Math.cos(way),
+      dz = Math.sin(way);
+    p.hidden = false;
+    Object.assign(p, more);
+    for (let i = 0; i < 480; i++) {
+      p.v += clamp(v - p.v, -2.6 * DT, 1.4 * DT);
+      p.x = p.pos[0] += dx * p.v * DT;
+      p.z = p.pos[2] += dz * p.v * DT;
+      p.path = goal;
+      stepFeet(p, DT, dx, dz);
+      personPose(p, DT);
+      if (i > 240) eye.see(p, i * DT);
+    }
+    const name = `${who} ${v} m/s${way ? (Math.abs(way) > 2 ? " back" : way > 0 ? " right" : " left") : ""}${more.crouchWant ? " crouched" : ""}`;
+    return name.padEnd(24) + eye.tell(v > 2.5, name);
+  }
   // the four walls of a scenario, drawn into a trace
   function measure(whos) {
     const out = [];
-    for (const who of whos.split(","))
+    W.failed.length = 0;
+    for (const who of whos.split(",")) {
+      for (const v of [0.5, 0.95, 1.4, 2, 2.4, 2.8, 3.2, 3.7, 4.3]) out.push(steady(who, v));
+      for (const [v, a] of [[0.8, Math.PI], [1.5, Math.PI], [0.8, Math.PI / 2], [1.5, Math.PI / 2], [1.5, -Math.PI / 2], [1.5, 0.8]]) out.push(steady(who, v, a)); // prettier-ignore
+      out.push(steady(who, 0.95, 0, { crouchWant: 1 }), steady(who, 1.5, Math.PI / 2, { crouchWant: 0.16 }));
       for (const name in DO) {
         const p = begin(name, who),
           plant = [null, null],
@@ -208,7 +301,8 @@ const W = (() => {
             far: 0,
             bump: 9,
           },
-          steps = [];
+          steps = [],
+          eye = watch();
         let wasV = 0,
           was = null,
           wasV2 = [0, 0],
@@ -220,6 +314,7 @@ const W = (() => {
         const secs = DO[name].secs || 6;
         for (let t = 0; t < secs; t += DT) {
           step(name, p, t);
+          eye.see(p, t);
           p.feet.forEach((f, i) => {
             const m = p.parts.foot[i].mat,
               b = q => [0, 1, 2].map(j => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j]),
@@ -246,11 +341,6 @@ const W = (() => {
             if (fw[i]) R.foot = Math.max(R.foot, Math.hypot(ball[0] - fw[i][0], ball[1] - fw[i][1], ball[2] - fw[i][2]) / DT);
             if (R.foot > (R.fo || 0)) ((R.fo = R.foot), (R.fot = t));
             fw[i] = ball;
-            // the leg's end where the ankle is told to be
-            const sh = vdist(f.end, f.ankle);
-            if (sh > R.reach)
-              ((R.reach = sh),
-                (R.rs = `@${t.toFixed(2)} ${i} swing ${f.swing.toFixed(2)} v ${p.v.toFixed(1)} back ${((p.pos[0] - f.ankle[0]) * p.W[0] + (p.pos[2] - f.ankle[2]) * p.W[1]).toFixed(2)} off ${len2(p.pos[0] - f.ankle[0], p.pos[2] - f.ankle[2]).toFixed(2)} hip ${(p.pelvis.p[1] - f.gy).toFixed(2)} ph ${p.ph.toFixed(2)} other ${p.feet[1 - i].swing.toFixed(2)} fwd ${p.W[8 + 1].toFixed(1)}`));
           });
           const [l, r] = p.feet,
             side = (l.ankle[0] - r.ankle[0]) * p.root.x[0] + (l.ankle[2] - r.ankle[2]) * p.root.x[2];
@@ -276,10 +366,12 @@ const W = (() => {
         mateStop();
         const av = steps.reduce((a, b) => a + b, 0) / (steps.length || 1);
         out.push(
-          `${who.padEnd(5)}${name.padEnd(8)} slide ${(R.slide * 100).toFixed(1)}cm@${(R.at || 0).toFixed(1)} off floor ${(R.off * 100).toFixed(1)} leg short ${(R.reach * 100).toFixed(1)} [${R.reach > 0.02 ? R.rs : ""}] feet closer than 10cm by ${(R.cross * 100).toFixed(0)} | steps ${foots}, ${(av * 100).toFixed(0)}cm, foot max ${R.foot.toFixed(1)}m/s@${(R.fot || 0).toFixed(1)} | accel ${R.jerk.toFixed(1)}@${(R.jt || 0).toFixed(1)} turn ${R.turn.toFixed(1)} hip ${R.hip.toFixed(2)}@${(R.ht || 0).toFixed(2)} | goes ${R.goes} stops ${R.stops} | far ${R.far.toFixed(1)} near ${R.bump.toFixed(2)}`,
+          `${who.padEnd(5)}${name.padEnd(8)} slide ${(R.slide * 100).toFixed(1)}cm@${(R.at || 0).toFixed(1)} off floor ${(R.off * 100).toFixed(1)} feet closer than 10cm by ${(R.cross * 100).toFixed(0)} | steps ${foots}, ${(av * 100).toFixed(0)}cm, foot max ${R.foot.toFixed(1)}m/s@${(R.fot || 0).toFixed(1)} | accel ${R.jerk.toFixed(1)}@${(R.jt || 0).toFixed(1)} turn ${R.turn.toFixed(1)} hip ${R.hip.toFixed(2)}@${(R.ht || 0).toFixed(2)} | goes ${R.goes} stops ${R.stops} | far ${R.far.toFixed(1)} near ${R.bump.toFixed(2)}`,
+          "             " + eye.tell(name === "run" || name === "stairs", who + " " + name),
         );
       }
-    return out.join("\n");
+    }
+    return out.join("\n") + (W.failed.length ? "\nFAIL\n  " + W.failed.join("\n  ") : "\nPASS: hips, knees and feet are within their aims");
   }
   // every scenario from above, drawn: you blue, he orange, a mark every quarter second, lines between the two every second
   function trace(who = "man") {
@@ -531,5 +623,5 @@ const W = (() => {
     }
     return s.url();
   }
-  return { busts, faces, third, gaits, trace, film, measure, cam, sheet, stage, begin, step, DO, VIEWS, DT };
+  return { failed: [], steady, watch, busts, faces, third, gaits, trace, film, measure, cam, sheet, stage, begin, step, DO, VIEWS, DT };
 })();
