@@ -7,7 +7,7 @@
 //   move(parts, G, S) moves its parts; trick / untrick: the right button goes down / up
 //   from     who has it: for shops and for people who ask; worth: its price in cells
 // You own a weapon as a thing in your bag ("arm.tack", 38). Two guns, one hand weapon and one kind of throwable are at your belt (fact "arms")
-const ARMS = { fly: [], free: {}, beams: [], bi: 0, play: null, W: [0, 0, 0, 0, 0, 0], stock: {}, zones: [], fires: [], guard: { t: 0, kind: "" }, anchor: null, tie: null, quiet: false, hot: 0, hotF: null, wind: 0, lies: [], said: {}, dazzle: 0, t: 0 }; // prettier-ignore
+const ARMS = { fly: [], free: {}, beams: [], bi: 0, play: null, W: [0, 0, 0, 0, 0, 0], stock: {}, zones: [], fires: [], guard: { t: 0, kind: "" }, anchor: null, tie: null, quiet: false, wind: 0, lies: [], said: {}, dazzle: 0, t: 0 }; // prettier-ignore
 const AR = v3(), AS = v3(), AT = v3(), AU = v3(), AN = v3(); // prettier-ignore
 
 // ---- pieces they are built of ----
@@ -347,16 +347,66 @@ Object.assign(GUNS, {
 
 // ---- beams ----
 Object.assign(GUNS, {
-  // The Torch: a pipe cutter. The longer it stays on one spot the deeper it goes: plates and shields too
+  // The Rasp: a rivet feeder with a stock and a long box of rounds. What the shooters carry: point it, hold the trigger, and keep it down
+  rasp: {
+    name: "Rasp", worth: 22, from: "the shooters who carry one (they drop it), dock guards", who: "Anyone",
+    say: "Hold the trigger; it climbs, so pull it down. Right button: look along it, and it hardly strays.",
+    fire: 1.5, swap: 0.46, heavy: 1.3, noise: 26, drop: 0, sparks: 3, up: "drumIn",
+    load: 30, gap: 0.096, hurt: 0.55, spread: 0.034, far: 45, sight: 0.3, climb: 0.0062, auto: 0.01, quiet: true,
+    kick: { back: 1.35, up: 1.0, cam: 0.008 }, sound: "rasp", bore: 0.036, muzzle: [0.475, 0.036, 0],
+    hold: { ready: [0.135, -0.165, 0.33], turn: [0, 0, -0.05], aim: [0, -0.099, 0.27], run: [0.14, -0.25, 0.25], runTurn: [0.35, -0.55, 0.22] },
+    right: GUN_HOLDS.grip, left: ARM_UNDER, trick: () => gunSight(true), untrick: () => gunSight(false),
+    build(part) {
+      const m = part("body"), O = [0.47, 0.25, 0.11]; // prettier-ignore
+      armGrip(m, [0.24, 0.24, 0.27], [0.16, 0.16, 0.19]);
+      gunBox(m, -0.085, 0.19, 0.004, 0.06, 0.0205, GUN_STEEL, { wear: 1 }); // the housing
+      gunBox(m, -0.08, 0.185, 0.06, 0.068, 0.013, GUN_WORN);
+      gunBox(m, 0.0, 0.1, 0.03, 0.05, [0.0205, 0.0225], GUN_DARK, { rim: 0 }); // where the empty ones jump out
+      gunBox(m, 0.11, 0.17, 0.014, 0.046, [-0.0225, -0.0205], O, { wear: 1 });
+      gunBox(m, 0.11, 0.17, 0.014, 0.046, [0.0205, 0.0225], O, { wear: 1 });
+      // a stock of two bent rails and a pad
+      for (const y of [0.012, 0.046]) gunBox(m, -0.27, -0.08, y, y + 0.01, 0.007, GUN_WORN, { wear: 1 });
+      gunBox(m, -0.285, -0.268, -0.045, 0.064, 0.016, GUN_WRAP, { kind: "cloth", rim: 0 });
+      gunBox(m, -0.27, -0.255, -0.04, 0.016, 0.007, GUN_WORN);
+      armFore(m, 0.19, 0.33, [0.24, 0.24, 0.27], [0.16, 0.16, 0.19]);
+      gunBox(m, 0.19, 0.335, 0.012, 0.054, 0.019, GUN_DARK);
+      for (let i = 0; i < 4; i++) gunBox(m, 0.205 + i * 0.032, 0.222 + i * 0.032, 0.03, 0.044, 0.0202, [0.03, 0.03, 0.04], { rim: 0 }); // slits: it gets hot
+      armRod(m, 0.33, 0.42, 0.036, 0, 0.0095, GUN_STEEL);
+      armRod(m, 0.41, 0.475, 0.036, 0, 0.0155, GUN_WORN); // the brake at its mouth
+      for (const x of [0.425, 0.447]) gunBox(m, x, x + 0.009, 0.0505, 0.0525, 0.008, A_BLACK, { rim: 0 });
+      armRod(m, 0.4745, 0.476, 0.036, 0, 0.008, A_BLACK, { rim: 0 });
+      // what you look along: a notch behind, a lit bead in front
+      for (const s of [-1, 1]) gunBox(m, -0.045, -0.035, 0.068, 0.086, [s * 0.0055, s * 0.0115], GUN_DARK);
+      gunBox(m, 0.318, 0.328, 0.054, 0.082, 0.002, GUN_DARK);
+      gunBox(m, 0.3175, 0.3285, 0.079, 0.0845, 0.0026, GUN_LIT, { glow: 0.8, rim: 0 });
+      const c = part("cell"); // thirty in a box, a little bent
+      gunBox(c, 0.098, 0.136, -0.066, 0.004, 0.0125, [0.3, 0.28, 0.29], { wear: 1 });
+      gunBox(c, 0.106, 0.144, -0.132, -0.064, 0.0125, [0.3, 0.28, 0.29], { wear: 1 });
+      gunBox(c, 0.103, 0.148, -0.143, -0.13, 0.0145, GUN_BRASS);
+      gunBox(c, 0.112, 0.13, -0.12, -0.012, 0.0136, GUN_DARK, { rim: 0 });
+      gunBox(part("gauge"), -0.004, 0.004, 0, 0.09, 0.0142, GUN_LIT, { glow: 0.42 });
+      gunBox(part("bolt"), 0.02, 0.05, 0.036, 0.046, [0.0205, 0.034], GUN_WORN);
+    },
+    gauge: { at: [0.121, -0.115, 0] },
+    move: (P, G, S) => vecTo(P.bolt.frame.p, handPut(G, -clamp(S.back * 1.6, 0, 0.045), 0, 0)),
+    reload: {
+      time: 1.45,
+      hand: [[0, ARM_UNDER], [0.16, armTake(0.12, -0.07)], [0.24, armTake(0.13, -0.13)], [0.4, ARM_BELT], [0.5, ARM_BELT], [0.64, armTake(0.12, -0.16)], [0.72, armTake(0.12, -0.08)], [0.8, armTake(0.12, -0.08)], [1, ARM_UNDER]],
+      cell: { mid: [0.12, -0.075, 0], out: 0.16, grab: 0.44, on: 0.72, by: [0.075, 0.047, 0.03] },
+      tilt: [[0, 0, 0, 0], [0.16, 0.2, -0.3, 0.4], [0.64, 0.24, -0.34, 0.46], [0.72, 0.3, -0.3, 0.4], [0.88, 0.04, -0.05, 0.05], [1, 0, 0, 0]],
+      sounds: [[0.14, "drumOut"], [0.71, "drumIn"], [0.86, "blockShut"]],
+    },
+  },
+  // The Torch: a hull cutter with its nozzle bored out. A tongue of rolling fire (49b): people burn, plates give way, crates char
   torch: {
-    name: "Torch", worth: 24, from: "the shooters who weld (they drop it), any workshop", who: "Breacher",
-    say: "Hold it on one spot: it eats through plates. Right button: spatter that goes on burning on the floor.",
-    fire: 0.8, swap: 0.5, heavy: 1.35, noise: 12, drop: 3, sparks: 3, up: "drumIn",
-    load: 100, gap: 0, hurt: 0, own: true, free: true, far: 7,
+    name: "Torch", worth: 24, from: "hull cutters, any workshop", who: "Breacher",
+    say: "A tongue of fire, six steps long. It sets people alight and eats through plates. Right button: a gout that goes on burning on the floor.",
+    fire: 0.8, swap: 0.5, heavy: 1.5, noise: 16, drop: 3, sparks: 3, up: "drumIn",
+    load: 100, gap: 0, hurt: 0, own: true, free: true, far: 6,
     kick: { back: 0.05, up: 0.05, cam: 0 }, bore: 0.04, muzzle: [0.55, 0.04, 0],
     hold: { ready: [0.165, -0.215, 0.27], turn: [0, 0, 0], run: [0.14, -0.28, 0.23], runTurn: [0.4, -0.5, 0.18] },
     right: GUN_HOLDS.grip, left: ARM_UNDER,
-    tick: (g, mine, dt) => armTorch(g, mine, dt), trick: () => armSpatter(),
+    tick: (g, mine, dt) => torchBurn(g, mine, dt), trick: () => torchGout(),
     build(part) {
       const m = part("body"), O = [0.5, 0.24, 0.12]; // prettier-ignore
       armGrip(m, [0.33, 0.23, 0.16], [0.24, 0.16, 0.12]);
@@ -824,7 +874,7 @@ function armsParry(f) {
 function armsBat(s) {
   const Q = ARMS.guard;
   if (Q.t <= 0 || Q.kind !== "hammer") return false;
-  armSend(s, 14);
+  armSend(s, 45);
   sfx("parry", null, 0.7);
   deed("rammer");
   return true;
@@ -837,7 +887,7 @@ function armSend(s, v) {
   vadd(AT, EYEP, AIMD, far);
   vset(AT, AT[0] - s.x, AT[1] - s.y, AT[2] - s.z);
   vunit(AT);
-  Object.assign(s, { on: true, mine: true, t: 0, h: -1, vx: AT[0] * v, vy: AT[1] * v, vz: AT[2] * v });
+  Object.assign(s, { on: true, mine: true, round: true, t: 0, h: -1, vx: AT[0] * v, vy: AT[1] * v, vz: AT[2] * v });
   for (let i = 0; i < 2; i++) fxSpark(s.x, s.y, s.z, 0, 0, 0, 3, 0.2);
 }
 // each of them within reach in front of you: run(f). Says how many
@@ -935,7 +985,6 @@ function armsReady(P) {
     };
   const A = Object.assign(ARMS, {
     beams: [],
-    hotB: [],
     fly: [],
     free: {},
     zones: [],
@@ -948,7 +997,6 @@ function armsReady(P) {
   });
   for (let i = 0; i < 18; i++)
     A.beams.push({ m: add(m => m.box(0, -0.009, -0.009, 1, 0.009, 0.009, [0.55, 0.85, 1.3], lit)), t: 0 });
-  for (const c of [[1.5, 0.9, 0.5], [0.8, 0.95, 1.5]]) A.hotB.push({ m: add(m => (m.box(0, -0.012, -0.012, 1, 0.012, 0.012, c, lit), m.box(0, -0.022, -0.006, 0.6, 0.022, 0.006, c, lit))), t: 0 }); // prettier-ignore
   // where the Still is open: motes that hang in a ball; where the Swap left its mark: a thin standing light
   A.motes = [0, 1].map(() => add(m => { for (let i = 0; i < 46; i++) { const a = i * 2.4, y = 1 - ((i + 0.5) / 46) * 2, r = Math.sqrt(1 - y * y), q = i % 3 ? 0.012 : 0.02; m.box(Math.cos(a) * r - q, y - q, Math.sin(a) * r - q, Math.cos(a) * r + q, y + q, Math.sin(a) * r + q, [0.55, 0.8, 1.1], lit); } })); // prettier-ignore
   A.markM = add(m => { for (let i = 0; i < 8; i++) m.box(0.26, i * 0.21, -0.012, 0.284, i * 0.21 + 0.05, 0.012, [0.85, 0.6, 1.4], { ...lit, turn: [0, i * 0.785, 0], pivot: [0, 0, 0] }); }); // prettier-ignore
@@ -1405,60 +1453,6 @@ function armTiePull() {
   T.t = 0;
   armTieGo(T);
 }
-// ---- the Torch ----
-function armTorch(g, mine, dt) {
-  const L = GUN.load, on = GUN.firing && GUN.state === "ready" && L.torch > 0 && !FIGHT.down && !ACT && !TALK.on; // prettier-ignore
-  if (!on) {
-    ARMS.hot = Math.max(0, ARMS.hot - mine * 2);
-    ARMS.burns = 0;
-    if (GUN.firing && L.torch <= 0) gunReload();
-    return;
-  }
-  L.torch = Math.max(0, L.torch - 15 * mine);
-  if ((ARMS.burns = (ARMS.burns || 0) - mine) <= 0)
-    ((ARMS.burns = 0.16), sfx("torch", null, 0.8), foesHear(BODY.x, BODY.z, g.noise), FIGHT.stats.shots++);
-  gunAim();
-  const wall = useRay(EYEP, AIMD, g.far), hit = foesRay(EYEP, AIMD, wall), f = hit && hit.foe; // prettier-ignore
-  vadd(AS, EYEP, AIMD, hit ? hit.d : wall);
-  armBeamSet(ARMS.hotB[0], GUN.muz, AS, 0.03);
-  for (let k = 0; k < 3; k++) AT[k] = lerp(GUN.muz[k], AS[k], 0.55);
-  armBeamSet(ARMS.hotB[1], GUN.muz, AT, 0.03);
-  gunLightAt(
-    lerp(GUN.muz[0], AS[0], 0.85),
-    lerp(GUN.muz[1], AS[1], 0.85),
-    lerp(GUN.muz[2], AS[2], 0.85),
-    0.55 + Math.random() * 0.25,
-  );
-  if (Math.random() < 0.5 && (hit || wall < g.far - 0.1)) fxSpark(AS[0], AS[1], AS[2], -AIMD[0] * 2, 1.6, -AIMD[2] * 2, 4, 0.4);
-  if (f !== ARMS.hotF) ((ARMS.hotF = f), (ARMS.hot *= 0.3));
-  if (!f) return;
-  ARMS.hot = Math.min(1, ARMS.hot + dt / 1.1);
-  FIGHT.mark = 1;
-  f.burn = (f.burn || 0) + (1.6 + 5.4 * ARMS.hot) * dt;
-  if (f.shield && ARMS.hot > 0.75) (foeUnshield(f, AIMD), deed("breacher", 2));
-  if (f.burn > 0.7) (foeHurt(f, f.burn, AIMD, AS, false, ARMS.hot > 0.5), (f.burn = 0));
-}
-// hot drops that go on burning where they fall
-function armSpatter() {
-  if (GUN.load.torch < 22 || GUN.state !== "ready" || GUN.rest > 0) return void sfx("noBreath", null, 0.5);
-  GUN.load.torch -= 22;
-  GUN.rest = 0.5;
-  gunAim();
-  sfx("spatter", null, 1);
-  gunKick({ back: 1.4, up: 1.5, cam: 0.01 }, 1);
-  gunLight(1.4);
-  for (let i = 0; i < 6; i++) {
-    const far = 1.8 + i * 0.75, a = BODY.yaw + (i % 2 ? 1 : -1) * (0.1 + 0.07 * i) * (i ? 1 : 0); // prettier-ignore
-    const x = BODY.x + Math.cos(a) * far, z = BODY.z + Math.sin(a) * far; // prettier-ignore
-    vset(LOOK_O, BODY.x, BODY.y + 1.1, BODY.z);
-    vset(LOOK_D, Math.cos(a), 0, Math.sin(a));
-    if (stillRay(LOOK_O, LOOK_D, far) < far - 0.1) continue;
-    ARMS.fires.push({ x, y: BODY.y, z, t: 4.2 + Math.random(), s: 0 });
-    for (let k = 0; k < 2; k++)
-      fxSpark(GUN.muz[0], GUN.muz[1], GUN.muz[2], Math.cos(a) * far * 1.6, 1.6, Math.sin(a) * far * 1.6, 1, 0.6);
-  }
-  while (ARMS.fires.length > 14) ARMS.fires.shift();
-}
 // ---- the Arc ----
 function armArc(g) {
   let from = null,
@@ -1525,7 +1519,7 @@ function armEcho(a) {
   const s = FOES.shots[(FOES.si = (FOES.si + 1) % FOES.shots.length)];
   vcopy(AT, GUN.muz);
   Object.assign(s, { x: AT[0], y: AT[1], z: AT[2], by: false, ate: true });
-  armSend(s, 15);
+  armSend(s, 45);
   if (a) {
     const c = Math.cos(a), q = Math.sin(a), x = s.vx; // prettier-ignore
     s.vx = x * c - s.vz * q;
@@ -1618,7 +1612,7 @@ function armStill() {
 function armLetGo() {
   let n = 0;
   for (const Z of ARMS.zones) {
-    for (const s of FOES.shots) if (s.on && !s.mine && len3(s.x - Z.x, s.y - Z.y, s.z - Z.z) < Z.r) (armSend(s, 15), n++);
+    for (const s of FOES.shots) if (s.on && !s.mine && len3(s.x - Z.x, s.y - Z.y, s.z - Z.z) < Z.r) (armSend(s, 45), n++);
     Z.t = Math.min(Z.t, 0.25);
   }
   sfx(n ? "echoAll" : "noBreath", null, n ? 1 : 0.5);
@@ -1638,7 +1632,6 @@ function armsTick(dt, mine) {
   A.t += dt;
   A.guard.t = Math.max(0, A.guard.t - mine);
   for (const q of A.beams) if (q.t > 0 && (q.t -= dt) <= 0) q.m.hidden = true;
-  for (const q of A.hotB) if (q.t > 0 && (q.t -= dt) <= 0) q.m.hidden = true;
   if (GUN.away > 0) GUN.away -= mine;
   const P = A.play;
   if (P) {
@@ -1678,7 +1671,7 @@ function armsTick(dt, mine) {
       vset(AR, q.p.x - f.x, 0, q.p.z - f.z);
       vunit(AR);
       foeHurt(q, 1.2, AR, vset(AS, q.p.x, 0.4, q.p.z), false, true);
-      if (!q.dead && q.state !== "stagger") foeStagger(q, AR, 0.8);
+      fireOn(q, 2.2); // (49b)
     }
   }
   // the rigger's line
@@ -1779,7 +1772,7 @@ function armsOpen() {
   for (const id of GUN.have) ARMS.stock[id] = PLACE.arms === false ? GUNS[id].stock || 0 : Math.max(0, gearHas(armThing(id)) - 1);
   for (const id of (F || []).concat(GUN.have)) if (GUN.have.includes(id)) armsBelt(id, true);
   if (GUN.belt[1] && !GUN.belt[0]) GUN.belt.reverse();
-  Object.assign(ARMS, { play: null, rush: 0, dazzle: 0, rattle: null, hot: 0, said: {} });
+  Object.assign(ARMS, { play: null, rush: 0, dazzle: 0, rattle: null, said: {} });
   ARMS.guard.t = 0;
   armsLay();
 }
@@ -1823,7 +1816,7 @@ function armsSaid(id) {
 // what nobody may have on this ship: it bursts, or it kills a crowd. Guards keep it when they find it; only Tamo sells it, and only to some
 const ARM_BANNED = ["lob", "gyre", "arc", "limpet"];
 // what the right button does, in a word for the thumb's button
-const ARM_TRICK = { maul: "Blast", gate: "Charge", needle: "Breath", skip: "Way", hush: "Rattle", lob: "Burst", gyre: "Legs", tie: "Pull", torch: "Spatter", arc: "Ring", echo: "All", swap: "Mark", still: "Let go", knife: "Throw", baton: "Block", hammer: "Bat", iron: "Out", steam: "Feet", limpet: "Burst" }; // prettier-ignore
+const ARM_TRICK = { tack: "Aim", rasp: "Aim", maul: "Blast", gate: "Charge", needle: "Breath", skip: "Way", hush: "Rattle", lob: "Burst", gyre: "Legs", tie: "Pull", torch: "Gout", arc: "Ring", echo: "All", swap: "Mark", still: "Let go", knife: "Throw", baton: "Block", hammer: "Bat", iron: "Out", steam: "Feet", limpet: "Burst" }; // prettier-ignore
 // each weapon is a thing for bags, shops and pockets (38), lying on its side
 for (const id of ARM_IDS) {
   const g = GUNS[id];
@@ -1951,8 +1944,6 @@ Object.assign(SFX, {
   tie: k => (k.tone("sine", 240, 90, 0.11, 0.5), k.nz(0.05, 3200, 1100, 0.3, "bandpass", 1), k.nz(0.45, 1800, 4200, 0.09, "bandpass", 5, 0.04, 0.03)),
   ratchet: k => [0, 0.05, 0.1, 0.15].forEach(t => k.nz(0.018, 3000, 1500, 0.2, "bandpass", 2, t)),
   stick: k => (k.tone("triangle", 640, 600, 0.1, 0.16), k.nz(0.04, 2200, 700, 0.34, "bandpass", 1.2)),
-  torch: k => (k.nz(0.24, 2100 + Math.random() * 300, 1500, 0.2, "bandpass", 0.8, 0, 0.05), k.nz(0.24, 420, 300, 0.24, "lowpass", 0.7, 0, 0.05)),
-  spatter: k => (k.nz(0.4, 3200, 500, 0.45, "bandpass", 0.8), k.tone("sine", 170, 50, 0.25, 0.5), k.nz(0.6, 1500, 900, 0.12, "bandpass", 1.4, 0.2, 0.1)),
   light: k => (k.nz(0.03, 3400, 1800, 0.2, "bandpass", 2), k.nz(0.22, 700, 1700, 0.26, "bandpass", 0.9, 0.05, 0.04)),
   arc: k => {
     for (let i = 0; i < 5; i++) k.nz(0.03, 3600 - i * 350, 1400, 0.32, "bandpass", 1.1, i * 0.024);

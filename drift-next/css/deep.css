@@ -1,0 +1,87 @@
+/* The depth of the polished look (.ui13): every plate, tray and list lies back from you, as if you stand over it and look down.
+   --lie: how far a plate lies back. What stands on it turns up to you again */
+.ui13 { --lie: 22deg }
+/* ---- lists: a plate with a thick edge towards you ---- */
+.ui13 #start:not(.bagged, .tree) #mrows {
+  transform: perspective(820px) rotateX(var(--lie)) rotateY(5deg);
+  transform-origin: 0 0;
+}
+.ui13 #start:not(.bagged, .tree, .start) #mrows {
+  align-self: start;
+  max-height: 100%;
+  padding: 10px 10px 12px;
+  border-radius: 5px;
+  background: linear-gradient(rgb(26 23 21 / 0.72), rgb(46 40 36 / 0.86));
+  box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.12), 0 2px 0 rgb(132 114 96), 0 11px 0 rgb(38 33 29), 0 12px 0 rgb(12 10 9), 0 44px 50px rgb(0 0 0 / 0.5);
+}
+.ui13 #start:not(.start) .list button.on { text-shadow: 0 3px 6px rgb(0 0 0 / 0.6) }
+/* ---- the name of the game: letters that stand up out of the deck, seen from above ---- */
+.ui13 #start.start #mhead h1 {
+  transform: perspective(900px) rotateX(34deg);
+  transform-origin: 0 100%;
+  filter: drop-shadow(0 2px 0 #b06d35) drop-shadow(0 3px 0 #7c4a22) drop-shadow(0 4px 0 #4a2b14) drop-shadow(0 16px 14px rgb(0 0 0 / 0.6));
+}
+/* ---- a talk: your answers lie before you ---- */
+.ui13 #hud:not(.cards) #opts {
+  transform: perspective(820px) rotateX(16deg);
+  transform-origin: 50% 100%;
+}
+/* ---- the shop: one counter, seen from above. His things, the scale and yours all run away to the same point ---- */
+.ui13 #trade { --lie: 34deg }
+.ui13 #trade :is(.his, .mine, .mid) { perspective: 860px }
+.ui13 #trade .his { perspective-origin: 125% -10% }
+.ui13 #trade .mid { perspective-origin: 50% -10% }
+.ui13 #trade .mine { perspective-origin: -25% -10% }
+.ui13 #trade .tiles {
+  transform: rotateX(var(--lie));
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  margin-top: -2.2vh;
+  gap: 0;
+  padding: 0;
+  border-radius: 3px;
+  background: radial-gradient(95% 95% at 50% 60%, rgb(255 214 160 / 0.12), rgb(0 0 0 / 0.42)), rgb(48 41 36);
+  box-shadow: inset 0 0 0 2px rgb(150 132 112 / 0.5), 0 2px 0 rgb(168 146 122), 0 13px 0 rgb(48 41 36), 0 14px 0 rgb(12 10 9), 0 50px 40px rgb(0 0 0 / 0.5);
+}
+.ui13 #trade .tiles button {
+  transform-style: preserve-3d;
+  border-radius: 0;
+  background: radial-gradient(42% 20% at 50% 64%, rgb(0 0 0 / 0.7), transparent);
+  box-shadow: inset -1px -1px 0 rgb(0 0 0 / 0.55), inset 1px 1px 0 rgb(var(--ink) / 0.07);
+}
+.ui13 #trade .tiles button.on {
+  background: radial-gradient(42% 20% at 50% 64%, rgb(0 0 0 / 0.55), transparent), radial-gradient(110% 110% at 50% 70%, rgb(var(--on) / 0.66), rgb(var(--on) / 0.18));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--on));
+}
+/* (more than fit: a list that scrolls, and lies flat) */
+@media (min-height: 501px) and (min-aspect-ratio: 1/1) { .ui13 #trade .tiles:not(:has(> :nth-child(13))) { overflow: visible } }
+.ui13 #trade .tiles canvas {
+  transform: translateZ(3px) rotateX(calc(var(--lie) * -1));
+  transform-origin: 50% 84%;
+}
+.ui13 #trade .beam {
+  transform: rotateX(var(--lie));
+  transform-style: preserve-3d;
+}
+.ui13 #trade .pan {
+  transform-style: preserve-3d;
+  background: radial-gradient(80% 60% at 50% 60%, rgb(0 0 0 / 0.5), transparent), rgb(58 50 44);
+  box-shadow: inset 0 0 0 2px rgb(150 132 112 / 0.5), 0 2px 0 rgb(168 146 122), 0 10px 0 rgb(48 41 36), 0 30px 30px rgb(0 0 0 / 0.5);
+}
+.ui13 #trade .pan :is(canvas, .stack) {
+  transform: translateZ(3px) rotateX(calc(var(--lie) * -1));
+  transform-origin: 50% 84%;
+}
+.ui13 #trade :is(.beam::after, .beam > i) { bottom: -24px }
+/* ---- the thing you look at stands on a round shadow seen from above ---- */
+.ui13 #mthing, .ui13 #bag .view { background: radial-gradient(40% 13% at 50% 82%, rgb(0 0 0 / 0.62), transparent), radial-gradient(closest-side, rgb(var(--on) / 0.17), rgb(var(--on) / 0.05) 55%, transparent) }
+/* ---- phones: less, so that every word is easy to read ---- */
+@media (max-height: 500px), (max-aspect-ratio: 1/1) {
+  .ui13 { --lie: 15deg }
+  .ui13 #trade { --lie: 24deg }
+  .ui13 #hud:not(.cards) #opts { transform: perspective(900px) rotateX(12deg); transform-origin: 50% 100% }
+  .ui13 #trade .tiles { margin-top: 0 }
+  .ui13 #start:not(.bagged, .tree) #mrows { transform-origin: 0 100% }
+  .ui13 #start:not(.bagged, .tree, .start) #mrows { padding: 4px 4px 6px }
+  .ui13 #trade :is(.beam::after, .beam > i) { bottom: -17px }
+}

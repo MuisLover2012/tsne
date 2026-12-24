@@ -187,3 +187,9 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 - **Boxes**: every "locker" and "chest" model in a Room opens by itself (its contents: `boxHolds("place:locker:29", {...})`, else a few small things). More with `addBox(place, { id, kind: chest case crate locker drawers, at, side, holds, cells, owner, lock })` in content/boxes.js. `at` is the wall behind it. Locked: picks (quiet) or something heavy (loud). `owner`: what you take is stolen, and they may see it. Saved in `gearData().boxes`.
 - Test: `tools/bag.js` (half a minute, real mouse and keys).
 - **Skills** in look 13 are glass lamps (`prmNode`, `prmGlass` in 14h), after the first game's tubes of light.
+
+## Seen from above, in real perspective (look 13)
+- **Skills** (`js/14h-prime.js`): a deck of plates seen by one eye high up (`PRM_EYE`: how steep, how far, for all eight or one road; `prmEye`, `prmAt` = a place in metres to the screen). Each way is a road that goes away from you (`PRM_R.far`), the deck turns until yours lies ahead (`prmSee`). Lamps that burn light the plates (`prmDeck`), names are painted on them (`prmPaint`).
+- **Bag and boxes** (`css/bag.css`): `.tray > .grid` lies back with CSS 3D (`--tip`), with four sides; a box has its lid behind it. Things stand up from the floor. `bagFloor` finds a finger's square from the four corners (`u`) as they are seen.
+- **All other screens** (`css/deep.css`): lists, answers, the shop's counter and the title lie back (`--lie`; less on phones).
+- `data-files` in `index.html` = the number of script tags. One too many and "Loading" stays on the first screen.

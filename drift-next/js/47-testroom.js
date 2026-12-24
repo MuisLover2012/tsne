@@ -12,6 +12,7 @@ const TRY_WHO = [
   ["The drum gun", ["drummer"]],
   ["The scatter gun", ["breacher"]],
   ["A mixed group", ["gunner", "warden", "flay", "drone"]],
+  ["A team with a plan", ["gunner", "gunner", "drummer", "flay"]],
   ["One of every kind", ["gunner", "hauler", "warden", "flay", "drone", "drummer", "breacher"]],
   ["The full fight, in waves", null],
 ];
@@ -31,7 +32,7 @@ function tryBegin() {
   TRY.lent = !!TRY.skills;
   playPart("arena");
   TRY.on = true;
-  hudTell(PLAYWITH.now === "touch" ? "All 22 weapons hang on the wall to your left. Pause to change the fight." : "All 22 weapons hang on the wall to your left. Esc to change the fight.", 6);
+  hudTell(PLAYWITH.now === "touch" ? "All 23 weapons hang on the wall to your left. Pause to change the fight." : "All 23 weapons hang on the wall to your left. Esc to change the fight.", 6);
 }
 // away from it: what was lent goes back
 function tryEnd() {

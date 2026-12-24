@@ -317,7 +317,7 @@ Object.assign(SFX, {
     shotEnd(s, spark);
     if (!spark || !PLACE.scrap) return;
     const v = len3(s.vx, s.vy, s.vz) || 1, d = [s.vx / v, s.vy / v, s.vz / v], u = crateAt(s.x + d[0] * 0.2, s.y + d[1] * 0.2, s.z + d[2] * 0.2, 0.1); // prettier-ignore
-    if (u) crateHurt(u, s.mine ? 1.5 : 0.5, s.x + d[0] * 0.2, s.y, s.z + d[2] * 0.2, d);
+    if (u) crateHurt(u, s.mine ? 1.5 : s.round ? 0.22 : 0.5, s.x + d[0] * 0.2, s.y, s.z + d[2] * 0.2, d);
   };
   armBurst = (x, y, z, r, n, you) => (breakBurst(x, y, z, r, n), burst(x, y, z, r, n, you));
   armSlam = () => {

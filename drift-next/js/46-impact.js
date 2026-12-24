@@ -1,7 +1,7 @@
 // ===== impact: what you do lands. A blink of stopped time, bits that fly, marks that stay, a body that is thrown, a jolt in your eyes and a deeper sound =====
 // Everything here follows from foeHurt, foeFall, fightHurt and a shot that meets a wall; no number of the fight itself is changed. IMPACT.k: 0 off, 1 on.
 const IMPACT = { k: 1, stop: 0, rest: 0, jolt: 0, side: 1, big: 0, n: 0, fi: 0, bits: [], marks: [], mi: 0, lit: [0, 0, 0] };
-for (let i = 0; i < 110; i++) IMPACT.bits.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, t: 0, life: 0, sort: 0, c: [0, 0, 0] });
+for (let i = 0; i < 170; i++) IMPACT.bits.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, t: 0, life: 0, sort: 0, c: [0, 0, 0] });
 for (let i = 0; i < 36; i++) IMPACT.marks.push({ t: 0, x: 0, y: 0, z: 0, r: 0 });
 const RED = [0.24, 0.013, 0.01], DUST = [0.42, 0.36, 0.3]; // prettier-ignore
 
@@ -137,7 +137,7 @@ Object.assign(SFX, {
   foeFall = (f, dir, push, head) => fall(f, dir, Math.min(8.5, push * 1.25 + (IMPACT.n0 || 0) * 0.35), head);
   fightHurt = (n, at, sure) => {
     const did = hit(n, at, sure);
-    if (did) (impactStop(0.06, true), impactJolt(0.75 + 0.2 * n), sfx("hitbody", null, 0.7));
+    if (did) (impactStop(n < 0.7 ? 0.018 : 0.06, true), impactJolt(n < 0.7 ? 0.3 + n * 0.5 : 0.75 + 0.2 * n), sfx("hitbody", null, 0.7));
     return did;
   };
   movesCam = C => (cam(C), FIGHT.on && impactCam(C, SET.bob));

@@ -7,12 +7,14 @@ Your three limits: **health** (5 marks, they do not grow back in a fight), **bre
 second each), and **what is in the gun** (you see it on the gun).
 
 ## Danger you can read
-- Shots are slow (5 to 8 m a second), bright and big, and come in shapes: a **fan** has gaps to stand in, a **row at the shins** is for leaping,
-  a **row at the chest** is for sliding or crouching under, a **string** follows you until you change direction. Only the white heart of a shot hurts.
-- Before every shot or blow: the body winds up, a light on the weapon swells, and a sound rises. Never under half a second.
+- **Guns are guns** (24 Dec, sem: "like Cyberpunk, instead of these large bullets"). Rounds fly 46 m a second as thin lines of light, crack past your ear and take a
+  quarter to a third of a mark each; a part-lost mark comes back after 3.6 s of peace. You do not dodge a round by eye: you break their **aim**. It starts poor, grows
+  while they see you (`f.sure`), and goes when you leave their sight, dodge, slide or run. Numbers: `ROUNDN`, `SHAPES`, `FOE_KINDS[..].sure`. What a slam sends over the
+  floor (leap it) and the hot scrap that leaders fling are still slow. The **ship** fights keep their bullet hell.
+- Before every blow the body winds up and a sound rises, never under half a second. A gun comes up with a click and a small light, about 0.4 s before it fires.
 - Whoever you can't see must give a sign first: a mark at the edge of the picture on that side, a sound, and a longer wind-up.
 - At most two of them attack at the same time. After a heavy blow the attacker is open for a full second.
-- A hit costs one mark and gives you 0.8 s in which nothing else can hurt you.
+- A blow costs one mark and gives you 0.8 s in which nothing else can hurt you (after a round: 0.07 s).
 
 ## Moves everybody has (weak at first)
 | move | key | what it does | in the end |
@@ -45,8 +47,8 @@ Who finds a body tells the others.
 **Skills** (js/24): seven ways with forks, four stages, a great skill at the end of each. All of it is in SKILLS.md.
 
 ## The other weapons (js/43-arms.js) and foes (js/22-foes.js)
-Eighteen more, each one idea; numbers are in its row of `GUNS`. Pistols: Skip (off walls), Hush (wakes nobody). Heavy: Lob (balls that also throw you), Gyre (winds up while you run). Long: Tie (a cord that pulls two together).
-Beams: Torch (through plates), Arc (leaps on). Relics: Echo (what just misses you is yours), Swap (change places), Still (shots hang). Hand: Knife, Baton, Breaker, Iron. Thrown: Flash, Kettle, Magnet, Limpet.
+Nineteen more, each one idea; numbers are in its row of `GUNS`. Pistols: Skip (off walls), Hush (wakes nobody). Heavy: Lob (balls that also throw you), Gyre (winds up while you run). Long: Tie (a cord that pulls two together).
+Automatic: Rasp (what shooters carry and drop; it climbs). Torch: a flamethrower. Arc (leaps on). Relics: Echo (what just misses you is yours), Swap (change places), Still (shots hang). Hand: Knife, Baton, Breaker, Iron. Thrown: Flash, Kettle, Magnet, Limpet.
 Foes: warden (behind a plate), flay (two knives, leaps), drone (flies), drummer (Maul), breacher (Gate). Test: `tools/fight.js --arms` (each quirk), `--bots` (a bot must win with each; `BOTS="swap still"` for some).
 
 ## Impact (js/46-impact.js) and the test room (js/47-testroom.js)
@@ -61,3 +63,13 @@ It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as th
 - **Pieces** are a pool of 64 movers (`PLACE.scrap`); when all lie about, the oldest are used again.
 - **Lamps** with a `face` go out when a shot of yours crosses it or a burst is near: `fail: "broken"`. `lightAt` follows, so you hide better there. Both make a noise that guards come to look at.
 - A place that is opened again is whole again; nothing of it is saved. `BREAK.on = false` turns it off.
+
+## Rounds and fire (`js/49b-rounds.js`), the squad (`js/49-squad.js`), test `tools/squad.js`
+- `roundChance` says how often a round finds you, `roundNew` where it goes, `foeShotStep` (22) flies it in steps of 15 cm. `ROUNDS.on = false`: they never hit.
+- Right button on the Tack and the Rasp looks along the gun: narrower picture, a sixth of the spread, a slower walk (`sight`, `gunSight`).
+- The Torch throws 85 lumps of fire a second (`flameNew`); they roll along what they meet, light the floor (`floorFire`) and set people alight (`fireOn`). `torchLick`
+  is who it hurts: a cone of 6 m, straight through plates after a second. While you hold it shooters keep 8 m away.
+- **The squad**: whoever is awake shares where you were last seen. Jobs: `pin` (keeps you down), `flank` (goes round), `rush` (blades and bars). Shooters stand behind
+  crates, duck between bursts, move after three, and shoot from the hip on the way. Hide and they dig you out: one keeps shooting at the spot, one goes round, then all
+  come. Lose them for long enough and they spread out and search. Every call (`CALLS`) is said by the one who does it, as he does it, so listening pays.
+- Bots, 24 Dec: Tack wins 82% (2.7 marks lost), Rasp 95%, Maul 98%, Gate 91%, Torch 100% (weak from afar, seven seconds of gas); standing still 0 of 63.

@@ -657,7 +657,7 @@ function arms() {
     B.pitch = -0.05;
     trick();
     T.step(0.8);
-    say(n >= 5 && hp === 5 && f.dead, `Echo: ${n} of 6 that just missed are yours; given back at once they fell him`);
+    say(n >= 5 && hp === 5 && f.dead, `Echo: ${n} of 6 that just missed are yours; given back at once they fell him (${hp} ${r1(f.hp)})`);
   }
   {
     const [f] = set("swap", [["warden", 10, 9.5, Math.PI, 1]]);

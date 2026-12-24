@@ -1,9 +1,9 @@
 // ===== foes: people (12) who fight. What they carry, how they move and choose, their shots and blows, how they are hit, and how they fall =====
 // A blow or a shot is always announced (wind); nobody strikes from out of sight without a mark at the edge of the picture (FIGHT.signs)
 const FOE_KINDS = {
-  // keeps away and shoots slow bright shots in shapes
+  // keeps away behind something and shoots short bursts
   gunner: {
-    hp: 4, poise: 1.6, pace: 2.1, near: 5.5, far: 10, tool: "spitter", gun: true, drops: "torch", rest: [0.9, 1.7], shapes: ["fan", "string", "shins", "fan", "chest"],
+    hp: 4, poise: 1.6, pace: 2.1, near: 6, far: 12, tool: "rasp", gun: true, sure: 1, drops: "rasp", rest: [0.7, 1.5], shapes: ["burst", "pair", "burst", "long"],
     looks: [
       { h: 1.76, fat: 0.1, broad: 1.05, skin: 3, hair: [0.13, 0.1, 0.1], style: "short", chin: "strong", nose: "broken", stubble: 0.4, top: "vest", suit: [0.33, 0.27, 0.21], under: [0.33, 0.19, 0.15], patch: [0.2, 0.18, 0.18], dark: [0.17, 0.17, 0.2], side: 1, strap: true, knees: true, glove: "open", goggles: true, scarf: [0.44, 0.22, 0.13] },
       { h: 1.7, fat: -0.2, broad: 0.98, fem: true, skin: 12, hair: [0.17, 0.13, 0.12], style: "ponytail", chin: "pointed", nose: "straight", top: "jacket", suit: [0.24, 0.27, 0.3], under: [0.36, 0.34, 0.3], patch: [0.36, 0.21, 0.15], dark: [0.2, 0.17, 0.16], side: -1, strap: true, knees: true, glove: "open", goggles: true, scarf: [0.42, 0.21, 0.13] },
@@ -24,11 +24,11 @@ const FOE_KINDS = {
     hp: 3.5, poise: 1.2, pace: 3.2, rush: 4.6, reach: 1.7, tool: "blades", drops: "knife", rest: [0.35, 0.8], leap: 4.6, blows: ["pounce", "pounce", "cross"],
     looks: [{ h: 1.68, fat: -0.7, broad: 0.94, skin: 9, hair: [0.62, 0.6, 0.55], style: "short", chin: "pointed", nose: "straight", gaunt: 0.7, top: "jersey", suit: [0.45, 0.14, 0.09], under: [0.2, 0.17, 0.17], patch: [0.55, 0.36, 0.14], dark: [0.15, 0.13, 0.14], side: -1, wraps: true, pushed: true, goggles: true, scarf: [0.5, 0.2, 0.1] }],
   },
-  // a hull drone that somebody taught to shoot: over your head, round and round; it hangs still and glows before it fires
-  drone: { hp: 2, poise: 1, pace: 2.6, near: 4, far: 7, reach: 0, fly: true, rest: [1, 1.9], shapes: ["trio", "rain"], looks: [{}] },
-  // one with a Maul: stands wide and lays a stream you must outrun. One with a Gate: comes close, two walls of shots with a door in each
-  drummer: { hp: 7, poise: 3, pace: 1.6, near: 5, far: 9, tool: "maul", gun: true, drops: "maul", rest: [1.2, 2], shapes: ["stream", "stream", "chest"], looks: null },
-  breacher: { hp: 5, poise: 2, pace: 2.5, near: 3, far: 5.5, tool: "gate", gun: true, drops: "gate", rest: [0.9, 1.6], shapes: ["door"], looks: null },
+  // a hull drone that somebody taught to shoot: over your head, round and round; it hangs still and its lamp glows before it fires
+  drone: { hp: 2, poise: 1, pace: 2.6, near: 4, far: 7, reach: 0, fly: true, rest: [1, 1.9], sure: 0.8, shapes: ["sting"], looks: [{}] },
+  // one with a Maul: stands wide and rakes the room with it. One with a Gate: comes close, two loads of shot
+  drummer: { hp: 7, poise: 3, pace: 1.6, near: 5, far: 9, tool: "maul", gun: true, drops: "maul", rest: [1.2, 2], sure: 0.62, shapes: ["drum"], looks: null },
+  breacher: { hp: 5, poise: 2, pace: 2.5, near: 3, far: 5.5, tool: "gate", gun: true, drops: "gate", rest: [0.9, 1.6], sure: 1, shapes: ["shell"], looks: null },
 }; // prettier-ignore
 FOE_KINDS.drummer.looks = [
   {
@@ -57,17 +57,22 @@ FOE_KINDS.breacher.looks = [
     cap: [0.2, 0.28, 0.29],
   },
 ];
-// the shapes shots come in. wind: how long it is announced; a: to the side of you (radians), t: when, v: metres a second, h: "you" (at your middle) or a
-// height at which they fly level; each aims anew when `track`
+// how they fire. wind: how long the gun comes up; shots: t: when, a: how far each may stray (radians), hurt: marks of your health it takes, v: metres a second.
+// (what a blow flings, BLOWS.cast, is a list too: there `a` is to the side of you and h "you", at your middle, or a height at which they fly level)
+const roundsOf = (n, gap, hurt, a = 0.012) =>
+  Array.from({ length: n }, (_, i) => ({ round: true, t: i * gap, a: a + i * 0.0015, hurt, v: 46 }));
 const SHAPES = {
-  fan: { wind: 0.75, shots: [...[-3, -2, -1, 0, 1, 2, 3].map(i => ({ a: i * 0.17, t: 0, v: 6, h: "you" })), ...[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map(i => ({ a: i * 0.17, t: 0.42, v: 6, h: "you" }))] }, // prettier-ignore
-  trio: { wind: 0.7, track: true, shots: [0, 1, 2].map(i => ({ a: 0, t: i * 0.22, v: 6.6, h: "you" })) },
-  rain: { wind: 0.85, shots: Array.from({ length: 9 }, (_, i) => ({ a: (i % 3 - 1) * 0.2, t: Math.floor(i / 3) * 0.3, v: 5.4, h: "you" })) }, // prettier-ignore
-  stream: { wind: 0.9, shots: Array.from({ length: 16 }, (_, i) => ({ a: (i - 7.5) * 0.085, t: i * 0.09, v: 7.4, h: "you" })) }, // prettier-ignore
-  door: { wind: 0.75, shots: [0, 1].flatMap(k => Array.from({ length: 11 }, (_, i) => i - 5).filter(i => i !== (k ? 2 : -2) && i !== (k ? 3 : -3)).map(i => ({ a: i * 0.12, t: k * 0.55, v: 6.6, h: "you" }))) }, // prettier-ignore
-  string: { wind: 0.6, track: true, shots: [0, 1, 2, 3, 4, 5].map(i => ({ a: 0, t: i * 0.16, v: 7.6, h: "you" })) },
-  shins: { wind: 0.8, low: true, shots: Array.from({ length: 15 }, (_, i) => ({ a: (i - 7) * 0.085, t: 0, v: 5.6, h: 0.3 })) },
-  chest: { wind: 0.8, shots: Array.from({ length: 15 }, (_, i) => ({ a: (i - 7) * 0.085, t: 0, v: 5.6, h: 1.38 })) },
+  pair: { wind: 0.36, sound: "rasp", shots: roundsOf(2, 0.12, 0.36) },
+  burst: { wind: 0.42, sound: "rasp", shots: roundsOf(4, 0.088, 0.32) },
+  long: { wind: 0.55, sound: "rasp", shots: roundsOf(9, 0.095, 0.3) },
+  drum: { wind: 0.7, sound: "maul", shots: roundsOf(24, 0.066, 0.26, 0.035) },
+  rake: { wind: 0.4, sound: "maul", shots: roundsOf(9, 0.07, 0.24, 0.05) },
+  shell: {
+    wind: 0.5,
+    sound: "gate",
+    shots: [0, 1].flatMap(k => Array.from({ length: 7 }, () => ({ round: true, t: k * 0.72, a: 0.06, hurt: 0.24, v: 42 }))),
+  },
+  sting: { wind: 0.5, sound: "sting", shots: roundsOf(3, 0.11, 0.26) },
 };
 // blows with the bar, in the body's own frame (metres of a 1.75 m body): [t, rear hand left, up, ahead, the bar's way round (to the left), up, twist, lean]
 // hit: when it lands, sort: who it finds; open: how long the arms are down after it
@@ -213,7 +218,7 @@ function foeMake(d, nth = 0, made) {
   if (K.shield) (PLACE.movers.push((f.plate = plateBuild(p.room))), (f.shield = K.shield), (f.S = frameKept()));
   f.W2 = frameKept();
   {
-    // what swells before it strikes: the spitter's mouth, the hot edge of the bar's head
+    // what swells before it strikes: the gun's mouth, the hot edge of the bar's head
     f.tip = new Mover("fx", p.room, [0, -9, 0]);
     const lit = { glow: 1, solid: false, lampless: true, noShadow: true };
     for (const [a, b, c] of [[0.05, 0.034, 0.034], [0.034, 0.05, 0.034], [0.034, 0.034, 0.05]]) f.tip.box(-a, -b, -c, a, b, c, [1, 0.6, 0.26], lit); // prettier-ignore
@@ -249,33 +254,21 @@ function foeGrip(f, i) {
 function toolBuild(kind, room) {
   const m = new Mover("tool", room, [0, -9, 0]);
   Object.assign(m, { mat: matMove(0, -9, 0), person: true });
-  const arm = { blades: "knife", baton: "baton", maul: "maul", gate: "gate", tack: "tack", lob: "lob", arc: "arc" }[kind];
+  const arm = { blades: "knife", baton: "baton", maul: "maul", gate: "gate", rasp: "rasp", tack: "tack", lob: "lob", arc: "arc" }[
+    kind
+  ];
   if (arm) return (armBoxes(arm, m), (m.reach = GUNS[arm].muzzle[0]), m); // (the same as yours)
-  if (kind === "spitter") {
-    // a pipe welder fed by a bottle: it spits hot balls
-    gunBox(m, -0.02, 0.02, -0.09, 0.01, 0.014, GUN_WRAP, { kind: "cloth", rim: 0 });
-    gunBox(m, -0.2, 0.26, 0.01, 0.07, 0.026, [0.3, 0.3, 0.35], { wear: 1 });
-    gunBox(m, -0.32, -0.2, -0.03, 0.05, 0.018, [0.33, 0.23, 0.16], { wear: 1 });
-    gunBox(m, -0.05, 0.2, 0.07, 0.115, 0.03, [0.46, 0.22, 0.11], { wear: 1 }); // the bottle on top
-    gunBox(m, -0.055, 0.205, 0.078, 0.107, 0.034, [0.46, 0.22, 0.11], { wear: 1 });
-    gunBox(m, 0.26, 0.56, 0.026, 0.056, 0.015, [0.16, 0.16, 0.2]);
-    for (const x of [0.3, 0.36, 0.42]) gunBox(m, x, x + 0.022, 0.014, 0.068, 0.027, [0.42, 0.33, 0.22], { wear: 1 });
-    gunBox(m, 0.2, 0.34, -0.02, 0.012, 0.018, GUN_WRAP, { kind: "cloth", rim: 0 });
-    gunBox(m, 0.53, 0.6, 0.012, 0.07, 0.028, [0.4, 0.37, 0.37], { wear: 1 });
-    m.reach = 0.62;
-  } else {
-    // a deck breaker: a bar as long as a leg and a trunk, a split head with a hot edge
-    gunBox(m, -0.22, 1.02, -0.015, 0.015, 0.015, [0.34, 0.31, 0.32], { wear: 1 });
-    gunBox(m, -0.22, 1.02, -0.0105, 0.0105, 0.0185, [0.34, 0.31, 0.32], { wear: 1 });
-    gunBox(m, -0.25, -0.21, -0.024, 0.024, 0.024, [0.46, 0.22, 0.11], { wear: 1 });
-    for (const x of [-0.07, 0.33]) for (let i = 0; i < 6; i++) gunBox(m, x + i * 0.024, x + 0.02 + i * 0.024, -0.019, 0.019, 0.019, i % 2 ? [0.32, 0.22, 0.15] : [0.25, 0.17, 0.12], { kind: "cloth", rim: 0 }); // prettier-ignore
-    gunBox(m, 0.95, 1.2, -0.05, 0.05, 0.05, [0.3, 0.29, 0.34], { wear: 1 });
-    gunBox(m, 0.98, 1.17, -0.085, 0.085, 0.034, [0.36, 0.33, 0.34], { wear: 1 });
-    gunBox(m, 1.0, 1.15, -0.125, -0.085, 0.02, [0.44, 0.4, 0.4], { wear: 1 });
-    gunBox(m, 1.0, 1.15, 0.085, 0.15, 0.012, [0.44, 0.4, 0.4], { wear: 1, turn: [0.12, 0, 0], pivot: [1, 0.085, 0] });
-    gunBox(m, 1.19, 1.24, -0.03, 0.03, 0.03, [0.46, 0.22, 0.11], { wear: 1 });
-    m.reach = 1.25;
-  }
+  // a deck breaker: a bar as long as a leg and a trunk, a split head with a hot edge
+  gunBox(m, -0.22, 1.02, -0.015, 0.015, 0.015, [0.34, 0.31, 0.32], { wear: 1 });
+  gunBox(m, -0.22, 1.02, -0.0105, 0.0105, 0.0185, [0.34, 0.31, 0.32], { wear: 1 });
+  gunBox(m, -0.25, -0.21, -0.024, 0.024, 0.024, [0.46, 0.22, 0.11], { wear: 1 });
+  for (const x of [-0.07, 0.33]) for (let i = 0; i < 6; i++) gunBox(m, x + i * 0.024, x + 0.02 + i * 0.024, -0.019, 0.019, 0.019, i % 2 ? [0.32, 0.22, 0.15] : [0.25, 0.17, 0.12], { kind: "cloth", rim: 0 }); // prettier-ignore
+  gunBox(m, 0.95, 1.2, -0.05, 0.05, 0.05, [0.3, 0.29, 0.34], { wear: 1 });
+  gunBox(m, 0.98, 1.17, -0.085, 0.085, 0.034, [0.36, 0.33, 0.34], { wear: 1 });
+  gunBox(m, 1.0, 1.15, -0.125, -0.085, 0.02, [0.44, 0.4, 0.4], { wear: 1 });
+  gunBox(m, 1.0, 1.15, 0.085, 0.15, 0.012, [0.44, 0.4, 0.4], { wear: 1, turn: [0.12, 0, 0], pivot: [1, 0.085, 0] });
+  gunBox(m, 1.19, 1.24, -0.03, 0.03, 0.03, [0.46, 0.22, 0.11], { wear: 1 });
+  m.reach = 1.25;
   return m;
 }
 const TOOLK = new Float64Array(8);
@@ -445,7 +438,7 @@ function toolWrite(f) {
   const T = f.tip.mat,
     k = f.charge,
     side = f.K.gun ? 0.041 : f.K.tool === "bar" ? 0.02 : 0;
-  f.tip.hidden = k < 0.03;
+  f.tip.hidden = k < 0.03 || f.K.gun; // (a gun has its fire: 49b)
   T[0] = T[5] = T[10] = k * (1 + 0.12 * Math.sin(FOES.t * 40));
   for (let i = 0; i < 3; i++) T[12 + i] = f.tip.at[i] = W.p[i] + W.x[i] * (f.tool.reach + 0.03) + W.y[i] * side;
 }
@@ -482,7 +475,8 @@ function navAgain(x0, z0, x1, z1) {
   if (!N) return;
   const at = (v, o, n) => clamp(Math.floor((v - o) / NAV_S), 0, n - 1);
   for (let j = at(z0, N.z, N.h); j <= at(z1, N.z, N.h); j++)
-    for (let i = at(x0, N.x, N.w); i <= at(x1, N.x, N.w); i++) N.ok[j * N.w + i] = standAt(N.x + (i + 0.5) * NAV_S, N.z + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
+    for (let i = at(x0, N.x, N.w); i <= at(x1, N.x, N.w); i++)
+      N.ok[j * N.w + i] = standAt(N.x + (i + 0.5) * NAV_S, N.z + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
 }
 function navCell(x, z) {
   const N = FOES.nav,
@@ -637,7 +631,7 @@ const foeRand = (a, b) => a + Math.random() * (b - a);
 // how many are striking or shooting now
 function foesBusy() {
   let n = 0;
-  for (const f of FOES.list) if (!f.dead && f.state === "attack") n++;
+  for (const f of FOES.list) if (!f.dead && (f.state === "attack" || (f.hip && f.state === "go"))) n++;
   return n;
 }
 function foeWake(f, call = true) {
@@ -696,7 +690,7 @@ function foeStep(f, dt) {
     walk = f.walk;
   } else {
     if (f.see) ((f.lost = 0), (f.lx = BODY.x), (f.lz = BODY.z));
-    else if ((f.lost += dt) > 3.6 && f.state !== "attack" && f.state !== "stagger" && !FIGHT.down) foeLose(f);
+    else if ((f.lost += dt) > 3.6 && f.state !== "attack" && f.state !== "stagger" && !FIGHT.down && squadGives(f)) foeLose(f);
     const toLast = f.see ? to : Math.atan2(f.lz - p.z, f.lx - p.x);
     p.look_ = f.see ? "you" : vset(f.look, f.lx, 1.3, f.lz);
     face = toLast;
@@ -773,7 +767,17 @@ function foeStep(f, dt) {
     ((p.twist += (twist - p.twist) * Math.min(1, 16 * dt)),
       (p.crouchWant = Math.max(0, lean - 0.1) * 0.9),
       (p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 9 * dt)));
-  else p.crouchWant = f.state === "stagger" ? 0.25 : f.awake ? 0.16 : f.state === "search" || f.state === "check" ? 0.08 : 0;
+  else
+    p.crouchWant =
+      f.state === "stagger"
+        ? 0.25
+        : f.awake
+          ? f.K.gun && squadDucks(f)
+            ? 1.55
+            : 0.16
+          : f.state === "search" || f.state === "check"
+            ? 0.08
+            : 0;
   f.aim += (aim - f.aim) * (1 - Math.exp(-9 * dt));
   personPose(p, dt);
   if (f.plate && !f.shieldFall) platePlace(f, dt);
@@ -808,38 +812,64 @@ function foeSign(f, k, blow) {
   return true;
 }
 // a shooter's choices. Says how far the weapon is up
+// what is due of S, `since` seconds after the first shot of it
+function foeFires(f, S, since) {
+  for (; f.told < S.shots.length && since >= S.shots[f.told].t; f.told++) {
+    const s = S.shots[f.told];
+    if (!f.told || S.shots[f.told - 1].t !== s.t)
+      (sfx(S.sound, f.p.pos, 1), (f.charge = 0.9 + Math.random() * 0.4), (f.p.leanV -= S.sound === "gate" ? 1.1 : 0.3));
+    foeShotNew(f, s);
+  }
+}
+// on his way from one place to the next he shoots too, not as well. Says if his gun is up
+function hipFires(f, dt, d) {
+  if (f.hip) {
+    if ((f.hipAt += dt) > 0.35) foeFires(f, f.hip, f.hipAt - 0.35);
+    if (f.told >= f.hip.shots.length) ((f.hip = null), (f.hipT = foeRand(0.9, 2)));
+    return true;
+  }
+  f.hipT = (f.hipT ?? Math.random()) - dt;
+  if (f.hipT > 0 || !f.see || d > 15 || f.K.tool === "gate" || foesBusy() > 1 || FOES.turn > 0) return false;
+  Object.assign(f, { hip: Math.random() < 0.5 ? SHAPES.burst : SHAPES.pair, hipAt: 0, told: 0 });
+  if (f.K.tool === "maul") f.hip = SHAPES.rake;
+  FOES.turn = 0.4;
+  sfx("gunUp", f.p.pos, 1);
+  return true;
+}
 function gunnerStep(f, dt, d) {
   const p = f.p,
     K = f.K;
+  if (f.truce > FOES.t && !GREAT.broken[PLACE.id]) return ((f.state = "think"), (f.hip = null), 0.2); // (Enough, 24)
   if (f.state === "attack") {
     const S = f.shape,
       wind = S.wind * f.slow;
     if (f.t < wind) {
-      // the sign: the tip swells, the sound rises, the body leans into it
-      f.charge = 0.25 + 0.95 * (f.t / wind);
+      // the sign: the gun comes up and looks at you, a small light at its mouth
+      f.charge = 0.14;
       foeAim(f, dt, 9);
       foeSign(f, 1, false);
     } else {
-      if (S.track) foeAim(f, dt, 5);
-      f.charge = Math.max(0, f.charge - dt * 5);
-      while (f.told < S.shots.length && f.t - wind >= S.shots[f.told].t) {
-        const s = S.shots[f.told];
-        if (!f.told || S.shots[f.told - 1].t !== s.t) (sfx("spit", p.pos, 0.9), (f.charge = 0.8), (p.leanV -= 0.5));
-        f.told++;
-        foeShotNew(f, s);
-      }
-      if (f.told >= S.shots.length && f.t > wind + S.shots[S.shots.length - 1].t + 0.25) ((f.state = "think"), (f.t = 0), (f.charge = 0), (f.wait = foeRand(...K.rest)), (f.moved = false)); // prettier-ignore
+      foeAim(f, dt, 6);
+      f.charge = Math.max(0, f.charge - dt * 16);
+      foeFires(f, S, f.t - wind);
+      if (f.told >= S.shots.length && f.t > wind + S.shots[S.shots.length - 1].t + 0.25) ((f.state = "think"), (f.t = 0), (f.charge = 0), (f.wait = foeRand(...K.rest)), (f.moved = !!f.cover && (f.stays = (f.stays || 0) + 1) < SQN.stay)); // prettier-ignore
     }
     return 1;
   }
-  f.charge = Math.max(0, f.charge - dt * 6);
+  f.charge = Math.max(0, f.charge - dt * 16);
   foeAim(f, dt, 7);
-  if (f.state === "go" && (!f.ways || f.t > 3.5)) ((f.state = "think"), (f.t = 0), (f.wait = Math.min(f.wait, 0.3)));
+  const hip = f.state === "go" && hipFires(f, dt, d);
+  if (!hip) f.hip = null;
+  if (f.state === "go" && (!f.ways || f.t > (f.job === "flank" ? 8 : 4)))
+    ((f.state = "think"), (f.t = 0), (f.wait = Math.min(f.wait, 0.3)));
   if (f.state === "think") {
     f.wait -= dt;
+    if (f.see && !f.moved && d < 6.5 && GUN.id === "torch") squadSay(f, "keepoff"); // (nobody stays near a torch)
     if (!f.moved && f.t > 0.12) {
       // somewhere else, from where you can be seen
       f.moved = true;
+      f.cover = f.spot = null;
+      if (squadPlace(f)) return ((f.state = "go"), (f.t = 0), (f.fast = f.job === "flank" ? K.pace * 1.25 : 0), 0.35); // (49)
       let best = -9,
         bx = 0,
         bz = 0;
@@ -856,18 +886,18 @@ function gunnerStep(f, dt, d) {
       }
       if (best > -9 && N && navWay(f, bx, bz)) return ((f.state = "go"), (f.t = 0), 0.35);
     }
-    if (f.wait <= 0 && f.see && d < 17 && foesBusy() < 2 && FOES.turn <= 0) {
+    if (f.wait <= 0 && ((f.see && d < 17) || (!f.see && squadPins(f))) && foesBusy() < 2 && FOES.turn <= 0) {
       f.state = "attack";
       f.t = 0;
       f.told = 0;
       f.shape = SHAPES[K.shapes[f.shape0++ % K.shapes.length]];
       FOES.turn = 0.55;
       f.slow = foeSign(f, 0.5, false) ? 1.45 : 1; // (out of your sight: a longer sign)
-      f.charge = 0.25;
-      sfx("charge", p.pos, 1);
-    } else if (f.wait <= 0 && !f.see) ((f.moved = false), (f.wait = 0.6));
+      f.charge = 0.14;
+      sfx("gunUp", p.pos, 1);
+    } else if (f.wait <= 0 && (!f.see || d >= 17)) ((f.moved = false), (f.stays = 0), (f.wait = 0.6)); // (not in sight, or too far: somewhere else)
   }
-  return 0.45;
+  return hip ? 1 : 0.45;
 }
 // the one with the bar
 function haulerStep(f, dt, d) {
@@ -952,14 +982,23 @@ function haulerStep(f, dt, d) {
     return;
   }
   f.fast = d > 4 ? K.rush : K.pace;
-  if ((f.stepT -= dt) <= 0) ((f.stepT = 0.35), navWay(f, f.lx, f.lz));
+  if ((f.stepT -= dt) <= 0) ((f.stepT = 0.35), navWay(f, ...squadGoal(f)));
 }
 // ---- their shots ----
 function foeShotNew(f, s) {
+  if (s.round) return roundNew(f, s); // (49b)
   const M = f.tip.mat,
     a = Math.atan2(f.tz - M[14], f.tx - M[12]) + s.a,
     d = len2(f.tz - M[14], f.tx - M[12]);
-  foeShot(M[12], M[13], M[14], a, s.v, s.h === "you" ? null : s.h, s.h === "you" ? ((f.ty - M[13]) / Math.max(d, 1)) * s.v : 0);
+  foeShot(
+    M[12],
+    M[13],
+    M[14],
+    a,
+    s.v * 1.7,
+    s.h === "you" ? null : s.h,
+    s.h === "you" ? ((f.ty - M[13]) / Math.max(d, 1)) * s.v * 1.7 : 0,
+  ); // (hot scrap off a blow)
 }
 // a shot from (x, y, z), the way a, v metres a second; h: the height it goes to and stays at, or null: straight on, rising vy a second
 function foeShot(x, y, z, a, v, h, vy = 0) {
@@ -973,12 +1012,53 @@ function foeShot(x, y, z, a, v, h, vy = 0) {
   s.h = h ?? -1;
   s.vy = vy;
   s.t = 0;
-  s.mine = s.by = s.ate = false;
+  s.mine = s.by = s.ate = s.round = s.feud = false;
+  s.hurt = 1;
   s.lost = 0;
+  return s;
 }
 function foeShotEnd(s, spark) {
   s.on = false;
   if (spark) for (let i = 0; i < 3; i++) fxSpark(s.x, s.y, s.z, -s.vx * 0.2, 0.7, -s.vz * 0.2, 2.6, 0.25);
+}
+// one shot goes on for `step` seconds, and meets what is in its way
+function foeShotStep(s, step, top) {
+  const b = BODY,
+    dt = ARMS.zones.length ? step * armsPace(s.x, s.y, s.z) : step; // (the Still, 43)
+  s.t += dt;
+  s.x += s.vx * dt;
+  s.z += s.vz * dt;
+  s.y += s.h >= 0 ? (s.h - s.y) * Math.min(1, 7 * dt) : s.vy * dt;
+  if (s.lost > 0) s.lost -= dt;
+  const L = stillAt(s.x, s.z);
+  let hit = s.t > 5 || !L || s.y < 0.03;
+  if (L) for (const q of L) if (s.x > q[0] - 0.03 && s.x < q[3] + 0.03 && s.z > q[2] - 0.03 && s.z < q[5] + 0.03 && s.y > q[1] - 0.03 && s.y < q[4] + 0.03 && s.t > (s.round ? 0.004 : 0.03)) ((hit = true), (s.x -= s.vx * dt), (s.z -= s.vz * dt)); // prettier-ignore
+  if (hit) return foeShotEnd(s, s.t < 5);
+  const x = s.x - b.x, z = s.z - b.z, d2 = x * x + z * z; // prettier-ignore
+  if (s.mine || GRAB.f || s.lost > 0) {
+    const f = shotMeets(s);
+    if (f) {
+      foeShotEnd(s, true);
+      vset(FA, s.vx, 0, s.vz);
+      vunit(FA);
+      vset(FB, s.x, s.y, s.z);
+      if (f === GRAB.f) heldHit(f, FA, FB);
+      else (foeHurt(f, 2, FA, FB, false), !f.dead && !s.round && foeStagger(f, FA, 1.8));
+      return;
+    }
+  }
+  if (!s.mine && d2 < 0.0529 && s.y > b.y + 0.02 && s.y < top && !bodySafe()) {
+    vset(FA, s.x - s.vx, s.y, s.z - s.vz);
+    if (armsBat(s)) return; // (the Breaker's right button)
+    if (fightHurt(s.hurt, FA)) {
+      if (s.round) FIGHT.mercy = 0.07; // (a burst is a burst)
+      return foeShotEnd(s, true);
+    }
+  }
+  // one that goes by your ear
+  if (!s.by && d2 < (s.round ? 1.1 : 0.5) && x * s.vx + z * s.vz > 0)
+    ((s.by = true), s.round ? roundBy(s) : sfx("by", [s.x, s.y, s.z], 0.8));
+  if (d2 > 1.2 && !s.round) s.by = false;
 }
 function foeShotsTick(step) {
   const b = BODY,
@@ -987,46 +1067,12 @@ function foeShotsTick(step) {
     dn = 1e9;
   for (const s of FOES.shots) {
     if (!s.on) continue;
-    const dt = ARMS.zones.length ? step * armsPace(s.x, s.y, s.z) : step; // (the Still, 43)
-    s.t += dt;
-    s.x += s.vx * dt;
-    s.z += s.vz * dt;
-    s.y += s.h >= 0 ? (s.h - s.y) * Math.min(1, 7 * dt) : s.vy * dt;
-    if (s.lost > 0) s.lost -= dt;
-    const L = stillAt(s.x, s.z);
-    let hit = s.t > 5 || !L || s.y < 0.03;
-    if (L) for (const q of L) if (s.x > q[0] - 0.03 && s.x < q[3] + 0.03 && s.z > q[2] - 0.03 && s.z < q[5] + 0.03 && s.y > q[1] - 0.03 && s.y < q[4] + 0.03 && s.t > 0.03) ((hit = true), (s.x -= s.vx * dt), (s.z -= s.vz * dt)); // prettier-ignore
-    if (hit) {
-      foeShotEnd(s, s.t < 5);
-      continue;
-    }
-    const x = s.x - b.x,
-      z = s.z - b.z,
-      d2 = x * x + z * z;
+    // (a fast one goes in steps of a hand's width, so that nothing is thin enough to slip through)
+    const n = s.round ? Math.max(1, Math.ceil((len3(s.vx, s.vy, s.vz) * step) / 0.15)) : 1;
+    for (let i = 0; i < n && s.on; i++) foeShotStep(s, step / n, top);
+    if (!s.on || s.round) continue;
+    const d2 = (s.x - b.x) ** 2 + (s.z - b.z) ** 2;
     if (d2 < dn) ((dn = d2), (near = s));
-    if (s.mine || GRAB.f || s.lost > 0) {
-      const f = shotMeets(s);
-      if (f) {
-        foeShotEnd(s, true);
-        vset(FA, s.vx, 0, s.vz);
-        vunit(FA);
-        vset(FB, s.x, s.y, s.z);
-        if (f === GRAB.f) heldHit(f, FA, FB);
-        else (foeHurt(f, 2, FA, FB, false), !f.dead && foeStagger(f, FA, 1.8));
-        continue;
-      }
-    }
-    if (!s.mine && d2 < 0.0529 && s.y > b.y + 0.02 && s.y < top && !bodySafe()) {
-      vset(FA, s.x - s.vx, s.y, s.z - s.vz);
-      if (armsBat(s)) continue; // (the Breaker's right button)
-      if (fightHurt(1, FA)) {
-        foeShotEnd(s, true);
-        continue;
-      }
-    }
-    // one that goes by your ear
-    if (!s.by && d2 < 0.5 && x * s.vx + z * s.vz > 0) ((s.by = true), sfx("by", [s.x, s.y, s.z], 0.8));
-    if (d2 > 1) s.by = false;
   }
   const G = FOES.glow;
   G.on += ((near ? 1 : 0) - G.on) * Math.min(1, 12 * step);
@@ -1044,7 +1090,7 @@ function dangerSoon(gap, soon) {
       v2 = s.vx * s.vx + s.vz * s.vz,
       t = (x * s.vx + z * s.vz) / v2;
     if (t < 0 || t > soon + gap / Math.sqrt(v2)) continue;
-    if (len2(x - s.vx * t, z - s.vz * t) < gap && s.y < bodyTop() + 0.2) return true;
+    if (len2(x - s.vx * t, z - s.vz * t) < (s.round ? 0.3 : gap) && s.y < bodyTop() + 0.2) return true;
   }
   for (const f of FOES.list)
     if (!f.dead && f.blow && !f.hitDone && f.blow.hit - f.t < soon + 0.06 && len2(f.p.x - b.x, f.p.z - b.z) < f.K.reach + 0.3)
@@ -1147,6 +1193,7 @@ function foeStagger(f, dir, push) {
   }
   f.hurt = 0;
   f.state = "stagger";
+  f.hip = null;
   f.t = 0;
   f.wait = f.K.tool === "bar" || f.K.shield ? 1.1 : 0.8;
   f.blow = null;
@@ -1198,12 +1245,12 @@ function shotsTurn(o, d) {
     }
     if (!best) break;
     n++;
-    s.mine = true;
+    s.mine = s.round = true;
     s.t = 0;
     s.h = -1;
-    s.vx = ((best.p.x - s.x) / bd) * 13;
-    s.vz = ((best.p.z - s.z) / bd) * 13;
-    s.vy = ((1.2 - s.y) / bd) * 13;
+    s.vx = ((best.p.x - s.x) / bd) * 45;
+    s.vz = ((best.p.z - s.z) / bd) * 45;
+    s.vy = ((1.2 - s.y) / bd) * 45;
     for (let i = 0; i < 2; i++) fxSpark(s.x, s.y, s.z, 0, 0, 0, 3, 0.25);
   }
   if (n) (sfx("turn", null, 1), deed("slow", 1));
@@ -1608,15 +1655,10 @@ function droneStep(f, dt) {
       if (f.t > f.wait) ((f.state = "think"), (f.t = 0), (f.wait = 0.5));
     } else if (f.state === "attack") {
       const S = f.shape, w = S.wind * f.slow; // prettier-ignore
-      if (f.t < w) ((f.charge = 0.2 + 0.7 * (f.t / w)), foeSign(f, 1, false));
+      if (f.t < w) ((f.charge = 0.1 + 0.3 * (f.t / w)), foeSign(f, 1, false));
       else {
-        f.charge = Math.max(0, f.charge - dt * 4);
-        while (f.told < S.shots.length && f.t - w >= S.shots[f.told].t) {
-          const s = S.shots[f.told];
-          if (!f.told || S.shots[f.told - 1].t !== s.t) (sfx("spit", p.pos, 0.6), (f.charge = 0.7));
-          f.told++;
-          foeShotNew(f, s);
-        }
+        f.charge = Math.max(0, f.charge - dt * 16);
+        foeFires(f, S, f.t - w);
         if (f.told >= S.shots.length)
           ((f.state = "think"), (f.t = 0), (f.wait = foeRand(...K.rest)), Math.random() < 0.4 && (f.side = -f.side));
       }
@@ -1707,6 +1749,7 @@ Object.assign(SFX, {
     k.nz(0.05, 2200, 800, 0.3, "bandpass", 2);
     k.tone("sawtooth", 50, 100, 0.8, 0.12, 0.02, 0.2, 700);
   },
+  gunUp: k => (k.nz(0.05, 1900, 900, 0.16, "bandpass", 2), k.tone("triangle", 620, 560, 0.05, 0.05, 0.03), k.nz(0.04, 3000, 1500, 0.1, "bandpass", 3, 0.07)), // prettier-ignore
   charge: k => {
     k.tone("sawtooth", 180, 620, 0.72, 0.1, 0, 0.35, 1800);
     k.tone("sine", 360, 1240, 0.72, 0.13, 0, 0.4);

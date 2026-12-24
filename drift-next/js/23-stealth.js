@@ -2,7 +2,7 @@
 // ---- soft things in the air: steam and hot shots. One picture for all: discs that face you, blended, drawn after the glass (06 calls puffsDraw) ----
 // A place gives `steams: [{ at: [x, y, z], r }]`: a cloud r metres wide and 2.2 m high. cloudMake adds one of your own
 const STEAM = { all: [], n: 26, high: 2.2, mine: null, rest: 0 };
-const PUFF = { max: 440, n: 0, data: null, prog: null, vao: null, buf: null, light: [0, 0, 0] };
+const PUFF = { max: 760, n: 0, data: null, prog: null, vao: null, buf: null, light: [0, 0, 0] };
 const PUFF_VS = `
 layout(location=0) in vec4 aAt; layout(location=1) in vec4 aCol; layout(location=2) in vec2 aMore; // where and how big; colour and strength; seed, sort
 uniform mat4 uView; uniform vec3 uRight, uUp, uEye; out vec2 vQ; out vec4 vC; out vec2 vM; out float vY;
@@ -18,6 +18,11 @@ float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
 void main() {
   float r = length(vQ); if (r > 1.) discard;
+  if (vM.y > 2.5) { // a tongue of fire (49b): torn at its edge, hotter inside
+    vec2 q = vQ * 1.4 + vM.x * 13.; q.y -= uTime * 1.9;
+    float v = n(q * 1.6 + vM.x * 5.) * .6 + n(q * 3.7 + 3.) * .4, k = smoothstep(1., .25, r + (v - .45) * .95), hot = smoothstep(.45, 1., k * (.55 + v));
+    o = vec4(mix(vC.rgb * vec3(.8, .55, .4), vC.rgb * vec3(1.5, 1.7, 1.9), hot) * k * vC.a, k * vC.a * .55); return;
+  }
   if (vM.y > 1.5) { o = vec4(vC.rgb * vC.a, vC.a); return; } // a hard little bit (46)
   if (vM.y > .5) { // a hot ball: a white heart that hurts, a coloured skin, a soft halo that does not
     float heart = smoothstep(.33, .17, r), skin = smoothstep(.55, .46, r), halo = pow(1. - r, 3.);
@@ -75,6 +80,7 @@ function cloudMake() {
   STEAM.all.push({ at: [BODY.x, BODY.y + 0.1, BODY.z], r: 2, thick: 0, life: 7.5, seed: Math.random() * 9, lit: [] });
   sfx("cloud", null, 1);
   // (who was fighting you has to look for you now)
+  ((SQ.slip = true), (SQ.seenT = Math.min(SQ.seenT, FOES.t - 2.4)));
   for (const f of FOES.list) if (!f.dead && f.awake && f.state !== "held" && len2(f.p.x - BODY.x, f.p.z - BODY.z) > 1.5) ((f.lost = Math.max(f.lost, 2.4)), (f.see = false), (f.seeT = 0.6));
   return true;
 }
@@ -125,12 +131,19 @@ function puffsDraw(t) {
     }
   }
   for (const s of FOES.shots) {
-    if (!s.on) continue;
+    if (!s.on || s.round) continue; // (a round is a line of light: 49b)
+    if (s.h === 0.2) {
+      // what a slam sends over the floor: dust with sparks in it
+      puffAdd(s.x, 0.16, s.z, 0.3, 0.16, 0.13, 0.11, 0.5, s.vx, 0);
+      puffAdd(s.x, 0.1, s.z, 0.09, 1.5, 0.45, 0.08, 1, 0, 1);
+      continue;
+    }
     const k = Math.min(1, 0.5 + s.t * 6) * (1 + 0.06 * Math.sin(s.t * 31));
-    if (s.mine) puffAdd(s.x, s.y, s.z, 0.2 * k, 0.25, 0.75, 1.5, 1, 0, 1);
-    else puffAdd(s.x, s.y, s.z, 0.2 * k, 1.5, 0.36, 0.06, 1, 0, 1);
+    if (s.mine) puffAdd(s.x, s.y, s.z, 0.12 * k, 0.25, 0.75, 1.5, 1, 0, 1);
+    else puffAdd(s.x, s.y, s.z, 0.12 * k, 1.5, 0.36, 0.06, 1, 0, 1);
   }
-  for (const f of FOES.list) if (!f.dead && f.charge > 0.03) puffAdd(f.tip.mat[12], f.tip.mat[13], f.tip.mat[14], 0.15 * f.charge * (1 + 0.1 * Math.sin(FOES.t * 40)), 1.5, 0.5, 0.12, 1, 0, 1);
+  for (const f of FOES.list) if (!f.dead && f.charge > 0.03) muzzleDraw(f);
+  flamesDraw();
   impactDraw();
   if (!PUFF.n) return;
   const p = PUFF.prog;
@@ -253,6 +266,7 @@ function foeCalm(f, dt, d, to) {
     if (f.stay < 0) {
       if (f.state === "search" && f.tries-- > 0 && searchNext(f)) return p.face;
       if (f.fooled !== f.lx) ((f.fooled = f.lx), deed("trickster"));
+      squadSay(f, f.state === "search" ? "give" : "nothing");
       f.state = "idle";
       f.seen = Math.min(f.seen, 0.3);
       navWay(f, f.home[0], f.home[1]);
@@ -263,7 +277,7 @@ function foeCalm(f, dt, d, to) {
   f.base = p.yaw;
   if (f.seen > 0.75) {
     // they go to see what it was
-    if (!f.asked) ((f.asked = true), sfx("foeHuh", p.pos, 0.9));
+    if (!f.asked) ((f.asked = true), sfx("foeHuh", p.pos, 0.9), squadSay(f, "huh"));
     if (navWay(f, f.lx, f.lz)) ((f.state = "check"), (f.stay = 2.1), (f.wary = true));
     return spot;
   }
@@ -331,6 +345,7 @@ function foeFinds(f, dt) {
     if (stillRay(LOOK_O, LOOK_D, l) < l - 0.4 || steamBetween(f.p.x, f.p.z, g.p.pos[0], g.p.pos[2])) continue;
     g.found = true;
     sfx("foeCall", f.p.pos, 1);
+    squadSay(f, "body", true);
     for (const h of FOES.list) if (!h.dead && !h.awake && h.state !== "held" && len2(h.p.x - f.p.x, h.p.z - f.p.z) < 15) ((h.wary = true), (h.seen = 0.8), (h.lx = g.p.pos[0]), (h.lz = g.p.pos[2]));
     return;
   }

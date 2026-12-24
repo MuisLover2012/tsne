@@ -581,7 +581,7 @@ function uiTurning(now) {
   const own = UI.look === 13; // (this one is smooth, and your hand can turn it)
   if (now - UI.spin < (own ? 12 : 40)) return;
   UI.spin = now;
-  uiTurn(el("mthing"), UI.model, own ? now / 3600 + PRM.spin : now / 1900, own ? 0.3 : undefined);
+  uiTurn(el("mthing"), UI.model, own ? now / 3600 + PRM.spin : now / 1900, own ? 0.56 : undefined);
 }
 // ---- the first pages; Gear and Jobs make them again with all there is ----
 uiPage("items", {

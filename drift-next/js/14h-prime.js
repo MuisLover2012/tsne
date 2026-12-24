@@ -1,7 +1,22 @@
 // ===== prime: the polished look (Screen: Drift). One system for every screen: css/prime.css says how it looks, this file moves it =====
 // A light that glides to what you choose, things and sums that change softly, things lit like a photograph (their own small WebGL),
 // and the skills on a ring round you. The rule: one accent, one family of letters, the world stays in the picture
-const PRM = { menu: "", bars: {}, rot: 3.5, fan: 0, near: 0, eye: 0, x: 0, y: 0, mx: 0, my: 0, turn: 0, spin: 0, dust: null, still: false, at: {} };
+const PRM = {
+  menu: "",
+  bars: {},
+  rot: 3.5,
+  near: 0,
+  eye: 0,
+  x: 0,
+  y: 0,
+  mx: 0,
+  my: 0,
+  turn: 0,
+  spin: 0,
+  dust: null,
+  still: false,
+  at: {},
+};
 // ---------- the light behind the chosen row ----------
 // one bar in `box`; it goes to element `on` (null: away). name: the box's, so that it goes on from where it was when the box is made again
 function prmGlide(name, box, on) {
@@ -29,7 +44,12 @@ function prmMenu() {
   const on = el("mtabs").hidden ? null : el("mtabs").querySelector(".on");
   prmGlide("tabs", el("mtabs"), on);
   const k = PLAYWITH.now === "pad" ? ["B", "A", "LB RB"] : ["Esc", "Enter", "Tab"];
-  hudText(PRM.keys, PLAYWITH.now === "touch" || id === "start" ? "" : `<span><b>${k[1]}</b>Choose</span>${on ? `<span><b>${k[2]}</b>Next page</span>` : ""}<span><b>${k[0]}</b>Back</span>`);
+  hudText(
+    PRM.keys,
+    PLAYWITH.now === "touch" || id === "start"
+      ? ""
+      : `<span><b>${k[1]}</b>Choose</span>${on ? `<span><b>${k[2]}</b>Next page</span>` : ""}<span><b>${k[0]}</b>Back</span>`,
+  );
 }
 function prmMark() {
   prmGlide("rows", el("mrows"), el("mrows").querySelector("button.on"));
@@ -97,7 +117,11 @@ function prmGl() {
   const c = document.createElement("canvas"), g = c.getContext("webgl2", { antialias: true, alpha: true, preserveDrawingBuffer: true }); // prettier-ignore
   if (!g) return (PRM.gl = null);
   const p = g.createProgram();
-  for (const [k, s] of [[g.VERTEX_SHADER, PRM_VS], [g.FRAGMENT_SHADER, PRM_FS]]) { // prettier-ignore
+  for (const [k, s] of [
+    [g.VERTEX_SHADER, PRM_VS],
+    [g.FRAGMENT_SHADER, PRM_FS],
+  ]) {
+    // prettier-ignore
     const h = g.createShader(k);
     g.shaderSource(h, s);
     g.compileShader(h);
@@ -109,7 +133,13 @@ function prmGl() {
   g.useProgram(p);
   g.enable(g.DEPTH_TEST);
   c.addEventListener("webglcontextlost", () => (PRM.gl = undefined));
-  return (PRM.gl = { g, c, turn: g.getUniformLocation(p, "turn"), size: g.getUniformLocation(p, "size"), r: g.getUniformLocation(p, "r") });
+  return (PRM.gl = {
+    g,
+    c,
+    turn: g.getUniformLocation(p, "turn"),
+    size: g.getUniformLocation(p, "size"),
+    r: g.getUniformLocation(p, "r"),
+  });
 }
 // the faces of a model (uiModel) as triangles, once for each model
 function prmMesh(G, m) {
@@ -118,13 +148,26 @@ function prmMesh(G, m) {
   for (const f of m.faces) {
     const lu = len(f.u), lw = len(f.w); // prettier-ignore
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) // prettier-ignore
-      d.push(...f.o.map((v, i) => v + f.u[i] * a + f.w[i] * b), ...f.n, ...f.u.map(v => v / lu), ...f.c.slice(0, 3), f.glow, a * lu, b * lw, lu, lw);
+      d.push(
+        ...f.o.map((v, i) => v + f.u[i] * a + f.w[i] * b),
+        ...f.n,
+        ...f.u.map(v => v / lu),
+        ...f.c.slice(0, 3),
+        f.glow,
+        a * lu,
+        b * lw,
+        lu,
+        lw,
+      );
   }
   const v = g.createVertexArray();
   g.bindVertexArray(v);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
   g.bufferData(g.ARRAY_BUFFER, new Float32Array(d), g.STATIC_DRAW);
-  [3, 3, 3, 4, 4].reduce((at, n, i) => (g.enableVertexAttribArray(i), g.vertexAttribPointer(i, n, g.FLOAT, false, 68, at * 4), at + n), 0);
+  [3, 3, 3, 4, 4].reduce(
+    (at, n, i) => (g.enableVertexAttribArray(i), g.vertexAttribPointer(i, n, g.FLOAT, false, 68, at * 4), at + n),
+    0,
+  );
   return (m.mesh = { G, v, n: d.length / 17 });
 }
 // draw model m on canvas c, as sharp as the screen. true: done (uiTurn draws it otherwise)
@@ -148,163 +191,263 @@ function prmTurn(c, m, a, tip) {
   q.drawImage(G.c, 0, 0, W, H, 0, 0, W, H);
   return true;
 }
-// ---------- the skills: the eight ways stand on a ring, and it turns to the one you look at ----------
-// Who shares a bridge are neighbours. In metres: the ring's middle lies behind it, so the ways at the side go away from you
+// ---------- the skills: the eight ways are roads of lamps on a deck, and you look down on them from high up ----------
+// Every road leaves you and goes away into the dark; the deck turns until yours lies straight ahead. In metres from where you stand.
+// Who shares a bridge are neighbours. step: the turn from one road to the next (all eight, or one); far: how far along it each lamp stands
 const PRM_RING = ["slow", "trickster", "runner", "steamer", "talker", "rammer", "breacher", "pilot"];
-const PRM_R = { far: 3.3, high: [0, 0.77, 1.54, 2.36], pair: 0.27, r: 0.17, great: 0.23 };
+const PRM_R = { step: [0.345, 0.47], far: [2.5, 3.32, 4.16, 5.1], pair: 0.28, ring: 1.5, r: 0.15, great: 0.2, tile: 0.46 };
+// the eye: how steep it looks down, how far from what it looks at, and where that is. All eight, or one road
+const PRM_EYE = { all: { tip: 0.95, off: 8.6, at: 3.05 }, one: { tip: 0.8, off: 5.1, at: 3.75 } };
 const PRM_INK = [243, 238, 230], PRM_ON = [255, 176, 92]; // prettier-ignore
 const prmWay = id => { const K = SKILL_AT[id]; return K ? (K.bridge ? K.of.reduce((s, w) => s + PRM_RING.indexOf(w), 0) / 2 : PRM_RING.indexOf(K.way)) : 3.5; }; // prettier-ignore
-// where each skill is on the ring: [which way (0 to 7), how far beside it, how high, how big]
+// where each skill stands: [which way (0 to 7), how far beside its middle, how far along it, how big]
 function prmLay(T) {
   PRM.spot = {};
   for (const w of PRM_RING)
     for (const k of WAYS[w].skills) {
       const L = WAYS[w].skills.filter(q => q.tier === k.tier), i = TREE_WAYS[w].tiers.indexOf(k.tier); // prettier-ignore
-      PRM.spot[k.id] = [PRM_RING.indexOf(w), L.length > 1 ? (L[0] === k ? -1 : 1) * PRM_R.pair : 0, PRM_R.high[i], k.tier === 4 ? PRM_R.great : PRM_R.r];
+      PRM.spot[k.id] = [
+        PRM_RING.indexOf(w),
+        L.length > 1 ? (L[0] === k ? -1 : 1) * PRM_R.pair : 0,
+        PRM_R.far[i],
+        k.tier === 4 ? PRM_R.great : PRM_R.r,
+      ];
     }
-  for (const b of BRIDGES) PRM.spot[b.id] = [prmWay(b.id), 0, 1.9, 0.14];
+  for (const b of BRIDGES) PRM.spot[b.id] = [prmWay(b.id), 0, 4.62, 0.12];
 }
 function prmSize(T) {
   const [, , w, h] = T.field;
-  PRM.f = Math.min((h * (T.small ? 0.62 : 0.66)) / 2.85, w / (T.small ? 2.1 : 3.4));
-  PRM.small = Math.min(0.92, w / 2 / (3.7 * PRM.f)); // (how far off you stand when you see all eight)
-  PRM.mid = h * (T.small ? 0.8 : 0.79);
+  PRM.fOne = Math.min(h * 1.36, w * 1.5);
+  PRM.fAll = Math.min(h * 1.5, w * 0.98);
+  PRM.mid = h * (T.h > T.w ? 0.62 : 0.56);
   PRM.rot = prmWay(T.sel);
-  PRM.near = PRM.fan = T.sel === "you" ? 0 : 1;
+  PRM.near = T.sel === "you" ? 0 : 1;
+  PRM.along = prmAlong(T.sel);
   prmPlace(T);
 }
-// a place on the ring on the screen: PRM_P = [x, y, scale, how much it faces you, how far to the side]
-const PRM_P = [0, 0, 0, 0, 0];
-function prmSee(way, side, y, lift = 0) {
-  let d = way - PRM.rot;
-  d -= Math.round(d / 8) * 8;
-  const a = d * lerp(0.165, 0.56, PRM.fan), R = lerp(6.2, PRM_R.far, PRM.fan) + lift, c = Math.cos(a), s = Math.sin(a), x = s * R + c * side - PRM.x * 0.09, z = R - lift - c * R + s * side; // prettier-ignore
-  const k = (PRM.f * lerp(PRM.small, 1, PRM.near) * 5) / (5 + z);
-  PRM_P[0] = TREE.mx + x * k;
-  PRM_P[1] = PRM.mid - (y - 0.25 + PRM.y * 0.04) * k - lerp(PRM.f * (1 - PRM.small) * 1.1, 0, PRM.near);
+// how far along its road the chosen one stands: the eye goes with it a little
+const prmAlong = id => (PRM.spot[id] ? PRM.spot[id][2] : PRM_EYE.one.at);
+// the eye for this picture
+function prmEye() {
+  const { all, one } = PRM_EYE, n = PRM.near, E = (PRM.view ??= {}), tip = lerp(all.tip, one.tip, n) - PRM.y * 0.035, off = lerp(all.off, one.off, n), at = lerp(all.at, one.at + (PRM.along - one.at) * 0.42, n); // prettier-ignore
+  E.c = Math.cos(tip);
+  E.s = Math.sin(tip);
+  E.x = PRM.x * 0.22;
+  E.y = off * E.s;
+  E.z = at - off * E.c;
+  E.off = off;
+  E.step = lerp(...PRM_R.step, n);
+  E.f = lerp(PRM.fAll, PRM.fOne, n);
+}
+// a place on the deck (x beside you, z ahead, y above it) on the screen: PRM_P = [x, y, scale, how far away]
+const PRM_P = [0, 0, 0, 0];
+function prmAt(x, y, z) {
+  const E = PRM.view, X = x - E.x, Y = y - E.y, Z = z - E.z, d = Math.max(0.3, Z * E.c - Y * E.s), k = E.f / d; // prettier-ignore
+  PRM_P[0] = TREE.mx + (X + E.x * (d / E.off)) * k;
+  PRM_P[1] = PRM.mid - (Y * E.c + Z * E.s) * k;
   PRM_P[2] = k;
-  PRM_P[3] = c;
-  PRM_P[4] = d;
+  PRM_P[3] = d;
   return PRM_P;
+}
+// how far a way is from straight ahead (-4 to 4), and a place on it: side beside its middle, r along it, y above the deck
+const prmOff = way => { const d = way - PRM.rot; return d - Math.round(d / 8) * 8; }; // prettier-ignore
+function prmSee(way, side, r, y = 0) {
+  const a = prmOff(way) * PRM.view.step, c = Math.cos(a), s = Math.sin(a); // prettier-ignore
+  return prmAt(s * r + c * side, y, c * r - s * side);
 }
 // tell the screen's own rules (what a click, an arrow finds) where each one is seen now
 function prmPlace(T) {
+  prmEye();
   const U = T.unit * T.zoom;
   for (const id in PRM.spot) {
-    const [w, side, y, r] = PRM.spot[id], p = prmSee(w, side, y), n = T.at[id]; // prettier-ignore
+    const [w, side, r, size] = PRM.spot[id], p = prmSee(w, side, r, size * 1.5), n = T.at[id]; // prettier-ignore
     n.x = (p[0] - T.mx) / U;
     n.y = (p[1] - T.my) / U;
-    n.r = (r * p[2]) / U;
-    n.hid = p[3] < 0.25;
+    n.r = (size * p[2] * 1.2) / U;
+    n.hid = !!SKILL_AT[id].bridge && !SKILLED.got[id] && !prmBridge(id);
   }
   T.at.you.y = 9; // (nobody stands there to be pressed)
 }
+// a bridge shows only beside a road it belongs to
+const prmMine = w => { const K = SKILL_AT[TREE.sel]; return !!K && (K.bridge ? K.of.includes(w) : K.way === w); }; // prettier-ignore
+const prmBridge = id => !!SKILL_AT[TREE.sel] && (TREE.sel === id || SKILL_AT[id].of.some(prmMine));
 // from far off a finger chooses a way; the mouse chooses by passing over only in the way that stands before you
 function prmWayAt(x, y) {
   if (x > TREE.field[2] || y > TREE.field[3] || y < 60) return null;
-  const off = w => { const p = prmSee(PRM_RING.indexOf(w), 0, 1); return p[3] < 0.25 ? 1e9 : Math.abs(p[0] - x); }; // prettier-ignore
+  const off = w => Math.min(...PRM_R.far.map(r => { const p = prmSee(PRM_RING.indexOf(w), 0, r); return len2(p[0] - x, p[1] - y); })); // prettier-ignore
   return PRM_RING.reduce((a, b) => (off(a) < off(b) ? a : b));
 }
 const prmHover = id => TREE.sel !== "you" && Math.abs(prmWay(id) - prmWay(TREE.sel)) < 0.6;
-const prmGone = d => clamp((3.9 - Math.abs(d)) * 3, 0, 1);
-// a line from one skill up to the next, as a soft curve. u: how much of it is lit
+// what is far to the side or far away goes into the dark
+const prmGone = (d, r) =>
+  clamp((3.95 - Math.abs(d)) * 2.4, 0, 1) * clamp(1.3 - (Math.abs(d) * PRM.near) / 3.4, 0.25, 1) * clamp((7.6 - r) / 2, 0, 1);
+// the deck: plates with seams between them, lit by the lamps that burn. It turns with the roads
+function prmDeck(g) {
+  const S = PRM_R.tile, a = (PRM.rot - 3.5) * PRM.view.step, c = Math.cos(a), s = Math.sin(a), n = 15, L = PRM.fires, V = (PRM.deck ??= new Float32Array((2 * n + 1) * (2 * n + 1) * 5)), W = 2 * n + 1; // prettier-ignore
+  // (the plates are fixed to the deck; the place that lies ahead of you is where we draw them)
+  const ox = Math.round((s * 3.6) / S),
+    oz = Math.round((c * 3.6) / S);
+  for (let j = 0, i = 0; j < W; j++)
+    for (let q = 0; q < W; q++, i += 5) {
+      const X = (q - n + ox) * S, Z = (j - n + oz) * S, x = X * c - Z * s, z = X * s + Z * c, p = prmAt(x, 0, z); // prettier-ignore
+      ((V[i] = p[0]), (V[i + 1] = p[1]), (V[i + 2] = x), (V[i + 3] = z), (V[i + 4] = p[3]));
+    }
+  for (let j = 0; j < W - 1; j++)
+    for (let q = 0; q < W - 1; q++) {
+      const i = (j * W + q) * 5, e = i + W * 5, x = (V[i + 2] + V[e + 7]) / 2, z = (V[i + 3] + V[e + 8]) / 2, off = len2(x, (z - 3.6) * 1.05), dim = clamp((5.6 - off) / 3.4, 0, 1); // prettier-ignore
+      if (dim <= 0 || V[i + 4] < 0.9 || V[e + 9] < 0.9) continue;
+      let hot = 0;
+      for (const f of L) {
+        const d = (x - f[0]) * (x - f[0]) + (z - f[1]) * (z - f[1]);
+        if (d < 1.6) hot += f[2] * (1 - d / 1.6) * (1 - d / 1.6);
+      }
+      hot = Math.min(1, hot * 0.55);
+      const v = 17 + ((((q + ox) * 7 + (j + oz) * 13) % 5) + 5) % 5 * 1.7; // prettier-ignore
+      g.fillStyle = `rgb(${(v + hot * 92) | 0} ${(v * 0.97 + hot * 47) | 0} ${(v * 0.97 + hot * 14) | 0} / ${dim * 0.82})`;
+      const m = 0.035, P = (k, x, y) => ((k ? g.lineTo : g.moveTo).call(g, x, y)); // prettier-ignore
+      const mx = (V[i] + V[i + 5] + V[e] + V[e + 5]) / 4, my = (V[i + 1] + V[i + 6] + V[e + 1] + V[e + 6]) / 4; // prettier-ignore
+      g.beginPath();
+      P(0, V[i] + (mx - V[i]) * m, V[i + 1] + (my - V[i + 1]) * m);
+      P(1, V[i + 5] + (mx - V[i + 5]) * m, V[i + 6] + (my - V[i + 6]) * m);
+      P(1, V[e + 5] + (mx - V[e + 5]) * m, V[e + 6] + (my - V[e + 6]) * m);
+      P(1, V[e] + (mx - V[e]) * m, V[e + 1] + (my - V[e + 1]) * m);
+      g.fill();
+    }
+}
+// a line over the deck from one skill to the next, as a soft curve. u: how much of it is lit
 function prmLine(g, a, b, u, dim) {
-  const p = prmSee(a[0], a[1], a[2] + (a[3] ? a[3] * 1.06 : 0)), x0 = p[0], y0 = p[1], see = prmGone(p[4]) * clamp(p[3] * 1.5 - 0.35, 0, 1), k = p[2], q = prmSee(b[0], b[1], b[2] - (b[3] || 0) * 1.36), x1 = q[0], y1 = q[1], m = (y0 + y1) / 2; // prettier-ignore
+  const see = prmGone(prmOff(a[0]), a[2]), r0 = a[2] + (a[3] || 0) * 1.2, r1 = b[2] - (b[3] || 0) * 1.2, way = t => { const m = t * t * (3 - 2 * t); return prmSee(a[0], lerp(a[1], b[1], m), lerp(r0, r1, t)); }; // prettier-ignore
   if (see <= 0) return;
+  const k = way(0.5)[2], n = a[1] === b[1] ? 1 : 12; // prettier-ignore
   const path = to => {
     g.beginPath();
-    g.moveTo(x0, y0);
-    if (to >= 1) return g.bezierCurveTo(x0, m, x1, m, x1, y1);
-    for (let i = 1; i <= 12; i++) {
-      const t = (i / 12) * to, v = 1 - t; // prettier-ignore
-      g.lineTo((v * v * v + 3 * v * v * t) * x0 + (3 * v * t * t + t * t * t) * x1, v * v * v * y0 + 3 * v * t * m + t * t * t * y1);
+    for (let i = 0; i <= n; i++) {
+      const p = way((i / n) * to);
+      i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]);
     }
   };
-  g.lineWidth = Math.max(1, k * 0.007);
+  g.lineWidth = Math.max(1, k * 0.014);
   g.strokeStyle = rgb(PRM_INK, dim * see);
   path(1);
   g.stroke();
   if (!u) return;
   path(u);
-  g.lineWidth = k * 0.05;
-  g.strokeStyle = rgb(PRM_ON, 0.13 * see);
+  g.lineWidth = k * 0.085;
+  g.strokeStyle = rgb(PRM_ON, 0.16 * see);
   g.stroke();
-  g.lineWidth = Math.max(1.5, k * 0.014);
+  g.lineWidth = Math.max(1.5, k * 0.024);
   g.strokeStyle = rgb(PRM_ON, 0.95 * see);
   g.stroke();
   if (PRM.still) return;
-  // a pulse runs up it
-  const t = (TREE.t * 0.55 + a[2] * 0.7 + a[0] * 0.23) % 1.6, v = 1 - t; // prettier-ignore
+  // a pulse runs along it
+  const t = (TREE.t * 0.55 + a[2] * 0.7 + a[0] * 0.23) % 1.6;
   if (t >= u) return;
-  g.fillStyle = `rgb(255 244 224 / ${see * Math.min(1, t * 8, (u - t) * 8)})`;
+  const tail = way(Math.max(0, t - 0.12)), x = tail[0], y = tail[1], p = way(t); // prettier-ignore
+  g.lineCap = "round";
+  g.lineWidth = Math.max(2, k * 0.034);
+  g.strokeStyle = `rgb(255 244 224 / ${see * Math.min(1, t * 8, (u - t) * 8)})`;
   g.beginPath();
-  g.ellipse((v * v * v + 3 * v * v * t) * x0 + (3 * v * t * t + t * t * t) * x1, v * v * v * y0 + 3 * v * t * m + t * t * t * y1, k * 0.013, k * 0.03, 0, 0, 7);
-  g.fill();
+  g.moveTo(x, y);
+  g.lineTo(p[0], p[1]);
+  g.stroke();
+  g.lineCap = "butt";
 }
 function prmTree(g, U, E, e, now) {
   const T = TREE, sel = SKILL_AT[T.sel], dt = Math.min(0.05, (now - (PRM.seen || now)) / 1000), u = PRM.still ? 1 : 1 - Math.exp(-dt * 6.5); // prettier-ignore
   PRM.seen = now;
   T.cx = T.cy = 0;
-  // the ring turns to your way by the short side; from nothing chosen you see all eight
-  let d = prmWay(T.sel) - PRM.rot;
-  d -= Math.round(d / 8) * 8;
-  PRM.rot += d * u;
-  PRM.fan += ((sel ? 1 : 0) - PRM.fan) * u;
+  // the deck turns to your way by the short side; from nothing chosen you see all eight
+  PRM.rot += prmOff(prmWay(T.sel)) * u;
   PRM.near += ((sel ? 1 : 0) - PRM.near) * u;
+  PRM.along += (prmAlong(T.sel) - PRM.along) * u;
   prmPlace(T);
-  // the floor it stands on: rings that go away under it
-  for (let i = 0; i < 3; i++) {
+  // what burns now, and how strong: it lights the deck
+  PRM.fires = [];
+  const all = Object.keys(PRM.spot).filter(id => !SKILL_AT[id].bridge || SKILLED.got[id] || prmBridge(id));
+  for (const id of all) {
+    const [w, side, r] = PRM.spot[id], v = SKILLED.got[id] ? 1 : (PRM.at[id] || 0) * 0.5, a = prmOff(w) * PRM.view.step, c = Math.cos(a), s = Math.sin(a); // prettier-ignore
+    if (v > 0.03) PRM.fires.push([s * r + c * side, c * r - s * side, v * prmGone(prmOff(w), r)]);
+  }
+  prmDeck(g);
+  // where you stand: a ring on the deck that all the roads leave from
+  for (const [r, a] of [
+    [PRM_R.ring - 0.08, 0.5],
+    [PRM_R.ring, 0.14],
+  ]) {
+    // prettier-ignore
     g.beginPath();
-    for (let a = -30; a <= 30; a++) {
-      const p = prmSee(PRM.rot + a * 0.13, 0, -0.42, 0.28 - i * 0.5);
-      a === -30 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]);
+    for (let i = 0; i <= 48; i++) {
+      const p = prmAt(Math.sin(i / 7.64) * r, 0, Math.cos(i / 7.64) * r);
+      i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]);
     }
-    g.lineWidth = i ? 1 : 1.5;
-    g.strokeStyle = rgb(i ? PRM_INK : PRM_ON, i ? 0.07 : 0.3);
+    g.lineWidth = Math.max(1, prmAt(0, 0, 1.4)[2] * 0.012);
+    g.strokeStyle = rgb(PRM_ON, a);
     g.stroke();
   }
-  prmDust(g, T);
-  const mine = w => sel && (sel.bridge ? sel.of.includes(w) : sel.way === w), order = PRM_RING.map((w, i) => [w, prmSee(i, 0, 0)[3], i]).sort((a, b) => a[1] - b[1]); // prettier-ignore
-  for (const [w, face, i] of order) {
-    if (face < 0.12) continue;
-    const W = TREE_WAYS[w], on = mine(w) || !sel, n = wayCount(w); // prettier-ignore
-    let from = [i, 0, -0.42], lit = n > 0; // prettier-ignore
+  PRM_RING.forEach((w, i) => {
+    const W = TREE_WAYS[w], on = prmMine(w) || !sel, n = wayCount(w); // prettier-ignore
+    let from = [i, 0, PRM_R.ring], lit = n > 0; // prettier-ignore
     W.tiers.forEach((t, j) => {
       const L = WAYS[w].skills.filter(k => k.tier === t), got = L.find(k => SKILLED.got[k.id]), v = got && E && E.id === got.id ? clamp(e / 0.24, 0, 1) : 1; // prettier-ignore
-      for (const k of L) prmLine(g, from, PRM.spot[k.id], lit && got === k ? v : 0, on ? 0.26 : 0.1);
+      for (const k of L) prmLine(g, from, PRM.spot[k.id], lit && got === k ? v : 0, on ? 0.34 : 0.16);
       const next = got || L.find(k => k.id === T.sel);
       lit = lit && !!got;
       if (next || L.length === 1) from = PRM.spot[(next || L[0]).id];
       else {
-        // (nothing chosen yet at a fork: both sides come together again above it)
-        from = [i, 0, PRM_R.high[j] + 0.4];
-        for (const k of L) prmLine(g, PRM.spot[k.id], from, 0, on ? 0.2 : 0.08);
+        // (nothing chosen yet at a fork: both sides come together again behind it)
+        from = [i, 0, PRM_R.far[j] + 0.42];
+        for (const k of L) prmLine(g, PRM.spot[k.id], from, 0, on ? 0.26 : 0.12);
       }
     });
-    for (const k of WAYS[w].skills) prmNode(g, k.id, E, e, on);
     prmName(g, w, i, on, n);
-  }
-  for (const b of BRIDGES) if (SKILLED.got[b.id] || (sel && (T.sel === b.id || b.of.some(mine)))) prmNode(g, b.id, E, e, true);
+  });
+  // the far ones first
+  const deep = id => { const [w, side, r] = PRM.spot[id]; return prmSee(w, side, r)[3]; }; // prettier-ignore
+  for (const [id] of all.map(id => [id, deep(id)]).sort((a, b) => b[1] - a[1]))
+    prmNode(g, id, E, e, !sel || SKILL_AT[id].bridge || prmMine(SKILL_AT[id].way));
+  prmDust(g, T);
 }
-// the name of a way under it, and how many of it are yours
-function prmName(g, w, i, on, n) {
-  const T = TREE, p = prmSee(i, 0, -0.42), o = prmGone(p[4]) * clamp(p[3] * 1.6 - 0.45, 0, 1), all = TREE_WAYS[w].tiers.length, px = clamp(p[2] * 0.078, T.small ? 10 : 11, 19); // prettier-ignore
-  if (o <= 0) return;
-  if (T.small && TREE.sel === "you" && Math.abs(p[4]) > 3) return;
+// write on the deck, as if painted there: the middle of it at this place of a way, high metres high
+function prmPaint(g, text, way, side, r, high, ink) {
+  const o = prmSee(way, side, r), x = o[0], y = o[1], a = prmSee(way, side + 0.1, r), ax = (a[0] - x) * 10, ay = (a[1] - y) * 10, b = prmSee(way, side, r - 0.1), bx = (b[0] - x) * 10, by = (b[1] - y) * 10, k = high / 40; // prettier-ignore
+  g.save();
+  g.transform(ax * k, ay * k, bx * k, by * k, x, y);
+  g.font = `650 40px ${TREE.font}`;
   g.textAlign = "center";
-  g.textBaseline = "top";
-  g.font = `650 ${px}px ${T.font}`;
-  if ("fontStretch" in g) g.fontStretch = SKILL_AT[T.sel] ? "expanded" : "normal";
-  g.fillStyle = rgb(on && SKILL_AT[T.sel] ? PRM_ON : PRM_INK, o * (on ? 1 : 0.5));
-  const low = T.small && !SKILL_AT[T.sel] && i % 2 ? px * 1.5 : 0; // (on a phone every second one stands lower)
-  g.fillText(WAYS[w].name, p[0], p[1] + px * 0.9 + low);
-  if ("fontStretch" in g) g.fontStretch = "normal";
-  const s = px * 0.9;
-  if (!low && !(T.small && !SKILL_AT[T.sel]))
+  g.textBaseline = "middle";
+  g.fillStyle = ink;
+  g.fillText(text, 0, 0);
+  g.restore();
+}
+// the name of a way, painted where its road begins, and how many of it are yours. On your road each lamp has its name too
+function prmName(g, w, i, on, n) {
+  const T = TREE, o = prmGone(prmOff(i), 2), all = TREE_WAYS[w].tiers.length, mine = prmMine(w); // prettier-ignore
+  if (o <= 0) return;
+  const small = T.small && !SKILL_AT[T.sel], ink = rgb(mine ? PRM_ON : PRM_INK, o * (on ? 0.95 : 0.4)), high = lerp(small ? 0.17 : 0.13, 0.15, PRM.near); // prettier-ignore
+  prmPaint(g, WAYS[w].name, i, 0, small && i % 2 ? 1.72 : 2, high, ink);
+  if (!small)
     for (let j = 0; j < all; j++) {
-      g.fillStyle = j < n ? rgb(PRM_ON, o) : rgb(PRM_INK, o * 0.2);
-      g.fillRect(p[0] + (j - all / 2) * s * 1.25 + s * 0.125, p[1] + px * 2.4, s, 2);
+      const s = (j - (all - 1) / 2) * 0.1, a = prmSee(i, s - 0.036, 1.8), x = a[0], y = a[1], b = prmSee(i, s + 0.036, 1.8); // prettier-ignore
+      g.lineWidth = Math.max(1.5, b[2] * 0.02);
+      g.strokeStyle = j < n ? rgb(PRM_ON, o) : rgb(PRM_INK, o * 0.2);
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(b[0], b[1]);
+      g.stroke();
     }
+  if (!mine || PRM.near < 0.5) return;
+  for (const k of WAYS[w].skills) {
+    const [, side, r, size] = PRM.spot[k.id];
+    prmPaint(
+      g,
+      k.name,
+      i,
+      side * 1.28,
+      r - size * 1.2 - 0.12,
+      0.08,
+      rgb(k.id === T.sel ? [255, 250, 240] : SKILLED.got[k.id] ? PRM_ON : PRM_INK, (PRM.near - 0.5) * (k.id === T.sel ? 2 : 1.2)),
+    );
+  }
 }
 // specks in the air, near and far: they show how deep it is
 function prmDust(g, T) {
@@ -319,41 +462,40 @@ function prmDust(g, T) {
   }
 }
 // ---------- a skill is a lamp of glass on a glowing pad (the first game's tubes of light): its sign is the wire that burns inside ----------
-// in half widths of the glass: where its foot is under the middle, how high the collar and the glass are, how flat a circle lies
-const PRM_TUBE = { foot: 1.62, collar: 0.5, high: 2.5, flat: 0.27 };
-// the outline of the glass, w wide: a straight tube with a round top, or (ball) a globe on a neck
-function prmGlass(g, w, ball) {
-  const T = PRM_TUBE, y0 = (T.foot - T.collar) * w, y1 = y0 - T.high * w, e = T.flat * w * (ball ? 0.55 : 0.94); // prettier-ignore
+// in half widths of the glass: how high its collar and its glass are; round: how much wider the globe of a great one is
+const PRM_TUBE = { collar: 0.42, high: 2.7, round: 1.3 };
+// the outline of the glass, w wide, from its neck up to the middle of its round top. grow: how much nearer to you the top is
+function prmGlass(g, w, ball, neck, top, flat, grow) {
+  const n = w * (ball ? 0.6 : 0.94), R = w * grow * (ball ? PRM_TUBE.round : 0.94); // prettier-ignore
   g.beginPath();
+  g.moveTo(-n, neck);
   if (ball) {
-    const n = w * 0.55, R = w * 1.18, c = y1 + R * 0.93; // prettier-ignore
-    g.moveTo(-n, y0);
-    g.bezierCurveTo(-n, y0 - w * 0.35, -R, c + R * 0.95, -R, c);
-    g.bezierCurveTo(-R, c - R * 1.3, R, c - R * 1.3, R, c);
-    g.bezierCurveTo(R, c + R * 0.95, n, y0 - w * 0.35, n, y0);
-    g.ellipse(0, y0, n, e, 0, 0, Math.PI);
-  } else {
-    const n = w * 0.94;
-    g.moveTo(-n, y0);
-    g.lineTo(-n, y1 + w * 0.72);
-    g.bezierCurveTo(-n, y1 - w * 0.12, -w * 0.3, y1 - w * 0.02, -w * 0.14, y1 - w * 0.08);
-    g.quadraticCurveTo(0, y1 - w * 0.3, w * 0.14, y1 - w * 0.08); // (the tip where it was drawn shut)
-    g.bezierCurveTo(w * 0.3, y1 - w * 0.02, n, y1 - w * 0.12, n, y1 + w * 0.72);
-    g.lineTo(n, y0);
-    g.ellipse(0, y0, n, e, 0, 0, Math.PI);
-  }
+    const y = top + R * 0.72;
+    if (y < neck) g.quadraticCurveTo(-n, lerp(neck, y, 0.6), -R * 0.7, y);
+    g.arc(0, top, R, Math.PI * 0.75, Math.PI * 0.25);
+    if (y < neck) g.quadraticCurveTo(n, lerp(neck, y, 0.6), n, neck);
+  } else (g.lineTo(-R, top), g.arc(0, top, R, Math.PI, 0), g.lineTo(n, neck));
+  g.ellipse(0, neck, n, n * flat, 0, 0, Math.PI);
   g.closePath();
 }
 // one skill. Yours: it burns. To take: its pad is lit and the wire glows dull. The rest: dark glass. The one you look at warms up, and cools slowly after
 function prmNode(g, id, E, e, on) {
-  const T = TREE, [way, side, y, size] = PRM.spot[id], p = prmSee(way, side, y), me = id === T.sel, born = E && E.id === id; // prettier-ignore
-  const late = born && e < 0.24, st = SKILLED.got[id] && !late ? "got" : SKILLED.lent || late ? "yes" : skillState(id), got = st === "got", o = prmGone(p[4]) * clamp(p[3] * 1.7 - 0.4, 0, 1) * (on || got ? 1 : 0.55); // prettier-ignore
+  const T = TREE, [way, side, y, size] = PRM.spot[id], me = id === T.sel, born = E && E.id === id, Q = PRM_TUBE, ball = SKILL_AT[id].tier === 4; // prettier-ignore
+  const late = born && e < 0.24, st = SKILLED.got[id] && !late ? "got" : SKILLED.lent || late ? "yes" : skillState(id), got = st === "got", o = prmGone(prmOff(way), y) * (on ? 1 : got ? 0.75 : 0.42); // prettier-ignore
   if (o <= 0) return;
   const pop = born && !late ? Math.max(0, 1 - (e - 0.24) * 2.2) : 0, S = (PRM.at[id] ??= 0), warm = (PRM.at[id] += ((me ? 1 : 0) - S) * (PRM.still ? 1 : me ? 0.14 : 0.05)); // prettier-ignore
-  const w = size * 0.8 * p[2] * (1 + warm * 0.1 + pop * 0.12), Q = PRM_TUBE, ball = SKILL_AT[id].tier === 4, foot = Q.foot * w, neck = foot - Q.collar * w, top = neck - Q.high * w, mid = ball ? top + w * 1.12 : (neck + top) / 2 + w * 0.1, half = w * (ball ? 1.18 : 0.94), flat = Q.flat; // prettier-ignore
+  // where its foot and the middle of its round top are seen: so it stands up from the deck, leans away and comes nearer at the top
+  const big = 1 + warm * 0.1 + pop * 0.12, up = size * big * (ball ? 2.05 : Q.high), P = prmSee(way, side, y, up), tx = P[0], ty = P[1], tk = P[2], p = prmSee(way, side, y), w = size * p[2] * big; // prettier-ignore
+  const flat = clamp(PRM.view.y / p[3], 0.3, 0.96), lean = Math.atan2(tx - p[0], p[1] - ty), top = -len2(tx - p[0], ty - p[1]), grow = tk / p[2], foot = 0, neck = (top * Q.collar) / (ball ? 2.05 : Q.high), mid = ball ? top : lerp(neck, top, 0.62), half = w * (ball ? Q.round : 0.94) * grow; // prettier-ignore
   // how much it burns: it trembles a little, as a wire does
   const hum = PRM.still ? 1 : 0.95 + 0.05 * Math.sin(T.t * 5.1 + y * 31 + way * 7), burn = got ? hum * (0.86 + warm * 0.14) + pop * 0.6 : (st === "yes" ? 0.16 + 0.08 * (PRM.still ? 0 : Math.sin(T.t * 1.7 + way)) : 0) + warm * (st === "shut" ? 0.12 : 0.34), lit = Math.min(1, burn); // prettier-ignore
-  const ring = (rx, a, c, wide, dy = 0) => ((g.lineWidth = wide), (g.strokeStyle = rgb(c, a)), g.beginPath(), g.ellipse(0, foot + dy, rx, rx * flat, 0, 0, 7), g.stroke());
+  const ring = (rx, a, c, wide, dy = 0) => (
+    (g.lineWidth = wide),
+    (g.strokeStyle = rgb(c, a)),
+    g.beginPath(),
+    g.ellipse(0, foot + dy, rx, rx * flat, 0, 0, 7),
+    g.stroke()
+  );
   const glow = (x, y, r, a, sy = 1) => {
     const b = g.createRadialGradient(0, 0, 0, 0, 0, r);
     b.addColorStop(0, rgb(PRM_ON, a));
@@ -367,7 +509,7 @@ function prmNode(g, id, E, e, on) {
     g.restore();
   };
   g.save();
-  g.translate(p[0], p[1]);
+  g.translate(prmSee(way, side, y)[0], PRM_P[1]);
   g.globalAlpha = o;
   // the pad it stands on, and its light on it
   g.fillStyle = "rgb(9 8 8 / 0.75)";
@@ -375,10 +517,17 @@ function prmNode(g, id, E, e, on) {
   g.ellipse(0, foot + w * 0.09, w * 1.5, w * 1.5 * flat, 0, 0, 7);
   g.fill();
   if (lit > 0.02) (glow(0, foot, w * 3.1, 0.55 * lit, flat * 1.2), glow(0, mid, w * (3.3 + pop * 2), 0.4 * lit));
-  ring(w * 1.5, got ? 0.95 : st === "yes" ? 0.8 : 0.16 + warm * 0.3, got || st === "yes" ? PRM_ON : PRM_INK, Math.max(1, w * 0.055), w * 0.09);
+  ring(
+    w * 1.5,
+    got ? 0.95 : st === "yes" ? 0.8 : 0.16 + warm * 0.3,
+    got || st === "yes" ? PRM_ON : PRM_INK,
+    Math.max(1, w * 0.055),
+    w * 0.09,
+  );
   ring(w * 1.22, got ? 0.4 : st === "yes" ? 0.28 : 0.07, got || st === "yes" ? PRM_ON : PRM_INK, 1);
   if (warm > 0.02) ring(w * (1.85 + (1 - warm) * 0.35), warm * 0.9, [255, 250, 240], 1.5, w * 0.09);
   if (pop) ring(w * (1.5 + (1 - pop) * 2.6), pop, PRM_ON, 2, w * 0.09);
+  g.rotate(lean);
   // the metal collar: a short round body, lit from above by its own lamp
   const n = w * (ball ? 0.72 : 1.04), m = g.createLinearGradient(-n, 0, n, 0); // prettier-ignore
   for (const [at, v] of [[0, 0.16], [0.2, 0.62], [0.36, 0.34], [0.72, 0.16], [0.9, 0.3], [1, 0.1]]) m.addColorStop(at, `rgb(${Math.round(v * (190 + 65 * lit))} ${Math.round(v * (164 + 14 * lit))} ${Math.round(v * (136 - 40 * lit))})`); // prettier-ignore
@@ -392,13 +541,13 @@ function prmNode(g, id, E, e, on) {
   g.fill();
   g.lineWidth = Math.max(0.6, w * 0.03);
   g.strokeStyle = "rgb(0 0 0 / 0.5)";
-  for (const v of [0.34, 0.62]) (g.beginPath(), g.ellipse(0, neck + v * Q.collar * w, n, n * flat, 0, 0, Math.PI), g.stroke());
+  for (const v of [0.34, 0.62]) (g.beginPath(), g.ellipse(0, neck * (1 - v), n, n * flat, 0, 0, Math.PI), g.stroke());
   g.fillStyle = lit > 0.4 ? rgb([255, 190, 110], 0.5 + 0.4 * lit) : "#1d1a18";
   g.beginPath();
   g.ellipse(0, neck, n * 0.94, n * 0.94 * flat, 0, 0, 7);
   g.fill();
   // inside the glass: the light in it, the two holders, and the wire
-  prmGlass(g, w, ball);
+  prmGlass(g, w, ball, neck, top, flat, grow);
   g.fillStyle = "rgb(16 14 13 / 0.5)";
   g.fill();
   if (lit > 0.02) {
@@ -409,11 +558,16 @@ function prmNode(g, id, E, e, on) {
     g.fillStyle = b;
     g.fill();
   }
-  const s = (w * (ball ? 1.42 : 1.24)) / 24, hot = `rgb(255 ${Math.round(214 + 32 * lit)} ${Math.round(160 + 62 * lit)})`; // prettier-ignore
+  const s = (w * (ball ? 1.6 : 1.8)) / 24, hot = `rgb(255 ${Math.round(214 + 32 * lit)} ${Math.round(160 + 62 * lit)})`; // prettier-ignore
   g.lineCap = g.lineJoin = "round";
   g.lineWidth = Math.max(0.7, w * 0.045);
   g.strokeStyle = lit > 0.5 ? rgb([255, 206, 140], 0.75) : rgb([170, 156, 140], 0.4);
-  for (const q of [-1, 1]) (g.beginPath(), g.moveTo(q * w * 0.2, neck), g.lineTo(q * w * 0.2, neck - w * 0.3), g.lineTo(q * w * 0.42, mid + s * 12), g.stroke());
+  for (const q of [-1, 1])
+    (g.beginPath(),
+      g.moveTo(q * w * 0.2, neck),
+      g.lineTo(q * w * 0.2, neck - w * 0.3),
+      g.lineTo(q * w * 0.42, mid + s * 12),
+      g.stroke());
   if (w > 5) {
     const path = iconPath(id);
     g.save();
@@ -430,14 +584,26 @@ function prmNode(g, id, E, e, on) {
       g.stroke(path);
     }
     g.lineWidth = thin;
-    g.strokeStyle = got ? hot : st === "yes" || warm > 0.05 ? rgb([255, Math.round(222 - 30 * lit), Math.round(190 - 70 * lit)], Math.max(st === "yes" ? 0.92 : 0.4, warm * 0.75)) : rgb(PRM_INK, st === "shut" ? 0.2 : 0.4);
+    g.strokeStyle = got
+      ? hot
+      : st === "yes" || warm > 0.05
+        ? rgb([255, Math.round(222 - 30 * lit), Math.round(190 - 70 * lit)], Math.max(st === "yes" ? 0.92 : 0.4, warm * 0.75))
+        : rgb(PRM_INK, st === "shut" ? 0.2 : 0.4);
     g.stroke(path);
     g.restore();
   }
   // the glass over it: bright where it turns away from you, a long shine at the left, a small one at the right
-  prmGlass(g, w, ball);
+  prmGlass(g, w, ball, neck, top, flat, grow);
   const a = got ? 0.5 : st === "shut" ? 0.13 : 0.32, k = g.createLinearGradient(-half, 0, half, 0), tint = got ? [255, 214, 160] : PRM_INK; // prettier-ignore
-  for (const [at, v] of [[0, 1], [0.13, 0.12], [0.3, 0], [0.74, 0], [0.9, 0.14], [1, 0.8]]) k.addColorStop(at, rgb(tint, a * v));
+  for (const [at, v] of [
+    [0, 1],
+    [0.13, 0.12],
+    [0.3, 0],
+    [0.74, 0],
+    [0.9, 0.14],
+    [1, 0.8],
+  ])
+    k.addColorStop(at, rgb(tint, a * v));
   g.fillStyle = k;
   g.fill();
   g.lineWidth = Math.max(0.8, w * 0.035);
@@ -447,12 +613,15 @@ function prmNode(g, id, E, e, on) {
   g.strokeStyle = `rgb(255 255 255 / ${st === "shut" ? 0.1 : 0.34})`;
   g.beginPath();
   if (ball) g.ellipse(0, mid, half * 0.76, half * 0.76, 0, Math.PI * 1.02, Math.PI * 1.36);
-  else (g.moveTo(-half * 0.68, neck - w * 0.45), g.lineTo(-half * 0.68, top + w * 0.78), g.quadraticCurveTo(-half * 0.66, top + w * 0.42, -half * 0.4, top + w * 0.26));
+  else
+    (g.moveTo(-half * 0.68, neck - w * 0.45), g.lineTo(-half * 0.68, top), g.arc(0, top, half * 0.68, Math.PI, Math.PI * 1.32));
   g.stroke();
   g.lineWidth = w * 0.06;
   g.strokeStyle = `rgb(255 255 255 / ${st === "shut" ? 0.05 : 0.18})`;
   g.beginPath();
-  ball ? g.ellipse(0, mid, half * 0.8, half * 0.8, 0, 0.1, 0.8) : (g.moveTo(half * 0.74, neck - w * 0.3), g.lineTo(half * 0.74, neck - w * 1.2));
+  ball
+    ? g.ellipse(0, mid, half * 0.8, half * 0.8, 0, 0.1, 0.8)
+    : (g.moveTo(half * 0.74, neck - w * 0.3), g.lineTo(half * 0.74, lerp(neck, top, 0.6)));
   g.stroke();
   g.restore();
 }
@@ -462,7 +631,13 @@ UI_LOOKS[13] = {
   first(cam) {
     if (PLACE.id !== "berth-row" || UI.playing) return;
     const t = PRM.still ? 0 : Math.sin(performance.now() / 14000), tall = innerWidth < innerHeight; // prettier-ignore
-    Object.assign(cam, { yaw: (tall ? 0.12 : -0.04) + t * 0.03 + PRM.x * 0.02, pitch: (tall ? -0.12 : 0) - PRM.y * 0.015, fov: tall ? 1 : 0.86, roll: 0, fade: 1 });
+    Object.assign(cam, {
+      yaw: (tall ? 0.12 : -0.04) + t * 0.03 + PRM.x * 0.02,
+      pitch: (tall ? -0.12 : 0) - PRM.y * 0.015,
+      fov: tall ? 1 : 0.86,
+      roll: 0,
+      fade: 1,
+    });
     ((cam.eye[0] = 9.4 + t * 0.5), (cam.eye[1] = 1.35), (cam.eye[2] = 1.05));
   },
   on() {

@@ -511,10 +511,10 @@ function fightHurt(n, at, sure) {
   FIGHT.hp = Math.max(0, FIGHT.hp - n);
   FIGHT.stats.hits += n;
   FIGHT.mercy = 0.8;
-  FIGHT.hurt = 1;
+  FIGHT.hurt = Math.max(FIGHT.hurt, Math.min(1, 0.35 + n * 0.9));
   FIGHT.from = at ? Math.atan2(at[2] - BODY.z, at[0] - BODY.x) : null;
-  MOVE.dipV -= 0.6;
-  sfx("hurt", null, 1);
+  MOVE.dipV -= Math.min(0.6, 0.15 + n * 0.5);
+  sfx("hurt", null, Math.min(1, 0.45 + n * 0.6));
   if (FIGHT.hp <= 0) {
     FIGHT.down = 0.001;
     MOVE.kind = "";

@@ -1041,6 +1041,18 @@ function shuffleTick(dt) {
 
 // ---------- the game goes on ----------
 // every frame, from the place
+// Kesh was called away with the deck half shuffled (somebody spoke up, a hand went under the table): he takes it up again
+function cardsReshuffle(on, dt) {
+  const T = CARDS.T,
+    a = SCENES.actors[T.dealer.id];
+  T.idle = !T.ready && (T.tidy || !on.hand) && !on.busy && (!a || a.i >= a.steps.length) ? (T.idle || 0) + dt : 0;
+  if (T.idle < 0.5) return;
+  T.idle = 0;
+  for (const it of Object.values(T.cards)) if (!it.by) it.m.hidden = true;
+  T.cut = null;
+  T.deck2.m.hidden = true;
+  keshShuffle(1);
+}
 function cardsTick(dt) {
   if (!PLACE.cards) return;
   if (CARDS.place !== PLACE) {
@@ -1065,6 +1077,7 @@ function cardsTick(dt) {
   yoursTick(dt);
   cardsLean(dt);
   cardsViewTick(dt);
+  cardsReshuffle(on, dt);
   const G = on.G,
     e = G.events[0];
   if (on.help) return;
@@ -1076,7 +1089,8 @@ function cardsTick(dt) {
     if (!G.over && !seatOf(G.seats[G.turn].id).acting) return cardsThink(G, G.seats[G.turn], seatOf(G.seats[G.turn].id), dt);
   }
   if (on.busy > 0 || yoursBusy()) return;
-  if (on.next && !(T.tidy && !T.ready)) {
+  if (on.next && T.tidy && !T.ready) return; // (first he shuffles, then you get what you asked)
+  if (on.next) {
     const f = on.next;
     on.next = null;
     cardsAside(false);

@@ -40,11 +40,14 @@ const GUNS = {
     load: 8,
     gap: 0.15,
     hurt: 1,
-    kick: { back: 1.5, up: 3.4, cam: 0.011 },
+    kick: { back: 1.9, up: 4.2, cam: 0.016 },
+    sight: 0.2, // (right button: look along it; the picture that much narrower)
+    trick: () => gunSight(true),
+    untrick: () => gunSight(false),
     sound: "tack",
     bore: 0.036,
     muzzle: [0.198, 0.036, 0],
-    hold: { ready: [0.1, -0.132, 0.48], turn: [0, 0, -0.08], run: [0.1, -0.2, 0.33], runTurn: [-0.55, 0.35, 0.2] },
+    hold: { ready: [0.1, -0.132, 0.48], turn: [0, 0, -0.08], aim: [0, -0.074, 0.42], run: [0.1, -0.2, 0.33], runTurn: [-0.55, 0.35, 0.2] },
     right: GUN_HOLDS.grip,
     left: GUN_HOLDS.cup,
     build(part) {
@@ -594,7 +597,7 @@ function gunFire(g) {
     hits = g.shoot(g) || 0; // (43: a gun with a way of its own)
   else
     for (let i = 0; i < n; i++) {
-      const s = (g.spread || 0) * (n > 1 ? Math.sqrt((i + Math.random()) / n) : 0.5 + Math.random() * 0.5),
+      const s = (g.spread || 0) * (g.sight ? lerp(1, 0.16, GUN.aim) : 1) * (n > 1 ? Math.sqrt((i + Math.random()) / n) : 0.5 + Math.random() * 0.5),
         a = n > 1 ? i * 2.4 : Math.random() * 6.283;
       vcopy(SHOT, AIMD);
       if (s) {
@@ -608,9 +611,10 @@ function gunFire(g) {
       hits += gunLine(g, i);
     }
   if (hits) gunHits(id, hits);
-  if (g.sweep) foesSweep(EYEP, AIMD, g.sweep.far, g.sweep.wide);
+  if (g.sweep) (foesSweep(EYEP, AIMD, g.sweep.far, g.sweep.wide), (GUN.wall = 0.3));
   if (g.through && GUN.held) shotsTurn(EYEP, AIMD);
-  gunKick(g.kick, 1);
+  gunKick(g.kick, g.sight ? 1 - 0.35 * GUN.aim : 1);
+  if (g.climb) gunClimb(g);
   if (!g.dark) gunLight(n > 1 ? 1.7 : 1);
   if (g.push) {
     const k = !BODY.ground ? g.push.air : MOVE.kind === "slide" ? g.push.slide : g.push.floor;
@@ -723,11 +727,11 @@ function fxTick(dt) {
   for (const f of FX.tracers) {
     if (f.m.hidden && !f.life) continue;
     if (f.t < 0) {
-      f.t += dt * (f.v || 95); // (it starts later: after the lines before it)
+      f.t += dt * (f.v || 160); // (it starts later: after the lines before it)
       continue;
     }
     // a line 2 m long that runs from the gun to what it hits
-    const a = Math.max(0, f.t - 1.6),
+    const a = Math.max(0, f.t - 2.4),
       b = Math.min(f.life, f.t);
     if (!f.life || a >= f.life) ((f.life = 0), (f.m.hidden = true));
     else {
@@ -747,7 +751,7 @@ function fxTick(dt) {
       M[13] = f.m.at[1] = f.y + f.vy * a;
       M[14] = f.m.at[2] = f.z + f.vz * a;
       f.m.hidden = false;
-      f.t += dt * (f.v || 95);
+      f.t += dt * (f.v || 160);
     }
   }
   for (const f of FX.sparks) {
@@ -859,7 +863,7 @@ function gunsTick(dt, mine) {
   } else if (g.auto) {
     G.spin = clamp(G.spin + (G.firing && G.state === "ready" && G.load[G.id] > 0 ? mine / g.auto : -mine * 1.6), 0, 1);
     G.wheel += G.spin * G.spin * mine * 22;
-    if (G.firing && !G.whine && G.spin < 0.3) ((G.whine = true), sfx("whine", null, 0.8));
+    if (G.firing && !G.whine && !g.quiet && G.spin < 0.3) ((G.whine = true), sfx("whine", null, 0.8));
     if (!G.firing) G.whine = false;
     if (can && G.firing && G.spin >= 1 && G.load[G.id] > 0) gunFire(g);
   } else if (can && G.asked > 0 && G.load[G.id] > 0) ((G.asked = 0), gunFire(g));
@@ -867,7 +871,9 @@ function gunsTick(dt, mine) {
   if (g.load === 1 && can && G.load[G.id] <= 0) gunReload();
   if (G.held && ((FIGHT.breath -= mine * 0.95), (FIGHT.calm = MOVE_SET.breath.wait), FIGHT.breath <= 0))
     ((FIGHT.breath = 0), breathHold(false));
-  G.aim += ((G.held && G.state !== "swap" ? 1 : 0) - G.aim) * (1 - Math.exp(-14 * mine));
+  if (!g.sight || FIGHT.down) G.ads = false;
+  if (G.wall > 0 && g.sweep) ((G.wall -= mine), gunAim(), foesSweep(EYEP, AIMD, g.sweep.far, g.sweep.wide)); // (rounds that come after it meet it too)
+  G.aim += (((G.held || (G.ads && G.state === "ready")) ? 1 : 0) - G.aim) * (1 - Math.exp(-14 * mine));
   // springs: the kick, and the weight that comes after your look
   const h = Math.min(mine, 0.033),
     n = 3,
@@ -890,7 +896,7 @@ function gunsTick(dt, mine) {
   G.pitch = BODY.pitch;
   G.swayX = clamp(G.swayX - dy * 0.32, -0.09 * heavy, 0.09 * heavy) * (1 - ease);
   G.swayY = clamp(G.swayY - dp * 0.32, -0.07 * heavy, 0.07 * heavy) * (1 - ease);
-  const run = BODY.ground && !MOVE.kind && BODY.pace > 1.35 && !G.firing && G.rest <= 0 && G.state === "ready" ? 1 : 0;
+  const run = BODY.ground && !MOVE.kind && BODY.pace > 1.35 && !G.ads && !G.firing && G.rest <= 0 && G.state === "ready" ? 1 : 0;
   G.run += (run - G.run) * (1 - Math.exp(-(run ? 6 : 16) * mine));
   G.slide += ((MOVE.kind === "slide" ? 1 : 0) - G.slide) * (1 - Math.exp(-11 * mine));
   G.tuck += (clamp((0.5 - (HANDS.room ?? 0.6)) / 0.4, 0, 1) - G.tuck) * (1 - Math.exp(-10 * mine));
@@ -907,7 +913,7 @@ function gunsTick(dt, mine) {
 }
 function gunsCam(C, k) {
   C.pitch += GUN.cam * k;
-  C.fov -= 0.34 * smooth(GUN.aim);
+  C.fov -= (gunNow()?.sight || 0.34) * smooth(GUN.aim);
 }
 // ---- where the gun is, and the hands on it ----
 // turn frame f by a, the axis p towards the axis q
@@ -1081,6 +1087,18 @@ function gunsPlace(cam, E, room) {
   }
   for (const n in parts) if (!parts[n].hidden) handEyeMat(parts[n].frame, E, parts[n].mat);
 }
+// look along the gun, or no more
+function gunSight(on) {
+  if (on && GUN.state === "swap") return;
+  if (on && !GUN.ads) sfx("sight", null, 0.5);
+  GUN.ads = on;
+}
+// a gun that keeps firing climbs: your own look goes up a little with every round
+function gunClimb(g) {
+  const k = 1 - 0.4 * GUN.aim;
+  BODY.pitch = clamp(BODY.pitch + g.climb * k * (0.8 + Math.random() * 0.4), -1.45, 1.45);
+  BODY.yaw += (Math.random() - 0.45) * g.climb * k;
+}
 function gunScale(f, k) {
   for (let i = 0; i < 3; i++) ((f.x[i] *= k), (f.y[i] *= k), (f.z[i] *= k));
 }
@@ -1114,7 +1132,7 @@ Object.assign(SFX, {
     k.tone("triangle", 1700, 1650, 0.1, 0.05, 0.12);
   },
   breathIn: k => k.nz(0.4, 500, 1700, 0.13, "bandpass", 1.4, 0, 0.25),
-  breathOut: k => k.nz(0.45, 1300, 420, 0.1, "bandpass", 1.4, 0, 0.06),
+  breathOut: k => k.nz(0.45, 1300, 420, 0.13, "bandpass", 1.4, 0, 0.06),
   tack: k => {
     k.nz(0.03, 6200, 1800, 0.5, "bandpass", 0.9);
     k.tone("sine", 260, 62, 0.13, 0.6);

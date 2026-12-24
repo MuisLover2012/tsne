@@ -29,20 +29,52 @@
 #bag header .own { color: rgb(255 122 92) }
 #bag .fill { height: 2px; margin: -8px 0 6px; background: linear-gradient(90deg, rgb(var(--on, 255 176 92)) calc(var(--v) * 100%), rgb(var(--ink, 243 238 230) / 0.14) 0) }
 #start.bagged #mback { position: fixed; left: auto; top: auto; right: max(var(--m, 5vw), 14px); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 4 }
-/* the squares */
-#bag .grid {
-  position: relative;
-  touch-action: none;
-  border-radius: 3px;
-  background:
-    linear-gradient(90deg, rgb(var(--ink, 243 238 230) / 0.085) 1px, transparent 1px) 0 0 / var(--c) 100%,
-    linear-gradient(rgb(var(--ink, 243 238 230) / 0.085) 1px, transparent 1px) 0 0 / 100% var(--c),
-    rgb(8 7 7 / 0.46);
-  box-shadow: inset -1px -1px 0 rgb(var(--ink, 243 238 230) / 0.085), 0 24px 60px rgb(0 0 0 / 0.35);
+/* the squares: the floor of a tray that lies back from you, with sides that stand up. --hi: how high they stand */
+#bag { --tip: 36deg }
+#bag .tray { position: relative; perspective: calc(var(--c) * 12); perspective-origin: 42% 0; margin-top: calc(var(--c) * 0.42) }
+/* (the words beside them never push the trays down: they don't count for the height) */
+@media (orientation: landscape) {
+  #bag.box { align-items: end; align-content: start; grid-template-rows: auto auto }
+  #bag.box aside { align-self: stretch; contain: size }
+  #bag.box .keys { padding-top: 26px }
 }
-#bag .it { position: absolute; display: grid; place-items: center; cursor: grab; touch-action: none; padding: 2px; transition: opacity 0.12s }
+#bag.box .left .tray { perspective-origin: 72% 0; margin-top: calc(var(--c) * 1.62) }
+#bag.box .mid .tray { perspective-origin: 14% 0; margin-top: calc(var(--c) * 0.5) }
+#bag .grid {
+  --hi: calc(var(--c) * 0.62);
+  --lip: calc(var(--c) * 0.2);
+  --in: 72 62 54;
+  --rim: 150 132 112;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  touch-action: none;
+  transform-origin: 50% 100%;
+  transform: rotateX(var(--tip));
+  transform-style: preserve-3d;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.55) 1px, rgb(var(--ink, 243 238 230) / 0.06) 1px 2px, transparent 2px) 0 0 / var(--c) 100%,
+    linear-gradient(rgb(0 0 0 / 0.55) 1px, rgb(var(--ink, 243 238 230) / 0.06) 1px 2px, transparent 2px) 0 0 / 100% var(--c),
+    radial-gradient(95% 95% at 50% 65%, rgb(255 214 160 / 0.1), rgb(0 0 0 / 0.5)),
+    rgb(46 40 36);
+  box-shadow: 0 40px 70px 10px rgb(0 0 0 / 0.55);
+}
+#bag .grid[data-g="box"] { --hi: calc(var(--c) * 0.95); --lip: calc(var(--c) * 0.3); --in: 104 70 44; --rim: 190 142 92 }
+#bag .grid > u { position: absolute; width: 0; height: 0; pointer-events: none }
+#bag .grid > u:nth-of-type(2) { left: 100% }
+#bag .grid > u:nth-of-type(3) { left: 100%; top: 100% }
+#bag .grid > u:nth-of-type(4) { top: 100% }
+#bag .grid > s { position: absolute; pointer-events: none; backface-visibility: visible }
+/* the back, the two sides (lower towards you), the lip before you, and its face */
+#bag .grid > s:nth-of-type(1) { left: 0; right: 0; bottom: 100%; height: var(--hi); transform-origin: 50% 100%; transform: rotateX(-90deg); background: linear-gradient(rgb(var(--in)), rgb(var(--in) / 1) 40%, rgb(12 10 9)); border-top: 2px solid rgb(var(--rim)) }
+#bag .grid > s:nth-of-type(2) { top: 0; bottom: 0; right: 100%; width: var(--hi); transform-origin: 100% 50%; transform: rotateY(90deg); background: linear-gradient(90deg, rgb(var(--in)), rgb(11 9 8)); clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - var(--lip)) 100%) }
+#bag .grid > s:nth-of-type(3) { top: 0; bottom: 0; left: 100%; width: var(--hi); transform-origin: 0 50%; transform: rotateY(-90deg); background: linear-gradient(-90deg, rgb(var(--in)), rgb(11 9 8)); clip-path: polygon(0 0, 100% 0, var(--lip) 100%, 0 100%) }
+#bag .grid > s:nth-of-type(4) { left: 0; right: 0; top: 100%; height: var(--lip); transform-origin: 50% 0; transform: rotateX(90deg); background: linear-gradient(rgb(20 17 15), rgb(var(--in))); border-bottom: 2px solid rgb(var(--rim)) }
+#bag .grid > s:nth-of-type(5) { display: none }
+#bag .grid[data-g="box"] > s:nth-of-type(5) { display: block; left: 0; right: 0; bottom: 100%; height: calc(var(--c) * 1.7); transform-origin: 50% 100%; transform: translateZ(var(--hi)) rotateX(-62deg); background: linear-gradient(rgb(var(--in)), rgb(30 23 18)); border: 2px solid rgb(var(--rim) / 0.75); border-bottom: 0; border-radius: 4px 4px 0 0; box-shadow: inset 0 0 0 7px rgb(0 0 0 / 0.22) }
+#bag .it { position: absolute; transform-style: preserve-3d; display: grid; place-items: center; cursor: grab; touch-action: none; padding: 2px; transition: opacity 0.12s }
 #bag .it::before { content: ""; position: absolute; inset: 2px; border-radius: 3px; background: linear-gradient(160deg, rgb(var(--ink, 243 238 230) / 0.13), rgb(var(--ink, 243 238 230) / 0.045)); transition: background 0.35s }
-#bag .it img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.55)); pointer-events: none; transition: scale 0.2s cubic-bezier(0.2, 0.75, 0.25, 1) }
+#bag .it img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.5)); pointer-events: none; transition: scale 0.2s cubic-bezier(0.2, 0.75, 0.25, 1) }
 #bag .it > b { position: absolute; right: 7px; bottom: 4px; font-size: 0.78em; font-weight: 680; text-shadow: 0 1px 3px #000, 0 0 6px #000 }
 #bag .it.hot::after { content: ""; position: absolute; left: 8px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: rgb(255 104 72) }
 #bag .it.on::before { background: radial-gradient(120% 120% at 50% 100%, rgb(var(--on, 255 176 92) / 0.52), rgb(var(--on, 255 176 92) / 0.14)); box-shadow: inset 0 0 0 1.5px rgb(var(--on, 255 176 92)), 0 0 22px rgb(var(--on, 255 176 92) / 0.24); transition: background 0.12s }
@@ -57,10 +89,16 @@
 #bag .ghost { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; filter: drop-shadow(0 16px 18px rgb(0 0 0 / 0.6)) }
 #bag .ghost img { width: 100%; height: 100%; object-fit: contain }
 #bag .ghost.out::after { content: "Drop it"; position: absolute; left: 50%; top: 100%; translate: -50% 4px; font-size: 0.82em; white-space: nowrap; text-shadow: 0 1px 4px #000 }
+/* the things stand up from the floor, towards you, with their shadow under them */
+#bag :is(.grid, .well) .it img { transform-origin: 50% 88%; transform: translateZ(3px) rotateX(calc(var(--tip) * -1)) }
+#bag :is(.grid, .well) .it::before { background: radial-gradient(48% 34% at 50% 72%, rgb(0 0 0 / 0.75), transparent), linear-gradient(160deg, rgb(var(--ink, 243 238 230) / 0.12), rgb(var(--ink, 243 238 230) / 0.04)) }
+#bag :is(.grid, .well) .it.on::before { background: radial-gradient(48% 34% at 50% 72%, rgb(0 0 0 / 0.5), transparent), radial-gradient(110% 110% at 50% 80%, rgb(var(--on, 255 176 92) / 0.72), rgb(var(--on, 255 176 92) / 0.2)) }
+#bag :is(.grid, .well) .it > b { transform: translateZ(calc(var(--c) * 0.2)) rotateX(calc(var(--tip) * -1)) }
+#bag .grid .it.carry { translate: 0 0 calc(var(--c) * 0.4) }
 /* what you wear and hold */
 #bag .slots { display: grid; gap: 10px; padding-top: 2.5em; min-width: calc(var(--c) * 1 + 128px) }
 #bag .slot { display: flex; align-items: center; gap: 14px; cursor: default }
-#bag .slot .well { position: relative; width: var(--c); height: var(--c); flex: none; border-radius: 3px; background: rgb(8 7 7 / 0.46); box-shadow: inset 0 0 0 1px rgb(var(--ink, 243 238 230) / 0.12) }
+#bag .slot .well { position: relative; width: var(--c); height: var(--c); flex: none; border-radius: 3px; background: radial-gradient(90% 90% at 50% 60%, transparent, rgb(0 0 0 / 0.55)), rgb(33 29 27); transform: perspective(700px) rotateX(var(--tip)); transform-style: preserve-3d; box-shadow: inset 0 0 0 1px rgb(var(--ink, 243 238 230) / 0.16), inset 0 12px 14px rgb(0 0 0 / 0.5), 0 5px 0 rgb(70 61 53), 0 16px 20px rgb(0 0 0 / 0.5) }
 #bag .slot .it { inset: 0 }
 #bag .slot span { font-size: 0.8em; font-weight: 620; font-stretch: 112%; letter-spacing: 0.03em; line-height: 1.35 }
 #bag .slot small { display: block; max-width: 11em; font-size: 1.04em; font-weight: 420; font-stretch: 100%; letter-spacing: 0; color: rgb(var(--dim, 172 165 156)) }
@@ -97,7 +135,7 @@
 #bag .acts .main b { background: rgb(0 0 0 / 0.72); color: rgb(var(--on, 255 176 92)) }
 #bag .keys { grid-area: keys; display: flex; gap: 2.2em; padding-top: 14px; font-size: 0.8em; color: rgb(var(--dim, 172 165 156)) }
 #bag .keys b { color: rgb(var(--ink, 243 238 230)) }
-@media (min-height: 701px) and (orientation: landscape) { #bag.box { padding-top: calc(var(--t, 5vh) + 11vh) } }
+@media (min-height: 701px) and (orientation: landscape) { #bag.box { padding-top: calc(var(--t, 5vh) + 16vh) } }
 #bag.box { background: linear-gradient(90deg, rgb(10 9 10 / 0.35), transparent 60%) }
 /* low windows and phones on their side */
 @media (max-height: 700px) {
