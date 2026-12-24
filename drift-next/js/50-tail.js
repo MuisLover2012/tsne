@@ -146,4 +146,8 @@ const tailEmit = (name, d) => (TAIL_EARS[name] || []).forEach(fn => fn(d));
 //   tailNear(run, deck) makes a deck ahead in small steps, tailGo(run, deck) goes there (what is not ready is made at once). TAIL.W is the deck you are in: W.plan, W.doors[id], W.kits[roomId], W.power, W.rooms
 //   tailUnlock(TAIL.W.doors[id], how), tailOpen(id), tailShut(id), tailPower(section, on), tailFoeAt(roomId, kind, o), tailFoeIn(foeId, at)
 //   TAIL.air is the state of the breath (head of 53). A trouble: addTrouble(id, { name, say, not: [ids it does not go with], hulls: [only these] or none, plan(D, rnd, run), build(W) a generator, tick(dt, W) })
+//   run.size "small" (one deck, 5 to 8 rooms) | "middle" | "big" (three decks), run.shape and D.shape the name of the form (TAIL_SHAPES in 51). tailSizeOf(seed, { tale, reach }) tells the size before anything is made
+//   wish.size, wish.shape ask for one. tailRunSteps(seed, wish) is tailRunMake a little at a time: `yield*` it, or call next() while there is time in the frame; its last value is the run
+//   hull.shapes: [names of TAIL_SHAPES, or functions like shape(P, rnd)] the forms a hull has to draw from (without it: TAIL_FORMS by its `shape`)
+//   ROOM.out: a gangway outside, no air, nothing is put there. A PUT "keeper" is somebody behind the locked door data.door (end of 53)
 //   PUT of a beat has place: [x0, z0, x1, z1, wall side or null, yaw, metres before it you stand]: the plan has seen that it fits and that the room can still be walked

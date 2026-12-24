@@ -426,7 +426,7 @@ addCompany("strippers", {
       const at = m.p.pos || [m.p.x, 0, m.p.z]; if (navWay(go, at[0], at[2])) Object.assign(go, { state: "check", stay: 2.4, lx: at[0], lz: at[2] }); // prettier-ignore
       return;
     }
-    if (!alive(f) || f.state === "held") return void (f.off || (Q.miss = f), (Q.t = 2));
+    if (!alive(f) || f.state === "held") return void (f.off || f.told2 || (Q.miss = f), (Q.t = 2)); // (who has been missed once is not asked for again)
     say(callOf(f), ["", "One.", "Two.", "Three.", "Four.", "Five.", "Six."][f.post.nr] || "Here.", 1.1);
   },
 });

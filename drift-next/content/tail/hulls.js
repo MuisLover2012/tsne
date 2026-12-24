@@ -897,7 +897,7 @@ function* tailDressDeck(W) {
     // the far light outside falls in: a slant from each window (one lamp for all windows of a wall)
     for (const side of ["N", "S", "W", "E"]) {
       const L = (q.panes || []).filter(p => p.side === side);
-      if (!L.length || lamps > 82) continue;
+      if (!L.length || lamps > (id === "cistern" ? 66 : 74) || (id === "cistern" && r.lamps.some(l => l.bare && l.own))) continue;
       const p = L[L.length >> 1], o = TAIL_OUT[side], sh = must && cast < 3; // prettier-ignore
       r.lamp(...tailAt(p.put, p.u, p.top + 0.55, -0.75), { own: true, bare: true, dir: [o[0], -0.72, o[2]], cone: 104, power: (must ? 18 : id === "choir" ? 15 : 11) * (K.h > 4 ? 1.5 : 1), reach: 9 + K.h, c: P.lamp, pure: true, fill: 0.3, shadow: sh });
       lamps++, (cast += sh);
@@ -909,7 +909,7 @@ function* tailDressDeck(W) {
       let least = enough;
       low = null;
       for (const [n, v] of at.entries()) { const e = tailOwnAt(r, ...v) * (must && n < K.doors.length ? 0.35 : 1); if (e < least) ((least = e), (low = v)); } // prettier-ignore
-      if (!low || i === most || lamps > 86 || !TAIL_GLOW[id](K, low[0], low[1], (must ? 1.25 : 1) * (Math.min(K.w, K.d) < 3.6 ? 0.6 : K.h > 4 ? 1.6 : 1), rnd)) break;
+      if (!low || i === most || lamps > (id === "cistern" ? 77 : 80) || !TAIL_GLOW[id](K, low[0], low[1], (must ? 1.25 : 1) * (Math.min(K.w, K.d) < 3.6 ? 0.6 : K.h > 4 ? 1.6 : 1), rnd)) break;
       lamps++;
     }
     // (too many lamps already, or no wall free: then a little of what is everywhere)
@@ -944,16 +944,23 @@ function tailBreach(W, d, rnd) {
     const p = K.wall[o.side], out = (d.ax ? TAIL_OUT[o.side][0] : TAIL_OUT[o.side][2]) === dir; // (out: the skin was bent into this room)
     // soot on the wall round it, in steps
     for (let i = 0; i < 9; i++) { const s = rnd.pick([-1, 1]), l = 0.12 + 0.3 * rnd(), v = rnd() * (top - 0.2); p(d.at + s * w + Math.min(0, s * l), v, 0.06, d.at + s * w + Math.max(0, s * l), v + 0.15 + 0.4 * rnd(), 0.064 + i * 0.0013, [0.075, 0.066, 0.07], { kind: "cloth", solid: false, rim: 0 }); } // prettier-ignore
-    // petals of plate all round the hole, big ones low, each bent on its own hinge; on the far side they were pulled in
+    // petals of plate all round the hole, big ones low, each bent on its own hinge; on the far side they were pulled in. A petal is torn into strips that curl each by its own measure,
+    // and every strip is a sandwich as the wall is: skin, dark lining, a bright torn edge. So it has a thickness from close by, and a round back
     const petal = (u, v, side, l, t) => {
-      // side: -1 left edge, 1 right edge, 0 the top. l: how long it stands out, t: how wide it is along the edge. Three pieces, each narrower and bent further than the last
-      const c = tailDim(rnd.pick(skin), 0.6 + 0.55 * rnd()), n = p.side === "N" || p.side === "S", N = TAIL_OUT[p.side], g = n ? N[2] : N[0], skew = (rnd() - 0.5) * 0.7; // prettier-ignore
-      let e = side ? u : v, d = out ? 0.08 : 0.03, a = out ? 0.06 + 0.3 * rnd() : 1.1 + 0.3 * rnd(), w = t / 2, q = side ? v : u; // prettier-ignore
-      for (let i = 0; i < 3; i++) {
-        const m = l / 2.6, s = side || 1, P = side ? tailAt(p, e, q, d) : tailAt(p, q, e, d), k = { wear: 1, solid: false, rim: 0, pivot: P }, col = tailDim(c, [0.62, 0.42, 0.85][i]); // prettier-ignore
-        if (side) p(e - 0.006, q - w, d, e + 0.006, q + w, d + m + 0.008, col, { ...k, turn: [0, (n ? 1 : -1) * g * s * a, 0] });
-        else p(q - w, e - 0.006, d, q + w, e + 0.006, d + m + 0.008, col, { ...k, turn: n ? [-g * a, 0, 0] : [0, 0, g * a] });
-        (e += s * Math.sin(a) * m), (d += Math.cos(a) * m), (a = Math.min(out ? 2.1 : 1.5, a + 0.12 + 0.34 * rnd())), (q += skew * w * 0.5), (w *= 0.55 + 0.15 * rnd());
+      // side: -1 left edge, 1 right edge, 0 the top. l: how long it stands out, t: how wide it is along the edge
+      const c = tailDim(rnd.pick(skin), 0.6 + 0.55 * rnd()), lining = [0, 1, 2].map(i => lerp([0.3, 0.29, 0.3][i], c[i], 0.25) * (0.7 + 0.4 * rnd())), n = p.side === "N" || p.side === "S", N = TAIL_OUT[p.side], g = n ? N[2] : N[0], s = side || 1, many = t > 0.55 ? 3 : 2, a0 = out ? 0.1 + 0.3 * rnd() : 1.0 + 0.3 * rnd(), bend = 0.1 + 0.2 * rnd(); // prettier-ignore
+      for (let j = 0; j < many; j++) {
+        const len = l * (0.62 + 0.62 * rnd()), segs = len > 0.3 ? 6 : 4, m = (len / segs) * 1.15, curl = bend + 0.16 * rnd(), skew = (rnd() - 0.5) * 0.05; // prettier-ignore
+        let e = side ? u : v, d = out ? 0.075 : 0.03, a = a0 + 0.12 * j, w = (t / many / 2) * 0.99, q = (side ? v : u) - t / 2 + (t / many) * (j + 0.5); // prettier-ignore
+        for (let i = 0; i < segs; i++) {
+          const P = side ? tailAt(p, e, q, d) : tailAt(p, q, e, d), turn = side ? [0, (n ? 1 : -1) * g * s * a, 0] : n ? [-g * a, 0, 0] : [0, 0, g * a], k = { wear: 1, solid: false, rim: 0, pivot: P, turn }, col = tailDim(c, (0.95 - 0.07 * i) * (i % 2 ? 0.94 : 1)), end = i === segs - 1; // prettier-ignore
+          // (x across the plate: + is the side that was the wall's face)
+          const lay = (x0, x1, b0, b1, d0, d1, cc) => (side ? p(e + Math.min(-s * x0, -s * x1), q + b0, d + d0, e + Math.max(-s * x0, -s * x1), q + b1, d + d1, cc, k) : p(q + b0, e + Math.min(-x0, -x1), d + d0, q + b1, e + Math.max(-x0, -x1), d + d1, cc, k)); // prettier-ignore
+          lay(-0.002, 0.009, -w, w, 0, m + 0.012, col), lay(0.009, 0.022, -w + 0.004, w - 0.004, 0, m + 0.008, tailDim(lining, 1.05 - 0.09 * i));
+          if (j === 1 && i < segs - 1) lay(0.024, 0.044, -0.016, 0.016, 0, m + 0.004, tailDim(pal.trim, 0.55)); // (a rib of the frame came with it)
+          if (end) for (let f = 0; f < 3; f++) { const b = lerp(-w, w, (f + 0.12) / 3), x = lerp(-w, w, (f + 0.88) / 3); lay(-0.002, 0.007, b, x, m + 0.01, m + 0.02 + 0.05 * rnd(), tailDim([0.4, 0.38, 0.38], 0.6 + 0.5 * rnd())); } // prettier-ignore
+          (e += s * Math.sin(a) * m), (d += Math.cos(a) * m), (a = Math.min(out ? 2.5 : 1.55, a + curl)), (q += skew), (w *= 0.9);
+        }
       }
     };
     for (const s of [-1, 1]) for (let v = 0.12; v < top - 0.05; ) { const t = 0.36 + 0.44 * rnd(); petal(d.at + s * (w + 0.02), v + t / 2, s, 0.26 + 0.36 * rnd() * (v < 1.2 ? 1.2 : 0.8), t); v += t * (0.8 + 0.3 * rnd()); } // prettier-ignore
@@ -962,6 +969,8 @@ function tailBreach(W, d, rnd) {
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const e = d.at + s * w, l = (0.3 - 0.075 * i) * (0.7 + 0.6 * rnd()), y = top - 0.12 * i, c = tailDim(i % 2 ? pal.wall : pal.trim, 0.55 + 0.3 * rnd()), k = { wear: 1, solid: false, rim: 0 }; p(Math.min(e, e - s * l), y - 0.13, -0.06 - 0.01 * i, Math.max(e, e - s * l), y, -0.03 - 0.01 * i, c, k); if (i < 2) p(Math.min(e, e - s * l * 0.5), 0.1 * i, -0.06, Math.max(e, e - s * l * 0.5), 0.1 * i + 0.11, -0.03, c, k); } // prettier-ignore
     // teeth of the inner skin that still reach into the hole, over your head and beside you
     for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, v = 0.3 + rnd() * (top - 0.5), l = 0.04 + 0.1 * rnd(), e = d.at + s * w; p(Math.min(e, e - s * l), v, -0.1, Math.max(e, e - s * l), v + 0.03 + 0.08 * rnd(), -0.088, tailDim(pal.trim, 0.8 + 0.5 * rnd()), { wear: 1, solid: false, turn: spin(p, (rnd() - 0.5) * 0.7) }); } // prettier-ignore
+    // what ran inside the wall, cut through: stubs of pipe in the edge of the hole, their mouths dark
+    for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1, v = 0.25 + (top - 0.5) * ((i + rnd()) / 5), e = d.at + s * w, l = 0.05 + 0.08 * rnd(), R = 0.018 + 0.014 * rnd(), c = i % 3 ? tailDim(pal.paint || pal.trim, 0.8) : [0.5, 0.28, 0.14], a = Math.min(e + s * 0.03, e - s * l), b = Math.max(e + s * 0.03, e - s * l); p(a, v - R, -0.16, b, v + R, -0.16 + 2 * R, c, { wear: 1, solid: false, rim: 0.3 }), p(e - s * l - 0.002, v - R * 0.6, -0.16 + R * 0.4, e - s * l + 0.002, v + R * 0.6, -0.16 + R * 1.6, BLACK, SOFT); } // prettier-ignore
     // cables out of the wall: some hang, one crosses the hole high up; their ends are copper
     for (let i = 0; i < 4; i++) {
       const u = d.at + (rnd() - 0.5) * 2 * (w + 0.1), e = u + (rnd() - 0.5) * 0.3, l = (i ? 0.25 : 0.7) + 0.35 * rnd(), a = tailAt(p, u, top - 0.01, 0.05), y = Math.max(1.72, top - l), side = Math.abs(u - d.at) > w - 0.18, b = tailAt(p, e, side ? top - l * 1.6 : y, 0.12 + 0.16 * rnd()), c = i % 3 ? BLACK : [0.36, 0.13, 0.08]; // prettier-ignore

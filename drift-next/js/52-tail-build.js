@@ -3,7 +3,7 @@
 //   uses, ticks, lamps, power: [0..1 per section], notices: [fn(foe, d)], people, been: { roomId: true }, t }
 // D, a door that stands: { id, d (its DOOR), m (its Mover or null for an open way), kind, lock (as it is now), stop }
 Object.assign(TAIL, { asked: {}, made: {}, at: null, W: null, foesTo: [], guns: null });
-const TAILB = { top: 2.17, crawl: 1.22, reach: 0.42, cell: 0.25, busy: null };
+const TAILB = { top: 2.17, crawl: 1.22, reach: 0.42, cell: 0.25, busy: null, hurry: 3.2 };
 const tailIsDone = key => !!(TAIL.run && TAIL.run.done && TAIL.run.done[key]);
 const tailSetDone = (key, v = true) => (typeof tailDone === "function" ? tailDone(key, v) : ((TAIL.run.done ||= {})[key] = v));
 
@@ -22,10 +22,10 @@ function tailGo(run, deck = 0) {
 function tailNear(run, deck = 0, fast = false) {
   const id = tailFreePlace(),
     a = TAIL.asked[id];
-  if (WORLD.next && WORLD.next.id === id && a && a.run === run && a.deck === deck) return (worldNear(id, fast), id);
+  if (WORLD.next && WORLD.next.id === id && a && a.run === run && a.deck === deck) return ((a.fast ||= fast), id);
   worldDrop();
-  TAIL.asked[id] = { run, deck };
-  worldNear(id, fast);
+  TAIL.asked[id] = { run, deck, fast };
+  worldNear(id);
   if (WORLD.next) WORLD.next.work = tailNearWork(WORLD.next.work, TAIL.asked[id]);
   return id;
 }
@@ -39,11 +39,14 @@ function tailHullTurn(k) {
 function* tailNearWork(work, ask) {
   if (typeof TAIL_CHAINS === "undefined") return yield* work;
   const mine = (ask.hulls = tailHullKeeps());
-  let r;
+  let r, t0; // prettier-ignore
   do {
+    t0 = performance.now();
     tailHullTurn(mine);
+    // (when you wait for it more goes into a frame, but it stops in time: the world's own `hurry` is 5 ms and one step more, too much for one frame)
     try {
-      r = work.next();
+      do r = work.next();
+      while (!r.done && ask.fast && performance.now() - t0 < TAILB.hurry);
     } finally {
       tailHullTurn(mine);
     }
@@ -125,7 +128,7 @@ function* tailMake(id) {
     amb = hull.amb || pal.amb,
     b = plan.bounds,
     all = new Room("all", [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, -90, -89], amb), // (no room at all: what a fight brings along belongs to it, and every room is lit by it)
-    portals = [],
+    portals = (W.portals = []),
     rooms = [];
   for (let i = 0; i < (plan.parts || 1); i++)
     W.power[i] = run.done && run.done["power:" + n + ":" + i] !== undefined ? run.done["power:" + n + ":" + i] : 1;
@@ -200,6 +203,7 @@ function* tailMake(id) {
   for (const t of run.troubles) if (TAIL.troubles[t] && TAIL.troubles[t].build) yield* tailRun(TAIL.troubles[t].build, W);
   if (typeof tailAirBuild === "function") yield* tailAirBuild(W);
   tailPowerSet(W, true);
+  yield;
   const P = {
     name: run.ship,
     rooms: [all, ...rooms],
@@ -222,11 +226,16 @@ function* tailMake(id) {
     tick: dt => tailBuildTick(dt, W),
   };
   if (hull.notice) W.notices.push(hull.notice);
-  if (n === 0 && typeof tailSpace === "function") P.space = yield* tailRun(tailSpace); // (what is behind the lock's glass)
+  if ((n === 0 || plan.rooms.some(q => q.out)) && typeof tailSpace === "function") P.space = yield* tailRun(tailSpace); // (what is behind the lock's glass)
   W.place = P;
+  yield;
   if (hull.built) yield* tailRun(hull.built, W);
+  yield;
   if (typeof tailHazardBuild === "function") yield* tailRun(tailHazardBuild, W); // (the danger of this hull: 58)
   yield;
+  // (the card takes 96 lamps with the fight's own: on a deck with more the weakest go, as it would let them)
+  const every = Object.values(W.rooms).flatMap(r => r.lamps), over = every.length + (W.lock ? W.lock.lamps.length : 0) + (W.cab ? W.cab.lamps.length : 0) - 92; // prettier-ignore
+  if (over > 0) for (const l of every.filter(l => !W.shocks || !W.shocks.some(s => s.lamp === l)).sort((a, b) => a.power * a.reach - b.power * b.reach).slice(0, over)) l.room.lamps.splice(l.room.lamps.indexOf(l), 1); // prettier-ignore
   // what a fight needs, without taking it from the place you are still in
   const mine = tailFightTake();
   fightReady(P);
@@ -300,7 +309,8 @@ function* tailShell(W, q) {
   if (tailKind(q.kind).shell === "own") return;
   const o = { room: q, rnd: K.rnd },
     H = W.hull;
-  if (H.deck) H.deck(r, q.x0, q.z0, q.x1, q.z1, q.h, o);
+  if (H.deck)
+    yield* tailRun((...v) => H.deck(...v), r, q.x0, q.z0, q.x1, q.z1, q.h, o); // (a hull may lay it in steps)
   else deckAndRoof(r, q.x0, q.z0, q.x1, q.z1, q.h, { plate: q.h > 4 ? 1.5 : 1.25, worn: 0.85 });
   yield;
   for (const side of ["N", "S", "W", "E"]) {
@@ -367,6 +377,92 @@ function tailDuct(K, holes) {
     f = r.box(x - 0.13, 1.17, z - 0.09, x + 0.13, 1.215, z + 0.09, [1, 0.5, 0.2], { glow: 0.12, solid: false });
   r.lamp(x, 1.13, z, { power: 2.6, reach: 5, c: [1, 0.45, 0.16], cone: 178, face: f, fill: 0.8, shadow: false, own: true });
 }
+// ---------- outside: a gangway where a piece of the ship is gone. Under it and over it there is nothing ----------
+// how far the broken end of the ship goes on beside such a walk: from u along the side at `line`, one way (dir), as far as rooms stand behind it; up to half way to the next gangway
+function tailOutReach(W, q, x, line, back, u, dir) {
+  const rooms = W.plan.rooms.filter(o => o !== q), lo = o => (x ? o.x0 : o.z0), hi = o => (x ? o.x1 : o.z1), a = o => (x ? o.z0 : o.x0), b = o => (x ? o.z1 : o.x1); // prettier-ignore
+  let end = u;
+  for (const o of rooms) if (!o.out && (back < 0 ? b(o) < line && b(o) > line - 9 : a(o) > line && a(o) < line + 9)) end = dir > 0 ? Math.max(end, hi(o) + 0.8) : Math.min(end, lo(o) - 0.8); // prettier-ignore
+  for (const o of rooms) {
+    const near = dir > 0 ? lo(o) : hi(o);
+    if ((near - u) * dir < 0 || a(o) > line + 0.3 || b(o) < line - 0.3) continue;
+    const stop = o.out ? (near + u) / 2 : near - dir * 0.3;
+    end = dir > 0 ? Math.min(end, stop) : Math.max(end, stop);
+  }
+  return dir > 0 ? Math.max(u, Math.min(end, u + 16)) : Math.min(u, Math.max(end, u - 16));
+}
+// the walk itself: a floor of plates on two girders, ribs over it that held a skin once, cables to hold on to, the torn ends of the ship before and behind you
+function* tailOutBuild(K) {
+  const { r, room: q, W, rnd, pal } = K, shut = K.doors.map(d => d.side), x = shut.length ? shut[0] === "W" || shut[0] === "E" : K.w > K.d; // prettier-ignore
+  // (x: you walk along x. Two sides have the ship behind them, the others nothing, or the flank of a room that stands there)
+  const c = pal.wall.map(v => v * 0.8), iron = [0.23, 0.2, 0.2], O = { wear: 1 }, S2 = { wear: 1, solid: false, rim: 0.3 }, dim = (col, a, e) => { const k = a + e * rnd(); return col.map(v => v * k); }; // prettier-ignore
+  const beside = side => W.plan.rooms.some(o => o !== q && (side === "N" ? Math.abs(o.z1 + 0.5 - q.z0) < 0.6 : side === "S" ? Math.abs(o.z0 - 0.5 - q.z1) < 0.6 : side === "W" ? Math.abs(o.x1 + 0.5 - q.x0) < 0.6 : Math.abs(o.x0 - 0.5 - q.x1) < 0.6) && (side === "N" || side === "S" ? o.x0 < q.x1 - 0.5 && o.x1 > q.x0 + 0.5 : o.z0 < q.z1 - 0.5 && o.z1 > q.z0 + 0.5)); // prettier-ignore
+  // ---- the floor: plates, some of them lifted a little, and what carries them
+  const L = x ? K.w : K.d, B = x ? K.d : K.w, at = (u0, v0, w0, u1, v1, w1, col, o) => (x ? r.box(q.x0 + u0, v0, q.z0 + w0, q.x0 + u1, v1, q.z0 + w1, col, o) : r.box(q.x0 + w0, v0, q.z0 + u0, q.x0 + w1, v1, q.z0 + u1, col, o)); // prettier-ignore
+  at(-0.25, -0.12, 0, L + 0.25, 0, B, iron, { kind: "deck", wear: 1 });
+  for (let u = -0.2, i = 0; u < L + 0.1; i++) { const l = Math.min(0.9 + 0.5 * rnd(), L + 0.2 - u); at(u + 0.012, 0, 0.1, u + l - 0.012, 0.004 + 0.003 * (i % 2), B - 0.1, dim([0.3, 0.29, 0.31], 0.7, 0.5), { kind: "deck", solid: false, wear: 1 }); u += l; } // prettier-ignore
+  for (const w of [0.02, B - 0.24])
+    (at(-0.25, -0.55, w, L + 0.25, -0.12, w + 0.22, iron, S2),
+      at(-0.25, 0, w + 0.06, L + 0.25, 0.07, w + 0.13, [0.62, 0.42, 0.14], { kind: "hazard", wear: 1 }));
+  for (let u = 0.7; u < L; u += 1.4) at(u, -0.45, 0.2, u + 0.12, -0.14, B - 0.2, iron, S2);
+  yield;
+  // ---- the open sides: ribs with nothing between them, and cables
+  for (const side of ["N", "S", "W", "E"]) {
+    const n = side === "N" || side === "S", put = K.wall[side], a = n ? q.x0 : q.z0, b = n ? q.x1 : q.z1, line = { N: q.z0, S: q.z1, W: q.x0, E: q.x1 }[side], back = side === "N" || side === "W" ? -1 : 1; // prettier-ignore
+    const mine = K.doors.filter(d => d.side === side), hull = mine.length || beside(side); // prettier-ignore
+    if (!hull) {
+      for (const h of [0.42, 0.8, 1.16, 1.6, 2.04])
+        put(a - 0.2, h - 0.011, 0.05, b + 0.2, h + 0.011, 0.072, [0.5, 0.47, 0.42], { wear: 0.8 });
+      const m = Math.max(1, Math.round((b - a) / 1.7)), rib = u => put(u - 0.05, -0.5, -0.02, u + 0.05, 2.55, 0.1, c, O); // prettier-ignore
+      for (let i = 0; i <= m; i++) rib(lerp(a + 0.12, b - 0.12, i / m));
+      // (rags of the skin, on the ribs)
+      for (let i = 0; i < 5; i++) { const u = lerp(a + 0.2, b - 0.6, rnd()), v = 0.1 + 1.9 * rnd(); put(u, v, -0.05, u + 0.2 + 0.5 * rnd(), v + 0.15 + 0.4 * rnd(), -0.035, dim(pal.wall, 0.5, 0.4), { ...S2, turn: [0, 0, (rnd() - 0.5) * 0.3] }); } // prettier-ignore
+      continue;
+    }
+    // ---- the torn end of the ship: plates of skin from far below to over your head, a ragged edge, dark decks between them
+    const u0 = tailOutReach(W, q, n, line, back, a, -1), u1 = tailOutReach(W, q, n, line, back, b, 1), holes = mine.map(d => [d.at - d.w / 2 - 0.14, d.at + d.w / 2 + 0.14]); // prettier-ignore
+    put(u0, -4.4, -0.25, u1, -0.13, -0.2, [0.035, 0.034, 0.045], { ...S2, rim: 0 });
+    const cuts = [u0]; // (columns of plate, cut where a door is)
+    for (let u = u0; u < u1; ) { const in_ = holes.find(h => u >= h[0] - 0.01 && u < h[1] - 0.01), next = holes.map(h => h[0]).filter(v => v > u + 0.01).sort((p, v) => p - v)[0] ?? 1e9; u = in_ ? in_[1] : Math.min(u + 0.9 + 0.8 * rnd(), next, u1); cuts.push(u); } // prettier-ignore
+    for (let i = 1; i < cuts.length; i++) {
+      const p = cuts[i - 1], e = cuts[i], door = holes.some(h => (p + e) / 2 > h[0] && (p + e) / 2 < h[1]), top = 2.9 + 1.9 * rnd(); // prettier-ignore
+      if (e - p < 0.02) continue;
+      put(p, door ? TAILB.top : 0, -0.25, e, top, -0.02, dim(c, 0.75, 0.45), { wear: 1 });
+      for (let v = -0.13; v > -3.4 + rnd(); ) { const l = 0.7 + rnd(); rnd.odds(0.85) && put(p + 0.01, v - l, -0.2, e - 0.01, v - 0.02, -0.06 - 0.08 * rnd(), dim(c, 0.4, 0.5), S2); v -= l; } // prettier-ignore
+      // seams, a pipe end or a cut beam here and there
+      if (!door && rnd.odds(0.6))
+        put(
+          p + 0.1,
+          1.3,
+          -0.03,
+          e - 0.1,
+          1.42,
+          -0.012,
+          pal.trim.map(v => v * 0.6),
+          S2,
+        );
+      if (!door && rnd.odds(0.35) && (p < a - 0.5 || p > b + 0.5)) { const v = rnd() * 3 - 1.2, l = 0.4 + 1.1 * rnd(), w = 0.08 + 0.1 * rnd(); put((p + e) / 2 - w, v, -0.1, (p + e) / 2 + w, v + w * 1.6, l, iron, { ...S2, turn: [0, 0, 0] }); } // prettier-ignore
+      yield;
+    }
+    // a red lamp over each door: that is where the ship goes on
+    for (const d of mine)
+      put(d.at - 0.09, 2.36, -0.02, d.at + 0.09, 2.42, 0.05, [1, 0.16, 0.08], { glow: 0.5, solid: false, lampless: true });
+  }
+  // ribs over your head
+  const m = Math.max(1, Math.round(L / 1.7));
+  for (let i = 0; i <= m; i++) { const u = lerp(0.12, L - 0.12, i / m); if (i === m >> 1 && m > 2) continue; at(u - 0.05, 2.5, 0, u + 0.05, 2.62, B, c, S2); } // prettier-ignore
+  // what light there is: the far lamps of the fleet, from one side
+  const dir = rnd.pick([-1, 1]);
+  r.amb = [0.05, 0.058, 0.085];
+  K.light(r.lamp((q.x0 + q.x1) / 2, 5.2, (q.z0 + q.z1) / 2, { dir: x ? [0.2, -0.9, 0.45 * dir] : [0.45 * dir, -0.9, 0.2], cone: 178, power: 26, reach: 19, c: [0.66, 0.8, 1], fill: 0.45, pure: true }), { own: true }); // prettier-ignore
+  // from one gangway you see the other
+  for (const o of W.plan.rooms) {
+    if (!o.out || o === q || o.id > q.id) continue;
+    const b = [Math.max(q.x0, o.x0), Math.max(q.z0, o.z0), Math.min(q.x1, o.x1), Math.min(q.z1, o.z1)];
+    if (b[2] - b[0] > 1 || b[3] - b[1] > 1) W.portals.push({ rooms: [r, W.rooms[o.id]], box: [Math.min(b[0], b[2]), -1, Math.min(b[1], b[3]), Math.max(b[0], b[2]), 4, Math.max(b[1], b[3])] }); // prettier-ignore
+  }
+}
+
 // the lift between two decks: the same car wherever it stops. (x, z): its west wall, its middle. west, east: the rooms outside its doors (null: nothing there)
 function tailCab(W, x, z, west, east, doors, names) {
   const r = new Room("cab", [x - 0.25, z - 1.75, x + 3.25, z + 1.75, -0.5, 2.95], [0.07, 0.06, 0.066]),
@@ -1359,7 +1455,8 @@ function tailKeepRun() {
 // every frame in a deck
 function tailBuildTick(dt, W) {
   W.t += dt;
-  const P = PLACE;
+  const P = PLACE,
+    n = (W.frames = (W.frames || 0) + 1);
   if (P.tailW !== W) return;
   // ---- the first frames: the fight has opened, the net for the others is made ----
   if (FIGHT.place === P && !W.open) {
@@ -1367,6 +1464,7 @@ function tailBuildTick(dt, W) {
     tailCarryGive(W.carry);
     P.nav = W.plan.bounds;
   }
+  if (n < 2) return; // (in this frame everybody takes their first step: the ship begins in the next)
   if (W.open && W.t > 0.09 && !W.navOk && tailNavGo(W, 2) && tailNavMend(W)) {
     W.navOk = true;
     tailNavDoors(W);
@@ -1400,7 +1498,6 @@ function tailBuildTick(dt, W) {
   tailPowerTick(dt, W);
   for (const fn of W.ticks) callSafe("tail", fn, dt);
   // (the first frames have the opening of the fight in them: the rest begins one after the other)
-  const n = (W.frames = (W.frames || 0) + 1);
   if (n > 1 && W.loose.length) callSafe("loose", tailLooseLay, W);
   if (n > 2 && W.hull.tick) callSafe("hull", W.hull.tick, dt, W);
   if (n > 3 && typeof tailTroubleTick === "function") callSafe("trouble", tailTroubleTick, dt, W);

@@ -68,16 +68,16 @@ function tailNetNear(W, q, x, z) {
 }
 // the rooms of a deck that a danger may stand in, mixed by the seed: not the first one, not where people rest or a tale's people are
 const tailHazRooms = (W, r) => r.mix(W.plan.rooms.filter(q => q.role !== "duct" && q.role !== "rest" && q.id !== W.plan.entry && !q.torn && !q.tags.includes("person") && !q.put.some(p => p.who || p.what === "folk") && W.kits[q.id] && tailKind(q.kind).shell !== "own")); // prettier-ignore
-// what is solid in a room between the heights y0 and y1: [[x0, z0, x1, z1]...], with the floor that is spoken for
+// what stands in a room between the heights y0 and y1 (ribs and pipes that are only for the eye too: a load may not go into them): [[x0, z0, x1, z1]...], with the floor that is spoken for
 function tailBlocks(W, K, y0, y1) {
   const out = K.taken.map(t => [...t]);
-  const add = (b, x, y, z) => { if (!b.solid) return; const t = b.turn ? boxTurn(b) : { lo: b.a, hi: b.b }; if (t.hi[1] + y > y0 && t.lo[1] + y < y1) out.push([t.lo[0] + x, t.lo[2] + z, t.hi[0] + x, t.hi[2] + z]); }; // prettier-ignore
+  const add = (b, x, y, z) => { if (!b.solid && Math.min(b.b[0] - b.a[0], b.b[1] - b.a[1], b.b[2] - b.a[2]) < 0.03) return; const t = b.turn ? boxTurn(b) : { lo: b.a, hi: b.b }; if (t.hi[1] + y > y0 && t.lo[1] + y < y1) out.push([t.lo[0] + x, t.lo[2] + z, t.hi[0] + x, t.hi[2] + z]); }; // prettier-ignore
   for (const b of K.r.list) add(b, 0, 0, 0);
   for (const m of W.movers) if (m.room === K.r && !m.tailDoor) for (const b of m.list) add(b, ...m.at);
   return out;
 }
-// a straight free lane, `wide` across, with a place at each end where a thing `long` may stand and nobody's way is blocked. Both places are taken. { ax, line, a, b } (a, b: the middle of the thing at each end) or null
-function tailLane(W, K, wide, long, y1, least = 3.4) {
+// a straight free lane, `wide` across, with a place at each end where a thing `long` may stand and nobody's way is blocked. Both places are taken. { ax, line, a, b } (a, b: the middle of the thing at each end) or null. In steps
+function* tailLane(W, K, wide, long, y1, least = 3.4) {
   const no = tailBlocks(W, K, 0.13, y1), w = wide / 2 + 0.05, first = K.w >= K.d ? 0 : 2; // prettier-ignore
   for (const ax of [first, 2 - first]) {
     const [p, q, a0, b0] = ax ? [K.x0, K.x1, K.z0, K.z1] : [K.z0, K.z1, K.x0, K.x1], lines = []; // prettier-ignore
@@ -88,6 +88,7 @@ function tailLane(W, K, wide, long, y1, least = 3.4) {
       let from = a0 + 0.12, best = null; // prettier-ignore
       for (const [s, t] of [...cuts, [b0 - 0.12, b0]]) { if (s - from > (best ? best[1] - best[0] : least + long)) best = [from, s]; from = Math.max(from, t); } // prettier-ignore
       if (!best) continue;
+      yield;
       const box = u => (ax ? [line - w, u - long / 2, line + w, u + long / 2] : [u - long / 2, line - w, u + long / 2, line + w]);
       const park = (u, step) => { for (let i = 0; i < 6; i++) if (K.clear(...box(u + i * step))) return { u: u + i * step, took: K.take(...box(u + i * step)) }; return null; }; // prettier-ignore
       const A = park(best[0] + long / 2 + 0.05, 0.3), B = A && park(best[1] - long / 2 - 0.05, -0.3); // prettier-ignore
@@ -193,7 +194,7 @@ TAIL_HAZARD.hauler = {
     for (const q of tailHazRooms(W, r)) {
       const K = W.kits[q.id], l = 1.2, w = 0.95; // prettier-ignore
       if (carts < 2) {
-        const L = tailLane(W, K, w, l, 1.5);
+        const L = yield* tailLane(W, K, w, l, 1.5);
         yield;
         if (L) { carts++; tailCartBuild(W, K, L, l, w); yield; continue; } // prettier-ignore
       }
@@ -349,10 +350,11 @@ TAIL_HAZARD.crank = {
     let n = 0;
     for (const q of tailHazRooms(W, W.seed.fork("loose"))) {
       if (n > 2) break;
-      const L = tailLane(W, W.kits[q.id], 0.86, 0.9, 1.6, 2.6);
+      const L = yield* tailLane(W, W.kits[q.id], 0.86, 0.9, 1.6, 2.6);
       yield;
       if (!L) continue;
       n++;
+      yield;
       tailHoistBuild(W, W.kits[q.id], L);
       yield;
     }

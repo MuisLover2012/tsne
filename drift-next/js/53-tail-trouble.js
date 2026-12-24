@@ -26,8 +26,8 @@ function tailAirPlan(D, rnd, run) {
   for (const g of rnd.mix(groups)) {
     const holds =
         g.some(q => q.id === D.entry || q.role === "rest" || q.air === "yes" || tailKind(q.kind).air) ||
-        (hull.air && !g.some(q => q.torn)),
-      torn = g.some(q => q.torn);
+        (hull.air && !g.some(q => q.torn || q.out)),
+      torn = g.some(q => q.torn || q.out);
     const air = torn ? false : holds || g.every(q => q.role === "duct") || !rnd.odds(thin ? 0.86 : 0.34);
     for (const q of g) q.air = air;
   }
@@ -896,6 +896,8 @@ function tailKeeperMake(K, put) {
     face: [0, 0, 0],
     in_: null,
     out: null,
+    far: 0, // how much farther than the spot before their door they go to look
+    corner: null, // the room they look into, when there is no room to step aside before their door
     p: null,
   });
   K.use({ who: put.id, near: 2.1, at: () => (Q.p ? vset(Q.face, Q.p.neck.p[0], Q.p.neck.p[1] + 0.1, Q.p.neck.p[2]) : [0, -50, 0]), say: () => (TALK.on || !Q.p || Q.do !== "in" || Q.D.lock ? "" : "Talk"), go: () => tailKeeperTalk(Q, "inside") }); // prettier-ignore
@@ -963,6 +965,9 @@ function tailKeeperTick(dt, W) {
     const D = (Q.D = W.doors[Q.door]), d = D.d, s = tailKeeperSide(W, Q); // prettier-ignore
     const at = (n, u) => (d.ax ? [d.line + s * n, d.at + u] : [d.at + u, d.line + s * n]);
     Q.in_ = [0.85, 1.1, 1.4].map(n => at(n, 0)).find(c => navOk(...c)) || Q.home;
+    // (no room to step aside before their door: then they look round the next corner, and that is where you stand aside)
+    const c = tailKeeperCorner(W, Q);
+    if (c) Object.assign(Q, c);
     for (const n of [-3.4, -2.9, -2.4, -1.9, -1.5]) for (const u of [0, 1, -1]) Q.out ||= navOk(...at(n, u)) && useSees([D.x - (d.ax ? s * 0.4 : 0), 1.4, D.z - (d.ax ? 0 : s * 0.4)], [at(n, u)[0], 1.4, at(n, u)[1]]) ? at(n, u) : null; // prettier-ignore
   }
   const D = Q.D, p = Q.p, far = len2(BODY.x - D.x, BODY.z - D.z); // prettier-ignore
@@ -981,7 +986,14 @@ function tailKeeperTick(dt, W) {
     if (inside && !Q.met && len2(BODY.x - p.x, BODY.z - p.z) < 4 && useSees([p.x, 1.6, p.z], [BODY.x, 1.3, BODY.z]))
       ((Q.met = true), say(p, "How did you... No. Don't tell me. The bolt is on this side.", 3.5));
     // now and then they have to go out: for water, for a look
-    if (!inside && Q.out && TAIL.at && TAIL.at.id === D.near && (Q.need -= dt) < 0 && !tailKeeperHears(Q))
+    if (
+      !inside &&
+      Q.out &&
+      TAIL.at &&
+      (TAIL.at.id === D.near || TAIL.at.id === Q.corner) &&
+      (Q.need -= dt) < 0 &&
+      !tailKeeperHears(Q)
+    )
       tailKeeperGo(Q, "look", Q.in_, 1);
   } else if (Q.do === "come") {
     if (!Q.there && Q.t < 9) return;
@@ -1012,9 +1024,10 @@ function tailKeeperTick(dt, W) {
     doorSet(D.m, true);
     if (D.m.open < 0.6) return;
     Q.bolt = false;
+    if (Q.corner) say(p, "You're down by the corner, are you? I can hear the plates.", 3);
     tailKeeperGo(Q, "out", Q.out, 0.95);
   } else if (Q.do === "out" || Q.do === "stand") {
-    if (Q.do === "out" && (Q.there || Q.t > 8)) ((Q.do = "stand"), (Q.t = 0));
+    if (Q.do === "out" && (Q.there || Q.t > 8 + Q.far)) ((Q.do = "stand"), (Q.t = 0));
     // do they see you: in front of them, near, and not in the dark
     const d = len2(BODY.x - p.x, BODY.z - p.z), off = Math.abs(turnTo(p.yaw, Math.atan2(BODY.z - p.z, BODY.x - p.x))); // prettier-ignore
     if (
@@ -1029,7 +1042,7 @@ function tailKeeperTick(dt, W) {
     }
     if (Q.do === "stand" && Q.t > 5) (say(p, "...Nobody. Of course nobody.", 2.2), tailKeeperGo(Q, "back", Q.in_, 1));
   } else if (Q.do === "back") {
-    if (!Q.there && Q.t < 12 && !(inside && len2(BODY.x - p.x, BODY.z - p.z) < 2.6)) return;
+    if (!Q.there && Q.t < 12 + Q.far && !(inside && len2(BODY.x - p.x, BODY.z - p.z) < 2.6)) return;
     if (inside)
       return void (say(p, "Oh. ... Well. You're in, then. Leave it open, it's done now.", 3.5), tailUnlock(D, "person"));
     doorSet(D.m, false);
@@ -1042,4 +1055,19 @@ function tailKeeperTick(dt, W) {
 function tailKeeperSide(W, Q) {
   const q = W.plan.rooms.find(v => v.id === Q.room), d = Q.D.d; // prettier-ignore
   return (d.ax ? (q.x0 + q.x1) / 2 : (q.z0 + q.z1) / 2) > d.line ? 1 : -1;
+}
+// a narrow way before their door: the nearest doorway on from there where you can stand beside it. { out: where they stand to look, corner: that room, far, hide }, or null when you can step aside at the door itself
+function tailKeeperCorner(W, Q) {
+  if (tailRoomBeside(W.plan, Q.D.d.near, Q.D.d)) return null;
+  for (const c of tailCorners(W.plan, Q.D.d, Q.room)) {
+    const { d, s } = c,
+      at = (n, u) => (d.ax ? [d.line + s * n, d.at + u] : [d.at + u, d.line + s * n]),
+      u = d.w / 2 + 0.95, // prettier-ignore
+      stand = [2.6, 2.2, 1.8, 1.5].map(n => at(n, 0)).filter(p => navOk(...p)),
+      // (not with their nose to a crate: where they have the room before them)
+      out = stand.find(p => useRay([p[0], 1.6, p[1]], d.ax ? [s, 0, 0] : [0, 0, s], 2) > 1.5) || stand.at(-1),
+      hide = [0.6, 0.85].flatMap(n => [at(n, u), at(n, -u)]).find(p => navOk(...p));
+    if (out && hide) return { out, corner: c.id, far: c.far, hide };
+  }
+  return null;
 }
