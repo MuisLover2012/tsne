@@ -195,7 +195,7 @@ function prmTurn(c, m, a, tip) {
 // Only what is yours stands there. Each move that has changed is a road; its lamps stand along it in the order they came, two beside each other.
 // Every road leaves you and goes away into the dark; the deck turns until yours lies straight ahead. In metres from where you stand.
 // Each number twice: when you see all, and one. step: the turn from one road to the next; far: where the first row stands, and from row to row; pair: how far beside each other
-const PRM_ALL = ["throw", "crouch", "grab", "dodge", "leap", "run", "shoot", "endure", "speak", "ship"];
+const PRM_ALL = ["throw", "crouch", "grab", "dodge", "leap", "run", "shoot", "arms", "endure", "speak", "ship"];
 let PRM_RING = PRM_ALL; // (those with something on them)
 const PRM_R = {
   step: [0.27, 0.6],
@@ -224,6 +224,11 @@ function prmLay() {
   PRM_R.step[0] = clamp(2.5 / Math.max(1, PRM_RING.length), 0.27, 0.5);
   PRM_R.size[0] = clamp(4.9 / Math.max(1, PRM_RING.length), 0.74, 0.96);
   PRM_RING.forEach((m, w) => {
+    if (m === "arms")
+      return prmArms(
+        w,
+        L.filter(k => k.arm),
+      );
     const mine = L.filter(k => k.way === m && k.tier < 4), great = L.find(k => k.way === m && k.tier === 4), n = mine.length; // prettier-ignore
     PRM.road[m] = [...mine, ...(great ? [great] : [])].map(k => k.id);
     // (one alone in its row stands in the middle, a little aside)
@@ -240,6 +245,20 @@ function prmSize(T) {
   PRM.near = T.sel === "you" ? 0 : 1;
   PRM.along = prmAlong(T.sel);
   prmPlace(T);
+}
+// the weapons: one road, and across it a row for each weapon, in the order they changed
+function prmArms(w, L) {
+  const arms = [...new Set(L.map(k => k.arm))];
+  PRM.road.arms = L.map(k => k.id);
+  PRM.back = {};
+  arms.forEach((arm, row) => {
+    const mine = L.filter(k => k.arm === arm).sort((a, b) => a.step - b.step);
+    mine.forEach((k, i) => {
+      PRM.spot[k.id] = [w, 0, 0, 0, (i - (mine.length - 1) / 2) * 0.8, row, PRM_R.r * 0.92];
+      // (what it hangs on: the one beside it, or the weapon before)
+      PRM.back[k.id] = i ? mine[i - 1].id : row ? L.find(q => q.arm === arms[row - 1]).id : "";
+    });
+  });
 }
 // how far along its road the chosen one stands: the eye goes with it a little
 const prmAlong = id => (PRM.spot[id] ? PRM_R.far[1][0] + PRM_R.far[1][1] * PRM.spot[id][5] : PRM_EYE.one.at);
@@ -411,7 +430,10 @@ function prmTree(g, U, E, e, now) {
     // (each grows out of the one two before it: the row nearer to you)
     PRM.road[w].forEach((id, j) => {
       const v = SKILLED.got[id] ? (E && E.id === id ? clamp(e / 0.24, 0, 1) : 1) : 0, great = SKILL_AT[id].tier === 4; // prettier-ignore
-      const from = (great ? [j - 1, j - 2] : [j - 2]).filter(q => q >= 0).map(q => PRM.spot[PRM.road[w][q]]);
+      const back = SKILL_AT[id].arm && PRM.back[id];
+      const from = back
+        ? [PRM.spot[back]]
+        : (SKILL_AT[id].arm ? [] : great ? [j - 1, j - 2] : [j - 2]).filter(q => q >= 0).map(q => PRM.spot[PRM.road[w][q]]);
       for (const p of from.length ? from : [start]) prmLine(g, p, PRM.spot[id], v, on ? 0.34 : 0.16);
     });
     prmName(g, w, i, on, n);

@@ -29,7 +29,24 @@ const KEYS = {},
 // stand at x, z looking along yaw
 // (y: the floor's height; left out, the place says how high it is there, `ground(x, z)`, or it is 0)
 function bodyPlace(x, z, yaw, y = PLACE && PLACE.ground ? PLACE.ground(x, z) : 0) {
-  Object.assign(BODY, { x, y, z, yaw, hip: yaw, pitch: 0, vx: 0, vy: 0, vz: 0, pace: 0, lift: 0, pose: null, old: [x, y, z], fresh: true });
+  Object.assign(BODY, {
+    x,
+    y,
+    z,
+    yaw,
+    hip: yaw,
+    pitch: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    pace: 0,
+    lift: 0,
+    pose: null,
+    old: [x, y, z],
+    jam: 0,
+    fine: null,
+    fresh: true,
+  });
 }
 // (lengths with len2 and len3 from 12-people: Math.hypot makes little numbers in memory at every call)
 const bodyTop = () => BODY.y + lerp(BODY.tall, 1.15, BODY.low);
@@ -45,7 +62,7 @@ function bodyClear(solids) {
       ox = 0,
       oz = 0;
     for (const s of solids) {
-      if (s[4] <= b.y + WALK.stepUp || s[1] >= top) continue;
+      if (s[4] <= b.y + WALK.stepUp || s[1] >= top - 0.09) continue; // (a head just touching what is over it: bodyRoof)
       const dx = b.x - clamp(b.x, s[0], s[3]),
         dz = b.z - clamp(b.z, s[2], s[5]),
         d = len2(dx, dz);
@@ -115,6 +132,14 @@ function bodyHeadroom(solids) {
     if (s[1] < b.y + b.tall && s[4] > b.y + 1.15 && len2(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r - 0.02) return false; // prettier-ignore
   return true;
 }
+// how high your head may go: the underside of the lowest thing over it
+function bodyRoof(solids) {
+  const b = BODY, top = bodyTop() - 0.1; // prettier-ignore
+  let y = 999;
+  for (const s of solids)
+    if (s[1] >= top && s[1] < y && len2(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r - 0.01) y = s[1];
+  return y;
+}
 // one step of 1/120 s
 function bodyStep(dt) {
   const b = BODY;
@@ -145,11 +170,19 @@ function bodyStep(dt) {
   b.vx += dx * k;
   b.vz += dz * k;
   if (!INPUT.f && !INPUT.s && !to && len2(b.vx, b.vz) < 0.02) b.vx = b.vz = 0;
-  const wantLow = INPUT.low || (b.low > 0 && !bodyHeadroom(solids));
+  const wantLow = INPUT.low || ((b.low > 0 || b.jam > 0) && !bodyHeadroom(solids));
   b.low = clamp(b.low + (wantLow ? dt : -dt) * 4.2, 0, 1);
   b.x += b.vx * dt;
   b.z += b.vz * dt;
+  const px = b.x, pz = b.z; // prettier-ignore
   bodyClear(solids);
+  // (nothing may throw you across the room, or through a wall: then you stay where you were; only who is really stuck goes back to where they last stood well)
+  if (len2(b.x - px, b.z - pz) > 0.2 && (b.jam = (b.jam || 0) + dt) < 0.6)
+    ((b.x = b.old[0]), (b.z = b.old[2]), (b.vx = b.vz = 0), (b.vy = Math.min(b.vy, 0)));
+  else if (b.jam) {
+    if (b.jam >= 0.6 && b.fine) [b.x, b.y, b.z] = b.fine;
+    b.jam = 0;
+  } else if (b.ground && b.x === px && b.z === pz) vset((b.fine ||= v3()), b.x, b.y, b.z);
   const wx = c * INPUT.f - q * INPUT.s,
     wz = q * INPUT.f + c * INPUT.s,
     wl = len2(wx, wz);
@@ -165,6 +198,11 @@ function bodyStep(dt) {
   const floor = bodyFloor(solids);
   b.vy -= 14 * dt;
   let y = b.y + b.vy * dt;
+  if (b.vy > 0) {
+    // (against the roof you stop: a head that goes into it is pushed out sideways, through the wall)
+    const most = bodyRoof(solids) - (bodyTop() - b.y) - 0.01;
+    if (y > most) ((y = Math.min(b.y, most)), (b.vy = 0));
+  }
   b.ground = y <= floor + 0.03 || (b.ground && b.vy < 0 && b.y - floor < WALK.stepUp); // (down a step you stay on your feet)
   if (b.ground) {
     if (Math.abs(floor - b.y) > 0.004) b.lift = clamp(b.lift + b.y - floor, -0.4, 0.4); // your feet are on it at once, your eyes follow

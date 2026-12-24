@@ -106,6 +106,37 @@ Data and rules: `js/24a-moves.js`, the mixes `js/24b-mixes.js` (what they do: `j
 | **She moves like you** | ship (late), dodge (late) | Dash with her just before a shot lands: it costs nothing, and she can do it again at once. |
 | **She drinks it** | ship (fire), endure (low) | When her coils are full of their shots, a bit of her closes up again. |
 
+## The weapons (js/24c-hands.js, js/63-hands.js)
+A weapon you use a lot changes in your hands. Each has its own count (`arms.tack`), fed by every hit and a little by every shot, with the same limits a fight and a place. Its skills come one after another, at 5, 13, 22. They have a road of their own on the screen: a row for each weapon.
+
+| weapon | first | then | last |
+|---|---|---|---|
+| **The Tack** | **Two for one**: Pull once, and it shoots twice. The second one costs nothing. | **It was always there**: Take the Tack in your hand and it is ready at once, and full. | **Between the eyes**: Hit a head, and the round is back in the gun. |
+| **The Maul** | **It doesn't kick any more**: Walk or stand, and the Maul stays where you hold it. | **Keep it turning**: The wheel turns before you pull. No waiting for the first shot. | **Riveted**: Keep hitting somebody, and they are nailed where they stand. |
+| **The Gate** | **Shells between your fingers**: Put somebody down with it, and one load is back in. | **Everybody out**: Whoever the blast touches from close by goes over, plate or not. | **The floor kicks back**: Shoot at your feet and you fly. |
+| **The Needle** | **Quiet lungs**: You hold your breath for twice as long. | **Your hands do it by themselves**: Crouch, and the next needle is in twice as fast. | **What wall?**: It goes through a wall as well, into who stands behind it. |
+| **The Skip** | **It knows the room**: The balls jump on and on, off nearly twice as many walls. | **It comes looking**: Off a wall, a ball turns to whoever is nearest. |  |
+| **The Hush** | **One breath, three needles**: It shoots as fast as you can press. | **Only sleeping**: Whoever never knew and falls to it: the others walk past them. |  |
+| **The Lob** | **Ride it**: Your own burst throws you higher, and you get all your breath back. | **And little ones**: Where it bursts, three small ones burst after it. |  |
+| **The Gyre** | **It remembers**: Stand still, and the wheel keeps what you gave it. | **Somebody has to stop it**: Where your rush on the wheel ends, everybody near goes over. |  |
+| **The Tie** | **Pull yourself**: The line in a wall and the other button: you fly to it. | **Untied**: Whoever it pulls loses the cell out of their gun. |  |
+| **The Rasp** | **It stays down**: Look along it and it doesn't climb at all. From the hip only half. | **Red hot**: The last rounds in the box set people alight. |  |
+| **The Torch** | **Nothing gets through**: While it burns, their shots burn up in front of you. | **It jumps over**: Whoever burns sets fire to who stands next to them. |  |
+| **The Arc** | **Dead fingers**: Whoever it touches can't shoot for a while. | **All the way round**: Let it leap to three or more, and the load comes back to you. |  |
+| **The Echo** | **It hears more**: It swallows shots that pass much further from you. | **Listen to this**: Give back four or more at once, and all goes slow. |  |
+| **The Swap** | **That was not where I was**: Whoever you change places with sees nothing for a while. | **And back again**: Put somebody down soon after, and the shot was free. |  |
+| **The Still** | **Room to breathe**: Stand where things stand still, and your breath is full. | **And them too**: Let go, and the people who hang there fly along. |  |
+| **The Knife** | **It knows the way home**: Throw it, and a moment later it is back in your hand. | **Through the ribs**: One stab is enough for whoever reels. |  |
+| **The Baton** | **Pass it on**: Touch one, and whoever stands close reels as well. | **Come on, then**: You can hold it up much longer before a blow lands. |  |
+| **The Breaker** | **Let it swing**: Your blow goes all the way round you. | **The deck remembers**: Every blow shakes the floor, not only one from the air. |  |
+| **The Iron** | **I'll take that**: Hook somebody, and the cell comes out of their gun. | **Come here. No, there**: Who you hook flies past you, into whoever is in the way. |  |
+| **The Flash** | **Now**: It goes off the moment it touches anything. | **Take my hand**: You can take hold of anybody who is blind, from any side. |  |
+| **The Kettle** | **Let it boil**: The cloud is wider, and stays much longer. | **Not for them**: In your cloud it is too hot for whoever is after you. |  |
+| **The Magnet** | **Everything loose**: It pulls the cells out of the guns near it. | **And out again**: When it stops, all it drank flies back at them. |  |
+| **The Limpet** | **Mind your feet**: Lying there, it goes off by itself when one of them comes close. | **Gather round**: Just before it bursts, it pulls everybody to it. |  |
+
+A page with all of it, made from the tables: `node tools/overview.js OUT.html`.
+
 ## In the world (js/45-ties.js)
 - The first card comes when you have said yes to Hob: what your past made of you.
 - People notice your stage and say so. Words weigh more, a threat most of all. Feared: a guard steps aside once, and the last of a crew lays the gun down.

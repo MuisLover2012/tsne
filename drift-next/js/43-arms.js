@@ -1075,6 +1075,7 @@ function armSkipGo(g, run) {
     far -= wall;
     vadd(SHOT, SHOT, AN, -2 * vdot(SHOT, AN));
     vadd(AR, AS, AN, 0.02);
+    skipTurn(AR, SHOT);
   }
 }
 function armSkip(g) {
@@ -1379,7 +1380,7 @@ function armKnifeBack(e) {
 // ---- the Gyre ----
 function armGyre(g, mine) {
   const L = GUN.load, v = len2(BODY.vx, BODY.vz); // prettier-ignore
-  const gain = MOVE.kind === "slide" ? 26 : !BODY.ground ? 15 : v > 3.6 ? 13 : v > 1.2 ? 3.5 : -5;
+  const gain = MOVE.kind === "slide" ? 26 : !BODY.ground ? 15 : v > 3.6 ? 13 : v > 1.2 ? 3.5 : skill("gyreKeep") ? 0 : -5;
   if (GUN.state !== "reload") L.gyre = clamp(L.gyre + gain * mine, 0, g.load);
   if (GUN.firing && GUN.state === "ready" && GUN.rest <= 0 && !FIGHT.down && !ACT) {
     if (L.gyre >= 3) {
@@ -1811,10 +1812,19 @@ function armGive(id, n = 1, o = {}) {
 function armsSaid(id) {
   if (ARMS.said[id] || id === "tack") return;
   ARMS.said[id] = true;
-  hudTell(`${GUNS[id].name}. ${GUNS[id].say}`, 6);
+  hudTell(`${GUNS[id].name}, ${GUNS[id].what.toLowerCase()}. ${GUNS[id].say}`, 6);
 }
 // what nobody may have on this ship: it bursts, or it kills a crowd. Guards keep it when they find it; only Tamo sells it, and only to some
 const ARM_BANNED = ["lob", "gyre", "arc", "limpet"];
+// what sort of thing it is, for whoever has never heard its name. plain: powder and lead, made by people who are alive today
+const ARM_WHAT = {
+  tack: "Pistol", maul: "Heavy machine gun", gate: "Double shotgun", needle: "Sniper rifle", rasp: "Automatic rifle",
+  skip: "Bouncing ball gun", hush: "Silent bolt gun", lob: "Grenade launcher", gyre: "Hand-wound gun", tie: "Cable gun", torch: "Flamethrower", arc: "Lightning gun",
+  echo: "Relic that swallows shots", swap: "Relic that changes places", still: "Relic that stops things",
+  knife: "Knife", baton: "Shock stick", hammer: "Sledgehammer", iron: "Cargo hook", flash: "Blinding lamp", steam: "Steam bottle", magnet: "Magnet", limpet: "Sticky bomb",
+}; // prettier-ignore
+for (const id in ARM_WHAT) GUNS[id].what = ARM_WHAT[id];
+for (const id of ["tack", "maul", "gate", "needle", "rasp"]) GUNS[id].plain = true;
 // what the right button does, in a word for the thumb's button
 const ARM_TRICK = { tack: "Aim", rasp: "Aim", maul: "Blast", gate: "Charge", needle: "Breath", skip: "Way", hush: "Rattle", lob: "Burst", gyre: "Legs", tie: "Pull", torch: "Gout", arc: "Ring", echo: "All", swap: "Mark", still: "Let go", knife: "Throw", baton: "Block", hammer: "Bat", iron: "Out", steam: "Feet", limpet: "Burst" }; // prettier-ignore
 // each weapon is a thing for bags, shops and pockets (38), lying on its side

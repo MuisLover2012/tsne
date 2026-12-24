@@ -413,7 +413,7 @@ const greatNow = () =>
   GREATS[SKILLED.great] && skill(SKILLED.great)
     ? SKILLED.great
     : Object.keys(WAYS)
-        .map(m => WAYS[m].great.id)
+        .map(m => WAYS[m].great && WAYS[m].great.id)
         .find(id => GREATS[id] && skill(id)) || "";
 const mayShoot = () => GREAT.on !== "mine" && GREAT.on !== "stop";
 function greatKey() {

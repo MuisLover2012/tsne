@@ -588,7 +588,7 @@ function gunFire(g) {
     hits = g.shoot(g) || 0; // (43: a gun with a way of its own)
   else
     for (let i = 0; i < n; i++) {
-      const s = (g.spread || 0) * (g.sight ? lerp(1, 0.16, GUN.aim) : 1) * (n > 1 ? Math.sqrt((i + Math.random()) / n) : 0.5 + Math.random() * 0.5),
+      const s = (gunSteady() ? 0.2 : 1) * (g.spread || 0) * (g.sight ? lerp(1, 0.16, GUN.aim) : 1) * (n > 1 ? Math.sqrt((i + Math.random()) / n) : 0.5 + Math.random() * 0.5),
         a = n > 1 ? i * 2.4 : Math.random() * 6.283;
       vcopy(SHOT, AIMD);
       if (s) {
@@ -610,7 +610,7 @@ function gunFire(g) {
   if (g.push) {
     const k = !BODY.ground ? g.push.air : MOVE.kind === "slide" ? g.push.slide : g.push.floor;
     if (MOVE.kind === "slide") MOVE.go = clamp(MOVE.go - (AIMD[0] * MOVE.dx + AIMD[2] * MOVE.dz) * k * 1.6, 0, 7.5);
-    else if (MOVE.kind !== "charge") moveShove(-AIMD[0] * k, BODY.ground ? 0 : -AIMD[1] * k * 1.35, -AIMD[2] * k);
+    else if (MOVE.kind !== "charge" && !gunSteady()) moveShove(-AIMD[0] * k, BODY.ground ? 0 : -AIMD[1] * k * 1.35, -AIMD[2] * k);
   }
   if (g.sound) sfx(g.sound, null, 1);
   if (g.noise) foesHear(BODY.x, BODY.z, g.noise);

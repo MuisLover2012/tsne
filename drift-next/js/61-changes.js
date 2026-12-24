@@ -21,6 +21,7 @@ function shotStopped(s) {
 }
 // how much faster your hands load now
 const loadPace = () =>
+  (GUN.id === "needle" && BODY.low > 0.5 && skill("needleLow") ? 2 : 1) *
   (skill("runload") && (MOVE.kind || BODY.pace > 0.6 || !BODY.ground) ? 2 : 1) * (skill("adrenaline") && FIGHT.hp <= 1 ? 2 : 1);
 // is something you threw in the air?
 function flyingNow() {

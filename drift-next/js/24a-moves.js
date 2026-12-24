@@ -153,7 +153,7 @@ const WAYS = {
 }; // prettier-ignore
 // at: how far each of the two steps is; mix: how far both ways of a mix (24b) have to be; great: how far two ways of a move have to go together.
 // There is no limit to what you can become: only what you do decides
-const GROW = { at: [5, 14], mix: 8, great: 32, fight: 2, place: 5, most: 20, wait: 0, card: null, el: null, here: {}, place0: null, heard: [] }; // prettier-ignore
+const GROW = { at: [5, 14], mix: 8, great: 32, fight: 2, place: 5, most: 24, wait: 0, card: null, el: null, here: {}, place0: null, heard: [] }; // prettier-ignore
 // how far you are: by how many changes you have. most: marks of breath, back: how soon one comes back, slow: how long the slow moment lasts
 const STAGES = [
   { at: 0, name: "Nobody", say: "Two dodges and you are out of breath. When it counts, time slips by as fast as for anybody.", most: 2, back: 1.05, slow: 0.6 },
@@ -224,14 +224,16 @@ const skillCount = () => Object.keys(SKILLED.got).length;
 // the ways of a move that changed it
 const moveHas = m => Object.values(WAYS[m].ways).filter(L => SKILLED.got[L.first.id]);
 const leanOf = id => SKILLED.lean[id] || 0;
+// how far its way has to be for a change (a weapon's have their own steps: 24c)
+const leanTo = k => k.at || GROW.at[k.tier - 1];
 // how near a change is: 0 to 1
 function skillNear(id) {
   const k = SKILL_AT[id];
   if (SKILLED.got[id]) return 1;
   if (k.tier === 3) return clamp(Math.min(leanOf(k.of[0]), leanOf(k.of[1])) / GROW.mix, 0, 1);
   if (k.tier === 4) return clamp(greatLean(k.way) / GROW.great, 0, 1);
-  const from = k.tier === 2 ? GROW.at[0] : 0;
-  return clamp((leanOf(k.lean) - from) / (GROW.at[k.tier - 1] - from), 0, 1);
+  const to = leanTo(k), from = k.from ?? (k.tier === 2 ? GROW.at[0] : 0); // prettier-ignore
+  return clamp((leanOf(k.lean) - from) / (to - from), 0, 1);
 }
 // how far the two strongest ways that changed a move are together
 const greatLean = m =>
@@ -355,6 +357,7 @@ function dare(id) {
 function leanMost(n) {
   let best = null, bn = -1; // prettier-ignore
   for (const id in LEANS) {
+    if (LEANS[id].arm) continue;
     const L = LEANS[id], k = !SKILLED.got[L.first.id] ? L.first : L.then && !SKILLED.got[L.then.id] ? L.then : null; // prettier-ignore
     if (!k || L.move === "ship") continue;
     const v = skillNear(k.id) + leanOf(id) * 0.01;
@@ -364,7 +367,10 @@ function leanMost(n) {
 }
 // ---- changing ----
 // the moves it belongs to, in words: "dodge", or "dodge and grab"
-const skillMoves = k => [...new Set((k.of || [k.way + "."]).map(w => WAYS[w.split(".")[0]].name.toLowerCase()))].join(" and ");
+const skillMoves = k =>
+  k.arm
+    ? HANDS_ON[k.arm].name
+    : [...new Set((k.of || [k.way + "."]).map(w => WAYS[w.split(".")[0]].name.toLowerCase()))].join(" and ");
 // what is about to change, nearest first: ids of those more than half way
 const growSoon = () =>
   Object.keys(SKILL_AT)
@@ -384,11 +390,11 @@ function growNext() {
 function skillLearn(id, free) {
   const k = SKILL_AT[id], was = skillStage(); // prettier-ignore
   if (!k || SKILLED.got[id]) return false;
-  if (k.on) SKILLED.got[k.on] = true;
+  for (let q = k; q.on; q = SKILL_AT[q.on]) SKILLED.got[q.on] = true;
   delete SKILLED.off[id];
   SKILLED.got[id] = true;
   if (free) SKILLED.free[id] = true;
-  if (k.lean) SKILLED.lean[k.lean] = Math.max(leanOf(k.lean), GROW.at[k.tier - 1]);
+  if (k.lean) SKILLED.lean[k.lean] = Math.max(leanOf(k.lean), leanTo(k));
   if (k.tier === 4 && !SKILLED.great) SKILLED.great = id;
   FIGHT.most = stageNow().most;
   skillsKeep();
@@ -399,12 +405,13 @@ function skillLearn(id, free) {
 function skillDrop(id) {
   const k = SKILL_AT[id];
   if (!SKILLED.got[id]) return false;
-  const gone = [id, ...WAYS[k.way].skills.filter(q => q.on === id).map(q => q.id)];
+  const gone = [id];
+  for (const g of gone) for (const q of WAYS[k.way].skills) if (q.on === g) gone.push(q.id);
   if (k.tier === 3) SKILLED.off[id] = true;
-  if (k.lean) SKILLED.lean[k.lean] = k.tier === 1 ? -GROW.at[0] : 0;
+  if (k.lean) SKILLED.lean[k.lean] = k.tier === 1 ? -GROW.at[0] : k.from || 0;
   for (const g of gone) (delete SKILLED.got[g], delete SKILLED.free[g]);
-  const G = WAYS[k.way].great.id;
-  if (k.tier === 1 && moveHas(k.way).length < 2) delete SKILLED.got[G];
+  const G = WAYS[k.way].great && WAYS[k.way].great.id;
+  if (G && k.tier === 1 && moveHas(k.way).length < 2) delete SKILLED.got[G];
   if (!SKILLED.got[SKILLED.great]) SKILLED.great = Object.keys(SKILLED.got).find(g => SKILL_AT[g].tier === 4) || "";
   FIGHT.most = stageNow().most;
   FIGHT.breath = Math.min(FIGHT.breath, FIGHT.most);

@@ -87,10 +87,25 @@ const ICONS = {
   deadship: "M12 3l5 9-5 9-5-9zM12 9v6M2 5h2M20 5h2M2 19h2M20 19h2M2 12h2M20 12h2",
 }; // prettier-ignore
 const ICON_PATH = {};
+// each weapon as a few lines
+const ARM_SIGNS = {
+  tack: "M4 8h15v4H11l-1 5H6l1-5H4z", maul: "M3 8h11v6H3zM14 9h7M14 13h7M6 14v3", gate: "M3 9h18M3 12h18M8 12l-3 5M3 9v3M21 9v3", needle: "M2 11h20M7 11l-3 5M9 8h5v3",
+  skip: "M4 9h10v4H9l-1 4H5l1-4H4zM17 6a2 2 0 100 .1M20 12a2 2 0 100 .1", hush: "M4 9h6v4H8l-1 4H4zM10 8h11v5H10z", lob: "M3 9h9v5H3zM18 10a3 3 0 100 .1M5 14v3", gyre: "M9 11a5 5 0 100 .1M9 11h12M9 6v10",
+  tie: "M4 8h6v4H4zM10 10q5 7 10-3M20 7v-2", rasp: "M3 9h13v4H3zM16 11h5M9 13l1 5h3l-1-5M5 13l-1 3", torch: "M3 11h8v4H3zM11 13q4-7 5-9 5 6 2 10-2 3-7 1", arc: "M4 13l5-7 1 5 5-6 0 6 5-4",
+  echo: "M4 12h2M9 8q3 4 0 8M13 6q5 6 0 12M17 4q7 8 0 16", swap: "M4 8h14l-3-3M20 14H6l3 3", still: "M7 4h10M7 18h10M8 4q0 5 4 7 4-2 4-7M8 18q0-5 4-7 4 2 4 7", knife: "M4 16l4-4M7 11L19 4q0 6-9 10z",
+  baton: "M5 17L17 5M15 3l4 4M20 10v3M10 3h3", hammer: "M4 17L15 6M12 3l6 6M10 5l3-3 7 7-3 3", iron: "M5 17L14 8M14 8q5-6 6 0 0 4-4 3", flash: "M12 9a3 3 0 100 .1M12 3v2M5 10h2M17 10h2M7 5l1 1M17 5l-1 1M12 14v3",
+  steam: "M6 10h9v7H6zM15 12h3M8 7q-2-2 0-4M12 7q-2-2 0-4", magnet: "M6 4v7a6 6 0 0012 0V4M6 7h3M15 7h3M9 4v7a3 3 0 006 0V4", limpet: "M5 15q7-14 14 0zM12 8V5M3 15h18",
+}; // prettier-ignore
 // (the sign of a mix: the signs of the two it came from, one above the other)
 const iconPath = id => {
   if (ICON_PATH[id]) return ICON_PATH[id];
   const k = SKILL_AT[id];
+  if (k && k.arm) {
+    // (a weapon's: its shape, and a dot for each step)
+    const P = (ICON_PATH[id] = new Path2D(ARM_SIGNS[k.arm]));
+    for (let i = 0; i < k.step; i++) P.addPath(new Path2D(`M${12 + (i - (k.step - 1) / 2) * 5} 20.5h.01`));
+    return P;
+  }
   if (!k || !k.of) return (ICON_PATH[id] = new Path2D(ICONS[id] || "M12 6v12M6 12h12"));
   const P = (ICON_PATH[id] = new Path2D());
   k.of.forEach((w, i) =>
@@ -373,7 +388,11 @@ function treeLay() {
   const T = TREE;
   T.at = { you: { x: 0, y: 0, r: 0 } };
   // (only what you have become stands there; with all of them lent to you, all)
-  T.order = ["you", ...(SKILLED.lent ? Object.keys(SKILL_AT) : Object.keys(SKILLED.got))];
+  const near = id => !SKILL_AT[id].arm || [...(GUN.belt || []), GUN.arm, GUN.bag, GUN.id].includes(SKILL_AT[id].arm); // (lent: only of what you carry)
+  T.order = [
+    "you",
+    ...(SKILLED.lent ? Object.keys(SKILL_AT).filter(id => SKILLED.got[id] || near(id)) : Object.keys(SKILLED.got)),
+  ];
   for (const id of T.order) T.at[id] ||= { x: 0, y: 0, r: 0 };
   if (!T.at[T.sel]) T.sel = "you";
   prmLay(T);
@@ -433,7 +452,7 @@ const treeRow = id => `<button data-id="${id}"><b>${SKILL_AT[id].name}</b><i>${s
 function treeSoon() {
   const L = [...new Set(growSoon().map(id => skillMoves(SKILL_AT[id])))].slice(0, 2);
   return L.length
-    ? `<p class="soon">Something is changing in how you ${L.map(t => (t === "your ship" ? "fly" : t.replace("your ship", "fly"))).join(", and in how you ")}.</p>`
+    ? `<p class="soon">Something is changing in how you ${L.map(t => (t.startsWith("the ") ? "handle " + t : t === "your ship" ? "fly" : t.replace("your ship", "fly"))).join(", and in how you ")}.</p>`
     : "";
 }
 function treePanel() {
