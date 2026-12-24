@@ -196,6 +196,7 @@ const PLACES = {};
 const addPlace = (id, make) => (PLACES[id] = make);
 function placeOpen(id) {
   PLACE = { id, movers: [], uses: [], ...PLACES[id]() };
+  boxesBuild(); // (what opens: 49b)
   solidBuild();
   breakReady();
   drawPlace();

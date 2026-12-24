@@ -106,7 +106,7 @@ function uiOpen(id) {
 }
 // the tabs of the page that is open (none: it is not one of them)
 const uiTabsNow = () =>
-  (QUEST.on || PLACE.id !== "berth-row") && UI.tabs.includes(HUD.menu) && HUD.back !== "start"
+  (QUEST.on || PLACE.id !== "berth-row") && UI.tabs.includes(HUD.menu) && HUD.back !== "start" && !BAG.box
     ? UI.tabs.filter(t => MENUS[t])
     : [];
 function uiTabGo(d) {

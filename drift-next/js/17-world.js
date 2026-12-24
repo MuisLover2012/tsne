@@ -60,6 +60,7 @@ function* worldMake(id) {
     made = make.steps ? yield* make.steps() : make();
   PLACE = { id, movers: [], uses: [], ...made };
   PLACE.story ||= PLACE.spots || {};
+  boxesBuild(); // (what opens: 49b)
   yield;
   yield* solidSteps();
   yield* sceneSteps();

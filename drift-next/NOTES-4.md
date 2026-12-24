@@ -181,3 +181,9 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 - `useStep` (09-use): when your arm is a little short you step nearer and stay there; before, you swayed until time was up and the press did nothing.
 
 **Losing the ambush** (step `raid`): no "try again". `helmStory()` (31) says it is the story fight; she lies dead, the raiders leave (`fallDowned`, 39b), after `FALL_DOWN` seconds the step "quiet" begins with a wreck. Fact `fall.downed`. The big ship then takes hold instead of shooting. Test: `node tools/adrift.js --lost`. Fights outside the story keep "try again".
+
+## The bag and what opens (js/49-bag.js, js/49b-boxes.js, css/bag.css, content/boxes.js)
+- **Bag**: every thing takes squares (measured from its model, or `cells: [w, h]` in THINGS); five small ones lie on a pile. What is yours stays `gearData().have`; `gearData().bag` only says where it lies and follows by itself (`bagSync`). Giving never fails: what finds no room lies beside the bag and you can't run. A coat brings a row, the satchel two (`rows` in THINGS).
+- **Boxes**: every "locker" and "chest" model in a Room opens by itself (its contents: `boxHolds("place:locker:29", {...})`, else a few small things). More with `addBox(place, { id, kind: chest case crate locker drawers, at, side, holds, cells, owner, lock })` in content/boxes.js. `at` is the wall behind it. Locked: picks (quiet) or something heavy (loud). `owner`: what you take is stolen, and they may see it. Saved in `gearData().boxes`.
+- Test: `tools/bag.js` (half a minute, real mouse and keys).
+- **Skills** in look 13 are glass lamps (`prmNode`, `prmGlass` in 14h), after the first game's tubes of light.

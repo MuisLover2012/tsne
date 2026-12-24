@@ -523,6 +523,7 @@ function gearPocket(now) {
   const slung = !!THINGS[h.id].arm; // (a gun hangs from your shoulder under the coat)
   if (h.big && !slung && !now) return hudTell("Too big for any pocket");
   if (h.big && !slung) return gearLetFall();
+  if (!now && !bagRoom(h.id, h.hot)) return hudTell("No room in your bag");
   if (now) (gearGive(h.id, 1, { hot: h.hot, quiet: true }), gearFree());
   else ((h.stage = "pocket"), (h.t = 0));
 }
@@ -820,6 +821,8 @@ function gearTick(dt) {
     for (const id of ["bandage", ...(GEAR_FROM[fact("you.from")] || ["letter"])]) gearGive(id, 1, { quiet: true });
   }
   if (typeof shopTick === "function") shopTick(dt);
+  bagTick(dt);
+  boxesTick(dt);
   const h = GEAR.hand;
   if (GEAR.button) hudShow(GEAR.button, !!h && h.stage === "carry" && !TALK.on && PLAYWITH.now === "touch");
   if (!h) return;

@@ -115,6 +115,17 @@ const PREVIEW = {
     },
     skills: () => (previewSkills(), PREVIEW.menu("skills")),
     items: () => PREVIEW.menu("items"),
+    // before your own chest: your hand opens it
+    chest() {
+      PREVIEW.place("berth-row");
+      gearData().started = QUEST.on = QUEST.dressed = true;
+      HANDS.wear = "day";
+      if (gearData().have.length < 4) ["bandage", "ration", "water", "hook", "tape", "scrap"].forEach(t => gearGive(t, 1, { quiet: true }));
+      bodyPlace(13.05, 6.75, Math.PI);
+      PLAYTEST.look(12.35, 0.45, 6.8);
+      PLAYTEST.step(0.2);
+      pressUse();
+    },
     set: () => PREVIEW.menu("set"),
     walk() {
       PREVIEW.place("well");

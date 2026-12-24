@@ -347,7 +347,9 @@ function padRead(dt) {
     if (hit(12) || hit(13)) menuTurn(hit(13) ? 1 : -1);
     if (hit(14) || hit(15)) menuSide(hit(15) ? 1 : -1);
     if (hit(4) || hit(5)) uiTabGo(hit(5) ? 1 : -1);
-    if (hit(2)) uiAct(1);
+    if (hit(2)) BAG.on ? bagKey("F") : uiAct(1);
+    if (hit(3) && BAG.on) bagLift();
+    if (hit(11) && BAG.on) BAG.held ? bagTurnHeld() : bagKey("R");
     if (hit(0)) menuPick();
     if (hit(1) || hit(9)) menuBack();
     return;

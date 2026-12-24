@@ -1,0 +1,145 @@
+/* The bag and an open box (js/49-bag.js). Squares with things in them: the same margins, letters and one amber light as every screen */
+#start.bagged #mbox { position: absolute; inset: 0 0 auto 0; width: 100%; max-width: none; height: auto; min-height: 0; padding: var(--t, 5vh) var(--m, 5vw) 0; margin: 0; display: flex; justify-content: space-between; background: none; border: 0; box-shadow: none; pointer-events: none; z-index: 2 }
+#start.bagged :is(#mhead, #mrows, #mside, #mfoot, #mbox > .keys) { display: none }
+#start.bagged :is(#mtabs, #mback) { pointer-events: auto }
+#start.bagged #mhave { display: flex; margin-left: auto }
+#bag {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: "left mid side" minmax(0, 1fr) "keys keys keys" auto / auto auto minmax(230px, 1fr);
+  column-gap: 40px;
+  align-content: start;
+  padding: calc(var(--t, 5vh) + 76px) var(--m, 5vw) var(--b, 5vh);
+  color: rgb(var(--ink, 243 238 230));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#bag[hidden] { display: none }
+#bag :is(.left, .mid) { animation: b-in 0.36s cubic-bezier(0.2, 0.75, 0.25, 1) backwards }
+#bag .mid { animation-delay: 0.05s }
+#bag.box .left { animation-name: b-side }
+@keyframes b-in { from { opacity: 0; translate: 0 12px } }
+@keyframes b-side { from { opacity: 0; translate: -26px 0 } }
+#bag header { display: flex; align-items: baseline; gap: 1em; height: 2.5em; white-space: nowrap }
+#bag header h2 { font-size: 1.36em; line-height: 1.2; font-weight: 580; font-stretch: 108%; letter-spacing: -0.005em }
+#bag header em { margin-left: auto; font-style: normal; font-size: 0.86em; color: rgb(var(--dim, 172 165 156)) }
+#bag header em b { color: rgb(var(--ink, 243 238 230)); font-weight: 640 }
+#bag header .own { color: rgb(255 122 92) }
+#bag .fill { height: 2px; margin: -8px 0 6px; background: linear-gradient(90deg, rgb(var(--on, 255 176 92)) calc(var(--v) * 100%), rgb(var(--ink, 243 238 230) / 0.14) 0) }
+#start.bagged #mback { position: fixed; left: auto; top: auto; right: max(var(--m, 5vw), 14px); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 4 }
+/* the squares */
+#bag .grid {
+  position: relative;
+  touch-action: none;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, rgb(var(--ink, 243 238 230) / 0.085) 1px, transparent 1px) 0 0 / var(--c) 100%,
+    linear-gradient(rgb(var(--ink, 243 238 230) / 0.085) 1px, transparent 1px) 0 0 / 100% var(--c),
+    rgb(8 7 7 / 0.46);
+  box-shadow: inset -1px -1px 0 rgb(var(--ink, 243 238 230) / 0.085), 0 24px 60px rgb(0 0 0 / 0.35);
+}
+#bag .it { position: absolute; display: grid; place-items: center; cursor: grab; touch-action: none; padding: 2px; transition: opacity 0.12s }
+#bag .it::before { content: ""; position: absolute; inset: 2px; border-radius: 3px; background: linear-gradient(160deg, rgb(var(--ink, 243 238 230) / 0.13), rgb(var(--ink, 243 238 230) / 0.045)); transition: background 0.35s }
+#bag .it img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.55)); pointer-events: none; transition: scale 0.2s cubic-bezier(0.2, 0.75, 0.25, 1) }
+#bag .it > b { position: absolute; right: 7px; bottom: 4px; font-size: 0.78em; font-weight: 680; text-shadow: 0 1px 3px #000, 0 0 6px #000 }
+#bag .it.hot::after { content: ""; position: absolute; left: 8px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: rgb(255 104 72) }
+#bag .it.on::before { background: radial-gradient(120% 120% at 50% 100%, rgb(var(--on, 255 176 92) / 0.52), rgb(var(--on, 255 176 92) / 0.14)); box-shadow: inset 0 0 0 1.5px rgb(var(--on, 255 176 92)), 0 0 22px rgb(var(--on, 255 176 92) / 0.24); transition: background 0.12s }
+#bag .it.on img { scale: 1.07 }
+#bag .it.gone { opacity: 0.22 }
+#bag .it.carry { z-index: 3; translate: 0 -5px; pointer-events: none }
+#bag .it.carry::before { background: rgb(var(--on, 255 176 92) / 0.24); box-shadow: 0 0 0 2px rgb(var(--on, 255 176 92)), 0 14px 26px rgb(0 0 0 / 0.6) }
+#bag .it.carry.no::before { background: rgb(224 74 52 / 0.3); box-shadow: 0 0 0 2px rgb(240 92 68), 0 14px 26px rgb(0 0 0 / 0.6) }
+#bag .cur { position: absolute; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgb(var(--ink, 243 238 230) / 0.6); border-radius: 3px }
+#bag .mark { position: absolute; pointer-events: none; border-radius: 3px; background: rgb(var(--on, 255 176 92) / 0.2); box-shadow: inset 0 0 0 1.5px rgb(var(--on, 255 176 92)) }
+#bag .mark.no { background: rgb(224 74 52 / 0.24); box-shadow: inset 0 0 0 1.5px rgb(240 92 68) }
+#bag .ghost { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; filter: drop-shadow(0 16px 18px rgb(0 0 0 / 0.6)) }
+#bag .ghost img { width: 100%; height: 100%; object-fit: contain }
+#bag .ghost.out::after { content: "Drop it"; position: absolute; left: 50%; top: 100%; translate: -50% 4px; font-size: 0.82em; white-space: nowrap; text-shadow: 0 1px 4px #000 }
+/* what you wear and hold */
+#bag .slots { display: grid; gap: 10px; padding-top: 2.5em; min-width: calc(var(--c) * 1 + 128px) }
+#bag .slot { display: flex; align-items: center; gap: 14px; cursor: default }
+#bag .slot .well { position: relative; width: var(--c); height: var(--c); flex: none; border-radius: 3px; background: rgb(8 7 7 / 0.46); box-shadow: inset 0 0 0 1px rgb(var(--ink, 243 238 230) / 0.12) }
+#bag .slot .it { inset: 0 }
+#bag .slot span { font-size: 0.8em; font-weight: 620; font-stretch: 112%; letter-spacing: 0.03em; line-height: 1.35 }
+#bag .slot small { display: block; max-width: 11em; font-size: 1.04em; font-weight: 420; font-stretch: 100%; letter-spacing: 0; color: rgb(var(--dim, 172 165 156)) }
+#bag .slot.on .well { box-shadow: inset 0 0 0 1.5px rgb(var(--on, 255 176 92)) }
+#bag .slot.to .well { background: rgb(var(--on, 255 176 92) / 0.24); box-shadow: inset 0 0 0 2px rgb(var(--on, 255 176 92)) }
+#bag footer { display: flex; align-items: center; gap: 12px; padding-top: 12px; min-height: 52px; font-size: 0.9em }
+#bag footer span { margin-left: auto; color: rgb(var(--dim, 172 165 156)); font-size: 0.92em }
+#bag button { min-height: 40px; padding: 0 1.05em; border-radius: 4px; background: rgb(var(--ink, 243 238 230) / 0.1); color: rgb(var(--ink, 243 238 230)); font: inherit; border: 0; cursor: pointer; transition: background 0.35s, color 0.2s }
+#bag button:hover { background: rgb(var(--on, 255 176 92) / 0.3); transition-duration: 0.1s }
+#bag button:disabled { opacity: 0.35; pointer-events: none }
+#bag :is(button, .keys) > b, #bag .keys b { display: inline-grid; place-items: center; min-width: 1.75em; height: 1.75em; padding: 0 0.45em; margin-right: 0.65em; border-radius: 4px; background: rgb(var(--ink, 243 238 230) / 0.17); font-size: 0.8em; font-weight: 680 }
+#bag button.cells { background: rgb(var(--on, 255 176 92) / 0.2) }
+#bag button.cells i { display: inline-block; width: 7px; height: 13px; margin-right: 9px; border-radius: 1.5px; vertical-align: -1px; background: linear-gradient(rgb(var(--ink, 243 238 230) / 0.5) 0 2px, transparent 2px 3px, rgb(var(--on, 255 176 92)) 3px) }
+#bag button.cells b { all: unset; font-weight: 680 }
+#bag .over { padding-top: 12px; color: rgb(255 142 112) }
+#bag .over em { font-style: normal; font-size: 0.86em }
+#bag .over > div { display: flex; gap: 6px; padding-top: 6px }
+#bag .over .it { position: relative }
+/* the thing itself */
+#bag aside { grid-area: side; display: flex; flex-direction: column; min-width: 0; padding-left: 2vw }
+#bag .view { width: min(100%, 38vh); aspect-ratio: 1; height: auto; align-self: center; margin: -1.5vh 0 0; cursor: grab; touch-action: none; image-rendering: auto; background: radial-gradient(46% 6.5% at 50% 90%, rgb(0 0 0 / 0.6), transparent), radial-gradient(closest-side, rgb(var(--on, 255 176 92) / 0.17), rgb(var(--on, 255 176 92) / 0.05) 55%, transparent) }
+#bag aside.none .view { visibility: hidden }
+#bag aside.swap .view { animation: b-thing 0.36s cubic-bezier(0.2, 0.75, 0.25, 1) }
+@keyframes b-thing { from { opacity: 0; scale: 0.9 } }
+#bag .words h2 { font-size: 1.62em; line-height: 1.15; font-weight: 560; font-stretch: 106%; letter-spacing: -0.01em }
+#bag .words h2 i { margin-left: 0.5em; font-style: normal; font-size: 0.7em; color: rgb(var(--on, 255 176 92)) }
+#bag .words small { display: block; margin-top: 0.45em; font-size: 0.88em; color: rgb(var(--dim, 172 165 156)) }
+#bag .words p { margin-top: 0.7em; max-width: 26em; line-height: 1.42; color: rgb(var(--ink, 243 238 230) / 0.84); text-wrap: pretty }
+#bag .words .more { color: rgb(var(--on, 255 176 92)) }
+#bag .words .none { color: rgb(var(--dim, 172 165 156)) }
+#bag .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1.3em; font-size: 0.94em }
+#bag .acts .main { background: rgb(var(--on, 255 176 92)); color: #1b120a; font-weight: 620 }
+#bag .acts .main:hover { background: rgb(255 200 136) }
+#bag .acts .main b { background: rgb(0 0 0 / 0.72); color: rgb(var(--on, 255 176 92)) }
+#bag .keys { grid-area: keys; display: flex; gap: 2.2em; padding-top: 14px; font-size: 0.8em; color: rgb(var(--dim, 172 165 156)) }
+#bag .keys b { color: rgb(var(--ink, 243 238 230)) }
+@media (min-height: 701px) and (orientation: landscape) { #bag.box { padding-top: calc(var(--t, 5vh) + 11vh) } }
+#bag.box { background: linear-gradient(90deg, rgb(10 9 10 / 0.35), transparent 60%) }
+/* low windows and phones on their side */
+@media (max-height: 700px) {
+  #bag { padding-top: calc(var(--t, 5vh) + 54px) }
+  #bag .view { width: min(100%, 30vh); margin-top: -2vh }
+  #bag .slots { gap: 7px }
+}
+@media (max-height: 500px) {
+  #bag { padding: calc(var(--t, 5vh) + 48px) var(--m, 5vw) 8px; column-gap: 20px; font-size: 0.86em }
+  #bag header { height: 1.9em }
+  #bag header h2 { font-size: 1.12em }
+  #bag .fill { margin: -3px 0 4px }
+  #bag .slots { padding-top: 0; gap: 4px; min-width: 0 }
+  #bag .slot span { display: none }
+  #bag footer { padding-top: 6px; min-height: 44px }
+  #bag button { min-height: 38px }
+  #bag .view { display: none }
+  #bag aside { padding-left: 0; overflow: auto }
+  #bag .words h2 { font-size: 1.25em }
+  #bag .words p { margin-top: 0.4em; line-height: 1.3 }
+  #bag .acts { margin-top: 0.7em; gap: 6px }
+  #bag .keys { display: none }
+}
+/* a phone held upright: one under the other */
+@media (orientation: portrait) {
+  #bag { grid-template: "mid" auto "left" auto "side" minmax(0, 1fr) / 1fr; row-gap: 6px; padding: calc(var(--t, 5vh) + 58px) var(--m, 5vw) calc(var(--b, 12px) + 46px); font-size: 0.92em; justify-items: center }
+  #bag.box { grid-template-areas: "left" "mid" "side"; padding-top: calc(var(--t, 5vh) + 14px) }
+  #bag .left { grid-area: left }
+  #bag .mid { grid-area: mid }
+  #bag header { height: 2em }
+  #bag .fill { margin: -3px 0 5px }
+  #bag .slots { display: flex; gap: 10px; padding: 0; min-width: 0 }
+  #bag .slot { flex-direction: column; gap: 3px; text-align: center }
+  #bag .slot span { font-size: 0.7em }
+  #bag .slot small { display: none }
+  #bag aside { width: 100%; padding: 4px 0 0; overflow: auto }
+  #bag .view { display: none }
+  #bag .words h2 { font-size: 1.3em }
+  #bag .words p { margin-top: 0.4em }
+  #bag .acts { margin-top: 0.8em }
+  #bag footer { padding-top: 8px; min-height: 48px }
+  #bag .keys { display: none }
+  #start.bagged #mhave { display: none }
+}
+@media (prefers-reduced-motion: reduce) { #bag * { animation: none !important; transition: none !important } }

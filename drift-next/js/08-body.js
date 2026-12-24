@@ -131,7 +131,7 @@ function bodyStep(dt) {
   if (typeof movesStep === "function") movesStep(dt); // 20-moves: dodge, slide, leap
   const solids = solidNear(b.x, b.z, 0.8),
     n = Math.max(1, len2(INPUT.f, INPUT.s)),
-    run = INPUT.run && INPUT.f > 0.3 && b.low < 0.3,
+    run = INPUT.run && INPUT.f > 0.3 && b.low < 0.3 && !BAG.over, // (a bag that is too full: 49)
     v = lerp(run ? WALK.run : WALK.speed * (INPUT.f < -0.3 ? 0.8 : 1), WALK.crouch, b.low),
     c = Math.cos(b.yaw),
     q = Math.sin(b.yaw),
