@@ -372,5 +372,6 @@ function menuShut() {
   el("start").hidden = true;
   wristOff();
   document.documentElement.classList.remove("inmenu");
+  treeShow();
   uiHook("menuOff");
 }

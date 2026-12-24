@@ -176,3 +176,9 @@ Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `
 - **V**, pad right stick click, touch button "View"; wheel or pinch for distance. Settings kept: `SET.third` (on foot), `SET.far`. Flight keeps its own: `SET.fly` (Ship). 37 leaves V and the pad alone while `HELM.on`.
 - **The iron (melee) had V on foot: it is on H now.** 37 takes both keys before anyone else. For Fight: the skills text in 24 (`iron`, `pull`) still says V.
 - The figure is a person of 12 taken off `PEOPLE`; 37 wraps `selfPlace` (move and pose it) and `drawFrame` (outside camera). `VIEW.k > 0` means you are seen from outside.
+
+### Three new looks, the shop and the tree (UI thread, 24 Dec)
+- Looks 4 "Hull paint", 5 "Runner's log", 6 "Dealt cards": each its own `css/uiN.css` and `js/14d|e|f-*.js`, hung in `UI_LOOKS[n]` (hooks: top of 14b-ui). Setting "Screen", or `#ui=4..6`. When one wins, delete the other files and looks 1 to 3.
+- `js/14c-bargain.js`: `shopOpen({ id, name, mood, patience, cells, says, goods, ways, yours, buy(good, n), end(S) })` and `treeSet(ways, got, points)`; a step with two skills is a fork. The rules there are a first proposal; `js/90-preview.js` has sample data only (not saved, not linked to SHOPS or WAYS).
+- `looks.html` is the preview page round the game; published with the game as `game.html`. Pictures: `node tools/ui.js --look 4,5,6 --only talk,shop,skills`.
+- To do for the winner: gamepad in the shop and tree; join the tree to the real skills and the shop to `shopTalk`.

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Drift screen looks</title>
+    <meta name="claude:search" content="A playable preview of three screen designs for Drift, a pixel-style game on worn old ships: Hull paint (loud painted slabs), Runner's log (a paper notebook) and Dealt cards (choices and things as cards). Pick a look and a screen in the bar on top to jump straight into a talk, a haggling shop, a skill tree, items, walking or a fight." />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0a0b10;
+        color: #f1ece2;
+        color-scheme: dark;
+        font: 500 15px/1.2 system-ui, sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        padding: env(safe-area-inset-top) 0 0;
+      }
+      nav {
+        flex: none;
+        display: flex;
+        gap: 6px 22px;
+        padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+        background: #1a1c25;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      nav div {
+        display: flex;
+        flex: none;
+        gap: 2px;
+      }
+      nav button {
+        font: inherit;
+        color: #c9c4ba;
+        background: none;
+        border: 0;
+        border-radius: 5px;
+        min-height: 40px;
+        padding: 0 12px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      nav button:hover {
+        color: #fff;
+      }
+      nav button:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -2px;
+      }
+      #looks button[aria-pressed="true"] {
+        background: #f1ece2;
+        color: #14151b;
+        font-weight: 700;
+      }
+      #shows button[aria-pressed="true"] {
+        background: #3a3e4e;
+        color: #fff;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+      }
+      iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+      #wait {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #0a0b10;
+        font-size: 18px;
+      }
+      #wait[hidden] {
+        display: none;
+      }
+      @media (max-height: 500px) {
+        nav button {
+          padding: 0 9px;
+          font-size: 14px;
+        }
+      }
+      @media (max-aspect-ratio: 1/1) {
+        nav {
+          flex-wrap: wrap;
+        }
+        nav div {
+          flex: 0 1 auto;
+          flex-wrap: wrap;
+        }
+        nav button {
+          padding: 0 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Look and screen">
+      <div id="looks"></div>
+      <div id="shows"></div>
+    </nav>
+    <main>
+      <iframe id="game" src="index.html" title="Drift" allow="autoplay *; fullscreen *; gamepad *"></iframe>
+      <div id="wait" role="status">Loading the ship</div>
+    </main>
+    <script>
+      {
+        const LOOKS = [[4, "Hull paint"], [5, "Runner's log"], [6, "Dealt cards"]], // prettier-ignore
+          SHOWS = [["talk", "Talk"], ["shop", "Shop"], ["skills", "Skills"], ["items", "Items"], ["walk", "Walk"], ["fight", "Fight"], ["set", "Settings"], ["start", "Start"]], // prettier-ignore
+          $ = id => document.getElementById(id),
+          now = { look: 4, show: "talk" };
+        // the buttons, and which of them is on
+        const mark = () => {
+          for (const [id, key] of [["looks", "look"], ["shows", "show"]]) // prettier-ignore
+            for (const b of $(id).children) b.setAttribute("aria-pressed", b.dataset.v === String(now[key]));
+        };
+        const ask = (m, words) => {
+          $("wait").textContent = words;
+          $("wait").hidden = !words;
+          // one frame first, so that the words are seen while the game goes to the place
+          setTimeout(() => $("game").contentWindow.postMessage({ drift: 1, ...m }, "*"), words ? 60 : 0);
+        };
+        const fill = (id, list, pick) => {
+          for (const [v, name] of list) {
+            const b = document.createElement("button");
+            b.dataset.v = v;
+            b.textContent = name;
+            b.onclick = () => (pick(v), mark(), b.scrollIntoView({ block: "nearest", inline: "nearest" }), $("game").focus());
+            $(id).append(b);
+          }
+        };
+        fill("looks", LOOKS, v => ((now.look = v), ask({ look: v }, "")));
+        fill("shows", SHOWS, v => ((now.show = v), ask({ look: now.look, show: v }, "One moment")));
+        addEventListener("message", e => {
+          if (e.source !== $("game").contentWindow || !e.data || e.data.drift !== 1) return;
+          if (e.data.ready) ask({ look: now.look, show: now.show }, "Loading the ship");
+          if (e.data.shown) (($("wait").hidden = true), $("game").focus());
+        });
+        const start = +(location.hash.match(/^#look-([123])$/) || [])[1];
+        if (start) now.look = start + 3;
+        mark();
+      }
+    </script>
+  </body>
+</html>

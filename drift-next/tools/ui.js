@@ -1,4 +1,4 @@
-// Pictures of what is on the screen, in all three looks: node drift-next/tools/ui.js [--look 1,2,3] [--size 1600x900] [--touch] [--only talk,walk,fight,items,pause,start,set] [--out /tmp/ui]
+// Pictures of what is on the screen, in all three looks: node drift-next/tools/ui.js [--look 1,2,3] [--size 1600x900] [--touch] [--only talk,walk,fight,items,shop,skills,pause,start,set] [--out /tmp/ui]
 const { chromium } = require("playwright");
 const path = require("path");
 const args = process.argv.slice(2),
@@ -20,7 +20,7 @@ const args = process.argv.slice(2),
   p.on("pageerror", e => console.log("ERR", e.message));
   p.on("console", m => ["error"].includes(m.type()) && console.log(m.text().slice(0, 400)));
   await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
-  await p.goto("file://" + path.resolve(__dirname, "../index.html") + "#ui=1");
+  await p.goto("file://" + path.resolve(__dirname, "../index.html") + "#ui=4");
   const T0 = Date.now(),
     shot = async name => {
       for (const n of looks) {
@@ -70,53 +70,7 @@ const args = process.argv.slice(2),
     );
   if (only.includes("talk")) {
     // the real story: Hob at your door
-    await go("berth-row", () => {
-      playFresh();
-      factSet("you.from", "guard");
-      BODY.pose = null;
-      QUEST.dressed = true;
-      HANDS.wear = "day";
-      questGo("knock");
-      const D = spot("doorCell");
-      for (let t = 0; t < 40 && !(TALK.on && TALK.ready); t += 0.25) {
-        if (TALK.on) talkPick(0);
-        if (t > 7) D.want = 1;
-        if (QUEST.step === "knock") {
-          const k = spot("knock"),
-            dx = D.at[0] - k[0],
-            dz = D.at[2] - k[1],
-            l = len2(dx, dz) || 1;
-          PLAYTEST.at(k[0] + (dx / l) * 1.5, k[1] + (dz / l) * 1.5);
-          PLAYTEST.look(k[0], 1.5, k[1]);
-        }
-        PLAYTEST.step(0.25, 30);
-      }
-      // stand before him: where the wall is not, on the side he looks to
-      const h = hobMan(),
-        q = h.head();
-      let best = null;
-      for (let k = 0; k < 32; k++) {
-        const t = (k * Math.PI) / 16,
-          x = q[0] + Math.cos(t) * 1.3,
-          z = q[2] + Math.sin(t) * 1.3;
-        if (
-          solidNear(x, z, 0.35).some(
-            s => s[0] < x + 0.3 && s[3] > x - 0.3 && s[2] < z + 0.3 && s[5] > z - 0.3 && s[4] > 0.3 && s[1] < 1.7,
-          ) ||
-          !useSees([x, 1.6, z], q)
-        )
-          continue;
-        const c = h.p && h.p.chest ? h.p.chest.z : h.chest ? h.chest.z : null,
-          d = c ? Math.cos(t) * c[0] + Math.sin(t) * c[2] : -len2(x - BODY.x, z - BODY.z);
-        if (!best || d > best[2]) best = [x, z, d];
-      }
-      if (best) PLAYTEST.at(best[0], best[1]);
-      PLAYTEST.look(q[0], q[1] - 0.2, q[2]);
-      PLAYTEST.step(0.3, 30);
-      const w = h.head();
-      PLAYTEST.look(w[0], w[1] - 0.2, w[2]);
-      return TALK.on ? TALK.id : "no talk";
-    }).then(r => console.log(r));
+    await go("berth-row", () => previewTalk()).then(r => console.log(r));
     await shot("talk");
   }
   if (only.includes("walk")) {
@@ -185,6 +139,18 @@ const args = process.argv.slice(2),
       FIGHT.mercy = 9;
     });
     await shot("fight");
+  }
+  if (only.includes("shop")) {
+    // the pawnshop, with the keeper behind his hatch
+    await go("well", () => {
+      QUEST.on = true;
+      questGo("well");
+      hudLine("");
+      previewShopStand();
+    });
+    await p.evaluate(() => previewShop());
+    await shot("shop");
+    await p.evaluate(() => shopLeave());
   }
   for (const m of ["items", "pause", "set", "skills"])
     if (only.includes(m)) {

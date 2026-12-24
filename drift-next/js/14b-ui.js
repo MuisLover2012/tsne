@@ -14,7 +14,7 @@ const UI = {
   spin: 0,
   vital: "",
 };
-// A look with files of its own (css/uiN.css, js/14x-*.js) puts itself here: UI_LOOKS[n] = { cam, on, off, line, choices, talkOff, menu, mark, menuOff, tick }.
+// A look with files of its own (css/uiN.css, js/14x-*.js) puts itself here: UI_LOOKS[n] = { cam, on, off, line, choices, talkOff, menu, mark, menuOff, tick, shop, tree }.
 // All are optional. cam: { wide, tall }, each [how much closer, turn, dip] in a talk (see uiCam). on(), off(): the look is chosen, left.
 // line(name, text, mine): a line of a talk is said, by them or by you. choices(opts): the choices stand in #opts. talkOff(): the talk is over.
 // menu(page): a menu is drawn (page: null for start, pause, settings). mark(): another row is chosen. menuOff(): menus are gone. tick(dt): every frame of play
@@ -128,6 +128,7 @@ function uiMenu(page) {
   hudShow(el("mhave"), t.length > 0);
   if (page && !page.now.length) hudText(el("mrows"), `<p class="none">${uiVal(page.empty) || "Nothing yet."}</p>`);
   document.documentElement.classList.toggle("inmenu", !!HUD.menu);
+  treeShow();
   uiHook("menu", page || null);
 }
 // what you have, for the foot of every page: cells and how you are
@@ -528,6 +529,7 @@ function uiLook(n) {
   document.documentElement.classList.add("ui" + n);
   wristOff();
   uiHook("on");
+  uiAgain();
 }
 // in a menu the thing beside the list goes on turning
 function uiTurning(now) {
