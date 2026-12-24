@@ -49,3 +49,8 @@
   #cardline .ccols { grid-template-columns: 1fr; gap: 1em; }
   #hud.cards #opts { max-width: 52vw; }
 }
+/* wide windows: what you have stands below, between your cards and the choices, so that no face is under it */
+@media (orientation: landscape) {
+  #cardline .ct { top: auto; bottom: var(--b); left: 57%; max-width: min(34vw, 30em); }
+  #cardline .hint { text-wrap: balance; }
+}

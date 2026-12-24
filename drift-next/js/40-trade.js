@@ -169,7 +169,7 @@ const tradePriceWords = () => {
   const D = TRADE.on,
     n = tradeAsk(),
     t = SHOPS[TRADE.id].trade.words[D.tell];
-  return D.pat <= 0 ? `${tradeCap(gearCount(n))}. ${SHOPS[TRADE.id].trade.end}` : t[(D.seed + D.n) % t.length].replace("#", tradeCap(gearCount(n)));
+  return D.pat <= 0 ? `${tradeCap(gearCount(n))}. ${SHOPS[TRADE.id].trade.end}` : t[(D.seed + D.n) % t.length].replaceAll("#", tradeCap(gearCount(n)));
 };
 const tradePayWords = () => SHOPS[TRADE.id].trade.pay.replace("#", gearCount(dealSum(TRADE.on).mine));
 // they speak, and their body says how they mean it
@@ -532,10 +532,11 @@ addEventListener("load", () => {
     const k = smooth(TRADE.k),
       h = TRADE.p.head(),
       low = innerHeight < 500,
+      tall = innerWidth < innerHeight,
       x = h[0] - cam.eye[0],
       z = h[2] - cam.eye[2],
-      fov = low ? 0.78 : 0.8,
-      up = Math.atan2(h[1] - 0.05 - cam.eye[1], len2(x, z)) - Math.atan((low ? 0.76 : 0.68) * Math.tan(fov / 2));
+      fov = low ? 0.78 : tall ? 1.05 : 0.8,
+      up = Math.atan2(h[1] - 0.05 - cam.eye[1], len2(x, z)) - Math.atan((low ? 0.76 : tall ? 0.82 : 0.68) * Math.tan(fov / 2));
     cam.fov = lerp(cam.fov, fov, k);
     cam.yaw += turnTo(cam.yaw, Math.atan2(z, x)) * k;
     cam.pitch = lerp(cam.pitch, up, k);

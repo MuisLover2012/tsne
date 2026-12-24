@@ -12,9 +12,9 @@ function previewShop() {
 }
 // some skills learned already, and sparks left, so that the tree shows where it goes
 function previewSkills() {
-  if (skillCount() || skillPoints() > 2) return;
+  if (SKILLED.relics >= 3) return;
   for (const w of ["runner", "steamer", "talker"]) for (const k of WAYS[w].skills.filter((k, i, L) => L.findIndex(q => q.tier === k.tier) === i).slice(0, w === "runner" ? 3 : 1)) skillLearn(k.id, true); // prettier-ignore
-  SKILLED.relics = Math.max(SKILLED.relics, 3);
+  SKILLED.relics = 3;
 }
 // stand at Tamo's hatch and look at him
 function previewShopStand() {

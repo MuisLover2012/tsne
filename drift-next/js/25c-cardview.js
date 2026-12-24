@@ -117,6 +117,7 @@ function cardsTags() {
     q = Math.sin(cam.yaw),
     cp = Math.cos(cam.pitch),
     sp = Math.sin(cam.pitch);
+  // (in a low window the choices stand high: a name stays left of them)
   S.seats.forEach((s, i) => {
     const d = box.children[i],
       x = s.at[0] - cam.eye[0],
@@ -126,6 +127,6 @@ function cardsTags() {
       deep = Math.max(0.05, f * cp + y * sp),
       X = innerWidth / 2 + ((z * c - x * q) / deep) * a,
       Y = innerHeight / 2 - ((y * cp - f * sp) / deep) * a;
-    d.style.transform = `translate(${Math.round(clamp(X, 74, innerWidth - 74))}px, ${Math.round(clamp(Y, 70, innerHeight - 60))}px) translate(-50%, 0)`;
+    d.style.transform = `translate(${Math.round(clamp(X, 74, innerWidth - (innerHeight < 500 ? 240 : 74)))}px, ${Math.round(clamp(Y, 70, innerHeight - 60))}px) translate(-50%, 0)`;
   });
 }
