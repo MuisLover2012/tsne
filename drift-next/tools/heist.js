@@ -393,6 +393,35 @@ const args = process.argv.slice(2),
     });
     say(r.mode === "fight" && r.end[0] === "beaten" && r.end[5], "bare hands: he fights; step back, then strike, wins", r);
     say(r.lost[0] === true && r.lost[1] === 3, "standing still loses: on the plaza, half your cells gone", r.lost);
+    // beaten in the worst places (in the opening of his counter, by it, behind it): can you still walk in and take the gun?
+    for (const [name, x, z, yx, yz, yaw] of [["in the opening", 14.45, -8.6, 14.45, -7.7, -1.57], ["just before it", 14.45, -8.1, 14.3, -7.3, -1.57], ["just behind it", 14.45, -9.2, 14.45, -8.3, -1.57], ["in it, you inside", 14.45, -8.6, 14.4, -9.5, 1.57]]) {
+      r = await p.evaluate(([x, z, yx, yz, yaw]) => {
+        fresh("choir", 6);
+        heistThreat();
+        const q = HEIST.p;
+        Object.assign(q, { path: null, x, z, ox: 0, oz: 0 });
+        bodyPlace(yx, yz, yaw, 0);
+        S(0.1);
+        Object.assign(HEIST, { his: 1, stage: "open", blow: 0, way: [] });
+        heistHit();
+        S(0.4);
+        const down = HEIST.mode;
+        S(1.5);
+        const way = wayTo([[14.45, -7.6], [14.45, -9.4], [12.8, -9.95]], 25),
+          got = [];
+        for (let i = 0; i < 4 && !gearHas("tack"); i++) {
+          PLAYTEST.look(GUNCASE.x, GUNCASE.y + 0.1, GUNCASE.z);
+          S(0.2);
+          got.push(USE && val(USE.say));
+          PLAYTEST.use();
+          S(1.5);
+        }
+        const out = wayTo([[14.45, -9.4], [14.45, -7.6], [11.1, -7.2]], 25);
+        S(3);
+        return { down, way, gun: gearHas("tack"), out, got, you: [BODY.x, BODY.z], him: [q.pos[0], q.pos[2], q.sitting, q.over] };
+      }, [x, z, yx, yz, yaw]);
+      say(r.down === "beaten" && r.way && r.gun && r.out, `beaten ${name}: you get by him, take the gun and walk out`, r);
+    }
   }
   if (only.includes("phone")) {
     await open(844, 390, true);

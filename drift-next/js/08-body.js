@@ -63,7 +63,7 @@ function bodyClear(solids) {
       }
     }
     for (const p of bodyPeople()) {
-      if (p.hidden || !p.at || Math.abs((p.base || 0) - b.y) > 1.7) continue;
+      if (p.hidden || !p.at || p.over > 0 || Math.abs((p.base || 0) - b.y) > 1.7) continue;
       const dx = b.x - p.at[0],
         dz = b.z - p.at[p.at.length - 1],
         d = len2(dx, dz) || 1e-6,
