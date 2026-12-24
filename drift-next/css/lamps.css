@@ -418,7 +418,7 @@
   .lamps #trade header {
     justify-self: start;
     column-gap: 12px;
-    padding-bottom: 10px;
+    padding-bottom: 20px;
   }
   .lamps #trade .words {
     font-size: 1em;
@@ -590,11 +590,17 @@
 }
 #lmptitle {
   display: block;
-  margin: 0 0 0.6em 16px;
-  max-width: 100%;
+  width: min(46vw, 900px);
+  margin: 0 0 1vh -2.2vw;
   image-rendering: pixelated;
 }
-.ui10 .start #mhead h1 {
+.ui10 #lmptitle {
+  filter: drop-shadow(0 0 16px rgb(255 150 60 / 0.5));
+}
+.ui11 #lmptitle {
+  filter: drop-shadow(0 0 10px rgb(255 178 84 / 0.6)) drop-shadow(0 0 40px rgb(255 140 50 / 0.45));
+}
+.lamps .start #mhead h1 {
   display: none;
 }
 /* ================= 2. words that light up ================= */
@@ -774,5 +780,230 @@
   .lamps #tree .field {
     -webkit-mask: linear-gradient(transparent 100px, #000 124px, #000 53vh, transparent 56vh);
     mask: linear-gradient(transparent 100px, #000 124px, #000 53vh, transparent 56vh);
+  }
+}
+
+/* ================= depth: everything lies on layers that stand slanted in the room and lean after you (--px, --py: lmpLean) ================= */
+.lamps #hud:not(.cards) #low:has(#talk:not([hidden])) {
+  transform-origin: 100% 50%;
+  transform: perspective(900px) rotateY(calc(-17deg + var(--px, 0) * 5deg)) rotateX(calc(var(--py, 0) * -3deg));
+  transition: transform 0.3s ease-out;
+}
+.lamps #hud:not(.cards) #opts button {
+  transform-origin: 0 50%;
+  transition: scale 0.16s ease-out, translate 0.16s ease-out;
+}
+.lamps #hud:not(.cards) #opts button.on {
+  scale: 1.1;
+  translate: 6px 0;
+}
+.lamps #hud:not(.cards) #said {
+  translate: -8px 0;
+}
+/* what is on the screen while you walk and fight leans in at the corners */
+.lamps :is(#vital, #todo) {
+  transform: perspective(700px) rotateY(16deg);
+  transform-origin: 0 100%;
+}
+.lamps :is(#cells, #vgun) {
+  transform: perspective(700px) rotateY(-16deg);
+  transform-origin: 100% 100%;
+}
+@media (min-aspect-ratio: 1/1) and (min-height: 501px) {
+  .lamps #todo {
+    transform: perspective(700px) rotateY(-16deg);
+    transform-origin: 100% 0;
+  }
+}
+/* menus: the list turns in from the left, the thing stands before you on the right, in its own light */
+.lamps #mbox {
+  perspective: 1100px;
+  perspective-origin: calc(50% + var(--px, 0) * 9%) calc(46% + var(--py, 0) * 9%);
+}
+.lamps #start :is(#mhead, #mrows) {
+  transform-origin: 0 50%;
+  transform: rotateY(17deg);
+}
+.lamps #start.start :is(#mhead, #mrows) {
+  transform: none;
+}
+.lamps .list button {
+  transform-origin: 0 50%;
+  transition: scale 0.16s ease-out;
+}
+.lamps #mside {
+  transform: rotateY(-13deg) translateZ(40px);
+}
+.lamps #mthing {
+  width: min(50vh, 100%);
+  background:
+    radial-gradient(50% 9% at 50% 88%, rgb(0 0 0 / 0.75), transparent),
+    radial-gradient(62% 17% at 50% 87%, rgb(255 190 105 / 0.5), rgb(255 150 60 / 0.12) 60%, transparent),
+    radial-gradient(40% 46% at 50% 50%, rgb(255 178 84 / 0.16), transparent);
+}
+/* the shop: his shelf and your things turn in toward the scale like the sides of a stall, and stand on boards */
+.lamps #trade {
+  perspective: 1000px;
+  perspective-origin: calc(50% + var(--px, 0) * 7%) calc(52% + var(--py, 0) * 7%);
+}
+.lamps #trade .his {
+  transform-origin: 0 50%;
+  transform: rotateY(21deg);
+}
+.lamps #trade .mine {
+  transform-origin: 100% 50%;
+  transform: rotateY(-21deg);
+}
+.lamps #trade .mid {
+  padding-bottom: 12px;
+}
+.lamps #trade :is(.about, .moves) {
+  transform-origin: 50% 100%;
+  transform: rotateX(16deg);
+}
+.lamps #trade .tiles {
+  gap: 10px 0;
+}
+.lamps #trade .tiles button {
+  border: 0;
+  background:
+    linear-gradient(#5e4228, #2c1d12) 0 74px / 100% 5px no-repeat,
+    radial-gradient(42% 7px at 50% 72px, rgb(0 0 0 / 0.8), transparent);
+}
+.lamps #trade .tiles span {
+  margin-top: 8px;
+}
+.lamps #trade .tiles canvas {
+  transition: scale 0.18s ease-out, translate 0.18s ease-out;
+}
+.lamps #trade .tiles button.on {
+  background:
+    linear-gradient(#ffcf8a, #8a5426) 0 74px / 100% 5px no-repeat,
+    radial-gradient(60% 46px at 50% 74px, rgb(255 178 84 / 0.42), transparent);
+}
+.lamps #trade .tiles button.on canvas {
+  background: none;
+  scale: 1.22;
+  translate: 0 -7px;
+}
+/* the scale as a solid thing */
+.lamps #trade .beam > i {
+  height: 7px;
+  bottom: 16px;
+  background: linear-gradient(#ffd79a 0 2px, #9b6732 2px 5px, #4a2d14 5px);
+}
+.lamps #trade .pan {
+  border-bottom: 7px solid;
+  border-image: linear-gradient(#ffd79a 0 28%, #9b6732 28% 70%, #4a2d14 70%) 7 / 0 0 7px;
+}
+.lamps #trade .pan::after {
+  width: 5px;
+  margin: 6px 0 0 -2px;
+  background: linear-gradient(90deg, #c98d4c, #4a2d14);
+}
+.lamps #trade .beam::after {
+  width: 22px;
+  height: 18px;
+  margin-left: -11px;
+  background: linear-gradient(90deg, #d79b58 46%, #4f3116 54%);
+}
+/* buttons have a thickness, and go in when pressed */
+.lamps :is(#trade .lay, #tree .acts button.main) {
+  border: 0;
+  color: #1c1109;
+  text-shadow: none;
+  background: linear-gradient(#ffe0aa, #d59a55);
+  box-shadow: 0 5px 0 #6b4320, 0 9px 14px rgb(0 0 0 / 0.6);
+}
+.lamps #trade .lay.even {
+  box-shadow: 0 5px 0 #6b4320, var(--glow);
+}
+.lamps :is(#trade .lay, #tree .acts button.main):active {
+  translate: 0 4px;
+  box-shadow: 0 1px 0 #6b4320;
+}
+/* the words of a skill: a pane at your right hand */
+.lamps #tree aside {
+  transform-origin: 100% 50%;
+  transform: perspective(1000px) rotateY(-13deg);
+}
+#lmpcord::after {
+  width: 30px;
+  height: 43px;
+  margin-left: -15px;
+  bottom: -40px;
+}
+.lamps #tree .demo {
+  box-shadow: -6px 6px 0 rgb(0 0 0 / 0.5);
+}
+@media (max-height: 500px) {
+  #lmptitle {
+    width: 44vw;
+    margin-bottom: 0;
+  }
+  .lamps #mthing {
+    width: 44vh;
+  }
+  .lamps #trade .tiles button {
+    background-position: 0 47px, 0 0;
+  }
+  .lamps #trade .tiles button.on {
+    background-position: 0 47px, 0 -26px;
+  }
+  .lamps #trade .tiles span {
+    margin-top: 6px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .lamps #hud:not(.cards) #low:has(#talk:not([hidden])) {
+    transform-origin: 50% 100%;
+    transform: perspective(900px) rotateX(9deg);
+  }
+  .lamps #start :is(#mhead, #mrows) {
+    transform: rotateY(8deg);
+  }
+  .lamps #mside {
+    transform: none;
+  }
+  .lamps #trade .his {
+    transform: rotateY(12deg);
+  }
+  .lamps #trade .mine {
+    transform: rotateY(-12deg);
+  }
+  .lamps #tree aside {
+    transform: none;
+  }
+  .lamps #mthing {
+    width: 26vh;
+  }
+  .lamps #trade .tiles button {
+    background-position: 0 55px, 0 -18px;
+  }
+  #lmptitle {
+    width: 100%;
+    margin-left: -8px;
+  }
+}
+/* the dark behind a talk stays flat on the screen: only the words stand slanted */
+.lamps #hud:not(.cards) #low:has(#talk:not([hidden])) {
+  background: none;
+}
+.lamps #hud:not(.cards):has(#talk:not([hidden]))::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 40%;
+  background: linear-gradient(90deg, transparent, rgb(9 8 9 / 0.66) 40%, rgb(9 8 9 / 0.86));
+}
+@media (max-aspect-ratio: 1/1) {
+  .lamps #hud:not(.cards):has(#talk:not([hidden]))::before {
+    inset: 40vh 0 0;
+    background: linear-gradient(transparent, rgb(9 8 9 / 0.82) 22%);
+  }
+}
+@media (min-aspect-ratio: 1/1) and (min-height: 501px) {
+  .lamps #tree .field {
+    -webkit-mask: linear-gradient(90deg, #000 64%, transparent 71%);
+    mask: linear-gradient(90deg, #000 64%, transparent 71%);
   }
 }
