@@ -70,3 +70,12 @@ Keys: K, arrows, E learns, F lets go. Mouse, pad and thumbs too. "Try them all" 
 
 ## Not made yet
 More than three teachers.
+
+## What comes next (24 Dec): you become what you do
+sem chose plan B out of four (`/mnt/project-files/drift/progression/`, the document "Drift: four ways to grow"): no points; do something great and
+it changes you. Which kind of skills it gives (crafts, moves that change, or who you are) is still sem's choice. What is the same for each is built:
+- `js/60-deeds.js`: the game sends notes about all that matters (`deedNote`), and the table `GREAT_DEEDS` reads them. A deed counts once in a place
+  and three times in all, only when somebody could have hurt, caught or refused you, and never in the test room or with all skills lent.
+- Yours are the fact `deeds` in the ledger, so they are saved. `onDeed(fn)` tells whoever gives something for it; until then nothing is shown.
+- `node tools/deeds.js` does every deed once and looks whether the game notices. A bot that wins three plain fights gets two or three deeds.
+- Not noticed yet: a lie that travels, a secret, a job done with words only, a lie found out, a body hidden, a gadget of the Scrap Tail that saves you.
