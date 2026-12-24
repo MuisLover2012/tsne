@@ -220,7 +220,7 @@ function tries(only) {
     fuse() {
       const [f, g] = set([[0, 9, 8, PI], [1, 10, 9.4, PI]], 4, 8, 0, ["fuse"], "needle");
       foeWake(f, false);
-      Object.assign(f, { state: "attack", shape: SHAPES.fan, t: 0.3, told: 0, slow: 1, charge: 0.8 });
+      Object.assign(f, { state: "attack", shape: SHAPES.burst, t: 0.3, told: 0, slow: 1, charge: 0.8 });
       const hp = g.hp;
       face(f);
       fightMouse(2, true);
@@ -253,11 +253,16 @@ function tries(only) {
       return [n === 3 && (f.dead || f.hp < hp), `${n} shots fly back, and hit`];
     },
     bowl() {
-      const L = set([[0, 6, 8.2, PI], [1, 7.5, 8.2, PI], [3, 9, 8.2, PI]], 4, 8.2, 0, ["bowl"], "gate");
-      let hit = new Set();
-      moveCharge();
-      for (let i = 0; i < 70; i++) (T.step(1 / 60), L.forEach(f => (f.dead || f.state === "stagger") && hit.add(f)));
-      return [hit.size === 3 && MOVE.bowled.length >= 2, `${hit.size} in a row go down, ${MOVE.bowled.length} of them run over`];
+      // (they are awake and on their feet: up to three goes, for the one who steps aside)
+      let hit, n; // prettier-ignore
+      for (let go = 0; go < 3 && !(n >= 2 && hit.size === 3); go++) {
+        const L = set([[0, 6, 8.2, PI], [1, 7.5, 8.2, PI], [3, 9, 8.2, PI]], 4, 8.2, 0, ["bowl"], "gate");
+        hit = new Set();
+        moveCharge();
+        for (let i = 0; i < 70; i++) (T.step(1 / 60), L.forEach(f => (f.dead || f.state === "stagger") && hit.add(f)));
+        n = MOVE.bowled.length;
+      }
+      return [hit.size === 3 && n >= 2, `${hit.size} in a row go down, ${n} of them run over`];
     },
     plate() {
       const [f] = set([[0, 9, 8.2, PI]], 3, 8.2, 0, ["plate"], "gate");

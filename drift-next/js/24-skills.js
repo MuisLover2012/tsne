@@ -737,7 +737,7 @@ const GREAT_BEGIN = {
       f.blow = null;
       f.charge = 0;
       if (f.hp < f.K.hp || down >= live.length) (foeYield(f), n++);
-      else ((f.state = "think"), (f.t = 0), (f.wait = GREATS.enough.time));
+      else ((f.state = "think"), (f.t = 0), (f.truce = FOES.t + GREATS.enough.time), (f.wait = GREATS.enough.time));
     }
     for (const s of FOES.shots) if (s.on) foeShotEnd(s, true);
     if (n) deed("talker", n);
@@ -990,7 +990,7 @@ function skillsTick(dt, mine) {
   // Nobody to find: the steam takes them
   for (const f of FOES.list) if (f.vanish > 0 && (f.vanish -= dt) <= 0) f.p.hidden = f.tool.hidden = true;
   // shots that belong to the feud, once they have left the one who fired
-  for (const s of FOES.shots) if (s.on && s.feud && s.t > 0.12) ((s.feud = false), (s.mine = true));
+  for (const s of FOES.shots) if (s.on && s.feud && s.t > (s.round ? 0.01 : 0.12)) ((s.feud = false), (s.mine = true));
   // three marks land, one after the other but all in a blink
   if (G.landT !== undefined && G.land.length && G.on !== "meteor" && G.land[0].hurt) {
     G.landT -= mine;
@@ -1120,7 +1120,7 @@ function skillsOpen() {
     if (G.on === "enough") G.quiet = 1;
     G.shotAt = FIGHT.t;
     const needle = g === GUNS.needle,
-      lit = needle && GUN.held && skill("fuse") ? FOES.list.filter(f => !f.dead && f.charge > 0.2) : null;
+      lit = needle && GUN.held && skill("fuse") ? FOES.list.filter(f => !f.dead && f.charge > 0.1) : null;
     fire0(g);
     if (g === GUNS.gate && skill("knock")) knockThrough();
     if (!needle || !THROUGH.length) return;
@@ -1166,7 +1166,7 @@ function shotReturn(s) {
     if (l < bd) ((bd = l), (best = f));
   }
   if (!best) return false;
-  Object.assign(s, { mine: true, t: 0, h: -1, vx: ((best.p.x - s.x) / bd) * 14, vz: ((best.p.z - s.z) / bd) * 14, vy: ((1.2 - s.y) / bd) * 14 });
+  Object.assign(s, { mine: true, round: true, t: 0, h: -1, vx: ((best.p.x - s.x) / bd) * 45, vz: ((best.p.z - s.z) / bd) * 45, vy: ((1.2 - s.y) / bd) * 45 });
   fxSpark(s.x, s.y, s.z, 0, 0, 0, 3, 0.25);
   return true;
 }

@@ -21,7 +21,8 @@
 ## Rules that follow
 - **A skill gives you something new to do**, never "+10%". Weak at the start, wildly able at the end, and each playstyle gets there its own way.
 - **A gun is a way of moving.** Each has one quirk you can feel with the numbers hidden.
-- **Readable danger**: slow, bright shots in patterns you can weave through; every heavy blow is announced; death is your own fault.
+- **Gunfights on foot** (24 Dec, newer than the rest): real fast rounds, weight, cover, enemies who work as a team, like Cyberpunk; not the slow big shots of space.
+- **Readable danger** (ship fights): slow, bright shots in patterns you can weave through; on foot: every heavy blow is announced; death is your own fault.
 - **Acts have results that stay**: seen, remembered, told on, paid back.
 - Reuse design, rules and numbers from `drift-game/` where they were good; write the code new, for this base.
 - Berth Row as it is now is the bar for the look (`/mnt/project-files/drift/remake/new-look/`).

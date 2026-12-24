@@ -192,7 +192,7 @@ addPlace("arena", () => {
       hangUp = (id, m, y, z) => {
         const g = GUNS[id], M = m.mat, up = g.slot === "throw" ? 1 : 0; // prettier-ignore
         // (bottles and lamps stand on a little shelf, all else lies on two pegs)
-        const off = { maul: 0.17, tie: 0.125, lob: 0.07, gyre: 0.06, arc: 0.06, echo: 0.09, torch: 0.07, gate: 0.075, limpet: 0.075, hammer: 0.065 }[id] || 0.055,
+        const off = { maul: 0.17, tie: 0.125, lob: 0.07, gyre: 0.06, arc: 0.06, echo: 0.09, torch: 0.07, rasp: 0.06, gate: 0.075, limpet: 0.075, hammer: 0.065 }[id] || 0.055,
           low = { flash: 0.06, steam: 0.085, magnet: 0.085, limpet: 0.096 }[id]; // prettier-ignore
         if (up) (Object.assign(M, { 0: 0, 1: 1, 2: 0, 4: 0, 5: 0, 6: 1, 8: 1, 9: 0, 10: 0, 12: X + off + 0.02, 13: y + low, 14: z }), r.box(X, y - 0.015, z - 0.09, X + 0.16, y, z + 0.09, [0.36, 0.33, 0.34], { wear: 1, solid: false }));
         else {
@@ -212,7 +212,7 @@ addPlace("arena", () => {
         });
       }; // prettier-ignore
     row(2.18, ["needle", "tie", "maul"]);
-    row(1.8, ["torch", "lob", "arc", "gyre"]);
+    row(1.8, ["torch", "rasp", "lob", "arc", "gyre"]);
     row(1.44, ["gate", "echo", "hush", "skip", "swap", "still"]);
     row(1.1, ["hammer", "baton", "iron", "knife", "tack"]);
     row(0.72, ["flash", "steam", "magnet", "limpet"]);

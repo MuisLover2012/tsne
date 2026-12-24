@@ -237,7 +237,7 @@ addEventListener("mousemove", e => {
   if (!PLAYING || !(document.pointerLockElement || PLAYWITH.drag)) return;
   if (performance.now() - PLAYWITH.locked < 200) return; // (taking hold of the mouse can itself count as a big move)
   if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; // (some browsers throw a wild jump in now and then)
-  const k = 0.0021 * SET.look;
+  const k = 0.0021 * SET.look * (GUN.ads ? 1 - 0.4 * GUN.aim : 1);
   lookBy(e.movementX * k, e.movementY * k);
 });
 cv.addEventListener("mousedown", e => {

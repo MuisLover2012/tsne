@@ -131,8 +131,8 @@ function bodyStep(dt) {
   if (typeof movesStep === "function") movesStep(dt); // 20-moves: dodge, slide, leap
   const solids = solidNear(b.x, b.z, 0.8),
     n = Math.max(1, len2(INPUT.f, INPUT.s)),
-    run = INPUT.run && INPUT.f > 0.3 && b.low < 0.3,
-    v = lerp(run ? WALK.run : WALK.speed * (INPUT.f < -0.3 ? 0.8 : 1), WALK.crouch, b.low),
+    run = INPUT.run && INPUT.f > 0.3 && b.low < 0.3 && !GUN.ads, // (nobody runs with an eye along a gun)
+    v = (GUN.ads ? 0.72 : 1) * lerp(run ? WALK.run : WALK.speed * (INPUT.f < -0.3 ? 0.8 : 1), WALK.crouch, b.low),
     c = Math.cos(b.yaw),
     q = Math.sin(b.yaw),
     to = INPUT.to,

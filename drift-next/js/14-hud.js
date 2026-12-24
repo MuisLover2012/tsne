@@ -108,6 +108,11 @@ const hudSpeaking = (p, far = 5.5) =>
     const at = b.person.head ? b.person.head() : b.person.at;
     return !b.gone && b.t > 0.3 && b.person !== p && at && len2(at[0] - BODY.x, at[2] - BODY.z) < far && Math.abs(at[1] - BODY.y - 1.5) < 2;
   });
+// where a call comes from, for who hears it but does not see who calls
+function hudSide(at) {
+  const a = turnTo(BODY.yaw, Math.atan2(at[2] - BODY.z, at[0] - BODY.x));
+  return Math.abs(a) < 0.6 ? "Ahead" : Math.abs(a) > 2.3 ? "Behind you" : a > 0 ? "Right" : "Left";
+}
 // put the bubbles where the heads are; the nearest one you cannot see goes to the bottom line
 function hudBubbles(dt) {
   let low = null;
@@ -121,7 +126,7 @@ function hudBubbles(dt) {
         clear =
           !wall &&
           !TALK.on &&
-          far < 9 && // (in a talk you only hear the others: their words would hang over his head)
+          far < (b.loud ? 22 : 9) && // (in a talk you only hear the others: their words would hang over his head)
           useSees(USE_CAM.eye, at),
         s = clear && hudSpot(at, 0.24),
         seen = s && s[0] > 40 && s[0] < innerWidth - 40 && s[1] > 30 && s[1] < innerHeight * 0.8;
@@ -129,13 +134,13 @@ function hudBubbles(dt) {
       // (never over the edge of the screen; its size is measured once, when it is first seen)
       if (seen && !b.w) ((b.w = b.e.offsetWidth), (b.h = b.e.offsetHeight));
       if (seen) b.e.style.transform = `translate(${Math.round(clamp(s[0], b.w / 2 + 8, innerWidth - b.w / 2 - 8))}px, ${Math.round(Math.max(s[1], b.h + 8))}px) translate(-50%, -100%)`;
-      else if (wall || (clear && far < 5)) low = b; // (talk from behind a wall that is not yours to hear is only heard, not read)
+      else if (wall || (clear && far < 5) || (b.loud && far < 20 && !(low && low.where !== undefined))) low = b; // (talk from behind a wall that is not yours to hear is only heard, not read)
     }
   }
   for (let i = HUD.bubbles.length; i--; ) if (HUD.bubbles[i].gone) HUD.bubbles.splice(i, 1);
   if (TALK.on) return;
   hudShow(el("said"), !!low);
-  if (low) hudText(el("said"), `<i>${low.person.name || ""}${low.person.where ? ", " + low.person.where : ""}</i>${low.text}`);
+  if (low) hudText(el("said"), low.loud ? `<i>${hudSide(low.person.head())}</i>${low.text}` : `<i>${low.person.name || ""}${low.person.where ? ", " + low.person.where : ""}</i>${low.text}`);
 }
 // ---- talks: { start, nodes: { id: { say: [lines], opts: [[words, next]], next, part, run } } }. Choices stand small at the bottom ----
 function talkOpen(person, tree, done) {

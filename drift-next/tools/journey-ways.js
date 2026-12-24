@@ -124,7 +124,7 @@ function TOOLS() {
         return;
       }
       if (deal >= 0) return void (Math.floor(you.stack / CARDS.per) + QUEST.cells >= want || on.hand >= most ? take(/^Get up/) : talkPick(deal));
-      take(/^(One more|I'm done|Good night|That's the game|Take it|Get up)/) || talkPick(O.length - 1);
+      take(/^I'm done/) || take(/^(One more|I'm done|Good night|That's the game|Take it|Get up)/) || talkPick(O.length - 1);
     });
     if (CARDS.on) throw new Error("the evening does not end");
     J.until("up from the cards", 12, () => !BODY.pose);
