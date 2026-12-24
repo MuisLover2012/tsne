@@ -365,10 +365,21 @@ function fallGlide(dt, A) {
   if (A.talk === 2) once("quiet", () => (A.done = t));
   return A.talk === 2 && t > A.done + 4;
 }
+// the fight is lost: nothing works any more, they stop shooting and leave, and he wonders why. Then the step "quiet" begins, with a wreck
+const FALL_DOWN = 9.5; // seconds from the last blow to there
+function fallDowned(man) {
+  const t = HELM.dead, n = FALL.down || 0, next = (k, at, f) => n === k && t > at && ((FALL.down = k + 1), f()); // prettier-ignore
+  next(0, 0.1, () => (fallFact("downed", true), (HELM.lock = null)));
+  next(1, 1.2, () => hudTell("No drive. No guns. She is dead in the lane.", 4));
+  next(2, 3, () => say(man, "Are you hurt? ...Then stay in that chair.", 2.6));
+  next(3, 6.2, () => say(man, "They're leaving. They had us, and they're leaving.", 3));
+}
 // the fight is won: he says so, once
 function fallLaneTick() {
   const H = HELM, man = PEOPLE.find(p => p.id === "man"); // prettier-ignore
   if (!man || H.raid !== "first") return;
+  if (H.dead && helmStory()) return fallDowned(man);
+  FALL.down = 0;
   if (H.wave !== FALL.wave) {
     FALL.wave = H.wave;
     const w = [null, "One. One is a hungry man in a bad ship.", "Two now. They were waiting to see what the first one cost.", "That one can fly. Don't look at me, look at him!"][H.wave];
@@ -383,6 +394,7 @@ const FALL_AT = { dead: 4, come: 7.5, lamps: 13, charge: 21, fire: 24.2 };
 function fallBigTick(dt) {
   const F = FALL, A = ADR, H = HELM, S = SPACE.ship, K = H.kit, t = A.t, man = adMan("man"), M = adMeets(), T = FALL_AT, s = SPACE.sun; // prettier-ignore
   if (!H.on) return void helmSit(true);
+  const down = !!fallFact("downed"); // (you lost the fight: she lies there already. No need to shoot: they take hold of her)
   if (H.away === null) H.away = { k: "adrift", t: 9, said: 99 }; // (not now: you can't get up)
   H.hold = 1;
   // she coasts to a stop, then something takes hold of her nose and turns her to the light
@@ -397,8 +409,8 @@ function fallBigTick(dt) {
   H.aim[1] = S.pitch + clamp(off[1] + H.my, -0.6, 0.6) * Math.exp(-back * dt);
   H.mx = H.my = 0;
   helmAxes();
-  if (t > 1.4) adOnce("dead0", () => man && fact("after.meets") && say(man, M.quiet, 3.4));
-  if (t > T.dead) adOnce("dead", () => (sfx("shipalarm", null, 0.3), hudTell("The stick does nothing. She turns by herself.", 4), hudLine("")));
+  if (t > 1.4) adOnce("dead0", () => man && (down ? say(man, "Raiders don't leave a wreck. Somebody told them to stop here.", 2.6) : fact("after.meets") && say(man, M.quiet, 3.4)));
+  if (t > T.dead) adOnce("dead", () => (sfx("shipalarm", null, 0.3), hudTell(down ? "Something has hold of her nose. She turns." : "The stick does nothing. She turns by herself.", 4), hudLine("")));
   if (t > T.come + 0.8) adOnce("stars", () => (man && (personLook(man, [8, 2.2, 0]), say(man, "Runner. The stars are going out.", 2.6)), adMuffle(1)));
   if (t > T.lamps) adOnce("hush", () => adMuffle(2));
   if (t > T.lamps + 3.2) adOnce("one", () => man && (adMuffle(1), say(man, "That's one ship. All of that is one ship.", 3)));
@@ -414,19 +426,20 @@ function fallBigTick(dt) {
   if (t > T.come - 2) {
     const u = clamp((t - T.come + 2) / 15, 0, 1), e = 1 - (1 - u) ** 2.2, n = Math.hypot(s[0], s[2]), ax = -s[2] / n, az = s[0] / n, D = 800, go = lerp(-2650, -160, e); // prettier-ignore
     if (!F.hullAt || t < T.come) F.hullAt = [...S.at];
-    hullPut(F.hullAt[0] + s[0] * D + ax * go, F.hullAt[1] + s[1] * D + 40, F.hullAt[2] + s[2] * D + az * go, Math.atan2(az, ax), clamp((t - T.lamps) / 6, 0, 1), clamp((t - T.charge) / (T.fire - T.charge), 0, 1));
+    hullPut(F.hullAt[0] + s[0] * D + ax * go, F.hullAt[1] + s[1] * D + 40, F.hullAt[2] + s[2] * D + az * go, Math.atan2(az, ax), clamp((t - T.lamps) / 6, 0, 1), down ? 0 : clamp((t - T.charge) / (T.fire - T.charge), 0, 1));
     F.eclipse = smooth(clamp((go + BULK.x1 + 120) / 260, 0, 1));
   }
   K.sun.on *= 1 - F.eclipse;
   if (t > T.lamps - 1 && t < T.lamps + 6 && Math.floor(t * 2.5) !== Math.floor((t - dt) * 2.5)) adSuitSfx("adheart", 0.5);
   const e = F.big.eye;
+  if (down && t > T.charge) (adOnce("reach", () => (adMuffle(1), sfx("adhum", null, 1), hudTell("She takes hold of you. Every plate in the floor groans.", 3))), (A.joltV[1] += (Math.random() - 0.5) * dt * 4));
   if (e > 0) adOnce("charge", () => (adMuffle(1), sfx("adhum", null, 1), sfx("fallcharge", null, 1)));
   F.flash[0].on = e * e * 0.06;
   A.joltV[1] += (Math.random() - 0.5) * e * e * dt * 5;
-  F.big.beam = t > T.fire ? clamp((t - T.fire) / 0.22, 0, 1) : 0;
+  F.big.beam = t > T.fire && !down ? clamp((t - T.fire) / 0.22, 0, 1) : 0;
   if (t > T.fire + 0.2) {
-    F.hit = 1;
-    F.flash[0].on = F.flash[1].on = 1;
+    F.hit = down ? 0.3 : 1;
+    F.flash[0].on = F.flash[1].on = down ? 0.1 : 1;
     adMuffle(0);
     sfx("adhook", null, 1);
     sfx("adtear", null, 1);
@@ -617,7 +630,7 @@ function fallSlitTick(dt) {
   if (!F.t0) F.t0 = s;
   const q = s - F.in, p = q - dt, on = a => q >= a && p < a; // prettier-ignore
   if (on(0.8)) for (const [m, x, z, x1, z1, wait, y] of [[lead, -3.3, 1.9, -2.75, 0.28, 0, -0.9], [grab, -3.35, 2.0, -3.5, 0.35, 1.3, -1.0], [third, -3.3, 2.0, -3.3, 1.35, 3, -Math.PI / 2]]) if (m) worldAfter(wait, () => ((m.hidden = false), personPlace(m, x, z, -Math.PI / 2), (m.leanWant = 0), personWalk(m, [[-3.3, 0.7], [x1, z1]].slice(z1 > 1 ? 1 : 0), 0.95, y), m === lead && personLook(m, () => man.neck.p))); // prettier-ignore
-  if (on(4.2)) say(lead, M.come, 2.8);
+  if (on(4.2)) say(lead, fallFact("downed") && M.lost ? M.lost : M.come, 2.8);
   if (on(8.3)) say(man, trust ? "I flew her. There was nobody else would." : "There was a runner. Went out with the glass.", 2.8);
   if (on(11.6)) say(lead, "Look round.", 1.4);
   if (on(12)) (personWalk(grab, [[-2.3, 0.35], [-1.75, -0.6], [-1.42, -1.25]], 0.75, -Math.PI / 2), hudTell("Boots. Keep still. Hold your breath.", 4), adOnce("inhale", () => sfx("adbreath", null, 0.3)));

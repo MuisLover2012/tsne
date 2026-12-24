@@ -60,6 +60,30 @@ const HELP = () => {
   await run(HELP);
   // ---- one whole way ----
   const go = async (name, f, want = true) => { const r = await run(f); say(JSON.stringify(r) === JSON.stringify(want), `${name}: ${JSON.stringify(r)}`); }; // prettier-ignore
+  // ---- the fight lost: no "try again", they leave, and the big ship comes for the wreck (--lost: only this) ----
+  const lost = async wave => {
+    await p.evaluate(w => void (window.WAVE = w), wave);
+    await go(`shot down in wave ${wave}: they leave you`, () => {
+      const wave = WAVE;
+      ledgerIn({}); placeStart("lane"); QUEST.on = true; menuShut(); PLAYING = true; QUEST.step = "raid"; T.s(0.5); helmSit(true); HELM.away = null; PLACE.kit.shutters(0); SPACE.ship.at.set([40, 3, -20]); spFightStart("first"); // prettier-ignore
+      T.s(60, () => HELM.wave >= wave || (RAIDERS.forEach(e => e.on && ((e.on = false), (e.thing.hidden = true))), false));
+      T.s(3);
+      while (!HELM.dead) helmHit(1, 0, 0, true);
+      window.far = 0;
+      T.s(8.6, () => { for (const e of RAIDERS) if (e.on) far = Math.max(far, e.d); if (HELM.dead > 4) KEYS.Space = !KEYS.Space; return PLACE.id !== "lane"; }); // prettier-ignore
+      KEYS.Space = false;
+      return [HELM.wave, HELM.dead > 8, far > 250, fact("fall.downed")];
+    }, [wave, true, true, true]); // prettier-ignore
+    if (wave > 1) await shot("lost-lane");
+    await go("then the big ship", () => { T.s(30, () => PLACE.id === "adrift"); const a = [ADR.step, HELM.dead, HELM.plates]; T.s(24, () => ADR.t > 22); return [...a, ADR.step, FALL.big.eye, FALL.big.beam, FALL.eclipse > 0.9]; }, ["quiet", 0, 0, "quiet", 0, 0, true]); // prettier-ignore
+    if (wave > 1) await shot("lost-big");
+    await go("and they board you", () => { T.s(6, () => ADR.step === "hook"); T.s(20, () => TALK.on); const a = [ADR.step, HELM.on, QUEST.step, TALK.on !== false && !!TALK.on]; T.slit(); T.s(60, () => ADR.step === "dark"); return [...a, ADR.step, fact("fall.taken")]; }, ["hook", false, "ad-hook", true, "dark", true]); // prettier-ignore
+  };
+  if (args.includes("--lost")) {
+    await lost(3);
+    await lost(1);
+    return done();
+  }
   await go("the lane: the inner door goes down, he sits by you, he talks", () => {
     LEDGER.facts = { "heist.gun": "stolen" }; QUEST.on = false; placeStart("lane"); menuShut(); PLAYING = true; T.s(0.5); helmSit(true); T.s(8); PLAYTEST.hold("KeyW"); // prettier-ignore
     T.s(30, () => HELM.away.k === "out"); PLAYTEST.hold("KeyW ShiftLeft"); T.s(0.3); PLAYTEST.hold(); // prettier-ignore
@@ -152,6 +176,7 @@ const HELP = () => {
     T.s(0.1);
     return [PLACE.id, ADR.step, HELM.on, Math.hypot(...at.map((v, i) => v - SPACE.ship.at[i])) < 40, HELM.plates, QUEST.step];
   }, ["adrift", "quiet", true, true, 3, "ad-quiet"]); // prettier-ignore
+  await lost(2);
   // ---- how long a frame's own work takes (this machine draws without a graphics card: only our share counts) ----
   const ms = await run(() => {
     const out = {};

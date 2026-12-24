@@ -182,7 +182,7 @@ const STORY = [
     done: () => PLACE.id === "lane" && HELM.on,
   },
   { id: "out", line: "", back: "board", done: () => PLACE.id === "lane" && !HELM.away },
-  { id: "raid", line: "", back: "board", begin: () => afterSet(), done: () => HELM.won && HELM.t > HELM.won + 5 },
+  { id: "raid", line: "", back: "board", begin: () => (afterSet(), fact("fall.downed") && factSet("fall.downed", false)), done: () => (HELM.won && HELM.t > HELM.won + 5) || HELM.dead > FALL_DOWN },
   { id: "end", line: "", back: "free", begin: () => ((WITH.on = false), (HUD.end = true), playStop("end")), done: () => !HUD.end },
   { id: "free", line: "", begin: () => questStand() },
 ];

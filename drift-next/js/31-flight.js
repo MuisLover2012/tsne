@@ -343,6 +343,17 @@ function raiderTick(e, dt) {
     e.roll += 2.6 * e.side * dt;
     e.pitch += 0.7 * dt * Math.cos(e.stagT * 2);
     if (Math.random() < dt * 22) spBitNew(4, e.x + spWild(4), e.y + spWild(2), e.z + spWild(4), e.vx + spWild(16), e.vy + spWild(16), e.vz + spWild(16), 0.4, 0.14, 0, 0.6, 0.8, 1);
+  } else if (HELM.dead > 1.6 && helmStory()) {
+    // she is down: they have done what they were paid for, turn round and go
+    const q = 1 - Math.exp(-1.6 * dt), v = 60 + 45 * Math.min(4, HELM.dead - 1.6); // prettier-ignore
+    e.vx += (-dx * v - e.vx) * q;
+    e.vy += (-dy * v + 10 - e.vy) * q;
+    e.vz += (-dz * v - e.vz) * q;
+    e.gun = null;
+    e.wind = 0;
+    e.yaw += clamp(spTurn(Math.atan2(e.vz, e.vx) - e.yaw) * 4, -3, 3) * dt;
+    e.pitch *= Math.exp(-2 * dt);
+    e.roll *= Math.exp(-2 * dt);
   } else {
     if ((e.sideT -= dt) < 0) ((e.side = -e.side), (e.sideT = 1.6 + spDice() * 2));
     const sow = e.gun && e.gun.dash && e.wind <= 0,
@@ -529,7 +540,7 @@ function helmRead() {
   helmOnce("boostpad", b(10) || (T && T.boost), () => (H.boostOn = !H.boostOn));
   H.boostKey = !!(k.ShiftLeft || k.ShiftRight);
   if (H.away) H.fire = false;
-  if (H.dead > 3.2) helmOnce("again", k.Space || k.KeyE || H.trig || b(0) || (T && T.dash), spFightAgain);
+  if (H.dead > 3.2 && !helmStory()) helmOnce("again", k.Space || k.KeyE || H.trig || b(0) || (T && T.dash), spFightAgain);
 }
 // call f as a button goes down
 function helmOnce(name, down, f) {
@@ -982,6 +993,8 @@ function spFightStart(id) {
   // (both craft go to the card now, not in the middle of the fight)
   for (const w of SPFIGHTS[id] || []) for (const k of w.kinds) { const e = raiderNew(k, 0, -5000, 0); e.on = false; e.thing.hidden = true; } // prettier-ignore
 }
+// is this the ambush of the story? Then losing it is no end: she lies dead in the lane, and the big ship comes for you all the same (39b-fall)
+const helmStory = () => QUEST.on && QUEST.step === "raid" && PLACE.id === "lane";
 function spFightAgain() {
   const S = SPACE.ship;
   S.at.fill(0);
@@ -999,6 +1012,7 @@ function spFightTick(dt) {
   if (H.dead) {
     const was = H.dead;
     H.dead += dt;
+    if (helmStory()) return;
     if (was < 1.2 && H.dead >= 1.2) hudTell("She is lost.", 3);
     if (was < 3.4 && H.dead >= 3.4) hudTell(PLAYWITH.now === "touch" ? "Tap Dash to try again." : PLAYWITH.now === "pad" ? "Press A to try again." : "Press Space to try again.", 30);
     return;
@@ -1237,7 +1251,8 @@ function helmCam(C) {
   C.roll = -H.bank * 0.35 * k + H.jolt[2] * 0.25 * calm;
   FLYCAM.fov += ((H.away && H.away.k === "burn" ? 1.36 : H.boosting || H.dashT >= 0 || H.flung > 0 ? 1.29 : H.slow > 0 ? 1.12 : 1.2) - FLYCAM.fov) * 0.09;
   C.fov = lerp(1.12, innerWidth < innerHeight ? 1.4 : FLYCAM.fov, k);
-  C.fade = H.dead > 2.2 ? clamp(1 - (H.dead - 2.2) * 0.9, 0.12, 1) : 1;
+  // (in the story you black out for a breath and come to: it goes on from here)
+  C.fade = H.dead && helmStory() ? 1 - 0.75 * clamp(H.dead * 1.4 - 0.4, 0, 1) * clamp((4.6 - H.dead) / 2, 0, 1) : H.dead > 2.2 ? clamp(1 - (H.dead - 2.2) * 0.9, 0.12, 1) : 1;
   BODY.x = e[0];
   BODY.z = e[2];
   return C;

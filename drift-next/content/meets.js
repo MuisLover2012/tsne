@@ -1,6 +1,7 @@
 // ===== who comes for you after the first fight, and why: by what you did on the way here (facts after.meets, after.why; choices.js) =====
 // Each row: cast [front, other, the one in the lock] and their lines. Used by js/39b-fall.js.
 const adNamed = () => fact("walk.named") === "man";
+// lost: instead of come, when the raiders shot you down
 // quiet: he says it when the sky is empty · big: as her eye opens · come, take, loose: what the one in front says in your hold · them: what you call them
 const AD_MEETS = {
   // he was told the truth
@@ -51,6 +52,7 @@ const AD_MEETS = {
     quiet: "Nobody asked your name the whole way. Nice and quiet. I don't like it.",
     big: "No call. No lamps for us. They don't even want to be paid.",
     come: "Four small ships gone, for this? Where's the runner?",
+    lost: "One small ship did this? They'll want paying double. Where's the runner?",
     take: "No name. He'll have one by tonight. Bring him.",
     loose: "Nobody aboard. Let her drift.",
     them: "the big ship",
@@ -84,6 +86,7 @@ function adSum() {
   not.push(fact("fall.trust") === "no" ? "The man in the coat. He gave himself up, and he didn't even trust you" : "The man in the coat. He gave himself up so that they wouldn't find you");
   not.push(`The package. It went with him, to ${M.them}`);
   safe.push("You. They think the runner is dead");
+  if (fact("fall.downed")) open.push("The raiders shot you down and then left. Somebody paid them to hold you there");
   if (named === "hob") not.push("Hob. You gave the guards his name");
   else if (fact("row.hobFeels") === "warm") safe.push("Hob. He thinks well of you");
   if (named === "kesh") not.push("Kesh. You gave the guards that name");
