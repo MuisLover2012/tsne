@@ -451,7 +451,7 @@ function tailLay(d) {
     const chance = tailRnd("lay" + p.x.toFixed(1) + p.z.toFixed(1)),
       rand = Math.random,
       noise = sfx,
-      f = { p, vx: 0, vz: 0, fallen: {}, tip: null, body: null },
+      f = { p, K: {}, kind: "", vx: 0, vz: 0, fallen: {}, tip: null, body: null },
       way = [Math.cos(p.yaw), 0, Math.sin(p.yaw)];
     // (the same body falls the same way each time you come back to it, and without a sound)
     try {

@@ -242,7 +242,17 @@ function tailTick(dt, W) {
   tailRigsTick(dt);
   const C = TAIL.run && TAIL.company[TAIL.run.company];
   if (C && C.tick) C.tick(dt, W);
+  tailGunRest(dt);
   if ((TAILR.keep += dt) > 8 && !FIGHT.down && !TALK.on) ((TAILR.keep = 0), tailSaveNow());
+}
+// a dead ship is walked with empty hands: the gun hangs low until you want it (a press brings it up, the next one shoots) or somebody is after you
+const TAIL_REST = { t: 0, low: 1 };
+function tailGunRest(dt) {
+  const R = TAIL_REST, want = GUN.firing || GUN.held || GUN.asked > 0 || GUN.state !== "ready" || !!GRAB.f || FOES.list.some(f => f.awake && !f.dead && !f.off); // prettier-ignore
+  R.t = want ? 7 : Math.max(0, R.t - dt);
+  if (want && R.low > 0.3) ((GUN.asked = 0), (R.low = Math.min(R.low, 0.99)));
+  R.low = clamp(R.low + (R.t > 0 ? -dt / 0.25 : dt / 0.7), 0, 1);
+  if (R.low > 0) GUN.up = Math.min(GUN.up, 1 - R.low);
 }
 // parts and such in the corner of a room
 function tailLootBuild(L, put) {
@@ -670,10 +680,10 @@ const TAIL_MARROW = {
 };
 // how you got here: it depends on what you did when you were adrift, and after it
 function tailFirstTalk() {
-  const a = k => fact("adrift." + k), man = a("man"), after = a("next") === "after", died = ["dead", "died"].includes(man) || fact("boarding.man") === "dead" || a("end") === "dead", with_ = man === "here" || man === "free" || fact("boarding.man") === "free"; // prettier-ignore
-  const none = a("step") === undefined && man === undefined && a("next") === undefined;
-  const him = died ? ["There was a man.", "hedied"] : with_ ? ["There was a man with me.", "hewent"] : man === "taken" ? ["They took somebody off my ship.", "hetaken"] : ["Was there anybody else?", "alone"]; // prettier-ignore
-  const ask = [["Who are you?", "who"], ["Where is this?", "where"], ["Is that my ship?", "ship"], ...(none ? [] : [him]), ["What do I owe you?", "owe"]]; // prettier-ignore
+  const big = fact("big.man"), choice = fact("fall.choice") || fact("adrift.next"), after = choice === "after", died = big === "dead", with_ = big === "with", stays = big === "stays", box = fact("big.package") === "you"; // prettier-ignore
+  const none = !big && !choice && !fact("fall.taken");
+  const him = died ? ["There was a man.", "hedied"] : with_ ? ["There was a man with me.", "hewent"] : stays ? ["There was a man. He stayed behind.", "hestayed"] : fact("fall.taken") ? ["They took somebody off my ship.", "hetaken"] : ["Was there anybody else?", "alone"]; // prettier-ignore
+  const ask = [["Who are you?", "who"], ["Where is this?", "where"], ["Is that my ship?", "ship"], ...(none ? [] : [him]), ...(box ? [["Where is the case?", "case"]] : []), ["What do I owe you?", "owe"]]; // prettier-ignore
   return { start: "a", nodes: {
     a: { say: ["Huh. First scrap that ever talked back.", "Lie still. No? No. They never do."], opts: ask },
     who: { say: ["Bett. This is the Marrow. I pull dead ships apart, and I put the bits in live ones.", "Yours was on the list for Tuesday."], opts: ask },
@@ -682,6 +692,8 @@ function tailFirstTalk() {
     hedied: { say: ["I found him. I've put him with the others. There's a place for it.", "I didn't look in his pockets. Well. I looked. There was a comb."], opts: ask },
     hewent: { say: ["He woke before you. He sat there a whole day, looking at you, and then he asked me to take him to a relay.", "He left a cell on your blanket. He said you'd be angry, and that it was all right."], run: () => { if (!tailKept().comb) ((tailKept().comb = true), (QUEST.cells = (QUEST.cells || 0) + 1), (QUEST.showCells = 4)); }, opts: ask }, // prettier-ignore
     hetaken: { say: ["Then they've still got him, and you've got a sore head. In that order you can do something about one of them.", "Nobody goes after a ship like that in a ship like yours. Get parts. Then get stupid."], opts: ask },
+    hestayed: { say: ["By himself? On purpose?", "Then he had a reason, and you've got a sore head. Reasons keep. Eat something."], opts: ask },
+    case: { say: ["Under your bunk. It hums. I put a blanket on it.", "I don't ask what's in things. That's how I got old."], opts: ask },
     alone: { say: ["Only you. I looked twice. You learn to look twice."], opts: ask },
     owe: { say: ["You've two good arms, and I've one good shoulder. Go in, bring out what's worth having. I hold the line.", "Three hulls on the table. The dish found them. Pick one.", "The hauler, if you ask me. The Marro Tan. She has a coolant pump, and mine is eating itself."], run: () => { tailKept().began = true; factSet("tail.began"); tailSaveNow(); }, opts: [["And if I fall over in there?", "fall"], ["I'll look at the table.", null]] }, // prettier-ignore
     fall: { say: ["Then I wind you in. You come home, your bag doesn't.", "Watch the air. And when you don't know a sound, stand still until you do."], next: null },
