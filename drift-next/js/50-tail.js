@@ -77,3 +77,24 @@ const tailKept = () => (LEDGER.facts.tail ||= { seen: {}, tales: {}, pages: [], 
 //         lock: null | { by: "key" | "power" | "jam" | "person" | "far" (opens from the other side only), key: id, other: "crawl" | "force" | "rig" } , main: is it on the way to the goal }
 // PUT   { what: "beat" | "aside" | "kit" | "key" | "foe" | "loot" | "person" | "bottle" | "cut", id, spot: [x, z, yaw] (the builder finds it when it is missing), data }
 // Neighbouring rooms stand 0.5 apart (each wall 0.25). x east, z south, floor at y 0.
+
+// ---------- K: what a room, an aside or a trouble is built with (tailKit in 52 makes it; one per room) ----------
+// K.r         the Room (Boxes): K.r.box(...), K.r.lamp(...), modelAt(K.r, ...) and all of 05-kit take world metres
+// K.room      its ROOM of the plan; K.x0 K.z0 K.x1 K.z1 K.h K.w K.d; K.hull (its entry in TAIL.hulls), K.pal; K.rnd (a chance of its own); K.plan, K.run
+// K.wall      { N, S, W, E }: the `put` of each wall. The shell (floor, roof, walls with their holes, doors) is ALREADY built by 52 before build(K) is called; a room kind may set `shell: "own"` and do it itself
+// K.doors     this room's doors: [{ door, side: "N", at, w, x, z, inX, inZ }]   (inX, inZ: a spot 0.9 m inside)
+// K.clear     K.clear(x0, z0, x1, z1) true when nothing stands there and no way between doors is blocked by it; K.take(x0, z0, x1, z1) marks it as used. Ask before anything solid is put down
+// K.along(len, deep, o) finds a free stretch of wall: { side, a, b, put, x0, z0, x1, z1, yaw } or null (o: { side, not: ["N"], far: bool }); K.spot(w, d, o) a free piece of floor: { x, z, yaw } or null. Both also take it
+// K.mover(m)  adds a mover; K.use(row) adds a row of uses; K.tick(fn) runs every frame while you are in the place; K.onEnter(fn) once, the first time you come in
+// K.light(l, o) a lamp that belongs to the ship's power (goes with K.room.power, with "dead dark"); o.own: true for one on its own cell
+// K.puts(what) the PUTs of this room of that kind; K.place(put, x, z, yaw, y) says where it came to stand (tables, bunks: y the height of the top)
+// K.say(id, words) registers something to be read or looked at here: a uses row with words; K.steam(x, z, r)
+// build(K) may be a generator: yield after every 1 ms of work or so.
+// At run time: TAIL.at (the ROOM you are in), tailRoomOf(x, z), tailPower(section, on), tailOpen(doorId), tailShut(doorId), tailFoeAt(roomId, kind), tailNoise(x, z, m)
+// Events, so that nobody has to call another's code: tailEmit("name", data), tailOn("name", fn). Known: "enter" {room, first}, "beat" {id}, "take" {put}, "foeDown" {foe}, "unlock" {door}, "power" {section, on}, "air" {left}, "fall", "leave" {how}, "deck" {n}
+const TAIL_EARS = {};
+const tailOn = (name, fn) => (TAIL_EARS[name] ||= []).push(fn);
+const tailEmit = (name, d) => (TAIL_EARS[name] || []).forEach(fn => fn(d));
+// Who starts what: 55 calls tailRunMake(seed, wish) (51) -> RUN, then tailGo(run, deck) (52), which fills the places "tailA" and "tailB" (by turns, so the next deck is made while you walk this one).
+// 55 gives the places' start: tailBuilt(W) is called by 52 when a deck is ready, tailTick(dt, W) every frame. W: { plan, run, kits: { roomId: K }, place }
+// The tug is the place "tug". Its lock is a room at x -3..0, z -1.5..1.5 with door "ship" at x -3 side and door "tail" at the x 0 side; every deck's entry has the same lock at the same metres (tailLock(rooms, movers, doors) in content/tail/tug.js), so that worldJoin moves nothing.
