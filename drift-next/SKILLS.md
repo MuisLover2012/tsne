@@ -9,7 +9,7 @@ Data and rules: `js/24a-moves.js`, the mixes `js/24b-mixes.js` (what they do: `j
 - Every use that matters leans one way (`lean(way)`): at most 2 in a fight and 5 in a place, so the same trick over and over gives nothing.
 - A **deed** (`js/60-deeds.js`, `node tools/deeds.js`) leans 3 at once; a **dare**, once in a life, 2 (`DARES`).
 - At **5** the move changes, at **14** it changes again the same way; a great skill at **32** for the whole move (`GROW`).
-- **Mixes**: two ways of two moves, both at 8, make a skill of their own. There are 30.
+- **Mixes**: two ways of two moves, both at 8, make a skill of their own. There are 31.
 - **No limit** to how many you get, about 90 in all. What you do decides, so two players end up different: bots that jumped, slid or threw had other skills
   after five fights.
 - It never comes in the middle of a fight. A card says what changed and with which key; cut short by a talk, it comes again.
@@ -89,6 +89,7 @@ Data and rules: `js/24a-moves.js`, the mixes `js/24b-mixes.js` (what they do: `j
 | **Under all of it** | run (slide), shoot (through) | Shoot while you slide and you take their legs. Plates and shields don't help them. |
 | **Brakes on fire** | run (slide), throw (steam) | Where you begin a slide, a cloud stays behind. |
 | **Something in the steam** | run (into), throw (steam) | Run into somebody out of a cloud, and they don't get up. |
+| **Head count** | shoot (far), crouch (behind) | Come into a room where nobody knows you are there, and press once (voice key). Until the fight is over you see every one of them, through walls and steam. |
 | **One takes the next** | run (into), endure (close) | Put somebody down close by, and whoever stands next to them stumbles. |
 | **They feel it in their teeth** | run (heavy), speak (threat) | Shoot a heavy gun close to people, and they lose what they were aiming at. |
 | **Nobody threw that** | crouch (behind), throw (at) | What you throw at somebody who doesn't know you are there puts them out at once. |
@@ -120,7 +121,7 @@ A weapon you use a lot changes in your hands. Each has its own count (`arms.tack
 | **The Elder** | **Your other hand on the hammer**: Hold the trigger, and all six go before anybody has said a word. | **The last word**: The sixth round throws whoever it hits, and the others forget what they were aiming at. |  |
 | **The Sparrow** | **On the wing**: In the air it never runs empty. | **Keep your heads down**: Shoot past people, and they don't dare to shoot back. |  |
 | **The Stitch** | **Sewing on the run**: While you run or slide, every round goes straight. | **Pull the thread back**: Put somebody down with it, and half the box is full again. |  |
-| **The Marcher** | **All in step**: All three rounds in one person, and they go over. | **Don't stop now**: Three that hit, and the next three come at once. |  |
+| **The Marcher** | **All in step**: All three rounds in one person, and they go over. | **Don't stop now**: When two of the three hit, the next three come at once. |  |
 | **The Dray** | **And whoever is behind you**: The round goes through the first one, into the next. | **Feet in the deck**: Crouch, and it doesn't kick at all. |  |
 | **The Broom** | **Two at a time**: You load two shells for every one. | **Sweep and step**: Dodge, and the next shell is in. No pumping. |  |
 | **The Thresher** | **Back. Back. Back**: Every blast pushes them a step away from you. | **Chaff**: The shot sweeps theirs out of the air. |  |

@@ -694,7 +694,7 @@ function fightHud() {
     hudShow(B.Gun, GUN.have && GUN.have.length > 1);
     hudShow(B.Iron, skill("iron"));
     hudShow(B.Cloud, skill("cloud"));
-    hudShow(B.Voice, skill("voice") || skill("feud") || skill("dark") || skill("unload"));
+    hudShow(B.Voice, skill("voice") || skill("feud") || skill("dark") || skill("unload") || skill("headcount"));
     const great = greatNow();
     hudShow(B.Great, !!great);
     if (great)

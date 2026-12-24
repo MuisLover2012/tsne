@@ -28,6 +28,17 @@ function lightBones(p, c, o) {
   for (const a of p.arms) (lightLine(a.sh, a.el, c, o, w), lightLine(a.el, a.wr, c, o, w));
   for (const e of p.feet) (lightLine(e.hip, e.knee, c, o, w * 1.4), lightLine(e.knee, e.ankle, c, o, w * 1.2));
 }
+// somebody you counted (62): a small mark over their head, and when something is in between, their shape. Red once they are after you
+function lightTag(f) {
+  const t = FIGHT.t - (f.tagT || 0), c = f.awake ? LIGHT_RED : LIGHT_HOT, g = LIGHTS.g; // prettier-ignore
+  if (t < 0) return;
+  const born = 1 - Math.min(1, t * 2.5); // (it lights up as you count them)
+  if (!f.line || born > 0) lightBones(f.p, c, f.line ? born : 0.45 + 0.4 * born);
+  if (!f.p.neck || !lightSpot(vset(LIGHT_GB[0], f.p.neck.p[0], f.p.neck.p[1] + 0.5 * f.p.k, f.p.neck.p[2]))) return;
+  const x = Math.round(LIGHT_LS[0]), y = Math.round(LIGHT_LS[1] - born * 8); // prettier-ignore
+  g.fillStyle = `rgb(${c} / .95)`;
+  for (let i = 0; i < 6; i++) g.fillRect(x - 6 + i, y - 3 + i, 12 - 2 * i, 1);
+}
 // a body of light that stands where you were: a runner's shape, always side on to you, leaning the way you left. Pairs of [aside, up], and how thick
 const LIGHT_GB = [v3(), v3()];
 const LIGHT_YOU = [
@@ -90,7 +101,9 @@ function lightsDraw() {
   if (seen || MARKED.n)
     for (const f of FOES.list)
       if (!f.dead && !f.off && (seen || f.marked > 0))
-        lightBones(f.p, f === GRAB.next ? LIGHT_HOT : LIGHT_COLD, 0.5 + 0.25 * Math.sin(FIGHT.t * 9 + f.p.x));
+        f.marked === Infinity
+          ? lightTag(f)
+          : lightBones(f.p, f === GRAB.next ? LIGHT_HOT : LIGHT_COLD, 0.5 + 0.25 * Math.sin(FIGHT.t * 9 + f.p.x));
   if (FEUD.t > 0 && FEUD.f && !FEUD.f.dead) lightBones(FEUD.f.p, LIGHT_RED, 0.6 * Math.min(1, FEUD.t));
   for (const f of G.passed) if (!f.dead) lightBones(f.p, LIGHT_HOT, 0.85);
   for (const m of G.marks) {
@@ -292,6 +305,7 @@ function knockThrough(far = 6, wide = 0.93, hurt = 3, one = false) {
 const YOU_CALL = ["Over here.", "Who left this open?", "Hey. You.", "Did you hear that?"];
 function voiceKey() {
   if (!FIGHT.on || FIGHT.down) return false;
+  if (countThem()) return true; // (Head count, 62)
   const can = ["voice", "feud", "dark", "unload"].some(skill);
   if (!can) return false;
   if (FEUD.rest > 0) return (sfx("noBreath", null, 0.5), true);

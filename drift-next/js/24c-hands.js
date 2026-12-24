@@ -35,7 +35,7 @@ const HANDS_ON = {
     ["stitchBack", "Pull the thread back", "Put somebody down with it, and half the box is full again."] ] },
   marcher: { name: "the Marcher", skills: [
     ["marchThree", "All in step", "All three rounds in one person, and they go over."],
-    ["marchOn", "Don't stop now", "Three that hit, and the next three come at once."] ] },
+    ["marchOn", "Don't stop now", "When two of the three hit, the next three come at once."] ] },
   dray: { name: "the Dray", skills: [
     ["drayRow", "And whoever is behind you", "The round goes through the first one, into the next."],
     ["drayStand", "Feet in the deck", "Crouch, and it doesn't kick at all."] ] },

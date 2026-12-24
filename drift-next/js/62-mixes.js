@@ -1,5 +1,5 @@
 // ===== mixes: what each of MIXES (24b) does. Loaded after 61: it wraps functions of other files by name. Test: tools/skills.js =====
-// late, back: seconds left of the moment after a late dodge; dodged: after any dodge; kick: after a wall; cover: how long you sat behind something;
+// late, back: seconds left of the moment after a late dodge; dodged: after any dodge; kick: after a wall; told: the place where you know the key for counting; cover: how long you sat behind something;
 // still: crouched and still on your last mark; steam: how long unseen in a cloud; fell: played dead in this fight; free: this dodge costs nothing
 const MIX = {
   late: 0,
@@ -13,6 +13,7 @@ const MIX = {
   free: false,
   air: 0,
   slid: false,
+  told: "",
 };
 const MIXD = v3(), MIXA = v3(); // prettier-ignore
 // is (x, z) in a cloud?
@@ -93,6 +94,9 @@ function mixTick(mine) {
   const slid = MOVE.kind === "slide";
   if (slid && !M.slid && skill("trail")) (cloudLeave(b.x, b.y, b.z, 1.5, 4), sfx("cloud", null, 0.35));
   M.slid = slid;
+  // somebody here to count, and nobody has told you with which key yet: once in every place
+  if (M.told !== PLACE.id && skill("headcount") && countWho().length)
+    ((M.told = PLACE.id), hudTell(`${skillKey(SKILL_AT.headcount)}: count them`, 3));
   // behind something, waiting
   if (low && PEEK.near) M.cover = Math.min(3, M.cover + mine);
   else M.cover = Math.max(0, M.cover - mine * 1.5);
@@ -109,6 +113,30 @@ function mixTick(mine) {
     FIGHT.breath = FIGHT.most;
     sfx("cloth", null, 0.7);
   }
+}
+// Head count: who is in this room with you and not counted yet, or nobody when one of them knows you are there
+function countWho() {
+  const here = roomAt(BODY.x, BODY.y + 1, BODY.z), L = []; // prettier-ignore
+  if (!here || FIGHT.down || !skill("headcount")) return L;
+  for (const f of FOES.list) {
+    if (f.dead || f.off || f.yield || f.state === "held") continue;
+    const same = roomAt(f.p.x, 1, f.p.z) === here;
+    if (f.awake && (same || f.see)) return [];
+    if (same && f.marked !== Infinity) L.push(f);
+  }
+  return L;
+}
+// one press, and you have them all. Says whether there was anybody to count
+function countThem() {
+  const L = countWho();
+  L.sort((a, b) => len2(a.p.x - BODY.x, a.p.z - BODY.z) - len2(b.p.x - BODY.x, b.p.z - BODY.z));
+  L.forEach((f, i) => {
+    f.marked = Infinity;
+    f.tagT = FIGHT.t + i * 0.09;
+    worldAfter(i * 0.09, () => sfx("mark", null, 0.4));
+  });
+  if (L.length) hudTell(L.length === 1 ? "One. You have them." : `${L.length} of them. You have them all.`, 2);
+  return L.length > 0;
 }
 // your boots are on the floor again, after `air` seconds
 function mixLand(air) {
@@ -262,6 +290,8 @@ function mixLand(air) {
           f.seen = f.seenWas + (f.seen - f.seenWas) * 0.33;
     mixTick(dt / Math.max(0.01, PACES.world || 1) * (PACES.you || 1)); // prettier-ignore
   };
+  const back = foeBack;
+  foeBack = (f, ...a) => ((f.marked = 0), back(f, ...a));
   fightOpen = () => {
     open();
     Object.assign(MIX, {

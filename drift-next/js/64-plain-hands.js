@@ -55,8 +55,8 @@ const DRL = v3();
       for (const f of met) f === D.three ? D.n++ : ((D.three = f), (D.n = 1));
       if (D.n >= 3) {
         if (skill("marchThree") && !D.three.dead) (D.three.shield && foeUnshield(D.three, AIMD), foeStagger(D.three, AIMD, 3));
-        if (skill("marchOn")) D.go = true;
       }
+      if (D.n > 1 && !PLAIN.left && skill("marchOn")) D.go = true;
     } else if (id === "thresher") {
       if (skill("threshBack")) for (const f of met) if (!f.dead) (foeStagger(f, AIMD, 1.5), (f.wait = Math.max(f.wait, 0.4)));
       if (skill("threshChaff")) foesSweep(EYEP, AIMD, 5, 0.8);

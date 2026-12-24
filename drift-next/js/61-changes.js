@@ -22,7 +22,8 @@ function shotStopped(s) {
 // how much faster your hands load now
 const loadPace = () =>
   (GUN.id === "needle" && BODY.low > 0.5 && skill("needleLow") ? 2 : 1) *
-  (skill("runload") && (MOVE.kind || BODY.pace > 0.6 || !BODY.ground) ? 2 : 1) * (skill("adrenaline") && FIGHT.hp <= 1 ? 2 : 1);
+  (skill("runload") && (MOVE.kind || BODY.pace > 0.6 || !BODY.ground) ? 2 : 1) *
+  (skill("adrenaline") && FIGHT.hp <= 1 ? 2 : 1);
 // is something you threw in the air?
 function flyingNow() {
   for (const e of ARMS.fly) if (e.on && !e.rest && e.t < 1.6 && e.vx * e.vx + e.vz * e.vz > 9) return true;
@@ -79,17 +80,17 @@ const MARKED = { n: 0, eye: 0.45, stay: 16 };
 function markTick(mine) {
   const on = skill("mark");
   MARKED.n = 0;
-  if (!on) return;
   gunAim();
   for (const f of FOES.list) {
     if (f.dead || f.off) continue;
     if (f.marked > 0) ((f.marked -= mine), MARKED.n++);
+    if (!on) continue;
     const x = f.p.x - EYEP[0], y = f.p.chest.p[1] - EYEP[1], z = f.p.z - EYEP[2], d = len3(x, y, z) || 1; // prettier-ignore
     const seen = f.line && x * AIMD[0] + y * AIMD[1] + z * AIMD[2] > d * Math.cos(Math.min(0.12, 0.05 + 0.4 / d));
     f.eyed = seen ? (f.eyed || 0) + mine : 0;
     if (f.eyed > MARKED.eye) {
       if (!(f.marked > 0)) sfx("mark", null, 0.4);
-      f.marked = MARKED.stay;
+      f.marked = Math.max(f.marked || 0, MARKED.stay);
     }
   }
 }

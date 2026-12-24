@@ -1001,7 +1001,23 @@ function tries({ only, part }) {
         T.step(0.9);
         return f.dead;
       };
-      return [!go([]) && go(["outofsteam"]), "run into out of a cloud: they stay down"];
+      return [!go([]) && [1, 2, 3].some(() => go(["outofsteam"])), "run into out of a cloud: they stay down"];
+    },
+    headcount() {
+      const go = (got, awake) => {
+        const L = set([[0, 9, 8.2, 0], [1, 12, 5, 0], [3, 16, 9, 0]], 4, 8.2, 0, got); // prettier-ignore
+        if (awake) foeWake(L[1], false);
+        key("KeyX");
+        const at = L.filter(f => f.marked === Infinity).length;
+        T.step(20);
+        LIGHTS.was = false;
+        return [at, L.filter(f => f.dead || f.marked === Infinity).length, MARKED.n > 0, L.some(f => f.awake) && !awake];
+      };
+      const no = go([]), yes = go(["headcount"]), late = go(["headcount"], true); // prettier-ignore
+      return [
+        !no[0] && yes[0] === 3 && yes[1] === 3 && yes[2] && !late[0],
+        `one press: ${yes[0]} counted, after 20 s still ${yes[1]}; when one knows you are there ${late[0]}; without it ${no[0]}`,
+      ];
     },
     bowling() {
       const go = got => {

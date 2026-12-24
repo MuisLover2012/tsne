@@ -472,8 +472,8 @@ function treePanel() {
     hudText(
       T.words,
       L.length
-        ? `<h2>What you have become</h2>${treeSoon()}<div class="ways">${L.map(treeRow).join("")}</div>`
-        : `<h2>Nothing yet</h2><p>What you do often, when it matters, changes you. Fight, hide, talk, run: what comes of it stands here.</p>${treeSoon()}`,
+        ? `<h2>What you have become</h2><p>Nothing to buy, no points to spend. What you do often, when it matters, grows by itself.</p>${treeSoon()}<div class="ways">${L.map(treeRow).join("")}</div>`
+        : `<h2>Nothing yet</h2><p>There are no points to spend. What you do often, when it matters, changes you. Fight, hide, talk, run: what comes of it stands here.</p>${treeSoon()}`,
     );
     hudText(T.acts, "");
     return uiHook("tree", T);
@@ -481,7 +481,7 @@ function treePanel() {
   const got = !!SKILLED.got[id], lent = SKILLED.lent && !got, key = skillKey(K); // prettier-ignore
   hudText(
     T.words,
-    `<h4>${skillMoves(K).replace(/^./, c => c.toUpperCase())}</h4><h2>${K.name}</h2><p>${K.say}</p>${key ? `<p class="key"><b>${key}</b></p>` : ""}${K.price ? `<p class="price">${K.price}</p>` : ""}<p class="deed">${treeWhy(K)}</p>`,
+    `<h4>${skillMoves(K).replace(/^./, c => c.toUpperCase())}</h4><h2>${K.name}</h2><p>${K.say}</p>${key ? `<p class="key"><b>${key}</b></p>` : ""}${K.price ? `<p class="price">${K.price}</p>` : ""}<p class="deed">${treeWhy(K)}${K.of ? " Both together made this. They stay yours, and go on growing." : ""}</p>`,
   );
   const B = i => (hudTouch() ? "" : `<b>${i ? hudKey(1) : menuKey()}</b>`);
   hudText(

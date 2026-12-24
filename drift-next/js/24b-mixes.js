@@ -15,6 +15,7 @@ const MIXES = {
   under: { of: ["run.slide", "shoot.through"], name: "Under all of it", say: "Shoot while you slide and you take their legs. Plates and shields don't help them." },
   trail: { of: ["run.slide", "throw.steam"], name: "Brakes on fire", say: "Where you begin a slide, a cloud stays behind." },
   outofsteam: { of: ["run.into", "throw.steam"], name: "Something in the steam", say: "Run into somebody out of a cloud, and they don't get up." },
+  headcount: { of: ["shoot.far", "crouch.behind"], name: "Head count", key: "voice", say: "Come into a room where nobody knows you are there, and press once. Until the fight is over you see every one of them, through walls and steam." },
   bowling: { of: ["run.into", "endure.close"], name: "One takes the next", say: "Put somebody down close by, and whoever stands next to them stumbles." },
   loud: { of: ["run.heavy", "speak.threat"], name: "They feel it in their teeth", say: "Shoot a heavy gun close to people, and they lose what they were aiming at." },
   hush: { of: ["crouch.behind", "throw.at"], name: "Nobody threw that", say: "What you throw at somebody who doesn't know you are there puts them out at once." },
