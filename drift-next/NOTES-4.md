@@ -140,3 +140,42 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 - Test: `node tools/walk.js measure man,hob` (slide, step, turning, starts, stops), `film SCENARIO OUT who view t0 dt n`, `gaits|third|faces OUT`.
 - **Small edits in others' files**: index.html (script tag), content/people.js (gaits, his cloak, no scarf under Hob's bib), tools/people-page.js (the sole is measured at the lower of heel and ball).
 - Known: on the last step down a stair his leg is 7.6 cm short for a moment; Hob running, 5.3 cm. If you sidestep into him his feet pass close.
+
+## Ends (js/45-ties.js: what the systems make of each other; tools/ties.js, tools/names.js)
+**Facts I own**: `ties.said.PLACE` (the stage they spoke of), `law.feared` (a guard stepped aside once), `arms.echo` (1 you heard it, 2 you took it).
+- **`node tools/names.js`** (no browser, a second): one name declared twice over all files, and a key twice in one table. Run it before you hand in.
+- Weapons in shops: `SHOP_ARMS` in 45 (after `story.gunShown` only). Forbidden: `ARM_BANNED` in 43; `lawNever(id)` in 41 says what nobody may have. `ARM_TRICK`: the word on the thumb's Trick button.
+- Any gun you carry counts for the cloaked man (`isGunThing` knows "arm.*" now). A gun lent or lost: `gunCameBack()`.
+- `SHOPS.x.extra()` rows may have any `got`. A thing with `arm` may be sold, and slung under the coat although it is big.
+- `HANDS.lean` grows to 0.68 while a hand reaches for a thing (a mug far over a table could not be taken, and nothing said why).
+- Third person goes to your own eyes at the card table. `cardGuard`: a card in another's hand never faces you.
+- Changed in others' files: 09, 14b (count of thrown things), 20, 21-43 (above), 24, 25b, 37, 38, 40, 41, 42, 44 (s2 a drummer, r2 a warden; who yields is not hurt), raid.js (a lamp at the Echo, yields), cell.js, story.js, well-shops.js, tools/gear.js, skills.js, jobs.js, cards-table.js.
+
+## Journey B (tools/journey-b.js: from the quay to every end card)
+**Facts I own**: none.
+- `node tools/journey-b.js [--only friend,wary,home,deal,out,stay,sided,alone,case,ren,dead] [--no-saves] [--pics DIR] [--size WxH]`: real walking and input. The hands it plays with are in `tools/journey-hands.js` (journey.js uses the same). It starts from the facts a real first half leaves.
+- `PLACE.eyeRoom()` (06-draw): the room the eye counts as in, for spots outside every room (the crawl space was black at steep looks).
+- `personLook(p, at)`: `at` may be a function; `gazeWant` calls it (without that the head became NaN and was not drawn).
+- `big.how` is "fight" only if more than three are dead, the man is dead, or Ren was fought. The alarm alone is no fight.
+- `bigTwo()` and `by: "man"` on talk nodes: he and Vada answer one after the other. A bubble's `.t` is how long a line really stands: wait for it before the next one speaks.
+- Looping small talk (`say` in js/13-scenes.js) waits while you talk with somebody else.
+- The package is on his back in "adrift" until they take it (`fallPack`). "Go aboard your ship" is always offered once he stays, you leave him, or you have the package.
+- A save in the first fight goes back to taking the helm: meant so.
+
+## Speed (js/04, 06, 09, 10, 12, 12a, 14b, 17, 33, 38, 39b, 99-boot; tools/hitch.js, tools/memory.js)
+- **Bodies are carved once.** `voxels` keeps what it carved by the person's look and part (`CARVED_BY`, 12a; 1.5 MB for all 87 looks): the same body again costs 1 to 2 ms, not 43. Behind any menu `peopleReady` carves everybody in `FOLK` and `FOE_KINDS`. So put new people there.
+- **The way to the menu goes in steps**: `BOOT` in 10-main, one step for each `js/99-boot.js` tag at the end of index.html (a step more: a tag more). The foot of the menu tells how far it is. A new file: raise `data-files` on the first script tag by one.
+- **What the first moment of a place would make is made before it**: people, loose things and the fight in `playGo`; cards and loose things (`gearSteps`) in `worldMake`. Something of yours that is made on a place's first tick belongs there too.
+- **Lamps, movers and people have all their fields from the start** (`class Lamp`, `Mover`, `personSteps`). Give a new field of theirs a place in that list, or every number read from them becomes a small thing in memory.
+- In code that runs hundreds of times a frame: no `cond ? number : argument` for a distance (use Math.max), no spread of a point into a call, no Map of numbers.
+- The strip of ways (`COMPASS`, 14b) is written once and shoved along. `solidNear` has lists for small, middling and large askings; each list is still lent for four calls of its size.
+- The picture level (`drawPace`): below 28 frames a second it goes down two or three levels at once and does not wait for you to turn.
+- `node tools/hitch.js [--who places]`: every slow frame with its cause (memory sweep, machine, which function). `node tools/memory.js`: memory a frame in each place. Run them with `nice -n -19` when others work on the machine.
+
+## Journey A (tools/journey.js, tools/journey-ways.js: from the mirror to the ship leaving the docks)
+**Facts I own**: `heist.again` (the guards took the gun, or it stayed in the locker: it hangs in Tamo's case again, `heistAgain()`).
+- `node tools/journey.js --who hauler,thief,guard [--from N] [--no-saves] [--pics DIR]`. The state after each part is kept in /tmp/journey-WHO-N.json; `--from N` goes on from there. Cards and Tamo's ears are luck: the hauler may go broke (then steals), the thief may be caught (run again).
+- `SPEAK_IN_TURN` (13-scenes): places where small talk waits while somebody near you speaks; `hudSpeaking(p, far)` (14-hud) asks for it.
+- `WELL.ground`: the doorway to the docks (x 32 to 32.1) counted as the terrace above it. Whoever stopped there was "upstairs" and stood fast for ever.
+- `mateTick`: `urge` keeps him going while he is only starting; before, once you had stood still for 0.6 s he could never set off by himself.
+- `useStep` (09-use): when your arm is a little short you step nearer and stay there; before, you swayed until time was up and the press did nothing.

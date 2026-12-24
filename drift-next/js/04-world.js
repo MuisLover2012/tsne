@@ -91,20 +91,18 @@ class Room extends Boxes {
   // `on` 0 to 1 (may change every frame), `cone` its whole angle (under 140 it is a spot with an edge), `shadow` false: casts none,
   // `face`: the glowing box that is this lamp, or `faces`: several
   lamp(x, y, z, o = {}) {
-    const l = {
-      at: [x, y, z],
-      dir: [0, -1, 0],
-      reach: 7,
-      c: [1, 0.72, 0.44],
-      power: 5,
-      cone: 150,
-      fill: 0.16,
-      on: 1,
-      room: this,
-      ...o,
-    };
+    const l = Object.assign(new Lamp(), { at: [x, y, z], dir: [0, -1, 0], reach: 7, c: [1, 0.72, 0.44], power: 5, cone: 150, fill: 0.16, on: 1, room: this }, o); // prettier-ignore
     this.lamps.push(l);
     return l;
+  }
+}
+// everything a lamp ever has, always in the same order: the browser then reads all lamps the same quick way. (Built each in its own shape, every
+// number read from one became a small thing in memory: 40 KB a frame in Berth Row.) A new field of lamps goes here too
+class Lamp {
+  constructor() {
+    for (const k of ["at", "dir", "c", "mat", "burn", "room", "rooms", "chunks", "was", "face", "faces", "tin"]) this[k] = null;
+    for (const k of ["reach", "power", "cone", "fill", "on", "wide", "flick", "from", "long"]) this[k] = 0.5;
+    for (const k of ["fail", "failing", "act", "turn", "dark", "good", "id", "map", "stale", "slot", "liveStale", "near", "bare", "shadow", "pure", "dead", "want", "lamp", "lampless", "flicker", "glow", "size", "len", "w", "d", "u", "v", "r", "t"]) this[k] = undefined; // prettier-ignore
   }
 }
 // something that moves as one piece (a door, a crate, a forearm): its boxes round its own zero, and where it is now. `mat` (4x4,
@@ -113,10 +111,12 @@ class Mover extends Boxes {
   constructor(name, room, at) {
     super();
     Object.assign(this, { name, room, at: [...at], tick: null });
+    // (what most of them get later, in one order, so that the browser reads all of them the same quick way: see Lamp)
+    for (const k of ["mat", "hidden", "person", "eye", "self", "fx", "solo", "ghost", "gpu", "grp", "hard", "dirty", "casts", "now", "shown", "ball", "idle", "baked", "gone", "slot", "told", "by"]) this[k] = undefined; // prettier-ignore
   }
 }
 // every solid box near (x, z), in world places: [x0, y0, z0, x1, y1, z1]
-const SOLID = { cell: 2, still: new Map(), lent: [[], [], [], []], turn: 0, mark: 0 };
+const SOLID = { cell: 2, still: new Map(), lent: Array.from({ length: 12 }, () => []), turn: [0, 0, 0], mark: 0 };
 const solidBuild = () => runAll(solidSteps());
 // (work that may be spread over frames is a generator: it stops at every `yield`. runAll does all of it at once; 17-world a little a frame)
 function runAll(it) {
@@ -151,7 +151,9 @@ const NOWHERE = [1e6, 1e6, 1e6, 1e6, 1e6, 1e6, 0];
 function solidNear(x, z, r = 0.6) {
   const S = SOLID,
     k = S.cell,
-    out = S.lent[(S.turn = (S.turn + 1) & 3)],
+    // (small, middling and large askings have lists of their own, or every small one would throw away the length of the last large one)
+    a = r < 0.8 ? 0 : r < 1.5 ? 1 : 2,
+    out = S.lent[a * 4 + (S.turn[a] = (S.turn[a] + 1) & 3)],
     mark = ++S.mark;
   let n = 0; // (written over the old ones: emptying a list first would throw its memory away)
   for (let i = Math.floor((x - r) / k); i <= Math.floor((x + r) / k); i++)

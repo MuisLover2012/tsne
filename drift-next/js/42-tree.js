@@ -28,6 +28,8 @@ const ICONS = {
   skittle: "M2 12h5M5 9l3 3-3 3M11 7a2 2 0 100 .1M11 10l2 5-3 5M18 5a2 2 0 100 .1M18 8l2 5-2 6M14 12l3-1",
   giveback: "M20 7H9a5 5 0 000 10h11M17 14l3 3-3 3M20 7l-1-1M15 7h1",
   bowl: "M2 12h20M19 9l3 3-3 3M7 5l-2 4M7 19l-2-4M12 5l-2 4M12 19l-2-4M17 5l-2 4M17 19l-2-4",
+  plate: "M7 3h10v18H7zM7 9h10M7 15h10M2 12h3M20 8l2-2M20 12h2M20 16l2 2",
+  knock: "M11 3h3v18h-3zM2 12h5M5 9l3 3-3 3M17 12l4-5M17 12h5M17 12l4 5",
   wall: "M3 3h18v18H3zM3 9h6M15 9h6M3 15h5M16 15h5M9 3l2 6-3 4 3 4-1 4M15 3l-2 5 3 5-3 4 1 4",
   iron: "M4 20L15 9M15 9l5 1c1-4-1-7-5-6l1 5M4 20l-2-2M4 20l2 2",
   voice: "M3 10v4h4l5 4V6L7 10zM15 9c2 2 2 4 0 6M18 6c4 4 4 8 0 12",
@@ -99,6 +101,8 @@ const DEMOS = {
   skittle: { s: 2.2, you: [[0, 30, 0, DEMO_AIM], [2.2, 30, 0, DEMO_AIM]], a: [[0, 60, 0, "wait", 1], [0.6, 60, 0, "hit", 1], [0.95, 100, 18, "hit"], [1.3, 118, 0, "lie"], [2.2, 118, 0, "lie"]], b: [[0, 112, 0, DEMO_AIM, 1], [0.95, 112, 0, DEMO_AIM, 1], [1.25, 134, 14, "hit"], [1.6, 144, 0, "lie"], [2.2, 144, 0, "lie"]], fx: [["boom", 0.55, 0.85, 50, 48]] },
   giveback: { s: 2.4, you: [[0, 30, 0, DEMO_AIM], [2.4, 30, 0, DEMO_AIM]], a: [[0, 138, 0, DEMO_AIM, 1], [1.5, 138, 0, DEMO_AIM, 1], [1.8, 144, 0, "hit", 1], [2.1, 146, 0, "lie"], [2.4, 146, 0, "lie"]], fx: [["shot", 0.2, 0.9, 130, 48, 66, 46], ["shot", 0.3, 0.95, 130, 48, 70, 54], ["boom", 0.9, 1.2, 50, 48], ["mine", 0.95, 1.5, 66, 46, 134, 48], ["mine", 1.0, 1.6, 70, 54, 134, 50]] },
   bowl: { s: 2.4, you: [[0, 6, 0, "charge"], [1.5, 148, 0, "charge"], [2.4, 150, 0, DEMO_AIM]], a: [[0, 56, 0, DEMO_AIM, 1], [0.45, 56, 0, DEMO_AIM, 1], [0.8, 70, 34, "hit"], [1.3, 84, 0, "lie"], [2.4, 84, 0, "lie"]], b: [[0, 104, 0, DEMO_AIM, 1], [0.95, 104, 0, DEMO_AIM, 1], [1.3, 116, 30, "hit"], [1.7, 126, 0, "lie"], [2.4, 126, 0, "lie"]], fx: [["plate", 0, 1.6, 0], ["spark", 0.45, 0.8, 58, 50], ["spark", 0.95, 1.3, 106, 50]] },
+  plate: { s: 2.8, you: [[0, 10, 0, "charge"], [0.7, 74, 0, "charge"], [1.1, 40, 0, "stand"], [2.8, 34, 0, DEMO_AIM]], a: [[0, 140, 0, DEMO_AIM, 1], [2.8, 140, 0, DEMO_AIM, 1]], fx: [["plate", 0, 0.7, 0], ["shot", 0.9, 1.4, 132, 48, 84, 46], ["spark", 1.4, 1.7, 84, 46], ["shot", 1.5, 2.0, 132, 48, 84, 52], ["spark", 2.0, 2.3, 84, 52]] },
+  knock: { s: 2.4, wall: [84, 14, 74], you: [[0, 40, 0, DEMO_AIM], [2.4, 40, 0, DEMO_AIM]], a: [[0, 112, 0, "wait"], [0.9, 112, 0, "wait"], [1.2, 132, 26, "hit"], [1.6, 146, 0, "lie"], [2.4, 146, 0, "lie"]], fx: [["boom", 0.85, 1.1, 58, 48], ["spark", 0.9, 1.3, 98, 48]] },
   wall: { s: 2.4, wall: [74, 16, 74], breaks: 0.8, you: [[0, 10, 0, "stand"], [0.4, 14, 0, "charge"], [1.3, 122, 0, "charge"], [1.6, 124, 0, "smash"], [2.4, 124, 0, "stand"]], a: [[0, 116, 0, "wait"], [1.1, 116, 0, "wait"], [1.4, 140, 24, "hit"], [1.8, 150, 0, "lie"], [2.4, 150, 0, "lie"]], fx: [["spark", 0.8, 1.3, 74, 48], ["spark", 0.95, 1.4, 92, 52], ["ring", 1.3, 1.8, 122]] },
   iron: { s: 2.4, you: [[0, 24, 0, "stand"], [0.4, 24, 0, DEMO_AIM], [2.4, 24, 0, DEMO_AIM]], a: [[0, 112, 0, DEMO_AIM, 1], [0.85, 112, 0, DEMO_AIM, 1], [1.0, 114, 0, "hit", 1], [1.5, 112, 0, "hit", 1], [1.8, 108, 0, "lie", 1], [2.4, 108, 0, "lie", 1]], fx: [["iron", 0.4, 2.0, 0, [[0.4, 36, 48], [0.85, 108, 48], [1.35, 110, 48], [2.0, 36, 48]]]] },
   voice: { s: 2.8, you: [[0, 20, 0, "low"], [2.8, 20, 0, "low"]], a: [[0, 72, 0, "wait"], [0.9, 72, 0, "wait"], [1.2, 72, 0, "walk"], [2.8, 128, 0, "walk"]], fx: [["waves", 0.4, 1.8, 144, 40], ["say", 0.9, 1.6, 72, 24, "?"]] },
@@ -853,7 +857,7 @@ addEventListener("DOMContentLoaded", () => {
   mindTells = (id, of, kind, sure) => !(skill("friend") && mindOf(id).anger < 40) && tells(id, of, kind, sure);
   // caught taking: the first time in a place there is nothing to see
   mindDid = (kind, of, o) => {
-    if (skill("sleeve") && (kind === "caught" || kind === "robbed") && !fact("skills.sleeve." + PLACE.id)) {
+    if (skill("sleeve") && !(o && o.unseen) && (kind === "caught" || kind === "robbed") && !fact("skills.sleeve." + PLACE.id)) {
       factSet("skills.sleeve." + PLACE.id);
       hudTell("Your hands are empty before they look.", 3);
       sfx("cloth", null, 0.4);

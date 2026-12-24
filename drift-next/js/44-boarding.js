@@ -63,9 +63,9 @@ const BIG_FOES = [
   { id: "w1", kind: "gunner", name: "Watch", x: 3, z: 33, yaw: -Math.PI / 2, way: [[3, 33, -Math.PI / 2, 5], [3, 24.4, 0, 3], [10, 26.4, Math.PI / 2, 8], [3, 24, Math.PI / 2, 1]] },
   { id: "w2", kind: "gunner", name: "Watch", x: 9.4, z: 37.4, yaw: Math.PI / 2, way: [[9.4, 37.4, Math.PI / 2, 5], [9.6, 33, -Math.PI / 2, 5]] },
   { id: "s1", kind: "gunner", name: "Watch", x: 23, z: 37.6, yaw: 0, way: [[23, 37.6, -0.4, 4], [23, 29, 0, 4], [27, 26.4, Math.PI / 2, 4], [23, 29, Math.PI, 1]] },
-  { id: "s2", kind: "gunner", name: "Watch", x: 39.4, z: 39.6, yaw: Math.PI, way: [[39.4, 39.4, Math.PI, 6], [33.6, 41.6, Math.PI, 3], [27.4, 41, -Math.PI / 2, 3]] },
+  { id: "s2", kind: "drummer", name: "Watch", x: 39.4, z: 39.6, yaw: Math.PI, way: [[39.4, 39.4, Math.PI, 6], [33.6, 41.6, Math.PI, 3], [27.4, 41, -Math.PI / 2, 3]] },
   { id: "r1", kind: "gunner", name: "Watch", x: 45, z: 26, yaw: Math.PI / 2, way: [[45, 26, Math.PI / 2, 3], [45, 37.4, 0, 3], [52, 38, Math.PI / 2, 4], [45, 38, -Math.PI / 2, 1]] },
-  { id: "r2", kind: "gunner", name: "Watch", x: 56, z: 31, yaw: Math.PI / 2, way: [[56, 31.4, Math.PI / 2, 4], [55.6, 26.8, Math.PI, 4], [48.4, 26.8, Math.PI, 5], [55.6, 26.8, 0, 1]] },
+  { id: "r2", kind: "warden", name: "Watch", x: 56, z: 31, yaw: Math.PI / 2, way: [[56, 31.4, Math.PI / 2, 4], [55.6, 26.8, Math.PI, 4], [48.4, 26.8, Math.PI, 5], [55.6, 26.8, 0, 1]] },
   { id: "r3", kind: "hauler", name: "Doorman", x: 51.9, z: 37.2, yaw: Math.PI / 2, way: [[51.9, 37.2, Math.PI / 2, 9], [54.6, 42.6, 0, 16]] },
   { id: "ren", kind: "ren", name: "Ren", x: 50, z: 46.4, yaw: Math.PI / 2, later: 1 },
 ]; // prettier-ignore
@@ -243,7 +243,7 @@ function bigReady() {
   (bigTalkTo("man", () => !R.man && R.vada !== "room", bigManTalk, 2.3),
     bigTalkTo("vada", () => R.vada === "room" && !R.man, bigVadaTalk, 2.6));
   // home
-  bigUse([-1.95, 1.2, 45.4], () => (R.left && D.mine.open > 0.5 ? "Go aboard your ship" : ""), bigEnd, { near: 2.2 });
+  bigUse([-1.95, 1.2, 45.4], () => ((R.left || R.man || R.alone || R.pack) && D.mine.open > 0.5 ? "Go aboard your ship" : ""), bigEnd, { near: 2.2 });
   hudLine("Find where they keep him");
 }
 // they are made a little a frame while you stand in the lock
@@ -644,7 +644,7 @@ function bigListen(dt) {
     if (R.line === 1) hudLine("Keep still. Hear them out");
     if (R.line === 8) (bigFact("truth"), (R.heard = true));
     say(bigWho(id), words, secs);
-    R.listen = secs + 0.5;
+    R.listen = HUD.bubbles[HUD.bubbles.length - 1].t + 0.25; // (each lets the other finish)
     return;
   }
   const v = bigWho("vada");
@@ -725,7 +725,7 @@ const renPhaseAgain = () => PLACE.L.cuts.forEach((m, i) => (m.go = i === BIG.pha
 // ---------- what is done with him ----------
 // how: "quiet" "talk" "fight"
 const bigHow = () =>
-  fact("big.alarm") || BIG.foes.filter(f => f.dead && !f.off).length > 3
+  BIG.foes.filter(f => f.dead && !f.off).length > 3 || BIG.man === "dead" || ["beaten", "dead"].includes(fact("big.ren"))
     ? "fight"
     : BIG.peace || BIG.bowl || BIG.met
       ? "talk"
@@ -748,12 +748,20 @@ function bigStay(faint) {
   bigFact("man", "stays");
   worldAfter(3, bigWake);
 }
+// a talk with both of them: a part with `by` is said by that one, and your eyes go to who speaks
+function bigTwo(tree) {
+  for (const n of Object.values(tree.nodes)) {
+    const run = n.run, id = n.by || "vada"; // prettier-ignore
+    n.run = () => {
+      const p = bigWho(id);
+      if (TALK.person !== p) ((TALK.person = p), bodyGaze(p.head, 1.6, 0, -0.1, 2.4));
+      if (run) run();
+    };
+  }
+  return tree;
+}
 function bigVadaTalk() {
   const R = BIG, m = () => bigWho("man"), knows = () => !!fact("big.truth"), word = v => bigFact("vada", v); // prettier-ignore
-  const him =
-    (text, secs = 3) =>
-    () =>
-      worldAfter(0.3, () => say(m(), text, secs));
   const ask = [
     ["What is in that case?", "what", null, { need: () => !knows() }],
     ["I heard you both. Through the roof", "heard", null, { need: () => !!R.heard && !R.told }],
@@ -768,7 +776,7 @@ function bigVadaTalk() {
     ["He's coming with me. Now", "gun"],
     ["I shouldn't have come. I'm going", "go"],
   ]; // prettier-ignore
-  return {
+  return bigTwo({
     start: "start",
     nodes: {
       start: {
@@ -786,17 +794,15 @@ function bigVadaTalk() {
           "It wakes for one voice. His. And he will not speak to it.",
           "Tell your runner why, then. Go on.",
         ],
-        run: () => (
-          bigFact("truth"),
-          him("The last ship that asked it for fire burned. Forty thousand people. I carried it out.", 5)()
-        ),
-        opts: ask,
+        next: "whatHim",
       },
+      whatHim: { by: "man", say: ["The last ship that asked it for fire burned. Forty thousand people. I carried it out."], run: () => bigFact("truth"), opts: ask }, // prettier-ignore
       heard: {
         say: ["Then you know more than my own guard.", "You know he put himself in my way on purpose. And you in it with him."],
-        run: () => ((R.told = true), him("I'm sorry, runner. I needed to be robbed by somebody honest.", 3.6)()),
-        opts: ask,
+        run: () => (R.told = true),
+        next: "heardHim",
       },
+      heardHim: { by: "man", say: ["I'm sorry, runner. I needed to be robbed by somebody honest."], opts: ask },
       need: {
         say: [
           R.need
@@ -809,9 +815,9 @@ function bigVadaTalk() {
       },
       asked: {
         say: ["...No. Nobody has.", "Well? What do you want?"],
-        run: him("I want it lit by somebody who is afraid of it. I think that's you, Vada. I'd have to stay and be sure.", 5.4),
-        opts: ask,
+        next: "askedHim",
       },
+      askedHim: { by: "man", say: ["I want it lit by somebody who is afraid of it. I think that's you, Vada.", "I'd have to stay and be sure."], opts: ask },
       deal:
         fact("fall.gave") === "key" || bigTrust() >= 1
           ? {
@@ -838,23 +844,16 @@ function bigVadaTalk() {
           "Listen. It's counting. ...It's warm.",
           "Take him. Before I ask for more. And runner: I give you my word, and you give me yours. Nobody hears where it is.",
         ],
-        run: () => (
-          him("If it goes wrong you will see it, from wherever you are.", 3.4)(),
-          (R.pack = "them"),
-          word("word"),
-          bigFact("end", "deal")
-        ),
-        next: "dealt2",
+        run: () => ((R.pack = "them"), word("word"), bigFact("end", "deal")),
+        next: "dealtHim",
       },
+      dealtHim: { by: "man", say: ["If it goes wrong you will see it, from wherever you are."], next: "dealt2" },
       dealt2: { say: ["Go. They'll let you by."], run: () => (bigPeace(), bigCome(), worldAfter(2, bigWake)), next: null },
       side: {
         say: ["...You mean it.", "I had a speech ready for you. I had it since the lock."],
-        run: him("Thank you. ...Tell them I was robbed.", 3),
-        opts: [
-          ["Tell them yourself, one day", "sided"],
-          ["Wait. I take that back", "back"],
-        ],
+        next: "sideHim",
       },
+      sideHim: { by: "man", say: ["Thank you, runner. ...Tell them I was robbed."], opts: [["Tell them yourself, one day", "sided"], ["Wait. I take that back", "back"]] }, // prettier-ignore
       sided: {
         say: ["There's a berth here with your number on it, if you ever have none.", "Open the gate for the runner!"],
         run: () => (
@@ -926,14 +925,14 @@ function bigVadaTalk() {
         say: ["Go, then. The way you came. I haven't seen you.", "It's what everybody does."],
         run: () => (
           word("alive"),
-          him("It's all right, runner. Go home.", 3)(),
           (R.alone = true),
-          hudLine("Go back to your ship, or change your mind")
+          hudLine("Go back to your ship, the way you came. Or change your mind")
         ),
-        next: null,
+        next: "goHim",
       },
+      goHim: { by: "man", say: ["It's all right, runner. Go home."], next: null },
     },
-  };
+  });
 }
 // he is alone in there
 function bigManTalk() {
@@ -1050,7 +1049,7 @@ function bigEnd() {
   bigFact("how", bigHow());
   if (!R.man) bigFact("man", "left");
   bigFact("package", R.pack === "you" ? "you" : R.pack === "man" ? "man" : R.pack === "them" || !R.pack ? "them" : R.pack);
-  bigFact("hurt", BIG.foes.filter(f => f.dead && !f.off).length);
+  bigFact("hurt", BIG.foes.filter(f => f.dead && !f.off && !f.yield).length);
   if (!fact("big.end")) bigFact("end", { with: "out", stays: "stay", dead: "dead", left: "alone" }[man]);
   if (!fact("big.vada")) bigFact("vada", "alive");
   hudLine("");
@@ -1104,6 +1103,8 @@ function bigSum() {
       ? "Eleven thousand people, by the pipes"
       : f("vada") === "word"
         ? "Vada. She will not say it"
+        : f("how") === "talk" && man === "left"
+          ? "Vada. She let you walk out, and she will remember that you did"
         : "Nobody. They found an open grate, and a coat gone",
   );
   return [
@@ -1141,6 +1142,16 @@ STORY.splice(STORY.findIndex(s => s.id === "end"), 0, {
 }); // prettier-ignore
 const bigSkip = () => PLACE.id !== "bigship" && (fact("fall.choice") || fact("adrift.next")) !== "after";
 addEventListener("DOMContentLoaded", () => {
+  // lying on the grating you see through it, not your own knees and hands
+  const place = selfPlace, hands = handsPlace, lies = () => PLACE.id === "bigship" && BODY.y > 2.7 && BODY.low > 0.5 && bigIn([46.4, 28.9, 53.6, 35.6]) && !ACT && !BIG.busy; // prettier-ignore
+  selfPlace = cam => {
+    place(cam);
+    if (lies() && SELF.all) for (const m of SELF.all) m.hidden = true;
+  };
+  handsPlace = cam => {
+    hands(cam);
+    if (lies()) for (const s of [-1, 1]) for (const m of HANDS.arms[s].list) m.hidden = true;
+  };
   const end = MENUS.end;
   MENUS.end = () =>
     PLACE.id !== "bigship" ? end() : [
@@ -1176,6 +1187,8 @@ function bigLoad(s) {
   if (s.kidGo) bigPut(bigWho("pim"), 40.9, 17.9, 0);
   if (s.peace) (bigPeace(), (R.peace = true));
   if (s.man === "with") (bigPut(m, BODY.x - Math.cos(BODY.yaw), BODY.z - Math.sin(BODY.yaw), BODY.yaw), mateStart(m));
+  // (the task line is not kept: say again what is next)
+  hudLine(R.peace ? "The gate is open. Go home" : R.man || R.alone || R.pack === "you" || R.left ? "Back to your ship" : R.bowl ? "Carry the bowl to the red room, slowly" : R.kidGo && R.vada === "room" ? "After the child, behind the school's cloth" : R.vada === "out" ? "She is gone. He is alone down there" : "Find where they keep him");
   if (s.man === "dead") (delete SCENES.actors.man, Object.assign(m, { dropWant: 0.9, leanWant: 0.75, shut: true }));
 }
 

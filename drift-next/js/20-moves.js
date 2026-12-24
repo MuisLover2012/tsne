@@ -633,7 +633,10 @@ function fightHud() {
     B.Great.style.opacity = GREAT.rest > 0 ? 0.35 : 1;
     hudShow(B.Grab, !!GRAB.f || !!GRAB.can);
     hudText(B.Grab, GRAB.f ? "Choke" : "Grab");
-    hudText(B.Trick, GRAB.f ? "Throw" : { maul: "Blast", gate: "Charge", needle: "Breath" }[GUN.id] || "");
+    hudText(B.Trick, GRAB.f ? "Throw" : ARM_TRICK[GUN.id] || "");
+    const g = GUN.id && gunNow(), slot = g && g.slot; // prettier-ignore
+    hudText(B.Shoot, slot === "throw" ? "Throw" : slot === "hand" ? "Hit" : "Shoot");
+    hudShow(B.Load, !!g && !slot && !!g.reload);
   }
   // the marks at the edge: someone you can't see is about to strike or shoot (22-foes fills FIGHT.signs)
   for (let i = 0; i < 4; i++) {

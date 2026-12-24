@@ -142,7 +142,7 @@ const args = process.argv.slice(2),
       S(2);
       return { s, mode, use, gun: fact("heist.gun"), has: gearHas("tack"), paid: fact("heist.paid"), left: QUEST.cells, ring: gearHas("ring"), tamo: fact("heist.tamo"), at: HEIST.mode };
     });
-    say(r.has === 1 && ["bought", "traded"].includes(r.gun) && r.paid > 0 && r.paid < 30 && !r.ring, "bought with cells and a ring: he fetches it, you take it", r);
+    say(r.has === 1 && ["bought", "traded"].includes(r.gun) && r.paid > 0 && r.paid < 30 && r.ring === (r.s.mine ? 0 : 1), "bought: he fetches it, you take it", r);
     r = await p.evaluate(() => {
       fresh("tinker", 6);
       tradeOpen("tamo", {});

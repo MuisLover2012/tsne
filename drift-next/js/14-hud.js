@@ -102,6 +102,12 @@ function say(person, text, secs) {
   HUD.bubbles.push({ person, text, e, t: Math.max(secs || 0, len + 0.6, 1.2 + text.length * 0.045) });
   return len;
 }
+// does somebody else near you speak just now? (whoever has only small talk waits for them)
+const hudSpeaking = (p, far = 5.5) =>
+  HUD.bubbles.some(b => {
+    const at = b.person.head ? b.person.head() : b.person.at;
+    return !b.gone && b.t > 0.3 && b.person !== p && at && len2(at[0] - BODY.x, at[2] - BODY.z) < far && Math.abs(at[1] - BODY.y - 1.5) < 2;
+  });
 // put the bubbles where the heads are; the nearest one you cannot see goes to the bottom line
 function hudBubbles(dt) {
   let low = null;
@@ -120,7 +126,9 @@ function hudBubbles(dt) {
         s = clear && hudSpot(at, 0.24),
         seen = s && s[0] > 40 && s[0] < innerWidth - 40 && s[1] > 30 && s[1] < innerHeight * 0.8;
       hudShow(b.e, !!seen);
-      if (seen) b.e.style.transform = `translate(${Math.round(s[0])}px, ${Math.round(s[1])}px) translate(-50%, -100%)`;
+      // (never over the edge of the screen; its size is measured once, when it is first seen)
+      if (seen && !b.w) ((b.w = b.e.offsetWidth), (b.h = b.e.offsetHeight));
+      if (seen) b.e.style.transform = `translate(${Math.round(clamp(s[0], b.w / 2 + 8, innerWidth - b.w / 2 - 8))}px, ${Math.round(Math.max(s[1], b.h + 8))}px) translate(-50%, -100%)`;
       else if (wall || (clear && far < 5)) low = b; // (talk from behind a wall that is not yours to hear is only heard, not read)
     }
   }
@@ -132,6 +140,8 @@ function hudBubbles(dt) {
 // ---- talks: { start, nodes: { id: { say: [lines], opts: [[words, next]], next, part, run } } }. Choices stand small at the bottom ----
 function talkOpen(person, tree, done) {
   Object.assign(TALK, { on: tree, person, done });
+  for (const b of HUD.bubbles) if (b.person !== person) b.t = 0; // (who spoke round you stops: now it is you two)
+  for (const l of (typeof SOUND === "object" && SOUND.live) || []) if (l.id !== person.id) l.stop();
   if (person.head) bodyGaze(person.head, 2.2, 0, -0.32, 3.2); // your eyes go to his face, just over the middle
   hudShow(el("talk"), true);
   talkGo(tree.start);

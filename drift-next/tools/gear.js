@@ -115,11 +115,14 @@ const path = require("path");
     usePress(true);
     S(1.6);
     const stole = [gearHas("tin"), gearHot("tin")];
-    mindGlance(mindBody("hesk"), "you", 9);
+    // (she goes on counting and may look down again: the hand goes out when she does look)
+    for (let i = 0; i < 400 && !(gearSeen("hesk") && SCENES.actors.hesk); i++) S(0.05);
+    delete SCENES.actors.hesk;
+    mindBody("hesk").look_ = "you";
     at("tape");
     usePress(true);
-    S(1.4);
-    return { seen: seen / 400, stole, caught: fact("gear.caught.hesk"), mood: mindMood("hesk") };
+    S(2);
+    return { seen: seen / 400, stole, caught: fact("gear.caught.hesk"), mood: mindMood("hesk"), tape: gearHas("tape"), told: el("tell").textContent, back: sceneStart("hesk") };
   });
   say(r.seen > 0.1 && r.seen < 0.8, "she looks at you some of the time", r.seen);
   say(r.stole[0] === 1 && r.stole[1], "stolen while she looks down", r.stole);

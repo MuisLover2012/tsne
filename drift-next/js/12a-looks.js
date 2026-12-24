@@ -12,16 +12,41 @@ const INSIDE = "*"; // a voxel nobody can see: any box may run through it
 // (while LATER is a list, the work is put on it as a generator instead, for 12's personSteps to do a little at a time)
 let LATER = null;
 function voxels(m, ...how) {
-  if (LATER) LATER.push(voxelSteps(m, ...how));
-  else runAll(voxelSteps(m, ...how));
+  const key = CARVED_BY.key && CARVED_BY.key + CARVED_BY.n++,
+    steps = CARVED_BY.have.has(key) ? voxelsAgain(m, CARVED_BY.have.get(key), ...how) : voxelSteps(m, key, ...how);
+  if (LATER) LATER.push(steps);
+  else runAll(steps);
   return m;
 }
-function* voxelSteps(m, size, x0, y0, z0, x1, y1, z1, f, C, round) {
+// what was carved before is kept as places in its grid, so the same body made again (the next place, a fight again) costs next to nothing.
+// key: whose body and which part it is (12's partMover says so; none: nothing is kept); n: how many carvings that part has had
+const CARVED_BY = { have: new Map(), key: "", n: 0, size: 0, most: 6e6 };
+function voxelsKeep(key, name, list) {
+  const K = CARVED_BY;
+  K.have.set(key, { name, list: new Int16Array(list) });
+  K.size += list.length * 2;
+  for (const [k, v] of K.have) {
+    if (K.size < K.most) break;
+    K.size -= v.list.length * 2;
+    K.have.delete(k);
+  }
+}
+// one carved box: from (i, j, k) on, w by h by d voxels, in the colour s
+const voxelBox = (m, size, x0, y0, z0, i, j, k, w, h, d, s, round) => m.box(x0 + i * size, y0 + j * size, z0 + k * size, x0 + (i + w) * size, y0 + (j + h) * size, z0 + (k + d) * size, s[0], { kind: s[1], wear: 0.25, seed: 0.37, solid: false, rim: 0, round }); // prettier-ignore
+function* voxelsAgain(m, { name, list: L }, size, x0, y0, z0, x1, y1, z1, f, C, round) {
+  for (let a = 0, n = 0; a < L.length; a += 7) {
+    if (++n % 200 === 0) yield;
+    voxelBox(m, size, x0, y0, z0, L[a], L[a + 1], L[a + 2], L[a + 3], L[a + 4], L[a + 5], C[name[L[a + 6]]], round);
+  }
+}
+function* voxelSteps(m, keep, size, x0, y0, z0, x1, y1, z1, f, C, round) {
   const nx = Math.max(1, Math.round((x1 - x0) / size)),
     ny = Math.max(1, Math.round((y1 - y0) / size)),
     nz = Math.max(1, Math.round((z1 - z0) / size)),
     all = new Array(nx * ny * nz).fill(null),
-    at = (i, j, k) => (j * nz + k) * nx + i;
+    at = (i, j, k) => (j * nz + k) * nx + i,
+    names = [],
+    made = [];
   let n = 0;
   for (let j = 0; j < ny; j++)
     for (let k = 0; k < nz; k++, (n += nx) > 400 && ((n = 0), yield))
@@ -57,9 +82,12 @@ function* voxelSteps(m, size, x0, y0, z0, x1, y1, z1, f, C, round) {
         }
         for (let b = 0; b < h; b++) for (let q = 0; q < d; q++) for (let p = 0; p < w; p++) if (g[at(i + p, j + b, k + q)] === c) g[at(i + p, j + b, k + q)] = null; // prettier-ignore
         // (a box that ends in the unseen middle stops there: its far side would only be drawn for nothing)
-        const s = C[c];
-        m.box(x0 + i * size, y0 + j * size, z0 + k * size, x0 + (i + w) * size, y0 + (j + h) * size, z0 + (k + d) * size, s[0], { kind: s[1], wear: 0.25, seed: 0.37, solid: false, rim: 0, round }); // prettier-ignore
+        voxelBox(m, size, x0, y0, z0, i, j, k, w, h, d, C[c], round);
+        if (!keep) continue;
+        if (!names.includes(c)) names.push(c);
+        made.push(i, j, k, w, h, d, names.indexOf(c));
       }
+  if (keep) voxelsKeep(keep, names, made);
 }
 // one small box of its own, turned if you like: buckles, noses, fingers
 const bit = (m, x, y, z, w, h, d, c, turn, round) => m.box(x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2, c[0], { kind: c[1], wear: 0.25, seed: 0.37, solid: false, rim: 0, turn, round }); // prettier-ignore

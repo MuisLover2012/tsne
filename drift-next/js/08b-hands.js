@@ -489,7 +489,11 @@ const HAND_SPOT = {};
 // which way your chest looks: along with your eyes, but in bed it stays as the body lies
 const handYaw = cam => (BODY.pose ? bodyPoseAt(BODY.pose.keys, BODY.pose.t, 4) : cam.yaw);
 // how far you lie back (1 flat, 0 upright), and the way from your head to your feet as you do
-const handLie = () => (BODY.pose ? 1 - smooth(clamp(BODY.pose.t / 1.2, 0, 1)) : 0);
+// (only out of a bed or off the floor: on a chair your arms hang as they do when you stand)
+const handLie = () => {
+  const p = BODY.pose;
+  return !p ? 0 : p.bed !== undefined ? 1 - smooth(clamp(p.t / 1.2, 0, 1)) : p.legs ? clamp(bodyPoseAt(p.legs, p.t, 7), 0, 1) : 0;
+};
 function handDown(yaw) {
   const r = handLie();
   return r ? vec.unit(vecOf(Math.cos(yaw) * r, -(1 - r) - 0.12 * r, Math.sin(yaw) * r)) : vecOf(0, -1, 0);

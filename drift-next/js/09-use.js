@@ -43,7 +43,7 @@ function useSees(eye, at) {
   return useRay(eye, SIGHT, l) > l - 0.12;
 }
 const SIGHT = [0, 0, 0],
-  RANK = new Map(); // how well you look at each thing in reach: less is better
+  RANK = { n: new Float64Array(512) }; // for each of PLACE.uses, how well you look at each thing in reach: less is better
 // find what you look at, and show what you can do with it
 function useLook(cam) {
   USE_CAM = cam;
@@ -52,8 +52,12 @@ function useLook(cam) {
     const dx = Math.cos(cam.yaw) * Math.cos(cam.pitch),
       dy = Math.sin(cam.pitch),
       dz = Math.sin(cam.yaw) * Math.cos(cam.pitch);
-    for (const u of PLACE.uses) {
-      RANK.set(u, 99);
+    const U = PLACE.uses;
+    if (RANK.n.length < U.length) RANK.n = new Float64Array(U.length * 2);
+    const rank = RANK.n;
+    for (let i = 0; i < U.length; i++) {
+      const u = U[i];
+      rank[i] = 99;
       if (u.off && u.off()) continue;
       const at = val(u.at),
         x = at[0] - cam.eye[0],
@@ -63,14 +67,16 @@ function useLook(cam) {
       if (l >= (u.near || 1.9)) continue;
       const c = (x * dx + y * dy + z * dz) / l;
       // near things may be further from the middle of your view; what lies nearest to the middle wins
-      if (c > (u.tight && u.tight() ? 0.965 : lerp(0.72, 0.93, clamp(l / 2, 0, 1)))) RANK.set(u, Math.acos(Math.min(1, c)) * l + l * 0.05);
+      if (c > (u.tight && u.tight() ? 0.965 : lerp(0.72, 0.93, clamp(l / 2, 0, 1)))) rank[i] = Math.acos(Math.min(1, c)) * l + l * 0.05;
     }
     for (let n = 0; n < 4 && !USE; n++) {
-      let best = null;
-      for (const u of PLACE.uses) if (RANK.get(u) < (best ? RANK.get(best) : 99)) best = u;
-      if (!best) break;
+      let at = -1,
+        least = 99;
+      for (let i = 0; i < U.length; i++) if (rank[i] < least) ((least = rank[i]), (at = i));
+      if (at < 0) break;
+      const best = U[at];
       if ((best.say() || (best.say2 && best.say2())) && useSees(cam.eye, val(best.at))) USE = best;
-      RANK.set(best, 99);
+      rank[at] = 99;
     }
   }
   hudAsk(USE);
@@ -117,6 +123,8 @@ function useStep() {
     dz = S ? S[1] - BODY.z : (z / d) * (d - want);
   poolShut();
   if (!S && d > want && far < 0) dx = dz = 0; // near enough
+  // (nearer than usual because your arm was too short from there: you stay, or it would push you off and pull you back until time is up)
+  if (!S && d < want && d > 0.42 && far > -0.03) dx = dz = 0;
   ACT.off = len2(dx, dz);
   if (ACT.off < 0.06 && far > 0) {
     // (your arm is too short from there: a little nearer)
@@ -140,7 +148,7 @@ function useTick(dt) {
   const far = a.stage === "reach" ? useStep() : (INPUT.to = null, 0); // (once it is there, your feet are yours again)
   if (a.stage === "reach") {
     if (h.k >= 1 && far < 0.03 && (a.off < 0.06 || a.t > 0.9)) ((a.stage = "on"), (a.t = 0));
-    else if (a.t > 1.6) return useStop(); // (something is in the way: the hand comes back, nothing happens)
+    else if (a.t > 1.6) return (a.touch.lean && hudTell("You can't reach it from here"), useStop()); // (something is in the way: the hand comes back, nothing happens)
     else return;
     if (!a.touch.raps) a.go();
   }

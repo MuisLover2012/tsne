@@ -68,6 +68,11 @@ const { chromium } = require("playwright"),
         T = CARDS.T;
       if (!on) break;
       if (on.hand !== was) ((was = on.hand), (began = t), (mine = 0));
+      // a card in somebody else's hand never shows you its face
+      for (const s of on.G.over ? [] : on.G.seats) if (s.id !== "you" && s.hole) for (const c of s.hole) {
+        const it = cardIt(c), F = it.F, e = USE_CAM.eye; // prettier-ignore
+        if (!it.m.hidden && it.mode === "hand" && F.y[0] * (e[0] - F.p[0]) + F.y[1] * (e[1] - F.p[1]) + F.y[2] * (e[2] - F.p[2]) > 0.02) note("another's face shows", `${s.id}, ${CARDS.seen}`);
+      }
       if (Math.round(t * 30) % 3 === 0) {
         out.checked++;
         for (const s of T.seats) {

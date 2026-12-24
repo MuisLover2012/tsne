@@ -498,6 +498,15 @@ function heistGiveBack() {
   factSet("shop.tamo.barred");
   factSet("shop.tamo.met");
 }
+// the lane guards took it off you, or you left it in their locker: they sell what they take, and he buys. It hangs in his case again
+function heistAgain() {
+  if (!fact("heist.gun") || gearHas("tack") || fact("story.gunShown")) return;
+  LEDGER.facts["heist.gun"] = LEDGER.facts["gun.way"] = LEDGER.facts["heist.price"] = LEDGER.facts["heist.how"] = undefined;
+  factSet("heist.key", false);
+  factSet("heist.again");
+  if (/robbed|missing/.test(fact("heist.tamo"))) factSet("heist.tamo", "even");
+  if (typeof storyKnow === "function") storyKnow("pawn", "eyes");
+}
 // he looks at the case, and it is empty
 function heistMissed(zone) {
   const here = zone === "shop" || heistWrong(zone);

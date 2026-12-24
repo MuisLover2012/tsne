@@ -288,12 +288,12 @@ const SHOP_KNOWS = {
     [() => ["in", "well"].includes(fact("job.shove")), 0.92, "I heard about Venn. Good."],
     [() => fact("job.heat") === "told", 1.12, "Somebody lost a berth over a heater. I hear who talked."],
     [() => !!fact("row.putOut"), 1.15, "You sleep warm, and somebody else doesn't. It's in the price."],
-    [() => fact("walk.wanted"), 1.2, "They showed me your face this morning. Standing next to you costs extra."],
+    [() => shopWanted(), 1.2, "They showed me your face this morning. Standing next to you costs extra."],
     [() => isFrom("fallen"), 1.15, "Upper ring price. You can hear why when you talk."],
     [() => isFrom("thief"), 1.1, "With you I count twice. Counting costs."],
   ],
   tamo: [
-    [() => fact("walk.wanted"), 1.25, "A face on a list! You need things more than other people do."],
+    [() => shopWanted(), 1.25, "A face on a list! You need things more than other people do."],
     [() => fact("raid.crate") || fact("raid.key"), 0.85, "Somebody went through the lane's hold. No, no. I say nothing. I like them."],
     [() => fact("job.box") === "sold", 0.88, "For the one who sold me Hesk's box? A friend's price."],
     [() => fact("job.debt") === "squeezed", 1.1, "You squeeze people for Kesh. So I ask a bit more. In case."],
@@ -334,15 +334,19 @@ function shopsOpen() {
     });
   }
 }
+const SHOP_MOOD = { warm: 0.85, calm: 1, cold: 1.25, angry: 1.6, afraid: 0.8 };
+// are they looking for you now? (once it is paid or forgotten, the price forgets too)
+const shopWanted = () => (lawIs() ? lawHeat() > 0 && (fact("walk.wanted") || lawWanted()) : fact("walk.wanted"));
 // what they ask for it before you talk: their greed, how they feel about you, what you did
 function shopPrice(id, thing) {
   const m = mindMood(id),
-    k = { warm: 0.85, calm: 1, cold: 1.25, angry: 1.6, afraid: 0.8 }[m] * (0.9 + mindTemper(id).greed / 400),
+    k = SHOP_MOOD[m] * (0.9 + mindTemper(id).greed / 400),
     named = shopNamed(id),
     plain = Math.round(THINGS[thing].worth * k);
   return Math.max(1, named < 0.93 ? Math.min(plain - 1, Math.round(plain * named)) : named > 1.07 ? Math.max(plain + 1, Math.round(plain * named)) : plain); // (what you did is worth a cell at least)
 }
-const shopPays = (id, thing, hot) => Math.max(THINGS[thing].worth ? 1 : 0, Math.floor(THINGS[thing].worth * SHOPS[id].pays * (hot ? 0.75 : 1) * ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) * clamp(1 / shopNamed(id), 0.75, 1.25) + 0.25));
+// (never more than six parts in ten of what they ask for the same thing: nobody gets rich by carrying one tin to and fro)
+const shopPays = (id, thing, hot) => Math.max(THINGS[thing].worth ? 1 : 0, Math.min(Math.floor(shopPrice(id, thing) * 0.6), Math.floor(THINGS[thing].worth * SHOPS[id].pays * (hot ? 0.75 : 1) * ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) * clamp(1 / shopNamed(id), 0.75, 1.25) + 0.25)));
 // the keeper stops what they do and turns to you; then goes on with it
 function shopStop(p) {
   if (SCENES.actors[p.id]) ((SHOP.held = SCENES.actors[p.id]), delete SCENES.actors[p.id]);

@@ -7,7 +7,7 @@ const storyKnow = (key, who = "eyes") => {
   if (GUN_NOTES[key]) hudTell("You remember that", 2.4);
 };
 // ---------- the gun as a thing you have ----------
-const isGunThing = id => THINGS[id] && (THINGS[id].kind === "gun" || !!THINGS[id].gun);
+const isGunThing = id => THINGS[id] && (THINGS[id].kind === "gun" || !!THINGS[id].gun || (!!THINGS[id].arm && !GUNS[THINGS[id].arm].slot));
 // the id of a gun you carry, or ""
 const storyGun = () => (typeof gearHas === "function" && Object.keys(THINGS).find(id => isGunThing(id) && gearHas(id) > 0)) || "";
 // (until other files bring guns as things, there is a plain one)
@@ -22,7 +22,7 @@ function gunFlat(m, id, up = 0) {
   const flat = (x0, y0, z0, x1, y1, z1, c, o = {}) => m.box(x0, z0 + up, -y1, x1, z1 + up, -y0, c, { ...o, ...(o.turn && { turn: [o.turn[0], o.turn[2], -o.turn[1]], pivot: [o.pivot[0], o.pivot[2] + up, -o.pivot[1]] }) });
   (GUNS[id] || GUNS.tack).build(() => ({ box: (...a) => (a[7] && a[7].turn && !a[7].pivot ? null : flat(...a)) }));
 }
-ITEM_SHAPES.yourgun = m => gunFlat(m, (THINGS[storyGun()] || {}).gun || "tack");
+ITEM_SHAPES.yourgun = m => gunFlat(m, (THINGS[storyGun()] || {}).gun || (THINGS[storyGun()] || {}).arm || "tack");
 HOLDS.yourgun = { ...HOLDS.pistol };
 
 // ---------- what you know, in your own words ----------
@@ -66,7 +66,7 @@ addJob("hood", {
 });
 addJob("gun", {
   name: "A gun",
-  notes: [[() => fact("story.gunWanted"), "He wants to see a gun before we go. Nobody down here sells one with the door open. I'll have to ask around."], ...Object.keys(GUN_NOTES).map(k => [() => !!fact("story.knows." + k), () => noteOf(k)])],
+  notes: [[() => fact("story.gunWanted"), "He wants to see a gun before we go. Nobody down here sells one with the door open. I'll have to ask around."], [() => !!fact("heist.again") && !fact("story.gunShown"), "The lane guards have my gun. No. Had. They sell what they take, and Tamo buys. It'll hang in his cage again."], ...Object.keys(GUN_NOTES).map(k => [() => !!fact("story.knows." + k), () => noteOf(k)])],
   ends: { shown: "It lay on his table. He gave it back." },
   places: {},
 });
@@ -91,7 +91,7 @@ const gunKeeper = back => ({
       ...back,
     ],
   },
-  gunman: { run: () => (asked("keeper")(), storyKnow("pawn", "keeper")), say: ["Him? Then he'll finally give me my table back.", "Tamo. Pawnshop, up on the walkway. There's one in his cage. You didn't get that from a woman with a bar to lose."], opts: back },
+  gunman: { run: () => (asked("keeper")(), storyKnow("pawn", "keeper")), say: ["Him? Then he'll finally give me my table back.", "Tamo. The pawnshop, first door on the left when you go out to the plaza. There's one in his cage. You didn't get that from a woman with a bar to lose."], opts: back },
   gunpaid: { run: () => (asked("keeper")(), storyKnow("pawn", "keeper")), say: ["Tamo. The pawnshop. There's a pistol in the cage behind him.", "Count your fingers when you come out."], opts: back },
   gunknow: { run: () => (asked("keeper")(), storyKnow("pawn", "keeper")), say: ["I do. That's why I'd rather you didn't.", "...Tamo, at the pawnshop. In the cage. Don't let him tell you it's rare."], opts: back },
 }); // prettier-ignore
@@ -198,7 +198,7 @@ function benchTick(dt) {
   if (PLACE.id !== "bar" || !gunAsk() || fact("story.asked.bench") || TALK.on || CARDS.on) return;
   const d = len2(BODY.x - 7.2, BODY.z - 7.8);
   if (d > 3.3) return void (BENCH.n < 0 && (BENCH.t = 0)); // (you have to stand near, and stay)
-  if ((BENCH.t -= dt) > 0) return;
+  if ((BENCH.t -= dt) > 0 || (BENCH.n < 0 && hudSpeaking(null))) return;
   if (++BENCH.n < BENCH_SAY.length) {
     const [id, text] = BENCH_SAY[BENCH.n];
     say(choiceWho(id), text, 2.6);
@@ -212,12 +212,12 @@ function benchTick(dt) {
 }
 // ---------- or your own eyes: you walk into the pawnshop and there it hangs ----------
 function pawnTick() {
-  if (PLACE.id !== "well" || !gunAsk() || fact("story.knows.price") || Math.abs(BODY.y - WELL.mid) > 0.6 || TALK.on) return;
+  if (PLACE.id !== "well" || !gunAsk() || fact("story.knows.price") || BODY.y > 1 || TALK.on) return;
   if (BODY.x > PAWN.x0 && BODY.x < PAWN.x1 && BODY.z > PAWN.cage - 0.5 && BODY.z < PAWN.z1 - 0.7) (storyKnow("pawn", "eyes"), storyKnow("price", "eyes"));
 }
 // where to look for it: only what somebody told you, true or not
 function gunWay() {
-  const at = fact("story.knows.pawn") ? [(PAWN.door[0] + PAWN.door[1]) / 2, WELL.mid + 1.4, PAWN.z1] : fact("story.knows.false") && !fact("story.asked.oke") ? [21.6, 1.4, -6] : null;
+  const at = fact("story.knows.pawn") ? [(PAWN.door[0] + PAWN.door[1]) / 2, 1.4, PAWN.z1] : fact("story.knows.false") && !fact("story.asked.oke") ? [21.6, 1.4, -6] : null;
   if (!at) return null;
   if (PLACE.id === "well") return at;
   if (PLACE.id === "bar") return withWay();
@@ -315,10 +315,10 @@ function manShoulders() {
 const STORY_SHOWS = {
   well: () =>
     [
-      { at: [6.6, 2.4], r: 3, say: { stolen: "That's the pawnshop, up there. Don't look at it.", force: "Somebody is sweeping glass in the pawnshop. ...You did that.", blackmail: "Tamo is watching you go. What did you say to him?" }[fact("story.gunHow")], secs: 3.2 }, // prettier-ignore
+      { at: [6.6, 2.4], r: 3, say: { stolen: "That's the pawnshop, over there. Don't look at it.", force: "Somebody is sweeping glass in the pawnshop. ...You did that.", blackmail: "Tamo is watching you go. What did you say to him?" }[fact("story.gunHow")], secs: 3.2 }, // prettier-ignore
       { at: [11.5, 1.7], r: 3, say: "I came down here once to give a speech. They'd swept the floor for it.", secs: 3.6 },
       { at: [17.5, 0.2], r: 3, say: fact("story.noorTold") ? "That woman up there is pointing at us. Did you talk to her?" : fact("row.putOut") === "ilse" && !fact("row.ilseHelped") ? "There's an old woman on the floor back there. She knows your name." : "Nobody looks at me. It's very restful.", secs: 3.4 }, // prettier-ignore
-      { at: [23, -2.6], r: 3.5, see: [32, 1.4, -3.15], say: "That door. It goes to the docks.", secs: 3 },
+      { at: [20.6, -1.4], r: 3, see: [32, 1.4, -3.15], say: "That door. It goes to the docks.", secs: 3 },
     ].filter(q => q.say),
 };
 const IDLE_SAY = ["Is this where you think, or where you're lost?", "It ticks faster when we stand still.", "I can wait. I'm only saying that others can't."];

@@ -353,6 +353,16 @@ function cardFan(F, j, apart, lean = 0.1) {
     F.z[i] = z * c - x * q;
   }
 }
+// a card in somebody else's hand never shows you its face, however that hand turns: at most you see it from its edge
+function cardGuard(F) {
+  const e = USE_CAM.eye, y = F.y; // prettier-ignore
+  vunit(vset(CARD_T1, e[0] - F.p[0], e[1] - F.p[1], e[2] - F.p[2]));
+  const d = vdot(y, CARD_T1) + 0.03;
+  if (d <= 0) return;
+  vunit(vadd(y, y, CARD_T1, -d));
+  vunit(vadd(F.z, F.z, y, -vdot(F.z, y)));
+  vcross(F.x, y, F.z);
+}
 function cardsMove(dt) {
   const L = CARDS.T.moving;
   for (let i = L.length; i--; ) {
@@ -384,6 +394,7 @@ function cardsMove(dt) {
         vcross(CARD_MID.x, CARD_MID.y, CARD_MID.z);
         cardMix(F, CARD_MID, it.to, k);
       } else frameCopy(F, it.to);
+      cardGuard(F);
     } else if (it.mode === "slide") {
       // let go low over the felt: fast at first, turning a little, down on it at the end
       const e = 1 - Math.pow(1 - it.k, 2.4),
@@ -1260,7 +1271,7 @@ function cardsGive(from, to, n) {
   a.stack -= n;
   b.stack += n;
   // pushed to the middle by the one, taken from there by the other
-  const mid = cardSpot(PLACE.cards.you, 0.05, 0.2),
+  const mid = cardSpot((B.p ? B : A).a, 0.12, 0.06), // (a hand's width nearer to them: their arm is the shorter one)
     // (bent over the table for as long as the arm is out)
     bent = st => [["set", "leanWant", 0.62], ["wait", 0.4], ...st.slice(0, -2), ["set", "leanWant", 0], ...st.slice(-2)],
     ride = (CARDS.T.ride ||= cardThing("ride", mid)),

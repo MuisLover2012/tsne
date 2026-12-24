@@ -285,7 +285,7 @@ function lawEnter() {
     if (p.hidden && !S.after) (jobPut(p.id, ...P.in[i]), personPose(p, 1 / 60));
   });
   if (P.door && PLACE.doors[P.door]) doorSet(PLACE.doors[P.door], true);
-  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0 });
+  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0, seen: false, said: false, shown: false });
   men.forEach((p, i) => worldAfter(P.door ? 0.7 + i * 0.6 : i * 0.5, () => LAW.mode === "come" && lawWalk(p, S.at[0] + i * 0.8, S.at[2] + i * 0.5, 1.5)));
 }
 // these guards come straight at you
@@ -358,8 +358,16 @@ function lawGuardTick(dt) {
         else p.path = null;
       });
       if (d < 5 && !L.said) ((L.said = true), lawSay(lawHeat() > 1 ? "You. Stay where you are." : "Hold on a moment.", 2.2));
-      if (d < 1.45 && !TALK.on && !BODY.pose) return void lawStop(men[0]);
+      // (a counter between you: they stop you over it)
+      L.over = d < 3.2 && BODY.pace < 0.4 && men.every(p => p.v < 0.15) ? (L.over || 0) + 0.35 : 0;
+      if ((d < 1.45 || L.over > 1.2) && !TALK.on && !BODY.pose) return ((L.over = 0), void lawStop(men[0]));
       if (BODY.pace > 1.3 && d > 2.2 && L.said) return void lawRun(); // (you did not wait)
+    } else if (L.lost > 0.6 && !L.shown && PLACE.id === "well" && HEIST.mode === "shout" && heistZone() !== "hall") {
+      // (you duck behind his counter: he points, and they come in)
+      L.shown = true;
+      L.lost = 0;
+      heistTell("In here! Behind there! Look!", 2.4);
+      men.forEach((p, i) => lawWalk(p, BODY.x + i * 0.5, BODY.z + 0.75, 1.6) || lawWalk(p, 12.2 + i * 0.7, PAWN.cage + 0.75, 1.6));
     } else if ((L.lost += men.some(p => p.path) ? 0 : 0.35) > 5) (lawSay(fact("law.mark") ? "Not here. Somebody will talk." : "Nothing. As always.", 2.6), lawGone());
     return;
   }
@@ -414,7 +422,8 @@ function lawHid(p) {
 
 // ---------- a guard stops you: the talk ----------
 // what you have on you that is not yours, or that nobody may have: [ids]
-const lawHotThings = () => gearData().have.filter(r => r.hot || ["dust", "pass"].includes(r.id)).map(r => r.id);
+const lawNever = id => ["dust", "pass"].includes(id) || ARM_BANNED.includes((THINGS[id] || {}).arm); // (what nobody may have)
+const lawHotThings = () => gearData().have.filter(r => r.hot || lawNever(r.id)).map(r => r.id);
 function lawStop(who, o = {}) {
   const g = typeof who === "string" ? mindBody(who) : who,
     L = LAW;
@@ -456,6 +465,7 @@ function lawStop(who, o = {}) {
       ["Lift the cells off his own belt and pay with them", "belt", () => (T.once = true), { need: () => isFrom("thief") && !fact("law.once.thief"), tag: "Thief" }],
       ["Ask the dock crew. I carried with them all shift", "crew", () => (T.once = true), { need: () => (isFrom("hauler") || ["in", "liked"].includes(lawStand("dock"))) && !fact("law.once.dock") && small, tag: isFrom("hauler") ? "Hauler" : "Dockers" }],
       ["That lamp over you is about to go. I can stop it", "lamp", () => (T.once = true), { need: () => isFrom("tinker") && !fact("law.once.tinker") && small, tag: "Tinker" }],
+      ["You have heard of me. Do you want to find out?", "feared", () => (T.once = true), { need: () => skillStage() >= 2 && !["kill", "breakout"].includes(kind) && !fact("law.feared") }],
       [`Ask ${pal && pal.name}. ${pal && pal.they}'ll speak for me`, "pal", () => factSet("law.spoke." + pal.id), { need: () => !!pal && kind !== "kill" }],
       ["It was Wick. He sits up on the deck, by the rail", "blame", () => lawBlame("wick"), { need: () => blame && !T.blamed }],
       ["(Look at the man beside you)", "cloak", () => (factSet("law.manPaid"), withJudge(-2)), { need: () => !!man }],
@@ -477,6 +487,7 @@ function lawStop(who, o = {}) {
     belt: ok([`One, two... ${N}. Exact.`, "Funny. My belt feels light. Off with you."], () => (factSet("law.once.thief"), settle())),
     crew: ok(["Half that crew owes me money. If they say so, it's so.", "Go and carry something."], () => (factSet("law.once.dock"), settle())),
     lamp: ok(["That one? It's been spitting at me all week.", "...Look at that. Quiet. I never stopped you."], () => (factSet("law.once.tinker"), settle())),
+    feared: ok(["...There are only two of us.", "Go. Go, before he looks round. I'll have to say something about this."], () => (factSet("law.feared"), lawClean(), factAdd("law.sour.guard", 1.5))),
     pal: ok([pal ? `${pal.name}? If ${pal.name} says so.` : "", "Don't use that up on nothing."], () => (factSet("law.owes." + (pal || {}).id, 1), settle())),
     blame: ok(["Wick. Him with the short coat? Thin one.", "I'll go up and ask. Stay out of trouble."]),
     cloak: ok(["...", "He's with you? Then that's all right. That's more than all right."], () => (settle(), worldAfter(2, () => withMan() && say(withMan(), "That was for the ship. Don't spend me again.", 3)))),
@@ -506,10 +517,12 @@ function lawPal() {
 // what is not yours goes back to who it belongs to; what nobody may have is gone
 function lawGiveBack() {
   const D = gearData();
-  for (const r of D.have.filter(r => r.hot || ["dust", "pass"].includes(r.id))) {
+  for (const r of D.have.filter(r => r.hot || lawNever(r.id))) {
     if (r.hot) mindTake(r.hot, "returned", r.hot);
     D.have.splice(D.have.indexOf(r), 1);
   }
+  callSafe("heistAgain", heistAgain);
+  if (HEIST.place === PLACE && HEIST.lid) HEIST.lid.to = 0;
   lawMark(-0.8);
   factAdd("law.fine", -3);
   sfx("cloth", null, 0.8);
@@ -536,7 +549,7 @@ function lawFight(kinds = ["lawbar", "lawbar"]) {
   P.nav = lawPlace().nav;
   P.waves = null;
   P.foes = men.map((p, i) => ({ kind: lawHeat() > 2 && i ? "lawgun" : kinds[i % 2] || "lawbar", name: "Guard", x: p.x, z: p.z, yaw: p.yaw }));
-  P.guns = Object.keys(GUNS).filter(id => gearHas(id) > 0);
+  P.guns = Object.keys(GUNS).filter(id => gearHas(armThing(id)) > 0);
   P.again = () => lawCell("beaten");
   men.forEach(p => (p.hidden = true));
   fightOpen();
@@ -626,7 +639,7 @@ function lawKind(kind, of = "") {
 }
 // what you did in other files, and to which people it counts: [fact, value or null for any, group, how much]
 const DEEDS = [
-  ["row.ilseHelped", null, "row", 1.5], ["row.ilsePaid", null, "row", 2], ["row.berthLent", null, "row", 1], ["job.heat", "kept", "row", 1.5], ["job.heat", "both", "row", 2], ["job.heat", "told", "row", -2.5], ["job.shove", "in", "row", 1.5], ["job.shove", "mine", "row", -1],
+  ["row.ilseHelped", null, "row", 0.5], ["row.ilsePaid", null, "row", 2], ["row.berthLent", null, "row", 1], ["job.heat", "kept", "row", 1.5], ["job.heat", "both", "row", 2], ["job.heat", "told", "row", -2.5], ["job.shove", "in", "row", 1.5], ["job.shove", "mine", "row", -1],
   ["job.box", "straight", "well", 1.5], ["job.box", "cheat", "well", -1.5], ["job.box", "bolt", "well", 1], ["job.box", "sold", "well", -2.5], ["job.debt", "squeezed", "cards", 1.5], ["job.debt", "gone", "cards", -1], ["job.debt", "won", "well", 1],
   ["walk.check", "bribe", "guard", 1], ["walk.check", "badge", "guard", 1.5], ["walk.check", "run", "guard", -1.5], ["walk.named", "kesh", "cards", -2.5], ["walk.named", "kesh", "guard", 1.5], ["walk.named", "hob", "row", -1.5], ["walk.named", "hob", "guard", 1],
   ["raid.prisoner", "freed", "dock", 2], ["raid.prisoner", "left", "dock", -1], ["raid.hurt", null, "guard", -1.5], ["raid.crate", null, "dock", 0.5], ["row.believer", null, "choir", 2], ["law.told", "sava", "well", -4], ["law.told", "ketch", "row", -4], ["law.told", "varrok", "dock", -3], ["law.told", null, "guard", 2.5],
@@ -833,7 +846,11 @@ function lawArrive() {
 addEventListener("load", () => {
   if (typeof shopPrice !== "function") return;
   const price = shopPrice;
-  shopPrice = (id, thing) => Math.max(1, Math.round(price(id, thing) * { in: 0.85, liked: 0.95, known: 1, sour: 1.15, out: 1.35 }[lawStand("well")]));
+  // (what this keeper feels is in the price already: of two that point the same way only the stronger counts)
+  shopPrice = (id, thing) => {
+    const k = { in: 0.85, liked: 0.95, known: 1, sour: 1.15, out: 1.35 }[lawStand("well")], m = SHOP_MOOD[mindMood(id)]; // prettier-ignore
+    return Math.max(1, Math.round(price(id, thing) * (k > 1 && m > 1 ? Math.max(1, k / m) : k < 1 && m < 1 ? Math.min(1, k / m) : k)));
+  };
 });
 {
   const step = sceneTick;
@@ -846,5 +863,6 @@ saveable(
 );
 // what came of other places
 onFact("raid.alarm", v => v && lawIs() && lawKnow("trespass", 4));
-onFact("raid.hurt", v => v > 0 && fact("raid.seen") && lawIs() && lawKnow("assault", 4 + 2 * v));
+// (one deed that grows: the first one is what they come for, each more costs two cells)
+onFact("raid.hurt", (v, was) => v > (was || 0) && fact("raid.seen") && lawIs() && (was > 0 ? (factAdd("law.fine", 2 * (v - was)), lawMark(0.3 * (v - was), "assault")) : lawKnow("assault", 4 + 2 * v)));
 onFact("walk.wanted", v => v && lawIs() && (factAdd("law.fine", 5), lawMark(Math.max(0, 1.9 - lawNum("law.mark")), "trespass"), lawShow()));

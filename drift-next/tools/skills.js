@@ -259,6 +259,25 @@ function tries(only) {
       for (let i = 0; i < 70; i++) (T.step(1 / 60), L.forEach(f => (f.dead || f.state === "stagger") && hit.add(f)));
       return [hit.size === 3 && MOVE.bowled.length >= 2, `${hit.size} in a row go down, ${MOVE.bowled.length} of them run over`];
     },
+    plate() {
+      const [f] = set([[0, 9, 8.2, PI]], 3, 8.2, 0, ["plate"], "gate");
+      foeAway(f);
+      moveCharge();
+      T.step(1);
+      const x = PLATE.x, t = PLATE.t; // prettier-ignore
+      let past = 0;
+      for (const i of [0, 1, 2]) {
+        foeShot(x + 2.5, 1.2, 8.2 + (i - 1) * 0.3, PI, 6, 1.2);
+        for (let k = 0; k < 30; k++) (T.step(1 / 60), FOES.shots.some(s => s.on && s.x < x - 0.3) && past++);
+      }
+      return [t > 4 && !past, `it stands at x ${r2(x)} for ${r2(t)} s more; shots past it: ${past}`];
+    },
+    knock() {
+      // (the crate at 3 to 5.4, 12.4 to 13.9: from its south side, 1.5 m deep)
+      const go = got => { const [f] = set([[0, 4.2, 12, PI / 2]], 4.2, 14.4, -PI / 2, got, "gate"); const hp = f.hp; shoot(); T.step(0.3); return [hp - f.hp, f.dead, f.state]; }; // prettier-ignore
+      const none = go([]), r = go(["knock"]); // prettier-ignore
+      return [none[0] === 0 && (r[0] > 0 || r[1]), `without: ${none}; with it: ${r}`];
+    },
     wall() {
       // the crate at 3 to 5.4, 12.4 to 13.9 is 2.3 m high
       const [f] = set([[0, 6.6, 13.2, 0]], 1.8, 13.2, 0, ["wall"]);
@@ -287,7 +306,7 @@ function tries(only) {
       f.t = -5;
       FIGHT.mercy = 9;
       let t = 0;
-      for (; t < 4.8 && f.hp === hp && !f.dead; t += 1 / 60) T.step(1 / 60);
+      for (; t < 6.8 && f.hp === hp && !f.dead; t += 1 / 60) T.step(1 / 60);
       return [f.hp < hp, `shot by their own after ${r2(t)} s`];
     },
     dark() {

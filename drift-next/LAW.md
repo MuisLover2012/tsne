@@ -35,3 +35,7 @@ Every way leads out to the Well with the story going on. The cloaked man has hea
 The page "Word" in the menu says all this in plain words.
 
 **6. Kindness** is a deed like any other: seen, told on, kept. Help, a gift, a debt paid, keeping quiet. It is what opens the cell from outside.
+
+**7. Weapons.** One in your hand where a guard sees it: a word first ("Put that away"), and if you don't, he stops you ("what you carry"). Tools (Iron, Breaker) are no trouble. Forbidden: Lob, Gyre, Arc, Limpet:
+guards keep them for good when they stop you for it or lock you up. The rest lies in your locker. If the law takes the story's gun before you showed it, Tamo has it for sale again.
+**8. Prices.** What a keeper feels and what the Well says of you count once: the stronger of two that point the same way. A wanted face costs extra only as long as you are wanted. Nobody buys for more than six tenths of what they ask.

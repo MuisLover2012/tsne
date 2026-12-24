@@ -460,10 +460,9 @@ function docksTick(dt) {
   if (!D.asked && x > DOCK.gate - 5 && x < DOCK.gate && BODY.z > 9) {
     D.asked = true;
     const [ask, told, by] = docksWords(); // (content/choices.js: what he has heard of you)
-    const a = 0.5 + ((g && say(g, ask, 1.8)) || 1.4), b = a + 0.5 + told.length * 0.05; // (each waits for the other to have said it) // prettier-ignore
+    const a = 0.5 + ((g && say(g, ask, 1.8)) || 1.4); // (each waits for the other to have said it)
     if (g) personLook(g, "you");
-    worldAfter(a, () => m && say(m, told, 1));
-    worldAfter(b, () => ((bar.want = 1), g && say(g, by, 2), sfx("doorOpen", bar.at)));
+    worldAfter(a, () => worldAfter(0.5 + ((m && say(m, told, 1)) || 1 + told.length * 0.045), () => ((bar.want = 1), g && say(g, by, 2), sfx("doorOpen", bar.at))));
     worldAfter(7, () => g && personLook(g, null));
   }
   const inWay = Math.abs(x - DOCK.gate) < 1.6 || (m && Math.abs(m.pos[0] - DOCK.gate) < 1.6);
@@ -478,7 +477,7 @@ function docksTick(dt) {
     if (m) mateTo([[-1.5, 0.35], [-0.72, 0.3]], 0, 0.9); // prettier-ignore
     hudTell("Shut the hatch, then take the helm.", 5);
   }
-  if (D.step === "in" && PLACE.doors.hatch.open === 0 && aboard(x, BODY.z) && (!m || !m.path)) {
+  if (D.step === "in" && PLACE.doors.hatch.open === 0 && aboard(x, BODY.z - 0.2) && (!m || !m.path)) { // (you may have stepped to the very sill to reach her edge)
     D.step = "go";
     PLACE.doors.hatch.locked = true;
     sfx("locked", PLACE.doors.hatch.at);
