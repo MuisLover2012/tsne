@@ -119,10 +119,10 @@
     </main>
     <script>
       {
-        const LOOKS = [[7, "Pressure"], [8, "Clockwork"], [9, "Steam glass"]], // prettier-ignore
+        const LOOKS = [[10, "Calm"], [7, "Pressure"], [8, "Clockwork"], [9, "Steam glass"]], // prettier-ignore
           SHOWS = [["talk", "Talk"], ["shop", "Shop"], ["skills", "Skills"], ["items", "Items"], ["walk", "Walk"], ["fight", "Fight"], ["set", "Settings"], ["start", "Start"]], // prettier-ignore
           $ = id => document.getElementById(id),
-          now = { look: 7, show: "talk" };
+          now = { look: 10, show: "talk" };
         // the buttons, and which of them is on
         const mark = () => {
           for (const [id, key] of [["looks", "look"], ["shows", "show"]]) // prettier-ignore

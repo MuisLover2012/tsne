@@ -556,12 +556,13 @@ function wristOff() {
   e.style.width = e.style.height = e.style.transform = e.style.opacity = e.ls = "";
   e.lw = e.lh = 0;
 }
-// ---- which look: #ui=1 to 3 or 7 to 9 in the address, else the setting ----
+// ---- which look: #ui=1 to 3 or 7 to 10 in the address, else the setting ----
 function uiLook(n) {
   uiHook("off");
   UI.look = n;
-  document.documentElement.classList.remove("ui1", "ui2", "ui3", "ui7", "ui8", "ui9");
+  document.documentElement.classList.remove("ui1", "ui2", "ui3", "ui7", "ui8", "ui9", "ui10");
   document.documentElement.classList.add("ui" + n);
+  if (n === 10) document.documentElement.classList.add("ui2"); // (the calm look stands on the lists)
   wristOff();
   uiHook("on");
   uiAgain();
