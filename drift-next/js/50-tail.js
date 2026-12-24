@@ -98,3 +98,41 @@ const tailEmit = (name, d) => (TAIL_EARS[name] || []).forEach(fn => fn(d));
 // Who starts what: 55 calls tailRunMake(seed, wish) (51) -> RUN, then tailGo(run, deck) (52), which fills the places "tailA" and "tailB" (by turns, so the next deck is made while you walk this one).
 // 55 gives the places' start: tailBuilt(W) is called by 52 when a deck is ready, tailTick(dt, W) every frame. W: { plan, run, kits: { roomId: K }, place }
 // The tug is the place "tug". Its lock is a room at x -3..0, z -1.5..1.5 with door "ship" at x -3 side and door "tail" at the x 0 side; every deck's entry has the same lock at the same metres (tailLock(rooms, movers, doors) in content/tail/tug.js), so that worldJoin moves nothing.
+
+// ---------- added by Yards (content/tail/hulls.js): what a hull gives the builder, so that no hull is another one in a new paint. All of it may be missing (then: the kit's own) ----------
+// hull.wall(r, side, line, a, b, h, holes, o) -> put    ONE wall of the shell, instead of hullWall (same arguments; holes [[a, b, top, foot]]; o: { room: ROOM, rnd }). Every hull has it. 52 calls it four times a room
+// hull.deck(r, x0, z0, x1, z1, h, o)                    its floor and ceiling, instead of deckAndRoof (o: { room: ROOM, rnd })
+// hull.arch(r, ax, line, a, b, top)                     the frame of an open way ("arch", "breach") through both walls (line: the middle between them, ax 0: walls run along x, 2: along z), floor of the gap too
+// hull.leaf                                             the colour of its door leaves ({ c } for slideDoor); hull.gate(d, w, top): fills Mover d (its zero: the middle of the hole, on the floor; along x) with the leaf of a door of kind "gate"
+// hull.amb, hull.haze                                   for new Room(...) and room.haze; hull.h: [least, most] height when a kind of room gives none; hull.top: how high its doorways are (2.17 when missing)
+// hull.built(W)                                         called by 52 once when a deck stands (its uses and movers may still be added to W.place); hull.tick(dt, W) every frame in it
+// hull.notice(foe, d)                                   a factor for P.notice (growth that hides you); hull.enter(room) not needed: tailOn("enter")
+// A room kind may have `air: true` (you breathe there for free), `lit: false` (nobody expects a lamp), `tall: true` (h goes over 5 m), `edge: "out"` (it wants one wall at the outside of the plan, for a window)
+
+// ---------- added by the Teller (24 Dec): how what I write reaches your plan, your rooms and the tug. Nothing above changes ----------
+// FOR 51 (the plan). A tale is read like this: beats: [{ id, room, after, size: [w, d], floor: true, deck, spare }]
+//   room   a role, a kind, or a list of either, best first ("heart", ["hall", "way"]). Give the first that fits; when none does, any room that is big enough and may hold "beat"
+//   after  the id of a beat that must lie nearer to the entry (by `dist`), so that you come past them in order; without it the place is free
+//   size   metres of floor it wants, 1.0 deep at least. floor: true = in the open, free on all sides; else its back is against a wall. deck: on that deck when there are more (else the last)
+//   spare  true: may be left out when there is no place. All others must be there, always
+//   apart: "ID"  not in the same room as that beat; near: "ID" the same room, or next door;  who: true = it is a living person's place (no foe's round through it)
+//   Put down PUT { what: "beat", id, need: [w, d] } (one more kind of field). tale.want: { decks: [1, 2], troubles: [ids it goes well with], not: [ids it breaks on], company: [ids], rooms: [least, most] } is what else it asks
+//   For the rest just say where: PUT { what: "aside" | "kit" | "loot" | "cut", id: "" }. Which one it is I fill in: 55 calls tailRunMake, then tailFill(run) (56), once, and the filled run is what gets built and saved.
+//   About 1 aside for every 3 rooms, 1 or 2 kits a deck, 1 cut in the last deck (its main feed, off the way), 1 to 3 loot a deck in dead ends.
+//   company.place(P, rnd) puts its own foes: PUT { what: "foe", id: name, spot, data: { kind, round: [[roomId or x, z]...] or null, later: true (made, but away until 55 calls them in) } }
+// FOR 52 (building). After a room's own build(K), for each of its puts:  if (typeof tailPut === "function") yield* tailPut(K, put)   It builds beat, aside, kit, loot and cut by itself, and leaves key, foe, bottle to you (52/53).
+//   K.who(d)  a living person of this place, as a row of `people` in addLife ({ id, ...FOLK.x, x, z, yaw, y, seat }), with d.acts = steps they do over and over. They are made with the place, like all others
+//   P.again (down in a fight) calls tailFell("fight"); out of air: tailFell("air") (55). K.use(row) as in 09. Loose things are movers: K.mover(new Mover(...))
+//   TAIL.run is there before the place is made, also after loading a save (55 sees to that). What is gone or open must be asked, not remembered: run.done["door:ID"], run.done["put:ID"]; tailDone(key) sets it (56) and it is saved
+// THE LOCK. 55 gives the two doors of it their uses, in the tug (when PLACE.tail is there) and in each entry (in tailBuilt). Neither of you need do so
+// FOR the tug. The place says PLACE.tail = { chart: { at: [x, y, z] middle of the table top, w, d }, bett: [x, z, yaw] where they stand at it, bettSeat: { x, z, h, yaw } or null, guests: [[x, z, yaw], ...] five free spots for people who come to live here,
+//   shelf: [[x, y, z], ...] ten spots for things with a story, wall: [[x, y, z, yaw], ...] twelve spots to pin a page on, bench: [x, y, z] where a rig is taken apart, plant: [x, z] a free half metre on the floor by a lamp, bunk: [x, z, yaw] where you wake after a fall }
+// tailLock({ ship: Room | null, tail: Room | null }, movers, doors) (tug.js) makes the Room "lock" and returns it; doors.ship, doors.tail. In a deck: { ship: null, tail: the entry's Room }. Its door "tail" stands at x 0.25, z 0;
+//   it has windows north and south, so nothing of a deck may stand at x under 0.5. The entry room of a deck is x0 = 0.5, with its door in side "W" at z 0. A deck with `space: yield* tailSpace()` (54) has something behind the glass.
+// The tug's hooks for the Teller: TAIL_TUG in tug.js (chartSay/chartGo, helmSay/helmGo, benchSay/benchGo, bunkSay/bunkGo, spots); tailBring(thing id) fills the shelf; tailKept().guests = [id or null, id or null] opens their curtains;
+//   tailTugTick(dt, kit) is called every frame in the tug if you define it; tailWinch(kit, turns a second, dt) turns the drum.
+// FROM the Maker (51, 52, 53), more in NOTES-5.md "Maker":
+//   tailNear(run, deck) makes a deck ahead in small steps, tailGo(run, deck) goes there (what is not ready is made at once). TAIL.W is the deck you are in: W.plan, W.doors[id], W.kits[roomId], W.power, W.rooms
+//   tailUnlock(TAIL.W.doors[id], how), tailOpen(id), tailShut(id), tailPower(section, on), tailFoeAt(roomId, kind, o), tailFoeIn(foeId, at)
+//   TAIL.air is the state of the breath (head of 53). A trouble: addTrouble(id, { name, say, not: [ids it does not go with], hulls: [only these] or none, plan(D, rnd, run), build(W) a generator, tick(dt, W) })
+//   PUT of a beat has place: [x0, z0, x1, z1, wall side or null, yaw, metres before it you stand]: the plan has seen that it fits and that the room can still be walked
