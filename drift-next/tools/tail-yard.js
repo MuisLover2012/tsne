@@ -1,4 +1,6 @@
 // The rooms of the Scrap Tail one by one, without the generator: node drift-next/tools/tail-yard.js OUT kind[:seed[:w:d]] ... (--shots 2: how many views of each; --run "code" run before the pictures; --size 640x360)
+//   --deck SEED,HULL[,DECK] (instead of kinds): a really built deck, one view from a doorway of every room, with what is lit as numbers: b = share of the picture you cannot read (under 28 of 255), p = how bright its brighter fifth is.
+//       Every doorway of every room is measured (small); those with b over 0.6 or p under 45 are listed. --off: without the ship's power. --lamp: with the suit lamp. --only kind,kind
 // Makes a tiny stand-in for K (js/50-tail.js) and puts all views on one sheet. Also `--list hauler`: every room kind of a hull.
 const { chromium } = require("playwright");
 const path = require("path");
@@ -10,6 +12,11 @@ const args = process.argv.slice(2),
   cam = take("--cam", ""),
   list = take("--list", ""),
   size = take("--size", "640x360").split("x").map(Number),
+  deck = take("--deck", ""),
+  only = take("--only", ""),
+  flag = k => args.includes(k) && !!args.splice(args.indexOf(k), 1),
+  off = flag("--off"),
+  lampOn = flag("--lamp"),
   [out, ...kinds] = args;
 // ---- runs in the page ----
 function yardSetup() {
@@ -119,6 +126,66 @@ function yardSetup() {
     return { rooms, movers, spawn: [doors[0].inX, doors[0].inZ, 0], uses: [], steams: window.yardSteams, tick: dt => K.ticks.forEach(f => f(dt)), yard: K };
   };
 }
+// ---- a built deck, seen from its doorways ----
+function yardDeck([seed, hull, n, off, lampOn, only, code]) {
+  const run = tailRunMake(+seed, { hull });
+  if (typeof tailFill === "function") tailFill(run);
+  tailGo(run, +n || 0);
+  document.getElementById("start").hidden = true;
+  PLAYING = UI.playing = true;
+  const W = TAIL.W;
+  if (off) (W.power.fill(0), tailPowerSet(W, true));
+  if (code) (0, eval)(code);
+  bodyPlace(-1.5, 0, 0);
+  for (let i = 0; i < 90; i++) tick(1 / 30);
+  if (lampOn) tailLampSet(true);
+  const small = Object.assign(document.createElement("canvas"), { width: 160, height: 90 }), g = small.getContext("2d", { willReadFrequently: true }), out = [];
+  for (const q of W.plan.rooms) {
+    if (q.role === "duct" || (only && !only.split(",").some(k => q.kind.startsWith(k)))) continue;
+    const views = W.kits[q.id].doors.map(d => {
+      const x = d.x + (d.inX - d.x) * 0.45, z = d.z + (d.inZ - d.z) * 0.45, yaw = Math.atan2((q.z0 + q.z1) / 2 - z, (q.x0 + q.x1) / 2 - x);
+      bodyPlace(x, z, yaw), (FIGHT.hp = FIGHT.max);
+      for (let i = 0; i < 6; i++) (tick(1 / 30), bodyPlace(x, z, yaw));
+      BODY.pitch = q.h > 4 ? 0.06 : -0.06;
+      drawNow(), drawNow();
+      g.drawImage(cv, 0, 0, 160, 90);
+      // (the middle of the picture: not the marks at its edges, not your hands)
+      const px = g.getImageData(16, 8, 128, 60).data, L = new Float32Array(px.length / 4);
+      for (let i = 0; i < L.length; i++) L[i] = px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11;
+      L.sort();
+      return { door: d.door.id, b: +(L.findIndex(v => v >= 28) < 0 ? 1 : L.findIndex(v => v >= 28) / L.length).toFixed(2), p: Math.round(L[Math.floor(L.length * 0.8)]), url: cv.toDataURL("image/jpeg", 0.85) };
+    });
+    views.forEach((v, i) => i && (v.url = null));
+    out.push({ id: q.id, kind: q.kind, role: q.role, air: q.air, views });
+  }
+  return { ship: run.ship, tale: run.tale, troubles: run.troubles, rooms: out, lamps: PLACE.rooms.reduce((a, r) => a + r.lamps.length, 0), shadows: DRAW.lamps.filter(l => l.map >= 0).length, boxes: PLACE.rooms.reduce((a, r) => a + r.list.length, 0) };
+}
+async function yardDecks(p, b) {
+  const [seed, hull, n] = deck.split(","),
+    R = await p.evaluate(yardDeck, [seed, hull, n, off, lampOn, only, code]);
+  console.log(`${hull} ${seed} ${R.ship}, ${R.tale}, ${R.troubles}: lamps ${R.lamps} (shadows ${R.shadows}), boxes ${R.boxes}`);
+  let dark = 0, all = 0;
+  for (const q of R.rooms) {
+    const bad = q.views.filter(v => v.b > 0.6 || v.p < 45);
+    (dark += bad.length), (all += q.views.length);
+    console.log(`  ${q.role.padEnd(6)} ${q.kind.padEnd(14)} ${q.views.map(v => `${v.b}/${v.p}`).join("  ")}${bad.length ? "   DARK" : ""}`);
+  }
+  console.log(`  dark from ${dark} of ${all} doorways`);
+  const url = await p.evaluate(async ([rooms, cols, w, h]) => {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    (c.width = w * cols), (c.height = h * Math.ceil(rooms.length / cols));
+    g.font = "bold 13px monospace";
+    for (let i = 0; i < rooms.length; i++) {
+      const im = new Image(), v = rooms[i].views[0], x = (i % cols) * w, y = Math.floor(i / cols) * h;
+      if (!v) continue;
+      (im.src = v.url), await im.decode(), g.drawImage(im, x, y, w, h);
+      (g.fillStyle = "#0a0"), g.fillText(`${rooms[i].role} ${rooms[i].kind} ${v.b}/${v.p}`, x + 5, y + 14);
+    }
+    return c.toDataURL("image/jpeg", 0.88);
+  }, [R.rooms, cols, ...size]);
+  require("fs").writeFileSync(out, Buffer.from(url.split(",")[1], "base64"));
+  await b.close();
+}
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }),
     p = await b.newPage({ viewport: { width: size[0], height: size[1] } });
@@ -128,6 +195,7 @@ function yardSetup() {
   await p.goto("file://" + path.resolve(__dirname, "../index.html"));
   await p.evaluate(yardSetup);
   if (process.env.YARD_PRE) await p.addScriptTag({ path: process.env.YARD_PRE });
+  if (deck) return void (await yardDecks(p, b));
   let todo = kinds;
   if (list) todo = (await p.evaluate(h => Object.values(TAIL.rooms).filter(r => r.hulls.includes(h)).map(r => r.id), list)).concat(kinds);
   const pics = [];

@@ -5,7 +5,7 @@
 //   shown  set this true when you show the air yourself: then the plain bar of this file stays away
 TAIL.air = { left: 300, most: 300, here: 1, use: 0, low: false, gone: 0, warm: 1, cold: false, pull: 0, gust: 0, shown: false };
 const TAIL_AIR = { most: 300, low: 60, goes: 14, rest: 120, back: 3, near: 14 };
-const TAILV = { slip: 1, slow: 1, el: null, was: "", beat: 0, told: {}, hurtT: 0, foeT: 0 };
+const TAILV = { slip: 1, slow: 1, el: null, was: -1, beat: 0, told: {}, hurtT: 0, foeT: 0 };
 
 // ---------- air: which rooms still hold some ----------
 // said in the plan (51 calls it last): room.air. Rooms joined by open ways share it. The lock's room and every place of rest hold air, always
@@ -141,9 +141,10 @@ const tailNearRoom = (W, q) => TAIL.at === q || W.plan.doors.some(d => TAIL.at &
 // a switch box with a lever: brings a section's power up or cuts it. Loud. False when the room has no wall for it
 function tailBreaker(W, q, sec) {
   const K = W.kits[q.id],
-    s = K.along(0.75, 0.42);
+    s = K.along(0.75, 0.42, { reach: true });
   if (!s || !s.put) return false;
-  const u = (s.a + s.b) / 2, at = tailAlongAt(s, u, 1.35, 0.3); // prettier-ignore
+  const u = (s.a + s.b) / 2, at = tailAlongAt(s, u, 1.35, 0.3), way = tailAlongAt(s, u, 0, 1); // prettier-ignore
+  K.ways.push([way[0], way[2]]); // (nothing may come to stand before it)
   fuseBox(s.put, u, 1.12, Math.min(q.h - 0.12, 2.5), { open: false });
   s.put(u - 0.34, 0.95, 0.02, u - 0.26, 1.75, 0.05, [0.72, 0.42, 0.12], SOFT), s.put(u + 0.26, 0.95, 0.02, u + 0.34, 1.75, 0.05, [0.72, 0.42, 0.12], SOFT);
   // the lever: up is on
@@ -181,18 +182,20 @@ for (const [k, f] of [["speed", () => TAILV.slow], ["run", () => TAILV.slow], ["
   Object.defineProperty(WALK, k, { get: () => (TAIL.W && PLACE && PLACE.tailW === TAIL.W ? v * f() : v), set: n => (v = n), enumerable: true, configurable: true });
 }
 // the edges of your sight: dark when the air goes, white when you freeze
-function tailTroubleVeil(dark, white) {
-  const key = Math.round(dark * 40) + "," + Math.round(white * 40);
+// (dazzle: burnt out altogether, by a lamp you looked into)
+function tailTroubleVeil(dark, white, dazzle = 0) {
+  const key = Math.round(dark * 40) * 10000 + Math.round(white * 40) * 100 + Math.round(dazzle * 40);
   if (key === TAILV.was) return;
   TAILV.was = key;
   if (!TAILV.el) {
     TAILV.el = document.createElement("div");
     TAILV.el.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:3";
-    TAILV.el.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 12%,rgb(3 4 9) 82%)"></div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 46%,rgb(196 220 238 / .85) 108%)"></div>';
+    TAILV.el.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 12%,rgb(3 4 9) 82%)"></div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 46%,rgb(196 220 238 / .85) 108%)"></div><div style="position:absolute;inset:0;background:rgb(255 246 226);opacity:0"></div>';
     document.body.appendChild(TAILV.el);
   }
   TAILV.el.children[0].style.opacity = dark.toFixed(2);
   TAILV.el.children[1].style.opacity = white.toFixed(2);
+  TAILV.el.children[2].style.opacity = dazzle.toFixed(2);
 }
 // a plain bar at the lower right, only as long as nobody shows the air better
 function tailAirBar() {
@@ -624,8 +627,166 @@ function tailTroubleTick(dt, W) {
   for (const id of W.run.troubles) { const T = TAIL.troubles[id]; if (T && T.tick) callSafe("trouble " + id, T.tick, dt, W); } // prettier-ignore
   tailAirTick(dt, W);
   TAILV.slow = (1 - 0.5 * A.gone) * (A.cold ? 0.78 + 0.22 * smooth(clamp(A.warm / 0.4, 0, 1)) : 1);
-  tailTroubleVeil(A.gone * 0.94, A.cold ? 0.9 * smooth(clamp(1 - A.warm / 0.45, 0, 1)) : 0);
+  if (W.keeper) callSafe("keeper", tailKeeperTick, dt, W);
+  tailTroubleVeil(A.gone * 0.94, A.cold ? 0.9 * smooth(clamp(1 - A.warm / 0.45, 0, 1)) : 0, 0.94 * smooth(TAILV.dazzle || 0));
   tailAirBar();
 }
 // nothing of it stays on when you are out of there
 tailOn("leave", () => (tailTroubleVeil(0, 0), TAILV.bar && (TAILV.bar.style.display = "none")));
+
+// ---------- somebody behind a door: a lock that a person opens (planned by tailKeeper, 51) ----------
+// Four ways past them: give back what is theirs, talk (air, or the truth), knock and step aside, and slip in when they come out to look; or wait until they go out by themselves. And always the low way or force
+const TAIL_KEEPERS = {
+  strippers: {
+    name: "Pim", voice: "mid", look: { h: 1.72, fat: -0.3, broad: 1, skin: 7, hair: [0.24, 0.15, 0.1], style: "short", beard: "stubble", gaunt: 0.4, chin: "long", nose: "broad", top: "jersey", suit: [0.42, 0.3, 0.2], patch: [0.24, 0.27, 0.3], dark: [0.2, 0.18, 0.2], side: 1, tools: true },
+    first: ["I'm not coming out. You can tell them that.", "...You're not one of them. You knocked."],
+    why: ["I was number six. I put my cutter down, two days ago. You don't put your cutter down.", "They still count. I hear them stop, before six."],
+    in_: "Sit where you like. If they ask, there's no number six.",
+  },
+  holdouts: {
+    name: "Little Ansa", voice: "woman", look: { h: 1.6, fat: -0.4, broad: 0.92, fem: true, build: 0, skin: 9, hair: [0.12, 0.1, 0.1], style: "bun", gaunt: 0.4, chin: "round", nose: "straight", top: "coat", suit: [0.34, 0.27, 0.36], patch: [0.42, 0.34, 0.2], under: [0.4, 0.36, 0.3], dark: [0.2, 0.18, 0.2], side: -1, scarf: [0.44, 0.4, 0.3], wraps: true },
+    first: ["This is the door, and I'm who keeps it.", "I've kept it since I was six. You're the first who came to it."],
+    why: ["Because it's a door. If anybody can come through, it's a hole.", "I drew the bolt this morning, to see if I would. Then I put it back."],
+    in_: "So that's what it's like when somebody comes in.",
+  },
+  rival: {
+    name: "Wick", voice: "high", look: { h: 1.75, fat: -0.2, broad: 0.98, skin: 2, hair: [0.5, 0.36, 0.2], style: "short", beard: "", chin: "round", nose: "straight", top: "vest", suit: [0.18, 0.3, 0.34], under: [0.5, 0.42, 0.28], patch: [0.24, 0.24, 0.27], dark: [0.2, 0.2, 0.23], side: 1, knees: true, strap: true, glove: "open" },
+    first: ["Tove? ... You're not Tove.", "She said: shut it, and open it for nobody. She was very clear about nobody."],
+    why: ["It's my first ship. I had two things to do, and the other one was carrying the cup.", "She said there'd be a second tug. She said you'd be charming."],
+    in_: "If she asks, you were very strong.",
+  },
+}; // prettier-ignore
+// they are made with their room
+function tailKeeperMake(K, put) {
+  const C = TAIL_KEEPERS[K.W.run.company], [x, z, yaw] = put.spot || [(K.x0 + K.x1) / 2, (K.z0 + K.z1) / 2, 0]; // prettier-ignore
+  K.who({ id: put.id, name: C.name, voice: C.voice, look: { ...C.look }, x, z, yaw });
+  const Q = (K.W.keeper = { C, id: put.id, room: K.room.id, door: put.data.door, home: [x, z, yaw], do: "in", t: 0, need: 75 + 40 * K.rnd(), cross: 0, face: [0, 0, 0], in_: null, out: null, p: null });
+  K.use({ who: put.id, near: 2.1, at: () => (Q.p ? vset(Q.face, Q.p.neck.p[0], Q.p.neck.p[1] + 0.1, Q.p.neck.p[2]) : [0, -50, 0]), say: () => (TALK.on || !Q.p || Q.do !== "in" || Q.D.lock ? "" : "Talk"), go: () => tailKeeperTalk(Q, "inside") }); // prettier-ignore
+}
+// what the door says, from either side
+function tailKeeperWord(D) {
+  const Q = TAIL.W.keeper;
+  return TALK.on || (Q && Q.do !== "in" && Q.do !== "wait") ? "" : tailNearSide(D) ? "Knock" : "Draw the bolt";
+}
+// you knock (from inside: you open it)
+function tailKeeperKnock(D) {
+  const Q = TAIL.W.keeper, at = [D.x, 1.2, D.z]; // prettier-ignore
+  if (!tailNearSide(D)) return tailBusy(0.7, at, 3, () => tailUnlock(D, "person"));
+  for (const t of [0, 0.22, 0.5]) worldAfter(t, () => sfx("knock", at, 0.7));
+  noiseMake(D.x, D.z, 6, 0.3);
+  tailEmit("knock", { door: D.d });
+  if (!Q || !Q.p) return hudTell("Nobody answers.", 2.4);
+  if (Q.do === "wait") return void (Q.t = 0);
+  tailKeeperGo(Q, "come", Q.in_, 1.1);
+}
+// they walk somewhere; there they do the next thing. False: no way there
+function tailKeeperGo(Q, what, to, pace = 1, yaw = null) {
+  Q.do = what;
+  Q.t = 0;
+  Q.there = false;
+  return tailWalk(Q.id, to[0], to[1], pace, () => (Q.there = true), yaw);
+}
+// is one of the others about, on your side of the door (they hear them through it)
+const tailKeeperHears = Q => FOES.list.some(f => !f.dead && !f.off && f.state !== "held" && !/^hold/.test(f.id || "") && len2(f.p.x - Q.D.x, f.p.z - Q.D.z) < 13); // prettier-ignore
+// the talk, through the door or, later, without one
+function tailKeeperTalk(Q, start) {
+  const C = Q.C, D = Q.D, has = tailHasKey(D), foes = tailKeeperHears(Q), crew = TAIL.run.company === "strippers"; // prettier-ignore
+  const yes = () => (Q.yes = true), back = { say: ["Mm?"] }; // prettier-ignore
+  const ask = [
+    ...(has ? [["I found a cup. There's a name in it.", "cup"]] : []),
+    ["Why is it shut?", "why"],
+    [foes ? "There's nobody out here but me." : "Listen. It's quiet. There's only me out here.", foes ? "lie" : crew ? "true" : "alone"],
+    ["I'll put some of my air in your tank. A minute's worth.", "air", () => { TAIL.air.left -= 60; sfx("adhiss", null, 0.5); }, { need: () => TAIL.air.left > 90 }],
+    ["Never mind.", null],
+  ]; // prettier-ignore
+  back.opts = ask;
+  personLook(Q.p, "you");
+  talkOpen(Q.p, { start, nodes: {
+    a: { say: C.first, opts: ask },
+    b: { say: [Q.cross > 0 ? "Knock, and then nobody. That was you. I'm not simple." : "Still you. Still me."], opts: ask },
+    why: { say: [...C.why, "And don't knock and run off. I always have to go and look."], opts: ask },
+    cup: { say: ["...Hold it up to the slot. Turn it.", "That's my name. All right. All right, stand back, it sticks."], run: yes, next: null },
+    lie: { say: ["I can hear one of them walking from here.", "Come back when that's true."], opts: ask },
+    alone: { say: ["That's what I'd say, too, if I were you, and there were four of you."], opts: ask },
+    true: { say: ["...", "It is quiet. It hasn't been quiet since we came.", "Quick, then."], run: yes, next: null },
+    air: { say: ["That's yours. You need that.", "...People don't do that. Wait, I'll get the bolt."], run: yes, next: null },
+    inside: { say: [C.in_], next: null },
+  } }, () => {
+    personLook(Q.p, null);
+    if (start === "inside") return;
+    if (Q.yes) return void (tailUnlock(D, "person"), tailKeeperGo(Q, "home", Q.home, 1, Q.home[2]));
+    tailKeeperGo(Q, "home", Q.home, 1, Q.home[2]);
+  }); // prettier-ignore
+}
+// what they do, every frame
+function tailKeeperTick(dt, W) {
+  const Q = W.keeper;
+  if (!Q.p) {
+    if (!W.navOk || !(Q.p = tailWho(Q.id))) return;
+    const D = (Q.D = W.doors[Q.door]), d = D.d, s = tailKeeperSide(W, Q); // prettier-ignore
+    const at = (n, u) => (d.ax ? [d.line + s * n, d.at + u] : [d.at + u, d.line + s * n]);
+    Q.in_ = [0.85, 1.1, 1.4].map(n => at(n, 0)).find(c => navOk(...c)) || Q.home;
+    for (const n of [-3.4, -2.9, -2.4, -1.9, -1.5]) for (const u of [0, 1, -1]) Q.out ||= navOk(...at(n, u)) && useSees([D.x - (d.ax ? s * 0.4 : 0), 1.4, D.z - (d.ax ? 0 : s * 0.4)], [at(n, u)[0], 1.4, at(n, u)[1]]) ? at(n, u) : null; // prettier-ignore
+  }
+  const D = Q.D, p = Q.p, far = len2(BODY.x - D.x, BODY.z - D.z); // prettier-ignore
+  Q.t += dt;
+  Q.cross = Math.max(0, Q.cross - dt);
+  if (TALK.on) return;
+  const inside = TAIL.at && TAIL.at.id === Q.room;
+  if (!D.lock) {
+    // (open for good: they keep to their place)
+    if (Q.do !== "in" && Q.do !== "home") tailKeeperGo(Q, "home", Q.home, 1, Q.home[2]);
+    if (Q.do === "home" && (Q.there || Q.t > 12)) Q.do = "in";
+    return;
+  }
+  if (Q.do === "in") {
+    // (you have come in by the low way)
+    if (inside && !Q.met && len2(BODY.x - p.x, BODY.z - p.z) < 4 && useSees([p.x, 1.6, p.z], [BODY.x, 1.3, BODY.z])) ((Q.met = true), say(p, "How did you... No. Don't tell me. The bolt is on this side.", 3.5));
+    // now and then they have to go out: for water, for a look
+    if (!inside && Q.out && TAIL.at && TAIL.at.id === D.near && (Q.need -= dt) < 0 && !tailKeeperHears(Q)) tailKeeperGo(Q, "look", Q.in_, 1);
+  } else if (Q.do === "come") {
+    if (!Q.there && Q.t < 9) return;
+    ((Q.do = "wait"), (Q.t = 0));
+  } else if (Q.do === "wait") {
+    // (they speak to who stands before the door, not beside it)
+    if (far < 2.3 && Math.abs(D.d.ax ? BODY.z - D.z : BODY.x - D.x) < 1.05 && !inside && !FOES.list.some(f => f.awake && !f.dead && !f.off)) return void (tailKeeperTalk(Q, Q.told ? "b" : "a"), (Q.told = true));
+    if (Q.t < 0.4 || inside) return void (inside && tailKeeperGo(Q, "home", Q.home, 1, Q.home[2]));
+    if (!Q.asked) return void ((Q.asked = true), say(p, Q.cross > 0 ? "Not again." : "Yes? ... Hello?", 2));
+    if (Q.t < 3) return;
+    Q.asked = false;
+    if (Q.cross > 0 || !Q.out || tailKeeperHears(Q)) return void (tailKeeperHears(Q) && say(p, "No. I can hear you out there. Go away.", 2.5), tailKeeperGo(Q, "home", Q.home, 1, Q.home[2]));
+    Q.do = "look";
+    Q.there = true;
+  } else if (Q.do === "look") {
+    if (!Q.there && Q.t < 9) return;
+    // the bolt, heard; then the door
+    if (!Q.bolt) return void ((Q.bolt = true), (Q.t = 0), (Q.there = true), sfx("locker", [D.x, 1.1, D.z], 0.8));
+    if (Q.t < 0.7) return;
+    doorSet(D.m, true);
+    if (D.m.open < 0.6) return;
+    Q.bolt = false;
+    tailKeeperGo(Q, "out", Q.out, 0.95);
+  } else if (Q.do === "out" || Q.do === "stand") {
+    if (Q.do === "out" && (Q.there || Q.t > 8)) ((Q.do = "stand"), (Q.t = 0));
+    // do they see you: in front of them, near, and not in the dark
+    const d = len2(BODY.x - p.x, BODY.z - p.z), off = Math.abs(turnTo(p.yaw, Math.atan2(BODY.z - p.z, BODY.x - p.x))); // prettier-ignore
+    if (!inside && d < lerp(1.6, 6, SNEAK.light) * lerp(1, 0.6, BODY.low) && off < (Q.do === "out" ? 0.7 : 1.1) && useSees([p.x, 1.6, p.z], [BODY.x, 1.3 - 0.5 * BODY.low, BODY.z])) {
+      Q.cross = 70;
+      say(p, "Ha! I knew it. I knew somebody was there.", 2.5);
+      return void tailKeeperGo(Q, "back", Q.in_, 1.9);
+    }
+    if (Q.do === "stand" && Q.t > 5) (say(p, "...Nobody. Of course nobody.", 2.2), tailKeeperGo(Q, "back", Q.in_, 1));
+  } else if (Q.do === "back") {
+    if (!Q.there && Q.t < 12 && !(inside && len2(BODY.x - p.x, BODY.z - p.z) < 2.6)) return;
+    if (inside) return void (say(p, "Oh. ... Well. You're in, then. Leave it open, it's done now.", 3.5), tailUnlock(D, "person"));
+    doorSet(D.m, false);
+    Q.need = 80;
+    sfx("locker", [D.x, 1.1, D.z], 0.5);
+    tailKeeperGo(Q, "home", Q.home, 1, Q.home[2]);
+  } else if (Q.do === "home" && (Q.there || Q.t > 12)) Q.do = "in";
+}
+// on which side of their door they live: -1 or 1 along its axis
+function tailKeeperSide(W, Q) {
+  const q = W.plan.rooms.find(v => v.id === Q.room), d = Q.D.d; // prettier-ignore
+  return (d.ax ? (q.x0 + q.x1) / 2 : (q.z0 + q.z1) / 2) > d.line ? 1 : -1;
+}

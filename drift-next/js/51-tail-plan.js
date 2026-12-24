@@ -440,7 +440,7 @@ function tailWayIn(P, goal) {
   const r = P.r;
   for (let turn = 0; turn < 2; turn++) {
     const far = tailFar(P, goal),
-      list = (P.front || P.rooms).filter(q => q !== goal && far[q.id] < 99 && far[q.id] >= 2).sort((a, b) => far[b.id] - far[a.id] + (r() - 0.5) * 4);
+      list = (P.front || P.rooms).filter(q => q !== goal && far[q.id] < 99 && far[q.id] >= 2).map(q => [far[q.id] + (r() - 0.5) * 4, q]).sort((a, b) => b[0] - a[0]).map(v => v[1]);
     for (const q of list) {
       const ks = P.kinds("entry").slice(0, 5);
       for (const k of ks) {
@@ -529,7 +529,7 @@ const tailCan = (P, entry, shut, far) => tailFar(P, entry, (l, from) => shut.inc
 // locks on the long way, each a real cut, each with an opener well before it and a second answer
 function tailLocks(P, entry, goal, long, far, n) {
   const r = P.r, rooms = tailWayRooms(entry, long), locks = [], essential = new Set(long); // prettier-ignore
-  const spots = r.mix(long.map((_, i) => i).filter(i => i >= 1)).sort((a, b) => Math.abs(a / long.length - 0.4) - Math.abs(b / long.length - 0.4) + (r() - 0.5) * 0.35);
+  const spots = r.mix(long.map((_, i) => i).filter(i => i >= 1)).map(i => [Math.abs(i / long.length - 0.4) + (r() - 0.5) * 0.35, i]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
   for (const i of spots) {
     if (locks.length >= n) break;
     const l = long[i];
@@ -867,7 +867,7 @@ function tailBeats(run, r) {
       frac = (onThis.indexOf(b) + 0.7) / onThis.length;
     const fits = (q, loose) =>
       q.role !== "duct" && tailBig(q, size[0] + 0.2, size[1] + 0.2, b.floor, D) && (loose || tailMay(q, "beat") || tailMay(q, "log") || tailMay(q, b.who ? "person" : "thing")) &&
-      !(b.apart && at[b.apart] === q) && !(before && (before.deck > D.n || (before.deck === D.n && q.dist <= before.room.dist))); // prettier-ignore
+      !(b.apart && at[b.apart] && at[b.apart].room === q) && !all.some(c => c.apart === b.id && at[c.id] && at[c.id].room === q) && !(before && (before.deck > D.n || (before.deck === D.n && q.dist <= before.room.dist))); // prettier-ignore
     const nextTo = q => !b.near || !at[b.near] || q === at[b.near].room || D.doors.some(d => (d.a === q.id && d.b === at[b.near].room.id) || (d.b === q.id && d.a === at[b.near].room.id));
     const score = q => -Math.abs(q.dist / top - frac) * 4 - q.put.filter(p => p.what === "beat").length * 1.6 - (q.role === "entry" ? 3 : 0) - (q.role === "way" ? 0.7 : 0) - (nextTo(q) ? 0 : 6) + r() * 0.8;
     const best = list => list.sort((p, q) => score(q) - score(p))[0];
@@ -926,6 +926,21 @@ function tailFillDeck(run, D, r) {
       q = pick(D.rooms.filter(q => q.role !== "duct" && q.role !== "entry" && !q.put.some(p => p.what === "bottle")), q => -Math.abs(q.dist / top - want) * 4 + (ends.includes(q) ? 0.5 : 0));
     if (q) q.put.push({ what: "bottle", id: "b" + D.n + "_" + i });
   }
+}
+// where somebody lives, one lock may be shut by a person and not by a key: they stand in the room behind it. What would have been the key is then a thing of theirs, so the deck can be finished as before, and the second answer (a low way, or force) stays what it was
+function tailKeeper(run, D, r) {
+  if (!["strippers", "holdouts", "rival"].includes(run.company) || !r.odds(0.65)) return;
+  const fits = d => {
+    const L = d.lock, id = d.near === d.a ? d.b : d.a, q = D.rooms.find(v => v.id === id); // prettier-ignore
+    return L && L.key && (d.kind === "door" || d.kind === "gate") && !["duct", "entry", "goal", "rest"].includes(q.role) && q.id !== D.goal && !q.torn && !q.tags.includes("person") && !q.put.some(p => p.what === "beat") && Math.min(q.x1 - q.x0, q.z1 - q.z0) >= 1.9 && tailBig(q, 0.7, 0.7, true, D) && q;
+  };
+  const list = D.doors.filter(fits);
+  if (!list.length) return;
+  const d = r.pick(list), q = fits(d); // prettier-ignore
+  d.lock.by = "person";
+  for (const v of D.rooms) for (const p of v.put) if (p.id === d.lock.key) p.data.sort = "cup";
+  q.put.push({ what: "keeper", id: "keep" + D.n, data: { door: d.id } });
+  q.tags.push("person");
 }
 // who is here: the company puts its own people; without one, a few strippers where it is tense
 function tailCompany(run, D, r) {
@@ -1001,6 +1016,7 @@ function tailRunMake(seed, wish = {}) {
     // the troubles have their say in the plan (which rooms are without air...)
     for (const id of run.troubles) if (TAIL.troubles[id] && TAIL.troubles[id].plan) TAIL.troubles[id].plan(D, r.fork("trouble" + id + D.n), run);
     if (typeof tailAirPlan === "function") tailAirPlan(D, r.fork("air" + D.n), run);
+    tailKeeper(run, D, r.fork("keeper" + D.n));
     tailCompany(run, D, r.fork("company" + D.n));
     delete D.took;
     // some open ways were never meant: the wall was cut or blown there

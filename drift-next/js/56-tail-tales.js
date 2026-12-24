@@ -45,7 +45,11 @@ function tailLearn(id, words) {
 }
 // what you know of this ship, in your own words, for the page "What I know"
 function tailNotes(T = tailTelling()) {
-  return T ? (T.D.notes || []).filter(n => (typeof n[0] === "string" ? T.know(n[0]) : n[0](T))).map(n => val(typeof n[1] === "function" ? n[1](T) : n[1])) : [];
+  return T
+    ? (T.D.notes || [])
+        .filter(n => (typeof n[0] === "string" ? T.know(n[0]) : n[0](T)))
+        .map(n => val(typeof n[1] === "function" ? n[1](T) : n[1]))
+    : [];
 }
 // it is over: how it ended stays for good
 function tailEnd(end) {
@@ -68,7 +72,15 @@ function tailLeaveOpen() {
   if (!run || !run.tale || run.end) return;
   if (!Object.keys(run.know || {}).length) return; // (you never met it: it can come as new)
   const K = tailKept();
-  K.tales[run.tale] = { open: true, back: (run.back || 0) + 1, truth: run.truth, know: { ...run.know }, mind: { ...run.mind }, ship: run.ship, run: K.runs };
+  K.tales[run.tale] = {
+    open: true,
+    back: (run.back || 0) + 1,
+    truth: run.truth,
+    know: { ...run.know },
+    mind: { ...run.mind },
+    ship: run.ship,
+    run: K.runs,
+  };
 }
 
 // ---------- the plan is there: which aside, which kit, what lies about. Once for each run, before it is built ----------
@@ -101,22 +113,28 @@ function tailFill(run) {
   else for (const deck of run.decks.slice(-1)) { const q = deck.rooms.find(v => v.id === deck.goal) || deck.rooms.find(v => v.role === "goal"); if (q && !q.put.some(v => v.id === "prize")) q.put.push({ what: "loot", id: "prize", data: { parts: 9 + 5 * (run.reach || 0) } }); } // prettier-ignore
   const kits = Object.keys(TAIL.rigs),
     have = [...(tailKept().kept || [])];
+  const fits = (id, R) => { const A = TAIL.asides[id], w = R.x1 - R.x0, d = R.z1 - R.z0; return tailRoomIs(R, A.rooms) && !(A.not || []).includes(run.hull) && (!A.hulls || A.hulls.includes(run.hull)) && Math.min(w, d) > A.size[1] + 1.3 && Math.max(w, d) > A.size[0] + 0.6; }; // prettier-ignore
+  const deck1 = Object.keys(TAIL.asides).filter(id => !TAIL.asides[id].sign);
+  // a sign of somebody you have to do with comes before all the small scenes; one to a ship
+  let sign =
+    run.tale === "hindmost"
+      ? ""
+      : r
+          .mix(Object.keys(TAIL.asides).filter(id => TAIL.asides[id].sign && TAIL.asides[id].when(tailKept(), run)))
+          .sort((a, b) => TAIL.asides[b].sign - TAIL.asides[a].sign)[0];
   let n = 0;
   for (const deck of run.decks)
     for (const R of deck.rooms)
       for (const put of R.put || []) {
         put.n = n++;
+        if (sign && put.what === "aside" && !put.id && fits(sign, R)) ((put.id = sign), (sign = ""));
         if (put.what === "aside" && !put.id) {
-          const w = R.x1 - R.x0,
-            d = R.z1 - R.z0;
-          put.id = tailDeal("asides", Object.keys(TAIL.asides), id => {
-            const A = TAIL.asides[id],
-              [aw, ad] = A.size;
-            return tailRoomIs(R, A.rooms) && !(A.not || []).includes(run.hull) && (!A.hulls || A.hulls.includes(run.hull)) && Math.min(w, d) > ad + 1.3 && Math.max(w, d) > aw + 0.6;
-          }, r);
+          put.id = tailDeal("asides", deck1, id => fits(id, R), r);
         }
         if (put.what === "kit" && !put.id) {
-          const left = r.mix(kits.filter(k => !have.includes(k) && !(TAIL.rigs[k].hulls && !TAIL.rigs[k].hulls.includes(run.hull))));
+          const left = r.mix(
+            kits.filter(k => !have.includes(k) && !(TAIL.rigs[k].hulls && !TAIL.rigs[k].hulls.includes(run.hull))),
+          );
           put.id = "kit" + put.n;
           put.data = { rigs: left.slice(0, run.reach ? 3 : 2), look: r.int(0, 3), pose: r.pick(["sit", "fall", "sit", "side"]) };
           have.push(...put.data.rigs);
@@ -145,15 +163,27 @@ function tailCorner(K, w, d, o = {}) {
     z = o.floor ? (z0 + z1) / 2 : side === "N" ? z0 : side === "S" ? z1 : (z0 + z1) / 2;
     return tailLocal(K, x, z, side, w, d, o.floor);
   }
-  const turned = y => ["W", "N", "E", "S"][(((Math.round(y / (Math.PI / 2)) % 4) + 4) % 4)]; // (facing east: the back is to the west)
-  if (o.spot) (([x, z] = o.spot), (side = o.spot[2] === undefined ? "N" : turned(o.spot[2])), o.floor || (x += side === "W" ? -d / 2 : side === "E" ? d / 2 : 0, z += side === "N" ? -d / 2 : side === "S" ? d / 2 : 0));
+  const turned = y => ["W", "N", "E", "S"][((Math.round(y / (Math.PI / 2)) % 4) + 4) % 4]; // (facing east: the back is to the west)
+  if (o.spot)
+    (([x, z] = o.spot),
+      (side = o.spot[2] === undefined ? "N" : turned(o.spot[2])),
+      o.floor ||
+        ((x += side === "W" ? -d / 2 : side === "E" ? d / 2 : 0), (z += side === "N" ? -d / 2 : side === "S" ? d / 2 : 0)));
   else if (!o.floor) {
     const a = K.along(w, d, o);
-    if (a) ((side = a.side), (x = side === "W" ? a.x0 : side === "E" ? a.x1 : (a.x0 + a.x1) / 2), (z = side === "N" ? a.z0 : side === "S" ? a.z1 : (a.z0 + a.z1) / 2));
+    if (a)
+      ((side = a.side),
+        (x = side === "W" ? a.x0 : side === "E" ? a.x1 : (a.x0 + a.x1) / 2),
+        (z = side === "N" ? a.z0 : side === "S" ? a.z1 : (a.z0 + a.z1) / 2));
   }
   if (!side) {
     const s = K.spot(w, d, o) || K.spot(d, w, o);
-    if (s) ((x = s.x), (z = s.z), (side = turned(s.yaw ?? Math.PI / 2)), o.floor || (x += side === "W" ? -d / 2 : side === "E" ? d / 2 : 0, z += side === "N" ? -d / 2 : side === "S" ? d / 2 : 0));
+    if (s)
+      ((x = s.x),
+        (z = s.z),
+        (side = turned(s.yaw ?? Math.PI / 2)),
+        o.floor ||
+          ((x += side === "W" ? -d / 2 : side === "E" ? d / 2 : 0), (z += side === "N" ? -d / 2 : side === "S" ? d / 2 : 0)));
   }
   if (!side) {
     if (!o.must) return null;
@@ -171,7 +201,15 @@ function tailLocal(K, x, z, side, w, d, floor) {
     face = { N: Math.PI / 2, S: -Math.PI / 2, W: 0, E: Math.PI }[side],
     r = K.r;
   const L = {
-    K, r, w, d, side, x, z, floor, rnd: K.rnd,
+    K,
+    r,
+    w,
+    d,
+    side,
+    x,
+    z,
+    floor,
+    rnd: K.rnd,
     // a point of yours in the place's metres; a way to look (0: along x, PI/2: out into the room) in the place's
     at: (a, y, b) => { const q = t(a, b); return [x + q[0], y, z + q[1]]; }, // prettier-ignore
     yaw: a => face - Math.PI / 2 + a,
@@ -200,7 +238,15 @@ function tailLocal(K, x, z, side, w, d, floor) {
     lamp: (a, y, b, o = {}) => { const q = L.at(a, y, b); L.lit = true; return K.light ? K.light(q, { own: true, ...o }) : r.lamp(...q, o); }, // prettier-ignore
     use: (a, y, b, words, go, o = {}) => { const q = L.at(a, y, b), u = { at: q, near: 1.9, beat: L.id, say: () => (TALK.on ? "" : val(words) || ""), go, ...o }; K.use(u); (L.uses ||= []).push(u); return u; }, // prettier-ignore
     // look at something: what you see there is yours to know
-    see: (id, a, y, b, label, words, o = {}) => L.use(a, y, b, () => ((o.when ? o.when() : true) ? label : ""), () => (tailLearn(id, val(words)), o.go && o.go()), o.use),
+    see: (id, a, y, b, label, words, o = {}) =>
+      L.use(
+        a,
+        y,
+        b,
+        () => ((o.when ? o.when() : true) ? val(label) : ""),
+        () => (tailLearn(id, val(words)), o.go && o.go()),
+        o.use,
+      ),
   };
   Object.setPrototypeOf(L, TAILPROP);
   return L;
@@ -220,7 +266,8 @@ const TAILPROP = {
     const c = [0.3, 0.27, 0.27];
     if (fallen) return (this.box(x - 0.02, 0.02, z - 0.16, x + 0.03, 0.34, z + 0.16, [0.36, 0.26, 0.18]), [-0.13, 0.13].forEach(k => (this.box(x + 0.03, 0.02, z + k - 0.02, x + 0.42, 0.06, z + k + 0.02, c, TAIL_PLAIN), this.box(x + 0.03, 0.28, z + k - 0.02, x + 0.42, 0.32, z + k + 0.02, c, TAIL_PLAIN)))); // prettier-ignore
     this.box(x - 0.17, 0.42, z - 0.16, x + 0.17, 0.46, z + 0.16, [0.36, 0.26, 0.18], { wear: 0.9 });
-    for (const a of [-0.14, 0.11]) for (const b of [-0.13, 0.1]) this.box(x + a, 0, z + b, x + a + 0.03, 0.42, z + b + 0.03, c, TAIL_PLAIN);
+    for (const a of [-0.14, 0.11])
+      for (const b of [-0.13, 0.1]) this.box(x + a, 0, z + b, x + a + 0.03, 0.42, z + b + 0.03, c, TAIL_PLAIN);
     this.box(x - 0.13, 0.15, z - 0.012, x + 0.13, 0.17, z + 0.012, c, TAIL_PLAIN);
   },
   // a pair of boots, heels to the wall; tied: laces done in a bow. c the leather
@@ -241,7 +288,11 @@ const TAILPROP = {
     const c = o.c || [0.42, 0.42, 0.44];
     if (o.over) return void disc((...a) => this.box(...a), x, z, 0.036, y, y + 0.08, c, TAIL_PLAIN);
     disc((...a) => this.box(...a), x, z, 0.035, y, y + 0.075, c, TAIL_PLAIN);
-    disc((...a) => this.box(...a), x, z, 0.028, y + 0.075, y + 0.0762, o.full || BLACK, { solid: false, rim: 0, wet: o.full ? 0.8 : 0 });
+    disc((...a) => this.box(...a), x, z, 0.028, y + 0.075, y + 0.0762, o.full || BLACK, {
+      solid: false,
+      rim: 0,
+      wet: o.full ? 0.8 : 0,
+    });
     this.box(x + 0.034, y + 0.015, z - 0.007, x + 0.056, y + 0.06, z + 0.007, c, TAIL_PLAIN);
   },
   // a bowl or plate, with a spoon beside it: spoon -1 left, 1 right (as you sit, looking at the wall), 0 none. food: a colour
@@ -273,58 +324,176 @@ const TAILPROP = {
     const c = o.c || [0.74, 0.7, 0.62], lean = (o.lean || 0) * 0.32, z = o.d ?? 0.075, per = o.per || 4, s = o.s || 1; // prettier-ignore
     for (let i = 0; i < n; i++) {
       const b = Math.floor(i / by), k = i % by, u = x + ((b % per) * (by * 0.034 + 0.05) + k * 0.034) * s, v = h - Math.floor(b / per) * 0.17 * s; // prettier-ignore
-      if (o.cross && k === by - 1) this.box(x + (b % per) * (by * 0.034 + 0.05) * s - 0.012, v + 0.055 * s, z, u - 0.008 * s, v + 0.064 * s, z + 0.003, c, { solid: false, rim: 0, turn: [0, 0, 0.22] });
+      if (o.cross && k === by - 1)
+        this.box(x + (b % per) * (by * 0.034 + 0.05) * s - 0.012, v + 0.055 * s, z, u - 0.008 * s, v + 0.064 * s, z + 0.003, c, {
+          solid: false,
+          rim: 0,
+          turn: [0, 0, 0.22],
+        });
       else this.box(u - 0.004, v, z, u + 0.004, v + 0.12 * s, z + 0.003, c, { solid: false, rim: 0, turn: [0, 0, lean] });
     }
   },
   // a number on the back wall, on a small plate or bare
   number(x, h, n, o = {}) {
-    if (!o.bare) numberPlate(Object.assign((...a) => this.box(...a), { dir: 1 }), x, h, n, o);
+    if (!o.bare)
+      numberPlate(
+        Object.assign((...a) => this.box(...a), { dir: 1 }),
+        x,
+        h,
+        n,
+        o,
+      );
     else digits((...a) => this.box(...a), n, x, h - (o.h || 0.12) / 2, o.d ?? 0.075, o.h || 0.12, o.c || [0.78, 0.6, 0.36], 1);
   },
   // a blanket on the floor or a bunk, w by d, with something under it when h is large
   cloth(x, y, z, w, d, h = 0.03, c = [0.3, 0.32, 0.27]) {
     this.box(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, c, TAIL_SOFT);
-    this.box(x - w / 2 - 0.02, y, z - d * 0.2, x + w * 0.1, y + h + 0.012, z - d * 0.05, c.map(v => v * 0.86), { ...TAIL_SOFT, turn: [0, 0.16, 0] });
-    this.box(x, y, z + d * 0.12, x + w / 2 + 0.015, y + h + 0.009, z + d * 0.24, c.map(v => v * 1.12), { ...TAIL_SOFT, turn: [0, -0.12, 0] });
+    this.box(
+      x - w / 2 - 0.02,
+      y,
+      z - d * 0.2,
+      x + w * 0.1,
+      y + h + 0.012,
+      z - d * 0.05,
+      c.map(v => v * 0.86),
+      { ...TAIL_SOFT, turn: [0, 0.16, 0] },
+    );
+    this.box(
+      x,
+      y,
+      z + d * 0.12,
+      x + w / 2 + 0.015,
+      y + h + 0.009,
+      z + d * 0.24,
+      c.map(v => v * 1.12),
+      { ...TAIL_SOFT, turn: [0, -0.12, 0] },
+    );
   },
   // somebody laid out under a coat, their boots showing. Along z, head to the wall
   covered(x, z, o = {}) {
     const c = o.c || [0.24, 0.26, 0.33], y = o.y || 0, S = TAIL_SOFT; // prettier-ignore
     this.box(x - 0.09, y, z - 0.86, x + 0.09, y + 0.2, z - 0.64, c, { ...S, turn: [0, 0.1, 0] });
-    this.box(x - 0.24, y, z - 0.64, x + 0.24, y + 0.21, z - 0.18, c.map(v => v * 1.06), S);
+    this.box(
+      x - 0.24,
+      y,
+      z - 0.64,
+      x + 0.24,
+      y + 0.21,
+      z - 0.18,
+      c.map(v => v * 1.06),
+      S,
+    );
     this.box(x - 0.2, y, z - 0.2, x + 0.2, y + 0.18, z + 0.3, c, S);
-    this.box(x - 0.17, y, z + 0.28, x + 0.17, y + 0.13, z + 0.66, c.map(v => v * 0.92), S);
-    this.box(x - 0.27, y, z - 0.4, x + 0.05, y + 0.03, z + 0.4, c.map(v => v * 0.85), { ...S, turn: [0, 0.1, 0] });
+    this.box(
+      x - 0.17,
+      y,
+      z + 0.28,
+      x + 0.17,
+      y + 0.13,
+      z + 0.66,
+      c.map(v => v * 0.92),
+      S,
+    );
+    this.box(
+      x - 0.27,
+      y,
+      z - 0.4,
+      x + 0.05,
+      y + 0.03,
+      z + 0.4,
+      c.map(v => v * 0.85),
+      { ...S, turn: [0, 0.1, 0] },
+    );
     for (const s of o.bare ? [] : [-1, 1]) (this.box(x + s * 0.08 - 0.045, y, z + 0.66, x + s * 0.08 + 0.045, y + 0.23, z + 0.75, [0.2, 0.14, 0.11], { ...S, turn: [0, s * -0.2, 0] }), this.box(x + s * 0.08 - 0.047, y, z + 0.75, x + s * 0.08 + 0.047, y + 0.24, z + 0.77, [0.1, 0.09, 0.09], { ...S, turn: [0, s * -0.2, 0] })); // prettier-ignore
   },
   // a coat on a hook: empty, or stiff
   coat(x, h, c = [0.3, 0.28, 0.24], z = 0.08) {
     this.box(x - 0.012, h, z - 0.02, x + 0.012, h + 0.03, z + 0.07, RIM, TAIL_PLAIN);
     this.box(x - 0.17, h - 0.34, z, x + 0.17, h - 0.01, z + 0.09, c, TAIL_SOFT);
-    this.box(x - 0.2, h - 0.86, z, x + 0.2, h - 0.3, z + 0.1, c.map(v => v * 0.92), TAIL_SOFT);
-    for (const s of [-1, 1]) this.box(x + s * 0.19 - 0.045, h - 0.62, z + 0.01, x + s * 0.19 + 0.045, h - 0.06, z + 0.09, c.map(v => v * 1.08), { ...TAIL_SOFT, turn: [0, 0, s * 0.08] });
-    this.box(x - 0.006, h - 0.84, z + 0.1, x + 0.006, h - 0.04, z + 0.104, c.map(v => v * 0.6), TAIL_SOFT);
+    this.box(
+      x - 0.2,
+      h - 0.86,
+      z,
+      x + 0.2,
+      h - 0.3,
+      z + 0.1,
+      c.map(v => v * 0.92),
+      TAIL_SOFT,
+    );
+    for (const s of [-1, 1])
+      this.box(
+        x + s * 0.19 - 0.045,
+        h - 0.62,
+        z + 0.01,
+        x + s * 0.19 + 0.045,
+        h - 0.06,
+        z + 0.09,
+        c.map(v => v * 1.08),
+        { ...TAIL_SOFT, turn: [0, 0, s * 0.08] },
+      );
+    this.box(
+      x - 0.006,
+      h - 0.84,
+      z + 0.1,
+      x + 0.006,
+      h - 0.04,
+      z + 0.104,
+      c.map(v => v * 0.6),
+      TAIL_SOFT,
+    );
   },
   // a wooden or tin box; open: its lid stands up
   chest(x, z, w = 0.6, d = 0.4, h = 0.36, open, c = [0.3, 0.27, 0.2]) {
-    if (!open) (this.box(x - w / 2, 0, z - d / 2, x + w / 2, h - 0.05, z + d / 2, c), this.box(x - w / 2 - 0.01, h - 0.05, z - d / 2 - 0.01, x + w / 2 + 0.01, h, z + d / 2 + 0.01, c.map(v => v * 1.2)));
+    if (!open)
+      (this.box(x - w / 2, 0, z - d / 2, x + w / 2, h - 0.05, z + d / 2, c),
+        this.box(
+          x - w / 2 - 0.01,
+          h - 0.05,
+          z - d / 2 - 0.01,
+          x + w / 2 + 0.01,
+          h,
+          z + d / 2 + 0.01,
+          c.map(v => v * 1.2),
+        ));
     else {
       this.box(x - w / 2, 0, z - d / 2, x + w / 2, 0.03, z + d / 2, c);
       for (const s of [-1, 1]) (this.box(x + s * (w / 2 - 0.012) - 0.012, 0, z - d / 2, x + s * (w / 2 - 0.012) + 0.012, h - 0.05, z + d / 2, c), this.box(x - w / 2, 0, z + s * (d / 2 - 0.012) - 0.012, x + w / 2, h - 0.05, z + s * (d / 2 - 0.012) + 0.012, c)); // prettier-ignore
       this.box(x - w / 2 + 0.02, 0.03, z - d / 2 + 0.02, x + w / 2 - 0.02, 0.034, z + d / 2 - 0.02, BLACK, SOFT);
-      this.box(x - w / 2 - 0.01, h - 0.05, z - d / 2 - 0.03, x + w / 2 + 0.01, h + d - 0.08, z - d / 2 + 0.012, c.map(v => v * 1.2), TAIL_PLAIN);
+      this.box(
+        x - w / 2 - 0.01,
+        h - 0.05,
+        z - d / 2 - 0.03,
+        x + w / 2 + 0.01,
+        h + d - 0.08,
+        z - d / 2 + 0.012,
+        c.map(v => v * 1.2),
+        TAIL_PLAIN,
+      );
     }
-    for (const s of [-1, 1]) this.box(x + s * (w / 2 - 0.09) - 0.02, 0, z + d / 2, x + s * (w / 2 - 0.09) + 0.02, h - 0.05, z + d / 2 + 0.008, RIM, SOFT);
+    for (const s of [-1, 1])
+      this.box(
+        x + s * (w / 2 - 0.09) - 0.02,
+        0,
+        z + d / 2,
+        x + s * (w / 2 - 0.09) + 0.02,
+        h - 0.05,
+        z + d / 2 + 0.008,
+        RIM,
+        SOFT,
+      );
   },
   // a narrow bunk along the wall, its bedding as somebody left it: "made", "slept", "bare"
   bunk(x, z = 0.46, how = "made", c = [0.32, 0.34, 0.28], len = 1.9) {
     const F = [0.27, 0.27, 0.32], y = 0.4, n = len / 2; // prettier-ignore
     this.box(x - n, y - 0.06, z - 0.38, x + n, y, z + 0.38, F, { wear: 0.9 });
-    for (const a of [-n + 0.05, n - 0.09]) for (const b of [-0.36, 0.32]) this.box(x + a, 0, z + b, x + a + 0.04, y - 0.06, z + b + 0.04, F, TAIL_PLAIN);
+    for (const a of [-n + 0.05, n - 0.09])
+      for (const b of [-0.36, 0.32]) this.box(x + a, 0, z + b, x + a + 0.04, y - 0.06, z + b + 0.04, F, TAIL_PLAIN);
     this.box(x - n + 0.02, y, z - 0.36, x + n - 0.02, y + 0.09, z + 0.36, [0.38, 0.36, 0.32], { kind: "cloth" });
     if (how === "bare") return y + 0.09;
-    this.box(x - n + 0.06, y + 0.09, z - 0.22, x - n + 0.38, y + 0.16, z + 0.22, [0.5, 0.47, 0.4], { ...TAIL_SOFT, turn: [0, how === "slept" ? 0.25 : 0, 0] });
+    this.box(x - n + 0.06, y + 0.09, z - 0.22, x - n + 0.38, y + 0.16, z + 0.22, [0.5, 0.47, 0.4], {
+      ...TAIL_SOFT,
+      turn: [0, how === "slept" ? 0.25 : 0, 0],
+    });
     if (how === "made") this.cloth(x + 0.16, y + 0.09, z, len - 0.55, 0.76, 0.03, c);
     else (this.cloth(x + 0.35, y + 0.09, z + 0.08, len * 0.42, 0.62, 0.09, c), this.box(x - 0.1, y + 0.09, z - 0.3, x + 0.2, y + 0.2, z + 0.26, c.map(v => v * 1.15), { ...TAIL_SOFT, turn: [0, 0.4, 0] })); // prettier-ignore
     return y + 0.12;
@@ -333,13 +502,15 @@ const TAILPROP = {
   bars(a, b, z, h = 2.1, c = [0.42, 0.4, 0.42]) {
     for (const y of [0.02, 1.05, h - 0.05]) this.box(a, y, z - 0.022, b, y + 0.05, z + 0.022, c, { wear: 1 });
     const n = Math.max(2, Math.round((b - a) / 0.13));
-    for (let i = 0; i <= n; i++) this.box(lerp(a, b, i / n) - 0.011, 0.02, z - 0.011, lerp(a, b, i / n) + 0.011, h, z + 0.011, c, { wear: 1 });
+    for (let i = 0; i <= n; i++)
+      this.box(lerp(a, b, i / n) - 0.011, 0.02, z - 0.011, lerp(a, b, i / n) + 0.011, h, z + 0.011, c, { wear: 1 });
   },
   // the same, running out into the room (along z) at x
   barsOut(z0, z1, x, h = 2.1, c = [0.42, 0.4, 0.42]) {
     for (const y of [0.02, 1.05, h - 0.05]) this.box(x - 0.022, y, z0, x + 0.022, y + 0.05, z1, c, { wear: 1 });
     const n = Math.max(2, Math.round((z1 - z0) / 0.13));
-    for (let i = 0; i <= n; i++) this.box(x - 0.011, 0.02, lerp(z0, z1, i / n) - 0.011, x + 0.011, h, lerp(z0, z1, i / n) + 0.011, c, { wear: 1 });
+    for (let i = 0; i <= n; i++)
+      this.box(x - 0.011, 0.02, lerp(z0, z1, i / n) - 0.011, x + 0.011, h, lerp(z0, z1, i / n) + 0.011, c, { wear: 1 });
   },
   // a gate of bars that slides along x: { m, open(on), is }. Remembered by `key`
   gate(key, a, b, z, h = 2.1) {
@@ -352,7 +523,13 @@ const TAILPROP = {
       to = this.at(a - (b - a) / 2 + 0.08, 0, z), G = { m, k: tailDone("gate:" + key) ? 1 : 0, want: tailDone("gate:" + key) ? 1 : 0, open: (on = true) => { if (G.want === +on) return; G.want = +on; tailDone("gate:" + key, on); sfx("doorOpen", q, 0.8); } }; // prettier-ignore
     const set = () => ((m.at[0] = lerp(q[0], to[0], smooth(G.k))), (m.at[2] = lerp(q[2], to[2], smooth(G.k))));
     set();
-    this.K.tick(dt => G.k !== G.want && ((G.k = clamp(G.k + Math.sign(G.want - G.k) * dt * 0.9, 0, 1)), set(), G.k === G.want && FOES.nav && callSafe("nav", tailNavAgain)));
+    this.K.tick(
+      dt =>
+        G.k !== G.want &&
+        ((G.k = clamp(G.k + Math.sign(G.want - G.k) * dt * 0.9, 0, 1)),
+        set(),
+        G.k === G.want && FOES.nav && callSafe("nav", tailNavAgain)),
+    );
     (TAILT.gates ||= {})[key] = G;
     return G;
   },
@@ -376,7 +553,16 @@ const TAILPROP = {
   // a hand lamp left burning on its own cell; dead: it has long gone out
   handlamp(x, y, z, o = {}) {
     this.box(x - 0.05, y, z - 0.05, x + 0.05, y + 0.03, z + 0.05, [0.4, 0.3, 0.2], TAIL_PLAIN);
-    const face = this.box(x - 0.035, y + 0.03, z - 0.035, x + 0.035, y + 0.12, z + 0.035, o.dead ? [0.14, 0.12, 0.11] : [1, 0.76, 0.42], { solid: false, glow: o.dead ? undefined : 0.3 });
+    const face = this.box(
+      x - 0.035,
+      y + 0.03,
+      z - 0.035,
+      x + 0.035,
+      y + 0.12,
+      z + 0.035,
+      o.dead ? [0.14, 0.12, 0.11] : [1, 0.76, 0.42],
+      { solid: false, glow: o.dead ? undefined : 0.3 },
+    );
     this.box(x - 0.045, y + 0.12, z - 0.045, x + 0.045, y + 0.14, z + 0.045, [0.4, 0.3, 0.2], TAIL_PLAIN);
     if (!o.dead) return this.lamp(x, y + 0.2, z, { c: [1, 0.7, 0.38], power: o.power || 1.6, reach: o.reach || 3.4, face });
   },
@@ -387,7 +573,16 @@ const TAILPROP = {
       for (let i = 0; i < n; i++) {
         if (hash(i * 3.1 + s + x0) < 0.18) continue;
         const u = lerp(x0, x1, i / n), v = lerp(z0, z1, i / n), k = (hash(i + s * 7) - 0.5) * 0.04, a = Math.atan2(x1 - x0, z1 - z0); // prettier-ignore
-        this.box(u + Math.cos(a) * s * 0.11 + k - w / 2, 0.001, v - Math.sin(a) * s * 0.11 - 0.09, u + Math.cos(a) * s * 0.11 + k + w / 2, 0.0035, v - Math.sin(a) * s * 0.11 + 0.09, c, { solid: false, rim: 0, turn: [0, a, 0] });
+        this.box(
+          u + Math.cos(a) * s * 0.11 + k - w / 2,
+          0.001,
+          v - Math.sin(a) * s * 0.11 - 0.09,
+          u + Math.cos(a) * s * 0.11 + k + w / 2,
+          0.0035,
+          v - Math.sin(a) * s * 0.11 + 0.09,
+          c,
+          { solid: false, rim: 0, turn: [0, a, 0] },
+        );
       }
   },
   // a coil of line, a doll, a toy ship, a small plant in a tin
@@ -402,14 +597,33 @@ const TAILPROP = {
   },
   toyship(x, y, z, c = [0.55, 0.36, 0.2]) {
     this.box(x - 0.09, y + 0.01, z - 0.025, x + 0.07, y + 0.045, z + 0.025, c, TAIL_PLAIN);
-    this.box(x + 0.07, y + 0.015, z - 0.015, x + 0.1, y + 0.036, z + 0.015, c.map(v => v * 1.2), TAIL_PLAIN);
+    this.box(
+      x + 0.07,
+      y + 0.015,
+      z - 0.015,
+      x + 0.1,
+      y + 0.036,
+      z + 0.015,
+      c.map(v => v * 1.2),
+      TAIL_PLAIN,
+    );
     this.box(x - 0.05, y + 0.045, z - 0.014, x, y + 0.065, z + 0.014, [0.3, 0.42, 0.44], TAIL_PLAIN);
-    for (const s of [-1, 1]) this.box(x - 0.085, y, z + s * 0.03 - 0.012, x - 0.02, y + 0.03, z + s * 0.03 + 0.012, [0.3, 0.3, 0.34], TAIL_PLAIN);
+    for (const s of [-1, 1])
+      this.box(x - 0.085, y, z + s * 0.03 - 0.012, x - 0.02, y + 0.03, z + s * 0.03 + 0.012, [0.3, 0.3, 0.34], TAIL_PLAIN);
   },
   sprout(x, y, z, k = 1, c = [0.3, 0.46, 0.2]) {
     disc((...a) => this.box(...a), x, z, 0.05, y, y + 0.09, [0.44, 0.4, 0.36], TAIL_PLAIN);
     disc((...a) => this.box(...a), x, z, 0.043, y + 0.09, y + 0.0915, [0.12, 0.08, 0.05], { solid: false, rim: 0 });
-    this.box(x - 0.005, y + 0.09, z - 0.005, x + 0.005, y + 0.09 + 0.14 * k, z + 0.005, c.map(v => v * 0.8), TAIL_SOFT);
+    this.box(
+      x - 0.005,
+      y + 0.09,
+      z - 0.005,
+      x + 0.005,
+      y + 0.09 + 0.14 * k,
+      z + 0.005,
+      c.map(v => v * 0.8),
+      TAIL_SOFT,
+    );
     for (let i = 0; i < 5; i++) { const a = i * 2.4, v = y + 0.12 + i * 0.022 * k; this.box(x + Math.cos(a) * 0.03 * k - 0.028 * k, v, z + Math.sin(a) * 0.03 * k - 0.014, x + Math.cos(a) * 0.03 * k + 0.028 * k, v + 0.006, z + Math.sin(a) * 0.03 * k + 0.014, c, { ...TAIL_SOFT, turn: [0, -a, 0.25] }); } // prettier-ignore
   },
   // a heap of coats, of blankets
@@ -419,7 +633,16 @@ const TAILPROP = {
   // somebody who died here. They are a person as real as the others, laid down once and never moved again. pose: "sit" (against the wall), "fall", "back", "side", "chair"; look: as in FOLK, or a number of TAIL_DEAD
   dead(id, x, z, pose, a, look = 0, o = {}) {
     const q = this.at(x, 0, z);
-    const d = { id: "dead:" + id, name: "", look: typeof look === "number" ? { ...TAIL_DEAD[look % TAIL_DEAD.length] } : { ...look }, x: q[0], z: q[2], yaw: this.yaw(a), shut: true, stance: { width: 0.1, free: [0, 0], toe: 0.1 } };
+    const d = {
+      id: "dead:" + id,
+      name: "",
+      look: typeof look === "number" ? { ...TAIL_DEAD[look % TAIL_DEAD.length] } : { ...look },
+      x: q[0],
+      z: q[2],
+      yaw: this.yaw(a),
+      shut: true,
+      stance: { width: 0.1, free: [0, 0], toe: 0.1 },
+    };
     if (pose === "sit") d.seat = { x: q[0], z: q[2], h: 0.07, yaw: d.yaw };
     if (pose === "chair") d.seat = { x: q[0], z: q[2], h: o.h || 0.46, yaw: d.yaw };
     this.K.who(d);
@@ -434,20 +657,30 @@ const TAIL_DEAD = [
   { h: 1.7, fat: -0.5, broad: 0.95, skin: 13, hair: [0.56, 0.53, 0.5], style: "monk", old: true, gaunt: 1, top: "apron", suit: [0.28, 0.32, 0.3], patch: [0.38, 0.33, 0.25], hide: [0.28, 0.2, 0.14], dark: [0.2, 0.17, 0.16], side: -1 },
 ]; // prettier-ignore
 
-// ---------- the dead: laid down as they were found, once, a body a frame ----------
+// ---------- the dead: laid down as they were found, once. In small pieces: a body that has fallen takes 420 steps, and nobody should feel them ----------
 const TAIL_TURN = { back: 1, front: -1, side: 0 };
-function tailLay(d) {
-  const p = PEOPLE.find(q => q.id === d.id && q.feet);
-  if (!p) return;
+const TAIL_LAY = { ms: 1.6, job: null }; // so long a frame, at most, goes to laying them down
+// one body, a piece at a time (yields between the pieces)
+function* tailLay(d, p) {
   delete SCENES.actors[d.id];
   p.shut = true;
   if (d.pose === "sit" || d.pose === "chair") {
     const r = hash(p.x * 3 + p.z);
-    Object.assign(p, { drop: d.drop ?? 0.75, dropWant: d.drop ?? 0.75, lean: d.lean ?? (d.pose === "sit" ? 0.12 : 0.5), leanWant: d.lean ?? (d.pose === "sit" ? 0.12 : 0.5), tilt: (r - 0.5) * 0.3, tiltWant: (r - 0.5) * 0.3 });
+    Object.assign(p, {
+      drop: d.drop ?? 0.75,
+      dropWant: d.drop ?? 0.75,
+      lean: d.lean ?? (d.pose === "sit" ? 0.12 : 0.5),
+      leanWant: d.lean ?? (d.pose === "sit" ? 0.12 : 0.5),
+      tilt: (r - 0.5) * 0.3,
+      tiltWant: (r - 0.5) * 0.3,
+    });
     for (const i of [0, 1]) (armLap(p, i, 0.05), (p.arms[i].t = 1));
     for (let i = 0; i < 3; i++) personPose(p, 1 / 60);
   } else {
+    const was = p.hidden;
+    p.hidden = true; // (you don't see somebody stand up straight and be dead)
     personPose(p, 1 / 60);
+    yield;
     const chance = tailRnd("lay" + p.x.toFixed(1) + p.z.toFixed(1)),
       rand = Math.random,
       noise = sfx,
@@ -463,7 +696,11 @@ function tailLay(d) {
       sfx = noise;
     }
     const a = f.rag.a;
-    if (d.pose === "fall") for (let i = 0; i < 420; i++) ((f.rag.t += 1 / 120), ragSolve(f.rag));
+    if (d.pose === "fall")
+      for (let i = 0; i < 420; i++) {
+        ((f.rag.t += 1 / 120), ragSolve(f.rag));
+        if (i % 6 === 5) yield;
+      }
     else {
       // laid out: the standing body, tipped over as it is
       const s = TAIL_TURN[d.pose] ?? 1, X = [Math.sin(p.yaw), -Math.cos(p.yaw)], F = way, mid = [(a[0] + a[3]) / 2, (a[1] + a[4]) / 2, (a[2] + a[5]) / 2]; // prettier-ignore
@@ -475,11 +712,37 @@ function tailLay(d) {
         a[n * 3 + 2] = mid[2] - F[2] * y + X[1] * over;
       }
     }
+    yield;
+    p.hidden = was;
     ragPose(f);
     p.rag = f.rag;
   }
+  if (d.keep) return;
   const i = PEOPLE.indexOf(p);
   if (i >= 0) PEOPLE.splice(i, 1); // (nobody breathes for them any more: they stay as they are)
+}
+// the next pieces, as many as fit in this frame
+function tailLayTick() {
+  const t0 = performance.now(), J = TAIL_LAY; // prettier-ignore
+  while (J.job || TAILT.deads.length) {
+    if (!J.job) {
+      const i = TAILT.deads.findIndex(d => PEOPLE.some(p => p.id === d.id && p.feet));
+      if (i < 0) return;
+      const d = TAILT.deads.splice(i, 1)[0], p = PEOPLE.find(q => q.id === d.id && q.feet); // prettier-ignore
+      J.job = { p, go: tailLay(d, p) };
+    }
+    // (you have gone to another deck in the middle of it)
+    let done = !PEOPLE.includes(J.job.p);
+    if (!done)
+      try {
+        done = J.job.go.next().done;
+      } catch (e) {
+        ((J.job = null), console.error("dead: " + e.message));
+        return;
+      }
+    if (done) J.job = null;
+    if (performance.now() - t0 > J.ms) return;
+  }
 }
 
 // ---------- what a tale (or an aside, a kit, a find) puts in a room. Called by 52 for each put of the plan, after the room itself ----------
@@ -494,7 +757,15 @@ function* tailPut(K, put) {
     L.put_ = put;
     if (b.build) { const it = b.build(L, T); if (it && it.next) yield* it; } // prettier-ignore
     // (what a tale shows can be seen, in the darkest ship: a little light that comes from nowhere in particular)
-    if (!L.lit) L.lamp(0, 2.05, b.floor ? 0.3 : L.d * 0.5 + 0.5, { c: [1, 0.86, 0.68], power: 2.6, reach: 3.2, cone: 125, shadow: false, fill: 0.3 });
+    if (!L.lit)
+      L.lamp(0, 2.05, b.floor ? 0.3 : L.d * 0.5 + 0.5, {
+        c: [1, 0.86, 0.68],
+        power: 2.6,
+        reach: 3.2,
+        cone: 125,
+        shadow: false,
+        fill: 0.3,
+      });
     yield;
     for (const p of T.D.people || []) if (p.beat === b.id && (!p.when || p.when(T))) tailPerson(L, p, T);
   } else if (put.what === "aside" && TAIL.asides[put.id]) {
@@ -521,11 +792,23 @@ function* tailPut(K, put) {
 function tailCutBuild(L) {
   const C = [0.13, 0.11, 0.12],
     ring = [0.6, 0.4, 0.2];
-  for (const [x0, x1] of [[-0.62, -0.09], [0.13, 0.62]]) {
-    for (const [y, r] of [[1.12, 0.07], [1.32, 0.055], [1.49, 0.055]]) {
+  for (const [x0, x1] of [
+    [-0.62, -0.09],
+    [0.13, 0.62],
+  ]) {
+    for (const [y, r] of [
+      [1.12, 0.07],
+      [1.32, 0.055],
+      [1.49, 0.055],
+    ]) {
       L.box(x0, y - r, 0.09, x1, y + r, 0.09 + r * 2, C, { kind: "rubber", solid: false });
       const e = x0 < 0 ? x1 : x0, s = x0 < 0 ? 1 : -1; // prettier-ignore
-      L.box(e, y - r + 0.012, 0.1, e + s * 0.004, y + r - 0.012, 0.078 + r * 2, ring, { solid: false, glow: 0.02, lampless: true, wear: 0 });
+      L.box(e, y - r + 0.012, 0.1, e + s * 0.004, y + r - 0.012, 0.078 + r * 2, ring, {
+        solid: false,
+        glow: 0.02,
+        lampless: true,
+        wear: 0,
+      });
       L.box(e + s * 0.004, y - 0.012, 0.09 + r - 0.012, e + s * 0.006, y + 0.012, 0.09 + r + 0.012, C, { solid: false });
     }
     for (const u of [x0 + 0.1, x1 - 0.14]) L.box(u, 1.0, 0.08, u + 0.05, 1.6, 0.25, [0.42, 0.4, 0.42], TAIL_PLAIN);
@@ -533,7 +816,8 @@ function tailCutBuild(L) {
   // behind it the hull has one straight slit, as from a knife, welded shut again from the other side
   L.box(-0.05, 0.84, 0.07, 0.08, 1.74, 0.078, [0.24, 0.24, 0.3], TAIL_PLAIN);
   L.box(0.005, 0.86, 0.078, 0.017, 1.72, 0.081, [0.03, 0.03, 0.04], { solid: false, rim: 0 });
-  for (let i = 0; i < 21; i++) L.box(0.001, 0.87 + i * 0.041, 0.08, 0.022, 0.88 + i * 0.041, 0.086, [0.5, 0.44, 0.38], TAIL_PLAIN);
+  for (let i = 0; i < 21; i++)
+    L.box(0.001, 0.87 + i * 0.041, 0.08, 0.022, 0.88 + i * 0.041, 0.086, [0.5, 0.44, 0.38], TAIL_PLAIN);
   L.use(0, 1.35, 0.2, "Look at the cut", () => {
     const first = !tailDone("cut");
     if (first) (tailDone("cut", true), factAdd("tail.cuts"));
@@ -544,11 +828,22 @@ function tailCutBuild(L) {
 }
 
 // ---------- people of a tale ----------
-// { id, beat, who: a row of FOLK or the row itself, x, z, face, seat: [x, z, h, face], acts, talk(T) -> tree, word, near, when(T), hello: { far, say(T) } }
+// { id, beat, who: a row of FOLK or the row itself (or a function of T), x, z, face, seat: [x, z, h, face], hidden(T): not to be seen yet, acts, talk(T) -> tree, word, near, when(T), hello: { far, say(T) } }
 function tailPerson(L, p, T) {
-  const d = typeof p.who === "string" ? FOLK[p.who] : p.who,
+  const name = typeof p.who === "function" ? p.who(T) : p.who,
+    d = typeof name === "string" ? FOLK[name] : name,
     q = L.at(p.x || 0, 0, p.z || 1),
-    row = { id: p.id, ...d, look: typeof d.look === "object" ? { ...d.look } : d.look, x: q[0], z: q[2], yaw: L.yaw(p.face ?? Math.PI / 2), lines: undefined, shut: !!val(p.shut) };
+    row = {
+      id: p.id,
+      ...d,
+      look: typeof d.look === "object" ? { ...d.look } : d.look,
+      x: q[0],
+      z: q[2],
+      yaw: L.yaw(p.face ?? Math.PI / 2),
+      lines: undefined,
+      shut: !!val(p.shut),
+      hidden: !!(p.hidden && p.hidden(T)),
+    };
   if (p.seat) { const s = L.at(p.seat[0], 0, p.seat[1]); row.seat = { x: s[0], z: s[2], h: p.seat[2], yaw: L.yaw(p.seat[3] ?? Math.PI / 2) }; } // prettier-ignore
   if (p.acts) row.acts = typeof p.acts === "function" ? p.acts(L, T) : p.acts;
   L.K.who(row);
@@ -577,7 +872,12 @@ function tailTalk(id, node) {
   talkOpen(p, tree, () => (personLook(p, was === "you" ? null : was), tree.after && tree.after()));
 }
 // a choice in a talk that needs a thing you found, or a past of your own: tailIf("book", ["You are left-handed.", "hand"]), tailFrom("guard", "Guard", [...])
-const tailIf = (know, o) => [o[0], o[1], o[2] || null, { need: typeof know === "function" ? know : () => [].concat(know).every(k => TAIL.run.know[k]), tag: o[3] }];
+const tailIf = (know, o) => [
+  o[0],
+  o[1],
+  o[2] || null,
+  { need: typeof know === "function" ? know : () => [].concat(know).every(k => TAIL.run.know[k]), tag: o[3] },
+];
 const tailFrom = (from, tag, o) => [o[0], o[1], o[2] || null, { need: () => isFrom(from), tag }];
 // walk somebody to a spot (or a room's id): along the floor as it is, doors and all. then(): when they are there
 function tailWalk(id, x, z, pace = 1, then = null, yaw = null) {
@@ -640,12 +940,20 @@ function tailTellBuilt(W) {
   const T = tailTelling(W && W.run);
   if (T && T.D.ready) callSafe("tale", () => T.D.ready(T, W));
 }
+// who walks somewhere goes through doors, and does not come through them: they open as somebody of the tale comes near, and fall to behind them
+function tailFolkDoors(dt, W) {
+  if ((TAILT.doorT = (TAILT.doorT || 0) - dt) > 0) return;
+  TAILT.doorT = 0.15;
+  for (const p of PEOPLE) {
+    if (!p.path || p.hidden || !p.feet || (p.id && p.id.startsWith("foe"))) continue;
+    for (const id in W.doors) { const D = W.doors[id]; if (D.m && !D.lock && D.kind !== "crawl" && !D.m.want && len2(D.x - p.x, D.z - p.z) < 1.5) (doorSet(D.m, true), (D.folk = p)); } // prettier-ignore
+  }
+  for (const id in W.doors) { const D = W.doors[id], p = D.folk; if (p && (p.hidden || len2(D.x - p.x, D.z - p.z) > 2.4)) ((D.folk = null), len2(D.x - BODY.x, D.z - BODY.z) > 2 && doorSet(D.m, false)); } // prettier-ignore
+}
 function tailTellTick(dt, W) {
   TAILT.t += dt;
-  if (TAILT.deads.length) {
-    const i = TAILT.deads.findIndex(d => PEOPLE.some(p => p.id === d.id && p.feet));
-    if (i >= 0) callSafe("dead", () => tailLay(TAILT.deads.splice(i, 1)[0]));
-  }
+  if (W.navOk) tailFolkDoors(dt, W);
+  if (TAIL_LAY.job || TAILT.deads.length) tailLayTick();
   tailPlaysTick(dt);
   const T = tailTelling();
   if (T && T.D.tick && !T.stopped) T.D.tick(dt, T, W);

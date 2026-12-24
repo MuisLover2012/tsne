@@ -283,4 +283,175 @@
     L.box(-0.13, 0.085, 0.25, 0.02, 0.12, 0.31, [0.34, 0.31, 0.3], S), L.box(0.02, 0.086, 0.27, 0.13, 0.093, 0.277, [0.5, 0.38, 0.36], { ...S, turn: [0, 0.4, 0] });
     look(L, 0, 0.12, 0.3, "Look in the box", "A rat, in a bed of its own, with a blanket up to its chin. Somebody marked the days on the wall. Twenty-three.");
   } }); // prettier-ignore
+
+  // ---------- ten more: somebody's afternoon ----------
+  // a name, practised
+  addAside("practice", { rooms: ["side", "way", "rest", "hall"], size: [1.4, 0.5], build(L) {
+    L.box(-0.62, 0.95, 0.02, 0.62, 1.85, 0.05, [0.23, 0.22, 0.25], { wear: 0.7 });
+    for (let i = 0; i < 24; i++) { const u = -0.56 + (i % 4) * 0.29, v = 1.76 - Math.floor(i / 4) * 0.13, k = 1 - i / 24; for (let j = 0; j < 5; j++) L.box(u + j * 0.04, v + (j % 2 ? 0.02 : -0.01) + (hash(i * 5 + j) - 0.5) * 0.05 * k, 0.05, u + j * 0.04 + 0.034, v + 0.012 + (j % 2 ? 0.02 : -0.01) + (hash(i * 5 + j) - 0.5) * 0.05 * k, 0.053, CHALK, { ...FLAT, turn: [0, 0, j % 2 ? 0.5 : -0.5] }); } // prettier-ignore
+    L.box(-0.62, 0.92, 0.02, 0.62, 0.95, 0.1, WOOD, P), L.box(0.3, 0.95, 0.06, 0.36, 0.965, 0.075, CHALK, S);
+    look(L, 0, 1.4, 0.06, "Look at the writing", "The same name, twenty-four times. The first ones are awful. The last one would get anybody paid.");
+  } }); // prettier-ignore
+  // a fleet of soap
+  addAside("soap", { rooms: ["rest", "side", "set"], size: [1.3, 0.6], build(L) {
+    const W = [0.7, 0.66, 0.55]; // prettier-ignore
+    L.box(-0.6, 0.86, 0.02, 0.6, 0.9, 0.4, IRON, { wear: 0.8 }), L.box(-0.6, 0.6, 0.02, -0.56, 0.86, 0.34, IRON, P), L.box(0.56, 0.6, 0.02, 0.6, 0.86, 0.34, IRON, P);
+    for (let i = 0; i < 6; i++) { const x = -0.48 + i * 0.15, k = 0.7 + 0.09 * i; L.box(x - 0.05 * k, 0.9, 0.12, x + 0.05 * k, 0.9 + 0.03 * k, 0.17, W, S), L.box(x - 0.02, 0.9 + 0.03 * k, 0.13, x + 0.02 * k, 0.9 + 0.05 * k, 0.16, W, S); } // prettier-ignore
+    L.box(0.42, 0.9, 0.09, 0.55, 0.935, 0.2, W.map(v => v * 1.05), { ...S, turn: [0, 0.3, 0] });
+    look(L, 0, 0.95, 0.2, "Look at the ships", "A fleet, cut out of soap, with every lock and mast. The biggest has been washed with. You can see the fingers.");
+  } }); // prettier-ignore
+  // something to eat, in the left boots
+  addAside("caps", { rooms: ["side", "way", "rest", "set", "duct"], size: [1.6, 0.6], build(L) {
+    const key = "aside:caps"; // prettier-ignore
+    for (let i = 0; i < 5; i++) L.boots(-0.6 + i * 0.3, 0.26, 0, { one: true, c: [0.27 + 0.02 * (i % 3), 0.2, 0.15] });
+    const m = L.mover("caps", 0, 0.27, 0.2, b => { for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) { const x = -0.6 + i * 0.3 + (k - 1) * 0.026, z = (k % 2) * 0.03 - 0.02, h = 0.05 + 0.03 * hash(i * 3 + k); b(x - 0.005, 0, z - 0.005, x + 0.005, h, z + 0.005, PALE, S), b(x - 0.02, h, z - 0.02, x + 0.02, h + 0.016, z + 0.02, [0.62, 0.45, 0.32], S); } }); // prettier-ignore
+    m.hidden = !!tailDone(key);
+    look(L, -0.4, 0.3, 0.3, "Look at the boots", () => "Mushrooms, in left boots. Only left ones. " + (tailDone(key) ? "There'll be more in a week, if anybody comes." : "Whoever it was still needed the right."));
+    L.use(0.3, 0.3, 0.26, () => (tailDone(key) ? "" : "Eat a few"), () => { tailDone(key, 1); m.hidden = true; FIGHT.hp = Math.min(FIGHT.max, FIGHT.hp + 1); hudTell("They taste of boot. You feel better, though.", 4); }); // prettier-ignore
+  } }); // prettier-ignore
+  // sums
+  addAside("sums", { rooms: ["side", "rest", "hall", "heart"], size: [1.5, 0.9], build(L) {
+    const Z = 0.26; // (out from the wall, on legs: ribs would hide half of it)
+    for (const x of [-0.56, 0.52]) L.box(x, 0, Z + 0.0, x + 0.04, 1.0, Z + 0.04, WOOD, P);
+    L.box(-0.6, 1.0, Z + 0.02, 0.6, 1.75, Z + 0.05, [0.16, 0.19, 0.18], { wear: 0.5 });
+    [[7, 5, 12], [9, 4, 14], [8, 8, 14], [6, 9, 14]].forEach(([a, b, c], i) => { const y = 1.57 - i * 0.16; [[a, -0.42], [b, -0.14], [c, 0.22]].forEach(([n, x]) => digits((...q) => L.box(...q), n, x, y, Z + 0.052, 0.09, CHALK, 1)); L.box(-0.31, y + 0.04, Z + 0.05, -0.25, y + 0.048, Z + 0.053, CHALK, FLAT), L.box(-0.284, y + 0.014, Z + 0.05, -0.276, y + 0.074, Z + 0.053, CHALK, FLAT); for (const h of [0.03, 0.055]) L.box(0.0, y + h, Z + 0.05, 0.06, y + h + 0.007, Z + 0.053, CHALK, FLAT); }); // prettier-ignore
+    L.box(0.12, 1.45, Z + 0.054, 0.34, 1.462, Z + 0.056, RED, FLAT);
+    L.stool(-0.1, 0.68);
+    look(L, 0, 1.4, Z + 0.06, "Look at the sums", "Seven and five is twelve. After that it's fourteen, every time. Somebody has struck out the first fourteen, and then let it be. It's a big stool, for a pupil.");
+  } }); // prettier-ignore
+  // three wheels: hooks, cups, and the one still full
+  addAside("wheels", { rooms: ["side", "rest", "heart", "hall"], size: [1.7, 0.9], build(L) {
+    const key = "aside:wheels", set = [0, 0, 0], want = [7, 4, 2]; // prettier-ignore
+    L.box(-0.75, 1.32, 0.2, 0.75, 1.62, 0.23, [0.2, 0.18, 0.2], P), L.box(-0.72, 0, 0.2, -0.68, 1.32, 0.23, WOOD, P), L.box(0.68, 0, 0.2, 0.72, 1.32, 0.23, WOOD, P);
+    for (let i = 0; i < 7; i++) { const x = -0.63 + i * 0.21; L.box(x - 0.012, 1.46, 0.23, x + 0.012, 1.53, 0.28, [0.72, 0.6, 0.34], P); if ([0, 2, 3, 6].includes(i)) (L.box(x - 0.035, 1.35, 0.235, x + 0.035, 1.43, 0.305, i === 2 || i === 3 ? RED : [0.42, 0.42, 0.44], P), L.box(x - 0.008, 1.43, 0.25, x + 0.008, 1.475, 0.28, IRON, P)); } // prettier-ignore
+    L.sheet(0.58, 0.002, 0.5, { turn: 0.2 });
+    L.box(-0.42, 0, 0.26, 0.42, 0.4, 0.69, [0.3, 0.3, 0.34], { wear: 0.9 });
+    const lid = L.mover("lid", 0, 0.4, 0.26, b => b(-0.44, 0, -0.01, 0.44, 0.03, 0.45, [0.36, 0.33, 0.3], { wear: 0.9 })), wheel = [0, 1, 2].map(i => L.mover("wheel" + i, -0.2 + i * 0.2, 0.22, 0.695, b => (b(-0.05, -0.05, 0, 0.05, 0.05, 0.03, IRON, { solid: false, wear: 1 }), b(-0.006, 0.0, 0.03, 0.006, 0.045, 0.034, CHALK, FLAT)))); // prettier-ignore
+    lid.hidden = !!tailDone(key);
+    L.box(-0.38, 0.4, 0.3, 0.38, 0.401, 0.65, BLACK, FLAT);
+    look(L, 0.58, 0.1, 0.5, "Read the note", "\"You always forget it, so: the hooks, the cups, the red ones. Don't write it down.\"");
+    const names = ["first", "second", "third"];
+    wheel.forEach((m, i) => L.use(-0.2 + i * 0.2, 0.24, 0.7, () => (tailDone(key) ? "" : `Turn the ${names[i]} wheel. It stands at ${set[i]}`), () => {
+      set[i] = (set[i] + 1) % 10;
+      sfx("switch", L.at(0, 0.3, 0.5), 0.5);
+      if (set.every((v, k) => v === want[k])) { tailDone(key, 1); lid.hidden = true; sfx("doorOpen", L.at(0, 0.3, 0.4), 0.5); tailGet({ parts: 6, cells: 2 }, true); hudTell("It opens. Six parts, two cells, and another note: \"Now shut it again.\"", 6); }
+    }, { near: 1.7 })); // prettier-ignore
+  } }); // prettier-ignore
+  // nine good locks
+  addAside("locks", { rooms: ["side", "way", "hall", "rest"], size: [1.3, 0.8], build(L) {
+    const c = [0.31, 0.32, 0.36]; // prettier-ignore
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const x = -0.39 + i * 0.27, y = 0.12 + j * 0.44; L.box(x - 0.125, y, 0.42, x + 0.125, y + 0.42, 0.45, c.map(v => v * (0.94 + 0.05 * ((i + j) % 3))), { wear: 0.9 }), L.box(x + 0.05, y + 0.17, 0.45, x + 0.095, y + 0.24, 0.475, [0.6, 0.46, 0.2], P), L.box(x + 0.068, y + 0.19, 0.475, x + 0.076, y + 0.215, 0.4765, BLACK, FLAT); } // prettier-ignore
+    L.box(-0.54, 0, 0.1, 0.3, 0.12, 0.45, c, P), L.box(-0.54, 1.44, 0.1, 0.3, 1.47, 0.45, c, P), L.box(-0.54, 0.12, 0.1, -0.515, 1.44, 0.42, c, P);
+    L.box(0.42, 0, 0.08, 0.46, 1.3, 0.4, c.map(v => v * 0.8), { wear: 1, turn: [0, 0, 0.09] });
+    look(L, 0, 0.9, 0.45, "Look at the lockers", "Nine lockers, nine good locks, all still locked. The side of the cupboard is leaning on the wall next to it.");
+  } }); // prettier-ignore
+  // a tooth
+  addAside("tooth", { rooms: ["side", "rest", "way", "set"], size: [1.5, 0.9], build(L) {
+    L.stool(-0.35, 0.5), L.box(0.1, 0.0, 0.1, 0.66, 0.05, 0.7, [0.34, 0.31, 0.33], { wear: 1, turn: [0, 0.14, 0] }), L.box(0.18, 0.05, 0.34, 0.24, 0.1, 0.44, IRON, { solid: false, turn: [0, 0.14, 0] });
+    L.box(-0.3, 0.462, 0.48, -0.287, 0.478, 0.492, [0.8, 0.77, 0.66], S);
+    for (let i = 0; i < 6; i++) { const k = i / 6; L.box(lerp(-0.28, 0.2, k), lerp(0.462, 0.1, Math.min(1, k * 1.5)), 0.484 - 0.09 * k, lerp(-0.28, 0.2, k) + 0.085, lerp(0.462, 0.1, Math.min(1, k * 1.5)) + 0.004, 0.488 - 0.09 * k, PALE, FLAT); } // prettier-ignore
+    look(L, 0, 0.4, 0.5, "Look at the thread", "A thread, with a tooth at one end and a hatch at the other. The tooth came out. So did the hatch.");
+  } }); // prettier-ignore
+  // one bunk, three shifts
+  addAside("shifts", { rooms: ["rest", "side"], size: [2.1, 1.0], build(L) {
+    const y = L.bunk(0, 0.46, "made", [0.34, 0.31, 0.27]), C = [[0.6, 0.2, 0.14], [0.24, 0.38, 0.5], [0.66, 0.56, 0.24]]; // prettier-ignore
+    L.box(-0.4, 1.3, 0.02, 0.4, 1.62, 0.05, WOOD, P);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) L.box(-0.27 + i * 0.27 - 0.008, 1.36 + j * 0.09, 0.05, -0.27 + i * 0.27 + 0.008, 1.376 + j * 0.09, 0.056, BLACK, FLAT);
+    [[0, 0], [0, 1], [0, 2]].forEach(([i, j]) => L.box(-0.27 + i * 0.27 - 0.022, 1.345 + j * 0.09, 0.05, -0.27 + i * 0.27 + 0.022, 1.39 + j * 0.09, 0.1, C[j], P));
+    for (let i = 0; i < 9; i++) L.box(-0.3 + i * 0.13, y + 0.012, 0.44, -0.23 + i * 0.13, y + 0.02, 0.452, C[i % 3], S);
+    look(L, 0, 1.45, 0.1, "Look at the board", "Three pegs, and three places to put them: bunk, watch, table. They took turns with the one bunk, all day long. Now all three pegs are on bunk.");
+  } }); // prettier-ignore
+  // which cup?
+  addAside("wager", { rooms: ["side", "rest", "hall", "heart"], size: [1.4, 0.9], build(L) {
+    const y = L.table(0, 0.42, 1.1, 0.6), key = "aside:wager", cup = (x, i) => L.mover("cup" + i, x, y, 0.42, b => disc((...a) => b(...a), 0, 0, 0.042, 0, 0.09, [0.42, 0.42, 0.44], P)), up = [cup(-0.28, 0), cup(0, 1), cup(0.28, 2)], was = [0, 0, 0]; // prettier-ignore
+    L.box(-0.5, y - 0.12, 0.72, -0.3, y - 0.05, 0.735, [0.42, 0.3, 0.2], S);
+    ["left", "middle", "right"].forEach((n, i) => L.use(-0.28 + i * 0.28, y + 0.08, 0.44, () => (was[i] ? "" : `Lift the ${n} cup`), () => { was[i] = 1; up[i].at[1] += 0.0; const q = L.at(-0.28 + i * 0.28, y, 0.26); up[i].at[0] = q[0]; up[i].at[2] = q[2]; sfx("switch", q, 0.4); hudTell(was.every(Boolean) ? "Nothing under that one either. No stone. That's how they always won." : "Nothing under it.", 4); }, { near: 1.7 })); // prettier-ignore
+    take(L, "wager", -0.4, y - 0.06, 0.74, "Feel under the table", { cells: 2, say: "A pocket, nailed under the edge. A stone in it, and two cells." }, null, { when: () => was.every(Boolean) }); // prettier-ignore
+  } }); // prettier-ignore
+  // scales
+  addAside("scales", { rooms: ["side", "hall", "heart", "set"], size: [1.3, 0.9], build(L) {
+    const y = L.table(0, 0.42, 1.0, 0.6), B = [0.58, 0.46, 0.22], key = "aside:scales"; // prettier-ignore
+    L.box(-0.08, y, 0.36, 0.08, y + 0.03, 0.48, B, P), L.box(-0.012, y + 0.03, 0.41, 0.012, y + 0.36, 0.43, B, P);
+    const beam = L.mover("beam", 0, y, 0.42, b => { b(-0.26, 0.345, -0.008, 0.26, 0.36, 0.008, B, P); for (const s of [-1, 1]) { b(s * 0.25 - 0.002, 0.1, -0.002, s * 0.25 + 0.002, 0.35, 0.002, IRON, S); b(s * 0.25 - 0.075, 0.09, -0.075, s * 0.25 + 0.075, 0.1, 0.075, B, P); } b(-0.29, 0.1, -0.03, -0.21, 0.125, 0.03, [0.5, 0.38, 0.22], P); }); // prettier-ignore
+    const w = L.mover("weight", 0.25, y + 0.1, 0.42, b => (b(-0.03, 0, -0.03, 0.03, 0.05, 0.03, [0.36, 0.35, 0.38], P), b(-0.01, 0.05, -0.01, 0.01, 0.07, 0.01, [0.36, 0.35, 0.38], P))); // prettier-ignore
+    void beam;
+    const at = L.at(0.4, y, 0.56), put = () => ((w.at[0] = at[0]), (w.at[1] = L.at(0, y, 0)[1]), (w.at[2] = at[2]));
+    if (tailDone(key)) put();
+    look(L, -0.2, y + 0.15, 0.44, "Look at the scales", () => (tailDone(key) ? "The bar hangs there by itself. The scales don't move. They're soldered." : "One bar on the left, one weight on the right. As level as can be."));
+    L.use(0.25, y + 0.14, 0.44, () => (tailDone(key) ? "" : "Lift the weight off"), () => { tailDone(key, 1); put(); sfx("switch", at, 0.5); hudTell("You take the weight off, and nothing moves. It never did. Everybody here got the same, whatever they were told.", 7); }); // prettier-ignore
+  } }); // prettier-ignore
+  // a portrait of somebody who wouldn't
+  addAside("sitter", { rooms: ["rest", "side", "hall"], size: [1.6, 1.3], build(L) {
+    L.stool(0.35, 0.34), L.box(-0.62, 0, 0.62, -0.58, 1.5, 0.66, WOOD, P), L.box(-0.1, 0, 0.62, -0.06, 1.5, 0.66, WOOD, P), L.box(-0.62, 0.8, 0.62, -0.06, 0.84, 0.74, WOOD, P);
+    L.box(-0.6, 0.84, 0.66, -0.08, 1.46, 0.68, PALE, S), L.box(-0.44, 0.9, 0.68, -0.24, 1.12, 0.683, [0.3, 0.26, 0.24], FLAT), L.box(-0.4, 1.12, 0.68, -0.28, 1.3, 0.683, [0.6, 0.47, 0.36], FLAT), L.box(-0.42, 1.27, 0.683, -0.26, 1.35, 0.686, [0.2, 0.15, 0.12], FLAT);
+    look(L, -0.34, 1.2, 0.7, "Look at the picture", "A good coat, good hands, very good hair. The face has been left out. On the stool, in chalk, somebody has written: sit STILL.");
+  } }); // prettier-ignore
+
+  // ---------- signs: somebody goes behind you (tale "hindmost"). `when`: laid out only then, one to a ship, before all the others. Seeing one counts ----------
+  const seen = n => { const K = tailKept(); if ((K.shade || 0) < n) ((K.shade = n), tailSaveNow()); }; // prettier-ignore
+  const sign = (n, size, by) => addAside("shade" + n, { sign: true, rooms: ["way", "side", "rest", "hall", "heart", "set"], size, when: K => K.runs >= 1 + n && (K.shade || 0) === n && !K.tales.hindmost, build(L) { by[tailShadeOf()](L, (a, y, b, label, words, o = {}) => look(L, a, y, b, label, () => (seen(n + 1), val(words)), o)); } }); // prettier-ignore
+  const slip = (L, x, h) => L.pinned(x, h, 3);
+  sign(0, [1.3, 0.8], {
+    pup(L, see) {
+      for (let i = 0; i < 3; i++) for (const [w, z] of [[0.05, 0.58], [0.032, 0.36]]) for (const [p, q] of [[-2.2, -1.0], [-0.6, 2.0]]) L.box(-0.5 + i * 0.4 + p * w, 0.001, z - w * 0.8, -0.5 + i * 0.4 + q * w, 0.004, z + w * 0.8, [0.12, 0.1, 0.09], FLAT);
+      L.box(0.3, 0, 0.14, 0.38, 0.07, 0.22, [0.72, 0.68, 0.58], S), L.box(0.33, 0.0, 0.22, 0.35, 0.05, 0.223, RED, FLAT);
+      see(0.3, 0.1, 0.24, "Look at the bandage", "A bandage, rolled up tight. You lost one like it a while ago. Yours wasn't rolled up.");
+    },
+    clerk(L, see) {
+      slip(L, 0, 1.45);
+      see(0, 1.42, 0.05, "Read the slip", "\"In. Goes left first. Stood a long time looking at nothing. Out, heavy.\" The ink comes off on your thumb.");
+    },
+    widow(L, see) {
+      L.covered(-0.3, 0.9 - 0.5, { bare: false }), L.bowl(0.35, 0, 0.4, { r: 0.12, food: [0.25, 0.28, 0.3] }), L.box(0.3, 0, 0.6, 0.48, 0.02, 0.7, [0.6, 0.57, 0.5], S);
+      see(0.35, 0.1, 0.42, "Look at the bowl", "Water, still warm, and a wet cloth. Somebody has washed this one's face. Everybody else in here has been dead for years.");
+    },
+  }); // prettier-ignore
+  sign(1, [1.4, 0.8], {
+    pup(L, see) {
+      L.cloth(-0.3, 0, 0.35, 0.7, 0.5, 0.05, [0.33, 0.27, 0.24]), L.tins(0.15, 0, 0.3, 1), L.box(0.3, 0, 0.27, 0.36, 0.03, 0.33, [0.5, 0.49, 0.46], S), L.coil(0.5, 0, 0.34, 0.07), L.box(0.2, 0, 0.5, 0.26, 0.012, 0.56, PALE, S);
+      see(0.3, 0.1, 0.36, "Look at the row of things", "An empty tin. A bit of tape. The end of a line. They're all yours. They lie in the order you dropped them in.");
+    },
+    clerk(L, see) {
+      const key = "aside:shade1"; // prettier-ignore
+      L.box(-0.006, 1.3, 0.02, 0.006, 1.315, 0.1, IRON, P), L.box(-0.06, 1.14, 0.04, 0.06, 1.3, 0.12, [0.46, 0.44, 0.38], P);
+      see(0, 1.24, 0.12, "Look in the tin", () => (tailDone(key) ? "Only the paper now. \"Was it alone?\"" : "Two cells, and a strip of ruled paper: \"Was it alone?\" You have the feeling that you're 'it'."));
+      L.use(0, 1.12, 0.12, () => (tailDone(key) ? "" : "Take the two cells"), () => { tailDone(key, 1); tailKept().tin = true; tailGet({ cells: 2 }); }); // prettier-ignore
+    },
+    widow(L, see) {
+      for (let i = 0; i < 4; i++) { const x = -0.45 + i * 0.3; L.box(x - 0.05, 0.17, 0.3, x + 0.05, 0.19, 0.46, [0.33, 0.28, 0.25], S), L.box(x - 0.05, 0.17, 0.2, x + 0.05, 0.205, 0.27, [0.33, 0.28, 0.25], S), L.box(x - 0.045, 0.06, 0.21, x + 0.045, 0.17, 0.45, [0.31, 0.21 + 0.02 * i, 0.15], S), L.box(x - 0.045, 0, 0.21, x + 0.045, 0.06, 0.33, [0.31, 0.21 + 0.02 * i, 0.15], S); } // prettier-ignore
+      see(0, 0.2, 0.36, "Look at the boots", "Left boots, soles up. Somebody has gone along every seam with a thumb, and you can see where the dust is off.");
+    },
+  }); // prettier-ignore
+  sign(2, [1.5, 0.9], {
+    pup(L, see) {
+      const man = (x, k) => (L.box(x - 0.05 * k, 1.0, 0.05, x - 0.02 * k, 1.0 + 0.2 * k, 0.053, CHALK, FLAT), L.box(x + 0.02 * k, 1.0, 0.05, x + 0.05 * k, 1.0 + 0.2 * k, 0.053, CHALK, FLAT), L.box(x - 0.05 * k, 1.0 + 0.2 * k, 0.05, x + 0.05 * k, 1.0 + 0.42 * k, 0.053, CHALK, FLAT), L.box(x - 0.035 * k, 1.0 + 0.44 * k, 0.05, x + 0.035 * k, 1.0 + 0.54 * k, 0.053, CHALK, FLAT)); // prettier-ignore
+      L.box(-0.6, 0.94, 0.02, 0.6, 1.72, 0.05, [0.23, 0.22, 0.25], { wear: 0.7 }), man(-0.2, 1.15), man(0.25, 0.62);
+      L.box(-0.13, 1.24, 0.05, -0.04, 1.36, 0.053, RED, FLAT), L.box(0.29, 1.06, 0.05, 0.45, 1.26, 0.053, RED, FLAT);
+      see(0, 1.3, 0.06, "Look at the drawing", "Somebody tall, with a bag. And right behind them somebody small, with a bag as big as they'd like it to be.");
+    },
+    clerk(L, see) {
+      for (const s of [-1, 1]) (L.box(s * 0.08 - 0.045, 0, 0.3, s * 0.08 + 0.045, 0.025, 0.58, [0.13, 0.11, 0.1], S), L.box(s * 0.08 - 0.042, 0.025, 0.31, s * 0.08 + 0.042, 0.08, 0.57, [0.26, 0.19, 0.15], S), L.box(s * 0.08 - 0.03, 0.08, 0.31, s * 0.08 + 0.03, 0.082, 0.43, BLACK, FLAT));
+      see(0, 0.1, 0.44, "Look at the shoes", "A pair of thin shoes, side by side. They're warm. So somebody is going about in here in their socks.");
+    },
+    widow(L, see) {
+      L.dead("washed", -0.35, 0.3, "sit", Math.PI / 2, 3, { lean: -0.04 });
+      for (let i = 0; i < 4; i++) L.box(0.12, 1.1 - i * 0.09, 0.075, 0.3 + 0.24 * hash(i * 3), 1.112 - i * 0.09, 0.078, CHALK, FLAT);
+      see(0.3, 1.0, 0.1, "Read the chalk", "\"There you are. A green coat. Two buttons, and one that isn't its sister. A good knife. Not you.\"");
+    },
+  }); // prettier-ignore
+  // and once you know them: a hand's turn, left where you will come by
+  const after = K => (K.tales.hindmost && K.tales.hindmost.end) || "", still = K => ({ pup: ["keep", "gave"], clerk: ["keep", "gave"], widow: ["keep"] }[tailShadeOf(K)].includes(after(K))); // prettier-ignore
+  addAside("behind", { sign: true, rooms: ["way", "side", "rest", "hall", "heart", "set"], size: [1.2, 0.7], when: K => still(K) && (K.behind || 0) < 3 && K.runs - K.tales.hindmost.run >= 2 + (K.behind || 0) * 2, build(L) {
+    const K = tailKept(), who = tailShadeOf(K), n = (TAIL.run.mind.behind ??= K.behind || 0), key = "aside:behind"; // prettier-ignore
+    const words = { pup: [
+      "A chalk arrow, and a small figure with both hands up. \"Been in. Floor's all right. J.\"",
+      "\"I found this one first. J.\" And then, smaller: \"You can still have it.\"", "\"Found a ship by MYSELF. Not telling you which.\" It's this one."],
+    clerk: ["\"I'm not to talk to you. So: this is a list of what I left lying here, for my own use. D.\"", "\"They've asked twice now what you are like. I wrote: punctual.\"", "\"No cells in the tin this month. I'm still writing. I find I'd like to know how it goes on.\""],
+    widow: ["\"I did your three from the last ship. The old one had your bandage on. That was kind. S.\"", "\"Not him either. I left you something. You look thin from behind.\"", "\"I went in first today. I wanted to see if I could. S.\""] }[who][n % 3]; // prettier-ignore
+    L.box(-0.3, 1.1, 0.02, 0.3, 1.5, 0.05, [0.23, 0.22, 0.25], { wear: 0.7 });
+    for (let i = 0; i < 4; i++) L.box(-0.24, 1.42 - i * 0.08, 0.05, 0.02 + 0.2 * hash(i * 7 + n), 1.43 - i * 0.08, 0.053, CHALK, FLAT);
+    const m = L.mover("gift", 0, 0, 0.3, b => (b(-0.13, 0, -0.1, 0.13, 0.12, 0.1, [0.34, 0.3, 0.26], S), b(-0.14, 0.1, -0.02, 0.14, 0.125, 0.02, RED, S)));
+    look(L, 0, 1.3, 0.06, "Read the chalk", () => ((K.behind = Math.max(K.behind || 0, n + 1)), words));
+    take(L, "behind", 0, 0.12, 0.3, "Take what's in the bundle", who === "pup" ? { parts: 4 } : who === "clerk" ? { cells: 2 } : { thing: "bandage" }, m);
+  } }); // prettier-ignore
 })();

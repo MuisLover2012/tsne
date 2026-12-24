@@ -338,3 +338,12 @@ function tailWinch(kit, dv, dt) {
   m.mat ||= new Float32Array(16);
   m.mat.set([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, m.at[0], m.at[1], m.at[2], 1]);
 }
+
+// (the last of the Yards' files: now every hull has its own `built`, and each gets the common end of it. See tailDressDeck in hulls.js)
+for (const h of Object.values(TAIL.hulls)) {
+  const own = h.built;
+  h.built = function* (W) {
+    if (own) yield* tailRun(own, W);
+    yield* tailDressDeck(W);
+  };
+}

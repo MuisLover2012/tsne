@@ -73,7 +73,7 @@ const TAIL_LANTERN = [[1, 0.32, 0.18], [1, 0.62, 0.2], [0.22, 0.85, 0.75], [1, 0
 // a lamp made of what there was: a glass jar in a cage of tin, a tin lid, a coloured pane. (x, y, z) its middle. o.power: it lights the place too
 function tailLantern(K, x, y, z, c, o = {}) {
   const r = K.r, s = o.size || 0.15, k = s * 0.72, T = [0.24, 0.2, 0.18], g = o.on === false ? { kind: "glass", solid: false } : { glow: 0.3, solid: false }, col = o.on === false ? tailDim(c, 0.3) : c.map(v => v * 0.9); // prettier-ignore
-  r.box(x - 0.005, y + s * 1.2, z - 0.005, x + 0.005, K.h - 0.02, z + 0.005, BLACK, SOFT);
+  r.box(x - 0.005, y + s * 1.2, z - 0.005, x + 0.005, K.h, z + 0.005, BLACK, SOFT);
   const f = r.box(x - k, y - s, z - k, x + k, y + s * 0.85, z + k, col, g);
   r.box(x - k * 1.3, y + s * 0.85, z - k * 1.3, x + k * 1.3, y + s * 1.05, z + k * 1.3, T, TAILS), r.box(x - k * 0.6, y + s * 1.05, z - k * 0.6, x + k * 0.6, y + s * 1.3, z + k * 0.6, T, SOFT), r.box(x - k * 1.12, y - s * 1.12, z - k * 1.12, x + k * 1.12, y - s, z + k * 1.12, T, TAILS);
   if (s > 0.1) for (const [u, w] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) r.box(x + u * k * 1.06 - 0.007, y - s, z + w * k * 1.06 - 0.007, x + u * k * 1.06 + 0.007, y + s * 0.85, z + w * k * 1.06 + 0.007, T, SOFT); // prettier-ignore

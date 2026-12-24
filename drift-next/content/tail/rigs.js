@@ -265,6 +265,79 @@ addRig("tar", {
     }
   },
 });
+// your own steps, once more
+addRig("echo", {
+  name: "Step box", say: "It has been listening to your feet. Set it off, and you walk the last ten seconds over again, without you.",
+  make: b => { b(-0.08, 0, -0.05, 0.08, 0.05, 0.05, [0.32, 0.27, 0.2]); b(-0.05, 0.05, -0.03, 0.05, 0.056, 0.03, RUB); for (const s of [-0.05, 0.05]) b(s - 0.02, 0, -0.07, s + 0.02, 0.02, -0.05, BRASS); b(0.05, 0.05, 0.03, 0.062, 0.06, 0.042, [1, 0.6, 0.2], { glow: 0.2 }); },
+  go() {
+    const L = (S.steps || []).slice(); // prettier-ignore
+    if (S.echo || L.length < 5) return (hudTell(S.echo ? "It is still walking." : "It has nothing to say yet. Walk a bit.", 1.8), false);
+    sfx("switch", null, 0.6);
+    S.echo = { L, i: 0, t: 0 };
+    S.steps = [];
+  },
+  tick(dt) {
+    const L = (S.steps ||= []), l = L[L.length - 1]; // prettier-ignore
+    if (BODY.ground && (!l || len2(BODY.x - l[0], BODY.z - l[1]) > 0.75)) { L.push([BODY.x, BODY.z, TAILT.t]); while (L.length && L[0][2] < TAILT.t - 10) L.shift(); } // prettier-ignore
+    const E = S.echo;
+    if (!E || (E.t -= dt) > 0) return;
+    const q = E.L[E.i++];
+    if (!q) return void (S.echo = null);
+    E.t = 0.42;
+    noiseMake(q[0], q[1], 9.5);
+    sfx("step" in SFX ? "step" : "clank", [q[0], 0.05, q[1]], 0.7);
+    fxSparks([q[0], 0.04, q[1]], [0, 1, 0], 2);
+  },
+  off() { S.steps = []; S.echo = null; },
+});
+// a line at ankle height
+addRig("thread", {
+  name: "Ankle line", say: "Hang it across an open doorway. The first of them to come through goes down, and you hear it wherever you are.", uses: 3, empty: "There is no line left on it.",
+  make: b => { b(-0.05, 0, -0.03, 0.05, 0.06, 0.03, STEEL); for (let i = 0; i < 4; i++) b(-0.045, 0.008 + i * 0.013, -0.034, 0.045, 0.014 + i * 0.013, 0.034, [0.62, 0.56, 0.42], CLOTH); b(-0.012, 0.06, -0.012, 0.012, 0.1, 0.012, BRASS); },
+  go() {
+    const D = doorAt();
+    if (!D || !D.m || D.m.open < 0.5) return (hudTell("It wants an open doorway.", 1.6), false);
+    if (S.lines && S.lines.some(q => q.D === D)) return (hudTell("One hangs there already.", 1.6), false);
+    const m = here(new Mover("thread", RM(), [D.x, 0.16, D.z])), t = D.d.ax ? [0.004, 0.55] : [0.55, 0.004]; // prettier-ignore
+    m.box(-t[0], 0, -t[1], t[0], 0.007, t[1], [0.72, 0.64, 0.46], CLOTH);
+    (S.lines ||= []).push({ D, m, W: TAIL.W });
+    sfx("cloth", null, 0.6);
+  },
+  tick() {
+    for (const q of [...(S.lines || [])]) {
+      if (q.W !== TAIL.W) { S.lines.splice(S.lines.indexOf(q), 1); continue; } // prettier-ignore
+      const f = FOES.list.find(f => !f.dead && !f.off && f.state !== "held" && len2(f.p.x - q.D.x, f.p.z - q.D.z) < 0.55);
+      if (!f) continue;
+      q.m.hidden = true;
+      S.lines.splice(S.lines.indexOf(q), 1);
+      foeStagger(f, [Math.cos(f.p.yaw), 0, Math.sin(f.p.yaw)], 3.4);
+      f.wait = 3;
+      sfx("rattle", null, 0.8), sfx("clank", [q.D.x, 0.2, q.D.z], 1);
+      hudTell("Somebody has found your line.", 2.4);
+    }
+  },
+});
+// nobody looks at the dead twice
+addRig("shroud", {
+  name: "Laying-out cloth", say: "Crouch and hold still, and it lies over you. They have walked past a hundred of those.",
+  make: b => { b(-0.12, 0, -0.08, 0.12, 0.05, 0.08, [0.5, 0.49, 0.45], CLOTH); b(-0.125, 0.02, -0.02, 0.125, 0.056, 0.02, RUB, CLOTH); },
+  on() { const W = TAIL.W; if (W && W.notices && !W.shroudRig) ((W.shroudRig = true), W.notices.push(f => (tailRigHas("shroud") && S.shroud >= 1 && !f.awake ? 0.02 : 1))); }, // prettier-ignore
+  tick(dt) {
+    const still = BODY.low > 0.6 && len2(BODY.vx, BODY.vz) < 0.15 && FIGHT.stats.shots === S.shotsS; // prettier-ignore
+    S.shotsS = FIGHT.stats.shots;
+    S.shroud = clamp((S.shroud || 0) + (still ? dt / 1.1 : -dt * 4), 0, 1);
+    shroudShow(S.shroud);
+  },
+  off() { S.shroud = 0; shroudShow(0); },
+});
+// the hem of it, before your eyes
+function shroudShow(k) {
+  let e = document.getElementById("tailshroud");
+  if (!e && !k) return;
+  if (!e) { e = document.createElement("div"); e.id = "tailshroud"; e.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(93deg,rgba(96,93,84,.16) 0 3px,rgba(60,58,54,.16) 3px 6px),linear-gradient(180deg,rgba(66,63,57,.97) 0 26%,rgba(66,63,57,.5) 34%,rgba(66,63,57,0) 46%,rgba(66,63,57,0) 70%,rgba(66,63,57,.8) 100%)"; (document.getElementById("hud") || document.body).appendChild(e); } // prettier-ignore
+  const y = Math.round((1 - k) * -100);
+  if (e.at !== y) e.style.transform = `translateY(${(e.at = y)}%)`;
+}
 // a glass that shows what was touched last
 addRig("lens", {
   name: "Dust glass", say: "Through it you see where the dust was moved: what in this room can be opened, taken or read.",
