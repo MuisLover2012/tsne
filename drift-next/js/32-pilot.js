@@ -8,7 +8,7 @@ const PILOT = {
 }; // prettier-ignore
 Object.assign(HELM, { slow: 0, world: 1, netT: -1, netRest: 0, caught: 0, flung: 0 });
 WAYS.pilot = {
-  name: "Pilot", gun: "your ship", deed: "shots that go by close while you fly", at: [30, 90, 200],
+  name: "Flying", use: "What your ship can do in a fight.", gun: "your ship", deed: "shots that go by close while you fly", at: [30, 90, 200],
   skills: [
     { id: "blink", name: "Last instant", say: "Dash just before a shot lands and all but you goes slow." },
     { id: "throw", name: "Give it back", say: "Her coils catch what flies at you, then throw it at whoever sent it." },
@@ -21,8 +21,8 @@ WAYS.pilot = {
   for (const k of WAYS.pilot.skills) if (Array.isArray(s.got) && s.got.includes(k.id)) SKILLED.got[k.id] = true;
 }
 Object.assign(KEYSAY, {
-  throw: { keys: "R", pad: "X", touch: "Catch" },
-  blink: { keys: "Space", pad: "A", touch: "Dash" },
+  throw: { keys: "R", pad: "{X}", touch: "Catch" },
+  blink: { keys: "Space", pad: "{A}", touch: "Dash" },
   sling: { keys: "Shift", pad: "Click the left stick", touch: "Boost" },
 });
 // as you dash: was a shot about to land? Then time goes slow round you

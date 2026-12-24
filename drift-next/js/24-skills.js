@@ -4,7 +4,7 @@
 // deed: what counts for a way; at: after how many deeds it gives you a spark. key: what to press; price: what a great skill costs you each time
 const WAYS = {
   talker: {
-    name: "Talker", gun: "your mouth and your fingers", idea: "Most doors open from the inside. You only need somebody to want it.", deed: "people you talk round, pockets, and guns put down", at: [1, 3, 6, 10],
+    name: "Talking", use: "Words, lies and picking pockets.", gun: "your mouth and your fingers", idea: "Most doors open from the inside. You only need somebody to want it.", deed: "people you talk round, pockets, and guns put down", at: [1, 3, 6, 10],
     skills: [
       { id: "face", tier: 1, name: "Read a face", say: "While you talk with somebody you see how they feel, and which words would move them." },
       { id: "fingers", tier: 1, name: "Light fingers", say: "From behind, while nobody watches your hands, a pocket is yours without a sound." },
@@ -16,7 +16,7 @@ const WAYS = {
     ],
   },
   steamer: {
-    name: "Steamer", gun: "your bare hands", idea: "Nobody was here. They will say so themselves.", deed: "people taken from behind, thrown, or used as cover", at: [1, 3, 7, 14],
+    name: "Sneaking", use: "Take them from behind, never be seen.", gun: "your bare hands", idea: "Nobody was here. They will say so themselves.", deed: "people taken from behind, thrown, or used as cover", at: [1, 3, 7, 14],
     skills: [
       { id: "silent", tier: 1, name: "Soft soles", say: "Run, and nobody hears you." },
       { id: "cloud", tier: 1, name: "Your own steam", key: "cloud", say: "Burst the bottle on your belt: a cloud to vanish in. Those who fought you must look for you again." },
@@ -28,7 +28,7 @@ const WAYS = {
     ],
   },
   runner: {
-    name: "Runner", gun: "the Tack", idea: "You are never where the shot is.", deed: "hits just after a dodge", at: [6, 16, 32, 60],
+    name: "Quick pistol", use: "Dodge, jump, shoot. For the Tack.", gun: "the Tack", idea: "You are never where the shot is.", deed: "hits just after a dodge", at: [6, 16, 32, 60],
     skills: [
       { id: "airstep", tier: 1, name: "A step on nothing", key: "leap2", say: "Dodge in the air, once each time you leave the floor." },
       { id: "wallkick", tier: 1, name: "Off the wall", key: "leap2", say: "In the air beside a wall, leap again and you kick off it, as often as there is wall." },
@@ -40,7 +40,7 @@ const WAYS = {
     ],
   },
   rammer: {
-    name: "Rammer", gun: "the Maul", idea: "Your weight is the weapon. The gun is there to throw it.", deed: "hits while you slide or fly, and people you throw off their feet", at: [12, 36, 70, 120],
+    name: "Heavy gun", use: "Slide and jump into them. For the Maul.", gun: "the Maul", idea: "Your weight is the weapon. The gun is there to throw it.", deed: "hits while you slide or fly, and people you throw off their feet", at: [12, 36, 70, 120],
     skills: [
       { id: "ram", tier: 1, name: "Boots first", key: "slide", say: "Slide into somebody and you take their legs away." },
       { id: "drop", tier: 1, name: "Hammer", key: "drop", say: "Crouch in the air and you come straight down. Whoever is near falls, and shots go out." },
@@ -52,7 +52,7 @@ const WAYS = {
     ],
   },
   breacher: {
-    name: "Breacher", gun: "the Gate", idea: "There is always a way in. You bring it with you.", deed: "shots swept away, and people you run into", at: [6, 18, 40, 70],
+    name: "Shotgun and shield", use: "Charge in close. For the Gate.", gun: "the Gate", idea: "There is always a way in. You bring it with you.", deed: "shots swept away, and people you run into", at: [6, 18, 40, 70],
     skills: [
       { id: "door", tier: 1, name: "Behind the plate", key: "trick", say: "Nothing comes through the plate while you charge." },
       { id: "skittle", tier: 1, name: "Skittles", say: "Whoever you blast from close by flies, and takes the next one down too." },
@@ -63,9 +63,9 @@ const WAYS = {
       { id: "wall", tier: 4, name: "What wall?", key: "great", say: "You run straight ahead through everything: crates, walls, people. Whoever is on the other side is thrown.", price: "The wall hits back: it costs a mark of health, and both loads." },
     ],
   },
-  pilot: { name: "Pilot", gun: "your ship", deed: "", at: [], skills: [] }, // (32-pilot writes it)
+  pilot: { name: "Flying", use: "What your ship can do in a fight.", gun: "your ship", deed: "", at: [], skills: [] }, // (32-pilot writes it)
   trickster: {
-    name: "Trickster", gun: "a hook iron and a borrowed voice", idea: "You don't fight them. You arrange for it.", deed: "times they looked for you where you were not, and hits with the iron", at: [1, 4, 12, 24],
+    name: "Tricks", use: "A thrown iron and a false voice.", gun: "a hook iron and a borrowed voice", idea: "You don't fight them. You arrange for it.", deed: "times they looked for you where you were not, and hits with the iron", at: [1, 4, 12, 24],
     skills: [
       { id: "iron", tier: 1, name: "The iron", key: "iron", say: "Throw it, call it back. It hits on both ways." },
       { id: "voice", tier: 1, name: "A borrowed voice", key: "voice", say: "Your voice comes from where you look. They go and see who is there." },
@@ -77,7 +77,7 @@ const WAYS = {
     ],
   },
   slow: {
-    name: "Slow hand", gun: "the Needle", idea: "One breath, one shot. Time can wait for it.", deed: "hits while you hold your breath", at: [2, 6, 13, 24],
+    name: "Sniper", use: "Slow time, one shot. For the Needle.", gun: "the Needle", idea: "One breath, one shot. Time can wait for it.", deed: "hits while you hold your breath", at: [2, 6, 13, 24],
     skills: [
       { id: "see", tier: 1, name: "Hear their hearts", key: "trick", say: "Hold your breath and you see everybody who breathes, through walls and steam." },
       { id: "hang", tier: 1, name: "Hang", key: "trick", say: "Hold your breath in the air and you hang there." },
@@ -219,8 +219,8 @@ function sparkTell(why) {
   skillsKeep();
   sfx("earned", null, 0.8);
   const how = { keys: "Press K.", pad: padSay(FIGHT.on ? "Press {VIEW}." : "Open the menu: Skills."), touch: "Pause, then Skills." }[PLAYWITH.now];
-  if (SKILLED.told < 1) ((SKILLED.told = 1), skillsKeep(), (GREAT.pulse = 1), hudTell(`${why}. Something in you has changed. ${how}`, 9));
-  else hudTell(`${why}: a spark${PLAYWITH.now === "keys" ? ". K" : ""}`, 3.8);
+  if (SKILLED.told < 1) ((SKILLED.told = 1), skillsKeep(), (GREAT.pulse = 1), hudTell(`${why}. You earned a skill point. ${how}`, 9));
+  else hudTell(`${why}: a skill point${PLAYWITH.now === "keys" ? ". K" : ""}`, 3.8);
 }
 // you did n of what counts for the way w
 function deed(w, n = 1) {

@@ -1,5 +1,7 @@
 # Skills: from nobody to unbound
 
+Names in the game (24 Dec, sem wanted clearer paths): Talker = Talking, Steamer = Sneaking, Runner = Quick pistol, Rammer = Heavy gun, Breacher = Shotgun and shield, Pilot = Flying, Trickster = Tricks, Slow hand = Sniper. A spark is called a skill point.
+
 A skill is **a new thing you can do**. Never a number: no "10 per cent more". Data and effects: `js/24-skills.js`; the screen: `js/42-tree.js` and
 `css/tree.css`; test: `node tools/skills.js` (each skill is used, and has to do what it says).
 
