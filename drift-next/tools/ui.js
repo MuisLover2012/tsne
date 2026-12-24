@@ -39,10 +39,11 @@ const args = process.argv.slice(2),
           const had = BODY.gaze;
           drawNow();
           BODY.gaze = had;
+          uiHook("tick", 0.01);
           uiTurning(performance.now() + 999);
           if (TREE.on) for (let i = 0; i < 40; i++) treeDraw(TREE.last + 50);
         }, n);
-        await p.waitForTimeout(200);
+        await p.waitForTimeout(450);
         await p.evaluate(() =>
           document
             .getAnimations()

@@ -250,7 +250,7 @@ const SETTINGS = [
   ["Looking", "look", [["Slow", 0.6], ["Normal", 1], ["Quick", 1.5], ["Fast", 2.2]]], // prettier-ignore
   ["Up and down", "flip", [["Normal", 0], ["Turned round", 1]]], // prettier-ignore
   ["Words", "text", [["Small", 0.88], ["Normal", 1], ["Large", 1.25], ["Largest", 1.5]]], // prettier-ignore
-  ["Screen", "ui", [["Calm", 10], ["Pressure", 7], ["Clockwork", 8], ["Steam glass", 9]]], // prettier-ignore
+  ["Screen", "ui", [["Bulbs", 10], ["Lit words", 11], ["One lamp", 12], ["Pressure", 7], ["Clockwork", 8], ["Steam glass", 9]]], // prettier-ignore
   ["Head movement", "bob", [["Normal", 1], ["Little", 0.4], ["None", 0]]], // prettier-ignore
 ];
 const SET = { pic: 360, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1, ui: 10 };
@@ -261,7 +261,7 @@ function settingsApply() {
   if (typeof soundVolume === "function") soundVolume(SET.vol);
   document.documentElement.style.setProperty("--size", SET.text);
   WALK.bob = 0.014 * SET.bob;
-  const asked = (location.hash.match(/ui=(10|[1-37-9])/) || [])[1];
+  const asked = (location.hash.match(/ui=(1[0-2]|[1-37-9])/) || [])[1];
   if (!UI.set) ((UI.set = true), asked && (SET.ui = +asked));
   if (UI.look !== SET.ui || !UI.on) ((UI.on = true), uiLook(SET.ui));
 }

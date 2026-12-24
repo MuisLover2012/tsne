@@ -146,7 +146,7 @@ if (window.parent !== window) {
   addEventListener("message", e => {
     const m = e.data;
     if (e.source !== window.parent || !m || m.drift !== 1) return;
-    if (m.look >= 7 && m.look <= 10) {
+    if (m.look >= 7 && m.look <= 12) {
       SET.ui = +m.look;
       settingsApply();
     }
