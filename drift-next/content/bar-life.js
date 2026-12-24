@@ -48,11 +48,12 @@ Object.assign(FOLK, {
   },
 }); // prettier-ignore
 // how each plays (tight 0..1: what they need to stay in; bluff 0..1: how often they bet with nothing) and what their body does when their
-// cards are good ("strong") or when they bet with nothing ("weak"). `see`: what you notice, in words
+// cards are good ("strong") or when they bet with nothing ("weak"). bold: how much they bet; sticky: how badly they let go of a hand. `see`: what
+// you notice, in words. Kesh pushes people about; Vash waits, and when they bet they mean it; Imre pays to see every card
 const CARD_FOLK = {
-  kesh: { tight: 0.4, bluff: 0.28, see: { strong: "Kesh leans in", weak: "Kesh rubs his wrist" } },
-  vash: { tight: 0.75, bluff: 0.1, see: { strong: "Vash goes very still", weak: "Vash looks away" } },
-  imre: { tight: 0.15, bluff: 0.32, see: { strong: "Imre sits back", weak: "Imre drums on the table" } },
+  kesh: { tight: 0.35, bluff: 0.4, bold: 0.75, sticky: 0.5, see: { strong: "Kesh leans in", weak: "Kesh rubs his wrist" } },
+  vash: { tight: 0.75, bluff: 0.12, bold: 0.5, sticky: 0.3, see: { strong: "Vash goes very still", weak: "Vash looks away" } },
+  imre: { tight: 0, bluff: 0.35, bold: 0.6, sticky: 1.3, see: { strong: "Imre sits back", weak: "Imre drums on the table" } },
 };
 Object.assign(HOLDS, {
   rag: { at: [0, 0.055, 0.014], y: [0, 0, -1], z: [0, 1, 0], curl: 0.12, grip: "palm" },
@@ -100,7 +101,7 @@ addMind("drinker", { loyal: 60, nerve: 40, ties: ["keeper"] });
 addMind("b1", { loyal: 30, ties: ["b2"] });
 addMind("b2", { loyal: 45, ties: ["b1", "keeper"] });
 // what goes on in the bar now (what must last is in MINDS.keep: tab, parcel, bank, odd, ban, lift)
-const BARS = { cup: "", away: false, want: false, paid: false, tabT: 0, off: false, miss: 0 };
+const BARS = { cup: "", away: false, want: false, paid: false, tabT: 0, lay: false };
 addLife("bar", S => {
   const PI = Math.PI,
     So = PI / 2,
@@ -264,6 +265,7 @@ addLife("bar", S => {
     ],
     // ---- the man with the package: in at the door, to the round table, down with it ON the table, and then he waits ----
     pkg = [man.table[0] - 0.16, TOP + 0.086, man.table[2]],
+    hisCup = [man.table[0] + 0.17, TOP + 0.046, man.table[2] - 0.08],
     bothR = [[-0.13, 0.14, 0.27], [0, 0, 1], [1, 0, 0], 0.08], // (a hand flat on each side of it)
     bothL = [[0.13, 0.14, 0.27], [0, 0, 1], [-1, 0, 0], 0.08],
     front = [man.seat.x + 0.36, man.seat.z],
@@ -306,13 +308,11 @@ addLife("bar", S => {
       ["touch", 1, [pkg[0] - 0.02, pkg[1] + 0.12, pkg[2] + 0.03], down, 0.14, 0.15, "palm", [1, 0, -0.25]],
       ["touch", 1, [pkg[0] - 0.02, pkg[1] + 0.0905, pkg[2] + 0.03], down, 0.12, 0.15, "palm", [1, 0, -0.25]],
       ["wait", 3],
-      // now and then the hand goes off it, and he only has eyes for the door
+      // now and then he looks at the cup he has not touched
+      ["look", hisCup],
+      ["wait", 2.2],
       ["look", [2.1, 1.5, 9]],
-      ["lap", 1, 0.7],
-      ["call", () => (BARS.off = true)],
-      ["wait", 6],
-      ["call", () => (BARS.off = false)],
-      lidR,
+      ["wait", 5],
     ];
   // (in the story, and when you walk in from the Well, he is there before you; opened by itself, you see him come in)
   const there = QUEST.on || !!(WORLD.next && WORLD.next.id === "bar");
@@ -331,6 +331,7 @@ addLife("bar", S => {
       { name: "cup1", kind: "cup", at: cupAt },
       { name: "pistol", kind: "pistol", at: [K.at[0] - 0.6, 0.5, K.at[2]], hidden: true },
       { name: "mug1", kind: "cup", at: mugAt },
+      { name: "hiscup", kind: "cup", at: hisCup }, // (full, and it stays full)
       { name: "cellA", kind: "cell", at: cellAt(7.88), yaw: PI / 2 },
       there ? { name: "parcel", kind: "parcel", at: pkg } : { name: "parcel", kind: "parcel", at: [2.1, 1.2, 10.2], held: ["man", 1], pose: bothR },
     ],
@@ -389,7 +390,7 @@ function keeperTalk() {
     if (mood === "calm" || mood === "warm") cup.push(["A cup. I'll pay after", "after", () => barOrder(false)]);
     else cup.push(["A cup. I'll pay after", "no"]);
   }
-  const ask = [["Who is the one with the package?", "who"], ["What about Kesh's table?", "kesh"], ["Nothing", null]];
+  const ask = [["Who is the one with the package?", "who"], ["What about Kesh's table?", "kesh"], ["I need a gun", "gun", null, { need: () => gunAsk() && !fact("story.asked.keeper") }], ["Nothing", null]];
   personLook(k, "you");
   k.nod = 1;
   talkOpen(k, {
@@ -411,8 +412,9 @@ function keeperTalk() {
       thanks: { say: ["That's how it's done."] },
       later: { say: ["Later gets longer every time I hear it."] },
       what: { say: ["Get off my counter."] },
-      who: { say: barTrust("keeper", 50) ? ["He pays in new cells. Nobody down here has new cells.", "Keeps his hand on that thing and his eyes on my door. He's not guarding it. He's scared of it. Go easy.", "Tell him Brakka says you're safe. He'll know I mean it."] : ["A man with a package. Looks like what it is."], run: () => barTrust("keeper", 50) && factSet("bar.word"), opts: [...cup, ...ask.slice(1)] }, // prettier-ignore
-      kesh: { say: barTrust("keeper", 50) ? ["Kesh deals. When he's losing, watch his right hand, not his face.", "You didn't hear that from me."] : ["Kesh deals. People lose. I sell to both."], opts: [...cup, ask[0], ask[2]] }, // prettier-ignore
+      who: { say: barTrust("keeper", 50) ? ["He pays in new cells. Nobody down here has new cells.", "Keeps his hand on that thing and his eyes on my door. He's not guarding it. He's scared of it. Go easy.", "Tell him to ask Brakka about you. I'll say you're safe."] : ["A man with a package. Looks like what it is."], run: () => barTrust("keeper", 50) && factSet("bar.word"), opts: [...cup, ...ask.slice(1)] }, // prettier-ignore
+      ...gunKeeper([...cup, ask[3]]),
+      kesh: { say: barTrust("keeper", 50) ? ["Kesh deals. When he's losing, watch his right hand, not his face.", "You didn't hear that from me."] : ["Kesh deals. People lose. I sell to both."], opts: [...cup, ask[0], ask[2], ask[3]] }, // prettier-ignore
     },
   }, () => personLook(k, null)); // prettier-ignore
 }
@@ -429,110 +431,22 @@ function barDrink() {
   worldAfter(1.6, () => handTouch(1, { at: vec.add(at, [0, 0.05, 0.03]), n: [0, 1, 0], form: "take" }, 0.5));
   worldAfter(2.15, () => ((HANDS.hold = null), itemSet(it, at, 0), sfx("cell", at, 0.4), handFree(1), (BARS.cup = "")));
 }
-// ---------- the man with the package ----------
-const parcelGone = () => MINDS.keep.parcel === "yours" || MINDS.keep.parcel === "given";
-// into your coat with it
-function parcelTake(how) {
-  const it = SCENES.items.parcel;
-  MINDS.keep.parcel = how;
-  if (!fact("bar.way")) parcelWay(how === "yours" ? "stolen" : MINDS.keep.how || "given");
-  handsGrab(1, it.m, true);
-  sfx("cloth", null, 0.8);
-  worldAfter(0.1, () => handTouch(1, { at: () => vec.add(USE_CAM.eye, [Math.cos(BODY.yaw) * 0.34, -0.42, Math.sin(BODY.yaw) * 0.34]), n: [0, 1, 0], form: "take" }, 0.5));
-  worldAfter(0.7, () => ((HANDS.hold = null), (it.show = false), handFree(1), sfx("cloth", null, 0.6), hudTell("The package is under your coat")));
-}
-function parcelGrab() {
-  const m = barOne("man"),
-    at = SCENES.items.parcel.F.p;
-  if (MINDS.keep.parcel === "offered") return (parcelTake("given"), mindDid("fair", "man"));
-  if (BARS.off && m.look_ !== "you") {
-    BARS.miss = 7;
-    BARS.seen = mindDid("robbed", "man", { unseen: true, at: [...at] });
-    return parcelTake("yours");
-  }
-  // his hand comes down on it before yours has it
-  mindDid("caught", "man");
-  const back = SCENES.list.manwait.acts.man.at(-1);
-  sfx("knock", at, 0.6);
-  BARS.off = false;
-  actorRun("man", [["look", "you"], ["set", "leanWant", 0.5], ["touch", 1, back[2], back[3], 0.18, 0.2, "palm", back[7]], ["say", "Hands off.", 2], ["wait", 4], ["set", "leanWant", 0.34]], false, () => sceneStart("manwait"));
-}
-// he finds the table empty
-function parcelMissed() {
-  const m = barOne("man"),
-    t = PLACE.story.man.table;
-  BARS.off = false;
-  actorRun("man", [["look", [t[0] - 0.16, 0.76, t[2]]], ["wait", 0.3], ["touch", 1, [t[0] - 0.2, 0.745, t[2]], CARD_DOWN, 0.35, 0.2, "palm"], ["touch", 1, [t[0] - 0.1, 0.745, t[2] + 0.14], CARD_DOWN, 0.4, 0.2, "palm"], ["say", "No. No, no, no.", 2.4], ["look", [2.1, 1.5, 9]], ["wait", 0.7], ["look", [10, 1.3, 5.5]], ["wait", 0.7], ["look", "you"], ["wait", 1.5], ["call", () => mindKnows("man", "robbed") && say(m, "You. Give it back.", 3)], ["wait", 2], ["look", null]], false); // prettier-ignore
-}
-function parcelReturn() {
-  const it = SCENES.items.parcel,
-    t = PLACE.story.man.table;
-  MINDS.keep.parcel = "";
-  factSet("bar.way", undefined);
-  itemSet(it, [t[0] - 0.16, 0.826, t[2]], 0);
-  it.settle = 1;
-  it.show = true;
-  sfx("locker", it.F.p, 0.3);
-  mindOf("man").mem = mindOf("man").mem.filter(q => q.k !== "robbed");
-  mindDid("returned", "man");
-  sceneStart("manwait");
-  actorRun("man", [SCENES.list.manwait.acts.man.at(-1), ["wait", 2]], false, () => sceneStart("manwait"));
-}
-// you talk to him. Four ways to ask for it, each once an evening: which of them moves him, he shows you before you speak
-function manTalk() {
-  const gone = MINDS.keep.parcel === "yours",
-    start = gone ? (mindKnows("man", "robbed") ? "knows" : "lost") : MINDS.keep.parcel ? "given" : mindOpen("man") ? "hello" : "tired";
-  if (start === "hello") hudTell(mindMood("man") === "afraid" ? "He looks at the way out" : "His eyes go to the door, then to your hands, then to the door");
-  manSays(start);
-}
-function manSays(start) {
-  const m = barOne("man"),
-    T = (BARS.tried ||= {}),
-    ask = (way, words, no) => [words, null, () => {
-        T[way] = true;
-        const ok = mindPush("man", way, { hard: 67 });
-        if (ok) MINDS.keep.how = way === "threat" ? "threat" : "talk";
-        BARS.next = ok ? (way === "threat" ? "scared" : "yes") : mindOpen("man") ? no : "tired";
-      }], // prettier-ignore
-    ways = [["others", "You haven't slept. Let me carry it for you", "noPat"], ["duty", "Hob sent me. You were told I'd come", "noDuty"], ["gain", "There's cells in it for you if I take it", "noGain"], ["threat", "Slide it over. Now", "noThreat"]].filter(q => !T[q[0]]).map(q => ask(...q)), // prettier-ignore
-    owed = (words, key, how) => [words, "yes", () => (MINDS.keep.how = how), { need: () => !!fact(key) }],
-    bye = ["Leave him be", null];
-  personLook(m, "you");
-  talkOpen(m, {
-    start,
-    nodes: {
-      hello: { say: [{ warm: "You again. Keep your voice down.", calm: "You're in my light.", cold: "Not here. Not you.", angry: "Get away from this table.", afraid: "Please. I don't want trouble." }[mindMood("man")]], opts: [["What's in it?", "what"], owed("Brakka says I'm safe", "bar.word", "sent"), owed("Kesh's marker. You owe it to me now", "bar.marker", "cards"), ...ways, bye] }, // prettier-ignore
-      what: { say: ["It ticks when it's quiet. So I sit where it's loud.", "I was only told who to give it to."], opts: [...ways, bye] },
-      noPat: { say: ["Kind of you. No."], opts: [...ways, bye] },
-      noDuty: { say: ["Anybody can say a name."], opts: [...ways, bye] },
-      noGain: { say: ["Cells. You think this is about cells?"], opts: [...ways, bye] },
-      noThreat: { say: ["There's a room full of people looking at you."], opts: [bye] },
-      tired: { say: ["I've said all I'm saying."], opts: [bye] },
-      yes: { say: ["...Yes. All right. Take it.", "Don't shake it. Don't open it."], run: parcelOffer },
-      scared: { say: ["Take it. Take it. I never saw you."], run: parcelOffer },
-      given: { say: ["You have it. Why are you still here?"], opts: [bye] },
-      lost: { say: ["Did you see anybody at this table?"], opts: [["It's here. Take it back", "back", parcelReturn], ["No. Nobody", "nobody"], ["Look at Kesh's lot", "kesh", () => mindFeel("man", { trust: 6 })]] }, // prettier-ignore
-      knows: { say: ["You. They saw you. Give it here."], opts: [["Here. I kept it safe", "back", parcelReturn], ["Prove it", "prove", () => mindDid("insulted", "man")]] }, // prettier-ignore
-      back: { say: ["...Don't do that again."] },
-      nobody: { say: ["Then I'm dead."] },
-      kesh: { say: ["Kesh. Yes. It would be him."] },
-      prove: { say: ["I don't have to. They'll come and ask you themselves."] },
-    },
-  }, () => {
-    const next = BARS.next;
-    BARS.next = null;
-    next ? manSays(next) : personLook(m, null);
-  }); // prettier-ignore
-}
-// both his hands off it: it is yours to take
-function parcelOffer() {
-  MINDS.keep.parcel = "offered";
-  BARS.off = true;
-  actorRun("man", [["set", "leanWant", 0.05], ["all", ["lap", 0, 0.7], ["lap", 1, 0.7]], ["look", () => SCENES.items.parcel.F.p], ["wait", 3], ["look", [2.1, 1.5, 9]]]);
-}
-
 // ---------- Kesh's table, beside the game ----------
-const KESH_USUAL = { kesh: 60, vash: 45, imre: 30 };
+const KESH_USUAL = { kesh: 120, vash: 90, imre: 90 };
+// what Kesh lends, and what he wants back, in cells. The debt is the fact `card.debt` (cells you owe him, 0 when paid), `card.debtLate` once he has
+// waited too long: then nobody deals to you, he says it for the whole bar to hear, and others may ask you for it (NOTES-4)
+const KESH_LOAN = { gives: 10, wants: 13, more: 3, patience: 600 };
+const keshOwed = () => fact("card.debt") || 0;
+function keshLend() {
+  factSet("card.debt", KESH_LOAN.wants);
+  factAdd("card.loans");
+  MINDS.keep.debtAt = MINDS.clock;
+}
+function keshPaid() {
+  factSet("card.debt", 0);
+  factSet("card.debtLate", false);
+  mindDid("paid", "kesh");
+}
 const barSeat = (on, id) => on.G.seats.find(p => p.id === id);
 const keshRight = o => cardSpot(CARDS.T.dealer.a, 0.72, 0.2, -0.13, o); // under the rim, at his right knee
 const barFaces = at => CARDS.T.seats.forEach(s => s.p && personLook(s.p, at));
@@ -546,12 +460,13 @@ function keshPistol(out) {
   return [["grab", 1, "pistol", 0.4], ["touch", 1, near, CARD_DOWN, 0.5, 0.5, "palm", D.f], ["stow", 1, "pistol"], ["set", "leanWant", 0], ["touch", 1, D.home, CARD_DOWN, 0.45, 0.3, "palm", D.f]]; // prettier-ignore
 }
 const pistolOut = () => SCENES.items.pistol.show;
-// the card from under the rim: down goes his right hand, up it comes with a card, and one of his two goes down in its place
+// the card from under the rim: down goes his right hand while he looks at you, up it comes with a card under it, over his two on the table;
+// one of them goes down in its place
 function keshRim(on, G) {
   const D = CARDS.T.dealer,
     p = barSeat(on, "kesh"),
     near = keshRight();
-  if (D.acting || !TALK.on || p.folded || D.fan.length < 2 || pokerSwaps(G, p) < 0) return;
+  if (D.acting || !TALK.on || on.aside || p.folded || D.fan.length < 2 || pokerSwaps(G, p) < 0) return;
   G.tricked = true;
   const fresh = cardIt(G.stash);
   let old = null;
@@ -562,21 +477,24 @@ function keshRim(on, G) {
     ["touch", 1, near, CARD_DOWN, 0.42, 0.45, "palm", D.f],
     ["look", () => CARDS.T.pot.F.p],
     ["wait", 0.4],
-    ["call", () => (thingAt(fresh, D.p.arms[1].wr), cardGo(fresh, { by: D, arm: 1, dur: 0.05 }))],
-    ["touch", 1, out => vadd(out, D.p.arms[0].wr, [0, 0.07, 0]), CARD_DOWN, 0.6, 0.45, "palm"],
+    ["call", () => (cardFlat(fresh.F, D.a, -1), vcopy(fresh.F.p, D.p.arms[1].touch), cardGo(fresh, { by: D, arm: 1, dur: 0.05 }))],
+    ["touch", 1, onTop(D.lay, 0.012), CARD_DOWN, 0.6, 0.1, "palm", D.f],
+    ["wait", 0.15],
     ["call", () => {
         const j = pokerSwap(G, p);
         G.cheated = true;
+        if (j < 0) return;
         old = D.fan[j];
+        const at = [...old.p];
         D.fan[j] = fresh;
-        cardGo(fresh, { by: D, j, dur: 0.15 });
+        cardGo(old, { by: D, arm: 1, dur: 0.14 });
+        cardGo(fresh, { p: at, way: D.a, face: -1, dur: 0.14, lift: 0 });
         fresh.j = j;
-        cardGo(old, { by: D, arm: 1, dur: 0.15 });
         sfx("cloth", D.lay, 0.45);
       }],
     ["wait", 0.18],
-    ["touch", 1, near, CARD_DOWN, 0.5, 0.45, "palm", D.f],
-    ["call", () => (cardGo(old, { p: CARDS.T.deckAt, dur: 0.01 }), (old.m.hidden = true))],
+    ["touch", 1, near, CARD_DOWN, 0.5, 0.1, "palm", D.f],
+    ["call", () => old && ((old.by = null), (old.k = 1), (old.m.hidden = true))],
     ["set", "leanWant", 0],
     ["touch", 1, D.home, CARD_DOWN, 0.42, 0.3, "palm", D.f],
   ]); // prettier-ignore
@@ -693,7 +611,7 @@ Object.assign(CARD_HOST, {
     if (!K.bank || MINDS.clock - K.bankAt > 600) {
       const was = K.bank || {};
       K.bank = {};
-      for (const id in KESH_USUAL) K.bank[id] = clamp(was[id] ?? 0, KESH_USUAL[id], 110);
+      for (const id in KESH_USUAL) K.bank[id] = clamp(was[id] ?? 0, KESH_USUAL[id], 170);
       K.bankAt = MINDS.clock;
     }
     return K.bank;
@@ -706,23 +624,33 @@ Object.assign(CARD_HOST, {
       ban = (MINDS.keep.ban || 0) > MINDS.clock,
       least = mood === "angry" || mood === "cold" ? 4 : 2,
       buy = n => [`Put in ${n} cells: ${n * CARDS.per} chips`, null, () => (BARS.buy = n)],
-      sums = [...new Set([least, 4, Math.min(has, 8)])].filter(n => n <= has && n >= least).sort((a, b) => a - b),
+      sums = [...new Set([Math.max(least, 4), 8, Math.min(has, 16)])].filter(n => n <= has && n >= least).sort((a, b) => a - b).slice(-3),
       no = ["Not tonight", null],
+      owe = keshOwed(),
+      late = fact("card.debtLate"),
+      lend = !owe && mood !== "angry" && !ban ? [[`Lend me ${KESH_LOAN.gives} cells`, "lend"]] : [],
+      pay = owe && has >= owe ? [[`Here is what I owe: ${owe} cells`, "paid"]] : [],
       rich = Object.values(CARD_HOST.bank()).filter(n => n > 0).length;
-    BARS.buy = 0;
-    const seats = [...sums.map(buy), ["How does it go?", "how"], no];
+    BARS.buy = BARS.lent = 0;
+    const gun = ["Where does somebody get a gun?", "gun", null, { need: () => gunAsk() && !fact("story.asked.kesh") }], // (content/story.js)
+      seats = [...pay, ...sums.map(buy), ...lend, ["How does it go?", "how"], gun, no];
     personLook(k, "you");
     talkOpen(k, {
-      start: ban ? "ban" : !rich ? "dry" : has < least ? "poor" : "a",
+      start: late ? "late" : ban ? "ban" : !rich ? "dry" : has < least ? "poor" : "a",
       nodes: {
         a: { say: [MINDS.keep.straight ? "You. My hands stay on the table tonight. Cells?" : { warm: "Chair's yours. Cells?", calm: "Five chips to a cell. My deck, my deal.", cold: "Four cells or nothing. My deck, my deal.", angry: "You want to sit? Four cells. I'm watching you.", afraid: "Sit. Just sit." }[mood]], opts: seats }, // prettier-ignore
+        ...gunKesh(no),
         how: { say: ["Two cards are yours. Five on the table are everybody's. Best five wins.", "Bet if you like yours. Bet if you don't, and look like you do."], opts: [["What beats what?", "beats"], ...seats.filter(o => o[1] !== "how")] }, // prettier-ignore
-        beats: { say: ["Pair, two pair, three. Straight, flush, full house, four. Twelve's the top card."], opts: seats.filter(o => o[1] !== "how") },
-        poor: { say: [least > 2 ? "Four cells, from you. Come back when you have them." : "Come back when you've cells."], opts: [no] },
+        beats: { say: ["Pair, two pair, three. Straight, flush, full house, four. Ace is the top card."], opts: seats.filter(o => o[1] !== "how") },
+        poor: { say: [least > 2 ? "Four cells, from you. Come back when you have them." : "Come back when you've cells."], opts: [...lend, gun, no] },
+        lend: { say: [`Ten now. ${KESH_LOAN.wants} back. I do ask for it.`], opts: [["Give me the ten", null, () => (keshLend(), (BARS.buy = Math.min(has, 2)), (BARS.lent = KESH_LOAN.gives))], ["No. My own cells", "again"]] }, // prettier-ignore
+        again: { say: ["As you like."], opts: seats.filter(o => o[1] !== "lend") },
+        paid: { run: () => (barPay(owe), keshPaid()), say: ["All of it. Good. Then we're friends again."], opts: [no] },
+        late: { say: [`You sit when I've seen my ${owe} cells. Not before.`], opts: [...pay, ["You'll get them", null]] },
         dry: { say: ["You've had everything we brought. Come back later."], opts: [["Pleasure", null]] },
         ban: { say: ["Not in that chair. Not tonight."], opts: [...(has >= 2 ? [["Two cells says we forget it", null, () => ((MINDS.keep.said = mindPush("kesh", "cells", { hard: 30, n: 2 })), worldAfter(0.05, keshForget))]] : []), ["Fine", null]] }, // prettier-ignore
       },
-    }, () => (personLook(k, null), BARS.buy && cardsSit(BARS.buy))); // prettier-ignore
+    }, () => (personLook(k, null), (BARS.buy || BARS.lent) && cardsSit(Math.min(BARS.buy, QUEST.cells), BARS.lent))); // prettier-ignore
   },
   // cards are dealt: in some hands one is kept back. He does it when he is losing, or you have more than he likes; every third hand at most
   deal(on, G) {
@@ -740,6 +668,18 @@ Object.assign(CARD_HOST, {
       G.sleeve = G.cheated = G.tricked = true;
     }
   },
+  // between two hands: he lends once, and takes back what you owe
+  more(on) {
+    const you = barSeat(on, "you"),
+      k = barSeat(on, "kesh"),
+      owe = keshOwed(),
+      n = owe * CARDS.per,
+      ten = KESH_LOAN.gives * CARDS.per,
+      lent = () => ((k.stack = Math.max(k.stack, ten)), (on.next = () => cardsGive("kesh", "you", ten)));
+    if (owe) return you.stack >= n + CARDS.blinds[1] ? [[`Pay Kesh back: ${n} chips`, null, () => (on.next = () => keshTakes(owe))]] : [];
+    if (you.stack >= 5 * CARDS.per || QUEST.cells > 4 || mindMood("kesh") === "angry") return [];
+    return [[`Borrow ${KESH_LOAN.gives} cells from Kesh`, null, () => (on.next = () => tableTalk("kesh", { a: { say: [`Ten now, ${KESH_LOAN.wants} back.`], opts: [["Done", null, () => (keshLend(), lent())], ["No", null]] } }))]]; // prettier-ignore
+  },
   // while you think, from the open cards on
   trick(on, G) {
     if (G.stash && !G.tricked && G.board.length) yoursLater(0.9, () => keshRim(on, G));
@@ -752,6 +692,9 @@ Object.assign(CARD_HOST, {
     const you = barSeat(on, "you"),
       up = () => (on.next = cardsLeave),
       imre = barSeat(on, "imre");
+    const owe = keshOwed();
+    if (owe && you.stack >= owe * CARDS.per)
+      return (tableTalk("kesh", { a: { say: [`${owe} of those cells are mine.`], opts: [[`Pay him: ${owe} cells`, null, () => ((on.rose = false), (on.next = () => keshTakes(owe)))], ["Later", "later"]] }, later: { say: [`Later costs. ${owe + KESH_LOAN.more}, then.`, "I know where runners sleep."], opts: [["Fine", null, () => (factSet("card.debt", owe + KESH_LOAN.more), mindFeel("kesh", { trust: -8, anger: 8 }), up())]] } }), true); // prettier-ignore
     if (you.stack <= 0 && !MINDS.keep.lift) {
       MINDS.keep.lift = true;
       return (tableTalk("kesh", { a: { say: ["That's all of it. Here. One, for the lift."], opts: [["Take it", null, () => (barPay(-1), up())], ["Keep it", null, () => (mindTake("vash", "fair", "kesh"), up())]] } }), true); // prettier-ignore
@@ -767,13 +710,19 @@ Object.assign(CARD_HOST, {
     const you = barSeat(on, "you");
     for (const id in KESH_USUAL) MINDS.keep.bank[id] = barSeat(on, id).stack;
     if (you.stack > on.start * 1.4 && !on.thrown) for (const id in KESH_USUAL) if (barSeat(on, id).stack < 20) mindTake(id, "beaten", id);
-    if (you.stack >= on.start * 1.4 && !on.thrown && !parcelGone() && !fact("bar.marker")) {
+    if (you.stack >= on.start * 1.4 && !on.thrown && !fact("bar.way") && !fact("bar.marker") && !/marker/.test(fact("story.test2"))) {
       factSet("bar.marker"); // (what the hooded man lost to Kesh is yours to ask for now)
       worldAfter(2.2, () => say(barOne("kesh"), "Take the hooded one's marker too. He owes me a favour. Now he owes you.", 4));
     }
     if (pistolOut()) actorRun("kesh", keshPistol(false));
   },
 });
+// what you owe him goes over the table in chips
+function keshTakes(owe) {
+  cardsGive("you", "kesh", owe * CARDS.per);
+  keshPaid();
+  cardsLine(null, "You owe Kesh nothing");
+}
 function keshForget() {
   const k = barOne("kesh"),
     ok = MINDS.keep.said;
@@ -786,17 +735,10 @@ function barUses() {
   const U = PLACE.uses,
     head = id => () => barOne(id).neck.p,
     it = n => () => SCENES.items[n].F.p;
-  Object.assign(BARS, { cup: "", away: false, want: false, off: false, miss: 0, tabT: 0, tried: null, place: PLACE });
+  Object.assign(BARS, { cup: "", away: false, want: false, tabT: 0, place: PLACE });
   U.push({ at: head("keeper"), near: 2.7, say: () => (TALK.on ? "" : MINDS.keep.tab ? "Talk about the cup" : "Talk to the keeper"), go: keeperTalk });
   U.push({ at: it("cup1"), near: 1.8, say: () => (BARS.cup === "full" ? "Drink" : ""), touch: () => ({ at: vec.add(SCENES.items.cup1.F.p, [0, 0.05, 0.03]), n: [0, 1, 0], form: "take", hold: 0.05, s: 1 }), go: barDrink });
-  U.push({ at: head("man"), near: 2.3, say: () => (barOne("man").hidden || !barOne("man").sitting ? "" : "Talk"), go: manTalk });
-  U.push({
-    at: it("parcel"),
-    near: 1.8,
-    say: () => (parcelGone() || barOne("man").hidden || SCENES.items.parcel.by ? "" : MINDS.keep.parcel === "offered" ? "Take the package" : "Lift the package"),
-    touch: () => ({ at: vec.add(SCENES.items.parcel.F.p, [0.03, 0.09, 0.06]), n: [0, 1, 0], form: "take", hold: 0.05, s: 1 }),
-    go: parcelGrab,
-  });
+  U.push({ at: head("man"), near: 2.3, say: () => (barOne("man").hidden || !barOne("man").sitting || BODY.pose || WITH.on ? "" : "Sit down with him"), go: questSit });
   U.push({ at: head("kesh"), near: 1.9, say: () => (CARDS.on || BODY.pose || barOne("kesh").hidden ? "" : "Talk to Kesh"), go: CARD_HOST.welcome });
   barSettle();
 }
@@ -804,6 +746,13 @@ function barTick(dt) {
   const K = MINDS.keep;
   if (SCENES.place !== PLACE || !SCENES.items.parcel) return; // (its people are not there yet)
   if (BARS.place !== PLACE) barUses();
+  // what you owe Kesh, too long: he says it for all to hear
+  if (keshOwed() && !fact("card.debtLate") && !CARDS.on && !TALK.on && !BODY.pose && MINDS.clock - (K.debtAt || 0) > KESH_LOAN.patience) {
+    factSet("card.debtLate");
+    say(barOne("kesh"), `${keshOwed()} cells, runner! I'm still waiting!`, 3.4);
+    mindGlance(barOne("kesh"), "you", 4);
+    mindDid("unpaid", "kesh");
+  }
   // the cup you have not paid: she waits a while, or until you are at the door
   if (K.tab && !K.told && !TALK.on && !BARS.want && (BARS.tabT += dt) > 0 && (BARS.tabT > 120 || BODY.z > 8.3 + (BARS.tabT > 1 ? 0 : 9))) {
     K.told = true;
@@ -811,17 +760,15 @@ function barTick(dt) {
     mindGlance(barOne("keeper"), "you", 4);
     mindDid("unpaid", "keeper");
   }
-  if (BARS.miss > 0 && (BARS.miss -= dt) <= 0 && K.parcel === "yours") parcelMissed();
 }
-// whoever lost the package, or gave it to you, is not here when you come back
+// once he has gone with you, his chair is empty: only the full cup still stands there
+const manGone = () => !!fact("bar.way") && !WITH.on && !["rise"].includes(QUEST.step);
 function barSettle() {
   const m = barOne("man"),
     it = SCENES.items.parcel;
-  if (!m || !it) return;
-  if (MINDS.keep.parcel === "offered") MINDS.keep.parcel = "";
-  if (!parcelGone()) return;
-  m.hidden = !(QUEST.on && ["well", "bar", "sit"].includes(QUEST.step)) && !WITH.on; // (in the story he waits for you, package or not)
+  if (!m || !it || !(WITH.on || manGone())) return;
   it.show = false;
   it.by = null;
   delete SCENES.actors.man;
+  if (manGone()) m.hidden = true;
 }

@@ -335,13 +335,29 @@ addPlaceSteps("berth-row", function* () {
       inside = r.lamp(12.385, 1.575, 4.6, { power: 1.6, reach: 2.2, cone: 170, dir: [-0.45, -0.89, 0], c: [1, 0.84, 0.62], face: strip, on: 0, shadow: true, fill: 0.3 }); // prettier-ignore
     ticks.push(() => (inside.on = clamp((leaf.open || 0) * 5, 0, 1)));
     modelAt(r, "boots", 12.02, 0.09, 4.62, "W", { fixed: true }); // (behind the locker's door)
-    // a tube over the locker, for the mirror on its door: only burns while you look at yourself (36-who)
-    r.box(11.94, 2.19, 4.28, 12.004, 2.25, 4.92, 15, SOFT); // (its holder, on the wall)
-    const tube = r.box(12.0, 2.2, 4.3, 12.06, 2.24, 4.9, [1, 0.88, 0.7], { glow: 0.02, solid: false });
-    story.mirror = { at: [12.5, 1.4, 4.65], stand: [14.5, 4.9], lamp: r.lamp(12.5, 2.12, 4.05, { power: 3.3, reach: 5, cone: 120, dir: [0.9, -0.36, 0.3], c: [0.86, 0.88, 0.9], face: tube, on: 0, fill: 0.24 }) };
-    b.toWest("hooks", 1.75, 1.72, { cloth: "moss" });
+    // a tall mirror somebody carried off from a better place: a steel frame with one new side, screwed to the wall, a tube over it.
+    // The glass is a real one (08d); the tube burns while you stand before it (36-who)
+    const MX = 11.98,
+      MZ = 5.66,
+      MY = 1.3;
+    r.box(11.93, MY - 0.72, MZ - 0.46, MX - 0.004, MY + 0.72, MZ + 0.46, [0.16, 0.16, 0.19], { wear: 0.8, solid: false });
+    for (const s of [-1, 1]) {
+      r.box(11.94, MY - 0.73, MZ + s * 0.45 - 0.032, MX + 0.022, MY + 0.73, MZ + s * 0.45 + 0.032, s < 0 ? [0.34, 0.36, 0.42] : [0.4, 0.25, 0.16], { wear: 1, solid: false });
+      r.box(11.94, MY + s * 0.7 - 0.03, MZ - 0.45, MX + 0.018, MY + s * 0.7 + 0.03, MZ + 0.45, [0.3, 0.32, 0.38], { wear: 1, solid: false });
+      for (const t of [-0.62, 0.05, 0.6]) r.box(MX + 0.022, MY + t, MZ + s * 0.45 - 0.01, MX + 0.028, MY + t + 0.02, MZ + s * 0.45 + 0.01, RIM, SOFT);
+    }
+    r.box(MX, MY - 0.655, MZ - 0.41, MX + 0.03, MY - 0.64, MZ - 0.2, [0.62, 0.52, 0.32], SOFT); // tape over its lower corner
+    r.box(11.94, 2.17, MZ - 0.32, 12.02, 2.24, MZ + 0.32, 15, SOFT); // the tube's holder and hood
+    r.box(11.94, 2.24, MZ - 0.34, 12.12, 2.26, MZ + 0.34, [0.27, 0.29, 0.34], { wear: 1, solid: false });
+    const tube = r.box(12.02, 2.18, MZ - 0.29, 12.06, 2.22, MZ + 0.29, [1, 0.88, 0.7], { glow: 0.02, solid: false });
+    story.mirror = {
+      at: [MX, MY, MZ], stand: [13.4, MZ], yaw: PI,
+      lamp: r.lamp(12.12, 2.16, MZ, { power: 2.9, reach: 5, cone: 150, dir: [0.8, -0.6, 0], c: [0.98, 0.9, 0.8], face: tube, on: 0, fill: 0.24 }),
+    }; // prettier-ignore
+    (story.mirrors ||= []).push({ at: story.mirror.at, n: [1, 0, 0], w: 0.84, h: 1.34, room: r, steam: 0.12, crack: true });
+    b.toFront("hooks", 3.62, 1.72, { cloth: "moss" });
     b.toWest("shelf", 3.05, 1.5, { seed: 4, loose: true });
-    paperSheet(b.face.west, 6.05, 1.55, 0.3, 0.4, 5, { c: [0.6, 0.46, 0.34] });
+    paperSheet(b.face.west, 6.42, 1.62, 0.3, 0.4, 5, { c: [0.6, 0.46, 0.34] });
     modelAt(r, "chest", 11.95, 0, 6.8, "W", { scale: 0.55 });
     // the floor: a drip from the pipe under the ceiling and what catches it, a hole under a welded plate, the lamp's cable taped down
     modelAt(r, "bucket", 15.6, 0, 5.25, "N", { c: [0.36, 0.33, 0.32] });
@@ -395,6 +411,11 @@ addPlaceSteps("berth-row", function* () {
     ceilingLamp(w, 12.9, 9.7, 2.35, { w: 0.5, d: 0.22, power: 2.6, reach: 4.5, c: [0.75, 1, 0.88] });
     modelAt(w, "basin", 13.89, 0, 9.55, "E");
     modelAt(w, "mirror", 13.89, 1.25, 9.55, "E");
+    (story.mirrors ||= []).push({ at: [13.7595, 1.525, 9.55], n: [-1, 0, 0], w: 0.45, h: 0.55, room: w, steam: 0.7 });
+    // a small bulb over it, so you see who you wash
+    w.box(13.84, 1.93, 9.5, 13.9, 1.97, 9.6, 15, SOFT);
+    const wash = w.box(13.78, 1.93, 9.52, 13.84, 1.97, 9.58, [0.9, 1, 0.92], { glow: 0.3, solid: false });
+    w.lamp(13.7, 1.95, 9.55, { power: 1.5, reach: 2.4, cone: 140, dir: [-0.75, -0.66, 0], c: [0.85, 1, 0.9], face: wash, fill: 0.2 });
     modelAt(w, "mug", 13.62, 0.86, 9.32, "E", { c: [0.35, 0.45, 0.45], scale: 0.8 });
     modelAt(w, "toilet", 12.3, 0, 10.89, "S");
     modelAt(w, "towel", 11.91, 1.3, 9.5, "W");
@@ -1074,6 +1095,7 @@ addPlaceSteps("berth-row", function* () {
     portals,
     doors,
     story,
+    mirrors: story.mirrors, // (08d)
     // where people stand and walk (each can be walked to): tools/check.js tries them all
     spots: {
       wake: [14.75, 7],

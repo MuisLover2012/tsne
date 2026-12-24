@@ -254,27 +254,8 @@ function* adriftSteps(from) {
   hold.box(-2.55, 1.18, 1.94, -2.41, 1.5, 2.0, [0.26, 0.25, 0.29], o);
   A.valve = part("ad valve", hold, [-2.48, 1.34, 1.9], b => { for (let i = 0; i < 4; i++) b(-0.012, 0, -0.02, 0.012, 0.085, 0, [0.68, 0.22, 0.09], { ...S, turn: [0, 0, i * 1.5708], pivot: [0, 0, 0] }); b(-0.022, -0.022, -0.03, 0.022, 0.022, 0.05, 15, S); }); // prettier-ignore
   yield;
-  // ---- the hook through the roof, the boarding tube, the wrench ----
-  A.claw = part("ad claw", hold, [-1.75, 2.4, 0.35], b => {
-    b(-0.07, -0.5, -0.07, 0.07, 0.3, 0.07, [0.3, 0.28, 0.3], { ...S, wear: 1 });
-    b(-0.13, -0.56, -0.13, 0.13, -0.44, 0.13, [0.42, 0.22, 0.12], { ...S, wear: 1 });
-    for (let i = 0; i < 3; i++) (b(0.08, -0.52, -0.045, 0.52, -0.44, 0.045, [0.36, 0.33, 0.34], { ...S, wear: 1, turn: [0, i * 2.094, 0], pivot: [0, 0, 0] }), b(0.44, -0.5, -0.04, 0.52, -0.1, 0.04, [0.52, 0.48, 0.46], { ...S, wear: 1, turn: [0, i * 2.094, 0], pivot: [0, 0, 0] }));
-    for (let i = 0; i < 7; i++) b(0.12, -0.26 * (0.5 + hash(i)), -0.1, 0.16, 0.02, 0.1, [0.3, 0.3, 0.36], { ...S, wear: 1, turn: [0, i * 0.9, 0.5], pivot: [0, 0, 0] });
-    b(0.05, -0.36, -0.1, 0.09, -0.28, 0.1, [0.85, 0.6, 0.2], S); // its pin
-  }, { hidden: true });
-  A.tube = part("ad tube", out, [-3.3, 0, 2.7], b => {
-    const c = [0.2, 0.17, 0.17];
-    b(-0.95, -0.14, 0, 0.95, 0, 3.4, [0.24, 0.22, 0.24], { kind: "deck" });
-    b(-0.95, 2.2, 0, 0.95, 2.3, 3.4, c);
-    for (const q of [-1, 1]) b(q > 0 ? 0.85 : -0.95, 0, 0, q > 0 ? 0.95 : -0.85, 2.2, 3.4, c, o);
-    b(-0.95, 0, 3.4, 0.95, 2.2, 3.5, [0.08, 0.07, 0.09]);
-    for (let z = 0.2; z < 3.3; z += 0.6) for (const q of [-1, 1]) b(q * 0.85 - 0.05, 0, z, q * 0.85 + 0.05, 2.2, z + 0.1, [0.36, 0.26, 0.19], { ...S, wear: 1 });
-    b(-0.2, 2.16, 1.6, 0.2, 2.2, 1.8, [1, 0.4, 0.15], { glow: 0.3, solid: false });
-  }, { hidden: true });
-  A.tubeLamp = out.lamp(-3.3, 1.9, 4.4, { on: 0, bare: true, power: 5, reach: 7, dir: [0, -0.4, -0.9], c: [1, 0.42, 0.16], fill: 0.3 });
-  A.wrench = part("ad wrench", hold, [-1.72, 0.765, 1.46], b => (b(-0.2, -0.018, -0.02, 0.16, 0.018, 0.02, [0.5, 0.47, 0.46], { ...S, wear: 1 }), b(0.14, -0.024, -0.05, 0.27, 0.024, 0.05, [0.56, 0.3, 0.14], { ...S, wear: 1 }), b(0.21, -0.026, -0.018, 0.28, 0.026, 0.024, [0.06, 0.06, 0.08], S), b(-0.2, -0.024, -0.024, -0.06, 0.024, 0.024, [0.42, 0.13, 0.07], { kind: "rubber", solid: false }))); // prettier-ignore
+  // ---- where the blow went through the roof: sparks, cold air ----
   A.sparks = sparks([-1.75, 2.3, 0.35], hold, null, 0.9, 0.4);
-  A.cut = sparks([-3.3, 1.2, 2.15], hold, null, 0.12, -1);
   A.cold = steam([-1.6, 2.3, 0.5], hold, [0, -0.8, 0], 7);
   A.puffs = hold.fx.filter(m => m.name === "steam");
   movers.push(...hold.fx.filter(m => !movers.includes(m)));
@@ -316,10 +297,12 @@ function* adriftSteps(from) {
   for (const q of [out, hulk, ...movers.filter(m => m.name.startsWith("ad "))]) (q.list || []).forEach((b, n) => { for (let j = 0; j < 3; j++) { const e = ((n * (j + 2)) % 9) * 0.00095, w = b.b[j] - b.a[j]; if (w > 0.025) ((b.a[j] += e), (b.b[j] -= e)); } }); // prettier-ignore
   const tick = P.tick, helmUse = P.uses[0], off = helmUse.off; // prettier-ignore
   helmUse.off = () => off() || !adHelm();
-  P.uses.push(...adUses(A, hatch));
+  yield* fallBuild(P, helm, hold, A);
+  P.uses.push(...adUses(A, hatch), ...fallUses(A, hatch));
   P.tick = dt => {
     tick(dt);
     adTick(dt);
+    fallTick(dt);
   };
   return P;
 }
@@ -338,6 +321,7 @@ const adriftLife = () => ({
     { id: "man", ...FOLK.man, x: -0.72, z: 0.3, yaw: 0 },
     { id: "lead", ...FOLK[(adMeets().cast || ["lead"])[0]], x: -3.1, z: 5.2, yaw: -Math.PI / 2 },
     { id: "grab", ...FOLK[(adMeets().cast || ["", "grab"])[1]], x: -3.6, z: 5.6, yaw: -Math.PI / 2 },
+    { id: "third", ...FOLK[(adMeets().cast || ["", "", "gfront"])[2] || "gfront"], x: -3.3, z: 5.9, yaw: -Math.PI / 2 },
     { id: "gone", ...FOLK.gone, x: HULK.seat[0] + 0.3, z: HULK.seat[1], y: HULK.y0 + 0.1, yaw: 0, shut: true, seat: { x: HULK.seat[0] - 0.04, z: HULK.seat[1], yaw: 0, h: HULK.y0 + 0.45 } },
   ],
   items: [],

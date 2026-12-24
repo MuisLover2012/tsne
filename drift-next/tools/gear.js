@@ -24,6 +24,20 @@ const path = require("path");
       talkPick(i);
       return all;
     };
+    // on the shop screen: do these moves, lay down cells, shake on it
+    cv.requestPointerLock = null; // (a shop opened and shut in one step would leave the pause menu open)
+    window.why = () => `${PLAYING ? "playing" : "NOT playing"}, ${ACT ? "hand busy: " + ACT.stage : "hand free"}, ${HUD.menu || "no menu"}`;
+    window.deal = (moves = [], o = {}) => {
+      if (!TRADE.on) return `no screen (${why()}, ${HEIST.mode}, ${TALK.on ? "in talk: " + TALK.id + " " + (TALK.node ? [].concat(TALK.node.say).join(" ") : "") : "no talk"}, ${USE ? "at something" : "at nothing"}, ${[BODY.x, BODY.z].map(v => v.toFixed(1))})`;
+      const from = dealSum(TRADE.on);
+      for (const m of moves) TRADE.on && tradeMove(m);
+      if (o.owe) TRADE.on.owe = dealSum(TRADE.on).gap;
+      if (o.give) tradePut(TRADE.mine.find(r => r.thing === o.give));
+      TRADE.on.cells = tradeMost();
+      const to = dealSum(TRADE.on);
+      tradeOffer();
+      return { from, to, said: TRADE.said };
+    };
     window.at = (id, up = 0.04) => {
       const L = GEAR.laid.find(l => l.id === id);
       PLAYTEST.look(L.at[0], L.at[1] + up, L.at[2]);
@@ -110,11 +124,14 @@ const path = require("path");
   say(r.seen > 0.1 && r.seen < 0.8, "she looks at you some of the time", r.seen);
   say(r.stole[0] === 1 && r.stole[1], "stolen while she looks down", r.stole);
   say(r.caught === 1 && r.mood !== "calm", "caught while she looks at you", r);
-  r = await p.evaluate(() => (delete MINDS.st.hesk, S(1), at("gloves") || at("fuse"), usePress(), [pick("Talk the price"), pick("next door"), pick("Pay 1"), S(6), gearHeld(), QUEST.cells, !!SCENES.actors.hesk]));
-  say(r[4] && r[5] === 7 && r[6], "talked down by her pride, and bought", r);
+  r = await p.evaluate(() => (delete MINDS.st.hesk, S(1), at("gloves") || at("fuse"), usePress(), [deal(["other"]), 0, 0, S(6), gearHas("gloves") + gearHas("fuse"), QUEST.cells, !!SCENES.actors.hesk]));
+  say(r[4] && r[5] < 9 && r[6], "talked down, and bought", r);
   await shot("counter");
   // ---- Tamo ----
   r = await p.evaluate(() => {
+    // (he goes to his kettle now and then: here he stays at his hatch)
+    for (let i = 0; i < 300 && HEIST.mode !== "front"; i++) ((HEIST.stay = 0), S(0.2));
+    HEIST.next = 1e9;
     gearPocket(true);
     gearGive("ring");
     gearGive("coat", 1, { hot: "hesk" });
@@ -129,23 +146,23 @@ const path = require("path");
   await shot("sell");
   r = await p.evaluate(() => {
     const was = QUEST.cells,
-      o = [pick("more"), pick("back and buy"), pick("Sell")];
+      o = [deal(["praise", "quiet"])];
     S(6);
     return { o, got: QUEST.cells - was, coat: gearHas("coat"), lies: GEAR.laid.some(l => l.id === "coat") };
   });
   say(r.got > 2 && !r.coat && !r.lies, "a stolen coat sold, for more than he first said", r);
   r = await p.evaluate(() => {
-    const o = [at("shard"), usePress(), pick("Swap")];
+    const o = [at("shard"), usePress(), deal(["praise", "quiet"], { give: "ring" })];
     S(8);
-    return { o, held: gearHeld(), ring: gearHas("ring") };
+    return { o, held: gearHas("shard") ? "shard" : "", ring: gearHas("ring") };
   });
   say(r.held === "shard" && !r.ring, "a ring for a warm shard", r);
   r = await p.evaluate(() => {
     gearPocket(true);
     QUEST.cells = 1;
-    const o = [at("coil"), usePress(), pick("pay later")];
+    const o = [at("coil"), usePress(), deal([], { owe: true })];
     S(4);
-    return { o, held: gearHeld(), debt: gearData().debt };
+    return { o, held: gearHas("coil") ? "coil" : "", debt: gearData().debt };
   });
   say(r.held === "coil" && r.debt.tamo > 0, "on credit, and written down", r);
   await shot("in-hand", () => ((BODY.yaw = -1.2), (BODY.pitch = -0.1), gearPocket(true), gearGive("eye"), gearShow("eye"), S(0.6), (KEYS.KeyR = true), S(0.5), void PLAYTEST.draw()));
@@ -240,11 +257,13 @@ const path = require("path");
     out.after = [!!fact("shop.hesk.barred"), QUEST.cells, !!SCENES.actors.hesk];
     at("fuse");
     usePress();
-    out.open = pick("Leave it");
+    S(0.3);
+    out.open = TRADE.on && TRADE.id;
+    if (TRADE.on) tradeShut();
     S(1);
     return out;
   });
-  say(r.barred && /Out/.test(r.said) && /Go$/.test(r.said) && !r.after[0] && r.after[1] === 5 && r.after[2] && /Pay/.test(r.open), "twice caught: out; four cells open it again", r);
+  say(r.barred && /Out/.test(r.said) && /Go$/.test(r.said) && !r.after[0] && r.after[1] === 5 && r.after[2] && r.open === "hesk", "twice caught: out; four cells open it again", r);
   // ---- what you owe ----
   r = await p.evaluate(() => {
     const D = gearData(),
@@ -272,7 +291,6 @@ const path = require("path");
   // ---- what you did is in the price ----
   r = await p.evaluate(() => {
     for (const k of ["tamo", "hesk"]) delete MINDS.st[k];
-    SHOP.bid = null;
     const of = (k, v) => {
         const was = fact(k) || false;
         factSet(k, v);
@@ -289,7 +307,8 @@ const path = require("path");
     S(0.5);
     at("singer");
     usePress();
-    out.said = pick("Leave it");
+    out.said = TRADE.said;
+    tradeShut(true);
     S(0.5);
     factSet("walk.wanted", false);
     factSet("shop.tamo.sold", 1);

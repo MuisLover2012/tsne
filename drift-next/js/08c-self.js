@@ -1,46 +1,106 @@
 // ===== yourself: the plain body you see when you look down, and that throws your shadow: chest, hips, legs and boots =====
 // It stands where 08-body says. A foot that carries you stays on its spot of deck; the other swings to the next one.
-const SELF = { thigh: 0.44, shin: 0.43, ankle: 0.085, wide: 0.095, back: 0.13, parts: {}, vx: 1, vz: 0, turn: 0, on: false };
+// Your eyes sit in a head on a neck, as everybody's do (12): NECK says where that neck's joint is from them, and `selfNod` (called by bodyCam)
+// tips your eyes round it when you look down. `selfStand` works out neck, trunk and hips for a frame; arms (08b) hang from its shoulders.
+const SELF = { k: 1.035, thigh: 0.435, shin: 0.435, ankle: 0.085, wide: 0.095, back: 0.1, parts: {}, vx: 1, vz: 0, turn: 0, on: false, fat: 0, w: 1, hk: 1.1, look: null, blink: 3, gaze: [0, 0], sh: [0.2, 0.3, -0.004], now: { mode: "", N: [0, 0, 0], U: [0, 1, 0], H: [0, 0, 0], yaw: 0, floor: 0, flat: 0, done: false }, cf: null }; // prettier-ignore
+const NECK = { ahead: 0.1, up: 0.135, fwd: 0.1, drop: 0.075 }; // your eyes from the neck's joint; how far they go ahead and down as you look all the way down
 // what you wear, as a look (js/12a-looks.js): the thin night clothes, barefoot, and the work clothes from your locker
 const WEARS = {
   night: { skin: "you", make: 3, top: "jersey", suit: [0.36, 0.4, 0.47], under: [0.36, 0.4, 0.47], dark: [0.31, 0.35, 0.42], hide: [0.3, 0.34, 0.41], bare: true },
   day: { skin: "you", make: 3, top: "jacket", suit: [0.23, 0.235, 0.31], under: [0.52, 0.48, 0.41], dark: [0.29, 0.22, 0.18], acc: [0.6, 0.34, 0.17], patch: [0.24, 0.19, 0.16], side: 1, knees: true, bootTop: 0.55 },
 }; // prettier-ignore
-const SELF_K = 1.035; // how much longer your legs and trunk are than BONE (12)
+// your look for one set of clothes, in fine voxels, for you see it from near by. While you choose it before the mirror: as chosen so far (36-who)
+function selfLook(w) {
+  const night = w === "night",
+    own = typeof whoLook !== "function" ? {} : WHO.on ? whoLookOf(WHO.me, night ? "night" : "day") : whoLook(night ? "night" : "day"),
+    o = w === "" || night || w === "day" ? { ...own, skin: "you", bare: night } : { ...own, ...WEARS[w], fat: own.fat };
+  o.make = "own";
+  if (o.top === "coat") o.scarf = undefined;
+  return o;
+}
+// how long and how broad you are: as tall as your eyes are high
+function selfSize() {
+  MAKES.own ||= { ...MAKES[3], body: 0.0125, bend: 0.8, boot: MAKES[3].boot * 1.14 }; // (make 3 in finer voxels: your own chest is a hand's breadth from your eyes)
+  const k = (SELF.k = (WALK.eye / 1.66) * 1.1), // (a body of 12 has its eyes at 1.49 k)
+    o = selfLook("day");
+  SELF.w = [0.9, 1, 1.13][o.build ?? 1];
+  SELF.thigh = BONE.thigh * k * 1.02;
+  SELF.shin = BONE.shin * k * 1.02;
+  SELF.wide = BONE.hipX * k;
+  SELF.sh[0] = BONE.shoulderX * k * SELF.w * makeOf(o).sx * (o.broad ?? 1) + Math.max(0, fatOf(o)) * 0.02;
+  SELF.sh[1] = 0.297 * k;
+  SELF.hk = k * makeOf(o).head;
+  SELF.fat = Math.max(0, fatOf(o));
+  return k;
+}
 // the parts, one set for the night and one for the day, built as everybody's are: x left, y up along the bone, z ahead
 function selfBuild(room) {
   const all = [],
     add = (name, wear, part, up, fill) => {
       const m = new Mover("self:" + part, room, [0, -9, 0]);
       Object.assign(m, { person: true, self: true, hidden: true, mat: matMove(0, -9, 0), wear, up, fill });
-      fill(m, lookColours(WEARS[wear]));
+      fill(m, lookColours(selfLook(wear)));
       (SELF.parts[name] ||= []).push(m);
       all.push(m);
     },
-    k = SELF_K;
-  SELF.parts = {};
+    k = selfSize();
+  SELF.parts = { head: [] }; // (what you wear on it comes there: 38-gear)
+  // your own head: you see it in mirrors only (08d), its shadow always
+  const iris = (C, b) => b.c === C.iris[0] || b.c === C.glint[0],
+    skull = (name, f) => add(name, "", name, 0, (m, C) => ((m.ghost = 1), f(m, selfLook(""), C, SELF.hk)));
+  skull("skull", buildHead);
+  skull("eyes", (m, o, C, k) => (buildEyes(m, C, k), (m.list = m.list.filter(b => !iris(C, b)))));
+  skull("iris", (m, o, C, k) => (buildEyes(m, C, k), (m.list = m.list.filter(b => iris(C, b)))));
+  skull("mouth", buildMouth);
   for (const w in WEARS) {
-    const o = WEARS[w];
-    add("chest", w, "chest", BONE.waist * k - 0.03, (m, C) => buildChest(m, o, C, k, 1));
-    add("hips", w, "hips", 0, (m, C) => buildPelvis(m, o, C, k, 1));
-    // a head behind your eyes: you never see it, its shadow has it
-    add("head", w, "head", 0, (m, C) => {
-      bit(m, 0, -0.18, -0.17, 0.09, 0.18, 0.09, C.skin2);
-      bit(m, 0, -0.03, -0.165, 0.13, 0.17, 0.14, C.skin2);
-      bit(m, 0, 0.06, -0.17, 0.16, 0.13, 0.17, C.hair);
-    });
+    const part = f => (m, C) => f(m, selfLook(w), C); // (read again at every build: your look may have changed)
+    add("chest", w, "chest", BONE.waist * k - 0.03, part((m, o, C) => buildChest(m, o, C, SELF.k, SELF.w)));
+    add("hips", w, "hips", 0, part((m, o, C) => buildPelvis(m, o, C, SELF.k, SELF.w)));
     for (const s of [-1, 1]) {
       // (in a body's own frame the left side is 1)
-      add("thigh" + s, w, "thigh" + -s, 0, (m, C) => buildThigh(m, o, C, k, 1, -s));
-      add("shin" + s, w, "shin" + -s, 0, (m, C) => buildShin(m, o, C, k, 1));
-      add("foot" + s, w, "foot" + -s, 0, (m, C) => buildFoot(m, C, 1));
+      add("thigh" + s, w, "thigh" + -s, 0, part((m, o, C) => buildThigh(m, o, C, SELF.k, SELF.w, -s)));
+      add("shin" + s, w, "shin" + -s, 0, part((m, o, C) => buildShin(m, o, C, SELF.k, SELF.w)));
+      add("foot" + s, w, "foot" + -s, 0, (m, C) => buildFoot(m, C, SELF.k));
+      add("arm" + s, w, "upperarm" + -s, 0, part((m, o, C) => buildUpper(m, o, C, SELF.k, SELF.w, -s)));
+      // forearm and hand as a shadow only (you see the ones of 08b, which are drawn before your eyes)
+      add("fore" + s, w, "forearm" + -s, 0, (m, C) => {
+        m.ghost = 2;
+        bit(m, 0, -0.12, 0, 0.09, 0.26, 0.09, C.top);
+        bit(m, 0, -0.32, 0, 0.05, 0.16, 0.09, C.skin2);
+      });
     }
   }
   SELF.all = all;
 }
 // the same parts again, after your look changed (ownLook, 08b)
 function selfShape() {
-  for (const m of SELF.all || []) if (m.fill) ((m.list.length = 0), m.fill(m, lookColours(WEARS[m.wear])), (m.gpu = null));
+  selfSize();
+  runAll(selfSteps(() => true));
+}
+// the parts that `which` picks, built anew a little at a time; the old ones stay until all of them are whole
+function* selfSteps(which) {
+  const done = [];
+  for (const m of SELF.all || []) {
+    if (!m.fill || !which(m)) continue;
+    const n = new Mover(m.name, m.room, [0, 0, 0]);
+    LATER = [];
+    try {
+      m.fill(n, lookColours(selfLook(m.wear)));
+    } finally {
+      const jobs = LATER;
+      LATER = null;
+      n.jobs = jobs;
+    }
+    yield;
+    for (const j of n.jobs) yield* j;
+    done.push([m, n]);
+  }
+  for (const [m, n] of done) {
+    m.list = n.list;
+    if (n.bend !== undefined) m.bend = n.bend;
+    if (n.flat !== undefined) m.flat = n.flat;
+    m.gpu = null;
+  }
 }
 // write a part's place: origin, then the way its y goes, the way ahead it faces (made square to y)
 function selfPut(name, px, py, pz, ux, uy, uz, ax, ay, az, room) {
@@ -57,7 +117,7 @@ function selfPut(name, px, py, pz, ux, uy, uz, ax, ay, az, room) {
   ay /= k;
   az /= k;
   for (const m of SELF.parts[name]) {
-    m.hidden = m.wear !== HANDS.wear || !SELF.on;
+    m.hidden = (m.wear !== "" && m.wear !== HANDS.wear) || !SELF.on;
     m.room = room;
     const M = m.mat;
     M[0] = uy * az - uz * ay;
@@ -73,7 +133,55 @@ function selfPut(name, px, py, pz, ux, uy, uz, ax, ay, az, room) {
     m.at[1] = M[13] = py + uy * m.up;
     m.at[2] = M[14] = pz + uz * m.up;
   }
+  if (name === "chest" && SELF.parts.chest[0]) selfArms(SELF.parts.chest[0].mat, room);
 }
+// your arms from the shoulders of the chest at M to the elbows and hands that 08b has worked out for this frame
+function selfArms(M, room) {
+  const [X, Y, Z] = SELF.sh,
+    f = (SELF.cf ||= { t: 0, s: { 1: [0, 0, 0], "-1": [0, 0, 0] } });
+  f.t = time;
+  for (let s = -1; s < 2; s += 2) {
+    const h = HANDS.arms[s],
+      S = f.s[s];
+    for (let i = 0; i < 3; i++) S[i] = M[12 + i] - M[i] * X * s + M[4 + i] * Y + M[8 + i] * Z;
+    if (!h || !SELF.parts["arm" + s]) continue;
+    const E = h.frames.fore,
+      up = "arm" + s,
+      dx = S[0] - E.p[0],
+      dy = S[1] - E.p[1],
+      dz = S[2] - E.p[2],
+      l = len3(dx, dy, dz) || 1,
+      L = BONE.upper * SELF.k,
+      n = clamp(l / L, 0.75, 1.12), // (a shoulder gives a little; what is more starts away from it)
+      q = (n * L) / l;
+    // its inner side to the trunk: the way ahead of the chest is the way ahead of the arm
+    selfPut(up, E.p[0] + dx * q, E.p[1] + dy * q, E.p[2] + dz * q, dx, dy, dz, M[8] + M[4] * 0.3, M[9] + M[5] * 0.3, M[10] + M[6] * 0.3, room);
+    for (const m of SELF.parts[up]) for (let i = 4; i < 7; i++) m.mat[i] *= n;
+    selfPut("fore" + s, E.p[0], E.p[1], E.p[2], -E.x[0], -E.x[1], -E.x[2], E.y[0], E.y[1], E.y[2], room);
+  }
+}
+// your eyes tip round the neck as you look down; how far they went stays in C.nod
+function selfNod(C, k = 1) {
+  const n = (C.nod ||= [0, 0, 0]);
+  if (typeof VIEW === "object") k *= 1 - VIEW.k;
+  const a = 1 - Math.cos(Math.min(0, C.pitch)), // (hardly anything until you really look down)
+    f = NECK.fwd * a * k,
+    u = -NECK.drop * a * k;
+  n[0] = Math.cos(C.yaw) * f;
+  n[1] = u;
+  n[2] = Math.sin(C.yaw) * f;
+  for (let i = 0; i < 3; i++) C.eye[i] += n[i];
+}
+const NECK_UP = 0.345; // the neck's joint over the chest's own zero, which is at the waist (12 has 0.313; a little more neck here, for you see it from near by)
+const TRUNK_LONG = () => (BONE.waist + NECK_UP) * SELF.k; // from the hips to the neck's joint
+// chest and hips from the neck N down along the trunk (U: up), chest and hips looking their own ways
+function selfTrunk(N, U, ax, ay, az, hx, hy, hz, room) {
+  const c = NECK_UP * SELF.k + SELF.parts.chest[0].up,
+    h = TRUNK_LONG();
+  selfPut("chest", N[0] - U[0] * c, N[1] - U[1] * c, N[2] - U[2] * c, U[0], U[1], U[2], ax, ay, az, room);
+  selfPut("hips", N[0] - U[0] * h, N[1] - U[1] * h, N[2] - U[2] * h, U[0] * 0.5, 0.5 + U[1] * 0.5, U[2] * 0.5, hx, hy, hz, room);
+}
+
 // a leg from the hip to the ankle; its knee goes the way k; foot: the way the toes point (f) and how far they dip
 function selfLeg(s, hx, hy, hz, x, y, z, kx, ky, kz, fx, fz, dip, room) {
   let dx = x - hx,
@@ -121,6 +229,127 @@ function selfStride(u, L, k) {
   }
   for (let i = 0; i < 3; i++) FOOT[i] *= k;
 }
+// where your neck, trunk and hips are this frame, before the arms are placed (08b calls it, selfPlace goes on from it)
+function selfStand(cam) {
+  const S = SELF.now,
+    b = BODY,
+    n = cam.nod || ZERO3,
+    ex = cam.eye[0] - n[0],
+    ey = cam.eye[1] - n[1],
+    ez = cam.eye[2] - n[2],
+    dt = clamp(time - (SELF.t || time), 0, 0.1),
+    away = (typeof HELM === "object" && HELM.on) || (typeof ADR === "object" && ADR.float && typeof adHere === "function" && adHere() && !b.pose);
+  SELF.t = time;
+  S.done = true;
+  S.mode = away ? "away" : b.pose && b.pose.legs ? "keys" : "walk";
+  if (away) return S;
+  const busy = (FIGHT.on && typeof gunNow === "function" && GUN.id && gunNow()) || (HANDS.arms[1] && (HANDS.arms[1].goal || HANDS.arms[-1].goal));
+  // your hips follow your eyes: at once as you walk; standing, only when you have turned well away, with small steps
+  const turn = turnTo(b.hip ?? b.yaw, b.yaw),
+    pace = clamp(b.pace * 2.5, 0, 1);
+  if (Math.abs(turn) > 0.6) SELF.turning = true;
+  if (Math.abs(turn) < 0.05) SELF.turning = false;
+  const go = pace > 0.2 ? 9 : SELF.turning ? 5 : 0;
+  b.hip = (b.hip ?? b.yaw) + (Math.abs(turn) > 0.95 ? turn - Math.sign(turn) * 0.95 : 0) + turn * (1 - Math.exp(-go * dt));
+  SELF.turn = lerp(SELF.turn, SELF.turning && pace < 0.2 ? 1 : 0, 1 - Math.exp(-10 * dt));
+  // the chest goes halfway with your head, and all the way when your hands are at something
+  SELF.with = lerp(SELF.with ?? 0.5, busy ? 0.92 : 0.45, 1 - Math.exp(-8 * dt));
+  if (S.mode === "keys") {
+    const K = b.pose.legs,
+      at = i => bodyPoseAt(K, b.pose.t, i),
+      yaw = handYaw(cam),
+      c = Math.cos(yaw),
+      q = Math.sin(yaw),
+      flat = at(7),
+      D = handDown(yaw);
+    b.hip = b.yaw;
+    S.yaw = S.hipYaw = yaw;
+    S.flat = flat;
+    S.N[0] = ex + D[0] * NECK.up - c * NECK.ahead * (1 - flat);
+    S.N[1] = ey + D[1] * NECK.up - 0.09 * flat;
+    S.N[2] = ez + D[2] * NECK.up - q * NECK.ahead * (1 - flat);
+    const x = S.N[0] - at(1),
+      y = S.N[1] - at(2),
+      z = S.N[2] - at(3),
+      l = len3(x, y, z) || 1;
+    S.U[0] = x / l;
+    S.U[1] = y / l;
+    S.U[2] = z / l;
+    S.floor = Math.min(at(5), at(2)) - SELF.ankle;
+  } else {
+    S.flat = 0;
+    S.hipYaw = b.hip;
+    S.yaw = b.hip + turnTo(b.hip, b.yaw) * SELF.with;
+    const c = Math.cos(b.yaw),
+      q = Math.sin(b.yaw),
+      hc = Math.cos(b.hip),
+      hq = Math.sin(b.hip),
+      low = smooth(b.low),
+      run = clamp(b.pace - 1, 0, 1),
+      long = TRUNK_LONG(),
+      N = S.N;
+    S.floor = ey - lerp(WALK.eye, WALK.eyeLow, low) + (0.5 + 0.5 * Math.cos(2 * Math.PI * b.step)) * WALK.bob * 2 * Math.min(1.5, b.pace) - b.lift;
+    N[0] = ex - c * NECK.ahead;
+    N[1] = ey - NECK.up;
+    N[2] = ez - q * NECK.ahead;
+    // how far the hips can be up, and so how far the trunk bends: crouched, your seat goes back and your chest forward
+    const slide = MOVE.kind === "slide",
+      seat = Math.max(0.3, N[1] - S.floor - long + 0.005),
+      up = low > 0 || slide ? lerp(seat, Math.max(seat, 0.44 * SELF.k), low) : seat,
+      y = clamp(N[1] - S.floor - up, 0.2, long),
+      over = Math.sqrt(Math.max(0, long * long - y * y)) * (slide ? -1 : 1) + run * 0.07 + Math.min(1, b.pace) * 0.012;
+    S.U[0] = (hc * over) / long;
+    S.U[1] = y / long;
+    S.U[2] = (hq * over) / long;
+    const l = len3(S.U[0], S.U[1], S.U[2]);
+    for (let i = 0; i < 3; i++) S.U[i] /= l;
+  }
+  for (let i = 0; i < 3; i++) S.H[i] = S.N[i] - S.U[i] * TRUNK_LONG();
+  return S;
+}
+// your head round your eyes: it turns with them, most of the way down and up. SELF.look { yaw, pitch }: another way (36-who, before the mirror)
+function selfHead(cam, lying, room) {
+  const L = SELF.look || cam,
+    yaw = L.yaw,
+    pitch = SELF.look ? L.pitch : cam.pitch * 0.7,
+    cy = Math.cos(yaw),
+    sy = Math.sin(yaw),
+    cp = Math.cos(pitch),
+    sp = Math.sin(pitch),
+    k = SELF.hk,
+    e = cam.eye,
+    at = (name, x, y, z, squash = 1) => {
+      // (x left, y up, z ahead of the middle between your eyes)
+      selfPut(name, e[0] + sy * x - cy * sp * y + cy * cp * z, e[1] + cp * y + sp * z, e[2] - cy * x - sy * sp * y + sy * cp * z, -cy * sp, cp, -sy * sp, cy * cp, sp, sy * cp, room);
+      if (squash !== 1) for (const m of SELF.parts[name]) for (let i = 4; i < 7; i++) m.mat[i] *= squash;
+      if (lying) for (const m of SELF.parts[name]) m.hidden = true;
+    };
+  if (time > SELF.blink + 0.13 || time < SELF.blink - 9) SELF.blink = time + 1.6 + Math.random() * 3.6;
+  const shut = time > SELF.blink ? 0.16 : 1;
+  at("skull", 0, -0.124 * k, -0.093 * k);
+  at("eyes", 0, 0, 0, shut);
+  at("iris", SELF.gaze[0] * 0.0058 * k, SELF.gaze[1] * 0.0022 * k, 0, shut);
+  at("mouth", 0, -0.069 * k, 0.0055 * k);
+  at("head", 0, 0, 0.07 * k);
+  for (const m of SELF.parts.head) m.ghost = 1;
+}
+const ZERO3 = [0, 0, 0];
+// your shoulder (s: 1 right, -1 left) this frame, written into o; false if nobody has said where you are
+function selfShoulder(o, s) {
+  const S = SELF.now,
+    [X, Y, Z] = SELF.sh;
+  if (S.mode === "away" || !S.done) {
+    if (!SELF.cf || Math.abs(time - SELF.cf.t) > 0.3) return false;
+    return vecTo(o, SELF.cf.s[s]);
+  }
+  const c = Math.cos(S.yaw),
+    q = Math.sin(S.yaw),
+    d = NECK_UP * SELF.k - Y;
+  // (on its back the chest looks up)
+  for (let i = 0; i < 3; i++) o[i] = S.N[i] - S.U[i] * d + (i === 1 ? 0 : (i ? c : -q) * X * s);
+  o[1] += Z * S.flat;
+  return o;
+}
 // the whole of you, where it is this frame
 function selfPlace(cam) {
   if (!SELF.all) return;
@@ -130,97 +359,76 @@ function selfPlace(cam) {
     SELF.among = PLACE.movers;
   }
   const b = BODY,
-    room = roomAt(cam.eye[0], cam.eye[1], cam.eye[2]) || PLACE.rooms[0];
+    room = roomAt(cam.eye[0], cam.eye[1], cam.eye[2]) || PLACE.rooms[0],
+    S = SELF.now.done ? SELF.now : selfStand(cam);
+  S.done = false;
   SELF.on = true;
-  if (b.pose && b.pose.legs) return selfBed(cam, room);
-  // your hips follow your eyes: at once as you walk; standing, only when you have turned well away, with small steps
-  const turn = Math.atan2(Math.sin(b.yaw - (b.hip ?? b.yaw)), Math.cos(b.yaw - (b.hip ?? b.yaw))),
-    pace = clamp(b.pace * 2.5, 0, 1);
-  if (Math.abs(turn) > 0.65) SELF.turning = true;
-  if (Math.abs(turn) < 0.05) SELF.turning = false;
-  const dt = clamp(time - (SELF.t || time), 0, 0.1),
-    go = pace > 0.2 ? 9 : SELF.turning ? 5 : 0;
-  SELF.t = time;
-  b.hip = (b.hip ?? b.yaw) + (Math.abs(turn) > 1.2 ? turn - Math.sign(turn) * 1.2 : 0) + turn * (1 - Math.exp(-go * dt));
-  SELF.turn = lerp(SELF.turn, SELF.turning && pace < 0.2 ? 1 : 0, 1 - Math.exp(-10 * dt));
-  const v = len2(b.vx, b.vz);
+  const c = Math.cos(S.hipYaw),
+    q = Math.sin(S.hipYaw),
+    f = S.flat;
+  selfTrunk(S.N, S.U, Math.cos(S.yaw) * (1 - f), f, Math.sin(S.yaw) * (1 - f), c * (1 - f), f, q * (1 - f), room);
+  selfHead(cam, f > 0.3, room);
+  if (S.mode === "keys") return selfKeys(c, q, f, room);
+  const dt = clamp(time - (SELF.t2 || time), 0, 0.1),
+    v = len2(b.vx, b.vz),
+    pace = clamp(b.pace * 2.5, 0, 1),
+    low = smooth(b.low),
+    slide = MOVE.kind === "slide";
+  SELF.t2 = time;
   if (v > 0.15) {
     const k = 1 - Math.exp(-12 * dt);
     SELF.vx += (b.vx / v - SELF.vx) * k;
     SELF.vz += (b.vz / v - SELF.vz) * k;
   }
-  const c = Math.cos(b.hip),
-    q = Math.sin(b.hip),
-    cx = cam.eye[0],
-    cz = cam.eye[2],
-    floor = cam.eye[1] - lerp(WALK.eye, WALK.eyeLow, smooth(b.low)) + (0.5 + 0.5 * Math.cos(2 * Math.PI * b.step)) * WALK.bob * 2 * Math.min(1.5, b.pace) - b.lift, // prettier-ignore
-    y0 = cam.eye[1] - 0.24, // the neck
+  const air = FIGHT.on && !b.ground && MOVE.air > 0.08,
     L = lerp(WALK.stride, WALK.runStride, clamp(b.pace - 1, 0, 1)) * (b.low > 0.5 ? 0.8 : 1),
-    lean = clamp(b.pace - 1, 0, 1) * 0.06,
-    F = SELF.feet || (SELF.feet = [0, 0, 0, 0, 0, 0]);
-  // the feet first, then the hips as high as both legs let them
-  let hy = floor + 0.95;
-  const back = SELF.back + lean,
-    low = smooth(b.low);
-  for (let i = 0; i < 2; i++) {
-    let u = (b.step + i) % 2;
-    if (u < 0) u += 2;
-    selfStride(u, L, pace);
-    const st = i ? 0.02 : -0.01; // standing, one foot is a little ahead
-    if (SELF.turn > 0.01) FOOT[1] += Math.max(0, Math.sin(time * 11 + i * Math.PI)) * 0.05 * SELF.turn;
-    F[i * 3] = FOOT[0] + st * (1 - pace);
-    F[i * 3 + 1] = floor + SELF.ankle + FOOT[1];
-    F[i * 3 + 2] = FOOT[2];
-    const reach = (SELF.thigh + SELF.shin) * 0.985,
-      far = Math.abs(F[i * 3]) + low * 0.1;
-    hy = Math.min(hy, F[i * 3 + 1] + Math.sqrt(Math.max(0.05, reach * reach - far * far)));
-  }
-  hy = Math.min(hy, lerp(hy, floor + 0.47, low));
-  const lenY = Math.min(0.49, y0 - hy),
-    sit = back + Math.sqrt(Math.max(0, 0.49 * 0.49 - lenY * lenY)) * (low > 0 ? low : 0.35), // crouched, your seat goes back and your chest forward
-    hx = cx - c * sit,
-    hz = cz - q * sit,
-    nx = cx - c * SELF.back,
-    nz = cz - q * SELF.back;
-  selfPut("hips", hx, hy, hz, lerp(0, nx - hx, 0.5), 0.5, lerp(0, nz - hz, 0.5), c, 0, q, room);
-  selfPut("chest", hx, hy + 0.03, hz, nx - hx, y0 - hy, nz - hz, c, 0, q, room);
-  selfPut("head", cx, cam.eye[1], cz, 0, 1, 0, c, 0, q, room);
+    H = S.H,
+    bx = S.N[0], // (your feet stand under your neck, however your hips lean)
+    bz = S.N[2],
+    reach = (SELF.thigh + SELF.shin) * 0.985;
   for (let i = 0; i < 2; i++) {
     const s = i ? 1 : -1,
       sx = -q * SELF.wide * s,
-      sz = c * SELF.wide * s,
-      a = F[i * 3],
-      m = low * 0.12 * s; // crouched, one foot stands ahead of the other
-    selfLeg(s, hx + sx, hy, hz + sz, cx - c * back + sx + SELF.vx * a + c * (m + low * 0.05), F[i * 3 + 1], cz - q * back + sz + SELF.vz * a + q * (m + low * 0.05), c + sx, 0.15, q + sz, c + sx * 0.8, q + sz * 0.8, F[i * 3 + 2], room); // prettier-ignore
+      sz = c * SELF.wide * s;
+    let u = (b.step + i) % 2,
+      x,
+      y,
+      z;
+    if (u < 0) u += 2;
+    selfStride(u, L, slide || air ? 0 : pace);
+    if (slide || air) {
+      const a = slide ? 0.5 + i * 0.22 : 0.12 * s;
+      x = H[0] + sx + c * a;
+      z = H[2] + sz + q * a;
+      y = S.floor + SELF.ankle + (slide ? 0.05 : 0.2 + i * 0.12);
+      FOOT[2] = slide ? -0.9 : 0.5;
+    } else {
+      const st = (i ? 0.035 : -0.02) * (1 - pace) + low * 0.12 * s + low * 0.03; // standing, one foot is a little ahead
+      if (SELF.turn > 0.01) FOOT[1] += Math.max(0, Math.sin(time * 11 + i * Math.PI)) * 0.05 * SELF.turn;
+      x = bx + sx * 1.12 + SELF.vx * FOOT[0] + c * st;
+      z = bz + sz * 1.12 + SELF.vz * FOOT[0] + q * st;
+      y = S.floor + SELF.ankle + FOOT[1];
+    }
+    // a foot left too far behind comes up on its toes: the leg does not get longer
+    const dx = x - H[0] - sx,
+      dz = z - H[2] - sz,
+      far = len2(dx, dz),
+      most = H[1] - Math.sqrt(Math.max(0.02, reach * reach - Math.min(far, reach * 0.97) ** 2));
+    if (y < most) y = most;
+    selfLeg(s, H[0] + sx, H[1], H[2] + sz, x, y, z, c + sx * (0.8 + low * 2.4), 0.15, q + sz * (0.8 + low * 2.4), c + sx * 1.5, q + sz * 1.5, FOOT[2], room);
   }
 }
-// in bed, and out of it: hips and feet go along their own keys [time, hip x y z, foot x y z] (15-quest makes them)
-function selfBed(cam, room) {
+// in bed, out of it, and on a chair: feet go along their own keys [time, hip x y z, foot x y z, flat] (15-quest, 25-cards)
+function selfKeys(c, q, flat, room) {
   const p = BODY.pose,
-    K = p.legs,
-    at = i => bodyPoseAt(K, p.t, i),
-    yaw = handYaw(cam),
-    c = Math.cos(yaw),
-    q = Math.sin(yaw),
-    hx = at(1),
-    hy = at(2),
-    hz = at(3),
+    H = SELF.now.H,
+    at = i => bodyPoseAt(p.legs, p.t, i),
     fx = at(4),
     fy = at(5),
-    fz = at(6),
-    flat = at(7), // 1: legs lie, knees and toes up; 0: feet on the deck
-    D = handDown(yaw),
-    nx = cam.eye[0] + D[0] * 0.24 - c * SELF.back * (1 - flat),
-    ny = cam.eye[1] + D[1] * 0.24 - 0.09 * flat,
-    nz = cam.eye[2] + D[2] * 0.24 - q * SELF.back * (1 - flat);
-  BODY.hip = BODY.yaw;
-  selfPut("chest", hx, hy, hz, nx - hx, ny - hy, nz - hz, c * (1 - flat), flat, q * (1 - flat), room);
-  selfPut("hips", hx, hy, hz, nx - hx, ny - hy, nz - hz, c * (1 - flat), flat, q * (1 - flat), room);
-  selfPut("head", cam.eye[0], cam.eye[1], cam.eye[2], -D[0], -D[1], -D[2], c * (1 - flat), flat, q * (1 - flat), room);
-  if (flat > 0.3) for (const m of SELF.parts.head) m.hidden = true; // (lying, you would see your own neck)
+    fz = at(6);
   for (let s = -1; s < 2; s += 2) {
     const sx = -q * SELF.wide * s,
       sz = c * SELF.wide * s;
-    selfLeg(s, hx + sx, hy, hz + sz, fx + sx, fy, fz + sz, c * 0.4, 1, q * 0.4, c, q, -flat * 1.1, room);
+    selfLeg(s, H[0] + sx, H[1], H[2] + sz, fx + sx * 1.3, fy, fz + sz * 1.3, c * 0.4, 1, q * 0.4, c, q, -flat * 1.1, room);
   }
 }

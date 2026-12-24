@@ -148,7 +148,7 @@ function talkGo(id) {
 function talkNext() {
   const n = TALK.node;
   if (TALK.page < n.say.length - 1) {
-    const text = n.say[++TALK.page],
+    const text = val(n.say[++TALK.page]), // (words that hang on what is true: a function)
       p = TALK.person,
       len = typeof voiceSay === "function" ? voiceSay(text, p.head ? p.head() : p.at, p.voice, p.id) || 0 : 0;
     TALK.t = Math.max(len + 0.35, 0.8 + text.length * 0.05);

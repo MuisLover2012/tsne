@@ -602,12 +602,27 @@ function playStory(o = {}) {
       return done();
     }
     useAt(() => spot("man").chair.at, "the chair");
-    until("the man to speak", 12, () => TALK.on);
-    for (let i = 0; i < 40 && is("deal"); i++) {
-      until("the man to go on talking", 30, () => (TALK.on && TALK.ready) || !is("deal"));
-      if (TALK.on) talkPick(Math.min(pick, TALK.node.opts.length - 1));
-      wait(0.2);
-    }
+    // his questions, then "come back with a gun"; the gun on his table, and he comes along (every answer: tools/choices.js)
+    const hear = step => {
+      until("the man to speak", 20, () => TALK.on);
+      for (let i = 0; i < 40 && is(step); i++) {
+        until("the man to go on talking", 30, () => (TALK.on && TALK.ready) || !is(step));
+        const O = TALK.on ? TALK.opts.filter(o => !/^(Get up and|Give me a)/.test(o[0])) : [];
+        if (TALK.on) talkPick(TALK.opts.indexOf(O[Math.min(pick, O.length - 1)]));
+        wait(0.2);
+      }
+    };
+    hear("test");
+    until("being sent for a gun", 8, () => is("gun") && !BODY.pose);
+    if (questMark()) throw new Error("there is a marker to the gun, and nobody told you anything");
+    if (stop()) return done();
+    storyKnow("pawn", "keeper");
+    wait(0.3);
+    if (!questMark()) throw new Error("you know where the gun is, and there is no marker");
+    gearGive(Object.keys(THINGS).find(isGunThing), 1); // (getting it is the pawnshop's own test)
+    until("the way back to him", 4, () => is("show"));
+    useAt(() => spot("man").chair.at, "the chair, with a gun");
+    hear("lay");
     until("both of you up from the table", 12, () => is("docks") && !BODY.pose && WITH.up);
     // he walks with you: measured every tick from here on (he is never before you while you walk, never jumps, keeps up)
     const M = (o.man = { n: 0, front: 0, far: 0, jump: 0 }),
@@ -668,7 +683,7 @@ function playStory(o = {}) {
     T.keys(["KeyW", "ShiftLeft"]);
     wait(0.1);
     T.keys(["KeyW"]);
-    until("the end of the lane", 40, () => is("raid"));
+    until("the end of the lane, and his talk (js/39b-fall.js)", 120, () => (TALK.on && TALK.ready && (T.keys([]), talkPick(TALK.opts.length - 1)), is("raid")));
     T.keys([]);
     until("the first raider", 8, () => RAIDERS.some(e => e.on));
     HELM.won = HELM.t; // (the fight itself is tested by tools/flight.js)

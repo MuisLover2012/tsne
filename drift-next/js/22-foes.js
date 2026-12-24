@@ -3,7 +3,7 @@
 const FOE_KINDS = {
   // keeps away and shoots slow bright shots in shapes
   gunner: {
-    hp: 4, poise: 1.6, pace: 2.1, near: 5.5, far: 10, tool: "spitter", rest: [0.9, 1.7], shapes: ["fan", "string", "shins", "fan", "chest"],
+    hp: 4, poise: 1.6, pace: 2.1, near: 5.5, far: 10, tool: "spitter", gun: true, drops: "torch", rest: [0.9, 1.7], shapes: ["fan", "string", "shins", "fan", "chest"],
     looks: [
       { h: 1.76, fat: 0.1, broad: 1.05, skin: 3, hair: [0.13, 0.1, 0.1], style: "short", chin: "strong", nose: "broken", stubble: 0.4, top: "vest", suit: [0.33, 0.27, 0.21], under: [0.33, 0.19, 0.15], patch: [0.2, 0.18, 0.18], dark: [0.17, 0.17, 0.2], side: 1, strap: true, knees: true, glove: "open", goggles: true, scarf: [0.44, 0.22, 0.13] },
       { h: 1.7, fat: -0.2, broad: 0.98, fem: true, skin: 12, hair: [0.17, 0.13, 0.12], style: "ponytail", chin: "pointed", nose: "straight", top: "jacket", suit: [0.24, 0.27, 0.3], under: [0.36, 0.34, 0.3], patch: [0.36, 0.21, 0.15], dark: [0.2, 0.17, 0.16], side: -1, strap: true, knees: true, glove: "open", goggles: true, scarf: [0.42, 0.21, 0.13] },
@@ -11,14 +11,60 @@ const FOE_KINDS = {
   },
   // walks at you with a long breaking bar; plated in front, open for a second after every blow
   hauler: {
-    hp: 16, poise: 4.5, pace: 1.75, rush: 2.7, reach: 2.15, tool: "bar", plate: 0.35, rest: [0.35, 0.8], blows: ["sweep", "slam", "back"],
+    hp: 16, poise: 4.5, pace: 1.75, rush: 2.7, reach: 2.15, tool: "bar", drops: "hammer", plate: 0.35, rest: [0.35, 0.8], blows: ["sweep", "slam", "back"],
     looks: [{ h: 1.93, fat: 0.6, broad: 1.12, build: 2, skin: 4, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "square", nose: "broad", wide: 1.08, beard: "short", belly: 1, top: "apron", suit: [0.3, 0.25, 0.23], patch: [0.36, 0.2, 0.13], hide: [0.24, 0.17, 0.13], dark: [0.16, 0.155, 0.18], side: 1, pushed: true, knees: true, tools: true, glove: "full", hat: "knit", cap: [0.36, 0.18, 0.12] }],
   },
+  // a lane guard behind a hatch plate: nothing gets through it from in front. Take it away, go round it, go over it
+  warden: {
+    hp: 7, poise: 2.6, pace: 1.45, rush: 2.0, reach: 1.75, tool: "baton", shield: 7, drops: "baton", rest: [0.5, 0.9], blows: ["jab", "swat", "jab"],
+    looks: [{ h: 1.84, fat: 0.25, broad: 1.12, build: 2, skin: 5, hair: [0.12, 0.1, 0.1], style: "buzz", chin: "square", nose: "broad", stubble: 0.5, top: "vest", suit: [0.17, 0.2, 0.26], under: [0.24, 0.25, 0.29], patch: [0.44, 0.3, 0.14], dark: [0.12, 0.12, 0.15], side: 1, strap: true, knees: true, glove: "full", hat: "knit", cap: [0.13, 0.15, 0.2] }],
+  },
+  // runs at you with two knives: they cross and flash, then the leap. Weak, and open after it
+  flay: {
+    hp: 3.5, poise: 1.2, pace: 3.2, rush: 4.6, reach: 1.7, tool: "blades", drops: "knife", rest: [0.35, 0.8], leap: 4.6, blows: ["pounce", "pounce", "cross"],
+    looks: [{ h: 1.68, fat: -0.7, broad: 0.94, skin: 9, hair: [0.62, 0.6, 0.55], style: "short", chin: "pointed", nose: "straight", gaunt: 0.7, top: "jersey", suit: [0.45, 0.14, 0.09], under: [0.2, 0.17, 0.17], patch: [0.55, 0.36, 0.14], dark: [0.15, 0.13, 0.14], side: -1, wraps: true, pushed: true, goggles: true, scarf: [0.5, 0.2, 0.1] }],
+  },
+  // a hull drone that somebody taught to shoot: over your head, round and round; it hangs still and glows before it fires
+  drone: { hp: 2, poise: 1, pace: 2.6, near: 4, far: 7, reach: 0, fly: true, rest: [1, 1.9], shapes: ["trio", "rain"], looks: [{}] },
+  // one with a Maul: stands wide and lays a stream you must outrun. One with a Gate: comes close, two walls of shots with a door in each
+  drummer: { hp: 7, poise: 3, pace: 1.6, near: 5, far: 9, tool: "maul", gun: true, drops: "maul", rest: [1.2, 2], shapes: ["stream", "stream", "chest"], looks: null },
+  breacher: { hp: 5, poise: 2, pace: 2.5, near: 3, far: 5.5, tool: "gate", gun: true, drops: "gate", rest: [0.9, 1.6], shapes: ["door"], looks: null },
 }; // prettier-ignore
+FOE_KINDS.drummer.looks = [
+  {
+    ...FOE_KINDS.hauler.looks[0],
+    h: 1.86,
+    fat: 0.35,
+    belly: 0.4,
+    top: "vest",
+    suit: [0.26, 0.29, 0.2],
+    under: [0.36, 0.2, 0.13],
+    hat: null,
+    style: "mohawk",
+    hair: [0.42, 0.18, 0.1],
+    tools: false,
+    strap: true,
+  },
+];
+FOE_KINDS.breacher.looks = [
+  {
+    ...FOE_KINDS.gunner.looks[0],
+    h: 1.79,
+    suit: [0.2, 0.28, 0.29],
+    scarf: [0.5, 0.42, 0.28],
+    skin: 10,
+    hat: "knit",
+    cap: [0.2, 0.28, 0.29],
+  },
+];
 // the shapes shots come in. wind: how long it is announced; a: to the side of you (radians), t: when, v: metres a second, h: "you" (at your middle) or a
 // height at which they fly level; each aims anew when `track`
 const SHAPES = {
   fan: { wind: 0.75, shots: [...[-3, -2, -1, 0, 1, 2, 3].map(i => ({ a: i * 0.17, t: 0, v: 6, h: "you" })), ...[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map(i => ({ a: i * 0.17, t: 0.42, v: 6, h: "you" }))] }, // prettier-ignore
+  trio: { wind: 0.7, track: true, shots: [0, 1, 2].map(i => ({ a: 0, t: i * 0.22, v: 6.6, h: "you" })) },
+  rain: { wind: 0.85, shots: Array.from({ length: 9 }, (_, i) => ({ a: (i % 3 - 1) * 0.2, t: Math.floor(i / 3) * 0.3, v: 5.4, h: "you" })) }, // prettier-ignore
+  stream: { wind: 0.9, shots: Array.from({ length: 16 }, (_, i) => ({ a: (i - 7.5) * 0.085, t: i * 0.09, v: 7.4, h: "you" })) }, // prettier-ignore
+  door: { wind: 0.75, shots: [0, 1].flatMap(k => Array.from({ length: 11 }, (_, i) => i - 5).filter(i => i !== (k ? 2 : -2) && i !== (k ? 3 : -3)).map(i => ({ a: i * 0.12, t: k * 0.55, v: 6.6, h: "you" }))) }, // prettier-ignore
   string: { wind: 0.6, track: true, shots: [0, 1, 2, 3, 4, 5].map(i => ({ a: 0, t: i * 0.16, v: 7.6, h: "you" })) },
   shins: { wind: 0.8, low: true, shots: Array.from({ length: 15 }, (_, i) => ({ a: (i - 7) * 0.085, t: 0, v: 5.6, h: 0.3 })) },
   chest: { wind: 0.8, shots: Array.from({ length: 15 }, (_, i) => ({ a: (i - 7) * 0.085, t: 0, v: 5.6, h: 1.38 })) },
@@ -31,6 +77,13 @@ const BLOWS = {
   back: { wind: 0.8, hit: 0.94, end: 1.8, over: 1.2, keys: [[0, -0.2, 0.98, 0.2, 0.75, 0.75, 0, 0.04], [0.5, 0.16, 1.18, 0.16, 2.0, 0.2, 0.7, 0], [0.8, 0.18, 1.2, 0.12, 2.15, 0.2, 0.8, -0.03], [0.92, 0.02, 1.1, 0.38, 0.4, 0, 0.1, 0.15], [1.0, -0.16, 1.08, 0.34, -1.1, 0, -0.6, 0.16], [1.25, -0.24, 0.98, 0.24, -1.6, -0.3, -0.7, 0.18], [1.8, -0.2, 0.98, 0.2, 0.75, 0.75, 0, 0.04]] }, // prettier-ignore
   slam: { wind: 0.95, hit: 1.08, end: 2.25, ring: true, keys: [[0, -0.2, 0.98, 0.2, 0.75, 0.75, 0, 0.04], [0.5, -0.06, 1.62, 0.12, 0, 2.0, 0, -0.14], [0.95, -0.05, 1.68, 0.06, 0, 2.2, 0, -0.2], [1.08, -0.03, 0.82, 0.46, 0, -0.42, 0, 0.5], [1.5, -0.03, 0.8, 0.46, 0, -0.42, 0, 0.52], [1.85, -0.1, 0.9, 0.34, 0.3, 0.1, 0, 0.25], [2.25, -0.2, 0.98, 0.2, 0.75, 0.75, 0, 0.04]] }, // prettier-ignore
 };
+// with one hand, the short stick: a jab past the edge of the plate, a wide swat; and the two knives
+BLOWS.carry1 = [[0, -0.26, 1.0, 0.24, 0.5, 0.95, 0, 0.05], [1, -0.26, 1.0, 0.24, 0.5, 0.95, 0, 0.05]]; // prettier-ignore
+BLOWS.jab = { wind: 0.62, hit: 0.74, end: 1.6, over: 1.15, sort: "zap", keys: [[0, -0.26, 1.0, 0.24, 0.5, 0.95, 0, 0.05], [0.42, -0.34, 1.12, -0.04, 0.1, 0.35, -0.45, -0.06], [0.64, -0.34, 1.14, -0.08, 0.1, 0.25, -0.5, -0.08], [0.74, -0.14, 1.2, 0.52, 0.05, 0.02, 0.3, 0.22], [1.15, -0.14, 1.1, 0.46, 0.1, -0.2, 0.3, 0.22], [1.6, -0.26, 1.0, 0.24, 0.5, 0.95, 0, 0.05]] }; // prettier-ignore
+BLOWS.swat = { wind: 0.75, hit: 0.88, end: 1.85, over: 1.2, sort: "zap", keys: [[0, -0.26, 1.0, 0.24, 0.5, 0.95, 0, 0.05], [0.5, -0.4, 1.45, 0.0, -1.2, 0.8, -0.6, -0.05], [0.76, -0.4, 1.48, -0.02, -1.4, 0.7, -0.7, -0.06], [0.88, -0.12, 1.2, 0.46, 0.0, 0, 0.1, 0.18], [1.0, 0.14, 1.05, 0.36, 1.1, -0.2, 0.55, 0.2], [1.4, 0.1, 0.98, 0.34, 1.1, -0.3, 0.5, 0.2], [1.85, -0.26, 1.0, 0.24, 0.5, 0.95, 0, 0.05]] }; // prettier-ignore
+BLOWS.carry2 = [[0, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12], [1, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12]]; // prettier-ignore
+BLOWS.pounce = { wind: 0.62, hit: 0.9, end: 2.0, over: 1.05, one: 1, leap: 1, keys: [[0, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12], [0.3, -0.1, 1.42, 0.3, 0.9, 0.9, 0, -0.05], [0.62, -0.1, 1.44, 0.28, 1.0, 0.95, 0, -0.1], [0.82, -0.32, 1.55, 0.05, -0.3, 1.3, 0, 0.1], [0.92, -0.12, 0.98, 0.5, 0.2, -0.35, 0, 0.42], [1.5, -0.14, 0.82, 0.44, 0.2, -0.5, 0, 0.5], [2.0, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12]] }; // prettier-ignore
+BLOWS.cross = { wind: 0.55, hit: 0.68, end: 1.45, over: 1.15, one: 1, keys: [[0, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12], [0.4, -0.46, 1.2, 0.08, -1.0, 0.2, 0, 0], [0.56, -0.48, 1.2, 0.06, -1.1, 0.2, 0, -0.02], [0.68, -0.02, 1.12, 0.46, 0.8, 0, 0, 0.2], [1.0, 0.0, 1.0, 0.4, 0.9, -0.1, 0, 0.25], [1.45, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12]] }; // prettier-ignore
 const FOES = { list: [], shots: [], si: 0, turn: 0, nav: null, tip: null, glow: null, t: 0, live: 0 };
 const FA = v3(), FB = v3(), FC = v3(), FD = v3(); // prettier-ignore
 
@@ -68,13 +121,18 @@ function foesOpen() {
     for (const k of W.who) n[k] = (n[k] || 0) + 1;
     for (const k in n) need[k] = Math.max(need[k] || 0, n[k]);
   }
-  for (const k in need) while ((seen[k] || 0) < need[k]) foeAway(foeMake({ kind: k, x: PLACE.spawn[0], z: PLACE.spawn[1] }, (seen[k] = (seen[k] || 0) + 1) - 1));
+  for (const k in need)
+    while ((seen[k] || 0) < need[k])
+      foeAway(foeMake({ kind: k, x: PLACE.spawn[0], z: PLACE.spawn[1] }, (seen[k] = (seen[k] || 0) + 1) - 1));
 }
 // out of the world until a wave needs them
 function foeAway(f) {
   f.off = f.dead = true;
   f.rag = f.fallen = null;
   f.p.hidden = f.tool.hidden = true;
+  for (const m of f.p.movers || []) m.hidden = true; // (12 no longer poses them, so it would not hide them)
+  if (f.plate) f.plate.hidden = true;
+  if (f.tool2) f.tool2.hidden = true;
   f.tip.hidden = true;
   const i = PEOPLE.indexOf(f.body);
   if (i >= 0) PEOPLE.splice(i, 1);
@@ -83,7 +141,20 @@ function foeAway(f) {
 function foeBack(f, x, z, yaw) {
   const p = f.p;
   Object.assign(f, { off: false, dead: false, hp: f.K.hp, hurt: 0, state: "think", t: 0, wait: 0.8 + Math.random(), rag: null, fallen: null, awake: true, wary: true, seen: 0, blow: null, charge: 0, vx: 0, vz: 0, ways: 0, moved: false, open: false, kickX: 0, kickZ: 0, lost: 0, lx: BODY.x, lz: BODY.z, ball: 0, found: false, holdOff: 0 }); // prettier-ignore
+  Object.assign(f, {
+    shield: f.K.shield || 0,
+    shieldFall: null,
+    gave: false,
+    taken: false,
+    blind: 0,
+    tied: 0,
+    burn: 0,
+    loot: f.loot && ((f.loot.on = false), null),
+  });
+  if (f.K.fly) return droneBack(f, x, z, yaw);
   p.hidden = f.tool.hidden = false;
+  if (f.plate) f.plate.hidden = false;
+  if (f.tool2) f.tool2.hidden = false;
   p.shut = false;
   for (const i of [0, 1]) foeGrip(f, i);
   personPlace(p, x, z, yaw);
@@ -126,8 +197,9 @@ function foeWho(d, nth = 0) {
   return { id: d.kind + FOES.list.length, name: d.name || d.kind, look: L[nth % L.length], x: d.x, z: d.z, yaw: d.yaw || 0, stance: { width: 0.15, free: [0.02, 0.09], toe: 0.16 } }; // prettier-ignore
 }
 function foeMake(d, nth = 0, made) {
-  const K = FOE_KINDS[d.kind],
-    p = made || personMake(foeWho(d, nth));
+  const K = FOE_KINDS[d.kind];
+  if (K.fly) return droneMake(d, K);
+  const p = made || personMake(foeWho(d, nth));
   PEOPLE.splice(PEOPLE.indexOf(p), 1); // (the scenes don't move or pose this one; only a stand-in keeps others out)
   const body = { id: p.id, at: [d.x, 0, d.z], r: 0.27 };
   PEOPLE.push(body);
@@ -137,6 +209,9 @@ function foeMake(d, nth = 0, made) {
   }; // prettier-ignore
   f.tool = toolBuild(K.tool, p.room);
   PLACE.movers.push(f.tool);
+  if (K.tool === "blades") PLACE.movers.push((f.tool2 = toolBuild(K.tool, p.room)));
+  if (K.shield) (PLACE.movers.push((f.plate = plateBuild(p.room))), (f.shield = K.shield), (f.S = frameKept()));
+  f.W2 = frameKept();
   {
     // what swells before it strikes: the spitter's mouth, the hot edge of the bar's head
     f.tip = new Mover("fx", p.room, [0, -9, 0]);
@@ -148,7 +223,19 @@ function foeMake(d, nth = 0, made) {
   // both hands on the tool: the first arm asked puts the tool where it is this moment, then both hold on to it
   foeGrip(f, 0);
   foeGrip(f, 1);
-  Object.assign(f, { home: [d.x, d.z, d.yaw || 0], way0: d.way || null, wayN: 0, lx: d.x, lz: d.z, lost: 0, wary: false, known: null, look: v3(), stay: 1 + Math.random() * 2, ball: 0 });
+  Object.assign(f, {
+    home: [d.x, d.z, d.yaw || 0],
+    way0: d.way || null,
+    wayN: 0,
+    lx: d.x,
+    lz: d.z,
+    lost: 0,
+    wary: false,
+    known: null,
+    look: v3(),
+    stay: 1 + Math.random() * 2,
+    ball: 0,
+  });
   FOES.list.push(f);
   return f;
 }
@@ -162,6 +249,8 @@ function foeGrip(f, i) {
 function toolBuild(kind, room) {
   const m = new Mover("tool", room, [0, -9, 0]);
   Object.assign(m, { mat: matMove(0, -9, 0), person: true });
+  const arm = { blades: "knife", baton: "baton", maul: "maul", gate: "gate", tack: "tack", lob: "lob", arc: "arc" }[kind];
+  if (arm) return (armBoxes(arm, m), (m.reach = GUNS[arm].muzzle[0]), m); // (the same as yours)
   if (kind === "spitter") {
     // a pipe welder fed by a bottle: it spits hot balls
     gunBox(m, -0.02, 0.02, -0.09, 0.01, 0.014, GUN_WRAP, { kind: "cloth", rim: 0 });
@@ -190,13 +279,73 @@ function toolBuild(kind, room) {
   return m;
 }
 const TOOLK = new Float64Array(8);
+// the plate a warden walks behind: x out to its face, y up, z right; zero is its handle
+function plateBuild(room) {
+  const m = new Mover("plate", room, [0, -9, 0]),
+    C = [0.27, 0.29, 0.34], E = [0.42, 0.4, 0.41]; // prettier-ignore
+  Object.assign(m, { mat: matMove(0, -9, 0), person: true });
+  gunBox(m, 0.05, 0.075, -0.62, 0.5, 0.27, C, { wear: 1 });
+  for (const s of [-1, 1])
+    (gunBox(m, 0.03, 0.055, -0.58, 0.46, [s * 0.27, s * 0.33], C, { wear: 1 }),
+      gunBox(m, 0.035, 0.09, -0.62, 0.5, [s * 0.262, s * 0.288], E, { wear: 1 }));
+  for (const [a, b] of [[-0.64, -0.6], [0.48, 0.52]]) gunBox(m, 0.04, 0.09, a, b, 0.29, E, { wear: 1 }); // prettier-ignore
+  for (const y of [-0.5, -0.36]) for (let i = 0; i < 5; i++) gunBox(m, 0.075, 0.08, y, y + 0.09, [-0.24 + i * 0.1, -0.19 + i * 0.1], i % 2 ? [0.08, 0.08, 0.1] : [0.55, 0.36, 0.12], { wear: 1, rim: 0 }); // prettier-ignore
+  gunBox(m, 0.075, 0.1, -0.06, 0.12, 0.13, C, { wear: 1 }); // a boss, dented by years of shots
+  gunBox(m, 0.07, 0.082, 0.24, 0.36, 0.17, [0.05, 0.06, 0.08], { rim: 0.3 }); // the slot to look through
+  for (const s of [-1, 1]) for (const y of [-0.56, 0.42, 0.18]) gunBox(m, 0.075, 0.088, y, y + 0.03, [s * 0.215 - 0.015, s * 0.215 + 0.015], [0.46, 0.34, 0.2], { wear: 1 }); // prettier-ignore
+  gunBox(m, 0.075, 0.084, 0.42, 0.445, 0.05, [1, 0.45, 0.15], { glow: 0.35, rim: 0 });
+  gunBox(m, -0.015, 0.015, -0.09, 0.09, 0.013, GUN_WRAP, { kind: "cloth", rim: 0 });
+  for (const y of [-0.1, 0.08]) gunBox(m, 0, 0.06, y, y + 0.02, 0.012, GUN_DARK);
+  return m;
+}
+// it is torn away and falls. dir: which way
+function foeUnshield(f, dir) {
+  if (!f.shield) return;
+  f.shield = 0;
+  f.shieldFall = { vx: dir[0] * 2, vz: dir[2] * 2, vy: 1.6, a: 0, on: true };
+  if (!f.dead) armRest(f.p, 0, 0.4);
+  sfx("clank", f.p.pos, 1);
+  sfx("toolFall", f.p.pos, 1);
+}
+// where the plate is: in front of the left shoulder; or on its way to the floor
+function platePlace(f, dt) {
+  const S = f.S, p = f.p, T = f.shieldFall, M = f.plate.mat; // prettier-ignore
+  if (T) {
+    if (!T.on) return;
+    T.vy -= 9.8 * dt;
+    for (let i = 0; i < 3; i++) S.p[i] += (i === 0 ? T.vx : i === 1 ? T.vy : T.vz) * dt;
+    T.a = Math.min(1.571, T.a + dt * 4.2);
+    const low = 0.62 * Math.cos(T.a) + 0.03;
+    if (S.p[1] < low) ((S.p[1] = low), (T.vy *= -0.2), (T.vx *= 0.8), (T.vz *= 0.8));
+    const c = Math.cos(p.plateYaw || 0), s = Math.sin(p.plateYaw || 0), a = Math.cos(T.a), b = Math.sin(T.a); // prettier-ignore
+    vset(S.x, c * a, b, s * a);
+    vset(S.y, -c * b, a, -s * b);
+    if (T.a >= 1.57 && S.p[1] <= low + 0.002 && Math.abs(T.vy) < 0.2) T.on = false;
+  } else {
+    // up while he comes on, aside while he strikes and while he is open
+    const B = f.blow, out = B && f.t > B.wind * 0.75 ? smooth(clamp((f.t - B.wind * 0.75) / 0.12, 0, 1)) * (1 - smooth(clamp((f.t - B.end + 0.35) / 0.3, 0, 1))) : f.state === "stagger" ? 0.8 : f.awake ? 0 : 0.55, R = p.root, k = p.k; // prettier-ignore
+    f.out = (f.out || 0) + (out - (f.out || 0)) * Math.min(1, dt * 14);
+    const u = f.out;
+    for (let i = 0; i < 3; i++) S.p[i] = p.root.p[i] + R.x[i] * lerp(0.05, 0.34, u) * k + R.z[i] * lerp(0.42, 0.2, u) * k;
+    S.p[1] = p.pelvis.p[1] + lerp(0.2, 0.06, u) * k;
+    const a = u * 0.95,
+      c = Math.cos(a),
+      s = Math.sin(a); // (it swings open like a door) // prettier-ignore
+    for (let i = 0; i < 3; i++) S.x[i] = R.z[i] * c + R.x[i] * s;
+    p.plateYaw = Math.atan2(S.x[2], S.x[0]);
+    vset(S.y, 0, 1, 0);
+  }
+  vcross(S.z, S.x, S.y);
+  for (let i = 0; i < 3; i++) ((M[i] = S.x[i]), (M[4 + i] = S.y[i]), (M[8 + i] = S.z[i]), (M[12 + i] = f.plate.at[i] = S.p[i])); // prettier-ignore
+  f.plate.room = p.room;
+}
 // where the tool is, from where the chest is and what they are doing
 function toolPlace(f) {
   const p = f.p,
     C = p.chest,
     W = f.W,
     k = p.k;
-  if (f.K.tool === "spitter") {
+  if (f.K.gun) {
     // low across the body, or up at the shoulder and pointing at you
     const u = smooth(f.aim);
     IN[0] = lerp(-0.12, -0.115, u) * k;
@@ -212,7 +361,7 @@ function toolPlace(f) {
     vunit(vmix(W.x, FB, FA, u));
   } else {
     // the bar's own way through its keys, turned with the hips
-    const K = f.blow ? f.blow.keys : BLOWS.carry,
+    const K = f.blow ? f.blow.keys : f.K.shield ? BLOWS.carry1 : f.tool2 ? BLOWS.carry2 : BLOWS.carry,
       R = p.root;
     for (let i = 1; i < 8; i++) TOOLK[i] = gunKeys(K, f.blow ? f.t : 0, i);
     if (f.state === "stagger") ((TOOLK[2] -= 0.12), (TOOLK[5] -= 0.7));
@@ -228,6 +377,21 @@ function toolPlace(f) {
     W.p[1] = p.pelvis.p[1] + (TOOLK[2] - BONE.hip) * k;
     W.x[1] = g;
     vunit(W.x);
+    if (f.tool2) {
+      // the other knife does the same on the other side
+      const V = f.W2;
+      for (let i = 0; i < 3; i++) {
+        V.p[i] = R.p[i] - R.x[i] * TOOLK[1] * k + R.z[i] * TOOLK[3] * k;
+        V.x[i] = (R.z[i] * c - R.x[i] * s) * e;
+      }
+      V.p[1] = W.p[1];
+      V.x[1] = g;
+      vunit(V.x);
+      vset(FB, 0, 1, 0);
+      if (Math.abs(V.x[1]) > 0.96) vcopy(FB, p.root.z);
+      vunit(vcross(V.z, V.x, FB));
+      vcross(V.y, V.z, V.x);
+    }
   }
   // upright: y as near to up as it can be, z to the right
   vset(FB, 0, 1, 0);
@@ -237,13 +401,20 @@ function toolPlace(f) {
 }
 // hand i (0 left, 1 right) on it: writes where into o, and how into the arm
 function handOnTool(f, i, a, o) {
-  const W = f.W;
-  if (f.K.tool === "spitter") {
+  const W = !i && f.tool2 ? f.W2 : f.W;
+  if (!i && f.K.shield) {
+    // the left one on the plate's handle: it stands upright in the fist
+    const S = f.S;
+    vcopy(o, S.p);
+    vset(a.n, -f.p.root.x[0], 0, -f.p.root.x[2]);
+    vcopy(a.f, S.x);
+    a.curl = 0.95;
+  } else if (f.K.gun) {
     if (i) (vadd(o, W.p, W.y, -0.045), vset(a.n, -W.z[0], -W.z[1], -W.z[2]), vadd(a.f, W.x, W.y, -0.35), (a.curl = 0.95));
     else (vadd(o, W.p, W.x, 0.28), vadd(o, o, W.y, -0.008), vcopy(a.n, W.y), vadd(a.f, W.z, W.x, 0.35), (a.curl = 0.7));
   } else {
     // the right hand at the end, the left further up, palms to each other
-    vadd(o, W.p, W.x, i ? 0 : 0.4);
+    vadd(o, W.p, W.x, i || f.tool2 ? 0 : 0.4);
     IN[0] = i ? 0.55 : -0.45;
     IN[1] = -0.2;
     IN[2] = 0.75;
@@ -265,10 +436,15 @@ function toolWrite(f) {
     M[12 + i] = f.tool.at[i] = W.p[i];
   }
   f.tool.room = f.p.room;
+  if (f.tool2) {
+    const V = f.W2, Q = f.tool2.mat; // prettier-ignore
+    for (let i = 0; i < 3; i++) ((Q[i] = V.x[i]), (Q[4 + i] = V.y[i]), (Q[8 + i] = V.z[i]), (Q[12 + i] = f.tool2.at[i] = V.p[i]));
+    f.tool2.room = f.p.room;
+  }
   if (!f.tip) return;
   const T = f.tip.mat,
     k = f.charge,
-    side = f.K.tool === "bar" ? 0.02 : 0.041;
+    side = f.K.gun ? 0.041 : f.K.tool === "bar" ? 0.02 : 0;
   f.tip.hidden = k < 0.03;
   T[0] = T[5] = T[10] = k * (1 + 0.12 * Math.sin(FOES.t * 40));
   for (let i = 0; i < 3; i++) T[12 + i] = f.tip.at[i] = W.p[i] + W.x[i] * (f.tool.reach + 0.03) + W.y[i] * side;
@@ -285,7 +461,8 @@ function standAt(x, z, r) {
       const L = stillAt(x + i * r, z + j * r);
       if (!L) continue;
       for (const s of L) {
-        if (!i && !j && s[4] > -0.06 && s[4] < 0.06 && x > s[0] - 0.02 && x < s[3] + 0.02 && z > s[2] - 0.02 && z < s[5] + 0.02) floor = true;
+        if (!i && !j && s[4] > -0.06 && s[4] < 0.06 && x > s[0] - 0.02 && x < s[3] + 0.02 && z > s[2] - 0.02 && z < s[5] + 0.02)
+          floor = true;
         if (s[4] > 0.14 && s[1] < 1.7 && len2(x - clamp(x, s[0], s[3]), z - clamp(z, s[2], s[5])) < r) return false;
       }
     }
@@ -296,7 +473,8 @@ function navBuild() {
     w = Math.floor((b[2] - b[0]) / NAV_S),
     h = Math.floor((b[3] - b[1]) / NAV_S),
     N = (FOES.nav = { x: b[0], z: b[1], w, h, ok: new Uint8Array(w * h), far: new Int16Array(w * h), q: new Int32Array(w * h) });
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) N.ok[j * w + i] = standAt(b[0] + (i + 0.5) * NAV_S, b[1] + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) N.ok[j * w + i] = standAt(b[0] + (i + 0.5) * NAV_S, b[1] + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
 }
 function navCell(x, z) {
   const N = FOES.nav,
@@ -423,20 +601,29 @@ function foesTick(dt) {
   let tip = null;
   for (const f of FOES.list) {
     if (f.off) continue;
+    if (f.plate && (f.shieldFall || !f.dead)) f.shieldFall && platePlace(f, dt);
     if (f.dead) {
+      if (f.K.fly) {
+        droneFall(f, dt);
+        continue;
+      }
       ragStep(f, dt);
       if (f.ball > 0) foeBallTick(f, dt);
       continue;
     }
     FOES.live++;
-    foeStep(f, dt);
+    const q = ARMS.zones.length ? dt * armsPace(f.p.x, 1.1, f.p.z, 0.3) : dt; // (the Still, 43)
+    f.K.fly ? droneStep(f, q) : foeStep(f, q);
     if (f.charge > 0.03 && (!tip || f.charge > tip.charge)) tip = f;
   }
   FOES.tip.on = tip ? tip.charge * 0.9 : Math.max(0, FOES.tip.on - dt * 6);
   if (tip) vset(FOES.tip.at, tip.tip.mat[12], tip.tip.mat[13], tip.tip.mat[14]);
   foeShotsTick(dt);
   wavesTick(dt);
-  FIGHT.won = FOES.list.length && !FOES.live && !FIGHT.down && (FOES.noWaves || !PLACE.waves || FOES.wave >= PLACE.waves.length) ? (FIGHT.won || 0) + dt : 0;
+  FIGHT.won =
+    FOES.list.length && !FOES.live && !FIGHT.down && (FOES.noWaves || !PLACE.waves || FOES.wave >= PLACE.waves.length)
+      ? (FIGHT.won || 0) + dt
+      : 0;
 }
 const foeRand = (a, b) => a + Math.random() * (b - a);
 // how many are striking or shooting now
@@ -446,7 +633,7 @@ function foesBusy() {
   return n;
 }
 function foeWake(f, call = true) {
-  if (f.awake || f.dead) return;
+  if (f.awake || f.dead || f.state === "held") return; // (who you hold stays held, whoever calls)
   f.awake = true;
   f.seen = 1;
   f.wary = true;
@@ -482,7 +669,7 @@ function foeStep(f, dt) {
   f.hurt = Math.max(0, f.hurt - dt * 0.9);
   if ((f.seeT -= dt) <= 0) {
     f.seeT = 0.12;
-    f.line = d < 26 && seesYou(p.x, 1.62 * p.k, p.z);
+    f.line = !(f.blind > 0) && d < 26 && seesYou(p.x, 1.62 * p.k, p.z);
     f.see = f.line && d < 24 && (typeof bodyHidden !== "function" || !bodyHidden(p.x, p.z));
   }
   if (f.state === "held") return heldStep(f, dt);
@@ -509,7 +696,7 @@ function foeStep(f, dt) {
     if (f.state === "stagger") {
       if (f.t > f.wait) ((f.state = "think"), (f.t = 0), (f.wait = 0.25));
       lean = -0.22;
-    } else if (K.tool === "spitter") {
+    } else if (K.gun) {
       const s = gunnerStep(f, dt, d);
       aim = s;
     } else {
@@ -520,7 +707,12 @@ function foeStep(f, dt) {
   {
     // along the way they chose
     if (walk && f.ways) {
-      while (f.wayI < f.ways - 1 && (len2(f.way[f.wayI * 2] - p.x, f.way[f.wayI * 2 + 1] - p.z) < 0.25 || navLine(p.x, p.z, f.way[f.wayI * 2 + 2], f.way[f.wayI * 2 + 3]))) f.wayI++;
+      while (
+        f.wayI < f.ways - 1 &&
+        (len2(f.way[f.wayI * 2] - p.x, f.way[f.wayI * 2 + 1] - p.z) < 0.25 ||
+          navLine(p.x, p.z, f.way[f.wayI * 2 + 2], f.way[f.wayI * 2 + 3]))
+      )
+        f.wayI++;
       const x = f.way[f.wayI * 2] - p.x,
         z = f.way[f.wayI * 2 + 1] - p.z,
         l = len2(x, z);
@@ -547,7 +739,8 @@ function foeStep(f, dt) {
     ak = al > 1e-6 ? Math.min(1, ((f.kickX || f.kickZ ? 150 : 7) * dt) / al) : 0;
   f.vx += ax * ak;
   f.vz += az * ak;
-  if (f.kickX || f.kickZ) ((f.kickX *= Math.exp(-7 * dt)), (f.kickZ *= Math.exp(-7 * dt)), len2(f.kickX, f.kickZ) < 0.15 && (f.kickX = f.kickZ = 0));
+  if (f.kickX || f.kickZ)
+    ((f.kickX *= Math.exp(-7 * dt)), (f.kickZ *= Math.exp(-7 * dt)), len2(f.kickX, f.kickZ) < 0.15 && (f.kickX = f.kickZ = 0));
   // walls stop them, one way at a time, and no one is pushed over the edge
   const nx = p.x + f.vx * dt,
     nz = p.z + f.vz * dt;
@@ -568,10 +761,14 @@ function foeStep(f, dt) {
   stepFeet(p, dt, v ? f.vx / v : 0, v ? f.vz / v : 0);
   p.twistWant = twist;
   p.leanWant = lean;
-  if (f.blow) ((p.twist += (twist - p.twist) * Math.min(1, 16 * dt)), (p.crouchWant = Math.max(0, lean - 0.1) * 0.9), (p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 9 * dt)));
+  if (f.blow)
+    ((p.twist += (twist - p.twist) * Math.min(1, 16 * dt)),
+      (p.crouchWant = Math.max(0, lean - 0.1) * 0.9),
+      (p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 9 * dt)));
   else p.crouchWant = f.state === "stagger" ? 0.25 : f.awake ? 0.16 : f.state === "search" || f.state === "check" ? 0.08 : 0;
   f.aim += (aim - f.aim) * (1 - Math.exp(-9 * dt));
   personPose(p, dt);
+  if (f.plate && !f.shieldFall) platePlace(f, dt);
   toolWrite(f);
   f.body.at[0] = p.x;
   f.body.at[2] = p.z;
@@ -673,12 +870,17 @@ function haulerStep(f, dt, d) {
     f.open = f.t > B.hit + 0.08;
     f.charge = f.t < B.hit ? 1.5 * smooth(clamp(f.t / B.wind, 0, 1)) : Math.max(0, f.charge - dt * 5);
     if (f.t < B.hit) foeSign(f, 1, true);
-    // it steps into the blow
-    if (f.t > B.wind - 0.1 && f.t < B.hit && d > 1.3) ((f.vx = Math.cos(f.lock) * 2.2), (f.vz = Math.sin(f.lock) * 2.2));
+    // it steps into the blow; the one with the knives leaps, from where he crossed them
+    if (B.leap && f.t > B.wind && f.t < B.hit) {
+      if (!f.sprung) ((f.sprung = true), (f.leapV = clamp((d - 0.9) / (B.hit - B.wind), 2, 13)), sfx("swing", p.pos, 0.8));
+      f.vx = Math.cos(f.lock) * f.leapV;
+      f.vz = Math.sin(f.lock) * f.leapV;
+    } else if (f.t > B.wind - 0.1 && f.t < B.hit && d > 1.3) ((f.vx = Math.cos(f.lock) * 2.2), (f.vz = Math.sin(f.lock) * 2.2));
     if (f.t < B.wind * 0.8) f.lock += clamp(turnTo(f.lock, Math.atan2(BODY.z - p.z, BODY.x - p.x)), -2.6 * dt, 2.6 * dt);
     if (!f.swung && f.t > B.wind) ((f.swung = true), sfx("swing", p.pos, 1));
     if (!f.hitDone && f.t >= B.hit) {
-      f.hitDone = true;
+      f.hitDone = f.sprung = true;
+      if (d < K.reach + 0.5 && armsParry(f)) return;
       const off = Math.abs(turnTo(f.lock, Math.atan2(BODY.z - p.z, BODY.x - p.x))),
         top = BODY.y + lerp(1.7, 1.12, BODY.low);
       if (B.ring) {
@@ -691,7 +893,9 @@ function haulerStep(f, dt, d) {
         for (let i = 0; i < n; i++) foeShot(x, 0.2, z, f.lock + (i - (n - 1) / 2) * (B.gap || 0.2), 5.2, 0.2);
         if (off * d < 0.55 && off < 1 && d < K.reach) fightHurt(2, p.pos);
       } else if (!B.cast && d < K.reach && off < 1.35 && top > B.over && BODY.y < 1.3) {
-        if (fightHurt(2, p.pos)) moveShove(Math.cos(f.lock) * 4, 1.8, Math.sin(f.lock) * 4);
+        if (fightHurt(B.one || (B.sort === "zap" ? 1 : 2), p.pos))
+          (moveShove(Math.cos(f.lock) * 4, 1.8, Math.sin(f.lock) * 4),
+            B.sort === "zap" && (sfx("zap", null, 0.8), (FIGHT.breath = Math.max(0, FIGHT.breath - 1))));
       }
     }
     // a blow that flings hot shots off the bar's head, in the shape B.cast
@@ -710,10 +914,20 @@ function haulerStep(f, dt, d) {
   f.charge = 0;
   if (f.state === "think" && (f.wait -= dt) <= 0) ((f.state = "go"), (f.t = 9));
   if (f.state !== "go") return;
-  if (d < 1.95 && f.see) {
+  if (d < (K.leap || 1.95) && f.see && (!K.leap || navLine(p.x, p.z, BODY.x, BODY.z))) {
     if (foesBusy() < 2 && FOES.turn <= 0) {
-      Object.assign(f, { state: "attack", t: 0, blow: BLOWS[K.blows[f.blowN++ % K.blows.length]], hitDone: false, swung: false, lock: p.yaw, open: false });
+      Object.assign(f, {
+        state: "attack",
+        t: 0,
+        blow: BLOWS[K.blows[f.blowN++ % K.blows.length]],
+        hitDone: false,
+        swung: false,
+        sprung: false,
+        lock: p.yaw,
+        open: false,
+      });
       FOES.turn = 0.4;
+      if (K.leap) sfx("knives", p.pos, 1);
       sfx("heave", p.pos, 1);
     }
     f.ways = 0;
@@ -751,23 +965,26 @@ function foeShot(x, y, z, a, v, h, vy = 0) {
   s.h = h ?? -1;
   s.vy = vy;
   s.t = 0;
-  s.mine = false;
+  s.mine = s.by = s.ate = false;
+  s.lost = 0;
 }
 function foeShotEnd(s, spark) {
   s.on = false;
   if (spark) for (let i = 0; i < 3; i++) fxSpark(s.x, s.y, s.z, -s.vx * 0.2, 0.7, -s.vz * 0.2, 2.6, 0.25);
 }
-function foeShotsTick(dt) {
+function foeShotsTick(step) {
   const b = BODY,
     top = bodyTop() - 0.06;
   let near = null,
     dn = 1e9;
   for (const s of FOES.shots) {
     if (!s.on) continue;
+    const dt = ARMS.zones.length ? step * armsPace(s.x, s.y, s.z) : step; // (the Still, 43)
     s.t += dt;
     s.x += s.vx * dt;
     s.z += s.vz * dt;
-    s.y += (s.h >= 0 ? (s.h - s.y) * Math.min(1, 7 * dt) : s.vy * dt);
+    s.y += s.h >= 0 ? (s.h - s.y) * Math.min(1, 7 * dt) : s.vy * dt;
+    if (s.lost > 0) s.lost -= dt;
     const L = stillAt(s.x, s.z);
     let hit = s.t > 5 || !L || s.y < 0.03;
     if (L) for (const q of L) if (s.x > q[0] - 0.03 && s.x < q[3] + 0.03 && s.z > q[2] - 0.03 && s.z < q[5] + 0.03 && s.y > q[1] - 0.03 && s.y < q[4] + 0.03 && s.t > 0.03) ((hit = true), (s.x -= s.vx * dt), (s.z -= s.vz * dt)); // prettier-ignore
@@ -779,7 +996,7 @@ function foeShotsTick(dt) {
       z = s.z - b.z,
       d2 = x * x + z * z;
     if (d2 < dn) ((dn = d2), (near = s));
-    if (s.mine || GRAB.f) {
+    if (s.mine || GRAB.f || s.lost > 0) {
       const f = shotMeets(s);
       if (f) {
         foeShotEnd(s, true);
@@ -793,6 +1010,7 @@ function foeShotsTick(dt) {
     }
     if (!s.mine && d2 < 0.0529 && s.y > b.y + 0.02 && s.y < top && !bodySafe()) {
       vset(FA, s.x - s.vx, s.y, s.z - s.vz);
+      if (armsBat(s)) continue; // (the Breaker's right button)
       if (fightHurt(1, FA)) {
         foeShotEnd(s, true);
         continue;
@@ -803,8 +1021,10 @@ function foeShotsTick(dt) {
     if (d2 > 1) s.by = false;
   }
   const G = FOES.glow;
-  G.on += ((near ? 1 : 0) - G.on) * Math.min(1, 12 * dt);
-  if (near) for (let i = 0; i < 3; i++) G.at[i] += ((i === 0 ? near.x : i === 1 ? near.y + 0.2 : near.z) - G.at[i]) * (G.on < 0.1 ? 1 : Math.min(1, 25 * dt));
+  G.on += ((near ? 1 : 0) - G.on) * Math.min(1, 12 * step);
+  if (near)
+    for (let i = 0; i < 3; i++)
+      G.at[i] += ((i === 0 ? near.x : i === 1 ? near.y + 0.2 : near.z) - G.at[i]) * (G.on < 0.1 ? 1 : Math.min(1, 25 * step));
 }
 // will something pass within `gap` of you in the next `soon` seconds? (a dodge now is a dodge at the last instant)
 function dangerSoon(gap, soon) {
@@ -818,7 +1038,9 @@ function dangerSoon(gap, soon) {
     if (t < 0 || t > soon + gap / Math.sqrt(v2)) continue;
     if (len2(x - s.vx * t, z - s.vz * t) < gap && s.y < bodyTop() + 0.2) return true;
   }
-  for (const f of FOES.list) if (!f.dead && f.blow && !f.hitDone && f.blow.hit - f.t < soon + 0.06 && len2(f.p.x - b.x, f.p.z - b.z) < f.K.reach + 0.3) return true;
+  for (const f of FOES.list)
+    if (!f.dead && f.blow && !f.hitDone && f.blow.hit - f.t < soon + 0.06 && len2(f.p.x - b.x, f.p.z - b.z) < f.K.reach + 0.3)
+      return true;
   return false;
 }
 // ---- hitting them ----
@@ -827,7 +1049,12 @@ const HIT = { foe: null, d: 0, head: false },
   NECKP = v3();
 // where the ray o + d t (t up to max) passes the line a-b nearer than r: t, or -1
 function rayLine(o, d, max, a, b, r) {
-  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = o[0] - a[0], wy = o[1] - a[1], wz = o[2] - a[2], // prettier-ignore
+  const ux = b[0] - a[0],
+    uy = b[1] - a[1],
+    uz = b[2] - a[2],
+    wx = o[0] - a[0],
+    wy = o[1] - a[1],
+    wz = o[2] - a[2], // prettier-ignore
     B = d[0] * ux + d[1] * uy + d[2] * uz,
     C = ux * ux + uy * uy + uz * uz,
     D = d[0] * wx + d[1] * wy + d[2] * wz,
@@ -835,7 +1062,9 @@ function rayLine(o, d, max, a, b, r) {
     q = C - B * B,
     s = clamp(q < 1e-7 ? E / (C || 1) : (E - B * D) / q, 0, 1),
     t = clamp(s * B - D, 0, max),
-    x = wx + d[0] * t - ux * s, y = wy + d[1] * t - uy * s, z = wz + d[2] * t - uz * s, // prettier-ignore
+    x = wx + d[0] * t - ux * s,
+    y = wy + d[1] * t - uy * s,
+    z = wz + d[2] * t - uz * s, // prettier-ignore
     m = x * x + y * y + z * z;
   return m > r * r || t <= 0 || t >= max ? -1 : Math.max(0, t - Math.sqrt(r * r - m) * 0.8);
 }
@@ -844,7 +1073,7 @@ function foesRay(o, d, max, but) {
   HIT.foe = null;
   HIT.d = max;
   for (const f of FOES.list) {
-    if (f.dead || f.state === "held" || (but && but.includes(f))) continue;
+    if (f.dead || f.off || f.state === "held" || (but && but.includes(f))) continue;
     const p = f.p,
       k = p.k,
       x = p.x - o[0],
@@ -869,15 +1098,25 @@ function foesRay(o, d, max, but) {
 }
 // n damage along dir at the point `at`
 function foeHurt(f, n, dir, at, head, through) {
-  if (f.dead) return;
+  if (f.dead || f.off) return;
   const p = f.p,
     c = Math.cos(p.yaw),
     s = Math.sin(p.yaw),
     front = -(dir[0] * c + dir[2] * s),
     side = dir[0] * s - dir[2] * c;
   if (!f.awake) n *= 2; // (they did not see it coming)
-  foeWake(f, true);
-  if (f.K.plate && !through && front > 0.3 && !f.open && f.state !== "stagger" && !head) {
+  foeWake(f, !ARMS.quiet && !f.K.fly);
+  if (f.shield && !through && front > 0.25 && !f.open && f.state !== "stagger") {
+    // the plate takes it: sparks, and he is pushed a little. Enough of it and the plate goes
+    fxSparks(at, dir, 5);
+    sfx("clank", at, 1);
+    f.kickX = dir[0] * 1.4 * Math.min(1.5, n);
+    f.kickZ = dir[2] * 1.4 * Math.min(1.5, n);
+    if ((f.shield -= n * 0.5) <= 0) ((f.shield = 1), foeUnshield(f, dir), foeStagger(f, dir, 1.4));
+    return;
+  }
+  if (f.K.fly) sfx("clank", at, 0.8);
+  else if (f.K.plate && !through && front > 0.3 && !f.open && f.state !== "stagger" && !head) {
     n *= f.K.plate;
     fxSparks(at, dir, 4);
     sfx("clank", at, 0.9);
@@ -892,10 +1131,16 @@ function foeHurt(f, n, dir, at, head, through) {
   if (f.hurt >= f.K.poise) foeStagger(f, dir, 1.6);
 }
 function foeStagger(f, dir, push) {
+  if (f.dead || f.off) return;
+  if (f.K.fly) {
+    f.sink = 0.7;
+    f.kickX = dir[0] * push * 1.4;
+    f.kickZ = dir[2] * push * 1.4;
+  }
   f.hurt = 0;
   f.state = "stagger";
   f.t = 0;
-  f.wait = f.K.tool === "bar" ? 1.1 : 0.8;
+  f.wait = f.K.tool === "bar" || f.K.shield ? 1.1 : 0.8;
   f.blow = null;
   f.charge = 0;
   f.open = false;
@@ -904,12 +1149,16 @@ function foeStagger(f, dir, push) {
   f.kickX = (dir[0] / l) * push * 1.6;
   f.kickZ = (dir[2] / l) * push * 1.6;
   f.p.leanV -= 2.6;
-  sfx("grunt", f.p.pos, 1);
+  if (!f.K.fly) sfx("grunt", f.p.pos, 1);
 }
 // one of them within reach of a shot (for shots that are yours now, and for the one you hold in front of you)
 function shotMeets(s) {
   for (const f of FOES.list) {
-    if (f.dead || (!s.mine && f !== GRAB.f)) continue;
+    if (f.dead || f.off || (!s.mine && f !== GRAB.f && !(s.lost > 0 && s.t > 0.35))) continue;
+    if (f.K.fly) {
+      if (len3(f.p.x - s.x, f.p.neck.p[1] - s.y, f.p.z - s.z) < 0.36) return f;
+      continue;
+    }
     if (len2(f.p.x - s.x, f.p.z - s.z) < 0.34 && s.y < 1.85) return f;
   }
   return null;
@@ -955,7 +1204,9 @@ function shotsTurn(o, d) {
 function foeBall(f, dir, v = 5) {
   f.ball = 0.75;
   if (!f.dead) ((f.kickX = dir[0] * 17), (f.kickZ = dir[2] * 17));
-  else if (f.rag) for (let n = 0; n < 13; n++) ((f.rag.b[n * 3] -= (dir[0] * v) / 120), (f.rag.b[n * 3 + 1] -= 2 / 120), (f.rag.b[n * 3 + 2] -= (dir[2] * v) / 120));
+  else if (f.rag)
+    for (let n = 0; n < 13; n++)
+      ((f.rag.b[n * 3] -= (dir[0] * v) / 120), (f.rag.b[n * 3 + 1] -= 2 / 120), (f.rag.b[n * 3 + 2] -= (dir[2] * v) / 120));
   f.ballX = dir[0];
   f.ballZ = dir[2];
 }
@@ -995,6 +1246,8 @@ const RAG_R = [0.11, 0.11, 0.11, 0.11, 0.12, 0.075, 0.075, 0.05, 0.05, 0.05, 0.0
 const RAG_TOP = [2, 3, 4];
 function foeFall(f, dir, push, head) {
   const p = f.p;
+  if (f.K.fly) return droneDown(f, dir);
+  if (f.shield) foeUnshield(f, dir);
   if (f === GRAB.f) grabEnd();
   f.dead = true;
   f.state = "dead";
@@ -1009,7 +1262,15 @@ function foeFall(f, dir, push, head) {
   pts.forEach((v, n) => {
     const up = n === 4 ? (head ? 1.5 : 1.1) : n === 2 || n === 3 ? 1 : n > 8 ? 0.8 : n < 2 ? 0.45 : 0.1;
     for (let j = 0; j < 3; j++) {
-      const vel = (j === 0 ? f.vx * 0.8 + (dir[0] / l) * push * up : j === 2 ? f.vz * 0.8 + (dir[2] / l) * push * up : n > 4 && n < 7 ? 0.3 : 0) + (Math.random() - 0.5) * 0.7;
+      const vel =
+        (j === 0
+          ? f.vx * 0.8 + (dir[0] / l) * push * up
+          : j === 2
+            ? f.vz * 0.8 + (dir[2] / l) * push * up
+            : n > 4 && n < 7
+              ? 0.3
+              : 0) +
+        (Math.random() - 0.5) * 0.7;
       R.a[n * 3 + j] = v[j];
       R.b[n * 3 + j] = v[j] - vel / 120;
     }
@@ -1030,7 +1291,9 @@ function foeFall(f, dir, push, head) {
   p.talk = 0;
   sfx("grunt", p.pos, 1);
   // what they held drops out of their hands
-  if (!f.fallen) f.fallen = { vy: 0.6, vx: (dir[0] / l) * 1.1, vz: (dir[2] / l) * 1.1, spin: (Math.random() - 0.5) * 3, still: false };
+  if (!f.fallen)
+    f.fallen = { vy: 0.6, vx: (dir[0] / l) * 1.1, vz: (dir[2] / l) * 1.1, spin: (Math.random() - 0.5) * 3, still: false };
+  armsFallen(f); // (what they held can be yours: 43)
 }
 function ragStep(f, dt) {
   const R = f.rag,
@@ -1068,7 +1331,8 @@ function ragSolve(R) {
     const x = a[6] + a[9] - a[0] - a[3],
       z = a[8] + a[11] - a[2] - a[5],
       l = Math.sqrt(x * x + z * z) || 1;
-    for (const n of RAG_TOP) ((a[n * 3] += ((l > 0.05 ? x / l : 1) * 5) / 14400), (a[n * 3 + 2] += ((l > 0.05 ? z / l : 0) * 5) / 14400));
+    for (const n of RAG_TOP)
+      ((a[n * 3] += ((l > 0.05 ? x / l : 1) * 5) / 14400), (a[n * 3 + 2] += ((l > 0.05 ? z / l : 0) * 5) / 14400));
     R.still = 0;
   }
   for (let it = 0; it < 7; it++) {
@@ -1202,7 +1466,7 @@ function toolFall(f, dt) {
   W.p[0] += T.vx * dt;
   W.p[1] += T.vy * dt;
   W.p[2] += T.vz * dt;
-  const rest = f.K.tool === "spitter" ? 0.036 : 0.052,
+  const rest = f.K.tool === "bar" ? 0.052 : f.K.tool === "maul" ? 0.09 : f.K.gun ? 0.036 : 0.026,
     end = W.p[1] + W.x[1] * f.tool.reach,
     low = Math.min(W.p[1], end);
   // whichever end is lower meets the deck first and the rest comes down after it
@@ -1228,10 +1492,200 @@ function toolFall(f, dt) {
   vunit(vadd(W.y, W.y, W.x, -vdot(W.y, W.x)));
   vcross(W.z, W.x, W.y);
   if (low < rest + 0.01 && Math.abs(T.vy) < 0.3 && Math.abs(W.x[1]) < 0.01) ((T.still = true), (W.p[1] = rest));
+  if (f.tool2)
+    ((f.W2.p[1] = Math.max(0.026, f.W2.p[1] - dt * 2.4)),
+      (f.W2.x[1] *= Math.exp(-dt * 6)),
+      vunit(f.W2.x),
+      vcross(f.W2.z, f.W2.x, vset(FB, 0, 1, 0)),
+      vunit(f.W2.z),
+      vcross(f.W2.y, f.W2.z, f.W2.x));
   toolWrite(f);
+  if (f.taken) f.tool.hidden = true;
   if (f.tip) f.tip.hidden = true;
 }
+// ---- the drone: no body, no legs. It has the same frames as a person where others ask for them ----
+function droneMake(d, K) {
+  const room = roomAt(d.x, 2.4, d.z) || PLACE.rooms[0],
+    m = new Mover("drone", room, [0, -9, 0]), w = new Mover("drone:fans", room, [0, -9, 0]), // prettier-ignore
+    C = [0.36, 0.34, 0.34], O = [0.52, 0.27, 0.12], D = [0.14, 0.14, 0.18]; // prettier-ignore
+  // a flat body, a lamp for an eye, a short pipe under it, four arms with a fan each
+  gunBox(m, -0.13, 0.12, -0.045, 0.045, 0.085, C, { wear: 1 });
+  gunBox(m, -0.1, 0.09, 0.04, 0.07, 0.06, O, { wear: 1 });
+  gunBox(m, 0.11, 0.15, -0.035, 0.035, 0.05, D);
+  gunBox(m, 0.145, 0.158, -0.02, 0.02, 0.03, [1, 0.3, 0.12], { glow: 0.55, rim: 0 });
+  gunBox(m, -0.16, -0.13, -0.03, 0.04, 0.05, D);
+  gunBox(m, -0.03, 0.19, -0.085, -0.055, 0.018, D);
+  gunBox(m, 0.17, 0.21, -0.093, -0.047, 0.024, [0.42, 0.33, 0.22], { wear: 1 });
+  gunBox(m, -0.05, 0.02, -0.07, -0.04, 0.035, C);
+  for (const a of [0.785, 2.356, 3.927, 5.498]) {
+    gunBox(m, 0.06, 0.25, 0.0, 0.02, 0.013, D, { turn: [0, a, 0], pivot: [0, 0, 0] });
+    const x = Math.cos(a) * 0.27, z = -Math.sin(a) * 0.27; // prettier-ignore
+    for (let i = 0; i < 8; i++) gunBox(m, x + 0.108, x + 0.12, -0.012, 0.03, [z - 0.048, z + 0.048], i % 4 ? C : O, { wear: 1, turn: [0, (i * Math.PI) / 4, 0], pivot: [x, 0, z] }); // prettier-ignore
+    for (let i = 0; i < 2; i++) gunBox(w, x - 0.1, x + 0.1, 0.012, 0.018, [z - 0.013, z + 0.013], [0.5, 0.48, 0.46], { turn: [0, i * 1.571 + a, 0], pivot: [x, 0, z], rim: 0 }); // prettier-ignore
+  }
+  for (const q of [m, w]) (Object.assign(q, { mat: matMove(0, -9, 0), person: true }), PLACE.movers.push(q));
+  const F = frameKept(),
+    p = { id: "drone" + FOES.list.length, x: d.x, z: d.z, y: 2.4, yaw: d.yaw || 0, face: 0, k: 1, w: 0.75, pos: [d.x, 2.4, d.z], feet: [], arms: [], pelvis: F, chest: F, neck: F, root: F, leanV: 0, twist: 0, tilt: 0, room, set hidden(v) { m.hidden = w.hidden = v; }, get hidden() { return m.hidden; } }, // prettier-ignore
+    f = {
+      p, K, kind: d.kind, body: { id: p.id, at: [d.x, -90, d.z], r: 0 }, hp: K.hp, hurt: 0, state: "idle", t: 0, wait: 1, vx: 0, vz: 0, way: new Float32Array(128), ways: 0, wayI: 0, goal: [[0, 0]], seen: 0, awake: false, shape: null, shape0: Math.floor(Math.random() * 5), told: 0, slow: 1,
+      W: frameKept(), W2: frameKept(), tool: w, tip: null, aim: 0, charge: 0, tx: d.x, tz: d.z, ty: 1.2, blow: null, blowN: 0, hitDone: false, dead: false, rag: null, open: false, see: false, seeT: Math.random() * 0.2, m, side: Math.random() < 0.5 ? 1 : -1, sink: 0, kickX: 0, kickZ: 0, bob: Math.random() * 6,
+      home: [d.x, d.z, d.yaw || 0], way0: d.way || null, wayN: 0, lx: d.x, lz: d.z, lost: 0, wary: false, known: null, look: v3(), stay: 2, ball: 0,
+    }; // prettier-ignore
+  f.tip = new Mover("fx", room, [0, -9, 0]);
+  for (const [a, b, c] of [[0.05, 0.034, 0.034], [0.034, 0.05, 0.034], [0.034, 0.034, 0.05]]) f.tip.box(-a, -b, -c, a, b, c, [1, 0.6, 0.26], { glow: 1, solid: false, lampless: true, noShadow: true }); // prettier-ignore
+  Object.assign(f.tip, { fx: true, hidden: true, mat: matMove(0, -9, 0) });
+  PLACE.movers.push(f.tip);
+  FOES.list.push(f);
+  droneWrite(f);
+  return f;
+}
+function droneBack(f, x, z, yaw) {
+  Object.assign(f.p, { x, z, y: 2.4, yaw, hidden: false });
+  Object.assign(f, { tx: BODY.x, tz: BODY.z, sink: 0, drop: 0 });
+  droneWrite(f);
+}
+function droneWrite(f) {
+  const p = f.p, F = p.neck, c = Math.cos(p.yaw), s = Math.sin(p.yaw), M = f.m.mat, W = f.tool.mat; // prettier-ignore
+  const lean = clamp((f.vx * c + f.vz * s) * 0.07, -0.35, 0.35) + (f.spinning || 0), a = Math.cos(lean), b = Math.sin(lean); // prettier-ignore
+  vset(F.p, p.x, p.y, p.z);
+  vset(p.pos, p.x, p.y, p.z);
+  vset(F.z, c, 0, s); // (a person's z is ahead)
+  vset(F.y, 0, 1, 0);
+  vset(F.x, s, 0, -c);
+  M[0] = c * a;
+  M[1] = -b;
+  M[2] = s * a;
+  M[4] = c * b;
+  M[5] = a;
+  M[6] = s * b;
+  M[8] = -s;
+  M[9] = 0;
+  M[10] = c; // prettier-ignore
+  M[12] = f.m.at[0] = p.x;
+  M[13] = f.m.at[1] = p.y;
+  M[14] = f.m.at[2] = p.z; // prettier-ignore
+  for (let i = 0; i < 16; i++) W[i] = M[i];
+  for (let i = 0; i < 3; i++) f.tool.at[i] = f.m.at[i];
+  const k = f.dead ? 0 : f.charge,
+    T = f.tip.mat;
+  f.tip.hidden = k < 0.03;
+  T[0] = T[5] = T[10] = k * (1 + 0.12 * Math.sin(FOES.t * 40));
+  T[12] = f.tip.at[0] = p.x + c * 0.24;
+  T[13] = f.tip.at[1] = p.y - 0.07;
+  T[14] = f.tip.at[2] = p.z + s * 0.24;
+}
+function droneStep(f, dt) {
+  const p = f.p, K = f.K, dx = BODY.x - p.x, dz = BODY.z - p.z, d = len2(dx, dz) || 1e-3, to = Math.atan2(dz, dx); // prettier-ignore
+  f.t += dt;
+  f.bob += dt;
+  if ((f.seeT -= dt) <= 0)
+    ((f.seeT = 0.15), (f.see = f.line = !(f.blind > 0) && d < 22 && seesYou(p.x, p.y, p.z) && !bodyHidden(p.x, p.z)));
+  if ((f.hum = (f.hum || 0) - dt) <= 0) ((f.hum = 0.5), d < 12 && sfx("droneHum", p.pos, 0.5));
+  if (FIGHT.down) ((f.awake = false), (f.charge = 0), (f.state = "idle"));
+  let wx = 0, wz = 0, high = 2.3; // prettier-ignore
+  f.sink = Math.max(0, f.sink - dt);
+  if (!f.awake) {
+    // on its round it turns slowly and looks down; it tells the others
+    p.yaw += dt * 0.35 * f.side;
+    if (f.see && d < 9 && Math.abs(turnTo(p.yaw, to)) < 0.7) (f.seen += dt * (0.5 + 0.6 * SNEAK.light)) > 1 && foeWake(f, true);
+    else f.seen = Math.max(0, f.seen - dt * 0.3);
+  } else {
+    if (f.see) ((f.lx = BODY.x), (f.lz = BODY.z), (f.lost = 0));
+    else if ((f.lost += dt) > 7) ((f.awake = false), (f.seen = 0));
+    p.yaw += clamp(turnTo(p.yaw, Math.atan2(f.lz - p.z, f.lx - p.x)), -3.4 * dt, 3.4 * dt);
+    foeAim(f, dt, 7);
+    if (f.state === "stagger") {
+      high = 1.1;
+      f.charge = 0;
+      if (f.t > f.wait) ((f.state = "think"), (f.t = 0), (f.wait = 0.5));
+    } else if (f.state === "attack") {
+      const S = f.shape, w = S.wind * f.slow; // prettier-ignore
+      if (f.t < w) ((f.charge = 0.2 + 0.7 * (f.t / w)), foeSign(f, 1, false));
+      else {
+        f.charge = Math.max(0, f.charge - dt * 4);
+        while (f.told < S.shots.length && f.t - w >= S.shots[f.told].t) {
+          const s = S.shots[f.told];
+          if (!f.told || S.shots[f.told - 1].t !== s.t) (sfx("spit", p.pos, 0.6), (f.charge = 0.7));
+          f.told++;
+          foeShotNew(f, s);
+        }
+        if (f.told >= S.shots.length)
+          ((f.state = "think"), (f.t = 0), (f.wait = foeRand(...K.rest)), Math.random() < 0.4 && (f.side = -f.side));
+      }
+    } else {
+      // round and round you, neither near nor far
+      const want = d < K.near ? -1 : d > K.far ? 1 : 0;
+      wx = ((dx / d) * want - (dz / d) * f.side * 0.8) * K.pace;
+      wz = ((dz / d) * want + (dx / d) * f.side * 0.8) * K.pace;
+      f.wait -= dt;
+      if (f.wait <= 0 && f.see && d < 13 && foesBusy() < 2 && FOES.turn <= 0) {
+        Object.assign(f, { state: "attack", t: 0, told: 0, shape: SHAPES[K.shapes[f.shape0++ % K.shapes.length]], slow: 1 });
+        FOES.turn = 0.5;
+        f.slow = foeSign(f, 0.5, false) ? 1.45 : 1;
+        sfx("droneWind", p.pos, 1);
+      }
+    }
+  }
+  if (f.sink > 0) high = 1.0;
+  const k = Math.min(1, 4 * dt);
+  f.vx += (wx + (f.kickX || 0) - f.vx) * k;
+  f.vz += (wz + (f.kickZ || 0) - f.vz) * k;
+  f.kickX *= Math.exp(-5 * dt);
+  f.kickZ *= Math.exp(-5 * dt);
+  // walls and crates: it turns the other way round
+  const v = len2(f.vx, f.vz);
+  if (v > 0.05) {
+    vset(LOOK_O, p.x, p.y, p.z);
+    vset(LOOK_D, f.vx / v, 0, f.vz / v);
+    if (stillRay(LOOK_O, LOOK_D, v * dt + 0.45) < v * dt + 0.44) ((f.vx = f.vz = 0), (f.side = -f.side));
+  }
+  p.x += f.vx * dt;
+  p.z += f.vz * dt;
+  p.y += (high + Math.sin(f.bob * 2.2) * 0.09 - p.y) * Math.min(1, (f.sink > 0 ? 5 : 2) * dt);
+  droneWrite(f);
+}
+// it is hit for the last time: it spins down, and bursts on the floor
+function droneDown(f, dir) {
+  f.dead = true;
+  f.state = "dead";
+  f.charge = 0;
+  f.drop = 0.001;
+  f.vx = dir[0] * 3;
+  f.vz = dir[2] * 3;
+  f.vy = 1.4;
+  sfx("droneDie", f.p.pos, 1);
+}
+function droneFall(f, dt) {
+  const p = f.p;
+  if (!f.drop) return;
+  f.drop += dt;
+  f.vy -= 9.8 * dt;
+  p.x += f.vx * dt;
+  p.z += f.vz * dt;
+  p.y += f.vy * dt;
+  p.yaw += dt * 11;
+  f.spinning = f.drop * 2.5;
+  if (Math.random() < 0.5) fxSpark(p.x, p.y, p.z, 0, 0.5, 0, 2.5, 0.35);
+  droneWrite(f);
+  if (p.y > 0.12 && f.drop < 1.6) return;
+  f.drop = f.spinning = 0;
+  p.hidden = true;
+  f.off = true;
+  for (let i = 0; i < 10; i++) fxSpark(p.x, 0.15, p.z, 0, 2, 0, 5, 0.4);
+  sfx("toolFall", p.pos, 1);
+  sfx("spit", p.pos, 0.7);
+}
 Object.assign(SFX, {
+  knives: k => {
+    for (const t of [0, 0.16])
+      (k.nz(0.12, 2600, 4600, 0.16, "bandpass", 3, t, 0.04),
+        k.tone("triangle", 1750 + t * 900, 1900 + t * 900, 0.2, 0.09, t + 0.03, 0.02));
+    k.tone("sawtooth", 160, 330, 0.5, 0.11, 0.05, 0.25, 900);
+  },
+  droneHum: k => (k.tone("triangle", 128, 131, 0.55, 0.12, 0, 0.15), k.tone("sawtooth", 256, 252, 0.55, 0.025, 0, 0.15, 900)),
+  droneWind: k =>
+    [0, 0.2, 0.36, 0.48, 0.57].forEach((t, i) => k.tone("triangle", 620 + i * 70, 660 + i * 70, 0.08, 0.16, t, 0.01)),
+  droneDie: k => (k.tone("sawtooth", 420, 60, 0.7, 0.16, 0, 0.01, 1500), k.nz(0.08, 3600, 1200, 0.34, "bandpass", 1.2)),
   turn: k => {
     k.tone("sine", 300, 1300, 0.4, 0.3, 0, 0.05);
     k.nz(0.35, 700, 4200, 0.2, "bandpass", 2, 0, 0.1);

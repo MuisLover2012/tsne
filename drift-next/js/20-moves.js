@@ -6,10 +6,10 @@ const MOVE_SET = {
   slide: { speed: 6.1, time: 0.78, end: 2.4 },
   leap: { up: 4.35, far: 4.4 },
   air: { speed: 7, time: 0.22, lift: 1.3, steer: 5 },
-  slow: { world: 0.2, you: 0.78, time: 1.15, rest: 2.6, gap: 0.42, soon: 0.24 }, // gap: how near a shot must pass, soon: within how many seconds
+  slow: { world: 0.2, you: 0.78, rest: 2.6, gap: 0.42, soon: 0.24 }, // gap: how near a shot must pass, soon: within how many seconds; how long it lasts: STAGES (24)
   charge: { speed: 9.2, time: 0.42 },
   drop: { speed: 12, far: 3.2 },
-  breath: { wait: 0.45, one: 0.8 },
+  breath: { wait: 0.45 }, // (how soon a mark comes back: STAGES in 24)
 };
 const MOVE = { kind: "", t: 0, dx: 1, dz: 0, side: 0, safe: 0, rest: 0, air: 0, airLeft: 1, to: [0, 0], ok: [0, 0, 0], ok2: [0, 0, 0], dip: 0, dipV: 0, lean: 0, wide: 0, fell: 0, tap: "", tapAt: 0, vy: 0 };
 // how fast time goes, for the world and for you; `slow` seconds of it are left
@@ -22,15 +22,16 @@ function fightPace(dt) {
   P.slow = Math.max(0, P.slow - dt);
   P.rest = Math.max(0, P.rest - dt);
   // (in at once, out softly)
-  P.world += ((on ? S.world : 1) - P.world) * (1 - Math.exp(-(on ? 26 : 6) * dt));
-  P.you += ((on ? S.you : 1) - P.you) * (1 - Math.exp(-(on ? 20 : 6) * dt));
-  if (!on && P.world > 0.985) P.world = P.you = 1;
+  const deep = GREATS[GREAT.on] && GREATS[GREAT.on].world; // (Storm, The world stops: nearly nothing moves but you)
+  P.world += ((deep || (on ? S.world : 1)) - P.world) * (1 - Math.exp(-(on || deep ? 26 : 6) * dt));
+  P.you += ((on && !deep ? S.you : 1) - P.you) * (1 - Math.exp(-(on ? 20 : 6) * dt));
+  if (!on && !deep && P.world > 0.985) P.world = P.you = 1;
   return P.you;
 }
 // the slow moment begins
 function slowStart() {
   if (PACES.rest > 0) return;
-  PACES.slow = MOVE_SET.slow.time;
+  PACES.slow = stageNow().slow;
   PACES.rest = MOVE_SET.slow.rest;
   FIGHT.stats.slow++;
   sfx("slowIn", null, 0.9);
@@ -55,18 +56,19 @@ function moveWish() {
   return true;
 }
 // ---- what the keys ask for ----
-// a dodge the way you press (nothing pressed: back); in the air once
+// a dodge the way you press (nothing pressed: back); in the air only when you have learned it
 function moveDodge() {
   const M = MOVE,
     b = BODY;
   if (!FIGHT.on || FIGHT.down || M.kind === "dodge" || (M.kind === "airdodge" && M.t < 0.12) || M.rest > 0 || b.pose) return false;
   if (GRAB.f) grabLoose();
-  const storm = !b.ground && PACES.slow > 0 && skill("storm"); // (the Runner's last skill: in the slow moment the air is yours)
-  if (!b.ground && !M.airLeft && !storm) return false;
+  if (ironSwap()) return true; // (Change places)
+  const storm = GREAT.on === "storm"; // (the Runner's great skill: the air is yours, and nothing costs breath)
+  if (!b.ground && !storm && (!M.airLeft || !skill("airstep"))) return false;
   if (!storm && !breathTake()) return false;
-  if (storm) PACES.slow = Math.min(MOVE_SET.slow.time, PACES.slow + 0.55);
   M.last = FIGHT.t;
   if (!moveWish()) ((M.dx = -Math.cos(b.yaw)), (M.dz = -Math.sin(b.yaw)));
+  dodgeBegins();
   const late = typeof dangerSoon === "function" && dangerSoon(MOVE_SET.slow.gap, MOVE_SET.slow.soon);
   M.kind = b.ground ? "dodge" : "airdodge";
   M.t = 0;
@@ -87,7 +89,7 @@ function moveSlide() {
   if (!FIGHT.on || FIGHT.down || b.pose || GRAB.f) return false;
   if (!b.ground) return moveDrop();
   if (M.kind === "slide" || v < 2.7) return false;
-  if (!breathTake(0.5)) return false;
+  if (!skill("longslide") && !breathTake(0.5)) return false;
   M.kind = "slide";
   M.t = 0;
   M.dx = b.vx / v;
@@ -147,6 +149,8 @@ function moveCharge() {
   if (GUN.state === "reload" && GUN.load.gate < 1) GUN.state = "ready";
   M.kind = "charge";
   M.t = 0;
+  M.bowled = [];
+  M.high = !b.ground && skill("doorfall");
   M.dx = Math.cos(b.yaw);
   M.dz = Math.sin(b.yaw);
   M.side = 0;
@@ -154,15 +158,37 @@ function moveCharge() {
   sfx("charge2", null, 1);
   return true;
 }
+// Through the roof: a charge that began in the air ends like the Hammer
+function chargeFall() {
+  MOVE.high = false;
+  if (BODY.y > 0.12) return ((MOVE.kind = "drop"), (MOVE.t = 0.12), void (BODY.vy = -MOVE_SET.drop.speed));
+  dropLand();
+}
+// All of them: the charge leans toward the next one in front who is still standing (they step aside)
+function chargeAim(dt) {
+  const M = MOVE,
+    b = BODY;
+  let best = 5, bx = 0, bz = 0; // prettier-ignore
+  for (const f of FOES.list) {
+    const x = f.p.x - b.x, z = f.p.z - b.z, d = len2(x, z); // prettier-ignore
+    if (f.dead || f.off || M.bowled.includes(f) || d > best || d < 0.3 || x * M.dx + z * M.dz < d * 0.72) continue;
+    (best = d), (bx = x / d), (bz = z / d);
+  }
+  if (best === 5) return;
+  const k = Math.min(1, dt * 11), l = len2(M.dx + (bx - M.dx) * k, M.dz + (bz - M.dz) * k) || 1; // prettier-ignore
+  M.dx = (M.dx + (bx - M.dx) * k) / l;
+  M.dz = (M.dz + (bz - M.dz) * k) / l;
+}
 // one step of the charge; true while it runs on
 function chargeStep(dt) {
   const M = MOVE,
     b = BODY,
     S = MOVE_SET.charge;
-  if (M.t > S.time) return false;
+  if (M.t > S.time) return (M.high && chargeFall(), false);
   const v = S.speed * (1 - 0.35 * (M.t / S.time) ** 2);
   b.vx = M.dx * v;
   b.vz = M.dz * v;
+  if (skill("bowl")) chargeAim(dt);
   if (skill("door"))
     for (const s of FOES.shots) {
       // (nothing comes through the plate)
@@ -178,16 +204,28 @@ function chargeStep(dt) {
     if (f.dead || f.off || d > 1.25 || x * M.dx + z * M.dz < d * 0.55) continue;
     vset(DROPD, M.dx, 0, M.dz);
     b.pitch += (Math.atan2(f.p.chest.p[1] + 0.12 - b.y - 1.6, d) - b.pitch) * 0.8;
-    const full = GUN.id === "gate" && GUN.load.gate > 0;
+    if (M.bowled && M.bowled.includes(f)) continue;
+    const bowl = skill("bowl"),
+      full = GUN.id === "gate" && GUN.load.gate > 0 && !(bowl && M.bowled.length);
     if (full) gunFire(gunNow());
     else (foeHurt(f, 2, DROPD, f.p.chest.p, false), deed("breacher"));
     if (!f.dead) foeStagger(f, DROPD, 3.6);
     if (skill("skittle")) foeBall(f, DROPD);
     GUN.load.gate = Math.min(GUNS.gate.load, GUN.load.gate + (full ? 1 : 2)); // (who you run into pays for the next load)
-    b.vx *= 0.15;
-    b.vz *= 0.15;
     M.safe = 0.3;
     M.dipV -= 0.8;
+    if (bowl) {
+      // (All of them: on to the next in the row)
+      M.bowled.push(f);
+      M.t = Math.min(M.t, S.time * 0.45);
+      f.body.at[0] = f.body.at[2] = -99;
+      foeBall(f, DROPD);
+      deed("breacher");
+      continue;
+    }
+    b.vx *= 0.15;
+    b.vz *= 0.15;
+    if (M.high) chargeFall();
     return false;
   }
   return true;
@@ -270,10 +308,12 @@ function movesStep(dt) {
   M.rest = Math.max(0, M.rest - dt);
   M.t += dt;
   if (INPUT.to && INPUT.to !== M.to) return void (M.kind = ""); // (a hand is taking you to a thing)
+  weightStep(dt);
+  if (GREAT.heavy > 0 || GREAT.on === "mine") INPUT.run = false; // (what Meteor costs; and The room is mine)
   let own = false;
   const pit = b.y < -0.3;
   if (b.ground) {
-    if (M.air > 0.05) {
+    if (M.air > 0.05 && M.kind !== "great") {
       // your feet are on it: the knees give, as much as you fell
       const hard = clamp((-M.vy - 1.5) / 5, 0, 1);
       M.dipV -= 0.5 + hard * 1.5;
@@ -283,6 +323,7 @@ function movesStep(dt) {
     }
     M.air = 0;
     M.airLeft = 1;
+    M.pushed = false;
     // where you stood a moment ago: that is where a fall puts you back
     if (!pit && (M.okT = (M.okT || 0) + dt) > 0.28) ((M.okT = 0), vcopy(M.ok, M.ok2), vset(M.ok2, b.x, b.y, b.z));
   } else M.air += dt;
@@ -296,15 +337,18 @@ function movesStep(dt) {
       b.vx = M.dx * v;
       b.vz = M.dz * v;
       if (!b.ground) b.vy += 7 * dt; // (it carries you a moment)
+      dodgeStep();
       own = true;
     }
   } else if (M.kind === "slide") {
-    const u = M.t / S.slide.time;
-    M.go = Math.max(S.slide.end, M.go - (2.2 + 5.5 * u) * dt);
+    const far = skill("longslide") && (KEYS.KeyC || PLAYWITH.low || PLAYWITH.now === "pad"), // (Never get up: as long as you hold it)
+      u = far ? 0.2 : M.t / S.slide.time;
+    M.go = far ? Math.max(5.6, M.go - 1.2 * dt) : Math.max(S.slide.end, M.go - (2.2 + 5.5 * u) * dt);
+    if (far && len2(b.vx, b.vz) < 1.2 && M.t > 0.3) M.kind = ""; // (a wall)
     if (u >= 1 || !b.ground || M.go <= S.slide.end + 0.01) M.kind = "";
     else {
       // you can lean it a little to the side
-      const s = clamp(INPUT.s, -1, 1) * 1.5 * dt,
+      const s = clamp(INPUT.s, -1, 1) * (far ? 3 : 1.5) * dt,
         x = M.dx - M.dz * s,
         z = M.dz + M.dx * s,
         l = len2(x, z);
@@ -330,6 +374,9 @@ function movesStep(dt) {
     }
   } else if (M.kind === "charge") {
     if (chargeStep(dt)) own = true;
+    else if (M.kind === "charge") M.kind = "";
+  } else if (M.kind === "great") {
+    if (greatStep(dt)) own = true;
     else M.kind = "";
   } else if (M.kind === "drop") {
     if (M.t > 0.12) b.vy = -MOVE_SET.drop.speed;
@@ -339,7 +386,8 @@ function movesStep(dt) {
   }
   if (!b.ground && !own) {
     // the Needle's second skill: with your breath held you hang in the air
-    if (GUN.held && skill("hang")) b.vy = Math.max(b.vy, -0.25 - 0.1 * b.vy) + 13.2 * dt;
+    if (GREAT.on === "storm") b.vy = Math.max(b.vy, -0.35);
+    else if (GUN.held && skill("hang")) b.vy = Math.max(b.vy, -0.25 - 0.1 * b.vy) + 13.2 * dt;
     // the Rammer's last: the Maul's pressure carries you while you hold Leap
     if (GUN.id === "maul" && skill("ride") && M.air > 0.2 && (KEYS.Space || M.leapHeld) && GUN.load.maul > 0 && GUN.state === "ready") {
       b.vy += ((b.y > 1.7 ? 0 : 2.3) - b.vy) * 5 * dt + 14 * dt;
@@ -381,7 +429,7 @@ function movesStep(dt) {
   M.wide += ((M.kind ? 1 : 0) - M.wide) * (1 - Math.exp(-9 * dt));
   // breath comes back
   FIGHT.calm = Math.max(0, (FIGHT.calm || 0) - dt);
-  if (!FIGHT.calm) FIGHT.breath = Math.min(FIGHT.most, FIGHT.breath + dt / S.breath.one);
+  if (!FIGHT.calm) FIGHT.breath = Math.min(FIGHT.most, FIGHT.breath + dt / stageNow().back);
   // over the edge: it hurts, and you are back where you last stood
   if (pit && !b.ground && !b.falling) b.falling = 0.001;
   if (b.falling && (b.falling += dt) > 0.05 && (b.y < -2.4 || (b.ground && pit))) {
@@ -417,7 +465,9 @@ function movesCam(C) {
 // ---- keys, mouse, pad ----
 // a key goes down; true when the fight has used it
 function fightKey(code) {
-  if (!FIGHT.on || !PLAYING) return false;
+  if (!PLAYING) return false;
+  if (code === "KeyK") return (uiOpen("skills"), true); // (everywhere, not only in a fight)
+  if (!FIGHT.on) return false;
   if (FIGHT.down > 1.2) return (fightAgain(), true);
   const now = performance.now();
   if (code === "KeyA" || code === "KeyD" || code === "KeyS") {
@@ -430,8 +480,9 @@ function fightKey(code) {
   if (code === "KeyC") return (moveSlide(), false);
   if (code === "KeyE" && fightUse()) return true;
   if (code === "KeyG") return (cloudMake(), true);
-  if (code === "KeyV") return (ironKey(true), true);
-  if (code === "KeyK") return (playStop("skills"), true);
+  if (code === "KeyV" || code === "KeyH") return (ironKey(true), true); // (V turns the view, 37: then H comes here)
+  if (code === "KeyX" && voiceKey()) return true;
+  if (code === "KeyT" && !GEAR.hand && greatKey()) return true;
   return typeof gunKey === "function" && gunKey(code);
 }
 // the pad while a fight is on: A leap, B dodge (running: slide), right trigger shoot, left trigger the gun's own trick, X reload, Y the other gun
@@ -442,6 +493,8 @@ function fightPad(down, hit) {
   if (hit(0) && !USE) moveLeap();
   else if (hit(0)) pressUse(); // (at the rack)
   if (hit(12)) cloudMake();
+  if (hit(14)) voiceKey();
+  if (hit(15)) greatKey();
   if (hit(5)) ironKey(true);
   if (!down[5] && MOVE.padIron) ironKey(false);
   MOVE.padIron = down[5];
@@ -522,8 +575,10 @@ function fightHud() {
       ["Gun", 98, 162, 50, () => gunNext()],
       ["Load", 184, 20, 50, () => gunReload()],
       ["Iron", 160, 164, 50, () => ironKey(true), () => ironKey(false)],
-      ["Cloud", 24, 242, 50, () => cloudMake()],
-      ["Grab", 244, 20, 62, () => fightUse()],
+      ["Cloud", 87, 250, 50, () => cloudMake()],
+      ["Grab", 252, 20, 62, () => fightUse()],
+      ["Voice", 151, 232, 50, () => voiceKey()],
+      ["Great", 216, 222, 58, () => greatKey()],
     ]) {
       const b = (FHUD.btn[name] = document.createElement("button"));
       b.textContent = name;
@@ -571,6 +626,11 @@ function fightHud() {
     hudShow(B.Gun, GUN.have && GUN.have.length > 1);
     hudShow(B.Iron, skill("iron"));
     hudShow(B.Cloud, skill("cloud"));
+    hudShow(B.Voice, skill("voice") || skill("feud") || skill("dark") || skill("unload"));
+    const great = greatNow();
+    hudShow(B.Great, !!great);
+    if (great) hudText(B.Great, { storm: "Storm", meteor: "Meteor", blind: "Dark", stop: "Stop", wall: "Wall", mine: "Mine", enough: "Enough" }[great]);
+    B.Great.style.opacity = GREAT.rest > 0 ? 0.35 : 1;
     hudShow(B.Grab, !!GRAB.f || !!GRAB.can);
     hudText(B.Grab, GRAB.f ? "Choke" : "Grab");
     hudText(B.Trick, GRAB.f ? "Throw" : { maul: "Blast", gate: "Charge", needle: "Breath" }[GUN.id] || "");
@@ -595,6 +655,7 @@ function fightReady(P) {
   if (typeof foesReady === "function") foesReady(P);
   if (typeof steamReady === "function") steamReady(P);
   if (typeof ironReady === "function") ironReady(P);
+  wreckReady(P);
 }
 // gentle help with aiming, for thumbs and sticks only: while you shoot or turn, your look leans to who is nearly in its middle
 const HELP = { yaw: 0, near: 0.17, pull: 1.2, mine: 0 }; // mine: which way you turn by yourself: it never works against you
@@ -626,6 +687,7 @@ function aimHelp(dt) {
 function fightOpen() {
   FIGHT.place = PLACE;
   FIGHT.on = !!PLACE.fight;
+  FIGHT.most = stageNow().most;
   Object.assign(FIGHT, { hp: FIGHT.max, breath: FIGHT.most, mercy: 0, hurt: 0, down: 0, won: 0, t: 0, signs: null, mark: 0, stats: { hits: 0, shots: 0, dodges: 0, slow: 0 } });
   Object.assign(MOVE, { kind: "", last: -9, leapHeld: false, safe: 0, rest: 0, air: 0, airLeft: 1, dip: 0, dipV: 0, lean: 0, fell: 0 });
   Object.assign(PACES, { world: 1, you: 1, slow: 0, rest: 0, hold: false });
@@ -637,6 +699,7 @@ function fightOpen() {
   if (typeof gunsOpen === "function") gunsOpen();
   if (typeof stealthOpen === "function") stealthOpen();
   if (typeof foesOpen === "function") foesOpen();
+  skillsOpen();
 }
 // dt: the world's time (slowed); your own runs on with PACES.you
 function fightTick(dt) {
@@ -654,6 +717,7 @@ function fightTick(dt) {
   if (typeof steamTick === "function") steamTick(dt);
   if (typeof stealthTick === "function") stealthTick(dt, mine);
   if (typeof ironTick === "function") ironTick(dt);
+  skillsTick(dt, mine);
   aimHelp(mine);
   fightHud();
 }

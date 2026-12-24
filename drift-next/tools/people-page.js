@@ -227,8 +227,8 @@ const T = (() => {
               ball = W(m, [0, -BONE.ankle * p.k, BONE.ball * p.k]);
             if (f.swing === 0 && p.sit < 0.01) {
               if (!planted[key]) (planted[key] = ball), steps++;
-              else note("slide " + p.id, Math.hypot(ball[0] - planted[key][0], ball[2] - planted[key][2]), t);
-              note("sole off floor " + p.id, Math.abs(ball[1] - (p.base || 0)), t);
+              else if (f.heel >= 0) note("slide " + p.id, Math.hypot(ball[0] - planted[key][0], ball[2] - planted[key][2]), t);
+              note("sole off floor " + p.id, Math.abs(Math.min(ball[1], W(m, [0, -BONE.ankle * p.k, -0.055 * p.k])[1]) - f.gy), t);
             } else planted[key] = null;
           });
           for (const a of p.arms)

@@ -250,7 +250,7 @@ addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("wheel", e => TALK.on && talkTurn(Math.sign(e.deltaY)), { passive: true });
 document.addEventListener("pointerlockchange", () => {
   PLAYWITH.locked = performance.now();
-  if (!document.pointerLockElement && PLAYING && PLAYWITH.now === "keys") playStop();
+  if (!document.pointerLockElement && PLAYING && PLAYWITH.now === "keys" && !TRADE.on) playStop(); // (at a counter you need the mouse: 40-trade)
 });
 // the menu's rows and the talk's choices, for mouse and finger
 $("mrows").addEventListener("pointermove", e => {
@@ -336,6 +336,7 @@ function padRead(dt) {
   if (down.some(Boolean) || lx || ly || rx || ry) PLAYWITH.now = "pad";
   Object.assign(P, { f: -ly, s: lx, run: down[10] || down[4] || down[6] });
   if (WHO.on) return whoPad(hit, rx, dt);
+  if (TRADE.on && !HUD.menu) return tradePad(hit);
   if (HUD.menu) {
     if (hit(12) || hit(13)) menuTurn(hit(13) ? 1 : -1);
     if (hit(14) || hit(15)) menuSide(hit(15) ? 1 : -1);

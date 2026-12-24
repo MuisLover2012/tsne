@@ -1,27 +1,21 @@
-// ===== with: the man with the package comes along. He tells you so at his table, gets up, and walks with you (33-mate) from the bar through
+// ===== with: the man with the package comes along. He has told you so at his table (manReveal), gets up, and walks with you (33-mate) from the bar through
 // the Well to the docks and aboard. A lock carries both of you over: he stands in the next place where he stood in this one =====
-const WITH = { on: false, up: false, want: false, told: false };
+const WITH = { on: false, up: false, want: false };
 const withMan = () => PEOPLE.find(p => p.id === "man");
 const withIn = room => { const p = MATE.p; return !WITH.on || !p || p.hidden || !MATE.on || roomAt(p.pos[0], p.pos[1] + 1, p.pos[2]) === room; }; // prettier-ignore
-// what he says when you have sat down (manDeal, content/choices.js); then he is with you, or you get up without him
-function withTalk() {
-  WITH.told = false;
-  if (!withMan()) return void (WITH.told = true);
-  manDeal(yes => (yes ? (WITH.told = true) : (questStand(), questGo("bar"))));
-}
-// up from the table, both of you; from then on he walks with you
+// up from the table: he first, the package on his back (content/story.js), then you; from then on he walks with you
 function withRise() {
   const m = withMan();
   WITH.on = true;
   WITH.up = false;
-  questStand();
+  worldAfter(3.6, questStand);
   if (!m || !m.sitting) return withJoin();
   MATE.p = m;
   MATE.n = 0;
   mateStep(true);
-  const s = PLACE.story.man.seat;
   delete SCENES.actors.man;
-  actorRun("man", [["wait", 0.9], ["set", "leanWant", 0], ["all", ["rest", 0, 0.6], ["rest", 1, 0.6]], ["stand"], ["look", "you"], ["walk", [[s.x + 0.36, s.z + 0.95]], 0.9, null], ["call", () => withJoin()]]); // prettier-ignore
+  manShoulders();
+  worldAfter(5.4, () => PLACE.id === "bar" && bodyGaze(m.head, 1.4, 0.1, -0.2, 3)); // (up, and you look at him)
 }
 // he starts to walk with you from where he is (your steps since he got up are the way he takes)
 function withJoin() {
@@ -60,10 +54,7 @@ function withHere() {
 const withMeet = () => ((WITH.up = true), PLACE.id !== "docks" && withJoin()); // (the docks have words of their own for him: docksMeet)
 const WITH_SHOWS = {
   bar: () => [],
-  well: () => [
-    { at: [9, 1.7], r: 3, say: "Past the stalls. Under the terrace.", secs: 2.6 },
-    { at: [23, -2.6], r: 3.5, see: [32, 1.4, -3.15], say: "That door. It goes to the docks.", secs: 3 },
-  ],
+  well: () => STORY_SHOWS.well(), // (content/story.js)
 };
 // the change-over (17-world): what he was, just before, and then the same in the next place, `move` further on
 function withLeave() {

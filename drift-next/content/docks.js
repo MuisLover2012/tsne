@@ -449,7 +449,7 @@ function docksMeet(m) {
   mateStart(m, [
     { at: [-43, 13.4], r: 3, see: [-8, 3, -21], say: "The Holdfast lets its docks rot. The ships still come." },
     { at: [-22, 12.5], r: 4, see: [-14, 0, -14], say: "They mend them where they hang.", secs: 3 },
-    { at: [-11, 12], r: 4.5, see: [-2, 1.4, 2], say: "That one. Does she hold air?", secs: 3 },
+    { at: [-11, 12], r: 4.5, see: [-2, 1.4, 2], say: "Berth 4. That one. She's... old.", secs: 3 },
   ]);
 }
 function docksTick(dt) {

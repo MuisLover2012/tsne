@@ -27,6 +27,13 @@ const MIND_ACTS = {
   threatened: { bad: 2, trust: -22, anger: 18, fear: 40 },
   caught: { bad: 2, trust: -24, anger: 34 }, // your hand where it should not be
   robbed: { bad: 3, trust: -45, anger: 55 },
+  trespassed: { bad: 2, trust: -10, anger: 16 }, // where you should not be
+  hurt: { bad: 3, trust: -50, anger: 45, fear: 45 }, // you struck them
+  killed: { bad: 3, trust: -80, anger: 60, fear: 70 },
+  dressed: { bad: 2, trust: -12, anger: 14 }, // you wear a coat that is not yours to wear
+  broke: { bad: 2, trust: -4, anger: 2 }, // you got out of the cell
+  told: { bad: 2, trust: -40, anger: 40 }, // you gave the guards a name
+  spared: { bad: 0, trust: 16, fear: -10, anger: -12 },
 };
 // a fixed number 0..1 for a name and a word
 function mindNumber(id, k) {
@@ -95,11 +102,12 @@ function mindDid(kind, of, { unseen = false, at } = {}) {
   for (const { id, sure } of mindWatchers(at)) {
     if (id === of) continue;
     mindTake(id, kind, of, sure, mindTies(id, of) ? 0.6 : 0.3);
-    if (!MIND_ACTS[kind].bad || !mindTells(id, of, kind, sure)) continue;
+    if (!MIND_ACTS[kind].bad || !mindTells(id, of, kind, sure)) continue; // (41-law decides who of them goes to a guard)
     const to = unseen ? [of] : ((MIND_WHO[id] || {}).ties || []).filter(q => q !== of);
     for (const q of to) MINDS.going.push({ id, to: q, kind, of, sure: sure * 0.8, t: 5 + 6 * mindNumber(id, kind) });
     telling.push(id);
   }
+  if (typeof lawHeard === "function") callSafe("lawHeard", lawHeard, { kind, of, at, telling, unseen }); // (what the law makes of it: 41)
   return telling;
 }
 // how they are towards you: "afraid", "angry", "cold", "warm" or "calm"
