@@ -346,7 +346,7 @@ onDeed(id => (DEED_LEANS[id] || []).forEach((w, i) => leanBy(w, i ? 1.5 : 3)));
   };
   armFling = (id, ...a) => {
     if (USED.awake || FOES.list.some(f => !f.dead && !f.off))
-      lean(id === "kettle" || id === "flash" ? "throw.steam" : id === "magnet" ? "throw.fool" : "throw.at", 0.5);
+      lean(id === "steam" || id === "flash" ? "throw.steam" : id === "magnet" ? "throw.fool" : "throw.at", 0.5);
     return fling(id, ...a);
   };
   fightOpen = () => {

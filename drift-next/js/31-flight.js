@@ -686,7 +686,7 @@ function helmFly(dt) {
     c = H.dir[2];
     top = FLY.dash.speed * (1 - u * u * 0.6);
     go = 26;
-    if (u >= 1) ((H.dashT = -1), (H.dashWait = FLY.dash.wait));
+    if (u >= 1) ((H.dashT = -1), (H.dashWait = H.dashFree ? 0 : FLY.dash.wait), (H.dashFree = false));
   } else if (H.brakeT >= 0) ((top *= 0.15), (go = FLY.brake.stop));
   if (H.flung > 0) go = 0.6; // (the sling has her: 32)
   if (H.dead) ((top = 0), (go = 0.25));

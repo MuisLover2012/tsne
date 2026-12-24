@@ -87,7 +87,17 @@ const ICONS = {
   deadship: "M12 3l5 9-5 9-5-9zM12 9v6M2 5h2M20 5h2M2 19h2M20 19h2M2 12h2M20 12h2",
 }; // prettier-ignore
 const ICON_PATH = {};
-const iconPath = id => (ICON_PATH[id] ||= new Path2D(ICONS[id] || "M12 6v12M6 12h12"));
+// (the sign of a mix: the signs of the two it came from, one above the other)
+const iconPath = id => {
+  if (ICON_PATH[id]) return ICON_PATH[id];
+  const k = SKILL_AT[id];
+  if (!k || !k.of) return (ICON_PATH[id] = new Path2D(ICONS[id] || "M12 6v12M6 12h12"));
+  const P = (ICON_PATH[id] = new Path2D());
+  k.of.forEach((w, i) =>
+    P.addPath(iconPath(LEANS[w].first.id), new DOMMatrix([0.62, 0, 0, 0.62, i ? 7.6 : 1.5, i ? 11.5 : -2.6])),
+  );
+  return P;
+};
 // ---- demos: small scenes seen from the side, 160 by 84, the floor at 74. You are amber, they are grey with a red eye ----
 // pose: [height of the hips, lean, thigh, shin, thigh, shin, upper arm, forearm, upper arm, forearm] in degrees, from straight down, + ahead
 const DEMO_POSE = {
@@ -354,7 +364,7 @@ const DEMO_FX = {
   },
   ship: (g, f, u, t) => { const K = f[3]; let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const k = clamp((t - K[i][0]) / (K[i + 1][0] - K[i][0]), 0, 1), x = lerp(K[i][1], K[i + 1][1], k), y = lerp(K[i][2], K[i + 1][2], k), r = clamp((K[i + 1][2] - K[i][2]) / 40, -0.5, 0.5); g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = "#ffb25c"; g.beginPath(); g.moveTo(18, 0); g.lineTo(-8, -9); g.lineTo(-5, 0); g.lineTo(-8, 9); g.fill(); treeDot(g, -9, 0, 4 + Math.sin(t * 30), "rgb(90 190 255 / .8)"); g.restore(); },
 }; // prettier-ignore
-// ---- the screen: ten roads of lamps on a deck (14h-prime draws them), and a panel with words and a small scene beside it ----
+// ---- the screen: what you have become as lamps on a deck (14h-prime draws them), and a panel with words and a small scene beside it ----
 const TREE = {
   on: false, el: null, c: null, g: null, w: 0, h: 0, k: 1, sel: "you", at: {}, order: [], zoom: 1, cx: 0, cy: 0, wantZ: 1, wantX: 0, wantY: 0, t: 0, last: 0, event: null, sure: "", demo: "", demoT: 0,
 }; // prettier-ignore
@@ -362,8 +372,10 @@ const TREE = {
 function treeLay() {
   const T = TREE;
   T.at = { you: { x: 0, y: 0, r: 0 } };
-  T.order = ["you"];
-  for (const m in WAYS) for (const k of WAYS[m].skills) ((T.at[k.id] = { x: 0, y: 0, r: 0 }), T.order.push(k.id));
+  // (only what you have become stands there; with all of them lent to you, all)
+  T.order = ["you", ...(SKILLED.lent ? Object.keys(SKILL_AT) : Object.keys(SKILLED.got))];
+  for (const id of T.order) T.at[id] ||= { x: 0, y: 0, r: 0 };
+  if (!T.at[T.sel]) T.sel = "you";
   prmLay(T);
 }
 // how big it is on this screen, and where the middle is
@@ -410,25 +422,23 @@ function treeDraw(now) {
 }
 // ---- the panel: what the chosen one is, in words and as a scene ----
 const low1 = t => t.charAt(0).toLowerCase() + t.slice(1);
-// what brings a change you have not got, by where it stands (24a: skillState)
-const TREE_WHY = {
-  soon: () => "It comes at the next quiet moment.",
-  leans: k => (k.tier === 4 ? "It comes when both changes of this move have gone further." : `You are on your way. It comes when you ${LEANS[k.lean].lean}.`),
-  far: k => `It comes when you ${LEANS[k.lean].lean}.`,
-  full: k => `This move has changed ${moveHas(k.way).length === 2 ? "twice" : "three times"}, and has no room for more. Let one go to make room${skillStage() < 3 ? `, or become ${STAGES[3].name}` : ""}.`,
-  first: k => `It grows out of ${SKILL_AT[k.on].name}.`,
-  two: () => "It comes when this move has changed in two ways, and both have gone far.",
-}; // prettier-ignore
-// a move in the list: what it has become, or else where it leans
-function treeRow(m) {
-  const has = WAYS[m].skills.filter(k => SKILLED.got[k.id] && !WAYS[m].skills.some(q => q.on === k.id && SKILLED.got[q.id]));
-  const most = Object.values(WAYS[m].ways).filter(L => leanOf(L.id) > 0.9 && !SKILLED.got[L.first.id] && moveRoom(m) > 0).sort((a, b) => leanOf(b.id) - leanOf(a.id))[0]; // prettier-ignore
-  const say = has.length ? has.map(k => k.name).join(" · ") : most ? `Leans: you ${most.lean}` : WAYS[m].use;
-  return `<button data-way="${m}"${has.length ? ' class="has"' : ""}><b>${WAYS[m].name}</b><i>${"<u></u>".repeat(wayCount(m))}</i><span>${say}</span></button>`;
+// why it is yours: what you did
+const treeWhy = k =>
+  k.tier === 4
+    ? `You ${WAYS[k.way].name.toLowerCase() === "your ship" ? "fly" : WAYS[k.way].name.toLowerCase()} like nobody else on this ship.`
+    : `You ${(k.of || [k.lean]).map(w => LEANS[w].lean).join(". And you ")}.`;
+// what you have become, the last one first
+const treeRow = id => `<button data-id="${id}"><b>${SKILL_AT[id].name}</b><i>${skillMoves(SKILL_AT[id])}</i></button>`;
+// what is about to change: which move, never into what
+function treeSoon() {
+  const L = [...new Set(growSoon().map(id => skillMoves(SKILL_AT[id])))].slice(0, 2);
+  return L.length
+    ? `<p class="soon">Something is changing in how you ${L.map(t => (t === "your ship" ? "fly" : t.replace("your ship", "fly"))).join(", and in how you ")}.</p>`
+    : "";
 }
 function treePanel() {
   const T = TREE, id = T.sel, K = SKILL_AT[id], P = T.panel, S = stageNow(), n = skillCount(), next = STAGES[skillStage() + 1]; // prettier-ignore
-  const far = SKILLED.lent ? (T.small ? "All lent" : "All of them are lent to you") : `${n} ${n === 1 ? "change" : "changes"}${T.small || !next ? "" : `, ${next.at - n} more and you are ${next.name}`}`; // prettier-ignore
+  const far = SKILLED.lent ? (T.small ? "All lent" : "All of them are lent to you") : `${n} ${n === 1 ? "change" : "changes"}${T.small || !next || !n ? "" : `, ${next.at - n} more and you are ${next.name}`}`; // prettier-ignore
   hudText(T.top, `<h1>${S.name}</h1><div class="sparks"><span>${far}</span></div>`);
   hudText(T.lend, SKILLED.lent ? "Give them all back" : "Try them all");
   hudShow(T.lend, !QUEST.on);
@@ -436,20 +446,20 @@ function treePanel() {
   hudShow(T.pc, !!T.demo);
   P.classList.toggle("all", !K);
   if (!K) {
+    const L = T.order.slice(1).reverse();
     hudText(
       T.words,
-      `<h2>Your moves</h2><p>What you do often, at the right moment, changes how you do it.</p><div class="ways">${Object.keys(WAYS).map(treeRow).join("")}</div>`,
+      L.length
+        ? `<h2>What you have become</h2>${treeSoon()}<div class="ways">${L.map(treeRow).join("")}</div>`
+        : `<h2>Nothing yet</h2><p>What you do often, when it matters, changes you. Fight, hide, talk, run: what comes of it stands here.</p>${treeSoon()}`,
     );
     hudText(T.acts, "");
     return uiHook("tree", T);
   }
-  const st = skillState(id), got = st === "got", lent = SKILLED.lent && !got, W = WAYS[K.way], key = skillKey(K); // prettier-ignore
-  const kind = K.tier === 4 ? "the great one" : K.tier === 2 ? `after ${SKILL_AT[K.on].name}` : "";
-  const bar =
-    got || lent || st === "full" ? "" : `<div class="lean"><u style="width:${Math.round(skillNear(id) * 100)}%"></u></div>`;
+  const got = !!SKILLED.got[id], lent = SKILLED.lent && !got, key = skillKey(K); // prettier-ignore
   hudText(
     T.words,
-    `<h4>${W.name}<s>${kind}</s></h4><h2>${K.name}</h2><p>${K.say}</p>${key ? `<p class="key"><b>${key}</b></p>` : ""}${K.price ? `<p class="price">${K.price}</p>` : ""}${got || lent ? "" : `<p class="deed">${TREE_WHY[st](K)}</p>`}${bar}`,
+    `<h4>${skillMoves(K).replace(/^./, c => c.toUpperCase())}</h4><h2>${K.name}</h2><p>${K.say}</p>${key ? `<p class="key"><b>${key}</b></p>` : ""}${K.price ? `<p class="price">${K.price}</p>` : ""}<p class="deed">${treeWhy(K)}</p>`,
   );
   const B = i => (hudTouch() ? "" : `<b>${i ? hudKey(1) : menuKey()}</b>`);
   hudText(
@@ -475,12 +485,12 @@ function treePick(id, quiet) {
 function treeDo(what) {
   const T = TREE, id = T.sel; // prettier-ignore
   if (T.event && T.t - T.event.t0 < 0.5) return;
-  if (what === "lend") ((SKILLED.lent = !SKILLED.lent), (FIGHT.most = stageNow().most), sfx("earned", null, 0.5));
+  if (what === "lend") ((SKILLED.lent = !SKILLED.lent), (FIGHT.most = stageNow().most), sfx("earned", null, 0.5), treeLaid());
   else if (id === "you") return treeBest();
   else if (what === "undo") {
     if (!SKILLED.got[id]) return;
     if (T.sure !== id) ((T.sure = id), sfx("switch", null, 0.3));
-    else ((T.sure = ""), skillDrop(id));
+    else ((T.sure = ""), skillDrop(id), treeLaid());
   } else if (SKILLED.got[id] && SKILL_AT[id].tier === 4 && GREATS[id])
     ((SKILLED.great = id), skillsKeep(), sfx("switch", null, 0.4));
   treePanel();
@@ -491,20 +501,24 @@ function treeBorn(id) {
   treePick(id, true);
   T.event = { id, t0: T.t, len: 3 };
 }
-// go to a move: the last it became, or what it leans to most
-function treeWay(m) {
-  const L = WAYS[m].skills;
-  treePick(
-    (L.filter(k => SKILLED.got[k.id] && k.tier < 4).pop() || [...L].sort((a, b) => skillNear(b.id) - skillNear(a.id))[0]).id,
-  );
+// what stands there is another list now
+function treeLaid() {
+  treeLay();
+  treeSize();
 }
-// from the list: to the move that changed last, or the first
+// go to a move: the last it became
+function treeWay(m) {
+  const L = TREE.order.filter(id => id !== "you" && SKILL_AT[id].way === m);
+  if (L.length) treePick(L.at(-1));
+}
+// to what changed last
 function treeBest() {
-  treeWay(SKILL_AT[GROW.last] ? SKILL_AT[GROW.last].way : Object.keys(WAYS).find(m => wayCount(m)) || "dodge");
+  const T = TREE;
+  if (T.order.length > 1) treePick(T.at[GROW.last] ? GROW.last : T.order.at(-1));
 }
 // the arrows: the nearest one that way
 function treeGo(dx, dy) {
-  if (TREE.sel === "you") return treeBest(); // (all ten stand before you: any arrow steps in)
+  if (TREE.sel === "you") return treeBest(); // (all of it stands before you: any arrow steps in)
   const T = TREE, p = T.at[T.sel]; // prettier-ignore
   let best = null, bd = 1e9; // prettier-ignore
   for (const id of T.order) {
@@ -532,7 +546,7 @@ function treeMake() {
   T.acts = uiMake("div", "acts", T.panel);
   T.big = uiMake("div", "big", e);
   T.lend.onclick = () => treeDo("lend");
-  T.words.onclick = q => (q = q.target.closest("[data-way]")) && treeWay(q.dataset.way);
+  T.words.onclick = q => (q = q.target.closest("[data-id]")) && treePick(q.dataset.id);
   T.acts.onclick = q => (q = q.target.closest("button")) && treeDo(q.dataset.do);
   const find = q => {
     let best = null, bd = hudTouch() ? 34 : 24; // prettier-ignore
@@ -568,8 +582,8 @@ function treeShow() {
   if (T.on) return treePanel();
   T.on = true;
   T.font = getComputedStyle(document.body).fontFamily;
-  treeLay();
   T.sel = "you";
+  treeLay();
   treeSize();
   T.cx = T.cy = 0;
   T.event = null;
@@ -669,7 +683,7 @@ addEventListener("DOMContentLoaded", () => {
     return did(kind, of, o);
   };
 }
-// ===== teachers: people who show you a move for a favour (24a: TEACHERS). For them there is always room =====
+// ===== teachers: people who show you a move for a favour (24a: TEACHERS). =====
 const teachLeft = t => !fact("skills.taught." + t.key) && t.learn.some(id => !SKILLED.got[id]);
 function teachTree(t) {
   const free = t.free && isFrom(t.free), fee = free ? 0 : t.cells; // prettier-ignore

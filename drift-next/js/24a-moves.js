@@ -151,14 +151,15 @@ const WAYS = {
     great: { id: "deadship", name: "Dead in the dark", key: "great", say: "You switch everything off. Their shots stop in the dark round you, wait, and go home.", price: "She drifts, and for a while she has no power left." },
   },
 }; // prettier-ignore
-// lean: how far each of the two steps is; great: how far two ways have to go together; room: how many ways of one move there is place for
-const GROW = { at: [5, 14], great: 32, room: 2, fight: 2, place: 5, most: 20, wait: 0, card: null, el: null, here: {}, place0: null, heard: [] }; // prettier-ignore
+// at: how far each of the two steps is; mix: how far both ways of a mix (24b) have to be; great: how far two ways of a move have to go together.
+// There is no limit to what you can become: only what you do decides
+const GROW = { at: [5, 14], mix: 8, great: 32, fight: 2, place: 5, most: 20, wait: 0, card: null, el: null, here: {}, place0: null, heard: [] }; // prettier-ignore
 // how far you are: by how many changes you have. most: marks of breath, back: how soon one comes back, slow: how long the slow moment lasts
 const STAGES = [
   { at: 0, name: "Nobody", say: "Two dodges and you are out of breath. When it counts, time slips by as fast as for anybody.", most: 2, back: 1.05, slow: 0.6 },
   { at: 4, name: "Known", say: "Your breath holds a third time. The slow moment stays long enough to use it.", most: 3, back: 0.8, slow: 1.15 },
-  { at: 9, name: "Feared", say: "Your breath comes back while you move.", most: 3, back: 0.6, slow: 1.3 },
-  { at: 16, name: "Unbound", say: "Every move has room for a third change.", most: 4, back: 0.45, slow: 1.5 },
+  { at: 10, name: "Feared", say: "Your breath comes back while you move.", most: 3, back: 0.6, slow: 1.3 },
+  { at: 20, name: "Unbound", say: "Nobody on this ship moves like you.", most: 4, back: 0.45, slow: 1.5 },
 ]; // prettier-ignore
 // things worth daring, once each: what they lean
 const DARES = {
@@ -175,7 +176,7 @@ const DARES = {
   pocket: ["crouch.behind", "A hand in a pocket, and nobody the wiser"],
   taken: ["endure.low", "Live through the night they took him"],
 }; // prettier-ignore
-// who shows you a move for a favour: which two (you pick one), what they want, and what they say. For them there is always room
+// who shows you a move for a favour: which two (you pick one), what they want, and what they say
 const TEACHERS = [
   {
     key: "hale", at: "well", id: "hale", name: "Ask how they still move like that", learn: ["airstep", "wallkick"], cells: 2,
@@ -216,19 +217,18 @@ for (const m in WAYS) {
 }
 // what you have. got: the changes; free: those your past or a teacher gave; lean: how far each way is; dares, relics: done; great: which one the
 // key does; lent: all of them, to try (test room)
-const SKILLED = { got: {}, free: {}, lean: {}, dares: {}, relics: 0, great: "", told: 0, lent: false };
+const SKILLED = { got: {}, free: {}, lean: {}, dares: {}, relics: 0, great: "", told: 0, off: {}, lent: false };
 // can you do it (or are all of them lent to you, to try)?
 const skill = id => ((id = SKILL_WITH[id] || id), (SKILLED.lent && !!SKILL_AT[id]) || SKILLED.got[id] === true);
 const skillCount = () => Object.keys(SKILLED.got).length;
-const wayCount = m => WAYS[m].skills.filter(k => SKILLED.got[k.id]).length;
-// the ways of a move that changed it, and how many more there is room for
+// the ways of a move that changed it
 const moveHas = m => Object.values(WAYS[m].ways).filter(L => SKILLED.got[L.first.id]);
-const moveRoom = m => GROW.room + (skillStage() === 3 ? 1 : 0) - moveHas(m).length;
 const leanOf = id => SKILLED.lean[id] || 0;
 // how near a change is: 0 to 1
 function skillNear(id) {
   const k = SKILL_AT[id];
   if (SKILLED.got[id]) return 1;
+  if (k.tier === 3) return clamp(Math.min(leanOf(k.of[0]), leanOf(k.of[1])) / GROW.mix, 0, 1);
   if (k.tier === 4) return clamp(greatLean(k.way) / GROW.great, 0, 1);
   const from = k.tier === 2 ? GROW.at[0] : 0;
   return clamp((leanOf(k.lean) - from) / (GROW.at[k.tier - 1] - from), 0, 1);
@@ -249,27 +249,27 @@ function skillStage() {
   return i;
 }
 const stageNow = () => STAGES[skillStage()];
-// where a change stands. "got"; "soon": it comes at the next quiet moment; "leans": on its way; "far": nothing leans there yet; "full": no room for
-// it; "first": what it grows from comes first; "two": a great one, and the move has not changed twice
+// where a change stands. "got"; "soon": it comes at the next quiet moment; "leans": on its way; "far": nothing leans there yet; "off": a mix
+// you let go: it doesn't come again; "first": what it grows from comes first; "two": a great one, and the move has not changed twice
 function skillState(id) {
   const k = SKILL_AT[id], n = skillNear(id); // prettier-ignore
   if (SKILLED.got[id]) return "got";
   if (k.tier === 4) return moveHas(k.way).length < 2 ? "two" : n >= 1 ? "soon" : "leans";
   if (k.tier === 2 && !SKILLED.got[k.on]) return "first";
-  if (k.tier === 1 && moveRoom(k.way) < 1) return "full";
+  if (SKILLED.off[id]) return "off";
   return n >= 1 ? "soon" : n > 0 ? "leans" : "far";
 }
 // ---- kept in the ledger, so with your save: one game, one body ----
 const SKILLS_FACT = "skills.mine"; // (not "you.": a new story begins with a new body)
 function skillsKeep() {
   const S = SKILLED;
-  LEDGER.facts[SKILLS_FACT] = { got: Object.keys(S.got), free: Object.keys(S.free), lean: { ...S.lean }, dares: Object.keys(S.dares), relics: S.relics, great: S.great, told: S.told }; // prettier-ignore
+  LEDGER.facts[SKILLS_FACT] = { got: Object.keys(S.got), free: Object.keys(S.free), lean: { ...S.lean }, dares: Object.keys(S.dares), relics: S.relics, great: S.great, told: S.told, off: Object.keys(S.off) }; // prettier-ignore
 }
 function skillsRead(d) {
   const S = SKILLED,
     set = L => Object.fromEntries((L || []).map(k => [k, true]));
   d = d && d.deeds ? skillsOld(d) : d || {};
-  Object.assign(S, { got: set((d.got || []).map(k => SKILL_WITH[k] || k).filter(k => SKILL_AT[k])), free: set(d.free), lean: { ...d.lean }, dares: set(d.dares), relics: d.relics || 0, great: d.great || "", told: d.told || 0 }); // prettier-ignore
+  Object.assign(S, { got: set((d.got || []).map(k => SKILL_WITH[k] || k).filter(k => SKILL_AT[k])), free: set(d.free), lean: { ...d.lean }, dares: set(d.dares), relics: d.relics || 0, great: d.great || "", told: d.told || 0, off: set(d.off) }); // prettier-ignore
   FIGHT.most = stageNow().most;
 }
 // a save from when skills were bought with points: every skill keeps its place in the new moves, and what you had counted leans them
@@ -356,19 +356,26 @@ function leanMost(n) {
   let best = null, bn = -1; // prettier-ignore
   for (const id in LEANS) {
     const L = LEANS[id], k = !SKILLED.got[L.first.id] ? L.first : L.then && !SKILLED.got[L.then.id] ? L.then : null; // prettier-ignore
-    if (!k || skillState(k.id) === "full" || L.move === "ship") continue;
+    if (!k || L.move === "ship") continue;
     const v = skillNear(k.id) + leanOf(id) * 0.01;
     if (v < 1 && v > bn) ((bn = v), (best = id));
   }
   if (best) leanBy(best, n);
 }
 // ---- changing ----
+// the moves it belongs to, in words: "dodge", or "dodge and grab"
+const skillMoves = k => [...new Set((k.of || [k.way + "."]).map(w => WAYS[w.split(".")[0]].name.toLowerCase()))].join(" and ");
+// what is about to change, nearest first: ids of those more than half way
+const growSoon = () =>
+  Object.keys(SKILL_AT)
+    .filter(id => ["soon", "leans"].includes(skillState(id)) && skillNear(id) > 0.55)
+    .sort((a, b) => skillNear(b) - skillNear(a));
 // the change that is ready to come, if there is one: the one you leaned to furthest
 function growNext() {
   let best = null, bn = 0; // prettier-ignore
   for (const id in SKILL_AT) {
     if (SKILLED.got[id] || skillNear(id) < 1 || skillState(id) !== "soon") continue;
-    const k = SKILL_AT[id], n = k.tier === 4 ? 99 : leanOf(k.lean); // prettier-ignore
+    const k = SKILL_AT[id], n = k.tier === 4 ? 99 : k.tier === 3 ? leanOf(k.of[0]) + leanOf(k.of[1]) : leanOf(k.lean); // prettier-ignore
     if (n > bn) ((bn = n), (best = id));
   }
   return best;
@@ -378,6 +385,7 @@ function skillLearn(id, free) {
   const k = SKILL_AT[id], was = skillStage(); // prettier-ignore
   if (!k || SKILLED.got[id]) return false;
   if (k.on) SKILLED.got[k.on] = true;
+  delete SKILLED.off[id];
   SKILLED.got[id] = true;
   if (free) SKILLED.free[id] = true;
   if (k.lean) SKILLED.lean[k.lean] = Math.max(leanOf(k.lean), GROW.at[k.tier - 1]);
@@ -392,6 +400,7 @@ function skillDrop(id) {
   const k = SKILL_AT[id];
   if (!SKILLED.got[id]) return false;
   const gone = [id, ...WAYS[k.way].skills.filter(q => q.on === id).map(q => q.id)];
+  if (k.tier === 3) SKILLED.off[id] = true;
   if (k.lean) SKILLED.lean[k.lean] = k.tier === 1 ? -GROW.at[0] : 0;
   for (const g of gone) (delete SKILLED.got[g], delete SKILLED.free[g]);
   const G = WAYS[k.way].great.id;
@@ -431,9 +440,16 @@ function growShow(id, stage, why) {
   const k = SKILL_AT[id], G = GROW, key = skillKey(k), was = stage ? `<u>They would call you ${stageNow().name.toLowerCase()} now</u>` : ""; // prettier-ignore
   G.el ||= Object.assign(document.createElement("div"), { id: "grew" });
   if (!G.el.parentNode) $("hud").append(G.el);
-  why ||= k.tier === 4 ? "Nobody else can do this" : k.tier === 2 ? "It goes on changing" : "Something in you has changed";
+  why ||=
+    k.tier === 4
+      ? "Nobody else can do this"
+      : k.tier === 3
+        ? "Two habits have become one"
+        : k.tier === 2
+          ? "It goes on changing"
+          : "Something in you has changed";
   const see = { keys: "K: look at it, or let it go", pad: padSay("{VIEW}: look at it, or let it go"), touch: "Pause, Skills: look at it, or let it go" }[PLAYWITH.now]; // prettier-ignore
-  G.el.innerHTML = `<i>${why}: ${WAYS[k.way].name.toLowerCase()}</i><b>${k.name}</b><p>${k.say}</p>${key ? `<s>${key}</s>` : ""}${was}${SKILLED.told < 3 ? `<em>${see}</em>` : ""}`;
+  G.el.innerHTML = `<i>${why}: ${skillMoves(k)}</i><b>${k.name}</b><p>${k.say}</p>${key ? `<s>${key}</s>` : ""}${was}${SKILLED.told < 3 ? `<em>${see}</em>` : ""}`;
   SKILLED.told = Math.min(3, SKILLED.told + 1);
   skillsKeep();
   G.card = { id, t: 0, len: 9 };
@@ -447,7 +463,7 @@ function growCard(dt) {
   C.t += dt;
   if (!FIGHT.down && C.t < C.len && !HUD.menu && !TALK.on) return GROW.el.classList.toggle("on", C.t > 0.05);
   GROW.el.classList.remove("on");
-  if (C.t > C.len + 0.6 || HUD.menu || TALK.on) ((GROW.card = null), (GROW.wait = 14));
+  if (C.t > C.len + 0.6 || HUD.menu || TALK.on) ((GROW.card = null), (GROW.wait = 25));
 }
 // what to press, by what you play with
 const KEYSAY = {

@@ -99,7 +99,7 @@ const TESTS = {
   },
   "a feared one: the guard thinks twice, and steps aside once"() {
     begin("well", [25, 0, 0]);
-    know("airstep", "ram", "peek", "iron", "face", "fingers", "silent", "cloud", "through");
+    know("airstep", "ram", "peek", "iron", "face", "fingers", "silent", "cloud", "through", "hop", "mark");
     (lawKnow("theft", 6), lawMark(1.2));
     const p = mindBody("lane1");
     bodyPlace(p.x + Math.cos(p.yaw) * 3, p.z + Math.sin(p.yaw) * 3, p.yaw + Math.PI);

@@ -57,3 +57,6 @@
 #grew p { margin: 0 } #grew s { display: inline-block; margin-top: .55em; padding: 0 .55em; text-decoration: none; border: 1px solid rgb(243 238 230 / .45); border-radius: 3px; font-size: .9em } #grew u { display: block; margin-top: .5em; text-decoration: none; color: rgb(255 176 92) }
 #grew em { display: block; margin-top: .6em; font-style: normal; font-size: .84em; color: rgb(243 238 230 / .66) }
 @media (max-height: 500px), (orientation: portrait) { #grew { top: 15vh; width: min(19em, 62vw); font-size: .84em; padding: .7em .9em } }
+/* a long life: the list scrolls, the words above it stay */
+#tree .soon { color: rgb(var(--on)) }
+@media (min-height: 501px) and (orientation: landscape) { #tree .ways { max-height: calc(100vh - 340px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / .3) transparent } }

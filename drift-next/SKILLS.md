@@ -2,16 +2,19 @@
 
 There are **no points and nothing to buy** (sem's choice, 24 Dec: plan B, "you become what you do"). You have ten moves. Each leans towards the way
 you use it, and when it leans far enough it changes. A change is **a new thing you can do**, never a number.
-Data and rules: `js/24a-moves.js`. What the older skills do: `js/24-skills.js`; the new ones, and what counts: `js/61-changes.js`. Screen: `js/42-tree.js`,
+Data and rules: `js/24a-moves.js`, the mixes `js/24b-mixes.js` (what they do: `js/62-mixes.js`). What the older skills do: `js/24-skills.js`; the new ones, and what counts: `js/61-changes.js`. Screen: `js/42-tree.js`,
 `css/tree.css`. Test: `node tools/skills.js` (`--part 1|2|3` side by side, `--only id,id`).
 
 ## How a move changes
 - Every use that matters leans one way (`lean(way)`): at most 2 in a fight and 5 in a place, so the same trick over and over gives nothing.
 - A **deed** (`js/60-deeds.js`, `node tools/deeds.js`) leans 3 at once; a **dare**, once in a life, 2 (`DARES`).
-- At **5** the move changes, at **14** it changes again the same way; a great skill at **32** for the whole move (`GROW`). Trial fights of a bot: the first
-  change after two to four fights.
+- At **5** the move changes, at **14** it changes again the same way; a great skill at **32** for the whole move (`GROW`).
+- **Mixes**: two ways of two moves, both at 8, make a skill of their own. There are 30.
+- **No limit** to how many you get, about 90 in all. What you do decides, so two players end up different: bots that jumped, slid or threw had other skills
+  after five fights.
 - It never comes in the middle of a fight. A card says what changed and with which key; cut short by a talk, it comes again.
-- **Two changes for each move**, three once you are Unbound. In the skill screen you can **let one go**, free, and that way must lean again from nothing.
+- In the skill screen you can **let one go**, free. That way must lean again from nothing; a mix you let go stays away.
+- **You never see what you could get.** The screen shows only what is yours, and says at most in which move something is changing.
 - One great skill at a time sits on its key.
 - Your past, a teacher and an old thing held against your chest each give a push or a first change (`FIRST_STEP`, `TEACHERS`).
 - An old save keeps its skills: they are put with the move they belong to (`skillsOld`).
@@ -21,8 +24,8 @@ Data and rules: `js/24a-moves.js`. What the older skills do: `js/24-skills.js`; 
 |---|---|---|
 | **Nobody** | 0 | two dodges and you are out of breath |
 | **Known** | 4 | a third breath; the slow moment lasts long enough to use |
-| **Feared** | 9 | breath comes back while you move; people get out of your way |
-| **Unbound** | 16 | a fourth breath; each move has room for a third change |
+| **Feared** | 10 | breath comes back while you move; people get out of your way |
+| **Unbound** | 20 | a fourth breath |
 
 ## All of them
 | move | what you do with it | first change | what it can become then |
@@ -68,6 +71,40 @@ Data and rules: `js/24a-moves.js`. What the older skills do: `js/24-skills.js`; 
 |  | fly close past their shots | **Give it back**: Her coils catch what flies at you, then throw it at whoever sent it. |  |
 | | *all of it* | **the great one** | **Dead in the dark**: You switch everything off. Their shots stop in the dark round you, wait, and go home. *Price:* She drifts, and for a while she has no power left. |
 
+
+## The mixes
+| name | made of | what it does |
+|---|---|---|
+| **Rain** | leap (aim), throw (at) | What you throw from the air comes down as three. (Not your knives: you have to pick those up.) |
+| **The wall throws you** | leap (wall), run (into) | Kick off a wall into somebody, and they fly. |
+| **From up there** | leap (wall), shoot (far) | Kick off a wall with a gun in your hand and all goes slow for a moment. Time enough to aim. |
+| **No need for a floor** | leap (wall), dodge (air) | Every wall you kick off gives you a breath back. |
+| **Out of the ceiling** | leap (down), grab (hide) | Come down on somebody who doesn't know you are there, and they are out before you stand. Nobody hears it. |
+| **All that iron** | leap (down), run (heavy) | Come down with a heavy gun in your arms, and whoever stands close goes over. |
+| **Up off them** | leap (aim), grab (row) | Jump while you hold somebody: they go down, and you go up. Higher than you ever could. |
+| **Already behind you** | dodge (close), grab (row) | Dodge up to somebody and you can take hold of them, whatever they see or do. |
+| **Dust in the eyes** | dodge (close), throw (steam) | Whoever you dodge past sees nothing for a while. |
+| **Your turn** | dodge (late), shoot (answer) | Dodge at the last instant and shoot: every shot round you turns and goes home. |
+| **Not up here** | dodge (air), shoot (answer) | Dodge in the air, and the shots close to you go back where they came from. |
+| **Under all of it** | run (slide), shoot (through) | Shoot while you slide and you take their legs. Plates and shields don't help them. |
+| **Brakes on fire** | run (slide), throw (steam) | Where you begin a slide, a cloud stays behind. |
+| **Something in the steam** | run (into), throw (steam) | Run into somebody out of a cloud, and they don't get up. |
+| **One takes the next** | run (into), endure (close) | Put somebody down close by, and whoever stands next to them stumbles. |
+| **They feel it in their teeth** | run (heavy), speak (threat) | Shoot a heavy gun close to people, and they lose what they were aiming at. |
+| **Nobody threw that** | crouch (behind), throw (at) | What you throw at somebody who doesn't know you are there puts them out at once. |
+| **Somebody else's feet** | crouch (behind), throw (fool) | While nobody is after you, what they hear of you they hear somewhere else: where you look. |
+| **You work here** | crouch (light), speak (kind) | Walk, don't run, and they take much longer to see that you shouldn't be here. |
+| **Wait for it** | crouch (cover), shoot (answer) | Sit behind something for a moment. With your next shot everything goes slow. |
+| **Their gun does it too** | grab (open), shoot (through) | While you hold somebody with a gun, yours never runs empty. |
+| **Something in their coat** | grab (open), throw (steam) | Throw somebody you hold, and a flash goes off among the others. |
+| **Sit with them a while** | grab (hide), endure (hide) | Put somebody out with nobody noticing, and you get a mark of health back. |
+| **Nothing left to lose** | endure (low), dodge (late) | On your last mark of health, dodging costs no breath. |
+| **The last one counts** | endure (low), shoot (far) | The last round in your gun goes through everybody in its way, and hits like four. |
+| **Lie there** | endure (low), speak (lies) | On your last mark, crouch and don't move: they believe you are done, and look away. Once in a fight. |
+| **Good warm steam** | endure (hide), throw (steam) | Stay in a cloud where nobody sees you, and you get a mark of health and all your breath back. |
+| **They went that way** | speak (lies), throw (fool) | Whoever loses you is sure they saw you go the other way. |
+| **She moves like you** | ship (late), dodge (late) | Dash with her just before a shot lands: it costs nothing, and she can do it again at once. |
+| **She drinks it** | ship (fire), endure (low) | When her coils are full of their shots, a bit of her closes up again. |
 
 ## In the world (js/45-ties.js)
 - The first card comes when you have said yes to Hob: what your past made of you.

@@ -129,6 +129,8 @@ const args = process.argv.slice(2),
     }
     out.jump = jump;
     // (every second fight in a row starts from other leftovers, so each is played twice)
+    // (and what you become on the way would change the next fight)
+    GROW.wait = 1e9;
     const same = [0, 0, 1, 1].map(k => ((SET.fly = k), JSON.stringify(HELMTEST.play("human", 60, 99))));
     out.same = same[0] === same[2] && same[1] === same[3];
     press("KeyV");

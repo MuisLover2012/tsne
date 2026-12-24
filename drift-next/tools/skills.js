@@ -16,6 +16,7 @@ function tries({ only, part }) {
     got = got.map(g => SKILL_WITH[g] || g);
     SKILLED.got = Object.fromEntries(got.map(g => [g, true]));
     SKILLED.great = got.find(g => SKILL_AT[g].tier === 4) || "";
+    SKILLED.off = {};
     GREAT.spent = {};
     GREAT.broken = {};
     placeStart("arena");
@@ -813,6 +814,363 @@ function tries({ only, part }) {
       T.step(5);
       return [hp === 5 && FIGHT.hp === 1, `six blows: health ${hp}; afterwards ${FIGHT.hp}`];
     },
+    // ---- the mixes (62-mixes.js): each with it and without ----
+    rain() {
+      const go = got => (set([], 4, 8.2, 0, got), key("Space"), T.step(0.2), armFling("limpet", 11, 0.2), ARMS.fly.filter(e => e.on && e.id === "limpet").length); // prettier-ignore
+      const no = go([]), yes = go(["rain"]); // prettier-ignore
+      set([], 4, 8.2, 0, ["rain"]);
+      armFling("limpet", 11, 0.2);
+      const floor = ARMS.fly.filter(e => e.on).length;
+      return [no === 1 && yes === 3 && floor === 1, `${yes} come down, ${no} without it, ${floor} from the floor`];
+    },
+    spring() {
+      const go = got => {
+        const [f] = set([[0, 5, 1.5, PI]], 4, 1.4, 0, got);
+        foeWake(f, false);
+        const hp = f.hp;
+        Object.assign(MOVE, { nx: 1, nz: 0, air: 0.3 });
+        B.y = 0.3;
+        B.ground = false;
+        wallKick();
+        T.step(0.4);
+        return hp - f.hp;
+      };
+      const no = go([]), yes = go(["spring"]); // prettier-ignore
+      return [no === 0 && yes >= 3, `off the wall into somebody: ${r2(yes)} off them, ${r2(no)} without it`];
+    },
+    corner() {
+      const go = got => {
+        const [f] = set([[0, 9, 8, PI]], 4, 8.2, 0, got);
+        foeWake(f, false);
+        Object.assign(MOVE, { nx: 1, nz: 0 });
+        PACES.slow = PACES.rest = 0;
+        wallKick();
+        return PACES.slow;
+      };
+      const no = go([]), yes = go(["corner"]); // prettier-ignore
+      return [no === 0 && yes > 0.3, `slow for ${r2(yes)} s after the wall`];
+    },
+    nofloor() {
+      const go = got => (set([], 4, 8.2, 0, got), (FIGHT.breath = 0), Object.assign(MOVE, { nx: 1, nz: 0 }), wallKick(), FIGHT.breath); // prettier-ignore
+      return [go([]) === 0 && go(["nofloor"]) === 1, "a wall gives a breath back"];
+    },
+    above() {
+      const go = got => {
+        const [f, g] = set([[0, 5.6, 8.2, 0], [1, 9, 11, 0]], 5, 8.2, 0, got); // prettier-ignore
+        MOVE.air = 0.5;
+        mixLand(0.5);
+        T.step(0.2);
+        return [f.dead, g.awake];
+      };
+      const no = go([]), yes = go(["above"]); // prettier-ignore
+      return [!no[0] && yes[0] && !yes[1], `landed on: ${yes[0]}, the other knows: ${yes[1]}`];
+    },
+    weight() {
+      const go = got => {
+        const [f] = set([[0, 6.3, 8.2, PI]], 5, 8.2, 0, got, "maul");
+        foeWake(f, false);
+        f.wait = 9;
+        const seen = [];
+        key("Space");
+        for (let i = 0; i < 24; i++) (T.step(0.05), seen.push(f.state));
+        return seen.includes("stagger") ? "stagger" : f.state;
+      };
+      const no = go([]), yes = go(["weight"]); // prettier-ignore
+      return [no !== "stagger" && yes === "stagger", `a jump with the Maul beside somebody: ${yes}, without it ${no}`];
+    },
+    takeoff() {
+      const go = got => {
+        const [f] = set([[0, 6, 8.2, 0]], 5, 8.2, 0, got);
+        T.step(0.1);
+        key("KeyE");
+        T.step(0.9);
+        key("Space");
+        return [f.dead, B.vy];
+      };
+      const no = go([]), yes = go(["takeoff"]); // prettier-ignore
+      return [!no[0] && yes[0] && yes[1] > 5.5, `they fall, and you go up with ${r2(yes[1])} m/s (${r2(no[1])} without it)`];
+    },
+    behindyou() {
+      const go = got => {
+        const [f] = set([[0, 7.5, 8.2, PI]], 5, 8.2, 0, got);
+        foeWake(f, false);
+        f.wait = 9;
+        T.hold("KeyW");
+        T.step(0.03);
+        key("KeyQ");
+        T.hold();
+        T.step(0.33);
+        bodyPlace(f.p.x - 1.1, f.p.z, 0);
+        T.step(0.04);
+        key("KeyE");
+        return GRAB.f === f;
+      };
+      return [!go([]) && go(["behindyou"]), "after a dodge you take somebody who looks at you"];
+    },
+    gift() {
+      const go = got => {
+        const [f] = set([[0, 6.8, 9.2, PI]], 5, 8.2, 0, got);
+        foeWake(f, false);
+        T.hold("KeyW");
+        T.step(0.03);
+        key("KeyQ");
+        T.step(0.3);
+        return f.blind || 0;
+      };
+      const yes = go(["gift"]);
+      return [!(go([]) > 0) && yes > 2, `blind for another ${r2(yes)} s`];
+    },
+    riposte() {
+      const go = got => {
+        const [f] = set([[0, 12, 8.2, PI]], 5, 8.2, 0, got);
+        foeWake(f, false);
+        f.wait = 9;
+        for (let i = 0; i < 5; i++) foeShot(8 + i * 0.3, 1.2, 7 + i * 0.6, -1, 0, null);
+        MIX.late = 2;
+        shoot();
+        return FOES.shots.filter(s => s.on && s.mine).length;
+      };
+      const no = go([]), yes = go(["riposte"]); // prettier-ignore
+      return [no === 0 && yes >= 4, `${yes} of 5 shots go home`];
+    },
+    airturn() {
+      const go = got => {
+        const [f] = set([[0, 12, 8.2, PI]], 5, 8.2, 0, ["airstep", ...got]);
+        foeWake(f, false);
+        f.wait = 9;
+        key("Space");
+        T.step(0.25);
+        for (let i = 0; i < 4; i++) foeShot(7.4 + i * 0.3, 1.4, 8.2, -1, 0, null);
+        key("Space");
+        return FOES.shots.filter(s => s.on && s.mine).length;
+      };
+      const no = go([]), yes = go(["airturn"]); // prettier-ignore
+      return [no === 0 && yes >= 3, `${yes} of 4 shots turn round`];
+    },
+    under() {
+      const go = got => {
+        const [f] = set([[0, 9, 8.2, PI]], 4, 8.2, 0, got);
+        foeWake(f, false);
+        f.wait = 9;
+        f.hp = f.K.hp = 30;
+        MOVE.kind = "slide";
+        FIRED.on = true;
+        deedBy("gun", () => foeHurt(f, 1, D, [9, 1, 8.2], false))();
+        FIRED.on = false;
+        return f.state;
+      };
+      const D = [1, 0, 0], no = go([]), yes = go(["under"]); // prettier-ignore
+      return [no !== "stagger" && yes === "stagger", `shot from a slide: ${yes}, without it ${no}`];
+    },
+    trail() {
+      const go = got => {
+        set([], 2, 9.3, 0, got);
+        const n = STEAM.all.length;
+        T.hold("KeyW ShiftLeft");
+        T.step(0.8);
+        key("KeyC");
+        T.step(0.1);
+        return STEAM.all.length - n;
+      };
+      return [go([]) === 0 && go(["trail"]) === 1, "a cloud where the slide began"];
+    },
+    outofsteam() {
+      const go = got => {
+        const [f] = set([[0, 6.2, 9.3, PI]], 4, 9.3, 0, got);
+        foeWake(f, false);
+        STEAM.all.push({ at: [5, 0.1, 9.3], r: 2.5, thick: 1, life: 5, seed: 1, lit: [] });
+        T.hold("KeyW ShiftLeft");
+        T.step(0.9);
+        return f.dead;
+      };
+      return [!go([]) && go(["outofsteam"]), "run into out of a cloud: they stay down"];
+    },
+    bowling() {
+      const go = got => {
+        const [f, g] = set([[0, 6, 8.2, PI], [1, 7, 9.2, PI]], 5, 8.2, 0, got); // prettier-ignore
+        (foeWake(f, false), foeWake(g, false));
+        foeHurt(f, 99, [1, 0, 0], [6, 1.2, 8.2], false);
+        return g.state;
+      };
+      const no = go([]), yes = go(["bowling"]); // prettier-ignore
+      return [no !== "stagger" && yes === "stagger", `who stands next to it: ${yes}, without it ${no}`];
+    },
+    loud() {
+      const go = got => {
+        const [f] = set([[0, 8, 11, PI]], 5, 8.2, 0, got, "maul");
+        foeWake(f, false);
+        f.charge = 0.5;
+        f.wait = 0.1;
+        gunFire(gunNow());
+        return f.charge;
+      };
+      return [go([]) > 0.4 && go(["loud"]) === 0, "a heavy shot close by: they lose what they aimed at"];
+    },
+    hush() {
+      const go = got => {
+        const [f] = set([[0, 8, 8.2, 0]], 5, 8.2, 0, got);
+        f.hp = f.K.hp;
+        deedBy("throw", () => foeHurt(f, 0.5, [1, 0, 0], [8, 1.2, 8.2], false))();
+        return f.dead;
+      };
+      return [!go([]) && go(["hush"]), "thrown at somebody who doesn't know: out at once"];
+    },
+    echoes() {
+      const go = got => {
+        const [f] = set([[0, 6, 12, PI / 2]], 4, 8.2, 0, got);
+        noiseMake(B.x, B.z, 12);
+        return Math.hypot(f.lx - B.x, f.lz - B.z);
+      };
+      const no = go([]), yes = go(["echoes"]); // prettier-ignore
+      return [no < 0.1 && yes > 3, `they hear you ${r2(yes)} m from where you are`];
+    },
+    belong() {
+      const go = got => {
+        const [f] = set([[0, 9.5, 8.2, PI]], 4, 8.2, 0, got);
+        let t = 0;
+        for (; t < 12 && !f.awake; t += 0.1) T.step(0.1);
+        return t;
+      };
+      const no = go([]), yes = go(["belong"]); // prettier-ignore
+      return [yes > no * 2, `seen after ${r2(yes)} s, without it ${r2(no)} s`];
+    },
+    waitforit() {
+      const go = got => {
+        const [f] = set([[0, 9, 8, PI]], 5, 8.2, 0, got);
+        foeWake(f, false);
+        MIX.cover = 1.5;
+        PACES.slow = 0;
+        shoot();
+        return PACES.slow;
+      };
+      return [go([]) === 0 && go(["waitforit"]) > 0.3, "the first shot from behind something: all goes slow"];
+    },
+    loot() {
+      const go = got => {
+        const [f] = set([[0, 6, 8.2, 0]], 5, 8.2, 0, got, "tack");
+        f.K = { ...f.K, gun: true };
+        T.step(0.1);
+        key("KeyE");
+        T.step(0.9);
+        GUN.load.tack = 1;
+        gunFire(gunNow());
+        gunFire(gunNow());
+        return [GUN.load.tack, GRAB.f === f];
+      };
+      const no = go([]), yes = go(["loot"]); // prettier-ignore
+      return [no[0] <= 0 && yes[0] === 1 && yes[1], `rounds left: ${yes[0]}, without it ${no[0]}`];
+    },
+    bang() {
+      const go = got => {
+        const [f, g] = set([[0, 6, 8.2, 0], [1, 9, 9.5, PI]], 5, 8.2, 0, got); // prettier-ignore
+        T.step(0.1);
+        key("KeyE");
+        T.step(0.95);
+        foeWake(g, false);
+        grabThrow();
+        return [f.dead, g.blind || 0];
+      };
+      const no = go([]), yes = go(["bang"]); // prettier-ignore
+      return [yes[0] && !(no[1] > 0) && yes[1] > 2, `thrown among them: blind for ${r2(yes[1])} s`];
+    },
+    rested() {
+      const go = got => {
+        set([[0, 6, 8.2, 0]], 5, 8.2, 0, got);
+        T.step(0.1);
+        FIGHT.hp = 2;
+        key("KeyE");
+        T.step(0.4);
+        key("KeyE");
+        T.step(2.5);
+        return FIGHT.hp;
+      };
+      const no = go([]), yes = go(["rested"]); // prettier-ignore
+      return [yes === no + 1, `health ${no} without it, ${yes} with it`];
+    },
+    nothingleft() {
+      const go = got => (set([], 4, 8.2, 0, got), (FIGHT.hp = 1), (FIGHT.breath = 1), key("KeyQ"), [MOVE.kind, FIGHT.breath]);
+      const no = go([]), yes = go(["nothingleft"]); // prettier-ignore
+      return [no[1] === 0 && yes[0] === "dodge" && yes[1] === 1, "a dodge on your last mark costs nothing"];
+    },
+    lastround() {
+      const go = got => {
+        const L = set([[0, 8, 8.2, PI], [1, 11, 8.2, PI]], 5, 8.2, 0, got, "tack"); // prettier-ignore
+        for (const f of L) (foeWake(f, false), (f.wait = 9), (f.hp = 20));
+        face(L[0]);
+        GUN.load.tack = 1;
+        gunFire(gunNow());
+        return L.map(f => 20 - f.hp);
+      };
+      const no = go([]), yes = go(["lastround"]); // prettier-ignore
+      return [yes[0] > no[0] * 2.5 && no[1] === 0 && yes[1] > 0, `the first loses ${r2(yes[0])}, the one behind ${r2(yes[1])}; without it ${r2(no[0])}, ${r2(no[1])}`]; // prettier-ignore
+    },
+    playdead() {
+      const go = got => {
+        const [f] = set([[0, 14, 8.2, PI]], 4, 8.2, 0, got);
+        foeWake(f, false);
+        f.wait = 99;
+        FIGHT.hp = 1;
+        FIGHT.mercy = 9;
+        T.hold("KeyC");
+        T.step(1.9);
+        const lost = !f.awake;
+        T.hold();
+        return [lost, FIGHT.hp];
+      };
+      return [!go([])[0] && go(["playdead"])[0], "crouched and still on the last mark: they look away"];
+    },
+    steamheal() {
+      const go = got => {
+        set([], 5, 8.2, 0, got);
+        FIGHT.hp = 2;
+        STEAM.all.push({ at: [5, 0.1, 8.2], r: 2.5, thick: 1, life: 6, seed: 1, lit: [] });
+        T.step(2.4);
+        return FIGHT.hp;
+      };
+      return [go([]) === 2 && go(["steamheal"]) === 3, "in a cloud, unseen: a mark comes back"];
+    },
+    wrongway() {
+      const go = got => {
+        const [f] = set([[0, 9, 9, PI]], 5, 8.2, 0, got);
+        foeWake(f, false);
+        foeLose(f);
+        return Math.hypot(f.lx - B.x, f.lz - B.z);
+      };
+      const no = go([]), yes = go(["wrongway"]); // prettier-ignore
+      return [no < 1 && yes > 5, `they look ${r2(yes)} m from you, without it ${r2(no)} m`];
+    },
+    samebody() {
+      const go = got => {
+        set([], 5, 8, 0, got);
+        placeStart("lane");
+        T.step(0.1);
+        helmSit(true);
+        spFightStart("first");
+        HELM.away = null;
+        Object.assign(HELM, { dashT: -1, dashWait: 0, en: 100, dead: 0 });
+        const S = SPACE.ship.at;
+        spShotNew(S[0] + 12, S[1], S[2], -1, 0, 0, 60, 0.6, SP_HEAVY, false);
+        for (const s of SPSHOTS) if (s.on) s.white = 1;
+        const late = helmLate();
+        helmDash();
+        return [late, HELM.en];
+      };
+      const no = go([]), yes = go(["samebody"]); // prettier-ignore
+      return [yes[0] && no[1] < 100 && yes[1] === 100, `a late dash leaves her ${yes[1]} of 100, without it ${no[1]}`];
+    },
+    drinks() {
+      const go = got => {
+        set([], 5, 8, 0, got);
+        placeStart("lane");
+        T.step(0.1);
+        helmSit(true);
+        spFightStart("first");
+        Object.assign(HELM, { charge: 0, plates: 3, dead: 0 });
+        for (let i = 0; i < 12; i++) helmCharge();
+        return HELM.plates;
+      };
+      return [go([]) === 3 && go(["drinks"]) === 4, "full coils close one plate"];
+    },
     deadship() {
       SKILLED.got = { deadship: true };
       placeStart("lane");
@@ -885,30 +1243,35 @@ function rules() {
     skill("airstep") && GROW.card && /step on nothing/i.test(GROW.el.textContent),
     "a quiet moment: the dodge has changed, and a card says so",
   );
-  quiet(30);
+  quiet(50);
   leanBy("dodge.air", 9);
   leanBy("dodge.late", 5);
   quiet(2);
   say(skill("airtwo") && !skill("ghost"), "further the same way: it goes deeper. One change at a time");
-  quiet(40);
-  say(skill("ghost") && moveRoom("dodge") === 0, "and then the second way");
-  leanBy("dodge.close", 9);
-  quiet(40);
-  say(!skill("through") && skillState("through") === "full", "two ways change a move, there is no room for the third");
+  quiet(50);
+  say(skill("ghost"), "and then the second way");
+  leanBy("dodge.close", 5);
+  quiet(50);
+  say(skill("through"), "a third way too: there is no limit to it");
   say(skillState("storm") === "leans" && !skill("storm"), "Storm waits until both have gone far");
   leanBy("dodge.air", 9);
   leanBy("dodge.late", 12);
-  quiet(60);
+  quiet(130);
   say(skill("steamstep") && skill("storm") && greatNow() === "storm", "then it comes, and is on its key");
-  say(skillStage() === 1 && FIGHT.most === 3, `${skillCount()} changes: Known, with a third breath`);
+  say(skillStage() === 1 && FIGHT.most === 3, `${skillCount()} changes: ${stageNow().name}, with ${FIGHT.most} breaths`);
   skillDrop("ghost");
   say(
-    !skill("ghost") && !skill("steamstep") && !skill("storm") && skill("airtwo") && leanOf("dodge.late") < 0,
-    "let one go: what grew from it goes too, and the great one",
+    !skill("ghost") && !skill("steamstep") && skill("airtwo") && leanOf("dodge.late") < 0,
+    "let one go: what grew from it goes too",
   );
-  GROW.wait = 0;
-  quiet(3);
-  say(skill("through"), "and what had no room comes in its place");
+  leanBy("throw.steam", 9);
+  leanBy("dodge.close", 4);
+  say(growSoon()[0] === "cloud" || growSoon().includes("gift"), "you can feel it coming");
+  quiet(90);
+  say(skill("gift"), "two habits together make something of their own");
+  skillDrop("gift");
+  quiet(60);
+  say(!skill("gift") && skillState("gift") === "off", "let go, it does not come again");
   const kept = JSON.stringify(ledgerOut());
   LEDGER.facts = { "you.from": "thief" };
   say(skillCount() === 1 && skill("silent") && canDo("steal"), "another game: another body, the thief's");
@@ -942,7 +1305,7 @@ function rules() {
   leanBy("throw.at", 3);
   SKILLED.lent = false;
   say(leanOf("throw.at") === 7, "with everything lent to you nothing counts");
-  for (const id in SKILL_AT) if (!SKILL_AT[id].say || !ICONS[id] || !DEMOS[id]) say(false, id + " has no words, sign or scene");
+  for (const id in SKILL_AT) if (!SKILL_AT[id].say || (!SKILL_AT[id].of && (!ICONS[id] || !DEMOS[id]))) say(false, id + " has no words, sign or scene");
   for (const id in LEANS)
     if (!Object.values(DEED_LEANS).flat().includes(id) && !["dodge.air", "leap.wall", "leap.down", "ship.wreck"].includes(id))
       say(false, "no deed leans " + id);
