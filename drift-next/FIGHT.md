@@ -48,3 +48,8 @@ Who finds a body tells the others.
 Eighteen more, each one idea; numbers are in its row of `GUNS`. Pistols: Skip (off walls), Hush (wakes nobody). Heavy: Lob (balls that also throw you), Gyre (winds up while you run). Long: Tie (a cord that pulls two together).
 Beams: Torch (through plates), Arc (leaps on). Relics: Echo (what just misses you is yours), Swap (change places), Still (shots hang). Hand: Knife, Baton, Breaker, Iron. Thrown: Flash, Kettle, Magnet, Limpet.
 Foes: warden (behind a plate), flay (two knives, leaps), drone (flies), drummer (Maul), breacher (Gate). Test: `tools/fight.js --arms` (each quirk), `--bots` (a bot must win with each; `BOTS="swap still"` for some).
+
+## Impact (js/46-impact.js) and the test room (js/47-testroom.js)
+A hit stops the world for 20 to 115 ms (`impactStop`), throws bits, moves who is hit, jolts your eyes (less with "Head movement"), sounds deeper, and a shot leaves a mark that glows and cools.
+It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as they were. New weapons get it by calling `foeHurt`.
+"Test the fighting" on the start menu: `TRY_WHO` (who), `TRY_SET` (the rows). Test: `node tools/testroom.js`. Not there yet, and in the old game: crates and lamps that break, guards who take cover and call for help.

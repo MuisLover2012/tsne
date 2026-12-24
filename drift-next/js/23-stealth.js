@@ -2,7 +2,7 @@
 // ---- soft things in the air: steam and hot shots. One picture for all: discs that face you, blended, drawn after the glass (06 calls puffsDraw) ----
 // A place gives `steams: [{ at: [x, y, z], r }]`: a cloud r metres wide and 2.2 m high. cloudMake adds one of your own
 const STEAM = { all: [], n: 26, high: 2.2, mine: null, rest: 0 };
-const PUFF = { max: 240, n: 0, data: null, prog: null, vao: null, buf: null, light: [0, 0, 0] };
+const PUFF = { max: 440, n: 0, data: null, prog: null, vao: null, buf: null, light: [0, 0, 0] };
 const PUFF_VS = `
 layout(location=0) in vec4 aAt; layout(location=1) in vec4 aCol; layout(location=2) in vec2 aMore; // where and how big; colour and strength; seed, sort
 uniform mat4 uView; uniform vec3 uRight, uUp, uEye; out vec2 vQ; out vec4 vC; out vec2 vM; out float vY;
@@ -18,6 +18,7 @@ float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
 void main() {
   float r = length(vQ); if (r > 1.) discard;
+  if (vM.y > 1.5) { o = vec4(vC.rgb * vC.a, vC.a); return; } // a hard little bit (46)
   if (vM.y > .5) { // a hot ball: a white heart that hurts, a coloured skin, a soft halo that does not
     float heart = smoothstep(.33, .17, r), skin = smoothstep(.55, .46, r), halo = pow(1. - r, 3.);
     vec3 c = mix(vC.rgb * .85, vec3(3.2, 2.7, 1.9), heart) * skin + vC.rgb * halo * .5;
@@ -130,6 +131,7 @@ function puffsDraw(t) {
     else puffAdd(s.x, s.y, s.z, 0.2 * k, 1.5, 0.36, 0.06, 1, 0, 1);
   }
   for (const f of FOES.list) if (!f.dead && f.charge > 0.03) puffAdd(f.tip.mat[12], f.tip.mat[13], f.tip.mat[14], 0.15 * f.charge * (1 + 0.1 * Math.sin(FOES.t * 40)), 1.5, 0.5, 0.12, 1, 0, 1);
+  impactDraw();
   if (!PUFF.n) return;
   const p = PUFF.prog;
   gl.useProgram(p.p);

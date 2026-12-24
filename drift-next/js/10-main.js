@@ -25,7 +25,7 @@ function tick(dt) {
   for (rest += slow ? dt * fightPace(dt) : dt; rest >= STEP; rest -= STEP) bodyStep(STEP);
   bodyGazeTick(dt);
   useTick(dt);
-  if (slow) dt *= PACES.world;
+  if (slow) dt *= PACES.world * impactPace(dt); // (and a blink of nearly nothing when a blow lands: 46)
   for (const m of PLACE.movers) if (m.tick) callSafe(m.name, m.tick, dt);
   if (PLACE.tick) callSafe("place", PLACE.tick, dt);
   if (typeof sceneTick === "function") callSafe("sceneTick", sceneTick, dt);
