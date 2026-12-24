@@ -53,6 +53,11 @@ Nineteen more, each one idea; numbers are in its row of `GUNS`. Pistols: Skip (o
 Automatic: Rasp (what shooters carry and drop; it climbs). Torch: a flamethrower. Arc (leaps on). Relics: Echo (what just misses you is yours), Swap (change places), Still (shots hang). Hand: Knife, Baton, Breaker, Iron. Thrown: Flash, Kettle, Magnet, Limpet.
 Foes: warden (behind a plate), flay (two knives, leaps), drone (flies), drummer (Maul), breacher (Gate). Test: `tools/fight.js --arms` (each quirk), `--bots` (a bot must win with each; `BOTS="swap still"` for some).
 
+## The plain guns (`js/43b-plain.js`), test `tools/plain.js`
+Twelve that only shoot lead. Pistols: Clerk (small, quiet), Warrant (service pistol), Elder (revolver), Sparrow (machine pistol). Two hands: Stitch (submachine gun), Marcher (bursts of three), Dray (heavy, single), Broom (pump), Thresher (automatic shotgun), Longhand, Widow and Anvil (with a glass: `scope`).
+Who carries them: watchman, trooper, sprayer, sweeper, marksman (one round after 1.9 s; the glass blinks first), captain. `foePlain(k)` picks one for the wrecks.
+**Where light is allowed**: people of today make powder, brass and lead: a flash, sparks, a thin streak. Torch, Arc and Tie are ship tools: fire, sparks, a cable. Only the relics (Echo, Swap, Still; `rare: true`) give a light nobody understands. Tamo tells you so (`SHOP_SHINE`). A new gun keeps to this.
+
 ## Impact (js/46-impact.js) and the test room (js/47-testroom.js)
 A hit stops the world for 20 to 115 ms (`impactStop`), throws bits, moves who is hit, jolts your eyes (less with "Head movement"), sounds deeper, and a shot leaves a mark that glows and cools.
 It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as they were. New weapons get it by calling `foeHurt`.

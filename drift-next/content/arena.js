@@ -81,7 +81,8 @@ addPlace("arena", () => {
   r.box(4.23, G - 0.09, 0.29, 22.97, G - 0.05, 1.97, [0.24, 0.24, 0.3], { wear: 1 });
   floorGrateHigh(4.2, 0.26, 23, 2.0);
   function floorGrateHigh(x0, z0, x1, z1) {
-    for (const z of [z0, (z0 + z1) / 2 - 0.04, z1 - 0.1]) r.box(x0, G - 0.2, z, x1, G - 0.05, z + 0.1, [0.3, 0.29, 0.34], { wear: 1 });
+    for (const z of [z0, (z0 + z1) / 2 - 0.04, z1 - 0.1])
+      r.box(x0, G - 0.2, z, x1, G - 0.05, z + 0.1, [0.3, 0.29, 0.34], { wear: 1 });
     r.box(x0, G - 0.05, z0, x1, G, z1, [0.31, 0.29, 0.31], { kind: "deck", wear: 1 });
   }
   for (let x = 4.3; x < 23.2; x += 3.7) {
@@ -92,7 +93,8 @@ addPlace("arena", () => {
   r.box(5.8, G + 0.95, 1.91, 15.6, G + 1.03, 1.99, [0.5, 0.33, 0.16], { wear: 1, solid: false });
   r.box(5.8, G + 0.46, 1.93, 15.6, G + 0.51, 1.98, [0.36, 0.33, 0.34], { wear: 1, solid: false });
   r.box(19, G + 0.95, 1.91, 23, G + 1.03, 1.99, [0.5, 0.33, 0.16], { wear: 1, solid: false });
-  for (let i = 0; i < 9; i++) r.box(1.8 + i * 0.27, i * 0.267, 0.3, 2.09 + i * 0.27, 0.267 + i * 0.267, 1.5, [0.29, 0.28, 0.33], { wear: 1 });
+  for (let i = 0; i < 9; i++)
+    r.box(1.8 + i * 0.27, i * 0.267, 0.3, 2.09 + i * 0.27, 0.267 + i * 0.267, 1.5, [0.29, 0.28, 0.33], { wear: 1 });
   for (const x of [7.5, 14.4, 20.4]) {
     const face = r.box(x - 0.4, G - 0.24, 1.2, x + 0.4, G - 0.21, 1.28, [1, 0.8, 0.55], { glow: 0.3, solid: false });
     r.lamp(x, G - 0.28, 1.24, { power: 6, reach: 5.5, fill: 0.35, face, shadow: false });
@@ -103,14 +105,25 @@ addPlace("arena", () => {
     r.box(x + 0.04, y + 0.03, z + 0.04, x + w - 0.04, y + h - 0.02, z + d - 0.04, c, { wear: 0.8 });
     for (const [a, b] of [[0, 0], [w - 0.09, 0], [0, d - 0.09], [w - 0.09, d - 0.09]]) r.box(x + a, y, z + b, x + a + 0.09, y + h, z + b + 0.09, [0.31, 0.29, 0.31], { wear: 1 }); // prettier-ignore
     for (const v of [0, h - 0.09]) {
-      for (const b of [0, d - 0.08]) r.box(x + 0.09, y + v, z + b, x + w - 0.09, y + v + 0.09, z + b + 0.08, [0.31, 0.29, 0.31], { wear: 1 });
-      for (const a of [0, w - 0.08]) r.box(x + a, y + v, z + 0.09, x + a + 0.08, y + v + 0.09, z + d - 0.09, [0.31, 0.29, 0.31], { wear: 1 });
+      for (const b of [0, d - 0.08])
+        r.box(x + 0.09, y + v, z + b, x + w - 0.09, y + v + 0.09, z + b + 0.08, [0.31, 0.29, 0.31], { wear: 1 });
+      for (const a of [0, w - 0.08])
+        r.box(x + a, y + v, z + 0.09, x + a + 0.08, y + v + 0.09, z + d - 0.09, [0.31, 0.29, 0.31], { wear: 1 });
     }
     const n = Math.max(2, Math.round(w / 0.42)),
       m = Math.max(2, Math.round(d / 0.42));
     for (let i = 1; i < n; i++) for (const b of [0.02, d - 0.05]) r.box(x + (w * i) / n - 0.03, y + 0.09, z + b, x + (w * i) / n + 0.03, y + h - 0.09, z + b + 0.03, c.map(v => v * 1.15), { wear: 1, solid: false }); // prettier-ignore
     for (let i = 1; i < m; i++) for (const a of [0.02, w - 0.05]) r.box(x + a, y + 0.09, z + (d * i) / m - 0.03, x + a + 0.03, y + h - 0.09, z + (d * i) / m + 0.03, c.map(v => v * 1.15), { wear: 1, solid: false }); // prettier-ignore
-    r.box(x + 0.09, y + h - 0.03, z + 0.09, x + w - 0.09, y + h - 0.006, z + d - 0.09, c.map(v => v * 0.8), { wear: 1 });
+    r.box(
+      x + 0.09,
+      y + h - 0.03,
+      z + 0.09,
+      x + w - 0.09,
+      y + h - 0.006,
+      z + d - 0.09,
+      c.map(v => v * 0.8),
+      { wear: 1 },
+    );
     breakable(r, from, [x, y, z, x + w, y + h, z + d], c);
   };
   crate(4.4, 5.2, 2.4, 1.1, 1, RUST);
@@ -126,7 +139,12 @@ addPlace("arena", () => {
   crate(15.6, 13.2, 1.2, 1.2, 1, SAND);
   // a hauling cart on its side, plates, a coil of hose, oil
   r.box(20.2, 0.02, 3.2, 21.9, 0.9, 3.34, [0.33, 0.24, 0.18], { wear: 1, turn: [0.22, 0, 0], pivot: [21, 0.02, 3.2] });
-  for (const x of [20.4, 21.6]) r.box(x - 0.13, 0.3, 3.33, x + 0.13, 0.56, 3.45, [0.1, 0.1, 0.12], { kind: "rubber", turn: [0.22, 0, 0], pivot: [21, 0.02, 3.2] });
+  for (const x of [20.4, 21.6])
+    r.box(x - 0.13, 0.3, 3.33, x + 0.13, 0.56, 3.45, [0.1, 0.1, 0.12], {
+      kind: "rubber",
+      turn: [0.22, 0, 0],
+      pivot: [21, 0.02, 3.2],
+    });
   floorPatch(r, 1.2, 6.2, 2.7, 7.3);
   floorPatch(r, 17.4, 8.6, 18.4, 9.9, [0.3, 0.29, 0.33]);
   puddle(r, 20.8, 9.6, 1.5, 1.2);
@@ -156,27 +174,58 @@ addPlace("arena", () => {
     // unaware at first: one looks out over the gap, one walks his round, one sits it out by the wall. Way: where they walk, and which way they look there
     foes: [
       { kind: "gunner", x: 10.6, z: 13.6, yaw: 0 },
-      { kind: "gunner", x: 18.6, z: 8, yaw: Math.PI / 2, way: [[18.6, 8, Math.PI / 2], [17.6, 3.4, 0], [21.6, 5.4, Math.PI]] },
-      { kind: "hauler", x: 21.4, z: 10, yaw: Math.PI, way: [[21.4, 10, Math.PI], [17, 11.2, 0]] },
+      {
+        kind: "gunner",
+        x: 18.6,
+        z: 8,
+        yaw: Math.PI / 2,
+        way: [
+          [18.6, 8, Math.PI / 2],
+          [17.6, 3.4, 0],
+          [21.6, 5.4, Math.PI],
+        ],
+      },
+      {
+        kind: "hauler",
+        x: 21.4,
+        z: 10,
+        yaw: Math.PI,
+        way: [
+          [21.4, 10, Math.PI],
+          [17, 11.2, 0],
+        ],
+      },
     ],
     // then the lights fail, and more come in by these doors
-    doors: [[26.4, 8.6], [25.8, 3], [22, 14.6], [1.4, 14.6], [8.6, 7.6], [1.6, 4]],
+    doors: [
+      [26.4, 8.6],
+      [25.8, 3],
+      [22, 14.6],
+      [1.4, 14.6],
+      [8.6, 7.6],
+      [1.6, 4],
+    ],
     waves: [
-      { who: ["gunner", "gunner", "flay", "drone"], say: "The lights go. Somebody is coming in." },
-      { who: ["warden", "warden", "gunner", "breacher"], say: "More of them, behind plates." },
-      { who: ["drummer", "hauler", "warden", "flay", "flay", "drone", "drone"], say: "This is all they have." },
+      { who: ["trooper", "watchman", "flay", "drone"], say: "The lights go. Somebody is coming in." },
+      { who: ["warden", "warden", "marksman", "sweeper"], say: "More of them, behind plates." },
+      { who: ["captain", "hauler", "warden", "flay", "sprayer", "drone", "drone"], say: "This is all they have." },
     ], // prettier-ignore
     tick: dt => ticks.forEach(f => f(dt)),
   };
-  // the rack at the start: every weapon there is, on a board along the west wall, each on two pegs, two lamps over it
-  {
-    const z0 = 2.3, z1 = 6.2, X = 0.36; // prettier-ignore
+  // the racks at the start: every weapon there is, on two boards along the west wall, each on two pegs, two lamps over it
+  const rack = (z0, z1, rows) => {
+    const X = 0.36;
     for (const z of [z0, (z0 + z1) / 2, z1]) r.box(0.24, 0, z - 0.035, X - 0.03, 2.5, z + 0.035, [0.31, 0.29, 0.34], { wear: 1 });
-    for (let i = 0; i < 7; i++) r.box(X - 0.03, 0.62 + i * 0.26, z0, X, 0.87 + i * 0.26, z1, i % 3 ? [0.16, 0.175, 0.23] : [0.18, 0.19, 0.24], { wear: 0.6, rim: 0 });
+    for (let i = 0; i < 7; i++)
+      r.box(X - 0.03, 0.62 + i * 0.26, z0, X, 0.87 + i * 0.26, z1, i % 3 ? [0.16, 0.175, 0.23] : [0.18, 0.19, 0.24], {
+        wear: 0.6,
+        rim: 0,
+      });
     for (const y of [0.56, 2.44]) r.box(X - 0.05, y, z0 - 0.04, X + 0.015, y + 0.06, z1 + 0.04, [0.36, 0.33, 0.34], { wear: 1 });
     for (const z of [z0 + 0.95, z1 - 0.95]) {
       const face = r.box(X + 0.34, 2.53, z - 0.55, X + 0.42, 2.555, z + 0.55, [1, 0.8, 0.55], { glow: 0.35, solid: false });
-      for (const q of [z - 0.4, z + 0.4]) r.box(X - 0.04, 2.5, q, X + 0.42, 2.53, q + 0.03, [0.3, 0.29, 0.34], { wear: 1, solid: false });
+      for (const q of [z - 0.4, z + 0.4])
+        r.box(X - 0.04, 2.5, q, X + 0.42, 2.53, q + 0.03, [0.3, 0.29, 0.34], { wear: 1, solid: false });
       r.lamp(X + 0.42, 2.5, z, { power: 9, reach: 5, cone: 160, fill: 0.5, face, shadow: false, dir: [-0.12, -1, 0] });
     }
     // rows from the top, each spread over the board by how long its weapons are. The muzzle looks to the right as you face it
@@ -197,7 +246,7 @@ addPlace("arena", () => {
         if (up) (Object.assign(M, { 0: 0, 1: 1, 2: 0, 4: 0, 5: 0, 6: 1, 8: 1, 9: 0, 10: 0, 12: X + off + 0.02, 13: y + low, 14: z }), r.box(X, y - 0.015, z - 0.09, X + 0.16, y, z + 0.09, [0.36, 0.33, 0.34], { wear: 1, solid: false }));
         else {
           Object.assign(M, { 0: 0, 1: 0, 2: -1, 4: 0, 5: 1, 6: 0, 8: 1, 9: 0, 10: 0, 12: X + off, 13: y, 14: z });
-          const at = g.slot === "hand" ? [-0.1, 0.05] : ["tack", "skip", "hush", "swap", "still"].includes(id) ? [0.05, 0.1] : [0.1, 0.27]; // prettier-ignore
+          const at = g.slot === "hand" ? [-0.1, 0.05] : ["tack", "skip", "hush", "swap", "still", "clerk", "warrant", "elder", "sparrow"].includes(id) ? [0.05, 0.1] : [0.1, 0.27]; // prettier-ignore
           const under = g.slot === "hand" ? 0.016 : { maul: 0.02, echo: 0.024, lob: 0.024, needle: -0.006, tie: -0.006, gate: 0.028 }[id] ?? (at[0] < 0.08 ? 0 : 0.024); // prettier-ignore
           for (const q of at) r.box(X, y - under - 0.016, z - q - 0.009, X + off + 0.05, y - under, z - q + 0.009, [0.5, 0.33, 0.16], { wear: 1, solid: false }); // prettier-ignore
         }
@@ -211,11 +260,23 @@ addPlace("arena", () => {
           go: () => ((m.hidden = g.slot !== "throw"), armGive(id, g.stock || 1)),
         });
       }; // prettier-ignore
-    row(2.18, ["needle", "tie", "maul"]);
-    row(1.8, ["torch", "rasp", "lob", "arc", "gyre"]);
-    row(1.44, ["gate", "echo", "hush", "skip", "swap", "still"]);
-    row(1.1, ["hammer", "baton", "iron", "knife", "tack"]);
-    row(0.72, ["flash", "steam", "magnet", "limpet"]);
+    for (const [y, ids] of rows) row(y, ids);
+  };
+  rack(2.3, 6.2, [
+    [2.18, ["needle", "tie", "maul"]],
+    [1.8, ["torch", "rasp", "lob", "arc", "gyre"]],
+    [1.44, ["gate", "echo", "hush", "skip", "swap", "still"]],
+    [1.1, ["hammer", "baton", "iron", "knife", "tack"]],
+    [0.72, ["flash", "steam", "magnet", "limpet"]],
+  ]);
+  // (powder and lead)
+  rack(8.7, 12, [
+    [2.18, ["anvil", "widow"]],
+    [1.82, ["longhand", "marcher", "stitch"]],
+    [1.46, ["dray", "broom", "thresher"]],
+    [1.1, ["clerk", "warrant", "elder", "sparrow"]],
+  ]);
+  {
     // while the lights are out between two waves
     const lamps = r.lamps.map(l => [l, l.on ?? 1]);
     let was = 0;

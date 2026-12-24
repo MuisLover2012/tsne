@@ -5,7 +5,9 @@ const GRIPS = { again: 0, twice: false, full: 0, swapT: 9, later: [], hook: null
 const GRP = v3(), GRQ = v3(); // prettier-ignore
 const holds = (arm, id) => GUN.id === arm && skill(id);
 // does this gun lie still in your hands now? (21 asks: no kick, no push, hardly any spread)
-const gunSteady = () => holds("maul", "maulCalm") && BODY.ground && !MOVE.kind;
+function gunSteady() {
+  return holds("maul", "maulCalm") && BODY.ground && !MOVE.kind;
+}
 // the Skip's ball came off a wall at `from`: it turns to who is nearest (43 asks)
 function skipTurn(from, dir) {
   if (!skill("skipFind")) return;

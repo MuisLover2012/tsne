@@ -61,10 +61,12 @@ function roundsDraw() {
     if (!s.on || !s.round) continue;
     const L = s.mine ? ROUNDS.yours : ROUNDS.theirs, q = L[s.mine ? b++ : a++]; // prettier-ignore
     if (!q) continue;
-    const v = len3(s.vx, s.vy, s.vz) || 1, back = Math.min(1.7, s.t * v) / v; // prettier-ignore
+    const v = len3(s.vx, s.vy, s.vz) || 1, back = Math.min(1.2, s.t * v) / v; // prettier-ignore
     armBeamSet(q, vset(RND, s.x - s.vx * back, s.y - s.vy * back, s.z - s.vz * back), vset(RNQ, s.x, s.y, s.z), 1);
     // (thin where it is close to your eye, so that it stays a streak)
-    const M = q.m.mat, mid = vset(RNQ, (RND[0] + s.x) / 2, (RND[1] + s.y) / 2, (RND[2] + s.z) / 2), E = CAM.eye, near = Math.min(vdist(E, mid), vdist(E, RND), len3(E[0] - s.x, E[1] - s.y, E[2] - s.z)), k = clamp(near / 5, 0.12, 1.5); // prettier-ignore
+    const M = q.m.mat, E = CAM.eye, l = back * v || 1; // prettier-ignore
+    const on = clamp(((E[0] - RND[0]) * s.vx + (E[1] - RND[1]) * s.vy + (E[2] - RND[2]) * s.vz) / v, 0, l) / v;
+    const near = len3(E[0] - RND[0] - s.vx * on, E[1] - RND[1] - s.vy * on, E[2] - RND[2] - s.vz * on), k = clamp(near / 9, 0.05, 0.85); // prettier-ignore
     for (let i = 4; i < 11; i++) M[i] *= k;
   }
   for (; a < ROUNDS.theirs.length; a++) ROUNDS.theirs[a].m.hidden = true;

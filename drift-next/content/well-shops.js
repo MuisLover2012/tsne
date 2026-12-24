@@ -1,6 +1,10 @@
 // ===== the Well's shops you walk into, and the passage to the bar. Built with the hall (content/well.js calls these); metres =====
 // Each gets W: { room(name, bounds, amb), up(room, y), rooms, movers, doors, portals, plaza, top, pawn } and builds on its own floor.
-const SHOP_SHUT = { shutter: "a rolled shutter down to the counter", mesh: "a grille, dark behind it", burnt: "burnt out, boarded" };
+const SHOP_SHUT = {
+  shutter: "a rolled shutter down to the counter",
+  mesh: "a grille, dark behind it",
+  burnt: "burnt out, boarded",
+};
 // a rack of goods along a wall: four boards between two posts, things on them. cols: the colours, o.tall: all of one height, o.gap 0..1 how empty
 function goodsRack(put, a, b, seed, cols, o = {}) {
   const deep = o.deep || 0.38,
@@ -14,8 +18,22 @@ function goodsRack(put, a, b, seed, cols, o = {}) {
         t = o.tall ? 0.14 : 0.1 + 0.24 * hash(seed * 2 + i * 1.7 + h),
         c = cols[Math.floor(hash(seed + i * 5.7 + h * 3) * (cols.length - 0.01))];
       if (hash(seed + i * 2.2 + h) > (o.gap ?? 0.22)) {
-        put(q, h + 0.03, from + 0.05, Math.min(q + w, b - 0.08), h + 0.03 + t, from + 0.2 + 0.1 * k, c, { solid: false, wear: 0.8, kind: o.cloth ? "cloth" : "steel" });
-        if (o.tall) put(q + 0.004, h + 0.07, from + 0.2 + 0.1 * k, q + w - 0.004, h + 0.12, from + 0.202 + 0.1 * k, c.map(v => 0.25 + v * 0.7), SOFT); // its paper band
+        put(q, h + 0.03, from + 0.05, Math.min(q + w, b - 0.08), h + 0.03 + t, from + 0.2 + 0.1 * k, c, {
+          solid: false,
+          wear: 0.8,
+          kind: o.cloth ? "cloth" : "steel",
+        });
+        if (o.tall)
+          put(
+            q + 0.004,
+            h + 0.07,
+            from + 0.2 + 0.1 * k,
+            q + w - 0.004,
+            h + 0.12,
+            from + 0.202 + 0.1 * k,
+            c.map(v => 0.25 + v * 0.7),
+            SOFT,
+          ); // its paper band
       }
       q += w + 0.025 + 0.05 * hash(i * 9 + seed);
     }
@@ -25,7 +43,16 @@ function goodsRack(put, a, b, seed, cols, o = {}) {
 function shopLamp(r, x, z, y, h, o = {}) {
   r.box(x - 0.007, y + 0.12, z - 0.007, x + 0.007, h, z + 0.007, BLACK, SOFT);
   r.box(x - 0.17, y + 0.035, z - 0.17, x + 0.17, y + 0.12, z + 0.17, [0.24, 0.28, 0.3], { solid: false, wear: 1 });
-  const face = r.box(x - 0.1, y, z - 0.1, x + 0.1, y + 0.034, z + 0.1, o.c.map(v => 0.5 + v * 0.5), { glow: 0.42, solid: false });
+  const face = r.box(
+    x - 0.1,
+    y,
+    z - 0.1,
+    x + 0.1,
+    y + 0.034,
+    z + 0.1,
+    o.c.map(v => 0.5 + v * 0.5),
+    { glow: 0.42, solid: false },
+  );
   return r.lamp(x, y - 0.04, z, { power: 6, reach: 6.5, cone: 162, fill: 0.4, ...o, face });
 }
 // Hesk's store on the deck, behind the south wall: x 46.8..53.2, z 18.1..23, floor at `y`. Cold teal light, tins behind wire
@@ -36,11 +63,28 @@ function* wellStore(W, y) {
     r = W.up(room, y),
     TEAL = [0.5, 0.88, 0.95],
     WALL = [0.27, 0.33, 0.35],
-    TINS = [[0.42, 0.4, 0.36], [0.2, 0.36, 0.38], [0.5, 0.31, 0.18], [0.36, 0.38, 0.42]],
+    TINS = [
+      [0.42, 0.4, 0.36],
+      [0.2, 0.36, 0.38],
+      [0.5, 0.31, 0.18],
+      [0.36, 0.38, 0.42],
+    ],
     h = 2.6;
   room.haze = 0.008;
   deckAndRoof(r, S.x0, S.z0, S.x1, S.z1, h, { worn: 0.9, c: [0.23, 0.25, 0.28], gone: [[52, 22]] });
-  const n = hullWall(r, "N", S.z0, S.x0, S.x1, h, [[...S.door, 2.3], [...S.window, 2.3, 0.95]], { c: WALL, worn: 0.4, top: 2.4 }),
+  const n = hullWall(
+      r,
+      "N",
+      S.z0,
+      S.x0,
+      S.x1,
+      h,
+      [
+        [...S.door, 2.3],
+        [...S.window, 2.3, 0.95],
+      ],
+      { c: WALL, worn: 0.4, top: 2.4 },
+    ),
     s = hullWall(r, "S", S.z1, S.x0, S.x1, h, [], { c: WALL, worn: 0.3, plain: [[S.x0, S.x1]] }),
     w = hullWall(r, "W", S.x0, S.z0, S.z1, h, [], { c: WALL, worn: 0.4, plain: [[20, 23]] }),
     e = hullWall(r, "E", S.x1, S.z0, S.z1, h, [], { c: WALL, worn: 0.3, plain: [[18.1, 23]] });
@@ -61,20 +105,33 @@ function* wellStore(W, y) {
   // her counter: a plank on two drums, tins on it (the ones she moves are things of their own: well-life.js)
   const [cx, cz] = S.count;
   r.box(cx - 1, 0.86, cz - 0.3, cx + 1, 0.92, cz + 0.3, [0.42, 0.3, 0.2], { wear: 1 });
-  for (const x of [cx - 0.7, cx + 0.7]) (disc((...q) => r.box(...q), x, cz, 0.24, 0, 0.86, [0.22, 0.32, 0.34], { rim: 0.4, wear: 1 }), disc((...q) => r.box(...q), x, cz, 0.25, 0.4, 0.44, 15, SOFT));
-  for (const [x, z, k] of [[cx + 0.72, cz - 0.12, 0], [cx + 0.6, cz + 0.02, 1], [cx + 0.84, cz + 0.04, 2]]) r.box(x - 0.045, 0.92, z - 0.045, x + 0.045, 1.06, z + 0.045, TINS[k], SOFT);
+  for (const x of [cx - 0.7, cx + 0.7])
+    (disc((...q) => r.box(...q), x, cz, 0.24, 0, 0.86, [0.22, 0.32, 0.34], { rim: 0.4, wear: 1 }),
+      disc((...q) => r.box(...q), x, cz, 0.25, 0.4, 0.44, 15, SOFT));
+  for (const [x, z, k] of [
+    [cx + 0.72, cz - 0.12, 0],
+    [cx + 0.6, cz + 0.02, 1],
+    [cx + 0.84, cz + 0.04, 2],
+  ])
+    r.box(x - 0.045, 0.92, z - 0.045, x + 0.045, 1.06, z + 0.045, TINS[k], SOFT);
   r.box(cx + 0.66, 1.06, cz - 0.12, cx + 0.75, 1.2, cz - 0.03, TINS[3], SOFT);
   // the water tank on its frame, jugs, stock by the door, a board with today's rations: strokes, no words
   disc((...q) => r.box(...q), 47.5, 19.1, 0.42, 0.42, 1.7, [0.24, 0.36, 0.38], { rim: 0.4, wear: 1 });
   for (const v of [0.6, 1.4]) disc((...q) => r.box(...q), 47.5, 19.1, 0.432, v, v + 0.05, 15, SOFT);
-  for (const a of [-0.3, 0.24]) for (const b of [-0.3, 0.24]) r.box(47.5 + a, 0, 19.1 + b, 47.56 + a, 0.42, 19.16 + b, 15, { wear: 1 });
+  for (const a of [-0.3, 0.24])
+    for (const b of [-0.3, 0.24]) r.box(47.5 + a, 0, 19.1 + b, 47.56 + a, 0.42, 19.16 + b, 15, { wear: 1 });
   r.box(47.47, 0.55, 19.52, 47.53, 0.61, 19.6, 13, SOFT);
   modelAt(room, "bucket", 47.5, y, 19.72, "N", { scale: 0.8 });
   modelAt(room, "crateStack", 52.2, y, 18.5, "N", { scale: 0.9 });
   modelAt(room, "crateDump", 47.3, y, 22.7, "S", { scale: 0.7 });
   paperSheet(w, 20.05, 1.5, 0.3, 0.42, 31, { d: 0.05 });
   s(46.95, 1.1, 0.06, 48.3, 1.95, 0.09, [0.13, 0.15, 0.16], { solid: false, wear: 1 });
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 7 * hash(i * 3.3) + 1; j++) s(47.1 + j * 0.13, 1.78 - i * 0.14, 0.09, 47.12 + j * 0.13, 1.87 - i * 0.14, 0.093, [0.66, 0.66, 0.6], { solid: false, rim: 0 });
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 7 * hash(i * 3.3) + 1; j++)
+      s(47.1 + j * 0.13, 1.78 - i * 0.14, 0.09, 47.12 + j * 0.13, 1.87 - i * 0.14, 0.093, [0.66, 0.66, 0.6], {
+        solid: false,
+        rim: 0,
+      });
   yield;
   shopLamp(r, cx, cz - 0.28, 1.86, h, { c: [0.62, 0.86, 0.9], power: 2.8, fill: 0.7 });
   shopLamp(r, 48.4, 19.7, 1.95, h, { c: TEAL, power: 4.5, fail: "stutter", failing: 0.4 });
@@ -84,7 +141,11 @@ function* wellStore(W, y) {
   pipe(r, [S.x0, 2.42, 22.8], [S.x1, 2.42, 22.8], 0.06, [0.33, 0.24, 0.2], { joints: 2.6 });
   // the way in: a sill, strips of clear rubber pushed to one side
   shopSill(W.top, y, S.door, S.window, S.z0 - 0.4, S.z0);
-  for (let i = 0; i < 3; i++) r.box(48.32 + i * 0.09, 0.2 + 0.1 * hash(i), 17.86 + i * 0.012, 48.4 + i * 0.09, 2.3, 17.866 + i * 0.012, [0.3, 0.4, 0.4], { kind: "rubber", solid: false });
+  for (let i = 0; i < 3; i++)
+    r.box(48.32 + i * 0.09, 0.2 + 0.1 * hash(i), 17.86 + i * 0.012, 48.4 + i * 0.09, 2.3, 17.866 + i * 0.012, [0.3, 0.4, 0.4], {
+      kind: "rubber",
+      solid: false,
+    });
   shopLink(W, W.top, room, [S.door[0], y, S.z0 - 0.45, S.window[1], y + 2.3, S.z0 + 0.05]);
 }
 // the floor and the sill between a hall's wall and a shop's own: z0..z1
@@ -104,11 +165,29 @@ function* wellPawn(W) {
     r = W.pawn,
     YEL = [1, 0.8, 0.4],
     WALL = [0.34, 0.27, 0.2],
-    ODD = [[0.45, 0.2, 0.16], [0.5, 0.42, 0.24], [0.27, 0.29, 0.36], [0.2, 0.32, 0.33], [0.5, 0.36, 0.2]],
+    ODD = [
+      [0.45, 0.2, 0.16],
+      [0.5, 0.42, 0.24],
+      [0.27, 0.29, 0.36],
+      [0.2, 0.32, 0.33],
+      [0.5, 0.36, 0.2],
+    ],
     h = 2.55;
   r.haze = 0.009;
   deckAndRoof(r, S.x0, S.z0, S.x1, S.z1, h, { worn: 0.95, c: [0.26, 0.22, 0.19], roof: [0.19, 0.15, 0.13], hang: [[14.4, -7]] });
-  hullWall(r, "S", S.z1, S.x0, S.x1, h, [[...S.door, 2.3], [...S.window, 2.3, 0.95]], { c: WALL, worn: 0.4, top: 2.38 });
+  hullWall(
+    r,
+    "S",
+    S.z1,
+    S.x0,
+    S.x1,
+    h,
+    [
+      [...S.door, 2.3],
+      [...S.window, 2.3, 0.95],
+    ],
+    { c: WALL, worn: 0.4, top: 2.38 },
+  );
   const n = hullWall(r, "N", S.z0, S.x0, S.x1, h, [[...PBACK.door, 2.05]], { c: WALL, worn: 0.3, plain: [[S.x0, S.x1]] }),
     w = hullWall(r, "W", S.x0, S.z0, S.z1, h, [], { c: WALL, worn: 0.45, plain: [[-10.9, -8.7]] }),
     e = hullWall(r, "E", S.x1, S.z0, S.z1, h, [], { c: WALL, worn: 0.4, plain: [[-8.5, -6.3]] });
@@ -139,10 +218,19 @@ function* wellPawn(W) {
     x1 = 13.9;
   r.box(S.x0, 0, c - 0.02, x1, 0.92, c + 0.06, [0.33, 0.24, 0.18], { wear: 1 });
   r.box(S.x0, 0.92, c - 0.34, x1, 0.98, c + 0.22, [0.46, 0.32, 0.2], { wear: 1 });
-  for (let i = 0; i < 5; i++) r.box(S.x0 + 0.12 + i, 0.14, c + 0.06, S.x0 + 0.98 + i, 0.84, c + 0.075, i === 2 ? [0.26, 0.28, 0.26] : [0.4, 0.28, 0.19], { solid: false, wear: 1 });
-  for (const [a, b] of [[S.x0, S.hatch - 0.45], [S.hatch + 0.45, x1]]) {
-    for (let x = a + 0.05; x < b; x += 0.1) r.box(x - 0.006, 0.98, c + 0.03, x + 0.006, 2.2, c + 0.042, [0.42, 0.36, 0.28], { solid: false, wear: 1 });
-    for (const v of [1.25, 1.55, 1.85]) r.box(a, v, c + 0.026, b, v + 0.014, c + 0.046, [0.42, 0.36, 0.28], { solid: false, wear: 1 });
+  for (let i = 0; i < 5; i++)
+    r.box(S.x0 + 0.12 + i, 0.14, c + 0.06, S.x0 + 0.98 + i, 0.84, c + 0.075, i === 2 ? [0.26, 0.28, 0.26] : [0.4, 0.28, 0.19], {
+      solid: false,
+      wear: 1,
+    });
+  for (const [a, b] of [
+    [S.x0, S.hatch - 0.45],
+    [S.hatch + 0.45, x1],
+  ]) {
+    for (let x = a + 0.05; x < b; x += 0.1)
+      r.box(x - 0.006, 0.98, c + 0.03, x + 0.006, 2.2, c + 0.042, [0.42, 0.36, 0.28], { solid: false, wear: 1 });
+    for (const v of [1.25, 1.55, 1.85])
+      r.box(a, v, c + 0.026, b, v + 0.014, c + 0.046, [0.42, 0.36, 0.28], { solid: false, wear: 1 });
   }
   for (const x of [S.hatch - 0.45, S.hatch + 0.4]) r.box(x, 0.98, c, x + 0.05, 2.2, c + 0.07, [0.27, 0.27, 0.3], { wear: 1 });
   r.box(S.x0, 2.2, c - 0.01, x1, 2.28, c + 0.08, [0.27, 0.27, 0.3], { wear: 1, solid: false });
@@ -156,7 +244,15 @@ function* wellPawn(W) {
   // a suit on a stand by the window: an empty hull suit, its tag on it
   r.box(14.0, 0, -6.95, 14.4, 0.05, -6.55, 15, { wear: 1 });
   r.box(14.18, 0.05, -6.77, 14.22, 1.5, -6.73, 15, { wear: 1 });
-  for (const [a, b, q, d, k, f, col] of [[13.98, 0.88, -6.88, 14.42, 1.48, -6.62, [0.44, 0.4, 0.32]], [13.86, 0.84, -6.82, 13.97, 1.42, -6.68, [0.4, 0.36, 0.29]], [14.43, 0.84, -6.82, 14.54, 1.42, -6.68, [0.4, 0.36, 0.29]], [14.0, 0.2, -6.85, 14.18, 0.87, -6.66, [0.4, 0.36, 0.29]], [14.22, 0.2, -6.85, 14.4, 0.87, -6.66, [0.38, 0.34, 0.28]], [14.07, 1.5, -6.88, 14.33, 1.78, -6.62, [0.46, 0.42, 0.34]]]) r.box(a, b, q, d, k, f, col, { kind: "cloth", wear: 1 });
+  for (const [a, b, q, d, k, f, col] of [
+    [13.98, 0.88, -6.88, 14.42, 1.48, -6.62, [0.44, 0.4, 0.32]],
+    [13.86, 0.84, -6.82, 13.97, 1.42, -6.68, [0.4, 0.36, 0.29]],
+    [14.43, 0.84, -6.82, 14.54, 1.42, -6.68, [0.4, 0.36, 0.29]],
+    [14.0, 0.2, -6.85, 14.18, 0.87, -6.66, [0.4, 0.36, 0.29]],
+    [14.22, 0.2, -6.85, 14.4, 0.87, -6.66, [0.38, 0.34, 0.28]],
+    [14.07, 1.5, -6.88, 14.33, 1.78, -6.62, [0.46, 0.42, 0.34]],
+  ])
+    r.box(a, b, q, d, k, f, col, { kind: "cloth", wear: 1 });
   r.box(14.1, 1.57, -6.9, 14.3, 1.7, -6.881, [0.06, 0.08, 0.1], { kind: "rubber", solid: false });
   r.box(14.0, 1.12, -6.9, 14.42, 1.17, -6.881, [0.55, 0.26, 0.13], SOFT);
   // goods on cords over your head
@@ -179,8 +275,21 @@ function shopShut(put, a, b, why, seed) {
   const m = (a + b) / 2;
   if (why === "burnt") {
     put(a, 0.98, -0.3, b, 2.35, -0.22, [0.05, 0.045, 0.045], { rim: 0 });
-    for (const [q, v, t] of [[m, 1.25, 0.05], [m - 0.1, 1.62, -0.07], [m + 0.06, 1.98, 0.04]]) put(q - (b - a) / 2 - 0.1, v - 0.09, 0.125, q + (b - a) / 2 + 0.05, v + 0.09, 0.15, [0.34, 0.24, 0.16], { solid: false, wear: 1, turn: spin(put, t) });
-    for (let i = 0; i < 7; i++) put(a + i * 0.45, 2.56, 0.004, a + i * 0.45 + 0.3, 2.62 + 0.4 * hash(seed + i), 0.03, [0.07, 0.06, 0.06], { solid: false, rim: 0 }); // soot up the wall
+    for (const [q, v, t] of [
+      [m, 1.25, 0.05],
+      [m - 0.1, 1.62, -0.07],
+      [m + 0.06, 1.98, 0.04],
+    ])
+      put(q - (b - a) / 2 - 0.1, v - 0.09, 0.125, q + (b - a) / 2 + 0.05, v + 0.09, 0.15, [0.34, 0.24, 0.16], {
+        solid: false,
+        wear: 1,
+        turn: spin(put, t),
+      });
+    for (let i = 0; i < 7; i++)
+      put(a + i * 0.45, 2.56, 0.004, a + i * 0.45 + 0.3, 2.62 + 0.4 * hash(seed + i), 0.03, [0.07, 0.06, 0.06], {
+        solid: false,
+        rim: 0,
+      }); // soot up the wall
     return;
   }
   const mesh = why === "mesh";
@@ -188,7 +297,12 @@ function shopShut(put, a, b, why, seed) {
   if (mesh) {
     for (let q = a + 0.08; q < b; q += 0.12) put(q, 0.99, -0.06, q + 0.018, 2.35, -0.045, [0.38, 0.34, 0.32], SOFT);
     for (const v of [1.3, 1.65, 2.0]) put(a, v, -0.07, b, v + 0.03, -0.04, [0.32, 0.29, 0.28], SOFT);
-  } else for (let v = 0.99, i = 0; v < 2.33; v += 0.112, i++) put(a, v, -0.1, b, v + 0.1, -0.05 + 0.012 * (hash(seed + i) > 0.8), i === 4 ? [0.42, 0.24, 0.15] : [0.36, 0.33, 0.34], { solid: false, wear: 1 });
+  } else
+    for (let v = 0.99, i = 0; v < 2.33; v += 0.112, i++)
+      put(a, v, -0.1, b, v + 0.1, -0.05 + 0.012 * (hash(seed + i) > 0.8), i === 4 ? [0.42, 0.24, 0.15] : [0.36, 0.33, 0.34], {
+        solid: false,
+        wear: 1,
+      });
   // a bar across it and its lock
   put(a - 0.05, 1.42, 0.0, b + 0.05, 1.49, 0.05, [0.3, 0.28, 0.3], { solid: false, wear: 1 });
   put(m - 0.07, 1.28, 0.02, m + 0.07, 1.45, 0.09, [0.55, 0.42, 0.2], { solid: false, wear: 1 });
@@ -304,7 +418,12 @@ const SHOP_KNOWS = {
 }; // prettier-ignore
 const shopKnows = id => SHOP_KNOWS[id].filter(r => r[0]());
 // what you did, as one number: 1 is nothing. It never more than halves or doubles a price
-const shopNamed = id => clamp(shopKnows(id).reduce((k, r) => k * r[1], 1), 0.6, 1.7);
+const shopNamed = id =>
+  clamp(
+    shopKnows(id).reduce((k, r) => k * r[1], 1),
+    0.6,
+    1.7,
+  );
 // the reason they have not told you yet, or ""
 function shopWhy(id) {
   const told = (gearData().told ||= {}),
@@ -313,6 +432,23 @@ function shopWhy(id) {
   return row ? row[2] : "";
 }
 const SHOP = { held: null, next: 4 };
+// where the guns come from: what people make, what ships had, and what nobody understands
+const SHOP_SHINE = {
+  shine: {
+    say: ["Most don't. Powder, brass, lead. A bang and a hole. People make those, two streets from here.", "If it only bangs, you're safe. From the gun."],
+    opts: [["And the torch? The arc?", "tools"], ["And the ones that do more?", "old"], ["Enough", null]],
+  },
+  tools: {
+    say: ["Tools! For cutting hull, for charging a dead line, for hanging a cable between two ships. A yard hand gets hungry, a tool gets a grip.", "That fire is fire. Those sparks are sparks. Nothing holy about it."],
+    opts: [["And the ones that do more?", "old"], ["Good to know", null]],
+  },
+  old: {
+    say: ["Three, I've seen. The Echo. The Swap. The Still. They're from before. When people still knew how the ships think.", "That light isn't fire and it isn't a lamp. No screws in them. I looked.", "Whoever sells one sells it once, and quickly. I slept badly with it in the house."],
+    opts: [["What do they do to you?", "harm"], ["You're scared of them", "scared"], ["Enough", null]],
+  },
+  harm: { say: ["To you? Nothing. That's what I don't like.", "Everything that strong wants something for it. It just hasn't asked yet."], next: null },
+  scared: { say: ["I'm careful. Scared is when you don't sell it."], next: null },
+}; // prettier-ignore
 const shopOf = id => SHOPS[id] && SHOPS[id].place === PLACE.id && SHOPS[id];
 const shopFact = (id, k) => `shop.${id}.${k}`;
 // what lies on the counters today: what was sold comes back after six minutes of your time
@@ -343,10 +479,31 @@ function shopPrice(id, thing) {
     k = SHOP_MOOD[m] * (0.9 + mindTemper(id).greed / 400),
     named = shopNamed(id),
     plain = Math.round(THINGS[thing].worth * k);
-  return Math.max(1, named < 0.93 ? Math.min(plain - 1, Math.round(plain * named)) : named > 1.07 ? Math.max(plain + 1, Math.round(plain * named)) : plain); // (what you did is worth a cell at least)
+  return Math.max(
+    1,
+    named < 0.93
+      ? Math.min(plain - 1, Math.round(plain * named))
+      : named > 1.07
+        ? Math.max(plain + 1, Math.round(plain * named))
+        : plain,
+  ); // (what you did is worth a cell at least)
 }
 // (never more than six parts in ten of what they ask for the same thing: nobody gets rich by carrying one tin to and fro)
-const shopPays = (id, thing, hot) => Math.max(THINGS[thing].worth ? 1 : 0, Math.min(Math.floor(shopPrice(id, thing) * 0.6), Math.floor(THINGS[thing].worth * SHOPS[id].pays * (hot ? 0.75 : 1) * ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) * clamp(1 / shopNamed(id), 0.75, 1.25) + 0.25)));
+const shopPays = (id, thing, hot) =>
+  Math.max(
+    THINGS[thing].worth ? 1 : 0,
+    Math.min(
+      Math.floor(shopPrice(id, thing) * 0.6),
+      Math.floor(
+        THINGS[thing].worth *
+          SHOPS[id].pays *
+          (hot ? 0.75 : 1) *
+          ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) *
+          clamp(1 / shopNamed(id), 0.75, 1.25) +
+          0.25,
+      ),
+    ),
+  );
 // the keeper stops what they do and turns to you; then goes on with it
 function shopStop(p) {
   if (SCENES.actors[p.id]) ((SHOP.held = SCENES.actors[p.id]), delete SCENES.actors[p.id]);
@@ -357,7 +514,8 @@ function shopStop(p) {
 }
 function shopGoOn(p) {
   p.look_ = null;
-  if (SHOP.held && SHOP.held.p === p) ((SHOP.held.A.fresh = true), (SHOP.held.A.t = 0), (SCENES.actors[p.id] = SHOP.held), (SHOP.held = null));
+  if (SHOP.held && SHOP.held.p === p)
+    ((SHOP.held.A.fresh = true), (SHOP.held.A.t = 0), (SCENES.actors[p.id] = SHOP.held), (SHOP.held = null));
 }
 // cells on the counter: you lay them down, the keeper sweeps them in. then: what happens after your hand is off them
 function shopPay(id, n, then) {
@@ -387,7 +545,14 @@ function shopPay(id, n, then) {
   });
 }
 // a node whose words are worked out as it opens
-const shopNode = (words, opts, o = {}) => ({ say: [""], ...o, run: () => ((TALK.node = { ...TALK.node, say: [].concat(words()), opts: opts ? opts() : undefined, next: o.next }), o.run && o.run()) });
+const shopNode = (words, opts, o = {}) => ({
+  say: [""],
+  ...o,
+  run: () => (
+    (TALK.node = { ...TALK.node, say: [].concat(words()), opts: opts ? opts() : undefined, next: o.next }),
+    o.run && o.run()
+  ),
+});
 const shopBarred = id => !!fact(shopFact(id, "barred"));
 // you ask the price of what lies there, or offer what you hold: the shop screen (js/40-trade.js)
 const shopAsk = L => tradeOpen(L.ware.shop, { want: L });
@@ -415,7 +580,12 @@ function shopTalk(id) {
   if (!p) return;
   shopStop(p);
   let then = () => shopGoOn(p);
-  const settle = n => ((D.debt[id] = 0), factSet(shopFact(id, "owed"), 0), mindDid("paid", id), (then = () => shopPay(id, n, () => {}))),
+  const settle = n => (
+      (D.debt[id] = 0),
+      factSet(shopFact(id, "owed"), 0),
+      mindDid("paid", id),
+      (then = () => shopPay(id, n, () => {}))
+    ),
     first = !fact(shopFact(id, "met")),
     fine = 4;
   factSet(shopFact(id, "met"));
@@ -434,6 +604,7 @@ function shopTalk(id) {
             ["Let me see what you have", null, () => (then = () => tradeOpen(id, GEAR.hand ? { give: GEAR.hand.id } : {}))],
             ["Anything under the counter?", "under", null, { need: () => !!S.under }],
             [id === "hesk" ? "Why do you count them?" : "Whose are those guns?", "small"],
+            ["Why do some of these guns shine?", "shine", null, { need: () => id === "tamo" }],
             ["Just looking", null],
           ],
   ); // prettier-ignore
@@ -448,10 +619,29 @@ function shopTalk(id) {
           ]
         : [["Fine", null]],
   ); // prettier-ignore
-  talkOpen(p, { start: "hello", nodes: { hello, under, got: { say: ["You never saw me. I never saw you."], next: null }, paid: { say: [S.paid], next: null }, small: { say: [S.small[0]], next: "hello2" }, hello2: { ...hello, say: ["Well?"], run: () => (hello.run(), (TALK.node.say = ["Well? Buying?"])) } } }, () => then());
+  talkOpen(
+    p,
+    {
+      start: "hello",
+      nodes: {
+        hello,
+        under,
+        got: { say: ["You never saw me. I never saw you."], next: null },
+        paid: { say: [S.paid], next: null },
+        small: { say: [S.small[0]], next: "hello2" },
+        ...SHOP_SHINE,
+        hello2: { ...hello, say: ["Well?"], run: () => (hello.run(), (TALK.node.say = ["Well? Buying?"])) },
+      },
+    },
+    () => then(),
+  );
 }
 // does this keeper show you what lies under the counter?
-const shopUnder = id => !!SHOPS[id].under && !isFrom("guard") && mindMood(id) !== "angry" && (isFrom("thief") || !!fact(shopFact(id, "sold")) || mindOf(id).trust >= 50 || !!fact("raid.crate"));
+const shopUnder = id =>
+  !!SHOPS[id].under &&
+  !isFrom("guard") &&
+  mindMood(id) !== "angry" &&
+  (isFrom("thief") || !!fact(shopFact(id, "sold")) || mindOf(id).trust >= 50 || !!fact("raid.crate"));
 // caught with your hand on it: the first time words, the second time the door
 function shopCaught(id) {
   const S = SHOPS[id];
@@ -466,7 +656,13 @@ function shopUses() {
     const p = shopOf(id) && PEOPLE.find(q => q.id === id);
     if (!p) continue;
     p.lines = null;
-    PLACE.uses.push({ name: p.name, near: 2, at: () => vset(p.useAt || (p.useAt = v3()), p.pos[0], p.neck.p[1], p.pos[2]), say: () => (p.hidden ? "" : "Talk"), go: () => shopTalk(id) });
+    PLACE.uses.push({
+      name: p.name,
+      near: 2,
+      at: () => vset(p.useAt || (p.useAt = v3()), p.pos[0], p.neck.p[1], p.pos[2]),
+      say: () => (p.hidden ? "" : "Talk"),
+      go: () => shopTalk(id),
+    });
   }
 }
 // while you are in a shop: the keeper looks up now and then; a thief is watched. And what is missing is missed

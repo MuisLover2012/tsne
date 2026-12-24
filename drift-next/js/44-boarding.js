@@ -61,10 +61,10 @@ const REN_AT = [
 ];
 const BIG_FOES = [
   { id: "w1", kind: "gunner", name: "Watch", x: 3, z: 33, yaw: -Math.PI / 2, way: [[3, 33, -Math.PI / 2, 5], [3, 24.4, 0, 3], [10, 26.4, Math.PI / 2, 8], [3, 24, Math.PI / 2, 1]] },
-  { id: "w2", kind: "gunner", name: "Watch", x: 9.4, z: 37.4, yaw: Math.PI / 2, way: [[9.4, 37.4, Math.PI / 2, 5], [9.6, 33, -Math.PI / 2, 5]] },
-  { id: "s1", kind: "gunner", name: "Watch", x: 23, z: 37.6, yaw: 0, way: [[23, 37.6, -0.4, 4], [23, 29, 0, 4], [27, 26.4, Math.PI / 2, 4], [23, 29, Math.PI, 1]] },
+  { id: "w2", kind: "watchman", name: "Watch", x: 9.4, z: 37.4, yaw: Math.PI / 2, way: [[9.4, 37.4, Math.PI / 2, 5], [9.6, 33, -Math.PI / 2, 5]] },
+  { id: "s1", kind: "trooper", name: "Watch", x: 23, z: 37.6, yaw: 0, way: [[23, 37.6, -0.4, 4], [23, 29, 0, 4], [27, 26.4, Math.PI / 2, 4], [23, 29, Math.PI, 1]] },
   { id: "s2", kind: "drummer", name: "Watch", x: 39.4, z: 39.6, yaw: Math.PI, way: [[39.4, 39.4, Math.PI, 6], [33.6, 41.6, Math.PI, 3], [27.4, 41, -Math.PI / 2, 3]] },
-  { id: "r1", kind: "gunner", name: "Watch", x: 45, z: 26, yaw: Math.PI / 2, way: [[45, 26, Math.PI / 2, 3], [45, 37.4, 0, 3], [52, 38, Math.PI / 2, 4], [45, 38, -Math.PI / 2, 1]] },
+  { id: "r1", kind: "sweeper", name: "Watch", x: 45, z: 26, yaw: Math.PI / 2, way: [[45, 26, Math.PI / 2, 3], [45, 37.4, 0, 3], [52, 38, Math.PI / 2, 4], [45, 38, -Math.PI / 2, 1]] },
   { id: "r2", kind: "warden", name: "Watch", x: 56, z: 31, yaw: Math.PI / 2, way: [[56, 31.4, Math.PI / 2, 4], [55.6, 26.8, Math.PI, 4], [48.4, 26.8, Math.PI, 5], [55.6, 26.8, 0, 1]] },
   { id: "r3", kind: "hauler", name: "Doorman", x: 51.9, z: 37.2, yaw: Math.PI / 2, way: [[51.9, 37.2, Math.PI / 2, 9], [54.6, 42.6, 0, 16]] },
   { id: "ren", kind: "ren", name: "Ren", x: 50, z: 46.4, yaw: Math.PI / 2, later: 1 },

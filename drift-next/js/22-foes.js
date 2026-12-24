@@ -254,9 +254,9 @@ function foeGrip(f, i) {
 function toolBuild(kind, room) {
   const m = new Mover("tool", room, [0, -9, 0]);
   Object.assign(m, { mat: matMove(0, -9, 0), person: true });
-  const arm = { blades: "knife", baton: "baton", maul: "maul", gate: "gate", rasp: "rasp", tack: "tack", lob: "lob", arc: "arc" }[
-    kind
-  ];
+  const arm =
+    { blades: "knife", baton: "baton", maul: "maul", gate: "gate", rasp: "rasp", tack: "tack", lob: "lob", arc: "arc" }[kind] ||
+    (GUNS[kind] && !GUNS[kind].slot && kind);
   if (arm) return (armBoxes(arm, m), (m.reach = GUNS[arm].muzzle[0]), m); // (the same as yours)
   // a deck breaker: a bar as long as a leg and a trunk, a split head with a hot edge
   gunBox(m, -0.22, 1.02, -0.015, 0.015, 0.015, [0.34, 0.31, 0.32], { wear: 1 });
@@ -829,9 +829,10 @@ function hipFires(f, dt, d) {
     return true;
   }
   f.hipT = (f.hipT ?? Math.random()) - dt;
-  if (f.hipT > 0 || !f.see || d > 15 || f.K.tool === "gate" || foesBusy() > 1 || FOES.turn > 0) return false;
+  if (f.hipT > 0 || !f.see || d > 15 || f.K.tool === "gate" || f.K.hip === false || foesBusy() > 1 || FOES.turn > 0) return false;
   Object.assign(f, { hip: Math.random() < 0.5 ? SHAPES.burst : SHAPES.pair, hipAt: 0, told: 0 });
   if (f.K.tool === "maul") f.hip = SHAPES.rake;
+  if (f.K.hip) f.hip = SHAPES[f.K.hip];
   FOES.turn = 0.4;
   sfx("gunUp", f.p.pos, 1);
   return true;

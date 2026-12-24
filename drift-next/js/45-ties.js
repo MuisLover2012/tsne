@@ -7,16 +7,16 @@
 // the first one has done its work in the story: until then finding a gun is what it is about
 const SHOP_ARMS = {
   hesk: {
-    sells: ["steam", "flash", "knife", "iron", "skip"],
-    show: 3,
+    sells: ["clerk", "steam", "broom", "warrant", "flash", "marcher", "knife", "iron"],
+    show: 4,
     say: "Behind her, on the shelf with the lids. She counts these twice.",
     trust: [],
   },
   tamo: {
-    sells: ["hush", "baton", "torch", "hammer", "tie"],
-    show: 2,
+    sells: ["elder", "stitch", "baton", "longhand", "torch", "sparrow", "hammer", "dray", "tie"],
+    show: 4,
     say: "In the case. Nobody came back for it.",
-    trust: ["limpet", "lob", "arc", "gyre"],
+    trust: ["widow", "limpet", "anvil", "hush", "lob", "thresher", "skip", "arc", "gyre"],
   },
 };
 const shopArmsOpen = () => !QUEST.on || !!fact("story.gunShown");
@@ -153,7 +153,7 @@ function stageTick() {
     if (!QUEST.on || skillStage() < 2 || PLACE.arms === false || LAW.mode === "fight" || TIES.yield === PLACE) return;
     const up = FOES.list.filter(g => !g.dead && !g.off),
       down = FOES.list.filter(g => g.dead && !g.off && !g.yield).length;
-    if (up.length !== 1 || down < 2 || up[0].kind !== "gunner" || !up[0].awake) return;
+    if (up.length !== 1 || down < 2 || !up[0].K.gun || !up[0].awake) return;
     TIES.yield = PLACE;
     worldAfter(
       0.7,

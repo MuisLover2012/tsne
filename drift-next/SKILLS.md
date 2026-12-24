@@ -106,7 +106,7 @@ Data and rules: `js/24a-moves.js`, the mixes `js/24b-mixes.js` (what they do: `j
 | **She moves like you** | ship (late), dodge (late) | Dash with her just before a shot lands: it costs nothing, and she can do it again at once. |
 | **She drinks it** | ship (fire), endure (low) | When her coils are full of their shots, a bit of her closes up again. |
 
-## The weapons (js/24c-hands.js, js/63-hands.js)
+## The weapons (js/24c-hands.js, js/63-hands.js, js/64-plain-hands.js)
 A weapon you use a lot changes in your hands. Each has its own count (`arms.tack`), fed by every hit and a little by every shot, with the same limits a fight and a place. Its skills come one after another, at 5, 13, 22. They have a road of their own on the screen: a row for each weapon.
 
 | weapon | first | then | last |
@@ -115,6 +115,18 @@ A weapon you use a lot changes in your hands. Each has its own count (`arms.tack
 | **The Maul** | **It doesn't kick any more**: Walk or stand, and the Maul stays where you hold it. | **Keep it turning**: The wheel turns before you pull. No waiting for the first shot. | **Riveted**: Keep hitting somebody, and they are nailed where they stand. |
 | **The Gate** | **Shells between your fingers**: Put somebody down with it, and one load is back in. | **Everybody out**: Whoever the blast touches from close by goes over, plate or not. | **The floor kicks back**: Shoot at your feet and you fly. |
 | **The Needle** | **Quiet lungs**: You hold your breath for twice as long. | **Your hands do it by themselves**: Crouch, and the next needle is in twice as fast. | **What wall?**: It goes through a wall as well, into who stands behind it. |
+| **The Clerk** | **Out of the sleeve**: The first round after you take it in your hand hits like four. | **Excuse me**: Nobody hears it who isn't standing next to it. |  |
+| **The Warrant** | **Stop right there**: Hit somebody's legs, and they go down on them. | **You never look down**: Every dodge puts four rounds back in it. |  |
+| **The Elder** | **Your other hand on the hammer**: Hold the trigger, and all six go before anybody has said a word. | **The last word**: The sixth round throws whoever it hits, and the others forget what they were aiming at. |  |
+| **The Sparrow** | **On the wing**: In the air it never runs empty. | **Keep your heads down**: Shoot past people, and they don't dare to shoot back. |  |
+| **The Stitch** | **Sewing on the run**: While you run or slide, every round goes straight. | **Pull the thread back**: Put somebody down with it, and half the box is full again. |  |
+| **The Marcher** | **All in step**: All three rounds in one person, and they go over. | **Don't stop now**: Three that hit, and the next three come at once. |  |
+| **The Dray** | **And whoever is behind you**: The round goes through the first one, into the next. | **Feet in the deck**: Crouch, and it doesn't kick at all. |  |
+| **The Broom** | **Two at a time**: You load two shells for every one. | **Sweep and step**: Dodge, and the next shell is in. No pumping. |  |
+| **The Thresher** | **Back. Back. Back**: Every blast pushes them a step away from you. | **Chaff**: The shot sweeps theirs out of the air. |  |
+| **The Longhand** | **Underlined**: Whoever you hit, you go on seeing, through walls and steam. | **Full stop**: Hit a head, and the round is back and the next one goes at once. |  |
+| **The Widow** | **Between two heartbeats**: Look through the glass, and time slows as long as you have breath. | **Who was with them?**: Put somebody down, and the next round is in at once. |  |
+| **The Anvil** | **There is no cover**: It goes through walls. | **Everybody felt that**: Whoever stands near the one you hit goes over as well. |  |
 | **The Skip** | **It knows the room**: The balls jump on and on, off nearly twice as many walls. | **It comes looking**: Off a wall, a ball turns to whoever is nearest. |  |
 | **The Hush** | **One breath, three needles**: It shoots as fast as you can press. | **Only sleeping**: Whoever never knew and falls to it: the others walk past them. |  |
 | **The Lob** | **Ride it**: Your own burst throws you higher, and you get all your breath back. | **And little ones**: Where it bursts, three small ones burst after it. |  |

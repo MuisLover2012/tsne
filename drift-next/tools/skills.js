@@ -51,7 +51,7 @@ function tries({ only, part }) {
   };
   const ab = (id, go, ok, words) => {
     const a = go([]), b = go([id]); // prettier-ignore
-    return [ok(a, b), words(a, b)];
+    return [ok(a, b), words(a, b) + (ok(a, b) ? "" : "  RAW " + JSON.stringify([a, b]))];
   };
   const TRY = {
     airstep() {
@@ -394,9 +394,12 @@ function tries({ only, part }) {
           "gate",
         );
         hit = new Set();
+        const own = L.map(f => f.K);
+        for (const f of L) f.K = { ...f.K, pace: 0.01 }; // (nobody steps aside)
         moveCharge();
         for (let i = 0; i < 70; i++) (T.step(1 / 60), L.forEach(f => (f.dead || f.state === "stagger") && hit.add(f)));
         n = MOVE.bowled.length;
+        L.forEach((f, i) => (f.K = own[i]));
       }
       return [hit.size === 3 && n >= 2, `${hit.size} in a row go down, ${n} of them run over`];
     },
@@ -1883,6 +1886,341 @@ function tries({ only, part }) {
         (a, b) => a === 0 && b > 0,
         (a, b) => `4.4 m away: hurt ${a}, now ${b}`,
       ),
+    // ---- the plain guns (43b, 64) ----
+    clerkDraw: () =>
+      ab(
+        "clerkDraw",
+        got => {
+          const [f] = one(got, "clerk", 9);
+          const a = (shoot(), 50 - f.hp);
+          T.step(0.3);
+          shoot();
+          return [r2(a), r2(50 - f.hp - a)];
+        },
+        (a, b) => b[0] > a[0] * 3 && b[1] < b[0],
+        (a, b) => `the first round hurts ${a[0]}, now ${b[0]}; the second ${b[1]}`,
+      ),
+    clerkSoft: () =>
+      ab(
+        "clerkSoft",
+        got => {
+          one(got, "clerk", 11);
+          const hear = foesHear;
+          let far = 0;
+          foesHear = (x, z, r) => (far = Math.max(far, r));
+          shoot();
+          foesHear = hear;
+          return far;
+        },
+        (a, b) => a > 8 && b < 4,
+        (a, b) => `heard at ${a} m, now ${b}`,
+      ),
+    warrantStop: () =>
+      ab(
+        "warrantStop",
+        got => {
+          const [f] = one(got, "warrant", 9);
+          foeHurt(f, 0.1, [1, 0, 0], [f.p.x, 0.5, f.p.z], false);
+          return f.state;
+        },
+        (a, b) => a !== "stagger" && b === "stagger",
+        (a, b) => `hit in the leg: ${a}, now ${b}`,
+      ),
+    warrantLoad: () =>
+      ab(
+        "warrantLoad",
+        got => {
+          one(got, "warrant", 11);
+          GUN.load.warrant = 3;
+          T.hold("KeyD");
+          T.step(0.02);
+          moveDodge();
+          return GUN.load.warrant;
+        },
+        (a, b) => a === 3 && b === 7,
+        (a, b) => `after a dodge ${a} rounds, now ${b}`,
+      ),
+    elderFan: () =>
+      ab(
+        "elderFan",
+        got => {
+          one(got, "elder", 11);
+          fightMouse(0, true);
+          T.step(0.9);
+          fightMouse(0, false);
+          return 6 - GUN.load.elder;
+        },
+        (a, b) => a === 1 && b >= 5,
+        (a, b) => `the trigger held for 0.9 s: ${a} shot, now ${b}`,
+      ),
+    elderLast: () =>
+      ab(
+        "elderLast",
+        got => {
+          const [f] = one(got, "elder", 9);
+          GUN.load.elder = 1;
+          shoot();
+          return r2(Math.hypot(f.kickX || 0, f.kickZ || 0));
+        },
+        (a, b) => b > 4 && b > a * 1.5,
+        (a, b) => `the last round throws at ${a} m/s, now ${b}`,
+      ),
+    sparrowFly: () =>
+      ab(
+        "sparrowFly",
+        got => {
+          one(got, "sparrow", 11);
+          key("Space");
+          T.step(0.1);
+          fightMouse(0, true);
+          T.step(0.25);
+          fightMouse(0, false);
+          return 22 - GUN.load.sparrow;
+        },
+        (a, b) => a > 2 && b === 0,
+        (a, b) => `a burst in the air costs ${a} rounds, now ${b}`,
+      ),
+    sparrowDown: () =>
+      ab(
+        "sparrowDown",
+        got => {
+          const [f] = one(got, "sparrow", 11);
+          f.charge = 0.5;
+          f.wait = 0.1;
+          B.yaw += 0.1;
+          gunFire(gunNow());
+          return [r2(50 - f.hp), f.charge < 0.4];
+        },
+        (a, b) => a[0] === 0 && !a[1] && b[0] === 0 && b[1],
+        () => "shot past them: they stop aiming",
+      ),
+    stitchRun: () =>
+      ab(
+        "stitchRun",
+        got => {
+          one(got, "stitch", 11);
+          BODY.pace = 1.6;
+          return gunSteady();
+        },
+        (a, b) => !a && b,
+        () => "running, it lies still in your hands",
+      ),
+    stitchBack: () =>
+      ab(
+        "stitchBack",
+        got => {
+          const [f] = one(got, "stitch", 9);
+          GUN.load.stitch = 4;
+          f.hp = 0.1;
+          foeHurt(f, 5, [1, 0, 0], [f.p.x, 1.2, f.p.z], false);
+          return GUN.load.stitch;
+        },
+        (a, b) => a === 4 && b === 21,
+        (a, b) => `somebody down: ${a} rounds, now ${b}`,
+      ),
+    marchThree: () =>
+      ab(
+        "marchThree",
+        got => {
+          const [f] = one(got, "marcher", 9);
+          f.hurt = -99;
+          shoot();
+          let hit = 0;
+          for (let i = 0; i < 12; i++) (T.step(1 / 60), (hit = Math.max(hit, Math.hypot(f.kickX || 0, f.kickZ || 0))));
+          return [r2(50 - f.hp), r2(hit)];
+        },
+        (a, b) => a[0] > 2.7 && b[1] > 4 && b[1] > a[1] * 1.8,
+        (a, b) => `three rounds hurt ${b[0]} and throw at ${b[1]} m/s (before ${a[1]})`,
+      ),
+    marchOn: () =>
+      ab(
+        "marchOn",
+        got => {
+          const [f] = one(got, "marcher", 9);
+          fightMouse(0, true);
+          for (let i = 0; i < 60; i++) (face(f), (GUN.asked = 0.1), T.step(1 / 60));
+          fightMouse(0, false);
+          return 24 - GUN.load.marcher;
+        },
+        (a, b) => b >= a + 3,
+        (a, b) => `rounds in a second: ${a}, now ${b}`,
+      ),
+    drayRow: () =>
+      ab(
+        "drayRow",
+        got => {
+          const [f, g] = set([[0, 8, 8.2, PI], [1, 10, 8.2, PI]], 5, 8.2, 0, got, "dray"); // prettier-ignore
+          for (const q of [f, g]) (foeBack(q, q === f ? 8 : 10, 8.2, PI), foeWake(q, false), (q.wait = 99), (q.hp = 50));
+          face(f);
+          B.pitch = -0.12;
+          shoot();
+          return [r2(50 - f.hp), r2(50 - g.hp)];
+        },
+        (a, b) => a[0] > 0 && a[1] === 0 && b[0] > 0 && b[1] > 0,
+        (a, b) => `two in a row: hurt ${b[0]} and ${b[1]}`,
+      ),
+    drayStand: () =>
+      ab(
+        "drayStand",
+        got => {
+          one(got, "dray", 11);
+          T.hold("KeyC");
+          T.step(0.5);
+          fightMouse(0, true);
+          fightMouse(0, false);
+          let k = 0;
+          for (let i = 0; i < 12; i++) (T.step(1 / 60), (k = Math.max(k, GUN.back)));
+          return k;
+        },
+        (a, b) => b < a * 0.35,
+        (a, b) => `the kick: ${(a * 100).toFixed(1)} cm, now ${(b * 100).toFixed(1)}`,
+      ),
+    broomTwo: () =>
+      ab(
+        "broomTwo",
+        got => {
+          one(got, "broom", 11);
+          GUN.load.broom = 0;
+          gunReload();
+          let t = 0;
+          while (t < 6 && GUN.load.broom < 6) (T.step(1 / 60), (t += 1 / 60));
+          return r2(t);
+        },
+        (a, b) => a < 5 && b < a * 0.7,
+        (a, b) => `six shells in ${a} s, now ${b}`,
+      ),
+    broomDodge: () =>
+      ab(
+        "broomDodge",
+        got => {
+          one(got, "broom", 11);
+          shoot();
+          T.hold("KeyD");
+          T.step(0.02);
+          moveDodge();
+          return r2(GUN.rest);
+        },
+        (a, b) => a > 0.4 && b === 0,
+        (a, b) => `after shot and dodge you wait ${a} s, now ${b}`,
+      ),
+    threshBack: () =>
+      ab(
+        "threshBack",
+        got => {
+          const [f] = one(got, "thresher", 8.5);
+          f.hurt = -99;
+          face(f);
+          gunFire(gunNow());
+          return f.state;
+        },
+        (a, b) => a !== "stagger" && b === "stagger",
+        (a, b) => `one blast: ${a}, now ${b}`,
+      ),
+    threshChaff: () =>
+      ab(
+        "threshChaff",
+        got => {
+          one(got, "thresher", 14, 11);
+          B.yaw = B.pitch = 0;
+          for (let i = 0; i < 5; i++) foeShot(8 + i * 0.2, 1.5, 8.2, PI, 1, 0);
+          gunFire(gunNow());
+          return FOES.shots.filter(s => s.on && !s.mine).length;
+        },
+        (a, b) => a >= 4 && b === 0,
+        (a, b) => `of five shots ${a} still fly, now ${b}`,
+      ),
+    longMark: () =>
+      ab(
+        "longMark",
+        got => {
+          const [f] = one(got, "longhand", 11);
+          f.marked = 0;
+          gunSight(true);
+          T.step(0.5);
+          face(f);
+          shoot();
+          gunSight(false);
+          return [r2(50 - f.hp), r2(f.marked || 0)];
+        },
+        (a, b) => a[0] > 2 && !a[1] && b[1] > 10,
+        (a, b) => `hit, and seen for ${b[1]} s`,
+      ),
+    longFull: () =>
+      ab(
+        "longFull",
+        got => {
+          const [f] = one(got, "longhand", 11);
+          GUN.load.longhand = 5;
+          foeHurt(f, 1, [1, 0, 0], [f.p.x, 1.6, f.p.z], true);
+          return GUN.load.longhand;
+        },
+        (a, b) => a === 5 && b === 6,
+        (a, b) => `after a head: ${a} rounds, now ${b}`,
+      ),
+    widowBreath: () =>
+      ab(
+        "widowBreath",
+        got => {
+          one(got, "widow", 11);
+          FIGHT.breath = FIGHT.most;
+          gunSight(true);
+          T.step(0.6);
+          const w = PACES.world;
+          gunSight(false);
+          T.step(0.3);
+          return [r2(w), PACES.hold];
+        },
+        (a, b) => a[0] > 0.9 && b[0] < 0.6 && !b[1],
+        (a, b) => `behind the glass the world goes at ${a[0]}, now ${b[0]}`,
+      ),
+    widowNext: () =>
+      ab(
+        "widowNext",
+        got => {
+          const [f] = one(got, "widow", 11);
+          f.hp = 1;
+          gunSight(true);
+          T.step(0.5);
+          face(f);
+          shoot();
+          gunSight(false);
+          return [f.dead, r2(GUN.rest)];
+        },
+        (a, b) => a[0] && b[0] && a[1] > 0.7 && b[1] < 0.1,
+        (a, b) => `somebody down: you wait ${a[1]} s, now ${b[1]}`,
+      ),
+    anvilWall: () =>
+      ab(
+        "anvilWall",
+        got => {
+          const [f] = one(got, "anvil", 14);
+          const ray = useRay;
+          useRay = (o, d, l) => (o === EYEP ? Math.min(l, 3) : l - 3.5);
+          shoot();
+          useRay = ray;
+          return r2(50 - f.hp);
+        },
+        (a, b) => a === 0 && b >= 8,
+        (a, b) => `behind a wall: hurt ${a}, now ${b}`,
+      ),
+    anvilDeck: () =>
+      ab(
+        "anvilDeck",
+        got => {
+          const [f, g] = set([[0, 9, 8.2, PI], [1, 10, 10, PI]], 5, 8.2, 0, got, "anvil"); // prettier-ignore
+          for (const q of [f, g])
+            (foeBack(q, q === f ? 9 : 10, q === f ? 8.2 : 10, PI), foeWake(q, false), (q.wait = 99), (q.hp = 50));
+          face(f);
+          gunSight(true);
+          T.step(0.5);
+          face(f);
+          shoot();
+          gunSight(false);
+          return [r2(50 - f.hp), g.state];
+        },
+        (a, b) => a[0] > 7 && a[1] !== "stagger" && b[1] === "stagger",
+        (a, b) => `who stands near them: ${a[1]}, now ${b[1]}`,
+      ),
   };
   for (const id in TRY) {
     if (only ? !only.includes(id) : part && Object.keys(TRY).indexOf(id) % 3 !== part - 1) continue;
@@ -1996,9 +2334,14 @@ function rules() {
   SKILLED.lent = false;
   say(leanOf("throw.at") === 7, "with everything lent to you nothing counts");
   for (const id in SKILL_AT)
-    if (!SKILL_AT[id].say || (!SKILL_AT[id].of && !SKILL_AT[id].arm && (!ICONS[id] || !DEMOS[id]))) say(false, id + " has no words, sign or scene");
+    if (!SKILL_AT[id].say || (!SKILL_AT[id].of && !SKILL_AT[id].arm && (!ICONS[id] || !DEMOS[id])))
+      say(false, id + " has no words, sign or scene");
   for (const id in LEANS)
-    if (!LEANS[id].arm && !Object.values(DEED_LEANS).flat().includes(id) && !["dodge.air", "leap.wall", "leap.down", "ship.wreck"].includes(id))
+    if (
+      !LEANS[id].arm &&
+      !Object.values(DEED_LEANS).flat().includes(id) &&
+      !["dodge.air", "leap.wall", "leap.down", "ship.wreck"].includes(id)
+    )
       say(false, "no deed leans " + id);
   for (const id in GREAT_DEEDS) if (!DEED_LEANS[id]) say(false, `the deed ${id} leans nothing`);
   for (const id in DEED_LEANS) for (const w of DEED_LEANS[id]) if (!LEANS[w]) say(false, "no such way: " + w);

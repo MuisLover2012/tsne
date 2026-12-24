@@ -463,10 +463,10 @@ const RAID_FOES = [
   { id: "intake", kind: "gunner", x: 6.6, z: 15.4, yaw: 0, way: [[6.6, 15.4, 0], [8.2, 13.6, 0], [6.3, 17.8, Math.PI]] },
   { id: "round", kind: "gunner", x: 15, z: 13, yaw: 0, way: [[15, 13, 0], [20.1, 13.2, 0], [23, 15.8, Math.PI / 2], [18.4, 16.4, Math.PI]] },
   { id: "heavy", kind: "hauler", x: 23.2, z: 10.6, yaw: 0.4, way: [[23.2, 10.6, 0.4], [25.7, 14, 0], [20.4, 18.6, Math.PI]] },
-  { id: "store", kind: "gunner", x: 7.3, z: 1.4, yaw: -Math.PI / 2, way: [[7.3, 1.4, -Math.PI / 2], [6.6, 3.6, Math.PI], [1.2, 2.6, Math.PI, 9]] },
+  { id: "store", kind: "watchman", x: 7.3, z: 1.4, yaw: -Math.PI / 2, way: [[7.3, 1.4, -Math.PI / 2], [6.6, 3.6, Math.PI], [1.2, 2.6, Math.PI, 9]] },
   { id: "leader", kind: "leader", name: "Shift leader", x: 18.2, z: 2.2, yaw: -Math.PI / 2, way: [[18.2, 2.2, -Math.PI / 2], [13.9, 4.2, Math.PI], [19.4, 4.6, Math.PI / 2]] },
   { id: "bay1", kind: "breacher", x: 30, z: 12.6, yaw: Math.PI, later: 1 },
-  { id: "bay2", kind: "flay", x: 30, z: 14.6, yaw: Math.PI, later: 1 },
+  { id: "bay2", kind: "sprayer", x: 30, z: 14.6, yaw: Math.PI, later: 1 },
   { id: "bunk1", kind: "hauler", x: 23.6, z: 21.9, yaw: -Math.PI / 2, later: 1 },
 ]; // prettier-ignore
 // the doors you came through: [box, where you stand again, height of your feet]

@@ -1719,7 +1719,7 @@ function tailStandSpot(W, q, rnd = Math.random) {
   return best;
 }
 function* tailFoeSteps(W, T) {
-  const { put: p, room: q } = T, D = p.data || {}, rnd = W.seed.fork("foe" + p.id), kind = FOE_KINDS[D.kind] ? D.kind : "gunner"; // prettier-ignore
+  const { put: p, room: q } = T, D = p.data || {}, rnd = W.seed.fork("foe" + p.id), kind = D.kind === "gunner" && !T.now && !T.then ? foePlain(hash(p.id.length * 7.3 + p.id.charCodeAt(p.id.length - 1) * 1.7 + (W.nth || 0) * 3.1)) : FOE_KINDS[D.kind] ? D.kind : "gunner"; // prettier-ignore
   const spot = p.spot ? [p.spot[0], p.spot[1]] : tailStandSpot(W, q, rnd),
     way = [[...spot, p.spot && p.spot[2] !== undefined ? p.spot[2] : rnd() * 6.28]];
   for (const s of D.round || []) {

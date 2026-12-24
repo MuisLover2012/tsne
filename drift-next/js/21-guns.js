@@ -6,7 +6,8 @@ const GUN_STEEL = [0.25, 0.26, 0.31],
   GUN_WRAP = [0.3, 0.2, 0.14],
   GUN_BRASS = [0.5, 0.34, 0.17],
   GUN_PAINT = [0.5, 0.25, 0.11],
-  GUN_LIT = [1, 0.62, 0.26];
+  GUN_LIT = [1, 0.62, 0.26],
+  GUN_SHOWS = [0.62, 0.44, 0.2]; // (the brass of what is left, through a slit)
 // a box of a gun: x0..x1 along it, y0..y1, half as wide as w round z (or from w[0] to w[1])
 function gunBox(m, x0, x1, y0, y1, w, c, o) {
   const z = Array.isArray(w) ? w : [-w, w];
@@ -47,7 +48,13 @@ const GUNS = {
     sound: "tack",
     bore: 0.036,
     muzzle: [0.198, 0.036, 0],
-    hold: { ready: [0.1, -0.132, 0.48], turn: [0, 0, -0.08], aim: [0, -0.074, 0.42], run: [0.1, -0.2, 0.33], runTurn: [-0.55, 0.35, 0.2] },
+    hold: {
+      ready: [0.1, -0.132, 0.48],
+      turn: [0, 0, -0.08],
+      aim: [0, -0.074, 0.42],
+      run: [0.1, -0.2, 0.33],
+      runTurn: [-0.55, 0.35, 0.2],
+    },
     right: GUN_HOLDS.grip,
     left: GUN_HOLDS.cup,
     build(part) {
@@ -79,7 +86,7 @@ const GUNS = {
       gunBox(c, 0.082, 0.116, -0.082, 0, 0.0125, [0.33, 0.3, 0.29]);
       gunBox(c, 0.079, 0.119, -0.09, -0.078, 0.0145, GUN_BRASS);
       gunBox(c, 0.086, 0.112, -0.07, -0.012, 0.0138, GUN_DARK, { rim: 0 });
-      gunBox(part("gauge"), -0.0045, 0.0045, 0, 0.052, 0.0144, GUN_LIT, { glow: 0.42 }); // what is left shines through its side
+      gunBox(part("gauge"), -0.0045, 0.0045, 0, 0.052, 0.0144, GUN_SHOWS); // what is left shines through its side
       gunBox(part("lamp"), -0.0435, -0.0425, 0.031, 0.036, 0.004, GUN_LIT, { glow: 0.3 });
     },
     gauge: { at: [0.099, -0.067, 0] },
@@ -177,7 +184,7 @@ const GUNS = {
       for (let i = 0; i < 4; i++) gunBox(c, 0.068, 0.076, -0.02, 0.02, 0.05, GUN_PAINT, { turn: [(i * Math.PI) / 4, 0, 0], pivot: [0.07, 0, 0], wear: 1 }); // prettier-ignore
       gunBox(c, 0.06, 0.07, -0.014, 0.014, 0.014, GUN_BRASS);
       for (let i = 0; i < 8; i++) gunBox(c, 0.066, 0.0685, 0.056, 0.064, 0.004, GUN_LIT, { turn: [(i * Math.PI) / 4, 0, 0], pivot: [0.067, 0, 0], rim: 0 }); // prettier-ignore
-      gunBox(part("gauge"), 0, 0.17, 0.0795, 0.0835, 0.0075, GUN_LIT, { glow: 0.42 }); // a strip on top: what is left
+      gunBox(part("gauge"), 0, 0.17, 0.0795, 0.0835, 0.0075, GUN_SHOWS); // a strip on top: what is left
       const l = part("lever");
       gunBox(l, -0.01, 0.004, -0.004, 0.004, [0, 0.03], GUN_WORN);
       gunBox(l, -0.012, 0.006, -0.008, 0.008, [0.03, 0.044], GUN_PAINT);
@@ -391,7 +398,7 @@ const GUNS = {
       gunBox(c, -0.09, 0.24, 0.042, 0.05, 0.004, [0.62, 0.6, 0.6], { wear: 0.3 });
       gunBox(c, 0.24, 0.27, 0.0435, 0.0485, 0.0025, [0.7, 0.68, 0.66], { wear: 0.2 });
       for (const s of [-1, 1]) gunBox(c, -0.09, -0.04, 0.045, 0.047, [s * 0.004, s * 0.0125], [0.5, 0.25, 0.12]);
-      gunBox(part("gauge"), 0, 0.24, 0.0265, 0.0305, 0.0135, [0.55, 0.8, 1], { glow: 0.3 }); // lights along it when it is ready
+      gunBox(part("gauge"), 0, 0.24, 0.0265, 0.0305, 0.0135, GUN_SHOWS); // lights along it when it is ready
     },
     gauge: { at: [0.39, -0.01, 0], long: true },
     reload: {
@@ -588,7 +595,11 @@ function gunFire(g) {
     hits = g.shoot(g) || 0; // (43: a gun with a way of its own)
   else
     for (let i = 0; i < n; i++) {
-      const s = (gunSteady() ? 0.2 : 1) * (g.spread || 0) * (g.sight ? lerp(1, 0.16, GUN.aim) : 1) * (n > 1 ? Math.sqrt((i + Math.random()) / n) : 0.5 + Math.random() * 0.5),
+      const s =
+          (gunSteady() ? 0.2 : 1) *
+          (g.spread || 0) *
+          (g.sight ? lerp(1, g.scope ? 0.01 : 0.16, GUN.aim) : 1) *
+          (n > 1 ? Math.sqrt((i + Math.random()) / n) : 0.5 + Math.random() * 0.5),
         a = n > 1 ? i * 2.4 : Math.random() * 6.283;
       vcopy(SHOT, AIMD);
       if (s) {
@@ -621,8 +632,12 @@ function gunLine(g, i) {
   let hits = 0,
     hit = foesRay(EYEP, SHOT, wall, THROUGH);
   vadd(HITP, EYEP, SHOT, hit && !g.through ? hit.d : wall);
-  if (i % 3 === 0) fxTracer(GUN.muz, HITP);
-  if (!hit && wall < (g.far || 40) - 0.5) (fxSparks(HITP, SHOT, g.sparks), i % 2 || impactWall(HITP, SHOT, Math.min(1.6, 0.7 + g.hurt * 0.2)));
+  if (!g.plain) i % 3 || fxTracer(GUN.muz, HITP);
+  // (lead is not a ray of light: a short thin streak, and not with every round)
+  else if (g.pellets ? i % 3 === 0 : FIGHT.stats.shots % 3 === 0 || g.hurt > 2)
+    Object.assign(fxTracer(GUN.muz, HITP), { v: 230, w: 0.35, l: 0.9 });
+  if (!hit && wall < (g.far || 40) - 0.5)
+    (fxSparks(HITP, SHOT, g.sparks), i % 2 || impactWall(HITP, SHOT, Math.min(1.6, 0.7 + g.hurt * 0.2)));
   while (hit) {
     const f = hit.foe;
     vadd(HITP, EYEP, SHOT, hit.d);
@@ -697,6 +712,8 @@ function fxTracer(a, b) {
   f.life = d;
   f.t = 0.3;
   f.v = 0;
+  f.w = 1;
+  f.l = 2.4;
   return f;
 }
 function fxSpark(x, y, z, vx, vy, vz, wild, life) {
@@ -721,7 +738,7 @@ function fxTick(dt) {
       continue;
     }
     // a line 2 m long that runs from the gun to what it hits
-    const a = Math.max(0, f.t - 2.4),
+    const a = Math.max(0, f.t - (f.l || 2.4)),
       b = Math.min(f.life, f.t);
     if (!f.life || a >= f.life) ((f.life = 0), (f.m.hidden = true));
     else {
@@ -731,12 +748,13 @@ function fxTick(dt) {
       M[0] = f.vx * l;
       M[1] = f.vy * l;
       M[2] = f.vz * l; // prettier-ignore
-      M[8] = -f.vz / h;
+      const w = f.w || 1;
+      M[8] = (-f.vz / h) * w;
       M[9] = 0;
-      M[10] = f.vx / h; // prettier-ignore
-      M[4] = (-f.vx * f.vy) / h;
-      M[5] = h;
-      M[6] = (-f.vz * f.vy) / h; // prettier-ignore
+      M[10] = (f.vx / h) * w; // prettier-ignore
+      M[4] = ((-f.vx * f.vy) / h) * w;
+      M[5] = h * w;
+      M[6] = ((-f.vz * f.vy) / h) * w; // prettier-ignore
       M[12] = f.m.at[0] = f.x + f.vx * a;
       M[13] = f.m.at[1] = f.y + f.vy * a;
       M[14] = f.m.at[2] = f.z + f.vz * a;
@@ -836,14 +854,18 @@ function gunsTick(dt, mine) {
     const R = g.reload;
     G.t += (mine / R.time) * loadPace();
     while (G.told < R.sounds.length && G.t >= R.sounds[G.told][0]) sfx(R.sounds[G.told++][1], null, 0.9);
-    if (R.cell && !G.dropped && G.t >= R.cell.out + (R.cell.held ? 0.2 : 0))
+    if (R.cell && !G.dropped && !g.each && G.t >= R.cell.out + (R.cell.held ? 0.2 : 0))
       ((G.dropped = true), poolOpen(), gunDrop(), poolShut());
     if (G.t >= (R.cell || R).on && !G.filled) {
       G.filled = true;
       if (g.slot === "throw") ARMS.stock[G.id]--;
-      G.load[G.id] = Math.max(G.load[G.id], g.refill || g.load);
+      G.load[G.id] = g.each ? G.load[G.id] + 1 : Math.max(G.load[G.id], g.refill || g.load);
     }
-    if (G.t >= 1) ((G.state = "ready"), (G.t = 0));
+    if (G.t >= 1) {
+      // (one by one: the next, until it is full or you want to shoot)
+      if (g.each && G.load[G.id] < g.load && !G.firing && !(G.asked > 0)) ((G.t = g.each), (G.told = 0), (G.filled = false));
+      else ((G.state = "ready"), (G.t = 0), g.slip && ((G.rest = Math.max(G.rest, g.gap * 0.95)), (PLAIN.pump = 0.2)));
+    }
   }
   G.up = clamp(G.up + (TALK.on && !FOES.list.some(f => f.awake && !f.dead) ? -mine / 0.4 : mine / 0.3), 0, 1); // (down while you talk with somebody)
   if (g.tick) g.tick(g, mine, dt);
@@ -863,7 +885,7 @@ function gunsTick(dt, mine) {
     ((FIGHT.breath = 0), breathHold(false));
   if (!g.sight || FIGHT.down) G.ads = false;
   if (G.wall > 0 && g.sweep) ((G.wall -= mine), gunAim(), foesSweep(EYEP, AIMD, g.sweep.far, g.sweep.wide)); // (rounds that come after it meet it too)
-  G.aim += (((G.held || (G.ads && G.state === "ready")) ? 1 : 0) - G.aim) * (1 - Math.exp(-14 * mine));
+  G.aim += ((G.held || (G.ads && G.state === "ready") ? 1 : 0) - G.aim) * (1 - Math.exp(-14 * mine));
   // springs: the kick, and the weight that comes after your look
   const h = Math.min(mine, 0.033),
     n = 3,
@@ -1064,7 +1086,10 @@ function gunsPlace(cam, E, room) {
           q = vec.sub(h, vec.add(vec.scale(G.x, C.mid[0]), G.y, C.mid[1]));
         vecTo(cell.frame.p, vec.mix(q, cell.frame.p, home));
       }
-    } else if (g.left) gunHold(LH.pose, g.left, G);
+    } else if (g.left) {
+      gunHold(LH.pose, g.left, G);
+      if (g.slip) vadd(LH.pose.f.p, LH.pose.f.p, G.x, -plainSlip()); // (it goes with the pump)
+    }
   }
   // what is left in it
   const u = g.gauge;

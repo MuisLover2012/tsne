@@ -18,6 +18,42 @@ const HANDS_ON = {
     ["needleHold", "Quiet lungs", "You hold your breath for twice as long."],
     ["needleLow", "Your hands do it by themselves", "Crouch, and the next needle is in twice as fast."],
     ["needleWall", "What wall?", "It goes through a wall as well, into who stands behind it."] ] },
+  clerk: { name: "the Clerk", skills: [
+    ["clerkDraw", "Out of the sleeve", "The first round after you take it in your hand hits like four."],
+    ["clerkSoft", "Excuse me", "Nobody hears it who isn't standing next to it."] ] },
+  warrant: { name: "the Warrant", skills: [
+    ["warrantStop", "Stop right there", "Hit somebody's legs, and they go down on them."],
+    ["warrantLoad", "You never look down", "Every dodge puts four rounds back in it."] ] },
+  elder: { name: "the Elder", skills: [
+    ["elderFan", "Your other hand on the hammer", "Hold the trigger, and all six go before anybody has said a word."],
+    ["elderLast", "The last word", "The sixth round throws whoever it hits, and the others forget what they were aiming at."] ] },
+  sparrow: { name: "the Sparrow", skills: [
+    ["sparrowFly", "On the wing", "In the air it never runs empty."],
+    ["sparrowDown", "Keep your heads down", "Shoot past people, and they don't dare to shoot back."] ] },
+  stitch: { name: "the Stitch", skills: [
+    ["stitchRun", "Sewing on the run", "While you run or slide, every round goes straight."],
+    ["stitchBack", "Pull the thread back", "Put somebody down with it, and half the box is full again."] ] },
+  marcher: { name: "the Marcher", skills: [
+    ["marchThree", "All in step", "All three rounds in one person, and they go over."],
+    ["marchOn", "Don't stop now", "Three that hit, and the next three come at once."] ] },
+  dray: { name: "the Dray", skills: [
+    ["drayRow", "And whoever is behind you", "The round goes through the first one, into the next."],
+    ["drayStand", "Feet in the deck", "Crouch, and it doesn't kick at all."] ] },
+  broom: { name: "the Broom", skills: [
+    ["broomTwo", "Two at a time", "You load two shells for every one."],
+    ["broomDodge", "Sweep and step", "Dodge, and the next shell is in. No pumping."] ] },
+  thresher: { name: "the Thresher", skills: [
+    ["threshBack", "Back. Back. Back", "Every blast pushes them a step away from you."],
+    ["threshChaff", "Chaff", "The shot sweeps theirs out of the air."] ] },
+  longhand: { name: "the Longhand", skills: [
+    ["longMark", "Underlined", "Whoever you hit, you go on seeing, through walls and steam."],
+    ["longFull", "Full stop", "Hit a head, and the round is back and the next one goes at once."] ] },
+  widow: { name: "the Widow", skills: [
+    ["widowBreath", "Between two heartbeats", "Look through the glass, and time slows as long as you have breath."],
+    ["widowNext", "Who was with them?", "Put somebody down, and the next round is in at once."] ] },
+  anvil: { name: "the Anvil", skills: [
+    ["anvilWall", "There is no cover", "It goes through walls."],
+    ["anvilDeck", "Everybody felt that", "Whoever stands near the one you hit goes over as well."] ] },
   skip: { name: "the Skip", skills: [
     ["skipMore", "It knows the room", "The balls jump on and on, off nearly twice as many walls."],
     ["skipFind", "It comes looking", "Off a wall, a ball turns to whoever is nearest."] ] },

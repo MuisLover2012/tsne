@@ -11,8 +11,13 @@ const TRY_WHO = [
   ["Three drones", ["drone", "drone", "drone"]],
   ["The drum gun", ["drummer"]],
   ["The scatter gun", ["breacher"]],
+  ["Bursts of three", ["trooper"]],
+  ["Two who spray and run", ["sprayer", "sprayer"]],
+  ["The pump gun", ["sweeper"]],
+  ["The sniper", ["marksman"]],
+  ["A captain and two of the watch", ["captain", "watchman", "watchman"]],
   ["A mixed group", ["gunner", "warden", "flay", "drone"]],
-  ["A team with a plan", ["gunner", "gunner", "drummer", "flay"]],
+  ["A team with a plan", ["trooper", "gunner", "drummer", "sprayer", "marksman"]],
   ["One of every kind", ["gunner", "hauler", "warden", "flay", "drone", "drummer", "breacher"]],
   ["The full fight, in waves", null],
 ];
@@ -32,7 +37,14 @@ function tryBegin() {
   TRY.lent = !!TRY.skills;
   playPart("arena");
   TRY.on = true;
-  hudTell(PLAYWITH.now === "touch" ? "All 23 weapons hang on the wall to your left. Pause to change the fight." : PLAYWITH.now === "pad" ? padSay("All 23 weapons hang on the wall to your left. {MENU} to change the fight.") : "All 23 weapons hang on the wall to your left. Esc to change the fight.", 6);
+  hudTell(
+    PLAYWITH.now === "touch"
+      ? "All 35 weapons hang on the wall to your left. Pause to change the fight."
+      : PLAYWITH.now === "pad"
+        ? padSay("All 35 weapons hang on the wall to your left. {MENU} to change the fight.")
+        : "All 35 weapons hang on the wall to your left. Esc to change the fight.",
+    6,
+  );
 }
 // away from it: what was lent goes back
 function tryEnd() {
@@ -77,7 +89,12 @@ MENUS.try.back = () => menuOpen(TRY.on && FIGHT.on ? "pause" : "start");
     const who = TRY_WHO[TRY.who][1];
     if (who) {
       PLACE.waves = null;
-      PLACE.foes = who.map((kind, i) => ({ kind, x: TRY_AT[i][0], z: TRY_AT[i][1], yaw: TRY.mood === 1 ? (i % 2) * Math.PI : Math.PI }));
+      PLACE.foes = who.map((kind, i) => ({
+        kind,
+        x: TRY_AT[i][0],
+        z: TRY_AT[i][1],
+        yaw: TRY.mood === 1 ? (i % 2) * Math.PI : Math.PI,
+      }));
     }
     open();
     TRY.t = 0;
@@ -98,7 +115,11 @@ addEventListener("DOMContentLoaded", () => {
   const start = MENUS.start, pause = MENUS.pause; // prettier-ignore
   MENUS.start = () => {
     const m = start();
-    m[1].splice(m[1].findIndex(r => r[0] === "Try a part"), 0, ["Test the fighting", () => menuOpen("try")]);
+    m[1].splice(
+      m[1].findIndex(r => r[0] === "Try a part"),
+      0,
+      ["Test the fighting", () => menuOpen("try")],
+    );
     return m;
   };
   MENUS.pause = () => {

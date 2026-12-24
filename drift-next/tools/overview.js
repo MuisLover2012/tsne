@@ -48,8 +48,8 @@ function page(D) {
   const count = D.ways.reduce((n, w) => n + w.ways.reduce((m, l) => m + l.list.length, 0) + (w.great ? 1 : 0), 0),
     own = D.arms.reduce((n, a) => n + a.list.length, 0);
   const arm = a => `<article class="arm" data-g><h4>${esc(a.name)}</h4>${a.what ? `<p class="what">${esc(a.what)}</p>` : ""}<p>${esc(a.say)}</p>${a.tale ? `<p class="tale">${esc(a.tale)}</p>` : ""}${a.from ? `<p class="from">Where: ${esc(a.from)}</p>` : ""}${a.list.length ? `<ul>${a.list.map(skill).join("")}</ul>` : ""}</article>`; // prettier-ignore
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drift: skills and weapons</title><style>
-:root{--bg:#141216;--panel:#1d1a1f;--line:#38313a;--ink:#f1ebe4;--soft:#b3a9a6;--hot:#ffab57}
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drift: skills and weapons</title><meta name="claude:search" content="A list of every skill and every weapon in the game Drift. Skills are grouped by the move or the weapon that brings them, with a search box to find one. Dark page with cards. Also called the perk list, skill tree or weapon list."><style>
+html{scroll-padding-top:90px}:root{color-scheme:dark;--bg:#141216;--panel:#1d1a1f;--line:#38313a;--ink:#f1ebe4;--soft:#b3a9a6;--hot:#ffab57}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1120px;margin:0 auto;padding:32px 16px 96px}h1{font-size:34px;line-height:1.15;margin:0 0 8px}h2{font-size:24px;margin:56px 0 4px}h3{font-size:19px;margin:28px 0 8px;color:var(--hot)}h4{font-size:18px;margin:0}
 p{margin:4px 0}.lead,.sub{color:var(--soft);max-width:68ch}nav{position:sticky;top:0;background:var(--bg);padding:12px 0;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;border-bottom:1px solid var(--line);z-index:1}

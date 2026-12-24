@@ -90,6 +90,9 @@ const ICON_PATH = {};
 // each weapon as a few lines
 const ARM_SIGNS = {
   tack: "M4 8h15v4H11l-1 5H6l1-5H4z", maul: "M3 8h11v6H3zM14 9h7M14 13h7M6 14v3", gate: "M3 9h18M3 12h18M8 12l-3 5M3 9v3M21 9v3", needle: "M2 11h20M7 11l-3 5M9 8h5v3",
+  clerk: "M6 9h11v3H11l-1 5H7l1-5H6z", warrant: "M4 8h16v5H11l-1 5H5l1-5H4z", elder: "M3 9h18v2H3zM8 8h5v6H8zM8 14l-3 4H3l2-6", sparrow: "M5 7h13v4H12l-1 9H8l1-9H5zM18 9h3",
+  stitch: "M5 8h11v3H5zM16 9h4M11 11v8h2v-8M7 11l-1 4M2 7v5", marcher: "M2 9h18M2 9v5l5-3h9M11 11l1 5h2l-1-5M20 8v2M17 5h4M17 3h4", dray: "M2 8h13v5H8l-6 3zM15 10h7M20 8v4M11 13v4", broom: "M2 13l5-4h15M9 12h8v2H9zM2 13v3l5-3",
+  thresher: "M2 8h14v4H2zM16 10h6M12 13a3 3 0 100 .1M6 12l-1 5", longhand: "M2 14l5-3h15M9 7h7v2H9zM12 9v2M2 14v3l5-4", widow: "M1 13l5-2h17M7 6h9v3H7zM11 9v2M14 11l-2 6M14 11l3 6M1 13v3", anvil: "M2 9h12v6H2zM14 11h9M21 9v5M5 6h6v3M6 15l-1 4",
   skip: "M4 9h10v4H9l-1 4H5l1-4H4zM17 6a2 2 0 100 .1M20 12a2 2 0 100 .1", hush: "M4 9h6v4H8l-1 4H4zM10 8h11v5H10z", lob: "M3 9h9v5H3zM18 10a3 3 0 100 .1M5 14v3", gyre: "M9 11a5 5 0 100 .1M9 11h12M9 6v10",
   tie: "M4 8h6v4H4zM10 10q5 7 10-3M20 7v-2", rasp: "M3 9h13v4H3zM16 11h5M9 13l1 5h3l-1-5M5 13l-1 3", torch: "M3 11h8v4H3zM11 13q4-7 5-9 5 6 2 10-2 3-7 1", arc: "M4 13l5-7 1 5 5-6 0 6 5-4",
   echo: "M4 12h2M9 8q3 4 0 8M13 6q5 6 0 12M17 4q7 8 0 16", swap: "M4 8h14l-3-3M20 14H6l3 3", still: "M7 4h10M7 18h10M8 4q0 5 4 7 4-2 4-7M8 18q0-5 4-7 4 2 4 7", knife: "M4 16l4-4M7 11L19 4q0 6-9 10z",

@@ -72,7 +72,7 @@ function padRead(dt) {
   if (HUD.menu) return padMenu(hit);
   if (!PLAYING) return;
   const curve = v => v * (0.35 + 0.65 * Math.abs(v)), // small moves of the stick are fine ones
-    slow = GUN.ads ? 1 - 0.5 * GUN.aim : 1;
+    slow = GUN.ads ? 1 - aimSlow(0.5) : 1;
   lookBy(curve(rx) * 2.9 * dt * SET.look * slow, curve(ry) * 2.1 * dt * SET.look * slow);
   if (hit(9)) return playStop();
   if (HELM.on) return void (hit(8) && helmRise()); // (31-flight reads the rest itself)
