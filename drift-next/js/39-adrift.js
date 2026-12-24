@@ -47,7 +47,7 @@ function adJoin() {
 addEventListener("DOMContentLoaded", () => {
   const t = worldTick;
   worldTick = dt => {
-    if (QUEST.on && QUEST.step === "raid" && PLACE.id === "lane" && !WORLD.next && (HELM.won || HELM.wave > 2)) worldNear("adrift", !!HELM.won);
+    if (QUEST.on && QUEST.step === "raid" && PLACE.id === "lane" && !WORLD.next && (HELM.won || HELM.dead || HELM.wave > 2)) worldNear("adrift", !!(HELM.won || HELM.dead));
     t(dt);
   };
   const end = MENUS.end;
@@ -99,13 +99,14 @@ function adReady(from) {
     H.kit = kit;
     H.raid = null;
     H.away = null;
+    H.dead = 0;
     for (const s of SPSHOTS) s.on = false;
     PLACE.space.draw = helmDraw;
     helmBreak(FLY.plates - H.plates);
     for (const [s, m] of [[1, "stick"], [-1, "lever"]]) handTouch(s, helmGrip(kit[m], s), 0.01); // prettier-ignore
   } else {
     helmReady(kit);
-    if (!from) (helmBreak(1), (H.plates = 4));
+    if (!from) ((H.plates = fallFact("downed") ? 0 : 4), helmBreak(FLY.plates - H.plates));
   }
   helmTick(1 / 120);
   A.told = {};

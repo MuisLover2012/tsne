@@ -753,6 +753,7 @@ function heistFight(dt) {
     p.twistWant = p.leanWant = 0;
   }
 }
+const HEIST_CORNER = [13.0, -7.62]; // where he goes down when he has had enough: against the front of his counter, out of everybody's way
 function heistHit() {
   const H = HEIST,
     p = H.p,
@@ -766,7 +767,7 @@ function heistHit() {
     p.nod = 1;
     ((H.stage = "open"), (H.blow = 0.55));
     if (H.his > 0) return;
-    // he has enough: down on his knees, and he tells you where it is
+    // he has enough: he gives you the key, goes over to the side and sits down on the floor
     if (typeof crimeDone === "function") crimeDone("assault", { of: "tamo", at: [...p.pos], seen: true });
     else mindDid("threatened", "tamo");
     factSet("heist.tamo", "beaten");
@@ -774,9 +775,10 @@ function heistHit() {
     H.mode = "beaten";
     p.leanWant = p.twistWant = 0;
     heistTell("Enough! ENOUGH. The key. Take the key. Take it and go.", 4);
-    const to = [p.x, p.z];
-    personSit(p, { x: to[0], z: to[1], h: 0.12, yaw: p.yaw });
-    actorRun("tamo", [["wait", 1], ["lap", 0, 0.8], ["lap", 1, 0.8], ["set", "leanWant", 0.25], ["wait", 9999]]);
+    // (out of the opening of his counter first: down on the floor in it he would shut you out of his shop for good)
+    const x = p.x + p.ox, z = p.z + p.oz, way = z < PAWN.cage + 0.2 ? [...(z < -9 && x < 13.9 ? [[14.45, -9.3]] : []), [14.45, -7.85]] : []; // prettier-ignore
+    Object.assign(p, { path: null, letting: false });
+    actorRun("tamo", [["rest", 0, 0.4], ["rest", 1, 0.4], ["walk", [...way, HEIST_CORNER], 1.3, Math.PI / 2], ["sit", { x: HEIST_CORNER[0], z: HEIST_CORNER[1] - 0.5, h: 0.12, yaw: Math.PI / 2 }], ["lap", 0, 0.8], ["lap", 1, 0.8], ["set", "leanWant", 0.25], ["wait", 9999]]); // prettier-ignore
     uiFound("A small key", null, 1, "He throws you");
   });
 }

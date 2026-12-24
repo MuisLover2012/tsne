@@ -368,6 +368,7 @@ const personBusy = p => !!p.path || Math.abs(turnTo(p.yaw, p.face)) > 0.06 || p.
 function personSit(p, seat) {
   for (let i = 0; i < 2; i++) if (p.arms[i].kind === "rest") armLap(p, i, 1.2);
   p.seat = seat;
+  p.over = 0;
   p.sitting = true;
   p.face = seat.yaw;
 }
@@ -423,7 +424,7 @@ let SOLIDS = new Float64Array(0); // the same, packed for asking every frame
 function peopleObstacles() {
   ROOM_BOXES.length = 0;
   for (const r of PLACE.rooms)
-    for (const b of r.list) if (b.solid && b.b[1] > 0.2 && b.a[1] < 1.5) ROOM_BOXES.push(b.a[0], b.a[2], b.b[0], b.b[2]);
+    for (const b of r.list) if (b.solid && !b.gone && b.b[1] > 0.2 && b.a[1] < 1.5) ROOM_BOXES.push(b.a[0], b.a[2], b.b[0], b.b[2]);
   for (const m of PLACE.movers)
     if (!m.person && m.name.startsWith("furn")) for (const b of m.list) if (b.solid) ROOM_BOXES.push(b.a[0] + m.at[0], b.a[2] + m.at[2], b.b[0] + m.at[0], b.b[2] + m.at[2]); // prettier-ignore
   SOLIDS = Float64Array.from(ROOM_BOXES);
@@ -624,6 +625,15 @@ function letBy(p, dt, stopped) {
   const home = len2(BODY.x - p.x, BODY.z - p.z);
   if ((far > 1.1 && home > 1.3) || (p.letIdle > 2.5 && far > 0.8 && home > 0.8 && !inHisWay(p))) p.letting = false;
 }
+// someone who sits on the floor cannot step aside: push on against them for a moment and you step over their legs (p.over: seconds
+// that they are not in your way, 08-body), so nobody on the floor can ever shut a door or a gap
+function stepOver(p, dt) {
+  const x = p.pos[0] - BODY.x, z = p.pos[2] - BODY.z, far = len2(x, z), near = far < BODY.r + p.r + 0.1; // prettier-ignore
+  if (p.over > 0) return void (p.over = near ? Math.max(p.over, 0.3) : p.over - dt);
+  const on = near && p.sitting && p.seat && p.seat.h - p.base < 0.3 && yourWish() && WISH.x * x + WISH.z * z > 0;
+  p.held = on ? p.held + dt : Math.max(0, p.held - dt * 2);
+  if (p.held > 0.45) ((p.held = 0), (p.over = 0.8));
+}
 // the body comes round to p.face: it gathers speed, and slows before it is there
 function turnBody(p, dt, most = 2.6) {
   const w = p.W,
@@ -649,6 +659,7 @@ function personFree(p, dt) {
 // one step of time for where someone is: path, turning, giving way, and their feet
 function personMove(p, dt) {
   if (p.free) return personFree(p, dt);
+  if (p.sitting || p.over > 0) stepOver(p, dt);
   let dx = 0,
     dz = 0,
     left = 0,

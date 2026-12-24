@@ -179,3 +179,5 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 - `WELL.ground`: the doorway to the docks (x 32 to 32.1) counted as the terrace above it. Whoever stopped there was "upstairs" and stood fast for ever.
 - `mateTick`: `urge` keeps him going while he is only starting; before, once you had stood still for 0.6 s he could never set off by himself.
 - `useStep` (09-use): when your arm is a little short you step nearer and stay there; before, you swayed until time was up and the press did nothing.
+
+**Losing the ambush** (step `raid`): no "try again". `helmStory()` (31) says it is the story fight; she lies dead, the raiders leave (`fallDowned`, 39b), after `FALL_DOWN` seconds the step "quiet" begins with a wreck. Fact `fall.downed`. The big ship then takes hold instead of shooting. Test: `node tools/adrift.js --lost`. Fights outside the story keep "try again".

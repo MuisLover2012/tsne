@@ -627,7 +627,7 @@ function gunLine(g, i) {
     hit = foesRay(EYEP, SHOT, wall, THROUGH);
   vadd(HITP, EYEP, SHOT, hit && !g.through ? hit.d : wall);
   if (i % 3 === 0) fxTracer(GUN.muz, HITP);
-  if (!hit && wall < (g.far || 40) - 0.5) fxSparks(HITP, SHOT, g.sparks);
+  if (!hit && wall < (g.far || 40) - 0.5) (fxSparks(HITP, SHOT, g.sparks), i % 2 || impactWall(HITP, SHOT, Math.min(1.6, 0.7 + g.hurt * 0.2)));
   while (hit) {
     const f = hit.foe;
     vadd(HITP, EYEP, SHOT, hit.d);

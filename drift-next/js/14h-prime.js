@@ -151,7 +151,7 @@ function prmTurn(c, m, a, tip) {
 // ---------- the skills: the eight ways stand on a ring, and it turns to the one you look at ----------
 // Who shares a bridge are neighbours. In metres: the ring's middle lies behind it, so the ways at the side go away from you
 const PRM_RING = ["slow", "trickster", "runner", "steamer", "talker", "rammer", "breacher", "pilot"];
-const PRM_R = { far: 3.3, high: [0, 0.76, 1.52, 2.36], pair: 0.27, r: 0.165, great: 0.25, thick: 0.05 };
+const PRM_R = { far: 3.3, high: [0, 0.77, 1.54, 2.36], pair: 0.27, r: 0.17, great: 0.23 };
 const PRM_INK = [243, 238, 230], PRM_ON = [255, 176, 92]; // prettier-ignore
 const prmWay = id => { const K = SKILL_AT[id]; return K ? (K.bridge ? K.of.reduce((s, w) => s + PRM_RING.indexOf(w), 0) / 2 : PRM_RING.indexOf(K.way)) : 3.5; }; // prettier-ignore
 // where each skill is on the ring: [which way (0 to 7), how far beside it, how high, how big]
@@ -209,7 +209,7 @@ const prmHover = id => TREE.sel !== "you" && Math.abs(prmWay(id) - prmWay(TREE.s
 const prmGone = d => clamp((3.9 - Math.abs(d)) * 3, 0, 1);
 // a line from one skill up to the next, as a soft curve. u: how much of it is lit
 function prmLine(g, a, b, u, dim) {
-  const p = prmSee(...a), x0 = p[0], y0 = p[1], see = prmGone(p[4]) * clamp(p[3] * 1.5 - 0.35, 0, 1), k = p[2], q = prmSee(...b), x1 = q[0], y1 = q[1], m = (y0 + y1) / 2; // prettier-ignore
+  const p = prmSee(a[0], a[1], a[2] + (a[3] ? a[3] * 1.06 : 0)), x0 = p[0], y0 = p[1], see = prmGone(p[4]) * clamp(p[3] * 1.5 - 0.35, 0, 1), k = p[2], q = prmSee(b[0], b[1], b[2] - (b[3] || 0) * 1.36), x1 = q[0], y1 = q[1], m = (y0 + y1) / 2; // prettier-ignore
   if (see <= 0) return;
   const path = to => {
     g.beginPath();
@@ -232,6 +232,14 @@ function prmLine(g, a, b, u, dim) {
   g.lineWidth = Math.max(1.5, k * 0.014);
   g.strokeStyle = rgb(PRM_ON, 0.95 * see);
   g.stroke();
+  if (PRM.still) return;
+  // a pulse runs up it
+  const t = (TREE.t * 0.55 + a[2] * 0.7 + a[0] * 0.23) % 1.6, v = 1 - t; // prettier-ignore
+  if (t >= u) return;
+  g.fillStyle = `rgb(255 244 224 / ${see * Math.min(1, t * 8, (u - t) * 8)})`;
+  g.beginPath();
+  g.ellipse((v * v * v + 3 * v * v * t) * x0 + (3 * v * t * t + t * t * t) * x1, v * v * v * y0 + 3 * v * t * m + t * t * t * y1, k * 0.013, k * 0.03, 0, 0, 7);
+  g.fill();
 }
 function prmTree(g, U, E, e, now) {
   const T = TREE, sel = SKILL_AT[T.sel], dt = Math.min(0.05, (now - (PRM.seen || now)) / 1000), u = PRM.still ? 1 : 1 - Math.exp(-dt * 6.5); // prettier-ignore
@@ -247,9 +255,9 @@ function prmTree(g, U, E, e, now) {
   // the floor it stands on: rings that go away under it
   for (let i = 0; i < 3; i++) {
     g.beginPath();
-    for (let a = -10; a <= 10; a++) {
-      const p = prmSee(PRM.rot + a * 0.39, 0, -0.42, 0.28 - i * 0.5);
-      a === -10 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]);
+    for (let a = -30; a <= 30; a++) {
+      const p = prmSee(PRM.rot + a * 0.13, 0, -0.42, 0.28 - i * 0.5);
+      a === -30 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]);
     }
     g.lineWidth = i ? 1 : 1.5;
     g.strokeStyle = rgb(i ? PRM_INK : PRM_ON, i ? 0.07 : 0.3);
@@ -267,7 +275,11 @@ function prmTree(g, U, E, e, now) {
       const next = got || L.find(k => k.id === T.sel);
       lit = lit && !!got;
       if (next || L.length === 1) from = PRM.spot[(next || L[0]).id];
-      else from = [i, 0, PRM_R.high[j]];
+      else {
+        // (nothing chosen yet at a fork: both sides come together again above it)
+        from = [i, 0, PRM_R.high[j] + 0.4];
+        for (const k of L) prmLine(g, PRM.spot[k.id], from, 0, on ? 0.2 : 0.08);
+      }
     });
     for (const k of WAYS[w].skills) prmNode(g, k.id, E, e, on);
     prmName(g, w, i, on, n);
@@ -306,59 +318,142 @@ function prmDust(g, T) {
     g.fill();
   }
 }
-// one skill: a thick coin that turns with the ring. Yours: full of light. To take: a bright edge. The rest: glass
+// ---------- a skill is a lamp of glass on a glowing pad (the first game's tubes of light): its sign is the wire that burns inside ----------
+// in half widths of the glass: where its foot is under the middle, how high the collar and the glass are, how flat a circle lies
+const PRM_TUBE = { foot: 1.62, collar: 0.5, high: 2.5, flat: 0.27 };
+// the outline of the glass, w wide: a straight tube with a round top, or (ball) a globe on a neck
+function prmGlass(g, w, ball) {
+  const T = PRM_TUBE, y0 = (T.foot - T.collar) * w, y1 = y0 - T.high * w, e = T.flat * w * (ball ? 0.55 : 0.94); // prettier-ignore
+  g.beginPath();
+  if (ball) {
+    const n = w * 0.55, R = w * 1.18, c = y1 + R * 0.93; // prettier-ignore
+    g.moveTo(-n, y0);
+    g.bezierCurveTo(-n, y0 - w * 0.35, -R, c + R * 0.95, -R, c);
+    g.bezierCurveTo(-R, c - R * 1.3, R, c - R * 1.3, R, c);
+    g.bezierCurveTo(R, c + R * 0.95, n, y0 - w * 0.35, n, y0);
+    g.ellipse(0, y0, n, e, 0, 0, Math.PI);
+  } else {
+    const n = w * 0.94;
+    g.moveTo(-n, y0);
+    g.lineTo(-n, y1 + w * 0.72);
+    g.bezierCurveTo(-n, y1 - w * 0.12, -w * 0.3, y1 - w * 0.02, -w * 0.14, y1 - w * 0.08);
+    g.quadraticCurveTo(0, y1 - w * 0.3, w * 0.14, y1 - w * 0.08); // (the tip where it was drawn shut)
+    g.bezierCurveTo(w * 0.3, y1 - w * 0.02, n, y1 - w * 0.12, n, y1 + w * 0.72);
+    g.lineTo(n, y0);
+    g.ellipse(0, y0, n, e, 0, 0, Math.PI);
+  }
+  g.closePath();
+}
+// one skill. Yours: it burns. To take: its pad is lit and the wire glows dull. The rest: dark glass. The one you look at warms up, and cools slowly after
 function prmNode(g, id, E, e, on) {
-  const T = TREE, [w, side, y, size] = PRM.spot[id], p = prmSee(w, side, y), me = id === T.sel, born = E && E.id === id; // prettier-ignore
+  const T = TREE, [way, side, y, size] = PRM.spot[id], p = prmSee(way, side, y), me = id === T.sel, born = E && E.id === id; // prettier-ignore
   const late = born && e < 0.24, st = SKILLED.got[id] && !late ? "got" : SKILLED.lent || late ? "yes" : skillState(id), got = st === "got", o = prmGone(p[4]) * clamp(p[3] * 1.7 - 0.4, 0, 1) * (on || got ? 1 : 0.55); // prettier-ignore
   if (o <= 0) return;
-  const pop = born && !late ? Math.max(0, 1 - (e - 0.24) * 5) : 0, S = (PRM.at[id] ??= 0), grow = (PRM.at[id] += ((me ? 1 : 0) - S) * (PRM.still ? 1 : 0.2)); // prettier-ignore
-  const r = size * p[2] * (1 + grow * 0.14 + pop * 0.2), a = Math.asin(clamp(Math.sin((p[4]) * lerp(0.165, 0.56, PRM.fan)), -1, 1)), wide = Math.max(0.3, Math.cos(a)), off = Math.sin(a) * PRM_R.thick * p[2]; // prettier-ignore
+  const pop = born && !late ? Math.max(0, 1 - (e - 0.24) * 2.2) : 0, S = (PRM.at[id] ??= 0), warm = (PRM.at[id] += ((me ? 1 : 0) - S) * (PRM.still ? 1 : me ? 0.14 : 0.05)); // prettier-ignore
+  const w = size * 0.8 * p[2] * (1 + warm * 0.1 + pop * 0.12), Q = PRM_TUBE, ball = SKILL_AT[id].tier === 4, foot = Q.foot * w, neck = foot - Q.collar * w, top = neck - Q.high * w, mid = ball ? top + w * 1.12 : (neck + top) / 2 + w * 0.1, half = w * (ball ? 1.18 : 0.94), flat = Q.flat; // prettier-ignore
+  // how much it burns: it trembles a little, as a wire does
+  const hum = PRM.still ? 1 : 0.95 + 0.05 * Math.sin(T.t * 5.1 + y * 31 + way * 7), burn = got ? hum * (0.86 + warm * 0.14) + pop * 0.6 : (st === "yes" ? 0.16 + 0.08 * (PRM.still ? 0 : Math.sin(T.t * 1.7 + way)) : 0) + warm * (st === "shut" ? 0.12 : 0.34), lit = Math.min(1, burn); // prettier-ignore
+  const ring = (rx, a, c, wide, dy = 0) => ((g.lineWidth = wide), (g.strokeStyle = rgb(c, a)), g.beginPath(), g.ellipse(0, foot + dy, rx, rx * flat, 0, 0, 7), g.stroke());
+  const glow = (x, y, r, a, sy = 1) => {
+    const b = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    b.addColorStop(0, rgb(PRM_ON, a));
+    b.addColorStop(0.4, rgb(PRM_ON, a * 0.4));
+    b.addColorStop(1, rgb(PRM_ON, 0));
+    g.save();
+    g.translate(x, y);
+    g.scale(1, sy);
+    g.fillStyle = b;
+    g.fillRect(-r, -r, r * 2, r * 2);
+    g.restore();
+  };
   g.save();
   g.translate(p[0], p[1]);
   g.globalAlpha = o;
-  if (got) {
-    const q = r * (2.3 + pop * 2), b = g.createRadialGradient(0, 0, r * 0.6, 0, 0, q); // prettier-ignore
-    b.addColorStop(0, rgb(PRM_ON, 0.42));
-    b.addColorStop(1, rgb(PRM_ON, 0));
-    g.fillStyle = b;
-    g.fillRect(-q, -q, q * 2, q * 2);
-  }
-  // its thickness, then its face
-  g.fillStyle = got ? "#7a4514" : "#0b0a0a";
-  for (let i = 3; i > 0; i--) (g.beginPath(), g.ellipse((-off * i) / 3, (r * 0.05 * i) / 3, r * wide, r, 0, 0, 7), g.fill());
-  const f = g.createLinearGradient(-r * 0.5, -r, r * 0.5, r);
-  if (got) (f.addColorStop(0, "#ffd9a0"), f.addColorStop(0.5, "#ffb35e"), f.addColorStop(1, "#e88a35"));
-  else (f.addColorStop(0, st === "shut" ? "#1b1918" : "#38322d"), f.addColorStop(1, "#141211"));
-  g.fillStyle = f;
+  // the pad it stands on, and its light on it
+  g.fillStyle = "rgb(9 8 8 / 0.75)";
   g.beginPath();
-  g.ellipse(0, 0, r * wide, r, 0, 0, 7);
+  g.ellipse(0, foot + w * 0.09, w * 1.5, w * 1.5 * flat, 0, 0, 7);
   g.fill();
-  g.lineWidth = Math.max(1, r * (st === "yes" ? 0.06 : 0.035));
-  g.strokeStyle = got ? "#ffe9c6" : st === "yes" ? rgb(PRM_ON, 0.95) : rgb(PRM_INK, st === "shut" ? 0.14 : 0.32);
-  g.stroke();
-  if (grow > 0.02) {
-    g.lineWidth = 2;
-    g.strokeStyle = `rgb(255 250 240 / ${grow})`;
-    g.beginPath();
-    g.ellipse(0, 0, (r + 7 + (1 - grow) * 10) * wide, r + 7 + (1 - grow) * 10, 0, 0, 7);
-    g.stroke();
+  if (lit > 0.02) (glow(0, foot, w * 3.1, 0.55 * lit, flat * 1.2), glow(0, mid, w * (3.3 + pop * 2), 0.4 * lit));
+  ring(w * 1.5, got ? 0.95 : st === "yes" ? 0.8 : 0.16 + warm * 0.3, got || st === "yes" ? PRM_ON : PRM_INK, Math.max(1, w * 0.055), w * 0.09);
+  ring(w * 1.22, got ? 0.4 : st === "yes" ? 0.28 : 0.07, got || st === "yes" ? PRM_ON : PRM_INK, 1);
+  if (warm > 0.02) ring(w * (1.85 + (1 - warm) * 0.35), warm * 0.9, [255, 250, 240], 1.5, w * 0.09);
+  if (pop) ring(w * (1.5 + (1 - pop) * 2.6), pop, PRM_ON, 2, w * 0.09);
+  // the metal collar: a short round body, lit from above by its own lamp
+  const n = w * (ball ? 0.72 : 1.04), m = g.createLinearGradient(-n, 0, n, 0); // prettier-ignore
+  for (const [at, v] of [[0, 0.16], [0.2, 0.62], [0.36, 0.34], [0.72, 0.16], [0.9, 0.3], [1, 0.1]]) m.addColorStop(at, `rgb(${Math.round(v * (190 + 65 * lit))} ${Math.round(v * (164 + 14 * lit))} ${Math.round(v * (136 - 40 * lit))})`); // prettier-ignore
+  g.fillStyle = m;
+  g.beginPath();
+  g.ellipse(0, neck, n, n * flat, 0, Math.PI, 0, true);
+  g.lineTo(n, neck);
+  g.lineTo(n, foot);
+  g.ellipse(0, foot, n, n * flat, 0, 0, Math.PI);
+  g.lineTo(-n, neck);
+  g.fill();
+  g.lineWidth = Math.max(0.6, w * 0.03);
+  g.strokeStyle = "rgb(0 0 0 / 0.5)";
+  for (const v of [0.34, 0.62]) (g.beginPath(), g.ellipse(0, neck + v * Q.collar * w, n, n * flat, 0, 0, Math.PI), g.stroke());
+  g.fillStyle = lit > 0.4 ? rgb([255, 190, 110], 0.5 + 0.4 * lit) : "#1d1a18";
+  g.beginPath();
+  g.ellipse(0, neck, n * 0.94, n * 0.94 * flat, 0, 0, 7);
+  g.fill();
+  // inside the glass: the light in it, the two holders, and the wire
+  prmGlass(g, w, ball);
+  g.fillStyle = "rgb(16 14 13 / 0.5)";
+  g.fill();
+  if (lit > 0.02) {
+    const b = g.createRadialGradient(0, mid, 0, 0, mid, w * (ball ? 1.4 : 1.65));
+    b.addColorStop(0, rgb([255, 196, 116], 0.62 * lit));
+    b.addColorStop(0.55, rgb([255, 142, 52], 0.42 * lit));
+    b.addColorStop(1, rgb([214, 88, 22], 0.26 * lit));
+    g.fillStyle = b;
+    g.fill();
   }
-  if (pop) {
-    g.lineWidth = 2;
-    g.strokeStyle = rgb(PRM_ON, pop);
-    g.beginPath();
-    g.arc(0, 0, r + (1 - pop) * r * 2.4, 0, 7);
-    g.stroke();
-  }
-  if (r > 7) {
-    const s = (r * 1.16) / 24;
-    g.scale(s * wide, s);
+  const s = (w * (ball ? 1.42 : 1.24)) / 24, hot = `rgb(255 ${Math.round(214 + 32 * lit)} ${Math.round(160 + 62 * lit)})`; // prettier-ignore
+  g.lineCap = g.lineJoin = "round";
+  g.lineWidth = Math.max(0.7, w * 0.045);
+  g.strokeStyle = lit > 0.5 ? rgb([255, 206, 140], 0.75) : rgb([170, 156, 140], 0.4);
+  for (const q of [-1, 1]) (g.beginPath(), g.moveTo(q * w * 0.2, neck), g.lineTo(q * w * 0.2, neck - w * 0.3), g.lineTo(q * w * 0.42, mid + s * 12), g.stroke());
+  if (w > 5) {
+    const path = iconPath(id);
+    g.save();
+    g.translate(0, mid);
+    g.scale(s, s);
     g.translate(-12, -12);
-    g.lineWidth = Math.max(1.7, 1.1 / s);
-    g.lineCap = g.lineJoin = "round";
-    g.strokeStyle = got ? "#3b1f07" : rgb(PRM_INK, st === "yes" ? 1 : st === "shut" ? 0.22 : 0.55);
-    g.stroke(iconPath(id));
+    const thin = Math.max(1.7, 1.15 / s);
+    if (lit > 0.1) {
+      g.strokeStyle = rgb([255, 122, 28], 0.34 * lit);
+      g.lineWidth = thin * 3.6;
+      g.stroke(path);
+      g.strokeStyle = rgb([255, 164, 66], 0.6 * lit);
+      g.lineWidth = thin * 2;
+      g.stroke(path);
+    }
+    g.lineWidth = thin;
+    g.strokeStyle = got ? hot : st === "yes" || warm > 0.05 ? rgb([255, Math.round(222 - 30 * lit), Math.round(190 - 70 * lit)], Math.max(st === "yes" ? 0.92 : 0.4, warm * 0.75)) : rgb(PRM_INK, st === "shut" ? 0.2 : 0.4);
+    g.stroke(path);
+    g.restore();
   }
+  // the glass over it: bright where it turns away from you, a long shine at the left, a small one at the right
+  prmGlass(g, w, ball);
+  const a = got ? 0.5 : st === "shut" ? 0.13 : 0.32, k = g.createLinearGradient(-half, 0, half, 0), tint = got ? [255, 214, 160] : PRM_INK; // prettier-ignore
+  for (const [at, v] of [[0, 1], [0.13, 0.12], [0.3, 0], [0.74, 0], [0.9, 0.14], [1, 0.8]]) k.addColorStop(at, rgb(tint, a * v));
+  g.fillStyle = k;
+  g.fill();
+  g.lineWidth = Math.max(0.8, w * 0.035);
+  g.strokeStyle = rgb(tint, a * 1.15 + warm * 0.25);
+  g.stroke();
+  g.lineWidth = w * 0.12;
+  g.strokeStyle = `rgb(255 255 255 / ${st === "shut" ? 0.1 : 0.34})`;
+  g.beginPath();
+  if (ball) g.ellipse(0, mid, half * 0.76, half * 0.76, 0, Math.PI * 1.02, Math.PI * 1.36);
+  else (g.moveTo(-half * 0.68, neck - w * 0.45), g.lineTo(-half * 0.68, top + w * 0.78), g.quadraticCurveTo(-half * 0.66, top + w * 0.42, -half * 0.4, top + w * 0.26));
+  g.stroke();
+  g.lineWidth = w * 0.06;
+  g.strokeStyle = `rgb(255 255 255 / ${st === "shut" ? 0.05 : 0.18})`;
+  g.beginPath();
+  ball ? g.ellipse(0, mid, half * 0.8, half * 0.8, 0, 0.1, 0.8) : (g.moveTo(half * 0.74, neck - w * 0.3), g.lineTo(half * 0.74, neck - w * 1.2));
+  g.stroke();
   g.restore();
 }
 UI_LOOKS[13] = {

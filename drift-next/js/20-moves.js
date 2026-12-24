@@ -550,6 +550,7 @@ function fightHud() {
 #fight .word.tip { top: 88%; font-size: 1.05em } #fight .sign { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0 }
 #fight .sign::before { content: ""; position: absolute; left: -90px; top: -40vmin; width: 180px; height: 22px; background: rgb(255 128 48); clip-path: polygon(0 100%, 14% 30%, 50% 0, 86% 30%, 100% 100%, 82% 62%, 50% 38%, 18% 62%) }
 #fight .sign.blow::before { background: rgb(255 66 36); height: 34px }
+#fight .hit.last { scale: 1.8; }
 #fight .hit { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0; background: linear-gradient(45deg, transparent 46%, #ffe3b4 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #ffe3b4 46% 54%, transparent 54%); -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px) }
 #fight .word { position: absolute; left: 0; right: 0; top: 44%; text-align: center; font-size: 1.25em }
 #fbtn { inset: 0; pointer-events: none } #hud.fighting #tuse { right: 184px; bottom: 92px } #hud.fighting #tuse2 { right: 184px; bottom: 156px }
@@ -619,7 +620,8 @@ function fightHud() {
   if (FHUD.lowWas !== FIGHT.hp < 2) e.classList.toggle("low", (FHUD.lowWas = FIGHT.hp < 2));
   fade(FHUD.hurt, Math.max(FIGHT.hurt * 0.9, FIGHT.hp < 2 ? 0.28 : 0));
   fade(FHUD.slow, (1 - PACES.world) * 0.9);
-  fade(FHUD.hit, FIGHT.mark || 0);
+  fade(FHUD.hit, Math.max(FIGHT.mark || 0, IMPACT.big));
+  if (FHUD.bigWas !== IMPACT.big > 0) FHUD.hit.classList.toggle("last", (FHUD.bigWas = IMPACT.big > 0));
   if (PLAYWITH.now === "touch") {
     const B = FHUD.btn;
     hudShow(B.Trick, !!GRAB.f || !!(GUN.id && gunNow().trick));
