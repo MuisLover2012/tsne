@@ -563,7 +563,7 @@ function knockThrough() {
     foeBall(f, KNOCK);
     n++;
   }
-  if (n) (sfx("smash" in SFX ? "smash" : "clank", null, 1), deed("breacher", n * 2));
+  if (n) (sfx("slam", null, 1), deed("breacher", n * 2));
 }
 const YOU_CALL = ["Over here.", "Who left this open?", "Hey. You.", "Did you hear that?"];
 function voiceKey() {

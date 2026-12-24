@@ -1,6 +1,6 @@
 // while the page loads: how many of its files are here, in the line at the foot of the menu
 {
-  const all = +document.currentScript.dataset.files || 0;
+  const all = +(document.currentScript?.dataset.files || 0);
   let n = 0;
   const one = e => {
     if (e.target.tagName !== "SCRIPT") return;
