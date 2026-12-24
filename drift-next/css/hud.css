@@ -1883,3 +1883,47 @@ p.none {
     transition: none !important;
   }
 }
+/* ---- the Controls page (14d-pad): three lists of what is where ---- */
+#start.controls #mbox {
+  display: block;
+  width: min(1120px, 94vw);
+  max-width: none;
+  max-height: 96vh;
+  overflow: auto;
+  text-align: left;
+}
+#start.controls #mfoot {
+  display: block;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 10px 16px;
+  color: inherit;
+  opacity: 1;
+}
+.keylist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 1.2em 2.4em;
+}
+.keylist h3 {
+  margin: 0 0 0.4em;
+  color: rgb(255 176 96);
+  font-weight: 400;
+}
+.keylist ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keylist li {
+  display: grid;
+  grid-template-columns: 8.2em 1fr;
+  gap: 0.8em;
+  padding: 0.16em 0;
+  line-height: 1.3;
+}
+.keylist b {
+  color: rgb(255 214 170);
+  font-weight: 600;
+}

@@ -23,7 +23,7 @@ WAYS.pilot = {
 Object.assign(KEYSAY, {
   throw: { keys: "R", pad: "X", touch: "Catch" },
   blink: { keys: "Space", pad: "A", touch: "Dash" },
-  sling: { keys: "Shift", pad: "Press the left stick", touch: "Boost" },
+  sling: { keys: "Shift", pad: "Click the left stick", touch: "Boost" },
 });
 // as you dash: was a shot about to land? Then time goes slow round you
 function helmBlink() {
@@ -137,7 +137,7 @@ Object.assign(SFX, {
       PLAYWITH.now === "touch"
         ? "Left thumb moves, right thumb turns. Close shots fill the beads: then Heavy costs nothing."
         : PLAYWITH.now === "pad"
-          ? "Left stick move · right stick turn · up, down on the cross · A dash · B turn round · RT guns · LT heavy shot · Y hold on, next · R3 from outside · L3 boost · X catch · bumpers roll"
+          ? padSay("Left stick move · right stick turn · D-pad up, down · {A} dash · {B} turn round · {RT} guns · {LT} heavy shot · {Y} hold on, next · {R3} from outside · {L3} boost · {X} catch · {LB} {RB} roll · {VIEW} get up")
           : `W A S D move · E Q up, down · mouse turn · Space dash · C turn round · Shift boost · left mouse guns · right mouse heavy shot · X hold on · Tab the next one · Z B roll · V from outside${skill("throw") ? " · R catch" : ""}${HELM.raid && !HELM.won ? "" : " · F get up"}`;
     return m;
   };

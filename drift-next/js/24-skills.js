@@ -218,7 +218,7 @@ function skillPoints() {
 function sparkTell(why) {
   skillsKeep();
   sfx("earned", null, 0.8);
-  const how = { keys: "Press K.", pad: "Open the menu: Skills.", touch: "Pause, then Skills." }[PLAYWITH.now];
+  const how = { keys: "Press K.", pad: padSay(FIGHT.on ? "Press {VIEW}." : "Open the menu: Skills."), touch: "Pause, then Skills." }[PLAYWITH.now];
   if (SKILLED.told < 1) ((SKILLED.told = 1), skillsKeep(), (GREAT.pulse = 1), hudTell(`${why}. Something in you has changed. ${how}`, 9));
   else hudTell(`${why}: a spark${PLAYWITH.now === "keys" ? ". K" : ""}`, 3.8);
 }
@@ -289,22 +289,22 @@ function skillUndo(id) {
 }
 // what to press, by what you play with
 const KEYSAY = {
-  cloud: { keys: "G", pad: "Up", touch: "Cloud" },
-  iron: { keys: "H", pad: "Right shoulder", touch: "Iron" },
-  ironhold: { keys: "Hold H", pad: "Hold right shoulder", touch: "Hold Iron" },
-  drop: { keys: "C in the air", pad: "B while you run, in the air", touch: "Crouch in the air" },
-  voice: { keys: "X", pad: "Left", touch: "Voice" },
-  great: { keys: "T", pad: "Right", touch: "Great" },
-  leap2: { keys: "Space in the air", pad: "A in the air", touch: "Leap in the air" },
-  leaphold: { keys: "Hold Space", pad: "Hold A", touch: "Hold Leap" },
-  slide: { keys: "Shift + C", pad: "Run + B", touch: "Crouch while you run" },
-  low: { keys: "Hold C", pad: "Left stick down", touch: "Crouch" },
-  run: { keys: "Shift", pad: "Press the left stick", touch: "Push far" },
-  dodge: { keys: "Q", pad: "B", touch: "Dodge" },
-  use: { keys: "E", pad: "X", touch: "Grab" },
-  trick: { keys: "Right mouse button", pad: "Left trigger", touch: "Trick" },
+  cloud: { keys: "G", pad: "D-pad up", touch: "Cloud" },
+  iron: { keys: "H", pad: "{RB}", touch: "Iron" },
+  ironhold: { keys: "Hold H", pad: "Hold {RB}", touch: "Hold Iron" },
+  drop: { keys: "C in the air", pad: "{B} in the air", touch: "Crouch in the air" },
+  voice: { keys: "X", pad: "D-pad left", touch: "Voice" },
+  great: { keys: "T", pad: "D-pad right", touch: "Great" },
+  leap2: { keys: "Space in the air", pad: "{A} in the air", touch: "Leap in the air" },
+  leaphold: { keys: "Hold Space", pad: "Hold {A}", touch: "Hold Leap" },
+  slide: { keys: "Shift + C", pad: "{B} while you run", touch: "Crouch while you run" },
+  low: { keys: "Hold C", pad: "{B}", touch: "Crouch" },
+  run: { keys: "Shift", pad: "Click the left stick", touch: "Push far" },
+  dodge: { keys: "Q", pad: "{LB}", touch: "Dodge" },
+  use: { keys: "E", pad: "{X}", touch: "Grab" },
+  trick: { keys: "Right mouse button", pad: "{LT}", touch: "Trick" },
 };
-const skillKey = k => ((K => (K ? K[PLAYWITH.now] || K.keys : ""))(KEYSAY[k.key || k.id]));
+const skillKey = k => ((K => (K ? padSay(K[PLAYWITH.now] || K.keys) : ""))(KEYSAY[k.key || k.id]));
 // ===== what the skills do that has no home of its own in 20 to 23. They hook on to those files' functions by name, at the end of this one =====
 // ---- lines of light over the picture: the ghosts of a dodge, hearts through a wall, marks of the great skills. Big pixels, like the world ----
 const LIGHTS = { el: null, g: null, k: 3, was: false };

@@ -106,7 +106,7 @@ function departTick(dt) {
   departSet(A.door, A.jaw);
   if (S.at[0] < BAY_AT[0] + DOCK.x1 && H.k > 0) H.lit = Math.max(H.lit, 0.17 * H.k * smooth(clamp((t - 0.9) / 2.2, 0, 1))); // (the bay's lamps through the glass)
   const x = S.at[0] - BAY_AT[0];
-  if (A.k === "free" && x > DEPART.gone) ((A.k = "out"), (A.t = 0), man && say(man, "Now let her run.", 2.2), hudTell(PLAYWITH.now === "touch" ? "Boost: down the lane" : PLAYWITH.now === "pad" ? "Press the left stick: down the lane" : "Shift: down the lane", 5));
+  if (A.k === "free" && x > DEPART.gone) ((A.k = "out"), (A.t = 0), man && say(man, "Now let her run.", 2.2), hudTell(PLAYWITH.now === "touch" ? "Boost: down the lane" : PLAYWITH.now === "pad" ? "Click the left stick: down the lane" : "Shift: down the lane", 5));
   if (A.k === "out" && (H.boosting || H.keys.boostpad || A.t > 9)) ((A.k = "burn"), sfx("shipheavy", null, 0.7), sfx("shipdash", null, 1));
   // half way down the lane she only glides: he sits down beside you (js/39b-fall.js)
   if (A.k === "burn" && S.at[0] > DEPART.glide - 2) ((A.k = "glide"), (A.t = 0), (H.boostOn = false));

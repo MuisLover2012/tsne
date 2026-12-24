@@ -341,7 +341,7 @@ function movesStep(dt) {
       own = true;
     }
   } else if (M.kind === "slide") {
-    const far = skill("longslide") && (KEYS.KeyC || PLAYWITH.low || PLAYWITH.now === "pad"), // (Never get up: as long as you hold it)
+    const far = skill("longslide") && (KEYS.KeyC || (PLAYWITH.now === "pad" ? padHeld(1) : PLAYWITH.low)), // (Never get up: as long as you hold it)
       u = far ? 0.2 : M.t / S.slide.time;
     M.go = far ? Math.max(5.6, M.go - 1.2 * dt) : Math.max(S.slide.end, M.go - (2.2 + 5.5 * u) * dt);
     if (far && len2(b.vx, b.vz) < 1.2 && M.t > 0.3) M.kind = ""; // (a wall)
@@ -484,25 +484,6 @@ function fightKey(code) {
   if (code === "KeyX" && voiceKey()) return true;
   if (code === "KeyT" && !GEAR.hand && greatKey()) return true;
   return typeof gunKey === "function" && gunKey(code);
-}
-// the pad while a fight is on: A leap, B dodge (running: slide), right trigger shoot, left trigger the gun's own trick, X reload, Y the other gun
-function fightPad(down, hit) {
-  if (!FIGHT.on) return false;
-  if (FIGHT.down > 1.2 && hit(0)) return (fightAgain(), true);
-  MOVE.leapHeld = down[0];
-  if (hit(0) && !USE) moveLeap();
-  else if (hit(0)) pressUse(); // (at the rack)
-  if (hit(12)) cloudMake();
-  if (hit(14)) voiceKey();
-  if (hit(15)) greatKey();
-  if (hit(5)) ironKey(true);
-  if (!down[5] && MOVE.padIron) ironKey(false);
-  MOVE.padIron = down[5];
-  if (hit(8)) return (playStop("skills"), true);
-  if (hit(1)) down[10] || down[4] ? moveSlide() || moveDodge() : moveDodge();
-  if (typeof gunPad === "function") gunPad(down, hit);
-  if (hit(9)) playStop();
-  return true;
 }
 // ---- getting hurt ----
 // n marks less, from the point `at` (or nowhere); `sure`: nothing saves you from it. True when it landed
@@ -648,7 +629,7 @@ function fightHud() {
     fade(s, v);
     if (v > 0) ((s.style.transform = `rotate(${Math.round((g.a * 180) / Math.PI)}deg)`), s.classList.toggle("blow", !!g.blow));
   }
-  const word = FIGHT.down > 1.2 ? "You are down. Press any key to try again." : FIGHT.won > 1.2 && !PLACE.again ? "The hold is quiet." : typeof grabWord === "function" ? grabWord() : "";
+  const word = FIGHT.down > 1.2 ? PLAYWITH.now === "pad" ? "You are down. Press any button to try again." : "You are down. Press any key to try again." : FIGHT.won > 1.2 && !PLACE.again ? "The hold is quiet." : typeof grabWord === "function" ? grabWord() : "";
   if (FHUD.wordWas !== word) ((FHUD.word.textContent = FHUD.wordWas = word), (FHUD.word.hidden = !word), FHUD.word.classList.toggle("tip", !!GRAB.f || !!GRAB.can || !!GRAB.next));
 }
 // ---- the clock of a fight ----

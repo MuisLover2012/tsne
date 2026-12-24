@@ -676,7 +676,7 @@ function treePanel() {
   hudText(
     T.acts,
     st === "yes"
-      ? `<button data-do="learn" class="main">${hudTouch() ? "" : `<b>${hudKey()}</b>`}Learn it</button>`
+      ? `<button data-do="learn" class="main">${hudTouch() ? "" : `<b>${menuKey()}</b>`}Learn it</button>`
       : st === "got"
         ? `<span>${SKILLED.free[id] ? "Yours. Nobody can take it back" : "Yours"}</span>${K.tier === 4 && SKILLED.great !== id ? `<button data-do="carry" class="main">Carry this one</button>` : ""}${cost ? `<button data-do="undo"${QUEST.cells < cost ? ' class="off"' : ""}>${hudTouch() ? "" : `<b>${hudKey(1)}</b>`}Let it go: ${cost} cells</button>` : ""}`
         : `<span>${lent ? "Lent to you" : typeof why === "function" ? why(K) : why || ""}</span>`,

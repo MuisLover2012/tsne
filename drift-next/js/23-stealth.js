@@ -607,8 +607,8 @@ function stealthHud() {
 function grabWord() {
   if (PLAYWITH.now === "touch") return "";
   const pad = PLAYWITH.now === "pad",
-    E = pad ? "X" : "E";
-  if (GRAB.f) return GRAB.choke ? "" : `${E} choke · ${pad ? "Left trigger" : "Right button"} throw · ${pad ? "B" : "Q"} let go`;
+    E = pad ? padName("X") : "E";
+  if (GRAB.f) return GRAB.choke ? "" : `${E} choke · ${pad ? padName("LT") : "Right button"} throw · ${pad ? padName("B") : "Q"} let go`;
   if (GRAB.can) return `${E} grab`;
   return GRAB.next ? `${E} the next one` : "";
 }

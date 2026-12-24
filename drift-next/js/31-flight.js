@@ -1014,7 +1014,7 @@ function spFightTick(dt) {
     H.dead += dt;
     if (helmStory()) return;
     if (was < 1.2 && H.dead >= 1.2) hudTell("She is lost.", 3);
-    if (was < 3.4 && H.dead >= 3.4) hudTell(PLAYWITH.now === "touch" ? "Tap Dash to try again." : PLAYWITH.now === "pad" ? "Press A to try again." : "Press Space to try again.", 30);
+    if (was < 3.4 && H.dead >= 3.4) hudTell(PLAYWITH.now === "touch" ? "Tap Dash to try again." : PLAYWITH.now === "pad" ? padSay("Press {A} to try again.") : "Press Space to try again.", 30);
     return;
   }
   const alone = !RAIDERS.some(e => e.on);
@@ -1211,11 +1211,12 @@ function helmSit(quick) {
   BODY.gaze = null;
   BODY.vx = BODY.vz = BODY.pace = 0;
   BODY.low = 0;
+  lowSet(false);
   H.mx = H.my = 0;
   for (const [s, m] of [[1, "stick"], [-1, "lever"]]) handTouch(s, helmGrip(H.kit[m], s), quick ? 0.01 : 0.9); // prettier-ignore
   $("dot").style.visibility = "hidden";
   helmThumbs();
-  if (H.raid) hudTell(PLAYWITH.now === "touch" ? "Left thumb moves her, right thumb turns. Hold a raider, and your left thumb also takes her up and down." : PLAYWITH.now === "pad" ? "Left stick moves her, right stick turns. A dashes. Y holds on to a raider." : "W A S D to move, E and Q up and down. Space to dash. X holds on to a raider.", 7); // prettier-ignore
+  if (H.raid) hudTell(PLAYWITH.now === "touch" ? "Left thumb moves her, right thumb turns. Hold a raider, and your left thumb also takes her up and down." : PLAYWITH.now === "pad" ? padSay("Left stick moves her, right stick turns. {A} dashes. {Y} holds on to a raider. {VIEW}: get up.") : "W A S D to move, E and Q up and down. Space to dash. X holds on to a raider.", 7); // prettier-ignore
 }
 function helmRise() {
   const H = HELM;

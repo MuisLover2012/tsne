@@ -122,6 +122,7 @@ function placeStart(id) {
   try {
     ACT = USE = HANDS.hold = null;
     INPUT.to = null;
+    lowSet(false);
     if (HELM.on) (Object.assign(HELM, { on: false, k: 0, away: null, raid: null }), helmThumbs()); // (you left her at the helm: by the menu)
     placeOpen(id);
   } finally {
@@ -217,6 +218,11 @@ addEventListener("keydown", e => {
     if (e.code === "Enter" || e.code === "Space") talkPick(HUD.sel);
   }
 });
+// crouch, and stay so until you say otherwise (thumbs and pad)
+function lowSet(on) {
+  PLAYWITH.low = !!on;
+  $("tlow").classList.toggle("on", PLAYWITH.low);
+}
 // left or right in a menu: turn the row's setting, or go to the next tab
 function menuSide(d) {
   const r = HUD.rows[HUD.sel];
@@ -319,52 +325,8 @@ for (const t of ["pointerup", "pointercancel"])
   });
 $("tuse").onclick = () => pressUse();
 $("tuse2").onclick = () => pressUse(true);
-$("tlow").onclick = () => $("tlow").classList.toggle("on", (PLAYWITH.low = !PLAYWITH.low));
+$("tlow").onclick = () => lowSet(!PLAYWITH.low);
 $("tpause").onclick = () => playStop();
-addEventListener("gamepadconnected", () => (PLAYWITH.padSeen = true));
-// ---- a pad: sticks, A use, X the second thing, B crouch, L3 or a shoulder to run, Start to pause ----
-function padRead(dt) {
-  const P = PLAYWITH.pad;
-  let g = null;
-  if (PLAYWITH.padSeen && navigator.getGamepads) for (const q of navigator.getGamepads()) if (q && q.connected && q.mapping === "standard") g ||= q;
-  if (!g) return void ((P.f = P.s = 0), (P.run = false));
-  const dead = (x, y) => {
-      const l = len2(x, y),
-        k = l < 0.16 ? 0 : Math.min(1, (l - 0.16) / 0.8) / l;
-      return [x * k, y * k];
-    },
-    [lx, ly] = dead(g.axes[0], g.axes[1]),
-    [rx, ry] = dead(g.axes[2], g.axes[3]),
-    was = P.down || [],
-    down = g.buttons.map(b => b.pressed),
-    hit = i => down[i] && !was[i];
-  P.down = down;
-  if (down.some(Boolean) || lx || ly || rx || ry) PLAYWITH.now = "pad";
-  Object.assign(P, { f: -ly, s: lx, run: down[10] || down[4] || down[6] });
-  if (WHO.on) return whoPad(hit, rx, dt);
-  if (TRADE.on && !HUD.menu) return tradePad(hit);
-  if (HUD.menu) {
-    if (hit(12) || hit(13)) menuTurn(hit(13) ? 1 : -1);
-    if (hit(14) || hit(15)) menuSide(hit(15) ? 1 : -1);
-    if (hit(4) || hit(5)) uiTabGo(hit(5) ? 1 : -1);
-    if (hit(2)) BAG.on ? bagKey("F") : uiAct(1);
-    if (hit(3) && BAG.on) bagLift();
-    if (hit(11) && BAG.on) BAG.held ? bagTurnHeld() : bagKey("R");
-    if (hit(0)) menuPick();
-    if (hit(1) || hit(9)) menuBack();
-    return;
-  }
-  if (!PLAYING) return;
-  const curve = v => v * (0.35 + 0.65 * Math.abs(v)); // small moves of the stick are fine ones
-  lookBy(curve(rx) * 2.9 * dt * SET.look, curve(ry) * 2.1 * dt * SET.look);
-  if (TALK.on && (hit(12) || hit(13))) talkTurn(hit(13) ? 1 : -1);
-  if (typeof fightPad === "function" && fightPad(down, hit)) return;
-  if (hit(0)) pressUse();
-  if (hit(2)) pressUse(true);
-  if (hit(1)) PLAYWITH.low = !PLAYWITH.low;
-  if (hit(9)) playStop();
-  if (hit(8) && !HELM.on) uiOpen("items");
-}
 // ---- for the tests: play without a clock or a screen ----
 const PLAYTEST = {
   // hold these keys (codes, "KeyW ShiftLeft"), let go of all others

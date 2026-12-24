@@ -43,7 +43,7 @@ function prmMenu() {
   PRM.keys ||= uiMake("div", "keys", m);
   const on = el("mtabs").hidden ? null : el("mtabs").querySelector(".on");
   prmGlide("tabs", el("mtabs"), on);
-  const k = PLAYWITH.now === "pad" ? ["B", "A", "LB RB"] : ["Esc", "Enter", "Tab"];
+  const k = PLAYWITH.now === "pad" ? [padName("B"), padName("A"), `${padName("LB")} ${padName("RB")}`] : ["Esc", "Enter", "Tab"];
   hudText(
     PRM.keys,
     PLAYWITH.now === "touch" || id === "start"
@@ -407,8 +407,8 @@ function prmTree(g, U, E, e, now) {
     prmNode(g, id, E, e, !sel || SKILL_AT[id].bridge || prmMine(SKILL_AT[id].way));
   prmDust(g, T);
 }
-// write on the deck, as if painted there: the middle of it at this place of a way, high metres high
-function prmPaint(g, text, way, side, r, high, ink) {
+// write on the deck, as if painted there: the middle of it at this place of a way, high metres high, wide at most
+function prmPaint(g, text, way, side, r, high, ink, wide = 0.62) {
   const o = prmSee(way, side, r), x = o[0], y = o[1], a = prmSee(way, side + 0.1, r), ax = (a[0] - x) * 10, ay = (a[1] - y) * 10, b = prmSee(way, side, r - 0.1), bx = (b[0] - x) * 10, by = (b[1] - y) * 10, k = high / 40; // prettier-ignore
   g.save();
   g.transform(ax * k, ay * k, bx * k, by * k, x, y);
@@ -416,7 +416,14 @@ function prmPaint(g, text, way, side, r, high, ink) {
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillStyle = ink;
-  g.fillText(text, 0, 0);
+  // (a long name goes on two lines, and gets smaller if it still is too wide)
+  let at = -1;
+  if (g.measureText(text).width > wide / k)
+    for (let i = text.indexOf(" "); i > 0; i = text.indexOf(" ", i + 1))
+      if (at < 0 || Math.abs(i - text.length / 2) < Math.abs(at - text.length / 2)) at = i;
+  const L = at < 0 ? [text] : [text.slice(0, at), text.slice(at + 1)], z = Math.min(1, wide / k / Math.max(...L.map(t => g.measureText(t).width))); // prettier-ignore
+  g.scale(z, z);
+  L.forEach((t, i) => g.fillText(t, 0, (i - (L.length - 1) / 2) * 42));
   g.restore();
 }
 // the name of a way, painted where its road begins, and how many of it are yours. On your road each lamp has its name too
@@ -424,7 +431,7 @@ function prmName(g, w, i, on, n) {
   const T = TREE, o = prmGone(prmOff(i), 2), all = TREE_WAYS[w].tiers.length, mine = prmMine(w); // prettier-ignore
   if (o <= 0) return;
   const small = T.small && !SKILL_AT[T.sel], ink = rgb(mine ? PRM_ON : PRM_INK, o * (on ? 0.95 : 0.4)), high = lerp(small ? 0.17 : 0.13, 0.15, PRM.near); // prettier-ignore
-  prmPaint(g, WAYS[w].name, i, 0, small && i % 2 ? 1.72 : 2, high, ink);
+  prmPaint(g, WAYS[w].name, i, 0, small && i % 2 ? 1.72 : 2, high, ink, lerp(0.6, 0.85, PRM.near));
   if (!small)
     for (let j = 0; j < all; j++) {
       const s = (j - (all - 1) / 2) * 0.1, a = prmSee(i, s - 0.036, 1.8), x = a[0], y = a[1], b = prmSee(i, s + 0.036, 1.8); // prettier-ignore

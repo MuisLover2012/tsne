@@ -632,7 +632,7 @@ function bagDraw() {
       )
       .join(""),
   );
-  const pad = PLAYWITH.now === "pad", K = pad ? ["Y", "B", "LB RB"] : ["Space", "Esc", "Tab"]; // prettier-ignore
+  const pad = PLAYWITH.now === "pad", K = pad ? [padName("Y"), padName("B"), `${padName("LB")} ${padName("RB")}`] : ["Space", "Esc", "Tab"]; // prettier-ignore
   hudText(
     e.querySelector(".keys"),
     touch
@@ -669,7 +669,7 @@ function bagHide() {
 }
 // what presses on the page `items` do here
 MENUS.items = () => [["", ""], [["", () => bagAct(0)]], ""];
-MENUS.items.back = () => (BAG.box || PLAYING ? playGo() : menuOpen("pause"));
+MENUS.items.back = () => playGo();
 addEventListener("DOMContentLoaded", () => {
   const open = menuOpen, shut = menuShut, turn = menuTurn, side = menuSide, pick = menuPick; // prettier-ignore
   menuOpen = (id, keep) => {

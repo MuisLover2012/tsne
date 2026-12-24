@@ -12,7 +12,7 @@ function hudText(e, html) {
 }
 const hudShow = (e, on) => e.hidden === !on || (e.hidden = !on);
 // the name of the key that does it, for what you play with: keys, pad or thumbs
-const hudKey = second => (PLAYWITH.now === "pad" ? (second ? "X" : "A") : PLAYWITH.now === "touch" ? "" : second ? "F" : "E");
+const hudKey = second => (PLAYWITH.now === "pad" ? padName(second ? "Y" : "X") : PLAYWITH.now === "touch" ? "" : second ? "F" : "E");
 // whose or what it is: the use's own name, or the person who stands there
 function hudName(u) {
   if (u.name !== undefined) return uiVal(u.name) || "";
