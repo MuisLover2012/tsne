@@ -18,7 +18,8 @@ const UI = {
 // All are optional. cam: { wide, tall }, each [how much closer, turn, dip] in a talk (see uiCam). on(), off(): the look is chosen, left.
 // line(name, text, mine): a line of a talk is said, by them or by you. choices(opts): the choices stand in #opts. talkOff(): the talk is over.
 // trade(TRADE): the shop (#trade, 40-trade.js) is drawn or another thing is chosen. tradeOff(): it is shut. The skills (42-tree.js): tree(TREE): its words are drawn. treeLay(TREE): put its plates elsewhere (TREE.at).
-// treeSize(TREE): the screen has another size. treeDraw(g, U, E, e, now): draw all of the canvas yourself. treeWayAt(x, y): which way a finger means from far off, or null
+// treeSize(TREE): the screen has another size. treeDraw(g, U, E, e, now): draw all of the canvas yourself. treeWayAt(x, y): which way a finger means from far off, or null.
+// treeHover(id): may the mouse choose it by passing over. first(cam): where the eye is behind the first screen. turn(canvas, model, a, tip): draw a turning thing yourself (true: done)
 // menu(page): a menu is drawn (page: null for start, pause, settings). mark(): another row is chosen. menuOff(): menus are gone. tick(dt): every frame of play
 const UI_LOOKS = {};
 const uiHook = (name, a, b, c) => {
@@ -188,6 +189,8 @@ function uiModel(thing) {
 }
 // draw model `m` turned by `a` onto canvas `c`; tip: how far you look down on it
 function uiTurn(c, m, a, tip = 0.42) {
+  const own = UI_LOOKS[UI.look] && UI_LOOKS[UI.look].turn;
+  if (own && own(c, m, a, tip)) return;
   const W = c.width,
     H = c.height,
     g = (c.pen ||= c.getContext("2d")),
@@ -556,13 +559,13 @@ function wristOff() {
   e.style.width = e.style.height = e.style.transform = e.style.opacity = e.ls = "";
   e.lw = e.lh = 0;
 }
-// ---- which look: #ui=1 to 3 or 7 to 12 in the address, else the setting ----
+// ---- which look: #ui=1 to 3 or 7 to 13 in the address, else the setting ----
 function uiLook(n) {
   uiHook("off");
   UI.look = n;
-  document.documentElement.classList.remove("ui1", "ui2", "ui3", "ui7", "ui8", "ui9", "ui10", "ui11", "ui12", "lamps");
+  document.documentElement.classList.remove("ui1", "ui2", "ui3", "ui7", "ui8", "ui9", "ui10", "ui11", "ui12", "ui13", "lamps");
   document.documentElement.classList.add("ui" + n);
-  if (n >= 10) document.documentElement.classList.add("ui2", "lamps"); // (the three with lamps stand on the lists)
+  if (n >= 10 && n <= 12) document.documentElement.classList.add("ui2", "lamps"); // (the three with lamps stand on the lists)
   wristOff();
   uiHook("on");
   uiAgain();
@@ -575,9 +578,10 @@ function uiAgain() {
 // in a menu the thing beside the list goes on turning
 function uiTurning(now) {
   if (!HUD.menu || !UI.model || el("mthing").hidden) return;
-  if (now - UI.spin < 40) return;
+  const own = UI.look === 13; // (this one is smooth, and your hand can turn it)
+  if (now - UI.spin < (own ? 12 : 40)) return;
   UI.spin = now;
-  uiTurn(el("mthing"), UI.model, now / 1900);
+  uiTurn(el("mthing"), UI.model, own ? now / 3600 + PRM.spin : now / 1900, own ? 0.3 : undefined);
 }
 // ---- the first pages; Gear and Jobs make them again with all there is ----
 uiPage("items", {

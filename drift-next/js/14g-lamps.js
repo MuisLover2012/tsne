@@ -63,7 +63,7 @@ function lmpLean(x, y) {
   for (const e of [el("low"), el("mbox"), TRADE.e]) if (e) (e.style.setProperty("--px", x), e.style.setProperty("--py", y));
   if (LMP.title && HUD.menu === "start") lmpTitleTurn();
 }
-addEventListener("pointermove", e => UI.look >= 10 && e.pointerType === "mouse" && !document.pointerLockElement && lmpLean((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1)); // prettier-ignore
+addEventListener("pointermove", e => UI.look >= 10 && UI.look <= 12 && e.pointerType === "mouse" && !document.pointerLockElement && lmpLean((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1)); // prettier-ignore
 // ---------- the title: letters as thick as they are wide, that turn a little after your mouse ----------
 const LMP_SIGN = { D: "1110 1001 1001 1001 1001 1001 1110", R: "1110 1001 1001 1110 1010 1001 1001", I: "1 1 1 1 1 1 1", F: "1111 1000 1000 1110 1000 1000 1000", T: "11111 00100 00100 00100 00100 00100 00100" }; // prettier-ignore
 function lmpTitle() {

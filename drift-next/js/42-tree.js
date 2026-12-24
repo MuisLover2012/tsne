@@ -722,6 +722,7 @@ function treeBest() {
 }
 // the arrows: the nearest one that way
 function treeGo(dx, dy) {
+  if (TREE.sel === "you" && UI.look === 13) return treeBest(); // (all eight stand before you: any arrow steps in)
   const T = TREE, p = T.at[T.sel]; // prettier-ignore
   let best = null, bd = 1e9; // prettier-ignore
   for (const id of T.order) {
@@ -753,7 +754,7 @@ function treeMake() {
   const find = q => {
     let best = null, bd = hudTouch() ? 34 : 24; // prettier-ignore
     for (const id of T.order) {
-      if (id === "you") continue;
+      if (id === "you" || T.at[id].hid) continue;
       const n = T.at[id], d = len2(treeX(n.x) - q.clientX, treeY(n.y) - q.clientY) - n.r * T.unit * T.zoom * 0.6; // prettier-ignore
       if (d < bd) ((bd = d), (best = id));
     }
@@ -763,7 +764,8 @@ function treeMake() {
     if (q.pointerType !== "mouse") return;
     const id = find(q);
     T.c.style.cursor = id ? "pointer" : "";
-    if (id && id !== "you") treePick(id);
+    const own = UI_LOOKS[UI.look] && UI_LOOKS[UI.look].treeHover; // (a look that turns to what you choose: not under your mouse)
+    if (id && id !== "you" && (!own || own(id))) treePick(id);
   });
   T.c.addEventListener("pointerdown", q => {
     PLAYWITH.now = q.pointerType === "touch" ? "touch" : "keys";

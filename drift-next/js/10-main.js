@@ -51,6 +51,7 @@ function drawNow() {
   handsPlace(cam);
   callSafe("wrist", wristPlace, cam);
   selfPlace(cam);
+  if (HUD.menu && !UI.playing) (uiHook("first", cam), useLook(cam)); // (you lie in your bunk; the look may show another place)
   drawFrame(cam, time);
 }
 function frame(now) {
