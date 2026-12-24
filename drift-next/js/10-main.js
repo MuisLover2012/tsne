@@ -55,6 +55,7 @@ function drawNow() {
   drawFrame(cam, time);
 }
 function frame(now) {
+  requestAnimationFrame(frame); // (first: a fault in one frame is then one lost frame, and not a picture that never moves again)
   const gap = now - last,
     dt = clamp(gap / 1000, 0, 0.1),
     t0 = performance.now();
@@ -75,7 +76,6 @@ function frame(now) {
     $("fps").textContent =
       `${(1000 / g[g.length >> 1]).toFixed(0)} fps\nslowest ${g[g.length - 1].toFixed(1)} ms\nour work ${Math.max(...FRAMES.map(f => f[1])).toFixed(1)} ms`;
   }
-  requestAnimationFrame(frame);
 }
 // ---- what you ask of your body ----
 function inputRead() {

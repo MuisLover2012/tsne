@@ -90,17 +90,34 @@ function hudSpot(at, up = 0, cam = USE_CAM) {
 }
 // somebody says something: a bubble over their head while you can see them, else words at the bottom with who and from where.
 // person: one of PEOPLE, or { name, at: [x, y, z], voice, where } for a voice from behind a wall
-function say(person, text, secs) {
-  const talk = person.head ? person.head() : person.at,
-    len = typeof voiceSay === "function" ? voiceSay(text, talk, person.voice, person.id || person.name) || 0 : 0;
+// Who speaks while somebody else near you is still speaking waits for the end of that line (up to 4 s); now: true, a shout that waits for nobody.
+// Returns how long it takes, the wait with it.
+function say(person, text, secs, now) {
+  const wait = now ? 0 : sayWait(person),
+    len = (wait ? sayLong(person, text) : sayVoice(person, text)) || 0;
   for (const b of HUD.bubbles) if (b.person === person) (b.e.remove(), (b.gone = true)); // one line at a time from one mouth
   HUD.bubbles = HUD.bubbles.filter(b => !b.gone);
   const e = document.createElement("div");
   e.className = "bubble";
   e.textContent = text;
   el("bubbles").appendChild(e);
-  HUD.bubbles.push({ person, text, e, t: Math.max(secs || 0, len + 0.6, 1.2 + text.length * 0.045) });
-  return len;
+  e.hidden = true; // (until it has its place: 0, 0 is a corner of the screen)
+  HUD.bubbles.push({ person, text, e, wait, busy: wait + len, t: wait + Math.max(secs || 0, len + 0.6, 1.2 + text.length * 0.045) });
+  return wait + len;
+}
+const sayVoice = (p, text) => (typeof voiceSay === "function" ? voiceSay(text, p.head ? p.head() : p.at, p.voice, p.id || p.name) : 0);
+const sayLong = (p, text) => (typeof mumblePlan === "function" ? mumblePlan(text, voiceOf(p.voice, p.id || p.name)).len : 0);
+// how long `p` has to wait until nobody else near you is in the middle of a line. Far off, behind a talk of yours, or for longer than 4 s: not at all
+function sayWait(p) {
+  if (TALK.on || !hudNear(p)) return 0;
+  let w = 0;
+  for (const b of HUD.bubbles) if (!b.gone && !b.loud && b.person !== p && b.t > 0 && b.busy > w && hudNear(b.person)) w = b.busy;
+  return w > 0.2 && w < 4 ? w + 0.2 : 0;
+}
+// do you hear them well?
+function hudNear(p, far = 7) {
+  const at = p.head ? p.head() : p.at;
+  return !!at && len3(at[0] - BODY.x, at[1] - BODY.y - 1.5, at[2] - BODY.z) < far;
 }
 // does somebody else near you speak just now? (whoever has only small talk waits for them)
 const hudSpeaking = (p, far = 5.5) =>
@@ -118,6 +135,9 @@ function hudBubbles(dt) {
   let low = null;
   for (const b of HUD.bubbles) {
     b.t -= dt;
+    b.busy -= dt;
+    if (b.wait > 0 && (b.wait -= dt) <= 0 && b.t > 0) sayVoice(b.person, b.text); // (its turn has come)
+    if (b.wait > 0 && b.t > 0) continue;
     if (b.t <= 0) (b.e.remove(), (b.gone = true));
     else {
       const at = b.person.head ? b.person.head() : b.person.at,

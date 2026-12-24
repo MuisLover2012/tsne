@@ -426,6 +426,7 @@ const GUNS = {
   },
 };
 const GUN = {
+  belt: [null, null], have: [], arm: null, bag: null, // (what you wear: before the first fight nobody has asked yet, and things that lie about do)
   id: null, next: null, kits: {}, load: {}, state: "ready", t: 0, rest: 0, wheel: 0, spin: 0, firing: false, up: 0, out: false, told: 0,
   back: 0, backV: 0, rise: 0, riseV: 0, roll: 0, rollV: 0, cam: 0, swayX: 0, swayY: 0, yaw: 0, pitch: 0, run: 0, tuck: 0, slide: 0, flash: 0,
   G: frameKept(), muz: v3(), hands: { 1: null, "-1": null }, light: null, blast: 0,
