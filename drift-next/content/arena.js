@@ -149,7 +149,8 @@ addPlace("arena", () => {
     spawn: [1.6, 8.4, 0],
     steams,
     spots: [[2, 8], [10, 7.5], [17.5, 7.5], [26, 9]], // prettier-ignore
-    guns: ["tack"], // (the others hang on the rack)
+    guns: ["tack"], // (all others hang on the rack)
+    arms: false, // (your own stay in your bag, and nothing you try here goes into it)
     // unaware at first: one looks out over the gap, one walks his round, one sits it out by the wall. Way: where they walk, and which way they look there
     foes: [
       { kind: "gunner", x: 10.6, z: 13.6, yaw: 0 },
@@ -159,53 +160,60 @@ addPlace("arena", () => {
     // then the lights fail, and more come in by these doors
     doors: [[26.4, 8.6], [25.8, 3], [22, 14.6], [1.4, 14.6], [8.6, 7.6], [1.6, 4]],
     waves: [
-      { who: ["gunner", "gunner", "gunner"], say: "The lights go. Somebody is coming in." },
-      { who: ["hauler", "hauler", "gunner"], say: "More of them, and heavier." },
-      { who: ["gunner", "gunner", "gunner", "hauler", "hauler"], say: "This is all they have." },
+      { who: ["gunner", "gunner", "flay", "drone"], say: "The lights go. Somebody is coming in." },
+      { who: ["warden", "warden", "gunner", "breacher"], say: "More of them, behind plates." },
+      { who: ["drummer", "hauler", "warden", "flay", "flay", "drone", "drone"], say: "This is all they have." },
     ], // prettier-ignore
     tick: dt => ticks.forEach(f => f(dt)),
   };
-  // the rack at the start: a frame of welded bars and a plate, three guns on pegs, a lamp of its own
+  // the rack at the start: every weapon there is, on a board along the west wall, each on two pegs, two lamps over it
   {
-    const x0 = 2.7,
-      z = 10.35;
-    for (const x of [x0, x0 + 1.5]) {
-      r.box(x - 0.035, 0, z, x + 0.035, 1.86, z + 0.07, [0.31, 0.29, 0.34], { wear: 1 });
-      r.box(x - 0.05, 0, z - 0.3, x + 0.05, 0.05, z + 0.36, [0.27, 0.26, 0.31], { wear: 1 });
+    const z0 = 2.3, z1 = 6.2, X = 0.36; // prettier-ignore
+    for (const z of [z0, (z0 + z1) / 2, z1]) r.box(0.24, 0, z - 0.035, X - 0.03, 2.5, z + 0.035, [0.31, 0.29, 0.34], { wear: 1 });
+    for (let i = 0; i < 7; i++) r.box(X - 0.03, 0.62 + i * 0.26, z0, X, 0.87 + i * 0.26, z1, i % 3 ? [0.16, 0.175, 0.23] : [0.18, 0.19, 0.24], { wear: 0.6, rim: 0 });
+    for (const y of [0.56, 2.44]) r.box(X - 0.05, y, z0 - 0.04, X + 0.015, y + 0.06, z1 + 0.04, [0.36, 0.33, 0.34], { wear: 1 });
+    for (const z of [z0 + 0.95, z1 - 0.95]) {
+      const face = r.box(X + 0.34, 2.53, z - 0.55, X + 0.42, 2.555, z + 0.55, [1, 0.8, 0.55], { glow: 0.35, solid: false });
+      for (const q of [z - 0.4, z + 0.4]) r.box(X - 0.04, 2.5, q, X + 0.42, 2.53, q + 0.03, [0.3, 0.29, 0.34], { wear: 1, solid: false });
+      r.lamp(X + 0.42, 2.5, z, { power: 9, reach: 5, cone: 160, fill: 0.5, face, shadow: false, dir: [-0.12, -1, 0] });
     }
-    r.box(x0 + 0.035, 0.72, z + 0.02, x0 + 1.465, 1.8, z + 0.05, [0.22, 0.27, 0.29], { wear: 1 });
-    for (const y of [0.72, 1.76]) r.box(x0 - 0.03, y, z - 0.012, x0 + 1.53, y + 0.05, z + 0.02, [0.36, 0.33, 0.34], { wear: 1 });
-    r.box(x0 + 0.035, 1.8, z + 0.01, x0 + 1.465, 1.86, z + 0.06, [0.31, 0.29, 0.34], { wear: 1 });
-    const face = r.box(x0 + 0.35, 1.9, z - 0.27, x0 + 1.15, 1.925, z - 0.19, [1, 0.8, 0.55], { glow: 0.35, solid: false });
-    for (const x of [x0 + 0.4, x0 + 1.08]) r.box(x, 1.86, z - 0.24, x + 0.03, 1.95, z + 0.05, [0.3, 0.29, 0.34], { wear: 1, solid: false });
-    r.lamp(x0 + 0.75, 1.88, z - 0.24, { power: 4.5, reach: 3.4, cone: 140, fill: 0.3, face, shadow: false, dir: [0, -1, 0.35] });
-    [["maul", 1.5], ["gate", 1.2], ["needle", 0.93]].forEach(([id, y]) => {
-      const at = [x0 + (id === "maul" ? 0.47 : id === "gate" ? 0.55 : 0.42), y, z - 0.075],
-        shown = [];
-      for (const x of [at[0] - 0.02, at[0] + 0.24]) r.box(x, y - 0.035 - (id === "maul" ? 0.02 : 0), z - 0.12, x + 0.018, y - 0.012 - (id === "maul" ? 0.02 : 0), z + 0.02, [0.5, 0.33, 0.16], { wear: 1, solid: false });
-      // (the same boxes as in your hands; the drum side of the Maul looks at you)
-      GUNS[id].build(part => {
-        const [a, b, c] = (GUNS[id].places && GUNS[id].places[part]) || [0, 0, 0],
-          m = new Mover("rack:" + id, r, [0, 0, 0]);
-        Object.assign(m, { mat: matMove(at[0] + a, at[1] + b, at[2] + c), fx: true });
-        m.at = [at[0] + a, at[1] + b, at[2] + c];
+    // rows from the top, each spread over the board by how long its weapons are. The muzzle looks to the right as you face it
+    const row = (y, ids) => {
+        const L = ids.map(id => {
+            const m = armOne(id, r), k = GUNS[id].slot === "throw" ? 2 : 0; // prettier-ignore
+            return k ? { id, m, a: -0.075, b: 0.075 } : { id, m, a: Math.min(...m.list.map(b => b.a[0])), b: Math.max(...m.list.map(b => b.b[0])) };
+          }),
+          gap = (z1 - z0 - L.reduce((n, q) => n + q.b - q.a, 0)) / (L.length + 1);
+        let z = z1 - gap;
+        for (const q of L) (hangUp(q.id, q.m, y, z + q.a), (z -= q.b - q.a + gap));
+      },
+      hangUp = (id, m, y, z) => {
+        const g = GUNS[id], M = m.mat, up = g.slot === "throw" ? 1 : 0; // prettier-ignore
+        // (bottles and lamps stand on a little shelf, all else lies on two pegs)
+        const off = { maul: 0.17, tie: 0.125, lob: 0.07, gyre: 0.06, arc: 0.06, echo: 0.09, torch: 0.07, gate: 0.075, limpet: 0.075, hammer: 0.065 }[id] || 0.055,
+          low = { flash: 0.06, steam: 0.085, magnet: 0.085, limpet: 0.096 }[id]; // prettier-ignore
+        if (up) (Object.assign(M, { 0: 0, 1: 1, 2: 0, 4: 0, 5: 0, 6: 1, 8: 1, 9: 0, 10: 0, 12: X + off + 0.02, 13: y + low, 14: z }), r.box(X, y - 0.015, z - 0.09, X + 0.16, y, z + 0.09, [0.36, 0.33, 0.34], { wear: 1, solid: false }));
+        else {
+          Object.assign(M, { 0: 0, 1: 0, 2: -1, 4: 0, 5: 1, 6: 0, 8: 1, 9: 0, 10: 0, 12: X + off, 13: y, 14: z });
+          const at = g.slot === "hand" ? [-0.1, 0.05] : ["tack", "skip", "hush", "swap", "still"].includes(id) ? [0.05, 0.1] : [0.1, 0.27]; // prettier-ignore
+          const under = g.slot === "hand" ? 0.016 : { maul: 0.02, echo: 0.024, lob: 0.024, needle: -0.006, tie: -0.006, gate: 0.028 }[id] ?? (at[0] < 0.08 ? 0 : 0.024); // prettier-ignore
+          for (const q of at) r.box(X, y - under - 0.016, z - q - 0.009, X + off + 0.05, y - under, z - q + 0.009, [0.5, 0.33, 0.16], { wear: 1, solid: false }); // prettier-ignore
+        }
+        m.at = [M[12], M[13], M[14]];
         movers.push(m);
-        shown.push(m);
-        return m;
-      });
-      P.uses.push({
-        at: [at[0] + 0.18, y, z - 0.1],
-        near: 2,
-        off: () => GUN.have.includes(id),
-        say: () => `Take the ${GUNS[id].name}`,
-        go: () => {
-          GUN.have.push(id);
-          for (const m of shown) m.hidden = true;
-          gunTake(id);
-          hudTell(GUNS[id].say, 6);
-        },
-      });
-    });
+        P.uses.push({
+          at: [X + 0.1, y + (up ? low : 0), z - (up ? 0 : 0.14)],
+          near: 1.9,
+          off: () => armHas(id) && (g.slot !== "throw" || ARMS.stock[id] > 1),
+          say: () => `Take the ${g.name}`,
+          go: () => ((m.hidden = g.slot !== "throw"), armGive(id, g.stock || 1)),
+        });
+      }; // prettier-ignore
+    row(2.18, ["needle", "tie", "maul"]);
+    row(1.8, ["torch", "lob", "arc", "gyre"]);
+    row(1.44, ["gate", "echo", "hush", "skip", "swap", "still"]);
+    row(1.1, ["hammer", "baton", "iron", "knife", "tack"]);
+    row(0.72, ["flash", "steam", "magnet", "limpet"]);
     // while the lights are out between two waves
     const lamps = r.lamps.map(l => [l, l.on ?? 1]);
     let was = 0;

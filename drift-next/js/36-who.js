@@ -1,7 +1,7 @@
 // ===== who: making your character: how you look and how you became a runner =====
-// You stand before the mirror on your locker's door (the berth itself, no screen of its own); `WHO.me` is the short list of choices, kept in the
+// You stand before the mirror on your berth's wall, in your own body (08c), and see it in the glass (08d); `WHO.me` is the short list of choices, kept in the
 // ledger as `you.look`; `whoLook()` makes a full look of it for 12a. Backgrounds and the two questions: content/backgrounds.js. Look: css/who.css
-const WHO = { on: false, page: "look", tab: 0, row: 0, me: null, name: "Sarn", they: "they", voice: "mid", from: "hauler", why: "", owes: "", p: null, work: null, turn: 0, spin: 0, near: 0, t: 0 };
+const WHO = { on: false, page: "look", tab: 0, row: 0, me: null, name: "Sarn", they: "they", voice: "mid", from: "hauler", why: "", owes: "", work: null, turn: 0, spin: 0, near: 0, t: 0, px: 0, py: 0, hx: 0, hy: 0, act: null, again: false };
 
 // ---------- what there is to choose from ----------
 const WHO_SKINS = ["37231e", "482c23", "5a3a2c", "6d4837", "805541", "94644a", "a87052", "b67f61", "c49073", "cfa186", "dab49b", "e2c4b1"];
@@ -123,12 +123,12 @@ const youName = () => fact("you.name") || "Sarn";
 // she, he or they; also "them", "their", "is", "has" as they go with it
 const youThey = (w = "they") => (WHO_THEY[fact("you.they")] || WHO_THEY.they)[Math.max(0, ["they", "them", "their", "is", "has"].indexOf(w))];
 // the clothes of 08c, in your colours and your skin: before your arms and body are built
-function whoWear() {
-  WALK.eye = fact("you.look") ? clamp(1.66 + (whoLook().h - 1.75) * 0.5, 1.56, 1.76) : 1.66; // (as tall as you are, as far as seats and doors allow)
-  if (!fact("you.look")) return;
-  const o = whoLook();
+function whoWear(me = fact("you.look")) {
+  WALK.eye = me ? clamp(1.66 + (whoLookOf(me).h - 1.75) * 0.5, 1.56, 1.76) : 1.66; // (as tall as you are, as far as seats and doors allow)
+  if (!me) return;
+  const o = whoLookOf(me);
   SKINS.you = SKINS[o.skin];
-  OWN.build = [0.92, 1, 1.08][clamp(fact("you.look").build ?? 1, 0, 2)] + clamp(o.fat, 0, 1) * 0.08;
+  OWN.build = [0.92, 1, 1.08][clamp(me.build ?? 1, 0, 2)] + clamp(o.fat, 0, 1) * 0.08;
   for (const w of ["night", "day"]) Object.assign(WEARS[w], { skin: "you", fat: Math.min(0.55, o.fat), hair: o.hair });
   Object.assign(WEARS.day, { suit: o.suit, under: o.under, dark: o.dark, acc: o.acc, knees: o.knees });
 }
@@ -210,85 +210,126 @@ function whoBegin() {
   callSafe("soundStart", soundStart);
   whoOpen(() => playFresh());
 }
-function whoOpen(done) {
+// again: later in the game you look in the mirror once more: only hair and clothes, and nothing begins
+function whoOpen(done, again = false) {
   if (PLACE.id !== "berth-row") placeStart("berth-row");
   if (SCENES.place !== PLACE) sceneOpen();
-  menuShut();
+  if (!again) menuShut();
   const M = spot("mirror");
-  Object.assign(WHO, { on: true, done, page: "look", tab: 0, row: 0, t: 0, near: 0, turn: 0.25, spin: 0, last: 0, me: { ...WHO_PLAIN, ...(fact("you.look") || {}) } });
+  Object.assign(WHO, { on: true, done, again, page: "look", tab: again ? 2 : 0, row: 0, t: 0, near: 0, turn: 0, spin: 0, px: 0, py: 0, hx: 0, hy: 0, act: null, last: 0, side: undefined, me: { ...WHO_PLAIN, ...(fact("you.look") || {}) } });
   for (const k of ["name", "they", "voice", "from", "why", "owes"]) WHO[k] = fact("you." + k) || WHO[k];
-  WHO.old = PLACE.movers.filter(m => (m.eye || m.self) && !m.hidden);
-  WHO.old.forEach(m => (m.hidden = true));
-  M.lamp.on = 1;
-  M.lamp.face && (M.lamp.face.glow = 0.4);
+  // your body comes to the mirror; where it was, it goes back to if you leave without a choice
+  WHO.was = { x: BODY.x, y: BODY.y, z: BODY.z, yaw: BODY.yaw, wear: HANDS.wear, pose: BODY.pose, gaze: BODY.gaze };
+  BODY.pose = BODY.gaze = null;
+  ACT = null;
+  for (const s of [-1, 1]) Object.assign(HANDS.arms[s], { goal: null, from: null, k: 0 });
+  HANDS.wear = "day";
   HUD.menu = "who";
   HUD.rows = [];
   if (document.pointerLockElement) document.exitPointerLock();
-  if (!WHO.rim) whoFrameMake();
-  if (!PLACE.movers.includes(WHO.rim)) PLACE.movers.push(WHO.rim);
-  WHO.rim.hidden = false;
   whoMake(true);
   whoPage();
 }
-// the steel edge of the mirror and the crack in its corner, held before the eye
-function whoFrameMake() {
-  const m = (WHO.rim = new Mover("mirror:rim", PLACE.rooms[0], [0, 0, 0])),
-    s = { solid: false, wear: 1 },
-    pale = [0.5, 0.52, 0.55],
-    line = (x, y, l, a) => m.box(x, y - 0.00025, 0, x + l, y + 0.00025, 0.0004, pale, { solid: false, rim: 0, turn: [0, 0, a], pivot: [x, y, 0] }); // prettier-ignore
-  Object.assign(m, { eye: true, mat: matMove(0, 0, -0.3) });
-  m.box(-1, 0.181, -0.004, 1, 0.3, 0.004, STEEL, s);
-  m.box(-1, -0.3, -0.004, 1, -0.183, 0.004, STEEL, s);
-  WHO.sides = [-1, 1].map(e => m.box(e * 0.325 - (e < 0 ? 0.2 : 0), -0.3, -0.004, e * 0.325 + (e < 0 ? 0 : 0.2), 0.3, 0.004, STEEL, s));
-  for (const [x, y, l, a] of [[0.325, 0.128, 0.05, 2.75], [0.279, 0.147, 0.04, 2.1], [0.279, 0.147, 0.055, 3.35], [0.225, 0.135, 0.03, 3.9], [0.259, 0.181, 0.02, -1.5]]) line(x, y, l, a); // prettier-ignore
-}
-// put a made person before the mirror. now: at once; else a little every frame, the old one stays until the new one is whole
-function whoMake(now) {
-  const M = spot("mirror"),
-    look = whoLookOf(WHO.me);
-  WHO.work = personSteps({ id: "you" + (WHO.n = (WHO.n || 0) + 1), name: "you", look, x: M.stand[0], z: M.stand[1], yaw: Math.PI, stance: { width: 0.125, toe: 0.16 } });
+// your body again after a choice. now: at once; else a little every frame, the old one stays until the new one is whole.
+// part: only what the row can change ("head", "body"; else all of you)
+function whoMake(now, part) {
+  whoWear(WHO.me);
+  selfSize();
+  WHO.part = WHO.work && WHO.part !== part ? undefined : part;
+  const P = WHO.part;
+  WHO.work = selfSteps(m => (m.wear === "" ? P !== "body" : m.wear === HANDS.wear && P !== "head"));
+  WHO.hands = P !== "head";
   whoWork(now ? 1e9 : 5);
 }
 function whoWork(ms) {
   if (!WHO.work) return;
-  const t0 = performance.now(),
-    n = PLACE.movers.length;
+  const t0 = performance.now();
   let r;
-  do {
-    r = WHO.work.next();
-    (WHO.parts ||= []).push(...PLACE.movers.splice(n));
-  } while (!r.done && performance.now() - t0 < ms);
+  do r = WHO.work.next();
+  while (!r.done && performance.now() - t0 < ms);
   if (!r.done) return;
-  const was = WHO.p,
-    p = r.value;
-  whoGone(was);
-  PEOPLE.splice(PEOPLE.indexOf(p), 1); // (nobody of the Row: they do not know this one stands there)
-  PLACE.movers.push(...p.movers);
-  WHO.p = p;
   WHO.work = null;
-  WHO.parts = [];
-  if (was) for (const k of ["t", "headYaw", "headPitch", "blink"]) p[k] = was[k];
+  if (WHO.hands) ownLook({}, false);
 }
-const whoGone = p => p && (PLACE.movers = PLACE.movers.filter(m => m.who !== p));
-// something was chosen
+// something was chosen: your body changes, and your hand goes to what you changed
+const WHO_DOES = { Hair: "hair", Colour: "hair", Beard: "chin", Jaw: "chin", Nose: "cheek", Eyes: "brow", Brows: "brow", Width: "cheek", Cheeks: "cheek", Marks: "cheek", Skin: "cheek", Age: "cheek", Jacket: "collar", Shirt: "collar", Neck: "collar", Cuffs: "cuff" }; // prettier-ignore
 function whoChanged(row) {
   if (row && row.still) return;
-  if (WHO.work && LATER) LATER = null;
-  WHO.parts = [];
-  whoMake();
+  LATER = null;
+  const tab = WHO_TABS[WHO.tab][0];
+  whoMake(false, !row || row.say === "Skin" ? undefined : tab === "Face" || tab === "Hair" ? "head" : row.say === "Age" ? "head" : tab === "Clothes" ? "body" : undefined);
+  if (row && WHO_DOES[row.say]) whoDoes(WHO_DOES[row.say]);
+}
+// a small thing your hands do before the mirror: to your hair, your cheek, chin or brow, tug your collar, look at a cuff
+const WHO_AT = { hair: [-0.062, 0.1, 0.0, -0.75, 0.62, 0.12], cheek: [-0.072, -0.04, 0.0, -0.8, -0.05, 0.55], brow: [-0.06, 0.035, 0.005, -0.72, 0.2, 0.62], chin: [-0.03, -0.09, 0.012, -0.35, -0.45, 0.8] }; // where on your head [left, up, ahead of your eyes], and the way out of it
+function whoDoes(what) {
+  const old = WHO.act;
+  if (old && old.what === what && old.t < 1.6) return void (old.t = Math.min(old.t, 0.7)); // (it stays there while you go on)
+  if (old) for (const s of old.s) handFree(s, 0.4);
+  const A = (WHO.act = { what, t: 0, s: what === "collar" ? [1, -1] : [1] });
+  for (const s of A.s) {
+    const out = [0, 0, 0],
+      way = [0, 0, 0],
+      up = [0, 0, 0];
+    // a point and a way of your head or chest, in the world
+    const put = (o, x, y, z, p) => {
+      const M = p === "chest" ? SELF.parts.chest[0].mat : SELF.parts.skull[0].mat;
+      for (let i = 0; i < 3; i++) o[i] = M[i] * x + M[4 + i] * y + M[8 + i] * z;
+      return M;
+    };
+    if (what === "collar" || what === "cuff") {
+      const c = what === "cuff";
+      handTouch(s, {
+        at: () => {
+          const tug = Math.sin(clamp(A.t - 0.55, 0, 1.2) * 7) * 0.012,
+            k = SELF.k,
+            M = put(out, c ? 0.02 : -0.066 * s, (c ? 0.17 : 0.255 + tug) * k, (c ? 0.3 : 0.135 + SELF.fat * 0.03) * k, "chest");
+          for (let i = 0; i < 3; i++) out[i] += M[12 + i];
+          return out;
+        },
+        n: () => (put(way, c ? 0.2 : -0.25 * s, c ? 0.3 : 0.1, 1, "chest"), vec.unit(way)),
+        along: () => (put(up, 0.75 * s, c ? 0.5 : 0.55, c ? 0.5 : 0, "chest"), up),
+        form: c ? "loose" : "take",
+      }, 0.45); // prettier-ignore
+    } else {
+      const q = WHO_AT[what];
+      handTouch(s, {
+        at: () => {
+          const rub = Math.sin(Math.max(0, A.t - 0.5) * 5),
+            k = SELF.hk,
+            M = put(out, q[0] * k, (q[1] + 0.124 + rub * (what === "hair" ? 0.012 : 0.006)) * k, (q[2] + 0.093 - (what === "hair" ? rub * 0.022 : 0)) * k);
+          for (let i = 0; i < 3; i++) out[i] += M[12 + i];
+          return out;
+        },
+        n: () => (put(way, q[3], q[4], q[5]), vec.unit(way)),
+        along: () => (put(up, what === "chin" ? 0.7 : 0.3, 1, what === "hair" ? -0.7 : 0.05), up),
+        form: what === "hair" ? "flat" : "loose",
+      }, 0.5); // prettier-ignore
+    }
+  }
 }
 // leave it: write down who you are, and put the berth back as it was
 function whoShut(go = true) {
-  const M = spot("mirror");
-  whoGone(WHO.p);
-  Object.assign(WHO, { on: false, p: null, work: null });
-  WHO.rim.hidden = true;
-  M.lamp.on = 0;
-  M.lamp.face && (M.lamp.face.glow = 0.02);
+  const W = WHO.was;
+  if (WHO.work) whoWork(1e9);
+  Object.assign(WHO, { on: false, work: null, act: null });
+  SELF.look = null;
+  SELF.gaze[0] = SELF.gaze[1] = 0;
+  for (const s of [-1, 1]) handFree(s, 0.5);
   el("who").hidden = true;
   HUD.menu = null;
-  if (!go) return ((WHO.old || []).forEach(m => (m.hidden = false)), menuOpen(QUEST.on ? "pause" : "start"));
-  whoKeep();
+  if (go) whoKeep();
+  whoWear();
+  if (WHO.again) {
+    // you go on from where you stand
+    ownLook();
+    bodyPlace(BODY.x, BODY.z, WHO.was.yaw0 ?? Math.PI, BODY.y);
+    HANDS.wear = W.wear;
+    return;
+  }
+  Object.assign(BODY, { x: W.x, y: W.y, z: W.z, yaw: W.yaw, hip: W.yaw, pose: W.pose, gaze: W.gaze, old: [W.x, W.y, W.z], fresh: true });
+  HANDS.wear = W.wear;
+  if (!go) return (ownLook(), menuOpen(QUEST.on ? "pause" : "start"));
   whoArms();
   WHO.done && WHO.done();
   QUEST.cells = BACKGROUNDS[fact("you.from")].cells ?? QUEST.cells;
@@ -299,47 +340,81 @@ function whoKeep() {
 }
 
 // ---------- every frame ----------
-const WHO_CAM = { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 0.95, fade: 1 };
-// draw the mirror (10-main asks this instead of your own eyes while WHO.on)
+const WHO_CAM = { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 0.8, fade: 1, nod: [0, 0, 0] };
+// you before the mirror, out of your own eyes (10-main asks this while WHO.on)
 function whoDraw() {
   const M = spot("mirror"),
     dt = clamp(time - (WHO.last || time), 0, 0.1),
     C = WHO_CAM,
-    p = WHO.p;
+    b = BODY;
   WHO.last = time;
   WHO.t += dt;
   whoWork(6);
-  if (!p) return drawFrame(C, time);
   const near = WHO.page === "look" ? WHO_TABS[WHO.tab][1] : 0,
     tall = innerWidth < innerHeight,
-    k = 1 - Math.exp(-5 * dt);
-  WHO.near = lerp(WHO.near, near, WHO.t < 0.05 ? 1 : k);
+    ease = r => (WHO.t < 0.05 ? 1 : 1 - Math.exp(-r * dt));
+  WHO.near = lerp(WHO.near, near, ease(4));
   if (!WHO.held) WHO.turn += (WHO.spin *= Math.exp(-4 * dt)) * dt;
-  // the whole of you, or your face: it comes nearer and looks up at your eyes
+  if (!WHO.held && Math.abs(WHO.spin) < 0.02 && Math.abs(WHO.turn) < 0.12) WHO.turn *= 1 - ease(3);
+  WHO.hx = lerp(WHO.hx, WHO.px, ease(5)); // your head goes a little after the mouse
+  WHO.hy = lerp(WHO.hy, WHO.py, ease(5));
   const n = WHO.near,
-    head = p.eyes.p[1] > 1 ? p.eyes.p[1] : 1.55 * p.k,
-    far = lerp(2.08, 0.9, n),
-    y = lerp(0.93 * p.k + 0.08, head - 0.035, n),
-    yaw = Math.PI + WHO.turn + 0.0;
-  C.fov = tall ? lerp(1.5, 1.15, n) : lerp(0.98, 0.78, n); // (a phone held upright: you stand in the upper half, the words are below)
-  // where you stand is a third from the right: the words are on the left
-  const side = tall ? 0 : Math.atan(Math.tan(C.fov / 2) * (innerWidth / innerHeight) * (WHO.page === "look" ? 0.32 : WHO.page === "from" ? 0.74 : 0.42)),
-    dir = Math.atan2(M.stand[1] - M.at[2], M.stand[0] - M.at[0]);
-  WHO.side = WHO.side === undefined || WHO.t < 0.05 ? side : lerp(WHO.side, side, k);
-  C.eye[0] = M.stand[0] - Math.cos(dir) * far;
-  C.eye[1] = y + lerp(0.12, 0.02, n);
-  C.eye[2] = M.stand[1] - Math.sin(dir) * far;
-  C.yaw = dir - WHO.side;
-  C.pitch = tall ? -lerp(0.48, 0.3, n) : -lerp(0.1, 0.0, n);
-  personPlace(p, M.stand[0], M.stand[1], yaw + dir);
-  p.look_ = Math.abs(Math.atan2(Math.sin(WHO.turn), Math.cos(WHO.turn))) < 1 ? [M.at[0], head, M.at[2]] : null;
-  personPose(p, dt || 0.001);
-  const wide = Math.max(0.3, (Math.tan(C.fov / 2) * 0.3 * innerWidth) / innerHeight / 0.334),
-    high = (Math.tan(C.fov / 2) * 0.3) / 0.188;
-  WHO.rim.mat[0] = wide;
-  WHO.rim.mat[5] = high;
-  WHO.rim.room = p.room;
+    turn = WHO.turn,
+    face = M.yaw,
+    far = lerp(tall ? 1.75 : 1.42, tall ? 0.62 : 0.5, n), // a step back for the whole of you, close by for your face
+    sway = WHO.hx * 0.035 + Math.sin(time * 0.43) * 0.004;
+  // your body: it breathes, shifts its weight, and turns with a drag
+  b.x = M.at[0] - Math.cos(face) * far;
+  b.z = M.at[2] - Math.sin(face) * far;
+  b.y = PLACE.ground ? PLACE.ground(b.x, b.z) : 0;
+  b.old[0] = b.x;
+  b.old[1] = b.y;
+  b.old[2] = b.z;
+  b.vx = b.vz = b.pace = b.low = b.lift = b.step = 0;
+  b.yaw = b.hip = face + turn * 0.9 + WHO.hx * 0.1;
+  b.fresh = true;
+  C.eye[0] = b.x - Math.sin(face) * sway;
+  C.eye[1] = b.y + WALK.eye + Math.sin(time * 1.35) * 0.0022 - WALK.bob * 2 * 0 - Math.abs(WHO.hx) * 0.004;
+  C.eye[2] = b.z + Math.cos(face) * sway;
+  // you look at the glass; it stands to the right, the words to the left of it (a phone held upright: the words are below)
+  C.fov = tall ? lerp(1.25, 0.8, n) : lerp(0.84, 0.6, n);
+  const wide = Math.tan(C.fov / 2) * (innerWidth / innerHeight),
+    side = tall ? 0 : Math.atan(wide * (WHO.page === "look" ? lerp(0.5, 0.42, n) : WHO.page === "from" ? 0.8 : 0.5));
+  WHO.side = WHO.side === undefined || WHO.t < 0.05 ? side : lerp(WHO.side, side, ease(4));
+  C.yaw = face - WHO.side + WHO.hx * 0.02;
+  C.pitch = (tall ? -lerp(0.5, 0.2, n) : -lerp(0.235, 0.015, n)) + WHO.hy * 0.015;
+  // your head turns with the mouse, all the way with a drag; your eyes stay on the glass as long as they can
+  const L = (SELF.look ||= { yaw: 0, pitch: 0 });
+  L.yaw = face + turn + WHO.hx * 0.42;
+  L.pitch = WHO.hy * 0.24 + Math.sin(time * 0.61) * 0.006;
+  SELF.gaze[0] = clamp((turn + WHO.hx * 0.42) * 2.4, -1, 1);
+  SELF.gaze[1] = clamp(-WHO.hy * 1.2, -1, 1);
+  const A = WHO.act;
+  if (A && (A.t += dt) > 1.7) {
+    for (const s of A.s) handFree(s, 0.55);
+    WHO.act = null;
+  }
+  handsTick(dt);
+  const third = SET.third;
+  SET.third = 0; // (you are in your own eyes here)
+  VIEW.k = 0;
+  M.lamp.on = lerp(M.lamp.on, 1, ease(6));
+  M.lamp.face && (M.lamp.face.glow = 0.4 * M.lamp.on);
+  handsPlace(C);
+  for (const m of WRIST.list) m.hidden = true;
+  selfPlace(C);
+  SET.third = third;
   drawFrame(C, time);
+}
+// later in the game: the tube over the mirror burns while you stand before it
+function whoLamp(dt) {
+  const M = PLACE.id === "berth-row" && PLACE.story && PLACE.story.mirror;
+  if (!M || !M.lamp) return;
+  const x = BODY.x - M.at[0],
+    to = x > 0 && x < 2.3 && Math.abs(BODY.z - M.at[2]) < 1.3 && !BODY.pose ? 1 : 0;
+  if (Math.abs(M.lamp.on - to) < 0.002) return;
+  M.lamp.on = to > M.lamp.on ? Math.min(to, M.lamp.on + dt * 5) : Math.max(to, M.lamp.on - dt * 2);
+  M.lamp.face && (M.lamp.face.glow = 0.02 + 0.38 * M.lamp.on);
 }
 
 // ---------- the words over it ----------
@@ -366,9 +441,9 @@ function whoPage() {
   e.hidden = false;
   e.className = WHO.page;
   if (WHO.page === "look")
-    e.innerHTML = `<div class="side"><h2>Who looks back at you?</h2><nav>${WHO_TABS.map((t, i) => `<button data-tab="${i}" class="${i === WHO.tab ? "on" : ""}">${t[0]}</button>`).join("")}</nav>
+    e.innerHTML = `<div class="side"><h2>${WHO.again ? "Your own face" : "Who looks back at you?"}</h2><nav>${WHO_TABS.map((t, i) => (WHO.again && i !== 2 && i !== 3 ? "" : `<button data-tab="${i}" class="${i === WHO.tab ? "on" : ""}">${t[0]}</button>`)).join("")}</nav>
       <div class="rows">${WHO_TABS[WHO.tab][2].map(whoRowHtml).join("")}</div>
-      <div class="foot"><button data-do="any">Surprise me</button><button data-do="skip">Start as you are</button><button data-do="next" class="go">${WHO.tab < WHO_TABS.length - 1 ? WHO_TABS[WHO.tab + 1][0] : "Your past"} ›</button></div></div><p class="turn">Drag to turn</p>`;
+      <div class="foot">${WHO.again ? `<button data-do="skip" class="go">Done</button>` : `<button data-do="any">Surprise me</button><button data-do="skip">Start as you are</button><button data-do="next" class="go">${WHO.tab < WHO_TABS.length - 1 ? WHO_TABS[WHO.tab + 1][0] : "Your past"} ›</button>`}</div></div><p class="turn">Drag to turn</p>`;
   else if (WHO.page === "from")
     e.innerHTML = `<div class="cards"><h2>What were you, before you ran for others?</h2><div class="six">${Object.entries(BACKGROUNDS)
       .map(
@@ -477,11 +552,12 @@ function whoHands(e) {
     e.classList.add("held");
   });
   e.addEventListener("pointermove", ev => {
+    if (ev.pointerType === "mouse") ((WHO.px = (ev.clientX / innerWidth) * 2 - 1), (WHO.py = 1 - (ev.clientY / innerHeight) * 2));
     if (!WHO.held || WHO.held.id !== ev.pointerId) return;
     const dx = ev.clientX - WHO.held.x;
     WHO.held.x = ev.clientX;
-    WHO.turn -= dx * 0.009;
-    WHO.spin = clamp(-dx * 0.25, -5, 5);
+    WHO.turn += dx * 0.007;
+    WHO.spin = clamp(dx * 0.2, -4, 4);
   });
   for (const t of ["pointerup", "pointercancel"]) e.addEventListener(t, () => (WHO.held = null));
 }
@@ -532,7 +608,7 @@ function whoPad(hit, rx, dt) {
 
 // ---------- what your background can do: canDo("lift") and ready-made rows for PLACE.uses ----------
 const CAN = { lift: "hauler", house: "fallen", rounds: "guard", steal: "thief", words: "choir", mend: "tinker" };
-const canDo = what => fact("you.from") === CAN[what];
+const canDo = what => fact("you.from") === CAN[what] || (what === "steal" && skill("fingers")); // (Light fingers, 24, can be learned)
 // hauler: a jammed door gives way to your shoulder
 const whoForce = (door, done) => ({
   at: () => [door.at[0] + (door.open > 0.1 ? doorEdge(door) : 0), 1.3, door.at[2]],
@@ -720,10 +796,15 @@ const youVoice = () => ({ name: "You", where: "", id: "you", voice: whoVoice(), 
 Object.assign(WHO, { jobs: [], place: null });
 // from 10-main, every frame while you play
 function whoTick(dt) {
+  whoLamp(dt);
   if (WHO.place !== PLACE && SCENES.place === PLACE) {
     WHO.place = PLACE;
     WHO.jobs.length = 0;
-    if (PLACE.id === "berth-row") whoRow31();
+    if (PLACE.id === "berth-row") {
+      whoRow31();
+      const M = spot("mirror");
+      PLACE.uses.push({ at: [M.at[0], 1.5, M.at[2]], near: 1.5, say: () => (HANDS.wear === "night" || TALK.on || FIGHT.on ? "" : "Fix your hair and clothes"), go: () => whoOpen(null, true) });
+    }
     whoPeople();
     if (PLACE.rounds) whoRounds(val(PLACE.rounds)); // (a place may say itself who walks where)
   }

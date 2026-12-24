@@ -39,6 +39,7 @@ function glassCrack(room, u, v, size, seed) {
 const shipPlace = (o = {}) => runAll(shipSteps(o));
 // the same, made a little at a time (17-world makes it while you walk toward her)
 function* shipSteps(o = {}) {
+  let lock, crawl;
   const movers = [],
     ticks = [],
     WARM = [1, 0.68, 0.38],
@@ -111,6 +112,10 @@ function* shipSteps(o = {}) {
     r.box(0.64, 0.42, -0.2, 0.75, 1.3, 0.2, [0.28, 0.16, 0.12], { kind: "cloth", turn: [0, 0, 0.1] });
     r.box(0.59, 0.3, -0.21, 0.65, 1.36, 0.21, SLATE, { wear: 1, turn: [0, 0, 0.1] });
     for (const q of [-1, 1]) (r.box(0.62, 0.62, q * 0.225 - 0.022, 0.8, 1.3, q * 0.225 + 0.022, INK, { wear: 1, turn: [0, 0, 0.1] }), line(0.575, 0.6, q * 0.12 - 0.003, 0.586, 1.24, q * 0.12 + 0.003, [1, 0.6, 0.25], 0.035, { turn: [0, 0, 0.1], pivot: [0.62, 0.83, 0] })); // prettier-ignore
+    // a seat that folds out of the wall beside you, for who comes along
+    r.box(1.2, 0.42, -1.44, 1.64, 0.47, -0.98, [0.3, 0.17, 0.12], { kind: "cloth", turn: [0, -0.75, 0], pivot: [1.42, 0.45, -1.2] });
+    r.box(1.18, 0.37, -1.46, 1.66, 0.42, -0.96, INK, { wear: 1, turn: [0, -0.75, 0], pivot: [1.42, 0.45, -1.2] });
+    r.box(1.36, 0.0, -1.5, 1.46, 0.38, -1.4, BRASS, { wear: 1 });
     // over your head: thin rays of brass that run from above the seat to the window, a small lamp at the foot of each
     for (let i = -4; i <= 4; i++) {
       r.box(0.95, 2.125, -0.006, 2.2, 2.148, 0.006, BRASS, { wear: 1, solid: false, turn: [0, -i * 0.155, 0], pivot: [0.6, 2.13, 0] });
@@ -124,6 +129,8 @@ function* shipSteps(o = {}) {
   yield;
   // ---- the lights of the helm ----
   const cabin = ceilingLamp(helm, 0.42, 0, 2.15, { w: 0.3, d: 0.1, power: 1.2, reach: 3.6, c: WARM, fill: 0.2, fail: "dip", failing: 0.3 }),
+    // a small warm lamp over the seat beside you
+    side = helm.lamp(1.8, 1.9, -0.95, { bare: true, shadow: false, dir: [-0.35, -0.9, -0.25], power: 1.5, reach: 2.2, cone: 110, c: [1, 0.66, 0.36], fill: 0.25 }),
     // out of the desk: warm on your hands from the sides, cold from the bowl between them
     desk = helm.lamp(2.2, 0.98, 0, { bare: true, shadow: false, dir: [-0.75, -0.35, 0], power: 2.4, reach: 1.6, c: [1, 0.62, 0.3], fill: 0.6 }),
     bowl = helm.lamp(2.36, 0.8, 0, { bare: true, shadow: false, dir: [-0.6, 0.8, 0], power: 1.1, reach: 1.6, c: [0.3, 0.8, 1], fill: 0.6 }),
@@ -140,7 +147,7 @@ function* shipSteps(o = {}) {
       H = 2.4;
     deckAndRoof(r, -6.2, -2.1, -0.2, 2.1, H, { plate: 1.05, worn: 0.8, gone: [[-4.6, 1.2]], hang: [[-1.4, -1.4]] });
     const wall = { top: 2.12, core: 0.1, plate: 1.15, mix: 0.3, worn: 0.4 },
-      n = hullWall(r, "N", -2.1, -6.2, -0.2, H, [[-2.75, -1.95, 1.72, 1.24]], { ...wall, c: [0.38, 0.33, 0.31], plain: [[-4.4, -2.9]] }),
+      n = hullWall(r, "N", -2.1, -6.2, -0.2, H, [[-2.75, -1.95, 1.72, 1.24], [CRAWL.x0, CRAWL.x1, CRAWL.top]], { ...wall, c: [0.38, 0.33, 0.31], plain: [[-4.4, -2.9]] }),
       s = hullWall(r, "S", 2.1, -6.2, -0.2, H, [[-3.94, -2.66, 2.17]], { ...wall, c: W, plain: [[-2.4, -0.4], [-6, -4.6]] }), // prettier-ignore
       w = hullWall(r, "W", -6.2, -2.1, 2.1, H, [], { ...wall, c: [0.36, 0.33, 0.33], plain: [[-2.1, 2.1]] }),
       e = hullWall(r, "E", -0.2, -2.1, 2.1, H, [[-0.52, 0.52, 1.98]], { ...wall, c: W });
@@ -154,6 +161,11 @@ function* shipSteps(o = {}) {
     // the side hatch
     const hatch = slideDoor([hold], movers, -3.3, 2.303, { name: "hatch", main: true, locked: true, c: [0.72, 0.42, 0.14] });
     hatch.fixed = true;
+    // (a real airlock round it, and a hole a runner needs: js/39b-fall.js)
+    hatchDress(hatch, hold, movers);
+    lock = lockRoom(hold, movers);
+    ticks.push(lock.door.tick);
+    crawl = crawlBuild(hold, movers);
     wallLamp(s, -2.38, 1.86, { c: [1, 0.35, 0.15], power: 0.8, reach: 2.6 });
     // the stern: the drive behind its bulkhead, warm through the bars; your bunk
     w(0.35, 0.185, 0, 1.75, 1.7, 0.07, [0.25, 0.24, 0.28], { wear: 1 });
@@ -277,7 +289,7 @@ function* shipSteps(o = {}) {
   // the storm plates over all her windows, shut while she is berthed: shutters(1) shut, (0) gone up
   const plates2 = o.shutters ? shipShutters(helm, hold, movers) : null;
   yield;
-  const kit = { shutters: plates2, ticks, helm, hold, stick, lever, plates, shield, power, dish, bowl, right, blips, cracks, flap, sparkL, sparkR, smoke, puffs: helm.fx.filter(m => m.name === "steam"), cabin, desk, sun, red, burst }; // prettier-ignore
+  const kit = { lock, crawl, shutters: plates2, ticks, helm, hold, stick, lever, plates, shield, power, dish, bowl, right, blips, cracks, flap, sparkL, sparkR, smoke, puffs: helm.fx.filter(m => m.name === "steam"), cabin, desk, sun, red, burst }; // prettier-ignore
   return {
     name: "Your ship",
     rooms: [helm, hold],
@@ -287,7 +299,7 @@ function* shipSteps(o = {}) {
     kit,
     space: o.space === null ? undefined : yield* laneSteps(),
     spots: { helm: [0.35, 0.95], hold: [-3, 0.6], bunk: [-4.3, -0.8], bench: [-1.9, 1.0] },
-    spawn: [-4.2, 0.55, -0.12],
+    spawn: [-4.9, -0.4, 0.12],
     uses: [
       {
         at: [0.64, 1.41, 0], // (just over the back of the seat: seen from behind, from the side and from the front)

@@ -13,23 +13,24 @@ const LOOKS = {
   hobC: { ...HOB, top: "overall", suit: [0.29, 0.34, 0.27], patch: [0.33, 0.27, 0.2], cape: true, knees: true, hat: "knit", cap: [0.29, 0.29, 0.31], dark: DYE.mud, side: 1, keys: true, cells: 3 },
 }; // prettier-ignore
 // Hob as he is in the game: fat, bald and old, in one worn, oil-stained overall that no longer fits
-LOOKS.hob = { ...HOB, h: 1.69, build: 1, make: 2, fat: 1, broad: 0.9, bib: true, under: [0.5, 0.455, 0.385], gaunt: 0, belly: 0, chin: "round", wide: 1.02, stubble: 0.5, hair: [0.56, 0.54, 0.5], top: "overall", suit: [0.43, 0.365, 0.3], patch: [0.34, 0.285, 0.235], scarf: [0.4, 0.33, 0.25], dark: DYE.mud, side: 1, stain: true, keys: true, cells: 3 };
+LOOKS.hob = { ...HOB, h: 1.69, build: 1, make: 2, fat: 1, broad: 0.9, bib: true, under: [0.5, 0.455, 0.385], gaunt: 0, belly: 0, chin: "round", wide: 1.02, stubble: 0.5, hair: [0.56, 0.54, 0.5], top: "overall", suit: [0.43, 0.365, 0.3], patch: [0.34, 0.285, 0.235], dark: DYE.mud, side: 1, stain: true, keys: true, cells: 3 };
 // whose head it is: hair, beard and marks of everybody, in one table, so that no two who stand together look alike (styles: 12a and HAIRS in 36-who)
 const HAIR = { black: [0.13, 0.1, 0.1], dark: [0.2, 0.14, 0.11], brown: [0.33, 0.21, 0.13], red: [0.47, 0.22, 0.11], fair: [0.55, 0.43, 0.27], iron: [0.34, 0.32, 0.31], grey: [0.56, 0.53, 0.5], white: [0.72, 0.7, 0.66] }; // prettier-ignore
 const HEADS = {
   maret: { hair: HAIR.dark, marks: ["mole"] }, ilse: { hair: HAIR.white }, ketch: { beard: "short", stubble: 0, hair: HAIR.black, marks: ["cheek"] },
-  w1: { style: "twists", hair: HAIR.black, beard: "short" }, w2: { style: "ponytail", hair: HAIR.red, marks: ["freckles"] }, w3: { style: "swept", hair: HAIR.brown },
+  w1: { style: "twists", hair: HAIR.black, beard: "short" }, w2: { style: "ponytail", hair: HAIR.red, marks: ["freckles"] }, w3: { gait: "tired", style: "swept", hair: HAIR.brown },
   d1: { hair: HAIR.black }, d2: { style: "crest", hair: HAIR.dark, marks: ["brow"] }, vos: { style: "swept", hair: HAIR.fair },
   tarn: { style: "rows", hair: HAIR.black, beard: "short", marks: ["brow"] }, venn: { style: "curls", hair: HAIR.brown }, buyer: { style: "topknot", hair: HAIR.dark, beard: "short" },
   seller: { style: "long", hair: HAIR.black }, patch: { style: "curls", hair: HAIR.red, marks: ["freckles"] }, odd: { style: "monk", hair: HAIR.white, beard: "long" }, sill: { hair: HAIR.grey, beard: "long" },
-  kesh: { style: "swept", hair: HAIR.iron, beard: "short" }, vash: { beard: "long", hair: HAIR.black }, keeper: { style: "topknot", hair: HAIR.grey }, imre: { style: "long", hair: HAIR.red },
-  drinker: { style: "long", hair: HAIR.grey, beard: "long" }, b1: { style: "locs", hair: HAIR.dark }, b2: { style: "bob", hair: HAIR.fair },
-  dguard: { style: "swept", hair: HAIR.dark, marks: ["cheek"] }, lane1: { style: "short", hair: HAIR.brown, beard: "short" }, lane2: { style: "bun", hair: HAIR.red }, newone: { style: "curls", hair: HAIR.fair },
+  kesh: { style: "swept", hair: HAIR.iron, beard: "short" }, vash: { gait: "firm", beard: "long", hair: HAIR.black }, keeper: { style: "topknot", hair: HAIR.grey }, imre: { style: "long", hair: HAIR.red },
+  drinker: { gait: "tired", style: "long", hair: HAIR.grey, beard: "long" }, b1: { style: "locs", hair: HAIR.dark }, b2: { style: "bob", hair: HAIR.fair },
+  dguard: { gait: "firm", style: "swept", hair: HAIR.dark, marks: ["cheek"] }, lane1: { style: "short", hair: HAIR.brown, beard: "short" }, lane2: { style: "bun", hair: HAIR.red }, newone: { style: "curls", hair: HAIR.fair },
   dock1: { style: "twists", hair: HAIR.black, beard: "short" }, dock2: { style: "rows", hair: HAIR.black }, dock3: { style: "monk", hair: HAIR.grey, beard: "long" }, dena: { style: "long", hair: HAIR.iron },
   tess: { style: "curls", hair: HAIR.dark }, bram: { style: "long", hair: HAIR.brown, beard: "short" }, oke: { beard: "long", hair: HAIR.black }, runa: { hair: HAIR.white }, pell: { style: "swept", hair: HAIR.fair },
-  gorm: { beard: "long", hair: HAIR.dark, marks: ["brow"] }, sava: { style: "locs", hair: HAIR.black }, hesk: { hair: HAIR.white }, tamo: { style: "topknot", hair: HAIR.dark, beard: "short" }, hale: { hair: HAIR.white, beard: "long" },
+  gorm: { beard: "long", hair: HAIR.dark, marks: ["brow"] }, sava: { style: "locs", hair: HAIR.black }, hesk: { hair: HAIR.white }, tamo: { style: "topknot", hair: HAIR.dark, beard: "short" }, hale: { gait: "tired", hair: HAIR.white, beard: "long" },
   dov: { style: "short", hair: HAIR.red, beard: "short", marks: ["cheek"] }, issa: { style: "rows", hair: HAIR.black }, noor: { style: "long", hair: HAIR.dark }, wick: { style: "twists", hair: HAIR.dark }, tamsin: { style: "crest", hair: HAIR.fair },
-  orrin: { hair: HAIR.grey, beard: "short" }, ansa: { style: "curls", hair: HAIR.red, marks: ["freckles"] }, hutman: { style: "short", hair: HAIR.black, beard: "short", marks: ["cheek"] }, grab: { style: "crest", hair: HAIR.dark },
+  man: { gait: "calm", cape: true, cloak: true, patch: [0.225, 0.205, 0.215], cap: [0.225, 0.205, 0.215] },
+  orrin: { gait: "firm", hair: HAIR.grey, beard: "short" }, ansa: { style: "curls", hair: HAIR.red, marks: ["freckles"] }, hutman: { gait: "firm", style: "short", hair: HAIR.black, beard: "short", marks: ["cheek"] }, grab: { style: "crest", hair: HAIR.dark },
 }; // prettier-ignore
 // everybody there is. Whoever is written in here, in this file or in a later one, gets the head of their name from HEADS
 const headOn = (id, d) => (d && d.look && typeof d.look === "object" && HEADS[id] && Object.assign(d.look, HEADS[id]), d);

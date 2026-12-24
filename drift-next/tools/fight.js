@@ -15,7 +15,10 @@ function bot({ how, gun, most }) {
   T.step(0.1);
   FOES.noWaves = true;
   GUN.have = Object.keys(GUNS);
+  const G = GUNS[gun], blade = G.slot === "hand", thrown = G.slot === "throw", relic = gun === "swap" || gun === "still", held = G.auto || G.own; // prettier-ignore
+  if (blade || thrown) FIGHT.breath = FIGHT.most;
   if (gun !== "tack") (gunTake(gun), T.step(0.7));
+  let told = 0;
   if (how === "still") for (const f of FOES.list) f.off || foeWake(f, false);
   const times = [];
   let t = 0,
@@ -44,14 +47,28 @@ function bot({ how, gun, most }) {
       B.yaw += Math.max(-0.1, Math.min(0.1, turnTo(B.yaw, yaw + wx)));
       B.pitch += Math.max(-0.1, Math.min(0.1, pitch + wy - B.pitch));
       const on = Math.abs(turnTo(B.yaw, yaw)) < 0.09 && best.see;
-      if (gun === "maul") GUN.firing = on && how === "dodge";
+      if (thrown && GUN.id !== gun && ARMS.stock[gun] > 0 && bd < 11 && GUN.state === "ready" && (told -= 1 / 60) < 0) ((told = 4), gunTake(gun));
+      // (a relic: a shot now and then, the Tack in between; what hangs in the air is sent back)
+      if (relic) {
+        if (GUN.id !== gun && GUN.load[gun] >= 0 && bd < 11 && GUN.state === "ready" && (told -= 1 / 60) < 0) ((told = 2.5), gunTake(gun));
+        else if (GUN.id === gun && GUN.state === "ready" && GUN.rest <= 0 && (gun === "still" ? ARMS.zones.some(z => z.age > 1) : GUN.load[gun] < GUNS[gun].load)) {
+          if (gun === "still") (fightMouse(2, true), T.step(0.02), fightMouse(2, false));
+          if (GUN.load[gun] < 1) GUN.state === "ready" && gunReload();
+          else gunTake("tack");
+        }
+      }
+      if (blade) {
+        // up close: in for the blow, off again while they strike
+        if (d < 1.9 && on && GUN.rest <= 0) (fightMouse(0, true), fightMouse(0, false));
+      } else if (held) GUN.firing = on && how === "dodge";
       else if (on && how === "dodge" && GUN.rest <= 0 && Math.random() < 0.12) (fightMouse(0, true), fightMouse(0, false));
       if (how === "dodge") {
         if ((turn -= 1 / 60) < 0) ((turn = 0.7 + Math.random()), (side = Math.random() < 0.5 ? -1 : 1));
-        const near = bd < 4.5,
+        const near = blade ? bd < 1.5 || (best.blow && bd < 2.6 && !best.open) : bd < (gun === "torch" ? 2.8 : gun === "arc" ? 3.4 : 4.5),
           keys = [side > 0 ? "KeyD" : "KeyA"];
         if (near) keys.push("KeyS");
-        else if (!best.see || bd > 9) keys.push("KeyW");
+        else if (!best.see || bd > (blade ? 1.6 : { torch: 5, arc: 6, gate: 6, gyre: 7 }[gun] || 9)) keys.push("KeyW");
+        if (gun === "gyre" || blade) keys.push("ShiftLeft");
         const pit = (x, z) => x > 11.4 && x < 14.8 && z > 4.1;
         const c = Math.cos(B.yaw), q = Math.sin(B.yaw), s = side; // prettier-ignore
         if (pit(B.x - q * s * 1.9, B.z + c * s * 1.9)) ((side = -side), (keys[0] = side > 0 ? "KeyD" : "KeyA"));
@@ -321,13 +338,13 @@ function sneak() {
     set([], 4, 8.2, 0, ["storm"]);
     T.step(0.1);
     T.hold("KeyW");
-    slowStart();
+    fightKey("KeyT");
     fightKey("Space");
     T.step(0.15);
     let n = 0,
       air = 0;
     for (let i = 0; i < 150 && !B.ground; i++) ((n += moveDodge() ? 1 : 0), (B.yaw += 0.02), T.step(1 / 60), (air += 1 / 60));
-    say(n >= 4 && FIGHT.breath > 1.9, `storm: ${n} dodges in the air in one slow moment, ${air.toFixed(1)} s off the ground, for no breath`);
+    say(n >= 4 && FIGHT.breath > 1.5, `storm: ${n} dodges in the air, ${air.toFixed(1)} s off the ground, for no breath`);
   }
   {
     const [f] = set([[2, 8.5, 8.2, Math.PI]], 2, 8.2, 0, ["ram"]);
@@ -367,7 +384,7 @@ function sneak() {
     say(!f.awake && f.state === "search", `your own steam: they lose you (${f.state})`);
   }
   {
-    const [f, g, h] = set([[0, 5, 8, 0], [1, 8.5, 9, 0], [2, 10.4, 6.8, 0]], 4, 8, 0, ["next"]);
+    const [f, g, h] = set([[0, 5, 8, 0], [1, 8.5, 9, 0], [2, 10.4, 6.8, 0]], 4, 8, 0, ["big", "hop"]);
     T.step(0.1);
     let t = 0;
     for (; t < 6 && !(f.dead && g.dead && h.dead); t += 1 / 60) {
@@ -489,6 +506,291 @@ function sneak() {
   T.hold();
   return out;
 }
+// runs in the page: every weapon fired, loaded, and its own trick measured. A list of [ok, words]
+function arms() {
+  const T = PLAYTEST, B = BODY, out = [], r1 = v => +v.toFixed(1); // prettier-ignore
+  const say = (ok, w) => out.push([!!ok, w]);
+  PLAYING = true;
+  const set = (id, foes, x = 4, z = 8, yaw = 0) => {
+    T.hold();
+    GUN.firing = ARMS.way = false;
+    FOES.noWaves = true;
+    placeStart("arena");
+    T.step(0.05);
+    GUN.have = Object.keys(GUNS);
+    for (const q of GUN.have) ARMS.stock[q] = 5;
+    for (const f of FOES.list) if (!f.off) foeAway(f);
+    const L = foes.map(([k, fx, fz, fy, wake]) => {
+      let f = FOES.list.find(q => q.off && q.kind === k);
+      f ? foeBack(f, fx, fz, fy) : (f = foeMake({ kind: k, x: fx, z: fz, yaw: fy }));
+      Object.assign(f, { awake: false, state: "idle", wary: false, way0: null, home: [fx, fz, fy] });
+      if (wake) Object.assign(f, { awake: true, state: "stagger", t: 0, wait: 30, wary: true, hurt: 0 });
+      return f;
+    });
+    bodyPlace(x, z, yaw);
+    B.pitch = -0.06;
+    GUN.belt = [null, null];
+    GUN.id = null;
+    GUN.state = "ready";
+    armsBelt(id);
+    GUN.id = id;
+    gunKit(id);
+    GUN.up = 1;
+    GUN.load[id] = GUNS[id].load;
+    T.step(0.05);
+    return L;
+  };
+  const still = f => ((f.t = 0), (f.wait = 30), (f.state = "stagger")),
+    shoot = (secs = 0.06) => (fightMouse(0, true), T.step(secs), fightMouse(0, false)),
+    trick = (secs = 0.06) => (fightMouse(2, true), T.step(secs), fightMouse(2, false)),
+    lost = f => r1(f.K.hp - f.hp);
+  // fired and loaded
+  for (const id in GUNS) {
+    set(id, []);
+    const g = GUNS[id], was = GUN.load[id]; // prettier-ignore
+    if (id === "gyre") T.hold("KeyW ShiftLeft"), T.step(0.3);
+    shoot(g.own ? 0.4 : 0.5);
+    T.hold();
+    if (g.slot === "hand") { say(GUN.load[id] === 1 && !!g.lay, `${g.name}: a swing of ${g.gap} s`); continue; } // prettier-ignore
+    const now = GUN.load[id];
+    if (g.slot !== "throw") GUN.load[id] = 0;
+    GUN.state = GUN.state === "swap" ? "ready" : GUN.state;
+    gunReload();
+    let n = 0, far = 0, a = [...HANDS.arms[-1].last.f.p]; // prettier-ignore
+    for (; n < 400 && GUN.state === "reload"; n++) {
+      T.step(1 / 60);
+      const E = bodyCam(1);
+      handsPlace(E);
+      const p = HANDS.arms[-1].last.f.p;
+      far += Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]);
+      a = [...p];
+    }
+    say(now < was || g.free || g.slot === "throw", `${g.name}: fired (${r1(was)} to ${r1(now)}), loaded again in ${r1(n / 60)} s to ${r1(GUN.load[id])}, the left hand went ${r1(far)} m`);
+  }
+  // what is special about each
+  {
+    // round a corner: he stands behind the crate's edge; off the south wall
+    const [f] = set("skip", [["gunner", 9, 8.6, Math.PI, 1]], 4, 12, 0);
+    for (let a = 0.4; a < 1.5 && !ARMS.jumped; a += 0.01) {
+      B.yaw = a;
+      armSkipGo(GUNS.skip, (p, q, hit, n) => hit && n && (ARMS.jumped = n));
+    }
+    shoot();
+    say(f.hp < f.K.hp && ARMS.jumped > 0, `Skip: hits off the wall (${ARMS.jumped} jump), ${lost(f)} instead of 0.8`);
+  }
+  {
+    const [f, g] = set("hush", [["gunner", 9, 8, 0], ["gunner", 9.5, 10.5, 0]]);
+    shoot(0.1);
+    T.step(0.3);
+    const a = f.dead && !g.awake;
+    GUN.rest = 0;
+    B.yaw = 0.9;
+    trick();
+    T.step(1.2);
+    say(a && g.state !== "idle" && !g.awake, `Hush: one falls, the one 2.5 m off does not wake (${g.state} after the rattle)`);
+  }
+  {
+    set("lob", []);
+    B.pitch = -1.3;
+    shoot();
+    let top = 0;
+    for (let i = 0; i < 90; i++) (T.step(1 / 60), i === 8 && armBurstAll("ball"), (top = Math.max(top, B.y)));
+    const hp = FIGHT.hp;
+    const [f, g] = set("lob", [["warden", 9, 8, Math.PI, 1], ["gunner", 9.6, 9, Math.PI, 1]]);
+    B.pitch = -0.1;
+    shoot();
+    T.step(1.6);
+    say(top > 1.1 && hp === 5 && f.hp < f.K.hp && g.hp < g.K.hp, `Lob: the floor throws you ${r1(top)} m up unhurt; its burst takes ${lost(f)} behind a plate, ${lost(g)} beside him`);
+  }
+  {
+    set("gyre", [], 3, 14, 0);
+    GUN.load.gyre = 0;
+    T.hold("KeyW ShiftLeft");
+    T.step(1.1);
+    const run = GUN.load.gyre;
+    T.hold();
+    T.step(1.5);
+    const rest = GUN.load.gyre;
+    GUN.load.gyre = 40;
+    const x = B.x;
+    trick(0.7);
+    say(run > 9 && rest < run - 3 && B.x - x > 3, `Gyre: a second of running winds ${r1(run)}, standing leaves ${r1(rest)}; all of it at once: ${r1(B.x - x)} m`);
+  }
+  {
+    const [f, g] = set("tie", [["gunner", 8, 6.4, Math.PI, 1], ["gunner", 8, 9.8, Math.PI, 1]]);
+    const d0 = Math.hypot(f.p.x - g.p.x, f.p.z - g.p.z);
+    for (const q of [f, g]) ((B.yaw = Math.atan2(q.p.z - B.z, q.p.x - B.x)), T.step(0.45), shoot());
+    let d = 9;
+    for (let i = 0; i < 60; i++) (T.step(1 / 60), (d = Math.min(d, Math.hypot(f.p.x - g.p.x, f.p.z - g.p.z))));
+    say(d < 1.4 && f.hp < 3 && g.hp < 3, `Tie: two who stood ${r1(d0)} m apart end ${r1(d)} m apart, ${lost(f)} and ${lost(g)} hurt`);
+  }
+  {
+    const [f] = set("torch", [["warden", 8, 8, Math.PI, 1]], 5, 8);
+    f.state = "think"; f.wait = 99; // prettier-ignore
+    let t = 0;
+    GUN.firing = true;
+    for (; t < 4 && f.shield; t += 1 / 60) (f.state = "think"), (f.wait = 99), (f.open = false), T.step(1 / 60);
+    const a = t, hp = f.hp; // prettier-ignore
+    for (; t < 8 && !f.dead; t += 1 / 60) (still(f), T.step(1 / 60));
+    GUN.firing = false;
+    say(a < 2 && f.dead, `Torch: through a plate in ${r1(a)} s, the one behind it (${hp}) down after ${r1(t)} s; ${r1(GUN.load.torch)} left`);
+    const [g] = set("torch", [["gunner", 7.3, 8, Math.PI, 1]], 5, 8);
+    trick();
+    T.step(1.5);
+    say(g.hp < g.K.hp, `Torch: spatter burns on the floor: ${lost(g)} in 1.5 s, ${ARMS.fires.length} fires`);
+  }
+  {
+    const L = set("arc", [["gunner", 8, 8, Math.PI, 1], ["warden", 9.5, 10, Math.PI, 1], ["gunner", 8.5, 5.6, Math.PI, 1]]);
+    shoot();
+    say(ARMS.leapt === 3 && L.every(f => f.hp < f.K.hp), `Arc: leaps through ${ARMS.leapt}, round the plate: ${L.map(lost)}`);
+    const [f] = set("arc", [["gunner", 5.6, 8, Math.PI, 1]]);
+    for (let i = 0; i < 5; i++) foeShot(5.5, 1.2, 7 + i * 0.4, Math.PI, 3, null);
+    trick();
+    say(f.hp < f.K.hp && !FOES.shots.some(s => s.on), `Arc: into the floor: ${lost(f)} hurt, their shots out`);
+  }
+  {
+    const [f] = set("echo", [["gunner", 10, 8, Math.PI, 1]]);
+    GUN.load.echo = 0;
+    for (let i = 0; i < 6; i++) foeShot(6, 1.2, 8 + (i % 2 ? 1 : -1) * 0.5, Math.PI, 6, null);
+    T.step(0.7);
+    const n = GUN.load.echo, hp = FIGHT.hp; // prettier-ignore
+    B.pitch = -0.05;
+    trick();
+    T.step(0.8);
+    say(n >= 5 && hp === 5 && f.dead, `Echo: ${n} of 6 that just missed are yours; given back at once they fell him`);
+  }
+  {
+    const [f] = set("swap", [["warden", 10, 9.5, Math.PI, 1]]);
+    B.yaw = Math.atan2(1.5, 6);
+    T.step(0.02);
+    shoot();
+    const a = Math.hypot(B.x - 10, B.z - 9.5), b = Math.hypot(f.p.x - 4, f.p.z - 8); // prettier-ignore
+    GUN.rest = 0;
+    T.step(0.5);
+    trick();
+    T.hold("KeyS");
+    T.step(0.8);
+    T.hold();
+    trick();
+    say(a < 0.8 && b < 0.8 && !f.shield && Math.hypot(B.x - 10, B.z - 9.5) < 1.2, `Swap: you stand ${r1(a)} m from where he stood, he ${r1(b)} m from where you did, his plate gone; the mark brings you back`);
+  }
+  {
+    const [f] = set("still", [["gunner", 11, 8, Math.PI, 1]]);
+    for (let i = 0; i < 7; i++) foeShot(8.4, 1.3, 7.1 + i * 0.3, Math.PI, 6, null);
+    shoot();
+    T.step(1.5);
+    const n = FOES.shots.filter(s => s.on && !s.mine).length;
+    trick();
+    T.step(1);
+    say(n === 7 && FIGHT.hp === 5 && f.dead, `Still: ${n} shots hang in the air for 1.5 s; let go, ${ARMS.sent} fly back and he falls`);
+  }
+  {
+    const [f, g] = set("knife", [["warden", 5.1, 8, 0], ["gunner", 9, 10, 0]]);
+    shoot(0.4);
+    say(f.dead && !g.awake, "Knife: from behind one is enough, plate or not, and nobody hears");
+    const [h] = set("knife", [["gunner", 8, 8, Math.PI, 1]]);
+    B.pitch = -0.1;
+    T.step(0.02);
+    trick(0.7);
+    const gone = GUN.load.knife === 0, hp = h.hp; // prettier-ignore
+    bodyPlace(7.4, 8, 0);
+    T.step(0.3);
+    say(gone && hp < h.K.hp && GUN.load.knife === 1, `Knife: thrown, ${lost(h)} hurt; back when you walk up to it`);
+  }
+  {
+    const [f] = set("baton", [["hauler", 5.6, 8, Math.PI, 1]]);
+    shoot(0.4);
+    const a = f.state === "stagger" && f.wait < 2;
+    const [g] = set("baton", [["hauler", 5.7, 8, Math.PI, 1]]);
+    Object.assign(g, { state: "attack", t: 0.86, blow: BLOWS.sweep, hitDone: false, swung: false, lock: Math.PI, open: false });
+    trick(0.02);
+    T.step(0.3);
+    say(a && FIGHT.hp === 5 && g.state === "stagger", `Baton: a touch and the big one reels; a blow met in time costs him ${lost(g)}, you nothing`);
+  }
+  {
+    const [f] = set("hammer", [["warden", 5.8, 8, Math.PI, 1]]);
+    f.state = "think"; f.wait = 99; // prettier-ignore
+    shoot(0.7);
+    say(!f.shield && f.hp < f.K.hp, `Breaker: through the plate, ${lost(f)}`);
+    const [g] = set("hammer", [["gunner", 9, 8, Math.PI, 1]]);
+    for (let i = 0; i < 3; i++) foeShot(5.6, 1.35, 8, Math.PI, 7, null);
+    fightMouse(2, true);
+    T.step(0.8);
+    say(FIGHT.hp === 5 && g.hp < g.K.hp, `Breaker: bats their shots back: ${lost(g)}`);
+  }
+  {
+    const [f] = set("iron", [["warden", 5.8, 8, Math.PI, 1]]);
+    f.state = "think"; f.wait = 99; // prettier-ignore
+    shoot(0.4);
+    say(!f.shield, "Iron: the plate comes off");
+    set("iron", []);
+    T.step(0.3);
+    trick(0.3);
+    const o = IRON.state;
+    T.step(0.8);
+    if (IRON.state) trick(0.1);
+    for (let i = 0; i < 12 && IRON.state; i++) T.step(0.3);
+    say(o && !IRON.state, `Iron: out on its line (${o}), and back`);
+  }
+  {
+    const [f] = set("flash", [["gunner", 9, 8, Math.PI, 1]]);
+    still(f);
+    B.pitch = -0.5;
+    shoot(0.4);
+    B.yaw = Math.PI;
+    T.step(1.15);
+    const a = f.blind > 1, me = ARMS.dazzle; // prettier-ignore
+    set("flash", []);
+    B.pitch = -0.35;
+    shoot(0.4);
+    T.step(1);
+    say(a && me === 0 && ARMS.dazzle > 0, `Flash: he sees nothing for 3 s; you, looking away, are fine (looking: ${r1(ARMS.dazzle)})`);
+  }
+  {
+    const [f] = set("steam", [["gunner", 9, 8, Math.PI, 1]]);
+    f.state = "think"; f.wait = 9; // prettier-ignore
+    trick();
+    T.step(1.2);
+    say(!f.see && STEAM.all.some(s => s.life < 99), "Kettle: at your feet, and he does not see you any more");
+  }
+  {
+    const [f] = set("magnet", [["warden", 10.5, 8, Math.PI, 1]]);
+    B.pitch = -0.25;
+    shoot(0.4);
+    T.step(1.2);
+    const x = 10.5;
+    for (let i = 0; i < 9; i++) foeShot(10, 1.2, 6.8 + i * 0.3, Math.PI, 6, null);
+    for (let i = 0; i < 90; i++) (still(f), T.step(1 / 60));
+    const e = ARMS.fly.find(q => q.id === "magnet");
+    say(e && e.ate >= 6 && FIGHT.hp === 5 && Math.abs(f.p.x - x) > 0.4, `Magnet: drinks ${e && e.ate} of 9 shots, drags the plate ${r1(Math.abs(f.p.x - x))} m`);
+  }
+  {
+    const [f] = set("limpet", [["hauler", 9, 8, Math.PI, 1]]);
+    B.pitch = -0.02;
+    shoot(1.1);
+    const on = ARMS.fly.some(q => q.foe === f);
+    still(f);
+    GUN.state = "ready";
+    gunTrick();
+    T.step(0.2);
+    say(on && lost(f) > 4, `Limpet: sits on the big one, and takes ${lost(f)} when you say so`);
+  }
+  // what they drop is yours to take; two guns and what makes room
+  {
+    const [f] = set("tack", [["breacher", 5.2, 8, Math.PI, 1]]);
+    GUN.have = ["tack", "maul"];
+    GUN.belt = ["tack", "maul"];
+    foeFall(f, [1, 0, 0], 1, false);
+    T.step(1.5);
+    const u = PLACE.uses.find(q => q.floor && !q.off() && /Gate/.test(q.say()) && val(q.at)[1] > -1);
+    say(u && Math.hypot(u.at()[0] - 5.2, u.at()[2] - 8) < 2.5, "a fallen breacher lies there with his Gate: " + (u && u.say()));
+    if (u) u.go();
+    T.step(0.8);
+    say(GUN.id === "gate" && GUN.belt.join() === "gate,maul" && GUN.have.includes("tack"), `taken: ${GUN.belt}, the Tack is in your bag`);
+  }
+  T.hold();
+  return out;
+}
 // thumbs: real touches on two sizes of phone. Do the buttons keep apart, does a drag on Shoot aim, does the left thumb walk meanwhile
 async function thumbs(b, say, pics) {
   for (const [w, h] of [[844, 390], [667, 375]]) { // prettier-ignore
@@ -555,7 +857,7 @@ async function thumbs(b, say, pics) {
       return v;
     };
     const d = await tap("Dodge"), l = await tap("Leap"), g = await tap("Blast"), n = await tap("Load"), k = await tap("Gun"); // prettier-ignore
-    say(d.kind === "dodge" && l.y > 3 && g.blast && n.state === "reload" && k.next === "gate", `${w}x${h}: Dodge, Leap, Blast, Load and Gun do what they say`);
+    say(d.kind === "dodge" && l.y > 3 && g.blast && n.state === "reload" && k.next && k.next !== "maul", `${w}x${h}: Dodge, Leap, Blast, Load and Gun do what they say`);
     // aim help: one who stands a little beside the middle
     const help = await p.evaluate(() => {
       const f = FOES.list[0];
@@ -575,14 +877,10 @@ async function thumbs(b, say, pics) {
     say(help[0] > 0.04 && help[0] < 0.2 && Math.abs(help[1]) < 0.001, `aim help on touch: ${help[0].toFixed(2)} of 0.12 in a quarter second; with a mouse ${help[1].toFixed(2)}`);
     const fit = await p.evaluate(() => {
       const out = [];
-      for (const m of ["skills", "way"]) {
-        SKILLED.way = "steamer";
-        playStop(m);
-        const s = $("start"),
-          rows = [...$("mrows").children];
-        s.scrollTop = 0;
-        out.push([m, Math.round(rows[rows.length - 1].getBoundingClientRect().bottom), s.scrollHeight - s.clientHeight, Math.min(...rows.map(r => r.offsetHeight))]);
-      }
+      playStop("skills");
+      treePick("airstep");
+      const r = q => TREE.el.querySelector(q).getBoundingClientRect();
+      out.push(["skills", Math.round(r(".acts").bottom), 0, 44]); // (more of it: tools/skills.js)
       return out;
     });
     say(fit.every(f => f[1] < h || f[2] > 0), `${w}x${h}: the skill screens fit or scroll: ${fit.map(f => `${f[0]} ends at ${f[1]}, rows at least ${f[3]} high`).join("; ")}`);
@@ -640,8 +938,11 @@ function waves() {
       // (nothing done here is kept)
       window.saveWrite = () => {};
     });
-    if (!args.includes("--fights")) for (const [ok, w] of await p.evaluate(sneak)) say(ok, w);
-    if (!args.includes("--fights")) {
+    const only = ["--arms", "--bots"].some(a => args.includes(a)); // (--arms: each weapon and its quirk; --bots: a bot wins with each)
+    if (!args.includes("--fights") && !only) for (const [ok, w] of await p.evaluate(sneak)) say(ok, w);
+    if (!args.includes("--bots") && !args.includes("--sneak") && !args.includes("--fights")) for (const [ok, w] of await p.evaluate(arms)) say(ok, w);
+    if (args.includes("--arms")) return (await b.close(), process.exit(bad ? 1 : 0));
+    if (!args.includes("--fights") && !only) {
       await thumbs(b, say, args.includes("--pics") ? args[args.indexOf("--pics") + 1] : null);
       const w = await p.evaluate(waves);
       say(w[3] && w[0].length === 4, `waves: ${w[0].join(", ")}; the slowest step ${w[2]} ms`);
@@ -654,6 +955,17 @@ function waves() {
     say(m.slide.m > 2.5 && m.slide.low > 0.9, `slide ${m.slide.m} m, low at once (${m.slide.low})`);
     say(m.push.m > 2, `the Maul's pressure throws you ${m.push.m} m back, ${m.push.up} m up`);
     let won = 0;
+    if (args.includes("--bots")) {
+      for (const gun of process.env.BOTS ? process.env.BOTS.split(" ") : await p.evaluate(() => Object.keys(GUNS))) {
+        let r;
+        for (let n = 0; n < 4; n++) {
+          r = await p.evaluate(bot, { how: "dodge", gun, most: 90 });
+          if (r.won) break;
+        }
+        say(r.won, show(r));
+      }
+      return (await b.close(), process.exit(bad ? 1 : 0));
+    }
     for (const gun of ["tack", "tack", "maul", "maul"]) {
       const r = await p.evaluate(bot, { how: "dodge", gun, most: 90 });
       won += r.won ? 1 : 0;

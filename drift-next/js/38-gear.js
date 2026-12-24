@@ -923,7 +923,7 @@ function gearBody(room) {
     soft = { kind: "cloth", wear: 0.8 };
   for (const [tag, d] of [["bag0", 0.04], ["bag1", 0.07], ["bag2", 0.1]])
     add("hips", 0, tag, m => {
-      const x = 0.152;
+      const x = girthAt(selfLook("day"), SELF.w, -0.12)[0] * SELF.k * 0.98 + 0.008;
       const c = [-0.17, 0.06],
         low = -0.2 - d * 0.5;
       m.box(x, low + 0.03, c[0], x + d, -0.01, c[1], leather, soft);
@@ -934,7 +934,16 @@ function gearBody(room) {
       if (d > 0.09) m.box(x + 0.015, -0.02, -0.13, x + d - 0.02, 0.026, -0.04, [0.42, 0.38, 0.3], soft); // something looks out of it
     });
   add("chest", SELF.parts.chest[0].up, "strap", m => {
-    for (let i = 0; i < 7; i++) m.box(0.15 - i * 0.045, 0.02 + i * 0.05, 0.118, 0.2 - i * 0.045, 0.085 + i * 0.05, 0.128, dark, soft);
+    // (close on the front of your chest, whatever its shape: 12a's girth)
+    const o = selfLook("day"),
+      k = SELF.k;
+    for (let i = 0; i < 20; i++) {
+      const y = 0.0 + i * 0.0145,
+        x = 0.17 - i * 0.0135,
+        G = girthAt(o, SELF.w, y),
+        z = G[1] * (1 - Math.min(0.97, Math.abs(x) / G[0]) ** 2.4) ** (1 / 2.4) - (y > 0.27 ? (y - 0.27) * 0.3 : 0);
+      m.box((x - 0.021) * k, (y - 0.012) * k, (z - 0.012) * k, (x + 0.021) * k, (y + 0.012) * k, (z + 0.019) * k, dark, soft);
+    }
   });
   for (const id in THINGS) if (THINGS[id].slot === "head") add("head", 0, "head:" + id, m => THINGS[id].cap(m));
 }

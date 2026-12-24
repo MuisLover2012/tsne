@@ -126,6 +126,8 @@ const pics = process.argv.includes("--pics") ? process.argv[process.argv.indexOf
     for (k = 0; HELM.away && k < 1800; k++) (fly(), (top = Math.max(top, SPACE.ship.vel[0])), k === 250 && (await shot("lane")));
     Object.assign(out, { run: k / 60, top, wall, slip, end: len3(...SPACE.ship.vel) });
     KEYS.KeyW = false;
+    // (first she glides, and he talks: js/39b-fall.js)
+    for (k = 0; !HELM.raid && k < 7200; k++) (TALK.on && TALK.ready && talkPick(TALK.opts.length - 1), st(1));
     st(240);
     out.foes = RAIDERS.filter(e => e.on).length;
     return out;

@@ -1,6 +1,6 @@
 // ===== your hands: two arms of boxes with real bones (upper arm, forearm, palm, fingers), that reach for what you touch =====
 // A hand's own axes: x along the fingers, y out of the back of the hand, z to its right. s: 1 the right arm, -1 the left.
-const ARM = { up: 0.3, fore: 0.27, palm: 0.09, thick: 0.0185 };
+const ARM = { up: 0.32, fore: 0.27, palm: 0.09, thick: 0.0185 };
 const CUFF = { at: 0.222, top: 0.0405 }; // the cuff of the sleeve: how far down the forearm, how high above its bone
 // the four fingers from the thumb's side out: how far along the palm and where across it they start, the lengths of their three parts
 const FINGERS = [
@@ -31,7 +31,7 @@ const FORMS = {
 // dirt: 0 clean to 1; mark: null, "band" (a cloth round the left palm), "scar" (across the back of the right hand)
 const OWN = { skin: "you", glove: null, open: true, sleeve: null, cuff: null, build: 1, dirt: 0.6, mark: "band" };
 // one hand's state: what it goes for (goal), how far it is there (k), the pose it left from, and its parts
-const HANDS = { wear: "night", hold: null, arms: {}, lean: 0.22 };
+const HANDS = { wear: "night", hold: null, arms: {}, lean: 0.29, deep: false };
 // Small arrays for one frame's sums: while the pool is open, `vec` and the frames below lend from it instead of making new ones.
 // What must outlive the frame is copied out
 const POOL = { on: 0, v: [], n: 0, f: [], m: 0 };
@@ -136,8 +136,8 @@ function ownColours(w) {
     hide = OWN.glove ? rgb(OWN.glove) : null,
     s = (r, g, b) => [[skin[0] * r, skin[1] * g, skin[2] * b], "skin"],
     glove = f => [tone(hide, f), "rubber"],
-    bare = { base: s(1, 1, 1), low: s(0.88, 0.82, 0.8), gap: s(0.6, 0.49, 0.46), band: [[0.42, 0.37, 0.3], "cloth"] }, // prettier-ignore
-    worn = hide && { base: glove(1), low: glove(0.84), gap: glove(0.42), joint: glove(1.3), band: glove(1.14) }; // prettier-ignore
+    bare = { base: s(1, 1, 1), low: s(0.88, 0.82, 0.8), gap: s(0.6, 0.49, 0.46), nail: s(1.14, 1.2, 1.3), band: [[0.42, 0.37, 0.3], "cloth"] }, // prettier-ignore
+    worn = hide && { base: glove(1), nail: glove(1), low: glove(0.84), gap: glove(0.42), joint: glove(1.3), band: glove(1.14) }; // prettier-ignore
   return {
     palm: worn || bare,
     root: worn || bare,
@@ -197,13 +197,24 @@ function carvedShape(parts) {
       for (const Q of near) {
         const d = deep(Q, x, y, z);
         if (d < mine || (d === mine && parts.indexOf(Q) < me)) return null;
-        if (Q.root && P.root && d - mine < v * 0.6) line = true;
+        if (Q.root && P.root && d - mine < v * 0.6 && len3(x - Q.root[0], y - Q.root[1], z - Q.root[2]) > 0.017 && len3(x - P.root[0], y - P.root[1], z - P.root[2]) > 0.017) line = true; // (none at the roots: there it is one skin)
       }
-      return line ? "gap" : P.band && Math.abs(x - P.band) < 0.013 ? "band" : "base";
-    }, { gap: ["gap"], base: ["base"], band: ["band"] }, [...A, ...B]); // prettier-ignore
+      return line ? "gap" : P.nail && nailed(P, x, y, z) ? "nail" : P.band && Math.abs(x - P.band) < 0.013 ? "band" : "base";
+    }, { gap: ["gap"], base: ["base"], band: ["band"], nail: ["nail"] }, [...A, ...B]); // prettier-ignore
     for (const b of box.list) out.push({ a: b.a, b: b.b, name: b.c, round: b.round, bend: P.bend || 0.92 });
   });
   return out;
+}
+// does this voxel lie on the nail of finger P: on the side `nail` points to, over the last of it
+function nailed(P, x, y, z) {
+  const [a, b, , r] = P.bars[P.bars.length - 1],
+    n = P.nail,
+    l = len3(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+    X = x - b[0],
+    Y = y - b[1],
+    Z = z - b[2],
+    t = (X * (b[0] - a[0]) + Y * (b[1] - a[1]) + Z * (b[2] - a[2])) / l;
+  return t > -0.0105 && t < 0.0065 && X * n[0] + Y * n[1] + Z * n[2] > r * 0.56;
 }
 const CARVES = {};
 // the boxes of shape `n` for hand s, in the colours K
@@ -225,13 +236,13 @@ const carvedBack = (w, knuckles, r, more = []) => ({ bars: [...knuckles.map(k =>
 const WRIST_SHAPE = [-1, 1].map(q => [[0.222, -0.001, q * 0.0085], [ARM.fore + 0.004, -0.001, q * 0.0085], 0.017, 0.017]);
 const CARVED = {
   // the right hand on a grip: the web high under the slide, the thumb along the frame, three fingers round the front
-  grip: [1, () => {
+  pistol: [1, () => {
     const w = [-0.08, -0.052, 0.026], Y = [-0.045, -0.0645, -0.084]; // prettier-ignore
     return [
       carvedBack(w, [[0.016, -0.018, 0.035], [0.02, -0.042, 0.039], [0.018, -0.063, 0.04], [0.012, -0.082, 0.038]], 0.019, [[w, [-0.043, -0.012, 0.004], 0.018, 0.0175], [w, [-0.043, -0.072, 0.002], 0.018, 0.018], [[-0.043, -0.012, 0.004], [-0.043, -0.072, 0.002], 0.0175, 0.018], [[-0.043, -0.07, 0.002], [-0.026, -0.094, 0.004], 0.018, 0.016], [[-0.046, -0.01, -0.006], [-0.004, -0.007, -0.021], 0.0175, 0.0155], [[-0.046, -0.01, 0.002], [-0.03, -0.007, 0.012], 0.018, 0.0165]]), // prettier-ignore
       carvedFinger([[0.018, -0.017, 0.034], [0.045, -0.013, 0.029], [0.076, -0.014, 0.02]]),
       ...Y.map(y => carvedFinger([[0.018, y, 0.038], [0.042, y, 0.026], [0.045, y, -0.008], [0.028, y, -0.03]])),
-      { ...carvedFinger([[-0.046, -0.011, -0.01], [-0.008, -0.004, -0.0265], [0.044, -0.004, -0.0245]], 0.0135, 0.0098), root: null },
+      { ...carvedFinger([[-0.046, -0.011, -0.01], [-0.008, -0.004, -0.0265], [0.024, -0.005, -0.0265], [0.053, -0.002, -0.0235]], 0.0125, 0.0088), root: null, nail: [0, 0.8, -0.6] },
     ]; // prettier-ignore
   }],
   // the left hand round the right one, its thumb below the other
@@ -240,7 +251,7 @@ const CARVED = {
     return [
       { ...carvedBack(w, Y.map((y, i) => [0.022 - i * 0.003, y, -0.048]), 0.019, [[w, [-0.03, -0.055, -0.036], 0.018, 0.018], [[-0.03, -0.045, -0.034], [0.02, -0.045, -0.034], 0.016, 0.014], [w, [-0.036, -0.086, -0.024], 0.02, 0.02], [[-0.036, -0.086, -0.024], [0.01, -0.095, -0.034], 0.02, 0.016], [[-0.05, -0.074, -0.052], [0.0, -0.074, -0.046], 0.022, 0.02], [[-0.034, -0.032, -0.036], [0.012, -0.022, -0.036], 0.0135, 0.0115]]) }, // prettier-ignore
       ...Y.map(y => carvedFinger([[0.022, y, -0.048], [0.058, y, -0.034], [0.066, y, 0.008]])),
-      { ...carvedFinger([[-0.036, -0.046, -0.046], [0.008, -0.027, -0.0475], [0.058, -0.0245, -0.043]], 0.0135, 0.0098), root: null },
+      { ...carvedFinger([[-0.036, -0.046, -0.046], [0.008, -0.027, -0.0475], [0.036, -0.0265, -0.0475], [0.067, -0.0225, -0.0425]], 0.0125, 0.0088), root: null, nail: [0, 0.8, -0.6] },
     ];
   }],
   // the left hand over the Maul's bar
@@ -249,7 +260,7 @@ const CARVED = {
     return [
       { ...carvedBack(w, [...X].reverse().map(x => [x, 0.066, -0.08]), 0.019, [[w, [0.25, 0.045, -0.098], 0.018, 0.013]]) },
       ...X.map(x => carvedFinger([[x, 0.066, -0.077], [x, 0.058, -0.053], [x, 0.03, -0.054]])),
-      carvedFinger([[0.22, 0.034, -0.103], [0.255, 0.028, -0.099], [0.3, 0.032, -0.094]], 0.0135, 0.0098),
+      carvedFinger([[0.22, 0.034, -0.103], [0.255, 0.028, -0.099], [0.3, 0.032, -0.094]], 0.0122, 0.009),
     ];
   }],
   under: [-1, () => carvedUnder(0.182, 0.0295, 0.0465, -0.0215)],
@@ -262,7 +273,7 @@ function carvedUnder(x, w, W, y) {
   return [
     carvedBack(at, X.map(q => [q, y - 0.013, w - 0.004]), 0.019, [[at, [x + 0.05, y - 0.016, -W + 0.004], 0.019, 0.015]]), // prettier-ignore
     ...X.map(q => carvedFinger([[q, y - 0.012, w - 0.004], [q, y - 0.004, w + 0.0095], [q, y + 0.014, w + 0.0098]])),
-    carvedFinger([[x + 0.004, y - 0.02, -W - 0.012], [x + 0.045, y - 0.001, -W - 0.012], [x + 0.092, y + 0.006, -W - 0.0098]], 0.0135, 0.0098), // prettier-ignore
+    carvedFinger([[x + 0.004, y - 0.02, -W - 0.012], [x + 0.045, y - 0.001, -W - 0.012], [x + 0.092, y + 0.006, -W - 0.0098]], 0.0122, 0.009), // prettier-ignore
   ];
 }
 // a hand held in one of the FORMS, in the palm's own axes: every way your hand is shown when it is not round one of the things above
@@ -276,7 +287,7 @@ function carvedForm(F, s) {
   return [
     { ...carvedBack(w, [0, 1, 2, 3].map(i => f["a" + i].p), 0.018, [[[0, -0.002, -0.016 * s], [0.03, -0.004, -0.024 * s], 0.016, 0.016], [[0, -0.002, 0.014 * s], [0.05, -0.007, 0.026 * s], 0.017, 0.015]]), band: s < 0 ? 0.04 : 0 }, // prettier-ignore
     ...[0, 1, 2, 3].map(i => carvedFinger([f["a" + i].p, f["b" + i].p, f["c" + i].p, end(f["c" + i], FINGERS[i][4] - 0.009)])),
-    carvedFinger([f.t0.p, f.t1.p, f.t2.p, end(f.t2, THUMB_LONG[2] - 0.009)], 0.0135, 0.0098),
+    { ...carvedFinger([f.t0.p, f.t1.p, f.t2.p, end(f.t2, THUMB_LONG[2] - 0.006)], 0.0122, 0.009), nail: [...f.t2.y] },
   ];
 }
 // the form nearest to how the fingers are turned now; the one shown stays until another is clearly nearer
@@ -309,7 +320,7 @@ function carvedFist(r, s) {
   return [
     { ...carvedBack(w, Z.map(z => [0.088, 0, z]), 0.018, [[[0, -0.002, -0.016 * s], [0.03, -0.004, -0.024 * s], 0.016, 0.016], [[0, -0.002, 0.014 * s], [0.05, -0.012, 0.024 * s], 0.017, 0.015]]) }, // prettier-ignore
     ...Z.map(z => carvedFinger([[0.09, -0.003, z], [Math.max(x + r + 0.0095, 0.098), y, z], [x + r * 0.4, y - r - 0.0098, z], [x - r * 0.75, y - r - 0.005, z], [x - r - 0.009, y - r * 0.35, z]])),
-    carvedFinger([[0.014, -0.015, -0.031 * s], [0.04, y - r * 0.7, -0.034 * s], [x + 0.012, y - r - 0.024, -0.02 * s]], 0.0135, 0.0098),
+    carvedFinger([[0.014, -0.015, -0.031 * s], [0.04, y - r * 0.7, -0.034 * s], [x + 0.012, y - r - 0.024, -0.02 * s]], 0.0122, 0.009),
   ]; // prettier-ignore
 }
 // a length of sleeve from x0 to x1 along the bone, carved from small voxels as everybody's clothes are (12a). R: [[at, radius], ...].
@@ -373,7 +384,7 @@ function handsShape(parts, s) {
   for (const n in parts) parts[n].list.length = 0;
   for (const w in WEARS) {
     C = ownColours(w);
-    sleeveBuild(parts["up:" + w], -0.02, ARM.up + 0.02, [[0, 0.056], [0.15, 0.053], [0.3, 0.05]], C, s + 4, b, null, 0.0165);
+    // (the upper arm is your body's: 08c)
     foreBuild(parts["fore:" + w], C, w, s, b);
   }
   carvedBuild(parts.wrist, "wrist", s, C.palm);
@@ -490,14 +501,15 @@ function handOver(x, z) {
   const e = BODY.pose && BODY.pose.edge;
   return e ? 1 - smooth(clamp(((x - e[0]) * e[2] + (z - e[1]) * e[3] - 0.07) / 0.13, 0, 1)) : 0;
 }
-// your two shoulders, for where your eyes are
+// your two shoulders: those of the body you see (08c)
+const SHOULDERS = { 1: [0, 0, 0], "-1": [0, 0, 0] };
 const handShoulder = (cam, s) => {
+  if (selfShoulder(SHOULDERS[s], s)) return vecTo(vecOf(0, 0, 0), SHOULDERS[s]);
   const yaw = handYaw(cam),
     c = Math.cos(yaw),
     q = Math.sin(yaw),
-    D = handDown(yaw),
-    r = 0.18 * s;
-  return vecOf(cam.eye[0] + D[0] * 0.23 - q * r - c * 0.04, cam.eye[1] + D[1] * 0.23, cam.eye[2] + D[2] * 0.23 + c * r - q * 0.04);
+    r = 0.2 * s;
+  return vecOf(cam.eye[0] - q * r - c * 0.11, cam.eye[1] - 0.27, cam.eye[2] + c * r - q * 0.11);
 };
 const GOALS = { 1: { f: null, curl: null, thumb: null, at: null, n: null }, "-1": { f: null, curl: null, thumb: null, at: null, n: null } };
 // where the palm must be so that the hand lies on the thing: goal { at, n, form, along: the way the
@@ -545,14 +557,17 @@ function handRest(cam, s) {
     run = smooth(clamp((b.pace - 1.15) / 0.6, 0, 1)),
     walk = Math.min(1, b.pace) * (1 - run),
     swing = Math.sin(b.step * Math.PI) * s,
-    yaw = handYaw(cam),
+    S = SELF.now,
+    own = S.mode !== "away",
+    yaw = own ? S.yaw : handYaw(cam),
     c = Math.cos(yaw),
     q = Math.sin(yaw),
     D = handDown(yaw),
-    fwd = Math.min(0.02 + swing * 0.1 * walk + run * (0.33 + swing * 0.1), HANDS.room ?? 9),
-    side = 0.2 - run * 0.06 - run * swing * 0.03,
-    down = 0.72 - run * (0.36 + swing * 0.05) - Math.abs(swing) * 0.02 * walk,
-    p = vecOf(cam.eye[0] + D[0] * down + c * fwd - q * side * s, cam.eye[1] + D[1] * down, cam.eye[2] + D[2] * down + q * fwd + c * side * s),
+    sh = handShoulder(cam, s), // (it hangs from there)
+    fwd = Math.min(0.065 + swing * 0.15 * walk + run * (0.27 + swing * 0.12), HANDS.room ?? 9),
+    side = 0.03 + SELF.fat * 0.09 - run * 0.1 - run * swing * 0.03,
+    down = 0.535 - run * (0.25 + swing * 0.07) - Math.abs(swing) * 0.02 * walk,
+    p = vecOf(sh[0] + D[0] * down + c * fwd - q * side * s, sh[1] + D[1] * down, sh[2] + D[2] * down + q * fwd + c * side * s),
     bed = Math.max(handBed(), handOver(p[0], p[2])),
     out = 0.18 * run * s,
     ahead = lerp(0.24, 0.86, run),
@@ -669,6 +684,7 @@ function handEyeMat(f, E, m) {
 // put every part of both arms where it is this frame
 function handsPlace(cam) {
   poolOpen();
+  selfStand(cam);
   HANDS.eye = cam.eye;
   const room = roomAt(cam.eye[0], cam.eye[1], cam.eye[2]) || PLACE.rooms[0],
     c = Math.cos(cam.yaw),
@@ -713,9 +729,6 @@ function handsPlace(cam) {
     handEase(el, pose.f, cam.eye[1] - 0.17, 1 - bed);
     vecTo(sh, vec.add(el, vec.unit(vec.sub(sh, el)), ARM.up));
     frameTo(F.up, handFrame(sh, vec.sub(el, sh), vecOf(0.01, 1, 0.01)));
-    // looking down past arms that hang, only the half by the elbow shows: so near your eyes the rest fills the corners of the picture
-    const cut = 0.45 * smooth(clamp((-cam.pitch - 0.45) / 0.4, 0, 1)) * (1 - busy) * (1 - smooth(clamp((BODY.pace - 1.15) / 0.6, 0, 1)));
-    for (let i = 0; i < 3; i++) ((F.up.p[i] += (el[i] - sh[i]) * cut), (F.up.x[i] *= 1 - cut));
     frameTo(F.fore, handFrame(el, vec.sub(pose.f.p, el), pose.f.y));
     handParts(F, pose.f, s, pose.curl, pose.thumb);
     h.shape = (h.goal && h.k >= 1 && h.goal.carved) || formNear(pose, h.shape); // a hand carved round its thing, or the nearest form
@@ -727,6 +740,9 @@ function handsPlace(cam) {
     }
   }
   poolShut();
+  // hanging arms may go behind your belly; hands at work are always before everything
+  const A = HANDS.arms;
+  HANDS.deep = !!(A[1] && !A[1].goal && !A[-1].goal && !HANDS.hold && !(FIGHT.on && gunNow()) && !(typeof GEAR === "object" && GEAR.hand) && SELF.now.mode !== "away");
   if (HANDS.hold) handsCarry();
 }
 // a thing goes along with a hand from where it is now; `hang`: it stays upright and does not turn with the wrist

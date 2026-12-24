@@ -87,20 +87,19 @@ const root = path.resolve(__dirname, "..");
       for (let i = 0; i < 12; i++) {
         WHO.me = whoRandom();
         whoMake(true);
-        WHO.tab = 1;
-        WHO.near = 1;
+        whoTab(1);
+        WHO.held = {}; // (the way you turned it)
         WHO.turn = [0.25, -0.35, 0.5][i % 3];
-        go(3);
+        go(45);
         const c = cv,
           w = c.height * 0.89,
-          x = c.width * 0.66 - w / 2;
+          x = c.width * 0.71 - w / 2;
         g.imageSmoothingEnabled = false;
         g.drawImage(c, x, 0, w, c.height, (i % 6) * 267, Math.floor(i / 6) * 300, 266, 299);
         if (i < 6) {
-          WHO.tab = 0;
-          WHO.near = 0;
-          go(3);
-          g.drawImage(c, c.width * 0.66 - w / 2, 0, w, c.height, i * 267, 600, 266, 299);
+          whoTab(0);
+          go(45);
+          g.drawImage(c, c.width * 0.74 - w / 2, 0, w, c.height, i * 267, 600, 266, 299);
         }
       }
       return big.toDataURL("image/png");

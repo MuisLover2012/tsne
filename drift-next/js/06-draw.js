@@ -666,6 +666,7 @@ function partWrite(m, r) {
   for (let i = o + 12; i < o + 24; i += 4) d[i + 3] = -(d[i] * x + d[i + 1] * y + d[i + 2] * z);
   d[o + 24] = m.baked ? 1 : 0;
   d[o + 25] = r ? r.id : 0;
+  d[o + 26] = m.ghost || 0; // (1: only seen in mirrors, 2: only its shadow is there; 08d)
 }
 // send the lists that changed to the card, before anything is drawn with them, and put a ball round each group
 function groupsSend() {
@@ -1283,11 +1284,12 @@ function eyesLook(here) {
   }
 }
 // your hands and what they hold: in front of the room, lit where you stand
-function drawEyes(p) {
+// (flipped: as a mirror sees them, among everything else)
+function drawEyes(p, flipped) {
   gl.uniform1i(p.u.uRoom, -1);
   gl.uniform1i(p.u.uWant, -1);
   gl.uniform1f(p.u.uT, 0.008);
-  gl.depthRange(0, 0.045); // (the nearest slice of the depth: nothing in the room can be in front)
+  gl.depthRange(0, HANDS.deep || flipped ? 1 : 0.045); // (the nearest slice of the depth: nothing in the room can be in front. Hanging arms lie among the rest of you)
   for (const g of PLACE.groups) {
     if (!g.eye || !g.any) continue;
     if (g.solid) DRAW.count += groupDraw(g, g.solid, 0);
@@ -1303,6 +1305,21 @@ function glassOn(on) {
   if (on) (gl.enable(gl.BLEND), gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE));
   else gl.disable(gl.BLEND);
   gl.depthMask(!on);
+}
+// what the scene's program is told once for a picture. glass: 1 while it is the one in a mirror
+function sceneProg(p, glass) {
+  const q = LEVELS[DRAW.level];
+  gl.useProgram(p.p);
+  gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);
+  gl.uniform3fv(p.u.uEye, CAM.eye);
+  gl.uniform1f(p.u.uThin, CAM.thin);
+  gl.uniform1f(p.u.uT, 0.025);
+  gl.uniform1i(p.u.uTaps, q.taps);
+  gl.uniform1i(p.u.uMost, q.most);
+  gl.uniform1i(p.u.uGlass, glass);
+  glUse(p.u.uStill, 0, DRAW.still.tex, gl.TEXTURE_2D_ARRAY);
+  glUse(p.u.uMoving, 1, DRAW.moving.tex, gl.TEXTURE_2D_ARRAY);
+  glUse(p.u.uNear, 2, DRAW.near);
 }
 function drawFrame(cam, time) {
   if (DRAW.lost || !DRAW.main) return;
@@ -1320,6 +1337,7 @@ function drawFrame(cam, time) {
   drawShadows(CAM.eye, here);
   sendLamps();
   groupsScrap();
+  if (PLACE.mirrors) mirrorDraw(cam, here);
   gl.bindFramebuffer(gl.FRAMEBUFFER, main.fb);
   gl.viewport(0, 0, main.w, main.h);
   gl.enable(gl.DEPTH_TEST);
@@ -1330,17 +1348,9 @@ function drawFrame(cam, time) {
   if (PLACE.space) spaceDraw(time); // (what is outside the windows: 30-space)
   const inside = !(PLACE.space && CHASE.out); // (your ship seen from outside: only space is drawn)
   let p = progScene;
-  gl.useProgram(p.p);
-  gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);
-  gl.uniform3fv(p.u.uEye, CAM.eye);
-  gl.uniform1f(p.u.uThin, CAM.thin);
-  gl.uniform1f(p.u.uT, 0.025);
-  gl.uniform1i(p.u.uTaps, q.taps);
-  gl.uniform1i(p.u.uMost, q.most);
-  glUse(p.u.uStill, 0, DRAW.still.tex, gl.TEXTURE_2D_ARRAY);
-  glUse(p.u.uMoving, 1, DRAW.moving.tex, gl.TEXTURE_2D_ARRAY);
-  glUse(p.u.uNear, 2, DRAW.near);
+  sceneProg(p, 0);
   if (inside) drawRooms(p, false);
+  if (inside) mirrorShow();
   glassOn(true);
   if (inside) drawRooms(p, true);
   // dust

@@ -18,7 +18,7 @@ const JOURNAL = {
   // what you know: [{ name, done, text: [lines] }], open ones first
   lines: () =>
     Object.values(JOBS)
-      .map(j => ({ id: j.id, name: j.name, done: !!jobIs(j.id), text: [...j.notes.filter(n => n[0]()).map(n => n[1]), ...(jobIs(j.id) ? [val(j.ends[jobIs(j.id)])] : [])] }))
+      .map(j => ({ id: j.id, name: j.name, done: !!jobIs(j.id), text: [...j.notes.filter(n => n[0]()).map(n => val(n[1])), ...(jobIs(j.id) ? [val(j.ends[jobIs(j.id)])] : [])] }))
       .filter(j => j.text.length)
       .sort((a, b) => a.done - b.done),
 };

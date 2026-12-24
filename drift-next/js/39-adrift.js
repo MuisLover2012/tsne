@@ -19,14 +19,14 @@ const AD_STEEL = { solid: false, wear: 1 };
 
 // ----- the story: these steps go before the end card -----
 const AD_LINES = {
-  quiet: "It is quiet. Get up and talk to him",
-  hook: "They are coming aboard",
+  quiet: "",
+  hook: "",
   dark: "She is dead. Wake her: light, then air",
   suited: "The drive's spark is burnt. The wreck out there may have one",
   outside: "Cross to the wreck and find a spark for the drive",
   spark: "Bring the spark back to your ship",
   back: "Put the spark in the drive and throw the switch",
-  where: "Take the helm",
+  where: "Take the helm. Go after him, or go home",
 };
 STORY.splice(
   STORY.findIndex(s => s.id === "end"), 0,
@@ -52,7 +52,7 @@ addEventListener("DOMContentLoaded", () => {
   };
   const end = MENUS.end;
   MENUS.end = () =>
-    !adHere() ? end() : [
+    !adHere() || adFact("next") === "after" && typeof bigGo === "function" ? end() : [
       [adFact("next") === "after" ? "Behind them" : "Home, almost", adSum().map(([h, all]) => `<b>${h}</b><br>${all.join(".<br>")}.`).join("<br><br>")],
       [["Stay aboard", () => (adHere() && (ADR.go = ""), questStay())], ["Start over", () => playFresh()]],
       "",
@@ -74,13 +74,12 @@ function adGo(id) {
 function adMark() {
   const A = ADR, K = PLACE.adrift; // prettier-ignore
   if (!K) return null;
-  if (A.step === "quiet") return (adMan("man") || {}).at_ || null;
   if (A.step === "dark") return adFact("fuse") !== 3 ? (adFact("fuse") >= 1 ? K.fresh.at : K.burnt.at) : adFact("pump") !== 2 ? K.filter.at : adFact("dead") ? K.suit.at : K.dead.at;
-  if (A.step === "suited") return K.valve.at;
+  if (A.step === "suited") return lockInside() ? PLACE.doors.hatch.at : [-3.3, 1.2, 1];
   if (A.step === "outside") return K.spark.at;
   if (A.step === "spark") return ADSET.hatch;
   if (A.step === "back") return adFact("seated") ? K.throw.at : K.dead.at;
-  return A.step === "where" ? [1.0, 1, 0] : null;
+  return FALL.docked ? [-3.3, 1.2, 1.4] : A.step === "where" ? [1.0, 1, 0] : null;
 }
 
 // ----- the place opens -----
@@ -119,22 +118,23 @@ function adReady(from) {
   const gone = PEOPLE.findIndex(p => p.id === "gone");
   if (gone >= 0) PEOPLE.splice(gone, 1);
   adVisor();
+  fallReady();
+  if (!from && over && adMan("man")) personSeated(adMan("man"), FALL_SEAT);
   if (from) {
     if (!adFact("fuse")) for (const [f, v] of [["man", "taken"], ["parcel", "gone"], ["fuse", 3], ["pump", 2], ["dead", true]]) adFact(f, v);
     adGo("outside");
-  } else if (!QUEST.on || over) adGo("quiet");
+  } else if (!QUEST.on || over) {
+    if (!over) (helmSit(true), adMan("man") && personSeated(adMan("man"), FALL_SEAT));
+    adGo("quiet");
+  }
 }
 // put things where they are at the start of this step, from the facts
 function adDress() {
   const A = ADR, K = PLACE.adrift, i = adAt(), man = adMan("man"), lead = adMan("lead"), grab = adMan("grab"), S = SPACE.ship, D = PLACE.doors.hatch; // prettier-ignore
   const fuse = adFact("fuse") || 0;
-  // (told the truth, and taken: he is there again when the hatch has shut)
-  if (i === 6 && fact("after.meets") === "friend" && adFact("man") === "taken") (adFact("man", "here"), adFact("back", true));
+  if (i >= 2) for (const [k, v] of [["man", "taken"], ["parcel", "gone"], ["how", "hide"]]) if (!adFact(k)) adFact(k, v);
   A.power = i < 1 ? 1 : i === 1 ? 0 : i >= 7 ? 1 : fuse >= 3 ? 0.55 : 0;
   K.red.want = i >= 1 && i < 7 ? 1 : 0;
-  K.claw.hidden = i < 1;
-  K.tube.hidden = true;
-  K.wrench.hidden = i > 1;
   K.burnt.hidden = i < 2 || fuse >= 1;
   K.fresh.hidden = fuse === 2 && HANDS.hold && HANDS.hold.mover === K.fresh ? false : i < 2 ? true : false;
   if (i < 2) K.fresh.hidden = fuse > 0;
@@ -150,7 +150,7 @@ function adDress() {
   A.float = i >= 2 && i < 7 ? 1 : 0;
   if (i >= 2) {
     A.spin = 0;
-    if (i !== 2 || A.t === 0) {
+    if (i !== 2 || A.t === 0 || true) {
       for (const [k, v] of [[0, -900], [1, 240], [2, 700]]) S.at[k] = v; // prettier-ignore
       S.vel.fill(0);
     }
@@ -159,9 +159,10 @@ function adDress() {
   PLACE.portals = PLACE.portals.filter(p => p !== K.toHulk);
   if (i >= 2) PLACE.portals.push(K.toHulk);
   D.want = D.open = A.vac ? 1 : 0;
+  { const L = PLACE.kit.lock.door; L.want = L.open = i >= 2 && !A.vac && i < 7 ? 1 : 0; L.tick(0); } // (the inner door)
   D.tick(0);
   D.speed = 0;
-  for (const p of [lead, grab]) if (p && i !== 1) p.hidden = true;
+  for (const p of [lead, grab, adMan("third")]) if (p) p.hidden = true;
   if (man) {
     const here = i < 2 || adFact("man") === "here";
     man.hidden = !here;
@@ -170,8 +171,9 @@ function adDress() {
   if (i < 2 || i === 7) for (const f of K.floats) if (i < 2) for (let k = 0; k < 3; k++) ((f.p[k] = f.home[k]), (f.v[k] = 0));
   if (i >= 2 && i < 7 && !A.loose) adLoose(true);
   A.loose = i >= 2 && i < 7;
-  if (i >= 2 && HELM.on) ((HELM.k = 1), adRise());
-  if (i === 2 && !fuse) (bodyPlace(-2.9, 0.5, -0.5), (BODY.pitch = 0.5), (BODY.y = -0.55));
+  if (i === 1) fallBoardBegin();
+  if (i >= 2) (HELM.on && ((HELM.k = 1), adRise()), (HELM.plates = Math.min(HELM.plates, 1)), helmBreak(4), (FALL.eclipse = 1));
+  if (i === 2 && !fuse && FALL.s < 0 && !FALL.gone) (bodyPlace(-1.5, -1.05, 2.0), (BODY.pitch = 0.1), (BODY.y = -0.55), (FALL.panel = FALL.panelTo = 1));
   if (A.float && (i === 4 || i === 5) && A.from === "outside") (bodyPlace(-3.3, 2.0, Math.PI / 2, -0.35), (A.from = "x"));
   A.rope = A.vac ? adRope() : null;
   for (const r of K.rope) r.hidden = !A.vac;
@@ -244,7 +246,7 @@ function adVisor() {
       const q = n.startsWith("up") ? adShell(m, 0.014, C.a, [[0.25, 0.012, C.b]]) : n.startsWith("fore") ? adShell(m, 0.012, C.a, [[0.12, 0.02, C.b], [0.55, 0.01, C.c], [0.94, 0.016, [0.62, 0.6, 0.58]]]) : m.shape ? adGlove(m, C.g) : adShell(m, 0.003, C.g); // prettier-ignore
       if (q) A.over.push(q);
     }
-  for (const name in SELF.parts) for (const m of SELF.parts[name]) if (m.wear === "day" && name !== "head") { const q = adShell(m, name === "chest" ? 0.01 : 0.02, name.startsWith("foot") ? C.b : C.a, name.startsWith("shin") || name.startsWith("thigh") ? [[0.6, 0.02, C.b]] : null); if (q) A.over.push(q); } // prettier-ignore
+  for (const name in SELF.parts) for (const m of SELF.parts[name]) if (m.wear === "day" && name !== "head" && !name.startsWith("fore")) { const q = adShell(m, name === "chest" ? 0.01 : 0.02, name.startsWith("foot") ? C.b : C.a, name.startsWith("shin") || name.startsWith("thigh") ? [[0.6, 0.02, C.b]] : null); if (q) A.over.push(q); } // prettier-ignore
   // the helmet: its rim at the edge of your sight, and ten small lamps that are your air
   const eye = (f, x = 0, y = 0) => { const m = Object.assign(new Mover("visor:rim", room, [0, 0, 0]), { eye: true, hidden: true, mat: matMove(x, y, 0) }); f((...a) => m.box(...a)); return m; }; // prettier-ignore
   const c = [0.085, 0.08, 0.095], e = [0.15, 0.1, 0.085], z0 = -0.2, z1 = -0.192, q0 = { solid: false, wear: 0.6, rim: 0, kind: "rubber" }; // prettier-ignore
@@ -472,9 +474,9 @@ function adLoose(on) {
     f.p[0] = clamp(f.p[0] + (hash(i * 4.9) - 0.5) * 1.5, -5.8, -0.6);
   }
 }
-function adFloats(dt) {
+function adFloats(dt, now) {
   const A = ADR, L = PLACE.adrift.floats, [B] = AD_IN; // prettier-ignore
-  if (adAt() < 2) {
+  if (adAt() < 2 && !now) {
     for (const f of L) matAt(f.m, f.p[0], f.p[1], f.p[2], f.a[0]);
     return;
   }
@@ -593,302 +595,6 @@ function adMuffle(on) {
   g.wallGain.gain.setTargetAtTime(on === 2 ? 0.25 : on ? 0.7 : 1, t, 0.5);
 }
 
-// ----- the raid -----
-const AD_TALK_QUIET = () => ({
-  start: "hello",
-  nodes: {
-    hello: {
-      say: ["You fly like Hob said. Badly, and alive.", adMeets().quiet],
-      opts: [
-        ["What is in the package?", "what"],
-        ["Who are you really?", "who"],
-        ["Those ships were falling apart. Who sends people out in those?", "poor"],
-        ["The lane guard let them through. I know how that looks", "guard", null, { need: () => isFrom("guard"), tag: "Guard" }],
-        ["You talk like the upper rings", "ring", null, { need: () => isFrom("fallen"), tag: "Fallen house" }],
-      ],
-    },
-    what: { say: ["Something old that thinks. That is all I was told, and it is too much."], opts: [["And you go where it goes", "ask"]] },
-    who: { say: ["Somebody who votes. On the Concord that is a trade."], opts: [["A politician. In my hold", "ask"]] },
-    poor: { say: ["People whose heat was cut. I signed one of those papers.", "I did not go and look first."], opts: [["Now you have", "ask"]] },
-    guard: { say: ["Then you know it too. Somebody paid for that gap."], next: "ask" },
-    ring: { say: ["So do you, when you're tired. I won't ask which house."], next: "ask" },
-    ask: {
-      say: ["If they come aboard. Would you give me up?"],
-      opts: [
-        ["No. You came with me, you go home with me", "good", () => adFact("word", "yes")],
-        ["I carry the package. You carry yourself", "cold", () => adFact("word", "no")],
-      ],
-    },
-    good: { say: ["Then I will try to be worth the fuel."] },
-    cold: { say: ["Honest. I have worked with worse."] },
-  },
-}); // prettier-ignore
-const adParcel = () => (adFact("parcel", "gone"), adFact("how", "deal"));
-const AD_TALK_LEAD = {
-  start: "hello",
-  nodes: {
-    hello: {
-      say: ["Hands where I see them, runner.", "There's a package aboard, and a man in a good coat. We came for both."],
-      opts: [
-        ["Take the package. Leave him here", "pack", () => (adFact("man", "here"), adParcel())],
-        ["Take him. The package stays with me", "him", () => (adFact("man", "taken"), adFact("parcel", "kept"), adFact("how", "deal"))],
-        ["I hauled for people like you. Leave us something to breathe", "air", () => (adFact("gift", true), adFact("man", "here"), adParcel()), { need: () => isFrom("hauler"), tag: "Dock hauler" }],
-        ["The Drift takes who it takes. Would you do its work for it?", "choir", () => (adFact("gift", true), adFact("man", "here"), adParcel()), { need: () => isFrom("choir"), tag: "Child of the choir" }],
-        ["Get off my ship", "fight", () => adFight()],
-      ],
-    },
-    pack: { say: ["You bargain fast. Give it here.", "I'm taking the spark from your drive as well. You'd follow."], run: () => adTakes("parcel") },
-    him: { say: ["Hm. He's worth more to us than you know. Come on, you.", "And your drive goes cold. I'm sorry for that."], run: () => adTakes("man") },
-    air: { say: ["...You carried water to the Low Ring once. I remember the cap.", "The package. And I leave you a bottle. Don't make me sorry."], run: () => adTakes("parcel") },
-    choir: { say: ["Don't. Don't say it in that voice.", "Give me the package. There's air in our tube. I'll leave you a bottle."], run: () => adTakes("parcel") },
-    fight: { say: ["Wrong ship to be brave on."] },
-  },
-}; // prettier-ignore
-// he takes what was agreed, and they go
-function adTakes(what) {
-  const A = ADR, man = adMan("man"), grab = adMan("grab"); // prettier-ignore
-  A.out = 3.2;
-  if (what !== "man" || !man) return;
-  if (adMeets().machine || adFact("safe")) return void worldAfter(1.2, () => (say(man, adFact("safe") ? "Don't be long, runner." : "All right. If it starts singing, run.", 2.6), delete SCENES.actors.man, personWalk(man, [[-3.3, 1.2], [-3.3, 4.6]], 1.1)));
-  actorRun("grab", [["walk", [[man.pos[0] - 0.55, man.pos[2] + 0.35]], 1.2, 0], ["touch", 0, o => vset(o, man.pos[0], 1.3, man.pos[2]), [0, 0, -1], 0.4, 0.6, "hold"], ["wait", 0.5], ["rest", 0, 0.5]]); // prettier-ignore
-  worldAfter(2.4, () => (say(man, "It's all right, runner. Remember the coat.", 2.6), delete SCENES.actors.man, personWalk(man, [[-3.3, 1.2], [-3.3, 4.6]], 1.1), (grab.follow = true)));
-}
-// they come for you: each winds up where you can see it, and only then strikes
-function adFight() {
-  const A = ADR;
-  if (A.foes.length) return;
-  adFact("how", "fight");
-  for (const [id, hp] of [["lead", 3.5], ["grab", 2.5]]) { // prettier-ignore
-    delete SCENES.actors[id];
-    A.foes.push({ p: adMan(id), id, hp, n: 0, tired: 0, wind: 0, rest: id === "grab" ? 1.4 : 0.5, stag: 0, next: 0, gone: false });
-  }
-  hudTell(adKeys("They block what they see coming. Arm up: step back. They miss, and stand open: press E.", "They block what they see coming. Arm up: step back. They miss, and stand open: press A.", "They block what they see coming. Arm up: step back. They miss, and stand open: tap Hit."), 7);
-}
-function adFightTick(dt) {
-  const A = ADR, b = BODY; // prettier-ignore
-  A.swing = A.swing >= 0 ? (A.swing + dt > 0.62 ? -1 : A.swing + dt) : -1;
-  let left = 0;
-  for (const f of A.foes) {
-    if (f.gone) continue;
-    left++;
-    const p = f.p, dx = b.x - p.pos[0], dz = b.z - p.pos[2], d = len2(dx, dz); // prettier-ignore
-    personLook(p, "you");
-    f.rest -= dt;
-    if (f.tired > 0 && (f.tired -= dt) <= 0) p.leanWant = 0;
-    if (f.stag > 0) {
-      f.stag -= dt;
-      p.leanWant = -0.35 * clamp(f.stag * 2, 0, 1);
-      if (f.stag <= 0) p.leanWant = 0;
-      continue;
-    }
-    if (f.wind > 0) {
-      f.wind -= dt;
-      p.face = Math.atan2(dz, dx);
-      if (f.wind <= 0) {
-        armHold(p, 1, [-0.05, 0.12, 0.52], [0, -0.3, 1], [1, 0, 0], 0.13, 1);
-        p.leanWant = 0.3;
-        sfx("whizz", p.pos, 0.7);
-        worldAfter(0.12, () => {
-          const n = len2(b.x - p.pos[0], b.z - p.pos[2]);
-          const got = n < 1.3 && !A.black_ && !f.gone;
-          if (got) adHit(p);
-          armRest(p, 1, 0.5);
-          // a blow that finds nothing takes them with it: they stand open
-          f.tired = got ? 0 : 1.15;
-          p.leanWant = got ? 0 : 0.42;
-          f.rest = got ? 1.1 : 1.5;
-        });
-        f.rest = 1.5;
-      }
-      continue;
-    }
-    const wait = A.foes.some(o => o !== f && o.wind > 0); // (never two arms at once)
-    if (d < 1.08 && f.rest <= 0 && f.tired <= 0 && !wait) {
-      f.wind = f.n++ % 3 === 2 ? 0.95 : 0.66; // (every third one is held back a little: watch the arm, not the clock)
-      p.path = null;
-      armHold(p, 1, [-0.3, 0.62, 0.02], [-0.2, 1, -0.3], [0, 0, 1], 0.4, 1);
-      sfx("adgrunt", p.pos, 0.7);
-    } else if (f.tired <= 0 && (f.next -= dt) <= 0) {
-      f.next = 0.35;
-      const n = d || 1, keep = wait || f.rest > 0.6 ? 1.35 : 0.82; // prettier-ignore
-      if (Math.abs(d - keep) > 0.14) personWalk(p, [[b.x - (dx / n) * keep, b.z - (dz / n) * keep]], wait ? 0.8 : 1.35, Math.atan2(dz, dx));
-      else p.face = Math.atan2(dz, dx);
-    }
-  }
-  if (A.foes.length && !left && !A.won) {
-    A.won = true;
-    adFact("man", "here");
-    adFact("parcel", "kept");
-    hudTell(adMeets().fought || "They are gone. But the one in front had your drive open.", 3.5);
-    A.out = 1.2;
-  }
-}
-// you strike the one you look at: with the wrench it counts double
-function adStrike(f) {
-  const A = ADR, p = f.p, it = PLACE.adrift.wrench, armed = HANDS.hold && HANDS.hold.mover === it; // prettier-ignore
-  if (A.swing >= 0) return;
-  A.swing = 0;
-  handTouch(1, { form: "fist", at: () => { const t = clamp(A.swing / 0.3, 0, 1), k = smooth(t), c = Math.cos(BODY.yaw), q = Math.sin(BODY.yaw), a = lerp(0.12, 0.62, k), r = lerp(0.34, -0.14, k); return [USE_CAM.eye[0] + c * a - q * r, USE_CAM.eye[1] + lerp(0.12, -0.3, k), USE_CAM.eye[2] + q * a + c * r]; }, n: [0, 1, 0], still: [0.5, -0.4, 0.6] }, 0.12); // prettier-ignore
-  worldAfter(0.42, () => handFree(1, 0.3));
-  worldAfter(0.2, () => {
-    const dx = p.pos[0] - BODY.x, dz = p.pos[2] - BODY.z, d = len2(dx, dz) || 1; // prettier-ignore
-    sfx("whizz", null, 0.4);
-    if (d > 1.75) return;
-    if (f.tired <= 0) {
-      // they see it coming: it lands on an arm, and an arm of theirs is on its way
-      sfx(armed ? "adknock" : "stepSoft", p.pos, 0.45);
-      f.hp -= armed ? 0.2 : 0.1;
-      A.joltV[2] += 0.25;
-      if (f.wind <= 0 && !A.foes.some(o => o !== f && o.wind > 0)) f.rest = Math.min(f.rest, 0.1);
-      adOnce("block", () => hudTell("Blocked. Let them swing first.", 2.5));
-      if (f.hp > 0) return;
-    }
-    f.hp -= armed ? 1.5 : 0.9;
-    f.stag = 0.5;
-    f.wind = 0;
-    armRest(p, 1, 0.3);
-    p.path = null;
-    A.joltV[0] -= (dx / d) * 0.2;
-    sfx(armed ? "adknock" : "stepSoft", p.pos, 0.9);
-    sfx("adgrunt", p.pos, 0.9);
-    personWalk(p, [[p.pos[0] + (dx / d) * 0.5, p.pos[2] + (dz / d) * 0.5]], 1.9, p.yaw);
-    if (f.hp > 0) return;
-    f.gone = true;
-    p.leanWant = 0.25;
-    say(p, f.id === "lead" ? "Enough! Cut her loose!" : "Not worth it. Not worth it!", 2);
-    personWalk(p, [[-3.3, 1.3], [-3.3, 5]], 1.9);
-  });
-}
-// a blow lands on you
-function adHit(p) {
-  const A = ADR, dx = BODY.x - p.pos[0], dz = BODY.z - p.pos[2], d = len2(dx, dz) || 1; // prettier-ignore
-  A.hits++;
-  sfx("adknock", null, 1);
-  A.joltV[0] += (dx / d) * 1.1;
-  A.joltV[1] -= 0.8;
-  A.joltV[2] += (dz / d) * 1.1;
-  A.black = 0.35;
-  BODY.vx += (dx / d) * 2.6;
-  BODY.vz += (dz / d) * 2.6;
-  if (A.hits < 4) return;
-  // down: they take the lot
-  adFact("man", "taken");
-  adFact("parcel", "gone");
-  for (const f of A.foes) f.gone = true;
-  A.won = true;
-  adOver();
-}
-// it goes black. You wake much later
-function adOver() {
-  const A = ADR;
-  if (A.black_) return;
-  A.black_ = true;
-  if (!adFact("man")) adFact("man", "taken");
-  if (!adFact("parcel")) adFact("parcel", "gone");
-  A.blackTo = 0;
-  HANDS.hold = null;
-  worldAfter(2.4, () => {
-    A.black_ = false;
-    if (TALK.on) talkShut();
-    BODY.pose = null;
-    A.hide = false;
-    adGo("dark");
-    A.black = 0;
-    A.blackTo = 1;
-  });
-}
-// the raid, second by second
-function adHookTick(dt) {
-  const A = ADR, K = PLACE.adrift, D = PLACE.doors.hatch, t = A.t, man = adMan("man"), lead = adMan("lead"), grab = adMan("grab"); // prettier-ignore
-  const near = (a, b) => t >= a && t - dt < b, M = adMeets(), boss = M.machine ? AD_VOICE : lead; // prettier-ignore
-  if (t < 9 && t > 0.6) K.cold(dt);
-  K.sparks(dt);
-  if (A.black_) return;
-  if (near(0.9, 0.9)) adOnce("m1", () => man && say(man, M.hook, 2.6));
-  if (t > 4.5) adOnce("m2", () => (man && say(man, M.warn, 3), hudTell(M.tell || "The wrench on the bench. The hook's pin. The dark behind the bunk. Or wait and talk.", 8)));
-  if (man && t > 6 && !man.went) ((man.went = true), personWalk(man, [[-0.8, 0.85]], 1.2, Math.PI), personLook(man, [-3.3, 1.2, 2.2])); // prettier-ignore
-  const come = 21, cut = adFact("how") === "cut"; // prettier-ignore
-  if (!cut && !M.knock && t > 12 && t < come) K.cut(dt);
-  if (!cut && M.knock) for (const at of [13, 16.5]) for (let i = 0; i < 3; i++) if (near(at + i * 0.4, at + i * 0.4)) sfx("knock", D.at, 1); // (they knock)
-  if (t > 12) adOnce("tube", () => cut || ((K.tube.hidden = false), sfx("adhook", [-3.3, 1, 3], 0.5)));
-  if (cut) {
-    // the hook tears loose: their ship swings away, and a piece of yours goes with it
-    if (A.cutT === undefined) A.cutT = t;
-    const q = t - A.cutT;
-    if (q > 0.1) adOnce("tear", () => ((K.claw.hidden = true), sfx("adtear", [-1.7, 2.2, 0.3], 1), (A.joltV[1] -= 1.4), (A.joltV[2] += 0.8), sfx("adhiss", [-1.7, 2.3, 0.3], 1)));
-    if (q > 1.6) adOnce("after", () => (adFact("man", "here"), adFact("parcel", "kept"), Object.entries(M.looseFacts || {}).forEach(q => adFact(...q)), man && say(man, M.loose || "They're loose! We are... Do you hear that?", 2.6)));
-    if (q > 4) adOnce("blow", () => (sfx("hullhit", null, 1), (A.joltV[0] -= 1.6), hudTell("One last shot, into the drive.", 2.6)));
-    if (q > 4.3) adOver();
-    return;
-  }
-  if (t > come) adOnce("in", () => {
-    D.want = 1;
-    sfx("doorOpen", D.at, 1);
-    if (M.machine) return; // (the tube is empty)
-    for (const [p, x, z, w] of [[lead, -3.3, 4.6, 0], [grab, -3.5, 5.5, 0.5]]) { // prettier-ignore
-      p.hidden = false;
-      personPlace(p, x, z, -Math.PI / 2);
-      p.leanWant = 0;
-      actorRun(p.id, [["wait", w], ["walk", [[-3.3, 2.6], p === lead ? [-3.1, 0.75] : [-3.75, 1.25]], 1.25, p === lead ? -0.35 : -0.9], ["look", "you"]]);
-    }
-  });
-  if (t < come + 0.5) return;
-  adFightTick(dt);
-  if (A.foes.length || A.out || TALK.on) {
-    if (A.out && !A.black_ && (A.out -= dt) <= 0) {
-      A.out = 0;
-      if (!M.machine) for (const p of [lead, grab]) personWalk(p, [[-3.3, 1.3], [-3.3, 5]], 1.4);
-      worldAfter(2.2, () => (doorSet(D, false), sfx("adtear", [-3.3, 1, 3], 0.8), (A.joltV[2] -= 0.9)));
-      worldAfter(3.4, () => (sfx("hullhit", null, 0.8), (A.joltV[0] -= 1.2), adOver()));
-      A.leaving = true;
-    }
-    return;
-  }
-  if (A.leaving) return;
-  if (A.hide) return void adHideTick(t - come);
-  // you stand there: he talks. Sooner when you come near
-  if (t > come + 3.6 && !A.talked) {
-    A.talked = true;
-    if (HANDS.hold && HANDS.hold.mover === K.wrench && !M.knock && !M.machine) return void (say(lead, "Put that down. No? All right.", 2), adFight());
-    talkOpen(boss, M.talk());
-  }
-}
-// in the dark behind the bunk: they look for you; move and they hear it
-function adHideTick(t) {
-  const A = ADR, man = adMan("man"), lead = adMan("lead"), grab = adMan("grab"), M = adMeets(), boss = M.machine ? AD_VOICE : lead, thief = isFrom("thief"); // prettier-ignore
-  const h = M.hide || { ask: "Where's the runner?", man: "In the escape pod. You're too late for that one.", find: "Then you'll do. And the package. Move.", took: "taken", parcel: "gone" };
-  if (t > 3) adOnce("h1", () => (say(boss, h.ask, 1.8), M.machine || actorRun("grab", [["walk", [[-4.0, 0.1], [-4.5, 0.25]], 0.8, Math.PI], ["wait", 2.6], ["walk", [[-1.6, 0.4]], 1, 0]])));
-  if (t > 5.4) adOnce("h2", () => man && h.man && say(man, h.man, 2.8));
-  if (t > 8.5) adOnce("h3", () => { say(boss, h.find, 2.6); adFact("how", "hide"); adFact("man", h.took); adFact("parcel", thief ? "kept" : h.parcel); for (const k of ["gift", "wanted"]) if (h[k]) adFact(k, true); }); // prettier-ignore
-  if (t > 10) adOnce("h4", () => man && h.took === "taken" && personWalk(man, [[-3.3, 1.0], [-3.3, 4.6]], 1));
-  if (t > 11) adOnce("h5", () => M.machine || (actorRun("grab", [["walk", [[-3.3, 1.3], [-3.3, 5]], 1.1]]), actorRun("lead", [["walk", [[-3.3, 5.2]], 1.1]])));
-  if (t > 13.5) adOnce("h6", () => (doorSet(PLACE.doors.hatch, false), thief && h.parcel === "gone" && hudTell("The package was under your coat the whole time.", 3)));
-  if (t > 15) adOnce("h7", () => (sfx("hullhit", null, 0.8), (A.joltV[0] -= 1.2), adOver()));
-  if ((Math.abs(INPUT.f) > 0.5 || Math.abs(INPUT.s) > 0.5) && t < 8.5 && t > 1) {
-    A.hide = false;
-    adUnhide();
-    A.talked = true;
-    if (M.knock || M.machine) return void worldAfter(0.9, () => talkOpen(boss, M.talk())); // (these only want to talk)
-    say(grab, "There! Behind the bunk!", 1.6);
-    worldAfter(1.2, adFight);
-  }
-}
-// the thing that speaks from the empty tube
-const AD_VOICE = { name: "The machine", at: [-3.3, 1.75, 2.6], voice: "muffled", id: "salvage" };
-const AD_NOOK = [-3.98, -0.98];
-function adHide() {
-  const A = ADR, e = bodyCam(1).eye, [x, z] = AD_NOOK, y = BODY.yaw, to = y + turnTo(y, 0.9); // prettier-ignore
-  A.hide = true;
-  sfx("cloth", null, 0.8);
-  bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [0.9, x, 1.3, z, to, -0.2, 0], [1.6, x, 0.72, z, to, 0.08, 0.04], [1e6, x, 0.72, z, to, 0.08, 0.04]], null); // prettier-ignore
-  BODY.pose.legs = [0, 0.9, 1.6, 1e6].map((t, i) => [t, i ? x : e[0], i > 1 ? 0.32 : 0.9, i ? z : e[2], (i ? x : e[0]) + 0.12, SELF.ankle, i ? z + 0.1 : e[2], 0]);
-  hudTell("Stay still.", 3);
-}
-function adUnhide() {
-  const e = bodyCam(1).eye;
-  bodyPose([[0, e[0], e[1], e[2], BODY.yaw, BODY.pitch, 0], [0.7, -3.3, WALK.eye, -0.3, BODY.yaw, 0, 0]], null);
-}
-
 // ----- what you can take hold of -----
 const adHas = m => !!HANDS.hold && HANDS.hold.mover === m;
 // take a thing in your right hand and keep it: it rides low at your side of the view
@@ -910,21 +616,11 @@ function adUses(K, hatch) {
   const A = ADR, at = m => () => m.at, step = (...ids) => () => ids.includes(A.step), fuse = () => adFact("fuse") || 0, pump = () => adFact("pump") || 0; // prettier-ignore
   const row = (m, on, say, go, touch = {}, o = {}) => ({ at: typeof m === "function" || Array.isArray(m) ? m : at(m), near: 2.0, off: () => !adHere() || !on(), say: () => val(say), go, touch: () => ({ at: typeof m === "function" || Array.isArray(m) ? m : at(m), n: [-1, 0, 0], form: "take", hold: 0.3, ...val(touch) }), ...o }); // prettier-ignore
   const person = id => ({ at: () => { const p = adMan(id); return p ? p.head() : [0, -50, 0]; } }); // prettier-ignore
-  const strike = id => {
-    const f = () => A.foes.find(q => q.id === id && !q.gone);
-    return { ...person(id), near: 1.9, off: () => !adHere() || !f(), say: () => (A.swing < 0 ? "Hit" : ""), go: () => adStrike(f()) };
-  };
   const throwAway = (f, p) => { // (into the air: it stays there)
     PLACE.adrift.floats.push({ name: "burnt", m: f, r: 0.1, p: [...p], home: [...p], v: [-0.35, 0.12, -0.2], a: [0, 0, 0], w: [0.8, 0.5, 0.3] });
   };
   return [
-    strike("lead"),
-    strike("grab"),
-    { ...person("man"), near: 2.2, off: () => !adHere() || A.step !== "quiet" || A.talked || !adMan("man"), say: () => "Talk", go: () => ((A.talked = true), (BODY.gaze = null), talkOpen(adMan("man"), AD_TALK_QUIET(), () => (A.t = Math.max(A.t, 34)))) }, // prettier-ignore
     { ...person("man"), near: 2.2, off: () => !adHere() || !(adAt() >= 2) || adMan("man").hidden, say: () => (A.vac ? "" : "Talk"), go: () => { const m = adMan("man"), L = m.lines; say(m, L[(m.nth = (m.nth || 0) + 1) % L.length], 2.4); } }, // prettier-ignore
-    row(K.wrench, () => A.step === "hook" && !adHas(K.wrench), "Take the wrench", () => adTake(K.wrench), { n: [0, 1, 0], s: 1, d: 0.5 }),
-    row([-1.75, 1.98, 0.35], () => A.step === "hook" && !K.claw.hidden && A.t < 20 && adFact("how") !== "cut", () => (adHas(K.wrench) || isFrom("tinker") ? "Knock out the hook's pin" : "The pin sits tight. A wrench would do it"), () => { if (!(adHas(K.wrench) || isFrom("tinker"))) return sfx("locked", K.claw.at, 0.8); A.pin = (A.pin || 0) + 1; sfx("adknock", K.claw.at, 1); A.joltV[1] -= 0.2; if (A.pin >= 3) (adFact("how", "cut"), (A.cutT = undefined)); else hudTell(A.pin === 1 ? "It moves." : "Once more.", 1.5); }, { n: [0, -1, 0], form: "fist", hold: 0.2, s: 1 }), // prettier-ignore
-    { at: [-4.0, 0.7, -1.2], near: 2.4, off: () => !adHere() || A.step !== "hook" || A.hide || A.talked || A.t > 24 || A.foes.length, say: () => "Hide behind the bunk", go: adHide }, // prettier-ignore
     // light: the burnt cell out, a good one in, the switch
     row(K.burnt, () => A.step === "dark" && fuse() === 0, "Pull out the burnt cell", () => { adTake(K.burnt); K.puff = 1; sfx("spark", K.burnt.at, 0.6); worldAfter(0.7, () => { const p = [...K.burnt.at]; adDrop(); throwAway(K.burnt, p); adFact("fuse", 1); hudTell("Burnt through. There is a good one somewhere in here.", 3); }); }, { s: 1 }), // prettier-ignore
     row(K.fresh, () => A.step === "dark" && fuse() === 1 && !adHas(K.fresh), "Take the cell", () => ((K.freshFree = false), adTake(K.fresh)), () => ({ n: [0, 1, 0], s: 1 })),
@@ -936,8 +632,7 @@ function adUses(K, hatch) {
     // the drive: its spark is dead
     row(K.dead, () => A.step === "dark" && pump() === 2 && !adFact("dead"), "Pull the spark out of the drive", () => { adTake(K.dead); sfx("locked", K.dead.at, 1); worldAfter(1.5, () => { const p = [...K.dead.at]; adDrop(); throwAway(K.dead, p); adFact("dead", true); hudTell("Black right through. They made sure. There is a wreck beside us: look for one there.", 5); hudLine("Put on the suit: it hangs by the way to the helm"); adKeep(); }); }, { n: [1, 0, 0], s: 1 }), // prettier-ignore
     row(() => [-0.48, 1.3, -1.11], () => A.step === "dark" && !!adFact("dead") && !A.suiting, "Put on the suit", () => adSuitUp(K), { hold: 0.9, form: "take", s: 1 }),
-    // out
-    row(() => [-2.48, 1.34, 1.86], () => A.step === "suited" && !A.venting, "Let the air out and open the hatch", () => adVent(K, hatch), { n: [0, 0, -1], form: "hook", hold: 0.9, s: 1 }),
+    // out: the lock, js/39b-fall.js
     { at: () => { const p = BODY.pitch + (BODY.pitch > 0 ? -0.33 : 0.33), c = Math.cos(p); return [BODY.x + Math.cos(BODY.yaw) * c, BODY.y + WALK.eye + Math.sin(p), BODY.z + Math.sin(BODY.yaw) * c]; }, near: 1.5, off: () => !adHere() || !A.vac || !adEdge() || A.kick > 0, say: () => "Kick off", go: adKick }, // prettier-ignore
     // the wreck
     row(K.spark, () => A.step === "outside" && !adHas(K.spark), "Take the spark", () => { adTake(K.spark); K.glow.want = 0; A.sentry.wake = A.sentry.dead ? 0 : isFrom("thief") ? 9 : 1.4; adGo("spark"); if (isFrom("thief") && !A.sentry.dead) hudTell("Quick and soft. Something up there has not noticed yet.", 3); }, { n: [1, 0, 0], s: 1 }), // prettier-ignore
@@ -945,7 +640,7 @@ function adUses(K, hatch) {
     { ...row(K.tin, () => A.vac && !adFact("tin"), "Take their tin", () => { adFact("tin", "taken"); K.tin.hidden = true; adSuitSfx("pickup", 0.5); hudTell("A picture of three people, and a berth number: 12. Somebody may still wait there.", 5); }, { n: [0, 1, 0] }), say2: () => (isFrom("choir") ? "Say the old words" : "Leave it with them"), touch2: () => ({ at: K.tin.at, n: [0, 1, 0], form: "flat", hold: 0.8 }), go2: () => { adFact("tin", "left"); hudTell(isFrom("choir") ? "Long the drift, and short the light. You still know all of it." : "You close their hand round it.", 4); } }, // prettier-ignore
     row(() => K.sentry.at, () => A.vac && A.sentry.on && !A.sentry.dead && (A.sentry.rest > 0 || isFrom("tinker") || adBehind()), "Pull its cell", () => { const S = A.sentry; S.dead = true; adFact("sentry", true); adSuitSfx("adzap", 0.7); S.v = [Math.cos(BODY.yaw) * 0.3, 0.1, Math.sin(BODY.yaw) * 0.3]; hudTell("It lets go of itself, and drifts.", 2.4); }, { n: [0, 1, 0], hold: 0.35 }), // prettier-ignore
     // home
-    row(() => (BODY.z < 2.3 ? [-2.48, 1.34, 1.86] : [-2.3, 1.05, 2.8]), () => A.step === "spark" && !A.filling && len3(BODY.x + 3.3, BODY.y + 0.5, BODY.z - 2) < 2.6, "Pull yourself in and shut the hatch", () => adFill(K, hatch), () => ({ n: BODY.z < 2.3 ? [0, 0, -1] : [0, 0, 1], form: "hook", hold: 0.6, s: -1 }), { near: 2.6 }), // prettier-ignore
+    row(() => (BODY.z < 2.3 ? [-2.72, 1.1, 1.75] : [-2.3, 1.05, 2.8]), () => A.step === "spark" && !A.filling && len3(BODY.x + 3.3, BODY.y + 0.5, BODY.z - 2) < 2.6, "Pull yourself in and shut the hatch", () => adFill(K, hatch), () => ({ n: BODY.z < 2.3 ? [-1, 0, 0] : [0, 0, 1], form: "hook", hold: 0.6, s: -1 }), { near: 2.6 }), // prettier-ignore
     row([-5.76, 0.95, 0.05], () => A.step === "back" && !adFact("seated"), "Put the spark in", () => { HANDS.hold = null; handFree(1); matAt(K.spark, -5.76, 0.95, 0.05); adFact("seated", true); sfx("locked", K.spark.at, 1); sfx("spark", K.spark.at, 0.8); }, { n: [1, 0, 0], s: 1 }), // prettier-ignore
     row(() => [-5.78, 1.55, 0.05], () => A.step === "back" && !!adFact("seated") && !A.waking, "Throw the switch", () => adWake(K), { n: [1, 0, 0], form: "fist", hold: 0.4, s: 1 }), // prettier-ignore
   ];
@@ -993,9 +688,7 @@ function adVent(K, hatch) {
   A.venting = true;
   K.valveTo = 3;
   sfx("adhiss", hatch.at, 1);
-  A.pull = 1;
-  const m = adMan("man");
-  if (m && !m.hidden) (say(m, "I have the mask. Go.", 2), (m.masked = true));
+  PLACE.kit.lock.frost.hidden = false;
   worldAfter(2.6, () => ((hatch.want = 1), sfx("doorOpen", hatch.at, 0.5), adMuffle(2)));
   worldAfter(3.6, () => ((A.venting = false), (A.pull = 0), adGo("outside")));
 }
@@ -1004,11 +697,19 @@ function adFill(K, hatch) {
   const A = ADR;
   A.filling = true;
   A.v.fill(0);
-  A.draw = [-3.3, 0.02, 0.55];
-  hatch.want = 0;
-  adSuitSfx("adknock", 0.6);
-  worldAfter(1.5, () => ((A.vac = false), (K.valveTo = 0), adMuffle(1), sfx("adfill", hatch.at, 1)));
-  worldAfter(4, () => ((A.filling = false), (A.draw = null), (A.cabin = 1), adGo("back")));
+  A.draw = [-3.3, 0.02, 1.5];
+  FALL.warn = 8;
+  let tries = 0;
+  // (the hatch waits until your boots are in, or it would shut on you)
+  const shut = () => {
+    if (BODY.z > 1.95 && tries++ < 16) return worldAfter(0.25, shut);
+    hatch.want = 0;
+    adSuitSfx("adknock", 0.6);
+    worldAfter(1.5, () => ((A.vac = false), (K.valveTo = 0), adMuffle(1), sfx("adfill", hatch.at, 1)));
+    worldAfter(4, full);
+  };
+  const full = () => ((A.filling = false), (A.draw = null), (A.cabin = 1), (PLACE.kit.lock.door.rate = 0.62), adGo("back"), (PLACE.kit.lock.frost.hidden = false));
+  shut();
 }
 // the drive catches: lamps one after another, and all that floats comes down
 function adWake(K) {
@@ -1108,29 +809,29 @@ function adSolidAt(p) {
 
 // ----- where to -----
 const AD_TALK_WHERE = () => {
-  const man = adFact("man") === "here", gone = adFact("parcel") !== "kept", M = adMeets(), safe = adFact("safe"), them = M.them; // prettier-ignore
+  const ring = fact("fall.gave") === "ring", hob = fact("fall.hob") ? "Hob" : "Somebody"; // prettier-ignore
   return {
     start: "a",
     nodes: {
       a: {
-        say: [`Two lights on ${man ? "your" : "the"} dish. The near one is home. The far one is ${them}.`, man ? (adFact("parcelTo") === "hob" ? "The package went to Hob. We could make sure nobody follows it." : gone ? "They have the package. I can't tell you to go. I would like to." : M.machine ? "It has a list. I'd like to know who writes it." : "We have what they came for. They will come again. Or we go to them.") : safe ? "He is with Hob's people. Nobody is with you." : M.machine ? "He went in there because you asked him to. Nobody else knows." : "They have him, and by now they know what he knows. Nobody knows you are alive."],
+        say: ["Two lights on the dish. One is home. One is very large, and going away slowly.", ring ? "He stood up straight, so that they wouldn't look in the wall. His ring is still warm." : "He didn't trust you. He still didn't tell them where you were."],
         opts: [
-          [man || safe ? "After them" : "After them. He asked if I would give him up", "after", () => adFact("next", "after")],
-          [man ? "Home. You need a doctor, and I need a ship" : "Home. I can't help anyone in a ship like this", "home", () => adFact("next", "home")],
+          ["Go after him, with the lamps off", "after", () => (adFact("next", "after"), factSet("fall.choice", "after"))],
+          ["Go home. You are alive, and nobody knows it", "home", () => (adFact("next", "home"), factSet("fall.choice", "home"))],
         ],
       },
-      after: { say: [man ? "Lamps off, then. Let them think we're scrap." : "Lamps off. Let them think you are scrap."] },
-      home: { say: [man ? "Somebody there told them where to wait. I would like to meet that person." : "Somebody there told them where to wait."] },
+      after: { say: ["One small dead ship. Who would look twice?"] },
+      home: { say: [`${hob} bought this ship, and somebody was told where it would fly. You'd like to ask about that.`] },
     },
   }; // prettier-ignore
 };
 function adWhereTick(dt) {
   const A = ADR, H = HELM, S = SPACE.ship; // prettier-ignore
+  if (FALL.docked) return;
   if (H.on && !H.away) H.away = { k: "adrift", t: 9, said: 99 };
   if (H.on && H.k >= 1 && !A.asked && !TALK.on) {
     A.asked = true;
-    const m = adMan("man");
-    worldAfter(0.8, () => talkOpen(m && !m.hidden ? m : { name: "You", at: [2.2, 1.2, 0], voice: "mid", id: "you" }, AD_TALK_WHERE(), () => ((A.go = "burn"), (A.goT = 0), sfx("shipheavy", null, 0.7), sfx("shipdash", null, 0.9)))); // prettier-ignore
+    worldAfter(0.8, () => talkOpen({ name: "You", at: [2.2, 1.2, 0], voice: "mid", id: "you" }, AD_TALK_WHERE(), () => ((A.go = "burn"), (A.goT = 0), sfx("shipheavy", null, 0.7), sfx("shipdash", null, 0.9)))); // prettier-ignore
   }
   if (A.go !== "burn" || !H.on) return;
   // she swings round and goes; you feel it in the seat
@@ -1146,6 +847,7 @@ function adWhereTick(dt) {
   helmAxes();
   for (let i = 0; i < 3; i++) ((S.vel[i] = v * [Math.cos(S.yaw), 0, Math.sin(S.yaw)][i]), (S.at[i] += S.vel[i] * dt));
   A.joltV[0] -= t > 2.2 && t < 5 ? dt * 1.2 : 0;
+  if (adFact("next") === "after") return void (t > 5.5 && !FALL.shadow && fallShadowOpen());
   if (t > 5.5 && !A.last) adLastOpen();
   if (A.last) A.last.tick(dt);
   if (A.last && A.last.over > 0 && (A.last.over += dt) > 5) {
@@ -1156,23 +858,10 @@ function adWhereTick(dt) {
 }
 // the last minute, seen from the seat: a light ahead with your own lamps off, or the row's lamps coming up. Words: AD_LAST in content/meets.js
 function adLastOpen() {
-  const A = ADR, S = SPACE.ship, P = PLACE.space, after = adFact("next") === "after", W = AD_LAST[after ? "after" : "home"](), L = (A.last = { t: 0, over: 0, lamps: [] }); // prettier-ignore
+  const A = ADR, S = SPACE.ship, P = PLACE.space, W = AD_LAST.home(), L = (A.last = { t: 0, over: 0, lamps: [] }); // prettier-ignore
   const lamp = (c, size, reach = 120) => { const l = { at: [0, -9e3, 0], c, size, reach }; P.lights.push(l); L.lamps.push(l); return l; }; // prettier-ignore
   const dir = [Math.cos(S.yaw), 0, Math.sin(S.yaw)], side = [-dir[2], 0, dir[0]], put = (l, f, r, u) => { for (let i = 0; i < 3; i++) l.at[i] = S.at[i] + dir[i] * f + side[i] * r + (i === 1 ? u : 0); }; // prettier-ignore
-  if (after) {
-    A.power = 0.06; // lamps off
-    sfx("switch", null, 0.8);
-    RAIDER_MESH ||= { hook: raiderMesh("hook"), kite: raiderMesh("kite"), lance: raiderMesh("lance") };
-    const ship = spaceThing(RAIDER_MESH.hook, [0, -9e3, 0], [0, 0, 0], { still: false }), tail = [lamp([1, 0.36, 0.12], 5), lamp([1, 0.36, 0.12], 5), lamp([1, 0.75, 0.4], 2.2, 60)]; // prettier-ignore
-    P.things.push(ship);
-    if (SPACE.on === P) SPACE.epoch = null; // (its mesh goes to the card)
-    L.tick = dt => {
-      L.t += dt;
-      const heard = adFact("heard"), f = lerp(230, heard ? 34 : 46, smooth(clamp(L.t / 13, 0, 1))), turn = heard && L.over > 0 ? smooth(clamp(L.over / 4, 0, 1)) * 2.6 : 0, at = [0, 1, 2].map(i => S.at[i] + dir[i] * f + side[i] * (Math.sin(L.t * 0.3) * 2 - 5) + (i === 1 ? 4 + Math.sin(L.t * 0.4) : 0)), y = S.yaw + turn; // prettier-ignore
-      spacePose(ship.mat, at[0], at[1], at[2], y, 0, Math.sin(L.t * 0.35) * 0.08 + turn * 0.12);
-      tail.forEach((l, k) => { const b = k === 2 ? 3 : -8.5, r = k === 2 ? 0 : k ? 2.4 : -2.4; l.at[0] = at[0] + Math.cos(y) * b - Math.sin(y) * r; l.at[1] = at[1] + (k === 2 ? 2.4 : 0); l.at[2] = at[2] + Math.sin(y) * b + Math.cos(y) * r; }); // prettier-ignore
-    };
-  } else {
+  {
     // two rows of berth lamps, lit one pair after another as you come in; they go out again for a ship that is not there
     const row = Array.from({ length: 16 }, (_, i) => lamp(i % 5 === 3 ? [0.5, 0.75, 1] : [1, 0.6, 0.26], 0.01));
     // (the Holdfast itself, across your bow, with her windows lit)
@@ -1193,7 +882,7 @@ function adLastOpen() {
       });
     };
   }
-  worldAfter(after ? 5 : 4.5, () => talkOpen({ ...W.who, at: [2.1, 1.15, 0] }, W.tree, () => (L.over = 0.01)));
+  worldAfter(4.5, () => talkOpen({ ...W.who, at: [2.1, 1.15, 0] }, W.tree, () => (L.over = 0.01)));
 }
 
 // ----- every frame -----
@@ -1238,8 +927,9 @@ function adTick(dt) {
   }
   if (A.draw) for (let j = 0; j < 3; j++) A.v[j] = clamp((A.draw[j] - [BODY.x, BODY.y + 0, BODY.z][j]) * 1.7, -1.6, 1.6); // (hand over hand, inside)
   adAirTick(dt);
-  if (i === 0) adQuietTick(dt);
-  if (i === 1) adHookTick(dt);
+  if (i === 0) fallBigTick(dt);
+  if (i === 1) fallBoardTick(dt);
+  else FALL.tilt *= Math.exp(-2 * dt);
   if (i === 2 && (adFact("fuse") || 0) < 3) {
     K.sparks(dt);
     // she turns slowly on herself, until the light is back
@@ -1261,7 +951,6 @@ function adTick(dt) {
   if (i === 4 && BODY.z > 15.5) adOnce("near", () => hudTell("Dead a long time. Something in her stern still glows.", 3.5));
   if (i === 5 && HANDS.hold === null && !A.filling) handsGrabBack(K.spark); // (after a load: it is in your hand)
   if (i === 6 && !adFact("seated") && !adHas(K.spark)) handsGrabBack(K.spark);
-  if (i === 6 && A.t > 1.2 && adFact("back")) adOnce("back", () => say(adMan("man"), AD_MEETS.friend.back, 4));
   if (i === 7) adWhereTick(dt);
 }
 // a thing that must be in your hand is there again
@@ -1305,7 +994,6 @@ function adLights(dt) {
   K.coldbars.hidden = !(i > 0 && i < 7) || (A.catching || 0) > 0.3;
   const pulse = SET.steady ? 0.8 : 0.72 + 0.28 * Math.sin(time * 2.1);
   K.red.on += ((K.red.want && !A.catching ? pulse : 0) - K.red.on) * Math.min(1, dt * 5);
-  K.tubeLamp.on = K.tube.hidden ? 0 : 1;
   K.glow.on = A.step === "outside" || i < 5 ? 0.85 + 0.15 * Math.sin(time * 1.9) : 0;
   const on = A.wear && !A.suiting ? 1 : 0, c = Math.cos(BODY.pitch), d = [Math.cos(BODY.yaw) * c, Math.sin(BODY.pitch) - 0.04, Math.sin(BODY.yaw) * c]; // prettier-ignore
   for (const l of K.heads) {
@@ -1384,29 +1072,6 @@ function adBreathe() {
   }
   const o = A.wear && A.visor.k > 0.9 ? 0.16 + 0.34 * Math.sin(Math.min(1, (1 - A.fog) * 3) * Math.PI * 0.5) * A.fog : 0;
   if (Math.abs((e.o || 0) - o) > 0.02 || (o === 0 && e.o)) e.style.opacity = e.o = +o.toFixed(2);
-}
-// before the raid: he stands by the bench and turns the thing over in his mind; a quiet minute, then the hook
-function adQuietTick(dt) {
-  const A = ADR, man = adMan("man"), t = A.t; // prettier-ignore
-  if (!man) return;
-  man.at_ = man.head();
-  if (t > 1.2) adOnce("rise", () => HELM.on && hudTell(adKeys("Press F to get up.", "Press B to get up.", "Tap Get up."), 5));
-  if (t > 2.5) adOnce("walk", () => (delete SCENES.actors.man, personWalk(man, [[-0.9, 0.2], [-1.85, 0.55]], 0.9, Math.PI + 0.35)));
-  if (t > 7) adOnce("say", () => say(man, HELM.on ? "Leave her be a minute. Come here." : "Is that all of them, you think?", 2.6));
-  if (!personBusy(man) && t > 5) personLook(man, len2(BODY.x - man.pos[0], BODY.z - man.pos[2]) < 3 ? "you" : [2, 1.3, 0]);
-  if (TALK.on || t < (A.talked ? 42 : 60)) return;
-  // the hook
-  adGo("hook");
-  sfx("adhook", null, 1);
-  A.joltV[1] -= 1.9;
-  A.joltV[2] += 1.5;
-  A.talked = false;
-  A.out = 0;
-  A.pin = 0;
-  A.leaving = A.won = false;
-  A.cutT = undefined;
-  if (HELM.on) adRise();
-  BODY.vz += 1.6;
 }
 // the helmet and the suit are put where your eyes and arms are, last of all
 {

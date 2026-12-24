@@ -12,6 +12,7 @@ WELL.ground = (x, z) => {
   if (x < WELL.x0 - 0.15) return 0; // (the passage to the bar)
   const v = Math.abs(z - WELL.axis),
     steps = (from, base) => base + Math.ceil((x - from) / 0.3 - 1e-6) * 0.165;
+  if (z < -5.8 && x > 7.2 && x < 15.2) return 0; // (in the pawn shop, the room behind it and the crawl way: heist.js. The gallery over them has its stairs)
   if (x > 32.1 && x < 37.6 && z > -4.8 && z < -1.5) return 0; // (the lock to the docks, under the terrace)
   if (x > 44 || v > 11.5) return WELL.deck;
   if (x > 38 && v < 2.2) return Math.min(WELL.deck, steps(38, WELL.mid));
@@ -40,6 +41,8 @@ addPlaceSteps("well", function* () {
   // the car first: it stands in the shaft, whose rooms it goes through
   const car = room("car", [56.2, 0.4, 59.1, 3, D - 1, D + 2.7], [0.05, 0.05, 0.07]),
     pawn = room("pawn", [PAWN.x0 - 0.2, PAWN.z0 - 0.2, PAWN.x1 + 0.2, PAWN.z1 + 0.35, -0.5, 2.9], [0.07, 0.055, 0.035]), // (before the plaza, whose bounds go over it)
+    pawnback = room("pawnback", [PBACK.x0, PBACK.z0 - 0.2, PBACK.x1 + 0.2, PBACK.z1 + 0.1, -0.5, 2.7], [0.055, 0.042, 0.032]), // (content/heist.js)
+    crawl = room("crawl", [VENT.x0 - 0.1, PBACK.crawl[0] - 0.1, PBACK.x0, -5.95, -0.3, 1.5], [0.03, 0.026, 0.026]),
     lock = room("lock", LOCK_AT.map((v, i) => v - [LOCK_TO[0], LOCK_TO[1], LOCK_TO[0], LOCK_TO[1], 0, 0][i]), LOCK_AMB),
     plaza = hall("plaza", -2, M - 0.2, [0.05, 0.044, 0.06]),
     mid = hall("mid", M - 0.2, D - 0.2, [0.046, 0.042, 0.06]),
@@ -64,7 +67,7 @@ addPlaceSteps("well", function* () {
     box: (a, b, c, d, e, f, col, o) => r.box(a, b + y, c, d, e + y, f, col, o && o.pivot ? { ...o, pivot: [o.pivot[0], o.pivot[1] + y, o.pivot[2]] } : o),
     lamp: (x, h, z, o) => r.lamp(x, h + y, z, o),
   });
-  const W = { room, rooms, up, movers, doors, portals, plaza, top, pawn };
+  const W = { room, rooms, up, movers, doors, portals, plaza, top, pawn, pawnback, crawl };
   const P = plaza,
     MID = up(mid, M),
     DECK = up(top, D);
@@ -264,7 +267,7 @@ addPlaceSteps("well", function* () {
   const wall = (r, side, line, a, b, h, holes = [], o = {}) => hullWall(r, side, line, a, b, h, [...shopHoles(side, line).filter(q => q[0] >= a && q[1] <= b), ...holes], { c: BROWN, worn: 0.34, mix: 0.4, plate: 1.6, ...o });
   const h1 = M - 0.36,
     h2 = D - M - 0.36;
-  wall(P, "N", -5.8, X0, 32, h1, [], { c: RUST });
+  wall(P, "N", -5.8, X0, 32, h1, [[VENT.x0, VENT.x1, VENT.top]], { c: RUST });
   yield;
   wall(P, "S", 9.2, X0, 32, h1);
   wall(P, "E", 32, -5.8, -0.5, h1, [[-3.79, -2.51, 2.17]]);
@@ -301,6 +304,8 @@ addPlaceSteps("well", function* () {
   yield* wellStore(W, D);
   yield;
   yield* wellPawn(W);
+  yield;
+  yield* wellBack(W);
   yield;
   // their fronts: a frame round door and window, a hood of plate, a lamp under it in the shop's own colour
   for (const [r, side, line, q, c] of [[P, "N", -5.8, PAWN, [1, 0.78, 0.36]], [DECK, "S", Z1, STORE, [0.5, 0.88, 0.95]]]) {

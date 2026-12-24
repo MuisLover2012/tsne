@@ -160,8 +160,9 @@ function TOOLS() {
     P.hold("KeyW ShiftLeft");
     J.s(0.1);
     P.hold("KeyW");
-    J.until("the end of the lane", 40, () => QUEST.step === "raid");
     P.hold();
+    // (she glides: he sits down beside you and talks, js/39b-fall.js)
+    J.until("the end of the lane", 120, () => (TALK.on && TALK.ready && talkPick(TALK.opts.length - 1), QUEST.step === "raid"));
   };
   // the fight as it stands, by the pilot of js/31 (tries again as a player would)
   J.space = () => {
@@ -198,46 +199,47 @@ function TOOLS() {
     if (!ok) throw new Error(`cannot float to ${[x, y, z]}, at ${[BODY.x, BODY.y + 1.66, BODY.z].map(v => v.toFixed(1))}, ${ADR.step}`);
   };
   J.grab = (q, words, wait = 1.4) => { J.look(q); if (!USE || !String(val(USE.say)).includes(words)) throw new Error(`no "${words}" (${USE ? val(USE.say) : "nothing"}), ${ADR.step}, at ${[BODY.x, BODY.y, BODY.z].map(v => v.toFixed(1))}`); pressUse(); J.s(wait, () => !ACT); J.s(0.3); }; // prettier-ignore
-  J.quietShip = () => {
-    J.s(9);
-    for (let i = 0; i < 8 && HELM.on; i++) (helmRise(), J.s(1));
-    if (HELM.on) throw new Error("cannot get up from the helm: " + JSON.stringify([HELM.k, HELM.won, HELM.raid, RAIDERS.filter(e => e.on).length, HELM.away, CHASE.k]));
-    if (P.walk(0.3, 0.85), P.walk(0.32, 0), P.walk(-1.1, -0.15), 0) return;
-    J.s(2);
-  };
+  J.quietShip = () => J.s(9); // (the big ship finds you at the helm: nothing to do, js/39b-fall.js)
+  // the blow, his last words with you, the wall, and what you see through the slit
   J.hook = pick => {
-    J.until("the hook", 90, () => ADR.step === "hook");
-    P.walk(-2.2, 0.1);
-    J.until("them to speak", 45, () => TALK.on || ADR.step === "dark");
-    if (pick && TALK.on) J.talk(...pick);
-    J.until("the dark", 90, () => ADR.step === "dark");
+    J.until("the blow", 90, () => ADR.step === "hook");
+    J.until("him to speak", 45, () => TALK.on);
+    if (pick) J.talk(...pick);
+    J.until("the dark", 120, () => ADR.step === "dark");
+    J.s(4);
   };
+  // the same, but you lean to the slit and see their faces
   J.hide = () => {
-    J.until("the hook", 90, () => ADR.step === "hook");
-    P.walk(-3.9, 0.1);
-    J.grab([-4.0, 0.7, -1.2], "Hide");
+    J.until("the blow", 90, () => ADR.step === "hook");
+    J.until("him to speak", 45, () => TALK.on);
+    J.talk("Where do we hide");
+    J.until("the slit", 40, () => FALL.s > 0 && FALL.gone && FALL.s - FALL.in > 20.5);
+    P.hold("KeyW"); J.s(1); P.hold(); // prettier-ignore
     J.until("the dark", 90, () => ADR.step === "dark");
+    J.s(4);
   };
   J.mend = () => {
     const A = PLACE.adrift;
     J.s(3);
     J.float(-1.1, 1.5, 0.9); J.grab(A.burnt.at, "burnt cell"); J.s(1); J.grab(A.fresh.at, "Take the cell"); // prettier-ignore
     J.float(-1.1, 1.5, 1.0); J.grab([-0.35, 1.46, 1.05], "Put the cell"); J.grab([-0.38, 1.5, 1.34], "switch"); // prettier-ignore
-    J.float(-4.2, 1.5, 0.9); J.grab(A.filter.at, "filter"); // prettier-ignore
+    J.float(-2.2, 1.5, 0); J.float(-4.4, 1.5, 0.2); J.float(-4.4, 1.5, 0.95); J.grab(A.filter.at, "filter"); // prettier-ignore
     for (let i = 0; i < 3 && adFact("pump") !== 2; i++) (J.s(1.3), J.grab([-4.28, 1.24, 1.72], "crank"));
     J.float(-4.9, 1.4, 0.0); J.grab(A.dead.at, "spark", 2.2); J.s(2); // prettier-ignore
-    J.float(-1.2, 1.5, -0.9); J.grab([-0.48, 1.3, -1.11], "suit", 1); J.until("the suit on", 12, () => ADR.step === "suited"); // prettier-ignore
-    J.float(-2.7, 1.5, 0.9); J.grab([-2.48, 1.34, 1.86], "air out"); J.until("the hatch", 12, () => ADR.step === "outside"); // prettier-ignore
+    J.float(-1.2, 1.5, -0.9); J.grab([-0.48, 1.3, -1.11], "suit", 1); J.until("the suit on", 14, () => ADR.step === "suited"); // prettier-ignore
+    J.s(2); J.float(-3.3, 1.5, -0.75); J.float(-3.3, 1.5, 1.45); J.grab([-2.72, 1.3, 1.3], "inner door"); J.s(2.6); J.grab([PLACE.doors.hatch.at[0] - 0.02, 1.12, 2.24], "wheel", 0.4); J.until("the hatch", 12, () => ADR.step === "outside"); // prettier-ignore
   };
   J.walkOut = () => {
     const A = PLACE.adrift;
-    for (const q of [[-3.3, 1.2, 1.2], [-3.3, 1.3, 4.5], [-3.4, 0.7, 14.5], [-3.4, 0.6, 19.2], [-0.6, 0.1, 19.7], [2.3, 0.6, 20.5]]) J.float(...q); // prettier-ignore
+    J.s(1);
+    for (const q of [[-3.3, 1.2, 1.6], [-3.3, 1.3, 4.5], [-3.4, 0.7, 14.5], [-3.4, 0.6, 19.2], [-0.6, 0.1, 19.7], [2.3, 0.6, 20.5]]) J.float(...q); // prettier-ignore
     J.grab(A.tin.at, isFrom("choir") ? "old wo" : "tin");
     P.hold("KeyC"); J.s(1.5); P.hold(); J.float(1.6, 0.2, 19.7, 0.6); J.float(-0.6, 0.1, 19.7); J.float(-6.9, 0.6, 19.6); J.grab(A.spark.at, "spark"); // prettier-ignore
     for (const q of [[-3.4, 0.5, 19.4], [-3.4, 0.6, 14], [-3.3, 1.2, 5], [-3.2, 1.1, 3.3]]) J.float(...q); // prettier-ignore
     J.grab([-2.3, 1.05, 2.8], "Pull yourself in");
     J.until("inside", 14, () => ADR.step === "back");
-    J.float(-4.9, 1.4, 0.0); J.grab([-5.76, 0.95, 0.05], "Put the spark"); J.grab([-5.78, 1.55, 0.05], "switch"); // prettier-ignore
+    J.s(2);
+    J.float(-3.3, 1.4, 0.2); J.float(-4.9, 1.4, 0.0); J.grab([-5.76, 0.95, 0.05], "Put the spark"); J.grab([-5.78, 1.55, 0.05], "switch"); // prettier-ignore
     J.until("weight again", 14, () => ADR.step === "where" && ADR.float === 0);
     J.s(2);
   };
@@ -246,6 +248,18 @@ function TOOLS() {
     P.walk(-0.6, -0.35);
     J.use("Take the helm");
     J.talk(pick);
+    if (pick === "Go after him") {
+      // along her side in her shadow, the clamps, the lock (js/39b), and into her (js/44)
+      J.until("her shadow", 40, () => TALK.on);
+      J.talk("Lamps off");
+      J.until("the clamps", 60, () => FALL.docked);
+      J.s(3);
+      P.walk(-1.5, 0.1); P.walk(-3.3, 0.2); P.walk(-3.3, 1.45); // prettier-ignore
+      J.grab([-2.72, 1.3, 1.3], "inner door"); J.s(3); // prettier-ignore
+      J.grab([PLACE.doors.hatch.at[0] - 0.02, 1.12, 2.24], "wheel", 0.4);
+      J.until("the inside of the big ship", 20, () => PLACE.id !== "adrift" || !PLAYING);
+      return J.note("END", "aboard: " + PLACE.id);
+    }
     if (!TALK.on) J.s(14, () => TALK.on || !PLAYING);
     for (let i = 0; i < 4 && PLAYING; i++) (TALK.on && J.talk(), J.s(14, () => TALK.on || !PLAYING));
     if (HUD.menu !== "end") throw new Error("no end card: menu " + HUD.menu + ", step " + QUEST.step);
@@ -284,7 +298,7 @@ module.exports = {
       }],
       ...board,
       ["the quiet, the hook, a talk", () => { J.quietShip(); J.hook([""]); }],
-      ...tail("After them"),
+      ...tail("Go after him"),
     ],
     thief: [
       ...start("thief", "blame", "nobody", ["Feel", "I'll go"]),
@@ -319,7 +333,7 @@ module.exports = {
       }],
       ...board,
       ["the quiet, the hook, hidden", () => { J.quietShip(); J.hide(); }],
-      ...tail("After them"),
+      ...tail("Go after him"),
     ],
     guard: [
       ...start("guard", "chosen", "crew", ["I wore", "I'll take it", "Take them"]),
@@ -340,7 +354,7 @@ module.exports = {
       }],
       ...board,
       ["the quiet, the hook, a blow", () => { J.quietShip(); J.hook([""]); }],
-      ...tail("Home"),
+      ...tail("Go home"),
     ],
   },
 }; // prettier-ignore
