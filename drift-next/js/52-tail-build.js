@@ -91,7 +91,7 @@ function* tailMake(id) {
   const run = ask.run,
     n = clamp(ask.deck, 0, run.decks.length - 1),
     plan = JSON.parse(JSON.stringify(run.decks[n])),
-    hull = TAIL.hulls[run.hull] || { id: run.hull, pal: {} },
+    hull = TAIL.hulls[tailHullAt(run, n)] || { id: run.hull, pal: {} },
     pal = {
       wall: [0.35, 0.33, 0.37],
       trim: [0.29, 0.28, 0.34],

@@ -10,7 +10,7 @@ const TAILV = { slip: 1, slow: 1, el: null, was: -1, beat: 0, told: {}, hurtT: 0
 // ---------- air: which rooms still hold some ----------
 // said in the plan (51 calls it last): room.air. Rooms joined by open ways share it. The lock's room and every place of rest hold air, always
 function tailAirPlan(D, rnd, run) {
-  const by = Object.fromEntries(D.rooms.map(q => [q.id, q])), seen = {}, hull = TAIL.hulls[run.hull] || {}, thin = run.troubles.includes("thin"), groups = []; // prettier-ignore
+  const by = Object.fromEntries(D.rooms.map(q => [q.id, q])), seen = {}, hull = TAIL.hulls[tailHullAt(run, run.decks.indexOf(D))] || {}, thin = run.troubles.includes("thin"), groups = []; // prettier-ignore
   for (const q of D.rooms) {
     if (seen[q.id]) continue;
     const g = [q];

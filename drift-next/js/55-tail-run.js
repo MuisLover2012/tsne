@@ -91,6 +91,7 @@ function tailChart() {
     // every other plain wreck has a tie in it (content/tail/knots.js), unless those who live there are the story
     const c = rows[rows.length - 1];
     c.size = tailSizeOf(seed, { tale, reach: c.reach }); // (small, middle or big: 51-tail-plan.js)
+    if (c.face && c.size === "small") c.size = "middle"; // (in a small one there may be no room left for them)
     if (!tale && !c.face && tailCompanyOf(c) !== "holdouts") c.knot = tailKnotPick(hull, r.fork("knot" + hull), rows.map(q => q.knot).filter(Boolean)); // prettier-ignore
   };
   // the first time she has one hull she wants something from herself
@@ -259,7 +260,7 @@ function* tailRunSeek(seed, wish) {
   const T = TAIL.tales[wish.tale];
   let run = null;
   for (let k = 0; k < 12; k++) {
-    const now = tailRunMake((seed + k * 104729) >>> 0, wish),
+    const now = yield* tailRunSteps((seed + k * 104729) >>> 0, wish),
       miss = T
         ? T.beats.filter(
             b => !b.spare && !now.decks.some(d => d.rooms.some(q => (q.put || []).some(p => p.what === "beat" && p.id === b.id))),
@@ -283,19 +284,19 @@ const tailWishOf = c => ({
   truth: c.truth,
 });
 // while you stand on the tug the three ships are drawn ahead, one try every half second, so that your finger on the table costs nothing
-const TAIL_AHEAD = { chart: null, t: 0, i: 0, go: null, got: [], yaw: 0, pitch: 0 };
+const TAIL_AHEAD = { chart: null, t: 0, i: 0, go: null, got: [] };
 function tailChartAhead(dt) {
   const A = TAIL_AHEAD, K = tailKept(), C = TAILR.charts; // prettier-ignore
   if (A.chart !== K.chart) Object.assign(A, { chart: K.chart, t: 1.5, i: 0, go: null, got: [] });
-  // (a try takes 10 to 50 ms: only while you stand still and look at one thing, where nobody can feel it)
-  const still = len2(BODY.vx, BODY.vz) < 0.1 && Math.abs(BODY.yaw - A.yaw) + Math.abs(BODY.pitch - A.pitch) < 0.002; // prettier-ignore
-  ((A.yaw = BODY.yaw), (A.pitch = BODY.pitch));
-  if ((A.t -= dt) > 0 || A.i >= C.length || TALK.on || !still) return;
-  A.t = 0.5;
+  if ((A.t -= dt) > 0 || A.i >= C.length) return;
   const c = C[A.i].c;
   if ((TAIL.tales[c.tale] || {}).make) return void A.i++;
   A.go ||= tailRunSeek(c.seed, tailWishOf(c));
-  const q = A.go.next();
+  // (two milliseconds a frame)
+  const t0 = performance.now();
+  let q;
+  do q = A.go.next();
+  while (!q.done && performance.now() - t0 < 2);
   if (q.done) ((A.got[A.i++] = q.value), (A.go = null));
 }
 // take the card: the run is made, she pushes off, and the hull is built while you stand on the deck

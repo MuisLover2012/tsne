@@ -113,7 +113,7 @@ function tailFill(run) {
   if (!D || D.knot) for (const deck of run.decks.slice(-1)) { const q = deck.rooms.find(v => v.id === deck.goal) || deck.rooms.find(v => v.role === "goal"); if (q && !q.put.some(v => v.id === "prize")) q.put.push({ what: "loot", id: "prize", data: { parts: 9 + 5 * (run.reach || 0) } }); } // prettier-ignore
   const kits = Object.keys(TAIL.rigs),
     have = [...(tailKept().kept || [])];
-  const fits = (id, R) => { const A = TAIL.asides[id], w = R.x1 - R.x0, d = R.z1 - R.z0; return tailRoomIs(R, A.rooms) && !(A.not || []).includes(run.hull) && (!A.hulls || A.hulls.includes(run.hull)) && Math.min(w, d) > A.size[1] + 1.3 && Math.max(w, d) > A.size[0] + 0.6; }; // prettier-ignore
+  const fits = (id, R, hull) => { const A = TAIL.asides[id], w = R.x1 - R.x0, d = R.z1 - R.z0; return tailRoomIs(R, A.rooms) && !(A.not || []).includes(hull) && (!A.hulls || A.hulls.includes(hull)) && Math.min(w, d) > A.size[1] + 1.3 && Math.max(w, d) > A.size[0] + 0.6; }; // prettier-ignore
   const deck1 = Object.keys(TAIL.asides).filter(id => !TAIL.asides[id].sign);
   // a sign of somebody you have to do with comes before all the small scenes; one to a ship
   let sign =
@@ -124,13 +124,13 @@ function tailFill(run) {
           .sort((a, b) => TAIL.asides[b].sign - TAIL.asides[a].sign)[0];
   const here = new Set(); // (none twice in one ship)
   let n = 0;
-  for (const deck of run.decks)
+  for (const [at, deck] of run.decks.entries())
     for (const R of deck.rooms)
       for (const put of R.put || []) {
         put.n = n++;
-        if (sign && put.what === "aside" && !put.id && fits(sign, R)) ((put.id = sign), (sign = ""));
+        if (sign && put.what === "aside" && !put.id && fits(sign, R, tailHullAt(run, at))) ((put.id = sign), (sign = ""));
         if (put.what === "aside" && !put.id) {
-          put.id = tailDeal("asides", deck1, id => !here.has(id) && fits(id, R), r);
+          put.id = tailDeal("asides", deck1, id => !here.has(id) && fits(id, R, tailHullAt(run, at)), r);
           here.add(put.id);
         }
         if (put.what === "kit" && !put.id) {
@@ -144,6 +144,12 @@ function tailFill(run) {
         if (put.what === "loot" && !put.id) ((put.id = "loot" + put.n), (put.data = tailLootOf(run, r)));
         if (put.what === "cut" && !put.id) put.id = "cut";
       }
+  // no room of the right kind had a place: then the first small scene in a room that is big enough makes way
+  if (sign) {
+    const { size } = TAIL.asides[sign], wide = R => Math.min(R.x1 - R.x0, R.z1 - R.z0) > size[1] + 1.3 && Math.max(R.x1 - R.x0, R.z1 - R.z0) > size[0] + 1.3; // prettier-ignore
+    const put = run.decks.flatMap(D => D.rooms.filter(wide).flatMap(R => R.put || [])).find(q => q.what === "aside");
+    if (put) put.id = sign;
+  }
   return run;
 }
 // what lies in a dead end: parts mostly, sometimes something to eat or carry

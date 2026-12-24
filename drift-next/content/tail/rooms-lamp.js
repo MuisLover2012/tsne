@@ -57,6 +57,7 @@ function tailArms(K) {
     const say = shut => { if (done) done["arm:" + id] = shut ? 1 : 0; tailEmit("arm", { door: d.door, i, shut: !!shut }); }, go = shut => (S.go(shut ? 0 : 1), say(shut)); // prettier-ignore
     const hu = [d.at + w + 0.5, d.at - w - 0.5].find(u => u > lim[0] + 0.35 && u < lim[1] - 0.35 && !K.doors.some(q => q !== d && q.side === d.side && Math.abs(q.at - u) < q.w / 2 + 0.4)); // prettier-ignore
     if (hu !== undefined) {
+      const f0 = tailAt(put, hu - 0.35, 0, 0), f1 = tailAt(put, hu + 0.35, 0, 1.1); K.take(Math.min(f0[0], f1[0]), Math.min(f0[2], f1[2]), Math.max(f0[0], f1[0]), Math.max(f0[2], f1[2])); // (room to stand before the wheel)
       const e = tailAt(put, hu, 1.15, 0.2), wh = new Mover("armWheel", K.r, e); // prettier-ignore
       put(hu - 0.2, 0.86, 0.045, hu + 0.2, 1.44, 0.1, tailDim(c, 0.8), TAILW), put(hu - 0.04, 1.11, 0.1, hu + 0.04, 1.19, 0.18, RIM, SOFT);
       tailWheel(wh, ns ? 2 : 0, 0.17, 0.02, [0.62, 0.16, 0.1], { t: 0.035, spokes: 3, spoke: [0.5, 0.14, 0.1], hub: RIM, n: 12 }), K.mover(wh);

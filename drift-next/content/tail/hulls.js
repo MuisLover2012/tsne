@@ -784,8 +784,9 @@ for (const id in TAIL_PANE) TAIL.hulls[id].wall = tailGlazed(id, TAIL.hulls[id].
 
 // is this piece of air empty (world metres)? Boxes of the room and of what moves in it
 function tailAirFree(K, a, b) {
-  for (const { list } of [K.r, ...(K.W ? K.W.movers.filter(m => m.room === K.r).map(m => ({ list: m.list.map(v => ({ a: v.a.map((n, i) => n + m.at[i]), b: v.b.map((n, i) => n + m.at[i]) })) })) : [])])
-    for (const v of list) if (!v.turn && v.a[0] < b[0] && v.b[0] > a[0] && v.a[1] < b[1] && v.b[1] > a[1] && v.a[2] < b[2] && v.b[2] > a[2]) return false;
+  const hit = (v, x, y, z) => !v.turn && v.a[0] + x < b[0] && v.b[0] + x > a[0] && v.a[1] + y < b[1] && v.b[1] + y > a[1] && v.a[2] + z < b[2] && v.b[2] + z > a[2]; // prettier-ignore
+  for (const v of K.r.list) if (hit(v, 0, 0, 0)) return false;
+  for (const m of K.W ? K.W.movers : []) if (m.room === K.r) for (const v of m.list) if (hit(v, m.at[0], m.at[1], m.at[2])) return false;
   return true;
 }
 // the bare piece of wall nearest to (x, z): w wide, from v0 to v1 high, d out from the wall. [put, u] or null
@@ -890,7 +891,9 @@ function* tailDressDeck(W) {
   for (const d of W.plan.doors) if (d.kind === "breach") (tailBreach(W, d, W.seed.fork("torn" + d.id)), yield);
   // the darkest first, so that the lamps go where they are needed when there are many already; the way in and the goal before all
   const spots = K => [...K.doors.map(d => [d.inX, d.inZ]), ...[[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].map(([a, b]) => [lerp(K.x0, K.x1, a), lerp(K.z0, K.z1, b)])]; // prettier-ignore
-  const rooms = W.plan.rooms.filter(q => q.role !== "duct").map(q => { const K = W.kits[q.id], at = spots(K); return { q, K, at, own: at.reduce((n, v) => n + Math.min(1, tailOwnAt(K.r, ...v)), 0) / at.length - (/entry|goal/.test(q.role) ? 9 : 0) }; }).sort((a, b) => a.own - b.own); // prettier-ignore
+  const rooms = [];
+  for (const q of W.plan.rooms) if (q.role !== "duct") { const K = W.kits[q.id], at = spots(K); rooms.push({ q, K, at, own: at.reduce((n, v) => n + Math.min(1, tailOwnAt(K.r, ...v)), 0) / at.length - (/entry|goal/.test(q.role) ? 9 : 0) }); yield; } // prettier-ignore
+  rooms.sort((a, b) => a.own - b.own);
   for (const { q, K, at } of rooms) {
     const r = K.r, must = /entry|goal/.test(q.role), big = K.w * K.d; // prettier-ignore
     tailSills(K, id, rnd);
@@ -911,6 +914,7 @@ function* tailDressDeck(W) {
       for (const [n, v] of at.entries()) { const e = tailOwnAt(r, ...v) * (must && n < K.doors.length ? 0.35 : 1); if (e < least) ((least = e), (low = v)); } // prettier-ignore
       if (!low || i === most || lamps > (id === "cistern" ? 77 : 80) || !TAIL_GLOW[id](K, low[0], low[1], (must ? 1.25 : 1) * (Math.min(K.w, K.d) < 3.6 ? 0.6 : K.h > 4 ? 1.6 : 1), rnd)) break;
       lamps++;
+      yield;
     }
     // (too many lamps already, or no wall free: then a little of what is everywhere)
     if (low) r.amb = r.amb.map(v => v * (id === "choir" ? 3.8 : 2.7));
@@ -1025,7 +1029,7 @@ function* tailPartList(list) {
         }
         const k = Math.floor(b[end][ax] * 1000), row = by.get(k); // prettier-ignore
         row ? row.push(b) : by.set(k, [b]);
-        if (!(++n % 250)) yield;
+        if (!(++n % 80)) yield;
       }
     }
   }

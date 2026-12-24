@@ -72,7 +72,7 @@ function tailPlanBoard(hullId, r, o = {}) {
   // the kinds that may stand in a slot of this role, those that are asked for first; a hull's own before the plain ones
   P.kinds = role => {
     const own = Object.values(TAIL.rooms).filter(
-        k => k.role === role && (!k.hulls || k.hulls.includes(hullId)) && (P.used[k.id] || 0) < (k.most || 1),
+        k => k.role === role && (!k.hulls || k.hulls.includes(hullId) || P.need.includes(k.id)) && (P.used[k.id] || 0) < (k.most || 1),
       ),
       asked = own.filter(k => P.need.includes(k.id)),
       rest = r.mix(own.filter(k => !asked.includes(k)));
@@ -1100,7 +1100,7 @@ const clampT = (v, a, b) => Math.max(a, Math.min(b, v));
 // ---------- a whole deck ----------
 // one try; null when it did not come out well. o: { n: deck, last, need: kinds that must be there, reach, size }
 function* tailDeckTry(run, r, o) {
-  const P = tailPlanBoard(run.hull, r, { need: o.need, n: o.size, reach: run.reach, small: o.small }),
+  const P = tailPlanBoard(tailHullAt(run, o.n), r, { need: o.need, n: o.size, reach: run.reach, small: o.small }),
     no = why => ((TAILP.why[why] = (TAILP.why[why] || 0) + 1), null);
   P.deck = o.n;
   TAILP.tries++;
@@ -1681,6 +1681,8 @@ function* tailRunSteps(seed, wish = {}) {
             : Math.min(2, rd.int(lim[0], lim[1])));
   // each deck: tries until one comes out well (always the same ones for the same seed)
   const beats = T.beats || [], rb = r.fork("torn open"); // prettier-ignore
+  if (wish.hulls) run.hulls = [...wish.hulls];
+  else if ((!tale || tale.startsWith("knot:")) && decks > 1 && size !== "small" && r.fork("two ships").odds(0.35)) { const o = r.fork("tied to").pick(Object.keys(TAIL.hulls).filter(h => h !== hull)), at = r.fork("tied at").int(1, decks - 1); run.hulls = Array.from({ length: decks }, (_, n) => (n < at ? hull : o)); } // prettier-ignore
   for (let again = 0; again < 9; again++) {
     run.decks = [];
     yield* tailDecksMake(run, again ? r.fork("again" + again) : r, { decks, beats, want, reach, size, shape: wish.shape });
@@ -1704,12 +1706,16 @@ function* tailRunSteps(seed, wish = {}) {
   run.shape = run.decks[0].shape;
   return run;
 }
+// the hull of deck n: two wrecks may be tied to each other (run.hulls), else all of one
+const tailHullAt = (run, n) => (run.hulls && run.hulls[n]) || run.hull;
 // the bare decks of a run
 function* tailDecksMake(run, r, { decks, beats, want, reach, size, shape }) {
-  const small = size === "small", forms = small ? ["scrap"] : shape ? [shape] : r.fork("form").mix(tailFormsOf(TAIL.hulls[run.hull])); // prettier-ignore
+  const small = size === "small", formsAt = n => (small ? (TAIL.hulls[run.hull] || {}).small || ["scrap"] : shape ? [shape] : r.fork("form").mix(tailFormsOf(TAIL.hulls[tailHullAt(run, n)]))); // prettier-ignore
   for (let n = 0; n < decks; n++) {
     const last = n === decks - 1,
       need = beats.filter((b, i) => (b.deck !== undefined ? Math.min(decks - 1, b.deck) : Math.min(decks - 1, Math.floor(((i + 0.5) / beats.length) * decks))) === n).flatMap(b => [].concat(b.room || []).slice(0, 1)).filter(k => TAIL.rooms[k]); // prettier-ignore
+    const forms = formsAt(n);
+    if (n && tailHullAt(run, n) !== tailHullAt(run, n - 1)) need.push("lash"); // (the way in is the room between the two)
     const rs = r.fork("size" + n),
       [a, b] = small ? [5, 7] : want.rooms || [9 + Math.min(2, reach), decks > 1 ? 11 : 13 + (reach ? 1 : 0)];
     let D = null;

@@ -5,6 +5,7 @@
 //                             (WISH='{"size":"small","tale":null}' before it asks for more: size, shape, tale, company)
 //   shots OUT seed,hull[,deck[,trouble]] ...   first-person pictures, one a room (--max N)
 //   views OUT seed,hull[,company] ...   pictures of the hull's dangers, still and in motion; with a company: the cup, the door and who is behind it
+//   (build and play: hauler+crank for a wreck made of two ships)
 //   play seed,hull[,trouble[,force]] ...   a hand plays it: keys, doors, crawlways, the lift, a save (force: without keys)
 //   arrive seed,hull ...      the passage from the tug into the deck, frame by frame: how long each frame's own work took, and whose it was (the longest five)
 //   slices seed,hull[,deck[,company]] ...   the making of a ship ahead, step by step: the run's plan, the deck, the change-over and the first frames; which steps are the longest, and whose they are
@@ -217,7 +218,7 @@ async function open() {
 }
 // in the page: make a deck, walk it on the real solids. Returns what is wrong and how long the steps took
 const walkIn = ([seed, hull, deck, troubles, reach, slow]) => {
-  const run = tailRunMake(seed, { hull, reach, ...(window.SHAPE), ...(deck ? { decks: deck + 1 } : {}), ...(troubles ? { troubles } : {}) });
+  const run = tailRunMake(seed, { hull: hull.split("+")[0], ...(hull.includes("+") && { hulls: hull.split("+"), tale: null, size: "middle", decks: 2 }), reach, ...(window.SHAPE), ...(deck ? { decks: deck + 1 } : {}), ...(troubles ? { troubles } : {}) });
   if (typeof tailFill === "function") tailFill(run);
   TAIL.run = run;
   const T = [], id = tailFreePlace(); // prettier-ignore
@@ -418,7 +419,7 @@ async function shots() {
 }
 // ---------- a hand plays it: every door opened the way a player would (key, crank, bolt, plate, force), walked through on foot, keys and bottles taken, the lift down and up again, a save and a load ----------
 const playIn = ([seed, hull, troubles, force]) => {
-  const run = tailRunMake(seed, { hull, reach: 1, decks: 2, ...(troubles && { troubles }) }), log = [], said = {}, late = {}; // prettier-ignore
+  const run = tailRunMake(seed, { hull: hull.split("+")[0], ...(hull.includes("+") && { hulls: hull.split("+"), tale: null, size: "middle" }), reach: 1, decks: 2, ...(troubles && { troubles }) }), log = [], said = {}, late = {}; // prettier-ignore
   tailFill(run);
   tailGo(run, 0);
   document.getElementById("start").hidden = true;

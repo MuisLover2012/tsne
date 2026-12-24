@@ -746,11 +746,11 @@ function tailFlashNow(L, W) {
 // (a hull without a danger of its own, and one with the wrong plan for it, stand as they are)
 function* tailHazardBuild(W) {
   W.haz = { loads: [], nets: [], chimes: [], levers: [], lights: [], hung: [] };
-  const D = TAIL_HAZARD[W.run.hull];
+  const D = TAIL_HAZARD[W.hull.id];
   if (D) yield* tailRun(D.build, W);
   W.haz.hung = W.movers.filter(m => m.rail && m.rail.cars);
 }
 function tailHazardTick(dt, W) {
-  const D = TAIL_HAZARD[W.run.hull];
+  const D = TAIL_HAZARD[W.hull.id];
   if (D && W.haz && !FIGHT.down) D.tick(dt, W);
 }
