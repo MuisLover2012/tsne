@@ -69,7 +69,7 @@ function tailEnd(end) {
 // you leave a tale in the middle: it will come round again, and something will have happened
 function tailLeaveOpen() {
   const run = TAIL.run;
-  if (!run || !run.tale || run.end) return;
+  if (!run || !run.tale || run.end || tailKnotOf(run)) return;
   if (!Object.keys(run.know || {}).length) return; // (you never met it: it can come as new)
   const K = tailKept();
   K.tales[run.tale] = {
@@ -109,11 +109,11 @@ function tailFill(run) {
     if (D.open) D.open(T, r);
     if (run.back && D.moved) D.moved(T, r);
   }
-  // no tale: then the best of her lies at the far end, for whoever is there first
-  else for (const deck of run.decks.slice(-1)) { const q = deck.rooms.find(v => v.id === deck.goal) || deck.rooms.find(v => v.role === "goal"); if (q && !q.put.some(v => v.id === "prize")) q.put.push({ what: "loot", id: "prize", data: { parts: 9 + 5 * (run.reach || 0) } }); } // prettier-ignore
+  // no great tale: then the best of her lies at the far end, for whoever is there first
+  if (!D || D.knot) for (const deck of run.decks.slice(-1)) { const q = deck.rooms.find(v => v.id === deck.goal) || deck.rooms.find(v => v.role === "goal"); if (q && !q.put.some(v => v.id === "prize")) q.put.push({ what: "loot", id: "prize", data: { parts: 9 + 5 * (run.reach || 0) } }); } // prettier-ignore
   const kits = Object.keys(TAIL.rigs),
     have = [...(tailKept().kept || [])];
-  const fits = (id, R) => { const A = TAIL.asides[id], w = R.x1 - R.x0, d = R.z1 - R.z0; return tailRoomIs(R, A.rooms) && !(A.not || []).includes(run.hull) && (!A.hulls || A.hulls.includes(run.hull)) && Math.min(w, d) > A.size[1] + 1.3 && Math.max(w, d) > A.size[0] + 0.6; }; // prettier-ignore
+  const fits = (id, R, hull) => { const A = TAIL.asides[id], w = R.x1 - R.x0, d = R.z1 - R.z0; return tailRoomIs(R, A.rooms) && !(A.not || []).includes(hull) && (!A.hulls || A.hulls.includes(hull)) && Math.min(w, d) > A.size[1] + 1.3 && Math.max(w, d) > A.size[0] + 0.6; }; // prettier-ignore
   const deck1 = Object.keys(TAIL.asides).filter(id => !TAIL.asides[id].sign);
   // a sign of somebody you have to do with comes before all the small scenes; one to a ship
   let sign =
@@ -122,14 +122,16 @@ function tailFill(run) {
       : r
           .mix(Object.keys(TAIL.asides).filter(id => TAIL.asides[id].sign && TAIL.asides[id].when(tailKept(), run)))
           .sort((a, b) => TAIL.asides[b].sign - TAIL.asides[a].sign)[0];
+  const here = new Set(); // (none twice in one ship)
   let n = 0;
-  for (const deck of run.decks)
+  for (const [at, deck] of run.decks.entries())
     for (const R of deck.rooms)
       for (const put of R.put || []) {
         put.n = n++;
-        if (sign && put.what === "aside" && !put.id && fits(sign, R)) ((put.id = sign), (sign = ""));
+        if (sign && put.what === "aside" && !put.id && fits(sign, R, tailHullAt(run, at))) ((put.id = sign), (sign = ""));
         if (put.what === "aside" && !put.id) {
-          put.id = tailDeal("asides", deck1, id => fits(id, R), r);
+          put.id = tailDeal("asides", deck1, id => !here.has(id) && fits(id, R, tailHullAt(run, at)), r);
+          here.add(put.id);
         }
         if (put.what === "kit" && !put.id) {
           const left = r.mix(
@@ -142,6 +144,12 @@ function tailFill(run) {
         if (put.what === "loot" && !put.id) ((put.id = "loot" + put.n), (put.data = tailLootOf(run, r)));
         if (put.what === "cut" && !put.id) put.id = "cut";
       }
+  // no room of the right kind had a place: then the first small scene in a room that is big enough makes way
+  if (sign) {
+    const { size } = TAIL.asides[sign], wide = R => Math.min(R.x1 - R.x0, R.z1 - R.z0) > size[1] + 1.3 && Math.max(R.x1 - R.x0, R.z1 - R.z0) > size[0] + 1.3; // prettier-ignore
+    const put = run.decks.flatMap(D => D.rooms.filter(wide).flatMap(R => R.put || [])).find(q => q.what === "aside");
+    if (put) put.id = sign;
+  }
   return run;
 }
 // what lies in a dead end: parts mostly, sometimes something to eat or carry
@@ -213,6 +221,7 @@ function tailLocal(K, x, z, side, w, d, floor) {
     // a point of yours in the place's metres; a way to look (0: along x, PI/2: out into the room) in the place's
     at: (a, y, b) => { const q = t(a, b); return [x + q[0], y, z + q[1]]; }, // prettier-ignore
     yaw: a => face - Math.PI / 2 + a,
+    dir: (a, y, b) => { const q = t(a, b); return [q[0], y, q[1]]; }, // prettier-ignore
     into: (o, a0, y0, b0, a1, y1, b1, c, p = {}, zx = x, zz = z) => {
       const A = t(a0, b0), B = t(a1, b1), q = { ...p }; // prettier-ignore
       if (p.turn) {
@@ -649,6 +658,15 @@ const TAILPROP = {
     TAILT.deads.push({ id: d.id, pose, y: o.y || 0, lean: o.lean, drop: o.drop, d });
   },
 };
+// what somebody's hands and eyes are busy with, as steps for `acts` (13-scenes), in L's metres. While you talk with them they look at you, and stay where they are
+Object.assign(TAILPROP, {
+  // look at a spot (id: whose eyes)
+  gaze(id, x, y, z) { const at = this.at(x, y, z); return ["look", () => (TALK.on && TALK.person && TALK.person.id === id ? "you" : at)]; }, // prettier-ignore
+  // hand i (0 left, 1 right) goes to a spot and lies on it. into: which way the palm looks, [0, -1, 0] is down on a table; to: which way the fingers point
+  press(i, x, y, z, into = [0, -1, 0], to = [0, 0, 1], dur = 0.7, curl = 0.3) { return ["touch", i, this.at(x, y, z), this.dir(...into), dur, curl, "palm", this.dir(...to)]; }, // prettier-ignore
+  // go to a spot and stand there (never in the middle of a talk)
+  go(id, x, z, face, pace = 0.7) { const q = this.at(x, 0, z); return [["when", () => !(TALK.on && TALK.person && TALK.person.id === id)], ["walk", [[q[0], q[2]]], pace, this.yaw(face)]]; }, // prettier-ignore
+});
 // what the dead of the Tail wear: hood up or face down, long gone cold
 const TAIL_DEAD = [
   { h: 1.74, fat: -0.5, broad: 0.95, skin: 13, hair: [0.4, 0.36, 0.3], style: "short", gaunt: 1, top: "overall", suit: [0.34, 0.27, 0.19], patch: [0.24, 0.2, 0.16], dark: [0.2, 0.18, 0.18], side: 1, knees: true },
@@ -845,6 +863,7 @@ function tailPerson(L, p, T) {
       hidden: !!(p.hidden && p.hidden(T)),
     };
   if (p.seat) { const s = L.at(p.seat[0], 0, p.seat[1]); row.seat = { x: s[0], z: s[2], h: p.seat[2], yaw: L.yaw(p.seat[3] ?? Math.PI / 2) }; } // prettier-ignore
+  for (const k of ["arms", "drop", "stance"]) if (p[k]) row[k] = p[k];
   if (p.acts) row.acts = typeof p.acts === "function" ? p.acts(L, T) : p.acts;
   L.K.who(row);
   const face = [0, 0, 0],
@@ -957,4 +976,119 @@ function tailTellTick(dt, W) {
   tailPlaysTick(dt);
   const T = tailTelling();
   if (T && T.D.tick && !T.stopped) T.D.tick(dt, T, W);
+}
+
+// ---------- knots: small situations that combine (content/tail/knots.js). A plain wreck gets one tie: somebody you may meet on several wrecks, and something that was left in this one, which have to do with each other ----------
+// folk: { trace, place, open, again, asks, deal, dish }; find: { beats: [first, heart], ends }; tie: { form, names, a, b, note, thing, ask, say, opts, both }. How to write one: NOTES-5.md, "Teller"
+const TAIL_KNOTS = { folk: {}, finds: {}, ties: {} };
+const addKnotFolk = (id, d) => (TAIL_KNOTS.folk[id] = Object.assign(d, { id }));
+const addKnotFind = (id, d) => (TAIL_KNOTS.finds[id] = Object.assign(d, { id }));
+// a tie is told as a tale is; it is only not in the list of the great ones (TAIL.tales["knot:folk+find"] finds it, Object.values does not)
+function addKnotTie(folk, find, d) {
+  const id = folk + "+" + find;
+  TAIL_KNOTS.ties[id] = Object.assign(d, { id, folk, find });
+  Object.defineProperty(TAIL.tales, "knot:" + id, { value: tailKnotTale(d), enumerable: false, configurable: true });
+}
+const tailKnotOf = run => (run && TAIL.tales[run.tale] && TAIL.tales[run.tale].knot) || null;
+// what is kept of them: ties seen, whom you met (how often, what they were asked, what they say next time), when each find was last used, and what you decided
+const tailKnotsKept = (K = tailKept()) => (K.knots ||= { seen: [], folk: {}, finds: {}, log: [] });
+// something is decided: "tie" (between the two), "deal" (with the person) or "find" (with the thing). Once each
+function tailKnotEnd(side, end) {
+  const E = (TAIL.run.mind.ends ||= {});
+  if (E[side]) return false;
+  E[side] = end;
+  tailEmit("told", { tale: TAIL.run.tale, end: side + ":" + end });
+  return true;
+}
+// the talk with the one you may meet again: what you have not asked before, and what this ship has to do with them
+function tailKnotTalk(T, d) {
+  const P = TAIL_KNOTS.folk[d.folk], N = T.mind, had = N.had || {}, E = (N.ends ||= {}), asked = (N.asked ||= []), n = N.n || 0; // prettier-ignore
+  const knows = () => T.know("heart") && T.know("thing");
+  const ask = [
+    [d.ask, "tie", () => T.learn("asked"), { need: () => knows() && !E.tie }],
+    ...P.asks.filter(q => !(had.asked || []).includes(q[1])).map(q => [q[0], q[1], () => asked.includes(q[1]) || asked.push(q[1])]),
+    ...(had.deal ? [] : [[P.deal[0], "deal", null, { need: () => !E.deal }]]),
+    [P.bye, null],
+  ];
+  const nodes = {
+    a: { say: [...P.open[Math.min(n, P.open.length - 1)], ...(had.next || [])], run: () => T.learn("folk"), opts: ask },
+    b: { say: [P.again], opts: ask },
+    tie: { say: d.say, opts: d.opts.map((o, i) => [o[0], "tie" + i, () => tailKnotEnd("tie", o[1]), o[4] ? { need: () => o[4](E) } : undefined]) },
+    deal: { say: P.deal[1], opts: P.deal[2].map((o, i) => [o[0], "deal" + i, () => tailKnotEnd("deal", o[1])]) },
+  }; // prettier-ignore
+  d.opts.forEach((o, i) => (nodes["tie" + i] = { say: o[2], opts: ask }));
+  P.deal[2].forEach((o, i) => (nodes["deal" + i] = { say: o[2], opts: ask }));
+  for (const q of P.asks) nodes[q[1]] = { say: q[2], opts: ask };
+  return { start: N["met:knot"] ? "b" : "a", nodes };
+}
+// a tie as a tale: its beats, its person, what you know of it
+function tailKnotTale(d) {
+  const P = TAIL_KNOTS.folk[d.folk], F = TAIL_KNOTS.finds[d.find], [first, heart] = F.beats; // prettier-ignore
+  const beat = (id, b, o) => ({ id, room: b.room || ["side", "rest", "hall", "way"], size: b.size, floor: b.floor, ...o });
+  return {
+    id: "knot:" + d.id, knot: d, name: F.name, radio: d.radio || F.radio, truths: { [d.form]: {} }, want: { company: ["nobody", "strippers", "rival"] }, ends: {}, after: [],
+    beats: [
+      beat("first", first, { deck: 0, build: (L, T) => { first.build(L, T, d.form, d); L.see("first", ...first.at, tailVal(first.label, d), d.a); } }),
+      beat("trace", P.trace, { deck: 0, spare: true, build: (L, T) => { P.trace.build(L, T); L.see("trace", ...P.trace.at, P.trace.label, () => P.trace.words[T.mind.n ? 1 : 0]); } }),
+      beat("thing", d.thing, { deck: 9, spare: false, build: (L, T) => { d.thing.build(L, T); L.see("thing", ...d.thing.at, d.thing.label, d.thing.words); } }),
+      beat("folk", P.place, { deck: 9, who: true, room: P.place.room || ["rest", "side", "hall", "heart", "set"], build: (L, T) => P.place.build(L, T) }),
+      beat("heart", heart, { deck: 9, after: "first", room: heart.room || ["side", "rest", "hall", "goal", "heart"], build: (L, T) => {
+        // (you look first; then, a moment later, you may do something about it)
+        const E = () => (T.mind.ends ||= {}).find, D = F.ends, ready = () => T.know("heart") && !E() && TAILT.t - (L.toldAt || -9) > 1.6, [k1, k2] = Object.keys(D).filter(k => !D[k].only || D[k].only.includes(d.form)); // prettier-ignore
+        heart.build(L, T, d.form, d);
+        const act = k => { tailKnotEnd("find", k); hudTell(tailVal(D[k].say, d), 6); if (D[k].go) D[k].go(T, d); }; // prettier-ignore
+        L.see("heart", ...heart.at, () => (ready() ? tailVal(D[k1].do, d) : heart.label), "", { use: {
+          go: () => (ready() ? act(k1) : (T.know("heart") || (L.toldAt = TAILT.t), tailLearn("heart", d.b))),
+          say2: () => (TALK.on || !k2 || !ready() ? "" : tailVal(D[k2].do, d)), go2: () => ready() && act(k2),
+        } });
+      } }),
+    ],
+    people: [{ id: "knot", who: d.folk, beat: "folk", ...P.place.pose, talk: T => tailKnotTalk(T, d) }],
+    notes: [["first", d.notes[0]], ["heart", d.notes[1]], ["thing", d.notes[2]], [T => T.know("folk") && !T.know("asked"), `${FOLK[d.folk].name} is aboard.`], [T => T.know("heart") && T.know("thing") && T.know("folk") && !T.know("asked"), `I could ask ${FOLK[d.folk].name} about that.`], ["asked", d.both]],
+    // (whom you know already knows you)
+    open: T => { const had = tailKnotsKept().folk[d.folk]; Object.assign(T.mind, { n: had ? had.n : 0, had: had ? { asked: [...had.asked], deal: had.deal, next: had.next } : {}, ends: {}, asked: [] }); },
+  }; // prettier-ignore
+}
+// which tie for this wreck: one you have not had, of people and things you have not met for the longest time. not: those already on the table
+function tailKnotPick(hull, r, not = []) {
+  const Q = tailKnotsKept(), now = tailKept().runs, all = Object.values(TAIL_KNOTS.ties), age = q => (q === undefined ? 60 : now - q); // prettier-ignore
+  if (all.every(d => Q.seen.includes(d.id))) Q.seen = Q.seen.slice(-8);
+  const fits = d => !(TAIL_KNOTS.finds[d.find].not || []).includes(hull) && !(d.not || []).includes(hull) && !not.some(id => id.split("+").some((q, i) => q === d.id.split("+")[i])); // prettier-ignore
+  return all
+    .filter(d => !Q.seen.includes(d.id) && fits(d))
+    .map(d => [Math.min(age((Q.folk[d.folk] || {}).run), age(Q.finds[d.find])) + r() * 2.5, d.id])
+    .sort((a, b) => b[0] - a[0])
+    .map(v => v[1])[0] || null; // prettier-ignore
+}
+// you come home from a wreck with a tie: what you decided there is kept, and comes back later. If you found nothing of it, it may still come
+function tailKnotKeep(run) {
+  const d = tailKnotOf(run), M = run.mind || {}, E = M.ends || {}, k = run.know || {}, K = tailKept(), Q = tailKnotsKept(K); // prettier-ignore
+  if (!d || !["first", "heart", "thing", "folk"].some(q => k[q])) return;
+  Q.seen.push(d.id);
+  Q.finds[d.find] = K.runs;
+  if (k.folk) {
+    const P = (Q.folk[d.folk] ||= { n: 0, asked: [], deal: "" }), o = d.opts.find(q => q[1] === E.tie), c = TAIL_KNOTS.folk[d.folk].deal[2].find(q => q[1] === E.deal); // prettier-ignore
+    P.n++;
+    P.run = K.runs;
+    P.asked.push(...(M.asked || []).filter(q => !P.asked.includes(q)));
+    if (E.deal) P.deal = E.deal;
+    P.next = [...((o && o[3] && o[3].next) || []), ...((c && c[3] && c[3].next) || [])];
+  }
+  if (E.tie || E.deal || E.find) Q.log.push({ id: d.id, ends: E, run: K.runs, ship: run.ship, had: {} });
+  Q.log = Q.log.slice(-14);
+  run.end = E.tie || E.find || E.deal || "";
+}
+// what comes of them, as rows of `after`: { key, row, e }
+function tailKnotAfter() {
+  const out = [], Q = tailKnotsKept(); // prettier-ignore
+  for (const e of Q.log) {
+    const d = TAIL_KNOTS.ties[e.id];
+    if (!d) continue;
+    const from = [["tie", d.opts], ["deal", TAIL_KNOTS.folk[d.folk].deal[2]]].map(([side, L]) => [side, (L.find(o => o[1] === e.ends[side]) || [])[3]]); // prettier-ignore
+    const f = TAIL_KNOTS.finds[d.find].ends[e.ends.find];
+    if (f && !(Q.told ||= []).includes(d.find + e.ends.find + e.run) && !Q.told.some(q => q.startsWith(d.find + e.ends.find))) Q.told.push(d.find + e.ends.find + e.run); // (what comes of a thing in general is said once)
+    if (f && Q.told.includes(d.find + e.ends.find + e.run)) from.push(["find", f.after]);
+    for (const [side, c] of from) if (c) for (const [i, row] of [].concat(c.then || c).entries()) if (row.bett || row.letter || row.radio || row.guest || row.gift) out.push({ tale: "knot:" + e.id, e, key: "knot:" + e.id + side + i, row: { runs: row.letter ? 1 : 0, ...row, id: side + i } }); // prettier-ignore
+  }
+  return out;
 }

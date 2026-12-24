@@ -156,6 +156,8 @@ addPlaceSteps("tug", function* () {
     for (const v of [0.86, 1.28, 1.7]) (s(-5.98, v - 0.03, 0.05, -3.87, v, 0.38, tailDim(C.wood, 1.2), soft), s(-5.98, v + 0.05, 0.36, -3.87, v + 0.066, 0.374, RIM, soft));
     s(-5.98, 0.02, 0.06, -3.87, 0.62, 0.42, C.teal, o), s(-5.95, 0.62, 0.05, -3.9, 0.65, 0.44, C.wood, o), s(-5.0, 0.3, 0.42, -4.86, 0.36, 0.45, RIM, soft);
     { const f = s(-5.4, 2.06, 0.3, -4.5, 2.09, 0.36, [1, 0.8, 0.55], { glow: 0.3, solid: false }); s(-5.45, 2.09, 0.05, -4.45, 2.13, 0.4, 15, soft); r.lamp(-4.95, 2.03, 2.0, { dir: [0, -0.85, 0.5], power: 2.4, reach: 2.6, c: [1, 0.7, 0.42], cone: 160, face: f, shadow: false, fill: 0.4 }); } // prettier-ignore
+    // a reading lamp on two arms over the ledge where what you brought home stands (tailMarksShow in tales-2.js)
+    { const f = s(-9.18, 1.975, 0.17, -8.58, 1.99, 0.23, [1, 0.8, 0.55], { glow: 0.32, solid: false }); s(-9.22, 1.99, 0.14, -8.54, 2.02, 0.26, C.red, soft), s(-9.22, 1.97, 0.245, -8.54, 1.99, 0.26, C.red, soft); for (const u of [-9.12, -8.66]) s(u, 1.995, 0.02, u + 0.02, 2.015, 0.15, RIM, soft), s(u - 0.015, 1.97, 0.02, u + 0.035, 2.04, 0.035, RIM, soft); r.lamp(-8.88, 1.96, 2.28, { dir: [0, -0.96, 0.28], power: 3.4, reach: 2.6, c: [1, 0.74, 0.46], cone: 165, face: f, shadow: false, fill: 0.5 }); } // prettier-ignore
     // what forty years leave: a child's marks on the post, a line of washing, papers, a radio that has a place of its own, boots, a crate they sit on
     heightMarks(e, -1.0, 0.038, 9);
         for (const [u, v, k] of [[-1.55, 1.6, 3], [-1.9, 1.52, 9], [-2.2, 1.66, 14]]) paperSheet(e, u, v, 0.24, 0.32, k); // prettier-ignore

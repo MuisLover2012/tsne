@@ -15,6 +15,7 @@ const TAIL_BASIC = {
   set: { w: [5, 14], d: [5, 14], h: 3.4 },
   goal: { w: [5, 13], d: [5, 13], h: 3.2 },
   duct: { w: [1.5, 40], d: [1.5, 40], h: 1.22 },
+  out: { w: [2, 40], d: [2, 40], h: 3.4 },
 };
 for (const role in TAIL_BASIC)
   Object.assign(TAIL_BASIC[role], {
@@ -23,7 +24,8 @@ for (const role in TAIL_BASIC)
     plain: true,
     most: 99,
     hulls: null,
-    holds: role === "duct" ? [] : ["body", "log", "person", "kit", "thing", "aside", "beat"],
+    ...(role === "out" && { plain: false, shell: "own", build: K => tailOutBuild(K), lit: false }), // (a walk outside, under the stars: 52)
+    holds: role === "duct" || role === "out" ? [] : ["body", "log", "person", "kit", "thing", "aside", "beat"],
   });
 // the kind of a room, whether of a hull or plain
 const tailKind = id => TAIL.rooms[id] || TAIL_BASIC[id.replace("plain-", "")] || TAIL_BASIC.side;
@@ -39,6 +41,12 @@ const tailKindHigh = (k, hull, r) =>
         ? hull.h[0] + (hull.h[1] - hull.h[0]) * r()
         : 2.8;
 const tailHalf = v => Math.round(v * 2) / 2;
+// the one of a list with the highest score. Each is asked once: a sort asks as often as it likes, and what draws chance in it then gives another ship the next time
+function tailBest(list, score) {
+  let best, most = -1e9; // prettier-ignore
+  for (const q of list) { const n = score(q); if (n > most) ((most = n), (best = q)); } // prettier-ignore
+  return best;
+}
 
 // ---------- the drawing board: rooms put next to each other on half metres. ax: which way the ship's length runs (0: x, 2: z). Its own sides: A before, B behind, L, R ----------
 function tailPlanBoard(hullId, r, o = {}) {
@@ -55,6 +63,7 @@ function tailPlanBoard(hullId, r, o = {}) {
       goal: null,
       n: o.n || 12,
       reach: o.reach || 0,
+      small: !!o.small,
     };
   P.sides = P.ax ? { A: "N", B: "S", L: "W", R: "E" } : { A: "W", B: "E", L: "N", R: "S" };
   // does the rectangle keep half a metre from all others (but `but`)
@@ -63,7 +72,7 @@ function tailPlanBoard(hullId, r, o = {}) {
   // the kinds that may stand in a slot of this role, those that are asked for first; a hull's own before the plain ones
   P.kinds = role => {
     const own = Object.values(TAIL.rooms).filter(
-        k => k.role === role && (!k.hulls || k.hulls.includes(hullId)) && (P.used[k.id] || 0) < (k.most || 1),
+        k => k.role === role && (!k.hulls || k.hulls.includes(hullId) || P.need.includes(k.id)) && (P.used[k.id] || 0) < (k.most || 1),
       ),
       asked = own.filter(k => P.need.includes(k.id)),
       rest = r.mix(own.filter(k => !asked.includes(k)));
@@ -98,6 +107,7 @@ function tailPlanBoard(hullId, r, o = {}) {
   };
   // a new room of `role` against side of room q ("L", "R", "A", "B" or a compass side). o: { u: 0..1 where along it, w, d: limits, link: kind of door or false, tight: touch as many rooms as it can }
   P.beside = (q, side, role, o = {}) => {
+    if (!q || q.out) return null;
     const s = P.sides[side] || side,
       along = s === "N" || s === "S";
     for (const k of P.kinds(role).slice(0, 7)) {
@@ -155,7 +165,9 @@ function tailPlanBoard(hullId, r, o = {}) {
     return out;
   };
   // join two rooms that stand wall to wall. kind: "door", "arch", "gate"...; false when they don't
-  P.link = (a, b, kind) => {
+  // (a walk outside has the two doors it was made with, and no others)
+  P.link = (a, b, kind, out) => {
+    if (!out && a && b && (a.out || b.out)) return null;
     if (!a || !b || a === b || P.links.some(l => (l.a === a && l.b === b) || (l.a === b && l.b === a))) return null;
     const s = tailShared(a, b, kind === "crawl" ? 1.8 : 2);
     if (!s) return null;
@@ -163,10 +175,29 @@ function tailPlanBoard(hullId, r, o = {}) {
     P.links.push(l);
     return l;
   };
+  // a room by its corners along and across the ship, of the first of these roles that the hull has a room for in that size
+  P.at = (u0, v0, u1, v1) => (P.ax ? [v0, u0, v1 - v0, u1 - u0] : [u0, v0, u1 - u0, v1 - v0]);
+  P.room = (roles, u0, v0, u1, v1) => {
+    const [x0, z0, w, d] = P.at(...[u0, v0, u1, v1].map(tailHalf)),
+      fits = q => (k => w >= k.w[0] - 0.01 && w <= k.w[1] + 0.01 && d >= k.d[0] - 0.01 && d <= k.d[1] + 0.01)(q.slot || q),
+      list = [].concat(roles);
+    return P.add(list.find(role => P.kinds(role).some(k => !k.plain && fits(k))) || list[0], x0, z0, w, d);
+  };
+  // a walk outside between two rooms, over [u0, v0, u1, v1]: a gangway with cables at its sides and nothing else round it. Its doors are shut ones
+  P.outside = (a, b, u0, v0, u1, v1) => {
+    if (!a || !b) return null;
+    const [x0, z0, w, d] = P.at(...[u0, v0, u1, v1].map(tailHalf)), q = P.add("way", x0, z0, w, d, TAIL_BASIC.out); // prettier-ignore
+    if (!q) return null;
+    q.out = true;
+    return P.link(a, q, "door", true) && P.link(q, b, "door", true) ? q : null;
+  };
+  // join whoever stands wall to wall among these, each pair with chance p
+  P.knit = (list, p = 1, kind = "door") => { for (const a of list) for (const b of list) if (a && b && a.id < b.id && P.r.odds(p)) P.link(a, b, kind); }; // prettier-ignore
   // join all neighbours in a list, each with chance p
   P.chain = (list, kind, p = 1) => list.forEach((q, i) => i && r.odds(p) && P.link(list[i - 1], q, kind));
   // a passage (or a crawlway) between two rooms that do not touch: straight, or with one corner. Returns its rooms, or null
   P.tunnel = (a, b, w = 2, o = {}) => {
+    if (a.out || b.out) return null;
     const role = o.role || "way",
       ways = [];
     const strip = (x0, z0, x1, z1) =>
@@ -384,11 +415,11 @@ const TAIL_SHAPES = {
   },
   // a wide middle way with gates across it, the same rooms left and right, a head at its end, guards' walks along the flanks
   mirror(P, r) {
-    const n = r.int(2, 3), wide = r.pick([3, 3.5, 4]), bits = [], pairs = [], S = (u0, v0, u1, v1) => (P.ax ? [v0, u0, v1 - v0, u1 - u0] : [u0, v0, u1 - u0, v1 - v0]); // prettier-ignore
+    const n = r.pick([2, 3, 3, 4]), twice = r.int(0, n - 1), wide = r.pick([2.5, 3, 3.5, 4]), bits = [], pairs = [], S = (u0, v0, u1, v1) => (P.ax ? [v0, u0, v1 - v0, u1 - u0] : [u0, v0, u1 - u0, v1 - v0]); // prettier-ignore
     let u = 0, edge = [0, wide]; // prettier-ignore
-    const walkL = r.odds(0.75), walkR = !walkL || r.odds(0.45), deep = r.pick([4, 4.5, 5, 6]); // prettier-ignore
+    const walkL = r.odds(0.35), walkR = !walkL && r.odds(0.55), deep = r.pick([3.5, 4, 4.5, 5, 6.5]); // prettier-ignore
     for (let i = 0; i < n; i++) {
-      const cells = r.odds(0.5) ? 2 : 1, len = cells === 2 ? r.int(7, 10) : r.int(5, 7), role = cells === 2 ? "side" : r.pick(["side", "rest", "side"]); // prettier-ignore
+      const cells = n === 2 || (n === 3 && i === twice) ? 2 : 1, len = cells === 2 ? r.int(7, 11) : r.int(6, 9), role = cells === 2 ? "side" : r.pick(["side", "rest", "side"]); // prettier-ignore
       bits.push(P.add("way", ...S(u, 0, u + len, wide)));
       for (let c = 0; c < cells; c++) {
         const a = u + (c * (len + 0.5)) / cells, b = a + (len + 0.5) / cells - 0.5, ua = tailHalf(a), ub = tailHalf(b); // prettier-ignore
@@ -468,6 +499,242 @@ const TAIL_SHAPES = {
   },
 };
 
+// ---------- more shapes. What a hull may be drawn as: TAIL_FORMS, by the shape it names; each a really different floor ----------
+const TAIL_SIDE = ["side", "rest"], TAIL_WIDE = ["hall", "heart", "set", "side"]; // prettier-ignore
+Object.assign(TAIL_SHAPES, {
+  // a ship broken in two: each half has its spine and its holds; between them nothing, but for two gangways under the stars
+  broken(P, r) {
+    const wide = r.pick([2.5, 3]), gap = r.pick([4, 5, 6, 7]), one = r.int(9, 13), two = r.int(9, 12), off = r.pick([-3, -2, 0, 2, 3]), rooms = [], halves = []; // prettier-ignore
+    // the last three rooms of a half stand flush with the break: port, spine, starboard
+    const half = (u0, u1, v, end) => {
+      const L = r.pick([5, 6, 8, 10]), R = r.pick([5, 6, 7, 10]), out = {}; // prettier-ignore
+      out.S = P.room("way", u0, v, u1, v + wide);
+      for (const [k, d, s] of [
+        ["L", L, -1],
+        ["R", R, 1],
+      ]) {
+        const a = s < 0 ? v - 0.5 - d : v + wide + 0.5, len = u1 - u0, cut = len >= 9.5 && d < 9 ? tailHalf(len * (0.4 + 0.2 * r())) : 0, near = d > 8 ? TAIL_WIDE : r.mix(TAIL_SIDE); // prettier-ignore
+        const parts = cut ? [[u0, u0 + cut - 0.5], [u0 + cut, u1]] : [[u0, u1]], got = parts.map(([p, q]) => P.room(near.concat("hall"), p, a, q, a + d)); // prettier-ignore
+        for (const q of got) P.link(out.S, q, q && q.role === "hall" ? r.pick(["arch", "door"]) : "door");
+        P.link(got[0], got[1], "door");
+        out[k] = got[end > 0 ? got.length - 1 : 0];
+        rooms.push(...got.filter(Boolean));
+      }
+      halves.push(out);
+      return out;
+    };
+    const A = half(0, one, 0, 1), B = half(one + gap + 1, one + gap + 1 + two, off, -1), pairs = r.mix([[A.L, B.L], [A.S, B.S], [A.R, B.R], [A.S, B.L], [A.S, B.R], [A.L, B.S], [A.R, B.S]]); // prettier-ignore
+    // two of them reach over the break, well apart
+    let n = 0;
+    for (const [a, b] of pairs) {
+      if (!a || !b || n > 1) continue;
+      const lo = Math.max(P.ax ? a.x0 : a.z0, P.ax ? b.x0 : b.z0), hi = Math.min(P.ax ? a.x1 : a.z1, P.ax ? b.x1 : b.z1); // prettier-ignore
+      if (hi - lo < 2) continue;
+      const w = Math.min(2.5, hi - lo), v = tailHalf(lo + (hi - lo - w) * r()); // prettier-ignore
+      if (P.outside(a, b, one + 0.5, v, one + gap + 0.5, v + w)) n++;
+    }
+    const far = P.beside(B.S, "B", "goal", { u: 0.5 }), near = P.beside(A.S, "A", r.pick(["set", "heart"]), { u: 0.5 }); // prettier-ignore
+    for (const q of rooms) for (const e of [far, near]) if (e && r.odds(0.7)) P.link(q, e, "door");
+    P.goals = [far, near].filter(Boolean);
+    P.front = [A.S, A.L, A.R, near].filter(Boolean);
+  },
+  // a long walk with others standing on it like the teeth of a comb, and rooms between the teeth
+  comb(P, r) {
+    const n = P.n < 11 ? 2 : r.int(2, 3), wide = r.pick([2.5, 3]), deep = r.pick([6, 7, 9, 11, 12]), teeth = [], blocks = [], main = []; // prettier-ignore
+    let u = r.odds(0.6) ? r.pick([5, 6, 7]) + 0.5 : 0;
+    const first = u;
+    for (let i = 0; i < n; i++) {
+      teeth.push(P.room("way", u, wide + 0.5, u + 2.5, wide + 0.5 + deep));
+      const w = r.pick([4.5, 5, 6, 7]), cut = r.odds(0.7) ? tailHalf(deep * (0.4 + 0.2 * r())) : 0; // prettier-ignore
+      if (i < n - 1 || r.odds(0.6)) blocks.push((cut ? [[0, cut - 0.5], [cut, deep]] : [[0, deep]]).map(([a, b]) => P.room(r.mix(TAIL_SIDE).concat("hall", "heart"), u + 3, wide + 0.5 + a, u + 3 + w, wide + 0.5 + b))); // prettier-ignore
+      u += blocks.length > i ? 3.5 + w : 3;
+    }
+    if (first) blocks.unshift([P.room(r.mix(TAIL_SIDE).concat("hall"), 0, wide + 0.5, first - 0.5, wide + 0.5 + r.int(5, deep))]);
+    const end = u - 0.5, cut = tailHalf(end * (0.35 + 0.3 * r())), low = []; // prettier-ignore
+    main.push(P.room("way", 0, 0, cut - 0.5, wide), P.room("way", cut, 0, end, wide));
+    P.link(...main, r.pick(["gate", "arch"]));
+    P.knit([...main, ...teeth, ...blocks.flat()], 0.72, "door");
+    for (const t of teeth) for (const m of main) P.link(m, t, r.pick(["arch", "gate", "door"]));
+    // on the other side of the walk: one great room, and what is beside it
+    const big = P.beside(main[r.int(0, 1)], "L", r.pick(["heart", "set", "hall"]), { u: 0.3 + 0.4 * r() });
+    if (big) low.push(big, P.beside(big, r.pick(["A", "B"]), r.pick(TAIL_SIDE), { tight: true }));
+    const goal = P.beside(r.pick(teeth), "R", "goal", { u: 0.5, tight: true }) || P.beside(main[1], "B", "goal", { u: 0.5 });
+    P.knit([goal, ...teeth, ...blocks.flat(), ...low], 0.6);
+    P.goals = [goal, big].filter(Boolean);
+    P.front = [...main, ...low, ...(blocks[0] || [])].filter(Boolean);
+  },
+  // a yard in the middle: rooms on all its sides, whose gates open on it and whose doors lead on round it; one long walk outside them
+  yard(P, r) {
+    const [w, d] = r.pick([[r.int(11, 14), r.pick([6.5, 7, 8])], [r.int(7, 8), r.int(11, 14)], [r.int(9, 11), r.int(8, 10)]]), c = P.room(["set", "heart", "hall"], 0, 0, w, d), D = () => r.pick([4, 4.5, 5, 6]), sides = []; // prettier-ignore
+    if (!c) return void (P.goals = []);
+    // a flank from u0 to u1 cut in n rooms
+    const flank = (u0, u1, v0, v1, n, turned) => {
+      const got = [], step = (u1 - u0 + 0.5) / n, cuts = [u0]; // prettier-ignore
+      for (let i = 1; i < n; i++) cuts.push(tailHalf(u0 + step * i + (r() - 0.5) * 1.5));
+      cuts.push(u1 + 0.5);
+      for (let i = 0; i < n; i++)
+        got.push(
+          P.room(
+            r.mix(["side", "side", "rest"]).concat("hall"),
+            ...(turned ? [v0, cuts[i], v1, cuts[i + 1] - 0.5] : [cuts[i], v0, cuts[i + 1] - 0.5, v1]),
+          ),
+        );
+      sides.push(got.filter(Boolean));
+      return got.filter(Boolean);
+    };
+    const a = D(),
+      b = D(),
+      top = D(),
+      low = D(),
+      open = r.int(0, 3),
+      gone = r.odds(0.45) ? (open + r.pick([1, 3])) % 4 : -1; // (one side, or two that meet, stand open) // prettier-ignore
+    if (open !== 0 && gone !== 0) flank(-a - 0.5, w + 0.5 + b, -0.5 - top, -0.5, r.int(2, 4));
+    if (open !== 1 && gone !== 1) flank(0, d, w + 0.5, w + 0.5 + b, r.int(1, 2), true);
+    if (open !== 2 && gone !== 2) flank(-a - 0.5, w + 0.5 + b, d + 0.5, d + 0.5 + low, r.int(2, 4));
+    if (open !== 3 && gone !== 3) flank(0, d, -0.5 - a, -0.5, r.int(1, 2), true);
+    const all = sides.flat();
+    for (const s of sides) for (const q of r.mix(s).slice(0, 2)) P.link(c, q, "gate");
+    P.knit(all, 0.85);
+    // the walk along the back of one flank
+    const s = r.pick(sides.filter(s => s.length > 1)) || sides[0], x = P.ax ? "z" : "x", z = P.ax ? "x" : "z", u0 = Math.min(...s.map(q => q[x + "0"])), u1 = Math.max(...s.map(q => q[x + "1"])), v0 = Math.min(...s.map(q => q[z + "0"])), v1 = Math.max(...s.map(q => q[z + "1"])), before = (v0 + v1) / 2 < d / 2; // prettier-ignore
+    const walk = u1 - u0 > 6 && P.room("way", u0, before ? v0 - 3 : v1 + 0.5, u1, before ? v0 - 0.5 : v1 + 3);
+    if (walk) for (const q of r.mix(s).slice(0, 2)) P.link(walk, q, "door");
+    const goal = (walk && P.beside(walk, r.pick(["A", "B"]), "goal", { u: 0.5 })) || P.beside(r.pick(all), r.pick(["L", "R", "A", "B"]), "goal", { tight: true }); // prettier-ignore
+    if (goal) for (const q of all) if (r.odds(0.6)) P.link(goal, q, "door");
+    const head = P.beside(r.pick(all), r.pick(["L", "R", "A", "B"]), r.pick(["heart", "hall"]), { tight: true });
+    P.goals = [goal, head, c].filter(Boolean);
+    P.front = all.concat(head || []);
+  },
+  // a ring with a piece missing: where it was you go round the wheel by a gangway outside
+  shoe(P, r) {
+    const w = r.int(9, 12), d = r.int(9, 11), c = P.room(["heart", "set"], 0, 0, w, d), wide = r.pick([2.5, 3]), a = wide + 0.5; // prettier-ignore
+    if (!c) return void (P.goals = []);
+    const N = P.room("way", 0, -a, w, -0.5), S = P.room("way", 0, d + 0.5, w, d + a), W = P.room("way", -a, -a, -0.5, d + a), row = []; // prettier-ignore
+    P.link(W, N, r.pick(["arch", "door"])), P.link(W, S, r.pick(["arch", "door"])); // prettier-ignore
+    for (const q of r.mix([N, W, S]).slice(0, r.int(1, 2))) P.link(c, q, "door");
+    // the two ends of it, and the gangway from one to the other, past the open side of the wheel hall
+    const e = r.pick([4.5, 5, 6]), n0 = P.room(r.mix(TAIL_SIDE), w + 0.5, -a - r.int(1, 3), w + 0.5 + e, 1.5), s0 = P.room(r.mix(TAIL_SIDE), w + 0.5, d - 1.5, w + 0.5 + e, d + a + r.int(1, 3)); // prettier-ignore
+    P.link(N, n0, "door"), P.link(S, s0, "door"); // prettier-ignore
+    const v = w + 0.5 + r.pick([0, 0.5, e - 2.5]);
+    P.outside(n0, s0, v, 2, v + 2.5, d - 2);
+    for (const [q, side] of [[N, "L"], [W, "A"], [S, "R"]]) for (let i = r.int(1, 2); i--; ) row.push(P.beside(q, side, r.pick(["side", "side", "rest", "hall"]), { tight: true })); // prettier-ignore
+    const goal = P.beside(r.pick([n0, s0]) || W, "B", "goal", { u: 0.5 }) || P.beside(r.pick([N, S]), r.pick(["L", "R"]), "goal", {}); // prettier-ignore
+    P.knit([n0, s0, goal, ...row], 0.7);
+    P.goals = [goal, c].filter(Boolean);
+    P.front = [W, ...row, N, S].filter(Boolean);
+  },
+  // two great halls side by side with one walk between them and a walk round both: an eight
+  eight(P, r) {
+    const w = r.int(9, 11), d = r.int(9, 11), w2 = r.int(8, 11), wide = r.pick([2, 2.5, 3]), m = wide + 1; // prettier-ignore
+    const A = P.room(["heart", "set"], 0, 0, w, d), B = P.room(["set", "hall", "heart"], w + m, 0, w + m + w2, d), M = P.room("way", w + 0.5, 0, w + 0.5 + wide, d), end = w + m + w2; // prettier-ignore
+    const cut = tailHalf(w * 0.5), N = [P.room("way", -0.5 - wide, -0.5 - wide, end - cut, -0.5)], S = [P.room("way", cut, d + 0.5, end + 0.5 + wide, d + 0.5 + wide)], W = P.room("way", -0.5 - wide, 0, -0.5, d + r.pick([0, 3.5])), E = P.room("way", end + 0.5, r.pick([0, -3.5]), end + 0.5 + wide, d); // prettier-ignore
+    N.push(P.room(TAIL_SIDE, end - cut + 0.5, -0.5 - r.int(4, 5), end, -0.5)), S.push(P.room(TAIL_SIDE, 0, d + 0.5, cut - 0.5, d + 0.5 + r.int(4, 5))); // prettier-ignore
+    const round = [...N, E, ...S, W], outer = []; // prettier-ignore
+    P.knit([...round, M], 1);
+    for (const q of [A, B]) { let n = 2; for (const k of r.mix([M, ...round])) if (n && P.link(q, k, "door")) n--; } // prettier-ignore
+    for (const [q, side] of r.mix([[N[0], "L"], [W, "A"], [S[0], "R"], [E, "B"]]).slice(0, r.int(2, 4))) outer.push(P.beside(q, side, r.pick(["side", "rest", "side"]), { tight: true })); // prettier-ignore
+    const goal = P.beside(...r.pick([[E, "B"], [S[0], "R"], [N[0], "L"]]), "goal", { u: r() }) || P.beside(E || W, r.pick(["B", "A"]), "goal", {}); // prettier-ignore
+    P.knit([goal, ...outer], 0.8);
+    P.goals = [goal, B].filter(Boolean);
+    P.front = [W, ...outer, N[0], S[0]].filter(Boolean);
+  },
+  // a cross: a long hall, the crossing, an arm on each side, the last hall behind it; small rooms in the corners between them
+  cross(P, r) {
+    const n = r.pick([6, 7, 8]), len = r.int(10, 14), c = r.pick([7.5, 8, 9]), t = r.int(5, 8), g = r.int(8, 11), m = (n - c) / 2, X = P.room(["heart", "hall", "set"], len + 0.5, m, len + 0.5 + c, m + c); // prettier-ignore
+    const N = P.room("hall", 0, 0, len, n), G = P.room("goal", len + 1 + c, (n - 7) / 2, len + 1 + c + g, (n + 7) / 2); // prettier-ignore
+    if (!N || !X) return void (P.goals = []);
+    const arm = v0 => P.room(r.mix(["rest", "side", "set"]).concat("hall"), len + 0.5 + r.pick([0, 1]), v0, len + 0.5 + c - r.pick([0, 1]), v0 + t), L = arm(m - 0.5 - t), R = arm(m + c + 0.5); // prettier-ignore
+    P.link(N, X, r.pick(["arch", "door"])), P.link(X, G, "door"), P.link(X, L, r.pick(["arch", "door"])), P.link(X, R, r.pick(["arch", "door"])); // prettier-ignore
+    const cells = [];
+    for (const s of ["L", "R"]) {
+      const q = P.row(s, s === "L" ? -0.5 : n + 0.5, len - r.int(5, 9), len, r.mix(["side", "rest", "side"]).slice(0, 2), {
+        most: 6,
+        deep: [3, 5],
+      });
+      for (const k of q) P.link(N, k, "door");
+      cells.push(...q);
+      if (G && r.odds(0.75)) { const k = P.beside(G, s, "side", { u: 0, tight: true }); k && cells.push(k); } // prettier-ignore
+    }
+    if (r.odds(0.5)) cells.push(P.beside(N, "A", r.pick(["set", "rest"]), { u: 0.5 }));
+    P.knit([L, R, ...cells], 0.9);
+    P.goals = [G, X].filter(Boolean);
+    P.front = [N, ...cells].filter(Boolean);
+  },
+  // beds in rows: rooms of one breadth stand in columns, each column pushed up or down against the last, nearly every wall with a way through
+  terraces(P, r) {
+    const cols = r.int(3, 4), all = []; // prettier-ignore
+    let u = 0;
+    for (let i = 0; i < cols; i++) {
+      const w = i % 2 ? r.pick([4, 5, 6]) : r.pick([5, 7.5, 9]), n = w > 7 ? 2 : 3, got = []; // prettier-ignore
+      let v = r.int(-4, 3);
+      for (let j = 0; j < n; j++) {
+        const d = w > 7 && j === i % 2 ? r.int(8, 10) : r.pick([4, 4.5, 5, 6]);
+        got.push(
+          P.room(
+            d > 7 ? ["hall", "heart", "set", "side"] : r.mix(["side", "side", "rest"]).concat("hall", "heart"),
+            u,
+            v,
+            u + w,
+            v + d,
+          ),
+        );
+        v += d + 0.5;
+      }
+      all.push(...got);
+      u += w + 0.5;
+    }
+    P.knit(all, 0.75);
+    const last = all[all.length - 1 - r.int(0, 1)], goal = P.beside(last, r.pick(["B", "R"]), "goal", { tight: true }) || P.beside(last, "B", "goal", {}); // prettier-ignore
+    if (goal) for (const q of all) if (r.odds(0.6)) P.link(q, goal, "door");
+    P.goals = [goal, ...r.mix(all)].filter(Boolean);
+    P.front = all.filter(Boolean);
+  },
+  // two squares with two streets between them, a row of small rooms between the streets
+  twin(P, r) {
+    const a = r.int(9, 12), b = r.pick([7.5, 8.5, 9.5]), wide = r.pick([2.5, 3]), len = r.int(9, 13), s = r.pick([4, 4.5, 5]), A = P.room(["hall", "heart"], 0, 0, a, a), h = wide * 2 + s + 1; // prettier-ignore
+    if (!A) return void (P.goals = []);
+    const v = tailHalf((a - h) * r()), B = P.room(["heart", "set", "hall"], a + 1 + len, tailHalf(v + (h - b) * (0.2 + 0.6 * r())), a + 1 + len + b, tailHalf(v + (h - b) * 0.4) + b + 1), one = P.room("way", a + 0.5, v, a + 0.5 + len, v + wide), two = P.room("way", a + 0.5, v + wide + s + 1, a + 0.5 + len, v + h); // prettier-ignore
+    const cut = tailHalf(len * (0.35 + 0.3 * r())), mid = [[0, cut - 0.5], [cut, len]].map(([p, q]) => P.room(["side", "rest"], a + 0.5 + p, v + wide + 0.5, a + 0.5 + q, v + wide + 0.5 + s)), rows = []; // prettier-ignore
+    for (const w of [one, two])
+      ((P.link(A, w, r.pick(["arch", "door"])), P.link(w, B, r.pick(["arch", "door"]))),
+        mid.forEach(q => r.odds(0.7) && P.link(w, q, "door")));
+    for (const [w, side, line] of [[one, "L", v - 0.5], [two, "R", v + h + 0.5]]) { const got = P.row(side, line, a + 0.5 + r.int(0, 3), a + 0.5 + len, r.mix(["side", "side", "rest"]).slice(0, r.int(1, 2)), { gap: 0.4, deep: [3.5, 6] }); for (const q of got) P.link(w, q, "door"); rows.push(...got); } // prettier-ignore
+    const goal = B && (P.beside(B, r.pick(["B", "L", "R"]), "goal", { u: 0.5 }) || P.beside(B, "B", "goal", {})), more = P.beside(A, r.pick(["L", "R", "A"]), r.pick(["set", "rest"]), { u: r() }); // prettier-ignore
+    P.knit([goal, more, A, B, ...rows], 0.6);
+    P.goals = [goal, B].filter(Boolean);
+    P.front = [A, more, ...rows].filter(Boolean);
+  },
+  // a small wreck: what is left of a ship, five to seven rooms. One great room with a few round it, or a stump of a passage
+  scrap(P, r) {
+    if (r.odds(0.5)) {
+      const c = P.beside, k = P.kinds(r.pick(["heart", "hall", "set"])).map(k => [k, P.size(k, { w: [6, 11], d: [6, 11] })]).find(v => v[1]) || [TAIL_BASIC.heart, [7, 7]], X = P.add(k[0].role, 0, 0, ...k[1], k[0]), S = r.mix(["N", "E", "S", "W"]); // prettier-ignore
+      const got = S.slice(0, r.odds(0.7) ? 3 : 2).map((s, i) => c(X, s, i ? r.pick(["side", "rest", "side"]) : "goal", { u: i ? r() : 0.5, tight: true })), more = got.slice(-1).filter(Boolean).map((q, i) => c(q, S[(i + 2) % 4], r.pick(["side", "way"]), { tight: true, ...(r.odds(0.5) && { w: [2.5, 5], d: [2.5, 5] }) })); // prettier-ignore
+      P.knit([X, ...got.slice(1), ...more], 1), P.knit([X, ...got, ...more], 0.35); // prettier-ignore
+      P.goals = [got[0], X].filter(Boolean);
+      P.front = [...more, ...got.slice(1), X].filter(Boolean);
+    } else {
+      const wide = r.pick([2.5, 3]), len = r.int(7, 11), W = P.room("way", 0, 0, len, wide), cut = tailHalf(len * 0.5), d = r.pick([4.5, 5, 6]), rows = [P.room(r.mix(TAIL_SIDE), 0, -0.5 - d, cut - 0.5, -0.5), P.room(["rest", "side"], cut, -0.5 - d, len + r.int(0, 2), -0.5), P.room(["set", "heart", "hall", "side"], r.int(0, 2), wide + 0.5, len, wide + 0.5 + r.int(6, 8))]; // prettier-ignore
+      for (const q of rows) P.link(W, q, "door");
+      const goal = P.beside(W, "B", "goal", { u: r(), tight: true }); // prettier-ignore
+      P.knit(rows, 1), P.knit([...rows, goal], 0.45); // prettier-ignore
+      P.goals = [goal, rows[2]].filter(Boolean);
+      P.front = [W, ...rows].filter(Boolean);
+    }
+  },
+});
+// (a hull may also say `shapes: [...]` itself: names of these or functions of its own; one with a function as its `shape` gets two of the common ones beside it)
+const TAIL_FORMS = { spine: ["spine", "broken", "comb"], ring: ["ring", "shoe", "eight"], halls: ["halls", "cross"], winding: ["winding", "terraces"], mirror: ["mirror", "yard", "comb"], hub: ["hub", "twin"] }; // prettier-ignore
+// the shapes a hull has to draw from
+const tailFormsOf = hull => (hull && hull.shapes) || TAIL_FORMS[(hull && hull.shape) || "spine"] || [hull.shape, "twin", "eight"];
+// how big a ship is, before anything of it is made (the chart says it): "small" a wreck of five to seven rooms, "middle", "big" three decks. A tale has its own size, always "middle" unless it asks: want.size
+function tailSizeOf(seed, wish = {}) {
+  if (wish.size) return wish.size;
+  const T = TAIL.tales[wish.tale], r = tailRnd(seed).fork("how big"); // prettier-ignore
+  if (T) return (T.want && T.want.size) || "middle";
+  if (wish.decks) return wish.decks > 2 ? "big" : "middle";
+  return r.weigh([["small", 3], ["middle", 6], ["big", 1 + (wish.reach || 0) * 0.7]]); // prettier-ignore
+}
+
 // ---------- ways through it ----------
 // how many doors from room `from` to every other: a list by room id (99: no way). skip(link): this one is shut
 function tailFar(P, from, skip) {
@@ -532,14 +799,28 @@ function tailTwoWays(P, a, b) {
 }
 
 // ---------- the way in, the way out ----------
+// a passage along the west side of some room far from the goal, going on past the end of the ship to the north or the south (P.out). Nothing when there is no place
+function tailSleeve(P, goal) {
+  const r = P.r, far = tailFar(P, goal), out = r.pick([-1, 1]), w = r.pick([2, 2.5, 3]); // prettier-ignore
+  for (const q of r.mix((P.front || P.rooms).filter(q => q !== goal && !q.out && far[q.id] < 99 && far[q.id] >= 1)).slice(0, 8)) {
+    const len = r.int(8, 13), z0 = out < 0 ? q.z0 + 3 - len : q.z1 - 3, x0 = q.x0 - 0.5 - w, n = P.free(x0 - 5, z0, x0 + w, z0 + len) && P.add("way", x0, z0, w, len); // prettier-ignore
+    if (!n) continue;
+    P.link(q, n, r.pick(["arch", "door"]));
+    for (const p of P.rooms) if (p !== goal && r.odds(0.6)) P.link(p, n, "door");
+    return void ((P.sleeve = n), (P.out = out));
+  }
+}
 // the room you come in by, on the west side of some room far from the goal. The lock stands outside it. mirrors everything if there is no place on this side
 function tailWayIn(P, goal) {
-  const r = P.r;
+  // (now by one end of her, now by the other, now by the middle: so that she does not lie the same way round the lock each time)
+  const r = P.r, lean = r.pick([-1, 1, -1, 1, 0]) * 25, lo = Math.min(...P.rooms.map(q => q.z0)), hi = Math.max(...P.rooms.map(q => q.z1)); // prettier-ignore
+  // (often a long passage first, along her side and past the end of it: she then lies all to one side of the lock)
+  if (!P.small && r.odds(P.hull.shape === "mirror" ? 0.9 : 0.55)) tailSleeve(P, goal);
   for (let turn = 0; turn < 2; turn++) {
     const far = tailFar(P, goal),
-      list = (P.front || P.rooms)
+      list = (P.sleeve && !turn ? [P.sleeve] : P.front || P.rooms)
         .filter(q => q !== goal && far[q.id] < 99 && far[q.id] >= 2)
-        .map(q => [far[q.id] + (r() - 0.5) * 4, q])
+        .map(q => [far[q.id] + (r() - 0.5) * 4 + (lean * ((q.z0 + q.z1) / 2 - (lo + hi) / 2)) / (hi - lo), q])
         .sort((a, b) => b[0] - a[0])
         .map(v => v[1]);
     for (const q of list) {
@@ -550,7 +831,7 @@ function tailWayIn(P, goal) {
         const [w, d] = size;
         for (let t = 0; t < 5; t++) {
           const x0 = q.x0 - 0.5 - w,
-            z0 = tailHalf(lerpT(q.z0 - d + 2.5, q.z1 - 2.5, r())),
+            z0 = tailHalf(lerpT(q.z0 - d + 2.5, q.z1 - 2.5, q === P.sleeve ? (P.out > 0 ? 1 - t * 0.06 : t * 0.06) : r())),
             zd = tailHalf(z0 + d / 2 + (d >= 5 ? r.pick([-0.5, 0, 0.5]) : 0));
           if (!P.free(x0, z0, x0 + w, z0 + d) || !P.free(x0 - 4.5, zd - 2, x0 - 0.5, zd + 2)) continue;
           const n = P.add("entry", x0, z0, w, d, k);
@@ -607,7 +888,7 @@ function tailFlip(P, ax) {
 
 // ---------- the locks ----------
 // a shut door that opens only from beyond it, near the way in, on the short way; then what would cut the long way short is taken out
-function tailFarLock(P, start, goal, long, short, entry) {
+function tailFarLock(P, start, goal, long, short, entry, least = 4) {
   const far = short[Math.min(short.length - 1, short.length > 3 ? P.r.int(0, 1) : 0)];
   far.lock = { by: "far", other: "rig" };
   far.near = tailWayRooms(start, short)[short.indexOf(far)];
@@ -615,7 +896,7 @@ function tailFarLock(P, start, goal, long, short, entry) {
   const main = new Set(long),
     keep = new Set([...long, ...short]),
     shut = l => l === far,
-    want = Math.max(4, long.length - 1);
+    want = Math.max(least, long.length - 1);
   for (const l of P.r.mix(P.links)) {
     if (tailFar(P, entry, shut)[goal.id] >= want) break;
     if (keep.has(l)) continue;
@@ -714,11 +995,13 @@ function tailLocks(P, entry, goal, long, far, n) {
         (q.role === "way" ? -2 : 0) -
         (used.has(q) ? 4 : 0) +
         r() * 1.5;
-      let list = P.rooms.filter(q => zone[q.id] <= k && away[q.id] >= 2 && away[q.id] < 99 && q.role !== "duct" && q !== entry);
+      let list = P.rooms.filter(
+        q => zone[q.id] <= k && away[q.id] >= 2 && away[q.id] < 99 && q.role !== "duct" && !q.out && q !== entry,
+      );
       if (!list.length) {
         // (nowhere is far enough: a room more, at the end of the longest way there is on this side)
         const from = P.rooms
-          .filter(q => zone[q.id] <= k && away[q.id] >= 1 && away[q.id] < 99)
+          .filter(q => zone[q.id] <= k && away[q.id] >= 1 && away[q.id] < 99 && !q.out)
           .sort((a, b) => away[b.id] - away[a.id]);
         for (const q of from) {
           const n = r
@@ -731,7 +1014,7 @@ function tailLocks(P, entry, goal, long, far, n) {
       }
       if (!list.length) l.lock.by = "jam";
       else {
-        const at = list.sort((a, b) => score(b) - score(a))[0],
+        const at = tailBest(list, score),
           sort = by === "key" ? r.pick(["key", "card"]) : r.pick(["spark", "fuse"]);
         used.add(at);
         l.lock.key = "k" + P.deck + "_" + k;
@@ -739,7 +1022,7 @@ function tailLocks(P, entry, goal, long, far, n) {
       }
     }
     // the second answer: a low way through from this side to the next one, else muscle and noise
-    const good = q => zone[q.id] <= k && q.role !== "duct", beyond = q => zone[q.id] === k + 1 && q.role !== "duct"; // prettier-ignore
+    const good = q => zone[q.id] <= k && q.role !== "duct" && !q.out, beyond = q => zone[q.id] === k + 1 && q.role !== "duct" && !q.out; // prettier-ignore
     let crawl = null;
     if (r.odds(l.lock.by === "jam" ? 1 : 0.7)) {
       const pairs = [];
@@ -816,18 +1099,18 @@ const clampT = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- a whole deck ----------
 // one try; null when it did not come out well. o: { n: deck, last, need: kinds that must be there, reach, size }
-function tailDeckTry(run, r, o) {
-  const hull = TAIL.hulls[run.hull] || { shape: "spine" },
-    P = tailPlanBoard(run.hull, r, { need: o.need, n: o.size, reach: run.reach }),
+function* tailDeckTry(run, r, o) {
+  const P = tailPlanBoard(tailHullAt(run, o.n), r, { need: o.need, n: o.size, reach: run.reach, small: o.small }),
     no = why => ((TAILP.why[why] = (TAILP.why[why] || 0) + 1), null);
   P.deck = o.n;
   TAILP.tries++;
-  (typeof hull.shape === "function" ? hull.shape : TAIL_SHAPES[hull.shape] || TAIL_SHAPES.spine)(P, r);
-  if (P.rooms.length < 7) return no("few rooms");
+  (typeof o.form === "function" ? o.form : TAIL_SHAPES[o.form] || TAIL_SHAPES.spine)(P, r);
+  if (P.rooms.length < (o.small ? 4 : 7)) return no("few rooms");
+  yield;
   if (r.odds(0.5)) tailFlip(P, "x");
   if (r.odds(0.5)) tailFlip(P, "z");
   // the goal; what cannot be reached at all is joined, or taken away
-  const goal = P.goals[0];
+  const goal = P.goals.find(q => !q.out);
   if (!goal) return no("no goal");
   if (!o.last && goal.role === "goal") goal.role = "heart"; // (the true goal is on the last deck)
   goal.tags.push("goal");
@@ -846,16 +1129,18 @@ function tailDeckTry(run, r, o) {
     const far = tailFar(P, entry);
     if (P.rooms.some(q => far[q.id] === 99)) return no("loose rooms");
   }
+  yield;
   let link = null;
   if (!o.last && !(link = tailWayOn(P, goal))) return no("no way on");
   // the big loop
   // (it begins in the way in, or in the first room after it)
   for (const q of P.rooms) if (q !== entry && q !== goal && r.odds(0.4)) P.link(entry, q, "door");
   const near1 = P.links.filter(l => !l.gone && (l.a === entry || l.b === entry)).map(l => (l.a === entry ? l.b : l.a)),
-    starts = near1.length > 1 ? [entry, ...near1] : near1,
+    starts = [...(near1.length > 1 ? [entry, ...near1] : near1), ...(P.sleeve ? P.links.filter(l => !l.gone && (l.a === P.sleeve || l.b === P.sleeve)).map(l => (l.a === P.sleeve ? l.b : l.a)) : [])],
     loop = () => { for (const s of starts) { const t = s !== goal && tailTwoWays(P, s, goal); if (t) return ((start = s), t); } return null; }; // prettier-ignore
   let start = entry;
   let two = loop();
+  yield;
   for (let i = 0; !two && i < 4; i++) {
     // (there is only one way: one more passage, from near the way in to somewhere near the goal)
     const near = tailFar(P, entry), fg = tailFar(P, goal), a = r.mix(P.rooms.filter(q => near[q.id] < 3)), b = r.mix(P.rooms.filter(q => fg[q.id] < 2)); // prettier-ignore
@@ -864,24 +1149,30 @@ function tailDeckTry(run, r, o) {
       for (const q of b.slice(0, 4)) if (!made && p !== q) made = P.link(p, q, "door") || tailTunnelSafe(P, p, q);
     if (!made) break;
     two = loop();
+    yield;
   }
   if (!two) return no("one way only");
   const [long, short] = two;
-  if (start !== entry)
-    long.unshift(P.links.find(l => !l.gone && ((l.a === entry && l.b === start) || (l.b === entry && l.a === start))));
+  if (start !== entry) long.unshift(...(tailWayTo(P, entry, start) || []));
+  if (new Set(tailWayRooms(entry, long)).size !== long.length + 1) return no("round and round");
   if (long.length < (o.size > 9 ? 4 : 3)) return no("too near");
-  const far = tailFarLock(P, start, goal, long, short, entry);
+  yield;
+  const far = tailFarLock(P, start, goal, long, short, entry, o.small ? 3 : 4);
   if (!far) return no("cut short");
+  yield;
   const locks = tailLocks(P, entry, goal, long, far, o.locks);
   if (!locks.length) return no("no lock");
-  if (P.rooms.length > 18) return no("too many");
+  const walk = P.rooms.filter(q => q.role !== "duct").length;
+  if (P.rooms.length > 18 || (o.small && walk > o.small)) return no("too many");
+  if (o.small && walk < 5) return no("few rooms");
+  yield;
   if (!tailDoorSpots(P)) return no("doors meet");
   if (
     link &&
     P.links.some(l => !l.gone && l.ax === 2 && Math.abs(l.line - link.x + 0.25) < 0.1 && Math.abs(l.at - link.z) < l.w / 2 + 1.8)
   )
     return no("doors meet");
-  return tailDeckOut(P, { start, entry, goal, long, short, far, locks, link, n: o.n, last: o.last });
+  return tailDeckOut(P, { form: o.form, start, entry, goal, long, short, far, locks, link, n: o.n, last: o.last });
 }
 // a passage, or nothing changed at all
 function tailTunnelSafe(P, a, b) {
@@ -912,6 +1203,7 @@ function tailDeckOut(P, o) {
     locks: [],
     link: null,
     last: o.last,
+    shape: typeof o.form === "string" ? o.form : o.form.name || "own",
   };
   const links = P.links.filter(l => !l.gone);
   links.forEach((l, i) => {
@@ -955,6 +1247,7 @@ function tailDeckOut(P, o) {
       power: Math.floor(((cx[i] - lo) / (hi - lo)) * parts),
       zone: P.zone[i] ?? 0,
       tags: q.tags,
+      ...(q.out && { out: true }),
       put,
     });
   });
@@ -998,12 +1291,14 @@ function tailHeat(D, reach) {
   }
 }
 // may something of this sort be put in room q
-const tailMay = (q, what) => q.role !== "duct" && ((tailKind(q.kind).holds || []).includes(what) || !!tailKind(q.kind).plain);
+const tailMay = (q, what) =>
+  q.role !== "duct" && !q.out && ((tailKind(q.kind).holds || []).includes(what) || !!tailKind(q.kind).plain);
 // is there floor enough for [w, d] beside the ways? With D (its deck) the doors are looked at, and what stands there already; keep: that floor is taken
 const tailBig = (q, w = 1, d = 1, free, D, keep, rnd) => {
   const a = q.x1 - q.x0,
     b = q.z1 - q.z0,
     m = free ? 2.2 : 1.3;
+  if (q.out) return false;
   if (!((a >= w + 0.8 && b >= d + m) || (b >= w + 0.8 && a >= d + m))) return false;
   if (!D) return true;
   // the floor before each door
@@ -1027,57 +1322,71 @@ const tailBig = (q, w = 1, d = 1, free, D, keep, rnd) => {
     for (let x = q.x0 + 0.1; x + w <= q.x1; x += 0.4) for (const [z, side, yaw] of [[q.z0, "N", Math.PI / 2], [q.z1 - d, "S", -Math.PI / 2]]) if (ok(x, z, x + w, z + d)) tries.push([x, z, x + w, z + d, side, yaw, d / 2 + 0.62]); // prettier-ignore
     for (let z = q.z0 + 0.1; z + w <= q.z1; z += 0.4) for (const [x, side, yaw] of [[q.x0, "W", 0], [q.x1 - d, "E", Math.PI]]) if (ok(x, z, x + d, z + w)) tries.push([x, z, x + d, z + w, side, yaw, d / 2 + 0.62]); // prettier-ignore
   }
-  const t = (rnd ? rnd.mix(tries) : tries).find(t => tailStillWhole(q, ins, [...kept, t]));
+  if (!tries.length) return false;
+  const t = (rnd ? rnd.mix(tries) : tries).find(tailStillWhole(q, ins, kept));
   if (t && keep) kept.push(t);
   return t || false;
 };
 // can you still walk from every door of room q to every other, and stand before each thing, with these places taken? The same net and the same measures as K.clear in 52
-function tailStillWhole(q, ins, took) {
-  const w = q.x1 - q.x0, d = q.z1 - q.z0, nx = Math.max(1, Math.floor(w / 0.25)), nz = Math.max(1, Math.floor(d / 0.25)), net = new Uint8Array(nx * nz), R = 0.42; // prettier-ignore
-  let free = 0;
-  for (let j = 0; j < nz; j++) {
-    const z = q.z0 + ((j + 0.5) * d) / nz;
-    if (z <= q.z0 + 0.36 || z >= q.z1 - 0.36) continue;
-    for (let i = 0; i < nx; i++) {
-      const x = q.x0 + ((i + 0.5) * w) / nx;
-      if (x <= q.x0 + 0.36 || x >= q.x1 - 0.36) continue;
-      free++;
-      let on = 1;
-      for (let k = 0; k < took.length && on; k++) {
-        const t = took[k], u = x < t[0] ? t[0] - x : x > t[2] ? x - t[2] : 0, v = z < t[1] ? t[1] - z : z > t[3] ? z - t[3] : 0; // prettier-ignore
-        if (u * u + v * v < R * R) on = 0;
-      }
-      net[j * nx + i] = on;
-    }
-  }
-  const cell = (x, z) =>
+// gives a question to ask of one more place at a time: what stands there already is worked out once
+function tailStillWhole(q, ins, kept) {
+  const w = q.x1 - q.x0, d = q.z1 - q.z0, nx = Math.max(1, Math.floor(w / 0.25)), nz = Math.max(1, Math.floor(d / 0.25)), base = new Uint8Array(nx * nz), net = new Uint8Array(nx * nz), line = new Uint16Array(nx * nz), R = 0.42; // prettier-ignore
+  const cx = i => q.x0 + ((i + 0.5) * w) / nx,
+    cz = j => q.z0 + ((j + 0.5) * d) / nz,
+    cell = (x, z) =>
       Math.max(0, Math.min(nz - 1, Math.floor(((z - q.z0) / d) * nz))) * nx +
       Math.max(0, Math.min(nx - 1, Math.floor(((x - q.x0) / w) * nx))),
-    must = [
-      ...ins.map(p => cell(...p)),
-      ...took.map(t => cell((t[0] + t[2]) / 2 + Math.cos(t[5]) * t[6], (t[1] + t[3]) / 2 + Math.sin(t[5]) * t[6])),
-    ];
-  if (!must.length || must.some(c => !net[c])) return false;
-  const line = [must[0]];
-  net[must[0]] = 2;
-  for (let a = 0; a < line.length; a++) {
-    const c = line[a], i = c % nx; // prettier-ignore
-    for (const n of [i ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, c - nx, c + nx]) if (net[n] === 1) ((net[n] = 2), line.push(n));
-  }
-  return line.length >= free * 0.3 && must.every(c => net[c] === 2);
+    before = t => cell((t[0] + t[2]) / 2 + Math.cos(t[5]) * t[6], (t[1] + t[3]) / 2 + Math.sin(t[5]) * t[6]),
+    // nobody walks where t stands
+    stamp = (on, t) => {
+      const i0 = Math.max(0, Math.floor(((t[0] - R - q.x0) / w) * nx) - 1), i1 = Math.min(nx - 1, Math.ceil(((t[2] + R - q.x0) / w) * nx) + 1), j0 = Math.max(0, Math.floor(((t[1] - R - q.z0) / d) * nz) - 1), j1 = Math.min(nz - 1, Math.ceil(((t[3] + R - q.z0) / d) * nz) + 1); // prettier-ignore
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0, z = cz(j), v = z < t[1] ? t[1] - z : z > t[3] ? z - t[3] : 0; i <= i1; i++) {
+          const x = cx(i), u = x < t[0] ? t[0] - x : x > t[2] ? x - t[2] : 0; // prettier-ignore
+          if (u * u + v * v < R * R) on[j * nx + i] = 0;
+        }
+    };
+  let free = 0;
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++)
+      if (cz(j) > q.z0 + 0.36 && cz(j) < q.z1 - 0.36 && cx(i) > q.x0 + 0.36 && cx(i) < q.x1 - 0.36)
+        (free++, (base[j * nx + i] = 1));
+  for (const t of kept) stamp(base, t);
+  const must = [...ins.map(p => cell(...p)), ...kept.map(before)],
+    whole = must.every(c => base[c]);
+  return t => {
+    if (!whole) return false;
+    net.set(base);
+    stamp(net, t);
+    const own = before(t);
+    if (!net[own] || must.some(c => !net[c])) return false;
+    let n = 1;
+    line[0] = own;
+    net[own] = 2;
+    for (let a = 0; a < n; a++) {
+      const c = line[a], i = c % nx; // prettier-ignore
+      if (i && net[c - 1] === 1) ((net[c - 1] = 2), (line[n++] = c - 1));
+      if (i < nx - 1 && net[c + 1] === 1) ((net[c + 1] = 2), (line[n++] = c + 1));
+      if (net[c - nx] === 1) ((net[c - nx] = 2), (line[n++] = c - nx));
+      if (net[c + nx] === 1) ((net[c + nx] = 2), (line[n++] = c + nx));
+    }
+    return n >= free * 0.3 && must.every(c => net[c] === 2);
+  };
 }
 // the tale's beats, each in a room it asks for, farther on than the one it comes after
-function tailBeats(run, r) {
+// gives how many of them found no floor of their own
+function* tailBeats(run, r) {
   const tale = TAIL.tales[run.tale];
-  if (!tale || !tale.beats) return true;
+  let tight = 0;
+  if (!tale || !tale.beats) return tight;
   const last = run.decks.length - 1,
     at = {},
     all = [...tale.beats],
     n = all.length,
     onDeck = (b, i) =>
       b.deck !== undefined ? Math.min(last, b.deck) : last ? Math.min(last, Math.floor(((i + 0.5) / n) * (last + 1))) : 0;
-  let ok = true;
-  all.forEach((b, i) => {
+  for (const [i, b] of all.entries()) {
+    yield;
     const D = run.decks[onDeck(b, i)],
       size = b.size || [1, 1],
       asks = [].concat(b.room || []),
@@ -1100,7 +1409,7 @@ function tailBeats(run, r) {
       (q.role === "way" ? 0.7 : 0) -
       (nextTo(q) ? 0 : 6) +
       r() * 0.8;
-    const best = list => list.sort((p, q) => score(q) - score(p))[0];
+    const best = list => tailBest(list, score);
     let q = null;
     for (const a of asks)
       if (!q) q = best(D.rooms.filter(v => (v.role === a || v.kind === a || v.tags.includes(a)) && fits(v, true) && nextTo(v)));
@@ -1108,16 +1417,15 @@ function tailBeats(run, r) {
     q ||= best(D.rooms.filter(v => fits(v)));
     if (!q && !b.spare) q = best(D.rooms.filter(v => fits(v, true)));
     if (!q && !b.spare)
-      ((q = best(
+      q = best(
         D.rooms.filter(
-          v => v.role !== "duct" && v.role !== "way" && (!before || before.deck < D.n || v.dist >= before.room.dist),
+          v => v.role !== "duct" && v.role !== "way" && !v.out && (!before || before.deck < D.n || v.dist >= before.room.dist),
         ),
-      )),
-        (ok = false));
-    if (!q) return;
+      );
+    if (!q) continue;
     at[b.id] = { room: q, deck: D.n };
     const place = tailBig(q, size[0] + 0.2, size[1] + 0.2, b.floor, D, true, r);
-    if (!place) TAILP.why.tight = (TAILP.why.tight || 0) + 1;
+    if (!place) (tight++, (TAILP.why.tight = (TAILP.why.tight || 0) + 1));
     q.put.push({
       what: "beat",
       id: b.id,
@@ -1127,11 +1435,11 @@ function tailBeats(run, r) {
       ...(b.who && { who: true }),
     });
     if (b.who) q.tags.push("person");
-  });
-  return ok;
+  }
+  return tight;
 }
 // kits, asides, loot, bottles, the clean cut, and who is here
-function tailFillDeck(run, D, r) {
+function* tailFillDeck(run, D, r) {
   const ends = D.rooms.filter(q => q.role !== "duct" && q.role !== "entry" && D.doors.filter(d => d.kind !== "crawl" && (d.a === q.id || d.b === q.id)).length < 2 && q.id !== D.goal),
     top = Math.max(...D.rooms.map(q => q.dist)) || 1,
     load = q => q.put.filter(p => p.what !== "foe").length / Math.max(1, ((q.x1 - q.x0) * (q.z1 - q.z0)) / 16),
@@ -1166,11 +1474,12 @@ function tailFillDeck(run, D, r) {
       q => -q.put.filter(p => p.what === "beat").length * 1.5 - (q.role === "way" ? 0.6 : 0),
     );
     if (q) q.put.push({ what: "aside", id: "" });
+    yield;
   }
   // the cut: where the feed comes in, off the way
   if (D.last) {
     const q = pick(
-      D.rooms.filter(q => q.role !== "duct" && q.role !== "entry"),
+      D.rooms.filter(q => q.role !== "duct" && q.role !== "entry" && !q.out),
       q => (D.main.includes(q.id) ? 0 : 1.6) + (q.role === "way" || q.role === "side" ? 0.8 : 0) - Math.abs(q.dist / top - 0.7),
     );
     if (q) q.put.push({ what: "cut", id: "" });
@@ -1183,34 +1492,69 @@ function tailFillDeck(run, D, r) {
   for (let i = 0; i < bottles; i++) {
     const want = (i + 0.6) / bottles,
       q = pick(
-        D.rooms.filter(q => q.role !== "duct" && q.role !== "entry" && !q.put.some(p => p.what === "bottle")),
+        D.rooms.filter(q => q.role !== "duct" && q.role !== "entry" && !q.out && !q.put.some(p => p.what === "bottle")),
         q => -Math.abs(q.dist / top - want) * 4 + (ends.includes(q) ? 0.5 : 0),
       );
     if (q) q.put.push({ what: "bottle", id: "b" + D.n + "_" + i });
   }
 }
+// is there room to stand beside door d, in the room with this id
+function tailRoomBeside(D, id, d) {
+  const q = D.rooms.find(v => v.id === id), [a, b] = d.ax ? [q.z0, q.z1] : [q.x0, q.x1]; // prettier-ignore
+  return Math.max(d.at - a, b - d.at) >= d.w / 2 + 1.25;
+}
+// from door d and the narrow way before it: the doorways on from there, at most two on, with room to stand beside them. A list of { id: the room, d: the doorway, s: its side, far: metres }, the nearest first
+function tailCorners(D, d0, home) {
+  const been = [home, d0.near], spot = d => (d.ax ? [d.line, d.at] : [d.at, d.line]), out = []; // prettier-ignore
+  let edge = [{ id: d0.near, at: spot(d0), far: 0 }];
+  for (let hop = 0; hop < 2; hop++) {
+    const next = [];
+    for (const e of edge)
+      for (const d of D.doors) {
+        if ((d.a !== e.id && d.b !== e.id) || d.kind === "crawl" || d.lock) continue;
+        const id = d.a === e.id ? d.b : d.a, q = D.rooms.find(v => v.id === id), at = spot(d); // prettier-ignore
+        if (been.includes(id) || q.role === "duct" || q.out) continue;
+        been.push(id);
+        next.push({ id, d, at, far: e.far + Math.hypot(at[0] - e.at[0], at[1] - e.at[1]), s: (d.ax ? (q.x0 + q.x1) / 2 : (q.z0 + q.z1) / 2) > d.line ? 1 : -1 }); // prettier-ignore
+      }
+    out.push(...next.filter(c => tailRoomBeside(D, c.id, c.d)));
+    edge = next;
+  }
+  return out.sort((a, b) => a.far - b.far);
+}
 // where somebody lives, one lock may be shut by a person and not by a key: they stand in the room behind it. What would have been the key is then a thing of theirs, so the deck can be finished as before, and the second answer (a low way, or force) stays what it was
 function tailKeeper(run, D, r) {
-  if (!["strippers", "holdouts", "rival"].includes(run.company) || !r.odds(0.65)) return;
-  const fits = d => {
-    const L = d.lock, id = d.near === d.a ? d.b : d.a, q = D.rooms.find(v => v.id === id); // prettier-ignore
-    return (
-      L &&
-      L.key &&
-      (d.kind === "door" || d.kind === "gate") &&
-      !["duct", "entry", "goal", "rest"].includes(q.role) &&
-      q.id !== D.goal &&
-      !q.torn &&
-      !q.tags.includes("person") &&
-      !q.put.some(p => p.what === "beat") &&
-      Math.min(q.x1 - q.x0, q.z1 - q.z0) >= 1.9 &&
-      tailBig(q, 0.7, 0.7, true, D) &&
-      q
-    );
-  };
-  const list = D.doors.filter(fits);
-  if (!list.length) return;
-  const d = r.pick(list), q = fits(d); // prettier-ignore
+  if (!["strippers", "holdouts", "rival"].includes(run.company) || !r.odds(0.46)) return;
+  // a room somebody can live in behind a door
+  const home = q =>
+    !["duct", "entry", "goal", "rest"].includes(q.role) &&
+    q.id !== D.goal &&
+    !q.out &&
+    !q.torn &&
+    !q.tags.includes("person") &&
+    !q.put.some(p => p.what === "beat") &&
+    Math.min(q.x1 - q.x0, q.z1 - q.z0) >= 1.9 &&
+    tailBig(q, 0.7, 0.7, true, D);
+  // (and somewhere to step aside when they come out to look)
+  const fair = d => tailRoomBeside(D, d.near, d) || !!tailCorners(D, d, "").length,
+    beyond = d => D.rooms.find(v => v.id === (d.near === d.a ? d.b : d.a)),
+    list = D.doors.filter(d => d.lock && d.lock.key && (d.kind === "door" || d.kind === "gate") && home(beyond(d)) && fair(d));
+  let d = null;
+  if (list.length) d = r.pick(list);
+  else {
+    // no lock of the deck will do: a room off the way with nothing in it that you must have. They have shut it, and their cup lies somewhere else
+    const free = D.doors.flatMap(v => (v.kind !== "door" || v.lock ? [] : [v.a, v.b].map(id => [v, D.rooms.find(q => q.id === id)])))
+      .filter(([v, q]) => D.doors.filter(e => e.a === q.id || e.b === q.id).length === 1 && q.id !== D.exit && !q.put.some(p => p.what === "key" || p.what === "cut" || p.what === "bottle") && home(q)); // prettier-ignore
+    if (!free.length) return;
+    const [v, q] = r.pick(free), near = D.rooms.find(e => e.id === (v.a === q.id ? v.b : v.a)), // prettier-ignore
+      spots = D.rooms.filter(e => e !== q && e !== near && !["duct", "entry", "way"].includes(e.role) && !e.out && !e.torn && !e.put.some(p => p.what === "key")); // prettier-ignore
+    if (near.out || !spots.length || !fair({ ...v, near: near.id })) return;
+    d = v;
+    d.near = near.id;
+    d.lock = { by: "person", other: "force", key: "k" + D.n + "_cup" };
+    r.pick(spots).put.push({ what: "key", id: d.lock.key, data: { sort: "cup", door: d.id } });
+  }
+  const q = beyond(d);
   d.lock.by = "person";
   for (const v of D.rooms) for (const p of v.put) if (p.id === d.lock.key) p.data.sort = "cup";
   q.put.push({ what: "keeper", id: "keep" + D.n, data: { door: d.id } });
@@ -1230,7 +1574,7 @@ function tailCompany(run, D, r) {
       return p;
     },
     // rooms fit for people, the tensest first
-    hot: least => D.rooms.filter(v => v.heat >= (least ?? 0.5) && v.role !== "duct" && v.role !== "entry" && v.role !== "rest" && !v.tags.includes("person")).sort((a, b) => b.heat - a.heat),
+    hot: least => D.rooms.filter(v => v.heat >= (least ?? 0.5) && v.role !== "duct" && v.role !== "entry" && v.role !== "rest" && !v.out && !v.tags.includes("person")).sort((a, b) => b.heat - a.heat),
     near: q => D.doors.filter(d => (d.a === q.id || d.b === q.id) && !d.lock && d.kind !== "crawl").map(d => D.rooms.find(v => v.id === (d.a === q.id ? d.b : d.a))),
   }; // prettier-ignore
   if (C && C.place) return void C.place(P, r);
@@ -1257,6 +1601,12 @@ function tailCompany(run, D, r) {
 // ---------- a whole run ----------
 // what may be drawn for a hull, a tale, a trouble: not what came last
 function tailRunMake(seed, wish = {}) {
+  const it = tailRunSteps(seed, wish);
+  for (;;) { const q = it.next(); if (q.done) return q.value; } // prettier-ignore
+}
+// the same in small steps (a `yield` after every ms or so), for when a frame has to be kept: `const run = yield* tailRunSteps(seed, wish)`.
+// wish: hull, tale (null: none), truth, troubles, company, reach, decks, ship, size: "small" | "middle" | "big" (left out: tailSizeOf says), shape: a name out of TAIL_FORMS
+function* tailRunSteps(seed, wish = {}) {
   const r = tailRnd(seed),
     kept = tailKept(),
     hulls = Object.keys(TAIL.hulls),
@@ -1278,7 +1628,8 @@ function tailRunMake(seed, wish = {}) {
     T = TAIL.tales[tale] || {},
     want = T.want || {},
     truth = wish.truth || (T.truths ? rt.pick(Object.keys(T.truths)) : null),
-    reach = wish.reach ?? 0;
+    reach = wish.reach ?? 0,
+    size = tailSizeOf(seed, { ...wish, tale });
   const run = {
     seed,
     hull,
@@ -1288,6 +1639,7 @@ function tailRunMake(seed, wish = {}) {
     troubles: [],
     company: null,
     reach,
+    size,
     decks: [],
     keys: {},
     done: {},
@@ -1318,52 +1670,72 @@ function tailRunMake(seed, wish = {}) {
     wish.company !== undefined ? wish.company : co.length ? r.fork("company").weigh(co.map(c => [c.id, c.weight || 1])) : "plain";
   const rd = r.fork("decks"),
     lim = want.decks || [1, Math.min(3, 1 + reach + (rd.odds(0.35) ? 1 : 0))],
-    decks = wish.decks || clampT(rd.int(lim[0], lim[1]), 1, 3);
+    decks =
+      wish.decks ||
+      (size === "small"
+        ? 1
+        : size === "big"
+          ? 3
+          : T.want
+            ? clampT(rd.int(lim[0], lim[1]), 1, 3)
+            : Math.min(2, rd.int(lim[0], lim[1])));
   // each deck: tries until one comes out well (always the same ones for the same seed)
   const beats = T.beats || [], rb = r.fork("torn open"); // prettier-ignore
+  if (wish.hulls) run.hulls = [...wish.hulls];
+  else if ((!tale || tale.startsWith("knot:")) && decks > 1 && size !== "small" && r.fork("two ships").odds(0.35)) { const o = r.fork("tied to").pick(Object.keys(TAIL.hulls).filter(h => h !== hull)), at = r.fork("tied at").int(1, decks - 1); run.hulls = Array.from({ length: decks }, (_, n) => (n < at ? hull : o)); } // prettier-ignore
   for (let again = 0; again < 9; again++) {
     run.decks = [];
-    tailDecksMake(run, again ? r.fork("again" + again) : r, { decks, beats, want, reach });
+    yield* tailDecksMake(run, again ? r.fork("again" + again) : r, { decks, beats, want, reach, size, shape: wish.shape });
     // (when a beat had no room big enough: other decks, the same tale)
-    const tight = TAILP.why.tight || 0;
-    tailBeats(run, r.fork("beats"));
-    if ((TAILP.why.tight || 0) === tight) break;
+    if (!(yield* tailBeats(run, r.fork("beats")))) break;
   }
   for (const D of run.decks) {
-    tailFillDeck(run, D, r.fork("fill" + D.n));
+    yield* tailFillDeck(run, D, r.fork("fill" + D.n));
     // the troubles have their say in the plan (which rooms are without air...)
     for (const id of run.troubles)
       if (TAIL.troubles[id] && TAIL.troubles[id].plan) TAIL.troubles[id].plan(D, r.fork("trouble" + id + D.n), run);
     if (typeof tailAirPlan === "function") tailAirPlan(D, r.fork("air" + D.n), run);
+    yield;
     tailKeeper(run, D, r.fork("keeper" + D.n));
     tailCompany(run, D, r.fork("company" + D.n));
     delete D.took;
     // some open ways were never meant: the wall was cut or blown there
     for (const d of D.doors) if (d.kind === "arch" && d.w <= 2 && rb.odds(0.35)) d.kind = "breach";
+    yield;
   }
+  run.shape = run.decks[0].shape;
   return run;
 }
+// the hull of deck n: two wrecks may be tied to each other (run.hulls), else all of one
+const tailHullAt = (run, n) => (run.hulls && run.hulls[n]) || run.hull;
 // the bare decks of a run
-function tailDecksMake(run, r, { decks, beats, want, reach }) {
+function* tailDecksMake(run, r, { decks, beats, want, reach, size, shape }) {
+  const small = size === "small", formsAt = n => (small ? (TAIL.hulls[run.hull] || {}).small || ["scrap"] : shape ? [shape] : r.fork("form").mix(tailFormsOf(TAIL.hulls[tailHullAt(run, n)]))); // prettier-ignore
   for (let n = 0; n < decks; n++) {
     const last = n === decks - 1,
       need = beats.filter((b, i) => (b.deck !== undefined ? Math.min(decks - 1, b.deck) : Math.min(decks - 1, Math.floor(((i + 0.5) / beats.length) * decks))) === n).flatMap(b => [].concat(b.room || []).slice(0, 1)).filter(k => TAIL.rooms[k]); // prettier-ignore
+    const forms = formsAt(n);
+    if (n && tailHullAt(run, n) !== tailHullAt(run, n - 1)) need.push("lash"); // (the way in is the room between the two)
     const rs = r.fork("size" + n),
-      [a, b] = want.rooms || [9 + Math.min(2, reach), decks > 1 ? 11 : 13 + (reach ? 1 : 0)];
+      [a, b] = small ? [5, 7] : want.rooms || [9 + Math.min(2, reach), decks > 1 ? 11 : 13 + (reach ? 1 : 0)];
     let D = null;
     const all = r.fork("deck" + n);
-    for (let t = 0; t < 400 && !D; t++) {
-      D = tailDeckTry(run, all.fork("try" + t), {
+    for (let t = 0; t < 600 && !D; t++) {
+      D = yield* tailDeckTry(run, all.fork("try" + t), {
         n,
         last,
         need: t < 60 ? need : [],
         size: rs.int(a, b),
-        locks: t < 120 ? rs.int(1, reach ? 3 : 2) : 1,
+        small: small && (t < 500 ? 7 : 8),
+        form: t > 300 && !small && t % 2 ? "winding" : forms[(n + Math.floor(t / 30)) % forms.length], // (each deck another shape; one that does not come out well gives way to the next)
+        locks: !small && t < 120 ? rs.int(1, reach ? 3 : 2) : 1,
       });
+      yield;
       if (D && tailFaults(D).length) ((TAILP.why.faults = (TAILP.why.faults || 0) + 1), (D = null));
       // (a room the tale cannot do without must be there)
       if (D && t < 40 && need.some(k => !D.rooms.some(q => q.kind === k))) D = null;
     }
+    yield;
     if (!D) throw new Error("no plan for " + run.hull + " " + run.seed);
     tailHeat(D, reach);
     run.decks.push(D);

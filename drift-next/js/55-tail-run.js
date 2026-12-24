@@ -54,6 +54,11 @@ function tailRunBack() {
 }
 
 // ---------- the chart table: three hulls the dish has found ----------
+// a name for a plain wreck: none that lay on the table lately, and none that belongs to a tale
+function tailShipName(H, r) {
+  const late = tailKept().names || [], own = Object.values(TAIL.tales).map(t => t.ship), L = (H.names || ["No name"]).filter(n => !own.includes(n)), left = L.filter(n => !late.includes(n)); // prettier-ignore
+  return left.length ? r.pick(left) : L.sort((a, b) => late.lastIndexOf(a) - late.lastIndexOf(b))[0] || "No name";
+}
 // the three on the table now, always the same until you have been out. At most one is a tale that waits for you to finish it
 function tailChart() {
   const K = tailKept();
@@ -70,38 +75,53 @@ function tailChart() {
     used.push(hull);
     const T = TAIL.tales[tale], H = TAIL.hulls[hull] || {}, own = T && !T.hull && K.past, far = tale ? 0 : r.int(0, reach), seed = r.int(1, 2147483647); // prettier-ignore
     const ids = r.mix(Object.keys(TAIL.troubles).filter(id => { const q = TAIL.troubles[id]; return !q.never && (!q.hulls || q.hulls.includes(hull)) && !(T && T.want && (T.want.not || []).includes(id)) && !(K.lastTroubles || []).includes(id); })); // prettier-ignore
+    const face = !tale && !rows.some(q => q.face) && !!tailFaceDue(K); // (one of the plain ones has somebody in it you have met before)
     const good = T && T.want && T.want.troubles ? ids.filter(i => T.want.troubles.includes(i)) : [];
     rows.push({
       seed,
       hull,
       tale: tale || null,
-      ship: (T && T.ship) || (own && K.past.ship) || r.pick(H.names || ["No name"]),
+      ship: (T && T.ship) || (own && K.past.ship) || tailShipName(H, r),
       ...(T && T.truthOf && { truth: T.truthOf(K) }),
       troubles: [...new Set([good[0] || ids[0]])].filter(Boolean),
       reach: Math.max(far, (T && T.reach) || 0),
+      ...(face && { face }),
       ...o,
     });
+    // every other plain wreck has a tie in it (content/tail/knots.js), unless those who live there are the story
+    const c = rows[rows.length - 1];
+    c.size = tailSizeOf(seed, { tale, reach: c.reach }); // (small, middle or big: 51-tail-plan.js)
+    if (c.face && c.size === "small") c.size = "middle"; // (in a small one there may be no room left for them)
+    if (!tale && !c.face && tailCompanyOf(c) !== "holdouts") c.knot = tailKnotPick(hull, r.fork("knot" + hull), rows.map(q => q.knot).filter(Boolean)); // prettier-ignore
   };
   // the first time she has one hull she wants something from herself
   if (!K.runs && !K.tales.quiet && TAIL.tales.quiet) add("hauler", "quiet");
   if (open.length) { const id = r.pick(open); add(hullOf(TAIL.tales[id]), id, { again: true }); } // prettier-ignore
   // (the ones that wait for something you did come first: they were waiting for you)
   for (const t of r.mix(fresh).sort((a, b) => !!b.may - !!a.may))
-    if (rows.filter(q => q.tale && !q.again).length < 2 && (t.may || hullOf(t) !== K.lastHull) && (t.reach || 0) <= reach)
+    if (rows.filter(q => q.tale && !q.again).length < (K.runs < 4 || t.may ? 2 : 1) && (t.may || hullOf(t) !== K.lastHull) && (t.reach || 0) <= reach)
       add(hullOf(t), t.id);
   for (const h of r.mix(Object.keys(TAIL.hulls))) if (rows.length < 3 && h !== K.lastHull) add(h, null);
   for (const h of r.mix(Object.keys(TAIL.hulls))) if (rows.length < 3) add(h, null);
   K.chart = { run: K.runs, rows: r.mix(rows) };
+  K.names = [...(K.names || []), ...rows.map(c => c.ship)].slice(-24);
   return K.chart.rows;
 }
 // the last thing her radio said: a tale has its own; the others have what most ships say
 const TAIL_RADIO = ["A long hiss, and somebody breathing in, as if to say something.", "\"Is this on? ... Leave it. Leave it on.\"", "A kettle. Somebody left the key down, next to a kettle.", "\"We are fine. We are fine. Tell them we're fine.\"", "Numbers, read out by a child, up to forty.", "\"No, you hang up.\" Then two people laughing.", "A door, twice.", "\"The tea is getting cold, so whoever is coming, come.\"", "Somebody whistles half a tune, and stops at the hard bit.", "\"Say again? ... Say again?\""]; // prettier-ignore
 function tailRadioOf(c) {
-  const T = TAIL.tales[c.tale],
+  const T = TAIL.tales[c.tale || "knot:" + c.knot],
     row = T && tailKept().tales[c.tale];
   if (T && row && row.back && T.radioBack) return T.radioBack;
-  return T ? T.radio : TAIL_RADIO[c.seed % TAIL_RADIO.length];
+  return T && T.radio ? T.radio : TAIL_RADIO[c.seed % TAIL_RADIO.length];
 }
+// what kind of trip she is, as Bett puts it, by her size
+const TAIL_TRIP = {
+  small: ["In and out. I'll leave the kettle on.", "She's a cupboard. You'll be back before I've missed you.", "One deck, and not much of that. Don't take a lunch.", "Half a dozen rooms. I've had bigger coats."],
+  middle: ["A fair day's work, that one.", "Eat something first.", "You'll be a while. I've got my mending.", "She's an ordinary size. That's all I can say for her."],
+  big: ["Three decks. Take a lunch, and then take another.", "She's a big one. I'll sleep, and you wake me.", "She goes down and down. Leave something at each ladder, so you know it again.", "That's a long one. Say something nice before you go."],
+}; // prettier-ignore
+const tailTripSay = c => ` Bett: "${(L => L[c.seed % L.length])(TAIL_TRIP[c.size] || TAIL_TRIP.middle)}"`;
 // a hull as it is drawn on the chart: its shape in brass on a dark card
 const TAIL_SHAPE_DRAW = {
   hauler: b => (
@@ -140,6 +160,7 @@ const TAIL_SHAPE_DRAW = {
     ),
     b(0.17, -0.05, 0.21, 0.05)
   ),
+  cistern: b => { for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283; b(Math.cos(a) * 0.085 - 0.014, Math.sin(a) * 0.085 - 0.014, Math.cos(a) * 0.085 + 0.014, Math.sin(a) * 0.085 + 0.014); } for (let i = 0; i < 3; i++) b(-0.05, -0.034 + i * 0.03, 0.05, -0.026 + i * 0.03); for (const s of [-1, 1]) (b(s * 0.155 - 0.05, -0.07, s * 0.155 + 0.05, -0.012), b(s * 0.155 - 0.05, 0.012, s * 0.155 + 0.05, 0.07)); }, // prettier-ignore
   lamp: b => { b(-0.04, -0.04, 0.04, 0.04); for (let i = 0; i < 4; i++) { const c = [1, 0, -1, 0][i], s = [0, 1, 0, -1][i]; b(Math.min(c * 0.05, c * 0.17) - Math.abs(s) * 0.012, Math.min(s * 0.05, s * 0.1) - Math.abs(c) * 0.012, Math.max(c * 0.05, c * 0.17) + Math.abs(s) * 0.012, Math.max(s * 0.05, s * 0.1) + Math.abs(c) * 0.012); } for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; b(Math.cos(a) * 0.15 - 0.014, Math.sin(a) * 0.09 - 0.012, Math.cos(a) * 0.15 + 0.014, Math.sin(a) * 0.09 + 0.012); } }, // prettier-ignore
 };
 // the cards on the table: { m, u } each; made again when the chart changes
@@ -158,8 +179,9 @@ function tailCards(kit) {
     for (const s of [-1, 1])
       (m.box(-0.26, 0, s * 0.3 - 0.008, 0.26, 0.01, s * 0.3 + 0.008, [0.42, 0.32, 0.2], TAIL_PLAIN),
         m.box(s * 0.26 - 0.008, 0, -0.3, s * 0.26 + 0.008, 0.01, 0.3, [0.42, 0.32, 0.2], TAIL_PLAIN));
+    const k = { small: 0.6, big: 1.12 }[c.size] || 0.88; // (a small one is drawn small)
     (TAIL_SHAPE_DRAW[c.hull] || TAIL_SHAPE_DRAW.hauler)((x0, z0, x1, z1) =>
-      m.box(x0, 0.006, z0 - 0.08, x1, 0.017, z1 - 0.08, ink, { solid: false, glow: 0.06, lampless: true }),
+      m.box(x0 * k, 0.006, z0 * k - 0.08, x1 * k, 0.017, z1 * k - 0.08, ink, { solid: false, glow: 0.06, lampless: true }),
     );
     // how far out: one, two or three pins; something open: a red thread round it
     for (let k = 0; k <= c.reach; k++)
@@ -194,15 +216,16 @@ function tailRead(i) {
   TAILR.sel = i;
   sfx("cloth", null, 0.4);
   hudTell(
-    `${c.ship}. ${H.say || ""} ${tr.join(" ")} ${TAIL_REACH[c.reach]} out.${c.again ? " You have been in her before." : ""}${tailHas("dish") ? " " + tailWhoSay(c) : ""}`,
-    8,
+    `${c.ship}. ${H.say || ""} ${tr.join(" ")} ${TAIL_REACH[c.reach]} out.${c.again ? " You have been in her before." : ""}${tailHas("dish") ? " " + tailWhoSay(c) : ""}${tailTripSay(c)}`,
+    10,
   );
   tailHearRadio(c);
 }
 // (with the better dish: is somebody aboard?)
 function tailWhoSay(c) {
   const co = tailCompanyOf(c);
-  if (co === "nobody" && !c.tale && tailFaceDue(tailKept())) return "Nothing moves in her. No. One. One of something.";
+  if (c.face) return "Nothing moves in her. No. One. One of something.";
+  if (c.knot) return TAIL_KNOTS.folk[c.knot.split("+")[0]].dish + (co === "strippers" ? " And cutting light, farther in." : co === "rival" ? " And another tug's line on her far side." : ""); // prettier-ignore
   return (
     {
       nobody: "Nothing moves in her.",
@@ -213,6 +236,7 @@ function tailWhoSay(c) {
 }
 // who will be aboard, drawn before the plan is, so the dish can tell the truth
 function tailCompanyOf(c) {
+  if (c.face) return "nobody"; // (somebody you know waits there, alone)
   const T = TAIL.tales[c.tale], want = T && T.want && T.want.company, r = tailRnd(c.seed).fork("who"); // prettier-ignore
   const L = Object.values(TAIL.company).filter(
     q =>
@@ -236,7 +260,7 @@ function* tailRunSeek(seed, wish) {
   const T = TAIL.tales[wish.tale];
   let run = null;
   for (let k = 0; k < 12; k++) {
-    const now = tailRunMake((seed + k * 104729) >>> 0, wish),
+    const now = yield* tailRunSteps((seed + k * 104729) >>> 0, wish),
       miss = T
         ? T.beats.filter(
             b => !b.spare && !now.decks.some(d => d.rooms.some(q => (q.put || []).some(p => p.what === "beat" && p.id === b.id))),
@@ -251,27 +275,28 @@ function* tailRunSeek(seed, wish) {
 // what a card of the chart asks for
 const tailWishOf = c => ({
   hull: c.hull,
-  tale: c.tale,
+  tale: c.tale || (c.knot ? "knot:" + c.knot : null),
   ship: c.ship,
   troubles: c.troubles,
   reach: c.reach,
+  size: c.size,
   company: tailCompanyOf(c),
   truth: c.truth,
 });
 // while you stand on the tug the three ships are drawn ahead, one try every half second, so that your finger on the table costs nothing
-const TAIL_AHEAD = { chart: null, t: 0, i: 0, go: null, got: [], yaw: 0, pitch: 0 };
+const TAIL_AHEAD = { chart: null, t: 0, i: 0, go: null, got: [] };
 function tailChartAhead(dt) {
   const A = TAIL_AHEAD, K = tailKept(), C = TAILR.charts; // prettier-ignore
   if (A.chart !== K.chart) Object.assign(A, { chart: K.chart, t: 1.5, i: 0, go: null, got: [] });
-  // (a try takes 10 to 50 ms: only while you stand still and look at one thing, where nobody can feel it)
-  const still = len2(BODY.vx, BODY.vz) < 0.1 && Math.abs(BODY.yaw - A.yaw) + Math.abs(BODY.pitch - A.pitch) < 0.002; // prettier-ignore
-  ((A.yaw = BODY.yaw), (A.pitch = BODY.pitch));
-  if ((A.t -= dt) > 0 || A.i >= C.length || TALK.on || !still) return;
-  A.t = 0.5;
+  if ((A.t -= dt) > 0 || A.i >= C.length) return;
   const c = C[A.i].c;
   if ((TAIL.tales[c.tale] || {}).make) return void A.i++;
   A.go ||= tailRunSeek(c.seed, tailWishOf(c));
-  const q = A.go.next();
+  // (two milliseconds a frame)
+  const t0 = performance.now();
+  let q;
+  do q = A.go.next();
+  while (!q.done && performance.now() - t0 < 2);
   if (q.done) ((A.got[A.i++] = q.value), (A.go = null));
 }
 // take the card: the run is made, she pushes off, and the hull is built while you stand on the deck
@@ -606,6 +631,7 @@ function tailHome(fell) {
   if (!run) return void (TAILR.stage = "home");
   const T = tailTelling(run);
   if (T && !run.end && T.D.leave && Object.keys(run.know || {}).length) T.D.leave(T, fell); // (some tales end by your going)
+  tailKnotKeep(run);
   tailLeaveOpen();
   const C = TAIL.company[run.company];
   if (C && C.home) callSafe("company", () => C.home(run, fell));
@@ -722,6 +748,7 @@ function tailAfter(runs = tailKept().runs) {
       if (n >= (row.runs || 0) && (row.until === undefined || n < row.until) && (!row.when || row.when(e)))
         out.push({ tale: id, row, e, key: id + "." + row.id });
   }
+  for (const q of tailKnotAfter()) if (runs - q.e.run - 1 >= q.row.runs && (q.row.until === undefined || runs - q.e.run - 1 < q.row.until)) out.push(q); // prettier-ignore
   return out;
 }
 const tailVal = (v, e) => (typeof v === "function" ? v(e) : v);
@@ -942,6 +969,8 @@ const TAIL_PAGES = {
     "A ship without a name: they left the line open for it. 14 a day, or 19, a thumb has been on it. Moved. And then, in pencil: look again.",
     14,
   ],
+  ninth: ["Old Measure. 140 mouths at the hatch. 47 a day, for pumps. 47, moved. Next to it is the number of cups that were given out, and it's one in nine too low. Somebody has seen that, and put a tick.", 47],
+  bottom: ["Deep Enough. 160 mouths. 64 a day, to turn the water over. 64, moved. The water was written down as well, to the last bucket, under \"left behind\".", 64], // prettier-ignore
 };
 function tailPagesShow() {
   const K = tailKept(), room = PLACE.rooms.find(r => r.name === "cabin") || PLACE.rooms[0], ids = Object.keys(TAIL_PAGES); // prettier-ignore
@@ -949,7 +978,7 @@ function tailPagesShow() {
     TAILR.pinned = PLACE;
     TAILR.sheets = [];
     // (over the basin, where the light of the table falls)
-    const W = TAIL_TUG.pages || ids.map((_, i) => [-7.86 + (i % 5) * 0.3, 1.94 - Math.floor(i / 5) * 0.4, -2.44]);
+    const W = TAIL_TUG.pages || ids.map((_, i) => [-7.86 + (i % 6) * 0.3, 1.94 - Math.floor(i / 6) * 0.4, -2.44]);
     ids.forEach((id, i) => {
       const m = new Mover("page" + i, room, W[i]), c = [0.68, 0.62, 0.48]; // prettier-ignore
       m.box(
@@ -1198,6 +1227,7 @@ const TAIL_COUNT_TALK = [
     ],
     "again",
   ],
+  ["buckets", 5, 0, "They wrote down the water, too.", ["To the last bucket. \"Left behind.\" Then they knew that there was somebody there to drink it.", "No. ... No, they'd have counted it anyway. I've met people like that. They're very tidy, and they never look up."], "bottom"], // prettier-ignore
 ];
 function tailCountTalk() {
   const K = tailKept(), n = K.pages.length, c = fact("tail.cuts") || 0, heard = (K.heard ||= []); // prettier-ignore

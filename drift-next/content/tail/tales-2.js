@@ -713,7 +713,7 @@ function againTalk(T) {
 const LATE = { nest: "sefa", owner: "ugo", mate: "katsa" };
 addTale("again", {
   hull: "", ship: "", name: "The same door",
-  may: K => !!K.past && K.runs - K.past.at >= 2,
+  may: K => !!K.past && K.runs > K.past.at,
   radio: "You know this one. There is a hiss, and a door, twice. It sounds the way it did, only now somebody has a kettle on.",
   radioBack: "The same hiss, the same door. Whoever it is has moved a chair.",
   job: "You've been in her. Bett is sure of it. The dish says she's warmer than she was.",
@@ -776,9 +776,9 @@ function tailPastSum(run) {
 }
 function tailPastKeep(run) {
   const K = tailKept(), s = tailPastSum(run); // prettier-ignore
-  if (run.tale || K.tales.again || run.decks.length > 1 || !(s.loot || s.kit || s.doors)) return;
+  if ((run.tale && !tailKnotOf(run)) || K.tales.again || run.decks.length > 1 || !(s.loot || s.kit || s.doors)) return;
   if (K.past && K.past.sum.loot + (K.past.sum.kit ? 2 : 0) >= s.loot + (s.kit ? 2 : 0)) return; // (the one where you did most)
-  K.past = { at: K.runs, hull: run.hull, ship: run.ship, sum: s, run: JSON.parse(JSON.stringify({ ...run, know: {}, mind: {}, got: null, carry: null, rigs: [], charge: {} })) };
+  K.past = { at: K.past ? K.past.at : K.runs, hull: run.hull, ship: run.ship, sum: s, run: JSON.parse(JSON.stringify({ ...run, know: {}, mind: {}, got: null, carry: null, rigs: [], charge: {} })) };
 }
 // the same rooms, with what is new put into them. Without a wreck to go back to: any ship, and we say that you did this and that there
 function tailPastRun(seed, wish) {
@@ -793,7 +793,7 @@ function tailPastRun(seed, wish) {
   const D = run.decks[0], r = tailRnd(run.seed).fork("again"), at = {}; // prettier-ignore
   D.took = {};
   // (its foes have gone; the dead salvager and one box give up their place to what became of them)
-  for (const q of D.rooms) q.put = q.put.filter(p => p.what !== "foe" && p.what !== "folk");
+  for (const q of D.rooms) q.put = q.put.filter(p => p.what !== "foe" && p.what !== "folk" && p.what !== "beat");
   const drop = (test, keep) => { for (const q of D.rooms) { const p = q.put.find(test); if (p) { q.put.splice(q.put.indexOf(p), 1); return q; } } return null; }; // prettier-ignore
   const where = { box: drop(p => p.what === "loot" && run.done["loot:" + p.id]) || drop(p => p.what === "loot"), man10: drop(p => p.what === "kit" && run.done["kit:" + p.id]) }; // prettier-ignore
   for (const q of D.rooms) for (const p of q.put) if (p.held) (D.took[q.id] ||= []).push([...p.held, null, 0, 0]);
@@ -838,6 +838,7 @@ const TAIL_BETT = [
   ["green", (K, L) => L.hull === "green", ["Something green is stuck to your boot. No, leave it. Leave it on the mat.", "It's still there tomorrow, we'll give it a tin."]],
   ["lockup", (K, L) => L.hull === "lockup", ["I don't go in the lock-ups. I went in one, and the door behind me shut. Only the draught. Four seconds.", "I've taken every bolt off this tug since. You'll have seen."]],
   ["lamp", (K, L) => L.hull === "lamp", ["I bought a hat on a lamp station once, when I was twenty. In front of everybody. It was yellow.", "It's under my bunk. If you laugh, I'll hear it through the line."]],
+  ["cistern", (K, L) => L.hull === "cistern", ["A water works. You've got clean hands! Show me the other one. ... Look at that. I didn't know they were that colour.", "My mother took me to one, to see. She held on to my collar the whole time."]],
   ["tin2", K => !!K.tin && K.runs >= 5, ["Two cells wrapped in ruled paper, in your pocket. I found them when I did the coat. That's how they pay people who aren't supposed to say who pays them.", "I'm only telling you what I know about paper."]],
 ];
 const TAIL_BETT_ON = [
@@ -885,6 +886,8 @@ const LEDGE = {
   evenhand: [e => (e.end === "line" ? "A tag. Somebody has painted it purple." : "Three tags on a string: red, blue, and a white one."), (b, e) => [[0.6, 0.18, 0.12], [0.2, 0.32, 0.55], [0.74, 0.72, 0.66]].forEach((c, i) => b(-0.06 + i * 0.045, 0, -0.02, -0.025 + i * 0.045, 0.005 + i * 0.001, 0.025, e.end === "line" ? [0.4, 0.2, 0.44] : c))],
   hindmost: [e => ({ pup: "A bit of chalk, chewed at one end.", clerk: "A pencil, very short. Somebody has written on it which way up it goes.", widow: "A reel of sail thread, and a needle stuck in it." })[e.truth], (b, e) => (e.truth === "widow" ? (b(-0.02, 0, -0.02, 0.02, 0.05, 0.02, [0.66, 0.6, 0.46]), b(-0.026, 0.05, -0.026, 0.026, 0.056, 0.026, [0.4, 0.28, 0.18])) : b(-0.03, 0, -0.007, 0.03, 0.014, 0.007, e.truth === "pup" ? [0.8, 0.78, 0.72] : [0.62, 0.42, 0.14]))],
   again: [e => (e.end === "hid" ? "A nut from a door you once forced. You know which door. Nobody else does." : "A nut from a door you once forced. You've thought of taking it back."), b => (b(-0.02, 0, -0.02, 0.02, 0.016, 0.02, [0.5, 0.49, 0.52]), b(-0.008, 0.016, -0.008, 0.008, 0.0165, 0.008, [0.06, 0.05, 0.05]))],
+  ninth: [e => (e.end === "taken" ? "A jar. It says OWED on it. Nobody has drunk from it, and nobody has poured it out." : e.end === "told" ? "A sign. OPEN, it says, and on the back, in another hand, CLOSED." : "A tin cup. It holds a bit less than you'd think."), (b, e) => (e.end === "told" ? b(-0.05, 0, -0.004, 0.05, 0.06, 0.004, [0.24, 0.42, 0.38]) : e.end === "taken" ? (b(-0.035, 0, -0.035, 0.035, 0.1, 0.035, [0.12, 0.3, 0.34]), b(-0.028, 0.1, -0.028, 0.028, 0.115, 0.028, [0.55, 0.32, 0.18])) : b(-0.035, 0, -0.035, 0.035, 0.075, 0.035, [0.62, 0.62, 0.64]))],
+  bottom: [e => ({ took: "A tin with a name on it. This one Bett wouldn't sell.", left: "A small brush, stiff with red paint." })[e.end] || { brother: "A comb. MINE, it says on it.", things: "A tin with a name on it, and nothing in it. It was handed on.", nothing: "A drawing of somebody with nineteen toes. Bett has counted them." }[e.truth], (b, e) => (e.end === "left" ? (b(-0.05, 0, -0.008, 0.03, 0.016, 0.008, [0.36, 0.26, 0.18]), b(0.03, 0, -0.012, 0.055, 0.02, 0.012, [0.6, 0.18, 0.12])) : e.end !== "took" && e.truth !== "things" ? b(-0.05, 0, -0.03, 0.05, 0.006, 0.03, e.truth === "brother" ? [0.5, 0.3, 0.2] : [0.7, 0.66, 0.56]) : b(-0.035, 0, -0.035, 0.035, 0.075, 0.035, [0.5, 0.46, 0.42]))],
 };
 // built anew each time the tug is opened or you come home
 function tailMarksShow() {
@@ -899,7 +902,7 @@ function tailMarksShow() {
   const m = M.m, soft = { solid: false, wear: 0 }; // prettier-ignore
   m.list.length = 0;
   m.box(-0.55, -0.03, -0.12, 0.55, 0, 0.02, [0.34, 0.24, 0.16], { solid: false, wear: 0.9 });
-  M.ids.forEach((id, i) => LEDGE[id][1]((x0, y0, z0, x1, y1, z1, c) => m.box(x0 - 0.47 + i * 0.104, y0, z0 - 0.055, x1 - 0.47 + i * 0.104, y1, z1 - 0.055, c, soft), K.tales[id]));
+  M.ids.forEach((id, i) => LEDGE[id][1]((x0, y0, z0, x1, y1, z1, c) => m.box(x0 - 0.49 + i * 0.089, y0, z0 - 0.055, x1 - 0.49 + i * 0.089, y1, z1 - 0.055, c, soft), K.tales[id]));
   // (the last sixty runs)
   const L = (K.log || "").slice(-60);
   for (let i = 0; i < L.length; i++) { const b = Math.floor(i / 5), k = i % 5, x = 0.5 - (b % 6) * 0.17 - k * 0.026, y = 0.44 - Math.floor(b / 6) * 0.14, c = L[i] === "f" ? [0.66, 0.2, 0.12] : [0.76, 0.72, 0.62]; k === 4 ? m.box(x - 0.005, y + 0.045, 0.004, x + 0.1, y + 0.053, 0.012, c, { ...soft, turn: [0, 0, 0.2] }) : m.box(x - 0.004, y, 0.004, x + 0.004, y + 0.1, 0.012, c, soft); } // prettier-ignore
@@ -967,12 +970,65 @@ const TAIL_FACES = {
 addThing("deed", { kind: "find", grip: ["palm"], name: "Deed to a wreck", say: "Your name, spelled right. A stamp, half a loaf on it. One owner.", worth: 1, make: m => (m.box(-0.08, 0, -0.055, 0.08, 0.005, 0.055, [0.72, 0.66, 0.5], { kind: "cloth" }), m.box(0.03, 0.005, 0.01, 0.06, 0.008, 0.04, [0.56, 0.2, 0.14], { kind: "cloth" })) });
 // which of them is due (the dish can tell that somebody is there)
 const tailFaceDue = K => Object.keys(TAIL_FACES).find(id => !(K.met || []).includes(id) && TAIL_FACES[id].when(K)) || "";
-addAside("face", { sign: 2, rooms: ["side", "rest", "hall", "heart", "set", "way"], size: [1.6, 1.4], when: (K, run) => !run.tale && run.company === "nobody" && !!tailFaceDue(K), build(L) {
+// where each of them is, and what they are busy with: build(L) -> { x, z, face } or { seat: [x, z, h, face], arms }, and acts
+const TAIL_FACE_AT = {
+  // a locker that is shut, and Rusk has heard it
+  rusk(L) {
+    const m = [0.3, 0.33, 0.36];
+    L.box(-0.5, 0, 0.07, 0.5, 1.92, 0.44, m, { wear: 1 }); L.box(-0.47, 0.06, 0.44, -0.015, 1.86, 0.455, [0.34, 0.37, 0.4], { wear: 0.8, solid: false }); L.box(0.015, 0.06, 0.44, 0.47, 1.86, 0.455, [0.34, 0.37, 0.4], { wear: 0.8, solid: false });
+    L.box(-0.06, 0.94, 0.455, 0.08, 1.08, 0.49, [0.62, 0.5, 0.24], TAIL_PLAIN); L.box(0.0, 0.98, 0.49, 0.012, 1.03, 0.492, [0.04, 0.04, 0.05], TAIL_SOFT);
+    L.box(-0.86, 0, 0.72, -0.5, 0.01, 1.0, [0.32, 0.24, 0.18], TAIL_SOFT); for (let i = 0; i < 6; i++) L.box(-0.82 + i * 0.052, 0.01, 0.76, -0.812 + i * 0.052, 0.018, 0.9 + (i % 3) * 0.02, [0.62, 0.62, 0.66], TAIL_PLAIN);
+    L.box(0.62, 0, 0.62, 0.86, 0.07, 0.86, [0.2, 0.2, 0.22], TAIL_PLAIN); L.box(0.86, 0.045, 0.72, 1.06, 0.065, 0.76, [0.2, 0.2, 0.22], TAIL_PLAIN); L.handlamp(-0.68, 0, 0.6, { power: 2.3, reach: 4 });
+    return { x: 0.02, z: 1.02, face: -Math.PI / 2, acts: [["set", "crouchWant", 0.35], ["set", "leanWant", 0.25], L.gaze("face", 0.01, 1.0, 0.48), L.press(1, 0.05, 1.01, 0.53, [0, 0, -1], [0, 0.4, -1], 0.9, 0.8), ["wait", 2.6], ["sfx", "clank", 0.12], L.press(0, -0.14, 1.12, 0.48, [0, 0, -1], [0, 1, 0], 0.8, 0.2), ["wait", 2], ["say", "(to the lock) Yes. I know. I know.", 2.2], ["wait", 3.4], ["rest", 1, 0.7], ["rest", 0, 0.7], ["wait", 1], L.gaze("face", -0.68, 0.02, 0.85), ["wait", 1.6]] };
+  },
+  // Isa on a low box by the wall, a hand on it, and sandwiches next to her for two
+  isa(L) {
+    L.box(-0.5, 0, 0.2, 0.0, 0.4, 0.62, [0.4, 0.31, 0.22], { wear: 0.8 }); L.box(0.42, 0, 0.5, 0.86, 0.012, 0.86, [0.62, 0.3, 0.24], TAIL_SOFT); for (const [x, z, y] of [[0.5, 0.58, 0], [0.5, 0.58, 0.04], [0.66, 0.6, 0], [0.62, 0.74, 0]]) L.box(x, 0.012 + y, z, x + 0.11, 0.048 + y, z + 0.1, [0.72, 0.58, 0.38], TAIL_SOFT);
+    L.box(0.1, 0.72, 0.07, 0.46, 1.28, 0.1, [0.42, 0.43, 0.46], { wear: 1, solid: false }); for (const [x, y] of [[0.13, 0.75], [0.41, 0.75], [0.13, 1.23], [0.41, 1.23]]) L.box(x, y, 0.1, x + 0.02, y + 0.02, 0.108, [0.7, 0.7, 0.7], TAIL_PLAIN); L.box(0.62, 0, 0.16, 0.65, 0.02, 0.36, [0.66, 0.66, 0.7], TAIL_PLAIN);
+    L.handlamp(-0.7, 0, 0.55, { power: 2.3, reach: 4 }); L.boots(-0.78, 0.9, 0, { c: [0.26, 0.2, 0.2] });
+    return { seat: [-0.22, 0.44, 0.4, 0], arms: ["lap", "lap"], acts: [["set", "shut", true], ["set", "leanWant", 0.18], L.press(0, 0.18, 1.0, 0.12, [0, 0, -1], [0.7, 0.7, 0], 1, 0.1), ["wait", 5], ["say", "(very low) Tick.", 1.2], ["wait", 2.6], ["say", "Tick.", 1], ["set", "shut", false], ["lap", 0, 0.9], ["set", "leanWant", 0], L.gaze("face", 0.6, 0.05, 0.65), ["wait", 3.4]] };
+  },
+  // Okko, in the middle of a wall, with a tape on it and a book of figures
+  okko(L) {
+    L.box(-0.95, 1.2, 0.07, 0.95, 1.225, 0.078, [0.8, 0.68, 0.24], TAIL_SOFT); for (let i = 0; i < 19; i++) L.box(-0.93 + i * 0.1, 1.2, 0.078, -0.926 + i * 0.1, i % 5 ? 1.211 : 1.225, 0.08, [0.1, 0.09, 0.08], TAIL_SOFT);
+    for (const x of [-0.95, 0.35]) L.box(x, 1.32, 0.07, x + 0.004, 1.5, 0.074, [0.86, 0.82, 0.72], TAIL_SOFT); L.chest(-0.72, 0.3, 0.4, 0.36, 0.5); L.sheet(-0.72, 0.5, 0.3, { turn: 0.1 }); L.box(-0.6, 0.5, 0.2, -0.59, 0.512, 0.34, [0.2, 0.2, 0.24], TAIL_PLAIN); L.handlamp(0.8, 0, 0.35, { power: 2.3, reach: 4 });
+    return { x: -0.05, z: 0.6, face: -Math.PI / 2, acts: [L.gaze("face", 0.0, 1.22, 0.08), L.press(0, -0.24, 1.2, 0.1, [0, 0, -1], [0, 1, 0], 0.8, 0.25), L.press(1, 0.2, 1.21, 0.1, [0, 0, -1], [0, 1, 0], 0.9, 0.25), ["wait", 1.8], ["say", "Four metres ... ten.", 2], ["wait", 2.4], ["rest", 0, 0.7], ["rest", 1, 0.7], ...L.go("face", 0.4, 0.6, -Math.PI / 2, 0.6), L.gaze("face", 0.42, 1.22, 0.08), L.press(1, 0.58, 1.21, 0.1, [0, 0, -1], [0, 1, 0], 0.8, 0.25), ["wait", 2.2], ["rest", 1, 0.7], ["say", "And ten.", 1.4], ["wait", 1], ...L.go("face", -0.05, 0.6, -Math.PI / 2, 0.6)] };
+  },
+  // Ferren has hung up a sign, and is getting a thumb mark off the wall next to it
+  ferren(L) {
+    L.box(-0.85, 1.12, 0.07, -0.05, 1.62, 0.1, [0.72, 0.64, 0.46], { ...TAIL_PLAIN, solid: false }); L.box(-0.88, 1.09, 0.068, -0.02, 1.65, 0.085, [0.5, 0.2, 0.18], TAIL_PLAIN);
+    // (a ship with smoke that is much too good, and a row of stars)
+    L.box(-0.75, 1.3, 0.1, -0.35, 1.4, 0.103, [0.24, 0.3, 0.4], TAIL_SOFT); L.box(-0.35, 1.325, 0.1, -0.28, 1.375, 0.103, [0.24, 0.3, 0.4], TAIL_SOFT); for (let i = 0; i < 4; i++) L.box(-0.7 + i * 0.09, 1.33, 0.103, -0.66 + i * 0.09, 1.37, 0.106, [0.94, 0.78, 0.36], TAIL_SOFT); for (let i = 0; i < 5; i++) L.box(-0.75 + i * 0.12, 1.2, 0.1, -0.71 + i * 0.12, 1.24, 0.103, [0.62, 0.2, 0.14], TAIL_SOFT); L.box(-0.75, 1.46, 0.1, -0.15, 1.5, 0.103, [0.2, 0.16, 0.14], TAIL_SOFT); L.box(-0.75, 1.54, 0.1, -0.4, 1.57, 0.103, [0.2, 0.16, 0.14], TAIL_SOFT);
+    L.box(0.0, 0, 0.12, 0.5, 0.42, 0.42, [0.38, 0.24, 0.2], { wear: 0.6 }); L.box(0.08, 0.42, 0.18, 0.28, 0.46, 0.32, [0.7, 0.64, 0.5], TAIL_SOFT); L.box(0.36, 0.42, 0.22, 0.43, 0.5, 0.29, [0.5, 0.2, 0.14], TAIL_PLAIN); L.handlamp(0.75, 0, 0.35, { power: 2.4, reach: 4 });
+    const wipe = (x, y) => L.press(1, x, y, 0.1, [0, 0, -1], [0, 1, 0], 0.45, 0.15); // prettier-ignore
+    return { x: 0.2, z: 0.66, face: -Math.PI / 2, acts: [L.gaze("face", 0.36, 1.3, 0.08), wipe(0.32, 1.26), wipe(0.44, 1.34), wipe(0.32, 1.36), wipe(0.44, 1.26), wipe(0.36, 1.32), ["wait", 0.5], ["rest", 1, 0.6], ...L.go("face", -0.2, 1.15, -Math.PI / 2, 0.8), L.gaze("face", -0.45, 1.35, 0.1), ["wait", 2.6], ["nod"], ["say", "Lovely.", 1.4], ["wait", 2], ...L.go("face", 0.2, 0.66, -Math.PI / 2, 0.8)] };
+  },
+  // Katsa sits on a crate, with the line in a coil at her feet, and the hat has a crate of its own
+  katsa(L) {
+    L.box(-0.5, 0, 0.3, 0.02, 0.44, 0.72, [0.34, 0.27, 0.2], { wear: 0.9 }); L.box(0.3, 0, 0.36, 0.7, 0.46, 0.74, [0.36, 0.3, 0.22], { wear: 0.9 });
+    L.box(0.36, 0.46, 0.41, 0.64, 0.475, 0.69, [0.24, 0.3, 0.26], TAIL_SOFT); L.box(0.42, 0.475, 0.47, 0.58, 0.58, 0.63, [0.24, 0.3, 0.26], TAIL_SOFT); L.box(0.415, 0.475, 0.465, 0.585, 0.5, 0.635, [0.62, 0.42, 0.2], TAIL_SOFT);
+    L.coil(-0.22, 0, 1.15); for (let i = 0; i < 9; i++) L.box(-0.02 + i * 0.1, 0.0, 1.16 + 0.03 * Math.sin(i * 1.3), 0.085 + i * 0.1, 0.014, 1.176 + 0.03 * Math.sin(i * 1.3), [0.62, 0.36, 0.18], TAIL_SOFT); L.handlamp(-0.72, 0, 0.5, { power: 2.3, reach: 4 });
+    return { seat: [-0.24, 0.6, 0.44, Math.PI / 2], arms: ["lap", "lap"], acts: [L.gaze("face", -0.2, 0.1, 1.2), ["wait", 3.4], ["say", "Your turn.", 1.3], ["wait", 2.6], L.gaze("face", 0.5, 0.55, 0.55), ["wait", 1.2], L.press(0, 0.42, 0.6, 0.55, [0, -1, 0], [1, 0, 0], 0.9, 0.4), ["wait", 1.8], ["lap", 0, 0.9], ["say", "My turn.", 1.3], ["wait", 4]] };
+  },
+  // Jib, crouched over tools laid out by size; the pan is where the floor is bad
+  jib(L) {
+    L.box(-0.52, 0, 0.42, 0.42, 0.01, 0.78, [0.3, 0.26, 0.2], TAIL_SOFT); for (let i = 0; i < 7; i++) L.box(-0.46 + i * 0.12, 0.01, 0.74 - 0.05 - i * 0.034, -0.43 + i * 0.12, 0.034, 0.74, [0.58, 0.58, 0.62], TAIL_PLAIN); L.box(0.55, 0, 0.42, 0.8, 0.06, 0.67, [0.2, 0.2, 0.22], TAIL_PLAIN); L.box(0.66, 0.035, 0.67, 0.7, 0.055, 0.88, [0.2, 0.2, 0.22], TAIL_PLAIN); L.box(-0.86, 0, 0.5, -0.72, 0.05, 0.6, [0.7, 0.55, 0.34], TAIL_SOFT); L.handlamp(-0.72, 0, 0.3, { power: 2.4, reach: 4 });
+    const pick = i => [L.gaze("face", -0.44 + i * 0.12, 0.02, 0.65), L.press(1, -0.44 + i * 0.12, 0.045, 0.7, [0, -1, 0], [0, 0, -1], 0.7, 0.6), ["wait", 0.9]]; // prettier-ignore
+    return { x: -0.1, z: 1.06, face: -Math.PI / 2, acts: [["set", "crouchWant", 1], ["set", "leanWant", 0.5], ...pick(2), ...pick(4), ...pick(3), ["say", "Tools first.", 1.4], ["rest", 1, 0.7], ["wait", 1.4], L.gaze("face", 0.6, 1.5, 3), ["wait", 2.4], ["say", "... Rats.", 1.3], ["wait", 2]] };
+  },
+  // Halla and a crate of somebody's spoons: what she has looked at lies in rows
+  halla(L) {
+    const h = L.table(0.2, 0.42, 1.3, 0.56, 0.84); L.box(0.36, h, 0.24, 0.76, h + 0.16, 0.27, [0.44, 0.33, 0.22], TAIL_PLAIN); L.box(0.36, h, 0.57, 0.76, h + 0.16, 0.6, [0.44, 0.33, 0.22], TAIL_PLAIN); L.box(0.36, h, 0.27, 0.39, h + 0.16, 0.57, [0.44, 0.33, 0.22], TAIL_PLAIN); L.box(0.73, h, 0.27, 0.76, h + 0.16, 0.57, [0.44, 0.33, 0.22], TAIL_PLAIN);
+    for (let i = 0; i < 12; i++) L.box(0.41 + 0.24 * hash(i), h + 0.02 + i * 0.006, 0.3 + 0.2 * hash(i * 3), 0.43 + 0.24 * hash(i), h + 0.03 + i * 0.006, 0.4 + 0.15 * hash(i * 3), [0.7, 0.7, 0.72], TAIL_PLAIN);
+    for (let i = 0; i < 10; i++) { const x = -0.36 + (i % 5) * 0.11, z = 0.25 + Math.floor(i / 5) * 0.2; L.box(x, h, z, x + 0.01, h + 0.006, z + 0.1, [0.7, 0.7, 0.72], TAIL_PLAIN); L.box(x - 0.01, h, z + 0.1, x + 0.02, h + 0.009, z + 0.145, [0.7, 0.7, 0.72], TAIL_PLAIN); } L.handlamp(0.3, h, 0.62, { power: 2, reach: 4 });
+    return { x: 0.14, z: 1.06, face: -Math.PI / 2, acts: [["set", "leanWant", 0.2], L.gaze("face", 0.56, 0.95, 0.42), L.press(1, 0.5, 0.98, 0.52, [0, -1, 0], [0.3, 0, -1], 0.8, 0.7), ["sfx", "clank", 0.1], ["wait", 1.2], L.press(1, 0.58, 0.96, 0.52, [0, -1, 0], [0.3, 0, -1], 0.4, 0.7), ["wait", 0.9], ["rest", 1, 0.6], L.gaze("face", -0.1, 0.86, 0.45), L.press(0, -0.06, 0.86, 0.55, [0, -1, 0], [0, 0, -1], 0.8, 0.5), ["wait", 1.4], ["say", "Ours. ... Ours.", 1.8], ["wait", 1.8], ["rest", 0, 0.7]] };
+  },
+}; // prettier-ignore
+addAside("face", { sign: 2, rooms: ["side", "rest", "hall", "heart", "set", "way"], size: [1.9, 1.4], when: (K, run) => !run.tale && run.company === "nobody" && !!tailFaceDue(K), build(L) {
   const K = tailKept(), id = (TAIL.run.mind.face ||= tailFaceDue(K)), F = TAIL_FACES[id]; // prettier-ignore
   if (!F) return;
-  const who = F.who(K), d = FOLK[who], q = L.at(0, 0, 0.75), at = [0, 0, 0], p = () => PEOPLE.find(v => v.id === "face" && v.feet); // prettier-ignore
-  L.K.who({ id: "face", ...d, name: F.name || d.name, look: { ...d.look }, x: q[0], z: q[2], yaw: L.yaw(Math.PI / 2), lines: undefined });
-  L.chest(-0.5, 0.25, 0.5, 0.35, 0.3), L.handlamp(-0.5, 0.3, 0.25, { power: 2.2, reach: 4 });
+  const who = F.who(K), d = FOLK[who], P = TAIL_FACE_AT[id](L), q = L.at(P.x || 0, 0, P.z || 1), s = P.seat && L.at(P.seat[0], 0, P.seat[1]), at = [0, 0, 0], p = () => PEOPLE.find(v => v.id === "face" && v.feet); // prettier-ignore
+  L.K.who({ id: "face", ...d, name: F.name || d.name, look: { ...d.look }, x: q[0], z: q[2], yaw: L.yaw(P.face ?? Math.PI / 2), lines: undefined, acts: P.acts, ...(P.arms && { arms: P.arms }), ...(s && { seat: { x: s[0], z: s[2], h: P.seat[2], yaw: L.yaw(P.seat[3]) } }) });
   L.K.use({ who: "face", near: 2.3, at: () => { const o = p(); return o ? vset(at, o.neck.p[0], o.neck.p[1] + 0.1, o.neck.p[2]) : [0, -50, 0]; }, say: () => (TALK.on || !p() ? "" : "Talk"), go: () => { const o = p(), met = (K.met ||= []).includes(id); met || (K.met.push(id), tailSaveNow()); personLook(o, "you"); talkOpen(o, { start: met ? "b" : "a", nodes: F.talk(K) }, () => personLook(o, null)); } }); // prettier-ignore
   L.K.tick(() => { const o = p(); if (o && !TALK.on && !TAIL.run.mind.hailed && len2(o.x - BODY.x, o.z - BODY.z) < 4.5 && useSees([o.x, 1.6, o.z], [BODY.x, 1.4, BODY.z])) ((TAIL.run.mind.hailed = true), personLook(o, "you"), say(o, F.hail, 3.5)); }); // prettier-ignore
 } }); // prettier-ignore

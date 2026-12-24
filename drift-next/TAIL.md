@@ -11,7 +11,7 @@ Oblivion made rooms and put things in them. Here a **tale** (written by hand) co
 find things out. The generator makes a ship that tells it: a new layout, a new way in, another truth, other trouble. So chance decides *where, how and which*; a hand decided *what and why*.
 
 Six layers, each drawn from a seed. Two runs that share one layer differ in the other five.
-1. **Hull**: six kinds, each with its own plan shape, rooms, colours, and ONE thing you do nowhere else (below). You know which you are in from any single picture.
+1. **Hull**: seven kinds, each with its own plan shape, rooms, colours, and ONE thing you do nowhere else (below). You know which you are in from any single picture.
 2. **Tale**: a hand-written storyline with beats, people, a choice, and results that last. Tied to its hull. Each has 2 or 3 **truths**: what really happened is drawn, and the clues change with it.
 3. **Plan**: rooms and doors, made from loops and locks (below).
 4. **Trouble**: what is wrong with this ship now (thin air, dead dark, live deck, burst mains, seized doors...). It changes how you move, not a number.
@@ -30,6 +30,7 @@ differently); no hull or trouble twice in a row; a tale once told is never told 
 | `green` | garden ship | winding, overgrown, wet, many small loops | **grown over**: the only air you can breathe for free; growth hides you, blocks doors, and burns |
 | `lockup` | guard cutter with cells | strict, mirrored, gates in rows | **the gate board**: from a booth you set which gates stand open: always as many shut as open |
 | `lamp` | a waystation: a small station with a market | a hub with arms and a ring | **two bands** hold two arms; talk, trade, or set them on each other |
+| `cistern` | the fleet's old water works, a station | a drum round the great tank, or two wings, or an eight | **the water**: sluice wheels send one measure of water round three basins: full lifts and blocks, knee-deep slows and is loud, empty opens the low way |
 
 ## Plan: loops and locks
 A ship is not a corridor and not a tree. Start from the way in; make a **big loop** through the goal; hang 1 or 2 smaller loops and a few dead ends with something in them.
@@ -63,7 +64,7 @@ have their share (power is a fixed budget in this world). Each finished tale giv
 | who | files | job |
 |---|---|---|
 | **Maker** | `js/51-tail-plan.js`, `js/52-tail-build.js`, `js/53-tail-trouble.js`, `tools/tail.js` | the generator: seeds, plan, locks, building any plan into a place that plays, decks, foes and nav, the troubles, air; and the tests that prove 1000s of seeds sound |
-| **Yards** | `content/tail/hulls.js`, `content/tail/rooms-*.js`, `content/tail/tug.js`, `js/54-tail-sights.js` | the six hulls: rooms, set pieces, look, light, the one thing of each hull; the tug Marrow; the hulls seen from the lock window |
+| **Yards** | `content/tail/hulls.js`, `content/tail/rooms-*.js`, `content/tail/tug.js`, `js/54-tail-sights.js`, `js/57-tail-lamp.js`, `js/59-tail-water.js` | the seven hulls: rooms, set pieces, look, light, the one thing of each hull; the tug Marrow; the hulls seen from the lock window |
 | **Teller** | `js/55-tail-run.js`, `js/56-tail-tales.js`, `content/tail/tales.js`, `content/tail/asides.js`, `content/tail/rigs.js`, `tools/tail-run.js` | tales and their truths, people and talks, asides' texts, the run (chart, air on the wrist, finds, falling, coming home), what comes of it |
 
 `js/50-tail.js` is the contract between the three (made by the overseer; ask before changing what is there, adding is fine). Files of other teams: not at all, unless it is one line you cannot do without; then list it in your

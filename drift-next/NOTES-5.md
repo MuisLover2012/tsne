@@ -1,7 +1,7 @@
 # Notes of the Scrap Tail's three makers (append your own section)
 
 ## Yards: the hulls, their rooms, the tug, what is behind the glass
-**Files.** `content/tail/hulls.js` (six skins, shared parts), `rooms-hauler/crank/choir/green/lockup/lamp.js`, `tug.js`, `js/54-tail-sights.js`, `js/57-tail-lamp.js`, `tools/tail-yard.js` (rooms one by one on one sheet: `node tools/tail-yard.js OUT.png g-tree:3 l-cells:1`, `--list green`, `@tug`).
+**Files.** `content/tail/hulls.js` (seven skins, shared parts), `rooms-hauler/crank/choir/green/lockup/lamp/cistern/lash.js`, `tug.js`, `js/54-tail-sights.js`, `js/57-tail-lamp.js`, `js/59-tail-water.js` (the water of the cistern), `tools/tail-yard.js` (rooms one by one on one sheet: `node tools/tail-yard.js OUT.png g-tree:3 l-cells:1`, `--list green`, `@tug`).
 
 **The one thing of each hull, and its hook**
 - hauler: crates on a rail (`tailRailSet`…). Push from the end; it runs, knocks on the next, throws down who stands there, bursts a jammed or forceable door at the end of its rail.
@@ -31,14 +31,36 @@
 
 **A thing you use must have its point where an eye can see it.** The mat of growth over a door (`tailThicket`) had it inside its own solid box, so nobody could ever tear one open. `build` finds this ("no hand gets to").
 
-**Weak.** Big halls and long ways without power are still dim in places (about one doorway in fifteen is under what I called readable). Many "float" faults of check.js are left: strokes and slats a few mm off the wall, and leaves. The lockup's neighbours still share about 40% of their floor. Petals of a breach are flat plates; close by you see that. The new lockup rooms are a little empty in the middle. The tug has check.js faults left too (drum, door frames, wheel).
+**Weak.** Big halls and long ways without power are still dim in places (about one doorway in fifteen is under what I called readable). Many "float" faults of check.js are left: strokes and slats a few mm off the wall, and leaves. The lockup's neighbours still share about 40% of their floor. The new lockup rooms are a little empty in the middle. The tug has check.js faults left too (drum, door frames, wheel).
+
+### Round three: the water works, two ships tied together, bent plates
+**cistern: the water** (`js/59-tail-water.js`, state in `W.water`). One measure of water goes round three basins: 0 the pit of the great hall (`w-tank`), 1 the settling pit (`w-settle`), 2 the low ring (`w-low`). `at` is the full one; the one before it stands knee-deep; the next is dry. So there are three states, and every wheel does the same: on by one. A bell of 2.6 s, then 13 s of flow. Saved as `run.done["water:<deck>"]`.
+- Full: shut to you (no swimming; you are lifted out at the stairs) and it carries the raft and its float. Knee-deep: slow and loud, for foes as well. Dry: the bottom, and the way through under the hall.
+- A cable that hangs in a basin (`tailFeedHang`) hums 1.1 s, strikes 0.5 s, rests 4.6 s: whoever stands in that water then. Foes too. A foe who sees you in a basin may walk to a wheel (`Q.duty`).
+- A tale sets the first state with `run.done["water:0"] = n` before the deck is built.
+- `tailWorksOf(form, ...ids)` puts the basins first in `P.need` of one of Maker's shapes. A new wheel: `tailSluiceSpot(K, ...)`. A basin the ship does not have is called "the tanks below" on the wheel.
+- **Nobody can be shut in**: `node tools/tail-yard.js --proof 1-24` walks the real solids in all three states, with a wheel turned at any moment. Run it after ANY change to a pit, stairs, raft or tub. `--wade 1,2,3` plays it (stairs, wheel, wading, lifted out, raft, a foe in the water, the cable). `--water 0|1|2` sets the water for pictures.
+
+**lash: the room between two ships** (`rooms-lash.js`, hull list `["lashed"]`, so nothing draws it by itself). West half in the skin of the ship you leave (`run.hulls[n - 1]`), east half in the one you enter, a grate over a dark seam between them. It needs Maker's lines for `run.hulls`. See it: `node tools/tail-yard.js OUT.png lash:1 --pair hauler,choir`.
+
+**A breach**: each petal is two or three strips, bent in 4 to 6 steps, with skin, lining, a rib and torn tips, so it has depth from the side. Still only looks.
+
+**The tug** has a reading lamp on two arms over the ledge with the kept things.
+
+**Weak in the cistern.** With cold and dark trouble together some rooms are under what I call readable. One ship in six or so lacks a basin; two in five have no way through under the hall. A pump room can have one pump and much floor. Lamps lie at 82 to 84 a deck, but a ship with a very long low ring (seed 3) has 90.
 
 ## Maker: the plan, the building, the troubles
 **Files.** `js/51-tail-plan.js` (pure data, runs in node), `js/52-tail-build.js` (a plan becomes a place), `js/53-tail-trouble.js` (air, what is wrong, who is behind a door), `js/58-tail-hazard.js` (each hull's own danger), `tools/tail.js` (tests and pictures; its head lists the commands).
 
-**Use.** `run = tailRunMake(seed, wish)`; wish may hold `hull, tale, troubles, company, decks, reach`. Same seed, same run (as long as the lists of hulls and tales are the same: new content changes what an old seed gives). `tailFill(run)`, `tailNear(run, deck)` makes it ahead, `tailGo(run, deck)` goes there. What is done lies in `run.done` (`door:ID`, `put:ID`), so a save holds it.
+**Use.** `run = tailRunMake(seed, wish)`; wish may hold `hull, tale, troubles, company, decks, reach, size, shape`. `tailRunSteps` is the same as a generator, in steps of about a millisecond. Same seed, same run (as long as the lists of hulls and tales are the same: new content changes what an old seed gives). `tailFill(run)`, `tailNear(run, deck)` makes it ahead, `tailGo(run, deck)` goes there. What is done lies in `run.done` (`door:ID`, `put:ID`), so a save holds it.
 
 **Plan.** Ways and rooms by hull shape, loops, then locks with their key always on the near side and never the only answer (force, a crawlway round, a cell). `tailFaults(D)` and `tailSolve(D)` prove a deck. Beats go to rooms they ask for, later beats farther in. `tailBig` + `tailStillWhole` find a real place with the builder's own measures (net 0.25 m, body 0.42 m) and hand it on as `put.place`; when a beat fits nowhere the decks are laid anew, nine times at most. Change the measures in both files or in none.
+
+**Shapes.** Each hull draws from two or three forms (`TAIL_FORMS`; the forms are functions in `TAIL_SHAPES`), and every deck of a ship takes another. New: broken (two halves and two gangways outside), comb, yard, shoe (a ring with a piece gone), eight, cross, terraces, twin, scrap (small ones). A new form: a function with `P.at / P.room / P.outside / P.knit`, its name in `TAIL_FORMS`, then `plans 300` and `WISH='{"shape":"NAME"}' node tools/tail.js build 1,2,3,4,5 HULL`. A hull may bring `shapes`.
+
+**Size.** `tailSizeOf`: without a tale about 3 in 10 are small (one deck, 5 to 7 rooms, 8 if nothing else comes out), 1 in 7 big (three decks). A tale is "middle" unless `want.size`.
+
+**The same seed, the same ship.** Never draw chance inside a sort's comparator: how often it is called changes once the code is warm. `tailBest(list, score)` asks each once. `same 40` makes every seed twice with others in between, and builds some four ways.
 
 **Build.** In a room use only `K.along`, `K.spot`, `K.clear` + `K.take`: they keep every door, every scene and every find reachable. `K.anywhere()` gives a free square you can walk to, `K.near(put)` asks if you can come to one. Keys, bottles, loot that a room has shut in are moved just before they are laid down. `tailMust` (hulls.js) may push a scene aside for a big thing, but no longer lose it.
 
@@ -48,28 +70,30 @@
 
 **The danger of each hull (58).** `TAIL_HAZARD[hull] = { build, tick }`, its things in `W.haz`. Each warns first, hurts foes too, and foes use it on you. *hauler*: carts on lanes, nets on a rope, and the ship rolls (it groans 2.6 s before). *crank*: loads on the shaft while the section has power; a clutch. *choir*: chimes in doorways ring for who runs; under a pipe a shout does not carry, until one of them comes and pushes it in. *green*: moving growth shows you, still growth hides you; fire eats the air of its room and dies without. *lockup*: a lever shuts a room off for 14 s, and the ship shuts parts by herself; who is locked in beats on the door; "Heave it open" is slow and loud. *lamp*: a switch a room; burnt up, the lamps blind them, and you too if you look; one of them turns the light back on. Hurt a foe with `tailHit(f, n, x, z)`, never with `foeFall`, which kills whatever they have left.
 
-**A person behind a door (end of 53).** `tailKeeper` (51) turns one key lock into `by: "person"` where strippers, holdouts or the rival are aboard. The key becomes a tin cup, so `tailSolve` proves the deck as before; the low way or force stays. Knock and: give the cup, give a minute of air, or (strippers) tell the truth that nobody is near. Or knock and step aside: they come out, you slip in. Or wait in the room: they go out by themselves. Seen, they shut it and are cross for 70 s. Words and looks: `TAIL_KEEPERS`.
+**A person behind a door (end of 53).** `tailKeeper` (51) turns one key lock into `by: "person"` where strippers, holdouts or the rival are aboard. The key becomes a tin cup, so `tailSolve` proves the deck as before; the low way or force stays. Knock and: give the cup, give a minute of air, or (strippers) tell the truth that nobody is near. Or knock and step aside: they come out, you slip in. Or wait in the room: they go out by themselves. Seen, they shut it and are cross for 70 s. Words and looks: `TAIL_KEEPERS`. Where no lock will do, a room off the way that nobody needs is shut instead (its cup lies elsewhere). On one deck in three where somebody is aboard. Before a narrow way there is no room to step aside: there they go and look round the next corner (`tailCorners`, `tailKeeperCorner`), and you stand aside at that doorway; the planner takes only doors where one of the two is there.
 
 **The arrival.** A deck and its dead are made while you sail (`tailNearWork`), the fight opens in the frame of the change-over, small things and the net follow a millisecond a frame. What the hulls keep about "their" deck (`TAIL_AIRS`, `TAIL_TURNS`, `TAIL_GROWN`, `TAIL_CHAINS`) is swapped while the next deck is made (`tailHullKeeps`): a new field of theirs that is told apart by deck goes in that list.
 
 **Doorways on the net** are laid by `tailNavDoors(W)` once the net is whole. Before, they were laid while the rows were still being made, and written over.
 
-**Before you change anything here:** `plans 300`, `build 1,2,3,4 "" 0` (now also: a hand gets to every use, by the game's own rule of reach and sight), `danger`, `keeper`, `play 31,choir 31,lamp`, `arrive 5,crank`; look with `views OUT 1,hauler 1,hauler,strippers`.
+**Before you change anything here:** `plans 300`, `same 40`, `build 1,2,3,4 "" 0` (also: a hand gets to every use, and loads stand clear at both ends), `danger`, `keeper`, `play 31,choir 31,lamp`, `arrive 5,crank`; look with `views OUT 1,hauler 1,hauler,strippers`.
 
-**Weak.** The lockup is the least varied (neighbours share 41% of their floor). A `breach` (an open way that was cut) hardly looks torn. The very first step on a deck still costs 6 to 10 ms, nearly all of it the game's own first fight step. A keeper only stands on about one deck in four where somebody is aboard, and seldom in the crank ship: many locks lead into the goal or a scene. A person in a tale with a word the looks do not know (a nose that is not in `NOSES`) stops the making of that deck again and again.
+**Time.** A frame may take `WORLD`'s budget plus its last step, so no step should be over 3 ms: `slices 31,choir` names the long ones. While you wait, `tailNear(run, deck, true)` works `TAILB.hurry` ms a frame.
+
+**Weak.** The lockup's neighbours still share 26 to 27% of their floor, the most of all. A `breach` hardly looks torn. The first step on a deck costs 4 to 8 ms, nearly all of it the game's own first fight step. The gangways outside are bare: nothing ever happens there. A person in a tale with a word the looks do not know (a nose that is not in `NOSES`) stops the making of that deck.
 
 ## Teller: the run, Bett, the tales, the rigs, who else is there, the asides
 
 `js/55-tail-run.js` is the run (chart, sailing, air on the wrist, rigs in the hand, falling, coming home, letters, guests, saving). `js/56-tail-tales.js` is how a tale is told. All words and shapes are data in `content/tail/`: tales 1 to 6 in `tales.js`; 7 to 10, and everything that passes **between** the runs, in `tales-2.js`.
 
 **Try it:** `index.html#place-tug`, or the row "The Scrap Tail" in the menu's parts. It keeps its own save when the game was not under way.
-**Test it:** `node tools/tail-run.js` (all, about 8 minutes); one thing: `... tug | asides | rigs | company | talks | quiet`; one truth: `... quiet locked`. `SEED=5` gives other ships, `MAPS=1` prints the floor of a deck where something cannot be reached.
+**Test it:** `node tools/tail-run.js` (all, about 8 minutes); one thing: `... tug | asides | rigs | company | talks | knots [tibb] | forty | quiet`; one truth: `... quiet locked`. `SEED=5` gives other ships, `MAPS=1` prints the floor of a deck where something cannot be reached.
 
 ### Facts I set
 | fact | what |
 |---|---|
 | `tail.began` | you have spoken with Bett |
-| `tail.<tale>.end`, `tail.<tale>.truth` | how a tale ended, and what was true. Tales: `prisoner quiet sixhundred sleep ration lampnine longbreath evenhand hindmost again` |
+| `tail.<tale>.end`, `tail.<tale>.truth` | how a tale ended, and what was true. Tales: `prisoner quiet sixhundred sleep ration lampnine longbreath evenhand hindmost again ninth bottom` |
 | `tail.cuts` | in how many ships you have found the clean cut (a number). Who made it is never said |
 | `tail.pump` | which pump Bett got ("pump", "oldpump") |
 | `tail.towed` | Bett has told who they towed for |
@@ -81,7 +105,7 @@ I read `adrift.man`, `adrift.next`, `adrift.end`, `adrift.step`, and `boarding.m
 | what | where | how to add |
 |---|---|---|
 | What Bett says when you come home: one new thing a run, about what you did, or the next of their own story. None twice; some ask you something and remember the answer (`K.said`) | `TAIL_BETT`, `TAIL_BETT_ON` (tales-2) | a row `[id, when(K, L, D), lines, asks]` or `[id, from which run, lines, asks]` |
-| People you have met, once more, in a wreck with no tale and nobody in it | `TAIL_FACES` (tales-2) | `{ who, when(K), hail, talk(K) }` |
+| People you have met, once more, in a wreck with no tale and nobody in it | `TAIL_FACES`, `TAIL_FACE_AT` (tales-2) | `{ who, when(K), hail, talk(K) }`, and where they are and what they are busy with: `id(L)` builds it and gives back `{ x, z, face, acts }` or `{ seat, arms, acts }` |
 | The ledge and the strokes on the wall | `LEDGE`, `tailMarksShow` (tales-2) | one thing for each tale, `[words(e), shape]` |
 | The pages of the Count and what Bett makes of them: a step every other run at most. **What the power is for and who had it cut is never said**: that is the owner's to decide | `TAIL_PAGES`, `TAIL_COUNT_TALK` (55) | |
 | Signs: small scenes with a reason (`sign`, `when(K, run)`), one to a ship, before all others. `sign: 2` goes before `sign: 1` | asides.js, "signs" | see `shade0` |
@@ -113,6 +137,25 @@ addTale("id", {
 5. Things done on a ship: `tailDone(key, true)`. Built again, it must look as it was left.
 6. Names: look first whether `FOLK.<id>` and a function of that name exist already (a second Ilse once took the place of the one in Berth Row).
 7. Write its ways in `WAYS` in `tools/tail-run.js`: each end with each truth. The test says which are missing.
+
+### Knots: what a plain wreck is about (`content/tail/knots.js`, the engine at the end of 56)
+A plain wreck gets one **tie**: a person you may meet on several wrecks (`addKnotFolk`, eight of them: tibb osla renko nour kolb dunya olen ziv) and something that was left in this one (`addKnotFind`, twelve: coat gifts bench beans sign roster radio wall bunk board school post), which have to do with each other in a way that is written by hand (`addKnotTie`, 32). Each half is a small thing to find out and to decide by itself. Neither says what the two say together (`both`). There is no line with a gap in it that is filled in: only names are put in.
+- **Five places in a ship**: `first` and `heart` (the find), `trace` (the person has been here), `thing` (belongs to both), `folk` (the person). The tie writes the words of first, heart and thing. The same coat, bench or board so means something else each time (`form`).
+- **Three decisions**: with the thing (`ends` of the find: look first, and a moment later you may act), with the person (`deal`, once for good), between the two (`opts` of the tie: `[what you say, key, [answer], what comes of it, need(E)]`; E is what you have already decided in this ship).
+- **What comes of it**: `{ bett | letter | radio | gift, runs }` comes to the tug like a tale's; `next: [words]` is what that person says first the next time you meet.
+- **Which one**: `tailKnotPick` takes the tie whose person and whose thing you have not met for the longest time. None comes back before all have been had. Kept in `K.knots` (`seen`, `folk`, `finds`, `log`).
+- **A new tie** for people and things that are there: one `addKnotTie`. A new person: looks in FOLK, `trace`, `place` with a `pose` and something to do, four openings, three questions, a deal. `node tools/tail-run.js knots NAME` plays every choice of it.
+- Wrecks where people live, and those where somebody you know waits, have no tie: they are the story there.
+
+### The two of the water works (`content/tail/tales-3.js`)
+`ninth` (Old Measure) and `bottom` (Deep Enough). `bottom` uses the hull's real water: the great basin is full when you come (`run.done["water:0"] = 0`), any wheel sends it on, and what lies in it is built on the floor of the basin (`bottomSpot`). One turn: knee-deep; two: dry, and then the low ways are full.
+
+### Small, middle, big
+`c.size` on the chart (from `tailSizeOf`) goes into the wish. Bett says what kind of trip it is (`TAIL_TRIP`), and the ship is drawn smaller or bigger on the card.
+
+### Tools
+- `node tools/tail-run.js forty`: forty runs on one save, off the chart, and what each was about. `SEED=3` is another player.
+- `node tools/tail-run.js pics OUTDIR tibb+coat:folk ninth:brisa face:rusk`: two pictures of any place of any story (`SEED`, `HULL`, `SIZE`, `AFTER` seconds).
 
 ### An aside, a rig, company
 - `addAside(id, { rooms, size: [w, d], floor, hulls, not, build(L, K) })`: three to eight things that tell one small thing by themselves, one line at most. Things to do or take: `look`, `take` at the top of asides.js. None comes back until the whole deck has been seen.

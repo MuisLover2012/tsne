@@ -1,4 +1,4 @@
-// ===== tail-sights: what is behind the glass of the lock and the helm. Six dead ships, each a shape you know from far off; the rest of the Tail, dark; the living fleet, a web of lamps =====
+// ===== tail-sights: what is behind the glass of the lock and the helm. Seven dead ships, each a shape you know from far off; the rest of the Tail, dark; the living fleet, a web of lamps =====
 // tailSpace() makes it (for the tug and for the first deck of every hull); tailSight(hull, seed) puts the ship there you are going to; tailSightTick(dt, k) brings her near, k 0 (far ahead) .. 1 (her lock on yours).
 // 55 calls tailNearer(k) while Bett sails. On a deck k is always 1: you look out along the flank of the ship you are in.
 const TAIL_SIGHTS = {}; // the meshes: hull id and one of three looks -> Boxes
@@ -18,7 +18,7 @@ function tailSkin(x0, x1, a0, a1, step, seed, gone, c, put) {
 // a small lamp on a hull that still burns
 const tailSpark = (B, x, y, z, s, c) => B.box(x - s, y - s, z - s, x + s, y + s, z + s, c, { glow: 0.6 });
 
-// ---------- the six. Each lies along x, about its middle; her lock is in her side at z = -side ----------
+// ---------- the seven. Each lies along x, about its middle; her lock is in her side at z = -side ----------
 const TAIL_SHAPE = {
   // the hauler: a bare spine with boxes hung on it like teeth, some of them missing; a small house at one end, three great bells at the other
   hauler: { side: 20, y: 0, make(B, s) {
@@ -76,6 +76,21 @@ const TAIL_SHAPE = {
     for (const [a, l] of [[0.5, 60], [2.07, 34], [3.64, 72], [5.21, 48]]) { const c = r.pick(C), t = { wear: 1, turn: [0, a, 0], pivot: [0, 0, 0] }; B.box(62, -2, -2, 62 + l, 2, 2, [0.3, 0.27, 0.27], t); for (let j = 0; j < l / 14; j++) B.box(66 + j * 14, -5 - 2 * r(), 2.2 * (j % 2 ? 1 : -1), 75 + j * 14, 4 + 3 * r(), 11 * (j % 2 ? 1 : -1), c.map(v => v * (0.7 + 0.5 * r())), t); for (let j = 0; j < l / 5; j++) if (r() < 0.75) B.box(63 + j * 5, 3.4 - 1.2 * Math.sin((j / (l / 5)) * 3.14), -0.3, 63.7 + j * 5, 4.1 - 1.2 * Math.sin((j / (l / 5)) * 3.14), 0.3, r.pick(L), { ...t, glow: 0.6 }); } // prettier-ignore
     for (let i = 0; i < 44; i++) { const a = (i / 44) * 6.2832; if (r() < 0.7) B.box(62, 6.8 + 0.8 * Math.sin(i * 1.4), -0.35, 62.7, 7.5 + 0.8 * Math.sin(i * 1.4), 0.35, r.pick(L), { glow: 0.6, turn: [0, a, 0], pivot: [0, 0, 0] }); } // prettier-ignore
     for (let i = 0; i < 5; i++) { const h = 14 + 26 * r(), x = -8 + 16 * r(), z = -8 + 16 * r(); B.box(x - 0.5, 15, z - 0.5, x + 0.5, 15 + h, z + 0.5, [0.3, 0.28, 0.3], { rim: 1 }), r() < 0.7 && tailSpark(B, x, 15 + h, z, 0.7, r.pick(L)); } // prettier-ignore
+  } }, // prettier-ignore
+  // the water works: tanks as high as ships, stood in a ring round the highest of them, pipes from each to each; stairs up their sides, a long tongue of ice where one of them gave way
+  cistern: { side: 47, y: 0, make(B, s) {
+    const r = tailRnd(s), W = [0.5, 0.54, 0.51], G = [0.17, 0.35, 0.32], C = [0.48, 0.26, 0.15], D = [0.13, 0.16, 0.17]; // prettier-ignore
+    const tank = (x, z, R, y0, y1, n, gone) => { const w = R * Math.tan(Math.PI / n) * 1.03, bands = Math.round((y1 - y0) / 9); for (let i = 0; i < n; i++) { const a = [0, (i / n) * 6.2832, 0]; B.box(x + R - 2, y0, z - w, x + R - 0.8, y1, z + w, D, { turn: a, pivot: [x, 0, z] }); for (let j = 0; j < bands; j++) { const h = hash(s + i * 3.1 + j * 7.7 + x), u = lerp(y0, y1, j / bands), v = lerp(y0, y1, (j + 1) / bands), low = j < bands * 0.4; if (h < gone) continue; B.box(x + R - 0.8, u + 0.3, z - w + 0.2, x + R, v - 0.2, z + w - 0.2, (low ? [0.34, 0.27, 0.19] : j % 3 === 2 ? G : W).map(q => q * (0.72 + 0.4 * h)), { wear: 1, turn: a, pivot: [x, 0, z] }); } for (const v of [y0, lerp(y0, y1, 0.4), y1 - 1.4]) B.box(x + R, v, z - w, x + R + 0.9, v + 1.4, z + w, C, { wear: 1, turn: a, pivot: [x, 0, z] }); } for (let i = 0; i < 3; i++) for (let k = 0; k < n / 2; k++) B.box(x - R * (0.96 - i * 0.26), y1 + i * 2.2 - 0.1 * k, z - R * (0.96 - i * 0.26) * Math.tan(Math.PI / n), x + R * (0.96 - i * 0.26), y1 + 2.2 + i * 2.2 - 0.1 * k, z + R * (0.96 - i * 0.26) * Math.tan(Math.PI / n), G.map(q => q * (0.7 + 0.2 * i)), { wear: 1, turn: [0, (k / n) * 6.2832, 0], pivot: [x, 0, z] }); }; // prettier-ignore
+    // stairs that climb round a tank
+    const stairs = (x, z, R, y0, y1, a0, l) => { for (let i = 0; i < l * 9; i++) { const a = a0 + (i / 9), y = lerp(y0, y1, i / (l * 9)); B.box(x + R + 0.6, y, z - 1.7, x + R + 2.8, y + 0.5, z + 1.7, [0.3, 0.36, 0.34], { turn: [0, -a, 0], pivot: [x, 0, z] }), i % 2 && B.box(x + R + 2.6, y, z - 0.15, x + R + 2.8, y + 3, z + 0.15, C, { turn: [0, -a, 0], pivot: [x, 0, z] }); } }; // prettier-ignore
+    tank(0, 0, 25, -40, 46, 16, 0.05), stairs(0, 0, 25, -30, 44, hash(s) * 6, 7);
+    const broke = r.int(0, 4), at = [[-52, -14], [-34, 25], [34, 25], [54, -12], [82, 20]]; // prettier-ignore
+    at.forEach(([x, z], i) => { const R = 14 + 3 * hash(s + i), hi = 14 + 14 * hash(s * 3 + i); tank(x, z, R, -30, hi, 12, i === broke ? 0.4 : 0.07), i % 2 && stairs(x, z, R, -26, hi - 1, i * 2, 6); const l = Math.hypot(x, z), a = Math.atan2(z, x); for (const y of [-22, 4]) B.box(20, y - 2, -2, l - R + 1, y + 2, 2, y < 0 ? C : G, { wear: 1, turn: [0, -a, 0], pivot: [0, 0, 0] }); if (i === broke) for (let k = 0; k < 46; k++) { const f = k / 46, e = 1.2 + 5 * (1 - f) * r(); B.box(x + (r() - 0.5) * 9 - e, -12 - f * 46 - e, z - R - 3 - 14 * f * f + (r() - 0.5) * 5 - e * 0.6, x + (r() - 0.5) * 5 + e, -12 - f * 46 + e * 1.8, z - R - 3 - 14 * f * f + e * 0.6, [0.5, 0.63, 0.7].map(q => q * (0.75 + 0.4 * r())), { turn: [r() - 0.5, r() * 3, r() - 0.5], rim: 1 }); } }); // prettier-ignore
+    // the works under them, the arm her lock is on, a row of round windows
+    B.box(-62, -42, -20, 92, -31, 30, D, { wear: 1 }), tailSkin(-62, 92, -42, -31, 9, s, 0.12, C, (a, b, c, d, u, q) => [-20, 30].forEach(z => B.box(a, b, z - (z < 0 ? u + 0.5 : 0), c, d, z + (z > 0 ? u + 0.5 : 0), q, { wear: 1 })));
+    B.box(-7, -5, -47, 7, 5, -24, G, { wear: 1 }), tailSkin(-7, 7, -5, 5, 5, s + 3, 0.1, W, (a, b, c, d, u, q) => B.box(a, b, -47.6, c, d, -47, q, {}));
+    for (let i = 0; i < 16; i++) if (hash(s + i * 9) < 0.55) B.box(-58 + i * 9.5, -37.5, -21.8, -56 + i * 9.5, -35.5, -21.2, [0.4, 0.9, 0.95], { glow: hash(s + i) < 0.35 ? 0.35 : 0.02 });
+    tailSpark(B, 0, 54, 0, 0.7, [0.4, 0.9, 0.95]), tailSpark(B, 62, -28, -21.4, 0.5, [1, 0.6, 0.24]);
   } }, // prettier-ignore
 };
 

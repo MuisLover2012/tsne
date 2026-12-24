@@ -5,6 +5,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 const [only, which] = process.argv.slice(2);
+//   node drift-next/tools/tail-run.js pics OUTDIR tibb+coat:folk quiet:isa face:rusk ...   pictures of a beat of a tie or a tale (SEED: another ship; HULL, SIZE; AFTER: seconds they go about it first)
 const SEED = +(process.env.SEED || 0); // (SEED=5: other ships)
 
 // ---- how each end is reached: what you use (a RegExp on the prompt) and what you say (the beginning of the words). `also`: only with these truths ----
@@ -80,6 +81,19 @@ const WAYS = {
     hid: { by: { nest: [LOOK, S("late", "How did", "Whoever it")], owner: [LOOK, S("late", "What was in", "Who took", "I hope")], mate: [LOOK, S("late", "What are you", "I never")] } },
     "gave:tool": { by: { mate: [RUN("tailKept().kept = [TAIL.run.past.kit]"), S("late", "What are you", "I took", "Yes", "It's yours")] } },
   },
+  ninth: {
+    poured: [LOOK, S("jorn", "How many", "Why don't", "I'll talk"), S("brisa", "What's in", "What did", "There's a man", "Owed to", "He's standing"), WAIT(3)],
+    measured: [LOOK, S("brisa", "What's in", "Thank you"), S("jorn", "How far", "It's one cup", "Then take"), WAIT(3)],
+    taken: [S("brisa", "What's in", "Thank you"), U(/^Take the jars/), U(/^Take the jars/), WAIT(4)],
+    told: { by: Object.fromEntries([["kept", "She sold it"], ["well", "The tank was"], ["made", "Nobody took"]].map(([t, w]) => [t, [LOOK, S("brisa", "What's in", "Why do", ...[["She sold it"], ["The tank was"], ["Nobody took"]].map(q => q[0]).filter(q => q !== w), w, "What will"), WAIT(3)]])) }, // prettier-ignore
+  },
+  bottom: {
+    left: [LOOK, S("soma", "What's in", "Who painted", "Do you live", "I'll leave it"), WAIT(3)],
+    told: { by: { brother: [LOOK, U(/^Send the water/), WAIT(18), U(/^Look at the man/), S("soma", "I've been", "Your brother", "He rang")], things: [LOOK, U(/^Send the water/), WAIT(18), U(/^Send the water/), WAIT(18), U(/^Look at the tins/), S("soma", "I've been", "They're all")], nothing: [LOOK, U(/^Send the water/), WAIT(18), U(/^Send the water/), WAIT(18), U(/^Read what's/), S("soma", "I've been", "There's nobody")] } }, // prettier-ignore
+    "told:mild": { by: { brother: [U(/^Send the water/), WAIT(18), U(/^Look at the man/), S("soma", "I've been", "Your brother", "He never")] } },
+    lied: { by: { brother: [U(/^Send the water/), WAIT(18), U(/^Look at the man/), S("soma", "I've been", "There's nothing")], things: [U(/^Send the water/), WAIT(18), U(/^Send the water/), WAIT(18), U(/^Look at the tins/), S("soma", "I've been", "There's nothing")], nothing: [U(/^Send the water/), WAIT(18), U(/^Send the water/), WAIT(18), U(/^Read what's/), S("soma", "I've been", "There's something")] } }, // prettier-ignore
+    took: { by: { things: [U(/^Send the water/), WAIT(18), U(/^Send the water/), WAIT(18), U(/^Look at the tins/), U(/^Take the tins/), U(/^Take the tins/)] } },
+  },
   sixhundred: {
     turn: [LOOK, ...[1, 2, 3, 4, 5, 6].flatMap(i => [S("orm", i > 1 ? "I'll take a turn" : "(Take the other"), WAIT(10)]), WAIT(6)],
     cut: [U(/^Pull the pin/), U(/^Pull the pin/), WAIT(20)],
@@ -110,6 +124,20 @@ const WAYS = {
     bad.push(...wrong.map(w => name + ": " + w));
   };
   let p = await page();
+  if (only === "pics") {
+    await p.setViewportSize({ width: 640, height: 400 });
+    require("fs").mkdirSync(which, { recursive: true });
+    for (const [i, w] of process.argv.slice(4).entries()) {
+      const views = await p.evaluate(a => TT.pose(...a), [w, SEED + 11, process.env.HULL, process.env.SIZE, +(process.env.AFTER || 3)]);
+      if (typeof views === "string") { console.log(w + ": " + views); continue; } // prettier-ignore
+      for (let v = 0; v < views; v++) {
+        const url = await p.evaluate(v => TT.view(v), v);
+        require("fs").writeFileSync(path.join(which, `${String(i).padStart(2, "0")}-${w.replace(/\W/g, "_")}-${v}.jpg`), Buffer.from(url.split(",")[1], "base64"));
+      }
+    }
+    if (bad.length) console.log(bad.join("\n"));
+    return b.close();
+  }
   const plan = await p.evaluate(() => Object.values(TAIL.tales).map(t => ({ id: t.id, hull: t.hull, truths: Object.keys(t.truths), ends: Object.keys(t.ends) })));
 
   // 1. the tug: how it begins, the chart, going out by the lock, falling, coming home, saving and loading
@@ -134,6 +162,8 @@ const WAYS = {
   // 3. everything anybody can say, with everything known and nothing known, as every kind of person
   if (!only || only === "talks" || plan.some(t => t.id === only)) ok("talks", await p.evaluate(o => TT.talks(o), plan.some(t => t.id === only) ? only : null));
   if (!only || only === "asides") ok("asides", await p.evaluate(() => TT.asides()));
+  if (!only || only === "knots") for (const [name, r] of Object.entries(await p.evaluate(a => TT.knots(...a), [which, SEED]))) ok("knot: " + name, r);
+  if (!only || only === "forty") { const r = await p.evaluate(s => TT.forty(s), SEED); console.log(r.list.join("\n")); ok("forty runs on one save", r.wrong); } // prettier-ignore
   if (!only || only === "rigs") for (const [name, r] of Object.entries(await p.evaluate(() => TT.rigs()))) ok("rig: " + name, r);
   if (!only || only === "company") for (const [name, r] of Object.entries(await p.evaluate(() => TT.company()))) ok("company: " + name, r);
   await b.close();
@@ -381,7 +411,7 @@ function TEST() {
       if (new Set(TAILR.charts.map(q => q.c.hull)).size < 3) TT.wrong.push("two of the same hull");
       // (the ships were drawn ahead, and they are the same ones)
       step(22);
-      for (const [i, q] of TAILR.charts.entries()) if (!TAIL_AHEAD.got[i]) TT.wrong.push("ship " + i + " was not drawn ahead"); else if (["seed", "hull", "tale", "ship"].some(k => q.c[k] !== TAIL_AHEAD.got[i][k] && !(k === "seed" && (TAIL_AHEAD.got[i].seed - q.c.seed) % 104729 === 0))) TT.wrong.push("ship " + i + " is another one when it is drawn ahead");
+      for (const [i, q] of TAILR.charts.entries()) if (!TAIL_AHEAD.got[i]) TT.wrong.push("ship " + i + " was not drawn ahead"); else if (["seed", "hull", "tale", "ship"].some(k => (k === "seed" ? q.c.seed : tailWishOf(q.c)[k]) !== TAIL_AHEAD.got[i][k] && !(k === "seed" && (TAIL_AHEAD.got[i].seed - q.c.seed) % 104729 === 0))) TT.wrong.push("ship " + i + " is another one when it is drawn ahead");
       TAILR.charts[0].u.go();
       TAILR.charts[0].u.go();
       if (!TAIL.run) return "no run";
@@ -422,6 +452,31 @@ function TEST() {
       const now = PEOPLE.filter(q => q.feet).map(q => q.id).sort().join(); // prettier-ignore
       if (now !== folk) TT.wrong.push(`aboard were ${folk}, now ${now}`);
       if (!tailDone("rod")) TT.wrong.push("the rod is back");
+      QUEST.on = false;
+    });
+    await part("a save in the middle of a knot, and home after it", () => {
+      TT.fresh();
+      Object.assign(tailKept(), { knots: null });
+      QUEST.on = true;
+      QUEST.step = "tail";
+      TT.aboard("knot:osla+sign", null, 77, { hull: "hauler" });
+      TT.look();
+      TT.look();
+      tailTalk("knot");
+      TT.say([TAIL_KNOTS.ties["osla+sign"].ask, TAIL_KNOTS.ties["osla+sign"].opts[0][0]]);
+      const was = JSON.stringify([TAIL.run.know, TAIL.run.mind, TAIL.run.hull, TAIL.run.size]); // prettier-ignore
+      saveNow();
+      TT.fresh();
+      if (!saveLoad()) return "it does not load";
+      step(1);
+      if (JSON.stringify([TAIL.run.know, TAIL.run.mind, TAIL.run.hull, TAIL.run.size]) !== was) return "it comes back otherwise: " + was;
+      if (!TAIL.run.mind.ends || TAIL.run.mind.ends.tie !== "lived") return "what you decided is not there";
+      tailGoing();
+      placeStart("tug");
+      tailHome();
+      saveNow();
+      const kept = JSON.stringify(tailKept().knots);
+      if (!saveLoad() || JSON.stringify(tailKept().knots) !== kept || !/osla\+sign/.test(kept)) return "it is not kept";
       QUEST.on = false;
     });
     // Bett has something new after every run, for longer than fifteen; the wall, the ledge and the pages keep up with it
@@ -581,6 +636,169 @@ function TEST() {
     }
     for (const k of left) W.push(`${k}: found no room in 40 ships (${(TT.nofit || {})[k] || 0} times too full)`);
     return W;
+  };
+  // stand before a beat ("tibb+coat:folk", "quiet:isa", "face:rusk"), for a picture: from the front and from the side
+  TT.pose = (what, seed, hull, size, after) => {
+    TT.fresh();
+    const [a, beat] = what.split(":"), K = tailKept(), face = a === "face", tale = face ? null : a.includes("+") ? "knot:" + a : a, D = TAIL.tales[tale]; // prettier-ignore
+    if (!face && !D) return "no such tale";
+    if (face) Object.assign(K, { runs: 9, met: Object.keys(TAIL_FACES).filter(q => q !== beat), shade: 9, tales: Object.fromEntries(Object.keys(TAIL.tales).map(t => [t, { end: ({ prisoner: "booth", quiet: "out", longbreath: "up", evenhand: "line", again: "gave", hindmost: "gave", lampnine: "table" })[t] || "x", truth: ({ prisoner: "cell", quiet: "two", longbreath: "owed", evenhand: "both", again: "mate", hindmost: "pup" })[t] || "x", run: 0, mind: {}, had: {} }])) }); // prettier-ignore
+    const run = tailFill(tailRunFor(seed, { hull: hull || (D && D.hull) || "hauler", tale, ship: "Test", troubles: [], company: "nobody", reach: 0, size })), id = face ? "face" : beat; // prettier-ignore
+    Object.assign(run, { deck: 0, got: { parts: 0, cells: 0, things: [] }, rigs: [] });
+    TAIL.run = run;
+    TAILT.of = null;
+    for (let i = 0; i < run.decks.length; i++) {
+      tailGo(run, i);
+      step(0.6);
+      const who = PEOPLE.find(q => (q.id === (face ? "face" : beat) || (beat === "folk" && q.id === "knot")) && q.feet), at = who ? [who.x, who.seat ? 0.9 : 1.2, who.z] : (L => L && L.at(0, 0.8, 0.5))((TAILT.at || {})[beat]); // prettier-ignore
+      if (!at) continue;
+      step(after, 20);
+      FIGHT.on = false;
+      const O = who ? [who.x, who.z] : [at[0], at[2]], spots = []; // prettier-ignore
+      for (let k = 0; k < 32; k++) for (const m of [2.3, 1.8, 1.4]) { const x = O[0] + Math.cos(k * 0.196) * m, z = O[1] + Math.sin(k * 0.196) * m; if (standAt(x, z, 0.24) && useSees([x, 1.6, z], [O[0], who ? 1.3 : at[1] + 0.2, O[1]])) { spots.push([x, z, k * 0.196]); break; } } // prettier-ignore
+      if (!spots.length) return "no place to stand";
+      const s0 = spots[Math.floor(spots.length / 2)], s1 = spots.reduce((b, s) => (Math.abs(Math.abs(Math.atan2(Math.sin(s[2] - s0[2]), Math.cos(s[2] - s0[2]))) - 1.2) < Math.abs(Math.abs(Math.atan2(Math.sin(b[2] - s0[2]), Math.cos(b[2] - s0[2]))) - 1.2) ? s : b)); // prettier-ignore
+      TT.view = v => { const s = v ? s1 : s0; PLAYING = true; bodyPlace(s[0], s[1], Math.atan2(at[2] - s[1], at[0] - s[0])); PLAYTEST.look(at[0], at[1], at[2]); step(0.15, 30); document.getElementById("start").hidden = true; PLAYTEST.look(at[0], at[1], at[2]); drawNow(); drawNow(); return cv.toDataURL("image/jpeg", 0.88); }; // prettier-ignore
+      return 2;
+    }
+    return "not built";
+  };
+  // every tie of the knots: built, reached, each thing you can decide in it, and what comes of that
+  TT.knots = (only, seed = 0) => {
+    const R = {}, hulls = Object.keys(TAIL.hulls), ties = Object.values(TAIL_KNOTS.ties); // prettier-ignore
+    let n = 0;
+    for (const d of ties) {
+      n++;
+      if (only && !d.id.includes(only)) continue;
+      const P = TAIL_KNOTS.folk[d.folk], F = TAIL_KNOTS.finds[d.find], finds = Object.keys(F.ends).filter(k => !F.ends[k].only || F.ends[k].only.includes(d.form)); // prettier-ignore
+      const D = TAIL.tales["knot:" + d.id], fits = hulls.filter(h => !(F.not || []).includes(h) && !(d.not || []).includes(h)); // prettier-ignore
+      for (let v = 0; v < Math.max(d.opts.length, finds.length); v++) {
+        const W = (TT.wrong = []), opt = d.opts[v % d.opts.length], find = finds[v % finds.length], hull = fits[(n * 3 + v) % fits.length], size = ["middle", "small", "big"][(n + v) % 3], o = d.id + " " + opt[1] + "/" + find; // prettier-ignore
+        try {
+          TT.fresh();
+          Object.assign(tailKept(), { knots: null, runs: 5, now: null, home: [], post: [], words: [], heard: [] });
+          const run = tailFill(tailRunFor(900 + n * 37 + v * 7 + seed * 1013, { hull, tale: "knot:" + d.id, ship: "Test", troubles: [], company: "nobody", reach: 0, size }));
+          Object.assign(run, { deck: 0, got: { parts: 0, cells: 9, things: [] }, rigs: [] });
+          TAIL.run = run;
+          TAILT.of = null;
+          const beats = new Set(), seek = fn => { for (let i = 0; i < run.decks.length; i++) { const r = fn(); if (r) return r; if (run.decks.length > 1) (tailGo(run, (run.deck + 1) % run.decks.length), step(0.6)); } return null; }; // prettier-ignore
+          for (let i = 0; i < run.decks.length; i++) {
+            tailGo(run, i);
+            step(0.6);
+            for (const [id, L] of Object.entries(TAILT.at || {})) if (L.K.W === TAIL.W) beats.add(id);
+            TT.flood();
+            for (const u of PLACE.uses) if (u.beat && text(u) && !near(u) && !feel(u)) W.push(`${hull}: cannot get near "${text(u)}"`);
+          }
+          for (const q of D.beats) if (!q.spare && !beats.has(q.id)) W.push(`${hull} ${size}: beat "${q.id}" was not built`);
+          for (let i = 0; i < run.decks.length; i++) (TT.look(), run.decks.length > 1 && (tailGo(run, (run.deck + 1) % run.decks.length), step(0.6)));
+          for (const k of ["first", "heart", "thing"]) if (!run.know[k] && beats.has(k)) W.push("you do not learn " + k);
+          // the thing itself: do what can be done with it. (Which deeds may be done must not shut every answer out)
+          const early = v % 2, deed = () => { step(2); const w = tailVal(F.ends[find].do, d), u = seek(() => PLACE.uses.find(q => q.beat && (text(q) === w || (q.say2 && val(q.say2) === w)))); if (!u) return W.push(`nothing says "${w}"`); stand(u); text(u) === w ? u.go() : u.go2(); if (run.mind.ends.find !== find) W.push("the deed is not kept"); }; // prettier-ignore
+          if (early) deed();
+          const who = seek(() => PEOPLE.find(q => q.id === "knot" && q.feet));
+          if (!who) W.push("they are not there");
+          else {
+            const u = PLACE.uses.find(q => q.who === "knot");
+            if (!u || !stand(u) || !(near(u) || feel(u))) W.push(`${hull}: you cannot get near them`);
+            tailTalk("knot");
+            const can = !opt[4] || opt[4](run.mind.ends), w = can ? opt : d.opts.find(q => !q[4] || q[4](run.mind.ends)); // prettier-ignore
+            const e = TT.say([...P.asks.map(q => q[0]), d.ask, w[0], P.deal[0], P.deal[2][v % P.deal[2].length][0]]);
+            if (e) W.push(e);
+            step(0.3);
+            tailTalk("knot");
+            if (TALK.on && TALK.opts.some(q => q[0] === d.ask)) W.push("they can be asked twice");
+            const all = Object.values(TALK.on ? TALK.on.nodes : {}).flatMap(q => [...q.say, ...(q.opts || []).map(z => z[0])]);
+            for (const w of all) if (typeof w !== "string" || !w || /undefined|\[object/.test(w)) W.push("broken words: " + w);
+            talkShut();
+          }
+          if (!early) deed();
+          if (tailNotes().some(q => !q || /undefined/.test(q))) W.push("a broken note");
+          if (!tailNotes().includes(d.both)) W.push("what they say together is not in your notes");
+          if (run.deck) (tailGo(run, 0), step(0.4));
+          tailGoing();
+          placeStart("tug");
+          bodyPlace(-1.5, 0, Math.PI);
+          tailHome();
+          step(0.4);
+          const K = tailKept();
+          if (!K.knots.seen.includes(d.id) || !K.knots.folk[d.folk].deal) W.push("it is not kept");
+          if (Object.keys(K.tales).some(k => /^knot/.test(k)) || K.pages.some(k => /^knot/.test(k))) W.push("it counts as a tale");
+          let came = 0;
+          for (let r = 0; r < 5; r++) {
+            for (const { row } of tailAfter()) (came++, ["bett", "radio"].forEach(k => row[k] !== undefined && /undefined|\[object/.test(String(tailVal(row[k], {}))) && W.push("broken words: " + row.id)));
+            tailDeliver();
+            if (r < 1) (tailBettTalk(), TT.say(["Later"]));
+            while ((K.post || []).length) (tailPostRead(), TT.say(["Put it"]));
+            K.runs++;
+          }
+          if (!came && !K.knots.folk[d.folk].next.length) W.push("nothing comes of it");
+        } catch (e) { W.push(e.stack.slice(0, 400)); } // prettier-ignore
+        R[`${o} (${hull}, ${size})`] = [...new Set(W)];
+      }
+    }
+    return R;
+  };
+  // forty runs in a row on one save, taken off the chart as somebody might who plays: what was each about?
+  TT.forty = seed => {
+    TT.wrong = [];
+    TT.fresh();
+    const list = [], ties = [], tales = [], folk = {}; // prettier-ignore
+    LEDGER.facts.tail = undefined;
+    let K = tailKept();
+    Object.assign(K, { seed: 4242 + seed * 77, began: true });
+    const r = tailRnd(99 + seed), count = {}; // prettier-ignore
+    placeStart("tug");
+    for (let n = 0; n < 40; n++) {
+      const rows = tailChart(), was = new Set(tailAfter().map(q => q.key)); // prettier-ignore
+      for (const c of rows) if (!c.tale && !c.face && !c.knot && tailCompanyOf(c) !== "holdouts") TT.wrong.push(`run ${n + 1}: ${c.ship} has nothing in it`);
+      const c = r.pick(rows), run = tailFill(tailRunFor(c.seed, tailWishOf(c))), T = TAIL.tales[run.tale], d = tailKnotOf(run); // prettier-ignore
+      if (run.miss) TT.wrong.push(`run ${n + 1}: ${run.miss} beats of ${run.tale} found no room (${run.hull}, ${run.size})`);
+      Object.assign(run, { deck: 0, got: { parts: 3 + r.int(0, 5), cells: 0, things: [] }, rigs: run.rigs || [] });
+      TAIL.run = run;
+      TAILT.of = null;
+      TAILR.stage = "out";
+      tailTelling(run);
+      Object.assign(K, { lastHull: run.hull, lastCompany: run.company, lastTroubles: run.troubles });
+      const asides = run.decks.flatMap(D => D.rooms.flatMap(q => (q.put || []).filter(p => p.what === "aside" && p.id).map(p => p.id))); // prettier-ignore
+      let about = "";
+      if (new Set(asides).size < asides.length) TT.wrong.push(`run ${n + 1}: the same small scene twice in one ship`);
+      if (c.face) { const who = asides.includes("face") && tailFaceDue(K); about = "MET AGAIN: " + (who || "nobody was put there"); if (who) (K.met ||= []).push(who); else TT.wrong.push(`run ${n + 1}: nobody was put there`); } // prettier-ignore
+      else if (d) {
+        const N = run.mind, a = r.pick(d.opts), E = (N.ends = {}); // prettier-ignore
+        if (r() < 0.7) E.find = r.pick(Object.keys(TAIL_KNOTS.finds[d.find].ends).filter(k => !(q => q.only && !q.only.includes(d.form))(TAIL_KNOTS.finds[d.find].ends[k])));
+        if (r() < 0.85) E.tie = (a[4] && !a[4](E) ? d.opts[0] : a)[1];
+        if (!N.had.deal && r() < 0.7) E.deal = r.pick(TAIL_KNOTS.folk[d.folk].deal[2])[1];
+        Object.assign(run.know, { first: true, heart: true, thing: true, folk: true, asked: true });
+        about = `knot: ${d.both}  [${d.id}, ${N.n ? "met " + N.n + "x before" : "new"}: ${[E.tie, E.find, E.deal].filter(Boolean).join(", ")}]`;
+        if (ties.includes(d.id)) TT.wrong.push(`run ${n + 1}: ${d.id} again, after ${n - ties.lastIndexOf(d.id)} runs`);
+        ties.push(d.id);
+        (folk[d.folk] ||= []).push(n);
+      } else if (T) {
+        const e = r.pick(Object.keys(T.ends));
+        tailEnd(e);
+        about = `TALE ${T.id} (${T.name}): ${run.truth} -> ${e}`;
+        if (tales.includes(T.id)) TT.wrong.push(`run ${n + 1}: ${T.id} twice`);
+        tales.push(T.id);
+      } else about = "people live there (" + run.company + ")" + (asides.length ? ", and " + asides.join(", ") : "");
+      // (what a player does on the way: a box, a dead man's rig, and the signs of somebody behind you)
+      if (run.tale !== "again") for (const D of run.decks) for (const q of D.rooms) for (const v of q.put || []) if (v.id && /^(loot|kit)/.test(v.id) && r() < 0.5) run.done[v.what + ":" + v.id] = v.what === "kit" ? (v.data.rigs || [])[0] || 1 : 1; // prettier-ignore
+      for (const id of asides) if (/^shade/.test(id) && r() < 0.6) K.shade = Math.max(K.shade || 0, +id.slice(5) + 1);
+      placeStart("tug");
+      TAILR.stage = "out";
+      tailHome();
+      step(0.1);
+      const news = tailAfter().filter(q => !was.has(q.key)).map(q => Object.keys(q.row).filter(k => /^(bett|letter|radio|guest|gift)$/.test(k)).join("+") + " from " + q.tale.replace("knot:", "")); // prettier-ignore
+      tailDeliver();
+      while ((K.post || []).length) (tailPostRead(), TT.say(["Put it"]));
+      list.push(`  ${String(n + 1).padStart(2)}. ${run.ship}, ${run.hull}, ${run.size}: ${about}${asides.length && !c.face && (d || T) ? "\n        also: " + asides.join(", ") : ""}${news.length ? "\n        then: " + news.join("; ") : ""}`);
+      const kind = c.face ? "faces" : d ? "knots" : T ? "tales" : "people"; count[kind] = (count[kind] || 0) + 1; // prettier-ignore
+      if (K.runs !== n + 1) TT.wrong.push(`run ${n + 1} was not counted`);
+      // a save now and then, and on from what it holds
+      if (n % 10 === 9) { const a = JSON.stringify(tailKept().knots), b = JSON.stringify(tailChart()); LEDGER.facts.tail = JSON.parse(JSON.stringify(LEDGER.facts.tail)); if (JSON.stringify(tailKept().knots) !== a || JSON.stringify(tailChart()) !== b) TT.wrong.push("a save changes the chart"); K = tailKept(); } // prettier-ignore
+    }
+    for (const [k, v] of Object.entries(folk)) for (let i = 1; i < v.length; i++) if (v[i] - v[i - 1] < 3) TT.wrong.push(`${k} after ${v[i] - v[i - 1]} runs again`);
+    list.push("  " + JSON.stringify(count) + ", " + new Set(ties).size + " ties, " + JSON.stringify(Object.fromEntries(Object.entries(folk).map(([k, v]) => [k, v.length]))));
+    return { list, wrong: [...new Set(TT.wrong)] };
   };
   // each rig, in the hand and at work
   TT.rigs = () => {
