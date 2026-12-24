@@ -211,13 +211,18 @@ function frameMat(mv, F, squash = 1) {
 // ---------- a person ----------
 // a mover for one part of someone, on the card
 function partMover(p, name, fill) {
-  const m = new Mover(p.id + ":" + name, p.room, p.spot);
+  const m = new Mover(p.id + ":" + name, p.room, p.spot),
+    K = CARVED_BY;
+  K.key = p.key + name + "/"; // (what this body's carvings are kept under: 12a)
+  K.n = 0;
   fill(m);
+  K.key = "";
   m.person = true;
   m.who = p;
   m.part = name;
   m.mat = new Float32Array(16);
   m.mat.set(ONE);
+  if (p.trial) return m;
   PLACE.movers.push(m);
   p.movers.push(m);
   return m;
@@ -240,7 +245,8 @@ function* laterSteps() {
 }
 // make someone: { id, name, look: {...}, x, z, yaw, y (the floor they are on, 0 if not given) }
 const personMake = d => runAll(personSteps(d));
-function* personSteps(d) {
+// `trial`: only carve the body, so that it is ready when the person comes (peopleReady below)
+function* personSteps(d, trial) {
   const o = d.look;
   o.make ??= 2; // (everybody is built at make 2 unless their look says so)
   const k = (o.h || 1.74) / 1.75,
@@ -251,7 +257,7 @@ function* personSteps(d) {
     sx = (M ? M.sx : 1) * (o.broad ?? 1),
     fat = M ? Math.max(0, fatOf(o)) : 0;
   const p = {
-    hk, sx, fat, sink: M ? M.sink : 0,
+    hk, sx, fat, sink: M ? M.sink : 0, key: JSON.stringify(o) + "/", trial,
     id: d.id, name: d.name || d.id, look: o, k, w,
     x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, held: 0, letting: false, letX: 0, letZ: 0, letIdle: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
     base: d.y || 0, at: [d.x, d.y || 0, d.z], spot: [d.x, d.y || 0, d.z], pos: v3(d.x, d.y || 0, d.z), r: 0.26 + fat * 0.05, room: roomAt(d.x, 1 + (d.y || 0), d.z) || PLACE.rooms[0], movers: [], hidden: !!d.hidden,
@@ -262,8 +268,9 @@ function* personSteps(d) {
     stance: { ...STANCE, ...d.stance }, turnIn: 0, leanIn: 0, prep: 0, prepSide: 0, readied: false, G: Float64Array.of(0, 2 + Math.random() * 3, 0, 0, 0, 0, 0, 0, 0, 0), seen: 0,
     hang: (BONE.shoulderX * w * sx + (M ? 0.02 : 0.005) + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.018 : 0) + (M ? fat * 0.105 : (o.belly || 0) * 0.004)) * k,
     armBones: Float64Array.of(BONE.upper * k, BONE.fore * k), legBones: Float64Array.of(BONE.thigh * k, BONE.shin * k),
-    arms: [newArm(1), newArm(-1)], feet: [newFoot(1), newFoot(-1)], parts: {}, head_: v3(),
+    arms: [newArm(1), newArm(-1)], feet: [newFoot(1), newFoot(-1)], parts: {}, head_: v3(), head: null, skirt: null, cloak: null, cloakV: 0.5, lines: undefined, voice: undefined, give: undefined, late: 0.5, useAt: null, endYaw: undefined, fromX: 0.5, fromZ: 0.5, // (all there from the start: see Lamp in 04)
   }; // prettier-ignore
+  p.cloakV = p.late = p.fromX = p.fromZ = 0;
   for (const a of p.arms) {
     const r = HAND_RESTS[(p.stance.rest || [])[a.side > 0 ? 0 : 1]];
     if (r) a.spot = { pos: v3(r.pos[0] * a.side * w * k, r.pos[1] * k, r.pos[2] * k), f: v3(r.f[0] * a.side, r.f[1], r.f[2]), n: v3(r.n[0] * a.side, r.n[1], r.n[2]), curl: r.curl }; // prettier-ignore
@@ -305,9 +312,25 @@ function* personSteps(d) {
   P.foot = [1, -1].map(s => partMover(p, "foot" + s, m => buildFoot(m, C, k)));
   yield* laterSteps();
   LATER = null;
+  if (trial) return p;
   personPlace(p, d.x, d.z, d.yaw || 0);
   PEOPLE.push(p);
   return p;
+}
+// while the menu stands there: carve the bodies of everybody who can come, a little in every frame, so no place has to wait for them
+const READY = { work: null, done: 0, all: 0 };
+function peopleReady(ms) {
+  if (!READY.work) {
+    const looks = Object.values(FOLK).map(q => q.look); // prettier-ignore
+    if (typeof FOE_KINDS === "object") for (const k in FOE_KINDS) looks.push(...(FOE_KINDS[k].looks || []));
+    const list = looks.filter(o => o && typeof o === "object");
+    READY.all = list.length;
+    READY.work = (function* () {
+      for (const look of list) (yield* personSteps({ id: "trial", look, x: 0, z: 0 }, true), READY.done++);
+    })();
+  }
+  const t = performance.now();
+  while (READY.done < READY.all && performance.now() - t < ms) if (READY.work.next().done) READY.done = READY.all;
 }
 // stand someone at a spot with their feet under them (only when a place opens, never while you look)
 function personPlace(p, x, z, yaw) {
@@ -1073,6 +1096,7 @@ function lookAbout(p, dt) {
 function gazeWant(p) {
   let at = p.letting || p.G[GZ.noticed] > 0 ? "you" : p.look_;
   const which = at === "you" ? 2 : at ? 1 : 0;
+  if (typeof at === "function") at = at(); // (somebody who moves: where they are now)
   if (at === "you") at = typeof BODY !== "undefined" ? vset(p.lookAt, BODY.x, BODY.y + 1.6, BODY.z) : null;
   p.G[GZ.wantY] = p.G[GZ.idleY];
   p.G[GZ.wantP] = p.G[GZ.idleP];

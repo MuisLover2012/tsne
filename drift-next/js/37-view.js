@@ -497,7 +497,8 @@ function viewHideOwn() {
 function viewPlace(cam) {
   const dt = clamp(time - (VIEW.t || time), 0, 0.1),
     inBed = viewLies(),
-    want = SET.third && !inBed && !(typeof HELM === "object" && HELM.on) && !(typeof adHere === "function" && adHere()) && !HUD.end ? 1 : 0;
+    // (at the card table you look at your own two cards, so with your own eyes)
+    want = SET.third && !inBed && !CARDS.on && !(typeof HELM === "object" && HELM.on) && !(typeof adHere === "function" && adHere()) && !HUD.end ? 1 : 0;
   VIEW.t = time;
   VIEW.live = false;
   if (inBed || (typeof HELM === "object" && HELM.on)) VIEW.k = 0;
@@ -563,7 +564,7 @@ addEventListener("touchend", () => (VIEW.pinch = 0), { passive: true });
   const b = document.createElement("button");
   b.id = "tview";
   b.textContent = "View";
-  b.style.cssText = "position:absolute;right:12px;top:64px;min-width:52px;min-height:36px;opacity:.8";
+  b.style.cssText = "position:absolute;right:12px;top:76px;min-width:52px;min-height:36px;opacity:.8";
   b.onclick = () => viewTurn();
   document.getElementById("thumbs").appendChild(b);
 }

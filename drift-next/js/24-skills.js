@@ -58,6 +58,8 @@ const WAYS = {
       { id: "skittle", tier: 1, name: "Skittles", say: "Whoever you blast from close by flies, and takes the next one down too." },
       { id: "giveback", tier: 2, name: "Return to sender", say: "Shots the Gate sweeps out of the air fly back to who sent them." },
       { id: "bowl", tier: 2, name: "All of them", key: "trick", say: "Your charge does not stop at the first one. It ends where the row ends." },
+      { id: "plate", tier: 3, name: "It stays there", key: "trick", say: "Where your charge ends the plate stays standing without you, for a while. No shot comes past it." },
+      { id: "knock", tier: 3, name: "Who's there?", say: "Your blast comes out on the other side of a crate or a thin wall, and so does whoever leaned on it." },
       { id: "wall", tier: 4, name: "What wall?", key: "great", say: "You run straight ahead through everything: crates, walls, people. Whoever is on the other side is thrown.", price: "The wall hits back: it costs a mark of health, and both loads." },
     ],
   },
@@ -103,6 +105,7 @@ const STAGES = [
 ]; // prettier-ignore
 // things worth daring, once each: a spark for the first time
 const DARES = {
+  job: "Say yes to a job nobody else would take",
   first: "Take somebody who never knew you were there",
   clean: "End a fight without a scratch",
   last: "End a fight on your last mark of health",
@@ -111,6 +114,7 @@ const DARES = {
   blink3: "Dodge at the last instant three times in one fight",
   ghosts: "Take three in one place, and nobody ever wakes",
   words: "Talk somebody round",
+  kind: "Do somebody a kindness you had no need to",
   pocket: "A hand in a pocket, and nobody the wiser",
   taken: "Live through the night they took him",
 }; // prettier-ignore
@@ -358,7 +362,7 @@ function lightRing(x, y, z, r, c, o, w = 2) {
 function lightsDraw() {
   const L = LIGHTS,
     G = GREAT,
-    any = GHOST.t > 0 || (GUN.held && skill("see")) || G.on || G.ring > 0 || G.marks.length || (skill("still") && STILL.k > 0.05) || G.rest > 0 || FEUD.t > 0 || G.pulse > 0;
+    any = GHOST.t > 0 || (GUN.held && skill("see")) || G.on || G.ring > 0 || G.marks.length || (skill("still") && STILL.k > 0.05) || G.rest > 0 || FEUD.t > 0 || G.pulse > 0 || PLATE.t > 0;
   if (!any && !L.was) return;
   if (!L.el) {
     L.el = document.createElement("canvas");
@@ -375,6 +379,7 @@ function lightsDraw() {
   L.was = any;
   if (!any) return;
   if (GHOST.t > 0) for (const q of GHOST.list) if (q.t > 0) lightYou(q, LIGHT_COLD, 0.75 * Math.min(1, q.t * 1.6));
+  if (PLATE.t > 0) plateDraw();
   const seen = (GUN.held && skill("see")) || G.on === "blind" || G.on === "stop";
   if (seen) for (const f of FOES.list) if (!f.dead && !f.off) lightBones(f.p, f === GRAB.next ? LIGHT_HOT : LIGHT_COLD, 0.5 + 0.25 * Math.sin(FIGHT.t * 9 + f.p.x));
   if (FEUD.t > 0 && FEUD.f && !FEUD.f.dead) lightBones(FEUD.f.p, LIGHT_RED, 0.6 * Math.min(1, FEUD.t));
@@ -519,6 +524,47 @@ function stillTick(dt) {
 // ---- the borrowed voice, whose side are you on, goodnight, empty hands: one key, by what you look at ----
 const FEUD = { f: null, t: 0, rest: 0 };
 const LAMPS_OUT = []; // lamps you put out: { l, on, t }
+// ---- Breacher: the plate you leave behind (plate), and the blast that comes out behind a wall (knock) ----
+const PLATE = { t: 0, x: 0, y: 0, z: 0, dx: 1, dz: 0, was: false };
+const PLATE_LINES = [[-0.6, 0.1, 0.6, 0.1], [-0.6, 1.75, 0.6, 1.75], [-0.6, 0.1, -0.6, 1.75], [0.6, 0.1, 0.6, 1.75], [-0.6, 0.65, 0.6, 0.65], [-0.6, 1.2, 0.6, 1.2]]; // prettier-ignore
+function plateTick(dt) {
+  const P = PLATE,
+    on = MOVE.kind === "charge";
+  if (P.was && !on && skill("plate")) (Object.assign(P, { t: 6, x: BODY.x + MOVE.dx * 0.75, y: BODY.y, z: BODY.z + MOVE.dz * 0.75, dx: MOVE.dx, dz: MOVE.dz }), sfx("stick", null, 0.9)); // prettier-ignore
+  P.was = on;
+  if (P.t <= 0) return;
+  P.t -= dt;
+  for (const s of FOES.shots) {
+    if (!s.on || s.mine) continue;
+    const x = s.x - P.x, z = s.z - P.z, a = x * P.dx + z * P.dz, v = s.vx * P.dx + s.vz * P.dz; // prettier-ignore
+    if (Math.abs(a) < 0.12 + Math.abs(v) * dt && Math.abs(z * P.dx - x * P.dz) < 0.72 && s.y - P.y < 1.85) (foeShotEnd(s, true), deed("breacher", 0.34));
+  }
+}
+function plateDraw() {
+  const P = PLATE, [a, b] = LIGHT_GB; // prettier-ignore
+  for (const [u, v, w, q] of PLATE_LINES) lightLine(vset(a, P.x - P.dz * u, P.y + v, P.z + P.dx * u), vset(b, P.x - P.dz * w, P.y + q, P.z + P.dx * w), LIGHT_HOT, 0.8 * Math.min(1, P.t), 3);
+}
+const KNOCK = v3(), KNOCKB = v3(); // prettier-ignore
+function knockThrough() {
+  let n = 0;
+  for (const f of FOES.list) {
+    if (f.dead || f.off) continue;
+    const c = f.p.chest.p, d = Math.hypot(c[0] - EYEP[0], c[1] - EYEP[1], c[2] - EYEP[2]); // prettier-ignore
+    if (d > 6 || d < 0.5) continue;
+    vset(KNOCK, (c[0] - EYEP[0]) / d, (c[1] - EYEP[1]) / d, (c[2] - EYEP[2]) / d);
+    if (KNOCK[0] * AIMD[0] + KNOCK[1] * AIMD[1] + KNOCK[2] * AIMD[2] < 0.93) continue;
+    const near = useRay(EYEP, KNOCK, d);
+    if (near > d - 0.35) continue; // (nothing between: the pellets do that)
+    const back = useRay(c, vset(KNOCKB, -KNOCK[0], -KNOCK[1], -KNOCK[2]), d);
+    if (d - near - back > 1.6) continue;
+    vadd(KNOCKB, c, KNOCK, -back);
+    fxSparks(KNOCKB, KNOCK, 12);
+    foeHurt(f, 3, KNOCK, c, false, true);
+    foeBall(f, KNOCK);
+    n++;
+  }
+  if (n) (sfx("smash" in SFX ? "smash" : "clank", null, 1), deed("breacher", n * 2));
+}
 const YOU_CALL = ["Over here.", "Who left this open?", "Hey. You.", "Did you hear that?"];
 function voiceKey() {
   if (!FIGHT.on || FIGHT.down) return false;
@@ -550,7 +596,8 @@ function voiceKey() {
     }
   }
   if (near && near.awake && skill("feud")) {
-    Object.assign(FEUD, { f: near, t: 5, rest: 9 });
+    Object.assign(FEUD, { f: near, t: 7, rest: 11 });
+    for (const g of FOES.list) if (g !== near && g.awake && !g.dead) g.wait = Math.min(g.wait, 0.3); // (they answer at once)
     sfx("lure", near.p.pos, 1);
     say(near.p, "He's with the runner!", 1.6);
     deed("trickster");
@@ -933,6 +980,7 @@ function skillsTick(dt, mine) {
   G.heavy = Math.max(0, G.heavy - mine);
   G.pulse = Math.max(0, G.pulse - mine * 0.5);
   stillTick(mine);
+  plateTick(dt);
   ringTick(dt);
   for (let i = LAMPS_OUT.length; i--; ) {
     const q = LAMPS_OUT[i];
@@ -995,6 +1043,7 @@ function skillsTick(dt, mine) {
   lightsDraw();
 }
 function skillsOpen() {
+  PLATE.t = 0;
   Object.assign(GREAT, { on: "", t: 0, rest: 0, marks: [], passed: [], ring: 0, land: [], heavy: 0, lamps: [], hit: [], shotAt: -9 });
   Object.assign(FEUD, { f: null, t: 0, rest: 0 });
   GHOST.t = GHOST.at = 0;
@@ -1073,6 +1122,7 @@ function skillsOpen() {
     const needle = g === GUNS.needle,
       lit = needle && GUN.held && skill("fuse") ? FOES.list.filter(f => !f.dead && f.charge > 0.2) : null;
     fire0(g);
+    if (g === GUNS.gate && skill("knock")) knockThrough();
     if (!needle || !THROUGH.length) return;
     const met = THROUGH.slice();
     if (lit) for (const f of lit) if (met.includes(f)) fuseGo(f);

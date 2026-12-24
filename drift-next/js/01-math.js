@@ -1,3 +1,16 @@
+// while the page loads: how many of its files are here, in the line at the foot of the menu
+{
+  const all = +document.currentScript.dataset.files || 0;
+  let n = 0;
+  const one = e => {
+    if (e.target.tagName !== "SCRIPT") return;
+    n++;
+    const line = document.getElementById("mfoot");
+    if (n < all && line) line.textContent = `Loading, ${n} of ${all} files`;
+    else document.removeEventListener("load", one, true);
+  };
+  document.addEventListener("load", one, true);
+}
 // ===== math: column-major 4x4 matrices and small helpers. Units are metres; x runs east, y up, z south =====
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
   lerp = (a, b, t) => a + (b - a) * t,

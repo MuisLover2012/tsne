@@ -851,7 +851,7 @@ function whoKnown(dt) {
   WHO.quiet -= 0.25;
   if (BODY.pose || HUD.menu || TALK.on) return;
   const story = HUD.bubbles.some(b => /^(you|man|hob)$/.test(b.person.id)), // (never into a line of the story)
-    calm = WHO.quiet <= 0 && !story && !HUD.bubbles.some(b => b.person.pos && len2(b.person.pos[0] - BODY.x, b.person.pos[2] - BODY.z) < 2.6); // (nor of somebody close by, for a while)
+    calm = WHO.quiet <= 0 && !story && !HUD.bubbles.some(b => b.person.pos && len2(b.person.pos[0] - BODY.x, b.person.pos[2] - BODY.z) < 5.5); // (nor of somebody close by, for a while)
   if (calm && WHO.owed && !WHO.owed.called && whoNear(WHO.owed.p, 4.5)) {
     WHO.owed.called = true;
     WHO.quiet = 9;
@@ -863,7 +863,7 @@ function whoKnown(dt) {
     if (k.next <= 0) ((k.next = 7), k.w.trust < 0 && mindGlance(k.p, "you", 2.6));
     k.said ||= fact("who.wary." + k.w.id) === "said";
     k.waits = (k.waits || 0) + 0.25;
-    if (k.said || !(calm || (k.waits > 4 && WHO.quiet <= 0 && !story))) continue;
+    if (k.said || hudSpeaking(k.p) || !(calm || (k.waits > 4 && WHO.quiet <= 0 && !story))) continue;
     WHO.quiet = 9;
     k.said = true;
     factSet("who.wary." + k.w.id, "said");

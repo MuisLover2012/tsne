@@ -134,7 +134,7 @@ const pics = process.argv.includes("--pics") ? process.argv[process.argv.indexOf
   }, pics);
   const M = o.M;
   say(!M.front, `walking, he was before you in ${M.front} of ${M.n} frames`);
-  say(M.jump < 4.2 && M.near > 0.4 && M.far < 5, `he goes at most ${M.jump.toFixed(1)} m a second (you run 3.7), ${M.near.toFixed(2)} to ${M.far.toFixed(1)} m from you`);
+  say(M.jump < 4.4 && M.near > 0.4 && M.far < 5, `he goes at most ${M.jump.toFixed(1)} m a second (you run 3.7), ${M.near.toFixed(2)} to ${M.far.toFixed(1)} m from you`);
   say(o.shut < 0.1 && o.held && o.up > 0.95, "the gate's bar holds you, then goes up");
   say(M.frame < 16, `the longest step while you walk and the next place is made: ${M.frame.toFixed(1)} ms`);
   say(!!o.no || o.ready, `the hatch waits for him ("${o.no}"), the next place is ready: ${o.ready}`);

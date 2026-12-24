@@ -261,6 +261,8 @@ addPlaceSteps("raid", function* () {
     L.store = shopLamp(r, 7.4, 1.5, 2.3, h, { c: [1, 0.7, 0.4], power: 11, reach: 7 });
     L.cold = tubeLamp(w, 2, 2.4, 1.1, { power: 6, reach: 6, c: [0.55, 0.8, 0.95], fail: "stutter", failing: 0.6 });
     L.storeS = ceilingLamp(r, 6, 6.2, h, { w: 0.7, d: 0.3, power: 6, reach: 6, c: [1, 0.55, 0.26] });
+    // something in the gap between the two crates breathes light (js/45-ties.js: the Echo lies there)
+    L.echo = r.lamp(1.42, 0.34, 1.12, { c: [0.4, 0.82, 1], power: 1.5, reach: 2.4, cone: 360, fill: 0.5, lampless: true });
     puddle(r, 4.6, 6.6, 1.2, 0.6), dampStain(r, 4.6, 6.3, 1.4, 1, h - 0.04);
   }
   doors.store = slideDoorZ([store, cells], movers, 9.25, 4.2, { name: "store", c: [0.4, 0.38, 0.4], bare: 16 });
@@ -557,7 +559,7 @@ function raidDocks() {
 // the way back up: what you did becomes true
 function raidLeave() {
   const R = RAID,
-    hurt = FOES.list.filter(f => f.dead && !f.off).length,
+    hurt = FOES.list.filter(f => f.dead && !f.off && !f.yield).length,
     out = R.cellOpen || R.ansa === "gone";
   factSet("raid.hurt", R.hurt0 + hurt);
   if (R.seen) factSet("raid.seen", true);

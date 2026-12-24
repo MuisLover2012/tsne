@@ -104,7 +104,7 @@ function tradeMine(id) {
     all = D.have.map(r => ({ id: r.id, hot: r.hot || "", n: r.n }));
   if (D.hand && !all.some(r => r.id === D.hand.id && r.hot === (D.hand.hot || ""))) all.unshift({ id: D.hand.id, hot: D.hand.hot || "", n: 1, hand: true });
   return all
-    .filter(r => THINGS[r.id] && THINGS[r.id].worth > 0 && !THINGS[r.id].big)
+    .filter(r => THINGS[r.id] && THINGS[r.id].worth > 0 && (!THINGS[r.id].big || THINGS[r.id].arm))
     .map(r => {
       const T = THINGS[r.id],
         base = shopPays(id, r.id, r.hot),
@@ -240,6 +240,7 @@ function tradeDone(r) {
     back = r.back || 0,
     won = D.k < 0.55;
   mindDid("paid", id);
+  if (won) deed("talker"); // (talked round, as much as with words)
   if (won) mindFeel(id, { trust: 4 }); // (somebody who can do this is worth knowing)
   if (owe) {
     G.debt[id] = (G.debt[id] || 0) + owe;
@@ -334,7 +335,7 @@ function tradeStrip() {
     ];
   }
   return [
-    ...tradeMoves().map(m => ({ name: (MOVES[m] || MOVES_OWN[m]).name, tag: (MOVES_OWN[m] || {}).tag, about: TRADE_ABOUT[m] || "You know this trade. It works once.", off: D.pat <= 0 || D.used[m] > 1, old: D.used[m], go: () => tradeMove(m) })),
+    ...tradeMoves().map(m => ({ name: (MOVES[m] || MOVES_OWN[m]).name, tag: (MOVES_OWN[m] || {}).tag || (skill("face") && D.pat > 0 && TELLS[D.tell] === m && (D.his.length || D.mine.length) ? "In their face" : ""), about: TRADE_ABOUT[m] || "You know this trade. It works once.", off: D.pat <= 0 || D.used[m] > 1, old: D.used[m], go: () => tradeMove(m) })),
     ...(pieces.length ? [{ name: "What you know", tag: String(pieces.length), about: "Lay down what people told you about them. Think about how much you have.", go: () => tradeMove("know") }] : []),
   ];
 }

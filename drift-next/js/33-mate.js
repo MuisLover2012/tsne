@@ -6,6 +6,7 @@
 const MATE = {
   p: null, on: false, side: 1, mode: "", go: false, hx: 1, hz: 0, v: 0, vx: 0, vz: 0, dx: 1, dz: 0, t: 0, idle: 0, since: 0, stuck: 0, run: false, glance: 6, seen: 0, from: [0, 0],
   path: [[0, 0]], look: new Float64Array(3), show: null, shows: [], ways: new Float64Array(3), hand: new Float64Array(3), goal: new Float64Array(2), near: [], nearT: 0,
+  folk: { n: 0, at: new Float64Array(256) }, // where the others on his floor are, x and z, noted once a step
   trail: new Float64Array(120), n: 0, // your own steps, one every quarter metre: x, z
   set: { side: 0.98, back: 0.3, behind: 1.25, look: 6 },
 }; // prettier-ignore
@@ -60,19 +61,30 @@ function mateNear(p) {
   }
   N.length = n;
 }
+// the others he must not walk into (asked some hundred times a step, so put in a row of plain numbers first)
+function mateFolk() {
+  const F = MATE.folk,
+    p = MATE.p;
+  F.n = 0;
+  for (const q of PEOPLE)
+    if (q !== p && !q.hidden && q.pos && Math.abs((q.base || 0) - p.base) < 1.5 && F.n < 128)
+      ((F.at[F.n * 2] = bodyX(q)), (F.at[F.n * 2 + 1] = bodyZ(q)), F.n++);
+}
 // is there room for him at (x, z); `r` how much, `yours` how near you he may come
 function mateClear(x, z, r, yours = 0) {
   const N = MATE.near,
     p = MATE.p;
   for (let i = 0; i < N.length; i += 4) {
-    const dx = x - (x < N[i] ? N[i] : x > N[i + 2] ? N[i + 2] : x),
-      dz = z - (z < N[i + 1] ? N[i + 1] : z > N[i + 3] ? N[i + 3] : z);
+    const dx = Math.max(N[i] - x, x - N[i + 2], 0),
+      dz = Math.max(N[i + 1] - z, z - N[i + 3], 0);
     if (dx * dx + dz * dz < r * r) return false;
   }
   if (yours && len2(x - BODY.x, z - BODY.z) < yours) return false;
-  for (const q of PEOPLE)
-    if (q !== p && !q.hidden && q.pos && Math.abs((q.base || 0) - p.base) < 1.5 && len2(bodyX(q) - x, bodyZ(q) - z) < 0.5)
-      return false;
+  for (let i = 0, F = MATE.folk; i < F.n; i++) {
+    const dx = F.at[i * 2] - x,
+      dz = F.at[i * 2 + 1] - z;
+    if (Math.sqrt(dx * dx + dz * dz) < 0.5) return false;
+  }
   return true;
 }
 // the way he would like to go (unit gx, gz), bent round whatever stands in it: the best of thirteen, and near the one he is on
@@ -141,6 +153,7 @@ function mateTick(dt) {
   M.t += dt;
   mateStep(false);
   if ((M.nearT -= dt) < 0) ((M.nearT = 0.25), mateNear(p));
+  mateFolk();
   // your pace and your way as he takes them: not every twitch
   M.v += (yv - M.v) * ease(0.4);
   if (yv > 0.5) {
@@ -199,6 +212,7 @@ function mateTick(dt) {
   // how fast: your pace, and what he has to make up; softly
   M.run = lag > (M.run ? 0.9 : 2.6);
   let want = 0,
+    urge = 0, // (how fast he would go before he has turned: while that is something he has not come to a stop, only not started)
     tx = 0,
     tz = 0;
   if (M.go && !M.halt) {
@@ -230,6 +244,7 @@ function mateTick(dt) {
     }
     if (tl > 0.02 && mateSteer(tx / tl, tz / tl, beside && M.v < 0.3 ? tl : 9)) ((tx = M.ways[0]), (tz = M.ways[1]));
     else ((want = 0), (tx = M.dx), (tz = M.dz));
+    urge = want;
     // the way bends, it does not jump; sharp turns take pace out
     const a = turnTo(Math.atan2(M.dz, M.dx), Math.atan2(tz, tx)),
       by = clamp(a, -dt * (p.v < 0.3 ? 5 : 2.9), dt * (p.v < 0.3 ? 5 : 2.9)),
@@ -254,7 +269,7 @@ function mateTick(dt) {
   M.vx = M.dx * p.v;
   M.vz = M.dz * p.v;
   p.W[WK.rest] = M.halt ? (p.v * p.v) / 3 : 1e9;
-  if (M.go && p.v < 0.05 && (M.halt || (M.v < 0.2 && M.idle > 0.6))) {
+  if (M.go && p.v < 0.05 && (M.halt || (M.v < 0.2 && M.idle > 0.6 && urge < 0.3))) {
     M.go = M.halt = false;
     p.v = 0;
     M.from[0] = B.x;

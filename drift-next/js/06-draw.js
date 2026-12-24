@@ -1327,7 +1327,8 @@ function drawFrame(cam, time) {
   const { main, air, air2, glow, glow2, wide, wide2 } = DRAW,
     q = LEVELS[DRAW.level];
   camSet(cam);
-  const here = roomAt(CAM.eye[0], CAM.eye[1], CAM.eye[2]),
+  const here = (PLACE.eyeRoom && PLACE.eyeRoom()) || roomAt(CAM.eye[0], CAM.eye[1], CAM.eye[2]), // (eyeRoom: in a hole in a wall you still belong to the room before it)
+   
     now = time % 1000;
   roomsLook(here);
   gl.disable(gl.BLEND);
@@ -1423,8 +1424,8 @@ function drawFrame(cam, time) {
 // how fast frames come decides the level. In the first seconds it looks at 20 frames at a time, later at 90: more than a quarter of them late,
 // and it goes down one. Behind a menu or a dark screen, and with frames in time, it tries one up, but never where it was too slow before.
 // If the lowest level does not help, the picture was not to blame (a phone that saves power shows 30 frames): back to the start, and leave it.
-// The first three levels look nearly alike and change at once; the others wait until you turn quickly, or cannot see (5 s at most)
-const PACE = { last: 0, n: 0, late: 0, sum: 0, first: 0, all: 0, top: 0, want: -1, wait: 0, yaw: 0, done: false };
+// The first three levels look nearly alike and change at once; the others wait until you turn quickly, or cannot see (4 s at most)
+const PACE = { last: 0, n: 0, late: 0, sum: 0, first: 0, all: 0, top: 0, want: -1, wait: 0, most: 4000, since: 0, yaw: 0, done: false };
 function drawPace(cam) {
   const P = PACE,
     now = performance.now(),
@@ -1433,9 +1434,9 @@ function drawPace(cam) {
     hid = (cam.fade ?? 1) < 0.3 || (typeof PLAYING !== "undefined" && !PLAYING);
   P.last = now;
   P.yaw = cam.yaw;
-  if (!DRAW.auto || gap > 250 || gap < 1) return;
+  if (!DRAW.auto || gap > 1200 || gap < 1) return; // (longer: the page was hidden)
   if (P.want >= 0) {
-    if (hid || turn > 0.05 || (P.want < 3 && DRAW.level < 3) || ++P.wait > 300)
+    if (hid || turn > 0.05 || (P.want < 3 && DRAW.level < 3) || (P.wait += gap) > P.most)
       ((DRAW.level = P.want), (P.want = -1), (P.wait = 0), drawSize());
     P.n = P.late = P.sum = 0;
     return;
@@ -1445,16 +1446,18 @@ function drawPace(cam) {
   P.n++;
   P.sum += gap;
   if (gap > 21) P.late++;
-  if (P.n < (P.all < 400 ? 20 : 90)) return;
+  if (P.n < (P.all < 400 ? 20 : 90) && !(P.sum > 1000 && P.n > 5)) return; // (a very slow one is known after a second)
   const mid = P.sum / P.n,
     late = P.late / P.n > 0.25,
     at = DRAW.level;
   P.n = P.late = P.sum = 0;
-  if (P.all < 25) return; // (the very first frames are always slow)
+  if (P.all < 25 && (P.since += mid * 20) < 2000) return; // (the very first frames are always slow)
   if (late) {
     P.first ||= mid;
+    P.most = mid > 36 ? 0 : 4000; // (ms it may wait for you to turn; below 28 frames a second it doesn't wait: that shows more than the change)
     P.top = Math.max(P.top, at + 1);
-    if (at < LEVELS.length - 1) P.want = at + 1;
+    // (frames twice too long, or worse: one level would not do, so two or three at once)
+    if (at < LEVELS.length - 1) P.want = Math.min(LEVELS.length - 1, at + (mid > 70 ? 3 : mid > 36 ? 2 : 1));
     else if (mid > P.first * 0.9) ((P.want = DRAW.start), (P.done = true));
   } else if (hid && at > P.top) P.want = at - 1;
 }

@@ -1820,14 +1820,18 @@ function armsSaid(id) {
   ARMS.said[id] = true;
   hudTell(`${GUNS[id].name}. ${GUNS[id].say}`, 6);
 }
+// what nobody may have on this ship: it bursts, or it kills a crowd. Guards keep it when they find it; only Tamo sells it, and only to some
+const ARM_BANNED = ["lob", "gyre", "arc", "limpet"];
+// what the right button does, in a word for the thumb's button
+const ARM_TRICK = { maul: "Blast", gate: "Charge", needle: "Breath", skip: "Way", hush: "Rattle", lob: "Burst", gyre: "Legs", tie: "Pull", torch: "Spatter", arc: "Ring", echo: "All", swap: "Mark", still: "Let go", knife: "Throw", baton: "Block", hammer: "Bat", iron: "Out", steam: "Feet", limpet: "Burst" }; // prettier-ignore
 // each weapon is a thing for bags, shops and pockets (38), lying on its side
 for (const id of ARM_IDS) {
   const g = GUNS[id];
   addThing(armThing(id), {
-    name: g.slot === "throw" ? g.name : "The " + g.name, say: g.say, kind: g.rare ? "relic" : "tools", worth: g.worth || { tack: 12, maul: 30, gate: 26, needle: 34 }[id], bulk: g.slot ? 1 : 3, arm: id,
+    name: g.slot === "throw" ? g.name : "The " + g.name, say: g.say, kind: g.rare ? "relic" : ARM_BANNED.includes(id) ? "hot" : "tools", worth: g.worth || { tack: 12, maul: 30, gate: 26, needle: 34 }[id], bulk: g.slot ? 1 : 3, arm: id,
     big: !g.slot, grip: ["rod", g.slot === "throw" ? 0.03 : 0.018, 0],
     make: m => armBoxes(id, m, 0.11),
-    use: [{ say: "Put it at your belt", run: () => (FIGHT.on ? gunTake(id) : factSet("arms", [id, ...(fact("arms") || []).filter(q => q !== id)])), when: () => FIGHT.on || (fact("arms") || [])[0] !== id }],
+    use: [{ say: "Put it at your belt", keep: true, go: () => (gearPocket(true), FIGHT.on ? gunTake(id) : factSet("arms", [id, ...(fact("arms") || []).filter(q => q !== id)])), when: () => FIGHT.on || (fact("arms") || [])[0] !== id }],
   }); // prettier-ignore
 }
 // all the boxes of a weapon in one body. flat: lying on its side, that high over the ground; else as it is held
@@ -1863,6 +1867,10 @@ function armOne(id, room, flat) {
 // where weapons lie in the world: place: [[id, x, y, z, yaw, how many]]. What you took once stays gone (fact "arms.got")
 const ARMS_AT = {
   raid: [["skip", 8.35, 0.02, 2.4, 1.4], ["hush", 13.2, 2.82, 2.1, 0.3], ["limpet", 7.33, 0.02, 6.8, 0.6, 3], ["flash", 2.2, 0.02, 19.6, 2.2, 3], ["echo", 1.41, 0.02, 1.18, 0.8]], // prettier-ignore
+  // the big ship: what her people hold on to. The still one lies where her dead heart was
+  bigship: [["arc", 57.2, 0.02, 23, 2.4], ["lob", 13.5, 0.02, 4.5, 0.5], ["flash", 14, 0.02, 20, 1.1, 2], ["knife", 40.6, 0.02, 1.5, 0.7], ["still", 41, 0.02, 43, 2.2]], // prettier-ignore
+  // the dead hauler outside: what her crew cut plates with
+  adrift: [["limpet", 2.2, -0.94, 21.4, 0.7, 2]],
 }; // prettier-ignore
 function armLay(id, x, y, z, yaw = 0, n = 1, key = "") {
   const m = armOne(id, PLACE.rooms[0], 0.11),

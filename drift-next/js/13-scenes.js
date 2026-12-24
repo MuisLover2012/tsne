@@ -528,6 +528,10 @@ const STEPS = {
   look: (p, A, at) => (personLook(p, resolve(at)), true),
   nod: p => ((p.nod = 1), true),
   say(p, A, text, secs = 2) {
+    const a = SCENES.actors[p.id];
+    if (a && a.loop && TALK.on && TALK.person !== p) return true; // (small talk round you waits while you talk with somebody)
+    // (in the places where people live nobody speaks into somebody else's words: they wait, but not for ever)
+    if (!p.hidden && A.t < 4.5 && TALK.person !== p && SPEAK_IN_TURN.includes(PLACE.id) && hudSpeaking(p) && len2(p.pos[0] - BODY.x, p.pos[2] - BODY.z) < 5.5) return false;
     if (typeof say === "function" && !p.hidden) say(p, text, secs);
     return true;
   },
@@ -584,6 +588,7 @@ function actorStep(a, dt) {
   }
 }
 const EMPTY = [];
+const SPEAK_IN_TURN = ["berth-row", "well", "bar", "docks"];
 // start a scene by its name: every part of it given to its person
 function sceneStart(id, then) {
   const s = SCENES.list[id];

@@ -207,10 +207,11 @@ function lawCell(why = "along") {
     const D = gearData(),
       hot = lawHotThings();
     if (gearHeld()) (D.have.push({ id: gearHeld(), n: 1, hot: (D.hand || {}).hot || "" }), gearFree());
-    factSet("law.locker", { cells: QUEST.cells, have: D.have.filter(r => !r.hot && !["dust", "pass"].includes(r.id)) });
+    const old = fact("law.locker") || { cells: 0, have: [] }; // (what you once left here is still in it; not the gun: that one is at Tamo's)
+    factSet("law.locker", { cells: QUEST.cells + old.cells, have: [...old.have.filter(r => r.id !== "tack"), ...D.have.filter(r => !r.hot && !lawNever(r.id))] });
     for (const slot of ["body", "head"]) if (/guard/.test(D.worn[slot] || "")) delete D.worn[slot];
     for (const r of D.have) if (r.hot) mindTake(r.hot, "returned", r.hot, 100, 0.5);
-    factSet("law.gun", D.have.some(r => typeof GUNS === "object" && GUNS[r.id]));
+    factSet("law.gun", D.have.some(r => (THINGS[r.id] || {}).gun || (THINGS[r.id] || {}).arm));
     D.have = [];
     QUEST.cells = 0;
     if (hot.length) factAdd("law.fine", 2);
@@ -258,6 +259,7 @@ function cellLeave(how) {
     if (lawNum("law.nights") >= 2 || I.nights >= 2) cellMissedOut();
     const man = I.withMan;
     factSet("law.in", "");
+    callSafe("heistAgain", heistAgain); // (no gun on you now? Then it hangs at Tamo's again)
     placeStart("well");
     bodyPlace(8.1, 7.7, -0.6);
     PLAYING = true;

@@ -62,6 +62,7 @@ function frame(now) {
   frameDt = dt;
   padRead(dt);
   if (PLAYING) tick(dt);
+  else peopleReady(HUD.menu === "start" && gap < 40 ? 8 : 3); // (nothing else to do behind a menu: 12)
   drawNow();
   uiTurning(now);
   const f = FRAMES.length < 120 ? [0, 0] : FRAMES.shift();
@@ -132,6 +133,10 @@ function placeStart(id) {
 function playGo() {
   PLAYWITH.locked = performance.now();
   menuShut();
+  // what the first moment of a place would have to make, before it instead of in it
+  if (PLACE !== SCENES.place) sceneOpen();
+  if (GEAR.place !== PLACE && !GEAR.hand) gearOpen();
+  if (PLACE !== FIGHT.place) (fightOpen(), fightHud());
   PLAYING = UI.playing = true;
   $("hud").classList.add("live");
   callSafe("soundStart", soundStart);
@@ -250,7 +255,7 @@ addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("wheel", e => TALK.on && talkTurn(Math.sign(e.deltaY)), { passive: true });
 document.addEventListener("pointerlockchange", () => {
   PLAYWITH.locked = performance.now();
-  if (!document.pointerLockElement && PLAYING && PLAYWITH.now === "keys" && !TRADE.on) playStop(); // (at a counter you need the mouse: 40-trade)
+  if (!document.pointerLockElement && PLAYING && PLAYWITH.now === "keys" && !TRADE.on && performance.now() - PLAYWITH.lockAt > 500) playStop(); // (at a counter you need the mouse: 40-trade)
 });
 // the menu's rows and the talk's choices, for mouse and finger
 $("mrows").addEventListener("pointermove", e => {
@@ -404,16 +409,31 @@ const PLAYTEST = {
   touchGap: () => ({ l: handGap(-1), r: handGap(1) }),
   draw: () => (drawNow(), cv.toDataURL("image/png")),
 };
-settingsLoad();
-if (gl) {
-  if (SET.pic) DRAW.h = SET.pic;
-  drawInit();
-  const only = (location.hash.match(/^#place-([\w-]+)/) || [])[1]; // a place in the making: index.html#place-well
-  placeStart(PLACES[only] ? only : "berth-row");
-  settingsApply();
-  if (PLACES[only]);
-  else if (saveHas()) saveLoad() || questLie();
-  else if (spot("bunk").at) questLie();
-  menuOpen("start");
-  requestAnimationFrame(frame);
-} else el("mfoot").textContent = "This browser gives no 3D picture (WebGL 2). Try another one, or turn it on in its settings.";
+// ---- from the last file to the menu, in steps, each run by a script tag of its own (js/99-boot.js, at the end of index.html), so the browser can
+// show the line of the next step before that step is worked at ----
+const BOOT = {
+  n: 0,
+  steps: [
+    ["Making the light", () => (settingsLoad(), SET.pic && (DRAW.h = SET.pic), drawInit())],
+    ["Building the place", () => {
+      const only = (location.hash.match(/^#place-([\w-]+)/) || [])[1]; // a place in the making: index.html#place-well
+      BOOT.only = !!PLACES[only];
+      if (BOOT.only || !saveHas() || !(BOOT.saved = saveLoad())) placeStart(BOOT.only ? only : "berth-row");
+      settingsApply();
+    }],
+    ["Waking its people", () => {
+      if (!BOOT.only && !BOOT.saved && (saveHas() || spot("bunk").at)) questLie();
+      if (PLACE !== SCENES.place) sceneOpen(); // (now, and not after the click)
+      menuOpen("start");
+      requestAnimationFrame(frame);
+    }],
+  ],
+}; // prettier-ignore
+function bootStep() {
+  if (!gl) return void (el("mfoot").textContent = "This browser gives no 3D picture (WebGL 2). Try another one, or turn it on in its settings.");
+  const row = BOOT.steps[BOOT.n++],
+    next = BOOT.steps[BOOT.n];
+  if (row) row[1]();
+  if (next) el("mfoot").textContent = `${next[0]}...`;
+}
+if (gl) el("mfoot").textContent = `${BOOT.steps[0][0]}...`;

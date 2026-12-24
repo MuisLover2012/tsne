@@ -176,7 +176,7 @@ const STORY = [
   },
   {
     id: "board",
-    line: "Shut the hatch, then take the helm",
+    line: () => (PLACE.id === "docks" ? "Shut the hatch, then take the helm" : "Take the helm"),
     mark: () => (PLACE.id === "docks" ? val(PLACE.uses.find(u => u.door === PLACE.doors.hatch).at) : null),
     begin: () => (afterSet(), WITH.on || withHere()),
     done: () => PLACE.id === "lane" && HELM.on,
@@ -226,6 +226,9 @@ function questStand() {
     y = BODY.yaw;
   sfx("cloth", null, 0.7);
   bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [0.8, e[0], f + 1.4, e[2], y, -0.25, 0], [1.6, c.out[0], f + WALK.eye, c.out[1], y, -0.05, 0]], saveNow);
+  // (your hips over the seat, then over your feet beside the chair)
+  const [x, z] = c.seat, cx = Math.cos(c.yaw), cz = Math.sin(c.yaw), foot = [x + cx * 0.3, f + SELF.ankle, z + cz * 0.3, 0]; // prettier-ignore
+  BODY.pose.legs = [[0, x - cx * 0.13, f + 0.53, z - cz * 0.13, ...foot], [0.8, x - cx * 0.02, f + 0.68, z - cz * 0.02, ...foot], [1.6, c.out[0], f + 0.92, c.out[1], c.out[0], f + SELF.ankle, c.out[1], 0]]; // prettier-ignore
 }
 // every frame: the beats, then the step
 function questTick(dt) {

@@ -13,7 +13,7 @@ WELL.ground = (x, z) => {
   const v = Math.abs(z - WELL.axis),
     steps = (from, base) => base + Math.ceil((x - from) / 0.3 - 1e-6) * 0.165;
   if (z < -5.8 && x > 7.2 && x < 15.2) return 0; // (in the pawn shop, the room behind it and the crawl way: heist.js. The gallery over them has its stairs)
-  if (x > 32.1 && x < 37.6 && z > -4.8 && z < -1.5) return 0; // (the lock to the docks, under the terrace)
+  if (x > 32 && x < 37.6 && z > -4.8 && z < -1.5) return 0; // (the lock to the docks and its doorway, under the terrace)
   if (x > 44 || v > 11.5) return WELL.deck;
   if (x > 38 && v < 2.2) return Math.min(WELL.deck, steps(38, WELL.mid));
   if (x > 32 || v > 7.5) return WELL.mid;

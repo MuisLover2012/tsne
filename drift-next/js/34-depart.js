@@ -67,8 +67,14 @@ function departSet(door, jaw) {
   for (const t of B.jaws) spacePose(t.mat, x + t.x, y, z + t.q * smooth(jaw) * 2.2, t.q > 0 ? 0 : Math.PI, 0, 0);
 }
 function departReady(kit) {
-  kit.lock.door.want = 0; // (the inner door goes down behind you: your ears feel it)
-  worldAfter(1.2, () => sfx("adhiss", kit.lock.door.at, 0.3));
+  // the inner door goes down behind you (your ears feel it), but never while you are still in the lock, or under it
+  const down = () => {
+    if (PLACE.kit !== kit || HELM.kit !== kit) return;
+    if (BODY.z > 0.35 && BODY.x < LOCKROOM.x1 + 0.4) return worldAfter(0.3, down);
+    kit.lock.door.want = 0;
+    worldAfter(0.4, () => sfx("adhiss", kit.lock.door.at, 0.3));
+  };
+  worldAfter(0.4, down);
   helmReady(kit);
   const S = SPACE.ship;
   for (let i = 0; i < 3; i++) S.at[i] = BAY_AT[i];
