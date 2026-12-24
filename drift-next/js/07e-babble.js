@@ -185,7 +185,11 @@ function babPlay({ C, g, V, P, t0, out }, F) {
   const puff = node("Gain", { gain: 0 }, node("BiquadFilter", { type: "bandpass", frequency: 1900, Q: 0.6 }, noise)),
     top = node("BiquadFilter", { type: "lowpass", frequency: F.top, Q: 0.5 }, open),
     vol = node("Gain", { gain: F.loud * V.amp ** 0.2 }, node("BiquadFilter", { type: "highpass", frequency: 85, Q: 0.5 }, top));
-  puff.gain.setValueCurveAtTime(S.air.map(a => a * 0.06), t0, S.secs);
+  puff.gain.setValueCurveAtTime(
+    S.air.map(a => a * 0.06),
+    t0,
+    S.secs,
+  );
   puff.connect(top);
   vol.connect(out);
   const end = t0 + S.secs;
