@@ -91,9 +91,9 @@ function previewShopStand() {
   PLAYTEST.step(0.5, 30);
   const m = mindBody("tamo"),
     h = m ? m.head() : [PAWN.hatch, 1.6, PAWN.cage - 0.6];
-  PLAYTEST.look(h[0], h[1] - 0.22, h[2]);
+  PLAYTEST.look(h[0], h[1] - 0.36, h[2]);
   PLAYTEST.step(0.1, 30);
-  PLAYTEST.look(h[0], h[1] - 0.22, h[2]);
+  PLAYTEST.look(h[0], h[1] - 0.36, h[2]);
 }
 // the real story, up to Hob at your door with all your choices open (needs the place berth-row)
 function previewTalk() {
