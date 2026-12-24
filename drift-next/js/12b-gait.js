@@ -78,8 +78,11 @@ const WK = {
   hipWas: 18,
   held: 19,
   heldV: 20,
+  // how fast the way bends (radians a second) and how fast the floor under the body rises (stairs)
+  curve: 21,
+  baseV: 22,
 };
-const gaitNew = () => { const w = new Float64Array(21); w[WK.rest] = 1e9; w[WK.fwd] = 1; w[WK.len] = 0.5; w[WK.stand] = 1.15; w[WK.rate] = 1.7; w[WK.hipWas] = NaN; return w; }; // prettier-ignore
+const gaitNew = () => { const w = new Float64Array(23); w[WK.rest] = 1e9; w[WK.fwd] = 1; w[WK.len] = 0.5; w[WK.stand] = 1.15; w[WK.rate] = 1.7; w[WK.hipWas] = NaN; return w; }; // prettier-ignore
 // the floor under a foot of this person at (x, z): their own, or the place's where they take stairs
 const footFloor = (p, x, z) => (p.stairs && PLACE.ground ? PLACE.ground(x, z) : p.base);
 // where the ankle is for a foot at (x, z) pointing yaw: heel raised about the ball (over 0), or toes raised about the heel (under 0)
@@ -110,7 +113,7 @@ function footLift(p, f, free, dur) {
   f.sz = f.vz;
   f.sheel = f.vheel;
   f.sbend = f.vbend;
-  f.stride = !free && !p.W[WK.stair];
+  f.stride = !free;
   f.swing = 1e-4;
   f.free = free;
   f.dur = dur;
@@ -128,15 +131,37 @@ function footLand(p, f) {
   if (p.path && !p.quiet && typeof sfx === "function" && len2(p.pos[0] - BODY.x, p.pos[2] - BODY.z) < 7)
     sfx("stepSoft", p.pos, 0.35);
 }
+// a foot that the body has turned away from turns after it on its ball, before the heel can come up
+function footPivot(p, f, dt) {
+  const x = p.pos[0] - f.x,
+    z = p.pos[2] - f.z,
+    far = len2(x, z) / p.k;
+  if (far < 0.24) return;
+  const to = p.yaw + clamp(turnTo(p.yaw, Math.atan2(z, x)), -0.8, 0.8),
+    by = turnTo(f.yaw, to),
+    free = Math.sign(by) * Math.max(0, Math.abs(by) - 0.35) * Math.min(1, (far - 0.24) * 6) * Math.min(1, 9 * dt),
+    B = BONE.ball * p.k;
+  if (!free) return;
+  f.x += Math.cos(f.yaw) * B;
+  f.z += Math.sin(f.yaw) * B;
+  f.yaw += free;
+  f.x -= Math.cos(f.yaw) * B;
+  f.z -= Math.sin(f.yaw) * B;
+}
 // where a walking foot comes down: `ahead` metres on from the body, its own side, never on or across the other foot
-function footAim(p, f, other, ahead, yaw) {
+function footAim(p, f, other, ahead, yaw, left = 0) {
   const w = p.W,
     G = p.gait,
     c = Math.cos(yaw),
     s = Math.sin(yaw),
     wide = (lerp(G.width, 0.055, w[WK.run]) + p.fat * 0.02 + p.crouch * 0.03) * p.k * f.side;
-  let x = p.pos[0] + w[WK.dx] * ahead + s * wide,
-    z = p.pos[2] + w[WK.dz] * ahead - c * wide;
+  // (where the way bends, the foot comes down on the bend)
+  const turn = clamp(w[WK.curve] * left * 0.6, -0.6, 0.6),
+    ax = w[WK.dx] - w[WK.dz] * turn,
+    az = w[WK.dz] + w[WK.dx] * turn,
+    al = ahead / len2(ax, az);
+  let x = p.pos[0] + ax * al + s * wide,
+    z = p.pos[2] + az * al - c * wide;
   const apart = ((x - other.x) * s - (z - other.z) * c) * f.side,
     least = 0.115 * p.k;
   if (other.swing === 0 && apart < least) {
@@ -174,12 +199,14 @@ function stepFeet(p, dt, dx, dz) {
   p.gap -= dt;
   p.prep -= dt;
   if (p.stairs) {
-    // on steps the hips go with the lower of the two feet: down before the foot is down, up as the other leg stretches
-    let y = PLACE.ground(p.pos[0], p.pos[2]);
-    for (const f of p.feet)
-      y = Math.min(y, f.swing > 0 ? lerp(f.gy, f.ty, smooth(Math.min(1, f.swing * 1.25))) : f.gy + 0.1 * p.moving);
+    // on steps the body goes up and down a slope: the middle of the floor round it, half a step behind and before
+    const far = p.path ? 0.36 : 0.14;
+    let y = 0;
+    for (let i = -2; i < 3; i++) y += PLACE.ground(p.pos[0] + (w[WK.dx] * far * i) / 2, p.pos[2] + (w[WK.dz] * far * i) / 2) / 5;
     if (Math.abs(y - p.base) > 1) p.base = y;
-    p.base += clamp((y - p.base) * Math.min(1, 14 * dt), -1.7 * dt, 1.7 * dt);
+    const by = clamp((y - p.base) * Math.min(1, 12 * dt), -1.9 * dt, 1.9 * dt);
+    p.base += by;
+    w[WK.baseV] += (by / Math.max(dt, 1e-3) - w[WK.baseV]) * Math.min(1, 15 * dt);
   }
   p.moving += ((going ? Math.min(1, p.v / 0.6) : 0) - p.moving) * Math.min(1, 7 * dt);
   if (going) {
@@ -187,7 +214,12 @@ function stepFeet(p, dt, dx, dz) {
       x = w[WK.dx] + (dx - w[WK.dx]) * e,
       z = w[WK.dz] + (dz - w[WK.dz]) * e,
       l = len2(x, z);
-    if (l > 0.05) ((w[WK.dx] = x / l), (w[WK.dz] = z / l));
+    if (l > 0.05) {
+      const by = w[WK.on] ? (w[WK.dx] * z - w[WK.dz] * x) / l / Math.max(dt, 1e-3) : 0;
+      w[WK.curve] += (clamp(by, -3, 3) - w[WK.curve]) * Math.min(1, 10 * dt);
+      w[WK.dx] = x / l;
+      w[WK.dz] = z / l;
+    }
     w[WK.fwd] = w[WK.dx] * c + w[WK.dz] * s;
     w[WK.across] = -w[WK.dx] * s + w[WK.dz] * c;
   }
@@ -228,7 +260,7 @@ function stepCycle(p, dt) {
     k = p.k,
     run = w[WK.run];
   let L = lerp(0.57 * Math.pow(v, 0.45) * G.long, 0.37 * v, run) * k;
-  L *= (w[WK.fwd] < -0.2 ? 0.7 : 1) * (1 - 0.48 * Math.abs(w[WK.across])) * (1 - 0.2 * p.crouch);
+  L *= (w[WK.fwd] < -0.2 ? 0.7 : 1) * (1 - 0.56 * Math.abs(w[WK.across])) * (1 - 0.2 * p.crouch);
   // on stairs a step is one tread, or two when there is hurry
   w[WK.stair] = 0;
   if (
@@ -241,12 +273,16 @@ function stepCycle(p, dt) {
     ((w[WK.stair] = 1), (L = v > 0.95 ? 0.6 : 0.3));
   if (p.lead !== undefined && !w[WK.stair]) L = lerp(L, p.leadLong, Math.max(0, w[WK.fwd])); // (you, seen from outside: your own steps)
   L = Math.max(L, 0.2 * k);
+  if (w[WK.on]) L = w[WK.len] + (L - w[WK.len]) * Math.min(1, 10 * dt); // (steps grow and shrink, they do not jump)
   w[WK.len] = L;
   // (running, a foot is on the floor for no more ground than a leg can cover: the faster, the longer both are in the air)
   const stand = lerp(1.15, clamp((0.76 * k) / L, 0.5, 0.78), run);
   w[WK.stand] = stand;
-  const land = footAhead(p, lerp(0.44 * L, Math.min(0.27 * L, 0.25 * k), run));
+  const land = footAhead(p, lerp((w[WK.fwd] < 0 ? 0.44 - 0.1 * w[WK.fwd] : 0.44) * L, Math.min(0.27 * L, 0.25 * k), run));
   w[WK.land] = land;
+  // going sideways the foot on that side reaches out and the other comes up beside it: so far out that neither is left behind
+  const aside = Math.abs(w[WK.across]),
+    out = Math.max(land, footAhead(p, ((2 + stand - 1) * L + 0.115 * k) / 2 - 0.07 * k));
   if (!w[WK.on]) {
     if (a.swing > 0 || b.swing > 0) return; // (the last settling step first)
     w[WK.on] = 1;
@@ -267,7 +303,7 @@ function stepCycle(p, dt) {
       off = len2(p.pos[0] - f.x, p.pos[2] - f.z);
     rate *= 1 + clamp((Math.max(behind - due, off - Math.max(0.46 * k, due)) / k) * 7, 0, 1.8);
   }
-  w[WK.rate] += (rate - w[WK.rate]) * Math.min(1, 12 * dt);
+  w[WK.rate] += (rate - w[WK.rate]) * Math.min(1, (rate > w[WK.rate] ? 30 : 12) * dt);
   rate = w[WK.rate];
   p.ph = (p.ph + rate * dt) % 2;
   if (p.lead !== undefined && w[WK.fwd] > 0.5) {
@@ -280,27 +316,33 @@ function stepCycle(p, dt) {
       o = p.feet[1 - i],
       u = (p.ph + i) % 2;
     if (f.free) continue;
-    if (u >= stand) {
+    // (a leg that is stretched out behind lifts before its time, as soon as the other can take the weight)
+    const early = f.swing === 0 && f.spent && u > lerp(0.9, 0.35, run) && u < stand && (run > 0.5 || o.swing === 0 || o.swing > 0.8);
+    if (early) (footLift(p, f, false, 0.4), (f.off = u));
+    if (u >= stand || (f.swing > 0 && u >= f.off)) {
       if (f.swing === 0) {
         if (o.swing > 0 && run < 0.15) continue; // (walking, one foot is always down)
         footLift(p, f, false, 0.4);
+        f.off = Math.min(u, stand);
       }
-      f.swing = clamp((u - stand) / (2 - stand), f.swing, 0.999);
-      f.dur = (2 - stand) / rate;
+      f.swing = clamp((u - f.off) / (2 - f.off), f.swing, 0.999);
+      f.dur = (2 - f.off) / rate;
       if (f.swing < 0.86) {
-        const left = ((1 - f.swing) * (2 - stand)) / rate;
+        const left = (1 - f.swing) * f.dur;
         footAim(
           p,
           f,
           o,
-          Math.min(v * left + land, Math.max(0, w[WK.rest]) + 0.02),
+          Math.min(v * left + (w[WK.across] * f.side < 0 ? lerp(land, out, aside) : land), Math.max(0, w[WK.rest]) + 0.02),
           p.yaw + clamp(w[WK.turn] * left * 0.8, -0.6, 0.6),
+          left,
         );
         f.land = w[WK.stair] ? 0 : footTilt(p, run);
       }
     } else {
       if (f.swing > 0) footLand(p, f);
       f.strike = f.land * (1 - smooth(Math.min(1, u / 0.17))); // (the sole rolls down on the heel)
+      if (u > 0.2 && w[WK.fwd] > -0.2) footPivot(p, f, dt);
     }
   }
 }
@@ -360,14 +402,15 @@ function hipCycle(p, u) {
     tilt = footTilt(p, run),
     up = (BONE.ankle * Math.cos(tilt) + 0.055 * Math.abs(Math.sin(tilt))) * k,
     far = w[WK.land] - BONE.ankle * Math.abs(Math.sin(tilt)) * k,
-    quick = clamp(p.v / 1.4, 0.3, 1.8);
+    quick = clamp(p.v / 1.4, 0.3, 1.8),
+    aside = Math.abs(w[WK.across]);
   let y = 0;
   if (run < 0.999) {
     const long = legLong(k, 13 * RAD),
       low = up + Math.sqrt(Math.max(0.1, long * long - far * far)),
       high = BONE.ankle * k + legLong(k, (12 + 4 * quick) * RAD),
       amp = Math.max((high - low) * 0.56, 0.004 * k);
-    y = (1 - run) * ((high + low) / 2 - amp * Math.cos(2 * Math.PI * (u - 0.09)));
+    y = (1 - run) * (lerp((high + low) / 2, high - 0.09 * k * quick, aside) + Math.min(0, w[WK.fwd]) * 0.03 * k * quick - amp * (1 - 0.8 * aside) * Math.cos(2 * Math.PI * (u - 0.09)));
   }
   if (run > 0.001) {
     const st = Math.min(0.92, w[WK.stand]),
@@ -397,6 +440,7 @@ function hipHeight(p, dt) {
     down = p.crouch * 0.34 * k,
     c = Math.cos(p.yaw),
     s = Math.sin(p.yaw),
+    run = w[WK.run],
     still = BONE.hip * k;
   w[WK.hipAt] = p.base + lerp(still, hipCycle(p, 0), M) - down;
   const goal = p.base + lerp(still, hipCycle(p, p.ph % 1), M) - down;
@@ -405,7 +449,16 @@ function hipHeight(p, dt) {
     for (let n = 0; n < 2; n++) {
       for (let i = 0; i < 2; i++) {
         const f = p.feet[i];
-        if (f.swing > 0) continue;
+        if (f.swing > 0) {
+          // (and a foot about to come down must reach the floor there)
+          const left = (1 - f.swing) * f.dur;
+          if (!n || !f.stride || !p.path || left > (w[WK.stair] ? 0.28 : 0.16) || run > 0.5) continue;
+          const x = HIPS[0] + s * BONE.hipX * k * f.side + w[WK.dx] * p.v * left - f.tx + Math.cos(f.tyaw) * 0.02 * k,
+            z = HIPS[2] - c * BONE.hipX * k * f.side + w[WK.dz] * p.v * left - f.tz + Math.sin(f.tyaw) * 0.02 * k,
+            long = legLong(k, 5 * RAD);
+          hold = Math.max(hold, smooth(clamp((0.28 - left) / 0.12, 0, 1)) * (w[WK.hipAt] + w[WK.baseV] * left - f.ty - 0.097 * k - Math.sqrt(Math.max(0.05, long * long - x * x - z * z))));
+          continue;
+        }
         // (no further on than where that foot lifts)
         const on = !p.path || !n ? 0 : p.v * (w[WK.on] ? clamp((w[WK.stand] - ((p.ph + i) % 2)) / Math.max(1, w[WK.rate]), 0, 0.1) : 0.1),
           hx = HIPS[0] + s * BONE.hipX * k * f.side + w[WK.dx] * on,
@@ -416,13 +469,14 @@ function hipHeight(p, dt) {
           toes = smooth(clamp(past / (0.12 * k), 0, 1)), // (left behind it comes up on its toes)
           far = len2(hx - f.x - fc * BONE.ball * k * toes, hz - f.z - fs * BONE.ball * k * toes),
           long = legLong(k, 7 * RAD) + toes * 0.14 * k + (f.strike < 0 ? 0.02 : 0),
-          most = f.gy + (1 - toes) * BONE.ankle * k + Math.sqrt(Math.max(0.05, long * long - far * far));
+          most = f.gy - (on ? (w[WK.baseV] * on) / Math.max(0.3, p.v) : 0) + (1 - toes) * BONE.ankle * k + Math.sqrt(Math.max(0.05, long * long - far * far));
         hold = Math.max(hold, goal - most);
       }
     }
   // (a spring that never swings over)
   const t = Math.min(dt, 0.034);
-  w[WK.heldV] += ((hold - w[WK.held]) * 400 - w[WK.heldV] * 40) * t;
+  const q = hold > w[WK.held] ? 20 : 13; // (down in time, up again without haste)
+  w[WK.heldV] += ((hold - w[WK.held]) * q * q - w[WK.heldV] * 2 * q) * t;
   w[WK.held] = Math.max(0, w[WK.held] + w[WK.heldV] * t);
   const by = goal - w[WK.held],
     went = by - w[WK.hipWas];
@@ -472,12 +526,14 @@ function footPlanted(p, f, i) {
     now = Math.sqrt(past * past + side * side + (high - BONE.ankle * k) * (high - BONE.ankle * k)),
     long = softMin(now, legLong(k, bend), 0.004 * k);
   let heel = 0;
+  f.spent = now > legLong(k, 3 * RAD);
   if (p.sit < 0.3 && past > -0.03 * k) {
     const a = past - BONE.ball * k,
       R = BALL_R * k,
       D = a * a + high * high,
       Q = (D + side * side + R * R - long * long) / (2 * R * Math.sqrt(D));
     heel = Math.atan2(a, high) + Math.asin(clamp(Q, -1, 1)) - BALL_A;
+    f.spent = Q > 0.985 || heel > 1.12;
     heel = clamp(heel, 0, 1.2) * smooth(clamp((past + 0.03 * k) / (0.09 * k), 0, 1)) * (1 - p.sit * 3);
   } else if (p.sit < 0.3 && w[WK.fwd] < 0 && M > 0.1)
     heel = Math.max(-0.45, (long - now) / ((0.055 * high + 0.085 * Math.abs(past)) / now)) * smooth(clamp((-past - 0.03 * k) / (0.09 * k), 0, 1)) * M; // (going back, the toes come up) // prettier-ignore
@@ -499,7 +555,8 @@ function footStride(p, f, o) {
     T = Math.max(0.15, f.dur),
     left = (1 - u) * T,
     lift = p.gait.lift,
-    soft = p.v / (p.v + 0.35);
+    soft = p.v / (p.v + 0.35),
+    higher = f.ty - f.gy;
   footAnkle(FOOT_END, k, f.tx, f.tz, f.tyaw, f.land, f.ty);
   let x = ease2(f.fx, FOOT_END[0], f.sx * T, w[WK.dx] * p.v * lerp(0.55, 0.7, run) * T, u),
     z = ease2(f.fz, FOOT_END[2], f.sz * T, w[WK.dz] * p.v * lerp(0.55, 0.7, run) * T, u);
@@ -511,10 +568,11 @@ function footStride(p, f, o) {
   // the knee: most bent a third of the way, and at the end as far as the leg will need as it lands
   const hx = f.hip[0] + (p.path ? w[WK.dx] * p.v * left : 0) - FOOT_END[0],
     hz = f.hip[2] + (p.path ? w[WK.dz] * p.v * left : 0) - FOOT_END[2],
-    hy = w[WK.hipAt] - FOOT_END[1],
+    // (on stairs the body will have gone up or down by then as well)
+    hy = w[WK.hipAt] + higher * clamp((p.v * left) / 0.6, 0, 1) - FOOT_END[1],
     end = legBend(k, Math.sqrt(hx * hx + hy * hy + hz * hz)),
-    most = Math.max(lerp((44 + 17 * soft) * Math.min(1.08, 0.75 + lift * 0.25), 70 + clamp(p.v - 2.4, 0, 2.2) * 17, run) * RAD, f.fbend + 0.1, end + 0.25),
-    at = lerp(0.33, 0.4, run),
+    most = Math.max(lerp((44 + 17 * soft) * (1 - 0.3 * Math.abs(w[WK.across])) * Math.min(1.08, 0.75 + lift * 0.25), 70 + clamp(p.v - 2.4, 0, 2.2) * 17, run) * RAD + Math.max(0, higher) * 1.7, f.fbend + 0.1, end + 0.25),
+    at = lerp(0.33, 0.4, run) + clamp(higher, 0, 0.2),
     bend = u < at ? ease2(f.fbend, most, clamp(f.sbend, 0, 9) * T * at, 0, u / at) : ease2(most, end, 0, 0, (u - at) / (1 - at)),
     long = legLong(k, bend),
     far = len2(x - f.hip[0], z - f.hip[2]);
@@ -531,10 +589,18 @@ function footStride(p, f, o) {
     shin = Math.atan2(ahead, Math.max(0.02, FOOT_KNEE[1] - FOOT_TRY[1])),
     off = f.fheel + clamp(f.sheel, 0, 7) * T * u * Math.max(0, 1 - u * 2.2),
     tip = lerp(lerp(off, shin * 0.85, smooth(Math.min(1, u / 0.45))), f.land, smooth(clamp((u - 0.5) / 0.5, 0, 1)));
-  const toe = lerp(BONE.ball, 0.17, Math.min(1, u * 4)) * k,
-    floor = Math.max(f.gy, f.ty),
+  // (on stairs the floor under it is the slope of the steps: over the next edge before it goes up, past the last before it goes down)
+  const gx = FOOT_END[0] - f.fx,
+    gz = FOOT_END[2] - f.fz,
+    gone = clamp(((x - f.fx) * gx + (z - f.fz) * gz) / Math.max(0.01, gx * gx + gz * gz), 0, 1),
+    toe = lerp(BONE.ball, 0.17, Math.min(1, u * 4)) * k,
+    floor =
+      Math.abs(higher) < 0.02
+        ? Math.max(f.gy, f.ty)
+        : f.gy + higher * (higher > 0 ? Math.min(1, gone * 1.1 + 0.3 * smooth(Math.min(1, u * 2.8))) : smooth(clamp((gone - 0.12) / 0.86, 0, 1))),
     low = floor + footClear(k, tip, toe, 0.016 * lift * Math.sin(Math.PI * u));
   y = -softMin(-y, -low, 0.004 * k * Math.min(1, u * 8));
+  if (Math.abs(higher) > 0.02) y = softMin(y, Math.max(low + 0.09 * k, f.fy + 0.04), 0.012 * k); // (on stairs no higher than it must)
   // at the end it comes down where it is to stand
   y = lerp(y, FOOT_END[1], smooth(clamp((u - 0.86) / 0.14, 0, 1)));
   f.ankle[0] = x;

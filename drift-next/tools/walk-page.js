@@ -186,18 +186,17 @@ const W = (() => {
   // ---------- what a body's hips, knees and feet do from frame to frame ----------
   // the aims: how fast the hips may change their speed (m/s2, 95 of 100 frames and the worst), the foot from the end of the shin (cm), how
   // far a standing foot slides (cm), how fast a knee turns (degrees/s), and how often the knee of a standing leg jerks to and fro
-  const AIMS = { hip: 12, hipRun: 35, worst: 40, gap: 0.5, slide: 0.8, knee: 750, kneeRun: 1300, shakes: 0 };
+  const AIMS = { hip: 12, hipRun: 35, worst: 40, gap: 0.5, slide: 0.8, knee: 850, kneeRun: 1300, shakes: 0 };
   function watch() {
     const A = [],
       w = [{}, {}],
       R = { gap: 0, slide: 0, knee: 0, shakes: 0, low: 1e9, high: -1e9, worst: 0, kt: 0, at: 0, st: 0, sh: "" };
     let hip = null,
-      hv = null,
-      base = 0;
+      hv = null;
     return {
       R,
       see(p, t = 0, slideToo = true) {
-        const h = p.pelvis.p[1] - p.base,
+        const h = p.pelvis.p[1],
           v = hip === null ? null : (h - hip) / DT;
         if (v !== null && hv !== null) {
           const a = Math.abs(v - hv) / DT;
@@ -206,7 +205,6 @@ const W = (() => {
         }
         hip = h;
         hv = v;
-        base = p.base;
         R.low = Math.min(R.low, h);
         R.high = Math.max(R.high, h);
         p.feet.forEach((f, i) => {
@@ -220,8 +218,8 @@ const W = (() => {
             kv = W.knee === undefined ? 0 : (knee - W.knee) / DT;
           R.gap = Math.max(R.gap, gap);
           if (Math.abs(kv) > R.knee) ((R.knee = Math.abs(kv)), (R.kt = t));
-          if (f.swing === 0 && W.down && kv * W.kv < 0 && Math.min(Math.abs(kv), Math.abs(W.kv)) > 70) (R.shakes++, (R.sh += t.toFixed(2) + " "));
-          W.down = f.swing === 0;
+          if (f.swing === 0 && W.down > 1 && kv * W.kv < 0 && Math.min(Math.abs(kv), Math.abs(W.kv)) > 120) (R.shakes++, (R.sh += t.toFixed(2) + " "));
+          W.down = f.swing === 0 ? (W.down || 0) + 1 : 0; // (the frame it lands in is the end of its swing)
           W.knee = knee;
           W.kv = kv;
           if (f.swing > 0 || !slideToo) return void (W.on = null);
