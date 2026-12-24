@@ -55,6 +55,12 @@ function boxSize(b) {
 }
 // write box b as entry i of the card's bytes; `lampOf` gives the number of the lamp whose face a box is
 function boxWrite(b, i, view, lampOf, whole) {
+  if (b.gone) {
+    // (broken, 48: a box of no size, far under everything)
+    view.setFloat32(i * BOX_BYTES + 4, -900, true);
+    view.setFloat32(i * BOX_BYTES + 16, -900, true);
+    return;
+  }
   const o = i * BOX_BYTES,
     line = b.round === undefined ? whole.round : b.round;
   for (let k = 0; k < 3; k++) {
@@ -130,7 +136,7 @@ function* solidSteps() {
   for (const r of PLACE.rooms)
     for (const b of r.list) {
       if (!(++n % 200)) yield;
-      if (!b.solid) continue;
+      if (!b.solid || b.gone) continue;
       const t = boxTurn(b),
         s = [...t.lo, ...t.hi, 0], // (the last: which call saw it, so none comes twice)
         k = SOLID.cell;
@@ -191,5 +197,6 @@ const addPlace = (id, make) => (PLACES[id] = make);
 function placeOpen(id) {
   PLACE = { id, movers: [], uses: [], ...PLACES[id]() };
   solidBuild();
+  breakReady();
   drawPlace();
 }

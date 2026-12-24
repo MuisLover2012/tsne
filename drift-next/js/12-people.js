@@ -424,7 +424,7 @@ let SOLIDS = new Float64Array(0); // the same, packed for asking every frame
 function peopleObstacles() {
   ROOM_BOXES.length = 0;
   for (const r of PLACE.rooms)
-    for (const b of r.list) if (b.solid && b.b[1] > 0.2 && b.a[1] < 1.5) ROOM_BOXES.push(b.a[0], b.a[2], b.b[0], b.b[2]);
+    for (const b of r.list) if (b.solid && !b.gone && b.b[1] > 0.2 && b.a[1] < 1.5) ROOM_BOXES.push(b.a[0], b.a[2], b.b[0], b.b[2]);
   for (const m of PLACE.movers)
     if (!m.person && m.name.startsWith("furn")) for (const b of m.list) if (b.solid) ROOM_BOXES.push(b.a[0] + m.at[0], b.a[2] + m.at[2], b.b[0] + m.at[0], b.b[2] + m.at[2]); // prettier-ignore
   SOLIDS = Float64Array.from(ROOM_BOXES);

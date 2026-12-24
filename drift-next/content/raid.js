@@ -31,6 +31,7 @@ Object.assign(FOLK, {
 const raidUp = (r, y) => ({ bounds: r.bounds, name: r.name, box: (a, b, c, d, e, f, col, o) => r.box(a, b + y, c, d, e + y, f, col, o && o.pivot ? { ...o, pivot: [o.pivot[0], o.pivot[1] + y, o.pivot[2]] } : o), lamp: (x, h, z, o) => r.lamp(x, h + y, z, o) }); // prettier-ignore
 // a cargo crate: a body set in a frame, ribs on its sides, a number or a strap
 function raidCrate(r, x, z, w, d, h, c, y = 0, n) {
+  const from = r.list.length;
   const F = [0.31, 0.29, 0.31], o = { wear: 1 }, s = { wear: 1, solid: false }; // prettier-ignore
   r.box(x + 0.04, y + 0.03, z + 0.04, x + w - 0.04, y + h - 0.02, z + d - 0.04, c, { wear: 0.8 });
   for (const [a, b] of [[0, 0], [w - 0.09, 0], [0, d - 0.09], [w - 0.09, d - 0.09]]) r.box(x + a, y, z + b, x + a + 0.09, y + h, z + b + 0.09, F, o); // prettier-ignore
@@ -49,10 +50,12 @@ function raidCrate(r, x, z, w, d, h, c, y = 0, n) {
     if (k < 0.55) put(a + len * (0.2 + 0.3 * k), y + h * 0.22, 0, a + len * (0.2 + 0.3 * k) + Math.min(0.5, len * 0.35), y + h * 0.22 + Math.min(0.42, h * 0.35), 0.03 + 0.002 * k, [0.33, 0.27, 0.24], s);
     streaks(put, a + len * (0.3 + 0.45 * k), y + h - 0.1, len * 0.4, h * 0.6, 0.018, [0.25, 0.16, 0.11]);
   }
-  if (n === undefined) return;
-  const put = wallFace(r, "N", z + d - 0.02);
-  put(x + w / 2 - 0.22, y + h * 0.5 - 0.15, 0, x + w / 2 + 0.22, y + h * 0.5 + 0.17, 0.035, RAIDC.plate, s);
-  digits(put, n, x + w / 2, y + h * 0.5 - 0.1, 0.035, 0.22, [0.95, 0.62, 0.26]);
+  if (n !== undefined) {
+    const put = wallFace(r, "N", z + d - 0.02);
+    put(x + w / 2 - 0.22, y + h * 0.5 - 0.15, 0, x + w / 2 + 0.22, y + h * 0.5 + 0.17, 0.035, RAIDC.plate, s);
+    digits(put, n, x + w / 2, y + h * 0.5 - 0.1, 0.035, 0.22, [0.95, 0.62, 0.26]);
+  }
+  breakable(r, from, [x, y, z, x + w, y + h, z + d], c);
 }
 // a work lamp on a rod from a roof at h
 function raidHang(r, x, z, y, h, o = {}) {

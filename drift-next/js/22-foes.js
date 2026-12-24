@@ -476,6 +476,14 @@ function navBuild() {
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) N.ok[j * w + i] = standAt(b[0] + (i + 0.5) * NAV_S, b[1] + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
 }
+// something there broke: look again where one can stand, from (x0, z0) to (x1, z1)
+function navAgain(x0, z0, x1, z1) {
+  const N = FOES.nav;
+  if (!N) return;
+  const at = (v, o, n) => clamp(Math.floor((v - o) / NAV_S), 0, n - 1);
+  for (let j = at(z0, N.z, N.h); j <= at(z1, N.z, N.h); j++)
+    for (let i = at(x0, N.x, N.w); i <= at(x1, N.x, N.w); i++) N.ok[j * N.w + i] = standAt(N.x + (i + 0.5) * NAV_S, N.z + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
+}
 function navCell(x, z) {
   const N = FOES.nav,
     i = clamp(Math.floor((x - N.x) / NAV_S), 0, N.w - 1),

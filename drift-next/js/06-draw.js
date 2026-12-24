@@ -145,6 +145,7 @@ function* packSteps(boxes, cell) {
     list.sort((p, q) => q.size - p.size);
     const ch = { vao: gl.createVertexArray(), from: n, n: list.length, glass: key[0] === "g", sizes: new Float32Array(list.map(b => b.size)), lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }; // prettier-ignore
     for (const b of list) {
+      if (b.unit) ((ch.who ||= new Map()).set(n - ch.from, b), (b.near = { buf: pack.buf, at: n, part: 0 }));
       boxWrite(b, n++, bytes, DRAW.faceOf, boxes);
       for (let i = 0; i < 3; i++) ((ch.lo[i] = Math.min(ch.lo[i], b.lo[i])), (ch.hi[i] = Math.max(ch.hi[i], b.hi[i])));
     }
@@ -219,7 +220,7 @@ function* treeSteps(r) {
   const bytes = new Uint8Array(all * BOX_BYTES);
   for (const { far, kids } of r.tree) {
     if (!far) continue;
-    far.sizes = boxesMerge(kids.map(c => ({ bytes: P.bytes, from: c.from, n: bigOnes(c, FAR_MIN), sizes: c.sizes })), bytes, far.from, false); // prettier-ignore
+    far.sizes = boxesMerge(kids.map(c => ({ bytes: P.bytes, from: c.from, n: bigOnes(c, FAR_MIN), sizes: c.sizes, who: c.who, buf: pack.buf })), bytes, far.from, false); // prettier-ignore
     yield;
   }
   P.bytes = null;
@@ -249,9 +250,23 @@ function boxesMerge(lists, out, at, parts) {
       to = (at + i) * BOX_BYTES;
     for (let b = 0; b < BOX_BYTES; b++) out[to + b] = l.bytes[from + b];
     if (parts) out[to + 59] = k;
+    if (l.who && l.who.has(j)) l.who.get(j).far = { buf: l.buf, at: at + i, part: parts ? k : 0 }; // (so 48 can find it again)
     sizes[i] = l.sizes[j];
   }
   return sizes;
+}
+// write box b of `whole` (a room or a mover) again where the card has it: it broke, or changed
+const ONEBOX = new DataView(new ArrayBuffer(BOX_BYTES)),
+  ONEBYTES = new Uint8Array(ONEBOX.buffer);
+function boxAgain(b, whole) {
+  ONEBYTES.fill(0);
+  boxWrite(b, 0, ONEBOX, DRAW.faceOf, whole);
+  for (const s of [b.near, b.far]) {
+    if (!s) continue;
+    ONEBYTES[59] = s.part;
+    gl.bindBuffer(gl.ARRAY_BUFFER, s.buf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, s.at * BOX_BYTES, ONEBYTES);
+  }
 }
 function drawUnpack(pack) {
   for (const c of pack.chunks) gl.deleteVertexArray(c.vao);
@@ -411,6 +426,7 @@ function lampsFail(time) {
 // the same for one lamp, at time t
 function lampFail(l, t, calm) {
   const F = FLICK;
+  if (l.fail === "broken") return void (l.flick = t - l.from > 0.22 ? 0 : (t - l.from) % 0.1 < 0.05 ? 0.15 : 0.7); // (shot: 48)
   if (calm || l.on <= 0.004) {
     l.flick = l.fail === "start" ? 0.8 : 1;
     l.act = null;
@@ -521,6 +537,7 @@ function moverPack(m) {
     solid,
     at: n ? lo.map((v, i) => (v + hi[i]) / 2) : [0, 0, 0],
     r: n ? Math.hypot(...lo.map((v, i) => hi[i] - v)) / 2 : 0,
+    who: m.scrap ? new Map(list.map((b, i) => [i, b])) : null,
     chunks: [], // (it has nothing of its own on the card: its group has)
     buf: null,
   };
@@ -530,6 +547,7 @@ function moverPack(m) {
 // which group mover m belongs to
 function groupKey(m, i) {
   if (m.solo) return "solo:" + i;
+  if (m.scrap) return "scrap"; // (48)
   const who = m.name.slice(0, Math.max(0, m.name.lastIndexOf(":")));
   if (m.eye) return "eye:" + who;
   if (m.self) return "self:" + (m.wear || "");
@@ -566,7 +584,8 @@ function* groupSteps() {
 }
 function groupMake(list) {
   const packs = list.map(m => m.gpu),
-    solid = packs.map(q => ({ bytes: q.bytes, from: 0, n: q.solid, sizes: q.sizes })),
+    buf = gl.createBuffer(),
+    solid = packs.map(q => ({ bytes: q.bytes, from: 0, n: q.solid, sizes: q.sizes, who: q.who, buf })),
     glass = packs.map(q => ({ bytes: q.bytes, from: q.solid, n: q.sizes.length - q.solid, sizes: q.sizes.subarray(q.solid) })),
     n = solid.reduce((n, q) => n + q.n, 0),
     ng = glass.reduce((n, q) => n + q.n, 0),
@@ -575,7 +594,7 @@ function groupMake(list) {
       list,
       place: PLACE,
       epoch: DRAW.epoch,
-      buf: gl.createBuffer(),
+      buf,
       parts: gl.createBuffer(),
       data: new Float32Array(list.length * PART_FLOATS),
       solid: n ? { vao: gl.createVertexArray(), n, sizes: boxesMerge(solid, bytes, 0, true) } : null,

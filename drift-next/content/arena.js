@@ -99,6 +99,7 @@ addPlace("arena", () => {
   }
   // cargo: a crate has a frame, a body set in, straps; `h` 1.0 to hide behind and leap on, 2.3 to block the view
   const crate = (x, z, w, d, h, c, y = 0) => {
+    const from = r.list.length;
     r.box(x + 0.04, y + 0.03, z + 0.04, x + w - 0.04, y + h - 0.02, z + d - 0.04, c, { wear: 0.8 });
     for (const [a, b] of [[0, 0], [w - 0.09, 0], [0, d - 0.09], [w - 0.09, d - 0.09]]) r.box(x + a, y, z + b, x + a + 0.09, y + h, z + b + 0.09, [0.31, 0.29, 0.31], { wear: 1 }); // prettier-ignore
     for (const v of [0, h - 0.09]) {
@@ -110,6 +111,7 @@ addPlace("arena", () => {
     for (let i = 1; i < n; i++) for (const b of [0.02, d - 0.05]) r.box(x + (w * i) / n - 0.03, y + 0.09, z + b, x + (w * i) / n + 0.03, y + h - 0.09, z + b + 0.03, c.map(v => v * 1.15), { wear: 1, solid: false }); // prettier-ignore
     for (let i = 1; i < m; i++) for (const a of [0.02, w - 0.05]) r.box(x + a, y + 0.09, z + (d * i) / m - 0.03, x + a + 0.03, y + h - 0.09, z + (d * i) / m + 0.03, c.map(v => v * 1.15), { wear: 1, solid: false }); // prettier-ignore
     r.box(x + 0.09, y + h - 0.03, z + 0.09, x + w - 0.09, y + h - 0.006, z + d - 0.09, c.map(v => v * 0.8), { wear: 1 });
+    breakable(r, from, [x, y, z, x + w, y + h, z + d], c);
   };
   crate(4.4, 5.2, 2.4, 1.1, 1, RUST);
   crate(8.3, 9.9, 1.2, 2.4, 1, TEAL);
