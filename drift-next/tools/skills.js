@@ -2058,7 +2058,7 @@ function tries({ only, part }) {
           fightMouse(0, false);
           return 24 - GUN.load.marcher;
         },
-        (a, b) => b >= a + 3,
+        (a, b) => b >= a + 2, // (your aim climbs, so one of the bursts misses)
         (a, b) => `rounds in a second: ${a}, now ${b}`,
       ),
     drayRow: () =>
