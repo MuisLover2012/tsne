@@ -193,3 +193,4 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 - **Bag and boxes** (`css/bag.css`): `.tray > .grid` lies back with CSS 3D (`--tip`), with four sides; a box has its lid behind it. Things stand up from the floor. `bagFloor` finds a finger's square from the four corners (`u`) as they are seen.
 - **All other screens** (`css/deep.css`): lists, answers, the shop's counter and the title lie back (`--lie`; less on phones).
 - `data-files` in `index.html` = the number of script tags. One too many and "Loading" stays on the first screen.
+- **One look now** (24 Dec, sem: "yes this is good"): 13 for everybody, whatever an older save says. Looks 7 to 12 and their files are gone (in git before this commit); `#ui=1` to `3` still show the plain ones.

@@ -73,5 +73,5 @@ function saveTick(dt) {
 const saveSettings = () => saveWrite(SET_KEY, SET);
 function settingsLoad() {
   const s = saveRead(SET_KEY) || {};
-  for (const k in SET) if (typeof s[k] === "number" && isFinite(s[k])) SET[k] = s[k];
+  for (const k in SET) if (k !== "ui" && typeof s[k] === "number" && isFinite(s[k])) SET[k] = s[k];
 }
