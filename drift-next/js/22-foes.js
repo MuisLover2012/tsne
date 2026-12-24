@@ -1049,7 +1049,7 @@ function foeShotStep(s, step, top) {
   }
   if (!s.mine && d2 < 0.0529 && s.y > b.y + 0.02 && s.y < top && !bodySafe()) {
     vset(FA, s.x - s.vx, s.y, s.z - s.vz);
-    if (armsBat(s)) return; // (the Breaker's right button)
+    if (armsBat(s) || shotStopped(s)) return; // (the Breaker's right button; what stops a shot before it is in you: 61)
     if (fightHurt(s.hurt, FA)) {
       if (s.round) FIGHT.mercy = 0.07; // (a burst is a burst)
       return foeShotEnd(s, true);
@@ -1226,7 +1226,7 @@ function foesSweep(o, d, far, wide) {
     const x = s.x - o[0], y = s.y - o[1], z = s.z - o[2], l = len3(x, y, z); // prettier-ignore
     if (l < far && x * d[0] + y * d[1] + z * d[2] > l * wide) (n++, foeShotEnd(s, true));
   }
-  if (n) deed("breacher", Math.min(n, 3));
+  if (n) lean("shoot.answer");
   return n;
 }
 // theirs become yours: shots near your line in the slow moment turn round and look for who sent them (the Needle's skill)
@@ -1253,7 +1253,7 @@ function shotsTurn(o, d) {
     s.vy = ((1.2 - s.y) / bd) * 45;
     for (let i = 0; i < 2; i++) fxSpark(s.x, s.y, s.z, 0, 0, 0, 3, 0.25);
   }
-  if (n) (sfx("turn", null, 1), deed("slow", 1));
+  if (n) (sfx("turn", null, 1), lean("shoot.answer"));
 }
 // someone thrown hits others with their whole body (the hold's throw, and the Gate's second skill)
 function foeBall(f, dir, v = 5) {

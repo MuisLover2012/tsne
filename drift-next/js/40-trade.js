@@ -240,7 +240,7 @@ function tradeDone(r) {
     back = r.back || 0,
     won = D.k < 0.55;
   mindDid("paid", id);
-  if (won) deed("talker"); // (talked round, as much as with words)
+  if (won) lean("speak.lies"); // (talked round, as much as with words)
   if (won) mindFeel(id, { trust: 4 }); // (somebody who can do this is worth knowing)
   if (owe) {
     G.debt[id] = (G.debt[id] || 0) + owe;

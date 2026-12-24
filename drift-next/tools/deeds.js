@@ -14,7 +14,7 @@ function tries(only) {
     MOVE.leapHeld = PLAYWITH.low = false;
     FOES.noWaves = true;
     SKILLED.lent = false;
-    SKILLED.got = Object.fromEntries(got.map(g => [g, true]));
+    SKILLED.got = Object.fromEntries(got.map(g => [SKILL_WITH[g] || g, true]));
     placeStart("arena");
     T.step(0.05);
     GUN.have = Object.keys(GUNS);
@@ -252,7 +252,7 @@ function tries(only) {
       IRON.state = "back";
       ironHurt(f, 1, 0);
     },
-    fooled: () => (set([[0, 9, 8, PI, 0]], 4, 8.2, 0), deed("trickster")),
+    fooled: () => (set([[0, 9, 8, PI, 0]], 4, 8.2, 0), lean("throw.fool")),
     blinded: () => (f => ((f.blind = 2), blow(f, "gun")))(set([[0, 9, 8, PI, 1]], 4, 8.2, 0)[0]),
     flings: () => (
       set([[0, 9, 8, PI, 1]], 4, 8.2, 0),

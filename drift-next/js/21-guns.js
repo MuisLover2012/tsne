@@ -569,6 +569,7 @@ function gunAim() {
     c = Math.cos(b.pitch);
   vset(AIMD, Math.cos(b.yaw) * c, Math.sin(b.pitch), Math.sin(b.yaw) * c);
   vset(EYEP, b.x, b.y + b.lift + lerp(WALK.eye, WALK.eyeLow, smooth(b.low)) + MOVE.dip, b.z);
+  peekEye(EYEP);
   return AIMD;
 }
 const SHOT = v3(),
@@ -643,12 +644,11 @@ function gunHits(id, hits) {
   if (id === "tack") {
     // the Runner's gift: a hit is your next dodge
     FIGHT.breath = Math.min(FIGHT.most, FIGHT.breath + 1);
-    MOVE.airLeft = 1;
+    MOVE.airLeft = airMost();
     MOVE.rest = 0;
-    if (FIGHT.t - (MOVE.last ?? -9) < 1.2) deed("runner");
-  } else if (id === "maul" && (!BODY.ground || MOVE.kind === "slide")) deed("rammer");
-  else if (id === "gate" && MOVE.kind === "charge") deed("breacher");
-  else if (id === "needle" && GUN.held) deed("slow", hits);
+    if (FIGHT.t - (MOVE.last ?? -9) < 1.2) lean("dodge.close");
+  } else if (id === "gate" && MOVE.kind === "charge") lean("run.into");
+  else if (id === "needle" && GUN.held) lean("shoot.far", hits);
   if (GUN.back1) ((GUN.back1 = false), (GUN.load.needle = 1), sfx("needleIn", null, 0.8));
 }
 // all the pressure at once: what is in front goes away, and so do you
@@ -661,8 +661,8 @@ function gunBlast(g) {
   gunAim();
   moveShove(-AIMD[0] * B.you, Math.max(2.4, -AIMD[1] * B.you * 0.95), -AIMD[2] * B.you);
   MOVE.kind = "";
-  MOVE.airLeft = 1;
-  if (foesBlown(EYEP, AIMD, B.far, B.wide)) deed("rammer");
+  MOVE.airLeft = airMost();
+  if (foesBlown(EYEP, AIMD, B.far, B.wide)) lean("run.heavy");
   gunKick(g.kick, 5);
   gunLight(1.7);
   for (let i = 0; i < 10; i++) fxSpark(GUN.muz[0], GUN.muz[1], GUN.muz[2], AIMD[0] * 9, AIMD[1] * 9, AIMD[2] * 9, 5, 0.35);
@@ -834,7 +834,7 @@ function gunsTick(dt, mine) {
     if (!G.next && G.t > GUNS[G.id].swap) G.state = "ready";
   } else if (G.state === "reload") {
     const R = g.reload;
-    G.t += mine / R.time;
+    G.t += (mine / R.time) * loadPace();
     while (G.told < R.sounds.length && G.t >= R.sounds[G.told][0]) sfx(R.sounds[G.told++][1], null, 0.9);
     if (R.cell && !G.dropped && G.t >= R.cell.out + (R.cell.held ? 0.2 : 0))
       ((G.dropped = true), poolOpen(), gunDrop(), poolShut());

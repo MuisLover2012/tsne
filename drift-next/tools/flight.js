@@ -159,7 +159,7 @@ const args = process.argv.slice(2),
     const B = await q.evaluate(() => [...document.querySelectorAll("#thumbs button")].map(b => { const r = b.getBoundingClientRect(); return { id: b.dataset.id || b.id, x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2, w: r.width, h: r.height, round: getComputedStyle(b).borderRadius.includes("50%") }; }).filter(b => b.w)); // prettier-ignore
     const over = [];
     B.forEach((a, i) => (a.x - a.w / 2 < 0 || a.x + a.w / 2 > w || a.y - a.h / 2 < 0 || a.y + a.h / 2 > h ? over.push(a.id + " off the screen") : 0, B.slice(i + 1).forEach(c => Math.hypot(a.x - c.x, a.y - c.y) < a.r + c.r + 1 && over.push(a.id + "/" + c.id))));
-    say(!over.length && B.length === 9 && few <= 3, `${w}x${h}: ${few + 1} buttons in a quiet sky, ${B.length} at most in a fight, over ${Math.round((B.reduce((n, b) => n + b.w * b.h, 0) / w / h) * 1000) / 10}% of the window, none over another ${over.join(", ")}`);
+    say(!over.length && B.length === 10 && few <= 3, `${w}x${h}: ${few + 1} buttons in a quiet sky, ${B.length} at most in a fight, over ${Math.round((B.reduce((n, b) => n + b.w * b.h, 0) / w / h) * 1000) / 10}% of the window, none over another ${over.join(", ")}`);
     const at = id => B.find(b => b.id === id),
       stick = [w * 0.18, h * 0.7, 1],
       up = [w * 0.18, h * 0.7 - 50, 1],

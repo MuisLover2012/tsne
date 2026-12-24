@@ -1,9 +1,10 @@
-// Every skill tried once in the arena, by a machine: node drift-next/tools/skills.js [--only id,id]   (24-skills.js, 42-tree.js)
+// Every skill tried once in the arena, by a machine: node drift-next/tools/skills.js [--only id,id] [--part 1]   (24-skills.js, 42-tree.js)
 const { chromium } = require("playwright");
 const path = require("path");
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1].split(",") : null;
+const part = process.argv.includes("--part") ? +process.argv[process.argv.indexOf("--part") + 1] : 0; // (1, 2, 3: a third of them, to run beside each other)
 // runs in the page: a list of [ok, words]
-function tries(only) {
+function tries({ only, part }) {
   const T = PLAYTEST, B = BODY, out = [], r2 = v => +v.toFixed(2); // prettier-ignore
   PLAYING = true;
   const set = (foes, x, z, yaw, got = [], gun) => {
@@ -12,6 +13,7 @@ function tries(only) {
     PLAYWITH.low = false;
     FOES.noWaves = true;
     SKILLED.lent = false;
+    got = got.map(g => SKILL_WITH[g] || g);
     SKILLED.got = Object.fromEntries(got.map(g => [g, true]));
     SKILLED.great = got.find(g => SKILL_AT[g].tier === 4) || "";
     GREAT.spent = {};
@@ -41,7 +43,10 @@ function tries(only) {
       go([]);
       const none = MOVE.kind;
       go(["airstep"]);
-      return [none !== "airdodge" && MOVE.kind === "airdodge", "a second press in the air dodges; without the skill it does nothing"];
+      return [
+        none !== "airdodge" && MOVE.kind === "airdodge",
+        "a second press in the air dodges; without the skill it does nothing",
+      ];
     },
     through() {
       const [f] = set([[0, 6.2, 8.2, PI]], 5, 8.2, 0, ["through"]);
@@ -78,7 +83,16 @@ function tries(only) {
       return [b[0] > a[0] + 1.5 && b[1] > 1.9, `in 1.5 s: ${r2(a[0])} m before, ${r2(b[0])} m now, breath ${r2(b[1])}`];
     },
     storm() {
-      const [f, g] = set([[0, 6.5, 8.2, PI], [1, 9.5, 8.2, PI]], 5, 8.2, 0, ["storm"]);
+      const [f, g] = set(
+        [
+          [0, 6.5, 8.2, PI],
+          [1, 9.5, 8.2, PI],
+        ],
+        5,
+        8.2,
+        0,
+        ["storm"],
+      );
       (foeWake(f), foeWake(g));
       key("KeyT");
       T.hold("KeyW");
@@ -88,7 +102,10 @@ function tries(only) {
       const alive = !f.dead && !g.dead;
       key("KeyT");
       T.step(0.2);
-      return [alive && f.dead && g.dead && FIGHT.breath < 0.1, `${n} free dodges, nobody falls until time comes back: then both do; breath ${r2(FIGHT.breath)}`];
+      return [
+        alive && f.dead && g.dead && FIGHT.breath < 0.1,
+        `${n} free dodges, nobody falls until time comes back: then both do; breath ${r2(FIGHT.breath)}`,
+      ];
     },
     brace() {
       set([], 5, 8, 0, ["brace"]);
@@ -96,7 +113,10 @@ function tries(only) {
       T.step(0.5);
       for (let i = 0; i < 4; i++) foeShot(8 + i, 0.8, 8, PI, 7, 0.8);
       T.step(1);
-      return [FIGHT.hp === FIGHT.max && FIGHT.breath < 1.9, `four shots from the front: ${FIGHT.hp} marks left, breath ${r2(FIGHT.breath)}`];
+      return [
+        FIGHT.hp === FIGHT.max && FIGHT.breath < 1.9,
+        `four shots from the front: ${FIGHT.hp} marks left, breath ${r2(FIGHT.breath)}`,
+      ];
     },
     kickoff() {
       set([], 4, 9, 0, ["kickoff"], "maul");
@@ -105,7 +125,10 @@ function tries(only) {
       T.step(0.35);
       const load = GUN.load.maul, vy = B.vy; // prettier-ignore
       fightMouse(2, true);
-      return [B.vy > vy + 2 && GUN.load.maul >= load, `again in the air: up from ${r2(vy)} to ${r2(B.vy)} m/s, rivets ${load} and ${GUN.load.maul}`];
+      return [
+        B.vy > vy + 2 && GUN.load.maul >= load,
+        `again in the air: up from ${r2(vy)} to ${r2(B.vy)} m/s, rivets ${load} and ${GUN.load.maul}`,
+      ];
     },
     freight() {
       const [f] = set([[0, 7, 8.2, PI]], 1.5, 8.2, 0, ["freight"]);
@@ -114,13 +137,25 @@ function tries(only) {
       return [f.dead || f.state === "stagger", `ran into: ${f.state}, you at ${r2(B.x)}`];
     },
     meteor() {
-      const [f, g] = set([[0, 8.5, 7.4, PI], [1, 9, 9.6, PI]], 4.5, 11.2, 0, ["meteor"]);
+      const [f, g] = set(
+        [
+          [0, 8.5, 7.4, PI],
+          [1, 9, 9.6, PI],
+        ],
+        4.5,
+        11.2,
+        0,
+        ["meteor"],
+      );
       B.yaw = Math.atan2(8.6 - 11.2, 8.6 - 4.5);
       B.pitch = -0.33;
       key("KeyT");
       let top = 0;
       for (let i = 0; i < 80; i++) (T.step(1 / 60), (top = Math.max(top, B.y)));
-      return [top > 1.8 && (f.dead || f.state === "stagger") && (g.dead || g.state === "stagger") && GUN.load[GUN.id] === 0 && B.ground, `${r2(top)} m up, lands at ${r2(B.x)}, ${r2(B.z)}: ${f.state}, ${g.state}; the gun is empty`];
+      return [
+        top > 1.8 && (f.dead || f.state === "stagger") && (g.dead || g.state === "stagger") && GUN.load[GUN.id] === 0 && B.ground,
+        `${r2(top)} m up, lands at ${r2(B.x)}, ${r2(B.z)}: ${f.state}, ${g.state}; the gun is empty`,
+      ];
     },
     still() {
       const see = got => {
@@ -131,7 +166,10 @@ function tries(only) {
         return t;
       };
       const a = see([]), b = see(["still"]); // prettier-ignore
-      return [a < 11 && b >= 11.9, `crouched in the light 5 m in front: seen after ${r2(a)} s; as part of the wall after ${b > 11.8 ? "never" : r2(b)}`];
+      return [
+        a < 11 && b >= 11.9,
+        `crouched in the light 5 m in front: seen after ${r2(a)} s; as part of the wall after ${b > 11.8 ? "never" : r2(b)}`,
+      ];
     },
     big() {
       const [f] = set([[2, 6, 8, 0]], 5, 8, 0, ["big"]);
@@ -141,7 +179,16 @@ function tries(only) {
       return [f.state === "held", `the big one: ${f.state}`];
     },
     hop() {
-      const [f, g] = set([[0, 6, 8, 0], [1, 9, 8.6, 0]], 5, 8, 0, ["hop"]);
+      const [f, g] = set(
+        [
+          [0, 6, 8, 0],
+          [1, 9, 8.6, 0],
+        ],
+        5,
+        8,
+        0,
+        ["hop"],
+      );
       T.step(0.1);
       key("KeyE");
       T.step(0.4);
@@ -154,7 +201,16 @@ function tries(only) {
       return [f.dead && g.state === "held", `the first is out in a breath, and you hold the next (${g.state})`];
     },
     gone() {
-      const [f, g] = set([[0, 6, 8, 0], [1, 1.5, 11, 0]], 5, 8, 0, ["gone"]);
+      const [f, g] = set(
+        [
+          [0, 6, 8, 0],
+          [1, 1.5, 11, 0],
+        ],
+        5,
+        8,
+        0,
+        ["gone"],
+      );
       T.step(0.1);
       key("KeyE");
       T.step(0.4);
@@ -166,10 +222,23 @@ function tries(only) {
       T.step(0.3);
       personPlace(g.p, x - 3, z, 0);
       T.step(1.5);
-      return [f.dead && f.p.hidden && !g.wary, `whoever you choke is swallowed (${f.dead}, ${f.p.hidden}, ${f.vanish}), and one who walks by finds nothing (${g.wary}, ${g.found})`];
+      return [
+        f.dead && f.p.hidden && !g.wary,
+        `whoever you choke is swallowed (${f.dead}, ${f.p.hidden}, ${f.vanish}), and one who walks by finds nothing (${g.wary}, ${g.found})`,
+      ];
     },
     blind() {
-      const L = set([[0, 7, 8, PI], [1, 9, 9, PI], [2, 10, 7.4, PI]], 4, 8, 0, ["blind"]);
+      const L = set(
+        [
+          [0, 7, 8, PI],
+          [1, 9, 9, PI],
+          [2, 10, 7.4, PI],
+        ],
+        4,
+        8,
+        0,
+        ["blind"],
+      );
       for (const f of L) foeWake(f);
       T.step(0.2);
       key("KeyT");
@@ -183,7 +252,10 @@ function tries(only) {
       }
       const n = L.filter(f => f.dead).length;
       if (GREAT.on) greatEnd();
-      return [dark < 0.1 && lost && n >= 2 && lightAt(6, 1, 8, null) > 0.1, `dark (${r2(dark)}), nobody sees you, ${n} taken in ${r2(t)} s, then the lamps are back`];
+      return [
+        dark < 0.1 && lost && n >= 2 && lightAt(6, 1, 8, null) > 0.1,
+        `dark (${r2(dark)}), nobody sees you, ${n} taken in ${r2(t)} s, then the lamps are back`,
+      ];
     },
     see() {
       const [f] = set([[0, 9, 8, PI]], 4, 8, 0, ["see"], "needle");
@@ -203,22 +275,49 @@ function tries(only) {
       T.step(0.6);
       const was = FIGHT.breath;
       shoot();
-      const r = [f.dead && FIGHT.breath > was + 0.2 && GUN.load.needle === 1, `breath ${r2(was)}, after the fall ${r2(FIGHT.breath)}`];
+      const r = [
+        f.dead && FIGHT.breath > was + 0.2 && GUN.load.needle === 1,
+        `breath ${r2(was)}, after the fall ${r2(FIGHT.breath)}`,
+      ];
       fightMouse(2, false);
       return r;
     },
     chain() {
-      const [f, g, h] = set([[0, 9, 8, PI], [1, 9, 11, PI], [3, 6, 11.6, PI]], 4, 8, 0, ["chain"], "needle");
+      const [f, g, h] = set(
+        [
+          [0, 9, 8, PI],
+          [1, 9, 11, PI],
+          [3, 6, 11.6, PI],
+        ],
+        4,
+        8,
+        0,
+        ["chain"],
+        "needle",
+      );
       const hp = [g.hp, h.hp];
       face(f);
       fightMouse(2, true);
       T.step(0.15);
       shoot();
       fightMouse(2, false);
-      return [g.hp < hp[0] && h.hp < hp[1], `one shot at the first: the second loses ${r2(hp[0] - g.hp)}, the third ${r2(hp[1] - h.hp)}`];
+      return [
+        g.hp < hp[0] && h.hp < hp[1],
+        `one shot at the first: the second loses ${r2(hp[0] - g.hp)}, the third ${r2(hp[1] - h.hp)}`,
+      ];
     },
     fuse() {
-      const [f, g] = set([[0, 9, 8, PI], [1, 10, 9.4, PI]], 4, 8, 0, ["fuse"], "needle");
+      const [f, g] = set(
+        [
+          [0, 9, 8, PI],
+          [1, 10, 9.4, PI],
+        ],
+        4,
+        8,
+        0,
+        ["fuse"],
+        "needle",
+      );
       foeWake(f, false);
       Object.assign(f, { state: "attack", shape: SHAPES.burst, t: 0.3, told: 0, slow: 1, charge: 0.8 });
       const hp = g.hp;
@@ -232,7 +331,17 @@ function tries(only) {
       return [g.dead || g.hp < hp, `the one beside loses ${r2(hp - g.hp)}`];
     },
     stop() {
-      const L = set([[0, 9, 7, PI], [1, 9, 9, PI], [3, 10, 8, PI]], 4, 8, 0, ["stop"]);
+      const L = set(
+        [
+          [0, 9, 7, PI],
+          [1, 9, 9, PI],
+          [3, 10, 8, PI],
+        ],
+        4,
+        8,
+        0,
+        ["stop"],
+      );
       for (const f of L) foeWake(f);
       key("KeyT");
       T.step(0.2);
@@ -256,7 +365,18 @@ function tries(only) {
       // (they are awake and on their feet: up to three goes, for the one who steps aside)
       let hit, n; // prettier-ignore
       for (let go = 0; go < 3 && !(n >= 2 && hit.size === 3); go++) {
-        const L = set([[0, 6, 8.2, PI], [1, 7.5, 8.2, PI], [3, 9, 8.2, PI]], 4, 8.2, 0, ["bowl"], "gate");
+        const L = set(
+          [
+            [0, 6, 8.2, PI],
+            [1, 7.5, 8.2, PI],
+            [3, 9, 8.2, PI],
+          ],
+          4,
+          8.2,
+          0,
+          ["bowl"],
+          "gate",
+        );
         hit = new Set();
         moveCharge();
         for (let i = 0; i < 70; i++) (T.step(1 / 60), L.forEach(f => (f.dead || f.state === "stagger") && hit.add(f)));
@@ -289,7 +409,10 @@ function tries(only) {
       B.pitch = 0;
       key("KeyT");
       T.step(1.2);
-      return [B.x > 5.6 && f.dead && FIGHT.hp === FIGHT.max - 1 && WRECK.list.some(m => !m.hidden), `through the crate to x ${r2(B.x)}, y ${r2(B.y)}: whoever was behind it: ${f.state}; health ${FIGHT.hp}`];
+      return [
+        B.x > 5.6 && f.dead && FIGHT.hp === FIGHT.max - 1 && WRECK.list.some(m => !m.hidden),
+        `through the crate to x ${r2(B.x)}, y ${r2(B.y)}: whoever was behind it: ${f.state}; health ${FIGHT.hp}`,
+      ];
     },
     voice() {
       const [f] = set([[0, 6, 8.2, -PI / 2]], 2, 9.3, 0, ["voice"]);
@@ -298,10 +421,22 @@ function tries(only) {
       T.step(1.5);
       const st = f.state, x = f.lx; // prettier-ignore
       T.step(2);
-      return [st === "check" && x > 7, `they go to look (${st}) at x ${r2(x)}, ${r2(f.lz)}, seen ${r2(f.seen)}, ${f.ways}, awake ${f.awake}`];
+      return [
+        st === "check" && x > 7,
+        `they go to look (${st}) at x ${r2(x)}, ${r2(f.lz)}, seen ${r2(f.seen)}, ${f.ways}, awake ${f.awake}`,
+      ];
     },
     feud() {
-      const [f, g] = set([[0, 6, 6.6, 0.5], [1, 10.5, 9, PI]], 2.5, 8.2, 0, ["feud"]);
+      const [f, g] = set(
+        [
+          [0, 6, 6.6, 0.5],
+          [1, 10.5, 9, PI],
+        ],
+        2.5,
+        8.2,
+        0,
+        ["feud"],
+      );
       (foeWake(f), foeWake(g));
       T.step(0.4);
       const hp = f.hp;
@@ -322,7 +457,10 @@ function tries(only) {
       T.step(0.5);
       const now = lightAt(5.6, 1, 8.4, null);
       T.step(16);
-      return [now < was * 0.35 && lightAt(5.6, 1, 8.4, null) > was * 0.8, `light on the floor ${r2(was)}, then ${r2(now)}, and later ${r2(lightAt(5.6, 1, 8.4, null))}`];
+      return [
+        now < was * 0.35 && lightAt(5.6, 1, 8.4, null) > was * 0.8,
+        `light on the floor ${r2(was)}, then ${r2(now)}, and later ${r2(lightAt(5.6, 1, 8.4, null))}`,
+      ];
     },
     swap() {
       const [f] = set([[0, 9, 8.2, PI]], 4, 8.2, 0, ["iron", "swap"]);
@@ -337,7 +475,16 @@ function tries(only) {
       return [st === "stuck" && Math.abs(B.x - fx) < 0.6 && f.p.x < 5, `you at ${r2(B.x)}, they at ${r2(f.p.x)}`];
     },
     mine() {
-      const [f, g] = set([[0, 9, 7.4, PI], [1, 9, 9, PI]], 4, 8.2, 0, ["mine"]);
+      const [f, g] = set(
+        [
+          [0, 9, 7.4, PI],
+          [1, 9, 9, PI],
+        ],
+        4,
+        8.2,
+        0,
+        ["mine"],
+      );
       (foeWake(f), foeWake(g));
       for (let i = 0; i < 5; i++) foeShot(8, 1.2, 7 + i * 0.5, PI, 5, null);
       key("KeyT");
@@ -347,7 +494,10 @@ function tries(only) {
       GUN.rest = 0;
       shoot();
       T.step(0.7);
-      return [n >= 12 &&  f.dead && g.dead && hp === FIGHT.max, `${n} circle you; then ${f.state} ${f.hp}, ${g.state} ${g.hp}; health ${FIGHT.hp}, on ${GREAT.on}, gun ${GUN.state}`];
+      return [
+        n >= 12 && f.dead && g.dead && hp === FIGHT.max,
+        `${n} circle you; then ${f.state} ${f.hp}, ${g.state} ${g.hp}; health ${FIGHT.hp}, on ${GREAT.on}, gun ${GUN.state}`,
+      ];
     },
     unload() {
       const [f] = set([[0, 5.4, 8.2, 0]], 4, 8.2, 0, ["unload"]);
@@ -359,13 +509,25 @@ function tries(only) {
       return [got && !FOES.shots.some(s => s.on) && FIGHT.hp === FIGHT.max, "their cell is gone: four seconds of fight, no shot"];
     },
     enough() {
-      const [f, g] = set([[0, 9, 7.4, PI], [1, 9, 9, PI]], 4, 8.2, 0, ["enough"]);
+      const [f, g] = set(
+        [
+          [0, 9, 7.4, PI],
+          [1, 9, 9, PI],
+        ],
+        4,
+        8.2,
+        0,
+        ["enough"],
+      );
       (foeWake(f), foeWake(g));
       f.hp -= 1;
       T.step(0.3);
       key("KeyT");
       T.step(3);
-      return [f.yield > 0 && f.p.crouch > 0.4 && !g.dead && FIGHT.hp === FIGHT.max && !FOES.shots.some(s => s.on), `the hurt one kneels, the other holds (${g.state})`];
+      return [
+        f.yield > 0 && f.p.crouch > 0.4 && !g.dead && FIGHT.hp === FIGHT.max && !FOES.shots.some(s => s.on),
+        `the hurt one kneels, the other holds (${g.state})`,
+      ];
     },
     steamstep() {
       set([], 4, 8.2, 0, ["steamstep"]);
@@ -376,22 +538,47 @@ function tries(only) {
       return [STEAM.all.length === n + 1, "a dodge leaves a cloud"];
     },
     hostage() {
-      const [f, g] = set([[0, 5, 8, 0], [1, 10.5, 8, PI]], 4, 8, 0, ["hostage"]);
+      const [f, g] = set(
+        [
+          [0, 5, 8, 0],
+          [1, 10.5, 8, PI],
+        ],
+        4,
+        8,
+        0,
+        ["hostage"],
+      );
       T.step(0.1);
       key("KeyE");
       foeWake(g);
       T.step(5);
-      return [!FOES.shots.some(s => s.on) && f.state === "held" && FIGHT.hp === FIGHT.max, `five seconds, and the other never shoots (${g.state}, ${f.state}, health ${FIGHT.hp}, ${FOES.shots.filter(s => s.on).length} shots, turn ${FOES.turn})`];
+      return [
+        !FOES.shots.some(s => s.on) && f.state === "held" && FIGHT.hp === FIGHT.max,
+        `five seconds, and the other never shoots (${g.state}, ${f.state}, health ${FIGHT.hp}, ${FOES.shots.filter(s => s.on).length} shots, turn ${FOES.turn})`,
+      ];
     },
     doorfall() {
-      const [f, g] = set([[0, 8.4, 8.2, PI], [1, 8.8, 9.6, PI]], 4, 8.2, 0, ["doorfall"], "gate");
+      const [f, g] = set(
+        [
+          [0, 8.4, 8.2, PI],
+          [1, 8.8, 9.6, PI],
+        ],
+        4,
+        8.2,
+        0,
+        ["doorfall"],
+        "gate",
+      );
       T.hold("KeyW ShiftLeft");
       T.step(0.3);
       key("Space");
       T.step(0.12);
       moveCharge();
       T.step(1);
-      return [(f.dead || f.state === "stagger") && (g.dead || g.state === "stagger"), `charged out of the air: ${f.state}, and beside them ${g.state}`];
+      return [
+        (f.dead || f.state === "stagger") && (g.dead || g.state === "stagger"),
+        `charged out of the air: ${f.state}, and beside them ${g.state}`,
+      ];
     },
     ironclock() {
       set([], 4, 14.8, 0, ["iron", "ironclock"]);
@@ -399,9 +586,258 @@ function tries(only) {
       T.step(0.2);
       return [IRON.state !== "" && PACES.world < 0.4, `while it flies time goes at ${r2(PACES.world)}`];
     },
+    // ---- what 61-changes brings ----
+    airtwo() {
+      const go = got => { set([], 2, 8.2, 0, got); FIGHT.breath = FIGHT.most = 4; T.hold("KeyW"); key("Space"); T.step(0.2); let n = 0; for (let i = 0; i < 8; i++) { const k = MOVE.kind; if (k !== "airdodge" && moveDodge()) n++; T.step(0.05); } return n; }; // prettier-ignore
+      const a = go(["airstep"]), b = go(["airstep", "airtwo"]); // prettier-ignore
+      return [a === 1 && b === 2, `dodges before you land: ${a}, then ${b}`];
+    },
+    passcell() {
+      const [f] = set([[0, 6.2, 8.2, PI]], 5, 8.2, 0, ["through", "passcell"]);
+      foeWake(f);
+      T.hold("KeyW");
+      T.step(0.02);
+      key("KeyQ");
+      T.step(0.5);
+      return [f.empty === true, `their gun is ${f.empty ? "empty" : "loaded"}`];
+    },
+    wallrun() {
+      const go = got => { set([], 2.6, 14.32, 0, got); T.hold("KeyW ShiftLeft"); T.step(0.25); key("Space"); let air = 0; for (let i = 0; i < 60; i++) (T.step(1 / 30), (air += B.ground ? 0 : 1 / 30)); return [air, B.x]; }; // prettier-ignore
+      const a = go([]), b = go(["wallkick", "wallrun"]); // prettier-ignore
+      return [b[0] > a[0] + 0.25, `along the crate: ${r2(a[0])} s in the air without it, ${r2(b[0])} s with it`];
+    },
+    bounce() {
+      const [f] = set([[0, 6, 8.2, PI]], 5, 8.2, 0, ["drop", "bounce"]);
+      foeWake(f);
+      key("Space");
+      T.step(0.3);
+      moveDrop();
+      let up = 0;
+      for (let i = 0; i < 30; i++) (T.step(1 / 30), (up = Math.max(up, i > 10 ? B.y : 0)));
+      return [up > 0.7, `after the Hammer you go up again, to ${r2(up)} m`];
+    },
+    aloft() {
+      const [f] = set([[0, 9, 8.2, PI]], 4, 8.2, 0, ["hang", "aloft"]);
+      foeWake(f);
+      key("Space");
+      T.step(0.45);
+      const was = B.vy;
+      foeHurt(f, 99, [1, 0, 0], f.p.chest.p, false, true);
+      return [B.vy > 4 && was < 1, `up at ${r2(was)}, and after a kill at ${r2(B.vy)}`];
+    },
+    runload() {
+      const go = got => { set([], 2, 8.2, 0, got); GUN.load.tack = 1; T.hold("KeyW"); T.step(0.3); gunReload(); let t = 0; while (GUN.load.tack < 2 && t < 4) (T.step(1 / 30), (t += 1 / 30)); return t; }; // prettier-ignore
+      const a = go([]), b = go(["runload"]); // prettier-ignore
+      return [b < a * 0.62, `loaded after ${r2(a)} s, and after ${r2(b)} s`];
+    },
+    runbrace() {
+      const go = got => { set([], 2, 8.2, 0, got, "maul"); T.hold("KeyW ShiftLeft"); T.step(0.5); for (let i = 0; i < 3; i++) foeShot(B.x + 3 + i, 1, B.z, PI, 9, 1); T.step(0.6); return FIGHT.hp; }; // prettier-ignore
+      const a = go([]), b = go(["runload", "runbrace"]); // prettier-ignore
+      return [a < 5 && b === 5, `running at three shots: health ${a}, then ${b}`];
+    },
+    silent() {
+      const go = got => { set([], 2, 8.2, 0, got); T.hold("KeyC"); T.step(0.5); T.hold("KeyC KeyW ShiftLeft"); T.step(1); return [Math.hypot(B.vx, B.vz), SNEAK.loud, B.low]; }; // prettier-ignore
+      const a = go([]), b = go(["silent"]); // prettier-ignore
+      return [
+        a[0] < 1.1 && b[0] > 1.7 && b[2] > 0.9 && b[1] < 2,
+        `crouched, with Shift: ${r2(a[0])} m/s, then ${r2(b[0])} m/s, heard at ${r2(b[1])} m`,
+      ];
+    },
+    creep() {
+      set([], 4, 8.2, 0, ["still", "creep"]);
+      T.hold("KeyC");
+      T.step(1.2);
+      T.hold("KeyC KeyW");
+      T.step(1.5);
+      return [STILL.k === 1 && B.x > 4.8, `you creep to ${r2(B.x)}, and are still part of the wall (${STILL.k})`];
+    },
+    peek() {
+      // the low crate: whatever stands before you; first find one you can look over or past
+      const go = got => { const [f] = set([[0, 4.2, 8.4, PI / 2]], 4.2, 14.6, -PI / 2, got); foeWake(f); f.wait = 99; T.hold("KeyC"); T.step(1); gunAim(); return [PEEK.near, PEEK.k, PEEK.x, PEEK.y, EYEP[0]]; }; // prettier-ignore
+      const a = go([]), b = go(["peek"]); // prettier-ignore
+      set([], 3.3, 14.6, -PI / 2, ["peek"]);
+      T.hold("KeyC");
+      T.step(1);
+      fightHurt(1, null);
+      const hp = FIGHT.hp;
+      return [
+        a[0] && !a[1] && hp === 4.5 && PEEK.k > 0.9 && PEEK.x < -0.3,
+        `behind the crate: near ${a[0]}; at its corner you lean ${r2(PEEK.x)} m aside; a hit costs ${5 - hp}; ${b.map(v => +v)}`,
+      ];
+    },
+    front() {
+      const go = got => { const [f] = set([[0, 5.1, 8.2, PI]], 4, 8.2, 0, got); foeWake(f); f.wait = 9; T.step(0.1); key("KeyE"); T.step(0.4); return f.state; }; // prettier-ignore
+      const a = go([]), b = go(["front"]); // prettier-ignore
+      return [a !== "held" && b === "held", `awake and before you: ${a}, then ${b}`];
+    },
+    vanish() {
+      const [f, g] = set([[0, 5, 8.2, 0], [1, 9, 8.2, PI]], 4, 8.2, 0, ["gone", "vanish"]); // prettier-ignore
+      T.step(0.05);
+      key("KeyE");
+      T.step(0.4);
+      foeWake(g);
+      g.wait = 99;
+      key("KeyE");
+      T.step(1.7);
+      const free = !g.awake && f.dead;
+      T.step(2);
+      return [free && !g.awake, `one falls, the other ${g.awake ? "still sees you" : "looks for you: " + g.state}`];
+    },
+    necks() {
+      const L = set([[0, 6, 8.2, PI], [1, 9, 7.4, PI], [2, 11, 9, PI]], 3, 8.2, 0, ["necks"]); // prettier-ignore
+      for (const f of L) (foeWake(f), (f.wait = 99));
+      T.step(0.05);
+      key("KeyT");
+      for (let i = 0; i < 24 && GREAT.on; i++) {
+        const f = L.find(q => !q.dead && q.state !== "held");
+        if (f && !GRAB.f && GRAB.dash <= 0) (face(f), T.step(0.04), GRAB.next && key("KeyE"));
+        T.step(0.25);
+      }
+      const n = L.filter(f => f.dead).length;
+      GREAT.on && greatEnd();
+      return [n === 3 && FIGHT.breath < 0.5, `${n} of three, wide awake; breath afterwards ${r2(FIGHT.breath)}`];
+    },
+    mark() {
+      const [f] = set([[0, 9, 8.2, PI]], 4, 8.2, 0, ["mark"]);
+      face(f);
+      T.step(0.7);
+      const m = f.marked;
+      B.yaw = 2;
+      T.step(3);
+      return [m > 10 && f.marked > 10 && MARKED.n === 1, `marked for ${r2(f.marked)} s more`];
+    },
+    nowhere() {
+      const go = got => { const [f, g] = set([[0, 9, 8.2, 0], [1, 9, 10.4, 0]], 4, 8.2, 0, got, "maul"); face(f); f.hp = 0.1; shoot(); T.step(0.1); fightMouse(0, true); T.step(0.6); fightMouse(0, false); T.step(0.4); return [f.dead, g.awake]; }; // prettier-ignore
+      const a = go([]), b = go(["mark", "nowhere"]); // prettier-ignore
+      return [a[0] && a[1] && b[0] && !b[1], `one falls; the one beside him wakes: ${a[1]}, then ${b[1]}`];
+    },
+    pierce() {
+      const go = got => { const [f] = set([[0, 4.2, 12, PI / 2]], 4.2, 14.4, -PI / 2, got); face(f); const hp = f.hp; shoot(); T.step(0.2); return hp - f.hp; }; // prettier-ignore
+      const a = go([]), b = go(["pierce"]); // prettier-ignore
+      return [a === 0 && b > 0, `through the crate: ${r2(a)}, then ${r2(b)}`];
+    },
+    chain2() {
+      const [f, g] = set([[0, 8, 8.2, PI], [1, 10, 9.6, PI]], 4, 8.2, 0, ["chain"]); // prettier-ignore
+      f.hp = 0.1;
+      const hp = g.hp;
+      face(f);
+      shoot();
+      return [f.dead && g.hp < hp, `the pistol: one falls, and the next loses ${r2(hp - g.hp)}`];
+    },
+    turn() {
+      const [f] = set([[0, 9, 8.2, PI]], 4, 8.2, 0, ["turn"]);
+      foeWake(f);
+      const s = foeShot(6, 1.2, 8.4, PI, 9, 1.2);
+      face(f);
+      gunFire(gunNow());
+      return [s.mine && s.vx > 0, "their shot goes back"];
+    },
+    fuse2() {
+      const [f, g] = set([[0, 9, 8, PI], [1, 10, 9.4, PI]], 4, 8, 0, ["fuse"]); // prettier-ignore
+      foeWake(f, false);
+      const hp = g.hp;
+      face(f);
+      f.charge = 0.8;
+      gunFire(gunNow());
+      return [g.dead || g.hp < hp, `with the pistol: the one beside loses ${r2(hp - g.hp)}`];
+    },
+    fear() {
+      const [f, g] = set([[0, 7, 8, PI], [1, 9, 9.4, PI]], 4, 8.2, 0, ["fear"]); // prettier-ignore
+      (foeWake(f), foeWake(g));
+      T.step(0.4);
+      g.wait = 0;
+      foeHurt(f, 99, [1, 0, 0], f.p.chest.p, false, true);
+      return [g.wait > 1.5, `the other waits ${r2(g.wait)} s`];
+    },
+    bargain() {
+      set([], 4, 8.2, 0, ["bargain"]);
+      return [dealNew({ trade: { tells: ["a"] }, seed: 0, k: 1 }).k <= 0.35, "their first price is near their last"];
+    },
+    lastbreath() {
+      const go = got => { const [f] = set([[0, 9, 8.2, PI]], 4, 8.2, 0, got); foeWake(f); f.wait = 99; T.step(0.05); fightHurt(9, null); const a = [FIGHT.down > 0, FIGHT.hp]; T.step(2.6); fightHurt(9, null); a.push(FIGHT.down > 0); return a; }; // prettier-ignore
+      const a = go([]), b = go(["lastbreath"]); // prettier-ignore
+      return [
+        a[0] && !b[0] && b[1] === 1 && b[2],
+        `a blow that ends you: down ${a[0]}, then ${b[0]} with ${b[1]} left; the second time: ${b[2]}`,
+      ];
+    },
+    adrenaline() {
+      set([], 4, 8.2, 0, ["adrenaline"]);
+      FIGHT.hp = 1;
+      FIGHT.breath = 0;
+      FIGHT.calm = 9;
+      T.step(0.5);
+      return [
+        FIGHT.breath > 0.7 && loadPace() === 2,
+        `breath after half a second: ${r2(FIGHT.breath)}; loading ${loadPace()} times as fast`,
+      ];
+    },
+    take() {
+      const [f] = set([[0, 5.5, 8.2, PI]], 4, 8.2, 0, ["take", "blood"]);
+      foeWake(f);
+      FIGHT.hp = 2;
+      foeHurt(f, 99, [1, 0, 0], f.p.chest.p, false, true);
+      const hp = FIGHT.hp;
+      fightHurt(1, null);
+      const first = FIGHT.hp;
+      T.step(0.6);
+      fightHurt(1, null);
+      return [
+        hp === 3 && first === 3 && FIGHT.hp === 2,
+        `health 2, then ${hp}; the next hit leaves ${first}, the one after ${FIGHT.hp}`,
+      ];
+    },
+    bandage() {
+      set([], 4, 8.2, 0, ["bandage"]);
+      FIGHT.hp = 2;
+      T.hold("KeyC");
+      T.step(3.4);
+      return [FIGHT.hp >= 3, `crouched for three seconds: health 2, then ${FIGHT.hp}`];
+    },
+    secondwind() {
+      const [f] = set([[0, 9, 8.2, PI]], 4, 8.2, 0, ["bandage", "secondwind"]);
+      foeWake(f);
+      FIGHT.hp = 1;
+      GUN.load.tack = 0;
+      foeLose(f);
+      return [
+        FIGHT.hp === FIGHT.max && GUN.load.tack === GUNS.tack.load,
+        `they lose you: health ${FIGHT.hp}, ${GUN.load.tack} in the gun`,
+      ];
+    },
+    nothing() {
+      set([], 4, 8.2, 0, ["nothing"]);
+      key("KeyT");
+      for (let i = 0; i < 6; i++) (fightHurt(1, null), T.step(0.2));
+      const hp = FIGHT.hp;
+      T.step(5);
+      return [hp === 5 && FIGHT.hp === 1, `six blows: health ${hp}; afterwards ${FIGHT.hp}`];
+    },
+    deadship() {
+      SKILLED.got = { deadship: true };
+      placeStart("lane");
+      T.step(0.1);
+      helmSit(true);
+      spFightStart("first");
+      HELM.away = null;
+      Object.assign(RAIDERS[0], { on: true, x: SPACE.ship.at[0] + 90, y: SPACE.ship.at[1], z: SPACE.ship.at[2] });
+      HELM.near = RAIDERS[0];
+      const S = SPACE.ship;
+      let n = 0;
+      for (let i = 0; i < 6; i++) if (spShotNew(S.at[0] + 40 + i * 4, S.at[1], S.at[2], -1, 0, 0, 60, 0.6, SP_HEAVY, false)) n++;
+      HELM.darkRest = 0;
+      helmDead();
+      for (let i = 0; i < 30; i++) (pilotTick(1 / 30), 0);
+      const hang = SPSHOTS.filter(s => s.on && s.dark).length;
+      for (let i = 0; i < 120; i++) pilotTick(1 / 30);
+      return [
+        n === 6 && hang >= 6 && SPSHOTS.some(s => s.on && s.mine && s.seek) && HELM.driftT > 0,
+        `${hang} shots hang in the dark, then ${SPSHOTS.filter(s => s.on && s.mine).length} go home`,
+      ];
+    },
   };
   for (const id in TRY) {
-    if (only && !only.includes(id)) continue;
+    if (only ? !only.includes(id) : part && Object.keys(TRY).indexOf(id) % 3 !== part - 1) continue;
     let r;
     try {
       r = TRY[id]();
@@ -412,41 +848,118 @@ function tries(only) {
   }
   return out;
 }
-// runs in the page: earning, forks, the ledger, undoing, the Talker's in talks
+// runs in the page: leaning, changing, room, letting go, the ledger, the Talker's in talks
 function rules() {
-  const out = [], say = (ok, w) => out.push([!!ok, w]); // prettier-ignore
+  const out = [], say = (ok, w) => out.push([!!ok, w]), T = PLAYTEST; // prettier-ignore
+  const quiet = s => { for (let t = 0; t < s; t += 0.25) growTick(0.25); }; // prettier-ignore
+  PLAYING = true;
+  HUD.menu = "";
+  SKILLED.lent = false;
+  FOES.noWaves = true;
+  placeStart("arena");
+  T.step(0.05);
   SKILLED.lent = false;
   LEDGER.facts = { "you.from": "hauler" };
-  say(skill("ram") && skillPoints() === 0, "a hauler begins with Boots first, and no spark");
-  deed("runner", 7);
-  say(skillPoints() === 1 && skillState("airstep") === "yes" && skillState("ghost") === "first", "six hits give a spark; the first tier is open, the third is not");
-  skillLearn("airstep");
-  SKILLED.relics = 30;
-  say(skillState("wallkick") === "shut", "the other side of the fork is shut");
-  say(skillState("storm") === "first" && skillState("steamstep") === "bridge", "the great skill and the bridges wait");
-  for (const k of ["through", "ghost", "silent", "still", "hop", "drop"]) skillLearn(k);
-  say(!SKILLED.got.drop, "a way your past opened has its shut side as well");
-  say(skillLearn("steamstep") && skill("steamstep"), "with two of both, the bridge can be learned");
-  say(skillStage() === 1 && skillState("storm") === "stage", "eight skills: Known; Storm needs Feared");
-  say(skillLearn("iron") === "stage" && skillState("storm") === "yes" && FIGHT.most === 3, "nine: Feared");
-  skillLearn("storm");
-  say(greatNow() === "storm", "the great skill is on its key");
-  QUEST.cells = 20;
-  say(!skillUndo("airstep") && skillUndo("steamstep") && QUEST.cells === 14, "what others hang on can't be undone; the bridge can, for 6 cells");
+  say(skill("ram") && skill("door") && skillCount() === 1, "a hauler begins with Boots first, and what comes with it");
+  for (const f of FOES.list) foeAway(f);
+  for (let i = 0; i < 9; i++) lean("dodge.air");
+  say(leanOf("dodge.air") === 2 && skillState("airstep") === "leans", "one fight gives two at most, however often you do it");
+  leanRest();
+  for (let i = 0; i < 9; i++) lean("dodge.air");
+  leanRest();
+  for (let i = 0; i < 9; i++) lean("dodge.air");
+  say(
+    leanOf("dodge.air") === 5 && skillState("airstep") === "soon" && !skill("airstep"),
+    "one place gives five at most; that is enough, but it does not come in the middle of things",
+  );
+  GROW.wait = 0;
+  GROW.card = null;
+  const f = FOES.list[0];
+  foeBack(f, 11, 8.2, 0);
+  f.awake = true;
+  quiet(4);
+  say(!skill("airstep"), "nothing changes while somebody is after you");
+  foeAway(f);
+  quiet(4);
+  say(
+    skill("airstep") && GROW.card && /step on nothing/i.test(GROW.el.textContent),
+    "a quiet moment: the dodge has changed, and a card says so",
+  );
+  quiet(30);
+  leanBy("dodge.air", 9);
+  leanBy("dodge.late", 5);
+  quiet(2);
+  say(skill("airtwo") && !skill("ghost"), "further the same way: it goes deeper. One change at a time");
+  quiet(40);
+  say(skill("ghost") && moveRoom("dodge") === 0, "and then the second way");
+  leanBy("dodge.close", 9);
+  quiet(40);
+  say(!skill("through") && skillState("through") === "full", "two ways change a move, there is no room for the third");
+  say(skillState("storm") === "leans" && !skill("storm"), "Storm waits until both have gone far");
+  leanBy("dodge.air", 9);
+  leanBy("dodge.late", 12);
+  quiet(60);
+  say(skill("steamstep") && skill("storm") && greatNow() === "storm", "then it comes, and is on its key");
+  say(skillStage() === 1 && FIGHT.most === 3, `${skillCount()} changes: Known, with a third breath`);
+  skillDrop("ghost");
+  say(
+    !skill("ghost") && !skill("steamstep") && !skill("storm") && skill("airtwo") && leanOf("dodge.late") < 0,
+    "let one go: what grew from it goes too, and the great one",
+  );
+  GROW.wait = 0;
+  quiet(3);
+  say(skill("through"), "and what had no room comes in its place");
   const kept = JSON.stringify(ledgerOut());
   LEDGER.facts = { "you.from": "thief" };
-  say(skillCount() === 1 && skill("fingers") && canDo("steal"), "another game: another body, the thief's");
+  say(skillCount() === 1 && skill("silent") && canDo("steal"), "another game: another body, the thief's");
   ledgerIn(JSON.parse(kept));
-  say(skill("storm") && !skill("steamstep") && skillCount() === 9, "and the saved one comes back as it was");
-  for (const k of ["skittle", "giveback", "pull", "swap", "hang", "keep", "chain"]) skillLearn(k);
-  say(skillStage() === 3 && skillState("wallkick") === "yes", `${skillCount()} skills: Unbound, and what was shut is open`);
+  say(skill("through") && !skill("steamstep") && leanOf("dodge.air") > 14, "and the saved one comes back as it was");
+  // a save from when skills were bought
+  skillsRead({
+    got: ["ram", "ride", "doorfall", "again"],
+    free: ["ram"],
+    deeds: { talker: 10, runner: 30, pilot: 0 },
+    dares: [],
+    relics: 2,
+    great: "",
+    told: 2,
+  });
+  say(
+    skill("ride") &&
+      skill("hang") &&
+      skill("doorfall") &&
+      skill("drop") &&
+      skill("face") &&
+      leanOf("speak.kind") >= 9 &&
+      leanOf("dodge.late") > 4,
+    "an old save: every skill has its place in the moves",
+  );
+  SKILLED.lean = {};
+  leanBy("throw.at", 1);
+  leanMost(6);
+  say(leanOf("throw.at") === 7, "a relic pushes you on the way you were going");
+  SKILLED.lent = true;
+  leanBy("throw.at", 3);
+  SKILLED.lent = false;
+  say(leanOf("throw.at") === 7, "with everything lent to you nothing counts");
+  for (const id in SKILL_AT) if (!SKILL_AT[id].say || !ICONS[id] || !DEMOS[id]) say(false, id + " has no words, sign or scene");
+  for (const id in LEANS)
+    if (!Object.values(DEED_LEANS).flat().includes(id) && !["dodge.air", "leap.wall", "leap.down", "ship.wreck"].includes(id))
+      say(false, "no deed leans " + id);
+  for (const id in GREAT_DEEDS) if (!DEED_LEANS[id]) say(false, `the deed ${id} leans nothing`);
+  for (const id in DEED_LEANS) for (const w of DEED_LEANS[id]) if (!LEANS[w]) say(false, "no such way: " + w);
   // a talk that misses
   skillsRead({ got: ["again"] });
   mindOf("kesh").pat = 100;
   const a = mindPush("kesh", "duty", { hard: 99 }), p = mindOf("kesh").pat, b = mindPush("kesh", "duty", { hard: 99 }), q = mindOf("kesh").pat; // prettier-ignore
   say(!a && p === 100 && !b && q < 100, `never mind that: the first miss is forgotten (patience ${p}), the second is not (${q})`);
   skillsRead({ got: ["sleeve"] });
-  say(mindDid("caught", "kesh").length === 0 && !mindKnows("kesh", "caught") && (mindDid("caught", "kesh"), mindKnows("kesh", "caught")), "up your sleeve: the first time nobody knows, the second time they do");
+  say(
+    mindDid("caught", "kesh").length === 0 &&
+      !mindKnows("kesh", "caught") &&
+      (mindDid("caught", "kesh"), mindKnows("kesh", "caught")),
+    "up your sleeve: the first time nobody knows, the second time they do",
+  );
   skillsRead(null);
   return out;
 }
@@ -458,7 +971,7 @@ function rules() {
   p.on("console", m => m.type() === "error" && (bad++, console.log(m.text().slice(0, 400))));
   await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
   await p.goto("file://" + path.resolve(__dirname, "../index.html") + "#place-arena");
-  const L = [...(only ? [] : await p.evaluate(rules)), ...(await p.evaluate(tries, only))];
+  const L = [...(only || part > 1 ? [] : await p.evaluate(rules)), ...(await p.evaluate(tries, { only, part }))];
   for (const [ok, w] of L) (ok || bad++, console.log(ok ? "ok  " : "BAD ", w));
   console.log(bad ? `${bad} wrong` : "all well");
   await b.close();

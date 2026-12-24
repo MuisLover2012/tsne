@@ -81,14 +81,25 @@ function cloudMake() {
   sfx("cloud", null, 1);
   // (who was fighting you has to look for you now)
   ((SQ.slip = true), (SQ.seenT = Math.min(SQ.seenT, FOES.t - 2.4)));
-  for (const f of FOES.list) if (!f.dead && f.awake && f.state !== "held" && len2(f.p.x - BODY.x, f.p.z - BODY.z) > 1.5) ((f.lost = Math.max(f.lost, 2.4)), (f.see = false), (f.seeT = 0.6));
+  for (const f of FOES.list)
+    if (!f.dead && f.awake && f.state !== "held" && len2(f.p.x - BODY.x, f.p.z - BODY.z) > 1.5)
+      ((f.lost = Math.max(f.lost, 2.4)), (f.see = false), (f.seeT = 0.6));
   return true;
 }
 function puffAdd(x, y, z, r, cr, cg, cb, a, seed, hot) {
   if (PUFF.n >= PUFF.max) return;
   const d = PUFF.data,
     i = PUFF.n++ * 10;
-  d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = r; d[i + 4] = cr; d[i + 5] = cg; d[i + 6] = cb; d[i + 7] = a; d[i + 8] = seed; d[i + 9] = hot; // prettier-ignore
+  d[i] = x;
+  d[i + 1] = y;
+  d[i + 2] = z;
+  d[i + 3] = r;
+  d[i + 4] = cr;
+  d[i + 5] = cg;
+  d[i + 6] = cb;
+  d[i + 7] = a;
+  d[i + 8] = seed;
+  d[i + 9] = hot; // prettier-ignore
 }
 const PUFF_BALL = new Float64Array(3);
 // the program and the list of discs, made at load (drawMake in 06)
@@ -125,9 +136,21 @@ function puffsDraw(t) {
         k = s.thick * smooth(clamp(u * 5, 0, 1)) * smooth(clamp((1 - u) * 2.6, 0, 1));
       if (k < 0.02) continue;
       const L = (s.lit[i % 8] ||= [0.1, 0.1, 0.1]);
-      if (i < 8) lightAt(s.at[0] + Math.cos(i * 0.8) * s.r * 0.6, 0.5 + (i % 3) * 0.6, s.at[2] + Math.sin(i * 0.8) * s.r * 0.6, L);
+      if (i < 8)
+        lightAt(s.at[0] + Math.cos(i * 0.8) * s.r * 0.6, 0.5 + (i % 3) * 0.6, s.at[2] + Math.sin(i * 0.8) * s.r * 0.6, L);
       const m = L[0] * 0.3 + L[1] * 0.55 + L[2] * 0.15; // (steam greys the light)
-      puffAdd(x, y, z, s.r * (0.34 + 0.26 * Math.sqrt(u)), 0.03 + (L[0] * 0.5 + m * 0.5) * 0.3, 0.033 + (L[1] * 0.5 + m * 0.5) * 0.3, 0.042 + (L[2] * 0.5 + m * 0.5) * 0.33, 0.34 * k, hash(n * 2.3), 0);
+      puffAdd(
+        x,
+        y,
+        z,
+        s.r * (0.34 + 0.26 * Math.sqrt(u)),
+        0.03 + (L[0] * 0.5 + m * 0.5) * 0.3,
+        0.033 + (L[1] * 0.5 + m * 0.5) * 0.3,
+        0.042 + (L[2] * 0.5 + m * 0.5) * 0.33,
+        0.34 * k,
+        hash(n * 2.3),
+        0,
+      );
     }
   }
   for (const s of FOES.shots) {
@@ -199,7 +222,8 @@ function stealthOpen() {
 // a sound of yours at (x, z), heard as far as `far` metres: who hears it wonders, and comes to look if there are more
 function noiseMake(x, z, far, how = 0.34) {
   SNEAK.loud = Math.max(SNEAK.loud, far);
-  for (const f of FOES.list) if (!f.dead && !f.awake && f.state !== "held" && len2(f.p.x - x, f.p.z - z) < far) foeHears(f, x, z, how);
+  for (const f of FOES.list)
+    if (!f.dead && !f.awake && f.state !== "held" && len2(f.p.x - x, f.p.z - z) < far) foeHears(f, x, z, how);
 }
 function foeHears(f, x, z, how) {
   const d = len2(f.p.x - x, f.p.z - z);
@@ -223,7 +247,16 @@ function stealthTick(dt, mine) {
     if (S.step > 0.8) {
       S.step = 0;
       const run = b.pace > 1.35 && b.low < 0.5,
-        far = b.low > 0.5 && MOVE.kind !== "slide" ? NOISE.low : run || MOVE.kind ? (skill("silent") && !MOVE.kind ? NOISE.silent : NOISE.run) : skill("silent") ? NOISE.low : NOISE.walk;
+        far =
+          b.low > 0.5 && MOVE.kind !== "slide"
+            ? NOISE.low
+            : run || MOVE.kind
+              ? skill("silent") && !MOVE.kind
+                ? NOISE.silent
+                : NOISE.run
+              : skill("silent")
+                ? NOISE.low
+                : NOISE.walk;
       noiseMake(b.x, b.z, far, run ? 0.34 : 0.2);
     }
   }
@@ -244,11 +277,18 @@ function foeCalm(f, dt, d, to) {
   const wide = d < 2 ? 1.5 : lerp(1.35, 1.1, clamp((d - 2) / 8, 0, 1));
   if (f.see && off < wide) {
     const move = Math.min(1, 0.55 + BODY.pace * 0.45),
-      r = 1.9 * (1 - Math.min(d, 21) / 22) ** 1.7 * lerp(0.14, 1, SNEAK.light) * lerp(1, 0.42, BODY.low) * move * lerp(1, 0.35, smooth(clamp((off - 0.3) / 0.8, 0, 1)));
+      r =
+        1.9 *
+        (1 - Math.min(d, 21) / 22) ** 1.7 *
+        lerp(0.14, 1, SNEAK.light) *
+        lerp(1, 0.42, BODY.low) *
+        move *
+        lerp(1, 0.35, smooth(clamp((off - 0.3) / 0.8, 0, 1)));
     f.seen += dt * (d < 2.4 ? Math.max(r, 2.6) : r) * (f.wary ? 1.9 : 1) * (PLACE.notice ? PLACE.notice(f, d) : 1); // (notice: in a coat like theirs you go by)
     if (f.seen > 0.15) ((f.lx = BODY.x), (f.lz = BODY.z));
     if (f.seen >= 1) return (foeWake(f), to);
-  } else if (f.state !== "check" && f.state !== "search") f.seen = Math.max(f.wary ? 0.12 : 0, f.seen - dt * (f.wary ? 0.06 : 0.13));
+  } else if (f.state !== "check" && f.state !== "search")
+    f.seen = Math.max(f.wary ? 0.12 : 0, f.seen - dt * (f.wary ? 0.06 : 0.13));
   foeFinds(f, dt);
   const spot = Math.atan2(f.lz - p.z, f.lx - p.x);
   // what they do about it
@@ -265,7 +305,7 @@ function foeCalm(f, dt, d, to) {
     f.stay -= dt;
     if (f.stay < 0) {
       if (f.state === "search" && f.tries-- > 0 && searchNext(f)) return p.face;
-      if (f.fooled !== f.lx) ((f.fooled = f.lx), deed("trickster"));
+      if (f.fooled !== f.lx) ((f.fooled = f.lx), lean("throw.fool"));
       squadSay(f, f.state === "search" ? "give" : "nothing");
       f.state = "idle";
       f.seen = Math.min(f.seen, 0.3);
@@ -337,7 +377,8 @@ function foeFinds(f, dt) {
     const x = g.p.pos[0] - f.p.x,
       z = g.p.pos[2] - f.p.z,
       d = len2(x, z);
-    if (d > (lightAt(g.p.pos[0], 0.4, g.p.pos[2]) < 0.13 ? 2.4 : 9) || Math.abs(turnTo(f.p.yaw, Math.atan2(z, x))) > 1.1) continue;
+    if (d > (lightAt(g.p.pos[0], 0.4, g.p.pos[2]) < 0.13 ? 2.4 : 9) || Math.abs(turnTo(f.p.yaw, Math.atan2(z, x))) > 1.1)
+      continue;
     vset(LOOK_O, f.p.x, 1.6, f.p.z);
     vset(LOOK_D, x, 0.25 - 1.6, z);
     const l = Math.hypot(x, 1.35, z);
@@ -346,7 +387,9 @@ function foeFinds(f, dt) {
     g.found = true;
     sfx("foeCall", f.p.pos, 1);
     squadSay(f, "body", true);
-    for (const h of FOES.list) if (!h.dead && !h.awake && h.state !== "held" && len2(h.p.x - f.p.x, h.p.z - f.p.z) < 15) ((h.wary = true), (h.seen = 0.8), (h.lx = g.p.pos[0]), (h.lz = g.p.pos[2]));
+    for (const h of FOES.list)
+      if (!h.dead && !h.awake && h.state !== "held" && len2(h.p.x - f.p.x, h.p.z - f.p.z) < 15)
+        ((h.wary = true), (h.seen = 0.8), (h.lx = g.p.pos[0]), (h.lz = g.p.pos[2]));
     return;
   }
 }
@@ -365,13 +408,13 @@ function grabCan(f) {
   if (d > HOLD.reach || Math.abs(BODY.y) > 0.5 || Math.abs(turnTo(BODY.yaw, Math.atan2(dz, dx))) > 0.75) return false;
   if (f.K.tool === "bar" && !skill("big")) return false;
   const behind = Math.abs(turnTo(p.yaw, Math.atan2(-dz, -dx))) > 1.6;
-  return f.state === "stagger" || (behind && (!f.awake || !f.see || skill("big")));
+  return f.state === "stagger" || (skill("front") && f.awake && !f.blow) || (behind && (!f.awake || !f.see || skill("big")));
 }
 // E, in a fight: take, or choke who you hold. True when it did something
 function fightUse() {
   if (!FIGHT.on || FIGHT.down) return false;
   const G = GRAB;
-  G.long = skill("hop") || GREAT.on === "blind" ? 0.3 : HOLD.choke;
+  G.long = skill("hop") || GREAT.on === "blind" || GREAT.on === "necks" ? 0.3 : HOLD.choke;
   if (G.f) return (G.choke || ((G.choke = 0.001), sfx("cloth", null, 0.9)), true);
   if (G.can) return (grabTake(G.can), true);
   if (G.next) return ((G.dash = 0.32), (G.to = G.next), sfx("dodge", null, 0.8), true);
@@ -380,7 +423,20 @@ function fightUse() {
 function grabTake(f) {
   const p = f.p,
     G = GRAB;
-  Object.assign(G, { f, t: 0, choke: 0, in: 0, can: null, next: null, dash: 0, x0: p.x, z0: p.z, yaw0: p.yaw, hp: f.hp, clean: !f.awake });
+  Object.assign(G, {
+    f,
+    t: 0,
+    choke: 0,
+    in: 0,
+    can: null,
+    next: null,
+    dash: 0,
+    x0: p.x,
+    z0: p.z,
+    yaw0: p.yaw,
+    hp: f.hp,
+    clean: !f.awake,
+  });
   f.state = "held";
   f.awake = false;
   f.blow = null;
@@ -469,7 +525,7 @@ function heldHit(f, dir, at) {
   sfx("thud", at, 1);
   f.p.leanV -= 1.4;
   GRAB.hp -= 1;
-  deed("steamer", 0.34);
+  lean("grab.open", 0.34);
   if (GRAB.hp <= 0) foeFall(f, dir, 1.6, false);
 }
 function grabEnd() {
@@ -503,7 +559,7 @@ function grabThrow() {
   MOVE.dipV -= 0.5;
   sfx("throw", null, 1);
   noiseMake(f.p.x, f.p.z, 9, 0.6);
-  deed("steamer");
+  lean("grab.open");
 }
 function grabTick(dt) {
   const G = GRAB,
@@ -528,14 +584,16 @@ function grabTick(dt) {
       b.yaw += turnTo(b.yaw, Math.atan2(f.p.z - b.z, f.p.x - b.x)) * Math.min(1, dt * 16);
       if (f.dead) G.dash = 0;
       else if (d < 0.25 || G.dash <= 0) ((G.dash = 0), (b.yaw = f.p.yaw), d < 1.2 && grabTake(f));
-    } else if (!G.can && ((skill("hop") && FIGHT.t - (G.last ?? -9) < 4) || GREAT.on === "blind")) {
+    } else if (!G.can && ((skill("hop") && FIGHT.t - (G.last ?? -9) < 4) || GREAT.on === "blind" || GREAT.on === "necks")) {
       // the next one, a few steps away, for a few seconds after the last
-      let best = 0.5;
+      const every = GREAT.on === "necks"; // (Every neck: further, and you need not look so well)
+      let best = every ? 0.9 : 0.5;
       for (const f of FOES.list) {
         const x = f.p.x - b.x,
           z = f.p.z - b.z,
           a = Math.abs(turnTo(b.yaw, Math.atan2(z, x)));
-        if (!f.dead && f.line && len2(x, z) < 7.5 && a < best && navLine(b.x, b.z, f.p.x, f.p.z)) ((best = a), (G.next = f));
+        if (!f.dead && f.line && len2(x, z) < (every ? 14 : 7.5) && a < best && (every || navLine(b.x, b.z, f.p.x, f.p.z)))
+          ((best = a), (G.next = f));
       }
     }
     return;
@@ -552,7 +610,7 @@ function grabTick(dt) {
   if ((G.choke += dt) < G.long) return;
   vset(GV, Math.cos(b.yaw), 0, Math.sin(b.yaw));
   sfx("outCold", null, 0.8);
-  if (G.clean) deed("steamer");
+  if (G.clean) lean("grab.hide");
   G.last = FIGHT.t;
   foeFall(f, GV, 0.25, false);
 }
@@ -608,7 +666,8 @@ function grabWord() {
   if (PLAYWITH.now === "touch") return "";
   const pad = PLAYWITH.now === "pad",
     E = pad ? padName("X") : "E";
-  if (GRAB.f) return GRAB.choke ? "" : `${E} choke · ${pad ? padName("LT") : "Right button"} throw · ${pad ? padName("B") : "Q"} let go`;
+  if (GRAB.f)
+    return GRAB.choke ? "" : `${E} choke · ${pad ? padName("LT") : "Right button"} throw · ${pad ? padName("B") : "Q"} let go`;
   if (GRAB.can) return `${E} grab`;
   return GRAB.next ? `${E} the next one` : "";
 }

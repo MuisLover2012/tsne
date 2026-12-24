@@ -218,7 +218,7 @@ function torchLick(far, wide, n) {
     const c = Math.cos(f.p.yaw), s = Math.sin(f.p.yaw); // prettier-ignore
     if (f.shield && f.state !== "stagger" && -(RND[0] * c + RND[2] * s) > 0.25) {
       // the plate in front of him glows, then it is too hot to hold
-      if ((f.plateHot = (f.plateHot || 0) + n * 0.5) > 1) (foeUnshield(f, AIMD), deed("breacher", 2), fireOn(f));
+      if ((f.plateHot = (f.plateHot || 0) + n * 0.5) > 1) (foeUnshield(f, AIMD), lean("throw.steam"), fireOn(f));
       continue;
     }
     vset(RNQ, f.p.x - RND[0] * 0.2, EYEP[1] + y, f.p.z - RND[2] * 0.2);

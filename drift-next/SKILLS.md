@@ -1,81 +1,77 @@
-# Skills: from nobody to unbound
+# Skills: your moves change by how you use them
 
-Names in the game (24 Dec, sem wanted clearer paths): Talker = Talking, Steamer = Sneaking, Runner = Quick pistol, Rammer = Heavy gun, Breacher = Shotgun and shield, Pilot = Flying, Trickster = Tricks, Slow hand = Sniper. A spark is called a skill point.
+There are **no points and nothing to buy** (sem's choice, 24 Dec: plan B, "you become what you do"). You have ten moves. Each leans towards the way
+you use it, and when it leans far enough it changes. A change is **a new thing you can do**, never a number.
+Data and rules: `js/24a-moves.js`. What the older skills do: `js/24-skills.js`; the new ones, and what counts: `js/61-changes.js`. Screen: `js/42-tree.js`,
+`css/tree.css`. Test: `node tools/skills.js` (`--part 1|2|3` side by side, `--only id,id`).
 
-A skill is **a new thing you can do**. Never a number: no "10 per cent more". Data and effects: `js/24-skills.js`; the screen: `js/42-tree.js` and
-`css/tree.css`; test: `node tools/skills.js` (each skill is used, and has to do what it says).
-
-## What was wrong before
-- In the story you never got a point: only fights gave them, and the first hour has no fight.
-- K did nothing outside a fight. The skill page was squeezed into a strip with one word on a line.
-- There was nothing to choose. Every point bought anything, so everybody ended the same.
-- Nothing for people who talk or steal. Skills were saved with the settings, so a new game began with the old ones.
-- Some did not do what they said: the iron named the wrong key, and somebody you held slipped free when a friend woke.
+## How a move changes
+- Every use that matters leans one way (`lean(way)`): at most 2 in a fight and 5 in a place, so the same trick over and over gives nothing.
+- A **deed** (`js/60-deeds.js`, `node tools/deeds.js`) leans 3 at once; a **dare**, once in a life, 2 (`DARES`).
+- At **5** the move changes, at **14** it changes again the same way; a great skill at **32** for the whole move (`GROW`). Trial fights of a bot: the first
+  change after two to four fights.
+- It never comes in the middle of a fight. A card says what changed and with which key; cut short by a talk, it comes again.
+- **Two changes for each move**, three once you are Unbound. In the skill screen you can **let one go**, free, and that way must lean again from nothing.
+- One great skill at a time sits on its key.
+- Your past, a teacher and an old thing held against your chest each give a push or a first change (`FIRST_STEP`, `TEACHERS`).
+- An old save keeps its skills: they are put with the move they belong to (`skillsOld`).
 
 ## Four stages
-You get stronger by **how many skills you have**, and each stage changes how you move.
-
-| stage | skills | what changes |
+| stage | changes | what it gives |
 |---|---|---|
-| **Nobody** | 0 | two dodges and you are out of breath; the slow moment is over at once |
+| **Nobody** | 0 | two dodges and you are out of breath |
 | **Known** | 4 | a third breath; the slow moment lasts long enough to use |
-| **Feared** | 9 | breath comes back while you move; the great skills open |
-| **Unbound** | 15 | a fourth breath; every fork you shut opens again |
-
-## The rules
-- **Seven ways**, and the ship's own (Pilot). In each: three forks, then one great skill.
-- **A fork is a choice.** Take one side and the other shuts, until you are Unbound, or until a teacher shows it to you.
-- **Order**: one of the first fork, then one of the second, and so on. The line skills need the iron itself.
-- **Bridges** join two ways. Two skills in both, and you may learn it.
-- **A great skill** breaks the rules of the game, and always takes something back. One key (T) uses it; with more than one you choose which sits there.
-- **Your past** gives the first step: hauler Boots first, fallen house Read a face, guard Behind the plate, thief Light fingers, choir Hang, tinker The iron.
-- **Letting go** costs cells: 3, 6, 9, 14 for a great one, 6 for a bridge. Not what others hang on, and not what your past or a teacher gave you.
-
-## What gives a spark (a point)
-- **Doing**: every way counts its own deeds (hits just after a dodge, people taken from behind, people talked round). The first ones come soon, the later ones slowly.
-- **Daring**, once each: take somebody who never knew; end a fight without a scratch; end one on your last mark; let one of them stop a shot that was yours; throw one
-  into another; three late dodges in one fight; three in one place and nobody wakes; talk somebody round; a pocket nobody notices; live through the night they took him.
-- **People** show you a move for a few cells, no spark needed: Hale at the well (Runner), the hauler at the docks (Rammer), Kesh in the bar (Talker). You pick one of two.
-- **Old things**: something from before the ship, held against your chest instead of sold.
+| **Feared** | 9 | breath comes back while you move; people get out of your way |
+| **Unbound** | 16 | a fourth breath; each move has room for a third change |
 
 ## All of them
-| way | first fork (Nobody) | second fork | third fork | the great one (from Feared), and its price |
-|---|---|---|---|---|
-| **Talker**<br>Most doors open from the inside. You only need somebody to want it. | **Read a face**: While you talk with somebody you see how they feel, and which words would move them.<br>*or* **Light fingers**: From behind, while nobody watches your hands, a pocket is yours without a sound. | **Never mind that**: The first wrong word to anybody is forgotten. They go on listening.<br>*or* **Empty hands**: From behind you slip the cell out of their gun. They pull the trigger, and nothing comes. | **A good name**: Who sees you do wrong keeps it to themselves, short of blood. People would rather like you.<br>*or* **Up your sleeve**: The first time in a place that you are caught taking, your hands are empty before they look. | **Enough**: One word stops a fight. Everybody lowers their weapon; whoever has seen blood lays it down for good.<br>*Price:* It works once in a place. Hurt one of them in that quiet, and nobody there believes you again. |
-| **Steamer**<br>Nobody was here. They will say so themselves. | **Soft soles**: Run, and nobody hears you.<br>*or* **Your own steam**: Burst the bottle on your belt: a cloud to vanish in. Those who fought you must look for you again. | **Part of the wall**: Crouch and keep still for a moment. Their eyes go over you, even in the light.<br>*or* **Nobody too big**: You take the big ones too, and anybody who isn't looking at you, awake or not. | **One after another**: The one you hold is out in a breath. Then you are at the back of the next one.<br>*or* **Nobody to find**: Whoever you put down goes into the steam. No body, no alarm. | **The ship breathes out**: Every lamp dies and steam comes out of every plate. You see them all. They see nothing.<br>*Price:* When it ends you cough it all out, and everybody hears where. |
-| **Runner**<br>You are never where the shot is. | **A step on nothing**: Dodge in the air, once each time you leave the floor.<br>*or* **Off the wall**: In the air beside a wall, leap again and you kick off it, as often as there is wall. | **Load on the hip**: Start a slide and your gun is full again.<br>*or* **Through them**: Dodge straight through somebody. They stumble round, and you are behind them. | **Leave yourself behind**: Where you dodged from, something of you stays a moment. They shoot at that.<br>*or* **Never get up**: Hold the slide and it does not end, costs no breath, and turns with you. | **Storm**: The world almost stops, and the air holds you. Dodge as often as you like. Whoever you pass falls when time comes back.<br>*Price:* Afterwards you stand there without a breath. |
-| **Rammer**<br>Your weight is the weapon. The gun is there to throw it. | **Boots first**: Slide into somebody and you take their legs away.<br>*or* **Hammer**: Crouch in the air and you come straight down. Whoever is near falls, and shots go out. | **Stand like a post**: Crouch and stand still: shots from the front break on you, as long as you have breath.<br>*or* **Push off the air**: In the air the Maul's pressure shot is free and ready again, once each time you leave the floor. | **Ride the pressure**: Hold leap in the air with the Maul, and it carries you as long as it has rivets.<br>*or* **Nothing stops you**: Run for a moment, and whoever stands in your way flies. | **Meteor**: You go up to the roof, and come down on what you look at. The floor throws everybody.<br>*Price:* Your gun is empty, and for a while your legs only walk. |
-| **Breacher**<br>There is always a way in. You bring it with you. | **Behind the plate**: Nothing comes through the plate while you charge.<br>*or* **Skittles**: Whoever you blast from close by flies, and takes the next one down too. | **Return to sender**: Shots the Gate sweeps out of the air fly back to who sent them.<br>*or* **All of them**: Your charge does not stop at the first one. It ends where the row ends. | **It stays there**: Where your charge ends the plate stays standing without you, for a while. No shot comes past it.<br>*or* **Who's there?**: Your blast comes out on the other side of a crate or a thin wall, and so does whoever leaned on it. | **What wall?**: You run straight ahead through everything: crates, walls, people. Whoever is on the other side is thrown.<br>*Price:* The wall hits back: it costs a mark of health, and both loads. |
-| **Trickster**<br>You don't fight them. You arrange for it. | **The iron**: Throw it, call it back. It hits on both ways.<br>*or* **A borrowed voice**: Your voice comes from where you look. They go and see who is there. | **On the line**: Hold the call: the one it sits in comes to you. If it sits in a wall, you go to it.<br>*or* **Whose side are you on?**: In a fight, call from somebody's mouth. For a moment the others shoot at them. | **Change places**: Dodge while your iron sits in somebody: you stand where they stood, and they stand in what was coming at you.<br>*or* **Goodnight**: Say it at a lamp. All the lamps round it go out for a while. | **The room is mine**: Every shot in the air and every loose bolt on the floor comes and circles you. Shoot, and it all goes where you look.<br>*Price:* You can only walk while it lasts, and your iron is gone for a while. |
-| **Slow hand**<br>One breath, one shot. Time can wait for it. | **Hear their hearts**: Hold your breath and you see everybody who breathes, through walls and steam.<br>*or* **Hang**: Hold your breath in the air and you hang there. | **Turned round**: Shoot with your breath held, and their shots near your line fly back to who sent them.<br>*or* **Between two heartbeats**: When somebody falls while you hold your breath, you have all of it again. The next shot too. | **It finds the next**: The needle does not stop at a wall behind them. It turns, and finds the next one, and the next.<br>*or* **Light the fuse**: Hit somebody while their weapon glows, and it all goes off in their hands. | **The world stops**: Nothing moves but you. Set three marks. When you let go, they all land at once.<br>*Price:* Your heart stops as well: it costs a mark of health. |
+| move | what you do with it | first change | what it can become then |
+|---|---|---|---|
+| **Dodge** | dodge in the air | **A step on nothing**: Dodge in the air, once each time you leave the floor. | **And another**: Dodge in the air twice before you come down. |
+|  | dodge past people, close by | **Through them**: Dodge straight through somebody. They stumble round, and you are behind them. | **Thanks for the cell**: Whoever you dodge through loses the cell out of their gun. They pull the trigger, and nothing comes. |
+|  | dodge at the last instant | **Leave yourself behind**: Where you dodged from, something of you stays a moment. They shoot at that. | **Steam step**: Every dodge leaves a cloud where you were. |
+| | *all of it* | **the great one** | **Storm**: The world almost stops, and the air holds you. Dodge as often as you like. Whoever you pass falls when time comes back. *Price:* Afterwards you stand there without a breath. |
+| **Jump** | jump beside a wall | **Off the wall**: In the air beside a wall, jump again and you kick off it, as often as there is wall. | **The wall is a floor**: Jump at a wall and keep going forward: you run along it. |
+|  | come down close to people | **Hammer**: Crouch in the air and you come straight down. Whoever is near falls, and shots go out. | **Down and up again**: Hit somebody with the Hammer and it throws you back up, ready for the next. A charge that begins in the air ends like it. |
+|  | hit people while you are in the air | **Hang**: Aim or hold your breath in the air, and you hang there. With the Maul its pressure shot throws you on, for nothing. | **They keep you up**: Whoever you put down from the air lifts you again: up you go, with your breath back. The Maul carries you as long as you hold jump. |
+| | *all of it* | **the great one** | **Meteor**: You go up to the roof, and come down on what you look at. The floor throws everybody. *Price:* Your gun is empty, and for a while your legs only walk. |
+| **Run** | slide, run or charge into people | **Boots first**: Slide into somebody and you take their legs away. And nothing comes through the Gate's plate while you charge. | **Nothing stops you**: Run for a moment, and whoever stands in your way flies. The Gate's charge goes on to the next one, and its plate stays where you stop. |
+|  | shoot heavy guns while you move | **Hands that know the way**: While you move, any gun loads in half the time. | **Behind the gun**: Run at them with a heavy gun, and shots from the front break on it as long as you have breath. |
+|  | slide or cross a room under fire | **Load on the hip**: Start a slide and your gun is full again. | **Never get up**: Hold the slide and it does not end, costs no breath, and turns with you. |
+| | *all of it* | **the great one** | **What wall?**: You run straight ahead through everything: crates, walls, people. Whoever is on the other side is thrown. *Price:* The wall hits back: it costs a mark of health, and both loads of the Gate. |
+| **Crouch** | get close behind people | **Soft soles**: Run while you crouch. And nobody hears you, crouched or not. | **Light fingers**: From behind, a pocket is yours without a sound. So is the cell out of their gun. |
+|  | stay unseen in the light, close to them | **Part of the wall**: Crouch and keep still for a moment. Their eyes go over you, even in the light. | **The wall walks**: You need not keep still any more. Creep, and still nobody sees you. |
+|  | crouch behind something while they shoot | **Look round it**: Crouch behind something and you lean out by yourself: over it, or past its side. What hits you there does half. | **Stand like a post**: Crouch and stand still: shots from the front break on you, as long as you have breath. |
+| | *all of it* | **the great one** | **The ship breathes out**: Every lamp dies and steam comes out of every plate. You see them all. They see nothing. *Price:* When it ends you cough it all out, and everybody hears where. |
+| **Grab** | take two or more, one soon after another | **One after another**: The one you hold is out in a breath. Then you are at the back of the next one. | **Nobody too big**: You take the big ones too, and anybody who isn't looking at you, awake or not. |
+|  | take people while the others see it | **Come here**: Take hold of anybody who is near enough, from the front, in the middle of it all. They stop the shots that were yours. | **A quiet word**: While you hold one of them, the others don't dare. Until you shoot. |
+|  | take people and wake nobody | **Nobody to find**: Whoever you take goes into the steam. No body, no alarm. | **Nobody was here**: Take somebody and for a few seconds nobody sees you, not even those who are looking. |
+| | *all of it* | **the great one** | **Every neck**: For a few seconds you go from one neck to the next, however far, however awake. Look at one and grab. *Price:* You did not breathe all that time. It is all gone. |
+| **Shoot** | put people down from far off, or with one shot | **Marked**: Look at somebody for a moment and you go on seeing them, through walls and steam. Hold your breath and you see them all. | **From nowhere**: As long as nobody knows you are there, nobody hears you shoot. They see a man fall, and no more. |
+|  | hit people behind things, or two at once | **Who's there?**: Your shots go through a crate or a thin wall, and find whoever leans on it. The Gate throws them as well, into each other. | **It finds the next**: The shot that puts somebody down turns, and finds the next one. |
+|  | hit people just as they shoot | **Return to sender**: Shoot while they shoot at you, and their shots near your line fly back to who sent them. | **Light the fuse**: Hit somebody just before they shoot, and it all goes off in their hands. Who falls while you aim gives you your breath back. |
+| | *all of it* | **the great one** | **The world stops**: Nothing moves but you. Set three marks. When you let go, they all land at once. *Price:* Your heart stops as well: it costs a mark of health. |
+| **Throw** | throw things at people | **The iron**: A hook on a line. Throw it, call it back. It hits on both ways. | **On the line**: Hold the call: who it sits in comes to you; if it sits in a wall, you go to it. Dodge, and you change places with them. |
+|  | make them look for you where you are not | **A borrowed voice**: Your voice comes from where you look. They go and see who is there. | **Goodnight**: Say it at a lamp. All the lamps round it go out for a while. |
+|  | use steam, fire and light against them | **Your own steam**: Burst the bottle on your belt: a cloud to vanish in. Those who fought you must look for you again. | **As long as it flies**: While something you threw is in the air, everything but you goes slowly. |
+| | *all of it* | **the great one** | **The room is mine**: Every shot in the air and every loose bolt on the floor comes and circles you. Shoot, and it all goes where you look. *Price:* You can only walk while it lasts, and your iron is gone for a while. |
+| **Speak** | talk people round, and be good to them | **Read a face**: While you talk you see how somebody feels, and which words would move them. Your first wrong word is forgotten. | **A good name**: Who sees you do wrong keeps it to themselves, short of blood. People would rather like you. |
+|  | haggle, bluff and lie | **Whose side are you on?**: In a fight, call from somebody's mouth. For a moment the others shoot at them. | **Up your sleeve**: The first time in a place that you are caught taking, your hands are empty before they look. |
+|  | threaten, and let them put it down | **They saw that**: Put somebody down where the others can see it, and those near them step back and shoot late. | **No need to argue**: People who sell things have heard of you. Their first price is close to their last. |
+| | *all of it* | **the great one** | **Enough**: One word stops a fight. Everybody lowers their weapon; whoever has seen blood lays it down for good. *Price:* It works once in a place. Hurt one of them in that quiet, and nobody there believes you again. |
+| **Endure** | win when you are nearly gone | **Not yet**: Once in every fight, the blow that should end you doesn't. | **Wide awake**: On your last mark of health your breath never runs out and your hands load twice as fast. |
+|  | put people down close by, face to face | **Give me that**: Whoever falls within your reach gives you a mark of health back. | **Didn't feel it**: And the next thing that hits you after that does nothing. |
+|  | get away from them when it goes wrong | **A strip of cloth**: Crouch where nobody sees you for a few seconds, and you bind up one mark of health. | **Start over**: When they lose you, you have it all back: health, breath, and a full gun. |
+| | *all of it* | **the great one** | **You don't feel a thing**: For five seconds nothing hurts you. Nothing at all. *Price:* Then you feel all of it, down to your last mark. |
+| **Your ship** | dash just before a shot lands | **Last instant**: Dash just before a shot lands and all but you goes slow. |  |
+|  | boost close along wrecks | **Slingshot**: Boost close along a wreck. Let go, and she is flung out faster than they can aim. |  |
+|  | fly close past their shots | **Give it back**: Her coils catch what flies at you, then throw it at whoever sent it. |  |
+| | *all of it* | **the great one** | **Dead in the dark**: You switch everything off. Their shots stop in the dark round you, wait, and go home. *Price:* She drifts, and for a while she has no power left. |
 
-**Bridges**
-- **Steam step** (Steamer and Runner): Every dodge leaves a cloud where you were.
-- **A quiet word** (Talker and Steamer): While you hold one of them, the others don't dare. Until you shoot.
-- **Through the roof** (Rammer and Breacher): Charge out of the air, and where it ends you come down like the Hammer.
-- **As long as it flies** (Slow hand and Trickster): While your iron is in the air, everything but you goes slowly.
-
-**Pilot** (no forks, earned in the ship): see `js/32-pilot.js`: blink, throw, sling.
-
-## The screen
-A body of light, and the ways grow out of the part they belong to: the mouth and hands, the legs, the chest, the head. Open steps are lit, yours burn, the shut side is
-red and struck out. Beside it a small moving scene shows the skill you look at. Learning: the light runs out of your chest to the plate, and the other side breaks off.
-Keys: K, arrows, E learns, F lets go. Mouse, pad and thumbs too. "Try them all" is only in the arena.
 
 ## In the world (js/45-ties.js)
-- **The first spark** comes when you have said yes to Hob, once he is out of the way, with "Press K". Another for a kindness.
-- **People notice your stage**: somebody in the Row, the Well, the bar and the docks says so, once each stage. Words weigh more, a threat most of all.
-- **Feared**: guards take their time to come over, and one steps aside once (the lane guards like you less for it). The last shooter of a crew you took apart lays the gun down.
-- **Talker**: Read a face also marks the right move on the shop screen; Never mind that forgives the first wrong one there; Up your sleeve leaves nothing to tell the guards.
+- The first card comes when you have said yes to Hob: what your past made of you.
+- People notice your stage and say so. Words weigh more, a threat most of all. Feared: a guard steps aside once, and the last of a crew lays the gun down.
 
 ## Not made yet
-More than three teachers.
-
-## What comes next (24 Dec): you become what you do
-sem chose plan B out of four (`/mnt/project-files/drift/progression/`, the document "Drift: four ways to grow"): no points; do something great and
-it changes you. Which kind of skills it gives (crafts, moves that change, or who you are) is still sem's choice. What is the same for each is built:
-- `js/60-deeds.js`: the game sends notes about all that matters (`deedNote`), and the table `GREAT_DEEDS` reads them. A deed counts once in a place
-  and three times in all, only when somebody could have hurt, caught or refused you, and never in the test room or with all skills lent.
-- Yours are the fact `deeds` in the ledger, so they are saved. `onDeed(fn)` tells whoever gives something for it; until then nothing is shown.
-- `node tools/deeds.js` does every deed once and looks whether the game notices. A bot that wins three plain fights gets two or three deeds.
-- Not noticed yet: a lie that travels, a secret, a job done with words only, a lie found out, a body hidden, a gadget of the Scrap Tail that saves you.
+Deeds nobody notices yet: a lie that travels, a secret, a lie found out, a body hidden.

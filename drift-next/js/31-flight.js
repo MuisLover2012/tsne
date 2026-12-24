@@ -535,6 +535,7 @@ function helmRead() {
   helmOnce("view", k.KeyV || b(11) || (T && T.view), chaseTurn);
   helmOnce("hold", b(3), helmHold);
   helmOnce("net", k.KeyR || b(2) || (T && T.net), helmNet);
+  helmOnce("dead", k.KeyT || b(15) || (T && T.dead), helmDead);
   helmOnce("next", k.Tab, helmNext);
   helmOnce("heavy", H.heavy || k.KeyK || b(6) || (T && T.heavy), helmHeavy);
   helmOnce("boostpad", b(10) || (T && T.boost), () => (H.boostOn = !H.boostOn));
@@ -581,7 +582,7 @@ function helmBrake() {
 // a shot went by close: her coils drink it. Eight of them and the next heavy shot is loaded: no wait, no cost, and it goes through
 function helmCharge() {
   const H = HELM;
-  deed("pilot");
+  lean("ship.fire", 0.25);
   if (H.charge >= 1) return;
   H.charge += 1 / FLY.coils;
   if (H.charge < 0.999) return;
@@ -1310,6 +1311,7 @@ const THUMBS = [
   ["brake", "Turn", 4, 78, 50, () => thFight()],
   ["lock", "Hold", 62, 66, 48, () => thFight()],
   ["net", "Catch", 116, 58, 48, () => thFight() && skill("throw")],
+  ["dead", "Dark", 170, 58, 48, () => thFight() && skill("deadship")],
   ["view", "", 0, 0, 40, () => !HELM.dead],
 ]; // prettier-ignore
 function helmThumbs() {
@@ -1318,7 +1320,7 @@ function helmThumbs() {
     box = document.createElement("div");
     box.id = "fthumbs";
     box.style.cssText = "position:absolute;inset:0;pointer-events:none";
-    const T = (HELM.touch = { dash: false, brake: false, lock: false, heavy: false, boost: false, net: false, view: false });
+    const T = (HELM.touch = { dash: false, brake: false, lock: false, heavy: false, boost: false, net: false, dead: false, view: false });
     for (const [id, name, x, y, s, when] of THUMBS) {
       const b = document.createElement("button"), view = id === "view", rest = "rgb(8 9 14/.28)"; // prettier-ignore
       b.dataset.id = id;

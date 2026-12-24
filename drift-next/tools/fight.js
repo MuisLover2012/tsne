@@ -165,7 +165,7 @@ function sneak() {
     FOES.noWaves = true;
     SKILLED.lent = false;
     SKILLED.got = {};
-    for (const g of got) SKILLED.got[g] = true;
+    for (const g of got) SKILLED.got[SKILL_WITH[g] || g] = true;
     placeStart("arena");
     T.step(0.05);
     GUN.have = Object.keys(GUNS);

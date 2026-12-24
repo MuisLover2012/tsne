@@ -17,7 +17,7 @@ const UI = {
 // A look with files of its own (css/uiN.css, js/14x-*.js) puts itself here: UI_LOOKS[n] = { cam, on, off, line, choices, talkOff, menu, mark, menuOff, tick, shop, tree }.
 // All are optional. cam: { wide, tall }, each [how much closer, turn, dip] in a talk (see uiCam). on(), off(): the look is chosen, left.
 // line(name, text, mine): a line of a talk is said, by them or by you. choices(opts): the choices stand in #opts. talkOff(): the talk is over.
-// trade(TRADE): the shop (#trade, 40-trade.js) is drawn or another thing is chosen. tradeOff(): it is shut. The skills (42-tree.js): tree(TREE): its words are drawn. treeLay(TREE): put its plates elsewhere (TREE.at).
+// trade(TRADE): the shop (#trade, 40-trade.js) is drawn or another thing is chosen. tradeOff(): it is shut. The skills (42-tree.js): tree(TREE): its words are drawn. treeLay(TREE): put its lamps elsewhere (TREE.at).
 // treeSize(TREE): the screen has another size. treeDraw(g, U, E, e, now): draw all of the canvas yourself. treeWayAt(x, y): which way a finger means from far off, or null.
 // treeHover(id): may the mouse choose it by passing over. first(cam): where the eye is behind the first screen. turn(canvas, model, a, tip): draw a turning thing yourself (true: done)
 // menu(page): a menu is drawn (page: null for start, pause, settings). mark(): another row is chosen. menuOff(): menus are gone. tick(dt): every frame of play

@@ -22,7 +22,7 @@ function tools() {
     if (at) bodyPlace(...at);
     S(0.6);
   };
-  window.know = (...ids) => ids.forEach(k => (SKILLED.got[k] = true));
+  window.know = (...ids) => ids.forEach(k => (SKILLED.got[SKILL_WITH[k] || k] = true));
   window.shelf = id => (tradeOpen(id), S(0.1), TRADE.on ? TRADE.his.map(r => r.thing) : []);
   window.pick = t => {
     for (let i = 0; i < 60 && !(TALK.on && TALK.ready); i++) S(0.2);
@@ -81,16 +81,17 @@ const TESTS = {
     S(9);
     return [was > 0 && !TALK.on && !lawHeat() && gearHas("arm.skip") === 1 && !gearHeld(), was, lawHeat(), gearHeld()];
   },
-  "the first spark comes when you have said yes to Hob"() {
+  "the first card, about what your past made of you, comes when you have said yes to Hob"() {
     begin("berth-row", [14, 7, 1]);
+    LEDGER.facts = { ...LEDGER.facts, "skills.mine": { got: ["ram"], free: ["ram"] } };
     QUEST.step = "lift";
     QUEST.t = 0;
-    S(7);
-    return [skillPoints() === 1 && /Press K/.test(el("tell").textContent), el("tell").textContent];
+    for (let i = 0; i < 90 && !GROW.card; i++) S(0.1);
+    return [GROW.card && /still in you/.test(GROW.el.textContent) && leanOf("endure.low") >= 2, GROW.el && GROW.el.textContent.slice(0, 60), leanOf("endure.low"), !!GROW.card];
   },
   "people say something when you have become somebody, once"() {
     begin("well");
-    know("airstep", "ram", "door", "iron");
+    know("airstep", "ram", "peek", "iron");
     const m = mindBody("tess"), n = () => HUD.bubbles.some(b => b.person === m && STAGE_SAYS.well.includes(b.text)); // prettier-ignore
     let got = false;
     for (let a = 0; a < 6 && !got; a++) (bodyPlace(m.pos[0] + Math.cos(m.yaw + a) * 1.8, m.pos[2] + Math.sin(m.yaw + a) * 1.8, m.yaw + a + 3.14), S(1.2), (got = n()));
@@ -98,7 +99,7 @@ const TESTS = {
   },
   "a feared one: the guard thinks twice, and steps aside once"() {
     begin("well", [25, 0, 0]);
-    know("airstep", "ram", "door", "iron", "face", "fingers", "silent", "cloud", "through");
+    know("airstep", "ram", "peek", "iron", "face", "fingers", "silent", "cloud", "through");
     (lawKnow("theft", 6), lawMark(1.2));
     const p = mindBody("lane1");
     bodyPlace(p.x + Math.cos(p.yaw) * 3, p.z + Math.sin(p.yaw) * 3, p.yaw + Math.PI);
@@ -151,7 +152,7 @@ const TESTS = {
     SKILLED.great = "enough";
     (at(f, 3), foeWake(f, false), S(0.2), fightKey("KeyT"), S(0.6));
     out.enough = GREAT.on === "enough" || !!GREAT.spent[PLACE.id] || GREAT.rest > 0;
-    f = go("airstep", "ram", "door", "iron", "face", "silent", "cloud", "through", "voice");
+    f = go("airstep", "ram", "peek", "iron", "face", "silent", "cloud", "through", "voice", "hop");
     for (const g of FOES.list) if (!["round", "intake", "store"].includes(g.post.id)) foeAway(g);
     FOES.list.filter(g => !g.off).forEach(g => foeWake(g, false));
     for (const id of ["intake", "store"]) foeHurt(foe(id), 99, [1, 0, 0], foe(id).p.chest.p, false, true);

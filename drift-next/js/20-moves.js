@@ -1,6 +1,19 @@
 // ===== moves: what a body can do in a fight. Dodge, slide, leap, dodge in the air, and the slow moment when you dodge at the last instant =====
 // All of it works on BODY (08): movesStep runs before each of its steps of 1/120 s and takes the legs over by INPUT.to
-const FIGHT = { on: false, place: null, hp: 5, max: 5, breath: 3, most: 3, mercy: 0, hurt: 0, from: 0, down: 0, t: 0, stats: { hits: 0, shots: 0, dodges: 0, slow: 0 } };
+const FIGHT = {
+  on: false,
+  place: null,
+  hp: 5,
+  max: 5,
+  breath: 3,
+  most: 3,
+  mercy: 0,
+  hurt: 0,
+  from: 0,
+  down: 0,
+  t: 0,
+  stats: { hits: 0, shots: 0, dodges: 0, slow: 0 },
+};
 const MOVE_SET = {
   dodge: { speed: 7.6, time: 0.27, safe: 0.23, rest: 0.09 },
   slide: { speed: 6.1, time: 0.78, end: 2.4 },
@@ -11,7 +24,28 @@ const MOVE_SET = {
   drop: { speed: 12, far: 3.2 },
   breath: { wait: 0.45 }, // (how soon a mark comes back: STAGES in 24)
 };
-const MOVE = { kind: "", t: 0, dx: 1, dz: 0, side: 0, safe: 0, rest: 0, air: 0, airLeft: 1, to: [0, 0], ok: [0, 0, 0], ok2: [0, 0, 0], dip: 0, dipV: 0, lean: 0, wide: 0, fell: 0, tap: "", tapAt: 0, vy: 0 };
+const MOVE = {
+  kind: "",
+  t: 0,
+  dx: 1,
+  dz: 0,
+  side: 0,
+  safe: 0,
+  rest: 0,
+  air: 0,
+  airLeft: 1,
+  to: [0, 0],
+  ok: [0, 0, 0],
+  ok2: [0, 0, 0],
+  dip: 0,
+  dipV: 0,
+  lean: 0,
+  wide: 0,
+  fell: 0,
+  tap: "",
+  tapAt: 0,
+  vy: 0,
+};
 // how fast time goes, for the world and for you; `slow` seconds of it are left
 const PACES = { world: 1, you: 1, slow: 0, rest: 0, hold: false }; // hold: you hold your breath behind the Needle (21)
 // called once a frame with the real time gone by: moves both paces on, gives yours back
@@ -38,6 +72,8 @@ function slowStart() {
 }
 // nothing can touch you now
 const bodySafe = () => MOVE.safe > 0 || FIGHT.mercy > 0 || FIGHT.down > 0;
+// how often you can dodge before you come down
+const airMost = () => (skill("airtwo") ? 2 : 1);
 // spend a mark of breath; false when you have none
 function breathTake(n = 1) {
   if (FIGHT.breath < n - 0.02) return (sfx("noBreath", null, 0.5), false);
@@ -60,7 +96,8 @@ function moveWish() {
 function moveDodge() {
   const M = MOVE,
     b = BODY;
-  if (!FIGHT.on || FIGHT.down || M.kind === "dodge" || (M.kind === "airdodge" && M.t < 0.12) || M.rest > 0 || b.pose) return false;
+  if (!FIGHT.on || FIGHT.down || M.kind === "dodge" || (M.kind === "airdodge" && M.t < 0.12) || M.rest > 0 || b.pose)
+    return false;
   if (GRAB.f) grabLoose();
   if (ironSwap()) return true; // (Change places)
   const storm = GREAT.on === "storm"; // (the Runner's great skill: the air is yours, and nothing costs breath)
@@ -74,7 +111,7 @@ function moveDodge() {
   M.t = 0;
   M.safe = MOVE_SET.dodge.safe;
   M.side = -M.dx * Math.sin(b.yaw) + M.dz * Math.cos(b.yaw);
-  if (!b.ground) ((M.airLeft = 0), (b.vy = Math.max(b.vy, MOVE_SET.air.lift)));
+  if (!b.ground) ((M.airLeft = Math.max(0, M.airLeft - 1)), (b.vy = Math.max(b.vy, MOVE_SET.air.lift)));
   else M.dipV -= 0.75;
   FIGHT.stats.dodges++;
   sfx("dodge", null, 0.9);
@@ -133,12 +170,24 @@ function dropLand() {
     foeHurt(f, 1.5, DROPD, f.p.neck.p, false);
   }
   for (const s of FOES.shots) if (s.on && len2(s.x - b.x, s.z - b.z) < far) foeShotEnd(s, true);
-  for (let i = 0; i < 14; i++) fxSpark(b.x + Math.cos(i * 0.45) * 0.7, b.y + 0.06, b.z + Math.sin(i * 0.45) * 0.7, Math.cos(i * 0.45) * 5, 1.4, Math.sin(i * 0.45) * 5, 1.6, 0.4);
+  for (let i = 0; i < 14; i++)
+    fxSpark(
+      b.x + Math.cos(i * 0.45) * 0.7,
+      b.y + 0.06,
+      b.z + Math.sin(i * 0.45) * 0.7,
+      Math.cos(i * 0.45) * 5,
+      1.4,
+      Math.sin(i * 0.45) * 5,
+      1.6,
+      0.4,
+    );
   MOVE.dipV -= 2.2;
   MOVE.safe = Math.max(MOVE.safe, 0.25);
   sfx("slam", null, 1);
   foesHear(b.x, b.z, 16);
-  if (n) deed("rammer", n);
+  if (n) lean("leap.down", n);
+  // Down and up again
+  if (n && skill("bounce")) (moveShove(0, 6.2, 0), (MOVE.air = 0.13), (FIGHT.breath = Math.min(FIGHT.most, FIGHT.breath + 1)));
 }
 const DROPD = v3();
 // the Gate's own: a run behind its plate the way you look. It fires by itself into whoever you run into
@@ -172,7 +221,7 @@ function chargeAim(dt) {
   for (const f of FOES.list) {
     const x = f.p.x - b.x, z = f.p.z - b.z, d = len2(x, z); // prettier-ignore
     if (f.dead || f.off || M.bowled.includes(f) || d > best || d < 0.3 || x * M.dx + z * M.dz < d * 0.72) continue;
-    (best = d), (bx = x / d), (bz = z / d);
+    ((best = d), (bx = x / d), (bz = z / d));
   }
   if (best === 5) return;
   const k = Math.min(1, dt * 11), l = len2(M.dx + (bx - M.dx) * k, M.dz + (bz - M.dz) * k) || 1; // prettier-ignore
@@ -195,7 +244,7 @@ function chargeStep(dt) {
       const x = s.x - b.x,
         z = s.z - b.z,
         d = len2(x, z);
-      if (s.on && d < 1.3 && x * M.dx + z * M.dz > d * 0.35) (foeShotEnd(s, true), deed("breacher"));
+      if (s.on && d < 1.3 && x * M.dx + z * M.dz > d * 0.35) (foeShotEnd(s, true), lean("run.into"));
     }
   for (const f of FOES.list) {
     const x = f.p.x - b.x,
@@ -208,7 +257,7 @@ function chargeStep(dt) {
     const bowl = skill("bowl"),
       full = GUN.id === "gate" && GUN.load.gate > 0 && !(bowl && M.bowled.length);
     if (full) gunFire(gunNow());
-    else (foeHurt(f, 2, DROPD, f.p.chest.p, false), deed("breacher"));
+    else (foeHurt(f, 2, DROPD, f.p.chest.p, false), lean("run.into"));
     if (!f.dead) foeStagger(f, DROPD, 3.6);
     if (skill("skittle")) foeBall(f, DROPD);
     GUN.load.gate = Math.min(GUNS.gate.load, GUN.load.gate + (full ? 1 : 2)); // (who you run into pays for the next load)
@@ -220,7 +269,7 @@ function chargeStep(dt) {
       M.t = Math.min(M.t, S.time * 0.45);
       f.body.at[0] = f.body.at[2] = -99;
       foeBall(f, DROPD);
-      deed("breacher");
+      lean("run.into");
       continue;
     }
     b.vx *= 0.15;
@@ -253,13 +302,30 @@ function wallKick() {
   b.vy = 4.7;
   M.kind = "";
   M.air = 0.13;
-  M.airLeft = 1;
+  M.airLeft = airMost();
   M.dipV += 0.4;
   M.side = -M.nx * Math.sin(b.yaw) + M.nz * Math.cos(b.yaw);
   M.lean = M.side * 0.8;
   sfx("land", null, 0.7);
   sfx("leap", null, 0.9);
   FIGHT.kicks = (FIGHT.kicks || 0) + 1;
+  return true;
+}
+// The wall is a floor: in the air beside a wall you run on along it, for a second and a half. True while it holds
+function wallRun(dt) {
+  const b = BODY,
+    M = MOVE;
+  if (!skill("wallrun") || M.air < 0.12 || INPUT.f < 0.3 || M.wallT > 1.5 || !wallNear()) return false;
+  const along = b.vx * -M.nz + b.vz * M.nx, way = along < 0 ? -1 : 1, v = Math.max(5.4, Math.abs(along)); // prettier-ignore
+  if (Math.abs(along) < 1.6) return false;
+  b.vx = -M.nz * way * v - M.nx * 0.5;
+  b.vz = M.nx * way * v - M.nz * 0.5;
+  b.vy += (0.35 - b.vy) * Math.min(1, 9 * dt) + 14 * dt;
+  M.airLeft = airMost();
+  M.wallT = (M.wallT || 0) + dt;
+  // (you lean away from it)
+  M.lean += ((M.nx * -Math.sin(b.yaw) + M.nz * Math.cos(b.yaw)) * 2.2 - M.lean) * Math.min(1, 12 * dt);
+  if ((M.wallStep = (M.wallStep || 0) + v * dt) > 1.05) ((M.wallStep = 0), sfx("step", null, 1), (M.dipV -= 0.25));
   return true;
 }
 function moveLeap() {
@@ -322,8 +388,9 @@ function movesStep(dt) {
       if (M.kind === "drop") ((M.kind = ""), dropLand());
     }
     M.air = 0;
-    M.airLeft = 1;
+    M.airLeft = airMost();
     M.pushed = false;
+    M.wallT = 0;
     // where you stood a moment ago: that is where a fall puts you back
     if (!pit && (M.okT = (M.okT || 0) + dt) > 0.28) ((M.okT = 0), vcopy(M.ok, M.ok2), vset(M.ok2, b.x, b.y, b.z));
   } else M.air += dt;
@@ -369,7 +436,7 @@ function movesStep(dt) {
           foeStagger(f, DROPD, 2.2);
           f.wait += 0.9;
           foeHurt(f, 1.5, DROPD, f.p.pelvis.p, true);
-          deed("rammer");
+          lean("run.into");
         }
     }
   } else if (M.kind === "charge") {
@@ -385,11 +452,18 @@ function movesStep(dt) {
     own = true;
   }
   if (!b.ground && !own) {
-    // the Needle's second skill: with your breath held you hang in the air
+    // hang: with your breath held, or your eye along the gun, you hang in the air
     if (GREAT.on === "storm") b.vy = Math.max(b.vy, -0.35);
-    else if (GUN.held && skill("hang")) b.vy = Math.max(b.vy, -0.25 - 0.1 * b.vy) + 13.2 * dt;
+    else if ((GUN.held || GUN.ads) && skill("hang")) b.vy = Math.max(b.vy, -0.25 - 0.1 * b.vy) + 13.2 * dt;
     // the Rammer's last: the Maul's pressure carries you while you hold Leap
-    if (GUN.id === "maul" && skill("ride") && M.air > 0.2 && (KEYS.Space || M.leapHeld) && GUN.load.maul > 0 && GUN.state === "ready") {
+    if (
+      GUN.id === "maul" &&
+      skill("ride") &&
+      M.air > 0.2 &&
+      (KEYS.Space || M.leapHeld) &&
+      GUN.load.maul > 0 &&
+      GUN.state === "ready"
+    ) {
       b.vy += ((b.y > 1.7 ? 0 : 2.3) - b.vy) * 5 * dt + 14 * dt;
       if ((M.rideT = (M.rideT || 0) + dt) > 0.085) {
         M.rideT = 0;
@@ -401,6 +475,7 @@ function movesStep(dt) {
       }
     }
   }
+  if (!own && !b.ground && wallRun(dt)) own = true;
   if (!own && !b.ground) {
     // in the air you keep your speed; you can only bend it
     if (moveWish()) {
@@ -448,6 +523,7 @@ function movesCam(C) {
   const k = SET.bob,
     M = MOVE;
   C.eye[1] += M.dip * (0.35 + 0.65 * k);
+  peekCam(C);
   C.roll += M.lean * 0.028 * k + (M.kind === "slide" ? -0.012 * k : 0);
   if (M.kind === "charge") C.fov += 0.05 * k;
   C.fov += (M.wide * 0.05 - (1 - PACES.world) * 0.05) * k;
@@ -471,7 +547,7 @@ function fightKey(code) {
   if (FIGHT.down > 1.2) return (fightAgain(), true);
   const now = performance.now();
   if (code === "KeyA" || code === "KeyD" || code === "KeyS") {
-    if (MOVE.tap === code && now - MOVE.tapAt < 260) (KEYS[code] = true), inputRead(), moveDodge(), (MOVE.tap = "");
+    if (MOVE.tap === code && now - MOVE.tapAt < 260) ((KEYS[code] = true), inputRead(), moveDodge(), (MOVE.tap = ""));
     else ((MOVE.tap = code), (MOVE.tapAt = now));
     return false;
   }
@@ -578,7 +654,16 @@ function fightHud() {
     $("thumbs").append(T);
     const q = s => e.querySelector(s);
     FHUD.el = e;
-    Object.assign(FHUD, { hp: q(".hp"), br: q(".br"), hurt: q(".hurt"), slow: q(".slow"), signs: [...e.querySelectorAll(".sign")], hit: q(".hit"), word: q(".word"), pads: T });
+    Object.assign(FHUD, {
+      hp: q(".hp"),
+      br: q(".br"),
+      hurt: q(".hurt"),
+      slow: q(".slow"),
+      signs: [...e.querySelectorAll(".sign")],
+      hit: q(".hit"),
+      word: q(".word"),
+      pads: T,
+    });
   }
   e.hidden = !FIGHT.on;
   if (FHUD.pads.hidden !== !FIGHT.on) ((FHUD.pads.hidden = !FIGHT.on), $("hud").classList.toggle("fighting", FIGHT.on));
@@ -612,7 +697,11 @@ function fightHud() {
     hudShow(B.Voice, skill("voice") || skill("feud") || skill("dark") || skill("unload"));
     const great = greatNow();
     hudShow(B.Great, !!great);
-    if (great) hudText(B.Great, { storm: "Storm", meteor: "Meteor", blind: "Dark", stop: "Stop", wall: "Wall", mine: "Mine", enough: "Enough" }[great]);
+    if (great)
+      hudText(
+        B.Great,
+        { storm: "Storm", meteor: "Meteor", blind: "Dark", stop: "Stop", wall: "Wall", mine: "Mine", enough: "Enough" }[great],
+      );
     B.Great.style.opacity = GREAT.rest > 0 ? 0.35 : 1;
     hudShow(B.Grab, !!GRAB.f || !!GRAB.can);
     hudText(B.Grab, GRAB.f ? "Choke" : "Grab");
@@ -629,8 +718,20 @@ function fightHud() {
     fade(s, v);
     if (v > 0) ((s.style.transform = `rotate(${Math.round((g.a * 180) / Math.PI)}deg)`), s.classList.toggle("blow", !!g.blow));
   }
-  const word = FIGHT.down > 1.2 ? PLAYWITH.now === "pad" ? "You are down. Press any button to try again." : "You are down. Press any key to try again." : FIGHT.won > 1.2 && !PLACE.again ? "The hold is quiet." : typeof grabWord === "function" ? grabWord() : "";
-  if (FHUD.wordWas !== word) ((FHUD.word.textContent = FHUD.wordWas = word), (FHUD.word.hidden = !word), FHUD.word.classList.toggle("tip", !!GRAB.f || !!GRAB.can || !!GRAB.next));
+  const word =
+    FIGHT.down > 1.2
+      ? PLAYWITH.now === "pad"
+        ? "You are down. Press any button to try again."
+        : "You are down. Press any key to try again."
+      : FIGHT.won > 1.2 && !PLACE.again
+        ? "The hold is quiet."
+        : typeof grabWord === "function"
+          ? grabWord()
+          : "";
+  if (FHUD.wordWas !== word)
+    ((FHUD.word.textContent = FHUD.wordWas = word),
+      (FHUD.word.hidden = !word),
+      FHUD.word.classList.toggle("tip", !!GRAB.f || !!GRAB.can || !!GRAB.next));
 }
 // ---- the clock of a fight ----
 // a place with fighting in it: called while it is built, adds the lamps and moving things the fight needs. P: the place's object
@@ -674,8 +775,31 @@ function fightOpen() {
   FIGHT.place = PLACE;
   FIGHT.on = !!PLACE.fight;
   FIGHT.most = stageNow().most;
-  Object.assign(FIGHT, { hp: FIGHT.max, breath: FIGHT.most, mercy: 0, hurt: 0, down: 0, won: 0, t: 0, signs: null, mark: 0, stats: { hits: 0, shots: 0, dodges: 0, slow: 0 } });
-  Object.assign(MOVE, { kind: "", last: -9, leapHeld: false, safe: 0, rest: 0, air: 0, airLeft: 1, dip: 0, dipV: 0, lean: 0, fell: 0 });
+  Object.assign(FIGHT, {
+    hp: FIGHT.max,
+    breath: FIGHT.most,
+    mercy: 0,
+    hurt: 0,
+    down: 0,
+    won: 0,
+    t: 0,
+    signs: null,
+    mark: 0,
+    stats: { hits: 0, shots: 0, dodges: 0, slow: 0 },
+  });
+  Object.assign(MOVE, {
+    kind: "",
+    last: -9,
+    leapHeld: false,
+    safe: 0,
+    rest: 0,
+    air: 0,
+    airLeft: 1,
+    dip: 0,
+    dipV: 0,
+    lean: 0,
+    fell: 0,
+  });
   Object.assign(PACES, { world: 1, you: 1, slow: 0, rest: 0, hold: false });
   BODY.glide = BODY.falling = 0;
   vset(MOVE.ok, BODY.x, BODY.y, BODY.z);

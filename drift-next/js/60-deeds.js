@@ -1,7 +1,7 @@
 // ===== deeds: the game notices what you do. Everything that matters is a note (`deedNote`), and a table of deeds reads the notes =====
 // A deed is something worth telling, never a count. It is only one when somebody could have hurt, caught or refused you, and it counts once in
 // a place and three times in all, so nothing is gained by doing it again and again.
-// What a deed gives you is not decided here: who wants to know asks `onDeed(fn)`. Until the new skills are in, nothing is said on the screen.
+// What a deed gives you is not decided here: who wants to know asks `onDeed(fn)`. 61 does: it leans your moves (24a).
 // Loaded last: it wraps functions of other files by name. Yours are one fact of the ledger ("deeds"), so they are saved. Test: tools/deeds.js
 //   note kinds: woke, hurt, fell, took, late, shot, load, hit (you), crate, lamp, fling, lost, won, fled, again (you lost and stand there again),
 //               fact (key, now, was), words (a push in a talk), move (haggling), deal (a sale), pot (cards), near, down, sky (in space), here (a place opens)
@@ -196,7 +196,7 @@ function deedHere() {
 
 // ---- the hooks ----
 {
-  const hurt = foeHurt, fall = foeFall, take = grabTake, held = heldHit, slow = slowStart, dodge = moveDodge, load = gunReload, struck = fightHurt, fire = gunFire, crack = crateBreak, lamp = lampBreak, fling = armFling, lose = foeLose, wake = foeWake, tick = foesTick, open = fightOpen, by = roundBy, calm = deed, dares = dare, iron = ironHurt, push = mindPush, did = mindDid, crime = crimeDone, haggle = dealMove, sale = tradeDone, charge = helmCharge, rock = helmHit, heavy = helmHeavy, down = raiderHurt, sky = spFightTick, start = spFightStart, back = foeBack; // prettier-ignore
+  const hurt = foeHurt, fall = foeFall, take = grabTake, held = heldHit, slow = slowStart, dodge = moveDodge, load = gunReload, struck = fightHurt, fire = gunFire, crack = crateBreak, lamp = lampBreak, fling = armFling, lose = foeLose, wake = foeWake, tick = foesTick, open = fightOpen, by = roundBy, calm = lean, dares = dare, iron = ironHurt, push = mindPush, did = mindDid, crime = crimeDone, haggle = dealMove, sale = tradeDone, charge = helmCharge, rock = helmHit, heavy = helmHeavy, down = raiderHurt, sky = spFightTick, start = spFightStart, back = foeBack; // prettier-ignore
   foeBallTick = deedBy("ball", foeBallTick);
   // (these two run many times a frame: no lists made for them)
   const step = foeShotStep, grab = grabTick; // prettier-ignore
@@ -309,7 +309,7 @@ function deedHere() {
   foeBack = (...a) => (back(...a), (DEED.woke = true)); // (a new wave: nobody there was ever calm)
   fightOpen = () => (open(), deedHere());
   foesTick = dt => (tick(dt), deedTick(dt));
-  deed = (w, n) => (w === "trickster" && !DEED.how.length && deedNote("fooled"), calm(w, n));
+  lean = (w, n) => (w === "throw.fool" && !DEED.how.length && deedNote("fooled"), calm(w, n));
   dare = id => (deedNote("dare", { id }), dares(id));
   onFact("*", (now, was, key) => key !== "deeds" && deedNote("fact", { key, now, was }));
   // ---- people ----

@@ -25,6 +25,8 @@ second each), and **what is in the gun** (you see it on the gun).
 | the slow moment | dodge at the last instant | the world runs at a fifth, you do not | longer, and shots you brush past come along with you |
 
 ## Six ways to play
+(How the guns are meant. The skills no longer follow these six: they follow your moves, see `SKILLS.md`.)
+
 | who | gun | the quirk (an ability, not a number) | at the start | at the end |
 |---|---|---|---|---|
 | **Runner** | the Tack, light pistol | a hit **gives the dodge back**: dodge, shoot, dodge, shoot; shoots in the air and mid-dodge | one dodge, one shot, eight in the gun | never touches the floor; every hit is a step, and the last shot of the cell goes through everything in line |
@@ -34,7 +36,7 @@ second each), and **what is in the gun** (you see it on the gun).
 | **Breacher** | the Gate, short scatter gun | its blast **sweeps shots out of the air** and opens doors; a charge ends in it | two loads, long reload | goes in through the wall, reloads by hitting |
 | **Trickster** | thrown things, wire, a borrowed voice | nothing is thrown away: whatever you throw can be **called back**, and hits both ways | one knife | the room fights for you: lamps, valves, magnets, and their own shots |
 
-Guns can be mixed; each skill tree changes how one of these moves, never how hard it hits.
+Guns can be mixed; a skill changes how one of these moves, never how hard it hits.
 
 ## What is in the game now (stage 2)
 **Guns** (`GUNS`, js/21): Tack, Maul, **Gate** (two loads; its blast sweeps shots away; right button: a charge that fires by itself into whoever you

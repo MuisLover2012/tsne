@@ -396,7 +396,7 @@ function renTick(f, dt) {
     f.castT = 3;
     f.stepT = 9; // prettier-ignore
     if (!f.ways && len2(f.p.x - A.ren[0], f.p.z - A.ren[1]) > 1) navWay(f, ...A.ren);
-    if (R.move > 7 && f.p.x > c.x - 1) personPlace(f.p, ...A.ren, 0);
+    if (R.move > 7 && f.p.x >= c.x - 1.6) personPlace(f.p, ...A.ren, 0);
     if (BODY.x < c.x - 1.6 && f.p.x < c.x - 1.6)
       ((R.move = 0), renPhase(n + 1), (c.go = 1), sfx("slam", c.at, 1), bigMateThrough(c.x));
     return;

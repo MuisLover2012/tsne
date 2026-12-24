@@ -82,7 +82,7 @@ const armStay = [[0, 0, 0, 0], [1, 0, 0, 0]]; // prettier-ignore
 Object.assign(GUNS, {
   // The Skip: a floor-layer's rubber stud gun. Its balls jump off the walls, and hit harder after every wall
   skip: {
-    name: "Skip", worth: 14, from: "traders of the Well, dock hands", who: "Quick pistol, Tricks",
+    name: "Skip", worth: 14, from: "traders of the Well, dock hands", who: "people who shoot and jump about",
     say: "It jumps off walls, and each wall makes it worse. Hold the right button to see its way.",
     fire: 1.3, swap: 0.4, heavy: 1.1, noise: 14, drop: 0, sparks: 2, up: "cellIn",
     load: 6, gap: 0.3, hurt: 0.8, far: 26, jumps: 4,
@@ -137,7 +137,7 @@ Object.assign(GUNS, {
   },
   // The Hush: an air bolt gun for ducts where people slept. No sound at all; the other button shoots a rattle that calls them away
   hush: {
-    name: "Hush", worth: 20, from: "pawnshops, the coat of somebody quiet", who: "Sneaking",
+    name: "Hush", worth: 20, from: "pawnshops, the coat of somebody quiet", who: "quiet people",
     say: "Nobody hears it. Right button: a rattle that calls them somewhere else.",
     fire: 0.1, swap: 0.42, heavy: 1.05, noise: 0, drop: -1, sparks: 1, up: "cloth", dark: true,
     load: 3, gap: 0.62, hurt: 2.2,
@@ -151,7 +151,7 @@ Object.assign(GUNS, {
       ARMS.quiet = false;
       return n;
     },
-    hits: () => deed("steamer"),
+    hits: () => lean("shoot.far"),
     build(part) {
       const m = part("body"), N = [0.13, 0.16, 0.24]; // prettier-ignore
       armGrip(m, [0.17, 0.2, 0.27], [0.11, 0.135, 0.19]);
@@ -189,7 +189,7 @@ Object.assign(GUNS, {
 Object.assign(GUNS, {
   // The Lob: it threw rescue lines to ships. Heavy balls that burst; the burst throws you too, and never hurts you
   lob: {
-    name: "Lob", worth: 32, from: "the big ship's men, wrecks", who: "Heavy gun",
+    name: "Lob", worth: 32, from: "the big ship's men, wrecks", who: "people who run through things",
     say: "It bursts, and the burst throws you as well: shoot the floor and fly. Right button: burst them now.",
     fire: 3, swap: 0.55, heavy: 1.8, noise: 30, drop: -1, sparks: 3, up: "drumIn",
     load: 4, gap: 0.55, hurt: 0,
@@ -237,7 +237,7 @@ Object.assign(GUNS, {
   },
   // The Gyre: a saw's flywheel that spits studs. It lives on your own running: move and it sings, stand still and it dies
   gyre: {
-    name: "Gyre", worth: 38, from: "raiders, the yards", who: "Heavy gun, Quick pistol",
+    name: "Gyre", worth: 38, from: "raiders, the yards", who: "people who never stand still",
     say: "You wind it by moving. Stand still and it dies. Right button: all of it into your legs.",
     fire: 2, swap: 0.5, heavy: 1.5, noise: 26, drop: -1, sparks: 3, up: "drumIn",
     load: 40, gap: 0.1, hurt: 0.62, spread: 0.03, own: true, free: true,
@@ -297,7 +297,7 @@ Object.assign(GUNS, {
 Object.assign(GUNS, {
   // The Tie: a rigger's line gun. The first shot fastens a line, the second fastens its other end, and the line pulls
   tie: {
-    name: "Tie", worth: 34, from: "riggers, the docks", who: "Tricks",
+    name: "Tie", worth: 34, from: "riggers, the docks", who: "people who throw things",
     say: "Two shots, one line: whatever they hit is pulled together. Right button: pull to yourself.",
     fire: 1.2, swap: 0.52, heavy: 1.4, noise: 18, drop: 3, sparks: 2, up: "cellIn",
     load: 2, gap: 0.42, hurt: 0.7,
@@ -399,7 +399,7 @@ Object.assign(GUNS, {
   },
   // The Torch: a hull cutter with its nozzle bored out. A tongue of rolling fire (49b): people burn, plates give way, crates char
   torch: {
-    name: "Torch", worth: 24, from: "hull cutters, any workshop", who: "Shotgun and shield",
+    name: "Torch", worth: 24, from: "hull cutters, any workshop", who: "people who come close",
     say: "A tongue of fire, six steps long. It sets people alight and eats through plates. Right button: a gout that goes on burning on the floor.",
     fire: 0.8, swap: 0.5, heavy: 1.5, noise: 16, drop: 3, sparks: 3, up: "drumIn",
     load: 100, gap: 0, hurt: 0, own: true, free: true, far: 6,
@@ -447,7 +447,7 @@ Object.assign(GUNS, {
   },
   // The Arc: the spark coil of a dead engine. It leaps from one to the next, round every plate; alone, one hardly feels it
   arc: {
-    name: "Arc", worth: 30, from: "engine rooms, the big ship's guards", who: "Shotgun and shield, Sneaking",
+    name: "Arc", worth: 30, from: "engine rooms, the big ship's guards", who: "people who come close, and people who hide",
     say: "It leaps from one to the next: the more there are, the worse. Right button: all of it into the floor round you.",
     fire: 1, swap: 0.48, heavy: 1.3, noise: 20, drop: -1, sparks: 0, up: "cellIn", dark: true,
     load: 5, gap: 0.5, hurt: 1, far: 8,
@@ -501,7 +501,7 @@ function armUnsmooth(u) {
 Object.assign(GUNS, {
   // The Echo: a horn that swallows every shot that just misses you, and gives them back
   echo: {
-    name: "Echo", worth: 70, from: "one in the raid's store; relic traders whisper of another", who: "Quick pistol, Sniper", rare: true,
+    name: "Echo", worth: 70, from: "one in the raid's store; relic traders whisper of another", who: "people who aim well", rare: true,
     say: "Every shot that just misses you is yours now. Right button: give them all back at once.",
     fire: 1.6, swap: 0.5, heavy: 1.3, noise: 16, drop: -1, sparks: 0, up: "relicUp", dark: true,
     load: 8, gap: 0.14, hurt: 2, refill: 2,
@@ -542,7 +542,7 @@ Object.assign(GUNS, {
   },
   // The Swap: two rings that turn into each other. You and what it hits change places
   swap: {
-    name: "Swap", worth: 80, from: "relic traders, the Choir's locked chest", who: "Tricks, Quick pistol", rare: true,
+    name: "Swap", worth: 80, from: "relic traders, the Choir's locked chest", who: "people who jump about", rare: true,
     say: "You and whoever it hits change places. Right button: mark where you stand; again: be there.",
     fire: 0.5, swap: 0.45, heavy: 1, noise: 6, drop: -1, sparks: 1, up: "relicUp", dark: true,
     load: 3, gap: 0.5, hurt: 1,
@@ -583,7 +583,7 @@ Object.assign(GUNS, {
   },
   // The Still: a cage with a small cold light in it. Where the light opens, nothing in the air goes on
   still: {
-    name: "Still", worth: 90, from: "nobody sells one twice; the big ship has it", who: "Sniper, Tricks", rare: true,
+    name: "Still", worth: 90, from: "nobody sells one twice; the big ship has it", who: "people who take their time", rare: true,
     say: "Where it opens, things stop in the air, and people nearly. Right button: let go, and it all flies where you look.",
     fire: 0.5, swap: 0.45, heavy: 1.1, noise: 4, drop: -1, sparks: 0, up: "relicUp", dark: true,
     load: 2, gap: 0.7, hurt: 0,
@@ -629,7 +629,7 @@ const ARM_ROD = { ready: [0.21, -0.225, 0.4], turn: [0, 0, 0], run: [0.24, -0.27
 Object.assign(GUNS, {
   // The Knife: quiet work, done close
   knife: {
-    name: "Knife", slot: "hand", worth: 6, from: "anybody's kitchen; the ones who run at you", who: "Sneaking",
+    name: "Knife", slot: "hand", worth: 6, from: "anybody's kitchen; the ones who run at you", who: "quiet people",
     say: "From behind, one is enough, and nobody hears. Right button: throw it, then go and get it.",
     fire: 0.1, swap: 0.25, heavy: 0.7, up: "blade", dark: true, load: 1, gap: 0.36, hurt: 1.6, free: true,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.26, 0, 0],
@@ -652,7 +652,7 @@ Object.assign(GUNS, {
   },
   // The Baton: the guards' own. A touch and they reel; held up at the right moment it answers a blow
   baton: {
-    name: "Baton", slot: "hand", worth: 12, from: "the lane guards with shields", who: "Shotgun and shield, anybody caught without a gun",
+    name: "Baton", slot: "hand", worth: 12, from: "the lane guards with shields", who: "people who walk into it, anybody caught without a gun",
     say: "One touch and they reel. Right button, just before a blow lands: it is theirs.",
     fire: 0.1, swap: 0.3, heavy: 0.9, up: "blade", dark: true, load: 1, gap: 0.5, hurt: 1, free: true,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.5, 0, 0],
@@ -675,7 +675,7 @@ Object.assign(GUNS, {
   },
   // The Breaker: the haulers' own bar, for two hands. Slow, and nothing stands after it; it also bats shots back
   hammer: {
-    name: "Breaker", slot: "hand", worth: 18, from: "haulers (they drop it)", who: "Heavy gun",
+    name: "Breaker", slot: "hand", worth: 18, from: "haulers (they drop it)", who: "people who run through things",
     say: "Slow, but plates and shields don't matter to it. From the air it shakes the deck. Right button: bat their shots back.",
     fire: 0.1, swap: 0.5, heavy: 1.9, up: "drumIn", dark: true, load: 1, gap: 0.98, hurt: 4, free: true,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.72, 0, 0],
@@ -701,7 +701,7 @@ Object.assign(GUNS, {
   },
   // The Iron: a cargo hook. It takes away what people hide behind; thrown on its line it comes back
   iron: {
-    name: "Iron", slot: "hand", worth: 8, from: "any dock", who: "Tricks",
+    name: "Iron", slot: "hand", worth: 8, from: "any dock", who: "people who throw things",
     say: "It hooks and pulls: shields come off. Right button: out on its line, and back.",
     fire: 0.1, swap: 0.3, heavy: 1, up: "blade", dark: true, load: 1, gap: 0.55, hurt: 1.2, free: true,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.3, 0, 0],
@@ -753,7 +753,7 @@ Object.assign(GUNS, {
   },
   // The Kettle: pressed steam in a bottle. Where it breaks is a cloud, and in a cloud nobody sees you
   steam: {
-    name: "Kettle", slot: "throw", worth: 2, from: "the laundry in the Well, pipe fitters", who: "Sneaking", stock: 3,
+    name: "Kettle", slot: "throw", worth: 2, from: "the laundry in the Well, pipe fitters", who: "quiet people", stock: 3,
     say: "It breaks into a cloud. In there nobody sees you. Right button: at your own feet.",
     fire: 0.1, swap: 0.28, heavy: 0.8, up: "cloth", dark: true, load: 1, gap: 0.46, free: true, hurt: 0,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.12, 0, 0],
@@ -774,7 +774,7 @@ Object.assign(GUNS, {
   },
   // The Magnet: a crane's shoe. Shots bend into it, and whoever wears or carries iron is dragged along
   magnet: {
-    name: "Magnet", slot: "throw", worth: 6, from: "the crane yard, scrap sellers", who: "Tricks", stock: 2,
+    name: "Magnet", slot: "throw", worth: 6, from: "the crane yard, scrap sellers", who: "people who throw things", stock: 2,
     say: "It drinks shots out of the air and drags iron people to it, for a few breaths.",
     fire: 0.1, swap: 0.28, heavy: 0.9, up: "cellIn", dark: true, load: 1, gap: 0.46, free: true, hurt: 0,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.12, 0, 0],
@@ -792,7 +792,7 @@ Object.assign(GUNS, {
   },
   // The Limpet: a hull charge. It stays where it lands, on walls and on people, until you say so
   limpet: {
-    name: "Limpet", slot: "throw", worth: 8, from: "breaking crews, the raid's store", who: "Shotgun and shield", stock: 3,
+    name: "Limpet", slot: "throw", worth: 8, from: "breaking crews, the raid's store", who: "people who come close", stock: 3,
     say: "It sticks to anything, also to people. Right button: now.",
     fire: 0.1, swap: 0.28, heavy: 0.9, up: "cellIn", dark: true, load: 1, gap: 0.46, free: true, hurt: 0,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.12, 0, 0],
@@ -867,7 +867,7 @@ function armsParry(f) {
   slowStart();
   armBolt(GUN.muz, AS);
   sfx("parry", null, 1);
-  deed("breacher", 2);
+  lean("endure.close");
   return true;
 }
 // 22 asks for each shot that is about to touch you: true when it flies back
@@ -876,7 +876,7 @@ function armsBat(s) {
   if (Q.t <= 0 || Q.kind !== "hammer") return false;
   armSend(s, 45);
   sfx("parry", null, 0.7);
-  deed("rammer");
+  lean("endure.close");
   return true;
 }
 // a shot is yours now and flies where you look
@@ -911,7 +911,7 @@ function armStab() {
     ARMS.quiet = true;
     foeHurt(f, quiet ? 99 : GUNS.knife.hurt, AR, AS, false, quiet);
     ARMS.quiet = false;
-    if (quiet) deed("steamer", 2);
+    if (quiet) lean("grab.hide");
   }, 1); // prettier-ignore
   if (!n) armWall(1.5);
 }
@@ -1088,7 +1088,7 @@ function armSkip(g) {
     if (hit) {
       hits++;
       foeHurt(hit.foe, g.hurt * (1 + n) * (hit.head ? 2 : 1), SHOT, b, hit.head);
-      if (n) (deed("trickster"), !hit.foe.dead && foeStagger(hit.foe, SHOT, 1 + n * 0.5));
+      if (n) (lean("shoot.through"), !hit.foe.dead && foeStagger(hit.foe, SHOT, 1 + n * 0.5));
       ARMS.jumped = n;
     } else (fxSparks(b, SHOT, 2), sfx("skipHit", [b[0], b[1], b[2]], 0.8));
   });
@@ -1178,7 +1178,7 @@ function armBurstAll(id) {
   let n = 0;
   for (const e of [...ARMS.fly]) if (e.on && e.id === id) (n++, armFlyEnd(e, () => armBurst(e.x, e.y, e.z, id === "limpet" ? 3 : 2.5, id === "limpet" ? 6 : 3.2, id === "limpet" ? 5 : 9))); // prettier-ignore
   sfx(n ? "blockShut" : "noBreath", null, 0.5);
-  if (n && id === "limpet") deed("breacher", n);
+  if (n && id === "limpet") lean("throw.at", n);
 }
 const AFO = v3(), AFD = v3(); // prettier-ignore
 function armFlyTick(e, dt) {
@@ -1283,9 +1283,9 @@ function armBurst(x, y, z, r, n, you) {
   if (you && d < r + 0.6) {
     const k = you * lerp(1, 0.55, d / (r + 0.6));
     moveShove((dx / d) * k * 1.1, Math.max(3.4, (dy / d) * k), (dz / d) * k * 1.1);
-    MOVE.airLeft = 1;
+    MOVE.airLeft = airMost();
     MOVE.dipV -= 0.5;
-    if (hits) deed("rammer", hits);
+    if (hits) lean("throw.at", hits);
   }
   return hits;
 }
@@ -1317,7 +1317,7 @@ function armFlash(e) {
     foeStagger(f, AR, 0.4);
     f.wait = 3.2;
     f.blind = 3.2;
-    deed("trickster");
+    lean("throw.steam");
   }
   // and you, if you look
   gunAim();
@@ -1367,7 +1367,7 @@ function armKnifeHit(e, f) {
   foeHurt(f, quiet ? 6 : 2.4, AR, AS, false, quiet);
   ARMS.quiet = false;
   FIGHT.mark = 1;
-  deed("trickster");
+  lean("throw.at");
 }
 // where it lies you can pick it up by walking over it
 function armKnifeBack(e) {
@@ -1397,7 +1397,7 @@ function armGyreGo() {
   L.gyre = 0;
   if (!moveWish()) ((MOVE.dx = Math.cos(BODY.yaw)), (MOVE.dz = Math.sin(BODY.yaw)));
   moveShove(MOVE.dx * (6 + 9 * k), 2.2, MOVE.dz * (6 + 9 * k));
-  MOVE.airLeft = 1;
+  MOVE.airLeft = airMost();
   MOVE.safe = Math.max(MOVE.safe, 0.25);
   ARMS.rush = 0.45;
   ARMS.rushed = [];
@@ -1443,7 +1443,7 @@ function armTieGo(T) {
     if (f.K.fly) f.sink = 0.8;
   }
   FIGHT.mark = 1;
-  deed("trickster", both ? 2 : 1);
+  lean("throw.fool");
 }
 // the first end only: whoever hangs on it comes to you
 function armTiePull() {
@@ -1487,7 +1487,7 @@ function armArc(g) {
     for (const q of FOES.list) if (!q.dead && !q.off && q.state !== "held" && !met.includes(q)) { const l = len2(q.p.x - T[0], q.p.z - T[2]); if (l < d) ((d = l), (n = q)); } // prettier-ignore
     f = n;
   }
-  if (met.length > 1) (deed("breacher", met.length - 1), !met[0].dead && foeStagger(met[0], [0.01, 0, 0], 0.3));
+  if (met.length > 1) (lean("shoot.through"), !met[0].dead && foeStagger(met[0], [0.01, 0, 0], 0.3));
   ARMS.leapt = met.length;
   return met.length;
 }
@@ -1559,7 +1559,7 @@ function armSwap(g) {
   for (const s of FOES.shots) if (s.on && !s.mine) s.lost = 1.5; // (22: these may hit their own)
   PACES.slow = Math.max(PACES.slow, 0.45);
   sfx("swap", null, 1);
-  deed("trickster", 2);
+  lean("throw.fool");
   return 1;
 }
 // you are somewhere else at once
@@ -1605,7 +1605,7 @@ function armStill() {
   vadd(AS, EYEP, SHOT, Math.max(1, d));
   if (ARMS.zones.length > 1) ARMS.zones.shift();
   ARMS.zones.push({ x: AS[0], y: AS[1], z: AS[2], r: 2.6, t: 6, age: 0 });
-  deed("slow");
+  lean("shoot.far");
   return 0;
 }
 // everything that hangs flies on, where you look
@@ -1616,7 +1616,7 @@ function armLetGo() {
     Z.t = Math.min(Z.t, 0.25);
   }
   sfx(n ? "echoAll" : "noBreath", null, n ? 1 : 0.5);
-  if (n) deed("slow", 2);
+  if (n) lean("shoot.answer");
   ARMS.sent = n;
 }
 // how fast time goes at a place: 22 asks for shots and for people
@@ -1645,7 +1645,7 @@ function armsTick(dt, mine) {
   if (gone) A.fly = A.fly.filter(e => e.on);
   // the Echo listens as long as it is at your belt
   if (GUN.load.echo < GUNS.echo.load && GUN.have && (GUN.id === "echo" || GUN.belt.includes("echo")))
-    for (const s of FOES.shots) if (s.on && s.by && !s.ate && !s.mine) ((s.ate = true), (GUN.load.echo = Math.min(8, Math.floor(GUN.load.echo) + 1)), foeShotEnd(s, false), sfx("gulp", null, 0.8), deed("runner")); // prettier-ignore
+    for (const s of FOES.shots) if (s.on && s.by && !s.ate && !s.mine) ((s.ate = true), (GUN.load.echo = Math.min(8, Math.floor(GUN.load.echo) + 1)), foeShotEnd(s, false), sfx("gulp", null, 0.8), lean("dodge.close")); // prettier-ignore
   // the rattle
   const R = A.rattle;
   if (R && (R.t -= dt) <= 0)
@@ -1706,7 +1706,7 @@ function armsTick(dt, mine) {
       vset(AR, MOVE.dx, 0, MOVE.dz);
       foeHurt(f, 2.5, AR, vset(AS, f.p.x, 1.1, f.p.z), false);
       if (!f.dead) foeStagger(f, AR, 2.6);
-      deed("rammer");
+      lean("run.into");
     }
   }
   // where things stand still

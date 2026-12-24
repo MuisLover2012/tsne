@@ -64,7 +64,7 @@ function padRead(dt) {
     PLAYWITH.now = "pad";
     if (["start", "pause", "controls"].includes(HUD.menu)) menuOpen(HUD.menu, 1); // (its words name the keys)
   }
-  if (hit(10)) (PADS.run = !PADS.run || PLAYWITH.low) && lowSet(false);
+  if (hit(10)) (PADS.run = !PADS.run || (PLAYWITH.low && !skill("silent"))) && !skill("silent") && lowSet(false);
   if (len2(lx, ly) < 0.4 || (GUN.ads && down[6])) PADS.run = false;
   Object.assign(P, { f: -ly, s: lx, run: PADS.run });
   if (WHO.on) return whoPad(hit, rx, dt);

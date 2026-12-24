@@ -10,11 +10,18 @@ function previewShop() {
   TRADE.on.cells = 6;
   tradeDraw();
 }
-// some skills learned already, and sparks left, so that the tree shows where it goes
+// some moves changed already, others on their way, so that the screen shows where it goes
 function previewSkills() {
-  if (SKILLED.relics >= 3) return;
-  for (const w of ["runner", "steamer", "talker"]) for (const k of WAYS[w].skills.filter((k, i, L) => L.findIndex(q => q.tier === k.tier) === i).slice(0, w === "runner" ? 3 : 1)) skillLearn(k.id, true); // prettier-ignore
-  SKILLED.relics = 3;
+  if (SKILLED.got.ghost) return;
+  for (const id of ["ghost", "wallkick", "silent", "still", "hop", "face"]) skillLearn(id, true);
+  Object.assign(SKILLED.lean, {
+    "dodge.air": 3,
+    "dodge.late": 8,
+    "run.slide": 2.5,
+    "shoot.far": 3.4,
+    "throw.at": 1.5,
+    "crouch.behind": 7,
+  });
 }
 // stand at Tamo's hatch and look at him
 function previewShopStand() {
@@ -120,7 +127,8 @@ const PREVIEW = {
       PREVIEW.place("berth-row");
       gearData().started = QUEST.on = QUEST.dressed = true;
       HANDS.wear = "day";
-      if (gearData().have.length < 4) ["bandage", "ration", "water", "hook", "tape", "scrap"].forEach(t => gearGive(t, 1, { quiet: true }));
+      if (gearData().have.length < 4)
+        ["bandage", "ration", "water", "hook", "tape", "scrap"].forEach(t => gearGive(t, 1, { quiet: true }));
       bodyPlace(13.05, 6.75, Math.PI);
       PLAYTEST.look(12.35, 0.45, 6.8);
       PLAYTEST.step(0.2);
