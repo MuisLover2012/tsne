@@ -363,7 +363,7 @@ function tradeDraw() {
     s = dealSum(D),
     keys = PLAYWITH.now === "keys",
     pad = PLAYWITH.now === "pad",
-    key = (k, p) => (keys ? `<b>${k}</b>` : pad ? `<b>${p}</b>` : "");
+    key = (k, p) => (keys ? `<b>${k}</b>` : pad ? `<b>${padName(p)}</b>` : "");
   hudText(q(".who"), S.name);
   uiMeterSet(q(".pat"), D.pat, 6);
   hudText(TRADE.words, TRADE.said);

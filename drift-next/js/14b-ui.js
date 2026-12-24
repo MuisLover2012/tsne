@@ -135,7 +135,7 @@ function uiSide() {
   hudText(
     el("macts"),
     (r.acts || [])
-      .map((a, i) => `<button data-a="${i}"><b>${PLAYWITH.now === "touch" ? "" : hudKey(i)}</b>${a[0]}</button>`)
+      .map((a, i) => `<button data-a="${i}"><b>${PLAYWITH.now === "touch" ? "" : menuKey(i)}</b>${a[0]}</button>`)
       .join(""),
   );
 }

@@ -179,7 +179,7 @@ function adDress() {
   A.rope = A.vac ? adRope() : null;
   for (const r of K.rope) r.hidden = !A.vac;
   if (i >= 3) A.air = Math.max(A.air, 0.75);
-  if (i === 4 || i === 5) adOnce("howto", () => hudTell(adKeys("Push off with W, A, S, D. Space takes you up. C stops you.", "The left stick pushes you off. A takes hold. B stops you.", "Left thumb pushes you off. Stop holds you still."), 7)); // prettier-ignore
+  if (i === 4 || i === 5) adOnce("howto", () => hudTell(adKeys("Push off with W, A, S, D. Space takes you up. C stops you.", padSay("The left stick pushes you off. {A} takes you up. {X} takes hold. {B} stops you."), "Left thumb pushes you off. Stop holds you still."), 7)); // prettier-ignore
 }
 // set a mover down at a spot, upright
 function matAt(m, x, y, z, yaw = 0, pitch = 0, roll = 0) {
@@ -297,7 +297,7 @@ function adFloat(dt) {
   b.fresh = false;
   b.low = b.pace = b.lift = b.vy = 0;
   b.ground = false;
-  const to = INPUT.to, up = KEYS.Space ? 1 : 0, stop = INPUT.low || A.stopT > 0; // prettier-ignore
+  const to = INPUT.to, up = KEYS.Space || padHeld(0) ? 1 : 0, stop = INPUT.low || A.stopT > 0; // prettier-ignore
   A.stopT = Math.max(0, A.stopT - dt);
   if (to) {
     // a hand is on its way to something: you draw yourself to it

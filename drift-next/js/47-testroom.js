@@ -32,7 +32,7 @@ function tryBegin() {
   TRY.lent = !!TRY.skills;
   playPart("arena");
   TRY.on = true;
-  hudTell(PLAYWITH.now === "touch" ? "All 23 weapons hang on the wall to your left. Pause to change the fight." : "All 23 weapons hang on the wall to your left. Esc to change the fight.", 6);
+  hudTell(PLAYWITH.now === "touch" ? "All 23 weapons hang on the wall to your left. Pause to change the fight." : PLAYWITH.now === "pad" ? padSay("All 23 weapons hang on the wall to your left. {MENU} to change the fight.") : "All 23 weapons hang on the wall to your left. Esc to change the fight.", 6);
 }
 // away from it: what was lent goes back
 function tryEnd() {

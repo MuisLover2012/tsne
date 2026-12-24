@@ -46,7 +46,7 @@ document.getElementById("thumbs").append(TAIL_LAMP_BUTTON);
 
 // every frame of a fight's place: the pad, the hint, and that you are easy to see
 function tailLampTick(dt) {
-  const T = TAILLAMP, here = tailLampHere(), down = !!(PLAYWITH.pad.down && PLAYWITH.pad.down[13]); // prettier-ignore
+  const T = TAILLAMP, here = tailLampHere(), down = !!(PLAYWITH.pad.down && PLAYWITH.pad.down[13] && !GEAR.hand); // prettier-ignore
   if (TAIL_LAMP_BUTTON.hidden === here) TAIL_LAMP_BUTTON.hidden = !here;
   if (down && !T.pad && tailLampFree()) tailLampSet(!tailLampOn());
   T.pad = down;
@@ -60,7 +60,7 @@ function tailLampTick(dt) {
   if (T.dark < 1.5) return;
   TAIL.run.lampTold = 1;
   hudTell(
-    `Your suit has a lamp (${PLAYWITH.now === "pad" ? "down on the cross" : PLAYWITH.now === "touch" ? "the Lamp button" : "L"}). Whoever walks here will see it too.`,
+    `Your suit has a lamp (${PLAYWITH.now === "pad" ? "D-pad down" : PLAYWITH.now === "touch" ? "the Lamp button" : "L"}). Whoever walks here will see it too.`,
     6,
   );
 }

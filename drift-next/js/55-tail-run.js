@@ -567,7 +567,7 @@ const tailKeyName = i =>
   PLAYWITH.now === "touch"
     ? "Its button"
     : PLAYWITH.now === "pad"
-      ? ["Left on the cross", "Right on the cross"][i]
+      ? ["D-pad left", "D-pad right"][i]
       : ["X", "Z"][i];
 const tailRigHas = id => !!(TAIL.run && (TAIL.run.rigs || []).includes(id));
 function tailRigsOn() {
@@ -594,8 +594,6 @@ function tailRigUse(i) {
 }
 function tailRigsTick(dt) {
   for (const id of (TAIL.run && TAIL.run.rigs) || []) { const R = TAIL.rigs[id]; if (R && R.tick) callSafe("rig:" + id, R.tick, dt); } // prettier-ignore
-  const d = PLAYWITH.pad.down || [];
-  for (const [b, i] of [[14, 0], [15, 1]]) { if (d[b] && !TAILR.pad[b]) tailRigUse(i); TAILR.pad[b] = d[b]; } // prettier-ignore
 }
 addEventListener("keydown", e => {
   if (e.repeat || !PLAYING || HUD.menu || e.ctrlKey || e.metaKey) return;

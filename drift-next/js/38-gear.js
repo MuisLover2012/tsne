@@ -827,7 +827,7 @@ function gearTick(dt) {
   h.t += dt;
   h.k = Math.min(1, h.k + dt / 0.28);
   if (h.k >= 1) h.from = null;
-  GEAR.near = clamp(GEAR.near + (KEYS.KeyR && !h.big && h.stage === "carry" ? dt : -dt) / 0.22, 0, 1);
+  GEAR.near = clamp(GEAR.near + ((KEYS.KeyR || (!FIGHT.on && padHeld(6))) && !h.big && h.stage === "carry" ? dt : -dt) / 0.22, 0, 1);
   if (h.then === "pocket" && h.k >= 0.9) ((h.then = null), gearPocket());
   if (h.stage === "pocket" && h.t > 0.34) {
     sfx("cloth", null, 0.4);
@@ -1031,7 +1031,7 @@ if (typeof uiPage === "function")
 const HELD_USE = {
   held: true,
   name: () => THINGS[gearHeld()].name,
-  info: () => ((gearData().holds || 0) > 8 || PLAYWITH.now === "touch" ? "" : PLAYWITH.now === "pad" ? FIGHT.on ? "Cross down: throw" : "Right trigger: throw" : GEAR.hand.big ? "T throw" : "T throw · hold R look"),
+  info: () => ((gearData().holds || 0) > 8 || PLAYWITH.now === "touch" ? "" : PLAYWITH.now === "pad" ? padSay(FIGHT.on ? "D-pad down: throw" : GEAR.hand.big ? "{RT} throw" : "{RT} throw · hold {LT} look") : GEAR.hand.big ? "T throw" : "T throw · hold R look"),
   at: () => USE_CAM.eye,
   say: () => (GEAR.hand.stage !== "carry" ? "" : GEAR.spot ? "Put it down" : (gearUses(gearHeld())[0] || {}).say || ""),
   say2: () => (GEAR.hand.stage !== "carry" || (GEAR.hand.big && !THINGS[gearHeld()].arm) ? "" : GEAR.hand.big ? "Sling it under your coat" : "Pocket it"),

@@ -520,16 +520,6 @@ function gunKey(code) {
   if (code.startsWith("Digit") && n >= 0) return (gunTake(armsSlot(n)), true); // (1, 2 your two guns, 3 the hand weapon, 4 what you throw, again: the next of those)
   return false;
 }
-function gunPad(down, hit) {
-  if (hit(7)) fightMouse(0, true);
-  if (!down[7] && GUN.padFire) fightMouse(0, false);
-  GUN.padFire = down[7];
-  if (hit(6)) fightMouse(2, true);
-  if (!down[6] && GUN.padTrick) fightMouse(2, false);
-  GUN.padTrick = down[6];
-  if (hit(2) && !fightUse()) gunReload();
-  if (hit(3)) gunNext();
-}
 // the next of the guns you have
 function gunNext() {
   const L = [...GUN.belt, GUN.arm, GUN.bag].filter(id => id && GUN.have.includes(id));
