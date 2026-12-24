@@ -1,0 +1,14 @@
+/* the director's bars, titles and subtitles (js/70-stage.js) */
+#stage { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; --bars: 0; --skip: 0; }
+#stage .bar { position: absolute; left: 0; right: 0; height: calc(11% * var(--bars)); background: #000; }
+#stage .bar.top { top: 0; }
+#stage .bar.low { bottom: 0; }
+#stitle { position: absolute; left: 8%; bottom: 20%; opacity: 0; transition: opacity 1.1s; color: #f2dcb8; text-shadow: 0 2px 12px #000; }
+#stitle.on { opacity: 1; }
+#stitle b { display: block; font-size: clamp(26px, 5vw, 58px); font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; }
+#stitle span { font-size: clamp(14px, 1.7vw, 20px); color: #c9a77a; }
+#ssub { position: absolute; left: 12%; right: 12%; bottom: 13%; text-align: center; font-size: clamp(16px, 2vw, 24px); color: #f4e6cf; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+#ssub i { font-style: normal; color: #e79a4a; margin-right: 0.6em; }
+#sskip { position: absolute; right: 4%; bottom: 3%; opacity: 0; color: #cdb48f; font-size: 15px; }
+#stage.skip #sskip { opacity: 1; }
+#sskip u { display: block; height: 3px; background: #e79a4a; width: calc(100% * var(--skip)); margin-bottom: 4px; }
