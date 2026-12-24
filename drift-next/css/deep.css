@@ -85,3 +85,10 @@
   .ui13 #start:not(.bagged, .tree, .start) #mrows { padding: 4px 4px 6px }
   .ui13 #trade :is(.beam::after, .beam > i) { bottom: -17px }
 }
+/* ---- the skills' words stop above the button at the foot ---- */
+@media (min-height: 501px) and (min-aspect-ratio: 1/1) {
+  .ui13 #tree aside { top: 13vh; bottom: calc(var(--b) + 58px); display: flex; flex-direction: column }
+  .ui13 #tree .words { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.3) transparent }
+  .ui13 #tree .ways { gap: 0; margin: 0.3em 0 0.5em; font-size: 0.94em }
+  .ui13 #tree .ways button { padding-block: 0.17em; min-height: 0 }
+}

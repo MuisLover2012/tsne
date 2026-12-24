@@ -199,21 +199,29 @@ const PRM_R = { step: [0.345, 0.47], far: [2.5, 3.32, 4.16, 5.1], pair: 0.28, ri
 // the eye: how steep it looks down, how far from what it looks at, and where that is. All eight, or one road
 const PRM_EYE = { all: { tip: 0.95, off: 8.6, at: 3.05 }, one: { tip: 0.8, off: 5.1, at: 3.75 } };
 const PRM_INK = [243, 238, 230], PRM_ON = [255, 176, 92]; // prettier-ignore
-const prmWay = id => { const K = SKILL_AT[id]; return K ? (K.bridge ? K.of.reduce((s, w) => s + PRM_RING.indexOf(w), 0) / 2 : PRM_RING.indexOf(K.way)) : 3.5; }; // prettier-ignore
+const prmWay = id => { const K = SKILL_AT[id]; return K ? (K.bridge ? K.of.reduce((s, w) => s + PRM_RING.indexOf(w), 0) / 2 : PRM_RING.indexOf(K.way)) : (PRM_RING.length - 1) / 2; }; // prettier-ignore
 // where each skill stands: [which way (0 to 7), how far beside its middle, how far along it, how big]
 function prmLay(T) {
   PRM.spot = {};
+  // (a way that is new in WAYS finds its own place, before the ship's; the roads move together to make room)
+  for (const w in WAYS) if (!PRM_RING.includes(w)) PRM_RING.splice(-1, 0, w);
+  const tight = Math.min(1, 7 / (PRM_RING.length - 1));
   for (const w of PRM_RING)
     for (const k of WAYS[w].skills) {
-      const L = WAYS[w].skills.filter(q => q.tier === k.tier), i = TREE_WAYS[w].tiers.indexOf(k.tier); // prettier-ignore
+      const L = WAYS[w].skills.filter(q => q.tier === k.tier), n = L.length, i = TREE_WAYS[w].tiers.indexOf(k.tier); // prettier-ignore
       PRM.spot[k.id] = [
         PRM_RING.indexOf(w),
-        L.length > 1 ? (L[0] === k ? -1 : 1) * PRM_R.pair : 0,
-        PRM_R.far[i],
-        k.tier === 4 ? PRM_R.great : PRM_R.r,
+        (L.indexOf(k) - (n - 1) / 2) * (n > 2 ? 1.5 : 2) * PRM_R.pair * tight,
+        prmFar(w, i),
+        (k.tier === 4 ? PRM_R.great : PRM_R.r) * (n > 2 ? 0.8 : 1),
       ];
     }
   for (const b of BRIDGES) PRM.spot[b.id] = [prmWay(b.id), 0, 4.62, 0.12];
+}
+// how far along its road the i-th row of a way stands: four rows have their own places, more share the same length
+function prmFar(w, i) {
+  const n = TREE_WAYS[w].tiers.length, F = PRM_R.far; // prettier-ignore
+  return n <= F.length ? F[i] : lerp(F[0], F[F.length - 1], i / (n - 1));
 }
 function prmSize(T) {
   const [, , w, h] = T.field;
@@ -236,7 +244,7 @@ function prmEye() {
   E.y = off * E.s;
   E.z = at - off * E.c;
   E.off = off;
-  E.step = lerp(...PRM_R.step, n);
+  E.step = lerp((PRM_R.step[0] * 7) / (PRM_RING.length - 1), PRM_R.step[1], n);
   E.f = lerp(PRM.fAll, PRM.fOne, n);
 }
 // a place on the deck (x beside you, z ahead, y above it) on the screen: PRM_P = [x, y, scale, how far away]
@@ -250,7 +258,7 @@ function prmAt(x, y, z) {
   return PRM_P;
 }
 // how far a way is from straight ahead (-4 to 4), and a place on it: side beside its middle, r along it, y above the deck
-const prmOff = way => { const d = way - PRM.rot; return d - Math.round(d / 8) * 8; }; // prettier-ignore
+const prmOff = way => { const d = way - PRM.rot; return d - Math.round(d / PRM_RING.length) * PRM_RING.length; }; // prettier-ignore
 function prmSee(way, side, r, y = 0) {
   const a = prmOff(way) * PRM.view.step, c = Math.cos(a), s = Math.sin(a); // prettier-ignore
   return prmAt(s * r + c * side, y, c * r - s * side);
@@ -280,7 +288,9 @@ function prmWayAt(x, y) {
 const prmHover = id => TREE.sel !== "you" && Math.abs(prmWay(id) - prmWay(TREE.sel)) < 0.6;
 // what is far to the side or far away goes into the dark
 const prmGone = (d, r) =>
-  clamp((3.95 - Math.abs(d)) * 2.4, 0, 1) * clamp(1.3 - (Math.abs(d) * PRM.near) / 3.4, 0.25, 1) * clamp((7.6 - r) / 2, 0, 1);
+  clamp((PRM_RING.length / 2 - 0.05 - Math.abs(d)) * 2.4, 0, 1) *
+  clamp(1.3 - (Math.abs(d) * PRM.near) / 3.4, 0.25, 1) *
+  clamp((7.6 - r) / 2, 0, 1);
 // the deck: plates with seams between them, lit by the lamps that burn. It turns with the roads
 function prmDeck(g) {
   const S = PRM_R.tile, a = (PRM.rot - 3.5) * PRM.view.step, c = Math.cos(a), s = Math.sin(a), n = 15, L = PRM.fires, V = (PRM.deck ??= new Float32Array((2 * n + 1) * (2 * n + 1) * 5)), W = 2 * n + 1; // prettier-ignore
@@ -395,7 +405,7 @@ function prmTree(g, U, E, e, now) {
       if (next || L.length === 1) from = PRM.spot[(next || L[0]).id];
       else {
         // (nothing chosen yet at a fork: both sides come together again behind it)
-        from = [i, 0, PRM_R.far[j] + 0.42];
+        from = [i, 0, prmFar(w, j) + (W.tiers.length > 4 ? 0.3 : 0.42)];
         for (const k of L) prmLine(g, PRM.spot[k.id], from, 0, on ? 0.26 : 0.12);
       }
     });
