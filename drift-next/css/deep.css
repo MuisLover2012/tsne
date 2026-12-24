@@ -54,7 +54,7 @@
   box-shadow: inset 0 0 0 1.5px rgb(var(--on));
 }
 /* (more than fit: a list that scrolls, and lies flat) */
-@media (min-height: 501px) and (min-aspect-ratio: 1/1) { .ui13 #trade .tiles:not(:has(> :nth-child(13))) { overflow: visible } }
+@media (min-height: 701px) and (min-aspect-ratio: 1/1) { .ui13 #trade .tiles:not(:has(> :nth-child(13))) { overflow: visible } }
 .ui13 #trade .tiles canvas {
   transform: translateZ(3px) rotateX(calc(var(--lie) * -1));
   transform-origin: 50% 84%;
