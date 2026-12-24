@@ -89,9 +89,7 @@ function tailRailTick(R, dt, K) {
       if (f.dead || f.off || Math.abs(m.v) < 0.7) continue;
       const fu = R.ax ? f.p.z : f.p.x, fd = Math.abs((R.ax ? f.p.x : f.p.z) - R.line); // prettier-ignore
       if (fd > m.wide + 0.3 || (fu - m.u) * dir < 0 || Math.abs(fu - m.u) > m.half + 0.4) continue;
-      vset(FA, R.ax ? 0 : dir, 0, R.ax ? dir : 0);
-      if (typeof foeHit === "function" && f.hp !== undefined && Math.abs(m.v) > 1.5) f.hp = Math.max(1, f.hp - 2);
-      foeFall(f, FA, 2.6, false);
+      if (!tailHit(f, Math.abs(m.v) > 1.5 ? 2 : 1, f.p.x - (R.ax ? 0 : dir), f.p.z - (R.ax ? dir : 0), 2.6)) continue;
       sfx("maul", m.at, 0.8), (m.v *= 0.6);
     }
     for (const n of R.cars) if (n !== m && (n.u - m.u) * dir > 0 && Math.abs(n.u - m.u) < n.half + m.half + 0.12) { m.u = n.u - dir * (n.half + m.half + 0.12); const v = m.v; hit(false); n.v = v * 0.8; n.pushed = true; } // prettier-ignore

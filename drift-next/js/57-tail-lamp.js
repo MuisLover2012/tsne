@@ -35,7 +35,12 @@ addEventListener("keydown", e => {
 });
 // the button for a thumb, over the one to crouch
 const TAIL_LAMP_BUTTON = document.createElement("button");
-Object.assign(TAIL_LAMP_BUTTON, { id: "tlamp", hidden: true, textContent: "Lamp", onclick: () => tailLampFree() && tailLampSet(!tailLampOn()) });
+Object.assign(TAIL_LAMP_BUTTON, {
+  id: "tlamp",
+  hidden: true,
+  textContent: "Lamp",
+  onclick: () => tailLampFree() && tailLampSet(!tailLampOn()),
+});
 TAIL_LAMP_BUTTON.style.cssText = "right:calc(var(--r) + 96px);bottom:calc(var(--b) + 142px)";
 document.getElementById("thumbs").append(TAIL_LAMP_BUTTON);
 
@@ -54,7 +59,10 @@ function tailLampTick(dt) {
   T.dark = lightAt(BODY.x, BODY.y + 1.2, BODY.z) < 0.15 && !(HUD.told > 0) ? T.dark + 0.5 : 0;
   if (T.dark < 1.5) return;
   TAIL.run.lampTold = 1;
-  hudTell(`Your suit has a lamp (${PLAYWITH.now === "pad" ? "down on the cross" : PLAYWITH.now === "touch" ? "the Lamp button" : "L"}). Whoever walks here will see it too.`, 6);
+  hudTell(
+    `Your suit has a lamp (${PLAYWITH.now === "pad" ? "down on the cross" : PLAYWITH.now === "touch" ? "the Lamp button" : "L"}). Whoever walks here will see it too.`,
+    6,
+  );
 }
 // how much sooner a foe at d metres knows you, with the lamp on: from far it is a star in a black corridor, less so when you turn your back
 function tailLampNotice(f, d) {
@@ -72,7 +80,8 @@ function tailLampPlace() {
   T.gun ||= { reach: 9, power: 15, cone: 150, fill: l.fill, burn: l.burn };
   const mine = T.k > 0 && GUN.flash <= 0.35 && !(GUN.away > 0);
   if (!mine) {
-    if (l.cone === T.mine.cone) (Object.assign(l, T.gun), (l.wide = Math.tan((75 * Math.PI) / 180)), (l.mat = lampMat(l)), (l.stale = true)); // (a shot: the gun has its lamp back)
+    if (l.cone === T.mine.cone)
+      (Object.assign(l, T.gun), (l.wide = Math.tan((75 * Math.PI) / 180)), (l.mat = lampMat(l)), (l.stale = true)); // (a shot: the gun has its lamp back)
     return;
   }
   const was = l.cone !== T.mine.cone;

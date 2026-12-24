@@ -5,14 +5,26 @@
 const TAIL_HAZARD = {};
 const TAILQK = { roll: [42, 66], warn: 2.6, run: 3.1, shaft: 1.55, rest: 2.2, hold: 14, horn: 1.7, whine: 0.75, flash: 24 };
 Object.assign(SFX, {
-  tailRollFar: k => (k.tone("sine", 41, 33, 2.4, 0.5, 0, 0.8), k.tone("triangle", 83, 61, 2.2, 0.16, 0.2, 0.7, 420), k.nz(2.2, 240, 120, 0.24, "lowpass", 0.8, 0.1, 0.7)),
+  tailRollFar: k => (
+    k.tone("sine", 41, 33, 2.4, 0.5, 0, 0.8),
+    k.tone("triangle", 83, 61, 2.2, 0.16, 0.2, 0.7, 420),
+    k.nz(2.2, 240, 120, 0.24, "lowpass", 0.8, 0.1, 0.7)
+  ),
   tailCreak: k => { for (let i = 0; i < 5; i++) k.tone("triangle", 210 - i * 14, 260 + i * 9, 0.13, 0.13, i * 0.12 + 0.03 * Math.random(), 0.04, 1200); k.nz(0.6, 800, 500, 0.08, "bandpass", 4, 0, 0.2); }, // prettier-ignore
   tailPawl: k => { for (let i = 0; i < 4; i++) k.nz(0.04, 1300, 500, 0.32, "bandpass", 3, i * 0.17), k.tone("triangle", 240, 150, 0.05, 0.2, i * 0.17); }, // prettier-ignore
   tailCast: k => (k.nz(0.4, 500, 260, 0.2, "lowpass", 0.8, 0, 0.1), k.tone("triangle", 74, 70, 0.45, 0.14, 0, 0.1)),
-  tailDrop: k => (k.nz(0.45, 420, 90, 0.9, "lowpass", 0.8), k.tone("sine", 74, 34, 0.5, 0.8), k.nz(0.5, 1600, 500, 0.22, "bandpass", 1, 0.05)),
+  tailDrop: k => (
+    k.nz(0.45, 420, 90, 0.8, "lowpass", 0.8),
+    k.tone("sine", 74, 34, 0.5, 0.7),
+    k.nz(0.5, 1600, 500, 0.22, "bandpass", 1, 0.05)
+  ),
   tailHorn: k => { for (const t of [0, 0.62, 1.24]) k.tone("sawtooth", 233, 220, 0.36, 0.2, t, 0.04, 900), k.tone("square", 117, 110, 0.36, 0.1, t, 0.04, 500); }, // prettier-ignore
   tailBrim: k => (k.tone("sine", 320, 1500, 0.75, 0.16, 0, 0.5), k.tone("triangle", 160, 760, 0.75, 0.08, 0, 0.5, 2400)),
-  tailBurnUp: k => (k.nz(0.14, 5200, 1800, 0.5, "bandpass", 0.8), k.tone("sine", 1500, 180, 0.35, 0.26), k.nz(0.7, 3000, 700, 0.1, "bandpass", 2, 0.1)),
+  tailBurnUp: k => (
+    k.nz(0.14, 5200, 1800, 0.5, "bandpass", 0.8),
+    k.tone("sine", 1500, 180, 0.35, 0.26),
+    k.nz(0.7, 3000, 700, 0.1, "bandpass", 2, 0.1)
+  ),
 });
 for (let i = 0; i < 3; i++)
   SFX["tailChime" + i] = k => { [1, 1.5, 2.01, 2.67].forEach((m, j) => k.tone("sine", 620 * m * (1 + i * 0.12), 618 * m * (1 + i * 0.12), 1.5 - j * 0.2, 0.13 / (1 + j * 0.5), j * 0.05 + 0.02 * Math.random(), 0.004)); }; // prettier-ignore
@@ -30,11 +42,18 @@ function tailHit(f, n, x, z, push = 2) {
   f.shipT = FOES.t + 1.2;
   vset(FA, f.p.x - x, 0, f.p.z - z);
   const l = len2(FA[0], FA[2]) || 1;
-  (FA[0] /= l), (FA[2] /= l), (f.hp -= n);
+  ((FA[0] /= l), (FA[2] /= l), (f.hp -= n));
   sfx("thud", f.p.pos, 1);
   if (f.hp <= 0) foeFall(f, FA, 2.8, false);
   else if (f.awake) foeStagger(f, FA, push);
-  else (sfx("grunt", f.p.pos, 1), (f.kickX = FA[0] * push * 1.6), (f.kickZ = FA[2] * push * 1.6), (f.p.leanV -= 2.2), (f.wary = true), (f.ways = 0), foeHears(f, x, z, 0.5));
+  else
+    (sfx("grunt", f.p.pos, 1),
+      (f.kickX = FA[0] * push * 1.6),
+      (f.kickZ = FA[2] * push * 1.6),
+      (f.p.leanV -= 2.2),
+      (f.wary = true),
+      (f.ways = 0),
+      foeHears(f, x, z, 0.5));
   return true;
 }
 const tailStands = f => !f.dead && !f.off && f.state !== "held";
@@ -80,7 +99,8 @@ function tailLane(W, K, wide, long, y1, least = 3.4) {
 }
 // an iron-bound crate into boxes m, its middle at zero, its underside at y
 function tailBound(m, ax, l, w, h, y, c, iron, rnd) {
-  const q = (u0, v0, d0, u1, v1, d1, col, o) => (ax ? m.box(d0, v0, u0, d1, v1, u1, col, o) : m.box(u0, v0, d0, u1, v1, d1, col, o));
+  const q = (u0, v0, d0, u1, v1, d1, col, o) =>
+    ax ? m.box(d0, v0, u0, d1, v1, u1, col, o) : m.box(u0, v0, d0, u1, v1, d1, col, o);
   q(-l / 2 + 0.03, y + 0.03, -w / 2 + 0.03, l / 2 - 0.03, y + h - 0.03, w / 2 - 0.03, c, TAILW);
   for (const s of [-l / 2, l / 2 - 0.08]) for (const d of [-w / 2, w / 2 - 0.08]) q(s, y, d, s + 0.08, y + h, d + 0.08, iron, TAILW); // prettier-ignore
   for (const v of [y, y + h - 0.08]) {
@@ -94,7 +114,21 @@ function tailBound(m, ax, l, w, h, y, c, iron, rnd) {
 // ---------- a load that goes along a lane: on the floor (hauler) or on a chain (crank) ----------
 // S: { q, m, ax, line, a, b, u, v, dir, half, wide, wait, warn, stop, pip, speed, id }. It stands at a or b; tailLoadGo starts it; it warns, runs, and stops short when it has hit you
 function tailLoadMake(W, K, L, m, half, wide, speed) {
-  const S = { q: K.room, m, ...L, u: L.a, v: 0, dir: 1, half, wide, speed, warn: 0, wait: 0, id: "slide:" + K.room.id, stop: tailStopper(K) };
+  const S = {
+    q: K.room,
+    m,
+    ...L,
+    u: L.a,
+    v: 0,
+    dir: 1,
+    half,
+    wide,
+    speed,
+    warn: 0,
+    wait: 0,
+    id: "slide:" + K.room.id,
+    stop: tailStopper(K),
+  };
   if (tailIsDone(S.id)) ((S.u = L.b), (S.dir = -1));
   tailLoadSet(S);
   tailLoadStand(S);
@@ -141,7 +175,7 @@ function tailLoadTick(S, dt, near) {
   tailLoadSet(S);
 }
 function tailLoadEnd(S, short) {
-  sfx(short ? "clank" : "slam", S.m.at, 0.7), tailLoud(S.m.at[0], S.m.at[2], 9);
+  (sfx(short ? "clank" : "slam", S.m.at, 0.7), tailLoud(S.m.at[0], S.m.at[2], 9));
   S.v = 0;
   S.dir = -S.dir;
   S.wait = TAILQK.rest;
@@ -180,7 +214,8 @@ TAIL_HAZARD.hauler = {
       tailEmit("roll", { dir: R.dir, in: R.warn });
       for (const m of H.hung) m.sway = 1.4;
       for (const S of H.loads) if (S.dir === R.dir) tailLoadGo(S, TAILQK.warn);
-      for (let i = 0; i < 9; i++) fxSpark(BODY.x + (Math.random() - 0.5) * 5, 2.3, BODY.z + (Math.random() - 0.5) * 5, 0, -0.4, 0, 0.3, 1.2);
+      for (let i = 0; i < 9; i++)
+        fxSpark(BODY.x + (Math.random() - 0.5) * 5, 2.3, BODY.z + (Math.random() - 0.5) * 5, 0, -0.4, 0, 0.3, 1.2);
     }
     for (const S of H.loads) {
       const near = tailNearRoom(W, S.q);
@@ -212,7 +247,16 @@ function tailCartBuild(W, K, L, l, w) {
   const a = L.a - l / 2, b = L.b + l / 2, h = 1.12; // prettier-ignore
   for (const d of [-w / 2 + 0.12, w / 2 - 0.12]) box(a, 0.001, d - 0.05, b, 0.016, d + 0.05, WORN, TAILS);
   // (yellow bars across the lane, worn through where it runs)
-  tailCut(a, b, 0.7, (p, t, i) => i % 2 || [-1, 1].forEach(s => box(p, 0.001, s * (w / 2) - 0.06, t, 0.006, s * (w / 2) + 0.06, H.yellow, { wear: 1, solid: false, rim: 0 })));
+  tailCut(
+    a,
+    b,
+    0.7,
+    (p, t, i) =>
+      i % 2 ||
+      [-1, 1].forEach(s =>
+        box(p, 0.001, s * (w / 2) - 0.06, t, 0.006, s * (w / 2) + 0.06, H.yellow, { wear: 1, solid: false, rim: 0 }),
+      ),
+  );
   for (const u of [a - 0.05, b - 0.01]) box(u, 0, -w * 0.36, u + 0.06, 0.12, w * 0.36, H.red, TAILS);
   const m = new Mover("cart", r, ax ? [line, 0, L.a] : [L.a, 0, line]), q = tailBound(m, ax, l, w, h, 0.14, K.rnd.pick([H.blue, H.sand, H.green, H.rust]), H.iron, K.rnd); // prettier-ignore
   for (const s of [-0.38, -0.02, 0.34]) q(s, 0.017, -w / 2 + 0.05, s + 0.09, 0.14, w / 2 - 0.05, 15, TAILS);
@@ -240,14 +284,27 @@ function tailNetBuild(W, K) {
   for (const [a, b] of [[-0.52, 0.52]]) for (let i = 0; i < 5; i++) { const t = lerp(a, b, i / 4); m.box(t - 0.012, -0.02, -0.5, t + 0.012, 0.004, 0.5, rope, TAILC), m.box(-0.52, -0.024, t - 0.012, 0.52, 0, t + 0.012, rope, TAILC); for (const e of [-1, 1]) (m.box(t - 0.012, 0, e * 0.5 - 0.012, t + 0.012, 0.62, e * 0.5 + 0.012, rope, TAILC), m.box(e * 0.52 - 0.012, 0, t - 0.012, e * 0.52 + 0.012, 0.62, t + 0.012, rope, TAILC)); } // prettier-ignore
   for (const v of [0.2, 0.42, 0.62]) for (const e of [-1, 1]) (m.box(-0.52, v, e * 0.5 - 0.013, 0.52, v + 0.024, e * 0.5 + 0.013, rope, TAILC), m.box(e * 0.52 - 0.013, v, -0.5, e * 0.52 + 0.013, v + 0.024, 0.5, rope, TAILC)); // prettier-ignore
   const up = new Mover("netRope", r, [0, 0, 0]);
-  for (const a of [-0.5, 0.5]) for (const b of [-0.48, 0.48]) cable(up, [x + a, y + 0.62, z + b], [x, y + 1.1, z], 0, rope, 0.014);
-  cable(up, [x, y + 1.1, z], [x, top, z], 0, rope, 0.018), cable(up, knee, [C[0], 1.2, C[2]], 0, rope, 0.018);
+  for (const a of [-0.5, 0.5])
+    for (const b of [-0.48, 0.48]) cable(up, [x + a, y + 0.62, z + b], [x, y + 1.1, z], 0, rope, 0.014);
+  (cable(up, [x, y + 1.1, z], [x, top, z], 0, rope, 0.018), cable(up, knee, [C[0], 1.2, C[2]], 0, rope, 0.018));
   r.box(x - 0.09, top - 0.02, z - 0.05, x + 0.09, K.h, z + 0.05, H.iron, TAILS);
   cable(r, [x, top + 0.02, z], knee, 0.05, rope, 0.018);
   // the cleat, and yellow on the floor where nobody should stand
-  s.put(u - 0.16, 1.06, 0.05, u + 0.16, 1.12, 0.14, H.iron, TAILS), s.put(u - 0.05, 1.0, 0.05, u + 0.05, 1.18, 0.11, H.yellow, TAILS), s.put(u - 0.09, 0.62, 0.06, u + 0.09, 1.0, 0.12, rope, TAILC);
-  for (const e of [-1, 1]) (r.box(x - 0.66, 0.001, z + e * 0.63 - 0.03, x + 0.66, 0.006, z + e * 0.63 + 0.03, H.yellow, { wear: 1, solid: false, rim: 0 }), r.box(x + e * 0.63 - 0.03, 0.001, z - 0.6, x + e * 0.63 + 0.03, 0.006, z + 0.6, H.yellow, { wear: 1, solid: false, rim: 0 }));
-  K.mover(m), K.mover(up);
+  (s.put(u - 0.16, 1.06, 0.05, u + 0.16, 1.12, 0.14, H.iron, TAILS),
+    s.put(u - 0.05, 1.0, 0.05, u + 0.05, 1.18, 0.11, H.yellow, TAILS),
+    s.put(u - 0.09, 0.62, 0.06, u + 0.09, 1.0, 0.12, rope, TAILC));
+  for (const e of [-1, 1])
+    (r.box(x - 0.66, 0.001, z + e * 0.63 - 0.03, x + 0.66, 0.006, z + e * 0.63 + 0.03, H.yellow, {
+      wear: 1,
+      solid: false,
+      rim: 0,
+    }),
+      r.box(x + e * 0.63 - 0.03, 0.001, z - 0.6, x + e * 0.63 + 0.03, 0.006, z + 0.6, H.yellow, {
+        wear: 1,
+        solid: false,
+        rim: 0,
+      }));
+  (K.mover(m), K.mover(up));
   const N = { q: K.room, m, up, x, z, y, id, v: 0, warn: 0, down: tailIsDone(id), stop: tailStopper(K) };
   if (N.down) ((m.at[1] = 0), (up.hidden = true), N.stop.set([x - 0.55, 0, z - 0.52, x + 0.55, 0.8, z + 0.52]));
   K.use({ at: C, near: 1.8, say: () => (N.down || N.warn > 0 || N.v ? "" : "Let the rope go"), go: () => tailNetGo(N, 0.55) });
@@ -271,13 +328,16 @@ function tailNetTick(N, dt, W) {
   N.m.at[1] -= N.v * dt;
   if (N.m.at[1] < 1.75 && !N.hit) {
     N.hit = true;
-    if (len2(BODY.x - N.x, BODY.z - N.z) < 0.85) (fightHurt(2, [N.x, 1.5, N.z]), (BODY.vx += (BODY.x - N.x) * 5), (BODY.vz += (BODY.z - N.z) * 5));
-    for (const f of FOES.list) if (tailStands(f) && len2(f.p.x - N.x, f.p.z - N.z) < 0.95 && tailHit(f, 5, N.x, N.z, 2)) tailEmit("shipHits", { foe: f, by: "net" });
+    if (len2(BODY.x - N.x, BODY.z - N.z) < 0.85)
+      (fightHurt(2, [N.x, 1.5, N.z]), (BODY.vx += (BODY.x - N.x) * 5), (BODY.vz += (BODY.z - N.z) * 5));
+    for (const f of FOES.list)
+      if (tailStands(f) && len2(f.p.x - N.x, f.p.z - N.z) < 0.95 && tailHit(f, 5, N.x, N.z, 2))
+        tailEmit("shipHits", { foe: f, by: "net" });
   }
   if (N.m.at[1] > 0) return;
   ((N.m.at[1] = 0), (N.v = 0), (N.down = true));
   tailSetDone(N.id);
-  sfx("tailDrop", N.m.at, 1), tailLoud(N.x, N.z, 16);
+  (sfx("tailDrop", N.m.at, 1), tailLoud(N.x, N.z, 16));
   for (let i = 0; i < 10; i++) fxSpark(N.x, 0.1, N.z, (Math.random() - 0.5) * 4, 0.7, (Math.random() - 0.5) * 4, 0.5, 0.9);
   N.push = 0.35;
   N.stop.set([N.x - 0.55, 0, N.z - 0.52, N.x + 0.55, 0.8, N.z + 0.52]);
@@ -303,7 +363,11 @@ TAIL_HAZARD.crank = {
       S.pip.hidden = !(S.warn > 0 && Math.floor(S.warn * 8) & 1) && !S.v;
       if (!S.v && !(S.warn > 0)) {
         S.wait -= dt;
-        if (on && S.wait <= 0) (tailLoadGo(S, 0.9), near && (sfx("tailPawl", S.m.at, 0.9), tailOnceTell("shaft", "The shaft pulls that load across, as long as there is power.", 4)));
+        if (on && S.wait <= 0)
+          (tailLoadGo(S, 0.9),
+            near &&
+              (sfx("tailPawl", S.m.at, 0.9),
+              tailOnceTell("shaft", "The shaft pulls that load across, as long as there is power.", 4)));
       }
       // (the power goes: it runs out and hangs where it is)
       if (S.v && !on) { S.v = 0; tailLoadStand(S), (S.wait = 0.5), (S.dead = true); sfx("clank", S.m.at, 0.5); continue; } // prettier-ignore
@@ -315,16 +379,25 @@ TAIL_HAZARD.crank = {
 function tailHoistBuild(W, K, L) {
   const r = K.r, C = TAILK, { ax, line } = L, y = Math.min(K.h - 0.34, 3.7), l = 0.86, w = 0.8, foot = 0.42, h = 0.84, box = (u0, v0, d0, u1, v1, d1, c, q) => (ax ? r.box(line + d0, v0, u0, line + d1, v1, u1, c, q) : r.box(u0, v0, line + d0, u1, v1, line + d1, c, q)); // prettier-ignore
   const a = L.a - l / 2 - 0.05, b = L.b + l / 2 + 0.05; // prettier-ignore
-  box(a, y, -0.03, b, y + 0.14, 0.03, C.iron, TAILS), box(a, y - 0.03, -0.09, b, y, 0.09, C.brass, TAILS);
+  (box(a, y, -0.03, b, y + 0.14, 0.03, C.iron, TAILS), box(a, y - 0.03, -0.09, b, y, 0.09, C.brass, TAILS));
   tailCut(a, b, 1.9, p => box(p + 0.1, y + 0.14, -0.035, p + 0.17, K.h, 0.035, C.iron, TAILS));
   // a brass strip let into the deck under it, bright in the middle
-  for (const d of [-0.42, 0.42]) box(a, 0.001, d - 0.02, b, 0.007, d + 0.02, tailDim(C.brass, 0.8), { wear: 1, solid: false, rim: 0.2 });
+  for (const d of [-0.42, 0.42])
+    box(a, 0.001, d - 0.02, b, 0.007, d + 0.02, tailDim(C.brass, 0.8), { wear: 1, solid: false, rim: 0.2 });
   const m = new Mover("hoist", r, ax ? [line, 0, L.a] : [L.a, 0, line]), q = tailBound(m, ax, l, w, h, foot, K.rnd.pick([C.wood, C.green, C.ox]), C.iron, K.rnd); // prettier-ignore
-  for (const s of [-1, 1]) q(s * (l / 2 + 0.012) - 0.012, foot + 0.28, -w * 0.32, s * (l / 2 + 0.012) + 0.012, foot + 0.56, w * 0.32, C.brass, { kind: "hazard", wear: 1, solid: false });
+  for (const s of [-1, 1])
+    q(s * (l / 2 + 0.012) - 0.012, foot + 0.28, -w * 0.32, s * (l / 2 + 0.012) + 0.012, foot + 0.56, w * 0.32, C.brass, {
+      kind: "hazard",
+      wear: 1,
+      solid: false,
+    });
   for (const s of [-1, 1]) for (const d of [-1, 1]) cable(m, ax ? [d * w * 0.4, foot + h, s * l * 0.4] : [s * l * 0.4, foot + h, d * w * 0.4], [0, foot + h + 0.42, 0], 0, C.iron, 0.014); // prettier-ignore
-  tailCut(foot + h + 0.42, y - 0.12, 0.11, (p, t, i) => (i % 2 ? q(-0.03, p, -0.012, 0.03, t + 0.012, 0.012, C.iron, SOFT) : q(-0.012, p, -0.03, 0.012, t + 0.012, 0.03, C.iron, SOFT)));
+  tailCut(foot + h + 0.42, y - 0.12, 0.11, (p, t, i) =>
+    i % 2 ? q(-0.03, p, -0.012, 0.03, t + 0.012, 0.012, C.iron, SOFT) : q(-0.012, p, -0.03, 0.012, t + 0.012, 0.03, C.iron, SOFT),
+  );
   q(-0.17, y - 0.13, -0.11, 0.17, y - 0.035, 0.11, C.iron, TAILS);
-  for (const s of [-0.11, 0.11]) for (const d of [-1, 1]) q(s - 0.045, y - 0.03, d * 0.06 - 0.02, s + 0.045, y + 0.07, d * 0.06 + 0.02, C.brass, SOFT);
+  for (const s of [-0.11, 0.11])
+    for (const d of [-1, 1]) q(s - 0.045, y - 0.03, d * 0.06 - 0.02, s + 0.045, y + 0.07, d * 0.06 + 0.02, C.brass, SOFT);
   K.mover(m);
   const S = tailLoadMake(W, K, L, m, l / 2, w / 2, TAILQK.shaft), pip = (S.pip = new Mover("hoistPip", r, m.at)); // prettier-ignore
   S.top = 1.1;
@@ -337,10 +410,23 @@ function tailHoistBuild(W, K, L) {
   const c = K.along(0.5, 0.3, { reach: true });
   if (c) {
     const u = (c.a + c.b) / 2, at = tailAt(c.put, u, 1.2, 0.2), lev = [0, 1].map(i => { const g = new Mover("clutch", r, at), p = wallFace({ box: (x0, y0, z0, x1, y1, z1, col, o) => g.box(x0 - at[0], y0 - at[1], z0 - at[2], x1 - at[0], y1 - at[1], z1 - at[2], col, o) }, c.side, c.put.line), s = i ? -1 : 1; p(u - 0.018, 1.2 + Math.min(0, s * 0.26), 0.13, u + 0.018, 1.2 + Math.max(0, s * 0.26), 0.165, C.iron, SOFT), p(u - 0.04, 1.2 + s * 0.26 - 0.035, 0.11, u + 0.04, 1.2 + s * 0.26 + 0.035, 0.185, C.wood, SOFT); return K.mover(g); }); // prettier-ignore
-    c.put(u - 0.15, 0.86, 0.05, u + 0.15, 1.54, 0.1, C.ox, TAILW), c.put(u - 0.06, 1.13, 0.1, u + 0.06, 1.27, 0.15, C.brass, SOFT), c.put(u - 0.03, 1.54, 0.06, u + 0.03, K.h - 0.3, 0.1, C.iron, TAILS);
+    (c.put(u - 0.15, 0.86, 0.05, u + 0.15, 1.54, 0.1, C.ox, TAILW),
+      c.put(u - 0.06, 1.13, 0.1, u + 0.06, 1.27, 0.15, C.brass, SOFT),
+      c.put(u - 0.03, 1.54, 0.06, u + 0.03, K.h - 0.3, 0.1, C.iron, TAILS));
     const show = () => ((lev[0].hidden = S.off), (lev[1].hidden = !S.off));
     show();
-    K.use({ at, near: 1.8, say: () => (S.off ? "Put the load on the shaft" : "Take the load off the shaft"), go: () => ((S.off = !S.off), show(), sfx("tailPawl", at, 0.8), tailLoud(at[0], at[2], 4), tailSetDone("clutch:" + K.room.id, S.off)) });
+    K.use({
+      at,
+      near: 1.8,
+      say: () => (S.off ? "Put the load on the shaft" : "Take the load off the shaft"),
+      go: () => (
+        (S.off = !S.off),
+        show(),
+        sfx("tailPawl", at, 0.8),
+        tailLoud(at[0], at[2], 4),
+        tailSetDone("clutch:" + K.room.id, S.off)
+      ),
+    });
   }
   return S;
 }
@@ -391,14 +477,16 @@ function tailChimeBuild(W, d, r) {
   for (let i = 0; i < n; i++) {
     const u = d.at + ((i + 0.5) / n - 0.5) * (d.w - 0.12), l = 0.3 + 0.32 * r(), t = 0.24 + 0.2 * r(), m = new Mover("chime", room, at(u)); // prettier-ignore
     m.box(-0.0025, -t, -0.0025, 0.0025, 0, 0.0025, TAILQ.bone, TAILC);
-    m.box(-0.015, -t - l, -0.009, 0.015, -t, 0.009, TAILQ.pipe, { solid: false, rim: 0.7, wear: 0.4 }), m.box(-0.009, -t - l + 0.002, -0.015, 0.009, -t - 0.002, 0.015, TAILQ.pipe, { solid: false, rim: 0.7, wear: 0.4 });
-    W.movers.push(m), tubes.push(m);
+    (m.box(-0.015, -t - l, -0.009, 0.015, -t, 0.009, TAILQ.pipe, { solid: false, rim: 0.7, wear: 0.4 }),
+      m.box(-0.009, -t - l + 0.002, -0.015, 0.009, -t - 0.002, 0.015, TAILQ.pipe, { solid: false, rim: 0.7, wear: 0.4 }));
+    (W.movers.push(m), tubes.push(m));
   }
   W.haz.chimes.push({ d, line, tubes, k: 0, s: 0, t: 0, n: r.int(0, 2), x: at(d.at)[0], z: at(d.at)[2], y: top - 0.6 });
 }
 function tailChimeRing(c, you, under) {
   c.t = 1.5;
-  sfx("tailChime" + c.n, [c.x, c.y, c.z], you ? 0.9 : 0.8);
+  const ring = "tailChime" + c.n;
+  sfx(ring, [c.x, c.y, c.z], you ? 0.9 : 0.8);
   tailEmit("chime", { you, door: c.d.id });
   if (!you) return;
   tailLoud(c.x, c.z, under ? 3 : 12);
@@ -433,7 +521,8 @@ TAIL_HAZARD.green = {
       const n = H.fires[q.id], v = W.airs[q.id], full = q.air ? 1 : 0; // prettier-ignore
       if (n) W.airs[q.id] = Math.max(0, v - (dt * n) / (0.9 * (q.x1 - q.x0) * (q.z1 - q.z0) * 0.62));
       else if (v < full) W.airs[q.id] = Math.min(full, v + dt / 45);
-      if (v >= 0.3 !== W.airs[q.id] >= 0.3) ((news = true), n && TAIL.at === q && tailOnceTell("smoke", "The fire has eaten the air in here.", 3.5));
+      if (v >= 0.3 !== W.airs[q.id] >= 0.3)
+        ((news = true), n && TAIL.at === q && tailOnceTell("smoke", "The fire has eaten the air in here.", 3.5));
     }
     if (news) tailAirSigns(W);
   },
@@ -466,7 +555,8 @@ TAIL_HAZARD.lockup = {
     if (W.power.some(v => v > 0.5) && (R.t -= dt) <= 0) {
       ((R.t = 46 + 14 * R.r()), (R.sec = (R.sec + 1) % (W.plan.parts || 1)));
       const list = Object.values(W.doors).filter(D => D.eye && !D.lock && !tailPairOf(D) && (tailPartOf(W, D.d.a) === R.sec) !== (tailPartOf(W, D.d.b) === R.sec)); // prettier-ignore
-      if (list.length) (tailSeal(W, list, TAILQK.hold * 0.7), tailOnceTell("round", "A horn. This part of her is about to shut.", 4));
+      if (list.length)
+        (tailSeal(W, list, TAILQK.hold * 0.7), tailOnceTell("round", "A horn. This part of her is about to shut.", 4));
     }
     for (const id in W.doors) {
       const D = W.doors[id];
@@ -522,13 +612,18 @@ function tailLeverBuild(W, K) {
   const at0 = s || K.along(0.5, 0.24, { reach: true });
   if (!at0) return false;
   const p = at0.put, u = (at0.a + at0.b) / 2, C = TAILL, at = tailAt(p, u, 1.25, 0.2), q = K.room; // prettier-ignore
-  p(u - 0.17, 0.98, 0.045, u + 0.17, 1.56, 0.1, C.line, TAILW), p(u - 0.12, 1.03, 0.1, u + 0.12, 1.51, 0.112, C.dark, SOFT), p(u - 0.18, 1.56, 0.045, u + 0.18, 1.6, 0.14, C.steel, TAILS);
+  (p(u - 0.17, 0.98, 0.045, u + 0.17, 1.56, 0.1, C.line, TAILW),
+    p(u - 0.12, 1.03, 0.1, u + 0.12, 1.51, 0.112, C.dark, SOFT),
+    p(u - 0.18, 1.56, 0.045, u + 0.18, 1.6, 0.14, C.steel, TAILS));
   p(u - 0.05, 1.18, 0.112, u + 0.05, 1.3, 0.15, C.steel, SOFT);
   const m = new Mover("sealLever", K.r, at), lamp = new Mover("sealLamp", K.r, tailAt(p, u, 1.66, 0.1)), ns = at0.side === "N" || at0.side === "S"; // prettier-ignore
-  const o = TAIL_OUT[at0.side]; m.box(-0.02 - Math.abs(o[0]) * 0.03, -0.03, -0.02 - Math.abs(o[2]) * 0.03, 0.02, 0.2, 0.02, C.steel, SOFT), m.box(ns ? -0.09 : -0.03, 0.18, ns ? -0.03 : -0.09, ns ? 0.09 : 0.03, 0.24, ns ? 0.03 : 0.09, [0.8, 0.14, 0.08], SOFT); // prettier-ignore
-  Object.assign(lamp.box(-0.035, -0.035, -0.035, 0.035, 0.035, 0.035, [1, 0.16, 0.08], { glow: 0.6, solid: false }), { lampless: true });
+  const o = TAIL_OUT[at0.side];
+  m.box(-0.02 - Math.abs(o[0]) * 0.03, -0.03, -0.02 - Math.abs(o[2]) * 0.03, 0.02, 0.2, 0.02, C.steel, SOFT), m.box(ns ? -0.09 : -0.03, 0.18, ns ? -0.03 : -0.09, ns ? 0.09 : 0.03, 0.24, ns ? 0.03 : 0.09, [0.8, 0.14, 0.08], SOFT); // prettier-ignore
+  Object.assign(lamp.box(-0.035, -0.035, -0.035, 0.035, 0.035, 0.035, [1, 0.16, 0.08], { glow: 0.6, solid: false }), {
+    lampless: true,
+  });
   lamp.hidden = true;
-  K.mover(m), K.mover(lamp);
+  (K.mover(m), K.mover(lamp));
   const V = { q, at, m, lamp, t: 0 }, live = () => W.power[q.power] > 0.4; // prettier-ignore
   const open = () => tailSealsOf(W, q);
   K.use({ at, near: 1.8, say: () => (!live() || open().some(D => D.seal > 0) ? "" : open().some(D => D.held > 0) ? "Let the doors go" : "Shut this room off"), go: () => { const l = open(); if (l.some(D => D.held > 0)) return void l.forEach(D => D.held > 0 && tailSealOff(D)); sfx("switch", at, 1); V.t = 0.6; tailSeal(W, l, TAILQK.hold); } }); // prettier-ignore
@@ -541,7 +636,9 @@ function tailLeverBuild(W, K) {
 TAIL_HAZARD.lamp = {
   *build(W) {
     let n = 0;
-    for (const q of tailHazRooms(W, W.seed.fork("loose")).sort((a, b) => (b.role === "hall" || b.role === "heart") - (a.role === "hall" || a.role === "heart"))) {
+    for (const q of tailHazRooms(W, W.seed.fork("loose")).sort(
+      (a, b) => (b.role === "hall" || b.role === "heart") - (a.role === "hall" || a.role === "heart"),
+    )) {
       if (n > 5) break;
       if (W.kits[q.id].r.lamps.length && tailSwitchBuild(W, W.kits[q.id])) n++;
       yield;
@@ -572,10 +669,14 @@ function tailSwitchBuild(W, K) {
   const s = K.along(0.46, 0.22, { reach: true });
   if (!s) return false;
   const p = s.put, u = (s.a + s.b) / 2, C = TAILM, at = tailAt(p, u, 1.3, 0.16), front = tailMid(s, 0.75), q = K.room; // prettier-ignore
-  p(u - 0.14, 1.06, 0.05, u + 0.14, 1.54, 0.09, C.mustard, TAILW), p(u - 0.1, 1.1, 0.09, u + 0.1, 1.5, 0.1, C.dark, SOFT), p(u - 0.022, 1.54, 0.05, u + 0.022, K.h - 0.2, 0.08, C.dark, TAILS);
+  (p(u - 0.14, 1.06, 0.05, u + 0.14, 1.54, 0.09, C.mustard, TAILW),
+    p(u - 0.1, 1.1, 0.09, u + 0.1, 1.5, 0.1, C.dark, SOFT),
+    p(u - 0.022, 1.54, 0.05, u + 0.022, K.h - 0.2, 0.08, C.dark, TAILS));
   p(u - 0.045, 1.13, 0.1, u + 0.045, 1.21, 0.135, [0.7, 0.2, 0.1], SOFT);
   // (a drop of light in it that never goes out: you find it in the dark)
-  Object.assign(p(u - 0.02, 1.44, 0.1, u + 0.02, 1.47, 0.108, [0.3, 0.95, 0.85], { glow: 0.3, solid: false }), { lampless: true });
+  Object.assign(p(u - 0.02, 1.44, 0.1, u + 0.02, 1.47, 0.108, [0.3, 0.95, 0.85], { glow: 0.3, solid: false }), {
+    lampless: true,
+  });
   const knob = [0, 1].map(i => { const m = new Mover("switch", K.r, tailAt(p, u, 1.34, 0.12)), o = TAIL_OUT[s.side], n = Math.abs(o[2]); m.box(-0.03 * n - 0.02 * (1 - n), i ? 0 : -0.06, -0.03 * (1 - n) - 0.02 * n, 0.03 * n + 0.02 * (1 - n), i ? 0.06 : 0, 0.03 * (1 - n) + 0.02 * n, C.bone, SOFT); return K.mover(m); }); // prettier-ignore
   const L = { q, at, front, knob, on: !tailIsDone("lamps:" + q.id), k: 1, dark: 0, whine: 0, flash: 0, rest: 0, lamps: K.r.lamps.map(l => ({ l, v: W.lamps.find(v => v.l === l), power: l.power, base: l.on ?? 1 })), room: K.r }; // prettier-ignore
   const live = () => W.power[q.power] > 0.5 && L.whine <= 0;
@@ -596,8 +697,8 @@ function tailSwitchBuild(W, K) {
 function tailSwitchSet(L, on, W) {
   L.on = on;
   L.dark = 0;
-  (L.knob[0].hidden = on), (L.knob[1].hidden = !on);
-  sfx("switch", L.at, 0.9), sfx(on ? "lightsOn" : "lightsOut", L.at, 0.5);
+  ((L.knob[0].hidden = on), (L.knob[1].hidden = !on));
+  (sfx("switch", L.at, 0.9), sfx(on ? "lightsOn" : "lightsOut", L.at, 0.5));
   noiseMake(L.at[0], L.at[2], 3, 0.15);
   tailSetDone("lamps:" + L.q.id, !on);
   tailEmit("lights", { room: L.q.id, on });
@@ -627,7 +728,7 @@ function tailSwitchTick(L, dt, W) {
 // all of it at once: whoever has it in their eyes sees nothing for a while. You too, unless you looked away
 function tailFlashNow(L, W) {
   const x = (L.q.x0 + L.q.x1) / 2, z = (L.q.z0 + L.q.z1) / 2; // prettier-ignore
-  sfx("tailBurnUp", L.at, 1), tailLoud(x, z, 7);
+  (sfx("tailBurnUp", L.at, 1), tailLoud(x, z, 7));
   if (TAIL.at === L.q || useSees([BODY.x, 1.5, BODY.z], [x, 2, z])) { const off = Math.abs(turnTo(BODY.yaw, Math.atan2(z - BODY.z, x - BODY.x))); if (off < 1.25 && BODY.pitch > -0.75) TAILV.dazzle = 1; } // prettier-ignore
   for (const f of FOES.list) {
     if (!tailStands(f) || tailRoomOf(f.p.x, f.p.z) !== L.q) continue;

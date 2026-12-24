@@ -48,7 +48,7 @@ function tailBurn(b, dt, W) {
   if (Math.random() < dt * 9 * k) fxSpark(b.x + (Math.random() - 0.5) * b.r, b.y + 0.6, b.z + (Math.random() - 0.5) * b.r, (Math.random() - 0.5) * 0.8, 1.6, (Math.random() - 0.5) * 0.8, 1, 0.9);
   if (Math.floor(was / 0.8) !== Math.floor(b.fire / 0.8) && k > 0.4) {
     if (len2(BODY.x - b.x, BODY.z - b.z) < b.r * 0.8) fightHurt(1, [b.x, 0.5, b.z]);
-    for (const f of FOES.list) if (!f.dead && !f.off && len2(f.p.x - b.x, f.p.z - b.z) < b.r + 0.2) { vset(FA, f.p.x - b.x, 0, f.p.z - b.z); const l = len2(FA[0], FA[2]) || 1; FA[0] /= l; FA[2] /= l; if (f.hp !== undefined) f.hp = Math.max(1, f.hp - 1); foeFall(f, FA, 1.6, false); } // prettier-ignore
+    for (const f of FOES.list) if (!f.dead && !f.off && len2(f.p.x - b.x, f.p.z - b.z) < b.r + 0.2) tailHit(f, 1, b.x, b.z, 1.6); // prettier-ignore
     for (const o of TAIL_GROWN.list) if (o.W === W && !o.gone && !(o.fire > 0) && b.fire > 2 && len2(o.x - b.x, o.z - b.z) < o.r + b.r + 0.9) tailLight(o);
     tailLoud(b.x, b.z, 7);
   }

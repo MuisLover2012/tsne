@@ -16,23 +16,55 @@ const TAIL_BASIC = {
   goal: { w: [5, 13], d: [5, 13], h: 3.2 },
   duct: { w: [1.5, 40], d: [1.5, 40], h: 1.22 },
 };
-for (const role in TAIL_BASIC) Object.assign(TAIL_BASIC[role], { id: "plain-" + role, role, plain: true, most: 99, hulls: null, holds: role === "duct" ? [] : ["body", "log", "person", "kit", "thing", "aside", "beat"] });
+for (const role in TAIL_BASIC)
+  Object.assign(TAIL_BASIC[role], {
+    id: "plain-" + role,
+    role,
+    plain: true,
+    most: 99,
+    hulls: null,
+    holds: role === "duct" ? [] : ["body", "log", "person", "kit", "thing", "aside", "beat"],
+  });
 // the kind of a room, whether of a hull or plain
 const tailKind = id => TAIL.rooms[id] || TAIL_BASIC[id.replace("plain-", "")] || TAIL_BASIC.side;
 // how high a room of this kind is
-const tailKindHigh = (k, hull, r) => (k.role === "duct" ? 1.22 : k.h ? (Array.isArray(k.h) ? k.h[0] + (k.h[1] - k.h[0]) * r() : k.h) : hull && hull.h ? hull.h[0] + (hull.h[1] - hull.h[0]) * r() : 2.8);
+const tailKindHigh = (k, hull, r) =>
+  k.role === "duct"
+    ? 1.22
+    : k.h
+      ? Array.isArray(k.h)
+        ? k.h[0] + (k.h[1] - k.h[0]) * r()
+        : k.h
+      : hull && hull.h
+        ? hull.h[0] + (hull.h[1] - hull.h[0]) * r()
+        : 2.8;
 const tailHalf = v => Math.round(v * 2) / 2;
 
 // ---------- the drawing board: rooms put next to each other on half metres. ax: which way the ship's length runs (0: x, 2: z). Its own sides: A before, B behind, L, R ----------
 function tailPlanBoard(hullId, r, o = {}) {
   const hull = TAIL.hulls[hullId] || {},
-    P = { hull, hullId, r, ax: o.ax ?? (r.odds(0.5) ? 0 : 2), rooms: [], links: [], used: {}, need: [...(o.need || [])], goal: null, n: o.n || 12, reach: o.reach || 0 };
+    P = {
+      hull,
+      hullId,
+      r,
+      ax: o.ax ?? (r.odds(0.5) ? 0 : 2),
+      rooms: [],
+      links: [],
+      used: {},
+      need: [...(o.need || [])],
+      goal: null,
+      n: o.n || 12,
+      reach: o.reach || 0,
+    };
   P.sides = P.ax ? { A: "N", B: "S", L: "W", R: "E" } : { A: "W", B: "E", L: "N", R: "S" };
   // does the rectangle keep half a metre from all others (but `but`)
-  P.free = (x0, z0, x1, z1, but) => P.rooms.every(q => q === but || x0 >= q.x1 + 0.499 || x1 <= q.x0 - 0.499 || z0 >= q.z1 + 0.499 || z1 <= q.z0 - 0.499);
+  P.free = (x0, z0, x1, z1, but) =>
+    P.rooms.every(q => q === but || x0 >= q.x1 + 0.499 || x1 <= q.x0 - 0.499 || z0 >= q.z1 + 0.499 || z1 <= q.z0 - 0.499);
   // the kinds that may stand in a slot of this role, those that are asked for first; a hull's own before the plain ones
   P.kinds = role => {
-    const own = Object.values(TAIL.rooms).filter(k => k.role === role && (!k.hulls || k.hulls.includes(hullId)) && (P.used[k.id] || 0) < (k.most || 1)),
+    const own = Object.values(TAIL.rooms).filter(
+        k => k.role === role && (!k.hulls || k.hulls.includes(hullId)) && (P.used[k.id] || 0) < (k.most || 1),
+      ),
       asked = own.filter(k => P.need.includes(k.id)),
       rest = r.mix(own.filter(k => !asked.includes(k)));
     rest.sort((a, b) => (P.used[a.id] || 0) - (P.used[b.id] || 0)); // (what stands here already comes last)
@@ -41,7 +73,7 @@ function tailPlanBoard(hullId, r, o = {}) {
   // a room of a role, w by d: the kind that fits. pick: a kind already chosen
   P.add = (role, x0, z0, w, d, pick) => {
     if (!P.free(x0, z0, x0 + w, z0 + d)) return null;
-    const fits = q => ((k => w >= k.w[0] - 0.01 && w <= k.w[1] + 0.01 && d >= k.d[0] - 0.01 && d <= k.d[1] + 0.01)(q.slot || q)), // (slot: the sizes a kind can do with when the plan says how big; w and d are what it likes)
+    const fits = q => (k => w >= k.w[0] - 0.01 && w <= k.w[1] + 0.01 && d >= k.d[0] - 0.01 && d <= k.d[1] + 0.01)(q.slot || q), // (slot: the sizes a kind can do with when the plan says how big; w and d are what it likes)
       k = pick || P.kinds(role).find(fits) || TAIL_BASIC[role] || TAIL_BASIC.side,
       q = { id: P.rooms.length, kind: k.id, role, x0, z0, x1: x0 + w, z1: z0 + d, h: 0, tags: [], put: [] };
     q.h = role === "duct" ? 1.22 : Math.round(Math.max(2.3, tailKindHigh(k, hull, r)) * 10) / 10;
@@ -56,7 +88,10 @@ function tailPlanBoard(hullId, r, o = {}) {
         b = Math.min(l[1], m ? m[1] : 99);
       return a > b + 0.01 ? null : tailHalf(a + (b - a) * Math.min(1, r() * 1.15));
     };
-    const plain = k.plain && !o.w && !o.d ? { heart: [7, 11], hall: [7, 12], side: [3.5, 7], way: [2.5, 8], set: [5, 9], goal: [6, 10] }[k.role] : null,
+    const plain =
+        k.plain && !o.w && !o.d
+          ? { heart: [7, 11], hall: [7, 12], side: [3.5, 7], way: [2.5, 8], set: [5, 9], goal: [6, 10] }[k.role]
+          : null,
       w = one((o.w && k.slot ? k.slot : k).w, o.w || plain),
       d = one((o.d && k.slot ? k.slot : k).d, o.d || plain);
     return w && d ? [w, d] : null;
@@ -134,9 +169,14 @@ function tailPlanBoard(hullId, r, o = {}) {
   P.tunnel = (a, b, w = 2, o = {}) => {
     const role = o.role || "way",
       ways = [];
-    const strip = (x0, z0, x1, z1) => (x1 - x0 >= w - 0.01 && z1 - z0 >= w - 0.01 && P.free(x0, z0, x1, z1) ? [x0, z0, x1, z1] : null),
+    const strip = (x0, z0, x1, z1) =>
+        x1 - x0 >= w - 0.01 && z1 - z0 >= w - 0.01 && P.free(x0, z0, x1, z1) ? [x0, z0, x1, z1] : null,
       most = o.most || 16;
-    for (const [p, q] of [[a, b], [b, a]]) { // prettier-ignore
+    for (const [p, q] of [
+      [a, b],
+      [b, a],
+    ]) {
+      // prettier-ignore
       // straight, p west or north of q
       const lo = Math.max(p.z0, q.z0), hi = Math.min(p.z1, q.z1), lu = Math.max(p.x0, q.x0), hu = Math.min(p.x1, q.x1); // prettier-ignore
       if (q.x0 - p.x1 >= 2 && q.x0 - p.x1 < most) for (let z = lo; z + w <= hi + 0.01; z += 0.5) { const s = strip(p.x1 + 0.5, z, q.x0 - 0.5, z + w); if (s) ways.push([s]); } // prettier-ignore
@@ -155,13 +195,23 @@ function tailPlanBoard(hullId, r, o = {}) {
     if (!ways.length) return null;
     const size = v => v.reduce((n, s) => n + s[2] - s[0] + s[3] - s[1], 0) + v.length * 2;
     ways.sort((p, q) => size(p) - size(q));
-    const list = r.pick(ways.slice(0, 3)).map(s => P.add(role, s[0], s[1], s[2] - s[0], s[3] - s[1], role === "duct" ? TAIL_BASIC.duct : undefined));
+    const list = r
+      .pick(ways.slice(0, 3))
+      .map(s => P.add(role, s[0], s[1], s[2] - s[0], s[3] - s[1], role === "duct" ? TAIL_BASIC.duct : undefined));
     if (list.some(q => !q)) return null;
     const kind = o.link || (role === "duct" ? "crawl" : "door"),
       all = [a, ...list, b];
     // (which end touches a?)
-    if (list.length > 1 && !tailShared(a, list[0], 1.4)) list.reverse(), all.splice(1, 2, ...list);
-    for (let i = 1; i < all.length; i++) if (!P.link(all[i - 1], all[i], list.includes(all[i - 1]) && list.includes(all[i]) ? (role === "duct" ? "duct" : "arch") : kind)) return null;
+    if (list.length > 1 && !tailShared(a, list[0], 1.4)) (list.reverse(), all.splice(1, 2, ...list));
+    for (let i = 1; i < all.length; i++)
+      if (
+        !P.link(
+          all[i - 1],
+          all[i],
+          list.includes(all[i - 1]) && list.includes(all[i]) ? (role === "duct" ? "duct" : "arch") : kind,
+        )
+      )
+        return null;
     return list;
   };
   return P;
@@ -171,8 +221,10 @@ const lerpT = (a, b, t) => a + (b - a) * t;
 function tailShared(a, b, least = 2) {
   const x = [Math.max(a.x0, b.x0), Math.min(a.x1, b.x1)],
     z = [Math.max(a.z0, b.z0), Math.min(a.z1, b.z1)];
-  if (x[1] - x[0] >= least - 0.01 && (Math.abs(b.z0 - a.z1 - 0.5) < 0.01 || Math.abs(a.z0 - b.z1 - 0.5) < 0.01)) return { ax: 0, line: Math.max(a.z0, b.z0) - 0.25, lo: x[0], hi: x[1] };
-  if (z[1] - z[0] >= least - 0.01 && (Math.abs(b.x0 - a.x1 - 0.5) < 0.01 || Math.abs(a.x0 - b.x1 - 0.5) < 0.01)) return { ax: 2, line: Math.max(a.x0, b.x0) - 0.25, lo: z[0], hi: z[1] };
+  if (x[1] - x[0] >= least - 0.01 && (Math.abs(b.z0 - a.z1 - 0.5) < 0.01 || Math.abs(a.z0 - b.z1 - 0.5) < 0.01))
+    return { ax: 0, line: Math.max(a.z0, b.z0) - 0.25, lo: x[0], hi: x[1] };
+  if (z[1] - z[0] >= least - 0.01 && (Math.abs(b.x0 - a.x1 - 0.5) < 0.01 || Math.abs(a.x0 - b.x1 - 0.5) < 0.01))
+    return { ax: 2, line: Math.max(a.x0, b.x0) - 0.25, lo: z[0], hi: z[1] };
   return null;
 }
 
@@ -196,7 +248,11 @@ const TAIL_SHAPES = {
     const far = P.beside(bits[n - 1], "B", "goal", { u: 0.5 }),
       near = P.beside(bits[0], "A", r.pick(["set", "heart", "set"]), { u: 0.5 }),
       rows = [];
-    for (const [side, line] of [["L", -0.5], ["R", wide + 0.5]]) { // prettier-ignore
+    for (const [side, line] of [
+      ["L", -0.5],
+      ["R", wide + 0.5],
+    ]) {
+      // prettier-ignore
       const roles = r.mix(["hall", "heart", r.pick(["side", "rest"]), r.pick(["side", "hall"])]),
         got = P.row(side, line, r.int(0, 3), u - 0.5, roles, { gap: 0.25 });
       rows.push(got);
@@ -209,7 +265,9 @@ const TAIL_SHAPES = {
       if (got.length && far && r.odds(0.6)) P.link(got[got.length - 1], far);
     }
     // small rooms on the outside of the holds
-    for (const q of r.mix(rows.flat())) if (P.rooms.length < P.n && (q.role === "hall" || q.role === "heart")) P.beside(q, rows[0].includes(q) ? "L" : "R", r.pick(["side", "rest", "side"]), { tight: true });
+    for (const q of r.mix(rows.flat()))
+      if (P.rooms.length < P.n && (q.role === "hall" || q.role === "heart"))
+        P.beside(q, rows[0].includes(q) ? "L" : "R", r.pick(["side", "rest", "side"]), { tight: true });
     P.goals = [far, near].filter(Boolean);
     P.front = bits.filter((q, i) => q.role === "way").concat(rows.flat());
   },
@@ -224,13 +282,22 @@ const TAIL_SHAPES = {
     for (const i of r.mix([0, 1, 2, 3]).slice(0, r.int(1, 2))) P.link(c, ring[i], "door");
     const outer = ["N", "E", "S", "W"].map((side, i) => {
       const q = ring[i], along = side === "N" || side === "S", roles = r.mix(["side", "side", "rest", "heart", "hall"]).slice(0, r.int(1, 3)), a = along ? q.x0 : q.z0, b = along ? q.x1 : q.z1; // prettier-ignore
-      const got = P.row(side, { N: q.z0 - 0.5, S: q.z1 + 0.5, W: q.x0 - 0.5, E: q.x1 + 0.5 }[side], a - r.int(0, 3), b + 4, roles, { gap: 0.2 });
+      const got = P.row(
+        side,
+        { N: q.z0 - 0.5, S: q.z1 + 0.5, W: q.x0 - 0.5, E: q.x1 + 0.5 }[side],
+        a - r.int(0, 3),
+        b + 4,
+        roles,
+        { gap: 0.2 },
+      );
       for (const g of got) P.link(q, g, "door");
       P.chain(got, "door", 0.55);
       return got;
     });
     const i = r.int(0, 3), goal = r.odds(0.4) ? c : P.beside(ring[i], ["N", "E", "S", "W"][i], "goal"); // prettier-ignore
-    for (const q of r.mix(P.rooms)) if (P.rooms.length < P.n - 1 && q !== c && !ring.includes(q)) P.beside(q, r.pick(["N", "S", "E", "W"]), "side", { tight: true });
+    for (const q of r.mix(P.rooms))
+      if (P.rooms.length < P.n - 1 && q !== c && !ring.includes(q))
+        P.beside(q, r.pick(["N", "S", "E", "W"]), "side", { tight: true });
     P.tunnelsLeft = 1;
     P.goals = [goal, ...r.mix(outer.flat())].filter(Boolean);
     P.front = ring.concat(outer.flat());
@@ -255,7 +322,10 @@ const TAIL_SHAPES = {
             q = P.beside(last, way, "way", { ...small, link: "arch", u: 0.5 });
           if (q) from = q;
         }
-        const q = P.beside(from, way, role, { ...lim, link: r.odds(0.4) ? "arch" : "door", u: 0.2 + 0.6 * r() }) || P.beside(from, way, role, {}) || P.beside(last, r.pick(["L", "R", "B"]), role, {});
+        const q =
+          P.beside(from, way, role, { ...lim, link: r.odds(0.4) ? "arch" : "door", u: 0.2 + 0.6 * r() }) ||
+          P.beside(from, way, role, {}) ||
+          P.beside(last, r.pick(["L", "R", "B"]), role, {});
         if (!q) break;
         last = q;
       }
@@ -267,7 +337,14 @@ const TAIL_SHAPES = {
       for (const side of r.mix(["N", "S", "E", "W"]).slice(0, 2)) {
         if (P.rooms.length >= P.n + 1) break;
         const along = side === "N" || side === "S",
-          got = P.row(side, { N: q.z0 - 0.5, S: q.z1 + 0.5, W: q.x0 - 0.5, E: q.x1 + 0.5 }[side], (along ? q.x0 : q.z0) + r.int(0, 1), along ? q.x1 : q.z1, [r.pick(["side", "side", "rest"]), "side", "side"].slice(0, r.int(1, 3)), { most: 5, deep: [3, 6] });
+          got = P.row(
+            side,
+            { N: q.z0 - 0.5, S: q.z1 + 0.5, W: q.x0 - 0.5, E: q.x1 + 0.5 }[side],
+            (along ? q.x0 : q.z0) + r.int(0, 1),
+            along ? q.x1 : q.z1,
+            [r.pick(["side", "side", "rest"]), "side", "side"].slice(0, r.int(1, 3)),
+            { most: 5, deep: [3, 6] },
+          );
         for (const g of got) P.link(q, g, "door");
         P.chain(got, "door", 0.4);
         cells.push(...got);
@@ -287,13 +364,20 @@ const TAIL_SHAPES = {
     while (P.rooms.length < P.n && roles.length && guard++ < 60) {
       const role = roles[0],
         from = r.odds(0.45) ? line : r.pick(P.rooms),
-        q = P.beside(from, r.odds(0.35) ? lean : r.pick(["N", "S", "E", "W"]), role, { tight: true, link: r.odds(0.3) ? "arch" : "door", ...(role === "way" ? (r.odds(0.5) ? { w: [2, 3], d: [4, 8] } : { w: [4, 8], d: [2, 3] }) : {}) });
+        q = P.beside(from, r.odds(0.35) ? lean : r.pick(["N", "S", "E", "W"]), role, {
+          tight: true,
+          link: r.odds(0.3) ? "arch" : "door",
+          ...(role === "way" ? (r.odds(0.5) ? { w: [2, 3], d: [4, 8] } : { w: [4, 8], d: [2, 3] }) : {}),
+        });
       if (!q) continue;
       roles.shift();
       line = q;
     }
-    const goal = P.beside(r.pick(P.rooms.slice(-4)), lean, "goal", { tight: true }) || P.beside(first, r.pick(["N", "S", "E", "W"]), "goal", { tight: true });
-    for (const a of P.rooms) for (const b of P.rooms) if (a.id < b.id && r.odds(0.8)) P.link(a, b, r.odds(0.25) ? "arch" : "door");
+    const goal =
+      P.beside(r.pick(P.rooms.slice(-4)), lean, "goal", { tight: true }) ||
+      P.beside(first, r.pick(["N", "S", "E", "W"]), "goal", { tight: true });
+    for (const a of P.rooms)
+      for (const b of P.rooms) if (a.id < b.id && r.odds(0.8)) P.link(a, b, r.odds(0.25) ? "arch" : "door");
     P.goals = [goal, ...r.mix(P.rooms)].filter(Boolean);
     P.front = P.rooms.filter(q => q !== goal);
     P.tunnelsLeft = 1;
@@ -309,19 +393,24 @@ const TAIL_SHAPES = {
       for (let c = 0; c < cells; c++) {
         const a = u + (c * (len + 0.5)) / cells, b = a + (len + 0.5) / cells - 0.5, ua = tailHalf(a), ub = tailHalf(b); // prettier-ignore
         const L = P.add(role, ...S(ua, -0.5 - deep, ub, -0.5)), R = P.add(role, ...S(ua, wide + 0.5, ub, wide + 0.5 + deep)); // prettier-ignore
-        P.link(bits[i], L, r.odds(0.35) ? "gate" : "door"), P.link(bits[i], R, r.odds(0.35) ? "gate" : "door");
+        (P.link(bits[i], L, r.odds(0.35) ? "gate" : "door"), P.link(bits[i], R, r.odds(0.35) ? "gate" : "door"));
         pairs.push([L, R]);
       }
       u += len + 0.5;
     }
     P.chain(bits, "gate");
     // neighbours in a flank, the same on both sides
-    for (let i = 1; i < pairs.length; i++) if (r.odds(0.5)) (P.link(pairs[i - 1][0], pairs[i][0], "door"), P.link(pairs[i - 1][1], pairs[i][1], "door"));
+    for (let i = 1; i < pairs.length; i++)
+      if (r.odds(0.5)) (P.link(pairs[i - 1][0], pairs[i][0], "door"), P.link(pairs[i - 1][1], pairs[i][1], "door"));
     const end = u - 0.5,
       head = P.beside(bits[n - 1], "B", "goal", { u: 0.5 }),
       foot = P.beside(bits[0], "A", r.pick(["set", "heart"]), { u: 0.5 });
     if (head) head.tags.push("head");
-    for (const [on, v0, v1, k] of [[walkL, -1 - deep - 2.5, -1 - deep, 0], [walkR, wide + 1 + deep, wide + 1 + deep + 2.5, 1]]) { // prettier-ignore
+    for (const [on, v0, v1, k] of [
+      [walkL, -1 - deep - 2.5, -1 - deep, 0],
+      [walkR, wide + 1 + deep, wide + 1 + deep + 2.5, 1],
+    ]) {
+      // prettier-ignore
       if (!on) continue;
       const q = P.add("way", ...S(0, v0, end, v1));
       if (!q) continue;
@@ -344,12 +433,20 @@ const TAIL_SHAPES = {
     c.tags.push("hub");
     for (const s of sides) {
       const along = s === "N" || s === "S", len = r.int(5, 8), wide = r.pick([2.5, 3]), t = tailHalf(((along ? w : d) - wide) * (0.35 + 0.3 * r())); // prettier-ignore
-      const q = along ? P.add("way", t, s === "N" ? -0.5 - len : d + 0.5, wide, len) : P.add("way", s === "W" ? -0.5 - len : w + 0.5, t, len, wide);
+      const q = along
+        ? P.add("way", t, s === "N" ? -0.5 - len : d + 0.5, wide, len)
+        : P.add("way", s === "W" ? -0.5 - len : w + 0.5, t, len, wide);
       P.link(c, q, r.odds(0.6) ? "arch" : "door");
       arms[s] = q;
     }
     // between two arms: one room against each, joined at the corner
-    for (const [a, b] of [["N", "E"], ["E", "S"], ["S", "W"], ["W", "N"]]) { // prettier-ignore
+    for (const [a, b] of [
+      ["N", "E"],
+      ["E", "S"],
+      ["S", "W"],
+      ["W", "N"],
+    ]) {
+      // prettier-ignore
       if (!arms[a] || !arms[b] || r.odds(0.12)) continue;
       const v = arms[a].role && (a === "N" || a === "S") ? arms[a] : arms[b], h = v === arms[a] ? arms[b] : arms[a], north = v === arms.N, east = h === arms.E; // prettier-ignore
       const dv = r.pick([3.5, 4, 5]), x0 = east ? v.x1 + 0.5 : h.x0, x1 = east ? h.x1 : v.x0 - 0.5, z0 = north ? -0.5 - Math.min(dv + 0.5, v.z1 - v.z0) : d + 0.5, z1 = north ? -0.5 : d + 0.5 + Math.min(dv + 0.5, v.z1 - v.z0); // prettier-ignore
@@ -440,7 +537,11 @@ function tailWayIn(P, goal) {
   const r = P.r;
   for (let turn = 0; turn < 2; turn++) {
     const far = tailFar(P, goal),
-      list = (P.front || P.rooms).filter(q => q !== goal && far[q.id] < 99 && far[q.id] >= 2).map(q => [far[q.id] + (r() - 0.5) * 4, q]).sort((a, b) => b[0] - a[0]).map(v => v[1]);
+      list = (P.front || P.rooms)
+        .filter(q => q !== goal && far[q.id] < 99 && far[q.id] >= 2)
+        .map(q => [far[q.id] + (r() - 0.5) * 4, q])
+        .sort((a, b) => b[0] - a[0])
+        .map(v => v[1]);
     for (const q of list) {
       const ks = P.kinds("entry").slice(0, 5);
       for (const k of ks) {
@@ -457,7 +558,8 @@ function tailWayIn(P, goal) {
           n.gate = zd;
           P.held = [x0 - 4.5, zd - 2, x0 - 0.5, zd + 2];
           const free0 = P.free;
-          P.free = (a, b, c, e, but) => free0(a, b, c, e, but) && (a >= P.held[2] || c <= P.held[0] || b >= P.held[3] || e <= P.held[1]);
+          P.free = (a, b, c, e, but) =>
+            free0(a, b, c, e, but) && (a >= P.held[2] || c <= P.held[0] || b >= P.held[3] || e <= P.held[1]);
           return n;
         }
       }
@@ -471,7 +573,17 @@ function tailWayOn(P, goal) {
   const at = q => {
     for (const k of P.r.mix([0.5, 0.25, 0.75, 0.1, 0.9])) {
       const z = tailHalf(lerpT(q.z0 + 1, q.z1 - 1, k));
-      if (P.free(q.x1 + 0.5, z - 2, q.x1 + 4.5, z + 2) && P.links.every(l => l.gone || l.ax !== 2 || Math.abs(l.line - q.x1 - 0.25) > 0.1 || Math.abs((l.lo + l.hi) / 2 - z) > (l.hi - l.lo) / 2 + 1.5)) return { room: q, x: q.x1 + 0.5, z };
+      if (
+        P.free(q.x1 + 0.5, z - 2, q.x1 + 4.5, z + 2) &&
+        P.links.every(
+          l =>
+            l.gone ||
+            l.ax !== 2 ||
+            Math.abs(l.line - q.x1 - 0.25) > 0.1 ||
+            Math.abs((l.lo + l.hi) / 2 - z) > (l.hi - l.lo) / 2 + 1.5,
+        )
+      )
+        return { room: q, x: q.x1 + 0.5, z };
     }
   };
   let got = at(goal);
@@ -525,11 +637,16 @@ function tailFarLock(P, start, goal, long, short, entry) {
   return tailFar(P, entry, shut)[goal.id] >= want ? far : null;
 }
 // which rooms you can come to from the entry while these links are shut (a door that opens from beyond counts from beyond)
-const tailCan = (P, entry, shut, far) => tailFar(P, entry, (l, from) => shut.includes(l) || (l === far && from === l.near)).map(n => n < 99);
+const tailCan = (P, entry, shut, far) =>
+  tailFar(P, entry, (l, from) => shut.includes(l) || (l === far && from === l.near)).map(n => n < 99);
 // locks on the long way, each a real cut, each with an opener well before it and a second answer
 function tailLocks(P, entry, goal, long, far, n) {
   const r = P.r, rooms = tailWayRooms(entry, long), locks = [], essential = new Set(long); // prettier-ignore
-  const spots = r.mix(long.map((_, i) => i).filter(i => i >= 1)).map(i => [Math.abs(i / long.length - 0.4) + (r() - 0.5) * 0.35, i]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+  const spots = r
+    .mix(long.map((_, i) => i).filter(i => i >= 1))
+    .map(i => [Math.abs(i / long.length - 0.4) + (r() - 0.5) * 0.35, i])
+    .sort((a, b) => a[0] - b[0])
+    .map(v => v[1]);
   for (const i of spots) {
     if (locks.length >= n) break;
     const l = long[i];
@@ -539,7 +656,12 @@ function tailLocks(P, entry, goal, long, far, n) {
     for (let guard = 0; guard < 6; guard++) {
       const can = tailCan(P, entry, [l, ...locks.map(k => k.l)], far);
       if (!can[goal.id]) break;
-      const way = tailWayTo({ ...P, links: P.links.filter(k => k !== l && k !== far && !locks.some(q => q.l === k)) }, entry, goal, []);
+      const way = tailWayTo(
+        { ...P, links: P.links.filter(k => k !== l && k !== far && !locks.some(q => q.l === k)) },
+        entry,
+        goal,
+        [],
+      );
       const cut = way && way.find(k => !essential.has(k) && k !== far && tailDegree(P, k.a) > 1 && tailDegree(P, k.b) > 1);
       if (!cut) break;
       cut.gone = true;
@@ -556,7 +678,13 @@ function tailLocks(P, entry, goal, long, far, n) {
   locks.sort((a, b) => a.i - b.i);
   // which side of them each room is on: 0 before the first, 1 between the first and the second...
   const zone = P.rooms.map(() => locks.length);
-  for (let k = locks.length; k--; ) tailCan(P, entry, locks.slice(k).map(q => q.l), far).forEach((c, j) => c && (zone[j] = k));
+  for (let k = locks.length; k--; )
+    tailCan(
+      P,
+      entry,
+      locks.slice(k).map(q => q.l),
+      far,
+    ).forEach((c, j) => c && (zone[j] = k));
   P.zone = zone;
   const used = new Set();
   locks.forEach((L, k) => {
@@ -565,19 +693,38 @@ function tailLocks(P, entry, goal, long, far, n) {
       after = rooms[L.i + 1],
       shut = locks.slice(k).map(q => q.l),
       away = tailFar(P, near, q => shut.includes(q) || q === far),
-      by = l.kind === "gate" ? r.pick(["key", "power"]) : r.weigh([["key", 4], ["power", 3], ["jam", k ? 2 : 1]]);
+      by =
+        l.kind === "gate"
+          ? r.pick(["key", "power"])
+          : r.weigh([
+              ["key", 4],
+              ["power", 3],
+              ["jam", k ? 2 : 1],
+            ]);
     if (l.kind === "arch") l.kind = "door";
     l.lock = { by, other: "" };
     l.near = near;
     // the opener: well away from the lock, best at the end of a way that leads nowhere else
     if (by !== "jam") {
-      const score = q => away[q.id] + (tailDegree(P, q) === 1 ? 2.5 : 0) + (zone[q.id] === k ? 1.5 : 0) + (rooms.includes(q) ? -1 : 0) + (q.role === "way" ? -2 : 0) - (used.has(q) ? 4 : 0) + r() * 1.5;
+      const score = q =>
+        away[q.id] +
+        (tailDegree(P, q) === 1 ? 2.5 : 0) +
+        (zone[q.id] === k ? 1.5 : 0) +
+        (rooms.includes(q) ? -1 : 0) +
+        (q.role === "way" ? -2 : 0) -
+        (used.has(q) ? 4 : 0) +
+        r() * 1.5;
       let list = P.rooms.filter(q => zone[q.id] <= k && away[q.id] >= 2 && away[q.id] < 99 && q.role !== "duct" && q !== entry);
       if (!list.length) {
         // (nowhere is far enough: a room more, at the end of the longest way there is on this side)
-        const from = P.rooms.filter(q => zone[q.id] <= k && away[q.id] >= 1 && away[q.id] < 99).sort((a, b) => away[b.id] - away[a.id]);
+        const from = P.rooms
+          .filter(q => zone[q.id] <= k && away[q.id] >= 1 && away[q.id] < 99)
+          .sort((a, b) => away[b.id] - away[a.id]);
         for (const q of from) {
-          const n = r.mix(["N", "S", "E", "W"]).map(s => P.beside(q, s, "side")).find(Boolean);
+          const n = r
+            .mix(["N", "S", "E", "W"])
+            .map(s => P.beside(q, s, "side"))
+            .find(Boolean);
           if (n) (zone.push(zone[q.id]), (list = [n]), (away[n.id] = away[q.id] + 1));
           if (n) break;
         }
@@ -632,7 +779,14 @@ function tailDoorSpots(P) {
     set = [];
   for (const l of P.links.filter(l => !l.gone).sort((a, b) => a.hi - a.lo - (b.hi - b.lo))) {
     const len = l.hi - l.lo;
-    l.w = l.kind === "arch" ? Math.min(3, Math.max(1.4, tailHalf(len * (0.35 + 0.3 * r())))) : l.kind === "crawl" || l.kind === "duct" ? 1.2 : l.kind === "gate" ? 1.2 : 1;
+    l.w =
+      l.kind === "arch"
+        ? Math.min(3, Math.max(1.4, tailHalf(len * (0.35 + 0.3 * r()))))
+        : l.kind === "crawl" || l.kind === "duct"
+          ? 1.2
+          : l.kind === "gate"
+            ? 1.2
+            : 1;
     if (l.kind === "arch" && len < l.w + 0.8) l.w = Math.max(1.2, tailHalf(len - 0.8));
     const m = l.w / 2 + (l.kind === "duct" ? 0.05 : l.kind === "crawl" ? 0.15 : 0.42),
       a = l.lo + m,
@@ -643,7 +797,8 @@ function tailDoorSpots(P) {
     for (const t of tries) {
       const v = clampT(Math.round(t * 4) / 4, a, b),
         room = v - l.lo < 0.99 && l.hi - v < 0.99 && l.w === 1 && l.kind !== "crawl"; // (its leaf must have wall to slide into)
-      if (room || set.some(q => q.ax === l.ax && Math.abs(q.line - l.line) < 0.6 && Math.abs(q.at - v) < (q.w + l.w) / 2 + 1.1)) continue;
+      if (room || set.some(q => q.ax === l.ax && Math.abs(q.line - l.line) < 0.6 && Math.abs(q.at - v) < (q.w + l.w) / 2 + 1.1))
+        continue;
       l.at = v;
       break;
     }
@@ -705,13 +860,15 @@ function tailDeckTry(run, r, o) {
     // (there is only one way: one more passage, from near the way in to somewhere near the goal)
     const near = tailFar(P, entry), fg = tailFar(P, goal), a = r.mix(P.rooms.filter(q => near[q.id] < 3)), b = r.mix(P.rooms.filter(q => fg[q.id] < 2)); // prettier-ignore
     let made = null;
-    for (const p of a.slice(0, 5)) for (const q of b.slice(0, 4)) if (!made && p !== q) made = P.link(p, q, "door") || tailTunnelSafe(P, p, q);
+    for (const p of a.slice(0, 5))
+      for (const q of b.slice(0, 4)) if (!made && p !== q) made = P.link(p, q, "door") || tailTunnelSafe(P, p, q);
     if (!made) break;
     two = loop();
   }
   if (!two) return no("one way only");
   const [long, short] = two;
-  if (start !== entry) long.unshift(P.links.find(l => !l.gone && ((l.a === entry && l.b === start) || (l.b === entry && l.a === start))));
+  if (start !== entry)
+    long.unshift(P.links.find(l => !l.gone && ((l.a === entry && l.b === start) || (l.b === entry && l.a === start))));
   if (long.length < (o.size > 9 ? 4 : 3)) return no("too near");
   const far = tailFarLock(P, start, goal, long, short, entry);
   if (!far) return no("cut short");
@@ -719,7 +876,11 @@ function tailDeckTry(run, r, o) {
   if (!locks.length) return no("no lock");
   if (P.rooms.length > 18) return no("too many");
   if (!tailDoorSpots(P)) return no("doors meet");
-  if (link && P.links.some(l => !l.gone && l.ax === 2 && Math.abs(l.line - link.x + 0.25) < 0.1 && Math.abs(l.at - link.z) < l.w / 2 + 1.8)) return no("doors meet");
+  if (
+    link &&
+    P.links.some(l => !l.gone && l.ax === 2 && Math.abs(l.line - link.x + 0.25) < 0.1 && Math.abs(l.at - link.z) < l.w / 2 + 1.8)
+  )
+    return no("doors meet");
   return tailDeckOut(P, { start, entry, goal, long, short, far, locks, link, n: o.n, last: o.last });
 }
 // a passage, or nothing changed at all
@@ -738,12 +899,40 @@ function tailDeckOut(P, o) {
     shutFar = l => l === o.far,
     far = tailFar(P, o.entry, l => shutFar(l) || l.kind === "crawl" || l.kind === "duct"),
     main = tailWayRooms(o.entry, o.long);
-  const D = { n: o.n, rooms: [], doors: [], entry: id(o.entry), goal: id(o.goal), exit: null, bounds: null, main: main.map(id), back: tailWayRooms(o.start, o.short).map(id), locks: [], link: null, last: o.last };
+  const D = {
+    n: o.n,
+    rooms: [],
+    doors: [],
+    entry: id(o.entry),
+    goal: id(o.goal),
+    exit: null,
+    bounds: null,
+    main: main.map(id),
+    back: tailWayRooms(o.start, o.short).map(id),
+    locks: [],
+    link: null,
+    last: o.last,
+  };
   const links = P.links.filter(l => !l.gone);
   links.forEach((l, i) => {
     l.id = "d" + o.n + "_" + i;
     const kind = l.kind === "duct" ? "crawl" : l.kind;
-    D.doors.push({ id: l.id, a: id(l.a), b: id(l.b), ax: l.ax, line: l.line + (l.ax ? dx : dz), at: l.at + (l.ax ? dz : dx), w: l.w, kind, lock: l.lock || null, main: !!l.main, slide: l.slide, ...(l.near && { near: id(l.near) }), ...(l.kind === "duct" && { open: true }), ...(l.crawlOf && { crawlOf: l.crawlOf.id || null }) });
+    D.doors.push({
+      id: l.id,
+      a: id(l.a),
+      b: id(l.b),
+      ax: l.ax,
+      line: l.line + (l.ax ? dx : dz),
+      at: l.at + (l.ax ? dz : dx),
+      w: l.w,
+      kind,
+      lock: l.lock || null,
+      main: !!l.main,
+      slide: l.slide,
+      ...(l.near && { near: id(l.near) }),
+      ...(l.kind === "duct" && { open: true }),
+      ...(l.crawlOf && { crawlOf: l.crawlOf.id || null }),
+    });
   });
   links.forEach((l, i) => l.crawlOf && (D.doors[i].crawlOf = l.crawlOf.id));
   D.locks = o.locks.map(k => k.l.id);
@@ -751,12 +940,33 @@ function tailDeckOut(P, o) {
   const parts = P.rooms.length > 11 ? 3 : 2, cx = P.rooms.map(q => (P.ax ? q.z0 + q.z1 : q.x0 + q.x1)), lo = Math.min(...cx), hi = Math.max(...cx) + 1; // prettier-ignore
   P.rooms.forEach((q, i) => {
     const put = q.put.map(p => (p.data && p.data.link ? { ...p, data: { sort: p.data.sort, door: p.data.link.id } } : p));
-    D.rooms.push({ id: id(q), kind: q.kind, role: q.role, x0: q.x0 + dx, z0: q.z0 + dz, x1: q.x1 + dx, z1: q.z1 + dz, h: q.h, dist: far[q.id] < 99 ? far[q.id] : 99, heat: 0, air: true, power: Math.floor(((cx[i] - lo) / (hi - lo)) * parts), zone: P.zone[i] ?? 0, tags: q.tags, put });
+    D.rooms.push({
+      id: id(q),
+      kind: q.kind,
+      role: q.role,
+      x0: q.x0 + dx,
+      z0: q.z0 + dz,
+      x1: q.x1 + dx,
+      z1: q.z1 + dz,
+      h: q.h,
+      dist: far[q.id] < 99 ? far[q.id] : 99,
+      heat: 0,
+      air: true,
+      power: Math.floor(((cx[i] - lo) / (hi - lo)) * parts),
+      zone: P.zone[i] ?? 0,
+      tags: q.tags,
+      put,
+    });
   });
   // (what only a crawlway or the door from beyond leads to: as far as its nearest neighbour, and one)
   for (let k = 0; k < 4; k++) for (const q of D.rooms) if (q.dist === 99) for (const d of D.doors) if (d.a === q.id || d.b === q.id) { const p = D.rooms.find(v => v.id === (d.a === q.id ? d.b : d.a)); if (p.dist < 99) q.dist = Math.min(q.dist, p.dist + 1); } // prettier-ignore
   D.parts = parts;
-  D.bounds = [Math.min(...D.rooms.map(q => q.x0)) - 0.5, Math.min(...D.rooms.map(q => q.z0)) - 0.5, Math.max(...D.rooms.map(q => q.x1)) + 0.5, Math.max(...D.rooms.map(q => q.z1)) + 0.5];
+  D.bounds = [
+    Math.min(...D.rooms.map(q => q.x0)) - 0.5,
+    Math.min(...D.rooms.map(q => q.z0)) - 0.5,
+    Math.max(...D.rooms.map(q => q.x1)) + 0.5,
+    Math.max(...D.rooms.map(q => q.z1)) + 0.5,
+  ];
   if (o.link) {
     D.exit = id(o.link.room);
     D.link = { x: o.link.x + dx, z: o.link.z + dz }; // the lift: its inside is x .. x + 3, z +- 1.5; its doors at x - 0.25 and x + 3.25
@@ -773,7 +983,10 @@ function tailHeat(D, reach) {
     curve = [[0, 0.03], [0.15, 0.1], [0.32, 0.35], [0.45, 0.65], [0.58, 0.2], [0.72, 0.75], [0.88, 1], [1, 0.7]]; // prettier-ignore
   for (const q of D.rooms) {
     const t = Math.min(1, q.dist / top),
-      i = Math.max(1, curve.findIndex(c => c[0] >= t)),
+      i = Math.max(
+        1,
+        curve.findIndex(c => c[0] >= t),
+      ),
       [a, b] = [curve[i - 1], curve[i]],
       k = (t - a[0]) / (b[0] - a[0] || 1);
     let h = a[1] + (b[1] - a[1]) * k;
@@ -804,7 +1017,8 @@ const tailBig = (q, w = 1, d = 1, free, D, keep, rnd) => {
   for (const v of D.doors) if (v.a === q.id || v.b === q.id) strip(v.ax, v.line, v.at, v.w);
   if (q.id === D.entry) strip(true, q.x0, 0, 1);
   if (D.link && q.id === D.exit) strip(true, q.x1, D.link.z, 1);
-  const ok = (x0, z0, x1, z1) => x0 >= q.x0 && z0 >= q.z0 && x1 <= q.x1 && z1 <= q.z1 && !no.some(t => x0 < t[2] && x1 > t[0] && z0 < t[3] && z1 > t[1]),
+  const ok = (x0, z0, x1, z1) =>
+      x0 >= q.x0 && z0 >= q.z0 && x1 <= q.x1 && z1 <= q.z1 && !no.some(t => x0 < t[2] && x1 > t[0] && z0 < t[3] && z1 > t[1]),
     tries = [];
   // (each with its place: [x0, z0, x1, z1, its back, the middle, which way it looks, how far before it you stand])
   if (free) {
@@ -836,8 +1050,13 @@ function tailStillWhole(q, ins, took) {
       net[j * nx + i] = on;
     }
   }
-  const cell = (x, z) => Math.max(0, Math.min(nz - 1, Math.floor(((z - q.z0) / d) * nz))) * nx + Math.max(0, Math.min(nx - 1, Math.floor(((x - q.x0) / w) * nx))),
-    must = [...ins.map(p => cell(...p)), ...took.map(t => cell((t[0] + t[2]) / 2 + Math.cos(t[5]) * t[6], (t[1] + t[3]) / 2 + Math.sin(t[5]) * t[6]))];
+  const cell = (x, z) =>
+      Math.max(0, Math.min(nz - 1, Math.floor(((z - q.z0) / d) * nz))) * nx +
+      Math.max(0, Math.min(nx - 1, Math.floor(((x - q.x0) / w) * nx))),
+    must = [
+      ...ins.map(p => cell(...p)),
+      ...took.map(t => cell((t[0] + t[2]) / 2 + Math.cos(t[5]) * t[6], (t[1] + t[3]) / 2 + Math.sin(t[5]) * t[6])),
+    ];
   if (!must.length || must.some(c => !net[c])) return false;
   const line = [must[0]];
   net[must[0]] = 2;
@@ -855,7 +1074,8 @@ function tailBeats(run, r) {
     at = {},
     all = [...tale.beats],
     n = all.length,
-    onDeck = (b, i) => (b.deck !== undefined ? Math.min(last, b.deck) : last ? Math.min(last, Math.floor(((i + 0.5) / n) * (last + 1))) : 0);
+    onDeck = (b, i) =>
+      b.deck !== undefined ? Math.min(last, b.deck) : last ? Math.min(last, Math.floor(((i + 0.5) / n) * (last + 1))) : 0;
   let ok = true;
   all.forEach((b, i) => {
     const D = run.decks[onDeck(b, i)],
@@ -868,20 +1088,44 @@ function tailBeats(run, r) {
     const fits = (q, loose) =>
       q.role !== "duct" && tailBig(q, size[0] + 0.2, size[1] + 0.2, b.floor, D) && (loose || tailMay(q, "beat") || tailMay(q, "log") || tailMay(q, b.who ? "person" : "thing")) &&
       !(b.apart && at[b.apart] && at[b.apart].room === q) && !all.some(c => c.apart === b.id && at[c.id] && at[c.id].room === q) && !(before && (before.deck > D.n || (before.deck === D.n && q.dist <= before.room.dist))); // prettier-ignore
-    const nextTo = q => !b.near || !at[b.near] || q === at[b.near].room || D.doors.some(d => (d.a === q.id && d.b === at[b.near].room.id) || (d.b === q.id && d.a === at[b.near].room.id));
-    const score = q => -Math.abs(q.dist / top - frac) * 4 - q.put.filter(p => p.what === "beat").length * 1.6 - (q.role === "entry" ? 3 : 0) - (q.role === "way" ? 0.7 : 0) - (nextTo(q) ? 0 : 6) + r() * 0.8;
+    const nextTo = q =>
+      !b.near ||
+      !at[b.near] ||
+      q === at[b.near].room ||
+      D.doors.some(d => (d.a === q.id && d.b === at[b.near].room.id) || (d.b === q.id && d.a === at[b.near].room.id));
+    const score = q =>
+      -Math.abs(q.dist / top - frac) * 4 -
+      q.put.filter(p => p.what === "beat").length * 1.6 -
+      (q.role === "entry" ? 3 : 0) -
+      (q.role === "way" ? 0.7 : 0) -
+      (nextTo(q) ? 0 : 6) +
+      r() * 0.8;
     const best = list => list.sort((p, q) => score(q) - score(p))[0];
     let q = null;
-    for (const a of asks) if (!q) q = best(D.rooms.filter(v => (v.role === a || v.kind === a || v.tags.includes(a)) && fits(v, true) && nextTo(v)));
+    for (const a of asks)
+      if (!q) q = best(D.rooms.filter(v => (v.role === a || v.kind === a || v.tags.includes(a)) && fits(v, true) && nextTo(v)));
     for (const a of asks) if (!q) q = best(D.rooms.filter(v => (v.role === a || v.kind === a) && fits(v, true)));
     q ||= best(D.rooms.filter(v => fits(v)));
     if (!q && !b.spare) q = best(D.rooms.filter(v => fits(v, true)));
-    if (!q && !b.spare) ((q = best(D.rooms.filter(v => v.role !== "duct" && v.role !== "way" && (!before || before.deck < D.n || v.dist >= before.room.dist)))), (ok = false));
+    if (!q && !b.spare)
+      ((q = best(
+        D.rooms.filter(
+          v => v.role !== "duct" && v.role !== "way" && (!before || before.deck < D.n || v.dist >= before.room.dist),
+        ),
+      )),
+        (ok = false));
     if (!q) return;
     at[b.id] = { room: q, deck: D.n };
     const place = tailBig(q, size[0] + 0.2, size[1] + 0.2, b.floor, D, true, r);
     if (!place) TAILP.why.tight = (TAILP.why.tight || 0) + 1;
-    q.put.push({ what: "beat", id: b.id, need: size, ...(place && { place }), ...(b.floor && { floor: true }), ...(b.who && { who: true }) });
+    q.put.push({
+      what: "beat",
+      id: b.id,
+      need: size,
+      ...(place && { place }),
+      ...(b.floor && { floor: true }),
+      ...(b.who && { who: true }),
+    });
     if (b.who) q.tags.push("person");
   });
   return ok;
@@ -897,33 +1141,51 @@ function tailFillDeck(run, D, r) {
   const kits = D.rooms.length > 11 && r.odds(0.5 + run.reach * 0.2) ? 2 : 1;
   for (let i = 0; i < kits; i++) {
     const want = i ? 0.75 : 0.35,
-      q = pick(D.rooms.filter(q => !small(q) && tailMay(q, "kit") && !q.put.some(p => p.what === "kit")), q => (ends.includes(q) ? 1.2 : 0) - Math.abs(q.dist / top - want) * 3 - (q.role === "goal" ? 2 : 0));
+      q = pick(
+        D.rooms.filter(q => !small(q) && tailMay(q, "kit") && !q.put.some(p => p.what === "kit")),
+        q => (ends.includes(q) ? 1.2 : 0) - Math.abs(q.dist / top - want) * 3 - (q.role === "goal" ? 2 : 0),
+      );
     if (q) q.put.push({ what: "kit", id: "" });
   }
   // loot at the ends of ways that lead nowhere
   const loot = Math.min(3, Math.max(1, ends.length));
   for (let i = 0; i < loot; i++) {
-    const q = pick(D.rooms.filter(q => !small(q)), q => (ends.includes(q) ? 3 : 0) + q.dist / top - q.put.filter(p => p.what === "loot").length * 3);
+    const q = pick(
+      D.rooms.filter(q => !small(q)),
+      q => (ends.includes(q) ? 3 : 0) + q.dist / top - q.put.filter(p => p.what === "loot").length * 3,
+    );
     if (q) q.put.push({ what: "loot", id: "" });
   }
   // asides: tiny scenes, one for about three rooms, well apart
   const asides = Math.max(2, Math.round(D.rooms.filter(q => q.role !== "duct").length / 3));
   for (let i = 0; i < asides; i++) {
-    const q = pick(D.rooms.filter(q => tailMay(q, "aside") && q.role !== "entry" && !q.put.some(p => p.what === "aside") && tailBig(q, 1.7, 1.2, false, D)), q => -q.put.filter(p => p.what === "beat").length * 1.5 - (q.role === "way" ? 0.6 : 0));
+    const q = pick(
+      D.rooms.filter(
+        q => tailMay(q, "aside") && q.role !== "entry" && !q.put.some(p => p.what === "aside") && tailBig(q, 1.7, 1.2, false, D),
+      ),
+      q => -q.put.filter(p => p.what === "beat").length * 1.5 - (q.role === "way" ? 0.6 : 0),
+    );
     if (q) q.put.push({ what: "aside", id: "" });
   }
   // the cut: where the feed comes in, off the way
   if (D.last) {
-    const q = pick(D.rooms.filter(q => q.role !== "duct" && q.role !== "entry"), q => (D.main.includes(q.id) ? 0 : 1.6) + (q.role === "way" || q.role === "side" ? 0.8 : 0) - Math.abs(q.dist / top - 0.7));
+    const q = pick(
+      D.rooms.filter(q => q.role !== "duct" && q.role !== "entry"),
+      q => (D.main.includes(q.id) ? 0 : 1.6) + (q.role === "way" || q.role === "side" ? 0.8 : 0) - Math.abs(q.dist / top - 0.7),
+    );
     if (q) q.put.push({ what: "cut", id: "" });
   }
   // every dead end has something in it
-  for (const q of ends) if (!q.put.length) q.put.push(r.odds(0.5) ? { what: "loot", id: "" } : { what: "bottle", id: "b" + D.n + "_" + q.id });
+  for (const q of ends)
+    if (!q.put.length) q.put.push(r.odds(0.5) ? { what: "loot", id: "" } : { what: "bottle", id: "b" + D.n + "_" + q.id });
   // air: a bottle about every third of the way
   const bottles = Math.max(1, Math.round(D.rooms.length / 6));
   for (let i = 0; i < bottles; i++) {
     const want = (i + 0.6) / bottles,
-      q = pick(D.rooms.filter(q => q.role !== "duct" && q.role !== "entry" && !q.put.some(p => p.what === "bottle")), q => -Math.abs(q.dist / top - want) * 4 + (ends.includes(q) ? 0.5 : 0));
+      q = pick(
+        D.rooms.filter(q => q.role !== "duct" && q.role !== "entry" && !q.put.some(p => p.what === "bottle")),
+        q => -Math.abs(q.dist / top - want) * 4 + (ends.includes(q) ? 0.5 : 0),
+      );
     if (q) q.put.push({ what: "bottle", id: "b" + D.n + "_" + i });
   }
 }
@@ -932,7 +1194,19 @@ function tailKeeper(run, D, r) {
   if (!["strippers", "holdouts", "rival"].includes(run.company) || !r.odds(0.65)) return;
   const fits = d => {
     const L = d.lock, id = d.near === d.a ? d.b : d.a, q = D.rooms.find(v => v.id === id); // prettier-ignore
-    return L && L.key && (d.kind === "door" || d.kind === "gate") && !["duct", "entry", "goal", "rest"].includes(q.role) && q.id !== D.goal && !q.torn && !q.tags.includes("person") && !q.put.some(p => p.what === "beat") && Math.min(q.x1 - q.x0, q.z1 - q.z0) >= 1.9 && tailBig(q, 0.7, 0.7, true, D) && q;
+    return (
+      L &&
+      L.key &&
+      (d.kind === "door" || d.kind === "gate") &&
+      !["duct", "entry", "goal", "rest"].includes(q.role) &&
+      q.id !== D.goal &&
+      !q.torn &&
+      !q.tags.includes("person") &&
+      !q.put.some(p => p.what === "beat") &&
+      Math.min(q.x1 - q.x0, q.z1 - q.z0) >= 1.9 &&
+      tailBig(q, 0.7, 0.7, true, D) &&
+      q
+    );
   };
   const list = D.doors.filter(fits);
   if (!list.length) return;
@@ -965,7 +1239,18 @@ function tailCompany(run, D, r) {
     n = Math.min(list.length, 2 + run.reach + (D.rooms.length > 12 ? 1 : 0));
   for (let i = 0; i < n; i++) {
     const q = list[i];
-    P.foe(q, "foe" + D.n + "_" + i, { kind: q.heat > 0.8 && !i && run.reach ? "hauler" : "gunner", round: r.odds(0.6) ? [q.id, ...P.near(q).filter(v => v.role !== "entry" && v.role !== "duct").slice(0, 1).map(v => v.id)] : null });
+    P.foe(q, "foe" + D.n + "_" + i, {
+      kind: q.heat > 0.8 && !i && run.reach ? "hauler" : "gunner",
+      round: r.odds(0.6)
+        ? [
+            q.id,
+            ...P.near(q)
+              .filter(v => v.role !== "entry" && v.role !== "duct")
+              .slice(0, 1)
+              .map(v => v.id),
+          ]
+        : null,
+    });
   }
 }
 
@@ -975,7 +1260,17 @@ function tailRunMake(seed, wish = {}) {
   const r = tailRnd(seed),
     kept = tailKept(),
     hulls = Object.keys(TAIL.hulls),
-    hull = wish.hull || r.fork("hull").pick(hulls.filter(h => h !== kept.lastHull).length ? hulls.filter(h => h !== kept.lastHull) : hulls.length ? hulls : ["hauler"]),
+    hull =
+      wish.hull ||
+      r
+        .fork("hull")
+        .pick(
+          hulls.filter(h => h !== kept.lastHull).length
+            ? hulls.filter(h => h !== kept.lastHull)
+            : hulls.length
+              ? hulls
+              : ["hauler"],
+        ),
     H = TAIL.hulls[hull] || {},
     rt = r.fork("tale"),
     tales = Object.values(TAIL.tales).filter(t => t.hull === hull && !(kept.tales || {})[t.id]),
@@ -984,12 +1279,34 @@ function tailRunMake(seed, wish = {}) {
     want = T.want || {},
     truth = wish.truth || (T.truths ? rt.pick(Object.keys(T.truths)) : null),
     reach = wish.reach ?? 0;
-  const run = { seed, hull, ship: wish.ship || T.ship || (H.names ? r.fork("ship").pick(H.names) : "nameless"), tale, truth, troubles: [], company: null, reach, decks: [], keys: {}, done: {} };
+  const run = {
+    seed,
+    hull,
+    ship: wish.ship || T.ship || (H.names ? r.fork("ship").pick(H.names) : "nameless"),
+    tale,
+    truth,
+    troubles: [],
+    company: null,
+    reach,
+    decks: [],
+    keys: {},
+    done: {},
+  };
   // troubles: at most two, never two that fight each other, never the last one again
   const rq = r.fork("trouble");
   if (wish.troubles) run.troubles = [...wish.troubles];
   else {
-    const ids = rq.mix(Object.values(TAIL.troubles).filter(t => (!t.hulls || t.hulls.includes(hull)) && !(want.not || []).includes(t.id) && !(kept.lastTroubles || []).includes(t.id) && !t.never).map(t => t.id)),
+    const ids = rq.mix(
+        Object.values(TAIL.troubles)
+          .filter(
+            t =>
+              (!t.hulls || t.hulls.includes(hull)) &&
+              !(want.not || []).includes(t.id) &&
+              !(kept.lastTroubles || []).includes(t.id) &&
+              !t.never,
+          )
+          .map(t => t.id),
+      ),
       first = (want.troubles || []).filter(t => ids.includes(t));
     const a = first.length && rq.odds(0.6) ? rq.pick(first) : ids[0];
     if (a) run.troubles.push(a);
@@ -997,7 +1314,8 @@ function tailRunMake(seed, wish = {}) {
     if (b && rq.odds(0.3 + 0.2 * reach)) run.troubles.push(b);
   }
   const co = Object.values(TAIL.company).filter(c => !want.company || want.company.includes(c.id));
-  run.company = wish.company !== undefined ? wish.company : co.length ? r.fork("company").weigh(co.map(c => [c.id, c.weight || 1])) : "plain";
+  run.company =
+    wish.company !== undefined ? wish.company : co.length ? r.fork("company").weigh(co.map(c => [c.id, c.weight || 1])) : "plain";
   const rd = r.fork("decks"),
     lim = want.decks || [1, Math.min(3, 1 + reach + (rd.odds(0.35) ? 1 : 0))],
     decks = wish.decks || clampT(rd.int(lim[0], lim[1]), 1, 3);
@@ -1014,7 +1332,8 @@ function tailRunMake(seed, wish = {}) {
   for (const D of run.decks) {
     tailFillDeck(run, D, r.fork("fill" + D.n));
     // the troubles have their say in the plan (which rooms are without air...)
-    for (const id of run.troubles) if (TAIL.troubles[id] && TAIL.troubles[id].plan) TAIL.troubles[id].plan(D, r.fork("trouble" + id + D.n), run);
+    for (const id of run.troubles)
+      if (TAIL.troubles[id] && TAIL.troubles[id].plan) TAIL.troubles[id].plan(D, r.fork("trouble" + id + D.n), run);
     if (typeof tailAirPlan === "function") tailAirPlan(D, r.fork("air" + D.n), run);
     tailKeeper(run, D, r.fork("keeper" + D.n));
     tailCompany(run, D, r.fork("company" + D.n));
@@ -1034,7 +1353,13 @@ function tailDecksMake(run, r, { decks, beats, want, reach }) {
     let D = null;
     const all = r.fork("deck" + n);
     for (let t = 0; t < 400 && !D; t++) {
-      D = tailDeckTry(run, all.fork("try" + t), { n, last, need: t < 60 ? need : [], size: rs.int(a, b), locks: t < 120 ? rs.int(1, reach ? 3 : 2) : 1 });
+      D = tailDeckTry(run, all.fork("try" + t), {
+        n,
+        last,
+        need: t < 60 ? need : [],
+        size: rs.int(a, b),
+        locks: t < 120 ? rs.int(1, reach ? 3 : 2) : 1,
+      });
       if (D && tailFaults(D).length) ((TAILP.why.faults = (TAILP.why.faults || 0) + 1), (D = null));
       // (a room the tale cannot do without must be there)
       if (D && t < 40 && need.some(k => !D.rooms.some(q => q.kind === k))) D = null;
@@ -1053,15 +1378,22 @@ function tailFaults(D) {
     R = Object.fromEntries(D.rooms.map(q => [q.id, q]));
   D.rooms.forEach((a, i) => {
     if (a.x1 - a.x0 < 1.45 || a.z1 - a.z0 < 1.45) bad.push("thin " + a.id);
-    D.rooms.forEach((b, j) => j > i && !(a.x0 >= b.x1 + 0.499 || a.x1 <= b.x0 - 0.499 || a.z0 >= b.z1 + 0.499 || a.z1 <= b.z0 - 0.499) && bad.push("overlap " + a.id + " " + b.id));
+    D.rooms.forEach(
+      (b, j) =>
+        j > i &&
+        !(a.x0 >= b.x1 + 0.499 || a.x1 <= b.x0 - 0.499 || a.z0 >= b.z1 + 0.499 || a.z1 <= b.z0 - 0.499) &&
+        bad.push("overlap " + a.id + " " + b.id),
+    );
     for (const h of [[-4, -1.99, -0.01, 1.99], ...(D.link ? [[D.link.x, D.link.z - 1.99, D.link.x + 3.99, D.link.z + 1.99]] : [])]) if (a.x0 < h[2] && a.x1 > h[0] && a.z0 < h[3] && a.z1 > h[1]) bad.push("in the lock " + a.id); // prettier-ignore
   });
   for (const d of D.doors) {
     const a = R[d.a], b = R[d.b], s = a && b && tailShared(a, b, 1.4); // prettier-ignore
-    if (!s || s.ax !== d.ax || Math.abs(s.line - d.line) > 0.01 || d.at - d.w / 2 < s.lo || d.at + d.w / 2 > s.hi) bad.push("door " + d.id);
+    if (!s || s.ax !== d.ax || Math.abs(s.line - d.line) > 0.01 || d.at - d.w / 2 < s.lo || d.at + d.w / 2 > s.hi)
+      bad.push("door " + d.id);
   }
   const seen = {};
-  for (const q of D.rooms) if ((seen[q.kind] = (seen[q.kind] || 0) + 1) > (tailKind(q.kind).most || 1)) bad.push("again " + q.kind);
+  for (const q of D.rooms)
+    if ((seen[q.kind] = (seen[q.kind] || 0) + 1) > (tailKind(q.kind).most || 1)) bad.push("again " + q.kind);
   for (const how of ["keys", "other"]) {
     const got = tailSolve(D, how);
     if (!got.goal) bad.push("no goal by " + how);
@@ -1078,7 +1410,8 @@ function tailSolve(D, how) {
   let news = true, doors = 0; // prettier-ignore
   while (news) {
     news = false;
-    for (const q of D.rooms) if (in_.has(q.id)) for (const p of q.put) if (p.what === "key" && !keys.has(p.id)) (keys.add(p.id), (news = true));
+    for (const q of D.rooms)
+      if (in_.has(q.id)) for (const p of q.put) if (p.what === "key" && !keys.has(p.id)) (keys.add(p.id), (news = true));
     for (const d of D.doors) {
       if (open.has(d.id) || (!in_.has(d.a) && !in_.has(d.b))) continue;
       const L = d.lock;
