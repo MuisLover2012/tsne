@@ -26,14 +26,46 @@ function tailNear(run, deck = 0, fast = false) {
   worldDrop();
   TAIL.asked[id] = { run, deck };
   worldNear(id, fast);
+  if (WORLD.next) WORLD.next.work = tailNearWork(WORLD.next.work, TAIL.asked[id]);
   return id;
+}
+// what the hulls keep about the one deck you are in (its pipes, its cranks, its growth, its chains): the deck that is being made has its own, or making it would empty them under your feet
+const tailHullKeeps = () => [[TAIL_AIRS, { W: null, open: [] }], [TAIL_TURNS, { W: null, sec: 0, left: 0, spin: 0, push: 0, wheel: null, first: null, n: 0 }], [TAIL_GROWN, { W: null, list: [], hid: 0 }], [TAIL_CHAINS, { W: null, pairs: [], boards: [] }]]; // prettier-ignore
+// change them over: what was in the hulls' hands comes back in `k`
+function tailHullTurn(k) {
+  for (const [o, f] of k) for (const n in f) { const v = o[n]; o[n] = f[n]; f[n] = v; } // prettier-ignore
+}
+// the making of a deck while you are in another: with its own hands (see above), and at the end all that can be done before you are there: the dead are laid down now, while nobody sees it
+function* tailNearWork(work, ask) {
+  if (typeof TAIL_CHAINS === "undefined") return yield* work;
+  const mine = (ask.hulls = tailHullKeeps());
+  let r;
+  do {
+    tailHullTurn(mine);
+    try {
+      r = work.next();
+    } finally {
+      tailHullTurn(mine);
+    }
+    if (!r.done) yield;
+  } while (!r.done);
+  for (; typeof tailLay === "function"; ) {
+    const i = TAILT.deads.findIndex(d => PEOPLE.some(p => p.id === d.id && p.feet));
+    if (i < 0) return;
+    const d = TAILT.deads.splice(i, 1)[0];
+    yield* tailLay(
+      d,
+      PEOPLE.find(p => p.id === d.id && p.feet),
+    );
+  }
 }
 for (const id of ["tailA", "tailB"]) {
   addPlaceSteps(id, () => tailMake(id));
   addLife(id, () => {
     const W = TAIL.made[id],
       scenes = {};
-    for (const d of W ? W.people : []) if (d.acts && d.acts.length) scenes["does_" + d.id] = { auto: true, loop: true, acts: { [d.id]: d.acts } };
+    for (const d of W ? W.people : [])
+      if (d.acts && d.acts.length) scenes["does_" + d.id] = { auto: true, loop: true, acts: { [d.id]: d.acts } };
     return { people: W ? W.people.map(({ acts, ...d }) => d) : [], items: [], furniture: [], scenes };
   });
 }
@@ -44,21 +76,59 @@ function* tailMake(id) {
   if (!ask) {
     // (after loading a save: the run is in the ledger)
     const now = tailKept().now;
-    ask = TAIL.asked[id] = TAIL.run ? { run: TAIL.run, deck: TAIL.run.deck || 0 } : now && now.run ? { run: now.run, deck: now.run.deck || 0 } : { run: tailRunMake(1, { hull: Object.keys(TAIL.hulls)[0] || "hauler" }), deck: 0 };
+    ask = TAIL.asked[id] = TAIL.run
+      ? { run: TAIL.run, deck: TAIL.run.deck || 0 }
+      : now && now.run
+        ? { run: now.run, deck: now.run.deck || 0 }
+        : { run: tailRunMake(1, { hull: Object.keys(TAIL.hulls)[0] || "hauler" }), deck: 0 };
     TAIL.run ||= ask.run;
   }
+  // (made at once, in the place of the last one: the hulls' hands are emptied first, so that all is numbered as it was)
+  if (!ask.hulls && typeof TAIL_CHAINS !== "undefined") tailHullTurn(tailHullKeeps());
   const run = ask.run,
     n = clamp(ask.deck, 0, run.decks.length - 1),
     plan = JSON.parse(JSON.stringify(run.decks[n])),
     hull = TAIL.hulls[run.hull] || { id: run.hull, pal: {} },
-    pal = { wall: [0.35, 0.33, 0.37], trim: [0.29, 0.28, 0.34], paint: [0.7, 0.42, 0.16], dark: DARK, lamp: [1, 0.66, 0.36], amb: [0.07, 0.062, 0.08], ...(hull.pal || {}) },
-    W = (TAIL.made[id] = { id, plan, run, n, hull, pal, kits: {}, rooms: {}, movers: [], doors: {}, uses: [], ticks: [], enters: {}, lamps: [], steams: [], notices: [], people: [], been: {}, power: [], at: {}, t: 0, seed: tailRnd(run.seed).fork("build" + n) }),
+    pal = {
+      wall: [0.35, 0.33, 0.37],
+      trim: [0.29, 0.28, 0.34],
+      paint: [0.7, 0.42, 0.16],
+      dark: DARK,
+      lamp: [1, 0.66, 0.36],
+      amb: [0.07, 0.062, 0.08],
+      ...(hull.pal || {}),
+    },
+    W = (TAIL.made[id] = {
+      id,
+      plan,
+      run,
+      n,
+      hull,
+      pal,
+      kits: {},
+      rooms: {},
+      movers: [],
+      doors: {},
+      uses: [],
+      ticks: [],
+      enters: {},
+      lamps: [],
+      steams: [],
+      notices: [],
+      people: [],
+      been: {},
+      power: [],
+      at: {},
+      t: 0,
+      seed: tailRnd(run.seed).fork("build" + n),
+    }),
     amb = hull.amb || pal.amb,
     b = plan.bounds,
     all = new Room("all", [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, -90, -89], amb), // (no room at all: what a fight brings along belongs to it, and every room is lit by it)
     portals = [],
     rooms = [];
-  for (let i = 0; i < (plan.parts || 1); i++) W.power[i] = run.done && run.done["power:" + n + ":" + i] !== undefined ? run.done["power:" + n + ":" + i] : 1;
+  for (let i = 0; i < (plan.parts || 1); i++)
+    W.power[i] = run.done && run.done["power:" + n + ":" + i] !== undefined ? run.done["power:" + n + ":" + i] : 1;
   W.all = all;
   for (const q of plan.rooms) {
     const r = new Room(q.id, [q.x0 - 0.25, q.z0 - 0.25, q.x1 + 0.25, q.z1 + 0.25], [...(q.amb || amb)]);
@@ -78,9 +148,13 @@ function* tailMake(id) {
   W.lock = lock;
   if (plan.link) cab = W.cab = tailCab(W, plan.link.x, plan.link.z, W.rooms[plan.exit], null, lockDoors, ["up1", "down1"]);
   yield;
-  for (const [r, to, d] of [[lock, entry, lockDoors.tail || lockDoors.down0], [cab, cab && W.rooms[plan.exit], lockDoors.up1]]) { // prettier-ignore
+  for (const [r, to, d] of [
+    [lock, entry, lockDoors.tail || lockDoors.down0],
+    [cab, cab && W.rooms[plan.exit], lockDoors.up1],
+  ]) {
+    // prettier-ignore
     if (!r) continue;
-    r.sees.push(to, all), to.sees.push(r);
+    (r.sees.push(to, all), to.sees.push(r));
     const x = d.at[0], z = d.shut; // prettier-ignore
     portals.push({ rooms: [r, to], box: [x - 0.25, 0, z - 0.5, x + 0.25, 2.05, z + 0.5], door: d });
     rooms.push(r);
@@ -111,9 +185,10 @@ function* tailMake(id) {
     yield;
     for (const p of q.put) {
       // (the room has closed the way to it: then it lies where you can come)
-      if (/^(key|bottle|loot|kit|cut)$/.test(p.what) && p.spot && !p.placed && !K.near(p)) { const at = K.anywhere(); if (at) ((p.spot = [...at, 0]), (p.held = null), (p.back = null)); } // prettier-ignore
+      if (/^(key|bottle|loot|kit|cut|keeper)$/.test(p.what) && p.spot && !p.placed && !K.near(p)) { const at = K.anywhere(); if (at) ((p.spot = [...at, 0]), (p.held = null), (p.back = null)); } // prettier-ignore
       if (typeof tailPut === "function") yield* tailRun(tailPut, K, p);
       if (p.what === "key" || p.what === "bottle") tailThing(K, p);
+      if (p.what === "keeper") tailKeeperMake(K, p);
       yield;
     }
     // a lamp for whoever forgot it, and the ship's hand on every lamp
@@ -150,6 +225,7 @@ function* tailMake(id) {
   if (n === 0 && typeof tailSpace === "function") P.space = yield* tailRun(tailSpace); // (what is behind the lock's glass)
   W.place = P;
   if (hull.built) yield* tailRun(hull.built, W);
+  if (typeof tailHazardBuild === "function") yield* tailRun(tailHazardBuild, W); // (the danger of this hull: 58)
   yield;
   // what a fight needs, without taking it from the place you are still in
   const mine = tailFightTake();
@@ -170,7 +246,19 @@ function* tailRun(fn, ...a) {
 // what the fight's files keep about the one place that has the fight
 function tailFightTake() {
   const { m, line, state, foe, down } = IRON;
-  return { kits: GUN.kits, light: GUN.light, tracers: [...FX.tracers], sparks: [...FX.sparks], drops: [...FX.drops], shots: [...FOES.shots], tip: FOES.tip, glow: FOES.glow, steam: STEAM.all, iron: { m, line, state, foe, down }, next: FIGHT.next };
+  return {
+    kits: GUN.kits,
+    light: GUN.light,
+    tracers: [...FX.tracers],
+    sparks: [...FX.sparks],
+    drops: [...FX.drops],
+    shots: [...FOES.shots],
+    tip: FOES.tip,
+    glow: FOES.glow,
+    steam: STEAM.all,
+    iron: { m, line, state, foe, down },
+    next: FIGHT.next,
+  };
 }
 function tailFightGive(k) {
   GUN.kits = k.kits;
@@ -185,7 +273,15 @@ function tailFightGive(k) {
 }
 
 // ---------- the shell ----------
-const tailTop = (W, d) => (d.kind === "crawl" ? TAILB.crawl : d.kind === "arch" || d.kind === "breach" ? (d.top ||= Math.min(W.hull.top || 2.3, Math.min(...W.plan.rooms.filter(q => q.id === d.a || q.id === d.b).map(q => q.h)) - 0.12)) : TAILB.top);
+const tailTop = (W, d) =>
+  d.kind === "crawl"
+    ? TAILB.crawl
+    : d.kind === "arch" || d.kind === "breach"
+      ? (d.top ||= Math.min(
+          W.hull.top || 2.3,
+          Math.min(...W.plan.rooms.filter(q => q.id === d.a || q.id === d.b).map(q => q.h)) - 0.12,
+        ))
+      : TAILB.top;
 // which wall of room q a door is in
 const tailSide = (q, d) => (d.ax ? (d.line < q.x0 ? "W" : "E") : d.line < q.z0 ? "N" : "S");
 function* tailShell(W, q) {
@@ -212,14 +308,22 @@ function* tailShell(W, q) {
       line = { N: q.z0, S: q.z1, W: q.x0, E: q.x1 }[side],
       a = x ? q.x0 : q.z0,
       b = x ? q.x1 : q.z1;
-    K.wall[side] = H.wall ? H.wall(r, side, line, a, b, q.h, holes[side], o) || wallFace(r, side, line) : tailWallPlain(r, side, line, a, b, q.h, holes[side], W.pal);
+    K.wall[side] = H.wall
+      ? H.wall(r, side, line, a, b, q.h, holes[side], o) || wallFace(r, side, line)
+      : tailWallPlain(r, side, line, a, b, q.h, holes[side], W.pal);
     yield;
   }
 }
 // a wall when the hull has none of its own
 function tailWallPlain(r, side, line, a, b, h, holes, pal) {
   const low = h > 3.4 ? 2.75 : h,
-    put = hullWall(r, side, line, a, b, low, holes, { c: pal.wall, worn: 0.32, mix: 0.3, plate: h > 4 ? 1.6 : 1.4, top: Math.min(low - 0.2, 2.34) });
+    put = hullWall(r, side, line, a, b, low, holes, {
+      c: pal.wall,
+      worn: 0.32,
+      mix: 0.3,
+      plate: h > 4 ? 1.6 : 1.4,
+      top: Math.min(low - 0.2, 2.34),
+    });
   if (h > low) raidHigh(put, a, b, low, h, [], line * 3.1 + a);
   return put;
 }
@@ -239,13 +343,25 @@ function tailDuct(K, holes) {
       cuts = holes[side].sort((p, v) => p[0] - v[0]);
     let u = x ? q.x0 : q.z0;
     for (const [p, v] of [...cuts, [x ? q.x1 : q.z1, 99]]) {
-      if (p - u > 0.01) put(u, -0.1, -0.2, p, T + 0.1, 0, c.map(k => k * 0.9), o);
+      if (p - u > 0.01)
+        put(
+          u,
+          -0.1,
+          -0.2,
+          p,
+          T + 0.1,
+          0,
+          c.map(k => k * 0.9),
+          o,
+        );
       u = v;
     }
   }
   const [a, b] = long ? [q.x0, q.x1] : [q.z0, q.z1];
   for (let u = a + 0.6; u < b - 0.4; u += 1.2) for (const e of [0, 1]) long ? r.box(u, 0, e ? q.z1 - 0.04 : q.z0, u + 0.08, T, e ? q.z1 : q.z0 + 0.04, K.pal.trim, s) : r.box(e ? q.x1 - 0.04 : q.x0, 0, u, e ? q.x1 : q.x0 + 0.04, T, u + 0.08, K.pal.trim, s); // prettier-ignore
-  long ? pipe(r, [a, 1.1, q.z0 + 0.1], [b, 1.1, q.z0 + 0.1], 0.05, [0.42, 0.25, 0.17], { joints: 1.4 }) : pipe(r, [q.x0 + 0.1, 1.1, a], [q.x0 + 0.1, 1.1, b], 0.05, [0.42, 0.25, 0.17], { joints: 1.4 });
+  long
+    ? pipe(r, [a, 1.1, q.z0 + 0.1], [b, 1.1, q.z0 + 0.1], 0.05, [0.42, 0.25, 0.17], { joints: 1.4 })
+    : pipe(r, [q.x0 + 0.1, 1.1, a], [q.x0 + 0.1, 1.1, b], 0.05, [0.42, 0.25, 0.17], { joints: 1.4 });
   const x = (q.x0 + q.x1) / 2,
     z = (q.z0 + q.z1) / 2,
     f = r.box(x - 0.13, 1.17, z - 0.09, x + 0.13, 1.215, z + 0.09, [1, 0.5, 0.2], { glow: 0.12, solid: false });
@@ -261,7 +377,7 @@ function tailCab(W, x, z, west, east, doors, names) {
   deckAndRoof(q, -3, -1.5, 0, 1.5, h, { plate: 1.5, worn: 0.9, c: [0.27, 0.25, 0.27] });
   const n = hullWall(q, "N", -1.5, -3, 0, h, [], { ...w, plain: [[-3, 0]] }),
     s = hullWall(q, "S", 1.5, -3, 0, h, [], w);
-  hullWall(q, "W", -3, -1.5, 1.5, h, way, w), hullWall(q, "E", 0, -1.5, 1.5, h, way, w);
+  (hullWall(q, "W", -3, -1.5, 1.5, h, way, w), hullWall(q, "E", 0, -1.5, 1.5, h, way, w));
   ceilingLamp(q, -1.5, 0, h, { w: 0.9, d: 0.4, power: 4, reach: 5, c: [1, 0.66, 0.36], fail: "dip", failing: 0.3 });
   for (const put of [n, s]) {
     put(-2.8, 0.98, 0.075, -0.2, 1.02, 0.115, 13, { solid: false, wear: 1 });
@@ -269,8 +385,9 @@ function tailCab(W, x, z, west, east, doors, names) {
   }
   // its panel: two buttons, up and down
   n(-1.68, 1.16, 0.045, -1.32, 1.62, 0.07, [0.6, 0.6, 0.62], { solid: false, wear: 0.8 });
-  for (const v of [1.28, 1.45]) n(-1.54, v, 0.07, -1.46, v + 0.08, 0.085, [1, 0.6, 0.24], { glow: 0.05, solid: false, lampless: true });
-  hazardStrip(q, -2.95, -0.62, -2.7, 0.62), hazardStrip(q, -0.3, -0.62, -0.05, 0.62);
+  for (const v of [1.28, 1.45])
+    n(-1.54, v, 0.07, -1.46, v + 0.08, 0.085, [1, 0.6, 0.24], { glow: 0.05, solid: false, lampless: true });
+  (hazardStrip(q, -2.95, -0.62, -2.7, 0.62), hazardStrip(q, -0.3, -0.62, -0.05, 0.62));
   streaks(s, -2.2, 2.1, 0.5, 1, 0.05);
   doors[names[0]] = slideDoorZ(west ? [west, r] : [r], W.movers, x - 0.25, z, { name: names[0], c: [0.4, 0.36, 0.33], bare: 15 });
   doors[names[1]] = slideDoorZ(east ? [r, east] : [r], W.movers, x + 3.25, z, { name: names[1], c: [0.4, 0.36, 0.33], bare: 15 });
@@ -289,11 +406,22 @@ function tailDoorBuild(W, d) {
     r0 = rooms[0],
     x = d.ax ? d.line : d.at,
     z = d.ax ? d.at : d.line,
-    D = (W.doors[d.id] = { id: d.id, W, d, kind: d.kind, m: null, lock: d.lock && !tailIsDone("door:" + d.id) ? { ...d.lock } : null, near: d.near, x, z }),
+    D = (W.doors[d.id] = {
+      id: d.id,
+      W,
+      d,
+      kind: d.kind,
+      m: null,
+      lock: d.lock && !tailIsDone("door:" + d.id) ? { ...d.lock } : null,
+      near: d.near,
+      x,
+      z,
+    }),
     rnd = W.seed.fork("door" + d.id),
     top = tailTop(W, d),
     H = W.hull,
-    across = (r, u0, v0, d0, u1, v1, d1, c, o) => (d.ax ? r.box(d.line + d0, v0, u0, d.line + d1, v1, u1, c, o) : r.box(u0, v0, d.line + d0, u1, v1, d.line + d1, c, o));
+    across = (r, u0, v0, d0, u1, v1, d1, c, o) =>
+      d.ax ? r.box(d.line + d0, v0, u0, d.line + d1, v1, u1, c, o) : r.box(u0, v0, d.line + d0, u1, v1, d.line + d1, c, o);
   if (d.kind === "arch" || d.kind === "breach") {
     if (H.arch) H.arch(r0, d.ax, d.line, d.at - d.w / 2, d.at + d.w / 2, top);
     else raidArch(r0, d.ax, d.line, d.at - d.w / 2, d.at + d.w / 2, top);
@@ -301,19 +429,33 @@ function tailDoorBuild(W, d) {
   } else if (d.kind === "crawl") {
     // the sleeve through both walls, and the loose plate before it
     across(r0, d.at - d.w / 2, -0.3, -0.25, d.at + d.w / 2, 0.004, 0.25, [0.28, 0.25, 0.25], { kind: "deck", wear: 1 });
-    for (const s of [-1, 1]) across(r0, d.at + s * (d.w / 2) - 0.02, 0, -0.2, d.at + s * (d.w / 2) + 0.02, top, 0.2, [0.24, 0.21, 0.21], { wear: 1, solid: false });
+    for (const s of [-1, 1])
+      across(r0, d.at + s * (d.w / 2) - 0.02, 0, -0.2, d.at + s * (d.w / 2) + 0.02, top, 0.2, [0.24, 0.21, 0.21], {
+        wear: 1,
+        solid: false,
+      });
     across(r0, d.at - d.w / 2, top - 0.03, -0.2, d.at + d.w / 2, top + 0.01, 0.2, [0.24, 0.21, 0.21], { wear: 1, solid: false });
     if (d.open) return;
     // it hangs on the side you come from (the room that is not a duct)
     const aDuct = tailRoleOf(P, d.a) === "duct", side = (aDuct ? d.b : d.a) === (first ? d.a : d.b) ? -1 : 1, room = side < 0 ? rooms[0] : rooms[1], // prettier-ignore
       m = new Mover("plate" + d.id, room, [x, 0, z]), k = W.hull.pal || {}, c = rnd.odds(0.5) ? [0.38, 0.26, 0.18] : [0.3, 0.29, 0.32], w = d.w / 2 + 0.05, grid = rnd.odds(0.5); // prettier-ignore
-    const put = (u0, v0, d0, u1, v1, d1, col, o) => (d.ax ? m.box(side * d0, v0, u0, side * d1, v1, u1, col, o) : m.box(u0, v0, side * d0, u1, v1, side * d1, col, o));
+    const put = (u0, v0, d0, u1, v1, d1, col, o) =>
+      d.ax ? m.box(side * d0, v0, u0, side * d1, v1, u1, col, o) : m.box(u0, v0, side * d0, u1, v1, side * d1, col, o);
     if (grid) {
       for (const [a, b, e, f] of [[-w, 0.02, w, 0.1], [-w, 1.14, w, 1.24], [-w, 0.1, -w + 0.08, 1.14], [w - 0.08, 0.1, w, 1.14]]) put(a, b, 0.25, e, f, 0.345, c, { wear: 1 }); // prettier-ignore
       for (let u = -w + 0.16; u < w - 0.1; u += 0.13) put(u - 0.018, 0.1, 0.26, u + 0.018, 1.14, 0.3, WORN, { wear: 1 });
     } else {
       put(-w, 0.01, 0.25, w, 1.25, 0.33, c, { wear: 1 });
-      put(-w + 0.15, 0.2, 0.33, w - 0.15, 1.05, 0.342, c.map(v => v * 0.8), { wear: 1, solid: false });
+      put(
+        -w + 0.15,
+        0.2,
+        0.33,
+        w - 0.15,
+        1.05,
+        0.342,
+        c.map(v => v * 0.8),
+        { wear: 1, solid: false },
+      );
     }
     for (const [u, v] of [[-w + 0.05, 0.07], [w - 0.09, 0.07], [-w + 0.05, 1.13], [w - 0.09, 1.13]]) put(u, v, 0.342, u + 0.045, v + 0.045, 0.362, RIM, SOFT); // prettier-ignore
     Object.assign(m, { plate: true, side });
@@ -332,7 +474,9 @@ function tailDoorBuild(W, d) {
         wide = { box: (...a) => across(r0, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]) };
       for (const [i, r] of rooms.entries()) {
         const s = i ? 1 : -1, b = (u0, v0, d0, u1, v1, d1, col, p) => across(r, d.at + u0, v0, d0 * s, d.at + u1, v1, d1 * s, col, p); // prettier-ignore
-        for (const g of [-1, 1]) (b((g * w) / 2, 0, 0.05, g * (w / 2 + 0.14), 2.17, 0.29, 14, { wear: 0.8 }), b((g * w) / 2, 0, 0.035, g * (w / 2 + 0.14), 2.17, 0.05, BLACK));
+        for (const g of [-1, 1])
+          (b((g * w) / 2, 0, 0.05, g * (w / 2 + 0.14), 2.17, 0.29, 14, { wear: 0.8 }),
+            b((g * w) / 2, 0, 0.035, g * (w / 2 + 0.14), 2.17, 0.05, BLACK));
         b(-w / 2, 2.05, 0.035, w / 2, 2.17, 0.29, 14, { wear: 0.8 });
         b(-w / 2 - 0.14, 2.17, 0.05, w / 2 + 0.14, 2.2, 0.3, RIM, { wear: 1 });
         b(-w / 2, -0.05, 0, w / 2, 0.004, 0.29, 15, { kind: "deck" });
@@ -341,7 +485,17 @@ function tailDoorBuild(W, d) {
         leaf = d.ax ? { box: (a, b, e, f, g, h, col, p) => m.box(e, b, a, h, g, f, col, p) } : m;
       if (H.gate) H.gate(leaf, w - 0.02, 2.04);
       else tailGateLeaf(leaf, w - 0.02, 2.04, W.pal);
-      Object.assign(m, { axis: d.ax, shut: d.at, open: 0, want: 0, locked: false, wide: (d.slide || 1) * (w - 0.08), half: w / 2 + 0.28, bars: true, rate: 1 });
+      Object.assign(m, {
+        axis: d.ax,
+        shut: d.at,
+        open: 0,
+        want: 0,
+        locked: false,
+        wide: (d.slide || 1) * (w - 0.08),
+        half: w / 2 + 0.28,
+        bars: true,
+        rate: 1,
+      });
       m.touch = d.ax ? [[0.05, 1.08, 0, 1, 0, 0], [-0.05, 1.08, 0, -1, 0, 0]] : [[0, 1.08, 0.05, 0, 0, 1], [0, 1.08, -0.05, 0, 0, -1]]; // prettier-ignore
       m.tick = dt => doorTick(m, dt);
       doorTick(m, 0);
@@ -392,7 +546,16 @@ function tailTorn(W, r, d, top, rnd) {
   for (let i = 0; i < 9; i++) {
     const s = i % 2 ? 1 : -1, side = rnd.pick([-1, 1]), y = 0.35 + rnd() * (top - 0.6), u = d.at + side * (d.w / 2 + 0.02), l = 0.14 + 0.2 * rnd(), h = 0.12 + 0.2 * rnd(), a = side * s * (0.3 + 0.5 * rnd()); // prettier-ignore
     const p = d.ax ? [d.line + s * 0.27, y, u] : [u, y, d.line + s * 0.27], e = [0.012, h / 2, l / 2], q = d.ax ? e : [e[2], e[1], e[0]]; // prettier-ignore
-    r.box(p[0] - q[0], p[1] - q[1], p[2] - q[2], p[0] + q[0], p[1] + q[1], p[2] + q[2], c.map(v => v * (0.7 + 0.5 * rnd())), { wear: 1, solid: false, turn: [rnd() * 0.4 - 0.2, a, rnd() * 0.4 - 0.2] });
+    r.box(
+      p[0] - q[0],
+      p[1] - q[1],
+      p[2] - q[2],
+      p[0] + q[0],
+      p[1] + q[1],
+      p[2] + q[2],
+      c.map(v => v * (0.7 + 0.5 * rnd())),
+      { wear: 1, solid: false, turn: [rnd() * 0.4 - 0.2, a, rnd() * 0.4 - 0.2] },
+    );
   }
 }
 // the plate of a crawlway goes aside and leans on the wall next to it
@@ -414,8 +577,13 @@ function tailPlateOff(D, quiet) {
 
 // ---------- the still stand-in for a shut door: neither eyes nor shots go through it, and nobody walks there. on: is it there; way: may they walk ----------
 function tailDoorStop(W, D) {
-  const { d } = D, w = d.w / 2, t = tailTop(W, d), S = SOLID, // prettier-ignore
-    box = d.ax ? [d.line - 0.03, 0, d.at - w, d.line + 0.03, t, d.at + w] : [d.at - w, 0, d.line - 0.03, d.at + w, t, d.line + 0.03],
+  const { d } = D,
+    w = d.w / 2,
+    t = tailTop(W, d),
+    S = SOLID, // prettier-ignore
+    box = d.ax
+      ? [d.line - 0.03, 0, d.at - w, d.line + 0.03, t, d.at + w]
+      : [d.at - w, 0, d.line - 0.03, d.at + w, t, d.line + 0.03],
     s = new Float64Array([...box, 0]);
   if (D.kind !== "gate")
     for (let i = Math.floor(box[0] / S.cell); i <= Math.floor(box[3] / S.cell); i++)
@@ -426,7 +594,8 @@ function tailDoorStop(W, D) {
   let was = null, wasWay = null; // prettier-ignore
   return (on, way) => {
     if (on !== was) ((was = on), (s[1] = on ? box[1] : 900), (s[4] = on ? box[4] : 901));
-    if (way !== wasWay || D.navOld !== W.nav) ((wasWay = way), (D.navOld = W.nav), tailNavDoor(W, D, way));
+    // (only on a net that is whole: what is laid while its rows are still being made is written over by them)
+    if (W.navOk && (way !== wasWay || D.navOld !== W.nav)) ((wasWay = way), (D.navOld = W.nav), tailNavDoor(W, D, way));
   };
 }
 // ---------- where the others may walk ----------
@@ -438,15 +607,13 @@ function* tailNavSteps(W) {
   W.nav = { x: b[0], z: b[1], w, h, ok: new Uint8Array(w * h), far: new Int16Array(w * h), q: new Int32Array(w * h) };
   W.navLeft = 0;
 }
-// a few rows of it each frame, once the place's solids are there; true when it is done
+// some squares of it each frame, once the place's solids are there; true when it is done
 function tailNavGo(W, ms) {
-  const N = W.nav,
-    t0 = performance.now();
-  while (W.navLeft < N.h) {
-    const j = W.navLeft++;
-    for (let i = 0; i < N.w; i++) {
-      const x = N.x + (i + 0.5) * NAV_S, z = N.z + (j + 0.5) * NAV_S; // prettier-ignore
-      N.ok[j * N.w + i] = tailInside(W, x, z) && standAt(x, z, 0.3) ? 1 : 0;
+  const N = W.nav, end = N.w * N.h, t0 = performance.now(); // prettier-ignore
+  while (W.navLeft < end) {
+    for (let n = Math.min(end, W.navLeft + 24); W.navLeft < n; W.navLeft++) {
+      const x = N.x + ((W.navLeft % N.w) + 0.5) * NAV_S, z = N.z + (((W.navLeft / N.w) | 0) + 0.5) * NAV_S; // prettier-ignore
+      N.ok[W.navLeft] = tailInside(W, x, z) && standAt(x, z, 0.3) ? 1 : 0;
     }
     if (performance.now() - t0 > ms) return false;
   }
@@ -464,13 +631,26 @@ function tailNavMend(W) {
       for (let i = Math.floor((q.x0 - N.x) / NAV_S); i <= (q.x1 - N.x) / NAV_S; i++) {
         const n = j * N.w + i, x = N.x + (i + 0.5) * NAV_S, z = N.z + (j + 0.5) * NAV_S; // prettier-ignore
         if (i < 0 || j < 0 || i >= N.w || j >= N.h || N.ok[n] || !tailInside(W, x, z)) continue;
-        if ([[0, 0], [0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]].some(e => tailInside(W, x + e[0], z + e[1]) && standAt(x + e[0], z + e[1], r))) N.ok[n] = 1;
+        if (
+          [
+            [0, 0],
+            [0.13, 0],
+            [-0.13, 0],
+            [0, 0.13],
+            [0, -0.13],
+          ].some(e => tailInside(W, x + e[0], z + e[1]) && standAt(x + e[0], z + e[1], r))
+        )
+          N.ok[n] = 1;
       }
     delete W.navRooms[q.id];
   }
   return false;
 }
 const tailInside = (W, x, z) => W.plan.rooms.some(q => q.role !== "duct" && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);
+// every doorway laid on a net that is new: the open ways here, those with a door by their own stop (tailDoorStop), which knows if it is locked
+function tailNavDoors(W) {
+  for (const id in W.doors) { const D = W.doors[id]; D.stop ? (D.navOld = null) : tailNavDoor(W, D, true); } // prettier-ignore
+}
 // the line through a doorway is free, or not (a doorway is as wide as one square of the net, so it is laid by hand)
 function tailNavDoor(W, D, way) {
   const N = W.nav, { d } = D; // prettier-ignore
@@ -496,19 +676,46 @@ function tailKit(W, q, holes) {
   // ---- floor that is free: a net of quarter metres, 1 where the middle of a body may be ----
   const S = TAILB.cell, nx = Math.max(1, Math.floor(K.w / S)), nz = Math.max(1, Math.floor(K.d / S)), edge = 0.36, base = new Uint8Array(nx * nz), test = new Uint8Array(nx * nz), queue = new Int32Array(nx * nz); // prettier-ignore
   const px = i => q.x0 + ((i + 0.5) * K.w) / nx, pz = j => q.z0 + ((j + 0.5) * K.d) / nz; // prettier-ignore
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) base[j * nx + i] = px(i) > q.x0 + edge && px(i) < q.x1 - edge && pz(j) > q.z0 + edge && pz(j) < q.z1 - edge ? 1 : 0;
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++)
+      base[j * nx + i] = px(i) > q.x0 + edge && px(i) < q.x1 - edge && pz(j) > q.z0 + edge && pz(j) < q.z1 - edge ? 1 : 0;
   const block = (net, x0, z0, x1, z1, R = TAILB.reach) => {
-    for (let j = Math.max(0, Math.floor(((z0 - R - q.z0) / K.d) * nz)); j < Math.min(nz, Math.ceil(((z1 + R - q.z0) / K.d) * nz)); j++)
-      for (let i = Math.max(0, Math.floor(((x0 - R - q.x0) / K.w) * nx)); i < Math.min(nx, Math.ceil(((x1 + R - q.x0) / K.w) * nx)); i++)
+    for (
+      let j = Math.max(0, Math.floor(((z0 - R - q.z0) / K.d) * nz));
+      j < Math.min(nz, Math.ceil(((z1 + R - q.z0) / K.d) * nz));
+      j++
+    )
+      for (
+        let i = Math.max(0, Math.floor(((x0 - R - q.x0) / K.w) * nx));
+        i < Math.min(nx, Math.ceil(((x1 + R - q.x0) / K.w) * nx));
+        i++
+      )
         if (len2(px(i) - clamp(px(i), x0, x1), pz(j) - clamp(pz(j), z0, z1)) < R) net[j * nx + i] = 0;
   };
-  const cellAt = (x, z) => clamp(Math.floor(((z - q.z0) / K.d) * nz), 0, nz - 1) * nx + clamp(Math.floor(((x - q.x0) / K.w) * nx), 0, nx - 1);
-  // where you stand to reach what the plan put here (as long as that floor is free)
-  const fronts = () => q.put.filter(p => p.spot).map(p => cellAt(p.spot[0] + Math.cos(p.spot[2] || 0) * (p.front ?? 0.75), p.spot[1] + Math.sin(p.spot[2] || 0) * (p.front ?? 0.75))).filter(c => base[c]); // prettier-ignore
+  const cellAt = (x, z) =>
+    clamp(Math.floor(((z - q.z0) / K.d) * nz), 0, nz - 1) * nx + clamp(Math.floor(((x - q.x0) / K.w) * nx), 0, nx - 1);
+  // where you stand to reach what the plan put here: the first free floor before it (the net is coarse: right before it may count as part of it)
+  const front = p => {
+    for (let k = 0; k < 4; k++) {
+      const n = (p.front ?? 0.75) + k * 0.16, c = cellAt(p.spot[0] + Math.cos(p.spot[2] || 0) * n, p.spot[1] + Math.sin(p.spot[2] || 0) * n); // prettier-ignore
+      if (base[c]) return c;
+    }
+    return -1;
+  };
+  const fronts = () =>
+    q.put
+      .filter(p => p.spot)
+      .map(front)
+      .filter(c => c >= 0);
   // is all that must hang together still together? net is eaten up by asking
   const whole = (net, least) => {
-    const from = K.doors.map(d => cellAt(d.inX, d.inZ)).concat(K.ways.map(p => cellAt(p[0], p[1])), fronts()),
-      start = from.length ? from.find(c => net[c]) ?? from[0] : cellAt((q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2);
+    const from = K.doors
+        .map(d => cellAt(d.inX, d.inZ))
+        .concat(
+          K.ways.map(p => cellAt(p[0], p[1])),
+          fronts(),
+        ),
+      start = from.length ? (from.find(c => net[c]) ?? from[0]) : cellAt((q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2);
     if (!net[start]) return false;
     let a = 0, b = 0; // prettier-ignore
     queue[b++] = start;
@@ -529,7 +736,13 @@ function tailKit(W, q, holes) {
       return x0 < b[2] && x1 > b[0] && z0 < b[3] && z1 > b[1];
     });
   const free0 = base.reduce((n, v) => n + v, 0);
-  K.fits = (x0, z0, x1, z1) => x0 >= q.x0 - 0.01 && z0 >= q.z0 - 0.01 && x1 <= q.x1 + 0.01 && z1 <= q.z1 + 0.01 && !K.taken.some(t => x0 < t[2] - 0.01 && x1 > t[0] + 0.01 && z0 < t[3] - 0.01 && z1 > t[1] + 0.01) && !atDoor(x0, z0, x1, z1);
+  K.fits = (x0, z0, x1, z1) =>
+    x0 >= q.x0 - 0.01 &&
+    z0 >= q.z0 - 0.01 &&
+    x1 <= q.x1 + 0.01 &&
+    z1 <= q.z1 + 0.01 &&
+    !K.taken.some(t => x0 < t[2] - 0.01 && x1 > t[0] + 0.01 && z0 < t[3] - 0.01 && z1 > t[1] + 0.01) &&
+    !atDoor(x0, z0, x1, z1);
   K.clear = (x0, z0, x1, z1) => {
     if (x1 < x0) [x0, x1] = [x1, x0];
     if (z1 < z0) [z0, z1] = [z1, z0];
@@ -549,7 +762,9 @@ function tailKit(W, q, holes) {
     const i = K.taken.indexOf(t);
     if (i < 0) return;
     K.taken.splice(i, 1);
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) base[j * nx + i] = px(i) > q.x0 + edge && px(i) < q.x1 - edge && pz(j) > q.z0 + edge && pz(j) < q.z1 - edge ? 1 : 0;
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++)
+        base[j * nx + i] = px(i) > q.x0 + edge && px(i) < q.x1 - edge && pz(j) > q.z0 + edge && pz(j) < q.z1 - edge ? 1 : 0;
     for (const v of K.taken) block(base, ...v);
   };
   const yaws = { N: Math.PI / 2, S: -Math.PI / 2, W: 0, E: Math.PI };
@@ -562,18 +777,40 @@ function tailKit(W, q, holes) {
       const n = Math.max(1, Math.ceil((b - a - len) / 0.5));
       for (let i = 0; i <= n; i++) tries.push([s, lerp(a + m, b - m - len, i / n), K.rnd()]);
     }
+    const here = (side, a, b, z) => ({
+      side,
+      a,
+      b,
+      put: K.wall[side],
+      x0: z[0],
+      z0: z[1],
+      x1: z[2],
+      z1: z[3],
+      yaw: yaws[side],
+      took: K.take(...z),
+    });
     const far = t => { const x = t[0] === "N" || t[0] === "S", u = t[1] + len / 2, p = x ? [u, t[0] === "N" ? q.z0 : q.z1] : [t[0] === "W" ? q.x0 : q.x1, u]; return Math.min(9, ...K.doors.map(d => len2(d.x - p[0], d.z - p[1]))); }; // prettier-ignore
     tries.sort(o.far ? (p, v) => far(v) - far(p) + (v[2] - p[2]) : (p, v) => p[2] - v[2]);
-    let asked = 0;
+    let asked = 0, shut = null; // prettier-ignore
     for (const [side, a] of tries) {
       const b = a + len,
-        z = side === "N" ? [a, q.z0, b, q.z0 + deep] : side === "S" ? [a, q.z1 - deep, b, q.z1] : side === "W" ? [q.x0, a, q.x0 + deep, b] : [q.x1 - deep, a, q.x1, b];
+        z =
+          side === "N"
+            ? [a, q.z0, b, q.z0 + deep]
+            : side === "S"
+              ? [a, q.z1 - deep, b, q.z1]
+              : side === "W"
+                ? [q.x0, a, q.x0 + deep, b]
+                : [q.x1 - deep, a, q.x1, b];
       if (!K.fits(...z)) continue;
-      if (asked++ > 14) return null;
+      if (asked++ > 14) break;
       if (!K.clear(...z)) continue;
-      return { side, a, b, put: K.wall[side], x0: z[0], z0: z[1], x1: z[2], z1: z[3], yaw: yaws[side], took: K.take(...z) };
+      // (you can walk up to it: else only when there is no other wall left for it)
+      const o2 = TAIL_OUT[side], c = [0.44, 0.6, 0.76].map(n => test[cellAt((z[0] + z[2]) / 2 + (o2[0] * (z[2] - z[0])) / 2 + o2[0] * n, (z[1] + z[3]) / 2 + (o2[2] * (z[3] - z[1])) / 2 + o2[2] * n)]); // prettier-ignore
+      if (c.includes(2)) return here(side, a, b, z);
+      shut ||= [side, a, b, z];
     }
-    return null;
+    return shut && !o.reach ? { ...here(...shut), shut: true } : null;
   };
   K.spot = (w, d, o = {}) => {
     const m = o.edge ?? 0.12;
@@ -583,20 +820,21 @@ function tailKit(W, q, holes) {
       const x = lerp(q.x0 + m + w / 2, q.x1 - m - w / 2, o.mid && !i ? 0.5 : K.rnd()), z = lerp(q.z0 + m + d / 2, q.z1 - m - d / 2, o.mid && !i ? 0.5 : K.rnd()), b = [x - w / 2, z - d / 2, x + w / 2, z + d / 2]; // prettier-ignore
       if (!K.fits(...b)) continue;
       asked++;
-      if (K.clear(...b)) return { x, z, yaw: K.rnd.int(0, 3) * (Math.PI / 2), x0: b[0], z0: b[1], x1: b[2], z1: b[3], took: K.take(...b) };
+      if (K.clear(...b))
+        return { x, z, yaw: K.rnd.int(0, 3) * (Math.PI / 2), x0: b[0], z0: b[1], x1: b[2], z1: b[3], took: K.take(...b) };
     }
     return null;
   };
   // a free piece of floor the farthest from the doors, whatever it is: [x, z] or null. Nothing is taken
   K.anywhere = () => {
     let best = null, most = -1; // prettier-ignore
-    test.set(base), whole(test, 0);
+    (test.set(base), whole(test, 0));
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (test[j * nx + i] === 2) { const n = Math.min(3, ...K.doors.map(d => len2(d.inX - px(i), d.inZ - pz(j)))) + K.rnd() * 0.4 - (q.put.some(p => p.spot && len2(p.spot[0] - px(i), p.spot[1] - pz(j)) < 0.8) ? 2 : 0); if (n > most) ((most = n), (best = [px(i), pz(j)])); } // prettier-ignore
     return best;
   };
   // can you walk to within 0.9 m of the thing p?
   K.near = p => {
-    test.set(base), whole(test, 0);
+    (test.set(base), whole(test, 0));
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (test[j * nx + i] === 2 && len2(px(i) - p.spot[0], pz(j) - p.spot[1]) < 0.9) return true; // prettier-ignore
     return false;
   };
@@ -631,7 +869,7 @@ function tailKit(W, q, holes) {
 // keep floor for what a tale and the plan put here, the biggest first, before the room fills up
 function tailHoldFloor(K) {
   const size = p =>
-    p.what === "beat" ? [...(p.need || [1.2, 1]), p.floor] : p.what === "aside" && TAIL.asides[p.id] ? [...TAIL.asides[p.id].size, TAIL.asides[p.id].floor] : p.what === "kit" ? [1.5, 1.2] : p.what === "loot" ? [0.8, 0.6] : p.what === "cut" ? [1.3, 0.5] : p.what === "key" ? [0.5, 0.42] : p.what === "bottle" ? [0.42, 0.4] : null; // prettier-ignore
+    p.what === "beat" ? [...(p.need || [1.2, 1]), p.floor] : p.what === "aside" && TAIL.asides[p.id] ? [...TAIL.asides[p.id].size, TAIL.asides[p.id].floor] : p.what === "kit" ? [1.5, 1.2] : p.what === "loot" ? [0.8, 0.6] : p.what === "cut" ? [1.3, 0.5] : p.what === "key" ? [0.5, 0.42] : p.what === "bottle" ? [0.42, 0.4] : p.what === "keeper" ? [0.7, 0.7, true] : null; // prettier-ignore
   const list = K.room.put.map(p => [p, size(p)]).filter(v => v[1] && !v[0].spot);
   list.sort((a, b) => b[1][0] * b[1][1] - a[1][0] * a[1][1]);
   // (the plan has already looked for a place for each beat, with the same measures as here)
@@ -639,15 +877,19 @@ function tailHoldFloor(K) {
     const t = p.place;
     if (!t || !K.clear(t[0], t[1], t[2], t[3])) continue;
     p.spot = [(t[0] + t[2]) / 2, (t[1] + t[3]) / 2, t[5]];
-    (p.back = t[4]), (p.front = t[6]), (p.held = K.take(t[0], t[1], t[2], t[3]));
+    ((p.back = t[4]), (p.front = t[6]), (p.held = K.take(t[0], t[1], t[2], t[3])));
   }
   for (const [p, [w, d, floor]] of list) {
     if (p.spot) continue;
     const a = floor ? null : (p.what === "beat" && K.along(w + 0.2, d + 0.15)) || K.along(w, d) || null,
-      s = a || (p.what === "beat" && K.spot(w + 0.2, d + 0.3, { edge: 0.6 })) || K.spot(w, d, { edge: 0.5 }) || K.spot(d, w, { edge: 0.4 });
+      s =
+        a ||
+        (p.what === "beat" && K.spot(w + 0.2, d + 0.3, { edge: 0.6 })) ||
+        K.spot(w, d, { edge: 0.5 }) ||
+        K.spot(d, w, { edge: 0.4 });
     if (!s) {
       // (no wall left for it: then somewhere on the floor that is free, away from the doors. A key must always lie somewhere)
-      const at = (p.what === "key" || p.what === "bottle" || p.what === "loot") && K.anywhere();
+      const at = (p.what === "key" || p.what === "bottle" || p.what === "loot" || p.what === "keeper") && K.anywhere();
       if (at) ((p.spot = [...at, K.rnd() * 6.28]), (p.front = 0.6));
       continue;
     }
@@ -660,10 +902,41 @@ function tailHoldFloor(K) {
 
 // ---------- things of the plan that are ours: keys and bottles ----------
 const TAILB_KEYS = {
-  key: { name: "key", take: "Take the key", has: "Unlock it", wants: "Locked. It wants a key, and somebody had one.", got: "A key. It will fit a door here, not far on." },
-  card: { name: "card", take: "Take the pass", has: "Hold the pass to it", wants: "Locked. The slot wants a pass.", got: "A crew pass, its corner bitten. It still opens something." },
-  spark: { name: "spare cell", take: "Take the spare cell", has: "Put the cell in", wants: "Dead. There is an empty place for a cell beside it.", got: "A cell with something left in it. Enough for one door." },
-  fuse: { name: "fuse", take: "Take the fuse", has: "Put the fuse in", wants: "No power. Its fuse is burnt out.", got: "A good fuse. Some door here has a burnt one." },
+  key: {
+    name: "key",
+    take: "Take the key",
+    has: "Unlock it",
+    wants: "Locked. It wants a key, and somebody had one.",
+    got: "A key. It will fit a door here, not far on.",
+  },
+  card: {
+    name: "card",
+    take: "Take the pass",
+    has: "Hold the pass to it",
+    wants: "Locked. The slot wants a pass.",
+    got: "A crew pass, its corner bitten. It still opens something.",
+  },
+  spark: {
+    name: "spare cell",
+    take: "Take the spare cell",
+    has: "Put the cell in",
+    wants: "Dead. There is an empty place for a cell beside it.",
+    got: "A cell with something left in it. Enough for one door.",
+  },
+  cup: {
+    name: "tin cup",
+    take: "Take the cup",
+    has: "Knock",
+    wants: "Shut. Somebody is behind it.",
+    got: "A tin cup with a name scratched into it, worn from use. Somebody will want it back.",
+  },
+  fuse: {
+    name: "fuse",
+    take: "Take the fuse",
+    has: "Put the fuse in",
+    wants: "No power. Its fuse is burnt out.",
+    got: "A good fuse. Some door here has a burnt one.",
+  },
 };
 function tailThing(K, p) {
   if (tailIsDone("put:" + p.id) || !p.spot) return;
@@ -675,10 +948,28 @@ function tailThing(K, p) {
     const m = new Mover("bottle", K.r, [bx, p.y || 0, bz]), C = [0.62, 0.36, 0.16]; // prettier-ignore
     for (const [a, b] of [[0.1, 0.045], [0.074, 0.082], [0.045, 0.1]]) m.box(-a, 0.02, -b, a, 0.6, b, C, { wear: 1, solid: false }); // prettier-ignore
     for (const y of [0.0, 0.5]) for (const [a, b] of [[0.106, 0.05], [0.08, 0.088], [0.05, 0.106]]) m.box(-a, y, -b, a, y + 0.035, b, 15, SOFT); // prettier-ignore
-    m.box(-0.055, 0.6, -0.055, 0.055, 0.64, 0.055, C, SOFT), m.box(-0.02, 0.64, -0.02, 0.02, 0.73, 0.02, WORN, SOFT), m.box(-0.06, 0.69, -0.014, 0.06, 0.715, 0.014, [0.7, 0.26, 0.12], SOFT);
-    m.box(c * 0.1 - 0.015, 0.3, s * 0.1 - 0.015, c * 0.1 + 0.015, 0.36, s * 0.1 + 0.015, [0.4, 0.9, 0.8], { glow: 0.12, solid: false, lampless: true });
+    (m.box(-0.055, 0.6, -0.055, 0.055, 0.64, 0.055, C, SOFT),
+      m.box(-0.02, 0.64, -0.02, 0.02, 0.73, 0.02, WORN, SOFT),
+      m.box(-0.06, 0.69, -0.014, 0.06, 0.715, 0.014, [0.7, 0.26, 0.12], SOFT));
+    m.box(c * 0.1 - 0.015, 0.3, s * 0.1 - 0.015, c * 0.1 + 0.015, 0.36, s * 0.1 + 0.015, [0.4, 0.9, 0.8], {
+      glow: 0.12,
+      solid: false,
+      lampless: true,
+    });
     W.movers.push(m);
-    W.uses.push({ put: p, at: [bx, 0.62, bz], near: 1.9, say: () => (m.hidden ? "" : "Take the air bottle"), go: () => ((m.hidden = true), tailSetDone("put:" + p.id), sfx("pickup", null, 1), tailEmit("take", { put: p }), typeof tailAirAdd === "function" && tailAirAdd(90)) });
+    W.uses.push({
+      put: p,
+      at: [bx, 0.62, bz],
+      near: 1.9,
+      say: () => (m.hidden ? "" : "Take the air bottle"),
+      go: () => (
+        (m.hidden = true),
+        tailSetDone("put:" + p.id),
+        sfx("pickup", null, 1),
+        tailEmit("take", { put: p }),
+        typeof tailAirAdd === "function" && tailAirAdd(90)
+      ),
+    });
     return;
   }
   // a key: on a narrow stand with a weak light over it, so that you see it from the door
@@ -690,10 +981,34 @@ function tailThing(K, p) {
     for (const v of [0.26, 0.52]) K.r.box(x - 0.175, v, z - 0.145, x + 0.175, v + 0.012, z + 0.145, BLACK, SOFT);
   }
   const m = new Mover("key", K.r, [x, y, z]), o = { solid: false, wear: 1 }, B = [0.78, 0.52, 0.2]; // prettier-ignore
-  if (p.data.sort === "key") (m.box(-0.045, 0, -0.03, 0.02, 0.012, -0.018, B, o), m.box(-0.045, 0, 0.018, 0.02, 0.012, 0.03, B, o), m.box(-0.045, 0, -0.018, -0.033, 0.012, 0.018, B, o), m.box(0.008, 0, -0.018, 0.02, 0.012, 0.018, B, o), m.box(0.02, 0, -0.006, 0.12, 0.01, 0.006, B, o), m.box(0.09, 0, 0.006, 0.1, 0.01, 0.028, B, o), m.box(0.11, 0, 0.006, 0.12, 0.01, 0.022, B, o), m.box(-0.11, 0, -0.03, -0.05, 0.006, 0.03, [0.72, 0.3, 0.14], o));
-  else if (p.data.sort === "card") (m.box(-0.055, 0, -0.036, 0.055, 0.005, 0.036, [0.68, 0.64, 0.55], o), m.box(-0.055, 0.005, -0.036, 0.055, 0.006, -0.018, [0.75, 0.32, 0.14], o), m.box(-0.04, 0.005, -0.006, -0.012, 0.0062, 0.026, [0.3, 0.3, 0.34], o));
-  else if (p.data.sort === "spark") (m.box(-0.045, 0, -0.045, 0.045, 0.13, 0.045, [0.26, 0.27, 0.32], o), m.box(-0.05, 0.13, -0.05, 0.05, 0.15, 0.05, B, o), m.box(-0.046, 0.03, -0.02, 0.046, 0.1, 0.02, [1, 0.62, 0.24], { glow: 0.14, solid: false, lampless: true }));
-  else (m.box(-0.055, 0.0, -0.018, 0.055, 0.036, 0.018, [0.75, 0.72, 0.64], o), m.box(-0.075, 0.004, -0.014, -0.055, 0.032, 0.014, B, o), m.box(0.055, 0.004, -0.014, 0.075, 0.032, 0.014, B, o));
+  if (p.data.sort === "key")
+    (m.box(-0.045, 0, -0.03, 0.02, 0.012, -0.018, B, o),
+      m.box(-0.045, 0, 0.018, 0.02, 0.012, 0.03, B, o),
+      m.box(-0.045, 0, -0.018, -0.033, 0.012, 0.018, B, o),
+      m.box(0.008, 0, -0.018, 0.02, 0.012, 0.018, B, o),
+      m.box(0.02, 0, -0.006, 0.12, 0.01, 0.006, B, o),
+      m.box(0.09, 0, 0.006, 0.1, 0.01, 0.028, B, o),
+      m.box(0.11, 0, 0.006, 0.12, 0.01, 0.022, B, o),
+      m.box(-0.11, 0, -0.03, -0.05, 0.006, 0.03, [0.72, 0.3, 0.14], o));
+  else if (p.data.sort === "card")
+    (m.box(-0.055, 0, -0.036, 0.055, 0.005, 0.036, [0.68, 0.64, 0.55], o),
+      m.box(-0.055, 0.005, -0.036, 0.055, 0.006, -0.018, [0.75, 0.32, 0.14], o),
+      m.box(-0.04, 0.005, -0.006, -0.012, 0.0062, 0.026, [0.3, 0.3, 0.34], o));
+  else if (p.data.sort === "spark")
+    (m.box(-0.045, 0, -0.045, 0.045, 0.13, 0.045, [0.26, 0.27, 0.32], o),
+      m.box(-0.05, 0.13, -0.05, 0.05, 0.15, 0.05, B, o),
+      m.box(-0.046, 0.03, -0.02, 0.046, 0.1, 0.02, [1, 0.62, 0.24], { glow: 0.14, solid: false, lampless: true }));
+  else if (p.data.sort === "cup") {
+    // (six sides, a lip, a handle; dented on one side)
+    for (const [a, b] of [[0.044, 0.026], [0.036, 0.037], [0.026, 0.044]]) (m.box(-a, 0, -b, a, 0.092, b, [0.5, 0.53, 0.55], o), m.box(-a - 0.003, 0.088, -b - 0.003, a + 0.003, 0.096, b + 0.003, WORN, SOFT), m.box(-a + 0.007, 0.0962, -b + 0.007, a - 0.007, 0.0966, b - 0.007, BLACK, SOFT)); // prettier-ignore
+    (m.box(0.044, 0.066, -0.006, 0.072, 0.075, 0.006, WORN, SOFT),
+      m.box(0.064, 0.026, -0.006, 0.072, 0.066, 0.006, WORN, SOFT),
+      m.box(0.044, 0.02, -0.006, 0.072, 0.029, 0.006, WORN, SOFT));
+    m.box(-0.045, 0.03, -0.014, -0.0435, 0.05, 0.016, [0.2, 0.22, 0.24], SOFT);
+  } else
+    (m.box(-0.055, 0.0, -0.018, 0.055, 0.036, 0.018, [0.75, 0.72, 0.64], o),
+      m.box(-0.075, 0.004, -0.014, -0.055, 0.032, 0.014, B, o),
+      m.box(0.055, 0.004, -0.014, 0.075, 0.032, 0.014, B, o));
   W.movers.push(m);
   K.light([x, y + 0.75, z], { own: true, power: 1.5, reach: 2.2, c: [1, 0.72, 0.4], cone: 110, shadow: false, fill: 0.3 });
   W.uses.push({ put: p, at: [x, y + 0.05, z], near: 1.9, say: () => (m.hidden ? "" : T.take), go: () => {
@@ -714,7 +1029,15 @@ function tailSet(K, name, w, d, o = {}) {
     s = K.along(Math.max(m[2] - m[0], 0.3), deep, o);
   if (!s) return null;
   const x = s.side === "N" || s.side === "S", turn = s.side === "S" || s.side === "W" ? -1 : 1, off = (m[0] + m[2]) / 2, u = (s.a + s.b) / 2 - off * turn, back = 0.05 - m[1], l = s.put.line; // prettier-ignore
-  modelAt(K.r, name, x ? u : l + (s.side === "W" ? back : -back), o.y || 0, x ? l + (s.side === "N" ? back : -back) : u, s.side, o);
+  modelAt(
+    K.r,
+    name,
+    x ? u : l + (s.side === "W" ? back : -back),
+    o.y || 0,
+    x ? l + (s.side === "N" ? back : -back) : u,
+    s.side,
+    o,
+  );
   return s;
 }
 // how much floor a model really wants: [x0, z0, x1, z1] about its foot, its back to the north. Measured once
@@ -723,7 +1046,18 @@ function tailModelSize(name, o = {}) {
   const key = name + (o.scale || 1);
   if (TAILB_SIZE[key]) return TAILB_SIZE[key];
   const b = [9, 9, -9, -9],
-    room = new Proxy({ box: (x0, y0, z0, x1, y1, z1) => ((b[0] = Math.min(b[0], x0, x1)), (b[1] = Math.min(b[1], z0, z1)), (b[2] = Math.max(b[2], x0, x1)), (b[3] = Math.max(b[3], z0, z1)), {}) }, { get: (t, k) => t[k] || (() => ({})) });
+    room = new Proxy(
+      {
+        box: (x0, y0, z0, x1, y1, z1) => (
+          (b[0] = Math.min(b[0], x0, x1)),
+          (b[1] = Math.min(b[1], z0, z1)),
+          (b[2] = Math.max(b[2], x0, x1)),
+          (b[3] = Math.max(b[3], z0, z1)),
+          {}
+        ),
+      },
+      { get: (t, k) => t[k] || (() => ({})) },
+    );
   modelAt(room, name, 0, 0, 0, "N", { ...o, y: 0 });
   return (TAILB_SIZE[key] = b);
 }
@@ -736,7 +1070,17 @@ function tailCrates(K, n, big = 1) {
     if (!s) continue;
     const c = R.pick(TAIL_COLS);
     raidCrate(K.r, s.x0, s.z0, s.x1 - s.x0, s.z1 - s.z0, h, c, 0, R.odds(0.2) ? R.int(2, 99) : undefined);
-    if (R.odds(0.4) && h < 1.3) raidCrate(K.r, s.x0 + 0.08 + R() * 0.1, s.z0 + 0.08 + R() * 0.1, Math.min(0.85, s.x1 - s.x0 - 0.2), Math.min(0.8, s.z1 - s.z0 - 0.2), 0.6 + R() * 0.3, R.pick(TAIL_COLS), h);
+    if (R.odds(0.4) && h < 1.3)
+      raidCrate(
+        K.r,
+        s.x0 + 0.08 + R() * 0.1,
+        s.z0 + 0.08 + R() * 0.1,
+        Math.min(0.85, s.x1 - s.x0 - 0.2),
+        Math.min(0.8, s.z1 - s.z0 - 0.2),
+        0.6 + R() * 0.3,
+        R.pick(TAIL_COLS),
+        h,
+      );
   }
 }
 // what years leave on floors, walls and ceilings
@@ -758,7 +1102,27 @@ function tailPipes(K, n = 2) {
   const { r, x0, z0, x1, z1, h } = K, R = K.rnd, long = K.w > K.d, s = R.odds(0.5), y = Math.min(h - 0.3, 2.95); // prettier-ignore
   for (let i = 0; i < n; i++) {
     const q = 0.24 + i * 0.3, rr = i ? 0.06 : 0.11, c = R.pick([[0.42, 0.25, 0.17], STEEL, [0.2, 0.31, 0.32]]), v = y + (i ? 0.08 : 0); // prettier-ignore
-    long ? pipeRun(r, [[x0, v, s ? z0 + q : z1 - q], [x1, v, s ? z0 + q : z1 - q]], rr, c, { joints: 1.9 + R() }) : pipeRun(r, [[s ? x0 + q : x1 - q, v, z0], [s ? x0 + q : x1 - q, v, z1]], rr, c, { joints: 1.9 + R() });
+    long
+      ? pipeRun(
+          r,
+          [
+            [x0, v, s ? z0 + q : z1 - q],
+            [x1, v, s ? z0 + q : z1 - q],
+          ],
+          rr,
+          c,
+          { joints: 1.9 + R() },
+        )
+      : pipeRun(
+          r,
+          [
+            [s ? x0 + q : x1 - q, v, z0],
+            [s ? x0 + q : x1 - q, v, z1],
+          ],
+          rr,
+          c,
+          { joints: 1.9 + R() },
+        );
   }
 }
 // lamps under the ceiling so that no corner is quite black, one of them failing or dead
@@ -768,8 +1132,20 @@ function tailLamps(K, o = {}) {
   for (let i = 0; i < nx; i++)
     for (let j = 0; j < nz; j++) {
       const x = lerp(K.x0, K.x1, (i + 0.5) / nx) + (R() - 0.5) * 0.8, z = lerp(K.z0, K.z1, (j + 0.5) / nz) + (R() - 0.5) * 0.8, dead = nx * nz > 1 && live > 0 && R.odds(0.25), fail = live > 0 && R.odds(0.4) ? { fail: R.pick(["dip", "stutter", "start"]), failing: 0.3 + 0.3 * R() } : {}; // prettier-ignore
-      if (h > 3.6 && !dead) K.light(raidHang(K.r, x, z, Math.min(h - 0.9, 3.1), h, { power: 27 * (o.k || 1), reach: 11, c, ...fail }));
-      else K.light(ceilingLamp(K.r, x, z, h, { w: K.w > K.d ? 1.1 : 0.4, d: K.w > K.d ? 0.36 : 1.1, power: (9.5 + 0.14 * K.w * K.d) * (o.k || 1), reach: 7.6, c, dead, ...fail }));
+      if (h > 3.6 && !dead)
+        K.light(raidHang(K.r, x, z, Math.min(h - 0.9, 3.1), h, { power: 27 * (o.k || 1), reach: 11, c, ...fail }));
+      else
+        K.light(
+          ceilingLamp(K.r, x, z, h, {
+            w: K.w > K.d ? 1.1 : 0.4,
+            d: K.w > K.d ? 0.36 : 1.1,
+            power: (9.5 + 0.14 * K.w * K.d) * (o.k || 1),
+            reach: 7.6,
+            c,
+            dead,
+            ...fail,
+          }),
+        );
       live += !dead;
     }
 }
@@ -786,19 +1162,22 @@ const TAIL_SETS = {
     for (let i = 0; i < R.int(2, 3); i++) tailSet(K, "bed", 2.1, 1.0, {});
     for (let i = 0; i < 2; i++) tailSet(K, "locker", 0.7, 0.6);
     if (R.odds(0.7)) tailSet(K, "chest", 1.95, 0.95, { scale: 0.7 });
-    const s = K.spot(0.7, 0.7); if (s) modelAt(K.r, "stool", s.x, 0, s.z, "N"); // prettier-ignore
+    const s = K.spot(0.7, 0.7);
+    if (s) modelAt(K.r, "stool", s.x, 0, s.z, "N"); // prettier-ignore
   },
   // a place to mend things
   work(K) {
     const R = K.rnd;
     for (let i = 0; i < 2; i++) { const s = tailSet(K, "desk", 1.7, 0.85); if (s && !i) { const c = tailSetFront(s, 0.95); if (K.clear(c[0] - 0.25, c[1] - 0.25, c[0] + 0.25, c[1] + 0.25)) modelAt(K.r, "stool", c[0], 0, c[1], s.side, { solid: false }); } } // prettier-ignore
-    tailSet(K, "toolTray", 0.8, 0.6), tailSet(K, "shelf", 1.3, 0.45), tailCrates(K, 2, 0.4);
-    const w = K.wall[R.pick(["N", "S", "W", "E"])]; if (R.odds(0.5)) { const s = K.along(0.5, 0.3); if (s) fuseBox(s.put, (s.a + s.b) / 2, 1.2, Math.min(K.h - 0.1, 2.5), { open: R.odds(0.6) }); } // prettier-ignore
+    (tailSet(K, "toolTray", 0.8, 0.6), tailSet(K, "shelf", 1.3, 0.45), tailCrates(K, 2, 0.4));
+    const w = K.wall[R.pick(["N", "S", "W", "E"])];
+    if (R.odds(0.5)) { const s = K.along(0.5, 0.3); if (s) fuseBox(s.put, (s.a + s.b) / 2, 1.2, Math.min(K.h - 0.1, 2.5), { open: R.odds(0.6) }); } // prettier-ignore
   },
   // water, once
   wash(K) {
     for (const [n, w, d] of [["basin", 0.8, 0.6], ["mirror", 0.6, 0.2], ["toilet", 0.7, 0.75], ["basin", 0.8, 0.6], ["towel", 0.7, 0.2], ["bucket", 0.5, 0.5]]) tailSet(K, n, w, d, n === "mirror" || n === "towel" ? { y: 0 } : {}); // prettier-ignore
-    const s = K.along(0.6, 0.35); if (s) valvePipe(s.put, (s.a + s.b) / 2, Math.min(K.h - 0.2, 2.4), { r: 0.06 }); // prettier-ignore
+    const s = K.along(0.6, 0.35);
+    if (s) valvePipe(s.put, (s.a + s.b) / 2, Math.min(K.h - 0.2, 2.4), { r: 0.06 }); // prettier-ignore
     puddle(K.r, (K.x0 + K.x1) / 2, (K.z0 + K.z1) / 2, 1.4, 1);
   },
   // tanks in a row, pipes out of them
@@ -809,7 +1188,8 @@ const TAIL_SETS = {
       if (!s) break;
       tailTankBuild(K, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2, 0.5, Math.min(K.h - 0.5, 2.0 + R() * 0.3), c);
     }
-    const s = K.along(0.7, 0.35); if (s) valvePipe(s.put, (s.a + s.b) / 2, Math.min(K.h - 0.2, 2.6), { r: 0.07, c: [0.42, 0.25, 0.17] }); // prettier-ignore
+    const s = K.along(0.7, 0.35);
+    if (s) valvePipe(s.put, (s.a + s.b) / 2, Math.min(K.h - 0.2, 2.6), { r: 0.07, c: [0.42, 0.25, 0.17] }); // prettier-ignore
     tailCrates(K, 1, 0.3);
   },
   // a place to sit: a round table, a stove, a bench
@@ -820,17 +1200,35 @@ const TAIL_SETS = {
       for (let i = 0; i < 3; i++) { const a = R() * 0.7 + i * 2.1; modelAt(K.r, "stool", s.x + Math.cos(a) * 0.82, 0, s.z + Math.sin(a) * 0.82, "N", { solid: false }); } // prettier-ignore
       modelAt(K.r, "mug", s.x + 0.15, 0.74, s.z - 0.1, "N", { solid: false });
     }
-    tailSet(K, "potStove", 1.2, 0.6), tailSet(K, "bench", 1.7, 0.6), tailSet(K, "shelf", 1.3, 0.45), tailSet(K, "bin", 0.6, 0.5);
+    (tailSet(K, "potStove", 1.2, 0.6),
+      tailSet(K, "bench", 1.7, 0.6),
+      tailSet(K, "shelf", 1.3, 0.45),
+      tailSet(K, "bin", 0.6, 0.5));
   },
 };
 // the floor before a thing that stands against a wall, d out from it
-const tailSetFront = (s, d) => ({ N: [(s.a + s.b) / 2, s.put.line + d], S: [(s.a + s.b) / 2, s.put.line - d], W: [s.put.line + d, (s.a + s.b) / 2], E: [s.put.line - d, (s.a + s.b) / 2] })[s.side];
+const tailSetFront = (s, d) =>
+  ({
+    N: [(s.a + s.b) / 2, s.put.line + d],
+    S: [(s.a + s.b) / 2, s.put.line - d],
+    W: [s.put.line + d, (s.a + s.b) / 2],
+    E: [s.put.line - d, (s.a + s.b) / 2],
+  })[s.side];
 // an upright tank, round enough, with bands and a gauge
 function tailTankBuild(K, x, z, rr, h, c) {
   for (const [a, b] of [[1, 0.42], [0.84, 0.72], [0.6, 0.92], [0.3, 1]]) K.r.box(x - rr * a, 0.12, z - rr * b, x + rr * a, h, z + rr * b, c, { wear: 1, solid: a > 0.8 }); // prettier-ignore
   for (const y of [0.3, h * 0.55, h - 0.14]) for (const [a, b] of [[1.05, 0.45], [0.88, 0.76], [0.64, 0.96], [0.34, 1.05]]) K.r.box(x - rr * a, y, z - rr * b, x + rr * a, y + 0.06, z + rr * b, [0.27, 0.25, 0.28], { wear: 1, solid: false }); // prettier-ignore
   K.r.box(x - rr * 0.8, 0, z - rr * 0.8, x + rr * 0.8, 0.12, z + rr * 0.8, 15, { wear: 1 });
-  K.r.box(x - rr * 0.6, h, z - rr * 0.6, x + rr * 0.6, h + 0.08, z + rr * 0.6, c.map(v => v * 0.8), { wear: 1, solid: false });
+  K.r.box(
+    x - rr * 0.6,
+    h,
+    z - rr * 0.6,
+    x + rr * 0.6,
+    h + 0.08,
+    z + rr * 0.6,
+    c.map(v => v * 0.8),
+    { wear: 1, solid: false },
+  );
   pipe(K.r, [x, h + 0.05, z], [x, K.h, z], 0.07, [0.42, 0.25, 0.17], { joints: 0.8 });
 }
 // a plain room, by its role
@@ -845,7 +1243,18 @@ function* tailPlainBuild(K) {
     for (let i = 0; i < n; i++) {
       const u = lerp(long ? K.x0 : K.z0, long ? K.x1 : K.z1, (i + 0.5) / n), dead = n > 1 && i && !was && R.odds(0.4); // prettier-ignore
       was = dead;
-      K.light(ceilingLamp(K.r, long ? u : (K.x0 + K.x1) / 2, long ? (K.z0 + K.z1) / 2 : u, K.h, { w: long ? 1 : 0.32, d: long ? 0.32 : 1, power: 9, reach: 6.6, c: K.pal.lamp, dead, fail: R.odds(0.4) ? R.pick(["dip", "stutter"]) : undefined, failing: 0.4 }));
+      K.light(
+        ceilingLamp(K.r, long ? u : (K.x0 + K.x1) / 2, long ? (K.z0 + K.z1) / 2 : u, K.h, {
+          w: long ? 1 : 0.32,
+          d: long ? 0.32 : 1,
+          power: 9,
+          reach: 6.6,
+          c: K.pal.lamp,
+          dead,
+          fail: R.odds(0.4) ? R.pick(["dip", "stutter"]) : undefined,
+          failing: 0.4,
+        }),
+      );
     }
     yield;
     if (Math.min(K.w, K.d) > 2.3) { const s = K.along(0.5, 0.3); if (s) R.odds(0.5) ? hoseCase(s.put, (s.a + s.b) / 2, 1.0) : fuseBox(s.put, (s.a + s.b) / 2, 1.2, Math.min(2.4, K.h - 0.1), { open: R.odds(0.5) }); } // prettier-ignore
@@ -860,7 +1269,9 @@ function* tailPlainBuild(K) {
     if (role === "set" || role === "goal") {
       // one big thing in the middle
       const s = K.spot(2.6, 2.6, { mid: true, edge: 1.3 });
-      if (s) (raidCrate(K.r, s.x0, s.z0, 2.6, 2.6, 0.4, [0.28, 0.26, 0.28]), tailTankBuild(K, s.x, s.z, 1.05, Math.min(K.h - 0.6, 2.6), R.pick(TAIL_COLS)));
+      if (s)
+        (raidCrate(K.r, s.x0, s.z0, 2.6, 2.6, 0.4, [0.28, 0.26, 0.28]),
+          tailTankBuild(K, s.x, s.z, 1.05, Math.min(K.h - 0.6, 2.6), R.pick(TAIL_COLS)));
       yield;
       TAIL_SETS.tanks(K);
     }
@@ -871,7 +1282,12 @@ function* tailPlainBuild(K) {
   } else {
     tailLamps(K, { k: role === "rest" ? 0.9 : 1 });
     yield;
-    const set = role === "rest" ? R.pick(["mess", "bunks"]) : role === "entry" ? "store" : R.pick(["store", "bunks", "work", "wash", "tanks"]);
+    const set =
+      role === "rest"
+        ? R.pick(["mess", "bunks"])
+        : role === "entry"
+          ? "store"
+          : R.pick(["store", "bunks", "work", "wash", "tanks"]);
     TAIL_SETS[set](K);
     if (R.odds(0.5)) tailPipes(K, 1);
   }
@@ -883,7 +1299,8 @@ const tailPlainLamp = K => tailLamps(K, { k: 0.8 });
 
 // ---------- at run time ----------
 // the ROOM of the plan at (x, z), or null (in the lock)
-const tailRoomOf = (x, z) => (TAIL.plan ? TAIL.plan.rooms.find(q => x > q.x0 - 0.25 && x < q.x1 + 0.25 && z > q.z0 - 0.25 && z < q.z1 + 0.25) || null : null);
+const tailRoomOf = (x, z) =>
+  TAIL.plan ? TAIL.plan.rooms.find(q => x > q.x0 - 0.25 && x < q.x1 + 0.25 && z > q.z0 - 0.25 && z < q.z1 + 0.25) || null : null;
 const tailNoise = (x, z, m, how) => noiseMake(x, z, m, how);
 // the place has been opened, or you have just come over into it
 function tailReady(W) {
@@ -892,6 +1309,9 @@ function tailReady(W) {
   Object.assign(TAIL, { W, run, plan: W.plan, deck: W.n, at: null });
   run.deck = W.n;
   W.live = true;
+  const ask = TAIL.asked[W.id];
+  if (ask && ask.hulls)
+    (typeof tailMuffle === "function" && TAIL_AIRS.was && tailMuffle(1), tailHullTurn(ask.hulls), (ask.hulls = null)); // (its own pipes, cranks, growth, chains)
   // health, guns and what is in them come along from the last deck
   W.carry = was && was.run === run && FIGHT.on && !FIGHT.down ? tailCarry() : W.t ? null : run.carry || null;
   tailFightGive(W.fight);
@@ -902,10 +1322,23 @@ function tailReady(W) {
     if (D.kind !== "arch" && D.kind !== "breach" && !(D.kind === "crawl" && !D.m)) D.stop = tailDoorStop(W, D);
     if (D.m) tailDoorUses(W, D);
   }
+  W.loose = W.place.rooms.filter(r => r.loose && r.loose.length).map(r => { const list = r.loose; r.loose = null; return { r, list, i: 0 }; }); // prettier-ignore
   if (W.cab) tailRide(W, W.place.doors.down1, W.place.doors.up1, W.cab, W.n + 1);
   if (W.n > 0) tailRide(W, W.place.doors.up0, W.place.doors.down0, W.lock, W.n - 1);
   tailKeepRun();
   tailEmit("deck", { n: W.n });
+  // (the fight opens here, in the frame of the change-over, and not in the next one, where everybody takes their first step)
+  if (WORLD.scrap && PLACE.tailW === W && FIGHT.place !== PLACE) (fightOpen(), fightHud());
+}
+// the small things that lie about in the rooms, a few a frame (38 lays out a whole place at once, 3 to 8 ms: here it finds none, and is told of them after)
+function tailLooseLay(W) {
+  if (GEAR.place !== PLACE) return;
+  const t0 = performance.now(), got = gearData().got[PLACE.id] || []; // prettier-ignore
+  while (W.loose.length && performance.now() - t0 < 1) {
+    const L = W.loose[W.loose.length - 1], q = L.list[L.i], key = q && `${q[0]}@${L.r.name}:${L.i}`; // prettier-ignore
+    if (q) (got.includes(key) || gearLie(q, key), L.i++);
+    else ((L.r.loose = L.list), W.loose.pop());
+  }
 }
 // what you have, as plain data
 const tailCarry = () => ({ hp: FIGHT.hp, breath: FIGHT.breath, id: GUN.id, have: [...(GUN.have || [])], load: { ...GUN.load } });
@@ -934,19 +1367,21 @@ function tailBuildTick(dt, W) {
     tailCarryGive(W.carry);
     P.nav = W.plan.bounds;
   }
-  if (W.open && !W.navOk && tailNavGo(W, 2) && tailNavMend(W)) {
+  if (W.open && W.t > 0.09 && !W.navOk && tailNavGo(W, 2) && tailNavMend(W)) {
     W.navOk = true;
+    tailNavDoors(W);
     FOES.nav = W.nav;
     TAIL.foesTo = [];
-    for (const q of W.plan.rooms) for (const p of q.put) if (p.what === "foe" && !tailIsDone("foe:" + p.id)) TAIL.foesTo.push({ put: p, room: q });
+    for (const q of W.plan.rooms)
+      for (const p of q.put) if (p.what === "foe" && !tailIsDone("foe:" + p.id)) TAIL.foesTo.push({ put: p, room: q });
   }
-  if (W.navOk && FOES.nav && FOES.nav !== W.nav) W.nav = FOES.nav; // (somebody made it again: the doorways are laid anew below)
+  if (W.navOk && FOES.nav && FOES.nav !== W.nav) ((W.nav = FOES.nav), (W.navRooms = null), tailNavDoors(W)); // (somebody made it again)
   // ---- doors ----
   for (const id in W.doors) {
     const D = W.doors[id];
     if (!D.stop) continue;
     const open = D.kind === "crawl" ? !!D.m.aside : D.m.open > 0.5;
-    D.stop(!open, !D.lock || open);
+    D.stop(!open, (!D.lock && !(D.held > 0)) || open);
   }
   // ---- which room you are in ----
   const at = tailRoomOf(BODY.x, BODY.z);
@@ -964,9 +1399,13 @@ function tailBuildTick(dt, W) {
   tailFoesTick(dt, W);
   tailPowerTick(dt, W);
   for (const fn of W.ticks) callSafe("tail", fn, dt);
-  if (W.hull.tick) callSafe("hull", W.hull.tick, dt, W);
-  if (typeof tailTroubleTick === "function") callSafe("trouble", tailTroubleTick, dt, W);
-  if (typeof tailTick === "function") callSafe("tailTick", tailTick, dt, W);
+  // (the first frames have the opening of the fight in them: the rest begins one after the other)
+  const n = (W.frames = (W.frames || 0) + 1);
+  if (n > 1 && W.loose.length) callSafe("loose", tailLooseLay, W);
+  if (n > 2 && W.hull.tick) callSafe("hull", W.hull.tick, dt, W);
+  if (n > 3 && typeof tailTroubleTick === "function") callSafe("trouble", tailTroubleTick, dt, W);
+  if (n > 3 && typeof tailHazardTick === "function") callSafe("hazard", tailHazardTick, dt, W);
+  if (n > 4 && typeof tailTick === "function") callSafe("tailTick", tailTick, dt, W);
   tailAhead(dt, W);
   if ((W.keep = (W.keep || 0) + dt) > 3) ((W.keep = 0), tailKeepRun());
 }
@@ -984,7 +1423,18 @@ function tailAhead(dt, W) {
 
 // ---------- your hands are busy for a while: { secs, loud, at, go }. Walking off ends it. Noise is heard ----------
 function tailBusy(secs, at, loud, go, o = {}) {
-  TAILB.busy = { t: 0, k: -1, secs, at: [...at], loud, go, x: BODY.x, z: BODY.z, sound: o.sound || "rattle", every: o.every || 0.7 };
+  TAILB.busy = {
+    t: 0,
+    k: -1,
+    secs,
+    at: [...at],
+    loud,
+    go,
+    x: BODY.x,
+    z: BODY.z,
+    sound: o.sound || "rattle",
+    every: o.every || 0.7,
+  };
 }
 function tailBusyTick(dt) {
   const b = TAILB.busy;
@@ -1012,9 +1462,29 @@ function tailDoorUses(W, D) {
   const u = U[U.length - 1], say0 = u.say, go0 = u.go; // prettier-ignore
   u.tail = D;
   Object.assign(u, {
-    say: () => (TAILB.busy ? "" : D.lock ? tailLockWord(D) : m.want ? "Close" : D.kind === "gate" ? "Slide the gate open" : "Open"),
-    go: () => (D.lock ? tailLockTry(D, go0) : (go0(), tailSetDone((m.want ? "open:" : "shut:") + D.id), tailSetDone((m.want ? "shut:" : "open:") + D.id, false), noiseMake(D.x, D.z, 2.2, 0.15))),
-    say2: () => (D.lock && !TAILB.busy && D.lock.other === "force" && D.lock.by !== "jam" ? "Force it (loud)" : ""),
+    say: () =>
+      TAILB.busy || D.seal > 0
+        ? ""
+        : D.held > 0
+          ? "Heave it open (loud)"
+          : D.lock
+            ? tailLockWord(D)
+            : m.want
+              ? "Close"
+              : D.kind === "gate"
+                ? "Slide the gate open"
+                : "Open",
+    go: () =>
+      D.held > 0
+        ? tailBusy(3.2, [D.x, 1.1, D.z], 13, () => (tailSealOff(D), doorSet(m, true)), { sound: "slam", every: 0.9 })
+        : D.lock
+          ? tailLockTry(D, go0)
+          : (go0(),
+            tailSetDone((m.want ? "open:" : "shut:") + D.id),
+            tailSetDone((m.want ? "shut:" : "open:") + D.id, false),
+            noiseMake(D.x, D.z, 2.2, 0.15)),
+    say2: () =>
+      D.lock && !TAILB.busy && !(D.held > 0) && D.lock.other === "force" && D.lock.by !== "jam" ? "Force it (loud)" : "",
     touch2: () => doorTouch(m, "flat"),
     go2: () => tailBusy(4.6, [D.x, 1.1, D.z], 14, () => tailUnlock(D, "force"), { sound: "slam", every: 1.1 }),
   });
@@ -1024,7 +1494,7 @@ const tailOn2 = (D, s) => ((D.d.ax ? BODY.x - D.d.line : BODY.z - D.d.line) > 0 
 // the side a lock is worked from: true when you are where you come from first
 function tailNearSide(D) {
   const q = TAIL.plan.rooms.find(v => v.id === D.near);
-  return !q || (D.d.ax ? (BODY.x < D.d.line) === q.x0 < D.d.line : (BODY.z < D.d.line) === q.z0 < D.d.line);
+  return !q || (D.d.ax ? BODY.x < D.d.line === q.x0 < D.d.line : BODY.z < D.d.line === q.z0 < D.d.line);
 }
 const tailKeySort = D => { for (const q of TAIL.plan.rooms) for (const p of q.put) if (p.what === "key" && p.id === D.lock.key) return p.data.sort; return "key"; }; // prettier-ignore
 const tailHasKey = D => !!(D.lock && D.lock.key && TAIL.run.keys && TAIL.run.keys[D.lock.key]);
@@ -1032,6 +1502,7 @@ function tailLockWord(D) {
   const L = D.lock;
   if (L.by === "far") return tailNearSide(D) ? "Try the door" : "Draw the bolt";
   if (L.by === "jam") return "Crank it open by hand";
+  if (L.by === "person") return tailKeeperWord(D);
   if (tailHasKey(D)) return TAILB_KEYS[tailKeySort(D)].has;
   return "Try the door";
 }
@@ -1039,11 +1510,19 @@ function tailLockTry(D, rattle) {
   const L = D.lock,
     at = [D.x, 1.1, D.z];
   if (L.by === "far" && !tailNearSide(D)) return tailBusy(0.7, at, 3, () => tailUnlock(D, "far"));
+  if (L.by === "person") return tailKeeperKnock(D);
   if (L.by === "jam") return tailBusy(TAIL.crankSecs || 5.5, at, 8, () => tailUnlock(D, "jam"), { every: 0.62 });
   if (tailHasKey(D)) return tailBusy(0.6, at, 2, () => tailUnlock(D, "key"));
   rattle();
   tailEmit("knock", { door: D.d });
-  hudTell(L.by === "far" ? "Bolted, from the other side." : L.by === "person" ? "Shut. Somebody is behind it." : TAILB_KEYS[tailKeySort(D)].wants, 3.6);
+  hudTell(
+    L.by === "far"
+      ? "Bolted, from the other side."
+      : L.by === "person"
+        ? "Shut. Somebody is behind it."
+        : TAILB_KEYS[tailKeySort(D)].wants,
+    3.6,
+  );
 }
 // a lock is open for good. how: "key", "force", "jam", "far", "call"
 function tailUnlock(D, how = "call", quiet) {
@@ -1072,7 +1551,8 @@ function tailShut(id) {
 function tailPower(sec, on = true) {
   const W = TAIL.W;
   if (!W || (sec !== undefined && sec !== null && W.power[sec] === undefined)) return;
-  for (let i = 0; i < W.power.length; i++) if (sec === undefined || sec === null || i === sec) ((W.power[i] = +on), tailSetDone("power:" + W.n + ":" + i, +on));
+  for (let i = 0; i < W.power.length; i++)
+    if (sec === undefined || sec === null || i === sec) ((W.power[i] = +on), tailSetDone("power:" + W.n + ":" + i, +on));
   sfx(on ? "lightsOn" : "lightsOut", null, 0.6);
   tailEmit("power", { section: sec, on: !!on });
 }
@@ -1080,7 +1560,8 @@ function tailPower(sec, on = true) {
 function tailPowerTick(dt, W) {
   let news = false;
   W.pow ||= [...W.power];
-  for (let i = 0; i < W.power.length; i++) if (W.pow[i] !== W.power[i]) ((W.pow[i] += clamp(W.power[i] - W.pow[i], -dt * 3, dt * 1.6)), (news = true));
+  for (let i = 0; i < W.power.length; i++)
+    if (W.pow[i] !== W.power[i]) ((W.pow[i] += clamp(W.power[i] - W.pow[i], -dt * 3, dt * 1.6)), (news = true));
   if (news) tailPowerSet(W);
 }
 function tailPowerSet(W, now) {
@@ -1107,11 +1588,19 @@ function tailNavOf(W, q) {
   const seen = new Set();
   for (const d of W.kits[q.id].doors) {
     const u = Math.floor((d.inX - N.x) / NAV_S), v = Math.floor((d.inZ - N.z) / NAV_S), list = []; // prettier-ignore
-    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (N.ok[(v + b) * N.w + u + a] && !seen.has((v + b) * N.w + u + a)) list.push((v + b) * N.w + u + a);
+    for (let a = -1; a < 2; a++)
+      for (let b = -1; b < 2; b++)
+        if (N.ok[(v + b) * N.w + u + a] && !seen.has((v + b) * N.w + u + a)) list.push((v + b) * N.w + u + a);
     const set = new Set(list);
     for (const c of set) {
       const i = c % N.w, j = (c / N.w) | 0; // prettier-ignore
-      for (const [x, z] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (x >= i0 && x <= i1 && z >= j0 && z <= j1 && N.ok[z * N.w + x]) set.add(z * N.w + x);
+      for (const [x, z] of [
+        [i + 1, j],
+        [i - 1, j],
+        [i, j + 1],
+        [i, j - 1],
+      ])
+        if (x >= i0 && x <= i1 && z >= j0 && z <= j1 && N.ok[z * N.w + x]) set.add(z * N.w + x);
     }
     for (const c of set) seen.add(c);
     if (set.size > most.size) most = set;
@@ -1139,7 +1628,8 @@ function* tailFoeSteps(W, T) {
   for (const s of D.round || []) {
     const to = typeof s === "string" ? W.plan.rooms.find(v => v.id === s) : null,
       at = Array.isArray(s) ? s : to ? tailStandSpot(W, to, rnd) : null;
-    if (at && len2(at[0] - way[way.length - 1][0], at[1] - way[way.length - 1][1]) > 1.2) way.push([at[0], at[1], at[2] ?? rnd() * 6.28, 2 + rnd() * 4]);
+    if (at && len2(at[0] - way[way.length - 1][0], at[1] - way[way.length - 1][1]) > 1.2)
+      way.push([at[0], at[1], at[2] ?? rnd() * 6.28, 2 + rnd() * 4]);
   }
   const d = { ...D, kind, x: spot[0], z: spot[1], yaw: way[0][2], way: way.length > 1 ? way : null },
     nth = (W.nth = (W.nth ?? -1) + 1),
@@ -1157,13 +1647,20 @@ function* tailFoeSteps(W, T) {
 function tailFoeAt(roomId, kind = "gunner", o = {}) {
   const W = TAIL.W, q = W && W.plan.rooms.find(v => v.id === roomId); // prettier-ignore
   if (!q) return null;
-  const T = { put: { what: "foe", id: o.id || "more" + (W.more = (W.more || 0) + 1), spot: o.spot, data: { kind, round: o.round || null } }, room: q, now: !o.calm, then: o.then };
+  const T = {
+    put: { what: "foe", id: o.id || "more" + (W.more = (W.more || 0) + 1), spot: o.spot, data: { kind, round: o.round || null } },
+    room: q,
+    now: !o.calm,
+    then: o.then,
+  };
   TAIL.foesTo.push(T);
   return T;
 }
 // those who were put away (`later: true`) come in: one by its id, or all. at: [x, z] another place than their own
 function tailFoeIn(id, at) {
-  for (const f of FOES.list) if (f.off && f.put && (!id || f.id === id) && !tailIsDone("foe:" + f.id)) foeBack(f, ...(at || [f.post.x, f.post.z]), f.post.yaw);
+  for (const f of FOES.list)
+    if (f.off && f.put && (!id || f.id === id) && !tailIsDone("foe:" + f.id))
+      foeBack(f, ...(at || [f.post.x, f.post.z]), f.post.yaw);
 }
 // who has fallen stays fallen; who hunts you opens doors; who goes their round too
 function tailFoesTick(dt, W) {
@@ -1178,10 +1675,12 @@ function tailFoesTick(dt, W) {
       if (len2(f.p.x - m.x, f.p.z - m.z) > 0.4) ((m.x = f.p.x), (m.z = f.p.z), (m.t = 0));
       else if ((m.t += 1 / 60) > 11) ((m.t = 0), f.wayN++, (f.stay = Math.random()), (f.ways = 0));
     }
+    // (no way to the next place of the round, a door is locked or held: they wait a little before they look for one again)
+    if (f.way0 && !f.ways && !f.awake && f.state === "idle" && f.stay < -0.05) f.stay = 1.5;
     if (!f.ways || f.state === "held") continue;
     for (const id in W.doors) {
       const D = W.doors[id];
-      if (!D.m || D.lock || D.kind === "crawl" || D.m.want || len2(D.x - f.p.x, D.z - f.p.z) > 1.5) continue;
+      if (!D.m || D.lock || D.held > 0 || D.kind === "crawl" || D.m.want || len2(D.x - f.p.x, D.z - f.p.z) > 1.5) continue;
       // (only the door their way goes through)
       for (let i = f.wayI; i < Math.min(f.ways, f.wayI + 6); i++) if (len2(f.way[i * 2] - D.x, f.way[i * 2 + 1] - D.z) < 0.75) { doorSet(D.m, true); D.by = f; break; } // prettier-ignore
     }
@@ -1194,7 +1693,11 @@ function tailAgain(W) {
   if (typeof tailFell === "function") return tailFell("fight");
   if (GRAB.f) grabEnd();
   for (const s of FOES.shots) s.on = false;
-  for (const f of FOES.list) if (!f.dead && f.post) (foeBack(f, f.post.x, f.post.z, f.post.yaw), Object.assign(f, { awake: false, wary: false, state: "idle" }), f.post.later && foeAway(f));
+  for (const f of FOES.list)
+    if (!f.dead && f.post)
+      (foeBack(f, f.post.x, f.post.z, f.post.yaw),
+        Object.assign(f, { awake: false, wary: false, state: "idle" }),
+        f.post.later && foeAway(f));
   Object.assign(FIGHT, { hp: FIGHT.max, breath: FIGHT.most, down: 0, mercy: 1, hurt: 0 });
   bodyPlace(-1.5, 0, 0);
 }
@@ -1237,7 +1740,11 @@ if (typeof addEventListener === "function")
   addEventListener("load", () => {
     const m = location.hash.match(/^#tail=(\d+)(?:,(\w+))?(?:,(\d))?(?:,([\w+]+))?/);
     if (!m || typeof gl === "undefined" || !gl) return;
-    const run = tailRunMake(+m[1], { ...(m[2] && { hull: m[2] }), ...(m[3] && { decks: Math.max(1, +m[3] + 1), reach: +m[3] }), ...(m[4] && { troubles: m[4] === "none" ? [] : m[4].split("+") }) });
+    const run = tailRunMake(+m[1], {
+      ...(m[2] && { hull: m[2] }),
+      ...(m[3] && { decks: Math.max(1, +m[3] + 1), reach: +m[3] }),
+      ...(m[4] && { troubles: m[4] === "none" ? [] : m[4].split("+") }),
+    });
     if (typeof tailFill === "function") tailFill(run);
     tailGo(run, +(m[3] || 0));
   });

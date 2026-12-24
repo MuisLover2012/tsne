@@ -85,7 +85,7 @@ function tailStop(K, o = {}) {
 // a lamp far up in the roof, narrow: a shaft of cold light with an edge. face: the slit it comes from
 function tailShaft(K, x, z, o = {}) {
   const r = K.r, y = K.h - 0.12, c = o.c || [0.62, 0.8, 1]; // prettier-ignore
-  r.box(x - 0.3, y - 0.08, z - 0.3, x + 0.3, y, z + 0.3, TAILQ.deep, TAILS);
+  r.box(x - 0.3, y - 0.08, z - 0.3, x + 0.3, K.h, z + 0.3, TAILQ.deep, TAILS);
   const face = r.box(x - 0.22, y - 0.1, z - 0.22, x + 0.22, y - 0.08, z + 0.22, c.map(v => 0.5 + v * 0.5), { glow: 0.6, solid: false });
   return K.light(r.lamp(x, y - 0.13, z, { reach: K.h + 4, pure: true, fill: 0.1, ...o, power: (o.power || 42) * 0.52, cone: (o.cone || 62) * 0.86, c, face }), o);
 }

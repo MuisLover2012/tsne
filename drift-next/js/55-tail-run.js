@@ -1,7 +1,19 @@
 // ===== 55-tail-run: a run through the Scrap Tail, from the chart table to the shelf: Bett, three hulls, going out, rigs, falling, coming home, and what comes of it =====
 // What stays between runs is tailKept() (50); a run under way is TAIL.run, kept as tailKept().now, so a save in the middle comes back right.
 // Where you are: "home" (choose), "sail" (under way), "there" (she lies beside the hull), "out" (you are in it), "back" (you came home)
-const TAILR = { t: 0, place: null, stage: "home", talked: 0, charts: [], sel: -1, haul: 0, pad: {}, keep: 0, hear: [], bettAt: "" };
+const TAILR = {
+  t: 0,
+  place: null,
+  stage: "home",
+  talked: 0,
+  charts: [],
+  sel: -1,
+  haul: 0,
+  pad: {},
+  keep: 0,
+  hear: [],
+  bettAt: "",
+};
 const TAIL_SECS = { sail: 24, again: 6 };
 const TAIL_REACH = ["Near", "Middle", "Far"];
 const tailWho = id => PEOPLE.find(p => p.id === id && p.feet);
@@ -16,7 +28,13 @@ function tailSaveNow() {
   const K = tailKept();
   K.now = tailNowOf();
   if (QUEST.on) return void (PLAYING && saveNow());
-  saveWrite(TAIL_KEY, { tail: K, gear: LEDGER.facts.gear, cells: QUEST.cells, from: fact("you.from"), facts: Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => k.startsWith("tail.") || k.startsWith("adrift."))) });
+  saveWrite(TAIL_KEY, {
+    tail: K,
+    gear: LEDGER.facts.gear,
+    cells: QUEST.cells,
+    from: fact("you.from"),
+    facts: Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => k.startsWith("tail.") || k.startsWith("adrift."))),
+  });
 }
 const tailNowOf = () => (TAIL.run ? { run: TAIL.run, stage: TAILR.stage } : null);
 function tailLoadApart() {
@@ -45,19 +63,32 @@ function tailChart() {
     rows = [],
     used = [],
     open = Object.keys(K.tales).filter(id => K.tales[id].open && TAIL.tales[id]),
-    fresh = Object.values(TAIL.tales).filter(t => !K.tales[t.id]);
+    hullOf = t => t.hull || (K.past && K.past.hull) || "hauler", // (a tale without a hull of its own happens in a wreck you know)
+    fresh = Object.values(TAIL.tales).filter(t => !K.tales[t.id] && (!t.may || t.may(K)));
   const add = (hull, tale, o = {}) => {
     if (used.includes(hull)) return;
     used.push(hull);
-    const T = TAIL.tales[tale], H = TAIL.hulls[hull] || {}, far = tale ? 0 : r.int(0, reach), seed = r.int(1, 2147483647); // prettier-ignore
+    const T = TAIL.tales[tale], H = TAIL.hulls[hull] || {}, own = T && !T.hull && K.past, far = tale ? 0 : r.int(0, reach), seed = r.int(1, 2147483647); // prettier-ignore
     const ids = r.mix(Object.keys(TAIL.troubles).filter(id => { const q = TAIL.troubles[id]; return !q.never && (!q.hulls || q.hulls.includes(hull)) && !(T && T.want && (T.want.not || []).includes(id)) && !(K.lastTroubles || []).includes(id); })); // prettier-ignore
     const good = T && T.want && T.want.troubles ? ids.filter(i => T.want.troubles.includes(i)) : [];
-    rows.push({ seed, hull, tale: tale || null, ship: (T && T.ship) || r.pick(H.names || ["No name"]), troubles: [...new Set([good[0] || ids[0]])].filter(Boolean), reach: Math.max(far, (T && T.reach) || 0), ...o });
+    rows.push({
+      seed,
+      hull,
+      tale: tale || null,
+      ship: (T && T.ship) || (own && K.past.ship) || r.pick(H.names || ["No name"]),
+      ...(T && T.truthOf && { truth: T.truthOf(K) }),
+      troubles: [...new Set([good[0] || ids[0]])].filter(Boolean),
+      reach: Math.max(far, (T && T.reach) || 0),
+      ...o,
+    });
   };
   // the first time she has one hull she wants something from herself
   if (!K.runs && !K.tales.quiet && TAIL.tales.quiet) add("hauler", "quiet");
-  if (open.length) { const id = r.pick(open); add(TAIL.tales[id].hull, id, { again: true }); } // prettier-ignore
-  for (const t of r.mix(fresh)) if (rows.filter(q => q.tale && !q.again).length < 2 && t.hull !== K.lastHull && (t.reach || 0) <= reach) add(t.hull, t.id);
+  if (open.length) { const id = r.pick(open); add(hullOf(TAIL.tales[id]), id, { again: true }); } // prettier-ignore
+  // (the ones that wait for something you did come first: they were waiting for you)
+  for (const t of r.mix(fresh).sort((a, b) => !!b.may - !!a.may))
+    if (rows.filter(q => q.tale && !q.again).length < 2 && (t.may || hullOf(t) !== K.lastHull) && (t.reach || 0) <= reach)
+      add(hullOf(t), t.id);
   for (const h of r.mix(Object.keys(TAIL.hulls))) if (rows.length < 3 && h !== K.lastHull) add(h, null);
   for (const h of r.mix(Object.keys(TAIL.hulls))) if (rows.length < 3) add(h, null);
   K.chart = { run: K.runs, rows: r.mix(rows) };
@@ -73,28 +104,66 @@ function tailRadioOf(c) {
 }
 // a hull as it is drawn on the chart: its shape in brass on a dark card
 const TAIL_SHAPE_DRAW = {
-  hauler: b => (b(-0.17, -0.012, 0.19, 0.012), [-0.13, -0.05, 0.03, 0.11].forEach(x => (b(x, -0.07, x + 0.055, -0.018), b(x, 0.018, x + 0.055, 0.07))), b(0.19, -0.026, 0.225, 0.026), b(-0.21, -0.04, -0.17, 0.04)),
+  hauler: b => (
+    b(-0.17, -0.012, 0.19, 0.012),
+    [-0.13, -0.05, 0.03, 0.11].forEach(x => (b(x, -0.07, x + 0.055, -0.018), b(x, 0.018, x + 0.055, 0.07))),
+    b(0.19, -0.026, 0.225, 0.026),
+    b(-0.21, -0.04, -0.17, 0.04)
+  ),
   crank: b => { for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; b(Math.cos(a) * 0.105 - 0.02, Math.sin(a) * 0.105 - 0.02, Math.cos(a) * 0.105 + 0.02, Math.sin(a) * 0.105 + 0.02); } b(-0.045, -0.045, 0.045, 0.045); b(0.12, -0.02, 0.2, 0.02); }, // prettier-ignore
-  choir: b => [0, 1, 2].forEach(i => (b(-0.2 + i * 0.14, -0.035, -0.075 + i * 0.14, 0.035), [0, 1, 2, 3].forEach(k => (b(-0.195 + i * 0.14 + k * 0.031, -0.07, -0.173 + i * 0.14 + k * 0.031, -0.045), b(-0.195 + i * 0.14 + k * 0.031, 0.045, -0.173 + i * 0.14 + k * 0.031, 0.07))))),
-  green: b => [[-0.2, -0.02, 0.06], [-0.13, 0.03, 0.05], [-0.07, -0.045, 0.07], [0.01, 0.01, 0.08], [0.09, -0.06, 0.05], [0.1, 0.03, 0.045], [0.16, -0.01, 0.06]].forEach(([x, z, s]) => b(x, z - s / 2, x + s, z + s / 2)),
-  lockup: b => (b(-0.2, -0.014, 0.2, 0.014), [-1, 1].forEach(s => [0, 1, 2, 3, 4].forEach(k => b(-0.17 + k * 0.07, s * 0.045 - 0.022, -0.125 + k * 0.07, s * 0.045 + 0.022))), b(0.17, -0.05, 0.21, 0.05)),
+  choir: b =>
+    [0, 1, 2].forEach(
+      i => (
+        b(-0.2 + i * 0.14, -0.035, -0.075 + i * 0.14, 0.035),
+        [0, 1, 2, 3].forEach(
+          k => (
+            b(-0.195 + i * 0.14 + k * 0.031, -0.07, -0.173 + i * 0.14 + k * 0.031, -0.045),
+            b(-0.195 + i * 0.14 + k * 0.031, 0.045, -0.173 + i * 0.14 + k * 0.031, 0.07)
+          ),
+        )
+      ),
+    ),
+  green: b =>
+    [
+      [-0.2, -0.02, 0.06],
+      [-0.13, 0.03, 0.05],
+      [-0.07, -0.045, 0.07],
+      [0.01, 0.01, 0.08],
+      [0.09, -0.06, 0.05],
+      [0.1, 0.03, 0.045],
+      [0.16, -0.01, 0.06],
+    ].forEach(([x, z, s]) => b(x, z - s / 2, x + s, z + s / 2)),
+  lockup: b => (
+    b(-0.2, -0.014, 0.2, 0.014),
+    [-1, 1].forEach(s =>
+      [0, 1, 2, 3, 4].forEach(k => b(-0.17 + k * 0.07, s * 0.045 - 0.022, -0.125 + k * 0.07, s * 0.045 + 0.022)),
+    ),
+    b(0.17, -0.05, 0.21, 0.05)
+  ),
   lamp: b => { b(-0.04, -0.04, 0.04, 0.04); for (let i = 0; i < 4; i++) { const c = [1, 0, -1, 0][i], s = [0, 1, 0, -1][i]; b(Math.min(c * 0.05, c * 0.17) - Math.abs(s) * 0.012, Math.min(s * 0.05, s * 0.1) - Math.abs(c) * 0.012, Math.max(c * 0.05, c * 0.17) + Math.abs(s) * 0.012, Math.max(s * 0.05, s * 0.1) + Math.abs(c) * 0.012); } for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; b(Math.cos(a) * 0.15 - 0.014, Math.sin(a) * 0.09 - 0.012, Math.cos(a) * 0.15 + 0.014, Math.sin(a) * 0.09 + 0.012); } }, // prettier-ignore
 };
 // the cards on the table: { m, u } each; made again when the chart changes
 function tailCards(kit) {
   const room = PLACE.rooms.find(r => r.name === "cabin") || PLACE.rooms[0],
     rows = tailChart();
-  for (const c of TAILR.charts) (PLACE.movers.includes(c.m) && PLACE.movers.splice(PLACE.movers.indexOf(c.m), 1), PLACE.uses.includes(c.u) && PLACE.uses.splice(PLACE.uses.indexOf(c.u), 1));
+  for (const c of TAILR.charts)
+    (PLACE.movers.includes(c.m) && PLACE.movers.splice(PLACE.movers.indexOf(c.m), 1),
+      PLACE.uses.includes(c.u) && PLACE.uses.splice(PLACE.uses.indexOf(c.u), 1));
   TAILR.sel = -1;
   TAILR.charts = rows.map((c, i) => {
     const at = [...TAIL_TUG.chart.slots[i]],
       m = new Mover("chart" + i, room, at),
       ink = [0.95, 0.66, 0.3];
     m.box(-0.26, 0, -0.3, 0.26, 0.006, 0.3, [0.13, 0.16, 0.2], { kind: "cloth", solid: false });
-    for (const s of [-1, 1]) (m.box(-0.26, 0, s * 0.3 - 0.008, 0.26, 0.01, s * 0.3 + 0.008, [0.42, 0.32, 0.2], TAIL_PLAIN), m.box(s * 0.26 - 0.008, 0, -0.3, s * 0.26 + 0.008, 0.01, 0.3, [0.42, 0.32, 0.2], TAIL_PLAIN));
-    (TAIL_SHAPE_DRAW[c.hull] || TAIL_SHAPE_DRAW.hauler)((x0, z0, x1, z1) => m.box(x0, 0.006, z0 - 0.08, x1, 0.017, z1 - 0.08, ink, { solid: false, glow: 0.06, lampless: true }));
+    for (const s of [-1, 1])
+      (m.box(-0.26, 0, s * 0.3 - 0.008, 0.26, 0.01, s * 0.3 + 0.008, [0.42, 0.32, 0.2], TAIL_PLAIN),
+        m.box(s * 0.26 - 0.008, 0, -0.3, s * 0.26 + 0.008, 0.01, 0.3, [0.42, 0.32, 0.2], TAIL_PLAIN));
+    (TAIL_SHAPE_DRAW[c.hull] || TAIL_SHAPE_DRAW.hauler)((x0, z0, x1, z1) =>
+      m.box(x0, 0.006, z0 - 0.08, x1, 0.017, z1 - 0.08, ink, { solid: false, glow: 0.06, lampless: true }),
+    );
     // how far out: one, two or three pins; something open: a red thread round it
-    for (let k = 0; k <= c.reach; k++) m.box(-0.2 + k * 0.05, 0.006, 0.16, -0.17 + k * 0.05, 0.04, 0.19, [0.62, 0.46, 0.3], TAIL_PLAIN);
+    for (let k = 0; k <= c.reach; k++)
+      m.box(-0.2 + k * 0.05, 0.006, 0.16, -0.17 + k * 0.05, 0.04, 0.19, [0.62, 0.46, 0.3], TAIL_PLAIN);
     if (c.tale) m.box(0.12, 0.006, 0.15, 0.2, 0.014, 0.21, c.again ? [0.75, 0.2, 0.12] : [0.68, 0.62, 0.48], TAIL_SOFT);
     PLACE.movers.push(m);
     const u = {
@@ -109,7 +178,13 @@ function tailCards(kit) {
   });
 }
 function tailHearRadio(c) {
-  tailPlay("radio", [TAIL_TUG.chart.at[0], 1.2, -0.6], [["Radio", c.tale ? "far" : "mid", tailRadioOf(c)]], null, "the last thing she said");
+  tailPlay(
+    "radio",
+    [TAIL_TUG.chart.at[0], 1.2, -0.6],
+    [["Radio", c.tale ? "far" : "mid", tailRadioOf(c)]],
+    null,
+    "the last thing she said",
+  );
 }
 // read a card: what kind of ship, what is wrong with her, how far
 function tailRead(i) {
@@ -118,18 +193,33 @@ function tailRead(i) {
     tr = c.troubles.map(id => (TAIL.troubles[id] || {}).say).filter(Boolean);
   TAILR.sel = i;
   sfx("cloth", null, 0.4);
-  hudTell(`${c.ship}. ${H.say || ""} ${tr.join(" ")} ${TAIL_REACH[c.reach]} out.${c.again ? " You have been in her before." : ""}${tailHas("dish") ? " " + tailWhoSay(c) : ""}`, 8);
+  hudTell(
+    `${c.ship}. ${H.say || ""} ${tr.join(" ")} ${TAIL_REACH[c.reach]} out.${c.again ? " You have been in her before." : ""}${tailHas("dish") ? " " + tailWhoSay(c) : ""}`,
+    8,
+  );
   tailHearRadio(c);
 }
 // (with the better dish: is somebody aboard?)
 function tailWhoSay(c) {
   const co = tailCompanyOf(c);
-  return { nobody: "Nothing moves in her.", holdouts: "Somebody has a lamp on, in one spot.", rival: "Another tug lies on her far side." }[co] || "Cutting light, on and off. She is being worked.";
+  if (co === "nobody" && !c.tale && tailFaceDue(tailKept())) return "Nothing moves in her. No. One. One of something.";
+  return (
+    {
+      nobody: "Nothing moves in her.",
+      holdouts: "Somebody has a lamp on, in one spot.",
+      rival: "Another tug lies on her far side.",
+    }[co] || "Cutting light, on and off. She is being worked."
+  );
 }
 // who will be aboard, drawn before the plan is, so the dish can tell the truth
 function tailCompanyOf(c) {
   const T = TAIL.tales[c.tale], want = T && T.want && T.want.company, r = tailRnd(c.seed).fork("who"); // prettier-ignore
-  const L = Object.values(TAIL.company).filter(q => (want ? want.includes(q.id) : true) && (q.reach || 0) <= c.reach && (L1 => L1 || Object.keys(TAIL.company).length < 2)(q.id !== tailKept().lastCompany || (want && want.length < 2)));
+  const L = Object.values(TAIL.company).filter(
+    q =>
+      (want ? want.includes(q.id) : true) &&
+      (q.reach || 0) <= c.reach &&
+      (L1 => L1 || Object.keys(TAIL.company).length < 2)(q.id !== tailKept().lastCompany || (want && want.length < 2)),
+  );
   return L.length ? r.weigh(L.map(q => [q.id, q.weight || 1])) : want ? want[0] : "nobody";
 }
 
@@ -137,14 +227,52 @@ function tailCompanyOf(c) {
 // the plan of a run, with all its tale needs in it: when a beat found no room, another ship of the same kind is drawn
 function tailRunFor(seed, wish) {
   const T = TAIL.tales[wish.tale];
+  if (T && T.make) return T.make(seed, wish);
+  const go = tailRunSeek(seed, wish);
+  for (;;) { const q = go.next(); if (q.done) return q.value; } // prettier-ignore
+}
+// the same, one try at a time
+function* tailRunSeek(seed, wish) {
+  const T = TAIL.tales[wish.tale];
   let run = null;
   for (let k = 0; k < 12; k++) {
     const now = tailRunMake((seed + k * 104729) >>> 0, wish),
-      miss = T ? T.beats.filter(b => !b.spare && !now.decks.some(d => d.rooms.some(q => (q.put || []).some(p => p.what === "beat" && p.id === b.id)))).length : 0;
+      miss = T
+        ? T.beats.filter(
+            b => !b.spare && !now.decks.some(d => d.rooms.some(q => (q.put || []).some(p => p.what === "beat" && p.id === b.id))),
+          ).length
+        : 0;
     if (!run || miss < run.miss) ((run = now), (run.miss = miss));
     if (!miss) break;
+    yield;
   }
   return run;
+}
+// what a card of the chart asks for
+const tailWishOf = c => ({
+  hull: c.hull,
+  tale: c.tale,
+  ship: c.ship,
+  troubles: c.troubles,
+  reach: c.reach,
+  company: tailCompanyOf(c),
+  truth: c.truth,
+});
+// while you stand on the tug the three ships are drawn ahead, one try every half second, so that your finger on the table costs nothing
+const TAIL_AHEAD = { chart: null, t: 0, i: 0, go: null, got: [], yaw: 0, pitch: 0 };
+function tailChartAhead(dt) {
+  const A = TAIL_AHEAD, K = tailKept(), C = TAILR.charts; // prettier-ignore
+  if (A.chart !== K.chart) Object.assign(A, { chart: K.chart, t: 1.5, i: 0, go: null, got: [] });
+  // (a try takes 10 to 50 ms: only while you stand still and look at one thing, where nobody can feel it)
+  const still = len2(BODY.vx, BODY.vz) < 0.1 && Math.abs(BODY.yaw - A.yaw) + Math.abs(BODY.pitch - A.pitch) < 0.002; // prettier-ignore
+  ((A.yaw = BODY.yaw), (A.pitch = BODY.pitch));
+  if ((A.t -= dt) > 0 || A.i >= C.length || TALK.on || !still) return;
+  A.t = 0.5;
+  const c = C[A.i].c;
+  if ((TAIL.tales[c.tale] || {}).make) return void A.i++;
+  A.go ||= tailRunSeek(c.seed, tailWishOf(c));
+  const q = A.go.next();
+  if (q.done) ((A.got[A.i++] = q.value), (A.go = null));
 }
 // take the card: the run is made, she pushes off, and the hull is built while you stand on the deck
 function tailPick(i) {
@@ -152,7 +280,8 @@ function tailPick(i) {
   const c = TAILR.charts[i].c;
   let run;
   try {
-    run = tailFill(tailRunFor(c.seed, { hull: c.hull, tale: c.tale, ship: c.ship, troubles: c.troubles, reach: c.reach, company: tailCompanyOf(c), truth: c.truth }));
+    const A = TAIL_AHEAD;
+    run = tailFill((A.chart === tailKept().chart && A.got[i]) || tailRunFor(c.seed, tailWishOf(c)));
   } catch (e) {
     console.error("no run: " + e.message);
     return hudTell("The dish loses her again. Try another.");
@@ -173,7 +302,16 @@ function tailSail(run) {
   TAILR.t = 0;
   Object.assign(K, { lastHull: run.hull, lastTroubles: [...run.troubles], lastCompany: run.company, chart: K.chart });
   sfx("lift", null, 0.7);
-  tailBettSay(run.back ? "Her again. All right. Hold on to something." : ["Hold on to something. Not that.", "Cast off. Mind the cups.", "Here we go. Quietly, if you can.", "Pushing off. If it rattles, it's me."][K.runs % 4]);
+  tailBettSay(
+    run.back
+      ? "Her again. All right. Hold on to something."
+      : [
+          "Hold on to something. Not that.",
+          "Cast off. Mind the cups.",
+          "Here we go. Quietly, if you can.",
+          "Pushing off. If it rattles, it's me.",
+        ][K.runs % 4],
+  );
   tailSaveNow();
 }
 // the doors of the lock, in the tug and in a hull: the same lock stands in both, so nothing moves when you go over
@@ -189,7 +327,8 @@ function tailLockDoors(P, here) {
     u = row(away);
   if (!u) return;
   away.leads = true;
-  u.say = () => (TAILR.over || TALK.on ? "" : here === "tug" ? (TAILR.stage === "there" ? "Go aboard the " + TAIL.run.ship : "") : "Go home");
+  u.say = () =>
+    TAILR.over || TALK.on ? "" : here === "tug" ? (TAILR.stage === "there" ? "Go aboard the " + TAIL.run.ship : "") : "Go home";
   u.say2 = null;
   u.go = () => {
     if (!inside() || TAILR.over) return;
@@ -233,11 +372,18 @@ tailOn("deck", ({ n }) => {
   if (n === 0 && PLACE.doors && PLACE.doors.ship) tailLockDoors(PLACE, "hull");
   tailRigsOn();
 });
+// (a lock you broke is remembered: somebody may find the bits)
+tailOn(
+  "unlock",
+  ({ how }) => how === "force" && TAIL.run && (TAIL.run.done ||= {}) && (TAIL.run.done.forced = (TAIL.run.done.forced || 0) + 1),
+);
 // every frame in a hull (called by 52)
 function tailTick(dt, W) {
   TAILR.t += dt;
   // (the net of who walks here is ready: open ways belong in it, and doors are laid again, or nobody leaves their room)
-  if (W.navOk && W.laid !== W.nav) for (const D of ((W.laid = W.nav), Object.values(W.doors))) D.stop ? (D.navOld = null) : D.kind !== "crawl" && tailNavDoor(W, D, true);
+  if (W.navOk && W.laid !== W.nav)
+    for (const D of ((W.laid = W.nav), Object.values(W.doors)))
+      D.stop ? (D.navOld = null) : D.kind !== "crawl" && tailNavDoor(W, D, true);
   tailTellTick(dt, W);
   tailRigsTick(dt);
   const C = TAIL.run && TAIL.company[TAIL.run.company];
@@ -260,17 +406,37 @@ function tailLootBuild(L, put) {
   if (d.thing) {
     if (tailDone(key)) return;
     const m = L.mover(key, 0, 0, 0.34, b => THINGS[d.thing] && THINGS[d.thing].make({ box: (...a) => b(...a) }));
-    L.use(0, 0.12, 0.34, () => (tailDone(key) ? "" : "Take the " + THINGS[d.thing].name.toLowerCase()), () => (tailDone(key, true), (m.hidden = true), tailGet({ thing: d.thing })), { near: 2.1 });
+    L.use(
+      0,
+      0.12,
+      0.34,
+      () => (tailDone(key) ? "" : "Take the " + THINGS[d.thing].name.toLowerCase()),
+      () => (tailDone(key, true), (m.hidden = true), tailGet({ thing: d.thing })),
+      { near: 2.1 },
+    );
     return;
   }
   const n = d.parts || d.cells, c = d.cells ? [0.32, 0.24, 0.17] : [0.27, 0.29, 0.31]; // prettier-ignore
   L.chest(0, 0.34, 0.62, 0.42, 0.34, true, c);
   const m = L.mover(key, 0, 0.04, 0.34, b => {
-    if (d.cells) for (let i = 0; i < 4; i++) (b(-0.2 + i * 0.1, 0, -0.1 + 0.05 * (i % 2), -0.13 + i * 0.1, 0.05, 0.06, [0.3, 0.34, 0.42]), b(-0.18 + i * 0.1, 0.002, -0.04, -0.15 + i * 0.1, 0.054, 0, PAL[11], { glow: 0.07, lampless: true }));
-    else (b(-0.22, 0, -0.12, -0.02, 0.09, 0.08, [0.5, 0.4, 0.24]), b(0.02, 0, -0.1, 0.2, 0.06, 0.12, [0.38, 0.4, 0.42]), b(-0.12, 0.09, -0.05, 0.1, 0.14, 0.03, [0.55, 0.32, 0.18]), b(0.08, 0.06, -0.02, 0.16, 0.16, 0.05, [0.3, 0.42, 0.4]));
+    if (d.cells)
+      for (let i = 0; i < 4; i++)
+        (b(-0.2 + i * 0.1, 0, -0.1 + 0.05 * (i % 2), -0.13 + i * 0.1, 0.05, 0.06, [0.3, 0.34, 0.42]),
+          b(-0.18 + i * 0.1, 0.002, -0.04, -0.15 + i * 0.1, 0.054, 0, PAL[11], { glow: 0.07, lampless: true }));
+    else
+      (b(-0.22, 0, -0.12, -0.02, 0.09, 0.08, [0.5, 0.4, 0.24]),
+        b(0.02, 0, -0.1, 0.2, 0.06, 0.12, [0.38, 0.4, 0.42]),
+        b(-0.12, 0.09, -0.05, 0.1, 0.14, 0.03, [0.55, 0.32, 0.18]),
+        b(0.08, 0.06, -0.02, 0.16, 0.16, 0.05, [0.3, 0.42, 0.4]));
   });
   m.hidden = !!tailDone(key);
-  L.use(0, 0.2, 0.34, () => (tailDone(key) ? "" : d.cells ? "Take the cells" : "Take the parts"), () => (tailDone(key, true), (m.hidden = true), tailGet(d.cells ? { cells: n } : { parts: n })));
+  L.use(
+    0,
+    0.2,
+    0.34,
+    () => (tailDone(key) ? "" : d.cells ? "Take the cells" : "Take the parts"),
+    () => (tailDone(key, true), (m.hidden = true), tailGet(d.cells ? { cells: n } : { parts: n })),
+  );
 }
 // something found: it is yours once you are home with it
 function tailGet(d, quiet) {
@@ -279,7 +445,15 @@ function tailGet(d, quiet) {
   if (d.cells) G.cells += d.cells;
   if (d.thing) (gearGive(d.thing, 1, { quiet: true }), G.things.push(d.thing));
   sfx("pickup", null, 0.8);
-  if (!quiet) hudTell(d.thing ? THINGS[d.thing].name + ". " + (THINGS[d.thing].say || "") : d.parts ? `${d.parts} parts. ${G.parts} in the bag.` : `${d.cells === 1 ? "One cell" : d.cells + " cells"} in the bag.`, 3.2);
+  if (!quiet)
+    hudTell(
+      d.thing
+        ? THINGS[d.thing].name + ". " + (THINGS[d.thing].say || "")
+        : d.parts
+          ? `${d.parts} parts. ${G.parts} in the bag.`
+          : `${d.cells === 1 ? "One cell" : d.cells + " cells"} in the bag.`,
+      3.2,
+    );
   tailEmit("got", d);
 }
 
@@ -300,13 +474,19 @@ function tailTank() {
     const add = name => { const m = new Mover("wrist:" + name, room, [0, 0, 0]); Object.assign(m, { eye: true, hidden: true, mat: matMove(0, -9, 0), frame: arm.frames.fore, wear: "" }); arm.list.push(m); list === W.list || list.push(m); TAIL_TUBE.push(m); return m; }; // prettier-ignore
     const x0 = W.at - W.w / 2, z = W.h / 2 + 0.012, t = W.top, o = { solid: false, wear: 0.9 }, tube = add("tube"); // prettier-ignore
     // (its own strap: in the other looks there is no slab under it)
-    for (const u of [x0 + 0.006, x0 + W.w - 0.018]) (tube.box(u, 0.046, -0.046, u + 0.012, 0.05, z + 0.004, [0.2, 0.15, 0.11], { solid: false, kind: "cloth" }), tube.box(u, -0.03, z - 0.002, u + 0.012, 0.05, z + 0.003, [0.2, 0.15, 0.11], { solid: false, kind: "cloth" }));
+    for (const u of [x0 + 0.006, x0 + W.w - 0.018])
+      (tube.box(u, 0.046, -0.046, u + 0.012, 0.05, z + 0.004, [0.2, 0.15, 0.11], { solid: false, kind: "cloth" }),
+        tube.box(u, -0.03, z - 0.002, u + 0.012, 0.05, z + 0.003, [0.2, 0.15, 0.11], { solid: false, kind: "cloth" }));
     tube.box(x0 + 0.004, t - 0.016, z, x0 + W.w - 0.004, t - 0.003, z + 0.013, [0.06, 0.07, 0.08], { ...o, wear: 0 });
-    for (const x of [x0 + 0.001, W.at - 0.002, x0 + W.w - 0.007]) tube.box(x, t - 0.018, z - 0.001, x + 0.005, t, z + 0.0145, [0.55, 0.42, 0.24], o);
+    for (const x of [x0 + 0.001, W.at - 0.002, x0 + W.w - 0.007])
+      tube.box(x, t - 0.018, z - 0.001, x + 0.005, t, z + 0.0145, [0.55, 0.42, 0.24], o);
     tube.air = -1;
     for (let i = 0; i < 10; i++) {
       const m = add("air" + i), x = x0 + 0.0085 + i * 0.0077; // prettier-ignore
-      m.box(x, t - 0.0035, z + 0.0025, x + 0.0058, t - 0.0018, z + 0.0105, i < 2 ? [1, 0.22, 0.08] : [0.25, 0.95, 0.78], { solid: false, glow: 0.7 });
+      m.box(x, t - 0.0035, z + 0.0025, x + 0.0058, t - 0.0018, z + 0.0105, i < 2 ? [1, 0.22, 0.08] : [0.25, 0.95, 0.78], {
+        solid: false,
+        glow: 0.7,
+      });
       m.air = i;
     }
     return list;
@@ -358,13 +538,19 @@ function tailRigTake(id) {
   hudTell(`${R.name}. ${R.say}${R.go ? ` ${tailKeyName(i)} to use it.` : ""}`, 7);
   tailRigButtons();
 }
-const tailKeyName = i => (PLAYWITH.now === "touch" ? "Its button" : PLAYWITH.now === "pad" ? ["Left on the cross", "Right on the cross"][i] : ["X", "Z"][i]);
+const tailKeyName = i =>
+  PLAYWITH.now === "touch"
+    ? "Its button"
+    : PLAYWITH.now === "pad"
+      ? ["Left on the cross", "Right on the cross"][i]
+      : ["X", "Z"][i];
 const tailRigHas = id => !!(TAIL.run && (TAIL.run.rigs || []).includes(id));
 function tailRigsOn() {
   const run = TAIL.run;
   if (!run) return;
   run.charge ||= {};
-  for (const id of run.rigs || []) if (TAIL.rigs[id]) ((run.charge[id] ??= TAIL.rigs[id].uses ?? -1), TAIL.rigs[id].on && TAIL.rigs[id].on());
+  for (const id of run.rigs || [])
+    if (TAIL.rigs[id]) ((run.charge[id] ??= TAIL.rigs[id].uses ?? -1), TAIL.rigs[id].on && TAIL.rigs[id].on());
   tailRigButtons();
 }
 function tailRigsOff() {
@@ -397,7 +583,8 @@ function tailRigButtons(off) {
   if (!e) {
     e = document.createElement("div");
     e.id = "tailrigs";
-    e.style.cssText = "position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(3.2vmin + 20px);display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;font-size:calc(13px*var(--size,1));z-index:3";
+    e.style.cssText =
+      "position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(3.2vmin + 20px);display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;font-size:calc(13px*var(--size,1));z-index:3";
     (document.getElementById("hud") || document.body).appendChild(e);
     e.addEventListener("click", q => { const b = q.target.closest("button"); if (b) tailRigUse(+b.dataset.i); }); // prettier-ignore
   }
@@ -410,6 +597,7 @@ function tailRigButtons(off) {
 // you shut the lock behind you: what you came for is counted while she takes you in
 function tailGoing() {
   TAILR.from = TAIL.run;
+  if (TAIL.run && TAIL.air) TAIL.run.air = TAIL.air.left / TAIL.air.most;
   tailRigsOff();
 }
 // aboard: the bag is emptied, the tale told as far as it is told, and the hull is let go
@@ -421,7 +609,25 @@ function tailHome(fell) {
   tailLeaveOpen();
   const C = TAIL.company[run.company];
   if (C && C.home) callSafe("company", () => C.home(run, fell));
-  const sum = { ship: run.ship, hull: run.hull, tale: run.tale, end: run.end || "", fell: fell || "", parts: 0, cells: 0, cut: !!(run.done || {}).cut, rigs: [...(run.rigs || [])], left: !run.end && !!K.tales[run.tale] };
+  const sum = {
+    ship: run.ship,
+    hull: run.hull,
+    tale: run.tale,
+    end: run.end || "",
+    fell: fell || "",
+    parts: 0,
+    cells: 0,
+    cut: !!(run.done || {}).cut,
+    rigs: [...(run.rigs || [])],
+    left: !run.end && !!K.tales[run.tale],
+    did: tailPastSum(run),
+    air: run.air ?? 1,
+    killed: Object.keys(run.done || {}).filter(k => k.startsWith("foe:")).length,
+    company: run.company,
+  };
+  const all = (K.deeds ||= { killed: 0, kits: 0, forced: 0 }); // (over all runs)
+  ((all.killed += sum.killed), (all.kits += sum.did.kit ? 1 : 0), (all.forced += sum.did.forced));
+  K.log = ((K.log || "") + (fell ? "f" : "h")).slice(-120);
   K.runs++;
   if (fell) {
     // what you had found drifts off with her
@@ -434,9 +640,12 @@ function tailHome(fell) {
     K.parts += G.parts;
     if (G.cells) ((QUEST.cells = (QUEST.cells || 0) + G.cells), (QUEST.showCells = 4));
     // a thing with a story goes on the shelf
-    for (const r of [...gearData().have]) if (THINGS[r.id] && THINGS[r.id].kind === "find" && !["pump", "oldpump"].includes(r.id) && gearTake(r.id, 1)) tailBring(r.id);
+    for (const r of [...gearData().have])
+      if (THINGS[r.id] && THINGS[r.id].kind === "find" && !["pump", "oldpump"].includes(r.id) && gearTake(r.id, 1))
+        tailBring(r.id);
   }
   sum.can = fell ? [] : sum.rigs.filter(id => !(K.kept || []).includes(id)); // (which may be kept for good)
+  if (!fell) callSafe("past", tailPastKeep, run);
   K.last = sum;
   TAIL.run = null;
   TAILT.of = null;
@@ -460,25 +669,38 @@ function tailFell(why) {
   tailEmit("fell", { why });
   // (the place changes while your eyes are shut)
   const veil = tailVeil(1);
-  setTimeout(() => {
-    try {
-      if (TALK.on) ((TALK.done = null), talkShut());
-      Object.assign(FIGHT, { down: 0, hp: FIGHT.max });
-      placeStart("tug");
-      const [x, z] = TAIL_TUG.bunk.stand;
-      bodyPlace(x, z, Math.PI / 2);
-      BODY.pitch = -0.1;
-      if (typeof tailAirFull === "function") tailAirFull();
-      tailHome(why || "fight");
-      TAILR.haul = 0;
-      sfx("liftStop", null, 0.8);
-      const K = tailKept();
-      worldAfter(2.2, () => tailBettSay([why === "air" ? "Breathe. That's it. You stopped answering, so I wound you in." : "There you are. I felt you go heavy on the line.", "What you had on you is still in there. The line only holds one of you.", "Again. My arms are older than this winch."][Math.min(2, K.falls > 3 ? 2 : (K.falls - 1) % 2)]));
-    } finally {
-      TAILR.haul = 0;
-      veil.style.opacity = 0;
-    }
-  }, PLAYTEST.now ? 0 : 900);
+  setTimeout(
+    () => {
+      try {
+        if (TALK.on) ((TALK.done = null), talkShut());
+        Object.assign(FIGHT, { down: 0, hp: FIGHT.max });
+        placeStart("tug");
+        const [x, z] = TAIL_TUG.bunk.stand;
+        bodyPlace(x, z, Math.PI / 2);
+        BODY.pitch = -0.1;
+        if (typeof tailAirFull === "function") tailAirFull();
+        tailHome(why || "fight");
+        TAILR.haul = 0;
+        sfx("liftStop", null, 0.8);
+        const K = tailKept();
+        worldAfter(2.2, () =>
+          tailBettSay(
+            [
+              why === "air"
+                ? "Breathe. That's it. You stopped answering, so I wound you in."
+                : "There you are. I felt you go heavy on the line.",
+              "What you had on you is still in there. The line only holds one of you.",
+              "Again. My arms are older than this winch.",
+            ][Math.min(2, K.falls > 3 ? 2 : (K.falls - 1) % 2)],
+          ),
+        );
+      } finally {
+        TAILR.haul = 0;
+        veil.style.opacity = 0;
+      }
+    },
+    PLAYTEST.now ? 0 : 900,
+  );
 }
 function tailVeil(k) {
   let e = document.getElementById("tailveil");
@@ -496,7 +718,9 @@ function tailAfter(runs = tailKept().runs) {
     const T = TAIL.tales[id];
     if (!T || !e.end) continue;
     const n = runs - e.run - 1; // (0: you come home from it now)
-    for (const row of T.after || []) if (n >= (row.runs || 0) && (row.until === undefined || n < row.until) && (!row.when || row.when(e))) out.push({ tale: id, row, e, key: id + "." + row.id });
+    for (const row of T.after || [])
+      if (n >= (row.runs || 0) && (row.until === undefined || n < row.until) && (!row.when || row.when(e)))
+        out.push({ tale: id, row, e, key: id + "." + row.id });
   }
   return out;
 }
@@ -509,8 +733,12 @@ function tailDeliver() {
     if (e.had[row.id]) continue;
     e.had[row.id] = true;
     if (row.fact) factSet(...row.fact);
-    if (row.gift) (row.gift.parts && (K.parts += row.gift.parts), row.gift.cells && ((QUEST.cells = (QUEST.cells || 0) + row.gift.cells), (QUEST.showCells = 4)), row.gift.thing && gearGive(row.gift.thing, 1, { quiet: true }));
-    if (row.letter) (K.post ||= []).push({ key, from: tailVal(row.letter[0], e), lines: tailVal(row.letter[1], e), gift: row.gift || null });
+    if (row.gift)
+      (row.gift.parts && (K.parts = Math.max(0, K.parts + row.gift.parts)),
+        row.gift.cells && ((QUEST.cells = (QUEST.cells || 0) + row.gift.cells), (QUEST.showCells = 4)),
+        row.gift.thing && gearGive(row.gift.thing, 1, { quiet: true }));
+    if (row.letter)
+      (K.post ||= []).push({ key, from: tailVal(row.letter[0], e), lines: tailVal(row.letter[1], e), gift: row.gift || null });
     if (row.bett) (K.words ||= []).push(...[].concat(tailVal(row.bett, e)));
     if (row.radio) (K.air ||= []).push(tailVal(row.radio, e));
   }
@@ -536,13 +764,26 @@ addLife("tug", () => {
   }; // prettier-ignore
 });
 // Bett goes between the table and the helm
-const BETT_AT = { table: [[-7.2, -1.0]], helm: [[-8.7, -1.05], [-10.6, -0.6], [-11.6, 0], [-12.55, 0]] };
+const BETT_AT = {
+  table: [[-7.2, -1.0]],
+  helm: [
+    [-8.7, -1.05],
+    [-10.6, -0.6],
+    [-11.6, 0],
+    [-12.55, 0],
+  ],
+};
 function tailBettTo(where) {
   const p = tailWho("bett");
   if (!p || TAILR.bettAt === where) return;
   TAILR.bettAt = where;
   delete SCENES.actors.bett;
-  personWalk(p, where === "helm" ? BETT_AT.helm : [...BETT_AT.helm.slice(0, -1).reverse(), ...BETT_AT.table], 0.9, where === "helm" ? Math.PI : Math.PI / 2);
+  personWalk(
+    p,
+    where === "helm" ? BETT_AT.helm : [...BETT_AT.helm.slice(0, -1).reverse(), ...BETT_AT.table],
+    0.9,
+    where === "helm" ? Math.PI : Math.PI / 2,
+  );
 }
 const tailBettSay = (words, secs) => { const p = tailWho("bett"); if (p) say(p, words, secs); }; // prettier-ignore
 // the tug has just been opened, or you have just come home
@@ -554,10 +795,17 @@ function tailTugOpen() {
   tailCards();
   tailPostShow();
   tailPagesShow();
+  tailMarksShow();
   const p = tailWho("bett");
   if (p && !PLACE.uses.some(u => u.who === "bett")) {
     const face = [0, 0, 0];
-    PLACE.uses.push({ who: "bett", near: 2.4, at: () => vset(face, p.neck.p[0], p.neck.p[1] + 0.08, p.neck.p[2]), say: () => (TALK.on ? "" : TAILR.stage === "sail" && TAILR.t < 5 ? "" : "Talk to Bett"), go: () => tailBettTalk() });
+    PLACE.uses.push({
+      who: "bett",
+      near: 2.4,
+      at: () => vset(face, p.neck.p[0], p.neck.p[1] + 0.08, p.neck.p[2]),
+      say: () => (TALK.on ? "" : TAILR.stage === "sail" && TAILR.t < 5 ? "" : "Talk to Bett"),
+      go: () => tailBettTalk(),
+    });
   }
   Object.assign(TAIL_TUG, {
     benchSay: () => (tailBenchCan().length ? "Work at the bench" : ""), benchGo: tailBench,
@@ -583,17 +831,36 @@ function tailTugTick(dt, kit) {
     if (TAILR.t > TAIL_SECS.sail) {
       TAILR.stage = "there";
       TAILR.asked = false;
-      sfx("liftStop", null, 1), sfx("adhook", null, 0.7);
+      (sfx("liftStop", null, 1), sfx("adhook", null, 0.7));
       hudLine("The lock is open");
       const c = TAIL.tales[TAIL.run.tale];
-      tailBettSay(TAIL.run.tale === "quiet" && !TAIL.run.back ? "There she is. A coolant pump, about so big. And be home before your air is." : TAIL.run.back ? "There she is. She's not where we left her. She's not how we left her, either." : c ? "That's her. I've got the line on you. Go and look." : ["Fast alongside. In you go.", "There. She's cold, that one. Mind your fingers.", "She's yours. Shout if you can't shout."][tailKept().runs % 3]);
+      tailBettSay(
+        TAIL.run.tale === "quiet" && !TAIL.run.back
+          ? "There she is. A coolant pump, about so big. And be home before your air is."
+          : TAIL.run.back
+            ? "There she is. She's not where we left her. She's not how we left her, either."
+            : c
+              ? "That's her. I've got the line on you. Go and look."
+              : [
+                  "Fast alongside. In you go.",
+                  "There. She's cold, that one. Mind your fingers.",
+                  "She's yours. Shout if you can't shout.",
+                ][tailKept().runs % 3],
+      );
       tailSaveNow();
     }
-  } else if (TAILR.stage === "home") tailBettTo("table");
+  } else if (TAILR.stage === "home") (tailBettTo("table"), callSafe("ahead", tailChartAhead, dt));
 }
 // put away the night: only so that time passes for those who live here
 function tailSleep() {
-  hudTell(["You sleep. Somebody turns the stove down, and up again.", "You sleep. The hull ticks as it cools.", "You sleep, and dream about a door."][tailKept().runs % 3], 4);
+  hudTell(
+    [
+      "You sleep. Somebody turns the stove down, and up again.",
+      "You sleep. The hull ticks as it cools.",
+      "You sleep, and dream about a door.",
+    ][tailKept().runs % 3],
+    4,
+  );
   FIGHT.hp = FIGHT.max;
   tailVeil(0.9);
   setTimeout(() => (tailVeil(0), callSafe("save", tailSaveNow)), 1300);
@@ -605,7 +872,13 @@ function tailBench() {
   const K = tailKept(), can = (K.last || {}).can || [], own = K.kept || []; // prettier-ignore
   const opts = [
     ...can.map(id => [`Make the ${TAIL.rigs[id].name.toLowerCase()} fast to the suit. ${TAIL_KEEP} parts.`, "ok", () => { if (K.parts < TAIL_KEEP) return (TAILR.no = true); K.parts -= TAIL_KEEP; K.last.can = can.filter(q => q !== id); (K.kept ||= []).push(id); sfx("adtear", null, 0.6); tailSaveNow(); }]), // prettier-ignore
-    ...own.slice(0, -1).map(id => [`Take the ${TAIL.rigs[id].name.toLowerCase()} with me next time.`, "worn", () => ((K.kept = [...own.filter(q => q !== id), id]), tailSaveNow())]),
+    ...own
+      .slice(0, -1)
+      .map(id => [
+        `Take the ${TAIL.rigs[id].name.toLowerCase()} with me next time.`,
+        "worn",
+        () => ((K.kept = [...own.filter(q => q !== id), id]), tailSaveNow()),
+      ]),
     ["Leave it.", null],
   ];
   TAILR.no = false;
@@ -623,7 +896,12 @@ function tailPostShow() {
     m.box(-0.09, 0, -0.06, 0.09, 0.008, 0.06, [0.7, 0.64, 0.5], { ...TAIL_SOFT, turn: [0, 0.3, 0] });
     m.box(-0.02, 0.008, -0.018, 0.02, 0.013, 0.02, [0.55, 0.16, 0.1], { ...TAIL_SOFT, turn: [0, 0.3, 0] });
     PLACE.movers.push(m);
-    PLACE.uses.push({ at: [at[0], at[1] + 0.03, at[2]], near: 2.2, say: () => (m.hidden || TALK.on ? "" : "Open the letter"), go: tailPostRead });
+    PLACE.uses.push({
+      at: [at[0], at[1] + 0.03, at[2]],
+      near: 2.2,
+      say: () => (m.hidden || TALK.on ? "" : "Open the letter"),
+      go: tailPostRead,
+    });
     TAILR.post = { m, place: PLACE };
   }
   TAILR.post.m.hidden = !(K.post || []).length;
@@ -637,46 +915,105 @@ function tailPostRead() {
 }
 
 // ---------- the Count: one page for each finished tale, pinned over the table. Plain figures; what they add up to, nobody aboard can say ----------
+// (the words, what is moved each day, the figure at the top of the sheet)
 const TAIL_PAGES = {
-  quiet: ["Marro Tan.", "6 mouths. 38 a day. Then a line, and 0.", "In another hand, next to it: 38, moved."],
-  sixhundred: ["Dray.", "12 mouths. 41 a day. They made 60 themselves, by hand. That was not written down as theirs.", "41, moved. 60, moved."],
-  sleep: ["Low Voice.", "40 mouths. 52 a day. Struck on the same day as the others.", "52, moved."],
-  ration: ["Oma Reth.", "90 mouths, it says, and somebody has put a small mark next to the 90.", "They knew. 77, moved."],
-  prisoner: ["Straight Edge.", "12 of the lane's own, and 14 who are not counted. 33 a day.", "33, moved. So they struck their own as well."],
-  lampnine: ["Lamp Nine.", "No mouths. A market has no mouths. 120 a day, for lamps.", "120, moved."],
+  quiet: ["Marro Tan. 6 mouths. 38 a day. Then a line, and 0. In another hand, next to it: 38, moved.", 38],
+  sixhundred: [
+    "Dray. 12 mouths. 41 a day. They made 60 themselves, by hand. That was not written down as theirs. 41, moved. 60, moved.",
+    101,
+  ],
+  sleep: ["Low Voice. 40 mouths. 52 a day. Struck on the same day as the others. 52, moved.", 52],
+  ration: ["Oma Reth. 90 mouths, it says, and somebody has put a small mark next to the 90. They knew. 77, moved.", 77],
+  prisoner: [
+    "Straight Edge. 12 of the lane's own, and 14 who are not counted. 33 a day. 33, moved. So they struck their own as well.",
+    33,
+  ],
+  lampnine: ["Lamp Nine. No mouths. A market has no mouths. 120 a day, for lamps. 120, moved.", 120],
+  longbreath: [
+    "Long Breath. 31 mouths. 29 a day. Struck, and moved. Under it, a year later, in the other hand: 31? And the question mark has been gone over twice.",
+    29,
+  ],
+  evenhand: ["Evenhand. 2 mouths. 3 a day. The smallest there is. 3, moved. Somebody went out there with a saw, for three.", 3],
+  hindmost: [
+    "Hindmost. 9 mouths. 22 a day. 22, moved. On the back is a list of tugs that work the Tail. The Marrow is the third one down.",
+    22,
+  ],
+  again: [
+    "A ship without a name: they left the line open for it. 14 a day, or 19, a thumb has been on it. Moved. And then, in pencil: look again.",
+    14,
+  ],
 };
 function tailPagesShow() {
-  const K = tailKept(), room = PLACE.rooms.find(r => r.name === "cabin") || PLACE.rooms[0]; // prettier-ignore
+  const K = tailKept(), room = PLACE.rooms.find(r => r.name === "cabin") || PLACE.rooms[0], ids = Object.keys(TAIL_PAGES); // prettier-ignore
   if (TAILR.pinned !== PLACE) {
     TAILR.pinned = PLACE;
     TAILR.sheets = [];
-    const W = TAIL_TUG.pages || [0, 1, 2, 3, 4, 5].map(i => [-9.9 + (i % 3) * 0.34, 1.74 - Math.floor(i / 3) * 0.44, -2.44]);
-    W.slice(0, 6).forEach((at, i) => {
-      const m = new Mover("page" + i, room, at), c = [0.68, 0.62, 0.48]; // prettier-ignore
-      m.box(-0.13, -0.18, 0.0, 0.13, 0.18, 0.006, c.map(v => v * (0.86 + 0.06 * (i % 3))), { ...TAIL_SOFT, turn: [0, 0, (hash(i * 3) - 0.5) * 0.1] });
-      digits((a, b, d, e, f, g, q, o) => m.box(a, b, d, e, f, g, q, o), [38, 41, 52, 77, 33, 120][i], 0, 0.04, 0.008, 0.07, [0.24, 0.17, 0.12], 1);
-      for (let k = 0; k < 4; k++) m.box(-0.1, -0.03 - k * 0.032, 0.007, -0.02 + 0.1 * hash(k + i), -0.025 - k * 0.032, 0.009, [0.4, 0.33, 0.26], TAIL_SOFT);
+    // (over the basin, where the light of the table falls)
+    const W = TAIL_TUG.pages || ids.map((_, i) => [-7.86 + (i % 5) * 0.3, 1.94 - Math.floor(i / 5) * 0.4, -2.44]);
+    ids.forEach((id, i) => {
+      const m = new Mover("page" + i, room, W[i]), c = [0.68, 0.62, 0.48]; // prettier-ignore
+      m.box(
+        -0.13,
+        -0.18,
+        0.0,
+        0.13,
+        0.18,
+        0.006,
+        c.map(v => v * (0.86 + 0.06 * (i % 3))),
+        { ...TAIL_SOFT, turn: [0, 0, (hash(i * 3) - 0.5) * 0.1] },
+      );
+      digits(
+        (a, b, d, e, f, g, q, o) => m.box(a, b, d, e, f, g, q, o),
+        TAIL_PAGES[id][1],
+        0,
+        0.04,
+        0.008,
+        0.07,
+        [0.24, 0.17, 0.12],
+        1,
+      );
+      for (let k = 0; k < 4; k++)
+        m.box(-0.1, -0.03 - k * 0.032, 0.007, -0.02 + 0.1 * hash(k + i), -0.025 - k * 0.032, 0.009, [0.4, 0.33, 0.26], TAIL_SOFT);
       m.box(-0.012, 0.15, 0.006, 0.012, 0.174, 0.02, [0.7, 0.2, 0.14], TAIL_SOFT);
       PLACE.movers.push(m);
       TAILR.sheets.push(m);
     });
-    const [x, y, z] = W[1];
-    PLACE.uses.push({ at: [x, y - 0.2, z + 0.05], near: 2.2, say: () => (K.pages.length && !TALK.on ? (K.pages.length > 1 ? "Read the pages" : "Read the page") : ""), go: () => {
-      const all = K.pages.flatMap(id => (TAIL_PAGES[id] || ["A page without a name."]).join(" ")), sum = { quiet: 38, sixhundred: 101, sleep: 52, ration: 77, prisoner: 33, lampnine: 120 }; // prettier-ignore
-      talkOpen({ name: "The Count", at: [x, y, z], voice: "none", id: "count" }, { start: "a", nodes: { a: { say: [...all, K.pages.length < 2 ? "All of it in one neat hand." : `Added up: ${K.pages.reduce((n, id) => n + (sum[id] || 0), 0)} a day, moved. It doesn't say where to.`], opts: [["Leave them hanging.", null]] } } });
+    const [x, y, z] = W[2];
+    PLACE.uses.push({ at: [x, y - 0.2, z + 0.05], near: 2.2, say: () => (tailKept().pages.length && !TALK.on ? (tailKept().pages.length > 1 ? "Read the pages" : "Read the page") : ""), go: () => {
+      const L = tailKept().pages.filter(id => TAIL_PAGES[id]);
+      talkOpen({ name: "The Count", at: [x, y, z], voice: "none", id: "count" }, { start: "a", nodes: { a: { say: [...L.slice().reverse().map(id => TAIL_PAGES[id][0]), L.length < 2 ? "All of it in one neat hand, but for one word." : `Added up: ${L.reduce((n, id) => n + TAIL_PAGES[id][1], 0)} a day, moved. It doesn't say where to.`], opts: [["Leave them hanging.", null]] } } });
     } }); // prettier-ignore
   }
-  const order = ["quiet", "sixhundred", "sleep", "ration", "prisoner", "lampnine"];
-  TAILR.sheets.forEach((m, i) => (m.hidden = !K.pages.includes(order[i])));
+  TAILR.sheets.forEach((m, i) => (m.hidden = !K.pages.includes(ids[i])));
 }
 
 // ---------- Bett ----------
 // what the parts are good for: things of the tug, each of them something you can do that you couldn't
 const TAIL_MARROW = {
-  dish: { name: "the dish", cost: 14, ask: "Mend the dish.", say: "Then I can tell you who's aboard before you put your foot in. The chart will say." },
-  tank: { name: "a second bottle", cost: 18, ask: "Hang a second bottle on the suit.", say: "Half as long again out there. Don't use it to be brave." },
-  line: { name: "the long line", cost: 16, ask: "Splice the line.", say: "If I have to wind you in, half of what's in your bag comes too." },
-  roll: { name: "a place on the belt", cost: 22, ask: "Sew another loop on the belt.", say: "Then you start with a bandage and a spark on it, each time. I'll see to that." },
+  dish: {
+    name: "the dish",
+    cost: 14,
+    ask: "Mend the dish.",
+    say: "Then I can tell you who's aboard before you put your foot in. The chart will say.",
+  },
+  tank: {
+    name: "a second bottle",
+    cost: 18,
+    ask: "Hang a second bottle on the suit.",
+    say: "Half as long again out there. Don't use it to be brave.",
+  },
+  line: {
+    name: "the long line",
+    cost: 16,
+    ask: "Splice the line.",
+    say: "If I have to wind you in, half of what's in your bag comes too.",
+  },
+  roll: {
+    name: "a place on the belt",
+    cost: 22,
+    ask: "Sew another loop on the belt.",
+    say: "Then you start with a bandage and a spark on it, each time. I'll see to that.",
+  },
 };
 // how you got here: it depends on what you did when you were adrift, and after it
 function tailFirstTalk() {
@@ -702,8 +1039,19 @@ function tailFirstTalk() {
 // the first thing out of their mouth when you come home
 function tailGreeting() {
   const K = tailKept(), L = K.last || {}; // prettier-ignore
-  if (L.fell) return ["Sit. Drink. In that order.", L.left ? `The ${L.ship} has drifted off. She'll come round again. They do, when you've left something open.` : `The ${L.ship} is gone. There are others. There are always others.`];
-  if (L.end) return [["So that was the " + L.ship + ". Take your boots off."], ["You've got that look. Kettle's on."], ["Done, then? You're quiet. That's all right, so am I."]][K.runs % 3];
+  if (L.fell)
+    return [
+      "Sit. Drink. In that order.",
+      L.left
+        ? `The ${L.ship} has drifted off. She'll come round again. They do, when you've left something open.`
+        : `The ${L.ship} is gone. There are others. There are always others.`,
+    ];
+  if (L.end)
+    return [
+      ["So that was the " + L.ship + ". Take your boots off."],
+      ["You've got that look. Kettle's on."],
+      ["Done, then? You're quiet. That's all right, so am I."],
+    ][K.runs % 3];
   if (L.left) return [`You left something open in the ${L.ship}. She'll come round again. She won't have waited, mind.`];
   if (L.parts > 8) return ["Look at that bag. You'll ruin your back, and I'll have to be nice to you."];
   if (!L.parts && K.runs) return ["Nothing? That's all right. Some days it's only a walk."];
@@ -724,52 +1072,245 @@ const TAIL_SMALL = [
   ["My shoulder says we'll have company. My shoulder has been wrong before. Not often."],
   ["They say the front of the fleet can't see us back here. I think they can. I think they don't turn round."],
 ]; // prettier-ignore
-// from the pages: Bett did not always only find them
+// from the pages, one careful step every other run. What the power is for, and who had it cut, nobody here can say, and nobody may: that is for later in the story
+// [id, pages, cuts, your words, what Bett says, the page it is about]
+const TAIL_COUNT_TALK = [
+  [
+    "cut",
+    0,
+    1,
+    "The feed was cut. Not torn, cut.",
+    [
+      "Cut? Not torn? Show me with your hands. ... That's a lane yard's tool. Or it was made by somebody who'd worked in one.",
+      "I don't know. Don't look at me like that. I don't know.",
+    ],
+  ],
+  [
+    "one",
+    1,
+    0,
+    "Look at these pages with me.",
+    [
+      "That's a page out of somebody's book. A count. So many mouths, so much a day.",
+      "I've not seen one before. Pin it up. Paper is worth keeping, it doesn't need air.",
+    ],
+  ],
+  [
+    "three",
+    3,
+    0,
+    "Look at these pages with me.",
+    [
+      "Three of those, and all on one day. That's not bad luck. Bad luck is untidy.",
+      "It's power, what's on there. Take it from here, put it there. It says how much. It doesn't say where.",
+    ],
+  ],
+  [
+    "hands",
+    4,
+    0,
+    "There are two hands on these.",
+    [
+      "Let me see. ... Yes. One writes down what there was. That one's neat, that one has a ruler. And then somebody else comes and writes 'moved'.",
+      "The ink's a different black. So they didn't sit at the same table. I wonder if they ever met.",
+    ],
+  ],
+  [
+    "towed",
+    5,
+    0,
+    "Look at these pages with me.",
+    [
+      "Sit down a minute. ... I towed some of these.",
+      "Years ago. A man paid me twelve cells a hull to pull them back here, out of the lane. Dead already, he said. Nobody aboard, he said.",
+      "I never looked. I always look now. You'll have wondered about that.",
+    ],
+  ],
+  [
+    "side",
+    5,
+    3,
+    "They were all sawn from the same side.",
+    [
+      "From below, and from the left. ... You'd have to lie on your back for that. In a suit. For an hour, with a saw.",
+      "That's no way to do it, unless you don't want to be seen from the windows. So there was somebody at the windows.",
+    ],
+  ],
+  [
+    "day",
+    6,
+    0,
+    "They can't all have been cut in one day.",
+    [
+      "No. With one saw? You'd get two done, three. And here they've all got the one date.",
+      "So there were a lot of saws, or there were a lot of days, and one of them was put down for all of them. I'd like it to be the second. I don't know why.",
+    ],
+  ],
+  [
+    "book",
+    7,
+    0,
+    "Did you keep a book, when you towed?",
+    [
+      "I did. I got it out last night. Eleven hulls. I've put a cross by the ones on this wall. There are two.",
+      "So nine of mine haven't got a page. Or they've got one, and we haven't been there yet.",
+    ],
+  ],
+  [
+    "tool",
+    7,
+    5,
+    "Who would have a tool like that?",
+    [
+      "I asked at the low quay, sideways. Every yard in the lane had three. When the yards shut, they went for a cell apiece, off a blanket.",
+      "I bought one. It's in the drawer. ... I looked at it for a long time, and it's just a saw.",
+    ],
+  ],
+  [
+    "sum",
+    8,
+    0,
+    "What takes that much, in one place?",
+    [
+      "I've asked that myself. I asked a woman who does pipes. She said: a ward. A market. One big hungry thing that doesn't work yet. Or two hundred people who each take a bit more than their share.",
+      "I said, which? She said, from the pipe you can't tell.",
+    ],
+  ],
+  [
+    "third",
+    9,
+    0,
+    "The Marrow is on that list.",
+    [
+      "Third. I saw. Behind the Lark, and ahead of a boat that's been gone for years.",
+      "It might only be who to ring when something wants towing. That's what I've been telling myself. I've put a second bolt... no. I took it off again.",
+    ],
+    "hindmost",
+  ],
+  [
+    "again",
+    10,
+    0,
+    "One of them says: look again.",
+    [
+      "Then somebody went back. Somebody wrote it all down, and moved it, and couldn't sleep, and went back with a pencil.",
+      "It doesn't make it any better. But I'd have a cup of tea with that one, before the others.",
+    ],
+    "again",
+  ],
+];
 function tailCountTalk() {
-  const K = tailKept(), n = K.pages.length, c = fact("tail.cuts") || 0; // prettier-ignore
-  if (n >= 5 && !K.told5) return ["towed", ["Sit down a minute. ... I towed some of these.", "Years ago. A man paid me twelve cells a hull to pull them back here, out of the lane. Dead already, he said. Nobody aboard, he said.", "I never looked. I always look now. You'll have wondered about that."]];
-  if (n >= 3) return ["three", ["Three of those, and all on one day. That's not bad luck. Bad luck is untidy.", "It's power, what's on there. Take it from here, put it there. It says how much. It doesn't say where."]];
-  if (n >= 1) return ["one", ["That's a page out of somebody's book. A count. So many mouths, so much a day.", "I've not seen one before. Pin it up. Paper is worth keeping, it doesn't need air."]];
-  return c ? ["cut", ["Cut? Not torn? Show me with your hands. ... That's a lane yard's tool. Or it was made by somebody who'd worked in one.", "I don't know. Don't look at me like that. I don't know."]] : null;
+  const K = tailKept(), n = K.pages.length, c = fact("tail.cuts") || 0, heard = (K.heard ||= []); // prettier-ignore
+  if (K.told5 && !heard.includes("towed")) heard.push("towed");
+  if (K.runs - (K.countAt ?? -9) < 2) return null;
+  return TAIL_COUNT_TALK.find(q => !heard.includes(q[0]) && n >= q[1] && c >= q[2] && (!q[5] || K.pages.includes(q[5]))) || null;
 }
 function tailBettTalk() {
   const K = tailKept(), p = tailWho("bett"); // prettier-ignore
   if (!p || TALK.on) return;
   const open = (tree, done) => (personLook(p, "you"), talkOpen(p, tree, () => (personLook(p, null), done && done())));
   if (!K.began) return open(tailFirstTalk());
-  if (TAILR.stage === "sail") return tailBettSay(["Not now. I'm being careful.", "Ask me when we've stopped.", "Look out of the lock if you want to see her."][Math.floor(TAILR.t) % 3]);
+  if (TAILR.stage === "sail")
+    return tailBettSay(
+      ["Not now. I'm being careful.", "Ask me when we've stopped.", "Look out of the lock if you want to see her."][
+        Math.floor(TAILR.t) % 3
+      ],
+    );
   const words = K.words || [], cnt = tailCountTalk(), first = !TAILR.talked++; // prettier-ignore
   const pump = gearHas("pump") ? "pump" : gearHas("oldpump") ? "oldpump" : "";
-  const small = first || !words.length ? tailSmall() : null;
+  let small = null;
+  const row = first && TAILR.stage === "home" && K.runs && words.length < 2 && !(K.last || {}).told ? tailBettNew() : null; // prettier-ignore
   const news = first ? words.splice(0, words.length) : [];
   const again = [
     ...(pump ? [["Here's your pump.", "pump"]] : []),
-    ...(cnt && !(K.heard || []).includes(cnt[0]) ? [[cnt[0] === "cut" ? "The feed was cut. Not torn, cut." : "Look at these pages with me.", "count", () => (K.heard ||= []).push(cnt[0])]] : []),
+    ...(cnt ? [[cnt[3], "count", () => (K.heard.push(cnt[0]), (K.countAt = K.runs))]] : []),
     ...((K.air || []).length ? [["Did the dish hear anything?", "air"]] : []),
     ["What does the Marrow need?", "need"],
     ["Tell me something.", "small"],
     ...(TAILR.stage === "home" ? [["Where can we go?", "go"]] : []),
     ["Later.", null],
   ];
-  const buy = Object.entries(TAIL_MARROW).filter(([id]) => !tailHas(id)).map(([id, m]) => [`${m.ask} ${m.cost} parts.`, "up_" + id, null, { need: () => K.parts >= m.cost }]);
+  const buy = Object.entries(TAIL_MARROW)
+    .filter(([id]) => !tailHas(id))
+    .map(([id, m]) => [`${m.ask} ${m.cost} parts.`, "up_" + id, null, { need: () => K.parts >= m.cost }]);
   const nodes = {
-    a: { say: [...(first ? tailGreeting() : ["Hm?"]), ...news], opts: again },
+    a: {
+      say: [...(first ? tailGreeting() : ["Hm?"]), ...news, ...(row ? row.say : [])],
+      opts:
+        row && row.asks.length ? row.asks.map(([w, key]) => [w, "said_" + key, () => ((K.said ||= {})[row.id] = key)]) : again,
+    },
     b: { say: ["What else?"], opts: again },
     pump: { say: pump === "pump" ? ["Give here. ... That's a good one. That's been looked after.", "There. Hear that? You don't hear anything. That's how it should sound."] : ["That's a sad little pump. ... It'll do. I've been held together by worse."], run: () => { gearTake(pump, 1); const n = pump === "pump" ? 12 : 5; K.parts += n; factSet("tail.pump", pump); tailSaveNow(); }, opts: again }, // prettier-ignore
-    count: { say: cnt ? cnt[1] : ["Hm."], run: () => cnt && cnt[0] === "towed" && ((K.told5 = true), factSet("tail.towed", true)), opts: cnt && cnt[0] === "towed" ? [["You didn't know.", "tow1", () => factSet("tail.bett", "kind")], ["You didn't ask.", "tow2", () => factSet("tail.bett", "hard")], ["Who was the man?", "tow3"]] : again },
+    count: {
+      say: cnt ? cnt[4] : ["Hm."],
+      run: () => cnt && cnt[0] === "towed" && ((K.told5 = true), factSet("tail.towed", true)),
+      opts:
+        cnt && cnt[0] === "towed"
+          ? [
+              ["You didn't know.", "tow1", () => factSet("tail.bett", "kind")],
+              ["You didn't ask.", "tow2", () => factSet("tail.bett", "hard")],
+              ["Who was the man?", "tow3"],
+            ]
+          : again,
+    },
     tow1: { say: ["No. That's what I say too, at night."], opts: again },
     tow2: { say: ["No. I didn't.", "Thank you. Nobody's said it to me before."], opts: again },
-    tow3: { say: ["Clean hands. A coat like everybody's. He counted out the cells twice. I remember that he counted twice."], opts: [["You didn't know.", "tow1", () => factSet("tail.bett", "kind")], ["You didn't ask.", "tow2", () => factSet("tail.bett", "hard")]] },
+    tow3: {
+      say: ["Clean hands. A coat like everybody's. He counted out the cells twice. I remember that he counted twice."],
+      opts: [
+        ["You didn't know.", "tow1", () => factSet("tail.bett", "kind")],
+        ["You didn't ask.", "tow2", () => factSet("tail.bett", "hard")],
+      ],
+    },
     air: { say: (K.air || []).slice(0, 3), run: () => (K.air = []), opts: again },
-    need: { say: [buy.length || Object.keys(TAIL_MARROW).some(id => !tailHas(id)) ? `We've ${K.parts} parts. ` + (Object.entries(TAIL_MARROW).filter(([id]) => !tailHas(id)).map(([, m]) => `${m.name[0].toUpperCase() + m.name.slice(1)} is ${m.cost}`).join(". ") + ".") : "Nothing. Look at her. She's never been so well. It makes me nervous."], opts: [...buy, ["Not now.", "b"]] },
-    small: { say: small || tailSmall(), opts: again },
-    go: { say: [tailReachNow() ? "Farther than before. I know the way back now, and so do you." : "Near ones, for now. I don't take somebody far out until I've seen them come home a few times.", "The three on the table. Look at them, listen to them. Then put your finger on one."], opts: again },
+    need: {
+      say: [
+        buy.length || Object.keys(TAIL_MARROW).some(id => !tailHas(id))
+          ? `We've ${K.parts} parts. ` +
+            (Object.entries(TAIL_MARROW)
+              .filter(([id]) => !tailHas(id))
+              .map(([, m]) => `${m.name[0].toUpperCase() + m.name.slice(1)} is ${m.cost}`)
+              .join(". ") +
+              ".")
+          : "Nothing. Look at her. She's never been so well. It makes me nervous.",
+      ],
+      opts: [...buy, ["Not now.", "b"]],
+    },
+    small: {
+      get say() {
+        return (small ||= tailSmall());
+      },
+      opts: again,
+    },
+    go: {
+      say: [
+        tailReachNow()
+          ? "Farther than before. I know the way back now, and so do you."
+          : "Near ones, for now. I don't take somebody far out until I've seen them come home a few times.",
+        "The three on the table. Look at them, listen to them. Then put your finger on one.",
+      ],
+      opts: again,
+    },
   };
-  for (const id in TAIL_MARROW) nodes["up_" + id] = { say: [TAIL_MARROW[id].say], run: () => (K.parts -= TAIL_MARROW[id].cost, (K.marrow ||= []).push(id), sfx("adtear", null, 0.5), tailSaveNow()), opts: again };
+  if (row)
+    (K.seen.bett.push(row.id),
+      (K.last.told = true),
+      row.asks.forEach(([, key, say]) => (nodes["said_" + key] = { say, opts: again })));
+  for (const id in TAIL_MARROW)
+    nodes["up_" + id] = {
+      say: [TAIL_MARROW[id].say],
+      run: () => ((K.parts -= TAIL_MARROW[id].cost), (K.marrow ||= []).push(id), sfx("adtear", null, 0.5), tailSaveNow()),
+      opts: again,
+    };
   open({ start: "a", nodes });
 }
 function tailSmall() {
-  const i = tailDeal("small", TAIL_SMALL.map((_, k) => String(k)), () => true, tailRnd(tailKept().seed + (tailKept().seen.small || []).length));
+  const i = tailDeal(
+    "small",
+    TAIL_SMALL.map((_, k) => String(k)),
+    () => true,
+    tailRnd(tailKept().seed + (tailKept().seen.small || []).length),
+  );
   return TAIL_SMALL[+i] || ["Hm."];
 }
 
@@ -793,7 +1334,11 @@ function tailBegin() {
   tailSaveNow();
 }
 STORY.push({ id: "tail", line: "", begin: () => {} });
-PARTS.push(["The Scrap Tail", "tug", "WASD walk · mouse look · E use, talk · X, Z what you found · C crouch · Q dodge · mouse shoot"]);
+PARTS.push([
+  "The Scrap Tail",
+  "tug",
+  "WASD walk · mouse look · E use, talk · X, Z what you found · C crouch · Q dodge · mouse shoot",
+]);
 // apart from the story: a small past of your own, unless you have one
 for (const fn of ["playPart"]) {
   const was = window[fn];
@@ -801,7 +1346,7 @@ for (const fn of ["playPart"]) {
     if (id === "tug" || /^tail[AB]$/.test(id)) {
       Object.assign(TAILR, { apart: false, place: null });
       TAIL.run = null;
-      if (saveRead(TAIL_KEY)) (LEDGER.facts.tail = undefined, tailLoadApart(), tailRunBack());
+      if (saveRead(TAIL_KEY)) ((LEDGER.facts.tail = undefined), tailLoadApart(), tailRunBack());
       if (TAIL.run && TAILR.stage === "out") TAILR.stage = "there";
       TAILR.apart = true;
       return was("tug");
@@ -819,7 +1364,12 @@ addEventListener("DOMContentLoaded", () => {
   const load = saveLoad;
   saveLoad = () => {
     const s = saveRead(SAVE_KEY), t = s && s.ledger && s.ledger.tail; // prettier-ignore
-    if (t) ((TAIL.run = (t.now && t.now.run) || null), (TAILR.stage = TAIL.run ? t.now.stage || "out" : "home"), (TAILT.of = null), (TAILR.place = null), (TAIL.asked.tailA = TAIL.asked.tailB = undefined));
+    if (t)
+      ((TAIL.run = (t.now && t.now.run) || null),
+        (TAILR.stage = TAIL.run ? t.now.stage || "out" : "home"),
+        (TAILT.of = null),
+        (TAILR.place = null),
+        (TAIL.asked.tailA = TAIL.asked.tailB = undefined));
     const ok = load();
     if (ok && t && t.now && !TAIL.run) TAIL.run = tailKept().now.run;
     if (ok && TAIL.run && /^tail[AB]$/.test(PLACE.id)) tailRigsOn();
@@ -839,9 +1389,23 @@ addEventListener("DOMContentLoaded", () => {
   const was = JOURNAL.lines;
   JOURNAL.lines = () => {
     const run = TAIL.run, K = LEDGER.facts.tail, out = []; // prettier-ignore
-    if (run) out.push({ id: "tail", name: "The " + run.ship, done: false, text: tailNotes().length ? tailNotes() : ["Go in, look round, come home."] });
-    else if (K && K.began) out.push({ id: "tail", name: "The Scrap Tail", done: false, text: [`Bett holds the line. ${K.parts} parts in the bin.`, "Three hulls lie on the table. Pick one."] });
-    for (const [id, e] of Object.entries((K && K.tales) || {})) if (e.end && TAIL.tales[id]) out.push({ id: "tail." + id, name: TAIL.tales[id].name, done: true, text: [TAIL.tales[id].ends[e.end].say] });
+    if (run)
+      out.push({
+        id: "tail",
+        name: "The " + run.ship,
+        done: false,
+        text: tailNotes().length ? tailNotes() : ["Go in, look round, come home."],
+      });
+    else if (K && K.began)
+      out.push({
+        id: "tail",
+        name: "The Scrap Tail",
+        done: false,
+        text: [`Bett holds the line. ${K.parts} parts in the bin.`, "Three hulls lie on the table. Pick one."],
+      });
+    for (const [id, e] of Object.entries((K && K.tales) || {}))
+      if (e.end && TAIL.tales[id])
+        out.push({ id: "tail." + id, name: TAIL.tales[id].name, done: true, text: [TAIL.tales[id].ends[e.end].say] });
     return [...out.filter(q => !q.done), ...was(), ...out.filter(q => q.done)];
   };
 });

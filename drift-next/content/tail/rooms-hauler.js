@@ -89,9 +89,7 @@ function tailRailTick(R, dt, K) {
       if (f.dead || f.off || Math.abs(m.v) < 0.7) continue;
       const fu = R.ax ? f.p.z : f.p.x, fd = Math.abs((R.ax ? f.p.x : f.p.z) - R.line); // prettier-ignore
       if (fd > m.wide + 0.3 || (fu - m.u) * dir < 0 || Math.abs(fu - m.u) > m.half + 0.4) continue;
-      vset(FA, R.ax ? 0 : dir, 0, R.ax ? dir : 0);
-      if (typeof foeHit === "function" && f.hp !== undefined && Math.abs(m.v) > 1.5) f.hp = Math.max(1, f.hp - 2);
-      foeFall(f, FA, 2.6, false);
+      if (!tailHit(f, Math.abs(m.v) > 1.5 ? 2 : 1, f.p.x - (R.ax ? 0 : dir), f.p.z - (R.ax ? dir : 0), 2.6)) continue;
       sfx("maul", m.at, 0.8), (m.v *= 0.6);
     }
     for (const n of R.cars) if (n !== m && (n.u - m.u) * dir > 0 && Math.abs(n.u - m.u) < n.half + m.half + 0.12) { m.u = n.u - dir * (n.half + m.half + 0.12); const v = m.v; hit(false); n.v = v * 0.8; n.pushed = true; } // prettier-ignore
@@ -187,7 +185,7 @@ addTailRoom("h-spine", {
     // bay numbers, painted large
     const first = rnd.int(1, 40);
     tailCut(a, a + l, 5, (p, q, i) => { const u = (p + q) / 2 + 0.6; for (const put of [n, s]) if (!K.doors.some(d => d.side === put.side && Math.abs(d.at - u) < 1.5)) (put(u - 0.42, 1.45, 0.05, u + 0.42, 2.05, 0.062, tailDim(H.yellow, 0.75), { wear: 1, solid: false }), digits(put, first + i, u, 1.53, 0.062, 0.44, [0.12, 0.09, 0.09], put.dir)); }); // prettier-ignore
-    tailCut(a, a + l, 4.5, (p, q, i, c) => { const [x, z] = at((p + q) / 2); K.light(ceilingLamp(r, x, z, 2.5, { w: 0.6, d: 0.3, power: 9, reach: 8, fill: 0.3, c: K.pal.lamp, dead: c > 2 && i === c - 1 && rnd() < 0.7, fail: "stutter", failing: 0.2 + 0.3 * rnd(), shadow: i < 2 })); }); // prettier-ignore
+    tailCut(a, a + l, 4.5, (p, q, i, c) => { const [x, z] = at((p + q) / 2); for (const e of [-0.2, 0.2]) r.box(x + (long ? e : 0) - 0.012, 2.46, z + (long ? 0 : e) - 0.012, x + (long ? e : 0) + 0.012, K.h, z + (long ? 0 : e) + 0.012, H.iron, TAILS); K.light(ceilingLamp(r, x, z, 2.5, { w: 0.6, d: 0.3, power: 9, reach: 8, fill: 0.3, c: K.pal.lamp, dead: c > 2 && i === c - 1 && rnd() < 0.7, fail: "stutter", failing: 0.2 + 0.3 * rnd(), shadow: i < 2 })); }); // prettier-ignore
     tailReserve(K);
     // what stands in it: the cart, a crate that never got there, sacks used as a wall
     const cart = K.spot(long ? 1.9 : 1, long ? 1 : 1.9);
@@ -293,7 +291,7 @@ addTailRoom("h-bunks", {
       if (!s) break;
       for (const y of [0, 1.05]) { const m = made.includes(n); tailCot(s.put, s.a + 0.05, { y, hung: !!y, c: C[(n * 3) % 7], made: m, bare: !m && rnd() < 0.35, empty: !m && rnd() < 0.5, frame: TAILH.iron }); n++; } // prettier-ignore
       for (const u of [s.a + 0.02, s.b - 0.1]) for (const d of [0.05, 0.76]) s.put(u, 0, d, u + 0.08, 2.05, d + 0.08, TAILH.iron, TAILW);
-      s.put(s.b - 0.5, 0.5, 0.86, s.b - 0.46, 1.5, 0.9, TAILH.yellow, TAILS), s.put(s.b - 0.2, 0.5, 0.86, s.b - 0.16, 1.5, 0.9, TAILH.yellow, TAILS), [0.62, 0.9, 1.18].forEach(v => s.put(s.b - 0.46, v, 0.865, s.b - 0.2, v + 0.03, 0.89, TAILH.yellow, TAILS));
+      s.put(s.b - 0.5, 0, 0.86, s.b - 0.46, 1.5, 0.9, TAILH.yellow, TAILS), s.put(s.b - 0.2, 0, 0.86, s.b - 0.16, 1.5, 0.9, TAILH.yellow, TAILS), [0.62, 0.9, 1.18].forEach(v => s.put(s.b - 0.46, v, 0.865, s.b - 0.2, v + 0.03, 0.89, TAILH.yellow, TAILS));
       paperSheet(s.put, s.a + 0.5, 0.95, 0.16, 0.22, n, { d: 0.056 });
     }
     tailReserve(K);
@@ -385,11 +383,12 @@ addTailRoom("h-pump", {
 addTailRoom("h-engine", {
   hulls: ["hauler"], role: "goal", slot: { w: [9, 16], d: [8, 14] }, w: [11, 14], d: [9, 11], h: 5.5, holds: ["person", "thing", "log", "cut"], // prettier-ignore
   *build(K) {
-    const { r, rnd } = K, H = TAILH, ax = K.w >= K.d ? 0 : 1; // prettier-ignore
+    const { r, rnd } = K, H = TAILH, ax = K.w >= K.d ? 0 : 1, near = t => Math.min(...K.doors.map(d => Math.abs((ax ? d.inX : d.inZ) - lerp(ax ? K.x0 : K.z0, ax ? K.x1 : K.z1, t)))); // prettier-ignore
     let n = 0;
-    for (const t of rnd.mix([0.28, 0.72, 0.5])) {
+    for (const t of rnd.mix([0.28, 0.72, 0.5]).sort((a, b) => near(b) - near(a))) {
       const l = 4.4, c = ax ? [lerp(K.x0, K.x1, t), (K.z0 + K.z1) / 2 + (rnd() - 0.5) * 2] : [(K.x0 + K.x1) / 2 + (rnd() - 0.5) * 2, lerp(K.z0, K.z1, t)], R = 1.35, b = ax ? [c[0] - R, c[1] - l / 2, c[0] + R, c[1] + l / 2] : [c[0] - l / 2, c[1] - R, c[0] + l / 2, c[1] + R]; // prettier-ignore
-      if (n > 1 || !tailFree(K, ...b)) continue;
+      // (not right before a door: you must see the room when you come in, not a tank)
+      if (n > 1 || (n && K.doors.some(d => len2(d.inX - clamp(d.inX, b[0], b[2]), d.inZ - clamp(d.inZ, b[1], b[3])) < 1.6)) || !tailFree(K, ...b)) continue;
       n++;
       const B = (u0, v0, d0, u1, v1, d1, col, o = TAILW) => (ax ? r.box(c[0] + d0, v0, c[1] + u0, c[0] + d1, v1, c[1] + u1, col, o) : r.box(c[0] + u0, v0, c[1] + d0, c[0] + u1, v1, c[1] + d1, col, o)), y = 1.75; // prettier-ignore
       for (const [k, w] of [[1.0, 0.62], [0.86, 0.86], [0.62, 1.0]]) (B(-l / 2, y - w * R, -k * R, l / 2, y + w * R, k * R, tailDim(H.rust, 0.8)), tailCut(-l / 2, l / 2, 0.75, (p, q, i) => i && B(p - 0.07, y - w * R - 0.05, -k * R - 0.05, p + 0.07, y + w * R + 0.05, k * R + 0.05, H.iron, TAILS))); // prettier-ignore

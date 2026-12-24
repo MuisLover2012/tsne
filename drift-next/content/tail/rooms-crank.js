@@ -101,6 +101,13 @@ function tailPartPlate(K) {
     p(u - 0.13, 1.5, 0.034, u + 0.13, 1.8, 0.052, TAILK.brass, TAILS), digits(p, (K.room.power || 0) + 1, u, 1.55, 0.052, 0.2, [0.2, 0.07, 0.05], p.dir);
   }
 }
+// the holder, the flame and its glass on wall p at (u, v). Gives the flame
+function tailWickOn(p, u, v) {
+  p(u - 0.07, v - 0.14, 0.05, u + 0.07, v - 0.11, 0.2, TAILK.brass, SOFT), p(u - 0.05, v - 0.11, 0.08, u + 0.05, v - 0.03, 0.18, TAILK.brass, TAILS), p(u - 0.08, v - 0.2, 0.03, u + 0.08, v + 0.18, 0.062, TAILK.brass, TAILS);
+  const f = p(u - 0.016, v - 0.03, 0.115, u + 0.016, v + 0.05, 0.147, [1, 0.72, 0.36], { glow: 0.6, solid: false });
+  p(u - 0.045, v - 0.03, 0.084, u + 0.045, v + 0.12, 0.088, [0.4, 0.36, 0.28], { kind: "glass", solid: false });
+  return f;
+}
 // a small lamp with a flame of its own, on a wall: it burns whoever turns. Not much, but you see your hands
 function tailWick(K, o = {}) {
   const s = K.along(0.4, 0.25, o), lamp = { power: (o.power || 2.4) * 1.7, reach: (o.reach || 4.2) + 2, c: [1, 0.56, 0.22], fill: 0.5, shadow: !!o.shadow, fail: "dip", failing: 0.25 }; // prettier-ignore
@@ -113,16 +120,14 @@ function tailWick(K, o = {}) {
     return K.light(B.lamp(x, 1.2, z, { ...lamp, cone: 180, dir: [0, 1, 0], face: f }), { own: true });
   }
   const p = s.put, u = (s.a + s.b) / 2, v = o.v || 1.62; // prettier-ignore
-  p(u - 0.07, v - 0.14, 0.05, u + 0.07, v - 0.11, 0.2, TAILK.brass, SOFT), p(u - 0.05, v - 0.11, 0.08, u + 0.05, v - 0.03, 0.18, TAILK.brass, TAILS), p(u - 0.08, v - 0.2, 0.05, u + 0.08, v + 0.18, 0.062, TAILK.brass, TAILS);
-  const f = p(u - 0.016, v - 0.03, 0.115, u + 0.016, v + 0.05, 0.147, [1, 0.72, 0.36], { glow: 0.6, solid: false });
-  p(u - 0.045, v - 0.03, 0.084, u + 0.045, v + 0.12, 0.088, [0.4, 0.36, 0.28], { kind: "glass", solid: false });
+  const f = tailWickOn(p, u, v);
   const [x, y, z] = tailAt(p, u, v + 0.03, 0.26);
   return K.light(K.r.lamp(x, y, z, { ...lamp, cone: 175, dir: TAIL_OUT[p.side].map((q, i) => (i === 1 ? -0.5 : q)), face: f }), { own: true });
 }
 // a round lamp in a brass cage under the ceiling: this ship's own power
 function tailCage(K, x, z, o = {}) {
   const y = K.h - 0.42, r = K.r; // prettier-ignore
-  r.box(x - 0.012, y + 0.12, z - 0.012, x + 0.012, K.h - 0.04, z + 0.012, 15, SOFT), r.box(x - 0.13, y + 0.08, z - 0.13, x + 0.13, y + 0.13, z + 0.13, TAILK.brass, TAILS);
+  r.box(x - 0.012, y + 0.12, z - 0.012, x + 0.012, K.h, z + 0.012, 15, SOFT), r.box(x - 0.13, y + 0.08, z - 0.13, x + 0.13, y + 0.13, z + 0.13, TAILK.brass, TAILS);
   for (const [a, b] of [[-0.12, -0.12], [0.1, -0.12], [-0.12, 0.1], [0.1, 0.1]]) r.box(x + a, y - 0.1, z + b, x + a + 0.02, y + 0.09, z + b + 0.02, TAILK.brass, SOFT); // prettier-ignore
   r.box(x - 0.12, y - 0.12, z - 0.12, x + 0.12, y - 0.1, z + 0.12, TAILK.brass, SOFT);
   const f = r.box(x - 0.065, y - 0.08, z - 0.065, x + 0.065, y + 0.08, z + 0.065, [1, 0.87, 0.6], { glow: 0.5, solid: false });
@@ -227,7 +232,7 @@ addTailRoom("k-gears", {
       B(-R - 0.1, 0, -0.3, R + 0.1, 0.14, 0.3, C.iron), B(-0.13, 0.14, -0.3, 0.13, y + 0.1, -0.16, C.iron), B(-0.13, 0.14, 0.16, 0.13, y + 0.1, 0.3, C.iron);
       B(-R * 0.62, y - R * 0.62, -0.02, R * 0.62, y + R * 0.62, 0.02, tailDim(C.iron, 0.8), TAILW); // (the web: you cannot see or shoot through the middle)
       tailCog(K, ax, x, y, z, R, 0.2, [C.brass, C.green, C.ox, [0.34, 0.33, 0.36]][n % 4], (dir = -dir) * (1.1 / R), { a: rnd() * 6, t: R * 0.2, spokes: 3 });
-      B(-0.09, y - 0.09, -0.36, 0.09, y + 0.09, 0.36, C.brass, TAILS), pipe(r, ax ? [x, y + 0.12, z - 0.23] : [x - 0.23, y + 0.12, z], ax ? [x, K.h - 0.1, z - 0.23] : [x - 0.23, K.h - 0.1, z], 0.05, C.iron);
+      B(-0.09, y - 0.09, -0.36, 0.09, y + 0.09, 0.36, C.brass, TAILS), pipe(r, ax ? [x, y + 0.08, z - 0.23] : [x - 0.23, y + 0.08, z], ax ? [x, K.h - 0.1, z - 0.23] : [x - 0.23, K.h - 0.1, z], 0.05, C.iron);
       n++;
       yield;
     }

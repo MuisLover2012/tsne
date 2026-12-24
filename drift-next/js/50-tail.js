@@ -67,7 +67,18 @@ function tailDraw(deck, ids, r) {
   return id;
 }
 // what stays of the Tail between runs, one fact of the ledger, so it is saved with everything else
-const tailKept = () => (LEDGER.facts.tail ||= { seen: {}, tales: {}, pages: [], parts: 0, kept: [], runs: 0, falls: 0, seed: Math.floor(Math.random() * 4294967296), chart: null });
+const tailKept = () =>
+  (LEDGER.facts.tail ||= {
+    seen: {},
+    tales: {},
+    pages: [],
+    parts: 0,
+    kept: [],
+    runs: 0,
+    falls: 0,
+    seed: Math.floor(Math.random() * 4294967296),
+    chart: null,
+  });
 
 // ---------- what a plan is (51 makes it, 52 builds it, 56 fills it). Plain data only: it can be saved, tested and drawn without a picture ----------
 // RUN   { seed, hull, ship: name, tale, truth, troubles: [ids], company: id, reach: 0..2, decks: [DECK], keys: {} }

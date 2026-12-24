@@ -3,7 +3,11 @@
 //   map OUT.svg [seeds] [hulls]   plans side by side from above, as SVG (and PNG if a browser is there)
 //   build [seeds] [hulls]     in the browser: really built, walked by flood fill from the lock to everything, errors, time of each step
 //   shots OUT seed,hull[,deck[,trouble]] ...   first-person pictures, one a room (--max N)
+//   views OUT seed,hull[,company] ...   pictures of the hull's dangers, still and in motion; with a company: the cup, the door and who is behind it
 //   play seed,hull[,trouble[,force]] ...   a hand plays it: keys, doors, crawlways, the lift, a save (force: without keys)
+//   arrive seed,hull ...      the passage from the tug into the deck, frame by frame: how long each frame's own work took, and whose it was (the longest five)
+//   danger [seeds] [hulls]    the danger of each hull with somebody alive beside it: that it warns first, hurts them, hurts you, can be used, and what they do about it
+//   keeper seed,hull,company ...   somebody behind a locked door (the next ship from that seed that has one): their cup, air, the truth and a lie, the trick, being seen, waiting, the bolt from inside
 //   why SEED HULL [deck] [door]   what stands where, for a fault of `build`; without a door a map
 const fs = require("fs"), path = require("path"), vm = require("vm"); // prettier-ignore
 const ROOT = path.resolve(__dirname, ".."), why = process.argv.includes("--why"), args = process.argv.slice(2).filter(a => a !== "--why"), what = args.shift() || "plans"; // prettier-ignore
@@ -174,6 +178,29 @@ const walkIn = ([seed, hull, deck, troubles, reach, slow]) => {
   for (const r of W.plan.rooms) for (const d of W.kits[r.id].doors) if (!at(d.inX, d.inZ, r.role === "duct" ? 0.7 : 0.3)) bad.push(`${r.kind} ${r.id}: door ${d.door.id} shut in by furniture`);
   for (const r of W.plan.rooms) for (const p of r.put) if (/beat|key/.test(p.what) && !p.spot) bad.push(`${p.what} ${p.id} in ${r.kind} has no spot${r.torn ? " (torn)" : ""}`);
   for (const r of W.plan.rooms) for (const p of r.put) if (p.spot && !at(p.spot[0], p.spot[1], 1.6)) bad.push(`${p.what} ${p.id} in ${r.kind} out of reach`);
+  // everything a hand can do here, by the game's own rule: from some spot a body gets to, standing or low, it is near enough and nothing stands between your eyes and it
+  const handAt = (p, near, u) => {
+    const own = typeof u.at === "function"; // (a point that goes with you: asked for from each spot)
+    const m = Math.ceil(near / C), [i, j] = cell(p[0], p[2]), I = Math.floor(i), J = Math.floor(j); // prettier-ignore
+    for (let v = -m; v <= m; v += 1) for (let u = -m; u <= m; u += 1) {
+      const a = I + u, b = J + v; // prettier-ignore
+      if (a < 0 || b < 0 || a >= nx || b >= nz || !seen[b * nx + a]) continue;
+      const x = x0 + (a + 0.5) * C, z = z0 + (b + 0.5) * C; // prettier-ignore
+      if (own) ((BODY.x = x), (BODY.z = z), (p = val(u.at) || p));
+      for (const y of [1.62, 1.0]) if (len3(x - p[0], y - p[1], z - p[2]) < near - 0.05 && useSees([x, y, z], p)) return true;
+    }
+    return false;
+  }; // prettier-ignore
+  let hands = 0;
+  for (const u of PLACE.uses) {
+    let p = null, w = ""; // prettier-ignore
+    try { p = val(u.at); w = (u.say && u.say()) || (u.say2 && u.say2()) || ""; } catch (e) { bad.push("a use breaks: " + e.message); } // prettier-ignore
+    if (!p || p[1] < -10 || u.who || p.some(v => !(Math.abs(v) < 1e4))) continue;
+    hands++;
+    if (handAt([...p], u.near || 1.9, u)) continue;
+    const r = tailRoomOf(p[0], p[2]);
+    bad.push(`no hand gets to "${w || (u.put && u.put.what) || (u.door && "a door") || "?"}"${u.put ? " " + u.put.id : ""} in ${r ? r.kind + " " + r.id : "?"} at ${p.map(v => v.toFixed(2))}`);
+  }
   // floor under every open spot, no hole you can fall in
   let holes = 0;
   for (let k = 0; k < e; k += 23) { const i = q[k] % nx, j = (q[k] / nx) | 0; if (!standFloor(x0 + (i + 0.5) * C, z0 + (j + 0.5) * C)) holes++; } // prettier-ignore
@@ -181,7 +208,7 @@ const walkIn = ([seed, hull, deck, troubles, reach, slow]) => {
   if (holes) bad.push(holes + " spots without a floor");
   // light: how much falls on the middle of each room
   const dark = W.plan.rooms.filter(r => r.role !== "duct" && lightAt((r.x0 + r.x1) / 2, 1.1, (r.z0 + r.z1) / 2) < 0.03).map(r => r.kind);
-  return { ship: run.ship, rooms: W.plan.rooms.length, made: Math.round(made), steps: n, map: slow === 2 ? Array.from({ length: Math.ceil(nz / 4) }, (_, j) => Array.from({ length: Math.ceil(nx / 3) }, (_, i) => { const c = Math.min(nz - 1, j * 4 + 2) * nx + Math.min(nx - 1, i * 3 + 1); return seen[c] ? "." : ok[c] === 0 ? "#" : " "; }).join("")).join("\n") : 0, worst: +worst.toFixed(1), over, slow: slow ? T.sort((a, b) => b[0] - a[0]).slice(0, 5) : 0, boxes, lamps, dark, bad };
+  return { ship: run.ship, rooms: W.plan.rooms.length, hands, made: Math.round(made), steps: n, map: slow === 2 ? Array.from({ length: Math.ceil(nz / 4) }, (_, j) => Array.from({ length: Math.ceil(nx / 3) }, (_, i) => { const c = Math.min(nz - 1, j * 4 + 2) * nx + Math.min(nx - 1, i * 3 + 1); return seen[c] ? "." : ok[c] === 0 ? "#" : " "; }).join("")).join("\n") : 0, worst: +worst.toFixed(1), over, slow: slow ? T.sort((a, b) => b[0] - a[0]).slice(0, 5) : 0, boxes, lamps, dark, bad };
 };
 async function build() {
   const seeds = (args[0] || "1,2").split(",").map(Number), [b, p] = await open(); // prettier-ignore
@@ -209,6 +236,64 @@ async function shutIn() {
     return out.join("\n");
   }, args[3]));
   await b.close();
+}
+// pictures of what is dangerous and of who is behind a door, each as you would stand before it, then once more in motion
+const viewsIn = ([seed, hull, co]) => {
+  tailKept().began = true;
+  let run = tailRunMake(seed, { hull, ...(co && { company: co }) });
+  for (let s = seed; co && s < seed + 60 && !run.decks[0].rooms.some(q => q.put.some(p => p.what === "keeper")); s++) run = tailRunMake(s, { hull, company: co });
+  tailFill(run), tailGo(run, 0);
+  document.getElementById("start").hidden = true;
+  PLAYING = UI.playing = true;
+  for (let i = 0; i < 200; i++) tick(1 / 60);
+  if (hull === "crank") for (let i = 0; i < TAIL.W.power.length; i++) tailPower(i, true);
+  const W = TAIL.W, H = W.haz, out = [], Q = W.keeper; // prettier-ignore
+  if (co) {
+    const p = W.plan.rooms.flatMap(q => q.put).find(p => p.what === "key" && p.data.sort === "cup"), D = W.doors[Q.door], s = tailKeeperSide(W, Q), n = (k, y) => (D.d.ax ? [D.x + k * s, y, D.z] : [D.x, y, D.z + k * s]); // prettier-ignore
+    out.push(["cup", [p.spot[0], p.y || 0.9, p.spot[1]], 0.8], ["door", n(-0.1, 1.7), 2], ["keeper", [Q.home[0], 1.5, Q.home[1]], 1.5]);
+  } else {
+    H.loads.slice(0, 2).forEach((S, i) => out.push(["load" + i, S.ax ? [S.line, hull === "crank" ? 1.3 : 0.7, S.u] : [S.u, hull === "crank" ? 1.3 : 0.7, S.line], 3.4, "loads", i]));
+    H.nets.slice(0, 1).forEach((N, i) => out.push(["net", [N.x, N.y + 0.3, N.z], 4, "nets", i]));
+    H.chimes.slice(0, 2).forEach((c, i) => out.push(["chime" + i, [c.x, c.y, c.z], 1.8, "chimes", i]));
+    H.levers.slice(0, 1).forEach((c, i) => out.push(["lever", c.at, 1.5, "levers", i]));
+    H.lights.slice(0, 1).forEach((c, i) => out.push(["switch", c.at, 1.5, "lights", i]));
+    if (hull === "green") TAIL_GROWN.list.filter(b => b.dry).slice(0, 2).forEach((b, i) => out.push(["dry" + i, [b.x, b.y + 0.5, b.z], 2.2, "dry", i]));
+  }
+  window.TAILSEE = out;
+  return out.map(v => v[0]);
+};
+const viewIn = ([i, k]) => {
+  const [name, at, far, kind, n] = TAILSEE[i], W = TAIL.W; // prettier-ignore
+  let best = null;
+  for (const d of [far, far * 0.8, far * 1.25, far * 0.6, far * 1.6]) for (let a = 0; a < 16 && !best; a++) { const x = at[0] + Math.cos(a * 0.3927 + 0.2) * d, z = at[2] + Math.sin(a * 0.3927 + 0.2) * d; if (navOk(x, z) && useSees([x, 1.6, z], [at[0] + Math.cos(a * 0.3927 + 0.2) * 0.75, at[1], at[2] + Math.sin(a * 0.3927 + 0.2) * 0.75])) best = [x, z, d]; } // prettier-ignore
+  if (!best) return null;
+  const hold = () => (bodyPlace(best[0], best[1], Math.atan2(at[2] - best[1], at[0] - best[0])), (BODY.pitch = Math.atan2(at[1] - 1.6, best[2])), (FIGHT.hp = FIGHT.max)); // prettier-ignore
+  hold();
+  for (let j = 0; j < 40; j++) (tick(1 / 60), hold());
+  if (k) {
+    if (kind === "loads") tailLoadGo(W.haz.loads[n], 0.6);
+    if (kind === "nets") tailNetGo(W.haz.nets[n], 0.3);
+    if (kind === "dry") tailLight(TAIL_GROWN.list.filter(b => b.dry)[n]);
+    if (kind === "levers") { const u = PLACE.uses.find(u => u.at === at); u && u.go(); } // prettier-ignore
+    if (kind === "lights") { const u = PLACE.uses.find(u => u.at === at); u && u.go(); } // prettier-ignore
+    if (kind === "chimes") tailChimeRing && tailChimeRing(W.haz.chimes[n], 1);
+    for (let j = 0; j < (kind === "dry" ? 150 : kind === "loads" ? 95 : 60); j++) (tick(1 / 60), hold());
+  }
+  drawNow(), drawNow();
+  return cv.toDataURL("image/jpeg", 0.88);
+};
+async function views() {
+  const out = args.shift();
+  for (const a of args) {
+    const [b, p] = await open(), [s, h, c] = a.split(","), names = await p.evaluate(viewsIn, [+s, h, c]); // prettier-ignore
+    for (let i = 0; i < names.length; i++)
+      for (const k of c ? [0] : [0, 1]) {
+        const url = await p.evaluate(viewIn, [i, k]).catch(e => console.log(names[i], e.message.slice(0, 300)));
+        url ? fs.writeFileSync(`${out}-${h}${s}-${names[i]}${k ? "-b" : ""}.jpg`, Buffer.from(url.split(",")[1], "base64")) : console.log("no view of", names[i]);
+      }
+    for (const e of p.errs.splice(0)) console.log("   " + e);
+    await b.close();
+  }
 }
 async function shots() {
   const max = args.includes("--max") ? +args.splice(args.indexOf("--max"), 2)[1] : 6, out = args.shift(), [b, p] = await open(); // prettier-ignore
@@ -370,6 +455,300 @@ async function play() {
   console.log(bad ? bad + " FAULTS" : "it plays");
   process.exitCode = bad ? 1 : 0;
 }
+// ---------- the arrival: from the tug's lock into the deck, a frame at a time, without a picture (the game's own work only) ----------
+const arriveIn = ([seed, hull]) => {
+  tailKept().began = true;
+  placeStart("tug");
+  document.getElementById("start").hidden = true;
+  PLAYING = UI.playing = true;
+  let now = null; // what this frame's work went to: { name: ms }
+  for (const f of ["tailLay", "tailFoesMake", "tailNavGo", "tailNavMend", "worldSwap", "worldScrap", "tailReady", "tailTellTick", "tailRigsOn", "tailRigsTick", "tailSaveNow", "tailKeepRun", "tailArrive", "sceneTick", "fightTick", "questTick", "whoTick", "hudTick", "saveTick", "tailTroubleTick", "foesTick", "gunsTick", "steamTick", "stealthTick", "ironTick", "skillsTick", "fightHud", "gunsOpen", "stealthOpen", "foesOpen", "skillsOpen", "tailBuildTick", "tailAirTick", "tailRunBack", "tailTick", "actorTick", "handsTick", "fightReady", "fightOpen", "navBuild", "bodyStep", "personPose", "personMove", "actorStep", "sceneUses", "sceneOpen", "mouthsHear", "itemsStep", "gearTick", "lawTick", "mindTick", "gearLie", "tailLooseLay", "whoWear", "tailLayTick", "tailNavDoors"]) {
+    const g = window[f];
+    if (typeof g !== "function") continue;
+    window[f] = function (...a) { const t0 = performance.now(), r = g.apply(this, a); if (now) now[f] = (now[f] || 0) + performance.now() - t0; return r; }; // prettier-ignore
+  }
+  const T = [], step = tag => { now = {}; const t0 = performance.now(); tick(1 / 60); const ms = performance.now() - t0; T.push({ tag, ms, t: TAIL.W ? TAIL.W.t : 0, by: now }); now = null; FIGHT.hp = FIGHT.max; }; // prettier-ignore
+  for (let i = 0; i < 60; i++) step("tug");
+  const run = tailFill(tailRunMake(seed, { hull }));
+  tailSail(run);
+  bodyPlace(-1.5, 0, 0);
+  for (let i = 0; i < 3000 && TAILR.stage !== "there"; i++) step("sail");
+  const u = PLACE.uses.find(u => /^Go aboard/.test(u.say && u.say()));
+  if (!u) return { bad: "nobody lets me aboard: " + TAILR.stage };
+  u.go();
+  for (let i = 0; i < 6000 && !(PLACE.tailW && TAIL.W); i++) step("wait");
+  for (let i = 0; i < 420; i++) step("in");
+  return { ship: run.ship, T };
+};
+async function arrive() {
+  const tries = +(process.env.TRIES || 3);
+  for (const a of args.length ? args : HULLS.map(h => "1," + h)) {
+    const [seed, hull] = a.split(","), all = []; // prettier-ignore
+    // (the same passage a few times over, and of each frame the quickest: what else this machine was doing falls out)
+    for (let i = 0; i < tries; i++) {
+      const [b, p] = await open(), r = await p.evaluate(arriveIn, [+seed, hull]).catch(e => ({ bad: e.message.slice(0, 700) })); // prettier-ignore
+      r.bad ? console.log(a, r.bad) : all.push(r);
+      for (const e of p.errs.splice(0)) console.log("   " + e);
+      await b.close();
+    }
+    if (!all.length) continue;
+    const by = tag => { const l = all.map(r => r.T.filter(q => q.tag === tag)); return l[0].map((_, i) => l.map(v => v[i]).filter(Boolean).reduce((m, q) => (q.ms < m.ms ? q : m))); }; // prettier-ignore
+    const of = tag => { const l = by(tag).map(q => q.ms).sort((x, y) => y - x); return l.length ? `${l.length} frames, worst ${l[0].toFixed(1)}, over 8: ${l.filter(v => v > 8).length}, middle ${l[l.length >> 1].toFixed(1)}` : "none"; }; // prettier-ignore
+    const worst = [...by("wait"), ...by("in")].sort((x, y) => y.ms - x.ms).slice(0, 4).map(q => `${q.tag} t${q.t.toFixed(2)} ${q.ms.toFixed(1)} ms: ` + Object.entries(q.by).filter(v => v[1] > 0.4).sort((x, y) => y[1] - x[1]).slice(0, 12).map(v => v[0] + " " + v[1].toFixed(1)).join(", ")); // prettier-ignore
+    console.log(`${a} ${all[0].ship}\n   sailing ${of("sail")}\n   waiting ${of("wait")}\n   there   ${of("in")}\n     ${worst.join("\n     ")}`);
+  }
+}
+// ---------- somebody behind a door (53): given their cup, told the truth, tricked, followed; and what they do when you are seen ----------
+const keeperIn = ([seed, hull, co]) => {
+  const ok = [], bad = [], say_ = (what, yes, more = "") => (yes ? ok : bad).push(what + (more === "" ? "" : ` (${more})`)); // prettier-ignore
+  tailKept().began = true;
+  let run = null;
+  for (let s = seed; s < seed + 60 && !run; s++) { const v = tailRunMake(s, { hull, company: co, troubles: [] }); if (v.decks[0].rooms.some(q => q.put.some(p => p.what === "keeper"))) run = v; } // prettier-ignore
+  if (!run) return { ok, bad: ["no keeper in sixty ships"] };
+  const plain = JSON.stringify(run), broke = new Set(), was = console.error; // prettier-ignore
+  console.error = (...a) => (broke.add(a.map(v => (v && v.stack) || v).join(" ").slice(0, 300)), was(...a));
+  document.getElementById("start").hidden = true;
+  PLAYING = UI.playing = true;
+  const step = k => { for (let i = 0; i < k; i++) (tick(1 / 60), (FIGHT.hp = FIGHT.max), (TAIL.air.left = Math.max(TAIL.air.left, 60))); }; // prettier-ignore
+  const until = (fn, secs) => { for (let i = 0; i < secs * 12; i++) { if (fn()) return true; step(5); } return !!fn(); }; // prettier-ignore
+  let W, Q, D, far, inn, hide, deep; // prettier-ignore
+  const fresh = foes => {
+    const r = JSON.parse(plain);
+    if (!foes) for (const d of r.decks) for (const q of d.rooms) q.put = q.put.filter(p => p.what !== "foe");
+    TAIL.run = null, TAIL.asked.tailA = TAIL.asked.tailB = undefined; // prettier-ignore
+    tailFill(r), tailGo(r, 0);
+    until(() => TAIL.W && TAIL.W.run === r && TAIL.W.navOk && TAIL.W.keeper && TAIL.W.keeper.p, 20);
+    (W = TAIL.W), (Q = W.keeper), (D = Q.D);
+    const a = W.kits[D.near].doors.find(v => v.door.id === D.id), b = W.kits[Q.room].doors.find(v => v.door.id === D.id); // prettier-ignore
+    (far = [a.inX, a.inZ]), (inn = [b.inX, b.inZ]);
+    // a spot beside the door, out of the way of who comes out
+    const s = tailKeeperSide(W, Q), at = (n, u) => (D.d.ax ? [D.d.line - s * n, D.d.at + u] : [D.d.at + u, D.d.line - s * n]); // prettier-ignore
+    hide = null;
+    for (const n of [0.55, 0.8, 1.1, 2, 3, 4, 5]) for (const u of [1.6, -1.6, 2.2, -2.2, 1.3, -1.3, 3, -3, 4, -4]) if (!hide && navOk(...at(n, u)) && tailRoomOf(...at(n, u)).id === D.near) (hide = at(n, u)), (deep = n > 1.2);
+  };
+  const face = () => Math.atan2(D.z - far[1], D.x - far[0]), knock = () => { bodyPlace(...far, face()); step(6); const u = PLACE.uses.find(v => v.tail === D); const w = u.say(); u.go(); return w; }; // prettier-ignore
+  const talk = words => { if (!until(() => TALK.on, 12)) return "no talk"; for (let i = 0; i < 40 && TALK.on; i++) { if (TALK.ready && TALK.opts) { const o = TALK.opts.find(v => words.test(v[0])); if (!o) return "no such words: " + TALK.opts.map(v => v[0]).join(" / "); if (o[2]) o[2](); TALK.ready = false; TALK.opts = null; words = /^Never/; talkGo(o[1]); } else talkNext(); step(4); } return TALK.on ? "talk goes on" : ""; }; // prettier-ignore
+  fresh();
+  say_("knock is what the door says", knock() === "Knock");
+  let r = talk(/^Never/);
+  step(60);
+  say_("you can talk and nothing comes of it", !r && !!D.lock, r);
+  (TAIL.run.keys ||= {})[D.lock.key] = "cup";
+  knock();
+  r = talk(/cup/);
+  say_("their cup opens it", !r && until(() => !D.lock && D.m.open > 0.9, 4), r);
+  fresh();
+  TAIL.air.left = 200;
+  knock();
+  r = talk(/air/);
+  say_("air opens it, and costs a minute", !r && until(() => !D.lock, 3) && TAIL.air.left < 160, r || TAIL.air.left.toFixed(0));
+  if (co === "strippers") {
+    fresh();
+    knock();
+    r = talk(/quiet/);
+    say_("the truth opens it", !r && until(() => !D.lock, 3), r);
+    fresh();
+    tailFoeAt(D.near, "stripper", { calm: true });
+    until(() => FOES.list.some(f => !f.off), 4);
+    const f = FOES.list.find(g => !g.dead);
+    if (f) { f.blind = 1e9; knock(); r = until(() => TALK.on || Q.do === "in", 14) && TALK.on ? talk(/nobody out here/) : "he keeps still"; say_("a lie doesn't", !!D.lock, r); f.awake && (f.awake = false); } // prettier-ignore
+  }
+  // the trick
+  fresh();
+  knock();
+  if (!Q.out) say_("room to stand outside", false);
+  else if (deep || !hide) say_("(no room beside this door: the trick would want the dark)", true);
+  else {
+    bodyPlace(...hide, 0);
+    KEYS.KeyC = true;
+    const came = until(() => Q.do === "out" || Q.do === "stand", 25), st = came && until(() => Q.do === "stand", 9); // prettier-ignore
+    say_("knock and step aside: they come out to look", st, Q.do + " " + [Q.p.x - Q.out[0], Q.p.z - Q.out[1]].map(v => v.toFixed(1)));
+    KEYS.KeyC = false;
+    bodyPlace(...inn, 0);
+    say_("you are in, and it stays open", until(() => !D.lock, 16) && until(() => Q.do === "in", 14), Q.do);
+    // seen
+    fresh();
+    knock();
+    bodyPlace(...hide, 0);
+    until(() => Q.do === "stand", 30);
+    const y = Q.p.yaw;
+    say_("seen: they go back in, and shut it", [[0, 1.3], [0.6, 1.3], [-0.6, 1.3], [0, 0.9]].some(([a, l]) => (bodyPlace(Q.p.x + Math.cos(y + a) * l, Q.p.z + Math.sin(y + a) * l, 0), until(() => Q.cross > 0, 1))) && (bodyPlace(...hide, 0), until(() => Q.do === "in", 25)) && !!D.lock && D.m.open < 0.1, `${Q.do} ${D.m.open.toFixed(2)} light ${SNEAK.light.toFixed(2)}`);
+    // they go by themselves
+    fresh();
+    bodyPlace(...hide, 0);
+    Q.need = 1;
+    say_("wait, and they go out by themselves", until(() => Q.do === "out" || Q.do === "stand", 25), [Q.do, TAIL.at && TAIL.at.id, D.near, Q.need.toFixed(1), !!Q.out, tailKeeperHears(Q), hide].join(" "));
+    // from inside
+    fresh();
+    bodyPlace(...inn, 0);
+    step(10);
+    const u = PLACE.uses.find(v => v.tail === D), w = u.say(); // prettier-ignore
+    u.go();
+    say_("from inside there is the bolt", w === "Draw the bolt" && until(() => !D.lock, 3), w);
+  }
+  return { ship: run.ship + " " + run.seed, ok, bad: [...bad, ...broke] };
+};
+async function keeper() {
+  const list = args.length ? args : ["1,hauler,strippers", "2,crank,holdouts", "3,choir,rival", "4,green,strippers", "5,lockup,strippers", "6,lamp,rival"]; // prettier-ignore
+  let bad = 0;
+  for (const a of list) {
+    const [b, p] = await open(), [s, h, c] = a.split(","), r = await p.evaluate(keeperIn, [+s, h, c || "strippers"]).catch(e => ({ ok: [], bad: [e.message.slice(0, 700)] })); // prettier-ignore
+    r.bad.push(...p.errs.splice(0));
+    bad += r.bad.length;
+    console.log(`${a} ${r.ship || ""}: ${r.bad.length ? "BAD: " + r.bad.join("; ") + "\n      " : ""}ok: ${r.ok.join("; ")}`);
+    await b.close();
+  }
+  console.log(bad ? bad + " FAULTS" : "they open, by every way");
+  process.exitCode = bad ? 1 : 0;
+}
+// ---------- the danger of each hull, with one of them alive in the room (58) ----------
+const dangerIn = ([seed, hull]) => {
+  const ok = [], bad = [], say = (what, yes, more = "") => (yes ? ok : bad).push(what + (more === "" ? "" : ` (${more})`)); // prettier-ignore
+  const heard = [], sfx0 = window.sfx; // (what was heard, and when)
+  sfx = (n, ...a) => (heard.push([n, TAIL.W ? TAIL.W.t : 0]), sfx0(n, ...a));
+  const run = tailRunMake(seed, { hull, troubles: [], company: "nobody", tale: null }); // prettier-ignore
+  tailFill(run);
+  tailGo(run, 0);
+  document.getElementById("start").hidden = true;
+  PLAYING = UI.playing = true;
+  const W = TAIL.W, H = W.haz, ev = []; // prettier-ignore
+  for (const n of ["shipHits", "chime", "pipeShut", "smother", "seal", "lights", "lightsBack", "roll"]) tailOn(n, d => ev.push([n, d]));
+  const step = (secs, each) => { for (let i = 0; i < secs * 60; i++) { TAIL.air.left = 300; if (/choir|lockup/.test(hull)) heal(); tick(1 / 60); if (each && each()) return i / 60; } return -1; }; // prettier-ignore
+  const stay = (x, z, yaw = 0) => { bodyPlace(x, z, yaw); BODY.vx = BODY.vz = 0; }; // prettier-ignore
+  const heal = () => Object.assign(FIGHT, { hp: FIGHT.max, down: 0, mercy: 0 });
+  step(3, () => W.navOk);
+  const free = (q, x, z) => { let b = null, m = 9; for (const c of tailNavOf(W, q)) { const u = W.nav.x + ((c % W.nav.w) + 0.5) * NAV_S, v = W.nav.z + (((c / W.nav.w) | 0) + 0.5) * NAV_S, d = len2(u - x, v - z); if (d < m) ((m = d), (b = [u, v])); } return b; }; // prettier-ignore
+  const foe = (q, x, z, calm = true) => { let f = null; tailFoeAt(q.id, "gunner", { calm, spot: [...free(q, x, z), 0], then: g => (f = g) }); step(4, () => f); if (f) ((f.home = [f.p.x, f.p.z, 0]), (f.hp = 3)); return f; }; // prettier-ignore
+  const gone = f => f && !f.dead && foeAway(f), far = () => stay(-1.5, 0); // prettier-ignore
+  const row = re => PLACE.uses.filter(u => { try { return re.test(val(u.say) || ""); } catch (e) { return false; } }); // prettier-ignore
+  const soundAt = (name, t0) => { const h = heard.find(h => h[0] === name && h[1] >= t0); return h ? h[1] - t0 : -1; }; // prettier-ignore
+  far();
+  if (hull === "hauler" || hull === "crank") {
+    const crank = hull === "crank";
+    if (crank) for (let i = 0; i < W.power.length; i++) tailTurnsTo(i, 55);
+    H.roll && (H.roll.t = 999);
+    say("a load in this ship", H.loads.length > 0);
+    let hitFoe = 0, hitYou = 0, soon = 9; const log = []; // prettier-ignore
+    // (to one of its ends, and there it stays)
+    const home = S => { if (crank) (tailTurnsTo(S.q.power, 55), (S.off = false), (S.wait = 0)); else if (S.u !== S.a && S.u !== S.b) tailLoadGo(S, 0.1); step(20, () => { if (crank) tailTurnsTo(S.q.power, 55); return !S.v && !(S.warn > 0) && (S.u === S.a || S.u === S.b); }); S.off = true; }; // prettier-ignore
+    for (const S of H.loads) {
+      const mid = lerp(S.a, S.b, 0.5), x = S.ax ? S.line : mid, z = S.ax ? mid : S.line, side = S.wide + 0.9; // prettier-ignore
+      // (where you see it from: beside its lane and never in it, or it stops for you)
+      const watch = () => { for (const e of [S.dir > 0 ? S.a : S.b, mid, S.dir > 0 ? S.b : S.a]) for (const d of [side, -side, side + 0.8, -side - 0.8]) { const p = free(S.q, S.ax ? S.line + d : e, S.ax ? e : S.line + d); if (p && Math.abs((S.ax ? p[0] : p[1]) - S.line) > S.wide + 0.5) return stay(...p); } }; // prettier-ignore
+      const go = () => { if (crank) { tailTurnsTo(S.q.power, 55); S.off = false; S.wait = 0; } else tailLoadGo(S, 0.6); }; // prettier-ignore
+      watch();
+      far(), home(S), watch();
+      const f = foe(S.q, x, z), hp = f && f.hp; // prettier-ignore
+      if (f) { f.p.x = x; f.p.z = z; go(); step(9, () => ((f.p.x = f.hp < hp ? f.p.x : x), (f.p.z = f.hp < hp ? f.p.z : z), f.hp < hp)); if (f.hp < hp) hitFoe++; else log.push(`${S.q.kind} foe ${f.state} hp ${f.hp} load ${S.u.toFixed(1)} of ${S.a.toFixed(1)}..${S.b.toFixed(1)} v ${S.v.toFixed(1)} off ${S.off}`); gone(f); } else log.push("no foe in " + S.q.kind); // prettier-ignore
+      far(), home(S);
+      heal(), stay(x, z), go();
+      const t = step(9, () => (S.v || stay(x, z), FIGHT.hp < FIGHT.max));
+      if (t >= 0) (hitYou++, (soon = Math.min(soon, t)));
+      heal();
+      far();
+      step(1);
+    }
+    say("a load throws one of them", hitFoe === H.loads.length, [hitFoe + "/" + H.loads.length, ...log].join(", "));
+    say("and you", hitYou === H.loads.length, hitYou + "/" + H.loads.length);
+    say("never before half a second", soon >= 0.5, soon.toFixed(2) + " s");
+    if (crank) {
+      const S = H.loads[0]; S.off = false; S.wait = 0; tailTurnsTo(S.q.power, 55); step(6, () => S.v > 0.5); tailTurnsTo(S.q.power, 0); step(0.3); const u = S.u; step(2); say("no power, no motion", !S.v && S.u === u); // prettier-ignore
+      say("a clutch", row(/^(Put|Take) the load/).length > 0);
+    } else {
+      for (const N of H.nets) {
+        const f = foe(N.q, N.x, N.z);
+        if (!f) { say("somebody under the net", false); continue; } // prettier-ignore
+        f.p.x = N.x, f.p.z = N.z; // prettier-ignore
+        const t = (tailNetGo(N, 0.55), step(3, () => ((f.p.x = N.x), (f.p.z = N.z), f.dead || f.hp < 3))); // prettier-ignore
+        say("a net falls on one of them", t >= 0.5, t.toFixed(2) + " s");
+        step(1);
+        say("and lies where it fell, people go round it", N.down && !navOk(N.x, N.z));
+      }
+      const S = H.loads[0]; home(S); const end = S.dir > 0 ? S.a : S.b, k = S.dir; // prettier-ignore
+      const f = foe(S.q, S.ax ? S.line : end - k, S.ax ? end - k : S.line);
+      if (f) { heal(); S.wait = 0; let at = lerp(S.a, S.b, 0.6); const T0 = W.t; const t = step(8, () => { stay(S.ax ? S.line : at, S.ax ? at : S.line); foeWake(f, false); f.see = true; f.seeT = 9; f.p.x = S.ax ? S.line + 1.1 : S.u; f.p.z = S.ax ? S.u : S.line + 1.1; return S.warn > 0 || S.v; }); say("one who hunts you kicks the chock out at you", t >= 0, t.toFixed(1)); step(3, () => FIGHT.hp < FIGHT.max); gone(f); heal(); } // prettier-ignore
+      far(); H.roll.t = 0; H.roll.dir = -H.loads[0].dir; ev.length = 0; const t0 = W.t, u0 = H.loads.map(S => S.u).join(); H.loads.forEach(S => (S.v = S.warn = 0)); // prettier-ignore
+      const t = step(6, () => H.loads.some(S => S.v > 0.4)); say("she rolls: heard first", soundAt("tailRollFar", t0) >= 0 && t > 1.5, t.toFixed(1) + " s before it runs"); // prettier-ignore
+    }
+  }
+  if (hull === "choir") {
+    const c = H.chimes.find(c => c.d.kind === "arch") || H.chimes[0], D = W.doors[c.d.id], q = W.plan.rooms.find(q => q.id === c.d.a), o = W.plan.rooms.find(q => q.id === c.d.b), k = W.kits[q.id].doors.find(d => d.door.id === c.d.id), e = W.kits[o.id].doors.find(d => d.door.id === c.d.id); // prettier-ignore
+    if (D.m) doorSet(D.m, true), step(1.5);
+    const cross = v => { stay(k.inX, k.inZ, Math.atan2(e.inZ - k.inZ, e.inX - k.inX)); step(1.8); ev.length = 0; heard.length = 0; const l = len2(e.inX - k.inX, e.inZ - k.inZ); let s = 0; step(l / v, () => { s += v / 60; BODY.x = lerp(k.inX, e.inX, s / l); BODY.z = lerp(k.inZ, e.inZ, s / l); BODY.vx = ((e.inX - k.inX) / l) * v; BODY.vz = ((e.inZ - k.inZ) / l) * v; }); return ev.filter(v => v[0] === "chime" && v[1].you).length; }; // prettier-ignore
+    say("run through and they ring", cross(3) > 0), say("go slowly and they don't", cross(0.8) === 0); // prettier-ignore
+    const f = foe(o, (o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2);
+    far(); step(2); ev.length = 0; // prettier-ignore
+    if (f) { const far0 = free(q, (q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2); f.seen = 0; f.state = "idle"; f.way0 = [[...far0, 0, 1], [...free(o, (o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2), 0, 1]]; f.wayN = 0; f.stay = 0; step(16, () => ev.some(v => v[0] === "chime")); say("one of them on a round rings them for you", ev.some(v => v[0] === "chime" && !v[1].you)); } // prettier-ignore
+    if (f) { f.way0 = null; f.wary = false; f.seen = 0; f.awake = false; f.state = "idle"; f.ways = 0; f.home = [f.p.x, f.p.z, 0]; cross(3); step(0.5); say("they hear you ring", f.seen > 0.1 || f.wary || f.awake, f.seen.toFixed(2)); } // prettier-ignore
+    gone(f);
+    const u = row(/^Pull the stop/)[0];
+    if (u) { const at = val(u.at), r = tailRoomOf(at[0], at[2]), g = foe(r, lerp(at[0], (r.x0 + r.x1) / 2, 0.7), lerp(at[2], (r.z0 + r.z1) / 2, 0.7)); far(); if (g) { u.go(); step(0.4); say("a shout goes no farther than the next man under a pipe", PLACE.shout < 5, PLACE.shout < 5 ? "" : JSON.stringify([PLACE.shout, TAIL_AIRS.open.length, r.id, at, FIGHT.down, ev.map(e => e[0])])); const t = step(27, () => ev.some(v => v[0] === "pipeShut")); say("one of them comes and pushes the pipe in", t >= 0, t.toFixed(1) + " s"); } gone(g); } // prettier-ignore
+  }
+  if (hull === "green") {
+    const l = TAIL_GROWN.list.filter(b => b.W === W && !b.stop), b = l.find(b => b.dry && !tailIsDone("grown:" + b.id)), q = b && tailRoomOf(b.x, b.z); // prettier-ignore
+    say("dry growth", !!b);
+    const c = l.find(v => v !== b) || b, qc = tailRoomOf(c.x, c.z); // prettier-ignore
+    stay(c.x, c.z), (BODY.low = 1); const f0 = { p: { x: c.x + 4, z: c.z } }; const still = PLACE.notice(f0, 4); c.shake = 1; const moved = PLACE.notice(f0, 4); c.shake = 0; say("still in it you are not seen, moving you are", still < 0.1 && moved > still * 3, `${still.toFixed(2)} -> ${moved.toFixed(2)}`); // prettier-ignore
+    far();
+    const g = foe(qc, c.x + 0.9, c.z); if (g) { c.shake = 0; heard.length = 0; let a = 0; step(1.5, () => { a += 1 / 60; g.p.v = 1; g.vx = 1; g.p.x = c.x + Math.cos(a * 5) * 0.2; g.p.z = c.z; g.p.v = 1; }); say("one of them in the growth rustles", c.shake > 0.1 && heard.some(h => h[0] === "tailRustle")); gone(g); } // prettier-ignore
+    if (b) { const f = foe(q, b.x, b.z); if (f) { tailLight(b); const t = step(6, () => ((f.p.x = b.x), (f.p.z = b.z), f.dead || f.hp < 3)); say("fire hurts who stands in it, after it was heard", t >= 0.5, t.toFixed(1) + " s"); } const v0 = W.airs[q.id]; step(3); say("fire eats the air of its room", W.airs[q.id] < v0 - 0.02, `${v0.toFixed(2)} -> ${W.airs[q.id].toFixed(2)}`); const n = l.find(v => v.dry && !v.gone && v !== b); if (n) { const r = tailRoomOf(n.x, n.z); n.fire = 0; tailLight(n); step(1); W.airs[r.id] = 0.2; step(0.3); say("no air, no fire", !n.fire && !n.gone); } } // prettier-ignore
+  }
+  if (hull === "lockup") {
+    const V = H.levers[0], u = row(/^Shut this room off/)[0]; // prettier-ignore
+    H.round.t = 999;
+    say("a lever", !!V && !!u);
+    if (V && u) {
+      const l = tailSealsOf(W, V.q), f = foe(V.q, (V.q.x0 + V.q.x1) / 2, (V.q.z0 + V.q.z1) / 2); // prettier-ignore
+      l.forEach(D => doorSet(D.m, true));
+      const out = l[0].d.a === V.q.id ? l[0].d.b : l[0].d.a, o = W.plan.rooms.find(q => q.id === out), to = free(o, (o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2); // prettier-ignore
+      far(); step(1); ev.length = 0; u.go(); // prettier-ignore
+      const t = step(4, () => l.every(D => D.m.open < 0.05)), hold = Math.min(...l.map(D => D.held)); // prettier-ignore
+      say("horn, then every door of the room shuts", t > 1.5, t.toFixed(1) + " s");
+      if (f) {
+        Object.assign(f, { state: "idle", seen: 0, wary: false, way0: [[...to, 0, 9]], stay: 0, pause: 0, wayN: 0, ways: 0 }); // (they want to go out)
+        step(6);
+        say("who is in there stays in there", tailRoomOf(f.p.x, f.p.z) === V.q);
+        const t = step(30, () => tailRoomOf(f.p.x, f.p.z) !== V.q);
+        say("and comes out when it lets go", t > 0, `${t.toFixed(1)} s later`);
+        gone(f);
+      }
+      step(TAILQK.hold), u.go(), step(4); // prettier-ignore
+      const D = l[0], k = W.kits[V.q.id].doors.find(d => d.door === D.d || d.door.id === D.id); stay(k.inX, k.inZ, 0); step(0.2); const w = PLACE.uses.find(v => v.tail === D); say("you can heave one open", /Heave/.test(w.say())); w.go(); step(5.5); say("and it gives", D.m.open > 0.9 && !(D.held > 0)); // prettier-ignore
+    }
+    far(); step(15); ev.length = 0; let round = null; for (let i = 0; i < 4 && !round; i++) { H.round.t = 0; step(0.1); round = ev.find(v => v[0] === "seal"); } // prettier-ignore
+    say("the ship goes her own round", !!round || !Object.values(W.doors).some(D => D.eye && !tailPairOf(D) && tailPartOf(W, D.d.a) !== tailPartOf(W, D.d.b)), round ? round[1].doors.length + " doors" : "none between two parts");
+  }
+  if (hull === "lamp") {
+    const L = H.lights[0], q = L.q, mid = free(q, (q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2), lit = () => { let s = 0; for (let i = 1; i < 4; i++) for (let j = 1; j < 4; j++) s += Math.min(1, lightAt(lerp(q.x0, q.x1, i / 4), 1.1, lerp(q.z0, q.z1, j / 4)) * 1.5) / 9; return s; }; // prettier-ignore
+    far(); step(1); // prettier-ignore
+    const was = lit(); tailSwitchSet(L, false, W); step(1.2); const now = lit(); // prettier-ignore
+    say("dark when the switch is off", now < was * 0.35, `${was.toFixed(2)} -> ${now.toFixed(2)}`);
+    const f = foe(q, ...mid);
+    if (f) { L.dark = 0; const t = step(25, () => L.on); say("one of them goes and puts the light on again", t > 1, t.toFixed(1) + " s"); } // prettier-ignore
+    const g = f && !f.dead ? f : foe(q, ...mid), sw = row(/^Lights/).find(u => len2(val(u.at)[0] - L.at[0], val(u.at)[2] - L.at[2]) < 0.1), p = free(q, ...L.front); // prettier-ignore
+    if (g) {
+      stay(...p, Math.atan2((q.z0 + q.z1) / 2 - p[1], (q.x0 + q.x1) / 2 - p[0])); step(0.3); foeWake(g, false); heal(); // prettier-ignore
+      sw.go2(); const t = step(3, () => g.blind > 0); say("burnt up: they are blind", t >= 0.5, t.toFixed(2) + " s"); say("and so are you, if you looked", TAILV.dazzle > 0.8); // prettier-ignore
+      step(1); say("they do not see you now", !g.see && !g.line); gone(g); // prettier-ignore
+      TAILV.dazzle = 0; L.rest = 0; step(1); stay(...p, Math.atan2(p[1] - (q.z0 + q.z1) / 2, p[0] - (q.x0 + q.x1) / 2)); sw.go2(); step(1.2); say("not when you turned away", !(TAILV.dazzle > 0)); // prettier-ignore
+    }
+  }
+  return { ship: run.ship, ok, bad };
+};
+async function danger() {
+  const [b, p] = await open(), seeds = (args[0] || "1,2").split(",").map(Number); // prettier-ignore
+  let bad = 0;
+  for (const h of args[1] ? args[1].split(",") : HULLS)
+    for (const s of seeds) {
+      const r = await p.evaluate(dangerIn, [s, h]).catch(e => ({ ok: [], bad: [e.message.slice(0, 600)] }));
+      bad += r.bad.length + p.errs.length;
+      console.log(`${h} ${s}: ${r.bad.length ? "BAD: " + r.bad.join("; ") + "\n      " : ""}ok: ${r.ok.join("; ")}`);
+      for (const e of p.errs.splice(0)) console.log("   " + e);
+    }
+  await b.close();
+  console.log(bad ? bad + " FAULTS" : "all dangers bite, both ways");
+  process.exitCode = bad ? 1 : 0;
+}
 (async () => {
   if (what === "plans") plans(+args[0] || 1000);
   else if (what === "map") await map(args[0] || "/tmp/tail.svg");
@@ -377,4 +756,8 @@ async function play() {
   else if (what === "why") await shutIn();
   else if (what === "shots") await shots();
   else if (what === "play") await play();
+  else if (what === "arrive") await arrive();
+  else if (what === "danger") await danger();
+  else if (what === "views") await views();
+  else if (what === "keeper") await keeper();
 })();

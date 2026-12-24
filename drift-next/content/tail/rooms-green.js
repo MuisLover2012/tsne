@@ -48,7 +48,7 @@ function tailBurn(b, dt, W) {
   if (Math.random() < dt * 9 * k) fxSpark(b.x + (Math.random() - 0.5) * b.r, b.y + 0.6, b.z + (Math.random() - 0.5) * b.r, (Math.random() - 0.5) * 0.8, 1.6, (Math.random() - 0.5) * 0.8, 1, 0.9);
   if (Math.floor(was / 0.8) !== Math.floor(b.fire / 0.8) && k > 0.4) {
     if (len2(BODY.x - b.x, BODY.z - b.z) < b.r * 0.8) fightHurt(1, [b.x, 0.5, b.z]);
-    for (const f of FOES.list) if (!f.dead && !f.off && len2(f.p.x - b.x, f.p.z - b.z) < b.r + 0.2) { vset(FA, f.p.x - b.x, 0, f.p.z - b.z); const l = len2(FA[0], FA[2]) || 1; FA[0] /= l; FA[2] /= l; if (f.hp !== undefined) f.hp = Math.max(1, f.hp - 1); foeFall(f, FA, 1.6, false); } // prettier-ignore
+    for (const f of FOES.list) if (!f.dead && !f.off && len2(f.p.x - b.x, f.p.z - b.z) < b.r + 0.2) tailHit(f, 1, b.x, b.z, 1.6); // prettier-ignore
     for (const o of TAIL_GROWN.list) if (o.W === W && !o.gone && !(o.fire > 0) && b.fire > 2 && len2(o.x - b.x, o.z - b.z) < o.r + b.r + 0.9) tailLight(o);
     tailLoud(b.x, b.z, 7);
   }
@@ -93,18 +93,20 @@ function tailBush(K, x, z, r, o = {}) {
   if (K.W && K.W.run.done && K.W.run.done["grown:" + b.id]) queueMicrotask(() => tailGrownGone(b));
   if (o.solid) b.stop = tailStopper(K, [x - r * 0.8, 0, z - r * 0.8, x + r * 0.8, high * 0.9, z + r * 0.8]);
   TAIL_GROWN.list.push(b);
-  if (dry) K.use({ at: [x, y + 0.7, z], near: 2, tight: () => !o.solid, say: () => (b.gone || b.fire > 0 ? "" : "Set light to it"), touch: () => ({ at: () => [x + (BODY.x - x) * 0.4, y + 0.6, z + (BODY.z - z) * 0.4], n: [0, 1, 0], form: "press", hold: 0.5 }), go: () => (sfx("spark", [x, y + 0.6, z], 0.8), tailLight(b)) }); // prettier-ignore
+  if (dry && !o.solid) K.use({ at: [x, y + Math.min(1.15, high * 0.85), z], near: 2.1, tight: () => true, say: () => (b.gone || b.fire > 0 ? "" : "Set light to it"), touch: () => ({ at: () => [x + (BODY.x - x) * 0.4, y + 0.6, z + (BODY.z - z) * 0.4], n: [0, 1, 0], form: "press", hold: 0.5 }), go: () => (sfx("spark", [x, y + 0.6, z], 0.8), tailLight(b)) }); // prettier-ignore
   return b;
 }
 // a door that has grown shut: a mat of stems before it, from floor to lintel. Torn open in four pulls, or burnt. d: one of K.doors
 function tailThicket(K, d) {
   const o = TAIL_OUT[d.side], x = d.x + o[0] * 0.42, z = d.z + o[2] * 0.42, b = tailBush(K, x, z, Math.max(0.62, d.w / 2 - 0.1), { solid: true, high: 2.1, n: 46, dry: K.rnd() < 0.5 }); // prettier-ignore
+  // (the point your hand goes to is on the face of it that you stand before: its middle is inside, where no eye gets)
   let pulls = 0;
+  const P = [0, 0, 0], face = v => { const e = ((BODY.x - x) * o[0] + (BODY.z - z) * o[2] < 0 ? -1 : 1) * (b.r * 0.8 + 0.02); return ((P[0] = x + o[0] * e), (P[1] = v), (P[2] = z + o[2] * e), P); }; // prettier-ignore
   const row = {
-    at: [x, 1.2, z],
+    at: () => face(1.2),
     near: 1.9,
     say: () => (b.gone || b.fire > 0 ? "" : pulls ? "Pull again" : "Tear it open"),
-    touch: () => ({ at: () => [x + o[0] * 0.5, 1.15 + 0.12 * (pulls % 2), z + o[2] * 0.5], n: [o[0], 0, o[2]], form: "hook", hold: 0.4 }),
+    touch: () => ({ at: () => [...face(1.15 + 0.12 * (pulls % 2))], n: [o[0], 0, o[2]], form: "hook", hold: 0.4 }),
     go: () => { b.shake = 1.6, sfx("tailTear", [x, 1.1, z], 0.9), tailLoud(x, z, 5); b.m.list.splice(0, Math.floor(b.m.list.length * 0.22)); b.m.dirty = true; if (++pulls > 3) tailGrownGone(b); }, // prettier-ignore
   };
   if (b.dry) Object.assign(row, { say2: () => (b.gone || b.fire > 0 ? "" : "Set light to it"), go2: () => (sfx("spark", [x, 1, z], 0.8), tailLight(b)) }), K.use(row);

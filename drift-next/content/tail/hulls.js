@@ -689,7 +689,7 @@ function tailLitter(r, x, z, s, n, rnd, cols = [[0.3, 0.27, 0.26], [0.4, 0.26, 0
   }
 }
 // a double of a hull's room lamp: K.light round a pendant, `big` for holds
-const tailHang = (K, x, z, y, o = {}) => K.light(tailPendant(K.r, x, z, y, K.h - 0.03, { c: K.pal.lamp, ...o }), o);
+const tailHang = (K, x, z, y, o = {}) => K.light(tailPendant(K.r, x, z, y, K.h, { c: K.pal.lamp, ...o }), o);
 // the one big thing of a room must find its place: when what is kept for a tale stands in its way, that gives way first and finds another corner. fn: () => K.spot(...) or K.along(...)
 function tailMust(K, fn) {
   let s = fn();
@@ -732,3 +732,300 @@ function tailWheel(B, ax, R, w, c, o = {}) {
 }
 // something is said to turn, burn or run while section s of the ship has power: 0 to 1 (1 without the builder)
 const tailLive = K => (K.W ? K.W.power[K.room.power] ?? 1 : 1);
+
+// ---------- light of her own: what still glows on a dead ship. Dark is a mood, never a black picture: from every doorway you read the room and its ways out ----------
+// the deck that is being made and holds room q (null in the yard)
+const tailDeckOf = q => Object.values(TAIL.made || {}).find(W => W.plan.rooms.includes(q)) || null;
+// windows to the outside, cut into the outer walls. w: how wide, n: at most so many in a wall, foot, top (h: the room's height), bars; c: the frame; lamp: the light that comes in; odds: in a room that need not have one
+const TAIL_PANE = {
+  hauler: { w: 1.3, n: 2, foot: h => (h > 4 ? 2.85 : 1.55), top: h => (h > 4 ? 4.1 : Math.min(h - 0.4, 2.35)), bars: 1, c: TAILH.iron, lamp: [0.5, 0.68, 1], odds: 0.45 },
+  crank: { w: 0.62, n: 3, foot: () => 1.42, top: h => Math.min(h - 0.62, 2.1), bars: 0, c: TAILK.brass, lamp: [0.62, 0.85, 0.86], odds: 0.4 },
+  choir: { w: 0.42, n: 4, foot: () => 1.5, top: h => h * 0.74, bars: 0, c: TAILQ.bone, lamp: [0.6, 0.78, 1], odds: 0.6 },
+  green: { w: 1.7, n: 2, foot: () => 1.2, top: h => Math.min(h - 0.35, 2.05), bars: 3, c: TAILG.trough, lamp: [0.62, 0.95, 0.8], odds: 0.35 },
+  lockup: { w: 1.1, n: 3, foot: () => 1.72, top: h => Math.min(h - 0.38, 2.12), bars: 6, c: TAILL.steel, lamp: [0.8, 0.9, 1], odds: 0.4 },
+  lamp: { w: 1.5, n: 2, foot: () => 1.05, top: h => Math.min(h - 0.5, 2.15), bars: 2, c: TAILM.wood, lamp: [0.72, 0.5, 1], odds: 0.35 },
+};
+// where the outer wall of room q may have windows: [[from, to]...] along it, or none
+function tailPanes(id, side, line, a, b, h, holes, q) {
+  const W = q && tailDeckOf(q), P = TAIL_PANE[id], T = q && q.torn; // prettier-ignore
+  if (!q || q.role === "duct" || (T && (T.side === side || q.kind === "h-cold"))) return [];
+  const rnd = tailRnd((W ? W.run.seed : 7) + "pane" + q.id + side),
+    must = q.role === "entry" || q.role === "goal",
+    x = side === "N" || side === "S",
+    out = side === "N" || side === "W" ? -1 : 1,
+    n = clamp(Math.floor((b - a - 0.8) / (P.w + 0.9)), 0, P.n),
+    got = [];
+  if (!n || rnd() > (must ? 1 : P.odds)) return [];
+  const L = W && W.plan.link;
+  for (let i = 0; i < n; i++) {
+    const u = lerp(a, b, (i + 0.5) / n) + (rnd() - 0.5) * 0.3, p = u - P.w / 2, e = u + P.w / 2; // prettier-ignore
+    if (holes.some(v => p - 0.45 < v[1] && e + 0.45 > v[0])) continue;
+    // nothing of the ship within five metres before it, not the lock, not the lift
+    const z = x ? [p - 1, Math.min(line, line + out * 5), e + 1, Math.max(line, line + out * 5)] : [Math.min(line, line + out * 5), p - 1, Math.max(line, line + out * 5), e + 1], hit = (c, d, f, g) => c < z[2] && f > z[0] && d < z[3] && g > z[1]; // prettier-ignore
+    if (hit(-9, -4, 0.6, 4) || (L && hit(L.x - 1, L.z - 3, L.x + 6, L.z + 3)) || (W && W.plan.rooms.some(o => o !== q && hit(o.x0, o.z0, o.x1, o.z1)))) continue;
+    got.push([p, e]);
+  }
+  return got;
+}
+// a hull's wall, with the windows cut in and glazed; the room remembers them (q.panes)
+const tailGlazed = (id, wall) => (r, side, line, a, b, h, holes = [], o = {}) => {
+  const P = TAIL_PANE[id], foot = P.foot(h), top = P.top(h), list = top - foot > 0.25 ? tailPanes(id, side, line, a, b, h, holes, o.room) : []; // prettier-ignore
+  const put = wall(r, side, line, a, b, h, [...holes, ...list.map(([p, q]) => [p, q, top, foot])], o);
+  for (const [p, q] of list) {
+    const F = P.c, dim = tailDim(F, 0.6); // prettier-ignore
+    for (const [u0, v0, u1, v1] of [[p - 0.07, foot - 0.07, q + 0.07, foot], [p - 0.07, top, q + 0.07, top + 0.07], [p - 0.07, foot, p, top], [q, foot, q + 0.07, top]]) put(u0, v0, -0.215, u1, v1, 0.115, F, TAILW); // prettier-ignore
+    for (let i = 1; i <= P.bars; i++) { const u = lerp(p, q, i / (P.bars + 1)); put(u - 0.014, foot, id === "lockup" ? 0.02 : -0.13, u + 0.014, top, id === "lockup" ? 0.05 : -0.09, dim, SOFT); } // prettier-ignore
+    put(p, foot, -0.15, q, top, -0.143, [0.26, 0.32, 0.38], { kind: "glass", wear: 0.5 });
+    (o.room.panes ||= []).push({ side, put, u: (p + q) / 2, w: q - p, foot, top });
+  }
+  return put;
+};
+for (const id in TAIL_PANE) TAIL.hulls[id].wall = tailGlazed(id, TAIL.hulls[id].wall);
+
+// is this piece of air empty (world metres)? Boxes of the room and of what moves in it
+function tailAirFree(K, a, b) {
+  for (const { list } of [K.r, ...(K.W ? K.W.movers.filter(m => m.room === K.r).map(m => ({ list: m.list.map(v => ({ a: v.a.map((n, i) => n + m.at[i]), b: v.b.map((n, i) => n + m.at[i]) })) })) : [])])
+    for (const v of list) if (!v.turn && v.a[0] < b[0] && v.b[0] > a[0] && v.a[1] < b[1] && v.b[1] > a[1] && v.a[2] < b[2] && v.b[2] > a[2]) return false;
+  return true;
+}
+// the bare piece of wall nearest to (x, z): w wide, from v0 to v1 high, d out from the wall. [put, u] or null
+function tailBareWall(K, x, z, w, v0, v1, d = 0.5) {
+  const tries = [];
+  for (const side of ["N", "S", "W", "E"]) {
+    const p = K.wall[side], n = side === "N" || side === "S", a = n ? K.x0 : K.z0, b = n ? K.x1 : K.z1; // prettier-ignore
+    for (let u = a + w / 2 + 0.15; u < b - w / 2 - 0.15; u += 0.3) {
+      if (K.doors.some(o => o.side === side && Math.abs(o.at - u) < o.w / 2 + w / 2 + 0.25) || (K.room.panes || []).some(o => o.side === side && Math.abs(o.u - u) < o.w / 2 + w / 2 + 0.12)) continue;
+      const m = tailAt(p, u, 0, 0);
+      tries.push([len2(m[0] - x, m[2] - z), p, u]);
+    }
+  }
+  tries.sort((m, n) => m[0] - n[0]);
+  for (const [, p, u] of tries) {
+    const m = tailAt(p, u - w / 2, v0, 0.125), n = tailAt(p, u + w / 2, v1, d); // prettier-ignore
+    if (tailAirFree(K, m.map((v, i) => Math.min(v, n[i])), n.map((v, i) => Math.max(v, m[i])))) return [p, u];
+  }
+  return null;
+}
+// each hull's small light that asks nothing of the ship: (K, x, z: near there, k: how strong, rnd). Gives the lamp, or null
+const TAIL_GLOW = {
+  // a cell lamp in a cage of iron: a third of its glass is dead
+  hauler(K, x, z, k, rnd) {
+    const v = K.h > 4 ? 2.05 : 1.75, s = tailBareWall(K, x, z, 0.44, v - 0.2, v + 0.2); if (!s) return null; // prettier-ignore
+    const [p, u] = s, I = TAILH.iron; // prettier-ignore
+    p(u - 0.2, v - 0.13, 0.04, u + 0.2, v + 0.13, 0.1, I, TAILS), p(u - 0.2, v - 0.05, 0.1, u - 0.11, v + 0.05, 0.19, TAILH.yellow, TAILS), p(u - 0.1, v - 0.06, 0.1, u - 0.04, v + 0.06, 0.18, [0.3, 0.17, 0.09], { kind: "glass", solid: false });
+    const f = p(u - 0.035, v - 0.06, 0.1, u + 0.15, v + 0.06, 0.18, [1, 0.56, 0.2], { glow: 0.35, solid: false }); // prettier-ignore
+    for (const e of [-0.07, 0.01, 0.09, 0.16]) p(u + e, v - 0.08, 0.1, u + e + 0.012, v + 0.08, 0.2, I, SOFT);
+    cable(K.r, tailAt(p, u - 0.16, v + 0.12, 0.07), tailAt(p, u - 0.16, K.h - 0.12, 0.07), 0, BLACK, 0.01);
+    return tailOwn(K, p, u, v, 0.5, { power: 4.6 * k, reach: 9, c: [1, 0.5, 0.2], face: f, fail: rnd() < 0.5 ? "dip" : undefined, failing: 0.25 });
+  },
+  // a wick behind a brass plate that throws its light down the wall
+  crank(K, x, z, k) {
+    const s = tailBareWall(K, x, z, 0.3, 1.4, 1.95); if (!s) return null; // prettier-ignore
+    const f = tailWickOn(s[0], s[1], 1.62);
+    s[0](s[1] - 0.13, 1.36, 0.03, s[1] + 0.13, 1.98, 0.048, TAILK.brass, TAILS);
+    return tailOwn(K, s[0], s[1], 1.72, 0.42, { power: 3 * k, reach: 8.5, c: [1, 0.55, 0.22], face: f, fail: "dip", failing: 0.2 });
+  },
+  // a thin line of cold light up a pillar: it was how you found your place without a word
+  choir(K, x, z, k) {
+    const s = tailBareWall(K, x, z, 0.2, 0.7, 2.5); if (!s) return null; // prettier-ignore
+    const [p, u] = s;
+    p(u - 0.05, 0.62, 0.02, u + 0.05, 2.5, 0.17, TAILQ.bone, TAILS);
+    const f = p(u - 0.012, 0.74, 0.17, u + 0.012, 2.4, 0.18, [0.62, 0.82, 1], { glow: 0.3, solid: false });
+    return tailOwn(K, p, u, 1.9, 0.55, { power: 5 * k, reach: 10, c: [0.5, 0.7, 1], pure: true, face: f });
+  },
+  // fungus in shelves, wet, that shines by itself
+  green(K, x, z, k, rnd) {
+    const s = tailBareWall(K, x, z, 0.7, 0.35, 1.5); if (!s) return null; // prettier-ignore
+    const [p, u] = s, faces = []; // prettier-ignore
+    for (let i = 0; i < 11; i++) {
+      const a = u + (rnd() - 0.5) * 0.55, v = 0.4 + rnd() * 1.0, l = 0.05 + 0.08 * rnd(), d = 0.06 + 0.13 * rnd(), on = i % 3 !== 2; // prettier-ignore
+      const b = p(a - l, v, 0.02, a + l, v + 0.022, 0.04 + d, on ? [0.3, 0.95, 0.62] : [0.2, 0.36, 0.26], on ? { glow: 0.06 + 0.1 * rnd(), solid: false } : TAILS);
+      p(a - l * 0.7, v + 0.022, 0.02, a + l * 0.7, v + 0.045, 0.03 + d * 0.7, [0.3, 0.38, 0.27], TAILS);
+      if (on) faces.push(b);
+    }
+    return tailOwn(K, p, u, 0.95, 0.6, { power: 3.7 * k, reach: 8, c: [0.5, 1, 0.74], pure: true, faces });
+  },
+  // the orange line burns on, a metre of it here and there
+  lockup(K, x, z, k) {
+    const s = tailBareWall(K, x, z, 1.5, 1.3, 1.66) || tailBareWall(K, x, z, 0.8, 1.3, 1.66); if (!s) return null; // prettier-ignore
+    const [p, u] = s, l = tailBareWall(K, x, z, 1.5, 1.3, 1.66) ? 0.7 : 0.36, f = p(u - l, 1.425, 0.027, u + l, 1.525, 0.042, [1, 0.5, 0.16], { glow: 0.22, solid: false }); // prettier-ignore
+    for (const e of [-l, l]) p(u + e - 0.02, 1.4, 0.03, u + e + 0.02, 1.55, 0.056, TAILL.steel, SOFT);
+    return tailOwn(K, p, u, 1.48, 0.45, { power: 2.6 * k, reach: 8, c: [1, 0.36, 0.12], pure: true, face: f });
+  },
+  // one more lantern on a string: they hung them where they were afraid
+  lamp(K, x, z, k, rnd) {
+    const y = Math.min(K.h - 0.5, 2.2); // prettier-ignore
+    for (const [e, f] of [[0, 0], [0.8, 0.3], [-0.8, -0.3], [0.3, -0.9], [-0.3, 0.9], [1.4, 1], [-1.4, -1]]) { const a = clamp(x + e, K.x0 + 0.5, K.x1 - 0.5), b = clamp(z + f, K.z0 + 0.5, K.z1 - 0.5); if (tailAirFree(K, [a - 0.3, y - 0.3, b - 0.3], [a + 0.3, K.h - 0.12, b + 0.3])) return Object.assign(tailLantern(K, a, y, b, rnd.pick(TAIL_LANTERN), { size: 0.13, power: 3.2 * k, reach: 7.5 }), { glows: true }); } // prettier-ignore
+    return null;
+  },
+};
+// a lamp of its own, d before wall `p` at (u, v): soft, no shadow, burns without the ship
+const tailOwn = (K, p, u, v, d, o) => K.light(K.r.lamp(...tailAt(p, u, v, d), { cone: 178, dir: TAIL_OUT[p.side].map((q, i) => (i === 1 ? -0.35 : q)), fill: 0.62, shadow: false, ...o }), { own: true });
+// how much light of its own falls about (x, z), at the height of a hand. A rough count, for the builder only
+function tailOwnAt(r, x, z) {
+  let sum = 0;
+  for (const l of r.lamps) {
+    if (!l.own || l.on < 0.5) continue;
+    const [a, y, b] = l.at, d = Math.hypot(a - x, y - 1.1, b - z), f = clamp(1 - d / l.reach, 0, 1); // prettier-ignore
+    const in_ = l.cone > 140 ? 1 : ((x - a) * l.dir[0] + (1.1 - y) * l.dir[1] + (z - b) * l.dir[2]) / (d * Math.hypot(...l.dir) || 1) > Math.cos((l.cone * Math.PI) / 360) ? 1.4 : 0.12;
+    sum += (l.power * f * f * in_) / (1 + 0.55 * d * d);
+  }
+  return sum;
+}
+const TAIL_ENOUGH = { hauler: 0.36, crank: 0.26, choir: 0.5, green: 0.24, lockup: 0.2, lamp: 0.24 }; // (how much of it a hull's walls need: tailOwnAt)
+// what marks a way out on the floor before it: [colour, how it lies]
+const TAIL_SILL = { hauler: [1, 0.5, 0.14], crank: [0.66, 0.85, 0.42], choir: [0.5, 0.72, 1], green: [0.34, 0.95, 0.6], lockup: [0.84, 0.92, 1], lamp: [1, 0.42, 0.5] }; // prettier-ignore
+// a worn line of paint that glows, on the floor of room K before each of its doors: some of it is gone
+function tailSills(K, id, rnd) {
+  for (const d of K.doors) {
+    if (d.door.kind === "crawl" || d.door.kind === "duct" || !K.wall[d.side]) continue;
+    const p = K.wall[d.side], n = Math.max(4, Math.round(d.w / 0.17)), c = TAIL_SILL[id]; // prettier-ignore
+    tailCut(d.at - d.w / 2, d.at + d.w / 2, d.w / n, (a, b, i) => rnd() < 0.8 && (p(a + 0.012, 0, 0.44, b - 0.012, 0.0075, 0.49, tailDim(c, 0.5 + 0.35 * rnd()), { glow: 0.05, solid: false, rim: 0 }).lampless = true));
+  }
+}
+// once a deck stands (tug.js hangs this on every hull): light through the windows, light of her own where it is still too dark, marks at the ways out, breaches torn, faces that lie in one plane parted
+function* tailDressDeck(W) {
+  const id = W.hull.id, P = TAIL_PANE[id], rnd = W.seed.fork("own"); // prettier-ignore
+  let lamps = W.plan.rooms.reduce((n, q) => n + W.rooms[q.id].lamps.length, W.lock.lamps.length + (W.cab ? W.cab.lamps.length : 0)), cast = 0; // prettier-ignore
+  for (const d of W.plan.doors) if (d.kind === "breach") (tailBreach(W, d, W.seed.fork("torn" + d.id)), yield);
+  // the darkest first, so that the lamps go where they are needed when there are many already; the way in and the goal before all
+  const spots = K => [...K.doors.map(d => [d.inX, d.inZ]), ...[[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].map(([a, b]) => [lerp(K.x0, K.x1, a), lerp(K.z0, K.z1, b)])]; // prettier-ignore
+  const rooms = W.plan.rooms.filter(q => q.role !== "duct").map(q => { const K = W.kits[q.id], at = spots(K); return { q, K, at, own: at.reduce((n, v) => n + Math.min(1, tailOwnAt(K.r, ...v)), 0) / at.length - (/entry|goal/.test(q.role) ? 9 : 0) }; }).sort((a, b) => a.own - b.own); // prettier-ignore
+  for (const { q, K, at } of rooms) {
+    const r = K.r, must = /entry|goal/.test(q.role), big = K.w * K.d; // prettier-ignore
+    tailSills(K, id, rnd);
+    // the far light outside falls in: a slant from each window (one lamp for all windows of a wall)
+    for (const side of ["N", "S", "W", "E"]) {
+      const L = (q.panes || []).filter(p => p.side === side);
+      if (!L.length || lamps > 82) continue;
+      const p = L[L.length >> 1], o = TAIL_OUT[side], sh = must && cast < 3; // prettier-ignore
+      r.lamp(...tailAt(p.put, p.u, p.top + 0.55, -0.75), { own: true, bare: true, dir: [o[0], -0.72, o[2]], cone: 104, power: (must ? 18 : id === "choir" ? 15 : 11) * (K.h > 4 ? 1.5 : 1), reach: 9 + K.h, c: P.lamp, pure: true, fill: 0.3, shadow: sh });
+      lamps++, (cast += sh);
+    }
+    // where it is darkest, one of her own small lights; again, while it is needed
+    const enough = TAIL_ENOUGH[id] * (must ? 1.6 : 1), most = Math.max(big > 90 ? 3 : big > 38 ? 2 : 1, Math.round(Math.max(K.w, K.d) / 5.5)); // prettier-ignore
+    let low = null; // prettier-ignore
+    for (let i = 0; i <= most; i++) {
+      let least = enough;
+      low = null;
+      for (const [n, v] of at.entries()) { const e = tailOwnAt(r, ...v) * (must && n < K.doors.length ? 0.35 : 1); if (e < least) ((least = e), (low = v)); } // prettier-ignore
+      if (!low || i === most || lamps > 86 || !TAIL_GLOW[id](K, low[0], low[1], (must ? 1.25 : 1) * (Math.min(K.w, K.d) < 3.6 ? 0.6 : K.h > 4 ? 1.6 : 1), rnd)) break;
+      lamps++;
+    }
+    // (too many lamps already, or no wall free: then a little of what is everywhere)
+    if (low) r.amb = r.amb.map(v => v * (id === "choir" ? 3.8 : 2.7));
+    else if (id === "choir") r.amb = r.amb.map(v => v * 2.2); // (tall and dark blue: the light from the slits gets lost up there)
+    yield;
+  }
+  yield* tailPart(W);
+  // what lies behind the glass, on the decks above the lock too; the wreck you are in is not drawn round you
+  if (!W.place.space && W.plan.rooms.some(q => q.panes)) W.place.space = yield* tailSpace();
+  const S = W.place.space && W.place.space.tail;
+  if (S) W.ticks.push(() => (S.wreck.hidden = BODY.x > 0.9 || W.n > 0));
+}
+
+// ---------- a breach: not a door, a wound. Skin bent one way by what came through, cables, frost, and a tear up into the roof with the stars in it ----------
+const TAIL_ICE = [0.62, 0.74, 0.86];
+// is the open way in this wall one that was torn? (hull.arch is asked for both kinds)
+const tailIsTorn = (r, ax, line, a, b) => { const W = r.plan && tailDeckOf(r.plan); return !!W && W.plan.doors.some(d => d.kind === "breach" && !!d.ax === !!ax && Math.abs(d.line - line) < 0.01 && Math.abs(d.at - (a + b) / 2) < 0.01); }; // prettier-ignore
+// the frame of an open way: a hull's own arch, or for a breach only the raw edge of the two walls
+const tailArchOr = arch => (r, ax, line, a, b, top) => {
+  if (!tailIsTorn(r, ax, line, a, b)) return arch(r, ax, line, a, b, top);
+  const box = tailAcross(r, ax, line), c = [0.07, 0.065, 0.075]; // prettier-ignore
+  box(a, -0.3, -0.27, b, 0.004, 0.27, [0.16, 0.14, 0.14], { kind: "deck", wear: 1 });
+  for (const s of [-1, 1]) (box(a - 0.05, 0, s * 0.02, a + 0.03, top + 0.03, s * 0.24, c, TAILW), box(b - 0.03, 0, s * 0.02, b + 0.05, top + 0.03, s * 0.24, c, TAILW), box(a, top - 0.03, s * 0.02, b, top + 0.05, s * 0.24, c, TAILW));
+};
+for (const id in TAIL_PANE) TAIL.hulls[id].arch = tailArchOr(TAIL.hulls[id].arch);
+function tailBreach(W, d, rnd) {
+  const pal = W.pal, top = tailTop(W, d), w = d.w / 2, dir = rnd.pick([-1, 1]), skin = [pal.wall, pal.trim, tailDim(pal.wall, 0.6)]; // prettier-ignore
+  for (const q of [d.a, d.b]) {
+    const K = W.kits[q], room = K.room, o = K.doors.find(v => v.door.id === d.id); // prettier-ignore
+    if (!o || room.role === "duct") continue;
+    const p = K.wall[o.side], out = (d.ax ? TAIL_OUT[o.side][0] : TAIL_OUT[o.side][2]) === dir; // (out: the skin was bent into this room)
+    // soot on the wall round it, in steps
+    for (let i = 0; i < 9; i++) { const s = rnd.pick([-1, 1]), l = 0.12 + 0.3 * rnd(), v = rnd() * (top - 0.2); p(d.at + s * w + Math.min(0, s * l), v, 0.06, d.at + s * w + Math.max(0, s * l), v + 0.15 + 0.4 * rnd(), 0.064 + i * 0.0013, [0.075, 0.066, 0.07], { kind: "cloth", solid: false, rim: 0 }); } // prettier-ignore
+    // petals of plate all round the hole, big ones low, each bent on its own hinge; on the far side they were pulled in
+    const petal = (u, v, side, l, t) => {
+      // side: -1 left edge, 1 right edge, 0 the top. l: how long it stands out, t: how wide it is along the edge. Three pieces, each narrower and bent further than the last
+      const c = tailDim(rnd.pick(skin), 0.6 + 0.55 * rnd()), n = p.side === "N" || p.side === "S", N = TAIL_OUT[p.side], g = n ? N[2] : N[0], skew = (rnd() - 0.5) * 0.7; // prettier-ignore
+      let e = side ? u : v, d = out ? 0.08 : 0.03, a = out ? 0.06 + 0.3 * rnd() : 1.1 + 0.3 * rnd(), w = t / 2, q = side ? v : u; // prettier-ignore
+      for (let i = 0; i < 3; i++) {
+        const m = l / 2.6, s = side || 1, P = side ? tailAt(p, e, q, d) : tailAt(p, q, e, d), k = { wear: 1, solid: false, rim: 0, pivot: P }, col = tailDim(c, [0.62, 0.42, 0.85][i]); // prettier-ignore
+        if (side) p(e - 0.006, q - w, d, e + 0.006, q + w, d + m + 0.008, col, { ...k, turn: [0, (n ? 1 : -1) * g * s * a, 0] });
+        else p(q - w, e - 0.006, d, q + w, e + 0.006, d + m + 0.008, col, { ...k, turn: n ? [-g * a, 0, 0] : [0, 0, g * a] });
+        (e += s * Math.sin(a) * m), (d += Math.cos(a) * m), (a = Math.min(out ? 2.1 : 1.5, a + 0.12 + 0.34 * rnd())), (q += skew * w * 0.5), (w *= 0.55 + 0.15 * rnd());
+      }
+    };
+    for (const s of [-1, 1]) for (let v = 0.12; v < top - 0.05; ) { const t = 0.36 + 0.44 * rnd(); petal(d.at + s * (w + 0.02), v + t / 2, s, 0.26 + 0.36 * rnd() * (v < 1.2 ? 1.2 : 0.8), t); v += t * (0.8 + 0.3 * rnd()); } // prettier-ignore
+    for (let u = d.at - w; u < d.at + w; ) { const t = 0.3 + 0.35 * rnd(); petal(u + t / 2, top, 0, 0.2 + 0.24 * rnd(), t); u += t * 0.85; } // prettier-ignore
+    // the corners of the hole were never cut square: steps of skin still hang in them, and at the foot
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const e = d.at + s * w, l = (0.3 - 0.075 * i) * (0.7 + 0.6 * rnd()), y = top - 0.12 * i, c = tailDim(i % 2 ? pal.wall : pal.trim, 0.55 + 0.3 * rnd()), k = { wear: 1, solid: false, rim: 0 }; p(Math.min(e, e - s * l), y - 0.13, -0.06 - 0.01 * i, Math.max(e, e - s * l), y, -0.03 - 0.01 * i, c, k); if (i < 2) p(Math.min(e, e - s * l * 0.5), 0.1 * i, -0.06, Math.max(e, e - s * l * 0.5), 0.1 * i + 0.11, -0.03, c, k); } // prettier-ignore
+    // teeth of the inner skin that still reach into the hole, over your head and beside you
+    for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, v = 0.3 + rnd() * (top - 0.5), l = 0.04 + 0.1 * rnd(), e = d.at + s * w; p(Math.min(e, e - s * l), v, -0.1, Math.max(e, e - s * l), v + 0.03 + 0.08 * rnd(), -0.088, tailDim(pal.trim, 0.8 + 0.5 * rnd()), { wear: 1, solid: false, turn: spin(p, (rnd() - 0.5) * 0.7) }); } // prettier-ignore
+    // cables out of the wall: some hang, one crosses the hole high up; their ends are copper
+    for (let i = 0; i < 4; i++) {
+      const u = d.at + (rnd() - 0.5) * 2 * (w + 0.1), e = u + (rnd() - 0.5) * 0.3, l = (i ? 0.25 : 0.7) + 0.35 * rnd(), a = tailAt(p, u, top - 0.01, 0.05), y = Math.max(1.72, top - l), side = Math.abs(u - d.at) > w - 0.18, b = tailAt(p, e, side ? top - l * 1.6 : y, 0.12 + 0.16 * rnd()), c = i % 3 ? BLACK : [0.36, 0.13, 0.08]; // prettier-ignore
+      cable(K.r, a, b, 0.05, c, 0.011 + 0.006 * rnd());
+      K.r.box(b[0] - 0.009, b[1] - 0.05, b[2] - 0.009, b[0] + 0.009, b[1], b[2] + 0.009, [0.85, 0.45, 0.2], SOFT);
+    }
+    // frost, thick at the edge and thinner into the room
+    for (let i = 0; i < 16; i++) { const f = rnd() ** 1.6, u = d.at + (rnd() - 0.5) * (d.w + 0.7 * f), l = 0.08 + 0.2 * rnd() * (1 - 0.5 * f), z = 0.06 + f * 1.5; p(u - l, 0, z, u + l, 0.0045 + 0.0011 * i, z + l * 0.9, tailDim(TAIL_ICE, 0.45 + 0.4 * (1 - f)), { kind: "cloth", solid: false, rim: 0, wear: 1 }); } // prettier-ignore
+    for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, u = d.at + s * (w + 0.04 + 0.5 * rnd() ** 2), v = i < 7 ? 0.02 : top + 0.02 + 0.2 * rnd(), l = 0.04 + 0.09 * rnd(); p(u - l, v, 0.075, u + l, v + (i < 7 ? 0.1 + 0.5 * rnd() ** 2 : 0.1), 0.09 + 0.002 * i, tailDim(TAIL_ICE, 0.4 + 0.3 * rnd()), { kind: "cloth", solid: false, rim: 0, wear: 1 }); } // prettier-ignore
+    // the tear goes on into the roof: black between bent plates, the stars far behind it. Where there is air, somebody has glued a clear sheet over it
+    const h = K.h, zag = []; // prettier-ignore
+    if (h < 3.9 && h - top > 0.25) p(d.at - 0.16, top, 0.045, d.at + 0.2, h - 0.02, 0.07, [0.012, 0.013, 0.02], { kind: "rubber", solid: false, rim: 0 });
+    for (let i = 0, u = d.at + 0.02, z = 0.06; i < 4 && h < 3.9; i++) { const l = 0.26 - 0.045 * i + 0.1 * rnd(), e = 0.34 + 0.12 * rnd(); u += (rnd() - 0.5) * 0.24; zag.push([u - l, z, u + l, z + e]); z += e - 0.03; } // prettier-ignore
+    const roof = h - 0.045;
+    zag.forEach(([a, z, b, e], i) => {
+      const m = tailAt(p, a, roof, z), n = tailAt(p, b, roof + 0.012, e); if (!tailAirFree(K, [Math.min(m[0], n[0]), roof - 0.1, Math.min(m[2], n[2])], [Math.max(m[0], n[0]), roof - 0.03, Math.max(m[2], n[2])])) return; // prettier-ignore
+      p(a, roof - 0.001 * i, z, b, roof + 0.03, e, [0.012, 0.013, 0.02], { kind: "rubber", solid: false, rim: 0 });
+      for (let j = 0; j < 7; j++) { const u = lerp(a, b, 0.08 + 0.84 * rnd()), v = lerp(z, e, 0.08 + 0.84 * rnd()), g = 0.0025 + 0.004 * rnd() ** 3; p(u - g, roof - 0.007, v - g, u + g, roof - 0.004, v + g, rnd.odds(0.3) ? [1, 0.8, 0.6] : [0.8, 0.9, 1], { glow: 0.12 + 0.4 * rnd(), solid: false }).lampless = true; } // prettier-ignore
+      // plates bent down along both its edges
+      for (const s of [-1, 1]) { const u = s < 0 ? a : b, l = 0.08 + 0.16 * rnd(), N = p.side === "N" || p.side === "S", P = tailAt(p, u, roof, (z + e) / 2); p(u - 0.006, roof - l, z + 0.02, u + 0.006, roof + 0.02, e - 0.03 * rnd(), tailDim(rnd.pick(skin), 0.6 + 0.5 * rnd()), { wear: 1, solid: false, pivot: P, turn: N ? [0, 0, s * (0.3 + 0.7 * rnd())] : [-s * (0.3 + 0.7 * rnd()), 0, 0] }); } // prettier-ignore
+      if (room.air && i === 1) p(a - 0.15, roof - 0.03, z - 0.2, b + 0.15, roof - 0.024, e + 0.2, [0.4, 0.46, 0.5], { kind: "glass", wear: 1, solid: false });
+    });
+    if (q === d.a) K.r.lamp(...tailAt(p, d.at, top - 0.25, 0.35), { own: true, bare: true, power: 5.5, reach: 5.5, c: [0.6, 0.78, 1], pure: true, cone: 178, dir: [0, -1, 0], fill: 0.6, shadow: false });
+  }
+}
+
+// ---------- two faces in one plane shimmer: the smaller box gives way by a millimetre or two ----------
+// for all boxes of the rooms (and each mover by itself), once, in steps while the deck is made
+function* tailPart(W) {
+  const lists = [...Object.values(W.rooms), W.lock, W.cab].filter(Boolean).concat(W.movers).map(r => r.list); // prettier-ignore
+  for (const list of lists) {
+    yield* tailPartList(list);
+    yield;
+  }
+}
+function* tailPartList(list) {
+  // (the largest first: they stay. Each smaller one goes on a millimetre until nothing it overlaps lies in its plane)
+  const flat = list.filter(b => !b.turn && b.b[0] > b.a[0]);
+  let n = 0;
+  for (let ax = 0; ax < 3; ax++) {
+    const u = (ax + 1) % 3, v = (ax + 2) % 3, size = b => (b.b[u] - b.a[u]) * (b.b[v] - b.a[v]), rows = flat.map(b => [size(b), b]).sort((p, q) => q[0] - p[0]); // prettier-ignore
+    for (const end of ["a", "b"]) {
+      const s = end === "a" ? 1 : -1, by = new Map(); // prettier-ignore
+      for (const [, b] of rows) {
+        // (nobody sees the underside of what lies on the floor)
+        if (ax === 1 && end === "a" && b.a[1] < 0.02) continue;
+        const thick = b.b[ax] - b.a[ax], step = thick < 0.012 ? -s * 0.0011 : s * 0.0012; // (a thin sheet comes forward, a thick thing draws back)
+        for (let i = 0; i < 14; i++) {
+          const k = Math.floor(b[end][ax] * 1000), hit = tailInPlane(by, k, b, ax, u, v, end); // prettier-ignore
+          if (!hit) break;
+          b[end][ax] += step;
+        }
+        const k = Math.floor(b[end][ax] * 1000), row = by.get(k); // prettier-ignore
+        row ? row.push(b) : by.set(k, [b]);
+        if (!(++n % 250)) yield;
+      }
+    }
+  }
+}
+// is there a box in these planes (a millimetre up and down) that overlaps b?
+function tailInPlane(by, k, b, ax, u, v, end) {
+  for (let j = k - 1; j <= k + 1; j++) {
+    const row = by.get(j);
+    if (row) for (const q of row) if (Math.abs(q[end][ax] - b[end][ax]) < 0.0009 && Math.min(q.b[u], b.b[u]) - Math.max(q.a[u], b.a[u]) > 0.007 && Math.min(q.b[v], b.b[v]) - Math.max(q.a[v], b.a[v]) > 0.007) return true;
+  }
+  return false;
+}

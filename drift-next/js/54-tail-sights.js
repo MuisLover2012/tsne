@@ -88,24 +88,42 @@ function* tailFarSteps() {
     const B = new Boxes();
     for (let i = 0; i < 22; i++) {
       // (never in the lane Bett comes by: x -2600..300, z -200..1100 near her height)
-      let p; do p = [lerp(-3800, 3600, r()), lerp(-900, 700, r()), lerp(-3600, 3600, r())]; while (Math.hypot(p[0], p[1], p[2]) < 800 || (p[0] > -2700 && p[0] < 700 && p[2] > -420 && p[2] < 1300 && Math.abs(p[1]) < 330)); // prettier-ignore
+      let p;
+      do p = [lerp(-3800, 3600, r()), lerp(-900, 700, r()), lerp(-3600, 3600, r())]; while (Math.hypot(p[0], p[1], p[2]) < 800 || (p[0] > -2700 && p[0] < 700 && p[2] > -420 && p[2] < 1300 && Math.abs(p[1]) < 330)); // prettier-ignore
       const l = 90 + 260 * r() ** 1.5, w = l * (0.07 + 0.1 * r()), c = r.pick(T), turn = [r() * 6, r() * 6, (r() - 0.5) * 1.4], o = { wear: 1, turn, pivot: p, rim: 1 }, n = r.int(3, 6), brk = r() < 0.4 ? r.int(1, n - 1) : -1; // prettier-ignore
       B.box(p[0] - l, p[1] - w * 0.25, p[2] - w * 0.25, p[0] + l, p[1] + w * 0.25, p[2] + w * 0.25, [0.12, 0.11, 0.13], o);
       for (let j = 0; j < n; j++) { if (j === brk) continue; const x = p[0] - l + ((j + 0.04) / n) * l * 2, e = ((l * 2) / n) * 0.94, h = w * (0.6 + 0.6 * r()), d = w * (0.6 + 0.6 * r()); B.box(x, p[1] - h, p[2] - d, x + e, p[1] + h, p[2] + d, c.map(v => v * (0.7 + 0.5 * r())), o); if (r() < 0.6) B.box(x + e * 0.2, p[1] + h, p[2] - d * 0.4, x + e * (0.4 + 0.4 * r()), p[1] + h + w * (0.3 + r()), p[2] + d * 0.4, c, o); if (r() < 0.4) B.box(x + e * 0.4, p[1] - h - w * 2 * r(), p[2] - 2, x + e * 0.4 + 4, p[1] - h, p[2] + 2, c, o); } // prettier-ignore
-      if (r() < 0.22) B.box(p[0] - 2, p[1] + w * 1.3, p[2] - 2, p[0] + 2, p[1] + w * 1.3 + 4, p[2] + 2, r() < 0.7 ? [1, 0.38, 0.12] : [0.5, 0.7, 1], { glow: 0.5, turn, pivot: p });
+      if (r() < 0.22)
+        B.box(
+          p[0] - 2,
+          p[1] + w * 1.3,
+          p[2] - 2,
+          p[0] + 2,
+          p[1] + w * 1.3 + 4,
+          p[2] + 2,
+          r() < 0.7 ? [1, 0.38, 0.12] : [0.5, 0.7, 1],
+          { glow: 0.5, turn, pivot: p },
+        );
     }
-    B.pixel = 3, (B.cell = 0);
+    ((B.pixel = 3), (B.cell = 0));
     M.clouds.push(B);
     yield;
   }
   // loose plates close by, for the eye to feel that she moves
-  oldScrap((M.scrap = new Boxes()), 150, [-900, -160, 60], [260, 190, 620], 19, 0.8), oldScrap(M.scrap, 70, [-900, -160, -640], [260, 190, -60], 23, 0.8), (M.scrap.pixel = 0.4);
+  (oldScrap((M.scrap = new Boxes()), 150, [-900, -160, 60], [260, 190, 620], 19, 0.8),
+    oldScrap(M.scrap, 70, [-900, -160, -640], [260, 190, -60], 23, 0.8),
+    (M.scrap.pixel = 0.4));
   // the fleet, eleven kilometres ahead (west and a little north): lamps in strings, strings between ships you cannot see
   const F = (M.fleet = new Boxes()), at = Array.from({ length: 15 }, () => [(r() - 0.5) * 5200, (r() - 0.5) * 900 * (0.4 + r()), (r() - 0.5) * 700]); // prettier-ignore
-  const lamp = (x, y, z, s, k) => F.box(x - s, y - s, z - s, x + s, y + s, z + s, r() < 0.82 ? [1 * k, 0.62 * k, 0.3 * k] : [0.6 * k, 0.8 * k, 1 * k], { glow: 0.6 });
-  for (const p of at) for (let i = 0; i < 9; i++) lamp(p[0] + (r() - 0.5) * 420, p[1] + (r() - 0.5) * 60, p[2], 13 + 14 * r() ** 2, 0.6 + 0.6 * r());
+  const lamp = (x, y, z, s, k) =>
+    F.box(x - s, y - s, z - s, x + s, y + s, z + s, r() < 0.82 ? [1 * k, 0.62 * k, 0.3 * k] : [0.6 * k, 0.8 * k, 1 * k], {
+      glow: 0.6,
+    });
+  for (const p of at)
+    for (let i = 0; i < 9; i++)
+      lamp(p[0] + (r() - 0.5) * 420, p[1] + (r() - 0.5) * 60, p[2], 13 + 14 * r() ** 2, 0.6 + 0.6 * r());
   for (let i = 0; i < 24; i++) { const a = r.pick(at), b = r.pick(at), l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (l > 1900) continue; for (let j = 1; j < l / 90; j++) { const t = j / (l / 90); lamp(lerp(a[0], b[0], t), lerp(a[1], b[1], t) - 0.09 * l * 4 * t * (1 - t) * 0.5, lerp(a[2], b[2], t), 9, 0.45); } } // prettier-ignore
-  F.pixel = 8, (F.cell = 0);
+  ((F.pixel = 8), (F.cell = 0));
   return (TAIL_FAR = M);
 }
 
@@ -116,7 +134,12 @@ function* tailSpace() {
   const wreck = spaceThing(M.scrap, [0, 0, 0]), flood = { at: [6, 5, 4], c: [1, 0.72, 0.42], reach: 95, size: 2, on: 0 }; // prettier-ignore
   wreck.hidden = true;
   const S = spaceMake({
-    things: [wreck, ...M.clouds.map(m => spaceThing(m, [0, 0, 0], [0, 0, 0], { noShade: true })), spaceThing(M.scrap, [0, 0, 0]), spaceThing(M.fleet, [-10800, 420, -2600], [Math.PI / 2 + 0.24, 0, 0.05], { noShade: true })],
+    things: [
+      wreck,
+      ...M.clouds.map(m => spaceThing(m, [0, 0, 0], [0, 0, 0], { noShade: true })),
+      spaceThing(M.scrap, [0, 0, 0]),
+      spaceThing(M.fleet, [-10800, 420, -2600], [Math.PI / 2 + 0.24, 0, 0.05], { noShade: true }),
+    ],
     lights: [flood],
     middle: [40, 0, 60],
     reach: 320,
@@ -135,7 +158,12 @@ function tailSight(hull, seed = 1, S = PLACE && PLACE.space) {
   if (!TAIL_SIGHTS[id]) (D.make((TAIL_SIGHTS[id] = new Boxes()), 5 + look * 17), (TAIL_SIGHTS[id].pixel = 0.35));
   if (S.tail.wreck.mesh !== TAIL_SIGHTS[id]) ((S.tail.wreck.mesh = TAIL_SIGHTS[id]), (SPACE.epoch = null)); // (upload the new one)
   // her lock is a short sleeve in her side, painted; it is drawn with her
-  if (!TAIL_SIGHTS[id].sleeve) ((TAIL_SIGHTS[id].sleeve = true), TAIL_SIGHTS[id].box(-2.4, D.y - 2.6, -D.side - 1.2, 2.4, D.y + 2.2, -D.side + 8, [0.45, 0.3, 0.13], { kind: "hazard", wear: 1 }));
+  if (!TAIL_SIGHTS[id].sleeve)
+    ((TAIL_SIGHTS[id].sleeve = true),
+      TAIL_SIGHTS[id].box(-2.4, D.y - 2.6, -D.side - 1.2, 2.4, D.y + 2.2, -D.side + 8, [0.45, 0.3, 0.13], {
+        kind: "hazard",
+        wear: 1,
+      }));
 }
 // where she is at k: she lies along z, her side to you. First small and far ahead to the south-west, then the whole of the big window, then her flank stands before your lock
 function tailSightSet(S, k) {
@@ -156,7 +184,8 @@ function tailSightTick(dt, k) {
   const S = PLACE && PLACE.space;
   if (!S || !S.tail) return;
   const run = TAIL.run;
-  if (run && (S.tail.hull !== run.hull || S.tail.seed !== run.seed)) ((S.tail.seed = run.seed), tailSight(run.hull, run.seed || 1, S));
+  if (run && (S.tail.hull !== run.hull || S.tail.seed !== run.seed))
+    ((S.tail.seed = run.seed), tailSight(run.hull, run.seed || 1, S));
   tailSightSet(S, k);
 }
 function tailNearer(k) {
