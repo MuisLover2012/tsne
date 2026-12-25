@@ -28,3 +28,14 @@ body:not(.filmed) #stage:has(#ssub:not(:empty)) #stitle { bottom: 33vh }
 #hud:has(#talk:not([hidden])) #ask { display: none }
 /* and what a passer-by says stays out of them too */
 #stage:has(#ssub):is(body:has(#talk:not([hidden])) *) #ssub { visibility: hidden }
+
+/* something to hold E down for: how far you are (js/70-stage.js, stageAct) */
+#ask::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin-top: 4px;
+  background: currentColor;
+  transform: scaleX(var(--held, 0));
+  transform-origin: left;
+}

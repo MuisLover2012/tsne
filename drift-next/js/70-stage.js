@@ -35,25 +35,79 @@ const STAGE = { on: null, t: 0, i: 0, st: 0, bars: 0, barsTo: 0, fade: 1, fadeTo
 }
 const stageEl = id => document.getElementById(id);
 // is a scene playing that holds you?
-const stageHolds = () => !!STAGE.on && !STAGE.on.free;
+const stageHolds = () => false; // (never: LIVED.md. Here until nobody asks any more)
 // play a scene. A second one started during the first ends the first as a skip does
 function stagePlay(scene) {
   if (STAGE.on) stageStop(true);
-  Object.assign(STAGE, { on: scene, t: 0, i: -1, st: 0, hold: 0, over: 0, fresh: false, told: "", back: 0 });
+  Object.assign(STAGE, { on: scene, t: 0, i: 0, st: 0, hold: 0, over: 0, waited: 0, fresh: false, told: "", back: 0, cam: null, barsTo: 0, hint: 0 });
+  scene.free = true;
   scene.left = (scene.beats || []).slice().sort((a, b) => a[0] - b[0]);
-  scene.shots ||= [];
-  scene.long = scene.secs || Math.max(scene.shots.reduce((n, s) => n + s.t, 0), 0.01);
-  STAGE.barsTo = scene.bars === false ? 0 : 1;
-  STAGE.hint = scene.free || scene.long < 3 ? 0 : 3.2;
-  if (!scene.free) {
-    INPUT.f = INPUT.s = 0;
-    if (typeof USE !== "undefined" && USE) ((USE = null), hudAsk(null));
-    if (typeof KEYS === "object") KEYS.Mouse0 = KEYS.Mouse2 = false;
-    hudText(stageEl("sskip").lastChild, PLAYWITH.now === "touch" ? "Hold to skip" : `Hold ${hudKey() || "E"} to skip`);
-  }
-  stageShot(0);
+  const shots = scene.shots || [];
+  scene.long = scene.secs || Math.max(shots.reduce((n, s) => n + s.t, 0), scene.left.length ? scene.left[scene.left.length - 1][0] + 0.01 : 0, 0.01);
+  if (shots.some(s => !s.eyes)) console.warn(`stage: ${scene.id || "scene"} is still a film (LIVED.md)`);
+  // (what a shot did when it began still happens, at its time)
+  shots.reduce((t, s) => (s.start && scene.left.push([t, s.start]), t + s.t), 0);
+  scene.left.sort((a, b) => a[0] - b[0]);
+  scene.shots = [];
   return scene;
 }
+// ---------- your own part in it ----------
+const STAGE_PUT = [0, 0, 0];
+// is this point in your view now? cone: how far off the middle (radians), far: metres
+function stageSeen(at, cone = 0.45, far = 60) {
+  const p = stageSpot(at, STAGE_PUT), e = USE_CAM.eye, x = p[0] - e[0], y = p[1] - e[1], z = p[2] - e[2], l = len3(x, y, z); // prettier-ignore
+  if (l > far) return false;
+  return Math.abs(turnTo(USE_CAM.yaw, Math.atan2(z, x))) < cone && Math.abs(Math.atan2(y, len2(x, z)) - USE_CAM.pitch) < cone;
+}
+// may this beat go now? (its `wait` is met, or it waited long enough)
+function stageGoes(b, dt) {
+  const w = b[3];
+  if (!w) return true;
+  if (w.see ? stageSeen(w.see, w.cone, w.far) : w.near ? len2(val(w.near[0]) - BODY.x, val(w.near[1]) - BODY.z) < w.near[2] : w.when()) return true;
+  if ((STAGE.waited += dt) < (w.most ?? 8)) return false;
+  if (w.else) callSafe("stage else", w.else);
+  return true;
+}
+// something to do with E held down: { say, at, near, secs, most, tick(k), done(k) } (LIVED.md)
+function stageAct(o) {
+  stageActStop();
+  STAGE.act = Object.assign(o, { k: 0, left: o.most ?? 1e9, up: !stageActKey() });
+  return o;
+}
+function stageActStop() {
+  if (STAGE.act) (hudAsk(null), (STAGE.act = null));
+}
+const stageActKey = () => !!(STAGE.key || KEYS.KeyE || (PLAYWITH.pad.down && PLAYWITH.pad.down[2]));
+const stageActHere = a => !a.at || (len3(...stageSpot(a.at, STAGE_PUT).map((v, i) => v - USE_CAM.eye[i])) < (a.near ?? 2) && stageSeen(a.at, 0.6));
+function stageActTick(dt) {
+  const a = STAGE.act;
+  if (!a || TALK.on) return;
+  const down = stageActKey(), here = stageActHere(a); // prettier-ignore
+  if (!down) a.up = true; // (a key that was down before it began does not count)
+  a.on = here && down && a.up;
+  a.k = a.secs ? clamp(a.k + (a.on ? dt / a.secs : -dt / a.secs / 2), 0, 1) : a.on ? 1 : 0;
+  if (a.tick) callSafe("stage act", a.tick, a.k, a.on);
+  if (STAGE.act !== a) return;
+  const over = a.k >= 1 ? 1 : (a.left -= dt) <= 0 ? 0 : null; // prettier-ignore
+  if (over === null) return;
+  stageActStop();
+  if (over) KEYS.KeyE = false;
+  if (a.done) callSafe("stage act done", a.done, over);
+}
+// something holds or drags your body, and you keep your eyes and your keys: { to: () => [vx, vz], slow: 0..1, most }. null: it lets go
+const stageGrip = g => (STAGE.grip = g ? { slow: 0, most: 10, ...g, t: 0 } : null);
+function stageGripTick(dt) {
+  const g = STAGE.grip;
+  if (g && g.to && !BODY.pose) {
+    // (moved a little each frame: the next step of the body keeps it out of the walls)
+    const v = g.to();
+    BODY.x += clamp(v[0], -8, 8) * dt;
+    BODY.z += clamp(v[1], -8, 8) * dt;
+  }
+  if (g && (g.t += dt) > g.most) (console.warn(`stage: held for ${g.most} s (${g.why || "?"}): let go`), stageGrip(null));
+}
+// your head goes there softly, once, until you move it yourself
+const stageNudge = (at, secs = 1.2) => bodyGaze(() => stageSpot(at, [0, 0, 0]), secs, 0.25, 0, 2.2);
 // go to shot number i
 function stageShot(i) {
   const S = STAGE, s = (S.on.shots || [])[i]; // prettier-ignore
@@ -80,7 +134,7 @@ function stageStop(skipped) {
 }
 // no scene and nothing left of one: from the top, from a save, into another part
 function stageClear() {
-  Object.assign(STAGE, { on: null, cam: null, out: false, back: 0, bars: 0, barsTo: 0, fade: 1, fadeTo: 1, shake: 0, title: 0, key: false, hint: 0 });
+  Object.assign(STAGE, { on: null, cam: null, out: false, act: null, grip: null, back: 0, bars: 0, barsTo: 0, fade: 1, fadeTo: 1, shake: 0, title: 0, key: false, hint: 0 });
   stageSub("");
 }
 // the picture shakes: amp 0..1, for so many seconds (also in your own eyes)
@@ -250,11 +304,17 @@ function directorTick(dt) {
   if (!idle || !S.idle) stageShow(dt);
   S.idle = idle;
   if (!stageHolds()) callSafe("stage warm", stageWarm);
+  stageActTick(dt);
+  stageGripTick(dt);
   if (!s) return;
   S.t += dt;
   S.st += dt;
   S.blendT += dt;
-  for (let i = 0; i < s.left.length && STAGE.on === s; i++) if (s.left[i][0] <= S.t) callSafe("stage beat", s.left.splice(i--, 1)[0][1]);
+  while (s.left.length && s.left[0][0] <= S.t && STAGE.on === s) {
+    if (!stageGoes(s.left[0], dt)) { S.t = s.left[0][0]; break; } // prettier-ignore
+    S.waited = 0;
+    callSafe("stage beat", s.left.shift()[1]);
+  }
   if (STAGE.on !== s) return;
   if (s.tick) callSafe("stage tick", s.tick, S.t, dt);
   if (STAGE.on !== s) return;
@@ -430,6 +490,8 @@ addEventListener("DOMContentLoaded", () => {
   worldTick = dt => (directorTick(STAGE.real), world(dt)); // (the camera keeps its own time, whatever the world does)
   inputRead = () => {
     read();
+    const g = STAGE.grip;
+    if (g) ((INPUT.f *= g.slow), (INPUT.s *= g.slow), (INPUT.run = INPUT.run && g.slow > 0.7));
     if (!stageHolds()) return;
     INPUT.f = INPUT.s = 0;
     INPUT.run = false;
@@ -438,18 +500,25 @@ addEventListener("DOMContentLoaded", () => {
     STAGE.wayWas = INPUT.to;
   };
   // what you press while it holds you does nothing but skip, or answer a talk
-  pressUse = second => (stageHolds() && !TALK.on ? undefined : press(second));
+  pressUse = second => (STAGE.act && !TALK.on && stageActHere(STAGE.act) ? undefined : press(second));
   lookBy = (x, y) => (outside() || (stageHolds() && STAGE.cam && STAGE.cam.look) ? undefined : by(x, y));
   fightKey = code => (stageHolds() ? !["Escape", "KeyP"].includes(code) && !TALK.on : key(code));
   fightMouse = (b, down) => (stageHolds() ? true : mouse(b, down));
   padFight = (...a) => (stageHolds() ? undefined : padF(...a));
   uiOpen = (...a) => (stageHolds() ? undefined : ui(...a));
   fightHurt = (n, at, sure) => (stageHolds() ? false : hurt(n, at, sure));
-  saveNow = () => (stageHolds() ? undefined : save());
+  saveNow = () => (STAGE.on || STAGE.grip ? undefined : save()); // (not in the middle of something that happens)
   playFresh = (...a) => (stageClear(), fresh(...a));
   saveLoad = (...a) => (stageClear(), load(...a));
   playPart = (...a) => (stageClear(), part(...a));
-  useLook = cam => { look(cam); if (stageHolds() && USE) ((USE = null), hudAsk(null)); }; // prettier-ignore
+  useLook = cam => {
+    look(cam);
+    const a = STAGE.act;
+    if (!a || TALK.on || !stageActHere(a)) return void (STAGE.asked && ((STAGE.asked = false), stageStyle(el("ask"), "--held", "0"), USE || hudAsk(null)));
+    ((USE = null), (STAGE.asked = true));
+    hudAsk({ say: () => val(a.say), at: a.at ? () => stageSpot(a.at, STAGE_PUT) : () => BODY_AHEAD() });
+    stageStyle(el("ask"), "--held", a.k.toFixed(2)); // (css/stage.css: a line under the words fills up)
+  };
   handsPlace = cam => { hands(cam); if (outside() || (stageHolds() && STAGE.cam && STAGE.cam.hands === false)) for (const m of PLACE.movers) if (m.eye && !m.hidden) m.hidden = true; if (outside()) for (const s of [-1, 1]) for (const m of HANDS.arms[s].list) m.hidden = true; }; // prettier-ignore
   selfPlace = cam => {
     const you = STAGE.on ? STAGE.cam && !STAGE.cam.eyes && STAGE.cam.you : STAGE.back > STAGE.backS * 0.5 && STAGE.backYou; // (on the way back it goes before you are in it)
