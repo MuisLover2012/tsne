@@ -110,11 +110,11 @@ function padFight(down, hit, dt) {
   M.leapHeld = down[0];
   if (BODY.pose) return void ((hit(0) || hit(2)) && pressUse());
   inputRead(); // (which way you go, for the dodge, the leap and the slide)
-  if (hit(0)) (lowSet(false), moveLeap());
+  if (hit(0)) (lowSet(false), askBody("leap"));
   if (hit(1)) padLow();
-  if (hit(2) && !fightUse()) USE ? pressUse() : gunReload();
+  if (hit(2) && !fightUse()) USE ? pressUse() : askHand("load");
   if (hit(3)) USE && USE.say2 && USE.say2() ? pressUse(true) : gunNext();
-  if (hit(4)) moveDodge();
+  if (hit(4)) askBody("dodge");
   if (hit(5)) ironKey(true);
   if (!down[5] && M.padIron) ironKey(false);
   M.padIron = down[5];

@@ -137,6 +137,7 @@ function placeStart(id) {
   callSafe("questUses", questUses);
 }
 function playGo() {
+  askDrop(); // (nothing you pressed before the menu happens after it)
   PLAYWITH.locked = performance.now();
   menuShut();
   // what the first moment of a place would have to make, before it instead of in it

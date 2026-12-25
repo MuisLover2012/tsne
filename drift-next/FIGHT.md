@@ -24,6 +24,8 @@ second each), and **what is in the gun** (you see it on the gun).
 | leap | Space | over gaps, crates and shin-high shots | off walls, twice |
 | the slow moment | dodge at the last instant | the world runs at a fifth, you do not | longer, and shots you brush past come along with you |
 
+A dodge or leap pressed up to 0.15 s too early still counts; a gun or a load asked for while you take another gun comes after it (js/66b-asked.js; `tools/feel.js`).
+
 ## Six ways to play
 (How the guns are meant. The skills no longer follow these six: they follow your moves, see `SKILLS.md`.)
 

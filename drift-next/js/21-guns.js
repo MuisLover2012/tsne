@@ -512,15 +512,15 @@ function fightMouse(button, down) {
   return true;
 }
 function gunKey(code) {
-  if (code === "KeyR") return (gunReload(), true);
+  if (code === "KeyR") return (askHand("load"), true); // (66b: pressed while you take a gun, it still counts)
   const n = "1234".indexOf(code.slice(5));
-  if (code.startsWith("Digit") && n >= 0) return (gunTake(armsSlot(n)), true); // (1, 2 your two guns, 3 the hand weapon, 4 what you throw, again: the next of those)
+  if (code.startsWith("Digit") && n >= 0) return (askHand(armsSlot(n)), true); // (1, 2 your two guns, 3 the hand weapon, 4 what you throw, again: the next of those)
   return false;
 }
 // the next of the guns you have
 function gunNext() {
   const L = [...GUN.belt, GUN.arm, GUN.bag].filter(id => id && GUN.have.includes(id));
-  if (L.length) gunTake(L[(L.indexOf(GUN.id) + 1) % L.length]);
+  if (L.length) askHand(L[(L.indexOf(askGun()) + 1) % L.length]);
 }
 function gunTake(id) {
   if (!GUNS[id] || id === GUN.id || GUN.state === "swap" || !GUN.have.includes(id)) return;
