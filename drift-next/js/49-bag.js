@@ -637,7 +637,7 @@ function bagDraw() {
   hudText(
     e.querySelector(".words"),
     T
-      ? `<h2>${T.name}${it.n > 1 ? `<i>${it.n}</i>` : ""}</h2><small>${[it.hot || box ? "Stolen" : GEAR_KINDS[T.kind] || "", T.worth ? `worth ${T.worth}` : "", `${S.w} by ${S.h}`].filter(Boolean).join(" &middot; ")}</small><p>${T.say}</p>${T.rows ? `<p class="more">${T.rows === 1 ? "One more row" : T.rows + " more rows"} in your bag while you wear it.</p>` : ""}`
+      ? `<h2>${T.name}${it.n > 1 ? `<i>${it.n}</i>` : ""}</h2><small>${[it.hot || box ? "Stolen" : GEAR_KINDS[T.kind] || "", T.worth ? `worth ${relicCold(it.id) && !T.arm ? 1 : T.worth}` : "", `${S.w} by ${S.h}`].filter(Boolean).join(" &middot; ")}</small><p>${T.say}${T.kind === "relic" && !T.arm && !fact("skills.relic." + it.id) ? " Used up, it is cold, and nobody pays for it." : ""}</p>${T.rows ? `<p class="more">${T.rows === 1 ? "One more row" : T.rows + " more rows"} in your bag while you wear it.</p>` : ""}`
       : `<p class="none">${G.items.length ? "Choose a thing to see it." : "Your bag is empty."}</p>`,
   );
   const acts = BAG.held
