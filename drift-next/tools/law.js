@@ -57,6 +57,29 @@ function tools() {
     return T.till(() => PLACE.id === "cell" && !LAW.fade, 5) && (T.step(1), true);
   };
   T.out = () => T.till(() => PLACE.id === "well", 6) && (T.step(0.5), true);
+  T.must = (ok, what) => {
+    if (!ok) throw new Error("not so: " + what);
+    return true;
+  };
+  // a step or two before somebody, face to face
+  T.before = (id, d = 1.5) => {
+    const p = mindBody(id);
+    bodyPlace(p.pos[0] + Math.cos(p.yaw) * d, p.pos[2] + Math.sin(p.yaw) * d, p.yaw + Math.PI);
+    PLAYTEST.look(p.pos[0], 1.45, p.pos[2]);
+    return p;
+  };
+  // point a gun at them, by the key of it
+  T.point = id => {
+    BODY.gaze = null; // (your eyes still on whom you talked to before)
+    T.before(id);
+    (armGive("skip"), gearShow("arm.skip"));
+    T.step(0.8);
+    const p = T.before(id);
+    T.step(0.2);
+    T.must(USE && USE.say2 && USE.say2() === "Point it at them", "a row to point it at " + id);
+    USE.go2();
+    return p;
+  };
   T.say = () => HUD.bubbles.filter(b => b.t > 0).map(b => b.person.id + ": " + b.text);
 }
 const CASES = {
@@ -92,6 +115,17 @@ const CASES = {
     ["deal", () => [JT.jail("hauler", 5, {}), cellBrask(), JT.pick("What if"), JT.pick("The stall keeper"), JT.till(() => cellIs().done, 8), cellLeave("deal"), JT.out(), fact("law.told"), !!mindBody("sava"), lawStand("well"), lawStand("guard")]],
     ["saved and opened again", () => [JT.jail("hauler", 12, {}), JT.till(() => !BODY.pose && !TALK.on, 20), saveNow(), placeStart("well"), saveLoad(), JT.step(1), PLACE.id, [BODY.x, BODY.z], lawFine(), QUEST.cells, PLACE.uses.map(u => u.say && u.say()).filter(Boolean), JT.say()]],
     ["the man walks with you", () => [JT.begin("hauler", 5, { "walk.check": "talk" }, "well", [20, 2, 0]), (QUEST.step = "docks"), withHere(), JT.step(1), WITH.on, lawKnow("theft", 5), lawCell(), JT.till(() => PLACE.id === "cell" && !LAW.fade, 6), WITH.on, JT.step(1), cellFree("served"), cellLeave("served"), JT.out(), JT.step(4), WITH.on, QUEST.step, !!mindBody("man"), JT.say()]],
+  ],
+  // what you do in front of people, and what they make of it (js/69b-town.js)
+  town: [
+    ["guards go and look", () => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), JT.before("issa"), JT.step(0.5), crimeDone("theft", { of: "issa", seen: true }), JT.must(JT.till(() => LAW.mode === "come", 45), "they come"), bodyPlace(9.5, 7, 0), JT.must(JT.till(() => LAW.men.some(p => len2(p.x - LAW.at[0], p.z - LAW.at[2]) < 2.6), 25), "they walk to where it was"))],
+    ["and stop you if you stayed", () => ["issa", "ulm", "gorm"].map(id => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), JT.before(id), JT.step(0.5), crimeDone("theft", { of: id, seen: true }), JT.must(JT.till(() => TALK.on, 60), "stopped for " + id)))],
+    ["a gun at a steady one", () => (JT.begin("hauler", 5, {}, "docks"), [JT.point("dock2"), JT.step(1), JT.must(TOWN.held.dock2 && TOWN.held.dock2.mode !== "look", "hands up"), JT.must(lawNum("law.did.threat"), "booked"), JT.step(6), JT.must(TOWN.held.dock2, "as long as it points"), USE.go2(), JT.must(JT.till(() => !TOWN.held.dock2, 20), "and then on with the work")].length)],
+    ["a gun at a timid one", () => (JT.begin("hauler", 5, {}, "docks"), ((p, x, z) => [JT.step(3), JT.must(len2(p.x - x, p.z - z) > 2, "off they go"), bodyPlace(-48, 14, 0), JT.must(JT.till(() => !TOWN.held.dock1 && !LAW.tell, 90), "and home again")].length)(JT.point("dock1"), mindBody("dock1").x, mindBody("dock1").z))],
+    ["first words, and the story still told", () => ["theft", "threat", "assault"].map(k => (JT.begin("hauler", 9, {}, "berth-row"), (TOWN.place = null), JT.before("w1", 1.2), JT.step(0.3), (LAW.quiet = 60), crimeDone(k, { of: "w1", seen: true }), (LAW.tell = null), JT.step(0.2), PLACE.uses.find(u => u.say && /^Talk/.test(u.say()) && len2(val(u.at)[0] - mindBody("w1").pos[0], val(u.at)[2] - mindBody("w1").pos[2]) < 0.6).go(), JT.must(TALK.on && Object.values(TOWN_WORDS).flat().includes(TALK.node.say[0]), "a sour word"), ((first, on) => [first, JT.must(TALK.on === on && TALK.id !== "townword" && TALK.opts.length > 1, "and the rest"), TALK.opts.length])(TALK.node.say[0], TALK.on, JT.till(() => TALK.id !== "townword" && TALK.ready, 15))))],
+    ["a crowd", () => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), JT.before("issa"), JT.step(0.5), (LAW.quiet = 60), crimeDone("assault", { of: "issa", seen: true }), JT.step(1.2), ((n, far) => [n, JT.must(n > 1, "they turn to it"), JT.must(TOWN.quiet > 5, "it goes quiet"), JT.must(JT.till(() => TOWN.quiet <= 0, 40) && JT.till(() => !Object.keys(TOWN.held).length || LAW.mode, 60), "and it passes")])(Object.keys(TOWN.held).length))],
+    ["an errand, and back to the stall", () => (JT.begin("hauler", 5, {}, "well", [15.4, 2.4, 1.57]), (TOWN.trip = 0), (TOWN.go = 1), JT.must(JT.till(() => townAway("sava"), 8), "off she goes"), JT.must(JT.till(() => mindBody("sava").x > 30, 40), "to the cook"), JT.must(JT.till(() => !TOWN.held.sava, 60) && len2(mindBody("sava").x - 13.4, mindBody("sava").z - 6.14) < 0.15, "and home"))],
+    ["bumped, stared at, heard twice", () => (JT.begin("hauler", 5, {}, "docks"), JT.before("dock2", 1.6), PLAYTEST.hold("KeyW ShiftLeft"), JT.step(1.2), PLAYTEST.hold(""), JT.must(TOWN.bumps.dock2 && mindOf("dock2").anger > 0, "a bump is minded"), JT.begin("hauler", 5, {}, "docks"), JT.before("dock2", 1.6), JT.step(9), JT.must(TOWN.looked.dock2, "a stare is noticed"), (TOWN.quiet = 0), [1, 2, 3].map(() => townHush(mindBody("dock2"), "x")).join() === "false,false,true" || JT.must(false, "twice, then rest"))],
   ],
   says: [["page", () => (JT.begin("choir", 5, { "job.box": "straight", "row.ilsePaid": true, "row.believer": true }, "well", [25, -3, 0]), Object.keys(GROUPS).map(g => g + " " + lawStand(g)).concat(lawPage().length, MENUS.says()[1].length))]],
 }; // prettier-ignore

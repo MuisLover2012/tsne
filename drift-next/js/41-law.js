@@ -99,7 +99,8 @@ function lawBook(kind, of, eyes, o) {
     if (LAW.mode !== "fight" && mindBody(guard) && lawReach()) lawAfter([mindBody(guard)], 0.6);
     return;
   }
-  const who = eyes.filter(id => !SILENT.includes(id) && lawWould(id, of, kind));
+  // (with a weapon on them they go nowhere: they tell once it is off them, 69b)
+  const who = eyes.filter(id => !SILENT.includes(id) && lawWould(id, of, kind) && !(id === of && townLater(id, { kind, of, n })));
   if (who.length) lawTeller(who, { kind, of, n });
 }
 // they know of it now
@@ -126,6 +127,8 @@ function lawTeller(ids, what) {
   const free = ids.map(mindBody).filter(p => p && !p.sitting && Math.abs(p.base || 0) < 0.1 && Math.abs(BODY.y) < 1.2 && lawPlace()),
     p = free.filter(lawCanTell).sort((a, b) => vdist(b.pos, [BODY.x, 0, BODY.z]) - vdist(a.pos, [BODY.x, 0, BODY.z]))[0];
   const T = (LAW.tell = { ...what, id: p ? p.id : ids[0], t: 0, walk: !!p, left: p ? 26 : 15, said: false });
+  // (guards in earshot need no fetching)
+  if (!p && lawEar()) ((T.left = 3.4), (T.near = true));
   if (!p) return void (mindBody(T.id) && worldAfter(1.2, () => say(mindBody(T.id), "Guards! Somebody get the guards!", 2.4)));
   T.was = SCENES.actors[p.id];
   T.home = [p.x, p.z, p.yaw];
@@ -137,6 +140,8 @@ function lawTeller(ids, what) {
   T.use = { at: () => p.neck.p, near: 2.1, say: () => (LAW.tell === T && !TALK.on ? `Stop ${p.name && !/keeper|Runner|Guard/i.test(p.name) ? p.name : "them"}` : ""), go: () => lawTellStop(T, p) };
   PLACE.uses.unshift(T.use);
 }
+// a guard who hears a shout from where you are
+const lawEar = () => PEOPLE.find(p => p.feet && !p.hidden && lawGroup(p.id) === "guard" && len2(p.x - BODY.x, p.z - BODY.z) < 15);
 // where a teller goes: a guard who is there, or the way out
 function lawTellTo() {
   const g = PEOPLE.find(p => p.feet && !p.hidden && lawGroup(p.id) === "guard" && Math.abs(p.base || 0) < 0.1),
@@ -207,7 +212,7 @@ function lawTellTick(dt) {
   LAW.tell = null;
   const g = p && PEOPLE.find(q => q.feet && !q.hidden && lawGroup(q.id) === "guard" && len2(q.x - p.x, q.z - p.z) < 2.5);
   if (g) (say(p, "That one. There.", 2), mindGlance(g, "you", 4));
-  lawGuardsCome([BODY.x, 0, BODY.z], g ? 1.6 : lawStand("cards") === "out" ? 4 : 9);
+  lawGuardsCome([BODY.x, 0, BODY.z], g || T.near ? 1.6 : lawStand("cards") === "out" ? 4 : 9);
 }
 
 // ---------- where guards can walk, and where they come in ----------
@@ -285,7 +290,7 @@ function lawEnter() {
     if (p.hidden && !S.after) (jobPut(p.id, ...P.in[i]), personPose(p, 1 / 60));
   });
   if (P.door && PLACE.doors[P.door]) doorSet(PLACE.doors[P.door], true);
-  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0, seen: false, said: false, shown: false });
+  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0, up: 0, again: 0, turned: -1, seen: false, said: false, shown: false });
   men.forEach((p, i) => worldAfter(P.door ? 0.7 + i * 0.6 : i * 0.5, () => LAW.mode === "come" && lawWalk(p, S.at[0] + i * 0.8, S.at[2] + i * 0.5, 1.5)));
 }
 // these guards come straight at you
@@ -295,12 +300,25 @@ function lawAfter(men, secs = 0.5) {
   LAW.at = [BODY.x, 0, BODY.z];
   men = [...men, ...all];
   for (const p of men) (delete SCENES.actors[p.id], armRest(p, 0, 0.5), armRest(p, 1, 0.5), personLook(p, "you"));
-  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0, seen: true, next: secs });
+  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0, up: 0, again: 0, turned: -1, seen: true, next: secs });
+  worldAfter(secs * 0.6, () => LAW.mode === "come" && LAW.men === men && lawGoLook(men));
+}
+// to where it happened, by legs: as near as the ground they know lets them come
+function lawGoLook(men) {
+  men.forEach((p, i) => {
+    const [x, , z] = LAW.at,
+      a0 = Math.atan2(p.z - z, p.x - x) + i * 0.7;
+    p.face = Math.atan2(z - p.z, x - p.x);
+    if (len2(p.x - x, p.z - z) < 1.3) return;
+    const taken = men.slice(0, i).map(q => (q.path ? q.path[q.path.length - 1] : [q.x, q.z]));
+    for (const r of [0.9, 1.5, 2.2, 3.2, 4.4])
+      for (const a of [0, 0.7, -0.7, 1.5, -1.5]) if (lawWalk(p, x + Math.cos(a0 + a) * r, z + Math.sin(a0 + a) * r, 1.6) && !taken.some(q => len2(q[0] - p.path[p.path.length - 1][0], q[1] - p.path[p.path.length - 1][1]) < 0.7)) return; // prettier-ignore
+  });
 }
 // can this guard see you, and does he know you?
 function lawSees(p, far = 11) {
   const d = len2(p.x - BODY.x, p.z - BODY.z);
-  return d < far && lawKnown(d) && !bodyHidden(p.x, p.z) && Math.abs(turnTo(p.yaw + (p.headYaw || 0) * 0, Math.atan2(BODY.z - p.z, BODY.x - p.x))) < 1.35 && useSees([...p.head()], USE_CAM.eye);
+  return d < far && lawKnown(d) && !bodyHidden(p.x, p.z) && Math.abs(turnTo(p.yaw + (p.headYaw || 0) * 0, Math.atan2(BODY.z - p.z, BODY.x - p.x))) < 1.47 && useSees([...p.head()], USE_CAM.eye);
 }
 // they go home, or out
 function lawGone() {
@@ -339,9 +357,13 @@ function lawGuardTick(dt) {
     d = Math.min(...men.map(p => len2(p.x - BODY.x, p.z - BODY.z)));
   if (!men.length) return void (L.mode = "");
   if (!lawReach()) {
-    if ((L.lost += dt) > 3) (lawSay("Up there. We'll wait. Everybody comes down.", 3), lawMark(-0.3), lawGone());
+    // you are upstairs: they come and stand below, look up, and wait a good while
+    if (!L.up) ((L.up = 1e-3), (L.at = [BODY.x, 0, BODY.z]), men.forEach(p => (personLook(p, "you"), p.path || (p.face = Math.atan2(BODY.z - p.z, BODY.x - p.x)))), lawGoLook(men));
+    if (L.up < 3 && L.up + dt >= 3) lawSay("Up there. We'll wait. Everybody comes down.", 3);
+    if ((L.up += dt) > 24) ((L.up = 0), lawSay("Nothing. As always.", 2.6), lawMark(-0.3), lawGone());
     return;
   }
+  if (L.up) Object.assign(L, { up: 0, lost: 0, turned: -1 });
   const see = men.some(p => lawSees(p, L.mode === "run" ? 14 : 11));
   if ((L.next -= dt) > 0) return;
   if (L.mode === "come") {
@@ -357,18 +379,25 @@ function lawGuardTick(dt) {
         if (len2(p.x - BODY.x, p.z - BODY.z) > e + 0.35) lawWalk(p, BODY.x + Math.cos(a) * e, BODY.z + Math.sin(a) * e, lawHeat() > 1 ? 1.9 : 1.4);
         else p.path = null;
       });
+      L.at = [BODY.x, 0, BODY.z];
       if (d < 5 && !L.said) ((L.said = true), lawSay(lawHeat() > 1 ? "You. Stay where you are." : "Hold on a moment.", 2.2));
       // (a counter between you: they stop you over it)
       L.over = d < 3.2 && BODY.pace < 0.4 && men.every(p => p.v < 0.15) ? (L.over || 0) + 0.35 : 0;
       if ((d < 1.45 || L.over > 1.2) && !TALK.on && !BODY.pose) return ((L.over = 0), void lawStop(men[0]));
       if (BODY.pace > 1.3 && d > 2.2 && L.said) return void lawRun(); // (you did not wait)
+    } else if (L.again < 5 && !men.some(p => p.path) && men.some(p => len2(p.x - L.at[0], p.z - L.at[2]) > 4.6)) (L.again++, lawGoLook(men)); // (a long way is walked in pieces)
+    else if (L.lost > 0.3 && L.lost < 5 && !men.some(p => p.path) && Math.floor(L.lost / 1.4) !== L.turned) {
+      // (they are where it was: one looks one way, the other the other)
+      L.turned = Math.floor(L.lost / 1.4);
+      men.forEach((p, i) => (p.face += (i ? -1 : 1) * [1.7, 1.9, -1.4, 1.6][L.turned % 4]));
+      L.lost += 0.35;
     } else if (L.lost > 0.6 && !L.shown && PLACE.id === "well" && HEIST.mode === "shout" && heistZone() !== "hall") {
       // (you duck behind his counter: he points, and they come in)
       L.shown = true;
       L.lost = 0;
       heistTell("In here! Behind there! Look!", 2.4);
       men.forEach((p, i) => lawWalk(p, BODY.x + i * 0.5, BODY.z + 0.75, 1.6) || lawWalk(p, 12.2 + i * 0.7, PAWN.cage + 0.75, 1.6));
-    } else if ((L.lost += men.some(p => p.path) ? 0 : 0.35) > 5) (lawSay(fact("law.mark") ? "Not here. Somebody will talk." : "Nothing. As always.", 2.6), lawGone());
+    } else if ((L.lost += men.some(p => p.path) ? 0 : 0.35) > 5.5) (lawSay(fact("law.mark") ? "Not here. Somebody will talk." : "Nothing. As always.", 2.6), lawGone());
     return;
   }
   // running
@@ -760,8 +789,8 @@ function lawTick(dt) {
   LAW.quiet = Math.max(0, LAW.quiet - dt);
   if (PLACE.lawShut) {
     const S = PLACE.lawShut,
-      go = lawWanted() && lawStand("well") !== "in" && !lawHid.on ? (len2(BODY.x - S.x, BODY.z - S.z) < 9 || S.k > 0.5 ? 1 : 0) : 0;
-    if (go && !S.go) (sfx("doorShut", [S.x, 1.6, S.z], 0.9), mindBody("runa") && say(mindBody("runa"), "Closed. Till they've found you.", 2.6));
+      go = townShut() ? 1 : lawWanted() && lawStand("well") !== "in" && !lawHid.on ? (len2(BODY.x - S.x, BODY.z - S.z) < 9 || S.k > 0.5 ? 1 : 0) : 0;
+    if (go && !S.go) (sfx("doorShut", [S.x, 1.6, S.z], 0.9), mindBody("runa") && say(mindBody("runa"), lawWanted() ? "Closed. Till they've found you." : "Closed. Closed!", 2.6));
     S.go = go;
     if (S.k !== go) ((S.k = go > S.k ? Math.min(1, S.k + dt * 1.3) : Math.max(0, S.k - dt * 0.7)), (S.m.at[1] = 1.42 * (1 - smooth(S.k))));
   }

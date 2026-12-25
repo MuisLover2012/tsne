@@ -86,8 +86,13 @@ const WK = {
   // how fast the body really turns, whoever turns it (enemies and you do that by themselves), and where it faced a moment ago
   spin: 25,
   yawWas: 26,
+  // round a bend: how far the hips go out over the feet (metres to the left), and how far the trunk leans in (radians to the right)
+  shift: 27,
+  bank: 28,
+  // how far the feet are out to the left from under him
+  out: 29,
 };
-const gaitNew = () => { const w = new Float64Array(27); w[WK.rest] = 1e9; w[WK.fwd] = 1; w[WK.len] = 0.5; w[WK.stand] = 1.15; w[WK.rate] = 1.7; w[WK.hipWas] = NaN; return w; }; // prettier-ignore
+const gaitNew = () => { const w = new Float64Array(30); w[WK.rest] = 1e9; w[WK.fwd] = 1; w[WK.len] = 0.5; w[WK.stand] = 1.15; w[WK.rate] = 1.7; w[WK.hipWas] = NaN; return w; }; // prettier-ignore
 // the floor under a foot of this person at (x, z): their own, or the place's where they take stairs
 const footFloor = (p, x, z) => (p.stairs && PLACE.ground ? PLACE.ground(x, z) : p.base);
 // where the ankle is for a foot at (x, z) pointing yaw: heel raised about the ball (over 0), or toes raised about the heel (under 0)
@@ -154,19 +159,20 @@ function footPivot(p, f, dt) {
   f.z -= Math.sin(f.yaw) * B;
 }
 // where a walking foot comes down: `ahead` metres on from the body, its own side, never on or across the other foot
-function footAim(p, f, other, ahead, yaw, left = 0) {
+function footAim(p, f, other, ahead, yaw) {
   const w = p.W,
     G = p.gait,
     c = Math.cos(yaw),
     s = Math.sin(yaw),
     wide = (lerp(G.width, 0.055, w[WK.run]) + p.fat * 0.02 + p.crouch * 0.03) * p.k * f.side;
-  // (where the way bends, the foot comes down on the bend)
-  const turn = clamp(w[WK.curve] * left * 0.6, -0.6, 0.6),
-    ax = w[WK.dx] - w[WK.dz] * turn,
-    az = w[WK.dz] + w[WK.dx] * turn,
-    al = ahead / len2(ax, az);
-  let x = p.pos[0] + ax * al + s * wide,
-    z = p.pos[2] + az * al - c * wide;
+  // (where the way bends, the foot comes down on the bend: where the body will be when it is over it, not straight on)
+  const bend = clamp((w[WK.curve] * ahead) / Math.max(0.5, p.v), -1.2, 1.2),
+    q = bend * 0.5,
+    al = ahead * (1 - (bend * bend) / 24),
+    fc = Math.cos(q) * al,
+    fs = Math.sin(q) * al;
+  let x = p.pos[0] + w[WK.dx] * fc - w[WK.dz] * fs + s * wide,
+    z = p.pos[2] + w[WK.dz] * fc + w[WK.dx] * fs - c * wide;
   const apart = ((x - other.x) * s - (z - other.z) * c) * f.side,
     least = 0.115 * p.k;
   if (other.swing === 0 && apart < least) {
@@ -196,7 +202,8 @@ function footAim(p, f, other, ahead, yaw, left = 0) {
 // the feet: a planted one stays exactly where it is; the cycle, driven by the ground covered along (dx, dz), lifts one and puts it down ahead
 function stepFeet(p, dt, dx, dz) {
   const w = p.W,
-    [a, b] = p.feet,
+    a = p.feet[0],
+    b = p.feet[1],
     going = !!p.path && p.v > 0.07 && p.sit < 0.02,
     c = Math.cos(p.yaw),
     s = Math.sin(p.yaw),
@@ -233,7 +240,8 @@ function stepFeet(p, dt, dx, dz) {
     w[WK.across] = -w[WK.dx] * s + w[WK.dz] * c;
   }
   w[WK.run] += (smooth(clamp((p.v - 2.35) / 0.5, 0, 1)) * (going ? 1 : 0) - w[WK.run]) * Math.min(1, 6 * dt);
-  if (!w[WK.on]) for (const f of p.feet) if (f.strike) f.strike = Math.abs(f.strike) < 0.002 ? 0 : f.strike * Math.exp(-15 * dt);
+  if (!w[WK.on]) for (let i = 0; i < 2; i++) if (p.feet[i].strike) p.feet[i].strike = Math.abs(p.feet[i].strike) < 0.002 ? 0 : p.feet[i].strike * Math.exp(-15 * dt);
+  if (!going) w[WK.curve] *= Math.max(0, 1 - 8 * dt);
   if (going) stepCycle(p, dt);
   else if (w[WK.on]) {
     // the ground stops: a foot in the air comes down beside the other
@@ -241,7 +249,8 @@ function stepFeet(p, dt, dx, dz) {
     for (const f of p.feet) if (f.swing > 0) ((f.free = true), (f.dur = 0.44));
     p.gap = 0.05;
   } else if (a.swing === 0 && b.swing === 0 && p.gap <= 0 && p.prep <= 0 && p.sit < 0.02) stepSettle(p);
-  for (const f of p.feet) {
+  for (let i = 0; i < 2; i++) {
+    const f = p.feet[i];
     if (f.swing === 0 || !f.free) continue;
     f.swing = Math.min(1, f.swing + (dt / f.dur) * (going ? 1 + p.v * 0.6 : 1));
     if (f.swing < 0.7) {
@@ -263,13 +272,15 @@ function stepFeet(p, dt, dx, dz) {
 // one step of the walking cycle
 function stepCycle(p, dt) {
   const w = p.W,
-    [a, b] = p.feet,
+    a = p.feet[0],
+    b = p.feet[1],
     G = p.gait,
     v = p.v,
     k = p.k,
     run = w[WK.run];
   let L = lerp(0.57 * Math.pow(v, 0.45) * G.long, 0.37 * v, run) * k;
   L *= (w[WK.fwd] < -0.2 ? 0.7 : 1) * (1 - 0.56 * Math.abs(w[WK.across])) * (1 - 0.2 * p.crouch);
+  L *= 1 - 0.34 * clamp((Math.abs(w[WK.curve]) - 0.5) / 2, 0, 1); // (round a corner the steps are short: the feet stay under him)
   // on stairs a step is one tread, or two when there is hurry
   w[WK.stair] = 0;
   if (
@@ -316,7 +327,8 @@ function stepCycle(p, dt) {
   const due = stand * L - land + 0.04 * k; // (how far it is left behind when all goes as it should)
   let rate = v / L;
   if (a.swing > 0 || b.swing > 0) rate = Math.max(rate, 1.25);
-  for (const f of p.feet) {
+  for (let i = 0; i < 2; i++) {
+    const f = p.feet[i];
     if (f.swing > 0) continue;
     const behind = (p.pos[0] - f.x) * w[WK.dx] + (p.pos[2] - f.z) * w[WK.dz],
       off = len2(p.pos[0] - f.x, p.pos[2] - f.z);
@@ -355,7 +367,6 @@ function stepCycle(p, dt) {
           o,
           Math.min(v * left + (w[WK.across] * f.side < 0 ? lerp(land, out, aside) : land), Math.max(0, w[WK.rest]) + 0.02),
           p.yaw + clamp(w[WK.spin] * left * 0.8, -0.6, 0.6),
-          left,
         );
         f.land = w[WK.stair] ? 0 : footTilt(p, run);
       }
@@ -371,7 +382,8 @@ function stepSettle(p) {
   let pick = null,
     worst = 0.07;
   const turn = p.W[WK.spin];
-  for (const f of p.feet) {
+  for (let i = 0; i < 2; i++) {
+    const f = p.feet[i];
     restSpot(p, f, p.pos[0], p.pos[2], p.yaw);
     let err = len2(f.tx - f.x, f.tz - f.z) + Math.abs(turnTo(f.yaw, f.tyaw)) * 0.17;
     if (turn * f.side < -0.3) err += 0.05; // (turning, the foot on that side opens first)
@@ -677,7 +689,8 @@ function footStep(p, f, o) {
 function poseStep(p, dt) {
   const w = p.W,
     G = p.gait,
-    [fl, fr] = p.feet,
+    fl = p.feet[0],
+    fr = p.feet[1],
     M = p.moving,
     pi = Math.PI,
     speed = clamp(p.v / 1.3, 0.45, 1.35),
@@ -691,6 +704,12 @@ function poseStep(p, dt) {
   else if (p.prep > 0) still = p.prepSide * 0.045;
   else still = p.stance.on * p.stance.shift + Math.sin(p.t * 0.43) * Math.sin(p.t * 0.17 + 1) * 0.012;
   p.sway += (lerp(still, over, M) - p.sway) * Math.min(1, lerp(6, 16, M) * dt);
+  // (never like a plank: the hips stay over the feet, and only the trunk leans a little into the bend)
+  const lat = ((fl.ankle[0] + fr.ankle[0]) / 2 - p.pos[0]) * p.root.x[0] + ((fl.ankle[2] + fr.ankle[2]) / 2 - p.pos[2]) * p.root.x[2],
+    bent = w[WK.curve] * w[WK.fwd] * w[WK.pace];
+  w[WK.out] = lat;
+  w[WK.shift] += (clamp(lat * 0.8, -0.14, 0.14) * (w[WK.on] ? 1 : M) * (1 - p.sit) - w[WK.shift]) * Math.min(1, 13 * dt);
+  w[WK.bank] += (clamp(bent * 0.045, -0.13, 0.13) * M - w[WK.bank]) * Math.min(1, 5 * dt);
   const quick = Math.min(1, 14 * dt),
     fore = clamp(w[WK.fwd], -0.6, 1);
   w[WK.yaw] += (-Math.cos(pi * p.ph) * G.yaw * speed * fore * M - w[WK.yaw]) * quick;
@@ -705,10 +724,11 @@ function gaitArms(p, i) {
     run = w[WK.run],
     fw = -Math.cos(Math.PI * (p.ph - 0.09)) * p.arms[i].side * clamp(w[WK.fwd], -0.5, 1),
     amp = Math.min(0.5, (0.09 + 0.14 * p.v) * G.arm) * (1 + run * 0.15) * (1 - p.fat * 0.2);
-  GAIT_ARMS[0] = (fw > 0 ? fw * amp * (1 - run * 0.25) : fw * amp * (0.85 + run * 0.35)) * M + 0.02 - run * 0.2 + Math.sin(p.breath * 0.5 + i) * 0.012;
+  // (as far behind the hip as before it: the shoulder makes up for the bend that an elbow always has)
+  GAIT_ARMS[0] = (fw > 0 ? fw * amp * (1 - run * 0.25) : fw * amp * (1.12 + run * 0.08)) * M + 0.02 - run * 0.2 - (0.08 + G.elbow * 0.2) * M * (1 - run) + Math.sin(p.breath * 0.5 + i) * 0.012; // prettier-ignore
   // (running the elbows stay bent: the hand comes up before the chest and goes down past the hip)
   GAIT_ARMS[1] =
-    0.13 + M * (G.elbow * 0.6 + Math.max(0, fw) * amp * 0.75) * (1 - run) + run * (1.62 + fw * 0.42) + p.crouch * 1.05 * (1 - run * 0.6);
+    0.13 + M * (G.elbow * 0.6 + Math.max(0, fw) * amp * 0.5) * (1 - run) + run * (1.62 + fw * 0.42) + p.crouch * 1.05 * (1 - run * 0.6);
   GAIT_ARMS[2] = run * M * (0.35 + 0.65 * Math.max(0, fw)); // how far the forearm comes in before the body
 }
 
