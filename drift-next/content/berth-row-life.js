@@ -875,7 +875,7 @@ addLife("berth-row", S => {
     };
 
   // ---------- the shove at N5: Venn is put out with a bag (once) ----------
-  const nearN5 = () => typeof QUEST !== "undefined" && QUEST.on && QUEST.dressed && BODY.z > 0 && Math.abs(BODY.x - 30) < 6,
+  const nearN5 = () => typeof QUEST !== "undefined" && QUEST.on && QUEST.dressed && BODY.z > 0 && Math.abs(BODY.x - 30) < 13, // (early enough to see it as you come, not to hear it behind you)
     atTarn = () => who("tarn").neck.p,
     atVenn = () => who("venn").neck.p,
     backOf = dx => o => toWorld(o, who("venn").chest, dx, 0.22 * who("venn").k, -0.13),

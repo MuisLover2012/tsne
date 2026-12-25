@@ -448,7 +448,7 @@ function whoPage() {
     e.innerHTML = `<div class="cards"><h2>What were you, before you ran for others?</h2><div class="six">${Object.entries(BACKGROUNDS)
       .map(
         ([id, b]) =>
-          `<button data-from="${id}" class="${id === WHO.from ? "on" : ""}"><img src="content/pics/${id}.jpg" alt=""><h3>${b.name}</h3><p>${b.say}</p><p class="can">${b.can}</p><p class="cost">${b.cost}</p></button>`,
+          `<button data-from="${id}" class="${id === WHO.from ? "on" : ""}"><img src="content/pics/${id}.jpg" alt=""><h3>${b.name}</h3><p>${b.line}</p><p class="can">${b.can}</p><p class="cost">${b.cost}</p></button>`,
       )
       .join("")}</div><div class="foot"><button data-do="back">‹ Mirror</button><button data-do="next" class="go">This was me ›</button></div></div>`;
   else {

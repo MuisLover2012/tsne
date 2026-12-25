@@ -275,6 +275,11 @@
 #who .six .cost {
   color: rgb(var(--ink) / 0.7);
 }
+/* only the one you look at says what it gives and what it costs */
+#who .six button:not(.on) .can,
+#who .six button:not(.on) .cost {
+  display: none;
+}
 /* the two questions */
 #who .ask {
   justify-content: center;

@@ -194,3 +194,13 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 - **All other screens** (`css/deep.css`): lists, answers, the shop's counter and the title lie back (`--lie`; less on phones).
 - `data-files` in `index.html` = the number of script tags. One too many and "Loading" stays on the first screen.
 - **One look now** (24 Dec, sem: "yes this is good"): 13 for everybody, whatever an older save says. Looks 7 to 12 and their files are gone (in git before this commit); `#ui=1` to `3` still show the plain ones.
+
+## The first hour (round 2, "hour")
+- **Broke at Kesh's table** (`keshWork`, content/jobs.js): who can't pay or sit, and gets no loan, may work it off. `job.debt.work` = he sent you for what
+  Dorrel keeps in his boots; brought (`job.debt.way` = boots): even, two cells, and what Tamo paid. `job.debt.plan` = spared: you told Dorrel instead, and he
+  tells you of the kettle. No errand left: `card.after` = he waits till after the run, and tells you of the kettle himself.
+- **The task** (`gunTask`, content/story.js): Tamo's price as he last named it, your cells, and one way you know. The J page begins with the task.
+- **A stolen or forced gun**: telling him so brings his view back to even (`manThinks(-came.view)`), never above buying. He takes the loss with you in the hall
+  (`lossTick`): Tamo finds his case empty as the two of you pass.
+- **Hints** (js/69-hints.js): one line at first need, each once, facts `hint.NAME`.
+- **Venn at the lift** (`vennRuns`): you walked past his shove, so he comes after you and asks. `job.shove` = lent: he sleeps in your bed; or tarnout: Hob goes.
