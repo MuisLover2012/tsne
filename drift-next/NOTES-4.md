@@ -76,6 +76,9 @@ Also set, for later: `big.heard` / `big.asked` / `big.swore`. `bigShout(why)` = 
 - **Heist to Skills**: `const DARK` in js/24-skills.js (line 515) clashes with `DARK` in js/05-kit.js: the whole of 24 does not load, and 20-moves then stops with "GREATS is not defined". Please rename yours (for example `DARKENED`).
 - **Heist: the kind and way**: the thing is `tack`, `kind: "gun", gun: "tack"`. Besides `heist.gun` I also write `gun.way` ("bought" "stolen" "force" "blackmail"). I read Story's facts `story.knows.pawn / .price / .back / .secret / .paid` (not my first list above: `.gun .goods .owner .key .knock` are dropped). `heist.told`: you shouted his secret over the plaza. `heist.pressed`: how the blackmail ended.
 - **More facts of mine**: `heist.price`, `heist.said`, `heist.how` (what your talk did to his price), `heist.vent` (crawl way open), `heist.key`, `heist.fought`.
+- **Haggling, since the second round**: the moves appear when something lies on the scale. Under 5 cells nobody bargains. Words bring a price down to `DEAL_STOP`; the last bit
+  costs a thing of yours in the deal, a favour (next time you pay what they ask) or your name (the other keeper asks 12% more from then on): `tradeAsks`. The gun of the story is free of this.
+  Each keeper has one weapon found nowhere else (`only` in `SHOP_ARMS`, 45): put aside for 5 cells or more, half the price after a favour. Test: `tools/ties.js`.
 - **The shop screen, for UI**: `tradeOpen(id, { want, give })` opens it for any keeper with a `trade` row in `SHOPS` (tells, words). The sums are pure (`deal...` functions at the top of 40); the look is only `tradeDraw` and css/trade.css. A used-up patience pip has the class `out`: do not give a button there that name.
 - **Hooks**: `heistNoise(x, z, metres, "step" | "creak" | "bell" | "thing")` he hears it; `heistGate(open)` the gate at the shop front. Far from the shop he does not go to his kettle.
 - Tests: `node tools/heist.js [--only sums,buy,secret,steal,crawl,caught,force,fight,phone] [--pics DIR]`: every way to the gun played.
@@ -194,3 +197,13 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 - **All other screens** (`css/deep.css`): lists, answers, the shop's counter and the title lie back (`--lie`; less on phones).
 - `data-files` in `index.html` = the number of script tags. One too many and "Loading" stays on the first screen.
 - **One look now** (24 Dec, sem: "yes this is good"): 13 for everybody, whatever an older save says. Looks 7 to 12 and their files are gone (in git before this commit); `#ui=1` to `3` still show the plain ones.
+
+## The first hour (round 2, "hour")
+- **Broke at Kesh's table** (`keshWork`, content/jobs.js): who can't pay or sit, and gets no loan, may work it off. `job.debt.work` = he sent you for what
+  Dorrel keeps in his boots; brought (`job.debt.way` = boots): even, two cells, and what Tamo paid. `job.debt.plan` = spared: you told Dorrel instead, and he
+  tells you of the kettle. No errand left: `card.after` = he waits till after the run, and tells you of the kettle himself.
+- **The task** (`gunTask`, content/story.js): Tamo's price as he last named it, your cells, and one way you know. The J page begins with the task.
+- **A stolen or forced gun**: telling him so brings his view back to even (`manThinks(-came.view)`), never above buying. He takes the loss with you in the hall
+  (`lossTick`): Tamo finds his case empty as the two of you pass.
+- **Hints** (js/69-hints.js): one line at first need, each once, facts `hint.NAME`.
+- **Venn at the lift** (`vennRuns`): you walked past his shove, so he comes after you and asks. `job.shove` = lent: he sleeps in your bed; or tarnout: Hob goes.

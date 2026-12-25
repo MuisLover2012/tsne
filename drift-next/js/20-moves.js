@@ -513,7 +513,8 @@ function movesStep(dt) {
   FIGHT.calm = Math.max(0, (FIGHT.calm || 0) - dt);
   if (!FIGHT.calm) FIGHT.breath = Math.min(FIGHT.most, FIGHT.breath + dt / stageNow().back);
   // over the edge: it hurts, and you are back where you last stood
-  if (pit && !b.ground && !b.falling) b.falling = 0.001;
+  // (on the bottom too: a hand that was taking you to a thing can walk you in, and lets go down there)
+  if (pit && (!b.ground || b.y < -2.4) && !b.falling) b.falling = 0.001;
   if (b.falling && (b.falling += dt) > 0.05 && (b.y < -2.4 || (b.ground && pit))) {
     fightHurt(1, null, true);
     const yaw = b.yaw,
@@ -554,12 +555,12 @@ function fightKey(code) {
   if (FIGHT.down > 1.2) return (fightAgain(), true);
   const now = performance.now();
   if (code === "KeyA" || code === "KeyD" || code === "KeyS") {
-    if (MOVE.tap === code && now - MOVE.tapAt < 260) ((KEYS[code] = true), inputRead(), moveDodge(), (MOVE.tap = ""));
+    if (MOVE.tap === code && now - MOVE.tapAt < 260) ((KEYS[code] = true), inputRead(), askBody("dodge"), (MOVE.tap = ""));
     else ((MOVE.tap = code), (MOVE.tapAt = now));
     return false;
   }
-  if (code === "Space") return (inputRead(), moveLeap(), true);
-  if (code === "KeyQ") return (inputRead(), moveDodge(), true);
+  if (code === "Space") return (inputRead(), askBody("leap"), true); // (66b: a little too early still counts)
+  if (code === "KeyQ") return (inputRead(), askBody("dodge"), true);
   if (code === "KeyC") return (moveSlide(), false);
   if (code === "KeyE" && fightUse()) return true;
   if (code === "KeyG") return (cloudMake(), true);
@@ -577,6 +578,7 @@ function fightHurt(n, at, sure) {
   FIGHT.mercy = 0.8;
   FIGHT.hurt = Math.max(FIGHT.hurt, Math.min(1, 0.35 + n * 0.9));
   FIGHT.from = at ? Math.atan2(at[2] - BODY.z, at[0] - BODY.x) : null;
+  if (at && len2(at[2] - BODY.z, at[0] - BODY.x) > 0.1) hurtFrom(n);
   MOVE.dipV -= Math.min(0.6, 0.15 + n * 0.5);
   sfx("hurt", null, Math.min(1, 0.45 + n * 0.6));
   if (FIGHT.hp <= 0) {
@@ -586,6 +588,16 @@ function fightHurt(n, at, sure) {
     sfx("fall", null, 1);
   }
   return true;
+}
+// where the last blows came from: three red arcs round the middle of the picture, each on the side of its blow, wider the worse it was
+const HURTS = [0, 1, 2].map(() => ({ a: 0, k: 0, n: 0 }));
+function hurtFrom(n) {
+  let h = HURTS[0];
+  for (const q of HURTS) if (q.k < h.k) h = q;
+  for (const q of HURTS) if (q.k > 0 && Math.abs(turnTo(q.a, FIGHT.from)) < 0.35) h = q; // (from the same side: the same arc, wider)
+  h.n = Math.min(2, h.k > 0 ? h.n + n : n);
+  h.a = FIGHT.from;
+  h.k = 1.25;
 }
 // up again after a lost fight: the place as it was
 function fightAgain() {
@@ -614,6 +626,7 @@ function fightHud() {
 #fight .word.tip { top: 88%; font-size: 1.05em } #fight .sign { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0 }
 #fight .sign::before { content: ""; position: absolute; left: -90px; top: -40vmin; width: 180px; height: 22px; background: rgb(255 128 48); clip-path: polygon(0 100%, 14% 30%, 50% 0, 86% 30%, 100% 100%, 82% 62%, 50% 38%, 18% 62%) }
 #fight .sign.blow::before { background: rgb(255 66 36); height: 34px }
+#fight .from { position: absolute; left: 50%; top: 50%; width: 46vmin; height: 46vmin; margin: -23vmin; border-radius: 50%; box-sizing: border-box; opacity: 0; border: 1.5vmin solid rgb(255 60 34); -webkit-mask: conic-gradient(from calc(var(--w) * -1), transparent, #000 calc(var(--w) * .7), #000 calc(var(--w) * 1.3), transparent calc(var(--w) * 2)); mask: conic-gradient(from calc(var(--w) * -1), transparent, #000 calc(var(--w) * .7), #000 calc(var(--w) * 1.3), transparent calc(var(--w) * 2)) }
 #fight .hit.last { scale: 1.8; }
 #fight .hit { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0; background: linear-gradient(45deg, transparent 46%, #ffe3b4 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #ffe3b4 46% 54%, transparent 54%); -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px) }
 #fight .word { position: absolute; left: 0; right: 0; top: 44%; text-align: center; font-size: 1.25em }
@@ -622,7 +635,7 @@ function fightHud() {
     document.head.append(style);
     e = document.createElement("div");
     e.id = "fight";
-    e.innerHTML = `<div class="veil slow"></div><div class="veil hurt"></div>${'<div class="sign"></div>'.repeat(4)}<div class="hit"></div>
+    e.innerHTML = `<div class="veil slow"></div><div class="veil hurt"></div>${'<div class="sign"></div>'.repeat(4)}${'<div class="from"></div>'.repeat(3)}<div class="hit"></div>
 <div class="row hp"></div><div class="row br"></div><div class="word" hidden></div>`;
     $("hud").prepend(e);
     const T = document.createElement("div");
@@ -635,10 +648,10 @@ function fightHud() {
     for (const [name, right, bottom, size, press, up, drag] of [
       ["Shoot", 22, 88, 76, () => fightMouse(0, true), up0, true],
       ["Trick", 24, 174, 60, () => fightMouse(2, true), up2, true],
-      ["Dodge", 112, 90, 62, () => (inputRead(), moveDodge())],
-      ["Leap", 112, 20, 62, () => ((MOVE.leapHeld = true), inputRead(), moveLeap()), () => (MOVE.leapHeld = false)],
+      ["Dodge", 112, 90, 62, () => (inputRead(), askBody("dodge"))],
+      ["Leap", 112, 20, 62, () => ((MOVE.leapHeld = true), inputRead(), askBody("leap")), () => (MOVE.leapHeld = false)],
       ["Gun", 98, 162, 50, () => gunNext()],
-      ["Load", 184, 20, 50, () => gunReload()],
+      ["Load", 184, 20, 50, () => askHand("load")],
       ["Iron", 160, 164, 50, () => ironKey(true), () => ironKey(false)],
       ["Cloud", 87, 250, 50, () => cloudMake()],
       ["Grab", 252, 20, 62, () => fightUse()],
@@ -667,6 +680,7 @@ function fightHud() {
       hurt: q(".hurt"),
       slow: q(".slow"),
       signs: [...e.querySelectorAll(".sign")],
+      from: [...e.querySelectorAll(".from")],
       hit: q(".hit"),
       word: q(".word"),
       pads: T,
@@ -725,6 +739,17 @@ function fightHud() {
     fade(s, v);
     if (v > 0) ((s.style.transform = `rotate(${Math.round((g.a * 180) / Math.PI)}deg)`), s.classList.toggle("blow", !!g.blow));
   }
+  // where you were hit from; it turns with you
+  for (let i = 0; i < 3; i++) {
+    const h = HURTS[i],
+      s = FHUD.from[i];
+    fade(s, Math.min(1, h.k * 1.6) * 0.95);
+    if (h.k <= 0) continue;
+    const d = Math.round((turnTo(BODY.yaw, h.a) * 180) / Math.PI),
+      w = Math.round(17 + 16 * h.n);
+    if (s.at !== d) s.style.transform = `rotate(${(s.at = d)}deg)`;
+    if (s.wide !== w) s.style.setProperty("--w", `${(s.wide = w)}deg`);
+  }
   const word =
     FIGHT.down > 1.2
       ? PLAYWITH.now === "pad"
@@ -779,6 +804,8 @@ function aimHelp(dt) {
 }
 // a fight's place has been opened (or left)
 function fightOpen() {
+  askDrop();
+  for (const h of HURTS) h.k = 0;
   FIGHT.place = PLACE;
   FIGHT.on = !!PLACE.fight;
   FIGHT.most = stageNow().most;
@@ -826,9 +853,11 @@ function fightTick(dt) {
   FIGHT.t += dt;
   FIGHT.mercy = Math.max(0, FIGHT.mercy - mine);
   FIGHT.hurt = Math.max(0, FIGHT.hurt - mine * 1.9);
+  for (let i = 0; i < 3; i++) if (HURTS[i].k > 0 && (!FIGHT.down || HURTS[i].k > 0.6)) HURTS[i].k -= mine; // (you fall: you go on seeing who it was)
   FIGHT.mark = Math.max(0, (FIGHT.mark || 0) - mine * 6);
   MOVE.fell = Math.max(0, MOVE.fell - mine);
   if (FIGHT.down) ((FIGHT.down += mine), (INPUT.f = INPUT.s = 0));
+  askTick(mine);
   if (typeof foesTick === "function") foesTick(dt);
   if (typeof gunsTick === "function") gunsTick(dt, mine);
   if (typeof steamTick === "function") steamTick(dt);

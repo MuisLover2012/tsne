@@ -449,7 +449,7 @@ function raiderGuns(e, dt, d) {
     e.gunT = 0;
     e.n = 0;
     e.wind = g.heavy ? SP_WIND : 0.28;
-    if (g.heavy) sfx("foewind", null, 0.6);
+    if (g.heavy) sfx("foewind", null, 0.75);
     return;
   }
 }
@@ -541,7 +541,7 @@ function helmRead() {
   helmOnce("boostpad", b(10) || (T && T.boost), () => (H.boostOn = !H.boostOn));
   H.boostKey = !!(k.ShiftLeft || k.ShiftRight);
   if (H.away) H.fire = false;
-  if (H.dead > 3.2 && !helmStory()) helmOnce("again", k.Space || k.KeyE || H.trig || b(0) || (T && T.dash), spFightAgain);
+  if (H.dead > 3.2 && !helmStory()) helmOnce("again", k.Space || k.KeyE || H.trig || b(0) || (T && T.dash), () => spFightAgain(Math.max(0, H.wave - 1))); // (from the ones who got you)
 }
 // call f as a button goes down
 function helmOnce(name, down, f) {
@@ -996,7 +996,8 @@ function spFightStart(id) {
 }
 // is this the ambush of the story? Then losing it is no end: she lies dead in the lane, and the big ship comes for you all the same (39b-fall)
 const helmStory = () => QUEST.on && QUEST.step === "raid" && PLACE.id === "lane";
-function spFightAgain() {
+// the whole fight again; `wave`: from that wave on (0 the first), and the ones before it stay beaten
+function spFightAgain(wave = 0) {
   const S = SPACE.ship;
   S.at.fill(0);
   S.vel.fill(0);
@@ -1004,7 +1005,10 @@ function spFightAgain() {
   S.yaw = S.pitch = S.roll = 0;
   HELM.seed = 7;
   spFightStart(HELM.raid);
+  if (wave > 0) ((HELM.wave = wave), (HELM.quiet = (SPFIGHTS[HELM.raid][wave].after || 0) - 2)); // (they are there in two seconds)
 }
+// what your hands can do, for whoever has not fought in her yet
+const helmHands = () => PLAYWITH.now === "touch" ? "Left thumb moves her, Dash gets her out of the way.<br>Hold: your guns fire at the one you hold." : PLAYWITH.now === "pad" ? padSay("The left stick moves her, {A} dashes.<br>{RT} fires, {LT} fires heavy. {Y} locks on.") : "W A S D moves her, Space dashes.<br>Left mouse fires, right fires heavy. X locks on."; // prettier-ignore
 function spFightTick(dt) {
   const H = HELM,
     F = SPFIGHTS[H.raid];
@@ -1028,7 +1032,8 @@ function spFightTick(dt) {
         const a = H.aim[0] + (i ? -w.side : w.side);
         raiderNew(k, S.at[0] + Math.cos(a) * w.far, S.at[1] + w.far * w.up, S.at[2] + Math.sin(a) * w.far);
       });
-      hudTell(w.say, 4);
+      hudTell(H.wave || H.taught ? w.say : `${w.say}<br><small>${helmHands()}</small>`, H.wave || H.taught ? 4 : 9);
+      if (!H.wave) H.taught = true; // (once each time you play)
       sfx("shipalarm", null, 0.6);
       H.wave++;
     }
@@ -1217,7 +1222,6 @@ function helmSit(quick) {
   for (const [s, m] of [[1, "stick"], [-1, "lever"]]) handTouch(s, helmGrip(H.kit[m], s), quick ? 0.01 : 0.9); // prettier-ignore
   $("dot").style.visibility = "hidden";
   helmThumbs();
-  if (H.raid) hudTell(PLAYWITH.now === "touch" ? "Left thumb moves her, right thumb turns. Hold a raider, and your left thumb also takes her up and down." : PLAYWITH.now === "pad" ? padSay("Left stick moves her, right stick turns. {A} dashes. {Y} holds on to a raider. {VIEW}: get up.") : "W A S D to move, E and Q up and down. Space to dash. X holds on to a raider.", 7); // prettier-ignore
 }
 function helmRise() {
   const H = HELM;

@@ -35,6 +35,8 @@ again as much. So: read it, slip through it, hit back. Hits close together stagg
 then `lance`, one strong pilot (hull 760): it opens by sowing purple lights across your way that hang, wake and come one after another, later two yellow wheels turning against each other.
 **Close passes pay:** eight shots that just miss load a free heavy shot: at once, 2.6 times as strong, always staggers. Beads round the sight count them.
 **Fair:** a raider you cannot see does not shoot, nor one closer than 20 m or behind a wreck; a shot from outside your view passes by.
+**Lost?** You go on from the raiders who got you, whole again; the ones before stay beaten (`spFightAgain(wave)`; in the story losing is no end). The first raider's line also
+says what your hands can do, once each time you play (`helmHands`).
 Measured by `tools/flight.js` (10 fights each): who dodges well wins 10 of 10 with 5 plates; the two middling pilots win about half, mostly with 1 to 3 plates; who flies straight always loses.
 
 ## What a hit does (no bars on the glass)

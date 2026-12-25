@@ -130,6 +130,28 @@ function TOOLS() {
     J.until("up from the cards", 12, () => !BODY.pose);
     J.note("CARDS", `${c0} -> ${QUEST.cells} cells, marker ${!!fact("bar.marker")}`);
   };
+  // what Kesh has for you now: the first words of the answer that seats you, "work" when he wants something else, "" for nothing
+  J.keshWay = () => {
+    J.to(9.4, 6.4, { tol: 1.2 });
+    J.use("Talk to Kesh");
+    J.until("Kesh", 10, () => TALK.on && TALK.ready);
+    const has = r => TALK.opts.some(o => r.test(o[0])), way = has(/^Put in/) ? "Put in" : has(/^Lend me/) ? "Lend me" : has(/work it off|Is there work/) ? "work" : ""; // prettier-ignore
+    if (way === "work") J.talk(has(/work it off/) ? "Then let me work it off" : "Is there work", "I'll go and sit");
+    else J.talk("");
+    J.s(1);
+    return way;
+  };
+  // Kesh's errand: what Dorrel keeps in his boots, and out to the Well
+  J.workOff = () => {
+    J.to(4.4, 3.4, { tol: 0.35 });
+    J.use("Talk to Dorrel");
+    J.talk("What have you got");
+    J.to(9.4, 6.4, { tol: 1.2 });
+    J.use("Talk to Kesh");
+    J.talk("About Dorrel", "Four cells");
+    if (keshOwed() || !fact("story.knows.paid")) throw new Error(`the errand is done, and you owe ${keshOwed()}, know ${storyKnown()}`);
+    J.leave();
+  };
   // out of the bar into the Well by yourself, and back in
   J.leave = () => {
     J.to(2.2, 7.9);
@@ -518,8 +540,17 @@ module.exports = {
         J.hatch();
         J.haggle();
         if (TRADE.on && J.pay()) return;
-        // (short of it: another evening at the table, or on tick from Kesh, as a player would)
-        for (let i = 0; i < 4 && QUEST.step !== "show"; i++) { if (QUEST.cells < 4 && fact("card.debt")) { J.note("BROKE", "nobody lends any more: steals it after all"); return J.steal(); } J.s(2); J.back(); J.cards(24, 14, QUEST.cells >= 4 ? "Put in" : "Lend me"); J.leave(); J.hatch(); J.haggle(); if (TRADE.on) J.pay(); } // prettier-ignore
+        // (short of it: another evening at the table, or on tick from Kesh; when he deals to you no more, what he wants instead)
+        for (let i = 0; i < 5 && QUEST.step !== "show"; i++) {
+          J.s(2);
+          J.back();
+          const way = J.keshWay();
+          J.note("SHORT", `${QUEST.cells} cells, owes ${fact("card.debt") || 0}: ${way || "nothing at Kesh's table"}, task "${HUD.line}"`);
+          if (!way) return (J.leave(), J.steal());
+          if (way === "work") { J.workOff(); if (!fact("story.knows.secret")) J.ask("hale", "Ask about a gun", "Did you ever", "What else", "Stand up"); J.hatch(); J.know(["He talks", "What he gave"], "Say it quietly"); if (TRADE.on) J.haggle(); } // prettier-ignore
+          else (J.cards(24, 14, way), J.leave(), J.hatch(), J.haggle());
+          if (TRADE.on) J.pay();
+        }
         if (QUEST.step !== "show") throw new Error("never enough cells");
       }],
       ["back to the bar", () => J.back()],

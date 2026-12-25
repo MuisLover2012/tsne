@@ -11,12 +11,24 @@ const SHOP_ARMS = {
     show: 4,
     say: "Behind her, on the shelf with the lids. She counts these twice.",
     trust: [],
+    only: {
+      arm: "needle",
+      say: "Long and thin, in a blanket behind the lids. She has never said whose it was.",
+      asks: "Bring her box down without looking in it, and it is half the price.",
+      favour: () => fact("job.box") === "straight",
+    },
   },
   tamo: {
     sells: ["elder", "stitch", "baton", "longhand", "torch", "sparrow", "hammer", "dray", "tie"],
     show: 4,
     say: "In the case. Nobody came back for it.",
     trust: ["widow", "limpet", "anvil", "hush", "lob", "thresher", "skip", "arc", "gyre"],
+    only: {
+      arm: "swap",
+      say: "Under three cloths. He doesn't like to touch it.",
+      asks: "Open the lane's crate up in the hold, and it is half the price.",
+      favour: () => !!fact("raid.crate"),
+    },
   },
 };
 const shopArmsOpen = () => !QUEST.on || !!fact("story.gunShown");
@@ -31,11 +43,20 @@ function shopArms(id) {
       ),
     row = (a, say, note) => ({ thing: armThing(a), say: `${GUNS[a].say} ${say}`, note, got: () => armGive(a, 1) });
   return [
+    ...shopOnly(id),
     ...some(S.sells, S.show).map(a => row(a, S.say, "")),
     ...(shopTrusts(id)
       ? some(S.trust, 2).map(a => row(a, "Forbidden. From under the floor, and he looks at the door first.", "Forbidden"))
       : []),
   ];
+}
+// the one weapon you find with this keeper and nowhere else: something to save for. What you put down for it comes off the price
+function shopOnly(id) {
+  const O = SHOP_ARMS[id].only;
+  if (!O || gearHas(armThing(O.arm))) return [];
+  const thing = armThing(O.arm), half = O.favour(), paid = fact(shopFact(id, "aside")) || 0, ask = Math.round(shopPrice(id, thing) * (half ? 0.5 : 1)); // prettier-ignore
+  const full = Math.max(0, ask - paid), least = Math.max(0, Math.round(ask * SHOPS[id].trade.least) - paid); // prettier-ignore
+  return [{ thing, full, least, free: least < 1, aside: true, paid, say: `${GUNS[O.arm].say} ${O.say}${half ? "" : " " + O.asks}`, note: paid ? `Yours for the rest: ${paid} paid` : half ? "Half the price, for you" : "Nowhere else", got: () => (factSet(shopFact(id, "aside"), 0), armGive(O.arm, 1)) }]; // prettier-ignore
 }
 // the gun of the story was taken from you before you could show it: it is back where such things go
 const gunCameBack = () => QUEST.on && !!fact("heist.gun") && !!fact("story.gunWanted") && !fact("story.gunShown") && !storyGun();

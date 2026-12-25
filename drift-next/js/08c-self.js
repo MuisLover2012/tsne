@@ -3,7 +3,7 @@
 // Your eyes sit in a head on a neck, as everybody's do (12): NECK says where that neck's joint is from them, and `selfNod` (called by bodyCam)
 // tips your eyes round it when you look down. `selfStand` works out neck, trunk and hips for a frame; arms (08b) hang from its shoulders.
 const SELF = { k: 1.035, thigh: 0.435, shin: 0.435, ankle: 0.085, wide: 0.095, back: 0.1, parts: {}, on: false, fat: 0, w: 1, hk: 1.1, look: null, blink: 3, gaze: [0, 0], sh: [0.2, 0.3, -0.004], now: { mode: "", N: [0, 0, 0], U: [0, 1, 0], H: [0, 0, 0], yaw: 0, floor: 0, flat: 0, done: false }, cf: null }; // prettier-ignore
-const NECK = { ahead: 0.1, up: 0.135, fwd: 0.1, drop: 0.075 }; // your eyes from the neck's joint; how far they go ahead and down as you look all the way down
+const NECK = { ahead: 0.1, up: 0.135, fwd: 0.1, drop: 0.075, back: 0.085 }; // your eyes from the neck's joint; how far they go ahead and down as you look all the way down; back: how far your chest draws back then
 // what you wear, as a look (js/12a-looks.js): the thin night clothes, barefoot, and the work clothes from your locker
 const WEARS = {
   night: { skin: "you", make: 3, top: "jersey", suit: [0.36, 0.4, 0.47], under: [0.36, 0.4, 0.47], dark: [0.31, 0.35, 0.42], hide: [0.3, 0.34, 0.41], bare: true },
@@ -512,9 +512,11 @@ function selfStand(cam) {
       N = S.N;
     // (the deck is where your body stands; whatever your eyes do over it, your knees make up for it)
     S.floor = put ? ey - lerp(WALK.eye, WALK.eyeLow, low) - b.lift : b.see.y;
-    N[0] = ex - c * NECK.ahead;
+    // (looking down you draw your chest and belly in and back, so that you see your feet: the eyes stay where they are)
+    const back = NECK.ahead + NECK.back * smooth(clamp((-cam.pitch - 0.45) / 0.75, 0, 1)) * (1 - clamp(low, 0, 1)) * (put ? 0 : 1);
+    N[0] = ex - c * back;
     N[1] = ey - NECK.up;
-    N[2] = ez - q * NECK.ahead;
+    N[2] = ez - q * back;
     // the lower you are, the further your seat goes back and your chest forward; in a slide you lie back instead. The hips are where that puts them
     const slide = smooth(clamp(GUN.slide, 0, 1)), // (eased: 21)
       bend = long * 0.63 * clamp(low, 0, 1) * (1 - 2 * slide),

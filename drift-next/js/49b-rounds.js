@@ -1,8 +1,8 @@
 // ===== rounds: gunfire that is gunfire. Fast rounds you see as a line of light and hear crack past your ear, guns with weight, and a torch that throws fire =====
 // 22 says when somebody shoots (SHAPES), roundNew says where it goes; foeShotStep (22) flies it. Nobody dodges a round by eye: you break their aim.
 // How sure a shooter is of you (f.sure, 0 to 1) grows while he sees you, and goes when you leave his sight, dodge or slide. ROUNDS.on = false: they never hit
-const ROUNDS = { on: true, theirs: [], yours: [], byT: 0, soft: 0, flames: [], fi: 0, tongue: 0, lickT: 0, heat: 0 };
-const ROUNDN = { best: 0.68, learn: 1.7, forget: 1.1, mend: 3.6, mendRate: 0.45 }; // best: how often the best shot hits you, standing still, near; mend: seconds till a part-lost mark comes back
+const ROUNDS = { on: true, theirs: [], yours: [], byT: 0, soft: 0, flames: [], fi: 0, tongue: 0, lickT: 0, heat: 0, stood: 0, x: 0, z: 0 }; // stood: how long you have been on the same spot, (x, z)
+const ROUNDN = { best: 0.68, learn: 1.45, forget: 1.1, mend: 3.6, mendRate: 0.45 }; // best: how often the best shot hits you, standing still, near; mend: seconds till a part-lost mark comes back
 for (let i = 0; i < 150; i++) ROUNDS.flames.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, r: 0.1, seed: hash(i * 3.7), wet: false }); // prettier-ignore
 const RND = v3(), RNQ = v3(), BRASS = [0.5, 0.31, 0.1]; // prettier-ignore
 
@@ -11,12 +11,13 @@ const RND = v3(), RNQ = v3(), BRASS = [0.5, 0.31, 0.1]; // prettier-ignore
 function roundChance(f, d) {
   const b = BODY, v = len2(b.vx, b.vz); // prettier-ignore
   let k = ROUNDN.best * (f.K.sure || 1) * lerp(0.3, 1, f.sure || 0) * lerp(1, 0.4, smooth(clamp((d - 5) / 13, 0, 1)));
-  k *= lerp(1, 0.5, clamp((v - 0.5) / 3.2, 0, 1)); // (walk and he has to lead you, run and he mostly cannot)
+  k *= lerp(1, 0.45, clamp((v - 0.5) / 3, 0, 1)); // (walk and he has to lead you, run and he mostly cannot)
   if (MOVE.kind || !b.ground) k *= 0.35;
+  k *= lerp(1, 1.75, clamp((ROUNDS.stood - 1) / 2.5, 0, 1)); // (who stays on one spot is found, round after round)
   if (b.low > 0.5) k *= 0.85;
   if (f.hip) k *= 0.6;
   if (Math.abs(turnTo(b.yaw, Math.atan2(f.p.z - b.z, f.p.x - b.x))) > 1) k *= 0.45; // (from where you do not look: a warning first)
-  return ROUNDS.on ? k : 0;
+  return ROUNDS.on ? Math.min(0.92, k) : 0;
 }
 function roundNew(f, s) {
   const M = f.tip.mat, b = BODY, x0 = M[12], y0 = M[13], z0 = M[14], ghost = len2(f.tx - b.x, f.tz - b.z) > 2.4; // prettier-ignore
@@ -305,6 +306,8 @@ function torchGout() {
 
 // ---- every moment ----
 function gunfireTick(dt) {
+  if (len2(BODY.x - ROUNDS.x, BODY.z - ROUNDS.z) > 1.3) ((ROUNDS.x = BODY.x), (ROUNDS.z = BODY.z), (ROUNDS.stood = 0));
+  else ROUNDS.stood += dt;
   for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
     const f = fL[fI];
     if (f.dead || !(f.K.gun || f.K.fly)) continue;
@@ -344,7 +347,7 @@ function gunfireTick(dt) {
   };
   foesOpen = () => {
     open();
-    ROUNDS.byT = ROUNDS.soft = 0;
+    ROUNDS.byT = ROUNDS.soft = ROUNDS.stood = 0;
     for (const q of ROUNDS.flames) q.on = false;
   };
   foesTick = dt => (tick(dt), gunfireTick(dt));

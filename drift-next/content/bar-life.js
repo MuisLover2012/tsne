@@ -630,6 +630,8 @@ Object.assign(CARD_HOST, {
       late = fact("card.debtLate"),
       lend = !owe && mood !== "angry" && !ban ? [[`Lend me ${KESH_LOAN.gives} cells`, "lend"]] : [],
       pay = owe && has >= owe ? [[`Here is what I owe: ${owe} cells`, "paid"]] : [],
+      short = has < least || (late && has < owe),
+      work = short && !lend.length && keshHasWork() ? [[owe ? "Then let me work it off" : "Is there work, then?", "work"]] : [], // (content/jobs.js: never a table with no way on)
       rich = Object.values(CARD_HOST.bank()).filter(n => n > 0).length;
     BARS.buy = BARS.lent = 0;
     const gun = ["Where does somebody get a gun?", "gun", null, { need: () => gunAsk() && !fact("story.asked.kesh") }], // (content/story.js)
@@ -642,13 +644,14 @@ Object.assign(CARD_HOST, {
         ...gunKesh(no),
         how: { say: ["Two cards are yours. Five on the table are everybody's. Best five wins.", "Bet if you like yours. Bet if you don't, and look like you do."], opts: [["What beats what?", "beats"], ...seats.filter(o => o[1] !== "how")] }, // prettier-ignore
         beats: { say: ["Pair, two pair, three. Straight, flush, full house, four. Ace is the top card."], opts: seats.filter(o => o[1] !== "how") },
-        poor: { say: [least > 2 ? "Four cells, from you. Come back when you have them." : "Come back when you've cells."], opts: [...lend, gun, no] },
+        poor: { say: [least > 2 ? "Four cells, from you. Come back when you have them." : "Come back when you've cells."], opts: [...lend, ...work, gun, no] },
+        ...keshWork(no),
         lend: { say: [`Ten now. ${KESH_LOAN.wants} back. I do ask for it.`], opts: [["Give me the ten", null, () => (keshLend(), (BARS.buy = Math.min(has, 2)), (BARS.lent = KESH_LOAN.gives))], ["No. My own cells", "again"]] }, // prettier-ignore
         again: { say: ["As you like."], opts: seats.filter(o => o[1] !== "lend") },
         paid: { run: () => (barPay(owe), keshPaid()), say: ["All of it. Good. Then we're friends again."], opts: [no] },
-        late: { say: [`You sit when I've seen my ${owe} cells. Not before.`], opts: [...pay, ["You'll get them", null]] },
+        late: { say: [`You sit when I've seen my ${owe} cells. Not before.`], opts: [...pay, ...work, gun, ["You'll get them", null]] },
         dry: { say: ["You've had everything we brought. Come back later."], opts: [["Pleasure", null]] },
-        ban: { say: ["Not in that chair. Not tonight."], opts: [...(has >= 2 ? [["Two cells says we forget it", null, () => ((MINDS.keep.said = mindPush("kesh", "cells", { hard: 30, n: 2 })), worldAfter(0.05, keshForget))]] : []), ["Fine", null]] }, // prettier-ignore
+        ban: { say: ["Not in that chair. Not tonight."], opts: [...(has >= 2 ? [["Two cells says we forget it", null, () => ((MINDS.keep.said = mindPush("kesh", "cells", { hard: 30, n: 2 })), worldAfter(0.05, keshForget))]] : []), ...work, ["Fine", null]] }, // prettier-ignore
       },
     }, () => (personLook(k, null), (BARS.buy || BARS.lent) && cardsSit(Math.min(BARS.buy, QUEST.cells), BARS.lent))); // prettier-ignore
   },

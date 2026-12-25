@@ -151,6 +151,7 @@ function usedTick(dt, mine) {
   // the fight is over: what counts in one begins again
   U.calm = awake ? 0 : U.calm + dt;
   if (U.calm > 2 && U.was) ((U.was = false), leanRest(), (ENDURE.used = false));
+  if (awake && !U.was) growFight();
   if (awake) U.was = true;
   // down beside somebody
   if (!b.ground) U.air = M.air;
@@ -185,11 +186,18 @@ const DEED_LEANS = {
   bowls: ["run.into"], shield: ["grab.open"], uncover: ["shoot.through"], hands: ["endure.close"], three: ["run.heavy"], open: ["run.heavy"], big: ["endure.close"], last: ["endure.low"],
   never: ["crouch.behind"], two: ["grab.row"], ghosts: ["grab.hide"], pass: ["crouch.light"], pocket: ["crouch.behind"], unseen: ["grab.hide", "crouch.light"], hunter: ["grab.row"], vanish: ["endure.hide", "throw.steam"],
   words: ["speak.kind"], scared: ["speak.threat"], calmed: ["speak.kind"], kind: ["speak.kind"], lawtalk: ["speak.lies"], spared: ["speak.threat"],
-  low: ["speak.lies"], callback: ["speak.lies"], cheat: ["speak.lies"], bluff: ["speak.lies"], sellback: ["speak.lies"], bribe: ["speak.lies"], nojob: ["endure.low"], cellout: ["endure.hide"],
+  low: ["speak.lies"], callback: ["speak.lies"], cheat: ["speak.lies"], bluff: ["speak.lies"], sellback: ["speak.lies"], bribe: ["speak.lies"], cellout: ["endure.hide"],
   ironback: ["throw.at"], fooled: ["throw.fool"], blinded: ["throw.steam"], flings: ["throw.at"], noshot: ["throw.at", "grab.row"], burst: ["throw.steam"],
   grazes: ["ship.fire"], ownshot: ["ship.fire"], other: ["ship.fire"], noheavy: ["ship.late"], whole: ["ship.late"], offship: ["grab.open"], breath: ["endure.low"],
 }; // prettier-ignore
-onDeed(id => (DEED_LEANS[id] || []).forEach((w, i) => leanBy(w, i ? 1.5 : 3)));
+// (in a fight: all of it for what you were doing most anyway, a third for what only happened to you)
+onDeed(id =>
+  (DEED_LEANS[id] || []).forEach((w, i) => {
+    const mine = !growFighting() || (GROW.tally[w] > 0 && growRank(w) < 3);
+    leanBy(w, (i ? 1.5 : 3) * (mine ? 1 : 0.34));
+    growSpark();
+  }),
+);
 
 // ---- the hooks ----
 {

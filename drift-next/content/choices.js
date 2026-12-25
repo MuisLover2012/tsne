@@ -416,7 +416,7 @@ function manReveal(done) {
           ["The hammer was somewhere else. It took a while", "hammer", null, { need: () => !!fact("tamo.up") }],
           ["Nobody was supposed to get hurt", "hurt", null, { need: () => !!gunBelow() && gunBelow()[2] < 0 }],
           ["It had a number on it. I want it read out one day", "numbered", manThinks(1), { need: () => !!fact("tamo.hers") && fact("pledge.sethe") !== "dead" }],
-          ["I'd rather you heard it from me", "told", manThinks(2, "story.gunTruth", "told"), { need: () => came.view <= 0 }],
+          ["I'd rather you heard it from me", "told", manThinks(-came.view, "story.gunTruth", "told"), { need: () => came.view <= 0 }],
           ["You said you wouldn't ask", "didsay"],
           ["Does it do?", "does"],
           choiceOpt("thief", "Nobody saw me. That's all it cost", "does", manThinks(0, "story.gunTruth", "told")),

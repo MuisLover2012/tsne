@@ -83,9 +83,9 @@ Object.assign(GUNS, {
   // The Skip: a floor-layer's rubber stud gun. Its balls jump off the walls, and hit harder after every wall
   skip: {
     name: "Skip", worth: 14, from: "traders of the Well, dock hands", who: "people who shoot and jump about",
-    say: "It jumps off walls, and each wall makes it worse. Hold the right button to see its way.",
+    say: "It jumps off walls, and it hits harder after every wall. Hold the right button to see its way.",
     fire: 1.3, swap: 0.4, heavy: 1.1, noise: 14, drop: 0, sparks: 2, up: "cellIn",
-    load: 6, gap: 0.3, hurt: 0.8, far: 26, jumps: 4,
+    load: 8, gap: 0.27, hurt: 1, far: 26, jumps: 4,
     kick: { back: 1.7, up: 3.1, cam: 0.012 }, sound: "skip", bore: 0.036, muzzle: [0.176, 0.036, 0],
     hold: { ready: [0.1, -0.135, 0.47], turn: [0, 0, -0.08], run: [0.1, -0.2, 0.33], runTurn: [-0.55, 0.35, 0.2] },
     right: GUN_HOLDS.grip, left: GUN_HOLDS.cup,
@@ -298,9 +298,9 @@ Object.assign(GUNS, {
   // The Tie: a rigger's line gun. The first shot fastens a line, the second fastens its other end, and the line pulls
   tie: {
     name: "Tie", worth: 34, from: "riggers, the docks", who: "people who throw things",
-    say: "Two shots, one line: whatever they hit is pulled together. Right button: pull to yourself.",
+    say: "Two shots, one line: whoever they hit is pulled together and goes down, plate or not. Right button: pull to yourself.",
     fire: 1.2, swap: 0.52, heavy: 1.4, noise: 18, drop: 3, sparks: 2, up: "cellIn",
-    load: 2, gap: 0.42, hurt: 0.7,
+    load: 2, gap: 0.34, hurt: 1.2,
     kick: { back: 2.6, up: 3.2, cam: 0.015 }, sound: "tie", bore: 0.036, muzzle: [0.56, 0.036, 0],
     hold: { ready: [0.14, -0.185, 0.32], turn: [0, 0, 0], run: [0.13, -0.26, 0.27], runTurn: [0.4, -0.5, 0.2] },
     right: GUN_HOLDS.grip, left: ARM_THIN,
@@ -352,7 +352,7 @@ Object.assign(GUNS, {
     name: "Rasp", worth: 22, from: "the shooters who carry one (they drop it), dock guards", who: "Anyone",
     say: "Hold the trigger; it climbs, so pull it down. Right button: look along it, and it hardly strays.",
     fire: 1.5, swap: 0.46, heavy: 1.3, noise: 26, drop: 0, sparks: 3, up: "drumIn",
-    load: 30, gap: 0.096, hurt: 0.55, spread: 0.034, far: 45, sight: 0.3, climb: 0.0062, auto: 0.01, quiet: true,
+    load: 30, gap: 0.106, hurt: 0.55, spread: 0.036, far: 45, sight: 0.3, climb: 0.0062, auto: 0.01, quiet: true,
     kick: { back: 1.35, up: 1.0, cam: 0.008 }, sound: "rasp", bore: 0.036, muzzle: [0.475, 0.036, 0],
     hold: { ready: [0.135, -0.165, 0.33], turn: [0, 0, -0.05], aim: [0, -0.099, 0.27], run: [0.14, -0.25, 0.25], runTurn: [0.35, -0.55, 0.22] },
     right: GUN_HOLDS.grip, left: ARM_UNDER, trick: () => gunSight(true), untrick: () => gunSight(false),
@@ -630,7 +630,7 @@ Object.assign(GUNS, {
   // The Knife: quiet work, done close
   knife: {
     name: "Knife", slot: "hand", worth: 6, from: "anybody's kitchen; the ones who run at you", who: "quiet people",
-    say: "From behind, one is enough, and nobody hears. Right button: throw it, then go and get it.",
+    say: "From behind, or while they reel, one is enough. Right button: throw it, they reel, go and get it.",
     fire: 0.1, swap: 0.25, heavy: 0.7, up: "blade", dark: true, load: 1, gap: 0.36, hurt: 1.6, free: true,
     kick: { back: 0, up: 0, cam: 0 }, bore: 0, muzzle: [0.26, 0, 0],
     hold: ARM_ROD, lay: [0.75, -0.5, -0.35], right: armFist(0.015, 0, 1), left: null,
@@ -907,9 +907,10 @@ function armReach(far, wide, run, most = 9) {
 }
 function armStab() {
   const n = armReach(1.75, 0.6, f => {
-    const quiet = !f.awake;
+    const quiet = !f.awake, reels = f.state === "stagger"; // prettier-ignore
     ARMS.quiet = true;
-    foeHurt(f, quiet ? 99 : GUNS.knife.hurt, AR, AS, false, quiet);
+    // (one who reels can't keep it off; the very big ones it only hurts a lot)
+    foeHurt(f, quiet ? 99 : reels ? (f.K.poise < 4 ? 99 : 5) : GUNS.knife.hurt, AR, AS, false, quiet || reels);
     ARMS.quiet = false;
     if (quiet) lean("grab.hide");
   }, 1); // prettier-ignore
@@ -1369,6 +1370,7 @@ function armKnifeHit(e, f) {
   vset(AS, e.x, e.y, e.z);
   ARMS.quiet = true;
   foeHurt(f, quiet ? 6 : 2.4, AR, AS, false, quiet);
+  if (!f.dead && f.K.poise < 4 && !f.shield) (foeStagger(f, AR, 0.9), (f.wait = 1.5));
   ARMS.quiet = false;
   FIGHT.mark = 1;
   lean("throw.at");
@@ -1437,8 +1439,9 @@ function armTieGo(T) {
     const f = q.f;
     if (!f || f.dead || f.off || T.a.f === T.b.f) continue;
     vset(AR, (x / d) * s, 0, (z / d) * s);
+    if (f.shield) foeUnshield(f, AR);
     foeStagger(f, AR, 0.4);
-    f.wait = 1.8;
+    f.wait = 2.2;
     const k = Math.min(46, Math.max(4, (both ? d / 2 : d) - 0.35) * 7.4) * (f.K.poise > 3 ? 0.7 : 1);
     f.kickX = AR[0] * k;
     f.kickZ = AR[2] * k;

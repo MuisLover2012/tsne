@@ -697,6 +697,11 @@ function gearPlace(cam) {
       c = Math.cos(yaw),
       q = Math.sin(yaw);
     let F = { p: [cam.eye[0] + c * (0.34 + S.d), cam.eye[1] - 0.3 - S.h + walk, cam.eye[2] + q * (0.34 + S.d)], x: [-q, 0, c], y: [0, 1, 0], z: [-c, 0, -q] };
+    // (pointed at somebody: up before you, its mouth ahead; 69b)
+    if (townRaise() > 0) {
+      const a = Math.cos(cam.pitch), f = [c * a, Math.sin(cam.pitch), q * a], u = [-c * Math.sin(cam.pitch), a, -q * Math.sin(cam.pitch)]; // prettier-ignore
+      F = mixFrame(F, { p: vec.add(vec.add(vec.add(cam.eye, f, 0.3 + S.w), u, -0.27), right, 0.1), x: f, y: vec.scale(right, 1), z: vec.cross(f, right) }, smooth(townRaise()));
+    }
     if (h.from) F = mixFrame(h.from, F, U);
     if (h.to) F = mixFrame(F, gearStand(h.to, h.yaw + Math.PI / 2), k);
     frameTo(h.F, F);
@@ -717,6 +722,7 @@ function gearPlace(cam) {
     X = gearView({ x: right, y: up, z: vec.scale(ahead, -1) }, lerp(-0.12, -0.9, near) * s, lerp(0.12, 0.3, near), lerp(1, 0.2, near)),
     Y = gearView({ x: right, y: up, z: vec.scale(ahead, -1) }, lerp(1, 0.25, near) * s, gearGrip(h.id)[0] === "rod" ? 0.25 : 0.06, lerp(0.1, 1, near));
   if (gearGrip(h.id)[0] === "palm") ((X = gearView({ x: right, y: up, z: vec.scale(ahead, -1) }, -0.45 * s, lerp(0.05, 0.42, near), 1)), (Y = vec.scale(vec.add(up, ahead, lerp(-0.1, -0.5, near)), -1)), (o[1] += 0.02));
+  if (townRaise() > 0) o = vec.mix(o, [0.03 * s, -0.105, 0.44], smooth(townRaise())); // (69b)
   if (h.stage === "throw") {
     const t = h.t / 0.3,
       b = t < 0.5 ? smooth(t * 2) : 1 - smooth((t - 0.5) * 2) * 1.5;

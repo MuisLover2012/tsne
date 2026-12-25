@@ -129,7 +129,7 @@ const WAYS = {
   endure: {
     name: "Endure", use: "Taking it, and still standing.",
     ways: {
-      low: { lean: "win when you are nearly gone",
+      low: { lean: "win when you are nearly gone", fought: true,
         first: { id: "lastbreath", name: "Not yet", say: "Once in every fight, the blow that should end you doesn't." },
         then: { id: "adrenaline", name: "Wide awake", say: "On your last mark of health your breath never runs out and your hands load twice as fast." } },
       close: { lean: "put people down close by, face to face",
@@ -152,8 +152,14 @@ const WAYS = {
   },
 }; // prettier-ignore
 // at: how far each of the two steps is; mix: how far both ways of a mix (24b) have to be; great: how far two ways of a move have to go together.
+// give: what the three ways you used most in a fight get when it is over, the first one most; rest: what every other way gets at most.
+// usual: how often anybody does this in a fight, whatever they are like (measured by tools/habits.js): only what you do more than that is a habit.
 // There is no limit to what you can become: only what you do decides
-const GROW = { at: [5, 14], mix: 8, great: 32, fight: 2, place: 5, most: 24, wait: 0, card: null, el: null, here: {}, place0: null, heard: [] }; // prettier-ignore
+const GROW = {
+  at: [5, 14], mix: 8, great: 36, full: 18, fight: 2, place: 5, most: 24, give: [6, 5, 4], rest: 0.25, inPlace: 10,
+  usual: { "dodge.late": 4, "dodge.close": 5, "shoot.answer": 4, "run.heavy": 12, "shoot.through": 2.5, "leap.aim": 2, "run.slide": 0.8, "run.into": 0.6, "leap.wall": 0.5, "crouch.cover": 0.6 },
+  tally: {}, fights: 0, had: null, again: "", wait: 0, card: null, el: null, here: {}, place0: null,
+}; // prettier-ignore
 // how far you are: by how many changes you have. most: marks of breath, back: how soon one comes back, slow: how long the slow moment lasts
 const STAGES = [
   { at: 0, name: "Nobody", say: "Two dodges and you are out of breath. When it counts, time slips by as fast as for anybody.", most: 2, back: 1.05, slow: 0.6 },
@@ -256,11 +262,15 @@ const stageNow = () => STAGES[skillStage()];
 function skillState(id) {
   const k = SKILL_AT[id], n = skillNear(id); // prettier-ignore
   if (SKILLED.got[id]) return "got";
-  if (k.tier === 4) return moveHas(k.way).length < 2 ? "two" : n >= 1 ? "soon" : "leans";
+  if (k.tier === 4) return moveHas(k.way).length < 2 || !moveDeep(k.way) ? "two" : n >= 1 && deedIn(k.way) ? "soon" : "leans";
   if (k.tier === 2 && !SKILLED.got[k.on]) return "first";
   if (SKILLED.off[id]) return "off";
   return n >= 1 ? "soon" : n > 0 ? "leans" : "far";
 }
+// has one of the ways of this move changed it twice? (your ship's change once each)
+const moveDeep = m => moveHas(m).some(L => !L.then || SKILLED.got[L.then.id]);
+// did you do something worth telling with this move? No great one without it
+const deedIn = m => Object.keys(deedGot()).some(d => (DEED_LEANS[d] || []).some(w => w.startsWith(m + ".")));
 // ---- kept in the ledger, so with your save: one game, one body ----
 const SKILLS_FACT = "skills.mine"; // (not "you.": a new story begins with a new body)
 function skillsKeep() {
@@ -325,25 +335,54 @@ function firstStep(from) {
 // ---- leaning ----
 // is it for real? Not in the test room, and not with everything lent to you
 const growReal = () => !SKILLED.lent && !(typeof TRY !== "undefined" && TRY.on);
-// you used a move in this way, and it mattered. n: 1 for a use. A fight and a place give only so much, so doing it over and over brings nothing
+// are they after you, or were they a moment ago?
+const growFighting = () => USED.awake > 0 || !!USED.was;
+// how many ways you used more than this one, in this fight
+function growRank(id) {
+  const T = GROW.tally;
+  let n = 0;
+  for (const k in T) if (T[k] > T[id]) n++;
+  return n;
+}
+// you used a move in this way, and it mattered. n: 1 for a use. In a fight it is only counted: what you did most is what grows, when the fight is
+// over (leanRest). Outside one (from behind, in talk, out in space) and for a weapon it leans at once, a fight and a place give only so much
 function lean(id, n = 1) {
   if (!LEANS[id] || !growReal()) return;
   if (GROW.place0 !== PLACE) ((GROW.place0 = PLACE), (GROW.here = {}));
+  const L = LEANS[id], T = GROW.tally, ship = L.move === "ship" ? 2 : 1; // prettier-ignore
+  if (!L.arm && ship < 2 && growFighting()) {
+    T[id] = (T[id] || 0) + n / (GROW.usual[id] || 1);
+    if (T[id] > 0.5 && growRank(id) < 2) growSpark();
+    return;
+  }
   const H = (GROW.here[id] ||= [0, 0]);
-  n = Math.min(n, GROW.fight - H[0], GROW.place - H[1]);
+  n = Math.min(n * ship, GROW.fight * ship - H[0], GROW.place * ship - H[1]); // (there are few fights out there: each counts twice)
   if (n <= 0) return;
   H[0] += n;
   H[1] += n;
   leanBy(id, n);
+  if (!L.arm) growSpark();
 }
-// the fight is over: the next one counts again
-const leanRest = () => {
+// the fight is over: what you did most in it grows, and the next one counts again
+function leanRest() {
+  const T = GROW.tally,
+    done = id => leanOf(id) >= GROW.full,
+    L = Object.keys(T).sort((a, b) => done(a) - done(b) || T[b] - T[a]); // (what is grown makes room for your next habit) // prettier-ignore
+  GROW.tally = {};
+  L.forEach((id, i) => {
+    const H = (GROW.here[id] ||= [0, 0]), n = Math.min(GROW.give[i] ?? GROW.rest, T[id] * 2, GROW.inPlace - H[1]); // prettier-ignore
+    if (n <= 0) return;
+    H[1] += n;
+    leanBy(id, n, true);
+  });
   for (const id in GROW.here) GROW.here[id][0] = 0;
-};
-// so much further that way, whatever was before (a deed, a relic, a dare)
-function leanBy(id, n) {
+  if (L.length) growSaid(L[0]);
+}
+// so much further that way, whatever was before (a deed, a relic, a dare). A way that has to be earned in a fight comes no nearer than nearly, outside one
+function leanBy(id, n, fought = growFighting()) {
   if (!LEANS[id] || !growReal()) return;
-  SKILLED.lean[id] = +Math.min(GROW.most, leanOf(id) + n).toFixed(2);
+  const most = LEANS[id].fought && !fought ? Math.max(leanOf(id), GROW.at[0] - 1) : GROW.most;
+  SKILLED.lean[id] = +Math.min(most, leanOf(id) + n).toFixed(2);
   skillsKeep();
 }
 // you dared something for the first time
@@ -353,17 +392,20 @@ function dare(id) {
   skillsKeep();
   leanBy(DARES[id][0], 2);
 }
-// a push from outside: what you lean to most and have not got yet comes a good step nearer
-function leanMost(n) {
-  let best = null, bn = -1; // prettier-ignore
+// the n ways you lean to most and have not got all of yet, the nearest first (not what has to be earned in a fight)
+function leanTop(n) {
+  const out = [];
   for (const id in LEANS) {
     if (LEANS[id].arm) continue;
     const L = LEANS[id], k = !SKILLED.got[L.first.id] ? L.first : L.then && !SKILLED.got[L.then.id] ? L.then : null; // prettier-ignore
-    if (!k || L.move === "ship") continue;
+    if (!k || L.move === "ship" || (L.fought && !SKILLED.got[L.first.id])) continue;
     const v = skillNear(k.id) + leanOf(id) * 0.01;
-    if (v < 1 && v > bn) ((bn = v), (best = id));
+    if (v < 1) out.push([v, id]);
   }
-  if (best) leanBy(best, n);
+  return out
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, n)
+    .map(r => r[1]);
 }
 // ---- changing ----
 // the moves it belongs to, in words: "dodge", or "dodge and grab"
@@ -437,8 +479,13 @@ function growTick(dt) {
   if (!growReal() || !growQuiet()) return void (GROW.wait = Math.max(GROW.wait, 2.5));
   if ((GROW.wait -= dt) > 0) return;
   GROW.wait = 1;
+  // (one for each quiet moment: the next waits for another place, another fight, or four minutes)
+  const H = GROW.had;
+  if (H && H.place === PLACE && H.fights === GROW.fights && time - H.at < 240) return;
   const id = growNext();
   if (!id) return;
+  GROW.had = { place: PLACE, fights: GROW.fights, at: time };
+  GROW.again = id;
   const stage = skillLearn(id);
   growShow(id, stage === "stage");
 }

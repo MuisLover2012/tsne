@@ -529,6 +529,7 @@ const STEPS = {
   nod: p => ((p.nod = 1), true),
   say(p, A, text, secs = 2) {
     const a = SCENES.actors[p.id];
+    if (a && a.loop && A.fresh && townHush(p, text)) return true; // (69b: the room holds its breath, or you have heard this twice)
     if (a && a.loop && TALK.on && TALK.person !== p) return true; // (small talk round you waits while you talk with somebody)
     // (in the places where people live nobody speaks into somebody else's words: they wait, but not for ever)
     if (!p.hidden && A.t < 4.5 && TALK.person !== p && SPEAK_IN_TURN.includes(PLACE.id) && hudSpeaking(p) && len2(p.pos[0] - BODY.x, p.pos[2] - BODY.z) < 5.5) return false;
@@ -700,12 +701,13 @@ function sceneUses() {
       near: 1.7,
       say: () => (p.hidden || p.shut ? "" : "Talk"),
       go: () => {
-        p.nod = 1;
+        const own = townTalk(p); // (69b: they may have other words for you)
+        if (!own) p.nod = 1;
         const was = p.look_;
         p.look_ = "you";
         p.lookWas = was;
         p.lookBack = 3.5;
-        if (typeof say === "function") say(p, lines[n++ % lines.length], 2.6);
+        if (!own) say(p, lines[n++ % lines.length], 2.6);
       },
     });
   }
@@ -736,7 +738,7 @@ function sceneTick(dt) {
   if (PLACE !== SCENES.place) sceneOpen();
   mouthsHear(dt);
   if (!SCENES.used && PLACE.uses && PEOPLE.length) sceneUses();
-  for (const id in SCENES.actors) actorStep(SCENES.actors[id], dt);
+  for (const id in SCENES.actors) if (!townWaits(id, SCENES.actors[id])) actorStep(SCENES.actors[id], dt); // (69b: afraid, their round waits)
   for (let i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].feet) personMove(PEOPLE[i], dt);
   // bodies are posed once for every drawn frame, whatever the screen's pace and the world's (a slow moment), or they jerk along; `time` goes on
   // with each one. Steps of the clock with no picture between them (tools) share a pose

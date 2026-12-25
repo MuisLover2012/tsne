@@ -1,8 +1,9 @@
 // ===== backgrounds: you are a runner; this is how you became one. What each can do lives in js/36-who.js (`canDo`) =====
-// say: a short piece of your past; can: what it gives you to do; cost: what you pay for it; cells: what you wake up with; pic: a picture of it
+// line: who you were, in one line (the page where you choose); say: a short piece of your past (your page, later); can: what it gives you to do; cost: what you pay for it; cells: what you wake up with; pic: a picture of it
 const BACKGROUNDS = {
   hauler: {
     name: "Dock hauler",
+    line: "Nine years of freight on the low quay.",
     say: "Nine years you carried freight on the low quay. Then the lane struck your whole crew off, on one sheet of paper. You still wake before the first shift.",
     can: "You force jammed doors and shove what two others can't. Dockers talk to you as one of theirs.",
     cost: "The lane keeps your crew on a list. Its guards look at you twice.",
@@ -10,6 +11,7 @@ const BACKGROUNDS = {
   },
   fallen: {
     name: "Fallen house",
+    line: "Born with warm water, and a name that opened doors.",
     say: "You were born in the upper rings, with warm water and a name that opened doors. One vote, one night, and the name was gone.",
     can: "You can still speak as a house. Shut doors open to that voice, and people answer it before they think.",
     cost: "The Row does not trust how you talk. You wake with a single cell.",
@@ -17,6 +19,7 @@ const BACKGROUNDS = {
   },
   guard: {
     name: "Walked-off guard",
+    line: "Six years in the lane guard's coat. Then you took it off.",
     say: "You wore the lane guard's coat for six years. One night they gave you an order. You folded the coat, put it down and walked.",
     can: "You know their rounds: you see where a guard will walk next.",
     cost: "Some of them know your face. People they hurt know it as well.",
@@ -24,6 +27,7 @@ const BACKGROUNDS = {
   },
   thief: {
     name: "Row thief",
+    line: "You ate out of other people's pockets.",
     say: "You ate out of other people's pockets. One of them felt your hand, turned round, and offered you work.",
     can: "You take from a pocket without a sound, as long as nobody looks at your hands.",
     cost: "Shopkeepers count their goods when you leave.",
@@ -31,6 +35,7 @@ const BACKGROUNDS = {
   },
   choir: {
     name: "Child of the choir",
+    line: "Raised in a cold hall, to sing for the Long Drift.",
     say: "The keepers of the Long Drift raised you, forty children in one cold hall. One day you stopped singing.",
     can: "You know the old words. Believers open their doors for them, and help you without asking why.",
     cost: "To them you are the one who left.",
@@ -38,6 +43,7 @@ const BACKGROUNDS = {
   },
   tinker: {
     name: "Tinker",
+    line: "You mended machines nobody is allowed to touch.",
     say: "You mended machines nobody is allowed to touch, at night, for people who never said your name. You got caught once.",
     can: "You wake a dead panel, or put a live one to sleep. Whole halls go light or dark by your hand.",
     cost: "The faithful are afraid of your hands. Your tools cost you most of what you had.",

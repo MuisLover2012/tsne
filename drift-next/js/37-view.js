@@ -7,11 +7,11 @@ const VIEW = {
   k: 0, p: null, key: "", wear: "", live: false, out: false, d: 0, t: 0, yaw: 0, v: 0, talk: 0, sit: false, sat: null, pinch: 0,
   boxes: [], at: [1e9, 0, 0], place: null, hid: [], guns: {}, gun: null, held: null, heldId: "", arms: [null, null],
   cam: { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 1.12, fade: 1 },
-  at0: [0, 0, 0], atV: [0, 0, 0], back: false, side: 0, dot: 0.2, // the camera's own: the spot it follows, and how far over your shoulder; 1 over how far off the dot is
+  at0: [0, 0, 0], atV: [0, 0, 0], over: 0, back: false, side: 0, dot: 0.2, // the camera's own: the spot it follows, and how far over your shoulder; 1 over how far off the dot is
   body: new Float64Array(5), bodyV: new Float64Array(5), // how your figure holds itself: crouched, leaning ahead, to the side, turned at the waist, the way it faces
   hang: [new Float64Array(8), new Float64Array(8)], // each foot off the deck, from your body: ahead, aside, up, heel, and how fast
 }; // prettier-ignore
-const VF = v3(), VR = v3(), VA = v3(), VB = v3(), VT = v3(), VO = v3(); // prettier-ignore
+const VUP = v3(0, 1, 0), VF = v3(), VR = v3(), VA = v3(), VB = v3(), VT = v3(), VO = v3(); // prettier-ignore
 
 // V: outside, or back in your own eyes
 function viewTurn() {
@@ -138,6 +138,7 @@ const VO2 = v3();
 // where the outside eye is: behind and over your right shoulder, its middle on the very spot your own eyes are on
 function viewCam(cam, dt) {
   const C = VIEW.cam,
+    b = BODY,
     k = smooth(VIEW.k),
     talk = smooth(VIEW.talk),
     pitch = cam.pitch - FEEL.nod * k,
@@ -156,9 +157,11 @@ function viewCam(cam, dt) {
     const h = q.head();
     for (let j = 0; j < 3; j++) VT[j] = lerp(VT[j], h[j] - (j === 1 ? 0.34 : 0), talk);
   }
-  const back = lerp(SET.far, 1.3, talk),
+  // (in a run it falls back and sinks a little: you see your feet)
+  const run = smooth(clamp(FEEL.now[FE.RUN], 0, 1)) * (1 - GUN.aim),
+    back = lerp(SET.far + 1.2 * run, 1.3, talk),
     side = lerp(0.46, 0.55, talk),
-    up = lerp(0.12, 0.02, talk);
+    up = lerp(0.12 - 0.2 * run, 0.02, talk);
   // first out to the side as far as there is room, then back from there: a wall at your shoulder leaves the way behind open
   const beside = side * k > 1e-3 ? Math.min(side * k, viewRay(O, VR, side * k, 0.27)) : 0,
     s = (VIEW.side = k < 1 ? beside : beside < VIEW.side ? Math.min(beside + 0.06, lerp(VIEW.side, beside, 1 - Math.exp(-22 * dt))) : lerp(VIEW.side, beside, 1 - Math.exp(-6 * dt)));
@@ -169,7 +172,11 @@ function viewCam(cam, dt) {
   VIEW.d = room < VIEW.d ? Math.min(room + 0.09, lerp(VIEW.d, room, 1 - Math.exp(-20 * dt))) : lerp(VIEW.d, room, 1 - Math.exp(-6 * dt));
   if (k < 1) VIEW.d = Math.min(VIEW.d, back * k); // (going back into your own eyes it is there in time)
   for (let j = 0; j < 3; j++) C.eye[j] = VO[j] + VA[j] * VIEW.d;
-  if (VIEW.d < 0.05 && s < 0.05) {
+  // no room behind you: over your head instead of in it, as far as the ceiling allows
+  const over = clamp((1.25 - VIEW.d) / 0.6, 0, 1) * 0.5 * smooth(clamp(k * 2 - 1, 0, 1)) * (1 - talk) * (1 - b.low * 0.3);
+  VIEW.over += ((over > 0.01 ? Math.min(over, viewRay(C.eye, VUP, over, 0.12)) : 0) - VIEW.over) * (1 - Math.exp(-14 * dt));
+  C.eye[1] += VIEW.over;
+  if (VIEW.d < 0.05 && s < 0.05 && VIEW.over < 0.05) {
     C.yaw = cam.yaw;
     C.pitch = pitch;
   } else {
@@ -614,7 +621,7 @@ function viewPlace(cam) {
   VIEW.k = clamp(VIEW.k + (want ? dt : -dt) / 0.45, 0, 1);
   VIEW.talk = clamp(VIEW.talk + (TALK.on && TALK.person ? dt : -dt) / 0.6, 0, 1);
   if (VIEW.k <= 0) {
-    VIEW.d = 0;
+    VIEW.d = VIEW.over = 0;
     viewShow(false);
     return;
   }
@@ -623,7 +630,7 @@ function viewPlace(cam) {
   viewCam(cam, dt);
   VIEW.live = true;
   // too near to see yourself from: your own hands stay, the figure does not
-  VIEW.back = VIEW.d > (VIEW.back ? 0.5 : 0.6); // (at the very edge of it, no flicker)
+  VIEW.back = VIEW.d > (VIEW.back ? 0.5 : 0.6) || VIEW.over > (VIEW.back ? 0.3 : 0.36); // (at the very edge of it, no flicker)
   if (!VIEW.back) return viewShow(false);
   viewBody(cam, dt);
   viewHideOwn();

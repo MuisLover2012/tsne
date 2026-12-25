@@ -116,26 +116,54 @@ function impactTick(dt) {
 }
 // into the list of soft discs (puffsDraw, 23)
 function impactDraw() {
+  const E = CAM.eye, I = PUFF_IN; // prettier-ignore
   for (const m of IMPACT.marks) {
     if (m.t <= 0) continue;
-    puffAdd(m.x, m.y, m.z, m.r, m.l * 0.75, m.l * 0.7, m.l * 0.68, Math.min(1, m.t * 0.5), m.seed, 4 + m.k);
-    if (m.hot > 0.06) puffAdd(m.x, m.y, m.z, m.r * 0.5, 1.8 * m.hot, 0.5 * m.hot * m.hot, 0.06 * m.hot, m.hot, m.seed, 3);
+    ((I[0] = m.x), (I[1] = m.y), (I[2] = m.z), (I[3] = m.r), (I[4] = m.l * 0.75), (I[5] = m.l * 0.7), (I[6] = m.l * 0.68), (I[7] = Math.min(1, m.t * 0.5)), (I[8] = m.seed), (I[9] = 4 + m.k));
+    puffPut();
+    if (m.hot <= 0.06) continue;
+    ((I[3] = m.r * 0.5), (I[4] = 1.8 * m.hot), (I[5] = 0.5 * m.hot * m.hot), (I[6] = 0.06 * m.hot), (I[7] = m.hot), (I[9] = 3));
+    puffPut();
   }
   for (const b of IMPACT.bits) {
     if (!b.on) continue;
-    const E = CAM.eye, far = len3(b.x - E[0], b.y - E[1], b.z - E[2]);
+    const x = b.x - E[0], y = b.y - E[1], z = b.z - E[2], far = Math.sqrt(x * x + y * y + z * z), C = b.c, k6 = b.sort === 6 ? Math.min(1, b.t * 20) : 1; // prettier-ignore
     if (far < 0.16) continue;
     const end = Math.min(1, (far - 0.16) * 1.8) * Math.min(1, (b.life - b.t) / (b.sort === 0 || b.sort === 4 ? 1.5 : b.life * 0.7));
-    if (b.sort === 3) puffAdd(b.x, b.y, b.z, b.r * (0.7 + 0.6 * (b.t / b.life)), b.c[0] * 2, b.c[1] * 2, b.c[2] * 2, end, b.x, 3);
-    else if (b.sort === 6) puffAdd(b.x, b.y, b.z, b.r, b.c[0], b.c[1], b.c[2], 0.2 * end * Math.min(1, b.t * 20), b.life, 0);
+    // where, how big, its colour, how much of it, its seed, what sort of disc
+    I[0] = b.x;
+    I[1] = b.y;
+    I[2] = b.z;
+    I[3] = b.r;
+    I[4] = C[0];
+    I[5] = C[1];
+    I[6] = C[2];
+    I[7] = end;
+    I[8] = b.life;
+    I[9] = 2;
+    if (b.sort === 3) ((I[3] = b.r * (0.7 + 0.6 * (b.t / b.life))), (I[4] = C[0] * 2), (I[5] = C[1] * 2), (I[6] = C[2] * 2), (I[8] = b.x), (I[9] = 3));
+    else if (b.sort === 6) ((I[7] = 0.2 * end * k6), (I[9] = 0));
+    else if (b.sort === 2) ((I[7] = 0.3 * end), (I[9] = 0));
     else if (b.sort === 4) {
-      const a = b.down ? 0 : b.t * 23, u = Math.cos(a) * 0.0045, w = Math.sin(a) * 0.0045, d = b.life * 9; // prettier-ignore
-      for (let i = -1; i < 2; i++) puffAdd(b.x + u * i * Math.cos(d), b.y + w * i, b.z + u * i * Math.sin(d), 0.0036, b.c[0] * (1 + 0.5 * i), b.c[1] * (1 + 0.5 * i), b.c[2] * (1 + 0.5 * i), end, 0, 2);
+      const a = b.down ? 0 : b.t * 23, u = Math.cos(a) * 0.0045, w = Math.sin(a) * 0.0045, d = b.life * 9, dx = Math.cos(d), dz = Math.sin(d); // prettier-ignore
+      I[3] = 0.0036;
+      I[8] = 0;
+      for (let i = -1; i < 1; i++) {
+        const lit = 1 + 0.5 * i;
+        ((I[0] = b.x + u * i * dx), (I[1] = b.y + w * i), (I[2] = b.z + u * i * dz), (I[4] = C[0] * lit), (I[5] = C[1] * lit), (I[6] = C[2] * lit));
+        puffPut();
+      }
+      ((I[0] = b.x + u * dx), (I[1] = b.y + w), (I[2] = b.z + u * dz), (I[4] = C[0] * 1.5), (I[5] = C[1] * 1.5), (I[6] = C[2] * 1.5));
     } else if (b.sort === 1 && !b.down) {
       // (a spark is a short line along the way it goes)
-      const k = Math.max(end, 0.3);
-      for (let i = 0; i < 3; i++) puffAdd(b.x - b.vx * 0.004 * i, b.y - b.vy * 0.004 * i, b.z - b.vz * 0.004 * i, b.r * Math.min(1, far * 0.9) * (1 - 0.22 * i), b.c[0] * k, b.c[1] * k * k, b.c[2] * k * k, end, b.life, 2);
-    } else puffAdd(b.x, b.y, b.z, b.r, b.c[0], b.c[1], b.c[2], b.sort === 2 ? 0.3 * end : end, b.life, b.sort === 2 ? 0 : 2);
+      const k = Math.max(end, 0.3), r = b.r * Math.min(1, far * 0.9); // prettier-ignore
+      ((I[3] = r), (I[4] = C[0] * k), (I[5] = C[1] * k * k), (I[6] = C[2] * k * k));
+      puffPut();
+      ((I[0] = b.x - b.vx * 0.004), (I[1] = b.y - b.vy * 0.004), (I[2] = b.z - b.vz * 0.004), (I[3] = r * 0.78));
+      puffPut();
+      ((I[0] = b.x - b.vx * 0.008), (I[1] = b.y - b.vy * 0.008), (I[2] = b.z - b.vz * 0.008), (I[3] = r * 0.56));
+    }
+    puffPut();
   }
 }
 // your eyes, after movesCam (20): "Head movement" in the settings makes it less, or none

@@ -11,6 +11,8 @@ It goes by: time (slowly), paying, another coat (only from a few steps off), a f
 **3. A guard stops you.** Pay (price by deed), talk (his temper; what you know; where you come from), a bribe, give it back, name another, a friend's word, the cloaked man's purse once, go along, run, or hit him.
 Running: they are nearly as fast as you. You are gone when you stand in steam, among people, with another coat, or ducked beside somebody who likes you. Fighting: two of them, trained. Early on you lose. Losing is the cell, not the end.
 
+Told of a deed, they walk to where it happened, look round there one each way, and only then give up. A shout is enough when they stand within 15 m. Are you upstairs, they wait below for a good while.
+
 **4. The holding cell**, beside the Well. Three cages, a lamp that fails, your things in a locker where you can see them. Ways out, and what comes of each:
 | way | how | later |
 |---|---|---|
@@ -39,3 +41,8 @@ The page "Word" in the menu says all this in plain words.
 **7. Weapons.** One in your hand where a guard sees it: a word first ("Put that away"), and if you don't, he stops you ("what you carry"). Tools (Iron, Breaker) are no trouble. Forbidden: Lob, Gyre, Arc, Limpet:
 guards keep them for good when they stop you for it or lock you up. The rest lies in your locker. If the law takes the story's gun before you showed it, Tamo has it for sale again.
 **8. Prices.** What a keeper feels and what the Well says of you count once: the stronger of two that point the same way. A wanted face costs extra only as long as you are wanted. Nobody buys for more than six tenths of what they ask.
+
+**8. In front of people** (js/69b-town.js; `tools/law.js --only town`). Point a weapon at somebody in town (F, within 5 m) and it is a threat: by their nerve they stand, put their hands up, step back or run, and tell a guard once it is off them. Those near stop talking and look, step back or run after something bad; Runa drops her shutter.
+You bump into somebody or stare at them: they look round and say so, and remember it. Their first words fit what they know of you; story talks go on after that word. A line of a loop is heard twice, then rests 100 s and longer.
+Sava and Ulm leave their stall now and then for an errand (`TOWN_ERRANDS` in content/well-life.js): then nobody watches what lies on it.
+Only a loop ever waits for this (`townHold`), never a scene of the story, and everybody goes back to their spot.

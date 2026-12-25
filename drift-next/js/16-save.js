@@ -1,7 +1,7 @@
 // ===== save: where you were, and your settings, in the browser. When the browser refuses, you just play without =====
 const SAVE_KEY = "drift-next:1",
   SET_KEY = "drift-next:settings";
-const SAVE = { last: 0 };
+const SAVE = { last: 0, known: null, news: "" }; // known: every line of what you know, at the last save; news: the newest of them
 function saveRead(key) {
   try {
     return JSON.parse(localStorage.getItem(key));
@@ -32,6 +32,20 @@ function savePartsIn(parts) {
   if (typeof sceneOpen === "function" && PLACE !== SCENES.place) sceneOpen(); // (the place's people are made first, then put where the save had them)
   for (const name in parts || {}) if (K[name] && K[name].load) K[name].load(parts[name]);
 }
+// for whoever comes back after a day: where you are, what you are on, and the newest thing you know (JOURNAL, content/jobs.js)
+function saveTell() {
+  const lines = typeof JOURNAL === "undefined" ? [] : JOURNAL.lines().flatMap(j => j.text),
+    fresh = SAVE.known ? lines.filter(t => !SAVE.known.has(t)) : [];
+  if (fresh.length) SAVE.news = fresh[fresh.length - 1];
+  if (!lines.length) SAVE.news = "";
+  SAVE.known = new Set(lines);
+  return { where: PLACE.name || "", on: HUD.line || "", news: SAVE.news };
+}
+// what the first menu says of a game that is waiting; "" when it knows nothing (an old save)
+function saveSays() {
+  const t = (saveRead(SAVE_KEY) || {}).tell;
+  return t && (t.where || t.on) ? [t.where && `<b>${t.where}</b>`, t.on, t.news && t.news !== t.on && `<i>${t.news}</i>`].filter(Boolean).join("<br>") : "";
+}
 // keep where you are: the place, your spot, the story and which doors stand open
 function saveNow() {
   if (!PLACE || BODY.pose || !QUEST.on) return;
@@ -43,6 +57,7 @@ function saveNow() {
     quest: questSave(),
     ledger: ledgerOut(),
     parts: savePartsOut(),
+    tell: saveTell(),
   });
 }
 // go back to it; false when there is nothing (good) to go back to
@@ -60,6 +75,8 @@ function saveLoad() {
     BODY.pitch = s.at[3] || 0;
     questLoad(s.quest);
     savePartsIn(s.parts);
+    SAVE.known = null;
+    SAVE.news = (s.tell && s.tell.news) || "";
     return true;
   } catch (e) {
     console.warn("could not go back to the save", e);

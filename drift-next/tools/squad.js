@@ -61,6 +61,7 @@ const tests = {
   },
   "a wall between you stops every round": () => {
     const f = one("gunner", 11, 8);
+    BREAK.on = false; // (crates wear away: that is tools/break.js)
     let n = 0;
     for (let k = 0; k < 400 && n < 12; k++) {
       const a = [2 + Math.random() * 26, 2 + Math.random() * 12], b = [2 + Math.random() * 26, 2 + Math.random() * 12], d = len2(b[0] - a[0], b[1] - a[1]); // prettier-ignore
@@ -76,7 +77,61 @@ const tests = {
       }
     }
     const hp = FIGHT.max;
+    BREAK.on = true;
     return [n > 5 && FIGHT.hp === hp, `${n * 4} rounds into cover, ${hp - FIGHT.hp} marks lost`];
+  },
+  "stay on one spot and they find you": () => {
+    const f = one("gunner", 11, 8), at = secs => { bodyPlace(5, 8, 0); ROUNDS.stood = secs; BODY.vx = BODY.vz = 0; f.see = f.awake = true; f.sure = 1; return roundChance(f, 6); }; // prettier-ignore
+    const a = at(0), b = at(5);
+    return [b > a * 1.3 && b < 0.93, `one round in ${(1 / a).toFixed(1)} at first, one in ${(1 / b).toFixed(1)} after five seconds`];
+  },
+  "a plate runs at you, and one step aside is enough": () => {
+    const hit = side => {
+      const f = one("warden", 9.4, 8);
+      bodyPlace(5.2, 8, 0);
+      Object.assign(FIGHT, { hp: 5, mercy: 0, breath: 2, down: 0 });
+      Object.assign(f, { awake: true, see: true, state: "go", t: 9, ramT: 0 });
+      FOES.turn = 0;
+      let ran = 0;
+      for (let t = 0; t < 4 && f.state !== "attack"; t += 1 / 60) PLAYTEST.step(1 / 60);
+      const wind = f.blow === BLOWS.ram;
+      for (; f.state === "attack" && f.t < 1.9; ) {
+        if (side && f.t > 0.85 && !ran) (PLAYTEST.hold("KeyD"), PLAYTEST.step(1 / 60), moveDodge(), (ran = 1));
+        PLAYTEST.step(1 / 60);
+      }
+      PLAYTEST.hold();
+      return [wind, FIGHT.hp];
+    };
+    const a = hit(false), b = hit(true); // prettier-ignore
+    return [a[0] && b[0] && a[1] < 5 && b[1] === 5, `stood still: ${5 - a[1]} lost, dodged: ${5 - b[1]}`];
+  },
+  "behind their backs you can cross": () => {
+    const f = one("gunner", 11, 8);
+    bodyPlace(5, 8, 0);
+    Object.assign(f, { awake: true, see: false, spies: 0 });
+    SQ.shotT = FOES.t;
+    SQ.seenT = FOES.t - 3;
+    const to = Math.PI, was = f.p.yaw; // prettier-ignore
+    f.p.yaw = 0;
+    let back = false, front = 0;
+    for (let i = 0; i < 20; i++) back ||= squadSpots(f, 6, to, 0.12);
+    f.p.yaw = Math.PI;
+    while (front < 40 && !squadSpots(f, 6, to, 0.12)) front++;
+    f.p.yaw = was;
+    return [!back && front > 2 && front < 25, `never behind him, after ${(front * 0.12).toFixed(1)} s before him`];
+  },
+  "the last one down is the end of it": () => {
+    one("gunner", 11, 8);
+    const L = FOES.list.filter(f => !f.K.fly).slice(0, 2);
+    L.forEach((f, i) => (foeBack(f, 10, 6 + i * 3, Math.PI), (f.awake = false), foeWake(f, false)));
+    Object.assign(FIGHT, { hp: 3.4, breath: 0 });
+    FIGHTEND.fell = 0;
+    foeFall(L[0], [1, 0, 0], 1, false);
+    foesTick(0.01);
+    const mid = FIGHT.breath;
+    foeFall(L[1], [1, 0, 0], 1, false);
+    foesTick(0.01);
+    return [mid < 1 && FIGHT.breath === FIGHT.most && FIGHT.hp === 4, `your breath is back, 3.4 marks are ${FIGHT.hp}`];
   },
   "part of a mark comes back": () => {
     one("gunner", 20, 12);

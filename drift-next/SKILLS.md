@@ -6,17 +6,24 @@ Data and rules: `js/24a-moves.js`, the mixes `js/24b-mixes.js` (what they do: `j
 `css/tree.css`. Test: `node tools/skills.js` (`--part 1|2|3` side by side, `--only id,id`).
 
 ## How a move changes
-- Every use that matters leans one way (`lean(way)`): at most 2 in a fight and 5 in a place, so the same trick over and over gives nothing.
-- A **deed** (`js/60-deeds.js`, `node tools/deeds.js`) leans 3 at once; a **dare**, once in a life, 2 (`DARES`).
-- At **5** the move changes, at **14** it changes again the same way; a great skill at **32** for the whole move (`GROW`).
+- Every use that matters leans one way (`lean(way)`). In a fight it is only counted; when the fight is over, what you did **most** grows (`leanRest`: 6, 5, 4 for the first
+  three, a quarter for all else). What everybody does anyway, like a late dodge, has to be done more than others do it (`GROW.usual`). From behind, in talk and in space it
+  leans at once; each use in space counts twice. So two players end up different: `node tools/habits.js` lays four of them side by side (they may share 0.30 at most).
+- A **deed** (`js/60-deeds.js`, `node tools/deeds.js`) leans 3 at once, a third of that if it is not how you fight; a **dare**, once in a life, 2 (`DARES`).
+- A yes is no deed: `Not yet` has to be earned in a fight (`fought` in `WAYS`).
+- At **5** the move changes, at **14** it changes again the same way; a great skill at **36** for the whole move (`GROW`), once one of its ways has changed twice, and only after a deed done with that move.
+- What is far enough grown (18) makes room for your next habit.
+- One change for each quiet moment; the next waits for another place or another fight. When a fight begins you see the key of the newest once (`js/65-habit.js`).
+- A small spark beside your breath, and a soft tick: that counted. After your first fights a line says which habit it is; later the skill screen does.
 - **Mixes**: two ways of two moves, both at 8, make a skill of their own. There are 31.
 - **No limit** to how many you get, about 90 in all. What you do decides, so two players end up different: bots that jumped, slid or threw had other skills
   after five fights.
 - It never comes in the middle of a fight. A card says what changed and with which key; cut short by a talk, it comes again.
 - In the skill screen you can **let one go**, free. That way must lean again from nothing; a mix you let go stays away.
-- **You never see what you could get.** The screen shows only what is yours, and says at most in which move something is changing.
+- **You never see what you could get.** The screen shows only what is yours, and says at most which habit is growing, never into what.
 - One great skill at a time sits on its key.
-- Your past, a teacher and an old thing held against your chest each give a push or a first change (`FIRST_STEP`, `TEACHERS`).
+- An old thing (a relic) can be used up once, for one of your two strongest habits, or sold: used up it is worth one cell.
+- Your past, a teacher and an old thing each give a push or a first change (`FIRST_STEP`, `TEACHERS`).
 - An old save keeps its skills: they are put with the move they belong to (`skillsOld`).
 
 ## Four stages
@@ -139,7 +146,7 @@ A weapon you use a lot changes in your hands. Each has its own count (`arms.tack
 | **The Echo** | **It hears more**: It swallows shots that pass much further from you. | **Listen to this**: Give back four or more at once, and all goes slow. |  |
 | **The Swap** | **That was not where I was**: Whoever you change places with sees nothing for a while. | **And back again**: Put somebody down soon after, and the shot was free. |  |
 | **The Still** | **Room to breathe**: Stand where things stand still, and your breath is full. | **And them too**: Let go, and the people who hang there fly along. |  |
-| **The Knife** | **It knows the way home**: Throw it, and a moment later it is back in your hand. | **Through the ribs**: One stab is enough for whoever reels. |  |
+| **The Knife** | **It knows the way home**: Throw it, and a moment later it is back in your hand. | **Through the ribs**: Stab whoever reels, and the one nearest to them reels too. |  |
 | **The Baton** | **Pass it on**: Touch one, and whoever stands close reels as well. | **Come on, then**: You can hold it up much longer before a blow lands. |  |
 | **The Breaker** | **Let it swing**: Your blow goes all the way round you. | **The deck remembers**: Every blow shakes the floor, not only one from the air. |  |
 | **The Iron** | **I'll take that**: Hook somebody, and the cell comes out of their gun. | **Come here. No, there**: Who you hook flies past you, into whoever is in the way. |  |

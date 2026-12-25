@@ -1,5 +1,6 @@
 // ===== pad: playing with a controller. One layout everywhere, the names of its buttons, and the Controls page of the menus =====
-// The bottom, right, left and top button are always A jump, B crouch, X use (or reload), Y the other thing (or the other weapon). Words that name a
+// The bottom, right, left and top button are always A talk (or jump, where there can be fighting), B crouch, X use (or reload), Y the other thing
+// (or the other weapon); View is always what you carry. Words that name a
 // button write it as {A}, {LB}, {VIEW}...: padSay turns that into what is printed on the controller you hold.
 const PAD_AT = {
   A: 0,
@@ -87,7 +88,23 @@ function padRead(dt) {
   if (hit(2) || (hit(0) && !(typeof ADR === "object" && ADR.float))) pressUse();
   if (hit(3)) pressUse(true);
   if (hit(1)) lowSet(!PLAYWITH.low);
-  if (hit(8)) uiOpen("items");
+  if (hit(8)) padThings();
+}
+// View: what you carry, wherever you are; while the card of a newly grown skill is up (it says so), the skills
+const padThings = () => uiOpen(GROW.card ? "skills" : "items");
+// A in a fight place: you look at somebody who isn't a foe, and nobody is after you: you talk. Anything else there is X's, or a jump would take it
+function padTalks() {
+  if (!USE || ACT) return false;
+  for (let i = 0; i < FOES.list.length; i++) if (FOES.list[i].awake && !FOES.list[i].dead) return false;
+  const at = val(USE.at);
+  for (const p of PEOPLE)
+    if (
+      !p.hidden &&
+      p.neck && // (a foe has only a stand-in in this list, without one)
+      len2(p.neck.p[0] - at[0], p.neck.p[2] - at[2]) < 0.35
+    )
+      return true;
+  return false;
 }
 function padMenu(hit) {
   if (BAG.on) {
@@ -110,11 +127,11 @@ function padFight(down, hit, dt) {
   M.leapHeld = down[0];
   if (BODY.pose) return void ((hit(0) || hit(2)) && pressUse());
   inputRead(); // (which way you go, for the dodge, the leap and the slide)
-  if (hit(0)) (lowSet(false), moveLeap());
+  if (hit(0)) padTalks() ? pressUse() : (lowSet(false), askBody("leap"));
   if (hit(1)) padLow();
-  if (hit(2) && !fightUse()) USE ? pressUse() : gunReload();
+  if (hit(2) && !fightUse()) USE ? pressUse() : askHand("load");
   if (hit(3)) USE && USE.say2 && USE.say2() ? pressUse(true) : gunNext();
-  if (hit(4)) moveDodge();
+  if (hit(4)) askBody("dodge");
   if (hit(5)) ironKey(true);
   if (!down[5] && M.padIron) ironKey(false);
   M.padIron = down[5];
@@ -126,7 +143,7 @@ function padFight(down, hit, dt) {
   GUN.padTrick = down[6];
   if (hit(12)) cloudMake();
   padCross(down, dt);
-  if (hit(8)) playStop("skills");
+  if (hit(8)) padThings();
 }
 // crouch, or get up again; while you run, or in the air: the slide, or the drop. After a slide you are still down
 function padLow() {
@@ -166,7 +183,7 @@ function padTell() {
 const CONTROLS = {
   pad: [
     ["Everywhere", [["Left stick", "Walk"], ["Click it", "Run, until you stop"], ["Right stick", "Look"], ["Click it", "See yourself from outside"], ["{X}", "Use, talk, take"], ["{Y}", "The second thing you can do"], ["{B}", "Crouch, and up again"], ["{RT}", "Throw what you hold"], ["{VIEW}", "Your things and skills"], ["{MENU}", "Pause"]]],
-    ["In a fight", [["{RT}", "Shoot, hit"], ["{LT}", "Aim, or the weapon's trick"], ["{A}", "Jump"], ["{B}", "Crouch"], ["Run, {B}", "Slide"], ["{LB}", "Dodge"], ["{X}", "Grab, use, reload"], ["{Y}", "Next weapon"], ["{RB}", "Iron, once you know it"], ["D-pad up", "Cloud of steam"], ["D-pad left, right", "Voice, great skill, or what you found"], ["D-pad down", "Throw, or your lamp"]]],
+    ["In a fight", [["{RT}", "Shoot, hit"], ["{LT}", "Aim, or the weapon's trick"], ["{A}", "Jump, or talk when it is quiet"], ["{B}", "Crouch"], ["Run, {B}", "Slide"], ["{LB}", "Dodge"], ["{X}", "Grab, use, reload"], ["{Y}", "Next weapon"], ["{RB}", "Iron, once you know it"], ["D-pad up", "Cloud of steam"], ["D-pad left, right", "Voice, great skill, or what you found"], ["D-pad down", "Throw, or your lamp"]]],
     ["Flying", [["Left stick", "Move her"], ["Right stick", "Turn her"], ["D-pad up, down", "Up and down"], ["{RT}", "Guns"], ["{LT}", "Heavy shot"], ["{A}", "Dash"], ["{B}", "Turn round"], ["{X}", "Catch, once you know it"], ["{Y}", "Hold on to a raider, next"], ["{LB} {RB}", "Roll"], ["{L3}", "Boost"], ["{R3}", "From inside, from outside"], ["{VIEW}", "Get up"]]],
   ],
   keys: [

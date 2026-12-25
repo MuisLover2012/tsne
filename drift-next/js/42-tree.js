@@ -451,12 +451,10 @@ const treeWhy = k =>
     : `You ${(k.of || [k.lean]).map(w => LEANS[w].lean).join(". And you ")}.`;
 // what you have become, the last one first
 const treeRow = id => `<button data-id="${id}"><b>${SKILL_AT[id].name}</b><i>${skillMoves(SKILL_AT[id])}</i></button>`;
-// what is about to change: which move, never into what
+// what is about to change: the habit you have, in words, never what comes of it
 function treeSoon() {
-  const L = [...new Set(growSoon().map(id => skillMoves(SKILL_AT[id])))].slice(0, 2);
-  return L.length
-    ? `<p class="soon">Something is changing in how you ${L.map(t => (t.startsWith("the ") ? "handle " + t : t === "your ship" ? "fly" : t.replace("your ship", "fly"))).join(", and in how you ")}.</p>`
-    : "";
+  const ways = growSoon().flatMap(id => ((k => (k.of ? k.of : k.lean ? [k.lean] : [])))(SKILL_AT[id])), L = [...new Set(ways)].slice(0, 2); // prettier-ignore
+  return L.length ? `<p class="soon">More and more, you ${L.map(w => LEANS[w].lean).join(". And you ")}.</p>` : "";
 }
 function treePanel() {
   const T = TREE, id = T.sel, K = SKILL_AT[id], P = T.panel, S = stageNow(), n = skillCount(), next = STAGES[skillStage() + 1]; // prettier-ignore
@@ -746,21 +744,27 @@ const TEACH = { place: null };
     }
   };
 }
-// ===== relics: a thing older than the ship, held against your chest, pushes you on the way you were going. Once each =====
+// ===== relics: a thing older than the ship. Use it up, and one of your two strongest habits goes a long way on; then it is cold, and worth
+// nothing to anybody. Or sell it. Once each =====
+const relicCold = id => fact("skills.relic." + id) === "cold";
 addEventListener("load", () => {
   for (const id in THINGS)
     if (THINGS[id].kind === "relic")
-      (THINGS[id].use ||= []).push({
-        say: "Hold it against your chest",
-        keep: true,
-        when: () => !fact("skills.relic." + id),
-        go: () => {
-          factSet("skills.relic." + id);
-          SKILLED.relics++;
-          GREAT.pulse = 1;
-          skillsKeep();
-          leanMost(6);
-          hudTell("It goes on in you.", 4);
-        },
-      });
+      for (const i of [0, 1])
+        (THINGS[id].use ||= []).push({
+          get say() {
+            const w = leanTop(2)[i];
+            return w && leanOf(w) > 0 ? `Use it up: ${LEANS[w].lean.split(",")[0]}` : "Hold it against your chest";
+          },
+          keep: true,
+          when: () => !fact("skills.relic." + id) && !!leanTop(2)[i] && (!i || leanOf(leanTop(2)[1]) > 0),
+          go: () => {
+            const w = leanTop(2)[i];
+            factSet("skills.relic." + id, "cold");
+            SKILLED.relics++;
+            GREAT.pulse = 1;
+            leanBy(w, 6);
+            hudTell(THINGS[id].arm ? "It goes on in you." : "It goes on in you. The thing itself is cold now.", 4);
+          },
+        });
 });
