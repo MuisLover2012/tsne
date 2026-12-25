@@ -27,7 +27,7 @@ const SQ = {
   rootT: 0,
   loading: false,
 };
-const SQN = { dig: 1.1, slip: 3.2, alone: 6.5, team: 8.5, gone: 3.2, away: 4, hold: 4.2, stay: 3, tell: 0.7 }; // seconds; stay: how many times he shoots from one cover;
+const SQN = { dig: 0.9, slip: 3.2, alone: 6.5, team: 8.5, gone: 2.6, away: 4, hold: 4.2, stay: 3, tell: 0.7 }; // seconds; stay: how many times he shoots from one cover;
 // gone: when you are `away` metres or more from where they last saw you, they give up so much sooner
 const SQ_ALONE = { ren: true }; // (who fights by himself)
 const SQO = v3(), SQD = v3(); // prettier-ignore
@@ -368,11 +368,11 @@ function squadDigs(L, t) {
 // your way, and it takes him a moment: longer from far, when you are low, and in the dark. So a gap between two crates can be crossed behind their backs
 function squadSpots(f, d, to, dt) {
   // (who runs and does not shoot is lost sooner: the darker it is round you, the nearer they must be)
-  if (f.awake && SQ.on && FOES.t - SQ.shotT > 2 && d > lerp(6, 17, SNEAK.light) * lerp(1, 0.7, BODY.low) * (SQ_ALONE[f.kind] ? 2 : 1)) return false;
+  if (f.awake && SQ.on && FOES.t - SQ.shotT > 2 && d > lerp(5, 15, SNEAK.light) * lerp(1, 0.7, BODY.low) * (SQ_ALONE[f.kind] ? 2 : 1)) return false;
   if (!f.awake || f.see || !SQ.on || SQ_ALONE[f.kind] || FOES.t - SQ.seenT < 0.6 || d < 1.8) return ((f.spies = 0), true);
   const off = Math.abs(turnTo(f.p.yaw + (f.p.headYaw || 0) * 0.6, to));
   if (off > 1.15) return ((f.spies = Math.max(0, (f.spies || 0) - dt)), false);
-  const need = (0.22 + d * 0.055) * lerp(1, 1.7, BODY.low) * lerp(1.7, 1, SNEAK.light) * (off > 0.6 ? 1.6 : 1);
+  const need = (0.4 + d * 0.09) * lerp(1, 1.7, BODY.low) * lerp(1.7, 1, SNEAK.light) * (off > 0.6 ? 1.6 : 1);
   return (f.spies = (f.spies || 0) + dt) > need;
 }
 // your gun gives you away: they all know where that was

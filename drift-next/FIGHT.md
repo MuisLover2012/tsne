@@ -13,7 +13,7 @@ second each), and **what is in the gun** (you see it on the gun).
   floor (leap it) and the hot scrap that leaders fling are still slow. The **ship** fights keep their bullet hell.
 - Before every blow the body winds up and a sound rises, never under half a second. A gun comes up with a click and a small light, about 0.4 s before it fires.
 - Whoever you can't see must give a sign first: a mark at the edge of the picture on that side, a sound, and a longer wind-up.
-- At most two of them attack at the same time. After a heavy blow the attacker is open for a full second.
+- At most two of them attack at the same time (three when four or more are awake and they push). After a heavy blow the attacker is open for a full second.
 - A blow costs one mark and gives you 0.8 s in which nothing else can hurt you (after a round: 0.07 s).
 
 ## Moves everybody has (weak at first)
@@ -66,7 +66,7 @@ It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as th
 
 ## Things that break (`js/48-break.js`, test `tools/break.js`)
 - **Crates.** `raidCrate` (raid, big ship, wrecks) and the arena's crates end with `breakable(room, from, [x0, y0, z0, x1, y1, z1], colour)`: all boxes made since `from` are one unit. They stay part of the room and cost nothing while whole. A hit knocks the nearest strip off; at nothing left the crate is gone: its boxes get `gone` (`boxAgain` in 06 writes that on the card, `boxGone` takes it out of what is solid), the ways and shadows are looked at again, and frame and plates fly from where they were.
-- Strength: 2.5 + 2.8 × size^0.667 (a metre crate: 6 Tack shots). Your weapons do their own `hurt`, the Breaker 9, a burst 4 × its hurt, the Gate's charge goes straight through. Their shots do 0.5, so cover wears away.
+- Strength: 2.5 + 2.8 × size^0.667 (a metre crate: 6 Tack shots). Your weapons do their own `hurt`, the Breaker 9, a burst 4 × its hurt, the Gate's charge goes straight through. Their rounds do 0.4 each, so a crate is cover for a while, not for the whole fight.
 - A crate holds (`crateHolds`) when something would be left hanging in the air or somebody sits on it. A crate on top comes down with the one under it.
 - **Pieces** are a pool of 64 movers (`PLACE.scrap`); when all lie about, the oldest are used again.
 - **Lamps** with a `face` go out when a shot of yours crosses it or a burst is near: `fail: "broken"`. `lightAt` follows, so you hide better there. Both make a noise that guards come to look at.
@@ -80,7 +80,14 @@ It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as th
 - **The squad**: whoever is awake shares where you were last seen. Jobs: `pin` (keeps you down), `flank` (goes round), `rush` (blades and bars). Shooters stand behind
   crates, duck between bursts, move after three, and shoot from the hip on the way. Hide and they dig you out: one keeps shooting at the spot, one goes round, then all
   come. Lose them for long enough and they spread out and search. Every call (`CALLS`) is said by the one who does it, as he does it, so listening pays.
-- Bots, 24 Dec: Tack wins 82% (2.7 marks lost), Rasp 95%, Maul 98%, Gate 91%, Torch 100% (weak from afar, seven seconds of gas); standing still 0 of 63.
+- **A way back** (`squadSpots`, `foeLose` in 23): they only see you if they look your way, near enough for the light. Your own shot gives you away. Out of sight for 2.6 s
+  and 4 m from where they last saw you, they search; they stay wary, and a second sighting goes quicker.
+- **They get to act**: whoever first sees you answers at once; the warden and the hauler run in with the plate aside (`BLOWS.ram`, `plough`): dodge it, then shoot the open side.
+- **Staying put costs** (`ROUNDS.stood`): on one spot rounds find you up to 1.75 times as often; moving, under half as often.
+- **Push and rest** (`squadBeat`): 5 to 7 s of pressure, called out, then about 3 s in which they load and you can go.
+- Whoever shoots from outside your view always gives the sign first.
+- **The end** (`js/67b-fightend.js`): the last one down gives a quiet sound, your breath and the part-lost mark. Pockets hold a cell each, four at most.
+- Average bot, 25 Dec, Tack, Warrant and Rasp against small groups: moving and dodging 89%, behind a crate 77%, standing still 63%; against seven 80, 33 and 0%.
 
 ## Controller (js/14d-pad.js)
 One layout everywhere: A jump, B crouch (while you run: slide), X use or reload, Y the second thing or the next weapon, LB dodge, RB iron, LT aim, RT

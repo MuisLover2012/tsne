@@ -307,7 +307,7 @@ function foeCalm(f, dt, d, to) {
         lerp(1, 0.42, BODY.low) *
         move *
         lerp(1, 0.35, smooth(clamp((off - 0.3) / 0.8, 0, 1)));
-    f.seen += dt * (d < 2.4 ? Math.max(r, 2.6) : r) * (f.wary ? 1.9 : 1) * (PLACE.notice ? PLACE.notice(f, d) : 1); // (notice: in a coat like theirs you go by)
+    f.seen += dt * (d < 2.4 ? Math.max(r, 2.6) : r) * (f.wary ? (f.state === "search" ? 1.45 : 1.9) : 1) * (PLACE.notice ? PLACE.notice(f, d) : 1); // (notice: in a coat like theirs you go by)
     if (f.seen > 0.15) ((f.lx = BODY.x), (f.lz = BODY.z));
     if (f.seen >= 1) return (foeWake(f), to);
   } else if (f.state !== "check" && f.state !== "search")

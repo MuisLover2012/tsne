@@ -994,7 +994,7 @@ function raidAlarm(dt, up) {
   if (FIGHT.down) return;
   if ((R.hornT = (R.hornT ?? 3) - dt) < 0) ((R.hornT = 5.5), R.stage < 4 && sfx("raidHorn", null, 0.35));
   R.wait += dt;
-  const send = ids => ids.forEach(id => { const f = by(id); if (!f || !f.off) return; foeBack(f, f.post.x, f.post.z, f.post.yaw); f.hp = f.K.hp; f.lx = SQ.x; f.lz = SQ.z; }); // prettier-ignore
+  const send = ids => ids.forEach(id => { const f = by(id); if (!f || !f.off) return; foeBack(f, f.post.x, f.post.z, f.post.yaw); f.hp = f.K.hp; f.lx = SQ.x; f.lz = SQ.z; if (FOES.t - SQ.seenT > 3) (Object.assign(f, { awake: false, state: "search", seen: 0.3, tries: 2, stay: 1 }), navWay(f, f.lx, f.lz)); }); // prettier-ignore
   const next = (n, words) => ((R.stage = n), (R.wait = 0), words && say(RAID_VOICE, words, 2.6), (FIGHT.hp = Math.min(FIGHT.max, FIGHT.hp + 1)));
   if (R.stage === 0 && R.wait > 3.5) (next(1, "Big door! Open the big door!"), (L.leaf.go = 1), sfx("lift", L.leaf.at, 1));
   else if (R.stage === 1 && R.wait > 1.2) (next(2), send(R.tries > 1 ? ["bay1"] : ["bay1", "bay2"]));
