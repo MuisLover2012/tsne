@@ -145,6 +145,33 @@ const PARTS = {
     out.push([H.wave === 0, "from the top still goes from the top"]);
     return out;
   },
+  // from outside: your feet are in the picture at a sprint, and with your back to a wall you look over your head, not into it
+  outside() {
+    const out = [], was = [SET.third, SET.far]; // prettier-ignore
+    arena();
+    SET.third = 1;
+    SET.far = 1.9;
+    bodyPlace(3, 8, 0);
+    BODY.pitch = 0;
+    S(40);
+    PLAYTEST.hold("KeyW ShiftLeft");
+    let worst = -99;
+    for (let i = 0; i < 110; i++) {
+      S();
+      const c = VIEW.cam, a = Math.atan2(c.eye[1] - BODY.y, len2(BODY.x - c.eye[0], BODY.z - c.eye[2])) + c.pitch - c.fov / 2; // prettier-ignore
+      if (i > 40) worst = Math.max(worst, a * 57.3);
+    }
+    out.push([worst < -2, `at a sprint your feet are ${-worst.toFixed(0)} degrees inside the lower edge`]);
+    PLAYTEST.hold();
+    bodyPlace(0.6, 8, 0);
+    S(90);
+    out.push([VIEW.over > 0.4 && VIEW.back, `back to the wall: the eye ${VIEW.d.toFixed(2)} m behind you, ${VIEW.over.toFixed(2)} m over your head`]);
+    const e = BODY.see.eye, c = VIEW.cam, hit = [0, 0, 0].map((_, i) => c.eye[i] + [Math.cos(c.yaw) * Math.cos(c.pitch), Math.sin(c.pitch), Math.sin(c.yaw) * Math.cos(c.pitch)][i] / VIEW.dot); // prettier-ignore
+    out.push([Math.abs(Math.atan2(hit[1] - e[1], hit[0] - e[0])) < 0.05 && Math.abs(hit[2] - e[2]) < 0.15, `its middle is still where your shots go (${(hit[1] - e[1]).toFixed(2)}, ${(hit[2] - e[2]).toFixed(2)} m off)`]);
+    [SET.third, SET.far] = was;
+    S(40);
+    return out;
+  },
 };
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); // prettier-ignore

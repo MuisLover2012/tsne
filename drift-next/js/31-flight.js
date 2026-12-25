@@ -1008,7 +1008,7 @@ function spFightAgain(wave = 0) {
   if (wave > 0) ((HELM.wave = wave), (HELM.quiet = (SPFIGHTS[HELM.raid][wave].after || 0) - 2)); // (they are there in two seconds)
 }
 // what your hands can do, for whoever has not fought in her yet
-const helmHands = () => PLAYWITH.now === "touch" ? "Left thumb moves her, Dash gets her out of the way.<br>Hold: your guns fire at the one you hold." : PLAYWITH.now === "pad" ? padSay("The left stick moves her, {A} dashes.<br>{RT} fires, {LT} the heavy shot. {Y} holds on to one of them.") : "W A S D moves her, Space dashes.<br>Left mouse fires, right mouse the heavy shot. X holds on to one of them."; // prettier-ignore
+const helmHands = () => PLAYWITH.now === "touch" ? "Left thumb moves her, Dash gets her out of the way.<br>Hold: your guns fire at the one you hold." : PLAYWITH.now === "pad" ? padSay("The left stick moves her, {A} dashes.<br>{RT} fires, {LT} fires heavy. {Y} locks on.") : "W A S D moves her, Space dashes.<br>Left mouse fires, right fires heavy. X locks on."; // prettier-ignore
 function spFightTick(dt) {
   const H = HELM,
     F = SPFIGHTS[H.raid];
