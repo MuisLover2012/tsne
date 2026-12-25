@@ -715,7 +715,7 @@ function mouthsHear(dt) {
   if (typeof HUD !== "undefined")
     for (let i = 0; i < HUD.bubbles.length; i++) {
       const b = HUD.bubbles[i];
-      if (b.heard || !b.person.feet) continue;
+      if (b.heard || b.wait > 0 || !b.person.feet) continue; // (wait: not their turn yet)
       b.heard = true;
       b.person.talk = 0.3 + b.text.length * 0.052;
     }

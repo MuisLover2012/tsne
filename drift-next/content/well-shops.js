@@ -262,8 +262,8 @@ function* wellPawn(W) {
     r.box(x, h - l, -7.5, x + 0.008, h - 0.03, -7.492, BLACK, SOFT);
     r.box(x - 0.06, h - l - 0.16, -7.56, x + 0.07, h - l, -7.44, ODD[i], { solid: false, wear: 1 });
   }
-  shopLamp(r, S.hatch, c + 0.45, 2.14, h, { c: YEL, power: 6, fill: 0.5 });
-  shopLamp(r, S.hatch + 0.1, c - 0.85, 2.1, h, { c: YEL, power: 5, fill: 0.5 });
+  shopLamp(r, S.hatch, c + 0.45, 2.14, h, { c: YEL, power: 3.9, fill: 0.5 });
+  shopLamp(r, S.hatch + 0.1, c - 0.85, 2.1, h, { c: YEL, power: 3.4, fill: 0.5 });
   shopLamp(r, 13.4, -6.9, 1.98, h, { c: [1, 0.66, 0.3], power: 3.6, fail: "dip", failing: 0.4 });
   pipe(r, [S.x0, 2.3, -6.4], [S.x1, 2.3, -6.4], 0.05, [0.36, 0.26, 0.2], { joints: 2.2 });
   void w;

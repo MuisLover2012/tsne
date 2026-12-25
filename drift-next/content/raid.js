@@ -125,7 +125,7 @@ function raidLift(r, movers, doors, dz, bay, intake) {
   const s = hullWall(q, "S", 17, -3.5, -0.5, h, [], { ...c, plain: [[-3, -1]] });
   hullWall(q, "W", -3.5, 14, 17, h, [], { ...c, hurt: [[15.5, 1, "patch"]] });
   hullWall(q, "E", -0.5, 14, 17, h, [[14.86, 16.14, 2.17]], { ...c, top: 2.21 });
-  ceilingLamp(q, -2, 15.5, h, { w: 0.9, d: 0.4, power: 3.4, reach: 5, c: [1, 0.62, 0.32], fail: "dip", failing: 0.35 });
+  ceilingLamp(q, -2, 15.5, h, { w: 0.9, d: 0.4, power: 6.5, reach: 6, fill: 0.36, c: [1, 0.62, 0.32], fail: "dip", failing: 0.35 });
   s(-3.3, 0.98, 0.075, -0.7, 1.02, 0.115, 13, { solid: false, wear: 1 });
   for (const x of [-3.2, -2, -0.8]) s(x - 0.02, 0.96, 0, x + 0.02, 1.0, 0.09, 15, SOFT);
   hazardStrip(q, -2.5, 14.04, -1.5, 14.3);
@@ -1045,7 +1045,7 @@ addLife("raid", () => {
   const So = Math.PI / 2, down = [0, -1, 0], G = RAID_G, freed = fact("raid.prisoner") === "freed"; // prettier-ignore
   return {
     people: [
-      { id: "orrin", ...FOLK.orrin, x: 14.9, z: 4.22, yaw: So, y: G },
+      { id: "orrin", ...FOLK.orrin, x: 14.9, z: 4.4, yaw: So, y: G },
       ...(freed ? [] : [{ id: "ansa", ...FOLK.ansa, x: 10.45, z: 2.46, yaw: So }]),
     ],
     items: [],

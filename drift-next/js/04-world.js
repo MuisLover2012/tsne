@@ -108,7 +108,7 @@ class Lamp {
   constructor() {
     for (const k of ["at", "dir", "c", "mat", "burn", "room", "rooms", "chunks", "was", "face", "faces", "tin"]) this[k] = null;
     for (const k of ["reach", "power", "cone", "fill", "on", "wide", "flick", "from", "long"]) this[k] = 0.5;
-    for (const k of ["fail", "failing", "act", "turn", "dark", "good", "id", "map", "stale", "slot", "liveStale", "near", "bare", "shadow", "pure", "dead", "want", "lamp", "lampless", "flicker", "glow", "size", "len", "w", "d", "u", "v", "r", "t"]) this[k] = undefined; // prettier-ignore
+    for (const k of ["fail", "failing", "act", "turn", "dark", "good", "id", "map", "stale", "slot", "liveStale", "near", "bare", "shadow", "pure", "dead", "want", "lamp", "lampless", "rank", "flicker", "glow", "size", "len", "w", "d", "u", "v", "r", "t"]) this[k] = undefined; // prettier-ignore
   }
 }
 // something that moves as one piece (a door, a crate, a forearm): its boxes round its own zero, and where it is now. `mat` (4x4,

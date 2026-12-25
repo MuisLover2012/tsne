@@ -66,7 +66,7 @@ function squadSay(f, key, sure) {
   CHAT.said[key] = t + 6;
   CHAT.t = t + 1.3;
   f.quiet = t + 3;
-  say(f.p, pool[n], 1.7);
+  say(f.p, pool[n], 1.7, true);
   HUD.bubbles[HUD.bubbles.length - 1].loud = true;
   SQ.log && SQ.log.push([+t.toFixed(1), f.p.id, key]);
   return true;
