@@ -436,7 +436,7 @@ const SFX_TRIM = {
   adzap: 0.8, tack: 0.7, lightsOut: 0.82,
   shipslow: 0.55, cloud: 1.1, spark: 1.6, cellOut: 1.6, charge: 0.6, turn: 0.6, spit: 0.65, needle: 0.62, foeCall: 0.75, rattle: 0.75, shieldhit: 0.7, ironHit: 0.7,
   stagger: 0.8, slowIn: 0.8, foering: 0.85, clank: 0.8,
-  warrant: 0.72, elder: 0.68, marcher: 0.79, dray: 0.72, broom: 0.69, thresher: 0.76, longhand: 0.72, widow: 0.68,
+  warrant: 0.66, elder: 0.52, marcher: 0.72, dray: 0.58, broom: 0.56, thresher: 0.56, longhand: 0.58, widow: 0.54, anvil: 0.56,
 }; // prettier-ignore
 // how dark the ones are that were shrill (lowpass, Hz): the snap stays, the hiss and the ring at the top go
 const SFX_DARK = {

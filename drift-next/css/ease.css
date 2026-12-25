@@ -37,3 +37,9 @@
   .ui13 :is(#trade .lay, #tree .acts button) { min-height: 2.8em }
   .ui13 #todo::before { width: 0.44em; height: 0.44em }
 }
+/* ---- a phone upright: all six pages in sight, and what a thing is stays clear of the trays ---- */
+@media (max-aspect-ratio: 1/1) and (max-width: 560px) {
+  .ui13 #mtabs { gap: 0; justify-content: space-between; width: 100% }
+  .ui13 #mtabs button { font-size: 0.75em; font-stretch: 100%; letter-spacing: 0; padding-inline: 2px }
+  .ui13 #trade .about { padding-top: 14px }
+}
