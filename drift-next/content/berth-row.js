@@ -483,7 +483,7 @@ addPlaceSteps("berth-row", function* () {
   // ---- S1: emptied by the row keeper ----
   yield;
   {
-    const b = berth("S1", { paint: "blue", window: 3, worn: 0.5, flat: [[0.8, 3]], lamp: { power: 2.4, c: COLD } });
+    const b = berth("S1", { paint: "blue", window: 3, worn: 0.5, flat: [[0.8, 3]], lamp: { power: 5.4, fill: 0.42, c: COLD } });
     b.free("bed", 3.62, 4.54, 0, "S", { noMattress: true, flip: true });
     b.free("bedroll", 2.2, 4.3, 0, "S", { scale: 1.1 });
     b.toWest("shelf", 2.4, 1.5, { things: "empty" });
@@ -711,7 +711,7 @@ addPlaceSteps("berth-row", function* () {
         flat: [[2, 3.2]],
         worn: 0.55,
         gone: [[31.3, -3.4]],
-        lamp: { power: 3.4, c: SICK, fail: "stutter", failing: 0.4 },
+        lamp: { power: 6.4, fill: 0.42, c: SICK, fail: "stutter", failing: 0.4 },
       }),
       r = b.r;
     b.free("bed", 3.62, 4.54, 0, "N", { cloth: "night" });
@@ -750,12 +750,12 @@ addPlaceSteps("berth-row", function* () {
       worn: 0.6,
       gone: [[40.6, -1.4]],
       flat: [[1.2, 2.4]],
-      lamp: { power: 1.6, c: COLD },
+      lamp: { power: 4, fill: 0.42, c: COLD },
     });
     b.free("bed", 3.62, 4.54, 0, "N", { bare: true });
     b.free("tarp", 1.1, 3.8, 0, "N", { scale: 0.8 });
     b.toWest("shelf", 1.8, 1.5, { things: "empty" });
-    const c = berth("N8", { paint: "green", worn: 0, lamp: { power: 2.8, c: WARM } });
+    const c = berth("N8", { paint: "green", worn: 0, lamp: { power: 4.6, fill: 0.34, c: WARM } });
     c.toBack("chest", 2.2, 0, { scale: 0.62 });
     c.toWest("cargoBox", 3.6, 0, { scale: 0.8 });
     c.toWest("cargoBox", 2.35, 0, { scale: 0.7 });

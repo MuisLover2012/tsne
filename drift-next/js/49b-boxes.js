@@ -24,7 +24,7 @@ const BOX_TRIM = [0.5, 0.33, 0.17], BOX_DARK = [0.07, 0.07, 0.09], BOX_IN = [0.1
   // a trunk: walls, a floor, bands of worn copper, two clasps. The lid lies apart
   const trunk = (m, [w, h, d], c, slats) => {
     const x = w / 2, y = h * 0.72, t = 0.028; // prettier-ignore
-    m(-x, 0.03, 0, x, 0.06, d, BOX_DARK, { wear: 1 });
+    m(-x + 0.012, 0.034, 0.012, x - 0.012, 0.06, d - 0.012, BOX_DARK, { wear: 1 }); // (inside its walls: flush with them, dark and paint fought over every edge)
     m(-x + t, 0.06, t, x - t, 0.068, d - t, BOX_IN, { solid: false, kind: "cloth" });
     m(-x, 0.03, 0, x, y, t, c, { wear: 1 });
     m(-x, 0.03, d - t, x, y, d, c, { wear: 1 });

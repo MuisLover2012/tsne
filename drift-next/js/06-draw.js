@@ -341,7 +341,8 @@ function ballMeets(c, p, r) {
   }
   return d < r * r;
 }
-// for every cell of floor in every room, the lamps that light it, the strongest first
+// for every cell of floor in every room, the lamps that light it, the strongest first (rank: how strong it counts as here, for a small lamp
+// that must not lose its place to big ones that are out most of the time)
 function* lampSteps() {
   const size = 1.5,
     out = [];
@@ -363,7 +364,7 @@ function* lampSteps() {
             .map(l => {
               const d = Math.hypot(l.at[0] - clamp(l.at[0], a, a + cx), l.at[2] - clamp(l.at[2], b, b + cz)),
                 k = Math.max(0, 1 - d / l.reach);
-              return [((l.power * k * k) / (1 + d * d * 0.55)) * (l.room === r ? 1.4 : 1), l.id];
+              return [(((l.rank || l.power) * k * k) / (1 + d * d * 0.55)) * (l.room === r ? 1.4 : 1), l.id];
             })
             .filter(v => v[0] > 0)
             .sort((p, q) => q[0] - p[0]);

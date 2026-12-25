@@ -231,7 +231,7 @@ function dockLock(r, movers, doors, well, bay) {
   hullWall(q, "W", -52, 12, 15, h, way, { c: W, worn: 0.3, top: 2.21 });
   hullWall(q, "E", -47, 12, 15, h, way, { c: W, worn: 0.3, top: 2.21 });
   for (const x of [-51.9, -47.45]) q.box(x, 0, 12.9, x + 0.35, 0.005, 14.1, C.paint, { kind: "hazard", wear: 1, solid: false });
-  ceilingLamp(q, -49.4, 13.5, h, { w: 1.2, d: 0.4, power: 4, reach: 6, c: [1, 0.7, 0.42], fail: "stutter", failing: 0.4 });
+  ceilingLamp(q, -49.4, 13.5, h, { w: 1.2, d: 0.4, power: 7.5, reach: 7, fill: 0.36, c: [1, 0.7, 0.42], fail: "stutter", failing: 0.4 });
   doors.dock = slideDoorZ(well ? [well, r] : [r], movers, -52.2 - mx, 13.5 - mz, { name: "dock", c: [0.78, 0.36, 0.17], bare: 14 });
   doors.quay = slideDoorZ(bay ? [r, bay] : [r], movers, -46.8 - mx, 13.5 - mz, { name: "quay", c: [0.3, 0.36, 0.38], bare: 14 });
 }

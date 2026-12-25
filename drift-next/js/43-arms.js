@@ -1896,7 +1896,7 @@ function armUse(e, at, n, away) {
   PLACE.uses.push({
     at, near: 2.1, floor: true,
     off: () => !e.on || (g.slot !== "throw" && armHas(e.id)),
-    say: () => (g.slot === "throw" ? `Take ${n > 1 ? n + " " : "the "}${g.name}${n > 1 ? "s" : ""}` : !g.slot && GUN.belt[0] && GUN.belt[1] && !GUNS[GUN.id]?.slot ? `Take the ${g.name}, put the ${GUNS[GUN.id].name} away` : `Take the ${g.name}`), // prettier-ignore
+    say: () => (g.slot === "throw" ? `Take ${n > 1 ? n + " " : "the "}${g.name}${n > 1 ? (/(s|sh|ch|x)$/.test(g.name) ? "es" : "s") : ""}` : !g.slot && GUN.belt[0] && GUN.belt[1] && !GUNS[GUN.id]?.slot ? `Take the ${g.name}, put the ${GUNS[GUN.id].name} away` : `Take the ${g.name}`), // prettier-ignore
     go() {
       e.on = false;
       away();
