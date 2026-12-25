@@ -83,8 +83,11 @@ const WK = {
   pace: 23,
   // how fast he is going down on his knees
   duck: 24,
+  // how fast the body really turns, whoever turns it (enemies and you do that by themselves), and where it faced a moment ago
+  spin: 25,
+  yawWas: 26,
 };
-const gaitNew = () => { const w = new Float64Array(25); w[WK.rest] = 1e9; w[WK.fwd] = 1; w[WK.len] = 0.5; w[WK.stand] = 1.15; w[WK.rate] = 1.7; w[WK.hipWas] = NaN; return w; }; // prettier-ignore
+const gaitNew = () => { const w = new Float64Array(27); w[WK.rest] = 1e9; w[WK.fwd] = 1; w[WK.len] = 0.5; w[WK.stand] = 1.15; w[WK.rate] = 1.7; w[WK.hipWas] = NaN; return w; }; // prettier-ignore
 // the floor under a foot of this person at (x, z): their own, or the place's where they take stairs
 const footFloor = (p, x, z) => (p.stairs && PLACE.ground ? PLACE.ground(x, z) : p.base);
 // where the ankle is for a foot at (x, z) pointing yaw: heel raised about the ball (over 0), or toes raised about the heel (under 0)
@@ -198,6 +201,9 @@ function stepFeet(p, dt, dx, dz) {
     c = Math.cos(p.yaw),
     s = Math.sin(p.yaw),
     k = p.k;
+  const spun = turnTo(w[WK.yawWas], p.yaw) / Math.max(dt, 1e-3);
+  w[WK.yawWas] = p.yaw;
+  w[WK.spin] += ((Math.abs(spun) > 9 ? 0 : spun) - w[WK.spin]) * Math.min(1, 25 * dt);
   p.gap -= dt;
   p.prep -= dt;
   if (p.stairs) {
@@ -210,8 +216,8 @@ function stepFeet(p, dt, dx, dz) {
     p.base += by;
     w[WK.baseV] += (by / Math.max(dt, 1e-3) - w[WK.baseV]) * Math.min(1, 15 * dt);
   }
-  p.moving += ((going ? Math.min(1, p.v / 0.6) : 0) - p.moving) * Math.min(1, 7 * dt);
   w[WK.pace] += ((going ? p.v : 0) - w[WK.pace]) * Math.min(1, 10 * dt);
+  p.moving += (Math.min(1, Math.max(going ? p.v : 0, w[WK.pace]) / 0.6) - p.moving) * Math.min(1, 7 * dt);
   if (going) {
     const e = w[WK.on] ? Math.min(1, 11 * dt) : 1,
       x = w[WK.dx] + (dx - w[WK.dx]) * e,
@@ -237,9 +243,9 @@ function stepFeet(p, dt, dx, dz) {
   } else if (a.swing === 0 && b.swing === 0 && p.gap <= 0 && p.prep <= 0 && p.sit < 0.02) stepSettle(p);
   for (const f of p.feet) {
     if (f.swing === 0 || !f.free) continue;
-    f.swing = Math.min(1, f.swing + dt / f.dur);
+    f.swing = Math.min(1, f.swing + (dt / f.dur) * (going ? 1 + p.v * 0.6 : 1));
     if (f.swing < 0.7) {
-      const yaw = p.yaw + clamp(w[WK.turn] * (1 - f.swing) * f.dur, -0.5, 0.5);
+      const yaw = p.yaw + clamp(w[WK.spin] * (1 - f.swing) * f.dur, -0.5, 0.5);
       if (going) footAim(p, f, f === a ? b : a, p.v * 0.25, yaw);
       else {
         restSpot(p, f, p.pos[0], p.pos[2], yaw);
@@ -251,7 +257,7 @@ function stepFeet(p, dt, dx, dz) {
       }
       f.land = 0;
     }
-    if (f.swing >= 1) (footLand(p, f), (p.gap = Math.abs(w[WK.turn]) > 0.8 ? 0.01 : 0.06));
+    if (f.swing >= 1) (footLand(p, f), (p.gap = Math.abs(w[WK.spin]) > 0.8 ? 0.01 : 0.06));
   }
 }
 // one step of the walking cycle
@@ -288,14 +294,23 @@ function stepCycle(p, dt) {
   const aside = Math.abs(w[WK.across]),
     out = Math.max(land, footAhead(p, ((2 + stand - 1) * L + 0.115 * k) / 2 - 0.07 * k));
   if (!w[WK.on]) {
-    if (a.swing > 0 || b.swing > 0) return; // (the last settling step first)
+    // (a settling step that has just begun becomes the first of the walk; one that is nearly down comes down first)
+    const up = a.swing > 0 ? a : b.swing > 0 ? b : null;
+    if (up && (up.swing > 0.6 || (a.swing > 0 && b.swing > 0))) return;
     w[WK.on] = 1;
-    // the leg that stands is the one with the weight, or the one ahead; the other leads
-    const fa = (a.x - p.pos[0]) * w[WK.dx] + (a.z - p.pos[2]) * w[WK.dz],
-      fb = (b.x - p.pos[0]) * w[WK.dx] + (b.z - p.pos[2]) * w[WK.dz],
-      left = Math.abs(w[WK.across]) > 0.5 ? w[WK.across] < 0 : Math.abs(fa - fb) > 0.08 ? fa < fb : p.stance.on !== 1;
-    p.ph = left ? stand : stand - 1;
-    w[WK.rate] = v / L;
+    if (up) {
+      up.free = false;
+      up.off = stand;
+      p.ph = (stand + up.swing * (2 - stand) + (up === b ? 1 : 0)) % 2;
+      w[WK.rate] = Math.max(v / L, 1.25);
+    } else {
+      // the leg that stands is the one with the weight, or the one ahead; the other leads
+      const fa = (a.x - p.pos[0]) * w[WK.dx] + (a.z - p.pos[2]) * w[WK.dz],
+        fb = (b.x - p.pos[0]) * w[WK.dx] + (b.z - p.pos[2]) * w[WK.dz],
+        left = Math.abs(w[WK.across]) > 0.5 ? w[WK.across] < 0 : Math.abs(fa - fb) > 0.08 ? fa < fb : p.stance.on !== 1;
+      p.ph = left ? stand : stand - 1;
+      w[WK.rate] = v / L;
+    }
   }
   // (no faster than the ground goes by, but a lifted foot never hangs, and one left too far behind hurries the cycle on)
   const due = stand * L - land + 0.04 * k; // (how far it is left behind when all goes as it should)
@@ -322,7 +337,7 @@ function stepCycle(p, dt) {
       u = (p.ph + i) % 2;
     if (f.free) continue;
     // (a leg that is stretched out behind lifts before its time, as soon as the other can take the weight)
-    const early = f.swing === 0 && f.spent && u > lerp(0.9, 0.35, run) && u < stand && (run > 0.5 || o.swing === 0 || o.swing > 0.8);
+    const early = f.swing === 0 && f.spent && u > lerp(stand > 1 ? 0.9 : 0.6, 0.35, run) && u < stand && (run > 0.5 || o.swing === 0 || o.swing > 0.8 || len2(f.hip[0] - f.x, f.hip[2] - f.z) > 0.68 * k);
     if (early) (footLift(p, f, false, 0.4), (f.off = u));
     if (u >= stand || (f.swing > 0 && u >= f.off)) {
       if (f.swing === 0) {
@@ -339,7 +354,7 @@ function stepCycle(p, dt) {
           f,
           o,
           Math.min(v * left + (w[WK.across] * f.side < 0 ? lerp(land, out, aside) : land), Math.max(0, w[WK.rest]) + 0.02),
-          p.yaw + clamp(w[WK.turn] * left * 0.8, -0.6, 0.6),
+          p.yaw + clamp(w[WK.spin] * left * 0.8, -0.6, 0.6),
           left,
         );
         f.land = w[WK.stair] ? 0 : footTilt(p, run);
@@ -355,7 +370,7 @@ function stepCycle(p, dt) {
 function stepSettle(p) {
   let pick = null,
     worst = 0.07;
-  const turn = p.W[WK.turn];
+  const turn = p.W[WK.spin];
   for (const f of p.feet) {
     restSpot(p, f, p.pos[0], p.pos[2], p.yaw);
     let err = len2(f.tx - f.x, f.tz - f.z) + Math.abs(turnTo(f.yaw, f.tyaw)) * 0.17;
@@ -478,6 +493,7 @@ function hipHeight(p, dt) {
         hold = Math.max(hold, goal - most, f.over > 0 && w[WK.held] < 0.2 * k ? w[WK.held] + f.over * 2 : 0);
       }
     }
+  hold = Math.min(hold, 0.24 * k);
   // (a spring that never swings over)
   const t = Math.min(dt, 0.034);
   const q = hold > w[WK.held] ? 20 : 13; // (down in time, up again without haste)
@@ -531,14 +547,14 @@ function footPlanted(p, f, i) {
     now = Math.sqrt(past * past + side * side + (high - BONE.ankle * k) * (high - BONE.ankle * k)),
     long = softMin(now, legLong(k, bend), 0.004 * k);
   let heel = 0;
-  f.spent = now > legLong(k, 3 * RAD);
+  f.spent = now > legLong(k, 3 * RAD) || past * past + side * side > 0.4 * k * k;
   if (p.sit < 0.3 && past > -0.03 * k) {
     const a = past - BONE.ball * k,
       R = BALL_R * k,
       D = a * a + high * high,
       Q = (D + side * side + R * R - long * long) / (2 * R * Math.sqrt(D));
     heel = Math.atan2(a, high) + Math.asin(clamp(Q, -1, 1)) - BALL_A;
-    f.spent = Q > 0.985 || heel > 0.92;
+    f.spent = (f.spent && !w[WK.stair]) || Q > 0.985 || heel > 0.92;
     heel = clamp(heel, 0, 1.3) * smooth(clamp((past + 0.03 * k) / (0.09 * k), 0, 1)) * (1 - p.sit * 3);
   } else if (p.sit < 0.3 && w[WK.fwd] < 0 && M > 0.1)
     heel = Math.max(-0.45, (long - now) / ((0.055 * high + 0.085 * Math.abs(past)) / now)) * smooth(clamp((-past - 0.03 * k) / (0.09 * k), 0, 1)) * M; // (going back, the toes come up) // prettier-ignore
@@ -701,6 +717,8 @@ function gaitArms(p, i) {
 // sets off, turns or stops, and gives way at once to the legs in it (they never come through). In p.cloak, five numbers for each length:
 // how far it leans back (radians) and how fast that changes, how far it is turned behind the body and how fast, how far it hangs to a side
 const CLK = { x: v3(), y: v3(), z: v3(), p: v3(), v: new Float64Array(3) };
+// for each of the three lengths: how much the wind lifts it, how it swings and settles, how it follows a push, a turn and the hips (made once)
+const CLOTH = { wind: [0.03, 0.065, 0.1], stiff: [90, 42, 30], damp: [12, 5.5, 4.2], push: [0.25, 1, 1.5], round: [200, 60, 34], slow: [20, 9, 6], turn: [0.15, 0.55, 0.85], side: [0.6, 1.4, 2.2], soft: [12, 6, 4] }; // prettier-ignore
 function poseCloak(p, dt) {
   const S = p.cloak,
     k = p.k,
@@ -725,10 +743,10 @@ function poseCloak(p, dt) {
     const Q = CLOAK[i],
       n = i * 5,
       above = i ? S[n - 5] : behind,
-      wind = clamp(ahead, -1, 4) * [0.03, 0.065, 0.1][i] + 0.012 * Math.sin(p.t * 1.1 + i),
-      stiff = [90, 42, 30][i],
-      damp = [12, 5.5, 4.2][i];
-    S[n + 1] += ((wind + above * 0.3 - S[n]) * stiff - S[n + 1] * damp + push * [0.25, 1, 1.5][i]) * step;
+      wind = clamp(ahead, -1, 4) * CLOTH.wind[i] + 0.012 * Math.sin(p.t * 1.1 + i),
+      stiff = CLOTH.stiff[i],
+      damp = CLOTH.damp[i];
+    S[n + 1] += ((wind + above * 0.3 - S[n]) * stiff - S[n + 1] * damp + push * CLOTH.push[i]) * step;
     S[n] += S[n + 1] * step;
     // the legs in it: how far back must this length lean at three heights
     let need = i ? -0.3 : behind;
@@ -753,9 +771,9 @@ function poseCloak(p, dt) {
     if (S[n] < need) ((S[n] = need), (S[n + 1] = Math.max(S[n + 1], 0)));
     S[n] = Math.min(S[n], 1.1);
     // it comes round after him
-    S[n + 3] += ((0 - S[n + 2]) * [200, 60, 34][i] - S[n + 3] * [20, 9, 6][i]) * step;
-    S[n + 2] = clamp(S[n + 2] + (S[n + 3] - W[WK.turn] * [0.15, 0.55, 0.85][i]) * step, -0.45, 0.45);
-    S[n + 4] += (-p.sway * [0.6, 1.4, 2.2][i] - S[n + 4]) * Math.min(1, [12, 6, 4][i] * step);
+    S[n + 3] += ((0 - S[n + 2]) * CLOTH.round[i] - S[n + 3] * CLOTH.slow[i]) * step;
+    S[n + 2] = clamp(S[n + 2] + (S[n + 3] - W[WK.spin] * CLOTH.turn[i]) * step, -0.45, 0.45);
+    S[n + 4] += (-p.sway * CLOTH.side[i] - S[n + 4]) * Math.min(1, CLOTH.soft[i] * step);
     const yaw = p.yaw + S[n + 2] * (1 - sit),
       a = S[n],
       sa = Math.sin(a),
