@@ -57,6 +57,29 @@ function tools() {
     return T.till(() => PLACE.id === "cell" && !LAW.fade, 5) && (T.step(1), true);
   };
   T.out = () => T.till(() => PLACE.id === "well", 6) && (T.step(0.5), true);
+  T.must = (ok, what) => {
+    if (!ok) throw new Error("not so: " + what);
+    return true;
+  };
+  // a step or two before somebody, face to face
+  T.before = (id, d = 1.5) => {
+    const p = mindBody(id);
+    bodyPlace(p.pos[0] + Math.cos(p.yaw) * d, p.pos[2] + Math.sin(p.yaw) * d, p.yaw + Math.PI);
+    PLAYTEST.look(p.pos[0], 1.45, p.pos[2]);
+    return p;
+  };
+  // point a gun at them, by the key of it
+  T.point = id => {
+    BODY.gaze = null; // (your eyes still on whom you talked to before)
+    T.before(id);
+    (armGive("skip"), gearShow("arm.skip"));
+    T.step(0.8);
+    const p = T.before(id);
+    T.step(0.2);
+    T.must(USE && USE.say2 && USE.say2() === "Point it at them", "a row to point it at " + id);
+    USE.go2();
+    return p;
+  };
   T.say = () => HUD.bubbles.filter(b => b.t > 0).map(b => b.person.id + ": " + b.text);
 }
 const CASES = {
@@ -92,6 +115,11 @@ const CASES = {
     ["deal", () => [JT.jail("hauler", 5, {}), cellBrask(), JT.pick("What if"), JT.pick("The stall keeper"), JT.till(() => cellIs().done, 8), cellLeave("deal"), JT.out(), fact("law.told"), !!mindBody("sava"), lawStand("well"), lawStand("guard")]],
     ["saved and opened again", () => [JT.jail("hauler", 12, {}), JT.till(() => !BODY.pose && !TALK.on, 20), saveNow(), placeStart("well"), saveLoad(), JT.step(1), PLACE.id, [BODY.x, BODY.z], lawFine(), QUEST.cells, PLACE.uses.map(u => u.say && u.say()).filter(Boolean), JT.say()]],
     ["the man walks with you", () => [JT.begin("hauler", 5, { "walk.check": "talk" }, "well", [20, 2, 0]), (QUEST.step = "docks"), withHere(), JT.step(1), WITH.on, lawKnow("theft", 5), lawCell(), JT.till(() => PLACE.id === "cell" && !LAW.fade, 6), WITH.on, JT.step(1), cellFree("served"), cellLeave("served"), JT.out(), JT.step(4), WITH.on, QUEST.step, !!mindBody("man"), JT.say()]],
+  ],
+  // what you do in front of people, and what they make of it
+  town: [
+    ["guards go and look", () => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), JT.before("issa"), JT.step(0.5), crimeDone("theft", { of: "issa", seen: true }), JT.must(JT.till(() => LAW.mode === "come", 45), "they come"), bodyPlace(9.5, 7, 0), JT.must(JT.till(() => LAW.men.some(p => len2(p.x - LAW.at[0], p.z - LAW.at[2]) < 2.6), 25), "they walk to where it was"))],
+    ["and stop you if you stayed", () => ["issa", "ulm", "gorm"].map(id => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), JT.before(id), JT.step(0.5), crimeDone("theft", { of: id, seen: true }), JT.must(JT.till(() => TALK.on, 60), "stopped for " + id)))],
   ],
   says: [["page", () => (JT.begin("choir", 5, { "job.box": "straight", "row.ilsePaid": true, "row.believer": true }, "well", [25, -3, 0]), Object.keys(GROUPS).map(g => g + " " + lawStand(g)).concat(lawPage().length, MENUS.says()[1].length))]],
 }; // prettier-ignore

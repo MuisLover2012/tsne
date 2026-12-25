@@ -11,6 +11,8 @@ It goes by: time (slowly), paying, another coat (only from a few steps off), a f
 **3. A guard stops you.** Pay (price by deed), talk (his temper; what you know; where you come from), a bribe, give it back, name another, a friend's word, the cloaked man's purse once, go along, run, or hit him.
 Running: they are nearly as fast as you. You are gone when you stand in steam, among people, with another coat, or ducked beside somebody who likes you. Fighting: two of them, trained. Early on you lose. Losing is the cell, not the end.
 
+Told of a deed, they walk to where it happened, look round there one each way, and only then give up. A shout is enough when they stand within 15 m. Are you upstairs, they wait below for a good while.
+
 **4. The holding cell**, beside the Well. Three cages, a lamp that fails, your things in a locker where you can see them. Ways out, and what comes of each:
 | way | how | later |
 |---|---|---|
