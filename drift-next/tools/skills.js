@@ -2253,7 +2253,8 @@ function tries({ only, part }) {
 // runs in the page: leaning, changing, room, letting go, the ledger, the Talker's in talks
 function rules() {
   const out = [], say = (ok, w) => out.push([!!ok, w]), T = PLAYTEST; // prettier-ignore
-  const quiet = s => { for (let t = 0; t < s; t += 0.25) growTick(0.25); }; // prettier-ignore
+  // (as if you went on to another place each time: one change for each quiet moment)
+  const quiet = s => { for (let t = 0; t < s; t += 0.25) (GROW.wait <= 0.3 && (GROW.had = null), growTick(0.25)); }; // prettier-ignore
   PLAYING = true;
   HUD.menu = "";
   SKILLED.lent = false;
@@ -2264,16 +2265,28 @@ function rules() {
   LEDGER.facts = { "you.from": "hauler" };
   say(skill("ram") && skill("door") && skillCount() === 1, "a hauler begins with Boots first, and what comes with it");
   for (const f of FOES.list) foeAway(f);
-  for (let i = 0; i < 9; i++) lean("dodge.air");
-  say(leanOf("dodge.air") === 2 && skillState("airstep") === "leans", "one fight gives two at most, however often you do it");
+  // a fight: what you did most in it grows, when it is over
+  USED.was = true;
+  for (let i = 0; i < 9; i++) (lean("dodge.air"), lean("dodge.late"), i < 4 && lean("crouch.cover"));
+  lean("shoot.answer");
+  say(!leanOf("dodge.air"), "in the fight itself nothing changes yet");
   leanRest();
-  for (let i = 0; i < 9; i++) lean("dodge.air");
-  leanRest();
-  for (let i = 0; i < 9; i++) lean("dodge.air");
-  say(
-    leanOf("dodge.air") === 5 && skillState("airstep") === "soon" && !skill("airstep"),
-    "one place gives five at most; that is enough, but it does not come in the middle of things",
-  );
+  say(leanOf("dodge.air") === GROW.give[0] && leanOf("crouch.cover") === GROW.give[1] && leanOf("dodge.late") === GROW.give[2] && leanOf("shoot.answer") <= GROW.rest, "what you did more than others do grows most, what happens to everybody hardly");
+  say(skillState("airstep") === "soon" && !skill("airstep"), "one fight can be enough, but it does not come in the middle of things");
+  USED.was = false;
+  SKILLED.lean = { "run.into": 5, "dodge.air": 5 };
+  // a yes is not a deed: Not yet has to be earned
+  dare("job");
+  dare("taken");
+  deedDone("nojob");
+  leanBy("endure.low", 9);
+  say(leanOf("endure.low") === 4 && skillState("lastbreath") === "leans", "whatever you say yes to, Not yet waits for a fight");
+  USED.was = true;
+  leanBy("endure.low", 2);
+  USED.was = false;
+  say(skillState("lastbreath") === "soon", "and there you can earn it");
+  SKILLED.lean = { "run.into": 5, "dodge.air": 5 };
+  LEANS["ship.fire"] && (lean("ship.fire", 0.25), say(leanOf("ship.fire") === 0.5, "out in space each use counts twice"));
   GROW.wait = 0;
   GROW.card = null;
   const f = FOES.list[0];
@@ -2292,6 +2305,10 @@ function rules() {
   leanBy("dodge.late", 5);
   quiet(2);
   say(skill("airtwo") && !skill("ghost"), "further the same way: it goes deeper. One change at a time");
+  GROW.card = null;
+  GROW.wait = 0;
+  for (let i = 0; i < 90; i++) growTick(1);
+  say(!skill("ghost"), "in the same quiet moment no second one comes");
   quiet(50);
   say(skill("ghost"), "and then the second way");
   leanBy("dodge.close", 5);
@@ -2299,8 +2316,11 @@ function rules() {
   say(skill("through"), "a third way too: there is no limit to it");
   say(skillState("storm") === "leans" && !skill("storm"), "Storm waits until both have gone far");
   leanBy("dodge.air", 9);
-  leanBy("dodge.late", 12);
+  leanBy("dodge.late", 14);
   quiet(130);
+  say(!skill("storm"), "and until you did something worth telling with it");
+  LEDGER.facts.deeds = { late: ["arena"] };
+  quiet(50);
   say(skill("steamstep") && skill("storm") && greatNow() === "storm", "then it comes, and is on its key");
   say(skillStage() === 1 && FIGHT.most === 3, `${skillCount()} changes: ${stageNow().name}, with ${FIGHT.most} breaths`);
   skillDrop("ghost");
@@ -2359,7 +2379,7 @@ function rules() {
       !["dodge.air", "leap.wall", "leap.down", "ship.wreck"].includes(id)
     )
       say(false, "no deed leans " + id);
-  for (const id in GREAT_DEEDS) if (!DEED_LEANS[id]) say(false, `the deed ${id} leans nothing`);
+  for (const id in GREAT_DEEDS) if (!DEED_LEANS[id] && id !== "nojob") say(false, `the deed ${id} leans nothing`);
   for (const id in DEED_LEANS) for (const w of DEED_LEANS[id]) if (!LEANS[w]) say(false, "no such way: " + w);
   // a weapon changes in your hands (24c, 63)
   skillsRead(null);

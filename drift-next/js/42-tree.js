@@ -451,12 +451,10 @@ const treeWhy = k =>
     : `You ${(k.of || [k.lean]).map(w => LEANS[w].lean).join(". And you ")}.`;
 // what you have become, the last one first
 const treeRow = id => `<button data-id="${id}"><b>${SKILL_AT[id].name}</b><i>${skillMoves(SKILL_AT[id])}</i></button>`;
-// what is about to change: which move, never into what
+// what is about to change: the habit you have, in words, never what comes of it
 function treeSoon() {
-  const L = [...new Set(growSoon().map(id => skillMoves(SKILL_AT[id])))].slice(0, 2);
-  return L.length
-    ? `<p class="soon">Something is changing in how you ${L.map(t => (t.startsWith("the ") ? "handle " + t : t === "your ship" ? "fly" : t.replace("your ship", "fly"))).join(", and in how you ")}.</p>`
-    : "";
+  const ways = growSoon().flatMap(id => ((k => (k.of ? k.of : k.lean ? [k.lean] : [])))(SKILL_AT[id])), L = [...new Set(ways)].slice(0, 2); // prettier-ignore
+  return L.length ? `<p class="soon">More and more, you ${L.map(w => LEANS[w].lean).join(". And you ")}.</p>` : "";
 }
 function treePanel() {
   const T = TREE, id = T.sel, K = SKILL_AT[id], P = T.panel, S = stageNow(), n = skillCount(), next = STAGES[skillStage() + 1]; // prettier-ignore
