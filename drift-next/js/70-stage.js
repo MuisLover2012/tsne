@@ -245,7 +245,10 @@ function directorTick(dt) {
   if (S.title > 0 && TALK.on) S.title = Math.min(S.title, 1.2); // (a name does not stand under a talk)
   if (S.title > 0) S.title -= dt;
   if (S.back > 0 && (S.back -= dt) <= 0) S.out = !!s && S.out;
-  stageShow(dt);
+  // (nothing of ours on the screen: nothing to write)
+  const idle = !s && S.bars === 0 && S.fade === 1 && !(S.title > 0 || S.back > 0 || S.hint > 0 || S.hold > 0); // prettier-ignore
+  if (!idle || !S.idle) stageShow(dt);
+  S.idle = idle;
   if (!stageHolds()) callSafe("stage warm", stageWarm);
   if (!s) return;
   S.t += dt;
@@ -387,14 +390,19 @@ function stageSway(t, k) {
   return W;
 }
 // your figure's carving, done ahead a little at a time (2 ms a frame, in the first seconds after you put something on), so that no shot has to wait for it
-const STAGE_WARM = { worn: "", work: null };
+const STAGE_WARM = { worn: "", work: null, next: 0 };
 function stageWarm() {
   const W = STAGE_WARM;
+  if (!W.work && Math.abs(W.next - time) < 0.3) return; // (what you wear is asked three times a second)
+  W.next = time;
   if (VIEW.p && VIEW.wear === viewWorn()) return;
   if (!W.work) {
     if (W.worn === viewWorn()) return;
     W.worn = viewWorn();
-    W.work = personSteps({ id: "you-trial", look: viewLook(), x: 0, z: 0 }, true);
+    W.work = (function* (look) {
+      const p = yield* personSteps({ id: "you-trial", look, x: 0, z: 0 }, true);
+      for (const m of Object.values(p.parts).flat(2)) if (m) yield* packOf(m); // (ready for the card as well)
+    })(viewLook());
   }
   for (const t = performance.now(); W.work && performance.now() - t < 2; ) if (W.work.next().done) W.work = null;
 }

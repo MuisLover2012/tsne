@@ -415,15 +415,16 @@ const RING_PARTS = ["iron", "low", "lit"];
 function ringMine(cam) {
   const S = SELF.now, C = SELF.parts.chest && SELF.parts.chest[0], M = C && C.mat, k = SELF.k, L = RING.lamps, on = ringWorn(); // prettier-ignore
   RING.lights = 0;
-  if (M && RING.mine) {
+  if (!on && RING.mine) for (const m of RING.mine) m.hidden = true;
+  else if (M && RING.mine) {
     // the neck's joint, out of the chest's own place
     const up = NECK_UP * k + C.up - 0.046 * k, down = (typeof VIEW === "object" ? 1 - VIEW.k : 1) * clamp((-cam.pitch - 0.45) / 0.7, 0, 1), ah = 0.014 + 0.04 * down; // prettier-ignore
     const p = (RING.p ||= [0, 0, 0]);
     for (let i = 0; i < 3; i++) p[i] = M[12 + i] + M[4 + i] * (up - 0.075 * down) + M[8 + i] * ah;
     selfPut("ring", p[0], p[1], p[2], M[4] + M[8] * 0.16, M[5] + M[9] * 0.16, M[6] + M[10] * 0.16, M[8], M[9], M[10], C.room);
     const b = ringOn() ? RING.blink : 0;
-    for (const m of RING.mine) if (!on || (m.ringPart === "lit" && b < 0.12) || (m.ringPart === "low" && !ringOn())) m.hidden = true;
-    if (on && ringOn()) {
+    for (const m of RING.mine) if ((m.ringPart === "lit" && b < 0.12) || (m.ringPart === "low" && !ringOn())) m.hidden = true;
+    if (ringOn()) {
       for (let i = 0; i < 3; i++) L[i] = p[i] + M[8 + i] * (0.15 * k) + M[4 + i] * -0.03;
       ringGlow(b, RING.state === 2 ? 1.25 : 1);
     }

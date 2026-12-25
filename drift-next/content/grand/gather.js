@@ -422,6 +422,18 @@ addPlaceSteps("gather", function* () {
       const f = wallFace(r, "N", z + d / 2 + 0.03); r.box(x + ww / 2 - 0.2, y + 0.3, z + d / 2 + 0.02, x + ww / 2 + 0.2, y + 0.58, z + d / 2 + 0.03, C.white, soft), digits(f, 200 + k * 31, x + ww / 2, y + 0.36, 0.001, 0.15, [0.16, 0.1, 0.09], 1); // prettier-ignore
     });
     yield;
+    raidCrate(r, 35.6, 11.8, 0.62, 0.5, 0.55, C.old), r.box(35.34, 0.55, 11.6, 35.86, 0.59, 12.0, C.iron, o); // (Hadek's small plate, by the first stand)
+    // nineteen people from the Old Wind, if you brought them: their beds under the gallery, in a row, and at night they lie in them
+    { const cl = Object.values(CLOTHS), beds = new Mover("nineteen", r, [0, 0, 0]), lie = new Mover("nineteenlie", r, [0, 0, 0]), q = { solid: false, wear: 0.6 };
+      for (let i = 0; i < 19; i++) { const z = 3.4 + i * 0.76, c = cl[(i * 5 + 1) % cl.length], k = [1, 1, 0.68][i % 5 === 2 ? 2 : 0], x = 20.75; // prettier-ignore
+        beds.box(x, 0.005, z, x + 1.75 * k, 0.07, z + 0.56, gatDim(c, 0.7), q), beds.box(x + 0.04, 0.07, z + 0.08, x + 0.36, 0.17, z + 0.48, C.bone, q);
+        if (i % 3 !== 1) beds.box(x + 1.0 * k, 0.07, z + 0.03, x + 1.4 * k, 0.2, z + 0.53, c, q); // (its blanket, folded)
+        if (i % 4 === 1) beds.box(x + 0.5, 0.07, z + 0.2, x + 0.62, 0.17, z + 0.32, C.white, q); // (a cup)
+        // (on their back or on their side, shoulders, hips, knees, feet: no two alike)
+        const g = { ...GATL, rim: 0.12 }, u = (hash(i * 7.3) - 0.5) * 0.12, w = hash(i * 3.1) < 0.5 ? 0.05 : 0, m = z + 0.28; // prettier-ignore
+        lie.box(x + 0.36 * k + 0.06, 0.07, m - 0.21 + w + u, x + 0.78 * k, 0.3 + w, m + 0.21 - w + u, c, g), lie.box(x + 0.74 * k, 0.07, m - 0.17 + u, x + 1.08 * k, 0.25 + w, m + 0.17 + u, gatDim(c, 0.92), g), lie.box(x + 1.02 * k, 0.07, m - 0.2 + u * 2, x + 1.34 * k, 0.21 + w * 2, m + 0.12 + u * 2, gatDim(c, 0.86), { ...g, turn: [0, u * 3, 0] }), lie.box(x + 1.3 * k, 0.07, m - 0.12, x + 1.66 * k, 0.17, m + 0.13, gatDim(c, 0.8), g);
+        lie.box(x + 0.1, 0.15, m - 0.1 + u, x + 0.3, 0.34, m + 0.1 + u, [[0.16, 0.11, 0.09], [0.62, 0.6, 0.57], [0.3, 0.16, 0.08]][i % 3], g), lie.box(x + 0.27, 0.16, m - 0.08 + u, x + 0.345, 0.29, m + 0.08 + u, [[0.5, 0.33, 0.24], [0.62, 0.45, 0.35], [0.33, 0.21, 0.15]][(i * 2) % 3], g); }
+      beds.hidden = lie.hidden = true; movers.push(beds, lie); L.nineteen = beds; L.nineteenLie = lie; } // prettier-ignore
     // the gallery at 5, its stair, and the bridge to her door
     raidWalk(r, 20.5, -21.5, 23, 21.5, G, [[22.9, -20], [22.9, -14], [22.9, -8.6], [22.9, -2.4], [22.9, 2.4], [22.9, 9.4], [22.9, 20]]), raidWalk(r, 23, 9.9, 24.95, 11.92, G, [[24.8, 10.1]]);
     bigStair(r, 23.2, 24.8, 18.01, -1, G), raidRail(r, 22.95, -21.3, 22.95, -1.0, G), raidRail(r, 22.95, 1.0, 22.95, 9.9, G), raidRail(r, 22.95, 12, 22.95, 21.3, G), raidRail(r, 23, 9.95, 24.9, 9.95, G), raidRail(r, 24.9, 10, 24.9, 11.9, G);
@@ -473,11 +485,17 @@ addPlaceSteps("gather", function* () {
   for (const p of pieces) for (const [a, y, w, h, d] of p.glass || []) gatherOn(lit, a, y, w, h, 0.012, d, [1, 0.68, 0.32], { glow: 0.42, solid: false, lampless: true });
   for (const p of pieces) for (const [a, y, R, u, v, d, w, h] of p.lit2 || []) { const D = R + d, x = Math.cos(a) * D - Math.sin(a) * u, z = Math.sin(a) * D + Math.cos(a) * u; lit.box(x - w / 2, y + v, z - 0.004, x + w / 2, y + v + h, z + 0.004, [1, 0.7, 0.36], { glow: 0.42, solid: false, lampless: true, turn: [0, Math.PI / 2 - a, 0] }); } // prettier-ignore
   lit.hidden = true;
-  const sheet = new Mover("sheet", hall, [GAT_X, 10, 0]);
-  { const c = C.cream; sheet.box(-1.7, -2.3, -0.1, 1.7, 0, 0.1, c, soft); for (const u of [-1.1, 0, 1.1]) (sheet.box(u - 0.42, -1.75, 0.1, u + 0.42, -0.5, 0.15, gatDim(c, 1.25), soft), sheet.box(u - 0.33, -1.66, 0.15, u + 0.33, -0.59, 0.156, [0.05, 0.06, 0.08], soft)); for (const u of [-1.5, 1.5]) sheet.box(u - 0.02, 0, -0.02, u + 0.02, 1.1, 0.02, BLACK, { ...soft, turn: [0, 0, u * 0.62], pivot: [u, 0, 0] }); } // prettier-ignore
+  const skin = (name, c) => {
+  const sheet = new Mover(name, hall, [GAT_X, 10, 0]);
+  { sheet.box(-1.7, -2.3, -0.1, 1.7, 0, 0.1, c, soft); for (const u of [-1.1, 0, 1.1]) (sheet.box(u - 0.42, -1.75, 0.1, u + 0.42, -0.5, 0.15, gatDim(c, 1.25), soft), sheet.box(u - 0.33, -1.66, 0.15, u + 0.33, -0.59, 0.156, [0.05, 0.06, 0.08], soft)); for (const u of [-1.5, 1.5]) sheet.box(u - 0.02, 0, -0.02, u + 0.02, 1.1, 0.02, BLACK, { ...soft, turn: [0, 0, u * 0.62], pivot: [u, 0, 0] }); } // prettier-ignore
   sheet.mat = new Float32Array(16);
+  return sheet;
+  }, sheet = skin("sheet", C.cream), half = (L.half = skin("half", C.teal));
+  half.hidden = true;
   for (const m of pieces) ((m.mat = matMove(GAT_X, 0, 0)), movers.push(m));
-  (lit.mat = matMove(GAT_X, 0, 0)), movers.push(lit, sheet), Object.assign(L, { pieces, lit, sheet });
+  // the part that moves, as you set it down on the first stand
+  { const p = (L.part = new Mover("part", hall, [35.6, 0.59, 11.8])); p.box(-0.04, 0, -0.04, 0.04, 0.42, 0.04, WORN, soft); for (const q of [-1, 1]) for (let i = 0; i < 5; i++) p.box(q * 0.05, 0.05 + i * 0.07, -0.012, q * (0.2 + 0.05 * Math.sin((i + 0.5) * 0.63)), 0.115 + i * 0.07, 0.012, [0.17, 0.16, 0.18], soft); p.hidden = true; movers.push(p); }
+  (lit.mat = matMove(GAT_X, 0, 0)), movers.push(lit, sheet, half), Object.assign(L, { pieces, lit, sheet });
   if (typeof sparks === "function") { L.weld = hall.lamp(GAT_X + Math.cos(2.2) * 7.2, 14.6, Math.sin(2.2) * 7.2, { power: 90, reach: 14, cone: 179, fill: 0.4, dir: [Math.cos(2.2), 0, Math.sin(2.2)], c: [0.75, 0.88, 1], shadow: false, bare: true, on: 0 }); L.sparks = sparks([GAT_X + Math.cos(2.2) * 6.4, 14.4, Math.sin(2.2) * 6.4], hall, L.weld, 4.5, 1); ticks.push(L.sparks); } // prettier-ignore
   yield;
 

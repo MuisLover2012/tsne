@@ -108,7 +108,7 @@ const eyeLit = (x, y, z) => eyeLitBy(PLACE.L.beam, x, y, z) || (PLACE.L.back.on 
 function eyeRate(a) {
   const R = EYEX, here = R.where, west = Math.abs(eyeOff(a, Math.PI)), north = eyeOff(a, -Math.PI / 2); // prettier-ignore
   if (EYE_HALLS.includes(here)) return west < 0.62 ? 0.165 : 0.66;
-  if (EYE_WALKS.includes(here)) return north > -0.72 && north < 0.5 ? (1.62 * Math.cos(clamp(north, -0.7, 0.7)) ** 2) / 29 : 0.8;
+  if (EYE_WALKS.includes(here)) return north > -0.72 && north < 0.5 ? (1.62 * Math.cos(clamp(north, -0.7, 0.7)) ** 2) / 29 : 0.7;
   return 0.4;
 }
 function eyeTurn(dt) {
@@ -295,7 +295,9 @@ function eyeSees(dt) {
 function eyeNotice(f, d) {
   const R = EYEX;
   if (R.crew === "deal" || R.peace || STAGE.on) return 0;
+  if (EYE_WALKS.includes(R.where)) return 0.2; // (whoever looks through that door looks into her light)
   if (R.inIt > 0.3) return 2.4;
+  if (BODY.low > 0.5 && d > 3 && !f.awake && !(f.dazed > 0)) return 0.45; // (eyes that are used to her see little low down in the dark)
   if (f.dazed > 0 && !f.awake) return d < 2 ? 0.5 : 0.04; // (after it: the best three seconds there are)
   return 1;
 }
@@ -442,12 +444,12 @@ function* eyeSkySteps() {
 const eyeKept = () => ({ crew: "", frost: 0, bolts: 0, lever: "", goggles: 0, cloth: 0, boss: "", saw: 0, lens: "", signal: "", end: "", paid: 0, dark: 0, z: 0, out: [], m1: 0, push: 14.6 });
 let EYES = eyeKept(), EYES_LOADED = false; // what of it a save keeps
 const EYE_SPOTS = [ // who works in the halls, each in the shade of something. way: [x, z, yaw, seconds]
-  { id: "a1", kind: "gunner", name: "Stripper", x: 23.2, z: 3.5, yaw: 0.2, way: [[23.2, 3.5, 0.2, 14], [23.2, 4.1, -1.2, 6]] },
+  { id: "a1", kind: "gunner", name: "Stripper", x: 22, z: 2.6, yaw: -0.3, way: [[22, 2.6, -0.3, 14], [21.3, 2.4, -1.5, 6]] },
   { id: "a2", kind: "flay", name: "Stripper", x: 34.2, z: 2.1, yaw: 0, way: [[34.2, 2.1, 0, 13], [34.2, 2.7, -1.4, 7]] },
   { id: "a3", kind: "breacher", name: "Stripper", x: 41, z: -4.8, yaw: 0, way: [[41, -4.8, 0, 15], [41, -4.2, 1.5, 10]] },
   // (the two in the frozen hall sit out of the middle of it: a light sent down there finds them only if they come to look)
-  { id: "c1", kind: "gunner", name: "Stripper", x: 33.6, z: -14.7, yaw: Math.PI / 2, way: [[33.6, -14.7, Math.PI / 2, 12], [34.3, -17.2, Math.PI, 7]] },
-  { id: "c2", kind: "hauler", name: "Stripper", x: 27.9, z: -18.8, yaw: Math.PI / 2, way: [[27.9, -18.8, Math.PI / 2, 14], [27.8, -21.4, -Math.PI / 2, 8]] },
+  { id: "c1", kind: "gunner", name: "Stripper", x: 33.6, z: -14.7, yaw: -1.2, way: [[33.6, -14.7, -1.2, 14], [34.3, -17.2, 0.3, 7]] },
+  { id: "c2", kind: "hauler", name: "Stripper", x: 27.9, z: -18.8, yaw: -1.9, way: [[27.9, -18.8, -1.9, 14], [27.8, -21.4, -2.6, 8]] },
 ]; // prettier-ignore
 // where you stand again after it went wrong: [name, box, x, z, yaw]
 const EYE_BACK = [
@@ -473,7 +475,10 @@ function eyeReady() {
   Object.assign(EYEX, { t: 0, yaw: 1.25, rate: 0.5, pitch: EYE_DOWN, tx: EYE_WIDE[0], ty: EYE_WIDE[1], lit: S.dark ? 0 : 1, heat: 0, inIt: 0, where: "lock", crew: S.crew, foes: [], shades: [...L.screens, ...L.guards, ...L.heat], steam: 0, coldT: 0, zone: S.z, tries: 0, walked: 0 }); // prettier-ignore
   EYEX.mirrors = [
     row(L.M1, [{ at: [24, 8.5, -6.9] }, { at: [31, 1.24, -25.9] }, { at: [34.2, 1.3, 2.1] }], S.m1),
-    ...L.boss.map((m, i) => row(m, [{ at: [m.at[0] * 0.4 + EYEC[0] * 0.6 + 9 * (i - 1), 0.1, m.at[2] * 1.05] }, { at: () => keeperMid() }])),
+    ...L.boss.map((m, i) => {
+      const a = Math.atan2(m.at[2], m.at[0] - EYEC[0]), up = q => ({ at: [EYEC[0] + Math.cos(a + KEEP_OFF * q) * KEEP_R, KEEP_Y - 1.9, Math.sin(a + KEEP_OFF * q) * KEEP_R] }); // prettier-ignore
+      return row(m, [{ at: [m.at[0] * 0.4 + EYEC[0] * 0.6 + 9 * (i - 1), 0.1, m.at[2] * 1.05] }, up(1), up(-1)]);
+    }),
   ];
   // a shut door is in its way too
   for (const k of ["camp", "hall", "store", "bolts", "walk", "gears", "den", "lamp", "wicket"]) {
@@ -571,7 +576,7 @@ function eyeUses() {
   if (eyeHas("choir")) eyeUse([83.5, 1.0, -7], () => (R.cups || S.boss ? "" : "Set the twelfth cup"), () => { R.cups = true; S.cup = 1; sfx("click", null, 0.7); hudTell("Eleven who went off watch and did not come back. You put one down for whoever still minds the place.", 5); }, { near: 1.8 }); // prettier-ignore
   // the three small mirrors: look up at the machine
   for (const M of R.mirrors.slice(1)) {
-    eyeUse(() => [M.at[0], 1.25, M.at[2]], () => (R.boss !== "on" || M.gone || M.k < 1 ? "" : M.i ? "" : "Turn the mirror up at it"), () => { eyeMirrorTurn(M, 1); if (!R.toldB) ((R.toldB = true), hudTell("Now let the light find it. Stand so that it has to come across this mirror.", 4.5)); }, { near: 2.4, secs: () => (eyeHas("hauler") ? 0.25 : 0.6) }); // prettier-ignore
+    eyeUse(() => [M.at[0], 1.25, M.at[2]], () => (R.boss !== "on" || M.gone || M.k < 1 ? "" : M.i === 1 ? "Turn the mirror up: right of the lamp" : "Turn the mirror up: left of the lamp"), () => { eyeMirrorTurn(M, M.i === 1 ? 2 : 1); if (!R.toldB) ((R.toldB = true), hudTell("Look which side of the light it hangs on. Turn the glass there, then let the light come across it.", 5)); }, { near: 2.4, secs: () => (eyeHas("hauler") ? 0.2 : 0.45) }); // prettier-ignore
   }
   keeperUses();
   eyeLensUses();
@@ -660,18 +665,18 @@ function eyeHeatDoors(dt) {
 
 // ===== the keeper ======
 // It rides the ring in the roof, always a third of a turn behind the light, and swings the lamp by its handles. R.k: a where on the ring, low how far it hangs down its chain,
-// tilt; hands: where they are asked to be. R.boss "" "intro" "on" "won"; R.k.st: track (the light comes after you) sweep (round and round) dark (it listens, and flashes) fell (on the floor, open)
+// out how far its chain swings away from the ring, tilt; hands: where they are asked to be. R.boss "" "intro" "on" "won"; R.k.st: track (the light comes after you) sweep (round and round) dark (it listens, and flashes) fell (on the floor, open)
 FOE_KINDS.eyekeeper = { hp: 36, poise: 1e9, pace: 0, near: 0, far: 0, reach: 0, fly: true, rest: [1, 1], sure: 0, shapes: ["sting"], looks: [] };
-const KEEP_R = 5.5, KEEP_Y = 9.6, KEEP_OFF = 2.44, KEEP_MID = [0, 0, 0]; // prettier-ignore
+const KEEP_R = 5.5, KEEP_Y = 9.6, KEEP_OFF = 2.44, KEEP_HALF = 20, KEEP_MID = [0, 0, 0]; // prettier-ignore
 function keeperMid() {
   const k = EYEX.k;
   if (!k) return EYEC;
-  return vset(KEEP_MID, EYEC[0] + Math.cos(k.a) * KEEP_R, Math.max(0.75, KEEP_Y - k.low - 1.9), Math.sin(k.a) * KEEP_R);
+  return vset(KEEP_MID, EYEC[0] + Math.cos(k.a) * (KEEP_R + k.out), Math.max(0.75, KEEP_Y - k.low - 1.9), Math.sin(k.a) * (KEEP_R + k.out));
 }
 function keeperReady() {
   const R = EYEX, S = EYES; // prettier-ignore
   R.boss = S.boss ? "won" : "";
-  R.k = { a: 0, low: 0, tilt: 0, st: "wipe", t: 0, side: 1, hands: [v3(), v3()], cur: [v3(), v3()], eye: 1, chain: PLACE.L.keeper.chain, f: null };
+  R.k = { a: 0, low: 0, out: 0, tilt: 0, st: "wipe", t: 0, side: 1, hands: [v3(), v3()], cur: [v3(), v3()], eye: 1, chain: PLACE.L.keeper.chain, f: null };
   if (S.boss) Object.assign(R.k, { st: "sit", low: 6.55, a: 2.6, tilt: 0.3, eye: S.boss === "rest" ? 0.6 : 0 });
   const p = EYEX.k;
   for (const i of [0, 1]) vset(p.cur[i], EYEC[0], 6, i ? 1 : -1);
@@ -691,12 +696,12 @@ function keeperPose(dt) {
   const R = EYEX, k = R.k, K = PLACE.L.keeper, m = K.body.mat, t = R.t, c = -Math.cos(k.a), s = -Math.sin(k.a), ct = Math.cos(k.tilt), st = Math.sin(k.tilt); // prettier-ignore
   // it hangs from its carriage and looks in, at the lamp; tilted it nods forward
   m[0] = c * ct, m[1] = -st, m[2] = s * ct, m[4] = c * st, m[5] = ct, m[6] = s * st, m[8] = -s, m[9] = 0, m[10] = c; // prettier-ignore
-  m[12] = EYEC[0] + Math.cos(k.a) * KEEP_R, m[13] = KEEP_Y - k.low, m[14] = Math.sin(k.a) * KEEP_R, m[15] = 1; // prettier-ignore
+  m[12] = EYEC[0] + Math.cos(k.a) * (KEEP_R + k.out), m[13] = KEEP_Y - k.low, m[14] = Math.sin(k.a) * (KEEP_R + k.out), m[15] = 1; // prettier-ignore
   K.eye.mat.set(m);
   K.eye.hidden = k.eye < 0.05 || (k.eye < 0.9 && Math.sin(t * 9) > k.eye);
   // the chain it comes down on
   const q = K.chain.mat, l = Math.max(0.02, k.low);
-  q[0] = q[10] = 1, q[5] = l, q[12] = m[12], q[13] = m[13] + 0.2, q[14] = m[14], q[15] = 1; // prettier-ignore
+  q[0] = q[10] = 1, q[4] = -Math.cos(k.a) * k.out, q[5] = l, q[6] = -Math.sin(k.a) * k.out, q[12] = m[12], q[13] = m[13] + 0.2, q[14] = m[14], q[15] = 1; // prettier-ignore
   K.chain.hidden = k.low < 0.05;
   const L = PLACE.L.keep;
   L.on = k.eye * (R.where === "lamp" || R.view ? (k.low > 1 ? 0.5 : 1) : 0);
@@ -733,6 +738,11 @@ function keeperHands() {
   } else {
     const z = Math.sin(eyeOff(k.a, R.yaw)) > 0 ? 1 : -1;
     on(H[0], -1.2, 1.6, 1.7 * z), on(H[1], -1.9, -0.6, 1.8 * z);
+  }
+  if (k.st === "hunt") {
+    // drawn up over its head while it aims; stretched out in front, low, when it comes
+    const m = keeperMid(), w = k.sw && k.sw.t < k.sw.wind, u = w ? 0.5 : 2.6, y = w ? m[1] + 3.2 : Math.max(0.5, m[1] - 0.7), x = Math.cos(k.a), z = Math.sin(k.a); // prettier-ignore
+    for (const i of [0, 1]) vset(H[i], m[0] + x * u - z * (i ? 0.9 : -0.9), y, m[2] + z * u + x * (i ? 0.9 : -0.9));
   }
   // held out at you, when it has come down
   if (k.swipe > 0) {
@@ -801,6 +811,12 @@ function keeperGo(st) {
   if (st === "track") score("boss", 1.5);
   if (st === "dark") (sfx("eyeSlat", EYEC, 1), hudTell("The shutter falls. Now it listens.", 3.5));
   if (st === "sweep") (sfx("eyeGrind", EYEC, 1), (k.n = 0), (k.dir = Math.random() < 0.5 ? 1 : -1));
+  if (st === "hunt") {
+    Object.assign(k, { n: 0, sw: null, rest: 1.4, dir: k.dir || 1, burn: 0 });
+    sfx("eyeKeeper", keeperMid(), 1), score("hunt", 1.5); // prettier-ignore
+    hudTell(R.toldH ? "It lets go of the lamp." : "It lets go of the lamp, and comes for you itself. The light turns alone now. It burns whoever it finds.", R.toldH ? 2.5 : 6);
+    R.toldH = true;
+  }
 }
 function keeperAgain() {
   const R = EYEX, k = R.k, f = k.f; // prettier-ignore
@@ -809,7 +825,7 @@ function keeperAgain() {
   for (const g of PLACE.L.guards) ((g.hot = 0), (g.at[1] = 0));
   // (two mirrors at least)
   R.mirrors.slice(1).forEach(M => { if (M.gone && R.mirrors.slice(1).filter(q => !q.gone).length < 2) ((M.gone = false), (M.glass.hidden = false)); if (!M.gone) eyeMirrorTurn(M, 0); }); // prettier-ignore
-  Object.assign(k, { low: 0, tilt: 0, swipe: 0, eye: 1 });
+  Object.assign(k, { low: 0, out: 0, sw: null, tilt: 0, swipe: 0, eye: 1 });
   R.gate = 1;
   keeperGo("track");
 }
@@ -824,11 +840,15 @@ function keeperTurn(dt) {
   else if (k.st === "track") {
     // after you, a little slower than you run
     rate = clamp(off * 1.7, -1, 1) * (hp > 24 ? 0.34 : 0.4) * pace;
-    if (k.t > (hp > 24 ? 22 : 9)) keeperGo(hp > 24 ? "sweep" : hp > 12 ? "sweep" : "dark");
+    if (k.t > (hp > KEEP_HALF ? 20 : 11)) keeperGo(hp > KEEP_HALF ? "sweep" : k.last === "hunt" && hp <= 12 ? "dark" : "hunt");
   } else if (k.st === "sweep") {
     // round and round, tall: get behind something and go round with it, or stand close in under her
     ty = 0.42, pitch = -0.36, rate = 0.95 * pace * k.dir * Math.min(1, k.t / 1.2); // prettier-ignore
-    if (Math.floor((k.n += Math.abs(rate) * dt) / 6.283) >= 2) keeperGo(hp <= 12 ? "dark" : "track");
+    if (Math.floor((k.n += Math.abs(rate) * dt) / 6.283) >= 2) keeperGo("track");
+  } else if (k.st === "hunt") {
+    // the lamp goes round by itself, always at the same pace; the keeper is off its handles and swings at you on its chain
+    pitch = -0.6, ty = 0.32, rate = 0.5 * k.dir; // prettier-ignore
+    keeperHunt(dt, to, r);
   } else if (k.st === "dark") {
     gate = 0;
     // it hears you: a click, half a second, and it looks there
@@ -843,18 +863,18 @@ function keeperTurn(dt) {
       gate = k.flash < 1.25 ? 1 : 0;
       if (gate && !k.shone) ((k.shone = true), sfx("eyeOn", null, 0.8));
     } else k.shone = false;
-    if (k.t > 34) keeperGo("track");
+    if (k.t > 26) ((k.last = "dark"), keeperGo("track"));
   } else if (k.st === "fell") {
     // on the floor, everything open; the lamp hangs loose and swings
-    rate = 0.12 * Math.sin(k.t * 1.3), pitch = -0.1, ty = 0.2; // prettier-ignore
+    rate = 0.12 * Math.sin(k.t * 1.3), pitch = -0.1, ty = 0.2, (k.out *= Math.exp(-dt * 0.6)); // prettier-ignore
     k.low = Math.min(6.55, k.low + (k.v = (k.v || 0) + 12 * dt) * dt);
     k.tilt = Math.min(0.55, k.tilt + dt * 0.9);
     if (k.low >= 6.55 && !k.thump) ((k.thump = true), sfx("slam", keeperMid(), 1), sfx("clank", keeperMid(), 1), stageShake(0.6, 0.7), scoreHit("blow"));
     if (k.t > 7.5) (keeperGo("rise"), sfx("eyeGrind", keeperMid(), 1));
   } else if (k.st === "rise") {
     rate = 0;
-    k.low = Math.max(0, k.low - 3.4 * dt), k.tilt = Math.max(0, k.tilt - dt * 0.5), pitch = R.pitch; // prettier-ignore
-    if (k.low <= 0) keeperGo(hp > 24 ? "track" : hp > 12 ? "sweep" : "dark");
+    k.low = Math.max(0, k.low - 3.4 * dt), k.out *= Math.exp(-dt * 3), k.tilt = Math.max(0, k.tilt - dt * 0.5), pitch = R.pitch; // prettier-ignore
+    if (k.low <= 0) ((k.out = 0), keeperGo(hp > KEEP_HALF ? "sweep" : "hunt"));
   }
   R.gate = gate;
   R.rate += (rate - R.rate) * Math.min(1, dt * 5);
@@ -863,20 +883,32 @@ function keeperTurn(dt) {
   R.pitch += (pitch - R.pitch) * w, R.tx += (tx - R.tx) * w, R.ty += (ty - R.ty) * w; // prettier-ignore
   if (Math.abs(R.rate) > 0.1 && (k.tick = (k.tick || 0) - dt * Math.abs(R.rate)) <= 0) ((k.tick = 0.17), sfx("eyeGear", EYEC, 0.6));
   // it goes round on its ring, behind the light
-  if (k.st !== "fell" && k.st !== "rise") {
+  if (k.st !== "fell" && k.st !== "rise" && k.st !== "hunt") {
+    // now and then it changes hands: then it hangs on the other side of the light, and a mirror that was turned at it looks past it
+    if (k.st === "track" && (k.sideT = (k.sideT || 0) + dt) > (hp > KEEP_HALF ? 10 : 8) && !R.mirrors.some(q => q.burn > 0.1)) ((k.sideT = 0), (k.side = -k.side), sfx("eyeKeeper", keeperMid(), 0.8));
+    k.out *= Math.exp(-dt * 3);
     const want = R.yaw + KEEP_OFF * k.side;
     k.a = eyeOff(k.a + clamp(eyeOff(want, k.a), -1.9 * dt, 1.9 * dt), 0);
     keeperNear(dt, r);
   }
   // what a mirror gives back
   const B = PLACE.L.back, M = B.from; // prettier-ignore
-  if (M && M !== R.mirrors[0] && M.i === 1 && M.k === 1 && !M.gone && M.on > 0.35 && k.st !== "fell" && k.st !== "rise") {
-    // (it follows the light on it with its own weight: turned up, it finds what it was turned at)
-    const n = eyeNormal(M.at, keeperMid());
-    for (let i = 0; i < 3; i++) M.n[i] += (n[i] - M.n[i]) * Math.min(1, dt * 7);
-    vunit3(M.n), eyeMirrorPut(M);
-    M.burn = (M.burn || 0) + dt;
-    if (M.burn > 0.42) keeperHit(M);
+  for (const q of R.mirrors.slice(1)) {
+    if (q.gone) continue;
+    const lit = q === M && q.on > 0.35, side = q.i === 1 ? 1 : q.i === 2 ? -1 : 0, a = Math.atan2(q.at[2], q.at[0] - EYEC[0]); // prettier-ignore
+    // it finds the keeper only if that hangs where the glass was turned to: over her left side, or her right
+    if (lit && side && q.k === 1 && !["fell", "rise", "hunt"].includes(k.st) && Math.abs(eyeOff(k.a, a + KEEP_OFF * side)) < 0.42) {
+      const n = eyeNormal(q.at, keeperMid());
+      for (let i = 0; i < 3; i++) q.n[i] += (n[i] - q.n[i]) * Math.min(1, dt * 7);
+      vunit3(q.n), eyeMirrorPut(q);
+      if ((q.burn = (q.burn || 0) + dt) > 0.6) { keeperHit(q); break; } // prettier-ignore
+    } else q.burn = Math.max(0, (q.burn || 0) - dt);
+    // glass does not stand the light for long: it ticks, it spits, it goes. No place to stay behind
+    q.hot = Math.max(0, (q.hot || 0) + (lit ? dt : -dt * 0.35));
+    if (q.hot > 2.4 && lit && Math.random() < dt * 24) fxSpark(q.at[0], q.at[1] + Math.random() * 1.6 - 0.8, q.at[2], -q.n[0], 1, -q.n[2], 2, 0.6);
+    if (q.hot > 2.4 && !q.tick) ((q.tick = true), sfx("eyeSizzle", q.at, 1), !R.toldG && ((R.toldG = true), hudTell("The glass is ticking. It won't stand that for long.", 3)));
+    if (q.hot < 1) q.tick = false;
+    if (q.hot > 5.5) eyeMirrorBreak(q);
   }
   // cover does not last for ever
   for (const g of PLACE.L.guards) {
@@ -909,21 +941,77 @@ function keeperNear(dt, r) {
     if (k.swipe <= 0) ((k.swipe = 0), (k.close = 0.6));
   }
 }
-function keeperHit(M) {
-  const R = EYEX, k = R.k, f = k.f; // prettier-ignore
+function eyeMirrorBreak(M) {
   (M.gone = true), (M.burn = 0), (M.glass.hidden = true);
   sfx("eyeCrack", M.at, 1);
   for (let i = 0; i < 22; i++) fxSpark(M.at[0], M.at[1], M.at[2], M.n[0], 0.6, M.n[2], 4, 0.7);
+}
+// its second way: off the ring's leash. It aims (a chime, both arms up: a good second), then swings straight through the spot where you stood, low over the floor, and back.
+// Step aside, not back. A mirror stops it; a screen goes over; and if the lamp that turns alone finds it down there, it burns like anybody
+function keeperHunt(dt, to, r) {
+  const R = EYEX, k = R.k; // prettier-ignore
+  let q = k.sw;
+  if (!q) {
+    k.low += clamp(2.4 - k.low, -3 * dt, 3 * dt), (k.out *= Math.exp(-dt * 3)), (k.tilt *= Math.exp(-dt * 4));
+    k.a = eyeOff(k.a + clamp(eyeOff(to, k.a), -1.5 * dt, 1.5 * dt), 0);
+    if ((k.rest -= dt) > 0 || Math.abs(eyeOff(to, k.a)) > 0.5) return;
+    if (k.n >= 4) return ((k.last = "hunt"), keeperGo("track"));
+    k.n++;
+    k.burn = 0;
+    k.sw = q = { t: 0, wind: 1.15, hit: 0, far: 0 };
+    sfx("eyeKeeper", keeperMid(), 1), sfx("eyeArm", keeperMid(), 0.7); // prettier-ignore
+  }
+  q.t += dt;
+  if (q.t < q.wind) {
+    // (it still follows you for the first part of it, then it has made up its mind)
+    if (q.t < q.wind - 0.35) k.a = eyeOff(k.a + clamp(eyeOff(to, k.a), -1.6 * dt, 1.6 * dt), 0);
+    k.low += (3.2 - k.low) * Math.min(1, dt * 4), k.out += (-1 - k.out) * Math.min(1, dt * 4), k.tilt += (-0.35 - k.tilt) * Math.min(1, dt * 4); // prettier-ignore
+    if (q.t + dt >= q.wind) {
+      const c = Math.cos(k.a), s = Math.sin(k.a); // prettier-ignore
+      // as far as the wall, or the mirror that stands in the way
+      q.far = Math.min(c > 0 ? 11 / c : c < 0 ? -11 / c : 99, s ? 10.6 / Math.abs(s) : 99, r + 3) - KEEP_R;
+      for (const M of R.mirrors.slice(1)) { const x = M.at[0] - EYEC[0], z = M.at[2], d = x * c + z * s; if (!M.gone && d > 0 && Math.abs(x * s - z * c) < 1.7 && d - 1.9 - KEEP_R < q.far) ((q.far = d - 1.9 - KEEP_R), (q.stop = M)); } // prettier-ignore
+      q.far = Math.max(0.4, q.far);
+      sfx("eyeGrind", keeperMid(), 0.7), sfx("eyeArm", keeperMid(), 1); // prettier-ignore
+    }
+    return;
+  }
+  const u = (q.t - q.wind) / 0.85, back = u > 1, w = back ? Math.max(0, 1 - (u - 1) / 1.7) : u; // prettier-ignore
+  k.out = lerp(-1, q.far, back ? smooth(w) : Math.sin((w * Math.PI) / 2));
+  const at = KEEP_R + k.out;
+  k.low = lerp(3.2, 6.15, smooth(clamp((at - 4.6) / 2.6, 0, 1)) * (back ? smooth(w) : 1));
+  k.tilt = lerp(-0.35, 0.5, clamp(u * 2, 0, 1)) * (back ? w : 1);
+  const m = keeperMid();
+  if (!q.hit && !back && len2(BODY.x - m[0] - Math.cos(k.a) * 0.6, BODY.z - m[2] - Math.sin(k.a) * 0.6) < 1.35 && BODY.y < 2) {
+    q.hit = 1;
+    if (fightHurt(1, [...m])) (stageShake(0.5, 0.5), sfx("slam", m, 0.8));
+  }
+  for (const g of PLACE.L.guards) if (g.at[1] > -0.1 && !back && len2(g.at[0] - m[0], g.at[2] - m[2]) < 1.5) ((g.at[1] = -1.2), sfx("clank", g.at, 1), stageShake(0.3, 0.3));
+  if (back && !q.clang) ((q.clang = 1), q.stop && (sfx("clank", q.stop.at, 1), stageShake(0.25, 0.3)));
+  // the light finds it
+  if (m[1] < 2.6 && eyeLitBy(PLACE.L.beam, m[0], m[1] + 0.6, m[2])) {
+    if (!k.burn) sfx("eyeSizzle", m, 1);
+    if ((k.burn += dt) > 0.22) return keeperDrop(7, "The light doesn't know it either. It burns, and lets go.");
+  }
+  if (u > 2.7) ((k.sw = null), (k.rest = 0.9), (k.tilt = 0));
+}
+function keeperHit(M) {
+  eyeMirrorBreak(M);
+  keeperDrop(9, EYEX.toldF ? "It is down." : "Its own light. It falls. Quick, before it is up again.");
+  EYEX.toldF = true;
+}
+// it lets go and falls: n off it, and seven seconds in which you can get at it
+function keeperDrop(n, words) {
+  const R = EYEX, k = R.k, f = k.f; // prettier-ignore
   sfx("eyeSizzle", keeperMid(), 1);
   scoreHit("blow");
   keeperGo("fell");
-  Object.assign(k, { v: 0, thump: false, swipe: 0, close: 0, down: false });
+  Object.assign(k, { v: 0, thump: false, swipe: 0, close: 0, down: false, sw: null, burn: 0 });
   // (never onto the stair)
   const a = Math.atan2(Math.sin(k.a), Math.cos(k.a));
   if (a > 1.05 && a < 2.1) k.a = a < 1.57 ? 1.05 : 2.1;
-  f.hp -= 9;
-  hudTell(R.toldF ? "It is down." : "Its own light. It falls. Quick, before it is up again.", 3);
-  R.toldF = true;
+  f.hp -= n;
+  hudTell(words, 3);
   if (f.hp <= 0) keeperWon();
 }
 function keeperWon() {
@@ -942,7 +1030,7 @@ function keeperWon() {
   eyeLater(2.5, () => hudTell("It does not get up. One arm goes on wiping, slowly, a glass that is not there.", 5));
   eyeFact("keeper", "rest");
   EYES.z = 8;
-  typeof saveSoon === "function" && saveSoon();
+  saveNow();
 }
 function keeperUses() {
   const R = EYEX, S = EYES, at = () => { const m = keeperMid(); return [m[0], 0.95, m[2]]; }; // prettier-ignore
@@ -1337,6 +1425,8 @@ function eyeStory(dt) {
     R.billFight = n;
   }
   if (S.end && R.bill === 1 && dagg && len2(BODY.x - dagg.pos[0], BODY.z - dagg.pos[2]) < 2.8 && !up && !TALK.on && !stageHolds() && !S.senn) ((R.bill = 2), score("grief", 3), talkOpen(dagg, eyeBillTalk(), () => eyeBillEnd()));
+  // (her yard is made while you still walk through the dark: no black at the lock. After a save is read too)
+  if (S.end && !R.gone && !stageHolds() && PLACES.gather && !fact("grand.eye") && (R.where === "hall" || R.where === "lock" || R.t > 3) && !R.view && !WORLD.next) worldNear("gather");
   // home: her lock
   if (S.end && !R.gone && R.where === "lock" && BODY.x < -0.9) {
     R.gone = true;
@@ -1371,9 +1461,15 @@ BEDS.eye = { tones: [61.7, 92.5, 123.5], air: 0.9, dark: 210, people: 0, loud: 0
 // ===== the chapter ======
 function eyeGo() {
   // (out of a save in the middle: you stand where you stood, and what was done is read in a moment)
-  if (PLACE && PLACE.id === "eye" && EYEX.mirrors && EYEX.t < 0.2) return void hudLine(fact("eye.end") ? "Go back to the tug" : "Bring Toll the lens");
+  // (grandTry takes `eye.begun` away: from there it starts anew)
+  if (PLACE && PLACE.id === "eye" && EYEX.mirrors && (fact("eye.begun") || EYEX.t < 0.2)) {
+    if (EYEX.t < 0.2) worldDrop(); // (what was being made before the save was read is of another day)
+    return void hudLine(fact("eye.end") ? "Go back to the tug" : "Bring Toll the lens");
+  }
+  if (fact("eye.begun") && WORLD.next && WORLD.next.id === "eye") return; // (on the way there)
   EYES = eyeKept();
   for (const k of ["end", "lens", "saw", "signal", "crew", "senn", "keeper"]) delete LEDGER.facts["eye." + k];
+  factSet("eye.begun", true);
   const begin = () => stageFade(1, 2.4);
   if (!PLACE || !PLAYING || PLACE.id === "eye") return (stageFade(0, 0), placeStart("eye"), begin());
   stageFade(0, 0.9);

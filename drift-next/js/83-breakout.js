@@ -31,7 +31,8 @@ addPlaceSteps("breakfly", function* () {
   F.fold = spaceThing(M.fold, [BREAKX.bell - 6, 0, 0], [0, 0, 0], { still: false });
   F.whole = spaceThing(M.whole, [BREAKX.clear, -900, 0], [0, 0, 0], { still: false, hidden: true });
   F.tug = spaceThing(M.tug, [-60, 0, 0], [0, 0, 0], { still: false });
-  things.push(F.bell, F.fold, F.whole, F.tug);
+  F.last = spaceThing(M.long, [BREAKX.miss, 400, 0], [Math.PI / 2, 0, 0], { still: false, hidden: true }); // (what comes down over the hole as you leave it)
+  things.push(F.bell, F.fold, F.whole, F.tug, F.last);
   for (let i = 0; i < 12; i++) { const x = 250 + i * 420, w = breakWay(x); if ((x > BREAKX.ribs - 200 && x < BREAKX.turn + 100) || (x > BREAKX.slit - 100 && x < BREAKX.clear + 100)) continue; things.push(spaceThing(M.scrap, [x, w[0], w[1]], [i * 0.4, 0, i], { noShade: true })); } // prettier-ignore
   things.push(...chaseThings());
   const space = spaceMake({ things, lights: [], hits: [], middle: [300, 0, 0], reach: 700, sun: [0.3, 0.42, -0.86] });
@@ -62,6 +63,9 @@ function breakFlyReady() {
   const F = BREAKF, H = HELM, draw = PLACE.space.draw; // prettier-ignore
   PLACE.space.draw = time => (breakFlyDraw(time), draw(time));
   Object.assign(F, { on: true, t: 0, gate: 0, dead: 0, over: 0, said: new Set(), live: 0, hits: 0, seen: 0, quake: 0 });
+  F.spare = fact("gather.price") === "ship"; // (what you asked of her on the first day: Bett at your ship, nights)
+  F.thin = fact("lung.third") === "plant"; // (your air plant breathes for nineteen people now)
+  F.miss = F.shut = 0;
   helmSit(true);
   hudTell("", 0.1);
   breakGate(fact("break.gate") || 0);
@@ -154,9 +158,35 @@ function breakFlyBefore(dt) {
   F.quake = open ? 0 : clamp(1 - gap / 170, 0, 1) * 0.5 + clamp(1 - (F.near - 5) / 16, 0, 1) * 0.35;
   if (F.quake > 0.05 && !SET.steady) for (let i = 0; i < 3; i++) H.joltV[i] += (Math.random() - 0.5) * F.quake * dt * 9;
   if (F.quake > 0.3 && (F.rumble = (F.rumble || 0) - dt) < 0) ((F.rumble = 0.5 + Math.random() * 0.8), sfx(["hullhit", "stagger", "foeboom"][Math.floor(Math.random() * 3)], null, 0.12 + 0.3 * F.quake));
+  // no air plant: what is in the cabin is all there is, and the fires get less of it
+  if (F.thin) {
+    if (F.enWas !== undefined && H.en > F.enWas) H.en = F.enWas + (H.en - F.enWas) * 0.6;
+    F.enWas = H.en;
+    if ((F.gasp = (F.gasp ?? 9) - dt) < 0) ((F.gasp = lerp(7, 3.6, clamp(x / BREAKX.open, 0, 1))), sfx("adbreath", null, 0.3));
+  }
+  breakMiss(x, dt);
   breakVoices(x, dt);
   breakWholeFly(dt);
   breakTugFly(dt);
+}
+// out of the bell, and the last of them comes down over the hole: you go under it with a hand's breadth to spare, and it shuts behind you
+function breakMiss(x, dt) {
+  const F = BREAKF, S = SPACE.ship, m = F.last, on = x > BREAKX.bell - 330 && x < BREAKX.open + 500; // prettier-ignore
+  m.hidden = !on;
+  if (!on) return void (F.miss = F.shut = 0);
+  const u = clamp((x - BREAKX.bell + 200) / (BREAKX.miss - BREAKX.bell + 200), 0, 1), was = F.miss, over = Math.max(S.at[1], breakWay(BREAKX.miss)[0]); // prettier-ignore
+  F.miss = Math.max(was, u);
+  if (F.miss >= 1) F.shut += dt;
+  else F.missY = over + 25 + 6.5 + 90 * (1 - F.miss) ** 2; // (25: how thick it is)
+  const y = F.missY - (F.shut > 0.35 ? 9 * (F.shut - 0.35) + 26 * (F.shut - 0.35) ** 2 : 0);
+  spacePose(m.mat, BREAKX.miss, F.shut > 3.2 ? F.missY - 260 : y, breakWay(BREAKX.miss)[1] + 40, Math.PI / 2, 0.05 - 0.12 * F.miss, 0.4 + F.miss * 0.5);
+  if (was < 0.12 && F.miss >= 0.12) (scoreStrike("turn"), breakMate() && stageSub(breakPick("miss"), breakVoice(), 2), sfx("tailCreak", null, 1));
+  if (was < 1 && F.miss >= 1) {
+    scoreStrike("blow");
+    sfx("foeboom", null, 0.9), sfx("hullhit", null, 0.8), sfx("clank", null, 0.9);
+    if (!SET.steady) ((HELM.joltV[1] -= 2.2), (HELM.joltV[2] += 1.3));
+    for (let i = 0; i < 3; i++) breakSpark(S.at[0] + 6 + i * 3, S.at[1] + 5, S.at[2] + (i - 1) * 4, 14);
+  }
 }
 function breakFlyAfter(dt) {
   const F = BREAKF, H = HELM, S = SPACE.ship, v = S.vel; // prettier-ignore
@@ -182,6 +212,12 @@ function breakFlyAfter(dt) {
   // nobody turns round here
   if (x < F.x - 30) ((S.at[0] = F.x - 30), (v[0] = Math.max(0, v[0])));
   F.x = Math.max(F.x, x);
+  if (F.spare && H.plates < FLY.plates && !H.dead) {
+    F.spare = false;
+    H.plates = FLY.plates;
+    helmBreak(0);
+    stageSub(breakCame("bett") && breakIs("end") !== "alone" ? "That was my plate, the one I put on for nothing. Now it's down to hers." : "There goes the plate Bett put on, nights. Under it she's whole.", breakCame("bett") && breakIs("end") !== "alone" ? breakSpeaker("bett") : null, 3.2);
+  }
   if (H.hits !== F.hitsWas) ((F.hits += H.hits > (F.hitsWas || 0) ? 1 : 0), (F.hitsWas = H.hits));
   while (F.gate + 1 < BREAK_GATES.length && x > BREAK_GATES[F.gate + 1][1]) (F.gate++, factSet("break.gate", F.gate), QUEST.on && saveNow());
   if (H.dead) return breakLost(dt);
@@ -231,10 +267,30 @@ function breakTugFly(dt) {
   (A[0] += (tx - A[0]) * (1 - Math.exp(-9 * dt))), (A[1] += vy), (A[2] += vz);
   spacePose(T.mat, A[0], A[1], A[2], clamp(vz / Math.max(dt, 1e-3) / 60, -0.5, 0.5), clamp(vy / Math.max(dt, 1e-3) / 60, -0.4, 0.4), clamp(vz / Math.max(dt, 1e-3) / 50, -0.6, 0.6));
 }
+// the light behind it all. Ahead: the shine of the living in the frost, more of it the nearer you come, so that every hull stands black before it; in the slit and in the bell it is the way out.
+// Behind you: her yard, burning, on every plate that is turned to you. Out there it goes, and there is a breath of nothing
+function breakGlow(time, x) {
+  const F = BREAKF, e = SPACE.eye, w = breakWay(x + 700), near = clamp(x / BREAKX.open, 0, 1), out = F.over ? clamp(1 - F.over / 2.6, 0, 1) : 1; // prettier-ignore
+  if (F.over > 90 || out <= 0) return;
+  const slit = smooth(clamp((x - BREAKX.slit + 300) / 300, 0, 1)) * (1 - smooth(clamp((x - BREAKX.clear + 60) / 200, 0, 1))), pull = smooth(clamp((x - BREAKX.pull + 260) / 400, 0, 1)), k = out * (0.55 + 0.45 * near + 0.5 * slit + 0.6 * pull); // prettier-ignore
+  const X = e[0] + 6800, Y = e[1] + (w[0] - e[1]) * 2 + 120, Z = e[2] + (w[1] - e[2]) * 2; // prettier-ignore
+  spaceSprite(0, X, Y, Z, X, Y, Z, 9000, 0.1 * k, 0.085 * k, 0.1 * k);
+  spaceSprite(0, X, Y, Z, X, Y, Z, 4200, 0.17 * k, 0.1 * k, 0.045 * k);
+  spaceSprite(0, X, Y, Z, X, Y, Z, 1500, 0.2 * k, 0.115 * k, 0.045 * k);
+  // the frost between the hulls holds it, in long banks
+  for (let i = 0; i < 5; i++) {
+    const s = Math.floor(x / 420) + i + 1, d = s * 420 - x, a = clamp((d - 260) / 500, 0, 1) * clamp((3200 - d) / 700, 0, 1) * k, y = e[1] + (hash(s) - 0.5) * 420, z = e[2] + (hash(s + 40) - 0.5) * 900; // prettier-ignore
+    if (a > 0.01) spaceSprite(0, e[0] + d, y, z, e[0] + d, y, z, 520 + 420 * hash(s + 9), 0.055 * a, 0.036 * a, 0.024 * a);
+  }
+  const fire = out * (0.75 + 0.25 * Math.sin(time * 5.1) * Math.sin(time * 3.3)) * (x < BREAKX.clear || x > BREAKX.pull - 100 ? 1 : 0.45);
+  spaceLight(e[0] - 90, e[1] + 40, e[2] - 60, 620, 1.5 * fire, 0.78 * fire, 0.32 * fire);
+  spaceLight(e[0] + 420, e[1] + 170, e[2] + 60, 560, 0.55 * k, 0.5 * k, 0.55 * k);
+}
 // ---- what is drawn over it: sparks where the walls touch, the lamp of the Marrow, her windows, the living far ahead ----
 function breakFlyDraw(time) {
   const F = BREAKF, S = SPACE, x = S.ship.at[0]; // prettier-ignore
   if (F.field && F.field.draw) F.field.draw(time);
+  breakGlow(time, x);
   if (!F.tug.hidden && F.tat) {
     const [a, b, c] = F.tat, m = F.tug.mat; // prettier-ignore
     spaceLight(a + m[0] * 11, b + 2, c + m[2] * 11, 70, 1.6, 1.0, 0.45);
@@ -245,7 +301,10 @@ function breakFlyDraw(time) {
     const w = F.wat, m = F.whole.mat, P = [0, 0, 0]; // prettier-ignore
     for (let i = -1; i < 2; i++) (vset(P, w[0] + m[0] * i * 55, w[1] + m[1] * i * 55, w[2] + m[2] * i * 55), spaceLight(P[0], P[1], P[2], 150, 0.5, 0.3, 0.13), spaceSprite(0, P[0], P[1], P[2], P[0], P[1], P[2], 130, 0.075, 0.042, 0.016));
     vset(P, w[0] + m[0] * 87, w[1] + m[1] * 87, w[2] + m[2] * 87);
-    spaceSprite(0, P[0], P[1], P[2], P[0], P[1], P[2], 34, 0.9, 0.72, 0.45);
+    // her eye: whole, or with a dark line through it, or none (js/82-eye.js)
+    const eye = fact("eye.end") === "burnt" ? "none" : fact("eye.lens");
+    if (eye === "cracked") for (const q of [-7, 7]) spaceSprite(0, P[0], P[1] + q, P[2] + q * 0.3, P[0], P[1] + q, P[2] + q * 0.3, 15, 0.8, 0.62, 0.36);
+    else if (eye !== "none") spaceSprite(0, P[0], P[1], P[2], P[0], P[1], P[2], 34, 0.9, 0.72, 0.45);
   }
   // the walls: where what sticks out of them meets, it burns
   if (x > BREAKX.slit - 200 && x < BREAKX.clear + 150 && F.gap < 24)
@@ -374,7 +433,7 @@ const breakOn = () => !!PLACE && PLACE.id === "breaknight";
 const breakWho = id => PEOPLE.find(p => p.id === id && p.feet);
 const breakN = () => PLACE.night;
 const breakTold = key => !fact("break.said." + key) && (factSet("break.said." + key), true);
-const breakYesses = () => Object.keys(BREAK_STAND).filter(id => breakHere(id) && (breakAsked(id) === "yes" || breakWith(id) >= 2));
+const breakYesses = () => Object.keys(BREAK_STAND).filter(id => breakHere(id) && (breakAsked(id) === "yes" || breakWith(id) >= 2 || (fact("eye.signal") === "rack" && id !== "hadek")));
 const breakFree = id => !!breakIs("end") && breakIs("chair") !== "kept"; // (is somebody's ring off, after all this? Asked by others: 80)
 const breakTo = (text, id, secs) => stageSub(text, id ? breakSpeaker(id) : null, secs);
 
@@ -418,7 +477,7 @@ function breakNightReady() {
   if (L.bowls) L.bowls.forEach(m => (m.hidden = true));
   L.crane.set(-2.2, 26, 8.6);
   // her lamps, from the east to the west: they go in that order
-  const own = new Set([...N.bulbs, ...N.faces, N.arc, N.bells, N.warm, ...L.core]);
+  const own = new Set([...N.bulbs, ...N.faces, ...N.sides, N.arc, N.bells, N.warm, ...L.core]);
   N.lamps = PLACE.rooms.filter(r => ["hall", "quay", "gallery", "mast", "ammet"].includes(r.name)).flatMap(r => r.lamps.filter(l => !own.has(l)).map(l => ({ l, x: l.x ?? l.at[0], k: breakLampK(L, l), was: -1 })));
   N.n = -1;
   for (const id in BREAK_EVE) { const p = breakWho(id); if (p) breakPut(id); } // prettier-ignore
@@ -531,7 +590,7 @@ function breakUses() {
   if (open) open.hidden = true;
   if (breakIs("grate")) grate.hidden = true;
   if (breakIs("cutter")) N.cutter.hidden = true;
-  const knows = () => breakIs("duct") || breakIs("ways") || fact("eye.saw") || (typeof ringKnows === "function" && ringKnows("mast"));
+  const knows = () => breakIs("duct") || breakIs("ways") || fact("eye.saw") || fact("eye.signal") === "rack" || (typeof ringKnows === "function" && ringKnows("mast"));
   for (const z of [-8.2, -7.9]) breakUse([65, 0.7, z], () => (grate.hidden || B.part !== "eve" ? "" : knows() ? "Pull the grate off" : "It won't move"), () => (knows() ? ((grate.hidden = true), breakSay("grate"), sfx("ironBack", [65, 0.6, -8], 0.9), sfx("clank", [65, 0.2, -8.4], 0.6)) : sfx("rattle", [65, 0.6, -8], 0.7)), { near: 1.7 }); // prettier-ignore
   breakUse([56.2, 1.1, 0.7], () => (eve() && D.mast.locked && (breakAsked("hadek") === "yes") ? "Hadek's key" : ""), () => ((D.mast.locked = false), doorSet(D.mast, true), sfx("cellIn", null, 0.8)), { near: 1.8 });
   // the mast's foot
@@ -882,13 +941,14 @@ function breakPicture(way) {
     if (SOUND.g && RING.near < 0.3) sfx("cellOutSoft", null, 0.5);
   };
   const flare = () => { for (const p of PEOPLE) if (p.ring) ((p.ring.fast = 1e9), (p.ring.t = 0)); for (const id in BREAK_SEATS) { const p = breakWho(id); if (p) personLook(p, [52.6, 1.35, 0.6]); } ringSound("count", 1); }; // prettier-ignore
+  const near = way === "word" && ["bett", "breakb"].some(id => (B.up || []).includes(id)) ? BREAK_PIC.up : BREAK_PIC.a; // (on their feet they would stand before the first of these)
   score("none", 1.5);
   stagePlay({
     id: "breakpicture",
     shots: [
       { ...first, start: () => LEAD[1] && breakTo(LEAD[1], LEAD[2], 3) },
       // the lamps dip: what is left is what they wear
-      { t: 3.2, from: BREAK_PIC.a[0], to: BREAK_PIC.a[1], ease: "even", start: glow },
+      { t: 3.2, from: near[0], to: near[1], ease: "even", start: glow },
       { t: 13.4, from: BREAK_PIC.b[0], to: BREAK_PIC.b[1], ease: "even" },
     ],
     beats: [
@@ -916,7 +976,7 @@ function breakPicture(way) {
     },
   }); // prettier-ignore
 }
-const BREAK_PIC = { a: [[50.5, 1.2, 3.6, 52.1, 1.14, 1.0, 0.86], [50.5, 1.18, 3.2, 52.1, 1.14, 0.5, 0.82]], b: [[51.1, 1.5, 5.7, 51.1, 1.16, -1, 0.95], [51.1, 1.44, 4.9, 51.1, 1.2, -1, 0.9]] }; // prettier-ignore
+const BREAK_PIC = { up: [[51.15, 1.42, 4.4, 52.1, 1.4, 1.0, 0.86], [51.15, 1.38, 4.0, 52.1, 1.4, 0.5, 0.82]], a: [[50.5, 1.2, 3.6, 52.1, 1.14, 1.0, 0.86], [50.5, 1.18, 3.2, 52.1, 1.14, 0.5, 0.82]], b: [[51.1, 1.5, 5.7, 51.1, 1.16, -1, 0.95], [51.1, 1.44, 4.9, 51.1, 1.2, -1, 0.9]] }; // prettier-ignore
 // who moves first, and what they do
 function breakThaw(way) {
   const go = (t, id, steps) => worldAfter(t, () => breakOn() && breakWho(id) && !breakWho(id).hidden && actorRun(id, steps)); // prettier-ignore
@@ -1139,7 +1199,7 @@ function breakPull() {
   sfx("gateShut", [20.2, 1, 0], 1), sfx("foeboom", [20.2, 1, 0], 1), stageShake(0.8, 1);
   breakHeld("with");
   if (B.holder === "hadek") breakSay("with", [...breakIs("with").filter(id => id !== "hadek"), "hadek"]);
-  say(p, B.holder === "jory" ? "...Thanks." : "Who's got it? Who's got the gate? ...Nobody? It's down. It's just down.", 3.5);
+  say(p, B.holder === "jory" ? "...Thanks." : fact("folk.told.dace") ? "It's down. Nobody's under it? ...Dace is on this side. I looked. This time I looked." : "Who's got it? Who's got the gate? ...Nobody? It's down. It's just down.", 3.5);
   actorRun(B.holder, [["wait", 1], ["walk", [[9, 0.8], [5, 1.8]], 1.8, Math.PI]]);
 }
 
@@ -1205,6 +1265,7 @@ function breakNightTick(dt) {
   B.bulb = to(B.bulb ?? 1, B.bulbTo ?? 1, 1.6);
   breakLights();
   for (const l of N.bulbs) l.on = B.bulb * (B.wave < 51 ? 0 : 1);
+  for (const l of N.sides) l.on = B.bulb * (B.wave < 51 || B.part !== "eve" ? 0 : B.sup ? 1 : 0.75);
   N.on.hidden = B.bulb < 0.3 || B.wave < 51;
   N.faces.forEach((l, i) => (l.on = B.amber * (0.86 + 0.14 * Math.sin(B.t * 2.1 + i * 1.7))));
   if (B.amber > 0.05) for (const p of PEOPLE) if (p.ring && p.ring.lit) p.ring.t = 0; // (nobody's blinks now: they all burn)
@@ -1237,6 +1298,11 @@ function breakNightTick(dt) {
   }
   if (B.part === "eve" && !B.sup && !B.out && !TALK.on && !stageHolds() && (B.chat = (B.chat ?? 20) - dt) < 0) { B.chat = 22 + Math.random() * 16; const c = BREAK_CHAT[(B.chatN = (B.chatN ?? -1) + 1)]; if (c && breakWho(c[0])) say(breakWho(c[0]), c[1], 3); } // prettier-ignore
   if (B.run) breakRunTick(dt);
+  if ((B.run || B.part === "dark") && BODY.x < 13 && !B.sefa && !stageHolds() && breakWho("lungsefa")) {
+    B.sefa = true;
+    say(breakWho("lungsefa"), "Nineteen, all in. I've counted, and Teo's counted. Come on, and mind the step.", 3.5);
+    actorRun("lungsefa", [["wait", 3], ["walk", [[2.4, -0.6]], 1.5, Math.PI], ["set", "hidden", true]]);
+  }
   // the gate
   const g = [2.76, 1.66, 0.06][B.gateTo];
   if (N.gate.at[1] !== g) { N.gate.at[1] = to(N.gate.at[1], g, B.gateTo === 2 ? 7 : 2.4); N.gate.mat[13] = N.gate.at[1]; } // prettier-ignore

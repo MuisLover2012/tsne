@@ -42,10 +42,16 @@ addCrossBuild((P, hold, helm, part) => {
   W.strip = part("crossstrip", hold, [-0.64, 0.325, -2.44], b => { b(-0.075, 0, -0.045, 0.075, 0.035, 0.045, [0.3, 0.31, 0.34], { ...o, ...S }); b(-0.055, 0.035, -0.02, 0.02, 0.0365, -0.012, INK, S); b(-0.055, 0.035, 0.006, 0.02, 0.0365, 0.014, INK, S); }, {}); // prettier-ignore
   W.button = part("crossbutton", hold, [-0.595, 0.362, -2.44], b => b(-0.01, 0, -0.01, 0.01, 0.007, 0.01, [1, 0.5, 0.14], { glow: 0.5, ...S, lampless: true }), { fx: true });
   // eleven strokes on the inside of the panel, cut with something blunt. They go with it when it slides
-  W.marks = part("crossmarks", hold, [CRAWL.x, 0, -2.085], b => { for (let i = 0; i < 11; i++) { const x = 0.27 - i * 0.05 - (i > 4 ? 0.03 : 0), h = 0.05 + 0.014 * hash(i * 3); b(x - 0.003, 0.625 - h, -0.0185, x + 0.003, 0.625 + h * 0.6, -0.0162, [0.78, 0.7, 0.58], { ...S, rim: 0, noShadow: true, turn: [0, 0, (hash(i) - 0.5) * 0.22] }); } }, {}); // prettier-ignore
-  W.lamp = hold.lamp(CRAWL.x + 0.2, 0.72, -2.4, { bare: true, pure: true, shadow: false, mine: true, on: 0, power: 0.55, reach: 1.8, c: [1, 0.68, 0.36], fill: 0.55 });
-  W.ends = [-1.62, -0.95].map((x, i) => hold.lamp(x, 0.84, -2.3, { bare: true, pure: true, shadow: false, mine: true, on: 0, power: 2.6, reach: 1.5, dir: [i ? 0.6 : -0.6, -0.8, -0.1], c: [1, 0.68, 0.36], fill: 0.6 })); // (what the little light of the strip and yours give, to its two ends)
-  W.slit = hold.lamp(CRAWL.x, 0.47, -1.99, { bare: true, pure: true, shadow: false, mine: true, on: 0, power: 1.1, reach: 0.9, dir: [0, 0.02, -1], cone: 95, c: [1, 0.66, 0.38], fill: 0.2 });
+  W.marks = part("crossmarks", hold, [CRAWL.x, 0, -2.085], b => {
+    for (let i = 0; i < 11; i++) {
+      const x = 0.255 - i * 0.047 - (i > 4 ? 0.02 : 0) - (i > 9 ? 0.02 : 0), h = 0.026 + 0.008 * hash(i * 3), y = 0.612 + 0.006 * hash(i * 5), q = { ...S, rim: 0, noShadow: true, turn: [0, 0, (hash(i) - 0.5) * 0.3] }; // prettier-ignore
+      b(x - 0.0055, y - h - 0.002, -0.0185, x + 0.0015, y + h, -0.0168, [0.14, 0.09, 0.07], q);
+      b(x - 0.0028, y - h, -0.0195, x + 0.0042, y + h, -0.0178, [0.95, 0.83, 0.64], q);
+    }
+  }, {}); // prettier-ignore
+  W.lamp = hold.lamp(CRAWL.x + 0.2, 0.72, -2.4, { rank: 30, bare: true, pure: true, shadow: false, mine: true, on: 0, power: 0.55, reach: 1.8, c: [1, 0.68, 0.36], fill: 0.55 });
+  W.ends = [-1.62, -0.95].map((x, i) => hold.lamp(x, 0.84, -2.3, { rank: 30, bare: true, pure: true, shadow: false, mine: true, on: 0, power: 2.6, reach: 1.5, dir: [i ? 0.6 : -0.6, -0.8, -0.1], c: [1, 0.68, 0.36], fill: 0.6 })); // (what the little light of the strip and yours give, to its two ends)
+  W.slit = hold.lamp(CRAWL.x, 0.47, -1.99, { rank: 30, bare: true, pure: true, shadow: false, mine: true, on: 0, power: 1.1, reach: 0.9, dir: [0, 0.02, -1], cone: 95, c: [1, 0.66, 0.38], fill: 0.2 });
   // ---- the scrubber: her lung, on the stern wall between the bunk and the drive ----
   {
     const x = SCRUB.x, z0 = -0.92, z1 = 0.16; // prettier-ignore
@@ -77,7 +83,7 @@ addCrossBuild((P, hold, helm, part) => {
     A.mask = part("crossmask", hold, [-6.03, 1.4, 0.44], b => { b(-0.02, -0.06, -0.055, 0.05, 0.05, 0.055, [0.2, 0.21, 0.23], { kind: "rubber", ...S }); b(0.05, -0.05, -0.025, 0.09, 0.0, 0.025, [0.5, 0.36, 0.18], { ...o, ...S }); b(-0.03, -0.005, -0.06, -0.015, 0.1, 0.06, [0.33, 0.25, 0.16], { kind: "cloth", ...S }); b(0.0, -0.16, -0.03, 0.05, -0.06, 0.03, [0.35, 0.45, 0.46], { ...o, ...S }); }, {}); // prettier-ignore
     // soot that falls out of it
     A.soot = Array.from({ length: 26 }, (_, i) => ({ m: part("crosssoot", hold, [0, -9, 0], b => { const s = 0.006 + 0.02 * hash(i * 3.1) ** 2; b(-s, -s * 0.5, -s, s, s * 0.5, s, [0.04, 0.036, 0.034], { ...S, rim: 0 }); }, { hidden: true, fx: true }), v: [0, 0, 0] })); // prettier-ignore
-    WATCH.light = hold.lamp(-5.0, 1.3, 0.4, { bare: true, pure: true, shadow: true, mine: true, on: 0, power: 9, reach: 6, cone: 88, dir: [-1, -0.1, -0.2], c: [1, 0.78, 0.5], fill: 0.12 });
+    WATCH.light = hold.lamp(-5.0, 1.3, 0.4, { first: true, bare: true, pure: true, shadow: true, mine: true, on: 0, power: 9, reach: 6, cone: 88, dir: [-1, -0.1, -0.2], c: [1, 0.78, 0.5], fill: 0.12 });
   }
   // ---- the patrol: its light (one lamp for each window), its cutter ----
   B.lamps = [hold, helm].map((r, i) => r.lamp(i ? 4.6 : -2.35, 2.2, -4.4, { bare: true, pure: true, shadow: true, mine: true, on: 0, power: i ? 140 : 190, reach: 12, cone: i ? 72 : 60, dir: [0, -0.2, 1], c: [0.86, 0.95, 1], fill: 0.02 }));
@@ -120,6 +126,7 @@ CROSS_TICKS.push(dt => {
   // the hand lamp
   const it = SCENES.items.watchlamp, l = W.light; // prettier-ignore
   l.on += clamp((it && it.show ? 1 : 0) - l.on, -dt * 3, dt * 3);
+  l.power = W.lap ? 1.5 : CROSS.job && CROSS.job.id === "knock" ? 3.5 : 9;
   if (l.on > 0.01 && it) {
     const F = it.F, p = F.p, to = W.lampTo; // prettier-ignore
     if (to) { const d = [to[0] - p[0], to[1] - p[1] - 0.09, to[2] - p[2]], n = 1 / (len3(...d) || 1); if (!it.by) d[1] *= 1; watchAim(l, [p[0] + d[0] * n * 0.13, p[1] + 0.09 + d[1] * n * 0.13, p[2] + d[2] * n * 0.13], to); } // prettier-ignore
@@ -132,14 +139,16 @@ CROSS_TICKS.push(dt => {
   }
 }); // prettier-ignore
 // he has the lamp in his right hand, held out; or it is put away
-function watchLamp(on, to) {
+function watchLamp(on, to, lap) {
   const man = crossMan(), S = SCENES.items; // prettier-ignore
   WATCH.lampTo = to || WATCH.lampTo;
+  WATCH.lap = !!lap;
   if (!on) return void (S.watchlamp && ((S.watchlamp.show = false), (S.watchlamp.by = null), man && (man.arms[1].holding = null)));
   if (!man) return;
   const it = S.watchlamp || itemMake({ name: "watchlamp", kind: "watchlamp", at: [man.pos[0], 1, man.pos[2]] });
   it.show = true;
-  armHold(man, 1, [-0.12, 0.17, 0.42], [0, 0.1, 1], [0.9, 0, 0.1], 0.6, 0.62);
+  if (lap) armHold(man, 1, [-0.1, -0.02, 0.4], [0, 0.8, -0.6], [0.9, 0, 0.1], 0.6, 0.62);
+  else armHold(man, 1, [-0.12, 0.17, 0.42], [0, 0.1, 1], [0.9, 0, 0.1], 0.6, 0.62);
   if (it.by !== man) (itemInHand(it.F, man, 1, it.kind), itemTake(it, man, 1), (it.settle = 1));
 }
 const watchSay = (t, secs) => { const m = crossMan(); m && !m.hidden && say(m, t, secs); }; // prettier-ignore
@@ -158,14 +167,23 @@ const watchIn = J => {
   const e = [...bodyCam(1).eye], y = BODY.yaw, to = y + spTurn(Math.PI / 2 - y), Q = CRAWL; // prettier-ignore
   J.d.s = "going";
   sfx("cloth", null, 0.9);
-  bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [0.9, lerp(e[0], Q.x, 0.7), 1.25, lerp(e[2], -1.35, 0.75), y + spTurn(-Math.PI / 2 - y) * 0.6, -0.5, 0.05], [1.8, Q.x - 0.1, 0.8, -1.72, y + spTurn(-Math.PI / 2 - y), -0.35, 0.1], [2.7, Q.x - 0.05, 0.52, -2.12, y + spTurn(-Math.PI / 2 - y) * 0.4 + (to - y) * 0.6, 0, 0.25], [3.5, Q.x, Q.y, Q.z, to, 0.02, 0]], () => { // prettier-ignore
+  bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [0.9, lerp(e[0], Q.x, 0.7), 1.25, lerp(e[2], -1.35, 0.75), y + spTurn(-Math.PI / 2 - y) * 0.6, -0.5, 0.05], [1.8, Q.x - 0.1, 0.8, -1.72, y + spTurn(-Math.PI / 2 - y), -0.35, 0.1], [2.7, Q.x - 0.05, 0.52, -2.12, y + spTurn(-Math.PI / 2 - y) * 0.4 + (to - y) * 0.6, 0, 0.25], [3.5, Q.x, Q.y, Q.z, to, 0.09, 0]], () => { // prettier-ignore
     Object.assign(CROSS, { eye: [Q.x, Q.y, Q.z], yaw0: Math.PI / 2, turn: 1.72 });
     J.d.s = "in";
     J.d.in = 0;
-    crossSeq(J, [[0.7, () => watchSay("I'll shut it. I want to see what they saw.", 2)], [2.6, () => ((WATCH.panelTo = 0), watchLamp(false), sfx("doorShut", [Q.x, 0.4, -2], 0.5))], [3.6, () => ((J.d.shut = true), hudTell("Eleven strokes, cut from this side. A tin with one light on it, by your head.", 5))]]); // prettier-ignore
+    crossSeq(J, [[0.7, () => watchSay("I'll shut it. I want to see what they saw.", 2)], [2.6, () => ((WATCH.panelTo = 0), sfx("doorShut", [Q.x, 0.4, -2], 0.5), watchAcross())], [3.6, () => ((J.d.shut = true), hudTell("Eleven strokes, cut from this side. A tin with one light on it, by your head.", 5))]]); // prettier-ignore
   }); // prettier-ignore
   BODY.pose.legs = [[0, e[0], 0.93, e[2], e[0], SELF.ankle, e[2], 0], [0.9, Q.x, 0.7, -1.2, Q.x, SELF.ankle, -0.9, 0], [1.8, Q.x + 0.05, 0.4, -1.5, Q.x + 0.2, 0.1, -1.1, 0.5], [2.7, Q.x + 0.3, 0.25, -2.0, Q.x + 0.5, 0.14, -1.6, 1], [3.5, Q.x + 0.5, 0.25, -2.38, Q.x + 0.9, 0.15, -2.4, 1]]; // prettier-ignore
 };
+// he sits down on the deck across from the slot, the lamp in his lap: through it you see his face, listening
+function watchAcross() {
+  const m = crossMan(); // prettier-ignore
+  if (!m) return;
+  const f = seatFront(m, WATCH_NOOK);
+  watchGo([["walk", crossWay(m, f[0], f[2]), 1.3, WATCH_NOOK.yaw], ["sit", WATCH_NOOK], ["lap", 0, 0.7], ["call", () => (watchLamp(true, m.neck.p, true), crossFace(3, [0.1, 0.1, -0.62]))], ["look", [CRAWL.x, 0.5, -2]]]);
+}
+// up again and to the wall, till his legs stand before the slit; and back out of your way
+const watchToWall = near => { const m = crossMan(), at = near ? [CRAWL.x + 0.04, -1.5] : [-2.45, -0.35]; m && (watchLamp(false), crossFace(near ? 1.6 : 0, [0.2, -0.3, -0.75]), watchGo([["walk", crossWay(m, ...at), near ? 1 : 0.9, near ? -Math.PI / 2 : -1], ["look", [CRAWL.x, 0.7, -2.1]]])); }; // prettier-ignore
 const watchOut = (J, then) => {
   const Q = CRAWL, y = BODY.yaw, to = y + spTurn(Math.PI / 2 - y); // prettier-ignore
   WATCH.panelTo = 1;
@@ -213,7 +231,7 @@ addCrossJob("knock", {
     J.d.n = 0;
     J.d.s = "knock";
     if (typeof score === "function") score("dread", 4);
-    watchGo([["walk", crossWay(crossMan(), -2.35, -0.62), 0.9, -0.75], ["call", () => watchLamp(true, [-1.3, 0.6, -2.1])], ["look", [-1.32, 0.7, -2.1]]]);
+    watchGo([["call", () => watchLamp(true, [-1.3, 0.75, -2.1])], ["walk", crossWay(crossMan(), -2.35, -0.62), 0.9, -0.75], ["look", [-1.32, 0.7, -2.1]]]);
   },
   tick: (dt, J) => {
     const d = J.d, W = WATCH.crawl, inside = d.s === "in" || !!CROSS.eye; // prettier-ignore
@@ -225,7 +243,7 @@ addCrossJob("knock", {
     // what is on the strip, one piece after another; then the knocking that isn't on it
     if (!d.tape) return;
     if ((d.wait -= dt) > 0) return;
-    if (d.line < WATCH_TAPE.length) { const [t, gap] = WATCH_TAPE[d.line++]; d.wait = stageSub(t, WATCH_STRIP) + gap; W.button.hidden = false; return; } // prettier-ignore
+    if (d.line < WATCH_TAPE.length) { const [t, gap] = WATCH_TAPE[d.line++]; d.wait = stageSub(t, WATCH_STRIP) + gap; if (d.line === WATCH_TAPE.length - 1) worldAfter(d.wait * 0.4, () => J.d.tape && watchToWall(true)); W.button.hidden = false; return; } // prettier-ignore
     d.tape = false;
     sfx("knocks", [CRAWL.x, 0.6, -2.0], 1);
     stageShake(0.35, 0.5);
@@ -234,7 +252,7 @@ addCrossJob("knock", {
     W.shiver = 1;
     if (typeof score === "function") score("none", 0.5);
     const wall = voiceAt("Him", "through the wall", [CRAWL.x, 1.2, -1.7], "man"); // prettier-ignore
-    crossSeq(J, [[0.95, () => watchKnock(1)], [2.6, () => say({ ...wall, voice: (crossMan() || {}).voice }, "It's me. It's only me. I'm sorry.", 2)], [5.4, () => (say({ ...wall, voice: (crossMan() || {}).voice }, "I knocked, and it knocked back. That's how they had him.", 2.6), (d.shade = 1))], [8, () => ((d.s = "choose"), hudTell("The pipe by your feet gives every knock back. His blanket lies under it.", 5))]]); // prettier-ignore
+    crossSeq(J, [[0.95, () => watchKnock(1)], [2.6, () => say({ ...wall, voice: (crossMan() || {}).voice }, "It's me. It's only me. I'm sorry.", 2)], [5.4, () => (say({ ...wall, voice: (crossMan() || {}).voice }, "I knocked, and it knocked back. That's how they had him.", 2.6), (d.shade = 1), watchToWall(false))], [8, () => ((d.s = "choose"), hudTell("The pipe by your feet gives every knock back. His blanket lies under it.", 5))]]); // prettier-ignore
   },
   uses: [
     { at: [-1.2, 1.18, -2.05], near: 2.1, say: J => (J.st === "sign" || (J.d.s === "knock" && !J.d.open) ? "Knock back" : ""), touch: { at: [-1.2, 1.18, -2.05], n: [0, 0, 1], form: "fist", raps: 2, d: 0.6 }, // prettier-ignore
@@ -253,7 +271,7 @@ addCrossJob("knock", {
     packed: { facts: { "cross.wall": "packed" } }, rigged: { facts: { "cross.wall": "rigged" } }, left: { facts: { "cross.wall": "left" } },
     passed: { say: ["It stopped. I don't like that better.", 2.4] },
   },
-  stop: J => { WATCH.panelTo = 0; CROSS.eye = null; WATCH.crawl.lamp.on = WATCH.crawl.slit.on = 0; for (const l of WATCH.crawl.ends) l.on = 0; watchLamp(false); crossFriend(J.d.friend); if (typeof score === "function") score("wonder", 6); }, // prettier-ignore
+  stop: J => { crossFace(0); WATCH.panelTo = 0; CROSS.eye = null; WATCH.crawl.lamp.on = WATCH.crawl.slit.on = 0; for (const l of WATCH.crawl.ends) l.on = 0; watchLamp(false); crossFriend(J.d.friend); if (typeof score === "function") score("wonder", 6); }, // prettier-ignore
 }); // prettier-ignore
 function watchAfter(J) {
   const m = crossMan();
@@ -312,6 +330,7 @@ addCrossJob("air", {
     // half way he can't hold it any longer: the lamp sinks
     if (!d.sank && ["soot", "home"].includes(d.s) && d.air < 0.8 && man) {
       d.sank = 1;
+      crossFace(1.5, [-0.5, 0.12, -0.3]);
       watchSay("I'm only... sitting down.", 2);
       man.crouchWant = 1;
       man.dropWant = 0.5;
@@ -345,7 +364,7 @@ addCrossJob("air", {
     mended: { friend: 2 }, quick: { friend: 0, say: ["You were quick. I was... somewhere else.", 2.6] }, alone: { friend: -1 },
     carried: { friend: 1, facts: { "cross.burnt": true } }, passed: { friend: -1, facts: { "cross.burnt": true }, say: ["It's done. Don't get up.", 2.4] }, // prettier-ignore
   },
-  stop: () => { const A = WATCH.air, m = crossMan(); WATCH.fan = 1; CROSS.dimTo = 1; crossLight(1, 2); watchLamp(false); A.lid.at[1] = A.lid.mat[13] = 0.94; A.mask.hidden = false; A.mask.mat.set(matMove(-6.03, 1.4, 0.44)); if (m) ((m.crouchWant = 0), (m.dropWant = 0)); if (typeof score === "function") score("wonder", 8); }, // prettier-ignore
+  stop: () => { const A = WATCH.air, m = crossMan(); crossFace(0); WATCH.fan = 1; CROSS.dimTo = 1; crossLight(1, 2); watchLamp(false); A.lid.at[1] = A.lid.mat[13] = 0.94; A.mask.hidden = false; A.mask.mat.set(matMove(-6.03, 1.4, 0.44)); if (m) ((m.crouchWant = 0), (m.dropWant = 0)); if (typeof score === "function") score("wonder", 8); }, // prettier-ignore
 }); // prettier-ignore
 function watchDark(J, what) {
   J.d.s = "wait";

@@ -106,6 +106,7 @@ function comeHome(c) {
 function midSave(c) {
   const out = [], ok = (b, n, m) => out.push([!!b, n, m || ""]); // prettier-ignore
   grandTry("gather"); T.until(() => GATHER.beat === "walk", 30);
+  for (const k in c.facts || {}) factSet(k, c.facts[k]);
   gatherBeat(c.beat); T.step(1); BODY.pose = null; if (TALK.on) talkShut(); SAVE.last = 0; saveNow();
   placeStart("berth-row"); T.step(0.5); GATHER.beat = "";
   ok(saveLoad(), "loaded"); playGo(); T.step(2);
@@ -140,6 +141,28 @@ function feet() {
   w = go(24, 18.6, -1.5708, 6, false); ok(BODY.y > 4.5, "the stair goes up", w);
   return out;
 }
+// you put the valve down yourself; after the first ship of the list one window; no black when she stands ready; Senn and the nineteen
+function round2(c) {
+  const out = [], ok = (b, n, m) => out.push([!!b, n, m || ""]), G = GATHER; // prettier-ignore
+  for (const k in c.facts) factSet(k, c.facts[k]);
+  QUEST.on = true; QUEST.step = "quota"; playGo();
+  if (c.ready) { worldNear("gather", true); ok(T.until(() => worldReady("gather"), 60) >= 0, "made beforehand"); }
+  if (c.gear) gearGive(c.gear, 1, { quiet: true });
+  let low = 1, told = -1, t = 0;
+  gatherGo("lung"); gatherGo("lung");
+  for (; t < 40 && !(PLACE.id === "gather" && STAGE.fade > 0.9); t += 1 / 30) { T.step(1 / 30); low = Math.min(low, STAGE.fade); if (told < 0 && STAGE.title > 0) told = t; }
+  if (c.ready) ok(low > 0.99, "no black", low.toFixed(2)); else ok(told >= 0 && told < 2, "a title in the dark", told.toFixed(1) + " s, up after " + t.toFixed(1) + " s");
+  T.at(43, 12, 3); T.step(1);
+  ok(!STAGE.on === !!c.gear, c.gear ? "waits for you to set it down" : "goes in");
+  if (c.gear) { ok(T.use("Set the"), "set down"); ok(!gearHas(c.gear), "out of your hands"); T.until(() => STAGE.on, 12); }
+  ok(STAGE.on && STAGE.on.id === "whole1", "filmed"); T.until(() => !STAGE.on, 40); T.step(12); ok(wholeNow() === 1 && !PLACE.L.valve.hidden, "the valve is in her");
+  ok(["lungsefa", "lungdan", "lungmiri", "lungbo", "senn"].every(id => gatherWho(id) && !gatherWho(id).hidden) && !PLACE.L.nineteen.hidden, "Sefa, Dan, Miri, Bo, Senn, and nineteen beds");
+  gatherHour(23); T.step(0.5); ok(!PLACE.L.nineteenLie.hidden, "asleep at night"); gatherHour(10);
+  factSet("quota.begun", true); factSet("quota.runs", 1); T.step(1); ok(STAGE.on && STAGE.on.id === "whole1half", "one window after the first ship"); T.until(() => !STAGE.on, 40); T.step(12); ok(!PLACE.L.half.hidden && wholeNow() === 1, "it stays");
+  SAVE.last = 0; saveNow(); placeStart("berth-row"); T.step(0.5); ok(saveLoad(), "loaded"); playGo(); T.at(47, 12, 3); T.step(4);
+  ok(PLACE.id === "gather" && !STAGE.on && wholeNow() === 1 && !PLACE.L.half.hidden && GATHER.shown, "nothing happens twice");
+  return out;
+}
 const lungOut = { "ring.on": true, "lung.end": "took", "lung.folk": "out", "grand.lung": true };
 const ROUNDS = {
   yes: [firstDay, { jory: "still" }],
@@ -151,13 +174,17 @@ const ROUNDS = {
   left: [comeHome, { why: "lung", facts: { "ring.on": true, "lung.end": "left" }, film: false, whole: 0 }],
   quota: [comeHome, { why: "quota", facts: { ...lungOut, "gather.whole": 1 }, film: true, whole: 2 }],
   eye: [comeHome, { why: "eye", facts: { ...lungOut, "gather.whole": 2, "eye.end": "took", "eye.lens": "whole" }, film: true, whole: 3 }],
-  burnt: [comeHome, { why: "eye", facts: { "ring.on": true, "gather.whole": 2, "eye.end": "burnt", "eye.lens": "none" }, film: false, whole: 2 }],
+  burnt: [comeHome, { why: "eye", facts: { "ring.on": true, "gather.whole": 2, "eye.end": "burnt", "eye.lens": "none" }, film: true, whole: 2 }],
   last: [comeHome, { why: "last", facts: { "ring.on": true, "gather.whole": 3 }, film: false, whole: 4 }],
   feet: [feet, {}],
   story: [story, {}],
+  valve: [round2, { gear: "lungvalve", facts: { ...lungOut, "eye.senn": "out" } }],
+  ready: [round2, { ready: true, facts: { ...lungOut, "eye.senn": "out" } }],
   save1: [midSave, { beat: "line", want: "line" }],
   save2: [midSave, { beat: "rack", want: "rack" }],
   save3: [midSave, { beat: "order", want: "order" }],
+  save4: [midSave, { beat: "eat", want: "rack", facts: { "gather.jory": "bread" } }],
+  save5: [midSave, { beat: "eat", want: "pump", facts: { "gather.jory": "help" } }],
 };
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });

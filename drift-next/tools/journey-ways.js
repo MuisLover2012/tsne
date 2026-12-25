@@ -364,7 +364,11 @@ function TOOLS() {
     P.hold("KeyW");
     P.hold();
     // (she glides: he sits down beside you and talks, js/39b-fall.js)
-    J.until("the end of the lane", 120, () => (TALK.on && TALK.ready && talkPick(TALK.opts.length - 1), QUEST.step === "raid"));
+    J.until("the end of the lane, and his talk", 120, () => (TALK.on && TALK.ready && talkPick(TALK.opts.length - 1), QUEST.step === "cross" && !TALK.on && fact("cross.talked")));
+    // (the days between are played by tools/grand-cross.js: here only their end, the marks on the glass)
+    crossTry("marks");
+    if (!HELM.on) helmSit();
+    J.until("the marks on the glass, then the fight", 40, () => QUEST.step === "raid");
   };
   // the fight as it stands, by the pilot of js/31 (tries again as a player would)
   J.space = () => {
@@ -454,6 +458,16 @@ function TOOLS() {
       // along her side in her shadow, the clamps, the lock (js/39b), and into her (js/44)
       J.until("her shadow", 40, () => TALK.on);
       J.talk("Lamps off");
+      // (under her you steer yourself, js/74: the hands of tools/grand-arrive.js, which keep out of the light)
+      J.until("her underside", 60, () => arriveUnder() || FALL.docked);
+      const o = [0, 0], sure = (U, z, v) => { let k = 99; for (let q = 0; q < 3.2; q += 0.2) for (let i = 0; i < ARRIVE_LAMPS.length; i++) { arriveSpot(i, ARRIVE.t + q, o); k = Math.min(k, len2(o[0] - U.x - v * q, o[1] - U.z - clamp(z - U.z, -15 * q, 15 * q))); } return k; }; // prettier-ignore
+      for (let t = 0; t < 1000 && arriveUnder() && !ARRIVE.u.moor; t++) {
+        const U = ARRIVE.u; let best = -99, side = 0, pace = 24; // prettier-ignore
+        for (const z of [-13, -7, 0, 7, 13]) for (const v of [3.5, 24, 41]) { const hall = Math.abs(U.x + v * 1.5 - ARRIVE_MOUTH.x) < 48 && Math.abs(z) < 12 ? -30 : 0, k = Math.min(sure(U, z, v), 19) + v * 0.05 - Math.abs(z - U.z) * 0.02 + hall; if (k > best) ((best = k), (side = z), (pace = v)); } // prettier-ignore
+        P.hold([Math.abs(side - U.z) > 1.2 ? (side > U.z ? "KeyD" : "KeyA") : "", pace < 10 ? "KeyS" : pace > 30 ? "KeyW" : ""].filter(Boolean).join(" "));
+        J.s(0.2);
+      }
+      P.hold();
       J.until("the clamps", 60, () => FALL.docked);
       J.s(3);
       P.walk(-1.5, 0.1); P.walk(-3.3, 0.2); P.walk(-3.3, 1.45); // prettier-ignore
@@ -463,7 +477,9 @@ function TOOLS() {
       return J.note("END", "aboard: " + PLACE.id);
     }
     if (!TALK.on) J.s(14, () => TALK.on || !PLAYING);
-    for (let i = 0; i < 4 && PLAYING; i++) (TALK.on && J.talk(), J.s(14, () => TALK.on || !PLAYING));
+    // (home is no end any more: the line comes for you, js/77-taken.js)
+    for (let i = 0; i < 4 && PLAYING && QUEST.step !== "taken"; i++) (TALK.on && J.talk(), J.s(14, () => TALK.on || !PLAYING || QUEST.step === "taken"));
+    if (QUEST.step === "taken") return J.until("the line", 60, () => PLACE.id === "takenship"), J.s(1), J.note("END", "home, and then the line: " + PLACE.id);
     if (HUD.menu !== "end") throw new Error("no end card: menu " + HUD.menu + ", step " + QUEST.step);
     J.note("END", document.querySelector("#mtext, #menu p, .mtext")?.textContent?.slice(0, 200) || JSON.stringify(adSum()).slice(0, 300));
   };

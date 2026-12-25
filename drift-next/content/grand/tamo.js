@@ -207,7 +207,7 @@ function tamoOpen() {
   if (won && !fact("tamo.up") && ["bought", "traded", "secret"].includes(won) && !(typeof pledgeOn === "function" && pledgeOn())) TAMO.again = 0.6;
   if (TAMO.pend) {
     if (gate) ((gate.want = gate.open = 0), (gate.at[0] = gate.shut));
-    tamoLamps(-1);
+    tamoLamps(-0.5); // (one lamp by the door glows a little)
   } else tamoSettled();
   tamoAfter();
 }
@@ -261,9 +261,9 @@ function tamoArrive() {
     k = { r: -1 },
     P = TAMO.shop,
     hatch = HWAY.front,
-    lit = i => [0.7 + i * 0.62, () => ((k.r = i), sfx("tamolamp", P.rows[i][0].at, 0.8))],
+    lit = i => [0.3 + i * 0.6, () => ((k.r = i), sfx("tamolamp", P.rows[i][0].at, 0.8))],
     gun = () => HEIST.gun.at,
-    say_ = (t, text, secs) => [t, () => heistTell(text, secs)];
+    say_ = (t, text, secs) => [t, () => stageSub(text, { ...TAMO_VOICE(), head: null, at: [...p.head()] }, secs)]; // (low in the frame, like every line of a film)
   factSet("tamo.shown", true);
   Object.assign(TAMO, { on: "show", pend: false });
   heistMode("busy");
@@ -794,7 +794,7 @@ function setheDrop() {
     itemThrow(c, [from[0], from[1] + 0.1, from[2]], [8.95, 0.12, -1.35], 2.2, 0.95);
     worldAfter(0.44, () => (sfx("ironHit", to, 1), sfx("toolFall", to, 1), stageShake(0.12, 0.3)));
     worldAfter(0.7, () => sfx("toolFall", to, 0.6));
-  }], ["rest", 0, 0.3], ["rest", 1, 0.3], ["look", () => i.F.p], ["wait", 1.1], ["set", "leanWant", 0.6], ["set", "crouchWant", 0.5], ["wait", 0.9], ["call", () => setheLaidSoft()], ["sfx", "cloth", 0.8], ["wait", 0.5], ["set", "leanWant", 0.08], ["set", "crouchWant", 0], ["wait", 0.6], ["say", "Sorry, watch.", 1.8], ["wait", 2], ["call", () => (setheLaid(), (SETHE.on = false))]]); // prettier-ignore
+  }], ["rest", 0, 0.3], ["rest", 1, 0.3], ["look", () => i.F.p], ["wait", 1.1], ["set", "leanWant", 0.6], ["set", "crouchWant", 0.5], ["wait", 0.9], ["call", () => setheLaidSoft()], ["sfx", "cloth", 0.8], ["wait", 0.5], ["set", "leanWant", 0.08], ["set", "crouchWant", 0], ["wait", 0.6], ["call", () => (SETHE.on = false)], ["say", "Sorry, watch.", 1.8], ["wait", 2], ["call", () => setheLaid()]]); // (from "Sorry" on you can talk to them) // prettier-ignore
   worldAfter(1.6, () => (delete SCENES.actors.sethe, personLook(s, "you"), actorRun("sethe", [["look", () => i.F.p], ["wait", 1.2], ["look", "you"], ["wait", 4], ["call", () => sceneStart("sethe")]])));
   worldAfter(5.2, () => !TALK.on && !STAGE.on && hudTell(isFrom("hauler") || isFrom("tinker") || isFrom("guard") ? "A hull cutter. That goes through a deck in the time it takes to eat" : "Two flasks and a long bent mouth. That was no pipe", 4));
 }

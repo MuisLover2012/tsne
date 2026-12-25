@@ -133,12 +133,13 @@ const DEAD_HULLS = ["long", "hauler", "drum", "blade", "half", "lashed", "mother
 
 // ---------- the many: a ring of plain hulls round the x axis, 3000 m long, r0 to r1 from the middle ----------
 const DEAD_TILE = 3000;
+const DEAD_AIR = [0.0115, 0.0125, 0.0185]; // the colour of the light between them (a field's own: F.air)
 function* deadTile(seed, n, r0, r1, small) {
   const B = new Boxes(), r = tailRnd(seed); // prettier-ignore
   for (let i = 0; i < n; i++) {
     let y, z;
     do ((y = (r() * 2 - 1) * r1 * 0.62), (z = (r() * 2 - 1) * r1)); while (Math.hypot(y, z) < r0 || Math.hypot(y / 0.62, z) > r1); // prettier-ignore
-    const far = Math.hypot(y, z), l = (small ? 26 : 60) + (small ? 120 : 300) * r() ** 2.2 + (far > 1500 && r() < 0.1 ? 420 : 0), w = Math.min(l * (0.075 + 0.075 * r()), 95), p = [r() * DEAD_TILE, y, z], c = r.pick(DEAD_TINT).map(v => v * (0.6 + 0.5 * r())); // prettier-ignore
+    const far = Math.hypot(y, z), l = (small ? 44 : 110) + (small ? 170 : 430) * r() ** 2 + (far > 1500 && r() < 0.1 ? 420 : 0), w = Math.min(l * (0.08 + 0.08 * r()), 120), p = [r() * DEAD_TILE, y, z], c = r.pick(DEAD_TINT).map(v => v * (0.6 + 0.5 * r())); // prettier-ignore
     const o = { wear: 0.7, rim: 0.5, turn: [r() * 6.28, (r() - 0.5) * 0.14, (r() - 0.5) * 0.12], pivot: p }, b = (x0, y0, z0, x1, y1, z1, q = 1) => B.box(p[0] + x0, p[1] + y0, p[2] + z0, p[0] + x1, p[1] + y1, p[2] + z1, c.map(v => v * q), o); // prettier-ignore
     const kind = r();
     b(-l, -w * 0.22, -w * 0.22, l, w * 0.22, w * 0.22, 0.45);
@@ -182,8 +183,8 @@ function* deadFleetSteps() {
     M.kinds[id] = Object.assign(B, { pixel: 0.8, cell: id === "mother" ? 0 : 0, ...d, frozen: true });
     yield;
   }
-  for (let i = 0; i < 2; i++) M.inner.push(yield* deadTile(100 + i, 150, 330, 1150, true));
-  for (let i = 0; i < 3; i++) M.outer.push(yield* deadTile(200 + i, 210, 950, 3700, false));
+  for (let i = 0; i < 2; i++) M.inner.push(yield* deadTile(100 + i, 105, 330, 1150, true));
+  for (let i = 0; i < 3; i++) M.outer.push(yield* deadTile(200 + i, 150, 950, 3700, false));
   const s = (M.scrap = new Boxes());
   oldScrap(s, 170, [0, -260, -260], [1500, 260, 260], 401, 0.8);
   s.list = s.list.filter(b => Math.hypot((b.a[1] + b.b[1]) / 2, (b.a[2] + b.b[2]) / 2) > 55); // (nothing in the very middle)
@@ -233,7 +234,7 @@ function deadFleet(S, o = {}) {
     if (F.living) for (let i = 0; i < 3; i++) F.living.mat[12 + i] = E[i] + DEAD_SUN[i] * 12600; // (its light is not a sun: a lamp as big as a town)
     for (const [x, y, z, R, k] of F.glow) {
       const d = len3(x - E[0], y - E[1], z - E[2]), a = w * k * clamp((d - 500) / 2200, 0, 1); // (never one you are inside of)
-      if (a > 0.01) spaceSprite(0, x, y, z, x, y, z, R, 0.0115, 0.0125, 0.0185, a);
+      if (a > 0.01) spaceSprite(0, x, y, z, x, y, z, R, ...(F.air || DEAD_AIR), a);
     }
   };
   // away from the eye, or there

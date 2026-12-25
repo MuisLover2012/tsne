@@ -188,14 +188,14 @@ function crowdTurn(m, c, tilt, at, about, turn, pitch) {
 }
 const CROWD_0 = [0, 0, 0], CROWD_L = [0, 0, 0]; // prettier-ignore
 function crowdPlace(c) {
-  const P = c.parts, S = c.set, on = c.on && !c.down && !c.left, up = c.lift > 0.5; // prettier-ignore
+  const P = c.parts, S = c.set, here = c.on && !c.away, on = here && !c.down && !c.left, up = c.lift > 0.5; // prettier-ignore
   P.body.hidden = P.head.hidden = !on;
-  if (P.low) P.low.hidden = !(c.on && c.down && !c.left);
+  if (P.low) P.low.hidden = !(here && c.down && !c.left);
   if (P.arms) P.arms.hidden = !on || (up && !!P.up);
   if (P.up) P.up.hidden = !on || !up;
-  if (P.flame) P.flame.hidden = !c.on || !c.lit;
-  if (P.tin) P.tin.hidden = !c.on || !(c.down || c.left);
-  if (!c.on) return;
+  if (P.flame) P.flame.hidden = !here || !c.lit;
+  if (P.tin) P.tin.hidden = !here || !(c.down || c.left);
+  if (!here) return;
   const t = c.tilt;
   if (c.down || c.left) {
     // (left: they ran, and only the lamp is there still, on the floor)
@@ -294,6 +294,14 @@ function* hearthCrowdSteps(r, movers, L) {
     L.crowd.push(c);
     if (i % 12 === 0) yield;
   }
+}
+
+// from the outer ways you see them only through the crawlway (x 12.25..17.75, its middle at z 30.6): off that line none of them is drawn
+function hearthAway(L) {
+  const x = BODY.x, away = x > -4 && x < 12.25 && BODY.z > 21 && BODY.z < 50 && Math.abs(BODY.z - 30.6) > 1.8 + (12.25 - x) * 0.34 && !hearthFilmed() && !stageHolds(); // prettier-ignore
+  if (away === !!L.crowdAway) return;
+  L.crowdAway = away;
+  for (const c of L.crowd) ((c.away = away), crowdPlace(c));
 }
 
 // ----- the light: `s` metres the light has run from the core along each line -----
@@ -665,6 +673,7 @@ const hearthSeen = () => { const r = PLACE.rooms[0]; return !!(r.seen && r.seen.
 function hearthTick(dt) {
   const R = BIG, L = PLACE.L; // prettier-ignore
   if (!L.crowd || !R.made) return;
+  hearthAway(L);
   HEARTH.t += dt;
   if (!R.held0 && bigWho("nila")) ((R.held0 = true), hearthNilaHolds(bigWho("nila")));
   hearthEar();
@@ -755,7 +764,7 @@ function hearthFolk(dt) {
   let lifted = 0;
   for (let i = HEARTH.half; i < all.length; i += 2) {
     const c = all[i];
-    if (!c.on) continue;
+    if (!c.on || c.away) continue;
     if (c.left || c.down) continue;
     // lamps up: with the hall's answer, in the song a slow wave round the core, and when the light goes by
     let want = 0;

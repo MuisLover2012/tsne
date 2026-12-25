@@ -32,6 +32,7 @@ function pageTools() {
     window.drawFrame = () => {};
     window.requestAnimationFrame = () => 0;
     if (!menu) {
+      if (typeof WHO !== "undefined" && WHO.on) whoShut(false); // (boot's click opened the mirror, and it holds you)
       menuShut();
       QUEST.on = false;
       PLAYING = true;
@@ -685,8 +686,12 @@ function playStory(o = {}) {
     T.keys(["KeyW", "ShiftLeft"]);
     wait(0.1);
     T.keys(["KeyW"]);
-    until("the end of the lane, and his talk (js/39b-fall.js)", 120, () => (TALK.on && TALK.ready && (T.keys([]), talkPick(TALK.opts.length - 1)), is("raid")));
+    until("the end of the lane, and his talk (js/39b-fall.js)", 120, () => (TALK.on && TALK.ready && (T.keys([]), talkPick(TALK.opts.length - 1)), is("cross") && !TALK.on && fact("cross.talked")));
     T.keys([]);
+    // (the crossing has a test of its own, tools/grand-cross.js: here only its last watch, the marks on the glass)
+    crossTry("marks");
+    if (!HELM.on) helmSit();
+    until("the marks on the glass, then the fight", 40, () => is("raid"));
     until("the first raider", 8, () => RAIDERS.some(e => e.on));
     HELM.won = HELM.t; // (the fight itself is tested by tools/flight.js)
     until("the end card, or what comes after the fight", 12, () => HUD.end || /^ad-/.test(QUEST.step));

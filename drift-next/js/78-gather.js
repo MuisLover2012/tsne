@@ -188,6 +188,9 @@ function gatherHour(h, now = true) {
   if (!gatherIn()) return;
   if (now) gatherLamps(1e3);
   const L = gatherL();
+  const wind = fact("lung.folk") === "out";
+  L.nineteen.hidden = !wind;
+  L.nineteenLie.hidden = !(wind && G.night);
   L.bowls.forEach((m, i) => (m.hidden = G.empty ? true : ph !== "meal" && i % 3 !== 0));
   if ((ph !== was || now) && gatherOwn()) for (const id in GAT_DAY) gatherSet(id, now);
 }
@@ -214,6 +217,8 @@ function wholeShow(n) {
   gatherL().crane.put(L.valve, GAT_X, 12.4, 5.55, 0);
   gatherL().crane.put(L.lens, GAT_X, 30.95, 0, 0);
   L.sheet.hidden = true;
+  L.half.hidden = n !== 1 || !fact("gather.half");
+  if (!L.half.hidden) L.crane.put(L.half, GAT_X + Math.cos(GAT_HALF) * 5.2, 19.6, Math.sin(GAT_HALF) * 5.2, GAT_HALF - Math.PI / 2);
   L.lit.hidden = !(GATHER.lit > 0);
   L.gate.hidden = n >= 4;
   L.gate.hard = null;
@@ -234,12 +239,14 @@ function wholeLit(k) {
   gatherL().lit.hidden = !(k > 0.02);
 }
 // the crane brings the piece for stage n, and you see it go in. About 20 seconds
-function wholeFilm(n, then) {
-  const L = gatherL(), C = L.crane, G = GATHER, piece = n === 1 ? L.valve : n === 3 ? L.lens : L.sheet, a0 = [0, 2.0, 1.0, 0.35, 1.0][n], a1 = n === 3 ? 1.5708 : 1.5708, y1 = n === 1 ? 12.4 : n === 3 ? 30.95 : 20.5, hang = n === 2 || n === 4 ? 0.4 : 2.0; // prettier-ignore
-  wholeShow(n - 1);
+const GAT_HALF = 0.72; // (where the first window of the list goes, beside the second)
+// n: how far she will be; half: the first ship of the list, only one window yet
+function wholeFilm(n, then, half) {
+  const L = gatherL(), C = L.crane, G = GATHER, piece = half ? L.half : n === 1 ? L.valve : n === 3 ? L.lens : L.sheet, a0 = half ? -0.5 : [0, 2.0, 1.0, 0.35, 1.0][n], a1 = half ? GAT_HALF : 1.5708, y1 = n === 1 && !half ? 12.4 : n === 3 ? 30.95 : 20.5, hang = half || n === 2 || n === 4 ? 0.4 : 2.0; // prettier-ignore
+  wholeShow(half ? n : n - 1);
   piece.hidden = false;
   if (piece === L.lens) y1 === 30.95; // (it goes up behind the arm)
-  const end = n === 1 ? 5.55 : n === 3 ? 5.4 : 6.2, S = { t: 0 }; // prettier-ignore
+  const end = n === 1 && !half ? 5.55 : n === 3 ? 5.4 : 6.2, S = { t: 0 }; // prettier-ignore
   C.load = (at, a) => C.put(piece, at[0], at[1] - hang, at[2], a - Math.PI / 2);
   const move = t => {
     // up from its stand, round, up, and in
@@ -251,16 +258,24 @@ function wholeFilm(n, then) {
   const done = () => { C.load = null; G.film = false; wholeShow(n); G.crane.a = C.a; G.crane.y = C.y; G.crane.r = C.r; G.crane.to = null; if (then) then(); }; // prettier-ignore
   sfx("gatwinch", [GAT_X, 20, 10], 0.9);
   stagePlay({
-    id: "whole" + n,
+    id: "whole" + n + (half ? "half" : ""),
     shots: [
       { t: 5, from: [30.6, 1.5, 17.6, 36, 4, 10, 1.1], to: [31.2, 1.7, 16.8, 37, 9, 9, 1.1], blend: 1.2 },
       { t: 6.4, from: [26.4, 19, 16.6, 39, 13, 4, 1.0], to: [28.6, 20, 18, 39.4, y1 - 1, 5, 0.95] },
-      { t: 6.8, from: [36.2, n === 1 ? 8.6 : 15.5, 14.2, 39, y1, 5, 0.95], to: [37.6, n === 1 ? 9.4 : 17, 11.8, 39, y1, 5, 0.85] },
+      half ? { t: 6.8, from: [50.6, 15.2, 13.6, 42.9, 19.4, 3.6, 1.0], to: [49.4, 16.6, 12, 42.9, 18.8, 3.4, 0.86] } : { t: 6.8, from: [36.2, n === 1 ? 8.6 : 15.5, 14.2, 39, y1, 5, 0.95], to: [37.6, n === 1 ? 9.4 : 17, 11.8, 39, y1, 5, 0.85] },
+      GAT_WIDE(),
     ],
-    tick: t => ((S.t = t), move(t)),
-    beats: [[8, () => sfx("gatwinch", [GAT_X, 24, 8], 0.8)], [15.8, () => (sfx("gatseat", [GAT_X, y1, 6], 1), stageShake(0.35, 1.2))], [16.2, () => n === 1 && (L.valveAt = time)]],
+    tick: t => { S.t = t; if (t < 18.2) return move(t); if (!S.in) ((S.in = true), (C.load = null), wholeShow(n)); C.set(a1, lerp(C.y, 27.5, 0.004), 10); }, // prettier-ignore
+    beats: [[8, () => sfx("gatwinch", [GAT_X, 24, 8], 0.8)], [15.8, () => (sfx("gatseat", [GAT_X, y1, 6], 1), stageShake(0.35, 1.2))], [16.2, () => n === 1 && !half && (L.valveAt = time)]],
     done,
   }); // prettier-ignore
+}
+// all of her from the floor's far corner: seen after every job, so that you see her grow
+const GAT_WIDE = () => ({ t: 5.6, from: [53.2, 9.5, 19.6, 38, 14.6, -2, 1.3], to: [51.4, 11.5, 20.6, 38, 14.8, -2, 1.28] });
+// nothing new for her tonight: only the look at her, as she hangs there with the hole
+function wholeWide(then) {
+  GATHER.film = true;
+  stagePlay({ id: "wholewide", shots: [GAT_WIDE()], done: () => ((GATHER.film = false), then && then()) });
 }
 // the crane by itself: every now and then it takes a sheet from here to there, all day
 function gatherCraneTick(dt) {
@@ -502,7 +517,7 @@ const GAT_BEATS = {
     begin() {
       gatherHour(8.2, true);
       const p = gatherTake("toll");
-      GATHER.asked = 0;
+      GATHER.asked = fact("gather.refused") ? 1 : 0;
       if (p) (personPlace(p, 50.1, 26.6, GAT_N0), (p.sitting = false));
     },
     tick() { if (!TALK.on && !GATHER.ordered && gatherNearTo("toll", 3)) ((GATHER.ordered = true), gatherOrder()); }, // prettier-ignore
@@ -825,23 +840,37 @@ function gatherNoon() {
 // why: "first" "lung" "quota" "eye" "last". then: called when what changed has been seen
 function gatherGo(why = "first", then = null) {
   const G = GATHER;
-  Object.assign(G, { why, then, said: {}, ordered: false, talked: false, noon: 0, empty: false, shown: false, lying: false, sing: false });
+  if (G.going === why && (G.join > 0 || (WORLD.next && WORLD.next.id === "gather" && WORLD.next.wait))) return void (then && (G.then = then)); // (you are on the way already)
+  G.join = 0;
+  WORLD.hurry = GAT_HURRY;
+  Object.assign(G, { why, then, said: {}, ordered: false, talked: false, noon: 0, empty: false, shown: false, plain: false, give: false, lying: false, sing: false });
   if (!fact("ring.on") && typeof ringPut === "function" && !fact("break.free") && why !== "last") ringPut({ quiet: true });
   if (gatherIn()) return gatherCome();
+  G.going = why; // (what the place remembers of the last time must not come over it)
+  // it stands ready: over at once, and no black in between
+  if (worldReady("gather")) return void worldJoin("gather", { then: () => gatherCome(true) });
   stageFade(0, 0.4);
   worldNear("gather", true);
-  if (why === "lung" || why === "eye") worldAfter(1.4, () => !gatherIn() && gatherToll(why === "eye" ? "I've got you on the line. Sit still, it swings a bit." : "There's your lamp. I've got you. Hands off the door till it stops.", 4)); // prettier-ignore
   G.join = 0.6;
-  G.going = why; // (what the place remembers of the last time must not come over it)
+  // (it has to be made first: something to look at and to hear while you wait)
+  worldAfter(0.5, () => {
+    if (gatherIn()) return;
+    if (why === "first") return stageSub("Warm air. A lamp, through your eyelids. Close by, somebody lays a fork down.", null, 5);
+    stageTitle("The Gather", "", 5);
+    if (why === "lung" || why === "eye") gatherToll(why === "eye" ? "I've got you on the line. Sit still, it swings a bit." : "There's your lamp. I've got you. Hands off the door till it stops.", 4);
+  });
 }
-// (called every frame, in any place, while you wait in the black)
+// (called every frame, in any place, while you wait in the black: nobody sees a frame there, so the making gets nearly all of it)
+const GAT_HURRY = WORLD.hurry;
 function gatherJoinTick(dt) {
   const G = GATHER;
   if (!(G.join > 0)) return;
   STAGE.fadeTo = 0;
-  if (gatherIn()) return (G.join = 0), void gatherCome(true);
+  const go = () => ((G.join = 0), (WORLD.hurry = GAT_HURRY));
+  if (gatherIn()) return go(), void gatherCome(true);
+  if (STAGE.fade < 0.03) WORLD.hurry = 45;
   if ((G.join -= dt) > 0.05 || !worldReady("gather")) return void ((G.join = Math.max(0.05, G.join)), worldNear("gather", true));
-  G.join = 0;
+  go();
   worldJoin("gather", { then: () => gatherCome(true) });
 }
 function gatherCome(black) {
@@ -850,15 +879,23 @@ function gatherCome(black) {
   G.going = null;
   const why = G.why, beat = fact("gather.beat"), back = why === "first" && beat && beat !== "done"; // prettier-ignore
   if (G.place !== PLACE) gatherReady();
-  stageFade(1, black ? 2.2 : 0.8);
+  if (STAGE.fade < 0.99 || STAGE.fadeTo < 1) stageFade(1, STAGE.fade < 0.3 ? 2.2 : 0.5);
   score("warm", 4);
   if (why === "first") {
     wholeStage(0);
+    // (from the start again: what you did the last time is forgotten)
+    if (!back) for (const k of ["jory", "cock", "slept", "line", "price", "first", "refused", "duct", "caught", "gift", "half", "day"]) delete LEDGER.facts["gather." + k];
     if (!back && black) (bodyPlace(19.6, 29, 0), gatherHour(6.5, true));
     else gatherHour({ rack: 20.4, night: 23, order: 8.2, car: 8.6 }[beat] ?? 6.5, true);
-    if (beat === "first" || beat === "eat" || beat === "pump") return gatherBeat(beat === "first" ? "whole" : "eat");
+    if (beat === "first") return gatherBeat("whole");
+    // (breakfast is behind you as soon as you have chosen)
+    if ((beat === "eat" || beat === "pump") && fact("gather.jory")) return gatherBeat(fact("gather.jory") === "help" && !fact("gather.cock") ? "pump" : "rack");
+    if (beat === "eat" || beat === "pump") return gatherBeat("eat");
     return gatherBeat(back ? beat : "walk");
   }
+  const n = { lung: 1, quota: 2, eye: 3, last: 4 }[why];
+  // out of a save, and she has it already: nothing happens twice
+  if (!black && why === "eye" && G.beat === "home" && wholeNow() >= n) return (G.shown = true), (G.goal = n), then_();
   factAdd("gather.day", 1);
   if (black) {
     const car = why !== "quota";
@@ -866,35 +903,62 @@ function gatherCome(black) {
     if (car) gatherAfter(1.2, () => doorSet(PLACE.doors.car, true));
     sfx("gatseat", null, 0.7);
   }
-  const n = { lung: 1, quota: 2, eye: 3, last: 4 }[why];
   G.beat = "home";
   gatherHour({ lung: 16.5, quota: 9, eye: 17.4, last: 19.7 }[why], true);
   G.goal = n;
   if (why === "last") return wholeStage(4), (G.shown = true), then_(); // (Breakout films it)
   if (why === "lung" && fact("lung.end") === "left") return void ((G.empty = false), (G.shown = true), gatherToll("Come in. Eat. We don't talk about it tonight.", 3.6), (G.short = true), then_());
-  if (why === "eye" && (fact("eye.end") === "burnt" || fact("eye.lens") === "none")) return void ((G.shown = true), gatherToll("I put a plain pane in it. Come in. It's late.", 3.6), then_());
+  if (why === "eye" && (fact("eye.end") === "burnt" || fact("eye.lens") === "none")) return void ((G.plain = true), gatherToll("I put a plain pane in it. Come in. It's late.", 3.6));
   if (wholeNow() < n - 1) wholeStage(n - 1);
+  G.give = why === "lung" && gearHas("lungvalve") + gearHas("lungleaf") > 0;
+  if (G.give) gatherGiveBegin();
 }
 const then_ = () => { const t = GATHER.then; GATHER.then = null; if (t) t(); }; // prettier-ignore
+// what you carry out of the Old Wind: Hadek waits with it at the first stand, and you put it down yourself
+function gatherGiveBegin() {
+  const h = gatherTake("hadek");
+  if (h) (personStand(h), (h.sitting = false), (h.sit = 0), armRest(h, 0, 0.1), armRest(h, 1, 0.1), personPlace(h, 36.5, 12.7, 1.9), personLook(h, "you"));
+  hudLine("Hadek waits at the first stand");
+}
+function gatherGive() {
+  const G = GATHER, leaf = !gearHas("lungvalve"); // prettier-ignore
+  if (!G.give) return;
+  G.give = false;
+  for (const id of ["lungvalve", "lungleaf"]) gearHas(id) && gearTake(id, gearHas(id));
+  const m = gatherL().part;
+  m.hidden = false;
+  sfx("gatplate", m.at, 1);
+  hudLine("");
+  gatherSay("hadek", leaf ? "Five and a half kilos. The paper says eleven." : "Eleven kilos. The frame came in on the line, an hour before you. This is the part that moves.", 4.2);
+  gatherAfter(4.6, () => gatherToll(leaf ? "Then she breathes with one. Hang it, Hadek." : "Carefully. Both hands.", 2.8));
+  gatherAfter(7.4, () => ((m.hidden = true), gatherShow()));
+}
 // what is new is shown when you walk into the hall
 function gatherHomeTick() {
   const G = GATHER;
   if (G.beat !== "home" || G.shown || STAGE.on || TALK.on || BODY.pose) return;
-  if (gatherRoomOf(BODY.x, BODY.z) !== "hall") return;
+  if (gatherRoomOf(BODY.x, BODY.z) !== "hall" || G.give || !gatherL().part.hidden) return;
+  gatherShow();
+}
+function gatherShow() {
+  const G = GATHER;
   G.shown = true;
+  if (G.plain) return wholeWide(() => (gatherAfter(1, () => gatherSay("oru", "She's got one eye shut.", 2.4)), gatherAfter(3, then_)));
   const arms = p => (armRest(p, 0, 0.1), armRest(p, 1, 0.1)); // prettier-ignore
   // everybody stands and looks up: they always do, when she gets something
-  const at = [[33.6, 13.4], [36, 14.6], [42.4, 14], [44.6, 13.6], [35, 16], [46.4, 14.6], [31.6, 12]], ids = ["oru", "lisk", "jory", "ammet", "nell", "quill", "hadek"]; // prettier-ignore
+  const at = [[33.6, 13.4], [36, 14.6], [42.4, 14], [44.6, 13.6], [35, 16], [46.4, 14.6], [31.6, 12]], ids = ["oru", "lisk", "jory", "ammet", "nell", "quill", "hadek", "lungsefa", "lungdan", "lungmiri"]; // prettier-ignore
+  at.push([43.6, 15.8], [47.8, 13.2], [44.4, 16.4]);
   ids.forEach((id, i) => { const p = gatherTake(id); if (p) (personStand(p), arms(p), (p.sitting = false), (p.sit = 0), personPlace(p, at[i][0], at[i][1], Math.atan2(-at[i][1], GAT_X - at[i][0])), personLook(p, [39, 12, 4])); }); // prettier-ignore
   const t = gatherTake("toll");
   if (t) (personStand(t), arms(t), (t.sitting = false), (t.sit = 0), personPlace(t, 39.6, 11.6, GAT_N0), personLook(t, [39, 14, 4]));
-  wholeStage(G.goal, true, () => {
-    const words = { 1: [["toll", "Shh. Listen to her. ...In.", 3.4], ["lisk", "...And out.", 2]], 2: [["toll", "There. Now she can be looked out of.", 3.2], ["oru", "Two hundred and eleven. Panes. I counted while it hung.", 3.4]], 3: [["toll", "She's looking at you. Don't move. ...No, it's all right. She's looking past you.", 4.6], ["ammet", "Everybody's looked at now.", 2.4]] }[G.goal]; // prettier-ignore
-    if (G.goal === 1) sfx("gatbreath", [GAT_X, 12, 5], 1);
+  const after = () => {
+    const words = { 0: [["toll", "One. She wants the one beside it as well.", 3], ["oru", "That's a window from a ship I counted in. I was thirty.", 3.4]], 1: [["toll", "Shh. Listen to her. ...In.", 3.4], ["lisk", fact("lung.third") === "half" ? "...And half out." : "...And out.", 2]], 2: [["toll", "There. Now she can be looked out of.", 3.2], ["oru", "Two hundred and eleven. Panes. I counted while it hung.", 3.4]], 3: [["toll", "She's looking at you. Don't move. ...No, it's all right. She's looking past you.", 4.6], ["ammet", "Everybody's looked at now.", 2.4]] }[G.half ? 0 : G.goal]; // prettier-ignore
+    if (G.goal === 1 && !G.half) sfx("gatbreath", [GAT_X, 12, 5], 1);
     gatherAfter(1.4, () => gatherSay(...words[0]));
     gatherAfter(6.2, () => gatherSay(...words[1]));
-    gatherAfter(10, () => { for (const id of [...ids, "toll"]) gatherBack(id); then_(); if (G.goal === 2) hudLine("The line room: the second piece"); }); // prettier-ignore
-  });
+    gatherAfter(10, () => { for (const id of [...ids, "toll"]) gatherBack(id); then_(); if (G.half) G.half = false; else if (G.goal === 2) hudLine("The line room: the second piece"); }); // prettier-ignore
+  };
+  G.half ? (factSet("gather.half"), wholeFilm(1, after, true)) : wholeStage(G.goal, true, after);
 }
 // she names a piece, you go to the car (for whoever wants to send you out again)
 const gatherSend = () => (hudLine("The line room, door 6: the car"), doorSet(PLACE.doors.car, true));
@@ -931,6 +995,8 @@ function gatherReady() {
     const face = [0, 0, 0];
     U.push({ who: id, near: 2.5, off: () => { const p = gatherWho(id); return !p || p.hidden || QUEST.step === "breakout"; }, at: () => { const p = gatherWho(id); return p ? vset(face, p.neck.p[0], p.neck.p[1] + 0.08, p.neck.p[2]) : [0, -50, 0]; }, say: () => gatherTalkWords(id), go: () => gatherTalkGo(id) }); // prettier-ignore
   }
+  use([35.6, 0.75, 11.8], 2.4, () => (G.give && G.beat === "home" && !BODY.pose ? (gearHas("lungvalve") ? "Set the valve down" : "Set the leaf down") : ""), gatherGive, [[35.6, 0.66, 11.8], [0, 1, 0], "flat", 0.6]);
+  use([45.6, 1.5, 33.6], 2.3, () => (fact("lung.end") && fact("lung.end") !== "left" ? "Read the label: the Old Wind" : ""), () => { gatherFind("wind"); hudTell({ out: "One valve, from the Old Wind. Aboard: nineteen. Behind it somebody has written, in another hand: here.", stay: "One valve, from the Old Wind. Aboard: nineteen, breathing. The word breathing has a line under it.", thin: "One leaf of a valve, from the Old Wind. Aboard: nineteen. There is room left for a second number, and it is empty.", lost: "One valve, from the Old Wind. Aboard: nobody. The word nobody is written over another word, and you can still feel that one with your thumb." }[fact("lung.folk")] || "One valve, from the Old Wind.", 6); }); // prettier-ignore
   // seat nine, bunk nine
   use([31, 0.8, -28.6], 2.3, () => (BODY.pose || BODY.z < -28.4 || G.empty ? "" : G.beat === "eat" || G.phase === "meal" ? "Sit down at nine" : ""), gatherSit);
   use([50.6, 2.4, -33.6], 2.9, () => (BODY.pose ? "" : G.beat === "rack" || G.beat === "night" ? "Lie down" : G.phase === "night" || G.phase === "eve" ? "Sleep till morning" : ""), () => (G.beat === "rack" ? gatherLie() : G.beat === "night" ? (gatherLie2(), 0) : gatherNap()));
@@ -1036,6 +1102,7 @@ function gatherTick(dt) {
   gatherWatch(dt);
   gatherNoon();
   gatherHomeTick();
+  if (QUEST.step === "quota" && fact("quota.runs") === 1 && !fact("gather.half") && wholeNow() === 1 && G.shown) Object.assign(G, { half: true, beat: "home", shown: false, goal: 1 });
   if (fact("quota.done") && wholeNow() < 2 && G.why !== "quota" && G.beat !== "quota" && QUEST.step === "quota") (Object.assign(G, { why: "quota", beat: "home", shown: false, goal: 2 }), wholeNow() < 1 && wholeStage(1));
   // the valve breathes once she has it: her petals turn a little, and her side goes warm
   const n = wholeNow(), T = G.t; // prettier-ignore
@@ -1070,15 +1137,18 @@ addEventListener("DOMContentLoaded", () => {
 // ---------- who is there; what the save keeps ----------
 addLife("gather", () => {
   const G = GATHER, more = []; // prettier-ignore
-  if (fact("lung.folk") === "out") for (const id of ["lungsefa", "lungdan"]) if (FOLK[id]) more.push(id);
+  if (fact("lung.folk") === "out") for (const id of ["lungsefa", "lungdan", "lungmiri", "lungbo"]) if (FOLK[id]) more.push(id);
   if (fact("eye.senn") === "out" && FOLK.senn) more.push("senn");
-  GAT_DAY.lungsefa ||= { work: () => ({ at: [24.6, -24.6, 0.8], do: [["look", [29, 1.4, -35]], ["wait", 9], ["look", null], ["wait", 4]] }), meal: () => GAT_EAT(10, 2), eve: () => ({ at: [36.4, 12.2, GAT_N0], do: [["look", [39, 12, 5]], ["wait", 12]] }), night: () => ({ bed: 10 }) };
-  GAT_DAY.lungdan ||= { work: () => ({ at: [43, 14.6, GAT_N0], do: [["look", [39, 20, 0]], ["wait", 8], ["look", [39, 18, 22]], ["wait", 6]] }), meal: () => GAT_EAT(8, 2), eve: () => ({ at: [30.6, 18.3, GAT_S0], do: [["look", [36, 16, 22]], ["wait", 12]] }), night: () => ({ bed: 8 }) };
-  GAT_DAY.senn ||= { work: () => ({ at: [36, 32, GAT_S0], do: [["touch", 1, [36, 1.3, 33.8], [0, 0, 1], 0.9, 0.2, "palm", [0, 1, 0]], ["wait", 5], ["rest", 1, 0.8], ["walk", [[33.6, 32]], 0.4, GAT_S0], ["wait", 4], ["walk", [[36, 32]], 0.4, GAT_S0]] }), meal: () => ({ gone: true }), eve: () => ({ at: [36, 32, GAT_S0], do: [["wait", 5]] }), night: () => ({ gone: true }) };
+  GAT_DAY.lungsefa ||= { work: () => ({ at: [24.6, -24.6, 0.8], do: [["look", [29, 1.4, -35]], ["wait", 9], ["look", null], ["wait", 4]] }), meal: () => GAT_EAT(10, 2), eve: () => ({ at: [36.4, 12.2, GAT_N0], do: [["look", [39, 12, 5]], ["wait", 12]] }), night: () => ({ gone: true }) };
+  GAT_DAY.lungdan ||= { work: () => ({ at: [43, 14.6, GAT_N0], do: [["look", [39, 20, 0]], ["wait", 8], ["look", [39, 18, 22]], ["wait", 6]] }), meal: () => ({ at: [23.4, -28.2, 0], do: [['look', [29, 1.2, -29]], ['wait', 9]] }), eve: () => ({ at: [30.6, 18.3, GAT_S0], do: [["look", [36, 16, 22]], ["wait", 12]] }), night: () => ({ gone: true }) };
+  GAT_DAY.senn ||= { work: () => ({ at: [36, 32, GAT_S0], do: [["touch", 1, [36, 1.3, 33.8], [0, 0, 1], 0.9, 0.2, "palm", [0, 1, 0]], ["wait", 5], ["rest", 1, 0.8], ["walk", [[33.6, 32]], 0.4, GAT_S0], ["wait", 4], ["walk", [[36, 32]], 0.4, GAT_S0]] }), meal: () => GAT_DAY.senn.work(), eve: () => ({ at: [36, 32, GAT_S0], do: [["wait", 5]] }), night: () => ({ at: [33.6, 32, GAT_S0], do: [["look", [33.6, 1.4, 33.8]], ["wait", 14]] }) };
+  // (the child listens to the valve: she counts its breath, and Bo keeps the beds in order)
+  GAT_DAY.lungmiri ||= { work: () => ({ at: [36.4, 13.2, GAT_N0], do: [["look", [39, 12.4, 5]], ["wait", 7], ["touch", 1, [36.55, 0.86, 12.9], [0, 0, -1], 0.5, 0.2, "pinch"], ["wait", 1], ["rest", 1, 0.5], ["wait", 4], ["walk", [[34.6, 14.2]], 0.7, GAT_N0], ["wait", 5], ["walk", [[36.4, 13.2]], 0.7, GAT_N0]] }), meal: () => ({ at: [33.9, -25.9, GAT_N0], do: [["look", [31, 1, -29]], ["wait", 6], ["look", [33, 1.2, -27.8]], ["wait", 5]] }), eve: () => ({ at: [23.6, 7.4, Math.PI], do: [["look", [21.4, 0.3, 7]], ["wait", 9]] }), night: () => ({ gone: true }) };
+  GAT_DAY.lungbo ||= { work: () => ({ at: [23.2, 5.2, Math.PI], do: [["look", [21.2, 0.2, 5]], ["wait", 5], ["walk", [[23.2, 9.6]], 0.6, Math.PI], ["look", [21.2, 0.2, 9.4]], ["wait", 6], ["walk", [[23.2, 14.6]], 0.6, Math.PI], ["wait", 5], ["walk", [[23.2, 5.2]], 0.7, Math.PI]] }), meal: () => ({ at: [35.6, -28.4, 2.8], do: [["look", [30, 1, -29]], ["wait", 8]] }), eve: () => ({ at: [23.4, 4.4, 0], do: [["look", [30, 8, 1]], ["wait", 9]] }), night: () => ({ gone: true }) };
   const ids = ["toll", "hadek", "oru", "ammet", "lisk", "nell", "quill", "jory", "bett", "sethe", ...more].filter(id => FOLK[id]);
   void G;
   return {
-    people: ids.map(id => ({ id, ...(typeof folkLook === "function" && id === "sethe" ? folkLook("sethe") : FOLK[id]), x: (GAT_AT[{ toll: "whole.toll", hadek: "quay.hadek" }[id]] || GAT_AT["rack." + (1 + (ids.indexOf(id) % 10))])[0], z: (GAT_AT[{ toll: "whole.toll", hadek: "quay.hadek" }[id]] || GAT_AT["rack." + (1 + (ids.indexOf(id) % 10))])[1], yaw: 0, ring: !["toll", "lungsefa", "lungdan", "senn"].includes(id) })),
+    people: ids.map(id => ({ id, ...(typeof folkLook === "function" && id === "sethe" ? folkLook("sethe") : FOLK[id]), x: (GAT_AT[{ toll: "whole.toll", hadek: "quay.hadek" }[id]] || GAT_AT["rack." + (1 + (ids.indexOf(id) % 10))])[0], z: (GAT_AT[{ toll: "whole.toll", hadek: "quay.hadek" }[id]] || GAT_AT["rack." + (1 + (ids.indexOf(id) % 10))])[1], yaw: 0, ring: !["toll", "lungsefa", "lungdan", "lungmiri", "lungbo", "senn"].includes(id) })),
     items: [], furniture: [], scenes: {},
     keeps: { gather: { save: () => ({ hour: +GATHER.hour.toFixed(2), beat: GATHER.beat, why: GATHER.why, shown: GATHER.shown, goal: GATHER.goal, aside: ["grate", "grate2", "grate3"].filter(k => PLACE.L[k].aside) }), load: s => gatherLoad(s) } },
   }; // prettier-ignore

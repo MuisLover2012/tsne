@@ -119,7 +119,7 @@ const args = process.argv.slice(2),
       tradeShut(true);
       return out;
     });
-    say(r.before[0] === 0 && r.before[1] === "0,0,0,0,0" && r.gate[1] > 0.9 && r.on, "dark, gate down; it goes up for you", r);
+    say(r.before[0] === 0 && r.before[1] === "0.5,0,0,0,0" && r.gate[1] > 0.9 && r.on, "dark, gate down; it goes up for you", r);
     say(r.rail > 0.5 && !r.after[0] && r.after[2] === "1,1,1,1,1" && r.end[0] === "front" && r.end[2] === 12.73 && r.end[3] < 1 && r.trade, "lamps, coats, rail; the gun in its case, he sells", r);
     r = await p.evaluate(() => {
       // skipped in the middle; and never seen, because you knocked on his pipe

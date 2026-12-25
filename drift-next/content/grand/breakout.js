@@ -8,7 +8,7 @@
 //   4020  the clearing: the Whole goes by
 //   5080  the pull: everything falls after you, one hole ahead (a drive bell)
 //   5760  open
-const BREAKX = { yard: 0, field: 520, ribs: 1380, turn: 2060, slit: 3080, clear: 4020, pull: 5080, bell: 5660, open: 5760, end: 6420 };
+const BREAKX = { yard: 0, field: 520, ribs: 1380, turn: 2060, slit: 3080, clear: 4020, pull: 5080, bell: 5660, miss: 5722, open: 5760, end: 6420 };
 // how much she may wander here (0 where the way is straight)
 const breakCalm = x => { let k = smooth(clamp(x / 500, 0, 1)); for (const [a, b] of [[BREAKX.slit - 160, BREAKX.clear + 60], [BREAKX.bell - 260, 9e9]]) k *= 1 - smooth(clamp((x - a + 160) / 160, 0, 1)) * (1 - smooth(clamp((x - b) / 200, 0, 1))); return k; }; // prettier-ignore
 const BREAKC = new Float64Array(2);
@@ -167,8 +167,11 @@ const breakSpeaker = id => { const f = breakFolk(id) || {}; return { id, name: f
 const BREAK_FLY = [
   [14, "bett", "She's patched, not mended. Go gently. No. Forget that. Go.", () => breakCame("bett") && breakIs("end") !== "alone"],
   [14, "bett", "", () => breakIs("end") === "alone"],
+  [120, "ship", "It's stuffy in here. ...Where's your air plant? You gave it to who? All right. All right. Then we don't talk much.", () => fact("lung.third") === "plant"],
   [250, "ship", "Under. Under them, not over!"],
   [560, "ship", "They're all moving. They never move.", () => 1],
+  [680, "bett", "I've nineteen in my hold, and not one of them's making a sound. They're used to holding their breath.", () => fact("folk.told.sefa") && fact("lung.folk") === "out"],
+  [1880, "ship", "My lips are cold. Is that the air? Don't answer. Fly.", () => fact("lung.third") === "plant"],
   [780, "oru", "That dark one, she's the one that breathed. There was a lamp in her. There isn't now.", () => fact("lung.folk") === "lost"],
   [1000, "bett", "It was holding all of it. Her yard. One knot, and all those ships on it."],
   [1290, "ship", "There's a carrier across the way. What is left of one. Straight through her ribs."],
@@ -190,6 +193,7 @@ const BREAK_WHOLE = {
 const BREAK_PICKS = {
   again: ["Breathe. She still flies.", "Again. The same hole, only faster.", "I've got you. I've got you. Go on."],
   hit: ["That was a piece of us.", "Hold on back there!", "She'll take one more of those. Maybe one."],
+  miss: ["Down! Down, down, down...", "It's coming down on the hole! Go!"],
   slit: ["We are through. We are through!"],
 };
 const breakPick = k => BREAK_PICKS[k][Math.floor(Math.random() * BREAK_PICKS[k].length)];
@@ -209,7 +213,7 @@ function breakVoices(x, dt) {
     F.ct = (F.ct || 0) + dt;
     for (const l of BREAK_WHOLE[breakIs("end")] || BREAK_WHOLE.all) if (F.ct > l[0] && !F.said.has(l)) (F.said.add(l), stageSub(l[2], l[1] ? breakVoice(l[1]) : null, 3)); // prettier-ignore
   } else F.ct = 0;
-  if (F.mood !== (F.mood = x > BREAKX.clear - 40 && x < BREAKX.pull - 60 ? "awe" : "chase") && typeof score === "function") score(F.mood === "awe" ? "wonder" : "run", F.mood === "awe" ? 4 : 1.5);
+  if (F.mood !== (F.mood = x > BREAKX.clear - 40 && x < BREAKX.pull - 60 ? "awe" : x >= BREAKX.pull - 60 ? "last" : "chase") && typeof score === "function") score({ awe: "wonder", last: "boss", chase: "run" }[F.mood], F.mood === "awe" ? 4 : 1); // (the last stretch: all of it at once)
 }
 
 // the last minute: [seconds after the last hull, who, words, how long]
@@ -220,7 +224,8 @@ function breakLast() {
   else say(3.4, mate, "Listen. ...Nothing. Nothing's falling.", 3);
   if (fact("eye.signal") === "fleet") say(9.5, solo ? null : mate, solo ? "Then, very far ahead, one lamp. Three long. Three long. You sent that, once. Somebody wrote it down." : "There. One lamp. It's blinking. Three long. ...That's what you sent them. They're holding a door.", 5.5);
   else say(9.5, solo ? null : mate, solo ? "Then, very far ahead, one lamp. Then ten. Then all of them." : "There. One lamp. No. Oh. Oh, look at them.", 4);
-  if (solo) say(15.5, bett, "Runner? It's Bett. Don't shoot. I have a tug, and I've got no collar on, and I don't know where one goes.", 6);
+  if (fact("lung.third") === "plant") say(15.5, bett, solo ? "Runner? It's Bett. Don't shoot. I've a tug and no collar on, and you've no air plant, you fool. Hold still. That bump's the hose." : "Hold still, runner. You gave your air away, so you're having some of mine. That bump's the hose.", 6);
+  else if (solo) say(15.5, bett, "Runner? It's Bett. Don't shoot. I have a tug, and I've got no collar on, and I don't know where one goes.", 6);
   else if (breakCame("oru")) say(15.5, breakSpeaker("oru"), "Thirty-one years I've counted hulls, and never one with a light in it. I've lost count. Let me have lost count.", 6);
   else say(15.5, bett, "Forty years behind them, and I never once saw them all. Look how slow they go.", 5);
   // and somebody from the beginning
@@ -268,7 +273,9 @@ function breakSum() {
   else if (h === "whole") free.push("Hadek, he would say. He went with her because he wanted to. He was the first she ever asked");
   // the others, from before
   const lung = f("lung.end"), lf = f("lung.folk"); // prettier-ignore
-  if (lf === "out") free.push(f("lung.saved") ? `${f("lung.saved")} people out of the Old Wind. They have never seen a lamp that wasn't their own` : "The people out of the Old Wind");
+  if (f("lung.third") === "plant") open.push("Your own ship has no air plant. She goes as far as a hose goes, from Bett's");
+  if (lf === "out" && !f("folk.told.sefa")) free.push("Nineteen people out of the Old Wind. Nobody told them which door, so they went aboard the Whole. She gave them the bunks by the pipe");
+  else if (lf === "out") free.push(f("lung.saved") ? `${f("lung.saved")} people out of the Old Wind. They have never seen a lamp that wasn't their own` : "The people out of the Old Wind");
   else if (lung === "took" || lf === "lost") not.push("The people in the Old Wind. The lung stands still, and it was you");
   else if (lf === "thin") open.push("The Old Wind breathes on half a chest");
   else if (lung === "left" || lung === "third") free.push("The Old Wind still breathes, once every twenty seconds. Now you know for whom");
@@ -317,13 +324,15 @@ const BREAK_EVE = {
   nell: [53.2, 4.4, Math.PI, [["touch", 1, [52.0, 0.82, 4.2], [0, -1, 0], 0.7, 0.4, "palm"], ["wait", 1.4], ["rest", 1, 0.6], ["look", [51, 0.8, 6]], ["wait", 2], ["walk", [[53.2, 2.4]], 0.7, Math.PI], ["touch", 0, [52.0, 0.82, 2.6], [0, -1, 0], 0.7, 0.4, "palm"], ["wait", 1.4], ["rest", 0, 0.6], ["walk", [[53.2, 4.4]], 0.7, Math.PI]]],
   quill: [48.9, -0.4, 0, [["touch", 1, [49.95, 0.5, -0.3], [0, -1, 0], 0.7, 0.4, "pinch"], ["look", [50, 0.5, -0.3]], ["wait", 4], ["rest", 1, 0.6], ["look", [39, 9, 0]], ["wait", 5]]],
   jory: [33.2, 9.6, 1.2, [["look", [33.9, 0.7, 11.1]], ["wait", 6], ["look", [39, 24, 4]], ["wait", 6]]],
+  lungsefa: [5.2, -2.1, 1.2, [["look", [2, 1.4, 1.7]], ["wait", 7], ["look", [20, 1.6, 0]], ["wait", 5], FOLK_POSE.low, ["wait", 4]]],
   bett: [2.6, 1.7, 0, [["look", [0.6, 1.2, 0]], ["wait", 6], FOLK_POSE.neck, ["wait", 2], FOLK_POSE.low, ["wait", 4]]],
   sethe: [45.4, -16.4, 0.6, [["look", [51, 1, 2]], ["wait", 7], ["look", [39, 10, 0]], ["wait", 5]]],
   breaka: [52.1, 5.9, Math.PI, [["look", [51, 0.8, 5.8]], ["wait", 6], ["look", [39, 12, 0]], ["wait", 5]], breakSeat(1, 5)],
   breakb: [50.1, 4.5, 0, [["look", [52, 1.2, 5.9]], ["wait", 7], ["look", [51, 0.8, 4.5]], ["wait", 5]], breakSeat(0, 4)],
 }; // prettier-ignore
-const breakHere = id => !!BREAK_EVE[id] && (id !== "sethe" || (typeof folkSetheHere === "function" && folkSetheHere()));
-const breakRow = id => (typeof FOLK === "object" && FOLK[id] && typeof folkRow === "function" ? folkRow(id, 0, 0, 0, { ring: id !== "toll" }) : { id, ...breakFolk(id), ring: id !== "toll" });
+const breakHere = id => !!BREAK_EVE[id] && (id !== "lungsefa" || (!!fact("folk.told.sefa") && fact("lung.folk") === "out" && typeof FOLK === "object" && !!FOLK.lungsefa)) && (id !== "sethe" || (typeof folkSetheHere === "function" && folkSetheHere()));
+const breakRow = id => (typeof FOLK === "object" && FOLK[id] && typeof folkRow === "function" ? folkRow(id, 0, 0, 0, { ring: breakRinged(id) }) : { id, ...breakFolk(id), ring: breakRinged(id) });
+const breakRinged = id => id !== "toll" && id !== "lungsefa";
 
 // what the evening needs in the hall. Called while the place is made
 function* breakSet(P) {
@@ -344,9 +353,11 @@ function* breakSet(P) {
   const on = mv("breakbulbs", [T.x, 0, 0]), lit = { glow: 0.75, solid: false, lampless: true, noShadow: true };
   for (let i = 0; i < 9; i++) { const z = T.z0 + 0.1 + i * 1.12, y = sag(z), c = [[1, 0.8, 0.52], [1, 0.7, 0.4], [1, 0.88, 0.66]][i % 3], k = 0.03 + 0.012 * (i % 3); r.box(T.x - 0.02, y - 0.05, z - 0.02, T.x + 0.02, y, z + 0.02, 15, soft), on.box(-k, y - 0.05 - 2 * k, z - k, k, y - 0.05, z + k, c, lit); } // prettier-ignore
   N.on = on;
-  N.bulbs = [-0.4, 2.3, 5].map(z => r.lamp(T.x, sag(z) - 0.14, z, { power: 11, reach: 7, cone: 176, fill: 0.45, c: [1, 0.7, 0.4], shadow: z === 2.3, bare: true }));
+  N.bulbs = [-0.4, 2.3, 5].map(z => r.lamp(T.x, sag(z) - 0.14, z, { power: 15, reach: 7, cone: 176, fill: 0.45, c: [1, 0.7, 0.4], shadow: z === 2.3, bare: true }));
   // the light their rings throw on them, when there is no other
   N.faces = [-1.1, 0.8, 2.4, 4, 5.8].map(z => r.lamp(T.x, 0.84, z, { power: 13, reach: 3.2, cone: 150, fill: 0.05, dir: [0, 1, 0], c: [1, 0.44, 0.09], shadow: false, bare: true, on: 0 }));
+  // and on their backs and faces from the outside: the hoods by the table, turned down to it for tonight
+  N.sides = [[54.3, 2.9, -1], [48.3, 3.2, 1]].map(([x, z, d]) => r.lamp(x, 2.45, z, { power: d < 0 ? 40 : 26, reach: 8, cone: 140, fill: 0.3, dir: [d * 0.72, -0.62, 0], c: [1, 0.66, 0.34], shadow: false, bare: true }));
   yield;
   // twelve bowls, a pot as big as a drum, her chair at the head
   const bowls = mv("breakbowls", [0, 0, 0]);
@@ -405,6 +416,12 @@ const breakYes = id => breakSay("ask." + id, "yes");
 const breakTrust = id => Math.max(breakWith(id), breakAsked(id) === "yes" ? 2 : 0);
 const breakFor = (id, words, next, run) => [words, next, run, { need: () => isFrom(id), tag: { guard: "Guard", tinker: "Tinker", thief: "Row thief", hauler: "Dock hauler", fallen: "Fallen house", choir: "Child of the choir" }[id] }]; // prettier-ignore
 const breakIf = (need, words, next, run) => [words, next, run, { need }];
+// you wrote on the wall of the Gather with the light of the Long Look: they have all read it, and they stand ready (eye.signal "rack")
+const BREAK_RACK = {
+  oru: "It was on the wall over my bunk, in light. One word. Mast. I've counted my steps to it since.", ammet: "Somebody wrote mast on the wall with a lamp. I sat under it, and I thought, well, that's my work they mean.",
+  lisk: "I woke up, and there was a word on the wall. I've been humming it. Don't worry, only the vowel.", quill: "I didn't write it down. The word on the wall. It's the first thing I ever didn't write down.",
+  jory: "Saw the wall. Ready.", nell: "That was you, with the light? I can't read, dear. Four people came to tell me what it said.", bett: "They could read that wall from my tug. Good hand. I've had her warm since.",
+}; // prettier-ignore
 // one of them: hello by how well you know them; yes; the one who has to be won; no
 function breakTree(id, w) {
   const t = breakTrust(id), got = breakAsked(id), ask = "Are you with me tonight?"; // prettier-ignore
@@ -412,7 +429,7 @@ function breakTree(id, w) {
   return {
     start: "hi",
     nodes: {
-      hi: { say: got === "yes" ? w.again : w.hi[Math.min(t, w.hi.length - 1)], opts: [...(got === "yes" ? [] : [[ask, t >= 2 ? "yes" : t === 1 || !w.no ? "why" : "no"]]), ...more, bye] },
+      hi: { say: got === "yes" ? w.again : BREAK_RACK[id] && t < 2 && fact("eye.signal") === "rack" ? [BREAK_RACK[id]] : w.hi[Math.min(t, w.hi.length - 1)], opts: [...(got === "yes" ? [] : [[ask, t >= 2 || (BREAK_RACK[id] && fact("eye.signal") === "rack") ? "yes" : t === 1 || !w.no ? "why" : "no"]]), ...more, bye] },
       yes: { say: w.yes, run: () => (breakYes(id), w.run && w.run()), opts: [...more, bye] },
       why: { say: w.why, opts: [...w.win.map(([words, by]) => (by ? breakFor(by, words, "yes") : [words, "yes"])), ["I can't promise you anything", w.plain ? "yes" : "later"]] },
       no: { say: w.no || [""], run: () => breakSay("ask." + id, "later"), opts: [...(w.no1 || []), ...more, bye] },
@@ -478,12 +495,13 @@ const BREAK_ASKS = {
   sethe: () => breakTree("sethe", { hi: [["Runner. I count one man on the lines, and tonight he's been told to sit. That's no watch at all."]], again: ["He looks left before he looks right. Always."], why: ["Why would I walk out behind the one who carries my gun?"], win: [["Because you know where he looks"], ["You were on the wrong end of a book. So was I", "guard"], ["You can hit me with it when we're out", "thief"]], plain: true, yes: ["Hm. That's an answer. Hadek is mine for twenty breaths, when you want them. After that he'll remember who he is."], run: () => factSet("folk.give.sethe"), later: ["Good. I've had promises."], no: ["No."] }), // prettier-ignore
   breaka: () => ({ start: "hi", nodes: { hi: { say: ["Corr. We've never spoken. I came in with the last tow. I say little, and then too much."], opts: [["If something happens tonight, get up and run", "go"], ["Eat well", null]] }, go: { say: ["Which way?", "...West. Right. West I can do."], run: () => breakYes("breaka"), opts: [["West", null]] } } }), // prettier-ignore
   breakb: () => ({ start: "hi", nodes: { hi: { say: ["Maddo. Is it true there's bread?"], opts: [["If something happens tonight, get up and run", "go"], ["There's bread", null]] }, go: { say: ["I've been sitting like this for eleven days. With one foot out. Say when."], run: () => breakYes("breakb"), opts: [["I'll say when", null]] } } }), // prettier-ignore
+  lungsefa: () => ({ start: "hi", nodes: { hi: { say: ["Nineteen, behind that hatch, with their shoes on. You said when the bells go. We don't sleep much, we'll hear them."], opts: [["Whose hold is it?", "hold"], ["Stay by the tug", null]] }, hold: { say: ["Bett's. She said it's for scrap, and she looked at us, and she said it's been swept.", "Teo asked if it breathes. I said we'll do that ourselves, for once."], opts: [["Stay by the tug", null]] } } }), // prettier-ignore
   hadek: () => {
     const h = fact("folk.hadek") || "", w = breakWith("hadek"), mine = h === "yours" || breakAsked("hadek") === "yes", emptyKnown = !!fact("folk.secret.ammet") && !["told", "yours"].includes(h); // prettier-ignore
     return {
       start: "hi",
       nodes: {
-        hi: { say: mine ? ["It's all said. When it starts, I'm where the weight is."] : [h === "lame" ? "My foot tells me what the weather is in the lines. Tonight it's bad weather." : "She's told me to sit. Nine years I've walked the slack out of those lines, every night. Tonight I'm to sit.", "Hear that? That's the north one. She's got a hand of slack in her. It wants somebody."], opts: [
+        hi: { say: mine && fact("folk.told.dace") ? ["He's alive. Two years I've stepped round that spot in the lines.", "When it starts, I'm where the weight is. He'll be on the other side of it. I'd like to see that."] : mine ? ["It's all said. When it starts, I'm where the weight is."] : [h === "lame" ? "My foot tells me what the weather is in the lines. Tonight it's bad weather." : "She's told me to sit. Nine years I've walked the slack out of those lines, every night. Tonight I'm to sit.", "Hear that? That's the north one. She's got a hand of slack in her. It wants somebody."], opts: [
           ...(mine ? [] : [["When it starts, whose side are you on?", w >= 1 || h ? "side" : "hers"], breakIf(() => emptyKnown, "Your ring is empty, Hadek. It always was", "empty"), breakFor("guard", "I walked a line like that. I left, and it's still standing", "guard"), breakFor("hauler", "One hand of slack tonight is a snapped line by morning", "hauler")]),
           ["Then sit", null]] }, // prettier-ignore
         hers: { say: ["The side that has the plates counted. Go and eat."], opts: [["Go and eat, then", null]] },
@@ -499,12 +517,13 @@ const BREAK_ASKS = {
   toll: () => ({
     start: "hi",
     nodes: {
-      hi: { say: [fact("eye.end") === "burnt" ? "I put a plain pane where her eye should be. From here you'd never know. I know." : "Don't stand there, stand here. From here you see every window.", "Forty bunks. I've made them up myself. I haven't done that since I was small."], opts: [["Is she finished?", "done"], ["What happens tomorrow?", "after"], breakIf(() => fact("folk.night") === "told", "You asked Ammet to cut the note again", "note"), breakFor("fallen", "My mother laid a table like that, the last year", "house"), ["I'll go and sit down", null]] },
+      hi: { say: [fact("eye.end") === "burnt" ? "I put a plain pane where her eye should be. From here you'd never know. I know." : "Don't stand there, stand here. From here you see every window.", "Forty bunks. I've made them up myself. I haven't done that since I was small."], opts: [["Is she finished?", "done"], ["What happens tomorrow?", "after"], breakIf(() => fact("folk.night") === "kept", "Did you sleep?", "slept"), breakIf(() => fact("folk.night") === "told", "You asked Ammet to cut the note again", "note"), breakFor("fallen", "My mother laid a table like that, the last year", "house"), ["I'll go and sit down", null]] },
       done: { say: ["She's whole. I walked round her twice to find something.", "There's always something. The hinge on the third hatch sings a little. I could do that tomorrow."], opts: [["You said something about when she's whole", "word"], ["It's a good table", "table"]] },
       word: { say: ["I say a lot of things to Quill, because he likes writing them down.", "Not now. Eat first. Ask me at the table, if you must, where I can sit down for it."], opts: [["At the table, then", null]] },
       table: { say: ["Three doors. I couldn't find a table long enough. It turns out nobody had ever thrown one away."], opts: [["I'll go and sit down", null]] },
       after: { say: ["Tomorrow we wake up in the same ship. All of us. And nobody has to be sent anywhere.", "I haven't thought further than that. It's a very big thing to think as far as."], opts: [["And the rings?", "word"], ["I'll go and sit down", null]] },
       note: { say: ["I did. She said yes, by morning. By morning. I've had all these years, and I ask her the night before."], opts: [["You asked", null]] },
+      slept: { say: ["No. I sat with my door. It hums at anything, somebody told me.", "It was kind, that. I've listened to nine rings since, one after the other. They all hum at the same thing."], opts: [["I know", null], ["I'm sorry", null]] },
       house: { say: ["Did they come and sit at it?", "...No. Well. I've told mine they have to."], opts: [["That's one way", null]] },
     },
   }), // prettier-ignore

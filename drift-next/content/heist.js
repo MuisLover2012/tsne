@@ -303,7 +303,7 @@ function heistTick(dt) {
   heistBell(dt, zone);
   heistStuff();
   if (!near && H.mode === "shout" && H.t > 20) return heistCalm();
-  if (zone === "shop" && !fact("story.knows.pawn") && heistHere()) typeof storyKnow === "function" ? storyKnow("pawn", "you saw it lie there") : factSet("story.knows.pawn");
+  if (zone === "shop" && !STAGE.on && TAMO.on !== "show" && !fact("story.knows.pawn") && heistHere()) typeof storyKnow === "function" ? storyKnow("pawn", "you saw it lie there") : factSet("story.knows.pawn");
   if (TALK.on) return;
   if (near) heistSteps(dt, zone);
   if (H.mode === "fight") return heistFight(dt);

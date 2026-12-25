@@ -42,7 +42,7 @@ addCrossBuild((P, hold, helm, part) => {
   const stub = r.box(-2.785, T.y + 0.07, -1.985, -2.735, T.y + 0.13, -1.935, [1, 0.66, 0.32], { glow: 0.5, solid: false });
   const tl = hold.lamp(-2.66, T.y + 0.17, -1.82, { face: stub, mine: true, shadow: false, power: 2.8, reach: 2.3, dir: [0.45, 0.12, 0.88], c: [1, 0.7, 0.4], fill: 0.5, on: 0 });
   // the light of all those ships through the slot, faint and cold
-  P.crossed = { table: tl, slot: hold.lamp(-2.35, 1.5, -2.02, { bare: true, pure: true, shadow: false, dir: [0, -0.35, 1], power: 0.9, reach: 3.6, cone: 120, c: [0.45, 0.62, 1], fill: 0.35, on: 0 }), puffs: [], movers: {} }; // prettier-ignore
+  P.crossed = { table: tl, slot: hold.lamp(-2.35, 1.5, -2.02, { bare: true, pure: true, shadow: false, dir: [0, -0.35, 1], power: 0.9, reach: 3.6, cone: 120, c: [0.45, 0.62, 1], fill: 0.35, on: 0 }), face: hold.lamp(-2, 1.5, -1.6, { first: true, bare: true, pure: true, mine: true, shadow: false, power: 1.2, reach: 1.9, c: [1, 0.72, 0.44], fill: 0.45, on: 0 }), puffs: [], movers: {} }; // prettier-ignore
   // breath in the cold: yours and his
   for (const who of ["you", "man"]) for (let i = 0; i < 14; i++) { const s = (0.003 + 0.0045 * hash(i * 3 + (who === "you" ? 1 : 5))) * (who === "you" ? 0.42 : 0.8); P.crossed.puffs.push(Object.assign(part("crosspuff", hold, [0, -9, 0], b => b(-s, -s, -s, s, s, s, [0.62, 0.68, 0.76], { ...S, noShadow: true, glow: 0.02, turn: [i, i * 2, 0] }), { hidden: true, fx: true }), { who, i })); } // prettier-ignore
   // the drive's red behind its bars goes out with the heat
@@ -316,6 +316,17 @@ CROSS_TICKS.push(dt => {
   else m.insist = time + 1.5;
 });
 const crossSeatSteps = (man, seat) => { const f = seatFront(man, seat); return [["call", p => p.sitting && personStand(p)], ["when", () => man.sit <= 0.02], ["walk", crossWay(man, f[0], f[2]), 0.85, seat.yaw], ["sit", seat], ["lap", 0, 0.8], ["lap", 1, 0.8]]; }; // prettier-ignore
+// what the nearest lamp gives back to his face, so that you can read it in the dark: crossFace(how strong, [x, y, z] from his chin); crossFace(0) lets it go
+const crossFace = (k, off) => { const F = (CROSS.face ||= { k: 0, off: [0, 0, 0] }); F.k = k; if (off) F.off = off; }; // prettier-ignore
+CROSS_TICKS.push(dt => {
+  const F = CROSS.face, l = PLACE.crossed && PLACE.crossed.face, m = crossMan(); // prettier-ignore
+  if (!l) return;
+  const want = F && m && !m.hidden && !HELM.raid ? F.k : 0; // prettier-ignore
+  l.on += clamp(want - l.on, -dt * 1.5, dt * 1.5);
+  if (l.on < 0.01 || !m) return;
+  const p = m.neck.p; // prettier-ignore
+  for (let i = 0; i < 3; i++) l.at[i] = p[i] + F.off[i];
+}); // prettier-ignore
 // put him in his seat beside you at once
 function crossSeat(man) {
   delete SCENES.actors.man;
@@ -462,11 +473,11 @@ function crossSleep(then) {
 function crossPasses(then) {
   const C = CROSS, man = crossMan(), pose = BODY.pose, was = C.speed, side = C.shots = (C.shots || 0) + 1; // prettier-ignore
   if (pose) pose.hold = true;
-  if (man) { delete SCENES.actors.man; man.dropWant = man.leanWant = man.crouchWant = 0; man.shut = false; personSeated(man, CROSS_SEATS.man); personPose(man, 1 / 60); personLook(man, [-2.35, 1.45, -6]); C.doing = "table"; C.doT = 12; } // prettier-ignore
+  if (man) { delete SCENES.actors.man; man.dropWant = man.leanWant = man.crouchWant = 0; man.shut = false; personSeated(man, CROSS_SEATS.man); personPose(man, 1 / 60); personLook(man, [-2.35, 1.45, -6]); C.doing = "table"; C.doT = 12; crossFace(1.5, [-0.45, 0.1, -0.3]); worldAfter(2.4, () => C.sleeping && personLook(man, [-2.76, 1, -1.96])); } // prettier-ignore
   C.speed = 520;
   stageFade(1, 1.2);
-  const shot = side % 2 ? { t: 6.5, from: [-2.82, 1.45, -0.86, -2.2, 1.34, -2.1, 0.84], to: [-3.12, 1.5, -0.5, -2.1, 1.27, -2.0, 0.92] } : { t: 6.5, from: [-2.98, 1.02, -0.92, -2.12, 1.3, -1.8, 0.86], to: [-3.08, 1.16, -0.8, -2.14, 1.32, -1.8, 0.92] }; // prettier-ignore
-  stagePlay({ id: "crosspass", shots: [{ ...shot, ease: k => k }], beats: [[5.6, () => stageFade(0, 0.8)]], done: () => { C.speed = was; stageFade(0, 0.01); STAGE.fade = 0; if (pose) pose.hold = false; then(); } }); // prettier-ignore
+  const shot = side % 2 ? { t: 6.5, from: [-2.88, 1.36, -1.5, -2.15, 1.27, -1.6, 0.92], to: [-2.97, 1.42, -1.4, -2.15, 1.27, -1.56, 0.96] } : { t: 6.5, from: [-2.93, 1.12, -1.68, -2.15, 1.27, -1.62, 0.9], to: [-2.95, 1.22, -1.5, -2.15, 1.27, -1.6, 0.94] }; // prettier-ignore
+  stagePlay({ id: "crosspass", shots: [{ ...shot, ease: k => k }], beats: [[5.6, () => stageFade(0, 0.8)]], done: () => { C.speed = was; crossFace(0); stageFade(0, 0.01); STAGE.fade = 0; if (pose) pose.hold = false; then(); } }); // prettier-ignore
 }
 // sit down at the little table, and up again
 function crossSit() {

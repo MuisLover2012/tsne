@@ -399,7 +399,14 @@ function arriveLamp(x, y, z, size, c, on, reach = 0) {
   if (reach) spaceLight(p[0], p[1], p[2], reach, c[0] * on, c[1] * on, c[2] * on);
 }
 const ARRIVE_AMBER = [1, 0.58, 0.24], ARRIVE_PALE = [0.62, 0.82, 1]; // prettier-ignore
+// the first look at her from outside: eight wide, low lights far apart along her side bring out plate after plate (ARRIVE.edge: when they began)
+function arriveSize(time) {
+  if (!ARRIVE.edge || !FALL.big || !FALL.big.on) return;
+  const k = 0.8 * smooth(clamp((time - ARRIVE.edge) / 1.8, 0.15, 1)); // prettier-ignore
+  for (let i = 0; i < 8; i++) { const p = hullAt(lerp(BULK.x0 + 200, BULK.x1 - 200, i / 7), -40 + 120 * (i % 2), 430, ARRIVE_P); spaceLight(p[0], p[1], p[2], 640, 1.5 * k, 0.95 * k, 0.5 * k); } // prettier-ignore
+}
 function arriveDraw(time) {
+  arriveSize(time);
   const A = ARRIVE, U = A.u, G = FALL.big; // prettier-ignore
   if (!A.belly) return;
   const show = !!U && adHere() && G && G.on && !!FALL.shadow && U.x > -4600;
@@ -459,20 +466,30 @@ function arriveTick(dt) {
 
 // ---------- the two ships, from outside: once, while his words are still in the air ----------
 function arriveTwoShips(man) {
-  const line = "That's one ship. All of that is one ship.", go = SPACE.ship; // prettier-ignore
+  const line = "That's one ship. All of that is one ship."; // prettier-ignore
   if (!HELM.on) return void (man && say(man, line, 3));
   score("wonder", 1.5);
   scoreHit("reveal");
   const from = [-32, 3, 15, 60, 9, -14, 0.8], to = [-175, 34, 62, 420, 46, -60, 1.12]; // prettier-ignore
-  void go;
+  ARRIVE.edge = time;
   stagePlay({
     id: "arrive-two",
     shots: [arriveShot({ frame: "ship", t: 6.4, from, to, ease: k => k * k * (2.2 - 1.2 * k) })],
     beats: [[1.6, () => stageSub(line, man || AD_NOBODY, 3.4)]],
-    done: () => score("dread", 2),
+    done: () => ((ARRIVE.edge = 0), score("dread", 2)),
   });
 }
 // ---------- the cabin after the blow ----------
+// the boarding remembers the crossing (cross.*): what they were told of you, and what the wall answers when they knock
+const arriveLook0 = () => { const n = fact("cross.seen"); return n === 2 ? "The patrol counted two. I count one. Look round." : n === 1 ? "The patrol says one aboard. Patrols are lazy. Look round." : n === 0 ? "She's down as a dead ship. Look round anyway." : "Look round."; }; // prettier-ignore
+function arriveKnock(grab) {
+  const w = fact("cross.wall"), wall = [CRAWL.x, 0.6, -2.0]; // prettier-ignore
+  if (!w || !grab) return;
+  sfx("crossknock", wall, 1);
+  if (w === "packed") worldAfter(2, () => hudTell("Three knocks. The pipe you packed says nothing.", 3));
+  else worldAfter(1.9, () => (sfx("crossknock", w === "rigged" ? [-6, 1, 0.4] : wall, 0.7), hudTell(w === "rigged" ? "Three knocks. Three come back, from the stern." : "Three knocks. The pipe beside your ear gives three back.", 3)));
+}
+const arriveHeard = () => ({ packed: "Solid. Nothing in there.", rigged: "It's back there, by the drive. Not here.", left: "...It's a pipe. They all do that." })[fact("cross.wall")] || "Pipes. Nothing."; // prettier-ignore
 const arriveKnows = () => !!fact("cross.wall") || !!fact("cross.job.knock");
 function* arriveCabin(P, hold) {
   const A = ARRIVE, [helm] = P.rooms, S = { solid: false }, o = { wear: 1, solid: false }, K = [0.05, 0.045, 0.05], part = (name, room, at, f, q = {}) => { const m = Object.assign(new Mover(name, room, at), { mat: matMove(...at), hidden: true, ...q }); f((...a) => m.box(...a)); P.movers.push(m); return m; }; // prettier-ignore

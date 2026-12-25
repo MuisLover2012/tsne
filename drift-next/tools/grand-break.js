@@ -105,6 +105,7 @@ function HANDS() {
     const PASTS = {
       friend: { with: { oru: 2, lisk: 2, ammet: 2, nell: 2, jory: 2, quill: 2, bett: 2, hadek: 1 }, facts: { "folk.word": true, "folk.secret.ammet": true, "eye.saw": true } },
       stranger: { with: {}, facts: {} },
+      deep: { with: { oru: 2, lisk: 2, quill: 2, hadek: 2 }, facts: { "folk.told.sefa": true, "folk.told.dace": true, "folk.hadek": "yours", "folk.night": "kept", "lung.end": "third", "lung.folk": "out", "lung.third": "plant", "lung.saved": 19, "gather.price": "ship", "eye.signal": "rack", "eye.lens": "cracked" } },
       guard: { with: { oru: 1, ammet: 1, quill: 1 }, facts: { "folk.hadek": "told" }, as: "guard" },
       thief: { with: { lisk: 1 }, facts: { "eye.signal": "rack" }, as: "thief" },
     };
@@ -124,7 +125,7 @@ function HANDS() {
       const words = (arg("--want") || "").split("+").filter(Boolean), kept = args.includes("--kept"); // prettier-ignore
       await fresh();
       await p.evaluate(([P, kept, words]) => {
-        for (const k in LEDGER.facts) if (/^(break|folk|ring|eye|grand)\./.test(k)) delete LEDGER.facts[k];
+        for (const k in LEDGER.facts) if (/^(break|folk|ring|eye|grand|lung|gather)\./.test(k)) delete LEDGER.facts[k];
         RING.dead = false;
         factSet("you.from", P.as || "");
         for (const k in P.facts) factSet(k, P.facts[k]);
@@ -139,6 +140,7 @@ function HANDS() {
       }, [PASTS[past], kept, words]); // prettier-ignore
       const go = async (name, f, a) => { const t = Date.now(), r = await p.evaluate(f, a); if (args.includes("-v")) console.log(`  (${name} ${Date.now() - t} ms)`); return r; }; // prettier-ignore
       await go("round", () => { for (const id of ["oru", "ammet", "lisk", "quill", "nell", "bett", "jory", "hadek", "toll"]) { const q = breakWho(id); bodyPlace(q.x + Math.cos(q.yaw) * 1.2, q.z + Math.sin(q.yaw) * 1.2, q.yaw + Math.PI); breakAsk(id); B.talk(); B.s(0.3); } }); // prettier-ignore
+      await p.evaluate(() => (B.draw(), 0)); // (one frame at least is drawn: the hands know where your eyes are from that)
       if (pics) await shot(`${way}-${past}-0eve`);
       await go("way", `(${WAYS[way][1]})()`);
       const at = await go("where", () => STAGE.on && STAGE.on.id);
@@ -153,11 +155,11 @@ function HANDS() {
           if (pics) await shot(`${way}-${past}-3bridge`);
           await go("run", () => { B.film("breakfalls"); B.t = 0; B.walk(BREAKN.way === "chair" ? [[41, 17], [34, 12.4], [29, 6], [27.4, -1.4]] : [...(BREAKN.way === "all" ? [[47, -7.8]] : []), [39.4, -10.8], [31, -7.6], [28.4, -4.6]]); }); // prettier-ignore
           if (pics) await shot(`${way}-${past}-4run`);
-          await go("lift", past === "friend" ? () => B.use("Lift it") : () => 0);
+          await go("lift", ["friend", "deep"].includes(past) ? () => B.use("Lift it") : () => 0);
           await go("gate", () => { B.s(1); B.walk([[23.2, -0.6]]); KEYS.KeyC = true; B.s(0.4); });
           if (pics) await shot(`${way}-${past}-5gate`);
           await go("under", () => { B.walk([[18.9, -0.6]], false); KEYS.KeyC = false; B.s(0.4); if (BODY.x > 20) B.said.push("  the gate doesn't let me under"); }); // prettier-ignore
-          if (past === "friend") await go("pull", () => B.use("Pull "));
+          if (["friend", "deep"].includes(past)) await go("pull", () => B.use("Pull "));
         }
         await go("lock", () => { B.walk([[10, 0], [2, 0]]); const D = PLACE.doors.tail; doorSet(D, true); B.s(1.2); B.walk([[-0.4, 0]], false); B.use("Into your ship"); B.s(900, () => PLACE.id === "breakfly"); B.s(4); }); // prettier-ignore
         const r = await p.evaluate(() => ({ place: PLACE.id, up: STAGE.fadeTo, f: B.f(), helm: HELM.on, x: SPACE.ship && SPACE.ship.at[0] }));
@@ -191,15 +193,16 @@ function HANDS() {
     }
     if (want("fly")) for (const end of (arg("--ends") || "all,alone").split(",")) { // prettier-ignore
       await fresh();
-      await p.evaluate(([e, sig, from]) => (sig && factSet("eye.signal", sig), breakTry(e), from && (B.s(2.5), breakGate(from)), (B.t = 0), (B.log = [])), [end, arg("--signal"), +arg("--from")]);
+      await p.evaluate(([e, sig, from, rich]) => (sig && factSet("eye.signal", sig), rich && (factSet("gather.price", "ship"), factSet("lung.third", "plant"), factSet("lung.folk", "out"), factSet("folk.told.sefa"), factSet("eye.lens", "cracked")), breakTry(e), from && (B.s(2.5), breakGate(from)), (B.t = 0), (B.log = [])), [end, arg("--signal"), +arg("--from"), args.includes("--deep")]);
       let r;
       for (let n = 0; n < 60; n++) {
-        r = await p.evaluate(() => { B.s(5, () => BREAKF.over > 0 || !PLAYING, () => { B.t += 1 / 60; BREAKF.over ? 0 : B.pilot(); }); return { x: SPACE.ship.at[0], t: B.t, over: BREAKF.over, plates: HELM.plates, hits: BREAKF.hits, tries: BREAKF.tries || 0, on: PLAYING, gap: BREAKF.x - BREAKF.wave }; }); // prettier-ignore
+        r = await p.evaluate(() => { B.s(SPACE.ship.at[0] > BREAKX.bell - 130 ? 0.8 : 5, () => BREAKF.over > 0 || !PLAYING, () => { B.t += 1 / 60; BREAKF.over ? 0 : B.pilot(); }); return { x: SPACE.ship.at[0], t: B.t, over: BREAKF.over, plates: HELM.plates, hits: BREAKF.hits, miss: +BREAKF.miss.toFixed(2), sub: STAGE.sub, tries: BREAKF.tries || 0, on: PLAYING, gap: BREAKF.x - BREAKF.wave }; }); // prettier-ignore
         if (args.includes("-v")) console.log(JSON.stringify(r));
-        if (pics && n % 2 === 0) await shot(`fly-${end}-${String(n).padStart(2, "0")}`);
+        if (pics && (n % 2 === 0 || r.x > 5500)) await shot(`fly-${end}-${String(n).padStart(2, "0")}`);
         if (r.over || !r.on) break;
       }
       say(r.over > 0 && r.tries < 3, `${end}: out after ${r.t.toFixed(0)} s, ${r.hits} hits, ${r.plates} plates, ${r.tries} times again`);
+      if (pics) await shot(`over-${end}`);
       const last = [];
       for (let n = 0; n < 14; n++) { const q = await p.evaluate(() => (B.s(4, () => !PLAYING), { on: PLAYING, sub: el("ssub") ? el("ssub").innerText : document.getElementById("ssub").innerText })); if (q.sub && !last.includes(q.sub)) last.push(q.sub); if (pics && n % 3 === 0) await shot(`end-${end}-${n}`); if (!q.on) break; } // prettier-ignore
       if (args.includes("-v")) console.log(last.join("\n"));

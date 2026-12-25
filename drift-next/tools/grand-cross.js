@@ -1,8 +1,8 @@
-// The crossing played through by code: node tools/grand-cross.js [part ...] [--pics DIR] (NODE_PATH=$(npm root -g)); parts: way knock air sweep nights fight save
+// The crossing played through by code: node tools/grand-cross.js [part ...] [--pics DIR] (NODE_PATH=$(npm root -g)); parts: way knock air sweep nights fight ambush save
 // way: the glide as it comes out of the flight, the talk, getting up, walking, his doings, lying down, the watches, the marks, the fight begins.
 // knock air sweep: every end of my three jobs. nights: the three of nights.js: that they begin, and pass by themselves. save: a save in each watch.
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"); // prettier-ignore
-const A = process.argv.slice(2), at = A.indexOf("--pics"), pics = at >= 0 ? A.splice(at, 2)[1] : null, parts = A.length ? A : ["way", "knock", "air", "sweep", "nights", "fight", "save"]; // prettier-ignore
+const A = process.argv.slice(2), at = A.indexOf("--pics"), pics = at >= 0 ? A.splice(at, 2)[1] : null, parts = A.length ? A : ["way", "knock", "air", "sweep", "nights", "fight", "ambush", "save"]; // prettier-ignore
 let bad = 0;
 const say = (ok, words) => (ok || bad++, console.log(`${ok ? "ok  " : "FAIL"} ${words}`));
 const HELP = `
@@ -94,6 +94,19 @@ const PARTS = {
       st(0.5); ok(H.plates === (hole ? 4 : 5), "plates " + H.plates); if (hole) await shot("fight-frost");
       if (guns) { H.trig = true; st(2); ok(!H.trig && !SPSHOTS.some(s => s.on && s.mine), "the guns are dark"); ok(till(() => CROSS.dark <= 0, 30), "and come back"); H.trig = true; H.hits = 0; st(0.4); ok(SPSHOTS.some(s => s.on && s.mine), "they shoot"); H.trig = false; }
       st(3); for (const e of RAIDERS) e.on = false; H.plates = Math.max(3, H.plates); till(() => H.wave === 2, 12); ok(RAIDERS.filter(e => e.on).length === (lighter === true ? 1 : lighter === false ? 3 : 2), "second wave: " + RAIDERS.filter(e => e.on).map(e => e.kind).join(" "));
+    }`,
+  ambush: `
+    // (flown to its end by the pilot of js/31, with what the voice and the case left you)
+    for (const [warned, lighter] of [[true, true], [true, false], [true, undefined], [false, false]]) {
+      LEDGER.facts = {}; if (warned) factSet("cross.warned", true); if (lighter !== undefined) factSet("cross.lighter", lighter);
+      crossTry("marks"); ok(till(() => QUEST.step === "raid", 40), "warned " + warned + ", lighter " + lighter); const S = SPACE.ship, W = SPFIGHTS.first; let lost = 0, first = 0, seen = {}, t = 0;
+      ok(W[0].far === (warned ? 360 : 250) && W[1].kinds.length === (lighter === true ? 1 : lighter === false ? 3 : 2), "they start at " + W[0].far + " m; " + W.map(w => w.kinds.join("+")).join(", "));
+      for (; t < 400 && !H.won && QUEST.step === "raid"; t += 1 / 60) {
+        const on = RAIDERS.filter(e => e.on); if (on.length && !first) first = len3(on[0].x - S.at[0], on[0].y - S.at[1], on[0].z - S.at[2]); seen[H.wave] = Math.max(seen[H.wave] || 0, on.length);
+        PLAYTEST.hold(); if (H.dead) { H.trig = false; if (H.dead > 3.6) { PLAYTEST.hold("Space"); lost++; } PLAYTEST.step(0.2); t += 0.2; PLAYTEST.hold(); continue; }
+        const d = HELMTEST.dodge(H, S); KEYS.KeyD = d.r > 0.3; KEYS.KeyA = d.r < -0.3; KEYS.KeyE = d.u > 0.3; KEYS.KeyQ = d.u < -0.3; KEYS.Space = d.dash; PLAYTEST.step(1 / 60);
+      }
+      PLAYTEST.hold(); H.trig = H.heavy = false; ok(H.won || QUEST.step !== "raid", "won in " + t.toFixed(0) + " s, lost " + lost + " times first, plates " + H.plates + ", first one seen at " + first.toFixed(0) + " m, ships by wave " + JSON.stringify(seen));
     }`,
   save: `
     for (const w of [1, 2, 3, "marks"]) {

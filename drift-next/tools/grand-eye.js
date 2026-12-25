@@ -1,6 +1,6 @@
-// The Long Look, played by a machine: node tools/grand-eye.js [what ...]   (took burnt fleet rack save burn fall time | nothing: all). One line each: ok or wrong
+// The Long Look, played by a machine: node tools/grand-eye.js [what ...]   (took burnt fleet rack save burn fall boss sneak time | nothing: all). One line each: ok or wrong
 const { chromium } = require("playwright"), path = require("path"); // prettier-ignore
-const want = process.argv.slice(2), all = ["took", "burnt", "fleet", "rack", "save", "burn", "fall", "time"], list = want.length ? want : all; // prettier-ignore
+const want = process.argv.slice(2), all = ["took", "burnt", "fleet", "rack", "save", "burn", "fall", "boss", "sneak", "time"], list = want.length ? want : all; // prettier-ignore
 // what runs inside the page (the same small hands as grand-lung.js). One step is a sixtieth
 function hands() {
   window.requestAnimationFrame = () => 0;
@@ -14,7 +14,7 @@ function hands() {
     // walk to (x, z)
     go(x, z, o = {}) { const t0 = o.secs || 20; let ok = false; for (let i = 0; i < t0 * 60; i++) { if (len2(x - BODY.x, z - BODY.z) < (o.near || 0.35)) { ok = true; break; } T.look(x, z); KEYS.KeyW = !o.when || o.when(); KEYS.ShiftLeft = !!o.run; if (o.low !== undefined) KEYS.KeyC = o.low; T.tick(); if (o.stop && o.stop()) break; } T.free(); return ok; }, // prettier-ignore
     // use the thing whose words hold `say`
-    use(say, second) { const u = PLACE.uses.find(u => { const w = second ? u.say2 && u.say2() : u.say(); return w && w.includes(say) && len3(...[0, 1, 2].map(i => val(u.at)[i] - [BODY.x, BODY.y + 1.2, BODY.z][i])) < 4.2; }); if (!u) return false; const at = val(u.at); T.look(at[0], at[2], at[1]); T.tick(); const go = second ? u.go2 : u.go, touch = !second && val(u.touch); touch ? useTouch(touch, go) : go(); T.run(0.9); return true; }, // prettier-ignore
+    use(say, second) { const far = u => { const at = val(u.at); return at ? len2(at[0] - BODY.x, at[2] - BODY.z) : 99; }, u = [...PLACE.uses].sort((a, b) => far(a) - far(b)).find(u => { const w = second ? u.say2 && u.say2() : u.say(); return w && w.includes(say) && len3(...[0, 1, 2].map(i => val(u.at)[i] - [BODY.x, BODY.y + 1.2, BODY.z][i])) < 4.2; }); if (!u) return false; const at = val(u.at); T.look(at[0], at[2], at[1]); T.tick(); const go = second ? u.go2 : u.go, touch = !second && val(u.touch); touch ? useTouch(touch, go) : go(); T.run(0.9); return true; }, // prettier-ignore
     // get through a talk: pick the answers that hold these words, in this order, else the last one
     talk(...picks) { let n = 0; for (let i = 0; i < 4000 && TALK.on; i++) { if (TALK.ready) { const o = TALK.opts, w = picks[0], k = w ? o.findIndex(q => q[0].includes(w)) : -1; if (k >= 0) picks.shift(); talkPick(k >= 0 ? k : o.length - 1); n++; } else if (i % 4 === 0) talkNext(); T.tick(); } return n; }, // prettier-ignore
     film(secs = 30) { return T.run(secs, () => !STAGE.on); },
@@ -49,8 +49,18 @@ const TESTS = {
     if (PLACE.id !== "eye" || !S.bolts || !S.frost || EYEX.crew !== "deal" || !L.bolts[0].hidden || !L.frost[2].hidden || PLACE.doors.bolts.locked || EYEX.mirrors[0].i !== 1) return "not as it was: " + JSON.stringify(S);
     if (n !== 4) return "foes after loading: " + n;
     if (BODY.z > -7) return "you stand somewhere else: " + T.at();
+    // told to begin while it is under way: nothing moves
+    { const x = BODY.x, z = BODY.z; eyeGo(), T.run(3); if (len2(BODY.x - x, BODY.z - z) > 0.5 || !EYES.bolts) return "it began again under your feet: " + T.at(); } // prettier-ignore
     bad = T_ROOMS("deal", "lamp", "turn") || T_LAMP("took");
-    return bad || T_HOME("took", "deal") || "ok: saved in the frozen hall, read again, four strippers left, went on from there to the end";
+    if (bad) return bad;
+    // and once more with the lens in hand
+    bodyPlace(77.4, -5, Math.PI), T.run(1), saveNow(); // prettier-ignore
+    if (!saveLoad()) return "it does not load with the lens";
+    if (WORLD.next) return "something is being made already: " + WORLD.next.id;
+    T.run(1), eyeGo(), T.run(5);
+    if (PLACE.id !== "eye" || EYES.end !== "took" || BODY.x < 70) return "with the lens in hand it began again: " + T.at();
+    if (!WORLD.next || WORLD.next.id !== "gather") return "her yard is not being made after loading";
+    return T_HOME("took", "deal") || "ok: saved in the frozen hall, read again, four strippers left, went on from there to the end";
   },
   // it warns, it hurts, a box saves you, nobody dies of one pass
   burn: () => {
@@ -85,6 +95,36 @@ const TESTS = {
     T.run(0.5);
     if (EYEX.boss !== "on" || EYEX.k.low > 1 || !(EYEX.k.f.hp > 0) || BODY.x < 70) return `the fight is broken: ${EYEX.boss} ${EYEX.k.st} low ${EYEX.k.low} hp ${EYEX.k.f.hp} ` + T.at();
     return `ok: up again at the hall's door, they sleep; and before the keeper, with ${EYEX.k.f.hp} of 36 left to it`;
+  },
+  // the keeper, played on foot with your own five marks: three times without a shot, three times with eight
+  boss: () => {
+    const out = [];
+    for (const [from, shots, react] of [["", 0, 0.25], ["", 8, 0.25], ["thief", 0, 0.45], ["thief", 8, 0.45], ["", 0, 0.7], ["", 8, 0.7]]) {
+      T.begin(from);
+      EYES.crew = EYEX.crew = "deal", EYES.z = 8, EYEX.zone = 8, EYEX.where = "den";
+      bodyPlace(77.4, -5, Math.PI), T.run(0.3), stageStop(true);
+      const b = T_BOSS(shots, react);
+      if (b.err) return b.err + " " + JSON.stringify(b);
+      out.push(b);
+    }
+    const line = out.map((b, i) => `${b.shots} shots, ${b.react} s to react: ${b.won ? "won" : "LOST"} ${b.t} s, ${b.lost} marks (light ${b.byLight}, swing ${b.bySwing}), falls ${b.falls}`).join("; ");
+    if (out.slice(0, 4).some(b => !b.won)) return line;
+    if (out.every(b => b.lost < 0.5)) return "nobody is ever hurt: " + line;
+    // and somebody who stands behind one mirror and waits gets nowhere
+    T.begin(), (EYES.crew = EYEX.crew = "deal"), (EYEX.where = "den"), bodyPlace(77.4, -5, Math.PI), T.run(0.3), stageStop(true);
+    const M = EYEX.mirrors[3], a = Math.atan2(M.at[2], M.at[0] - 66), r = len2(M.at[0] - 66, M.at[2]) + 1.3;
+    bodyPlace(66 + Math.cos(a) * r, Math.sin(a) * r, a + Math.PI);
+    let t = 0; while (t < 90 && !FIGHT.down) (T.tick(), (t += 1 / 60));
+    if (!FIGHT.down) return "you can wait it out behind a mirror; " + line;
+    return "ok: " + line + `; standing still behind a mirror: down after ${t.toFixed(0)} s`;
+  },
+  // past the beam on foot, at the speed one has: careful, and not
+  sneak: () => {
+    const say = o => `${o.no ? "stopped (" + o.no + (o.woke ? ", " + o.woke : "") + ")" : "through"} ${o.t} s, ${o.lit} s lit, ${o.lost} marks`;
+    const all = [0, 3, 6.5, 11, 14].map(late => T_SNEAK(true, late)), bad = all.filter(o => o.no), a = all.find(o => !o.no) || all[0], b = T_SNEAK(false); // prettier-ignore
+    if (bad.length > 1) return `careful is not enough, ${bad.length} of ${all.length}: ` + bad.map(o => JSON.stringify(o)).join("\n");
+    if (!b.woke && b.lost < 2) return "nobody minds you walking through: " + JSON.stringify(b);
+    return `ok: careful ${all.length - bad.length} times out of ${all.length}, ${say(a)} (halls ${a.halls} s, walk ${a.walk} s, closest to being seen ${Math.max(...all.flatMap(o => Object.values(o.seen)))}, most marks lost ${Math.max(...all.map(o => o.lost))}); just walking ${say(b)}`;
   },
   // what a frame costs in the long hall, with the beam in it and without
   time: () => {
@@ -187,11 +227,15 @@ function T_LAMP(end) {
   let t = 0, marks = 0;
   for (const i of [3, 2, 1]) {
     if (R.boss === "won") break;
+    if (k.st === "hunt") (T.run(0.1), (k.last = "hunt"), keeperGo("track")); // (its own way of coming is played in `boss`)
+    k.sideT = -99;
     const M = R.mirrors[i], a = Math.atan2(M.at[2], M.at[0] - 66), r = len2(M.at[0] - 66, M.at[2]);
     bodyPlace(66 + Math.cos(a) * (r + 1.35), Math.sin(a) * (r + 1.35), a + Math.PI);
-    if (!T.use("Turn the mirror up")) return `mirror ${i} does not turn (${k.st})`;
+    for (let n = 0; n < 3 && M.i !== (k.side === 1 ? 1 : 2); n++) { if (!T.use("Turn the mirror up")) return `mirror ${i} does not turn (${k.st})`; T.run(1.4); }
     for (let n = 0; n < 60 * 60 && k.st !== "fell"; n++) {
       if (k.st === "dark" && n % 90 === 0) SNEAK.loud = 9;
+      if (k.st === "hunt") ((k.last = "hunt"), keeperGo("track"));
+      M.hot = 0;
       const hp = FIGHT.hp;
       T.tick(), (t += 1 / 60);
       if (FIGHT.hp < hp) marks += hp - FIGHT.hp;
@@ -227,6 +271,100 @@ function T_LAMP(end) {
   T.lampFight = `${t.toFixed(0)} s, ${marks.toFixed(1)} marks lost`;
   return "";
 }
+// one fight with the keeper by a player of flesh: walks and runs, turns mirrors, steps aside `react` seconds late
+function T_BOSS(shots, react) {
+  const R = EYEX, k = R.k, ang = () => Math.atan2(BODY.z, BODY.x - 66), rad = () => len2(BODY.x - 66, BODY.z), o = { shots, react, falls: 0, byLight: 0, bySwing: 0 }; // prettier-ignore
+  let t = 0, was = "", hp = FIGHT.hp, lost = 0, stuck = 0, px = 0, pz = 0, left = shots, dodge = 0, side = 1; // prettier-ignore
+  const to = (x, z, run = true) => { T.look(x, z); KEYS.KeyW = true; KEYS.ShiftLeft = run; };
+  // round the lamp to (angle, radius)
+  const round = (a, r, run) => { const d = eyeOff(a, ang()); if (Math.abs(d) > 0.3) { const q = ang() + Math.sign(d) * 0.3, m = Math.abs(rad() - 7.85) > 0.7 && Math.abs(d) < 0.6 ? r : 7.85; to(66 + Math.cos(q) * m, Math.sin(q) * m, run); } else to(66 + Math.cos(a) * r, Math.sin(a) * r, run); }; // prettier-ignore
+  const press = say => { const u = PLACE.uses.find(u => { const w = u.say(); return w && w.includes(say) && len2(val(u.at)[0] - BODY.x, val(u.at)[2] - BODY.z) < u.near; }); if (u && !R.busy) u.go(); return !!u; }; // prettier-ignore
+  for (; t < 240 && R.boss !== "won" && !FIGHT.down; t += 1 / 60) {
+    T.free();
+    const near = R.mirrors.slice(1).filter(M => !M.gone).map(M => { const a = Math.atan2(M.at[2], M.at[0] - 66); return { M, a, r: len2(M.at[0] - 66, M.at[2]) + 1.35, d: Math.abs(eyeOff(a, ang())) }; }).sort((a, b) => a.d - b.d)[0]; // prettier-ignore
+    if (k.st === "fell") {
+      if (was !== "fell") o.falls++;
+      const m = keeperMid();
+      if (len2(m[0] - BODY.x, m[2] - BODY.z) > 1.9) (Math.abs(eyeOff(k.a, ang())) > 0.4 ? round(k.a, 7.85) : to(m[0], m[2]));
+      else if (k.thump) { T.look(m[0], m[2]); if (left > 0) (Math.floor(t * 3) !== Math.floor(t * 3 - 1 / 20) && (left--, foeHurt(k.f, GUNS.tack.hurt || 1, [1, 0, 0], [...m]))); else press("clean cloth in its hand") || press("Tear at the wires"); } // prettier-ignore
+    } else if (k.st === "hunt") {
+      const q = k.sw, off = eyeOff(R.yaw, ang()), comes = off * k.dir < 0 && Math.abs(off) < 0.45; // prettier-ignore
+      if (q && q.t > q.wind - 0.35 + react && q.t < q.wind + 0.9) { if (!dodge) dodge = (side = -Math.sign(eyeOff(k.a, ang())) || 1); round(ang() + dodge * 0.6, rad()); }
+      else { dodge = 0; if (comes) round(ang() - k.dir * 0.6, rad()); else if (rad() < 7.4 || rad() > 11) round(ang(), 8.4); }
+    } else if (near) {
+      const M = near.M, want = k.side === 1 ? 1 : 2; // prettier-ignore
+      if (near.d > 0.12 || Math.abs(rad() - near.r) > 0.45) near.d < 0.35 ? to(66 + Math.cos(near.a) * near.r, Math.sin(near.a) * near.r) : round(near.a, near.r);
+      else { T.look(M.at[0], M.at[2]); if (M.i !== want && M.k === 1) press("Turn the mirror up"); else if (k.st === "dark" && Math.floor(t) % 3 === 0) SNEAK.loud = 9; } // (stamps his foot) // prettier-ignore
+    } else {
+      // nothing left to turn: ahead of the light, until it comes itself
+      round(ang() + (eyeOff(ang(), R.yaw) >= 0 ? 0.6 : -0.6), 7.85);
+    }
+    // round whatever stands in the way
+    if (KEYS.KeyW && (stuck = len2(BODY.x - px, BODY.z - pz) < 0.012 ? stuck + 1 : Math.max(0, stuck - 1)) > 20) { BODY.yaw += 1.3 * (Math.floor(t / 1.5) % 2 ? 1 : -1); if (stuck > 60) stuck = 0; }
+    px = BODY.x, pz = BODY.z, was = k.st; // prettier-ignore
+    const swing = k.sw && k.sw.hit;
+    T.tick();
+    if (FIGHT.hp < hp) { const d = hp - FIGHT.hp; lost += d; k.sw && k.sw.hit && !swing ? (o.bySwing += d) : (o.byLight += d); } // prettier-ignore
+    hp = FIGHT.hp;
+  }
+  T.free();
+  return Object.assign(o, { won: R.boss === "won", t: Math.round(t), lost: +lost.toFixed(1), byLight: +o.byLight.toFixed(1), bySwing: +o.bySwing.toFixed(1), left: k.f.hp, at: T.at().slice(0, 30) });
+}
+// from the hall door to the lens as a player of flesh walks it. careful: waits low until the light has gone over, then goes; else just walks.
+// Nothing is refilled, nothing is switched off: everybody hears and sees
+function T_SNEAK(careful, late = 0) {
+  T.begin();
+  bodyPlace(9.2, 5.5, 0), T.run(12, () => EYEX.made), T.run(2 + late);
+  T.talk("I'm going", "They won't see");
+  if (TALK.on) T.talk();
+  if (EYES.crew) return { no: "the talk gave " + EYES.crew };
+  const R = EYEX, o = { t: 0, lit: 0, lost: 0, seen: {}, legs: [] }, t0 = time; // prettier-ignore
+  let hp = FIGHT.hp;
+  const watch = () => { // prettier-ignore
+    if (FIGHT.hp < hp) o.lost += hp - FIGHT.hp;
+    hp = FIGHT.hp;
+    if (R.inIt) ((o.lit += 1 / 60), (o.lg || 0) < time && ((o.lg = time + 0.5), (o.where ||= []).push(T.at().slice(0, 9) + " leg " + o.legs.length + " " + R.yaw.toFixed(2) + " " + FIGHT.hp.toFixed(1))));
+    for (const f of R.foes) if (!f.dead && !f.off) ((o.seen[f.post.id] = Math.max(o.seen[f.post.id] || 0, +(f.seen || 0).toFixed(2))), f.awake && !o.woke && (o.woke = `${f.post.id} at ${T.at().slice(0, 14)}, ${(time - t0).toFixed(0)} s`));
+    return FIGHT.down || !!o.woke;
+  };
+  // seconds until it is over (x, z) again, counted as somebody does who has watched it go round twice
+  const eta = (x, z) => { const to = Math.atan2(z, x - 66); let y = R.yaw, t = 0; if (Math.abs(eyeOff(to, y)) < 0.2) return 0; while (Math.abs(eyeOff(to, y)) > 0.2 && t < 30) (y += eyeRate(y) * 0.05, (t += 0.05)); return t; }; // prettier-ignore
+  const wait = (secs, fn) => { for (let i = 0; i < secs * 60; i++) { T.tick(); if (watch()) return false; if (fn()) return true; } return false; }; // prettier-ignore
+  const end = no => { T.free(); Object.assign(o, { no, t: Math.round(time - t0), at: T.at().slice(0, 16), lit: +o.lit.toFixed(1), lost: +o.lost.toFixed(1), crew: EYES.crew }); return o; }; // prettier-ignore
+  const go = (x, z, low = false, light = true, more = 0) => {
+    KEYS.KeyC = low;
+    if (careful && light && !wait(40, () => eta(x, z) > len2(x - BODY.x, z - BODY.z) / (low ? 0.95 : 1.9) + 1.5 + more && eta(BODY.x, BODY.z) > 1)) return false;
+    const a = time, ok = T.go(x, z, { low, stop: watch, secs: 25 }); // prettier-ignore
+    KEYS.KeyC = careful;
+    o.legs.push(`${x},${z} ${(time - a).toFixed(1)}`);
+    return ok && !o.woke;
+  };
+  if (!go(10.9, 5.5, false, false) || !T.use("Open")) return end("the hall door");
+  if (!go(12.9, 5.5, false, false) || !go(15.6, 4.2, careful, false)) return end("the first screen");
+  if (!go(20.4, 5.8, false) || !go(24.6, 5.9, careful) || !go(27.4, 5.7, careful) || !go(29.3, 6.3, careful, true, 4)) return end("along the wall");
+  if (!T.use("down the side hall")) return end("the mirror");
+  if (!go(29, 3.2, careful, false) || !go(28.6, 0.4, careful, true, 5) || !go(28.4, -5.6, false, false) || !go(28.2, -9.3, careful, false)) return end("across to the frozen hall");
+  if (!wait(60, () => EYES.frost && EYES.bolts)) return end("the ice");
+  KEYS.KeyC = careful;
+  if (!wait(60, () => !careful || eta(29, 6) > 6.5)) return end("the second light");
+  if (!go(29.6, -10, careful, false) || !go(29.4, -13, careful, false) || !go(29.1, -15.2, careful, false) || (careful && !wait(60, () => eta(29, 6) > 10.5)) || !go(31, -18.5, careful, false) || !go(31, -24.8, careful, false)) return end("down the frozen hall");
+  o.halls = Math.round(time - t0);
+  if (!T.use("Open") || !go(31, -28.8, careful, false) || !go(34, -29, careful, false) || !T.use("Open") || !go(37.5, -29, false, false)) return end("into the walk");
+  T.free();
+  const beam = () => 66 + 29 * Math.tan(clamp(eyeOff(R.yaw, -Math.PI / 2), -1.2, 1.2));
+  let last = 0;
+  for (let i = 0; i < 60 * 150 && BODY.x < 77.3; i++) {
+    const off = eyeOff(R.yaw, -Math.PI / 2), b = beam(), gap = 2.7 / Math.cos(off) ** 2 + 0.7, on = (Math.abs(off) < 0.9 && b > BODY.x + gap && (last = i)) || BODY.x > 73 || (last && i - last < 330 && off > 0.4); // prettier-ignore
+    T.look(BODY.x + 3, -28.7), (KEYS.KeyW = !careful || on), T.tick(); // prettier-ignore
+    if (watch()) return end("in the walk");
+  }
+  T.free();
+  o.walk = Math.round(time - t0) - o.halls;
+  if (!T.use("Open") || !go(81, -29, false, false) || !go(82.2, -26.6, false, false) || !go(82, -23, false, false) || !T.use(isFrom("tinker") ? "Pull the pin" : "Throw the clutch")) return end("the gears");
+  T.run(3);
+  if (!go(81.9, -18.4, false, false) || !go(81, -15.4, false, false) || !T.use("Open") || !go(81, -12.4, false, false) || !go(80.6, -5, false, false) || !T.use("Open") || !go(77.4, -5, false, false)) return end("to the lamp");
+  return end("");
+}
 // through the dark hall, the bill, the tug
 function T_HOME(end, how) {
   bodyPlace(66, 9.2, Math.PI / 2);
@@ -250,6 +388,7 @@ function T_HOME(end, how) {
   const with_ = !!EYEX.leads;
   if (!go(13.4, 5.5) || (PLACE.doors.hall.open < 0.5 && !T.use("Open")) || !go(10.4, 5.5) || !go(9, 4.8) || (PLACE.doors.camp.open < 0.5 && !T.use("Open")) || !go(9, 1) || !go(3, 0)) return "to the tug: " + T.at();
   if (with_ && len2(EYEX.leads.pos[0] - BODY.x, EYEX.leads.pos[2] - BODY.z) > 9) return "Senn is left behind: " + EYEX.leads.pos.map(v => v.toFixed(1));
+  if (PLACES.gather && !worldReady("gather")) return "her yard is not ready when you reach the lock";
   if (!go(-1.6, 0)) return "the lock: " + T.at();
   if (!T.run(8, () => fact("grand.eye"))) return "the chapter does not end";
   const want = { took: "took", burnt: "burnt", fleet: "third", rack: "third" }[end];
@@ -277,7 +416,7 @@ function T_WHOLE(end, from, how) {
       await p.addInitScript(hands);
       await p.goto("file://" + path.resolve(__dirname, "../index.html"));
       line = await Promise.race([
-        p.evaluate(([src, whole, draw]) => { (0, eval)(whole); if (!draw) drawFrame = cam => { if (cam) handsPlace(cam); }; try { return eval("(" + src + ")")(); } catch (e) { return "threw: " + e.message + " " + e.stack.split("\n").slice(1, 4).join(" "); } }, [TESTS[name].toString(), [T_ROOMS, T_LAMP, T_HOME, T_WHOLE].map(String).join("\n"), name === "time"]), // prettier-ignore
+        p.evaluate(([src, whole, draw]) => { (0, eval)(whole); if (!draw) drawFrame = cam => { if (cam) handsPlace(cam); }; try { return eval("(" + src + ")")(); } catch (e) { return "threw: " + e.message + " " + e.stack.split("\n").slice(1, 4).join(" "); } }, [TESTS[name].toString(), [T_ROOMS, T_LAMP, T_BOSS, T_SNEAK, T_HOME, T_WHOLE].map(String).join("\n"), name === "time"]), // prettier-ignore
         new Promise(r => setTimeout(() => r("too long"), 500000)),
       ]);
     } catch (e) { line = "fell: " + e.message.slice(0, 300); } // prettier-ignore

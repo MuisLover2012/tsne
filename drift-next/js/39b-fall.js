@@ -638,8 +638,9 @@ function fallSlitTick(dt) {
   if (on(5.6)) (personWalk(man, [[-2.6, -0.75]], 0.8, 1.75), personLook(man, () => lead.neck.p)); // (he steps between them and the wall)
   if (on(4.2)) say(lead, fallFact("downed") && M.lost ? M.lost : M.come, 2.8);
   if (on(8.3)) say(man, trust ? "I flew her. There was nobody else would." : "There was a runner. Went out with the glass.", 2.8);
-  if (on(11.6)) say(lead, "Look round.", 1.4);
+  if (on(11.6)) say(lead, arriveLook0(), 2.4);
   if (on(12)) (personWalk(grab, [[-2.3, 0.35], [-1.75, -0.6], [-1.42, -1.25]], 0.75, -Math.PI / 2), hudTell("Boots. Keep still. Hold your breath.", 4), adOnce("inhale", () => sfx("adbreath", null, 0.3)));
+  if (on(15.4)) arriveKnock(grab); // (three knocks, as the old runner wrote)
   // he stands before the slit: move, and he hears it
   if (q > 14 && q < 20) {
     if (Math.floor(q * 1.7) !== Math.floor(p * 1.7)) sfx("adheart", null, 0.9);
@@ -664,7 +665,7 @@ function fallSlitTick(dt) {
       worldAfter(2.0, () => (sfx("adgrunt", man.pos, 1), sfx("stepSoft", man.pos, 1), (man.leanWant = 0.7)));
       worldAfter(2.6, () => armRest(grab, 1, 0.5));
       worldAfter(3.4, () => (man.leanWant = 0));
-    } else (say(grab, "Pipes. Nothing.", 1.4), personWalk(grab, [[-1.75, -0.7]], 0.8, 2.7));
+    } else (say(grab, arriveHeard(), 2), personWalk(grab, [[-1.75, -0.7]], 0.8, 2.7));
   }
   if (on(24.4)) {
     // he stands up straight, and is somebody
@@ -675,6 +676,7 @@ function fallSlitTick(dt) {
   }
   if (on(30.4)) (say(lead, M.take, 3), personWalk(grab, [[-1.95, -0.95]], 0.8, 1.7));
   if (on(32.2)) (armHold(grab, 1, [0.0, 0.1, 0.42], [0, 0, 1], [1, 0, 0], 0.5, 0.9), hudTell("", 0.1));
+  if (on(32.6) && fact("cross.burnt")) say(grab, "Look at his hands. All bandage.", 2);
   if (on(33.2)) {
     delete SCENES.actors.man;
     armRest(man, 0, 0.6);
