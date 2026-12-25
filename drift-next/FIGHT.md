@@ -85,6 +85,6 @@ It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as th
 - Bots, 24 Dec: Tack wins 82% (2.7 marks lost), Rasp 95%, Maul 98%, Gate 91%, Torch 100% (weak from afar, seven seconds of gas); standing still 0 of 63.
 
 ## Controller (js/14d-pad.js)
-One layout everywhere: A jump, B crouch (while you run: slide), X use or reload, Y the second thing or the next weapon, LB dodge, RB iron, LT aim, RT
+One layout everywhere: A talk (`padTalks`: a person in front of you, nobody after you) or jump, View what you carry, B crouch (while you run: slide), X use or reload, Y the second thing or the next weapon, LB dodge, RB iron, LT aim, RT
 shoot, click the left stick to run. Words that name a button write `{A}`, `{LB}`, `{VIEW}` and go through `padSay`, which knows Xbox, PlayStation and
 Nintendo names. The Controls page of the menus lists them all (`CONTROLS`): change it there when a button changes. Test: `tools/pad.js`.

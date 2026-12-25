@@ -76,6 +76,23 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
   say(r.jump[0] && !r.jump[1] && r.dodge === "dodge", "A jumps (and gets you up), LB dodges", r);
   say(r.shot && r.load !== "ready" && r.gun[0] !== r.gun[1], "the triggers shoot and aim, X reloads, Y takes the next weapon", r);
   say(r.slide === "slide" && r.after[0] > 0.9 && r.after[1] === "", "B while you run: a slide, and you end it low", r);
+  r = await p.evaluate(() => {
+    const o = {}, leap = askBody, use = usePress, all = FOES.list; let did = "";
+    (askBody = k => (did += k)), (usePress = () => (did += "talk"));
+    const who = { neck: { p: [BODY.x + 1, 1.5, BODY.z] } };
+    const see = at => (USE = { at, say: () => "Talk", go() {} });
+    (FOES.list = []), PEOPLE.push(who);
+    const tap = f => ((did = ""), f(), padFight(Object.assign([], { 0: true }), i => i === 0, 0.016), did);
+    o.talk = tap(() => see(who.neck.p)), (o.thing = tap(() => see([0, -50, 0]))), (o.none = tap(() => (USE = null)));
+    (FOES.list = [{ awake: true }]);
+    o.after = tap(() => see(who.neck.p));
+    (FOES.list = all), PEOPLE.pop(), (askBody = leap), (usePress = use), (USE = null);
+    press("VIEW"), (o.view = HUD.menu), press("B"), S(0.2);
+    (GROW.card = { id: "", t: 0, len: 9 }), padThings(), (o.grown = HUD.menu), (GROW.card = null), press("B");
+    return o;
+  });
+  say(r.talk === "talk" && r.thing === "leap" && r.none === "leap" && r.after === "leap", "A: talks to who you look at while it is quiet; else it jumps", r);
+  say(r.view === "items" && r.grown === "skills", "View: your things here too; a skill that just grew: the skills", r);
   await p.evaluate(() => (press("B"), S(0.4)));
   await shot("fight-crouched");
   // ---- in the ship, and adrift ----
