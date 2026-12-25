@@ -15,6 +15,7 @@ One piece at a time: each is played through, checked and published before the ne
 | 8 | The ship and space fights | flying, volleys, damage you see in the cabin | first fight playable; needs to be harder |
 | 9 | The docks and the way out | the walk with your companion, the ambush, being adrift, repairs, the spacewalk | to come |
 | 10 | Menus and gear | suit menu, items, map | to come |
+| 11 | The big quests | the pawn vault, the crossing, the big ship grown, taken, the Gather, two great wrecks, her list, the last night (GRAND.md) | playable from end to end; not played by hand yet, not measured on a real graphics card |
 
 ## What sem asked for, and where it lands
 - No gaps, nothing floating, hands on what they hold: `tools/check.js`, `tools/people.js check` (every piece).
