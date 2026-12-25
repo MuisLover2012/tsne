@@ -319,7 +319,7 @@ function quotaHang() {
   Object.assign(QUOTA, { at: "hung", t: 0, swing: 1, want: quotaPull(b), sv: 0 });
   K.g.hidden = !quotaPull(b);
   sfx("cloth", null, 0.7);
-  sfx("grabHold", QUOTA_AT.hook, 0.5);
+  sfx("takenclamp", QUOTA_AT.hook, 0.5);
 }
 const quotaCount = n => (n === 1 ? "one" : String(n));
 
@@ -392,7 +392,7 @@ function quotaHeld(h, b) {
     PLACE.uses.splice(PLACE.uses.indexOf(u), 1);
     ringCalm();
     score("dread", 3);
-    if (ok) (sfx("grabHold", null, 0.6), (QUOTA.swing = 1), ringSay("Thank you. That's all it ever takes."));
+    if (ok) (sfx("gatscratch", null, 0.6), (QUOTA.swing = 1), ringSay("Thank you. That's all it ever takes."));
     Object.assign(QUOTA, { at: "off", t: 0 });
   };
   worldAfter(4.5, () => ringHold({ secs: 12, line: "Put it on the hook", spare: () => done(false) }));
@@ -488,7 +488,7 @@ function quotaWallEnd(how) {
   factSet("quota.wall", how);
   score("dread", 2);
   const after = long => Object.assign(QUOTA, { at: "after", t: 0, long }), rest = () => { for (const i of [0, 1]) armRest(p, i, 1.2); }, opens = () => { QUOTA.lidTo = 1; sfx("adtear", QUOTA_AT.wall, 0.7); }; // prettier-ignore
-  const take = t => worldAfter(t, () => { armTouch(h, 0, [-10.8, 0.62, -1.12], [-1, 0, 0], 0.8, 0.8); worldAfter(0.9, () => { K.c.hidden = true; sfx("grabHold", QUOTA_AT.wall, 0.6); armRest(h, 0, 0.8); }); }); // prettier-ignore
+  const take = t => worldAfter(t, () => { armTouch(h, 0, [-10.8, 0.62, -1.12], [-1, 0, 0], 0.8, 0.8); worldAfter(0.9, () => { K.c.hidden = true; sfx("gatscratch", QUOTA_AT.wall, 0.6); armRest(h, 0, 0.8); }); }); // prettier-ignore
   if (how === "steam") {
     // white, all at once, and in the white nobody is anybody's
     STEAM.all.push({ at: [-9.6, 0.3, -1.2], r: 3.6, thick: 0, life: 17, seed: 3.3, lit: [] });

@@ -1010,7 +1010,7 @@ function eyeViewDead(answer, then) {
         ],
     beats: answer
       ? [[0.2, () => (R.wall = 0)], ...[0.7, 1.3, 1.9].map(t => [t, () => { sfx("eyeSlat", null, 0.4); }]), [3.2, () => hudTell("Along the side of her yard, one after another, small lights go on behind the ports. They stay on.", 5)]]
-      : [[5.2, () => hudLine("")], [9.4, () => sfx("ringSing" in SFX ? "ringSing" : "eyeKeeper", null, 0.3)]],
+      : [[5.2, () => hudLine("")], [9.4, () => sfx("gatsing", null, 0.3)]],
     done: () => { eyeShut(); then && then(); },
   }); // prettier-ignore
 }

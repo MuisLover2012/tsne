@@ -938,7 +938,7 @@ function gatherReady() {
   use([56.1, 1.1, -28.2], 2, () => (G.beat === "pump" ? "Shut the cock with him" : ""), () => {
     sfx("gatvalve", [56.2, 1.1, -28.2], 1);
     const p = gatherWho("jory");
-    gatherAfter(0.8, () => (p && p.ring && (p.ring.fast = 0), sfx("steam", [56.2, 1.2, -28.2], 0.5), gatherSay("jory", "Every morning I shut it. Every morning it's open.", 3.4)));
+    gatherAfter(0.8, () => (p && p.ring && (p.ring.fast = 0), sfx("gatvalve", [56.2, 1.2, -28.2], 0.5), gatherSay("jory", "Every morning I shut it. Every morning it's open.", 3.4)));
     gatherAfter(4.8, () => (gatherSay("jory", "Something back there wants it open.", 2.4), factSet("gather.cock"), gatherWorkday()));
   }, [[56.15, 1.2, -28.2], [-1, 0, 0], "hook", 0.8]);
   // blanket and grates

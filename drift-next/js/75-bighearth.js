@@ -30,7 +30,9 @@ const CROWD = {
 {
   // a copy is packed as what it is a copy of
   const pack = moverPack;
-  moverPack = m => (m.like ? (m.like.pack ||= pack(m.like)) : pack(m));
+  moverPack = function* (m) {
+    return m.like ? (m.like.pack ||= yield* pack(m.like)) : yield* pack(m);
+  };
   // and is drawn with those near it (not `person`: those go when the place's people are made anew)
   const key = groupKey;
   groupKey = (m, i) => (m.bundle ? "bundle:" + m.bundle : key(m, i));
@@ -107,7 +109,10 @@ function* crowdBody(look, n, place) {
     const r = it.next(), later = LATER; // prettier-ignore
     PLACE = place;
     LATER = null;
-    if (r.done) return r.value;
+    if (r.done) {
+      for (const m of Object.values(r.value.parts).flat(2)) if (m && m.mat) m.hidden = false; // (a new part stays hidden until its body is posed, and a trial body's parts are on nobody's list)
+      return r.value;
+    }
     yield;
     LATER = later;
   }

@@ -13,13 +13,14 @@ const args = process.argv.slice(2),
   val = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d),
   only = val("--only", "") ? val("--only").split(",") : null,
   want = k => !only || only.includes(k);
+const SHOW = +val("--show", 8); // (how many lines under a check)
 let failed = 0;
 // one line per check, in plain words
 const report = (ok, what, more = []) => {
   if (!ok) failed++;
   console.log(`${ok ? "PASS" : "FAIL"}  ${what}`);
-  for (const m of more.slice(0, 8)) console.log("        " + m);
-  if (more.length > 8) console.log(`        ... ${more.length - 8} more`);
+  for (const m of more.slice(0, SHOW)) console.log("        " + m);
+  if (more.length > SHOW) console.log(`        ... ${more.length - SHOW} more`);
 };
 
 // ---------- in the page ----------
