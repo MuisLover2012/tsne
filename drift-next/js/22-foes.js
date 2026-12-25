@@ -1223,6 +1223,12 @@ function foesRay(o, d, max, but) {
       if (a >= 0) best = Math.min(best, a);
       if (b >= 0) best = Math.min(best, b);
     }
+    // (an arm that sticks out beside him counts too; one before his chest or face takes nothing from those)
+    if (best > 1e8 && !f.K.fly)
+      for (let i = 0; i < 2; i++) {
+        const q = p.arms[i], a = f.rag || (p.gib && p.gib.arm[i]) ? -1 : Math.max(rayLine(o, d, max, q.sh, q.el, 0.07 * k), rayLine(o, d, max, q.el, q.wr, 0.065 * k)); // prettier-ignore
+        if (a >= 0) best = Math.min(best, a);
+      }
     if (best < HIT.d) ((HIT.foe = f), (HIT.d = best), (HIT.head = head >= 0 && head <= best + 1e-6));
   }
   return HIT.foe ? HIT : null;
@@ -1490,8 +1496,12 @@ function ragSolve(R) {
       for (const n of [2, 3]) ((a[n * 3] -= (o[0] * 3) / 14400), (a[n * 3 + 2] -= (o[2] * 3) / 14400));
     }
   }
+  // (limbs that are gone, 68c: their weights lie in the joint they were torn from, and pull at nothing)
+  const cut = R.cut | 0;
+  if (cut) ragCut(R, cut);
   for (let it = 0; it < 7; it++) {
     for (let q = 0; q < R.n; q++) {
+      if (cut && ((cut >> R.li[q * 3]) | (cut >> R.li[q * 3 + 1])) & 1) continue;
       const i = R.li[q * 3] * 3,
         j = R.li[q * 3 + 1] * 3,
         x = a[j] - a[i],
@@ -1508,13 +1518,18 @@ function ragSolve(R) {
       a[j + 2] -= z * k;
     }
     // knees bend forward, never back
-    ragKnee(a, 0, 5, 7);
-    ragKnee(a, 1, 6, 8);
-    for (let n = 0; n < 13; n++) ragSolid(R, n, RAG_R[n]);
+    if (!(cut & 160)) ragKnee(a, 0, 5, 7);
+    if (!(cut & 320)) ragKnee(a, 1, 6, 8);
+    for (let n = 0; n < 13; n++) if (!((cut >> n) & 1)) ragSolid(R, n, RAG_R[n]);
+    if (cut) ragCut(R, cut);
   }
   for (let i = 0; i < 39; i++) most = Math.max(most, Math.abs(a[i] - b[i]));
   R.calm = most < 0.0026 && R.t > 0.6 ? R.calm + 1 / 120 : Math.max(0, R.calm - 1 / 60);
   return most;
+}
+const RAG_JOINT = [0, 1, 2, 3, 2, 0, 1, 5, 6, 2, 3, 9, 10]; // what each weight hangs on
+function ragCut(R, cut) {
+  for (let n = 4; n < 13; n++) if ((cut >> n) & 1) for (let j = 0; j < 3; j++) R.a[n * 3 + j] = R.b[n * 3 + j] = R.a[RAG_JOINT[n] * 3 + j];
 }
 const RZ = v3();
 // ahead, for a body lying as the weights do

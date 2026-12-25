@@ -275,9 +275,10 @@ const SETTINGS = [
   ["Looking", "look", [["Slow", 0.6], ["Normal", 1], ["Quick", 1.5], ["Fast", 2.2]]], // prettier-ignore
   ["Up and down", "flip", [["Normal", 0], ["Turned round", 1]]], // prettier-ignore
   ["Words", "text", [["Small", 0.88], ["Normal", 1], ["Large", 1.25], ["Largest", 1.5]]], // prettier-ignore
+  ["Bodies", "gore", [["Come apart", 1], ["Stay whole", 0]]], // prettier-ignore
   ["Head movement", "bob", [["Normal", 1], ["Little", 0.4], ["None", 0]]], // prettier-ignore
 ];
-const SET = { pic: 360, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1, ui: 13 };
+const SET = { pic: 360, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1, gore: 1, ui: 13 };
 // make the settings count
 function settingsApply() {
   if (DRAW.h !== SET.pic) ((DRAW.h = SET.pic), gl && DRAW.main && drawSize());

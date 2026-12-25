@@ -361,6 +361,7 @@ addPlaceSteps("raid", function* () {
       [16.6, 14.0, 2.5, 1.3, 1.1, C.blue], [17.3, 14.1, 1.1, 1.1, 0.95, C.old, 1.1], [20.9, 11.2, 1.3, 2.4, 2.3, C.teal, 0, 8], [12.6, 15.6, 1.2, 1.2, 1.0, C.sand],
       [21.4, 16.7, 2.4, 1.1, 1.05, C.rust], [24.6, 17.6, 1.6, 1.6, 2.2, C.blue], [24.0, 8.5, 1.0, 1.4, 1.0, C.sand], [17.2, 18.3, 1.3, 1.3, 1.0, C.rust], [18.6, 18.6, 1.0, 1.0, 1.9, C.teal],
     ]) raidCrate(r, x, z, w, d, h, c, y, n); // prettier-ignore
+    for (const [x, z] of [[15.1, 16.6], [23.5, 13.2]]) pressureColumn(r, x, z, H, C.wall); // prettier-ignore
     yield;
     // a hook on a chain from the rail; the steam mains low along the south wall, the wheel that feeds them
     for (let y = 3.5, i = 0; y < H - 0.5; y += 0.14, i++) r.box(19.4 - 0.03 + 0.012 * (i % 2), y, 13.2 - 0.012, 19.4 + 0.03 - 0.012 * (i % 2), y + 0.15, 13.2 + 0.012, C.rib, soft);

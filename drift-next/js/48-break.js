@@ -29,8 +29,9 @@ function breakReady() {
 
 // ---- loose pieces ----
 // a piece the size of box b (or of l, t, w: long, thick, wide) flies off from (x, y, z)
-function scrapFly(r, c, x, y, z, l, t, w, yaw, up, vx, vy, vz) {
-  const P = PLACE.scrap;
+// (pool: which loose pieces; small bits have their own, 68b)
+function scrapFly(r, c, x, y, z, l, t, w, yaw, up, vx, vy, vz, pool = PLACE.scrap) {
+  const P = pool;
   if (!P) return null;
   // (a free one, or the one that has lain there longest)
   let s = null;
@@ -102,7 +103,7 @@ function scrapTick(s, dt) {
   const cz = Math.abs(Math.cos(s.rz)), e = (Math.abs(Math.cos(s.rx)) * cz * s.t + Math.abs(Math.sin(s.rz)) * s.l + Math.abs(Math.sin(s.rx)) * cz * s.w) / 2 + 0.003; // prettier-ignore
   if (floor > -100 && s.y - e < floor) {
     s.y = floor + e;
-    if (s.vy < -1.6 && s.down < 3) (s.vy *= -0.28), s.down++, s.down === 1 && Math.random() < 0.4 && sfx("plank", [s.x, s.y, s.z], Math.min(0.7, s.l));
+    if (s.vy < -1.6 && s.down < 3) (s.vy *= -0.28), s.down++, s.down === 1 && !s.small && Math.random() < 0.4 && sfx("plank", [s.x, s.y, s.z], Math.min(0.7, s.l));
     else s.vy = 0;
     const k = Math.exp(-9 * dt);
     ((s.vx *= k), (s.vz *= k), (s.wy *= k), (s.wx *= k), (s.wz *= k));
@@ -151,8 +152,9 @@ function crateHolds(u) {
 }
 // a box of it is gone: from the card, and from what is solid
 function boxGone(b, r) {
-  if (b.gone) return;
+  if (b.gone && !b.shown) return; // (shown: it is only drawn by something else now, 68b, and still stands in the way)
   b.gone = true;
+  b.shown = false;
   boxAgain(b, r);
   if (!b.solid) return;
   const k = SOLID.cell, { lo, hi } = b; // prettier-ignore
@@ -169,6 +171,7 @@ function crateHurt(u, n, x, y, z, dir) {
   u.hp -= n;
   sfx("crateHit", [x, y, z], Math.min(1, 0.4 + n * 0.2));
   if (u.hp <= 0) return (crateBreak(u, dir, clamp(0.8 + n * 0.2, 0.9, 2.2)), true);
+  if (thingHole(u, n, x, y, z, dir)) return true; // (68d: a hole where it was hit)
   // the nearest loose part of it goes: strips and labels, never what holds it up
   let best = null, far = 0.45; // prettier-ignore
   for (const b of u.list) {
@@ -186,7 +189,7 @@ function crateBreak(u, dir, hard) {
   BREAK.broke++;
   const { lo, hi, r } = u, mid = lo.map((v, i) => (v + hi[i]) / 2), w = hi.map((v, i) => v - lo[i]); // prettier-ignore
   // its frame comes loose where it was, its plates burst out between
-  const frame = u.list.filter(b => !b.gone && b.solid && b.c !== u.c && Math.min(...b.b.map((v, i) => v - b.a[i])) < 0.12).sort((p, q) => q.size - p.size);
+  const frame = u.list.filter(b => (!b.gone || b.shown) && b.solid && b.c !== u.c && Math.min(...b.b.map((v, i) => v - b.a[i])) < 0.12).sort((p, q) => q.size - p.size);
   for (const b of u.list) boxGone(b, r);
   frame.forEach((b, i) => i % 5 < 3 && Math.min(b.hi[1] - b.lo[1] + b.hi[0] - b.lo[0]) < 4 && scrapOf(b, u, dir, hard));
   const plates = Math.round(clamp(3 + w[0] * w[1] * w[2] * 1.6, 4, 9));

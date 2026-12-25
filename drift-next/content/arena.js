@@ -137,6 +137,8 @@ addPlace("arena", () => {
   crate(24, 11.8, 2.4, 2.2, 1.2, BLUE);
   crate(24.4, 12.1, 1.3, 1.3, 1, SAND, 1.2);
   crate(15.6, 13.2, 1.2, 1.2, 1, SAND);
+  // columns under pressure: they blow when enough hits them (68d)
+  for (const [x, z] of [[8, 4], [20.3, 5.7], [23.4, 10.8]]) pressureColumn(r, x, z, H); // prettier-ignore
   // a hauling cart on its side, plates, a coil of hose, oil
   r.box(20.2, 0.02, 3.2, 21.9, 0.9, 3.34, [0.33, 0.24, 0.18], { wear: 1, turn: [0.22, 0, 0], pivot: [21, 0.02, 3.2] });
   for (const x of [20.4, 21.6])
