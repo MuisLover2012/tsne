@@ -499,8 +499,8 @@ function movesStep(dt) {
   // the head's own spring
   M.dipV += (-M.dip * 260 - M.dipV * 23) * dt;
   M.dip = clamp(M.dip + M.dipV * dt, -0.2, 0.12);
-  const lean = M.kind === "dodge" || M.kind === "airdodge" ? M.side * (1 - M.t / 0.3) : 0;
-  M.lean += (lean - M.lean) * (1 - Math.exp(-14 * dt));
+  const tilt = M.kind === "dodge" || M.kind === "airdodge" ? M.side * (1 - M.t / 0.3) : 0;
+  M.lean += (tilt - M.lean) * (1 - Math.exp(-14 * dt)); // (not named lean: that is a function, called further up)
   M.wide += ((M.kind ? 1 : 0) - M.wide) * (1 - Math.exp(-9 * dt));
   // breath comes back
   FIGHT.calm = Math.max(0, (FIGHT.calm || 0) - dt);
