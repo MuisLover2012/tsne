@@ -31,7 +31,7 @@ const FORMS = {
 // dirt: 0 clean to 1; mark: null, "band" (a cloth round the left palm), "scar" (across the back of the right hand)
 const OWN = { skin: "you", glove: null, open: true, sleeve: null, cuff: null, build: 1, dirt: 0.6, mark: "band" };
 // one hand's state: what it goes for (goal), how far it is there (k), the pose it left from, and its parts
-const HANDS = { wear: "night", hold: null, arms: {}, lean: 0.29, deep: false };
+const HANDS = { wear: "night", hold: null, drawn: null, arms: {}, lean: 0.29, deep: false };
 // Small arrays for one frame's sums: while the pool is open, `vec` and the frames below lend from it instead of making new ones.
 // What must outlive the frame is copied out
 const POOL = { on: 0, v: [], n: 0, f: [], m: 0 };
@@ -388,11 +388,14 @@ function handsBuild(room) {
 function handsShape(parts, s) {
   const b = OWN.build;
   let C;
+  selfSize();
   for (const n in parts) parts[n].list.length = 0;
   for (const w in WEARS) {
     C = ownColours(w);
-    // (the upper arm is your body's: 08c)
     foreBuild(parts["fore:" + w], C, w, s, b);
+    // the upper arm as your body's is (08c), but drawn with the hand, so that the two meet at the elbow whichever lies before the other
+    const o = selfLook(w);
+    buildUpper(parts["up:" + w], o, lookColours(o), SELF.k, SELF.w, -s);
   }
   carvedBuild(parts.wrist, "wrist", s, C.palm);
   for (const n in parts) if (parts[n].shape) carvedBuild(parts[n], n, s, C.palm);
@@ -563,13 +566,29 @@ function handGoal(g, cam, s) {
       lift = g.lift || 0,
       p = handPut(f, -v[0], -v[1], -v[2]);
     f.p = lift ? vec.add(p, n, lift) : p;
+    if (g.form === "grip") handFist(g, f, at, n, s);
   }
   o.f = f;
-  o.curl = F.curl;
+  o.curl = g.form === "grip" ? gearWrap(g.rod || GRIP_ROD).curl : F.curl;
   o.thumb = F.thumb;
   o.at = at;
   o.n = n;
   return o;
+}
+// a fist closed round a bar: goal { form: "grip", at, n: from the bar to the back of the hand, along: the fingers' way before they bend, axis: how the bar runs
+// (left out: straight across the hand), rod: how thick (m), mid: `at` is the middle of the bar and not its skin under the palm }
+const GRIP_ROD = 0.015;
+function handFist(g, f, at, n, s) {
+  const r = g.rod || GRIP_ROD,
+    h = gearWrap(r).hold;
+  if (g.axis) {
+    // the bar runs from the thumb's side to the little finger's, whichever way round is nearer to how the hand came
+    const a = vec.unit(val(g.axis)),
+      z = vec.scale(a, vec.dot(a, f.z) < 0 ? -1 : 1),
+      y = vec.unit(vec.add(n, z, -vec.dot(n, z)));
+    frameTo(f, frameOf(at, vec.cross(y, z), y, z));
+  }
+  f.p = handPut(frameOf(at, f.x, f.y, f.z), -h[0], -h[1] - (g.mid ? 0 : r), 0);
 }
 const RESTS = { 1: poseKept(), "-1": poseKept() };
 // how your arms hang and swing when they do nothing: low by your sides, up in fists when you run
@@ -667,6 +686,18 @@ function handElbow(a, w, pole) {
     side = vec.unit(vec.add(pole, x, -vec.dot(pole, x)));
   return vec.add(vec.add(a, x, along), side, out);
 }
+// the upper arm's frame, as 12a builds it: y up the bone to the shoulder, z to where the elbow bends (the bone of the elbow is on the outside)
+function armUpper(o, sh, el, w) {
+  const y = vec.unit(vec.sub(sh, el)),
+    d = vec.unit(vec.sub(w, el)),
+    S = SELF.now.yaw || 0,
+    q = vec.add(d, vecOf(Math.cos(S) * 0.12, 0.05, Math.sin(S) * 0.12)),
+    z = vec.unit(vec.add(q, y, -vec.dot(q, y)));
+  vecTo(o.p, sh);
+  vecTo(o.y, y);
+  vecTo(o.z, z);
+  vset(o.x, y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]);
+}
 // your eye's own axes (right, up, back), and a frame as seen from them: hands are drawn in eye space (06-draw)
 const EYE = frameKept();
 function handEyeAxes(cam) {
@@ -752,10 +783,14 @@ function handsPlace(cam) {
     // no wrist bends further than a real one does at ease: past that the elbow gives way, and the shoulder, which you never see, with it
     handEase(el, pose.f, cam.eye[1] - 0.17, 1 - bed);
     vecTo(sh, vec.add(el, vec.unit(vec.sub(sh, el)), ARM.up));
-    frameTo(F.up, handFrame(sh, vec.sub(el, sh), vecOf(0.01, 1, 0.01)));
+    // (when you lean in, your sleeve goes on back to where your shoulder was, out of sight: its end is never in the picture)
+    if (far > 0) sh = vec.mix(sh, handShoulder(cam, s), Math.min(1, far * 8));
+    armUpper(F.up, sh, el, pose.f.p);
+    const long = clamp(vec.len(vec.sub(sh, el)) / ARM.up, 1, 1.9);
+    for (let i = 0; i < 3; i++) ((F.up.p[i] = el[i] + F.up.y[i] * ARM.up * long), (F.up.y[i] *= long));
     frameTo(F.fore, handFrame(el, vec.sub(pose.f.p, el), pose.f.y));
     handParts(F, pose.f, s, pose.curl, pose.thumb);
-    h.shape = (h.goal && h.k >= 1 && h.goal.carved) || formNear(pose, h.shape); // a hand carved round its thing, or the nearest form
+    h.shape = (h.goal && h.goal.form === "grip" && h.k > 0.8 && carvedFor(h.goal.rod || GRIP_ROD)) || (h.goal && h.k >= 1 && h.goal.carved) || formNear(pose, h.shape); // a hand carved round its thing, or the nearest form
     for (let i = 0; i < h.list.length; i++) {
       const m = h.list[i];
       m.room = room;
@@ -768,6 +803,12 @@ function handsPlace(cam) {
   const A = HANDS.arms;
   HANDS.deep = !!(A[1] && !A[1].goal && !A[-1].goal && !HANDS.hold && !(FIGHT.on && gunNow()) && !(typeof GEAR === "object" && GEAR.hand) && SELF.now.mode !== "away");
   if (HANDS.hold) handsCarry();
+  const held = HANDS.hold ? HANDS.hold.mover : null;
+  if (held !== HANDS.drawn) {
+    // what is held is drawn among your hands: fingers go round it, and no wall or table hides it
+    for (const m of [held, HANDS.drawn]) if (m) m.told = null;
+    HANDS.drawn = held;
+  }
 }
 // a thing goes along with a hand from where it is now; `hang`: it stays upright and does not turn with the wrist
 function handsGrab(s, mover, hang) {

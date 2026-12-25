@@ -1237,9 +1237,9 @@ function helmRise() {
 }
 // a hand round a grip: it goes where the grip goes
 function helmGrip(m, s) {
-  const at = [0, 0, 0], n = [0, 0, 0], along = [0, 0, 0], M = m.mat; // prettier-ignore
+  const at = [0, 0, 0], n = [0, 0, 0], along = [0, 0, 0], axis = [0, 0, 0], M = m.mat; // prettier-ignore
   const turn = (o, x, y, z, w) => { for (let i = 0; i < 3; i++) o[i] = M[i] * x + M[4 + i] * y + M[8 + i] * z + w * M[12 + i]; return o; }; // prettier-ignore
-  return { form: "grip", at: () => turn(at, -0.018, 0.19, 0.026 * s, 1), n: () => turn(n, -0.32, 0.12, 0.94 * s, 0), along: () => turn(along, 0.93, 0.2, 0.3 * s, 0) };
+  return { form: "grip", rod: 0.022, mid: true, at: () => turn(at, -0.001, 0.186, 0, 1), axis: () => turn(axis, 0, 1, 0, 0), n: () => turn(n, -0.5, 0, 0.86 * s, 0), along: () => turn(along, 0.86, 0.1, 0.5 * s, 0) };
 }
 // your eyes in the seat
 const FLYCAM = { fov: 1.2 };

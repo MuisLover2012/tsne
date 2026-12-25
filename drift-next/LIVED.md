@@ -49,3 +49,10 @@ Every scene we filmed becomes an event that you are in the middle of. The great 
 
 ## How it is judged
 `tools/lived.js ID...` plays an event with five players: one who does what is meant, one who only stands, one who looks the other way, one who walks off, one who runs about and presses everything. For each: the picture was your own eyes in every frame, the longest time without your legs, that the story went on, no page errors. And `node tools/film.js` now always shows what the player sees: look at it, and ask only this: would I want to be there?
+
+## Your own hands and body in a moment
+- A bar, stick, rung or chain: `{ form: "grip", at, n, axis, rod, mid }`. `axis` is how the bar runs, `rod` how thick it is; `mid: true` if `at` is its middle. Then the fist really closes round it.
+- The fingers (`along`) point away from you. If they point sideways the forearm comes in from the wrong side and covers the picture.
+- What is held (`HANDS.hold`) is drawn among your hands: no wall or table hides it. Put it down where it was let go, never `hidden = true` while the player looks at it.
+- A room with one lamp left: only lamps that are on count for slow computers (03-shaders). Look at it with `DRAW.level = 3` too.
+- Look down at yourself in every pose (bed, seat, table): never into your own collar.

@@ -669,8 +669,8 @@ addPlaceSteps("pledge", function* () {
   for (const [a, b, c, d] of [[8.32, 0, 8.52, 2.4], [9.48, 0, 9.68, 2.4], [8.32, 2.2, 9.68, 2.42]]) w(a, b, 0, c, d, 0.14, C.ochre, { kind: "hazard", wear: 1 });
   // its shaft goes on up: at the third gallery there is a way in, and a ladder
   r.box(-1.6, Y3 - 0.1, 8.4, 0, Y3, 9.6, 15, { kind: "deck", wear: 1 }), r.box(-1.75, Y3 - 0.2, 8.3, -1.6, H, 9.7, [0.1, 0.09, 0.11], o), r.box(-1.6, Y3, 8.2, 0, H, 8.4, [0.13, 0.12, 0.14], o), r.box(-1.6, Y3, 9.6, 0, H, 9.8, [0.13, 0.12, 0.14], o);
-  for (const z of [8.75, 9.25]) r.box(-1.6, Y3, z - 0.025, -1.54, H, z + 0.025, C.iron, o);
-  for (let y = Y3 + 0.25; y < H; y += 0.3) r.box(-1.59, y, 8.75, -1.55, y + 0.035, 9.25, WORN, SOFT);
+  for (const z of [8.75, 9.25]) r.box(-1.6, Y3, z - 0.025, -1.445, H, z + 0.025, C.iron, o);
+  for (let y = Y3 + 0.25; y < H; y += 0.3) r.box(-1.488, y, 8.75, -1.452, y + 0.035, 9.25, WORN, SOFT); // (off the wall, so that fingers fit behind it)
   hall.bounds[0] = -0.2;
   const shaftUp = new Room("pledgeshaft", [-1.9, 8.1, -0.2, 9.9, Y3 - 0.3, H + 1], [0.1, 0.08, 0.08]);
   shaftUp.sees.push(hall), hall.sees.push(shaftUp);

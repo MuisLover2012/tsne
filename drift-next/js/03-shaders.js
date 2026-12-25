@@ -40,13 +40,13 @@ const PART_VS =
   `
 struct Part { vec4 r0, r1, r2, i0, i1, i2, is; };
 layout(std140) uniform Parts { Part PT[${PART_ROOM}]; };
-int inRoom; bool away, ghost = false; // ghost: only its shadow is drawn (or it is only seen in mirrors, uGlass); away: not of the kind asked for (uWant 0: moving, 1: standing still, -1: all)
+int inRoom; bool away, ghost = false, held = false; // held: in your hand; ghost: only its shadow is drawn (or it is only seen in mirrors, uGlass); away: not of the kind asked for (uWant 0: moving, 1: standing still, -1: all)
 void partLook() {
   if (uRoom >= 0) { uModel = mat4(1.); uFrom = uEye; inRoom = uRoom; away = false; return; }
   int k = int(aFlatPart.w * 255. + .5); vec4 e = vec4(uEye, 1.), is = PT[k].is;
   uModel = transpose(mat4(PT[k].r0, PT[k].r1, PT[k].r2, vec4(0., 0., 0., 1.)));
   uFrom = vec3(dot(PT[k].i0, e), dot(PT[k].i1, e), dot(PT[k].i2, e));
-  inRoom = int(is.y); ghost = is.z > 1.5 || (uGlass == 0 && is.z > .5); away = is.x > 1.5 || (uWant >= 0 && int(is.x) != uWant);
+  inRoom = int(is.y); ghost = is.z > 1.5 || (uGlass == 0 && is.z > .5); held = is.z < -.5 && uGlass == 0; away = is.x > 1.5 || (uWant >= 0 && int(is.x) != uWant);
 }
 `;
 const SHADE_VS =
@@ -70,6 +70,7 @@ void main() { partLook(); vRoom = inRoom;` +
   }
   int g = int(aMat.y * 255. + .5); vOn = g > 0 && g < 255 ? L[g - 1].info.w : 1.; // (a lamp's own face is as bright as the lamp is on)
   gl_Position = gone || away || ghost ? vec4(2., 2., 2., 1.) : uView * w;
+  if (held) gl_Position.z = .045 * (gl_Position.z + gl_Position.w) - gl_Position.w; // (among your hands, in the nearest slice of the depth: see drawEyes)
 }`;
 // the light of the lamps on a point, shared by the surfaces, the haze and the dust
 const LIGHT_GLSL =
@@ -237,11 +238,11 @@ void main() {
   vec3 col = c * uAmb * vec3(.7, .98, 1.8) * (.62 + .38 * N.y);
   vec2 cell = clamp(floor((W.xz - uCells.xy) * uCells.zw), vec2(0), vec2(uGrid.yz) - 1.);
   int at = uGrid.x + (int(cell.y) * uGrid.y + int(cell.x)) * 2; 
-  for (int j = 0; j < ${CELL_LAMPS}; j++) {
+  for (int j = 0, lit = 0; j < ${CELL_LAMPS}; j++) {
     int i = int(texelFetch(uNear, ivec2((at + (j >> 2)) & 255, (at + (j >> 2)) >> 8), 0)[j & 3]);
-    if (i == 255 || j >= uMost) break;
+    if (i == 255 || lit >= uMost) break; // (only lamps that are on count: else a slow computer leaves out the one lamp that burns)
     vec3 to = L[i].pos.xyz - W; float d = length(to); to /= d;
-    float f = lampFade(i, d); if (f * L[i].col.a <= 0.) continue;
+    float f = lampFade(i, d); if (f * L[i].col.a <= 0.) continue; lit++;
     bool own = int(L[i].info.y) == uRoom; float nl = max(dot(NR, to), 0.), s = 0., r;
     if (nl > 0. && (own || L[i].info.x >= 0.)) {
       s = lampAim(i, -to);

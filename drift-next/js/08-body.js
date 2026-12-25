@@ -280,7 +280,7 @@ function bodyPoseStep(dt) {
   if (p.hold) return;
   p.t += dt;
   BODY.yaw += bodyPoseAt(p.keys, p.t, 4) - bodyPoseAt(p.keys, was, 4);
-  BODY.pitch = clamp(BODY.pitch + bodyPoseAt(p.keys, p.t, 5) - bodyPoseAt(p.keys, was, 5), -1.45, 1.45);
+  BODY.pitch = clamp(BODY.pitch + bodyPoseAt(p.keys, p.t, 5) - bodyPoseAt(p.keys, was, 5), p.legs && bodyPoseAt(p.legs, p.t, 7) > 0.6 ? -0.36 : -1.45, 1.45);
   const end = p.keys[p.keys.length - 1];
   if (p.t < end[0]) return;
   const { yaw, pitch } = BODY;
@@ -338,7 +338,10 @@ function bodyCam(t) {
     for (let i = 0; i < 3; i++) e[i] = bodyPoseAt(b.pose.keys, T, i + 1);
     vecTo(S.eye, e);
     C.roll = bodyPoseAt(b.pose.keys, T, 6);
-    selfNod(C, b.pose.legs ? 1 - clamp(bodyPoseAt(b.pose.legs, T, 7) * 2, 0, 1) : b.pose.hold ? 0 : 1); // (08c)
+    const flat = b.pose.legs ? clamp(bodyPoseAt(b.pose.legs, T, 7), 0, 1) : 0;
+    if (flat > 0) C.pitch = Math.max(C.pitch, lerp(-1.45, -0.36, smooth(clamp(flat * 1.6, 0, 1)))); // (your own chin is in the way)
+    selfNod(C, b.pose.legs ? 1 - clamp(flat * 2, 0, 1) : b.pose.hold ? 0 : 1); // (08c)
+    if (flat > 0) selfHeadUp(C, flat, bodyPoseAt(b.pose.keys, T, 5));
     return C;
   }
   e[0] = S.x;

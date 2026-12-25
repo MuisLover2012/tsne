@@ -431,7 +431,7 @@ function runWristOn() {
     tick: (k, on) => {
       if (on !== !!R.held2) {
         R.held2 = on;
-        if (on) (handTouch(-1, { form: "grip", at: h, n: () => [0, -0.3, 1], along: () => [1, 0.2, 0] }, 0.22), sfx("cloth", null, 1), R.up > 0.1 || sfx("grunt", f.p.pos, 0.8));
+        if (on) (handTouch(-1, { form: "grip", at: h, n: () => [Math.sin(BODY.yaw) * 0.8, 0.5, -Math.cos(BODY.yaw) * 0.8], along: () => [Math.cos(BODY.yaw), 0.25, Math.sin(BODY.yaw)] }, 0.22), sfx("cloth", null, 1), R.up > 0.1 || sfx("grunt", f.p.pos, 0.8));
         else (handFree(-1, 0.2), R.up > 0.15 && say(f.p, "No. No! Hold it. HOLD it!", 1.4), (R.slips = (R.slips || 0) + 1));
       }
       R.up = k;

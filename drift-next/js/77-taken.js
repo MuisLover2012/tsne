@@ -795,10 +795,11 @@ const TAKEN_RING_AT = [
 function takenRingPut() {
   const T = TAKENT, R = T.ring; // prettier-ignore
   if (!R) return;
-  const i = Math.min(TAKEN_RING_AT.length - 2, Math.floor(T.ringK)), k = smooth(clamp(T.ringK - i, 0, 1)), A = TAKEN_RING_AT[i], B = TAKEN_RING_AT[i + 1], mix = (a, b) => a.map((v, j) => lerp(v, b[j], k)); // prettier-ignore
+  const i = Math.min(TAKEN_RING_AT.length - 2, Math.floor(T.ringK)), k = smooth(clamp(T.ringK - i, 0, 1)), A = TAKEN_RING_AT[i], B = (i === TAKEN_RING_AT.length - 2 && ringSeat(CAMERA)) || TAKEN_RING_AT[i + 1], /* (it ends exactly where you will wear it) */ mix = (a, b) => a.map((v, j) => lerp(v, b[j], k)); // prettier-ignore
   const p = mix(A.p, B.p), z = takenAx(mix(A.z, B.z)), x = takenAx(takenCross(mix(A.y, B.y), z)), y = takenCross(z, x), a = (1 - T.shut) * 1.15, h = R.hinge; // prettier-ignore
   T.ringAt = p;
   T.ringX = x;
+  T.ringZ = z;
   for (const [m, w] of [[R.front, a], [R.back, 0]]) {
     // (the front half turns about the hinge)
     const c = Math.cos(w), s = Math.sin(w), M = m.mat, hx = h[0] - (h[0] * c + h[2] * s), hz = h[2] - (-h[0] * s + h[2] * c); // prettier-ignore
@@ -915,9 +916,11 @@ function takenDid(k, toll = 0) {
 }
 // her hands on the ring's two sides
 function takenRingHand(o, i) {
-  const p = TAKENT.ringAt || TAKEN_RING_AT[0].p, x = TAKENT.ringX || [0, 0, -1], s = i ? 1 : -1, e = x[0] > 0 ? s : -s; // prettier-ignore
-  for (let j = 0; j < 3; j++) o[j] = p[j] - x[j] * 0.115 * e;
-  o[1] += 0.01;
+  const p = TAKENT.ringAt || TAKEN_RING_AT[0].p, x = TAKENT.ringX || [0, 0, -1], s = i ? 1 : -1, e = (TAKENT.ringK > 2.2 && TAKENT.ringE ? TAKENT.ringE : (TAKENT.ringE = x[0] > 0 ? 1 : -1)) * s; // prettier-ignore
+  // (as it comes down round your neck her hands go to the front of it: beside your neck there is no room for them)
+  const k = smooth(clamp(TAKENT.ringK - 2.6, 0, 1)), z = TAKENT.ringZ || [0, 1, 0]; // prettier-ignore
+  for (let j = 0; j < 3; j++) o[j] = p[j] - x[j] * lerp(0.115, 0.085, k) * e + z[j] * 0.1 * k;
+  o[1] += 0.01 + 0.02 * k;
 }
 const TAKEN_HANDS = [0, 1].map(i => o => takenRingHand(o, i));
 // ---------- on the table: what she does, in her own time ----------
@@ -937,7 +940,7 @@ const takenStrapLine = () => {
     [11.3, () => { T.hands = true; T.ringTo = 1; T.ringV = 0.6; sfx("ironPull", [19.1, 1, 27.8], 0.35); }], // prettier-ignore
     [12.2, () => takenSays("Chin up. It's only cold for a moment.", 2.4)],
     // she bends over you, and it comes
-    [14.2, () => (personWalk(toll(), [[19.14, 27.27]], 0.5, Math.PI / 2 - 0.05), (toll().leanWant = 0.62), sfx("cloth", toll().pos, 0.7), (T.ringTo = 2), (T.ringV = 0.5), (T.nudge = { at: () => T.ringAt, t: 2 }))],
+    [14.2, () => (personWalk(toll(), [[19.4, 27.27]], 0.5, Math.PI / 2 + 0.3), (toll().leanWant = 0.62), sfx("cloth", toll().pos, 0.7), (T.ringTo = 2), (T.ringV = 0.5), (T.nudge = { at: () => T.ringAt, t: 2 }))],
     [16.8, () => ((T.ringTo = 4), (T.ringV = 1.1), takenBreathe())],
     [18.7, () => ((T.shutTo = 1), (T.shutV = 2.4), sfx("ironPull", [19, 0.95, 27.9], 0.55))],
     [19.1, () => (shut(), stageShake(0.9, 0.35), sfx("takenring", null, 1), T.acted || takenDid("quiet", 1), takenCannot("wrist"), takenCannot("fork"))],

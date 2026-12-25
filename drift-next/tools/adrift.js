@@ -118,8 +118,20 @@ const HELP = () => {
   await run(() => { T.fresh(); T.blow(); T.slit(); T.s(60, () => ADR.step === "dark"); T.s(4); }); // prettier-ignore
   await go("his bag, and Hob's mark", () => (T.fly(-0.9, 1.4, 0), T.fly(0.2, 1.4, 0), [T.use([0.4, 0.88, -0.8], "bag"), (T.fly(0.3, 1.4, 0), T.fly(-0.9, 1.4, 0), T.fly(-1.1, 1.5, -0.7), T.use([-0.22, 1.42, -0.81], "scratches")), fact("fall.bag"), fact("fall.hob")]), [true, true, true, true]);
   await go("the burnt cell comes out", () => (T.fly(-1.1, 1.5, 0.9), T.use(PLACE.adrift.burnt.at, "burnt cell")));
+  await go("it floats where you let go of it, and the good one is there to find", () => (T.s(1), [PLACE.adrift.burnt.hidden, PLACE.adrift.fresh.hidden]), [false, false]);
+  await go("a slow computer shows the red lamp too", () => {
+    // (it looks at 4 lamps for a spot: the ones that are out must not count)
+    const light = level => { DRAW.level = level; drawNow(); const g = document.createElement("canvas").getContext("2d"); g.drawImage(cv, 0, 0, 32, 20); return g.getImageData(0, 0, 32, 20).data.reduce((n, v, i) => (i % 4 ? n : n + v), 0); }; // prettier-ignore
+    const auto = DRAW.auto, at = DRAW.level; // prettier-ignore
+    DRAW.auto = false;
+    const a = light(0), b = light(3); // prettier-ignore
+    DRAW.auto = auto;
+    DRAW.level = at;
+    return b > a * 0.75 || [a, b];
+  });
   await go("the good cell", () => (T.s(1), T.use(PLACE.adrift.fresh.at, "Take the cell")));
   await go("goes in", () => (T.fly(-1.1, 1.5, 1.0), T.use([-0.35, 1.46, 1.05], "Put the cell")));
+  await go("and is seen in its place", () => (T.s(0.6), [HANDS.hold, PLACE.adrift.fresh.hidden, ...PLACE.adrift.fresh.at.map(v => +v.toFixed(2))]), [null, false, -0.37, 1.46, 1.05]);
   await go("the switch", () => T.use([-0.38, 1.5, 1.34], "switch"));
   await go("the filter", () => (T.fly(-2.2, 1.5, 0), T.fly(-4.4, 1.5, 0.2), T.fly(-4.4, 1.5, 0.95), T.use(PLACE.adrift.filter.at, "filter")));
   await go("the crank", () => [0, 1, 2].map(() => (T.s(1.3), T.use([-4.28, 1.24, 1.72], "crank"))), [true, true, true]);

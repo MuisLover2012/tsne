@@ -61,8 +61,8 @@ function selfBuild(room) {
       add("thigh" + s, w, "thigh" + -s, 0, part((m, o, C) => buildThigh(m, o, C, SELF.k, SELF.w, -s)));
       add("shin" + s, w, "shin" + -s, 0, part((m, o, C) => buildShin(m, o, C, SELF.k, SELF.w)));
       add("foot" + s, w, "foot" + -s, 0, (m, C) => buildFoot(m, C, SELF.k));
-      add("arm" + s, w, "upperarm" + -s, 0, part((m, o, C) => buildUpper(m, o, C, SELF.k, SELF.w, -s)));
-      // forearm and hand as a shadow only (you see the ones of 08b, which are drawn before your eyes)
+      // the arms as a shadow only (you see the ones of 08b, which are drawn before your eyes)
+      add("arm" + s, w, "upperarm" + -s, 0, part((m, o, C) => ((m.ghost = 2), buildUpper(m, o, C, SELF.k, SELF.w, -s))));
       add("fore" + s, w, "forearm" + -s, 0, (m, C) => {
         m.ghost = 2;
         bit(m, 0, -0.12, 0, 0.09, 0.26, 0.09, C.top);
@@ -205,6 +205,25 @@ function selfNod(C, k = 1) {
   n[1] = u;
   n[2] = Math.sin(C.yaw) * f;
   for (let i = 0; i < 3; i++) C.eye[i] += n[i];
+}
+// lying down your head comes up off what it lies on to look along yourself: the eyes turn round the neck, `was` is how they looked up when that began.
+// (so you look over your chest and never into your own collar)
+function selfHeadUp(C, flat, was) {
+  // (where the eyes are from the neck's joint, along the body and over it, for a head that looks 0.95 up)
+  const n = (C.nod ||= [0, 0, 0]),
+    x = -0.135,
+    y = 0.106,
+    a = was - 0.95,
+    d = Math.min(C.pitch, was) - 0.95,
+    e = (x * (Math.cos(d) - Math.cos(a)) - y * (Math.sin(d) - Math.sin(a))) * flat,
+    u = (x * (Math.sin(d) - Math.sin(a)) + y * (Math.cos(d) - Math.cos(a))) * flat,
+    yaw = bodyPoseAt(BODY.pose.keys, BODY.pose.t, 4);
+  n[0] += Math.cos(yaw) * e;
+  n[1] += u;
+  n[2] += Math.sin(yaw) * e;
+  C.eye[0] += Math.cos(yaw) * e;
+  C.eye[1] += u;
+  C.eye[2] += Math.sin(yaw) * e;
 }
 const NECK_UP = 0.345; // the neck's joint over the chest's own zero, which is at the waist (12 has 0.313; a little more neck here, for you see it from near by)
 const TRUNK_LONG = () => (BONE.waist + NECK_UP) * SELF.k; // from the hips to the neck's joint
@@ -485,9 +504,11 @@ function selfStand(cam) {
     b.hip = b.yaw;
     S.yaw = S.hipYaw = yaw;
     S.flat = flat;
-    S.N[0] = ex + D[0] * NECK.up - c * NECK.ahead * (1 - flat);
-    S.N[1] = ey + D[1] * NECK.up - 0.09 * flat;
-    S.N[2] = ez + D[2] * NECK.up - q * NECK.ahead * (1 - flat);
+    const sink = flat * smooth(clamp((0.4 - cam.pitch) / 0.7, 0, 1)), // (your chin is over your collar: the more you look down along yourself, the further that lies back)
+      back = (NECK.ahead + NECK.back * smooth(clamp((-cam.pitch - 0.3) / 0.75, 0, 1))) * (1 - flat);
+    S.N[0] = ex + D[0] * (NECK.up - 0.07 * sink) - c * back;
+    S.N[1] = ey + D[1] * NECK.up - 0.09 * flat - 0.03 * sink;
+    S.N[2] = ez + D[2] * (NECK.up - 0.07 * sink) - q * back;
     const x = S.N[0] - at(1),
       y = S.N[1] - at(2),
       z = S.N[2] - at(3),
@@ -513,7 +534,7 @@ function selfStand(cam) {
     // (the deck is where your body stands; whatever your eyes do over it, your knees make up for it)
     S.floor = put ? ey - lerp(WALK.eye, WALK.eyeLow, low) - b.lift : b.see.y;
     // (looking down you draw your chest and belly in and back, so that you see your feet: the eyes stay where they are)
-    const back = NECK.ahead + NECK.back * smooth(clamp((-cam.pitch - 0.45) / 0.75, 0, 1)) * (1 - clamp(low, 0, 1)) * (put ? 0 : 1);
+    const back = NECK.ahead + NECK.back * smooth(clamp((-cam.pitch - 0.45) / 0.75, 0, 1)) * (1 - clamp(low, 0, 1));
     N[0] = ex - c * back;
     N[1] = ey - NECK.up;
     N[2] = ez - q * back;

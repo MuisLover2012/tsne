@@ -136,12 +136,12 @@ function adDress() {
   if (i >= 2) for (const [k, v] of [["man", "taken"], ["parcel", "gone"], ["how", "hide"]]) if (!adFact(k)) adFact(k, v);
   A.power = i < 1 ? 1 : i === 1 ? 0 : i >= 7 ? 1 : fuse >= 3 ? 0.55 : 0;
   K.red.want = i >= 1 && i < 7 ? 1 : 0;
-  K.burnt.hidden = i < 2 || fuse >= 1;
-  K.fresh.hidden = fuse === 2 && HANDS.hold && HANDS.hold.mover === K.fresh ? false : i < 2 ? true : false;
-  if (i < 2) K.fresh.hidden = fuse > 0;
+  const adrift = m => K.floats.some(f => f.m === m); // (what you threw into the air stays there)
+  K.burnt.hidden = i < 2 || (fuse >= 1 && !adrift(K.burnt));
+  K.fresh.hidden = i < 2 && fuse > 0;
   if (fuse >= 2) matAt(K.fresh, -0.37, 1.46, 1.05);
-  K.filter.hidden = i >= 2 && (adFact("pump") || 0) >= 1;
-  K.dead.hidden = !!adFact("dead");
+  K.filter.hidden = i >= 2 && (adFact("pump") || 0) >= 1 && !adrift(K.filter);
+  K.dead.hidden = !!adFact("dead") && !adrift(K.dead);
   K.spark.hidden = false;
   if (i >= 6 && adFact("seated")) matAt(K.spark, -5.76, 0.95, 0.05);
   const suit = i >= 3 && i < 7;
@@ -611,6 +611,25 @@ function adCarry() {
   if (h.goal && h.speed > 0) return;
   handTouch(1, { form: "fist", at: () => { const c = Math.cos(USE_CAM.yaw), q = Math.sin(USE_CAM.yaw), p = USE_CAM.pitch, a = 0.42 + p * 0.1, r = 0.2; return [USE_CAM.eye[0] + c * a - q * r, USE_CAM.eye[1] - 0.27 + p * 0.3, USE_CAM.eye[2] + q * a + c * r]; }, n: [0, 1, 0], still: [0.75, -0.35, 0.25] }, 0.35); // prettier-ignore
 }
+// what is in your hand slides into its place there, and turns straight on the way
+function adPut(m, from, x, y, z) {
+  HANDS.hold = null;
+  matAt(m, x, y, z);
+  ADR.put = { m, from, to: [...m.mat], t: 0 };
+}
+// the way there, every frame
+function adPutTick(dt) {
+  const P = ADR.put;
+  if (!P) return;
+  const k = smooth(clamp((P.t += dt / 0.22), 0, 1)), M = P.m.mat; // prettier-ignore
+  for (let i = 0; i < 16; i++) M[i] = lerp(P.from[i], P.to[i], k);
+  for (let j = 0; j < 12; j += 4) {
+    const l = len3(M[j], M[j + 1], M[j + 2]) || 1;
+    for (let i = j; i < j + 3; i++) M[i] /= l;
+  }
+  for (let i = 0; i < 3; i++) P.m.at[i] = M[12 + i];
+  if (P.t >= 1) ADR.put = null;
+}
 const adDrop = () => ((HANDS.hold = null), handFree(1, 0.4));
 // the rows of what you can do here (PLACE.uses); each says itself when it is there
 function adUses(K, hatch) {
@@ -625,7 +644,7 @@ function adUses(K, hatch) {
     // light: the burnt cell out, a good one in, the switch
     row(K.burnt, () => A.step === "dark" && fuse() === 0, "Pull out the burnt cell", () => { adTake(K.burnt); K.puff = 1; sfx("spark", K.burnt.at, 0.6); worldAfter(0.7, () => { const p = [...K.burnt.at]; adDrop(); throwAway(K.burnt, p); adFact("fuse", 1); hudTell("Burnt through. There is a good one somewhere in here.", 3); }); }, { s: 1 }), // prettier-ignore
     row(K.fresh, () => A.step === "dark" && fuse() === 1 && !adHas(K.fresh), "Take the cell", () => ((K.freshFree = false), adTake(K.fresh)), () => ({ n: [0, 1, 0], s: 1 })),
-    row([-0.35, 1.46, 1.05], () => A.step === "dark" && fuse() === 1 && adHas(K.fresh), "Put the cell in", () => { HANDS.hold = null; matAt(K.fresh, -0.37, 1.46, 1.05); adFact("fuse", 2); sfx("locked", K.fresh.at, 0.9); }, { s: 1 }, { near: 1.8 }), // prettier-ignore
+    row([-0.35, 1.46, 1.05], () => A.step === "dark" && fuse() === 1 && adHas(K.fresh), "Put the cell in", () => { const was = [...K.fresh.mat]; adFact("fuse", 2); adPut(K.fresh, was, -0.37, 1.46, 1.05); sfx("locked", K.fresh.at, 0.9); }, { s: 1 }, { near: 1.8 }), // prettier-ignore
     row(() => [-0.38, 1.5, 1.34], () => A.step === "dark" && fuse() === 2, "Throw the switch", () => { adFact("fuse", 3); K.leverTo = 1; sfx("switch", K.lever.at, 1); sfx("adcatch", [-3, 1, 0], 0.25); hudTell("Light. Now the air.", 2.4); adKeep(); }, { form: "fist", hold: 0.35, s: 1 }), // prettier-ignore
     // air: the filter that choked it, then the crank, three turns
     row(K.filter, () => A.step === "dark" && fuse() === 3 && pump() === 0, "Tear out the burnt filter", () => { adTake(K.filter); sfx("cloth", K.filter.at, 1); worldAfter(0.6, () => { const p = [...K.filter.at]; adDrop(); throwAway(K.filter, p); adFact("pump", 1); }); }, { n: [0, 0, -1], s: 1 }), // prettier-ignore
@@ -642,7 +661,7 @@ function adUses(K, hatch) {
     row(() => K.sentry.at, () => A.vac && A.sentry.on && !A.sentry.dead && (A.sentry.rest > 0 || isFrom("tinker") || adBehind()), "Pull its cell", () => { const S = A.sentry; S.dead = true; adFact("sentry", true); adSuitSfx("adzap", 0.7); S.v = [Math.cos(BODY.yaw) * 0.3, 0.1, Math.sin(BODY.yaw) * 0.3]; hudTell("It lets go of itself, and drifts.", 2.4); }, { n: [0, 1, 0], hold: 0.35 }), // prettier-ignore
     // home
     row(() => (BODY.z < 2.3 ? [-2.72, 1.1, 1.75] : [-2.3, 1.05, 2.8]), () => A.step === "spark" && !A.filling && len3(BODY.x + 3.3, BODY.y + 0.5, BODY.z - 2) < 2.6, "Pull yourself in and shut the hatch", () => adFill(K, hatch), () => ({ n: BODY.z < 2.3 ? [-1, 0, 0] : [0, 0, 1], form: "hook", hold: 0.6, s: -1 }), { near: 2.6 }), // prettier-ignore
-    row([-5.76, 0.95, 0.05], () => A.step === "back" && !adFact("seated"), "Put the spark in", () => { HANDS.hold = null; handFree(1); matAt(K.spark, -5.76, 0.95, 0.05); adFact("seated", true); sfx("locked", K.spark.at, 1); sfx("spark", K.spark.at, 0.8); }, { n: [1, 0, 0], s: 1 }), // prettier-ignore
+    row([-5.76, 0.95, 0.05], () => A.step === "back" && !adFact("seated"), "Put the spark in", () => { handFree(1); const was = [...K.spark.mat]; adFact("seated", true); adPut(K.spark, was, -5.76, 0.95, 0.05); sfx("locked", K.spark.at, 1); sfx("spark", K.spark.at, 0.8); }, { n: [1, 0, 0], s: 1 }), // prettier-ignore
     row(() => [-5.78, 1.55, 0.05], () => A.step === "back" && !!adFact("seated") && !A.waking, "Throw the switch", () => adWake(K), { n: [1, 0, 0], form: "fist", hold: 0.4, s: 1 }), // prettier-ignore
   ];
 }
@@ -942,6 +961,7 @@ function adTick(dt) {
   spacePose(K.valve.mat, -2.48, 1.34, 1.9, 0, 0, 0);
   adSpinZ(K.valve.mat, K.valveK * 2);
   adFloats(dt);
+  adPutTick(dt);
   adCarry();
   if (i >= 2 && (adFact("fuse") || 0) === 1 && !K.fresh.hidden && !adHas(K.fresh)) {
     // the good cell floats too, slowly, where you can find it: its lamp is lit

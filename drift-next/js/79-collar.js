@@ -411,17 +411,28 @@ const RING_PARTS = ["iron", "low", "lit"];
     ringMine(cam);
   };
 }
+// where it lies on you this frame: { p, y: up through it, z: to your throat }. Standing it hangs askew on your collar bones; on your back it slips up them, its block to your chest
+const RING_SEAT = { p: [0, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+function ringSeat(cam) {
+  const C = SELF.parts.chest && SELF.parts.chest[0], M = C && C.mat, k = SELF.k, S = RING_SEAT, flat = SELF.now.flat || 0; // prettier-ignore
+  if (!M) return null;
+  // the neck's joint, out of the chest's own place
+  const up = NECK_UP * k + C.up - 0.046 * k, down = (typeof VIEW === "object" ? 1 - VIEW.k : 1) * clamp((-cam.pitch - 0.45) / 0.7, 0, 1), ah = 0.014 + 0.04 * down * (1 - flat), t = 0.16 + 0.42 * flat; // prettier-ignore
+  for (let i = 0; i < 3; i++) {
+    S.p[i] = M[12 + i] + M[4 + i] * (up - 0.075 * Math.max(down, flat)) + M[8 + i] * ah;
+    S.y[i] = M[4 + i] + M[8 + i] * t;
+    S.z[i] = M[8 + i] - M[4 + i] * t;
+  }
+  return S;
+}
 // it lies on your collar bones. Looking down you see it at the lower edge of the picture (a loose thing: it slides a little ahead)
 function ringMine(cam) {
-  const S = SELF.now, C = SELF.parts.chest && SELF.parts.chest[0], M = C && C.mat, k = SELF.k, L = RING.lamps, on = ringWorn(); // prettier-ignore
+  const C = SELF.parts.chest && SELF.parts.chest[0], M = C && C.mat, k = SELF.k, L = RING.lamps, on = ringWorn(); // prettier-ignore
   RING.lights = 0;
   if (!on && RING.mine) for (const m of RING.mine) m.hidden = true;
   else if (M && RING.mine) {
-    // the neck's joint, out of the chest's own place
-    const up = NECK_UP * k + C.up - 0.046 * k, down = (typeof VIEW === "object" ? 1 - VIEW.k : 1) * clamp((-cam.pitch - 0.45) / 0.7, 0, 1), ah = 0.014 + 0.04 * down; // prettier-ignore
-    const p = (RING.p ||= [0, 0, 0]);
-    for (let i = 0; i < 3; i++) p[i] = M[12 + i] + M[4 + i] * (up - 0.075 * down) + M[8 + i] * ah;
-    selfPut("ring", p[0], p[1], p[2], M[4] + M[8] * 0.16, M[5] + M[9] * 0.16, M[6] + M[10] * 0.16, M[8], M[9], M[10], C.room);
+    const { y, z } = ringSeat(cam), p = vecTo((RING.p ||= [0, 0, 0]), RING_SEAT.p); // prettier-ignore
+    selfPut("ring", p[0], p[1], p[2], y[0], y[1], y[2], z[0], z[1], z[2], C.room);
     const b = ringOn() ? RING.blink : 0;
     for (const m of RING.mine) if ((m.ringPart === "lit" && b < 0.12) || (m.ringPart === "low" && !ringOn())) m.hidden = true;
     if (ringOn()) {

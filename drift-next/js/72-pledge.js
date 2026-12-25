@@ -150,15 +150,21 @@ function pledgeOff(m) {
 const PGRIP = {};
 for (const s of [-1, 1]) PGRIP[s] = { p: [0, 0, 0], from: [0, 0, 0], to: [0, 0, 0], k: 1, n: 0 };
 const pledgeBack2 = (up = -0.25) => () => vecOf(-Math.cos(BODY.yaw), up, -Math.sin(BODY.yaw));
-const pledgeAlong = s => () => { const c = Math.cos(BODY.yaw), q = Math.sin(BODY.yaw); return vecOf(q * s * 0.6, 1, -c * s * 0.6); }; // prettier-ignore
-function pledgeGripTake(where, up, secs = 0.32) {
+// how: what the bar is, for a closed fist: { rod: how thick, axis: () => how it runs, n: s => () => from it to the back of hand s }; none: flat hands on a floor that leans
+function pledgeGripTake(where, how, secs = 0.32) {
   for (const s of [-1, 1]) {
     const g = PGRIP[s];
     where(s, g.p);
     (vecTo(g.to, g.p), vecTo(g.from, g.p), (g.k = 1));
-    handTouch(s, { at: () => g.p, n: pledgeBack2(up), along: pledgeAlong(s), form: "grip" }, secs);
+    handTouch(s, pledgeGripGoal(s, how), secs);
   }
 }
+const pledgeGripGoal = (s, how) => (how ? { at: () => PGRIP[s].p, n: how.n(s), along: how.along ? how.along(s) : [0, 1, 0], axis: how.axis, rod: how.rod, mid: true, form: "grip" } : { at: () => PGRIP[s].p, n: pledgeBack2(0.9), form: "flat" });
+// a chain overhead: a hand on either side of it when you look along it, both from your side when you look across; a chain that runs up; a bar or a rung before you
+const PLEDGE_OVER = { rod: 0.031, axis: () => { const M = PAT.mat; return vecOf(M[0], M[1], M[2]); }, n: s => () => { const M = PAT.mat, c = Math.cos(BODY.yaw), q = Math.sin(BODY.yaw), k = Math.abs(c * M[0] + q * M[2]); return vecOf(-q * s * k - c * (1 - k), 0.12, c * s * k - q * (1 - k)); } }; // prettier-ignore
+const PLEDGE_PLUMB = { rod: 0.031, axis: () => vecOf(0, 1, 0), n: s => () => { const c = Math.cos(BODY.yaw), q = Math.sin(BODY.yaw); return vecOf(-q * s * 0.8 - c * 0.5, 0, c * s * 0.8 - q * 0.5); }, along: () => () => vecOf(Math.cos(BODY.yaw), 0.1, Math.sin(BODY.yaw)) }; // prettier-ignore
+const PLEDGE_BAR = { rod: 0.016, axis: () => { const M = PLACE.L.rideM.mat; return vecOf(M[8], M[9], M[10]); }, n: () => pledgeBack2(0.15) }; // prettier-ignore
+const PLEDGE_RUNG = { rod: 0.0175, axis: () => vecOf(0, 0, 1), n: () => () => vecOf(1, 0.1, 0) };
 function pledgeGripStep(dt, where, far) {
   let moved = 0;
   for (const s of [-1, 1]) {
@@ -166,17 +172,17 @@ function pledgeGripStep(dt, where, far) {
     const w = where(s, vecOf(0, 0, 0));
     if (g.k >= 1 && o.k >= 1 && len3(w[0] - g.to[0], w[1] - g.to[1], w[2] - g.to[2]) > far) (vecTo(g.from, g.p), vecTo(g.to, w), (g.k = 0), (moved = s));
     if (g.k >= 1) continue;
-    g.k = Math.min(1, g.k + dt / 0.24);
+    g.k = Math.min(1, g.k + dt / 0.17);
     const k = smooth(g.k), off = 0.09 * Math.sin(Math.PI * g.k); // prettier-ignore
     for (let i = 0; i < 3; i++) g.p[i] = lerp(g.from[i], g.to[i], k) + (i === 1 ? -off * 0.5 : -(i ? Math.sin(BODY.yaw) : Math.cos(BODY.yaw)) * off);
   }
   return moved;
 }
 const pledgeGripLet = () => { for (const s of [-1, 1]) handFree(s); }; // prettier-ignore
-// your body hangs there: eyes just under the hold and 60 cm behind it, whichever way you look
-const PLEDGE_ARM = 0.6, PLEDGE_UNDER = 0.1;
-function pledgeHangAt(x, y, z, k, H) {
-  const c = Math.cos(BODY.yaw) * PLEDGE_ARM, q = Math.sin(BODY.yaw) * PLEDGE_ARM; // prettier-ignore
+// your body hangs there: eyes 15 cm under the hold and 40 cm behind it (as far as an arm is long), whichever way you look
+const PLEDGE_ARM = 0.4, PLEDGE_UNDER = 0.15;
+function pledgeHangAt(x, y, z, k, H, arm = PLEDGE_ARM) {
+  const c = Math.cos(BODY.yaw) * arm, q = Math.sin(BODY.yaw) * arm; // prettier-ignore
   BODY.x = lerp(H.x, x - c, k);
   BODY.z = lerp(H.z, z - q, k);
   BODY.y = lerp(H.y, y - WALK.eye, k);
@@ -194,7 +200,7 @@ function pledgeRide() {
   sfx("cloth", null, 1);
   pledgeHeld(false);
   pledgeAt(PLACE.L.rideM, PLEDGE_WAY, PLACE.L.river[N.i].s, 0);
-  pledgeGripTake(pledgeBar, 0.8, 0.4);
+  pledgeGripTake(pledgeBar, PLEDGE_BAR, 0.4);
   factSet("pledge.rode", true);
   if (PLEDGE.phase === "dark") PLEDGE.rode = true;
   pledgeOnce("ride", () => hudTell("A and D swing you. Space kicks off what is near. E lets go", 5));
@@ -213,7 +219,7 @@ function pledgeRideTick(dt) {
   R.a = clamp(R.a + R.v * dt, -0.72, 0.72);
   pledgeAt(L.rideM, PLEDGE_WAY, s, R.a + 0.03 * Math.sin(PFLOW.t * 1.9));
   for (const h of [-1, 1]) if (h < 0 || R.slip <= 0) pledgeBar(h, PGRIP[h].p);
-  if (R.slip > 0 && (R.slip -= dt) <= 0) handTouch(1, { at: () => PGRIP[1].p, n: pledgeBack2(0.8), along: pledgeAlong(1), form: "grip" }, 0.25);
+  if (R.slip > 0 && (R.slip -= dt) <= 0) handTouch(1, pledgeGripGoal(1, PLEDGE_BAR), 0.25);
   pledgeHangAt(M[12] - 0.9 * M[4], M[13] - 0.9 * M[5] - PLEDGE_UNDER, M[14] - 0.9 * M[6], smooth(Math.min(1, R.t / 0.5)), R);
   const over = pledgeOverVoid(L.river[R.i].at[0], L.river[R.i].at[2]);
   if (!over) (vset(MOVE.ok, M[12], 0, M[14]), vset(MOVE.ok2, M[12], 0, M[14]));
@@ -342,7 +348,7 @@ const pledgeThrow = how => {
 };
 const PLEVER = [0, 0, 0];
 const pledgeLeverAt = () => { const a = PLACE.L.lever.a; return vset(PLEVER, 0.85, 0.16 + Math.cos(a) * 1.1, 13.5 + Math.sin(a) * 1.1); }; // prettier-ignore
-const pledgeLeverHands = () => [-1, 1].map(s => [s, { at: () => { const p = pledgeLeverAt(); return [p[0] + 0.03 * s, p[1] - 0.06 + 0.07 * s, p[2]]; }, n: pledgeBack2(0.2), form: "grip" }]); // prettier-ignore
+const pledgeLeverHands = () => [-1, 1].map(s => [s, { at: () => { const p = pledgeLeverAt(); const a = PLACE.L.lever.a, k = -0.09 + 0.05 * s; return [p[0], p[1] + k * Math.cos(a), p[2] + k * Math.sin(a)]; }, n: PLEDGE_PLUMB.n(s), axis: () => { const a = PLACE.L.lever.a; return [0, Math.cos(a), Math.sin(a)]; }, along: PLEDGE_PLUMB.along(), rod: 0.022, mid: true, form: "grip" }]); // prettier-ignore
 // ---------- it sticks: the mirror of the sixth deck, out over the drop (string 7, right before yours) ----------
 // PLEDGE.jam: "" not yet, "stuck" the rail stands, "free" it hangs straight and comes, "down" it is in the lift, "gone" it fell or went round
 // Hand over hand: PLEDGE.hang { s where on the line, v, warn, slip, on: the chain has you and runs }
@@ -525,14 +531,14 @@ function pledgeKnotTick(dt) {
 }
 // ---- hand over hand: your hands go from link to link ----
 const PAT = { at: [0, 0, 0], mat: new Float32Array(16) };
-const pledgeLinks = H => (s, out) => { const o = s > 0 ? 0.17 : 0, q = 0.34 * Math.round((H.s - o) / 0.34) + o; pledgeAt(PAT, PLEDGE_WAY, q, 0); return vset(out, PAT.mat[12], PAT.mat[13], PAT.mat[14]); }; // prettier-ignore
+const pledgeLinks = H => (s, out) => { const o = s > 0 ? 0.14 : 0, q = 0.28 * Math.round((H.s + H.v * 0.16 - o) / 0.28) + o; /* (a hand goes ahead of you, not after you) */ pledgeAt(PAT, PLEDGE_WAY, q, 0); return vset(out, PAT.mat[12], PAT.mat[13], PAT.mat[14]); }; // prettier-ignore
 function pledgeOut() {
   const P = PLEDGE;
   if (P.hang || P.ride) return;
   P.hang = { s: 20.7, t: 0, v: 0, x: BODY.x, y: BODY.y, z: BODY.z, next: 2.6, warn: 0, slip: 0, on: false };
   P.hang.where = pledgeLinks(P.hang);
   sfx("rattle", null, 1);
-  pledgeGripTake(P.hang.where, 0.9, 0.4);
+  pledgeGripTake(P.hang.where, PLEDGE_OVER, 0.4);
   hudTell("Walk to go along the chain. When it creaks, hang still. C lets go over the floor", 5);
   if (pledgeWith()) pledgeSay("tamo", PLEDGE_SAY.walk.out, 4.4);
 }
@@ -555,7 +561,7 @@ function pledgeHangTick(dt) {
     pledgeAt(PAT, PLEDGE_WAY, H.s, 0);
   } else {
     H.s = clamp(H.s + H.v * dt, PJAM + 0.95, 22);
-    if (H.slip <= 0 && pledgeGripStep(dt, H.where, 0.2)) H.t > 0.7 && sfx("rattle", null, 0.45);
+    if (H.slip <= 0 && pledgeGripStep(dt, H.where, 0.15)) H.t > 0.7 && sfx("rattle", null, 0.45);
     pledgeAt(PAT, PLEDGE_WAY, H.s, 0);
     // the stuck chain gives by jerks: it creaks first
     if (H.t > 1 && H.s < 19.4 && !b && (H.next -= dt) < 0) {
@@ -574,11 +580,11 @@ function pledgeHangTick(dt) {
     if (H.slip > 0) {
       ((H.slip -= dt), (H.s = Math.min(21, H.s + 2.6 * dt)));
       H.where(-1, PGRIP[-1].p);
-      if (H.slip <= 0) (pledgeGripTake(H.where, 0.9, 0.25));
+      if (H.slip <= 0) (pledgeGripTake(H.where, PLEDGE_OVER, 0.25));
     }
   }
   const k = smooth(Math.min(1, H.t / 0.7)), dip = H.slip > 0 ? 0.28 * smooth(H.slip / 0.6) : 0, sway = 0.03 * Math.sin(H.t * 2.1); // prettier-ignore
-  pledgeHangAt(M[12] - M[8] * sway, M[13] - PLEDGE_UNDER - 0.04 * Math.abs(Math.sin((H.s * Math.PI) / 0.34)) - dip, M[14] - M[10] * sway, k, H);
+  pledgeHangAt(M[12] - M[8] * sway, M[13] - PLEDGE_UNDER - 0.04 * Math.abs(Math.sin((H.s * Math.PI) / 0.28)) - dip, M[14] - M[10] * sway, k, H, 0.52); // (one hand is always further back than the other)
   vset(MOVE.ok, 3.2, 0, 8.6), vset(MOVE.ok2, 3.2, 0, 8.6);
   if (H.on ? H.s > 21.6 : H.t > 1.2 && (H.s > 21.2 || (INPUT.low && H.s > 20.4))) pledgeDown();
 }
@@ -1326,7 +1332,7 @@ function pledgeSlideTick(dt) {
   g.d += (pull - up * (steep ? 1.25 : INPUT.run ? 3.4 : 1.8)) * dt;
   g.w = clamp(g.w + side * dt * (steep ? 0.7 : 1.6), -1.05, 1.05);
   if (steep && m.a > 0.2) B.low = Math.min(1, B.low + dt * 5); // (on hands and knees)
-  if (steep && m.a >= m.most * 0.7 && !g.hands) ((g.hands = true), pledgeGripTake(g.where, 0.9, 0.25), pledgeOnce("slab", () => hudTell("Climb! It hangs by one end", 3)));
+  if (steep && m.a >= m.most * 0.7 && !g.hands) ((g.hands = true), pledgeGripTake(g.where, null, 0.25), pledgeOnce("slab", () => hudTell("Climb! It hangs by one end", 3)));
   if (g.hands) pledgeGripStep(dt, g.where, 0.24) && sfx("rattle", null, 0.4);
   const off = g.d < 0.02 || g.d > m.long - 0.1 || FIGHT.down; // prettier-ignore
   B.x = m.hinge[0] + m.e[0] * g.d * c - m.e[1] * g.w;
@@ -1479,7 +1485,7 @@ const PHAUL = [2.86, 14.2];
 function pledgeHaul() {
   const P = PLEDGE, L = PLACE.L; // prettier-ignore
   P.haul = { t: 0, v: 0.4, x: BODY.x, y: BODY.y, z: BODY.z, from: L.whip.y };
-  pledgeGripTake(pledgeHaulAt, 0.7, 0.3);
+  pledgeGripTake(pledgeHaulAt, PLEDGE_PLUMB, 0.3);
   sfx("pledgestart", [2.8, 5, 14.2], 0.8);
   sfx("rattle", null, 1);
 }
@@ -1496,7 +1502,7 @@ function pledgeHaulTick(dt) {
   // the other end of it comes down past you
   if (H.t > 1.5 && !H.met) ((H.met = 1), sfx("pledgefall", [4.4, B.y, 14], 1), stageShake(0.7, 1), Array.from({ length: 14 }, () => fxSpark(4.2, B.y + 3, 14 + Math.random() - 0.5, -1 + Math.random(), -5, 0, 1, 1))); // prettier-ignore
   if (B.y > PLEDGE_LV[1] + 1.2 && pledgeWith() && !P.pinned) pledgeOnce("past", () => pledgeSay("tamo", PLEDGE_SAY.up.past, 3.6));
-  pledgeHangAt(PHAUL[0], W.y - 0.05, PHAUL[1], smooth(Math.min(1, H.t / 0.45)), H);
+  pledgeHangAt(PHAUL[0], W.y + 0.05, PHAUL[1], smooth(Math.min(1, H.t / 0.45)), H);
   if (H.off > 0.45) {
     // you let go: over the first gallery still a jump, higher it isn't
     P.haul = null;
@@ -1539,13 +1545,13 @@ function pledgeUp() {
   if (pledgeHere()) return pledgeLeave();
   pledgeArrived();
 }
-const PLADDER = [-1.52, 9]; // the rungs
+const PLADDER = [-1.47, 9]; // the rungs
 function pledgeLeave() {
   const P = PLEDGE;
   if (P.over || P.climb) return;
   P.climb = { t: 0, h: 0, x: BODY.x, y: BODY.y, z: BODY.z };
   P.climb.where = (s, out) => { const h = PLEDGE_LV[3] + 0.267, y = P.climb.h + PLEDGE_LV[3] + 1.62, o = s > 0 ? 0.3 : 0, n = 0.6 * Math.round((y - h - o) / 0.6) + o; return vset(out, PLADDER[0], h + n, PLADDER[1] - 0.13 * s); }; // prettier-ignore
-  pledgeGripTake(P.climb.where, 0.7, 0.3);
+  pledgeGripTake(P.climb.where, PLEDGE_RUNG, 0.3);
   stageNudge([PLADDER[0], BODY.y + 1.75, PLADDER[1]], 0.6);
   hudLine("");
 }
