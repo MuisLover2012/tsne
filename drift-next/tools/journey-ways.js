@@ -226,6 +226,9 @@ function TOOLS() {
     factSet("pledge.sethe", "friend");
     PLEDGE.end = "yours";
     pledgeArrived();
+    // the shutter of his back room is yours to push up; then out from behind it
+    J.s(1); P.hold("KeyE"); J.until("the shutter up", 20, () => !PWELL.up || PWELL.up.S.up > 0.93); P.hold(); // prettier-ignore
+    J.to(11.75, -13.5);
     J.until("the story knows it", 6, () => QUEST.step === "show");
     J.s(3);
     J.note("GUN", `whole, by ${fact("heist.gun")}, he is a ${fact("tamo.end")}`);
@@ -429,21 +432,24 @@ function TOOLS() {
   J.grab = (q, words, wait = 1.4, second = false) => { J.look(q); if (!USE || !String(val(second ? USE.say2 : USE.say)).includes(words)) throw new Error(`no "${words}" (${USE ? val(USE.say) : "nothing"}), ${ADR.step}, at ${[BODY.x, BODY.y, BODY.z].map(v => v.toFixed(1))}`); pressUse(second); J.s(wait, () => !ACT); J.s(0.3); }; // prettier-ignore
   J.quietShip = () => J.s(9); // (the big ship finds you at the helm: nothing to do, js/39b-fall.js)
   // the blow, his last words with you, the wall, and what you see through the slit
-  J.hook = pick => {
+  // (no talk opens there any more, js/39b-fall.js: who does nothing is freed and pushed into the wall by him)
+  J.hook = () => {
     J.until("the blow", 90, () => ADR.step === "hook");
-    J.until("him to speak", 45, () => TALK.on);
-    if (pick) J.talk(...pick);
-    J.until("the dark", 120, () => ADR.step === "dark");
+    J.until("the dark", 170, () => ADR.step === "dark");
     J.s(4);
   };
-  // the same, but you lean to the slit and see their faces
+  // the same, but with your own hands: the plate off your legs, into the wall, and your breath held at the slit
   J.hide = () => {
     J.until("the blow", 90, () => ADR.step === "hook");
-    J.until("him to speak", 45, () => TALK.on);
-    J.talk("Where do we hide");
-    J.until("the slit", 40, () => FALL.s > 0 && FALL.gone && FALL.s - FALL.in > 20.5);
-    P.hold("KeyW"); J.s(1); P.hold(); // prettier-ignore
-    J.until("the dark", 90, () => ADR.step === "dark");
+    J.s(170, () => {
+      const a = STAGE.act, words = a ? String(val(a.say)) : ""; // prettier-ignore
+      if (a && a.at) { const q = stageSpot(a.at, [0, 0, 0]); q && J.look(q); } // prettier-ignore
+      P.hold(/plate|breath/i.test(words) ? "KeyE" : "");
+      return ADR.step === "dark";
+    });
+    P.hold();
+    if (ADR.step !== "dark") throw new Error("never dark: " + ADR.step + " " + FALL.s);
+    if (!fact("fall.breath")) J.note("SLIT", "nothing was asked of your breath");
     J.s(4);
   };
   J.mend = () => {
@@ -475,11 +481,18 @@ function TOOLS() {
     P.walk(-1, 0);
     P.walk(-0.6, -0.35);
     J.use("Take the helm");
-    J.talk(pick);
-    if (pick === "Go after him") {
+    // (which light: you turn her to it and give her way)
+    const after = pick === "Go after him", to = after ? AD_HER : adHome(); // prettier-ignore
+    J.s(3);
+    for (let i = 0; i < 4 && !ADR.go; i++) {
+      J.s(12, () => { const d = turnTo(SPACE.ship.yaw, to); HELM.mx += clamp(d * 0.5, -0.03, 0.03); return Math.abs(d) < 0.1; }); // prettier-ignore
+      P.hold("KeyW"); J.s(3, () => !!ADR.go); P.hold(); // prettier-ignore
+    }
+    if (!ADR.go) throw new Error("she does not go " + pick);
+    if (after) {
       // along her side in her shadow, the clamps, the lock (js/39b), and into her (js/44)
-      J.until("her shadow", 40, () => TALK.on);
-      J.talk("Lamps off");
+      J.until("her shadow", 60, () => STAGE.act && /lamps off/i.test(String(val(STAGE.act.say))));
+      P.hold("KeyE"); J.s(3, () => !STAGE.act); P.hold(); // prettier-ignore
       // (under her you steer yourself, js/74: the hands of tools/grand-arrive.js, which keep out of the light)
       J.until("her underside", 60, () => arriveUnder() || FALL.docked);
       const o = [0, 0], sure = (U, z, v) => { let k = 99; for (let q = 0; q < 3.2; q += 0.2) for (let i = 0; i < ARRIVE_LAMPS.length; i++) { arriveSpot(i, ARRIVE.t + q, o); k = Math.min(k, len2(o[0] - U.x - v * q, o[1] - U.z - clamp(z - U.z, -15 * q, 15 * q))); } return k; }; // prettier-ignore
@@ -490,7 +503,7 @@ function TOOLS() {
         J.s(0.2);
       }
       P.hold();
-      J.until("the clamps", 60, () => FALL.docked);
+      J.until("the clamps", 150, () => FALL.docked); // (nobody at the stick: their winch brings you in)
       J.s(3);
       P.walk(-1.5, 0.1); P.walk(-3.3, 0.2); P.walk(-3.3, 1.45); // prettier-ignore
       J.grab([-2.72, 1.3, 1.3], "inner door"); J.s(3); // prettier-ignore
@@ -500,9 +513,9 @@ function TOOLS() {
     }
     if (!TALK.on) J.s(14, () => TALK.on || !PLAYING);
     // (home is no end any more: the line comes for you, js/77-taken.js)
-    for (let i = 0; i < 4 && PLAYING && QUEST.step !== "taken"; i++) (TALK.on && J.talk(), J.s(14, () => TALK.on || !PLAYING || QUEST.step === "taken"));
+    for (let i = 0; i < 6 && PLAYING && QUEST.step !== "taken"; i++) (TALK.on && J.talk(), J.s(30, () => TALK.on || !PLAYING || QUEST.step === "taken"));
     if (QUEST.step === "taken") return J.until("the line", 60, () => PLACE.id === "takenship"), J.s(1), J.note("END", "home, and then the line: " + PLACE.id);
-    if (HUD.menu !== "end") throw new Error("no end card: menu " + HUD.menu + ", step " + QUEST.step);
+    if (HUD.menu !== "end") throw new Error("no end card: menu " + HUD.menu + ", step " + QUEST.step + ", " + JSON.stringify([fact("fall.choice"), ADR.go, ADR.goT, TALK.on ? String(val(TALK.node && TALK.node.say)) : 0, FALL.shadow]));
     J.note("END", document.querySelector("#mtext, #menu p, .mtext")?.textContent?.slice(0, 200) || JSON.stringify(adSum()).slice(0, 300));
   };
   // ---- jobs on the way ----

@@ -852,7 +852,7 @@ function adWhereTick(dt) {
     if (w.t > 2) hudLine("Her drives, left. Home, behind you. Fly to one of them");
     fallFly(dt, 1, 0.5);
     const at = off(AD_HER) < 0.3 ? "after" : off(adHome()) < 0.3 ? "home" : "";
-    if (at !== w.at) ((w.at = at), (w.on = 0), at && sfx("tick", null, 0.3));
+    if (at !== w.at) ((w.at = at), (w.on = 0), at && sfx("pledgetick", null, 0.3));
     if (at && H.wish[0] > 0.1) w.on += dt;
     if (w.on > 1.3) adChoose(at);
     else if (w.idle > 24 && w.t > 32) adChoose("after", 1);

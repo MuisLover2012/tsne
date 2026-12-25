@@ -4,6 +4,8 @@
 > you are on the ship, make it very cinematic; and build out the dead ship fleet. I think it's better if you end in there as a slave to a woman that is collecting ship parts, who forces you to enter
 > these dangerous wrecks by having this explosive collar around your neck. Really build it out."
 
+**Since 25 Dec LIVED.md goes over this page wherever they differ: no cutscenes. Every great moment is an event round the player, who keeps eyes, legs and hands.**
+
 This page is the one truth. Read it whole, then DIRECTION.md, then only the parts of STORY.md, TAIL.md and NOTES-*.md your chapter touches (grep them). Never read whole js files.
 
 ## What "grand" means here (each chapter is judged on this)

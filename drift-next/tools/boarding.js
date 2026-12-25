@@ -191,9 +191,9 @@ const args = process.argv.slice(2),
       await T.until(() => BIG.vada === "room" && BIG.gather === "over", 170); // (she is at the gathering: 75)
       doorSet(PLACE.doors.hold, true), T.st(1), await T.go([[50.5, 34.8]]), T.st(0.5);
       out.met = BIG.met;
-      T.talk(["What is in that case", "What do you people", "Keep the case", "Say the word"]), T.st(4), await T.until(() => !STAGE.on && !BIG.taking, 40), T.st(1); // (the film of the hearth: you stand in the hall after it)
+      T.talk(["What is in that case", "What do you people", "Keep the case", "Say the word"]), T.st(4), await T.until(() => BIG.hearth > 0 && !BIG.taking, 150), T.st(1); // (the hearth is lit with you beside it)
       out.peace = BIG.peace, out.hearth = BIG.hearth > 0;
-      await T.go([[35.8, 27.8], [38.4, 28.2], [39.3, 30.4], [39.4, 37.6], [43.4, 38.5], [49.6, 38.6], [50, 43.6], [50, 45.9], [46, 49.9], [30, 49.9], [12, 49.9]]), T.st(2);
+      await T.go([[50.5, 34.4], [50.5, 38.5], [49.6, 38.6], [50, 43.6], [50, 45.9], [46, 49.9], [30, 49.9], [12, 49.9]]), T.st(2);
       out.away = await T.away();
       return { ...out, over: BIG.over, sum: bigSum(), log: T.log, facts: T.facts() };
     });

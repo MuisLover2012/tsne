@@ -4,6 +4,8 @@
 //   node tools/lived.js collar:neck eye     one event, and all of another file
 //   --as meant,still    only these players (meant still away off wild)      --most 40   nobody plays an event longer than so many seconds
 //   --say               also where the time without legs was, and what was said while it ran      --pics DIR  what the player sees, every 3 seconds (--every 1), of "meant" (slower)
+//   --from 6 --to 14  only that piece of it is pictured (for a film: --every 0.05 --size 960x540)
+//   --words  with --from and --to: only what stands on the screen (NAME-ID.json), no pictures
 //   --fresh             a new page for every event (when one spoils the next)      --load FILE  also run this file in the page first
 //
 // A CHAPTER'S FILE, tools/lived/NAME.js (yours alone): module.exports = [ row, row ]. A row:
@@ -29,7 +31,7 @@ const { chromium } = require("playwright"), path = require("path"), fs = require
 const args = process.argv.slice(2),
   has = k => args.includes(k) && !!args.splice(args.indexOf(k), 1),
   take = (k, d) => (args.includes(k) ? args.splice(args.indexOf(k), 2)[1] : d); // prettier-ignore
-const as = take("--as", "meant,still,away,off,wild").split(","), most = +take("--most", 0), pics = take("--pics"), each = +take("--every", 3), load = take("--load"), told = has("--say"), fresh = has("--fresh"); // prettier-ignore
+const as = take("--as", "meant,still,away,off,wild").split(","), most = +take("--most", 0), pics = take("--pics"), each = +take("--every", 3), load = take("--load"), size = take("--size", "640x360").split("x").map(Number), from = +take("--from", 0), blind = has("--words"), to = +take("--to", 0), told = has("--say"), fresh = has("--fresh"); // prettier-ignore
 const dir = path.join(__dirname, "lived");
 
 // ---------- in the page ----------
@@ -341,7 +343,7 @@ const text = v => (typeof v === "function" ? src(v) : Array.isArray(v) ? `[${v.m
   for (const s of ["SIGTERM", "SIGINT"]) process.on(s, async () => (await shut(), process.exit(1)));
   const page = async () => {
     if (p) await p.close().catch(() => {});
-    p = await b.newPage({ viewport: { width: 640, height: 360 } });
+    p = await b.newPage({ viewport: { width: size[0], height: size[1] } });
     p.setDefaultTimeout(120000);
     p.on("pageerror", e => loud.push("page error: " + (e.stack || e.message).slice(0, 260).replace(/\n\s*/g, " ")));
     p.on("console", m => { const s = m.text(); if (m.type() === "error" || (m.type() === "warning" && /^stage:/.test(s))) loud.push(s.slice(0, 260).replace(/\n\s*/g, " ")); }); // prettier-ignore
@@ -365,13 +367,17 @@ const text = v => (typeof v === "function" ? src(v) : Array.isArray(v) ? `[${v.m
         loud = [];
         const end = Math.min(row.most || 90, most || 1e9), t1 = Date.now(); // prettier-ignore
         let r = null;
+        const words = []; // what stands on the screen with each picture
         try {
           if (row.page) await p.evaluate(`(${src(row.page)})()`);
           await p.evaluate(`LIVED.start(${text({ ...row, page: undefined })}, ${JSON.stringify(who)})`);
-          for (let i = 0; !r; i++) {
+          if (pics && from) r = await p.evaluate(([s, m]) => LIVED.go(s, m), [from, end]);
+          for (let i = 0; !r && !(to && i * each >= to - from); i++) {
             r = await p.evaluate(([s, m]) => LIVED.go(s, m), [pics && who === "meant" ? each : 6, end]);
-            if (pics && who === "meant") fs.writeFileSync(path.join(pics, `${row.name}-${row.id}-${String(i).padStart(2, "0")}.jpg`), Buffer.from((await p.evaluate(() => LIVED.picture())).split(",")[1], "base64")); // prettier-ignore
+            if (pics && who === "meant") blind || fs.writeFileSync(path.join(pics, `${row.name}-${row.id}-${String(i).padStart(to ? 4 : 2, "0")}.jpg`), Buffer.from((await p.evaluate(() => LIVED.picture())).split(",")[1], "base64")), words.push(await p.evaluate(() => [STAGE.sub || "", ...["ask"].map(i => { const e = document.getElementById(i); return !e || e.hidden ? "" : e.innerText.replace(/\n/g, " / "); })].join("\n"))); // prettier-ignore
           }
+          if (to) fs.writeFileSync(path.join(pics, `${row.name}-${row.id}.json`), JSON.stringify(words));
+          if (!r) continue; // (only a piece of it was wanted)
         } catch (e) {
           r = { bad: ["it broke: " + e.message.slice(0, 300).replace(/\n\s*/g, " ")], legs: [0], over: 0, t: 0, said: [] };
           await page().catch(() => {});

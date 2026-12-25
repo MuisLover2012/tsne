@@ -1,26 +1,11 @@
-// ===== stage: the director. Camera shots, black bars, chapter titles, shake, fades, subtitles, music. What the big quests are filmed with (GRAND.md) =====
-// stagePlay({ id, shots, beats, done, bars, free, until, tick, back, secs }) plays one scene.
-//
-// A SHOT is a row { t: seconds, ... }. Where the camera is:
-//   from: [x, y, z, lookX, lookY, lookZ, fov], to: the same (left out: it stands still). Three numbers are enough when `on` says what it looks at
-//   on: what it looks at and follows: a person, "you", a mover, [x, y, z], a function, or [who, who] (the middle of two); onTo: it goes over from `on` to this one
-//   with: from and to are [ahead, up, right] of this one (a person, "you", a mover) and go along with them, softly: `lag` 0.35 s
-//   space: from and to are metres out in space (js/30-space.js): "ship" round your own ship (x ahead, y up, z right), "world", or { at: [x, y, z], yaw } or a function
-//     (x, y, z, out). Your ship is drawn from outside then. For places with a helm or a window on space
-//   at: (k, t, cam) => {} writes the camera by hand      eyes: true your own eyes; look: a point, person or function to turn them to, pull: how hard (3); hands: false without your hands and gun in the picture
-// How it moves and what is with it:
-//   lift: metres it looks over (or under) `on`
-//   ease: "soft" (from rest to rest) "heavy" "go" (already moving, stops) "off" (sets off, is cut moving) "even", or k => k. Left out: moving at a cut, at rest at a blend
-//   blend: seconds from the picture before (0 or left out: a cut)   fov: a number or [a, b]   roll: [a, b]   shake: 0..1   hand: 0..2, how much the camera breathes (0: on rails)
-//   you: true shows your own figure, as you are; { at: [x, z, yaw, y] } somewhere else   slow: 0.3 the world goes at that pace   safe: true comes nearer rather than behind a wall
-//   start: () => {} when it begins    dark: true no word about walls (you mean it)
-// SHOTS READY-MADE (each gives a shot; `o` may hold any of the above): shotFace(who, o) shotTwo(a, b, o) shotFollow(who, o) shotOrbit(who, o) shotPush(who, o) shotCrane(who, o)
-//
-//   beats: [[second, fn, must]]: once each; `must`: also done when somebody skips. done(skipped): always, at the end or after a skip: put ALL lasting changes there
-//   free: true: you can walk and look while it plays (bars and beats only, no camera)     until: () => it may end now (after its last shot; 60 s at most)
-//   back: seconds in which the last picture goes over into your own eyes (left out: a cut)
-// Every scene can be skipped: hold E (Space, pad X, the button on a phone) for 0.7 s. While it holds you nothing can hurt you, nothing is saved and no key does anything else.
-// A talk (talkOpen) may run in it: keys answer the talk, and the last shot waits until the talk is over.
+// ===== stage: the director of the big quests. It never takes your eyes, your legs or your keys (LIVED.md): it is a clock that lets things happen round you, and tells music, light and words when =====
+// stagePlay({ id, beats, done, secs, until, tick }) runs one event. beats: [[second, fn, must, wait]]: once each, in order; `must`: also done when the event is broken off
+//   wait: the beat waits for you: { see: point, cone, far } until you look there | { near: [x, z, r] } until you stand there | { when: () => true }; `most`: seconds it waits at most, `else`: what it does then
+//   done(broken): at the end, always: put ALL lasting changes there      until: () => it may end now
+// stageSeen(point) do you look at it?      stageAct({ say, at, near, secs, most, tick, done }) something your own hands do by holding E; done(true | false): did you
+// stageGrip({ to, slow, why, most }) something has hold of you: it drags you along, or makes you slow, never for long       stageNudge(point, secs) turns your head a little; your mouse is stronger
+// stageShake, stageFade, stageSub, stageTitle, score: shake, light, a line of words, a chapter's name, music
+// (A shot in `shots` only gives its length and does its `start`. What is left of the camera below is used by nobody: take it out when you are here with time.)
 const STAGE = { on: null, t: 0, i: 0, st: 0, bars: 0, barsTo: 0, fade: 1, fadeTo: 1, fadeV: 1, shake: 0, shakeT: 0, shakeS: 1, hold: 0, key: false, fresh: false, cam: null, out: false, sub: "", subT: 0, seen: new Set(),
   title: 0, titleS: 0, hint: 0, over: 0, look: 0, real: 1 / 60, told: "", back: 0, backS: 0, backYou: null, aim: [0, 0, 0], base: [0, 0, 0], byaw: 0, sp: { on: false, eye: [0, 0, 0], to: [0, 0, 0], fov: 1, roll: 0 }, box: [], boxAt: [1e9, 0, 0], boxR: 0, boxOf: null,
   c: { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 1.12, fade: 1 }, was: { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 1.12 }, blendT: 1, blend: 0 }; // prettier-ignore

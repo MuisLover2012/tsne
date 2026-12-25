@@ -1864,7 +1864,7 @@ function breakLockTick(dt) {
     ((K.w2 = true),
       breakTo("Shut it! Runner, now, or it takes all of us!", "bett", 2.6),
       stageShake(0.7, 3),
-      sfx("steam", null, 0.8));
+      sfx("cloud", null, 0.8));
   const inside = BODY.x < -0.15; // prettier-ignore
   if (!K.shut) K.shut = breakActAdd({ say: "Shut the lock", at: [-0.12, 1.25, -0.98], near: 2.1, cone: 0.5, secs: 0.8, can: () => BODY.x < -0.1, tick: (k, on) => { if (on !== K.sh) ((K.sh = on), on ? handTouch(1, { at: [-0.1, 1.25, -0.98], n: [1, 0, 0], form: "grip" }, 0.3) : handFree(1)); }, done: () => (handFree(1, 0.6), breakLockShuts("you")) }); // prettier-ignore
   if (K.t > 33 && !inside && !K.drag) {

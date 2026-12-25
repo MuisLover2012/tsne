@@ -1,4 +1,4 @@
-// The director, tried out: node tools/stage.js. Skipping, talks in a scene, what is pressed, hurt and saved meanwhile, scenes that never end, walls, menus. One line for each
+// The director, tried out: node tools/stage.js. You walk through it, beats that wait, what your hands do, what drags you, talks, menus. One line for each
 require("./fast.js");
 const { chromium } = require("playwright"), path = require("path"); // prettier-ignore
 (async () => {
@@ -16,90 +16,78 @@ const { chromium } = require("playwright"), path = require("path"); // prettier-
       playPart("bar");
       const q = PEOPLE.find(p => p.head && !p.hidden);
       let log = [];
-      const scene = o => ((log = []), stagePlay({ id: "try", shots: [{ t: 2, from: [2.1, 1.6, 8, 4, 1.4, 2] }, { t: 2, on: q, from: [2.1, 1.6, 8] }], beats: [[1, () => log.push("a")], [3.5, () => log.push("b")], [3.6, () => log.push("must"), true]], done: k => log.push(k ? "skipped" : "done"), ...o }));
+      const scene = o => ((log = []), stagePlay({ id: "try", beats: [[1, () => log.push("a")], [3.5, () => log.push("b")], [3.6, () => log.push("must"), 1]], done: s => log.push(s ? "broken" : "done"), ...o })); // prettier-ignore
       scene();
-      const at = [BODY.x, BODY.z];
-      go(2.5, "KeyW ShiftLeft");
-      is("you stay where you are", len2(BODY.x - at[0], BODY.z - at[1]) < 0.01);
-      is("shots follow one another", STAGE.i === 1);
+      let at = [BODY.x, BODY.z];
+      go(1.5, "KeyW");
+      go(0.5, "KeyS");
+      is("you walk while it runs", STAGE.on && len2(BODY.x - at[0], BODY.z - at[1]) > 0.1);
+      is("no camera, no bars, nothing holds you", !STAGE.cam && STAGE.bars === 0 && !stageHolds());
+      go(1, "KeyE");
+      is("E does not break it off", !!STAGE.on);
       go(2);
-      is("beats and done, in order", log.join() === "a,b,must,done", log.join());
+      is("beats and done, in order", !STAGE.on && log.join() === "a,b,must,done", log.join());
       scene();
-      go(1.6, "KeyE");
-      is("a key held from before does not skip", !!STAGE.on);
-      go(0.1);
-      go(0.5, "KeyE");
-      is("half a press does not skip", !!STAGE.on);
-      go(0.1);
-      go(0.8, "KeyE");
-      is("holding E skips; what must happen happens", !STAGE.on && log.join() === "a,must,skipped", log.join());
-      is("the key is spent", !KEYS.KeyE);
-      go(1);
-      is("the picture is back", STAGE.fade === 1 && STAGE.bars === 0 && !document.body.classList.contains("filmed"));
-      scene();
+      go(1.2);
+      stageStop(true);
+      is("broken off: what must happen happens", log.join() === "a,must,broken", log.join());
+      // beats that wait for you
+      let near = false;
+      scene({ beats: [[0.2, () => log.push("near"), 0, { when: () => near, most: 30 }], [0.4, () => log.push("after")]] });
+      go(2);
+      is("a beat waits for you, and the next behind it", log.join() === "", log.join());
+      near = true;
       go(0.6);
-      const hp = FIGHT.hp;
-      is("nothing hurts you", !fightHurt(1, null, true) && FIGHT.hp === hp);
-      STAGE.key = true;
-      go(0.8);
-      is("the button on a phone skips", !STAGE.on);
-      STAGE.key = false;
-      // a talk in a scene
+      is("and goes when you are there", log.join() === "near,after,done", log.join());
+      scene({ beats: [[0.1, () => log.push("yes"), 0, { when: () => false, most: 1, else: () => log.push("else") }]] });
+      go(2);
+      is("not for ever", log[0] === "else", log.join());
+      // what your own hands do
+      let did = null;
+      stageAct({ say: "Hold it", secs: 1, done: k => (did = k) });
+      go(0.5, "KeyE");
+      go(0.1);
+      is("half a hold is not enough", did === null && !!STAGE.act);
+      go(1.4, "KeyE");
+      is("held: done by you", !!did && !STAGE.act);
+      did = null;
+      stageAct({ say: "Hold it", secs: 1, most: 1.5, done: k => (did = k) });
+      go(2);
+      is("not held: it goes on without you", did !== null && !did && !STAGE.act);
+      at = [BODY.x, BODY.z];
+      stageGrip({ to: () => [0.5, 0], slow: 0, most: 1 });
+      go(0.8, "KeyW");
+      is("something drags you", BODY.x - at[0] > 0.1, BODY.x - at[0]);
+      go(0.6);
+      is("and lets go", !STAGE.grip);
+      // a talk in it
       let ran = "";
-      scene({ done: () => log.push("done") });
+      scene();
       go(0.3);
       talkOpen(q, { start: "a", nodes: { a: { say: ["One line."], opts: [["Yes", "b", () => (ran += "y")], ["No", "b"]] }, b: { say: ["Good."] } } }, () => (ran += "!")); // prettier-ignore
-      go(8, "");
-      is("the scene waits for the talk", !!STAGE.on && TALK.ready);
+      go(8);
       press("KeyE");
       go(6);
-      is("keys answer the talk; then it ends", ran === "y!" && !STAGE.on && !TALK.on, ran);
-      // the talk's keys and nothing else
+      is("keys answer a talk in it", ran === "y!" && !TALK.on, ran);
       scene();
-      go(0.6);
-      const items = HUD.menu;
-      press("Tab");
-      is("no bag in a scene", HUD.menu === items);
-      playStop();
+      go(0.4);
       const t = STAGE.t;
-      is("the menu stops it", !PLAYING && getComputedStyle(document.getElementById("stage")).visibility === "hidden");
+      playStop();
+      is("the menu stops it", !PLAYING);
       playGo();
       go(0.2);
       is("and it goes on after", STAGE.on && STAGE.t > t && STAGE.t < t + 0.4);
-      stageStop(true);
-      // never stuck
-      scene({ until: () => false });
-      go(4 + 61);
-      is("one that never ends is ended", !STAGE.on);
       scene();
-      stagePlay({ id: "two", secs: 1, shots: [], free: true });
-      is("a second scene ends the first", log.at(-1) === "skipped");
-      go(0.3);
-      const x = [BODY.x, BODY.z];
-      go(0.5, "KeyS");
-      is("a free one lets you walk", len2(BODY.x - x[0], BODY.z - x[1]) > 0.1);
-      go(1);
-      // a wall
-      const w = PLACE.rooms.flatMap(r => r.list).find(b => b.solid && !b.turn && b.b[1] - b.a[1] > 2 && b.b[0] - b.a[0] > 0.2 && b.b[2] - b.a[2] > 0.2);
-      stagePlay({ id: "wall", shots: [{ t: 1, from: [...w.a.map((v, i) => (v + w.b[i]) / 2), 0, 1, 0] }] });
-      go(0.2);
-      stageCam(bodyCam(1));
-      stageStop();
-      // walking by yourself, and saves
-      let there = false;
-      stagePlay({ id: "walk", secs: 9, shots: [{ t: 9, eyes: true }], until: () => there, tick: () => (there ||= stageWalk(x[0] + 0.8, x[1])) });
-      go(2.5);
-      is("you walk by yourself", there, [BODY.x - x[0], BODY.z - x[1]]);
-      stageStop();
-      go(0.5);
-      is("and stand still after", len2(BODY.vx, BODY.vz) < 0.05);
+      stagePlay({ id: "two", secs: 1 });
+      is("a second one ends the first", log.at(-1) === "broken");
       scene();
       playPart("bar");
-      is("another part: nothing left of it", !STAGE.on && STAGE.bars === 0);
+      is("another part: nothing left of it", !STAGE.on && !STAGE.act && !STAGE.grip);
+      stagePlay({ id: "old", shots: [{ t: 1, from: [0, 1, 0, 1, 1, 1] }] });
       return out;
     });
     for (const r of rows) console.log(r);
-    console.log(warned.some(w => /inside a solid/.test(w)) ? "ok   a camera in a wall is told" : "BAD  no word about the wall", "|", warned.length, "words in all");
+console.log(warned.some(w => /still a film/.test(w)) ? "ok   a camera shot is told on" : "BAD  no word about a film");
   } catch (e) {
     console.log("ERR", e.message.slice(0, 600));
   } finally {

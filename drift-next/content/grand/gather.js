@@ -300,7 +300,7 @@ function gatherCar(room, movers, x, z, outside) {
   hullWall(q, "W", 0.25, -w / 2, w / 2, h, [[-0.64, 0.64, 2.17]], { ...W, top: 2.21 });
   const n = hullWall(q, "N", -w / 2, 0.25, l, h, [], W), s = hullWall(q, "S", w / 2, 0.25, l, h, [], W), e = hullWall(q, "E", l, -w / 2, w / 2, h, [[-0.75, 0.75, 1.95, 1.05]], W); // prettier-ignore
   tailPane(e, 0, 1.05, 1.95, 1.5, 1);
-  const lamp = ceilingLamp(q, 1.4, 0, h, { w: 0.6, d: 0.3, power: 4.2, reach: 4.6, c: [1, 0.66, 0.36], fail: "dip", failing: 0.2 });
+  const lamp = ceilingLamp(q, 1.4, 0, h, { w: 0.6, d: 0.3, power: 8, reach: 5.5, c: [1, 0.66, 0.36], fail: "dip", failing: 0.2 });
   for (const p of [n, s]) (p(0.5, 0.98, 0.075, l - 0.2, 1.02, 0.115, 13, GATS), [0.6, 1.35, 2.1].forEach(u => p(u - 0.02, 0.96, 0, u + 0.02, 1.0, 0.09, 15, SOFT)));
   for (let i = 0; i < 9; i++) s(0.7 + i * 0.07, 1.4, 0.046, 0.715 + i * 0.07, 1.62 + 0.04 * hash(i), 0.05, [0.7, 0.68, 0.62], SOFT); // (somebody counted trips)
   const lever = new Mover("carlever", room, [x + 1.9, 1.15, z - w / 2 + 0.1]);
