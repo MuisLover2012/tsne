@@ -20,6 +20,11 @@ const SQ = {
   flank: null,
   first: null,
   near: 0,
+  at: 2, // how many may strike or shoot at once
+  gap: 1, // and how long after each other
+  beat: "", // "push" or "rest"; beatT: when the next one begins
+  beatT: 0,
+  rootT: 0,
   loading: false,
 };
 const SQN = { dig: 1.1, slip: 3.2, alone: 6.5, team: 8.5, gone: 3.2, away: 4, hold: 4.2, stay: 3, tell: 0.7 }; // seconds; stay: how many times he shoots from one cover;
@@ -41,6 +46,7 @@ const CALLS = {
   hold: ["I know you're there.", "Come out, then.", "I've got all shift, runner."],
   again: ["There!", "Moving, they're moving!", "Out in the open!", "I see you!"],
   loading: ["They're loading! Now!", "Empty! Push!", "They're dry! Go!"],
+  empty: ["Loading! Cover me!", "I'm dry! One second!", "Hold on, loading!", "Out! Loading!"],
   bare: ["Their cover's gone!", "Nothing left to hide behind!"],
   lostcover: ["My cover's gone!", "They shot it to pieces!"],
   keepoff: ["Torch! Keep away from it!", "Back up, they've got a torch!", "Don't let them near you with that!"],
@@ -203,6 +209,11 @@ function squadGoal(f) {
     if (d < 5.2) ((SQG[0] = f.p.x), (SQG[1] = f.p.z));
     return SQG;
   }
+  // who has knives does not run straight into your line: a few steps to one side, a few to the other
+  if (f.K.leap && d > f.K.leap + 0.4 && f.see) {
+    const a = Math.atan2(f.lz - f.p.z, f.lx - f.p.x) + (Math.floor(FOES.t * 1.7 + f.p.k * 9) % 2 ? 0.75 : -0.75), x = f.p.x + Math.cos(a) * 2.2, z = f.p.z + Math.sin(a) * 2.2; // prettier-ignore
+    if (navOk(x, z) && navLine(f.p.x, f.p.z, x, z)) return ((SQG[0] = x), (SQG[1] = z), SQG);
+  }
   // the second one comes from another side than the first
   if (f.job === "wide" && SQ.first && SQ.first !== f && d > 3.6) {
     const a = Math.atan2(SQ.first.p.z - f.lz, SQ.first.p.x - f.lx), k = turnTo(a, Math.atan2(f.p.z - f.lz, f.p.x - f.lx)) < 0 ? -1.9 : 1.9, x = f.lx + Math.cos(a + k) * 2.7, z = f.lz + Math.sin(a + k) * 2.7; // prettier-ignore
@@ -231,16 +242,50 @@ function squadJobs() {
   if (dig && !SQ.flank && arms.length > 1) ((arms.at(-1).job = "wide"), (SQ.first = arms[0]));
   SQ.jobT = FOES.t + (dig ? 99 : 7);
 }
+// a fight breathes: they push together for a while, then load and get their breath, and that is your moment. Both are called out.
+// The more they are, the harder the push: four or more come three at a time. (SQ.at, SQ.gap: 22 asks)
+function squadBeat(L, now, seer) {
+  const many = L.length > 3 || (SQ.most > 3 && L.length > 2);
+  if (now > SQ.beatT && seer) {
+    const push = SQ.beat !== "push";
+    SQ.beat = push ? "push" : "rest";
+    SQ.beatT = now + (push ? foeRand(5, 7) : foeRand(2.4, 3.2));
+    if (L.length > 1) {
+      let g = null;
+      for (let i = 0; i < L.length; i++) {
+        const f = L[i];
+        if (push) f.state === "think" && (f.wait = Math.min(f.wait, 0.15 + i * 0.2));
+        else if (f.K.gun && f.state !== "attack" && f.state !== "stagger") {
+          g ||= f;
+          f.ff[FF.load] = 0.95;
+          f.ff[FF.loadN] = 0;
+          f.wait = Math.max(f.wait, 1.1);
+        }
+      }
+      if (push) many && squadSay(SQ.first && SQ.first !== seer ? SQ.first : seer, "push", true);
+      else if (g) squadSay(g, "empty", true);
+    }
+  }
+  // you have not left your spot: somebody goes round it, whoever sees you or not
+  if (ROUNDS.stood > 3 && now > SQ.rootT && L.length > 1) {
+    SQ.rootT = now + 5;
+    const f = SQ.flank;
+    if (f && f.state !== "attack") ((f.moved = false), (f.stays = 0), (f.beat = 0), squadSay(f, "flank"));
+  }
+  const rest = SQ.beat === "rest";
+  SQ.at = rest || L.length < 2 ? 1 : many ? 3 : 2;
+  SQ.gap = rest ? 1.9 : many ? 0.55 : 0.8;
+}
 const squadThe = job => SQF.find(f => f.job === job);
 function squadTick(dt) {
   if (!SQ.on || !FIGHT.on) return;
   const L = squadList();
-  if (!L.length || FIGHT.down) return void ((SQ.phase = "calm"), (SQ.most = 0));
+  if (!L.length || FIGHT.down) return void ((SQ.phase = "calm"), (SQ.most = 0), (SQ.at = 2), (SQ.gap = 1));
   const now = FOES.t, seer = L.find(f => f.see); // prettier-ignore
   if (SQ.phase === "calm") {
     // the first of them is awake
     const f = seer || L[0];
-    Object.assign(SQ, { phase: "fight", x: f.lx, z: f.lz, seenT: now, jobT: 0, slip: false, most: L.length });
+    Object.assign(SQ, { phase: "fight", x: f.lx, z: f.lz, seenT: now, jobT: 0, slip: false, most: L.length, beat: "", beatT: now + 1.2, rootT: 0 });
   }
   if (L.length !== SQ.n) ((SQ.n = L.length), (SQ.most = Math.max(SQ.most, L.length)), (SQ.jobT = Math.min(SQ.jobT, now + 0.2)));
   if (seer) {
@@ -261,6 +306,7 @@ function squadTick(dt) {
     if (SQ.phase === "fight" && now - SQ.seenT > SQN.dig) squadDig(L);
   }
   if (now > SQ.jobT) squadJobs();
+  squadBeat(L, now, seer);
   if (SQ.phase === "dig") squadDigs(L, now - SQ.digT);
   else {
     // you load: the ones with nothing in their way come at once

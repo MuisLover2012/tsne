@@ -89,6 +89,11 @@ BLOWS.swat = { wind: 0.75, hit: 0.88, end: 1.85, over: 1.2, sort: "zap", keys: [
 BLOWS.carry2 = [[0, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12], [1, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12]]; // prettier-ignore
 BLOWS.pounce = { wind: 0.62, hit: 0.9, end: 2.0, over: 1.05, one: 1, leap: 1, keys: [[0, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12], [0.3, -0.1, 1.42, 0.3, 0.9, 0.9, 0, -0.05], [0.62, -0.1, 1.44, 0.28, 1.0, 0.95, 0, -0.1], [0.82, -0.32, 1.55, 0.05, -0.3, 1.3, 0, 0.1], [0.92, -0.12, 0.98, 0.5, 0.2, -0.35, 0, 0.42], [1.5, -0.14, 0.82, 0.44, 0.2, -0.5, 0, 0.5], [2.0, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12]] }; // prettier-ignore
 BLOWS.cross = { wind: 0.55, hit: 0.68, end: 1.45, over: 1.15, one: 1, keys: [[0, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12], [0.4, -0.46, 1.2, 0.08, -1.0, 0.2, 0, 0], [0.56, -0.48, 1.2, 0.06, -1.1, 0.2, 0, -0.02], [0.68, -0.02, 1.12, 0.46, 0.8, 0, 0, 0.2], [1.0, 0.0, 1.0, 0.4, 0.9, -0.1, 0, 0.25], [1.45, -0.24, 0.96, 0.26, 0.25, 0.35, 0, 0.12]] }; // prettier-ignore
+// from a few steps off (K.ram: how near, how far): head down and at you, straight on. Once they run they can't turn: one step aside and they are past you, arms down
+BLOWS.ram = { wind: 0.8, hit: 1.3, end: 2.35, over: 1.15, sort: "zap", run: 6.4, keys: [[0, -0.26, 1.0, 0.24, 0.5, 0.95, 0, 0.05], [0.5, -0.38, 1.3, -0.02, -0.6, 0.6, -0.55, 0.12], [0.8, -0.38, 1.32, -0.04, -0.8, 0.55, -0.6, 0.26], [1.18, -0.38, 1.3, -0.02, -1.0, 0.5, -0.6, 0.3], [1.3, -0.12, 1.15, 0.48, 0.0, 0, 0.15, 0.3], [1.42, 0.12, 1.02, 0.38, 1.0, -0.2, 0.5, 0.26], [1.85, 0.08, 0.96, 0.34, 1.0, -0.3, 0.45, 0.24], [2.35, -0.26, 1.0, 0.24, 0.5, 0.95, 0, 0.05]] }; // prettier-ignore
+BLOWS.plough = { wind: 0.95, hit: 1.5, end: 2.6, over: 1.2, one: 1, run: 5.8, keys: [[0, -0.2, 0.98, 0.2, 0.75, 0.75, 0, 0.04], [0.6, -0.3, 1.2, 0.02, -2.0, 0.28, -0.7, 0.1], [0.95, -0.32, 1.2, 0.0, -2.2, 0.25, -0.8, 0.22], [1.36, -0.32, 1.2, 0.0, -2.3, 0.25, -0.85, 0.24], [1.48, -0.12, 1.12, 0.36, -0.5, 0.02, -0.1, 0.24], [1.58, 0.12, 1.06, 0.34, 1.3, 0.0, 0.7, 0.24], [1.95, 0.18, 0.95, 0.24, 1.9, -0.35, 0.75, 0.24], [2.6, -0.2, 0.98, 0.2, 0.75, 0.75, 0, 0.04]] }; // prettier-ignore
+Object.assign(FOE_KINDS.warden, { ram: [2.4, 4.9], rams: "ram" });
+Object.assign(FOE_KINDS.hauler, { ram: [2.7, 5.2], rams: "plough" });
 const FOES = { list: [], shots: [], si: 0, turn: 0, nav: null, tip: null, glow: null, t: 0, live: 0 };
 const FA = v3(), FB = v3(), FC = v3(), FD = v3(); // prettier-ignore
 
@@ -680,9 +685,12 @@ const foeRand = (a, b) => a + Math.random() * (b - a);
 // how many are striking or shooting now
 function foesBusy() {
   let n = 0;
-  for (const f of FOES.list) if (!f.dead && (f.state === "attack" || (f.hip && f.state === "go"))) n++;
+  for (const f of FOES.list) if (!f.dead && !f.K.blink && (f.state === "attack" || (f.hip && f.state === "go"))) n++;
   return n;
 }
+// may f begin now? How many at once, and how soon after each other, is the squad's rhythm (49). Whoever takes long aim from far off does not take a turn away
+const foesMay = f => (f.K.blink || foesBusy() < SQ.at) && (FOES.turn <= 0 || (f.fresh && FOES.turn < 0.3));
+const foeTurns = (f, t) => (f.K.blink || (FOES.turn = t * SQ.gap), (f.fresh = false));
 function foeWake(f, call = true) {
   if (f.awake || f.dead || f.state === "held") return; // (who you hold stays held, whoever calls)
   f.awake = true;
@@ -694,7 +702,8 @@ function foeWake(f, call = true) {
   f.alarm = 0.9; // (the mark over their head flares)
   f.state = "think";
   f.t = 0;
-  f.wait = 0.5 + Math.random() * 0.4;
+  f.wait = 0.25 + Math.random() * 0.5;
+  f.fresh = true; // (his first answer comes at once, from where he stands)
   if (call) {
     sfx("foeCall", f.p.pos, 0.9);
     for (const g of FOES.list) if (g !== f && len2(g.p.x - f.p.x, g.p.z - f.p.z) < (PLACE.shout || 14)) foeWake(g, false);
@@ -861,11 +870,11 @@ function hipFires(f, dt, d) {
     return true;
   }
   f.hipT = (f.hipT ?? Math.random()) - dt;
-  if (f.hipT > 0 || !f.see || d > 15 || f.K.tool === "gate" || f.K.hip === false || foesBusy() > 1 || FOES.turn > 0) return false;
+  if (f.hipT > 0 || !f.see || d > 15 || f.K.tool === "gate" || f.K.hip === false || !foesMay(f)) return false;
   Object.assign(f, { hip: Math.random() < 0.5 ? SHAPES.burst : SHAPES.pair, hipAt: 0, told: 0 });
   if (f.K.tool === "maul") f.hip = SHAPES.rake;
   if (f.K.hip) f.hip = SHAPES[f.K.hip];
-  FOES.turn = 0.4;
+  foeTurns(f, 0.4);
   sfx("gunUp", f.p.pos, 1);
   return true;
 }
@@ -898,12 +907,14 @@ function gunnerStep(f, dt, d) {
   if (f.state === "think") {
     f.wait -= dt * FEELN.wait;
     if (f.see && !f.moved && d < 6.5 && GUN.id === "torch") squadSay(f, "keepoff"); // (nobody stays near a torch)
-    if (!f.moved && f.t > (f.beat || 0.12)) {
+    // (the first thing a gun does is answer; those who get no turn go for cover, and who aims long begins from there)
+    const opens = f.fresh && f.see && d < Math.min(17, K.far + 4) && f.t < 1.1 && (!K.blink || d > 8);
+    if (!f.moved && f.t > (f.beat || 0.12) && !opens) {
       f.beat = foeRand(0.1, 0.35); // (he stands for a moment before he goes again, each his own time)
       // somewhere else, from where you can be seen
       f.moved = true;
       f.cover = f.spot = null;
-      if (squadPlace(f)) return ((f.state = "go"), (f.t = 0), (f.fast = f.job === "flank" ? K.pace * 1.25 : 0), 0.35); // (49)
+      if (squadPlace(f)) return ((f.state = "go"), (f.t = 0), (f.fast = K.pace * (d > K.far + 3 ? 1.45 : f.job === "flank" ? 1.25 : 1)), 0.35); // (49)
       let best = -9,
         bx = 0,
         bz = 0;
@@ -920,12 +931,12 @@ function gunnerStep(f, dt, d) {
       }
       if (best > -9 && N && navWay(f, bx, bz)) return ((f.state = "go"), (f.t = 0), 0.35);
     }
-    if (f.wait <= 0 && ((f.see && d < 17) || (!f.see && squadPins(f))) && foesBusy() < 2 && FOES.turn <= 0) {
+    if (f.wait <= 0 && ((f.see && d < 17) || (!f.see && squadPins(f))) && foesMay(f)) {
       f.state = "attack";
       f.t = 0;
       f.told = 0;
       f.shape = SHAPES[K.shapes[f.shape0++ % K.shapes.length]];
-      FOES.turn = 0.55;
+      foeTurns(f, 0.55);
       f.slow = foeSign(f, 0.5, false) ? 1.45 : 1; // (out of your sight: a longer sign)
       f.charge = 0.14;
       sfx("gunUp", p.pos, 1);
@@ -939,7 +950,7 @@ function haulerStep(f, dt, d) {
     K = f.K;
   if (f.state === "attack") {
     const B = f.blow;
-    f.open = f.t > B.hit + 0.08;
+    f.open = f.t > (B.run && f.shield ? B.wind : B.hit + 0.08); // (who runs at you has his plate aside: shoot him as he comes)
     f.charge = f.t < B.hit ? 1.5 * smooth(clamp(f.t / B.wind, 0, 1)) : Math.max(0, f.charge - dt * 5);
     if (f.t < B.hit) foeSign(f, 1, true);
     // it steps into the blow; the one with the knives leaps, from where he crossed them
@@ -947,6 +958,14 @@ function haulerStep(f, dt, d) {
       if (!f.sprung) ((f.sprung = true), (f.leapV = clamp((d - 0.9) / (B.hit - B.wind), 2, 13)), sfx("swing", p.pos, 0.8));
       f.vx = Math.cos(f.lock) * f.leapV;
       f.vz = Math.sin(f.lock) * f.leapV;
+    } else if (B.run) {
+      // straight on, faster with every step, until he is there
+      if (f.t > B.wind - 0.1 && f.t < B.hit) {
+        const v = B.run * smooth(clamp((f.t - B.wind + 0.1) / 0.24, 0, 1));
+        f.vx = Math.cos(f.lock) * v;
+        f.vz = Math.sin(f.lock) * v;
+        if (d < 1.4) f.t = Math.max(f.t, B.hit - 0.12);
+      }
     } else if (f.t > B.wind - 0.1 && f.t < B.hit && d > 1.3) ((f.vx = Math.cos(f.lock) * 2.2), (f.vz = Math.sin(f.lock) * 2.2));
     if (f.t < B.wind * 0.8) f.lock += clamp(turnTo(f.lock, Math.atan2(BODY.z - p.z, BODY.x - p.x)), -2.6 * dt, 2.6 * dt);
     if (!f.swung && f.t > B.wind) ((f.swung = true), sfx("swing", p.pos, 1));
@@ -987,7 +1006,7 @@ function haulerStep(f, dt, d) {
   if (f.state === "think" && (f.wait -= dt * FEELN.wait) <= 0) ((f.state = "go"), (f.t = 9));
   if (f.state !== "go") return;
   if (d < (K.leap || 1.95) && f.see && (!K.leap || navLine(p.x, p.z, BODY.x, BODY.z))) {
-    if (foesBusy() < 2 && FOES.turn <= 0) {
+    if (foesMay(f)) {
       Object.assign(f, {
         state: "attack",
         t: 0,
@@ -998,19 +1017,27 @@ function haulerStep(f, dt, d) {
         lock: p.yaw,
         open: false,
       });
-      FOES.turn = 0.4;
+      foeTurns(f, 0.4);
       if (K.leap) sfx("knives", p.pos, 1);
       sfx("heave", p.pos, 1);
     }
     f.ways = 0;
     return;
   }
+  // from a few steps off, with nothing between you: at you
+  if (K.ram && f.see && d > K.ram[0] && d < K.ram[1] && (f.ramT = (f.ramT ?? foeRand(0.2, 1)) - dt) <= 0 && foesMay(f) && navLine(p.x, p.z, BODY.x, BODY.z)) {
+    Object.assign(f, { state: "attack", t: 0, blow: BLOWS[K.rams], ramT: foeRand(2.6, 4.4), hitDone: false, swung: false, sprung: false, lock: p.yaw, open: false, ways: 0 }); // prettier-ignore
+    foeTurns(f, 0.4);
+    sfx("heave", p.pos, 1);
+    sfx("charge", p.pos, 1);
+    return;
+  }
   // from further off: only who has such a blow (K.casts)
-  if (K.casts && f.see && d > 3 && d < 12 && (f.castT = (f.castT ?? 1) - dt) <= 0 && foesBusy() < 2 && FOES.turn <= 0) {
+  if (K.casts && f.see && d > 3 && d < 12 && (f.castT = (f.castT ?? 1) - dt) <= 0 && foesMay(f)) {
     Object.assign(f, { state: "attack", t: 0, blow: BLOWS[K.casts[f.castN = ((f.castN ?? -1) + 1) % K.casts.length]], told: 0, castT: foeRand(2.2, 3.4), hitDone: false, swung: false, lock: p.yaw, open: false, ways: 0 }); // prettier-ignore
     f.tx = BODY.x;
     f.tz = BODY.z;
-    FOES.turn = 0.4;
+    foeTurns(f, 0.4);
     sfx("heave", p.pos, 1);
     sfx("charge", p.pos, 1);
     return;
@@ -1761,9 +1788,9 @@ function droneStep(f, dt) {
       wx = ((dx / d) * want - (dz / d) * f.side * 0.8) * K.pace;
       wz = ((dz / d) * want + (dx / d) * f.side * 0.8) * K.pace;
       f.wait -= dt * FEELN.wait;
-      if (f.wait <= 0 && f.see && d < 13 && foesBusy() < 2 && FOES.turn <= 0) {
+      if (f.wait <= 0 && f.see && d < 13 && foesMay(f)) {
         Object.assign(f, { state: "attack", t: 0, told: 0, shape: SHAPES[K.shapes[f.shape0++ % K.shapes.length]], slow: 1 });
-        FOES.turn = 0.5;
+        foeTurns(f, 0.5);
         f.slow = foeSign(f, 0.5, false) ? 1.45 : 1;
         sfx("droneWind", p.pos, 1);
       }
