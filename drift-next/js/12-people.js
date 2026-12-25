@@ -796,7 +796,10 @@ function poseWeight(p, dt) {
   // sitting down and getting up takes 1.2 s: the feet stay, the hips travel back and down
   p.sit = clamp(p.sit + (p.sitting ? dt : -dt) / (p.seat && p.seat.h - p.base < 0.2 ? 1.8 : 1.25), 0, 1);
   const S = smooth(p.sit);
-  p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 3.2 * dt);
+  // (down and up with a start and an end to it, never a drop)
+  const t = Math.min(dt, 0.034);
+  p.W[WK.duck] += ((p.crouchWant - p.crouch) * 70 - p.W[WK.duck] * 16.5) * t;
+  p.crouch += p.W[WK.duck] * t;
   poseStep(p, dt);
   const out = p.stance.hips * (1 - p.moving) * p.k;
   let hx = p.pos[0] + s * p.sway + c * out,
@@ -932,7 +935,8 @@ function poseSkirt(p, dt) {
   const top = SKIRT[0] * k,
     rest = 0.11 * k;
   let front = 0,
-    back = 0;
+    back = 0,
+    out = 1; // (and how much wider than cut the legs in it push it)
   for (let h = 1; h <= 4; h++) {
     const y = lerp(SKIRT[0], SKIRT[1], h / 4) * k,
       down = top - y;
@@ -941,8 +945,10 @@ function poseSkirt(p, dt) {
         u = clamp((LEGS[n + 1] - y) / Math.max(0.01, LEGS[n + 1] - LEGS[n + 4]), 0, 1),
         z = lerp(LEGS[n + 2], LEGS[n + 5], u),
         r = (n % 9 === 0 ? 0.08 : 0.068) * k * (0.7 + p.w * 0.3);
-      front = Math.max(front, (z + r - rest) / down);
-      back = Math.max(back, (r - z - rest) / down);
+      out = -softMin(-out, -((i ? -1 : 1) * lerp(LEGS[n], LEGS[n + 3], u) + r + 0.022 * k) / (lerp(0.17, 0.196, h / 4) * k * (0.6 + p.w * 0.4)), 0.02);
+      // (one leg or one height takes over from another without a jerk)
+      front = -softMin(-front, -(z + r - rest) / down, 0.025);
+      back = -softMin(-back, -(r - z - rest) / down, 0.025);
     }
   }
   S[3] = (S[3] + (-p.v * 0.09 - S[2]) * 60 * dt) * Math.max(0, 1 - 5 * dt);
@@ -951,8 +957,8 @@ function poseSkirt(p, dt) {
     fast = Math.min(1, 24 * dt),
     toF = Math.max(front, S[2]),
     toB = Math.max(back, -S[2]);
-  S[0] = Math.max(front, S[0] + (toF - S[0]) * (toF > S[0] ? fast : slow));
-  S[1] = Math.max(back, S[1] + (toB - S[1]) * (toB > S[1] ? fast : slow));
+  S[0] = -softMin(-front, -(S[0] + (toF - S[0]) * (toF > S[0] ? fast : slow) - 0.012), 0.025);
+  S[1] = -softMin(-back, -(S[1] + (toB - S[1]) * (toB > S[1] ? fast : slow) - 0.012), 0.025);
   for (let e = 0; e < 4; e++) {
     const m = p.parts.skirt[e].mat,
       // a point d below the top moves forward by lean * d; a gusset's own z runs from the back's edge (0) to the front's
@@ -977,7 +983,7 @@ function poseSkirt(p, dt) {
         o = lerp(o, at[c], q);
       }
       else if (S1 > 0 && e === 1) ((y = lerp(y, R.y[c] * short, S1)), (o = lerp(o, at[c] - R.z[c] * 0.09, S1)));
-      m[c] = R.x[c];
+      m[c] = R.x[c] * out;
       m[4 + c] = y;
       m[8 + c] = z;
       m[12 + c] = o;

@@ -273,7 +273,7 @@ const W = (() => {
       if (i > 240) eye.see(p, i * DT);
     }
     const name = `${who} ${v} m/s${way ? (Math.abs(way) > 2 ? " back" : way > 0 ? " right" : " left") : ""}${more.crouchWant ? " crouched" : ""}`;
-    return name.padEnd(24) + eye.tell(v > 2.5, name);
+    return name.padEnd(24) + eye.tell(v > 2.5 || (way !== 0 && v > 2), name);
   }
   // the four walls of a scenario, drawn into a trace
   function measure(whos) {
@@ -281,7 +281,7 @@ const W = (() => {
     W.failed.length = 0;
     for (const who of whos.split(",")) {
       for (const v of [0.5, 0.95, 1.4, 2, 2.4, 2.8, 3.2, 3.7, 4.3]) out.push(steady(who, v));
-      for (const [v, a] of [[0.8, Math.PI], [1.5, Math.PI], [0.8, Math.PI / 2], [1.5, Math.PI / 2], [1.5, -Math.PI / 2], [1.5, 0.8]]) out.push(steady(who, v, a)); // prettier-ignore
+      for (const [v, a] of [[0.8, Math.PI], [1.5, Math.PI], [0.8, Math.PI / 2], [1.5, Math.PI / 2], [1.5, -Math.PI / 2], [2.2, Math.PI / 2], [1.5, 0.8]]) out.push(steady(who, v, a)); // prettier-ignore
       out.push(steady(who, 0.95, 0, { crouchWant: 1 }), steady(who, 1.5, Math.PI / 2, { crouchWant: 0.16 }));
       for (const name in DO) {
         const p = begin(name, who),
