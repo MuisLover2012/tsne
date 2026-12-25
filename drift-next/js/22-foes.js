@@ -158,6 +158,7 @@ function foeBack(f, x, z, yaw) {
   });
   if (f.K.fly) return droneBack(f, x, z, yaw);
   p.hidden = f.tool.hidden = false;
+  f.ff.fill(0);
   if (f.plate) f.plate.hidden = false;
   if (f.tool2) f.tool2.hidden = false;
   p.shut = false;
@@ -212,6 +213,7 @@ function foeMake(d, nth = 0, made) {
     p, K, kind: d.kind, body, hp: K.hp, hurt: 0, state: "idle", t: 0, wait: 0, vx: 0, vz: 0, way: new Float32Array(128), ways: 0, wayI: 0, goal: [[0, 0]], seen: 0, awake: false, shape: null, shape0: Math.floor(Math.random() * 5), told: 0,
     W: frameKept(), tool: null, tip: null, aim: 0, aimWant: 0, charge: 0, tx: 0, tz: 0, ty: 1.2, blow: null, blowN: 0, hitDone: false, dead: false, rag: null, open: false, stepT: 0, x0: d.x, z0: d.z, see: false, seeT: Math.random() * 0.2,
   }; // prettier-ignore
+  f.ff = foeFeelNew(); // (how the body moves: 67)
   f.tool = toolBuild(K.tool, p.room);
   PLACE.movers.push(f.tool);
   if (K.tool === "blades") PLACE.movers.push((f.tool2 = toolBuild(K.tool, p.room)));
@@ -245,6 +247,7 @@ function foeMake(d, nth = 0, made) {
   return f;
 }
 function foeGrip(f, i) {
+  if (!i && f.K.shield && !f.shield) return void armRest(f.p, 0, 0.4); // (his plate is gone)
   const a = armGo(f.p, i, "world", 0.05, 0.95);
   a.hasF = true;
   a.grip = GRIP.hold;
@@ -339,25 +342,40 @@ function toolPlace(f) {
     W = f.W,
     k = p.k;
   if (f.K.gun) {
-    // low across the body, or up at the shoulder and pointing at you
-    const u = smooth(f.aim);
-    IN[0] = lerp(-0.12, -0.115, u) * k;
-    IN[1] = lerp(0.02, 0.235, u) * k;
-    IN[2] = lerp(0.2, 0.25, u) * k;
+    // low across the body, or up at the shoulder and pointing at you; before a wall: up in front of the chest (67)
+    const u = smooth(f.aim), q = f.ff, h = q[FF.tuck], n = q[FF.lift]; // prettier-ignore
+    IN[0] = lerp(lerp(-0.12, -0.1, u), -0.09, h) * k;
+    IN[1] = lerp(lerp(0.03, 0.285, u) + 0.13 * n, 0.12, h) * k;
+    IN[2] = lerp(lerp(0.2, 0.23, u), 0.15, h) * k;
     atIn(W.p, C);
     vset(FA, f.tx - W.p[0], f.ty - W.p[1], f.tz - W.p[2]);
     vunit(FA);
+    // (never further round than his arms go)
+    const ahead = vdot(FA, C.z);
+    if (ahead < 0.55) vunit(vadd(FA, FA, C.z, 0.55 - ahead));
     IN[0] = 0.5;
     IN[1] = -0.42;
     IN[2] = 0.75;
     alongIn(FB, C);
     vunit(vmix(W.x, FB, FA, u));
+    if (h > 0.01) {
+      IN[0] = 0.25;
+      IN[1] = 0.95;
+      IN[2] = 0.16;
+      alongIn(FB, C);
+      vunit(vmix(W.x, W.x, FB, h));
+    }
+    foeGunEase(f, W.x);
+    vadd(W.p, W.p, W.x, -q[FF.kick]);
+    W.x[1] += q[FF.rise] - (q[FF.load] > 0 ? 0.25 * Math.sin(Math.PI * clamp(q[FF.load] / 0.95, 0, 1)) : 0);
+    vunit(W.x);
   } else {
     // the bar's own way through its keys, turned with the hips
     const K = f.blow ? f.blow.keys : f.K.shield ? BLOWS.carry1 : f.tool2 ? BLOWS.carry2 : BLOWS.carry,
       R = p.root;
     for (let i = 1; i < 8; i++) TOOLK[i] = gunKeys(K, f.blow ? f.t : 0, i);
     if (f.state === "stagger") ((TOOLK[2] -= 0.12), (TOOLK[5] -= 0.7));
+    foeToolEase(f, TOOLK); // (67)
     const c = Math.cos(TOOLK[4]),
       s = Math.sin(TOOLK[4]),
       e = Math.cos(TOOLK[5]),
@@ -404,10 +422,26 @@ function handOnTool(f, i, a, o) {
     a.curl = 0.95;
   } else if (f.K.gun) {
     if (i) (vadd(o, W.p, W.y, -0.045), vset(a.n, -W.z[0], -W.z[1], -W.z[2]), vadd(a.f, W.x, W.y, -0.35), (a.curl = 0.95));
-    else (vadd(o, W.p, W.x, 0.28), vadd(o, o, W.y, -0.008), vcopy(a.n, W.y), vadd(a.f, W.z, W.x, 0.35), (a.curl = 0.7));
+    else {
+      (vadd(o, W.p, W.x, 0.28), vadd(o, o, W.y, -0.008), vcopy(a.n, W.y), vadd(a.f, W.z, W.x, 0.35), (a.curl = 0.7));
+      const t = f.ff[FF.load] / 0.95;
+      if (t > 0) {
+        // down to the belt for a new cell, and up with it
+        const u = smooth(clamp(Math.min((1 - t) * 3.6, t * 2.6), 0, 1));
+        IN[0] = 0.13 * f.p.k;
+        IN[1] = -0.2 * f.p.k;
+        IN[2] = 0.17 * f.p.k;
+        atIn(FD, f.p.chest);
+        vmix(o, o, FD, u);
+        vadd(o, o, f.p.chest.z, 0.1 * Math.sin(Math.PI * u));
+      }
+    }
   } else {
-    // the right hand at the end, the left further up, palms to each other
-    vadd(o, W.p, W.x, i || f.tool2 ? 0 : 0.4);
+    // the right hand at the end, the left further up (it slides along the bar as far as its arm goes), palms to each other
+    let far = i || f.tool2 ? 0 : 0.4;
+    if (far) for (const most = 0.5 * f.p.k; far > 0.1; far -= 0.03) if (vdist(vadd(o, W.p, W.x, far), a.sh) < most) break;
+    if (far) far = f.ff[FF.slide] = f.ff[FF.slide] ? lerp(f.ff[FF.slide], far, 0.35) : far;
+    vadd(o, W.p, W.x, far);
     IN[0] = i ? 0.55 : -0.45;
     IN[1] = -0.2;
     IN[2] = 0.75;
@@ -416,7 +450,7 @@ function handOnTool(f, i, a, o) {
     if (vdot(a.n, a.n) < 1e-4) vcopy(a.n, W.y);
     vunit(a.n);
     vcross(a.f, W.x, a.n);
-    if (a.f[1] > 0 === !!i && Math.abs(a.f[1]) > 0.2) vset(a.f, -a.f[0], -a.f[1], -a.f[2]);
+    foeFistTurn(f, i, a); // (67)
   }
 }
 function toolWrite(f) {
@@ -614,7 +648,7 @@ function foesTick(dt) {
       continue;
     }
     FOES.live++;
-    const q = ARMS.zones.length ? dt * armsPace(f.p.x, 1.1, f.p.z, 0.3) : dt; // (the Still, 43)
+    const q = impactLag(f, ARMS.zones.length ? dt * armsPace(f.p.x, 1.1, f.p.z, 0.3) : dt); // (the Still, 43; a hit, 46)
     f.K.fly ? droneStep(f, q) : foeStep(f, q);
     if (f.charge > 0.03 && (!tip || f.charge > tip.charge)) tip = f;
   }
@@ -697,7 +731,6 @@ function foeStep(f, dt) {
     walk = f.state === "go";
     if (f.state === "stagger") {
       if (f.t > f.wait) ((f.state = "think"), (f.t = 0), (f.wait = 0.25));
-      lean = -0.22;
     } else if (K.gun) {
       const s = gunnerStep(f, dt, d);
       aim = s;
@@ -720,7 +753,8 @@ function foeStep(f, dt) {
         l = len2(x, z);
       if (l < 0.2 && f.wayI >= f.ways - 1) f.ways = 0;
       else {
-        const v = f.awake ? f.fast || K.pace : f.slowly || 1.05;
+        let v = f.awake ? f.fast || K.pace : f.slowly || 1.05;
+        if (f.wayI >= f.ways - 1 && (K.gun || !f.awake)) v = foeArrive(v, l);
         vx = (x / l) * v;
         vz = (z / l) * v;
         if (!f.awake || (!f.see && d > 4)) face = Math.atan2(z, x);
@@ -733,14 +767,10 @@ function foeStep(f, dt) {
     const x = p.x - g.p.x,
       z = p.z - g.p.z,
       l = len2(x, z) || 1;
-    if (l < 1.1) ((vx += (x / l) * (1.1 - l) * 2), (vz += (z / l) * (1.1 - l) * 2));
+    // (straight off, and a little round each other, so that a wall at his back does not hold him there)
+    if (l < 1.1) ((vx += ((x - z * 0.5) / l) * (1.1 - l) * 2.4), (vz += ((z + x * 0.5) / l) * (1.1 - l) * 2.4));
   }
-  const ax = vx + (f.kickX || 0) - f.vx,
-    az = vz + (f.kickZ || 0) - f.vz,
-    al = len2(ax, az),
-    ak = al > 1e-6 ? Math.min(1, ((f.kickX || f.kickZ ? 150 : 7) * dt) / al) : 0;
-  f.vx += ax * ak;
-  f.vz += az * ak;
+  foeSteer(f, dt, vx, vz); // (67)
   if (f.kickX || f.kickZ)
     ((f.kickX *= Math.exp(-7 * dt)), (f.kickZ *= Math.exp(-7 * dt)), len2(f.kickX, f.kickZ) < 0.15 && (f.kickX = f.kickZ = 0));
   // walls stop them, one way at a time, and no one is pushed over the edge
@@ -756,29 +786,15 @@ function foeStep(f, dt) {
   if (p.path) ((f.goal[0][0] = p.x + (f.vx / v) * 3), (f.goal[0][1] = p.z + (f.vz / v) * 3));
   p.leg = 0;
   p.face = face;
-  const t = turnTo(p.yaw, face),
-    rate = f.blow ? 1.6 : 4.2;
-  p.yaw += clamp(t, -rate * dt, rate * dt) * Math.min(1, 0.35 + Math.abs(t) * 2);
+  foeOff(f, dt);
+  foeTurn(f, dt, face);
   vset(p.pos, p.x, 0, p.z);
+  if (f.K.leap) foeLeaps(f, dt); // (67)
   stepFeet(p, dt, v ? f.vx / v : 0, v ? f.vz / v : 0);
-  p.twistWant = twist;
-  p.leanWant = lean;
-  if (f.blow)
-    ((p.twist += (twist - p.twist) * Math.min(1, 16 * dt)),
-      (p.crouchWant = Math.max(0, lean - 0.1) * 0.9),
-      (p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 9 * dt)));
-  else
-    p.crouchWant =
-      f.state === "stagger"
-        ? 0.25
-        : f.awake
-          ? f.K.gun && squadDucks(f)
-            ? 1.55
-            : 0.16
-          : f.state === "search" || f.state === "check"
-            ? 0.08
-            : 0;
   f.aim += (aim - f.aim) * (1 - Math.exp(-9 * dt));
+  foeTrunk(f, dt, face, twist, lean, f.aim);
+  if (K.gun) (foeTuck(f, dt), foeLoads(f, dt));
+  f.ff[FF.hitN] *= Math.exp(-14 * dt);
   personPose(p, dt);
   if (f.plate && !f.shieldFall) platePlace(f, dt);
   toolWrite(f);
@@ -817,7 +833,7 @@ function foeFires(f, S, since) {
   for (; f.told < S.shots.length && since >= S.shots[f.told].t; f.told++) {
     const s = S.shots[f.told];
     if (!f.told || S.shots[f.told - 1].t !== s.t)
-      (sfx(S.sound, f.p.pos, 1), (f.charge = 0.9 + Math.random() * 0.4), (f.p.leanV -= S.sound === "gate" ? 1.1 : 0.3));
+      (sfx(S.sound, f.p.pos, 1), (f.charge = 0.9 + Math.random() * 0.4), foeKick(f, s.v < 45 ? 2 : s.hurt > 1 ? 2.6 : 1));
     foeShotNew(f, s);
   }
 }
@@ -853,7 +869,7 @@ function gunnerStep(f, dt, d) {
       foeAim(f, dt, 6);
       f.charge = Math.max(0, f.charge - dt * 16);
       foeFires(f, S, f.t - wind);
-      if (f.told >= S.shots.length && f.t > wind + S.shots[S.shots.length - 1].t + 0.25) ((f.state = "think"), (f.t = 0), (f.charge = 0), (f.wait = foeRand(...K.rest)), (f.moved = !!f.cover && (f.stays = (f.stays || 0) + 1) < SQN.stay)); // prettier-ignore
+      if (f.told >= S.shots.length && f.t > wind + S.shots[S.shots.length - 1].t + 0.25) ((f.state = "think"), (f.t = 0), (f.charge = 0), (f.wait = foeRand(...K.rest)), (f.moved = !!f.cover && (f.stays = (f.stays || 0) + 1) < SQN.stay), foeEmpties(f)); // prettier-ignore
     }
     return 1;
   }
@@ -862,11 +878,12 @@ function gunnerStep(f, dt, d) {
   const hip = f.state === "go" && hipFires(f, dt, d);
   if (!hip) f.hip = null;
   if (f.state === "go" && (!f.ways || f.t > (f.job === "flank" ? 8 : 4)))
-    ((f.state = "think"), (f.t = 0), (f.wait = Math.min(f.wait, 0.3)));
+    ((f.state = "think"), (f.t = 0), (f.wait = Math.min(f.wait, 0.3)), (f.beat = foeRand(0.15, 0.5)));
   if (f.state === "think") {
-    f.wait -= dt;
+    f.wait -= dt * FEELN.wait;
     if (f.see && !f.moved && d < 6.5 && GUN.id === "torch") squadSay(f, "keepoff"); // (nobody stays near a torch)
-    if (!f.moved && f.t > 0.12) {
+    if (!f.moved && f.t > (f.beat || 0.12)) {
+      f.beat = foeRand(0.1, 0.35); // (he stands for a moment before he goes again, each his own time)
       // somewhere else, from where you can be seen
       f.moved = true;
       f.cover = f.spot = null;
@@ -951,7 +968,7 @@ function haulerStep(f, dt, d) {
     return;
   }
   f.charge = 0;
-  if (f.state === "think" && (f.wait -= dt) <= 0) ((f.state = "go"), (f.t = 9));
+  if (f.state === "think" && (f.wait -= dt * FEELN.wait) <= 0) ((f.state = "go"), (f.t = 9));
   if (f.state !== "go") return;
   if (d < (K.leap || 1.95) && f.see && (!K.leap || navLine(p.x, p.z, BODY.x, BODY.z))) {
     if (foesBusy() < 2 && FOES.turn <= 0) {
@@ -1020,6 +1037,14 @@ function foeShot(x, y, z, a, v, h, vy = 0) {
 }
 function foeShotEnd(s, spark) {
   s.on = false;
+  if (spark && s.round) {
+    // (a round of theirs bites into what you stand behind)
+    vset(FA, s.vx, s.vy, s.vz);
+    vunit(FA);
+    vset(FB, s.x, s.y, s.z);
+    const d = useRay(FB, FA, 0.5);
+    if (d < 0.49) return (vadd(FB, FB, FA, d), impactWall(FB, FA, 0.6));
+  }
   if (spark) for (let i = 0; i < 3; i++) fxSpark(s.x, s.y, s.z, -s.vx * 0.2, 0.7, -s.vz * 0.2, 2.6, 0.25);
 }
 // one shot goes on for `step` seconds, and meets what is in its way
@@ -1157,8 +1182,7 @@ function foeHurt(f, n, dir, at, head, through) {
   const p = f.p,
     c = Math.cos(p.yaw),
     s = Math.sin(p.yaw),
-    front = -(dir[0] * c + dir[2] * s),
-    side = dir[0] * s - dir[2] * c;
+    front = -(dir[0] * c + dir[2] * s);
   if (!f.awake) n *= 2; // (they did not see it coming)
   foeWake(f, !ARMS.quiet && !f.K.fly);
   if (f.shield && !through && front > 0.25 && !f.open && f.state !== "stagger") {
@@ -1178,11 +1202,9 @@ function foeHurt(f, n, dir, at, head, through) {
   } else sfx("thud", at, 1);
   f.hp -= n;
   f.hurt += n * (f.open ? 1.6 : 1);
-  // the body takes it: bent and twisted away from where it came
-  p.leanV -= front * 2.2 * Math.min(1.5, n + 0.4);
-  p.twist += side * 0.16;
-  p.tilt += side * 0.07;
-  if (f.hp <= 0) return foeFall(f, dir, 2.6 + n * 0.6, head);
+  // the body takes it: bent and twisted away from where it came (67)
+  foeFlinch(f, n, dir, at, head);
+  if (f.hp <= 0) return foeFall(f, dir, 1.2 + 0.7 * Math.max(n, f.ff[FF.hitN]), head);
   if (f.hurt >= f.K.poise) foeStagger(f, dir, 1.6);
 }
 function foeStagger(f, dir, push) {
@@ -1204,7 +1226,7 @@ function foeStagger(f, dir, push) {
   const l = len2(dir[0], dir[2]) || 1;
   f.kickX = (dir[0] / l) * push * 1.6;
   f.kickZ = (dir[2] / l) * push * 1.6;
-  f.p.leanV -= 2.6;
+  foeReel(f, dir, push);
   if (!f.K.fly) sfx("grunt", f.p.pos, 1);
 }
 // one of them within reach of a shot (for shots that are yours now, and for the one you hold in front of you)
@@ -1313,20 +1335,21 @@ function foeFall(f, dir, push, head) {
   if (i >= 0) PEOPLE.splice(i, 1);
   toWorld(HEAD, p.neck, 0, 0.12 * p.k, 0);
   const pts = [p.feet[0].hip, p.feet[1].hip, p.arms[0].sh, p.arms[1].sh, HEAD, p.feet[0].knee, p.feet[1].knee, p.feet[0].ankle, p.feet[1].ankle, p.arms[0].el, p.arms[1].el, p.arms[0].wr, p.arms[1].wr], // prettier-ignore
-    R = { a: new Float64Array(39), b: new Float64Array(39), t: 0, still: 0, links: [] },
-    l = len2(dir[0], dir[2]) || 1;
+    R = { a: new Float64Array(39), b: new Float64Array(39), on: new Uint8Array(13), t: 0, still: 0, links: [], prop: 0, calm: 0, floor: p.base || 0 },
+    l = len2(dir[0], dir[2]) || 1,
+    // where it took him, and how he goes: the part that was hit flies, the knees give, and a hard shot takes him off his feet
+    hitY = f.ff[FF.hitY] || 1.25,
+    hard = clamp((push - 3) / 4, 0, 1),
+    c = Math.cos(p.yaw),
+    s = Math.sin(p.yaw),
+    first = Math.random() < 0.5 ? 0 : 1; // (the knee that gives first)
   pts.forEach((v, n) => {
-    const up = n === 4 ? (head ? 1.5 : 1.1) : n === 2 || n === 3 ? 1 : n > 8 ? 0.8 : n < 2 ? 0.45 : 0.1;
+    const y = (v[1] - R.floor) / p.k,
+      near = head ? (n === 4 ? 1.5 : n < 4 ? 0.28 : 0.1) : Math.exp(-(((y - hitY) / 0.42) ** 2)) + (n < 5 ? 0.22 + 0.35 * hard : 0.05 + 0.3 * hard),
+      knee = n === 5 || n === 6 ? (n - 5 === first ? 1.7 : 0.8) * (1 - hard) + 0.2 : 0;
     for (let j = 0; j < 3; j++) {
-      const vel =
-        (j === 0
-          ? f.vx * 0.8 + (dir[0] / l) * push * up
-          : j === 2
-            ? f.vz * 0.8 + (dir[2] / l) * push * up
-            : n > 4 && n < 7
-              ? 0.3
-              : 0) +
-        (Math.random() - 0.5) * 0.7;
+      const way = j === 0 ? dir[0] / l : j === 2 ? dir[2] / l : 0, ahead = j === 0 ? c : j === 2 ? s : 0; // prettier-ignore
+      const vel = (j === 0 ? f.vx * 0.85 : j === 2 ? f.vz * 0.85 : n < 5 ? 1.3 * hard - 0.7 * (1 - hard) : 0) + way * push * near + ahead * knee + (Math.random() - 0.5) * (n > 8 ? 1.4 : 0.6); // prettier-ignore
       R.a[n * 3 + j] = v[j];
       R.b[n * 3 + j] = v[j] - vel / 120;
     }
@@ -1338,10 +1361,16 @@ function foeFall(f, dir, push, head) {
   for (const [a, b] of [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2], [4, 2], [4, 3], [0, 5], [5, 7], [1, 6], [6, 8], [2, 9], [9, 11], [3, 10], [10, 12]]) link(a, b); // prettier-ignore
   const k = p.k;
   for (const [a, b, d] of [[4, 0, 0.55], [4, 1, 0.55], [0, 7, 0.42], [1, 8, 0.42], [2, 11, 0.26], [3, 12, 0.26], [5, 6, 0.17], [7, 8, 0.15], [5, 2, 0.34], [6, 3, 0.34], [5, 8, 0.2], [6, 7, 0.2], [9, 0, 0.2], [10, 1, 0.2], [11, 12, 0.12], [11, 0, 0.2], [12, 1, 0.2]]) link(a, b, d * k); // prettier-ignore
+  // no two lie the same: how far each leg and arm still stretches in the end (they get there by themselves, 1.1 m a second)
+  R.long = [[0, 7, 0.62 + 0.21 * Math.random()], [1, 8, 0.62 + 0.21 * Math.random()], [2, 11, 0.34 + 0.18 * Math.random()], [3, 12, 0.34 + 0.18 * Math.random()]].map(([a, b, d]) => { // prettier-ignore
+    const now = len3(R.a[a * 3] - R.a[b * 3], R.a[a * 3 + 1] - R.a[b * 3 + 1], R.a[a * 3 + 2] - R.a[b * 3 + 2]);
+    return R.links.push([a, b, Math.max(now, d * k), 2]), Math.min(now, d * k);
+  });
   // (the same weights, now lists the clock can run through without looking anything up)
   R.n = R.links.length;
   R.li = Int32Array.from(R.links.flatMap(q => [q[0], q[1], q[3]]));
   R.ld = Float64Array.from(R.links.map(q => q[2]));
+  R.back = Math.random() < 0.75;
   f.rag = R;
   p.shut = true;
   p.talk = 0;
@@ -1364,7 +1393,12 @@ function ragStep(f, dt) {
     R.t += 1 / 120;
     moved = ragSolve(R);
   }
-  if (!R.thud && R.a[1] < 0.24 && R.t > 0.15) ((R.thud = true), sfx("bodyFall", p.pos, 1));
+  if (!R.thud && R.t > 0.15 && (R.on[0] || R.on[1] || R.on[2] || R.on[3])) {
+    // the weight of him comes down
+    R.thud = true;
+    sfx("bodyFall", p.pos, 1);
+    for (let i = 0; i < 4; i++) impactBit(2, R.a[6] + impactWild(0.5), R.a[7] - 0.06, R.a[8] + impactWild(0.5), impactWild(1.6), 0.25, impactWild(1.6), 0.09, 0.9, DUST);
+  }
   R.still = moved < 0.0011 ? R.still + dt : 0;
   ragPose(f);
 }
@@ -1372,24 +1406,37 @@ function ragSolve(R) {
   const a = R.a,
     b = R.b;
   let most = 0;
+  // (once he hardly moves any more, every bit of trembling dies away)
+  const calm = 1 - 0.32 * smooth(clamp(R.calm / 0.5 - 0.3, 0, 1));
   for (let n = 0; n < 13; n++) {
     const i = n * 3,
-      low = a[i + 1] < RAG_R[n] + 0.012,
-      drag = low ? 0.86 : 0.995; // (cloth on the deck hardly slides)
+      drag = (R.on[n] ? 0.84 : 0.996) * calm; // (cloth on the deck hardly slides)
     for (let j = 0; j < 3; j++) {
-      const v = (a[i + j] - b[i + j]) * (j === 1 ? 0.995 : drag);
+      const v = (a[i + j] - b[i + j]) * (j === 1 ? 0.996 * calm : drag);
       b[i + j] = a[i + j];
       a[i + j] += v - (j === 1 ? 9.8 / 14400 : 0);
     }
+    if (R.on[n]) R.on[n]--;
   }
-  // nobody comes to rest sitting up: a trunk that still stands tips over the way it leans
+  for (let i = 0; i < 4; i++) {
+    const q = R.n - 4 + i;
+    if (R.ld[q] > R.long[i]) R.ld[q] = Math.max(R.long[i], R.ld[q] - 1.1 / 120);
+  }
+  // nobody comes to rest sitting up: a trunk that still stands tips over the way it leans. But with a wall at his back he may stay as he slid down it
   if (R.t > 0.45 && a[7] + a[10] - a[1] - a[4] > 0.34) {
     const x = a[6] + a[9] - a[0] - a[3],
       z = a[8] + a[11] - a[2] - a[5],
       l = Math.sqrt(x * x + z * z) || 1;
-    for (const n of RAG_TOP)
-      ((a[n * 3] += ((l > 0.05 ? x / l : 1) * 5) / 14400), (a[n * 3 + 2] += ((l > 0.05 ? z / l : 0) * 5) / 14400));
-    R.still = 0;
+    if (R.back && !R.prop && (R.on[0] || R.on[1])) R.prop = ragProp(a) ? 1 : 0;
+    if (!R.prop) {
+      for (const n of RAG_TOP)
+        ((a[n * 3] += ((l > 0.05 ? x / l : 1) * 5) / 14400), (a[n * 3 + 2] += ((l > 0.05 ? z / l : 0) * 5) / 14400));
+      R.still = 0;
+    } else if (l > 0.02) {
+      // (he leans on it)
+      const o = ragAhead(a);
+      for (const n of [2, 3]) ((a[n * 3] -= (o[0] * 3) / 14400), (a[n * 3 + 2] -= (o[2] * 3) / 14400));
+    }
   }
   for (let it = 0; it < 7; it++) {
     for (let q = 0; q < R.n; q++) {
@@ -1399,7 +1446,7 @@ function ragSolve(R) {
         y = a[j + 1] - a[i + 1],
         z = a[j + 2] - a[i + 2],
         d = Math.sqrt(x * x + y * y + z * z) || 1e-6;
-      if (R.li[q * 3 + 2] && d >= R.ld[q]) continue;
+      if (R.li[q * 3 + 2] && (R.li[q * 3 + 2] === 1 ? d >= R.ld[q] : d <= R.ld[q])) continue; // (1: never nearer, 2: never further)
       const k = ((d - R.ld[q]) / d) * 0.5;
       a[i] += x * k;
       a[i + 1] += y * k;
@@ -1411,9 +1458,10 @@ function ragSolve(R) {
     // knees bend forward, never back
     ragKnee(a, 0, 5, 7);
     ragKnee(a, 1, 6, 8);
-    for (let n = 0; n < 13; n++) ragSolid(a, n * 3, RAG_R[n]);
+    for (let n = 0; n < 13; n++) ragSolid(R, n, RAG_R[n]);
   }
   for (let i = 0; i < 39; i++) most = Math.max(most, Math.abs(a[i] - b[i]));
+  R.calm = most < 0.0026 && R.t > 0.6 ? R.calm + 1 / 120 : Math.max(0, R.calm - 1 / 60);
   return most;
 }
 const RZ = v3();
@@ -1433,9 +1481,18 @@ function ragKnee(a, h, k, n) {
   const m = (0.01 - ahead) * 0.4;
   for (let i = 0; i < 3; i++) ((a[k + i] += RZ[i] * m), (a[h + i] -= RZ[i] * m * 0.25), (a[n + i] -= RZ[i] * m * 0.25));
 }
-// keep a weight out of the deck and the boxes
-function ragSolid(a, i, r) {
-  const L = stillAt(a[i], a[i + 2]);
+// is there something upright close behind the shoulders
+function ragProp(a) {
+  const o = ragAhead(a);
+  vset(LOOK_O, (a[6] + a[9]) / 2, (a[7] + a[10]) / 2, (a[8] + a[11]) / 2);
+  vset(LOOK_D, -o[0], 0, -o[2]);
+  if (len2(o[0], o[2]) < 0.4) return false;
+  vunit(LOOK_D);
+  return stillRay(LOOK_O, LOOK_D, 0.32) < 0.3;
+}
+// keep weight n out of the deck and the boxes. What it runs into stops it: it never springs back, and what was inside a crate comes out softly
+function ragSolid(R, n, r) {
+  const a = R.a, b = R.b, i = n * 3, L = stillAt(a[i], a[i + 2]); // prettier-ignore
   if (!L) return;
   for (let c = 0; c < L.length; c++) {
     const s = L[c],
@@ -1444,16 +1501,31 @@ function ragSolid(a, i, r) {
       z = a[i + 2] - clamp(a[i + 2], s[2], s[5]),
       d = Math.sqrt(x * x + y * y + z * z);
     if (d >= r) continue;
-    if (d > 1e-5) ((a[i] += (x / d) * (r - d)), (a[i + 1] += (y / d) * (r - d)), (a[i + 2] += (z / d) * (r - d)));
-    else if (s[4] - a[i + 1] < 0.35) a[i + 1] = s[4] + r;
+    let nx = 0, ny = 0, nz = 0, go = 0; // prettier-ignore
+    if (d > 1e-5) ((nx = x / d), (ny = y / d), (nz = z / d), (go = r - d));
     else {
-      const w = a[i] - s[0], e = s[3] - a[i], n = a[i + 2] - s[2], q = s[5] - a[i + 2], m = Math.min(w, e, n, q); // prettier-ignore
-      if (m === w) a[i] = s[0] - r;
-      else if (m === e) a[i] = s[3] + r;
-      else if (m === n) a[i + 2] = s[2] - r;
-      else a[i + 2] = s[5] + r;
+      const w = a[i] - s[0], e = s[3] - a[i], u = a[i + 2] - s[2], q = s[5] - a[i + 2], up = s[4] - a[i + 1], m = Math.min(w, e, u, q); // prettier-ignore
+      if (up < 0.35 || up < m) ((ny = 1), (go = up + r));
+      else if (m === w) ((nx = -1), (go = w + r));
+      else if (m === e) ((nx = 1), (go = e + r));
+      else if (m === u) ((nz = -1), (go = u + r));
+      else ((nz = 1), (go = q + r));
+      go = Math.min(go, 0.012);
     }
+    a[i] += nx * go;
+    a[i + 1] += ny * go;
+    a[i + 2] += nz * go;
+    const v = (a[i] - b[i]) * nx + (a[i + 1] - b[i + 1]) * ny + (a[i + 2] - b[i + 2]) * nz;
+    if (v > 0) ((b[i] += nx * v), (b[i + 1] += ny * v), (b[i + 2] += nz * v));
+    if (ny > 0.5) R.on[n] = 3;
   }
+}
+// the top of what is under (x, z) at the height y, or -9
+function floorUnder(x, y, z) {
+  const L = stillAt(x, z);
+  let top = -9;
+  if (L) for (const s of L) if (x > s[0] && x < s[3] && z > s[2] && z < s[5] && s[4] < y + 0.12 && s[4] > top) top = s[4];
+  return top;
 }
 const ragAt = (o, a, n) => vset(o, a[n * 3], a[n * 3 + 1], a[n * 3 + 2]);
 // the body's frames from its weights
@@ -1523,8 +1595,10 @@ function toolFall(f, dt) {
   W.p[1] += T.vy * dt;
   W.p[2] += T.vz * dt;
   const rest = f.K.tool === "bar" ? 0.052 : f.K.tool === "maul" ? 0.09 : f.K.gun ? 0.036 : 0.026,
+    far = f.tool.reach * 0.5,
+    floor = Math.max(floorUnder(W.p[0], W.p[1], W.p[2]), floorUnder(W.p[0] + W.x[0] * far, W.p[1] + W.x[1] * far, W.p[2] + W.x[2] * far)), // (over an edge it falls on)
     end = W.p[1] + W.x[1] * f.tool.reach,
-    low = Math.min(W.p[1], end);
+    low = Math.min(W.p[1], end) - Math.max(floor, -8);
   // whichever end is lower meets the deck first and the rest comes down after it
   if (low < rest && T.vy < 0) {
     if (T.vy < -1) sfx("toolFall", f.p.pos, 1);
@@ -1547,7 +1621,7 @@ function toolFall(f, dt) {
   vmix(W.y, W.y, FA, Math.min(1, dt * 6));
   vunit(vadd(W.y, W.y, W.x, -vdot(W.y, W.x)));
   vcross(W.z, W.x, W.y);
-  if (low < rest + 0.01 && Math.abs(T.vy) < 0.3 && Math.abs(W.x[1]) < 0.01) ((T.still = true), (W.p[1] = rest));
+  if (low < rest + 0.01 && Math.abs(T.vy) < 0.3 && Math.abs(W.x[1]) < 0.01) ((T.still = true), (W.p[1] = Math.max(floor, -8) + rest));
   if (f.tool2)
     ((f.W2.p[1] = Math.max(0.026, f.W2.p[1] - dt * 2.4)),
       (f.W2.x[1] *= Math.exp(-dt * 6)),
@@ -1584,7 +1658,7 @@ function droneMake(d, K) {
     p = { id: "drone" + FOES.list.length, x: d.x, z: d.z, y: 2.4, yaw: d.yaw || 0, face: 0, k: 1, w: 0.75, pos: [d.x, 2.4, d.z], feet: [], arms: [], pelvis: F, chest: F, neck: F, root: F, leanV: 0, twist: 0, tilt: 0, room, set hidden(v) { m.hidden = w.hidden = v; }, get hidden() { return m.hidden; } }, // prettier-ignore
     f = {
       p, K, kind: d.kind, body: { id: p.id, at: [d.x, -90, d.z], r: 0 }, hp: K.hp, hurt: 0, state: "idle", t: 0, wait: 1, vx: 0, vz: 0, way: new Float32Array(128), ways: 0, wayI: 0, goal: [[0, 0]], seen: 0, awake: false, shape: null, shape0: Math.floor(Math.random() * 5), told: 0, slow: 1,
-      W: frameKept(), W2: frameKept(), tool: w, tip: null, aim: 0, charge: 0, tx: d.x, tz: d.z, ty: 1.2, blow: null, blowN: 0, hitDone: false, dead: false, rag: null, open: false, see: false, seeT: Math.random() * 0.2, m, side: Math.random() < 0.5 ? 1 : -1, sink: 0, kickX: 0, kickZ: 0, bob: Math.random() * 6,
+      W: frameKept(), W2: frameKept(), ff: foeFeelNew(), tool: w, tip: null, aim: 0, charge: 0, tx: d.x, tz: d.z, ty: 1.2, blow: null, blowN: 0, hitDone: false, dead: false, rag: null, open: false, see: false, seeT: Math.random() * 0.2, m, side: Math.random() < 0.5 ? 1 : -1, sink: 0, kickX: 0, kickZ: 0, bob: Math.random() * 6,
       home: [d.x, d.z, d.yaw || 0], way0: d.way || null, wayN: 0, lx: d.x, lz: d.z, lost: 0, wary: false, known: null, look: v3(), stay: 2, ball: 0,
     }; // prettier-ignore
   f.tip = new Mover("fx", room, [0, -9, 0]);
@@ -1668,7 +1742,7 @@ function droneStep(f, dt) {
       const want = d < K.near ? -1 : d > K.far ? 1 : 0;
       wx = ((dx / d) * want - (dz / d) * f.side * 0.8) * K.pace;
       wz = ((dz / d) * want + (dx / d) * f.side * 0.8) * K.pace;
-      f.wait -= dt;
+      f.wait -= dt * FEELN.wait;
       if (f.wait <= 0 && f.see && d < 13 && foesBusy() < 2 && FOES.turn <= 0) {
         Object.assign(f, { state: "attack", t: 0, told: 0, shape: SHAPES[K.shapes[f.shape0++ % K.shapes.length]], slow: 1 });
         FOES.turn = 0.5;

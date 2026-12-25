@@ -4,7 +4,7 @@
 const ROUNDS = { on: true, theirs: [], yours: [], byT: 0, soft: 0, flames: [], fi: 0, tongue: 0, lickT: 0, heat: 0 };
 const ROUNDN = { best: 0.68, learn: 1.7, forget: 1.1, mend: 3.6, mendRate: 0.45 }; // best: how often the best shot hits you, standing still, near; mend: seconds till a part-lost mark comes back
 for (let i = 0; i < 150; i++) ROUNDS.flames.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, r: 0.1, seed: hash(i * 3.7), wet: false }); // prettier-ignore
-const RND = v3(), RNQ = v3(), BRASS = [0.95, 0.62, 0.2]; // prettier-ignore
+const RND = v3(), RNQ = v3(), BRASS = [0.5, 0.31, 0.1]; // prettier-ignore
 
 // ---- where a round goes ----
 // how likely f's next round is to find you
@@ -45,14 +45,14 @@ function roundNew(f, s) {
 // an empty one jumps out, to the right, and stays lying for a while
 function brassOut(x, y, z, side) {
   const v = 1.1 + Math.random() * 0.9;
-  impactBit(0, x, y, z, side[0] * v + impactWild(0.5), 1.4 + Math.random(), side[2] * v + impactWild(0.5), 0.0055, 5, BRASS);
+  impactBit(4, x, y, z, side[0] * v + impactWild(0.5), 1.4 + Math.random(), side[2] * v + impactWild(0.5), 0.0055, 5 + Math.random(), BRASS);
 }
 // it goes by your ear: a crack, and you flinch
 function roundBy(s) {
   if (FOES.t - ROUNDS.byT < 0.045 && FOES.t >= ROUNDS.byT) return;
   ROUNDS.byT = FOES.t;
   sfx("crack", [s.x, s.y, s.z], 0.9);
-  impactJolt(0.07);
+  roundWind(s); // (67)
 }
 // the lines of light: each as long as it has flown, at most two steps
 function roundsDraw() {

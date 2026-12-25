@@ -59,7 +59,8 @@ Who carries them: watchman, trooper, sprayer, sweeper, marksman (one round after
 **Where light is allowed**: people of today make powder, brass and lead: a flash, sparks, a thin streak. Torch, Arc and Tie are ship tools: fire, sparks, a cable. Only the relics (Echo, Swap, Still; `rare: true`) give a light nobody understands. Tamo tells you so (`SHOP_SHINE`). A new gun keeps to this.
 
 ## Impact (js/46-impact.js) and the test room (js/47-testroom.js)
-A hit stops the world for 20 to 115 ms (`impactStop`), throws bits, moves who is hit, jolts your eyes (less with "Head movement"), sounds deeper, and a shot leaves a mark that glows and cools.
+A hit holds only the one who is hit for a blink (`impactHold`); the world stops (30 to 60 ms, `impactStop`) for a heavy last hit, a very heavy one, or a blow on you. It throws bits, moves who is hit, jolts your eyes (less with "Head movement") and sounds deeper. A shot into steel gives sparks and a hole that cools, into a crate splinters of its colour; rounds of theirs do the same (`impactWall`).
+How a fighter's body does what 22 decides (setting off, braking, turning, leaning, flinching, loading) and what your own gun gives back (`muzzleFire`, `feelPunch`, one line for each gun in `MUZ_KIND`) is in js/67-fightfeel.js. To see and measure it: `tools/fightlook.js`.
 It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as they were. New weapons get it by calling `foeHurt`.
 "Test the fighting" on the start menu: `TRY_WHO` (who), `TRY_SET` (the rows). Test: `node tools/testroom.js`. Not there yet, and in the old game: crates and lamps that break, guards who take cover and call for help.
 
