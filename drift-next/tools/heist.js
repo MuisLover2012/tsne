@@ -70,6 +70,17 @@ const args = process.argv.slice(2),
         return log.join(" ") + " > " + (TRADE.on ? tradeAsk() + " pat " + TRADE.on.pat : "out");
       };
       window.gunL = () => TRADE.his.find(r => r.gun);
+      // E held (eyes on `spot`) until ready() or so many seconds are over
+      window.press = (ready, most = 6, spot) => {
+        for (let i = 0; i < most * 5 && !ready(); i++) {
+          if (spot) PLAYTEST.look(...val(spot));
+          PLAYTEST.hold("KeyE");
+          S(0.2);
+        }
+        PLAYTEST.hold("");
+        S(0.1);
+        return ready();
+      };
       window.wayTo = (pts, keys) => pts.every(q => PLAYTEST.walk(q[0], q[1], keys, 25) === true);
     });
   };
@@ -106,12 +117,21 @@ const args = process.argv.slice(2),
       S(2);
       out.gate = [gate(), heistMover("shopgate").open];
       out.walk = PLAYTEST.walk(11.4, -7.1, "", 4);
-      out.on = !!STAGE.on;
-      S(9);
+      out.on = TAMO.on;
+      PLAYTEST.walk(11.7, -8, "", 4);
+      for (let i = 0; i < 80 && TAMO.step !== "lever"; i++) S(0.2);
+      S(0.3);
+      out.pull = press(() => TAMO.step === "run", 5, [11.38, 1.42, -8.75]);
+      S(3);
       out.rail = TAMO.v;
-      S(13);
-      out.after = [!!STAGE.on, TAMO.on, lamps().join()];
-      S(16);
+      for (let i = 0; i < 40 && !TAMO.kettle.asked; i++) S(0.2);
+      const K = TAMO.kettle;
+      out.catch = press(() => K.st === "held", 3, () => [K.p[0], K.p[1] - 0.2, K.p[2]]);
+      S(0.5);
+      out.set = press(() => K.st === "done", 4, [12.24, 1.12, -8.64]);
+      for (let i = 0; i < 160 && TAMO.step; i++) S(0.2);
+      S(1);
+      out.after = [TAMO.on, lamps().join(), TAMO.who, fact("tamo.kettle")];
       out.end = [HEIST.mode, TAMO.on, +HEIST.gun.at[0].toFixed(2), +HEIST.gun.at[1].toFixed(2), HEIST.lid.to, gate()];
       tradeOpen("tamo", { want: "tack" });
       S(0.5);
@@ -119,20 +139,20 @@ const args = process.argv.slice(2),
       tradeShut(true);
       return out;
     });
-    say(r.before[0] === 0 && r.before[1] === "0.5,0,0,0,0" && r.gate[1] > 0.9 && r.on, "dark, gate down; it goes up for you", r);
-    say(r.rail > 0.5 && !r.after[0] && r.after[2] === "1,1,1,1,1" && r.end[0] === "front" && r.end[2] === 12.73 && r.end[3] < 1 && r.trade, "lamps, coats, rail; the gun in its case, he sells", r);
+    say(r.before[0] === 0 && r.before[1] === "0.5,0,0,0,0" && r.gate[1] > 0.9 && r.on === "show", "dark, gate down; it goes up for you", r);
+    say(r.pull && r.catch && r.set && r.rail > 0.5 && r.after.join() === ",1,1,1,1,1,you,caught" && r.end[0] === "front" && r.end[2] === 12.73 && r.end[3] < 1 && r.trade, "lamps, coats; you throw the lever, catch the kettle, set it down; the gun in its case, he sells", r);
     r = await p.evaluate(() => {
-      // skipped in the middle; and never seen, because you knocked on his pipe
+      // you walk out in the middle of it; and never seen, because you knocked on his pipe
       const out = {};
-      for (const t of [0.6, 5, 9.2, 13, 18]) {
+      for (const t of [0.6, 5, 9.2, 14, 19, 24]) {
         fresh("thief", 5, [], { first: true });
         SETHE.on = true;
         bodyPlace(11.1, -4.4, -1.57, 0);
         S(2);
         bodyPlace(11.4, -6.9, -1.57, 0);
         S(t);
-        const was = !!STAGE.on;
-        if (STAGE.on) stageStop(true);
+        const was = TAMO.on === "show" || TAMO.on === "hang";
+        bodyPlace(11.1, -4.4, 1.57, 0);
         S(17);
         out[t] = [was, HEIST.mode, HEIST.gun.at[1] < 1, TAMO.shop.rows.every(q => q[0].on === 1), TAMO.v < 0.01].join();
       }
@@ -146,7 +166,7 @@ const args = process.argv.slice(2),
       out.knock = [HEIST.mode, TAMO.pend, heistMover("shopgate").want, fact("tamo.shown")].join();
       return out;
     });
-    say([0.6, 5, 9.2, 13, 18].every(t => /true,(front|go|kettle),true,true,true/.test(r[t])) && /go,false,1,missed/.test(r.knock), "skipped at any moment, or never seen: everything in its place", r);
+    say([0.6, 5, 9.2, 14, 19, 24].every(t => /true,(front|go|kettle),true,true,true/.test(r[t])) && /go,false,1,missed/.test(r.knock), "walked out at any moment, or never seen: everything in its place", r);
   }
   if (only.includes("sethe")) {
     r = await p.evaluate(() => {
@@ -216,8 +236,11 @@ const args = process.argv.slice(2),
         heistCarry(false);
         heistYours();
         S(1.2);
-        const bad = picks.map(pickT).filter(Boolean);
+        const bad = [press(() => TAMO.find && TAMO.find.step === "seen", 4) ? "" : "not opened", ...picks.map(pickT)].filter(Boolean);
         endTalk();
+        S(1.6);
+        press(() => !TAMO.quake || TAMO.quake.over, 5, [11.38, 1.42, -8.75]) && fact("tamo.lever") === "you" || bad.push("lever: " + fact("tamo.lever"));
+        S(8);
         const save = ledgerOut();
         const w = lead();
         out[way] = [went, w, gearHas("tackshell"), !!storyGun(), !!fact("heist.gun"), bad.join()].join();
@@ -242,11 +265,14 @@ const args = process.argv.slice(2),
         delete SCENES.actors.tamo;
         heistMode("busy"); // (he stands still: how he hears and sees you is tried under `steal`)
         bodyPlace(11.75, -13.55, -1.57, 0);
-        S(7);
+        for (let i = 0; i < 20 && !TAMO.act; i++) S(0.2);
+        press(() => !TAMO.act, 4);
+        S(8);
         const use = at("The tin shutter");
         PLAYTEST.use();
-        S(6);
-        out[name] = [went, use, !!fact("story.knows.empty")].join();
+        for (let i = 0; i < 40 && !(TAMO.heave && TAMO.heave.act); i++) S(0.2);
+        press(() => went, 6, [11.7, 1, -14.75]);
+        out[name] = [went, use, fact("story.knows.empty") === "ticket"].join();
       }
       fresh("hauler", 4);
       went = "";
@@ -254,13 +280,20 @@ const args = process.argv.slice(2),
       heistCarry(false);
       heistYours();
       S(1.2);
-      const bad = ["at the roof", "eat it"].map(pickT).filter(Boolean);
+      const bad = [press(() => TAMO.find && TAMO.find.step === "seen", 3) ? "" : "no click", ...["eat it"].map(pickT)].filter(Boolean);
       endTalk();
+      // (the key hangs by the door to the back: he does not hand it to you)
+      bodyPlace(14.2, -11.9, 1.57, 0);
+      S(0.4);
+      at("A small key");
+      PLAYTEST.use();
+      S(1);
       bodyPlace(11.75, -13.55, -1.57, 0);
       S(0.4);
       const use = at("The tin shutter");
       PLAYTEST.use();
-      S(4);
+      for (let i = 0; i < 20 && !(TAMO.heave && TAMO.heave.act); i++) S(0.2);
+      press(() => went, 6, [11.7, 1, -14.75]);
       out.force = [went, use, fact("tamo.won"), bad.join()].join();
       if (real) window.pledgeGo = real;
       return out;

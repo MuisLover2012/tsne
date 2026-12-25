@@ -87,7 +87,7 @@ const TESTS = {
     if (BODY.x > 14 || EYEX.inIt || FIGHT.hp < 1) return "up again at " + T.at() + " marks " + FIGHT.hp;
     if (EYEX.foes.some(f => f.awake)) return "they are still after you";
     EYES.z = 8, EYEX.zone = 8, EYEX.where = "den";
-    bodyPlace(77.4, -5, Math.PI), T.run(0.3), stageStop(true), T.run(2);
+    bodyPlace(77.4, -5, Math.PI), T.run(0.3), keeperGo("track"), T.run(2);
     keeperHit(EYEX.mirrors[1]), T.run(2);
     fightHurt(99, [66, 8, 0], true);
     T.run(1.6), fightAgain();
@@ -102,7 +102,7 @@ const TESTS = {
     for (const [from, shots, react] of [["", 0, 0.25], ["", 8, 0.25], ["thief", 0, 0.45], ["thief", 8, 0.45], ["", 0, 0.7], ["", 8, 0.7]]) {
       T.begin(from);
       EYES.crew = EYEX.crew = "deal", EYES.z = 8, EYEX.zone = 8, EYEX.where = "den";
-      bodyPlace(77.4, -5, Math.PI), T.run(0.3), stageStop(true);
+      bodyPlace(77.4, -5, Math.PI), T.run(0.3), keeperGo("track");
       const b = T_BOSS(shots, react);
       if (b.err) return b.err + " " + JSON.stringify(b);
       out.push(b);
@@ -111,7 +111,7 @@ const TESTS = {
     if (out.slice(0, 4).some(b => !b.won)) return line;
     if (out.every(b => b.lost < 0.5)) return "nobody is ever hurt: " + line;
     // and somebody who stands behind one mirror and waits gets nowhere
-    T.begin(), (EYES.crew = EYEX.crew = "deal"), (EYEX.where = "den"), bodyPlace(77.4, -5, Math.PI), T.run(0.3), stageStop(true);
+    T.begin(), (EYES.crew = EYEX.crew = "deal"), (EYEX.where = "den"), bodyPlace(77.4, -5, Math.PI), T.run(0.3), keeperGo("track");
     const M = EYEX.mirrors[3], a = Math.atan2(M.at[2], M.at[0] - 66), r = len2(M.at[0] - 66, M.at[2]) + 1.3;
     bodyPlace(66 + Math.cos(a) * r, Math.sin(a) * r, a + Math.PI);
     let t = 0; while (t < 90 && !FIGHT.down) (T.tick(), (t += 1 / 60));
@@ -221,8 +221,17 @@ function T_ROOMS(how, until, start) {
 function T_LAMP(end) {
   T.run(0.5);
   if (EYEX.boss !== "intro" && EYEX.boss !== "on") return "nobody minds the lamp: " + EYEX.boss;
-  T.film(15);
-  if (EYEX.boss !== "on") return "no fight: " + EYEX.boss;
+  if (T.calm) {
+    // the clean cloth, held out to it: no fight
+    if (!T.run(40, () => { const m = keeperMid(); T.look(m[0], m[2], Math.max(1.8, m[1])); return EYEX.k.act; })) return "it never comes down to you: " + EYEX.k.st;
+    T.key("KeyE");
+    if (!T.run(6, () => { const m = keeperMid(); T.look(m[0], m[2], Math.max(1.8, m[1] + 0.4)); return EYES.cloth === 2; })) return "it does not take the cloth";
+    T.free();
+    if (!T.run(12, () => EYEX.boss === "won")) return "it does not go back to its glass: " + EYEX.k.st;
+  } else {
+    T.run(1), bodyPlace(75, -3.4, Math.PI);
+    if (!T.run(45, () => EYEX.boss === "on")) return "no fight: " + EYEX.boss + " " + EYEX.k.st;
+  }
   const R = EYEX, k = R.k;
   let t = 0, marks = 0;
   for (const i of [3, 2, 1]) {
@@ -257,14 +266,26 @@ function T_LAMP(end) {
   if (!T.go(66, 5.4) || !T.go(66, 3.1, { near: 0.5 })) return "the stair: " + T.at();
   const at = () => { const c = Math.cos(R.yaw), s = Math.sin(R.yaw); return [66 - c * 3.2, -s * 3.2]; };
   const to = say => { for (let i = 0; i < 40; i++) { const [x, z] = at(); bodyPlace(clamp(x, 62.9, 69.1), clamp(z, -3.1, 3.1), R.yaw, 3); if (T.use(say)) return true; } return false; }; // prettier-ignore
-  if (!to("Look through her")) return "the eyepiece: " + T.at();
-  if (!T.film(30) || EYES.saw !== 1) return "the first look " + EYES.saw;
-  if (!to("Turn her round")) return "she does not turn round";
-  if (!T.film(30) || !fact("eye.saw")) return "the second look";
+  // your own eye, your own hand: the window, the mast, and a step back
+  const aim = (p, done) => T.run(25, () => { const G = R.glass; if (!G || done()) return true; if (G.side === "far") return p !== EYE_W && (lookBy(0.06, 0), false); const q = clamp(G.fov * 0.95, 0.12, 0.85), x = eyeOff(p[0], G.yaw), y = p[1] - G.pitch; if (len2(x, y) > 0.012) lookBy(clamp(x / q, -0.05, 0.05), (SET.flip ? 1 : -1) * clamp(y / q, -0.03, 0.03)); return false; }); // prettier-ignore
+  const lean = () => to("Look through her") && T.run(2, () => R.glass && R.glass.side);
+  const back = () => { T.key("KeyS"); T.run(0.4); T.free(); return !R.glass && !BODY.pose && BODY.y > 2.9; }; // prettier-ignore
+  if (!lean()) return "the eyepiece: " + T.at();
+  aim(EYE_W, () => EYES.woman);
+  if (EYES.saw !== 1) return "the window: " + EYES.saw;
+  T.run(3), aim(EYE_M, () => EYES.saw === 2); // prettier-ignore
+  if (!fact("eye.saw")) return "the mast " + JSON.stringify(R.glass);
+  if (!back()) return "no way back from the glass: " + T.at();
   const near = (say, a, r) => { for (let i = 0; i < 60; i++) { bodyPlace(clamp(66 + Math.cos(R.yaw + a) * r, 62.9, 69.1), clamp(Math.sin(R.yaw + a) * r, -3.1, 3.1), R.yaw + a + Math.PI, 3); if (T.use(say)) return true; } return false; }; // prettier-ignore
-  if (end === "took") { if (!near("Undo the clamps", 0.75, 3)) return "the clamps"; T.run(4); }
-  else if (end === "burnt") { if (!near("Open the feed", -0.9, 3)) return "the feed"; T.run(8); }
-  else { if (!near("shutter key", Math.PI, 3)) return "the key"; T.run(0.4); T.talk(end === "fleet" ? "Ahead" : "Back"); T.run(9), T.film(20), T.run(1); }
+  if (end === "took") { if (!near("Undo a clamp", 0.5, 3) || (T.run(2), !near("Undo the other", -0.5, 3) && !near("Undo the other", 0.5, 3))) return "the clamps"; T.run(2.5); if (!near("Take its weight", 0, 3)) return "its weight"; T.run(4); }
+  else if (end === "burnt") { if (!near("Open the feed", -1.6, 3)) return "the feed"; T.run(8); }
+  else {
+    if (!lean()) return "the eyepiece, the second time";
+    aim(end === "fleet" ? EYE_W : EYE_M, () => R.glass.fov < 0.3);
+    for (let n = 0; n < 6 && !R.sig; n++) (T.key("KeyE"), T.run(0.8), T.free(), T.run(0.4));
+    if (!R.sig || fact("eye.signal") !== end) return "the shutter: " + JSON.stringify([R.longs, fact("eye.signal")]);
+    T.run(10);
+  }
   const lens = { took: "whole", burnt: "none", fleet: "cracked", rack: "cracked" }[end];
   if (fact("eye.lens") !== lens) return `the lens is ${fact("eye.lens")}, not ${lens}`;
   if (EYEX.lit) return "she still shines";
@@ -398,6 +419,7 @@ function T_HOME(end, how) {
 function T_WHOLE(end, from, how) {
   T.begin(from);
   const t0 = time;
+  T.calm = end === "rack"; // (one of the four holds out the clean cloth instead of fighting)
   const bad = T_ROOMS(how, "lamp") || T_LAMP(end) || T_HOME(end, how);
   if (bad) return bad;
   return `ok: end ${fact("eye.end")}, lens ${fact("eye.lens")}, signal ${fact("eye.signal") || "none"}, crew ${fact("eye.crew")}, senn ${fact("eye.senn")}, keeper ${fact("eye.keeper")}; the lamp room ${T.lampFight}; ${((time - t0) / 60).toFixed(1)} minutes without stopping to look`;

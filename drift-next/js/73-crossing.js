@@ -4,7 +4,7 @@
 // Kept in facts: cross.watch 1..3 (4: marks on the glass), cross.talked, cross.job.ID, cross.friend, cross.lighter, cross.heat, cross.guns, cross.hole.
 const CROSS = {
   on: false, job: null, watch: 1, t: 0, calm: 0, helmT: 0, man: null, doing: "", doT: 0, doI: 0, light: 1, lightTo: 1, lightV: 0.5, wk: 1, over: false, eye: null, yaw0: 0, turn: 1.9,
-  gone: 0, speed: 46, fleet: 1, near: 0, dim: 1, dimTo: 1, puff: 0, cold: 0, told: {}, marks: 0, sat: null, sleeping: false, kit: null, stood: 0, dark: 0, sway: 0,
+  lying: null, gone: 0, speed: 46, fleet: 1, near: 0, dim: 1, dimTo: 1, puff: 0, cold: 0, told: {}, marks: 0, sat: null, sleeping: false, kit: null, stood: 0, dark: 0, sway: 0,
 }; // prettier-ignore
 const CROSS_JOBS = [], CROSS_BUILDS = [], CROSS_TICKS = [], CROSS_WAIT = { gap: 26, helm: 9, watch: 48, watchHelm: 16, wait: 80 }; // prettier-ignore
 // the little table under the slot, and who sits where
@@ -36,11 +36,18 @@ addCrossBuild((P, hold, helm, part) => {
   r.box(T.x0 - 0.012, T.y - 0.045, T.z1, T.x1 + 0.012, T.y + 0.006, T.z1 + 0.014, [0.6, 0.42, 0.22], { ...o, solid: false });
   for (const x of [T.x0 + 0.06, T.x1 - 0.1]) r.box(x, 0.42, -2.06, x + 0.04, 0.45, -1.66, INK, { ...o, solid: false, turn: [-0.72, 0, 0], pivot: [x, 0.44, -2.06] });
   for (const s of [CROSS_SEATS.you, CROSS_SEATS.man]) modelAt(r, "stool", s.x, 0, s.z - 0.17, "N");
+  // what he does for you while you sleep: a blanket over your legs (and folded back once you are up), water by your head
+  const BL = [0.42, 0.25, 0.18], cl = { kind: "cloth", solid: false }; // prettier-ignore
+  P.crossSlept = {
+    over: part("crossover", hold, [0, 0, 0], b => { for (const [z0, z1, y] of [[-1.88, -1.76, 0.7], [-1.78, -1.36, 0.735], [-1.38, -1.25, 0.7]]) { b(-5.32, 0.5, z0, -4.18, y, z1, BL, cl); b(-4.62, y, z0, -4.54, y + 0.002, z1, [0.62, 0.52, 0.34], cl); } b(-5.36, 0.6, -1.77, -5.26, 0.75, -1.37, BL.map(v => v * 1.12), cl); }, { hidden: true }), // prettier-ignore
+    back: part("crossback", hold, [0, 0, 0], b => { for (let i = 0; i < 3; i++) b(-4.5 + 0.02 * i, 0.5 + i * 0.05, -1.82, -4.18, 0.55 + i * 0.05, -1.34 + 0.02 * i, BL.map(v => v * (1 - 0.07 * (i % 2))), cl); }, { hidden: true }), // prettier-ignore
+    cup: part("crosscupbed", hold, [-4.98, 0.012, -0.98], b => { b(-0.034, 0, -0.034, 0.034, 0.085, 0.034, [0.34, 0.43, 0.42], { wear: 0.7, solid: false }); b(-0.026, 0.08, -0.026, 0.026, 0.0865, 0.026, [0.16, 0.24, 0.3], { wet: 1, solid: false }); }, { hidden: true }), // prettier-ignore
+  };
   // a stub of a lamp on it, for the late watches
   r.box(-2.79, T.y, -1.99, -2.73, T.y + 0.012, -1.93, INK, { ...o, solid: false });
   r.box(-2.77, T.y + 0.012, -1.97, -2.75, T.y + 0.07, -1.95, [0.5, 0.36, 0.18], { ...o, solid: false });
   const stub = r.box(-2.785, T.y + 0.07, -1.985, -2.735, T.y + 0.13, -1.935, [1, 0.66, 0.32], { glow: 0.5, solid: false });
-  const tl = hold.lamp(-2.66, T.y + 0.17, -1.82, { face: stub, mine: true, shadow: false, power: 2.8, reach: 2.3, dir: [0.45, 0.12, 0.88], c: [1, 0.7, 0.4], fill: 0.5, on: 0 });
+  const tl = hold.lamp(-2.66, T.y + 0.17, -1.82, { face: stub, mine: true, rank: 40, shadow: false, power: 2.8, reach: 3, dir: [0.45, 0.12, 0.88], c: [1, 0.7, 0.4], fill: 0.5, on: 0 });
   // the light of all those ships through the slot, faint and cold
   P.crossed = { table: tl, slot: hold.lamp(-2.35, 1.5, -2.02, { bare: true, pure: true, shadow: false, dir: [0, -0.35, 1], power: 0.9, reach: 3.6, cone: 120, c: [0.45, 0.62, 1], fill: 0.35, on: 0 }), face: hold.lamp(-2, 1.5, -1.6, { first: true, bare: true, pure: true, mine: true, shadow: false, power: 1.2, reach: 1.9, c: [1, 0.72, 0.44], fill: 0.45, on: 0 }), puffs: [], movers: {} }; // prettier-ignore
   // breath in the cold: yours and his
@@ -140,7 +147,7 @@ const crossMark = () => {
 function crossOpen() {
   const C = CROSS, flown = PLACE.id === "lane" && HELM.away && HELM.away.k === "glide"; // prettier-ignore
   if (PLACE.id !== "lane") placeStart("lane");
-  Object.assign(C, { on: true, job: null, t: 0, calm: 0, helmT: 0, doing: "", doT: 0, doI: 0, light: 1, lightTo: 1, over: false, eye: null, dim: 1, dimTo: 1, marks: 0, sat: null, sleeping: false, told: {}, stood: 0, cold: fact("cross.heat") === "off" ? 1 : 0 }); // prettier-ignore
+  Object.assign(C, { on: true, job: null, t: 0, calm: 0, helmT: 0, doing: "", doT: 0, doI: 0, light: 1, lightTo: 1, over: false, eye: null, dim: 1, dimTo: 1, marks: 0, sat: null, sleeping: false, told: {}, stood: 0, lying: null, cold: fact("cross.heat") === "off" ? 1 : 0 }); // prettier-ignore
   C.watch = fact("cross.watch") || (factSet("cross.watch", 1), 1);
   C.wk = crossWatchLight(C.watch);
   crossUses();
@@ -191,7 +198,6 @@ function crossGlide(dt, A) {
   }
   // first he comes forward, sits down beside you and talks (js/39b-fall.js)
   if (!fact("cross.talked")) {
-    if (!H.on) helmSit();
     if (!fallGlide(dt, A)) return false;
     factSet("cross.talked", true);
     C.doing = "sit";
@@ -371,6 +377,19 @@ function crossMends() {
 // ---------- her light, the cold, the fleet ----------
 const crossWatchLight = w => [1, 1, 0.62, 0.34, 0.5][w] ?? 1;
 const crossLight = (k, secs = 1.5) => ((CROSS.lightTo = k), (CROSS.lightV = 1 / Math.max(0.02, secs)));
+// Each patch of floor keeps only its eight strongest lamps, and by the table there are more than that: so the lamp on the table is one and
+// the same as the one that hangs over it in the jobs of nights.js (PLACE.night.table: only how bright it is asked to be), and slides between the two
+const CROSS_STUB = { at: [-2.66, 0, -1.82], reach: 2.3, power: 2.8, dir: [0.45, 0.12, 0.88], c: [1, 0.7, 0.4] };
+function crossTable(l) {
+  const n = PLACE.night && PLACE.night.table, own = CROSS_STUB; // prettier-ignore
+  if (!n) return;
+  if (!l.two) l.two = [{ ...own, at: [...l.at], burn: [...l.burn] }, { ...n, burn: lampBurn({ c: n.c, room: l.room }) }];
+  const [a, b] = l.two, k = clamp(n.on * 1.6, 0, 1), up = l.on * a.power * (1 - k) + n.on * b.power; // prettier-ignore
+  for (let i = 0; i < 3; i++) ((l.at[i] = lerp(a.at[i], b.at[i], k)), (l.dir[i] = lerp(a.dir[i], b.dir[i], k)), (l.burn[i] = lerp(a.burn[i], b.burn[i], k)));
+  l.reach = lerp(a.reach, b.reach, k);
+  l.power = 2.8;
+  l.on = up / 2.8;
+}
 function crossLamps(dt) {
   const C = CROSS, K = PLACE.kit, X = PLACE.crossed, slow = SET.steady ? 0.5 : 1; // prettier-ignore
   C.light += clamp(C.lightTo - C.light, -dt * C.lightV, dt * C.lightV * slow);
@@ -389,8 +408,9 @@ function crossLamps(dt) {
     else q.l.power = q.p * k;
   }
   K.lock.lamp.on = C.light * lerp(1, 0.35, deep);
-  X.slot.on = lerp(0.35, 1, deep) * C.fleet;
+  X.slot.on = lerp(0.35, 1, deep) * C.fleet * (1 - 0.97 * (WATCH.shut || 0));
   X.table.on = C.light * lerp(0.35, 1, deep);
+  crossTable(X.table);
   X.cover.hidden = C.cold < 0.5 && !(typeof WATCH === "object" && WATCH.dead);
   for (let g = 0; g < X.frost.length; g++) X.frost[g].hidden = C.cold < 0.15 + (g % 3) * 0.28;
   if (C.dim !== C.dimTo) C.dim += clamp(C.dimTo - C.dim, -dt * 0.9, dt * 0.9);
@@ -449,35 +469,75 @@ function crossBreath(dt) {
 }
 
 // ---------- going on: the bunk, the table ----------
-// lie down: black, and it is the next thing that happens, or the next watch
-function crossSleep(then) {
-  const C = CROSS, e = bodyCam(1).eye, y = BODY.yaw, near = (a, b) => a + spTurn(b - a), west = near(y, Math.PI), lie = near(west, 0.12); // prettier-ignore
-  if (C.sleeping || BODY.pose) return;
-  C.sleeping = true;
+// you lie down, on your side of the bunk, and look down the length of her: him at the little table, the slot over it, the fleet. E: you shut your eyes. Any step: you get up
+const CROSS_BED = { at: [-5.66, 0.72, -1.56], out: [-4.42, -0.62], yaw: 0.12, down: 2.6 };
+function crossSleep() {
+  const C = CROSS, B = CROSS_BED, e = bodyCam(1).eye, y = BODY.yaw, lie = y + spTurn(B.yaw - y), legs = (t, ...v) => [t, ...v]; // prettier-ignore
+  if (C.lying || BODY.pose) return;
+  C.lying = { t: 0, woke: 0, k: 0, act: null };
   sfx("cloth", null, 0.8);
-  const legs = (t, ...v) => [t, ...v];
-  bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [1.1, -4.62, 1.2, -1.02, near(y, lie), -0.35, 0], [2.0, -5.2, 0.95, -1.45, lie, -0.1, 0.05], [2.9, -5.62, 0.72, -1.56, lie, 0.35, 0.04], [3.6, -5.66, 0.7, -1.56, lie, 0.4, 0.04], [5.2, -5.66, 0.7, -1.56, lie, 0.4, 0.04], [6.4, -5.2, 0.98, -1.42, lie + 0.3, -0.05, 0], [7.3, -4.72, 1.25, -1.0, lie + 0.5, -0.2, 0], [8.2, -4.42, WALK.eye - WALK.bob * 2, -0.62, lie + 0.5, -0.03, 0]], () => ((C.sleeping = false), saveNow())); // prettier-ignore
-  BODY.pose.legs = [legs(0, e[0], 0.93, e[2], e[0], SELF.ankle, e[2], 0), legs(1.1, -4.7, 0.62, -1.3, -4.45, SELF.ankle, -0.85, 0), legs(2, -4.95, 0.56, -1.5, -4.5, 0.4, -1.3, 0.5), legs(2.9, -5.0, 0.55, -1.56, -4.25, 0.55, -1.56, 1), legs(5.2, -5.0, 0.55, -1.56, -4.25, 0.55, -1.56, 1), legs(6.4, -4.8, 0.58, -1.4, -4.4, 0.3, -1.0, 0.3), legs(7.3, -4.6, 0.7, -1.05, -4.4, SELF.ankle, -0.8, 0), legs(8.2, -4.45, 0.93, -0.66, -4.45, SELF.ankle, -0.64, 0)]; // prettier-ignore
-  worldAfter(2.2, () => stageFade(0, 1));
-  worldAfter(3.4, () => crossPasses(() => {
+  bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [0.9, -4.62, 1.2, -1.02, lie, -0.35, 0], [1.7, -5.2, 0.95, -1.45, lie, -0.1, 0.05], [B.down, ...B.at, lie, 0.1, 0.04], [1e6, ...B.at, lie, 0.1, 0.04]], null); // prettier-ignore
+  BODY.pose.legs = [legs(0, e[0], 0.93, e[2], e[0], SELF.ankle, e[2], 0), legs(0.9, -4.7, 0.62, -1.3, -4.45, SELF.ankle, -0.85, 0), legs(1.7, -4.95, 0.56, -1.5, -4.5, 0.4, -1.3, 0.5), legs(B.down, -5.0, 0.55, -1.56, -4.25, 0.55, -1.56, 1), legs(1e6, -5.0, 0.55, -1.56, -4.25, 0.55, -1.56, 1)]; // prettier-ignore
+  BODY.pose.up = crossGetUp;
+}
+function crossGetUp() {
+  const C = CROSS, L = C.lying, B = CROSS_BED, S = PLACE.crossSlept, y = BODY.yaw; // prettier-ignore
+  if (!L || C.sleeping || L.t < B.down || !BODY.pose) return;
+  crossLids(0);
+  if (L.act && STAGE.act === L.act) stageActStop();
+  C.lying = null;
+  if (S && !S.over.hidden) ((S.over.hidden = true), (S.back.hidden = false));
+  sfx("cloth", null, 0.7);
+  bodyPose([[0, ...B.at, y, BODY.pitch, 0.04], [0.8, -5.2, 0.98, -1.42, y, -0.05, 0], [1.5, -4.72, 1.25, -1.0, y, -0.15, 0], [2.2, B.out[0], WALK.eye - WALK.bob * 2, B.out[1], y, -0.03, 0]], () => saveNow()); // prettier-ignore
+  BODY.pose.legs = [[0, -5.0, 0.55, -1.56, -4.25, 0.55, -1.56, 1], [0.8, -4.8, 0.58, -1.4, -4.4, 0.3, -1.0, 0.3], [1.5, -4.6, 0.7, -1.05, -4.4, SELF.ankle, -0.8, 0], [2.2, -4.45, 0.93, -0.66, -4.45, SELF.ankle, -0.64, 0]]; // prettier-ignore
+}
+// your eyelids: 0 open, 1 shut
+const crossLids = k => { CROSS.lying && (CROSS.lying.k = k); CROSS.dim = CROSS.dimTo = 1 - 0.94 * smooth(clamp(k, 0, 1)); }; // prettier-ignore
+CROSS_TICKS.push(dt => {
+  const C = CROSS, L = C.lying; // prettier-ignore
+  if (!L) return;
+  if (!BODY.pose) return void ((C.lying = null), (C.sleeping = false));
+  L.t += dt;
+  if (C.sleeping || L.t < CROSS_BED.down) return;
+  const rest = !C.job && C.watch < 4 && !TALK.on && !!fact("cross.talked"); // (something is going on: nobody sleeps through it)
+  if (!rest) {
+    if (L.act) ((STAGE.act === L.act && stageActStop()), (L.act = null), crossLids(0));
+    return;
+  }
+  L.act ||= stageAct({ say: "Shut your eyes", secs: 1.3, tick: (k, on) => ((L.own = on), (on || k > 0) && crossLids(k)), done: k => k && crossDream() });
+  // (you only lie there: they fall shut by themselves, in a while)
+  if (!L.own && L.t - L.woke > 15) { L.k += dt / 5; crossLids(L.k); if (L.k >= 1) crossDream(); } // prettier-ignore
+});
+// you sleep: a few dark seconds with her noises in them, and you wake to the next thing, and to something that wasn't there before
+function crossDream() {
+  const C = CROSS, L = C.lying, man = crossMan(); // prettier-ignore
+  if (!L || C.sleeping) return;
+  if (L.act && STAGE.act === L.act) stageActStop();
+  L.act = null;
+  C.sleeping = true;
+  stageFade(0, 0.35);
+  sfx("adbreath", null, 0.35);
+  worldAfter(0.9, () => sfx("cloth", [-3.4, 1, -0.8], 0.5));
+  worldAfter(1.5, () => {
+    const n = (fact("cross.slept") || 0) + 1, S = PLACE.crossSlept; // prettier-ignore
+    if (C.lying !== L) return void ((C.sleeping = false), stageFade(1, 0.6));
+    factSet("cross.slept", n);
+    if (man) { delete SCENES.actors.man; man.dropWant = man.leanWant = man.crouchWant = 0; man.shut = false; personSeated(man, CROSS_SEATS.man); personPose(man, 1 / 60); personLook(man, [-2.35, 1.45, -6]); C.doing = "table"; C.doT = 14; if (n > 2) ((man.dropWant = 0.5), (man.shut = true)); } // prettier-ignore
+    S.over.hidden = false;
+    S.back.hidden = true;
+    if (n > 1) S.cup.hidden = false;
+    C.gone += 5200;
     const next = crossNext();
-    if (then) then();
-    else if (next) crossBegin(next);
+    if (next) crossBegin(next);
     else crossTurn();
     if (C.watch === 3) C.near = Math.min(C.near, 4200);
     C.wk = crossWatchLight(C.watch);
-    worldAfter(0.5, () => stageFade(1, 1.4));
-  }));
-}
-// how a watch goes by: you see her from inside, him at the little table, and the whole fleet streaming past the slot
-function crossPasses(then) {
-  const C = CROSS, man = crossMan(), pose = BODY.pose, was = C.speed, side = C.shots = (C.shots || 0) + 1; // prettier-ignore
-  if (pose) pose.hold = true;
-  if (man) { delete SCENES.actors.man; man.dropWant = man.leanWant = man.crouchWant = 0; man.shut = false; personSeated(man, CROSS_SEATS.man); personPose(man, 1 / 60); personLook(man, [-2.35, 1.45, -6]); C.doing = "table"; C.doT = 12; crossFace(1.5, [-0.45, 0.1, -0.3]); worldAfter(2.4, () => C.sleeping && personLook(man, [-2.76, 1, -1.96])); } // prettier-ignore
-  C.speed = 520;
-  stageFade(1, 1.2);
-  const shot = side % 2 ? { t: 6.5, from: [-2.88, 1.36, -1.5, -2.15, 1.27, -1.6, 0.92], to: [-2.97, 1.42, -1.4, -2.15, 1.27, -1.56, 0.96] } : { t: 6.5, from: [-2.93, 1.12, -1.68, -2.15, 1.27, -1.62, 0.9], to: [-2.95, 1.22, -1.5, -2.15, 1.27, -1.6, 0.94] }; // prettier-ignore
-  stagePlay({ id: "crosspass", shots: [{ ...shot, ease: k => k }], beats: [[5.6, () => stageFade(0, 0.8)]], done: () => { C.speed = was; crossFace(0); stageFade(0, 0.01); STAGE.fade = 0; if (pose) pose.hold = false; then(); } }); // prettier-ignore
+  });
+  worldAfter(2.9, () => {
+    C.sleeping = false;
+    if (C.lying === L) ((L.woke = L.t), (L.k = 0), crossLids(0));
+    stageFade(1, 1.6);
+  });
 }
 // sit down at the little table, and up again
 function crossSit() {
@@ -519,6 +579,7 @@ function crossUses() {
   const C = CROSS, quiet = () => crossHere() && !C.job && !!fact("cross.talked") && C.watch < 4 && !BODY.pose && !TALK.on; // prettier-ignore
   PLACE.uses.push(
     { at: [-5.1, 0.6, -1.5], near: 2.0, off: () => !quiet(), say: () => "Lie down", go: () => crossSleep() },
+    { at: [-4.98, 0.09, -0.98], near: 1.9, off: () => !crossHere() || !PLACE.crossSlept || PLACE.crossSlept.cup.hidden || !!BODY.pose, say: () => "Drink", touch: { at: [-4.98, 0.09, -0.98], n: [0, 1, 0], form: "take", hold: 0.4 }, go: () => ((PLACE.crossSlept.cup.hidden = true), sfx("nightsip", null, 0.9), hudTell("Water. He put it there while you slept.", 3)) }, // prettier-ignore
     { at: [-2.72, 0.5, -1.12], near: 1.8, off: () => !quiet() || (crossMan() && crossMan().seat === CROSS_SEATS.you), say: () => "Sit down at the table", go: () => crossSit() },
     { at: () => { const m = crossMan(); return m ? [m.pos[0], m.neck.p[1], m.pos[2]] : [0, -9, 0]; }, near: 1.8, off: () => !quiet() || C.doing === "sleep" || !crossMan() || CROSS_JOBS.some(j => j.talk), say: () => "Talk", go: crossTalk }, // prettier-ignore
   );
@@ -534,7 +595,6 @@ function crossMarksBegin(man) {
   if (typeof score === "function") score("hunt", 3);
   sfx("shipalarm", null, 0.8);
   if (man) (crossManDo("sit"), (C.doT = 999), say(man, HELM.on ? "There. On the glass. Tell me those are buoys." : "Get up here. Now. There's something on the glass.", 3));
-  if (C.sat) crossSitUp();
   saveNow();
 }
 function crossMarks(dt, man) {
@@ -547,6 +607,7 @@ function crossMarks(dt, man) {
   if (!H.on) {
     C.stood += dt;
     if (C.stood > 26 && !C.told.hit) ((C.told.hit = true), stageShake(0.9, 1), sfx("hullhit", null, 1), factSet("cross.hole", true), man && say(man, "That was us! Take the helm!", 2.4));
+    crossFetch(man);
     return false;
   }
   if (H.k < 1 || C.near > 0.5 || (man && !(man.sitting && man.sit > 0.95) && C.marks < 30)) return false;
@@ -554,6 +615,28 @@ function crossMarks(dt, man) {
   Object.assign(C, { on: false, over: true, eye: null, dim: 1, dimTo: 1, light: 1, lightTo: 1 });
   crossFight();
   return true;
+}
+// you still don't come: he fetches you by the sleeve, all the way to the seat
+function crossFetch(man) {
+  const C = CROSS, T = C.told; // prettier-ignore
+  if (!man || C.stood < 38) return;
+  if (!T.fetch) {
+    T.fetch = C.stood;
+    say(man, "I can't fly this! You can! Come on!", 2.4);
+    crossManDo(null);
+    man.sitting && personStand(man);
+    if (BODY.x < 0) actorRun("man", [["when", () => man.sit <= 0.02], ["walk", crossWay(man, Math.max(-4.2, BODY.x + 0.7), clamp(BODY.z, -0.6, 0.6)), 1.6]]);
+  }
+  const near = len2(man.pos[0] - BODY.x, man.pos[2] - BODY.z) < 1.3; // prettier-ignore
+  if (!T.pull && (near || C.stood > T.fetch + 8)) {
+    if (C.lying) return void (C.lying.t = Math.max(C.lying.t, 9), C.sleeping || crossGetUp());
+    if (BODY.pose) return void (C.sat && crossSitUp());
+    T.pull = C.stood;
+    crossManDo("sit");
+    sfx("cloth", null, 1);
+    stageGrip({ why: "he has you by the sleeve", slow: 0.6, most: 9, to: () => { const to = BODY.x < -0.35 ? [0, 0] : [0.6, 0.75], x = to[0] - BODY.x, z = to[1] - BODY.z, l = len2(x, z) || 1; return [(x / l) * 1.3, (z / l) * 1.3]; } }); // prettier-ignore
+  }
+  if (T.pull && (BODY.x > 0.25 || C.stood > T.pull + 8)) (stageGrip(null), (T.fetch = T.pull = 0), (C.stood = 0), helmSit());
 }
 // how the ambush is: one ship lighter or heavier; the forward guns dark; a hole in her already
 const CROSS_WAVES = SPFIGHTS.first.map(w => ({ ...w, kinds: [...w.kinds] }));
@@ -586,6 +669,14 @@ function crossFightTick(dt) {
   if (C.dark <= 0) (sfx("hum", null, 0.9), sfx("shieldup", null, 0.7), (H.lit = 0.5), hudTell("Guns.", 2), man && say(man, "There! They're yours!", 2));
 }
 {
+  // (js/10-main.js comes later than this file)
+  addEventListener("DOMContentLoaded", () => {
+    const press = pressUse;
+    pressUse = second => {
+      if (CROSS.on && CROSS.lying && BODY.pose && !HUD.menu && !TALK.on) return;
+      press(second);
+    };
+  });
   const guns = helmGuns, rise = helmRise, ship = PLACES.lane, step = bodyStep, cam = bodyCam, self = selfPlace; // prettier-ignore
   helmGuns = dt => {
     if (CROSS.dark > 0 && PLACE.id === "lane") {
@@ -594,11 +685,9 @@ function crossFightTick(dt) {
     }
     guns(dt);
   };
-  // (while she glides you may get up at any time, once he has said his piece)
+  // (while she glides you may get up at any time)
   helmRise = () => {
     if (!crossHere() || !HELM.on || HELM.k < 1) return rise();
-    if (!fact("cross.talked")) return hudTell("Not now.", 1.5);
-    if (CROSS.watch > 3) return hudTell("Not now.", 1.5);
     HELM.away.t = 0;
     SPACE.ship.yaw = HELM.aim[0] = clamp(HELM.aim[0], -0.3, 0.3);
     rise();

@@ -263,8 +263,16 @@ function eyeBurn(dt) {
   if (eta < 0 || eta > 3) R.warned = false;
 }
 // they: everybody in the hall sees you in it, and nobody sees anything for a while after it has gone over them
+const EYE_CALLS = ["Light.", "Down.", "Mind her.", "Here she comes.", "Heads."];
 function eyeSees(dt) {
   const R = EYEX, back = PLACE.L.back; // prettier-ignore
+  // it comes over the hall: whoever works there calls it to the others, a good second before. (So you know it, too)
+  R.callT = (R.callT || 0) - dt;
+  if (R.callT <= 0 && R.rate > 0.02 && PLACE.L.beam.on > 0.3) for (const f of R.foes) {
+    if (f.dead || f.off || f.awake || f.blind > 0 || !f.p.head || len2(f.p.x - BODY.x, f.p.z - BODY.z) > 18) continue;
+    const eta = (eyeOff(Math.atan2(f.p.z - EYEC[2], f.p.x - EYEC[0]), R.yaw) - PLACE.L.beam.tx) / R.rate; // prettier-ignore
+    if (eta > 0.8 && eta < 1.5) { R.callT = 9; say(f.p, EYE_CALLS[(R.calls = (R.calls || 0) + 1) % EYE_CALLS.length], 1.3); break; } // prettier-ignore
+  }
   for (const f of FOES.list) {
     if (f.dead || f.off || f.K.fly || f.state === "held") continue;
     const by = back.on > 0.3 && eyeLitBy(back, f.p.x, 1.2, f.p.z), lit = by || eyeLitBy(PLACE.L.beam, f.p.x, 1.45, f.p.z); // prettier-ignore
@@ -339,6 +347,10 @@ function* eyeKeeperMesh(r, movers, L) {
     for (const a of [-0.35, 0, 0.35]) f.box(-0.03, -2.12, a * 0.5 - 0.025, 0.03, -1.78, a * 0.5 + 0.025, WORN, { ...s, turn: [a, 0, 0], pivot: [0, -1.8, 0] });
     if (q) f.box(-0.05, -2.2, -0.6, 0.05, -2.06, 0.6, C.rust, s), f.box(0.05, -2.24, -0.62, 0.1, -2.02, 0.62, [0.5, 0.44, 0.36], { ...s, kind: "cloth" });
   }
+  // the clean cloth, once it has it: folded over its fingers
+  const q = mk("kpcloth", [0, 0, 0]);
+  q.box(-0.1, -0.13, -0.1, 0.1, 0.02, 0.1, [0.86, 0.83, 0.76], { ...s, kind: "cloth" }), q.box(-0.06, -0.21, -0.11, 0.09, -0.12, 0.06, [0.8, 0.77, 0.7], { ...s, kind: "cloth" });
+  q.hidden = true;
   // the chain: one metre of it, drawn as long as it hangs
   const h = mk("kpchain", [0, 0, 0]);
   for (const [x, z] of [[-0.06, 0], [0.06, 0], [0, 0.06], [0, -0.06]]) h.box(x - 0.03, 0, z - 0.03, x + 0.03, 1, z + 0.03, x ? 15 : C.rust, s);
@@ -417,12 +429,23 @@ function* eyeSkySteps() {
       sky.dead && sky.dead.draw(t), sky.yard && sky.yard.draw(t);
       // the mast has small red lamps of its own; they go up it one after another
       for (let i = 0; i < 6; i++) { const y = -110 + 40 + i * 43, b = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.2 - i * 0.8)); spaceSprite(0, -5210, y, -40, -5210, y, -40, 5.5, 5 * b, 0.7 * b, 0.35 * b, 1); } // prettier-ignore
+      if (sky.lit === "rack") spaceSprite(0, -5190, -100, -40, -5190, -100, -40, 260, 0.8, 0.66, 0.46, 1);
+      for (let i = 0; i < (sky.wall || 0); i++) spaceSprite(0, -4990, -142 + 6 * (i % 2), -96 + i * 14, -4990, -142 + 6 * (i % 2), -96 + i * 14, 8, 2.8, 1.8, 0.8, 1); // prettier-ignore
       return;
     }
     spaceSprite(0, 9500, 100, 0, 9500, 100, 0, 3600, 0.075, 0.05, 0.03, 1);
     for (const [x, y, z, k] of dots) { const q = z + 90 * Math.sin(t * 0.05 * (0.4 + k) + k * 40), b = k > 0.8 ? (Math.sin(t * 3 + k * 90) > 0 ? 1 : 0.2) : 1; spaceSprite(0, x, y, q, x, y, q, 10 + 16 * k, ...(k > 0.6 ? [1.5, 0.8, 0.3] : k > 0.3 ? [0.8, 1.1, 1.5] : [1.6, 1.1, 0.7]), b); } // prettier-ignore
     const a = sky.answer || 0;
-    if (a > 0) (spaceSprite(0, 4095, 250, -470, 4095, 250, -470, 120, 1.4, 1.1, 0.7, a), spaceSprite(0, 4095, 250, -470, 4095, 250, -470, 26, 5, 4.4, 3.4, a));
+    // people about their evening: lamps along a gangway going out one by one; one that asks, one that answers; beads on a thread
+    for (let i = 0, n = 7 - Math.floor((t * 0.7) % 10); i < n; i++) spaceSprite(0, 3740, 112, -190 + i * 24, 3740, 112, -190 + i * 24, 8, 2.4, 1.6, 0.8, 1);
+    const ask = (t % 5) < 0.3 || (t % 5 > 0.6 && t % 5 < 0.9), told = t % 5 > 2.6 && t % 5 < 3.4; // prettier-ignore
+    if (ask) spaceSprite(0, 4260, 440, 560, 4260, 440, 560, 15, 2, 2.4, 3, 1);
+    if (told) spaceSprite(0, 4260, 425, 680, 4260, 425, 680, 12, 3, 1.9, 0.9, 1);
+    for (let i = 0; i < 6; i++) { const u = (i / 6 + t * 0.012) % 1; spaceSprite(0, 7050, -240 + 40 * u, 1030 + 240 * u, 7050, -240 + 40 * u, 1030 + 240 * u, 9, 1.6, 1.5, 1.2, 1); } // prettier-ignore
+    // her window has a warmer lamp than the others; and what you say with the shutter lies on the hull round it
+    spaceSprite(0, 3600, 220, -413, 3600, 220, -413, 13, 2.6 + 0.5 * Math.sin(t * 1.7), 1.5, 0.6, 1);
+    if (sky.lit === "fleet") spaceSprite(0, 3600, 212, -413, 3600, 212, -413, 370, 0.6, 0.5, 0.36, 1);
+    if (a > 0) (spaceSprite(0, 3600, 220, -413, 3600, 220, -413, 105, 1.4, 1.1, 0.7, a), spaceSprite(0, 3600, 220, -413, 3600, 220, -413, 23, 5, 4.4, 3.4, a));
   };
   // the lamps the living hang between their ships
   sky.lamps = [[3700, 420, -900], [4000, -250, 300], [4900, 700, 300], [5600, 60, -1000], [6400, 300, 1300]].map((at, i) => ({ at, c: i % 2 ? [1.2, 1.7, 2.6] : [3, 1.8, 0.8], reach: 1500, size: 60 }));
@@ -461,7 +484,8 @@ function eyeUse(at, say, go, more = {}) {
   const u = { near: 1.8, ...more, at, say: () => (EYEX.busy || EYEX.over || EYEX.view ? "" : val(say)), go: () => {
     const secs = val(more.secs) || 0;
     if (!secs) return go();
-    EYEX.busy = { t: 0, secs, x: BODY.x, z: BODY.z, go, loud: val(more.loud) || 0, at: [...val(at)] };
+    if (more.hands) more.hands(val(at)), (EYEX.held = true), (EYEX.rate = 0);
+    EYEX.busy = { t: 0, hands: !!more.hands, secs, x: BODY.x, z: BODY.z, go, loud: val(more.loud) || 0, at: [...val(at)] };
     sfx("rattle", EYEX.busy.at, 0.6);
   } }; // prettier-ignore
   PLACE.uses.push(u);
@@ -677,7 +701,8 @@ function keeperReady() {
   const R = EYEX, S = EYES; // prettier-ignore
   R.boss = S.boss ? "won" : "";
   R.k = { a: 0, low: 0, out: 0, tilt: 0, st: "wipe", t: 0, side: 1, hands: [v3(), v3()], cur: [v3(), v3()], eye: 1, chain: PLACE.L.keeper.chain, f: null };
-  if (S.boss) Object.assign(R.k, { st: "sit", low: 6.55, a: 2.6, tilt: 0.3, eye: S.boss === "rest" ? 0.6 : 0 });
+  if (S.calm) R.pace = 0.45;
+  else if (S.boss) Object.assign(R.k, { st: "sit", low: 6.55, a: 2.6, tilt: 0.3, eye: S.boss === "rest" ? 0.6 : 0 });
   const p = EYEX.k;
   for (const i of [0, 1]) vset(p.cur[i], EYEC[0], 6, i ? 1 : -1);
   keeperPose(0.016);
@@ -693,7 +718,7 @@ function keeperBone(m, a, b) {
   M[12] = a[0], M[13] = a[1], M[14] = a[2], M[15] = 1; // prettier-ignore
 }
 function keeperPose(dt) {
-  const R = EYEX, k = R.k, K = PLACE.L.keeper, m = K.body.mat, t = R.t, c = -Math.cos(k.a), s = -Math.sin(k.a), ct = Math.cos(k.tilt), st = Math.sin(k.tilt); // prettier-ignore
+  const R = EYEX, k = R.k, K = PLACE.L.keeper, m = K.body.mat, t = R.t, A = k.a + (k.face || 0), c = -Math.cos(A), s = -Math.sin(A), ct = Math.cos(k.tilt), st = Math.sin(k.tilt); // prettier-ignore
   // it hangs from its carriage and looks in, at the lamp; tilted it nods forward
   m[0] = c * ct, m[1] = -st, m[2] = s * ct, m[4] = c * st, m[5] = ct, m[6] = s * st, m[8] = -s, m[9] = 0, m[10] = c; // prettier-ignore
   m[12] = EYEC[0] + Math.cos(k.a) * (KEEP_R + k.out), m[13] = KEEP_Y - k.low, m[14] = Math.sin(k.a) * (KEEP_R + k.out), m[15] = 1; // prettier-ignore
@@ -716,6 +741,7 @@ function keeperPose(dt) {
     reach2(KP_S, T, [1.7, 2.1], KP_POLE, KP_J, KP_E);
     keeperBone(K["up" + i], KP_S, KP_J), keeperBone(K["low" + i], KP_J, KP_E);
   }
+  if (k.st === "thank" || EYES.calm) ((K.cloth.hidden = false), (K.cloth.mat = matMove(k.cur[1][0], k.cur[1][1] + 0.05, k.cur[1][2])));
   const f = k.f;
   if (f) {
     const p = f.p, M = keeperMid(); // prettier-ignore
@@ -729,6 +755,7 @@ function keeperPose(dt) {
 function keeperHands() {
   const R = EYEX, k = R.k, c = Math.cos(R.yaw), s = Math.sin(R.yaw), H = k.hands, t = R.t; // prettier-ignore
   const on = (h, x, y, z) => vset(h, EYEC[0] + c * x - s * z, EYEC[1] + y, s * x + c * z);
+  if ((R.boss === "intro" || k.st === "thank") && keeperMeetHands()) return;
   if (k.st === "wipe") {
     const a = Math.sin(t * 0.5) * 1.5 + 1.2, q = k.side; // prettier-ignore
     on(H[1], 2.15, 0.7 + 1.1 * Math.sin(t * 1.25), (0.8 + 0.7 * Math.cos(t * 1.25)) * q), on(H[0], 1.2, 1.9, 1.5 * q), void a;
@@ -771,43 +798,166 @@ droneDown = function (f, dir) {
 };
 droneFall = (f, dt) => (f.kind === "eyekeeper" ? undefined : KEEP_WAS.droneFall(f, dt));
 droneBack = (f, x, z, yaw) => (f.kind === "eyekeeper" ? undefined : KEEP_WAS.droneBack(f, x, z, yaw));
+// It works. You come in under it, and it goes on wiping until it has noticed you: by your eyes on it, a step too near, a noise, a shot, or because you stand there.
+// Then it rides round its ring to over your head, comes down, sets one arm on each side of you and looks. What you do in there is yours: hold out a clean cloth, wrench its arm away,
+// shoot, walk off, or stand still and be wiped. R.k.st: wipe listen come down look up swing, then the fight; or thank, and back to its glass
 function keeperMeet() {
   const R = EYEX, k = R.k; // prettier-ignore
   R.boss = "intro";
-  k.f = foeMake({ kind: "eyekeeper", x: EYEC[0], z: 5.5, yaw: 0 }, 0);
-  k.f.awake = true;
   R.held = true;
-  // it wipes the lens; the lamp looks west, away from you
-  R.yaw = 2.5, k.st = "wipe", k.side = -1, k.a = R.yaw - 0.55; // prettier-ignore
-  doorSet(PLACE.doors.lamp, false);
+  if (!k.f) k.f = foeMake({ kind: "eyekeeper", x: EYEC[0], z: 5.5, yaw: 0 }, 0);
+  k.f.awake = true;
+  Object.assign(k, { st: "wipe", t: 0, seen: 0, side: -1, face: 0, hp0: k.f.hp });
   score("dread", 2);
-  sfx("eyeKeeper", keeperMid(), 1);
-  const E = EYEC, on = () => keeperMid(); // prettier-ignore
-  stagePlay({
-    id: "eyekeeper",
-    shots: [
-      { t: 3.6, from: [57.6, 2.1, 7.8, 64.4, 7.4, 1.4, 0.95], to: [58.4, 2.3, 7.2, 64.4, 7.6, 1.6, 0.86] },
-      { t: 2.6, at: (q, _, c) => { const a = k.a, x = E[0] + Math.cos(a - 0.62) * 3.4, z = Math.sin(a - 0.62) * 3.4; vset(c.eye, x, 8.9 - 0.2 * q, z); const M = PLACE.L.keeper.body.mat, h = [M[12] + M[0] * 0.6, 8.45, M[14] + M[2] * 0.6]; c.yaw = Math.atan2(h[2] - z, h[0] - x), c.pitch = Math.atan2(h[1] - c.eye[1], len2(h[0] - x, h[2] - z)), c.fov = 0.7; } }, // prettier-ignore
-      { t: 3.4, eyes: true, look: () => [EYEC[0], 6.6, 0], pull: 4 },
-    ],
-    beats: [
-      [3.5, () => { k.st = "stare"; sfx("eyeKeeper", keeperMid(), 1); }],
-      [5.0, () => eyeToll("eye.keeper")],
-      [6.1, () => { k.st = "swing"; sfx("eyeGrind", EYEC, 1); scoreHit("reveal"); }, true],
-      [6.2, () => (R.sweepTo = true), true],
-    ],
-    tick: undefined,
-    done: () => keeperGo("track"),
-  }); // prettier-ignore
-  void on;
+  sfx("eyeKeeper", keeperMid(), 0.7);
+}
+const KEEP_CRATES = [[55, 10.2], [76.4, 9.6], [66, 10.4], [76.6, -1.6], [55, -10.6]]; // prettier-ignore
+// where it can come down by you: [angle, radius, how low]
+function keeperSpot() {
+  const x = BODY.x - EYEC[0], z = BODY.z, r = len2(x, z), a = Math.atan2(z, x); // prettier-ignore
+  const full = [...EYEX.mirrors.slice(1).filter(M => !M.gone).map(M => [M.at[0], M.at[2]]), ...PLACE.L.guards.filter(g => g.at[1] > -1).map(g => [g.at[0], g.at[2]]), ...KEEP_CRATES]; // prettier-ignore
+  const free = (X, Z) => Math.abs(X) < 10.6 && Math.abs(Z) < 10 && len2(X, Z) > 5.6 && !(Math.abs(X) < 2.6 && Z > 0 && Z < 8.3) && !full.some(q => len2(q[0] - EYEC[0] - X, q[1] - Z) < 1.75);
+  for (const [q, d] of [[Math.PI, 2], [Math.PI + 0.7, 2], [Math.PI - 0.7, 2], [Math.PI + 1.3, 2.1], [Math.PI - 1.3, 2.1], [0, 2], [0.8, 2], [-0.8, 2]]) { const X = x + Math.cos(a + q) * d, Z = z + Math.sin(a + q) * d; if (free(X, Z)) return [Math.atan2(Z, X), len2(X, Z), 6.2]; } // prettier-ignore
+  return [a, Math.max(6, r - 2), 4.2]; // (no room: it hangs over what stands there)
+}
+// one frame of it, until it fights or lets you be
+function keeperMeets(dt) {
+  const R = EYEX, k = R.k, b = BODY, x = b.x - EYEC[0], r = len2(x, b.z), to = Math.atan2(b.z, x), S = EYES, go = st => ((k.st = st), (k.t = 0)), soft = q => 1 - Math.exp(-q * dt); // prettier-ignore
+  const ride = (want, pace) => (k.a = eyeOff(k.a + clamp(eyeOff(want, k.a), -pace * dt, pace * dt), 0));
+  const hurt = k.f.hp < k.hp0, rises = ["up", "swing", "thank"].includes(k.st); // prettier-ignore
+  if (R.where !== "lamp" && (k.st === "wipe" || k.st === "listen")) return void ((k.st = "wipe"), (k.t = k.seen = 0));
+  k.t += dt;
+  R.rate = 0;
+  if (hurt && !rises) {
+    sfx("eyeKeeper", keeperMid(), 1);
+    if (k.act) (stageActStop(), (k.act = null));
+    if (k.st === "look" || k.st === "down") stageShake(0.3, 0.4);
+    go("up");
+  }
+  if (k.st === "wipe") {
+    // the lamp comes to rest with its back to the door, and it climbs round to the glass
+    const d = eyeOff(2.5, R.yaw);
+    if (Math.abs(d) > 0.01) ((R.rate = clamp(d * 1.5, -0.7, 0.7)), (R.yaw = eyeOff(R.yaw + R.rate * dt, 0)));
+    ride(R.yaw - 0.55, 1.4);
+    if (stageSeen(keeperMid, 0.42, 40)) k.seen += dt;
+    if ((k.sq = (k.sq || 0) - dt) <= 0) ((k.sq = 2.5), sfx("cloth", keeperMid(), 0.8));
+    if (k.seen > 3.2 || k.t > 13 || (r < 8.4 && k.t > 0.6) || SNEAK.loud > 6) (go("listen"), sfx("eyeClick", keeperMid(), 1), score("none", 0.6));
+  } else if (k.st === "listen") {
+    if (k.t > 1.3) (go("come"), sfx("eyeKeeper", keeperMid(), 1), sfx("eyeGrind", keeperMid(), 0.6), score("dread", 1), doorSet(PLACE.doors.lamp, false));
+  } else if (k.st === "come") {
+    ride(to, Math.min(2.2, 0.4 + k.t * 1.6));
+    if ((k.tick = (k.tick || 0) - dt) <= 0) ((k.tick = 0.14), sfx("eyeGear", keeperMid(), 0.9));
+    if (Math.abs(eyeOff(to, k.a)) < 0.3 || k.t > 5) (go("down"), (k.spot = keeperSpot()), (k.near = [b.x, b.z]), (k.set = 0), (k.v = 0), sfx("eyeArm", keeperMid(), 1));
+  } else if (k.st === "down" || k.st === "look") {
+    const [a, rb, low] = k.spot, X = EYEC[0] + Math.cos(k.a) * (KEEP_R + k.out), Z = Math.sin(k.a) * (KEEP_R + k.out); // prettier-ignore
+    ride(a, 1.1);
+    k.v = Math.min(3.6, k.v + 4 * dt);
+    k.low += clamp((low - k.low) * 2.6, 0, k.v) * dt;
+    k.out += (rb - KEEP_R - k.out) * soft(2.2);
+    const face = eyeOff(Math.atan2(b.z - Z, b.x - X) + Math.PI, k.a);
+    k.face += clamp(eyeOff(face, k.face), -2.6 * dt, 2.6 * dt);
+    k.tilt += (0.3 - k.tilt) * soft(1.5);
+    // one arm, and the other: iron on iron, left and right of you
+    for (const i of [0, 1]) if (k.set === i && k.t > 0.75 + i * 0.65 && k.st === "down") ((k.set = i + 1), sfx("slam", k.hands[i], 0.7), sfx("clank", k.hands[i], 0.9), stageShake(0.22, 0.3), fxSparks([...k.hands[i]], [0, 1, 0], 6));
+    // (a thing as heavy as a stove does not go through you, nor you through it)
+    const d = len2(b.x - X, b.z - Z);
+    if (k.low > 4.6 && d < 1.05) ((b.x += ((b.x - X) / (d || 1)) * (1.05 - d)), (b.z += ((b.z - Z) / (d || 1)) * (1.05 - d)));
+    if (k.st === "down" && k.t > 2 && k.low > low - 0.35) {
+      go("look");
+      eyeToll("eye.keeper");
+      sfx("eyeKeeper", keeperMid(), 0.5);
+      const at = () => { const m = PLACE.L.keeper.body.mat; return [m[12] + m[0] * 0.8 - m[4] * 1.13, m[13] + m[1] * 0.8 - m[5] * 1.13, m[14] + m[2] * 0.8 - m[6] * 1.13]; }; // prettier-ignore
+      if (S.cloth === 1) k.act = stageAct({ say: "Hold out the clean cloth", at, near: 4, secs: 2.2, most: 9, tick: (q, on) => keeperOffer(q, on), done: ok => ((k.act = null), handFree(1), ok ? keeperThanks() : keeperOffer(0, false)) }); // prettier-ignore
+      else k.act = stageAct({ say: "Wrench its arm away", at: keeperArm, near: 3, secs: eyeHas("hauler") ? 0.5 : 1.1, most: 9, tick: (q, on) => { if (on && !k.wr) ((k.wr = true), sfx("rattle", keeperArm(), 0.8)); if (!on) k.wr = false; }, done: ok => { k.act = null; if (!ok) return; k.f.hp -= 5; sfx("eyeCrack", keeperArm(), 0.8), fxSparks(keeperArm(), [0, 1, 0], 14); hudTell("Something in the wrist gives. It is not used to being touched.", 3.5); } }); // prettier-ignore
+    }
+    // it wipes you, as it wipes everything that stands in its light
+    if (k.st === "look") {
+      if (k.t > 2.4 && !k.wiped) ((k.wiped = 1), sfx("cloth", [b.x, 1.6, b.z], 1));
+      if (k.t > 4 && k.wiped === 1) ((k.wiped = 2), sfx("cloth", [b.x, 1.6, b.z], 1));
+      if (k.t > 5.4 && k.wiped === 2) ((k.wiped = 3), hudTell("It looks at the felt. It looks at you. You do not come off.", 3.5));
+      const off = k.act && k.act.on;
+      if (!off && (k.t > 7.4 || len2(b.x - k.near[0], b.z - k.near[1]) > 2.6)) { if (k.act) (stageActStop(), (k.act = null), handFree(1)); go("up"); } // prettier-ignore
+    }
+  } else if (k.st === "up" || (k.st === "thank" && k.t > 3)) {
+    k.low = Math.max(0, k.low - Math.min(5, 1 + k.t * 4) * dt), k.out *= Math.exp(-dt * 2.6), k.tilt *= Math.exp(-dt * 3), k.face += clamp(-k.face, -2.4 * dt, 2.4 * dt); // prettier-ignore
+    if (k.low > 0.4) return;
+    if (k.st === "thank") return keeperCalm();
+    (go("swing"), sfx("eyeGrind", EYEC, 1), scoreHit("reveal"));
+  } else if (k.st === "swing") {
+    // it has the lamp by the handles, and brings it round to you: get behind something
+    k.low = Math.max(0, k.low - 3 * dt), k.out *= Math.exp(-dt * 4), k.face += clamp(-k.face, -3 * dt, 3 * dt); // prettier-ignore
+    const d = eyeOff(to, R.yaw);
+    R.rate = clamp(d, -1.05, 1.05) * Math.min(1, k.t);
+    R.yaw = eyeOff(R.yaw + R.rate * dt, 0), R.pitch += (-0.5 - R.pitch) * Math.min(1, dt * 1.2); // prettier-ignore
+    ride(R.yaw - KEEP_OFF, 2);
+    if ((k.tick = (k.tick || 0) - dt) <= 0) ((k.tick = 0.3), sfx("eyeGear", EYEC, 0.8));
+    if (Math.abs(d) < 0.4 || k.t > 5) ((k.face = 0), keeperGo("track"));
+  }
+}
+// the one of its two arms that you look at, as high as your hands are
+function keeperArm() {
+  const c = EYEX.k.cur, e = USE_CAM.eye, off = p => Math.abs(turnTo(USE_CAM.yaw, Math.atan2(p[2] - e[2], p[0] - e[0]))), p = off(c[0]) < off(c[1]) ? c[0] : c[1], m = keeperMid(), q = p[1] < 0.8 ? 0.3 : 0; // prettier-ignore
+  return [lerp(p[0], m[0], q), Math.max(p[1], 1), lerp(p[2], m[2], q)];
+}
+// your hand with the cloth, held up between your face and its eye
+function keeperOffer(q, on) {
+  const k = EYEX.k, C = PLACE.L.keeper.cloth, e = USE_CAM.eye, m = keeperMid(); // prettier-ignore
+  if (!on) return void ((C.hidden = true), k.off && ((k.off = null), handFree(1)));
+  GUN.away = 0.2;
+  const a = Math.atan2(m[2] - e[2], m[0] - e[0]), d = 0.5 + 0.12 * q, x = e[0] + Math.cos(a) * d, y = e[1] - 0.2 + 0.05 * q, z = e[2] + Math.sin(a) * d; // prettier-ignore
+  if (!k.off) ((k.off = { at: [0, 0, 0], n: [0, 0, 0], form: "hook" }), handTouch(1, k.off, 0.25), sfx("cloth", null, 0.6));
+  vset(k.off.at, x, y - 0.06, z), vset(k.off.n, -Math.cos(a), 0, -Math.sin(a)); // prettier-ignore
+  C.hidden = false;
+  C.mat = matMove(x, y, z);
+}
+// it takes it. No fight: it has what it wanted since the last of them went off watch
+function keeperThanks() {
+  const R = EYEX, k = R.k; // prettier-ignore
+  Object.assign(k, { st: "thank", t: 0 });
+  EYES.cloth = 2;
+  sfx("cloth", keeperMid(), 1);
+  score("warm", 2);
+  hudTell("It takes it with two fingers. It folds it, in eight.", 4);
+}
+function keeperCalm() {
+  const R = EYEX, k = R.k, S = EYES; // prettier-ignore
+  if (k.f) ((k.f.dead = true), (k.f.off = true));
+  Object.assign(k, { st: "wipe", low: 0, out: 0, tilt: 0, face: 0, side: -1, t: 0 });
+  Object.assign(R, { boss: "won", held: false, gate: 1, pace: 0.45 });
+  S.boss = "rest";
+  S.calm = 1;
+  PLACE.L.gateStop(false);
+  PLACE.L.gate.hidden = true;
+  sfx("eyeSlat", [66, 1, 7.3], 1);
+  eyeFact("keeper", "rest");
+  hudTell("It turns its back on you and goes on with the glass. The grating at the stair is open.", 5);
+  S.z = 8;
+  saveNow();
+}
+// one frame of what must stand right in both hands of it while you meet
+function keeperMeetHands() {
+  const k = EYEX.k, H = k.hands, m = PLACE.L.keeper.body.mat, b = BODY; // prettier-ignore
+  const on = (h, x, y, z) => vset(h, m[12] + m[0] * x + m[4] * y + m[8] * z, m[13] + m[1] * x + m[5] * y + m[9] * z, m[14] + m[2] * x + m[6] * y + m[10] * z);
+  if (k.st === "listen") return true;
+  if (k.st === "come" || k.st === "up") return (on(H[0], 0.9, -2.6, -0.7), on(H[1], 0.9, -2.6, 0.7), true);
+  if (k.st === "thank") return (on(H[0], 0.95, -1.75, -0.12), on(H[1], 0.95, -1.7, 0.1 + 0.08 * Math.sin(k.t * 5)), true);
+  if (k.st !== "down" && k.st !== "look") return false;
+  const x = k.near ? k.near[0] : b.x, z = k.near ? k.near[1] : b.z, X = m[12], Z = m[14], d = len2(x - X, z - Z) || 1, c = (x - X) / d, s = (z - Z) / d, y = k.spot[2] > 5 ? 0.1 : 1.6; // prettier-ignore
+  for (const i of [0, 1]) { const q = i ? 1.15 : -1.15; if (k.set > i || k.t > 0.35 + i * 0.65 || k.st === "look") vset(H[i], x + c * 0.25 - s * q, y, z + s * 0.25 + c * q); else on(H[i], 0.9, -2.4, i ? 0.8 : -0.8); } // prettier-ignore
+  if (k.st === "look" && k.wiped && k.t < 5.4 && !(k.act && k.act.on)) {
+    // the felt goes over you, half a metre before your face, there and back
+    const u = Math.sin((k.t - 2.4) * 2.1) * 0.55, e = USE_CAM.eye, D = len2(e[0] - X, e[2] - Z) || 1, w = Math.max(0.9, D - 0.62), cc = (e[0] - X) / D, ss = (e[2] - Z) / D; // prettier-ignore
+    vset(H[1], X + cc * w - ss * u, 1.62 - 0.25 * Math.abs(u), Z + ss * w + cc * u);
+  }
+  return true;
 }
 function keeperGo(st) {
   const R = EYEX, k = R.k; // prettier-ignore
   R.boss = "on";
   R.held = true;
-  R.sweepTo = false;
   k.st = st;
   k.t = 0;
+  k.face = 0;
   if (st === "track") score("boss", 1.5);
   if (st === "dark") (sfx("eyeSlat", EYEC, 1), hudTell("The shutter falls. Now it listens.", 3.5));
   if (st === "sweep") (sfx("eyeGrind", EYEC, 1), (k.n = 0), (k.dir = Math.random() < 0.5 ? 1 : -1));
@@ -1042,13 +1192,16 @@ function keeperUses() {
 
 // ===== the lens ======
 // what you see through it: the picture in a round hole, with the glass's own faults
+const EYE_HOLE = { on: false };
 function eyeHole(on) {
+  EYE_HOLE.on = !!on;
   let e = document.getElementById("eyehole");
   if (!e) {
     e = document.createElement("div");
     e.id = "eyehole";
-    e.style.cssText = "position:fixed;inset:0;z-index:4;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%, transparent 0 37vmin, rgba(150,90,30,.35) 38.2vmin, rgba(20,12,8,.95) 39.4vmin, #000 41vmin), radial-gradient(circle at 44% 40%, rgba(255,220,170,.07), transparent 30vmin)";
-    document.body.appendChild(e);
+    e.style.cssText = "position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%, transparent 0 37vmin, rgba(150,90,30,.35) 38.2vmin, rgba(20,12,8,.95) 39.4vmin, #000 41vmin), radial-gradient(circle at 44% 40%, rgba(255,220,170,.07), transparent 30vmin)";
+    const hud = document.getElementById("hud"); // (under every word on the screen)
+    hud ? hud.parentNode.insertBefore(e, hud) : document.body.appendChild(e);
   }
   e.style.display = on ? "block" : "none";
 }
@@ -1057,52 +1210,236 @@ function eyeSkyOn(side) {
   if (!side) return ((R.view = ""), (PLACE.space = null), eyeHole(false));
   (R.view = side), (PLACE.space = R.space), R.sky.show(side), eyeHole(true); // prettier-ignore
 }
-const eyeShut = () => { eyeSkyOn(""); EYEX.over = false; EYEX.lookAt = 0; EYEX.pitch = EYE_DOWN; }; // prettier-ignore
-// ahead of her: where people are. One window, a woman, a curtain
-function eyeViewFleet(answer, then) {
-  const R = EYEX, L = PLACE.L, w = R.woman; // prettier-ignore
-  L.curtain.at[2] = 0;
-  score("wonder", 2);
-  eyeSkyOn("alive");
-  const far = x => () => { eyeSkyOn("far"); L.farLamp.on = L.farOut.on = 1; }; // prettier-ignore
-  const shots = answer
-    ? [{ t: 5.4, space: "world", from: [0, 0, 0, 4100, 200, -430, 0.3], to: [0, 0, 0, 4100, 250, -470, 0.13], start: () => eyeSkyOn("alive"), dark: true, hand: 0.3 }]
-    : [
-        { t: 5, space: "world", from: [0, 0, 0, 5000, 60, 400, 0.95], to: [0, 0, 0, 4500, 60, -150, 0.5], start: () => eyeSkyOn("alive"), dark: true, hand: 0.3 },
-        { t: 3.6, space: "world", from: [0, 0, 0, 4100, 160, -420, 0.26], to: [0, 0, 0, 4100, 190, -440, 0.08], dark: true, hand: 0.3 },
-        { t: 8.4, from: [291.2, 2.1, -1.4, 306, 1.62, 0.1, 0.34], to: [291.2, 2.1, -1.2, 306, 1.62, 0.1, 0.135], start: far(), dark: true, hand: 0.5 },
-      ]; // prettier-ignore
-  stagePlay({
-    id: answer ? "eyeanswer" : "eyefleet", bars: false, shots,
-    beats: answer
-      ? [[0.4, () => (R.sky.answer = 0)], ...[1.6, 2.9, 4.2].flatMap(t => [[t, () => { R.sky.answer = 1; sfx("click", null, 0.4); }], [t + 0.85, () => (R.sky.answer = 0)]])]
-      : [[10.6, () => w && personLook(w, [292, 2, -1.2])], [12.6, () => { R.curtain = 1; w && armHold(w, 1, [-0.3, 0.25, 0.35], [0, 0, 1], [0.8, -0.6, 0], 0.5, 0.8); sfx("cloth", null, 0.3); }], [15.4, () => { L.farLamp.on = 0.25; }]],
-    done: () => { eyeShut(); R.curtain = 0; R.sky.answer = 0; then && then(); },
-  }); // prettier-ignore
-}
-// and back, over the way everybody came: the dead ones, a lamp the colour of a match, and over it a mast
-function eyeViewDead(answer, then) {
-  const R = EYEX, G = [-5200, -110, -40]; // prettier-ignore
-  score("dread", 2);
-  eyeSkyOn("dead");
-  R.sky.dead || (G[0] = -5200);
-  const M = [G[0] - 40, G[1], G[2]];
-  stagePlay({
-    id: answer ? "eyerack" : "eyedead", bars: false,
-    shots: answer
-      ? [{ t: 5, space: "world", from: [0, 0, 0, M[0] + 60, M[1] + 20, M[2], 0.12], to: [0, 0, 0, M[0] + 60, M[1] + 6, M[2], 0.05], dark: true, hand: 0.4 }]
-      : [
-          { t: 4.4, space: "world", from: [0, 0, 0, -5200, 500, 900, 0.7], to: [0, 0, 0, -5200, 60, 60, 0.4], dark: true, hand: 0.4 },
-          { t: 3.6, space: "world", from: [0, 0, 0, M[0] + 60, M[1] + 20, M[2], 0.2], to: [0, 0, 0, M[0] + 40, M[1] + 30, M[2], 0.12], dark: true, hand: 0.4 },
-          { t: 5, space: "world", from: [0, 0, 0, M[0], M[1] + 30, M[2], 0.09], to: [0, 0, 0, M[0], M[1] + 215, M[2], 0.06], dark: true, hand: 0.4 },
-        ],
-    beats: answer
-      ? [[0.2, () => (R.wall = 0)], ...[0.7, 1.3, 1.9].map(t => [t, () => { sfx("eyeSlat", null, 0.4); }]), [3.2, () => hudTell("Along the side of her yard, one after another, small lights go on behind the ports. They stay on.", 5)]]
-      : [[5.2, () => hudLine("")], [9.4, () => sfx("gatsing", null, 0.3)]],
-    done: () => { eyeShut(); then && then(); },
-  }); // prettier-ignore
-}
 const eyeMine = () => EYEX.boss === "won";
+// You lay your eye to the brass under the back of her, and turn her with your own head: right round, over the living and over the dead. She is heavy when you are close on something.
+// Rest on a thing and she draws it near. Walk, and you have stepped back; there is nothing you must have seen. R.glass is there as long as you look.
+const EYE_WINDOW = [4095, 250, -470], EYE_MAST = [-5210, 60, -40], EYE_FAR = [291.2, 2.1, -1.3]; // a woman's window; the mast; where the eye stands for that window
+const eyeTo = p => [Math.atan2(p[2], p[0]), Math.atan2(p[1], len2(p[0], p[2]))];
+const EYE_W = eyeTo(EYE_WINDOW), EYE_M = eyeTo(EYE_MAST), EYE_F = [Math.atan2(1.3, 14.8), -0.022]; // prettier-ignore
+// what else is worth resting on: [where, what is told once]
+const EYE_SIGHTS = [
+  { at: [3740, 112, -118], say: "Somebody goes along a gangway and puts the lamps out, one by one. End of a shift." },
+  { at: [4260, 435, 600], say: "One lamp, two short, over and over. It asks for a tow. A little further along, somebody answers." },
+  { at: [7050, -220, 1150], say: "Small lamps in a row, going over from one ship to the next. They are people, on a line." },
+].map(o => ({ ...o, to: eyeTo(o.at) })); // prettier-ignore
+function eyeGlassOn() {
+  const R = EYEX, S = EYES; // prettier-ignore
+  if (R.glass || R.sig) return;
+  const e = USE_CAM.eye, a = [0, e[0], e[1], e[2], BODY.yaw, BODY.pitch, 0]; // prettier-ignore
+  R.glass = { k: 0, from: [...e], keys: [a, [1e9, ...a.slice(1)]], yaw: R.yaw, pitch: 0, fov: 0.95, by: 0, bp: 0, still: 0, idle: 0, ft: 0, wink: 1, side: "", hum: 0, moved: [0, 0], fy: 0, fp: 0 };
+  R.held = true;
+  R.rate = 0;
+  KEYS.KeyE = false;
+  bodyPose(R.glass.keys);
+  // (walking steps back from it; the use key belongs to the shutter)
+  BODY.pose.up = () => (INPUT.f || INPUT.s || KEYS.Space ? eyeGlassOff() : undefined);
+  sfx("click", null, 0.4);
+  if (!R.toldEye) ((R.toldEye = true), eyeToll("eye.lens"), score("wonder", 2));
+  void S;
+}
+function eyeGlassOff() {
+  const R = EYEX, G = R.glass; // prettier-ignore
+  if (!G) return;
+  R.glass = null;
+  eyeSkyOn("");
+  if (STAGE.act && STAGE.act.glass) stageActStop();
+  R.held = !!R.sig;
+  R.gate = 1;
+  BODY.pose = null;
+  bodyPlace(clamp(EYEC[0] - Math.cos(R.yaw) * 3.2, 62.75, 69.25), clamp(-Math.sin(R.yaw) * 3.2, -3.2, 3.2), R.yaw, 3);
+  handFree(1);
+  score(EYES.saw === 2 ? "dread" : "none", 3);
+}
+// how far the middle of the glass is from a [yaw, pitch]
+const eyeFrom = (G, p) => len2(eyeOff(p[0], G.yaw), p[1] - G.pitch);
+// your head has turned: so does she
+function eyeGlassAim() {
+  const G = EYEX.glass, dx = turnTo(G.by, BODY.yaw), dy = BODY.pitch - G.bp; // prettier-ignore
+  if (!dx && !dy) return;
+  const k = G.side === "far" ? 0.34 : clamp(G.fov * 0.95, 0.12, 0.85);
+  G.moved[0] += dx, G.moved[1] += dy; // prettier-ignore
+  if (G.side === "far") ((G.fy += dx * k), (G.fp += dy * k));
+  else ((G.yaw = eyeOff(G.yaw + dx * k, 0)), (G.pitch = clamp(G.pitch + dy * k, -0.3, 0.3)));
+  G.by = BODY.yaw, G.bp = BODY.pitch; // prettier-ignore
+}
+function eyeGlassTick(dt) {
+  const R = EYEX, S = EYES, G = R.glass, L = PLACE.L; // prettier-ignore
+  if (FIGHT.down || !BODY.pose || BODY.pose.keys !== G.keys) return eyeGlassOff();
+  // you lean in
+  G.k = Math.min(1, G.k + dt / 0.45);
+  const q = smooth(G.k), K = G.keys[0], c = Math.cos(R.yaw), s = Math.sin(R.yaw); // prettier-ignore
+  vset(K, 0, lerp(G.from[0], EYEC[0] - c * 3.22, q), lerp(G.from[1], 4.62, q)), (K[3] = lerp(G.from[2], -s * 3.22, q)); // prettier-ignore
+  for (let i = 1; i < 7; i++) G.keys[1][i] = K[i];
+  if (G.k < 1) return void ((BODY.yaw += turnTo(BODY.yaw, R.yaw) * Math.min(1, dt * 9)), (BODY.pitch -= BODY.pitch * Math.min(1, dt * 9)));
+  if (!G.side) {
+    (G.by = BODY.yaw), (G.bp = BODY.pitch);
+    eyeSkyOn(G.side = Math.abs(G.yaw) > 1.57 ? "dead" : "alive");
+    G.wink = 0;
+    sfx("eyeClick", null, 0.5);
+    if (!R.toldTurn) ((R.toldTurn = true), hudTell("She turns where you turn. Rest on a thing, and she brings it near. Walk, and you have stepped back.", 6));
+  }
+  eyeGlassAim();
+  if (Math.abs(BODY.pitch) > 0.9) BODY.pitch = G.bp = 0;
+  const v = len2(...G.moved) / dt; // (a hand that trembles has not moved)
+  G.moved.fill(0);
+  G.fast = lerp(G.fast ?? 0, v, Math.min(1, dt * 8));
+  G.still = G.fast < 0.09 ? G.still + dt : 0;
+  G.idle = v > 1e-6 ? 0 : G.idle + dt;
+  G.wink = Math.min(1, G.wink + dt * 3.2);
+  if (v > 1e-6 && (G.gear = (G.gear || 0) - v * dt) <= 0) ((G.gear = 0.12), sfx("eyeGear", null, 0.35));
+  if (G.side === "far") return eyeGlassFar(dt);
+  // let go of, she is drawn along by her own clock: to the one thing, then the other
+  const goal = R.sig || S.saw === 2 ? null : S.woman ? EYE_M : EYE_W;
+  if (goal && G.idle > 9) {
+    const y = eyeOff(goal[0], G.yaw), p = goal[1] - G.pitch; // prettier-ignore
+    if (!G.drift) ((G.drift = true), hudTell("You hold still, and her clock takes you along.", 3.5));
+    G.yaw = eyeOff(G.yaw + clamp(y * 0.7, -0.3, 0.3) * dt, 0), (G.pitch += clamp(p * 0.7, -0.05, 0.05) * dt); // prettier-ignore
+    if (Math.abs(y) > 0.03) G.still = Math.min(G.still, 0.2);
+  }
+  const side = Math.abs(G.yaw) > 1.57 ? "dead" : "alive";
+  if (side !== G.side) (eyeSkyOn((G.side = side)), score(side === "dead" ? "dread" : "wonder", 2));
+  R.yaw = G.yaw, (R.pitch = 0), (R.rate = 0); // prettier-ignore
+  // what the glass finds
+  const w = eyeFrom(G, EYE_W), m = eyeFrom(G, EYE_M); // prettier-ignore
+  let near = Math.min(w, m);
+  EYE_SIGHTS.forEach((o, i) => {
+    const d = eyeFrom(G, o.to);
+    near = Math.min(near, d);
+    if (d < 0.05 && G.still > 1.6 && !(R.sights ||= {})[i]) ((R.sights[i] = 1), hudTell(o.say, 5));
+  });
+  const want = G.still > 0.45 ? (near < 0.07 ? 0.13 : 0.34) : clamp(0.5 + G.fast * 0.5, 0.5, 0.95);
+  G.fov *= Math.exp(clamp(Math.log(want / G.fov), -1.1 * dt, 1.8 * dt));
+  // the window
+  if (w < 0.055 && G.still > 0.9 && G.fov < 0.3) return void (eyeSkyOn((G.side = "far")), (L.farLamp.on = S.woman ? 0.25 : 1), (L.farOut.on = 1), Object.assign(G, { wink: 0, fy: EYE_F[0], fp: EYE_F[1], fov: 0.36, ft: 0, still: 0, idle: 0 }), sfx("eyeClick", null, 0.6));
+  // the mast: your ring knows the way to it
+  if (side === "dead" && S.saw !== 2) {
+    if ((G.hum -= dt) <= 0) ((G.hum = lerp(0.45, 2.2, clamp(m / 1.2, 0, 1))), sfx("gatsing", null, lerp(0.5, 0.12, clamp(m / 1.2, 0, 1))));
+    if (m < 0.05 && G.still > 1.3 && G.fov < 0.22) {
+      S.saw = 2;
+      eyeSawMast("A mast on her yard. Every collar listens to that. Break it, and they have nothing to hear.");
+      eyeLater(5.5, () => EYEX.glass && !EYES.end && hudTell("Under your thumb is the key of the shutter. Long, and somebody could read it. Once: the glass won't stand more.", 6.5));
+      hudLine("Take the lens. Or don't");
+    }
+  }
+  eyeGlassKey();
+}
+function eyeSawMast(words) {
+  EYES.saw = 2;
+  eyeFact("saw");
+  if (typeof ringLearn === "function") ringLearn("mast", words);
+}
+// one window, nine thousand metres off
+function eyeGlassFar(dt) {
+  const R = EYEX, S = EYES, G = R.glass, w = R.woman, L = PLACE.L, t = (G.ft += dt), was = t - dt, at = x => was < x && t >= x; // prettier-ignore
+  G.fov += ((G.still > 0.3 ? 0.16 : 0.3) - G.fov) * Math.min(1, dt * 0.8);
+  if (!S.woman && !R.sig) {
+    if (at(2.6)) w && personLook(w, [292, 2, -1.2]);
+    if (at(4.8)) { R.curtain = 1; S.woman = 1; S.saw = Math.max(S.saw, 1); w && armHold(w, 1, [-0.3, 0.25, 0.35], [0, 0, 1], [0.8, -0.6, 0], 0.5, 0.8); sfx("cloth", null, 0.3); } // prettier-ignore
+  }
+  if (S.woman && !R.sig && L.farLamp.on > 0.3 && L.curtain.at[2] < -2) ((L.farLamp.on = 0.25), hudTell("Nine thousand metres of nothing, and then somebody's evening. Behind you, very low, your ring has begun to hum.", 6));
+  // you turn on: she is one window of ten thousand again
+  const x = eyeOff(G.fy, EYE_F[0]), y = G.fp - EYE_F[1]; // prettier-ignore
+  if (Math.abs(x) > 0.17 || Math.abs(y) > 0.14 || (S.woman && G.idle > 7 && !R.sig)) {
+    const k = Math.abs(x) > 0.05 ? Math.sign(x) : -1;
+    Object.assign(G, { side: "alive", yaw: EYE_W[0] + k * 0.075, pitch: EYE_W[1] + clamp(y, -0.05, 0.05), fov: 0.36, wink: 0.3, still: 0, idle: S.woman ? 9 : 0 });
+    eyeSkyOn("alive");
+  }
+  eyeGlassKey();
+}
+// the shutter key, under your thumb while you look. Held for a good half second it is a long one: three to the living, or four, a letter each, to the wall of her yard
+const EYE_WORD = "MAST";
+function eyeGlassKey() {
+  const R = EYEX, S = EYES, G = R.glass, now = STAGE.act; // prettier-ignore
+  if (S.saw !== 2 || R.sig || S.end || TALK.on) return;
+  const who = G.side === "far" || (G.side === "alive" && Math.abs(G.yaw) < 0.8 && Math.abs(G.pitch) < 0.22) ? "fleet" : G.side === "dead" && eyeFrom(G, EYE_M) < 0.17 ? "rack" : "";
+  if (now && now.glass && (now.glass === (who || "none") || now.on)) return;
+  if (now && !now.glass) return;
+  const n = (R.longs ||= { fleet: 0, rack: 0, none: 0 }), key = who || "none"; // prettier-ignore
+  stageAct({
+    glass: key, secs: 0.55,
+    say: () => (who === "fleet" ? `Hold the shutter key: people are here (${n.fleet + 1} of 3)` : who === "rack" ? `Hold the shutter key: write on her wall, ${EYE_WORD.slice(0, n.rack)}${EYE_WORD[n.rack]} (${n.rack + 1} of 4)` : "Hold the shutter key: into the dark"),
+    tick: (k, on) => {
+      const open = on ? 1 : 0;
+      if (open !== G.open) ((G.open = open), sfx("eyeSlat", null, 0.4), sfx("eyeClick", null, 0.7));
+      R.sky.lit = open ? who || "none" : "";
+    },
+    done: ok => {
+      R.sky.lit = "";
+      G.open = 0;
+      sfx("eyeSlat", null, 0.4);
+      if (!ok) return;
+      if (++n[key] === 1 && !R.toldKey) ((R.toldKey = true), typeof ringSay === "function" && ringSay("What's that clicking."));
+      if (!who) return void (n.none === 2 && hudTell("Nobody is out there to read it.", 3));
+      if (n[who] >= (who === "fleet" ? 3 : 4)) eyeSignal(who);
+    },
+  }); // prettier-ignore
+}
+// it is said. Somebody answers, whether you go on looking or not; and the glass is done for
+function eyeSignal(who) {
+  const R = EYEX, S = EYES; // prettier-ignore
+  R.sig = { who, t: 0, n: 0 };
+  R.held = true;
+  S.signal = who;
+  eyeFact("signal", who);
+  if (R.glass) hudTell(who === "fleet" ? "Three long. Now you wait." : "It stands on the side of her yard, in light, for as long as you can hold your breath.", 3);
+}
+function eyeSignTick(dt) {
+  const R = EYEX, A = R.sig, sky = R.sky, L = PLACE.L, t = (A.t += dt), was = t - dt, at = x => was < x && t >= x; // prettier-ignore
+  if (A.who === "fleet") {
+    // the one with the curtain: it goes back, and her kitchen lamp says it after you
+    if (at(1.2)) ((R.curtain = -1), (L.farLamp.on = 1), sfx("cloth", null, 0.25));
+    const on = [2.2, 3.6, 5].some(b => t >= b && t < b + 0.9) ? 1 : 0;
+    if (t > 2.2 && on !== sky.answer) (on && sfx("click", null, 0.4), (sky.answer = on), (L.farLamp.on = on ? 2.4 : 0.12));
+  } else {
+    // small lights behind the ports of the rack, one after another
+    const n = Math.floor(clamp((t - 1) / 0.45, 0, 9));
+    if (n !== A.n) ((A.n = sky.wall = n), sfx("click", null, 0.25));
+  }
+  if (at(6.4)) (sfx("eyeCrack", R.glass ? null : EYEC, 1), stageShake(0.15, 0.4), eyeCracks(true));
+  if (t < 7.6) return;
+  R.sig = null;
+  (sky.answer = 0), (R.curtain = 0);
+  eyeGlassOff();
+  eyeCracks(false);
+  eyeDark("third");
+  eyeEnd("third", "cracked");
+  hudTell(A.who === "fleet" ? "Three long, from somebody. Then the glass goes, from one side to the other." : "They can read. They stay on, nine small lights. Then the glass goes, from one side to the other.", 6);
+  eyeLater(4, () => eyeToll("eye.third"));
+}
+// a crack across what you see
+function eyeCracks(on) {
+  const e = document.getElementById("eyehole");
+  if (!e) return;
+  let c = e.firstChild;
+  if (!c) ((c = document.createElement("div")), (c.style.cssText = "position:absolute;inset:0;background:linear-gradient(63deg, transparent 49.7%, rgba(255,235,200,.85) 49.9%, rgba(20,12,8,.9) 50.15%, transparent 50.4%), linear-gradient(112deg, transparent 57.8%, rgba(255,235,200,.6) 57.9%, transparent 58.15%);clip-path:circle(38vmin at 50% 50%)"), e.appendChild(c));
+  c.style.display = on ? "block" : "none";
+}
+// the picture through her: the eye stands in the middle of her lamp and looks where she looks
+{
+  const chase = chaseCam, draw = drawFrame, glass = glassDraw; // prettier-ignore
+  chaseCam = () => {
+    const G = EYEX.glass;
+    if (!G || !G.side || PLACE.id !== "eye") return chase();
+    const S = SPACE, cy = Math.cos(G.yaw), sy = Math.sin(G.yaw), cp = Math.cos(G.pitch), sp = Math.sin(G.pitch); // prettier-ignore
+    vset(S.eye, 0, 0, 0), vset(S.fwd, cy * cp, sp, sy * cp), vset(S.right, -sy, 0, cy), vset(S.up, -cy * sp, cp, -sy * sp); // prettier-ignore
+  };
+  glassDraw = t => (EYEX.glass && EYEX.glass.side && PLACE.id === "eye" ? undefined : glass(t));
+  drawFrame = (cam, t) => {
+    const G = EYEX.glass;
+    if (!G || !G.side || PLACE.id !== "eye") return (EYE_HOLE.on && eyeHole(false), draw(cam, t)); // (another place, another day: no ring round it)
+    eyeGlassAim();
+    const was = { yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fov: cam.fov, fade: cam.fade }, e = [...cam.eye], out = CHASE.out, h = 1 + 0.004 * Math.sin(t * 1.3); // prettier-ignore
+    cam.fov = G.fov * h * (innerWidth < innerHeight ? 1.2 : 1);
+    cam.roll = 0;
+    cam.fade = Math.min(cam.fade ?? 1, G.wink);
+    if (G.side === "far") (vset(cam.eye, ...EYE_FAR), (cam.yaw = G.fy), (cam.pitch = G.fp));
+    else CHASE.out = true;
+    draw(cam, t);
+    CHASE.out = out;
+    vset(cam.eye, ...e);
+    Object.assign(cam, was);
+  };
+}
 function eyeLensLook() {
   const L = PLACE.L;
   L.lens.hidden = true;
@@ -1134,84 +1471,66 @@ function eyeEnd(end, lens) {
   EYES.z = 8;
   typeof saveNow === "function" && !stageHolds() && saveNow();
 }
+// the lens on her head; loosened she leans out over you, held by the two clamps above
+function eyeLensPut(dt) {
+  const R = EYEX, L = PLACE.L, H = L.head.mat, m = (L.lens.mat ||= new Float32Array(16)); // prettier-ignore
+  R.tip = (R.tip || 0) + ((R.clamps === 2 ? 0.3 : R.clamps === 1 ? 0.04 : 0) - (R.tip || 0)) * Math.min(1, dt * 3);
+  m.set(H);
+  if (R.tip < 0.002) return;
+  // (about its upper edge, 1.8 m out and 2 m up)
+  const c = Math.cos(R.tip), s = Math.sin(R.tip), x = 1.8 - 1.8 * c - 2 * s, y = 2 + 1.8 * s - 2 * c; // prettier-ignore
+  for (let i = 0; i < 3; i++) ((m[i] = H[i] * c - H[4 + i] * s), (m[4 + i] = H[i] * s + H[4 + i] * c), (m[12 + i] = H[i] * x + H[4 + i] * y + H[12 + i]));
+}
 function eyeLensUses() {
-  const R = EYEX, S = EYES, D = PLACE.doors; // prettier-ignore
+  const R = EYEX, S = EYES; // prettier-ignore
   // the eyepiece hangs under the back of the lamp and goes round with it: she is held still while you look
   const at = [0, 0, 0], piece = () => vset(at, EYEC[0] - Math.cos(R.yaw) * 2.85, 4.62, -Math.sin(R.yaw) * 2.85); // prettier-ignore
-  const free = () => eyeMine() && !S.end && BODY.y > 2.4 && !stageHolds();
-  eyeUse(piece, () => (free() && !S.saw ? "Look through her" : free() && S.saw === 1 ? "Turn her round, and look back" : ""), () => {
-    R.over = true;
-    if (!S.saw) {
-      eyeToll("eye.lens");
-      eyeViewFleet(false, () => { S.saw = 1; hudTell("Nine thousand metres of nothing, and then somebody's evening. You can hear yourself breathe.", 5.5); });
-    } else eyeViewDead(false, () => {
-      S.saw = 2;
-      eyeFact("saw");
-      if (typeof ringLearn === "function") ringLearn("mast", "A mast on her yard. Every collar listens to that. Break it, and they have nothing to hear.");
-      eyeLater(6.5, () => !S.end && hudTell("The lens sits in four clamps. The feed has a lever. The shutter has a key, worn bright by somebody's thumb.", 6));
-      hudLine("Take the lens. Or don't");
-    });
-  }, { near: 2.6 }); // prettier-ignore
-  const side = (a, y, r) => () => [EYEC[0] + Math.cos(R.yaw + a) * r, y, Math.sin(R.yaw + a) * r];
-  const ready = () => free() && S.saw === 2;
-  // 1: it comes out of her
-  eyeUse(side(0.75, 5.0, 2.7), () => (ready() ? "Undo the clamps: take the lens" : ""), () => {
+  const free = () => eyeMine() && !S.end && BODY.y > 2.4 && !R.glass && !R.sig && !R.flare;
+  eyeUse(piece, () => (free() && !R.clamps ? (S.saw ? "Look through her again" : "Look through her") : ""), eyeGlassOn, { near: 2.6 });
+  const side = (x, y, z) => () => { const c = Math.cos(R.yaw), s = Math.sin(R.yaw); return [EYEC[0] + c * x - s * z, y, s * x + c * z]; }; // prettier-ignore
+  // 1: it comes out of her: one clamp, the other, and then its weight
+  const hands = (p, d = 0.13) => { const c = Math.cos(BODY.yaw), s = Math.sin(BODY.yaw); [-1, 1].forEach(k => handTouch(k, { at: [p[0] - s * d * k, p[1], p[2] + c * d * k], n: [-c, 0, -s], form: "hook" }, 0.26)); }; // prettier-ignore
+  const slow = eyeHas("tinker") ? 0.6 : 1.3, L = {}; // prettier-ignore
+  for (const z of [-1.05, 1.05]) eyeUse(side(1.95, 5.95, z), () => (free() && !L[z] ? (R.clamps ? "Undo the other clamp" : "Undo a clamp: take the lens") : ""), () => {
+    L[z] = true;
+    R.clamps = (R.clamps || 0) + 1;
+    R.held = true, R.rate = 0; // prettier-ignore
+    handFree(-1), handFree(1);
+    sfx("clank", EYEC, 1), stageShake(0.12, 0.3); // prettier-ignore
+    if (R.clamps === 2) (sfx("eyeGrind", EYEC, 0.8), hudTell("It leans out over you, all of it, on the two you can't reach. It wants somebody to come and take it.", 4.5));
+    else hudTell("She stands still for you. One more down here holds it.", 3);
+  }, { near: 2.9, secs: slow, hands }); // prettier-ignore
+  eyeUse(side(2.5, 5.7, 0), () => (free() && R.clamps === 2 ? "Take its weight" : ""), () => {
+    handFree(-1), handFree(1);
+    if (S.saw !== 2) eyeSawMast("Upside down in the glass as it comes to you: her yard, no bigger than a thumbnail, and a mast on it. Your ring hums at it.");
     eyeDark("took");
     sfx("clank", EYEC, 1);
     eyeEnd("took", "whole");
     eyeLater(1.6, () => eyeToll("eye.took"));
-    eyeLater(2.2, () => hudTell("It weighs as much as a person who sleeps. Out ahead, nobody notices. Not tonight.", 5.5));
-  }, { near: 2.7, secs: () => (eyeHas("tinker") ? 1.6 : 3) }); // prettier-ignore
-  // 2: all she has, at once
-  eyeUse(side(-0.9, 4.7, 2.7), () => (ready() ? "Open the feed all the way: burn it out" : ""), () => {
-    R.over = true;
+    eyeLater(2.2, () => hudTell(S.calm ? "It weighs as much as a person who sleeps. Over you the arm goes on, wiping a glass that is not there." : "It weighs as much as a person who sleeps. Out ahead, nobody notices. Not tonight.", 5.5));
+  }, { near: 3.2, secs: 1.4, hands: p => hands(p, 0.34) }); // prettier-ignore
+  // 2: all she has, at once. Three seconds to be somewhere else, or to look away
+  eyeUse(side(-0.35, 4.75, -2.3), () => (free() && !R.clamps ? "Open the feed all the way: burn her out" : ""), () => {
+    handFree(-1), handFree(1);
     R.flare = 0.001;
     sfx("eyeGrind", EYEC, 1), sfx("eyeNear", null, 1), scoreHit("turn"); // prettier-ignore
-    hudTell("Eyes shut.", 2.5);
+    hudTell("Eyes shut. Look away.", 2.8);
     eyeLater(3.1, () => {
       sfx("eyeCrack", EYEC, 1), sfx("blast", EYEC, 0.8), stageShake(0.8, 1); // prettier-ignore
       R.flare = 0;
-      R.over = false;
+      R.held = false;
+      const looked = stageSeen(EYEC, 0.95, 30);
+      if (looked) ((STAGE.fade = 0), stageFade(1, 2.6), fightHurt(0.6, [...EYEC]));
       eyeDark("burnt");
+      if (S.saw !== 2) eyeSawMast("In the flash, far back, small and sharp: her yard, and a mast on it. Your ring hums at it.");
       eyeEnd("burnt", "none");
       for (let i = 0; i < 40; i++) fxSpark(EYEC[0] + Math.cos(R.yaw) * 2, EYEC[1], Math.sin(R.yaw) * 2, Math.cos(R.yaw), 0.4, Math.sin(R.yaw), 7, 1.4);
       eyeLater(1.6, () => eyeToll("eye.burnt"));
+      eyeLater(5, () => hudTell(looked ? "You looked. For a while everything has her in the middle of it." : "Glass, for a long time. Then the dark, which has waited for this.", 4));
     });
-  }, { near: 2.7, secs: 1.6 }); // prettier-ignore
-  // 3: she was made to say things
-  eyeUse(side(Math.PI, 4.1, 2.35), () => (ready() ? "Put your thumb on the shutter key" : ""), () => talkOpen({ id: "eyekey", name: "The shutter key", voice: "", at: [...at] }, {
-    start: "a",
-    nodes: {
-      a: { say: ["Long and short. Whoever looks this way will see it. One time, then the glass is done for."], opts: [
-        ["Ahead, to the living. Three long: people are here", "", () => eyeSignal("fleet")],
-        ["Back, on the side of her yard. Four letters: mast", "", () => eyeSignal("rack")],
-        ["Take your thumb off it", ""],
-      ] },
-    },
-  }), { near: 2.4 }); // prettier-ignore
-  void D;
+  }, { near: 2.7, secs: 1.6, hands }); // prettier-ignore
 }
-function eyeSignal(who) {
-  const R = EYEX, S = EYES; // prettier-ignore
-  R.over = true;
-  S.signal = who;
-  eyeFact("signal", who);
-  eyeLater(0.2, () => {
-    R.blink = who === "fleet" ? [0.9, 0.9, 0.9] : [0.9, 0.9, 0.25, 0.7, 0.25, 0.25, 0.25, 0.9]; // (mast, in the old way of saying it)
-    R.blinkT = 0;
-    R.sendTo = who === "fleet" ? 0 : Math.PI;
-  });
-  // (she hears the key through your ring)
-  eyeLater(1.6, () => typeof ringSay === "function" && ringSay("What's that clicking."));
-  const secs = who === "fleet" ? 4.8 : 6.6;
-  eyeLater(secs, () => (who === "fleet" ? eyeViewFleet : eyeViewDead)(true, () => {
-    sfx("eyeCrack", EYEC, 1);
-    eyeDark("third");
-    eyeEnd("third", "cracked");
-    hudTell(who === "fleet" ? "Three long. From somebody. Then the glass goes, from one side to the other." : "They can read. Then the glass goes, from one side to the other.", 6);
-    eyeLater(4, () => eyeToll("eye.third"));
-  })); // prettier-ignore
-}
+
 
 // ===== who lives off her: Dagg, who runs the strippers; Senn, who looked into the lamp once and has counted it ever since =====
 FOLK.dagg = { voice: "deep", name: "Dagg", look: { h: 1.79, fat: 0.35, broad: 1.1, build: 2, skin: 5, hair: [0.42, 0.4, 0.38], style: "short", chin: "square", nose: "broken", old: true, beard: "short", top: "apron", suit: DYE.umber, under: DYE.ash, patch: DYE.rust, dark: DYE.ink, side: 1, goggles: true, glove: "full", knees: true } }; // prettier-ignore
@@ -1316,25 +1635,11 @@ function eyeTick(dt) {
   if (R.where !== was) eyeEnter(R.where, was);
   // what she does in a scene of the lens: burn up, or speak
   if (R.flare) ((R.flare += dt), (R.lit = 1 + R.flare * 0.5), (R.tx = Math.min(0.5, R.tx + dt * 0.12)), (R.ty = Math.min(0.6, R.ty + dt * 0.1)), (R.held = true));
-  if (R.blink) {
-    R.blinkT += dt;
-    let t = R.blinkT - 1.0, lit = 0; // prettier-ignore
-    R.held = true;
-    R.yaw = eyeOff(R.yaw + clamp(eyeOff(R.sendTo, R.yaw), -2.4 * dt, 2.4 * dt), 0);
-    R.pitch += (0 - R.pitch) * Math.min(1, dt * 3);
-    for (const b of R.blink) { if (t > 0 && t < b) lit = 1; t -= b + 0.35; } // prettier-ignore
-    if (lit !== R.gate) sfx("eyeClick", EYEC, 0.9);
-    R.gate = lit;
-    if (t > 0.1) ((R.blink = null), (R.gate = 1), (R.held = false));
-  }
-  // it turns round to you, in the scene where you meet
-  if (R.boss === "intro") {
-    const k = R.k, to = Math.atan2(BODY.z, BODY.x - EYEC[0]); // prettier-ignore
-    if (R.sweepTo) ((R.yaw = eyeOff(R.yaw + clamp(eyeOff(to, R.yaw), -1.25 * dt, 1.25 * dt), 0)), (k.a = eyeOff(k.a + clamp(eyeOff(R.yaw - KEEP_OFF, k.a), -2 * dt, 2 * dt), 0)), (k.side = -1), (R.pitch += (-0.5 - R.pitch) * Math.min(1, dt * 1.2)));
-    if (Math.floor(R.t * 3) !== R.gt && R.sweepTo) ((R.gt = Math.floor(R.t * 3)), sfx("eyeGear", EYEC, 0.8));
-  }
+  if (R.boss === "intro" || R.k.st === "thank") keeperMeets(dt);
+  if (R.glass) eyeGlassTick(dt);
+  if (R.sig) eyeSignTick(dt);
   eyeTurn(dt);
-  L.head.mat && (L.lens.mat ||= new Float32Array(16)).set(L.head.mat), (L.dead.mat ||= new Float32Array(16)).set(L.head.mat); // prettier-ignore
+  L.head.mat && eyeLensPut(dt), (L.dead.mat ||= new Float32Array(16)).set(L.head.mat); // prettier-ignore
 
   // gears, by the light's own time
   for (const g of L.wheels) { const a = (g.a = (g.a || 0) + R.rate * dt * 1.6 * g.k), m = (g.mat ||= matMove(...g.at)), c = Math.cos(a), s = Math.sin(a); m[5] = c, m[6] = s, m[9] = -s, m[10] = c; } // prettier-ignore
@@ -1345,12 +1650,13 @@ function eyeTick(dt) {
   if (R.where === "lamp" || R.where === "den" || R.boss === "intro") {
     const k = R.k;
     if (R.boss === "") ((k.st = "wipe"), (k.a = eyeOff(R.yaw - 0.55, 0)), (k.side = -1));
+    else if (S.calm && k.st === "wipe") k.a = eyeOff(k.a + clamp(eyeOff(R.yaw - 0.55, k.a), -2 * dt, 2 * dt), 0); // (it goes on with its glass, whatever you do to it)
     keeperHands();
     keeperPose(dt);
   }
   eyeHalls(dt);
   eyeHeatDoors(dt);
-  if (R.curtain) L.curtain.at[2] = Math.max(-2.2, L.curtain.at[2] - dt * (0.9 + 0.5 * Math.sin(R.t * 5)));
+  if (R.curtain) L.curtain.at[2] = clamp(L.curtain.at[2] - R.curtain * dt * (0.9 + 0.5 * Math.sin(R.t * 5)), -2.2, 0);
   if (FIGHT.place !== P) return;
   if (!R.made) {
     R.work ||= eyeMake();
@@ -1361,7 +1667,8 @@ function eyeTick(dt) {
   if (FIGHT.stats.shots !== R.shots) ((R.shots = FIGHT.stats.shots), (R.shotAt = FIGHT.t));
   if (R.busy) {
     const b = R.busy;
-    if (len2(BODY.x - b.x, BODY.z - b.z) > 0.8 || FIGHT.down) R.busy = null;
+    if (b.hands) GUN.away = 0.2; // (no gun in a hand that has something else in it)
+    if (len2(BODY.x - b.x, BODY.z - b.z) > 0.8 || FIGHT.down) (b.hands && (handFree(-1), handFree(1), (R.held = !!R.clamps)), (R.busy = null));
     else {
       const k = Math.floor((b.t += dt) / 0.7);
       if (k !== b.k) ((b.k = k), sfx("rattle", b.at, 0.35), b.loud && noiseMake(b.at[0], b.at[2], b.loud, 0.4));
@@ -1386,7 +1693,7 @@ function eyeEnter(now, was) {
   if (now === "cold" && !S.frost && !R.toldC) ((R.toldC = true), hudTell("Nothing shines down here. Your breath stands in front of you.", 4));
   if (now === "walk" && was === "turn") ((R.warned = false), Math.abs(eyeOff(R.yaw, -Math.PI / 2)) > 1.1 && !S.end && (R.yaw = -2.75));
   if (now === "den" && !R.toldD) ((R.toldD = true), score("warm", 3), hudTell("Eleven cups, washed. Eleven pairs of boots. Someone has mended every glove that was ever left in this ship.", 6));
-  if (now === "lamp" && R.boss === "" && was === "den") keeperMeet();
+  if (now === "lamp" && R.boss === "") keeperMeet();
   if (now === "hall" && was === "lamp" && S.end) score("grief", 4);
   void P;
 }

@@ -156,16 +156,36 @@ function page(bare) {
     P.step(0.5);
     return ok && !!fact("folk.heard." + id);
   };
+  // how: "told" "kept" (you go along with her and hold her lamp) · "left" (you stay where you are)
   T.night = how => {
     T.open({ "grand.lung": true, "grand.quota": true });
+    bodyPlace(how === "left" ? 28 : 48.6, how === "left" ? 24 : 31.8, 2);
     folkTollNight();
-    T.until(() => STAGE.on, 5);
-    if (how === "skip") (P.step(1), stageStop(true));
-    if (!T.until(() => TALK.on, 16)) return "no talk";
-    T.talk((o, id) => (id === "strike" ? (how === "skip" ? 1 : 0) : o.length - 1));
-    T.until(() => !TALK.on && STAGE.fade > 0.99, 8);
-    P.step(5);
-    return (fact("folk.night") === (how === "skip" ? "kept" : "told") && !!fact("ring.weak.note") && STAGE.fade > 0.99) || `${fact("folk.night")} ${STAGE.fade}`;
+    const N = FOLKG.night, no = []; // prettier-ignore
+    if (!N) return "she does not get up";
+    const film = () => (STAGE.on || STAGE.fade < 0.99) && no.push("a film, or black");
+    if (how === "left") T.until(() => N.ph === "after", 160, film);
+    else {
+      const look = v => { const e = BODY.see; BODY.yaw = Math.atan2(v[2] - e.z, v[0] - e.x); BODY.pitch = Math.atan2(v[1] - e.y - 1.6, len2(v[0] - e.x, v[2] - e.z)); }; // prettier-ignore
+      T.until(() => TALK.on || N.ph === "after", 160, () => { // prettier-ignore
+        film();
+        const last = N.ph === "last", d = N.i >= 0 && N.there ? folkDoorAt(N) : null; // prettier-ignore
+        if (d) (len2(BODY.x - d[0], BODY.z - d[2]) > 1.6 && bodyPlace(d[0] + 0.9, last ? 32.95 : 32.4, 2.2), look(N.act && !last ? N.at : last ? [d[0] + 0.24, 0.95, 33.7] : d));
+        KEYS.KeyE = !!N.act && !KEYS.KeyE ? true : !!N.act;
+      });
+      KEYS.KeyE = false;
+      if (!TALK.on) return "no talk: " + N.ph;
+      T.talk((o, id) => (id === "strike" ? (how === "kept" ? 1 : 0) : o.length - 1));
+      if (!fact("folk.nightLamp") || !fact("folk.nightTried")) no.push("your hands did nothing");
+      T.until(() => N.ph === "after", 8, film);
+    }
+    bodyPlace(41, 20, 0);
+    if (!T.until(() => !FOLKG.night, 12, film)) no.push("the morning does not come");
+    P.step(3);
+    if (fact("folk.night") !== how) no.push("folk.night " + fact("folk.night"));
+    if (!fact("ring.weak.note")) no.push("the note is not known");
+    if (FOLKG.lent || folkItem("lantern").show || BODY.pose) no.push("something is left over");
+    return no.length ? [...new Set(no)].join(", ") : true;
   };
 }
 (async () => {
@@ -181,7 +201,7 @@ function page(bare) {
     if (want("play")) { const r = await p.evaluate(n => FT.play(n), 40); say(!r.wrong.length, `play: ${r.n} talks held by chance`); r.wrong.slice(0, 20).forEach(w => console.log("   " + w)); } // prettier-ignore
     if (want("jobs")) for (const id of (arg("--job") || "oru,ammet,lisk,hadek,nell,quill,jory,sethe,bett").split(",")) for (const how of ["good", "bad"]) { if (how === "bad" && ["ammet", "quill"].includes(id)) continue; const r = await p.evaluate(a => FT.job(...a), [id, how]); say(r === true, `job ${id}, ${how === "good" ? "done well" : "done badly"}${r === true ? "" : ": " + r}`); } // prettier-ignore
     if (want("scenes")) for (const id of await p.evaluate(() => FOLK_SCENES.map(s => s.id))) { const r = await p.evaluate(i => FT.scene(i), id); say(r === true, `scene ${id}${r === true ? "" : ": " + r}`); } // prettier-ignore
-    if (want("night")) for (const how of ["seen", "skip"]) { const r = await p.evaluate(h => FT.night(h), how); say(r === true, `the night (${how})${r === true ? "" : ": " + r}`); } // prettier-ignore
+    if (want("night")) for (const how of ["told", "kept", "left"]) { const r = await p.evaluate(h => FT.night(h), how); say(r === true, `the night (${how})${r === true ? "" : ": " + r}`); } // prettier-ignore
     if (want("ear")) { const r = await p.evaluate(() => { FT.open(); return Object.keys(TOLL_SAYS).filter(k => !tollSay(k)); }); say(!r.length, `in your ear: every key speaks ${r.join(" ")}`); } // prettier-ignore
     // from a save in the middle: taken away while a job of Oru's is going on, and in the night with Toll
     if (want("save")) { const r = await p.evaluate(() => {
@@ -192,7 +212,7 @@ function page(bare) {
       folkStart("jory"); P.step(1); if (FOLKG.job !== "jory") no.push("no job starts after a load");
       const kept = JSON.parse(JSON.stringify(ledgerOut ? ledgerOut() : {})); FT.open(kept); P.step(2);
       if (FOLKG.job) no.push("the job runs on after the load"); if (fact("folk.job.jory") !== "asked") no.push("jory: " + fact("folk.job.jory"));
-      folkTollNight(); P.step(4); FT.open(facts); P.step(2); if (FOLKG.lent || TALK.on) no.push("the night hangs on after a load");
+      folkTollNight(); P.step(14); FT.open(facts); P.step(2); if (FOLKG.night || FOLKG.lent || TALK.on) no.push("the night hangs on after a load");
       let worst = 0, sum = 0; for (let i = 0; i < 600; i++) { const t = performance.now(); folkTick(1 / 60); const d = performance.now() - t; sum += d; if (i > 60) worst = Math.max(worst, d); }
       return { no, ms: +(sum / 600).toFixed(3), worst: +worst.toFixed(2) };
     }); say(!r.no.length, `from a save in the middle ${r.no.join(" | ")}`), say(r.ms < 0.5, `cost: ${r.ms} ms a frame, worst ${r.worst} ms`); } // prettier-ignore

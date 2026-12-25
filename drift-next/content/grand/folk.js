@@ -318,7 +318,7 @@ FOLK_TALKS.toll = () => {
     choir: { say: ["It didn't take us. That was the trouble. It left us sitting there.", "We sang as well. For eleven weeks. I can still do the low part."] },
     house: { say: ["At least I use the right word.", "What did you call it when one of them wanted to go?", "...No. I thought not."] },
     hauler: { say: ["Which? That one? ...Hadek says it's sound.", "Go and tell him it isn't. If he shouts, you're right. If he's polite, I am."] },
-    night: { say: ["You've been looking at it since you came. Everybody else asks about the bells.", "Shut the door. No, stay on this side of it."], opts: [["(Shut the door and sit down)", null, () => worldAfter(0.4, folkTollNight)]] }, // prettier-ignore
+    night: { say: ["You've been looking at it since you came. Everybody else asks about the bells.", "I don't talk about it. I try it. Every night, when the lamps are down. Go to bed, runner. Or don't."], opts: [["I'll go to bed", null, () => worldAfter(0.4, folkTollNight)], ["Try it on what?", null, () => worldAfter(0.4, folkTollNight)]] }, // prettier-ignore
     stay: { say: ["Don't.", "Don't say that to me unless you'd say it with your neck bare. ...I'd want it so much that I'd believe you."] },
   });
 };
@@ -746,11 +746,11 @@ FOLK_TALKS.senn = () => {
 
 // ---------- opening a talk ----------
 // what stands at the dot when you look at one of them
-const folkSayUse = id => (TALK.on || stageHolds() || FOLKG.job ? "" : `Talk to ${(FOLK[id] || {}).name ? FOLK[id].name.split(" ").pop().replace("Varn", "Sethe") : id}`);
+const folkSayUse = id => (TALK.on || stageHolds() || FOLKG.job || (FOLKG.night && id === "toll") ? "" : `Talk to ${(FOLK[id] || {}).name ? FOLK[id].name.split(" ").pop().replace("Varn", "Sethe") : id}`);
 // `p`: the person, if they are not in PEOPLE under their own id
 function folkTalk(id, done, p = folkWho(id)) {
   const make = FOLK_TALKS[id];
-  if (!make || !p || TALK.on) return false;
+  if (!make || !p || TALK.on || (FOLKG.night && id === "toll")) return false;
   FOLKG.asked[id] = (FOLKG.asked[id] || 0) + 1;
   folkSceneStop();
   if (p.feet && !p.sitting) p.face = Math.atan2(BODY.z - p.z, BODY.x - p.x);
@@ -1241,7 +1241,8 @@ function folkEnd(how) {
 // what stands in the Gather for all this, made when the place opens
 function folkDress() {
   if (!PLACE || PLACE.id !== "gather" || FOLKG.place === PLACE) return;
-  FOLKG.lent = null;
+  if (FOLKG.night) handFree(-1);
+  FOLKG.lent = FOLKG.night = null;
   Object.assign(FOLKG, { place: PLACE, movers: {}, kept: {}, scene: null, staged: null, sceneWait: 9, lamp: null, usesT: 1 });
   if (FOLKG.job) (factSet("folk.job." + FOLKG.job, "asked"), (FOLKG.job = null));
   for (const id of FOLK_RACK) if (folkJob(id) === "on") factSet("folk.job." + id, "asked");
@@ -1280,56 +1281,195 @@ function folkShow() {
 }
 
 // ---------- one night: the piece she started with ----------
-// Late, in her gallery, before the wall of forty doors. A short film, then the two of you on the floor before a door. How it ends: `folk.night`
-const FOLK_NIGHT = { toll: [44.55, 33.0, Math.PI / 2], you: [46.1, 33.2], out: [45.6, 31.6], door: [44.55, 33.86] };
+// You ask about the little handle, and she won't say. But the lamps go down round you, and she takes it off its nail and goes along her forty doors with it, one after another, as she does every night.
+// Go with her and she gives you the lamp to hold: she sees no more of a door than you light. Or listen from your bunk, or anywhere: at the last door she strikes her fork, and every neck answers. No film: you walk.
+// FOLKG.night: { ph: "up" "doors" "last" "talk" "after", i: which door, lamp: "her" "you" "floor" }. How it ends: `folk.night` told, kept, left; `folk.nightLamp`: you held it
+const FOLK_DOORS = [27, 20, 12, 5].map(i => 26.15 + i * 0.755 + 0.377), FOLK_LAST = [30.3, 33.02], FOLK_NAIL = [50.0, 23.2]; // prettier-ignore
 function folkTollNight() {
-  const N = FOLK_NIGHT, p = folkWho("toll"); // prettier-ignore
-  if (!p || PLACE.id !== "gather" || stageHolds()) return;
-  const [x, z, yaw] = N.toll, dx = N.door[0], dz = N.door[1]; // prettier-ignore
-  stageFade(0, 0.9);
-  const set = () => {
-    if (typeof gatherHour === "function") gatherHour(23);
-    folkHold("toll");
-    if (p.sitting) (personStand(p), (p.sit = 0));
-    (personPlace(p, x, z, yaw), (p.crouch = 0), (p.crouchWant = 0));
-    folkItem("handle");
-    folkNightLamp(true);
-    bodyPlace(N.you[0], N.you[1], Math.atan2(dz - N.you[1], dx - N.you[0]));
-  };
-  worldAfter(1.1, () => {
-    if (folkWho("toll") !== p) return;
-    set();
-    stageFade(1, 1.6);
-    score("grief", 4);
-    stagePlay({
-      id: "folknight",
-      shots: [
-        { t: 5.5, from: [x - 6.5, 2.5, z - 6.8, x + 0.6, 1.6, z + 0.4, 0.95], to: [x - 4.6, 2.0, z - 5.2, x + 0.5, 1.35, z + 0.4, 0.88], you: true },
-        { t: 5, blend: 1.4, from: [x + 2.0, 1.2, z - 0.75, x + 0.05, 0.95, z + 0.4, 0.8], to: [x + 1.7, 1.05, z - 0.55, x + 0.05, 0.92, z + 0.42, 0.74] },
-      ],
-      beats: [
-        [0.4, () => (folkNail(true), 0) || folkRun("toll", [["take", 1, "folk.handle"], ["hold", 1, [-0.1, 0.12, 0.26], [0.1, 0.3, 0.9], [0, 0.7, -0.6], 0.5, 0.45], ["wait", 1.6], ["set", "crouchWant", 0.85], ["wait", 1.4], ["hold", 1, [-0.05, -0.02, 0.44], [0, 0.95, 0.2], [0, 0, 1], 0.9, 0.45], ["hold", 0, [0.1, 0.02, 0.42], [0, 0.9, 0.3], [0, 0, 1], 0.9, 0.1]])],
-        [1.2, () => stageSub("Forty doors. I've tried it on every one of them.", { name: "Toll", voice: FOLK.toll.voice, id: "toll", head: () => p.head() })],
-        [6.6, () => stageSub("It fits none. It's from the inside. That's how low it sat.", { name: "Toll", voice: FOLK.toll.voice, id: "toll", head: () => p.head() })],
-      ],
-      done(skipped) {
-        if (folkWho("toll") !== p) return; // (somebody loaded a save meanwhile)
-        if (skipped) (folkRun("toll", [["take", 1, "folk.handle"], ["hold", 1, [-0.05, -0.02, 0.44], [0, 0.95, 0.2], [0, 0, 1], 0.3, 0.45]]), (p.crouchWant = 0.85));
-        bodyPlace(N.you[0], N.you[1], Math.atan2(p.z - N.you[1], p.x - N.you[0]));
-        talkOpen(p, folkNightTalk(p), () => folkNightEnd(p));
-      },
-    });
-  });
+  const p = folkWho("toll");
+  if (!p || PLACE.id !== "gather" || FOLKG.night) return;
+  if (typeof gatherHour === "function" && typeof GATHER === "object" && !GATHER.night) gatherHour(23, false); // (the lamps go down before your eyes)
+  folkHold("toll");
+  FOLKG.night = { ph: "up", t: 0, i: -1, lamp: "her", at: [50, 0.6, 28], said: {}, near: 0 }; // prettier-ignore
+  folkItem("handle").show = false;
+  score("grief", 6);
+  const up = p.sitting ? [["call", q => personStand(q)], ["wait", 1.6]] : [];
+  folkRun("toll", [...up, ["walk", folkWay("toll", ...FOLK_NAIL), 1, -Math.PI / 2], ["touch", 1, [50.01, 1.6, 22.66], [0, 0, -1], 0.7, 0.5, "pinch"], ["call", () => (folkNail(true), folkNightLamp(true), sfx("clank", p.pos, 0.35))], ["take", 1, "folk.handle"], ["hold", 1, [-0.1, 0.12, 0.26], [0.1, 0.3, 0.9], [0, 0.7, -0.6], 0.6, 0.45], ["wait", 0.8], ["call", () => folkNightNext()]]); // prettier-ignore
+}
+// she goes to the next door, or down on her knees before the last
+function folkNightNext() {
+  const N = FOLKG.night, p = folkWho("toll"); // prettier-ignore
+  if (!N || !p) return;
+  N.i++;
+  N.ph = N.i >= FOLK_DOORS.length - 1 ? "last" : "doors";
+  N.t = 0;
+  N.there = N.tried = N.asked = false;
+  const x = N.ph === "last" ? FOLK_LAST[0] : FOLK_DOORS[N.i], way = N.i === 0 ? [[49.0, 25.4], [47.9, 31.2], [47.9, 33.0], [x, 33.0]] : [[x, 33.0]]; // prettier-ignore
+  folkRun("toll", [["walk", way, 0.95, Math.PI / 2], ["call", () => ((N.there = true), (N.t = 0))]]);
+}
+const folkDoorAt = N => [N.ph === "last" ? FOLK_LAST[0] : FOLK_DOORS[N.i], N.ph === "last" ? 0.85 : 1.05, 33.86];
+// she tries it: held on, turned, listened to
+function folkNightTry(N, p) {
+  N.tried = true;
+  const low = N.ph === "last", y = low ? -0.02 : -0.14; // prettier-ignore
+  folkRun("toll", [...(low ? [["set", "crouchWant", 0.85], ["wait", 1.2]] : []), ["hold", 1, [-0.05, y, 0.44], [0, 0.95, 0.2], [0, 0, 1], 0.9, 0.45], ["sfx", "rattle", 0.5], ["wait", 0.7], ["hold", 1, [-0.07, y - 0.03, 0.45], [0.35, 0.85, 0.2], [0, 0, 1], 0.4, 0.45], ["sfx", "ironBack", 0.45], ["wait", 0.9], ["hold", 1, [-0.05, y, 0.44], [0, 0.95, 0.2], [0, 0, 1], 0.4, 0.45], ["wait", 0.5], ["call", () => (low ? (N.t = 0) : ((p.look_ = null), folkNightNext()))]]); // prettier-ignore
+}
+const folkNightSay = (N, key, text, secs) => N.said[key] || ((N.said[key] = true), folkSay("toll", text, secs)); // prettier-ignore
+function folkNightTick(dt) {
+  const N = FOLKG.night, p = folkWho("toll"); // prettier-ignore
+  if (!N) return;
+  if (!p || (typeof GATHER === "object" && !FOLKG.flat && !GATHER.night && N.ph !== "after" && (N.day = (N.day || 0) + dt) > 3)) return folkNightOver(false); // (somebody slept, and it is morning)
+  N.t += dt;
+  const d = len2(BODY.x - p.x, BODY.z - p.z), here = d < 4.6, mine = N.lamp === "you", door = N.i >= 0 && N.i < FOLK_DOORS.length ? folkDoorAt(N) : null; // prettier-ignore
+  folkNightCarry(N, p, dt);
+  if (N.ph === "up" || TALK.on) return;
+  if (N.ph === "after") return void ((d > 11 || roomAt(BODY.x, 1, BODY.z) !== roomAt(p.x, 1, p.z)) && N.t > 4 ? folkNightOver(true) : N.t > 60 && folkNightOver(true));
+  if (mine && d > 6.5) return folkNightDown(N, "You've put her lamp on the floor.");
+  // she hears you before she sees you, and turns round once
+  if (!here && d < 13 && N.i > 0 && !N.said.heard && (SNEAK.loud > 2.5 || stageSeen(p.head, 0.3, 13)) && N.ph === "doors") {
+    folkNightSay(N, "heard", "I can hear your ring breathe, runner. Come here, or go to bed.", 3.6);
+    personLook(p, "you");
+    p.face = Math.atan2(BODY.z - p.z, BODY.x - p.x);
+    worldAfter(3, () => FOLKG.night === N && N.ph === "doors" && ((p.look_ = null), (p.face = Math.PI / 2)));
+  }
+  if (!N.there) return;
+  if (!N.tried) {
+    // the lamp: she holds it out to you, and waits a while
+    if (here && N.lamp === "her" && !N.asked && N.ph === "doors") {
+      N.asked = true;
+      personLook(p, "you");
+      p.face = Math.atan2(BODY.z - p.z, BODY.x - p.x);
+      folkRun("toll", [["hold", 0, [0.1, 0.12, 0.42], [0, 0.1, 1], [0, -1, 0], 0.7, 0.7]]);
+      folkNightSay(N, "hold", "You're not asleep. ...Hold this, then. I've two hands, and I need both.", 3.4);
+      N.act = stageAct({ say: "Take the lamp", at: () => N.at, near: 2.3, secs: 0.35, most: 9, done: ok => { N.act = null; if (FOLKG.night !== N) return; (p.face = Math.PI / 2), (p.look_ = null), armRest(p, 0, 0.8); if (!ok) return; N.lamp = "you"; factSet("folk.nightLamp"); sfx("clank", N.at, 0.3); handTouch(-1, { at: folkNightFist, n: [0, 1, 0], along: () => [Math.cos(BODY.yaw), 0, Math.sin(BODY.yaw)], form: "grip" }, 0.35); folkNightSay(N, "higher", "So. Where I look, not where you look.", 2.8); } }); // prettier-ignore
+    }
+    if (N.act && N.t < 10) return;
+    // by your light she waits until it lies on the door
+    if (mine && N.t < 11) {
+      const lit = len2(BODY.x - door[0], BODY.z - door[2]) < 3.2 && stageSeen(door, 0.62, 4);
+      N.near = lit ? N.near + dt : 0;
+      if (!lit && N.t > 3) folkNightSay(N, "dark" + N.i, ["The door, runner.", "I can't see it.", "Here. Lower.", "Closer."][N.i % 4], 2);
+      if (N.near < 0.8) return;
+    } else if (N.t < 0.5) return;
+    N.near = 0;
+    folkNightTry(N, p);
+    if (here && N.ph === "doors") { const w = ["This one's off a bakery. It smelled, the first year.", "No.", "I always think it's this one."][N.i]; if (w && N.said.hold) folkNightSay(N, "door" + N.i, w, 3); } // prettier-ignore
+    return;
+  }
+  if (N.ph !== "last" || (SCENES.actors.toll && SCENES.actors.toll.steps.length)) return;
+  // the last door, a low one. If you are with her she says it; if not, you hear it all the same
+  if (d < 3.4) {
+    N.stay = (N.stay || 0) + dt;
+    if (N.stay > 0.6 && !N.said.forty) (folkNightSay(N, "forty", "Forty doors. I've tried it on every one of them.", 3.2), (N.t = 0));
+    if (N.said.forty && N.t > 3.6 && !N.said.none) (folkNightSay(N, "none", "It fits none. It's from the inside. That's how low it sat.", 3.4), (N.t = 0));
+    if (N.said.none && N.t > 2.4 && N.offer === undefined) folkNightOffer(N);
+    if (N.offer === "done" && N.t > 1.2) {
+      N.ph = "talk";
+      if (mine) folkNightDown(N, "");
+      p.face = Math.atan2(BODY.z - p.z, BODY.x - p.x);
+      personLook(p, "you");
+      talkOpen(p, folkNightTalk(p), () => folkNightEnd(p));
+    }
+  } else if (N.t > (N.said.forty ? 14 : 20) && !N.act) {
+    // alone she strikes the fork: it goes through the whole yard, and your own neck says it back
+    N.ph = "talk";
+    folkNightStrike(p);
+    worldAfter(3.6, () => FOLKG.night === N && (hudTell("One small note, from her gallery. Your ring has said it after her.", 4.5), folkNightEnd(p)));
+  }
+}
+// she holds it out to you, handle first. Lay it to the door yourself: it is a hand's width too small for all of them
+function folkNightOffer(N) {
+  const at = () => [FOLK_LAST[0] + 0.24, 0.95, 33.7], h = () => folkItem("handle"); // prettier-ignore
+  N.offer = "out";
+  folkSay("toll", "Go on. You do it. Perhaps it's my hand.", 3);
+  N.act = stageAct({ say: "Lay it to the door, and turn", at, near: 1.75, secs: 1.8, most: 12,
+    tick: (k, on) => {
+      if (on && !N.mine) ((N.mine = true), handTouch(1, { at, n: [0, 0, -1], along: [-1, 0.3, 0], form: "grip" }, 0.3), folkRun("toll", [["rest", 1, 0.6]]), (h().show = true), sfx("rattle", at(), 0.4));
+      if (N.mine) { const i = h(); if (i.by) (i.by.arms[i.arm].holding = null); itemSet(i, [FOLK_LAST[0] + 0.14, 0.95, 33.8], 0); vset(i.F.y, 0, Math.sin(k * 0.7), -Math.cos(k * 0.7)), vset(i.F.z, 0, Math.cos(k * 0.7), Math.sin(k * 0.7)), vcross(i.F.x, i.F.y, i.F.z); } // prettier-ignore
+    },
+    done: ok => {
+      N.act = null;
+      N.offer = "done";
+      N.t = 0;
+      handFree(1);
+      if (FOLKG.night !== N) return;
+      if (ok) (sfx("ironBack", at(), 0.6), factSet("folk.nightTried"));
+      folkSay("toll", ok ? "No. ...No, it's not my hand." : "No. Better not.", 2.4);
+      folkRun("toll", [["take", 1, "folk.handle"], ["hold", 1, [-0.05, 0.1, 0.3], [0.1, 0.6, 0.7], [0, 0.7, -0.6], 0.5, 0.45]]);
+      h().show = true;
+    },
+  }); // prettier-ignore
+}
+// where your fist is with her lamp in it
+const FOLK_FIST = [0, 0, 0];
+const folkNightFist = () => { const c = Math.cos(BODY.yaw), s = Math.sin(BODY.yaw), e = BODY.see; return vset(FOLK_FIST, e.x + c * 0.46 + s * 0.26, e.y + 1.36 - 0.5 * BODY.low, e.z + s * 0.46 - c * 0.26); }; // prettier-ignore
+// her lamp is where somebody has it: at her side, in your fist, or on the floor
+function folkNightCarry(N, p, dt) {
+  const i = folkItem("lantern");
+  if (!i.show) return;
+  let yaw = p.yaw;
+  if (N.lamp === "you") { const f = folkNightFist(); vset(N.at, f[0], f[1] - 0.225, f[2]); yaw = BODY.yaw; if (typeof GUN === "object") GUN.away = 0.2; } // prettier-ignore
+  else if (N.lamp === "her") {
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw), low = p.crouch || 0, w = N.act && N.ph === "doors" ? [p.x + c * 0.44 + s * 0.09, 0.93, p.z + s * 0.44 - c * 0.09] : [p.x + c * 0.2 + s * 0.29, 0.62 * (1 - low) + 0.02 * low, p.z + s * 0.2 - c * 0.29], k = Math.min(1, dt * 14); // prettier-ignore
+    for (let j = 0; j < 3; j++) N.at[j] += (w[j] - N.at[j]) * (len3(N.at[0] - w[0], N.at[1] - w[1], N.at[2] - w[2]) > 1 ? 1 : k);
+  }
+  itemSet(i, N.at, yaw);
+  i.show = true;
+  folkNightLend(N.at[0]);
+  const l = FOLKG.lent && FOLKG.lent.l;
+  // (the light sits a little behind the lamp when it is in your fist, so that the door frames don't shut it off)
+  if (l) (vset(l.at, N.at[0], N.at[1] + 0.32, N.at[2] - (N.lamp === "you" ? 0.45 : 0.05)), N.lamp === "floor" ? vset(l.dir, 0, 1, 0) : vset(l.dir, 0, 0.35, 0.94), l.was && l.was.set && l.was.set(l.at), (l.power = N.act && N.lamp === "her" ? 2.5 : 5), (l.on = 1));
+}
+// you put it down, or walk away from her with it: it stands on the floor
+function folkNightDown(N, words) {
+  handFree(-1);
+  N.lamp = "floor";
+  const x = clamp(BODY.x, 27, 55.5), z = clamp(BODY.z, 23.5, 33.1), c = Math.cos(BODY.yaw), s = Math.sin(BODY.yaw); // prettier-ignore
+  vset(N.at, clamp(x + c * 0.5 + s * 0.25, 27, 56), 0, clamp(z + s * 0.5 - c * 0.25, 23.2, 33.4));
+  sfx("clank", N.at, 0.4);
+  if (words) hudTell(words, 2.6);
+}
+// it is said, or you have gone. She stays where she is; the morning comes when you leave her there
+function folkNightEnd(p) {
+  const N = FOLKG.night;
+  if (typeof ringLearn === "function") ringLearn("note");
+  else factSet("ring.weak.note");
+  if (!fact("folk.night")) factSet("folk.night", "left");
+  if (!N) return;
+  Object.assign(N, { ph: "after", t: 0 });
+  p.look_ = null;
+  p.face = Math.PI / 2;
+  score("none", 6);
+}
+function folkNightOver(whole) {
+  const N = FOLKG.night, p = folkWho("toll"); // prettier-ignore
+  if (!N) return;
+  if (N.act && STAGE.act === N.act) stageActStop();
+  FOLKG.night = null;
+  handFree(-1);
+  folkItem("handle").show = false;
+  folkNightLamp(false);
+  folkNail(false);
+  if (p) ((p.crouchWant = 0), folkFree("toll"));
+  if (!whole) return;
+  hudTell("She is still sitting there when the lamps come up.", 4);
+  if (typeof gatherHour === "function") gatherHour(7, false);
 }
 // (the one on the nail over her desk is gone while she has it in her hand)
-// she has set her hand lamp on the floor (the frost light behind the last panes is lent for it: 96 lamps is all there is)
+// her hand lamp. 96 lamps is all there is, and a lamp lights only the floor cells it was near when the place was made: so the frost light behind the panes
+// nearest to her is lent for it, and the next one when she is further along the wall
 function folkNightLamp(on) {
-  const l = ((PLACE.L || {}).frost || [])[2], [x, , z] = [FOLK_NIGHT.toll[0], 0, FOLK_NIGHT.toll[1]], i = folkItem("lantern"); // prettier-ignore
-  i.show = on;
-  if (on) itemSet(i, [x - 0.62, 0, z + 0.3], 0.4);
+  folkItem("lantern").show = on;
+  folkNightLend(on ? 50 : null);
+}
+function folkNightLend(x) {
+  const all = (PLACE.L || {}).frost || [], T = FOLKG.lent, l = x === null ? null : all[x > 43.5 ? 2 : x > 34.5 ? 1 : 0]; // prettier-ignore
+  if (T && T.l === l) return;
+  if (T) Object.assign(T.l, T.was);
+  FOLKG.lent = null;
   if (!l) return;
-  if (on && !FOLKG.lent) ((FOLKG.lent = { l, was: { at: l.at, dir: l.dir, c: l.c, power: l.power, reach: l.reach, cone: l.cone, fill: l.fill, burn: l.burn } }), Object.assign(l, { at: [x - 0.6, 0.42, z + 0.16], dir: [0.8, 0.45, -0.1], c: [1, 0.62, 0.3], power: 7, reach: 6.5, cone: 178, fill: 0.5, burn: [1, 0.5, 0.17] }));
-  if (!on && FOLKG.lent) (Object.assign(FOLKG.lent.l, FOLKG.lent.was), (FOLKG.lent = null));
+  FOLKG.lent = { l, was: { at: l.at, dir: l.dir, c: l.c, power: l.power, reach: l.reach, cone: l.cone, fill: l.fill, burn: l.burn, on: l.on } };
+  Object.assign(l, { at: [50, 0.9, 24], dir: [0, 0.35, 0.94], c: [1, 0.62, 0.3], power: 8, reach: 7, cone: 178, fill: 0.5, burn: [1, 0.5, 0.17] });
 }
 const folkNail = gone => { const m = PLACE.movers.find(q => q.name === "firsthandle"); if (m) m.hidden = gone; }; // prettier-ignore
 // she strikes it. Your neck answers, and one after another so do the bells
@@ -1359,25 +1499,6 @@ function folkNightTalk(p) {
     kept: { say: ["You're a kind liar. It's a poor thing to be good at.", "Go to bed, runner. You've got my list in the morning, and I've got forty doors."], end: true, run: () => factSet("folk.night", "kept") },
   });
 }
-function folkNightEnd(p) {
-  if (typeof ringLearn === "function") ringLearn("note");
-  else factSet("ring.weak.note");
-  if (!fact("folk.night")) factSet("folk.night", "left");
-  stageFade(0, 1.4);
-  worldAfter(1.7, () => {
-    p.crouchWant = p.crouch = 0;
-    folkFree("toll");
-    folkItem("handle").show = false;
-    folkNightLamp(false);
-    bodyPlace(FOLK_NIGHT.out[0], FOLK_NIGHT.out[1], Math.PI / 2);
-    folkNail(false);
-    score("none", 5);
-    stageFade(1, 1.6);
-    hudTell("She is still sitting there when the lamps come up", 4);
-    if (typeof gatherHour === "function") gatherHour(7);
-  });
-}
-
 // ---------- what they say to each other ----------
 // Small scenes you may overhear in the mess, the rack and the boiler room. at: the room; when(): may it come; who: all of them must be there;
 // beats: [who, words, what the hands do] · ["-", seconds] · ["do", fn]. hush: what is said when you walk up to them (left out: they go on)
@@ -1465,7 +1586,7 @@ function folkSceneStop(how) {
 function folkSceneTick(dt) {
   const s = FOLKG.scene;
   if (!s) {
-    if (TALK.on || FOLKG.job || stageHolds() || QUEST.step === "breakout" || (FOLKG.sceneWait -= dt) > 0) return;
+    if (TALK.on || FOLKG.job || FOLKG.night || QUEST.step === "breakout" || (FOLKG.sceneWait -= dt) > 0) return;
     const room = folkIn(BODY.x, BODY.z);
     FOLKG.sceneWait = 2.5;
     if (FOLKG.staged) {
@@ -1503,6 +1624,7 @@ function folkSceneTick(dt) {
 function folkTick(dt) {
   if (!PLACE || PLACE.id !== "gather") {
     if (FOLKG.job) (factSet("folk.job." + FOLKG.job, "asked"), (FOLKG.job = null), hudLine(FOLKG.was || ""));
+    if (FOLKG.night) (handFree(-1), (FOLKG.night = null));
     FOLKG.scene = FOLKG.place = null;
     return;
   }
@@ -1510,9 +1632,10 @@ function folkTick(dt) {
   folkDress();
   if ((FOLKG.usesT = (FOLKG.usesT || 0) - dt) < 0) ((FOLKG.usesT = 1.5), folkUses());
   for (const id in FOLK_TALKS) if (FOLK_HABITS[id] && TALK.on && TALK.person && TALK.person.id === id && TALK.on.nodes[TALK.id] && FOLKG.node !== TALK.node) ((FOLKG.node = TALK.node), !TALK.on.nodes.strike && folkHabit(id)); // prettier-ignore
-  if (FOLKG.talked && (!TALK.on || TALK.person.id !== FOLKG.talked)) (folkFree(FOLKG.talked), (FOLKG.talked = null));
-  if (TALK.on && TALK.person && FOLK_HABITS[TALK.person.id] && !FOLKG.job) FOLKG.talked = TALK.person.id;
+  if (FOLKG.talked && (!TALK.on || TALK.person.id !== FOLKG.talked)) (FOLKG.night && FOLKG.talked === "toll" ? 0 : folkFree(FOLKG.talked), (FOLKG.talked = null));
+  if (TALK.on && TALK.person && FOLK_HABITS[TALK.person.id] && !FOLKG.job && !(FOLKG.night && TALK.person.id === "toll")) FOLKG.talked = TALK.person.id;
   if (FOLKG.job && !stageHolds()) ((FOLKG.d.t += dt), !TALK.on && FOLK_JOBS[FOLKG.job].tick(dt, FOLKG.d));
+  folkNightTick(dt);
   folkShow();
   folkSceneTick(dt);
 }

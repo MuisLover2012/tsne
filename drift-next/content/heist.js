@@ -292,6 +292,10 @@ function heistTick(dt) {
   if (PLACE.id !== "well") return;
   if (HEIST.place !== PLACE) heistOpen();
   const p = (HEIST.p = mindBody("tamo"));
+  // (what your own hands do goes on whether he is there or not)
+  tamoShellTick(dt);
+  tamoFindTick(dt);
+  tamoHeaveTick(dt);
   if (!p) return;
   if (tamoTick(dt)) return; // (what goes on in the front of the shop, and on the way down, comes first: content/grand/tamo.js)
   const H = HEIST,
