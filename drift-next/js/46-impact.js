@@ -20,6 +20,9 @@ function impactStop(t, sure) {
   I.stop = Math.max(I.stop, t * I.k);
   I.rest = t + 0.16;
 }
+// the one who is hit stands still for a blink, alone: the rest of the room goes on, and nothing stutters (22 asks: impactLag)
+const impactHold = (f, t) => { if (IMPACT.k && !(f.lagRest > FOES.t)) ((f.lag = t), (f.lagRest = FOES.t + t + 0.14)); }; // prettier-ignore
+const impactLag = (f, dt) => (f.lag > 0 ? ((f.lag -= dt), dt * 0.08) : dt);
 // a jolt in your eyes: n about 0.2 (a hit) to 1 (you are struck hard)
 const impactJolt = n => ((IMPACT.jolt = Math.min(1.2, Math.max(IMPACT.jolt, n * IMPACT.k))), (IMPACT.side = -IMPACT.side));
 // one bit. sort 0: a drop that falls and stays lying for a while, 1: a glowing chip, 2: a breath of dust
@@ -109,7 +112,7 @@ Object.assign(SFX, {
     const took = was - f.hp;
     if (took <= 0) {
       // only the plate: it rings, and you feel that it holds
-      if (plate) (impactStop(0.02), impactJolt(0.12), impactWall(at, dir, 0.7));
+      if (plate) (impactHold(f, 0.03), impactJolt(0.12), impactWall(at, dir, 0.7));
       return;
     }
     const hard = clamp(took / 3, 0.3, 1.6);
@@ -117,7 +120,8 @@ Object.assign(SFX, {
     else impactSpray(at, dir, Math.round(4 + 7 * hard) * (f.dead ? 2 : 1), 0.7 + hard * 0.5);
     if (f.dead) {
       IMPACT.big = 1;
-      impactStop(0.075 + 0.025 * hard, true);
+      // (the world holds its breath only for a heavy one, and short: your aim must not stick)
+      if (hard > 0.8) impactStop(0.03 + 0.02 * hard, true);
       impactJolt(0.3 + 0.3 * hard);
       return sfx("hitlast", at, 0.9);
     }
@@ -128,16 +132,17 @@ Object.assign(SFX, {
       f.kickZ = (f.kickZ || 0) + dir[2] * k;
     }
     if (took > 0.5) {
-      impactStop(head ? 0.05 : 0.018 + 0.028 * hard, took > 2.5);
+      if (head || took > 1.4) impactHold(f, head ? 0.05 : 0.025 + 0.02 * hard);
+      if (took > 2.5) impactStop(0.03, true);
       impactJolt(0.1 + 0.25 * hard);
       sfx(head ? "hithead" : "hitbody", at, 0.45 + 0.35 * Math.min(1, hard));
     }
   };
   // who falls goes the way of what felled him, further the harder it was
-  foeFall = (f, dir, push, head) => fall(f, dir, Math.min(8.5, push * 1.25 + (IMPACT.n0 || 0) * 0.35), head);
+  foeFall = (f, dir, push, head) => fall(f, dir, Math.min(6.6, push * 1.1), head);
   fightHurt = (n, at, sure) => {
     const did = hit(n, at, sure);
-    if (did) (impactStop(n < 0.7 ? 0.018 : 0.06, true), impactJolt(n < 0.7 ? 0.3 + n * 0.5 : 0.75 + 0.2 * n), sfx("hitbody", null, 0.7));
+    if (did) (n < 0.7 || impactStop(0.05, true), impactJolt(n < 0.7 ? 0.3 + n * 0.5 : 0.75 + 0.2 * n), sfx("hitbody", null, 0.7));
     return did;
   };
   movesCam = C => (cam(C), FIGHT.on && impactCam(C, SET.bob));
