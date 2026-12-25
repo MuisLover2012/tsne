@@ -89,7 +89,7 @@ function adReady(from) {
   const A = ADR, K = PLACE.adrift, S = SPACE.ship, H = HELM, over = H.on && !from, kit = PLACE.kit; // prettier-ignore
   Object.assign(A, { on: PLACE, step: "", t: 0, float: 0, vac: false, wear: false, air: 1, cabin: 1, black: 1, blackTo: 1, spin: 0, power: 1, hits: 0, swing: -1, talked: false, foes: [], go: null, goT: 0, open: 0, hide: false, rope: null, from });
   // (a second time through starts clean)
-  Object.assign(A, { last: null, homeYaw: undefined, asked: false, catching: 0, powerK: undefined, black_: false, dim: 0, draw: null, filling: false, venting: false, waking: false, raising: false, suiting: false, lowering: false, pull: 0, kick: 0, pin: 0, cutT: undefined, leaving: false, won: false, out: 0, loose: false, fog: 0, hot: 0, stopT: 0 }); // prettier-ignore
+  Object.assign(A, { last: null, marks: null, where: null, homeYaw: undefined, asked: false, catching: 0, powerK: undefined, black_: false, dim: 0, draw: null, filling: false, venting: false, waking: false, raising: false, suiting: false, lowering: false, pull: 0, kick: 0, pin: 0, cutT: undefined, leaving: false, won: false, out: 0, loose: false, fog: 0, hot: 0, stopT: 0 }); // prettier-ignore
   A.v.fill(0);
   A.sentry = { on: false, t: 0, k: 0, at: [...HULK.sentry], yaw: -2.2, v: [0, 0, 0], rest: 0, shot: 0, dead: !!adFact("sentry"), wake: 0 };
   WITH.on = false;
@@ -808,46 +808,67 @@ function adSolidAt(p) {
   return false;
 }
 
-// ----- where to -----
-const AD_TALK_WHERE = () => {
-  const ring = fact("fall.gave") === "ring", hob = fact("fall.hob") ? "Hob" : "Somebody"; // prettier-ignore
-  return {
-    start: "a",
-    nodes: {
-      a: {
-        say: ["Two lights on the dish. One is home. One is very large, and going away slowly.", ring ? "He stood up straight, so that they wouldn't look in the wall. His ring is still warm." : "He didn't trust you. He still didn't tell them where you were."],
-        opts: [
-          ["Go after him, with the lamps off", "after", () => (adFact("next", "after"), factSet("fall.choice", "after"))],
-          ["Go home. You are alive, and nobody knows it", "home", () => (adFact("next", "home"), factSet("fall.choice", "home"))],
-        ],
-      },
-      after: { say: ["One small dead ship. Who would look twice?"] },
-      home: { say: [`${hob} bought this ship, and somebody was told where it would fly. You'd like to ask about that.`] },
-    },
-  }; // prettier-ignore
-};
+// ----- where to: two lights in the dark, and you fly to one of them -----
+const AD_HER = -0.95; // (her drives; home lies where homeYaw says)
+const adYaw = a => Math.atan2(Math.sin(a), Math.cos(a));
+const adHome = () => (ADR.homeYaw ??= Math.atan2(40 - SPACE.ship.at[2], -2790 - SPACE.ship.at[0])); // (the Holdfast lies there)
+// "after" or "home", chosen with the stick; drifted: you touched nothing, and the push they gave you decides
+function adChoose(to, drifted) {
+  const A = ADR, hob = fact("fall.hob") ? "Hob" : "Somebody"; // prettier-ignore
+  if (A.go) return;
+  adFact("next", to), factSet("fall.choice", to);
+  A.go = "burn";
+  A.goT = 0;
+  sfx("shipheavy", null, 0.7);
+  sfx("shipdash", null, 0.9);
+  hudLine(to === "after" ? "Follow the big ship" : "Fly home");
+  stageSub(drifted === 1 ? "You touch nothing. The push they gave this ship carries her after them." : drifted ? "Nothing else out here, whichever way you turn. The push they gave this ship carries her after them." : to === "after" ? "One small dead ship. Who would look twice?" : `${hob} bought this ship, and somebody was told where it would fly.`, { name: "", id: "you" }, 4.5); // prettier-ignore
+}
+// the two lights themselves, far out, wherever you look
+function adMarks() {
+  const A = ADR, S = SPACE.ship, P = PLACE.space; // prettier-ignore
+  if (!A.marks) {
+    A.marks = [[AD_HER, 0, 3], [AD_HER, 34, 2.2], [AD_HER, -34, 2.2], [adHome(), 0, 1.6]].map(([yaw, side, k], i) => { const l = { at: [0, -9e3, 0], c: i < 3 ? [1, 0.55, 0.22] : [0.75, 0.88, 1], size: 1, reach: 10 }; P.lights.push(l); return { l, yaw, side, k }; }); // prettier-ignore
+  }
+  const gone = A.go ? clamp(1 - A.goT / 5, 0, 1) : 1;
+  for (const m of A.marks) {
+    const c = Math.cos(m.yaw), s = Math.sin(m.yaw), d = 1500; // prettier-ignore
+    (m.l.at[0] = S.at[0] + c * d - s * m.side), (m.l.at[1] = S.at[1] + 30), (m.l.at[2] = S.at[2] + s * d + c * m.side), (m.l.size = 0.01 + m.k * 3 * gone);
+  }
+}
 function adWhereTick(dt) {
   const A = ADR, H = HELM, S = SPACE.ship; // prettier-ignore
   if (FALL.docked) return;
   if (H.on && !H.away) H.away = { k: "adrift", t: 9, said: 99 };
-  if (H.on && H.k >= 1 && !A.asked && !TALK.on) {
+  if (!H.on || H.k < 1) return;
+  if (!FALL.shadow) adMarks();
+  if (A.go !== "burn") {
     A.asked = true;
-    worldAfter(0.8, () => talkOpen({ name: "You", at: [2.2, 1.2, 0], voice: "mid", id: "you" }, AD_TALK_WHERE(), () => ((A.go = "burn"), (A.goT = 0), sfx("shipheavy", null, 0.7), sfx("shipdash", null, 0.9)))); // prettier-ignore
+    const w = (A.where ||= { t: 0, idle: 0, on: 0, said: 0 }), y0 = S.yaw, moved = Math.abs(H.mx) + Math.abs(H.my) > 0.002 || H.wish.some(v => v), ring = fact("fall.gave") === "ring", off = a => Math.abs(adYaw(a - S.yaw)); // prettier-ignore
+    w.t += dt;
+    w.idle = moved ? 0 : w.idle + dt;
+    const say = [[1, "Two lights on the glass. One is home."], [5, "One is very large, and going away slowly. He is in there."], [10, ring ? "He stood up straight, so that they wouldn't look in the wall. His ring is still warm." : "He didn't trust you. He still didn't tell them where you were."]][w.said]; // prettier-ignore
+    if (say && w.t > say[0]) (w.said++, stageSub(say[1], { name: "", id: "you" }, 4.2));
+    if (w.t > 2) hudLine("Her drives, left. Home, behind you. Fly to one of them");
+    fallFly(dt, 1, 0.5);
+    const at = off(AD_HER) < 0.3 ? "after" : off(adHome()) < 0.3 ? "home" : "";
+    if (at !== w.at) ((w.at = at), (w.on = 0), at && sfx("tick", null, 0.3));
+    if (at && H.wish[0] > 0.1) w.on += dt;
+    if (w.on > 1.3) adChoose(at);
+    else if (w.idle > 24 && w.t > 32) adChoose("after", 1);
+    else if (w.t > 46) adChoose("after", 2);
+    return;
   }
-  if (A.go !== "burn" || !H.on) return;
-  // she swings round and goes; you feel it in the seat
+  // on her way: you have the stick, and feel it in the seat
   A.goT += dt;
-  const t = A.goT, to = adFact("next") === "after" ? -0.95 : (A.homeYaw ??= Math.atan2(40 - S.at[2], -2790 - S.at[0])), // (the Holdfast lies there)
-     k = smooth(clamp(t / 3.4, 0, 1)), v = 260 * smooth(clamp((t - 2.2) / 4, 0, 1)); // prettier-ignore
-  H.hold = 1;
-  S.yaw = to * k;
-  S.roll = Math.sin(k * Math.PI) * -0.16 * Math.sign(to);
-  H.aim[0] = clamp(H.aim[0] + H.mx - S.yaw, -1.2, 1.2) * Math.exp(-0.6 * dt) + S.yaw;
-  H.aim[1] = clamp(H.aim[1] + H.my, -0.6, 0.6) * Math.exp(-0.6 * dt);
-  H.mx = H.my = 0;
-  helmAxes();
-  for (let i = 0; i < 3; i++) ((S.vel[i] = v * [Math.cos(S.yaw), 0, Math.sin(S.yaw)][i]), (S.at[i] += S.vel[i] * dt));
-  A.joltV[0] -= t > 2.2 && t < 5 ? dt * 1.2 : 0;
+  const t = A.goT;
+  if (!FALL.shadow) {
+    fallFly(dt, 1, 1);
+    // (she keeps the way she was put on, whoever sleeps at the stick)
+    const v = 90 * smooth(clamp(t / 4, 0, 1)), k = 1 - Math.exp(-0.8 * dt), to = adFact("next") === "after" ? AD_HER : adHome(); // prettier-ignore
+    if (!H.wish.some(q => q)) (S.vel[0] += (v * Math.cos(to) - S.vel[0]) * k), (S.vel[2] += (v * Math.sin(to) - S.vel[2]) * k); // prettier-ignore
+  }
+  A.joltV[0] -= t < 2.4 ? dt * 1.2 : 0;
   if (adFact("next") === "after") return void (t > 5.5 && !FALL.shadow && fallShadowOpen());
   if (t > 5.5 && !A.last) adLastOpen();
   if (A.last) A.last.tick(dt);

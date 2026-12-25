@@ -1,5 +1,5 @@
 // The big ship until the first look into her deck, played by code: node tools/grand-arrive.js [--only under,save,facts,aboard,look,time] [--pics DIR] [--size WxH] (NODE_PATH=$(npm root -g))
-// facts: what the boarding remembers of the crossing. under: creeping past her lamps, and seen twice · save: from a save under her · aboard: the bars, the bed on the warm pipe, both ways, and what she says after · look: the filmed look, whole and skipped
+// facts: what the boarding remembers of the crossing. under: creeping past her lamps, and seen twice · save: from a save under her · aboard: the bars, the bed on the warm pipe, both ways, and what she says after · look: the rope over the deck, pulled by you, or rung while you are below
 const { chromium } = require("playwright"), path = require("path"), fs = require("fs"); // prettier-ignore
 const args = process.argv.slice(2), arg = k => (args.includes(k) ? args[args.indexOf(k) + 1] : ""), only = arg("--only").split(",").filter(Boolean), pics = arg("--pics"), size = (arg("--size") || "640x360").split("x").map(Number); // prettier-ignore
 let bad = 0;
@@ -17,6 +17,14 @@ function HANDS() {
       }
       return !until;
     },
+    // the lamps, by hand: put out, or left burning
+    answer(a) { T.s(20, () => STAGE.act); if (a === "Lamps off") KEYS.KeyE = true; const ok = T.s(12, () => fact("fall.shadow")); KEYS.KeyE = false; return ok; }, // prettier-ignore
+    // to the lock, corner by corner
+    moor() {
+      const ok = T.s(120, () => FALL.docked, () => { const U = ARRIVE.u, p = U.at, N = arriveAlong(p, { p: [0, 0, 0], way: [0, 0, 0] }), D = ARRIVE_LOCK.ship, left = len3(p[0] - D[0], p[1] - D[1], p[2] - D[2]), Q = left < 22 ? D : ARRIVE_RUN[Math.min(6, Math.floor(N.k + 0.12) + 1)], k = []; for (const [i, a, b] of [[0, "KeyW", "KeyS"], [1, "KeyE", "KeyQ"], [2, "KeyD", "KeyA"]]) { const d = Q[i] - p[i] - U.sp[i] * 0.6; if (Math.abs(d) > (left < 22 ? 0.8 : 3)) k.push(d > 0 ? a : b); } PLAYTEST.hold(k.join(" ")); }); // prettier-ignore
+      PLAYTEST.hold();
+      return ok;
+    },
     heard: w => T.said.some(l => l.includes(w)),
     pick(w) { T.s(20, () => TALK.on && TALK.ready); const i = TALK.on ? TALK.opts.findIndex(o => o[0].includes(w)) : -1; if (i >= 0) talkPick(i); return i >= 0; }, // prettier-ignore
     // up to her, the answer given
@@ -24,10 +32,9 @@ function HANDS() {
       QUEST.on = false; T.said = []; LEDGER.facts = {}; HUD.end = false; if (TALK.on) ((TALK.done = null), talkShut()); placeStart("adrift"); menuShut(); PLAYING = true; T.s(0.3); // prettier-ignore
       for (const [f, v] of [["man", "taken"], ["parcel", "gone"], ["fuse", 3], ["pump", 2], ["dead", true], ["seated", true], ["next", "after"]]) adFact(f, v);
       fallFact("choice", "after"), fallFact("taken", true), adGo("where"), T.s(1), helmSit(true), T.s(1);
-      if (TALK.on) T.pick("Go after");
+      adChoose("after");
       T.s(20, () => FALL.shadow);
-      const ok = T.pick(answer);
-      return ok && T.s(60, () => arriveUnder());
+      return T.answer(answer) && T.s(60, () => arriveUnder());
     },
     // the hands of somebody who keeps out of the light: looks at the lamps ahead, waits for a gap, slips by on the darker side
     creep(each) {
@@ -69,12 +76,12 @@ function HANDS() {
     if (await part("under")) {
       await is("lamps off, under her", () => T.up("Lamps off"));
       await is("past every lamp unseen, a wave at the window", () => { const t = T.said.length, a = ARRIVE.t; let waved = false; const ok = T.creep(U => (KEYS.KeyF = U.kid === 1)); KEYS.KeyF = false; PLAYTEST.hold(); console.log(ARRIVE.t - a); return [ok, fact("arrive.swept") || 0, fact("fall.shadow"), fact("arrive.wave")]; }, [true, 0, "dark", true]); // prettier-ignore
-      await is("the mooring, filmed to its end", () => [!!STAGE.on, T.s(16, () => FALL.docked), T.s(2, () => !STAGE.on), HELM.on], [true, true, true, false]);
+      await is("moored by hand, softly", () => [!!STAGE.on, T.moor(), fact("arrive.knock"), HELM.on], [false, true, "soft", false]);
       await is("straight on, hands in your lap: seen", () => { T.up("Lamps off"); T.s(200, () => ARRIVE.u.moor); return [fact("arrive.swept") >= 2, fact("fall.shadow")]; }, [true, "lit"]); // prettier-ignore
-      await is("the mooring skipped", () => { T.s(1); return [T.skip(), T.s(1, () => FALL.docked), HELM.on, PLACE.kit.lock.door.want]; }, [true, true, false, 1]); // prettier-ignore
+      await is("nobody at the stick: their winch, and a hard knock", () => [T.s(120, () => FALL.docked), fact("arrive.knock"), HELM.on, PLACE.kit.lock.door.want], [true, "hard", false, 1]); // prettier-ignore
     }
     if (await part("save")) {
-      await is("a save under her comes back", () => { T.up("Lamps off"); QUEST.on = true; QUEST.step = "ad-where"; T.s(12); saveNow(); LEDGER.facts = {}; QUEST.on = false; const ok = saveLoad(); PLAYING = true; T.s(3); if (!HELM.on) helmSit(true); T.s(3); const talk = TALK.on ? TALK.opts.map(o => o[0]) : null; if (talk) T.pick("Go after"); const up = T.s(90, () => arriveUnder(), () => TALK.on && TALK.ready && FALL.shadow && T.pick("Lamps off")); return [ok, PLACE.id, up]; }, [true, "adrift", true]); // prettier-ignore
+      await is("a save under her comes back", () => { T.up("Lamps off"); QUEST.on = true; QUEST.step = "ad-where"; T.s(12); saveNow(); LEDGER.facts = {}; QUEST.on = false; const ok = saveLoad(); PLAYING = true; T.s(3); if (!HELM.on) helmSit(true); T.s(3); if (!FALL.shadow) adChoose("after"); T.s(20, () => FALL.shadow); T.answer("Lamps off"); const up = T.s(90, () => arriveUnder()); return [ok, PLACE.id, up]; }, [true, "adrift", true]); // prettier-ignore
       await run(() => ((QUEST.on = false), T.s(1)));
     }
     if (await part("aboard")) {
@@ -92,14 +99,15 @@ function HANDS() {
     }
     if (await part("facts")) {
       for (const [f, a, b2, c] of [[{ "cross.wall": "packed", "cross.seen": 2, "cross.burnt": true }, "counted two", "Solid", true], [{ "cross.wall": "rigged", "cross.seen": 0 }, "dead ship", "by the drive", false], [{}, "Look round.", "Pipes. Nothing.", false]]) // prettier-ignore
-        say(JSON.stringify(await p.evaluate(([f, a, b]) => { QUEST.on = false; T.said = []; LEDGER.facts = { ...f }; if (TALK.on) ((TALK.done = null), talkShut()); placeStart("adrift"); menuShut(); PLAYING = true; T.s(60, () => ADR.step === "hook"); T.s(40, () => TALK.on && TALK.ready); talkPick(1); T.s(70, () => ADR.step === "dark"); return [T.heard(a), T.heard(b), T.heard("All bandage"), ADR.step]; }, [f, a, b2])) === JSON.stringify([true, true, c, "dark"]), "what the crossing left: " + JSON.stringify(f)); // prettier-ignore
+        say(JSON.stringify(await p.evaluate(([f, a, b]) => { QUEST.on = false; T.said = []; LEDGER.facts = { ...f }; if (TALK.on) ((TALK.done = null), talkShut()); placeStart("adrift"); menuShut(); PLAYING = true; T.s(60, () => ADR.step === "hook"); T.s(40, () => FALL.panelTo === 1); fallPush(true); T.s(70, () => ADR.step === "dark", () => (KEYS.KeyE = !!STAGE.act && !!FALL.eye)); return [T.heard(a), T.heard(b), T.heard("All bandage"), ADR.step]; }, [f, a, b2])) === JSON.stringify([true, true, c, "dark"]), "what the crossing left: " + JSON.stringify(f)); // prettier-ignore
     }
     if (await part("look")) {
-      const door = () => (T.aboard({ "fall.shadow": "dark", "arrive.wave": true }), bodyPlace(14.2, 16, 0), T.s(0.3), doorSet(PLACE.doors.deck, true), T.s(1.2), !!STAGE.on);
-      await is("the first door on the deck: filmed", door);
-      await is("whole, and nobody found you", () => { const t = T.s(21, () => !STAGE.on); T.s(2); return [t, bigAwake(), BIG.alarm || 0, Math.hypot(BODY.x - 14.2, BODY.z - 16) < 0.5, fact("arrive.seen")]; }, [true, false, 0, true, true]); // prettier-ignore
-      await is("again: skipped", door);
-      await is("the world is right after it", () => { const k = T.skip(); T.s(0.6); const x = BODY.x; T.go(18, 15.8); return [k, BODY.x > x + 2, PLACE.doors.deck.want]; }, [true, true, 1]); // prettier-ignore
+      const deck = f => (T.aboard({ "fall.shadow": "dark", "arrive.wave": true, ...f }), bodyPlace(14.6, 14.2, -1.57), T.s(0.3));
+      await p.evaluate(`T.deck = ${deck}`);
+      await is("up the dark stair to the rail; the well is dark before the bell", () => { T.deck(); T.go(14.6, 5.5); T.go(20.5, 5.6); T.go(23.4, 5.7); T.s(1); return [+BODY.y.toFixed(1), T.heard("Take the rope"), PLACE.L.well.every(l => l.on < 0.1), !!STAGE.act]; }, [3, true, true, true]); // prettier-ignore
+      await is("you pull: deck after deck lights, one is late, and nobody found you", () => { PLAYTEST.look(24.32, 4.3, 5.5); T.s(0.2); KEYS.KeyE = true; T.s(4, () => fact("arrive.bell")); KEYS.KeyE = false; T.s(9.4); const n = PLACE.L.well.filter(l => l.on > 0.5).length; T.s(20); return [fact("arrive.bell"), n > 2 && n < 8, PLACE.L.well.every(l => l.on > 0.9), T.heard("lamp was dry"), T.heard("You pull well"), bigAwake(), BIG.alarm || 0]; }, ["you", true, true, true, true, false, 0]); // prettier-ignore
+      await is("the count is over: the world is right", () => { const x = BODY.x; T.go(18.5, 5.5); return [BODY.x < x - 3, !!STAGE.on, fact("arrive.seen"), ARRIVE_AB.bell]; }, [true, false, true, 99]); // prettier-ignore
+      await is("in by the door instead: it rings over you", () => { T.deck(); bodyPlace(26, 11, 0); T.s(4); return fact("arrive.bell"); }, "far"); // prettier-ignore
     }
     if (await part("time")) {
       for (const [n, f] of [["under her", () => (T.up("Lamps off"), T.s(20))], ["in the ways", () => (T.aboard(), bodyPlace(3, 44.5, -1.2), T.s(2))], ["under the hole", () => (bodyPlace(26, 11, 0), (BODY.pitch = 1.1), T.s(1))]]) {

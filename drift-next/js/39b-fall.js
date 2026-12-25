@@ -261,6 +261,7 @@ function* fallBuild(P, helm, hold, K) {
   F.torch2 = hold.lamp(CRAWL.x + 0.3, 0.62, -2.36, { bare: true, pure: true, shadow: false, on: 0, power: 2.6, reach: 2.6, cone: 120, dir: [-0.4, -0.3, 0.9], c: [1, 0.86, 0.62], fill: 0.3 });
   // glass
   F.glass = Array.from({ length: 34 }, (_, i) => { const h = k => hash(i * 5.3 + k), s = 0.02 + 0.07 * h(1) ** 2, m = part("shard", helm, [2.5, 1.4, 0], b => (b(-s, -s * (0.3 + 0.6 * h(2)), -0.003, s, s * (0.3 + 0.6 * h(3)), 0.003, [0.55, 0.68, 0.78], { ...S, noShadow: true, glow: i % 4 ? 0 : 0.03 }), b(-s * 0.4, -s, -0.003, s * 0.5, s, 0.003, [0.5, 0.62, 0.72], { ...S, noShadow: true, turn: [0, 0, h(4) * 3] })), { hidden: true, fx: true }); return { m, p: [0, 0, 0], v: [0, 0, 0], a: [h(5) * 6, h(6) * 6, 0], w: [(h(7) - 0.5) * 14, (h(8) - 0.5) * 14, 0] }; }); // prettier-ignore
+  F.plateM = part("ad plate", hold, [-0.95, 0.2, 0.25], b => { b(-0.42, -0.012, -0.36, 0.42, 0.012, 0.36, [0.3, 0.27, 0.27], { ...S, wear: 1 }); b(-0.4, 0.012, -0.36, 0.4, 0.04, -0.32, [0.55, 0.36, 0.18], { ...S, wear: 1 }); b(-0.4, 0.012, 0.32, 0.4, 0.04, 0.36, [0.55, 0.36, 0.18], { ...S, wear: 1 }); }, { hidden: true }); // prettier-ignore
   // what he gives you
   F.ring = part("ad ring", hold, [0, -9, 0], b => { for (let i = 0; i < 10; i++) b(0.0105, -0.0045, -0.0045, 0.0145, 0.0045, 0.0045, [0.85, 0.62, 0.26], { ...S, turn: [0, 0, (i / 10) * 6.2832], pivot: [0, 0, 0] }); b(-0.007, 0.011, -0.007, 0.007, 0.021, 0.007, [0.3, 0.75, 0.8], { ...S, glow: 0.06 }); }, { hidden: true }); // prettier-ignore
   F.key = part("ad key", hold, [0, -9, 0], b => (b(-0.008, -0.045, -0.003, 0.008, 0.045, 0.003, [0.7, 0.7, 0.74], S), b(-0.02, 0.03, -0.004, 0.02, 0.055, 0.004, [0.18, 0.18, 0.22], S), b(-0.012, -0.04, -0.005, -0.004, -0.02, 0.005, [0.95, 0.6, 0.2], { ...S, glow: 0.1 })), { hidden: true });
@@ -289,7 +290,7 @@ function fallPack() {
 // (the place has just opened)
 function fallReady() {
   const F = FALL;
-  Object.assign(F, { eye: null, s: -1, lean: 0, push: -1, panel: 0, panelTo: 0, torch: 0, torchOn: false, hit: 0, eclipse: 0, docked: false, wake: null, turning: null, look: 0, held: true, gone: false, talked: false, tilt: 0, shadow: null }); // prettier-ignore
+  Object.assign(F, { eye: null, s: -1, lean: 0, push: -1, panel: 0, panelTo: 0, torch: 0, torchOn: false, hit: 0, eclipse: 0, docked: false, wake: null, turning: null, look: 0, held: true, gone: false, talked: false, tilt: 0, shadow: null, lit: 0, starts: 0, crank: 0, missed: 0, off: 0, nudge: false, hullAt: null, daze: 0, dazeTo: 0, side: 0, breathT: 0, breathed: false, gun: 0, last: 0, jam: 0, word: 0, cool: 0, shot: false, pushed: false, jammed: 0, left: false, peer: 0, toldGun: false, flashT: 0, gift: null, plateOff: 0, plateK: 0, wait: 0 }); // prettier-ignore
   F.big.on = false;
   F.big.beam = 0;
   F.big.thing.hidden = true;
@@ -360,7 +361,6 @@ function fallGlide(dt, A) {
     BODY.gaze = null;
   }
   // you look at who talks to you, unless you look away yourself: your aim is drawn round softly
-  if (A.talk === true && HELM.on && t < 14.5 && Math.abs(HELM.mx) < 0.002) { const to = -0.84 - (HELM.aim[0] - SPACE.ship.yaw); HELM.aim[0] += to * (1 - Math.exp(-1.6 * dt)); } // prettier-ignore
   if (A.talk === true && t > 75 && TALK.on) ((TALK.done = null), talkShut(), (A.talk = 2), (A.done = t));
   if (A.talk === 2) once("quiet", () => (A.done = t));
   return A.talk === 2 && t > A.done + 4;
@@ -391,29 +391,67 @@ function fallLaneTick() {
 
 // ---------- step "quiet": the radar goes strange, the stars go out, and there is only the one blow ----------
 const FALL_AT = { dead: 4, come: 7.5, lamps: 13, charge: 21, fire: 24.2 };
+// you fly her yourself. stick, drive: 0..1, what is left of each. (HELM.hold keeps the fight's own flying out: 31)
+function fallFly(dt, stick, drive) {
+  const H = HELM, S = SPACE.ship, w = H.wish, take = 1 - Math.exp(-FLY.ease * dt), ty = H.mx * take, tp = H.my * take; // prettier-ignore
+  H.hold = 1;
+  H.mx -= ty;
+  H.my -= tp;
+  H.rate[0] += (H.keyX * 1.4 - H.rate[0]) * (1 - Math.exp(-12 * dt));
+  // (your eyes are your own; the ship comes after them as well as she can)
+  H.aim[0] = S.yaw + clamp(H.aim[0] - S.yaw + ty + H.rate[0] * dt, -1.5, 1.5);
+  H.aim[1] = S.pitch + clamp(H.aim[1] - S.pitch + tp + H.keyY * dt, -0.7, 0.7);
+  const n = (1 - Math.exp(-FLY.nose * 0.5 * dt)) * stick, top = (H.boostKey ? 70 : 42) * drive; // prettier-ignore
+  S.yaw += (H.aim[0] - S.yaw) * n;
+  S.pitch += (clamp(H.aim[1], -0.5, 0.5) - S.pitch) * n;
+  S.roll += (-w[1] * 0.14 * drive - S.roll) * (1 - Math.exp(-3 * dt));
+  helmAxes();
+  for (let i = 0; i < 3; i++) {
+    const want = (SPAX.f[i] * w[0] + SPAX.r[i] * w[1] * 0.7 + SPAX.u[i] * w[2] * 0.6) * top, push = Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) > 0.1 ? 1.3 * drive : 0.12 + 0.3 * drive, dv = (want - S.vel[i]) * (1 - Math.exp(-push * dt)); // prettier-ignore
+    S.vel[i] += dv;
+    H.acc[i] = dv / Math.max(dt, 1e-4);
+    S.at[i] += S.vel[i] * dt;
+  }
+}
+// E while she is dead: the drive catches for a breath or two. When the lance is about to come, that throws her out of its way, once
+function fallStart(man) {
+  const F = FALL, A = ADR;
+  if (STAGE.act || F.lit > 0 || TALK.on) return;
+  stageAct({ say: "Start her again", secs: 1.3, tick: (k, on) => { if (on && Math.floor(k * 7) !== F.crank) ((F.crank = Math.floor(k * 7)), sfx("rattle", [0.9, 0.9, 0.2], 0.5), (A.joltV[1] += 0.25)); }, done: ok => {
+    if (!ok || !HELM.on || A.step !== "quiet") return;
+    F.lit = 2.4;
+    F.starts = (F.starts || 0) + 1;
+    sfx("shipheavy", null, 0.8);
+    A.joltV[0] -= 1.1;
+    if (F.starts === 1) worldAfter(2.3, () => A.step === "quiet" && (sfx("shipalarm", null, 0.2), man && say(man, "She caught! Again. Do that again.", 2)));
+    if (F.starts === 3) worldAfter(1, () => A.step === "quiet" && hudTell("Every time she coughs, a lamp on that wall turns this way.", 3.4));
+  } }); // prettier-ignore
+}
 function fallBigTick(dt) {
   const F = FALL, A = ADR, H = HELM, S = SPACE.ship, K = H.kit, t = A.t, man = adMan("man"), M = adMeets(), T = FALL_AT, s = SPACE.sun; // prettier-ignore
   if (!H.on) return void helmSit(true);
   const down = !!fallFact("downed"); // (you lost the fight: she lies there already. No need to shoot: they take hold of her)
   if (H.away === null) H.away = { k: "adrift", t: 9, said: 99 }; // (not now: you can't get up)
-  H.hold = 1;
-  // she coasts to a stop, then something takes hold of her nose and turns her to the light
-  const slow = Math.exp(-(t < T.dead ? 0.5 : 1.2) * dt);
-  for (let i = 0; i < 3; i++) ((S.vel[i] *= slow), (S.at[i] += S.vel[i] * dt));
-  const yaw = Math.atan2(s[2], s[0]) + 0.1, k = smooth(clamp((t - T.dead) / 3, 0, 1)) * (1 - Math.exp(-0.75 * dt)), dy = spTurn(yaw - S.yaw) * k, dp = (0.07 - S.pitch) * k, off = [H.aim[0] - S.yaw, H.aim[1] - S.pitch]; // prettier-ignore
-  S.yaw += dy;
-  S.pitch += dp;
-  S.roll += ((t > T.dead ? 0.06 * Math.sin(t * 0.5) : 0) - S.roll) * (1 - Math.exp(-dt));
-  const back = t > T.dead ? 0.35 : 0;
-  H.aim[0] = S.yaw + clamp(off[0] + H.mx, -1.25, 1.25) * Math.exp(-back * dt);
-  H.aim[1] = S.pitch + clamp(off[1] + H.my, -0.6, 0.6) * Math.exp(-back * dt);
-  H.mx = H.my = 0;
+  F.lit = Math.max(0, (F.lit || 0) - dt);
+  // everything dies under your hands, one after another: dish, guns, drive, stick
+  const cough = t > T.dead + 1 && Math.sin(t * 23) + Math.sin(t * 9.1) > 0.2 ? 0.15 : 1, drive = down ? 0 : F.lit > 0 ? 1.4 : t < T.dead + 3.5 ? cough : 0, stick = down ? 0.12 : F.lit > 0 ? 0.8 : lerp(1, 0.14, clamp((t - T.dead - 2.5) / 4, 0, 1)); // prettier-ignore
+  fallFly(dt, stick, drive);
+  // something has hold of her nose, and turns it to where the light was. You can lean against it
+  const pull = smooth(clamp((t - T.come) / 3, 0, 1)) * (1 - Math.exp(-0.45 * dt)), dy = spTurn(Math.atan2(s[2], s[0]) + 0.1 - S.yaw) * pull, dp = (0.07 - S.pitch) * pull; // prettier-ignore
+  (S.yaw += dy), (S.pitch += dp), (H.aim[0] += dy), (H.aim[1] += dp);
+  if (t > T.come && t < T.come + 2.2 && !F.nudge) { const k = 1 - Math.exp(-1.3 * dt); if (Math.abs(H.mx) + Math.abs(H.my) > 0.002) F.nudge = true; ((H.aim[0] += (S.yaw - H.aim[0]) * k), (H.aim[1] += (S.pitch - H.aim[1]) * k)); } // (once, softly, until you look for yourself) // prettier-ignore
   helmAxes();
+  if (!down) {
+    if (t > T.dead - 1.4) adOnce("d1", () => (sfx("shipalarm", null, 0.2), hudTell("The dish has gone mad.", 2)));
+    if (t > T.dead + 0.6 && H.fire) adOnce("d2", () => (sfx("locked", null, 0.7), hudTell("The guns click. Nothing.", 2)));
+    if (t > T.dead + 1) adOnce("d3", () => (sfx("shipheavy", null, 0.35), (A.joltV[0] += 1.2)));
+    if (t > T.dead + 3.5) adOnce("d4", () => (sfx("shipalarm", null, 0.3), (A.joltV[0] += 1), hudTell("The drive goes out under your hand. The stick is full of sand.", 3.4), hudLine("")));
+    if (t > T.dead + 5 && t < T.fire) fallStart(man);
+  } else if (t > T.dead) adOnce("dead", () => (sfx("shipalarm", null, 0.3), hudTell("Something has hold of her nose. She turns.", 4), hudLine("")));
   if (t > 1.4) adOnce("dead0", () => man && (down ? say(man, "Raiders don't leave a wreck. Somebody told them to stop here.", 2.6) : fact("after.meets") && say(man, M.quiet, 3.4)));
-  if (t > T.dead) adOnce("dead", () => (sfx("shipalarm", null, 0.3), hudTell(down ? "Something has hold of her nose. She turns." : "The stick does nothing. She turns by herself.", 4), hudLine("")));
   if (t > T.come + 0.8) adOnce("stars", () => (man && (personLook(man, [8, 2.2, 0]), say(man, "Runner. The stars are going out.", 2.6)), adMuffle(1)));
-  if (t > T.lamps) adOnce("hush", () => adMuffle(2));
-  if (t > T.lamps + 3) adOnce("one", () => (adMuffle(1), arriveTwoShips(man)));
+  if (t > T.lamps) adOnce("hush", () => (adMuffle(2), score("wonder", 1.5), scoreHit("reveal"), (ARRIVE.edge = time)));
+  if (t > T.lamps + 3) adOnce("one", () => (adMuffle(1), man && say(man, "That's one ship. All of that is one ship.", 3.4), score("dread", 6)));
   if (t > T.charge - 1.4) adOnce("come", () => man && say(man, M.big, 3));
   // the picture over the desk: marks where nothing is, then a dark that eats it from the edge, then nothing
   if (t > T.dead - 1.4) {
@@ -424,8 +462,10 @@ function fallBigTick(dt) {
   }
   // she comes across the light: her bow from the left, and then more of her, and more
   if (t > T.come - 2) {
-    const u = clamp((t - T.come + 2) / 15, 0, 1), e = 1 - (1 - u) ** 2.2, n = Math.hypot(s[0], s[2]), ax = -s[2] / n, az = s[0] / n, D = 800, go = lerp(-2650, -160, e); // prettier-ignore
-    if (!F.hullAt || t < T.come) F.hullAt = [...S.at];
+    const u = clamp((t - T.come + 2) / 15, 0, 1), e = 1 - (1 - u) ** 2.2, n = Math.hypot(s[0], s[2]), ax = -s[2] / n, az = s[0] / n, D = lerp(800, 560, smooth(clamp((t - T.lamps) / 10, 0, 1))), go = lerp(-2650, -160, e); // prettier-ignore
+    // (wherever you fly to, she is there)
+    if (!F.hullAt || t < T.come - 1.9) F.hullAt = [...S.at];
+    else for (let i = 0; i < 3; i++) F.hullAt[i] += (S.at[i] - F.hullAt[i]) * (1 - Math.exp(-(t < T.lamps ? 0.9 : 0.16) * dt));
     hullPut(F.hullAt[0] + s[0] * D + ax * go, F.hullAt[1] + s[1] * D + 40, F.hullAt[2] + s[2] * D + az * go, Math.atan2(az, ax), clamp((t - T.lamps) / 6, 0, 1), down ? 0 : clamp((t - T.charge) / (T.fire - T.charge), 0, 1));
     F.eclipse = smooth(clamp((go + BULK.x1 + 120) / 260, 0, 1));
   }
@@ -437,6 +477,25 @@ function fallBigTick(dt) {
   F.flash[0].on = e * e * 0.06;
   A.joltV[1] += (Math.random() - 0.5) * e * e * dt * 5;
   F.big.beam = t > T.fire && !down ? clamp((t - T.fire) / 0.22, 0, 1) : 0;
+  // she throws the lance, and you are not there any more
+  if (t > T.fire && !down && !F.missed && F.lit > 0.2) {
+    F.missed = 0.001;
+    fallFact("missed", true);
+    A.joltV[1] += 1.6;
+    for (const k of ["adhook", "adtear"]) sfx(k, null, 0.6);
+    stageShake(0.8, 1.2);
+    stageActStop();
+    if (man) worldAfter(1.0, () => A.step === "quiet" && say(man, "She missed. I didn't know they could miss.", 2.2));
+  }
+  if (F.missed > 0 && F.missed < 9) {
+    F.missed += dt;
+    F.flash[0].on = 1.2 * Math.exp(-F.missed * 3);
+    F.big.beam = F.missed < 0.5 ? 1 : 0;
+    F.off = F.missed < 0.5 ? 46 : 0;
+    if (F.missed < 0.5) return;
+    ((F.missed = 9), (F.off = 0), (A.t = T.charge - 0.3), delete A.told.charge);
+    return;
+  }
   if (t > T.fire + 0.2) {
     F.hit = down ? 0.3 : 1;
     F.flash[0].on = F.flash[1].on = down ? 0.1 : 1;
@@ -471,7 +530,7 @@ function fallDraw(time) {
       const x = lerp(BULK.x1 + 120, BULK.x0 + 40, (i + 0.5) / n), hurt = x > -430 && x < -160; // prettier-ignore
       if (hurt) continue;
       for (const q of [-1, 1]) {
-        if (q < 0 && F.shadow && ARRIVE.u && ARRIVE.u.path && Math.abs(x - ARRIVE_LOCK.x) < 130) continue; // (you hang there now: 74)
+        if (q < 0 && F.shadow && ARRIVE.u && ARRIVE.u.moor && Math.abs(x - ARRIVE_LOCK.x) < 130) continue; // (you hang there now: 74)
         const p = hullAt(x, -72, q * 246, FALLP), c = FALL_LAMP[+(i % 9 === 4)]; // prettier-ignore
         spaceSprite(0, p[0], p[1], p[2], p[0], p[1], p[2], 13, c[0] * on, c[1] * on, c[2] * on);
         spaceSprite(0, p[0], p[1], p[2], p[0], p[1], p[2], 3.2, 2 * on, 1.6 * on, 1.1 * on);
@@ -487,7 +546,7 @@ function fallDraw(time) {
       for (let i = 0; i < 4; i++) { const u = (time * 1.4 + i / 4) % 1; spaceSprite(2, p[0], p[1], p[2], p[0], p[1], p[2], 10 + 130 * (1 - u), 0.4, 0.8, 1.2, u * e * 1.2); } // prettier-ignore
       spaceLight(p[0], p[1], p[2], 420, 1.6 * e, 2.4 * e, 3.2 * e);
       if (G.beam > 0) {
-        const f = SPACE.fwd, x = E[0] + f[0] * 5, y = E[1] + f[1] * 5 - 0.6, z = E[2] + f[2] * 5; // prettier-ignore
+        const f = SPACE.fwd, q = F.off || 0, r = SPACE.right, x = E[0] + f[0] * (5 + q) + r[0] * q * 0.5, y = E[1] + f[1] * 5 - 0.6 + q * 0.12, z = E[2] + f[2] * (5 + q) + r[2] * q * 0.5; // prettier-ignore
         for (let i = 0; i < 3; i++) FALLQ[i] = lerp(p[i], i ? (i > 1 ? z : y) : x, G.beam);
         spaceSprite(4, p[0], p[1], p[2], FALLQ[0], FALLQ[1], FALLQ[2], 26, 0.5, 0.8, 1.3);
         spaceSprite(4, p[0], p[1], p[2], FALLQ[0], FALLQ[1], FALLQ[2], 9, 2.4, 2.8, 3.2);
@@ -515,9 +574,11 @@ function fallBoardBegin() {
   if (thrown) {
     const c = USE_CAM.eye, e = [HELM_EYE[0], HELM_EYE[1], HELM_EYE[2]], y0 = spTurn(USE_CAM.yaw || 0), to = 1.95, y = v => y0 + spTurn(to - y0) * v; // prettier-ignore
     adRise();
+    stageActStop();
     for (const q of [-1, 1]) handFree(q, 0.03);
-    bodyPose([[0, ...e, y0, c ? USE_CAM.pitch : 0, 0], [0.28, 0.72, 1.62, 0.1, y(0.06), 0.25, 0.25], [0.75, -0.75, 1.12, 0.2, y(0.18), 0.7, 0.62], [1.12, -1.5, 0.3, 0.3, y(0.3), 0.55, 1.05], [1.35, -1.62, 0.34, 0.3, y(0.32), 0.62, 0.95], [3.2, -1.6, 0.33, 0.3, y(0.42), 0.9, 0.85], [4.6, -1.6, 0.42, 0.28, y(0.62), 0.5, 0.6], [6.0, -1.85, 1.15, -0.2, y(0.9), 0.02, 0.18], [7.4, -2.3, WALK.eye, -1.05, to, -0.08, 0]], null); // prettier-ignore
-    BODY.pose.legs = [0, 0.28, 0.75, 1.12, 1.35, 3.2, 4.6, 6.2, 7.4].map((t, i) => [t, [1, 1.1, 0.1, -0.95, -0.95, -0.95, -1.05, -1.75, -2.3][i], [0.6, 0.9, 0.7, 0.2, 0.18, 0.18, 0.22, 0.62, 0.9][i], [0, 0.05, 0.1, 0.1, 0.08, 0.08, 0.1, -0.2, -1.05][i], [1.8, 1.7, 0.8, -0.2, -0.2, -0.2, -0.45, -1.65, -2.3][i], [0.1, 0.5, 0.6, 0.14, 0.1, 0.1, 0.1, SELF.ankle, SELF.ankle][i], [0, 0, 0, -0.05, -0.05, -0.05, 0, -0.2, -1.05][i], 0]); // prettier-ignore
+    // through the doorway and down; from there on your body is your own again, as far as the plate lets it
+    bodyPose([[0, ...e, y0, c ? USE_CAM.pitch : 0, 0], [0.28, 0.72, 1.62, 0.1, y(0.06), 0.25, 0.25], [0.75, -0.75, 1.12, 0.2, y(0.18), 0.6, 0.62], [1.12, -1.5, 0.36, 0.3, y(0.3), 0.5, 0.75], [1.35, -1.62, 0.42, 0.3, y(0.32), 0.45, 0.6]], () => fallFloored(man)); // prettier-ignore
+    BODY.pose.legs = [0, 0.28, 0.75, 1.12, 1.35].map((t, i) => [t, [1, 1.1, 0.1, -0.95, -0.95][i], [0.6, 0.9, 0.7, 0.2, 0.18][i], [0, 0.05, 0.1, 0.1, 0.08][i], [1.8, 1.7, 0.8, -0.2, -0.2][i], [0.1, 0.5, 0.6, 0.14, 0.1][i], [0, 0, 0, -0.05, -0.05][i], 0]); // prettier-ignore
     A.joltV[0] -= 3;
     A.joltV[1] += 1.4;
     for (const [i, g] of F.glass.entries()) {
@@ -525,49 +586,58 @@ function fallBoardBegin() {
       Object.assign(g, { p: [2.3 + 0.4 * h(1), 0.95 + 0.9 * h(2), (h(3) - 0.5) * 2.6], v: [-3.2 - 6 * h(4), 0.4 + 2.2 * h(5), (h(6) - 0.5) * 2.4], rest: false });
       g.m.hidden = false;
     }
-    if (man) worldAfter(2.4, () => (delete SCENES.actors.man, personStand(man), (man.sit = 0), personPlace(man, -2.7, 0.2, -0.4), personLook(man, "you"), (man.leanWant = 0.35)));
+    if (man) worldAfter(1.2, () => (delete SCENES.actors.man, personStand(man), (man.sit = 0), personPlace(man, -3.1, -0.5, 0.3), personLook(man, "you"), (man.leanWant = 0.35)));
   } else {
     A.t = FALL_WHEN.stand;
     bodyPlace(-2.3, -1.05, 1.95);
     if (man) (delete SCENES.actors.man, personStand(man), (man.sit = 0), personPlace(man, -2.7, 0.2, -0.4));
   }
 }
-const FALL_TALK_PUSH = () => ({
-  start: "a",
-  nodes: {
-    a: {
-      say: ["That's a torch. We have as long as the door has.", "It's me they want. They don't know there is a you."],
-      opts: [
-        ["We fight them. I have the gun", "fight"],
-        [arriveKnows() ? "I know the hole in the wall. I've had my hands in it" : "Where do we hide?", arriveKnows() ? "known" : "hide"],
-        ["Then go out to them. They'll leave me alone", "cold", () => (typeof withJudge === "function" && withJudge(-1), factSet("adrift.word", "no"))],
-        ["Lock teams go in threes. I can take the first", "guard", null, { need: () => isFrom("guard"), tag: "Guard" }],
-        ["I could jam that door. Two minutes", "tinker", null, { need: () => isFrom("tinker"), tag: "Tinker" }],
-      ],
-    },
-    fight: { say: ["Three in the lock. Three hundred behind them.", "Live. That's the harder job. Come here."] },
-    hide: { say: ["We don't. You do. Runners always have a hole. This is yours."] },
-    known: { say: [fact("cross.wall") === "rigged" ? "Then you know what happened to the last one who trusted it." : "Then you know who sat in it before you. Sit stiller than he did.", "Come here."] },
-    cold: { say: ["I'd got that far myself. But if they see you, they'll ask you things. Come here."] },
-    guard: { say: ["And the second takes you. You know the count. Come here."] },
-    tinker: { say: ["We have half of one. Come here."] },
-  },
-});
+// you lie on the floor of the hold with a plate of your own roof on your legs. Push it off, or he drags it off you
+function fallFloored(man) {
+  const F = FALL;
+  F.daze = F.dazeTo = 1;
+  const up = by => {
+    if (F.dazeTo === 0) return;
+    F.dazeTo = 0;
+    F.plateOff = 0.01;
+    stageGrip(null);
+    sfx("hullhit", [-1.1, 0, 0.3], 0.5);
+    fallFact("plate", by);
+  };
+  stageGrip({ slow: 0, most: 9.5, why: "a plate lies on your legs" });
+  hudTell("A plate of your own roof lies on your legs.", 3);
+  stageAct({ say: "Push the plate off you", secs: 1.8, most: 6.2, tick: (k, on) => ((F.plateK = k), on && Math.random() < 0.05 && sfx("rattle", [-1.1, 0.2, 0.3], 0.4)), done: ok => {
+    if (ok) return up("you");
+    if (!man) return up("alone");
+    personWalk(man, [[-1.95, -0.35]], 1.4, 0.8);
+    worldAfter(1.0, () => (sfx("adgrunt", man.pos, 0.7), up("him")));
+  } }); // prettier-ignore
+}
+// what he says to what you do, while the torch goes round the door
+const FALL_SAYS = {
+  a: ["That's a torch. We have as long as the door has.", "It's me they want. They don't know there is a you."],
+  hide: () => (arriveKnows() ? (fact("cross.wall") === "rigged" ? "The hole. You know what happened to the last one who trusted it. In." : "The hole. You know who sat in it before you. Sit stiller than he did.") : "Runners always have a hole. This is yours. In, before the door goes."),
+  gun: () => (isFrom("guard") ? "They go in threes. You take the first, and the second takes you. You know the count. Get in." : "Three in the lock. Three hundred behind them. Live. That's the harder job."),
+  jam: () => (isFrom("tinker") ? "How long will that hold? ...Then we have half of it. Come here." : "That buys us a breath. Take it. Come here."),
+  cold: "I'd got that far myself. But if they see you, they'll ask you things. Get in the wall.",
+};
 // he takes you by the arm and puts you in the wall
-function fallPush() {
+function fallPush(self) {
   const F = FALL, man = adMan("man"), Q = CRAWL, e = [...bodyCam(1).eye], y = BODY.yaw, to = y + spTurn(Math.PI / 2 - y), s = BODY.x < Q.x ? -1 : 1; // prettier-ignore
   F.push = 0;
   F.panelTo = 1;
   HANDS.hold = null;
   sfx("cloth", null, 1);
-  sfx("adgrunt", man && man.pos, 0.5);
+  if (!self) (sfx("adgrunt", man && man.pos, 0.5), (ADR.joltV[0] += 0.5 * s));
+  fallFact("in", self ? "you" : "him");
+  stageActStop();
   hudLine("");
-  ADR.joltV[0] += 0.5 * s;
-  bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [0.9, lerp(e[0], Q.x, 0.7), 1.45, lerp(e[2], -1.3, 0.75), lerp(y, to, 0.5), -0.05, 0.12], [1.7, Q.x, 0.95, -1.62, to, 0.05, 0.05], [2.5, Q.x, 0.5, -2.1, to, 0.2, -0.04], [3.0, Q.x, Q.y, Q.z, to, 0.28, 0]], () => ((F.eye = [Q.x, Q.y, Q.z]), (F.yaw0 = Math.PI / 2))); // prettier-ignore
+  bodyPose([[0, e[0], e[1], e[2], y, BODY.pitch, 0], [0.9, lerp(e[0], Q.x, 0.7), 1.45, lerp(e[2], -1.3, 0.75), lerp(y, to, 0.5), -0.05, 0.12], [1.7, Q.x, 0.95, -1.62, to, 0.05, 0.05], [2.5, Q.x, 0.5, -2.1, to, 0.2, -0.04], [2.9, Q.x, Q.y, Q.z, to, 0.2, 0]], () => ((F.eye = [Q.x, Q.y, Q.z]), (F.yaw0 = Math.PI / 2))); // prettier-ignore
   BODY.pose.legs = [0, 0.9, 1.7, 2.5, 3].map((t, i) => [t, [e[0], Q.x, Q.x + 0.05, Q.x + 0.3, Q.x + 0.5][i], [0.9, 0.75, 0.4, 0.25, 0.25][i], [e[2], -1.4, -1.8, -2.3, -2.38][i], [e[0], Q.x, Q.x + 0.4, Q.x + 0.8, Q.x + 0.9][i], [SELF.ankle, SELF.ankle, 0.12, 0.15, 0.15][i], [e[2], -1.1, -1.7, -2.3, -2.4][i], 0]); // prettier-ignore
   if (man) {
     delete SCENES.actors.man;
-    personWalk(man, [[Q.x - 0.1, -1.0]], 1.5, -Math.PI / 2);
+    worldAfter(self ? 1.6 : 0, () => personWalk(man, [[Q.x - 0.1, -1.0]], 1.5, -Math.PI / 2)); // (he makes room for you)
     personLook(man, "you");
     for (const i of [0, 1]) armHold(man, i, [i ? 0.14 : -0.14, 0.02, 0.44], [0, 0, 1], [0, -1, 0], 0.5, 0.4);
   }
@@ -576,34 +646,41 @@ function fallPushTick(dt) {
   const F = FALL, A = ADR, man = adMan("man"), t = (F.push += dt), was = t - dt, near = a => t >= a && was < a, trust = fallTrusts(); // prettier-ignore
   // (he goes down on his heels before the hole, so that his face is there; your eyes go to it, then to what he puts in your hand)
   if (near(1.9) && man) man.crouchWant = 1;
-  if (t > 3 && t < 7.1) { const up = t > 4.3 && t < 5.1 ? 0.1 : 0.34; BODY.pitch += (up - BODY.pitch) * (1 - Math.exp(-3 * dt)); } // prettier-ignore
+  if (near(3.05)) stageNudge(() => (man ? man.head() : [CRAWL.x, 0.7, -1.2]), 1);
   if (near(2.6) && man) ((man.leanWant = 0.3), armRest(man, 0, 0.6), armHold(man, 1, [0.05, -0.32, 0.6], [0, -0.3, 1], [0, 1, 0], 0.7, 0.5));
-  if (near(3.1)) {
+  if (near(3.3)) {
+    const m = trust ? F.ring : F.key, at = () => { const f = man && man.arms && man.arms[1] && man.arms[1].hand; return f && f.p ? [f.p[0], f.p[1] + 0.03, f.p[2]] : [CRAWL.x + 0.06, 0.42, -1.72]; }; // prettier-ignore
     fallFact("gave", trust ? "ring" : "key");
     fallFact("trust", trust ? "yes" : "no");
-    handTouch(1, { form: "loose", at: () => [CRAWL.x + 0.1, 0.4, -2.07], n: [0, 1, 0], still: [0.1, 0.1, 1] }, 0.7);
     say(man || AD_NOBODY, trust ? "Take this. My ring. If you come looking, it opens my door." : "Take this. The key to that thing. I'd rather you had it than they did.", 3.2);
-  }
-  // (his small lamp shines in on the wall behind your head, and comes back on your hand: you see what it is)
-  if (t > 2.8 && t < 7.4) (Object.assign(F.torch2, { on: clamp((t - 2.8) * 2, 0, 1) * clamp((7.4 - t) * 3, 0, 1) }));
-  else F.torch2.on = 0;
-  if (near(4.2)) {
-    const m = trust ? F.ring : F.key, f = HANDS.arms[1].last.f; // prettier-ignore
     m.hidden = false;
-    if (f) (spacePose(m.mat, f.p[0] + f.x[0] * 0.09 + f.z[0] * 0.02, f.p[1] + f.x[1] * 0.09 + 0.03, f.p[2] + f.x[2] * 0.09, 0.4, 0.3, 0.2), handsGrab(1, m));
-    sfx("pickup", null, 0.7);
-    if (man) armRest(man, 1, 0.6);
+    F.gift = { m, at };
+    stageAct({ say: trust ? "Take his ring" : "Take the key", most: 2.4, done: ok => (F.gift && (F.gift = null), fallTake(m, ok, man)) }); // prettier-ignore
   }
-  if (near(5.0)) (say(man || AD_NOBODY, trust ? "Don't breathe. And whatever I say out there, it isn't true." : "I don't trust you, runner. I trust that you want to live.", 3), handTouch(1, { form: "fist", at: () => fallView(0.3, 0.1, -0.13), n: [0, 1, 0], still: [0.6, 0.2, -0.5] }, 0.8)); // prettier-ignore
-  if (near(7.2)) (man && ((man.crouchWant = 0), (man.leanWant = 0)), (F.panelTo = 0), sfx("doorShut", [CRAWL.x, 0.4, -2], 0.6));
-  if (near(8.2)) {
+  if (F.gift) { const p = F.gift.at(); spacePose(F.gift.m.mat, p[0], p[1], p[2], 0.4, 0.3, 0.2); } // prettier-ignore
+  // (his small lamp shines in on the wall behind your head, and comes back on your hand: you see what it is)
+  if (t > 2.8 && t < 8.8) (Object.assign(F.torch2, { on: clamp((t - 2.8) * 2, 0, 1) * clamp((8.8 - t) * 3, 0, 1) }));
+  else F.torch2.on = 0;
+  if (near(6.4)) (say(man || AD_NOBODY, trust ? "Don't breathe. And whatever I say out there, it isn't true." : "I don't trust you, runner. I trust that you want to live.", 3), handTouch(1, { form: "fist", at: () => fallView(0.3, 0.1, -0.13), n: [0, 1, 0], still: [0.6, 0.2, -0.5] }, 0.8)); // prettier-ignore
+  if (near(8.6)) (man && ((man.crouchWant = 0), (man.leanWant = 0)), (F.panelTo = 0), sfx("doorShut", [CRAWL.x, 0.4, -2], 0.6));
+  if (near(9.5)) {
     sfx("locked", [CRAWL.x, 0.4, -2], 0.8);
     F.s = 0;
     F.push = -1;
     if (man) ((man.leanWant = 0), personWalk(man, [[-3.2, -0.75]], 1.1, 1.6), personLook(man, [-3.3, 1.5, 1]));
     F.torch = Math.max(F.torch, 0.84);
-    hudTell(adKeys("W: closer to the slit. S: back from it.", "Left stick: closer to the slit, or back.", "Left thumb: closer to the slit, or back."), 5);
+    hudTell(adKeys("W: closer to the slit. S: back. A, D: along it.", "Left stick: closer to the slit, back, or along it.", "Left thumb: closer to the slit, back, or along it."), 5);
   }
+}
+// it is in your hand: you took it, or he put it there and shut your fingers round it
+function fallTake(m, ok, man) {
+  handTouch(1, { form: "loose", at: () => [CRAWL.x + 0.1, 0.4, -2.07], n: [0, 1, 0], still: [0.1, 0.1, 1] }, ok ? 0.3 : 0.6);
+  worldAfter(0.5, () => {
+    const f = HANDS.arms[1].last.f; // prettier-ignore
+    if (f) (spacePose(m.mat, f.p[0] + f.x[0] * 0.09 + f.z[0] * 0.02, f.p[1] + f.x[1] * 0.09 + 0.03, f.p[2] + f.x[2] * 0.09, 0.4, 0.3, 0.2), handsGrab(1, m));
+    sfx("pickup", null, 0.7);
+    if (man) armRest(man, 1, 0.6);
+  });
 }
 // a spot before your eyes in the crawl space: ahead, to the right, up
 const fallView = (f, r, u) => { const c = Math.cos(USE_CAM.yaw), q = Math.sin(USE_CAM.yaw); return [USE_CAM.eye[0] + c * f - q * r, USE_CAM.eye[1] + u, USE_CAM.eye[2] + q * f + c * r]; }; // prettier-ignore
@@ -615,6 +692,8 @@ function fallSlitTick(dt) {
   // closer or back; your eyes go up and down a little with your look
   const want = Math.abs(INPUT.f) > 0.3 ? Math.sign(INPUT.f) : 0;
   F.lean = clamp(F.lean + want * dt * 1.5, 0, 1);
+  F.side = clamp(F.side + (Math.abs(INPUT.s) > 0.3 ? Math.sign(INPUT.s) : 0) * dt * 0.45, -0.26, 0.26);
+  fallGunHand(dt);
   if (F.gone && s - F.in > 3 && s - F.in < 33 && F.lean > 0.75) F.seen = (F.seen || 0) + dt;
   if (at(0.1)) ((F.seen = 0), (F.look = 0), (F.held = true));
   if (F.torch >= 1 && !F.gone && s > 2) {
@@ -634,17 +713,19 @@ function fallSlitTick(dt) {
   if (!F.t0) F.t0 = s;
   const q = s - F.in, p = q - dt, on = a => q >= a && p < a; // prettier-ignore
   if (on(0.8)) for (const [m, x, z, x1, z1, wait, y] of [[lead, -3.3, 1.75, -2.75, 0.28, 0.9, -0.9], [grab, -3.62, 2.0, -3.5, 0.35, 1.7, -1.0], [third, -3.0, 2.05, -3.3, 1.35, 3, -Math.PI / 2]]) if (m) ((m.hidden = false), personPlace(m, x, z, -Math.PI / 2), worldAfter(wait, () => ((m.hidden = false), personPlace(m, x, z, -Math.PI / 2), (m.leanWant = 0), personWalk(m, [[-3.3, 0.7], [x1, z1]].slice(z1 > 1 ? 1 : 0), 0.95, y), m === lead && personLook(m, () => man.neck.p)))); // prettier-ignore
-  if (q < 4.5 && !want) F.lean += (0.7 - F.lean) * (1 - Math.exp(-2.5 * dt)); // (you can't help it: you look)
   if (on(5.6)) (personWalk(man, [[-2.6, -0.75]], 0.8, 1.75), personLook(man, () => lead.neck.p)); // (he steps between them and the wall)
   if (on(4.2)) say(lead, fallFact("downed") && M.lost ? M.lost : M.come, 2.8);
   if (on(8.3)) say(man, trust ? "I flew her. There was nobody else would." : "There was a runner. Went out with the glass.", 2.8);
   if (on(11.6)) say(lead, arriveLook0(), 2.4);
-  if (on(12)) (personWalk(grab, [[-2.3, 0.35], [-1.75, -0.6], [-1.42, -1.25]], 0.75, -Math.PI / 2), hudTell("Boots. Keep still. Hold your breath.", 4), adOnce("inhale", () => sfx("adbreath", null, 0.3)));
+  if (on(12)) (personWalk(grab, [[-2.3, 0.35], [-1.75, -0.6], [-1.42, -1.25]], 0.75, -Math.PI / 2), hudTell("Boots. They come this way.", 3));
+  if (on(13)) fallBreath();
   if (on(15.4)) arriveKnock(grab); // (three knocks, as the old runner wrote)
   // he stands before the slit: move, and he hears it
   if (q > 14 && q < 20) {
     if (Math.floor(q * 1.7) !== Math.floor(p * 1.7)) sfx("adheart", null, 0.9);
     F.look += Math.abs(BODY.yaw - (F.yaw1 ?? BODY.yaw)) + Math.abs(BODY.pitch - (F.pit1 ?? BODY.pitch));
+    // (three knocks and a long listening: without your breath held he hears that, and puts his eye to the slit)
+    if (F.held && on(17.6) && !F.breathed && !(F.breathT > 0.4)) ((F.held = false), (F.look = -99), sfx("adbreath", null, 0.9), (grab.crouchWant = 0.75), (grab.leanWant = 0.3), personLook(grab, "you"), say(grab, "...It breathes, this wall.", 1.8), (F.peer = 1));
     if (F.held && (Math.abs(INPUT.f) + Math.abs(INPUT.s) > 0.4 || F.look > 2.2)) {
       F.held = false;
       sfx("cloth", null, 1);
@@ -657,7 +738,11 @@ function fallSlitTick(dt) {
   F.pit1 = BODY.pitch;
   if (on(20)) {
     fallFact("breath", F.held ? "held" : "slipped");
-    if (!F.held) {
+    F.peer = 0;
+    grab.crouchWant = 0;
+    if (!F.shot) grab.leanWant = 0;
+    if (F.shot) personWalk(grab, [[-2.2, 0.3]], 0.7, 2.7);
+    else if (!F.held) {
       // he makes a noise of his own, and takes the blow for it
       say(man, "Hey. I'm over here. Or are you afraid of rats as well?", 2.2);
       personWalk(grab, [[-1.75, -0.7]], 1.3, 2.7);
@@ -674,7 +759,7 @@ function fallSlitTick(dt) {
     for (const i of [0, 1]) armHold(man, i, [i ? 0.12 : -0.12, -0.05, 0.36], [0, 0, 1], [0, 1, 0], 0.8, 0.2);
     say(man, trust ? "Enough. You have me, and I have it on me. There's nothing else on this ship worth your time." : "Enough. Take me and take the thing, and stop breaking what's left. I'm asking you once.", 4.4);
   }
-  if (on(30.4)) (say(lead, M.take, 3), personWalk(grab, [[-1.95, -0.95]], 0.8, 1.7));
+  if (on(30.4)) (say(lead, F.shot ? "And whoever is in that wall stays in that wall. Bring him." : M.take, 3), personWalk(grab, [[-1.95, -0.95]], 0.8, 1.7));
   if (on(32.2)) (armHold(grab, 1, [0.0, 0.1, 0.42], [0, 0, 1], [1, 0, 0], 0.5, 0.9), hudTell("", 0.1));
   if (on(32.6) && fact("cross.burnt")) say(grab, "Look at his hands. All bandage.", 2);
   if (on(33.2)) {
@@ -700,13 +785,15 @@ function fallSlitTick(dt) {
     for (const [k, v] of [["man", "taken"], ["parcel", "gone"], ["how", "hide"]]) adFact(k, v);
     fallFact("saw", F.seen > 4 ? "face" : "boots");
     fallFact("taken", true);
+    if (F.gun === 1) F.gun = 0;
   }
   // the clamps let go: all weight goes with them, and the pin of the panel falls upward
   if (on(43.6)) (sfx("fallclamp", null, 1), (A.joltV[1] += 1.5), (A.joltV[0] -= 0.9), HANDS.hold && ((HANDS.hold.mover.hidden = true), (HANDS.hold = null)), handFree(1, 0.5));
   if (on(44.2)) ((K.red.want = 1), adLoose(true), (A.loose = true), sfx("adtear", null, 0.5));
   if (q > 44.2 && q < 47) adFloats(dt, true);
-  if (on(45.4)) ((F.panelTo = 1), sfx("rattle", [CRAWL.x, 0.4, -2], 0.7), hudTell("They are gone. The panel floats off by itself.", 3));
-  if (on(46.6)) {
+  if (on(44.4)) stageAct({ say: "Push the panel", secs: 0.5, most: 1.6, done: ok => ok && ((F.panelTo = 1), sfx("rattle", [CRAWL.x, 0.4, -2], 0.7)) });
+  if (on(46.1) && F.panelTo < 1) ((F.panelTo = 1), sfx("rattle", [CRAWL.x, 0.4, -2], 0.7), hudTell("They are gone. The panel floats off by itself.", 3));
+  if (on(46.8)) {
     const e = [...bodyCam(1).eye], y = BODY.yaw;
     F.eye = null;
     F.s = -1;
@@ -715,11 +802,59 @@ function fallSlitTick(dt) {
     saveLater();
   }
 }
+// your breath, while his boots stand before the slit: hold E, and it is quiet in there
+function fallBreath() {
+  const F = FALL;
+  stageAct({ say: "Hold your breath", secs: 4.2, most: 7, tick: (k, on) => { if (on && !F.inhale) ((F.inhale = true), sfx("adbreath", null, 0.35)); if (!on) F.inhale = false; F.breathT = on ? F.breathT + frameDt : Math.max(0, F.breathT - frameDt * 2); }, done: ok => { if (!ok) return; F.breathed = true; worldAfter(3, () => sfx("adbreath", null, 0.5)); } }); // prettier-ignore
+}
+// your gun lies under you. To get at it you must move; it fits the slit, once
+const fallHasGun = () => !!(fact("heist.gun") || fact("tamo.won") || fact("pledge.gun") || (typeof gunNow === "function" && FIGHT.on && gunNow()));
+function fallGunHand(dt) {
+  const F = FALL, q = F.s - F.in; // prettier-ignore
+  if (F.flashT > 0) ((F.flashT -= dt), (F.torch2.on = clamp(F.flashT * 14, 0, 6)));
+  else F.torch2.on = F.peer ? 0.9 : 0;
+  if (F.gun === 1 && q > 14 && q < 19.5 && !F.shot && KEYS.Mouse0) fallShoot();
+}
+function fallShoot() {
+  const F = FALL, A = ADR, man = adMan("man"), lead = adMan("lead"), grab = adMan("grab"), q = F.s - F.in; // prettier-ignore
+  if (F.shot || !F.gone || F.left || q > 29) return;
+  F.shot = true;
+  F.gun = 2;
+  F.held = false;
+  F.flashT = 0.14;
+  stageActStop();
+  sfx("hullhit", null, 1), sfx("fallclamp", null, 0.6), (A.joltV[2] += 1.6), stageShake(0.7, 0.5), adMuffle(2), worldAfter(3, () => adMuffle(1)), worldAfter(5.5, () => adMuffle(0));
+  arriveCloud(CRAWL.x, 0.3, -1.7, 0.35, 0.3, 7);
+  fallFact("shot", "arm");
+  score("hunt", 0.5);
+  if (grab) (sfx("adgrunt", grab.pos, 1), (grab.path = null), (grab.leanWant = 0.6), armHold(grab, 0, [0.12, 0.05, 0.2], [0, 0, 1], [1, 0, 0], 0.12, 1), personWalk(grab, [[-2.2, 0.2]], 1.3, 2.7), say(grab, "My arm! The wall shot me!", 2));
+  // one of them shoots back at what cannot be seen; the wall takes it, and a splinter of the wall takes you
+  worldAfter(1.6, () => { if (!adHere() || F.s < 0) return; sfx("hullhit", [CRAWL.x, 0.6, -2], 1); F.flashT = 0.1; A.joltV[0] += 1.4; stageShake(0.8, 0.5); FIGHT.hp = Math.max(1, (FIGHT.hp || 2) - 1); sfx("adgrunt", null, 0.6); hudTell("A hole beside your ear, and light in it. A splinter has your cheek.", 3); }); // prettier-ignore
+  worldAfter(2.4, () => { if (!adHere() || F.s < 0) return; if (man) (personWalk(man, [[-1.75, -0.95]], 1.6, 1.4), say(man, "Stop! It's a spring gun. Every runner has one in the wall. It has gone off, it's empty. Stop!", 3.6)); F.s = Math.max(F.s, F.in + 20.02); }); // prettier-ignore
+}
 const saveLater = () => worldAfter(3, () => adKeep());
+// between the torch and the wall: he opens the hole and calls you. What you do meanwhile is yours; in the end he takes you by the arm
+function fallWait(dt, man) {
+  const F = FALL, A = ADR, W = FALL_WHEN, t = A.t; // prettier-ignore
+  if (t < W.talk - 1.6 || F.daze > 0.4) return;
+  if (!F.talked) {
+    F.talked = true;
+    F.wait = 0;
+    if (man) (personLook(man, "you"), say(man, FALL_SAYS.a[0], 2.8), worldAfter(3.2, () => F.push < 0 && F.s < 0 && say(man, FALL_SAYS.a[1], 2.8)));
+  }
+  const w = F.wait, q = (F.wait += dt), on = a => q >= a && w < a; // prettier-ignore
+  if (on(1.2) && man) personWalk(man, [[-2.0, -0.7], [-2.02, -1.45]], 1.2, -0.3);
+  if (on(3)) ((F.panelTo = 1), sfx("rattle", [CRAWL.x, 0.4, -2], 0.8), hudLine("There is a hole in the wall"));
+  if (on(6.4) && man) (say(man, FALL_SAYS.hide(), 3.6), armHold(man, 1, [0.25, -0.15, 0.5], [0, -0.4, 1], [0, 1, 0], 0.6, 0.6));
+  if (!F.toldGun && q > 2 && (GUN.ads || GUN.firing || KEYS.Mouse0 || KEYS.Mouse2) && FIGHT.on && man) ((F.toldGun = true), say(man, FALL_SAYS.gun(), 3));
+  const late = q > 13 + (F.jam ? 0 : 0) + (F.jammed || 0);
+  if (late || F.torch > 0.985) { if (man) (say(man, "No time. Come here!", 1.6), armRest(man, 1, 0.3)); fallPush(); }
+}
 // the whole step, second by second
 function fallBoardTick(dt) {
   const F = FALL, A = ADR, K = PLACE.adrift, W = FALL_WHEN, t = A.t, was = t - dt, at = a => t >= a && was < a, man = adMan("man"), M = adMeets(); // prettier-ignore
   if (t < 40) K.cold(dt);
+  F.daze += (F.dazeTo - F.daze) * (1 - Math.exp(-(F.dazeTo ? 9 : 2.6) * dt));
   K.sparks(dt);
   F.hit = Math.max(0, F.hit - dt * 1.5);
   for (const l of F.flash) l.on = F.hit ** 2 * (l === F.flash[0] ? 1 : 0.5);
@@ -730,14 +865,14 @@ function fallBoardTick(dt) {
   F.tilt += ((t > W.clamp && F.s < 43 ? 0.045 : 0) - F.tilt) * (1 - Math.exp(-2 * dt));
   if (at(1.12)) (sfx("land", null, 1), sfx("hullhit", null, 0.5), (A.joltV[1] -= 1.4));
   if (at(1.6)) (adMuffle(2), worldAfter(2.6, () => adMuffle(1)), worldAfter(5, () => adMuffle(0)));
-  if (at(4.4) && man) (say(man, "Up. Runner. Up.", 2), personWalk(man, [[-2.08, 0.16]], 0.9, -1.7), (man.leanWant = 0));
+  if (at(4.4) && man) (say(man, "Up. Runner. Up.", 2), (man.leanWant = 0));
   if (at(W.clamp)) (sfx("fallclamp", [-3.3, 1, 2.4], 1), (A.joltV[1] -= 1.6), (A.joltV[2] += 1.1), worldAfter(0.8, () => sfx("fallclamp", [-5, 1, 2.4], 0.7)));
   if (at(W.torch - 0.6)) (hudLine("They are coming aboard"), man && personLook(man, [-3.3, 1.2, 0.8]));
-  if (at(W.torch)) (sfx("falltorch", LOCKROOM, 0.1), (F.torchOn = true), bodyGaze([-3.1, 0.9, 0.7], 2.4, 0.12, 0, 2.5));
-  if (F.torchOn && F.torch < 1) F.torch = Math.min(1, F.torch + dt / (F.s >= 0 ? 7 : W.torchSecs * (F.torch > 0.8 ? 4 : 1)));
+  if (at(W.torch)) (sfx("falltorch", LOCKROOM, 0.1), (F.torchOn = true), stageNudge([-3.1, 0.9, 0.7], 1.6));
+  F.jam = Math.max(0, F.jam - dt);
+  if (F.torchOn && F.torch < 1 && !(F.jam > 0)) F.torch = Math.min(1, F.torch + dt / (F.s >= 0 ? 7 : W.torchSecs * (F.torch > 0.8 ? 4 : 1)));
   if (F.push < 0 && F.s < 0) {
-    if (t > W.talk && !F.talked && man) ((F.talked = true), personLook(man, "you"), talkOpen(man, FALL_TALK_PUSH(), () => fallPush()));
-    if (t > W.last && TALK.on && F.push < 0) ((TALK.done = null), talkShut(), say(man, "No time. Come here!", 1.6), fallPush());
+    fallWait(dt, man);
   } else if (F.push >= 0) fallPushTick(dt);
   else fallSlitTick(dt);
 }
@@ -779,6 +914,13 @@ function fallTick(dt) {
   F.bagUp = lerp(F.bagUp || 0, ADR.float ? 0.62 + Math.sin(time * 0.5) * 0.03 : 0, Math.min(1, dt * (ADR.float ? 0.6 : 7)));
   matAt(F.bag, bx, F.bagUp, bz, was ? 0 : 0.5 + (ADR.float ? time * 0.05 : 0));
   if (L) (L.warn.on = (F.warn = Math.max(0, (F.warn || 0) - dt)) > 0 ? (Math.sin(time * 7) > 0 ? 1 : 0.15) : 0);
+  if (F.plateM) {
+    // (what fell on you: it lies over your legs, tips as you push, and slides off to the side)
+    const on = ADR.step === "hook" && (F.daze > 0.3 || F.plateOff > 0), k = F.dazeTo ? F.plateK || 0 : 1;
+    F.plateM.hidden = !on;
+    if (F.plateOff > 0) F.plateOff = Math.min(1, F.plateOff + dt * 2);
+    if (on) { const o = F.plateOff || 0; spacePose(F.plateM.mat, -0.98 + 0.12 * o, lerp(0.24 + 0.1 * k, 0.02, o * o), 0.28 + 0.62 * smooth(o), 0.3 + 0.4 * o, 0.12 * (1 - o), (0.1 + 0.3 * k) * (1 - o)); } // prettier-ignore
+  }
   if (F.shadow) fallShadowTick(dt);
 }
 {
@@ -799,16 +941,17 @@ function fallTick(dt) {
     const C = cam(t), F = FALL; // prettier-ignore
     if (!adHere()) return C;
     if (F.tilt > 0.001) C.roll += F.tilt;
+    if (F.daze > 0.003 && ADR.step === "hook" && !BODY.pose && !F.eye) ((C.eye[1] -= F.daze * (WALK.eye - 0.42)), (C.roll += F.daze * 0.6));
     if (!F.eye || BODY.pose) return C;
     const k = smooth(F.lean), e = C.eye, side = spTurn(C.yaw - F.yaw0); // prettier-ignore
-    e[0] = F.eye[0] + side * 0.12 + ADR.jolt[0] * 0.5;
+    e[0] = F.eye[0] + F.side + side * 0.12 + ADR.jolt[0] * 0.5;
     e[1] = F.eye[1] - 0.03 * k - C.pitch * lerp(0.1, 0.05, k) + Math.sin(time * 1.3) * (F.s > 14 && F.held ? 0.001 : 0.004) + ADR.jolt[1] * 0.4;
     e[2] = F.eye[2] + k * 0.205;
     C.roll = side * 0.04 + F.tilt;
     return C;
   };
   selfPlace = c => {
-    if (!adHere() || ((!FALL.eye || BODY.pose) && !(ADR.step === "hook" && ADR.t < 0.8))) return self(c);
+    if (!adHere() || (!(FALL.daze > 0.05 && ADR.step === "hook" && !BODY.pose) && (!FALL.eye || BODY.pose) && !(ADR.step === "hook" && ADR.t < 0.8))) return self(c);
     if (SELF.all) for (const m of SELF.all) m.hidden = true;
   };
 }
@@ -828,15 +971,6 @@ function fallShadowTick(dt) {
   HELM.kit.sun.on *= 1 - FALL.eclipse;
   if (!FALL.docked) arriveShadowTick(dt, FALL.shadow); // (js/74-bigarrive.js: under her, her lamps, the mooring)
 }
-const FALL_RADIO = machine => ({
-  start: "a",
-  nodes: {
-    a: { say: machine ? ["One small thing astern. Cold. Writing it down as scrap."] : ["There's something on the dish astern. Small.", "Scrap. There's always scrap. Is it lit?"], opts: [["Lamps off. Drive off. Be scrap", "dark", () => (fallFact("shadow", "dark"), sfx("switch", null, 1))], ["Keep the drive warm. Faster", "lit", () => fallFact("shadow", "lit")], ["Answer in their own words: tender nine, coming in", "tender", () => fallFact("shadow", "dark"), { need: () => isFrom("hauler") || isFrom("guard"), tag: "You know how they talk" }]] },
-    dark: { say: machine ? ["Cold. Scrap. Written down."] : ["Not lit. Scrap."] },
-    lit: { say: machine ? ["Warm. Warm. Telling somebody."] : ["It's warm, that thing. Go and wake somebody."] },
-    tender: { say: ["Nine? You're late. Lower lock."] },
-  },
-}); // prettier-ignore
 // into her: the wheel has been turned
 function fallAboard() {
   if (typeof bigGo === "function") return bigGo();
@@ -846,11 +980,16 @@ function fallAboard() {
 }
 // ---------- what you can lay a hand on here (js/39 adds these to the place's rows) ----------
 function fallUses(K, hatch) {
-  const F = FALL, A = ADR, row = (at, near, on, say, go, touch) => ({ at, near, off: () => !adHere() || !on(), say: () => val(say), go, touch: () => ({ at: val(at), n: [-1, 0, 0], form: "take", hold: 0.3, ...val(touch) }) }); // prettier-ignore
+  const F = FALL, A = ADR, row = (at, near, on, say, go, touch) => ({ at, near, off: () => !adHere() || !on(), say: () => val(say), go, touch: touch === null ? null : () => ({ at: val(at), n: [-1, 0, 0], form: "take", hold: 0.3, ...val(touch) }) }); // prettier-ignore
   const lock = () => PLACE.kit.lock.door, shutIn = () => lock().open === 0 && lock().want === 0, LEVER = [-2.72, 1.3, 1.3]; // prettier-ignore
   const wheel = () => [hatch.at[0] - 0.02, 1.12, hatch.at[2] - 0.06];
   return [
-    row([CRAWL.x, 0.62, -2.09], 1.2, () => F.s > 0 && F.eye && F.gone && !F.left && !F.pushed && F.s - F.in > 25, "Push the panel open", () => { F.pushed = true; fallFact("gun", true); sfx("locked", [CRAWL.x, 0.5, -2], 0.7); hudTell("He pinned it from outside. He knew you would try.", 3.5); }, { n: [0, 0, -1], form: "flat", hold: 0.5, s: -1 }), // prettier-ignore
+    row([CRAWL.x, 0.5, -2.08], 1.9, () => A.step === "hook" && F.push < 0 && F.s < 0 && F.panelTo === 1 && F.talked, "Crawl into the wall", () => fallPush(true), null), // prettier-ignore
+    row(() => { const m = adMan("man"); return m ? [m.pos[0], 1.25, m.pos[2]] : [0, -9, 0]; }, 1.7, () => A.step === "hook" && F.push < 0 && F.s < 0 && F.talked && F.wait > 3 && !F.word, "Point him at the door: go out to them", () => { F.word = 1; factSet("adrift.word", "no"); typeof withJudge === "function" && withJudge(-1); const m = adMan("man"); m && say(m, FALL_SAYS.cold, 3.4); }, { n: [0, 0, 1], form: "point", hold: 0.5 }), // prettier-ignore
+    row([-3.3, 1.1, 0.72], 1.8, () => A.step === "hook" && F.push < 0 && F.s < 0 && F.torchOn && !F.jammed, "Jam the door with its own bar", () => { F.jammed = isFrom("tinker") ? 9 : 5; F.jam = F.jammed; fallFact("jam", true); sfx("fallclamp", [-3.3, 1, 0.8], 0.6); const m = adMan("man"); m && say(m, FALL_SAYS.jam(), 3); }, { n: [0, 0, -1], form: "grip", hold: 0.8 }), // prettier-ignore
+    row(() => fallView(0.24, 0.04, -0.13), 1.2, () => F.s > 0 && F.eye && F.gone && !F.left && !F.gun && fallHasGun() && F.s - F.in < 29 && BODY.pitch < -0.12, "Reach under you for the gun", () => { const q = F.s - F.in; F.gun = 1; sfx("cloth", null, 0.8); if (q > 14 && q < 20 && F.held) ((F.held = false), sfx("rattle", null, 0.5)); hudTell("It comes up between your knees. It just fits the slit.", 3); }, null), // prettier-ignore
+    row(() => { const m = adMan("grab"); return m && !m.hidden ? [m.pos[0], 0.62, Math.max(-2.0, m.pos[2] - 0.5)] : [0, -9, 0]; }, 4.2, () => F.s > 0 && F.eye && F.gun === 1 && !F.shot && !F.left && F.s - F.in > 5 && F.s - F.in < 29, "Fire through the slit", () => fallShoot(), null), // prettier-ignore
+    row([CRAWL.x, 0.62, -2.09], 1.2, () => F.s > 0 && F.eye && F.gone && !F.left && !F.pushed && F.s - F.in > 25 && F.s - F.in < 43, "Push the panel open", () => { F.pushed = true; fallFact("gun", true); sfx("locked", [CRAWL.x, 0.5, -2], 0.7); hudTell("He pinned it from outside. He knew you would try.", 3.5); }, { n: [0, 0, -1], form: "flat", hold: 0.5, s: -1 }), // prettier-ignore
     // the lock, from inside it
     row(LEVER, 1.9, () => (A.step === "suited" || F.docked) && lockInside() && lock().want === 1, "Shut the inner door", () => ((lock().want = 0), (lock().rate = 0.62), sfx("doorShut", lock().at, 1), adOnce("ears", () => worldAfter(1.6, () => (sfx("adhiss", lock().at, 0.35), !F.docked && adMuffle(1))))), { n: [-1, 0, 0], form: "fist", hold: 0.5 }), // prettier-ignore
     row(wheel, 2.0, () => (A.step === "suited" || F.docked) && lockInside() && shutIn() && !hatch.byHand && !A.venting, () => "Turn the wheel", () => { F.warn = 9; hatchTurn(hatch, -1, () => (F.docked ? fallAboard() : adVent(K, hatch))); sfx("adhiss", hatch.at, 0.5); }, { n: [0, 0, -1], form: "grip", hold: 0.05, s: 1 }), // prettier-ignore

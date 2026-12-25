@@ -1,31 +1,12 @@
 // ===== the way under the big ship and her first dark rooms, filmed (Arrive) =====
-// 1. outside shots: arriveShot() makes a shot for stagePlay whose camera stands in space, by your ship ("ship") or by the big one ("hull").
+// Everything is lived, not watched (LIVED.md): no camera here but your own eyes.
+// 1. the blow: what it does to the cabin, the lamps that bring out her side (arriveSize), what the crossing left.
 // 2. under her (js/39b-fall.js calls arriveShadowTick): ARRIVE.u says where you are along her belly. ARRIVE_BELLY: what hangs there. Then the mooring.
 // 3. aboard: the ways, the patrol under the grating, Sella's warm pipe, and the first look into the deck (arriveReveal). Place: content/bigship.js.
 // Facts: GRAND-NOTES.md, "Arrive"
-const ARRIVE = { cam: null, u: null, things: null, smoke: [], sparks: [], t: 0 };
+const ARRIVE = { u: null, things: null, smoke: [], sparks: [], t: 0 };
 const arriveFact = (k, v) => (v === undefined ? fact("arrive." + k) : factSet("arrive." + k, v));
 
-// ---------- a camera out in space ----------
-// p: [x, y, z, lookX, lookY, lookZ, fov]; frame "ship": metres round your ship (x ahead, z right); "hull": metres of the big ship
-function arriveShot(o) {
-  const a = o.from, b = o.to || a; // prettier-ignore
-  return {
-    t: o.t,
-    at: (k, t, c) => {
-      const e = o.ease ? o.ease(clamp(t / o.t, 0, 1)) : k, p = (ARRIVE.cam ||= { eye: [0, 0, 0], to: [0, 0, 0], fov: 1, roll: 0 }), L = i => lerp(a[i], b[i], e), W = o.frame === "hull" ? hullAt : arriveBy; // prettier-ignore
-      W(L(0), L(1), L(2), p.eye);
-      W(L(3), L(4), L(5), p.to);
-      p.fov = lerp(a[6] || 1, b[6] || a[6] || 1, e);
-      p.roll = o.roll ? lerp(o.roll[0], o.roll[1], e) : 0;
-      // (the cabin's own eye stays in the cabin: the rooms are not drawn meanwhile)
-      for (let i = 0; i < 3; i++) c.eye[i] = HELM_EYE[i];
-      c.yaw = c.pitch = c.roll = 0;
-      c.fov = p.fov;
-      p.now = CHASE.out = true;
-    },
-  };
-}
 // a spot round your ship, in space
 function arriveBy(x, y, z, o = []) {
   const S = SPACE.ship, c = Math.cos(S.yaw), s = Math.sin(S.yaw); // prettier-ignore
@@ -35,25 +16,14 @@ function arriveBy(x, y, z, o = []) {
   return o;
 }
 {
-  const chase = chaseCam, glass = glassDraw, puffs = puffsDraw, tick = chaseTick; // prettier-ignore
-  // (V works under her too: elsewhere in this part you stay in the cabin)
+  const puffs = puffsDraw, tick = chaseTick; // prettier-ignore
+  // (V, your own choice, works under her too)
   chaseTick = dt => {
     const on = ADR.on;
     if (arriveUnder() && !ARRIVE.u.moor) ADR.on = null;
     tick(dt);
     ADR.on = on;
   };
-  chaseCam = () => {
-    const C = ARRIVE.cam;
-    if (!C || !C.now) return chase();
-    const S = SPACE, f = S.fwd, r = S.right, u = S.up; // prettier-ignore
-    for (let i = 0; i < 3; i++) ((S.eye[i] = C.eye[i]), (f[i] = C.to[i] - C.eye[i]));
-    const l = len3(f[0], f[1], f[2]) || 1;
-    for (let i = 0; i < 3; i++) f[i] /= l;
-    const h = len2(f[0], f[2]) || 1, x = -f[2] / h, z = f[0] / h, U = [-f[1] * z, f[0] * z - f[2] * x, f[1] * x], cr = Math.cos(C.roll), sr = Math.sin(C.roll); // prettier-ignore
-    for (let i = 0; i < 3; i++) { const R = i === 0 ? x : i === 1 ? 0 : z; r[i] = R * cr + U[i] * sr; u[i] = U[i] * cr - R * sr; } // prettier-ignore
-  };
-  glassDraw = t => (ARRIVE.cam && ARRIVE.cam.now ? undefined : glass(t));
   // smoke in your own cabin, by the same discs as the steam
   puffsDraw = t => {
     if (!adHere() || !ARRIVE.smoke.length) return puffs(t);
@@ -66,14 +36,7 @@ function arriveBy(x, y, z, o = []) {
   };
 }
 addEventListener("DOMContentLoaded", () => {
-  const draw = drawFrame, world = worldTick; // prettier-ignore
-  drawFrame = (cam, t) => {
-    const C = ARRIVE.cam, was = CHASE.out; // prettier-ignore
-    if (C) C.now = false;
-    ARRIVE.pre = was;
-    draw(cam, t);
-    if (C && C.now) ((CHASE.out = was), (C.now = false));
-  };
+  const world = worldTick;
   worldTick = dt => (world(dt), arriveTick(dt));
 });
 
@@ -216,7 +179,7 @@ function* arriveBuild(P, hold) {
   A.belly = thing(mesh);
   // the child at the window: hands down, and one hand up
   A.kids = [0, 1].map(i => { const B = new Boxes(); arriveSoul(B, 0, 0, 0, -1.57, [0.98, 0.8, 0.46], { k: 1.35, glow: 0.06, skin: [0.8, 0.56, 0.4], arms: i ? [null, 0.2] : [0.15, 0.15], hair: [0.12, 0.08, 0.06] }); if (i) for (const q of [0, 1]) B.box(0.3, q ? 2.42 : 1.72, -0.08, 0.46, q ? 2.6 : 2.42, 0.08, q ? [0.8, 0.56, 0.4] : [0.83, 0.68, 0.39], { solid: false, glow: 0.06, turn: [0, 0, -0.3], pivot: [0.38, 1.75, 0] }); B.pixel = 0.1; B.cell = 0; return thing(B); }); // prettier-ignore
-  Object.assign(A, { u: null, cam: null, smoke: [] });
+  Object.assign(A, { u: null, edge: 0, smoke: [] });
   yield* arriveCabin(P, hold);
 }
 // you are at (x, y, z) of the big ship
@@ -236,9 +199,23 @@ const ARRIVE_SAY = [
   [-20, "Six came back. Nobody says about the other two.", "tired"],
   [130, "Is it true about the man in the red room? They say he stood up straight.", "young"],
 ];
+// your eyes under her are your own; the nose lies along her, and gives a little after them
+function arriveEyes(dt, W) {
+  const H = HELM, S = SPACE.ship, take = 1 - Math.exp(-FLY.ease * dt), ty = H.mx * take, tp = H.my * take; // prettier-ignore
+  H.hold = 1;
+  H.mx -= ty;
+  H.my -= tp;
+  H.rate[0] += (H.keyX * 1.4 - H.rate[0]) * (1 - Math.exp(-12 * dt));
+  const dx = spTurn(W.yaw + clamp(spTurn(H.aim[0] - W.yaw), -0.16, 0.16) - S.yaw) * (1 - Math.exp(-1.2 * dt));
+  S.yaw += dx;
+  H.aim[0] = S.yaw + clamp(spTurn(H.aim[0] - S.yaw) + ty + H.rate[0] * dt, -1.5, 1.5);
+  H.aim[1] = S.pitch + clamp(H.aim[1] - S.pitch + tp + H.keyY * dt, -0.6, 0.95);
+  helmAxes();
+}
 function arriveShadowTick(dt, W) {
   const F = FALL, A = ADR, S = SPACE.ship, H = HELM, K = ARRIVE_WAY; // prettier-ignore
   W.t += dt;
+  arriveEyes(dt, W);
   const U = (ARRIVE.u ||= { x: -5600, y: K.y + 520, z: 0, v: 300, vz: 0, on: false, seen: 0, hot: 0, stuck: 0, said: 0, swept: 0, roll: 0, blink: 0, kid: 0, moor: 0 }), t = W.t, once = adOnce, w = H.wish, lit = fallFact("shadow") === "lit"; // prettier-ignore
   F.wake.k = clamp(t / 2, 0, 1) * clamp((-2300 - U.x) / 900, 0, 1);
   F.eclipse = smooth(clamp((U.x + 3600) / 1700, 0, 1));
@@ -246,24 +223,41 @@ function arriveShadowTick(dt, W) {
   if (t > 1.5) once("wake", () => (hudTell("Her wake. Still warm.", 3), score("dread", 5)));
   if (t > 6) once("shade", () => hudTell("There she is. She has not seen you. You are smaller than her lamps.", 4));
   if (t > 9.5 && !W.asked) {
-    W.asked = true;
-    talkOpen({ ...ARRIVE_RADIO, at: [2.1, 1.15, 0] }, FALL_RADIO(!!adMeets().machine), () => ((W.over = 1), hudLine(""))); // prettier-ignore
+    W.asked = t;
+    const machine = !!adMeets().machine, say2 = (l, v, secs = 3) => stageSub(l, { ...ARRIVE_RADIO, voice: v || "tired", at: [2.1, 1.15, 0] }, secs); // prettier-ignore
+    say2(machine ? "One small thing astern. Lit or not lit." : "There's something on the dish astern. Small.");
+    if (!machine) worldAfter(3.4, () => W.asked && !W.answer && say2("Scrap. There's always scrap. Is it lit?", "young"));
+    hudLine("Your lamps are burning");
+    W.answer = "";
+    stageAct({ say: "Switch your lamps off", most: 10, done: ok => arriveAnswer(W, ok ? "dark" : "lit") });
   }
+  // (who knows how they talk to each other may answer them: hold R)
+  if (W.asked && !W.answer && t > W.asked + 3.6 && (isFrom("hauler") || isFrom("guard"))) {
+    adOnce("tenderhint", () => hudTell(adKeys("You know this talk. R: answer as tender nine.", "You know this talk. {X}: answer as tender nine.", "You know this talk."), 5));
+    if (KEYS.KeyR) (stageActStop(), arriveAnswer(W, "tender"));
+  }
+  if (W.asked && !W.answer && KEYS.KeyF) (stageActStop(), arriveAnswer(W, "dark"));
+  if (W.answer && !W.over && t > W.answerAt + 3.2) W.over = 1;
   const dark = fallFact("shadow") === "dark";
   if (dark) A.power = 0.05;
   PLACE.adrift.sun.on = 0; // (the lamp of the wreck's side: far behind)
   SPACE.lamp = U.blink > 0 ? (Math.floor(U.blink * 5) % 2 ? 1 : 0) : dark ? 0 : lit ? 1 : 0;
   U.blink = Math.max(0, U.blink - dt);
   // how fast: far off she comes at you; under her it is you who says
-  const near = U.x > K.x0, go = !near ? (W.over || U.x < K.x0 - 700 ? clamp((K.x0 - U.x) * 0.3, 60, 420) : clamp((K.x0 - 60 - U.x) * 0.3, 0, 420)) : lit ? 46 + 14 * w[0] : w[0] > 0.2 ? 24 + 17 * w[0] : w[0] < -0.2 ? 24 + 21 * w[0] : 24; // prettier-ignore
+  const near = U.x > K.x0, go = !near ? (W.over || U.x < K.x0 - 700 ? clamp((K.x0 - U.x) * 0.3, 60, 420) : clamp((K.x0 - 60 - U.x) * 0.3, 0, 420)) : lit ? 46 + 14 * w[0] : w[0] > 0.2 ? 24 + 17 * w[0] : w[0] < -0.2 ? 24 + 25 * w[0] : 24; // prettier-ignore
   U.v += (go - U.v) * (1 - Math.exp(-(near ? 1.5 : 1.1) * dt));
   U.x += U.v * dt;
   for (let i = 0; i < 3; i++) S.vel[i] = W.dir[i] * Math.min(U.v, 60) * 0.4;
-  if (near && !U.on) ((U.on = true), hudLine("Creep along under her. Keep out of the lamps"), hudTell(adKeys("A, D: to the side. W: faster. S: slow, almost still.", "Left stick: to the side, faster, slower.", "Left thumb: to the side, faster, slower."), 6)); // prettier-ignore
-  U.y += (K.y - U.y) * (1 - Math.exp(-(near ? 1.2 : clamp((U.x + 4200) / 2200, 0, 0.8)) * dt));
+  if (near && !U.on) ((U.on = true), hudLine("Creep along under her. Keep out of the lamps"), hudTell(adKeys("A, D: to the side. Q, E: down, up. W: faster. S: stop.", "Left stick: to the side, faster, stop.", "Left thumb: to the side, faster, stop."), 6)); // prettier-ignore
+  U.dive = clamp((U.dive || 0) + (U.on ? w[2] * 9 * dt : 0), -26, 7); // (down, away from her: her lamps throw wider there)
+  U.y += (K.y + U.dive - U.y) * (1 - Math.exp(-(near ? 1.2 : clamp((U.x + 4200) / 2200, 0, 0.8)) * dt));
   U.vz += ((U.on ? w[1] * 17 : 0) - U.vz) * (1 - Math.exp(-2.4 * dt));
   U.z = clamp(U.z + U.vz * dt, -K.wide, K.wide);
-  if (Math.abs(U.z) >= K.wide - 0.01) U.vz *= 0.5;
+  if (Math.abs(U.z) >= K.wide - 0.01 || (U.dive > 6.9 && w[2] > 0.3)) {
+    U.vz *= 0.5;
+    // (too near: something of hers scrapes along yours)
+    if (U.on && (U.scrape = (U.scrape || 0) + dt) > 0.25 && t > (U.scrapeAt || 0)) ((U.scrapeAt = t + 2.2), (U.scrape = 0), sfx("adtear", null, 0.3), stageShake(0.35, 0.5), (A.joltV[0] += 0.7), (U.hot = Math.min(0.38, U.hot + 0.2)), once("scrape", () => hudTell("Her ribs, along your roof. They'll have felt that somewhere.", 3)));
+  }
   U.roll += ((U.on ? w[1] * 0.12 : 0) - U.roll) * (1 - Math.exp(-3 * dt));
   S.roll = U.roll + Math.sin(t * 0.7) * 0.006;
   S.pitch += (0.09 - S.pitch) * (1 - Math.exp(-0.6 * dt));
@@ -285,6 +279,17 @@ function arriveShadowTick(dt, W) {
   if (U.x > K.x1 - 60) once("lock", () => (hudTell(fallFact("shadow") === "lit" ? "A freight lock, high on her side. Its lamp comes on." : "A freight lock, high on her side. Nobody at it.", 4), hudLine("")));
   if (U.x >= K.x1 - 6) arriveMoor(U);
 }
+// your hand was on the switch, or it was not
+function arriveAnswer(W, how) {
+  if (W.answer) return;
+  const machine = !!adMeets().machine, said = { dark: machine ? "Cold. Scrap. Written down." : "Not lit. Scrap.", lit: machine ? "Warm. Warm. Telling somebody." : "It's warm, that thing. Go and wake somebody.", tender: "Nine? You're late. Lower lock." }[how]; // prettier-ignore
+  W.answer = how;
+  W.answerAt = W.t;
+  fallFact("shadow", how === "lit" ? "lit" : "dark");
+  if (how !== "lit") sfx("switch", null, 1);
+  hudLine("");
+  worldAfter(1, () => stageSub(said, { ...ARRIVE_RADIO, voice: "young", at: [2.1, 1.15, 0] }, 3));
+}
 // where lamp i throws its light now, at the height you fly at: [x, z]
 function arriveSpot(i, t, o) {
   const L = ARRIVE_LAMPS[i], a = t * L.s[2] + L.s[3], U = ARRIVE.u; // prettier-ignore
@@ -296,7 +301,7 @@ function arriveSpot(i, t, o) {
 }
 const ARRIVE_SP = [0, 0];
 function arriveLook(dt, U, lit) {
-  const t = (ARRIVE.t += dt), r = 11.5; // prettier-ignore
+  const t = (ARRIVE.t += dt), r = 11.5 - (U.dive || 0) * 0.22; // prettier-ignore
   let hit = 0;
   U.stuck = Math.max(0, U.stuck - dt);
   for (let i = 0; i < ARRIVE_LAMPS.length; i++) {
@@ -325,49 +330,74 @@ function arriveLook(dt, U, lit) {
   else hudTell("The light stays on you. Do nothing. ...It goes on.", 4);
 }
 
-// ---------- the mooring, filmed: out from under her between two fins, and up to the arm of the freight lock ----------
+// ---------- the mooring, by hand: out from under her between two fins, to the left, and up to the arm of the freight lock ----------
+// the way there, in her metres; you may be so far off it before her plates are in your way
+const ARRIVE_RUN = [[472, -196, 0], [480, -196, -70], [482, -192, -170], [482, -172, -268], [480, -110, -276], [478, -84, -258], [478, -70, -236]]; // prettier-ignore
+const ARRIVE_NEAR = { k: 0, d: 0, p: [0, 0, 0], way: [0, 0, 0] };
+// how far along it you are (0..6), and the nearest spot of it
+function arriveAlong(p, o = ARRIVE_NEAR) {
+  o.d = 1e9;
+  for (let i = 0; i < ARRIVE_RUN.length - 1; i++) {
+    const a = ARRIVE_RUN[i], b = ARRIVE_RUN[i + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, u = clamp(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / n, 0, 1), q = [a[0] + d[0] * u, a[1] + d[1] * u, a[2] + d[2] * u], l = len3(p[0] - q[0], p[1] - q[1], p[2] - q[2]); // prettier-ignore
+    if (l < o.d) ((o.d = l), (o.k = i + u), (o.p = q), (o.way = d.map(v => v / Math.sqrt(n))));
+  }
+  return o;
+}
 function arriveMoor(U) {
-  const A = ARRIVE, z0 = U.z, D = ARRIVE_LOCK.ship, K = ARRIVE_WAY; // prettier-ignore
   U.moor = 0.001;
-  U.at = [U.x, K.y, z0];
-  U.path = 0;
-  SPACE.lamp = 0;
-  score("none", 4);
-  stagePlay({
-    id: "arrive-moor",
-    shots: [
-      { ...arriveShot({ frame: "hull", t: 5, from: [D[0] - 62, -207, -44, D[0] + 6, -186, -42, 1], to: [D[0] - 54, -198, -74, D[0] + 4, -174, -150, 0.9] }), start: () => (U.path = 1) },
-      { ...arriveShot({ frame: "hull", t: 5.4, from: [D[0] - 40, D[1] - 9, D[2] - 27, D[0] - 2, D[1] + 1, D[2] + 6, 0.85], to: [D[0] - 27, D[1] - 5, D[2] - 21, D[0] - 3, D[1] + 0.4, D[2] + 3, 0.8], ease: k => k }), start: () => ((U.path = 2), (U.pt = 0)) },
-    ],
-    beats: [
-      [8.7, () => (sfx("fallclamp", null, 1), stageShake(0.35, 0.8), (U.clamp = 1))],
-      [9.5, () => sfx("fallclamp", null, 0.5)],
-    ],
-    done: () => arriveDocked(U),
-  });
+  U.at = [U.x, U.y, U.z];
+  U.sp = [Math.min(U.v, 30), 0, U.vz];
+  U.idle = 0;
+  score("wonder", 5);
+  hudLine("Bring her to the lock: left, between the fins, then up");
+  hudTell(adKeys("A: to the left. E: up. W, S: ahead, back. Touch her softly.", "Left stick: left. The cross: up.", "Left thumb: left. She rises by herself there."), 6);
 }
 function arriveMoorTick(dt, U) {
-  const D = ARRIVE_LOCK.ship, S = SPACE.ship, p = U.at, a = [ARRIVE_WAY.x1, ARRIVE_WAY.y, 0], hump = k => Math.sin(k * Math.PI); // prettier-ignore
+  const w = HELM.wish, S = SPACE.ship, p = U.at, v = U.sp, D = ARRIVE_LOCK.ship, still = Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) < 0.1, lit = fallFact("shadow") === "lit"; // prettier-ignore
   U.moor += dt;
-  U.pt = (U.pt || 0) + dt;
-  U.clamp = Math.max(0, (U.clamp || 0) - dt * 0.8);
-  if (U.path === 1) {
-    const k = smooth(clamp(U.pt / 6.2, 0, 1));
-    p[0] = lerp(U.x, D[0], k);
-    p[1] = a[1] + 26 * k * k;
-    p[2] = lerp(U.z, -262, k);
-    S.roll = -0.35 * hump(clamp(U.pt / 5, 0, 1));
-  } else {
-    // sideways to the arm, the last hand's breadth slowly
-    const k = 1 - (1 - clamp(U.pt / 3.6, 0, 1)) ** 2.4;
-    p[0] = D[0] + 5 * (1 - k);
-    p[1] = D[1] - 13 * (1 - k);
-    p[2] = D[2] - 15 * (1 - k) ** 0.8;
-    S.roll = 0.16 * (1 - k);
+  U.lightK = (U.lightK || 0) * Math.exp(-2 * dt);
+  const N = arriveAlong(p), left = len3(p[0] - D[0], p[1] - D[1], p[2] - D[2]), slow = clamp(left / 40, 0.16, 1); // prettier-ignore
+  U.idle = still ? U.idle + dt : Math.max(0, U.idle - dt * 3);
+  const want = [w[0] * 12, w[2] * 15, w[1] * 24];
+  // nobody at the stick: a winch of theirs finds you, and it isn't gentle
+  if (U.idle > 14 && !U.winch) ((U.winch = true), sfx("shiplock", null, 0.8), stageShake(0.4, 0.8), hudTell("A line comes down out of the dark and has you. Their winch turns.", 4));
+  // (and somebody who only runs her against her fins gets it too, and it doesn't let go again)
+  if (N.k > (U.far || 0) + 0.04) ((U.far = N.k), (U.farAt = U.moor));
+  if (U.winch !== 2 && !U.docking && U.moor > (U.farAt || 0) + 30) (U.winch || (sfx("shiplock", null, 0.8), stageShake(0.4, 0.8), hudTell("A line comes down out of the dark and has you. Their winch turns.", 4)), (U.winch = 2));
+  if (U.winch === true && !still) ((U.winch = false), (U.idle = 0));
+  if (U.winch) for (let i = 0; i < 3; i++) want[i] = left < 30 ? ((D[i] - p[i]) / left) * 7 : N.way[i] * 13 + (N.p[i] - p[i]) * 0.3; // (along the way, and in to the arm)
+  else if (PLAYWITH.now === "touch" && N.k > 3) want[1] += 9; // (a thumb has no up)
+  for (let i = 0; i < 3; i++) v[i] += (want[i] * (U.winch ? 1 : slow + 0.12) - v[i]) * (1 - Math.exp(-1.7 * dt));
+  for (let i = 0; i < 3; i++) p[i] += v[i] * dt;
+  // her fins and plates: they throw you back
+  const M = arriveAlong(p), room = M.k > 5 ? 7 : 17; // prettier-ignore
+  if (M.d > room) {
+    const e = 1 - Math.exp(-6 * dt) , hard = len3(v[0], v[1], v[2]); // prettier-ignore
+    for (let i = 0; i < 3; i++) ((p[i] += (M.p[i] + ((p[i] - M.p[i]) * room) / M.d - p[i]) * e), (v[i] *= Math.exp(-3 * dt)));
+    if (hard > 7 && U.moor > (U.bumpAt || 0)) ((U.bumpAt = U.moor + 1.6), (U.bumps = (U.bumps || 0) + 1), sfx("hullhit", null, 0.6), sfx("adtear", null, 0.3), stageShake(0.5, 0.6), (ADR.joltV[2] += 0.9));
   }
-  S.pitch = 0;
+  S.roll += (clamp(v[2] * 0.012, -0.2, 0.2) - S.roll) * (1 - Math.exp(-2 * dt));
+  S.pitch += (clamp(v[1] * 0.008, -0.1, 0.1) - S.pitch) * (1 - Math.exp(-2 * dt));
+  U.clamp = Math.max(0, (U.clamp || 0) - dt * 0.8);
   for (let i = 0; i < 3; i++) S.vel[i] = 0;
   arriveHull(p[0], p[1], p[2]);
+  U.x = p[0], U.z = p[2]; // prettier-ignore
+  if (N.k > 2.7) adOnce("up", () => (score("dread", 5), hudLine("Up along her side to the lamp on the lock"), hudTell("Out from under her. Her side goes up and up.", 3.5)));
+  if (left < 26) adOnce("arm", () => (hudLine("Lay her against the arm"), hudTell("Slowly now. The arm is on your right.", 3)));
+  // against the arm: the clamps bite. How hard, and how often you hit her on the way, is heard inside
+  if (left < 3.2 && !U.docking) {
+    const hard = U.winch || len3(v[0], v[1], v[2]) > 4 || (U.bumps || 0) > 1;
+    U.docking = 0.001;
+    U.clamp = 1;
+    arriveFact("knock", hard ? "hard" : "soft");
+    sfx("fallclamp", null, hard ? 1 : 0.55);
+    stageShake(hard ? 0.7 : 0.25, 0.8);
+  }
+  if (U.docking) {
+    for (let i = 0; i < 3; i++) ((p[i] += (D[i] - p[i]) * (1 - Math.exp(-3 * dt))), (v[i] = 0));
+    if ((U.docking += dt) > 1.7) (sfx("fallclamp", null, 0.5), arriveDocked(U));
+  }
+  void lit;
 }
 function arriveDocked(U) {
   const F = FALL, A = ADR, S = SPACE.ship, H = HELM; // prettier-ignore
@@ -377,6 +407,7 @@ function arriveDocked(U) {
   H.hold = 0;
   A.power = 0.45;
   for (let i = 0; i < 3; i++) S.vel[i] = 0;
+  U.at = [...ARRIVE_LOCK.ship];
   arriveHull(...ARRIVE_LOCK.ship);
   A.go = "docked";
   F.shadowEnd = true;
@@ -384,7 +415,7 @@ function arriveDocked(U) {
   PLACE.kit.lock.door.want = 1;
   PLACE.kit.lock.door.rate = 0.62;
   adRise();
-  hudTell(fallFact("shadow") === "dark" ? "You hang on her like a crumb on a sleeve. Nobody has noticed." : "Somebody over there is walking to this lock.", 4.5);
+  hudTell(fallFact("shadow") === "dark" && arriveFact("knock") !== "hard" ? "You hang on her like a crumb on a sleeve. Nobody has noticed." : arriveFact("knock") === "hard" && fallFact("shadow") === "dark" ? "They heard that, inside. Somebody over there is walking to this lock." : "Somebody over there is walking to this lock.", 4.5);
   hudLine("Go into the lock, and shut the door behind you");
   worldNear("bigship", true);
   if (QUEST.on) saveNow();
@@ -451,9 +482,11 @@ function arriveDraw(time) {
     arriveLamp(L.x, y0 - 1.5, L.z, 1.3, [2.6, 2.8, 3], 1, 45);
   }
   // it falls on you: the whole window goes white
-  if (U.lightK > 0.02 && !(A.cam && A.cam.now)) { const f = SPACE.fwd, e = SPACE.eye, x = e[0] + f[0] * 6, y = e[1] + f[1] * 6 + 3, z = e[2] + f[2] * 6, k = U.lightK * (U.lampBy < 0 ? 0.22 : fallFact("shadow") === "lit" ? 0.22 : 0.5); spaceSprite(0, x, y, z, x, y, z, 17, 0.75 * k, 0.9 * k, 1.05 * k); } // prettier-ignore
+  if (U.lightK > 0.02) { const f = SPACE.fwd, e = SPACE.eye, x = e[0] + f[0] * 6, y = e[1] + f[1] * 6 + 3, z = e[2] + f[2] * 6, k = U.lightK * (U.lampBy < 0 ? 0.22 : fallFact("shadow") === "lit" ? 0.22 : 0.5); spaceSprite(0, x, y, z, x, y, z, 17, 0.75 * k, 0.9 * k, 1.05 * k); } // prettier-ignore
+  // (somebody once hung lamps along the way up to it; half of them still burn)
+  if (U.moor && !FALL.docked) for (let i = 1; i < 13; i++) { const k = (i / 13) * 6, a = ARRIVE_RUN[Math.floor(k)], b = ARRIVE_RUN[Math.floor(k) + 1], e = k % 1, up = k > 3 ? 0 : 14; if (i % 4 === 1) continue; arriveLamp(lerp(a[0], b[0], e) + 20, lerp(a[1], b[1], e) + up, lerp(a[2], b[2], e) + (k > 3 ? 14 : 0), 1.5, ARRIVE_AMBER, 0.7 + 0.3 * Math.sin(time * 2 + i), 30); } // prettier-ignore
   // the freight lock's own lamp
-  if (ux > 100) { const q = ARRIVE_LOCK, on = fallFact("shadow") === "lit" || U.clamp > 0 || FALL.docked ? 1 : 0.45; arriveLamp(q.x, q.y + 2.8, q.z - 0.6, 3, ARRIVE_AMBER, on); arriveLamp(q.x, q.y + 3, q.z - 5, 0, [1.4, 0.85, 0.42], on, 34); if (U.path === 1) for (const z of [-30, -80, -130, -180]) (arriveLamp(478 - 18, Y - 9, z, 2.4, ARRIVE_AMBER, 1, 74), arriveLamp(478 - 18, Y - 9, z, 0.5, [2, 1.5, 1], 1)); if (U.moor || FALL.docked) { arriveLamp(q.x - 34, q.y + 8, -226, 0, [1, 0.62, 0.32], 1, 60); arriveLamp(q.x + 36, q.y - 14, -228, 0, [0.5, 0.65, 0.85], 1, 60); if (U.clamp > 0) for (const s of [-1, 1]) arriveLamp(q.x + 2.6 * s, q.y, q.z - 1, 2.6, [1.8, 1.1, 0.5], U.clamp); } } // prettier-ignore
+  if (ux > 100) { const q = ARRIVE_LOCK, on = fallFact("shadow") === "lit" || U.clamp > 0 || FALL.docked ? 1 : 0.45; arriveLamp(q.x, q.y + 2.8, q.z - 0.6, 3, ARRIVE_AMBER, on); arriveLamp(q.x, q.y + 3, q.z - 5, 0, [1.4, 0.85, 0.42], on, 34); if (U.moor && !FALL.docked) for (const z of [-30, -80, -130, -180]) (arriveLamp(478 - 18, Y - 9, z, 2.4, ARRIVE_AMBER, 1, 74), arriveLamp(478 - 18, Y - 9, z, 0.5, [2, 1.5, 1], 1)); if (U.moor || FALL.docked) { arriveLamp(q.x - 34, q.y + 8, -226, 0, [1, 0.62, 0.32], 1, 60); arriveLamp(q.x + 36, q.y - 14, -228, 0, [0.5, 0.65, 0.85], 1, 60); if (U.clamp > 0) for (const s of [-1, 1]) arriveLamp(q.x + 2.6 * s, q.y, q.z - 1, 2.6, [1.8, 1.1, 0.5], U.clamp); } } // prettier-ignore
 }
 // the light of her lamps in your cabin
 function arriveTick(dt) {
@@ -465,20 +498,6 @@ function arriveTick(dt) {
 }
 
 // ---------- the two ships, from outside: once, while his words are still in the air ----------
-function arriveTwoShips(man) {
-  const line = "That's one ship. All of that is one ship."; // prettier-ignore
-  if (!HELM.on) return void (man && say(man, line, 3));
-  score("wonder", 1.5);
-  scoreHit("reveal");
-  const from = [-32, 3, 15, 60, 9, -14, 0.8], to = [-175, 34, 62, 420, 46, -60, 1.12]; // prettier-ignore
-  ARRIVE.edge = time;
-  stagePlay({
-    id: "arrive-two",
-    shots: [arriveShot({ frame: "ship", t: 6.4, from, to, ease: k => k * k * (2.2 - 1.2 * k) })],
-    beats: [[1.6, () => stageSub(line, man || AD_NOBODY, 3.4)]],
-    done: () => ((ARRIVE.edge = 0), score("dread", 2)),
-  });
-}
 // ---------- the cabin after the blow ----------
 // the boarding remembers the crossing (cross.*): what they were told of you, and what the wall answers when they knock
 const arriveLook0 = () => { const n = fact("cross.seen"); return n === 2 ? "The patrol counted two. I count one. Look round." : n === 1 ? "The patrol says one aboard. Patrols are lazy. Look round." : n === 0 ? "She's down as a dead ship. Look round anyway." : "Look round."; }; // prettier-ignore
@@ -507,6 +526,7 @@ const arriveCloud = (x, y, z, r, thick, life) => ARRIVE.smoke.push({ at: [x, y, 
 function arriveHit(thrown) {
   const A = ARRIVE;
   A.smoke = [];
+  A.edge = 0;
   A.swing = thrown ? 1.5 : 0.1;
   A.swingV = 0;
   A.hitT = thrown ? 0 : 8;
@@ -519,7 +539,7 @@ function arriveHit(thrown) {
 // the inner door flies up: cold light, and what was in the lock rolls in along the floor
 function arriveDoorGoes() {
   scoreHit("turn");
-  bodyGaze([-3.3, 1.15, 0.9], 3.6, 0.05, 0, 3);
+  stageNudge([-3.3, 1.15, 0.9], 1.4);
   arriveCloud(-3.3, 0.1, 2.0, 0.6, 0.42, 14);
   arriveCloud(-3.25, -0.5, 1.1, 0.7, 0.3, 11);
 }
@@ -605,10 +625,32 @@ function arriveNook(r, movers, L) {
   const f = r.box(x + 0.05, 1.585, B.z1 - 0.62, x + 0.1, 1.68, B.z1 - 0.57, [1, 0.7, 0.36], { glow: 0.3, solid: false });
   L.nook = r.lamp(x + 0.5, 1.62, z + 0.1, { face: f, shadow: true, power: 5, reach: 4.4, cone: 178, dir: [0.4, -0.7, 0], c: [1, 0.6, 0.3], fill: 0.5 });
 }
+// ---------- the rail: up the dark stair of the cold hold, out over the deck, and nothing over you for ninety metres ----------
+const ARRIVE_RAIL = { x0: 17.5, x1: 24.1, z0: 4.8, z1: 6.15, rope: [24.32, 5.5] };
+function arriveRail(r, movers, L) {
+  const A = ARRIVE_RAIL, G = BIG_G, o = { wear: 1 }, C = BIGC; // prettier-ignore
+  // (the gallery's rail stands open here)
+  r.list = r.list.filter(b => !(b.a[0] > 17.4 && b.b[0] < 17.7 && b.a[1] > G - 0.2 && b.a[2] > 1.7 && b.b[2] < 6.75 && b.b[1] < G + 1.1 && b.b[0] - b.a[0] < 0.12));
+  raidRail(r, 17.55, 1.9, 17.55, A.z0, G), raidRail(r, 17.55, A.z1 + 0.05, 17.55, 6.6, G);
+  raidWalk(r, A.x0, A.z0, A.x1, A.z1, G, []);
+  for (const x of [18.3, 20.6, 23.4]) (r.box(x, G - 0.3, A.z0 - 0.05, x + 0.1, G - 0.06, A.z1 + 0.05, C.rust, { ...o, solid: false }), r.box(x + 0.02, G, A.z0 + 0.02, x + 0.05, 7.3, A.z0 + 0.05, C.old, { ...o, solid: false })); // (it hangs from the roof)
+  for (const z of [A.z0 + 0.03, A.z1 - 0.03]) raidRail(r, A.x0 + 0.1, z, A.x1, z, G);
+  raidRail(r, A.x1 - 0.03, A.z0, A.x1 - 0.03, A.z1, G);
+  bigCloth(r, 0, 19.6, G + 0.99, A.z0 - 0.03, 1.0, 0.7, C.ochre), bigCloth(r, 0, 22.3, G + 0.99, A.z1 + 0.05, 0.9, 0.8, C.wine);
+  // the rope of the bell: it goes up past thirty decks
+  const m = (L.rope = Object.assign(new Mover("ar rope", r, [A.rope[0], G, A.rope[1]]), { mat: matMove(A.rope[0], G, A.rope[1]) })); // prettier-ignore
+  for (let y = 0.75; y < 60; y += 3) m.box(-0.02, y, -0.02, 0.02, y + 3, 0.02, [0.66, 0.54, 0.36], { solid: false, kind: "cloth" });
+  for (const y of [0.78, 1.2, 1.55]) m.box(-0.042, y, -0.042, 0.042, y + 0.09, 0.042, [0.7, 0.3, 0.16], { solid: false, kind: "cloth" });
+  movers.push(m);
+  // his own small lamp, on the hanger
+  r.box(23.36, G + 2.12, A.z0 + 0.04, 23.5, G + 2.3, A.z0 + 0.18, C.old, { ...o, solid: false });
+  L.bellLamp = r.lamp(23.43, G + 2.08, A.z0 + 0.16, { shadow: false, power: 5, reach: 4.6, cone: 170, dir: [0.25, -1, 0.35], c: [1, 0.62, 0.3], fill: 0.4 }); // prettier-ignore
+}
 // ---------- the well over the deck: thirty more decks round a square hole, one on another, all lived in ----------
 const ARRIVE_WELL = { x0: 23, x1: 33, z0: 5, z1: 15, y: 7.4, step: 3.05, n: 30 };
 function* arriveWell(deck, rooms, movers, L) {
   const W = ARRIVE_WELL, C = BIGC, o = { wear: 1, solid: false }, h = (a, b = 0) => hash(a * 3.71 + b * 7.13 + 2), cloth = { kind: "cloth", solid: false, rim: 0 }, top = W.y + W.step * W.n; // prettier-ignore
+  arriveRail(deck, movers, L);
   // the hole in the roof: what lies there goes, and the roof comes back round it
   const inside = b => b.a[1] > W.y - 0.13 && b.a[0] < W.x1 && b.b[0] > W.x0 && b.a[2] < W.z1 && b.b[2] > W.z0, big = deck.list.filter(b => inside(b) && b.b[0] - b.a[0] > 12); // prettier-ignore
   deck.list = deck.list.filter(b => !inside(b));
@@ -647,7 +689,8 @@ function* arriveWell(deck, rooms, movers, L) {
   r.box(W.x0 - 2, top + 1.4, W.z0 - 2, W.x1 + 2, top + 1.7, W.z1 + 2, [0.06, 0.06, 0.08], o);
   r.box(W.x0 + 2, top + 1.3, W.z0 + 4.6, W.x1 - 2, top + 1.4, W.z0 + 5.4, [0.62, 0.8, 1], { glow: 0.5, solid: false, lampless: true });
   // its light: nine lamps, warm by turns, from below to the top
-  for (let i = 0; i < 9; i++) r.lamp(i % 2 ? W.x0 + 1.2 : W.x1 - 1.2, W.y + 4.5 + i * 10.4, i % 4 < 2 ? W.z0 + 1.5 : W.z1 - 1.5, { bare: true, pure: true, shadow: false, power: 78 - i * 2, reach: 18, cone: 179, dir: [i % 2 ? 0.5 : -0.5, 0.35, i % 4 < 2 ? 0.5 : -0.5], c: i % 3 === 2 ? [0.95, 0.78, 0.6] : [1, 0.6, 0.3], fill: 0.75 }); // prettier-ignore
+  L.well = [];
+  for (let i = 0; i < 8; i++) L.well[i] = r.lamp(i % 2 ? W.x0 + 1.2 : W.x1 - 1.2, W.y + 4.5 + i * 10.4, i % 4 < 2 ? W.z0 + 1.5 : W.z1 - 1.5, { bare: true, pure: true, shadow: false, power: 78 - i * 2, reach: 18, cone: 179, dir: [i % 2 ? 0.5 : -0.5, 0.35, i % 4 < 2 ? 0.5 : -0.5], c: i % 3 === 2 ? [0.95, 0.78, 0.6] : [1, 0.6, 0.3], fill: 0.75 }); // prettier-ignore
   yield;
   // a cage that goes up and down in it all day, with somebody in it
   const m = (L.cage = Object.assign(new Mover("ar cage", r, [W.x1 - 1.6, 12, W.z0 + 1.3]), {})); // prettier-ignore
@@ -660,6 +703,7 @@ function* arriveWell(deck, rooms, movers, L) {
 
 // ---------- who walks below, and who sleeps on the pipe ----------
 Object.assign(FOLK, {
+  arbell: { voice: "old", name: "At the rope", shut: true, look: { h: 1.72, fat: -0.5, broad: 0.95, build: 1, skin: 3, hair: HAIR.white, style: "bald", chin: "long", nose: "broad", brow: "thick", gaunt: 0.7, old: true, top: "wrap", suit: [0.3, 0.3, 0.33], patch: DYE.rust || DYE.sand, under: DYE.bone, dark: DYE.ink, side: 1, wraps: true, scarf: [0.5, 0.18, 0.13] } },
   sella: { voice: "old", name: "Sella", look: { h: 1.6, fat: -0.7, broad: 0.88, fem: true, build: 0, skin: 4, hair: HAIR.white, style: "bun", chin: "round", nose: "hooked", brow: "thin", gaunt: 0.8, old: true, top: "wrap", suit: [0.4, 0.2, 0.15], patch: DYE.sand, under: DYE.bone, dark: DYE.ink, side: 1, wraps: true, scarf: [0.44, 0.3, 0.18] } },
 }); // prettier-ignore
 {
@@ -669,11 +713,13 @@ Object.assign(FOLK, {
     l.people.push(
       { id: "arlow1", voice: "deep", name: "Below", look: look("watchman", 0), x: 11, y: ARRIVE_PIT.y, z: mid, yaw: Math.PI },
       { id: "arlow2", voice: "low", name: "Below", look: look("watchman", 1), x: 11, y: ARRIVE_PIT.y, z: mid, yaw: Math.PI },
+      { id: "arbell", ...FOLK.arbell, x: 23.55, y: BIG_G, z: 5.25, yaw: 0.5 },
       { id: "sella", ...FOLK.sella, x: 1.62, z: 30.9, yaw: 0, seat: { x: 1.42, z: 30.9, h: ARRIVE_BED.y + 0.07, yaw: 0 }, arms: ["lap", "lap"], drop: 0.55 },
     );
     return l;
   };
 }
+const arriveLow = () => (fact("fall.shot") ? [[0.6, 0, "They put nine stitches in his arm."], [3.2, 1, "Who shot him?"], [5, 0, "A wall, he says."], [7.2, 1, "Walls don't shoot."], [9, 0, "Tell that to his arm."]] : ARRIVE_LOW);
 const ARRIVE_LOW = [
   [0.6, 0, "Double watch, half a bowl."],
   [3.4, 1, "My girl asked what a stranger looks like."],
@@ -722,8 +768,8 @@ function arriveBoard(dt) {
   if (!BIG.came) return;
   if (A.t < 60 && z > 45.3 && !BIG.left) once("first", () => (score("dread", 4), hudTell("Old air. Rust, soup, and too many people.", 4)));
   // they saw something warm: somebody comes to look
-  if (BIG.made && fallFact("shadow") === "lit" && !fact("arrive.met") && !BIG.left && D.mine.open > 0.9)
-    once("lit", () => { arriveFact("met", true); say(BIG_PIPES, "Something warm hangs on the low lock. Somebody go and look.", 3.4); const f = bigFoe("w1"); if (f && !f.dead) worldAfter(5, () => !f.dead && !f.awake && foeHears(f, 3, 43.4, 0.5)); worldAfter(4, () => hudTell("They are coming to look. Be somewhere else when they do.", 4)); }); // prettier-ignore
+  if (BIG.made && (fallFact("shadow") === "lit" || fact("arrive.knock") === "hard") && !fact("arrive.met") && !BIG.left && D.mine.open > 0.9)
+    once("lit", () => { arriveFact("met", true); say(BIG_PIPES, fallFact("shadow") === "lit" ? "Something warm hangs on the low lock. Somebody go and look." : "Something knocked at the low lock. Somebody go and look.", 3.4); const f = bigFoe("w1"); if (f && !f.dead) worldAfter(5, () => !f.dead && !f.awake && foeHears(f, 3, 43.4, 0.5)); worldAfter(4, () => hudTell("They are coming to look. Be somewhere else when they do.", 4)); }); // prettier-ignore
   // at her bed
   const d = len2(x - 1.7, z - 30.9);
   const p = bigWho("sella");
@@ -737,9 +783,7 @@ function arriveBoard(dt) {
   }
   arriveSella(A, p);
   if (A.film) for (const f of BIG.foes) if (!f.awake) ((f.seen = 0), (f.see = false), (f.seeT = 0.3)); // (nobody finds you while it is filmed)
-  // the first door on the deck
-  if (!fact("arrive.seen") && D.deck.open > 0.35 && !up && x < 16 && x > 12.5 && Math.abs(z - 16) < 2 && BODY.y < 1 && !TALK.on && !STAGE.on && !FIGHT.down) arriveReveal();
-  if (!fact("arrive.seen") && bigIn(BIG_DECK) && x > 17.5) arriveFact("seen", true); // (you came another way, or running)
+  arriveBellTick(dt, A, L, up);
 }
 // two of the watch pass right under your boots
 function arriveLowTick(dt, A, L) {
@@ -762,7 +806,7 @@ function arriveLowTick(dt, A, L) {
   vset(l.at, lx, ly + 0.16, lz);
   vset(L.under2.at, lx - 0.5, P.y + 1.9, mid);
   l.stale = true;
-  while (A.said < ARRIVE_LOW.length && t > ARRIVE_LOW[A.said][0] && !A.heard) { const [, who, words] = ARRIVE_LOW[A.said++]; stageSub(words, { name: "Below", voice: who ? "low" : "deep", id: "arlow" + (who + 1), at: (who ? b : a).pos }, 2.2); } // prettier-ignore
+  for (const say3 = arriveLow(); A.said < say3.length && t > say3[A.said][0] && !A.heard; ) { const [, who, words] = say3[A.said++]; stageSub(words, { name: "Below", voice: who ? "low" : "deep", id: "arlow" + (who + 1), at: (who ? b : a).pos }, 2.2); } // prettier-ignore
   if (!A.lowEnd && !A.heard && Math.abs(z - mid) < 0.95 && Math.abs(x - a.pos[0] + 0.4) < 2.6 && BODY.pace > (isFrom("thief") ? 3.4 : 1.6) && BODY.low < 0.5) {
     A.heard = t;
     arriveFact("under", "heard");
@@ -788,39 +832,80 @@ function arriveSella(A, p) {
   say(p, l[0], 3.2);
   worldAfter(3.6, () => !p.hidden && say(p, l[1], 3));
 }
-// ---------- the first look: out of the door, over the heads, up through the hole in the roof, and down again from very high ----------
-function arriveReveal(again) {
-  if (fact("arrive.seen") && !again) return false;
+// ---------- the count: every morning somebody pulls the rope, and deck after deck lights its lamp and says that it is still there ----------
+// who: "you" pulled, "him" the old one did, "far" you are somewhere below, or never came
+const ARRIVE_COUNT = [[2.2, "Two. We're here.", "woman"], [3.7, "Five.", "old"], [4.9, "Eight. Two sick.", "tired"], [6.3, "Eleven. Cold.", "deep"], [7.7, "Fourteen.", "young"]]; // prettier-ignore
+function arriveBell(who) {
+  const A = ARRIVE_AB, L = PLACE.L, W = ARRIVE_WELL, p = bigWho("arbell"), mx = (W.x0 + W.x1) / 2, mz = (W.z0 + W.z1) / 2, up = n => [mx + 3 * Math.sin(n), W.y + n * W.step, mz + 3 * Math.cos(n)], near = () => BODY.y > 2 && BODY.x > 17.6 && BODY.z > 4.6 && BODY.z < 6.5; // prettier-ignore
+  if (A.bell || fact("arrive.seen")) return false;
+  A.bell = 0.001;
   arriveFact("seen", true);
-  const e = [...bodyCam(1).eye], W = ARRIVE_WELL, mx = (W.x0 + W.x1) / 2, mz = (W.z0 + W.z1) / 2, wave = fact("arrive.wave"), pim = bigWho("pim"); // prettier-ignore
-  BODY.vx = BODY.vz = 0;
-  score("wonder", 1);
-  ARRIVE_AB.film = true;
+  arriveFact("bell", who);
+  STAGE.act && STAGE.act.bell && stageActStop();
+  hudLine("Find where they keep him");
+  const deckSays = (n, l, v) => stageSub(l, { name: "Deck " + n, voice: v, id: "deck" + n, at: up(n) }, 1.9); // prettier-ignore
   stagePlay({
-    id: "arrive-deck",
-    back: 1.2,
-    shots: [
-      { t: 3.4, from: [e[0], e[1], e[2], 24, 1.7, 14.4, 1.12], to: [18.4, 2.0, 15.1, 28, 2.2, 10.6, 1.05], blend: 0.8 },
-      { t: 4.6, from: [18.4, 2.0, 15.1, 28, 2.2, 10.6, 1.05], to: [26.4, 4.4, 12.2, 28.6, 30, 9.6, 1.12] },
-      { t: 5.4, from: [mx + 3.4, 20.5, mz + 3.6, mx - 5, 18.2, mz - 5.5, 1.0], to: [mx + 3.1, 30.5, mz + 3.2, mx - 4.4, 33, mz - 5.8, 1.08], ease: k => k },
-      { t: 4.2, from: [mx + 2.4, 62, mz + 2.2, mx - 0.6, 2, mz - 0.6, 0.95], to: [mx + 1.2, 54, mz + 1.4, mx - 0.4, 2, mz - 0.4, 0.9], ease: k => k },
-    ],
+    id: "arrive-bell",
     beats: [
-      [2.6, () => scoreHit("reveal")],
-      [4.4, () => stageTitle("The big ship", "Eleven thousand, and one cold hearth", 5)],
+      [0.1, () => scoreHit("reveal")],
+      [0.2, () => (sfx("crossknock", up(12), 1), score("wonder", 1))],
+      [1.2, () => stageTitle("The big ship", "Eleven thousand, and one cold hearth", 5)],
+      ...ARRIVE_COUNT.map(([t, l, v], i) => [t, () => deckSays([2, 5, 8, 11, 14][i], l.replace(/^\w+\.\s?/, "") || "Here.", v)]),
+      // one of them does not answer
+      [9.6, () => ((A.hush = true), score("dread", 0.6))],
+      [11.2, () => p && !p.hidden && near() && say(p, "Seventeen. ...Seventeen?", 2)],
+      [14.4, () => ((A.hush = false), deckSays(17, "Here. The lamp was dry.", "woman"), score("wonder", 2))],
+      [16.6, () => deckSays(26, "Here. Here. All of us.", "young")],
+      [19.4, () => near() && p && !p.hidden && (personLook(p, "you"), say(p, who === "you" ? "Thirty. You pull well. You're not from here. You breathe like somebody who looks up." : "Thirty. All of them. And one who stands behind me and looks up.", 4))],
+      [24, () => near() && p && !p.hidden && (personLook(p, null), say(p, "I have no eyes, so I haven't seen you. Go on down.", 3))],
     ],
-    done: () => {
-      ARRIVE_AB.film = false;
-      hudLine("Find where they keep him");
-      doorSet(PLACE.doors.deck, true);
-      if (!wave || !pim || pim.hidden || BIG.alarm) return;
-      // (you blinked your lamp at her from outside: she knows who you are, and tells nobody)
-      delete SCENES.actors.pim;
-      personLook(pim, "you");
-      armHold(pim, 1, [0.12, 0.42, 0.16], [0, 1, 0], [0, 0, 1], 0.5, 0.2);
-      worldAfter(2.4, () => armRest(pim, 1, 0.5));
-      worldAfter(1, () => hudTell("A child by the pillars lifts one hand. The one from the window. She says nothing to anybody.", 5));
-    },
+    done: () => ((A.bell = 99), (A.hush = false), arriveKidWaves()),
   });
   return true;
+}
+// (you blinked your lamp at her from outside: she knows who you are, and tells nobody)
+function arriveKidWaves() {
+  const pim = bigWho("pim");
+  if (!fact("arrive.wave") || !pim || pim.hidden || BIG.alarm || !bigIn(BIG_DECK)) return;
+  delete SCENES.actors.pim;
+  personLook(pim, "you");
+  armHold(pim, 1, [0.12, 0.42, 0.16], [0, 1, 0], [0, 0, 1], 0.5, 0.2);
+  worldAfter(2.4, () => armRest(pim, 1, 0.5));
+  worldAfter(1, () => hudTell("A child by the pillars lifts one hand. The one from the window. She says nothing to anybody.", 5));
+}
+const arriveReveal = () => arriveBell("far");
+// every frame: the lamps of the well, the rope in somebody's hands, who begins it
+function arriveBellTick(dt, A, L, up) {
+  const seen = fact("arrive.seen"), x = BODY.x, z = BODY.z, R = ARRIVE_RAIL, p = bigWho("arbell"); // prettier-ignore
+  if (!L.well) return;
+  if (A.bell > 0 && A.bell < 90) A.bell += dt;
+  L.well.forEach((l, i) => {
+    const at = 1.3 + i * (i < 5 ? 1.35 : 0) + (i >= 5 ? 14.2 + (i - 5) * 0.6 - 1.3 : 0), to = !seen ? 0.05 : !(A.bell > 0) || A.bell > 90 ? 1 : A.bell > at ? 1 : 0.05; // prettier-ignore
+    if (to === 1 && l.on < 0.06 && A.bell > 0 && A.bell < 90) sfx("runlamps", l.at, 0.5);
+    l.on += (to - l.on) * (1 - Math.exp(-(to > l.on ? 4 : 1) * dt));
+  });
+  A.pull = (A.pull || 0) + ((A.pullTo || 0) - (A.pull || 0)) * (1 - Math.exp(-7 * dt));
+  if (L.rope) (L.rope.mat[13] = BIG_G - 0.55 * A.pull);
+  if (!p) return;
+  if (up || BIG.left) return void (seen || !up || (p.shut = true));
+  if (seen) return;
+  const high = BODY.y > 2 && z > 3 && z < 7;
+  if (high && x > 12 && !A.told.stair) ((A.told.stair = true), score("dread", 4), hudTell("Warm air, and a sound like a sea. It comes from above.", 4));
+  if (high && x > 20.2 && !A.railAt) {
+    A.railAt = A.t;
+    personLook(p, "you");
+    say(p, "You're late. My arms are done. Take the rope.", 3);
+    A.film = true;
+    hudLine("Pull the rope");
+    stageAct({ bell: true, say: "Pull the rope", at: () => [R.rope[0], BIG_G + 1.35, R.rope[1]], near: 1.7, secs: 1.5, tick: k => { if (k > 0.02 && !A.hand) ((A.hand = true), handTouch(-1, { form: "grip", at: () => [R.rope[0], BIG_G + 1.55 - 0.55 * A.pull, R.rope[1]], n: [-1, 0, 0], along: [0, 1, 0] }, 0.3)); A.pullTo = k; }, done: ok => { if (!ok) return; (A.pullTo = 1), worldAfter(0.5, () => ((A.pullTo = 0), handFree(-1, 0.5))); arriveBell("you"); } }); // prettier-ignore
+  }
+  // you only stand there, or went off again: he does it himself, as every day
+  if (A.railAt && A.t > A.railAt + 15) {
+    A.railAt = 1e9;
+    if (high && x > 17.6) say(p, "Then I'll do it. As always.", 2);
+    armHold(p, 1, [0.1, 0.35, 0.3], [0, 1, 0], [0, 0, 1], 0.4, 1), (A.pullTo = 1);
+    worldAfter(1.2, () => ((A.pullTo = 0), armRest(p, 1, 0.6), arriveBell("him")));
+  }
+  // you came in below, by the door: it begins over your head
+  if (!A.railAt && bigIn(BIG_DECK) && BODY.y < 1 && (A.below = (A.below || 0) + dt) > (x > 21 ? 1.2 : 4)) arriveBell("far");
 }
