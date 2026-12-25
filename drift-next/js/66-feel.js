@@ -4,13 +4,19 @@
 // eye along a gun, and by the setting "Head movement" (SET.bob).
 const FEEL = {
   val: new Float64Array(12), vel: new Float64Array(12), old: new Float64Array(12), now: new Float64Array(12), // the springs: now, and in between two steps
-  vx: 0, vy: 0, vz: 0, yaw: 0, spin: 0, low: 0,
+  vx: 0, vy: 0, vz: 0, yaw: 0, spin: 0, low: 0, nod: 0,
 }; // prettier-ignore
 // the springs. X, Y, Z: your head behind your body (metres); ROLL, PITCH (radians); LOW: crouched; RUN: how much of a run it is; SWX, SWY: the gun
 // behind your look (21 says how far); GX, GY, GROLL: the gun behind your body, to the right, up, turned over
 const FE = { X: 0, Y: 1, Z: 2, ROLL: 3, PITCH: 4, LOW: 5, RUN: 6, SWX: 7, SWY: 8, GX: 9, GY: 10, GROLL: 11 };
 const FEEL_K = [[20, 0.75], [18, 0.7], [20, 0.75], [11, 0.8], [13, 0.62], [24, 0.74], [8, 0.95], [21, 0.52], [21, 0.52], [13, 0.5], [13, 0.5], [11, 0.55]]; // prettier-ignore
 const FEEL_GO = { side: 0.28, up: 0.8, nod: 0.11 }; // how much of a change of speed your head does not go along with: level, up and down, and what tips it
+// a spring without a bounce, worked out exactly: the same at 30 pictures a second and at 144. O[i] goes to `to`, its speed is in V[j]; w: how stiff
+function springTo(O, i, V, j, to, w, dt) {
+  const off = O[i] - to, c = (V[j] + w * off) * dt, e = Math.exp(-w * dt); // prettier-ignore
+  O[i] = to + (off + c) * e;
+  V[j] = (V[j] - w * c) * e;
+}
 // at rest, where you were put
 function feelRest() {
   const F = FEEL, b = BODY; // prettier-ignore
@@ -97,6 +103,6 @@ function feelCam(C) {
   e[1] += N[FE.Y] * (0.3 + 0.7 * k) - feelDip(S.step, run) * lerp(WALK.bob * 2, WALK.bob * 3.5, run) * pace;
   e[2] += N[FE.Z] * (0.3 + 0.7 * k) + c * side;
   C.roll += (N[FE.ROLL] * calm + over * lerp(0.0022, 0.0065, run)) * k;
-  C.pitch += N[FE.PITCH] * k * (1 - GUN.aim) * (GUN.firing ? 0.3 : 1);
+  C.pitch += FEEL.nod = N[FE.PITCH] * k * (1 - GUN.aim) * (GUN.firing ? 0.3 : 1);
   C.fov += run * 0.055 * k * (1 - GUN.aim);
 }

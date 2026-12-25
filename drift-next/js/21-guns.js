@@ -427,7 +427,7 @@ const GUNS = {
 };
 const GUN = {
   id: null, next: null, kits: {}, load: {}, state: "ready", t: 0, rest: 0, wheel: 0, spin: 0, firing: false, up: 0, out: false, told: 0,
-  back: 0, backV: 0, rise: 0, riseV: 0, roll: 0, rollV: 0, cam: 0, swayX: 0, swayY: 0, yaw: 0, pitch: 0, run: 0, tuck: 0, slide: 0, flash: 0,
+  aim: 0, back: 0, backV: 0, rise: 0, riseV: 0, roll: 0, rollV: 0, cam: 0, swayX: 0, swayY: 0, yaw: 0, pitch: 0, run: 0, tuck: 0, slide: 0, flash: 0,
   G: frameKept(), muz: v3(), hands: { 1: null, "-1": null }, light: null, blast: 0,
 }; // prettier-ignore
 const gunNow = () => GUNS[GUN.id];
@@ -969,10 +969,15 @@ function gunsPlace(cam, E, room) {
     W = armsPose(g), // (43: a swing, a throw, a thing taken from the belt: [right, up, ahead, muzzle up, right, over])
     r = smooth(S.run) * (0.75 + 0.25 * SET.bob),
     away = S.state === "swap" && S.next ? smooth(clamp(S.t / 0.2, 0, 1)) : 1 - smooth(S.up),
-    step = BODY.step * Math.PI,
-    pace = Math.min(1.5, BODY.pace) * SET.bob * (BODY.glide ? 0 : 1),
-    bx = Math.sin(step) * 0.006 * pace * (1 + r),
-    by = -Math.abs(Math.cos(step)) * 0.007 * pace * (1 + r),
+    // (66-feel: it goes from side to side with your steps and dips a moment after each foot lands; it comes after your look, and after your body)
+    F = FEEL.now,
+    loose = 1 - 0.75 * smooth(S.aim),
+    swayX = F[FE.SWX] * loose,
+    swayY = F[FE.SWY] * loose,
+    step = (BODY.see.step - 0.12) * Math.PI,
+    pace = Math.min(1.5, BODY.see.pace) * SET.bob * loose * (1 - smooth(clamp(MOVE.wide, 0, 1))),
+    bx = -Math.sin(step) * 0.006 * pace * (1 + r) + F[FE.GX] * loose * SET.bob,
+    by = -feelDip(BODY.see.step - 0.09, r) * 0.008 * pace * (1 + r) + F[FE.GY] * loose * (0.4 + 0.6 * SET.bob),
     breathe = Math.sin(time * 1.7) * 0.0016,
     dodge = MOVE.lean,
     down = FIGHT.down ? smooth(clamp(FIGHT.down * 2, 0, 1)) : 0;
@@ -985,7 +990,7 @@ function gunsPlace(cam, E, room) {
       lerp(lerp(H.ready[0], H.run[0], r), A[0], aim) -
       Math.abs(U) * 0.05 +
       bx +
-      S.swayX * 0.35 -
+      swayX * 0.35 -
       dodge * 0.03 -
       S.slide * 0.02 +
       W[0],
@@ -993,7 +998,7 @@ function gunsPlace(cam, E, room) {
       lerp(lerp(H.ready[1], H.run[1], r), A[1], aim) +
       by +
       breathe +
-      S.swayY * 0.3 -
+      swayY * 0.3 -
       away * 0.34 -
       down * 0.4 +
       S.rise * 0.06 -
@@ -1009,12 +1014,12 @@ function gunsPlace(cam, E, room) {
     G.z[i] = E.x[i];
   }
   // the barrel looks at what you look at, 9 m away
-  gunTurn(G, "x", "z", -Math.atan(x / 9) - S.swayX * 0.9 + H.runTurn[1] * r * -1 - U + W[4]);
+  gunTurn(G, "x", "z", -Math.atan(x / 9) - swayX * 0.9 + H.runTurn[1] * r * -1 - U + W[4]);
   gunTurn(
     G,
     "x",
     "y",
-    Math.atan((-y - g.bore) / 9) + S.rise * 0.9 + S.swayY * 0.7 + H.runTurn[0] * r + R - away * 0.9 + S.tuck * 0.55 - down + W[3],
+    Math.atan((-y - g.bore) / 9) + S.rise * 0.9 + swayY * 0.7 + H.runTurn[0] * r + R - away * 0.9 + S.tuck * 0.55 - down + W[3],
   );
   gunTurn(
     G,
@@ -1022,6 +1027,7 @@ function gunsPlace(cam, E, room) {
     "z",
     H.runTurn[2] * r +
       S.roll +
+      (F[FE.GROLL] + Math.sin(step) * 0.012 * pace) * loose * SET.bob +
       dodge * 0.22 +
       L +
       (H.turn[2] || 0) * (1 - aim) -

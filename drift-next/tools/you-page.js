@@ -81,7 +81,7 @@ const Y = (() => {
       const hip = P(th), knee = P(sh), ankle = P(f), pt = (z, y) => ankle.map((v, i) => v + f[8 + i] * z + f[4 + i] * y); // prettier-ignore
       const u = hip.map((v, i) => v - knee[i]), w = knee.map((v, i) => v - ankle[i]); // prettier-ignore
       const bend = Math.acos(clamp((u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (on(hip, knee) * on(knee, ankle)), -1, 1));
-      o.legs.push({ hip, knee, ankle, thigh: on(hip, knee), shin: on(knee, ankle), bend, toe: pt(0.13, -0.085), heel: pt(-0.055, -0.085), side: (knee[0] - hip[0]) * -q + (knee[2] - hip[2]) * c });
+      o.legs.push({ hip, knee, ankle, thigh: on(hip, knee), shin: on(knee, ankle), bend, toe: pt(0.132, -0.0935), heel: pt(-0.0605, -0.0935), side: (knee[0] - hip[0]) * -q + (knee[2] - hip[2]) * c });
     }
     return o;
   }
@@ -109,7 +109,7 @@ const Y = (() => {
           top("under", -Math.min(l.toe[1], l.heel[1]) * 100);
           // a foot that rests on the deck: the point of it that moves least
           let v = 99;
-          for (const p of ["toe", "heel"]) if (a.ground && l[p][1] < a.body[1] + 0.012 && n[p][1] < b.body[1] + 0.012) v = Math.min(v, len2(l[p][0] - n[p][0], l[p][2] - n[p][2]) / dt);
+          for (const p of ["toe", "heel"]) if (a.ground && l[p][1] < a.body[1] + 0.005 && n[p][1] < b.body[1] + 0.005) v = Math.min(v, len2(l[p][0] - n[p][0], l[p][2] - n[p][2]) / dt);
           if (v < 99) ((m.slid += v * dt * 100), top("slide", v, a.t));
           top("kneeV", deg(Math.abs(l.bend - n.bend)) / dt);
           if (!z) continue;
@@ -201,5 +201,5 @@ const Y = (() => {
   return { begin, run, take, trace, measure, curve, strip, filmBegin, filmNext };
 })();
 const YOU_FILMS = {
-  tour: Object.assign([13.2, [0.5, "KeyW"], [2.4, ""], [2.9, "KeyW", "look:1.5"], [3.95, "KeyW", "look:0"], [4.4, "KeyW ShiftLeft"], [6, "KeyW ShiftLeft", "J"], [7.2, ""], [7.7, "", "look:2.2"], [9.13, "", "look:0"], [9.4, "KeyW ShiftLeft"], [10.4, "KeyW", "Q"], [10.5, "KeyW"], [11.3, "KeyC"], [12.2, ""]], { pitch: [[0, 0], [1.1, 0], [1.5, 62], [2.7, 62], [3.1, 5], [4.6, 5], [5, 55], [5.7, 55], [6, 10], [6.9, 10], [7.2, 62], [9.2, 62], [9.6, 0], [13.2, 0]] }), // prettier-ignore
+  tour: Object.assign([10.2, [0.4, "KeyW"], [1.4, ""], [2.1, "KeyW ShiftLeft"], [2.9, "KeyW ShiftLeft", "J"], [3.75, ""], [4.4, "", "look:2.2"], [5.828, "", "look:0"], [6.1, "KeyW ShiftLeft"], [7.5, "KeyW"], [7.9, ""], [8.4, "KeyC"], [9.3, ""]], { pitch: [[0, 0], [0.3, 0], [0.7, 58], [1.7, 58], [2.1, 4], [2.8, 4], [3.6, 10], [4, 62], [5.8, 62], [6.3, 52], [7, 52], [7.5, 0], [8, 0], [8.4, 40], [9.8, 40], [10.2, 0]] }), // prettier-ignore
 };

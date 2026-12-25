@@ -682,7 +682,7 @@ function gearPlace(cam) {
     ahead = [Math.cos(yaw) * Math.cos(lean), Math.sin(lean), Math.sin(yaw) * Math.cos(lean)],
     right = [-Math.sin(yaw), 0, Math.cos(yaw)],
     up = vec.cross(right, ahead),
-    walk = Math.sin(BODY.step * Math.PI) * 0.012 * Math.min(1.5, BODY.pace) * SET.bob,
+    walk = Math.sin(BODY.see.step * Math.PI) * 0.012 * Math.min(1.5, BODY.see.pace) * SET.bob + FEEL.now[FE.GY] * SET.bob,
     near = smooth(GEAR.near),
     P = h.goals[s].pose,
     W = h.big ? null : gearSit(h.id, s),

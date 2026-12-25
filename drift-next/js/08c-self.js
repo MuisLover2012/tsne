@@ -294,12 +294,14 @@ function selfFeet(S, dt) {
 function selfStep(f, o, u, du, stand, S, dt) {
   const G = SELF_GO, b = BODY, see = b.see; // prettier-ignore
   // it was off the deck: down with it, now
-  if (f.on < 0) ((f.on = 0.4), (f.dur = 0.16), (f.from = 0), (f.high = 0.01), (f.near = f.mix = true));
+  if (f.on < 0) ((f.on = 0.6), (f.dur = 0.13), (f.from = 0), (f.high = 0.01), (f.near = f.mix = true));
   if (f.on === 0) {
     selfAim(f, 0, S);
     const off = len2(f.x - G.px, f.z - G.pz);
     if (G.on) {
-      if (u >= stand && u < 1.72 && (o.on === 0 || G.run > 0.15 || o.on > 0.8)) selfLift(f, 0);
+      // (the first step from standing leaves it further behind than the others: then it goes a little sooner)
+      const late = (G.px - f.x) * G.dx + (G.pz - f.z) * G.dz > (stand - lerp(SELF_LAND, 0.5, b.odd) * lerp(1, 0.5, G.run)) * G.L + 0.02;
+      if (u >= (late ? Math.min(stand, 0.9) : stand) && u < 1.72 && (o.on === 0 || G.run > 0.15 || o.on > 0.8)) selfLift(f, 0);
       else if (off > 0.72 && (o.on === 0 || off > 0.95)) selfLift(f, 0.2); // (left behind by a sudden turn)
     } else if (o.on === 0) {
       selfAim(o, 0, S);
@@ -314,7 +316,7 @@ function selfStep(f, o, u, du, stand, S, dt) {
     const was = f.on;
     let to = f.dur ? was + dt / f.dur : was + ((1 - was) * du) / Math.max(du, 2 - u + du);
     f.rate = Math.max(1e-3, (to - was) / Math.max(dt, 1e-4));
-    if (to >= 1 || (!f.dur && u < stand - 0.05)) to = 1; // (its step is over)
+    if (to >= 1 || (!f.dur && u < 0.6)) to = 1; // (its step is over)
     if (f.near) {
       // (right where it is by now; from there it steps back beside the other)
       f.tx = f.x;
@@ -369,7 +371,7 @@ function selfHang(f, S, dt, slide) {
   else if (!b.ground) {
     const lead = Math.floor(b.step) & 1 ? -f.s : f.s, rise = smooth(clamp((b.vy + 1.8) / 3.8, 0, 1)); // prettier-ignore
     ahead = lead * lerp(0.07, 0.3, run) + 0.04;
-    up = lerp(0.015, lead > 0 ? 0.24 : 0.13, rise);
+    up = lerp(0.006, lead > 0 ? 0.24 : 0.13, rise);
     pitch = lerp(0.04, lead > 0 ? 0.25 : 0.85, rise * (0.4 + 0.6 * run));
     k = 17;
   } else {
@@ -379,18 +381,17 @@ function selfHang(f, S, dt, slide) {
     pitch = lead > 0 ? 0.05 : 0.6;
     k = 26;
   }
-  // (springs without a bounce, that go on from how it was going)
+  // (springs without a bounce, that go on from how it was going; a foot that stood pushes off: it is the last to come)
+  if (f.on === 0) ((f.vx = -b.vx), (f.vz = -b.vz));
   f.x += G.gx;
   f.z += G.gz;
   // (leaping off, a foot is the last of you to leave the deck: the leg stretches, then comes after you)
   if (!b.ground) f.up -= G.gy * clamp(b.vy / 2.2, 0, 1);
-  const x = (S.H[0] + G.px) / 2 - hq * wide + dx * ahead, z = (S.H[2] + G.pz) / 2 + hc * wide + dz * ahead, h = dt / 4; // prettier-ignore
-  for (let i = 0; i < 4; i++) {
-    f.x += (f.vx += ((x - f.x) * k * k - 2 * k * f.vx) * h) * h;
-    f.z += (f.vz += ((z - f.z) * k * k - 2 * k * f.vz) * h) * h;
-    f.up += (f.vu += ((up - f.up) * k * k - 2 * k * f.vu) * h) * h;
-    f.pitch += (f.vp += ((pitch - f.pitch) * k * k - 2 * k * f.vp) * h) * h;
-  }
+  const x = (S.H[0] + G.px) / 2 - hq * wide + dx * ahead, z = (S.H[2] + G.pz) / 2 + hc * wide + dz * ahead; // prettier-ignore
+  springTo(f, "x", f, "vx", x, k, dt);
+  springTo(f, "z", f, "vz", z, k, dt);
+  springTo(f, "up", f, "vu", up, k, dt);
+  springTo(f, "pitch", f, "vp", pitch, k, dt);
   f.yaw += turnTo(f.yaw, S.hipYaw + f.s * 0.08) * (1 - Math.exp(-k * dt));
   f.on = -1;
 }
@@ -417,10 +418,8 @@ function selfStand(cam) {
   const go = pace > 0.2 ? 15 : SELF.turning ? 8.5 : 0; // (a spring without a bounce)
   b.hip ??= b.yaw;
   b.hipV = go ? b.hipV || 0 : (b.hipV || 0) * Math.exp(-12 * dt);
-  for (let i = 0; i < 4; i++) {
-    if (go) b.hipV += (turnTo(b.hip, b.yaw) * go * go - 2 * go * b.hipV) * (dt / 4);
-    b.hip += b.hipV * (dt / 4);
-  }
+  if (go) springTo(b, "hip", b, "hipV", b.hip + turnTo(b.hip, b.yaw), go, dt);
+  else b.hip += b.hipV * dt;
   const far = turnTo(b.hip, b.yaw);
   if (Math.abs(far) > 0.95) b.hip += far - Math.sign(far) * 0.95;
   // walking askew your hips turn a good part of the way to where you go (or came from), and at every step a little with the leg that goes ahead
