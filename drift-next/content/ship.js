@@ -164,6 +164,7 @@ function* shipSteps(o = {}) {
     // (a real airlock round it, and a hole a runner needs: js/39b-fall.js)
     hatchDress(hatch, hold, movers);
     lock = lockRoom(hold, movers);
+    lock.lamp.rank = 30; // (the ambush has flashes and torches all round it, out most of the time: without this her lock was black for good)
     ticks.push(lock.door.tick);
     crawl = crawlBuild(hold, movers);
     wallLamp(s, -2.38, 1.86, { c: [1, 0.35, 0.15], power: 0.8, reach: 2.6 });

@@ -218,10 +218,12 @@ function partMover(p, name, fill) {
   fill(m);
   K.key = "";
   m.person = true;
+  m.look = p.key + name; // (two with the same look have the same bytes on the card: moverSteps in 06 keeps them)
   m.who = p;
   m.part = name;
   m.mat = new Float32Array(16);
   m.mat.set(ONE);
+  m.hidden = true; // (until the first pose says where it is: a body made in steps does not stand in the world piece by piece)
   if (p.trial) return m;
   PLACE.movers.push(m);
   p.movers.push(m);
@@ -233,7 +235,7 @@ function newArm(side) {
 }
 // one foot: where it stands (x, z, the way it points), or its swing from one place to the next
 function newFoot(side) {
-  return { side, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, swing: 0, dur: 0.4, heel: 0, lift: 0, free: false, land: 0, strike: 0, gy: 0, ty: 0, fx: 0, fy: 0, fz: 0, fyaw: 0, fheel: 0, ankle: v3(), hip: v3(), knee: v3(), end: v3(), frame: newFrame(), thigh: newFrame(), shin: newFrame() }; // prettier-ignore
+  return { side, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, swing: 0, dur: 0.4, heel: 0, lift: 0, free: false, land: 0, strike: 0, gy: 0, ty: 0, fx: 0, fy: 0, fz: 0, fyaw: 0, fheel: 0, bend: 0.2, fbend: 0.2, stride: false, spent: false, over: -0.5, off: 1.15, vx: 0.5, vz: 0.5, vheel: 0.5, vbend: 0.5, sx: 0.5, sz: 0.5, sheel: 0.5, sbend: 0.5, ankle: v3(), hip: v3(), knee: v3(), end: v3(), frame: newFrame(), thigh: newFrame(), shin: newFrame() }; // prettier-ignore
 }
 // the small-box work of the parts just begun (12a), a little at a time; LATER is only set while a part is begun
 function* laterSteps() {
@@ -326,7 +328,13 @@ function peopleReady(ms) {
     const list = looks.filter(o => o && typeof o === "object");
     READY.all = list.length;
     READY.work = (function* () {
-      for (const look of list) (yield* personSteps({ id: "trial", look, x: 0, z: 0 }, true), READY.done++);
+      const fights = new Set(typeof FOE_KINDS === "object" ? Object.values(FOE_KINDS).flatMap(k => k.looks || []) : []);
+      for (const look of list) {
+        const p = yield* personSteps({ id: "trial", look, x: 0, z: 0 }, true);
+        // (who fights may come in the middle of a fight: theirs are made ready for the card as well)
+        if (fights.has(look)) for (const m of Object.values(p.parts).flat(2)) if (m) yield* packOf(m);
+        READY.done++;
+      }
     })();
   }
   const t = performance.now();
@@ -776,7 +784,7 @@ function personPose(p, dt) {
   poseHips(p, dt);
   poseTrunk(p, dt);
   poseHead(p, dt);
-  poseLegs(p);
+  poseLegs(p, dt);
   for (let i = 0; i < 2; i++) poseArm(p, i, dt);
   poseWrite(p);
   if (p.skirt) poseSkirt(p, dt);
@@ -796,7 +804,10 @@ function poseWeight(p, dt) {
   // sitting down and getting up takes 1.2 s: the feet stay, the hips travel back and down
   p.sit = clamp(p.sit + (p.sitting ? dt : -dt) / (p.seat && p.seat.h - p.base < 0.2 ? 1.8 : 1.25), 0, 1);
   const S = smooth(p.sit);
-  p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 3.2 * dt);
+  // (down and up with a start and an end to it, never a drop)
+  const t = Math.min(dt, 0.034);
+  p.W[WK.duck] += ((p.crouchWant - p.crouch) * 70 - p.W[WK.duck] * 16.5) * t;
+  p.crouch += p.W[WK.duck] * t;
   poseStep(p, dt);
   const out = p.stance.hips * (1 - p.moving) * p.k;
   let hx = p.pos[0] + s * p.sway + c * out,
@@ -811,42 +822,8 @@ function poseWeight(p, dt) {
 // how high the hips are
 function poseHips(p, dt) {
   const k = p.k,
-    hx = HIPS[0],
-    hz = HIPS[2],
-    s = Math.sin(p.yaw),
-    c = Math.cos(p.yaw),
     S = smooth(p.sit);
-  poseFeet(p, hx, hz);
-  // how high the hips can be with both feet on the floor
-  const L = (BONE.thigh + BONE.shin) * k - 0.002;
-  const was = p.hipY;
-  let hy = p.base + BONE.hip * k - p.crouch * 0.34 * k + p.W[WK.rise] * k;
-  p.hipY += (hy - p.hipY) * Math.min(1, 20 * dt); // (as high as it wants to be, softly)
-  hy = p.hipY;
-  if (S < 0.5)
-    for (const f of p.feet) {
-      const w = BONE.hipX * k * f.side,
-        x = hx + s * w,
-        z = hz - c * w;
-      if (f.swing > 0 && f.swing < 0.8) {
-        // (a foot in the air comes along as far as the leg is long)
-        const up = hy - f.ankle[1], far = len2(x - f.ankle[0], z - f.ankle[2]), can = Math.sqrt(Math.max(0.01, L * L - up * up)); // prettier-ignore
-        if (far > can) ((f.ankle[0] = x + ((f.ankle[0] - x) * can) / far), (f.ankle[2] = z + ((f.ankle[2] - z) * can) / far));
-        continue;
-      }
-      let most = 0;
-      for (let n = 0; n < 9; n++) {
-        const far = len2(x - f.ankle[0], z - f.ankle[2]);
-        most = f.ankle[1] + Math.sqrt(Math.max(0, L * L - far * far)) + (f.swing > 0 ? (1 - f.swing) * 0.12 : 0);
-        // (a leg that is left behind comes up on its toes before the hips have to sink)
-        if (most >= hy || f.swing > 0 || p.moving < 0.1 || f.heel < 0 || f.heel > 1.15 || (x - f.x) * Math.cos(f.yaw) + (z - f.z) * Math.sin(f.yaw) < 0.1) break;
-        f.heel += 0.07;
-        footAnkle(f.ankle, k, f.x, f.z, f.yaw, f.heel, f.gy);
-      }
-      if (most < hy) hy = most;
-    }
-  if (p.sit < 0.02 && Math.abs(hy - was) < 0.5) hy = clamp(hy, was - 2.4 * dt, was + 1.5 * dt); // (they never drop or jump)
-  p.hipY = hy;
+  let hy = hipHeight(p, dt); // (12b)
   if (p.seat) hy = lerp(hy, p.seat.h + 0.082 * k, S);
   HIPS[1] = hy;
 }
@@ -871,7 +848,8 @@ function poseTrunk(p, dt) {
   IN[1] = 0;
   IN[2] = 0;
   const stoop = p.stance.stoop + p.gait.stoop * p.moving,
-    [al, ar] = p.arms,
+    al = p.arms[0],
+    ar = p.arms[1],
     // a reach starts in the back: that shoulder forward, the other back; and the trunk is never quite square to the hips
     toArm = (ar.fwd - al.fwd) * 0.24 + (Math.sin(p.t * 0.21) * 0.05 + p.stance.on * 0.07) * (1 - p.moving);
   p.turnIn += (toArm - p.turnIn) * Math.min(1, 5 * dt);
@@ -891,7 +869,7 @@ function poseTrunk(p, dt) {
   childOf(C, P);
 }
 // both legs, from the hips to where the feet are
-function poseLegs(p) {
+function poseLegs(p, dt) {
   const k = p.k,
     R = p.root,
     P = p.pelvis,
@@ -903,11 +881,16 @@ function poseLegs(p) {
     IN[1] = 0;
     IN[2] = 0;
     atIn(f.hip, P);
+  }
+  poseFeet(p, dt);
+  for (let i = 0; i < 2; i++) {
+    const f = p.feet[i];
     IN[0] = f.side * (0.12 + S * 0.06);
     IN[1] = S * (p.seat && p.seat.h - p.base < 0.2 ? 2.5 : 0.35);
     IN[2] = 1;
     alongIn(POLE, R);
     reach2(f.hip, f.ankle, p.legBones, POLE, f.knee, f.end);
+    vcopy(f.ankle, f.end); // (the foot is always on the end of its leg)
     IN[0] = f.side * 0.1;
     IN[1] = S * 0.6;
     IN[2] = 1;
@@ -961,7 +944,8 @@ function poseSkirt(p, dt) {
   const top = SKIRT[0] * k,
     rest = 0.11 * k;
   let front = 0,
-    back = 0;
+    back = 0,
+    out = 1; // (and how much wider than cut the legs in it push it)
   for (let h = 1; h <= 4; h++) {
     const y = lerp(SKIRT[0], SKIRT[1], h / 4) * k,
       down = top - y;
@@ -970,8 +954,10 @@ function poseSkirt(p, dt) {
         u = clamp((LEGS[n + 1] - y) / Math.max(0.01, LEGS[n + 1] - LEGS[n + 4]), 0, 1),
         z = lerp(LEGS[n + 2], LEGS[n + 5], u),
         r = (n % 9 === 0 ? 0.08 : 0.068) * k * (0.7 + p.w * 0.3);
-      front = Math.max(front, (z + r - rest) / down);
-      back = Math.max(back, (r - z - rest) / down);
+      out = -softMin(-out, -((i ? -1 : 1) * lerp(LEGS[n], LEGS[n + 3], u) + r + 0.022 * k) / (lerp(0.17, 0.196, h / 4) * k * (0.6 + p.w * 0.4)), 0.02);
+      // (one leg or one height takes over from another without a jerk)
+      front = -softMin(-front, -(z + r - rest) / down, 0.025);
+      back = -softMin(-back, -(r - z - rest) / down, 0.025);
     }
   }
   S[3] = (S[3] + (-p.v * 0.09 - S[2]) * 60 * dt) * Math.max(0, 1 - 5 * dt);
@@ -980,8 +966,8 @@ function poseSkirt(p, dt) {
     fast = Math.min(1, 24 * dt),
     toF = Math.max(front, S[2]),
     toB = Math.max(back, -S[2]);
-  S[0] = Math.max(front, S[0] + (toF - S[0]) * (toF > S[0] ? fast : slow));
-  S[1] = Math.max(back, S[1] + (toB - S[1]) * (toB > S[1] ? fast : slow));
+  S[0] = -softMin(-front, -(S[0] + (toF - S[0]) * (toF > S[0] ? fast : slow) - 0.012), 0.025);
+  S[1] = -softMin(-back, -(S[1] + (toB - S[1]) * (toB > S[1] ? fast : slow) - 0.012), 0.025);
   for (let e = 0; e < 4; e++) {
     const m = p.parts.skirt[e].mat,
       // a point d below the top moves forward by lean * d; a gusset's own z runs from the back's edge (0) to the front's
@@ -1006,7 +992,7 @@ function poseSkirt(p, dt) {
         o = lerp(o, at[c], q);
       }
       else if (S1 > 0 && e === 1) ((y = lerp(y, R.y[c] * short, S1)), (o = lerp(o, at[c] - R.z[c] * 0.09, S1)));
-      m[c] = R.x[c];
+      m[c] = R.x[c] * out;
       m[4 + c] = y;
       m[8 + c] = z;
       m[12 + c] = o;
@@ -1073,7 +1059,8 @@ function poseWrite(p) {
   p.at[0] = p.pos[0];
   p.at[2] = p.pos[2];
   const qy = Math.round(p.sit * 8) / 16;
-  for (const m of p.movers) {
+  for (let mI = 0, mL = p.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
     m.at[0] = qx;
     m.at[1] = qy;
     m.at[2] = qz;
@@ -1169,7 +1156,8 @@ function offTrunk(p) {
   const y = T3[1] / k,
     part = smooth(clamp((0.3 - y) / 0.08, 0, 1)) * smooth(clamp((y + 0.24) / 0.06, 0, 1));
   if (part <= 0 || T3[2] < -0.05) return;
-  const G = girthAt(p.look, p.w, y),
+  GIRTH[0] = y;
+  const G = girthOf(p),
     u = Math.abs(T3[0]) / ((G[0] + 0.04) * k);
   if (u >= 1) return;
   const need = (G[1] + 0.055) * k * Math.pow(1 - Math.pow(u, 2.4), 1 / 2.4);
@@ -1211,7 +1199,7 @@ function armGoal(p, i) {
     const R = p.root,
       sw = GAIT_ARMS[0],
       el = sw + GAIT_ARMS[1],
-      aside = side * (p.hang - BONE.shoulderX * k * p.w * p.sx * 0.98),
+      aside = side * (p.hang - BONE.shoulderX * k * p.w * p.sx * 0.98 - GAIT_ARMS[2] * 0.11 * k),
       down = -(Math.cos(sw) * BONE.upper + Math.cos(el) * BONE.fore) * k,
       ahead = (Math.sin(sw) * BONE.upper + Math.sin(el) * BONE.fore) * k;
     SW[0] = a.sh[0] + R.x[0] * aside + R.z[0] * ahead;
@@ -1272,7 +1260,8 @@ function foreInTrunk(p, a) {
     seenBy(T3, C, T2);
     const y = T3[1] / k;
     if (y > 0.28 || y < -0.2 || T3[2] < -0.14 * k) continue;
-    const G = girthAt(p.look, p.w, y),
+    GIRTH[0] = y;
+  const G = girthOf(p),
       out = Math.abs(T3[0]) / ((G[0] + 0.045) * k);
     if (out >= 1) continue;
     worst = Math.max(worst, Math.min((G[1] + 0.06) * k * Math.pow(1 - Math.pow(out, 2.4), 1 / 2.4) - T3[2], (1 - out) * (G[0] + 0.045) * k));
@@ -1313,6 +1302,7 @@ function armBlend(p, i, dt) {
   }
   a.cur.curl = lerp(a.from.curl, a.curl, t);
   if (a.spot && a.kind === "rest") a.cur.curl = lerp(a.cur.curl, a.spot.curl, smooth(a.h));
+  if (a.kind === "rest") a.cur.curl = lerp(a.cur.curl, 0.9, p.W[WK.run] * p.moving); // (running, loose fists)
   a.h = clamp(a.h + (p.moving < 0.15 && p.sit < 0.05 && !p.path && !p.aside ? 1.6 : -3) * dt, 0, 1);
 }
 // bend the arm to reach the wrist, and set the hand on the end of it

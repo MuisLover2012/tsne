@@ -10,6 +10,7 @@ const WORLD = {
   later: [], // what is to happen when something is so: { place, when, then }
   swap: 0, // how long the last change-over took, ms
 };
+const WAIT = "wait"; // (what a step of the making says when it was work for the card: no more of that in this frame, or in three when you wait)
 // a place whose making is spread out: `make` is a generator that stops (`yield`) after every ms or so of work and returns what addPlace's would
 function addPlaceSteps(id, make) {
   addPlace(id, () => runAll(make()));
@@ -63,9 +64,11 @@ function* worldMake(id) {
   boxesBuild(); // (what opens: 49b)
   yield;
   yield* solidSteps();
+  if (PLACE.fight && !PLACE.tailW) (PLACE.navDone = yield* navSteps()); // (where they can walk: 22)
   yield* sceneSteps();
-  if (PLACE.cards) (cardsMake(), yield); // (the table's cards and chips: 25b)
+  if (PLACE.cards) (yield* cardsSteps(), yield); // (the table's cards and chips: 25b)
   yield* gearSteps(); // (what lies about: 38)
+  yield* armsSteps(); // (and the weapons: 43)
   breakReady();
   yield* placeSteps();
   // its lamps' shadows, which a place opened at once draws in its first frame
@@ -77,6 +80,7 @@ function* worldMake(id) {
     shadowMap(l, false);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     l.stale = false;
+    yield WAIT; // (little work for us, much for the card: one a frame)
   }
   yield;
   DRAW.fresh = false;
@@ -174,8 +178,11 @@ function worldTick(dt = 0) {
     const most = N.wait || N.fast ? WORLD.hurry : WORLD.budget;
     worldTurn(N.kept);
     try {
-      do if (N.work.next().done) N.ready = true;
-      while (!N.ready && performance.now() - t0 < most);
+      for (let left = N.wait || N.fast ? 3 : 1; !N.ready && left && performance.now() - t0 < most; ) {
+        const step = N.work.next();
+        if (step.done) N.ready = true;
+        else if (step.value === WAIT) left--;
+      }
     } catch (e) {
       console.error("fault while making " + N.id + ": " + e.message + "\n" + e.stack);
       N.broken = true;

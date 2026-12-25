@@ -426,8 +426,9 @@ const GUNS = {
   },
 };
 const GUN = {
+  belt: [null, null], have: [], arm: null, bag: null, // (what you wear: before the first fight nobody has asked yet, and things that lie about do)
   id: null, next: null, kits: {}, load: {}, state: "ready", t: 0, rest: 0, wheel: 0, spin: 0, firing: false, up: 0, out: false, told: 0,
-  back: 0, backV: 0, rise: 0, riseV: 0, roll: 0, rollV: 0, cam: 0, swayX: 0, swayY: 0, yaw: 0, pitch: 0, run: 0, tuck: 0, slide: 0, flash: 0,
+  aim: 0, back: 0, backV: 0, rise: 0, riseV: 0, roll: 0, rollV: 0, cam: 0, swayX: 0, swayY: 0, yaw: 0, pitch: 0, run: 0, tuck: 0, slide: 0, flash: 0,
   G: frameKept(), muz: v3(), hands: { 1: null, "-1": null }, light: null, blast: 0,
 }; // prettier-ignore
 const gunNow = () => GUNS[GUN.id];
@@ -442,17 +443,6 @@ function gunBuild(id, room) {
     Object.assign(m, { eye: true, hidden: true, mat: matMove(0, -9, 0), frame: frameKept() });
     return (parts[name] = m);
   });
-  // the fire at its mouth: a hot heart and four tongues, two shapes in turn
-  for (const n of [0, 1]) {
-    const m = new Mover("gun:fire" + n, room, [0, 0, 0]),
-      k = GUNS[id].fire;
-    Object.assign(m, { eye: true, hidden: true, mat: matMove(0, -9, 0), frame: frameKept() });
-    const o = { glow: 1, solid: false, lampless: true, noShadow: true };
-    m.box(0, -0.011 * k, -0.011 * k, 0.075 * k, 0.011 * k, 0.011 * k, [1, 0.85, 0.6], o);
-    m.box(0, -0.018 * k, -0.018 * k, 0.03 * k, 0.018 * k, 0.018 * k, [1, 0.75, 0.42], o);
-    for (let i = 0; i < 4; i++) m.box(0.008, 0.01 * k, -0.005 * k, 0.018 * k, (0.036 + 0.014 * hash(i + n * 7)) * k, 0.005 * k, [1, 0.6, 0.26], { ...o, turn: [i * 1.57 + n * 0.7, 0, 0], pivot: [0.01, 0, 0] }); // prettier-ignore
-    parts["fire" + n] = m;
-  }
   return parts;
 }
 // a gun's movers for your hands, built when you first take it in this place
@@ -687,13 +677,13 @@ function gunKick(k, n) {
   GUN.backV += k.back * n;
   GUN.riseV += k.up * n;
   GUN.rollV += (Math.random() - 0.5) * k.up * 1.6 * n;
-  GUN.cam += k.cam * n;
+  feelPunch(k.cam * n); // (your eyes: 67)
 }
 // the fire at the muzzle lights the room, and throws one true shadow
 function gunLight(k) {
   const l = GUN.light;
   GUN.flash = gunNow() && gunNow().dark ? 0.29 : 1;
-  GUN.flashN = (GUN.flashN || 0) ^ 1;
+  if (GUN.flash === 1) muzzleFire(k); // (67)
   l.on = k;
   for (let i = 0; i < 3; i++) ((l.at[i] = GUN.muz[i] + AIMD[i] * 0.12), (l.dir[i] = AIMD[i]));
   l.mat = lampMat(l);
@@ -731,7 +721,8 @@ function fxSparks(p, d, n) {
     fxSpark(p[0] - d[0] * 0.03, p[1] - d[1] * 0.03, p[2] - d[2] * 0.03, -d[0] * 1.6, 0.8, -d[2] * 1.6, 3.4, 0.3);
 }
 function fxTick(dt) {
-  for (const f of FX.tracers) {
+  for (let fI = 0, fL = FX.tracers; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.m.hidden && !f.life) continue;
     if (f.t < 0) {
       f.t += dt * (f.v || 160); // (it starts later: after the lines before it)
@@ -762,7 +753,8 @@ function fxTick(dt) {
       f.t += dt * (f.v || 160);
     }
   }
-  for (const f of FX.sparks) {
+  for (let fI = 0, fL = FX.sparks; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.t <= 0) {
       if (!f.m.hidden) f.m.hidden = true;
       continue;
@@ -773,10 +765,12 @@ function fxTick(dt) {
     f.y += f.vy * dt;
     f.z += f.vz * dt;
     if (f.y < 0.012 && f.vy < 0 && f.y > -0.3) ((f.y = 0.012), (f.vy *= -0.4), (f.vx *= 0.7), (f.vz *= 0.7));
-    fxPut(f, 0.35 + 0.65 * clamp(f.t / f.life, 0, 1));
+    const E = CAM.eye;
+    fxPut(f, (0.35 + 0.65 * clamp(f.t / f.life, 0, 1)) * clamp(len3(f.x - E[0], f.y - E[1], f.z - E[2]) * 0.8 - 0.12, 0.02, 1)); // (small where it flies past your eye)
     f.m.hidden = false;
   }
-  for (const f of FX.drops) {
+  for (let fI = 0, fL = FX.drops; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.t <= 0) continue;
     if ((f.t -= dt) <= 0) f.m.hidden = true;
     if (f.still) continue;
@@ -971,10 +965,15 @@ function gunsPlace(cam, E, room) {
     W = armsPose(g), // (43: a swing, a throw, a thing taken from the belt: [right, up, ahead, muzzle up, right, over])
     r = smooth(S.run) * (0.75 + 0.25 * SET.bob),
     away = S.state === "swap" && S.next ? smooth(clamp(S.t / 0.2, 0, 1)) : 1 - smooth(S.up),
-    step = BODY.step * Math.PI,
-    pace = Math.min(1.5, BODY.pace) * SET.bob * (BODY.glide ? 0 : 1),
-    bx = Math.sin(step) * 0.006 * pace * (1 + r),
-    by = -Math.abs(Math.cos(step)) * 0.007 * pace * (1 + r),
+    // (66-feel: it goes from side to side with your steps and dips a moment after each foot lands; it comes after your look, and after your body)
+    F = FEEL.now,
+    loose = 1 - 0.75 * smooth(S.aim),
+    swayX = F[FE.SWX] * loose,
+    swayY = F[FE.SWY] * loose,
+    step = (BODY.see.step - 0.12) * Math.PI,
+    pace = Math.min(1.5, BODY.see.pace) * SET.bob * loose * (1 - smooth(clamp(MOVE.wide, 0, 1))),
+    bx = -Math.sin(step) * 0.006 * pace * (1 + r) + F[FE.GX] * loose * SET.bob,
+    by = -feelDip(BODY.see.step - 0.09, r) * 0.008 * pace * (1 + r) + F[FE.GY] * loose * (0.4 + 0.6 * SET.bob),
     breathe = Math.sin(time * 1.7) * 0.0016,
     dodge = MOVE.lean,
     down = FIGHT.down ? smooth(clamp(FIGHT.down * 2, 0, 1)) : 0;
@@ -987,7 +986,7 @@ function gunsPlace(cam, E, room) {
       lerp(lerp(H.ready[0], H.run[0], r), A[0], aim) -
       Math.abs(U) * 0.05 +
       bx +
-      S.swayX * 0.35 -
+      swayX * 0.35 -
       dodge * 0.03 -
       S.slide * 0.02 +
       W[0],
@@ -995,7 +994,7 @@ function gunsPlace(cam, E, room) {
       lerp(lerp(H.ready[1], H.run[1], r), A[1], aim) +
       by +
       breathe +
-      S.swayY * 0.3 -
+      swayY * 0.3 -
       away * 0.34 -
       down * 0.4 +
       S.rise * 0.06 -
@@ -1011,12 +1010,12 @@ function gunsPlace(cam, E, room) {
     G.z[i] = E.x[i];
   }
   // the barrel looks at what you look at, 9 m away
-  gunTurn(G, "x", "z", -Math.atan(x / 9) - S.swayX * 0.9 + H.runTurn[1] * r * -1 - U + W[4]);
+  gunTurn(G, "x", "z", -Math.atan(x / 9) - swayX * 0.9 + H.runTurn[1] * r * -1 - U + W[4]);
   gunTurn(
     G,
     "x",
     "y",
-    Math.atan((-y - g.bore) / 9) + S.rise * 0.9 + S.swayY * 0.7 + H.runTurn[0] * r + R - away * 0.9 + S.tuck * 0.55 - down + W[3],
+    Math.atan((-y - g.bore) / 9) + S.rise * 0.9 + swayY * 0.7 + H.runTurn[0] * r + R - away * 0.9 + S.tuck * 0.55 - down + W[3],
   );
   gunTurn(
     G,
@@ -1024,6 +1023,7 @@ function gunsPlace(cam, E, room) {
     "z",
     H.runTurn[2] * r +
       S.roll +
+      (F[FE.GROLL] + Math.sin(step) * 0.012 * pace) * loose * SET.bob +
       dodge * 0.22 +
       L +
       (H.turn[2] || 0) * (1 - aim) -
@@ -1039,11 +1039,6 @@ function gunsPlace(cam, E, room) {
     m.hidden = false;
     frameTo(f, G);
     if (at) vecTo(f.p, handPut(G, at[0], at[1], at[2]));
-  }
-  for (const n of [0, 1]) {
-    const m = parts["fire" + n];
-    m.hidden = !(S.flash > 0.3 && S.flashN === n) || S.away > 0;
-    if (!m.hidden) (vecTo(m.frame.p, handPut(G, g.muzzle[0], g.muzzle[1], g.muzzle[2])), gunScale(m.frame, 0.6 + S.flash * 0.7));
   }
   vecTo(S.muz, handPut(G, g.muzzle[0], g.muzzle[1], g.muzzle[2]));
   if (parts.block) {

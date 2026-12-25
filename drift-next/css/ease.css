@@ -1,0 +1,45 @@
+/* The last touch over the polished look (.ui13): things go away as softly as they come, and big and small screens */
+/* ---- away: hidden things fade out where the browser can (others: they are gone at once, as before) ---- */
+.ui13 #start, .ui13 #trade { transition: opacity 0.2s ease-out, display 0.2s allow-discrete }
+.ui13 :is(#ask, #tell, #todo, #cells, #mark, #vital) { transition: opacity 0.16s ease-out, display 0.16s allow-discrete }
+.ui13 :is(#start, #trade, #ask, #tell, #todo, #cells, #mark, #vital)[hidden] { opacity: 0; pointer-events: none }
+.ui13 #tell { animation: p-up 0.24s var(--soft) }
+.ui13 :is(#start, #trade)[hidden] * { pointer-events: none !important }
+/* ---- an answer to every press ---- */
+.ui13 :is(.list button, #opts button, #macts button, #mtabs button, #mback, #trade button, #tree button, #bag button):active { filter: brightness(1.35) }
+.ui13 #thumbs button { transition: background 0.12s, scale 0.12s }
+.ui13 #thumbs button:active { background: rgb(var(--on) / 0.4); scale: 0.94 }
+.ui13 #mfoot span { white-space: nowrap }
+/* ---- a shopkeeper's words stand over his bright bars: a shade behind them ---- */
+@media (min-height: 501px) and (min-aspect-ratio: 1/1) {
+  .ui13 #trade { background: radial-gradient(52vw 24vh at 18vw 40vh, rgb(var(--bg) / 0.8), rgb(var(--bg) / 0.62) 45%, transparent), linear-gradient(transparent 26vh, rgb(var(--bg) / 0.72) 49vh, rgb(var(--bg) / 0.9) 62vh) }
+}
+/* ---- a phone on its side: all nine settings at once, in two rows of plates ---- */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .ui13 #start.set #mbox { grid-template-columns: 1fr }
+  .ui13 #start.set #mrows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; width: min(100%, 740px); transform: none !important }
+  .ui13 #start.set #mrows button:last-of-type { display: none } /* (Back stands in the corner already) */
+}
+/* ---- a big screen: what is measured in dots grows with the letters ---- */
+@media (min-width: 1500px) and (min-height: 760px) {
+  .ui13 .list button { min-height: 2.35em; padding: 0 0.85em 0 0.95em }
+  .ui13 .list button.on { padding-left: 1.35em }
+  .ui13 #opts button { min-height: 2.15em }
+  .ui13 .meter i { width: 2.7em; height: 0.36em }
+  .ui13 #vbr i { width: 4.62em; height: 0.13em }
+  .ui13 #mhave .meter i { width: 1.2em; height: 0.3em }
+  .ui13 :is(.cells, #cells) i { width: 0.42em; height: 0.8em }
+  .ui13 #trade .tiles { grid-template-columns: repeat(auto-fill, minmax(5.4em, 1fr)) }
+  .ui13 #trade .tiles button { height: 6.6em }
+  .ui13 #trade .tiles canvas { width: 4em; height: 4em }
+  .ui13 #trade .pan canvas { width: 4.2em; height: 4.2em }
+  .ui13 #trade :is(.beam, .pan) { min-height: 5.4em }
+  .ui13 :is(#trade .lay, #tree .acts button) { min-height: 2.8em }
+  .ui13 #todo::before { width: 0.44em; height: 0.44em }
+}
+/* ---- a phone upright: all six pages in sight, and what a thing is stays clear of the trays ---- */
+@media (max-aspect-ratio: 1/1) and (max-width: 560px) {
+  .ui13 #mtabs { gap: 0; justify-content: space-between; width: 100% }
+  .ui13 #mtabs button { font-size: 0.75em; font-stretch: 100%; letter-spacing: 0; padding-inline: 2px }
+  .ui13 #trade .about { padding-top: 14px }
+}

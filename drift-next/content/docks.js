@@ -231,7 +231,7 @@ function dockLock(r, movers, doors, well, bay) {
   hullWall(q, "W", -52, 12, 15, h, way, { c: W, worn: 0.3, top: 2.21 });
   hullWall(q, "E", -47, 12, 15, h, way, { c: W, worn: 0.3, top: 2.21 });
   for (const x of [-51.9, -47.45]) q.box(x, 0, 12.9, x + 0.35, 0.005, 14.1, C.paint, { kind: "hazard", wear: 1, solid: false });
-  ceilingLamp(q, -49.4, 13.5, h, { w: 1.2, d: 0.4, power: 4, reach: 6, c: [1, 0.7, 0.42], fail: "stutter", failing: 0.4 });
+  ceilingLamp(q, -49.4, 13.5, h, { w: 1.2, d: 0.4, power: 7.5, reach: 7, fill: 0.36, c: [1, 0.7, 0.42], fail: "stutter", failing: 0.4 });
   doors.dock = slideDoorZ(well ? [well, r] : [r], movers, -52.2 - mx, 13.5 - mz, { name: "dock", c: [0.78, 0.36, 0.17], bare: 14 });
   doors.quay = slideDoorZ(bay ? [r, bay] : [r], movers, -46.8 - mx, 13.5 - mz, { name: "quay", c: [0.3, 0.36, 0.38], bare: 14 });
 }
@@ -502,7 +502,7 @@ addLife("docks", () => {
       person("dguard", -31.2, 15.35, N - 0.5),
       person("dock1", -20.4, 15.9, 0.2),
       person("dock2", -18.7, 16.1, W),
-      person("dock3", 5.4, 11.4, N),
+      person("dock3", 5.12, 11.13, N),
       person("dock4", 20, 14, W),
     ],
     items: [],
@@ -517,7 +517,7 @@ addLife("docks", () => {
           dock2: [["look", face("dock1")], folded, ["wait", 9], ["say", "Then count again.", 2], free, palm, ["wait", 1.8], ["rest", 0, 0.7], ["wait", 6]],
         },
       },
-      fitter: { auto: true, loop: true, acts: { dock3: [["look", [5.2, 1, 10]], ["set", "leanWant", 0.26], ["touch", 1, [5.3, 1.03, 10.4], down, 0.7, 0.3, "palm", [0, 0, -1]], ["wait", 1.4], ["touch", 1, [5.05, 1.03, 10.3], down, 0.5, 0.3, "palm", [0, 0, -1]], ["wait", 1.4], ["rest", 1, 0.7], ["set", "leanWant", 0], ["look", [-1, 2, 1]], ["wait", 4]] } }, // prettier-ignore
+      fitter: { auto: true, loop: true, acts: { dock3: [["look", [5.2, 1, 10]], ["set", "leanWant", 0.26], ["touch", 1, [5.3, 1.03, 10.52], down, 0.7, 0.3, "palm", [0, 0, -1]], ["wait", 1.4], ["touch", 1, [5.14, 1.03, 10.45], down, 0.5, 0.3, "palm", [0, 0, -1]], ["wait", 1.4], ["rest", 1, 0.7], ["set", "leanWant", 0], ["look", [-1, 2, 1]], ["wait", 4]] } }, // prettier-ignore
       runner: { auto: true, loop: true, acts: { dock4: [["walk", [[14, 14.6], [8, 14.4], [5, 15.6]], 1.15, So], ["look", [8, 1, 19]], ["wait", 3], ["look", null], ["walk", [[14, 15.4], [22, 14]], 1.15, W], ["wait", 4]] } }, // prettier-ignore
     },
   };

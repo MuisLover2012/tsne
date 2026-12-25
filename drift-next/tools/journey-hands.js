@@ -46,12 +46,12 @@ function TOOLS() {
   };
   // two voices near you at once, or somebody in the middle of your talk
   const say0 = window.say;
-  window.say = (who, text, secs) => {
+  window.say = (who, text, secs, now) => {
     const at = q => (q.head ? q.head() : q.at) || [0, 0, 0], d = q => { const a = at(q); return len3(a[0] - BODY.x, a[1] - BODY.y - 1.6, a[2] - BODY.z); }; // prettier-ignore
     const near = d(who) < 5;
     if (TALK.on && TALK.person !== who && near) note("OVER", `"${text}" (${who.id || who.name}) in the middle of a talk with ${TALK.person.id || TALK.person.name}`);
-    else if (near) for (const b of HUD.bubbles) if (!b.gone && b.person !== who && b.t > 0.7 && d(b.person) < 5) note("OVER", `"${text}" (${who.id || who.name}) over "${b.text}" (${b.person.id || b.person.name})`); // prettier-ignore
-    return say0(who, text, secs);
+    else if (near && (now || !sayWait(who))) for (const b of HUD.bubbles) if (!b.gone && b.person !== who && b.t > 0.7 && d(b.person) < 5) note("OVER", `"${text}" (${who.id || who.name}) over "${b.text}" (${b.person.id || b.person.name})`); // prettier-ignore
+    return say0(who, text, secs, now);
   };
   const talk0 = talkOpen;
   talkOpen = (p, tree, done) => {

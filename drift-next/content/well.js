@@ -189,6 +189,19 @@ addPlaceSteps("well", function* () {
         my = (y0 + y1) / 2 + 1.02;
       r.box(mx - l, my - 0.03, z + s * 0.015, mx + l, my + 0.035, z + s * 0.085, [0.5, 0.36, 0.24], { wear: 1, solid: false, turn: [0, 0, a] });
       for (const [x, y] of [[xTop + 0.04, y1], [xTop - 6.04, y0]]) r.box(x - 0.07, y - 0.18, z - 0.033, x + 0.07, y + 1.14, z + s * 0.11 + 0.02 * s, RUST, { wear: 1 });
+      // (its flank is a wall of the square you walk along: old plates on it, a kick strip, one caged lamp; it was a black slope)
+      const put = wallFace(r, s > 0 ? "S" : "N", z);
+      for (let i = 0; i < 4; i++) {
+        const u1 = xTop - 0.07 - i * 1.2,
+          top = y1 - (i + 1) * 0.66 - 0.02; // (under the lowest step of its four)
+        if (top - y0 < 0.45) break;
+        const c = [RUST, [0.34, 0.33, 0.38], [0.4, 0.3, 0.22]][Math.floor(hash(xTop + i * 2.3 + z) * 2.99)];
+        put(u1 - 1.1, y0 + 0.2, 0, u1, y0 + top - y0, 0.03, c, { wear: 1, solid: false });
+        panelBolts(put, u1 - 1.1, y0 + 0.2, u1, top, 0.03);
+        if (hash(i * 5.1 + z) > 0.4) streaks(put, u1 - 0.7, top - 0.04, 0.5, (top - y0) * 0.5, 0.0315);
+      }
+      put(xTop - 5.6, y0, 0, xTop - 0.06, y0 + 0.14, 0.04, SLATE, { wear: 1, solid: false });
+      wallLamp(put, xTop - 1.35, y0 + 1.98, { size: 1.4, c: LAMP, power: 5, reach: 5.5, fill: 0.4, glow: 0.35, shadow: false });
     }
   };
   flight(top, 44, M, D);

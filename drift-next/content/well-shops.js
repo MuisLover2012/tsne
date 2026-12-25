@@ -472,21 +472,43 @@ const shopOf = id => SHOPS[id] && SHOPS[id].place === PLACE.id && SHOPS[id];
 const shopFact = (id, k) => `shop.${id}.${k}`;
 // what lies on the counters today: what was sold comes back after six minutes of your time
 function shopsOpen() {
-  const D = gearData();
   for (const id in SHOPS) {
     const S = SHOPS[id];
     if (S.place !== PLACE.id) continue;
-    const sold = ((D.sold ||= {})[id] ||= {});
-    S.wares.forEach((w, i) => {
-      if (sold[i] && D.clock - sold[i] < 360) return;
-      delete sold[i];
-      const [thing, x, , z, yaw] = w,
-        top = S.yours[1],
-        L = gearLie([thing, x, top - 0.01, z, yaw, id, ""], "");
-      L.ware = { shop: id, i };
-      const low = gearRay([x, top + 0.05, z], DOWN, 0.4, L.m);
-      if (low) ((L.at[1] = top + 0.05 - low.t), gearSet(L.m, L.at, yaw));
-    });
+    for (let i = 0; i < S.wares.length; i++) if (!GEAR.laid.some(L => L.ware && L.ware.shop === id && L.ware.i === i)) shopWare(id, i);
+  }
+}
+// ware i of shop `id`, laid on its counter; null if it was sold just now
+function shopWare(id, i) {
+  const D = gearData(),
+    S = SHOPS[id],
+    sold = ((D.sold ||= {})[id] ||= {});
+  if (sold[i] && D.clock - sold[i] < 360) return null;
+  delete sold[i];
+  const [thing, x, , z, yaw] = S.wares[i],
+    top = S.yours[1],
+    L = gearLie([thing, x, top - 0.01, z, yaw, id, ""], "");
+  L.ware = { shop: id, i };
+  const low = gearRay([x, top + 0.05, z], DOWN, 0.4, L.m);
+  if (low) ((L.at[1] = top + 0.05 - low.t), gearSet(L.m, L.at, yaw));
+  return L;
+}
+// the same for a place that is still being made (gearSteps, 38), one at a time, so you don't wait for them when you step in
+function* shopSteps(laid) {
+  for (const id in SHOPS) {
+    const S = SHOPS[id];
+    if (S.place !== PLACE.id) continue;
+    for (let i = 0; i < S.wares.length; i++) {
+      const mine = GEAR.laid;
+      GEAR.laid = laid;
+      try {
+        const L = shopWare(id, i);
+        if (L) PLACE.uses.splice(PLACE.uses.indexOf(L.use), 1);
+      } finally {
+        GEAR.laid = mine;
+      }
+      yield;
+    }
   }
 }
 const SHOP_MOOD = { warm: 0.85, calm: 1, cold: 1.25, angry: 1.6, afraid: 0.8 };

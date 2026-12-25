@@ -108,7 +108,14 @@ const handPut = (f, x, y, z) =>
   vecOf(f.p[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z, f.p[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z, f.p[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z);
 const handOut = (f, v) => handPut(f, v[0], v[1], v[2]);
 // a frame at a point of frame f, turned by a towards the palm, written into `o`
-function handBend(o, f, x, y, z, a) {
+// (the bend and the place come in BEND_IN: numbers handed on would be put on the heap, some hundred a frame)
+const BEND_IN = new Float64Array(4),
+  bendIn = (x, y, z, a) => ((BEND_IN[0] = x), (BEND_IN[1] = y), (BEND_IN[2] = z), (BEND_IN[3] = a));
+function handBend(o, f) {
+  const x = BEND_IN[0],
+    y = BEND_IN[1],
+    z = BEND_IN[2],
+    a = BEND_IN[3];
   const c = Math.cos(a),
     s = Math.sin(a);
   for (let i = 0; i < 3; i++) {
@@ -415,14 +422,22 @@ const F4 = [0, 1, 2, 3].map(i => ["a" + i, "b" + i, "c" + i]),
 function handParts(out, f, s, curl, thumb) {
   frameTo(out.palm, f);
   for (let i = 0; i < 4; i++) {
-    const [x, z, la, lb] = FINGERS[i],
+    // (one by one: taking a list apart makes a thing in memory for each of its numbers)
+    const R = FINGERS[i],
+      x = R[0],
+      z = R[1],
+      la = R[2],
+      lb = R[3],
       a = out[F4[i][0]],
       b = out[F4[i][1]],
       fan = (i - 1.35) * 0.012 * s * clamp(1 - curl[i][0], 0, 1); // open fingers spread a little
-    handBend(a, f, x, 0.0005, z * s, curl[i][0]);
+    bendIn(x, 0.0005, z * s, curl[i][0]);
+    handBend(a, f);
     for (let j = 0; j < 3; j++) ((HT3[j] = a.x[j]), (a.x[j] += a.z[j] * fan), (a.z[j] -= HT3[j] * fan));
-    handBend(b, a, la, 0, 0, curl[i][1]);
-    handBend(out[F4[i][2]], b, lb, 0, 0, curl[i][1] * TIP_BEND);
+    bendIn(la, 0, 0, curl[i][1]);
+    handBend(b, a);
+    bendIn(lb, 0, 0, curl[i][1] * TIP_BEND);
+    handBend(out[F4[i][2]], b);
   }
   // the thumb starts low at the wrist on its own side. It is turned over a little, so that it bends across the palm, not down
   const c = Math.cos(thumb[0]),
@@ -446,9 +461,12 @@ function handParts(out, f, s, curl, thumb) {
   T.z[0] = T.x[1] * T.y[2] - T.x[2] * T.y[1];
   T.z[1] = T.x[2] * T.y[0] - T.x[0] * T.y[2];
   T.z[2] = T.x[0] * T.y[1] - T.x[1] * T.y[0];
-  handBend(out.t0, T, 0, 0, 0, 0);
-  handBend(out.t1, out.t0, THUMB_LONG[0], 0, 0, 0.1 + thumb[1] * 0.75);
-  handBend(out.t2, out.t1, THUMB_LONG[1], 0, 0, thumb[1] * 0.8);
+  bendIn(0, 0, 0, 0);
+  handBend(out.t0, T);
+  bendIn(THUMB_LONG[0], 0, 0, 0.1 + thumb[1] * 0.75);
+  handBend(out.t1, out.t0);
+  bendIn(THUMB_LONG[1], 0, 0, thumb[1] * 0.8);
+  handBend(out.t2, out.t1);
   return out;
 }
 const HT3 = [0, 0, 0];
@@ -558,9 +576,9 @@ const RESTS = { 1: poseKept(), "-1": poseKept() };
 function handRest(cam, s) {
   const b = BODY,
     o = RESTS[s],
-    run = smooth(clamp((b.pace - 1.15) / 0.6, 0, 1)),
-    walk = Math.min(1, b.pace) * (1 - run),
-    swing = Math.sin(b.step * Math.PI) * s,
+    run = clamp(FEEL.now[FE.RUN], 0, 1), // (66: eased)
+    walk = Math.min(1, b.see.pace) * (1 - run),
+    swing = Math.cos((b.see.step - 0.08) * Math.PI) * s, // (each arm goes ahead with the other leg, a little after it)
     S = SELF.now,
     own = S.mode !== "away",
     yaw = own ? S.yaw : handYaw(cam),
@@ -570,7 +588,7 @@ function handRest(cam, s) {
     sh = handShoulder(cam, s), // (it hangs from there)
     fwd = Math.min(0.065 + swing * 0.15 * walk + run * (0.27 + swing * 0.12), HANDS.room ?? 9),
     side = 0.03 + SELF.fat * 0.09 - run * 0.1 - run * swing * 0.03,
-    down = 0.535 - run * (0.25 + swing * 0.07) - Math.abs(swing) * 0.02 * walk,
+    down = 0.535 - run * (0.25 + swing * 0.07) - swing * swing * 0.02 * walk - FEEL.now[FE.GY] * 0.8,
     p = vecOf(sh[0] + D[0] * down + c * fwd - q * side * s, sh[1] + D[1] * down, sh[2] + D[2] * down + q * fwd + c * side * s),
     bed = Math.max(handBed(), handOver(p[0], p[2])),
     out = 0.18 * run * s,
@@ -696,7 +714,9 @@ function handsPlace(cam) {
     E = handEyeAxes(cam),
     bed = handBed();
   if (typeof gunsPlace === "function") gunsPlace(cam, E, room);
-  HANDS.room = handsAhead(cam); // how far a swinging hand may go before it meets a wall
+  const room0 = handsAhead(cam), dt = clamp(time - (HANDS.roomT ?? time), 0, 0.1); // prettier-ignore
+  HANDS.roomT = time;
+  HANDS.room = lerp(HANDS.room ?? room0, room0, 1 - Math.exp(-(room0 < HANDS.room ? 22 : 7) * dt)); // (how far a swinging hand may go before it meets a wall; one that comes into your way does not make it jump)
   for (let s = -1; s < 2; s += 2) {
     const h = HANDS.arms[s];
     if (!h) continue;

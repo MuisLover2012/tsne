@@ -292,7 +292,7 @@ function gearLie(row, key) {
     use = {
       gear: L,
       name: L.T.name,
-      at: () => vset(mid, L.at[0], L.at[1] + S.h * 0.6, L.at[2]),
+      at: () => ((mid[0] = L.at[0]), (mid[1] = L.at[1] + S.h * 0.6), (mid[2] = L.at[2]), mid),
       near: 2.15,
       say: () => (GEAR.hand || L.flying ? "" : L.ware ? "Ask the price" : owner ? "Steal it" : L.T.big ? "Lift it" : "Take it"),
       say2: () => (GEAR.hand || L.flying || L.T.big ? "" : L.ware ? "Slip it in your pocket" : owner ? "" : "Pocket it"),
@@ -337,6 +337,7 @@ function* gearSteps() {
     }
     yield;
   }
+  if (typeof shopSteps === "function") yield* shopSteps(laid); // (and the wares on its counters)
   P.gear = { data: D, laid, got: got.length };
 }
 // a place is new (or the save was loaded): lay out what belongs there
@@ -682,7 +683,7 @@ function gearPlace(cam) {
     ahead = [Math.cos(yaw) * Math.cos(lean), Math.sin(lean), Math.sin(yaw) * Math.cos(lean)],
     right = [-Math.sin(yaw), 0, Math.cos(yaw)],
     up = vec.cross(right, ahead),
-    walk = Math.sin(BODY.step * Math.PI) * 0.012 * Math.min(1.5, BODY.pace) * SET.bob,
+    walk = Math.sin(BODY.see.step * Math.PI) * 0.012 * Math.min(1.5, BODY.see.pace) * SET.bob + FEEL.now[FE.GY] * SET.bob,
     near = smooth(GEAR.near),
     P = h.goals[s].pose,
     W = h.big ? null : gearSit(h.id, s),

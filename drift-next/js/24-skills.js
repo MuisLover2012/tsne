@@ -787,7 +787,10 @@ function skillsTick(dt, mine) {
   const G = GREAT,
     real = mine;
   GHOST.t = Math.max(0, GHOST.t - real);
-  for (const q of GHOST.list) q.t = Math.max(0, q.t - real);
+  for (let qI = 0, qL = GHOST.list; qI < qL.length; qI++) {
+    const q = qL[qI];
+    q.t = Math.max(0, q.t - real);
+  }
   if (!GHOST.t) GHOST.at = null;
   FEUD.t = Math.max(0, FEUD.t - dt);
   FEUD.rest = Math.max(0, FEUD.rest - mine);
@@ -804,9 +807,15 @@ function skillsTick(dt, mine) {
     else (LAMPS_OUT.splice(i, 1), (q.l.on = q.on), sfx("switch", q.l.at, 0.4));
   }
   // Nobody to find: the steam takes them
-  for (const f of FOES.list) if (f.vanish > 0 && (f.vanish -= dt) <= 0) f.p.hidden = f.tool.hidden = true;
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
+    if (f.vanish > 0 && (f.vanish -= dt) <= 0) f.p.hidden = f.tool.hidden = true;
+  }
   // shots that belong to the feud, once they have left the one who fired
-  for (const s of FOES.shots) if (s.on && s.feud && s.t > (s.round ? 0.01 : 0.12)) ((s.feud = false), (s.mine = true));
+  for (let sI = 0, sL = FOES.shots; sI < sL.length; sI++) {
+    const s = sL[sI];
+    if (s.on && s.feud && s.t > (s.round ? 0.01 : 0.12)) ((s.feud = false), (s.mine = true));
+  }
   // three marks land, one after the other but all in a blink
   if (G.landT !== undefined && G.land.length && G.on !== "meteor" && G.land[0].hurt) {
     G.landT -= mine;
@@ -834,7 +843,8 @@ function skillsTick(dt, mine) {
     if (G.on === "blind") for (const [l] of G.lamps) l.on = 0.03;
     if (G.on === "mine") {
       let i = 0;
-      for (const s of FOES.shots) {
+      for (let sI = 0, sL = FOES.shots; sI < sL.length; sI++) {
+        const s = sL[sI];
         if (!s.on) continue;
         const d = len2(s.x - BODY.x, s.z - BODY.z);
         if (!s.ring && d < 15) ((s.ring = true), (s.mine = true), sfx("turn", null, 0.3));

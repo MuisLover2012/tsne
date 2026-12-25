@@ -26,7 +26,10 @@ function tick(dt) {
   bodyGazeTick(dt);
   useTick(dt);
   if (slow) dt *= PACES.world * impactPace(dt); // (and a blink of nearly nothing when a blow lands: 46)
-  for (const m of PLACE.movers) if (m.tick) callSafe(m.name, m.tick, dt);
+  for (let mI = 0, mL = PLACE.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
+    if (m.tick) callSafe(m.name, m.tick, dt);
+  }
   if (PLACE.tick) callSafe("place", PLACE.tick, dt);
   if (typeof sceneTick === "function") callSafe("sceneTick", sceneTick, dt);
   if (typeof fightTick === "function") callSafe("fightTick", fightTick, dt);
@@ -34,6 +37,7 @@ function tick(dt) {
   callSafe("worldTick", worldTick, dt);
   callSafe("whoTick", whoTick, dt);
   hudTick(dt);
+  smoothTick();
   saveTick(dt);
 }
 // draw where things are now
@@ -55,6 +59,7 @@ function drawNow() {
   drawFrame(cam, time);
 }
 function frame(now) {
+  requestAnimationFrame(frame); // (first: a fault in one frame is then one lost frame, and not a picture that never moves again)
   const gap = now - last,
     dt = clamp(gap / 1000, 0, 0.1),
     t0 = performance.now();
@@ -63,7 +68,7 @@ function frame(now) {
   frameDt = dt;
   padRead(dt);
   if (PLAYING) tick(dt);
-  else peopleReady(HUD.menu === "start" && gap < 40 ? 8 : 3); // (nothing else to do behind a menu: 12)
+  else menuIdle(HUD.menu === "start" && gap < 40 ? 8 : 3); // (nothing else to do behind a menu: 68)
   drawNow();
   uiTurning(now);
   const f = FRAMES.length < 120 ? [0, 0] : FRAMES.shift();
@@ -75,7 +80,6 @@ function frame(now) {
     $("fps").textContent =
       `${(1000 / g[g.length >> 1]).toFixed(0)} fps\nslowest ${g[g.length - 1].toFixed(1)} ms\nour work ${Math.max(...FRAMES.map(f => f[1])).toFixed(1)} ms`;
   }
-  requestAnimationFrame(frame);
 }
 // ---- what you ask of your body ----
 function inputRead() {

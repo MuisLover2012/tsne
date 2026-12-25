@@ -141,7 +141,7 @@ Object.assign(GUNS, {
     say: "Nobody hears it. Right button: a rattle that calls them somewhere else.",
     fire: 0.1, swap: 0.42, heavy: 1.05, noise: 0, drop: -1, sparks: 1, up: "cloth", dark: true,
     load: 3, gap: 0.62, hurt: 2.2,
-    kick: { back: 0.7, up: 1, cam: 0.004 }, sound: "hush", bore: 0.036, muzzle: [0.318, 0.036, 0],
+    kick: { back: 1.5, up: 2.6, cam: 0.007 }, sound: "hush", bore: 0.036, muzzle: [0.318, 0.036, 0],
     hold: { ready: [0.09, -0.13, 0.44], turn: [0, 0, -0.06], run: [0.1, -0.2, 0.33], runTurn: [-0.55, 0.35, 0.2] },
     right: GUN_HOLDS.grip, left: GUN_HOLDS.cup, trick: () => armRattle(),
     shoot(g) {
@@ -241,7 +241,7 @@ Object.assign(GUNS, {
     say: "You wind it by moving. Stand still and it dies. Right button: all of it into your legs.",
     fire: 2, swap: 0.5, heavy: 1.5, noise: 26, drop: -1, sparks: 3, up: "drumIn",
     load: 40, gap: 0.1, hurt: 0.62, spread: 0.03, own: true, free: true,
-    kick: { back: 0.8, up: 0.6, cam: 0.004 }, sound: "gyre", bore: 0.03, muzzle: [0.44, 0.03, 0],
+    kick: { back: 1.2, up: 0.8, cam: 0.005 }, sound: "gyre", bore: 0.03, muzzle: [0.44, 0.03, 0],
     hold: { ready: [0.17, -0.235, 0.33], turn: [0.02, 0, 0], run: [0.15, -0.28, 0.29], runTurn: [0.2, -0.35, 0.12] },
     right: GUN_HOLDS.grip, left: ARM_UNDER, refill: 24,
     tick: (g, mine) => armGyre(g, mine), trick: () => armGyreGo(),
@@ -301,7 +301,7 @@ Object.assign(GUNS, {
     say: "Two shots, one line: whatever they hit is pulled together. Right button: pull to yourself.",
     fire: 1.2, swap: 0.52, heavy: 1.4, noise: 18, drop: 3, sparks: 2, up: "cellIn",
     load: 2, gap: 0.42, hurt: 0.7,
-    kick: { back: 1.8, up: 2.2, cam: 0.01 }, sound: "tie", bore: 0.036, muzzle: [0.56, 0.036, 0],
+    kick: { back: 2.6, up: 3.2, cam: 0.015 }, sound: "tie", bore: 0.036, muzzle: [0.56, 0.036, 0],
     hold: { ready: [0.14, -0.185, 0.32], turn: [0, 0, 0], run: [0.13, -0.26, 0.27], runTurn: [0.4, -0.5, 0.2] },
     right: GUN_HOLDS.grip, left: ARM_THIN,
     shoot: g => armTie(g), trick: () => armTiePull(),
@@ -451,7 +451,7 @@ Object.assign(GUNS, {
     say: "It leaps from one to the next: the more there are, the worse. Right button: all of it into the floor round you.",
     fire: 1, swap: 0.48, heavy: 1.3, noise: 20, drop: -1, sparks: 0, up: "cellIn", dark: true,
     load: 5, gap: 0.5, hurt: 1, far: 8,
-    kick: { back: 0.9, up: 1.4, cam: 0.006 }, sound: "arc", bore: 0.036, muzzle: [0.45, 0.036, 0],
+    kick: { back: 1.7, up: 2.4, cam: 0.01 }, sound: "arc", bore: 0.036, muzzle: [0.45, 0.036, 0],
     hold: { ready: [0.155, -0.2, 0.31], turn: [0, 0, 0], run: [0.13, -0.27, 0.27], runTurn: [0.4, -0.5, 0.2] },
     right: GUN_HOLDS.grip, left: ARM_UNDER,
     shoot: g => armArc(g), trick: () => armArcRing(),
@@ -812,7 +812,7 @@ Object.assign(GUNS, {
 // a thrown thing is only in the hand while there is one
 function armCanMove(P, G, S) {
   const no = S.load[S.id] < 1 && !(S.state === "reload" && S.t > 0.42);
-  for (const n in P) if (!n.startsWith("fire")) P[n].hidden = no;
+  for (const n in P) P[n].hidden = no;
 }
 const ARM_IDS = Object.keys(GUNS);
 
@@ -820,8 +820,8 @@ const ARM_IDS = Object.keys(GUNS);
 const SWINGS = {
   stab: [[0, 0, 0, 0, 0, 0, 0], [0.2, 0.05, 0.03, -0.1, -0.25, 0.25, 0.3], [0.45, -0.13, 0.08, 0.2, -0.62, 0.42, 0.6], [0.6, -0.13, 0.07, 0.18, -0.6, 0.42, 0.6], [1, 0, 0, 0, 0, 0, 0]], // prettier-ignore
   cut: [[0, 0, 0, 0, 0, 0, 0], [0.22, 0.09, 0.12, -0.04, 0.35, 0.85, 0.5], [0.45, -0.12, 0.05, 0.14, -0.6, -0.2, -0.7], [0.62, -0.26, -0.05, 0.06, -0.85, -0.95, -0.9], [1, 0, 0, 0, 0, 0, 0]], // prettier-ignore
-  hook: [[0, 0, 0, 0, 0, 0, 0], [0.22, 0.05, 0.15, 0, 0.3, 0.4, 0.2], [0.42, -0.06, 0.12, 0.2, -0.75, 0.35, 0.1], [0.7, 0.0, 0.0, -0.08, -0.35, 0.3, 0.3], [1, 0, 0, 0, 0, 0, 0]], // prettier-ignore
-  slam: [[0, 0, 0, 0, 0, 0, 0], [0.34, 0.03, 0.33, -0.12, 0.85, 0.35, 0.5], [0.42, 0.02, 0.33, -0.1, 0.85, 0.35, 0.5], [0.52, -0.12, 0.02, 0.12, -1.5, 0.35, 0.5], [0.66, -0.12, 0.0, 0.1, -1.55, 0.35, 0.5], [1, 0, 0, 0, 0, 0, 0]], // prettier-ignore
+  hook: [[0, 0, 0, 0, 0, 0, 0], [0.22, 0.07, 0.07, -0.04, 0.3, 0.5, 0.25], [0.42, -0.06, 0.05, 0.22, -0.7, 0.3, 0.1], [0.7, 0.03, -0.03, -0.08, -0.35, 0.3, 0.3], [1, 0, 0, 0, 0, 0, 0]], // prettier-ignore
+  slam: [[0, 0, 0, 0, 0, 0, 0], [0.3, 0.09, 0.04, -0.1, 0.3, 0.62, 0.3], [0.41, 0.1, 0.05, -0.12, 0.36, 0.7, 0.32], [0.52, 0.05, -0.3, 0.2, -0.6, 0.3, 0.1], [0.58, 0.05, -0.27, 0.19, -0.55, 0.3, 0.1], [0.7, 0.05, -0.28, 0.16, -0.58, 0.3, 0.1], [1, 0, 0, 0, 0, 0, 0]], // prettier-ignore
   bat: [[0, 0, 0, 0, 0, 0, 0], [0.18, 0.08, 0.1, -0.08, -0.35, 0.9, -0.5], [0.42, -0.1, 0.12, 0.1, -0.75, -0.1, -0.7], [0.6, -0.28, 0.1, 0, -0.7, -0.9, -0.7], [1, 0, 0, 0, 0, 0, 0]], // prettier-ignore
   throw: [[0, 0, 0, 0, 0, 0, 0], [0.26, 0.09, 0.17, -0.2, 0.5, 0.2, 0.1], [0.46, -0.05, 0.2, 0.2, -0.6, 0.1, 0], [0.62, -0.1, 0.02, 0.2, -1.1, 0, 0], [1, 0, 0, 0, 0, 0, 0]], // prettier-ignore
   guard: [[0, 0, 0, 0, 0, 0, 0], [0.16, -0.15, 0.13, 0.03, -0.15, -0.95, -0.2], [0.6, -0.15, 0.13, 0.03, -0.15, -0.95, -0.2], [1, 0, 0, 0, 0, 0, 0]], // prettier-ignore
@@ -1635,7 +1635,10 @@ function armsTick(dt, mine) {
   const A = ARMS;
   A.t += dt;
   A.guard.t = Math.max(0, A.guard.t - mine);
-  for (const L of [A.beams, A.lines]) for (const q of L) if (q.t > 0 && (q.t -= dt) <= 0) q.m.hidden = true;
+  for (const L of [A.beams, A.lines]) for (let qI = 0, qL = L; qI < qL.length; qI++) {
+    const q = qL[qI];
+    if (q.t > 0 && (q.t -= dt) <= 0) q.m.hidden = true;
+  }
   if (GUN.away > 0) GUN.away -= mine;
   const P = A.play;
   if (P) {
@@ -1649,7 +1652,10 @@ function armsTick(dt, mine) {
   if (gone) A.fly = A.fly.filter(e => e.on);
   // the Echo listens as long as it is at your belt
   if (GUN.load.echo < GUNS.echo.load && GUN.have && (GUN.id === "echo" || GUN.belt.includes("echo")))
-    for (const s of FOES.shots) if (s.on && s.by && !s.ate && !s.mine) ((s.ate = true), (GUN.load.echo = Math.min(8, Math.floor(GUN.load.echo) + 1)), foeShotEnd(s, false), sfx("gulp", null, 0.8), lean("dodge.close")); // prettier-ignore
+    for (let sI = 0, sL = FOES.shots; sI < sL.length; sI++) {
+      const s = sL[sI];
+      if (s.on && s.by && !s.ate && !s.mine) ((s.ate = true), (GUN.load.echo = Math.min(8, Math.floor(GUN.load.echo) + 1)), foeShotEnd(s, false), sfx("gulp", null, 0.8), lean("dodge.close"));
+    } // prettier-ignore
   // the rattle
   const R = A.rattle;
   if (R && (R.t -= dt) <= 0)
@@ -1669,7 +1675,8 @@ function armsTick(dt, mine) {
     if (Math.random() < dt * 9)
       fxSpark(f.x + (Math.random() - 0.5) * 0.3, f.y + 0.03, f.z + (Math.random() - 0.5) * 0.3, 0, 1.7, 0, 0.9, 0.35);
     if ((f.s -= dt) > 0) continue;
-    for (const q of FOES.list) {
+    for (let qI = 0, qL = FOES.list; qI < qL.length; qI++) {
+      const q = qL[qI];
       if (q.dead || q.off || q.K.fly || len2(q.p.x - f.x, q.p.z - f.z) > 0.7) continue;
       f.s = 0.5;
       vset(AR, q.p.x - f.x, 0, q.p.z - f.z);
@@ -1687,7 +1694,8 @@ function armsTick(dt, mine) {
     else if (GUN.id === "tie") armBeamSet(A.lines[0], GUN.muz, a, 0.03);
     if (T.t > (T.b ? 0.6 : 7) || (!T.b && GUN.load.tie < 1)) A.tie = null;
   }
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.blind > 0) f.blind -= dt;
     if (!(f.tied > 0)) continue;
     f.tied -= dt;
@@ -1703,7 +1711,8 @@ function armsTick(dt, mine) {
   }
   // rushing on the Gyre's wheel
   if (A.rush > 0 && (A.rush -= mine)) {
-    for (const f of FOES.list) {
+    for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+      const f = fL[fI];
       const d = len2(f.p.x - BODY.x, f.p.z - BODY.z);
       if (f.dead || f.off || d > 1.15 || A.rushed.includes(f)) continue;
       A.rushed.push(f);
@@ -1880,15 +1889,30 @@ const ARMS_AT = {
   adrift: [["limpet", 2.2, -0.94, 21.4, 0.7, 2], ["elder", 2.2, -0.94, 20.7, 2.4]],
 }; // prettier-ignore
 function armLay(id, x, y, z, yaw = 0, n = 1, key = "") {
+  const made = PLACE.lain && PLACE.lain[key],
+    m = made || armLies(id, x, y, z, yaw),
+    e = { id, m, on: true, key };
+  if (made) delete PLACE.lain[key];
+  armUse(e, [x, y + 0.08, z], n, () => (m.hidden = true));
+  ARMS.lies.push(e);
+  return e;
+}
+// weapon `id` as it lies there
+function armLies(id, x, y, z, yaw = 0) {
   const m = armOne(id, PLACE.rooms[0], 0.11),
-    e = { id, m, on: true, key },
     c = Math.cos(yaw), s = Math.sin(yaw); // prettier-ignore
   Object.assign(m.mat, { 0: c, 2: s, 8: -s, 10: c, 12: x, 13: y, 14: z });
   Object.assign(m, { at: [x, y, z], room: roomAt(x, y + 0.2, z) || PLACE.rooms[0] });
   PLACE.movers.push(m);
-  armUse(e, [x, y + 0.08, z], n, () => (m.hidden = true));
-  ARMS.lies.push(e);
-  return e;
+  return m;
+}
+// those of a place that is still being made (17), so that none is made when you step in: armsLay finds them. PLACE.lain: by their keys
+function* armsSteps() {
+  PLACE.lain = {};
+  for (const [i, [id, x, y, z, yaw]] of (ARMS_AT[PLACE.id] || []).entries()) {
+    const key = PLACE.id + i;
+    if (!(fact("arms.got") || {})[key]) ((PLACE.lain[key] = armLies(id, x, y, z, yaw)), yield);
+  }
 }
 // the words to take it, and taking it
 function armUse(e, at, n, away) {
@@ -1896,7 +1920,7 @@ function armUse(e, at, n, away) {
   PLACE.uses.push({
     at, near: 2.1, floor: true,
     off: () => !e.on || (g.slot !== "throw" && armHas(e.id)),
-    say: () => (g.slot === "throw" ? `Take ${n > 1 ? n + " " : "the "}${g.name}${n > 1 ? "s" : ""}` : !g.slot && GUN.belt[0] && GUN.belt[1] && !GUNS[GUN.id]?.slot ? `Take the ${g.name}, put the ${GUNS[GUN.id].name} away` : `Take the ${g.name}`), // prettier-ignore
+    say: () => (g.slot === "throw" ? `Take ${n > 1 ? n + " " : "the "}${g.name}${n > 1 ? (/(s|sh|ch|x)$/.test(g.name) ? "es" : "s") : ""}` : !g.slot && GUN.belt[0] && GUN.belt[1] && !GUNS[GUN.id]?.slot ? `Take the ${g.name}, put the ${GUNS[GUN.id].name} away` : `Take the ${g.name}`), // prettier-ignore
     go() {
       e.on = false;
       away();

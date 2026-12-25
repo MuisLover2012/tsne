@@ -716,7 +716,7 @@ function mouthsHear(dt) {
   if (typeof HUD !== "undefined")
     for (let i = 0; i < HUD.bubbles.length; i++) {
       const b = HUD.bubbles[i];
-      if (b.heard || !b.person.feet) continue;
+      if (b.heard || b.wait > 0 || !b.person.feet) continue; // (wait: not their turn yet)
       b.heard = true;
       b.person.talk = 0.3 + b.text.length * 0.052;
     }
@@ -738,9 +738,11 @@ function sceneTick(dt) {
   if (!SCENES.used && PLACE.uses && PEOPLE.length) sceneUses();
   for (const id in SCENES.actors) actorStep(SCENES.actors[id], dt);
   for (let i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].feet) personMove(PEOPLE[i], dt);
-  // bodies are posed once for every drawn frame, not for every step of the clock
+  // bodies are posed once for every drawn frame, whatever the screen's pace and the world's (a slow moment), or they jerk along; `time` goes on
+  // with each one. Steps of the clock with no picture between them (tools) share a pose
   SCENES.acc += dt;
-  if (SCENES.acc < 1 / 70) return;
+  if (SCENES.acc < 1 / 70 && SCENES.posed === time) return;
+  SCENES.posed = time;
   const d = SCENES.acc;
   SCENES.acc = 0;
   for (let i = 0; i < PEOPLE.length; i++) {

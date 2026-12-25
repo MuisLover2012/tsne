@@ -59,7 +59,8 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     S(0.4);
     PLAYTEST.look(f.p.x, 1.3, f.p.z);
     foeHurt(f, 2, [1, 0, 0], [f.p.x - 0.15, 1.35, f.p.z], false);
-    out.stop = IMPACT.stop;
+    out.stop = f.lag;
+    out.world = IMPACT.stop;
     const t0 = FOES.t;
     S(0.03);
     out.still = FOES.t - t0;
@@ -70,7 +71,7 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     out.moved = f.p.x - x0;
     return out;
   });
-  say(r.stop > 0.02 && r.still < 0.01 && r.bits > 5 && r.moved > 0.1, `a hit: the world stops for ${(r.stop * 1000).toFixed(0)} ms, ${r.bits} bits fly, he is moved ${(r.moved * 100).toFixed(0)} cm`, r); // prettier-ignore
+  say(r.stop > 0.02 && r.world < 0.03 && r.still > 0.02 && r.bits > 5 && r.moved > 0.1, `a hit: he stops for ${(r.stop * 1000).toFixed(0)} ms, the room goes on, ${r.bits} bits fly, he is moved ${(r.moved * 100).toFixed(0)} cm`, r); // prettier-ignore
   await shot("hit");
   r = await p.evaluate(() => {
     const x0 = F0.p.x;
@@ -80,7 +81,7 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     return [stop, F0.dead, F0.rag.a[0] - x0];
   });
   await shot("last");
-  say(r[0] > 0.08 && r[1], `the last hit: ${(r[0] * 1000).toFixed(0)} ms, and he flies ${r[2].toFixed(1)} m in the first 0.3 s`, r);
+  say(r[0] > 0.03 && r[0] < 0.08 && r[1] && r[2] > 0.4, `the last hit: ${(r[0] * 1000).toFixed(0)} ms, and he flies ${r[2].toFixed(1)} m in the first 0.3 s`, r);
   r = await p.evaluate(() => { BODY.yaw += 0.5; for (let i = 0; i < 4; i++) (gunFire(GUNS[GUN.id]), S(0.12), (BODY.yaw += 0.05)); return IMPACT.marks.filter(m => m.t > 0).length; }); // prettier-ignore
   await shot("wall");
   say(r === 4, "four shots leave four marks", r);

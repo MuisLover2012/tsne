@@ -234,8 +234,14 @@ const GIRTH = new Float64Array(2),
   GIRTHS = new WeakMap(),
   GIRTH_N = 150;
 function girthAt(o, w, y) {
-  const T = GIRTHS.get(o) || girthTable(o, w),
-    i = Math.max(0, Math.min(GIRTH_N - 1, Math.round((y + 0.3) * 200)));
+  GIRTH[0] = y;
+  return girthIn(GIRTHS.get(o) || girthTable(o, w));
+}
+// the same for a person, with the height in GIRTH[0] (a number handed on is put on the heap)
+const girthOf = p => girthIn(GIRTHS.get(p.look) || girthTable(p.look, p.w));
+// what table T says at the height in GIRTH[0]
+function girthIn(T) {
+  const i = Math.max(0, Math.min(GIRTH_N - 1, Math.round((GIRTH[0] + 0.3) * 200)));
   GIRTH[0] = T[i];
   GIRTH[1] = T[i + GIRTH_N];
   return GIRTH;

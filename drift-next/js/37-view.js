@@ -7,6 +7,9 @@ const VIEW = {
   k: 0, p: null, key: "", wear: "", live: false, out: false, d: 0, t: 0, yaw: 0, v: 0, talk: 0, sit: false, sat: null, pinch: 0,
   boxes: [], at: [1e9, 0, 0], place: null, hid: [], guns: {}, gun: null, held: null, heldId: "", arms: [null, null],
   cam: { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 1.12, fade: 1 },
+  at0: [0, 0, 0], atV: [0, 0, 0], back: false, side: 0, dot: 0.2, // the camera's own: the spot it follows, and how far over your shoulder; 1 over how far off the dot is
+  body: new Float64Array(5), bodyV: new Float64Array(5), // how your figure holds itself: crouched, leaning ahead, to the side, turned at the waist, the way it faces
+  hang: [new Float64Array(8), new Float64Array(8)], // each foot off the deck, from your body: ahead, aside, up, heel, and how fast
 }; // prettier-ignore
 const VF = v3(), VR = v3(), VA = v3(), VB = v3(), VT = v3(), VO = v3(); // prettier-ignore
 
@@ -87,10 +90,14 @@ function viewRay(o, d, far, r) {
     const b = B[i],
       m = B[i + 1];
     let t0 = 0,
-      t1 = far;
+      t1 = far,
+      w = r;
+    // (nearer to it than the margin already: the margin is what there is, so it still stops the ray that goes in and not the one along it)
+    const by = Math.max(b.a[0] + m[0] - o[0], o[0] - b.b[0] - m[0], b.a[1] + m[1] - o[1], o[1] - b.b[1] - m[1], b.a[2] + m[2] - o[2], o[2] - b.b[2] - m[2]);
+    if (by < r) w = Math.max(0, by * 0.98);
     for (let j = 0; j < 3 && t0 < t1; j++) {
-      const lo = b.a[j] + m[j] - r,
-        hi = b.b[j] + m[j] + r;
+      const lo = b.a[j] + m[j] - w,
+        hi = b.b[j] + m[j] + w;
       if (Math.abs(d[j]) < 1e-6) {
         if (o[j] < lo || o[j] > hi) t1 = -1;
         continue;
@@ -100,7 +107,7 @@ function viewRay(o, d, far, r) {
       t0 = Math.max(t0, Math.min(u, v));
       t1 = Math.min(t1, Math.max(u, v));
     }
-    if (t0 < t1 && t0 > 0) far = t0; // (a box you are already inside of, by the margin, does not stop the ray)
+    if (t0 < t1 && t0 > 0) far = t0; // (a box you are already inside of does not stop the ray)
   }
   for (const q of PEOPLE) {
     if (q.hidden || !q.pos) continue;
@@ -114,18 +121,36 @@ function viewRay(o, d, far, r) {
   }
   return Math.max(0, far);
 }
+// the spot the camera goes with: your eyes without your steps, and from outside it comes a little after you, up and down more so
+function viewFollow(cam, k, dt) {
+  const A = VIEW.at0, V = VIEW.atV, S = BODY.see.eye, e = cam.eye; // prettier-ignore
+  // (what your steps and landings do to your own eyes is for your own eyes; a little of it is left)
+  for (let j = 0; j < 3; j++) VO2[j] = BODY.pose ? e[j] : e[j] + (lerp(S[j], e[j], 0.25) - e[j]) * k;
+  if (k < 0.02 || len3(A[0] - VO2[0], A[1] - VO2[1], A[2] - VO2[2]) > 1.3) {
+    vcopy(A, VO2);
+    vset(V, BODY.vx, 0, BODY.vz);
+  }
+  for (let j = 0; j < 3; j++) springTo(A, j, V, j, VO2[j], lerp(j === 1 ? 15 : 24, 46, GUN.aim), dt);
+  for (let j = 0; j < 3; j++) VO2[j] += (A[j] - VO2[j]) * k;
+  return VO2;
+}
+const VO2 = v3();
 // where the outside eye is: behind and over your right shoulder, its middle on the very spot your own eyes are on
 function viewCam(cam, dt) {
   const C = VIEW.cam,
     k = smooth(VIEW.k),
     talk = smooth(VIEW.talk),
-    cp = Math.cos(cam.pitch);
-  vset(VF, Math.cos(cam.yaw) * cp, Math.sin(cam.pitch), Math.sin(cam.yaw) * cp);
+    pitch = cam.pitch - FEEL.nod * k,
+    cp = Math.cos(pitch),
+    O = viewFollow(cam, k, dt);
+  vset(VF, Math.cos(cam.yaw) * cp, Math.sin(pitch), Math.sin(cam.yaw) * cp);
   vset(VR, -Math.sin(cam.yaw), 0, Math.cos(cam.yaw));
   viewBoxes();
   // the spot under the dot
   const hit = viewRay(cam.eye, VF, 14, 0);
-  for (let j = 0; j < 3; j++) VT[j] = cam.eye[j] + VF[j] * Math.max(0.6, hit);
+  // (when the dot goes over an edge from something near to something far, the camera turns to it softly, and quickly while you aim)
+  VIEW.dot += (1 / Math.max(0.6, hit) - VIEW.dot) * (1 - Math.exp(-(GUN.aim > 0.3 || GUN.firing ? 26 : 9) * dt));
+  for (let j = 0; j < 3; j++) VT[j] = cam.eye[j] + VF[j] / VIEW.dot;
   const q = TALK.on && TALK.person;
   if (q && q.head && talk > 0) {
     const h = q.head();
@@ -135,16 +160,18 @@ function viewCam(cam, dt) {
     side = lerp(0.46, 0.55, talk),
     up = lerp(0.12, 0.02, talk);
   // first out to the side as far as there is room, then back from there: a wall at your shoulder leaves the way behind open
-  const s = side * k > 1e-3 ? Math.min(side * k, viewRay(cam.eye, VR, side * k, 0.14)) : 0;
-  for (let j = 0; j < 3; j++) VO[j] = cam.eye[j] + VR[j] * s + (j === 1 ? up * k : 0);
+  const beside = side * k > 1e-3 ? Math.min(side * k, viewRay(O, VR, side * k, 0.27)) : 0,
+    s = (VIEW.side = k < 1 ? beside : beside < VIEW.side ? Math.min(beside + 0.06, lerp(VIEW.side, beside, 1 - Math.exp(-22 * dt))) : lerp(VIEW.side, beside, 1 - Math.exp(-6 * dt)));
+  for (let j = 0; j < 3; j++) VO[j] = O[j] + VR[j] * s + (j === 1 ? up * k : 0);
   for (let j = 0; j < 3; j++) VA[j] = -VF[j];
-  const room = back * k > 1e-3 ? viewRay(VO, VA, back * k, 0.16) : 0;
-  // in at once (never through), out softly; a little lag as you set off
-  VIEW.d = room < VIEW.d ? room : VIEW.d + (room - VIEW.d) * (1 - Math.exp(-7 * dt));
+  const room = back * k > 1e-3 ? viewRay(VO, VA, back * k, 0.12) : 0;
+  // in quickly, never nearer to the wall than a hand's breadth; out softly
+  VIEW.d = room < VIEW.d ? Math.min(room + 0.09, lerp(VIEW.d, room, 1 - Math.exp(-20 * dt))) : lerp(VIEW.d, room, 1 - Math.exp(-6 * dt));
+  if (k < 1) VIEW.d = Math.min(VIEW.d, back * k); // (going back into your own eyes it is there in time)
   for (let j = 0; j < 3; j++) C.eye[j] = VO[j] + VA[j] * VIEW.d;
   if (VIEW.d < 0.05 && s < 0.05) {
     C.yaw = cam.yaw;
-    C.pitch = cam.pitch;
+    C.pitch = pitch;
   } else {
     const x = VT[0] - C.eye[0],
       y = VT[1] - C.eye[1],
@@ -152,12 +179,77 @@ function viewCam(cam, dt) {
     C.yaw = Math.atan2(z, x);
     C.pitch = Math.atan2(y, len2(x, z));
   }
-  C.roll = cam.roll * (1 - k);
+  C.roll = cam.roll * (1 - 0.8 * k);
   C.fov = cam.fov;
   C.fade = cam.fade;
 }
 
 // ---------- the figure's body ----------
+// a foot off the deck, on a spring from your body: the legs stretch as you leave, one knee comes up and the other trails, both reach for the deck again;
+// in a slide one leg is stretched ahead and the other folded under you. As it comes down 12b goes on from there
+function viewHang(p, f, H, dt, air, slide, climb) {
+  const b = BODY, c = Math.cos(p.yaw), s = Math.sin(p.yaw), q = f.side, v = len2(b.vx, b.vz), run = clamp((v - 1.5) / 2.5, 0, 1), // prettier-ignore
+    w = slide ? 14 : 17; // prettier-ignore
+  f.hung = slide ? 2 : 1;
+  // (the foot that lands next at your own steps goes ahead: 08)
+  const lead = (Math.floor(b.step) & 1 ? 1 : -1) === q ? 1 : -1, rise = smooth(clamp((b.vy + 1.8) / 3.8, 0, 1)); // prettier-ignore
+  let ahead, up, heel, aside = q * 0.11 * p.k; // prettier-ignore
+  if (climb) ((ahead = 0.2), (up = lead > 0 ? 0.62 : 0.28), (heel = 0.5));
+  else if (slide) ((ahead = q < 0 ? 0.86 : 0.42), (up = 0.02), (heel = q < 0 ? -0.75 : 0.1), (aside *= q < 0 ? 0.8 : 1.7));
+  else ((ahead = lead * lerp(0.08, 0.34, run) + 0.03), (up = lerp(0.005, lead > 0 ? 0.3 : 0.17, rise)), (heel = lerp(0.03, lead > 0 ? 0.25 : 0.95, rise * lerp(0.4, 1, run))));
+  VIEW_TO[0] = ahead * p.k;
+  VIEW_TO[1] = aside;
+  VIEW_TO[2] = (up + BONE.ankle + Math.max(0, Math.sin(heel)) * BONE.ball * 0.8) * p.k;
+  VIEW_TO[3] = heel;
+  for (let j = 0; j < 4; j++) springTo(H, j, H, 4 + j, VIEW_TO[j], w, dt);
+  f.x = f.tx = p.x + H[0] * c + H[1] * s;
+  f.z = f.tz = p.z + H[0] * s - H[1] * c;
+  f.yaw = f.tyaw = f.fyaw = p.yaw;
+  f.gy = f.ty = p.base;
+  f.land = f.strike = 0;
+  f.fx = f.x;
+  f.fy = Math.max(p.base + (BONE.ankle - 0.01) * p.k, p.base + H[2]);
+  f.fz = f.z;
+  f.fheel = H[3];
+  f.swing = 1e-3;
+  f.free = true;
+  f.stride = false;
+  f.dur = 0.16;
+}
+const VIEW_TO = [0, 0, 0, 0];
+// where a foot is from your body and how fast it goes, kept while you walk: off the deck it goes on from that
+function viewHung(p, f, H, dt) {
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw), x = f.ankle[0] - p.x, z = f.ankle[2] - p.z; // prettier-ignore
+  VIEW_TO[0] = x * c + z * s;
+  VIEW_TO[1] = x * s - z * c;
+  VIEW_TO[2] = f.ankle[1] - p.base;
+  VIEW_TO[3] = f.heel || 0;
+  for (let j = 0; j < 4; j++) {
+    H[4 + j] = clamp((VIEW_TO[j] - H[j]) / dt, -9, 9);
+    H[j] = VIEW_TO[j];
+  }
+}
+// your feet are back on the deck: in a run the one ahead takes you and the other goes on with its step; else what is low stands where it is
+function viewDown(p, speed, vx, vz) {
+  const run = speed > 1.2 && p.feet[0].hung === 1, w = p.W; // prettier-ignore
+  for (let i = 0; i < 2; i++) {
+    const f = p.feet[i], low = f.hung === 2 || VIEW.hang[i][2] < (BONE.ankle + 0.06) * p.k; // prettier-ignore
+    f.hung = 0;
+    f.off = p.W[WK.stand] || 0.78; // (its step goes on from where a step begins: 12b)
+    f.gy = f.ty = p.base;
+    f.swing = run || !low ? 1e-3 : 0;
+    f.free = !run && !low;
+    f.stride = false;
+    f.dur = 0.2;
+    f.strike = low && !run ? Math.min(0, VIEW.hang[i][3]) : 0;
+  }
+  p.gap = 0.05;
+  if (!run) return void (w[WK.run] = 0);
+  w[WK.on] = 1;
+  w[WK.dx] = vx / speed;
+  w[WK.dz] = vz / speed;
+  p.ph = ((BODY.see.step % 2) + 2) % 2;
+}
 // its feet are those of everybody (12b), kept in time with your own footfalls; in the air and sliding they are drawn up or thrown ahead
 const VIEW_WAY = [[0, 0]];
 function viewFeet(p, dt, speed, air, slide, climb) {
@@ -167,32 +259,27 @@ function viewFeet(p, dt, speed, air, slide, climb) {
     const f = p.feet[i],
       q = f.side,
       off = air || slide || climb;
-    // (left far behind by a jump of place, a dodge or a sudden turn: it is put down under you)
-    if (off || len2(f.x - p.x, f.z - p.z) > 1.25 || Math.abs(f.gy - p.base) > 0.7) {
-      const ahead = slide ? 0.55 + i * 0.2 : climb ? 0.2 : air ? q * 0.14 : 0;
-      f.x = f.tx = p.x + s * 0.11 * q + c * ahead;
-      f.z = f.tz = p.z - c * 0.11 * q + s * ahead;
+    if (off) {
+      viewHang(p, f, VIEW.hang[i], dt, air, slide, climb);
+      continue;
+    }
+    // (left far behind by a jump of place, a dodge or a sudden turn: it is put down under you. In the air: where it is, not where it stood)
+    const up = f.swing > 0;
+    if (len2((up ? f.ankle[0] : f.x) - p.x, (up ? f.ankle[2] : f.z) - p.z) > 1.25 || Math.abs(f.gy - p.base) > 0.7) {
+      f.x = f.tx = p.x + s * 0.11 * q;
+      f.z = f.tz = p.z - c * 0.11 * q;
       f.yaw = f.tyaw = p.yaw;
       f.gy = f.ty = p.base;
       f.land = f.strike = 0;
-      if (off) {
-        // (where it is now, and from there: no foot jumps)
-        const up = climb ? 0.25 + (i ? 0.3 : 0) * climb : air ? 0.2 + i * 0.16 : 0.05, e = Math.min(1, 14 * dt); // prettier-ignore
-        f.fx = f.ankle[0] + (f.tx - f.ankle[0]) * e;
-        f.fy = Math.max(p.base + 0.05, f.ankle[1] + (p.base + up + 0.09 - f.ankle[1]) * e);
-        f.fz = f.ankle[2] + (f.tz - f.ankle[2]) * e;
-        f.fyaw = p.yaw;
-        f.fheel = slide ? -0.2 : 0.5;
-        f.swing = 1e-3;
-        f.free = true;
-        f.dur = 0.24;
-      } else f.swing = 0;
+      f.swing = 0;
+      f.free = f.stride = false;
     }
   }
   if (air || slide || climb) return void ((p.path = null), (p.W[WK.on] = 0));
+  if (p.feet[0].hung) viewDown(p, speed, BODY.vx, BODY.vz);
   p.path = speed > 0.22 ? VIEW_WAY : null;
-  p.lead = BODY.step;
-  p.leadLong = lerp(WALK.stride, WALK.runStride, clamp(BODY.pace - 1, 0, 1)) * (BODY.low > 0.5 ? 0.8 : 1);
+  p.lead = BODY.see.step;
+  p.leadLong = bodyStride(BODY.pace, BODY.low);
   stepFeet(p, dt, speed ? BODY.vx / speed : 0, speed ? BODY.vz / speed : 0);
 }
 // climbing or vaulting: is there an edge before you that your hands reach while you are off the deck? Its height, or 0; where, into VT
@@ -419,29 +506,37 @@ function viewSits(cam) {
   if (!P || viewLies()) return false;
   return P.legs ? bodyPoseAt(P.legs, P.t, 2) - BODY.y < 0.72 : cam.eye[1] - BODY.y < 1.4;
 }
+// one of the springs of how your figure holds itself (VIEW.body), without a bounce; how far it is
+function viewSpring(i, to, w, dt) {
+  springTo(VIEW.body, i, VIEW.bodyV, i, to, w, dt);
+  return VIEW.body[i];
+}
 // one frame of the figure: where it is, how it stands, then 12 poses it
 function viewBody(cam, dt) {
   const p = VIEW.p,
     b = BODY,
     M = MOVE,
     speed = len2(b.vx, b.vz),
-    floor = cam.eye[1] - lerp(WALK.eye, WALK.eyeLow, smooth(b.low)),
-    air = FIGHT.on && !b.ground && M.air > 0.08,
+    air = FIGHT.on && !b.ground && (M.air > 0.02 || b.vy > 1),
     slide = M.kind === "slide",
     seated = viewSits(cam),
     legs = b.pose && b.pose.legs;
   const room = roomAt(cam.eye[0], cam.eye[1], cam.eye[2]) || PLACE.rooms[0];
   p.hidden = false;
   p.stairs = !!PLACE.ground && b.ground && Math.abs(PLACE.ground(b.x, b.z) - b.y) < 0.02;
-  if (!p.stairs || Math.abs(p.base - b.y) > 0.6) p.base = b.y;
+  if (!p.stairs || Math.abs(p.base - b.y) > 0.6) p.base = b.see.y;
   // hips turn to the way you look at once when you aim or move, else as your own do (08c)
   const armed = typeof GUN === "object" && FIGHT.on && GUN.id,
     want = seated && VIEW.sit ? p.seat.yaw : armed || speed > 0.3 || TALK.on ? b.yaw : (b.hip ?? b.yaw),
-    turn = turnTo(VIEW.yaw, want) * (1 - Math.exp(-12 * dt));
-  VIEW.yaw += turn;
-  p.yaw = p.face = VIEW.yaw;
-  p.x = lerp(b.old[0], b.x, clamp(rest / STEP, 0, 1));
-  p.z = lerp(b.old[2], b.z, clamp(rest / STEP, 0, 1));
+    was = VIEW.yaw,
+    // (going askew, hips and feet turn a good part of the way to where you go, and your waist turns back: 08c)
+    askew = seated ? 0 : SELF.askew || 0;
+  VIEW.yaw += viewSpring(4, turnTo(VIEW.yaw, want), 15, dt);
+  VIEW.body[4] = 0;
+  const turn = turnTo(was, VIEW.yaw);
+  p.yaw = p.face = VIEW.yaw + askew * 0.6;
+  p.x = b.see.x;
+  p.z = b.see.z;
   if (legs) ((p.x = bodyPoseAt(legs, b.pose.t, 1)), (p.z = bodyPoseAt(legs, b.pose.t, 3)));
   else if (b.pose) ((p.x = cam.eye[0] - Math.cos(cam.yaw) * 0.06), (p.z = cam.eye[2] - Math.sin(cam.yaw) * 0.06));
   vset(p.pos, p.x, 0, p.z);
@@ -475,11 +570,19 @@ function viewBody(cam, dt) {
     hurt = FIGHT.on ? clamp(FIGHT.hurt || 0, 0, 1) : 0,
     ahead = (b.vx * Math.cos(p.yaw) + b.vz * Math.sin(p.yaw)) / 4,
     across = (-b.vx * Math.sin(p.yaw) + b.vz * Math.cos(p.yaw)) / 4;
-  p.crouchWant = FIGHT.down ? 1 : slide ? 1 : Math.max(b.low, dodge ? 0.45 : 0);
-  if (dodge || slide) p.crouch += (p.crouchWant - p.crouch) * Math.min(1, 14 * dt);
-  p.leanWant = VIEW.climb ? 0.3 : slide ? -0.45 : dodge ? clamp(ahead * 0.25, -0.35, 0.4) : clamp(ahead * 0.14, -0.1, 0.22) + b.low * 0.25 - hurt * 0.3 + (FIGHT.down ? 0.7 : 0);
-  p.tiltWant = clamp((dodge ? across * 0.22 : (turn / Math.max(dt, 1e-3)) * speed * -0.012) + across * 0.02, -0.4, 0.4);
-  p.twistWant = armed ? 0.22 : 0;
+  // (all of it on springs of your own weight: 12 is too calm for a body in a fight; a landing goes through the knees as it does for your own eyes: 66)
+  const give = clamp(-FEEL.now[FE.Y], -0.02, 0.17) * 2.4, rising = clamp(b.vy / 4, -1, 1), // prettier-ignore
+    spin = (turn / Math.max(dt, 1e-3)) * speed;
+  p.crouch = p.crouchWant = viewSpring(0, FIGHT.down ? 1 : slide ? 1.95 : Math.max(b.see.low, dodge ? 0.45 : 0) + (b.ground ? give : give * 0.5), 20, dt);
+  p.lean = p.leanWant = viewSpring(
+    1,
+    VIEW.climb ? 0.3 : slide ? -0.62 : dodge ? clamp(ahead * 0.25, -0.35, 0.4) : clamp(ahead * 0.14, -0.1, 0.22) + b.low * 0.25 - hurt * 0.3 + (FIGHT.down ? 0.7 : 0) + (air ? 0.08 + rising * 0.12 : give * 0.35),
+    13,
+    dt,
+  );
+  p.leanV = 0;
+  p.tilt = p.tiltWant = viewSpring(2, clamp((dodge ? across * 0.22 : spin * -0.012) + across * 0.02 + (slide ? 0.16 : 0), -0.4, 0.4), 12, dt);
+  p.twist = p.twistWant = viewSpring(3, armed ? 0.22 : 0, 9, dt) + askew * 0.6;
   // the head looks where you look, or at whoever you talk with
   const q = TALK.on && TALK.person;
   if (q && q.head) vcopy(p.lookAt, q.head());
@@ -490,9 +593,10 @@ function viewBody(cam, dt) {
   p.look_ = p.lookAt;
   p.G[GZ.rested] = 9;
   p.talk = 0;
-  if (!p.sitting && p.sit === 0 && air) p.hipY = b.y + BONE.hip * p.k - p.crouch * 0.34 * p.k;
+  if (!p.sitting && p.sit === 0 && air) p.hipY = b.see.y + BONE.hip * p.k - p.crouch * 0.34 * p.k;
   if (!p.sitting) viewHands(p, room);
   personPose(p, dt);
+  if (dt > 1e-4) for (let i = 0; i < 2; i++) if (!p.feet[i].hung) viewHung(p, p.feet[i], VIEW.hang[i], dt);
 }
 // hide what is yours from inside (hands, arms, the body you see looking down)
 function viewHideOwn() {
@@ -519,7 +623,8 @@ function viewPlace(cam) {
   viewCam(cam, dt);
   VIEW.live = true;
   // too near to see yourself from: your own hands stay, the figure does not
-  if (VIEW.d < 0.5) return viewShow(false);
+  VIEW.back = VIEW.d > (VIEW.back ? 0.5 : 0.6); // (at the very edge of it, no flicker)
+  if (!VIEW.back) return viewShow(false);
   viewBody(cam, dt);
   viewHideOwn();
 }

@@ -333,7 +333,8 @@ function spaceDraw(time) {
   SPLIT.d.fill(1e9);
   SPLIT.at.fill(0);
   if (P.draw) P.draw(time); // (sprites and lights of what moves)
-  for (const l of P.lights) {
+  for (let lI = 0, lL = P.lights; lI < lL.length; lI++) {
+    const l = lL[lI];
     const on = l.on ?? 1;
     if (on <= 0) continue;
     spaceLight(l.at[0], l.at[1], l.at[2], l.reach, l.c[0] * on, l.c[1] * on, l.c[2] * on);
@@ -372,7 +373,10 @@ function spaceDraw(time) {
   gl.uniform4fv(p.u.uAt, SPLIT.at);
   gl.uniform3fv(p.u.uLit, SPLIT.c);
   glUse(p.u.uSunMap, 0, spaceSunMap.tex);
-  for (const t of P.things) if (!t.hidden) spaceMesh(p, t);
+  for (let tI = 0, tL = P.things; tI < tL.length; tI++) {
+    const t = tL[tI];
+    if (!t.hidden) spaceMesh(p, t);
+  }
   gl.enable(gl.BLEND);
   gl.depthMask(false);
   // dust, then the sprites
