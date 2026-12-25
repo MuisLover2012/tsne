@@ -89,7 +89,7 @@ const HANDS_ON = {
     ["stillThrow", "And them too", "Let go, and the people who hang there fly along."] ] },
   knife: { name: "the Knife", skills: [
     ["knifeBack", "It knows the way home", "Throw it, and a moment later it is back in your hand."],
-    ["knifeReel", "Through the ribs", "One stab is enough for whoever reels."] ] },
+    ["knifeReel", "Through the ribs", "Stab whoever reels, and the one nearest to them reels too."] ] },
   baton: { name: "the Baton", skills: [
     ["batonJump", "Pass it on", "Touch one, and whoever stands close reels as well."],
     ["batonLong", "Come on, then", "You can hold it up much longer before a blow lands."] ] },

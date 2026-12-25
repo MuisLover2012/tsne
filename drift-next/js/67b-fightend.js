@@ -13,7 +13,8 @@ function fightGoesOn() {
 // the last one is down
 function fightEnds() {
   const E = FIGHTEND;
-  FIGHT.breath = FIGHT.most;
+  // (a great skill that ended it has its price first: your breath comes back by itself)
+  if (!(GREAT.rest > GREATS.rest - 1)) FIGHT.breath = FIGHT.most;
   // (what is left of a mark is whole again; a mark that is gone stays gone)
   const part = FIGHT.hp % 1;
   if (part > 0.001) FIGHT.hp = Math.ceil(FIGHT.hp);

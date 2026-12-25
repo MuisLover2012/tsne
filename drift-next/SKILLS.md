@@ -146,7 +146,7 @@ A weapon you use a lot changes in your hands. Each has its own count (`arms.tack
 | **The Echo** | **It hears more**: It swallows shots that pass much further from you. | **Listen to this**: Give back four or more at once, and all goes slow. |  |
 | **The Swap** | **That was not where I was**: Whoever you change places with sees nothing for a while. | **And back again**: Put somebody down soon after, and the shot was free. |  |
 | **The Still** | **Room to breathe**: Stand where things stand still, and your breath is full. | **And them too**: Let go, and the people who hang there fly along. |  |
-| **The Knife** | **It knows the way home**: Throw it, and a moment later it is back in your hand. | **Through the ribs**: One stab is enough for whoever reels. |  |
+| **The Knife** | **It knows the way home**: Throw it, and a moment later it is back in your hand. | **Through the ribs**: Stab whoever reels, and the one nearest to them reels too. |  |
 | **The Baton** | **Pass it on**: Touch one, and whoever stands close reels as well. | **Come on, then**: You can hold it up much longer before a blow lands. |  |
 | **The Breaker** | **Let it swing**: Your blow goes all the way round you. | **The deck remembers**: Every blow shakes the floor, not only one from the air. |  |
 | **The Iron** | **I'll take that**: Hook somebody, and the cell comes out of their gun. | **Come here. No, there**: Who you hook flies past you, into whoever is in the way. |  |

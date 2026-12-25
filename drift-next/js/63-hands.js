@@ -27,6 +27,16 @@ function skipTurn(from, dir) {
 const roundBack = (id, n = 1) => ((GUN.load[id] = Math.min(GUNS[id].load, GUN.load[id] + n)), sfx("cellIn", null, 0.35));
 // the cell is out of their gun
 const cellOut = f => f.K.gun && !f.empty && ((f.empty = true), sfx("cellOutSoft", f.p.pos, 1));
+// Through the ribs: whoever stands nearest to the one you stabbed reels as well
+function knifeOn(f) {
+  let near = null, far = 9; // prettier-ignore
+  foesRound(f.p.x, f.p.z, 5, (g, w, d) => {
+    if (g !== f && g.state !== "stagger" && d < far) ((near = g), (far = d));
+  });
+  if (!near) return;
+  foeStagger(near, [(near.p.x - f.p.x) / (far || 1), 0, (near.p.z - f.p.z) / (far || 1)], 0.8);
+  near.wait = Math.max(near.wait, 1.1);
+}
 // what a magnet drank flies to whoever is nearest it
 function magnetGive(e) {
   const L = [];
@@ -123,12 +133,13 @@ function gripsTick(dt, mine) {
     const how = deedHow(), id = GUN.id, mine = how === "hand" || (how === "gun" && !(f.alight > 0 && id !== "torch")); // prettier-ignore
     if (!mine) return hurt(f, n, dir, at, head, through);
     if (LEANS["arms." + id]) lean("arms." + id, 0.4);
-    if (id === "knife" && f.state === "stagger" && skill("knifeReel")) n = f.K.poise > 3 ? n * 2.5 : 99;
+    const ribs = id === "knife" && f.state === "stagger" && skill("knifeReel");
     f.knew = f.awake;
     hurt(f, n, dir, at, head, through);
     f.knew = undefined;
     if (id === "tack" && head && !GRIPS.twice && skill("tackHead")) roundBack("tack");
     if (id === "iron") GRIPS.hook = f;
+    if (ribs) knifeOn(f);
     if (f.dead) return;
     if (id === "maul" && skill("maulNail") && (f.nails = (f.nails || 0) + 1) >= 6) {
       f.nails = 0;

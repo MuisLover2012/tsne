@@ -1703,14 +1703,16 @@ function tries({ only, part }) {
       ab(
         "knifeReel",
         got => {
-          const [f] = one(got, "knife", 6);
-          foeStagger(f, [1, 0, 0], 0);
+          const L = set([[0, 6, 8.2, PI], [1, 7.5, 10.2, PI], [2, 8, 12, PI]], 5, 8.2, 0, got, "knife"); // prettier-ignore
+          [[6, 8.2], [7.5, 10.2], [8, 12]].forEach(([x, z], i) => (foeBack(L[i], x, z, PI), foeWake(L[i], false), (L[i].wait = 99))); // prettier-ignore
+          foeStagger(L[0], [1, 0, 0], 0);
+          face(L[0]);
           shoot();
           T.step(0.4);
-          return f.dead;
+          return [L[0].dead, L[1].state === "stagger", L[2].state === "stagger"];
         },
-        (a, b) => !a && b,
-        () => "one stab, and who reeled is down",
+        (a, b) => a[0] && !a[1] && b[0] && b[1] && !b[2],
+        () => "who reeled is down, and the nearest one reels; the third does not",
       ),
     batonJump: () =>
       ab(
