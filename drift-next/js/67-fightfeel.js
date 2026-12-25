@@ -249,10 +249,10 @@ function muzzleSmoke(n, v) {
   const m = GUN.muz, a = AIMD; // prettier-ignore
   for (let i = 0; i < Math.max(1, Math.round(n * 1.4)); i++) {
     const s = v * (1.2 + i * 0.9);
-    impactBit(6, m[0] + a[0] * 0.05, m[1] + a[1] * 0.05, m[2] + a[2] * 0.05, a[0] * s + BODY.vx * 0.6 + impactWild(0.5 * v), a[1] * s + 0.22 + impactWild(0.3 * v), a[2] * s + BODY.vz * 0.6 + impactWild(0.5 * v), 0.02 + 0.014 * Math.sqrt(n), 0.45 + 0.16 * n * Math.random() + 0.2 * v, SMOKE); // prettier-ignore
+    impactBit(6, m[0] + a[0] * 0.05, m[1] + a[1] * 0.05, m[2] + a[2] * 0.05, a[0] * s + BODY.vx * 0.6 + impactWild(0.5 * v), a[1] * s + 0.22 + impactWild(0.3 * v), a[2] * s + BODY.vz * 0.6 + impactWild(0.5 * v), 0.02 + 0.014 * Math.sqrt(n), 0.45 + 0.16 * n * Math.random() + 0.2 * v, MUZ_SMOKE); // prettier-ignore
   }
 }
-const SMOKE = [0.4, 0.42, 0.47];
+const MUZ_SMOKE = [0.4, 0.42, 0.47];
 // the fire into the list of discs (23), with the bits
 function muzzleFlash() {
   const M = MUZ, m = GUN.muz, K = M.kind, k = M.k, z = M.size * 0.068 * (1 - 0.45 * GUN.aim); // prettier-ignore
@@ -285,7 +285,7 @@ function shotThread(far) {
   const n = Math.min(16, Math.round(far * 1.6)), m = GUN.muz, a = AIMD; // prettier-ignore
   for (let i = 1; i <= n; i++) {
     const d = (i / n) ** 1.3 * far;
-    impactBit(6, m[0] + a[0] * d, m[1] + a[1] * d, m[2] + a[2] * d, impactWild(0.12) + a[0] * 0.3, 0.05 + impactWild(0.1), impactWild(0.12) + a[2] * 0.3, 0.014 + 0.004 * d, 0.5 + Math.random() * 0.35, SMOKE); // prettier-ignore
+    impactBit(6, m[0] + a[0] * d, m[1] + a[1] * d, m[2] + a[2] * d, impactWild(0.12) + a[0] * 0.3, 0.05 + impactWild(0.1), impactWild(0.12) + a[2] * 0.3, 0.014 + 0.004 * d, 0.5 + Math.random() * 0.35, MUZ_SMOKE); // prettier-ignore
   }
 }
 // your gun's fire, smoke and your eyes go on
@@ -297,7 +297,7 @@ function gunFeelTick(dt, mine) {
   if (M.heat > 0.55 && GUN.id && !(GUN.away > 0) && !GUN.firing && GUN.state === "ready" && MUZ_KIND[GUN.id] && (M.wisp -= dt) <= 0) {
     M.wisp = 0.09;
     gunAim();
-    impactBit(6, GUN.muz[0], GUN.muz[1], GUN.muz[2], impactWild(0.08) + BODY.vx * 0.5, 0.3 + impactWild(0.08), impactWild(0.08) + BODY.vz * 0.5, 0.008 + 0.006 * M.heat, 0.7 + 0.3 * M.heat, SMOKE); // prettier-ignore
+    impactBit(6, GUN.muz[0], GUN.muz[1], GUN.muz[2], impactWild(0.08) + BODY.vx * 0.5, 0.3 + impactWild(0.08), impactWild(0.08) + BODY.vz * 0.5, 0.008 + 0.006 * M.heat, 0.7 + 0.3 * M.heat, MUZ_SMOKE); // prettier-ignore
   }
 }
 {
