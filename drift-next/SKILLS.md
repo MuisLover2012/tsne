@@ -114,6 +114,21 @@ Data and rules: `js/24a-moves.js`, the mixes `js/24b-mixes.js` (what they do: `j
 | **She moves like you** | ship (late), dodge (late) | Dash with her just before a shot lands: it costs nothing, and she can do it again at once. |
 | **She drinks it** | ship (fire), endure (low) | When her coils are full of their shots, a bit of her closes up again. |
 
+## Kinds of weapon (js/24d-kinds.js, js/64b-kinds.js)
+Every weapon teaches its whole kind as well as itself (`lean("kinds.pistols")` beside `lean("arms.tack")`, the same amounts). What a kind brings works with each weapon in it, also
+with one you never held before, so a new gun is never strange. Steps: 6, 14, 23 (`KINDSTEP`). Relics and what you throw belong to no kind. A new gun must be put in a kind (`tools/skills.js` says so if not).
+An older save gets its kinds from what it learned of each weapon, at most up to the second step.
+
+| kind | first | second | third |
+|---|---|---|---|
+| **handguns** (tack, clerk, warrant, elder, skip, hush) | **Before they blink**: Take a handgun in your hand in the middle of a fight, and time slows. Then it needs a rest. | **Step and shoot**: Right after a dodge, your first round goes to the head of whoever is nearest to where you look. | **One for everybody**: Hit somebody else than the last time, and the round is back in the gun. |
+| **fast guns** (sparrow, stitch, gyre) | **It breathes for you**: Dodge or slide while you shoot, and it costs no breath. | **Button by button**: Keep hitting somebody and they come apart: first the plate they hold, then the cell out of their gun. | **Still warm**: Put somebody down, and for three seconds the gun doesn't use a single round. |
+| **rifles** (rasp, marcher, dray) | **The red one goes first**: The first round after you load bursts where it hits. | **When you are sure**: Aim for a moment before you shoot, and whoever you hit goes over, plate or not. | **It loads against your back**: Take your other gun in your hand. When you come back to the rifle, it is full. |
+| **sniper rifles** (needle, longhand, widow, anvil) | **Nothing in the way**: While you aim, you see whoever stands in front of you, through walls and steam. | **Gone before it lands**: Shoot while you crouch, and for two seconds nobody can find you. | **Not a miss**: A round that hits a wall comes off it, and finds whoever is near. |
+| **shotguns** (gate, broom, thresher) | **Powder in their eyes**: Whoever stands close before you when you shoot sees nothing for a moment. | **Thumb and shell**: While you run or slide, shells go in by themselves. | **One lump**: Crouch, and it shoots one lump of lead. It goes far, and throws over whoever it hits. |
+| **heavy weapons** (maul, lob, torch, arc, tie) | **Get off me**: Whoever comes too close while you shoot gets the whole thing in the chest, and goes over. | **What a relief**: Put it away for something lighter, and for four seconds dodges and slides cost no breath. | **The last of it**: When it runs empty it lets go of everything at once: all of them near you go over, and their shots go out. |
+| **hand weapons** (knife, baton, hammer, iron) | **One long step**: Strike at somebody who is just too far away, and you are there. | **Swat**: Your blow knocks shots out of the air. | **Your other hand**: Every blow that lands puts rounds in the gun at your belt. |
+
 ## The weapons (js/24c-hands.js, js/63-hands.js, js/64-plain-hands.js)
 A weapon you use a lot changes in your hands. Each has its own count (`arms.tack`), fed by every hit and a little by every shot, with the same limits a fight and a place. Its skills come one after another, at 5, 13, 22. They have a road of their own on the screen: a row for each weapon.
 

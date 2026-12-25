@@ -89,6 +89,8 @@ const ICONS = {
 const ICON_PATH = {};
 // each weapon as a few lines
 const ARM_SIGNS = {
+  pistols: "M4 8h13v4h-6l-1 5H6l1-5H4zM20 8v4", fast: "M3 9h11v4H3zM14 11h4M8 13l1 5M5 13l-1 4M20 7h2M20 11h2M20 15h2", rifles: "M2 13l5-2h15M9 11v-2h7v2M10 13l1 4M2 13v3l5-2", snipers: "M12 6a6 6 0 100 .1M12 3v5M12 16v5M3 12h5M16 12h5",
+  shotguns: "M2 11h9M11 11l10-6M11 11l10-2M11 11l10 2M11 11l10 6", heavy: "M3 8h10v7H3zM13 10h8M13 13h8M6 8V5h4v3M5 15v3M11 15v3", close: "M7 20v-8q0-3 3-3h5q3 0 3 3v5q0 3-3 3zM10 9V5M13 9V5M16 9V6",
   tack: "M4 8h15v4H11l-1 5H6l1-5H4z", maul: "M3 8h11v6H3zM14 9h7M14 13h7M6 14v3", gate: "M3 9h18M3 12h18M8 12l-3 5M3 9v3M21 9v3", needle: "M2 11h20M7 11l-3 5M9 8h5v3",
   clerk: "M6 9h11v3H11l-1 5H7l1-5H6z", warrant: "M4 8h16v5H11l-1 5H5l1-5H4z", elder: "M3 9h18v2H3zM8 8h5v6H8zM8 14l-3 4H3l2-6", sparrow: "M5 7h13v4H12l-1 9H8l1-9H5zM18 9h3",
   stitch: "M5 8h11v3H5zM16 9h4M11 11v8h2v-8M7 11l-1 4M2 7v5", marcher: "M2 9h18M2 9v5l5-3h9M11 11l1 5h2l-1-5M20 8v2M17 5h4M17 3h4", dray: "M2 8h13v5H8l-6 3zM15 10h7M20 8v4M11 13v4", broom: "M2 13l5-4h15M9 12h8v2H9zM2 13v3l5-3",
@@ -391,7 +393,9 @@ function treeLay() {
   const T = TREE;
   T.at = { you: { x: 0, y: 0, r: 0 } };
   // (only what you have become stands there; with all of them lent to you, all)
-  const near = id => !SKILL_AT[id].arm || [...(GUN.belt || []), GUN.arm, GUN.bag, GUN.id].includes(SKILL_AT[id].arm); // (lent: only of what you carry)
+  const near = id =>
+    !SKILL_AT[id].arm ||
+    [...(GUN.belt || []), GUN.arm, GUN.bag, GUN.id].some(g => g && [g, KIND_OF[g]].includes(SKILL_AT[id].arm)); // (lent: only of what you carry)
   T.order = [
     "you",
     ...(SKILLED.lent ? Object.keys(SKILL_AT).filter(id => SKILLED.got[id] || near(id)) : Object.keys(SKILLED.got)),
@@ -479,7 +483,7 @@ function treePanel() {
   const got = !!SKILLED.got[id], lent = SKILLED.lent && !got, key = skillKey(K); // prettier-ignore
   hudText(
     T.words,
-    `<h4>${skillMoves(K).replace(/^./, c => c.toUpperCase())}</h4><h2>${K.name}</h2><p>${K.say}</p>${key ? `<p class="key"><b>${key}</b></p>` : ""}${K.price ? `<p class="price">${K.price}</p>` : ""}<p class="deed">${treeWhy(K)}${K.of ? " Both together made this. They stay yours, and go on growing." : ""}</p>`,
+    `<h4>${skillMoves(K).replace(/^./, c => c.toUpperCase())}</h4><h2>${K.name}</h2><p>${K.say}</p>${key ? `<p class="key"><b>${key}</b></p>` : ""}${K.price ? `<p class="price">${K.price}</p>` : ""}<p class="deed">${treeWhy(K)}${K.of ? " Both together made this. They stay yours, and go on growing." : ""}${K.way === "kinds" ? ` It works with every one of them: ${KINDS_ON[K.arm].guns.map(g => GUNS[g].name).join(", ")}.` : ""}</p>`,
   );
   const B = i => (hudTouch() ? "" : `<b>${i ? hudKey(1) : menuKey()}</b>`);
   hudText(

@@ -267,7 +267,7 @@ function uiTick(dt) {
     uiMeterSet(el("vbr"), FIGHT.breath, FIGHT.most);
     if (UI.breath !== FIGHT.breath) (el("vital").style.setProperty("--breath", (UI.breath = FIGHT.breath) / FIGHT.most), 0);
     const g = GUN.id && gunNow(),
-      say = g ? `${g.slot === "hand" ? "" : `<b class="num">${uiDigits(GUN.load[GUN.id] + (g.slot === "throw" ? ARMS.stock[GUN.id] || 0 : 0), g.load > 9 ? 2 : 1)}</b>`}<s>${g.name || GUN.id}</s>` : "";
+      say = g ? `${g.slot === "hand" ? "" : `<b class="num">${uiDigits(GUN.load[GUN.id] + (g.slot === "throw" ? ARMS.stock[GUN.id] || 0 : 0), g.load > 9 ? 2 : 1)}</b>${ammoSay(GUN.id)}`}<s>${g.name || GUN.id}</s>` : "";
     hudText(el("vgun"), say);
     el("vital").classList.toggle("low", FIGHT.hp < 2);
   }

@@ -89,7 +89,7 @@ const DRL = v3();
     const load = GUN.load.broom;
     tick(dt, mine);
     if (load !== undefined && GUN.state === "reload" && GUN.load.broom === load + 1 && holds("broom", "broomTwo"))
-      GUN.load.broom = Math.min(GUNS.broom.load, load + 2);
+      GUN.load.broom += ammoDraw("broom", Math.min(GUNS.broom.load, load + 2) - GUN.load.broom);
     if (DRILL.go) ((DRILL.go = false), (GUN.rest = 0.03));
     // the hand on the hammer: the trigger may stay in
     if (GUN.firing && holds("elder", "elderFan")) GUN.asked = 0.1;

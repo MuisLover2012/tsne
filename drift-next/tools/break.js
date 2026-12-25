@@ -73,7 +73,8 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     const t = [];
     for (const u of PLACE.rooms[0].units) if (!u.broken) { const t0 = performance.now(); crateBreak(u, [1, 0, 0], 1.5); t.push(performance.now() - t0); S(0.1); } // prettier-ignore
     S(4);
-    const lost = PLACE.scrap.filter(s => s.on && !(s.y > -0.01 && s.y < 1.4)).length, moving = PLACE.scrap.filter(s => s.on && !s.still).length; // prettier-ignore
+    // (a piece may lie on a crate or a gallery, but it lies on something, and never above the ceiling)
+    const lost = PLACE.scrap.filter(s => s.on && !(s.y > -0.01 && s.y < 3 && s.y - scrapFloor(s.x, s.y, s.z) < 0.6)).length, moving = PLACE.scrap.filter(s => s.on && !s.still).length; // prettier-ignore
     tryBegin();
     S(0.2);
     return { ms: Math.max(...t), lost, moving, back: !PLACE.rooms[0].units.some(u => u.broken) && !PLACE.scrap.some(s => s.on) && !DRAW.lamps.some(l => l.fail === "broken") };

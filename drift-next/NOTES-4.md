@@ -207,3 +207,14 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
   (`lossTick`): Tamo finds his case empty as the two of you pass.
 - **Hints** (js/69-hints.js): one line at first need, each once, facts `hint.NAME`.
 - **Venn at the lift** (`vennRuns`): you walked past his shove, so he comes after you and asks. `job.shove` = lent: he sleeps in your bed; or tarnout: Hob goes.
+
+## Rounds run out (js/69c-ammo.js, tools/ammo.js)
+- Four kinds: short, long, shell, charge (`AMMO_KINDS`: which guns eat which). Counted in tins: `ammoHave()` = `LEDGER.facts.rounds`. One tin puts down two or three people in every gun (`AMMO_TIN` says how many shots it holds). The Gyre, the relics, hand weapons and thrown things need none.
+- `ammoDraw(id, n)` takes shots out of the pockets: whatever loads a gun from outside must go through it. What a skill gives back for a good shot (`roundBack`) stays free.
+- Finding: whoever falls leaves half a tin (a quarter without a gun); `ROUNDS_AT` lays tins in a place; boxes that are nobody's, and cells on the wrecks, bring some. `ammoFind(kind, tins)` gives them with a sound. Hesk and Tamo sell two tins at a time for the guns you have.
+- Never stuck: a place opens with one tin for the guns at your belt, after a fall two; an empty gun hits whoever stands before you. The arena and `PLACE.arms === false` are endless.
+
+## Things and people that come apart (js/68b-carve.js, 68c-bodies.js, 68d-things.js, tools/apart.js)
+- How it works, and how to place a column: FIGHT.md, "Things and people that come apart". The three files wrap functions of 22, 40 and 48 by name and load late: a file that wraps `foeHurt` after them must pass its arguments on.
+- Flying pieces (`scrapTick`, 48) turn back at a ceiling, and slide out of a wall towards you if they began in it.
+- Films without a graphics card go dark after a while: `drawPace` lowers `DRAW.level`, and the low levels are darker. Set `DRAW.auto = false` before you film.

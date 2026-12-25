@@ -411,3 +411,10 @@
 /* how long they still listen, by its name */
 #trade .patience { display: flex; align-items: center; gap: 0.7em }
 #trade .patience small { font-size: 0.82em; opacity: 0.62; flex: none; margin-right: 0.4em }
+/* thumbs: nothing narrower than a fingertip */
+@media (pointer: coarse) {
+  #trade .cells button,
+  #trade .leave {
+    min-width: 44px !important;
+  }
+}
