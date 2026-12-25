@@ -40,8 +40,8 @@ const GUN_NOTES = {
   },
   price: { bench: "It costs thirty cells. For a thing that pulls to the left.", kesh: "Tamo wants thirty for it. He won't say why. Kesh knows: because people pay it.", eyes: "The paper under the pistol says thirty." }, // prettier-ignore
   poker: { kesh: "Thirty cells is a good night at Kesh's table. That's what he wants me to think." },
-  paid: { maret: "Tamo gave four cells for it. Four. He should be reminded of that.", oke: "It cost Tamo four cells, and two to have it cleaned." },
-  back: { tess: "When Tamo's kettle is on he goes in the back, and he stays there till it's drunk.", drinker: "Dorrel: Tamo goes in the back for his kettle, and nobody watches the shop.", noor: "Noor has counted: Tamo goes in the back a good many times a day. Then the counter is empty." }, // prettier-ignore
+  paid: { kesh: "Kesh says Tamo gave four cells for that pistol. He says I should look at him when I say it.", maret: "Tamo gave four cells for it. Four. He should be reminded of that.", oke: "It cost Tamo four cells, and two to have it cleaned." },
+  back: { kesh: "Kesh: when Tamo's kettle sings, nobody minds the counter. He never said that.", tess: "When Tamo's kettle is on he goes in the back, and he stays there till it's drunk.", drinker: "Dorrel: Tamo goes in the back for his kettle, and nobody watches the shop.", noor: "Noor has counted: Tamo goes in the back a good many times a day. Then the counter is empty." }, // prettier-ignore
   secret: {
     noor: "Every tenth night two lane coats stand at Tamo's hatch. He talks, and they write. Then somebody gets taken.",
     hale: "Tamo tells the lane guards who pawned what. That's how they found Varrok's crew. If the Well knew that...",
@@ -182,7 +182,8 @@ function askMaret() {
     tell: { run: () => (asked("maret")(), storyKnow("pawn", "maret"), storyKnow("paid", "maret")), say: ["He had one. In there, my man. He took it down to Tamo, in the Well. For four cells, and he drank three.", "If you get it, don't bring it past my door."] },
   }); // prettier-ignore
 }
-change("bar", () => true, () => PLACE.uses.unshift(askRow("drinker", "Ask him about a gun", askDrinker))); // prettier-ignore
+// (Kesh's errand comes first: both rows sit at Dorrel's face)
+change("bar", () => true, () => PLACE.uses.unshift((row => ({ ...row, say: () => (keshWaits() && debtErrand() ? "" : row.say()) }))(askRow("drinker", "Ask him about a gun", askDrinker)))); // prettier-ignore
 change("well", () => true, () => PLACE.uses.unshift(askRow("tess", "Ask about a gun", askTess, 2.4), askRow("hale", "Ask about a gun", askHale), askRow("noor", "Ask what she has seen", askNoor), askRow("oke", "Ask about a gun", askOke, 2.4), askRow("lane2", "Ask her something", askLane, 2.4))); // prettier-ignore
 change("berth-row", () => true, () => PLACE.uses.unshift(askRow("maret", "Ask Maret about a gun", askMaret))); // prettier-ignore
 
@@ -223,7 +224,39 @@ function gunWay() {
   if (PLACE.id === "bar") return withWay();
   return PLACE.id === "berth-row" ? val((spot("lift").call || {}).at) : null;
 }
-const gunTask = () => (fact("story.knows.pawn") ? (fact("story.knows.price") ? "Get the gun from Tamo's pawnshop. He wants thirty cells" : "Get a gun: Tamo's pawnshop has one") : "Find a gun. Somebody will know where"); // prettier-ignore
+// what Tamo wants for it now: the thirty people talk of, until he named his own price; then what you brought it down to
+const PRICE = { n: 30, of: null, heist: null };
+function gunPrice() {
+  const deal = gearData().deals && gearData().deals.tamo,
+    cut = fact("heist.price");
+  if (!deal && !cut) return 30;
+  if (deal === PRICE.of && cut === PRICE.heist) return PRICE.n; // (his moods change it by the minute; what he said last is what you know)
+  const full = cut ? cut[0] : shopPrice("tamo", "tack"),
+    least = cut ? cut[1] : Math.max(1, Math.round(full * (SHOPS.tamo.trade.least || 0.6)));
+  return Object.assign(PRICE, { of: deal, heist: cut, n: Math.round(between(least, full, deal ? deal.k : 1)) }).n;
+}
+// the ways you know that need fewer cells, the one that waits for you first; "" when you know none
+function gunOther() {
+  const boots = fact("job.debt.plan") === "boots" && QUEST.cells >= 4;
+  if (keshWaits()) return boots ? "Kesh waits for what was in the boots" : "Kesh wants what is in Dorrel's boots";
+  if (fact("story.knows.secret") && !fact("heist.said") && (fact("story.knows.paid") || isFrom("guard"))) return "Or say to him what you know";
+  if (fact("story.knows.back")) return "Or wait till his kettle sings";
+  if (fact("story.knows.secret") && !fact("heist.said")) return "You know something about him. One more thing, and he'd listen";
+  if (QUEST.cells < 4) return fact("story.asked.kesh") || fact("card.debt") ? "Kesh, at the cards, may have something for you" : "Ask around: cells are not the only way";
+  return "";
+}
+const TASK = { t: 0, line: "" };
+function gunTask() {
+  if (!fact("story.knows.pawn")) return "Find a gun. Somebody will know where";
+  if (!fact("story.knows.price")) return "Get a gun: Tamo's pawnshop has one";
+  if (TASK.line && (CARDS.on || TRADE.on || TALK.on)) return TASK.line; // (your cells lie on a table: it can wait)
+  if (TASK.line && Math.abs(MINDS.clock - TASK.t) < 0.5) return TASK.line;
+  TASK.t = MINDS.clock;
+  const n = gunPrice(),
+    has = QUEST.cells,
+    more = has < n ? gunOther() : "";
+  return (TASK.line = `Get the gun from Tamo's pawnshop. ${n ? `He wants ${n} ${n === 1 ? "cell" : "cells"}, you have ${has || "none"}` : "He'll let you have it"}${more && ". " + more}`);
+}
 // back to his table
 function manWay() {
   if (PLACE.id === "bar") return val((spot("man").chair || {}).at);
