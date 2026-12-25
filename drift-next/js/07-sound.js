@@ -436,6 +436,7 @@ const SFX_TRIM = {
   adzap: 0.8, tack: 0.7, lightsOut: 0.82,
   shipslow: 0.55, cloud: 1.1, spark: 1.6, cellOut: 1.6, charge: 0.6, turn: 0.6, spit: 0.65, needle: 0.62, foeCall: 0.75, rattle: 0.75, shieldhit: 0.7, ironHit: 0.7,
   stagger: 0.8, slowIn: 0.8, foering: 0.85, clank: 0.8,
+  warrant: 0.72, elder: 0.68, marcher: 0.79, dray: 0.72, broom: 0.69, thresher: 0.76, longhand: 0.72, widow: 0.68,
 }; // prettier-ignore
 // how dark the ones are that were shrill (lowpass, Hz): the snap stays, the hiss and the ring at the top go
 const SFX_DARK = {
@@ -779,6 +780,10 @@ const BEDS = {
   ship: { tones: [98, 146.8, 196], air: 0.6, dark: 260, people: 0, loud: 0.9 },
   flight: { tones: [98, 146.8, 196], air: 0.2, dark: 220, people: 0, loud: 0.6 },
   arena: { tones: [77.8, 116.5, 155.6], air: 0.7, dark: 240, people: 0, loud: 0.8 },
+  raid: { tones: [92.5, 138.6, 185], air: 0.5, dark: 240, people: 0, loud: 0.9 },
+  cell: { tones: [73.4, 110, 146.8], air: 0.9, dark: 200, people: 0, loud: 0.9 },
+  adrift: { tones: [69.3, 103.8, 138.6], air: 0.35, dark: 190, people: 0, loud: 0.8 },
+  outside: { tones: [61.7, 92.5, 123.5], air: 0.1, dark: 160, people: 0, loud: 0.5 },
   other: { tones: [98, 146.8, 196], air: 0.6, dark: 280, people: 0, loud: 0.8 },
 };
 const BED = 0.0055; // how loud a bed is

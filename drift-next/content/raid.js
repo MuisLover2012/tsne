@@ -1045,7 +1045,7 @@ addLife("raid", () => {
   const So = Math.PI / 2, down = [0, -1, 0], G = RAID_G, freed = fact("raid.prisoner") === "freed"; // prettier-ignore
   return {
     people: [
-      { id: "orrin", ...FOLK.orrin, x: 14.9, z: 4.22, yaw: So, y: G },
+      { id: "orrin", ...FOLK.orrin, x: 14.9, z: 4.4, yaw: So, y: G },
       ...(freed ? [] : [{ id: "ansa", ...FOLK.ansa, x: 10.45, z: 2.46, yaw: So }]),
     ],
     items: [],

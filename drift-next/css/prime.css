@@ -249,12 +249,12 @@
 .ui13 #opts button > b {
   flex: none;
   width: 1.1em;
-  font-weight: 560;
-  font-size: 0.78em;
-  color: rgb(var(--ink) / 0.42);
+  font-weight: 600;
+  font-size: 0.84em;
+  color: rgb(var(--ink) / 0.68);
 }
 .ui13 #opts button.old {
-  color: rgb(var(--ink) / 0.48);
+  color: rgb(var(--ink) / 0.56);
 }
 .ui13 #opts button:hover {
   color: rgb(var(--ink));

@@ -460,6 +460,13 @@ function prmPaint(g, text, way, side, r, high, ink, wide = 0.62) {
       if (at < 0 || Math.abs(i - text.length / 2) < Math.abs(at - text.length / 2)) at = i;
   const L = at < 0 ? [text] : [text.slice(0, at), text.slice(at + 1)], z = Math.min(1, wide / k / Math.max(...L.map(t => g.measureText(t).width))); // prettier-ignore
   g.scale(z, z);
+  // (a dark edge first: the road and the lamps' stems run under the words)
+  g.lineJoin = "round";
+  g.lineWidth = 13;
+  g.strokeStyle = "rgb(12 10 9 / 0.85)";
+  g.globalAlpha = Math.min(1, +(ink.match(/([\d.]+)\)$/) || [0, 1])[1]);
+  L.forEach((t, i) => g.strokeText(t, 0, (i - (L.length - 1) / 2) * 42));
+  g.globalAlpha = 1;
   L.forEach((t, i) => g.fillText(t, 0, (i - (L.length - 1) / 2) * 42));
   g.restore();
 }

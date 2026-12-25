@@ -35,7 +35,7 @@ function* wellBack(W) {
     WOOD = [0.42, 0.29, 0.18];
   r.haze = 0.012;
   deckAndRoof(r, B.x0, B.z0, B.x1, B.z1, B.h, { worn: 1, c: [0.22, 0.19, 0.17], roof: [0.16, 0.13, 0.12] });
-  hullWall(r, "S", B.z1 - 0.004, B.x0, B.x1, B.h, [[...B.door, 2.05]], { c: WALL, worn: 0.5, core: 0, plain: [[B.x0, B.x1]] });
+  hullWall(r, "S", B.z1, B.x0, B.x1, B.h, [[...B.door, 2.05]], { c: WALL, worn: 0.5, core: 0, plain: [[B.x0, B.x1]] });
   const n = hullWall(r, "N", B.z0, B.x0, B.x1, B.h, [], { c: WALL, worn: 0.4, plain: [[11.9, 13.4]] }),
     e = hullWall(r, "E", B.x1, B.z0, B.z1, B.h, [], { c: WALL, worn: 0.4, plain: [[B.z0, B.z1]] }),
     w = hullWall(r, "W", B.x0, B.z0, B.z1, B.h, [[...B.crawl, VENT.top]], { c: WALL, worn: 0.5, core: 0.1, plain: [[-12.2, B.z1]] });
@@ -130,7 +130,7 @@ function* wellBack(W) {
   S.box(G.x - 0.01, 1.68, PAWN.z0 + 0.02, G.x + 0.01, 1.7, G.z, 15, SOFT);
   S.lamp(G.x, 1.6, G.z, { c: [1, 0.84, 0.56], dir: [0, -1, 0.02], power: 3.4, reach: 1.7, cone: 80, fill: 0.25, face: glow });
   const lid = new Mover("caselid", S, [G.x, G.y, G.z - G.d]);
-  for (const [a, b, q, d, k, f] of [[-G.w, 0.2, 0, G.w, 0.212, 2 * G.d], [-G.w, 0, 2 * G.d - 0.012, G.w, 0.2, 2 * G.d], [-G.w, 0, 0, -G.w + 0.012, 0.2, 2 * G.d - 0.013], [G.w - 0.012, 0, 0, G.w, 0.2, 2 * G.d - 0.013]]) lid.box(a, b, q, d, k, f, [0.5, 0.58, 0.56], { kind: "glass", solid: false });
+  for (const [a, b, q, d, k, f] of [[-G.w, 0.2, 0, G.w, 0.212, 2 * G.d], [-G.w, 0, 2 * G.d - 0.012, G.w, 0.2, 2 * G.d], [-G.w, 0, 0, -G.w + 0.012, 0.2, 2 * G.d], [G.w - 0.012, 0, 0, G.w, 0.2, 2 * G.d]]) lid.box(a, b, q, d, k, f, [0.5, 0.58, 0.56], { kind: "glass", solid: false });
   for (const s of [-1, 1]) for (const z of [0, 2 * G.d]) lid.box(s * G.w - 0.008, 0.198, z ? z - 0.012 : 0, s * G.w + 0.008, 0.216, z ? z + 0.004 : 2 * G.d, [0.6, 0.46, 0.2], { solid: false, wear: 1 });
   lid.box(-G.w, 0.198, 2 * G.d - 0.01, G.w, 0.216, 2 * G.d + 0.006, [0.6, 0.46, 0.2], { solid: false, wear: 1 });
   lid.box(-0.03, 0.0, 2 * G.d, 0.03, 0.07, 2 * G.d + 0.022, [0.6, 0.46, 0.2], { solid: false, wear: 1 });

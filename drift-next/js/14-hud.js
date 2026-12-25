@@ -376,7 +376,7 @@ function menuOpen(id, keep) {
   m.hidden = false;
   hudText(el("mhead"), `<h1>${head[0]}</h1><p>${head[1]}</p>`);
   hudText(el("mrows"), rows.map(([w, , t], i) => `<button data-i="${i}"${t ? ' class="turns"' : ""}>${w}</button>`).join(""));
-  hudText(el("mfoot"), foot);
+  hudText(el("mfoot"), foot && foot.split(" · ").map((w, i, a) => `<span>${w}${i < a.length - 1 ? " ·" : ""}</span>`).join(" ")); // (a key and what it does stay on one line)
   uiMenu(page);
   menuMark();
 }

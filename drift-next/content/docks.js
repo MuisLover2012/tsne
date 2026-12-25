@@ -502,7 +502,7 @@ addLife("docks", () => {
       person("dguard", -31.2, 15.35, N - 0.5),
       person("dock1", -20.4, 15.9, 0.2),
       person("dock2", -18.7, 16.1, W),
-      person("dock3", 5.4, 11.4, N),
+      person("dock3", 5.12, 11.13, N),
       person("dock4", 20, 14, W),
     ],
     items: [],
@@ -517,7 +517,7 @@ addLife("docks", () => {
           dock2: [["look", face("dock1")], folded, ["wait", 9], ["say", "Then count again.", 2], free, palm, ["wait", 1.8], ["rest", 0, 0.7], ["wait", 6]],
         },
       },
-      fitter: { auto: true, loop: true, acts: { dock3: [["look", [5.2, 1, 10]], ["set", "leanWant", 0.26], ["touch", 1, [5.3, 1.03, 10.4], down, 0.7, 0.3, "palm", [0, 0, -1]], ["wait", 1.4], ["touch", 1, [5.05, 1.03, 10.3], down, 0.5, 0.3, "palm", [0, 0, -1]], ["wait", 1.4], ["rest", 1, 0.7], ["set", "leanWant", 0], ["look", [-1, 2, 1]], ["wait", 4]] } }, // prettier-ignore
+      fitter: { auto: true, loop: true, acts: { dock3: [["look", [5.2, 1, 10]], ["set", "leanWant", 0.26], ["touch", 1, [5.3, 1.03, 10.52], down, 0.7, 0.3, "palm", [0, 0, -1]], ["wait", 1.4], ["touch", 1, [5.14, 1.03, 10.45], down, 0.5, 0.3, "palm", [0, 0, -1]], ["wait", 1.4], ["rest", 1, 0.7], ["set", "leanWant", 0], ["look", [-1, 2, 1]], ["wait", 4]] } }, // prettier-ignore
       runner: { auto: true, loop: true, acts: { dock4: [["walk", [[14, 14.6], [8, 14.4], [5, 15.6]], 1.15, So], ["look", [8, 1, 19]], ["wait", 3], ["look", null], ["walk", [[14, 15.4], [22, 14]], 1.15, W], ["wait", 4]] } }, // prettier-ignore
     },
   };
