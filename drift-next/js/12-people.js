@@ -268,7 +268,7 @@ function* personSteps(d, trial) {
   const p = {
     hk, sx, fat, sink: M ? M.sink : 0, key: JSON.stringify(o) + "/", trial,
     id: d.id, name: d.name || d.id, look: o, k, w,
-    x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, held: 0, letting: false, letX: 0, letZ: 0, letIdle: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
+    x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, shyX: 0, shyZ: 0, held: 0, letting: false, letX: 0, letZ: 0, letIdle: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
     base: d.y || 0, at: [d.x, d.y || 0, d.z], spot: [d.x, d.y || 0, d.z], pos: v3(d.x, d.y || 0, d.z), r: 0.26 + fat * 0.05, room: roomAt(d.x, 1 + (d.y || 0), d.z) || PLACE.rooms[0], movers: [], hidden: !!d.hidden,
     seat: null, sit: 0, sitting: false, free: null, crouch: 0, crouchWant: 0, lean: 0, leanWant: 0, leanV: 0, tilt: 0, tiltWant: 0, twist: 0, twistWant: 0,
     look_: null, lookAt: v3(), headYaw: 0, headPitch: 0, headVY: 0, headVP: 0, drop: 0, dropWant: 0, shut: false, blink: 2 + Math.random() * 4, nod: 0,
@@ -550,13 +550,14 @@ function giveWay(p) {
         !throughDoor(p.x, p.z, p.x + nx, p.z + nz)
       ) {
         p.aside = true;
+        if (pushing) townBump(p); // (69b: what they make of it)
         p.asideX = nx;
         p.asideZ = nz;
         break;
       }
     }
   }
-  if (!p.aside) return;
+  if (!p.aside) return void ((p.shyX || p.shyZ) && ((WANT.x = p.shyX), (WANT.z = p.shyZ))); // (a step back from you, face to you: 69b)
   if (len2(BODY.x - p.x, BODY.z - p.z) > 1.05 && d > 0.8) p.aside = false;
   else ((WANT.x = p.asideX), (WANT.z = p.asideZ));
 }
@@ -633,7 +634,7 @@ function letBy(p, dt, stopped) {
   p.held = stopped || pushedAt ? p.held + dt : Math.max(0, p.held - dt * 2);
   if (p.held > 0.5) {
     p.held = 0;
-    if (letSpot(p, pushing)) ((p.letting = true), (p.letIdle = 0));
+    if (letSpot(p, pushing)) ((p.letting = true), (p.letIdle = 0), pushing && townBump(p));
   }
   if (!p.letting) return;
   p.letIdle = pushing ? 0 : p.letIdle + dt;

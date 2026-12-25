@@ -99,7 +99,8 @@ function lawBook(kind, of, eyes, o) {
     if (LAW.mode !== "fight" && mindBody(guard) && lawReach()) lawAfter([mindBody(guard)], 0.6);
     return;
   }
-  const who = eyes.filter(id => !SILENT.includes(id) && lawWould(id, of, kind));
+  // (with a weapon on them they go nowhere: they tell once it is off them, 69b)
+  const who = eyes.filter(id => !SILENT.includes(id) && lawWould(id, of, kind) && !(id === of && townLater(id, { kind, of, n })));
   if (who.length) lawTeller(who, { kind, of, n });
 }
 // they know of it now
@@ -788,7 +789,7 @@ function lawTick(dt) {
   LAW.quiet = Math.max(0, LAW.quiet - dt);
   if (PLACE.lawShut) {
     const S = PLACE.lawShut,
-      go = lawWanted() && lawStand("well") !== "in" && !lawHid.on ? (len2(BODY.x - S.x, BODY.z - S.z) < 9 || S.k > 0.5 ? 1 : 0) : 0;
+      go = townShut() ? 1 : lawWanted() && lawStand("well") !== "in" && !lawHid.on ? (len2(BODY.x - S.x, BODY.z - S.z) < 9 || S.k > 0.5 ? 1 : 0) : 0;
     if (go && !S.go) (sfx("doorShut", [S.x, 1.6, S.z], 0.9), mindBody("runa") && say(mindBody("runa"), lawWanted() ? "Closed. Till they've found you." : "Closed. Closed!", 2.6));
     S.go = go;
     if (S.k !== go) ((S.k = go > S.k ? Math.min(1, S.k + dt * 1.3) : Math.max(0, S.k - dt * 0.7)), (S.m.at[1] = 1.42 * (1 - smooth(S.k))));

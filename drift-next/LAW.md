@@ -41,3 +41,7 @@ The page "Word" in the menu says all this in plain words.
 **7. Weapons.** One in your hand where a guard sees it: a word first ("Put that away"), and if you don't, he stops you ("what you carry"). Tools (Iron, Breaker) are no trouble. Forbidden: Lob, Gyre, Arc, Limpet:
 guards keep them for good when they stop you for it or lock you up. The rest lies in your locker. If the law takes the story's gun before you showed it, Tamo has it for sale again.
 **8. Prices.** What a keeper feels and what the Well says of you count once: the stronger of two that point the same way. A wanted face costs extra only as long as you are wanted. Nobody buys for more than six tenths of what they ask.
+
+**8. In front of people** (js/69b-town.js; `tools/law.js --only town`). Point a weapon at somebody in town (F, within 5 m) and it is a threat: by their nerve they stand, put their hands up, step back or run, and tell a guard once it is off them. Those near stop talking and look, step back or run after something bad; Runa drops her shutter.
+You bump into somebody or stare at them: they look round and say so, and remember it. Their first words fit what they know of you; story talks go on after that word. A line of a loop is heard twice, then rests 100 s and longer.
+Only a loop ever waits for this (`townHold`), never a scene of the story, and everybody goes back to their spot.
