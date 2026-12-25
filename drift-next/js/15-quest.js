@@ -237,6 +237,7 @@ function questTick(dt) {
   for (let i = QUEST.beats.length; i--; ) if (QUEST.beats[i].gone) QUEST.beats.splice(i, 1);
   QUEST.t += dt;
   withTick(dt);
+  hintTick(dt);
   const s = stepNow();
   if (!s) return;
   if (s.tick) s.tick(dt);
