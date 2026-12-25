@@ -6,7 +6,10 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); // prettier-ignore
   p.on("pageerror", e => say(false, "page: " + e.message + (e.stack || "").slice(0, 300)));
-  p.on("console", m => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && say(false, m.text().slice(0, 400)));
+  p.on(
+    "console",
+    m => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && say(false, m.text().slice(0, 400)),
+  );
   await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
   await p.goto("file://" + path.resolve(__dirname, "../index.html"));
   const shot = async n => { if (!pics) return; await p.evaluate(() => { for (const x of HUD.bubbles) x.t = 0; hudTell("", 0.01); frameDt = 0.001; hudTick(0.02); for (let i = 0; i < 4; i++) drawNow(); }); await p.screenshot({ path: `${pics}/${n}.jpg`, type: "jpeg", quality: 88 }); }; // prettier-ignore
@@ -46,8 +49,8 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     return { n, dead: F.dead, arm: F.p.gib.arm, sure: F.K.sure, was: K.sure };
   });
   say(!r.dead && r.arm[0] && r.sure < r.was, `an arm comes off after ${r.n} hits and he still stands; he aims worse`, r);
-  await p.evaluate(() => S(0.12)), await shot("1-arm");
-  await p.evaluate(() => (S(2), PLAYTEST.look(F.p.x, 0.9, F.p.z))), await shot("2-arm-later");
+  (await p.evaluate(() => S(0.12)), await shot("1-arm"));
+  (await p.evaluate(() => (S(2), PLAYTEST.look(F.p.x, 0.9, F.p.z))), await shot("2-arm-later"));
   r = await p.evaluate(() => {
     const q = F.p.gib.loose[0], y = q.a[1]; // prettier-ignore
     foeAway(F);
@@ -55,7 +58,11 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     S(0.3);
     return { y, still: q.still, gib: !!F.p.gib, whole: F.p.movers.every(m => !m.whole), sure: F.K.sure };
   });
-  say(r.y > 0 && r.y < 0.4 && r.still > 0 && !r.gib && r.whole && r.sure === 1, "the arm lies still on the deck; called back he is whole again", r);
+  say(
+    r.y > 0 && r.y < 0.4 && r.still > 0 && !r.gib && r.whole && r.sure === 1,
+    "the arm lies still on the deck; called back he is whole again",
+    r,
+  );
   await shot("3-whole");
   // what ends him, one after the other
   for (const [name, n, where, gun, want] of [
@@ -77,7 +84,18 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     }, [n, where, gun, String(want)]); // prettier-ignore
     say(r.dead && r.ok && r.bits > 8, `${name}: comes off, ${r.bits} cubes fly`, r);
     await shot(`4-${name}-a`);
-    r = await p.evaluate(() => (S(2.6), PLAYTEST.look(F.p.pos[0], 0.2, F.p.pos[2]), { rest: F.p.gib.loose.every(q => q.still > 0.4), under: F.p.gib.loose.some(q => q.a[1] < -0.02), bits: PLACE.bits.filter(s => s.on && !s.still).length, rag: F.rag.still }));
+    r = await p.evaluate(
+      () => (
+        S(2.6),
+        PLAYTEST.look(F.p.pos[0], 0.2, F.p.pos[2]),
+        {
+          rest: F.p.gib.loose.every(q => q.still > 0.4),
+          under: F.p.gib.loose.some(q => q.a[1] < -0.02),
+          bits: PLACE.bits.filter(s => s.on && !s.still).length,
+          rag: F.rag.still,
+        }
+      ),
+    );
     say(r.rest && !r.under, `${name}: all of it comes to rest`, r);
     await shot(`4-${name}-b`);
   }
@@ -91,7 +109,7 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
   });
   say(r.all && r.n >= 4, `a burst at his feet leaves nothing whole: ${r.n} pieces`, r);
   await shot("5-burst-a");
-  await p.evaluate(() => S(2.5)), await shot("5-burst-b");
+  (await p.evaluate(() => S(2.5)), await shot("5-burst-b"));
   // fists and sticks, and the setting
   r = await p.evaluate(() => {
     ALONE(1);
@@ -109,10 +127,12 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
   });
   say(!r.blunt && r.off, "a stick takes nothing off; with the setting off nobody comes apart", r);
   // things
-  r = await p.evaluate(() => {
-    ALONE(0);
-    return 0;
-  }).catch(() => 0);
+  r = await p
+    .evaluate(() => {
+      ALONE(0);
+      return 0;
+    })
+    .catch(() => 0);
   r = await p.evaluate(() => {
     Object.assign(TRY, { who: 0, mood: 2 });
     tryBegin();
@@ -122,9 +142,19 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     S(0.4);
     const u = (window.U = crateAt(10, 0.5, 5.9)), t = []; // prettier-ignore
     for (const [x, y] of [[-0.3, 0.75], [0.25, 0.6], [0, 0.3]]) { PLAYTEST.look(10 + x, y, 5.9); GUN.load[GUN.id] = 9; gunFire(GUNS[GUN.id]); const t0 = performance.now(); S(0.02); t.push(performance.now() - t0); S(0.3); } // prettier-ignore
-    return { holes: u.holes, broken: u.broken, boxes: u.m && u.m.list.length, solid: useRay([10, 0.5, 7.5], [0, 0, -1], 3), ms: Math.max(...t) };
+    return {
+      holes: u.holes,
+      broken: u.broken,
+      boxes: u.m && u.m.list.length,
+      solid: useRay([10, 0.5, 7.5], [0, 0, -1], 3),
+      ms: Math.max(...t),
+    };
   });
-  say(r.holes === 3 && !r.broken && r.solid < 1.7, `three shots, three holes (${r.boxes} boxes, ${r.ms.toFixed(1)} ms at most); it still stands`, r);
+  say(
+    r.holes === 3 && !r.broken && r.solid < 1.7,
+    `three shots, three holes (${r.boxes} boxes, ${r.ms.toFixed(1)} ms at most); it still stands`,
+    r,
+  );
   await shot("6-holes");
   r = await p.evaluate(() => {
     crateHurt(U, 9, 10, 0.5, 5.9, [0, 0, -1]);
@@ -147,8 +177,12 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     while (C1.column.t < 0 && n < 40) { PLAYTEST.look(20.3, 1 + (n % 5) * 0.2, 5.6 + (n % 3) * 0.1); GUN.load[GUN.id] = 9; gunFire(GUNS[GUN.id]); n++; S(0.25); if (C1.hp < 7 && !window.LK) (window.LK = LEAKS.list.length); } // prettier-ignore
     return { n, leaks: LK, holes: C1.holes, broken: C1.broken };
   });
-  say(r.n > 7 && r.n < 20 && r.leaks && !r.broken, `the column holds ${r.n} shots, leaks from ${r.leaks} places, and begins to hiss`, r);
-  await p.evaluate(() => S(0.4)), await shot("9-column-hiss");
+  say(
+    r.n > 7 && r.n < 20 && r.leaks && !r.broken,
+    `the column holds ${r.n} shots, leaks from ${r.leaks} places, and begins to hiss`,
+    r,
+  );
+  (await p.evaluate(() => S(0.4)), await shot("9-column-hiss"));
   r = await p.evaluate(() => {
     for (let i = 0; i < 80 && !C1.broken; i++) S(0.02);
     S(0.07);
@@ -156,7 +190,7 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
   });
   await shot("10-column-blows");
   say(r.broken && r.ray > 4.5, "it blows, and the way is clear", r);
-  await p.evaluate(() => S(3)), await shot("11-column-gone");
+  (await p.evaluate(() => S(3)), await shot("11-column-gone"));
   r = await p.evaluate(() => {
     const q = PLACE.rooms[0].pipes.find(q => q.a[1] > 4.7 && q.b[0] > 20), z = q.a[2]; // prettier-ignore
     bodyPlace(19, 12.6, Math.PI / 2);
@@ -169,7 +203,17 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
   });
   say(r.now > r.was, "a pipe that is shot leaks", r);
   await shot("12-leak");
-  r = await p.evaluate(() => (tryBegin(), S(0.2), { u: PLACE.rooms[0].units.every(u => !u.broken && !u.m), leaks: LEAKS.list.length, bits: PLACE.bits.filter(s => s.on).length }));
+  r = await p.evaluate(
+    () => (
+      tryBegin(),
+      S(0.2),
+      {
+        u: PLACE.rooms[0].units.every(u => !u.broken && !u.m),
+        leaks: LEAKS.list.length,
+        bits: PLACE.bits.filter(s => s.on).length,
+      }
+    ),
+  );
   say(r.u && !r.leaks && !r.bits, "begun again all is whole", r);
   await b.close();
   console.log(bad ? bad + " faults" : "all well");

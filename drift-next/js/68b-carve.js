@@ -13,7 +13,28 @@ function bitsReady() {
     m.box(-0.02, -0.02, -0.02, 0.02, 0.02, 0.02, [0.3, 0.3, 0.3], { solid: false, noShadow: true, wear: 0.4, rim: 0 });
     Object.assign(m, { scrap: true, hidden: true, mat: new Float32Array(ONE) });
     PLACE.movers.push(m);
-    PLACE.bits.push({ m, small: true, on: false, still: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, rx: 0, rz: 0, wy: 0, wx: 0, wz: 0, l: 1, t: 1, w: 1, down: 0 });
+    PLACE.bits.push({
+      m,
+      small: true,
+      on: false,
+      still: false,
+      x: 0,
+      y: 0,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      yaw: 0,
+      rx: 0,
+      rz: 0,
+      wy: 0,
+      wx: 0,
+      wz: 0,
+      l: 1,
+      t: 1,
+      w: 1,
+      down: 0,
+    });
   }
 }
 // one cube, about `size` wide, flies off in room r
@@ -45,7 +66,12 @@ function boxesCarve(L, c, r, s, edge, burn = 0.6) {
     const p = [...b.a], q = [...b.b]; // prettier-ignore
     for (let i = 0; i < 3; i++) {
       const u = Math.max(p[i], p[i] + Math.floor((c[i] - r1 - p[i]) / s) * s), v = Math.min(q[i], p[i] + Math.ceil((c[i] + r1 - p[i]) / s) * s); // prettier-ignore
-      if (u > p[i] + 1e-5) (part([...p], q.map((n, k) => (k === i ? u : n))), (p[i] = u));
+      if (u > p[i] + 1e-5)
+        (part(
+          [...p],
+          q.map((n, k) => (k === i ? u : n)),
+        ),
+          (p[i] = u));
       if (v < q[i] - 1e-5) (part(p.map((n, k) => (k === i ? v : n)), [...q]), (q[i] = v)); // prettier-ignore
     }
     const n = [0, 1, 2].map(i => Math.max(1, Math.round((q[i] - p[i]) / s))), w = n.map((v, i) => (q[i] - p[i]) / v), dark = b.c.map((v, i) => lerp(v, edge[i], burn)); // prettier-ignore

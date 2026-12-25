@@ -7,7 +7,8 @@ const MEAT = [[0.3, 0.03, 0.025], [0.2, 0.018, 0.02], [0.38, 0.07, 0.05], [0.14,
 const GBA = v3(), GBB = v3(), GBC = v3(), GBD = v3(), GBN = v3(); // prettier-ignore
 // tools that break or stun but never cut
 const GIB_BLUNT = ["baton", "iron", "tie", "flash", "steam", "magnet", "swap", "still"];
-const gibOf = p => (p.gib ||= { arm: [0, 0], leg: [0, 0], head: 0, all: false, mask: 0, sore: {}, loose: [], gone: new Set(), holes: 0, K: null });
+const gibOf = p =>
+  (p.gib ||= { arm: [0, 0], leg: [0, 0], head: 0, all: false, mask: 0, sore: {}, loose: [], gone: new Set(), holes: 0, K: null });
 
 // ---- where he was hit ----
 // the part of body p nearest to `at`: { part: "head" | "trunk" | "arm" | "leg", i: which side, far: 0 the upper bone, 1 the lower }
@@ -107,7 +108,8 @@ function gibLoose(p, pts, ms, r, dir, hard, front) {
   const n = pts.length, a = new Float64Array(n * 3), b = new Float64Array(n * 3), spin = impactWild(5), F = []; // prettier-ignore
   const vx = dir[0] * hard * (0.7 + Math.random() * 0.6) + impactWild(1.4), vy = 1.1 + Math.random() * 1.6 + hard * 0.28, vz = dir[2] * hard * (0.7 + Math.random() * 0.6) + impactWild(1.4); // prettier-ignore
   pts.forEach((v, i) => {
-    const q = i / (n - 1) - 0.5, w = [vx - dir[2] * spin * q, vy + impactWild(3) * q, vz + dir[0] * spin * q]; // (it turns over as it flies) // prettier-ignore
+    const q = i / (n - 1) - 0.5,
+      w = [vx - dir[2] * spin * q, vy + impactWild(3) * q, vz + dir[0] * spin * q]; // (it turns over as it flies) // prettier-ignore
     for (let j = 0; j < 3; j++) ((a[i * 3 + j] = v[j]), (b[i * 3 + j] = v[j] - w[j] / 120));
   });
   for (let i = 0; i + 1 < n; i++) F.push(frameBone(newFrame(), pts[i], pts[i + 1], front));
@@ -133,7 +135,8 @@ function gibPose(p) {
     for (const { m, k, R } of q.ms) {
       const f = q.F[k], M = m.mat; // prettier-ignore
       for (let c = 0; c < 4; c++)
-        for (let j = 0; j < 3; j++) M[c * 4 + j] = f.x[j] * R[c * 3] + f.y[j] * R[c * 3 + 1] + f.z[j] * R[c * 3 + 2] + (c === 3 ? f.p[j] : 0);
+        for (let j = 0; j < 3; j++)
+          M[c * 4 + j] = f.x[j] * R[c * 3] + f.y[j] * R[c * 3 + 1] + f.z[j] * R[c * 3 + 2] + (c === 3 ? f.p[j] : 0);
       m.hidden = p.hidden;
       m.room = q.room;
     }
@@ -155,7 +158,12 @@ function gibStep(p, q, dt) {
     for (let it = 0; it < 4; it++) {
       for (let i = 0; i + 1 < n; i++) {
         const o = i * 3, x = a[o + 3] - a[o], y = a[o + 4] - a[o + 1], z = a[o + 5] - a[o + 2], d = len3(x, y, z) || 1e-6, k = ((d - q.l[i]) / d) * 0.5; // prettier-ignore
-        ((a[o] += x * k), (a[o + 1] += y * k), (a[o + 2] += z * k), (a[o + 3] -= x * k), (a[o + 4] -= y * k), (a[o + 5] -= z * k));
+        ((a[o] += x * k),
+          (a[o + 1] += y * k),
+          (a[o + 2] += z * k),
+          (a[o + 3] -= x * k),
+          (a[o + 4] -= y * k),
+          (a[o + 5] -= z * k));
       }
       for (let i = 0; i < n; i++) ragSolid(q, i, q.r);
     }
@@ -164,7 +172,8 @@ function gibStep(p, q, dt) {
   if (!q.thud && q.t > 0.1 && q.on.some(v => v)) ((q.thud = true), sfx("limb", [a[0], a[1], a[2]], 0.7));
   q.still = most < 0.0012 ? q.still + dt : 0;
   if (q.t < 1.4 && (q.drip -= dt) < 0) ((q.drip = 0.045), impactBit(0, a[0], a[1], a[2], impactWild(0.8), 0.3, impactWild(0.8), 0.008 + Math.random() * 0.012, 6, RED)); // prettier-ignore
-  for (let i = 0; i + 1 < n; i++) (ragAt(GBA, a, i), ragAt(GBB, a, i + 1), vcopy(GBN, q.F[i].z), frameBone(q.F[i], GBA, GBB, GBN));
+  for (let i = 0; i + 1 < n; i++)
+    (ragAt(GBA, a, i), ragAt(GBB, a, i + 1), vcopy(GBN, q.F[i].z), frameBone(q.F[i], GBA, GBB, GBN));
   q.room = roomAt(a[0], a[1] + 0.2, a[2]) || q.room;
 }
 // arm or leg i of p comes off: whole (2), or below the elbow or knee (1)
@@ -180,7 +189,14 @@ function gibLimb(f, kind, i, much, dir, hard) {
   if (much === 2) {
     const body = arm ? P.chest : P.pelvis;
     intoMover(GBD, body, at);
-    gibStump(p, body, arm ? [GBD[0] * 0.86, GBD[1] - 0.02 * k, GBD[2]] : [GBD[0], GBD[1] - 0.03 * k, GBD[2]], arm ? 0 : 1, arm ? Math.sign(GBD[0]) || 1 : -1, (arm ? 0.056 : 0.075) * k);
+    gibStump(
+      p,
+      body,
+      arm ? [GBD[0] * 0.86, GBD[1] - 0.02 * k, GBD[2]] : [GBD[0], GBD[1] - 0.03 * k, GBD[2]],
+      arm ? 0 : 1,
+      arm ? Math.sign(GBD[0]) || 1 : -1,
+      (arm ? 0.056 : 0.075) * k,
+    );
     gibStump(p, top, [0, -0.01 * k, 0], 1, 1, R * 1.1 * k, 0);
   } else {
     gibStump(p, top, [0, -L * k, 0], 1, -1, R * k);
@@ -210,7 +226,15 @@ function gibHead(f, dir, hard, burst) {
     for (const m of ms) G.gone.add(m);
   } else {
     gibStump(p, P.head, [0, 0.02 * k, 0], 1, -1, 0.045 * k);
-    gibLoose(p, [top, at], [P.head, ...ms].map(m => [m, 0]), 0.085 * k, dir, hard, p.neck.z);
+    gibLoose(
+      p,
+      [top, at],
+      [P.head, ...ms].map(m => [m, 0]),
+      0.085 * k,
+      dir,
+      hard,
+      p.neck.z,
+    );
   }
   impactSpray(at, dir, 22, 1.4);
   GIB.bleed.push({ f, kind: "head", i: 0, much: 1, t: 0, wait: 0 });
@@ -224,7 +248,8 @@ function gibAll(f, dir, hard) {
   for (const i of [0, 1]) (gibLimb(f, "arm", i, 2, gibOut(dir), hard), gibLimb(f, "leg", i, 2, gibOut(dir), hard * 0.8));
   gibHead(f, gibOut(dir), hard, Math.random() < 0.3);
   // (the trunk still lies there as weights nobody sees, so whatever asks where he is finds the place)
-  for (const m of [P.chest, P.pelvis, ...(P.skirt || []), ...(P.cloak || [])]) gibBurst(p, m, dir, m === P.chest ? 26 : m === P.pelvis ? 16 : 3, 1.3);
+  for (const m of [P.chest, P.pelvis, ...(P.skirt || []), ...(P.cloak || [])])
+    gibBurst(p, m, dir, m === P.chest ? 26 : m === P.pelvis ? 16 : 3, 1.3);
   GIB.bleed = GIB.bleed.filter(q => q.f !== f);
 }
 const gibOut = dir => { const a = Math.atan2(dir[2], dir[0]) + impactWild(2.6); return [Math.cos(a), dir[1], Math.sin(a)]; }; // prettier-ignore
@@ -245,7 +270,15 @@ function gibHit(f, n, took, dir, at, head) {
     const key = w.part + w.i, sore = (G.sore[key] = (G.sore[key] || 0) + took); // prettier-ignore
     if (G.holes < 7 && took >= 0.35) (G.holes++, gibHole(p, m, at, dir, clamp(0.026 + 0.008 * force, 0.03, 0.055)));
     // an arm that has had enough comes off, and he fights on with the other. (Not the one hand that holds the stick or the knife)
-    if (w.part === "arm" && sore >= Math.max(1.4, f.K.hp * 0.3) && !G.arm[0] && !G.arm[1] && (f.K.gun || f.K.tool === "bar" || !w.i) && f.state !== "held") gibArmed(f, w, dir, hard);
+    if (
+      w.part === "arm" &&
+      sore >= Math.max(1.4, f.K.hp * 0.3) &&
+      !G.arm[0] &&
+      !G.arm[1] &&
+      (f.K.gun || f.K.tool === "bar" || !w.i) &&
+      f.state !== "held"
+    )
+      gibArmed(f, w, dir, hard);
     return;
   }
   // he falls to it
@@ -254,7 +287,8 @@ function gibHit(f, n, took, dir, at, head) {
     if (k > 2.3) return gibAll(f, dir, clamp(2.4 + force * 0.5, 3, 6.5));
     // whatever was nearest to it goes
     const near = [["arm", 0], ["arm", 1], ["leg", 0], ["leg", 1]].map(([kind, i]) => [kind, i, vdist(kind === "arm" ? p.arms[i].el : p.feet[i].knee, B.at) + Math.random() * 0.3]).sort((a, b) => a[2] - b[2]); // prettier-ignore
-    for (const [kind, i] of near.slice(0, k > 1.2 ? 3 : force > 1.2 ? 2 : 1)) gibLimb(f, kind, i, Math.random() < 0.6 ? 2 : 1, gibOut(dir), hard);
+    for (const [kind, i] of near.slice(0, k > 1.2 ? 3 : force > 1.2 ? 2 : 1))
+      gibLimb(f, kind, i, Math.random() < 0.6 ? 2 : 1, gibOut(dir), hard);
     return;
   }
   if (w.part === "head") {
@@ -299,10 +333,22 @@ function gibBleed(dt) {
     if (Math.sin(q.t * 9) < -0.2) continue;
     const e = q.kind === "arm" ? p.arms[q.i] : p.feet[q.i], k = 1 - q.t / 3.4; // prettier-ignore
     let at = p.neck.p, F = p.neck.y, s = 1; // prettier-ignore
-    if (q.kind === "arm") ((at = q.much === 2 ? e.sh : e.el), (F = q.much === 2 ? p.chest.x : e.upper.y), (s = q.much === 2 ? e.side : -1));
+    if (q.kind === "arm")
+      ((at = q.much === 2 ? e.sh : e.el), (F = q.much === 2 ? p.chest.x : e.upper.y), (s = q.much === 2 ? e.side : -1));
     if (q.kind === "leg") ((at = q.much === 2 ? e.hip : e.knee), (F = q.much === 2 ? p.pelvis.y : e.thigh.y), (s = -1));
     const v = (1 + Math.random()) * k * s;
-    impactBit(0, at[0], at[1], at[2], F[0] * v + impactWild(0.5), F[1] * v + 0.5 * k, F[2] * v + impactWild(0.5), 0.007 + Math.random() * 0.012, 7, RED);
+    impactBit(
+      0,
+      at[0],
+      at[1],
+      at[2],
+      F[0] * v + impactWild(0.5),
+      F[1] * v + 0.5 * k,
+      F[2] * v + impactWild(0.5),
+      0.007 + Math.random() * 0.012,
+      7,
+      RED,
+    );
   }
 }
 function gibTick(dt) {

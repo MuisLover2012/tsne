@@ -195,7 +195,7 @@ function prmTurn(c, m, a, tip) {
 // Only what is yours stands there. Each move that has changed is a road; its lamps stand along it in the order they came, two beside each other.
 // Every road leaves you and goes away into the dark; the deck turns until yours lies straight ahead. In metres from where you stand.
 // Each number twice: when you see all, and one. step: the turn from one road to the next; far: where the first row stands, and from row to row; pair: how far beside each other
-const PRM_ALL = ["throw", "crouch", "grab", "dodge", "leap", "run", "shoot", "arms", "endure", "speak", "ship"];
+const PRM_ALL = ["throw", "crouch", "grab", "dodge", "leap", "run", "shoot", "kinds", "arms", "endure", "speak", "ship"];
 let PRM_RING = PRM_ALL; // (those with something on them)
 const PRM_R = {
   step: [0.27, 0.6],
@@ -218,16 +218,18 @@ const prmWay = id => (SKILL_AT[id] ? PRM_RING.indexOf(SKILL_AT[id].way) : (PRM_R
 function prmLay() {
   PRM.spot = {};
   PRM.road = {};
+  PRM.back = {};
   const L = TREE.order.slice(1).map(id => SKILL_AT[id]);
   PRM_RING = PRM_ALL.filter(m => L.some(k => k.way === m));
   // (few roads stand further apart)
   PRM_R.step[0] = clamp(2.5 / Math.max(1, PRM_RING.length), 0.27, 0.5);
   PRM_R.size[0] = clamp(4.9 / Math.max(1, PRM_RING.length), 0.74, 0.96);
   PRM_RING.forEach((m, w) => {
-    if (m === "arms")
+    if (m === "arms" || m === "kinds")
       return prmArms(
         w,
-        L.filter(k => k.arm),
+        m,
+        L.filter(k => k.way === m),
       );
     const mine = L.filter(k => k.way === m && k.tier < 4), great = L.find(k => k.way === m && k.tier === 4), n = mine.length; // prettier-ignore
     PRM.road[m] = [...mine, ...(great ? [great] : [])].map(k => k.id);
@@ -246,11 +248,10 @@ function prmSize(T) {
   PRM.along = prmAlong(T.sel);
   prmPlace(T);
 }
-// the weapons: one road, and across it a row for each weapon, in the order they changed
-function prmArms(w, L) {
+// the weapons, and the kinds of weapon: one road each, and across it a row for each of them, in the order they changed
+function prmArms(w, m, L) {
   const arms = [...new Set(L.map(k => k.arm))];
-  PRM.road.arms = L.map(k => k.id);
-  PRM.back = {};
+  PRM.road[m] = L.map(k => k.id);
   arms.forEach((arm, row) => {
     const mine = L.filter(k => k.arm === arm).sort((a, b) => a.step - b.step);
     mine.forEach((k, i) => {
