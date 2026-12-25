@@ -513,7 +513,8 @@ function movesStep(dt) {
   FIGHT.calm = Math.max(0, (FIGHT.calm || 0) - dt);
   if (!FIGHT.calm) FIGHT.breath = Math.min(FIGHT.most, FIGHT.breath + dt / stageNow().back);
   // over the edge: it hurts, and you are back where you last stood
-  if (pit && !b.ground && !b.falling) b.falling = 0.001;
+  // (on the bottom too: a hand that was taking you to a thing can walk you in, and lets go down there)
+  if (pit && (!b.ground || b.y < -2.4) && !b.falling) b.falling = 0.001;
   if (b.falling && (b.falling += dt) > 0.05 && (b.y < -2.4 || (b.ground && pit))) {
     fightHurt(1, null, true);
     const yaw = b.yaw,

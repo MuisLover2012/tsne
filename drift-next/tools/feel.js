@@ -196,6 +196,28 @@ const PARTS = {
     out.push([/Dorrel/.test(p()), "and it is not forgotten at the next save"]);
     return out;
   },
+  // into the pit of the fight room, by yourself or walked in by a hand that then lets go: you are always put back
+  pit() {
+    const out = [];
+    for (const hand of [false, true]) {
+      placeStart("arena");
+      QUEST.on = false;
+      PLAYING = true;
+      S(2);
+      for (const f of FOES.list) f.off = true;
+      bodyPlace(13, 8, 0);
+      BODY.y = 0;
+      if (hand) INPUT.to = [0, 0];
+      let low = 0;
+      for (let i = 0; i < 200; i++) {
+        if (i === 100 && hand) INPUT.to = null;
+        S(1);
+        low = Math.min(low, BODY.y);
+      }
+      out.push([low < -2 && BODY.y > -0.1, `${hand ? "a hand walks you in" : "you fall in"}: ${low.toFixed(1)} m down, and back at ${BODY.y.toFixed(1)}`]);
+    }
+    return out;
+  },
 };
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); // prettier-ignore
