@@ -853,11 +853,14 @@ function gunsTick(dt, mine) {
     if (G.t >= (R.cell || R).on && !G.filled) {
       G.filled = true;
       if (g.slot === "throw") ARMS.stock[G.id]--;
-      G.load[G.id] = g.each ? G.load[G.id] + 1 : Math.max(G.load[G.id], g.refill || g.load);
+      // (thrown things have a stock of their own; the rest comes out of your pockets: 69c)
+      const has = G.load[G.id],
+        most = g.each ? has + 1 : Math.max(has, g.refill || g.load);
+      G.load[G.id] = has + ammoDraw(G.id, most - has);
     }
     if (G.t >= 1) {
       // (one by one: the next, until it is full or you want to shoot)
-      if (g.each && G.load[G.id] < g.load && !G.firing && !(G.asked > 0)) ((G.t = g.each), (G.told = 0), (G.filled = false));
+      if (g.each && G.load[G.id] < g.load && ammoLeft(G.id) > 0 && !G.firing && !(G.asked > 0)) ((G.t = g.each), (G.told = 0), (G.filled = false));
       else ((G.state = "ready"), (G.t = 0), g.slip && ((G.rest = Math.max(G.rest, g.gap * 0.95)), (PLAIN.pump = 0.2)));
     }
   }
@@ -873,8 +876,8 @@ function gunsTick(dt, mine) {
     if (!G.firing) G.whine = false;
     if (can && G.firing && G.spin >= 1 && G.load[G.id] > 0) gunFire(g);
   } else if (can && G.asked > 0 && G.load[G.id] > 0) ((G.asked = 0), gunFire(g));
-  if (can && G.load[G.id] <= 0 && g.reload && (G.firing || G.asked > 0)) (sfx("noBreath", null, 0.4), gunReload());
-  if (g.load === 1 && can && G.load[G.id] <= 0) gunReload();
+  if (can && G.load[G.id] <= 0 && g.reload && (G.firing || G.asked > 0)) (ammoLeft(G.id) > 0 && sfx("noBreath", null, 0.4), gunReload());
+  if (g.load === 1 && can && G.load[G.id] <= 0 && ammoLeft(G.id) > 0) gunReload();
   if (G.held && ((FIGHT.breath -= mine * 0.95), (FIGHT.calm = MOVE_SET.breath.wait), FIGHT.breath <= 0))
     ((FIGHT.breath = 0), breathHold(false));
   if (!g.sight || FIGHT.down) G.ads = false;

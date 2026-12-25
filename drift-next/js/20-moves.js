@@ -138,9 +138,9 @@ function moveSlide() {
   M.side = 0;
   M.rammed = 0;
   sfx("slide", null, 0.8);
-  if (skill("slideload") && GUN.id && GUN.load[GUN.id] < gunNow().load) {
+  if (skill("slideload") && GUN.id && GUN.load[GUN.id] < gunNow().load && ammoLeft(GUN.id) > 0) {
     // (the gun loads itself against your hip)
-    GUN.load[GUN.id] = gunNow().load;
+    GUN.load[GUN.id] += ammoDraw(GUN.id, gunNow().load - GUN.load[GUN.id]);
     if (GUN.state === "reload") ((GUN.state = "ready"), (GUN.t = 0));
     GUN.riseV -= 1.6;
     sfx("cellIn", null, 0.9);

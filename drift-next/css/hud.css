@@ -1974,3 +1974,21 @@ p.none {
 #glass b:nth-of-type(4) {
   top: calc(50% + 1.6vmin);
 }
+/* what you carry besides what is in your gun: small beside the shots, red when it is gone (69c) */
+#vgun .left {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15em;
+  opacity: 0.85;
+  margin-left: 0.4em;
+}
+#vgun .left::before {
+  content: "+ ";
+}
+#vgun .left.none::before {
+  content: "";
+}
+#vgun .left.none {
+  color: rgb(255 132 98);
+  opacity: 1;
+}
