@@ -77,6 +77,74 @@ const PARTS = {
     out.push([see().length === 2 && see()[0].w > see()[1].w, `a heavy blow from the right and a round from behind: ${see().map(q => q.w * 2)} wide`]);
     return out;
   },
+  // what warns you is heard over what you do yourself (dB over half a second, each rendered eight times)
+  async heard() {
+    arena();
+    bodyPlace(10, 8, 0);
+    S(5);
+    for (const f of FOES.list) ((f.awake = true), (f.off = false));
+    const near = d => [BODY.x - d, 1.3, BODY.z], out = []; // prettier-ignore
+    const db = async play => {
+      let e = 0;
+      for (let n = 0; n < 8; n++) {
+        const C = new OfflineAudioContext(2, 48000, 48000);
+        SOUND.warnT = -9;
+        play(soundGraph(C));
+        const b = await C.startRendering();
+        for (const c of [0, 1]) for (const v of b.getChannelData(c).subarray(2400, 26400)) e += v * v;
+      }
+      return Math.round(10 * Math.log10(e / 384000));
+    };
+    const one = (name, at, vol = 1) => db(g => sfx(name, at, vol, { graph: g, when: 0.05 })), own = (name, vol, gap, w) => db(g => { if (w) SOUND.warnT = 0.04; for (let t = 0.05; t < 0.5; t += gap) sfx(name, null, vol, { graph: g, when: t }); }); // prettier-ignore
+    const step = await one("step", null), foe = await one("rasp", near(8)), call = await one("foeCall", near(8), 0.9), tack = await own("tack", 1, 0.17), hushed = await own("tack", 1, 0.17, 1); // prettier-ignore
+    out.push([foe > step + 3 && call > step + 3, `in a fight: your step ${step}, their gun at 8 m ${foe}, their call ${call}`]);
+    out.push([hushed <= tack - 5, `your gun ${tack}, right after a warning ${hushed}`]);
+    const wind = await one("foewind", null, 0.75), gun = await own("shipgun", 0.4, 0.12, 1), comes = await one("shipalarm", null, 0.6); // prettier-ignore
+    out.push([wind > gun + 6 && comes > gun, `in the ship: a heavy shot's warning ${wind}, "somebody comes" ${comes}, your cannon then ${gun}`]);
+    const none = await one("noBreath", null, 0.5), dry = await one("dry", null);
+    out.push([none > -54 && dry > -44, `no breath ${none}, an empty gun ${dry}`]);
+    return out;
+  },
+  // the first space fight says what your hands can do, in the story too; and a lost one goes on from the raiders who got you
+  sky() {
+    const out = [], H = HELM; // prettier-ignore
+    for (const now of ["keys", "pad", "touch"]) {
+      H.taught = false;
+      placeStart("lane");
+      QUEST.on = true;
+      QUEST.step = "raid";
+      Object.assign(HUD, { menu: null });
+      PLAYING = true;
+      S(30);
+      helmSit(true);
+      H.away = null;
+      PLAYWITH.now = now;
+      PLACE.raid = "first";
+      spFightStart("first");
+      S(170);
+      const w = el("tell").innerText.replace(/\n+/g, " | ");
+      out.push([/fire/.test(w) && !el("tell").hidden, `${now}: ${w}`]);
+    }
+    PLAYWITH.now = "keys";
+    placeStart("flight");
+    QUEST.on = false;
+    PLAYING = true;
+    S(5);
+    H.wave = 2;
+    H.plates = 0;
+    H.dead = 0.001;
+    PLAYTEST.hold();
+    S(200);
+    KEYS.Space = true;
+    S();
+    KEYS.Space = false;
+    out.push([H.wave === 1 && !H.dead && H.plates === FLY.plates, `lost to the second lot, again: ${H.wave} beaten already, ${H.plates} plates`]);
+    S(150);
+    out.push([RAIDERS.filter(e => e.on).map(e => e.kind).join() === "hook,kite", `2.5 s later: ${RAIDERS.filter(e => e.on).map(e => e.kind)}`]);
+    spFightAgain();
+    out.push([H.wave === 0, "from the top still goes from the top"]);
+    return out;
+  },
 };
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); // prettier-ignore
