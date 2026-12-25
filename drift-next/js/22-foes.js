@@ -1092,9 +1092,12 @@ function foeShotEnd(s, spark) {
   }
   if (spark) for (let i = 0; i < 3; i++) fxSpark(s.x, s.y, s.z, -s.vx * 0.2, 0.7, -s.vz * 0.2, 2.6, 0.25);
 }
-// one shot goes on for `step` seconds, and meets what is in its way
-function foeShotStep(s, step, top) {
+// one shot goes on, and meets what is in its way. SHOT_BY: for how many seconds, and how high the top of you is (in a row, or both go on the heap)
+const SHOT_BY = new Float64Array(2);
+function foeShotStep(s) {
   const b = BODY,
+    step = SHOT_BY[0],
+    top = SHOT_BY[1],
     dt = ARMS.zones.length ? step * armsPace(s.x, s.y, s.z) : step; // (the Still, 43)
   s.t += dt;
   s.x += s.vx * dt;
@@ -1141,7 +1144,9 @@ function foeShotsTick(step) {
     if (!s.on) continue;
     // (a fast one goes in steps of a hand's width, so that nothing is thin enough to slip through)
     const n = s.round ? Math.max(1, Math.ceil((len3(s.vx, s.vy, s.vz) * step) / 0.15)) : 1;
-    for (let i = 0; i < n && s.on; i++) foeShotStep(s, step / n, top);
+    SHOT_BY[0] = step / n;
+    SHOT_BY[1] = top;
+    for (let i = 0; i < n && s.on; i++) foeShotStep(s);
     if (!s.on || s.round) continue;
     const d2 = (s.x - b.x) ** 2 + (s.z - b.z) ** 2;
     if (d2 < dn) ((dn = d2), (near = s));

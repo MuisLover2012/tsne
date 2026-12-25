@@ -43,3 +43,8 @@
   .ui13 #mtabs button { font-size: 0.75em; font-stretch: 100%; letter-spacing: 0; padding-inline: 2px }
   .ui13 #trade .about { padding-top: 14px }
 }
+/* ---- a game that waits for you: where, what you are on, and the newest thing you know ---- */
+.ui13 #start.start #mhead p b { font-weight: 600; color: rgb(var(--on)) }
+.ui13 #start.start #mhead p i { font-style: normal; opacity: 0.72 }
+@media (min-width: 900px) { .ui13 #start.start #mhead p:has(b) { max-width: 38em; font-size: 1em } }
+@media (max-height: 760px) and (min-aspect-ratio: 1/1) { .ui13 #start.start #mhead:has(p b) { padding-bottom: 2vh } .ui13 #start.start #mhead:has(p b) h1 { font-size: min(8vw, 14vh) } }

@@ -152,14 +152,15 @@ const soundEar = () => [BODY.x, BODY.y + lerp(WALK.eye, WALK.eyeLow, BODY.low ||
 // the middle of a door's opening (a door slides along x, or along z when axis is 2)
 const soundDoorway = m => (m.axis === 2 ? [m.at[0], 1.3, m.shut] : [m.shut ?? m.at[0], 1.3, m.at[2]]);
 // how a sound at `at` reaches you: loudness, side, how muffled (lowpass Hz)
-function soundPlaceAt(at) {
+// `carry`: something that is after you: it comes through from further off
+function soundPlaceAt(at, carry) {
   const ear = soundEar(),
     dist = Math.hypot(at[0] - ear[0], at[1] - ear[1], at[2] - ear[2]);
   const toward = p => {
     const a = Math.atan2(p[2] - ear[2], p[0] - ear[0]) - BODY.yaw;
     return clamp(Math.sin(a) * Math.min(1, dist / 1.5) * 0.8, -0.8, 0.8);
   };
-  const out = { v: clamp(1.1 - dist / 22, 0, 1) / (1 + Math.max(0, dist - 1) * 0.16), pan: toward(at), lp: 16000 };
+  const out = { v: carry ? clamp(1.15 - dist / 42, 0, 1) / (1 + Math.max(0, dist - 1) * 0.06) : clamp(1.1 - dist / 22, 0, 1) / (1 + Math.max(0, dist - 1) * 0.16), pan: toward(at), lp: 16000 };
   if (dist > 0.6 && PLACE && soundBlocked(ear, at)) {
     // round the corner through an open door, or else through the wall
     const door = SOUND.doors.find(m => {
@@ -181,7 +182,7 @@ function soundChain(g, at, o = {}) {
     wet = C.createGain();
   lp.type = "lowpass";
   lp.Q.value = 0.5;
-  let p = at && !o.flat ? soundPlaceAt(at) : { v: 1, pan: 0, lp: 16000 };
+  let p = at && !o.flat ? soundPlaceAt(at, o.carry) : { v: 1, pan: 0, lp: 16000 };
   if (!Number.isFinite(p.v + p.pan + p.lp)) {
     console.warn(`sound: no way to place ${JSON.stringify(at)} from ${[BODY.x, BODY.y, BODY.z, BODY.yaw, BODY.low]}`);
     p = { v: 1, pan: 0, lp: 16000 };
@@ -430,16 +431,16 @@ function soundSpot(name, at) {
 }
 // other files' recipes brought to level: no bang peaks over 0.6 on its own (the limiter is for when many meet); one is raised to be heard
 const SFX_TRIM = {
-  meteor: 0.68, breach: 0.76, fuse: 0.74, fallclamp: 0.62, lob: 0.72, burst: 0.62, arcRing: 0.7,
-  noBreath: 2.5, maul: 0.8, gate: 0.5, blast: 0.57, slam: 0.57, hullhit: 0.72,
+  meteor: 0.68, breach: 0.76, fuse: 0.66, fallclamp: 0.62, lob: 0.72, burst: 0.58, arcRing: 0.7,
+  rasp: 0.78, tailDrop: 0.93, sting: 0.92, crate: 0.94, adknock: 0.95, tailPing5: 0.95, noBreath: 9, dry: 2, whizz: 1.7, maul: 0.72, gate: 0.5, blast: 0.57, slam: 0.57, hullhit: 0.72,
   bodyFall: 0.85, hitlast: 0.8, shipheavy: 0.75, foeboom: 0.7,
   adhiss: 0.6,
   adfill: 0.8,
   adtear: 0.65,
-  adzap: 0.8, tack: 0.7, lightsOut: 0.82,
+  adzap: 0.8, tack: 0.63, lightsOut: 0.82,
   shipslow: 0.55, cloud: 1.1, spark: 1.6, cellOut: 1.6, charge: 0.6, turn: 0.6, spit: 0.65, needle: 0.62, foeCall: 0.75, rattle: 0.75, shieldhit: 0.7, ironHit: 0.7,
   stagger: 0.8, slowIn: 0.8, foering: 0.85, clank: 0.8,
-  warrant: 0.66, elder: 0.52, marcher: 0.72, dray: 0.58, broom: 0.56, thresher: 0.56, longhand: 0.58, widow: 0.54, anvil: 0.56,
+  warrant: 0.62, elder: 0.47, marcher: 0.64, dray: 0.5, broom: 0.42, thresher: 0.56, longhand: 0.51, widow: 0.51, anvil: 0.47,
 }; // prettier-ignore
 // how dark the ones are that were shrill (lowpass, Hz): the snap stays, the hiss and the ring at the top go
 const SFX_DARK = {
@@ -457,6 +458,16 @@ const SFX_DARK = {
 }; // prettier-ignore
 // the ones with a tune keep their pitch, and steps have their own; all others differ a little each time
 const SFX_TUNED = new Set(["step", "stepSoft", "land", "earned", "shiplock", "shieldup", "shipalarm"]);
+// what tells you that somebody is after you: so much louder than its recipe, and for a moment your own gun and boots step back for it
+const SFX_WARN = { gunUp: 6, heave: 1.6, charge: 1.6, knives: 1.6, foeCall: 1.6, droneWind: 1.8, foewind: 1.9, shipalarm: 3.4 };
+const WARN_TIME = 0.5; // (seconds)
+// how loud your own noise may be at `t`: a gun half as loud right after a warning, boots softer while somebody is awake
+function soundOwn(name, t) {
+  if (!SOUND.guns) SOUND.guns = new Set([...Object.values(GUNS).map(g => g.sound), "shipgun"]);
+  const since = t - (SOUND.warnT ?? -9), k = since >= 0 && since < WARN_TIME ? 0.45 : 1; // prettier-ignore
+  if (SOUND.guns.has(name)) return k;
+  return name === "step" && FIGHT.on && FOES.list.some(f => f.awake && !f.dead && !f.off) ? 0.42 * k : 1;
+}
 // play a sound by name at a spot (or in your ears when no spot is given). o (tests): { graph, when, flat }
 function sfx(name, at = null, vol = 1, o = {}) {
   if (name === "talk") return voiceSay(o.text || "Mm. Hm, yes.", at, o.voice, o.id, o);
@@ -464,7 +475,11 @@ function sfx(name, at = null, vol = 1, o = {}) {
     make = SFX[name];
   if (!g || !make) return;
   at = soundSpot(name, at);
-  const c = soundChain(g, at, { wet: SFX_WET[name], flat: o.flat, lp: SFX_DARK[name] });
+  const when = o.when ?? g.C.currentTime + 0.005,
+    own = at || o.flat ? 1 : soundOwn(name, when),
+    warns = o.flat ? 0 : SFX_WARN[name];
+  if (warns) SOUND.warnT = when;
+  const c = soundChain(g, at, { wet: SFX_WET[name], flat: o.flat, lp: SFX_DARK[name], carry: !!warns || (!!at && !!SOUND.guns && SOUND.guns.has(name)) });
   if (!c.heard) return;
   // the body's own steps pass the vol as speed; the rest as loudness
   const loud = name === "step" || name === "stepSoft" ? Math.min(1, 0.4 + vol * 0.6) : clamp(vol, 0, 1);
@@ -480,8 +495,8 @@ function sfx(name, at = null, vol = 1, o = {}) {
     soundKit(
       g,
       into,
-      loud * (SFX_TRIM[name] || 1),
-      o.when ?? g.C.currentTime + 0.005,
+      loud * (SFX_TRIM[name] || 1) * (warns || 1) * own,
+      when,
       SFX_TUNED.has(name) ? 1 : 0.96 + Math.random() * 0.08,
     ),
     vol,

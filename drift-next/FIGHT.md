@@ -24,6 +24,8 @@ second each), and **what is in the gun** (you see it on the gun).
 | leap | Space | over gaps, crates and shin-high shots | off walls, twice |
 | the slow moment | dodge at the last instant | the world runs at a fifth, you do not | longer, and shots you brush past come along with you |
 
+A dodge or leap pressed up to 0.15 s too early still counts; a gun or a load asked for while you take another gun comes after it (js/66b-asked.js; `tools/feel.js`).
+
 ## Six ways to play
 (How the guns are meant. The skills no longer follow these six: they follow your moves, see `SKILLS.md`.)
 
@@ -90,6 +92,6 @@ It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as th
 - Average bot, 25 Dec, Tack, Warrant and Rasp against small groups: moving and dodging 89%, behind a crate 77%, standing still 63%; against seven 80, 33 and 0%.
 
 ## Controller (js/14d-pad.js)
-One layout everywhere: A jump, B crouch (while you run: slide), X use or reload, Y the second thing or the next weapon, LB dodge, RB iron, LT aim, RT
+One layout everywhere: A talk (`padTalks`: a person in front of you, nobody after you) or jump, View what you carry, B crouch (while you run: slide), X use or reload, Y the second thing or the next weapon, LB dodge, RB iron, LT aim, RT
 shoot, click the left stick to run. Words that name a button write `{A}`, `{LB}`, `{VIEW}` and go through `padSay`, which knows Xbox, PlayStation and
 Nintendo names. The Controls page of the menus lists them all (`CONTROLS`): change it there when a button changes. Test: `tools/pad.js`.

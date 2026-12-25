@@ -42,7 +42,7 @@ function TOOLS() {
     if (m && !m.every(v => Number.isFinite(v))) mark || note("MARK", "is no place");
     mark = m ? [m[0], m[1], m[2], PLACE.id] : null;
     if (!Number.isFinite(BODY.x + BODY.y + BODY.z)) throw new Error("your body is lost");
-    if (BODY.y < -3 && !ADR.on) throw new Error("you fell out of the place");
+    if (BODY.y < -3 && !ADR.on && !FIGHT.down) throw new Error("you fell out of the place");
   };
   // two voices near you at once, or somebody in the middle of your talk
   const say0 = window.say;

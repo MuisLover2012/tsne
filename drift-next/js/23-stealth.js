@@ -116,6 +116,11 @@ function puffAdd(x, y, z, r, cr, cg, cb, a, seed, hot) {
   d[i + 8] = seed;
   d[i + 9] = hot; // prettier-ignore
 }
+// the same, for the ones there are many of: its ten numbers lie in PUFF_IN (handed on one by one each would be put on the heap)
+const PUFF_IN = new Float64Array(10);
+function puffPut() {
+  if (PUFF.n < PUFF.max) PUFF.data.set(PUFF_IN, PUFF.n++ * 10);
+}
 const PUFF_BALL = new Float64Array(3);
 // the program and the list of discs, made at load (drawMake in 06)
 function puffsMake() {
