@@ -218,3 +218,7 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 - How it works, and how to place a column: FIGHT.md, "Things and people that come apart". The three files wrap functions of 22, 40 and 48 by name and load late: a file that wraps `foeHurt` after them must pass its arguments on.
 - Flying pieces (`scrapTick`, 48) turn back at a ceiling, and slide out of a wall towards you if they began in it.
 - Films without a graphics card turn coarse after a while: `drawPace` lowers `DRAW.level`. Set `DRAW.auto = false` before you film. A lower level must be coarser, never darker (`tools/levels.js`).
+
+## Full screen (js/10b-full.js, tools/full.js)
+- A row in the first menu and the pause menu, and the key O. `SET.full` is what you want, `fullOn()` what is so: Escape shuts it and pauses, going on fills the screen again; shut in a menu it stays shut.
+- Browsers only do it inside a click or a key press; where a frame forbids it the menu says so. An iPhone has no such thing: no row, no key.
