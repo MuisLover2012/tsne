@@ -3,9 +3,9 @@ const GRAND = [
   // [step, the function that opens it, the task line until the chapter says something better]
   ["taken", () => takenGo(), ""],
   ["gather", () => gatherGo("first"), "Find out where you are"],
-  ["lung", () => lungGo(), "The first piece: the Old Wind"],
-  ["quota", () => quotaGo(), "Fill her list"],
-  ["eye", () => eyeGo(), "The second piece: the Long Look"],
+  ["lung", () => lungGo(), "The Old Wind: bring the valve, so that her ship can breathe"],
+  ["quota", () => quotaGo(), "Two ships from her list, to hold the ribs"],
+  ["eye", () => eyeGo(), "The Long Look: bring the lens, so that her ship can see"],
   ["breakout", () => breakGo(), "Tonight"],
 ];
 // a chapter is over: the story goes on to the next

@@ -162,8 +162,8 @@ const folkWith = id => fact("folk.with." + id) || 0;
 // how somebody stands to you: 0 a stranger, 1 knows you, 2 on your side. It only goes up, unless `down`
 const folkTrust = (id, n, down) => (down || n > folkWith(id)) && factSet("folk.with." + id, n);
 const folkCount = () => FOLK_RACK.filter(id => folkWith(id) === 2).length;
-// 0 the first days, 1 the Old Wind is behind you, 2 her list is filled, 3 the Long Look is behind you: the last night, 4 it is over
-const folkStage = () => (fact("grand.breakout") ? 4 : fact("grand.eye") ? 3 : fact("grand.quota") ? 2 : fact("grand.lung") ? 1 : 0);
+// 0 the first days, 1 the Old Wind is behind you, 2 her list is filled (from the evening of the last weighing, before the car goes), 3 the Long Look is behind you: the last night, 4 it is over
+const folkStage = () => (fact("grand.breakout") ? 4 : fact("grand.eye") ? 3 : fact("grand.quota") || fact("quota.done") ? 2 : fact("grand.lung") ? 1 : 0);
 const folkHadek = () => fact("folk.hadek") || "";
 const folkToll = (n = 0) => (n && factSet("folk.toll", clamp((fact("folk.toll") || 0) + n, -3, 3)), fact("folk.toll") || 0);
 const folkNot = (...ks) => ks.every(k => !fact(k));
@@ -394,6 +394,7 @@ FOLK_TALKS.oru = () => {
     folkOnce("oru.what", "What do you count?", "what"),
     folkOnce("oru.long", "How long have you been here?", "long"),
     folkOnce("oru.rings", "Have you counted those?", "rings"),
+    ["What stands behind door 5?", "door5", () => factSet("lead.look"), folkIf(() => folkStage() >= 1 && !fact("lead.look"))],
     ["You keep turning your head to that side", "ear", null, folkIf(() => !folkJob("oru"))],
     ["Let me listen with you", "sit", null, folkIf(() => folkJob("oru") === "asked")],
     ["You were one short", "short", null, folkIf(() => folkJob("oru") === "have")],
@@ -406,6 +407,7 @@ FOLK_TALKS.oru = () => {
     what: { say: ["The bangs. Two hundred hulls on chains, all pulling. A light one's a plate cooling. A heavy one's the whole yard turning over in its sleep.", "One knot for a heavy one. She lets me have the string."] },
     long: { say: ["Thirty-eight years, if a year is what I say it is.", "I was a counter on a ration quay. I found a mistake. It was four hundred loaves big, and it had a name on the end of it."] },
     rings: { say: ["Three, since I came. Those I don't tie.", "Dace was the last. It sounded wrong. I've thought about it. It sounded like a ring on a floor."], run: () => factSet("folk.hint.dace") },
+    door5: { say: ["The mast. I hear it through the wall. So does your neck. Cut it, and not one ring has anything to listen to.", "If it's the only one. I was on a ship that had a second, and it came on by itself. If ours does that, everybody on my cord starts counting.", "Nobody in here can see our roof. From the Long Look you could. That glass saw everybody."] },
     ear: { say: ["You saw that. ...The left one went, some time in spring. I hear half of it, and guess the rest.", "When everything leans at once, the mast hears nothing. A minute and a half. It happens every few weeks, and I know when. I knew when.", "If I've lost one, I'm wrong by hours. I need a second pair of ears. Once. Will you?"], opts: [["Now?", "sit"], ["Another time", "later"]] }, // prettier-ignore
     later: { say: ["Don't leave it too long. I'm still counting. I just don't know what."], run: () => factSet("folk.job.oru", "asked") },
     sit: { say: ["Hand on the pipe. Not your ear, your hand. The heavy ones you feel in the wrist.", "Knock for each heavy one. Only the heavy ones. Don't look at me. If you look at me, you'll count what I count."], end: true, run: () => (factSet("folk.job.oru", "asked"), folkStart("oru")) },
@@ -437,11 +439,11 @@ FOLK_TALKS.ammet = () => {
     folkOnce("ammet.secret", "You look at Hadek's neck a lot", "secret", () => factSet("folk.secret.ammet"), folkIf(() => folkWith("ammet") === 2)),
     folkOnce("ammet.spoon", "Yours. Can you open yours?", "spoon", null, folkIf(() => folkWith("ammet") === 2)),
     folkOnce("ammet.tinker", "You've a spare tooth in the catch. That isn't a mistake", "tinker", () => (folkTrust("ammet", 1), typeof ringLearn === "function" ? ringLearn("metal") : factSet("ring.weak.metal")), folkFrom("tinker", "Tinker")),
-    folkOnce("ammet.note", "It listens for one note. Whose?", "note", null, folkIf(() => !!fact("ring.weak.note") || folkSaid("toll.night"))),
+    folkOnce("ammet.note", "It listens for one note. Whose?", "note", null, folkIf(() => folkStage() >= 2)),
     folkBye("ammet", "I'll fold it twice"),
   ];
   return folkTree(hello, ask, {
-    how: { say: ["Two halves, a catch, a charge no bigger than a bean. And a reed. The reed's the clever part. It listens to the mast, and as long as it hears it, it's happy.", "Before me it was a bolt and a prayer. Bett's old one weighed two kilos. I made them all light. I was so pleased with that reed. I ran through the yard to show her."] },
+    how: { say: ["Two halves, a catch, a charge no bigger than a bean. And a reed. The reed's the clever part. It listens to the mast, and as long as it hears it, it's happy.", "Before me it was a bolt and a prayer. Bett's old one weighed two kilos. I made them all light. I was so pleased with that reed. I ran through the yard to show her.", "There's a place here where it hears nothing at all. I won't say where by day. When the lamps are out, see where Oru goes."] },
     why: { say: ["I finished the ninth and asked for my pay and a seat on the next tug. She thought about it all evening.", "She said: you're the only one who knows how they open. She wasn't cruel about it. She'd warmed the metal first."] },
     open: { say: ["Each has its own tooth. Nine teeth. They're in her room, on a ring of their own. Without the tooth, the bean goes.", "I could make another set. It'd take me a year, and she comes in here every day to look at my hands."] },
     want: {
@@ -457,7 +459,7 @@ FOLK_TALKS.ammet = () => {
     secret: { say: ["...There's nothing in it. No bean. She told me to leave it out, and to say nothing.", "Nine years he's walked to the end of the string and back, to show us it can be borne. And there's no string.", "If you tell him, be sitting down. Be sure he is."] },
     spoon: { say: ["With a spoon. In about as long as it takes to stir tea. I've been able to for six years.", "I made nine. When the last of the others is off, I'll go and get the spoon."] },
     tinker: { say: ["You saw that. Nobody's ever seen that.", "Put yourself behind a lot of iron, and the reed hears nothing at all. It takes it for a wall. I left it so. I thought: one of them will be a tinker, one day."] },
-    note: { say: ["Hers. She hummed it to me. I thought it was the first bit of a song.", "I cut nine reeds to it before I heard the little door handle on her desk. It's that. It's exactly that. I've never told her I know."] },
+    note: { say: ["Hers. She hummed it to me. I thought it was the first bit of a song.", "I cut nine reeds to it before I heard the little door handle on her desk. It's that. It's exactly that. I've never told her I know.", "It hangs on her wall. Every night she takes it down and goes somewhere with it. Ask her. If you had that note in your own hand, a ring would have to listen to you."] },
   });
 };
 

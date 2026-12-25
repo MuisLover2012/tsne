@@ -137,6 +137,16 @@ u {
   text-align: center;
   font-size: 1.15em;
 }
+/* what you want for yourself, under what you were told */
+#todo em {
+  display: block;
+  font-style: normal;
+  font-size: 0.86em;
+  opacity: 0.72;
+}
+#todo em:not(:first-child) {
+  margin-top: 0.35em;
+}
 #todo.new {
   animation: todo 5s ease-out both;
 }

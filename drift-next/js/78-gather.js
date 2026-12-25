@@ -555,7 +555,7 @@ function gatherHangEnd(gone) {
     for (const id of [...GAT_CROWD, "toll"]) gatherBack(id);
   }
   G.half = false;
-  if (!H.half && H.n === 2 && !gone) hudLine("The line room: the second piece");
+  if (!H.half && H.n === 2 && !gone) hudLine("The car, door 6: the Long Look");
   if (H.then) H.then();
 }
 // everybody comes to look: they always do, when she gets something. Whoever you can see walks there; the others are there when you come in
@@ -827,7 +827,7 @@ const GAT_BEATS = {
     tick() { if (!TALK.on && !GATHER.ordered && gatherNearTo("toll", 3)) ((GATHER.ordered = true), gatherOrder()); }, // prettier-ignore
   },
   car: {
-    line: "The line room, door 6: the car",
+    line: "The car, door 6: to the Old Wind, for the valve",
     mark: () => (BODY.x < 56.6 ? [56.7, 1.4, 14] : [66, 1.3, 14]),
     begin() {
       const D = PLACE.doors;

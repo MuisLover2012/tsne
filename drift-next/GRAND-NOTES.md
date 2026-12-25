@@ -271,3 +271,11 @@ module.exports = [
 ];
 ```
 `node tools/lived.js NAME:wall --as meant --say --pics /tmp/x` shows it. What it calls wrong: any camera but your eyes, bars, a dead mouse, more than 10 s without legs (pose, grip, keys taken), more than 6 s of black, a scene that is still a film, a fault, a story that stays where it is for any of the five players.
+
+## Leads (`js/85-leads.js`, `content/grand/leads.js`): your own trail under Toll's orders
+Her orders say where you go; the leads say why you would want to. Rule for a new step: **somebody says it, you see it or you hear it, before a line on the glass names it**, and what you find there points at the next.
+- `LEADS`: maker (Hadek: Ammet made it, door 4) → deaf (Ammet: see where Oru goes at night) → door5 (Sefa in the steam, or Oru: one mast or two? only the Long Look can see the roof; fact `lead.look`) → list (the car goes there only when her list is full) → note (Ammet, then the handle on Toll's wall: her night) → look (one mast) → ways (Oru).
+- Nobody has to follow them. The first that has begun, isn't done and has something to say here stands small under the task (`hudOwn`, js/14-hud.js); all that have begun are on "What I know" as "How the ring comes off".
+- `LEAD_TELLS`: what is said in passing, once each (`lead.told.ID`), only when nobody else talks. Toll's three pieces need each other there: breath moves the ribs, the ribs want weight, only then can they hold a glass.
+- `folkStage()` is 2 from `quota.done` on, so Toll's night at the forty doors can be asked for before the car goes. Before, there was no moment in the story for it.
+- Test: `node tools/lived.js leads --as meant`.

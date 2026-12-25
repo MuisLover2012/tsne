@@ -1316,7 +1316,7 @@ function eyeGlassTick(dt) {
     if ((G.hum -= dt) <= 0) ((G.hum = lerp(0.45, 2.2, clamp(m / 1.2, 0, 1))), sfx("gatsing", null, lerp(0.5, 0.12, clamp(m / 1.2, 0, 1))));
     if (m < 0.05 && G.still > 1.3 && G.fov < 0.22) {
       S.saw = 2;
-      eyeSawMast("A mast on her yard. Every collar listens to that. Break it, and they have nothing to hear.");
+      eyeSawMast("One mast on her yard, and no second. Every collar listens to that. Break it, and they have nothing to hear.");
       eyeLater(5.5, () => EYEX.glass && !EYES.end && hudTell("Under your thumb is the key of the shutter. Long, and somebody could read it. Once: the glass won't stand more.", 6.5));
       hudLine("Take the lens. Or don't");
     }

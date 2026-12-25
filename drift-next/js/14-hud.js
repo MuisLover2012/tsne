@@ -66,9 +66,19 @@ function hudTell(text, secs = 3.2) {
 function hudLine(text) {
   if (HUD.line === text) return;
   HUD.line = text;
+  hudTodo();
+}
+// what you want for yourself, under what you were told to do ("": nothing)
+function hudOwn(text) {
+  if ((HUD.own || "") === text) return;
+  HUD.own = text;
+  hudTodo();
+}
+function hudTodo() {
+  const own = HUD.own ? `<em>${HUD.own}</em>` : "";
   HUD.idle = 0;
-  hudText(el("todo"), text);
-  hudShow(el("todo"), !!text);
+  hudText(el("todo"), (HUD.line || "") + own);
+  hudShow(el("todo"), !!(HUD.line || own));
   el("todo").classList.remove("new");
   void el("todo").offsetWidth;
   el("todo").classList.add("new");

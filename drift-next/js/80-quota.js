@@ -825,7 +825,7 @@ function quotaWallEnd(how) {
 function quotaOver() {
   factSet("quota.done", true);
   quotaNow().stage = "over";
-  hudLine(PLACES.gather ? "The line room: her second piece" : "");
+  hudLine(PLACES.gather ? "The car, door 6: the Long Look" : "");
   QUOTA.after = true; // (Bett waits for you to come: quotaBettWants)
   worldAfter(1.5, () => tailBettSay("There. He's gone. ... Come here a moment, would you?"));
   if (!PLACES.gather) worldAfter(40, () => PLACE.id === "tug" && !TALK.on && quotaLeaveNow());
@@ -871,7 +871,7 @@ function quotaQuay(keep) {
 // ---------- how it begins ----------
 function quotaGo() {
   // (out of a save in the middle: all of it is where you left it)
-  if (fact("quota.begun") && PLACE && /^(tug|tail[AB]|gather)$/.test(PLACE.id)) return void hudLine(fact("quota.done") ? "The line room: the second piece" : quotaRuns() ? "Fill her list: one more ship" : "Fill her list: two ships");
+  if (fact("quota.begun") && PLACE && /^(tug|tail[AB]|gather)$/.test(PLACE.id)) return void hudLine(fact("quota.done") ? "The car, door 6: the Long Look" : quotaRuns() ? "One more ship from her list" : "Two ships from her list, to hold the ribs");
   factSet("quota.begun", true);
   factSet("quota.runs", 0);
   factSet("quota.done", false);
@@ -882,7 +882,7 @@ function quotaGo() {
   K.now = null;
   K.began = false;
   if (PLACES.gather && typeof gatherGo === "function") {
-    hudLine("Her list: Bett's tug lies at the quay");
+    hudLine("Two ships from her list. Bett's tug lies at the quay");
     return callSafe("gather", gatherGo, "lung");
   }
   quotaTug();
@@ -894,7 +894,7 @@ function quotaTug() {
   TAILR.place = null;
   placeStart("tug");
   bodyPlace(-4.6, 0.2, Math.PI);
-  hudLine("Fill her list: two ships");
+  hudLine("Two ships from her list, to hold the ribs");
   stageFade(1, 1.6);
   playGo();
 }
@@ -909,7 +909,7 @@ function quotaFirstTalk() {
     man: { say: { sold: ["He went off on a relay boat, before you woke up. Somebody wanted him, and paid for him by name.", "He was on his feet. He looked back. I thought you should have that."], stayed: ["Not on this line. You came in alone.", "If he stayed behind, then he had a reason. You've got a ring. Reasons keep."], dead: ["I laid him with the others. There's a place for it, aft. It's tidy.", "I didn't let her put a label on him."] }[man] || ["I only saw you."], opts: ask }, // prettier-ignore
     line: { say: ["I held the winch. Hadek held me. That's how it goes here, there's always somebody holding somebody.", "I'm sorry about it. I say that to everybody, and I've meant it every time, and it's got very thin."], opts: ask },
     off: { say: ["She did, once. A boy with a bad chest. He could go wherever he liked, she said, and she packed him a bag.", "He slept outside her door for a week, and then he asked for it back. She tells that one to new people."], opts: ask }, // prettier-ignore
-    list: { say: ["One good piece out of each, for her ship. It's on the slate by the lock. The rest goes by weight, and Hadek comes and weighs.", "Two hulls, then she's happy. Three on the table, and it's your neck, so you choose."], run: () => { tailKept().began = true; factSet("tail.began"); tailSaveNow(); }, opts: [["How does it work, out there?", "rule"], ["And if I keep something?", "keep"], ["I'll look at the table.", null]] }, // prettier-ignore
+    list: { say: ["One good piece out of each, for her ship. It's on the slate by the lock. The rest goes by weight, and Hadek comes and weighs.", "Two hulls, then she opens the long line, to the Long Look. Three on the table, and it's your neck, so you choose."], run: () => { tailKept().began = true; factSet("tail.began"); tailSaveNow(); }, opts: [["How does it work, out there?", "rule"], ["And if I keep something?", "keep"], ["I'll look at the table.", null]] }, // prettier-ignore
     rule: { say: ["It knows how far you are from the lock, and how long you've been. First it clears its throat. Then it counts, and then you run.", "But it's only an ear. Crawl in somewhere tight, or get wet, or stand in the steam, and she's got nothing. Then you can breathe. Some people have a little cry."], run: () => hudTell("Close metal, steam, deep water: there she can't count you.", 5), opts: [["And if I keep something?", "keep"], ["And if I fall over in there?", "fall"], ["I'll look at the table.", null]] }, // prettier-ignore
     keep: { say: ["He reads the needle, and he reads my mooring line. So he knows, to a few, what's come in. A few he lets go. He calls it rust.", "He weighs. He never looks in the bag. ... I'm only telling you how it works."], opts: [["How does it work, out there?", "rule"], ["I'll look at the table.", null]] }, // prettier-ignore
     fall: { say: ["Then I wind you in, as I always do. That's the one thing here that's mine: nobody's told me to do that.", "You come home. Your bag doesn't."], opts: [["And if I keep something?", "keep"], ["I'll look at the table.", null]] }, // prettier-ignore
