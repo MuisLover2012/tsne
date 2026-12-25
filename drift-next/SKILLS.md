@@ -11,7 +11,7 @@ Data and rules: `js/24a-moves.js`, the mixes `js/24b-mixes.js` (what they do: `j
   leans at once; each use in space counts twice. So two players end up different: `node tools/habits.js` lays four of them side by side (they may share 0.30 at most).
 - A **deed** (`js/60-deeds.js`, `node tools/deeds.js`) leans 3 at once, a third of that if it is not how you fight; a **dare**, once in a life, 2 (`DARES`).
 - A yes is no deed: `Not yet` has to be earned in a fight (`fought` in `WAYS`).
-- At **5** the move changes, at **14** it changes again the same way; a great skill at **36** for the whole move (`GROW`), and only after a deed done with that move.
+- At **5** the move changes, at **14** it changes again the same way; a great skill at **36** for the whole move (`GROW`), once one of its ways has changed twice, and only after a deed done with that move.
 - What is far enough grown (18) makes room for your next habit.
 - One change for each quiet moment; the next waits for another place or another fight. When a fight begins you see the key of the newest once (`js/65-habit.js`).
 - A small spark beside your breath, and a soft tick: that counted. After your first fights a line says which habit it is; later the skill screen does.
@@ -22,7 +22,8 @@ Data and rules: `js/24a-moves.js`, the mixes `js/24b-mixes.js` (what they do: `j
 - In the skill screen you can **let one go**, free. That way must lean again from nothing; a mix you let go stays away.
 - **You never see what you could get.** The screen shows only what is yours, and says at most which habit is growing, never into what.
 - One great skill at a time sits on its key.
-- Your past, a teacher and an old thing held against your chest each give a push or a first change (`FIRST_STEP`, `TEACHERS`).
+- An old thing (a relic) can be used up once, for one of your two strongest habits, or sold: used up it is worth one cell.
+- Your past, a teacher and an old thing each give a push or a first change (`FIRST_STEP`, `TEACHERS`).
 - An old save keeps its skills: they are put with the move they belong to (`skillsOld`).
 
 ## Four stages

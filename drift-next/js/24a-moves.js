@@ -262,11 +262,13 @@ const stageNow = () => STAGES[skillStage()];
 function skillState(id) {
   const k = SKILL_AT[id], n = skillNear(id); // prettier-ignore
   if (SKILLED.got[id]) return "got";
-  if (k.tier === 4) return moveHas(k.way).length < 2 ? "two" : n >= 1 && deedIn(k.way) ? "soon" : "leans";
+  if (k.tier === 4) return moveHas(k.way).length < 2 || !moveDeep(k.way) ? "two" : n >= 1 && deedIn(k.way) ? "soon" : "leans";
   if (k.tier === 2 && !SKILLED.got[k.on]) return "first";
   if (SKILLED.off[id]) return "off";
   return n >= 1 ? "soon" : n > 0 ? "leans" : "far";
 }
+// has one of the ways of this move changed it twice? (your ship's change once each)
+const moveDeep = m => moveHas(m).some(L => !L.then || SKILLED.got[L.then.id]);
 // did you do something worth telling with this move? No great one without it
 const deedIn = m => Object.keys(deedGot()).some(d => (DEED_LEANS[d] || []).some(w => w.startsWith(m + ".")));
 // ---- kept in the ledger, so with your save: one game, one body ----
@@ -363,7 +365,9 @@ function lean(id, n = 1) {
 }
 // the fight is over: what you did most in it grows, and the next one counts again
 function leanRest() {
-  const T = GROW.tally, done = id => leanOf(id) >= GROW.full, L = Object.keys(T).sort((a, b) => done(a) - done(b) || T[b] - T[a]); // (what is grown makes room for your next habit) // prettier-ignore
+  const T = GROW.tally,
+    done = id => leanOf(id) >= GROW.full,
+    L = Object.keys(T).sort((a, b) => done(a) - done(b) || T[b] - T[a]); // (what is grown makes room for your next habit) // prettier-ignore
   GROW.tally = {};
   L.forEach((id, i) => {
     const H = (GROW.here[id] ||= [0, 0]), n = Math.min(GROW.give[i] ?? GROW.rest, T[id] * 2, GROW.inPlace - H[1]); // prettier-ignore
@@ -388,17 +392,20 @@ function dare(id) {
   skillsKeep();
   leanBy(DARES[id][0], 2);
 }
-// a push from outside: what you lean to most and have not got yet comes a good step nearer
-function leanMost(n) {
-  let best = null, bn = -1; // prettier-ignore
+// the n ways you lean to most and have not got all of yet, the nearest first (not what has to be earned in a fight)
+function leanTop(n) {
+  const out = [];
   for (const id in LEANS) {
     if (LEANS[id].arm) continue;
     const L = LEANS[id], k = !SKILLED.got[L.first.id] ? L.first : L.then && !SKILLED.got[L.then.id] ? L.then : null; // prettier-ignore
-    if (!k || L.move === "ship") continue;
+    if (!k || L.move === "ship" || (L.fought && !SKILLED.got[L.first.id])) continue;
     const v = skillNear(k.id) + leanOf(id) * 0.01;
-    if (v < 1 && v > bn) ((bn = v), (best = id));
+    if (v < 1) out.push([v, id]);
   }
-  if (best) leanBy(best, n);
+  return out
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, n)
+    .map(r => r[1]);
 }
 // ---- changing ----
 // the moves it belongs to, in words: "dodge", or "dodge and grab"

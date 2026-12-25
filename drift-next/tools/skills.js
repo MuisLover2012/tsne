@@ -2271,8 +2271,17 @@ function rules() {
   lean("shoot.answer");
   say(!leanOf("dodge.air"), "in the fight itself nothing changes yet");
   leanRest();
-  say(leanOf("dodge.air") === GROW.give[0] && leanOf("crouch.cover") === GROW.give[1] && leanOf("dodge.late") === GROW.give[2] && leanOf("shoot.answer") <= GROW.rest, "what you did more than others do grows most, what happens to everybody hardly");
-  say(skillState("airstep") === "soon" && !skill("airstep"), "one fight can be enough, but it does not come in the middle of things");
+  say(
+    leanOf("dodge.air") === GROW.give[0] &&
+      leanOf("crouch.cover") === GROW.give[1] &&
+      leanOf("dodge.late") === GROW.give[2] &&
+      leanOf("shoot.answer") <= GROW.rest,
+    "what you did more than others do grows most, what happens to everybody hardly",
+  );
+  say(
+    skillState("airstep") === "soon" && !skill("airstep"),
+    "one fight can be enough, but it does not come in the middle of things",
+  );
   USED.was = false;
   SKILLED.lean = { "run.into": 5, "dodge.air": 5 };
   // a yes is not a deed: Not yet has to be earned
@@ -2363,8 +2372,20 @@ function rules() {
   );
   SKILLED.lean = {};
   leanBy("throw.at", 1);
-  leanMost(6);
-  say(leanOf("throw.at") === 7, "a relic pushes you on the way you were going");
+  leanBy("grab.row", 0.5);
+  const R = THINGS.eye.use.filter(u => /Use it up/.test(u.say) && u.when());
+  say(
+    R.length === 2 && /throw things/.test(R[0].say) && /take two/.test(R[1].say),
+    "a relic asks which of your two habits it is for",
+  );
+  R[0].go();
+  say(
+    leanOf("throw.at") === 7 &&
+      leanOf("grab.row") === 0.5 &&
+      shopPays("tamo", "eye") === 1 &&
+      !THINGS.eye.use.some(u => /Use it up/.test(u.say || "") && u.when && u.when()),
+    "that one goes a long way on, and then it is cold and worth one",
+  );
   SKILLED.lent = true;
   leanBy("throw.at", 3);
   SKILLED.lent = false;

@@ -41,6 +41,7 @@ const args = process.argv.slice(2),
           BODY.gaze = had;
           uiHook("tick", 0.01);
           uiTurning(performance.now() + 999);
+          while (bagFill()); // (its pictures come one a frame, and here there are none)
           if (TREE.on) for (let i = 0; i < 40; i++) treeDraw(TREE.last + 50);
         }, n);
         await p.waitForTimeout(450);

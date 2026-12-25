@@ -240,12 +240,14 @@ function story({ habit, rounds, seed }) {
     }
   await b.close();
   const H = [...new Set(all.map(r => r.habit))], S = r => new Set(r.got.map(g => g[1])), av = L => (L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0); // prettier-ignore
-  const shared = (a, b) => ((n => n / (S(a).size + S(b).size - n || 1))([...S(a)].filter(x => S(b).has(x)).length));
+  const shared = (a, b) => (n => n / (S(a).size + S(b).size - n || 1))([...S(a)].filter(x => S(b).has(x)).length);
   const pair = (a, b) => av(all.filter(r => r.habit === a).flatMap(x => all.filter(r => r.habit === b && r !== x).map(y => shared(x, y)))); // prettier-ignore
   console.log("\nhow much of what they became is the same (1: all of it)");
   for (const a of H) console.log("  " + a.padEnd(8) + H.map(b => `${b} ${pair(a, b).toFixed(2)}`).join("  "));
   if (H.length < 2) return;
   const mean = av(H.flatMap((a, i) => H.slice(0, i).map(b => pair(a, b)))), first = Math.max(...all.map(r => (r.got[0] || [99])[0])), ok = mean < 0.3 && first <= 2; // prettier-ignore
-  console.log(`${ok ? "ok  " : "FAIL"} two different players share ${mean.toFixed(2)} (at most 0.30); the first change came by fight ${first} (at most 2)`);
+  console.log(
+    `${ok ? "ok  " : "FAIL"} two different players share ${mean.toFixed(2)} (at most 0.30); the first change came by fight ${first} (at most 2)`,
+  );
   process.exit(ok ? 0 : 1);
 })();
