@@ -85,16 +85,19 @@ const say = (ok, words, more) => (ok || bad++, console.log(`${ok ? "ok   " : "FA
     say(r.dead && r.ok && r.bits > 8, `${name}: comes off, ${r.bits} cubes fly`, r);
     await shot(`4-${name}-a`);
     r = await p.evaluate(
-      () => (
-        S(2.6),
-        PLAYTEST.look(F.p.pos[0], 0.2, F.p.pos[2]),
-        {
-          rest: F.p.gib.loose.every(q => q.still > 0.4),
-          under: F.p.gib.loose.some(q => q.a[1] < -0.02),
-          bits: PLACE.bits.filter(s => s.on && !s.still).length,
-          rag: F.rag.still,
-        }
-      ),
+      () =>
+        // (until all lies still; not much longer than 3 s, for then the arena sends the next ones)
+        (
+          S(2.4),
+          [...Array(6)].forEach(() => F.p.gib.loose.every(q => q.still > 0.4) || S(0.1)),
+          PLAYTEST.look(F.p.pos[0], 0.2, F.p.pos[2]),
+          {
+            rest: F.p.gib.loose.every(q => q.still > 0.4),
+            under: F.p.gib.loose.some(q => q.a[1] < -0.02),
+            bits: PLACE.bits.filter(s => s.on && !s.still).length,
+            rag: F.rag.still,
+          }
+        ),
     );
     say(r.rest && !r.under, `${name}: all of it comes to rest`, r);
     await shot(`4-${name}-b`);

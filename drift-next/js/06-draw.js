@@ -16,13 +16,14 @@ const DRAW = {
 // what each level of cost buys. taps: looks at each shadow (soft edges); most: lamps that light one point; steps: samples for corners, air and
 // mirror; live: maps of moving shadows made in a frame; dust: specks; up: screen pixels added to each picture pixel. The first three look
 // nearly alike, so going between them does not show; 2 is where a phone starts
+// (a lower level is coarser, never darker: the lit air (steps[1]) and the fourth lamp are much of the light in a big room. tools/levels.js)
 const LEVELS = [
   { taps: 4, most: 8, steps: [10, 10, 14], live: 3, dust: 260, up: 0 },
   { taps: 2, most: 8, steps: [8, 6, 10], live: 3, dust: 260, up: 0 },
   { taps: 2, most: 6, steps: [6, 4, 7], live: 2, dust: 160, up: 0 },
   { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 0 },
   { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 1 },
-  { taps: 1, most: 3, steps: [4, 0, 0], live: 1, dust: 0, up: 2 },
+  { taps: 1, most: 4, steps: [4, 2, 0], live: 1, dust: 0, up: 2 },
 ];
 // a phone: a finger, and a small screen. Its canvas has one pixel for each picture pixel (the browser makes them big), so no work goes into copies
 const PHONE = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;

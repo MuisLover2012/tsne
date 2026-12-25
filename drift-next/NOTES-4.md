@@ -217,4 +217,4 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 ## Things and people that come apart (js/68b-carve.js, 68c-bodies.js, 68d-things.js, tools/apart.js)
 - How it works, and how to place a column: FIGHT.md, "Things and people that come apart". The three files wrap functions of 22, 40 and 48 by name and load late: a file that wraps `foeHurt` after them must pass its arguments on.
 - Flying pieces (`scrapTick`, 48) turn back at a ceiling, and slide out of a wall towards you if they began in it.
-- Films without a graphics card go dark after a while: `drawPace` lowers `DRAW.level`, and the low levels are darker. Set `DRAW.auto = false` before you film.
+- Films without a graphics card turn coarse after a while: `drawPace` lowers `DRAW.level`. Set `DRAW.auto = false` before you film. A lower level must be coarser, never darker (`tools/levels.js`).
