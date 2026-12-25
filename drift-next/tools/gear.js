@@ -345,6 +345,7 @@ const path = require("path");
     out.fuse = gearUses("singer").map(u => u.say);
     gearGive("wrench");
     out.both = gearUses("singer").map(u => u.say);
+    BODY.yaw += Math.PI; // (away from the counter: with room for it there you would put it down)
     BODY.pitch = 0.6;
     S(0.2);
     usePress();

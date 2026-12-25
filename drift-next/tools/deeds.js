@@ -109,7 +109,7 @@ function tries(only) {
       const L = set([[0, 8, 8.2, PI, 1], [1, 9.2, 8.2, PI, 1]], 4, 8.2, 0, "needle"); // prettier-ignore
       L.forEach((f, i) => (personPlace(f.p, 8 + i * 1.2, 8.2, PI), (f.hp = 0.1)));
       bodyPlace(4, 8.2, 0);
-      B.pitch = -0.06;
+      B.pitch = -0.1;
       T.step(0.01);
       gunFire(gunNow());
       return `${GUN.id}: ${L.map(f => [f.hp, f.dead, f.p.x.toFixed(1), f.p.z.toFixed(1)])}`;

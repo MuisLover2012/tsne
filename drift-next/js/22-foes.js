@@ -1341,6 +1341,7 @@ const RAG_R = [0.11, 0.11, 0.11, 0.11, 0.12, 0.075, 0.075, 0.05, 0.05, 0.05, 0.0
 const RAG_TOP = [2, 3, 4];
 function foeFall(f, dir, push, head) {
   const p = f.p;
+  f.ff ||= foeFeelNew(); // (somebody who was laid down dead, and never stood here: 56)
   if (f.K.fly) return droneDown(f, dir);
   if (f.shield) foeUnshield(f, dir);
   if (f === GRAB.f) grabEnd();
