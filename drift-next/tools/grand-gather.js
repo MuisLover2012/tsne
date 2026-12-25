@@ -41,9 +41,10 @@ function firstDay(c) {
   const t0 = T.until(() => G.leg >= 1, 40); ok(t0 >= 0, "she walks ahead into the gallery", t0 + " s");
   T.until(() => G.leg >= 2, 30); walkTo(38, 28.4); T.until(() => G.leg >= 4, 40); walkTo(41, 26); ok(T.until(() => G.leg >= 5, 30) >= 0, "bells, doors, and the door out");
   T.step(4); walkTo(41, 21);
-  T.step(0.5); ok(STAGE.on && STAGE.on.id === "gatherfirst", "the first look is filmed");
-  if (c.skip) (T.step(2), stageStop(true));
-  if (!beat("whole", 30)) return out;
+  T.step(0.5); ok(G.beat === "first" && G.look && !STAGE.on, "out by the covered way, and no film");
+  T.at(41, 14.4, -1.57);
+  if (!beat("whole", 45)) return out;
+  ok(fact("gather.held") === false && !PLACE.L.bent.hidden, "nobody took the line: the rail is bent"); T.until(() => !G.look, 20);
   ok(T.until(() => !gatherWho("toll").path, 30) >= 0, "she walks under it");
   walkTo(38.8, 13); T.step(1); ok(TALK.on, "she speaks under it");
   T.talk(c.whole || ["for?", "And then"]);
@@ -55,23 +56,28 @@ function firstDay(c) {
   if (!beat("eat", 5)) return out;
   T.at(31, -26.4, -1.5); T.step(10);
   ok(["oru", "lisk", "jory"].every(id => gatherWho(id) && gatherWho(id).sitting), "they come and sit", ["oru", "lisk", "jory", "ammet", "quill", "bett", "nell"].filter(id => !gatherWho(id).sitting).join(" "));
-  ok(T.use("Sit down at nine"), "seat nine"); T.until(() => TALK.on, 40); ok(TALK.on, "his ring, and four ways");
-  const pick = { help: "go with him", spoke: "eaten", bread: "bread", still: "bowl" }[c.jory || "still"];
-  T.talk([pick]);
+  ok(T.use("Sit down at nine"), "seat nine"); T.until(() => G.ask, 40); ok(!!G.ask, "his ring, and four ways"); T.step(2.2);
+  // (by your eyes and your hands: his face, hers, or your own legs)
+  if (c.jory === "help") { KEYS.KeyS = true; T.step(0.3); KEYS.KeyS = false; }
+  else if (c.jory === "spoke" || c.jory === "bread") for (let i = 0; i < 90 && G.ask; i++) { const q = gatherWho(c.jory === "spoke" ? "toll" : "jory").head(), e = bodyCam(1).eye; BODY.yaw = Math.atan2(q[2] - e[2], q[0] - e[0]); BODY.pitch = Math.atan2(q[1] - e[1], len2(q[0] - e[0], q[2] - e[2])); drawNow(); KEYS.KeyE = i > 8; T.step(1 / 30); }
+  KEYS.KeyE = false; T.until(() => !G.ask, 14);
   if (c.jory === "help") { if (!beat("pump", 20)) return out; T.at(54.6, -28.4, 0); ok(T.until(() => !gatherWho("jory").path, 60) >= 0, "with Jory to the cock"); T.step(1); ok(T.use("Shut the cock"), "the cock"); }
-  if (!beat("rack", 60)) return out;
+  if (!beat("work", 30)) return out;
+  if (BODY.pose) { KEYS.KeyS = true; T.step(0.4); KEYS.KeyS = false; T.step(2); }
+  if (c.jory === "help") for (let i = 0; i < 2; i++) { T.at(47.8, 19, 1.5); T.step(0.5); ok(T.use("Take a plate"), "a plate"); T.at(45.6, 12.4, -1.5); T.step(0.5); ok(T.use("Set it down"), "set down"); T.step(1); }
+  if (!beat("rack", 90)) return out;
   T.until(() => STAGE.fade > 0.95, 10); ok(STAGE.fade > 0.95 && !BODY.pose, "evening, on your feet");
   ok(fact("gather.jory") === (c.jory || "still"), "gather.jory " + fact("gather.jory"));
   T.at(50.9, -31.6, -2); T.step(6); ok(T.use("Lie down"), "bunk nine");
   if (!beat("night", 12)) return out;
-  ok(T.until(() => TALK.on, 40) >= 0, "awake in the dark"); ok(gatherL().r.every(l => (l.on || 0) < 0.2), "the lamps of the rack are out", gatherL().r.map(l => (+l.on).toFixed(2)).join(" "));
+  ok(T.until(() => STAGE.act && ["sleep", "sing"].includes(STAGE.act.gather), 40) >= 0, "awake in the dark"); ok(gatherL().r.every(l => (l.on || 0) < 0.2), "the lamps of the rack are out", gatherL().r.map(l => (+l.on).toFixed(2)).join(" "));
   if (c.night === "up") {
-    T.talk(["Sing under", "Get up"]); T.step(3); ok(!BODY.pose, "you get up");
+    KEYS.KeyW = true; T.step(0.2); KEYS.KeyW = false; T.step(3); ok(!BODY.pose, "you get up");
     if (c.caught) { const h = gatherWho("hadek"); T.at(47, -19, Math.PI / 2); let t = T.until(() => { BODY.x = h.x + Math.cos(h.yaw) * 4; BODY.z = h.z + Math.sin(h.yaw) * 4; return TALK.on; }, 60); ok(t >= 0, "Hadek finds you", t + " s"); T.talk(["sleep"]); T.step(4); }
     T.at(55.2, -31, 0); T.step(0.5); ok(T.use("Lift the blanket"), "the blanket"); T.step(0.3); ok(T.use("Take the grate"), "the grate");
     T.at(59, -30.4, 0); T.step(1); const o = gatherWho("oru"); ok(o && !o.hidden && len2(o.x - 60.9, o.z + 28.7) < 2, "Oru is in the still"); ok(T.use("Go closer"), "closer"); T.talk(["Whisper", "look at it"]);
     ok(fact("gather.duct"), "you know the still"); T.at(51, -31.6, 0); T.step(1); ok(T.use("Lie down"), "back to bed");
-  } else T.talk(["Sleep"]);
+  } else { KEYS.KeyE = false; T.step(0.2); KEYS.KeyE = true; T.step(2); KEYS.KeyE = false; }
   if (!beat("order", 20)) return out;
   T.step(6); ok(!BODY.pose && STAGE.fade > 0.9, "morning, on your feet"); walkTo(49, 25);
   ok(T.until(() => TALK.on, 10) >= 0, "her first order");
@@ -82,7 +88,7 @@ function firstDay(c) {
   T.at(58, 14, 0); T.step(1.5); T.at(66.3, 13.6, -1); T.step(1); ok(T.use("Pull the lever"), "the lever"); 
   window.lungGo = undefined; const s = GRAND.find(g => g[0] === "lung"); s[1] = () => {}; const st = STORY.find(q => q.id === "lung"); st.begin = () => {};
   ok(T.until(() => fact("grand.gather"), 20) >= 0, "the chapter is over", "first: " + fact("gather.first") + ", price: " + (fact("gather.price") || "none"));
-  ok(STAGE.fadeTo === 0, "in the dark");
+  ok(STAGE.fadeTo === 1 && len2(BODY.x - 66.3, BODY.z - 13.6) < 2, "you stand in the car, and it is light");
   return out;
 }
 // what changed when you come home
@@ -95,8 +101,8 @@ function comeHome(c) {
   wholeNow; gatherGo(c.why, () => seen++);
   ok(T.until(() => PLACE.id === "gather" && STAGE.fade > 0.9, 40) >= 0, "home, and the lights are up");
   T.step(3); if (c.why !== "last") T.at(47, 12, Math.PI); T.step(0.5);
-  const film = !!STAGE.on; T.until(() => !STAGE.on, 40); T.step(14);
-  ok(film === !!c.film, film ? "a piece goes in, filmed" : "nothing goes in"); ok(seen === 1, "then called once", "" + seen);
+  const film = !!G.hang; ok(!STAGE.on, "no film"); T.until(() => !G.hang && seen, 90); T.step(1);
+  ok(film === !!c.film, film ? "a piece goes in, whoever does it" : "nothing goes in"); ok(seen === 1, "then called once", "" + seen);
   ok(wholeNow() === c.whole, "her ship is at " + wholeNow());
   ok(PEOPLE.filter(p => !p.hidden).length >= 6, "people about", PEOPLE.filter(p => !p.hidden).length + "");
   if (c.who) ok(gatherWho(c.who), c.who + " lives here now");
@@ -119,12 +125,12 @@ function story() {
   grandTry("gather"); T.until(() => GATHER.beat === "walk", 30); gatherBeat("car"); T.at(66.3, 13.6, -1); T.step(1); T.use("Pull the lever");
   ok(up("lung"), "the car goes to the Old Wind", PLACE.id); T.step(2);
   factSet("lung.end", "took"); factSet("lung.folk", "out"); stageFade(0, 0.2); T.step(1); grandDone("lung");
-  ok(up("gather") && QUEST.step === "quota", "home from it"); T.step(2); T.at(47, 12, 3); T.step(1); T.until(() => !STAGE.on, 40); T.step(12); ok(wholeNow() === 1, "the valve is in her");
+  ok(up("gather") && QUEST.step === "quota", "home from it"); T.step(2); T.at(47, 12, 3); T.step(1); T.until(() => GATHER.hang, 3); T.until(() => !GATHER.hang, 90); T.step(1); ok(wholeNow() === 1, "the valve is in her");
   T.at(-1.2, 0, 3.14); T.step(1); ok(T.use("Aboard the Marrow"), "the tug's lock"); ok(T.until(() => PLACE.id === "tug", 20) >= 0, "aboard the tug");
-  placeStart("gather"); T.step(1); factSet("quota.done", true); T.at(47, 12, 3); T.step(2); T.until(() => !STAGE.on, 40); T.step(12); ok(wholeNow() === 2, "her windows are in");
+  placeStart("gather"); T.step(1); factSet("quota.done", true); T.at(47, 12, 3); T.step(2); T.until(() => GATHER.hang, 3); T.until(() => !GATHER.hang, 90); T.step(1); ok(wholeNow() === 2, "her windows are in");
   T.at(66.3, 14, 0); ok(up("eye"), "the car to the Long Look", PLACE.id + " " + QUEST.step);
   factSet("eye.end", "took"); factSet("eye.lens", "whole"); stageFade(0, 0.2); T.step(1); grandDone("eye");
-  ok(up("gather"), "home from it"); ok(PEOPLE.filter(p => !p.hidden).length > 5, "they are about"); T.at(47, 12, 3); T.step(2); T.until(() => !STAGE.on, 40); ok(wholeNow() === 3, "the lens is in her head");
+  ok(up("gather"), "home from it"); ok(PEOPLE.filter(p => !p.hidden).length > 5, "they are about"); T.at(47, 12, 3); T.step(2); T.until(() => GATHER.hang, 3); T.until(() => wholeNow() === 3, 90); ok(wholeNow() === 3, "the lens is in her head");
   ok(up("breaknight"), "and it is the last night", PLACE.id);
   return out;
 }
@@ -153,14 +159,14 @@ function round2(c) {
   for (; t < 40 && !(PLACE.id === "gather" && STAGE.fade > 0.9); t += 1 / 30) { T.step(1 / 30); low = Math.min(low, STAGE.fade); if (told < 0 && STAGE.title > 0) told = t; }
   if (c.ready) ok(low > 0.99, "no black", low.toFixed(2)); else ok(told >= 0 && told < 2, "a title in the dark", told.toFixed(1) + " s, up after " + t.toFixed(1) + " s");
   T.at(43, 12, 3); T.step(1);
-  ok(!STAGE.on === !!c.gear, c.gear ? "waits for you to set it down" : "goes in");
-  if (c.gear) { ok(T.use("Set the"), "set down"); ok(!gearHas(c.gear), "out of your hands"); T.until(() => STAGE.on, 12); }
-  ok(STAGE.on && STAGE.on.id === "whole1", "filmed"); T.until(() => !STAGE.on, 40); T.step(12); ok(wholeNow() === 1 && !PLACE.L.valve.hidden, "the valve is in her");
+  ok(!G.hang === !!c.gear, c.gear ? "waits for you to set it down" : "goes in");
+  if (c.gear) { ok(T.use("Set the"), "set down"); ok(!gearHas(c.gear), "out of your hands"); T.until(() => G.hang, 12); }
+  ok(G.hang && !STAGE.on, "its line waits for a hand"); T.step(3); saveNow(); T.until(() => GATHER.hang, 3); T.until(() => !GATHER.hang, 90); T.step(1); ok(wholeNow() === 1 && !PLACE.L.valve.hidden, "the valve is in her");
   ok(["lungsefa", "lungdan", "lungmiri", "lungbo", "senn"].every(id => gatherWho(id) && !gatherWho(id).hidden) && !PLACE.L.nineteen.hidden, "Sefa, Dan, Miri, Bo, Senn, and nineteen beds");
   gatherHour(23); T.step(0.5); ok(!PLACE.L.nineteenLie.hidden, "asleep at night"); gatherHour(10);
-  factSet("quota.begun", true); factSet("quota.runs", 1); T.step(1); ok(STAGE.on && STAGE.on.id === "whole1half", "one window after the first ship"); T.until(() => !STAGE.on, 40); T.step(12); ok(!PLACE.L.half.hidden && wholeNow() === 1, "it stays");
+  factSet("quota.begun", true); factSet("quota.runs", 1); T.step(1); ok(G.hang && G.hang.half, "one window after the first ship"); T.until(() => GATHER.hang, 3); T.until(() => !GATHER.hang, 90); T.step(1); ok(!PLACE.L.half.hidden && wholeNow() === 1, "it stays");
   SAVE.last = 0; saveNow(); placeStart("berth-row"); T.step(0.5); ok(saveLoad(), "loaded"); playGo(); T.at(47, 12, 3); T.step(4);
-  ok(PLACE.id === "gather" && !STAGE.on && wholeNow() === 1 && !PLACE.L.half.hidden && GATHER.shown, "nothing happens twice");
+  ok(PLACE.id === "gather" && !GATHER.hang && wholeNow() === 1 && !PLACE.L.half.hidden && GATHER.shown, "nothing happens twice");
   return out;
 }
 const lungOut = { "ring.on": true, "lung.end": "took", "lung.folk": "out", "grand.lung": true };
@@ -174,7 +180,7 @@ const ROUNDS = {
   left: [comeHome, { why: "lung", facts: { "ring.on": true, "lung.end": "left" }, film: false, whole: 0 }],
   quota: [comeHome, { why: "quota", facts: { ...lungOut, "gather.whole": 1 }, film: true, whole: 2 }],
   eye: [comeHome, { why: "eye", facts: { ...lungOut, "gather.whole": 2, "eye.end": "took", "eye.lens": "whole" }, film: true, whole: 3 }],
-  burnt: [comeHome, { why: "eye", facts: { "ring.on": true, "gather.whole": 2, "eye.end": "burnt", "eye.lens": "none" }, film: true, whole: 2 }],
+  burnt: [comeHome, { why: "eye", facts: { "ring.on": true, "gather.whole": 2, "eye.end": "burnt", "eye.lens": "none" }, film: false, whole: 2 }],
   last: [comeHome, { why: "last", facts: { "ring.on": true, "gather.whole": 3 }, film: false, whole: 4 }],
   feet: [feet, {}],
   story: [story, {}],
@@ -183,7 +189,7 @@ const ROUNDS = {
   save1: [midSave, { beat: "line", want: "line" }],
   save2: [midSave, { beat: "rack", want: "rack" }],
   save3: [midSave, { beat: "order", want: "order" }],
-  save4: [midSave, { beat: "eat", want: "rack", facts: { "gather.jory": "bread" } }],
+  save4: [midSave, { beat: "eat", want: "work", facts: { "gather.jory": "bread" } }],
   save5: [midSave, { beat: "eat", want: "pump", facts: { "gather.jory": "help" } }],
 };
 (async () => {

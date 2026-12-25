@@ -248,6 +248,49 @@ function gatherCrane(hall, movers) {
   F.set(F.a, F.y, F.r);
   return F;
 }
+// what you work with (js/78-gather.js, "her pieces"): the covered way and the rail before Toll's door, the cradle with its lines, a pin, a guide line, the winch with its horn, the second pane, her lights by the piece.
+// All of it hidden until the yard is opened by day: on the last night nobody works, and the floor is free (js/83b-breaknight.js)
+function gatherRig(hall, movers, L, pieces, skin) {
+  const C = GATC, o = { wear: 1 }, s = { wear: 1, solid: false }, mv = (name, at = [0, 0, 0]) => { const m = new Mover(name, hall, at); m.hidden = true; movers.push(m); return m; }, mat = m => ((m.mat = matMove(...m.at)), m); // prettier-ignore
+  // the covered way: plate on posts, so that nothing falls on whoever comes out of that door. Then the rail
+  const h = (L.hood = mv("hood"));
+  for (const [a, b] of [[39.96, 40.04], [41.96, 42.04]]) for (let i = 0; i < 4; i++) { const z = 15.6 + i * 1.52; h.box(a, 0.05, z + 0.02, b, 2.3, z + 1.5, gatDim([C.rust, C.slate, C.old, C.teal][(i + (a > 41 ? 2 : 0)) % 4], 0.62), o), h.box(a - 0.05, 0, z - 0.04, b + 0.05, 2.42, z + 0.04, C.iron, s); } // prettier-ignore
+  for (let i = 0; i < 4; i++) h.box(39.9, 2.34 + (i % 2) * 0.03, 15.55 + i * 1.53, 42.1, 2.4 + (i % 2) * 0.03, 17.1 + i * 1.53, gatDim([C.ash, C.rust, C.iron, C.old][i], 0.7), o);
+  h.box(39.86, 2.1, 15.5, 42.14, 2.44, 15.56, C.ochre, { ...s, kind: "hazard" });
+  for (const [x, l] of [[40.2, 0.34], [40.62, 0.5], [41.05, 0.3], [41.5, 0.46], [41.8, 0.38]]) h.box(x - 0.12, 2.12 - l, 15.6, x + 0.12, 2.12, 15.615, [0.42, 0.36, 0.28], GATL); // (what is left of a curtain)
+  for (const x of [39.3, 41, 42.7]) h.box(x - 0.035, 0, 13.92, x + 0.035, 1.06, 13.99, C.iron, s), h.box(x - 0.12, 0, 13.85, x + 0.12, 0.03, 14.06, C.iron, s);
+  h.box(39.24, 1.0, 13.91, 42.76, 1.07, 14.0, C.ochre, o), h.box(39.3, 0.5, 13.93, 42.7, 0.56, 13.98, C.ochre, o), h.box(39.3, 0.0, 13.94, 42.7, 0.14, 13.97, C.rust, o);
+  const b = (L.bent = mv("railbent", [41.5, 1.03, 13.95])); // (what the plate leaves on it, if nobody holds it)
+  b.box(-0.42, -0.09, -0.075, 0.42, 0.05, 0.02, [0.5, 0.42, 0.34], s), b.box(-0.2, -0.13, -0.06, 0.24, 0.02, 0.06, WORN, s);
+  // the cradle: its middle, its floor at 0. The south side is open; what shuts there is js/78's
+  const c = (L.cage = mat(mv("cradle", [36.15, 0, 7.45])));
+  c.box(-0.75, 0, -0.7, 0.75, 0.06, 0.7, C.iron, { kind: "deck", wear: 1 });
+  for (const x of [-0.72, 0.72]) for (const z of [-0.67, 0.67]) c.box(x - 0.025, 0.06, z - 0.025, x + 0.025, 2.2, z + 0.025, C.ochre, s);
+  for (const v of [0.12, 0.58, 1.05]) (c.box(-0.72, v, -0.69, 0.72, v + 0.05, -0.65, C.ochre, s), c.box(-0.74, v, -0.67, -0.7, v + 0.05, 0.67, C.ochre, s), c.box(0.7, v, -0.67, 0.74, v + 0.05, 0.67, C.ochre, s));
+  for (const x of [-0.72, 0.72]) c.box(x - 0.03, 2.16, -0.7, x + 0.03, 2.22, 0.7, C.rust, s); for (const z of [-0.67, 0.67]) c.box(-0.75, 2.16, z - 0.03, 0.75, 2.22, z + 0.03, C.rust, s); // prettier-ignore
+  c.box(-0.7, 0.78, -0.62, -0.48, 1.02, -0.36, C.wine, s), c.box(-0.6, 1.02, -0.51, -0.57, 1.24, -0.48, WORN, s), c.box(-0.63, 1.22, -0.54, -0.54, 1.29, -0.45, [0.16, 0.12, 0.12], s);
+  const line = (L.cageline = mat(mv("cradleline", [36.15, 35.9, 7.45]))); // (one metre long: put() makes it as long as it must be)
+  for (const x of [-0.72, 0.72]) line.box(x - 0.012, -1, -0.012, x + 0.012, 0, 0.012, [0.24, 0.22, 0.22], s);
+  // the pin: a bar as long as an arm, and a cross handle
+  const p = (L.pin = mat(mv("gatpin", [39, 1, 9]))); p.box(-0.03, -0.03, -1.15, 0.03, 0.03, 0, WORN, s), p.box(-0.13, -0.028, -0.03, 0.13, 0.028, 0.028, C.ochre, s), p.box(-0.05, -0.05, -0.12, 0.05, 0.05, -0.07, C.iron, s); // prettier-ignore
+  // the guide line, in two lengths
+  L.rope = [0, 1].map(i => { const m = mat(mv("guideline" + i, [39, 1, 9])); m.box(-0.011, 0, -0.011, 0.011, 1, 0.011, [0.62, 0.52, 0.36], s); return m; });
+  // the winch by the first stand's far side, its crank, and the horn on its post
+  const w = (L.winch = mv("winch", [49.8, 0, 12.6]));
+  w.box(-0.5, 0, -0.34, 0.5, 0.1, 0.34, C.iron, o), w.box(-0.44, 0.1, -0.26, -0.34, 1.12, 0.26, C.wine, o), w.box(0.34, 0.1, -0.26, 0.44, 1.12, 0.26, C.wine, o);
+  for (const [k, l] of [[1, 0.42], [0.75, 0.75], [0.42, 1]]) w.box(-0.32, 0.72 - 0.24 * k, -0.24 * l, 0.32, 0.72 + 0.24 * k, 0.24 * l, [0.3, 0.27, 0.26], o);
+  w.box(-0.5, 0.1, -0.3, -0.44, 1.75, -0.24, C.iron, s), w.box(-0.56, 1.62, -0.42, -0.38, 1.8, -0.12, C.ochre, s), w.box(-0.6, 1.58, -0.12, -0.34, 1.84, -0.04, C.ochre, s), w.box(-0.485, 1.3, -0.29, -0.455, 1.62, -0.26, WORN, s), w.box(-0.53, 1.26, -0.31, -0.41, 1.31, -0.24, C.wine, s);
+  const k = (L.crank = mat(mv("crank", [50.27, 0.86, 12.6]))); k.box(-0.02, -0.03, -0.03, 0.03, 0.03, 0.32, WORN, s), k.box(0.0, -0.028, 0.27, 0.2, 0.028, 0.33, C.ochre, s); // prettier-ignore
+  // a plate as you carry it, and the two that lie on the second stand when you have
+  const flat = (name, c, at) => { const m = mat(mv(name, at)); m.box(-0.24, -0.02, -0.42, 0.24, 0.02, 0.42, c, s), m.box(-0.19, 0.02, -0.36, 0.19, 0.026, -0.3, gatDim(c, 1.3), s), m.box(-0.19, 0.02, 0.3, 0.19, 0.026, 0.36, gatDim(c, 1.3), s); return m; }; // prettier-ignore
+  L.carry = flat("carryplate", C.wine, [47.8, 1, 20]), (L.stack = [flat("stack0", C.wine, [45.5, 0.73, 10.95]), flat("stack1", C.old, [45.6, 0.775, 10.9])]);
+  L.bits = Array.from({ length: 30 }, (_, i) => { const m = mv("gatbit"); m.box(-0.011, -0.011, -0.011, 0.011, 0.011, 0.011, i % 3 ? [1, 0.6, 0.25] : [1, 0.86, 0.6], { glow: 1, solid: false, lampless: true, noShadow: true }); return Object.assign(m, { v: [0, 0, 0], t: 0 }); }); // prettier-ignore
+  // the big pane of the second piece: it stays
+  L.pane = skin("pane", C.white), L.pane.hidden = true, movers.push(L.pane);
+  // her lights, by the piece that brings them
+  L.glow = [null, 1, 2, 3].map(n => { if (!n) return null; const m = mat(mv("wholeglow" + n, [GAT_X, 0, 0])); for (const q of n === 1 ? [pieces[0], pieces[1]] : [pieces[n]]) { for (const [a, y, ww, hh, d] of q.glass || []) gatherOn(m, a, y, ww, hh, 0.012, d, [1, 0.68, 0.32], { glow: 0.42, solid: false, lampless: true }); for (const [a, y, R, u, v, d, ww, hh] of q.lit2 || []) { const D = R + d, x = Math.cos(a) * D - Math.sin(a) * u, z = Math.sin(a) * D + Math.cos(a) * u; m.box(x - ww / 2, y + v, z - 0.004, x + ww / 2, y + v + hh, z + 0.004, [1, 0.7, 0.36], { glow: 0.42, solid: false, lampless: true, turn: [0, Math.PI / 2 - a, 0] }); } } return m; }); // prettier-ignore
+  L.setlamp = hall.lamp(GAT_X, 12, 8.6, { power: 15, reach: 9, cone: 179, fill: 0.5, dir: [0, 0, -1], c: [1, 0.66, 0.34], shadow: false, bare: true, on: 0 });
+}
 // the car on the line: a closed cabin, its west side at x, its middle at z, the same wherever it stops. It hangs on a line and has one door, west
 const GATCAR = { l: 2.5, w: 2.6, h: 2.4 };
 function gatherCar(room, movers, x, z, outside) {
@@ -450,7 +493,7 @@ addPlaceSteps("gather", function* () {
     for (let i = 0; i < 160; i++) { const c = Math.floor(i / 5), k = i % 5; w(-10.8 + (c % 16) * 0.24 + k * 0.034, 1.25 + (c >> 4) * 0.3, 0.05, -10.79 + (c % 16) * 0.24 + k * 0.034, 1.44 + (c >> 4) * 0.3, 0.054, [0.72, 0.68, 0.6], SOFT); } // prettier-ignore
     raidRail(r, 26, 19, 32, 19, 0);
     // the welder's stage on her side, high up; ladders; hoses down to the floor
-    for (const [a, y] of [[2.2, 13.2], [5.1, 18.4], [0.4, 9.4]]) { const R = gatherWide(y) + 0.9, x = GAT_X + Math.cos(a) * R, z = Math.sin(a) * R; r.box(x - 0.6, y, z - 1.3, x + 0.6, y + 0.07, z + 1.3, C.ochre, { ...soft, turn: [0, -a, 0] }); for (const u of [-1.2, 1.2]) { const X = x - Math.sin(a) * u, Z = z + Math.cos(a) * u; r.box(X - 0.012, y, Z - 0.012, X + 0.012, H, Z + 0.012, BLACK, soft); } for (const v of [0.5, 1]) r.box(x + Math.cos(a) * 0.55 - 0.02, y + v, z + Math.sin(a) * 0.55 - 1.3, x + Math.cos(a) * 0.55 + 0.02, y + v + 0.05, z + Math.sin(a) * 0.55 + 1.3, C.ochre, { ...soft, turn: [0, -a, 0] }); } // prettier-ignore
+    for (const [a, y] of [[2.85, 13.2], [5.1, 18.4], [0.4, 9.4]]) { const R = gatherWide(y) + 0.9, x = GAT_X + Math.cos(a) * R, z = Math.sin(a) * R; r.box(x - 0.6, y, z - 1.3, x + 0.6, y + 0.07, z + 1.3, C.ochre, { ...soft, turn: [0, -a, 0] }); for (const u of [-1.2, 1.2]) { const X = x - Math.sin(a) * u, Z = z + Math.cos(a) * u; r.box(X - 0.012, y, Z - 0.012, X + 0.012, H, Z + 0.012, BLACK, soft); } for (const v of [0.5, 1]) r.box(x + Math.cos(a) * 0.55 - 0.02, y + v, z + Math.sin(a) * 0.55 - 1.3, x + Math.cos(a) * 0.55 + 0.02, y + v + 0.05, z + Math.sin(a) * 0.55 + 1.3, C.ochre, { ...soft, turn: [0, -a, 0] }); } // prettier-ignore
     yield;
     // light: low amber work lamps on posts all round, floods that look up at her, a cold shaft down one side, lamps high on the walls
     const post = (x, z, p, sh) => { r.box(x - 0.3, 0, z - 0.3, x + 0.3, 0.1, z + 0.3, 15, o), r.box(x - 0.045, 0.1, z - 0.045, x + 0.045, 3.3, z + 0.045, C.iron, o), r.box(x - 0.34, 3.3, z - 0.34, x + 0.34, 3.42, z + 0.34, C.rust, soft); const f = r.box(x - 0.24, 3.27, z - 0.24, x + 0.24, 3.3, z + 0.24, [1, 0.84, 0.6], { glow: 0.4, solid: false }); const l = r.lamp(x, 3.2, z, { power: p, reach: 11, cone: 158, fill: 0.4, face: f, c: [1, 0.6, 0.28], shadow: !!sh }); L.hung.push(l); return l; }; // prettier-ignore
@@ -460,7 +503,7 @@ addPlaceSteps("gather", function* () {
     L.star = r.lamp(GAT_X, 20, 21, { power: 240, reach: 30, cone: 120, fill: 0.1, dir: [0, -0.35, -0.94], c: [0.5, 0.66, 1], shadow: false, bare: true });
     L.core = [[10, 0.7], [16.6, 2.6], [22.6, 4.4]].map(([y, a]) => r.lamp(GAT_X + Math.cos(a) * 0.8, y, Math.sin(a) * 0.8, { power: 120, reach: 17, cone: 179, fill: 0.5, dir: [Math.cos(a), 0.05, Math.sin(a)], c: [1, 0.56, 0.22], shadow: false, bare: true }));
     L.bellow = r.lamp(GAT_X, 0.4, 0, { power: 26, reach: 8, cone: 170, fill: 0.5, dir: [0, 1, 0], c: [1, 0.46, 0.17], shadow: false, bare: true }); // (warm on the mouths of her bells)
-    L.high = [[21.6, 13, -14], [55.4, 15, 12], [55.4, 11, -15], [21.6, 17, 14], [33, 24, -21], [46, 13, -21]].map(([x, y, z]) => { const put = wallFace(r, z === -21 ? "N" : x < 30 ? "W" : "E", z === -21 ? -21.3 : x < 30 ? 21.2 : 55.8); return wallLamp(put, z === -21 ? x : z, y, { size: 3.4, power: 60, reach: 13, c: [1, 0.44, 0.15], shadow: false }); }); // prettier-ignore
+    L.high = [[21.6, 13, -14], [55.4, 15, 12], [55.4, 11, -15], [21.6, 17, 14], [46, 13, -21]].map(([x, y, z]) => { const put = wallFace(r, z === -21 ? "N" : x < 30 ? "W" : "E", z === -21 ? -21.3 : x < 30 ? 21.2 : 55.8); return wallLamp(put, z === -21 ? x : z, y, { size: 3.4, power: 60, reach: 13, c: [1, 0.44, 0.15], shadow: false }); }); // prettier-ignore
     wallLamp(w, 5, 2.3, { size: 1.5, power: 8, reach: 7, c: [1, 0.5, 0.2], shadow: false }), wallLamp(n, 29, 2.55, { size: 1.6, power: 9, reach: 6, c: [1, 0.64, 0.32], shadow: false }), wallLamp(n, 47, 2.55, { size: 1.6, power: 9, reach: 6, c: [1, 0.5, 0.2], shadow: false }), wallLamp(s, 41, 2.55, { size: 1.6, power: 9, reach: 6, c: [0.7, 0.86, 1], shadow: false }), wallLamp(e, 0, 2.55, { size: 1.6, power: 9, reach: 6, c: [1, 0.24, 0.1], shadow: false }), wallLamp(e, 14, 2.55, { size: 1.6, power: 9, reach: 6, c: [1, 0.55, 0.24], shadow: false }), wallLamp(e, -14, 2.55, { size: 1.6, power: 9, reach: 6, c: [1, 0.6, 0.28], shadow: false });
     [[n, 29, 2], [n, 47, 3], [s, 41, 1], [e, -14, 4], [e, 0, 5], [e, 14, 6]].forEach(([p, u, k]) => numberPlate(p, u + 1.0, 1.75, k, { d: 0.06 }));
     footDirt(r, 41, 21, 39, 9, 0, 10), footDirt(r, 29, -21, 36, -8, 0, 10), footDirt(r, 21, 0, 30, 0, 0, 8), puddle(r, 52, 6.4, 2, 1.4), puddle(r, 25.4, -16, 1.6, 1.2), tapedCable(r, 25, -12.6, 25, -5.2);
@@ -496,7 +539,10 @@ addPlaceSteps("gather", function* () {
   // the part that moves, as you set it down on the first stand
   { const p = (L.part = new Mover("part", hall, [35.6, 0.59, 11.8])); p.box(-0.04, 0, -0.04, 0.04, 0.42, 0.04, WORN, soft); for (const q of [-1, 1]) for (let i = 0; i < 5; i++) p.box(q * 0.05, 0.05 + i * 0.07, -0.012, q * (0.2 + 0.05 * Math.sin((i + 0.5) * 0.63)), 0.115 + i * 0.07, 0.012, [0.17, 0.16, 0.18], soft); p.hidden = true; movers.push(p); }
   (lit.mat = matMove(GAT_X, 0, 0)), movers.push(lit, sheet, half), Object.assign(L, { pieces, lit, sheet });
-  if (typeof sparks === "function") { L.weld = hall.lamp(GAT_X + Math.cos(2.2) * 7.2, 14.6, Math.sin(2.2) * 7.2, { power: 90, reach: 14, cone: 179, fill: 0.4, dir: [Math.cos(2.2), 0, Math.sin(2.2)], c: [0.75, 0.88, 1], shadow: false, bare: true, on: 0 }); L.sparks = sparks([GAT_X + Math.cos(2.2) * 6.4, 14.4, Math.sin(2.2) * 6.4], hall, L.weld, 4.5, 1); ticks.push(L.sparks); } // prettier-ignore
+  yield;
+  gatherRig(hall, movers, L, pieces, skin);
+  yield;
+  if (typeof sparks === "function") { L.weld = hall.lamp(GAT_X + Math.cos(2.85) * 7.2, 14.6, Math.sin(2.85) * 7.2, { power: 90, reach: 14, cone: 179, fill: 0.4, dir: [Math.cos(2.85), 0, Math.sin(2.85)], c: [0.75, 0.88, 1], shadow: false, bare: true, on: 0 }); L.sparks = sparks([GAT_X + Math.cos(2.85) * 6.4, 14.4, Math.sin(2.85) * 6.4], hall, L.weld, 4.5, 1); ticks.push(L.sparks); } // prettier-ignore
   yield;
 
   // ---- in her: forty bunks, no two alike ----
