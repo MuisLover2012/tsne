@@ -334,7 +334,7 @@ const GUNS = {
   // The Needle: it once shot safety lines across docks. One needle, one shot. Hold your breath and the world holds its own
   needle: {
     name: "Needle",
-    say: "One shot, through all in its way. Hold the right button: you hold your breath, and time slows.",
+    say: "One shot, through all in its way. Through a head, or through two at once, and it comes back to you. Right button: hold your breath, and time slows.",
     fire: 1.5,
     swap: 0.5,
     heavy: 1.35,
@@ -402,7 +402,7 @@ const GUNS = {
     },
     gauge: { at: [0.39, -0.01, 0], long: true },
     reload: {
-      time: 0.82,
+      time: 1.35,
       hand: [
         [0, { ...GUN_HOLDS.under, p: [0.18, -0.026, -0.034] }],
         [0.24, { p: [-0.1, -0.3, -0.12], x: [0.8, 0.3, 0.2], y: [0.1, -0.5, -0.8], curl: [[0.9, 1.1], [0.95, 1.1], [1, 1.1], [1, 1.1]], thumb: [0.1, 0.5] }], // prettier-ignore
@@ -633,9 +633,9 @@ function gunLine(g, i) {
     vadd(HITP, EYEP, SHOT, hit.d);
     foeHurt(f, g.hurt * (hit.head ? 2 : 1), SHOT, HITP, hit.head, g.through);
     if (g.pellets && hit.d < 3.4 && skill("skittle")) foeBall(f, SHOT);
-    if (g.through && f.dead) GUN.back1 = true; // (who falls to it gives the needle back)
     if (i % 3 === 0) fxSparks(HITP, SHOT, 3);
     hits++;
+    if (GUN.id === "needle" && f.dead && (hit.head || hits > 1)) GUN.back1 = true; // (a head, or two in one line, gives the needle back)
     if (!g.through) break;
     THROUGH.push(f);
     hit = foesRay(EYEP, SHOT, wall, THROUGH);

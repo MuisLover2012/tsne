@@ -61,6 +61,7 @@ const tests = {
   },
   "a wall between you stops every round": () => {
     const f = one("gunner", 11, 8);
+    BREAK.on = false; // (crates wear away: that is tools/break.js)
     let n = 0;
     for (let k = 0; k < 400 && n < 12; k++) {
       const a = [2 + Math.random() * 26, 2 + Math.random() * 12], b = [2 + Math.random() * 26, 2 + Math.random() * 12], d = len2(b[0] - a[0], b[1] - a[1]); // prettier-ignore
@@ -76,6 +77,7 @@ const tests = {
       }
     }
     const hp = FIGHT.max;
+    BREAK.on = true;
     return [n > 5 && FIGHT.hp === hp, `${n * 4} rounds into cover, ${hp - FIGHT.hp} marks lost`];
   },
   "part of a mark comes back": () => {

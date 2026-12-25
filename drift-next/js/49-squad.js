@@ -274,7 +274,7 @@ function squadBeat(L, now, seer) {
   }
   const rest = SQ.beat === "rest";
   SQ.at = rest || L.length < 2 ? 1 : many ? 3 : 2;
-  SQ.gap = rest ? 1.9 : many ? 0.55 : 0.8;
+  SQ.gap = rest ? 1.9 : many ? 0.5 : 0.65;
 }
 const squadThe = job => SQF.find(f => f.job === job);
 function squadTick(dt) {

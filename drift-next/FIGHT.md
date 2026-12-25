@@ -41,7 +41,7 @@ Guns can be mixed; a skill changes how one of these moves, never how hard it hit
 ## What is in the game now (stage 2)
 **Guns** (`GUNS`, js/21): Tack, Maul, **Gate** (two loads; its blast sweeps shots away; right button: a charge that fires by itself into whoever you
 run into, and that hit pays for the next load) and **Needle** (one shot through everybody in its line and through plates; right button: hold your breath
-and time slows while you have any; whoever falls to it gives the needle back).
+and time slows while you have any; a head, or two in one line, gives the needle back).
 **Hiding** (js/23): what counts is the light on you, crouching, how far, whether you move, and where their head points. Head first, then the body, then a small mark;
 then they come to look; only then they fight. Steps are heard: crouched 1.3 m, walking 4 m, running 9.5 m. They lose you, search where they last saw you, go back, and stay wary.
 Who finds a body tells the others.

@@ -230,8 +230,8 @@ Object.assign(GUNS, {
   // The Marcher: three rounds for every pull, all three where you looked
   marcher: {
     name: "Marcher", what: "Burst rifle", plain: true, worth: 32, from: "the big ship's watch, convoy guards", who: "people who aim well",
-    say: "Three rounds for every pull, close together. Right button: aim.", tale: "Made for the convoys, when there were convoys. The third round was added after somebody got up from two.",
-    fire: 1.5, swap: 0.46, heavy: 1.25, noise: 28, drop: 0, sparks: 3, up: "drumIn", load: 24, gap: 0.36, burst: 3, hurt: 0.95, spread: 0.014, far: 60,
+    say: "Three rounds for every pull. It leaps in your hands, so look along it. Right button: aim.", tale: "Made for the convoys, when there were convoys. The third round was added after somebody got up from two.",
+    fire: 1.5, swap: 0.46, heavy: 1.25, noise: 28, drop: 0, sparks: 3, up: "drumIn", load: 24, gap: 0.44, burst: 3, hurt: 0.95, spread: 0.034, climb: 0.014, far: 60,
     kick: { back: 1.6, up: 1.6, cam: 0.009 }, sound: "marcher", bore: 0.036, muzzle: [0.55, 0.036, 0], ...PLAIN_SIGHT, sight: 0.38,
     hold: { ...LONG_HOLD, aim: [0, -0.107, 0.27] }, right: GUN_HOLDS.grip, left: ARM_UNDER,
     build(part) {
