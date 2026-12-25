@@ -297,6 +297,13 @@ function bigWake() {
 }
 
 // ---------- the clock of it ----------
+// he fell too far behind: he comes up behind you, where there is room for him (never into you: then he waits for the next spot)
+function bigMateBehind(m) {
+  for (const [d, a] of [[2, 0], [1.6, 0.5], [1.6, -0.5], [1.2, 0.9], [1.2, -0.9], [1, 0]]) {
+    const x = BODY.x - Math.cos(BODY.yaw + a) * d, z = BODY.z - Math.sin(BODY.yaw + a) * d; // prettier-ignore
+    if (clearAt(x, z, 0.24) && bodiesClear(m, x, z, 0.5)) return (bigPut(m, x, z, BODY.yaw), void mateStart(m));
+  }
+}
 function bigTick(dt) {
   const R = BIG, P = PLACE, L = P.L, D = P.doors; // prettier-ignore
   R.t += dt;
@@ -360,7 +367,7 @@ function bigTick(dt) {
     if (hide) m.crouch += ((m.path ? 0.3 : 1) - m.crouch) * Math.min(1, dt * 3);
     else if (R.rise || !MATE.on) m.sit > 0 || mateStart(m);
     else mateTick(dt);
-    if (MATE.on && len2(m.pos[0] - BODY.x, m.pos[2] - BODY.z) > 11 && BODY.y < 0.5) (bigPut(m, BODY.x - Math.cos(BODY.yaw) * 2, BODY.z - Math.sin(BODY.yaw) * 2, BODY.yaw), clearAt(m.pos[0], m.pos[2], 0.2) ? mateStart(m) : bigPut(m, BODY.x, BODY.z, BODY.yaw), mateStart(m)); // prettier-ignore
+    if (MATE.on && len2(m.pos[0] - BODY.x, m.pos[2] - BODY.z) > 11 && BODY.y < 0.5) bigMateBehind(m);
   }
   if (R.kneel) { const p = R.kneel.p; p.crouchWant = 1; p.crouch += (1 - p.crouch) * Math.min(1, dt * 3); p.leanWant = 0.35; if (R.kneel.dead) R.kneel = null; } // prettier-ignore
   if (bigIn(BIG_SPINE) && BODY.z > 45.9) R.left = true;
@@ -544,6 +551,7 @@ function bigAgain() {
     });
     f.p.look_ = null;
   }
+  if (R.fight === "on" && R.phase < 0) ((R.fight = ""), stageStop()); // (she had not begun)
   Object.assign(R, { alarm: 0, heat: 0, calmT: 0, stare: 0, busy: null, coat: S.coat || R.coat, bowl: S.bowl });
   let [, at, y] = BIG_BACK[S.z]; // prettier-ignore
   if (boss) {

@@ -38,6 +38,7 @@ Object.assign(FOLK, {
   lungsol: { voice: "low", name: "Sol", look: { h: 1.77, fat: 0, broad: 1.02, build: 1, skin: 12, hair: HAIR.black, style: "swept", stubble: 0.7, chin: "strong", nose: "straight", top: "coat", suit: [0.29, 0.22, 0.18], patch: DYE.moss, dark: DYE.mud, side: 1 }, lines: ["There's people cutting in the hall. We hear it. We don't go and ask.", "Eat something. You're grey."] },
   lungjun: { voice: "woman", name: "Jun", look: { h: 1.63, fat: 0.1, broad: 0.95, fem: true, skin: 9, hair: HAIR.brown, style: "short", chin: "round", nose: "small", top: "wrap", suit: [0.2, 0.28, 0.26], patch: DYE.bone, under: DYE.sand, dark: DYE.umber, side: -1 }, lines: ["Mika! Shoes! ...She has them. They're on her hands.", "Mind the rug, it's my mother's coat."] },
   lungmika: { voice: "child", name: "Mika", look: { h: 1.04, fat: -0.2, broad: 0.84, fem: true, skin: 9, hair: HAIR.brown, style: "ponytail", chin: "round", nose: "small", top: "wrap", suit: [0.5, 0.2, 0.17], patch: DYE.sand, under: DYE.bone, dark: DYE.mud, side: 1 }, lines: ["I'm the wind. You're a rag. Go on. Hang.", "Teo says you're from a hole."] },
+  lunglenn: { voice: "young", name: "Lenn", look: { h: 1.6, fat: -0.6, broad: 0.88, build: 0, skin: 10, hair: HAIR.fair, style: "short", chin: "pointed", nose: "small", top: "jersey", suit: [0.42, 0.34, 0.2], patch: DYE.rust, dark: DYE.ink, side: 1, marks: ["freckles"], pushed: true } },
   lungmardu: { voice: "low", name: "Mardu", look: { h: 1.79, fat: -0.1, broad: 1.1, build: 1, skin: 8, hair: HAIR.dark, style: "buzz", stubble: 1, chin: "strong", nose: "hooked", top: "coat", suit: [0.33, 0.25, 0.2], patch: DYE.rust, dark: DYE.ink, side: 1, marks: ["brow"] } },
 }); // prettier-ignore
 
@@ -324,6 +325,14 @@ addPlaceSteps("lung", function* () {
   // the car on the line home (Yard's; without it a small one of our own)
   if (typeof gatherCar === "function") L.car = gatherCar(mouth, movers, 150, 0);
   else lungCarOwn(mouth, L);
+  // outside its window on the ride home: small lights, dead hulls, and hers, the one yellow lamp, that comes nearer
+  L.sky2 = new Mover("ridestars", mouth, [0, 0, 0]), L.hulls = new Mover("ridehulls", mouth, [0, 0, 0]), L.yard = new Mover("rideyard", mouth, [0, 0, 0]); // prettier-ignore
+  { const out = { solid: false, rim: 0, wear: 0, noShadow: true, lampless: true }; // prettier-ignore
+    for (let i = 0; i < 240; i++) { const z = -190 + 380 * hash(i * 1.71), y = -45 + 90 * hash(i * 2.93), k = hash(i * 5.7), q = 0.06 + 0.2 * k * k * k; L.sky2.box(240, y - q, z - q, 240.1, y + q, z + q, k > 0.8 ? [1, 0.75, 0.45] : [0.65, 0.78, 1], { ...out, glow: 0.6 + k }); }
+    for (const [x, y, z, l] of [[190, -8, -70, 46], [205, 16, 20, 64], [180, -20, 74, 40], [210, 5, 130, 60]]) for (let i = 0; i < 9; i++) { const w = l * (0.05 + 0.05 * (1 + Math.sin(i * 1.7 + x))); L.hulls.box(x, y - w, z + (l * i) / 9, x + 3, y + w * 0.9, z + (l * (i + 0.95)) / 9, [0.075, 0.095, 0.14].map(v => v * (0.7 + 0.5 * hash(i + x))), { ...out, glow: 0.05 }); } // prettier-ignore
+    for (let i = 0; i < 12; i++) { const w = 1 + 2.2 * hash(i * 3.3); L.yard.box(0, -w, -14 + i * 2.4, 2, w * 0.8, -11.8 + i * 2.4, [0.1, 0.11, 0.15], { ...out, glow: 0.05 }); } // prettier-ignore
+    L.yard.box(-0.2, 3.2, -0.5, 0, 4.2, 0.5, [1, 0.7, 0.28], { ...out, glow: 2 });
+    for (const m of [L.sky2, L.hulls, L.yard]) (m.hidden = true), movers.push(m); }
   fightReady(P);
   return P;
 });
@@ -338,7 +347,7 @@ function lungCarOwn(r, L) {
 
 // ---------- the hall of the two lungs ----------
 function* lungHallSteps(r, movers, L, { lampB, wheel }) {
-  const C = LUNGC, G = LUNG_G, o = { wear: 1 }, soft = { wear: 1, solid: false }, far = { ...soft, noShadow: true }; // prettier-ignore
+  const C = LUNGC, G = LUNG_G, o = { wear: 1 }, soft = { wear: 1, solid: false }, far = { ...soft, noShadow: true }, cloth = { kind: "cloth", solid: false }; // prettier-ignore
   // its cross section, half: (z, y) from the keel up to the crown
   const cut = [[7, -9.6], [11, -6.5], [11, 9], [9.6, 12.4], [6.4, 15.2], [0, 16.4]]; // prettier-ignore
   // plates between two of those points, in the bay x0..x1. s: -1 north, 1 south
@@ -393,7 +402,7 @@ function* lungHallSteps(r, movers, L, { lampB, wheel }) {
   yield;
   L.cold = lungBellows(r, movers, "cold", 120, -1, 3, false, 5, 10);
   yield;
-  L.warm = lungBellows(r, movers, "warm", 40, 1, 3, true, 12, 27);
+  L.warm = lungBellows(r, movers, "warm", 40, 1, 3, true, 12, 33);
   yield;
   // the light in the warm one: what shines through its skins comes out into the hall
   const lw = r.lamp(68, 3.4, 0, { power: 230, reach: 46, cone: 179, fill: 0.22, c: [1, 0.42, 0.14], dir: [1, 0.05, 0], shadow: false, bare: true, pure: true });
@@ -435,15 +444,17 @@ function* lungHallSteps(r, movers, L, { lampB, wheel }) {
   movers.push(L.gate);
   yield;
   // ---- the bridge: narrow, a mast in its middle to hold on to ----
-  L.bridge = [];
+  // (a Mover: in the last breath the lung goes through it. What is solid of it comes from raidStop in 81)
+  const B = (L.bridge = new Mover("lungbridge", r, [0, 0, 0])), M = (L.mastpost = new Mover("lungmast", r, [0, 0, 0])); // prettier-ignore
   for (const [z0, z1] of [[-8.2, -3], [-3, 3], [3, 8.2]]) {
-    r.box(76.9, -0.06, z0, 79.1, 0, z1, [0.3, 0.26, 0.25], { ...o, kind: "deck" });
-    for (const x of [76.95, 78.93]) r.box(x, -0.32, z0, x + 0.12, -0.06, z1, C.old, soft);
+    B.box(76.9, -0.06, z0, 79.1, 0, z1, [0.3, 0.26, 0.25], { ...soft, kind: "deck" });
+    for (const x of [76.95, 78.93]) B.box(x, -0.32, z0, x + 0.12, -0.06, z1, C.old, soft);
   }
-  for (let z = -7.6; z < 8; z += 1.9) for (const x of [76.95, 79.05]) if (Math.abs(z) > 1) r.box(x - 0.03, 0, z - 0.03, x + 0.03, 0.42, z + 0.03, C.rust, soft); // (stumps: the rail was sold)
-  r.box(77.7, -9, -0.3, 78.3, 13.5, 0.3, C.rib, o), r.box(77.55, 0, -0.42, 78.45, 1.35, 0.42, C.old, o);
-  for (const [x, s] of [[78.62, "W"], [77.38, "E"]]) { const put = wallFace(r, s, s === "W" ? 78.45 : 77.55); lungBar(put, 0, 0, [s === "W" ? 79.0 : 77.0, 0], s === "W" ? Math.PI : 0); } // prettier-ignore
-  for (const s of [-1, 1]) r.box(77.9, -5.3, s < 0 ? -8.6 : 0.2, 78.1, -5.0, s < 0 ? -0.2 : 8.6, C.old, { ...soft, turn: [s * 0.52, 0, 0] });
+  for (let z = -7.6; z < 8; z += 1.9) for (const x of [76.95, 79.05]) if (Math.abs(z) > 1) B.box(x - 0.03, 0, z - 0.03, x + 0.03, 0.42, z + 0.03, C.rust, soft); // (stumps: the rail was sold)
+  M.box(77.7, -9, -0.3, 78.3, 13.5, 0.3, C.rib, soft), M.box(77.55, 0, -0.42, 78.45, 1.35, 0.42, C.old, soft);
+  for (const [x, s] of [[78.62, "W"], [77.38, "E"]]) { const put = wallFace(M, s, s === "W" ? 78.45 : 77.55); lungBar(put, 0, 0, [s === "W" ? 79.0 : 77.0, 0], s === "W" ? Math.PI : 0); } // prettier-ignore
+  for (const s of [-1, 1]) B.box(77.9, -5.3, s < 0 ? -8.6 : 0.2, 78.1, -5.0, s < 0 ? -0.2 : 8.6, C.old, { ...soft, turn: [s * 0.52, 0, 0] });
+  movers.push(B, M);
   yield;
   // ---- the south walk and the high one over it ----
   for (const [a, b] of [[64, 77.2], [77.2, 78.8], [78.8, 83]]) (lungWalk(r, a, b, 8.2, 11, 0, 1), b - a > 2 && lungRail(r, a, b, 8.25, 0));
@@ -472,6 +483,21 @@ function* lungHallSteps(r, movers, L, { lampB, wheel }) {
   for (const [x, y, a, b, l] of [[112, 12.8, -8.6, 8.6, 2.6], [101, 14.6, -6.4, 6.4, 3.4], [93, 13.4, -8, 8, 2.8], [85, 14.6, -6.4, 6.4, 3.6], [73, 14.6, -6.4, 6.4, 3.4], [65, 13.4, -8, 8, 2.8], [57, 14.6, -6, 6, 2.4], [97, 5.2, -10.9, -9.7, 1.1], [68, -1.2, 2.6, 8, 2.2], [94, -1, -8, -2, 2.4], [78, 8.6, -8, 8, 2.2], [88, 5.8, -10.9, -8.8, 1.4]]) (L.strips.push(lungStrips(r, movers, x, y, a, b, l, x + y)), y > 12 && [a + 0.3, b - 0.3].forEach(z => r.box(x - 0.02, y, z - 0.02, x + 0.02, 16.4, z + 0.02, BLACK, { kind: "rubber", solid: false }))); // prettier-ignore
   yield;
   for (const [i, [k, x, z, y0]] of [["drum", 92.6, -8.95, 0.38], ["drum", 101.5, -8.95, 0.38], ["drum", 97.6, -8.95, 0.38], ["plate", 82, 9.0, 0.3], ["plate", 82, 9.6, 0.45], ["plate", 82, 9.2, 0.6]].entries()) { const m = lungLoose("loose" + i, r, k, [x, y0, z]); movers.push(m), L.loose.push({ m, k, x, z, y: y0, v: 0, a: 0, lane: k === "drum" ? [91.2, 103.4] : [64.6, 82.3], tied: k === "plate" }); } // prettier-ignore
+  // what the first breath tears off somebody's walk and carries past you: a cap, sheets of wash, a bucket, a stool, somebody's papers
+  L.flies = ["cap", "sheet", "bucket", "sheet", "stool", "paper", "paper", "board", "paper", "sheet", "tin", "paper"].map((k, i) => {
+    const m = new Mover("fly" + i, r, [0, -30, 0]), c = [C.ochre, C.teal, C.rust, C.wine, C.bone][i % 5]; // prettier-ignore
+    if (k === "cap") m.box(-0.1, -0.04, -0.11, 0.1, 0.06, 0.11, [0.62, 0.36, 0.16], cloth), m.box(-0.08, 0.06, -0.09, 0.08, 0.1, 0.09, [0.55, 0.3, 0.13], cloth), m.box(-0.115, -0.06, -0.125, 0.115, -0.015, 0.125, [0.24, 0.32, 0.32], cloth);
+    if (k === "sheet") for (let j = 0; j < 5; j++) m.box(-0.8 + j * 0.32, -0.5 + 0.07 * Math.sin(j * 1.9), -0.01 + 0.05 * Math.sin(j * 2.3), -0.48 + j * 0.32, 0.5 + 0.06 * Math.cos(j * 1.3), 0.01 + 0.05 * Math.sin(j * 2.3), c, cloth);
+    if (k === "bucket") lungDisc(m, 0, 0, 0.15, -0.16, 0.16, C.teal, soft), lungDisc(m, 0, 0, 0.12, 0.16, 0.165, BLACK, soft);
+    if (k === "stool") m.box(-0.18, 0.18, -0.18, 0.18, 0.22, 0.18, C.ochre, soft), [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => m.box(a * 0.15 - 0.02, -0.22, b * 0.15 - 0.02, a * 0.15 + 0.02, 0.18, b * 0.15 + 0.02, C.old, soft));
+    if (k === "paper") m.box(-0.13, -0.003, -0.09, 0.13, 0.003, 0.09, [0.62, 0.58, 0.48], cloth);
+    if (k === "board") m.box(-0.9, -0.02, -0.12, 0.9, 0.02, 0.12, C.rust, soft);
+    if (k === "tin") lungDisc(m, 0, 0, 0.08, -0.1, 0.1, C.brass, soft);
+    (m.mat = matMove(0, -30, 0)), (m.hidden = true), movers.push(m);
+    return { m, k, i };
+  });
+  L.capOn = new Mover("capon", r, [0, -30, 0]), L.capOn.box(-0.1, -0.04, -0.11, 0.1, 0.06, 0.11, [0.62, 0.36, 0.16], cloth), L.capOn.box(-0.115, -0.06, -0.125, 0.115, -0.015, 0.125, [0.24, 0.32, 0.32], cloth), (L.capOn.hidden = true), movers.push(L.capOn);
+  yield;
   // the plate that will lie on somebody's legs in the last breath
   L.fallen = new Mover("fallenplate", r, [94.6, -20, -9.7]), L.fallen.box(-0.8, 0, -0.75, 0.8, 0.07, 0.75, C.plate.map(v => v * 1.6), { ...o, kind: "deck", solid: false }), L.fallen.box(-0.8, 0.07, -0.08, 0.8, 0.14, 0.08, C.rust, soft), movers.push(L.fallen);
   // the strap that holds the strippers' plates
@@ -681,6 +707,8 @@ function* lungWarmSteps({ valve, home, garden, wash }, movers, doors, L, { lampB
     r.box(19.2, 0, 2.2, 21, 0.86, 3.6, [0.2, 0.17, 0.17], o), r.box(19.1, 0.86, 2.1, 21.1, 0.92, 3.7, C.rust, o), r.box(19.18, 0.3, 2.5, 19.2, 0.62, 3.3, [1, 0.44, 0.13], { glow: 0.35, solid: false }), lungDisc(r, 20.1, 2.9, 0.42, 0.92, 1.35, C.plate.map(v => v * 1.2), soft), pipe(r, [20.8, 0.9, 3.4], [20.8, h, 3.4], 0.1, C.old, { joints: 1.6 });
     L.fire = r.lamp(18.9, 0.5, 2.9, { power: 6, reach: 5.5, c: [1, 0.42, 0.14], dir: [-1, 0.1, 0], cone: 170, shadow: false, fill: 0.5 });
     r.box(21.6, 0.9, 1.6, 23.4, 0.95, 2.2, C.old, soft), n; // prettier-ignore
+    L.bowl = new Mover("lungbowl", r, [18.95, 0.95, 2.35]), lungDisc(L.bowl, 0, 0, 0.1, 0, 0.055, C.teal, soft), (L.soup = new Mover("lungsoup", r, [18.95, 0.95, 2.35])), lungDisc(L.soup, 0, 0, 0.083, 0.03, 0.058, [0.42, 0.21, 0.08], soft), movers.push(L.bowl, L.soup);
+    r.box(18.7, 0.9, 2.14, 19.2, 0.95, 2.56, C.old, soft);
     // the children's corner: rugs of old skin, blocks, the wind drawn many times, all as the same two arrows of lines; heights on a post
     r.box(2, 0, -5.6, 6.4, 0.03, -2, C.hide, cloth), r.box(2.4, 0.03, -5.2, 5.9, 0.045, -2.4, C.ochre.map(v => v * 0.7), cloth);
     for (let i = 0; i < 8; i++) r.box(3 + hash(i) * 2.6, 0.045, -4.8 + hash(i * 3) * 2, 3.2 + hash(i) * 2.6, 0.2 + 0.1 * hash(i * 2), -4.6 + hash(i * 3) * 2, [C.wine, C.teal, C.bone, C.brass][i % 4], { ...soft, turn: [0, i, 0] });
@@ -769,7 +797,7 @@ addLife("lung", () => {
       at("lungteo", 4.6, -3.2, W), at("lungpell", 12.6, 1.7, N, sit(12.6, 1.24, N)), at("lungrue", 13.1, 12.9, S), at("lungabe", 9.3, 1.7, N, sit(9.3, 1.24, N)), 
       at("lungoda", 8.5, -1.7, S, sit(8.5, -1.24, S)), at("lungwim", 11.7, -1.7, S, sit(11.7, -1.24, S)), at("lungtass", 13.3, -1.7, S, sit(13.3, -1.24, S)), at("lungkoro", 10.9, 1.7, N, sit(10.9, 1.24, N)), at("lungfen", 14.1, 1.7, N, sit(14.1, 1.24, N)), at("lungsol", 14.9, -1.7, S, sit(14.9, -1.24, S)),
       at("lunghild", 19.2, -6.9, 0), at("lungjun", 7.6, -6.2, 2.4), at("lungmika", 3.3, -2.9, 0),
-      { ...at("lungmardu", 94.6, -10.3, 0), hidden: true },
+      { ...at("lungmardu", 94.6, -10.3, 0), hidden: true }, { ...at("lunglenn", 60.7, -10.3, 0), hidden: true },
     ],
     items: [], furniture: [],
     keeps: { lung: { save: lungSave, load: lungLoad } },

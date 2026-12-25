@@ -9,6 +9,7 @@ function HANDS() {
     s(secs, until, each) {
       for (let t = 0; t < secs; t += 1 / 60) {
         time += 1 / 60;
+        USE_CAM = bodyCam(1);
         tick(1 / 60);
         if (each) each();
         if (until && until()) return true;
@@ -40,23 +41,32 @@ function HANDS() {
       const a = val(u.at), d = len2(a[0] - BODY.x, a[2] - BODY.z);
       if (d > (u.near || 1.8) + 0.3) this.said.push(`  far: ${words} ${d.toFixed(1)}`);
       u.go();
-      this.s(8, () => !BREAKN.busy);
+      KEYS.KeyE = !!BREAKN.busy;
+      this.s(9, () => !BREAKN.busy);
+      KEYS.KeyE = false;
+      return true;
+    },
+    aim(q) { const e = bodyCam(1).eye; BODY.yaw = Math.atan2(q[2] - e[2], q[0] - e[0]); BODY.pitch = Math.atan2(q[1] - e[1], len2(q[0] - e[0], q[2] - e[2])); },
+    // look at a thing or somebody for so long
+    look(q, secs, until) { return this.s(secs, until, () => this.aim(stageSpot(q))); },
+    // one of the things your hands can do now, by its words: eyes on it, the key held until it is done
+    do(words, most = 30) {
+      const has = () => BREAKN.acts.find(a => val(a.say).includes(words) && (!a.can || a.can()));
+      if (!this.s(most, has)) return (this.said.push("  no use: " + words + " / " + BREAKN.acts.map(a => val(a.say)).join(", ")), false);
+      const a = has();
+      this.s(12, () => !BREAKN.acts.includes(a), () => { if (a.at) this.aim(stageSpot(a.at)); KEYS.KeyE = !!STAGE.act; });
+      KEYS.KeyE = false;
+      this.s(0.9);
       return true;
     },
     // on your own feet, through points
     walk(points, run = true, secs = 40) {
       for (const [x, z] of points) {
         let t = 0;
-        this.s(secs, () => len2(BODY.x - x, BODY.z - z) < 0.6 || stageHolds() || !PLAYING || (t += 1) > secs * 60, () => { BODY.yaw = Math.atan2(z - BODY.z, x - BODY.x); KEYS.KeyW = true; KEYS.ShiftLeft = run; });
-        if (len2(BODY.x - x, BODY.z - z) > 0.8 && !stageHolds()) this.said.push(`  stuck on the way to ${x},${z} at ${BODY.x.toFixed(1)},${BODY.z.toFixed(1)}`);
+        this.s(secs, () => len2(BODY.x - x, BODY.z - z) < 0.6 || !PLAYING || (t += 1) > secs * 60, () => { BODY.yaw = Math.atan2(z - BODY.z, x - BODY.x); KEYS.KeyW = true; KEYS.ShiftLeft = run; });
+        if (len2(BODY.x - x, BODY.z - z) > 0.8) this.said.push(`  stuck on the way to ${x},${z} at ${BODY.x.toFixed(1)},${BODY.z.toFixed(1)}`);
       }
       KEYS.KeyW = KEYS.ShiftLeft = false;
-    },
-    // let a film run, and what is said in it
-    film(id, max = 60) {
-      const was = [];
-      this.s(max, () => !STAGE.on || (id && STAGE.on.id !== id) || TALK.on, () => STAGE.sub && was[was.length - 1] !== STAGE.sub && was.push(STAGE.sub));
-      this.said.push(...was.map(w => "  ~ " + w));
     },
     f: () => Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => /^break\.(?!said|ask)|^grand.breakout|folk.hadek|^ring\.(on|off|dead)/.test(k))),
     // a pilot who sees the hulls round the way: looks along it a little ahead, shifts to where there is room
@@ -115,11 +125,23 @@ function HANDS() {
         B.use("Pull the grate", 65, -8.9, 1.57);
         B.walk([[65, -8.6]]); KEYS.KeyC = true; B.s(0.5); B.walk([[65, -5.3]], false); KEYS.KeyC = false; B.s(0.5);
         if (BODY.z < -6) B.said.push("  the crawlway doesn't let me through: " + BODY.z.toFixed(2));
-        for (let n = 0; n < 4 && breakIs("cuts") !== 3; n++) { B.use("strand", 59.7, 0.1, 0); B.s(9, () => TALK.on || STAGE.on || BREAKN.hf, null); if (TALK.on) B.talk(); if (BREAKN.hf) { B.said.push("  he fights"); B.s(1); foeHurt(BREAKN.hf, 30, [1, 0, 0], [60, 1, 0]); B.s(4, () => TALK.on); B.talk(); } B.s(3, () => TALK.on); if (TALK.on) B.talk(); B.s(2); }
+        for (let n = 0; n < 4 && breakIs("cuts") !== 3; n++) { B.use("strand", 59.7, 0.1, 0); B.s(16, () => TALK.on || BREAKN.hf || (!BREAKN.held && n > 0) || BREAKN.part === "pic"); if (TALK.on) B.talk(); if (BREAKN.hf && !BREAKN.hf.breakDown) { B.said.push("  he fights"); B.s(1); foeHurt(BREAKN.hf, 30, [1, 0, 0], [60, 1, 0]); B.s(3); if (breakIs("hadek.now") !== "down") B.said.push("  no use: he is not on his knees"); } B.s(2); }
+        B.s(4, () => BREAKN.part === "pic");
+        bodyPlace(57.4, 0, Math.PI), B.walk([[55.9, 0.1]], false);
       }],
-      word: ["whole", () => { B.use("Sit down", 49.2, 1.7, 0); B.s(12, () => TALK.on); B.talk(60); B.s(8, () => STAGE.on && STAGE.on.id === "breakpicture"); }],
-      chair: ["her chair", () => { if (!B.use(isFrom("thief") ? "lock" : isFrom("tinker") ? "hinge" : "key", 41.5, 20.9, 1.57)) return; B.use("her chair", 49, 27, 0.6); B.s(20, () => TALK.on); B.talk(); B.s(3, () => STAGE.on && STAGE.on.id === "breakpicture"); }],
-      alone: ["steam", () => { if (!breakIs("pin") && !isFrom("thief")) B.use("pin", 60.4, -18.9, -1.57); if (!B.use("Work the ring", 61.6, -28.2, -1.57)) return; bodyPlace(47, -19.8, 1.57); B.walk([[39, -13], [30, -11.5], [25, -3], [22, -0.4], [14.6, 0.2]], false); if (TALK.on) (B.talk(), B.walk([[22, -0.4], [14.6, 0.2]])); B.s(8, () => STAGE.on); }],
+      word: ["whole", () => {
+        B.use("Sit down", 49.2, 1.7, 0);
+        if (!B.do("Take the bread", 60)) return;
+        B.do("Tear"), B.do("Pass it on"), B.do("Hold her to her word", 60);
+        B.s(20, () => BREAKN.w.k === "press");
+        const yes = breakYesses().filter(id => BREAK_STAND[id]).slice(0, 2);
+        for (const id of yes) B.look(breakWho(id).head, 6, () => BREAKN.w.up.includes(id)), B.s(4.2);
+        if (yes.length < 2) (B.look([39, 13, 0], 8, () => BREAKN.w.bare), B.s(5));
+        if (BREAKN.w.n < 2) (B.do("", 12), B.s(6));
+        B.do("Lay her hand", 60), B.s(8, () => BREAKN.part === "pic");
+      }],
+      chair: ["her chair", KEPT => { if (!B.use(breakIs("key") || fact("folk.give.quill") ? "key" : isFrom("thief") ? "lock" : isFrom("tinker") ? "hinge" : "key", 41.5, 20.9, 1.57)) return; B.use("her chair", 49.2, 27.2, 0.6); B.do(KEPT ? "horn" : "Lay the fork", 60); B.s(KEPT ? 20 : 3, () => BREAKN.part === "dark"); if (!KEPT) (KEYS.KeyW = true, B.s(1.2), (KEYS.KeyW = false), B.walk([[47.6, 26.2], [41, 25], [41, 18.4]], false)); }],
+      alone: ["steam", () => { if (!breakIs("pin") && !isFrom("thief")) B.use("pin", 60.4, -18.9, -1.57); if (!B.use("Work the ring", 61.6, -28.2, -1.57)) return; bodyPlace(47, -19.8, 1.57); B.walk([[39, -13], [30, -11.5], [25, -3], [22, -0.4], [14.6, 0.2]], false); if (TALK.on) (B.talk(), B.walk([[22, -0.4], [14.6, 0.2]])); B.s(8, () => BREAKN.part === "pic"); B.look([51, 1.4, 1], 12, () => BREAKN.outNow); }],
     };
     if (want("night")) for (const way of (arg("--ways") || "all,word,chair,alone").split(",")) for (const past of (arg("--pasts") || "friend,stranger").split(",")) { // prettier-ignore
       const words = (arg("--want") || "").split("+").filter(Boolean), kept = args.includes("--kept"); // prettier-ignore
@@ -133,37 +155,42 @@ function HANDS() {
         B.said.length = 0;
         B.want = [...words, ...(kept ? ["Not yet", "Everybody up"] : []), "with me", "(look at Hadek)", "Take them off", "(wait)", "Is she whole", "nobody aboard", "Read out", "others", "Wait", "nothing missing", "Which one", "Put them all out", "(lay it", "Hand", "ways again", "How does anybody", "Your hands", "Out. And", "Thank you", "Show me", "come with us", "(take the label)", "Then hold"];
         grandTry("breakout");
-        B.s(900, () => breakOn() && BREAKN.place === PLACE && STAGE.on);
-        B.s(0.3);
-        stageStop(true);
-        B.s(0.5);
+        B.s(900, () => breakOn() && BREAKN.place === PLACE && BREAKN.sw);
+        B.do("Throw the switch", 8);
+        B.s(14, () => BREAKN.dimTo === 1);
       }, [PASTS[past], kept, words]); // prettier-ignore
       const go = async (name, f, a) => { const t = Date.now(), r = await p.evaluate(f, a); if (args.includes("-v")) console.log(`  (${name} ${Date.now() - t} ms)`); return r; }; // prettier-ignore
       await go("round", () => { for (const id of ["oru", "ammet", "lisk", "quill", "nell", "bett", "jory", "hadek", "toll"]) { const q = breakWho(id); bodyPlace(q.x + Math.cos(q.yaw) * 1.2, q.z + Math.sin(q.yaw) * 1.2, q.yaw + Math.PI); breakAsk(id); B.talk(); B.s(0.3); } }); // prettier-ignore
       await p.evaluate(() => (B.draw(), 0)); // (one frame at least is drawn: the hands know where your eyes are from that)
       if (pics) await shot(`${way}-${past}-0eve`);
-      await go("way", `(${WAYS[way][1]})()`);
+      await go("way", `(${WAYS[way][1]})(${kept})`);
       const shut = way === "chair" && (await p.evaluate(() => !breakIs("key") && !fact("folk.give.quill") && !isFrom("thief") && !isFrom("tinker")));
       if (shut) { say(await p.evaluate(() => PLACE.uses.filter(u => /^(Sit down to supper|Take the long cutter|Work the ring)/.test(val(u.say) || "")).length === 3), `${way}/${past}: no key to her room, as it is meant; the other three ways are open`); continue; } // prettier-ignore
-      const at = await go("where", () => STAGE.on && STAGE.on.id);
-      say(at === "breakpicture", `${way}/${past}: the picture comes (${at})`);
-      if (at === "breakpicture") {
-        for (const [n, secs] of [[1, 1.4], [2, 3.4], [3, 3], [4, 0.7], [5, 3.5], [6, 4]]) { await p.evaluate(s => B.s(s, () => !STAGE.on), secs); if (pics) await shot(`${way}-${past}-1pic${n}`); } // prettier-ignore
-        await go("rest", () => B.film("breakpicture"));
+      const at = await go("where", () => BREAKN.part);
+      say(at === "pic" || (kept && at === "dark"), `${way}/${past}: the lamps go (${at})`);
+      if (at === "pic" || kept) {
+        for (const n of [1, 2, 3, 4, 5, 6]) { await p.evaluate(() => B.s(3.4, () => BREAKN.part === "dark")); if (pics) await shot(`${way}-${past}-1pic${n}`); } // prettier-ignore
+        await go("rest", () => B.s(40, () => BREAKN.part === "dark"));
+        say(await p.evaluate(() => BREAKN.part === "dark" && (breakIs("chair") === "kept" || !ringOn())), `${way}/${past}: it is dark, and nobody listens`);
         if (way !== "alone") {
           await go("toll", () => { B.s(2); const t = breakWho("toll"); if (t && BREAKN.tollReady) (bodyPlace(t.x + Math.cos(t.yaw) * 1.4, t.z + Math.sin(t.yaw) * 1.4, t.yaw + Math.PI), breakTollNow()); }); // prettier-ignore
           if (pics) await shot(`${way}-${past}-2toll`);
-          await go("falls", () => (B.talk(), B.s(5)));
+          await go("falls", () => { B.talk(); B.do("Take the label", 6); if (BODY.pose) breakRise(), B.s(1.2); B.s(4, () => BREAKN.run); B.s(2); });
           if (pics) await shot(`${way}-${past}-3bridge`);
-          await go("run", () => { B.film("breakfalls"); B.t = 0; B.walk(BREAKN.way === "chair" ? [[41, 17], [34, 12.4], [29, 6], [27.4, -1.4]] : [...(BREAKN.way === "all" ? [[47, -7.8]] : []), [39.4, -10.8], [31, -7.6], [28.4, -4.6]]); }); // prettier-ignore
+          await go("run", () => { B.said.push("  from " + BODY.x.toFixed(1) + "," + BODY.z.toFixed(1)); B.walk(BREAKN.way === "chair" || BODY.z > 3 ? [...(BODY.z > 14 ? [[41, 17]] : [[41, 9]]), [34, 12.4], [29, 6], [27.4, -1.4]] : [...(BREAKN.way === "all" ? [[47, -7.8]] : []), [39.4, -10.8], [31, -7.6], [28.4, -4.6]]); }); // prettier-ignore
           if (pics) await shot(`${way}-${past}-4run`);
-          await go("lift", ["friend", "deep"].includes(past) ? () => B.use("Lift it") : () => 0);
-          await go("gate", () => { B.s(1); B.walk([[23.2, -0.6]]); KEYS.KeyC = true; B.s(0.4); });
+          await go("lift", ["friend", "deep"].includes(past) ? () => (B.s(20, () => BREAKN.pin === "lies"), B.use("Lift it")) : () => 0);
+          await go("gate", () => { B.s(14, () => BREAKN.gateHeld); B.walk([[23.2, -0.6]]); KEYS.KeyC = true; B.s(0.4); });
           if (pics) await shot(`${way}-${past}-5gate`);
           await go("under", () => { B.walk([[18.9, -0.6]], false); KEYS.KeyC = false; B.s(0.4); if (BODY.x > 20) B.said.push("  the gate doesn't let me under"); }); // prettier-ignore
           if (["friend", "deep"].includes(past)) await go("pull", () => B.use("Pull "));
         }
-        await go("lock", () => { B.walk([[10, 0], [2, 0]]); const D = PLACE.doors.tail; doorSet(D, true); B.s(1.2); B.walk([[-0.4, 0]], false); B.use("Into your ship"); B.s(900, () => PLACE.id === "breakfly"); B.s(4); }); // prettier-ignore
+        await go("lock", way => {
+          B.walk([[10, 0], [1.4, 0]]);
+          if (way === "alone") (doorSet(PLACE.doors.tail, true), B.s(1.2), B.walk([[-1.2, 0]], false), B.use("Shut the lock"));
+          else { for (let n = 0; n < 2 && breakOn(); n++) { const id = BREAKN.wait.find(id => !BREAKN.lock.in.includes(id) && breakWho(id).at_); if (!id) { B.s(2); continue; } const q = breakWho(id); B.walk([[q.pos[0] - 0.75, q.pos[2] * 0.3]], false, 6); B.do("Pull " + breakSpeaker(id).name, 3); } if (breakOn()) (B.walk([[-1.2, 0]], false), B.do("Shut the lock")); } // prettier-ignore
+          B.s(900, () => PLACE.id === "breakfly"); B.s(4);
+        }, way); // prettier-ignore
         const r = await p.evaluate(() => ({ place: PLACE.id, up: STAGE.fadeTo, f: B.f(), helm: HELM.on, x: SPACE.ship && SPACE.ship.at[0] }));
         say(r.place === "breakfly" && r.helm && r.x > 1, `${way}/${past}: at your helm, ${r.place} ${r.helm} ${r.x} ${JSON.stringify(r.f)}`);
         const card = await p.evaluate(() => breakCard().join("\n").replace(/<br>/g, "\n").replace(/<[^>]+>/g, ""));
@@ -185,8 +212,8 @@ function HANDS() {
         say(ok && r.ok, `save ${name}: ${JSON.stringify(r)}`);
         if (pics) await shot("save-" + name);
       };
-      const start = `factSet("folk.with.oru", 2); QUEST.on = true; grandTry("breakout"); B.s(900, () => breakOn() && STAGE.on); B.s(0.3); stageStop(true); B.s(1);`, dark = way => `${start} breakSay("end", "${way}"); breakPicture("${way}"); B.s(3); stageStop(true); B.s(3);`; // prettier-ignore
-      const seen = `B.s(4); const T = breakWho("toll"); ({ ok: breakOn() && BREAKN.part === WANT && !stageHolds() && STAGE.fadeTo === 1 && !!T, part: BREAKN.part, place: PLACE.id, at: [+BODY.x.toFixed(1), +BODY.z.toFixed(1)], ring: ringOn(), toll: T && [+T.x.toFixed(1), +T.z.toFixed(1), !!T.hidden], line: HUD.line, step: QUEST.step })`;
+      const start = `factSet("folk.with.oru", 2); QUEST.on = true; grandTry("breakout"); B.s(900, () => breakOn() && BREAKN.sw); B.do("Throw the switch", 8); B.s(14, () => BREAKN.dimTo === 1); B.s(1);`, dark = way => `${start} bodyPlace(...BREAK_STARTS["${way}"]); breakSay("end", "${way}"); breakPicture("${way}"); B.s(60, () => BREAKN.part === "dark"); B.s(3);`; // prettier-ignore
+      const seen = `B.s(4); const T = breakWho("toll"); ({ ok: breakOn() && BREAKN.part === WANT && STAGE.fadeTo === 1 && !!T, part: BREAKN.part, place: PLACE.id, at: [+BODY.x.toFixed(1), +BODY.z.toFixed(1)], ring: ringOn(), toll: T && [+T.x.toFixed(1), +T.z.toFixed(1), !!T.hidden], line: HUD.line, step: QUEST.step })`;
       await back("eve", start, seen.replace("WANT", '"eve"'));
       for (const way of ["all", "word", "chair", "alone"]) await back("dark-" + way, dark(way), seen.replace("WANT", '"dark"'));
       const fly = `B.s(3); ({ ok: PLACE.id === "breakfly" && HELM.on && BREAKF.gate === 2, gate: BREAKF.gate, x: Math.round(SPACE.ship.at[0]), helm: HELM.on, end: breakIs("end") })`;

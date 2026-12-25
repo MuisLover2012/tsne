@@ -1246,6 +1246,7 @@ function tailBettTalk() {
   const open = (tree, done) => (personLook(p, "you"), talkOpen(p, tree, () => (personLook(p, null), done && done())));
   if (fact("break.end") && !K.after) return ((K.after = K.began = true), open(quotaAfterTalk(), tailSaveNow));
   if (!K.began) return open(tailFirstTalk());
+  if (typeof quotaBettWants === "function" && quotaBettWants()) return quotaBettAfter();
   if (TAILR.stage === "sail")
     return tailBettSay(
       ["Not now. I'm being careful.", "Ask me when we've stopped.", "Look out of the lock if you want to see her."][

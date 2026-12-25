@@ -46,13 +46,31 @@ const kit = () => {
       if (!o.stay) bodyPlace(-3.95, -0.95, Math.PI);
       return run;
     },
-    // he comes, weighs, and hears `picks`; then he is off
-    weigh: (...picks) => {
+    use: who => PLACE.uses.find(q => q.who === who),
+    // hold a thing till it is done, as with the key down (two: the key F)
+    hold: (who, secs, two) => {
+      const u = T.use(who);
+      if (!u || !(two ? u.say2 : u.say)()) return false;
+      const a = val(u.at); // (from where you stand)
+      PLAYTEST.look(a[0], a[1], a[2]);
+      KEYS[two ? "KeyF" : "KeyE"] = true;
+      two ? u.go2() : u.go();
+      for (let i = 0; i < secs * 10 && QUOTA.work; i++) (PLAYTEST.look(...val(u.at)), T.step(0.1));
+      KEYS.KeyE = KEYS.KeyF = false;
+      T.step(0.1);
+      return true;
+    },
+    // your bag stands under the hook: `out` handfuls out of it (or "swap"); then he comes and it hangs. `slate`: "told" "hid"
+    weigh: (o = {}) => {
+      if (!T.until(() => QUOTA.at === "tie", 10)) return T.ok("the bag stands there", false, QUOTA.at);
+      bodyPlace(-3.75, -0.9, Math.PI);
+      if (o.swap) T.hold("qbag", 3, true);
+      for (let i = 0; i < (o.out || 0); i++) T.hold("qbag", 3);
       if (!T.until(() => QUOTA.at === "wait", 40)) return T.ok("Hadek comes to the hook", false, QUOTA.at);
-      quotaHang();
-      if (!T.until(() => TALK.on, 8)) return T.ok("Hadek talks", false, QUOTA.at);
-      for (const w of picks) T.pick(w);
-      T.end();
+      T.hold("qbag", 3);
+      if (o.lift) ((KEYS.KeyE = true), PLAYTEST.look(...val(T.use("qbag").at)), T.use("qbag").go(), T.until(() => QUOTA.at === "read", 9), (KEYS.KeyE = false));
+      if (o.back) (T.until(() => QUOTA.at === o.back && (o.back !== "held" || RING.state === 2), 45), T.hold("qbag", 3));
+      if (T.until(() => QUOTA.at === "who" || QUOTA.at === "off" || quotaNow().stage !== "knock", 60) && QUOTA.at === "who") quotaWrote(o.slate || "hid");
     },
   };
 };
@@ -126,14 +144,15 @@ const tests = {
   // Hadek and his scale: every answer (`only`: these)
   weigh(only = ["true", "rust", "caught"]) {
     const ways = {
-      true: [["That's all"], b => tailKept().parts === 5 && fact("quota.brought").length === 1],
-      rust: [["only rust"], () => fact("quota.short") > 0 && fact("quota.kept").includes("parts")],
-      caught: [["lighter when I found it", "It's all there"], () => tailKept().parts === 5 && !fact("quota.short")],
-      wrong: [["lighter when I found it", "read it wrong"], () => fact("ring.debt") === 1],
-      swap: [["old iron"], () => fact("quota.kept").includes("piece") && !fact("quota.brought"), () => (tailKept().parts = 20)],
-      thumb: [["with your thumb"], () => fact("quota.short") > 5, () => factSet("you.from", "thief")],
+      true: [{ slate: "hid" }, () => tailKept().parts === 5 && fact("quota.brought").length === 1 && !fact("quota.short")],
+      rust: [{ out: 1, slate: "told" }, () => fact("quota.short") > 0 && fact("quota.kept").includes("parts")],
+      caught: [{ out: 3, back: "short" }, () => tailKept().parts === 5 && !fact("quota.short")],
+      wrong: [{ out: 3, back: "held" }, () => fact("ring.debt") === 1 && !fact("ring.bangs") && !fact("quota.short")],
+      swap: [{ swap: true }, () => fact("quota.kept").includes("piece") && !fact("quota.brought"), () => (tailKept().parts = 20)],
+      thumb: [{ lift: true }, () => fact("quota.short") > 5, () => factSet("you.from", "thief")],
+      caughtthumb: [{ lift: true }, () => !fact("quota.short") && tailKept().parts === 5],
     };
-    for (const [id, [picks, good, before]] of Object.entries(ways)) {
+    for (const [id, [o, good, before]] of Object.entries(ways)) {
       if (!only.includes(id)) continue;
       const from = fact("you.from");
       T.quota();
@@ -145,16 +164,9 @@ const tests = {
       } else ((TALK.done = null), talkShut(), (tailKept().began = true));
       if (before) before();
       const run = T.home(0);
-      T.weigh(...picks);
-      if (TALK.on) T.pick(id === "rust" ? "There's somebody" : "Nobody");
-      T.end();
-      if (id === "wrong") {
-        T.ok("wrong: it counts on you", T.until(() => RING.state === 2, 12));
-        const u = PLACE.uses.find(q => q.who === "qhook2");
-        if (u) u.go();
-      }
-      const gone = T.until(() => quotaNow().stage === "free", 30);
-      T.ok("weighed: " + id, !!run.quota && gone && quotaRuns() === 1 && good(), { quota: run.quota, gone, stage: quotaNow().stage, runs: quotaRuns(), parts: tailKept().parts, facts: Object.entries(LEDGER.facts).filter(([k]) => /^(quota|ring)/.test(k)) });
+      T.weigh(o);
+      const gone = T.until(() => quotaNow().stage === "free", 60);
+      T.ok("weighed: " + id, !!run.quota && gone && quotaRuns() === 1 && good(), { quota: run.quota, gone, at: QUOTA.at, stage: quotaNow().stage, runs: quotaRuns(), parts: tailKept().parts, facts: Object.entries(LEDGER.facts).filter(([k]) => /^(quota|ring)/.test(k)) });
       factSet("you.from", from);
     }
   },
@@ -163,8 +175,7 @@ const tests = {
   fell() {
     T.quota(), (TALK.done = null), talkShut(), (tailKept().began = true);
     T.home(0, { fell: "air", piece: false });
-    T.until(() => TALK.on, 40), T.pick("Write it down"), T.end();
-    T.ok("weighed: wound in with nothing", T.until(() => quotaNow().stage === "free", 30) && quotaRuns() === 1, quotaNow());
+    T.ok("weighed: wound in with nothing", T.until(() => quotaNow().stage === "free", 120) && quotaRuns() === 1, [quotaNow(), QUOTA.at]);
     T.home(1);
     T.until(() => QUOTA.at === "walk", 20);
     const was = [quotaNow().stage, QUOTA.at, !!BODY.pose, QUEST.on, quotaRuns()];
@@ -182,16 +193,20 @@ const tests = {
       (TALK.done = null), talkShut(), (tailKept().began = true);
       factSet("quota.runs", 1);
       T.home(0);
-      T.weigh("That's all");
-      if (TALK.on) T.pick("Nobody");
-      T.end();
-      const on = T.until(() => QUOTA.count, 60);
+      T.weigh();
+      const on = T.until(() => QUOTA.count, 90);
       T.ok(`the wall (${how}): it counts on Bett`, on, [QUOTA.at, quotaNow().stage]);
       if (how === "mine") { bodyPlace(-6.3, 0.95, -1.9); T.step(5); const h = tailWho("bett").head(); PLAYTEST.look(h[0], h[1] - 0.15, h[2]); tailWho("bett").ring.t = 0; T.pic("count"); } // prettier-ignore
-      const use = w => { const u = PLACE.uses.find(q => q.who === w); return u && u.say() ? (u.go(), true) : false; }; // prettier-ignore
-      const did = how === "bett" ? T.until(() => !QUOTA.count, 40) : use({ mine: "qbett", open: "qwall", steam: "qkettle" }[how]);
+      if (how === "mine") (bodyPlace(-8.1, -0.95, 0), T.step(0.2));
+      else bodyPlace(-9.75, -1.05, Math.PI);
+      if (how === "open") for (const i of [0, 1, 2, 3]) T.hold("qbolt" + i, 3);
+      if (how === "mine") T.hold("qbett", 6);
+      if (how === "steam") T.hold("qkettle", 3);
+      const did = how !== "bett" ? !QUOTA.count : T.until(() => !QUOTA.count, 40);
       if (how === "steam") (T.step(3), T.pic("steam"));
-      const over = T.until(() => TALK.on && fact("quota.done"), 90);
+      const over = T.until(() => fact("quota.done"), 90);
+      T.step(2);
+      if (over) tailBettTalk();
       T.ok(`the wall (${how}): said, and he goes`, did && fact("quota.wall") === how && over, [did, fact("quota.wall"), over, QUOTA.at]);
       T.ok(`the wall (${how}): the coil`, (fact("quota.kept") || []).includes("coil") === (how === "steam"));
       T.pick("What happens now"), T.pick("come by"), T.end();
@@ -284,7 +299,7 @@ const tests = {
   },
 };
 const src = f => (/^(async )?function/.test(f + "") ? f + "" : (f + "").replace(/^(async )?/, "$1function "));
-tests.weigh2 = new Function("return (" + src(tests.weigh).replace(/only = \[.*?\]/, 'only = ["wrong", "swap", "thumb"]') + ")")();
+tests.weigh2 = new Function("return (" + src(tests.weigh).replace(/only = \[.*?\]/, 'only = ["wrong", "swap", "thumb", "caughtthumb"]') + ")")();
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   let bad = 0;

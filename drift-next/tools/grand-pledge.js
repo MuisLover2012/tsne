@@ -1,5 +1,6 @@
 // The Deep Pledge, played by code: node tools/grand-pledge.js [--only ways,save,well,fight] [--pics DIR] [--size WxH] [-v] (NODE_PATH=$(npm root -g))
 // Every way through and every end, one line each; `save`: from a save in the middle; `well`: down from Tamo's back room and up again, nothing loading.
+require("./fast.js");
 const { chromium } = require("playwright"), path = require("path"), fs = require("fs"); // prettier-ignore
 const args = process.argv.slice(2), arg = k => (args.includes(k) ? args[args.indexOf(k) + 1] : ""), only = arg("--only").split(",").filter(Boolean), pics = arg("--pics"), size = (arg("--size") || "640x360").split("x").map(Number), loud = args.includes("-v"); // prettier-ignore
 let bad = 0;
@@ -12,6 +13,7 @@ function HANDS() {
       for (let t = 0; t < secs; t += 1 / 60) {
         time += 1 / 60; V.t += 1 / 60;
         tick(1 / 60);
+        useLook(bodyCam(1));
         const l = (STAGE.on ? "~" : "") + (document.getElementById("ssub").innerText || HUD.bubbles.filter(b => b.t > 0).map(b => (b.person.id || "") + ": " + b.text).join("|") || "");
         if (l.length > 1 && l !== V.last) (V.last = l), V.log.push(`${V.t.toFixed(1)} ${PLEDGE.phase} ${l}`);
         if (each) each();
@@ -35,10 +37,21 @@ function HANDS() {
     halt() { for (const k of ["KeyW", "KeyA", "KeyD", "ShiftLeft"]) KEYS[k] = false; return true; },
     // the use with such words, if you could reach it from here
     use(words, second) {
+      if (!words) return !!PLEDGE.busy;
       const u = PLACE.uses.find(u => { if (u.off && u.off()) return; const a = val(u.at), w = second ? u.say2 && u.say2() : u.say && u.say(); return w && w.includes(words) && len3(a[0] - BODY.x, a[1] - BODY.y - 1.4, a[2] - BODY.z) < (u.near || 1.8) + 0.7; });
       if (!u) return false;
       second ? u.go2() : u.go();
       return true;
+    },
+    // the same with E held till it is done, eyes on it
+    hold(words, most = 9) {
+      V.s(2, () => V.use(words));
+      const q = PLEDGE.busy;
+      if (!q) return "nothing like: " + words;
+      KEYS.KeyE = true;
+      V.s(most, () => PLEDGE.busy !== q, () => { const a = val(q.at), e = USE_CAM.eye; BODY.yaw = Math.atan2(a[2] - e[2], a[0] - e[0]); BODY.pitch = Math.atan2(a[1] - e[1], len2(a[0] - e[0], a[2] - e[2])); });
+      KEYS.KeyE = false;
+      return PLEDGE.busy === q ? "never done: " + words : "";
     },
     talk(...picks) { // (the words you pick begin with)
       for (const w of picks) {
@@ -67,27 +80,29 @@ function HANDS() {
     if (want("river")) {
       await open("quiet");
       await run(() => { V.s(8); V.path([[1.0, 9.6], [1.0, 11.2]]); V.s(30, () => PLEDGE.lever); V.s(3); V.go(0.7, 12.6); });
-      say(await run(() => V.use("Throw")), "down, past the shelves, to the lever, " + (await run(() => V.t.toFixed(0))) + " s");
+      say(await run(() => !V.hold("Throw")), "down, past the shelves, to the lever, " + (await run(() => V.t.toFixed(0))) + " s");
       let i = 0;
-      for (const t of [2.6, 1, 1.6, 2.2, 1.6, 2.4, 2]) { await run(t => V.s(t), t); await see("1" + i++ + "-film"); } // prettier-ignore
-      await run(() => { V.s(3); V.path([[0.75, 11.8], [1.3, 10.0]]); BODY.yaw = -0.2; V.s(8); }); await see("20-river");
-      say(await run(() => V.s(70, () => PLEDGE.jam === "stuck" && !STAGE.on)), "the rail sticks");
+      await run(() => { V.path([[0.95, 11.7], [3.3, 10.8]]); BODY.yaw = -0.35; BODY.pitch = 0.25; });
+      for (const t of [0.6, 1, 1, 1, 1.6, 2.4, 2]) { await run(t => V.s(t), t); await see("1" + i++ + "-wakes"); } // prettier-ignore
+      await run(() => { V.s(3); V.path([[1.3, 10.0]]); BODY.yaw = -0.2; V.s(8); }); await see("20-river");
+      say(await run(() => V.s(70, () => PLEDGE.jam === "stuck")), "the rail sticks");
       await run(() => V.s(2)); await see("20a-stuck");
       say(await run(() => (V.go(3.6, 8.8, 9, 0.4), V.use("Take the chain"))), "out along the chain");
       await run(() => { BODY.yaw = 0; BODY.pitch = 0.1; KEYS.KeyW = true; V.s(4, () => PLEDGE.hang.s < 18.4); }); await see("20b-out");
       const h = await run(() => { V.s(40, () => PLEDGE.hang.s < 16.1, () => { BODY.yaw = 0; KEYS.KeyW = !PLEDGE.hang.warn; }); V.halt(); BODY.pitch = 0.15; V.s(0.3); return [PLEDGE.hang.s, PLEDGE.slips]; });
       await see("20c-at-the-mirror");
       say(h[0] < 16.2 && !h[1], "still when it creaks: no slip " + h);
-      say(await run(() => V.use("Work the hooks")), "hands on the hooks");
+      say(await run(() => !V.hold("Work the hooks")), "hands on the hooks");
       await run(() => { V.s(6, () => PLEDGE.jam === "free"); BODY.yaw = 2.6; BODY.pitch = 0; V.s(1.4); }); await see("20d-riding-in");
       await run(() => V.s(9, () => !PLEDGE.hang)); await run(() => { V.s(20, () => pledgeKnotS() > 22.4); const k = PLACE.L.knot.at; V.go(1.5, k[2], 4, 0.4); BODY.yaw = 0; });
-      say(await run(() => (V.s(4, () => V.use("Lift the mirror")), V.s(1.6), PLEDGE.jam === "down" && fact("pledge.mirror") === "saved" && BODY.y < 0.1)), "the mirror is in the lift");
+      say(await run(() => (V.s(4, () => V.use("Lift the mirror")), (KEYS.KeyE = true), V.s(12, () => PLEDGE.jam === "down", () => { const a = PLEDGE.busy && val(PLEDGE.busy.at); if (!a) return; BODY.yaw = Math.atan2(a[2] - BODY.z, a[0] - BODY.x); KEYS.KeyW = len2(a[0] - BODY.x, a[2] - BODY.z) > 1; }), V.halt(), (KEYS.KeyE = false), V.s(1), PLEDGE.jam === "down" && fact("pledge.mirror") === "saved" && BODY.y < 0.1)), "the mirror is in the lift " + (await run(() => [PLEDGE.jam, fact("pledge.mirror"), PCARRY.on, PCARRY.k, BODY.x, BODY.y, BODY.z, pledgeKnotS()].join(" "))));
       await run(() => { bodyPlace(1.2, 9.2, 3.1, 0); BODY.pitch = -0.1; V.s(0.2); }); await see("20e-in-the-lift");
       await run(() => { V.s(60, () => pledgeCradle().s > 21.5); const m = pledgeCradle(); V.go(1.5, m.at[2] - 0.6, 3); BODY.yaw = Math.atan2(m.at[2] - BODY.z, m.at[0] - BODY.x); }); await see("21-cradle");
       say(await run(() => V.s(6, () => V.use("Take 2291"))), "2291 off its hook");
-      await run(() => { V.path([[1.3, 6], [1.3, 2.1]]); V.s(3); BODY.yaw = -1.6; BODY.pitch = -0.4; V.s(1); }); await see("22-bench");
-      say(await run(() => V.use("Lay both")), "both parts on the bench");
-      await run(() => V.s(30, () => PLEDGE.phase === "dark" && !STAGE.on && PLEDGE.came)); await see("23-dark");
+      say(await run(() => (V.s(2), !PLACE.L.held.hidden && V.path([[1.3, 6], [1.3, 2.5]]))), "with it in your hand towards the bench"); await see("22-bench");
+      say(await run(() => V.s(14, () => PLEDGE.phase === "dark")), "and on the way the lamps go");
+      say(await run(() => !V.hold("Lay it")), "fitted by feel before they are down");
+      await run(() => V.s(30, () => PLEDGE.came)); await see("23-dark");
       say(await run(() => PLEDGE.came && PLEDGE.foes.filter(f => !f.off).length === 3), "the lamps go, three come down");
     }
     // the other two ways to get the rail loose, and slipping
@@ -95,11 +110,11 @@ function HANDS() {
       await open("river", { "you.from": from, "pledge.mirror": false });
       const r = await run(how => {
         PFLOW.s = 7 * 1.1 + 13.5;
-        if (!V.s(12, () => PLEDGE.jam === "stuck" && !STAGE.on)) return "it does not stick";
+        if (!V.s(12, () => PLEDGE.jam === "stuck")) return "it does not stick";
         if (how === "slip") { V.go(3.6, 8.8, 9, 0.4); if (!V.use("Take the chain")) return "no chain"; KEYS.KeyW = true; V.s(16, () => PLEDGE.slips > 1, () => (BODY.yaw = 0)); V.halt(); return PLEDGE.slips > 1 && PLEDGE.hang ? "ok" : "no slip"; }
         V.path([[1.3, 11.4], [0.7, 11.9], [0.7, 12.6]]);
-        if (!V.use(how === "drop" ? "Throw it all" : "Back it off", how === "teeth")) return "no such lever";
-        V.s(14, () => (how === "drop" ? PLEDGE.jam === "gone" && !PLEDGE.drop && !STAGE.on : pledgeKnotS() > 22));
+        if (how === "drop" ? V.hold("Throw it all") : !V.use("Back it off", true)) return "no such lever";
+        V.s(14, () => (how === "drop" ? PLEDGE.jam === "gone" && !PLEDGE.drop : pledgeKnotS() > 22));
         if (how === "drop") return fact("pledge.mirror") === "dropped" && PFLOW.v > 0.5 ? "ok" : "it hangs still " + PFLOW.v;
         V.s(60, () => PLEDGE.jam === "gone");
         return fact("pledge.mirror") === "lost" ? "ok" : "it did not go round " + fact("pledge.mirror");
@@ -116,7 +131,7 @@ function HANDS() {
     const night = async (facts, more) => { await open("dark", facts, more); await run(() => V.s(90, () => PLEDGE.came && PLEDGE.foes.every(f => !f.off))); };
     // the film, and up. help: who you stop for
     const up = help => run(help => {
-      if (!V.s(25, () => PLEDGE.phase === "run" && !STAGE.on)) return "it did not break (" + PLEDGE.phase + ")";
+      if (!V.s(30, () => PLEDGE.phase === "run")) return "it did not break (" + PLEDGE.phase + ")";
       if (help.includes("short")) { PLEDGE.freed = PLEDGE.pinned = true; factSet("pledge.tamo", "helped"); PLEDGE.best = PLEDGE_UPS[11] - 1; bodyPlace(1.2, 10, -1.5, PLEDGE_LV[3]); V.s(0.5); }
       const t0 = V.t, hp = FIGHT.hp; V.fast = true;
       if (BODY.y < 1 && BODY.x < 4.4) { V.go(1.3, 11.4, 9, 0.6); V.go(3.3, 14.9, 9, 0.6); }
@@ -126,7 +141,14 @@ function HANDS() {
         if (PLEDGE_UPS[i] < PLEDGE.best - 0.5) continue;
         if (i === 7 && !PLEDGE.books) {
           V.go(18.6, 9.7, 9, 0.5); V.s(3, () => PLACE.L.books.k >= 1); V.go(18.6, 9.7, 3, 0.4);
-          if (help.includes("books")) { for (let n = 0; n < 4 && !PLEDGE.books; n++) { V.use("ift"); V.s(5, () => !PLEDGE.busy, () => { const a = PLACE.L.after; if (a.k === 0 && a.warn < 0.7) V.away = 1; if (V.away && PLEDGE.busy) { V.away = 0; bodyPlace(18.0, 8.2, 1.4, PLEDGE_LV[2]); } }); V.s(1.4); if (!PLEDGE.books) V.go(18.6, 9.7, 5, 0.4); } }
+          if (help.includes("books")) for (let n = 0; n < 5 && !PLEDGE.books; n++) {
+            if (!V.s(2, () => V.use("ift"))) return "no shelf to lift";
+            KEYS.KeyE = true;
+            const f = PLACE.L.after, low = () => f.k === 0 && f.warn < 0.9;
+            V.s(7, () => !PLEDGE.busy || low(), () => { const a = PLEDGE.busy && val(PLEDGE.busy.at); if (a) ((BODY.yaw = Math.atan2(a[2] - BODY.z, a[0] - BODY.x)), (BODY.pitch = -0.3)); });
+            KEYS.KeyE = false;
+            if (low()) (V.go(18.2, 8.3, 2), V.s(1.6), V.go(18.6, 9.7, 5, 0.4));
+          }
           else V.use("Push it over", true);
           if (!PLEDGE.books) return "the shelf still lies there";
           V.s(1.6);
@@ -134,11 +156,16 @@ function HANDS() {
         if (!V.go(q[0], q[2], 16, 0.6)) return `stuck on the way to ${q} at ${[BODY.x, BODY.y, BODY.z].map(v => v.toFixed(1))}`;
         if (FIGHT.down) return "down on the way up";
         if (Math.abs(BODY.y - q[1]) > 0.8) return `fell before ${q}: ${[BODY.x, BODY.y, BODY.z].map(v => v.toFixed(1))}`;
-        if (i === 2 && help.includes("tamo") && pledgeWith()) { V.go(1.5, 4.9, 9, 0.5); if (!V.use("Lift the rack")) return "no rack to lift"; V.s(3.5, () => PLEDGE.pinned); if (!PLEDGE.pinned) return "Tamo still lies there"; V.s(3); }
-        if (i === 6 && help.includes("sethe")) { V.go(18.6, 4.2, 9, 0.5); if (!V.use("Get the chain")) return "no chain to take off her"; V.s(3.5, () => PLEDGE.freed); if (!PLEDGE.freed) return "Sethe still hangs there"; V.s(3.5); }
+        if (i === 2 && help.includes("tamo") && pledgeWith()) { V.go(1.5, 4.9, 9, 0.5); { const e = V.hold("Lift the rack"); if (e) return e; } if (!PLEDGE.pinned) return "Tamo still lies there"; V.s(3); }
+        if (i === 6 && help.includes("sethe")) { V.go(18.6, 4.2, 9, 0.5); { const e = V.hold("Get the chain"); if (e) return e; } if (!PLEDGE.freed) return "Sethe still hangs there"; V.s(3.5); }
       }
       V.fast = false; V.took = V.t - t0;
       if (!V.use("Climb")) return "no ladder at " + [BODY.x, BODY.y, BODY.z].map(v => v.toFixed(1));
+      KEYS.KeyW = true;
+      if (!V.s(150, () => PLACE.id === "well")) return "never up the ladder";
+      V.halt(); V.s(0.5);
+      const e = V.hold("", 6); if (e) return "the shutter: " + e;
+      V.s(1); V.go(11.8, -13.5, 6); V.s(2);
       return "";
     }, help); // prettier-ignore
     const top = async (name, want2, help = "tamo sethe books") => {
@@ -166,21 +193,25 @@ function HANDS() {
       say(!e, "over with the coats, unseen " + e);
       await top(help ? "quiet, both helped" : "quiet, nobody helped", { sethe, tamo, gun }, help);
     }
-    if (want("talk")) for (const [name, facts, picks, want2] of [
-      ["the plate", {}, ["You came down", "Then read", "Take the plate"], { deal: "gun", sethe: "friend", gun: "shared" }],
-      ["stand next to her", { "tamo.sethe": "promised" }, ["Then read", "I'll stand"], { deal: "job", sethe: "friend" }],
-      ["the ninth gate", { "you.from": "guard" }, ["Then read", "What gate"], { deal: "job", sethe: "friend" }],
-      ["eight cells", { "tamo.sethe": "sold" }, ["Eight cells"], { deal: "cells", sethe: "gone" }],
-      ["let me by", {}, ["Then read", "Good. Now"], { deal: "gun", sethe: "friend" }],
+    if (want("talk")) for (const [name, facts, picks, acts, want2] of [
+      ["the plate", {}, ["You came down", "Look at it"], ["Hold the number", "Let her take"], { deal: "gun", sethe: "friend", gun: "shared" }],
+      ["stand next to her", { "tamo.sethe": "promised" }, ["Look at it"], ["Hold the number", "F", "I'll stand"], { deal: "job", sethe: "friend" }],
+      ["the ninth gate", { "you.from": "guard" }, ["Look at it"], ["Hold the number", "F", "What gate"], { deal: "job", sethe: "friend" }],
+      ["eight cells", { "tamo.sethe": "sold" }, ["Eight cells"], [], { deal: "cells", sethe: "gone" }],
+      ["let me by", {}, ["Look at it"], ["Hold the number", "F", "Now let me by"], { deal: "gun", sethe: "friend" }],
     ]) { // prettier-ignore
       await run(() => { QUEST.cells = 12; factSet("tamo.sethe", false); });
       await night({ "pledge.how": "traded", "you.from": "hauler", ...facts });
-      const e = await run(picks => {
+      const e = await run(([picks, acts]) => {
         const f = pledgeFoe("sethe");
-        for (let i = 0; i < 40 && !V.use("talk"); i++) { bodyPlace(f.p.x + 2, f.p.z - 1.6 < 14 ? 15 : f.p.z - 1.6, 2, 0); V.s(0.3); }
+        for (let i = 0; i < 40 && !V.use("Step out"); i++) { bodyPlace(f.p.x + 2, f.p.z - 1.6 < 14 ? 15 : f.p.z - 1.6, 2, 0); V.s(0.3); }
         if (!PLEDGE.peace) return "she does not listen " + f.p.pos[0] + " " + f.p.pos[2];
-        return V.talk(...picks);
-      }, picks);
+        V.s(4);
+        const ask = (...w) => (V.use("Say something", true) ? V.talk(...w) : "she won't be asked");
+        let e = ask(...picks);
+        for (let i = 0; !e && i < acts.length; i++) { V.s(3, () => !TALK.on); V.s(1); if (acts[i] === "F") (V.s(5), (e = ask(acts[++i]))); else (V.s(acts[i].startsWith("Let") ? 5 : 0.1), (e = V.hold(acts[i]))); }
+        return e;
+      }, [picks, acts]);
       if (e) { say(false, name + ": " + e); continue; }
       await top("talk, " + name, want2, name === "the plate" ? undefined : "short");
     }
@@ -189,8 +220,8 @@ function HANDS() {
       await night({ "pledge.how": "force", "you.from": "tinker" });
       const e = await run(() => {
         V.go(1.3, 2.4, 8, 0.4);
-        if (!V.use("Fit the hammer")) return "nothing to fit";
-        V.s(6, () => PLEDGE.whole); V.s(1);
+        if (V.hold("Lay it")) return "nothing to fit";
+        V.s(1);
         if (!PLEDGE.whole || GUN.id !== "tack") return "the gun is not in your hand " + GUN.id;
         let t = 0;
         V.go(1.2, 5.2, 6, 0.5);
@@ -216,28 +247,28 @@ function HANDS() {
       await run(() => { V.s(90, () => PLEDGE.came); bodyPlace(5.4, 17.1, 3.1, 1.6); V.s(0.6); }); await see("60-snap");
       let i = 1;
       for (const t of [1.2, 0.9, 1, 1, 1.2, 1.4]) { await run(t => V.s(t), t); await see("6" + i++ + "-break"); } // prettier-ignore
-      await run(() => { V.s(6, () => !STAGE.on); bodyPlace(9.6, 17.1, 3.1, 0); V.fast = true; V.go(3.4, 17.1, 8, 0.5); V.go(1.5, 16.4, 8, 0.5); BODY.yaw = -0.9; BODY.pitch = 0.05; V.s(0.1); }); await see("70-run");
+      await run(() => { V.s(6, () => PLEDGE.phase === "run"); bodyPlace(9.6, 17.1, 3.1, 0); V.fast = true; V.go(3.4, 17.1, 8, 0.5); V.go(1.5, 16.4, 8, 0.5); BODY.yaw = -0.9; BODY.pitch = 0.05; V.s(0.1); }); await see("70-run");
       await run(() => { V.go(1.5, 7.4, 12, 0.5); BODY.yaw = -1.7; BODY.pitch = -0.25; V.s(0.1); }); await see("71-pinned");
-      await run(() => { V.go(1.5, 4.9, 9, 0.5); V.use("Lift the rack"); V.s(3); }); await see("72-helped");
+      await run(() => { V.go(1.5, 4.9, 9, 0.5); V.hold("Lift the rack"); V.s(3); }); await see("72-helped");
       await run(() => { V.go(1.5, 1.3, 9, 0.5); V.go(7.6, 1, 12, 0.5); V.go(12.6, 1, 12, 0.5); V.go(18.2, 1.3, 12, 0.5); BODY.yaw = 1.35; BODY.pitch = -0.2; V.s(0.1); }); await see("73-sethe");
       await run(() => { V.go(18.4, 3.9, 9, 0.4); BODY.yaw = 1.1; BODY.pitch = -0.35; V.s(0.3); }); await see("74-arm");
-      await run(() => { V.use("Get the chain"); V.s(4.5); V.go(18.2, 10.8, 12, 0.5); V.go(19.1, 15.9, 12, 0.5); BODY.yaw = -2.3; BODY.pitch = -0.4; V.s(0.1); }); await see("75-down");
+      await run(() => { V.hold("Get the chain"); V.s(4.5); V.go(18.2, 10.8, 12, 0.5); V.go(19.1, 15.9, 12, 0.5); BODY.yaw = -2.3; BODY.pitch = -0.4; V.s(0.1); }); await see("75-down");
       await run(() => { V.go(18.6, 16.8, 9, 0.5); BODY.yaw = Math.PI; V.s(1); BODY.pitch = -0.1; V.s(0.1); }); await see("76-top");
     }
     if (want("pictures")) { // the good ones: --pics DIR --size 960x540
       await open("river", { "you.from": "hauler" });
-      await run(() => { PFLOW.s = 21.4; document.getElementById("tell").hidden = true; V.s(9, () => PLEDGE.jam === "stuck" && !STAGE.on); V.go(3.6, 8.8, 9, 0.4); V.use("Take the chain"); V.s(1); PLEDGE.hang.s = 17.2; BODY.yaw = 0.06; BODY.pitch = 0.22; V.s(0.4); document.getElementById("tell").hidden = true; }); await see("2-out-to-the-mirror");
+      await run(() => { document.getElementById("tell").hidden = true; V.s(70, () => PLEDGE.jam === "stuck"); V.go(3.6, 8.8, 9, 0.4); V.use("Take the chain"); V.s(40, () => PLEDGE.hang.s < 16.1, () => { BODY.yaw = 0; KEYS.KeyW = !PLEDGE.hang.warn; }); V.halt(); BODY.pitch = 0.15; V.s(0.3); }); await see("2-out-to-the-mirror");
       await run(() => { pledgeUnjam("hand"); V.s(12, () => !PLEDGE.hang); PLEDGE.jam = "gone"; });
       await run(() => { document.getElementById("tell").hidden = true; const m = pledgeCradle(); PFLOW.s = 9 * 1.1 + 24; V.s(0.8); bodyPlace(m.at[0] - 1.25, m.at[2] - 0.35, 0, 0); BODY.yaw = Math.atan2(m.at[2] - BODY.z, m.at[0] - BODY.x) + 0.15; BODY.pitch = 0.04; V.s(0.05); }); await see("3-number-2291-comes");
       await run(() => { bodyPlace(1.5, 10.2, -0.35, 0); BODY.pitch = 0.16; V.s(0.1); }); await see("1-the-river");
       await open("dark");
       await run(() => { V.s(90, () => PLEDGE.came); V.s(4); bodyPlace(3.4, 14.9, 0.25, 0); BODY.yaw = Math.atan2(PLEDGE.foes[0].p.z - 14.9, PLEDGE.foes[0].p.x - 3.4); V.s(0.1); }); await see("4-three-lamps-in-the-dark");
       await run(() => { for (const f of PLEDGE.foes) f.stay = 99; bodyPlace(10, 2.9, 1.57, 0); V.s(9, () => V.use("Hang on")); V.s(3.6); BODY.yaw = 1.1; BODY.pitch = -0.1; V.s(0.1); }); await see("5-over-the-drop-with-the-coats");
-      await run(() => { pledgeLet(); bodyPlace(5.4, 17.1, 3.1, 0); PLEDGE.way = "quiet"; pledgeBreak(); V.s(5.3); }); await see("6-the-chain-is-down");
-      await run(() => { V.s(9, () => !STAGE.on); bodyPlace(9.6, 17.1, 3.1, 0); V.fast = true; V.go(3.4, 17.1, 8, 0.5); V.go(1.5, 16.4, 8, 0.5); BODY.yaw = -0.8; BODY.pitch = 0.02; V.s(0.1); }); await see("7-up-while-it-falls");
-      await run(() => { V.go(1.5, 1.3, 9, 0.5); V.go(7.6, 1, 12, 0.5); V.go(12.6, 1, 12, 0.5); V.go(18.2, 2.6, 12, 0.5); BODY.yaw = 1.25; BODY.pitch = -0.28; V.s(0.1); }); await see("8-sethe-in-the-chain");
-      await run(() => { V.go(18.3, 8.4, 9, 0.5); V.s(3, () => PLACE.L.books.k >= 1); V.go(18.5, 8.0, 3, 0.4); BODY.yaw = 1.45; BODY.pitch = -0.02; V.s(0.2); }); await see("9-the-ticket-books");
-      await run(() => { factSet("pledge.fell", true); factSet("pledge.gun", "yours"); factSet("tamo.won", "bought"); factSet("tamo.up", true); PLEDGE.kept = ["doll"]; factSet("pledge.kept", ["doll"]); factSet("pledge.mirror", "saved"); factSet("pledge.books", "kept"); playPart("well"); drawNow(); V.s(1); bodyPlace(11.6, -5.6, -1.65, 0); BODY.pitch = -0.45; V.s(0.5); }); await see("10-what-came-up");
+      await run(() => { V.s(30, () => !PLEDGE.ride, () => { KEYS.KeyA = time % 2 < 1; }); V.halt(); }); await open("dark");
+      await run(() => { V.s(40, () => PLEDGE.came); V.s(8); for (const f of PLEDGE.foes) f.stay = 99; bodyPlace(9.6, 15.7, -1.5, 0); PLEDGE.way = "quiet"; pledgeBreak(); V.s(5.5); BODY.yaw = -1.5; BODY.pitch = 0.15; V.s(0.1); }); await see("6-the-chain-is-down");
+      await run(() => { V.s(12, () => PLEDGE.phase === "run"); bodyPlace(9.6, 17.1, 3.1, 0); V.fast = true; V.go(3.4, 17.1, 8, 0.5); V.go(1.5, 16.4, 8, 0.5); BODY.yaw = -0.8; BODY.pitch = 0.02; V.s(0.1); }); await see("7-up-while-it-falls");
+      await open("run"); await run(() => { V.s(1); bodyPlace(18.3, 3.2, 1.5, PLEDGE_LV[2]); V.s(0.6); BODY.yaw = 1.5; BODY.pitch = -0.2; V.s(0.1); }); await see("8-sethe-in-the-chain");
+      await run(() => { factSet("pledge.fell", true); factSet("pledge.gun", "yours"); factSet("tamo.won", "bought"); factSet("tamo.up", true); PLEDGE.kept = ["doll"]; factSet("pledge.kept", ["doll"]); factSet("pledge.mirror", "saved"); factSet("pledge.books", "kept"); playPart("well"); drawNow(); V.s(1); bodyPlace(11.6, -5.6, -1.65, 0); BODY.pitch = -0.45; V.s(0.5); }); await see("9-what-came-up");
     }
     if (want("save")) for (const phase of ["quiet", "river", "bench", "dark", "run"]) {
       await open(phase, { "pledge.how": "secret" });
@@ -305,9 +336,11 @@ function HANDS() {
         if (!V.go(1.2, 9, 5, 0.5)) no.push("cannot step out " + [BODY.x, BODY.z]);
         const m = pledgeMan(); if (!!(m && !m.hidden) !== !["stolen", "force"].includes(how)) no.push("Tamo: " + !(m && m.hidden));
         pledgeSet("run"); PLEDGE.best = PLEDGE_UPS[11]; PLEDGE.pinned = pledgeWith(); if (PLEDGE.pinned) factSet("pledge.tamo", "helped"); PLEDGE.freed = true; bodyPlace(1.2, 9.4, 3.1, PLEDGE_LV[3]); V.s(0.5);
-        pledgeLeave();
+        pledgeLeave(); KEYS.KeyW = true;
         if (!V.s(120, () => PLACE.id === "well")) return "never up";
-        V.s(4);
+        V.halt(); V.s(0.5);
+        { const e = V.hold("", 6); if (e) no.push("the shutter: " + e); }
+        V.s(1); V.go(11.8, -13.5, 6); V.s(4);
         if (!gearHas("tack") || gearHas("tackshell")) no.push("the gun");
         if (!fact("tamo.up")) no.push("tamoUp did not run");
         if (Math.abs(BODY.x - 11.85) > 1.5 || Math.abs(BODY.z + 13.75) > 1.5 || BODY.y) no.push("you stand at " + [BODY.x, BODY.y, BODY.z]);

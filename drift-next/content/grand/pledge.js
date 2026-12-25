@@ -433,11 +433,17 @@ function* pledgeRuin(r, movers, L) {
   (K.mat = matMove(0, -40, 0)), (K.hidden = true), movers.push(K);
 piece(58, [19.3, Y3, 17.2], 0, pile(8)), piece(66, [13.2, Y3, 16.1], 0, rack), piece(70, [10.1, Y3, 17.3], 0, bell, { loud: true }), piece(75.5, [5.4, Y3, 16.15], 0, pile(13)), piece(80, [1.9, Y3, 13.6], 1, beam(2.4));
   yield;
-  // the stretches of gallery that go after you have gone over them: the same boxes, as one thing that falls
-  L.slabs = [["west", 19.5, [1.2, Y1, 12.7]], ["north", 40.5, [6.2, Y1, 1.2]], ["east", 57, [18.8, Y2, 5.2]], ["south", 73.5, [13.1, Y3, 16.8]]].map(([name, at, mid]) => {
-    const m = new Mover("pslab" + name, r, [...mid]);
-    for (const b of L.parts[name]) m.box(...b.a.map((v, i) => v - mid[i]), ...b.b.map((v, i) => v - mid[i]), b.c, { kind: b.kind, wear: b.wear, solid: false });
-    Object.assign(m, { hidden: true, p: at, mid, k: -1, part: name, mat: matMove(...mid) }), movers.push(m);
+  // the stretches of gallery that give way under you (js/72 pledgeSlabTick): the same boxes as one thing. `on`: how far on your way up the first crack comes, `warn` how long it holds then,
+  // `hinge` the end that holds on, `e` which way the rest lies from there, `long`, `most` how far it swings down, `range` its stretch of the way up
+  L.slabs = [
+    { part: "west", on: 10.9, warn: 2.4, hinge: [1.2, Y1, 9.8], e: [0, 1], long: 5.8, most: 0.225, range: [9.9, 15.9], rests: true },
+    { part: "north", on: 28, warn: 1.9, hinge: [8, Y1, 1.2], e: [-1, 0], long: 3.6, most: 0.8, range: [27.2, 30.8] },
+    { part: "east", on: 44, warn: 1.1, hinge: [18.8, Y2, 8], e: [0, -1], long: 5.6, most: 0.85, range: [43.2, 48.9] },
+    { part: "south", on: 61.5, warn: 3.3, hinge: [8.6, Y3, 16.8], e: [1, 0], long: 9, most: 0.48, range: [59.9, 69.2] },
+  ].map(d => {
+    const m = new Mover("pslab" + d.part, r, [...d.hinge]), rel = v => v.map((u, i) => u - d.hinge[i]); // prettier-ignore
+    for (const b of L.parts[d.part]) m.box(...rel(b.a), ...rel(b.b), b.c, { kind: b.kind, wear: b.wear, solid: false, ...(b.turn ? { turn: b.turn, pivot: b.pivot ? rel(b.pivot) : null } : {}) });
+    Object.assign(m, d, { hidden: true, k: -1, a: 0, mat: matMove(...d.hinge) }), movers.push(m);
     return m;
   }); // prettier-ignore
   yield;
@@ -445,21 +451,45 @@ piece(58, [19.3, Y3, 17.2], 0, pile(8)), piece(66, [13.2, Y3, 16.1], 0, rack), p
   const m = (L.rideM = new Mover("pride", r, [0, -40, 0]));
   m.fx = true;
   for (let x = -0.55, n = 0; x < 0.54; x += 0.14, n++) m.box(x, n % 2 ? -0.03 : -0.012, n % 2 ? -0.012 : -0.03, x + 0.15, n % 2 ? 0.03 : 0.012, n % 2 ? 0.012 : 0.03, [0.33, 0.3, 0.3], { ...soft, noShadow: true });
-  m.box(-0.35, -0.62, -0.016, 0.35, -0.588, 0.016, [0.5, 0.36, 0.22], soft);
-  for (const x of [-0.33, 0.33]) m.box(x - 0.008, -0.6, -0.008, x + 0.008, -0.02, 0.008, C.iron, soft);
-  for (const [x, i, z] of [[-0.6, 1, 0.1], [0.12, 5, -0.62], [-0.5, 8, -0.42], [0.18, 2, 0.66]]) PLEDGE_THINGS.coat((a, b, c, d, e, f, col, q = {}) => m.box(x + a, b - 0.02, z + c, x + d, e - 0.02, z + f, col, { solid: false, wear: 1, kind: "cloth", noShadow: true, ...q }), 0.9, PLEDGE_CLOTH[i]);
+  m.box(-0.016, -0.916, -0.33, 0.016, -0.884, 0.33, [0.5, 0.36, 0.22], soft);
+  for (const z of [-0.32, 0.32]) m.box(-0.008, -0.9, z - 0.008, 0.008, -0.03, z + 0.008, C.iron, soft);
+  m.box(-0.012, -0.04, -0.33, 0.012, -0.016, 0.33, C.rust, soft);
+  for (const [x, i, z] of [[0.05, 5, -0.8], [0.1, 2, 0.8]]) PLEDGE_THINGS.coat((a, b, c, d, e, f, col, q = {}) => m.box(x + a, b - 0.02, z + c, x + d, e - 0.02, z + f, col, { solid: false, wear: 1, kind: "cloth", noShadow: true, ...q }), 0.9, PLEDGE_CLOTH[i]);
   (m.mat = matMove(0, -40, 0)), (m.hidden = true), movers.push(m);
-  // (and the bare chain with its bar, for hand over hand)
-  const bar = (L.barM = new Mover("pbar", r, [0, -40, 0]));
-  bar.fx = true;
-  bar.list.push(...m.list.slice(0, m.list.findIndex(b => b.kind === "cloth")).map(b => ({ ...b })));
-  (bar.mat = matMove(0, -40, 0)), (bar.hidden = true), movers.push(bar);
+  // three great things that never fitted on a hook, on their own chains from the roof: they hang right beside the way of the coats over the drop, now on this side, now on that
+  // (x: the middle; the inner edge is 12 cm off the line. pledgeHungTick, js/72)
+  L.hung = [[10.62, 6.9, 1, "boiler"], [9.36, 10.1, -1, "bell"], [10.6, 12.2, 1, "winch"]].map(([x, z, side, name]) => {
+    const h = new Mover("phung" + name, r, [x, PLEDGE_H - 0.5, z]), q = (a, b0, c, d, e, f, col, k = {}) => h.box(a, b0 - PLEDGE_H + 0.5, c, d, e - PLEDGE_H + 0.5, f, col, { ...soft, ...k }); // prettier-ignore
+    for (let y = 2.5, i = 0; y < PLEDGE_H - 0.55; y += 0.32, i++) i % 2 ? q(-0.035, y, -0.014, 0.035, y + 0.34, 0.014, C.iron, { noShadow: true }) : q(-0.014, y, -0.035, 0.014, y + 0.34, 0.035, C.rust, { noShadow: true });
+    q(-0.09, 2.42, -0.09, 0.09, 2.54, 0.09, C.rust);
+    if (name === "bell") for (const [w, a, b] of [[0.5, 0.95, 1.16], [0.43, 1.16, 1.7], [0.35, 1.7, 2.1], [0.2, 2.1, 2.44]]) (q(-w, a, -w * 0.7, w, b, w * 0.7, [0.56, 0.41, 0.18]), q(-w * 0.7, a, -w, w * 0.7, b - 0.002, w, [0.56, 0.41, 0.18])), a < 1 && q(-0.07, 0.8, -0.07, 0.07, 1.0, 0.07, C.iron);
+    if (name === "boiler") { for (const [w, a, b] of [[0.38, 0.75, 0.9], [0.5, 0.9, 2.1], [0.38, 2.1, 2.3], [0.16, 2.3, 2.44]]) (q(-w, a, -w * 0.62, w, b, w * 0.62, [0.33, 0.22, 0.17]), q(-w * 0.62, a, -w, w * 0.62, b - 0.002, w, [0.33, 0.22, 0.17])); for (const y of [1.05, 1.9]) q(-0.503, y, -0.33, 0.503, y + 0.06, 0.33, C.brass), q(-0.33, y, -0.503, 0.33, y + 0.06, 0.503, C.brass); } // prettier-ignore
+    if (name === "winch") { q(-0.36, 1.1, -0.62, 0.36, 1.24, 0.62, C.old); for (const z1 of [-0.6, 0.5]) q(-0.4, 1.0, z1, 0.4, 1.95, z1 + 0.1, C.ochre); for (const [w, g] of [[0.34, 0.24], [0.24, 0.34]]) q(-w, 1.5 - g, -0.5, w, 1.5 + g, 0.5, C.iron); q(-0.05, 1.95, -0.55, 0.05, 2.44, -0.45, C.iron), q(-0.05, 1.95, 0.45, 0.05, 2.44, 0.55, C.iron), q(-0.06, 2.38, -0.55, 0.06, 2.46, 0.55, C.iron); } // prettier-ignore
+    Object.assign(h, { fx: true, x, z, side, name, a: 0, v: 0, mat: matMove(x, PLEDGE_H - 0.5, z) }), movers.push(h);
+    return h;
+  });
+  yield;
+  // after the break: a chain that runs up past the galleries, with the weight of everything that falls at its other end
+  const whip = (L.whip = new Mover("pwhip", r, [2.86, -40, 14.2]));
+  whip.fx = true;
+  for (let y = 0, i = 0; y < 11.4; y += 0.16, i++) i % 2 ? whip.box(-0.035, y, -0.012, 0.035, y + 0.18, 0.012, C.iron, { ...soft, noShadow: true }) : whip.box(-0.012, y, -0.035, 0.012, y + 0.18, 0.035, WORN, { ...soft, noShadow: true });
+  whip.box(-0.02, -0.3, -0.02, 0.02, 0, 0.02, C.brass, soft), whip.box(-0.02, -0.34, -0.14, 0.02, -0.3, 0.02, C.brass, soft), whip.box(-0.02, -0.3, -0.14, 0.02, -0.16, -0.1, C.brass, soft);
+  movers.push(whip);
+  // what you carry from the rail to the bench: the hammer and the slide in their wire, the tin plate on it
+  const held = (L.held = new Mover("pheld", r, [0, -40, 0]));
+  held.fx = true;
+  for (const z of [-0.035, 0.035]) (held.box(-0.12, -0.02, z - 0.003, 0.12, -0.014, z + 0.003, C.iron, soft), held.box(-0.12, 0.034, z - 0.003, 0.12, 0.04, z + 0.003, C.iron, soft)); // prettier-ignore
+  for (const x of [-0.12, 0, 0.117]) (held.box(x, -0.02, -0.036, x + 0.005, 0.04, -0.031, C.iron, soft), held.box(x, -0.02, 0.031, x + 0.005, 0.04, 0.036, C.iron, soft), held.box(x, -0.02, -0.036, x + 0.005, -0.015, 0.036, C.iron, soft)); // prettier-ignore
+  held.box(-0.105, -0.01, -0.02, 0.1, 0.02, 0.016, [0.34, 0.35, 0.38], soft), held.box(-0.08, 0.02, -0.014, 0.075, 0.03, 0.01, [0.44, 0.45, 0.48], soft), held.box(-0.09, 0.0, 0.017, -0.06, 0.03, 0.03, C.brass, soft);
+  held.box(0.03, 0.041, -0.03, 0.115, 0.044, 0.024, [0.74, 0.7, 0.58], soft);
+  for (let i = 0; i < 4; i++) held.box(0.04 + i * 0.018, 0.044, -0.016, 0.052 + i * 0.018, 0.0455, 0.01, [0.16, 0.14, 0.14], soft);
+  (held.mat = matMove(0, -40, 0)), (held.hidden = true), movers.push(held);
   // (these four go about: built in the middle with a long reach, so that every part of the hall knows them; pledgeReady gives them their real one)
   // the three lamps they bring, and the ropes of light in front of them
   L.torch = [0, 1, 2].map(i => {
     const t = new Mover("ptorch" + i, r, [0, -40, 0]);
     t.fx = true;
-    t.box(-0.1, -0.03, -0.03, 0.04, 0.03, 0.03, C.iron, { ...soft, noShadow: true }), t.box(0.04, -0.045, -0.045, 0.07, 0.045, 0.045, [1, 0.9, 0.7], { glow: 0.9, solid: false, lampless: true });
+    t.box(-0.1, -0.03, -0.03, 0.04, 0.03, 0.03, C.iron, { ...soft, noShadow: true }), t.box(0.04, -0.06, -0.06, 0.07, 0.06, 0.06, [1, 0.9, 0.7], { glow: 0.9, solid: false, lampless: true });
     (t.mat = matMove(0, -40, 0)), (t.hidden = true), movers.push(t);
     return { m: t, lamp: r.lamp(9 + i, 1.4, 9, { dir: [1, -0.1, 0], power: 42, reach: 18, cone: 46, fill: 0.12, c: [0.9, 0.93, 1], shadow: false, bare: true, first: true, on: 0 }) };
   });
@@ -557,13 +587,15 @@ addPlaceSteps("pledge", function* () {
   yield;
   // ---- the rails ----
   const way = PLEDGE_WAY;
-  pledgeBeam(r, way, 1.9, way.long, 0.55);
+  pledgeBeam(r, way, 1.9, 28.9, 0.55), pledgeBeam(r, way, 32.75, way.long, 0.55);
+  part("north", () => pledgeBeam(r, way, 28.9, 32.75, 0.55)); // (the river's rail runs right under it)
   yield;
   for (const R of PLEDGE_RINGS) pledgeBeam(r, R, 0, R.long, 0.75, C.old);
   yield;
   // (what they hang from: rods up to the next floor or beam)
   const rod = (x, y, z, top) => (r.box(x - 0.022, y, z - 0.022, x + 0.022, top, z + 0.022, C.iron, soft), r.box(x - 0.09, y - 0.03, z - 0.09, x + 0.09, y + 0.05, z + 0.09, C.old, soft));
-  for (const [x, z, top] of [[2.6, 6.2, 3.62], [2.42, 4.3, 3.5], [4.6, 2.32, 3.5], [7.4, 2.32, 3.5], [10, 3.0, H - 0.1], [10, 5.6, H - 0.1], [10, 9, 0], [10, 12.4, H - 0.1], [12.4, 15.9, 10.6], [15.2, 15.9, 10.6], [17.2, 14.6, 7.1], [17.4, 6, 7.1], [17.4, 3, 7.1]]) top && rod(x, 3.2, z, top); // prettier-ignore
+  for (const [x, z, top] of [[2.6, 6.2, 3.62], [2.42, 4.3, 3.5], [4.6, 2.32, 3.5], [10, 3.0, H - 0.1], [10, 5.6, H - 0.1], [10, 9, 0], [10, 12.4, H - 0.1], [12.4, 15.9, 10.6], [15.2, 15.9, 10.6], [17.2, 14.6, 7.1], [17.4, 6, 7.1], [17.4, 3, 7.1]]) top && rod(x, 3.2, z, top); // prettier-ignore
+  part("north", () => rod(7.4, 3.2, 2.32, 3.5));
   for (const R of [0, 1, 2]) for (const [x, z] of [[7.6, 4.5], [12.4, 4.5], [7.6, 13.5], [12.4, 13.5], [4.7, 5.6 + 1.6], [4.7, 12.4 - 1.6], [15.3, 7.2], [15.3, 10.8]]) { const y = [6.35, 13.9, -2.1][R]; R < 2 ? rod(x, y + 0.2, z, H - 0.05) : rod(x, y + 0.2, z, -0.3), R === 2 && r.box(Math.min(x, x < 5 ? 4.3 : x > 15 ? 15.2 : x - 0.05), -0.42, Math.min(z, z < 5 ? 4.1 : z > 13 ? 13.4 : z - 0.05), Math.max(x, x > 15 ? 15.7 : x < 5 ? 4.8 : x + 0.05), -0.3, Math.max(z, z > 13 ? 13.9 : z < 5 ? 4.6 : z + 0.05), C.old, soft); } // prettier-ignore
   for (const [x, y] of [[14.6, 8.9], [11.6, 7.1], [8.2, 5.1]]) rod(x, y + 0.0, 9, H - 0.5);
   yield;
@@ -582,10 +614,12 @@ addPlaceSteps("pledge", function* () {
   // (on bare walls over the galleries: rails full of coats, one over another, up into the dark)
   for (const [x0, x1, y, q] of [[4.6, 10.2, 7.0, 3], [1, 14, 13.6, 5]]) pledgeStill(r, x0, 0.4, x1, 0.4, y, q);
   yield;
-  for (const [x0, x1, y, q] of [[3.9, 10.2, 6.2, 11], [11, 17.4, 6.4, 13], [11, 17.4, 9.4, 17]]) pledgeStill(r, x0, 17.55, x1, 17.55, y, q);
+  for (const [x0, x1, y, q] of [[3.9, 10.2, 6.2, 11], [11, 17.4, 6.4, 13]]) pledgeStill(r, x0, 17.55, x1, 17.55, y, q);
+  part("south", () => pledgeStill(r, 11, 17.55, 17.4, 17.55, 9.4, 17));
   yield;
   for (const [z0, z1, y, q] of [[1, 7.6, 13.4, 23], [1, 7.6, 9.9, 29]]) pledgeStill(r, 0.75, z0, 0.75, z1, y, q);
-  for (const [z0, z1, y, q] of [[0.8, 4.5, 13.3, 31], [5.5, 7.6, 13.3, 32], [10.6, 14, 14.2, 37], [5.6, 13.8, 5.9, 43]]) pledgeStill(r, 19.5, z0, 19.5, z1, y, q);
+  for (const [z0, z1, y, q] of [[0.8, 4.5, 13.3, 31], [5.5, 7.6, 13.3, 32], [10.6, 14, 14.2, 37], [8.2, 13.8, 5.9, 43]]) pledgeStill(r, 19.5, z0, 19.5, z1, y, q);
+  part("east", () => pledgeStill(r, 19.5, 5.6, 19.5, 7.9, 5.9, 44));
   yield;
   // ---- Tamo's bench, in the corner by the river: his lamp, his vice, his tickets ----
   {
@@ -724,6 +758,11 @@ const PLEDGE_SAY = {
     coats: "They come in the same order, always. The spoons. The tools. And last the coat.",
     lever: "The big one. You do it. My shoulder counts the winters.", // (cold watches)
     wait: "It doesn't bite. It only wakes the rest.",
+    rail: "To the rail with you. It goes over your head there. Let it.",
+    evening: "...You said it. Good. It's heard worse from me.",
+    self: "My shoulder, then. Stand away.",
+    jamself: "No. I can't stand and look at it hang. Forgive me, sixth deck.",
+    self2: "I've got her. My arm's old, but it knows this one. Here. Hold her.",
     wakes: "There. It wakes up angry, and after that it's the calmest thing in the lane.",
     number: "Twenty-two ninety-one. Tin ticket. Stand here and let it come to you.",
     river: "I say good evening to it. Don't tell anybody. You can't throw a thing out when you've said good evening to it.",
@@ -737,7 +776,7 @@ const PLEDGE_SAY = {
     fell: "...That was a hundred and six weddings.",
     freed: "Hold on! Now it's coming, and so are you!",
     teeth: "Two teeth back. Who taught you that? That took me eleven years.",
-    down: "That one goes up tonight. Take the other end. Into the lift.",
+    down: "That one goes up tonight. Into the lift with her. Mind her corners.",
     stood: "Nobody ever went out for one of those. The last time, I didn't either.",
     went: "It's gone round again. Well. It's used to it.",
     took: "You hold it. I hold it, and I start thinking again.",
@@ -760,6 +799,18 @@ const PLEDGE_SAY = {
     lamps: "...That's the top lamps. Who's at my lamps?",
     key: "Nobody has that key. Nobody but me and... no.",
     coats: "In among the coats! They go over to the stair. I know a hole. Go!",
+    over: ["mott", "It's dark. Why's it dark?"],
+    over2: ["bren", "You put it out."],
+    over3: ["sethe", "Quiet. There's somebody down there."],
+    come: ["Hands. ...Good. You came out by yourself. Nobody does that.", "Hands. ...It's you. You said I'd get to read it, and I came down here with a cutter. I'm sorry.", "You. You told him about me. He had his gate down before I'd turned round."],
+    show: "Sethe Varn. Fourth watch. What you've got there was on my belt. Show me the side of it.",
+    wait: "Well? Hold it up. I only want to see the number.",
+    self: "...Then I'll look for myself. Keep still.",
+    one: "Two. Two. Nine.",
+    one2: "...One. So I didn't. I didn't lose it. Mott, I didn't lose it.",
+    plate: "That's all it ever was. The gun can go to hell in your pocket.",
+    by: "Go on. You showed it to me. That's more than the book did.",
+    off: "No. Not with that in your hand. Bren. Mott. I'm sorry about this.",
     call: "Runner! I'm not here for you. I'm not here for him.",
     promised: "Runner! It's me. You said I could read it. I couldn't wait upstairs. I tried.",
     number: "There's a gun down here with two two nine one cut in it. I read it every morning for eleven years.",
@@ -776,6 +827,7 @@ const PLEDGE_SAY = {
     cutter: ["mott", "The cutter! It's still burning! It's in the chain!"],
   },
   up: {
+    past: "Is that you? Going up? ...Good. Go. I know everybody in here.",
     pinned: "Runner! My legs. ...No. Go. Go on, I know everybody in here.",
     thanks: "It's only things. I've said it forty years, and today I hear it.",
     arm: ["It's got my arm. The chain. I can't... I had hold of your deal, and it had hold of me.", "You! It's got my arm. You needn't. I know what I came for.", "It's got my arm. You've won already. You can walk on."],
@@ -783,30 +835,24 @@ const PLEDGE_SAY = {
   },
   top: { whole: "The ladder shakes. Under you a deck full of people who aren't there comes down, one hook at a time.", fit: "On the ladder, in the dark, by feel, you push the slide home. The hammer clicks.", last: "The last thing you hear is a bell." },
 }; // prettier-ignore
-// Sethe, hands where she can see them. The number on the gun is all she has of eleven years
-function pledgeTalk() {
+// Sethe, by her lamp. What your hands do (hold the number up, let her take the plate) is no line to pick: js/72 pledgeMeetTick. Here is only what is said, `read`: she has read it
+function pledgeTalk(read) {
   const P = PLEDGE, N = fact("tamo.sethe"), deal = (k, more) => () => ((P.deal = k), factSet("pledge.told", true), more && more()); // prettier-ignore
-  const ways = [
-    ["You came down here with two hungry people for a number?", "number", null, { need: () => !P.said.number }],
-    ["Then read it. (Hold the slide under her lamp)", "read"],
-    [`Eight cells. For all three of you, and you go`, "cells", null, { need: () => (QUEST.cells || 0) >= 8 }],
-    ["I paid for it. It's mine", "no"],
-  ];
+  const cells = ["Eight cells. For all three of you, and you go", "cells", null, { need: () => (QUEST.cells || 0) >= 8 }];
+  const ways = [["You came down here with two hungry people for a number?", "number", null, { need: () => !P.said.number }], cells, ["I paid for it. It's mine", "no"], ["Look at it, then", null]];
   return {
-    start: N === "sold" ? "sold" : N === "promised" ? "promised" : "start",
+    start: read ? "read" : N === "sold" ? "sold" : "start",
     nodes: {
-      start: { say: ["Hands. ...Good. You came out by yourself. Nobody does that.", "Sethe Varn. Fourth watch. What you've got there was on my belt."], opts: ways },
-      promised: { say: ["Hands. ...It's you. You said I'd get to read it, and I came down here with a cutter. I'm sorry. I ran out of being patient."], opts: ways },
-      sold: { say: ["You. You told him about me. He had his gate down before I'd turned round.", "Say something good now."], opts: [["He'd have shut it for anybody. I was wrong about you", "wrong"], ...ways.slice(1)] },
+      start: { say: ["Say it, then. My arm gets tired, and Mott's gets nervous."], opts: ways },
+      sold: { say: ["Say something good now."], opts: [["He'd have shut it for anybody. I was wrong about you", "wrong"], ...ways.slice(1)] },
       wrong: { say: ["...That's the first time anybody said that to me with their mouth.", "Go on, then."], opts: ways },
       number: { run: () => ((P.said.number = true), factSet("pledge.told", true)), say: ["My watch leader drank it. He sold it upstairs, and in the book he wrote: lost by S. Varn. One line.", "After that line there's no coat, no berth and no ration. I've started to think I did lose it. That's what I came for. I need to see that number."], opts: ways.slice(1) },
-      read: { run: () => sfx("pledgetake", null, 0.7), say: ["Two. Two. Nine.", "...One.", "So I didn't. I didn't lose it. Mott, I didn't lose it."], opts: [
-        ["Take the plate with the number off it. I keep the rest", "plate"],
+      read: { say: ["What."], opts: [
         ["I'll stand next to you when you read it to them", "job"],
         ["What gate did you have? I had the ninth", "guard", null, { need: () => isFrom("guard"), tag: "Guard" }],
-        ["Good. Now let me by", "no2"],
+        ["Now let me by", "no2"],
+        ["Nothing", null],
       ] }, // prettier-ignore
-      plate: { run: deal("gun"), say: ["That's all it ever was. The gun can go to hell in your pocket.", "(She works the plate off with her thumbnail. It takes her a while. Nobody says anything.)"], next: null },
       job: { run: deal("job"), say: ["Next to me. With your face showing.", "People say that sort of thing in the dark. Say it again upstairs."], next: null },
       guard: { run: deal("job"), say: ["The ninth. It leaks.", "...It does. Over the bench. Then you know what a line in that book does. Keep the gun, ninth. Come and say it with me."], next: null },
       cells: { run: deal("cells", () => ((QUEST.cells = Math.max(0, (QUEST.cells || 0) - 8)), (QUEST.showCells = 4))), say: ["Eight.", "...Mott, take it. Don't look at me, take it. It's food.", "I hope it shoots straight for you. It never did for me."], next: null },

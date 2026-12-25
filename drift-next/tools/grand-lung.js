@@ -1,11 +1,12 @@
 // The Old Wind, played by a machine: node tools/grand-lung.js [what ...]   (enter breath leap fight talk took lost half plant left save time | nothing: all). One line each: ok or wrong
+require("./fast.js");
 const { chromium } = require("playwright"), path = require("path"); // prettier-ignore
 const want = process.argv.slice(2), all = ["enter", "breath", "leap", "ways", "hail", "fight", "took", "lost", "half", "plant", "left", "save", "time"], list = want.length ? want : all; // prettier-ignore
 // what runs inside the page: small hands that press, walk and wait. One step is a sixtieth
 function hands() {
   window.requestAnimationFrame = () => 0;
   window.T = {
-    tick() { tick(1 / 60); const c = bodyCam(1); useLook(c), handsPlace(c); }, // (one step, and your hands with it)
+    tick() { if (window.LOG && LUNG.s && !(T.n = ((T.n || 0) + 1) % 60)) console.info("LOG " + T.at() + " | roll " + (LUNG.roll ? LUNG.roll.x.toFixed(1) + " stop " + LUNG.roll.n + " " + LUNG.roll.wait.toFixed(1) : "-") + " at " + LUNG.s.at + " hp " + FIGHT.hp + " " + LUNG.mode); if (FIGHT.down && (T.down = (T.down || 0) + 1) > 90) ((T.down = 0), fightAgain()); tick(1 / 60); const c = bodyCam(1); useLook(c), handsPlace(c); }, // (one step, and your hands with it)
     // go on for so many seconds, or until fn is true
     run(secs, fn) { for (let i = 0; i < secs * 60; i++) { T.tick(); if (fn && fn()) return true; } return !fn; }, // prettier-ignore
     key(k, on = true) { KEYS[k] = on; },
@@ -14,10 +15,11 @@ function hands() {
     // walk to (x, z)
     go(x, z, o = {}) { const t0 = o.secs || 20; let ok = false; for (let i = 0; i < t0 * 60; i++) { if (len2(x - BODY.x, z - BODY.z) < (o.near || 0.35)) { ok = true; break; } T.look(x, z); KEYS.KeyW = !o.when || o.when(); KEYS.ShiftLeft = !!o.run; if (o.low !== undefined) KEYS.KeyC = o.low; T.tick(); if (o.stop && o.stop()) break; } T.free(); return ok; }, // prettier-ignore
     // use the thing whose words hold `say`
+    // E held on the thing whose words hold `say`, until it is done or lets go
+    haul(say, secs = 12) { KEYS.KeyE = true; const ok = T.use(say); if (ok) T.run(secs, () => !LUNG.busy); KEYS.KeyE = false; return ok; }, // prettier-ignore
     use(say, second) { const u = PLACE.uses.find(u => { const w = second ? u.say2 && u.say2() : u.say(); return w && w.includes(say) && len3(...[0, 1, 2].map(i => val(u.at)[i] - [BODY.x, BODY.y + 1.2, BODY.z][i])) < 4.2; }); if (!u) return false; const at = val(u.at); T.look(at[0], at[2], at[1]); T.tick(); const go = second ? u.go2 : u.go, touch = !second && val(u.touch); touch ? useTouch(touch, go) : go(); T.run(0.9); return true; }, // prettier-ignore
     // get through a talk: pick the answers that hold these words, in this order, else the last one
     talk(...picks) { let n = 0; for (let i = 0; i < 4000 && TALK.on; i++) { if (TALK.ready) { const o = TALK.opts, w = picks[0], k = w ? o.findIndex(q => q[0].includes(w)) : -1; if (k >= 0) picks.shift(); talkPick(k >= 0 ? k : o.length - 1); n++; } else if (i % 4 === 0) talkNext(); T.tick(); } return n; }, // prettier-ignore
-    film(secs = 30) { return T.run(secs, () => !STAGE.on); },
     begin() { if (location.hash.length > 1) location.hash = ""; grandTry("lung"); factSet("ring.on", true); if (!T.run(40, () => PLACE.id === "lung")) throw new Error("the place never opened: " + PLACE.id); T.run(2.5); }, // prettier-ignore
     at() { return [BODY.x, BODY.y, BODY.z].map(v => +v.toFixed(1)).join(" "); },
     calm(t) { T.run(25, () => Math.abs(LUNG.t - t) < 0.05); },
@@ -41,9 +43,16 @@ const TESTS = {
     T.free();
     if (!T.go(122, -0.4)) return "stair foot " + T.at();
     if (!T.go(122, -9.4, { secs: 14 })) return "the stair: " + T.at();
-    if (!T.go(106, -9.7, { secs: 26, stop: () => LUNG.film })) if (!LUNG.film) return "the gallery: " + T.at();
-    if (!LUNG.film) return "no picture of the hall";
-    if (!T.film(25)) return "the picture never ends";
+    if (!T.go(114.8, -9.4, { secs: 26 })) return "the gallery: " + T.at();
+    if (!T.run(12, () => LUNG.first && LUNG.first.on)) return "the hall never begins to breathe";
+    // held: you stay. Then let go in the out: it throws you back
+    KEYS.KeyE = true;
+    if (!T.run(6, () => LUNG.first.held)) return "no hold on the rail";
+    const x = BODY.x; T.run(5); if (Math.abs(BODY.x - x) > 0.6) return "the rail doesn't hold you: " + T.at(); // prettier-ignore
+    KEYS.KeyE = false;
+    if (!T.run(26, () => !LUNG.first)) return "the first breath never ends";
+    if (!LUNG.s.hall || BODY.x < x + 1) return "the out doesn't throw you: " + T.at();
+    if (LUNG.s.cap !== "lies") return "no cap on the gallery";
     return `ok: past the doors at ${past.join(", ")} s of the breath, marks ${FIGHT.hp}`;
   },
   // the wind: standing you are taken, low and behind the plate you are not, holding on you stay
@@ -96,7 +105,7 @@ const TESTS = {
     if (!T.go(68.6, 9.7, { secs: 8, near: 0.6 }) || BODY.y < 5.8) return "out of the shaft: " + T.at();
     T.calm(17);
     if (!T.go(60.2, 9.6, { secs: 8, run: true })) return "onto the sail car: " + T.at();
-    if (!T.use("Let the sail down")) return "no sail";
+    if (!T.haul("Let the sail down")) return "no sail";
     if (!T.run(26, () => LUNG.s.crossed)) return "the sail car stands at " + PLACE.L.sail.at[0].toFixed(1) + " you " + T.at();
     if (!T.go(42, 9.7, { secs: 6 })) return "off the car: " + T.at();
     if (!T.go(37, 9.7, { secs: 14 })) return "into the valve house: " + T.at();
@@ -156,7 +165,7 @@ const TESTS = {
     if (PLACE.id !== "lung") return "you wake in " + PLACE.id;
     const S = LUNG.s; // prettier-ignore
     if (S.strip !== "warned" || S.crate !== "home" || S.dogs !== 2 || Math.abs(PLACE.L.plant.at[0] - 33.6) > 0.1 || Math.abs(PLACE.L.sail.at[0] - 44.6) > 0.1) return "not all came back: " + JSON.stringify(S);
-    lungEnd("half"), T.run(2), lungBreak(), T.run(1), stageStop(true), T.run(1);
+    LUNG.s.off = [1, 0], lungNow(), lungEnd(), T.run(2), lungBreak(), T.run(12);
     lungSnapRun(2);
     placeStart("hall" in PLACES ? "hall" : Object.keys(PLACES)[0]), T.run(0.5), saveLoad(), T.run(1);
     if (!LUNG.s.run || LUNG.mode !== "pull" || BODY.x < 90) return "the last breath is forgotten: " + LUNG.mode + " " + T.at();
@@ -166,7 +175,7 @@ const TESTS = {
     (LUNG.s.home2 = true), saveNow(), delete LEDGER.facts["grand.lung"];
     placeStart("hall" in PLACES ? "hall" : Object.keys(PLACES)[0]), T.run(0.5), saveLoad(), T.run(1);
     if (BODY.x < 150) return "not in the car: " + T.at();
-    if (!T.run(22, () => fact("grand.lung"))) return "saved in the car, the chapter never ends";
+    if (!T.run(45, () => fact("grand.lung"))) return "saved in the car, the chapter never ends";
     return "ok: in the middle, in the last breath, and in the car";
   },
   // what my own work costs in the great hall, with everybody there
@@ -197,34 +206,47 @@ function WHOLE(end) {
   if (!T.go(27, 0.5, { secs: 10 })) return "to the door: " + T.at();
   T.run(6);
   if (!PLACE.doors.warm.want && !T.use("Open the door")) return "the door to the warm end";
-  if (!T.go(20.5, 0, { secs: 10, stop: () => LUNG.film })) if (!LUNG.film) return "into the home: " + T.at();
-  if (!T.film(20)) return "the picture of the warm end never ends";
-  if (!T.run(12, () => TALK.on)) return "Sefa doesn't come";
+  if (!T.go(20.5, 0, { secs: 10 })) return "into the home: " + T.at();
+  if (!LUNG.s.home) return "nobody sees you come in";
+  T.run(12);
+  T.go(18.3, 1.8, { secs: 6 }); if (!T.haul("Eat") || !LUNG.s.fed) return "the bowl: " + T.at(); // prettier-ignore
+  { const p = lungWho("sefa"); T.go(p.x - 0.9, p.z, { secs: 8, near: 0.6 }); }
+  if (!T.use("Talk") || !TALK.on) return "Sefa doesn't talk: " + T.at();
   T.talk("ring");
   if (!LUNG.s.wash) return "no word about the wash";
-  if (!T.go(13, 5.5, { secs: 14 }) || !T.go(12, 8.2) || !T.go(12, 11.9, { secs: 8, near: 0.7, stop: () => TALK.on })) if (!TALK.on) return "into the wash: " + T.at();
-  if (!T.run(12, () => TALK.on)) return "nobody speaks in the steam: " + T.at();
+  T.run(6);
+  if (!T.go(13, 5.5, { secs: 14 }) || !T.go(12, 8.2) || !T.go(12, 10.4, { secs: 8, near: 0.5 })) return "into the wash: " + T.at();
+  T.run(5);
+  if (!T.use("Talk") || !TALK.on) return "nobody speaks in the steam: " + T.at();
   if (typeof ringDeaf === "function" && !ringDeaf()) return "the ring hears you in the steam";
   end === "plant" ? T.talk("my own ship", "Fetch it") : T.talk("think");
   if (end === "plant" && LUNG.s.crate !== "home") return "the crate isn't fetched";
-  if (!T.go(12, 7.6, { secs: 12 }) || !T.go(20, 1.4, { secs: 12 }) || !T.go(26, 0, { secs: 9 }) || !T.go(35.2, 0, { secs: 12, near: 0.6 })) return "back to the valve: " + T.at();
+  if (!T.go(12, 7.6, { secs: 12 }) || !T.go(20, 1.4, { secs: 12 }) || !T.go(26, 0, { secs: 9 }) || !T.go(35.0, 0, { secs: 12, near: 0.6 })) return "back to the valve: " + T.at();
+  const leaf = (s, i) => { T.go(35.2, s * 0.8, { secs: 5, near: 0.3 }); T.calm(7.0); return T.haul(i ? "last leaf" : "this leaf"); }; // prettier-ignore
   if (end !== "left") {
-    for (let i = 0; i < 2; i++) { T.calm(7.2); if (!T.use("Knock")) return "the dogs, " + i; if (!T.run(5, () => LUNG.s.dogs > i)) return "the dogs hold: " + LUNG.s.dogs; } // prettier-ignore
-    const [w, two] = { took: ["Take the valve"], lost: ["Take the valve"], half: ["Take one leaf", true], plant: ["Take both leaves"] }[end]; // prettier-ignore
-    if (!T.use(w, two)) return "can't: " + w; T.run(0.5); if (LUNG.s.end) return "it doesn't ask if you are sure"; if (!T.use(w, two)) return "can't, the second time: " + w; // prettier-ignore
+    for (let i = 0; i < 2; i++) { T.calm(7.0); if (!T.haul("Throw off")) return "the dogs, " + i; if (LUNG.s.dogs <= i) return "the dogs hold: " + LUNG.s.dogs; } // prettier-ignore
+    if (!leaf(-1, 0) || !LUNG.s.off[0]) return "the first leaf stays on its pin";
+    if (end !== "half") {
+      if (!leaf(1, 1) || LUNG.s.how !== "took") return "the last leaf stays on its pin: " + LUNG.s.how;
+      // hung back, and off again: nothing is settled before the bolts
+      T.go(35, 3.2, { secs: 5, near: 0.4 }); if (!T.haul("Lift the leaf back") || LUNG.s.how !== "half" || LUNG.mode !== "breath") return "it doesn't go back on: " + LUNG.s.how + " " + T.at(); // prettier-ignore
+      T.run(1); if (!leaf(1, 1) || LUNG.s.how !== "took") return "off a second time: " + LUNG.s.how; // prettier-ignore
+    }
   }
+  if (end === "plant") { T.go(32.6, -2.6, { secs: 8, near: 0.3 }); if (!T.haul("Push your own")) return "the crate can't be pushed: " + T.at(); if (LUNG.s.how !== "plant") return "your plant doesn't take over: " + LUNG.s.how; } // prettier-ignore
   if (end === "took" || end === "lost") {
-    if (!T.run(24, () => TALK.on)) return "nobody comes in the dark";
+    T.run(16);
     if (LUNG.dark < 0.5) return "the lamps don't go: " + LUNG.dark;
-    end === "took" ? T.talk("There's a car") : T.talk("I have to go");
+    if (!LUNG.s.told.came) return "nobody comes in the dark";
+    if (end === "took") { T.go(32.6, -1, { secs: 6, near: 0.4 }); if (!T.haul("Take her hand") || !LUNG.s.with) return "her hand isn't there: " + T.at(); T.run(8); } // prettier-ignore
   }
-  if (!T.go(37.6, -8.8, { secs: 10 }) || !T.go(38.3, -9.7, { secs: 5 })) return "to the north door: " + T.at();
-  if (!T.use("Draw the bolts")) return "the bolts";
-  T.run(0.5);
-  if (end === "left") { if (!T.use("Draw the bolts")) return "the bolts, again"; T.run(9); if (!T.use("Draw the bolts and go")) return "the bolts, at last"; } // prettier-ignore
-  T.run(0.3);
-  if (!LUNG.film) return "the last breath doesn't begin";
-  if (!T.film(20)) return "the last breath's picture never ends";
+  if (!T.go(37.6, -8.8, { secs: 12 }) || !T.go(38.3, -9.7, { secs: 5 })) return "to the north door: " + T.at();
+  if (!T.haul("Draw the bolts") || !LUNG.s.open) return "the bolts";
+  T.run(1.5);
+  if (!T.go(41.4, -9.7, { secs: 6 })) return "out on the walk: " + T.at();
+  if (!T.run(20, () => LUNG.mode === "pull")) return "the last breath doesn't begin";
+  if (!T.run(8, () => LUNG.roll)) { T.go(43.4, -9.7, { secs: 4 }); if (!T.run(10, () => LUNG.roll)) return "the warm one never comes off its ring"; } // prettier-ignore
+  if (end === "took") { if (!T.go(58.9, -9.7, { secs: 14, run: true, near: 0.6 })) return "to the one at the bar: " + T.at(); if (!T.use("Take the hand") || LUNG.s.lenn !== "with") return "no hand to take: " + T.at(); } // prettier-ignore
   // run
   const t0 = LUNG.pt, clock = () => LUNG.pt; // prettier-ignore
   if (!T.go(81, -10.3, { secs: 24, run: true })) return "along the walk: " + T.at();
@@ -237,7 +259,7 @@ function WHOLE(end) {
     T.free();
   }
   if (!over) return "back over the hole: " + T.at();
-  if (LUNG.s.hang) { if (!T.go(94.4, -9.5, { secs: 24 })) return "to the man under the plate: " + T.at(); if (!T.use("Lift the plate")) return "the plate on his legs"; if (!T.run(4, () => LUNG.s.freed)) return "it doesn't come off"; T.run(1.5); } // prettier-ignore
+  if (LUNG.s.hang) { if (!T.go(94.4, -9.5, { secs: 24 })) return "to the man under the plate: " + T.at(); if (!T.haul("Lift the plate") || !LUNG.s.freed) return "the plate on his legs"; T.run(1.5); } // prettier-ignore
   if (!T.go(95.3, -8.95, { secs: 6 }) || !T.go(96.2, -10.2, { secs: 12 }) || !T.go(104.4, -10.2, { secs: 16 })) return "up the stair: " + T.at();
   // along the gallery, by the hole in the wall: go in the lull, hold on in the pull
   for (const x of [106.6, 112.4, 117.6]) {
@@ -254,12 +276,15 @@ function WHOLE(end) {
   if (!T.go(133, 0, { secs: 9, near: 0.15 }) || !T.go(141, 0, { secs: 16 }) || !T.go(148.6, 0, { secs: 14 }) || !T.go(151.4, 0, { secs: 9 })) return "to the car: " + T.at();
   const early = worldReady("gather") ? "made before the door shut" : "still being made at the door"; // prettier-ignore
   if (["oda", "wim", "hild"].some(id => !lungWho(id) || !lungWho(id).hidden)) return "the nine are still there in the last breath";
+  if (end === "took") T.run(7);
   if (!T.use("Shut the door")) return "the car's door";
-  if (!T.run(20, () => fact("grand.lung"))) return "the chapter doesn't end";
+  const x0 = BODY.x; if (T.run(6, () => PLACE.id !== "lung")) return "no ride at all"; T.go(151.9, 0.1, { secs: 2 }); if (BODY.x < 150.2) return "no floor under you in the car"; // prettier-ignore
+  if (!T.run(60, () => fact("grand.lung"))) return "the chapter doesn't end";
+  if (PLACE.id !== "gather" || BODY.x < 64.8 || Math.abs(BODY.z - 14) > 1.4) return "not in the same car at her yard: " + PLACE.id + " " + T.at();
   const f = k => fact("lung." + k); // prettier-ignore
   const should = { took: ["took", "out", 19], lost: ["took", "lost", 0], half: ["third", "thin", 0], plant: ["third", "stay", 0], left: ["left", "stay", 0] }[end]; // prettier-ignore
   if (f("end") !== should[0] || f("folk") !== should[1] || f("saved") !== should[2]) return `wrong facts: ${f("end")} ${f("folk")} ${f("saved")}`;
-  return `ok: ${f("end")} ${f("third") || ""} folk ${f("folk")} saved ${f("saved")} mardu ${f("mardu") || "-"}, marks ${FIGHT.hp}, her yard ${early}`;
+  return `ok: ${f("end")} ${f("third") || ""} folk ${f("folk")} saved ${f("saved")} mardu ${f("mardu") || "-"} lenn ${f("lenn") || "-"} in the car ${T.at()}, marks ${FIGHT.hp}, her yard ${early}`;
 }
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -269,10 +294,11 @@ function WHOLE(end) {
   for (const name of list) {
     const p = await b.newPage({ viewport: { width: 320, height: 180 } }), errs = []; // prettier-ignore
     p.on("pageerror", e => errs.push(e.message + " " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
-    p.on("console", m => { const t = m.text(); (m.type() === "error" || (m.type() === "warning" && !/GL Driver|WebGL/.test(t))) && errs.push(t.slice(0, 260)); }); // prettier-ignore
+    p.on("console", m => { if (/^LOG/.test(m.text())) return process.env.LOG && console.log(m.text()); const t = m.text(); (m.type() === "error" || (m.type() === "warning" && !/GL Driver|WebGL/.test(t))) && errs.push(t.slice(0, 260)); }); // prettier-ignore
     let line, t0 = Date.now(); // prettier-ignore
     try {
       await p.addInitScript(hands);
+      await p.addInitScript(on => (window.LOG = on), !!process.env.LOG);
       await p.goto("file://" + path.resolve(__dirname, "../index.html"));
       line = await Promise.race([
         p.evaluate(([src, whole, draw]) => { window.WHOLE = eval("(" + whole + ")"); if (!draw) drawFrame = cam => { if (cam) handsPlace(cam); }; try { return eval("(" + src + ")")(); } catch (e) { return "threw: " + e.message + " " + e.stack.split("\n").slice(1, 4).join(" "); } }, [TESTS[name].toString(), WHOLE.toString(), !!process.env.DRAW]), // prettier-ignore

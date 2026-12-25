@@ -1,19 +1,20 @@
 // Plays chapter D (js/77-taken.js) from the first breath to the open door of the room with the table: every end that leads here, one line each: ok or what is wrong.
 // NODE_PATH=$(npm root -g) nice node tools/grand-taken.js [--only WORDS] [--pics DIR] [--size 640x360]      LOG=1: all that was said
+require("./fast.js");
 const { chromium } = require("playwright"), path = require("path"), fs = require("fs"); // prettier-ignore
 const args = process.argv.slice(2), take = k => (args.includes(k) ? args.splice(args.indexOf(k), 2)[1] : null); // prettier-ignore
 const only = take("--only"), pics = take("--pics"), size = (take("--size") || "640x360").split("x").map(Number); // prettier-ignore
 const AFTER = { "fall.choice": "after", "adrift.next": "after" };
-// each run: the facts it comes with, what is chosen (first words that fit), how it is come into, what must be true after it
+// the whole chapter in one go, by somebody who does one thing and otherwise lets it come (what else you can do in each event: tools/lived/taken.js)
+// how: "burn" away from the line, "shoot" it, nothing; near: walks to the door by themselves
 const RUNS = {
-  "out with him, fought, from Run's own ship": { drift: true, facts: { ...AFTER, "big.end": "out", "big.man": "with" }, pick: ["Your hand", "Burn", "find you", "Take hold", "Go for", "Where is he", "Push it"], want: { "taken.man": "sold", "taken.line": "fought", "taken.last": "promise", "taken.act": "fought", "taken.rush": true, "taken.ate": "no" } },
-  "out with him, cut": { facts: { ...AFTER, "big.end": "out", "big.man": "with", "you.from": "tinker" }, pick: ["Try to sleep", "shoot the line", "your name", "how it shuts", "I'm not a label", "only me", "You first", "Eat"], want: { "taken.man": "sold", "taken.line": "cut", "taken.last": "name", "taken.act": "pin", "taken.name": true, "taken.ate": "asked" } },
-  "deal, he stays": { facts: { ...AFTER, "big.end": "deal", "big.man": "stays", "you.from": "choir" }, pick: ["Take your hands", "Hum", "What do you want", "Where is he", "Eat"], want: { "taken.man": "stayed", "taken.line": "still", "taken.act": "hummed", "taken.fork": true, "taken.ate": "yes" } },
-  "he is dead": { facts: { ...AFTER, "big.end": "out", "big.man": "dead", "you.from": "guard" }, pick: ["Burn", "Count", "Say nothing", "Where is he", "Eat"], want: { "taken.man": "dead", "taken.act": "looked" } },
-  "turned for home, alone": { facts: { "fall.choice": "home", "adrift.next": "home", "you.from": "thief" }, pick: ["shoot the line", "Feel your sleeve", "Say nothing", "You first", "not hungry"], want: { "taken.man": "never", "taken.line": "cut", "taken.ate": "no" } },
-  "all of it skipped": { skip: true, facts: { ...AFTER, "big.end": "out", "big.man": "with" }, pick: [], want: { "taken.man": "sold" } },
-  "saved on the way, and opened": { save: "line", facts: { ...AFTER, "big.end": "out", "big.man": "with" }, pick: [], skip: true, want: { "taken.man": "sold" } },
-  "saved at the table, and opened": { save: "table", facts: { ...AFTER, "big.end": "out", "big.man": "with" }, pick: [], skip: true, want: { "taken.man": "sold", "taken.at": "up" } },
+  "out with him, fought, from Run's own ship": { drift: true, how: "burn", facts: { ...AFTER, "big.end": "out", "big.man": "with" }, want: { "taken.man": "sold", "taken.line": "fought" } },
+  "out with him, cut": { how: "shoot", door: true, facts: { ...AFTER, "big.end": "out", "big.man": "with", "you.from": "tinker" }, want: { "taken.man": "sold", "taken.line": "cut" } },
+  "deal, he stays": { facts: { ...AFTER, "big.end": "deal", "big.man": "stays", "you.from": "choir" }, want: { "taken.man": "stayed", "taken.line": "still", "taken.act": "quiet", "taken.deal": "nothing", "taken.ate": "no" } },
+  "he is dead": { how: "burn", door: true, facts: { ...AFTER, "big.end": "out", "big.man": "dead", "you.from": "guard" }, want: { "taken.man": "dead" } },
+  "turned for home, alone": { how: "shoot", facts: { "fall.choice": "home", "adrift.next": "home", "you.from": "thief" }, want: { "taken.man": "never", "taken.line": "cut" } },
+  "saved on the way, and opened": { save: "line", facts: { ...AFTER, "big.end": "out", "big.man": "with" }, want: { "taken.man": "sold" } },
+  "saved at the table, and opened": { save: "table", facts: { ...AFTER, "big.end": "out", "big.man": "with" }, want: { "taken.man": "sold", "taken.at": "up" } },
 }; // prettier-ignore
 function tools() {
   cv.requestPointerLock = null;
@@ -25,14 +26,18 @@ function tools() {
     for (const k in r.facts) factSet(k, r.facts[k]);
     placeStart("docks" in PLACES ? "docks" : PLACE.id);
     if (r.drift) awayDrift();
-    window.R = { r, name, t: 0, log: [], told: new Set(), picks: [...r.pick], seen: "", ms: 0 };
+    window.R = { r, name, t: 0, log: [], told: new Set(), picks: [], seen: "", ms: 0 };
     grandTry("taken");
   };
   // goes on until `stop` (js) is true, the chapter is over, or it hangs
   window.takenOn = (stop, wall) => {
     const f = stop && new Function("return " + stop), t0 = performance.now(); // prettier-ignore
     while (performance.now() - t0 < wall) {
-      const a = performance.now();
+      const a = performance.now(), fight = TAKEN.k === "fight" && !TAKEN.over; // prettier-ignore
+      KEYS.KeyS = fight && R.r.how === "burn";
+      HELM.trig = fight && R.r.how === "shoot" && !TAKEN.freeAt;
+      if (HELM.trig) ((HELM.aim[0] = 0.035), (HELM.aim[1] = 0.07));
+      if (R.r.door && TAKENT.on && TAKENT.k === "feet") { if (!R.stood) ((R.stood = true), bodyPlace(23.6, 28, 0)); if (TAKENT.seen.open) bodyPlace(26, 28, 0); } // prettier-ignore
       PLAYTEST.step(0.1, 30);
       R.t += 0.1;
       R.ms = Math.max(R.ms, performance.now() - a);
@@ -41,14 +46,13 @@ function tools() {
       for (const b of HUD.bubbles) if (b.t > 0 && !R.told.has(b.text)) (R.told.add(b.text), R.log.push(`"${b.text}"`));
       if (QUEST.step !== "taken") return "end";
       if (f && f()) return "at";
-      if (R.t - R.since > 130) return "stuck";
+      if (R.t - R.since > 170) return "stuck";
       if (TALK.on && TALK.ready) {
         const i = R.picks.findIndex(p => TALK.opts.some(o => o[0].includes(p))), n = i < 0 ? 0 : TALK.opts.findIndex(o => o[0].includes(R.picks[i])); // prettier-ignore
         if (i >= 0) R.picks.splice(i, 1);
         R.log.push("> " + TALK.opts[n][0]);
         talkPick(n);
-      } else if (TALK.on && R.r.skip && TALK.page >= 0 && !TALK.node.opts) talkNext();
-      if (R.r.skip && STAGE.on && STAGE.t > 0.4 && !TALK.on) stageStop(true);
+      } else if (TALK.on) talkNext();
     }
     return "more";
   };
@@ -83,7 +87,7 @@ function tools() {
       const o = await p.evaluate(() => ({ t: R.t, log: R.log, seen: R.seen, place: PLACE.id, step: QUEST.step, pose: !!BODY.pose, stage: STAGE.on && STAGE.on.id, ring: fact("ring.on"), done: fact("grand.taken"), at: [BODY.x, BODY.z].map(v => +v.toFixed(1)), left: R.picks, facts: Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => /^taken\.|folk\.toll$/.test(k))), helm: HELM.on, out: CHASE.out }));
       if (got !== "end") wrong.push(`stuck in ${o.seen}`);
       if (o.place !== "gather" || !o.ring || !o.done || o.helm || o.out) wrong.push("world: " + JSON.stringify(o));
-      if (got === "end" && (Math.abs(o.at[0] - 19.6) > 1.2 || Math.abs(o.at[1] - 29) > 1.2)) wrong.push("you stand at " + o.at);
+      if (got === "end" && (o.at[0] < 14 || o.at[0] > 30 || o.at[1] < 22 || o.at[1] > 34.3)) wrong.push("you stand at " + o.at);
       if (o.left.length) wrong.push("never offered: " + o.left);
       for (const k in r.want) if (o.facts[k] !== r.want[k]) wrong.push(`${k} is ${o.facts[k]}`);
       wrong.push(...new Set(errs));

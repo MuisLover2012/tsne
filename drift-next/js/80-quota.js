@@ -81,7 +81,7 @@ function quotaRule(n) {
   const need = R => R.id === D.goal || R.role === "goal" || (R.put || []).some(p => ["beat", "key", "kit"].includes(p.what) || (run.quota && run.quota.deck === n && p.what === "loot" && p.data && p.data.thing === run.quota.id)); // prettier-ignore
   for (const R of D.rooms) if (need(R) || R.id === D.exit) for (const x of [R.x0, R.x1]) for (const z of [R.z0, R.z1]) far = Math.max(far, len2(x + 1.5, z)); // prettier-ignore
   const old = RING.rule && RING.rule.id === "quota" ? RING.rule : null, secs = QUOTA_SECS[run.size] || QUOTA_SECS.middle; // prettier-ignore
-  const r = ringRule({ id: "quota", secs, at: n ? null : [-1.5, 0], home: n ? null : [-1.5, 0], far: n ? 0 : Math.max(22, far + 6), line: "She wants you back. Go to the lock", lineFar: "That's the end of the line. Go back", free: () => TAILR.over || !!TAILR.haul || !PLACE.tailW }); // prettier-ignore
+  const r = ringRule({ id: "quota", secs, at: n ? null : [-1.5, 0], home: n ? null : [-1.5, 0], far: n ? 0 : Math.max(22, far + 6) + (run.snug ? 6 : 0), line: "She wants you back. Go to the lock", lineFar: "That's the end of the line. Go back", free: () => TAILR.over || !!TAILR.haul || !PLACE.tailW }); // prettier-ignore
   if (old) Object.assign(r, { left: old.left, s1: old.s1, s2: old.s2, s3: old.s3 });
   else if (run.ringLeft) r.left = run.ringLeft;
   RING.safe && (RING.safe.left = r.left);
@@ -147,7 +147,51 @@ const quotaPull = b => b.kg + b.parts + b.cells;
 // a few he lets go, and calls it rust. Who has carried freight for nine years knows how a load hangs
 const quotaRust = b => Math.max(2, Math.round(quotaPull(b) / (isFrom("hauler") ? 5 : 8)));
 
+// ---------- something you do with a hand: E (or F) held down, eyes on it. Several may be there at once (stageAct has one at a time) ----------
+// o (and `two`: the other thing, on F): { at, near, who, say, key, secs, form, start(), tick(k, dt), stop(): you let go before it was done, done() }. Gives a row for PLACE.uses
+function quotaWork(o, two) {
+  const go = w => () => { if (QUOTA.work || BODY.pose) return; QUOTA.work = { o: w, k: 0, s: 0, t: 0 }; if (w.start) w.start(); }; // prettier-ignore
+  return { ...o, go: go(o), ...(two && { say2: two.say, go2: go(two) }) };
+}
+function quotaWorkTick(dt) {
+  const W = QUOTA.work;
+  if (!W) return;
+  const o = W.o, at = val(o.at), e = USE_CAM.eye, down = o.key ? KEYS[o.key] || (PLAYWITH.pad.down && PLAYWITH.pad.down[3]) : stageActKey(), says = o.say(); // prettier-ignore
+  if (!W.s) {
+    W.s = -Math.sin(BODY.yaw) * (at[0] - BODY.x) + Math.cos(BODY.yaw) * (at[2] - BODY.z) < -0.12 ? -1 : 1;
+    const x = e[0] - at[0], z = e[2] - at[2], l = len2(x, z) || 1; // prettier-ignore
+    handTouch(W.s, { at: () => val(o.at), n: [x / l, 0, z / l], form: o.form || "flat", lift: 0 }, 0.3);
+  }
+  // (a short step nearer, if your arm would not reach; your own keys go first)
+  const X = at[0] - BODY.x, Z = at[2] - BODY.z, d = len2(X, Z), v = Math.min(0.8, (d - 0.62) * 4); // prettier-ignore
+  INPUT.to = W.step = d > 0.64 && !INPUT.f && !INPUT.s && W.t < 1.5 ? [(X / d) * v, (Z / d) * v] : null;
+  W.t += dt;
+  const near = len3(at[0] - e[0], at[1] - e[1], at[2] - e[2]) < (o.near || 2) + 0.25 && stageSeen(() => at, 0.75), ok = down && says && near && !TALK.on; // prettier-ignore
+  if (ok) {
+    W.k = Math.min(1, W.k + dt / val(o.secs));
+    if (o.tick) o.tick(W.k, dt);
+    if (QUOTA.work !== W) return;
+  }
+  if (ok && W.k < 1) return;
+  quotaWorkStop();
+  if (ok) {
+    if (o.done) o.done();
+    // (held on: the next handful, the next bolt)
+  } else if (o.stop) o.stop(W.k);
+}
+function quotaWorkStop() {
+  const W = QUOTA.work;
+  if (!W) return;
+  QUOTA.work = null;
+  if (W.step && INPUT.to === W.step) INPUT.to = null;
+  if (W.s) handFree(W.s, 0.35);
+  stageStyle(el("ask"), "--held", "0");
+}
+
 // ---------- in the tug: the hook, the hand scale, the bag; Bett's wall ----------
+// (where the bag is: under the hook on the floor, or on it. And the four bolts of the plate: [y, z])
+const K_BAG = () => (PLACE.quota ? PLACE.quota.g.mat[13] - 0.3 : 1);
+const K_BOLTS = [[1.29, -1.02], [1.29, -1.54], [0.7, -1.02], [0.7, -1.3]]; // prettier-ignore
 const QUOTA_AT = { hook: [-4.6, 2.24, -1.15], hadek: [-5.12, -1.6, 0.35], you: [-4.05, -0.6], lock: [-1.9, 0.2], wall: [-10.98, 0.84, -1.28], byWall: [-10.2, -0.62, -2.5], talk: [-6.0, 1.15] };
 // all of it stands in the tug always (built with her, still), and shows when it is wanted
 {
@@ -184,7 +228,11 @@ const QUOTA_AT = { hook: [-4.6, 2.24, -1.15], hadek: [-5.12, -1.6, 0.35], you: [
     THINGS.startcoil.make({ box: (x0, y0, z0, x1, y1, z1, k, o) => c.box(z0, y0, x0, z1, y1, x1, k, { solid: false, ...o }) });
     const lid = mover("qlid", [wx + 0.17, wy, wz - 0.31]); // (its hinge: the edge by the stove)
     lid.box(0, -0.49, 0, 0.025, 0.49, 0.62, [0.42, 0.31, 0.17], { wear: 1, solid: false }), lid.box(0.025, -0.43, 0.06, 0.032, 0.43, 0.56, [0.36, 0.26, 0.15], soft); // prettier-ignore
-    for (const y of [-0.45, 0.45]) for (const z of [0.05, 0.57]) lid.box(0.025, y - 0.018, z - 0.018, 0.042, y + 0.018, z + 0.018, brass, soft); // prettier-ignore
+    // its four bolts, each a thing of its own: they turn, and then they lie on the floor
+    const bolts = K_BOLTS.map(([y, z], i) => { const m = mover("qbolt" + i, [wx + 0.195, y, z]); m.box(-0.012, -0.02, -0.02, 0.012, 0.02, 0.02, brass, soft), m.box(0.012, -0.022, -0.006, 0.02, 0.022, 0.006, [0.4, 0.28, 0.12], soft); m.mat = matMove(...m.at); return m; }); // prettier-ignore
+    // the slate he writes on, and holds out to you
+    const slate = mover("qslate", [-4.46, 1.26, -1.66]);
+    slate.box(-0.012, -0.12, -0.09, 0.012, 0.12, 0.09, [0.2, 0.21, 0.23], { ...soft, turn: [0, 0, -0.35], pivot: [0, 0, 0] }), slate.box(-0.018, 0.1, -0.096, 0.018, 0.125, 0.096, wood, { ...soft, turn: [0, 0, -0.35], pivot: [0, 0, 0] }); // prettier-ignore
     lid.box(0.032, 0.1, 0.24, 0.05, 0.19, 0.38, [0.62, 0.55, 0.42], { kind: "cloth", solid: false });
     lid.mat = matMove(...lid.at);
     // her list: a slate on the wall by the lock, three rows with an amber mark
@@ -194,13 +242,19 @@ const QUOTA_AT = { hook: [-4.6, 2.24, -1.15], hadek: [-5.12, -1.6, 0.35], you: [
     // his own small lamp over the scale: it burns while the scale hangs
     const lamp = cabin.lamp(hx + 0.75, 2.05, hz + 0.25, { dir: [-0.62, -0.75, -0.2], power: 4.2, reach: 3.2, c: [1, 0.74, 0.46], cone: 110, fill: 0.2, shadow: false, on: 0 });
     lamp.bare = true;
-    P.quota = { s, n, g, c, lid, L, lamp };
-    for (const m of [s, n, g, L]) m.hidden = true;
+    P.quota = { s, n, g, c, lid, L, lamp, bolts, slate };
+    for (const m of [s, n, g, L, slate]) m.hidden = true;
     P.uses.push(
       { at: [-3.6, 1.5, 1.12], near: 2, say: () => (quotaOn() && !TALK.on ? "Read her list" : ""), go: quotaRead },
-      { at: [hx, 1.05, hz], near: 2.4, who: "qhook", say: () => (QUOTA.at === "wait" && !TALK.on ? "Hang your bag on the hook" : ""), go: quotaHang },
-      { at: [wx + 0.22, wy + 0.1, wz], near: 2.1, who: "qwall", say: () => (QUOTA.count ? "Open the wall" : quotaRinged() && !fact("quota.wall") && !TALK.on ? "Put your hand on it" : fact("quota.wall") && fact("quota.wall") !== "steam" && !TALK.on ? "Look at the tags" : ""), go: quotaWallUse },
-      { at: [-10.12, 1.05, -2.0], near: 2.1, who: "qkettle", say: () => (QUOTA.count && quotaSteamKnown() ? "Tip the kettle over the stove" : ""), go: () => quotaWallEnd("steam") },
+      quotaWork(
+        { at: () => [hx, K_BAG(), hz], near: 2.1, who: "qbag", form: "fist", say: quotaBagSay, secs: () => (QUOTA.at === "hung" ? 60 : QUOTA.at === "wait" ? 1.1 : 0.8), start: quotaBagTake, tick: quotaBagTick, stop: quotaBagLeft, done: quotaBagDone },
+        { at: () => [hx, K_BAG(), hz], near: 2.1, who: "qbag", form: "fist", key: "KeyF", say: quotaBagSay2, secs: 1.4, done: quotaBagDone2 },
+      ),
+      { at: [-4.46, 1.26, -1.66], near: 2.2, who: "qslate", say: () => (QUOTA.at === "who" ? `Write: "${quotaNow().bag.who}"` : ""), go: () => quotaWrote("told"), say2: () => (QUOTA.at === "who" ? "Write: \"nobody\"" : ""), go2: () => quotaWrote("hid"), touch: { at: [-4.44, 1.27, -1.66], n: [1, 0.3, 0], form: "flat", hold: 0.6 }, touch2: { at: [-4.44, 1.27, -1.66], n: [1, 0.3, 0], form: "flat", hold: 0.6 } },
+      { at: [wx + 0.22, wy + 0.1, wz], near: 2.1, who: "qwall", say: () => (QUOTA.count ? "Open the wall" : quotaRinged() && !fact("quota.wall") && !TALK.on ? "Put your hand on it" : fact("quota.wall") && fact("quota.wall") !== "steam" && !TALK.on ? "Look at the tags" : ""), go: quotaWallUse, off: () => !!QUOTA.count },
+      quotaWork({ at: [-10.12, 1.05, -2.0], near: 2.1, who: "qkettle", form: "fist", secs: 0.9, say: () => (QUOTA.count && quotaSteamKnown() ? "Tip the kettle over the stove" : ""), done: () => quotaWallEnd("steam") }),
+      ...K_BOLTS.map(([y, z], i) => quotaWork({ at: [wx + 0.21, y, z], near: 1.75, who: "qbolt" + i, form: "fist", secs: 1.25, say: () => (QUOTA.count && !QUOTA.bolts[i] ? "Turn the bolt" : ""), tick: k => quotaBoltTurn(i, k), stop: () => quotaBoltTurn(i, 0), done: () => quotaBoltOut(i) })),
+      quotaWork({ at: [-7.175, 1.07, 4.76], near: 2.2, who: "qbrake", form: "fist", secs: 60, say: () => (QUOTA.brakeOn ? "Lean on the brake" : ""), tick: (k, dt) => (QUOTA.brake = (QUOTA.brake || 0) + dt) }),
     );
   };
   addPlaceSteps("tug", function* () {
@@ -227,27 +281,33 @@ function quotaTick(dt) {
     Object.assign(Q, { place: PLACE, t: 0, at: "", count: null, pull: 0, swing: 0, sv: 0, open: fact("quota.wall") && fact("quota.wall") !== "steam" ? 1 : 0 });
     K.c.hidden = !!fact("quota.wall") && fact("quota.wall") !== "steam";
     STEAM.all = [];
+    quotaWorkStop();
+    Object.assign(Q, { says: null, bolts: [0, 0, 0, 0], brakeOn: false, pulls: false, up: 1, lift: 0 });
+    if (Q.open) for (const i of [0, 1, 2, 3]) quotaBoltOut(i, true);
   }
   if (!FIGHT.on && STEAM.all.length) steamTick(dt); // (no fight here to do it)
   K.L.hidden = !quotaOn();
   Q.t += dt;
   quotaMoves(dt, K);
   if (!quotaWeighs()) return;
-  if (stageHolds()) return;
+  quotaSayTick(dt);
   const h = quotaHadek(), b = N.bag; // prettier-ignore
   if (!b || (!h && Q.t > 8)) return void (N.stage = "free");
   if (!h) return; // (after a save the people come a moment later than the place)
   const go = (at, fn) => ((Q.at = at), (Q.t = 0), fn && fn());
+  quotaBlocked(dt, h);
   if (N.stage === "wall") return quotaWallTick(dt, h);
   if (Q.at === "") {
     if (b.done) return ((h.hidden = false), personPlace(h, ...QUOTA_AT.hadek), go("off")); // (a save in the middle: he had weighed it)
+    if (K.g.hidden && quotaIn(b)) quotaBagPut(0); // (it stands under the hook as you come in: you have just let go of it)
     if (TALK.on || Q.t < 2.5) return;
-    go("tie", () => (sfx("adhook", null, 0.7), tailBettSay(b.fell ? "Easy. We're home. Sort of home." : "That's us on the quay. Leave the bag shut. He likes to see it shut.")));
-  } else if (Q.at === "tie" && Q.t > 3.4) go("knock", () => (sfx("knocks", [-3.25, 1.4, 0], 0.7), doorSet(PLACE.doors.ship, false)));
+    go("tie", () => {
+      (sfx("adhook", null, 0.7), tailBettSay(b.fell ? "Easy. We're home. Sort of home." : "That's us on the quay. He'll be a minute. Leave the bag shut. He likes to see it shut."));
+    });
+  } else if (Q.at === "tie" && Q.t > (b.fell ? 3.4 : 13) && !Q.work) go("knock", () => (sfx("knocks", [-3.25, 1.4, 0], 0.7), doorSet(PLACE.doors.ship, false)));
   else if (Q.at === "knock" && Q.t > 1.5 && PLACE.doors.ship.open < 0.05 && BODY.x < -3.4)
     go("in", () => { h.hidden = false; personPlace(h, -1.9, 0.1, Math.PI); worldAfter(0.4, () => (doorSet(PLACE.doors.ship, true), score("dread", 4))); }); // prettier-ignore
   else if (Q.at === "in" && Q.t > 1.4) go("walk", () => personWalk(h, [[-3.25, 0], [-4.2, -0.1], [-4.9, -0.7], [QUOTA_AT.hadek[0], QUOTA_AT.hadek[1]]], 0.85, QUOTA_AT.hadek[2])); // prettier-ignore
-  else if (Q.at === "walk" && personBusy(h) && Q.t > 6) (say(h, ["Mind your back.", "I need to get past you."][QUOTA.n++ % 2]), (Q.t = 0)); // (you stand in his way)
   else if (Q.at === "walk" && !personBusy(h) && Q.t > 2)
     go("hang", () => {
       personLook(h, () => QUOTA_AT.hook);
@@ -256,14 +316,36 @@ function quotaTick(dt) {
       worldAfter(0.8, () => ((K.s.hidden = K.n.hidden = false), sfx("switch", [x, y, z], 0.8)));
       worldAfter(1.5, () => (armRest(h, 0, 0.7), personLook(h, "you")));
     });
+  else if (["knock", "tie"].includes(Q.at) && BODY.x >= -3.4 && Q.t > 15) quotaPullIn(dt);
   else if (Q.at === "hang" && Q.t > 2.2) go("wait", () => say(h, b.fell ? "I'm told there's not much. We'll weigh it anyway. We always weigh." : ["Evening. On the hook, please.", "On the hook. You know how it goes."][Math.min(1, quotaRuns())])); // prettier-ignore
-  else if (Q.at === "wait" && b.fell && Q.t > 3) quotaHang();
-  else if (Q.at === "hung" && Q.t > 2.4 && !TALK.on) go("talk", () => quotaWeighTalk(h, b));
+  else if (Q.at === "wait" && !quotaIn(b) && Q.t > 3) quotaHang();
+  else if (Q.at === "wait" && Q.t > 16 && !Q.work) quotaHang("hadek"); // (you don't: he does)
+  else if (Q.at === "hung" && Q.t > 5.4 && !TALK.on) go("read", () => quotaReads(h, b));
+  else if (Q.at === "short" && Q.t > 11 && !Q.work) go("cap", () => quotaRefused(h, b));
+  else if (Q.at === "short" && !Q.said && Q.t > 5.5) ((Q.said = true), say(h, "It's only the rest of it. It's in the bag, or it's on you."));
+  else if (Q.at === "who") quotaWhoTick(h, b);
   else if (Q.at === "off" && Q.t > 1.6) {
     // he takes the scale down again and goes, unless there is something else
     if (quotaRuns() >= 2 && !fact("quota.wall")) return ((N.stage = "wall"), go("tap"), tailSaveNow());
     go("leave", () => quotaLeaves(h));
   } else if (Q.at === "leave" && !personBusy(h) && Q.t > 3) quotaLeft(h);
+}
+// you stand in his way: he says so, and then his shoulder goes past yours
+function quotaBlocked(dt, h) {
+  const Q = QUOTA, d = len2(BODY.x - h.x, BODY.z - h.z); // prettier-ignore
+  const stuck = personBusy(h) && d < 0.95 && len2(h.x - (Q.hx ?? 0), h.z - (Q.hz ?? 0)) < 0.35 * dt;
+  ((Q.hx = h.x), (Q.hz = h.z));
+  Q.block = stuck ? (Q.block || 0) + dt : Math.max(0, (Q.block || 0) - dt * 0.3);
+  if (Q.block > 0.7 && !Q.blockSaid) ((Q.blockSaid = true), say(h, ["Mind your back.", "I need to get past you."][Q.n++ % 2]));
+  if (Q.block < 0.1) Q.blockSaid = false;
+  if (Q.block < 2.2 || STAGE.grip) return;
+  Q.block = 0.8;
+  const c = Math.cos(h.yaw), s = Math.sin(h.yaw), x = BODY.x - h.x, z = BODY.z - h.z, side = (Q.side = Q.side && Q.t - (Q.sideT || 0) < 6 ? -Q.side : c * z - s * x < 0 ? -1 : 1); // prettier-ignore
+  Q.sideT = Q.t;
+  sfx("cloth", [h.x, 1.3, h.z], 0.6);
+  stageShake(0.12, 0.3);
+  stageGrip({ slow: 0.5, most: 2, why: "Hadek's shoulder", to: () => [(-s * side + c * 0.25) * 1.5, (c * side + s * 0.25) * 1.5] });
+  worldAfter(0.75, () => stageGrip(null));
 }
 // from the lock's side of the cabin to the stove's, south of the table (Bett stands north of it)
 const QUOTA_WAY = [[-5.35, -0.4], [-5.45, 1.12], [-8.7, 1.12], [-9.2, -0.1]];
@@ -271,7 +353,7 @@ function quotaLeaves(h) {
   const K = PLACE.quota;
   personLook(h, null);
   armRest(h, 0, 0.4);
-  K.s.hidden = K.n.hidden = K.g.hidden = true;
+  K.s.hidden = K.n.hidden = K.g.hidden = K.slate.hidden = true;
   sfx("switch", QUOTA_AT.hook, 0.6);
   personWalk(h, [...(h.x < -8 ? [...QUOTA_WAY].reverse() : []), [-4.4, -0.3], [-3.25, 0], [-1.7, 0.1]], 0.9, 0);
 }
@@ -289,7 +371,7 @@ function quotaMoves(dt, K) {
   const Q = QUOTA;
   if (!K.n.hidden) {
     // a spring: it goes past, and comes back
-    const want = K.g.hidden ? 0 : Q.want;
+    const want = K.g.hidden || (Q.up ?? 1) < 1 ? 0 : Q.want * (1 - (Q.lift || 0));
     Q.sv = (Q.sv + (want - Q.pull) * 60 * dt) * Math.max(0, 1 - 5 * dt);
     Q.pull += Q.sv * dt;
     const a = (0.75 - clamp(Q.pull / 60, -0.02, 1.04) * 1.5) * Math.PI, c = Math.cos(a), s = Math.sin(a), M = K.n.mat; // prettier-ignore
@@ -298,9 +380,9 @@ function quotaMoves(dt, K) {
   if (!K.g.hidden) {
     Q.swing = Math.max(0, Q.swing - dt * 0.22);
     const a = Math.sin(Q.t * 2.6) * 0.16 * Q.swing, c = Math.cos(a), s = Math.sin(a), M = K.g.mat; // prettier-ignore
-    ((M[5] = c), (M[6] = s), (M[9] = -s), (M[10] = c), (M[13] = K.g.at[1] - clamp(Q.pull / 60, 0, 1) * 0.05));
+    ((M[5] = c), (M[6] = s), (M[9] = -s), (M[10] = c), (M[13] = K.g.at[1] - (1 - smooth(Q.up ?? 1)) * QUOTA_LOW - (Q.up >= 1 ? clamp(Q.pull / 60, 0, 1) * 0.05 : 0)));
   }
-  K.lamp.on += ((K.s.hidden ? 0 : 1) - K.lamp.on) * Math.min(1, dt * 5);
+  K.lamp.on += ((K.s.hidden && K.g.hidden ? 0 : 1) - K.lamp.on) * Math.min(1, dt * 5);
   // while it counts on Bett the lamps of the Marrow sink: she gives her power to the ear that listens
   Q.dim = (Q.dim ?? 1) + ((["no", "count"].includes(Q.at) && quotaNow().stage === "wall" ? 0.1 : 1) - (Q.dim ?? 1)) * Math.min(1, dt * 0.9);
   if (Q.dim < 0.995 || Q.dimmed) ((Q.dimmed = Q.dim < 0.995), (PLACE.tug.lamp.on = Q.dimmed ? Q.dim : 1));
@@ -308,108 +390,262 @@ function quotaMoves(dt, K) {
   Q.lid = (Q.lid ?? to) + clamp(to - (Q.lid ?? to), -dt * 1.1, dt * 1.1);
   if (Q.lidWas !== Q.lid || Q.lidOf !== K) {
     ((Q.lidWas = Q.lid), (Q.lidOf = K));
-    const a = smooth(Q.lid) * 1.9, c = Math.cos(a), s = Math.sin(a), M = K.lid.mat; // prettier-ignore
+    const a = smooth(Q.lid) * 1.6, c = Math.cos(a), s = Math.sin(a), M = K.lid.mat; // prettier-ignore
     ((M[0] = c), (M[2] = -s), (M[8] = s), (M[10] = c));
   }
 }
-// you hang the bag on it yourself
-function quotaHang() {
-  if (QUOTA.at !== "wait") return;
-  const K = PLACE.quota, b = quotaNow().bag; // prettier-ignore
-  Object.assign(QUOTA, { at: "hung", t: 0, swing: 1, want: quotaPull(b), sv: 0 });
-  K.g.hidden = !quotaPull(b);
+// ---------- your bag: on the floor under the hook, then on it ----------
+const QUOTA_LOW = 0.71; // how far below the hook it stands on the floor
+// what is in it now, and what it pulls
+const quotaIn = b => (b ? quotaPull(b) - (b.kept || 0) : 0);
+function quotaBagPut(up) {
+  const K = PLACE.quota;
+  K.g.hidden = false;
+  Object.assign(QUOTA, { up, lift: 0, swing: 0, want: quotaIn(quotaNow().bag) });
+}
+// before he comes in it is yours to open; while he waits you hang it up; while the needle climbs your hand can help it
+function quotaBagSay() {
+  const Q = QUOTA, b = quotaNow().bag; // prettier-ignore
+  if (!b || !quotaWeighs() || !PLACE.quota || PLACE.quota.g.hidden) return "";
+  const loose = b.parts + b.cells - (b.kept || 0);
+  if (["", "tie", "knock"].includes(Q.at)) return loose > 0 ? `Take ${quotaCount(quotaHandful(b))} out` : "";
+  if (Q.at === "wait") return "Hang it on the hook";
+  if (Q.at === "hung") return "Lift it a little";
+  if (Q.at === "short" || Q.at === "held") return "Put the rest back in";
+  return "";
+}
+const quotaHandful = b => Math.min(b.parts + b.cells - (b.kept || 0), Math.max(1, Math.ceil((b.parts + b.cells) / 5)));
+function quotaBagTake() {
+  sfx("cloth", null, 0.5);
+}
+function quotaBagTick(k) {
+  if (QUOTA.at === "wait") QUOTA.up = Math.max(QUOTA.up ?? 0, k);
+  if (QUOTA.at === "hung") QUOTA.lift = Math.min(0.55, (QUOTA.lift || 0) + 0.012);
+}
+function quotaBagLeft() {
+  if (QUOTA.at === "wait") ((QUOTA.up = 0), sfx("adhook", QUOTA_AT.hook, 0.4)); // (too heavy to do by halves: it stands on the floor again)
+  if (QUOTA.at === "hung") ((QUOTA.lift = 0), (QUOTA.swing = 0.6));
+}
+function quotaBagDone() {
+  const Q = QUOTA, b = quotaNow().bag; // prettier-ignore
+  if (Q.at === "wait") return quotaHang();
+  if (Q.at === "short" || Q.at === "held") {
+    b.kept = 0;
+    Object.assign(Q, { want: quotaIn(b), swing: 1 });
+    sfx("gatscratch", QUOTA_AT.hook, 0.7);
+    return Q.at === "held" ? Q.heldDone(true) : ((Q.at = "back"), quotaReadsOn(quotaHadek(), b, "true2"));
+  }
+  const n = quotaHandful(b);
+  b.kept = (b.kept || 0) + n;
+  Q.want = quotaIn(b);
+  sfx("gatscratch", null, 0.5);
+  if (b.kept === n) hudTell(`${n} in your coat. He reads the needle, and he reads the mooring line.`, 4);
+  tailSaveNow();
+}
+// the other thing you can do with it (F): your coat back into the bag, or old iron in and her piece out
+function quotaBagSay2() {
+  const b = quotaNow().bag;
+  if (!b || !quotaWeighs() || !["", "tie", "knock"].includes(QUOTA.at) || PLACE.quota.g.hidden) return "";
+  if (b.kept) return "Put it back";
+  if (b.swap) return "Her piece back in";
+  return b.piece && tailKept().parts >= b.kg ? `Her piece out, ${b.kg} of your old iron in` : "";
+}
+function quotaBagDone2() {
+  const b = quotaNow().bag;
+  sfx("gatscratch", null, 0.7);
+  if (b.kept) b.kept = 0;
+  else b.swap = !b.swap;
+  if (b.swap) hudTell("It lies under your bunk, in your other boots. The bag weighs what it weighed.", 4.5);
+  QUOTA.want = quotaIn(b);
+  tailSaveNow();
+}
+// it hangs. by: "hadek" when you left it standing
+function quotaHang(by) {
+  const Q = QUOTA, K = PLACE.quota, b = quotaNow().bag, h = quotaHadek(); // prettier-ignore
+  if (Q.at !== "wait") return;
+  Object.assign(Q, { at: "hung", t: 0, swing: 1, want: quotaIn(b), sv: 0, up: 1, lift: 0 });
+  K.g.hidden = !quotaIn(b);
+  if (by && !K.g.hidden) (say(h, "I'll do it, then. My back's no better than yours."), armTouch(h, 0, [QUOTA_AT.hook[0] - 0.05, 1.42, QUOTA_AT.hook[2]], [1, 0, 0], 0.4, 0.8), worldAfter(1.6, () => armRest(h, 0, 0.7))); // prettier-ignore
+  personLook(h, () => [QUOTA_AT.hook[0], QUOTA_AT.hook[1] - 0.6, QUOTA_AT.hook[2]]);
   sfx("cloth", null, 0.7);
   sfx("takenclamp", QUOTA_AT.hook, 0.5);
 }
 const quotaCount = n => (n === 1 ? "one" : String(n));
-
-// ---- he reads the needle ----
-function quotaWeighTalk(h, b) {
-  const all = quotaPull(b), rust = Math.min(quotaRust(b), b.parts + b.cells), first = !quotaRuns(), w = b.piece ? THINGS[b.piece] : null, toll = n => factAdd("folk.toll", n); // prettier-ignore
-  let kept = 0, swap = false; // prettier-ignore
-  const settle = () => {
-    // a third of what is left is yours. What you kept is all yours
-    const n = b.parts + b.cells - kept, cells = Math.min(b.cells, Math.max(0, b.cells - Math.max(0, kept - b.parts))), parts = n - cells, K = tailKept(); // prettier-ignore
-    K.parts += Math.floor(parts / 3) + Math.min(kept, b.parts) - (swap ? b.kg : 0);
-    if (K.parts < 0) K.parts = 0;
-    const c = Math.floor(cells / 3) + Math.max(0, kept - b.parts);
-    if (c) ((QUEST.cells = (QUEST.cells || 0) + c), (QUEST.showCells = 4));
-    if (kept) (factSet("quota.short", (fact("quota.short") || 0) + kept), quotaKeep("parts"));
-    if (b.piece) {
-      gearHas(b.piece) && gearTake(b.piece, 1);
-      if (swap) (quotaKeep("piece"), factSet("quota.piece", b.piece), factSet("quota.false", b.ship));
-      else factSet("quota.brought", [...(fact("quota.brought") || []), { id: b.piece, ship: b.ship }]);
-    }
-    if (K.last) Object.assign(K.last, { parts: Math.floor(parts / 3), cells: c });
-    factSet("quota.runs", quotaRuns() + 1);
-    b.done = true;
-    tailSaveNow();
-  };
-  const ask = b.who ? "who" : "end";
-  const nodes = {
-    a: {
-      say: b.fell ? ["Nothing on the hook. She'll have to be told that it was nothing.", "She isn't angry. She wants you to know that. She only writes it down."] : [first ? `Hadek. I'm foreman. I read the needle, and I read the mooring line. The needle says ${all}.` : `${all}, by the needle.`, w ? `And the ${w.name.toLowerCase()}. That's what she sent you for. Good.` : "And no piece. She'll have heard that already. I don't need to say anything about it."], // prettier-ignore
-      opts: b.fell ? [["It's still on her, out there.", "end"], ["Write it down, then.", "end"]] : [
-        ["That's all of it.", "true"],
-        [`${rust} of that is only rust.`, "rust", () => (kept = rust), { need: () => rust > 0 }],
-        [`The bag was ${Math.max(rust + 1, Math.round((b.parts + b.cells) * 0.6))} lighter when I found it. Honestly.`, "caught", () => (kept = 0), { need: () => b.parts + b.cells > rust + 3 }],
-        ["(Lift the bag a little with your thumb as he reads.)", "thumb", () => (kept = Math.round((b.parts + b.cells) * 0.6)), { need: () => isFrom("thief") && b.parts + b.cells > 5, tag: "thief" }],
-        [`(You have put ${b.kg} of old iron in the bag instead of her piece.)`, "swap", () => (swap = true), { need: () => !!w && tailKept().parts >= b.kg }],
-      ], // prettier-ignore
-    },
-    true: { say: ["Then that's what I write.", `A third of the loose is yours. That's her word, and I've never known her to be a gram out.`], run: () => (toll(first ? 1 : 0), settle()), next: ask }, // prettier-ignore
-    rust: { say: [`Rust. (He looks at the needle, and then at you, for about as long as it takes to count to ${quotaCount(rust)}.)`, "There's always some rust."], run: settle, next: ask },
-    caught: { say: [`${all} came in over that rail. The Marrow sat ${all} deeper, and I was standing next to the line.`, "I'm not going to raise my voice. She doesn't like it when I do. I'll just wait."], opts: [["... It's all there. Weigh it.", "true2"], ["You could have read it wrong.", "wrong"]] }, // prettier-ignore
-    true2: { say: ["There. That didn't hurt anybody.", "I did that too, my first month. I got as far as the door."], run: settle, next: ask },
-    wrong: { say: ["(He doesn't answer. He puts two fingers on the iron round his own neck, as another man might touch his cap.)"], run: () => { toll(-1); factAdd("ring.debt", 1); QUOTA.hold = true; settle(); }, next: null }, // prettier-ignore
-    thumb: { say: [`${all - Math.round((b.parts + b.cells) * 0.6)}? I'd have said more.`, "(He taps the glass. The needle stays where your thumb wants it.) ... No. That's what it says."], run: settle, next: ask }, // prettier-ignore
-    swap: { say: ["(He looks at the needle. He doesn't look in the bag. It isn't his job to look in the bag.)", `The ${w ? w.name.toLowerCase() : ""}, and the loose. ${all}. That's right to the gram.`], run: settle, next: ask }, // prettier-ignore
-    who: { say: [`One more. She asks if there was somebody aboard the ${b.ship}. She thought she heard two of you breathing.`, "I'm only asking because she's asking."], opts: [["Nobody. That was me, twice.", "hid"], [`There's somebody. ${b.who}.`, "told"], ["Ask her why she wants to know.", "why"]] }, // prettier-ignore
-    why: { say: ["Because she'd send a line out for them. A bed, soup, work. A ring.", "You think that's a bad thing. I had eleven winters by myself in a pump room. ... Was there somebody?"], opts: [["No. Nobody.", "hid"], [`${b.who}. That's the name.`, "told"]] }, // prettier-ignore
-    hid: { say: ["Nobody. (He writes it down. It takes him longer than the word is.)"], run: () => (factSet("quota.hid", b.who), typeof folkTrust === "function" && folkTrust("bett", 1)), next: "end" }, // prettier-ignore
-    told: { say: [`${b.who}. (He writes it down, and he seems glad.) They'll be warm by the weekend.`, "(Bett puts a cup back on its hook, very carefully, and doesn't turn round.)"], run: () => (factSet("quota.told", b.who), toll(1), factSet("quota.toldShip", b.ship)), next: "end" }, // prettier-ignore
-    end: { say: [quotaRuns() < 2 ? (first ? "That's one. There's one more on the list. Sleep first, she says." : "That's the list.") : "That's the list, then. Both lines through."], next: null }, // prettier-ignore
-  };
-  // (a run without anything on the hook counts as well: she sends you out twice, not until it is good)
-  if (b.fell) nodes.end.run = () => b.done || settle();
-  personLook(h, "you");
-  talkOpen(h, { start: "a", nodes }, () => {
-    if (!b.done) settle();
-    if (QUOTA.hold) return quotaHeld(h, b);
-    Object.assign(QUOTA, { at: "off", t: 0 });
+// you stay in the lock, and he can't get by: Bett fetches you out of it by the sleeve
+function quotaPullIn() {
+  const Q = QUOTA, p = quotaBett(); // prettier-ignore
+  if (!p || Q.pulls || STAGE.grip) return;
+  Q.pulls = true;
+  personWalk(p, [[-6.0, -1.2], [-4.3, -0.5], [-3.85, 0.1]], 1.2, 0); // prettier-ignore
+  tailBettSay("Come out of there, love. He can't get past you.");
+  worldWhen(() => !personBusy(p) || BODY.x < -3.4, () => {
+    if (BODY.x < -3.4) return void (Q.pulls = false);
+    armTouch(p, 0, o => vset(o, BODY.x - 0.12, 1.15, BODY.z), [-1, 0, 0], 0.4, 0.8);
+    stageGrip({ slow: 0.4, most: 6, why: "Bett's hand on your sleeve", to: () => { const x = -4.4 - BODY.x, z = (BODY.x > -3.3 ? 0 : 0.5) - BODY.z, l = len2(x, z) || 1; return [(x / l) * 1.1, (z / l) * 1.1]; } }); // prettier-ignore
+    worldWhen(() => BODY.x < -3.7, () => (stageGrip(null), armRest(p, 0, 0.5), (Q.pulls = false), (TAILR.bettAt = ""), tailBettTo("table")));
   });
 }
-// you said he read it wrong: now she asks you herself
-function quotaHeld(h, b) {
-  QUOTA.hold = false;
+
+// ---------- one line after another, while you go on with what you do ----------
+// list: rows [who, words, secs]; then: what comes after the last one
+function quotaSays(list, then) {
+  QUOTA.says = { list: list.filter(Boolean), t: 0, then };
+}
+function quotaSayTick(dt) {
+  const S = QUOTA.says;
+  if (!S || (S.t -= dt) > 0) return;
+  const row = S.list.shift();
+  if (!row) return ((QUOTA.says = null), S.then && S.then());
+  const who = typeof row[0] === "string" ? tailWho(row[0]) : row[0];
+  if (who) say(who, row[1]);
+  S.t = row[2] || 1.3 + row[1].length * 0.052;
+}
+
+// ---- he reads the needle: what is in the bag against how deep the tug came in ----
+function quotaReads(h, b) {
+  const Q = QUOTA, thumb = Q.lift > 0.2 ? Math.min(b.parts + b.cells - (b.kept || 0), Math.round(quotaIn(b) * Q.lift)) : 0, all = quotaPull(b), rust = Math.min(quotaRust(b), b.parts + b.cells), first = !quotaRuns(), w = b.piece ? THINGS[b.piece] : null; // prettier-ignore
+  personLook(h, "you");
+  if (b.fell) return quotaSays([[h, "Nothing on the hook. She'll have to be told that it was nothing."], [h, "She isn't angry. She wants you to know that. She only writes it down."]], () => (quotaSettle(b), quotaWho(h, b))); // prettier-ignore
+  if (thumb && !isFrom("thief")) {
+    // (everybody tries it once)
+    quotaWorkStop();
+    Object.assign(Q, { lift: 0, swing: 0.8 });
+    return quotaSays([[h, "Thumb off the bag, please."], [h, "Everybody tries that. I did. She was very nice about it."]], () => ((Q.at = "hung"), (Q.t = 2.5))); // prettier-ignore
+  }
+  if (thumb) {
+    b.kept = (b.kept || 0) + thumb;
+    return quotaSays([[h, `${all - b.kept}? I'd have said more.`], [h, "... No. That's what it says."]], () => (quotaSettle(b), quotaWho(h, b))); // prettier-ignore
+  }
+  const n = quotaIn(b), lines = [[h, first ? `Hadek. I'm foreman. I read the needle, and I read the mooring line. The needle says ${n}.` : `${n}, by the needle.`]]; // prettier-ignore
+  lines.push([h, w ? `And the ${w.name.toLowerCase()}. That's what she sent you for. Good.` : "And no piece. She'll have heard that already. It's not for me to say anything about it."]);
+  quotaSays(lines, () => quotaReadsOn(h, b, b.swap ? "swap" : !b.kept ? "true" : b.kept <= rust ? "rust" : "short"));
+}
+function quotaReadsOn(h, b, how) {
+  const Q = QUOTA, all = quotaPull(b), first = !quotaRuns(), w = b.piece ? THINGS[b.piece] : null, toll = n => factAdd("folk.toll", n), on = () => (quotaSettle(b), quotaWho(h, b)); // prettier-ignore
+  if (how === "true") return (toll(first ? 1 : 0), quotaSays([[h, "The line says the same. Then that's what I write."], [h, "A third of the loose is yours. That's her word, and I've never known her to be a gram out."]], on)); // prettier-ignore
+  if (how === "rust") return quotaSays([[h, `The line says ${quotaCount(b.kept)} more. ...`, 4.2], [h, "Rust. There's always some rust."]], on);
+  if (how === "swap") return (personLook(h, () => [QUOTA_AT.hook[0], 1.62, QUOTA_AT.hook[2]]), quotaSays([[h, "... I don't look in the bag. It isn't my job to look in the bag.", 4.5], [h, `The ${w ? w.name.toLowerCase() : "piece"}, and the loose. ${all}. That's right to the gram.`]], on)); // prettier-ignore
+  if (how === "true2") return quotaSays([[h, "There. That didn't hurt anybody."], [h, "I did that too, my first month. I got as far as the door."]], on);
+  // more than rust: he waits, and holds the bag open for you
+  quotaSays([[h, `${all} came in over that rail. The Marrow sat ${all} deeper, and I was standing next to the line.`], [h, "I'm not going to raise my voice. She doesn't like it when I do. I'll just wait."]], () => { // prettier-ignore
+    if (!b.kept) return on();
+    Object.assign(Q, { at: "short", t: 0, said: false });
+    armTouch(h, 0, [QUOTA_AT.hook[0] - 0.12, 1.42, QUOTA_AT.hook[2] - 0.05], [1, 0, 0], 0.6, 0.7);
+  });
+}
+// a third of what is left is yours. What you kept is all yours
+function quotaSettle(b) {
+  if (b.done) return;
+  const kept = b.kept || 0, n = b.parts + b.cells - kept, cells = Math.min(b.cells, Math.max(0, b.cells - Math.max(0, kept - b.parts))), parts = n - cells, K = tailKept(); // prettier-ignore
+  K.parts = Math.max(0, K.parts + Math.floor(parts / 3) + Math.min(kept, b.parts) - (b.swap ? b.kg : 0));
+  const c = Math.floor(cells / 3) + Math.max(0, kept - b.parts);
+  if (c) ((QUEST.cells = (QUEST.cells || 0) + c), (QUEST.showCells = 4));
+  if (kept) (factSet("quota.short", (fact("quota.short") || 0) + kept), quotaKeep("parts"));
+  if (b.piece) {
+    if (gearHas(b.piece)) gearTake(b.piece, 1);
+    if (b.swap) (quotaKeep("piece"), factSet("quota.piece", b.piece), factSet("quota.false", b.ship));
+    else factSet("quota.brought", [...(fact("quota.brought") || []), { id: b.piece, ship: b.ship }]);
+  }
+  if (K.last) Object.assign(K.last, { parts: Math.floor(parts / 3), cells: c });
+  factSet("quota.runs", quotaRuns() + 1);
+  b.done = true;
+  tailSaveNow();
+}
+// ---- the slate: who else was aboard. He holds it out, and you write; or you don't ----
+function quotaWho(h, b) {
+  if (!b.who) return quotaEnd(h);
+  quotaSays([[h, `One more. She asks if there was somebody aboard the ${b.ship}. She thought she heard two of you breathing.`], [h, "You write it. My hand's bad."]], () => { // prettier-ignore
+    Object.assign(QUOTA, { at: "who", t: 0, said: 0 });
+    PLACE.quota.slate.hidden = false;
+    armTouch(h, 0, [-4.5, 1.15, -1.66], [1, 0, 0], 0.5, 0.7);
+    personLook(h, "you");
+  });
+}
+function quotaWhoTick(h, b) {
+  const L = [[5, "I'm only asking because she's asking. She'd send a line out for them. A bed, soup, work. A ring."], [12, "You think that's a bad thing. I had eleven winters by myself in a pump room."]], Q = QUOTA; // prettier-ignore
+  if (L[Q.said] && Q.t > L[Q.said][0]) say(h, L[Q.said++][1]);
+  if (Q.t > 21 || len2(BODY.x - h.x, BODY.z - h.z) > 7 && Q.t > 9) quotaWrote("none", h, b);
+}
+function quotaWrote(how, h = quotaHadek(), b = quotaNow().bag) {
+  if (QUOTA.at !== "who") return;
+  QUOTA.at = "wrote";
+  PLACE.quota.slate.hidden = true;
+  armRest(h, 0, 0.7);
+  if (how !== "none") sfx("gatscratch", QUOTA_AT.hook, 0.4);
+  if (how === "told") {
+    (factSet("quota.told", b.who), factAdd("folk.toll", 1), factSet("quota.toldShip", b.ship));
+    const p = quotaBett();
+    if (p) personLook(p, null);
+    return quotaSays([[h, `${b.who}. They'll be warm by the weekend.`], [p, "..."]], () => quotaEnd(h));
+  }
+  (factSet("quota.hid", b.who), typeof folkTrust === "function" && folkTrust("bett", 1));
+  quotaSays([[h, how === "none" ? "I'll put nobody, then. I'll put that you thought about it." : "Nobody. ... That's not how you write it, but she'll know what you mean."]], () => quotaEnd(h)); // prettier-ignore
+}
+function quotaEnd(h) {
+  quotaSays([[h, quotaRuns() < 2 ? "That's one. There's one more on the list. Sleep first, she says." : "That's the list, then. Both lines through."]], () => Object.assign(QUOTA, { at: "off", t: 0 })); // prettier-ignore
+}
+// you let him wait: now she asks you herself
+function quotaRefused(h, b) {
+  factAdd("folk.toll", -1);
+  factAdd("ring.debt", 1);
+  personLook(h, "you");
+  // two fingers on the iron round his own neck, as another man might touch his cap
+  armTouch(h, 1, o => vset(o, h.neck.p[0] + 0.12, h.neck.p[1] - 0.03, h.neck.p[2]), [-1, 0, 0], 0.6, 0.2);
   Object.assign(QUOTA, { at: "held", t: 0 });
   score("hunt", 1);
-  ringSay(["Hadek doesn't read things wrong. It's all he has.", "Put the rest on the hook, please. I'll wait ten."], 0, { must: true });
-  const u = { at: [QUOTA_AT.hook[0], 1.05, QUOTA_AT.hook[2]], near: 2.6, who: "qhook2", say: () => "Put the rest on the hook", go: () => done(true) }; // prettier-ignore
-  PLACE.uses.push(u);
-  const done = ok => {
-    if (!PLACE.uses.includes(u)) return;
-    PLACE.uses.splice(PLACE.uses.indexOf(u), 1);
+  ringSay(["Hadek doesn't read things wrong. It's all he has.", "Put the rest in the bag, please. I'll wait ten."], 0, { must: true });
+  let over = false;
+  const done = (QUOTA.heldDone = ok => {
+    if (over) return;
+    over = true;
+    b.kept = 0;
     ringCalm();
     score("dread", 3);
-    if (ok) (sfx("gatscratch", null, 0.6), (QUOTA.swing = 1), ringSay("Thank you. That's all it ever takes."));
-    Object.assign(QUOTA, { at: "off", t: 0 });
-  };
-  worldAfter(4.5, () => ringHold({ secs: 12, line: "Put it on the hook", spare: () => done(false) }));
+    for (const i of [0, 1]) armRest(h, i, 0.7);
+    if (ok) ringSay("Thank you. That's all it ever takes.");
+    else say(h, "I'll take it out of your coat, then. Lie still.");
+    QUOTA.at = "back";
+    quotaSettle(b);
+    worldAfter(3.5, () => quotaWho(h, b));
+  });
+  worldAfter(4.5, () => over || ringHold({ secs: 12, line: "Put it in the bag", at: [QUOTA_AT.hook[0], QUOTA_AT.hook[2]], spare: () => done(false) }));
+}
+// ---------- on the way out: the brake of the winch, while Bett brings her alongside ----------
+function quotaSailTick(dt) {
+  const Q = QUOTA, run = TAIL.run, on = quotaOn() && TAILR.stage === "sail" && !!run; // prettier-ignore
+  if (!on) {
+    // she touches
+    if (Q.brakeOn) {
+      Q.brakeOn = false;
+      if (TAILR.stage === "there" && run) {
+        run.snug = (Q.brake || 0) > 4;
+        if (run.snug) worldAfter(4.2, () => (tailBettSay("Soft as bread, that was. You've six metres more line for it. She won't know why."), sfx("adhook", null, 0.3)));
+        else (stageShake(0.55, 0.9), sfx("adhook", null, 1), sfx("gatscratch", null, 1), worldAfter(4.2, () => tailBettSay("That was the cups. Somebody might have leant on that brake.")));
+      }
+    }
+    return;
+  }
+  if (TAILR.t < 7) return void (Q.brake = 0);
+  if (!Q.brakeOn) ((Q.brakeOn = true), (Q.brakeT = 0), tailBettSay("The line's running! Somebody go and lean on the brake. The red one."));
+  const slow = Q.work && Q.work.o.who === "qbrake"; // prettier-ignore
+  Q.spin = (Q.spin ?? 0) + ((slow ? 1.4 : 9) - (Q.spin ?? 0)) * Math.min(1, dt * 3);
+  tailWinch(PLACE.tug, Q.spin / 6, dt);
+  if ((Q.brakeT -= dt) <= 0) ((Q.brakeT = slow ? 0.9 : 0.35), sfx(slow ? "gatscratch" : "ringThere", [-8.05, 0.8, 4.75], slow ? 0.35 : 0.25));
 }
 // what you have kept back: a short list for the last night
 const quotaKeep = id => (fact("quota.kept") || []).includes(id) || factSet("quota.kept", [...(fact("quota.kept") || []), id]);
 
 // ---------- Bett's wall ----------
-// The second time he doesn't go. The Marrow has sat eleven heavier than she is written, for forty years
-const QUOTA_WALL = { secs: 26 };
+// The second time he doesn't go. The Marrow has sat eleven heavier than she is written, for forty years. You are free the whole time: at the count you can put your own
+// ring against Bett's, turn out the four bolts, tip the kettle, or do none of it
+const QUOTA_WALL = { secs: 30 };
 function quotaWallTick(dt, h) {
   const Q = QUOTA, p = quotaBett(), go = (at, fn) => ((Q.at = at), (Q.t = 0), fn && fn()), K = PLACE.quota; // prettier-ignore
   if (Q.at === "" || Q.at === "tap") {
-    if (Q.at === "") ((h.hidden = false), personPlace(h, -5.25, -1.15, Math.PI), (K.s.hidden = K.n.hidden = true)); // (a save in the middle)
+    if (Q.at === "") ((h.hidden = false), personPlace(h, ...QUOTA_AT.hadek), (K.s.hidden = K.n.hidden = true)); // (a save in the middle)
     return go("round", () => {
       K.s.hidden = K.n.hidden = K.g.hidden = true;
-      say(h, "There's one more thing. It isn't yours. Stand where you are, if you would.");
+      say(h, "There's one more thing. It isn't yours.");
       personWalk(h, [...QUOTA_WAY, [QUOTA_AT.byWall[0], QUOTA_AT.byWall[1]]], 0.85, QUOTA_AT.byWall[2]); // prettier-ignore
       personLook(p, () => h.head());
       score("dread", 3);
@@ -444,26 +680,48 @@ function quotaWallTick(dt, h) {
 }
 // it counts on somebody else's neck, and that is worse
 function quotaCountOn() {
-  const p = quotaBett();
-  QUOTA.count = { left: QUOTA_WALL.secs, beat: 0, said: 0 };
+  const p = quotaBett(), h = quotaHadek(); // prettier-ignore
+  QUOTA.count = { left: QUOTA_WALL.secs, beat: 0, said: 0, near: 0 };
+  QUOTA.bolts = [0, 0, 0, 0];
   if (!p.ring) ringOnPerson(p);
   score("hunt", 1);
-  // Bett's own answer, and yours, are at the dot on Bett
-  PLACE.uses.push({ who: "qbett", near: 3, at: () => { const q = quotaBett(); return q ? [q.neck.p[0], q.neck.p[1], q.neck.p[2]] : [0, -9, 0]; }, say: () => (QUOTA.count && !TALK.on ? "\"It's mine. I put it in there.\"" : ""), go: () => quotaWallEnd("mine") }); // prettier-ignore
-  hudTell("It counts on Bett's neck. You can open the wall, or say that it's yours" + (quotaSteamKnown() ? ", or let the kettle have its say." : ". Or do nothing."), 7);
+  // he makes room before the plate, and looks at the floor
+  personWalk(h, [[-9.45, 0.15]], 0.8, -0.8); // prettier-ignore
+  personLook(h, () => [-9.0, 0.1, -0.6]);
+  // Bett's hands go to it, as hands do
+  if (p.arms) for (const i of [0, 1]) armTouch(p, i, out => { const q = p.neck.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw), o = i ? 0.08 : -0.08; return vset(out, q[0] + c * 0.13 - s * o, q[1] - 0.03, q[2] + s * 0.13 + c * o); }, [-Math.cos(p.yaw), 0, -Math.sin(p.yaw)], 0.5, 0.75); // prettier-ignore
+  PLACE.uses.push(quotaWork({ who: "qbett", near: 1.9, form: "flat", secs: 3.4, at: () => { const q = quotaBett(); return q ? [q.neck.p[0], q.neck.p[1], q.neck.p[2]] : [0, -9, 0]; }, say: () => (QUOTA.count && !TALK.on ? "Hold your own ring against Bett's" : ""), start: quotaIronOn, tick: quotaIronTick, stop: quotaIronOff, done: () => quotaWallEnd("mine") })); // prettier-ignore
+  hudTell("It counts on Bett's neck.", 4);
+}
+// iron against iron: the two of them hear one another, and the count stumbles as long as you hold it there
+function quotaIronOn() {
+  const p = quotaBett();
+  personLook(p, "you");
+  say(p, "What are you doing? Get away from me, you daft thing.");
+  ringSound("fork");
+}
+function quotaIronTick(k) {
+  const C = QUOTA.count;
+  if (C) C.held = k;
+  RING.blink = Math.max(RING.blink, C && C.beat > 0.8 ? 1 : 0);
+}
+function quotaIronOff() {
+  if (QUOTA.count) QUOTA.count.held = 0;
+  personLook(quotaBett(), () => QUOTA_AT.wall);
 }
 function quotaCountTick(dt, h, p) {
   const C = QUOTA.count;
   if (!C) return;
-  C.left -= dt;
+  C.left -= dt * (C.held ? 0.25 : 1);
   const k = clamp(C.left / QUOTA_WALL.secs, 0, 1), r = p.ring; // prettier-ignore
   if ((C.beat -= dt) <= 0) {
-    C.beat = lerp(0.16, 1.05, k);
+    C.beat = lerp(0.16, 1.05, k) * (C.held ? 1.7 : 1);
     r.t = 0;
     r.fast = 1 / C.beat;
     sfx("ringThere", p.neck.p, 0.5 + 0.4 * (1 - k));
+    if (C.held) ringSound("count", C.held);
   }
-  const lines = [[19, "Sit down, love. It's only a number."], [11, "Somebody turn that stove up. It's cold in here all of a sudden."], [6, "It's all right. It's all right."]]; // prettier-ignore
+  const lines = [[24, "It's all right. Nobody do anything."], [15, "It's four bolts. The top ones stick. You lift, and then you turn. I'm only saying."], [7, "It's all right. It's all right."]]; // prettier-ignore
   if (lines[C.said] && C.left < lines[C.said][0]) say(p, lines[C.said++][1]);
   if (C.left < 2.6) quotaWallEnd("bett");
 }
@@ -471,8 +729,30 @@ SFX.ringThere = k => {
   k.tone("sine", RING_NOTE, RING_NOTE * 0.998, 0.26, 0.2, 0, 0.005);
   k.tone("sine", 104, 74, 0.1, 0.16, 0, 0.005);
 };
+// a bolt under your hand: it turns and comes towards you, and then it is on the floor
+function quotaBoltTurn(i, k) {
+  const m = PLACE.quota.bolts[i], a = k * 9, c = Math.cos(a), s = Math.sin(a), M = m.mat; // prettier-ignore
+  ((M[5] = c), (M[6] = s), (M[9] = -s), (M[10] = c), (M[12] = m.at[0] + 0.035 * k));
+  if (k > 0 && Math.floor(k * 5) !== m.click) ((m.click = Math.floor(k * 5)), sfx("gatscratch", m.at, 0.35));
+}
+function quotaBoltOut(i, quiet) {
+  const m = PLACE.quota.bolts[i], M = m.mat; // prettier-ignore
+  QUOTA.bolts[i] = 1;
+  quotaBoltTurn(i, 0);
+  ((M[12] = m.at[0] + 0.3 + 0.07 * i), (M[13] = 0.03), (M[14] = m.at[2] + 0.05 * (i - 1.5)));
+  if (!quiet) sfx("switch", [M[12], 0.05, M[14]], 0.9);
+  if (!QUOTA.count) return;
+  const n = QUOTA.bolts.reduce((a, b) => a + b, 0), p = quotaBett(); // prettier-ignore
+  if (n === 1) {
+    // Bett can't stand and watch it: comes round the table, and stands behind you
+    say(p, "Not like that. Lift it first. ... Oh, get on.");
+    for (const q of [0, 1]) armRest(p, q, 0.5);
+    personWalk(p, [[-8.7, -1.0], [-9.35, -1.05]], 1.25, Math.PI); // prettier-ignore
+    TAILR.bettAt = "wall";
+  }
+  if (n === 4) quotaWallEnd("open");
+}
 function quotaWallUse() {
-  if (QUOTA.count) return quotaWallEnd("open");
   if (fact("quota.wall")) return hudTell(["Thirty-one tags. A name on each, and a ship. Everybody who ever went out from this tug and didn't come back on the line.", "One of them has your name on it already. The ship is left open. It's turned to the wall."][quotaTurn("tags")], 7); // prettier-ignore
   sfx("cloth", null, 0.3);
   hudTell(["It's warm. The plate has four bolts, and forty years of hands on it.", "It's warm. Behind you Bett has stopped moving."][quotaTurn("wall")], 5);
@@ -483,12 +763,15 @@ function quotaWallEnd(how) {
   const p = quotaBett(), h = quotaHadek(), K = PLACE.quota, trust = (id, n) => typeof folkTrust === "function" && folkTrust(id, n), c = QUOTA.count; // prettier-ignore
   if (!c) return;
   QUOTA.count = null;
+  quotaWorkStop();
   PLACE.uses = PLACE.uses.filter(u => u.who !== "qbett");
   p.ring.fast = 0;
+  personLook(p, null);
   factSet("quota.wall", how);
   score("dread", 2);
-  const after = long => Object.assign(QUOTA, { at: "after", t: 0, long }), rest = () => { for (const i of [0, 1]) armRest(p, i, 1.2); }, opens = () => { QUOTA.lidTo = 1; sfx("adtear", QUOTA_AT.wall, 0.7); }; // prettier-ignore
-  const take = t => worldAfter(t, () => { armTouch(h, 0, [-10.8, 0.62, -1.12], [-1, 0, 0], 0.8, 0.8); worldAfter(0.9, () => { K.c.hidden = true; sfx("gatscratch", QUOTA_AT.wall, 0.6); armRest(h, 0, 0.8); }); }); // prettier-ignore
+  const after = long => Object.assign(QUOTA, { at: "after", t: 0, long }), rest = () => { for (const i of [0, 1]) armRest(p, i, 1.2); }, opens = () => { K.bolts.forEach((m, i) => QUOTA.bolts[i] || quotaBoltOut(i, true)); QUOTA.lidTo = 1; sfx("adtear", QUOTA_AT.wall, 0.7); }; // prettier-ignore
+  // he comes back to the plate and takes it out
+  const take = t => worldAfter(t, () => { personWalk(h, [[QUOTA_AT.byWall[0], QUOTA_AT.byWall[1]]], 0.9, QUOTA_AT.byWall[2]); worldWhen(() => !personBusy(h), () => { armTouch(h, 0, [-10.8, 0.62, -1.12], [-1, 0, 0], 0.8, 0.8); worldAfter(0.9, () => { K.c.hidden = true; sfx("gatscratch", QUOTA_AT.wall, 0.6); armRest(h, 0, 0.8); }); }); }), home = () => { if (TAILR.bettAt === "wall") tailBettTo("table"); }; // prettier-ignore
   if (how === "steam") {
     // white, all at once, and in the white nobody is anybody's
     STEAM.all.push({ at: [-9.6, 0.3, -1.2], r: 3.6, thick: 0, life: 17, seed: 3.3, lit: [] });
@@ -498,7 +781,9 @@ function quotaWallEnd(how) {
     (quotaKeep("coil"), trust("bett", 2), trust("hadek", 1));
     const L = [[2.2, p, "... It's stopped."], [4.6, h, "I can't read a thing in this."], [7.6, h, "Bett. What's in the wall?"], [10, p, "My mother."], [12.4, h, "Then that's what I'll write."]]; // prettier-ignore
     for (const [t, who, w] of L) worldAfter(t, () => say(who, w));
-    worldAfter(17.5, () => ringSay(["You all went quiet on me. Hadek?"], 0, { must: true }));
+    worldAfter(17.5, () => (home(), ringSay(["You all went quiet on me. Hadek?"], 0, { must: true })));
+    // (a bolt you had begun with goes back in)
+    worldAfter(12, () => K.bolts.forEach((m, i) => { if (QUOTA.bolts[i]) ((QUOTA.bolts[i] = 0), (m.mat = matMove(...m.at))); })); // prettier-ignore
     worldAfter(21, () => say(h, "The kettle, ma'am. It's her mother in there. Only her mother."));
     return after(25);
   }
@@ -506,14 +791,16 @@ function quotaWallEnd(how) {
     trust("bett", 2);
     factAdd("ring.debt", 1);
     p.ring.lit = true;
-    worldAfter(0.7, () => ringSay(["You've been aboard for days. That wall has been heavy for forty years.", "But you said it. So it's yours. Come here, then."], 0, { must: true }));
+    rest();
+    say(p, "It's stopped. ... No. No, no. Give me that back.");
+    worldAfter(0.7, () => ringSay(["That's two irons. Somebody's put theirs against Bett's.", "Is it your wall, then? If you say so. Then I'll count for you."], 0, { must: true }));
     // the count goes over to you, and she lets you hear all of it but one
-    worldAfter(6.5, () => { const r = ringHold({ secs: 9, line: "Stand still", fail: () => true }); r.done = () => r.left < 1; }); // prettier-ignore
+    worldAfter(6.5, () => { const r = ringHold({ secs: 9, line: "It is yours now", fail: () => true }); r.done = () => r.left < 1; }); // prettier-ignore
     worldAfter(15, () => ringSay(["One. ... I always stop at one, for people who tell me things.", "Hadek, take what isn't her mother."], 0, { must: true }));
-    worldAfter(17, () => (opens(), rest()));
+    worldAfter(17, opens);
     take(18.5);
-    worldAfter(21, () => say(p, "You daft thing. You daft, daft thing."));
-    return after(26);
+    worldAfter(22, () => (home(), say(p, "You daft thing. You daft, daft thing.")));
+    return after(27);
   }
   if (how === "open") {
     trust("bett", 1);
@@ -522,15 +809,16 @@ function quotaWallEnd(how) {
     worldAfter(1.6, () => say(h, "A start coil. Good one. And ... tags."));
     worldAfter(4.5, () => ringSay(["A start coil. So that she'd start without asking me. For forty years, Bett, and you never did.", "You could have said. I'd only have wanted to know why. Take it, Hadek. Leave the tags."], 0, { must: true }));
     take(9);
-    worldAfter(12, () => say(p, "I'd have opened it. I was going to open it. ... Thank you for not letting me find out."));
-    return after(17);
+    worldAfter(12.5, () => (home(), say(p, "I'd have opened it. I was going to open it. ... Thank you for not letting me find out.")));
+    return after(18);
   }
   say(p, "Open it, then. Open it. It's four bolts.");
+  personWalk(h, [[QUOTA_AT.byWall[0], QUOTA_AT.byWall[1]]], 1.2, QUOTA_AT.byWall[2]); // prettier-ignore
   worldAfter(2.4, opens);
   worldAfter(3.6, () => ringSay(["Thank you. That was two. I don't like two.", "A start coil. Take it, Hadek. Put the plate back nicely."], 0, { must: true }));
   take(6.5);
   rest();
-  worldAfter(9.5, () => say(p, "You stood there. ... No, that's fair. I've stood there. I've stood there thirty-one times."));
+  worldAfter(9.5, () => (home(), say(p, "You stood there. ... No, that's fair. I've stood there. I've stood there thirty-one times.")));
   after(14);
 }
 // both lines are through: the rest of the evening is yours
@@ -538,10 +826,15 @@ function quotaOver() {
   factSet("quota.done", true);
   quotaNow().stage = "over";
   hudLine(PLACES.gather ? "The line room: her second piece" : "");
-  worldAfter(1.5, () => quotaBettAfter());
+  QUOTA.after = true; // (Bett waits for you to come: quotaBettWants)
+  worldAfter(1.5, () => tailBettSay("There. He's gone. ... Come here a moment, would you?"));
+  if (!PLACES.gather) worldAfter(40, () => PLACE.id === "tug" && !TALK.on && quotaLeaveNow());
   tailSaveNow();
 }
+// asked by 55 when you go to Bett: is there something to say about the wall?
+const quotaBettWants = () => quotaRinged() && fact("quota.done") && !fact("quota.after") && QUEST.step === "quota";
 function quotaBettAfter() {
+  factSet("quota.after", true);
   const p = quotaBett(), how = fact("quota.wall"); // prettier-ignore
   if (!p) return quotaLeaveNow();
   const ask = [["What are the tags?", "tags"], ["Will she stop at one, every time?", "one"], ["What happens now?", "now"]]; // prettier-ignore
@@ -582,7 +875,7 @@ function quotaGo() {
   factSet("quota.begun", true);
   factSet("quota.runs", 0);
   factSet("quota.done", false);
-  for (const k of ["quota.wall", "quota.now", "quota.brought", "quota.kept", "quota.short", "quota.false", "quota.told", "quota.hid", "quota.hadek", "quota.piece"]) delete LEDGER.facts[k];
+  for (const k of ["quota.wall", "quota.now", "quota.brought", "quota.kept", "quota.short", "quota.false", "quota.told", "quota.hid", "quota.hadek", "quota.piece", "quota.after"]) delete LEDGER.facts[k];
   if (!ringOn()) ringPut({ quiet: true });
   const K = tailKept();
   if (TAIL.run) ((TAIL.run = null), (TAILR.stage = "home"));
@@ -657,8 +950,12 @@ function quotaFalse() {
 
 addEventListener("DOMContentLoaded", () => {
   const world = worldTick;
+  const look = useLook;
+  useLook = cam => { look(cam); if (QUOTA.work && PLACE.quota) stageStyle(el("ask"), "--held", (val(QUOTA.work.o.secs) < 20 ? QUOTA.work.k : 1).toFixed(2)); }; // prettier-ignore
   worldTick = dt => {
     if (QUEST.on) (callSafe("quota", quotaTick, dt), quotaCarTick(dt), quotaFalse());
+    callSafe("quota work", quotaWorkTick, dt);
+    if (PLACE.quota && QUEST.on) callSafe("quota sail", quotaSailTick, dt);
     if (RING.rule && RING.rule.id === "quota" && TAIL.run) TAIL.run.ringLeft = RING.rule.left;
     world(dt);
   };

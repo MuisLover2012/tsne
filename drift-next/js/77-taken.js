@@ -1,8 +1,10 @@
 // ===== taken: the line out of the dark, the dead fleet seen for the first time, the collar (Taken) =====
 // takenGo() opens it from any end. TAKEN.k says where it is up to: "wait" (black, the ship is being fetched) "breath" "line" "fight" "swing" "pull" "black" "table" "over".
+// Everything is lived, not watched (LIVED.md): you fly her until she is taken, fight the line, walk the long pull in your own ship, lie in the straps, stand up in her room.
 // Ship: your own, torn (place "bigaway" as Run leaves it, else "takenship" here). Space: the field of content/grand/vista.js, laid out from where the line takes you. The table: Yard's place "gather".
-// Facts: taken.line "fought" "cut" "still" · taken.last what you said to him last · taken.man · taken.at "table" (a save goes on there) · the rest at takenTable
-const TAKEN = { k: "", t: 0, on: null, field: null, yard: null, line: null, make: null, u: 0, v: 0, sun: 1, sunTo: 1, haze: 0, out: null, told: {}, shot: 0, from: null, grip: 0, taut: 0, air: 1, pose: { yaw: 0, roll: 0, pitch: 0 }, lamps: [] }; // prettier-ignore
+// Facts: taken.line "fought" "cut" "still" · taken.last what you said to him last · taken.mask "you" "him" · taken.winked · taken.man · taken.at "table" (a save goes on there)
+// taken.act "quiet" "asked" "fought" "looked" "away" "fork" "hummed" "pin" · taken.name · taken.rush · taken.ate "yes" "asked" "no" · taken.fork · taken.asked (after him) · taken.felt · taken.saw · taken.label (her words for you)
+const TAKEN = { k: "", t: 0, on: null, field: null, yard: null, line: null, make: null, u: 0, v: 0, sun: 1, sunTo: 1, haze: 0, told: {}, from: null, taut: 0, air: 1 }; // prettier-ignore
 const takenFact = (k, v) => (v === undefined ? fact("taken." + k) : factSet("taken." + k, v));
 const takenOnce = (k, f) => TAKEN.told[k] || ((TAKEN.told[k] = true), f());
 const takenMan = () => { const m = PEOPLE.find(p => p.id === "man"); return m && !m.hidden ? m : null; }; // prettier-ignore
@@ -10,7 +12,6 @@ const takenHome = () => (fact("fall.choice") || fact("adrift.next")) !== "after"
 // what has become of him, before she says it
 const takenHim = () => { const m = fact("big.man"); return takenHome() || m === "left" || (!m && !fact("big.end")) ? "never" : m === "with" ? "sold" : m === "stays" ? "stayed" : m === "dead" ? "dead" : "never"; }; // prettier-ignore
 const TAKEN_LANE = 8300; // metres from the grip to the yard
-const TAKEN_MAN_AT = "takenship";
 
 // ---------- the ship, for whoever does not come straight out of the big one ----------
 addPlaceSteps("takenship", function* () {
@@ -44,7 +45,9 @@ function takenShipReady() {
 function takenGo() {
   const T = TAKEN;
   if (T.k && T.k !== "over") return;
-  Object.assign(T, { k: "wait", t: 0, on: null, field: null, yard: null, make: null, u: 0, v: 0, sun: 1, sunTo: 1, haze: 0, out: null, told: {}, shot: 0, grip: 0, taut: 0, air: 1, lamps: [], line: null, dim: 1, end: false, pace: 1, talk: 0, hit: 0, way: "" }); // prettier-ignore
+  Object.assign(T, { k: "wait", t: 0, on: null, field: null, yard: null, make: null, u: 0, v: 0, sun: 1, sunTo: 1, haze: 0, told: {}, taut: 0, air: 1, line: null, dim: 1, end: false, hit: 0, way: "", over: 0 }); // prettier-ignore
+  Object.assign(T, { hushAt: 0, said: 0, hear: 0, mask: "", maskHeld: false, toHim: 0, breathe: 0, winks: 0, wink: 0, soft: 0, strain: 0, burn: 0, loose: 0, kick: 0, hp: 9, freeAt: 0, nudge: 0, dy: 0, dp: 0, eyes: null });
+  takenCannot();
   takenFact("man", takenHim());
   hudLine("");
   if (takenFact("at") === "table") return takenBlack(true);
@@ -52,7 +55,8 @@ function takenGo() {
   stageFade(0, 0.9);
   worldNear("takenship", true);
 }
-// she is yours again: this chapter's hand on her
+
+// she is yours again: this chapter's hand on her. You fly her yourself, until something takes her
 function takenTake() {
   const T = TAKEN, H = HELM; // prettier-ignore
   if (typeof AWAY === "object" && AWAY && PLACE.id === "bigaway") AWAY.free = true;
@@ -60,10 +64,10 @@ function takenTake() {
   T.k = "breath";
   T.t = 0;
   T.make = takenMake();
-  T.pose.yaw = SPACE.ship.yaw;
-  T.pose.roll = SPACE.ship.roll;
   if (H.raid) ((H.raid = null), (H.won = 0));
-  H.away = { k: "taken", t: 9, said: 99 };
+  H.away = null;
+  H.won = 0;
+  PLACE.space.middle = [...SPACE.ship.at]; // (nothing draws her back here)
   const draw = PLACE.space.draw || helmDraw;
   PLACE.space.draw = t => ((T.field ? helmDraw : draw)(t), takenDraw(t)); // (the big one is far behind when the first hull comes)
   if (!PLACE.takenTick) {
@@ -71,6 +75,7 @@ function takenTake() {
     PLACE.takenTick = true;
     PLACE.tick = dt => (was && was(dt), takenTick(dt));
   }
+  T.maskOn = takenMaskMake();
   stageFade(1, 2.2);
   score("none", 4);
 }
@@ -87,7 +92,7 @@ function* takenMake() {
   for (const b of C.list) { boxTurn(b); for (let i = 0; i < 3; i++) ((b.a[i] *= 2.1), (b.b[i] *= 2.1)); b.lo = b.hi = undefined; if (b.turn) { const q = b.quat; b.pivot = null; boxTurn(b); b.quat = q; } }
   C.pixel = 0.05;
   // one length of the cable, a metre long: it is drawn as long as it must be
-  M.box(0, -0.11, -0.11, 1, 0.11, 0.11, [0.5, 0.46, 0.42], { ...st, rim: 1 });
+  M.box(0, -0.085, -0.085, 1, 0.085, 0.085, [0.44, 0.38, 0.33], { ...st, rim: 1, glow: 0.004 });
   M.pixel = 0.1;
   W.box(-0.4, -0.02, -0.3, 0.4, 0.03, 0.3, [0.4, 0.37, 0.36], st);
   W.pixel = 0.05;
@@ -192,30 +197,71 @@ function takenDraw(time) {
   takenLineDraw(time);
 }
 
-// ---------- flying: she isn't yours any more ----------
+// ---------- while the line pulls she isn't yours: your eyes are free, your stick moves nothing ----------
 {
   const fly = departFly;
   departFly = dt => (HELM.away && HELM.away.k === "taken" ? takenFly(dt) : fly(dt));
+  // (you may always get up from a helm that flies nothing)
+  const rise = helmRise;
+  helmRise = () => {
+    if (HELM.away && HELM.away.k === "taken") {
+      if (TAKEN.k !== "pull") return hudTell("Not while she turns.", 1.5);
+      HELM.away = null;
+      BODY.y = BODY.y || 0;
+    }
+    rise();
+  };
 }
 function takenFly(dt) {
   const H = HELM, S = SPACE.ship, T = TAKEN, take = 1 - Math.exp(-FLY.ease * dt), ty = H.mx * take, tp = H.my * take; // prettier-ignore
   H.mx -= ty;
   H.my -= tp;
   H.rate[0] += (H.keyX * 1.4 - H.rate[0]) * (1 - Math.exp(-12 * dt));
-  // your eyes are free; when you leave them alone they go where there is something to see
-  const back = Math.abs(ty) + Math.abs(tp) > 1e-5 || H.keyX || H.keyY ? ((T.idle = 0), 0) : (T.idle = (T.idle || 0) + dt) > 2.5 ? 0.5 : 0, to = T.eyes || [0, 0]; // prettier-ignore
-  const dy = clamp(H.aim[0] - S.yaw + ty + H.rate[0] * dt, -1.7, 1.7), dp = clamp(H.aim[1] - S.pitch + tp + H.keyY * dt, -0.75, 0.75), k = 1 - Math.exp(-back * dt); // prettier-ignore
-  T.dy = lerp(dy, to[0], k);
-  T.dp = lerp(dp, to[1], k);
+  // your eyes are free. Once, when something comes, they go there by themselves: until you move them
+  if (Math.abs(ty) + Math.abs(tp) > 1e-5 || H.keyX || H.keyY) T.nudge = 0;
+  T.nudge = Math.max(0, (T.nudge || 0) - dt);
+  const to = T.eyes || [0, 0], k = T.nudge > 0 ? 1 - Math.exp(-1.6 * dt) : 0; // prettier-ignore
+  T.dy = lerp(clamp(H.aim[0] - S.yaw + ty + H.rate[0] * dt, -2.1, 2.1), to[0], k);
+  T.dp = lerp(clamp(H.aim[1] - S.pitch + tp + H.keyY * dt, -0.75, 0.75), to[1], k);
   H.aim[0] = S.yaw + T.dy;
   H.aim[1] = S.pitch + T.dp;
   H.boosting = false;
   H.acc.fill(0);
   helmAxes();
 }
-const takenTurn = (yaw, pitch, roll) => { const S = SPACE.ship, H = HELM, T = TAKEN; S.yaw = yaw; S.pitch = pitch; S.roll = roll; H.aim[0] = yaw + (T.dy || 0); H.aim[1] = pitch + (T.dp || 0); helmAxes(); }; // prettier-ignore
+const takenEyes = (yaw, pitch) => ((TAKEN.eyes = [yaw, pitch]), (TAKEN.nudge = 1.8));
+const takenTurn = (yaw, pitch, roll) => { const S = SPACE.ship, H = HELM, T = TAKEN; S.yaw = yaw; S.pitch = pitch; S.roll = roll; if (H.on) ((H.aim[0] = yaw + (T.dy || 0)), (H.aim[1] = pitch + (T.dp || 0))); helmAxes(); }; // prettier-ignore
 
-// ---------- the talks in the ship ----------
+// ---------- what your hands can do now: several things, the one you look at is asked ----------
+// takenCan(id, { say, at, near, secs, on: () => bool, tick(k, on), done(k), again }): stays until it is done, or takenCannot(id)
+const TAKEN_CAN = new Map();
+const takenCan = (id, o) => TAKEN_CAN.set(id, { id, near: 2, ...o });
+const takenCannot = id => (id ? TAKEN_CAN.delete(id) : TAKEN_CAN.clear());
+function takenCans() {
+  const now = STAGE.act, mine = now && now.taken; // prettier-ignore
+  if (now && !mine) return; // (somebody else's)
+  if (TALK.on) return void (mine && stageActStop());
+  let best = null, bk = 9; // prettier-ignore
+  for (const c of TAKEN_CAN.values()) {
+    if (c.on && !c.on()) continue;
+    let a = 0.62;
+    if (c.at) {
+      const p = stageSpot(c.at, TK.p), e = USE_CAM.eye, x = p[0] - e[0], y = p[1] - e[1], z = p[2] - e[2]; // prettier-ignore
+      if (len3(x, y, z) > c.near) continue;
+      a = Math.max(Math.abs(turnTo(USE_CAM.yaw, Math.atan2(z, x))), Math.abs(Math.atan2(y, len2(x, z)) - USE_CAM.pitch));
+      if (a > 0.58) continue;
+    }
+    if (mine && now.taken === c) a -= 0.08;
+    if (a < bk) ((best = c), (bk = a));
+  }
+  if (mine && (now.taken === best || (now.on && now.k > 0 && TAKEN_CAN.has(now.taken.id) && (!now.taken.on || now.taken.on())))) return;
+  if (mine) (now.taken.tick && now.k > 0 && now.taken.tick(0, false), stageActStop());
+  if (!best) return;
+  const c = best;
+  stageAct({ taken: c, say: c.say, at: c.at, near: c.near, secs: c.secs || 0, tick: c.tick, done: k => { if (!k) return; c.again || TAKEN_CAN.delete(c.id); c.done && c.done(k); } }); // prettier-ignore
+}
+
+// ---------- the talks in the ship (you begin them) ----------
 const TAKEN_BREATH = () => ({
   start: "a",
   nodes: {
@@ -254,126 +300,78 @@ const TAKEN_LAST = () => ({
     breath: { say: ["Four. And six.", "...Who taught you that? No. Later. Tell me later."] },
   },
 }); // prettier-ignore
-// the choice while she has you. It is told, and then it is done
-const TAKEN_FIGHT = () => ({
-  start: "a",
-  nodes: {
-    a: {
-      say: ["Something has her by the ribs. Whoever is pulling has done this before."],
-      opts: [
-        ["Burn against it, with all she has left", null, () => (TAKEN.way = "fought")],
-        ["Swing her round and shoot the line", null, () => (TAKEN.way = "cut")],
-        ["Take your hands off her, before she tears", null, () => (TAKEN.way = "still")],
-      ],
-    },
-  },
-}); // prettier-ignore
-const takenYou = { name: "You", at: [2.2, 1.2, 0], voice: "mid", id: "you" };
-
-// ---------- pictures from outside: space has a camera of its own; the cabin is not drawn then ----------
-{
-  const own = chaseCam;
-  chaseCam = () => {
-    const c = TAKEN.out;
-    if (!c) return own();
-    const S = SPACE, f = [c[3] - c[0], c[4] - c[1], c[5] - c[2]], l = len3(...f) || 1, k = len2(f[0], f[2]) || 1, a = STAGE.shake * (1 - STAGE.shakeT / STAGE.shakeS) * 0.004 || 0; // prettier-ignore
-    for (let i = 0; i < 3; i++) ((S.eye[i] = c[i]), (S.fwd[i] = f[i] / l + a * Math.sin(time * 50 + i * 2)));
-    S.right[0] = -f[2] / k;
-    S.right[1] = 0;
-    S.right[2] = f[0] / k;
-    const F = S.fwd, R = S.right; // prettier-ignore
-    S.up[0] = R[1] * F[2] - R[2] * F[1];
-    S.up[1] = R[2] * F[0] - R[0] * F[2];
-    S.up[2] = R[0] * F[1] - R[1] * F[0];
-  };
-}
-// what is written on the glass goes with the power, and is not there from outside
+// what is written on the glass goes with the power
 {
   const glass = glassDraw;
-  glassDraw = t => { const T = TAKEN; if (T.k === "black" || (T.on && T.on === PLACE && T.k !== "over" && (T.out || (T.dim !== undefined && (T.dim < 0.2 || (T.dim < 0.7 && Math.sin(t * 31) > 0)))))) return; glass(t); }; // prettier-ignore
+  glassDraw = t => { const T = TAKEN; if (T.k === "black" || (T.on && T.on === PLACE && T.k !== "over" && T.dim !== undefined && (T.dim < 0.2 || (T.dim < 0.7 && Math.sin(t * 31) > 0)))) return; glass(t); }; // prettier-ignore
 }
-// a shot of space: at(k, t) gives [eye, look] in metres of space, fov
-const takenShot = (t, at, fov = 0.9, o = {}) => ({ t, ...o, at: (k, st, C) => { TAKEN.out = at(k, st); CHASE.out = true; C.fov = fov; C.roll = 0; for (let i = 0; i < 3; i++) C.eye[i] = HELM_EYE[i]; } }); // prettier-ignore
 
 // ---------- every frame ----------
 function takenTick(dt) {
-  const T = TAKEN, S = SPACE.ship, H = HELM; // prettier-ignore
+  const T = TAKEN, H = HELM; // prettier-ignore
   if (!T.on || PLACE !== T.on || T.k === "over") return;
   T.t += dt;
-  if (!(STAGE.on && STAGE.cam && !STAGE.cam.eyes)) T.out = null;
   if (T.make) {
     const t0 = performance.now();
     do { const n = T.make.next(); if (n.done) { T.meshes = n.value; T.make = null; } } while (T.make && performance.now() - t0 < 2.2); // prettier-ignore
   }
-  if (H.k < 1 && H.on) H.k = 1;
   if (H.plates > 1) ((H.plates = 1), helmBreak(3));
+  H.mercy = Math.max(H.mercy, 0.3); // (she has been hit enough)
   const f = { breath: takenBreath, line: takenHook, fight: takenFight, swing: takenSwing, pull: takenPull }[T.k];
   if (f) f(dt);
   if (T.line) ((T.line.shiver *= Math.exp(-1.3 * dt)), (T.line.slack = lerp(T.line.slack, T.taut ? 0 : 0.05, 1 - Math.exp(-2 * dt))));
   if (T.field && PLACE.kit.sun) PLACE.kit.sun.on *= T.sun < 0.5 ? T.sun * 0.6 : T.sun;
   T.sun += clamp(T.sunTo - T.sun, -dt * 0.4, dt * (T.sunV || 0.09));
+  takenCans();
 }
 // what you think, low in the picture (never over the glass's own figures)
 const takenTell = (text, secs) => stageSub(text, null, secs);
 const takenTo = k => ((TAKEN.k = k), (TAKEN.t = 0));
-// how the cabin's lamps are: they go down with her
+// how the ship's lamps are: they go down with her
 function takenLamps(k) {
   const K = PLACE.kit;
   TAKEN.dim = k;
   for (const l of [K.cabin, K.desk, K.bowl]) if (l) ((l.keep ??= l.on ?? 1), (l.on = l.keep * k));
   if (k < 0.2) for (const m of [K.power, K.shield, ...(K.plates || [])]) if (m) m.hidden = true;
 }
-// one: safe. For as long as it takes to believe it
+// the lamps where you live, after her own have flickered: k 1 as they are, 0 out
+const takenHold = k => { for (const l of (PLACE.kit.hold && PLACE.kit.hold.lamps) || []) { if (l.on !== l.takenOn) l.takenWas = l.on; l.on = l.takenOn = l.takenWas * k; } }; // (some set themselves anew each frame, some never)
+
+// ---------- one: safe, and yours. She limps where you steer her ----------
+const TAKEN_BELL = [1.98, 0.86, -0.45]; // the switch of the alarm, by your left hand
 function takenBreath(dt) {
-  const T = TAKEN, S = SPACE.ship, t = T.t, m = takenMan(); // prettier-ignore
-  const v = 14, y = T.pose.yaw + Math.sin(t * 0.13) * 0.05; // prettier-ignore
-  takenTurn(y, Math.sin(t * 0.17) * 0.02, T.pose.roll * Math.exp(-t * 0.3) + Math.sin(t * 0.21) * 0.035);
-  for (let i = 0; i < 3; i++) ((S.vel[i] = v * [Math.cos(y), 0, Math.sin(y)][i]), (S.at[i] += S.vel[i] * dt));
-  if (t > 1.5) takenOnce("none", () => score("none", 3));
-  // the alarm is the last thing that still shouts; your hand goes to it
-  if (!T.told.hush && t > 2 && Math.floor(t / 1.5) !== Math.floor((t - dt) / 1.5)) sfx("shipalarm", null, 0.16);
-  if (t > 5.4) takenOnce("reach", () => handTouch(-1, { at: [1.86, 0.98, -0.42], n: [-0.3, 1, 0], form: "flat" }, 0.6));
-  if (t > 6.1) takenOnce("hush", () => (sfx("switch", [1.86, 0.98, -0.42], 0.7), handTouch(-1, helmGrip(PLACE.kit.lever, -1), 0.8)));
-  if (t > 7.2) takenOnce("tell", () => {
-    if (m) return void talkOpen(m, TAKEN_BREATH(), () => ((T.talk = t), personLook(m, [6, 1.4, 1]), (T.said = TAKEN.t))); // prettier-ignore
+  const T = TAKEN, S = SPACE.ship, H = HELM, t = T.t, m = takenMan(); // prettier-ignore
+  // (torn: she goes no faster than this, and the drive coughs)
+  const v = len3(...S.vel), top = 17; // prettier-ignore
+  if (v > top) for (let i = 0; i < 3; i++) S.vel[i] *= lerp(1, top / v, 1 - Math.exp(-7 * dt));
+  if (H.on && len3(...H.wish) > 0.3 && Math.random() < dt * 0.7) ((H.joltV[0] -= 0.5), (H.lit = Math.max(H.lit, 0.2)), sfx("shipdash", null, 0.16));
+  // the alarm is the last thing that still shouts, until you put your hand on it (or it is out of breath)
+  const hush = () => takenOnce("hush", () => (takenCannot("hush"), sfx("switch", TAKEN_BELL, 0.7)));
+  if (t > 1.6) takenOnce("bell", () => takenCan("hush", { say: "Shut the alarm up", at: H.on ? null : TAKEN_BELL, done: () => { handTouch(-1, { at: TAKEN_BELL, n: [-0.3, 1, 0], form: "flat" }, 0.3); worldAfter(0.32, hush); worldAfter(0.7, () => (H.on ? handTouch(-1, helmGrip(PLACE.kit.lever, -1), 0.6) : handFree(-1, 0.5))); } })); // prettier-ignore
+  if (!T.told.hush && t > 1.2 && Math.floor(t / 1.5) !== Math.floor((t - dt) / 1.5)) sfx("shipalarm", null, 0.16 * clamp(1.4 - t / 14, 0.2, 1));
+  if (t > 13) hush();
+  if (T.told.hush && !T.hushAt) T.hushAt = t;
+  if (T.hushAt && t > T.hushAt + 1.6) takenOnce("tell", () => {
+    T.said = t + 7;
+    if (m) return say(m, "Nobody behind us. I keep counting them, and it's nobody.", 4), void takenCan("talk", { say: "Talk to him", at: H.on ? null : () => m.head(), near: 2.4, on: () => TAKEN.k === "breath", done: () => talkOpen(m, TAKEN_BREATH(), () => ((T.said = T.t + 1.5), personLook(m, [6, 1.4, 1]))) }); // prettier-ignore
     const him = takenFact("man");
-    takenTell(takenHome() ? "No berth, they said. So you hang off her lamps, engine cold, and wait for a kinder watch." : him === "dead" ? "The seat beside you is empty. You put your coat on it, so that it isn't." : him === "stayed" ? "The seat beside you is empty. He said he'd be warm there. You hope so." : "The seat beside you is empty. You don't look at it.", 6.5); // prettier-ignore
-    T.said = t + 6.5;
+    takenTell(takenHome() ? "No berth, they said. So you hang off her lamps and wait for a kinder watch." : him === "dead" ? "The seat beside you is empty. You put your coat on it, so that it isn't." : him === "stayed" ? "The seat beside you is empty. He said he'd be warm there. You hope so." : "The seat beside you is empty. You don't look at it.", 6); // prettier-ignore
   });
-  if (T.said && t > T.said + 1.2) takenOnce("still", () => !m && fact("big.package") === "you" && takenTell("The case has stopped humming. It has never done that.", 4));
+  if (TALK.on) T.said = Math.max(T.said || 0, t + 1.5);
   // what you hear first: far off, as if somebody drew a chain over a deck
-  if (T.said && t > T.said + 2.4 && !T.make) takenOnce("hear", () => ((T.hear = t), sfx("takendrag", null, 0.5), m && personLook(m, [-2, 2.2, 0]))); // prettier-ignore
+  if (T.said && t > T.said && !T.make) takenOnce("hear", () => ((T.hear = t), takenCannot(), sfx("takendrag", null, 0.5), m && personLook(m, [-2, 2.2, 0]))); // prettier-ignore
   if (T.hear && t > T.hear + 2.6) takenOnce("hear2", () => (sfx("takendrag", null, 0.9), m ? say(m, "Is that us?", 1.8) : takenTell("That isn't her.", 1.8)));
-  if (T.hear && t > T.hear + 4.6) takenCome();
+  if (T.hear && t > T.hear + 4.2) takenCome();
 }
-// two: it comes
+// ---------- two: it comes, past your glass, while you fly ----------
 function takenCome() {
-  const T = TAKEN, S = SPACE.ship; // prettier-ignore
+  const T = TAKEN;
   takenTo("line");
-  T.from = [...S.at];
-  // (the line comes from +x; she looks the other way. The dark is the same everywhere)
-  const y0 = S.yaw, d = Math.atan2(Math.sin(Math.PI - 0.25 - y0), Math.cos(Math.PI - 0.25 - y0)); // prettier-ignore
-  T.turned = d;
+  T.from = [...SPACE.ship.at];
   takenLine();
-  const L = T.line, W = () => S.at; // prettier-ignore
-  L.on = 1;
-  L.fly[0] = 0.01;
-  const swing = !takenHome() || Math.abs(d) > 0.4; // (where she comes out of the big one's shadow nothing is ahead: she may be turned)
-  if (swing) for (const t of PLACE.space.things) t.turnedBy = 0;
-  T.pose.yaw = swing ? Math.PI - 0.25 : y0;
-  stagePlay({
-    id: "taken-line",
-    shots: [
-      takenShot(4.6, (k, st) => {
-        const a = W(), y = T.pose.yaw, c = Math.cos(y), s = Math.sin(y); // prettier-ignore
-        // from beside her: she on the left, and on the right the dark it comes out of
-        const f = lerp(-13, -9, k), r = lerp(27, 22, k); // prettier-ignore
-        return [a[0] + c * f - s * r, a[1] + 3.5 + k * 1.5, a[2] + s * f + c * r, a[0] + c * lerp(-17, -9, k), a[1] + 1.6, a[2] + s * lerp(-17, -9, k)];
-      }, 0.86),
-    ],
-    beats: [[0.1, () => sfx("takencome", null, 0.8)], [2.5, () => takenBite(0, 1), true]],
-    done: () => ((L.fly[0] = 1), (T.out = null), (CHASE.out = false), takenOnce("bite0", () => takenBite(0, 1)), takenTo("line")),
-  }); // prettier-ignore
+  T.line.on = 1;
+  T.line.fly[0] = 0.004;
+  sfx("takencome", null, 0.9);
 }
 // a claw shuts on her
 function takenBite(n, k) {
@@ -390,193 +388,316 @@ function takenBite(n, k) {
   H.joltV[2] += (n === 1 ? -0.8 : 0.5) * k;
   H.lit = 0.3;
   T.hit = 1;
-  for (let i = 0; i < 6; i++) { const p = takenOut([0, 0, 0], ...TAKEN_GRIP[n]); spBitNew(4, p[0], p[1], p[2], spWild(16), 4 + spWild(8), spWild(16), 0.7, 0.12, 0, 1.6, 0.9, 0.4); } // prettier-ignore
+  takenSpray(n, 6);
+  // (on your feet it takes the deck from under you)
+  if (!H.on) stageGrip({ to: () => { const y = SPACE.ship.yaw, g = STAGE.grip ? 1 - STAGE.grip.t / 0.55 : 0; return [-2.6 * Math.cos(y) * g, 2.6 * Math.sin(y) * g]; }, slow: 0.7, why: "thrown", most: 0.5 }), worldAfter(0.5, () => stageGrip(null)); // prettier-ignore
   if (n === 0) scoreHit("blow");
 }
+// turn her, whoever has the stick
+const takenYaw = (y, p = 0) => { if (HELM.on) ((HELM.aim[0] += y), (HELM.aim[1] += p)); else ((SPACE.ship.yaw += y), (SPACE.ship.pitch += p)); }; // prettier-ignore
 function takenHook(dt) {
   const T = TAKEN, L = T.line, S = SPACE.ship, t = T.t, m = takenMan(); // prettier-ignore
-  if (L.fly[0] < 1 && STAGE.on) L.fly[0] = Math.min(0.9995, 1 - (1 - clamp(STAGE.t / 2.5, 0, 1)) ** 3);
-  // she stops as if she had run into something; everything in her goes on
-  const y = T.pose.yaw, k = Math.exp(-dt * 2.4); // prettier-ignore
-  const held = T.told.bite0;
-  for (let i = 0; i < 3; i++) ((S.vel[i] = held ? S.vel[i] * k : 14 * [Math.cos(y), 0, Math.sin(y)][i]), (S.at[i] += S.vel[i] * dt));
-  T.roll = (T.roll || 0) + ((held ? 0.16 : 0) - (T.roll || 0)) * (1 - Math.exp(-1.5 * dt));
-  takenTurn(y + (held ? Math.sin(time * 1.1) * 0.02 : 0), held ? 0.05 : 0, T.roll);
-  if (STAGE.on || !held) return;
-  T.taut = 1;
-  if (t > 0.3) takenOnce("dread", () => (score("dread", 2), m && (personLook(m, [-3, 2.4, 0]), say(m, "No. No, no. Not again.", 1.9))));
-  if (t > 2.3) takenOnce("ask", () => talkOpen(takenYou, TAKEN_FIGHT(), () => (takenTo("fight"), takenFact("line", T.way ||= "still"))));
-  if (Math.floor(t / 1.7) !== Math.floor((t - dt) / 1.7)) (sfx("takencreak", null, 0.5), (L.shiver = 0.4));
-}
-// three: you fight it
-function takenFight(dt) {
-  const T = TAKEN, S = SPACE.ship, H = HELM, L = T.line, t = T.t, m = takenMan(), y = T.pose.yaw; // prettier-ignore
-  const push = (x, z) => ((S.at[0] += x * dt), (S.at[2] += z * dt));
-  if (T.way === "fought") {
-    // the drive roars, she goes a little way; the ribs bend; then it is the drive that breaks
-    const on = t < 6.2 ? smooth(clamp(t / 0.8, 0, 1)) : 0, w = Math.sin(time * 41) * 0.5 + Math.sin(time * 23) * 0.5; // prettier-ignore
-    takenOnce("go", () => (sfx("shipheavy", null, 1), sfx("shipdash", null, 1), takenTell("Forward. Everything forward.", 2.2)));
-    CHASE.push = on;
-    H.sway[0] += (on - H.sway[0]) * 0.2;
-    takenTurn(y + w * 0.006 * on, 0.05 + 0.05 * on + w * 0.006 * on, 0.16 + 0.1 * on * smooth(t / 6) + w * 0.01 * on);
-    push(Math.cos(y) * 2.2 * on * (1 - t / 7), Math.sin(y) * 2.2 * on * (1 - t / 7));
-    if (on) ((L.shiver = Math.max(L.shiver, 0.35 + t * 0.1)), (H.joltV[0] -= dt * 2.2), stageShake(0.12 + t * 0.05, 0.3));
-    if (t > 1.7) takenOnce("sh", () => stagePlay({ id: "taken-burn", shots: [takenShot(3.4, k => { const p = takenOut([0, 0, 0], lerp(-1.4, -2.6, k), 6.3, lerp(5.6, 4.6, k)), q = takenOut([0, 0, 0], -6, 3.9, 0); return [...p, ...q]; }, 0.95)], done: () => ((T.out = null), (CHASE.out = false)) })); // prettier-ignore
-    if (t > 3.6) takenOnce("rib", () => (sfx("adtear", null, 1), stageShake(0.7, 0.8), takenSpray(0, 14)));
-    if (t > 6.2) takenOnce("dead", () => (sfx("adtear", null, 0.8), sfx("adzap", null, 0.6), (H.lit = 0.9), (H.joltV[0] += 1.1), takenLamps(0.15), PLACE.kit && (PLACE.kit.steamOn = true), score("none", 1.5), m ? say(m, "Stop. You're tearing her apart.", 2.2) : takenTell("The drive coughs twice, and is only metal.", 3.4)));
-    if (t > 9.4) takenGive();
-  } else if (T.way === "cut") {
-    // her nose comes round to it, the guns that are left: it parts. For two breaths you are free
-    const r = smooth(clamp(t / 2.6, 0, 1)), to = 0.12, free = T.freeAt ? smooth(clamp((t - T.freeAt) / 1.2, 0, 1)) : 0; // prettier-ignore
-    takenOnce("go", () => (sfx("shipdash", null, 0.8), takenTell("Bring her round. There: a line, no thicker than a wrist.", 2.6)));
-    takenTurn(lerp(y, to, r) + Math.sin(time * 1.3) * 0.012, lerp(0.05, 0.03, r), lerp(0.16, -0.05, r));
-    T.eyes = [0, 0.03];
-    if (t > 2.7 && !T.freeAt && (T.fire = (T.fire || 0) - dt) <= 0) {
-      T.fire = 0.13;
-      T.side = -(T.side || 1);
-      const p = takenOut([0, 0, 0], 4.4, 0.46, 1.62 * T.side), a = to + (Math.random() - 0.5) * 0.03, b = 0.045 + (Math.random() - 0.5) * 0.03 + 0.03; // prettier-ignore
-      const s = spShotNew(p[0], p[1], p[2], Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a), FLY.cannon.speed, 0.22, SP_MINE, true);
-      if (s) s.dmg = 0;
-      H.joltV[0] -= 0.05;
-      H.lit = Math.max(H.lit, 0.14);
-      sfx("shipgun", null, 0.4);
-    }
-    if (t > 5.1) takenOnce("part", () => ((T.freeAt = t), (L.cut = 1), (T.taut = 0), sfx("takensnap", null, 1), stageShake(0.8, 0.6), (H.joltV[0] -= 1.2), (H.joltV[2] -= 0.7), takenSpray(0, 16), score("none", 0.6)));
-    if (T.freeAt && t < 9.6) push(-6 * free, 0);
-    if (t > 6.2) takenOnce("free", () => (m ? say(m, "You cut it. You cut it!", 1.6) : takenTell("It lets go.", 1.6)));
-    if (t > 8.1) takenOnce("more", () => (sfx("takencome", null, 1), takenTell("Then you see the others.", 1.8), (L.on = 3), (L.fly[1] = L.fly[2] = 0.2)));
-    if (t > 8.1) for (const n of [1, 2]) if (L.fly[n] < 1) { L.fly[n] = Math.min(1, L.fly[n] + dt * (n === 1 ? 0.5 : 0.4)); if (L.fly[n] >= 1) (takenBite(n, 1), n === 2 && (score("dread", 1.5), takenLamps(0.15))); } // prettier-ignore
-    if (t > 11.6) ((T.taut = 1), (T.pose.yaw = SPACE.ship.yaw), takenGive());
-  } else {
-    // hands off. The line feels it: it stops pulling so hard. Somebody at the other end is listening
-    takenOnce("go", () => (handFree(1, 0.8), handFree(-1, 0.8), sfx("takencreak", null, 0.4)));
-    const k = smooth(clamp(t / 4, 0, 1));
-    takenTurn(y + Math.sin(time * 0.9) * 0.02 * (1 - k), 0.05 * (1 - k), 0.16 * (1 - k));
-    if (t > 2.2) takenOnce("ease", () => (sfx("takenhum", null, 0.7), (T.taut = 0), takenTell("It eases. As if somebody at the other end had felt you let go.", 4.2)));
-    if (t > 5) takenOnce("him", () => m && say(m, "It's listening to us.", 2));
-    if (t > 7.6) ((T.taut = 1), takenLamps(0.3), takenGive());
+  if (L.fly[0] < 1) {
+    // (it is slower at the end, so that you see it is a hand)
+    L.fly[0] = Math.min(1, 1 - (1 - clamp(t / 2.7, 0, 1)) ** 2.4);
+    if (t > 2.7) takenBite(0, 1);
+    return;
   }
+  T.taut = 1;
+  if (t > 3.3) takenOnce("dread", () => (score("dread", 2), m && (personLook(m, [-3, 2.4, 0]), say(m, "No. No, no. Not again.", 1.9))));
+  takenTug(dt, 0.6);
+  if (t > 4.4) {
+    takenGrip();
+    hudTell(!HELM.on ? "Something has her by the roof. The helm." : PLAYWITH.now === "keys" ? "It has her by the roof. Pull away from it, shoot the line, or let go" : "Pull away from it, shoot the line, or let go", 5);
+  }
+}
+const takenGrip = () => (takenTo("fight"), Object.assign(TAKEN, { burn: 0, loose: 0, hp: 9, freeAt: 0, missed: {}, soft: 0, over: 0 }));
+// the pull of the line on a ship that is flown: it turns her nose to it, and takes her along
+const TAKEN_WAY = [0.999, 0.04, 0.034];
+function takenTug(dt, k = 1) {
+  const T = TAKEN, S = SPACE.ship, H = HELM, D = TAKEN_WAY, err = spTurn(Math.atan2(D[2], D[0]) - (H.on ? H.aim[0] : S.yaw)), v = S.vel, on = 1 - (T.soft || 0); // prettier-ignore
+  takenYaw(clamp(err * 1.6, -0.75, 0.75) * dt * k * on, (Math.sin(time * 2.3) * 0.12 + (0.04 - (H.on ? H.aim[1] : S.pitch)) * 0.4) * dt * k * on);
+  // (a rope: away from it you get nowhere; toward it you go as you like)
+  const away = -(v[0] * D[0] + v[1] * D[1] + v[2] * D[2]);
+  if (away > 0) for (let i = 0; i < 3; i++) v[i] += D[i] * away * (1 - Math.exp(-14 * dt)) * 0.92;
+  const go = (7 - 5.5 * clamp(T.strain || 0, 0, 1)) * k * on;
+  for (let i = 0; i < 3; i++) S.at[i] += D[i] * go * dt;
+  // every so often it takes up what it has won: a jerk
+  if (Math.floor(T.t / 1.55) !== Math.floor((T.t - dt) / 1.55) && on > 0.5) {
+    sfx("takencreak", null, 0.5);
+    T.line.shiver = 0.5;
+    stageShake(0.35 * k, 0.4);
+    H.joltV[0] += 0.5 * k;
+    // (what it shakes off runs down it, and you see how far it goes)
+    const g = takenOut(TK.a, ...TAKEN_GRIP[0]);
+    for (let i = 0; i < 14; i++) { const u = 8 + i * i * 1.6; spBitNew(4, g[0] + D[0] * u, g[1] + D[1] * u, g[2] + D[2] * u, spWild(5), spWild(5), spWild(5), 0.9, 0.1 + i * 0.02, 0, 1.6, 1, 0.5); } // prettier-ignore
+    T.kick = (Math.random() < 0.5 ? -1 : 1) * 0.55 * k;
+  }
+  T.kick = (T.kick || 0) * Math.exp(-5 * dt);
+  takenYaw(T.kick * dt * 2, 0);
+}
+// ---------- three: what you do with your hands. Pull away: her ribs give, then the drive. Shoot the line: it parts, and there are more. Let go: it feels that ----------
+function takenFight(dt) {
+  const T = TAKEN, S = SPACE.ship, H = HELM, L = T.line, t = T.t, m = takenMan(), D = TAKEN_WAY, w = H.wish; // prettier-ignore
+  if (T.over) return void (t > T.over && takenGive());
+  if (T.freeAt) return takenFree(dt);
+  const push = H.on ? len3(...w) : 0, X = SPAX, way = push ? D.reduce((n, d, i) => n - d * (X.f[i] * w[0] + X.r[i] * w[1] + X.u[i] * w[2]), 0) : 0, against = way > 0.35 && push > 0.3; // prettier-ignore
+  T.strain = lerp(T.strain || 0, against ? (H.boosting ? 1 : 0.75) : 0, 1 - Math.exp(-3 * dt));
+  takenTug(dt);
+  // pulling
+  CHASE.push = T.strain;
+  if (against) {
+    T.burn += dt * (H.boosting ? 1.5 : 1);
+    takenOnce("go", () => (sfx("shipheavy", null, 1), m ? say(m, "She won't. She won't hold.", 1.8) : takenTell("Forward. Everything forward.", 2)));
+    L.shiver = Math.max(L.shiver, 0.3 + T.burn * 0.1);
+    stageShake(0.1 + T.burn * 0.045, 0.3);
+    H.joltV[0] -= dt * 2.4;
+  }
+  if (T.burn > 3) takenOnce("rib", () => (sfx("adtear", null, 1), stageShake(0.8, 0.8), takenSpray(0, 14), (H.joltV[1] += 0.9), takenTell("A rib goes. You feel it in the seat.", 2.4)));
+  if (T.burn > 6) return takenLost("fought", 3.4, () => (sfx("adtear", null, 0.8), sfx("adzap", null, 0.6), (H.lit = 0.9), (H.joltV[0] += 1.1), takenLamps(0.15), PLACE.kit && (PLACE.kit.steamOn = true), m ? say(m, "Stop. You're tearing her apart.", 2.2) : takenTell("The drive coughs twice, and is only metal.", 3.2)));
+  // shooting: your own shots, against a cable no thicker than a wrist
+  if (takenShots()) return;
+  // letting go: nothing held, nothing fired. The line feels it
+  if (H.on ? push < 0.1 && !H.fire : true) T.loose += dt;
+  else T.loose = Math.max(0, T.loose - dt * 2);
+  T.soft = lerp(T.soft || 0, clamp((T.loose - 2.6) / 1.5, 0, 0.8), 1 - Math.exp(-3 * dt));
+  if (T.loose > 3.4) takenOnce("ease", () => (sfx("takenhum", null, 0.7), takenTell("It eases. As if somebody at the other end had felt you let go.", 4)));
+  if (T.loose > 7.5) return takenLost("still", 3, () => (takenLamps(0.3), (T.taut = 1), m && say(m, "It's listening to us.", 2)));
+  if (t > 30) takenLost(T.burn > 1.5 || T.hp < 9 ? "fought" : "still", 2.5, () => (takenLamps(0.15), sfx("adzap", null, 0.6)));
+}
+function takenLost(how, secs, f) {
+  const T = TAKEN;
+  takenFact("line", (T.way = how));
+  T.over = T.t + secs;
+  CHASE.push = 0;
+  score("none", 1.5);
+  f();
+  HELM.away = { k: "taken", t: 9, said: 99 };
+  T.dy = T.dp = 0;
+  if (HELM.on) ((T.dy = clamp(spTurn(HELM.aim[0] - SPACE.ship.yaw), -2, 2)), (T.dp = HELM.aim[1] - SPACE.ship.pitch));
+  else HELM.away = null;
+}
+// did a shot of yours meet the line?
+function takenShots() {
+  const T = TAKEN, L = T.line, g = takenOut(TK.a, ...TAKEN_GRIP[0]), D = TAKEN_WAY; // prettier-ignore
+  for (const s of SPSHOTS) {
+    if (!s.on || !s.mine || s.taken) continue;
+    const x = s.x - g[0], y = s.y - g[1], z = s.z - g[2], u = x * D[0] + y * D[1] + z * D[2]; // prettier-ignore
+    if (u < 4 || len3(x - D[0] * u, y - D[1] * u, z - D[2] * u) > (s.heavy ? 4.5 : 2.6)) continue;
+    s.taken = true;
+    s.on = false;
+    T.hp -= s.heavy ? 5 : 1;
+    T.loose = 0;
+    L.shiver = 0.9;
+    for (let i = 0; i < 4; i++) spBitNew(4, s.x, s.y, s.z, spWild(14), spWild(14), spWild(14), 0.5, 0.14, 0, 1.7, 1, 0.4);
+    sfx("clank", null, 0.4);
+    if (T.hp > 0) continue;
+    T.freeAt = T.t;
+    T.taut = 0;
+    L.cut = 1;
+    L.on = 1;
+    sfx("takensnap", null, 1);
+    stageShake(0.8, 0.6);
+    ((HELM.joltV[0] -= 1.2), (HELM.joltV[2] -= 0.7));
+    score("none", 0.6);
+    takenFact("line", (T.way = "cut"));
+    return true;
+  }
+  return false;
+}
+// cut: she is yours again, for as long as it takes two more to find you. A quick hop, at the right time, and one goes by
+function takenFree(dt) {
+  const T = TAKEN, L = T.line, H = HELM, u = T.t - T.freeAt, m = takenMan(); // prettier-ignore
+  T.soft = 0;
+  if (u > 0.9) takenOnce("free", () => (m ? say(m, "You cut it. You cut it!", 1.6) : takenTell("It lets go. She is yours. Go.", 2)));
+  if (u > 3) takenOnce("more", () => (sfx("takencome", null, 1), takenTell("Then you see the others.", 1.8), (L.on = 3), (L.fly[1] = L.fly[2] = 0.02), (T.come = [0, 0, -1.3])));
+  if (u > 3) for (const n of [1, 2]) {
+    if (T.told["bite" + n] || (T.come[n] += dt) < 0) continue;
+    L.fly[n] = clamp(1 - (1 - T.come[n] / 2.6) ** 2, 0.01, 1);
+    if (T.come[n] < 2.6) continue;
+    if (!T.missed[n] && H.on && (H.dashT >= 0 || H.boosting)) ((T.missed[n] = true), (T.come[n] = -0.8), (L.fly[n] = 0.01), sfx("takencome", null, 0.7), stageShake(0.3, 0.3), takenTell("Past you. By a hand.", 1.4));
+    else takenBite(n, 1);
+  } // prettier-ignore
+  if (T.told.bite1) ((T.taut = 1), takenTug(dt, T.told.bite2 ? 1.6 : 1));
+  if (T.told.bite1 && T.told.bite2) takenLost("cut", 2.6, () => (score("dread", 1.5), takenLamps(0.15), sfx("adzap", null, 0.5)));
 }
 function takenSpray(n, k) { const p = takenOut([0, 0, 0], ...TAKEN_GRIP[n]); for (let i = 0; i < k; i++) spBitNew(i % 3 ? 4 : 3, p[0], p[1], p[2], spWild(22), 6 + spWild(12), spWild(22), 0.9, i % 3 ? 0.12 : 0.5, i % 3 ? 0 : 2, i % 3 ? 1.6 : 0.2, i % 3 ? 0.9 : 0.2, i % 3 ? 0.4 : 0.22); } // prettier-ignore
 // four: you have lost. She comes round, and what was ahead of you slides out of the window
 function takenGive() {
-  const T = TAKEN;
+  const T = TAKEN, S = SPACE.ship; // prettier-ignore
   takenTo("swing");
-  T.swing = [SPACE.ship.yaw, SPACE.ship.pitch, SPACE.ship.roll];
-  T.swing[0] = Math.atan2(Math.sin(T.swing[0]), Math.cos(T.swing[0]));
-  T.from[0] = SPACE.ship.at[0];
-  T.from[1] = SPACE.ship.at[1];
-  T.from[2] = SPACE.ship.at[2];
+  T.over = 0;
+  T.swing = [spTurn(S.yaw), S.pitch, S.roll];
+  T.from = [...S.at];
   T.line.shiver = 0.6;
+  T.taut = 1;
+  T.soft = 0;
+  T.hang = [...S.at];
   sfx("takencreak", null, 0.9);
   hudLine("");
 }
+// (she hangs on the line: where she is, is ours to say, whether you sit or walk)
+function takenHang(dt, x, y, z) {
+  const S = SPACE.ship, h = TAKEN.hang; // prettier-ignore
+  h[0] += x * dt, h[1] += y * dt, h[2] += z * dt; // prettier-ignore
+  for (let i = 0; i < 3; i++) ((S.at[i] = h[i]), (S.vel[i] = [x, y, z][i]));
+}
 function takenSwing(dt) {
-  const T = TAKEN, S = SPACE.ship, t = T.t, m = takenMan(), W = T.swing, long = Math.abs(W[0]) > 1 ? 7.5 : 3, k = smooth(clamp(t / long, 0, 1)); // prettier-ignore
-  takenTurn(lerp(W[0], 0, k), lerp(W[1], 0, k) - Math.sin(k * 3.1416) * 0.06, lerp(W[2], 0, k) + Math.sin(k * 3.1416) * 0.2);
-  T.eyes = [0, 0.02];
+  const T = TAKEN, t = T.t, m = takenMan(), W = T.swing, long = Math.abs(W[0]) > 1 ? 6 : 2.5, k = smooth(clamp(t / long, 0, 1)); // prettier-ignore
+  if (HELM.on && !HELM.away) HELM.away = { k: "taken", t: 9, said: 99 };
   T.v = 9 * k;
-  S.at[0] += T.v * dt;
+  takenHang(dt, T.v, 0, 0);
+  takenTurn(lerp(W[0], 0, k), lerp(W[1], 0, k) - Math.sin(k * 3.1416) * 0.06, lerp(W[2], 0, k) + Math.sin(k * 3.1416) * 0.2);
   if (t > 1) takenOnce("dark", () => (takenLamps(0.12), sfx("shipwind", null, 0.3)));
   if (t > 2) takenOnce("lose", () => (m ? say(m, takenHome() ? "The lamps. They're going." : "Where is it taking us?", 2) : takenTell(takenHome() ? "The lamps of the row slide out of the window, one by one." : "Whatever way you were going, it isn't this one.", 3.4)));
   if (t > long + 0.8) takenPullOpen();
 }
 
-// ---------- five: the long pull. First one hull, then ten, then thousands ----------
+// ---------- five: the long pull, on your own feet in your own ship. First one hull, then ten, then thousands ----------
 const TAKEN_PULL = { one: 0.075, ten: 0.3, flank: 0.325, all: 0.47, lamp: 0.66, near: 0.9 }; // parts of the way
+const TAKEN_SWITCH = [1.98, 0.86, 0.45], TAKEN_HOOK = [-1.0, 1.47, -1.99], TAKEN_VALVE = [-4.86, 1.42, 1.98]; // your head lamp's switch; where the mask hangs; what is left in the jugs' line // prettier-ignore
+// the mask: one of it, on the hook by the crates
+function takenMaskMake() {
+  const r = roomAt(-1, 1, -1.5) || PLACE.kit.hold, m = new Mover("taken:mask", r, TAKEN_HOOK), w = { wear: 1, solid: false }; // prettier-ignore
+  m.box(-0.075, -0.09, -0.02, 0.075, 0.03, 0.045, [0.2, 0.21, 0.23], { ...w, kind: "rubber" });
+  m.box(-0.055, -0.01, 0.045, 0.055, 0.028, 0.055, [0.3, 0.5, 0.55], { ...w, glow: 0.02 });
+  m.box(-0.035, -0.085, 0.045, 0.035, -0.02, 0.095, [0.78, 0.45, 0.14], { ...w, glow: 0.02 });
+  for (const s of [-1, 1]) m.box(s * 0.075 - 0.006, -0.03, -0.045, s * 0.075 + 0.006, 0.11, -0.03, [0.42, 0.36, 0.22], { ...w, kind: "cloth", turn: [0, 0, s * 0.35] });
+  m.box(-0.008, 0.09, -0.05, 0.008, 0.25, -0.036, [0.42, 0.36, 0.22], { ...w, kind: "cloth" });
+  m.mat = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...TAKEN_HOOK, 1]);
+  Object.assign(m, { person: true });
+  PLACE.movers.push(m);
+  return m;
+}
 function takenPullOpen() {
-  const T = TAKEN, L = PLACE.space; // prettier-ignore
+  const T = TAKEN, L = PLACE.space, H = HELM; // prettier-ignore
   takenField();
   for (const t of T.old) if (t.mesh !== T.meshes.rope && t.mesh !== T.meshes.claw) t.hidden = true;
   for (const l of L.lights) if (l !== T.yard.light && l.home) l.on = 0;
   T.sun = T.sunTo = 0.03;
   T.sunL = len3(...DEAD_SUN);
-  T.reach = 0;
-  T.haze = 0;
-  T.u = 0;
-  T.x0 = SPACE.ship.at[0];
+  Object.assign(T, { reach: 0, haze: 0, u: 0, x0: T.hang[0], mask: "", winks: 0, wink: 0, slow: 1 });
   takenTo("pull");
-  T.eyes = [0, 0.03];
   score("dread", 4);
-  // one scene from here to the black: your own eyes, and two pictures from outside. Skipped, it is over
-  const scene = { id: "taken-pull", secs: 1e4, shots: [{ t: 1e4, get eyes() { return !T.film; }, at: (k, st, C) => { const f = T.film; if (!f) return; TAKEN.out = f.at(clamp(f.st / f.t, 0, 1)); CHASE.out = true; C.fov = f.fov; C.roll = 0; for (let i = 0; i < 3; i++) C.eye[i] = HELM_EYE[i]; } }], done: () => takenBlack() }; // prettier-ignore
-  stagePlay(scene);
+  if (H.on) hudTell(PLAYWITH.now === "keys" ? "Your stick moves nothing. F: get up" : "Your stick moves nothing. Get up", 6);
+  takenPullCans();
+}
+// what there is to do on the way
+function takenPullCans() {
+  const T = TAKEN, P = TAKEN_PULL, m = takenMan(), hand = (s, at, n, form = "flat") => (handTouch(s, { at, n, form }, 0.3), worldAfter(0.6, () => handFree(s, 0.5))); // prettier-ignore
+  takenCan("drive", { say: "Try the drive", at: [1.98, 0.86, -0.45], near: 1.6, on: () => T.u < P.ten, done: () => (hand(-1, [1.98, 0.86, -0.45], [-0.3, 1, 0]), sfx("switch", null, 0.7), sfx("adzap", null, 0.25), worldAfter(0.5, () => takenTell("A click. That's all of her that is left.", 2.6))) });
+  // your lamp, at a ship that has none
+  takenCan("wink", { say: () => (T.winks ? "Again" : "Blink your lamp at her"), at: TAKEN_SWITCH, near: 1.6, again: true, on: () => T.told.one && T.wink <= 0 && T.winks < 3 && T.u < P.all, done: () => {
+    hand(1, TAKEN_SWITCH, [-0.3, 1, 0]);
+    sfx("switch", null, 0.8);
+    T.wink = 1.5;
+    const n = ++T.winks;
+    takenFact("winked", n);
+    worldAfter(1.6, () => n === 1 ? (m ? say(m, "Hello?", 1.3) : takenTell("Two short, one long. Is anybody aboard.", 2.6)) : n === 2 ? takenTell("Something flashes back. It's your own lamp, in her glass.", 3.4) : m ? say(m, "Leave it. There's nobody.", 2) : takenTell("Nobody is.", 2));
+  } }); // prettier-ignore
+  if (m) takenCan("him", { say: "Talk to him", at: () => m.head(), near: 2.1, on: () => T.told.ten && !T.end && T.mask !== "hand", done: () => talkOpen(m, TAKEN_LAST(), () => m && personLook(m, null)) });
+  // the cold
+  takenCan("valve", { say: "Turn the last jug open", at: TAKEN_VALVE, near: 1.8, secs: 2.4, on: () => T.told.cold, tick: (k, on) => on && (handTouch(1, { at: TAKEN_VALVE, n: [0, 0, 1], form: "grip" }, 0.3), Math.random() < 0.05 && sfx("takencreak", null, 0.15)), done: () => (handFree(1, 0.4), sfx("adhiss", TAKEN_VALVE, 0.7), (T.air = Math.min(1, T.air + 0.3)), takenTell("A long breath of it, stale and good. Then the jug is empty too.", 3.4)) }); // prettier-ignore
+  takenCan("mask", { say: "Take the mask", at: TAKEN_HOOK, near: 1.9, done: () => { hand(-1, TAKEN_HOOK, [0, 0, -1], "take"); worldAfter(0.3, () => { T.mask = "hand"; sfx("cloth", null, 0.7); takenTell(m ? "One mask. There are two of you." : "One mask. It's enough, for one.", 3); }); } }); // prettier-ignore
+  takenCan("wear", { say: "Put the mask on", on: () => T.mask === "hand", near: 9, secs: 0.8, done: () => { T.mask = "you"; takenFact("mask", "you"); for (const s of [1, -1]) handFree(s, 0.7); T.air = Math.min(1, T.air + 0.15); T.breathe = 0; sfx("cloth", null, 0.8); m && say(m, "No, you're right. One of us should see where.", 2.6); } }); // prettier-ignore
+  if (m) takenCan("give", { say: "Hold it to his face", at: () => m.head(), near: 1.7, secs: 1.2, on: () => T.mask === "hand", tick: (k, on) => (T.toHim = on ? k : 0), done: () => { T.mask = "him"; T.toHim = 0; takenFact("mask", "him"); handFree(-1, 0.6); sfx("adbreath", null, 0.5); factAdd("cross.friend", 1); worldAfter(1, () => say(m, "You're an idiot. ...Thank you.", 2.6)); } }); // prettier-ignore
+}
+// where the mask is: on its hook, in your hand, before your mouth, over his
+function takenMaskPut(dt) {
+  const T = TAKEN, m = T.maskOn, c = CAMERA; // prettier-ignore
+  if (!m || !T.mask) return;
+  const f = [Math.cos(c.yaw), Math.sin(c.yaw)], M = m.mat, man = takenMan(); // prettier-ignore
+  let p, a = c.yaw; // prettier-ignore
+  if (T.mask === "hand") {
+    p = [c.eye[0] + f[0] * 0.42 + f[1] * 0.13, c.eye[1] - 0.15 + 0.3 * Math.sin(c.pitch), c.eye[2] + f[1] * 0.42 - f[0] * 0.13];
+    if (T.toHim > 0 && man) for (let i = 0, k = smooth(T.toHim); i < 3; i++) p[i] = lerp(p[i], man.head()[i] + [Math.cos(man.yaw) * 0.16, 0.1, Math.sin(man.yaw) * 0.16][i], k);
+    T.maskAt = p;
+    if (!T.maskHeld) ((T.maskHeld = true), handTouch(-1, { at: () => [T.maskAt[0], T.maskAt[1] - 0.05, T.maskAt[2]], n: () => [Math.cos(CAMERA.yaw), 0, Math.sin(CAMERA.yaw)], form: "round" }, 0.3));
+    a += Math.PI;
+  } else if (T.mask === "you") {
+    // (only its rim, low in your eyes)
+    const k = Math.sin(c.pitch), q = Math.cos(c.pitch), d = 0.075, u = -0.142; // prettier-ignore
+    p = [c.eye[0] + f[0] * (d * q - u * k), c.eye[1] + d * k + u * q, c.eye[2] + f[1] * (d * q - u * k)];
+  } else {
+    if (!man) return void (m.hidden = true);
+    const h = man.head(), y = man.headYaw ?? man.yaw; // prettier-ignore
+    p = [h[0] + Math.cos(y) * 0.13, h[1] - 0.02, h[2] + Math.sin(y) * 0.13];
+    a = y;
+  }
+  // (its front looks along its own z)
+  M[0] = Math.sin(a); M[2] = -Math.cos(a); M[8] = Math.cos(a); M[10] = Math.sin(a); M[12] = p[0]; M[13] = p[1]; M[14] = p[2]; // prettier-ignore
 }
 // speed on the way: slow at first, then faster than anything so big should go, then very slow
 function takenSpeed(u) {
   const a = smooth(clamp(u / 0.2, 0, 1)), b = smooth(clamp((1 - u) / 0.24, 0, 1)); // prettier-ignore
-  return (18 + 118 * a) * b + 7;
+  return (14 + 88 * a) * b + 7;
 }
-const takenFilm = (t, at, fov) => (TAKEN.film = { t, st: 0, at, fov });
 function takenPull(dt) {
-  const T = TAKEN, S = SPACE.ship, P = TAKEN_PULL, m = takenMan(), H = HELM, last = TAKEN_LANE - 560, u = (T.u = clamp((S.at[0] - T.x0) / last, 0, 1)), t = T.t; // prettier-ignore
-  if (T.film && (T.film.st += dt) > T.film.t) ((T.film = null), (T.out = null), (CHASE.out = false));
+  const T = TAKEN, P = TAKEN_PULL, m = takenMan(), H = HELM, last = TAKEN_LANE - 560, u = (T.u = clamp((T.hang[0] - T.x0) / last, 0, 1)), t = T.t; // prettier-ignore
+  if (H.on && !H.away) H.away = { k: "taken", t: 9, said: 99 }; // (you sat down again)
   // (while you two talk she isn't pulled past the picture)
   const want = takenSpeed(u) * (TALK.on && u > P.ten - 0.02 ? clamp((P.all - u) * 12, 0.12, 1) : 1);
   T.v += (want - T.v) * (1 - Math.exp(-0.6 * dt));
-  const rough = clamp(T.v / 136, 0, 1);
-  S.vel[0] = T.v;
-  S.vel[1] = Math.cos(t * 0.19) * 1.5;
-  S.vel[2] = Math.sin(t * 0.13) * 5 * (1 - u);
-  for (let i = 0; i < 3; i++) S.at[i] += S.vel[i] * dt;
-  S.at[1] += (T.from[1] - S.at[1]) * dt * 0.1;
-  S.at[2] += (T.from[2] - S.at[2]) * dt * 0.1 * (0.3 + u);
-  takenTurn(Math.sin(t * 0.17) * 0.035, Math.sin(t * 0.23) * 0.018 + 0.01, Math.sin(t * 0.11) * 0.09);
-  if (Math.random() < dt * 0.25 * (0.3 + rough)) ((T.line.shiver = 0.5), sfx("takencreak", null, 0.2 + 0.25 * rough), (H.joltV[1] -= 0.12));
+  const rough = clamp(T.v / 102, 0, 1);
+  takenHang(dt, T.v, Math.cos(t * 0.19) * 1.5 + (T.from[1] - T.hang[1]) * 0.1, Math.sin(t * 0.13) * 5 * (1 - u) + (T.from[2] - T.hang[2]) * 0.1 * (0.3 + u));
+  takenTurn(Math.sin(t * 0.17) * 0.035, Math.sin(t * 0.23) * 0.018 + 0.01, Math.sin(t * 0.11) * 0.05);
+  // she creaks; the harder ones you feel in your knees
+  if (Math.random() < dt * 0.25 * (0.3 + rough)) ((T.line.shiver = 0.5), sfx("takencreak", null, 0.2 + 0.25 * rough), (H.joltV[1] -= 0.12), H.on || stageShake(0.12 + 0.15 * rough, 0.5));
   if (Math.floor(t / 4.4) !== Math.floor((t - dt) / 4.4)) sfx("takenhum", null, 0.35);
   takenLamps(0.12);
+  // the lamps where you live: one flicker more with every hull, and out when the cold comes
+  const out = clamp((u - P.lamp + 0.06) / 0.1, 0, 1);
+  takenHold(lerp(0.75, 0.16, out) * (Math.sin(t * 2.7) * Math.sin(t * 7.1) > 0.72 - 0.3 * out ? 0.3 : 1));
+  // your head lamp blinked at her: two short, one long
+  if (T.wink > 0) T.wink -= dt;
+  const w = 1.5 - T.wink, lit = T.wink > 0 && (w < 0.18 || (w > 0.36 && w < 0.54) || w > 0.8); // prettier-ignore
   // one: a black thing that puts the stars out, then an edge of it
-  T.reach = u < P.one ? 520 * smooth(clamp(u / 0.05, 0, 1)) : lerp(520, 1500, smooth(clamp((u - P.one - 0.1) / 0.24, 0, 1)));
+  T.reach = (u < P.one ? 520 * smooth(clamp(u / 0.05, 0, 1)) : lerp(520, 1500, smooth(clamp((u - P.one - 0.1) / 0.24, 0, 1)))) * (T.wink > 0 ? (lit ? 1.9 : 0.25) : 1);
   if (u > 0.01) T.sunTo = u < P.ten ? 0.05 : 0.1;
-  if (u > P.one - 0.045) takenOnce("one", () => ((T.eyes = [0.62, 0.05]), m ? (personLook(m, [3, 1.6, 4]), say(m, "There. That's a ship.", 2)) : takenTell("A ship. No lamps.", 2.6)));
-  if (u > P.one + 0.045) takenOnce("one2", () => ((T.eyes = [0, 0.04]), m ? say(m, "Hello?", 1.3) : takenTell("You blink your head lamp at her: two short, one long. Is anybody aboard.", 4)));
-  if (u > P.one + 0.075) takenOnce("one3", () => (sfx("takenhum", null, 0.5), !m && takenTell("Nobody is.", 2.4)));
-  // ten; and with him the last talk, while they go by
-  if (u > P.one + 0.11) takenOnce("ten", () => ((T.haze = Math.max(T.haze, 0.02)), m ? (personLook(m, "you"), talkOpen(m, TAKEN_LAST(), () => personLook(m, [6, 1.6, 1]))) : takenTell("Another. And behind that one, another.", 3.4)));
+  if (u > P.one - 0.045) takenOnce("one", () => (takenEyes(0.62, 0.05), m ? (personLook(m, [3, 1.6, 4]), say(m, "There. That's a ship.", 2)) : takenTell("A ship, on the right. No lamps.", 2.6)));
+  // ten
+  if (u > P.one + 0.11) takenOnce("ten", () => (m ? (personLook(m, "you"), say(m, "Look at their windows. There's nobody in there. There hasn't been for longer than there's been me.", 5)) : takenTell("Another. And behind that one, another.", 3.4)));
   if (u > P.ten && !TALK.on) takenOnce("ten2", () => !m && takenTell("Not wrecks. A wreck stays where it died. These go where you go, as fast as you, all of them.", 5.5));
   T.haze += ((u < P.one ? 0 : u < P.all - 0.02 ? 0.05 : u > P.near ? 0.55 : 1.15) - T.haze) * (1 - Math.exp(-0.35 * dt));
-  // her flank, from so near that you could touch it: it goes by, and by, and far ahead, small, somebody has a lamp lit
-  if (u > P.flank && !TALK.on && u < P.all - 0.085) takenOnce("flank", () => {
-    const z = T.wall.z;
-    takenFilm(6, k => { const a = S.at; return [a[0] - lerp(62, 48, k), a[1] + lerp(5, 1, k), z + lerp(9, 13, k), a[0] + 170, a[1] + 1, a[2] - 14]; }, 0.95); // prettier-ignore
-    sfx("takencreak", null, 0.6);
-    m || takenTell("One of them goes by for as long as you can hold your breath.", 4);
-  });
+  // he gets up as well, and goes to the slot of window where you live: her flank is on that side
+  if (u > P.ten - 0.03 && !TALK.on) takenOnce("up", () => m && (personStand(m), personWalk(m, [[0.85, -1.0], [0.3, -0.75], [0.12, -0.1], [-0.9, -0.1], [-2.35, -1.05]], 1, -Math.PI / 2)));
+  if (u > P.flank && !TALK.on && u < P.all - 0.085) takenOnce("flank", () => (takenEyes(-1.15, 0.02), sfx("takencreak", null, 0.6), m ? (personLook(m, [-2.35, 1.5, -6]), say(m, "Come here. Come and look at this side.", 2.4)) : takenTell("On the left the stars go out. One of them goes by for as long as you can hold your breath.", 4)));
   // thousands
-  if (u > P.all - 0.035) takenOnce("strike", () => (scoreHit("reveal"), score("wonder", 3), (T.sunV = 0.3)));
+  if (u > P.all - 0.035) takenOnce("strike", () => (scoreHit("reveal"), score("wonder", 3), (T.sunV = 0.3), takenEyes(0.1, 0.05), m && u && personLook(m, [6, 1.5, 0])));
   if (u > P.all - 0.02) T.sunTo = 1;
-  if (u > P.all) takenOnce("all", () => {
-    // from behind and above her, out from under the flank: a ship as long as a street, no bigger than a crumb
-    takenFilm(8, k => { const a = S.at, q = smooth(k); return [a[0] - lerp(60, 330, q), a[1] + lerp(12, 74, q), a[2] + lerp(20, 96, q), a[0] + lerp(300, 1400, q), a[1] + lerp(-6, 30, q), a[2] - lerp(30, 40, q)]; }, 0.92); // prettier-ignore
-  });
-  if (u > P.all + 0.165 && !T.film) takenOnce("many", () => (m ? say(m, "How many is that?", 1.8) : takenTell("You try to count one row of them, and stop.", 4)));
+  if (u > P.all + 0.03) takenOnce("mfwd", () => m && !m.sitting && personWalk(m, [[-0.9, -0.1], [0.12, -0.1], [0.3, -0.8], [1.35, -0.72]], 1, 0.2));
+  if (u > P.all + 0.12) takenOnce("many", () => (m ? say(m, "How many is that?", 1.8) : takenTell("You try to count one row of them, and stop.", 4)));
   // the one lamp
   if (u > P.ten) { const k = Math.max(0.5 * clamp((u - P.ten) / 0.03, 0, 1), clamp((u - P.lamp + 0.07) / 0.07, 0, 1)); T.yard.lamp(k * (0.94 + 0.06 * Math.sin(time * 1.3))); } // prettier-ignore
-  if (u > P.lamp) takenOnce("lamp", () => (m ? say(m, "One light. I liked it better without.", 2.4) : takenTell("One light. Yellow. Somebody is at home.", 4)));
-  if (u > P.lamp + 0.1) takenOnce("side", () => {
-    // far off and flat: the thing that has been caught, and the one who has the other end
-    const y = T.yard.at;
-    takenFilm(6.5, k => { const a = S.at, q = smooth(k); return [a[0] - 74 + q * 16, a[1] + 7 + q * 13, a[2] - 34 + q * 20, y[0], y[1] + 10 + q * 26, lerp(a[2], y[2], 0.94)]; }, 0.5); // prettier-ignore
-  });
+  if (u > P.lamp) takenOnce("lamp", () => (m ? say(m, "One light. I liked it better without.", 2.4) : takenTell("One light, ahead. Yellow. Somebody is at home.", 4)));
   // no air: it goes slowly, and it isn't bad
-  if (u > P.lamp + 0.19 && !T.film) T.air = Math.max(0, T.air - dt * 0.05);
-  if (T.air < 0.9) takenOnce("cold", () => (score("grief", 5), sfx("adhiss", [-3, 1.4, 1], 0.4), m ? say(m, "Is it cold, or is it me?", 2) : takenTell("The scrubber has stopped. You notice it by how little you mind.", 5)));
-  if (T.air < 0.55) takenOnce("him2", () => m && (personLook(m, "you"), say(m, { promise: "Say it again.", name: "Ask me again.", nobody: "Cousin.", fear: "I'm not, now.", struck: "I should have asked.", breath: "Four. And six." }[takenFact("last")] || "Don't fall asleep before me.", 2.4))); // prettier-ignore
+  if (u > P.lamp + 0.03) takenOnce("cold", () => (score("grief", 5), sfx("adhiss", [-3, 1.4, 1], 0.5), m ? say(m, "Is it cold, or is it me?", 2) : takenTell("The scrubber has stopped. You notice it by how little you mind.", 4)));
+  if (T.told.cold) T.air = Math.max(T.mask === "you" ? 0.42 : 0, T.air - dt * (T.mask === "you" ? 0.012 : 0.034));
+  if (T.told.cold && !T.mask && T.air < 0.86) takenOnce("hook", () => takenTell(m ? "There was a mask. Where you live, on the hook." : "There was a mask, on the hook by the crates.", 4));
+  if (T.told.cold && (T.breathe = (T.breathe || 0) - dt) < 0) ((T.breathe = T.mask === "you" ? 3 : lerp(3.8, 2.3, T.air)), sfx("adbreath", null, T.mask === "you" ? 0.6 : 0.3), T.mask !== "you" && T.air < 0.8 && stageShake(0.07, 0.9));
+  if (T.air < 0.55) takenOnce("him2", () => m && T.mask !== "him" && (personLook(m, "you"), say(m, { promise: "Say it again.", name: "Ask me again.", nobody: "Cousin.", fear: "I'm not, now.", struck: "I should have asked.", breath: "Four. And six." }[takenFact("last")] || "Don't fall asleep before me.", 2.4))); // prettier-ignore
+  takenMaskPut(dt);
+  // heavy: your legs first, then your eyes
+  if (T.air < 0.6 && !H.on && !STAGE.grip) stageGrip({ slow: lerp(0.35, 0.6, T.air), why: "cold", most: 9.5 });
+  if (STAGE.grip && STAGE.grip.why === "cold" && (STAGE.grip.t > 1 || H.on)) stageGrip(null); // (said anew: it goes on getting heavier)
   STAGE.fadeTo = T.air < 0.75 ? clamp(0.35 + T.air, 0, 1) - (0.5 + 0.5 * Math.sin(t * 1.1)) * 0.3 * (0.75 - T.air) : 1;
   STAGE.fadeV = 0.6;
-  if (u > P.near) takenOnce("near", () => (worldNear("gather"), sfx("takencome", null, 0.3)));
+  if (u > P.near) takenOnce("near", () => (sfx("takencome", null, 0.3), T.mask === "you" && takenTell("A yard. A crane. And your ship, going into its arms like a tired child.", 4.5)));
   if (u > P.lamp) worldNear("gather");
-  if ((T.air <= 0.12 || u >= 0.999) && !T.end) ((T.end = true), stageStop(false));
+  if ((T.air <= 0.1 || u >= 0.999) && !T.end) ((T.end = true), takenBlack());
 }
-// your eyes shut
+// your eyes shut, wherever you are
 function takenBlack(now) {
   const T = TAKEN;
   if (T.k === "black" || T.k === "table") return;
   takenTo("black");
   if (TALK.on) ((TALK.done = null), talkShut());
   stageSub("");
-  T.film = T.out = null;
+  stageGrip(null);
+  takenCannot();
+  stageActStop();
   CHASE.out = false;
+  if (!now && !HELM.on) lowSet(true); // (your knees)
   stageFade(0, now ? 0.05 : 1.6);
   score("none", 3);
   if (!now) (sfx("takenclamp", null, 0.5), stageShake(0.3, 0.6));
@@ -625,15 +746,12 @@ Object.assign(SFX, {
   takenclamp: k => (k.tone("sine", 70, 28, 0.9, 0.9), k.nz(0.2, 1500, 160, 0.5), k.tone("triangle", 190, 181, 1.4, 0.13), k.nz(0.7, 500, 120, 0.2, "lowpass", 0.7, 0.4)),
 }); // prettier-ignore
 
-// ---------- six: the table. You wake on it, in the Gather (Yard's room `table`), and stand up from it ----------
-// Three scenes to look on (the waking, the shutting, the helmet) and between them what you do. TABLE.on while it lasts; skipping any of it leaves the same world.
-// Facts: taken.act "quiet" "asked" "fought" "looked" "hummed" "pin" · taken.name · taken.rush · taken.ate "yes" "asked" "no" · taken.fork · taken.asked (after him) · taken.label (her words for you)
+// ---------- six: the table. You wake on it, in the Gather (Yard's room `table`), in straps, and stand up from it ----------
 const TAKENT = { on: false, t: 0, toll: null, ring: null, ringK: 0, ringT: 0, shut: 0, helm: null, bits: null, bowl: null, eat: 0, light: 0, beats: [], amber: 0 }; // prettier-ignore
-const TAKEN_EYE = { lie: [18.86, 1.03, 27.88], sit: [19.36, 1.62, 28] };
-const TAKEN_VIEW = [19.36, 1.5, 27.66]; // between her face and the lamp
-const TAKEN_BOWL = [19.66, 0.86, 27.69]; // beside your knee
+const TAKEN_EYE = { lie: [18.86, 1.03, 27.88] };
+const TAKEN_BOWL = [20.62, 0.8, 25.5]; // on the small table
 const TAKEN_STOOL = [21.6, 0.47, 29.2];
-const takenSays = (text, secs) => TAKENT.toll && (STAGE.on ? stageSub(text, TAKENT.toll, secs) : say(TAKENT.toll, text, secs)); // (in a film: low in the picture)
+const takenSays = (text, secs) => TAKENT.toll && (stageSub(text, TAKENT.toll, secs)); // (low in the picture: you don't always look at her)
 // beats of the table that go on while you talk (a scene's own beats stop with it)
 const takenIn = (secs, f) => TAKENT.beats.push([TAKENT.t + secs, f]);
 function takenBoxes(name, make) {
@@ -717,7 +835,18 @@ function takenHelmMake() {
 }
 // one item of hers out of nothing, in her hand
 const takenGives = (kind, i) => { const it = itemMake({ name: "taken:" + kind, kind: ITEM_SHAPES[kind] ? kind : "tin", at: [19.1, 0.84, 27.7], hidden: false }); if (i !== undefined) itemTake(it, TAKENT.toll, i); return it; }; // prettier-ignore
-const takenMovers = list => { for (const m of list) { const i = PLACE.movers.indexOf(m); if (i >= 0) PLACE.movers.splice(i, 1); } }; // prettier-ignore
+// ---------- the straps: two over you, one round your right hand, which was drawn in a hurry ----------
+const TAKEN_CUFF = [19.32, 0.85, 28.2];
+function takenStraps() {
+  const belt = [0.42, 0.29, 0.17], iron = [0.55, 0.5, 0.44], w = { wear: 1 }, over = (m, x, a, b, top, wide) => { const n = 6, P = Array.from({ length: n + 1 }, (_, i) => { const k = i / n; return [lerp(a, b, k), 0.818 + (top - 0.818) * Math.max(0, Math.sin(k * 3.1416)) ** 0.55]; }); for (let i = 0; i < n; i++) { const [z0, y0] = P[i], [z1, y1] = P[i + 1], l = Math.hypot(z1 - z0, y1 - y0) / 2 + 0.004, z = (z0 + z1) / 2, y = (y0 + y1) / 2; m.box(x - wide, y - 0.004, z - l, x + wide, y + 0.004, z + l, belt, { ...w, kind: "cloth", turn: [Math.atan2(-(y1 - y0), z1 - z0), 0, 0], pivot: [x, y, z] }); } m.box(x - wide - 0.006, top - 0.004, (a + b) / 2 - 0.03, x + wide + 0.006, top + 0.012, (a + b) / 2 + 0.03, iron, w); }; // prettier-ignore
+  const at = f => takenBoxes("strap", m => (f(m), (m.mat = new Float32Array(ONE)))); // prettier-ignore
+  // (worn over the hips and the shins; the third is only a loop on a ring in the table)
+  const L = [at(m => over(m, 19.36, 27.6, 28.17, 1.135, 0.04)), at(m => over(m, 19.98, 27.65, 28.15, 1.065, 0.03)), at(m => { over(m, TAKEN_CUFF[0], TAKEN_CUFF[2] - 0.06, TAKEN_CUFF[2] + 0.06, 0.905, 0.024); m.box(TAKEN_CUFF[0] - 0.012, 0.815, TAKEN_CUFF[2] + 0.055, TAKEN_CUFF[0] + 0.012, 0.835, TAKEN_CUFF[2] + 0.085, iron, w); })]; // prettier-ignore
+  for (const m of L) m.hidden = false;
+  return L;
+}
+// open: they fall off the edges of the table
+const takenLoose = i => { const m = TAKENT.straps[i]; if (m && !m.hidden) ((m.hidden = true), sfx("rattle", [19.5, 0.8, 28], 0.35), sfx("cloth", null, 0.5)); }; // prettier-ignore
 
 function takenTable() {
   const T = TAKENT, U = PLACE.table; // prettier-ignore
@@ -728,15 +857,22 @@ function takenTable() {
   Object.assign(HELM, { on: false, k: 0, away: null, raid: null, plates: 5 });
   helmThumbs();
   CHASE.out = false;
+  stageGrip(null);
+  takenCannot();
+  lowSet(false);
+  BODY.low = 0;
   for (const q of [1, -1]) handFree(q, 0.01);
   if (HANDS.wear === "night") HANDS.wear = "day";
   hudLine("");
+  $("dot").style.visibility = "";
   bodyPlace(U.up[0], U.up[1], U.up[2]);
   saveNow(); // (from here on a save wakes you here)
   for (const p of PEOPLE) if (p.id !== "toll") p.hidden = true;
   let toll = PEOPLE.find(p => p.id === "toll" && !p.gone);
   if (!toll) toll = folkPut("toll", 19.42, 27.28, Math.PI / 2 + 0.25);
-  Object.assign(T, { on: true, t: 0, toll, ringK: 0, ringT: 0, ringTo: 0, shut: 0, shutTo: 0, glass: null, ringDone: false, hands: false, eat: 0, beats: [], amber: 0, sat: false, blown: false, acts: [], over: false, place: PLACE, lamp: PLACE.L && PLACE.L.t0 ? (PLACE.L.t0.on || 1) * 0.44 : 0.44 }); // prettier-ignore
+  Object.assign(T, { on: true, t: 0, w: 0, f: 0, toll, ringK: 0, ringTo: 0, shut: 0, shutTo: 0, glass: null, ringDone: false, hands: false, eat: 0, beats: [], amber: 0, blown: false, over: false, place: PLACE, lamp: PLACE.L && PLACE.L.t0 ? (PLACE.L.t0.on || 1) * 0.44 : 0.44, // prettier-ignore
+    k: "straps", said: 0, line: takenStrapLine(), acted: "", grip: 0, forkAt: "table", open: false, up: false, seen: {}, steel: 0, wasAt: null, count: 0, door: 0, doorT: 0, rushT: 0, rushes: 0, quiet: 0, lift: 0, held: null }); // prettier-ignore
+  Object.assign(T, { nudge: null, turned: false, lastYaw: undefined, lines: null, free: false, pull: 0, asked: false, eaten: false, bowlUp: false, kn0: undefined, kn: undefined, beat: 0, smoke: 0, flash: 0, blink: 0, forkAt: "table" });
   delete SCENES.actors.toll;
   if (toll.sitting) personStand(toll);
   toll.hidden = false;
@@ -745,57 +881,37 @@ function takenTable() {
   T.ring = takenRingMake();
   T.ring.front.hidden = T.ring.back.hidden = false;
   T.helm = takenHelmMake();
+  T.straps = takenStraps();
   T.card = takenGives("card");
   T.fork = takenGives("fork");
-  T.fork.show = false;
+  itemSet(T.fork, [19.62, 0.83, 28.3], 0.5);
   T.card.show = false;
   T.bowl = takenGives("nbowlfull");
-  itemSet(T.bowl, [20.62, 0.8, 25.5], 0.4);
+  itemSet(T.bowl, TAKEN_BOWL, 0.4);
   T.empty = takenGives("nbowl");
   T.empty.show = false;
-  if (PLACE.doors.table) ((PLACE.doors.table.want = 0), (PLACE.doors.table.open = 0));
+  T.glass = takenGlass();
+  const D = PLACE.doors.table;
+  if (D) ((D.want = 0), (D.open = 0), (D.guard = () => (T.on && !T.over && !T.blown ? "Not before you've heard it" : "")));
   const e = TAKEN_EYE.lie, flat = [19.5, 0.93, 27.88, 20.36, 0.93, 27.92, 1]; // prettier-ignore
   bodyPose([[0, ...e, 0, 0.92, 0.12], [2, ...e, 0, 0.92, 0.12], [1e6, ...e, 0, 0.92, 0.12]], null);
   BODY.pose.legs = [[0, ...flat], [2, ...flat], [1e6, ...flat]];
-  takenWake();
+  T.cuffAt = [TAKEN_CUFF[0] + 0.03, TAKEN_CUFF[1], TAKEN_CUFF[2]];
+  handTouch(1, { at: () => T.cuffAt, n: [0, 1, 0], form: "loose" }, 0.01);
+  STAGE.fade = STAGE.fadeTo = 0;
+  score("none", 1);
+  takenStrapCans();
 }
-// one: light, a sound, hands that aren't yours
-function takenWake() {
-  const T = TAKENT, toll = T.toll, hand = (i, at, n, dur, grip, f) => armTouch(toll, i, at, n, dur, 0.25, grip || "palm", f); // prettier-ignore
-  STAGE.fade = 0;
-  stagePlay({
-    id: "taken-wake",
-    secs: 23,
-    shots: [{ t: 23, eyes: true }],
-    beats: [
-      [0.2, () => ((STAGE.fadeTo = 0), score("none", 1), sfx("folkfork", [19.4, 1.4, 27.2], 0.7))],
-      [1.6, () => stageSub("Breathing by itself. Good.", toll)],
-      [3.7, () => ((STAGE.fadeTo = 0.3), (STAGE.fadeV = 0.5), sfx("cloth", [19, 1, 28], 0.6))],
-      [4.6, () => ((STAGE.fadeTo = 0), (STAGE.fadeV = 1.4))],
-      [5.6, () => (T.gaze = { at: TAKEN_VIEW, t: 6, pull: 0.9 })],
-      [5.2, () => (hand(0, [19.02, 1.22, 27.93], [-0.3, -0.9, 0.1], 0.9, "palm", [0.2, -0.1, 1]), stageSub("No, stay down there a moment longer. It's better down there.", toll))],
-      [7.4, () => ((STAGE.fadeTo = 0.6), (STAGE.fadeV = 0.5))],
-      [8.3, () => ((STAGE.fadeTo = 0.15), (STAGE.fadeV = 1.6), hand(0, [19.02, 0.98, 27.92], [0, -1, 0], 0.7, "palm", [0.1, 0, 1]))],
-      [9.0, () => ((STAGE.fadeTo = 1), (STAGE.fadeV = 0.7))],
-      [10.2, () => (armRest(toll, 0, 0.8), (T.card.show = true), itemTake(T.card, toll, 1), armHold(toll, 1, [-0.06, 0.34, 0.3], [0.25, 0.9, 0.3], [0.8, 0, -0.6], 0.8, 0.55), personLook(toll, [19.1, 1.4, 27.4]))],
-      [11.6, () => takenSays("Runner. Forty years old, the ship.", 3)],
-      [15.2, () => (personLook(toll, "you"), takenSays("The other one I can't tell yet.", 2.8))],
-      [18.2, () => (itemPut(T.card, [19.42, 0.83, 27.74], 0.4), armRest(toll, 1, 0.5))],
-      [18.8, () => { T.hands = true; T.ringTo = 1; T.ringV = 0.55; sfx("ironPull", [19.1, 1, 27.8], 0.35); }], // prettier-ignore
-      [21, () => takenSays("Chin up. It's only cold for a moment.", 2.4)],
-    ],
-    done: () => {
-      STAGE.fadeTo = 1;
-      T.gaze = { at: TAKEN_VIEW, t: 2, pull: 2.5 };
-      T.card.show = true;
-      if (T.card.by) itemPut(T.card, [19.42, 0.83, 27.74], 0.4);
-      T.ringTo = 1;
-      T.ringV = 0.9;
-      T.hands = true;
-      personLook(toll, "you");
-      takenAsk();
-    },
-  }); // prettier-ignore
+const takenFrom = id => typeof isFrom === "function" && isFrom(id);
+// the first thing you do is what she remembers; a hand laid on her counts for more
+const TAKEN_MORE = { quiet: 0, asked: 1, looked: 1, away: 1, pin: 2, hummed: 2, fork: 3, fought: 4 };
+function takenDid(k, toll = 0) {
+  const T = TAKENT;
+  if (T.acted && TAKEN_MORE[T.acted] >= TAKEN_MORE[k]) return false;
+  T.acted = k;
+  takenFact("act", k);
+  if (toll) folkToll(toll);
+  return true;
 }
 // her hands on the ring's two sides
 function takenRingHand(o, i) {
@@ -804,104 +920,316 @@ function takenRingHand(o, i) {
   o[1] += 0.01;
 }
 const TAKEN_HANDS = [0, 1].map(i => o => takenRingHand(o, i));
-const takenFrom = id => typeof isFrom === "function" && isFrom(id);
-const takenAct = (k, toll = 0, f) => () => (takenFact("act", k), toll && folkToll(toll), f && f());
-function takenAsk() {
-  const T = TAKENT, toll = T.toll, you = () => { for (const s of [1, -1]) handFree(s, 0.5); }; // prettier-ignore
-  const wrist = () => {
-    handTouch(-1, { at: () => { const a = T.ringAt; return [a[0] + 0.02, a[1] - 0.07, a[2] - 0.09]; }, n: [0.2, 0.5, -0.8], form: "grip" }, 0.35); // prettier-ignore
-    sfx("cloth", null, 1);
-    stageShake(0.25, 0.3);
-    takenIn(2.6, you);
-  };
-  talkOpen(
-    toll,
-    {
-      start: "a",
-      nodes: {
-        a: {
-          say: ["You're awake. That's early."],
-          opts: [
-            ["Lie still", "quiet", takenAct("quiet", 1)],
-            ["Where am I?", "asked", takenAct("asked")],
-            ["Take hold of her wrist", "fought", takenAct("fought", -1, wrist)],
-            ["Look past her, at the door", "looked", takenAct("looked", 0, () => ((T.gaze = { at: [25.7, 1.2, 28], t: 1.8 }), personLook(toll, [25.7, 1.2, 28]), takenIn(2, () => personLook(toll, "you"))))],
-            ["Hum the note back at her", "hum", takenAct("hummed", 1, () => (takenFact("fork", true), sfx("folkfork", null, 0.5))), { need: () => takenFrom("choir"), tag: "Choir" }],
-            ["Look at how it shuts", "pin", takenAct("pin", 0, () => (T.gaze = { at: () => T.ringAt, t: 1.8 })), { need: () => takenFrom("tinker"), tag: "Tinker" }],
-            ["Count what's in the room", "count", takenAct("looked", 0, () => (T.gaze = { at: [24, 1.3, 23], t: 1.8 })), { need: () => takenFrom("guard"), tag: "Guard" }],
-            ["Feel your sleeve for the pick", "pick", takenAct("looked", 0, () => (handTouch(1, { at: [19.3, 1.0, 28.1], n: [0, -1, 0], form: "take" }, 0.5), takenIn(2, you))), { need: () => takenFrom("thief"), tag: "Thief" }],
-          ],
-        },
-        quiet: { say: ["Good. The ones who lie still hear how it goes on. The others only remember that it did."] },
-        asked: { say: ["On my table. In a little while, at my table. The one with the food is longer."] },
-        fought: { say: ["That's a good hand. Hold on, if it helps. It has never once made a difference to the ring."] },
-        looked: { say: ["Twelve steps. It isn't locked. By this evening you'll know why it needn't be."] },
-        hum: { say: ["...Again.", "More than thirty people have lain there. Not one of them ever gave it back to me in tune."] },
-        pin: { say: ["Hinge on the left. Pin on the right. You're allowed to look. I'm proud of the pin."] },
-        count: { say: ["Five helmets, one door, one of me. You count before you ask. I'll put that on the card."] },
-        pick: { say: ["It's on the small table, third from the left, with a label on it. It's a nice one. You'll have it back the day you don't need it."] },
-      },
-    },
-    takenShut,
-  ); // prettier-ignore
+// ---------- on the table: what she does, in her own time ----------
+const takenStrapLine = () => {
+  const T = TAKENT, toll = () => T.toll; // prettier-ignore
+  const shut = () => { if (T.ringDone) return; T.ringTo = T.ringK = 4; T.shut = T.shutTo = 1; T.ringDone = true; ringPut({ quiet: true }); T.amber = 1; }; // prettier-ignore
+  return [
+    [0.2, () => sfx("folkfork", [19.4, 1.4, 27.2], 0.7)],
+    [1.2, () => takenSays("Breathing by itself. Good.", 2.2)],
+    [2.6, () => ((STAGE.fadeTo = 0.35), (STAGE.fadeV = 0.8), sfx("cloth", [19, 1, 28], 0.6))],
+    [3.4, () => ((STAGE.fadeTo = 0.05), (STAGE.fadeV = 1.6))],
+    [4.0, () => ((STAGE.fadeTo = 1), (STAGE.fadeV = 0.9), (T.nudge = { at: [19.5, 1.32, 27.62], t: 2.4 }))],
+    [4.6, () => { T.card.show = true; itemTake(T.card, toll(), 1); armHold(toll(), 1, [-0.06, 0.34, 0.3], [0.25, 0.9, 0.3], [0.8, 0, -0.6], 0.6, 0.55); personLook(toll(), [19.1, 1.4, 27.4]); }], // prettier-ignore
+    [5.4, () => takenSays("Runner. Forty years old, the ship.", 2.6)],
+    [8.2, () => (personLook(toll(), "you"), takenSays("The other one I can't tell yet.", 2.4))],
+    [10.6, () => (itemPut(T.card, [19.42, 0.83, 27.74], 0.4), armRest(toll(), 1, 0.5))],
+    [11.3, () => { T.hands = true; T.ringTo = 1; T.ringV = 0.6; sfx("ironPull", [19.1, 1, 27.8], 0.35); }], // prettier-ignore
+    [12.2, () => takenSays("Chin up. It's only cold for a moment.", 2.4)],
+    // she bends over you, and it comes
+    [14.2, () => (personWalk(toll(), [[19.14, 27.27]], 0.5, Math.PI / 2 - 0.05), (toll().leanWant = 0.62), sfx("cloth", toll().pos, 0.7), (T.ringTo = 2), (T.ringV = 0.5), (T.nudge = { at: () => T.ringAt, t: 2 }))],
+    [16.8, () => ((T.ringTo = 4), (T.ringV = 1.1), takenBreathe())],
+    [18.7, () => ((T.shutTo = 1), (T.shutV = 2.4), sfx("ironPull", [19, 0.95, 27.9], 0.55))],
+    [19.1, () => (shut(), stageShake(0.9, 0.35), sfx("takenring", null, 1), T.acted || takenDid("quiet", 1), takenCannot("wrist"), takenCannot("fork"))],
+    [20, () => { T.hands = false; for (const i of [0, 1]) armRest(toll(), i, 0.7); toll().leanWant = 0.3; takenBreathe(); if (T.held === "wrist") ((T.held = null), handFree(1, 0.5)); T.forkAt = "her"; itemTake(T.fork, toll(), 1); armHold(toll(), 1, [-0.12, 0.34, 0.24], [0.1, 0.95, 0.2], [0.6, 0, 0.6], 0.6, 0.55); }], // prettier-ignore
+    [21, () => ((toll().leanWant = 0.5), armTouch(toll(), 1, [19.1, 1.04, 27.8], [0, -0.9, 0.4], 0.5, 0.55, "pinch"))],
+    [21.5, () => (scoreHit("toll"), ringTone(1), (T.amber = 1), (RING.blink = 1), stageShake(0.18, 2.4))],
+    [22.2, () => ((toll().leanWant = 0), armHold(toll(), 1, [-0.12, 0.42, 0.2], [0.1, 0.98, 0.1], [0.6, 0, 0.6], 0.7, 0.55), takenSays("Hear that? That's how I know where you are.", 3), takenFrom("choir") && (takenFact("fork", true), takenIn(6, () => takenTell("Her fork is one note. What answers it in the ring is another, a little lower.", 5))))], // prettier-ignore
+    [24.6, () => (armTouch(toll(), 0, [19.56, 1.09, 27.9], [0, -1, 0], 0.5, 0.5, "palm"), takenCannot("cuff"))],
+    [25.3, () => (takenLoose(0), takenLoose(2), handFree(1, 0.5), armTouch(toll(), 0, [20.02, 1.06, 27.9], [0, -1, 0], 0.5, 0.5, "palm"))],
+    [26.1, () => (takenLoose(1), armRest(toll(), 0, 0.6), takenSays("Sit up. Slowly.", 1.8), personWalk(toll(), [[19.9, 26.95], [20.6, 26.45], [21.6, 26.2]], 0.8, 2.3), (T.open = true), (T.openAt = T.t))],
+  ]; // prettier-ignore
+};
+// what you can do in the straps
+function takenStrapCans() {
+  const T = TAKENT, awake = () => T.w > 4.4 && !T.open; // prettier-ignore
+  // the right hand: it gives a little, each time you pull
+  takenCan("cuff", { say: () => "Work your hand loose", at: TAKEN_CUFF, secs: 2.6, on: () => awake() && !T.free, tick: (k, on) => {
+    T.pull = on ? k : 0;
+    if (on && Math.floor(T.t * 2.2) !== Math.floor((T.t - 1 / 60) * 2.2)) (sfx("rattle", TAKEN_CUFF, 0.3), stageShake(0.12, 0.25), k > 0.35 && takenOnceT("sore", () => takenSays("You'll only make it sore.", 1.8)));
+  }, done: () => { T.free = true; T.pull = 0; takenLoose(2); handTouch(1, { at: [19.18, 1.02, 28.1], n: [0, 1, 0], form: "loose" }, 0.35); T.held = null; } }); // prettier-ignore
+  // her wrist, once there is a ring in her hands: as long as you hold it, it does not come
+  takenCan("wrist", { say: "Take hold of her wrist", at: () => T.ringAt || TAKEN_RING_AT[0].p, near: 1.4, secs: 2.8, on: () => awake() && T.free && T.ringK > 0.9 && !T.ringDone && T.held !== "fork", tick: (k, on) => {
+    if (on && T.held !== "wrist") { T.held = "wrist"; handTouch(1, { at: () => { const a = T.ringAt, x = T.ringX, q = x[2] > 0 ? 1 : -1; return [a[0] + x[0] * 0.15 * q, a[1] + 0.02 + x[1] * 0.15 * q, a[2] + x[2] * 0.15 * q]; }, n: [0.2, 0.3, -0.8], form: "grip" }, 0.25); sfx("cloth", null, 1); takenDid("fought", -1); takenOnceT("grip", () => takenSays("That's a good hand. Hold on, if it helps.", 2.4)); } // prettier-ignore
+    T.grip = on ? 1 : 0;
+    if (on) stageShake(0.12 + 0.2 * k, 0.2);
+  }, done: () => ((T.grip = 0), takenSays("It has never once made a difference to the ring.", 2.4)) }); // prettier-ignore
+  // her fork, by your hand
+  takenCan("fork", { say: "Take her fork", at: () => T.fork.F.p, near: 1.3, on: () => awake() && T.free && T.forkAt === "table" && T.held !== "wrist", done: () => {
+    T.forkAt = "you";
+    T.held = "fork";
+    takenDid("fork");
+    sfx("folkfork", null, 0.6);
+    takenFact("fork", true);
+    handTouch(1, { at: () => [19.24, 1.1, 28.02], n: [0.2, 0.2, -0.8], form: "fist" }, 0.3);
+    takenIn(0.8, () => takenSays("That's mine. You may hear it. You may not have it.", 2.6));
+    takenIn(3.2, () => { T.forkAt = "her"; T.held = null; handFree(1, 0.5); itemTake(T.fork, T.toll, 1); sfx("cloth", null, 0.5); if (T.hands) return; armRest(T.toll, 1, 0.6); }); // prettier-ignore
+  } }); // prettier-ignore
+  if (takenFrom("choir")) takenCan("hum", { say: "Hum her note back", at: () => T.toll.head(), near: 2.4, on: () => awake() && !T.ringDone, done: () => (takenDid("hummed", 1), takenFact("fork", true), sfx("folkfork", null, 0.5), takenIn(0.9, () => takenSays("...Again. More than thirty people have lain there. Not one ever gave it back to me in tune.", 4.4))) }); // prettier-ignore
+  takenCan("ask", { say: "Ask her where you are", at: () => T.toll.head(), near: 2.4, on: () => awake() && T.w > 8 && !T.ringDone && T.ringTo < 2, done: () => (takenDid("asked"), takenSays("On my table. In a little while, at my table. The one with the food is longer.", 4)) }); // prettier-ignore
 }
-// two: it shuts. You hear what it is
-function takenShut() {
+const takenOnceT = (k, f) => TAKENT.seen[k] || ((TAKENT.seen[k] = true), f());
+// what your eyes do counts as well: the door, the pin of the ring, your face turned away
+function takenLooks(dt) {
+  const T = TAKENT, add = (k, on) => ((T.seen["t" + k] = on ? (T.seen["t" + k] || 0) + dt : 0), T.seen["t" + k]); // prettier-ignore
+  if (T.w < 5 || T.ringDone) return;
+  if (add("door", stageSeen([25.7, 1.2, 28], 0.3)) > 1.1) takenOnceT("door", () => { takenDid("looked"); personLook(T.toll, [25.7, 1.2, 28]); takenIn(1.6, () => personLook(T.toll, "you")); takenSays(takenFrom("guard") ? "Five helmets, one door, one of me. You count before you ask. I'll put that on the card." : "Twelve steps. It isn't locked. By this evening you'll know why it needn't be.", 4); }); // prettier-ignore
+  if (takenFrom("tinker") && T.ringK > 0.8 && T.ringK < 2.6 && add("pin", stageSeen(T.ringAt, 0.25)) > 1.4) takenOnceT("pin", () => (takenDid("pin"), takenSays("Hinge on the left. Pin on the right. You're allowed to look. I'm proud of the pin.", 4)));
+  if (T.ringK > 1.4 && T.turned && add("away", !stageSeen(T.ringAt, 1.15, 9)) > 0.9) takenOnceT("away", () => (takenDid("away"), takenSays("You needn't watch. Nobody has to watch.", 2.2)));
+}
+// off the table, on your own legs: as soon as you want to; if you don't, she helps you
+function takenUp(helped) {
+  const T = TAKENT, U = PLACE.table, F = SELF.ankle, [X, Z, W] = U.up, e = TAKEN_EYE.lie, y = spTurn(BODY.yaw); // prettier-ignore
+  if (T.up) return;
+  T.up = true;
+  T.k = "rising";
+  takenCannot();
+  bodyPose([[0, ...e, y, BODY.pitch, 0.12], [0.8, 19.1, 1.4, 28.02, y, BODY.pitch * 0.5, 0.05], [1.7, 19.46, 1.56, 28.4, lerp(y, W, 0.5), -0.15, 0], [2.7, X, WALK.eye - WALK.bob * 2, Z, W, 0, 0]], () => ((T.k = "feet"), (T.f = 0), takenRoomCans())); // prettier-ignore
+  BODY.pose.legs = [[0, 19.5, 0.93, 27.88, 20.36, 0.93, 27.92, 1], [0.8, 19.3, 0.93, 28, 20.1, 0.9, 28.1, 0], [1.7, 19.5, 0.92, 28.36, 19.6, 0.4, 28.88, 0], [2.7, X, 0.94, Z, X, F, Z, 0]]; // prettier-ignore
+  sfx("cloth", null, 0.8);
+  for (const i of [0, 1]) armRest(T.toll, i, 0.8);
+  if (helped) takenSays("Up. The table's wanted.", 1.8);
+  handTouch(-1, { at: [19.2, 0.815, 28.3], n: [0, 1, 0], form: "flat" }, 0.4);
+  takenIn(1.8, () => (handFree(-1, 0.5), sfx("stepSoft", null, 0.6)));
+}
+
+// ---------- in her room, on your own feet ----------
+const TAKEN_STEEL = [19.35, 0.765, 25.42]; // it lies with the things out of your pockets
+function takenRoomCans() {
   const T = TAKENT, toll = T.toll; // prettier-ignore
-  const shut = () => { if (T.ringDone) return; T.ringTo = T.ringK = 4; T.shut = T.shutTo = 1; T.ringDone = true; ringPut({ quiet: STAGE.on ? false : true }); T.amber = 1; }; // prettier-ignore
-  const sit = () => {
-    if (T.sat) return;
-    T.sat = true;
-    const a = [...TAKEN_EYE.lie], b = TAKEN_EYE.sit, y = Math.atan2(Math.sin(BODY.yaw), Math.cos(BODY.yaw)), flat = [19.5, 0.93, 27.88, 20.36, 0.93, 27.92, 1], up = [19.23, 0.93, 28, 20.06, 0.9, 28, 0]; // prettier-ignore
-    bodyPose([[0, ...a, y, BODY.pitch, 0.12], [1.1, 18.98, 1.26, 28, y * 0.4, 0.2, 0.05], [2.3, ...b, 0.08, -0.08, 0], [1e6, ...b, 0.08, -0.08, 0]], null);
-    BODY.pose.legs = [[0, ...flat], [2.3, ...up], [1e6, ...up]];
-    sfx("cloth", null, 0.8);
-    handTouch(1, { at: [19.2, 0.815, 28.27], n: [0, 1, 0], form: "flat" }, 0.5);
-    takenIn(2.6, () => handFree(1, 0.7));
-  };
-  const G = T.glass || (T.glass = takenGlass());
-  const hold = on => {
-    // the plate of polished steel: she holds it before you, and waits until you have looked
-    G.m.hidden = !on;
-    PLACE.mirrors = on ? [G.M] : (PLACE.mirrors || []).filter(M => M !== G.M);
-    if (!on) return void (armRest(toll, 0, 0.7), armRest(toll, 1, 0.7));
-    armTouch(toll, 0, [G.M.at[0] + 0.02, G.M.at[1] - 0.1, G.M.at[2] - 0.17], [0, 0, 1], 0.6, 0.5, "hold", [0.4, 0.6, 0.5]);
-  };
-  const lean = k => (toll.leanWant = k);
-  stagePlay({
-    id: "taken-shut",
-    secs: 24.6,
-    shots: [{ t: 24.6, eyes: true }],
-    beats: [
-      // she bends over you, and it comes
-      [0.05, () => (personWalk(toll, [[19.14, 27.27]], 0.5, Math.PI / 2 - 0.05), lean(0.62), score("none", 1.2), sfx("cloth", toll.pos, 0.7), (T.gaze = { at: [19.12, 1.52, 27.42], t: 2.2, pull: 2.4 }))],
-      [0.9, () => ((T.ringTo = 2), (T.ringV = 0.62), sfx("ironPull", [19, 1.2, 27.8], 0.3))],
-      [2.2, () => ((T.gaze = { at: [18.985, 1.2, 27.72], t: 1.6, pull: 3 }), takenBreathe())],
-      // (there it stops. The lens is dark, and looks at you)
-      [3.5, () => ((T.ringTo = 4), (T.ringV = 1.5), (T.gaze = { at: [19.15, 1.3, 27.62], t: 9, pull: 1.7 }), sfx("cloth", null, 0.5))],
-      [4.9, () => ((T.shutTo = 1), (T.shutV = 2.4), sfx("ironPull", [19, 0.95, 27.9], 0.55))],
-      [5.32, () => (shut(), stageShake(0.9, 0.35), sfx("takenring", null, 1))],
-      [5.5, () => ((T.gaze = { at: [19.12, 1.5, 27.45], t: 9, pull: 1.4 }), takenBreathe())],
-      // once more, to see that it holds: your head goes with it
-      [6.7, () => (sfx("rattle", null, 0.45), stageShake(0.45, 0.3), (BODY.pitch -= 0.05))],
-      [7.4, () => { T.hands = false; for (const i of [0, 1]) armRest(toll, i, 0.7); lean(0.3); T.fork.show = true; itemTake(T.fork, toll, 1); armHold(toll, 1, [-0.12, 0.34, 0.24], [0.1, 0.95, 0.2], [0.6, 0, 0.6], 0.6, 0.55); }], // prettier-ignore
-      [8.4, () => (lean(0.5), armTouch(toll, 1, [19.1, 1.04, 27.8], [0, -0.9, 0.4], 0.5, 0.55, "pinch"))],
-      [8.9, () => (scoreHit("toll"), ringTone(1), (T.amber = 1), (RING.blink = 1), stageShake(0.18, 2.4))],
-      [9.6, () => (lean(0), armHold(toll, 1, [-0.12, 0.42, 0.2], [0.1, 0.98, 0.1], [0.6, 0, 0.6], 0.7, 0.55))],
-      [10.2, () => (takenSays("Hear that? That's how I know where you are.", 3), takenFrom("choir") && takenIn(3.2, () => (takenFact("fork", true), takenTell("Her fork is one note. What answers it in the ring is another, a little lower.", 5))))],
-      [13.4, () => (takenSays("Sit up. Slowly.", 1.8), personWalk(toll, [[19.6, 27.0], [20.0, 27.24]], 0.7, 2.3))],
-      [14.2, () => sit(), true],
-      // your own hand goes to it before you have thought of it; and in the steel you see whose neck it is
-      [16.3, () => (armRest(toll, 1, 0.5), hold(true), sfx("clank", toll.pos, 0.2), (T.gaze = { at: [G.M.at[0], G.M.at[1] + 0.02, G.M.at[2]], t: 7, pull: 2.6 }))],
-      [17.6, () => handTouch(1, { at: takenThroat, n: [-0.9, 0.1, -0.3], form: "loose", along: [-0.25, 0.75, -0.6] }, 0.9)],
-      [18.5, () => (sfx("clank", null, 0.16), (RING.blink = 1), ringTone(0.25))],
-      [18.9, () => takenSays("People like to look once.", 2.2)],
-      [21.4, () => handFree(1, 1.1)],
-      [22, () => hold(false)],
-      [22.5, () => personWalk(toll, [[20.2, 27.05], [21.2, 27.0], [21.5, 27.75]], 1.05, Math.PI * 0.94)],
-    ],
-    done: skipped => { T.hands = false; shut(); sit(); hold(false); lean(0); handFree(1, 0.5); for (const i of [0, 1]) armRest(toll, i, 0.4); T.fork.show = true; if (!T.fork.by) itemTake(T.fork, toll, 1); if (skipped) personPlace(toll, 21.5, 27.75, Math.PI * 0.94); takenHelmet(); }, // prettier-ignore
-  }); // prettier-ignore
+  takenCan("neck", { say: "Feel your neck", secs: 0.9, on: () => T.f < 14 && !T.door && (T.held === null || T.held === "neck"), tick: (k, on) => {
+    if (on && T.held !== "neck") ((T.held = "neck"), handTouch(1, { at: takenThroat, n: [-0.9, 0.1, -0.3], form: "loose", along: [-0.25, 0.75, -0.6] }, 0.5));
+    if (!on && T.held === "neck") ((T.held = null), handFree(1, 0.6));
+  }, done: () => (sfx("clank", null, 0.2), (RING.blink = 1), ringTone(0.25), takenFact("felt", true), takenTell("Iron. It has the warmth of you already.", 2.6), takenIn(1.4, () => ((T.held = null), handFree(1, 0.8)))) }); // prettier-ignore
+  takenCan("steel", { say: "Pick up the steel", at: TAKEN_STEEL, near: 1.9, again: true, on: () => !T.steel && T.held === null, done: () => {
+    T.steel = 0.001;
+    T.wasAt = [BODY.x, BODY.z];
+    T.held = "steel";
+    sfx("clank", TAKEN_STEEL, 0.25);
+    handTouch(-1, { at: () => { const M = T.glass.M; return [M.at[0] - Math.sin(T.steelYaw) * 0.145, M.at[1] - 0.12, M.at[2] + Math.cos(T.steelYaw) * 0.145]; }, n: () => [-Math.cos(CAMERA.yaw), 0, -Math.sin(CAMERA.yaw)], form: "hook" }, 0.4); // prettier-ignore
+    takenOnceT("steel", () => (takenFact("saw", true), takenIn(1.6, () => ((RING.blink = 1), ringTone(0.25))), takenIn(2, () => takenSays("People like to look once.", 2))));
+  } }); // prettier-ignore
+  takenCan("down", { say: "Put it down", again: true, on: () => T.steel > 0.9, done: takenSteelDown });
+  takenCan("eat", { say: () => "Eat", at: () => (T.bowl.show ? T.bowl.F.p : TAKEN_BOWL), near: 1.8, secs: 3.4, on: () => T.bowl.show && T.held === null || T.held === "bowl", tick: takenEat, done: () => { // prettier-ignore
+    takenFact("ate", T.asked ? "asked" : "yes");
+    folkToll(1);
+    T.eaten = true;
+    T.empty.show = true;
+    T.bowl.show = false;
+    takenEat(0, false);
+    takenSays("That's right. You were nineteen hours on that line.", 2.6);
+  } }); // prettier-ignore
+  takenCan("talk", { say: "Talk to her", at: () => toll.head(), near: 2.3, again: true, on: () => !T.door && T.rushT <= 0 && T.held === null, done: () => talkOpen(toll, takenDeal(), () => ((T.quiet = 1.5), personLook(toll, "you"))) });
+}
+function takenSteelDown() {
+  const T = TAKENT;
+  T.steel = 0;
+  T.held = null;
+  handFree(-1, 0.4);
+  sfx("clank", TAKEN_STEEL, 0.2);
+  PLACE.mirrors = (PLACE.mirrors || []).filter(M => M !== T.glass.M);
+}
+// the plate: on the small table, or in your hand before your face
+function takenSteelPut(dt) {
+  const T = TAKENT, G = T.glass, M = G.m.mat, c = CAMERA; // prettier-ignore
+  G.m.hidden = false;
+  if (!T.steel) {
+    // (lying on its back)
+    M.set([0, 1, 0, 0, 1, 0, 0, 0, 0, 0, -1, 0, ...TAKEN_STEEL, 1]);
+    return;
+  }
+  T.steel += dt;
+  const k = smooth(clamp(T.steel / 0.5, 0, 1)), f = [Math.cos(c.yaw), Math.sin(c.yaw)], a = c.yaw + Math.PI + 0.12; // prettier-ignore
+  const q = clamp(c.pitch, -0.3, 0.2), to = [c.eye[0] + f[0] * 0.44, c.eye[1] - 0.03 + Math.tan(q) * 0.44, c.eye[2] + f[1] * 0.44]; // prettier-ignore
+  for (let i = 0; i < 3; i++) G.M.at[i] = lerp(TAKEN_STEEL[i], to[i], k);
+  G.M.n[0] = Math.cos(a);
+  G.M.n[2] = Math.sin(a);
+  T.steelYaw = a;
+  M.set([Math.cos(a), 0, Math.sin(a), 0, 0, 1, 0, 0, -Math.sin(a), 0, Math.cos(a), 0, ...G.M.at, 1]);
+  if (k > 0.8 && !(PLACE.mirrors || []).includes(G.M)) PLACE.mirrors = [...(PLACE.mirrors || []), G.M];
+  if (T.steel > 14 || len2(BODY.x - T.wasAt[0], BODY.z - T.wasAt[1]) > 1.1) takenSteelDown();
+}
+// both hands round the bowl: it is warm. Let go of the key, and it goes back
+function takenEat(k, on) {
+  const T = TAKENT, B = T.eaten ? T.empty : T.bowl; // prettier-ignore
+  if (on && T.held !== "bowl") {
+    T.held = "bowl";
+    score("warm", 4);
+    for (const s of [1, -1]) handTouch(s, { at: () => { const p = B.F.p, y = CAMERA.yaw; return [p[0] - Math.sin(y) * s * 0.075, p[1] + 0.01, p[2] + Math.cos(y) * s * 0.075]; }, n: () => [-Math.sin(CAMERA.yaw) * s, 0, Math.cos(CAMERA.yaw) * s], form: "round" }, 0.35); // prettier-ignore
+  }
+  if (!on && T.held === "bowl") ((T.held = null), handFree(1, 0.5), handFree(-1, 0.5));
+}
+function takenBowlPut(dt) {
+  const T = TAKENT, B = T.eaten ? T.empty : T.bowl, c = CAMERA, p = B.F.p, f = [Math.cos(c.yaw), Math.sin(c.yaw)]; // prettier-ignore
+  T.lift = clamp((T.lift || 0) + (T.held === "bowl" ? dt : -dt) * 1.6, 0, 1);
+  if (!T.lift && T.held !== "bowl") return void (T.bowlUp && ((T.bowlUp = false), sfx("clank", TAKEN_BOWL, 0.2), itemSet(B, TAKEN_BOWL, 0.4)));
+  T.bowlUp = true;
+  const k = smooth(T.lift), sip = 0.045 * Math.max(0, Math.sin(T.t * 3.2)) * k; // prettier-ignore
+  p[0] = lerp(TAKEN_BOWL[0], c.eye[0] + f[0] * 0.36, k);
+  p[1] = lerp(TAKEN_BOWL[1], c.eye[1] - 0.27 + sip, k);
+  p[2] = lerp(TAKEN_BOWL[2], c.eye[2] + f[1] * 0.36, k);
+  if (T.eaten) for (let i = 0; i < 3; i++) T.bowl.F.p[i] = p[i];
+}
+
+const TAKEN_LINE_SAYS = {
+  cut: ["Eleven hundred metres of good cable. You cut it with one gun, upside down.", "It's on your account. It was a very nice shot."],
+  fought: ["You tore two ribs out of her, pulling. Most let go after the first.", "Bett has her in now. She'll be mended better than she was."],
+  still: ["You took your hands off her. I felt it down the whole line.", "Everybody pulls. You'd be surprised how few people think of not pulling."],
+};
+const TAKEN_LAST_SAYS = {
+  promise: "He told them somebody would come and find him. He said it like the time of day.",
+  name: "He wouldn't give his name. He said there was one person who might ask.",
+  nobody: "He says he's your cousin. He says it very well.",
+  fear: "He was quite calm. He said the worst of it was over. I didn't correct him.",
+  struck: "He asked me for the old count of the struck. I had it. He read it to the end.",
+  breath: "He counts when he breathes. Four and six. I thought it was a code.",
+};
+// a real talk, when you go to her for one
+function takenDeal() {
+  const T = TAKENT, toll = T.toll, him = takenFact("man"); // prettier-ignore
+  const write = () => { armHold(toll, 0, [0.06, 0.24, 0.3], [-0.2, 0.7, 0.6], [0, 0.3, -0.9], 0.6, 0.5); sfx("cloth", toll.pos, 0.3); takenIn(2.4, () => armRest(toll, 0, 0.6)); }; // prettier-ignore
+  const mask = takenFact("mask") === "him" ? ["There was one mask in that ship, and he was wearing it. I've been wondering about you since."] : takenFact("mask") === "you" ? ["You had the mask on. He told them that was right, before anybody asked him."] : []; // prettier-ignore
+  const again = fact("taken.told"), had = k => fact("taken.said." + k), mark = (k, f) => () => (factSet("taken.said." + k, true), factSet("taken.told", true), f && f()); // prettier-ignore
+  return {
+    start: "a",
+    nodes: {
+      a: {
+        say: [again ? "Go on." : "You go into dead ships and bring me pieces. When she is whole, nobody aboard her wears a ring."],
+        opts: [
+          ["What do you want with pieces?", "want", mark("want", () => takenFact("deal", "asked")), { need: () => !had("want") }],
+          [`I'm not a label. I'm ${youName()}`, "name", mark("name", () => (takenFact("name", true), takenFact("deal", "name"), folkToll(1), write())), { need: () => !had("name") }],
+          ["Where is the man who was with me?", him, mark("him", () => takenFact("asked", true)), { need: () => him !== "never" && !had("him") }],
+          ["You first. The bowl", "first", mark("first", () => (T.asked = true)), { need: () => !T.eaten && !had("first") }],
+          ["Nothing", null, mark("nothing", () => takenFact("deal") || takenFact("deal", "nothing"))],
+        ].filter(o => !o[3] || o[3].need()).map(o => o.slice(0, 3)),
+      },
+      want: { say: ["What does anybody want with pieces.", "You'll see her when you walk out of that door. You can't not."] },
+      name: { say: [`${youName()}. With one word, that's all of it?`, "I'll write it on the back. The front is for what you are."] },
+      sold: { say: ["He woke first. He's gone on, with the trader, an hour ago. On his own two feet, and in my best blanket.", ...mask, TAKEN_LAST_SAYS[takenFact("last")] || "He asked about you. Twice."] },
+      stayed: { say: ["Then he's warmer than we are. One lamp's still lit on the big one, my mast can see it.", "Somebody trims it. That'll be him."] },
+      dead: { say: ["I see.", "There's a coat on your second seat. It stays where it is."] },
+      first: { say: ["If I wanted you dead I wouldn't waste the pepper."] },
+    },
+  }; // prettier-ignore
+}
+// what she says while she works, to somebody who is on their feet: [seconds after the last, words, how long, when]
+const takenRoomLine = () => {
+  const him = takenFact("man"), L = TAKEN_LINE_SAYS[takenFact("line")] || TAKEN_LINE_SAYS.still; // prettier-ignore
+  return [
+    [1.4, "You go into dead ships and bring me pieces. I feed you, I mend you, and I don't lie to you.", 5.2],
+    [2.6, "There's a bowl. Beans. There's pepper in it, that's Nell's doing.", 3.6, () => !TAKENT.eaten],
+    [3.5, L[0], 4],
+    [0.6, L[1], 3.6],
+    [2.5, him === "sold" ? "There were two cups in your ship." : him === "dead" ? "There's a coat on your second seat. I had them leave it where it is." : him === "stayed" ? "There's a second seat in your ship, set for somebody with longer legs than yours." : "One cup in your ship. One spoon. That's no way to live either.", 3.6],
+    [3, "The door's there. Walk to it. Everybody wants to, and I'd rather you did it now.", 4.2],
+  ]; // prettier-ignore
+};
+// ---------- the door: twelve steps, and the ring counts them ----------
+function takenDoor(dt) {
+  const T = TAKENT, toll = T.toll, D = [25.75, 28], d = len2(BODY.x - D[0], BODY.z - D[1]), hat = [TAKEN_STOOL[0], TAKEN_STOOL[1] + 0.13, TAKEN_STOOL[2]]; // prettier-ignore
+  const knock = v => (ringSound("count", v), (T.blink = 1), sfx("folkfork", toll.pos, 0.7));
+  if (!T.door) {
+    if (d > 3.4 && T.f < 62) return;
+    T.door = 1;
+    T.doorT = T.beat = 0;
+    T.far = d > 3.4;
+    takenCannot("talk");
+    if (T.steel) takenSteelDown();
+    if (T.far) takenSays("Then I'll show you from there.", 2);
+    score("none", 1);
+  }
+  T.doorT += dt;
+  const t = T.doorT;
+  if (T.door === 1) {
+    // your own: the nearer you come, the faster
+    const near = clamp(1 - d / 3.4, 0, 1);
+    if (d < 3.6 && (T.beat -= dt) <= 0) ((T.beat = lerp(1, 0.26, near)), ringSound("count", 0.25 + 0.7 * near), (RING.blink = 1), (T.amber = 1), stageShake(0.06 + 0.2 * near, 0.2), T.count++);
+    if (t > 0.6) takenOnceT("turn", () => (personLook(toll, "you"), T.far || takenSays("Twelve steps. That's what it does at twelve.", 2.8), toll.path || personWalk(toll, [[21.75, 26.7]], 0.8, 0.3)));
+    if (t < (T.far ? 1.8 : 3.6) && !(d < 0.75 && t > 1.6)) return;
+    // she strikes the fork, and it is quiet
+    armHold(toll, 1, [-0.1, 0.4, 0.24], [0.1, 0.95, 0.2], [0.6, 0, 0.6], 0.25, 0.55);
+    scoreHit("toll");
+    T.amber = 0.4;
+    T.door = 2;
+    T.doorT = 0;
+    takenSays("And that's me, letting it off. Now look at the hat.", 3);
+    personLook(toll, hat);
+    stageNudge(hat, 1.4);
+    return;
+  }
+  if (T.door === 2) {
+    // (it waits for your eyes, a little)
+    if (t < 3 || (!stageSeen(hat, 0.6) && t < 7)) return;
+    const n = Math.floor((t - (T.kn0 ??= t)) / 0.8);
+    if (n > (T.kn ?? -1) && n < 3) ((T.kn = n), knock([0.3, 0.6, 0.9][n]));
+    // (nobody stands beside it)
+    if (len2(BODY.x - hat[0], BODY.z - hat[2]) < 1.7) { takenOnceT("back", () => takenSays("Step back from it.", 1.2)); stageGrip({ to: () => { const x = BODY.x - hat[0], z = BODY.z - hat[2], l = len2(x, z) || 1; return [(x / l) * 1.6, (z / l) * 1.6]; }, slow: 0.5, why: "back", most: 1 }); T.shove = 0.4; } // prettier-ignore
+    if (t - T.kn0 > 2.2) takenOnceT("bang", () => ringSound("bang"));
+    if (t - T.kn0 < 2.49) return;
+    stageGrip(null);
+    takenBlow();
+    stageShake(1.4, 0.9);
+    T.door = 3;
+    T.doorT = 0;
+    T.label = false;
+    return;
+  }
+  if (T.door === 3) {
+    if (t > 3) takenOnceT("once", () => (personLook(toll, "you"), armRest(toll, 1, 0.8), score("grief", 5), takenSays("I show it once. I've never had to show it twice.", 3)));
+    if (t > 6.4) takenOnceT("card", () => {
+      if (!takenFact("deal")) takenFact("deal", "nothing");
+      if (!takenFact("ate")) takenFact("ate", "no");
+      const words = takenLabel();
+      takenFact("label", words);
+      T.card.show = true;
+      itemTake(T.card, toll, 0);
+      T.fork.by && armHold(toll, 1, [0.0, 0.26, 0.31], [0.6, 0.4, 0.6], [0, -0.4, 0.9], 0.6, 0.55);
+      armHold(toll, 0, [0.06, 0.24, 0.3], [-0.2, 0.7, 0.6], [0, 0.3, -0.9], 0.6, 0.5);
+      personLook(toll, [toll.pos[0] + 0.3, 1, toll.pos[2] + 0.2]);
+      sfx("cloth", toll.pos, 0.3);
+      takenSays(words, 3.4);
+    });
+    if (t > 10) takenOnceT("some", () => (personLook(toll, "you"), takenSays("There. Now you're somebody.", 2)));
+    if (t > 12) takenOnceT("open", () => (armRest(toll, 0, 0.6), armRest(toll, 1, 0.6), PLACE.doors.table && doorSet(PLACE.doors.table, true), takenSays("It isn't locked. None of them are.", 2.4), hudLine("Go and see what the pieces are for")));
+    // you go; or you don't, and she goes first
+    if (t > 12.5 && BODY.x > 25.2) return takenEnd();
+    if (t > 22) takenOnceT("lead", () => (personLook(toll, null), personWalk(toll, [[21.9, 27.2], [24.4, 27.9], [25.7, 28], [28.4, 27.6]], 1, null), takenSays("Come or stand there. It's the same door.", 2.4)));
+    if (t > 31) takenEnd();
+  }
+}
+// ---------- you run at her: it counts, she stands where she is, and stops it at two ----------
+function takenRush(dt) {
+  const T = TAKENT, toll = T.toll, x = toll.x - BODY.x, z = toll.z - BODY.z, d = len2(x, z), at = Math.abs(turnTo(BODY.yaw, Math.atan2(z, x))) < 0.7; // prettier-ignore
+  if (T.rushT > 0) {
+    T.rushT += dt;
+    if (T.rushT < 2 && (T.beat -= dt) <= 0) ((T.beat = 0.42), ringSound("count", 0.3 + 0.3 * T.rushT), (RING.blink = 1), (T.amber = 1), stageShake(0.3, 0.25));
+    if (T.rushT > 0.8) takenOnceT("stand" + T.rushes, () => takenSays(T.rushes > 1 ? "No." : "I can stand here longer than you can.", 1.8));
+    if (T.rushT > 2.1) takenOnceT("stop" + T.rushes, () => (armHold(toll, 1, [-0.1, 0.4, 0.24], [0.1, 0.95, 0.2], [0.6, 0, 0.6], 0.25, 0.55), scoreHit("toll"), (T.amber = 0.4), stageGrip(null), handFree(1, 0.9), handFree(-1, 0.9)));
+    if (T.rushT > 3.8) (takenOnceT("one", () => takenSays("Everybody gets one. That was a brave one.", 2.8)), armRest(toll, 1, 0.7), (T.rushT = -4), (T.quiet = 3));
+    return;
+  }
+  if (T.rushT < 0) return void (T.rushT = Math.min(0, T.rushT + dt));
+  if (T.door > 1 || TALK.on || d > 2.3 || !at || !(len2(BODY.vx, BODY.vz) > 2.4)) return;
+  T.rushT = 0.001;
+  T.beat = 0;
+  T.rushes++;
+  if (T.rushes === 1) (takenFact("rush", true), takenFact("deal", "rush"), folkToll(-1));
+  if (T.steel) takenSteelDown();
+  stageSub("");
+  sfx("cloth", null, 1.2);
+  for (const s of [1, -1]) handTouch(s, { at: () => [toll.pos[0] - 0.22 * Math.cos(CAMERA.yaw) - Math.sin(CAMERA.yaw) * s * 0.14, 1.3, toll.pos[2] - 0.22 * Math.sin(CAMERA.yaw) + Math.cos(CAMERA.yaw) * s * 0.14], n: () => [-Math.cos(CAMERA.yaw), 0, -Math.sin(CAMERA.yaw)], form: "loose" }, 0.45); // prettier-ignore
+  // (what stops you is round your neck)
+  stageGrip({ slow: 0.15, why: "the ring", most: 2.4 });
 }
 // the helmet goes: once
 function takenBlow() {
@@ -914,237 +1242,75 @@ function takenBlow() {
   T.flash = 1;
   T.smoke = 1;
   // (pieces of it go everywhere, and lie where they stop. One goes by your ear)
-  if (STAGE.on) H.fly.forEach((m, i) => { const a = i * 2.4, v = 2 + 3.5 * hash(i * 3.3); m.hidden = false; m.fly = { p: [s[0], s[1] + 0.14, s[2]], v: i ? [Math.cos(a) * v, 1.4 + 3 * hash(i), Math.sin(a) * v] : [-7.2, 2.6, -3.4], a: a, w: 9 + i }; }); // prettier-ignore
+  const x = BODY.x + 0.5 - s[0], z = BODY.z + 0.4 - s[2], l = len2(x, z) || 1; // prettier-ignore
+  H.fly.forEach((m, i) => { const a = i * 2.4, v = 2 + 3.5 * hash(i * 3.3); m.hidden = false; m.fly = { p: [s[0], s[1] + 0.14, s[2]], v: i ? [Math.cos(a) * v, 1.4 + 3 * hash(i), Math.sin(a) * v] : [(x / l) * 7.5, 2.4, (z / l) * 7.5], a: a, w: 9 + i }; }); // prettier-ignore
 }
-// three: what it does, shown on something nobody needs
-function takenHelmet() {
-  const T = TAKENT, toll = T.toll, st = [TAKEN_STOOL[0], TAKEN_STOOL[1] + 0.13, TAKEN_STOOL[2]]; // prettier-ignore
-  const knock = v => (armHold(toll, 1, [-0.1, 0.36, 0.28], [0.1, 0.95, 0.2], [0.6, 0, 0.6], 0.25, 0.55), ringSound("count", v), sfx("folkfork", toll.pos, 0.9), (T.blink = 1));
-  stagePlay({
-    id: "taken-helmet",
-    secs: 18.5,
-    shots: [{ t: 18.5, eyes: true }],
-    beats: [
-      [0.8, () => (personLook(toll, st), (T.gaze = { at: st, t: 9 }), takenSays("That one was a digger's. He went home. I kept the hat.", 3))],
-      [4.6, () => (score("none", 1), knock(0.2))],
-      [5.9, () => knock(0.5)],
-      [6.9, () => knock(0.8)],
-      [7.5, () => ringSound("bang")],
-      [7.79, () => (takenBlow(), stageShake(1.5, 0.9), (BODY.pitch -= 0.03))],
-      [11.4, () => (personLook(toll, "you"), armRest(toll, 1, 0.8), takenSays("I show it once. Then we never have to talk about it.", 3.2))],
-      [15.2, () => (score("grief", 5), takenSays("I've never had to show it twice.", 2.4))],
-    ],
-    done: () => (takenBlow(), personLook(toll, "you"), armRest(toll, 1, 0.5), takenDeal()),
-  }); // prettier-ignore
-}
-const TAKEN_LINE_SAYS = {
-  cut: ["Eleven hundred metres of good cable. You cut it with one gun, out of true, upside down.", "It's on your account. It was a very nice shot."],
-  fought: ["You tore two ribs out of her, pulling. Most let go after the first.", "Bett has her in now. She'll be mended better than she was."],
-  still: ["You took your hands off her. I felt it down the whole line.", "Everybody pulls. You'd be surprised how few people think of not pulling."],
-};
-const TAKEN_LAST_SAYS = {
-  promise: "He told them somebody would come and find him. He said it like the time of day.",
-  name: "He wouldn't give his name. He said there was one person who might ask.",
-  nobody: "He says he's your cousin. He says it very well.",
-  fear: "He was quite calm. He said the worst of it was over. I didn't correct him.",
-  struck: "He asked me for the old count of the struck. I had it. He read it to the end.",
-  breath: "He counts when he breathes. Four and six. I thought it was a code.",
-};
-// what she has for you, and what you have for her
-function takenDeal() {
-  const T = TAKENT, toll = T.toll, him = takenFact("man"), after = him === "never" ? "eatless" : "him"; // prettier-ignore
-  const write = () => { const c = T.card; armTouch(toll, 0, [20.36, 0.86, 27.78], [0, -1, 0], 0.6, 0.4, "palm"); sfx("cloth", toll.pos, 0.3); takenIn(2.4, () => armRest(toll, 0, 0.6)); return c; }; // prettier-ignore
-  // she talks as others tidy up: what is left of the helmet is set straight on its stool, and then she comes back
-  const tidy = () => {
-    personWalk(toll, [[21.55, 28.62]], 0.8, Math.PI / 2);
-    personLook(toll, TAKEN_STOOL);
-    T.gaze = { at: () => [toll.pos[0], 1.25, toll.pos[2]], t: 3, pull: 1.4 };
-    takenIn(1.7, () => armTouch(toll, 1, [TAKEN_STOOL[0] - 0.05, TAKEN_STOOL[1] + 0.14, TAKEN_STOOL[2] - 0.12], [0, -0.7, 0.7], 0.6, 0.5, "palm"));
-    takenIn(2.5, () => sfx("rattle", TAKEN_STOOL, 0.3));
-    takenIn(4.2, () => personLook(toll, "you"));
-    takenIn(5.2, () => (armRest(toll, 1, 0.7), personWalk(toll, [[21.5, 27.75]], 0.7, Math.PI * 0.94), (T.gaze = { at: [21.4, 1.35, 27.75], t: 2.5, pull: 1.4 })));
-  };
-  talkOpen(
-    toll,
-    {
-      start: takenFact("rush") ? "line" : "a",
-      nodes: {
-        a: {
-          say: ["You go into dead ships and bring me pieces. I feed you, I mend you, and I don't lie to you.", "When she is whole, nobody aboard her wears a ring."],
-          opts: [
-            ["What do you want with pieces?", "want", () => takenFact("deal", "asked")],
-            [`I'm not a label. I'm ${youName()}`, "name", () => (takenFact("name", true), takenFact("deal", "name"), folkToll(1), write())],
-            ["Go for her", null, () => ((T.rush = true), takenFact("rush", true), takenFact("deal", "rush"), folkToll(-1))],
-            ["Say nothing", "nothing", () => takenFact("deal", "nothing")],
-          ],
-        },
-        want: { say: ["What does anybody want with pieces.", "You'll see her when you walk out of that door. You can't not."], next: "line" },
-        name: { say: [`${youName()}. With one word, that's all of it?`, "I'll write it on the back. The front is for what you are."], next: "line" },
-        nothing: { say: ["No. I wouldn't either."], next: "line" },
-        line: { say: TAKEN_LINE_SAYS[takenFact("line")] || TAKEN_LINE_SAYS.still, next: after, run: tidy },
-        him: {
-          say: him === "sold" ? ["There were two cups in your ship."] : him === "dead" ? ["There's a coat on your second seat. I had them leave it where it is."] : ["There's a second seat in your ship, set for somebody with longer legs than yours."],
-          opts: [
-            ["Where is he?", him, () => takenFact("asked", true)],
-            ["It was only me", "only", () => takenFact("asked", "no")],
-          ],
-        },
-        sold: { say: ["He woke first. He's gone on, with the trader, an hour ago. On his own two feet, and in my best blanket.", "He asked about you. Twice.", TAKEN_LAST_SAYS[takenFact("last")] || "He didn't look back at the door. They do that when they mean to come back."], next: "eat" },
-        stayed: { say: ["Then he's warmer than we are. One lamp's still lit on the big one, my mast can see it.", "Somebody trims it. That'll be him."], next: "eat" },
-        dead: { say: ["I see.", "Then the coat stays."], next: "eat" },
-        only: { say: ["As you like. I write down what I'm told."], next: "eat" },
-        eatless: { say: ["One cup in your ship. One spoon. I had them look for a second. That's no way to live either."], next: "eat" },
-        eat: { say: ["Have you eaten?"], opts: null, next: null },
-      },
-    },
-    () => (T.rush ? ((T.rush = false), takenRush()) : takenEat()),
-  ); // prettier-ignore
-}
-// you go for her. It counts, she stands where she is, and stops it at two
-function takenRush() {
-  const T = TAKENT, toll = T.toll, b = TAKEN_EYE.sit, y = Math.atan2(Math.sin(BODY.yaw), Math.cos(BODY.yaw)); // prettier-ignore
-  const flat = [19.23, 0.93, 28, 20.06, 0.9, 28, 0], to = Math.atan2(toll.z - 28, toll.x - 20.1); // prettier-ignore
-  const count = v => (ringSound("count", v), (RING.blink = 1), (T.amber = 1));
-  bodyPose([[0, ...b, y, BODY.pitch, 0], [0.45, 20.2, 1.6, 28, to, 0.04, 0], [1.5, 20.3, 1.62, 27.98, to, 0.08, 0.02], [4.7, 20.28, 1.6, 28, to, 0.02, -0.02], [6.2, ...b, 0.05, -0.05, 0], [1e6, ...b, 0.05, -0.05, 0]], null); // prettier-ignore
-  BODY.pose.legs = [[0, ...flat], [0.45, 19.98, 0.95, 28, 20.42, 0.55, 28, 0], [4.7, 19.98, 0.95, 28, 20.42, 0.55, 28, 0], [6.2, ...flat], [1e6, ...flat]];
-  const back = () => { if (!BODY.pose || BODY.pose.t < 6) (bodyPose([[0, ...b, 0.05, -0.05, 0], [2, ...b, 0.05, -0.05, 0], [1e6, ...b, 0.05, -0.05, 0]], null), (BODY.pose.legs = [[0, ...flat], [2, ...flat], [1e6, ...flat]])); for (const s of [1, -1]) handFree(s, 0.4); }; // prettier-ignore
-  stagePlay({
-    id: "taken-rush",
-    secs: 9.4,
-    shots: [{ t: 9.4, eyes: true }],
-    beats: [
-      [0.05, () => { sfx("cloth", null, 1.2); score("fight", 0.4); for (const s of [1, -1]) handTouch(s, { at: () => [toll.pos[0] - 0.2, 1.3, toll.pos[2] + s * 0.14 + 0.04], n: [-1, 0, 0], form: "loose" }, 0.45); }], // prettier-ignore
-      [0.5, () => (count(0.2), score("none", 0.5))],
-      [1.3, () => count(0.45)],
-      [2.0, () => count(0.7)],
-      [2.2, () => takenSays("I can stand here longer than you can.", 2)],
-      [2.55, () => count(0.9)],
-      [3.6, () => (armHold(toll, 1, [-0.1, 0.4, 0.24], [0.1, 0.95, 0.2], [0.6, 0, 0.6], 0.25, 0.55), scoreHit("toll"), (T.amber = 0.4))],
-      [4.1, () => { for (const s of [1, -1]) handFree(s, 1.4); }], // prettier-ignore
-      [5.4, () => (armRest(toll, 1, 0.7), takenSays("Everybody gets one. That was a brave one.", 2.8))],
-    ],
-    done: () => (back(), armRest(toll, 1, 0.5), takenDeal()),
-  }); // prettier-ignore
-}
-// four: the bowl
-function takenEat() {
-  const T = TAKENT, toll = T.toll, set = TAKEN_BOWL; // prettier-ignore
-  const put = () => { if (T.bowl.by) itemPut(T.bowl, set, 0.3); else itemSet(T.bowl, set, 0.3); }; // prettier-ignore
-  stagePlay({
-    id: "taken-bowl",
-    secs: 9.6,
-    bars: false,
-    shots: [{ t: 9.6, eyes: true }],
-    beats: [
-      [0.1, () => (T.fork.by && itemSet(T.fork, [0, -9, 0], 0), (T.fork.show = false), toll.arms.forEach(a => a.holding && a.holding === T.fork && (a.holding = null)), personLook(toll, T.bowl.F.p), personWalk(toll, [[21.3, 26.9], [20.7, 26.32]], 0.95, -Math.PI / 2))],
-      [2.7, () => armTouch(toll, 1, [20.62, 0.84, 25.62], [0, -0.3, -1], 0.6, 0.5, "hold")],
-      [3.5, () => (itemTake(T.bowl, toll, 1), armHold(toll, 1, [-0.05, 0.1, 0.34], [0.2, 0.2, 0.95], [0.9, 0.2, 0], 0.7, 0.5))],
-      [4.2, () => (personLook(toll, "you"), personWalk(toll, [[20.3, 26.9], [20.12, 27.2]], 0.8, 2.25), (T.gaze = { at: () => [toll.pos[0], 1.35, toll.pos[2]], t: 5, pull: 2 }))],
-      [6.6, () => armTouch(toll, 1, [set[0] + 0.07, set[1] + 0.02, set[2]], [-1, 0, 0.2], 0.6, 0.5, "hold")],
-      [7.35, () => (put(), sfx("clank", set, 0.25), armRest(toll, 1, 0.8))],
-    ],
-    done: skipped => { if (skipped) personPlace(toll, 20.12, 27.2, 2.25); T.gaze = { at: [19.95, 1.3, 27.45], t: 2, pull: 2.5 }; put(); armRest(toll, 1, 0.4); personLook(toll, "you"); takenBowl(); }, // prettier-ignore
-  }); // prettier-ignore
-}
-function takenBowl() {
-  const T = TAKENT, toll = T.toll; // prettier-ignore
-  const ate = (k, n) => () => (takenFact("ate", k), n && folkToll(n));
-  talkOpen(
-    toll,
-    {
-      start: "a",
-      nodes: {
-        a: {
-          say: ["Beans. There's pepper in it, that's Nell's doing."],
-          opts: [
-            ["Eat", "yes", () => (ate("yes", 1)(), takenSpoon())],
-            ["You first", "first", ate("asked", 0)],
-            ["Push it away", "no", () => (ate("no", -1)(), (T.push = 0.001), handTouch(-1, { at: () => [T.bowl.F.p[0] - 0.07, 0.87, T.bowl.F.p[2]], n: [-1, 0, 0], form: "flat" }, 0.35), sfx("rattle", [20.1, 0.8, 28], 0.3), takenIn(1.6, () => handFree(-1, 0.5)))],
-          ],
-        },
-        yes: { say: ["That's right. All of it. You were nineteen hours on that line."] },
-        first: {
-          say: ["Of course."],
-          run: () => (armTouch(toll, 1, [TAKEN_BOWL[0] + 0.02, 0.92, TAKEN_BOWL[2]], [-0.2, -1, 0], 0.5, 0.5, "pinch"), takenIn(1.1, () => armHold(toll, 1, [-0.02, 0.5, 0.2], [0.3, 0.6, -0.4], [0, 0, -1], 0.6, 0.55)), takenIn(2.2, () => armRest(toll, 1, 0.7))),
-          next: "first2",
-        },
-        first2: { say: ["If I wanted you dead I wouldn't waste the pepper."], opts: [["Eat", "yes", () => (ate("yes", 1)(), takenFact("ate", "asked"), takenSpoon())], ["I'm not hungry", "no", ate("no", 0)]] },
-        no: { say: ["It'll stand there. It'll be cold in an hour, and you'll eat it cold. I'm not offended."] },
-      },
-    },
-    takenLeave,
-  ); // prettier-ignore
-}
-// both hands round it: it is warm. For that long there is nothing else
-const takenSpoon = () => { const T = TAKENT; T.eat = 0.001; for (const s of [1, -1]) handTouch(s, { at: () => { const p = T.bowl.F.p; return [p[0] - 0.02, p[1] + 0.01, p[2] + s * 0.075]; }, n: [0, 0, s], form: "round" }, 0.5); score("warm", 4); }; // prettier-ignore
 // what she writes about you: your own doing, in her words
 function takenLabel() {
-  const act = takenFact("act"), a = { quiet: "Lies still and listens", asked: "Asks", fought: "Has a grip", looked: "Counts doors", hummed: "Gives the note back", pin: "Looks at hinges" }[act] || "Quiet", b = { rush: "goes for the throat", name: "has a name, see back", asked: "wants reasons", nothing: "says nothing" }[takenFact("deal")] || "", c = takenFact("ate") === "no" ? "won't eat" : "eats"; // prettier-ignore
+  const act = takenFact("act"), a = { quiet: "Lies still and listens", asked: "Asks", fought: "Has a grip", looked: "Counts doors", hummed: "Gives the note back", pin: "Looks at hinges", fork: "Reaches for what's nearest", away: "Looks elsewhere" }[act] || "Quiet", b = { rush: "goes for the throat", name: "has a name, see back", asked: "wants reasons", nothing: "says nothing" }[takenFact("deal")] || "", c = takenFact("ate") === "no" ? "won't eat" : "eats"; // prettier-ignore
   return `${a}${b ? ", " + b : ""}, ${c}.`;
-}
-// five: the label is finished, the door is open, and you are on your feet
-function takenLeave() {
-  const T = TAKENT, toll = T.toll, U = PLACE.table, D = PLACE.doors.table, words = takenLabel(); // prettier-ignore
-  takenFact("label", words);
-  const open = () => D && doorSet(D, true);
-  stagePlay({
-    id: "taken-leave",
-    secs: 19,
-    until: () => !BODY.pose,
-    shots: [{ t: 19, eyes: true }],
-    beats: [
-      [0.1, () => T.eat && T.eat < 6 && takenSays("Slower.", 1.2)],
-      [2.4, () => (personLook(toll, [20.2, 1, 27.6]), (T.card.show = true), itemTake(T.card, toll, 0), armHold(toll, 0, [0.06, 0.24, 0.3], [-0.2, 0.7, 0.6], [0, 0.3, -0.9], 0.6, 0.5), armHold(toll, 1, [0.0, 0.26, 0.31], [0.6, 0.4, 0.6], [0, -0.4, 0.9], 0.6, 0.55), sfx("cloth", toll.pos, 0.3))],
-      [4.6, () => takenSays(words, 3.4)],
-      [8.4, () => (personLook(toll, "you"), itemPut(T.card, [20.42, 0.825, 27.72], 0.9), armRest(toll, 0, 0.6), armRest(toll, 1, 0.6), takenSays("There. Now you're somebody.", 2.2))],
-      [10.8, () => (personLook(toll, null), personWalk(toll, [[21.4, 27.3], [24.4, 27.9]], 1, 0))],
-      [13.4, () => (open(), handFree(1, 0.4), handFree(-1, 0.4))],
-      [14, () => takenUp(), true],
-      [15, () => (personLook(toll, "you"), takenSays("It isn't locked. None of them are.", 2.4))],
-      [17.2, () => (personLook(toll, null), personWalk(toll, [[25.7, 28], [28.4, 27.6]], 1, null))],
-    ],
-    done: skipped => { open(); if (skipped || BODY.pose) (bodyPose([[0, U.up[0], WALK.eye, U.up[1], U.up[2], 0, 0], [0.05, U.up[0], WALK.eye, U.up[1], U.up[2], 0, 0]], null), (T.sat = false)); if (T.eat || skipped) T.eat = takenFact("ate") === "no" ? 0 : 99; takenEnd(); }, // prettier-ignore
-  }); // prettier-ignore
-}
-function takenUp() {
-  const U = PLACE.table, b = TAKEN_EYE.sit, y = Math.atan2(Math.sin(BODY.yaw), Math.cos(BODY.yaw)), F = SELF.ankle, [X, Z, W] = U.up; // prettier-ignore
-  TAKENT.eatStop = true;
-  bodyPose([[0, ...b, y, BODY.pitch, 0], [1.1, 19.46, 1.58, 28.22, 1.1, -0.3, 0.02], [2.0, 19.56, 1.46, 28.66, 1.1, -0.35, 0], [2.9, X, WALK.eye - WALK.bob * 2, Z, 0.4, -0.05, 0], [3.4, X, WALK.eye - WALK.bob * 2, Z, W, 0, 0]], null); // prettier-ignore
-  BODY.pose.legs = [[0, 19.23, 0.93, 28, 20.06, 0.9, 28, 0], [1.1, 19.44, 0.93, 28.12, 19.7, 0.6, 28.75, 0], [2.0, 19.52, 0.9, 28.44, 19.56, F, 28.86, 0], [2.9, X, 0.94, Z - 0.06, X, F, Z, 0], [3.4, X, 0.94, Z, X, F, Z, 0]]; // prettier-ignore
-  sfx("cloth", null, 0.8);
-  takenIn(2.1, () => sfx("stepSoft", null, 0.6));
-  handTouch(-1, { at: [19.2, 0.815, 28.3], n: [0, 1, 0], form: "flat" }, 0.5);
-  takenIn(2.2, () => handFree(-1, 0.5));
 }
 function takenEnd() {
   const T = TAKENT;
   if (T.over) return;
   T.over = true;
   TAKEN.k = "over";
+  takenCannot();
+  stageActStop();
+  if (T.steel) takenSteelDown();
+  for (const s of [1, -1]) handFree(s, 0.4);
+  if (PLACE.doors.table) ((PLACE.doors.table.guard = null), doorSet(PLACE.doors.table, true));
+  hudLine("");
   takenFact("at", "up");
   ringOn() || ringPut({ quiet: true });
   score("none", 5);
   grandDone("taken");
 }
-// every frame of the table
+// every frame of the table and the room
 function takenTableTick(dt) {
   const T = TAKENT;
   if (!T.on) return;
   if (PLACE !== T.place) return void (T.on = false);
   T.t += dt;
   for (let i = 0; i < T.beats.length; i++) if (T.beats[i][0] <= T.t) callSafe("taken", T.beats.splice(i--, 1)[0][1]);
-  T.ringK += clamp((T.ringTo || 0) - T.ringK, 0, dt * (T.ringV || 0.6));
+  if (T.k === "straps" && !T.over) {
+    // (while you hold her wrist nothing of hers goes on)
+    if (!T.grip) T.w += dt;
+    while (T.line.length && T.line[0][0] <= T.w) callSafe("taken", T.line.shift()[1]);
+    takenLooks(dt);
+    if (!T.free && !T.open) { const c = TAKEN_CUFF, k = T.pull || 0; T.cuffAt = [c[0] + 0.03 - 0.07 * k + 0.008 * Math.sin(T.t * 21) * (k > 0 ? 1 : 0), c[1], c[2]]; } // prettier-ignore
+    if (T.open && (INPUT.f || INPUT.s || INPUT.to || KEYS.KeyE || KEYS.Space) && T.t > T.openAt + 0.5) takenUp();
+    else if (T.open && T.t > T.openAt + 7) takenUp(true);
+  } else if (T.k === "feet" && !T.over) {
+    T.f += dt;
+    if (!T.lines) T.lines = takenRoomLine();
+    if (T.rushT <= 0 && T.rushT > -0.1 && !T.door && !TALK.on && STAGE.subT <= 0 && T.lines.length) {
+      if ((T.quiet += dt) > T.lines[0][0]) { const [, say, secs, on] = T.lines.shift(); T.quiet = 0; if (!on || on()) takenSays(say, secs); } // prettier-ignore
+    }
+    if (!TALK.on) (T.rushT || takenDoor(dt), T.over || takenRush(dt));
+    if (T.over) return;
+    takenSteelPut(dt);
+    takenBowlPut(dt);
+  }
+  if (!T.over) takenCans();
+  // once, when something comes, your head goes there by itself: until you move it (then `turned`: it was you)
+  const g = T.nudge;
+  if (T.k === "straps") {
+    if (T.lastYaw !== undefined && Math.abs(BODY.yaw - T.lastYaw) + Math.abs(BODY.pitch - T.lastPitch) > 0.004) ((T.turned = true), (T.nudge = null));
+    if (T.nudge && (g.t -= dt) > 0) {
+      const p = val(g.at), e = CAMERA.eye, k = 1 - Math.exp(-2.2 * dt); // prettier-ignore
+      BODY.yaw += turnTo(BODY.yaw, Math.atan2(p[2] - e[2], p[0] - e[0])) * k;
+      BODY.pitch += (Math.atan2(p[1] - e[1], len2(p[0] - e[0], p[2] - e[2])) - BODY.pitch) * k;
+    }
+    ((T.lastYaw = BODY.yaw), (T.lastPitch = BODY.pitch));
+  }
+  T.ringK += clamp((T.ringTo || 0) - T.ringK, 0, T.grip ? 0 : dt * (T.ringV || 0.6));
   T.shut += clamp((T.shutTo || 0) - T.shut, 0, dt * (T.shutV || 3));
   takenRingPut();
   // her hands are on it from the moment she takes it up until it is shut (nothing else she does takes them away)
   if (T.hands) for (const i of [0, 1]) if (T.toll.arms[i].at !== TAKEN_HANDS[i] || T.toll.arms[i].kind !== "world") armTouch(T.toll, i, TAKEN_HANDS[i], [i ? 0.6 : -0.6, 0, 0.8], 0.55, 0.55, "hold");
-  // your eyes go where the thing is (a pose has no gaze of its own)
-  const g = T.gaze;
-  if (g && (g.t -= dt) > 0 && BODY.pose) {
-    const p = val(g.at), e = [1, 2, 3].map(i => bodyPoseAt(BODY.pose.keys, BODY.pose.t, i)), k = 1 - Math.exp(-(g.pull || 3.4) * dt), y = Math.atan2(p[2] - e[2], p[0] - e[0]) - BODY.yaw; // prettier-ignore
-    BODY.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * k;
-    BODY.pitch += (Math.atan2(p[1] - e[1], len2(p[0] - e[0], p[2] - e[2])) - BODY.pitch) * k;
-  } else T.gaze = null;
+  // her fork, while you have it
+  if (T.forkAt === "you") { const p = T.fork.F.p; p[0] = 19.24; p[1] = 1.12; p[2] = 28.0; } // prettier-ignore
   // the ring's lens on the helmet; its flash; its smoke
   T.blink = Math.max(0, (T.blink || 0) - dt * 2.2);
   if (T.helm && !T.blown) T.helm.ring[2].hidden = T.blink < 0.12;
@@ -1165,44 +1331,35 @@ function takenTableTick(dt) {
     }
   }
   const L = PLACE.L && PLACE.L.t0;
-  if (L) L.on = T.lamp * (T.sat ? 0.72 : 1) * (1 + T.flash * 1.6) * (T.smoke > 0.7 ? 0.8 + 0.2 * Math.sin(T.t * 47) : 1);
+  if (L) L.on = T.lamp * (T.up ? 0.72 : 1) * (1 + T.flash * 1.6) * (T.smoke > 0.7 ? 0.8 + 0.2 * Math.sin(T.t * 47) : 1);
   if (T.smoke > 0) T.smoke -= dt * 0.12;
-  // the bowl goes up to you, and down again, empty; or away from you
-  if (T.push && T.push < 1) ((T.push = Math.min(1, T.push + dt * 1.6)), (T.bowl.F.p[0] = TAKEN_BOWL[0] + 0.36 * smooth(T.push)));
-  if (T.eat && T.eat < 99) {
-    T.eat += dt;
-    const t = T.eat, k = smooth(clamp((t - 0.5) / 1.1, 0, 1)) * (1 - smooth(clamp((t - 9) / 1.1, 0, 1))), sip = smooth(clamp(Math.sin((t - 1.6) * 1.35), 0, 1)) * (t > 1.6 && t < 9 ? 1 : 0), p = T.bowl.F.p; // prettier-ignore
-    p[0] = lerp(TAKEN_BOWL[0], 19.36 + 0.4 - 0.1 * sip, k);
-    p[1] = lerp(0.86, 1.27 + 0.13 * sip, k);
-    p[2] = lerp(TAKEN_BOWL[2], 28.01, k);
-    if (sip > 0.9 && !T.sipped) ((T.sipped = true), sfx("cloth", null, 0.25));
-    if (sip < 0.1) T.sipped = false;
-    if (t > 7 && !T.empty.show) ((T.empty.show = true), (T.bowl.show = false));
-    if (T.empty.show) for (let i = 0; i < 3; i++) T.empty.F.p[i] = p[i];
-    if (t > 10.1 || T.eatStop) { T.eat = 99; T.eatStop = false; itemSet(T.empty, TAKEN_BOWL, 0.3); T.empty.show = true; T.bowl.show = false; for (const s of [1, -1]) handFree(s, 0.5); } // prettier-ignore
-  }
 }
 
-// for the tools: straight to a part of it ("fight" "pull" "table")
+// for the tools: straight to a part of it ("breath" "fight" "pull" "table" "room")
 function takenTry(k, way = "still") {
-  grandTry("taken");
   const T = TAKEN;
-  if (k === "table") return (stageFade(0, 0.01), takenBlack(true));
+  T.k = "";
+  grandTry("taken");
+  T.k = TAKENT.k = "";
+  TAKENT.on = false;
+  if (k === "table" || k === "room") return (stageFade(0, 0.01), takenBlack(true));
   placeStart("takenship");
   takenTake();
+  if (k === "breath") return;
   for (const _ of T.make) if (_ && _.x) break;
   T.make = null;
   T.meshes = T.kept;
   T.from = [...SPACE.ship.at];
-  T.pose.yaw = Math.PI - 0.25;
   takenLine();
   Object.assign(T.line, { on: 1, fly: [1, 1, 1] });
-  T.told = { bite0: true, tell: true, hush: true, reach: true, hear: true };
+  T.told = { bite0: true, tell: true, hush: true, hear: true, bell: true };
   T.taut = 1;
-  T.way = way;
-  takenFact("line", way);
-  if (k === "fight") return takenTo("fight");
-  takenTurn(0, 0, 0);
+  if (k === "fight") return takenGrip();
+  takenFact("line", (T.way = way));
   takenLamps(0.12);
+  T.hang = [...SPACE.ship.at];
+  T.v = 9;
+  HELM.away = { k: "taken", t: 9, said: 99 };
+  takenTurn(0, 0, 0);
   takenPullOpen();
 }

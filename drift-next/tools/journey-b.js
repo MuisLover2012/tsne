@@ -64,13 +64,14 @@ function MORE() {
   };
   // aboard, the helm, along her side until the drive is dead: there this chapter is over and the line (step "taken") begins. No card in the story
   J.aboardHome = () => {
-    J.use("Go aboard");
+    J.go([[-1.95, 46.6], [-1.95, 44.4]]);
+    J.use("Shut the lock");
     if (!J.s(60, () => PLACE.id === "bigaway")) throw new Error("your ship never came: " + PLACE.id);
     J.s(2);
     helmSit();
     if (!J.s(150, () => {
       const S = SPACE.ship.at, b = AWAY_BOOMS.find(b => b[0] > S[0] - 5 && b[0] < S[0] + 130 && b[3] > S[2] - 6), up = AWAY.st !== "fly" ? 0 : b ? (S[1] > (b[1] + b[2]) / 2 ? 1 : -1) : Math.sin(AWAY.t * 1.3) > 0 ? 1 : -1; // prettier-ignore
-      P.hold(up > 0 ? "KeyW" : up < 0 ? "KeyS" : "");
+      P.hold((up > 0 ? "KeyW" : up < 0 ? "KeyS" : "") + (AWAY.st === "go" ? " KeyD" : ""));
       return BIG.over;
     })) throw new Error("the flight does not end: " + AWAY.st);
     P.hold();
@@ -161,25 +162,25 @@ function LATER() {
       if (BODY.z < 44.8 && !PLACE.doors.gate.want) { J.go([[50.5, 37], [50, 43.6]]); J.use("wheel"); J.s(3); } // prettier-ignore
       if (PLACE.doors.gate.want) { J.go([[50, 45.9]]); J.film(); J.go([[50.4, 48]]); J.s(1, () => !!BIG.fight); } // prettier-ignore
     }
-    J.film();
+    J.s(14, () => BIG.fight === "on" && BIG.phase >= 0);
     if (BIG.fight !== "on") throw new Error("Ren does not come: " + BIG.fight);
     const t0 = J.clock;
     for (let i = 0; i < 40 && BIG.fight === "on"; i++) {
       const part = BIG.phase;
-      J.shootAll(120, () => BIG.fight !== "on" || BIG.move || BIG.win || stageHolds());
+      J.shootAll(120, () => BIG.fight !== "on" || BIG.move || BIG.win || BIG.pane);
       fightMouse(0, false);
       PLAYTEST.hold();
       J.film(6);
       if (BIG.fight !== "on") break;
-      if (BIG.win) J.s(14, () => !BIG.win || BIG.fight !== "on"); // (nobody takes her hand)
+      if (BIG.win || BIG.pane) J.s(26, () => BIG.watched || BIG.fight !== "on"); // (nobody takes her hand)
       if (BIG.move) { J.s(1.6); if (BIG.phase === part && BIG.fight === "on") J.go(part ? [[74, 49.9], [82, 49.9]] : [[54, 49.9], [62, 49.9]], { run: true }); J.s(3, () => !BIG.move); } // prettier-ignore
     }
-    J.film();
+    J.s(5, () => BIG.fight !== "last" || BIG.kneelT > 0.3);
     if (BIG.fight === "last") {
       const f = bigFoe("ren").p, a = Math.atan2(BODY.z - f.z, BODY.x - f.x);
       J.go([[f.x + Math.cos(a) * 1.8, f.z + Math.sin(a) * 1.8]]);
-      J.use("Speak to her");
-      J.talk("Get up");
+      J.use("Give her your hand");
+      J.s(5, () => !!BIG.run);
     }
     J.s(8, () => !!BIG.run);
     J.film();
