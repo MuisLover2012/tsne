@@ -42,11 +42,12 @@ function impactSpray(at, dir, n, hard) {
   }
 }
 // what a shot meets at `at`, going along dir: the side it faces (n, and which axis k that is), and the crate it is part of (else it is steel)
-const FACE = { n: [0, 0, 0], k: -1, u: null };
+const FACE = { n: [0, 0, 0], k: -1, u: null, b: null };
 function impactFace(at, dir) {
   const n = FACE.n, x = at[0] + dir[0] * 0.02, z = at[2] + dir[2] * 0.02, L = stillAt(x, z); // prettier-ignore
   let near = 0.06;
   FACE.k = -1;
+  FACE.b = null;
   for (let i = 0; i < 3; i++) n[i] = -dir[i];
   if (L)
     for (const b of L) {
@@ -55,7 +56,7 @@ function impactFace(at, dir) {
       if (out) continue;
       for (let i = 0; i < 3; i++) {
         const d = Math.abs(at[i] - (dir[i] > 0 ? b[i] : b[i + 3]));
-        if (d < near && Math.abs(dir[i]) > 0.02) ((near = d), (FACE.k = i));
+        if (d < near && Math.abs(dir[i]) > 0.02) ((near = d), (FACE.k = i), (FACE.b = b));
       }
     }
   if (FACE.k < 0 && at[1] < 0.06 && dir[1] < 0) FACE.k = 1;
@@ -66,10 +67,14 @@ function impactFace(at, dir) {
 // a shot into a wall: steel throws sparks off its face and keeps a bright-edged hole that cools; a crate throws splinters of its own colour and dust
 function impactWall(at, dir, hard = 1) {
   const F = impactFace(at, dir), n = F.n, u = F.u, x = at[0] + n[0] * 0.012, y = at[1] + n[1] * 0.012, z = at[2] + n[2] * 0.012; // prettier-ignore
-  if (F.k >= 0) {
+  let r = (0.03 + 0.018 * hard) * (0.85 + Math.random() * 0.35);
+  // (it stays inside the side it is on: nothing hangs over an edge)
+  const at2 = i => (F.b && i !== F.k ? clamp([x, y, z][i], F.b[i] + r, Math.max(F.b[i] + r, F.b[i + 3] - r)) : [x, y, z][i]);
+  if (F.b) for (let i = 0; i < 3; i++) if (i !== F.k) r = Math.min(r, (F.b[i + 3] - F.b[i]) * 0.4);
+  if (F.k >= 0 && r > 0.012) {
     const m = IMPACT.marks[(IMPACT.mi = (IMPACT.mi + 1) % IMPACT.marks.length)], L = IMPACT.lit; // prettier-ignore
     lightAt(x + n[0] * 0.1, y + n[1] * 0.1, z + n[2] * 0.1, L);
-    Object.assign(m, { t: u ? 14 : 40, x, y, z, r: (0.034 + 0.022 * hard) * (0.85 + Math.random() * 0.35), k: F.k, hot: u ? 0 : 1, l: Math.min(0.5, 0.03 + 0.09 * (L[0] + L[1] + L[2])), u, seed: Math.random() }); // prettier-ignore
+    Object.assign(m, { t: u ? 14 : 40, x: at2(0), y: at2(1), z: at2(2), r, k: F.k, hot: u ? 0 : 1, l: Math.min(0.4, 0.01 + 0.07 * (L[0] + L[1] + L[2])), u, seed: Math.random() }); // prettier-ignore
   }
   // which way it flies: off the face, and on along it
   const in2 = 2 * (dir[0] * n[0] + dir[1] * n[1] + dir[2] * n[2]), rx = dir[0] - n[0] * in2, ry = dir[1] - n[1] * in2, rz = dir[2] - n[2] * in2; // prettier-ignore
@@ -114,11 +119,13 @@ function impactDraw() {
   for (const m of IMPACT.marks) {
     if (m.t <= 0) continue;
     puffAdd(m.x, m.y, m.z, m.r, m.l * 0.75, m.l * 0.7, m.l * 0.68, Math.min(1, m.t * 0.5), m.seed, 4 + m.k);
-    if (m.hot > 0.06) puffAdd(m.x, m.y, m.z, m.r * 0.32, 2.4 * m.hot, 0.75 * m.hot * m.hot, 0.1 * m.hot, m.hot, 0, 2);
+    if (m.hot > 0.06) puffAdd(m.x, m.y, m.z, m.r * 0.5, 1.8 * m.hot, 0.5 * m.hot * m.hot, 0.06 * m.hot, m.hot, m.seed, 3);
   }
   for (const b of IMPACT.bits) {
     if (!b.on) continue;
-    const end = Math.min(1, (b.life - b.t) / (b.sort === 0 || b.sort === 4 ? 1.5 : b.life * 0.7));
+    const E = CAM.eye, far = len3(b.x - E[0], b.y - E[1], b.z - E[2]);
+    if (far < 0.16) continue;
+    const end = Math.min(1, (far - 0.16) * 1.8) * Math.min(1, (b.life - b.t) / (b.sort === 0 || b.sort === 4 ? 1.5 : b.life * 0.7));
     if (b.sort === 3) puffAdd(b.x, b.y, b.z, b.r * (0.7 + 0.6 * (b.t / b.life)), b.c[0] * 2, b.c[1] * 2, b.c[2] * 2, end, b.x, 3);
     else if (b.sort === 6) puffAdd(b.x, b.y, b.z, b.r, b.c[0], b.c[1], b.c[2], 0.2 * end * Math.min(1, b.t * 20), b.life, 0);
     else if (b.sort === 4) {
@@ -127,7 +134,7 @@ function impactDraw() {
     } else if (b.sort === 1 && !b.down) {
       // (a spark is a short line along the way it goes)
       const k = Math.max(end, 0.3);
-      for (let i = 0; i < 3; i++) puffAdd(b.x - b.vx * 0.004 * i, b.y - b.vy * 0.004 * i, b.z - b.vz * 0.004 * i, b.r * (1 - 0.22 * i), b.c[0] * k, b.c[1] * k * k, b.c[2] * k * k, end, b.life, 2);
+      for (let i = 0; i < 3; i++) puffAdd(b.x - b.vx * 0.004 * i, b.y - b.vy * 0.004 * i, b.z - b.vz * 0.004 * i, b.r * Math.min(1, far * 0.9) * (1 - 0.22 * i), b.c[0] * k, b.c[1] * k * k, b.c[2] * k * k, end, b.life, 2);
     } else puffAdd(b.x, b.y, b.z, b.r, b.c[0], b.c[1], b.c[2], b.sort === 2 ? 0.3 * end : end, b.life, b.sort === 2 ? 0 : 2);
   }
 }

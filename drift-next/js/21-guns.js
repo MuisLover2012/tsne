@@ -762,7 +762,8 @@ function fxTick(dt) {
     f.y += f.vy * dt;
     f.z += f.vz * dt;
     if (f.y < 0.012 && f.vy < 0 && f.y > -0.3) ((f.y = 0.012), (f.vy *= -0.4), (f.vx *= 0.7), (f.vz *= 0.7));
-    fxPut(f, 0.35 + 0.65 * clamp(f.t / f.life, 0, 1));
+    const E = CAM.eye;
+    fxPut(f, (0.35 + 0.65 * clamp(f.t / f.life, 0, 1)) * clamp(len3(f.x - E[0], f.y - E[1], f.z - E[2]) * 0.8 - 0.12, 0.02, 1)); // (small where it flies past your eye)
     f.m.hidden = false;
   }
   for (const f of FX.drops) {
