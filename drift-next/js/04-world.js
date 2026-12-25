@@ -50,8 +50,12 @@ function boxTurn(b) {
 }
 // how big a box looks: the root of its largest face
 function boxSize(b) {
-  const d = b.a.map((v, i) => b.b[i] - v).sort((p, q) => q - p);
-  return Math.sqrt(d[0] * Math.max(d[1], 0.004));
+  const x = b.b[0] - b.a[0],
+    y = b.b[1] - b.a[1],
+    z = b.b[2] - b.a[2],
+    most = Math.max(x, y, z),
+    mid = Math.max(Math.min(x, y), Math.min(Math.max(x, y), z));
+  return Math.sqrt(most * Math.max(mid, 0.004));
 }
 // write box b as entry i of the card's bytes; `lampOf` gives the number of the lamp whose face a box is
 function boxWrite(b, i, view, lampOf, whole) {
@@ -118,7 +122,7 @@ class Mover extends Boxes {
     super();
     Object.assign(this, { name, room, at: [...at], tick: null });
     // (what most of them get later, in one order, so that the browser reads all of them the same quick way: see Lamp)
-    for (const k of ["mat", "hidden", "person", "eye", "self", "fx", "solo", "ghost", "gpu", "grp", "hard", "dirty", "casts", "now", "shown", "ball", "idle", "baked", "gone", "slot", "told", "by"]) this[k] = undefined; // prettier-ignore
+    for (const k of ["mat", "hidden", "person", "eye", "self", "fx", "solo", "ghost", "gpu", "grp", "hard", "dirty", "casts", "now", "shown", "ball", "idle", "baked", "gone", "slot", "told", "by", "look"]) this[k] = undefined; // prettier-ignore
   }
 }
 // every solid box near (x, z), in world places: [x0, y0, z0, x1, y1, z1]
@@ -147,9 +151,12 @@ function* solidSteps() {
         }
     }
 }
-// the solid boxes of a mover, round its own zero, each with a place to write where it is now
+// the solid boxes of a mover, round its own zero (o: x0 y0 z0 x1 y1 z1), each with a place to write where it is now (s)
 function moverHard(m) {
-  m.hard = m.list.filter(b => b.solid).map(b => ({ b: boxTurn(b), s: new Float64Array(6) }));
+  m.hard = m.list.filter(b => b.solid).map(b => {
+    const t = boxTurn(b);
+    return { o: new Float64Array([...t.lo, ...t.hi]), s: new Float64Array(6) };
+  });
   return m.hard;
 }
 const NOWHERE = [1e6, 1e6, 1e6, 1e6, 1e6, 1e6, 0];
@@ -166,16 +173,27 @@ function solidNear(x, z, r = 0.6) {
     for (let j = Math.floor((z - r) / k); j <= Math.floor((z + r) / k); j++) {
       const cell = S.still.get(i * 4096 + j);
       if (!cell) continue;
-      for (const s of cell) if (s[6] !== mark) ((s[6] = mark), (out[n++] = s));
+      for (let sI = 0, sL = cell; sI < sL.length; sI++) {
+        const s = sL[sI];
+        if (s[6] !== mark) ((s[6] = mark), n < out.length ? (out[n] = s) : out.push(s), n++);
+      } // (writing past a list's end makes the browser throw the quick version of this away)
     }
-  for (const m of PLACE.movers) {
+  for (let mI = 0, mL = PLACE.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
     if (m.eye || m.hidden) continue;
-    for (const h of m.hard || moverHard(m)) {
-      const { lo, hi } = h.b,
-        at = m.at;
-      if (lo[0] + at[0] > x + r || hi[0] + at[0] < x - r || lo[2] + at[2] > z + r || hi[2] + at[2] < z - r) continue;
-      for (let i = 0; i < 3; i++) ((h.s[i] = lo[i] + at[i]), (h.s[i + 3] = hi[i] + at[i]));
-      out[n++] = h.s;
+    const H = m.hard || moverHard(m);
+    if (!H.length) continue;
+    const ax = m.at[0],
+      ay = m.at[1],
+      az = m.at[2];
+    for (let hI = 0, hL = H; hI < hL.length; hI++) {
+      const h = hL[hI];
+      const o = h.o,
+        s = h.s;
+      if (o[0] + ax > x + r || o[3] + ax < x - r || o[2] + az > z + r || o[5] + az < z - r) continue;
+      ((s[0] = o[0] + ax), (s[1] = o[1] + ay), (s[2] = o[2] + az), (s[3] = o[3] + ax), (s[4] = o[4] + ay), (s[5] = o[5] + az));
+      n < out.length ? (out[n] = s) : out.push(s);
+      n++;
     }
   }
   // (shortening the list would give its memory away, so what is left of an older, longer answer becomes a box that is nowhere near)
@@ -185,7 +203,8 @@ function solidNear(x, z, r = 0.6) {
 }
 // the room a point is in; a room on another storey has bounds with heights too: [x0, z0, x1, z1, y0, y1]
 function roomAt(x, y, z) {
-  for (const r of PLACE.rooms) {
+  for (let rI = 0, rL = PLACE.rooms; rI < rL.length; rI++) {
+    const r = rL[rI];
     const b = r.bounds;
     if (x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3] && (b.length < 6 || (y >= b[4] && y <= b[5]))) return r;
   }

@@ -1635,7 +1635,10 @@ function armsTick(dt, mine) {
   const A = ARMS;
   A.t += dt;
   A.guard.t = Math.max(0, A.guard.t - mine);
-  for (const L of [A.beams, A.lines]) for (const q of L) if (q.t > 0 && (q.t -= dt) <= 0) q.m.hidden = true;
+  for (const L of [A.beams, A.lines]) for (let qI = 0, qL = L; qI < qL.length; qI++) {
+    const q = qL[qI];
+    if (q.t > 0 && (q.t -= dt) <= 0) q.m.hidden = true;
+  }
   if (GUN.away > 0) GUN.away -= mine;
   const P = A.play;
   if (P) {
@@ -1649,7 +1652,10 @@ function armsTick(dt, mine) {
   if (gone) A.fly = A.fly.filter(e => e.on);
   // the Echo listens as long as it is at your belt
   if (GUN.load.echo < GUNS.echo.load && GUN.have && (GUN.id === "echo" || GUN.belt.includes("echo")))
-    for (const s of FOES.shots) if (s.on && s.by && !s.ate && !s.mine) ((s.ate = true), (GUN.load.echo = Math.min(8, Math.floor(GUN.load.echo) + 1)), foeShotEnd(s, false), sfx("gulp", null, 0.8), lean("dodge.close")); // prettier-ignore
+    for (let sI = 0, sL = FOES.shots; sI < sL.length; sI++) {
+      const s = sL[sI];
+      if (s.on && s.by && !s.ate && !s.mine) ((s.ate = true), (GUN.load.echo = Math.min(8, Math.floor(GUN.load.echo) + 1)), foeShotEnd(s, false), sfx("gulp", null, 0.8), lean("dodge.close"));
+    } // prettier-ignore
   // the rattle
   const R = A.rattle;
   if (R && (R.t -= dt) <= 0)
@@ -1669,7 +1675,8 @@ function armsTick(dt, mine) {
     if (Math.random() < dt * 9)
       fxSpark(f.x + (Math.random() - 0.5) * 0.3, f.y + 0.03, f.z + (Math.random() - 0.5) * 0.3, 0, 1.7, 0, 0.9, 0.35);
     if ((f.s -= dt) > 0) continue;
-    for (const q of FOES.list) {
+    for (let qI = 0, qL = FOES.list; qI < qL.length; qI++) {
+      const q = qL[qI];
       if (q.dead || q.off || q.K.fly || len2(q.p.x - f.x, q.p.z - f.z) > 0.7) continue;
       f.s = 0.5;
       vset(AR, q.p.x - f.x, 0, q.p.z - f.z);
@@ -1687,7 +1694,8 @@ function armsTick(dt, mine) {
     else if (GUN.id === "tie") armBeamSet(A.lines[0], GUN.muz, a, 0.03);
     if (T.t > (T.b ? 0.6 : 7) || (!T.b && GUN.load.tie < 1)) A.tie = null;
   }
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.blind > 0) f.blind -= dt;
     if (!(f.tied > 0)) continue;
     f.tied -= dt;
@@ -1703,7 +1711,8 @@ function armsTick(dt, mine) {
   }
   // rushing on the Gyre's wheel
   if (A.rush > 0 && (A.rush -= mine)) {
-    for (const f of FOES.list) {
+    for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+      const f = fL[fI];
       const d = len2(f.p.x - BODY.x, f.p.z - BODY.z);
       if (f.dead || f.off || d > 1.15 || A.rushed.includes(f)) continue;
       A.rushed.push(f);
@@ -1880,15 +1889,30 @@ const ARMS_AT = {
   adrift: [["limpet", 2.2, -0.94, 21.4, 0.7, 2], ["elder", 2.2, -0.94, 20.7, 2.4]],
 }; // prettier-ignore
 function armLay(id, x, y, z, yaw = 0, n = 1, key = "") {
+  const made = PLACE.lain && PLACE.lain[key],
+    m = made || armLies(id, x, y, z, yaw),
+    e = { id, m, on: true, key };
+  if (made) delete PLACE.lain[key];
+  armUse(e, [x, y + 0.08, z], n, () => (m.hidden = true));
+  ARMS.lies.push(e);
+  return e;
+}
+// weapon `id` as it lies there
+function armLies(id, x, y, z, yaw = 0) {
   const m = armOne(id, PLACE.rooms[0], 0.11),
-    e = { id, m, on: true, key },
     c = Math.cos(yaw), s = Math.sin(yaw); // prettier-ignore
   Object.assign(m.mat, { 0: c, 2: s, 8: -s, 10: c, 12: x, 13: y, 14: z });
   Object.assign(m, { at: [x, y, z], room: roomAt(x, y + 0.2, z) || PLACE.rooms[0] });
   PLACE.movers.push(m);
-  armUse(e, [x, y + 0.08, z], n, () => (m.hidden = true));
-  ARMS.lies.push(e);
-  return e;
+  return m;
+}
+// those of a place that is still being made (17), so that none is made when you step in: armsLay finds them. PLACE.lain: by their keys
+function* armsSteps() {
+  PLACE.lain = {};
+  for (const [i, [id, x, y, z, yaw]] of (ARMS_AT[PLACE.id] || []).entries()) {
+    const key = PLACE.id + i;
+    if (!(fact("arms.got") || {})[key]) ((PLACE.lain[key] = armLies(id, x, y, z, yaw)), yield);
+  }
 }
 // the words to take it, and taking it
 function armUse(e, at, n, away) {

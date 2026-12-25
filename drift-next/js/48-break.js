@@ -269,7 +269,10 @@ function breakBurst(x, y, z, r, n) {
   scrapStir(x, y, z, r * 1.2, 3);
 }
 function breakTick(dt) {
-  if (PLACE.scrap) for (const s of PLACE.scrap) if (s.on && !s.still) scrapTick(s, dt); // prettier-ignore
+  if (PLACE.scrap) for (let sI = 0, sL = PLACE.scrap; sI < sL.length; sI++) {
+    const s = sL[sI];
+    if (s.on && !s.still) scrapTick(s, dt);
+  } // prettier-ignore
   for (let i = BREAK.soon.length; i--; ) {
     const q = BREAK.soon[i];
     if ((q.t -= dt) > 0) continue;

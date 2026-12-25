@@ -10,6 +10,7 @@ const BAG = {
   held: null,
   sig: "",
   pics: {},
+  bigs: {},
   c: 48,
   over: false,
   t: 0,
@@ -308,7 +309,34 @@ function bagTurn(G, it) {
 function bagPic(id, r, c) {
   const S = bagShape(id), key = id + r + c + UI.look; // prettier-ignore
   if (BAG.pics[key]) return BAG.pics[key];
-  const out = document.createElement("canvas"), big = document.createElement("canvas"), k = Math.min(2, window.devicePixelRatio || 1); // prettier-ignore
+  const out = document.createElement("canvas"), k = Math.min(2, window.devicePixelRatio || 1), { cut, w: bw, h: bh } = bagBig(id); // prettier-ignore
+  const w = S.w * c * k, h = S.h * c * k, s = Math.min((w * 0.8) / bw, (h * 0.8) / bh); // prettier-ignore
+  out.width = r ? h : w;
+  out.height = r ? w : h;
+  const g = out.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  g.translate(out.width / 2, out.height / 2);
+  if (r) g.rotate(-Math.PI / 2);
+  g.drawImage(cut, 0, 0, bw, bh, (-bw * s) / 2, (-bh * s) / 2, bw * s, bh * s);
+  return (BAG.pics[key] = out.toDataURL());
+}
+// the same for a page: a picture that is there, or an empty place that is filled in one of the next frames (bagFill), so the bag opens at once
+const bagSrc = (id, r, c) =>
+  BAG.bigs[id + UI.look] ? `src="${bagPic(id, r, c)}"` : `src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" data-pic="${id},${r},${c}"`;
+// fill in one of the places; true if there was one
+function bagFill() {
+  const e = BAG.on && BAG.el && BAG.el.querySelector("img[data-pic]");
+  if (!e) return false;
+  const [id, r, c] = e.dataset.pic.split(",");
+  e.src = bagPic(id, +r, +c);
+  e.removeAttribute("data-pic");
+  return true;
+}
+// the thing drawn large, cut out: the slow part of its picture, made once (what you have already, behind the first menu: 68)
+function bagBig(id) {
+  const key = id + UI.look, old = BAG.bigs[key], S = bagShape(id); // prettier-ignore
+  if (old) return old;
+  const big = document.createElement("canvas");
   big.width = big.height = 256;
   uiTurn(big, uiModel(THINGS[id].make), S.stand ? 0.5 : S.side ? Math.PI / 2 : 0.0001, S.stand ? 0.28 : 1.12);
   const W = big.width, d = big.getContext("2d").getImageData(0, 0, W, big.height).data; // prettier-ignore
@@ -317,15 +345,10 @@ function bagPic(id, r, c) {
     for (let x = 0; x < W; x += 2)
       if (d[(y * W + x) * 4 + 3] > 40)
         ((x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y)));
-  const w = S.w * c * k, h = S.h * c * k, bw = x1 - x0 + 2, bh = y1 - y0 + 2, s = Math.min((w * 0.8) / bw, (h * 0.8) / bh); // prettier-ignore
-  out.width = r ? h : w;
-  out.height = r ? w : h;
-  const g = out.getContext("2d");
-  g.imageSmoothingQuality = "high";
-  g.translate(out.width / 2, out.height / 2);
-  if (r) g.rotate(-Math.PI / 2);
-  g.drawImage(big, x0, y0, bw, bh, (-bw * s) / 2, (-bh * s) / 2, bw * s, bh * s);
-  return (BAG.pics[key] = out.toDataURL());
+  const w = x1 - x0 + 2, h = y1 - y0 + 2, cut = document.createElement("canvas"); // prettier-ignore
+  ((cut.width = w), (cut.height = h));
+  cut.getContext("2d").drawImage(big, x0, y0, w, h, 0, 0, w, h);
+  return (BAG.bigs[key] = { cut, w, h });
 }
 
 // ---------- the screen ----------
@@ -547,7 +570,7 @@ function bagUp(e) {
 // ---- drawn again when something changed ----
 const bagThing = (G, it, i, on) => {
   const c = BAG.c, out = it.x < 0, pos = G.slot || out ? "" : `left:${it.x * c}px;top:${it.y * c}px;`, w = out || G.slot ? 1 : bagW(it), h = out || G.slot ? 1 : bagH(it), hide = (BAG.drag && BAG.drag.on && BAG.drag.it === it) || (BAG.held && BAG.held.it === it); // prettier-ignore
-  return `<div class="it${on ? " on" : ""}${hide ? " gone" : ""}${it.hot ? " hot" : ""}" data-i="${i}" style="${pos}width:${w * c}px;height:${h * c}px"><img draggable="false" alt="" src="${bagPic(it.id, G.slot || out ? 0 : it.r || 0, c)}">${it.n > 1 ? `<b>${it.n}</b>` : ""}</div>`;
+  return `<div class="it${on ? " on" : ""}${hide ? " gone" : ""}${it.hot ? " hot" : ""}" data-i="${i}" style="${pos}width:${w * c}px;height:${h * c}px"><img draggable="false" alt="" ${bagSrc(it.id, G.slot || out ? 0 : it.r || 0, c)}>${it.n > 1 ? `<b>${it.n}</b>` : ""}</div>`;
 };
 const BAG_LIE = 0.82; // (how high a tray that lies back is on the screen)
 function bagGridHtml(G, sel) {

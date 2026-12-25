@@ -246,8 +246,10 @@ function squadTick(dt) {
     }
     ((SQ.x = BODY.x), (SQ.z = BODY.z), (SQ.seenT = now), (SQ.slip = false));
     // who sees you tells the others
-    for (const f of L)
+    for (let fI = 0, fL = L; fI < fL.length; fI++) {
+      const f = fL[fI];
       if (!f.see && (f.lost > SQN.tell || f.job)) ((f.lx = BODY.x), (f.lz = BODY.z), (f.lost = Math.min(f.lost, 1)));
+    }
   } else {
     // (in steam, or gone by a trick of yours: they stand before you and don't see you)
     if (!SQ.slip && now - SQ.seenT < 1 && L.some(f => f.line && !(f.blind > 0))) SQ.slip = true;
@@ -269,9 +271,11 @@ function squadTick(dt) {
     const F = SQ.flank, P = squadThe("pin"); // prettier-ignore
     if (F && F.see && F.state === "attack" && F.toldSet !== F.spot) ((F.toldSet = F.spot), squadSay(F, "set"));
     else if (P && L.length > 1 && P.state === "attack" && P.shape && P.shape.shots.length > 6) squadSay(P, "pin");
-    for (const f of L)
+    for (let fI = 0, fL = L; fI < fL.length; fI++) {
+      const f = fL[fI];
       if (!squadGun(f) && f.state === "go" && f.see && len2(f.p.x - BODY.x, f.p.z - BODY.z) < 8 && !(f.toldRun > now))
         ((f.toldRun = now + 14), squadSay(f, "push"));
+    }
     if (L.length === 1 && SQ.most > 2 && !L[0].lone) ((L[0].lone = true), squadSay(L[0], "last"));
   }
 }

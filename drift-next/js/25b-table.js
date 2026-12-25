@@ -163,8 +163,9 @@ function deckSet(it, n) {
   for (const q of [-0.036, 0, 0.036]) it.m.box(-0.009, y, q - 0.009, 0.009, y + 0.0012, q + 0.009, [0.52, 0.29, 0.13], o);
   it.m.dirty = true;
 }
-// lay out the table of the place you are in
-function cardsMake() {
+// lay out the table of the place you are in (cardsSteps: a little at a time, while that place is made)
+const cardsMake = () => runAll(cardsSteps());
+function* cardsSteps() {
   const D = PLACE.cards,
     T = (CARDS.T = { place: PLACE, seats: [], cards: {}, moving: [], held: false, potN: 0 });
   CARDS.place = PLACE;
@@ -184,6 +185,7 @@ function cardsMake() {
     pileSet(s.put, 0);
     pileSet(s.hand, 0);
     T.seats.push(s);
+    yield;
   }
   const back = D.you + Math.PI;
   T.pot = cardThing("pot", cardSpot(back, 0.125, 0));
@@ -213,6 +215,7 @@ function cardsMake() {
     );
   });
   T.button.m.hidden = true;
+  yield;
   // the light under the cards that win
   T.marks = Array.from({ length: 7 }, () => {
     const it = cardThing("mark", T.deckAt, m => m.box(-CARD.w / 2 - 0.007, -0.006, -CARD.h / 2 - 0.007, CARD.w / 2 + 0.007, -0.004, CARD.h / 2 + 0.007, [1, 0.6, 0.18], { glow: 0.45, solid: false, lampless: true, rim: 0 })); // prettier-ignore
@@ -221,6 +224,7 @@ function cardsMake() {
   });
   for (let s = 0; s < 4; s++)
     for (let r = 2; r <= 14; r++) {
+      if (r % 3 === 0) yield;
       const it = cardThing("card", T.deckAt, m => cardBuild(m, { r, s }));
       Object.assign(it, {
         r,
@@ -243,6 +247,7 @@ function cardsMake() {
       it.m.hidden = true;
       T.cards[r + "." + s] = it;
     }
+  yield;
   T.mine = [0, 1].map(i => {
     const m = new Mover("cardsheld:" + i, PLACE.rooms[0], T.deckAt);
     cardBuild(m, { r: 14, s: i });

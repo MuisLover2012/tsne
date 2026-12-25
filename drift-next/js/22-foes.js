@@ -495,13 +495,23 @@ function standAt(x, z, r) {
     }
   return floor;
 }
+// the grid of the place you are in: made with the place (17), or now
 function navBuild() {
+  const N = PLACE.navDone, b = PLACE.nav || PLACE.rooms[0].bounds; // prettier-ignore
+  PLACE.navDone = null;
+  FOES.nav = N && N.x === b[0] && N.z === b[1] && N.w === Math.floor((b[2] - b[0]) / NAV_S) && N.h === Math.floor((b[3] - b[1]) / NAV_S) ? N : runAll(navSteps());
+}
+function* navSteps() {
   const b = PLACE.nav || PLACE.rooms[0].bounds, // (a place of many rooms says where they may walk: nav: [x0, z0, x1, z1])
     w = Math.floor((b[2] - b[0]) / NAV_S),
     h = Math.floor((b[3] - b[1]) / NAV_S),
-    N = (FOES.nav = { x: b[0], z: b[1], w, h, ok: new Uint8Array(w * h), far: new Int16Array(w * h), q: new Int32Array(w * h) });
+    N = { x: b[0], z: b[1], w, h, ok: new Uint8Array(w * h), far: new Int16Array(w * h), q: new Int32Array(w * h) };
   for (let j = 0; j < h; j++)
-    for (let i = 0; i < w; i++) N.ok[j * w + i] = standAt(b[0] + (i + 0.5) * NAV_S, b[1] + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
+    for (let i = 0; i < w; i++) {
+      if (!((j * w + i) % 300)) yield;
+      N.ok[j * w + i] = standAt(b[0] + (i + 0.5) * NAV_S, b[1] + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
+    }
+  return N;
 }
 // something there broke: look again where one can stand, from (x0, z0) to (x1, z1)
 function navAgain(x0, z0, x1, z1) {
@@ -611,7 +621,8 @@ function stillRay(o, d, max) {
   for (let t = 0; t <= best + step; t += step) {
     const L = stillAt(o[0] + d[0] * Math.min(t, max), o[2] + d[2] * Math.min(t, max));
     if (!L) continue;
-    for (const s of L) {
+    for (let sI = 0, sL = L; sI < sL.length; sI++) {
+      const s = sL[sI];
       if (s[6] === mark) continue;
       s[6] = mark;
       let a = 0,
@@ -633,9 +644,13 @@ function foesTick(dt) {
   FOES.t += dt;
   FOES.live = 0;
   FOES.turn = Math.max(0, FOES.turn - dt);
-  for (const s of FIGHT.signs) s.k = Math.max(0, s.k - dt * 5);
+  for (let sI = 0, sL = FIGHT.signs; sI < sL.length; sI++) {
+    const s = sL[sI];
+    s.k = Math.max(0, s.k - dt * 5);
+  }
   let tip = null;
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.off) continue;
     if (f.plate && (f.shieldFall || !f.dead)) f.shieldFall && platePlace(f, dt);
     if (f.dead) {
@@ -762,7 +777,8 @@ function foeStep(f, dt) {
     }
   }
   // out of each other's way, and out of yours
-  for (const g of FOES.list) {
+  for (let gI = 0, gL = FOES.list; gI < gL.length; gI++) {
+    const g = gL[gI];
     if (g === f || g.dead || g.state === "held") continue;
     const x = p.x - g.p.x,
       z = p.z - g.p.z,
@@ -1091,7 +1107,8 @@ function foeShotsTick(step) {
     top = bodyTop() - 0.06;
   let near = null,
     dn = 1e9;
-  for (const s of FOES.shots) {
+  for (let sI = 0, sL = FOES.shots; sI < sL.length; sI++) {
+    const s = sL[sI];
     if (!s.on) continue;
     // (a fast one goes in steps of a hand's width, so that nothing is thin enough to slip through)
     const n = s.round ? Math.max(1, Math.ceil((len3(s.vx, s.vy, s.vz) * step) / 0.15)) : 1;

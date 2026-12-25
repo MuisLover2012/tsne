@@ -57,7 +57,8 @@ function roundBy(s) {
 // the lines of light: each as long as it has flown, at most two steps
 function roundsDraw() {
   let a = 0, b = 0; // prettier-ignore
-  for (const s of FOES.shots) {
+  for (let sI = 0, sL = FOES.shots; sI < sL.length; sI++) {
+    const s = sL[sI];
     if (!s.on || !s.round) continue;
     const L = s.mine ? ROUNDS.yours : ROUNDS.theirs, q = L[s.mine ? b++ : a++]; // prettier-ignore
     if (!q) continue;
@@ -100,7 +101,8 @@ function flameNew(x, y, z, vx, vy, vz, life, r) {
 // it rolls on, slows, rises; what stands in its way it licks along and up
 function flamesTick(dt) {
   const slow = Math.exp(-1.7 * dt);
-  for (const q of ROUNDS.flames) {
+  for (let qI = 0, qL = ROUNDS.flames; qI < qL.length; qI++) {
+    const q = qL[qI];
     if (!q.on) continue;
     if ((q.t += dt) > q.life) {
       q.on = false;
@@ -109,7 +111,10 @@ function flamesTick(dt) {
     ((q.vx *= slow), (q.vz *= slow), (q.vy = q.vy * slow + 3.2 * dt));
     const x = q.x + q.vx * dt, y = q.y + q.vy * dt, z = q.z + q.vz * dt, L = stillAt(x, z), floor = PLACE.ground ? PLACE.ground(x, z) : 0; // prettier-ignore
     let hit = !L;
-    if (L) for (const b of L) if (x > b[0] && x < b[3] && z > b[2] && z < b[5] && y > b[1] && y < b[4]) hit = true;
+    if (L) for (let bI = 0, bL = L; bI < bL.length; bI++) {
+      const b = bL[bI];
+      if (x > b[0] && x < b[3] && z > b[2] && z < b[5] && y > b[1] && y < b[4]) hit = true;
+    }
     if (hit) {
       if (!q.wet) ((q.wet = true), (q.life *= 0.85));
       const v = 0.35 * len2(q.vx, q.vz), a = Math.random() * 6.283; // prettier-ignore
@@ -141,7 +146,8 @@ function fireOn(f, t = 3.4) {
     foeStagger(f, vset(RND, impactWild(1), 0, impactWild(1)), 0.7);
 }
 function burnTick(dt) {
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (!(f.alight > 0)) continue;
     f.alight -= dt;
     if (f.dead || f.off || (f.lickT -= dt) > 0) continue;
@@ -299,7 +305,8 @@ function torchGout() {
 
 // ---- every moment ----
 function gunfireTick(dt) {
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.dead || !(f.K.gun || f.K.fly)) continue;
     f.sure = clamp(
       (f.sure || 0) +

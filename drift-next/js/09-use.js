@@ -15,21 +15,82 @@ function useRay(o, d, max, skip) {
     ix = 1 / (Math.abs(d[0]) < 1e-7 ? 1e-7 : d[0]),
     iy = 1 / (Math.abs(d[1]) < 1e-7 ? 1e-7 : d[1]),
     iz = 1 / (Math.abs(d[2]) < 1e-7 ? 1e-7 : d[2]),
-    list = solidNear(x + (d[0] * max) / 2, z + (d[2] * max) / 2, max / 2 + 0.1);
+    ex = x + d[0] * max,
+    ez = z + d[2] * max,
+    x0 = Math.min(x, ex) - 0.1,
+    x1 = Math.max(x, ex) + 0.1,
+    z0 = Math.min(z, ez) - 0.1,
+    z1 = Math.max(z, ez) + 0.1,
+    k = SOLID.cell,
+    still = SOLID.still,
+    mark = ++SOLID.mark,
+    flat = x1 - x0 < 0.21,
+    R = RAY_IN;
   let best = max;
-  for (let k = 0; k < list.length; k++) {
-    const s = list[k],
-      x0 = (s[0] - x) * ix,
-      x1 = (s[3] - x) * ix,
-      y0 = (s[1] - y) * iy,
-      y1 = (s[4] - y) * iy,
-      z0 = (s[2] - z) * iz,
-      z1 = (s[5] - z) * iz,
-      a = Math.max(0, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)),
-      b = Math.min(best, Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
-    if (a < b && !(skip && skip(s))) best = a;
+  ((R[0] = x), (R[1] = y), (R[2] = z), (R[3] = ix), (R[4] = iy), (R[5] = iz), (R[6] = best));
+  // only the cells of the grid (04) that it goes through: a shot across a hall does not ask every box of the hall
+  for (let i = Math.floor(x0 / k) | 0, last = Math.floor(x1 / k) | 0; i <= last; i++) {
+    let a = 0,
+      b = max;
+    if (!flat) {
+      const p = (i * k - 0.01 - x) * ix,
+        q = ((i + 1) * k + 0.01 - x) * ix;
+      a = Math.max(0, Math.min(p, q));
+      b = Math.min(max, Math.max(p, q));
+      if (a > b || a > best) continue;
+    }
+    const p = z + d[2] * a,
+      q = z + d[2] * b;
+    for (let j = Math.floor((Math.min(p, q) - 0.01) / k) | 0, n = Math.floor((Math.max(p, q) + 0.01) / k) | 0; j <= n; j++) {
+      const cell = still.get(i * 4096 + j);
+      if (!cell) continue;
+      for (let c = 0; c < cell.length; c++) {
+        const s = cell[c];
+        if (s[6] === mark) continue;
+        s[6] = mark;
+        if (rayMeets(s) && !(skip && skip(s))) best = R[6] = R[7];
+      }
+    }
+  }
+  for (let mI = 0, mL = PLACE.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
+    if (m.eye || m.hidden) continue;
+    const L = m.hard || moverHard(m);
+    if (!L.length) continue;
+    const ax = m.at[0],
+      ay = m.at[1],
+      az = m.at[2];
+    for (let c = 0; c < L.length; c++) {
+      const h = L[c],
+        o = h.o,
+        s = h.s;
+      if (o[0] + ax > x1 || o[3] + ax < x0 || o[2] + az > z1 || o[5] + az < z0) continue;
+      ((s[0] = o[0] + ax), (s[1] = o[1] + ay), (s[2] = o[2] + az), (s[3] = o[3] + ax), (s[4] = o[4] + ay), (s[5] = o[5] + az));
+      if (rayMeets(s) && !(skip && skip(s))) best = R[6] = R[7];
+    }
   }
   return best;
+}
+// does the ray meet box s before R[6]? Then R[7] is how far along it. RAY_IN: where it starts (3), one over its direction (3), the nearest yet, this one
+// (in a row, not handed on: a number given to a function that is not folded in is put on the heap, and this is asked for every box)
+const RAY_IN = new Float64Array(8);
+function rayMeets(s) {
+  const R = RAY_IN,
+    x = R[0],
+    y = R[1],
+    z = R[2],
+    ix = R[3],
+    iy = R[4],
+    iz = R[5],
+    x0 = (s[0] - x) * ix,
+    x1 = (s[3] - x) * ix,
+    y0 = (s[1] - y) * iy,
+    y1 = (s[4] - y) * iy,
+    z0 = (s[2] - z) * iz,
+    z1 = (s[5] - z) * iz,
+    a = Math.max(0, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1));
+  R[7] = a;
+  return a < Math.min(R[6], Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
 }
 // can your eyes see the point? (what is within 12 cm of it is the thing itself)
 function useSees(eye, at) {
@@ -43,7 +104,7 @@ function useSees(eye, at) {
   return useRay(eye, SIGHT, l) > l - 0.12;
 }
 const SIGHT = [0, 0, 0],
-  RANK = { n: new Float64Array(512) }; // for each of PLACE.uses, how well you look at each thing in reach: less is better
+  RANK = { n: new Float64Array(512), near: new Float64Array(512), of: [] }; // for each of PLACE.uses, how well you look at each thing in reach: less is better; its `near`, and whose that is
 // find what you look at, and show what you can do with it
 function useLook(cam) {
   USE_CAM = cam;
@@ -53,18 +114,21 @@ function useLook(cam) {
       dy = Math.sin(cam.pitch),
       dz = Math.sin(cam.yaw) * Math.cos(cam.pitch);
     const U = PLACE.uses;
-    if (RANK.n.length < U.length) RANK.n = new Float64Array(U.length * 2);
+    if (RANK.n.length < U.length) ((RANK.n = new Float64Array(U.length * 2)), (RANK.near = new Float64Array(U.length * 2)), (RANK.of.length = 0));
     const rank = RANK.n;
     for (let i = 0; i < U.length; i++) {
       const u = U[i];
       rank[i] = 99;
       if (u.off && u.off()) continue;
       const at = val(u.at),
-        x = at[0] - cam.eye[0],
-        y = at[1] - cam.eye[1],
-        z = at[2] - cam.eye[2],
+        // (typed lists and plain ones read apart: at one spot that meets too many kinds every number read is put on the heap)
+        typed = at.BYTES_PER_ELEMENT !== undefined,
+        x = (typed ? at[0] : at[0]) - cam.eye[0],
+        y = (typed ? at[1] : at[1]) - cam.eye[1],
+        z = (typed ? at[2] : at[2]) - cam.eye[2],
         l = len3(x, y, z) || 1;
-      if (l >= (u.near || 1.9)) continue;
+      if (RANK.of[i] !== u) ((RANK.of[i] = u), (RANK.near[i] = u.near || 1.9));
+      if (l >= RANK.near[i]) continue;
       const c = (x * dx + y * dy + z * dz) / l;
       // near things may be further from the middle of your view; what lies nearest to the middle wins
       if (c > (u.tight && u.tight() ? 0.965 : lerp(0.72, 0.93, clamp(l / 2, 0, 1)))) rank[i] = Math.acos(Math.min(1, c)) * l + l * 0.05;

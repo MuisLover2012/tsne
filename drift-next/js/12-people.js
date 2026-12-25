@@ -218,10 +218,12 @@ function partMover(p, name, fill) {
   fill(m);
   K.key = "";
   m.person = true;
+  m.look = p.key + name; // (two with the same look have the same bytes on the card: moverSteps in 06 keeps them)
   m.who = p;
   m.part = name;
   m.mat = new Float32Array(16);
   m.mat.set(ONE);
+  m.hidden = true; // (until the first pose says where it is: a body made in steps does not stand in the world piece by piece)
   if (p.trial) return m;
   PLACE.movers.push(m);
   p.movers.push(m);
@@ -326,7 +328,13 @@ function peopleReady(ms) {
     const list = looks.filter(o => o && typeof o === "object");
     READY.all = list.length;
     READY.work = (function* () {
-      for (const look of list) (yield* personSteps({ id: "trial", look, x: 0, z: 0 }, true), READY.done++);
+      const fights = new Set(typeof FOE_KINDS === "object" ? Object.values(FOE_KINDS).flatMap(k => k.looks || []) : []);
+      for (const look of list) {
+        const p = yield* personSteps({ id: "trial", look, x: 0, z: 0 }, true);
+        // (who fights may come in the middle of a fight: theirs are made ready for the card as well)
+        if (fights.has(look)) for (const m of Object.values(p.parts).flat(2)) if (m) yield* packOf(m);
+        READY.done++;
+      }
     })();
   }
   const t = performance.now();
@@ -840,7 +848,8 @@ function poseTrunk(p, dt) {
   IN[1] = 0;
   IN[2] = 0;
   const stoop = p.stance.stoop + p.gait.stoop * p.moving,
-    [al, ar] = p.arms,
+    al = p.arms[0],
+    ar = p.arms[1],
     // a reach starts in the back: that shoulder forward, the other back; and the trunk is never quite square to the hips
     toArm = (ar.fwd - al.fwd) * 0.24 + (Math.sin(p.t * 0.21) * 0.05 + p.stance.on * 0.07) * (1 - p.moving);
   p.turnIn += (toArm - p.turnIn) * Math.min(1, 5 * dt);
@@ -1050,7 +1059,8 @@ function poseWrite(p) {
   p.at[0] = p.pos[0];
   p.at[2] = p.pos[2];
   const qy = Math.round(p.sit * 8) / 16;
-  for (const m of p.movers) {
+  for (let mI = 0, mL = p.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
     m.at[0] = qx;
     m.at[1] = qy;
     m.at[2] = qz;
@@ -1146,7 +1156,8 @@ function offTrunk(p) {
   const y = T3[1] / k,
     part = smooth(clamp((0.3 - y) / 0.08, 0, 1)) * smooth(clamp((y + 0.24) / 0.06, 0, 1));
   if (part <= 0 || T3[2] < -0.05) return;
-  const G = girthAt(p.look, p.w, y),
+  GIRTH[0] = y;
+  const G = girthOf(p),
     u = Math.abs(T3[0]) / ((G[0] + 0.04) * k);
   if (u >= 1) return;
   const need = (G[1] + 0.055) * k * Math.pow(1 - Math.pow(u, 2.4), 1 / 2.4);
@@ -1249,7 +1260,8 @@ function foreInTrunk(p, a) {
     seenBy(T3, C, T2);
     const y = T3[1] / k;
     if (y > 0.28 || y < -0.2 || T3[2] < -0.14 * k) continue;
-    const G = girthAt(p.look, p.w, y),
+    GIRTH[0] = y;
+  const G = girthOf(p),
       out = Math.abs(T3[0]) / ((G[0] + 0.045) * k);
     if (out >= 1) continue;
     worst = Math.max(worst, Math.min((G[1] + 0.06) * k * Math.pow(1 - Math.pow(out, 2.4), 1 / 2.4) - T3[2], (1 - out) * (G[0] + 0.045) * k));

@@ -81,7 +81,8 @@ function markTick(mine) {
   const on = skill("mark");
   MARKED.n = 0;
   gunAim();
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.dead || f.off) continue;
     if (f.marked > 0) ((f.marked -= mine), MARKED.n++);
     if (!on) continue;
@@ -135,7 +136,8 @@ const USED = { air: 0, up: 0, still: 0, behind: null, behindT: 0, into: 0, grabT
 function usedTick(dt, mine) {
   const U = USED, b = BODY, M = MOVE, v = len2(b.vx, b.vz); // prettier-ignore
   let near = 1e9, awake = 0, seen = 0, look = null, back = null; // prettier-ignore
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.dead || f.off || f.state === "held" || f.yield) continue;
     const x = f.p.x - b.x, z = f.p.z - b.z, d = len2(x, z); // prettier-ignore
     if (f.awake) {
