@@ -787,7 +787,7 @@ function breakBreadTick(dt) {
     if (!R.held) { R.held = true; delete SCENES.actors[id]; armHold(p, 1, [-0.07, 0.17, 0.3], [0.6, 0.2, 0.7], [0, 1, 0.2], 0.5, 0.5); armHold(p, 0, [0.09, 0.2, 0.3], [-0.6, 0.2, 0.7], [0, -1, 0.2], 0.5, 0.6); personLook(p, () => R.p); } // prettier-ignore
     ease(breakLoafAt(id, BREAK_Q), R.t < 0.5 ? 6 : 14);
     if (R.t > 0.75 && R.was < 0.75)
-      (armHold(p, 0, [0.16, 0.24, 0.27], [-0.5, 0.4, 0.7], [0, -1, 0.2], 0.25, 0.7), sfx("eat", R.p, 0.25));
+      (armHold(p, 0, [0.16, 0.24, 0.27], [-0.5, 0.4, 0.7], [0, -1, 0.2], 0.25, 0.7), sfx("cloth", R.p, 0.25));
     R.was = R.t;
     lay(R.p, 0.4 + p.yaw);
     if (R.t > 1.25) {
@@ -836,7 +836,7 @@ function breakBreadMine(dt) {
     for (let i = 0; i < 3; i++) R.p[i] += (h.f.p[i] + (i === 1 ? 0.045 : 0) - R.p[i]) * Math.min(1, R.t > 0.6 ? 1 : dt * 12);
   for (const m of [N.loaf, N.loaf2]) ((m.hidden = (m === N.loaf2) !== R.torn > 0), breakMat(m, R.p, [0, BODY.yaw * -1 + 0.5, 0]));
   if (!R.a1) {
-    R.a1 = breakActAdd({ say: "Tear a piece off", secs: 0.8, can: () => !R.torn && R.t > 0.7, tick: (k, on) => { if (on !== R.l) ((R.l = on), on ? handTouch(-1, { at: () => [R.p[0], R.p[1] + 0.05, R.p[2]], n: [0, -1, 0], form: "grip" }, 0.25) : handFree(-1)); }, done: () => { R.torn = 1; R.l = false; sfx("eat", null, 0.5); handTouch(-1, { at: () => breakBefore(0.27, -0.04, -0.14, R.bite || (R.bite = [0, 0, 0])), n: [0, 0, 1], still: [0.4, 0.5, 0.7], form: "grip" }, 0.5); worldAfter(1.2, () => handFree(-1, 0.6)); breakTo("(It tastes of tin, and salt, and of somebody getting up early.)", "", 3); } }); // prettier-ignore
+    R.a1 = breakActAdd({ say: "Tear a piece off", secs: 0.8, can: () => !R.torn && R.t > 0.7, tick: (k, on) => { if (on !== R.l) ((R.l = on), on ? handTouch(-1, { at: () => [R.p[0], R.p[1] + 0.05, R.p[2]], n: [0, -1, 0], form: "grip" }, 0.25) : handFree(-1)); }, done: () => { R.torn = 1; R.l = false; sfx("cloth", null, 0.5); handTouch(-1, { at: () => breakBefore(0.27, -0.04, -0.14, R.bite || (R.bite = [0, 0, 0])), n: [0, 0, 1], still: [0.4, 0.5, 0.7], form: "grip" }, 0.5); worldAfter(1.2, () => handFree(-1, 0.6)); breakTo("(It tastes of tin, and salt, and of somebody getting up early.)", "", 3); } }); // prettier-ignore
     R.a2 = breakActAdd({ say: () => "Pass it on to " + breakSpeaker("bett").name, at: () => (bett ? bett.head() : [50, 1, 3]), near: 2.6, cone: 0.6, secs: 0.3, can: () => R.t > 1 && breakSits("bett"), done: () => breakBreadGive(R.torn ? "passed" : "whole") }); // prettier-ignore
   }
   if (R.t > 5 && !R.asked && bett)
@@ -1816,7 +1816,7 @@ function breakLockOpens() {
   score("run", 0.5);
   hudLine("Get in, and pull them in after you");
   breakTo("The quay's going! I'll take who I can reach. You take the rest!", "bett", 3.4);
-  (sfx("runtear", [20, 4, 0], 1), sfx("wind", null, 0.8), stageShake(0.6, 1.5));
+  (sfx("runtear", [20, 4, 0], 1), sfx("shipwind", null, 0.8), stageShake(0.6, 1.5));
   if (breakWho("bett")) { B.wait = B.wait.filter(id => id !== "bett"); breakSend("bett", -0.62, 0.95, 0.1, 2.4, [["touch", 1, [-0.1, 1.2, 1.0], [1, 0, 0], 0.4, 0.6, "palm"]]); } // prettier-ignore
 }
 function breakLockTick(dt) {
@@ -1833,7 +1833,7 @@ function breakLockTick(dt) {
   // the wind goes out by the hall, and wants you along
   if ((K.gust -= dt) < 0) {
     K.gust = 5 + Math.random() * 2;
-    (sfx("wind", [16, 1, 0], 1),
+    (sfx("shipwind", [16, 1, 0], 1),
       sfx(["tailCreak", "runtear"][Math.floor(Math.random() * 2)], [14, 3, 0], 0.9),
       stageShake(0.35 + K.t * 0.01, 1.6));
     const v = 0.7 + K.t * 0.03;
@@ -1864,7 +1864,7 @@ function breakLockTick(dt) {
     ((K.w2 = true),
       breakTo("Shut it! Runner, now, or it takes all of us!", "bett", 2.6),
       stageShake(0.7, 3),
-      sfx("hiss", null, 0.8));
+      sfx("steam", null, 0.8));
   const inside = BODY.x < -0.15; // prettier-ignore
   if (!K.shut) K.shut = breakActAdd({ say: "Shut the lock", at: [-0.12, 1.25, -0.98], near: 2.1, cone: 0.5, secs: 0.8, can: () => BODY.x < -0.1, tick: (k, on) => { if (on !== K.sh) ((K.sh = on), on ? handTouch(1, { at: [-0.1, 1.25, -0.98], n: [1, 0, 0], form: "grip" }, 0.3) : handFree(1)); }, done: () => (handFree(1, 0.6), breakLockShuts("you")) }); // prettier-ignore
   if (K.t > 33 && !inside && !K.drag) {

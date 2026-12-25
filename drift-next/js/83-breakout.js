@@ -474,7 +474,7 @@ function breakOver(dt) {
 // he has asked into the dark for so long that he doesn't know what to do with a voice
 function breakAnswer() {
   const F = BREAKF, o = F.call; // prettier-ignore
-  sfx("adsplutter" in SFX ? "adsplutter" : "whizz", null, 0.5);
+  sfx("whizz", null, 0.5);
   F.tell = [[F.over + 0.5, null, "(You hold the key down. You don't know what to say. You say your name.)", 3.4], [F.over + 5, o, "...", 1.4], [F.over + 7, o, "Say that again. No. Don't. I heard it. I heard it.", 4.5], [F.over + 12.6, null, "", 0.1]]; // prettier-ignore
 }
 function breakEnd() {

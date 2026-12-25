@@ -363,7 +363,7 @@ function breakLast() {
   else say(15.5, bett, "Forty years behind them, and I never once saw them all. Look how slow they go.", 5);
   // and somebody from the beginning
   const man = fact("taken.man"), f = { crackle: { name: "The open channel", voice: "old", id: "far:hob" } }; // prettier-ignore
-  out.push([22, null, "", 0, () => sfx("adsplutter" in SFX ? "adsplutter" : "whizz", null, 0.4)]);
+  out.push([22, null, "", 0, () => sfx("whizz", null, 0.4)]);
   if (man === "sold" || man === "stayed" || (!man && fact("big.man") !== "dead")) {
     const him = { name: "The open channel", voice: (FOLK.man && FOLK.man.voice) || "low", id: "man" };
     say(22.6, him, "...every third watch, on this channel. I'm calling a runner. Small ship. No house.", 4.6);
