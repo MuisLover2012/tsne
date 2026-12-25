@@ -94,8 +94,14 @@ function scrapTick(s, dt) {
   if (floor !== floor) {
     // (against a wall: back a little, and down along it)
     ((s.vx *= -0.3), (s.vz *= -0.3), (floor = scrapFloor(s.x, s.y, s.z)));
-    if (floor !== floor) floor = -1e3;
+    if (floor !== floor) {
+      // (it is in the wall itself: it slides out to the side where you are)
+      const ax = BODY.x - s.x, az = BODY.z - s.z, k = (1.5 * dt) / (len2(ax, az) || 1); // prettier-ignore
+      ((s.x += ax * k), (s.z += az * k), (floor = -1e3), (s.vy = Math.max(s.vy, 0)));
+    }
   } else ((s.x = x), (s.z = z));
+  // (a ceiling, or the underside of a gallery: down again)
+  if (s.vy > 0 && scrapFloor(s.x, s.y + s.vy * dt + 0.06, s.z) !== floor) s.vy *= -0.2;
   s.y += s.vy * dt;
   s.yaw += s.wy * dt;
   s.rx += s.wx * dt;

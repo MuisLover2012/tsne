@@ -213,3 +213,8 @@ A new teacher is a line in `TEACHERS` (who, where, which two, cells, words). A n
 - `ammoDraw(id, n)` takes shots out of the pockets: whatever loads a gun from outside must go through it. What a skill gives back for a good shot (`roundBack`) stays free.
 - Finding: whoever falls leaves half a tin (a quarter without a gun); `ROUNDS_AT` lays tins in a place; boxes that are nobody's, and cells on the wrecks, bring some. `ammoFind(kind, tins)` gives them with a sound. Hesk and Tamo sell two tins at a time for the guns you have.
 - Never stuck: a place opens with one tin for the guns at your belt, after a fall two; an empty gun hits whoever stands before you. The arena and `PLACE.arms === false` are endless.
+
+## Things and people that come apart (js/68b-carve.js, 68c-bodies.js, 68d-things.js, tools/apart.js)
+- How it works, and how to place a column: FIGHT.md, "Things and people that come apart". The three files wrap functions of 22, 40 and 48 by name and load late: a file that wraps `foeHurt` after them must pass its arguments on.
+- Flying pieces (`scrapTick`, 48) turn back at a ceiling, and slide out of a wall towards you if they began in it.
+- Films without a graphics card go dark after a while: `drawPace` lowers `DRAW.level`, and the low levels are darker. Set `DRAW.auto = false` before you film.

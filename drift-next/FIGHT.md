@@ -74,6 +74,15 @@ It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as th
 - **Lamps** with a `face` go out when a shot of yours crosses it or a burst is near: `fail: "broken"`. `lightAt` follows, so you hide better there. Both make a noise that guards come to look at.
 - A place that is opened again is whole again; nothing of it is saved. `BREAK.on = false` turns it off.
 
+## Things and people that come apart (`js/68b-carve.js`, `68c-bodies.js`, `68d-things.js`), test `tools/apart.js [--pics DIR]`
+- **Holes** (68b): `boxesCarve(list, c, r, s, edge, burn)` cuts a rough ball of cubes out of a list of boxes. A thing that is hit for the first time leaves the room's card and becomes a mover of its own (`intoMover`), at most `HOLES.most` boxes each; whole things cost nothing. Small cubes fly from a pool of their own (`PLACE.bits`, `bitFly`), only where there is a fight.
+- **Things** (68d): in a place with a fight every `modelAt` model and `goodsRack` is breakable by itself, unless a use or a lamp is in it or it is in `THINGS_OFF`. Strength and the breaking itself are those of the crates (48).
+- **Columns under pressure**: `pressureColumn(room, x, z, height)` in a content file. `COLUMN`: 13 hurt, 1.15 s of hissing, then it blows (reach 3.7 m, hurts everybody, you too). Three in the arena, two in the raid's hold. Keep them out of lanes: tools/fight.js runs along z 14, squad.js through the middle.
+- **Pipes** (`pipe`) that are shot leak steam for a while (`LEAKS`).
+- **Bodies** (68c): each hit counts by its force (`gibForce`, pellets of one shot together). Weak: holes. Strong: the arm, leg or head it met comes off; very strong or a burst: only pieces. Whoever lives on without an arm shoots half as well and walks slower (`gibArmed`). Blunt tools, and people who yield or are held, leave bodies whole; drones have their own way. A new weapon needs nothing. `f.p.gib` = what is gone; `gibWhole` puts it back.
+- **Setting** "Bodies": Come apart / Stay whole (`SET.gore`).
+- Nothing of it is saved: a place that is opened again is whole.
+
 ## Rounds and fire (`js/49b-rounds.js`), the squad (`js/49-squad.js`), test `tools/squad.js`
 - `roundChance` says how often a round finds you, `roundNew` where it goes, `foeShotStep` (22) flies it in steps of 15 cm. `ROUNDS.on = false`: they never hit.
 - Right button on the Tack and the Rasp looks along the gun: narrower picture, a sixth of the spread, a slower walk (`sight`, `gunSight`).

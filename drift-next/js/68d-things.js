@@ -424,9 +424,9 @@ Object.assign(SFX, {
     for (let i = 0; i < 5; i++) k.tone("triangle", 620, 600, 0.07, 0.13, i * 0.21);
   },
   columnBlow: k => {
-    k.tone("sine", 86, 22, 0.95, 0.9);
-    k.nz(0.16, 1900, 260, 0.75, "lowpass", 0.7);
-    k.nz(1.1, 520, 80, 0.45, "lowpass", 0.7, 0.05);
+    k.tone("sine", 86, 22, 0.95, 0.66);
+    k.nz(0.16, 1900, 260, 0.55, "lowpass", 0.7);
+    k.nz(1.1, 520, 80, 0.34, "lowpass", 0.7, 0.05);
     for (const [t, f] of [[0.28, 330], [0.41, 240], [0.55, 410], [0.78, 290]]) k.nz(0.08, f * 2, f, 0.22, "bandpass", 3, t); // prettier-ignore
   },
 }); // prettier-ignore
