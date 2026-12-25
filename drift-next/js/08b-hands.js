@@ -108,7 +108,14 @@ const handPut = (f, x, y, z) =>
   vecOf(f.p[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z, f.p[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z, f.p[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z);
 const handOut = (f, v) => handPut(f, v[0], v[1], v[2]);
 // a frame at a point of frame f, turned by a towards the palm, written into `o`
-function handBend(o, f, x, y, z, a) {
+// (the bend and the place come in BEND_IN: numbers handed on would be put on the heap, some hundred a frame)
+const BEND_IN = new Float64Array(4),
+  bendIn = (x, y, z, a) => ((BEND_IN[0] = x), (BEND_IN[1] = y), (BEND_IN[2] = z), (BEND_IN[3] = a));
+function handBend(o, f) {
+  const x = BEND_IN[0],
+    y = BEND_IN[1],
+    z = BEND_IN[2],
+    a = BEND_IN[3];
   const c = Math.cos(a),
     s = Math.sin(a);
   for (let i = 0; i < 3; i++) {
@@ -419,10 +426,13 @@ function handParts(out, f, s, curl, thumb) {
       a = out[F4[i][0]],
       b = out[F4[i][1]],
       fan = (i - 1.35) * 0.012 * s * clamp(1 - curl[i][0], 0, 1); // open fingers spread a little
-    handBend(a, f, x, 0.0005, z * s, curl[i][0]);
+    bendIn(x, 0.0005, z * s, curl[i][0]);
+    handBend(a, f);
     for (let j = 0; j < 3; j++) ((HT3[j] = a.x[j]), (a.x[j] += a.z[j] * fan), (a.z[j] -= HT3[j] * fan));
-    handBend(b, a, la, 0, 0, curl[i][1]);
-    handBend(out[F4[i][2]], b, lb, 0, 0, curl[i][1] * TIP_BEND);
+    bendIn(la, 0, 0, curl[i][1]);
+    handBend(b, a);
+    bendIn(lb, 0, 0, curl[i][1] * TIP_BEND);
+    handBend(out[F4[i][2]], b);
   }
   // the thumb starts low at the wrist on its own side. It is turned over a little, so that it bends across the palm, not down
   const c = Math.cos(thumb[0]),
@@ -446,9 +456,12 @@ function handParts(out, f, s, curl, thumb) {
   T.z[0] = T.x[1] * T.y[2] - T.x[2] * T.y[1];
   T.z[1] = T.x[2] * T.y[0] - T.x[0] * T.y[2];
   T.z[2] = T.x[0] * T.y[1] - T.x[1] * T.y[0];
-  handBend(out.t0, T, 0, 0, 0, 0);
-  handBend(out.t1, out.t0, THUMB_LONG[0], 0, 0, 0.1 + thumb[1] * 0.75);
-  handBend(out.t2, out.t1, THUMB_LONG[1], 0, 0, thumb[1] * 0.8);
+  bendIn(0, 0, 0, 0);
+  handBend(out.t0, T);
+  bendIn(THUMB_LONG[0], 0, 0, 0.1 + thumb[1] * 0.75);
+  handBend(out.t1, out.t0);
+  bendIn(THUMB_LONG[1], 0, 0, thumb[1] * 0.8);
+  handBend(out.t2, out.t1);
   return out;
 }
 const HT3 = [0, 0, 0];

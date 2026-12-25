@@ -429,7 +429,10 @@ function lampsFail(time) {
     t = time < F.t || time > F.t + 1 ? (F.busy = 0, time) : time, // prettier-ignore
     calm = typeof SET !== "undefined" && !!SET.steady;
   F.t = t;
-  for (const l of DRAW.lamps) if (l.fail) lampFail(l, t, calm);
+  for (let lI = 0, lL = DRAW.lamps; lI < lL.length; lI++) {
+    const l = lL[lI];
+    if (l.fail) lampFail(l, t, calm);
+  }
 }
 // the same for one lamp, at time t
 function lampFail(l, t, calm) {
@@ -481,7 +484,10 @@ function lampRest(l, t, k) {
 function sendLamps() {
   const d = DRAW.lampData;
   let o = 0;
-  for (const l of DRAW.lamps) (lampWrite(l, d, o), (o += LAMP_FLOATS));
+  for (let lI = 0, lL = DRAW.lamps; lI < lL.length; lI++) {
+    const l = lL[lI];
+    (lampWrite(l, d, o), (o += LAMP_FLOATS));
+  }
   gl.bindBuffer(gl.UNIFORM_BUFFER, DRAW.lampBuf);
   gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d, 0, Math.max(o, LAMP_FLOATS));
 }
@@ -747,14 +753,16 @@ function partWrite(m, r) {
 }
 // send the lists that changed to the card, before anything is drawn with them, and put a ball round each group
 function groupsSend() {
-  for (const g of PLACE.groups) {
+  for (let gI = 0, gL = PLACE.groups; gI < gL.length; gI++) {
+    const g = gL[gI];
     if (!g.stale) continue;
     g.stale = false;
     gl.bindBuffer(gl.UNIFORM_BUFFER, g.parts);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, g.data);
     let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; // prettier-ignore
     g.any = false;
-    for (const m of g.list) {
+    for (let mI = 0, mL = g.list; mI < mL.length; mI++) {
+      const m = mL[mI];
       if (m.gone) continue;
       g.any = true;
       if (m.eye) break;
@@ -776,7 +784,8 @@ function groupsSend() {
 }
 // draw a group: `c` its solid or its glass boxes, only those at least `size` big. Returns how many
 function groupDraw(g, c, size) {
-  const n = bigOnes(c, size);
+  HOWFAR[0] = size;
+  const n = bigOnesIn(c);
   if (!n) return 0;
   gl.bindBufferBase(gl.UNIFORM_BUFFER, 2, g.parts);
   gl.bindVertexArray(c.vao);
@@ -790,7 +799,8 @@ function moversLook() {
   let news = !PLACE.groups,
     late = false,
     n = 0;
-  for (const m of PLACE.movers) {
+  for (let mI = 0, mL = PLACE.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
     const away = !news && m.hidden && (m.gone || !m.gpu);
     if (m === AHEAD.m && !away) (runAll(AHEAD.work), (AHEAD.m = AHEAD.work = null)); // (it is seen now: no more time)
     if (!m.gpu || m.dirty || m === AHEAD.m) {
@@ -804,7 +814,8 @@ function moversLook() {
   }
   if (news || n !== PLACE.grouped) runAll(groupSteps());
   if (late) moversAhead();
-  for (const m of PLACE.movers) {
+  for (let mI = 0, mL = PLACE.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
     if (m.eye || !m.grp || (m.hidden && m.gone && m.told)) continue;
     const t = m.now,
       gone = !!m.hidden;
@@ -877,8 +888,12 @@ function lampsBy(m) {
   k.shades = shades;
   k.turn = LAMPS_GONE.turn;
   p.set(b);
-  k.list.length = 0;
-  for (const l of shades) if (lampNear(l, b, 1.01)) k.list.push(l);
+  let n = 0; // (written over the old ones: a list that is emptied throws its memory away)
+  for (let lI = 0, lL = shades; lI < lL.length; lI++) {
+    const l = lL[lI];
+    if (lampNear(l, b, 1.01)) (n < k.list.length ? (k.list[n] = l) : k.list.push(l), n++);
+  }
+  while (k.list.length > n) k.list.pop();
   return k.list;
 }
 // does lamp l reach the ball b, with `more` to spare
@@ -891,7 +906,8 @@ function lampNear(l, b, more) {
 }
 // lamps that move (a lift's, a gun's): the lists above are out of date once one is half a metre on
 function lampsMoved() {
-  for (const l of DRAW.lamps) {
+  for (let lI = 0, lL = DRAW.lamps; lI < lL.length; lI++) {
+    const l = lL[lI];
     const w = (l.was ||= new Float64Array([1e6, 0, 0])),
       x = l.at[0] - w[0],
       y = l.at[1] - w[1],
@@ -903,7 +919,8 @@ function lampsMoved() {
 const lampHas = (l, m) => l.map >= 0 && lampNear(l, m.ball, 0) && lampsBy(m).includes(l);
 // the lamps that reach mover m must make their maps again: the moving ones, and the still ones too if it was or gets part of them
 function lampsStir(m, still) {
-  for (const l of lampsBy(m)) {
+  for (let lI = 0, lL = lampsBy(m); lI < lL.length; lI++) {
+    const l = lL[lI];
     if ((l.liveStale && !still) || !lampNear(l, m.ball, 0)) continue;
     l.liveStale = true;
     if (still) l.stale = true;
@@ -913,7 +930,13 @@ const PLACED = matMove(0, 0, 0),
   P3 = new Float64Array(3);
 // how many of a chunk's boxes are at least `size` big
 function bigOnes(c, size) {
-  const s = c.sizes;
+  HOWFAR[0] = size;
+  return bigOnesIn(c);
+}
+// the same, with the size in HOWFAR
+function bigOnesIn(c) {
+  const s = c.sizes,
+    size = HOWFAR[0];
   if (s[c.n - 1] >= size) return c.n;
   let a = 0,
     b = c.n;
@@ -967,7 +990,8 @@ function shadowMap(l, live) {
   if (!live) {
     gl.uniform1i(p.u.uRoom, 0);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 2, DRAW.noParts);
-    for (const c of l.chunks) {
+    for (let cI = 0, cL = l.chunks; cI < cL.length; cI++) {
+      const c = cL[cI];
       const n = bigOnes(c, 0.045);
       if (!n) continue;
       gl.bindVertexArray(c.vao);
@@ -978,7 +1002,8 @@ function shadowMap(l, live) {
   }
   gl.uniform1i(p.u.uRoom, -1);
   gl.uniform1i(p.u.uWant, live ? 0 : 1);
-  for (const g of PLACE.groups) {
+  for (let gI = 0, gL = PLACE.groups; gI < gL.length; gI++) {
+    const g = gL[gI];
     if (g.eye || !g.casts || !g.any || !g.solid || !lampNear(l, g.ball, 0)) continue;
     const near = shadowNear(l, g, live);
     // (boxes smaller than half a point of the map from there add nothing to a shadow: bodies are full inside)
@@ -1007,7 +1032,8 @@ function shadowsStart() {
 // how far each lamp is from the eye (these two are small so that the browser soon makes them fast: in one big function they cost memory)
 function lampsFar(eye) {
   const { lamps, far } = DRAW;
-  for (const l of lamps) {
+  for (let lI = 0, lL = lamps; lI < lL.length; lI++) {
+    const l = lL[lI];
     const at = l.at,
       dx = at[0] - eye[0],
       dy = at[1] - eye[1],
@@ -1018,8 +1044,10 @@ function lampsFar(eye) {
 }
 // mark the lit lamps that mover m throws a moving shadow from
 function lampsNearing(m) {
-  for (const l of lampsBy(m))
+  for (let lI = 0, lL = lampsBy(m); lI < lL.length; lI++) {
+    const l = lL[lI];
     if (!l.near && lampNear(l, m.ball, 0) && l.on > 0.004 && (l.room.seen.on || anySeen(l.rooms))) l.near = true;
+  }
 }
 // make the maps that are out of date, a few each frame: still ones two at a time (all of them in a place's first frame),
 // moving ones for the lamps nearest you, and only when something that throws a shadow has moved
@@ -1030,9 +1058,13 @@ function drawShadows(eye, here) {
   const { lamps, slots, far, age } = DRAW;
   let open = false;
   lampsFar(eye);
-  for (const m of PLACE.movers) if (!m.baked && !m.eye && !m.gone && m.casts && m.room && m.room.shades) lampsNearing(m);
+  for (let mI = 0, mL = PLACE.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
+    if (!m.baked && !m.eye && !m.gone && m.casts && m.room && m.room.shades) lampsNearing(m);
+  }
   for (let i = 0; i < slots.length; i++) if (slots[i] && !slots[i].near) ((slots[i].slot = -1), (slots[i] = null));
-  for (const l of lamps) {
+  for (let lI = 0, lL = lamps; lI < lL.length; lI++) {
+    const l = lL[lI];
     if (!l.near || l.slot >= 0) continue;
     let to = -1,
       worst = far[l.id] + 0.8; // (a lamp must be clearly nearer to take another's place)
@@ -1050,17 +1082,26 @@ function drawShadows(eye, here) {
   let left = DRAW.fresh ? 999 : 2;
   while (left-- > 0) {
     let best = null;
-    for (const l of lamps) if (l.stale && l.map >= 0 && (!best || far[l.id] < far[best.id])) best = l;
+    for (let lI = 0, lL = lamps; lI < lL.length; lI++) {
+      const l = lL[lI];
+      if (l.stale && l.map >= 0 && (!best || far[l.id] < far[best.id])) best = l;
+    }
     if (!best) break;
     if (!open) shadowsStart();
     open = true;
     shadowMap(best, false);
     best.stale = false;
   }
-  for (const l of slots) if (l && l.liveStale) age[l.id] += 1 + 6 / (1 + far[l.id]);
+  for (let lI = 0, lL = slots; lI < lL.length; lI++) {
+    const l = lL[lI];
+    if (l && l.liveStale) age[l.id] += 1 + 6 / (1 + far[l.id]);
+  }
   for (let k = DRAW.fresh ? 99 : LEVELS[DRAW.level].live; k > 0; k--) {
     let best = null;
-    for (const l of slots) if (l && l.liveStale && (!best || age[l.id] > age[best.id])) best = l;
+    for (let lI = 0, lL = slots; lI < lL.length; lI++) {
+      const l = lL[lI];
+      if (l && l.liveStale && (!best || age[l.id] > age[best.id])) best = l;
+    }
     if (!best) break;
     if (!open) shadowsStart();
     open = true;
@@ -1073,7 +1114,10 @@ function drawShadows(eye, here) {
 }
 // is any of these rooms in view
 function anySeen(rooms) {
-  for (const r of rooms) if (r.seen.on) return true;
+  for (let rI = 0, rL = rooms; rI < rL.length; rI++) {
+    const r = rL[rI];
+    if (r.seen.on) return true;
+  }
   return false;
 }
 
@@ -1137,17 +1181,24 @@ const MANY = { seen: { on: 1, box: new Float32Array([-1, -1, 1, 1]), peek: null 
   FULL = new Float32Array([-1, -1, 1, 1]);
 // the rooms you can see from `here`, nearest first, into SEEN
 function roomsLook(here) {
-  for (const r of PLACE.rooms) r.seen.on = 0;
-  SEEN.length = 0;
+  for (let rI = 0, rL = PLACE.rooms; rI < rL.length; rI++) {
+    const r = rL[rI];
+    r.seen.on = 0;
+  }
+  while (SEEN.length) SEEN.pop(); // (length = 0 would throw its memory away, every frame)
   if (!here) {
-    for (const r of PLACE.rooms) (RECT.set(FULL), roomMark(r, null));
+    for (let rI = 0, rL = PLACE.rooms; rI < rL.length; rI++) {
+      const r = rL[rI];
+      (RECT.set(FULL), roomMark(r, null));
+    }
     return;
   }
   RECT.set(FULL);
   roomMark(here, null);
   if (!PLACE.portals) {
     for (let i = 0, end = 1; i < end; i++)
-      for (const r of SEEN[i].sees) {
+      for (let rI = 0, rL = SEEN[i].sees; rI < rL.length; rI++) {
+        const r = rL[rI];
         RECT.set(FULL);
         roomMark(r, null);
         if (SEEN[i] === here) end = SEEN.length;
@@ -1157,7 +1208,8 @@ function roomsLook(here) {
   for (let i = 0, guard = 0; i < SEEN.length && guard < 200; i++) {
     const r = SEEN[i];
     if (r.seen.peek) continue;
-    for (const p of PLACE.portals) {
+    for (let pI = 0, pL = PLACE.portals; pI < pL.length; pI++) {
+      const p = pL[pI];
       const to = p.rooms[0] === r ? p.rooms[1] : p.rooms[1] === r ? p.rooms[0] : null;
       if (!to || to === here || !boxOnScreen(p.box, r.seen.box)) continue;
       guard++;
@@ -1168,6 +1220,14 @@ function roomsLook(here) {
     }
   }
 }
+// is a ball of a group in view: [x, y, z, r]
+const ballSeen = b => {
+  for (let i = 0; i < 20; i += 4) {
+    const x = PLANES[i], y = PLANES[i + 1], z = PLANES[i + 2]; // prettier-ignore
+    if (x * b[0] + y * b[1] + z * b[2] + PLANES[i + 3] < -b[3] * Math.sqrt(x * x + y * y + z * z)) return false;
+  }
+  return true;
+};
 // the five planes round what is seen through `rect` of the screen
 function planesFor(rect) {
   const m = CAM.vp;
@@ -1203,8 +1263,9 @@ function byDoor(peek, lo, hi, r) {
   return true;
 }
 // draw chunk c, only its boxes big enough to be seen from `d` metres
-function chunkDraw(c, d, least) {
-  const n = bigOnes(c, d * CAM.thin * least);
+function chunkDraw(c, far, least) {
+  HOWFAR[0] = far[0] * CAM.thin * least;
+  const n = bigOnesIn(c);
   if (!n) return;
   gl.bindVertexArray(c.vao);
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, n);
@@ -1212,11 +1273,14 @@ function chunkDraw(c, d, least) {
   DRAW.calls++;
 }
 // how far chunk c is from the eye, over the ground
+// (it is left in HOWFAR: a number handed back or on is put on the heap, and this is asked for every piece of every room you see)
+const HOWFAR = new Float64Array(1);
 function chunkFar(c) {
   const e = CAM.eye,
     dx = Math.max(c.lo[0] - e[0], e[0] - c.hi[0], 0),
     dz = Math.max(c.lo[2] - e[2], e[2] - c.hi[2], 0);
-  return Math.sqrt(dx * dx + dz * dz);
+  HOWFAR[0] = Math.sqrt(dx * dx + dz * dz);
+  return HOWFAR;
 }
 // draw the rooms in SEEN, then the things that move in them: their solid boxes, or their glass
 function drawRooms(p, glass) {
@@ -1234,32 +1298,40 @@ function drawRooms(p, glass) {
     gl.scissor(x, y, Math.ceil((s.box[2] * 0.5 + 0.5) * main.w) - x, Math.ceil((s.box[3] * 0.5 + 0.5) * main.h) - y);
     gl.uniform1i(p.u.uRoom, r.id);
     if (glass) {
-      for (const c of r.gpu.chunks)
+      for (let cI = 0, cL = r.gpu.chunks; cI < cL.length; cI++) {
+        const c = cL[cI];
         if (c.glass && byDoor(s.peek, c.lo, c.hi, 0) && boxInView(c.lo, c.hi)) chunkDraw(c, chunkFar(c), 0.7);
+      }
       continue;
     }
-    for (const t of r.tree) {
+    for (let tI = 0, tL = r.tree; tI < tL.length; tI++) {
+      const t = tL[tI];
       const f = t.far;
       if (f) {
         if (!boxInView(f.lo, f.hi)) continue;
         const d = chunkFar(f);
-        if (!s.peek && d * CAM.thin * 0.9 >= FAR_MIN) {
+        if (!s.peek && d[0] * CAM.thin * 0.9 >= FAR_MIN) {
           chunkDraw(f, d, 0.9);
           continue;
         }
       }
-      for (const c of t.kids) if (byDoor(s.peek, c.lo, c.hi, 0) && boxInView(c.lo, c.hi)) chunkDraw(c, chunkFar(c), 0.7);
+      for (let cI = 0, cL = t.kids; cI < cL.length; cI++) {
+        const c = cL[cI];
+        if (byDoor(s.peek, c.lo, c.hi, 0) && boxInView(c.lo, c.hi)) chunkDraw(c, chunkFar(c), 0.7);
+      }
     }
   }
   gl.disable(gl.SCISSOR_TEST);
   gl.uniform1i(p.u.uRoom, -1);
   gl.uniform1i(p.u.uWant, -1);
-  for (const g of PLACE.groups) {
+  for (let gI = 0, gL = PLACE.groups; gI < gL.length; gI++) {
+    const g = gL[gI];
     const c = glass ? g.glass : g.solid;
     if (!c || g.eye || !g.any) continue;
     // the room it is seen in (parts in more than one: the whole picture)
     let r = null;
-    for (const m of g.list) {
+    for (let mI = 0, mL = g.list; mI < mL.length; mI++) {
+      const m = mL[mI];
       if (m.gone || !m.room || m.room === r || !m.room.seen.on) continue;
       r = r ? MANY : m.room;
       if (r === MANY) break;
@@ -1271,7 +1343,7 @@ function drawRooms(p, glass) {
       dy = b[1] - eye[1],
       dz = b[2] - eye[2],
       d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - b[3]);
-    if (byDoor(r.seen.peek, b, b, b[3]) && ballInView(b, b[3])) DRAW.count += groupDraw(g, c, d * CAM.thin * 0.6);
+    if ((!r.seen.peek || byDoor(r.seen.peek, b, b, b[3])) && ballSeen(b)) DRAW.count += groupDraw(g, c, d * CAM.thin * 0.6);
   }
 }
 // put lamp l where it belongs among the five nearest to x, z
@@ -1297,8 +1369,10 @@ function airLamps(here) {
     z = CAM.eye[2] + CAM.fwd[2] * 3;
   near.fill(null);
   d.fill(99);
-  for (const l of DRAW.lamps)
+  for (let lI = 0, lL = DRAW.lamps; lI < lL.length; lI++) {
+    const l = lL[lI];
     if (l.on > 0.004 && here && l.rooms.includes(here) && (l.map >= 0 || l.room === here)) airLamp(l, near, d, x, z);
+  }
   for (let i = 0; i < 4; i++) {
     AIR.i[i] = near[i] ? near[i].id : -1;
     AIR.k[i] = clamp((d[4] - d[i]) / 1.5, 0, 1);
@@ -1362,7 +1436,8 @@ function camSet(cam) {
 // where your hands and what they hold are this frame, in the room you are in
 function eyesLook(here) {
   const r = here || PLACE.rooms[0];
-  for (const m of PLACE.movers) {
+  for (let mI = 0, mL = PLACE.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
     if (!m.eye || !m.grp || (m.hidden && m.gone && m.told)) continue;
     m.gone = !!m.hidden;
     m.told = r;
@@ -1378,7 +1453,8 @@ function drawEyes(p, flipped) {
   gl.uniform1i(p.u.uWant, -1);
   gl.uniform1f(p.u.uT, 0.008);
   gl.depthRange(0, HANDS.deep || flipped ? 1 : 0.045); // (the nearest slice of the depth: nothing in the room can be in front. Hanging arms lie among the rest of you)
-  for (const g of PLACE.groups) {
+  for (let gI = 0, gL = PLACE.groups; gI < gL.length; gI++) {
+    const g = gL[gI];
     if (!g.eye || !g.any) continue;
     if (g.solid) DRAW.count += groupDraw(g, g.solid, 0);
     if (!g.glass) continue;

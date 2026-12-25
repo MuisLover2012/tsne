@@ -292,7 +292,7 @@ function gearLie(row, key) {
     use = {
       gear: L,
       name: L.T.name,
-      at: () => vset(mid, L.at[0], L.at[1] + S.h * 0.6, L.at[2]),
+      at: () => ((mid[0] = L.at[0]), (mid[1] = L.at[1] + S.h * 0.6), (mid[2] = L.at[2]), mid),
       near: 2.15,
       say: () => (GEAR.hand || L.flying ? "" : L.ware ? "Ask the price" : owner ? "Steal it" : L.T.big ? "Lift it" : "Take it"),
       say2: () => (GEAR.hand || L.flying || L.T.big ? "" : L.ware ? "Slip it in your pocket" : owner ? "" : "Pocket it"),

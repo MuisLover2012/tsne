@@ -587,7 +587,8 @@ function stillRay(o, d, max) {
   for (let t = 0; t <= best + step; t += step) {
     const L = stillAt(o[0] + d[0] * Math.min(t, max), o[2] + d[2] * Math.min(t, max));
     if (!L) continue;
-    for (const s of L) {
+    for (let sI = 0, sL = L; sI < sL.length; sI++) {
+      const s = sL[sI];
       if (s[6] === mark) continue;
       s[6] = mark;
       let a = 0,
@@ -609,9 +610,13 @@ function foesTick(dt) {
   FOES.t += dt;
   FOES.live = 0;
   FOES.turn = Math.max(0, FOES.turn - dt);
-  for (const s of FIGHT.signs) s.k = Math.max(0, s.k - dt * 5);
+  for (let sI = 0, sL = FIGHT.signs; sI < sL.length; sI++) {
+    const s = sL[sI];
+    s.k = Math.max(0, s.k - dt * 5);
+  }
   let tip = null;
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.off) continue;
     if (f.plate && (f.shieldFall || !f.dead)) f.shieldFall && platePlace(f, dt);
     if (f.dead) {
@@ -738,7 +743,8 @@ function foeStep(f, dt) {
     }
   }
   // out of each other's way, and out of yours
-  for (const g of FOES.list) {
+  for (let gI = 0, gL = FOES.list; gI < gL.length; gI++) {
+    const g = gL[gI];
     if (g === f || g.dead || g.state === "held") continue;
     const x = p.x - g.p.x,
       z = p.z - g.p.z,
@@ -1076,7 +1082,8 @@ function foeShotsTick(step) {
     top = bodyTop() - 0.06;
   let near = null,
     dn = 1e9;
-  for (const s of FOES.shots) {
+  for (let sI = 0, sL = FOES.shots; sI < sL.length; sI++) {
+    const s = sL[sI];
     if (!s.on) continue;
     // (a fast one goes in steps of a hand's width, so that nothing is thin enough to slip through)
     const n = s.round ? Math.max(1, Math.ceil((len3(s.vx, s.vy, s.vz) * step) / 0.15)) : 1;

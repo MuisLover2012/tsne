@@ -119,7 +119,8 @@ function puffsDraw(t) {
   if (!PUFF.prog) puffsMake();
   PUFF.n = 0;
   planesFor(FULL);
-  for (const s of STEAM.all) {
+  for (let sI = 0, sL = STEAM.all; sI < sL.length; sI++) {
+    const s = sL[sI];
     PUFF_BALL[0] = s.at[0];
     PUFF_BALL[1] = s.at[1] + STEAM.high / 2;
     PUFF_BALL[2] = s.at[2];
@@ -139,21 +140,24 @@ function puffsDraw(t) {
       if (i < 8)
         lightAt(s.at[0] + Math.cos(i * 0.8) * s.r * 0.6, 0.5 + (i % 3) * 0.6, s.at[2] + Math.sin(i * 0.8) * s.r * 0.6, L);
       const m = L[0] * 0.3 + L[1] * 0.55 + L[2] * 0.15; // (steam greys the light)
-      puffAdd(
-        x,
-        y,
-        z,
-        s.r * (0.34 + 0.26 * Math.sqrt(u)),
-        0.03 + (L[0] * 0.5 + m * 0.5) * 0.3,
-        0.033 + (L[1] * 0.5 + m * 0.5) * 0.3,
-        0.042 + (L[2] * 0.5 + m * 0.5) * 0.33,
-        0.34 * k,
-        hash(n * 2.3),
-        0,
-      );
+      // (puffAdd written out: some hundred discs a frame, and numbers handed on are put on the heap)
+      if (PUFF.n >= PUFF.max) continue;
+      const d = PUFF.data,
+        o = PUFF.n++ * 10;
+      d[o] = x;
+      d[o + 1] = y;
+      d[o + 2] = z;
+      d[o + 3] = s.r * (0.34 + 0.26 * Math.sqrt(u));
+      d[o + 4] = 0.03 + (L[0] * 0.5 + m * 0.5) * 0.3;
+      d[o + 5] = 0.033 + (L[1] * 0.5 + m * 0.5) * 0.3;
+      d[o + 6] = 0.042 + (L[2] * 0.5 + m * 0.5) * 0.33;
+      d[o + 7] = 0.34 * k;
+      d[o + 8] = hash(n * 2.3);
+      d[o + 9] = 0;
     }
   }
-  for (const s of FOES.shots) {
+  for (let sI = 0, sL = FOES.shots; sI < sL.length; sI++) {
+    const s = sL[sI];
     if (!s.on || s.round) continue; // (a round is a line of light: 49b)
     if (s.h === 0.2) {
       // what a slam sends over the floor: dust with sparks in it
@@ -165,7 +169,10 @@ function puffsDraw(t) {
     if (s.mine) puffAdd(s.x, s.y, s.z, 0.12 * k, 0.25, 0.75, 1.5, 1, 0, 1);
     else puffAdd(s.x, s.y, s.z, 0.12 * k, 1.5, 0.36, 0.06, 1, 0, 1);
   }
-  for (const f of FOES.list) if (!f.dead && f.charge > 0.03) muzzleDraw(f);
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
+    if (!f.dead && f.charge > 0.03) muzzleDraw(f);
+  }
   flamesDraw();
   impactDraw();
   if (!PUFF.n) return;

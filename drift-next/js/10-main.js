@@ -26,7 +26,10 @@ function tick(dt) {
   bodyGazeTick(dt);
   useTick(dt);
   if (slow) dt *= PACES.world * impactPace(dt); // (and a blink of nearly nothing when a blow lands: 46)
-  for (const m of PLACE.movers) if (m.tick) callSafe(m.name, m.tick, dt);
+  for (let mI = 0, mL = PLACE.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
+    if (m.tick) callSafe(m.name, m.tick, dt);
+  }
   if (PLACE.tick) callSafe("place", PLACE.tick, dt);
   if (typeof sceneTick === "function") callSafe("sceneTick", sceneTick, dt);
   if (typeof fightTick === "function") callSafe("fightTick", fightTick, dt);

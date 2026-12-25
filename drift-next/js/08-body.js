@@ -61,7 +61,8 @@ function bodyClear(solids) {
     let deep = 1e-5,
       ox = 0,
       oz = 0;
-    for (const s of solids) {
+    for (let sI = 0, sL = solids; sI < sL.length; sI++) {
+      const s = sL[sI];
       if (s[4] <= b.y + WALK.stepUp || s[1] >= top - 0.09) continue; // (a head just touching what is over it: bodyRoof)
       const dx = b.x - clamp(b.x, s[0], s[3]),
         dz = b.z - clamp(b.z, s[2], s[5]),
@@ -79,7 +80,8 @@ function bodyClear(solids) {
         oz = ox ? 0 : m === n ? -1 : 1;
       }
     }
-    for (const p of bodyPeople()) {
+    for (let pI = 0, pL = bodyPeople(); pI < pL.length; pI++) {
+      const p = pL[pI];
       if (p.hidden || !p.at || p.over > 0 || Math.abs((p.base || 0) - b.y) > 1.7) continue;
       const dx = b.x - p.at[0],
         dz = b.z - p.at[p.at.length - 1],
@@ -99,8 +101,10 @@ function bodyClear(solids) {
 // would you stand in something at x, z?
 function bodyHits(solids, x, z) {
   const top = bodyTop();
-  for (const s of solids)
-    if (s[4] > BODY.y + WALK.stepUp && s[1] < top && len2(x - clamp(x, s[0], s[3]), z - clamp(z, s[2], s[5])) < BODY.r - 0.01) return true; // prettier-ignore
+  for (let sI = 0, sL = solids; sI < sL.length; sI++) {
+    const s = sL[sI];
+    if (s[4] > BODY.y + WALK.stepUp && s[1] < top && len2(x - clamp(x, s[0], s[3]), z - clamp(z, s[2], s[5])) < BODY.r - 0.01) return true;
+  } // prettier-ignore
   return false;
 }
 // walking against the edge of something (a rib, a door jamb) that you could pass with a small step aside: which way, or 0
@@ -119,7 +123,8 @@ function bodyAside(solids, dx, dz) {
 function bodyFloor(solids) {
   const b = BODY;
   let y = -9;
-  for (const s of solids) {
+  for (let sI = 0, sL = solids; sI < sL.length; sI++) {
+    const s = sL[sI];
     if (s[4] > b.y + WALK.stepUp || s[4] < y) continue;
     if (len2(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r * 0.8) y = s[4];
   }
@@ -128,16 +133,20 @@ function bodyFloor(solids) {
 // is there room above you to stand up?
 function bodyHeadroom(solids) {
   const b = BODY;
-  for (const s of solids)
-    if (s[1] < b.y + b.tall && s[4] > b.y + 1.15 && len2(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r - 0.02) return false; // prettier-ignore
+  for (let sI = 0, sL = solids; sI < sL.length; sI++) {
+    const s = sL[sI];
+    if (s[1] < b.y + b.tall && s[4] > b.y + 1.15 && len2(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r - 0.02) return false;
+  } // prettier-ignore
   return true;
 }
 // how high your head may go: the underside of the lowest thing over it
 function bodyRoof(solids) {
   const b = BODY, top = bodyTop() - 0.1; // prettier-ignore
   let y = 999;
-  for (const s of solids)
+  for (let sI = 0, sL = solids; sI < sL.length; sI++) {
+    const s = sL[sI];
     if (s[1] >= top && s[1] < y && len2(b.x - clamp(b.x, s[0], s[3]), b.z - clamp(b.z, s[2], s[5])) < b.r - 0.01) y = s[1];
+  }
   return y;
 }
 // one step of 1/120 s

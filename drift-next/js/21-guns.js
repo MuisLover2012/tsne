@@ -731,7 +731,8 @@ function fxSparks(p, d, n) {
     fxSpark(p[0] - d[0] * 0.03, p[1] - d[1] * 0.03, p[2] - d[2] * 0.03, -d[0] * 1.6, 0.8, -d[2] * 1.6, 3.4, 0.3);
 }
 function fxTick(dt) {
-  for (const f of FX.tracers) {
+  for (let fI = 0, fL = FX.tracers; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.m.hidden && !f.life) continue;
     if (f.t < 0) {
       f.t += dt * (f.v || 160); // (it starts later: after the lines before it)
@@ -762,7 +763,8 @@ function fxTick(dt) {
       f.t += dt * (f.v || 160);
     }
   }
-  for (const f of FX.sparks) {
+  for (let fI = 0, fL = FX.sparks; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.t <= 0) {
       if (!f.m.hidden) f.m.hidden = true;
       continue;
@@ -776,7 +778,8 @@ function fxTick(dt) {
     fxPut(f, 0.35 + 0.65 * clamp(f.t / f.life, 0, 1));
     f.m.hidden = false;
   }
-  for (const f of FX.drops) {
+  for (let fI = 0, fL = FX.drops; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.t <= 0) continue;
     if ((f.t -= dt) <= 0) f.m.hidden = true;
     if (f.still) continue;

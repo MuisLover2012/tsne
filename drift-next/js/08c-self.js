@@ -102,8 +102,30 @@ function* selfSteps(which) {
     m.gpu = null;
   }
 }
+// Where a part goes, handed on in PUT: a number given to a function that the browser has not folded in is put on the heap (IN in 12 does the same)
+const PUT = new Float64Array(9);
+// its origin; the way its y goes; the way ahead it faces
+const putAt = (x, y, z) => ((PUT[0] = x), (PUT[1] = y), (PUT[2] = z)),
+  putUp = (x, y, z) => ((PUT[3] = x), (PUT[4] = y), (PUT[5] = z)),
+  putAhead = (x, y, z) => ((PUT[6] = x), (PUT[7] = y), (PUT[8] = z));
+// the parts there is a left and a right one of: [left, right]
+const [ARM_OF, FORE_OF, THIGH_OF, SHIN_OF, FOOT_OF] = ["arm", "fore", "thigh", "shin", "foot"].map(n => [n + "-1", n + "1"]);
 // write a part's place: origin, then the way its y goes, the way ahead it faces (made square to y)
 function selfPut(name, px, py, pz, ux, uy, uz, ax, ay, az, room) {
+  (putAt(px, py, pz), putUp(ux, uy, uz), putAhead(ax, ay, az));
+  selfPutIn(name, room);
+}
+// the same, with the place in PUT
+function selfPutIn(name, room) {
+  const px = PUT[0],
+    py = PUT[1],
+    pz = PUT[2];
+  let ux = PUT[3],
+    uy = PUT[4],
+    uz = PUT[5],
+    ax = PUT[6],
+    ay = PUT[7],
+    az = PUT[8];
   const l = len3(ux, uy, uz) || 1;
   ux /= l;
   uy /= l;
@@ -116,7 +138,8 @@ function selfPut(name, px, py, pz, ux, uy, uz, ax, ay, az, room) {
   ax /= k;
   ay /= k;
   az /= k;
-  for (const m of SELF.parts[name]) {
+  for (let mI = 0, mL = SELF.parts[name]; mI < mL.length; mI++) {
+    const m = mL[mI];
     m.hidden = (m.wear !== "" && m.wear !== HANDS.wear) || !SELF.on;
     m.room = room;
     const M = m.mat;
@@ -144,9 +167,9 @@ function selfArms(M, room) {
     const h = HANDS.arms[s],
       S = f.s[s];
     for (let i = 0; i < 3; i++) S[i] = M[12 + i] - M[i] * X * s + M[4 + i] * Y + M[8 + i] * Z;
-    if (!h || !SELF.parts["arm" + s]) continue;
+    const up = ARM_OF[s > 0 ? 1 : 0];
+    if (!h || !SELF.parts[up]) continue;
     const E = h.frames.fore,
-      up = "arm" + s,
       dx = S[0] - E.p[0],
       dy = S[1] - E.p[1],
       dz = S[2] - E.p[2],
@@ -155,9 +178,18 @@ function selfArms(M, room) {
       n = clamp(l / L, 0.75, 1.12), // (a shoulder gives a little; what is more starts away from it)
       q = (n * L) / l;
     // its inner side to the trunk: the way ahead of the chest is the way ahead of the arm
-    selfPut(up, E.p[0] + dx * q, E.p[1] + dy * q, E.p[2] + dz * q, dx, dy, dz, M[8] + M[4] * 0.3, M[9] + M[5] * 0.3, M[10] + M[6] * 0.3, room);
-    for (const m of SELF.parts[up]) for (let i = 4; i < 7; i++) m.mat[i] *= n;
-    selfPut("fore" + s, E.p[0], E.p[1], E.p[2], -E.x[0], -E.x[1], -E.x[2], E.y[0], E.y[1], E.y[2], room);
+    putAt(E.p[0] + dx * q, E.p[1] + dy * q, E.p[2] + dz * q);
+    putUp(dx, dy, dz);
+    putAhead(M[8] + M[4] * 0.3, M[9] + M[5] * 0.3, M[10] + M[6] * 0.3);
+    selfPutIn(up, room);
+    for (let mI = 0, mL = SELF.parts[up]; mI < mL.length; mI++) {
+      const m = mL[mI];
+      for (let i = 4; i < 7; i++) m.mat[i] *= n;
+    }
+    putAt(E.p[0], E.p[1], E.p[2]);
+    putUp(-E.x[0], -E.x[1], -E.x[2]);
+    putAhead(E.y[0], E.y[1], E.y[2]);
+    selfPutIn(FORE_OF[s > 0 ? 1 : 0], room);
   }
 }
 // your eyes tip round the neck as you look down; how far they went stays in C.nod
@@ -174,12 +206,19 @@ function selfNod(C, k = 1) {
 }
 const NECK_UP = 0.345; // the neck's joint over the chest's own zero, which is at the waist (12 has 0.313; a little more neck here, for you see it from near by)
 const TRUNK_LONG = () => (BONE.waist + NECK_UP) * SELF.k; // from the hips to the neck's joint
-// chest and hips from the neck N down along the trunk (U: up), chest and hips looking their own ways
-function selfTrunk(N, U, ax, ay, az, hx, hy, hz, room) {
+// chest and hips from the neck N down along the trunk (U: up), chest and hips looking their own ways: PUT_BY (chest, hips)
+const PUT_BY = new Float64Array(6);
+function selfTrunk(N, U, room) {
   const c = NECK_UP * SELF.k + SELF.parts.chest[0].up,
     h = TRUNK_LONG();
-  selfPut("chest", N[0] - U[0] * c, N[1] - U[1] * c, N[2] - U[2] * c, U[0], U[1], U[2], ax, ay, az, room);
-  selfPut("hips", N[0] - U[0] * h, N[1] - U[1] * h, N[2] - U[2] * h, U[0] * 0.5, 0.5 + U[1] * 0.5, U[2] * 0.5, hx, hy, hz, room);
+  putAt(N[0] - U[0] * c, N[1] - U[1] * c, N[2] - U[2] * c);
+  putUp(U[0], U[1], U[2]);
+  putAhead(PUT_BY[0], PUT_BY[1], PUT_BY[2]);
+  selfPutIn("chest", room);
+  putAt(N[0] - U[0] * h, N[1] - U[1] * h, N[2] - U[2] * h);
+  putUp(U[0] * 0.5, 0.5 + U[1] * 0.5, U[2] * 0.5);
+  putAhead(PUT_BY[3], PUT_BY[4], PUT_BY[5]);
+  selfPutIn("hips", room);
 }
 
 // a leg from the hip to the ankle; its knee goes the way k; foot: the way the toes point (f) and how far they dip
@@ -207,9 +246,13 @@ function selfLeg(s, hx, hy, hz, x, y, z, kx, ky, kz, fx, fz, dip, room) {
     z1 = hz + dz * a + (kz / n) * o,
     c = Math.cos(dip),
     q = Math.sin(dip);
-  selfPut("thigh" + s, hx, hy, hz, hx - x1, hy - y1, hz - z1, kx, ky, kz, room);
-  selfPut("shin" + s, x1, y1, z1, x1 - x, y1 - y, z1 - z, kx, ky, kz, room);
-  selfPut("foot" + s, x, y, z, fx * q, c, fz * q, fx * c, -q, fz * c, room);
+  const w = s > 0 ? 1 : 0;
+  (putAt(hx, hy, hz), putUp(hx - x1, hy - y1, hz - z1), putAhead(kx, ky, kz));
+  selfPutIn(THIGH_OF[w], room);
+  (putAt(x1, y1, z1), putUp(x1 - x, y1 - y, z1 - z), putAhead(kx, ky, kz));
+  selfPutIn(SHIN_OF[w], room);
+  (putAt(x, y, z), putUp(fx * q, c, fz * q), putAhead(fx * c, -q, fz * c));
+  selfPutIn(FOOT_OF[w], room);
 }
 // one foot in its walk. u: 0 it lands, up to 2, when it lands again; L: ground between two footfalls. FOOT = [ahead of the hip, up, dip of the toes]
 const FOOT = [0, 0, 0];
@@ -307,6 +350,26 @@ function selfStand(cam) {
   for (let i = 0; i < 3; i++) S.H[i] = S.N[i] - S.U[i] * TRUNK_LONG();
   return S;
 }
+// a part of your head at HEAD_IN: x left, y up, z ahead of the middle between your eyes; HEAD_AT: where that is and its axes
+const HEAD_AT = { p: new Float64Array(3), x: new Float64Array(3), y: new Float64Array(3), z: new Float64Array(3) },
+  HEAD_IN = new Float64Array(3),
+  headIn = (x, y, z) => ((HEAD_IN[0] = x), (HEAD_IN[1] = y), (HEAD_IN[2] = z));
+function headPut(name, squash, lying, room) {
+  const { p, x, y, z } = HEAD_AT,
+    [a, b, c] = HEAD_IN;
+  putAt(p[0] + x[0] * a + y[0] * b + z[0] * c, p[1] + y[1] * b + z[1] * c, p[2] + x[2] * a + y[2] * b + z[2] * c);
+  putUp(y[0], y[1], y[2]);
+  putAhead(z[0], z[1], z[2]);
+  selfPutIn(name, room);
+  if (squash !== 1) for (let mI = 0, mL = SELF.parts[name]; mI < mL.length; mI++) {
+    const m = mL[mI];
+    for (let i = 4; i < 7; i++) m.mat[i] *= squash;
+  }
+  if (lying) for (let mI = 0, mL = SELF.parts[name]; mI < mL.length; mI++) {
+    const m = mL[mI];
+    m.hidden = true;
+  }
+}
 // your head round your eyes: it turns with them, most of the way down and up. SELF.look { yaw, pitch }: another way (36-who, before the mirror)
 function selfHead(cam, lying, room) {
   const L = SELF.look || cam,
@@ -318,19 +381,20 @@ function selfHead(cam, lying, room) {
     sp = Math.sin(pitch),
     k = SELF.hk,
     e = cam.eye,
-    at = (name, x, y, z, squash = 1) => {
-      // (x left, y up, z ahead of the middle between your eyes)
-      selfPut(name, e[0] + sy * x - cy * sp * y + cy * cp * z, e[1] + cp * y + sp * z, e[2] - cy * x - sy * sp * y + sy * cp * z, -cy * sp, cp, -sy * sp, cy * cp, sp, sy * cp, room);
-      if (squash !== 1) for (const m of SELF.parts[name]) for (let i = 4; i < 7; i++) m.mat[i] *= squash;
-      if (lying) for (const m of SELF.parts[name]) m.hidden = true;
-    };
+    H = HEAD_AT;
+  (vset(H.x, sy, 0, -cy), vset(H.y, -cy * sp, cp, -sy * sp), vset(H.z, cy * cp, sp, sy * cp), vset(H.p, e[0], e[1], e[2]));
   if (time > SELF.blink + 0.13 || time < SELF.blink - 9) SELF.blink = time + 1.6 + Math.random() * 3.6;
   const shut = time > SELF.blink ? 0.16 : 1;
-  at("skull", 0, -0.124 * k, -0.093 * k);
-  at("eyes", 0, 0, 0, shut);
-  at("iris", SELF.gaze[0] * 0.0058 * k, SELF.gaze[1] * 0.0022 * k, 0, shut);
-  at("mouth", 0, -0.069 * k, 0.0055 * k);
-  at("head", 0, 0, 0.07 * k);
+  headIn(0, -0.124 * k, -0.093 * k);
+  headPut("skull", 1, lying, room);
+  headIn(0, 0, 0);
+  headPut("eyes", shut, lying, room);
+  headIn(SELF.gaze[0] * 0.0058 * k, SELF.gaze[1] * 0.0022 * k, 0);
+  headPut("iris", shut, lying, room);
+  headIn(0, -0.069 * k, 0.0055 * k);
+  headPut("mouth", 1, lying, room);
+  headIn(0, 0, 0.07 * k);
+  headPut("head", 1, lying, room);
   for (const m of SELF.parts.head) m.ghost = 1;
 }
 const ZERO3 = [0, 0, 0];
@@ -366,7 +430,12 @@ function selfPlace(cam) {
   const c = Math.cos(S.hipYaw),
     q = Math.sin(S.hipYaw),
     f = S.flat;
-  selfTrunk(S.N, S.U, Math.cos(S.yaw) * (1 - f), f, Math.sin(S.yaw) * (1 - f), c * (1 - f), f, q * (1 - f), room);
+  PUT_BY[0] = Math.cos(S.yaw) * (1 - f);
+  PUT_BY[2] = Math.sin(S.yaw) * (1 - f);
+  PUT_BY[1] = PUT_BY[4] = f;
+  PUT_BY[3] = c * (1 - f);
+  PUT_BY[5] = q * (1 - f);
+  selfTrunk(S.N, S.U, room);
   selfHead(cam, f > 0.3, room);
   if (S.mode === "keys") return selfKeys(c, q, f, room);
   const dt = clamp(time - (SELF.t2 || time), 0, 0.1),

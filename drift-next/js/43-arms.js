@@ -1635,7 +1635,10 @@ function armsTick(dt, mine) {
   const A = ARMS;
   A.t += dt;
   A.guard.t = Math.max(0, A.guard.t - mine);
-  for (const L of [A.beams, A.lines]) for (const q of L) if (q.t > 0 && (q.t -= dt) <= 0) q.m.hidden = true;
+  for (const L of [A.beams, A.lines]) for (let qI = 0, qL = L; qI < qL.length; qI++) {
+    const q = qL[qI];
+    if (q.t > 0 && (q.t -= dt) <= 0) q.m.hidden = true;
+  }
   if (GUN.away > 0) GUN.away -= mine;
   const P = A.play;
   if (P) {
@@ -1649,7 +1652,10 @@ function armsTick(dt, mine) {
   if (gone) A.fly = A.fly.filter(e => e.on);
   // the Echo listens as long as it is at your belt
   if (GUN.load.echo < GUNS.echo.load && GUN.have && (GUN.id === "echo" || GUN.belt.includes("echo")))
-    for (const s of FOES.shots) if (s.on && s.by && !s.ate && !s.mine) ((s.ate = true), (GUN.load.echo = Math.min(8, Math.floor(GUN.load.echo) + 1)), foeShotEnd(s, false), sfx("gulp", null, 0.8), lean("dodge.close")); // prettier-ignore
+    for (let sI = 0, sL = FOES.shots; sI < sL.length; sI++) {
+      const s = sL[sI];
+      if (s.on && s.by && !s.ate && !s.mine) ((s.ate = true), (GUN.load.echo = Math.min(8, Math.floor(GUN.load.echo) + 1)), foeShotEnd(s, false), sfx("gulp", null, 0.8), lean("dodge.close"));
+    } // prettier-ignore
   // the rattle
   const R = A.rattle;
   if (R && (R.t -= dt) <= 0)
@@ -1669,7 +1675,8 @@ function armsTick(dt, mine) {
     if (Math.random() < dt * 9)
       fxSpark(f.x + (Math.random() - 0.5) * 0.3, f.y + 0.03, f.z + (Math.random() - 0.5) * 0.3, 0, 1.7, 0, 0.9, 0.35);
     if ((f.s -= dt) > 0) continue;
-    for (const q of FOES.list) {
+    for (let qI = 0, qL = FOES.list; qI < qL.length; qI++) {
+      const q = qL[qI];
       if (q.dead || q.off || q.K.fly || len2(q.p.x - f.x, q.p.z - f.z) > 0.7) continue;
       f.s = 0.5;
       vset(AR, q.p.x - f.x, 0, q.p.z - f.z);
@@ -1687,7 +1694,8 @@ function armsTick(dt, mine) {
     else if (GUN.id === "tie") armBeamSet(A.lines[0], GUN.muz, a, 0.03);
     if (T.t > (T.b ? 0.6 : 7) || (!T.b && GUN.load.tie < 1)) A.tie = null;
   }
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.blind > 0) f.blind -= dt;
     if (!(f.tied > 0)) continue;
     f.tied -= dt;
@@ -1703,7 +1711,8 @@ function armsTick(dt, mine) {
   }
   // rushing on the Gyre's wheel
   if (A.rush > 0 && (A.rush -= mine)) {
-    for (const f of FOES.list) {
+    for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+      const f = fL[fI];
       const d = len2(f.p.x - BODY.x, f.p.z - BODY.z);
       if (f.dead || f.off || d > 1.15 || A.rushed.includes(f)) continue;
       A.rushed.push(f);

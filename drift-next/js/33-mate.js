@@ -54,7 +54,8 @@ function mateNear(p) {
     y = p.base;
   let n = 0;
   if (!SOLID.still.size) for (let i = 0; i < SOLIDS.length; i += 4) SOLIDS[i] < x + 3 && SOLIDS[i + 2] > x - 3 && SOLIDS[i + 1] < z + 3 && SOLIDS[i + 3] > z - 3 && ((N[n++] = SOLIDS[i]), (N[n++] = SOLIDS[i + 1]), (N[n++] = SOLIDS[i + 2]), (N[n++] = SOLIDS[i + 3])); // prettier-ignore
-  for (const s of solidNear(x, z, 2.6)) {
+  for (let sI = 0, sL = solidNear(x, z, 2.6); sI < sL.length; sI++) {
+    const s = sL[sI];
     if (s[1] > y + 1.6 || s[4] < y + (p.stairs ? 0.45 : 0.2) || s[0] > 1e5) continue;
     if (s[0] < BODY.x && s[3] > BODY.x && s[2] < BODY.z && s[5] > BODY.z) continue;
     ((N[n++] = s[0]), (N[n++] = s[2]), (N[n++] = s[3]), (N[n++] = s[5]));
@@ -66,12 +67,23 @@ function mateFolk() {
   const F = MATE.folk,
     p = MATE.p;
   F.n = 0;
-  for (const q of PEOPLE)
+  for (let qI = 0, qL = PEOPLE; qI < qL.length; qI++) {
+    const q = qL[qI];
     if (q !== p && !q.hidden && q.pos && Math.abs((q.base || 0) - p.base) < 1.5 && F.n < 128)
       ((F.at[F.n * 2] = bodyX(q)), (F.at[F.n * 2 + 1] = bodyZ(q)), F.n++);
+  }
 }
 // is there room for him at (x, z); `r` how much, `yours` how near you he may come
 function mateClear(x, z, r, yours = 0) {
+  ((MATE_AT[0] = x), (MATE_AT[1] = z), (MATE_AT[2] = r));
+  return mateClearAt(yours);
+}
+// the same with x, z and r in MATE_AT (numbers handed on are put on the heap, and mateSteer asks some fifty times a frame)
+const MATE_AT = new Float64Array(3);
+function mateClearAt(yours) {
+  const x = MATE_AT[0],
+    z = MATE_AT[1],
+    r = MATE_AT[2];
   const N = MATE.near,
     p = MATE.p;
   for (let i = 0; i < N.length; i += 4) {
@@ -88,7 +100,8 @@ function mateClear(x, z, r, yours = 0) {
   return true;
 }
 // the way he would like to go (unit gx, gz), bent round whatever stands in it: the best of thirteen, and near the one he is on
-const MATE_WAYS = [0, 0.26, -0.26, 0.52, -0.52, 0.8, -0.8, 1.1, -1.1, 1.45, -1.45, 1.9, -1.9];
+const MATE_WAYS = [0, 0.26, -0.26, 0.52, -0.52, 0.8, -0.8, 1.1, -1.1, 1.45, -1.45, 1.9, -1.9],
+  MATE_FAR = [0.25, 0.5, 0.8, 1.2]; // (how far ahead along each he looks)
 function mateSteer(gx, gz, far) {
   const M = MATE,
     p = M.p,
@@ -98,13 +111,15 @@ function mateSteer(gx, gz, far) {
   let best = -9,
     bx = 0,
     bz = 0;
-  for (const a of MATE_WAYS) {
-    const c = Math.cos(a),
+  for (let w = 0; w < MATE_WAYS.length; w++) {
+    const a = MATE_WAYS[w],
+      c = Math.cos(a),
       s = Math.sin(a),
       dx = gx * c - gz * s,
       dz = gx * s + gz * c;
     let room = 0;
-    for (const d of [0.25, 0.5, 0.8, 1.2]) {
+    for (let k = 0; k < MATE_FAR.length; k++) {
+      const d = MATE_FAR[k];
       if (d > far + 0.25 && d > 0.3) {
         room = 1.2;
         break;
@@ -112,7 +127,8 @@ function mateSteer(gx, gz, far) {
       // (where you will be by then)
       const t = d / Math.max(0.8, p.v), X = x + dx * d, Z = z + dz * d; // prettier-ignore
       if (len2(X - BODY.x - BODY.vx * t, Z - BODY.z - BODY.vz * t) < Math.min(0.66, mine - 0.02)) break;
-      if (!mateClear(X, Z, 0.23)) break;
+      ((MATE_AT[0] = X), (MATE_AT[1] = Z), (MATE_AT[2] = 0.23));
+      if (!mateClearAt(0)) break;
       room = d;
     }
     if (!room) continue;

@@ -1081,7 +1081,8 @@ function poseWrite(p) {
   p.at[0] = p.pos[0];
   p.at[2] = p.pos[2];
   const qy = Math.round(p.sit * 8) / 16;
-  for (const m of p.movers) {
+  for (let mI = 0, mL = p.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
     m.at[0] = qx;
     m.at[1] = qy;
     m.at[2] = qz;
@@ -1177,7 +1178,8 @@ function offTrunk(p) {
   const y = T3[1] / k,
     part = smooth(clamp((0.3 - y) / 0.08, 0, 1)) * smooth(clamp((y + 0.24) / 0.06, 0, 1));
   if (part <= 0 || T3[2] < -0.05) return;
-  const G = girthAt(p.look, p.w, y),
+  GIRTH[0] = y;
+  const G = girthOf(p),
     u = Math.abs(T3[0]) / ((G[0] + 0.04) * k);
   if (u >= 1) return;
   const need = (G[1] + 0.055) * k * Math.pow(1 - Math.pow(u, 2.4), 1 / 2.4);
@@ -1280,7 +1282,8 @@ function foreInTrunk(p, a) {
     seenBy(T3, C, T2);
     const y = T3[1] / k;
     if (y > 0.28 || y < -0.2 || T3[2] < -0.14 * k) continue;
-    const G = girthAt(p.look, p.w, y),
+    GIRTH[0] = y;
+  const G = girthOf(p),
       out = Math.abs(T3[0]) / ((G[0] + 0.045) * k);
     if (out >= 1) continue;
     worst = Math.max(worst, Math.min((G[1] + 0.06) * k * Math.pow(1 - Math.pow(out, 2.4), 1 / 2.4) - T3[2], (1 - out) * (G[0] + 0.045) * k));
