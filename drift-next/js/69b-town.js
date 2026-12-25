@@ -304,7 +304,7 @@ function townBump(p) {
 const TOWN_STARE = [["What?", "Something on my face?", "Do I know you?"], ["Go and look at something else.", "You're starting to worry me.", "I don't like this."]];
 function townStareTick(dt) {
   const S = TOWN.stare, p = BODY.pace < 0.2 && !TALK.on && !BODY.pose && !TOWN.at && !HUD.menu ? townAimed(2.4) : null; // prettier-ignore
-  if (!p || p.shut || p.id === "man" || p.free || lawGroup(p.id) === "guard" || LAW.mode) return void (S.t = Math.max(0, S.t - dt * 2));
+  if (!p || p.shut || p.id === "man" || p.free || shopOf(p.id) || lawGroup(p.id) === "guard" || LAW.mode) return void (S.t = Math.max(0, S.t - dt * 2));
   if (S.id !== p.id) Object.assign(S, { id: p.id, t: 0 });
   S.t += dt;
   const n = TOWN.looked[p.id] || 0;

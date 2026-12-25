@@ -281,4 +281,4 @@ addLife("well", () => {
 // errands (js/69b-town.js): now and then one of them leaves the stall, and what lies on it is watched by nobody
 // place: [who, how long they stay there, x, z, yaw, what they say there]
 const TOWN_ERRANDS = { well: [["sava", 7, 31.1, 5.8, 0.45, "A bowl. Quick, my stall's empty."], ["ulm", 5, 27.3, 5.4, -Math.PI / 2, "Here. Before it goes bad."]] }; // prettier-ignore
-gearLay("well", [["water", 12.21, 0.92, 5.45, 0, "sava"], ["tin", 19.0, 0.92, -1.62, 0.3, "ulm"]]);
+gearLay("well", [["water", 12.21, 0.92, 5.45, 0, "sava"], ["ration", 19.02, 0.92, -1.72, 1.5708, "ulm"]]);
