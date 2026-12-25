@@ -2239,6 +2239,337 @@ function tries({ only, part }) {
         (a, b) => a[0] > 7 && a[1] !== "stagger" && b[1] === "stagger",
         (a, b) => `who stands near them: ${a[1]}, now ${b[1]}`,
       ),
+    // ---- what a kind of weapon brings (24d, 64b): with any weapon of that kind ----
+    handDraw: () =>
+      ab(
+        "handDraw",
+        got => {
+          one(got, "maul", 12);
+          PACES.slow = PACES.rest = 0;
+          gunTake("elder");
+          T.step(0.1);
+          return PACES.slow > 0;
+        },
+        (a, b) => !a && b,
+        (a, b) => `time slows as the Elder comes up: ${a}, now ${b}`,
+      ),
+    handStep: () =>
+      ab(
+        "handStep",
+        got => {
+          const [f] = one(got, "warrant", 12);
+          B.yaw = 0.3;
+          B.pitch = 0;
+          T.hold("KeyA");
+          T.step(0.02);
+          moveDodge();
+          T.step(0.45);
+          T.hold();
+          B.yaw = Math.atan2(f.p.z - B.z, f.p.x - B.x) + 0.3;
+          const yaw = B.yaw;
+          gunFire(gunNow());
+          return [r2(50 - f.hp), Math.abs(B.yaw - yaw) < 0.03];
+        },
+        (a, b) => a[0] === 0 && b[0] > 1.5 && b[1],
+        (a, b) => `17 degrees off after a dodge: ${a[0]} hurt, now ${b[0]} (a head), and you still look the same way`,
+      ),
+    handEach: () =>
+      ab(
+        "handEach",
+        got => {
+          const L = set([[0, 9, 7, PI], [1, 9, 9.6, PI]], 5, 8.2, 0, got, "warrant"); // prettier-ignore
+          for (const f of L) (foeWake(f, false), (f.wait = 99), (f.hp = 50));
+          GUN.load.warrant = 10;
+          for (let i = 0; i < 6; i++) (face(L[i % 2]), gunFire(gunNow()));
+          return GUN.load.warrant;
+        },
+        (a, b) => a === 4 && b === 9,
+        (a, b) => `six rounds, each at the other one: ${a} left, now ${b}`,
+      ),
+    fastFree: () =>
+      ab(
+        "fastFree",
+        got => {
+          one(got, "stitch", 12);
+          FIGHT.breath = 2;
+          fightMouse(0, true);
+          T.hold("KeyD");
+          T.step(0.2);
+          moveDodge();
+          const left = FIGHT.breath;
+          fightMouse(0, false);
+          return [r2(left), MOVE.kind];
+        },
+        (a, b) => a[0] < 1.1 && b[0] > 1.9 && b[1] === "dodge",
+        (a, b) => `breath after a dodge while you shoot: ${a[0]}, now ${b[0]}`,
+      ),
+    fastPick: () =>
+      ab(
+        "fastPick",
+        got => {
+          const [f] = one(got, "sparrow", 9);
+          for (let i = 0; i < 12; i++) foeHurt(f, 0.1, [1, 0, 0], [f.p.x, 1.2, f.p.z], false);
+          return !!f.empty;
+        },
+        (a, b) => !a && b,
+        (a, b) => `twelve hits, their gun is empty: ${a}, now ${b}`,
+      ),
+    fastWarm: () =>
+      ab(
+        "fastWarm",
+        got => {
+          const [f] = one(got, "stitch", 9);
+          GUN.load.stitch = 20;
+          foeFall(f, [1, 0, 0], 1, false);
+          foeWake(FOES.list[1], false);
+          B.pitch = 0.4;
+          fightMouse(0, true);
+          T.step(1);
+          fightMouse(0, false);
+          return GUN.load.stitch;
+        },
+        (a, b) => a < 12 && b >= 19,
+        (a, b) => `a second of shooting after somebody fell, from 20: ${a} left, now ${b}`,
+      ),
+    rifleRed: () =>
+      ab(
+        "rifleRed",
+        got => {
+          const L = set([[0, 10, 8.2, PI], [1, 10.6, 9.4, PI]], 5, 8.2, 0, got, "dray"); // prettier-ignore
+          for (const f of L) (foeWake(f, false), (f.wait = 99), (f.hp = 50));
+          GUN.load.dray = 1;
+          gunReload();
+          T.step(2.2);
+          personPlace(L[0].p, 10, 8.2, PI);
+          personPlace(L[1].p, 10.6, 9.4, PI);
+          T.step(0.02);
+          GUN.aim = 1;
+          face(L[0]);
+          gunFire(gunNow());
+          const first = r2(50 - L[1].hp);
+          GUN.aim = 1;
+          face(L[0]);
+          gunFire(gunNow());
+          return [first, r2(50 - L[1].hp), GUN.load.dray];
+        },
+        (a, b) => a[0] === 0 && b[0] > 0.3 && b[1] === b[0],
+        (a, b) => `who stands beside the one you hit is hurt ${a[0]}, now ${b[0]}; by the second round no more`,
+      ),
+    rifleSure: () =>
+      ab(
+        "rifleSure",
+        got => {
+          const [f] = one(got, "marcher", 11);
+          f.hurt = -99;
+          gunSight(true);
+          T.step(1.3);
+          face(f);
+          gunFire(gunNow());
+          const s = f.state;
+          gunSight(false);
+          return s;
+        },
+        (a, b) => a !== "stagger" && b === "stagger",
+        (a, b) => `after a moment of aiming: ${a}, now ${b}`,
+      ),
+    rifleBack: () =>
+      ab(
+        "rifleBack",
+        got => {
+          one(got, "rasp", 14);
+          GUN.load.rasp = 3;
+          gunTake("tack");
+          T.step(3.6);
+          return GUN.load.rasp;
+        },
+        (a, b) => a === 3 && b === 30,
+        (a, b) => `the Rasp after three seconds on your back: ${a}, now ${b}`,
+      ),
+    farSee: () =>
+      ab(
+        "farSee",
+        got => {
+          const [f] = one(got, "longhand", 14);
+          f.marked = 0;
+          gunSight(true);
+          T.step(0.6);
+          const m = f.marked > 0;
+          gunSight(false);
+          T.step(1);
+          return [m, f.marked > 0];
+        },
+        (a, b) => !a[0] && b[0] && !b[1],
+        () => "you see them through everything while you aim, and no longer",
+      ),
+    farGone: () =>
+      ab(
+        "farGone",
+        got => {
+          const [f] = one(got, "widow", 14);
+          T.hold("KeyC");
+          T.step(0.5);
+          B.pitch = 0.5;
+          gunFire(gunNow());
+          return [f.awake && f.state !== "search" ? f.state : f.state, USED.vanish > 0];
+        },
+        (a, b) => !a[1] && b[1],
+        (a, b) => `after a shot from a crouch they are at "${a[0]}", now at "${b[0]}"`,
+      ),
+    farMiss: () =>
+      ab(
+        "farMiss",
+        got => {
+          const [f] = one(got, "longhand", 10);
+          B.yaw = 0.75;
+          B.pitch = 0;
+          gunAim();
+          const wall = useRay(EYEP, AIMD, 80), x = EYEP[0] + AIMD[0] * wall, z = EYEP[2] + AIMD[2] * wall; // prettier-ignore
+          personPlace(f.p, x - 2.5, z - 1.5, PI);
+          T.step(0.02);
+          B.yaw = 0.75;
+          GUN.aim = 1;
+          gunFire(gunNow());
+          return [r2(50 - f.hp), r2(wall)];
+        },
+        (a, b) => a[0] === 0 && b[0] > 1,
+        (a, b) => `into a wall at ${a[1]} m: ${a[0]} hurt, now ${b[0]}`,
+      ),
+    shotBlind: () =>
+      ab(
+        "shotBlind",
+        got => {
+          const L = set([[0, 7.6, 7.2, PI], [1, 12, 8.2, PI]], 5, 8.2, 0, got, "broom"); // prettier-ignore
+          for (const f of L) (foeWake(f, false), (f.wait = 99), (f.hp = 50), (f.blind = 0));
+          B.pitch = 0.5;
+          gunFire(gunNow());
+          return L.map(f => f.blind > 0);
+        },
+        (a, b) => !a[0] && b[0] && !b[1],
+        () => "the one close by sees nothing, the one far off does",
+      ),
+    shotRun: () =>
+      ab(
+        "shotRun",
+        got => {
+          set([], 3, 8.2, 0, got, "thresher");
+          GUN.load.thresher = 5;
+          T.hold("KeyW ShiftLeft");
+          T.step(2);
+          T.hold();
+          return GUN.load.thresher;
+        },
+        (a, b) => a === 5 && b >= 7,
+        (a, b) => `two seconds of running: ${a} shells, now ${b}`,
+      ),
+    shotLump: () =>
+      ab(
+        "shotLump",
+        got => {
+          const [f] = one(got, "gate", 21);
+          T.hold("KeyC");
+          T.step(0.6);
+          f.hurt = -99;
+          gunAim();
+          const p = f.p.chest.p;
+          B.yaw = Math.atan2(p[2] - EYEP[2], p[0] - EYEP[0]);
+          B.pitch = Math.atan2(p[1] - EYEP[1], Math.hypot(p[0] - EYEP[0], p[2] - EYEP[2]));
+          gunFire(gunNow());
+          return [r2(50 - f.hp), f.state];
+        },
+        (a, b) => a[0] === 0 && b[0] > 2 && b[1] === "stagger",
+        (a, b) => `the Gate at 16 m from a crouch: ${a[0]} hurt, now ${b[0]} and over they go`,
+      ),
+    heavyOff: () =>
+      ab(
+        "heavyOff",
+        got => {
+          const [f] = one(got, "maul", 6.2);
+          f.hurt = -99;
+          B.pitch = 0.9;
+          fightMouse(0, true);
+          T.step(0.1);
+          fightMouse(0, false);
+          return f.state;
+        },
+        (a, b) => a !== "stagger" && b === "stagger",
+        (a, b) => `who stands against you while you shoot: ${a}, now ${b}`,
+      ),
+    heavyLight: () =>
+      ab(
+        "heavyLight",
+        got => {
+          one(got, "maul", 14);
+          gunTake("tack");
+          T.step(0.8);
+          FIGHT.breath = 2;
+          T.hold("KeyD");
+          T.step(0.02);
+          moveDodge();
+          return r2(FIGHT.breath);
+        },
+        (a, b) => a < 1.1 && b > 1.9,
+        (a, b) => `the Maul away, and a dodge leaves you ${a} breath, now ${b}`,
+      ),
+    heavyLast: () =>
+      ab(
+        "heavyLast",
+        got => {
+          const [f] = one(got, "arc", 8);
+          f.hurt = -99;
+          B.yaw = PI;
+          GUN.load.arc = 1;
+          T.step(0.02);
+          gunFire(gunNow());
+          T.step(0.03);
+          return f.state;
+        },
+        (a, b) => a !== "stagger" && b === "stagger",
+        (a, b) => `the last of the Arc, shot the other way: ${a}, now ${b}`,
+      ),
+    closeStep: () =>
+      ab(
+        "closeStep",
+        got => {
+          const [f] = one(got, "baton", 9);
+          shoot();
+          T.step(0.5);
+          return [r2(9 - B.x), f.state];
+        },
+        (a, b) => a[0] > 3.8 && b[0] < 2 && b[1] === "stagger",
+        (a, b) => `four metres off you strike: you stand ${a[0]} m away, now ${b[0]}, and they are hit`,
+      ),
+    closeSwat: () =>
+      ab(
+        "closeSwat",
+        got => {
+          one(got, "iron", 14, 11);
+          B.yaw = B.pitch = 0;
+          for (let i = 0; i < 4; i++) foeShot(6.6 + i * 0.1, 1.5, 8.2, PI, 0.5, 0);
+          shoot();
+          return FOES.shots.filter(s => s.on && !s.mine).length;
+        },
+        (a, b) => a >= 3 && b === 0,
+        (a, b) => `of four shots ${a} still fly, now ${b}`,
+      ),
+    closeLoad: () =>
+      ab(
+        "closeLoad",
+        got => {
+          one(got, "warrant", 6.4);
+          GUN.load.warrant = 2;
+          gunTake("knife");
+          T.step(0.8);
+          for (let i = 0; i < 24; i++) {
+            personPlace(FOES.list[0].p, 6.3, 8.2, PI); // (they stand still for it)
+            face(FOES.list[0]);
+            i || shoot();
+            T.step(1 / 60);
+          }
+          return GUN.load.warrant;
+        },
+        (a, b) => a === 2 && b === 5,
+        (a, b) => `one stab, and the Warrant at your belt has ${a} rounds, now ${b}`,
+      ),
   };
   for (const id in TRY) {
     if (only ? !only.includes(id) : part && Object.keys(TRY).indexOf(id) % 3 !== part - 1) continue;
@@ -2408,6 +2739,8 @@ function rules() {
   skillsRead(null);
   for (const arm in GUNS) if (!HANDS_ON[arm] || HANDS_ON[arm].skills.length < 2) say(false, arm + " never changes in your hands");
   for (const arm in HANDS_ON) if (!GUNS[arm] || !ARM_SIGNS[arm]) say(false, arm + " is no weapon, or has no sign");
+  for (const id in GUNS) if (!KIND_OF[id] && !GUNS[id].rare && GUNS[id].slot !== "throw") say(false, id + " is of no kind");
+  for (const kind in KINDS_ON) if (KINDS_ON[kind].guns.some(g => !GUNS[g]) || !ARM_SIGNS[kind]) say(false, kind + " has a weapon that is none, or no sign"); // prettier-ignore
   placeStart("arena");
   T.step(0.05);
   const h = FOES.list[0];
@@ -2416,6 +2749,7 @@ function rules() {
   GUN.id = "tack";
   for (let i = 0; i < 40; i++) ((h.hp = 50), foeHurt(h, 0.1, [1, 0, 0], [9, 1.2, 8.2], false));
   say(leanOf("arms.tack") === 2 && !leanOf("arms.maul"), "hits with the Tack teach your hands the Tack, two a fight at most");
+  say(leanOf("kinds.pistols") === 2 && !leanOf("kinds.heavy"), "and all handguns with it");
   foeAway(h);
   leanBy("arms.tack", 4);
   quiet(50);
@@ -2425,6 +2759,14 @@ function rules() {
   say(skill("tackIn") && skill("tackHead"), "the second, and the third");
   skillDrop("tackTwo");
   say(!skill("tackIn") && !skill("tackHead"), "let the first go, and the rest goes with it");
+  leanBy("kinds.pistols", 4);
+  quiet(50);
+  say(
+    skill("handDraw") && !skill("handStep") && /handguns/.test(GROW.el.textContent),
+    "a kind of weapon changes too, and the card says which",
+  );
+  skillsRead({ got: [], lean: { "arms.widow": 9, "arms.needle": 3 } });
+  say(leanOf("kinds.snipers") === 12, "an older save: what you learned from each weapon counts for its kind");
   // a talk that misses
   skillsRead({ got: ["again"] });
   mindOf("kesh").pat = 100;

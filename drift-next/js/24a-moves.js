@@ -411,7 +411,7 @@ function leanTop(n) {
 // the moves it belongs to, in words: "dodge", or "dodge and grab"
 const skillMoves = k =>
   k.arm
-    ? HANDS_ON[k.arm].name
+    ? (HANDS_ON[k.arm] || KINDS_ON[k.arm]).name
     : [...new Set((k.of || [k.way + "."]).map(w => WAYS[w.split(".")[0]].name.toLowerCase()))].join(" and ");
 // what is about to change, nearest first: ids of those more than half way
 const growSoon = () =>
