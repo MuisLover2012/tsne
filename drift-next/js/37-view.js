@@ -185,7 +185,7 @@ function viewCam(cam, dt) {
 function viewHang(p, f, H, dt, air, slide, climb) {
   const b = BODY, c = Math.cos(p.yaw), s = Math.sin(p.yaw), q = f.side, v = len2(b.vx, b.vz), run = clamp((v - 1.5) / 2.5, 0, 1), // prettier-ignore
     w = slide ? 14 : 17; // prettier-ignore
-  f.off = slide ? 2 : 1;
+  f.hung = slide ? 2 : 1;
   // (the foot that lands next at your own steps goes ahead: 08)
   const lead = (Math.floor(b.step) & 1 ? 1 : -1) === q ? 1 : -1, rise = smooth(clamp((b.vy + 1.8) / 3.8, 0, 1)); // prettier-ignore
   let ahead, up, heel, aside = q * 0.11 * p.k; // prettier-ignore
@@ -226,10 +226,11 @@ function viewHung(p, f, H, dt) {
 }
 // your feet are back on the deck: in a run the one ahead takes you and the other goes on with its step; else what is low stands where it is
 function viewDown(p, speed, vx, vz) {
-  const run = speed > 1.2 && p.feet[0].off === 1, w = p.W; // prettier-ignore
+  const run = speed > 1.2 && p.feet[0].hung === 1, w = p.W; // prettier-ignore
   for (let i = 0; i < 2; i++) {
-    const f = p.feet[i], low = f.off === 2 || VIEW.hang[i][2] < (BONE.ankle + 0.06) * p.k; // prettier-ignore
-    f.off = 0;
+    const f = p.feet[i], low = f.hung === 2 || VIEW.hang[i][2] < (BONE.ankle + 0.06) * p.k; // prettier-ignore
+    f.hung = 0;
+    f.off = p.W[WK.stand] || 0.78; // (its step goes on from where a step begins: 12b)
     f.gy = f.ty = p.base;
     f.swing = run || !low ? 1e-3 : 0;
     f.free = !run && !low;
@@ -270,7 +271,7 @@ function viewFeet(p, dt, speed, air, slide, climb) {
     }
   }
   if (air || slide || climb) return void ((p.path = null), (p.W[WK.on] = 0));
-  if (p.feet[0].off) viewDown(p, speed, BODY.vx, BODY.vz);
+  if (p.feet[0].hung) viewDown(p, speed, BODY.vx, BODY.vz);
   p.path = speed > 0.22 ? VIEW_WAY : null;
   p.lead = BODY.see.step;
   p.leadLong = bodyStride(BODY.pace, BODY.low);
@@ -590,7 +591,7 @@ function viewBody(cam, dt) {
   if (!p.sitting && p.sit === 0 && air) p.hipY = b.see.y + BONE.hip * p.k - p.crouch * 0.34 * p.k;
   if (!p.sitting) viewHands(p, room);
   personPose(p, dt);
-  if (dt > 1e-4) for (let i = 0; i < 2; i++) if (!p.feet[i].off) viewHung(p, p.feet[i], VIEW.hang[i], dt);
+  if (dt > 1e-4) for (let i = 0; i < 2; i++) if (!p.feet[i].hung) viewHung(p, p.feet[i], VIEW.hang[i], dt);
 }
 // hide what is yours from inside (hands, arms, the body you see looking down)
 function viewHideOwn() {
