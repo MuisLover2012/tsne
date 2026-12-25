@@ -43,7 +43,7 @@ function MORE() {
         J.s(1 / 60);
         const l = len2(x - BODY.x, z - BODY.z);
         if (l < best - 0.05) ((best = l), (since = 0));
-        else if (!stageHolds() && ++since > 240) { if (n++) { P.hold(); throw new Error(`stuck on the way to ${x}, ${z} at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}`); } J.note("STUCK", `going to ${x}, ${z}`); BODY.yaw += 1.2; P.hold("KeyW"); J.s(0.5); since = 0; best = 9e9; } // prettier-ignore
+        else if (!stageHolds() && ++since > 240) { if (n++) { P.hold(); throw new Error(`stuck on the way to ${x}, ${z} at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}; near: ${JSON.stringify(PEOPLE.filter(q => !q.hidden && q.pos && len2(q.pos[0] - BODY.x, q.pos[2] - BODY.z) < 1.6).map(q => [q.id, q.pos[0], q.pos[2]]))} ${JSON.stringify([...solidNear(BODY.x, BODY.z, 0.6)].filter(b => b[4] > 0.4 && b[1] < 1.7).map(b => Array.from({ length: 6 }, (_, i) => +(+b[i]).toFixed(2))))} run ${JSON.stringify([BIG.run && BIG.run.next, BIG.jam, BIG.peace, BIG.fight])} yaw ${BODY.yaw}`); } J.note("STUCK", `going to ${x}, ${z}`); BODY.yaw += 1.2; P.hold("KeyW"); J.s(0.5); since = 0; best = 9e9; } // prettier-ignore
       }
     }
     P.hold(o.low && o.keep ? "KeyC" : "");
@@ -184,13 +184,14 @@ function LATER() {
     }
     J.s(8, () => !!BIG.run);
     J.film();
-    if (BIG.fight !== "over") throw new Error(`Ren stands: part ${BIG.phase}, hp ${bigFoe("ren").hp}, falls ${J.falls}`);
+    if (BIG.fight !== "over") throw new Error(`Ren stands: part ${BIG.phase}, hp ${bigFoe("ren").hp}, falls ${J.falls}, ${JSON.stringify([BIG.fight, BIG.move, BIG.win, BIG.pane, GUN.id, GUN.load, ammoHave(), [BODY.x, BODY.z], bigFoe("ren").p.pos, bigFoe("ren").off, bigFoe("ren").see, (f => ({ state: f.state, led: f.led, y: f.p.y, wait: f.wait, t: f.t, awake: f.awake, ways: f.ways, blow: !!f.blow, down: f.down, lx: f.lx, lz: f.lz, col: f.stuck, tick: f.K.pace }))(bigFoe("ren")), BIG.part, BIG.partT, FIGHT.hp, FIGHT.on, PLACE.L.cuts.map(c => [c.x, c.go, +c.k.toFixed(2)]), WORLD.next && WORLD.next.id])}`);
     J.note("REN", `${(J.clock - t0).toFixed(0)} s, ${J.falls || 0} falls, ${fact("big.ren")}`);
   };
   // down the long hall, whatever falls in it, or between the rows of people
   J.hall = () => {
-    J.s(1);
-    if (!BIG.run) return void J.go([[30, 49.9], [12, 49.9]]);
+    J.s(5, () => !!BIG.run); // (with the gate jammed the plates begin a little later)
+    if (!BIG.run)
+      try { return void J.go([[30, 49.9], [12, 49.9]]); } catch (e) { if (!BIG.run) throw e; } // prettier-ignore
     let low = false;
     J.s(70, () => {
       const c = PLACE.L.cuts[BIG.run.next], d = c ? BODY.x - c.x : 99, was = low; // prettier-ignore

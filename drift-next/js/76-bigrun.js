@@ -252,8 +252,12 @@ function renTick(f, dt) {
   const west = L.cuts[REN_WEST(n)];
   if (!west.go && !R.win && renBeyond(west)) ((west.go = 1), sfx("lift", west.at, 1));
   if (f.dead) return renDown("dead");
+  // she follows you in under the plate: whoever loses sight of you right in its opening would stand there for good
+  if (n && !west.go && !R.win && !R.pane && !R.move && BODY.x > west.x + 2 && f.p.x < west.x + 1.3 && f.p.x > west.x - 1.2) {
+    if ((R.held = (R.held || 0) + dt) > 2.5) ((f.p.x += 1.6 * dt), (f.lx = BODY.x), (f.lz = BODY.z));
+  } else R.held = 0;
   f.wary = true;
-  if (!FIGHT.down && !f.awake) ((f.awake = true), (f.state = "think"), (f.lx = BODY.x), (f.lz = BODY.z));
+  if (!FIGHT.down && !f.awake) ((f.awake = true), (f.state = "think"), (f.t = f.lost = 0), (f.lx = BODY.x), (f.lz = BODY.z));
   if (R.win) return runWindow(f, dt);
   if (R.pane) return runSwing(f, dt);
   // what you shoot goes somewhere: the pane is glass
