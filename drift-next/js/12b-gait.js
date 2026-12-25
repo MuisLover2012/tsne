@@ -303,6 +303,7 @@ function stepCycle(p, dt) {
       off = len2(p.pos[0] - f.x, p.pos[2] - f.z);
     rate *= 1 + clamp((Math.max(behind - due, off - Math.max(0.46 * k, due)) / k) * 7, 0, 1.8);
   }
+  rate = Math.min(rate, Math.max(v / L, 3.5)); // (nobody's leg swings faster than that)
   w[WK.rate] += (rate - w[WK.rate]) * Math.min(1, (rate > w[WK.rate] ? 30 : 12) * dt);
   rate = w[WK.rate];
   p.ph = (p.ph + rate * dt) % 2;
@@ -533,8 +534,8 @@ function footPlanted(p, f, i) {
       D = a * a + high * high,
       Q = (D + side * side + R * R - long * long) / (2 * R * Math.sqrt(D));
     heel = Math.atan2(a, high) + Math.asin(clamp(Q, -1, 1)) - BALL_A;
-    f.spent = Q > 0.985 || heel > 1.12;
-    heel = clamp(heel, 0, 1.2) * smooth(clamp((past + 0.03 * k) / (0.09 * k), 0, 1)) * (1 - p.sit * 3);
+    f.spent = Q > 0.985 || heel > 0.92;
+    heel = clamp(heel, 0, 1.3) * smooth(clamp((past + 0.03 * k) / (0.09 * k), 0, 1)) * (1 - p.sit * 3);
   } else if (p.sit < 0.3 && w[WK.fwd] < 0 && M > 0.1)
     heel = Math.max(-0.45, (long - now) / ((0.055 * high + 0.085 * Math.abs(past)) / now)) * smooth(clamp((-past - 0.03 * k) / (0.09 * k), 0, 1)) * M; // (going back, the toes come up) // prettier-ignore
   // the foot without the weight stands with its heel a little up, so that knee gives

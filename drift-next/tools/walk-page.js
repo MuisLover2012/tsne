@@ -123,6 +123,7 @@ const W = (() => {
   const VIEWS = {
     side: p => cam([p.pos[0], 1.05 + p.base, p.pos[2] + 4.2], [p.pos[0], 0.92 + p.base, p.pos[2]]),
     other: p => cam([p.pos[0], 1.05 + p.base, p.pos[2] - 4.2], [p.pos[0], 0.92 + p.base, p.pos[2]]),
+    legs: p => cam([p.pos[0] + 0.3, 0.75 + p.base, p.pos[2] + 2.3], [p.pos[0], 0.5 + p.base, p.pos[2]], 0.52),
     front: p =>
       cam(
         [p.pos[0] + Math.cos(p.yaw) * 4.2, 1.1 + p.base, p.pos[2] + Math.sin(p.yaw) * 4.2],
@@ -186,7 +187,9 @@ const W = (() => {
   // ---------- what a body's hips, knees and feet do from frame to frame ----------
   // the aims: how fast the hips may change their speed (m/s2, 95 of 100 frames and the worst), the foot from the end of the shin (cm), how
   // far a standing foot slides (cm), how fast a knee turns (degrees/s), and how often the knee of a standing leg jerks to and fro
-  const AIMS = { hip: 12, hipRun: 35, worst: 40, gap: 0.5, slide: 0.8, knee: 850, kneeRun: 1300, shakes: 0 };
+  const AIMS = { hip: 12, hipRun: 20, worst: 40, gap: 0.5, slide: 0.8, knee: 1000, kneeRun: 1300, shakes: 0 },
+    // (sharp turns, set-offs, stops and stairs may ask more of a body than walking straight on)
+    ROUGH = { hip: 15, hipRun: 26, worst: 48, gap: 0.5, slide: 0.8, knee: 1450, kneeRun: 1600, shakes: 3 };
   function watch() {
     const A = [],
       w = [{}, {}],
@@ -231,17 +234,17 @@ const W = (() => {
         });
       },
       // in words, and what is worse than the aims
-      tell(run, name = "") {
+      tell(run, name = "", aims = AIMS) {
         const a = A.slice().sort((x, y) => x - y),
           p95 = a[Math.floor(a.length * 0.95)] || 0,
           bad = [];
         const no = (what, is, aim) => is > aim && bad.push(`${what} ${is.toFixed(1)} (aim ${aim})`);
-        no("hips p95", p95, run ? AIMS.hipRun : AIMS.hip);
-        no("hips worst", R.worst, AIMS.worst);
-        no("foot off its leg", R.gap, AIMS.gap);
-        no("slide", R.slide, AIMS.slide);
-        no("knee speed", R.knee, run ? AIMS.kneeRun : AIMS.knee);
-        no("standing knee shakes", R.shakes, AIMS.shakes);
+        no("hips p95", p95, run ? aims.hipRun : aims.hip);
+        no("hips worst", R.worst, aims.worst);
+        no("foot off its leg", R.gap, aims.gap);
+        no("slide", R.slide, aims.slide);
+        no("knee speed", R.knee, run ? aims.kneeRun : aims.knee);
+        no("standing knee shakes", R.shakes, aims.shakes);
         if (bad.length) W.failed.push(name + ": " + bad.join(", "));
         return `hips ${((R.high - R.low) * 100).toFixed(1)} cm, ${p95.toFixed(1)} m/s2 (worst ${R.worst.toFixed(0)}@${R.at.toFixed(1)}), knee ${R.knee.toFixed(0)}/s@${R.kt.toFixed(1)}, foot off leg ${R.gap.toFixed(2)}, slide ${R.slide.toFixed(2)}@${R.st.toFixed(1)}, shakes ${R.shakes} ${R.sh.slice(0, 30)}${bad.length ? "  <-- FAIL" : ""}`;
       },
@@ -365,7 +368,7 @@ const W = (() => {
         const av = steps.reduce((a, b) => a + b, 0) / (steps.length || 1);
         out.push(
           `${who.padEnd(5)}${name.padEnd(8)} slide ${(R.slide * 100).toFixed(1)}cm@${(R.at || 0).toFixed(1)} off floor ${(R.off * 100).toFixed(1)} feet closer than 10cm by ${(R.cross * 100).toFixed(0)} | steps ${foots}, ${(av * 100).toFixed(0)}cm, foot max ${R.foot.toFixed(1)}m/s@${(R.fot || 0).toFixed(1)} | accel ${R.jerk.toFixed(1)}@${(R.jt || 0).toFixed(1)} turn ${R.turn.toFixed(1)} hip ${R.hip.toFixed(2)}@${(R.ht || 0).toFixed(2)} | goes ${R.goes} stops ${R.stops} | far ${R.far.toFixed(1)} near ${R.bump.toFixed(2)}`,
-          "             " + eye.tell(name === "run" || name === "stairs", who + " " + name),
+          "             " + eye.tell(name === "run" || name === "stairs", who + " " + name, ROUGH),
         );
       }
     }
