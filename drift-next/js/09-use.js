@@ -29,7 +29,7 @@ function useRay(o, d, max, skip) {
   let best = max;
   ((R[0] = x), (R[1] = y), (R[2] = z), (R[3] = ix), (R[4] = iy), (R[5] = iz), (R[6] = best));
   // only the cells of the grid (04) that it goes through: a shot across a hall does not ask every box of the hall
-  for (let i = Math.floor(x0 / k); i <= Math.floor(x1 / k); i++) {
+  for (let i = Math.floor(x0 / k) | 0, last = Math.floor(x1 / k) | 0; i <= last; i++) {
     let a = 0,
       b = max;
     if (!flat) {
@@ -41,7 +41,7 @@ function useRay(o, d, max, skip) {
     }
     const p = z + d[2] * a,
       q = z + d[2] * b;
-    for (let j = Math.floor((Math.min(p, q) - 0.01) / k), n = Math.floor((Math.max(p, q) + 0.01) / k); j <= n; j++) {
+    for (let j = Math.floor((Math.min(p, q) - 0.01) / k) | 0, n = Math.floor((Math.max(p, q) + 0.01) / k) | 0; j <= n; j++) {
       const cell = still.get(i * 4096 + j);
       if (!cell) continue;
       for (let c = 0; c < cell.length; c++) {
@@ -52,7 +52,8 @@ function useRay(o, d, max, skip) {
       }
     }
   }
-  for (const m of PLACE.movers) {
+  for (let mI = 0, mL = PLACE.movers; mI < mL.length; mI++) {
+    const m = mL[mI];
     if (m.eye || m.hidden) continue;
     const L = m.hard || moverHard(m);
     if (!L.length) continue;
