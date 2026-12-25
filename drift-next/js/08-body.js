@@ -13,7 +13,8 @@ const BODY = {
   low: 0, // 0 standing, 1 crouched
   step: 0, // footfalls so far: one at every whole number
   pace: 0, // how much of a walk you are in, eased (1 walking, about 1.9 running)
-  lift: 0, // how far your eyes still trail behind a step up or down
+  lift: 0, // how far your eyes still trail behind a step up or down, and how fast they come after it
+  liftV: 0,
   ground: true,
   old: [0, 0, 0],
   was: { low: 0, step: 0, pace: 0, lift: 0, poseT: 0 }, // the numbers of the step before, to draw in between
@@ -21,7 +22,13 @@ const BODY = {
   stuck: 0, // how long you have pushed against something
   gaze: null, // what your eyes go to by themselves, see bodyGaze
   pose: null, // a set movement of your eyes (getting out of bed), see bodyPose
+  odd: 0, // how much of your way is sideways or backwards, eased
+  still: true, // you stood: the next step begins with one foot leaving the deck (feelStart, 66)
+  // what is drawn: the numbers above in between two steps, and where your eyes would be without steps, dips and lag (`eye`)
+  see: { x: 0, y: 0, z: 0, low: 0, step: 0, pace: 0, eye: [0, 0, 0] },
 };
+// how far one step goes at this pace, so low, and going so far askew (1: sideways or backwards, with shorter steps)
+const bodyStride = (pace, low) => lerp(WALK.stride, WALK.runStride, clamp(pace - 1, 0, 1)) * lerp(1, 0.8, clamp(low, 0, 1)) * (1 - 0.24 * BODY.odd);
 const WALK = { speed: 1.9, run: 3.7, crouch: 0.95, start: 9.5, stop: 13, stepUp: 0.32, eye: 1.66, eyeLow: 1.02, bob: 0.014, stride: 0.74, runStride: 1.12 }; // prettier-ignore
 // what you ask of your body, from keys, pad or thumb (10-main fills it in every frame): forward and right from -1 to 1
 const KEYS = {},
@@ -41,12 +48,15 @@ function bodyPlace(x, z, yaw, y = PLACE && PLACE.ground ? PLACE.ground(x, z) : 0
     vz: 0,
     pace: 0,
     lift: 0,
+    liftV: 0,
     pose: null,
     old: [x, y, z],
     jam: 0,
     fine: null,
     fresh: true,
+    still: true,
   });
+  feelRest(); // (66)
 }
 // (lengths with len2 and len3 from 12-people: Math.hypot makes little numbers in memory at every call)
 const bodyTop = () => BODY.y + lerp(BODY.tall, 1.15, BODY.low);
@@ -152,7 +162,7 @@ function bodyStep(dt) {
   b.was.lift = b.lift;
   b.was.poseT = b.pose ? b.pose.t : 0;
   b.fresh = false;
-  if (b.pose) return bodyPoseStep(dt);
+  if (b.pose) return (feelStep(dt), bodyPoseStep(dt));
   if (typeof movesStep === "function") movesStep(dt); // 20-moves: dodge, slide, leap
   const solids = solidNear(b.x, b.z, 0.8),
     n = Math.max(1, len2(INPUT.f, INPUT.s)),
@@ -167,6 +177,7 @@ function bodyStep(dt) {
     d = len2(dx, dz),
     push = (INPUT.f || INPUT.s || to ? WALK.start : WALK.stop) * dt, // legs push only so hard: weight in starts, stops and turns
     k = d > 1e-9 ? Math.min(1 - Math.exp(-16 * dt), push / d) : 0;
+  if (b.still && (INPUT.f || INPUT.s) && !to && b.ground) feelStart();
   b.vx += dx * k;
   b.vz += dz * k;
   if (!INPUT.f && !INPUT.s && !to && len2(b.vx, b.vz) < 0.02) b.vx = b.vz = 0;
@@ -211,13 +222,23 @@ function bodyStep(dt) {
   }
   if (floor < -5) ((y = b.y), (b.vy = 0)); // never fall out of the world
   b.y = y;
-  b.lift *= Math.exp(-11 * dt);
+  // (a spring without a bounce: your eyes set off softly and come to rest softly)
+  b.liftV += (-b.lift * 400 - b.liftV * 40) * dt;
+  b.lift += b.liftV * dt;
   const went = len2(b.x - b.old[0], b.z - b.old[2]),
     was = Math.floor(b.step),
     pace = went / dt / WALK.speed;
   b.pace += (pace - b.pace) * (1 - Math.exp(-9 * dt));
-  if (!b.glide) b.step += went / lerp(WALK.stride, WALK.runStride, clamp(b.pace - 1, 0, 1)) / (b.low > 0.5 ? 0.8 : 1);
+  if (went > 0.002) {
+    const fore = ((b.x - b.old[0]) * c + (b.z - b.old[2]) * q) / went;
+    b.odd += (clamp(1.05 - Math.max(fore, 0) * 1.3, 0, 1) - b.odd) * (1 - Math.exp(-9 * dt));
+  }
+  // (off the deck your next foot goes ahead, so that it is the one that lands)
+  if (b.glide && !b.ground) b.step += Math.max(0, Math.floor(b.step) + 0.96 - b.step) * (1 - Math.exp(-7 * dt));
+  if (!b.glide) b.step += went / bodyStride(b.pace, b.low);
+  if (b.ground && !b.glide && b.pace < 0.08 && !INPUT.f && !INPUT.s) b.still = true;
   if (Math.floor(b.step) !== was && b.ground && b.pace > 0.15) sfx(b.low > 0.5 ? "stepSoft" : "step", null, pace > 1.3 ? 1 : 0.6);
+  feelStep(dt); // (what your head and hands make of it: 66)
 }
 // ---- set movements of your eyes: keys [time, x, y, z, yaw, pitch, roll], smooth through all of them. You can still look round
 // while they run: what your hand adds stays added. `then` is called at the end; hold: true stays at the first key until bodyPoseGo
@@ -280,6 +301,17 @@ function bodyGazeTick(dt) {
   BODY.pitch += dp * k;
 }
 const CAMERA = { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 1.12, fade: 1 };
+// the numbers of your body `t` of the way from the last step to this one, for all that is drawn with it (BODY.see)
+function bodySee(t) {
+  const b = BODY, S = b.see, w = b.was; // prettier-ignore
+  if (b.fresh) t = 1;
+  S.x = lerp(b.old[0], b.x, t);
+  S.y = lerp(b.old[1], b.y, t);
+  S.z = lerp(b.old[2], b.z, t);
+  S.step = lerp(w.step, b.step, t);
+  S.pace = lerp(w.pace, b.pace, t);
+  feelSee(t);
+}
 // where your eyes are, `t` of the way from the last step to this one (always the same object, written again)
 function bodyCam(t) {
   const b = BODY,
@@ -290,20 +322,22 @@ function bodyCam(t) {
   C.yaw = b.yaw;
   C.pitch = b.pitch;
   C.fade = 1;
+  bodySee(t);
+  const S = b.see;
   if (b.pose) {
     const T = b.fresh ? b.pose.t : lerp(w.poseT, b.pose.t, t);
     for (let i = 0; i < 3; i++) e[i] = bodyPoseAt(b.pose.keys, T, i + 1);
+    vecTo(S.eye, e);
     C.roll = bodyPoseAt(b.pose.keys, T, 6);
     selfNod(C, b.pose.legs ? 1 - clamp(bodyPoseAt(b.pose.legs, T, 7) * 2, 0, 1) : b.pose.hold ? 0 : 1); // (08c)
     return C;
   }
-  const pace = Math.min(1.5, lerp(w.pace, b.pace, t)),
-    s = lerp(w.step, b.step, t) * Math.PI;
-  e[0] = lerp(b.old[0], b.x, t);
-  e[2] = lerp(b.old[2], b.z, t);
-  // (lowest as the foot lands)
-  e[1] = lerp(b.old[1], b.y, t) + lerp(w.lift, b.lift, t) + lerp(WALK.eye, WALK.eyeLow, smooth(lerp(w.low, b.low, t))) - (0.5 + 0.5 * Math.cos(2 * s)) * WALK.bob * 2 * pace; // prettier-ignore
-  C.roll = Math.cos(s) * 0.002 * pace;
+  e[0] = S.x;
+  e[1] = S.y + lerp(w.lift, b.lift, t) + lerp(WALK.eye, WALK.eyeLow, S.low);
+  e[2] = S.z;
+  vecTo(S.eye, e);
+  C.roll = 0;
+  feelCam(C); // (your steps, starts, stops and landings: 66)
   if (typeof movesCam === "function") movesCam(C);
   selfNod(C); // (looking down, your eyes tip round your neck: 08c)
   return C;
