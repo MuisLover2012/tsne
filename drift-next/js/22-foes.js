@@ -857,6 +857,7 @@ function foeSign(f, k, blow) {
 function foeFires(f, S, since) {
   for (; f.told < S.shots.length && since >= S.shots[f.told].t; f.told++) {
     const s = S.shots[f.told];
+    foeSign(f, 1, false); // (every round from outside your view has its mark on that side)
     if (!f.told || S.shots[f.told - 1].t !== s.t)
       (sfx(S.sound, f.p.pos, 1), (f.charge = 0.9 + Math.random() * 0.4), foeKick(f, s.v < 45 ? 2 : s.hurt > 1 ? 2.6 : 1));
     foeShotNew(f, s);
@@ -865,13 +866,14 @@ function foeFires(f, S, since) {
 // on his way from one place to the next he shoots too, not as well. Says if his gun is up
 function hipFires(f, dt, d) {
   if (f.hip) {
+    foeSign(f, 1, false);
     if ((f.hipAt += dt) > 0.35) foeFires(f, f.hip, f.hipAt - 0.35);
     if (f.told >= f.hip.shots.length) ((f.hip = null), (f.hipT = foeRand(0.9, 2)));
     return true;
   }
   f.hipT = (f.hipT ?? Math.random()) - dt;
   if (f.hipT > 0 || !f.see || d > 15 || f.K.tool === "gate" || f.K.hip === false || !foesMay(f)) return false;
-  Object.assign(f, { hip: Math.random() < 0.5 ? SHAPES.burst : SHAPES.pair, hipAt: 0, told: 0 });
+  Object.assign(f, { hip: Math.random() < 0.5 ? SHAPES.burst : SHAPES.pair, hipAt: foeSign(f, 1, false) ? -0.2 : 0, told: 0 }); // (out of your sight: a longer sign)
   if (f.K.tool === "maul") f.hip = SHAPES.rake;
   if (f.K.hip) f.hip = SHAPES[f.K.hip];
   foeTurns(f, 0.4);
