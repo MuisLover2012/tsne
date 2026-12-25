@@ -141,7 +141,7 @@ if (typeof uiPage === "function")
     title: "What I know",
     say: "",
     // what you are on comes first, in the words of the corner of your view; then everything else you know
-    rows: () => [...(HUD.line ? [{ name: HUD.line, note: "Now", text: "You see the way at the edge of your view after a while.", go: () => playGo() }] : []), ...JOURNAL.lines().map(j => ({ name: j.name, note: j.done ? "Over" : "", off: j.done, text: j.text.join("<br><br>") }))],
+    rows: () => [...(HUD.line ? [{ name: HUD.line, note: "Now", text: questMark() ? "You see the way at the edge of your view after a while." : "", go: () => playGo() }] : []), ...JOURNAL.lines().map(j => ({ name: j.name, note: j.done ? "Over" : "", off: j.done, text: j.text.join("<br><br>") }))],
     empty: "Nothing yet. Keep your eyes open.",
   });
 // ---------- what you carry for them (js/38-gear.js) ----------
