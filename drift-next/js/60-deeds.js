@@ -145,7 +145,8 @@ function deedTick(dt) {
   F.t += dt;
   if (MOVE.kind === "slide") D.slidT = D.t;
   let up = 0, alive = 0; // prettier-ignore
-  for (const f of FOES.list) {
+  for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+    const f = fL[fI];
     if (f.dead || f.off) continue;
     alive++;
     if (deedOut(f)) up++;
@@ -172,7 +173,8 @@ function deedTick(dt) {
   if (D.pass && (D.pass.f.dead || D.pass.f.awake || D.pass.f.seen > 0.75 || D.t - D.pass.t > 20)) D.pass = null;
   if (D.pass && len2(D.pass.f.p.x - b.x, D.pass.f.p.z - b.z) > 7) ((D.pass = null), deedNote("past"));
   if (!D.pass && !up && SNEAK.light > 0.55 && !SNEAK.hid)
-    for (const f of FOES.list) {
+    for (let fI = 0, fL = FOES.list; fI < fL.length; fI++) {
+      const f = fL[fI];
       if (f.dead || f.off || f.awake || !f.see || f.state === "held") continue;
       const x = b.x - f.p.x, z = b.z - f.p.z; // prettier-ignore
       if (len2(x, z) < 4 && Math.abs(turnTo(f.p.yaw, Math.atan2(z, x))) < 1) D.pass = { f, t: D.t };

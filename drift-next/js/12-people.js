@@ -879,7 +879,8 @@ function poseTrunk(p, dt) {
   IN[1] = 0;
   IN[2] = 0;
   const stoop = p.stance.stoop + p.gait.stoop * p.moving,
-    [al, ar] = p.arms,
+    al = p.arms[0],
+    ar = p.arms[1],
     // a reach starts in the back: that shoulder forward, the other back; and the trunk is never quite square to the hips
     toArm = (ar.fwd - al.fwd) * 0.24 + (Math.sin(p.t * 0.21) * 0.05 + p.stance.on * 0.07) * (1 - p.moving);
   p.turnIn += (toArm - p.turnIn) * Math.min(1, 5 * dt);

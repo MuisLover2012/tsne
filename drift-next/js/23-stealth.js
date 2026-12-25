@@ -199,7 +199,8 @@ function bodyHidden(x, z) {
     dz = BODY.z - z,
     d = len2(dx, dz) || 1e-3;
   if (d < 1.3) return false;
-  for (const s of L) {
+  for (let sI = 0, sL = L; sI < sL.length; sI++) {
+    const s = sL[sI];
     if (s.thick < 0.5) continue;
     const t = ((s.at[0] - x) * dx + (s.at[2] - z) * dz) / d,
       off = len2(s.at[0] - x - (dx / d) * t, s.at[2] - z - (dz / d) * t),

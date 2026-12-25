@@ -160,7 +160,9 @@ function selfPutIn(name, room) {
 }
 // your arms from the shoulders of the chest at M to the elbows and hands that 08b has worked out for this frame
 function selfArms(M, room) {
-  const [X, Y, Z] = SELF.sh,
+  const X = SELF.sh[0],
+    Y = SELF.sh[1],
+    Z = SELF.sh[2],
     f = (SELF.cf ||= { t: 0, s: { 1: [0, 0, 0], "-1": [0, 0, 0] } });
   f.t = time;
   for (let s = -1; s < 2; s += 2) {
@@ -356,7 +358,9 @@ const HEAD_AT = { p: new Float64Array(3), x: new Float64Array(3), y: new Float64
   headIn = (x, y, z) => ((HEAD_IN[0] = x), (HEAD_IN[1] = y), (HEAD_IN[2] = z));
 function headPut(name, squash, lying, room) {
   const { p, x, y, z } = HEAD_AT,
-    [a, b, c] = HEAD_IN;
+    a = HEAD_IN[0],
+    b = HEAD_IN[1],
+    c = HEAD_IN[2];
   putAt(p[0] + x[0] * a + y[0] * b + z[0] * c, p[1] + y[1] * b + z[1] * c, p[2] + x[2] * a + y[2] * b + z[2] * c);
   putUp(y[0], y[1], y[2]);
   putAhead(z[0], z[1], z[2]);
@@ -401,7 +405,9 @@ const ZERO3 = [0, 0, 0];
 // your shoulder (s: 1 right, -1 left) this frame, written into o; false if nobody has said where you are
 function selfShoulder(o, s) {
   const S = SELF.now,
-    [X, Y, Z] = SELF.sh;
+    X = SELF.sh[0],
+    Y = SELF.sh[1],
+    Z = SELF.sh[2];
   if (S.mode === "away" || !S.done) {
     if (!SELF.cf || Math.abs(time - SELF.cf.t) > 0.3) return false;
     return vecTo(o, SELF.cf.s[s]);

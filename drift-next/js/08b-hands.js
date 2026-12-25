@@ -422,7 +422,12 @@ const F4 = [0, 1, 2, 3].map(i => ["a" + i, "b" + i, "c" + i]),
 function handParts(out, f, s, curl, thumb) {
   frameTo(out.palm, f);
   for (let i = 0; i < 4; i++) {
-    const [x, z, la, lb] = FINGERS[i],
+    // (one by one: taking a list apart makes a thing in memory for each of its numbers)
+    const R = FINGERS[i],
+      x = R[0],
+      z = R[1],
+      la = R[2],
+      lb = R[3],
       a = out[F4[i][0]],
       b = out[F4[i][1]],
       fan = (i - 1.35) * 0.012 * s * clamp(1 - curl[i][0], 0, 1); // open fingers spread a little
