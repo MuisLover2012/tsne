@@ -189,9 +189,9 @@ const W = (() => {
   // ---------- what a body's hips, knees and feet do from frame to frame ----------
   // the aims: how fast the hips may change their speed (m/s2, 95 of 100 frames and the worst), the foot from the end of the shin (cm), how
   // far a standing foot slides (cm), how fast a knee turns (degrees/s), and how often the knee of a standing leg jerks to and fro
-  const AIMS = { hip: 12, hipRun: 20, worst: 40, gap: 0.5, slide: 0.8, knee: 1000, kneeRun: 1300, shakes: 0 },
+  const AIMS = { hip: 12, hipRun: 20, worst: 40, gap: 0.5, slide: 0.8, knee: 1000, kneeRun: 1300, shakes: 0, tip: 9 },
     // (sharp turns, set-offs, stops and stairs may ask more of a body than walking straight on)
-    ROUGH = { hip: 15, hipRun: 26, worst: 48, gap: 0.5, slide: 1.2, knee: 1450, kneeRun: 1800, shakes: 3 };
+    ROUGH = { hip: 15, hipRun: 26, worst: 48, gap: 0.5, slide: 1.2, knee: 1450, kneeRun: 1800, shakes: 3, tip: 11 };
   function watch() {
     const A = [],
       w = [{}, {}],
@@ -210,6 +210,9 @@ const W = (() => {
         }
         hip = h;
         hv = v;
+        // (how far the feet are out to a side from under the hips: a body that tips like a plank)
+        const P = p.pelvis.p, [l, r] = p.feet, X = p.root.x, out = ((l.ankle[0] + r.ankle[0]) / 2 - P[0]) * X[0] + ((l.ankle[2] + r.ankle[2]) / 2 - P[2]) * X[2], tip = Math.abs(Math.atan2(out, h - l.gy)) * 57.3; // prettier-ignore
+        if (t > 1 && tip > (R.tip || 0)) ((R.tip = tip), (R.tt = t));
         R.low = Math.min(R.low, h);
         R.high = Math.max(R.high, h);
         p.feet.forEach((f, i) => {
@@ -246,9 +249,10 @@ const W = (() => {
         no("foot off its leg", R.gap, aims.gap);
         no("slide", R.slide, aims.slide);
         no("knee speed", R.knee, run ? aims.kneeRun : aims.knee);
+        no("tips over by", R.tip || 0, aims.tip);
         no("standing knee shakes", R.shakes, aims.shakes);
         if (bad.length) W.failed.push(name + ": " + bad.join(", "));
-        return `hips ${((R.high - R.low) * 100).toFixed(1)} cm, ${p95.toFixed(1)} m/s2 (worst ${R.worst.toFixed(0)}@${R.at.toFixed(1)}), knee ${R.knee.toFixed(0)}/s@${R.kt.toFixed(1)}, foot off leg ${R.gap.toFixed(2)}, slide ${R.slide.toFixed(2)}@${R.st.toFixed(1)}, shakes ${R.shakes} ${R.sh.slice(0, 30)}${bad.length ? "  <-- FAIL" : ""}`;
+        return `hips ${((R.high - R.low) * 100).toFixed(1)} cm, ${p95.toFixed(1)} m/s2 (worst ${R.worst.toFixed(0)}@${R.at.toFixed(1)}), knee ${R.knee.toFixed(0)}/s@${R.kt.toFixed(1)}, foot off leg ${R.gap.toFixed(2)}, slide ${R.slide.toFixed(2)}@${R.st.toFixed(1)}, tips ${(R.tip || 0).toFixed(0)}@${(R.tt || 0).toFixed(1)}, shakes ${R.shakes} ${R.sh.slice(0, 30)}${bad.length ? "  <-- FAIL" : ""}`;
       },
     };
   }

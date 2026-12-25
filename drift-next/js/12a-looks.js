@@ -519,11 +519,11 @@ function buildPelvis(m, o, C, k, w) {
       }
       return null;
     }
-    if (!oval(x, z, half, deep, 2.5)) return null;
+    if (!oval(x, z, half, deep + (M && z < 0 && !paunch ? bump(y, -0.06, 0.1, 0.016) * clamp(1.3 - Math.abs(Math.abs(x) - 0.075) * 9, 0, 1) : 0), 2.5)) return null;
     const L = g === "overall" ? "top" : "leg";
     if (y > Math.min(low, hem) - 0.032 && (g !== "overall" || o.bib)) return "hide"; // the belt
-    if (y < -0.03 && Math.abs(x) < 0.015) return L + "D";
-    return M && y < -0.03 && Math.abs(x) < 0.05 ? L + "G" : grimed(M, cloth(L, x, y, z, 0.06), x, y, z);
+    if (y < -0.03 && Math.abs(x) < 0.015) return L + (M && z < 0 ? "S" : "D");
+    return M && y < -0.03 && Math.abs(x) < 0.05 && z > -0.03 ? L + "G" : M && z < 0 && y < 0 && Math.abs(x) < 0.03 ? L + "S" : grimed(M, cloth(L, x, y, z, 0.06), x, y, z);
   }, C, R); // prettier-ignore
   // what hangs at the belt
   const B = paunch ? -0.03 : 0.1,
@@ -1042,7 +1042,10 @@ function buildThigh(m, o, C, k, w, side) {
     n = g === "overall" ? "top" : "leg",
     long = g === "coat",
     skirt = long && !o.long ? (o.cloak ? 0.2 : L - 0.04) : g === "wrap" ? 0.13 : 0, // (a long coat's skirt is its own part)
-    A = [[-0.05, 0.05], [0, 0.074], [0.06, 0.077], [0.2, 0.066], [0.36, 0.052], [0.42, 0.053], [0.47, 0.046]], // prettier-ignore
+    // (full at the top, slim over the knee: a leg, not a pipe)
+    A = M
+      ? [[-0.05, 0.05], [0, 0.076], [0.07, 0.081], [0.16, 0.074], [0.27, 0.06], [0.36, 0.049], [0.42, 0.05], [0.47, 0.046]]
+      : [[-0.05, 0.05], [0, 0.074], [0.06, 0.077], [0.2, 0.066], [0.36, 0.052], [0.42, 0.053], [0.47, 0.046]], // prettier-ignore
     R = roundOf(k, 0, -0.02, 0, 0, -L, 0),
     apron = g === "apron";
   const g0 = M ? wholes(0.145 * k, s) : 7 * s;
@@ -1082,7 +1085,9 @@ function buildThigh(m, o, C, k, w, side) {
     const fold = Math.sin(-y * 95 + a * 2),
       creased = y < -0.34 && z < 0.02,
       pad = o.knees && front && y < -0.33;
-    const rr = r + (pad ? 0.012 : 0) + (creased ? fold * 0.003 : 0);
+    // the seat: behind and a little out, down to a fold where the leg begins
+    const seat = M && !long && z < 0 ? bump(-y, 0.015, 0.095, 0.024) * clamp((-z / r) * 1.4, 0, 1) : 0;
+    const rr = r + seat + (pad ? 0.012 : 0) + (creased ? fold * 0.003 : 0);
     if (y < -L) return Math.hypot(x, (y + L) * 1.05, z) < rr ? (pad ? "second" : n) : null;
     if (!oval(x, z, rr, rr * 1.03, 2.2)) return null;
     if (pad) return y > -0.345 ? "secondD" : Math.round(x * 54) & 1 ? "second" : M ? "secondS" : "secondG";
@@ -1092,10 +1097,13 @@ function buildThigh(m, o, C, k, w, side) {
       if (q) return q;
     }
     if (Math.abs(a) > 1.45 && Math.abs(a) < 1.65 && out > 0) return n + "G"; // the seam
-    if (M && out < -0.045) return n + "G"; // dark between the legs
+    if (M && out < -0.045) return n + (y > -0.2 && z > -0.04 ? "G" : "S"); // dark between the legs
+    if (M && z < -0.03 && ((y < -0.1 && y > -0.118 && Math.abs(x) < 0.055) || (y < -0.385 && Math.abs(x) < 0.03))) return n + "S"; // under the seat, and in the hollow of the knee
     return creased && fold < -0.6 ? n + (M ? "S" : "G") : grimed(M, cloth(n, x, y, z, 0.05), x, y, z);
   }, C, R); // prettier-ignore
 }
+// a shin's thickness down its length, times the make's: slim under the knee, a calf, slim over the ankle
+const SHANK = y => prof([[-0.05, 0.94], [0.03, 0.91], [0.13, 1.06], [0.22, 1.02], [0.33, 0.86], [0.43, 0.84]], y); // prettier-ignore
 function buildShin(m, o, C, k, w) {
   const L = BONE.shin,
     g = o.top || "jersey",
@@ -1117,9 +1125,9 @@ function buildShin(m, o, C, k, w) {
     const
       t = clamp(-y / L, 0, 1),
       boot = t > top,
-      calf = -bump(-y, 0.12, 0.09, 0.008),
+      calf = -bump(-y, 0.13, 0.11, M ? 0.017 : 0.008),
       pad = o.knees && z > 0.005 && y > -0.075;
-    let r = prof(A, -y) * f * (M ? M.shin : 1) + (M ? fatOf(o) * 0.007 : 0),
+    let r = prof(A, -y) * f * (M ? M.shin * SHANK(-y) : 1) + (M ? fatOf(o) * 0.007 : 0),
       c;
     if (boot && o.bare) return t > 0.86 ? (oval(x, z, prof(A, -y) * 0.86, prof(A, -y) * 0.9, 2.1) ? "skin2" : null) : oval(x, z - calf, r + 0.013, r + 0.014, 2.2) ? (t > 0.83 ? n + "G" : cloth(n, x, y, z, 0.05)) : null; // prettier-ignore
     if (boot) {

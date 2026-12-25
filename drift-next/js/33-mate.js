@@ -282,7 +282,8 @@ function mateTick(dt) {
     if (dodge && p.v < 0.3) ((M.dx = tx), (M.dz = tz));
     // the way bends, it does not jump; sharp turns take pace out
     const a = turnTo(Math.atan2(M.dz, M.dx), Math.atan2(tz, tx)),
-      by = clamp(a, -dt * (p.v < 0.3 ? 5 : 2.9), dt * (p.v < 0.3 ? 5 : 2.9)),
+      most = dt * (p.v < 0.3 ? 5 : Math.min(2.9, 3.4 / p.v)), // (the faster he goes, the wider he turns)
+      by = clamp(a, -most, most),
       q = Math.cos(by),
       r = Math.sin(by),
       nx = M.dx * q - M.dz * r;
