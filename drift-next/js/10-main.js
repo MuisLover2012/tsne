@@ -138,6 +138,7 @@ function placeStart(id) {
 }
 function playGo() {
   askDrop(); // (nothing you pressed before the menu happens after it)
+  const back = HUD.menu === "start" && QUEST.on && HUD.line;
   PLAYWITH.locked = performance.now();
   menuShut();
   // what the first moment of a place would have to make, before it instead of in it
@@ -145,6 +146,7 @@ function playGo() {
   if (GEAR.place !== PLACE && !GEAR.hand) gearOpen();
   if (PLACE !== FIGHT.place) (fightOpen(), fightHud());
   PLAYING = UI.playing = true;
+  if (back) ((HUD.line = ""), hudLine(back)); // (you come back: what you are on comes up bright once more)
   $("hud").classList.add("live");
   callSafe("soundStart", soundStart);
   settingsApply();

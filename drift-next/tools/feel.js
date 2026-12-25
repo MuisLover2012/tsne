@@ -172,6 +172,30 @@ const PARTS = {
     S(40);
     return out;
   },
+  // you come back after a day: the first menu knows where you were, what you were on, and the last thing you learned
+  back() {
+    const out = [], p = () => { menuOpen("start"); return document.querySelector("#mhead p").innerText.replace(/\n+/g, " | "); }; // prettier-ignore
+    saveWrite(SAVE_KEY, null);
+    out.push([/Wake in Berth 31/.test(p()), "a new game: " + p()]);
+    placeStart("berth-row");
+    questStart();
+    BODY.pose = null;
+    playGo();
+    S(30);
+    const on = HUD.line;
+    saveNow();
+    factSet("job.debt.met");
+    S(5);
+    saveNow();
+    const said = p();
+    out.push([/Berth Row/.test(said) && on && said.includes(on) && /Dorrel/.test(said), "later: " + said]);
+    out.push([saveLoad() && p() === said, "the page loaded again: the same"]);
+    playGo();
+    out.push([el("todo").classList.contains("new") && !el("todo").hidden, `go on: "${HUD.line}" comes up bright`]);
+    saveNow();
+    out.push([/Dorrel/.test(p()), "and it is not forgotten at the next save"]);
+    return out;
+  },
 };
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); // prettier-ignore
