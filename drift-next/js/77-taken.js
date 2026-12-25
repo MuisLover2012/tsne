@@ -633,7 +633,7 @@ const TAKEN_EYE = { lie: [18.86, 1.03, 27.88], sit: [19.36, 1.62, 28] };
 const TAKEN_VIEW = [19.36, 1.5, 27.66]; // between her face and the lamp
 const TAKEN_BOWL = [19.66, 0.86, 27.69]; // beside your knee
 const TAKEN_STOOL = [21.6, 0.47, 29.2];
-const takenSays = (text, secs) => TAKENT.toll && say(TAKENT.toll, text, secs);
+const takenSays = (text, secs) => TAKENT.toll && (STAGE.on ? stageSub(text, TAKENT.toll, secs) : say(TAKENT.toll, text, secs)); // (in a film: low in the picture)
 // beats of the table that go on while you talk (a scene's own beats stop with it)
 const takenIn = (secs, f) => TAKENT.beats.push([TAKENT.t + secs, f]);
 function takenBoxes(name, make) {

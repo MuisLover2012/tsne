@@ -423,7 +423,7 @@ const SFX_WET = { step: 0.6, stepSoft: 0.3, cloth: 0.15, pickup: 0.2, switch: 0.
 
 // how loud a recipe is played, where it came out too loud or too soft next to the rest (tools/smoke.js --only sound measures them)
 const SFX_LOUD = {
-  pledgesnap: 0.5, pledgebell: 0.85, rungun: 0.85, runplate: 0.72, runtear: 0.7, takensnap: 0.65, takenclamp: 0.74, gatseat: 0.86, lungSnap: 0.62, lungTear: 0.66,
+  pledgesnap: 0.5, pledgemirror: 0.84, takenring: 0.7, pledgebell: 0.85, rungun: 0.85, runplate: 0.72, runtear: 0.7, takensnap: 0.65, takenclamp: 0.74, gatseat: 0.86, lungSnap: 0.62, lungTear: 0.66,
   nightstir: 2.6, nightsalt: 2.8, hpuff: 2.2, gatscratch: 1.8, hsteps: 1.6,
 }; // prettier-ignore
 
