@@ -461,13 +461,23 @@ function standAt(x, z, r) {
     }
   return floor;
 }
+// the grid of the place you are in: made with the place (17), or now
 function navBuild() {
+  const N = PLACE.navDone, b = PLACE.nav || PLACE.rooms[0].bounds; // prettier-ignore
+  PLACE.navDone = null;
+  FOES.nav = N && N.x === b[0] && N.z === b[1] && N.w === Math.floor((b[2] - b[0]) / NAV_S) && N.h === Math.floor((b[3] - b[1]) / NAV_S) ? N : runAll(navSteps());
+}
+function* navSteps() {
   const b = PLACE.nav || PLACE.rooms[0].bounds, // (a place of many rooms says where they may walk: nav: [x0, z0, x1, z1])
     w = Math.floor((b[2] - b[0]) / NAV_S),
     h = Math.floor((b[3] - b[1]) / NAV_S),
-    N = (FOES.nav = { x: b[0], z: b[1], w, h, ok: new Uint8Array(w * h), far: new Int16Array(w * h), q: new Int32Array(w * h) });
+    N = { x: b[0], z: b[1], w, h, ok: new Uint8Array(w * h), far: new Int16Array(w * h), q: new Int32Array(w * h) };
   for (let j = 0; j < h; j++)
-    for (let i = 0; i < w; i++) N.ok[j * w + i] = standAt(b[0] + (i + 0.5) * NAV_S, b[1] + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
+    for (let i = 0; i < w; i++) {
+      if (!((j * w + i) % 300)) yield;
+      N.ok[j * w + i] = standAt(b[0] + (i + 0.5) * NAV_S, b[1] + (j + 0.5) * NAV_S, 0.3) ? 1 : 0;
+    }
+  return N;
 }
 // something there broke: look again where one can stand, from (x0, z0) to (x1, z1)
 function navAgain(x0, z0, x1, z1) {

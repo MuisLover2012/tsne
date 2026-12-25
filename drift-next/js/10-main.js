@@ -34,6 +34,7 @@ function tick(dt) {
   callSafe("worldTick", worldTick, dt);
   callSafe("whoTick", whoTick, dt);
   hudTick(dt);
+  smoothTick();
   saveTick(dt);
 }
 // draw where things are now
@@ -63,7 +64,7 @@ function frame(now) {
   frameDt = dt;
   padRead(dt);
   if (PLAYING) tick(dt);
-  else peopleReady(HUD.menu === "start" && gap < 40 ? 8 : 3); // (nothing else to do behind a menu: 12)
+  else menuIdle(HUD.menu === "start" && gap < 40 ? 8 : 3); // (nothing else to do behind a menu: 68)
   drawNow();
   uiTurning(now);
   const f = FRAMES.length < 120 ? [0, 0] : FRAMES.shift();

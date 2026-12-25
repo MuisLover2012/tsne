@@ -127,7 +127,7 @@ function* packSteps(boxes, cell) {
   const groups = new Map();
   let k = 0;
   for (const b of boxes.list) {
-    if (!(++k % 200)) yield;
+    if (!(++k % 120)) yield;
     boxTurn(b);
     b.size = boxSize(b);
     const mid = i => (b.lo[i] + b.hi[i]) / 2,
@@ -145,6 +145,7 @@ function* packSteps(boxes, cell) {
     list.sort((p, q) => q.size - p.size);
     const ch = { vao: gl.createVertexArray(), from: n, n: list.length, glass: key[0] === "g", sizes: new Float32Array(list.map(b => b.size)), lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }; // prettier-ignore
     for (const b of list) {
+      if (!(++k % 200)) yield;
       if (b.unit) ((ch.who ||= new Map()).set(n - ch.from, b), (b.near = { buf: pack.buf, at: n, part: 0 }));
       boxWrite(b, n++, bytes, DRAW.faceOf, boxes);
       for (let i = 0; i < 3; i++) ((ch.lo[i] = Math.min(ch.lo[i], b.lo[i])), (ch.hi[i] = Math.max(ch.hi[i], b.hi[i])));
@@ -241,15 +242,20 @@ function boxesMerge(lists, out, at, parts) {
     for (let j = 0; j < l.n; j++) keys[i++] = Math.round((200 - Math.min(l.sizes[j], 199)) * 1e4) * 2 ** 23 + k * 2 ** 16 + j;
   });
   keys.sort();
+  // (a box is fifteen whole numbers of four bytes: copied so, not byte by byte)
+  const words = new Uint32Array(out.buffer, out.byteOffset, out.byteLength >> 2),
+    W = BOX_BYTES >> 2;
+  for (const l of lists) l.words = new Uint32Array(l.bytes.buffer, l.bytes.byteOffset, l.bytes.byteLength >> 2);
   for (i = 0; i < n; i++) {
     const v = keys[i] % 2 ** 23,
       k = Math.floor(v / 2 ** 16),
       l = lists[k],
       j = v % 2 ** 16,
-      from = (l.from + j) * BOX_BYTES,
-      to = (at + i) * BOX_BYTES;
-    for (let b = 0; b < BOX_BYTES; b++) out[to + b] = l.bytes[from + b];
-    if (parts) out[to + 59] = k;
+      from = (l.from + j) * W,
+      to = (at + i) * W,
+      src = l.words;
+    for (let b = 0; b < W; b++) words[to + b] = src[from + b];
+    if (parts) out[(at + i) * BOX_BYTES + 59] = k;
     if (l.who && l.who.has(j)) l.who.get(j).far = { buf: l.buf, at: at + i, part: parts ? k : 0 }; // (so 48 can find it again)
     sizes[i] = l.sizes[j];
   }
@@ -311,6 +317,7 @@ function* placeSteps() {
     for (const f of [l.face, ...(l.faces || [])]) if (f) DRAW.faceOf.set(f, i);
   });
   for (const r of PLACE.rooms) r.shades = all.filter(l => l.map >= 0 && l.rooms.includes(r)); // (the lamps that can throw a shadow in it)
+  yield;
   for (const r of PLACE.rooms) {
     r.gpu = yield* packSteps(r, r.cell || 4);
     yield;
@@ -320,8 +327,8 @@ function* placeSteps() {
   if (PLACE.rooms.length > ROOMS_ROOM) console.warn(`${PLACE.rooms.length} rooms in ${PLACE.id}; the card takes ${ROOMS_ROOM}`);
   // (a shadow map has no use for the smallest boxes, so the far copies do)
   const still = PLACE.rooms.flatMap(r => r.tree.flatMap(t => (t.far ? [t.far] : t.kids)));
-  for (const l of all) l.chunks = still.filter(c => ballMeets(c, l.at, l.reach));
-  for (const m of PLACE.movers) (moverReady(m), yield);
+  for (const l of all) ((l.chunks = still.filter(c => ballMeets(c, l.at, l.reach))), l.id % 8 || (yield));
+  for (const m of PLACE.movers) (yield* moverSteps(m), yield);
   yield* groupSteps();
   // what is outside its windows
   if (PLACE.space)
@@ -357,6 +364,7 @@ function* lampSteps() {
     r.amb3 = new Float32Array(r.amb);
     for (let j = 0; j < nz; j++, yield)
       for (let i = 0; i < nx; i++) {
+        if (i % 6 === 5) yield;
         const a = x0 + i * cx,
           b = z0 + j * cz,
           best = lamps
@@ -502,12 +510,13 @@ function lampWrite(l, d, o) {
 
 // ----- things that move, and shadows -----
 // what drawing needs to know of a mover: its boxes as bytes, its matrix, a ball round it, how long it has been still
-function moverReady(m) {
-  if (m.dirty) m.solo = true; // (its boxes change in play: it gets a call of its own, so nothing else is made again with it)
-  m.gpu = moverPack(m);
+const moverReady = m => runAll(moverSteps(m));
+function* moverSteps(m) {
+  if (m.dirty) ((m.solo = true), (m.look = "")); // (its boxes change in play: it gets a call of its own, so nothing else is made again with it)
+  m.dirty = false;
+  m.gpu = yield* packOf(m);
   m.grp = null;
   m.hard = null;
-  m.dirty = false;
   m.casts = m.list.some(b => !b.noShadow && !b.glow && b.kind !== "glass");
   m.now = new Float32Array(ONE);
   m.now[12] = NaN; // (nowhere yet: so one that stands at 0, 0, 0 counts as put there too)
@@ -517,20 +526,38 @@ function moverReady(m) {
   m.baked = false;
   m.gone = false;
 }
-// a mover's boxes as the card reads them, solid ones first, the biggest first
-function moverPack(m) {
+// a mover's boxes for the card; those of a body part are kept by its look, so the same guard need not be packed twice
+const PACKED = { by: new Map(), bytes: 0, most: 48e6 };
+function* packOf(m) {
+  const key = m.look;
+  m.look = ""; // (only as it was built: whoever changes it later gets its own)
+  const old = key && PACKED.by.get(key);
+  if (old && old.n === m.list.length) return old.pack;
   const n = m.list.length,
+    pack = yield* moverPack(m);
+  if (key && PACKED.bytes < PACKED.most) (PACKED.by.set(key, { n, pack }), (PACKED.bytes += pack.bytes.byteLength));
+  return pack;
+}
+// a mover's boxes as the card reads them, solid ones first, the biggest first
+function* moverPack(m) {
+  const all = [...m.list],
+    n = all.length,
     view = new DataView(new ArrayBuffer(Math.max(1, n) * BOX_BYTES)),
     lo = [1e9, 1e9, 1e9],
     hi = [-1e9, -1e9, -1e9];
-  for (const b of m.list) {
+  let k = 0;
+  for (const b of all) {
+    if (!(++k % 250)) yield;
     boxTurn(b);
     b.size = boxSize(b);
     for (let i = 0; i < 3; i++) ((lo[i] = Math.min(lo[i], b.lo[i])), (hi[i] = Math.max(hi[i], b.hi[i])));
   }
-  const list = [...m.list].sort((p, q) => (p.kind === "glass") - (q.kind === "glass") || q.size - p.size),
+  const list = all.sort((p, q) => (p.kind === "glass") - (q.kind === "glass") || q.size - p.size),
     solid = list.filter(b => b.kind !== "glass").length;
-  list.forEach((b, i) => boxWrite(b, i, view, DRAW.faceOf, m));
+  for (let i = 0; i < n; i++) {
+    if (!(++k % 250)) yield;
+    boxWrite(list[i], i, view, DRAW.faceOf, m);
+  }
   return {
     bytes: new Uint8Array(view.buffer),
     sizes: new Float32Array(list.map(b => b.size)),
@@ -554,33 +581,64 @@ function groupKey(m, i) {
   if (m.person) return "who:" + who;
   return (m.fx ? "fx:" : "room:") + (m.room ? m.room.id : "");
 }
-// put the movers of the place in groups; a group whose movers are the same as before is kept as it is
-function* groupSteps() {
-  const P = PLACE,
-    open = new Map(),
-    lists = [],
-    groups = [];
+// the movers of place P that are ready, in lists: what goes into one group
+function groupLists(P) {
+  const open = new Map(),
+    lists = [];
   P.movers.forEach((m, i) => {
-    if (!m.list.length) return;
+    if (!m.list.length || !m.gpu) return;
     const key = groupKey(m, i);
     let list = open.get(key);
     if (!list || list.length === PART_ROOM) (lists.push((list = [])), open.set(key, list));
     list.push(m);
   });
-  for (const list of lists) {
-    const old = list[0].grp,
-      same =
-        old &&
-        old.epoch === DRAW.epoch &&
-        old.list.length === list.length &&
-        list.every((m, i) => old.list[i] === m && m.grp === old);
-    groups.push(same ? old : groupMake(list));
+  return lists;
+}
+// is this list the same as its first one's group has
+function groupSame(list) {
+  const old = list[0].grp;
+  return !!old && old.epoch === DRAW.epoch && old.list.length === list.length && list.every((m, i) => old.list[i] === m && m.grp === old);
+}
+// put the movers of the place in groups; a group whose movers are the same as before is kept as it is
+function* groupSteps() {
+  const P = PLACE,
+    groups = [];
+  let n = 0;
+  for (const list of groupLists(P)) {
+    const same = groupSame(list);
+    groups.push(same ? list[0].grp : groupMake(list));
+    n += list.length;
     if (!same) yield;
   }
   for (const g of P.groups || []) g.place = null; // (what nobody took up again is thrown away by groupsScrap)
   for (const g of groups) g.place = P;
   P.groups = groups;
-  P.grouped = P.movers.length;
+  P.grouped = n;
+}
+// movers that nobody sees yet (a gun in your belt, the hands of someone still away) are made ready a little in each frame, not all in the
+// one they come in. m, work: the one being worked at
+const AHEAD = { m: null, work: null, ms: 1 };
+function moversAhead() {
+  const P = PLACE,
+    t0 = performance.now();
+  if (AHEAD.m && !P.movers.includes(AHEAD.m)) (AHEAD.m.gpu && (AHEAD.m.dirty = true), (AHEAD.m = AHEAD.work = null)); // (it went: to be done again if it comes back)
+  for (let i = AHEAD.m ? -1 : 0; i < P.movers.length; i++) {
+    const m = i < 0 ? AHEAD.m : P.movers[i];
+    if (i >= 0 && m.gpu && !m.dirty) continue;
+    if (i >= 0) ((AHEAD.m = m), (AHEAD.work = moverSteps(m)));
+    while (!AHEAD.work.next().done) if (performance.now() - t0 > AHEAD.ms) return;
+    AHEAD.m = AHEAD.work = null;
+    if (performance.now() - t0 > AHEAD.ms) return;
+  }
+  // all are ready: now their groups. One of which somebody is seen already is made at once, with the rest
+  for (const list of groupLists(P)) {
+    if (groupSame(list) || !list.every(m => m.hidden && !m.grp)) continue;
+    const g = groupMake(list);
+    P.groups.push(g);
+    P.grouped += list.length;
+    if (performance.now() - t0 > AHEAD.ms) return;
+  }
+  if (P.movers.some(m => m.list.length && m.gpu && !m.grp)) runAll(groupSteps());
 }
 function groupMake(list) {
   const packs = list.map(m => m.gpu),
@@ -729,12 +787,23 @@ function groupDraw(g, c, size) {
 // where every mover is now; tells the lamps near those that moved
 function moversLook() {
   lampsMoved();
-  let news = !PLACE.groups || PLACE.grouped !== PLACE.movers.length;
+  let news = !PLACE.groups,
+    late = false,
+    n = 0;
   for (const m of PLACE.movers) {
-    if (!m.gpu || m.dirty) moverReady(m);
-    if (m.list.length && (!m.grp || m.grp.place !== PLACE || m.grp.epoch !== DRAW.epoch)) news = true;
+    const away = !news && m.hidden && (m.gone || !m.gpu);
+    if (m === AHEAD.m && !away) (runAll(AHEAD.work), (AHEAD.m = AHEAD.work = null)); // (it is seen now: no more time)
+    if (!m.gpu || m.dirty || m === AHEAD.m) {
+      if (away) late = true;
+      else moverReady(m);
+    }
+    if (!m.list.length || !m.gpu) continue;
+    if (!m.grp) away ? (late = true) : (news = true);
+    else if (m.grp.place !== PLACE || m.grp.epoch !== DRAW.epoch) news = true;
+    else n++;
   }
-  if (news) runAll(groupSteps());
+  if (news || n !== PLACE.grouped) runAll(groupSteps());
+  if (late) moversAhead();
   for (const m of PLACE.movers) {
     if (m.eye || !m.grp || (m.hidden && m.gone && m.told)) continue;
     const t = m.now,

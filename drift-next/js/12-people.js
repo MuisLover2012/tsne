@@ -218,10 +218,12 @@ function partMover(p, name, fill) {
   fill(m);
   K.key = "";
   m.person = true;
+  m.look = p.key + name; // (two with the same look have the same bytes on the card: moverSteps in 06 keeps them)
   m.who = p;
   m.part = name;
   m.mat = new Float32Array(16);
   m.mat.set(ONE);
+  m.hidden = true; // (until the first pose says where it is: a body made in steps does not stand in the world piece by piece)
   if (p.trial) return m;
   PLACE.movers.push(m);
   p.movers.push(m);
@@ -326,7 +328,13 @@ function peopleReady(ms) {
     const list = looks.filter(o => o && typeof o === "object");
     READY.all = list.length;
     READY.work = (function* () {
-      for (const look of list) (yield* personSteps({ id: "trial", look, x: 0, z: 0 }, true), READY.done++);
+      const fights = new Set(typeof FOE_KINDS === "object" ? Object.values(FOE_KINDS).flatMap(k => k.looks || []) : []);
+      for (const look of list) {
+        const p = yield* personSteps({ id: "trial", look, x: 0, z: 0 }, true);
+        // (who fights may come in the middle of a fight: theirs are made ready for the card as well)
+        if (fights.has(look)) for (const m of Object.values(p.parts).flat(2)) if (m) yield* packOf(m);
+        READY.done++;
+      }
     })();
   }
   const t = performance.now();

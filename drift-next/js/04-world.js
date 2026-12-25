@@ -50,8 +50,12 @@ function boxTurn(b) {
 }
 // how big a box looks: the root of its largest face
 function boxSize(b) {
-  const d = b.a.map((v, i) => b.b[i] - v).sort((p, q) => q - p);
-  return Math.sqrt(d[0] * Math.max(d[1], 0.004));
+  const x = b.b[0] - b.a[0],
+    y = b.b[1] - b.a[1],
+    z = b.b[2] - b.a[2],
+    most = Math.max(x, y, z),
+    mid = Math.max(Math.min(x, y), Math.min(Math.max(x, y), z));
+  return Math.sqrt(most * Math.max(mid, 0.004));
 }
 // write box b as entry i of the card's bytes; `lampOf` gives the number of the lamp whose face a box is
 function boxWrite(b, i, view, lampOf, whole) {
@@ -118,7 +122,7 @@ class Mover extends Boxes {
     super();
     Object.assign(this, { name, room, at: [...at], tick: null });
     // (what most of them get later, in one order, so that the browser reads all of them the same quick way: see Lamp)
-    for (const k of ["mat", "hidden", "person", "eye", "self", "fx", "solo", "ghost", "gpu", "grp", "hard", "dirty", "casts", "now", "shown", "ball", "idle", "baked", "gone", "slot", "told", "by"]) this[k] = undefined; // prettier-ignore
+    for (const k of ["mat", "hidden", "person", "eye", "self", "fx", "solo", "ghost", "gpu", "grp", "hard", "dirty", "casts", "now", "shown", "ball", "idle", "baked", "gone", "slot", "told", "by", "look"]) this[k] = undefined; // prettier-ignore
   }
 }
 // every solid box near (x, z), in world places: [x0, y0, z0, x1, y1, z1]

@@ -15,21 +15,69 @@ function useRay(o, d, max, skip) {
     ix = 1 / (Math.abs(d[0]) < 1e-7 ? 1e-7 : d[0]),
     iy = 1 / (Math.abs(d[1]) < 1e-7 ? 1e-7 : d[1]),
     iz = 1 / (Math.abs(d[2]) < 1e-7 ? 1e-7 : d[2]),
-    list = solidNear(x + (d[0] * max) / 2, z + (d[2] * max) / 2, max / 2 + 0.1);
+    ex = x + d[0] * max,
+    ez = z + d[2] * max,
+    x0 = Math.min(x, ex) - 0.1,
+    x1 = Math.max(x, ex) + 0.1,
+    z0 = Math.min(z, ez) - 0.1,
+    z1 = Math.max(z, ez) + 0.1,
+    k = SOLID.cell,
+    still = SOLID.still,
+    mark = ++SOLID.mark,
+    flat = x1 - x0 < 0.21;
   let best = max;
-  for (let k = 0; k < list.length; k++) {
-    const s = list[k],
-      x0 = (s[0] - x) * ix,
-      x1 = (s[3] - x) * ix,
-      y0 = (s[1] - y) * iy,
-      y1 = (s[4] - y) * iy,
-      z0 = (s[2] - z) * iz,
-      z1 = (s[5] - z) * iz,
-      a = Math.max(0, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)),
-      b = Math.min(best, Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
-    if (a < b && !(skip && skip(s))) best = a;
+  // only the cells of the grid (04) that it goes through: a shot across a hall does not ask every box of the hall
+  for (let i = Math.floor(x0 / k); i <= Math.floor(x1 / k); i++) {
+    let a = 0,
+      b = max;
+    if (!flat) {
+      const p = (i * k - 0.01 - x) * ix,
+        q = ((i + 1) * k + 0.01 - x) * ix;
+      a = Math.max(0, Math.min(p, q));
+      b = Math.min(max, Math.max(p, q));
+      if (a > b || a > best) continue;
+    }
+    const p = z + d[2] * a,
+      q = z + d[2] * b;
+    for (let j = Math.floor((Math.min(p, q) - 0.01) / k), n = Math.floor((Math.max(p, q) + 0.01) / k); j <= n; j++) {
+      const cell = still.get(i * 4096 + j);
+      if (!cell) continue;
+      for (let c = 0; c < cell.length; c++) {
+        const s = cell[c];
+        if (s[6] === mark) continue;
+        s[6] = mark;
+        const t = rayMeets(s, x, y, z, ix, iy, iz, best);
+        if (t < best && !(skip && skip(s))) best = t;
+      }
+    }
+  }
+  for (const m of PLACE.movers) {
+    if (m.eye || m.hidden) continue;
+    const L = m.hard || moverHard(m),
+      at = m.at;
+    for (let c = 0; c < L.length; c++) {
+      const h = L[c],
+        lo = h.b.lo,
+        hi = h.b.hi,
+        s = h.s;
+      if (lo[0] + at[0] > x1 || hi[0] + at[0] < x0 || lo[2] + at[2] > z1 || hi[2] + at[2] < z0) continue;
+      for (let i = 0; i < 3; i++) ((s[i] = lo[i] + at[i]), (s[i + 3] = hi[i] + at[i]));
+      const t = rayMeets(s, x, y, z, ix, iy, iz, best);
+      if (t < best && !(skip && skip(s))) best = t;
+    }
   }
   return best;
+}
+// how far along a ray from (x, y, z) the box s begins, or 1e9 if it isn't met before `best`. ix, iy, iz: one over the ray's direction
+function rayMeets(s, x, y, z, ix, iy, iz, best) {
+  const x0 = (s[0] - x) * ix,
+    x1 = (s[3] - x) * ix,
+    y0 = (s[1] - y) * iy,
+    y1 = (s[4] - y) * iy,
+    z0 = (s[2] - z) * iz,
+    z1 = (s[5] - z) * iz,
+    a = Math.max(0, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1));
+  return a < Math.min(best, Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)) ? a : 1e9;
 }
 // can your eyes see the point? (what is within 12 cm of it is the thing itself)
 function useSees(eye, at) {

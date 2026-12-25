@@ -56,7 +56,7 @@ function* soundRoomSteps(g, w, l, h, soft) {
     let low = 0,
       e = 0;
     for (let i = Math.floor(sr * 0.008); i < n; i++) {
-      if (!(i % 6000)) yield;
+      if (!(i % 1500)) yield;
       low += (Math.random() * 2 - 1 - low) * (soft ? 0.18 : 0.45);
       d[i] = low * Math.exp((-6.9 * i) / sr / rt) * Math.min(1, (n - i) / (sr * 0.05));
     }
@@ -68,7 +68,10 @@ function* soundRoomSteps(g, w, l, h, soft) {
     for (let i = 0; i < n; i++) e += d[i] * d[i];
     e = Math.sqrt(e) || 1;
     yield;
-    for (let i = 0; i < n; i++) d[i] /= e;
+    for (let i = 0; i < n; i++) {
+      if (!(i % 24000)) yield;
+      d[i] /= e;
+    }
     yield;
   }
   // in pieces of a fifth of a second, each with its own delay (one long echo takes 14 ms to hand over; together they sound the same)

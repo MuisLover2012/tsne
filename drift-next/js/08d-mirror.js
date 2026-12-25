@@ -115,11 +115,13 @@ function mirrorDraw(cam, here) {
   camSet(cam);
   roomsLook(here);
 }
+// its program, made once (behind the first menu: 68)
+const mirrorProg = () => (MIRROR.p ||= glPrograms([MIRROR_VS, MIRROR_FS])[0]);
 // the glass itself, in the room, with the picture on it
 function mirrorShow() {
   const M = MIRROR.on;
   if (!M) return;
-  const p = (MIRROR.p ||= glPrograms([MIRROR_VS, MIRROR_FS])[0]),
+  const p = mirrorProg(),
     x = M.w / 2;
   gl.useProgram(p.p);
   gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);

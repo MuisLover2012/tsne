@@ -1880,15 +1880,30 @@ const ARMS_AT = {
   adrift: [["limpet", 2.2, -0.94, 21.4, 0.7, 2], ["elder", 2.2, -0.94, 20.7, 2.4]],
 }; // prettier-ignore
 function armLay(id, x, y, z, yaw = 0, n = 1, key = "") {
+  const made = PLACE.lain && PLACE.lain[key],
+    m = made || armLies(id, x, y, z, yaw),
+    e = { id, m, on: true, key };
+  if (made) delete PLACE.lain[key];
+  armUse(e, [x, y + 0.08, z], n, () => (m.hidden = true));
+  ARMS.lies.push(e);
+  return e;
+}
+// weapon `id` as it lies there
+function armLies(id, x, y, z, yaw = 0) {
   const m = armOne(id, PLACE.rooms[0], 0.11),
-    e = { id, m, on: true, key },
     c = Math.cos(yaw), s = Math.sin(yaw); // prettier-ignore
   Object.assign(m.mat, { 0: c, 2: s, 8: -s, 10: c, 12: x, 13: y, 14: z });
   Object.assign(m, { at: [x, y, z], room: roomAt(x, y + 0.2, z) || PLACE.rooms[0] });
   PLACE.movers.push(m);
-  armUse(e, [x, y + 0.08, z], n, () => (m.hidden = true));
-  ARMS.lies.push(e);
-  return e;
+  return m;
+}
+// those of a place that is still being made (17), so that none is made when you step in: armsLay finds them. PLACE.lain: by their keys
+function* armsSteps() {
+  PLACE.lain = {};
+  for (const [i, [id, x, y, z, yaw]] of (ARMS_AT[PLACE.id] || []).entries()) {
+    const key = PLACE.id + i;
+    if (!(fact("arms.got") || {})[key]) ((PLACE.lain[key] = armLies(id, x, y, z, yaw)), yield);
+  }
 }
 // the words to take it, and taking it
 function armUse(e, at, n, away) {

@@ -337,6 +337,7 @@ function* gearSteps() {
     }
     yield;
   }
+  if (typeof shopSteps === "function") yield* shopSteps(laid); // (and the wares on its counters)
   P.gear = { data: D, laid, got: got.length };
 }
 // a place is new (or the save was loaded): lay out what belongs there
