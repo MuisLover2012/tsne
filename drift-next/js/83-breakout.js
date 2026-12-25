@@ -507,7 +507,7 @@ function breakBegin() {
   const B = BREAKN, part = breakIs("part"); // prettier-ignore
   if (PLACE !== SCENES.place) sceneOpen();
   B.place = PLACE;
-  if (part !== "dark" && !ringWorn()) ringPut({ quiet: true });
+  if (part !== "dark" && !breakIs("out") && !ringWorn()) ringPut({ quiet: true });
   if (part === "dark") {
     B.lit = B.litTo = 1;
     breakSeatAll(false);
@@ -519,6 +519,14 @@ function breakBegin() {
     B.lit = B.litTo = 1;
     hudLine(breakIs("ways") ? "The mast, the steam, her word, her chair" : "Ask who is with you, before supper");
     score("dread", 5);
+    if (breakIs("out") && !ringWorn()) {
+      // (a save from after the steam: your neck is bare, and they are eating)
+      B.out = true;
+      breakSeatAll(true);
+      if (breakWho("bett")) jobPut("bett", 3.2, 2.2, 0, null, 0);
+      hudLine("Past the table, quietly. Your ship is on the quay");
+      score("hunt", 3);
+    }
     return;
   }
   breakFirst();

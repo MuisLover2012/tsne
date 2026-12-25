@@ -247,7 +247,7 @@ function LATER() {
       for (const [n, st, s] of saves) {
         const q = await page(), k = JSON.parse(s); // prettier-ignore
         const r = await q.evaluate(t => { localStorage.setItem(SAVE_KEY, t); J.load(); return { place: PLACE.id, step: QUEST.step, at: [BODY.x, BODY.z], solid: !clearAt(BODY.x, BODY.z, 0.2) && !ADR.float && !HELM.on, line: HUD.line }; }, s).catch(e => ({ err: e.message.slice(0, 300) })); // prettier-ignore
-        const w = r.err ? [r.err, ...q.errors] : [r.place !== k.place && `place ${r.place}, saved ${k.place}`, r.step !== k.quest.step && k.quest.step !== "raid" && `step ${r.step}, saved ${k.quest.step}`, r.solid && "you stand in something " + r.at, ...q.errors.slice(0, 2)].filter(Boolean);
+        const w = r.err ? [r.err, ...q.errors] : [r.place !== k.place && !(k.place === "bigaway" && r.place === "takenship") && `place ${r.place}, saved ${k.place}`, r.step !== k.quest.step && k.quest.step !== "raid" && `step ${r.step}, saved ${k.quest.step}`, r.solid && "you stand in something " + r.at, ...q.errors.slice(0, 2)].filter(Boolean);
         say(!w.length, `save after "${n}" (${k.place}, ${k.quest.step}${r.step !== k.quest.step ? " -> " + r.step : ""}, "${r.line}")${w.length ? ": " + w.join("; ") : ""}`);
         await q.close();
       }

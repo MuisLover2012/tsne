@@ -90,7 +90,7 @@ function HANDS() {
     p.on("pageerror", e => say(false, e.message));
     p.on("console", m => m.type() === "error" && say(false, m.text().slice(0, 400)));
     await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
-    const fresh = async () => (await p.goto("file://" + path.resolve(__dirname, "../index.html"), { timeout: 150000 }), await p.evaluate(HANDS));
+    const fresh = async keep => (keep || (await p.evaluate(() => { try { saveNow = saveWrite = () => {}; } catch {} try { localStorage.clear(); } catch {} })), await p.goto("file://" + path.resolve(__dirname, "../index.html"), { timeout: 150000 }), await p.evaluate(HANDS));
     await fresh();
     const shot = async name => pics && fs.writeFileSync(path.join(pics, name + ".jpg"), Buffer.from((await p.evaluate(() => B.draw())).split(",")[1], "base64")); // prettier-ignore
     if (want("look")) {
@@ -118,7 +118,7 @@ function HANDS() {
         for (let n = 0; n < 4 && breakIs("cuts") !== 3; n++) { B.use("strand", 59.7, 0.1, 0); B.s(9, () => TALK.on || STAGE.on || BREAKN.hf, null); if (TALK.on) B.talk(); if (BREAKN.hf) { B.said.push("  he fights"); B.s(1); foeHurt(BREAKN.hf, 30, [1, 0, 0], [60, 1, 0]); B.s(4, () => TALK.on); B.talk(); } B.s(3, () => TALK.on); if (TALK.on) B.talk(); B.s(2); }
       }],
       word: ["whole", () => { B.use("Sit down", 49.2, 1.7, 0); B.s(12, () => TALK.on); B.talk(60); B.s(8, () => STAGE.on && STAGE.on.id === "breakpicture"); }],
-      chair: ["her chair", () => { if (!B.use("key", 41.5, 20.9, 1.57) && !B.use("lock", 41.5, 20.9, 1.57)) return; B.use("her chair", 49, 27, 0.6); B.s(20, () => TALK.on); B.talk(); B.s(3, () => STAGE.on && STAGE.on.id === "breakpicture"); }],
+      chair: ["her chair", () => { if (!B.use(isFrom("thief") ? "lock" : isFrom("tinker") ? "hinge" : "key", 41.5, 20.9, 1.57)) return; B.use("her chair", 49, 27, 0.6); B.s(20, () => TALK.on); B.talk(); B.s(3, () => STAGE.on && STAGE.on.id === "breakpicture"); }],
       alone: ["steam", () => { if (!breakIs("pin") && !isFrom("thief")) B.use("pin", 60.4, -18.9, -1.57); if (!B.use("Work the ring", 61.6, -28.2, -1.57)) return; bodyPlace(47, -19.8, 1.57); B.walk([[39, -13], [30, -11.5], [25, -3], [22, -0.4], [14.6, 0.2]], false); if (TALK.on) (B.talk(), B.walk([[22, -0.4], [14.6, 0.2]])); B.s(8, () => STAGE.on); }],
     };
     if (want("night")) for (const way of (arg("--ways") || "all,word,chair,alone").split(",")) for (const past of (arg("--pasts") || "friend,stranger").split(",")) { // prettier-ignore
@@ -143,6 +143,8 @@ function HANDS() {
       await p.evaluate(() => (B.draw(), 0)); // (one frame at least is drawn: the hands know where your eyes are from that)
       if (pics) await shot(`${way}-${past}-0eve`);
       await go("way", `(${WAYS[way][1]})()`);
+      const shut = way === "chair" && (await p.evaluate(() => !breakIs("key") && !fact("folk.give.quill") && !isFrom("thief") && !isFrom("tinker")));
+      if (shut) { say(await p.evaluate(() => PLACE.uses.filter(u => /^(Sit down to supper|Take the long cutter|Work the ring)/.test(val(u.say) || "")).length === 3), `${way}/${past}: no key to her room, as it is meant; the other three ways are open`); continue; } // prettier-ignore
       const at = await go("where", () => STAGE.on && STAGE.on.id);
       say(at === "breakpicture", `${way}/${past}: the picture comes (${at})`);
       if (at === "breakpicture") {
@@ -177,7 +179,7 @@ function HANDS() {
         await fresh();
         await p.evaluate(make);
         await p.evaluate(() => { B.s(1.5); QUEST.on = true; if (PLACE.id !== "breakfly" || !HUD.end) saveNow(); });
-        await fresh();
+        await fresh(true);
         const ok = await p.evaluate(() => { const ok = saveLoad(); PLAYING = true; HUD.menu = null; return ok; });
         const r = await p.evaluate(check);
         say(ok && r.ok, `save ${name}: ${JSON.stringify(r)}`);
@@ -188,8 +190,9 @@ function HANDS() {
       await back("eve", start, seen.replace("WANT", '"eve"'));
       for (const way of ["all", "word", "chair", "alone"]) await back("dark-" + way, dark(way), seen.replace("WANT", '"dark"'));
       const fly = `B.s(3); ({ ok: PLACE.id === "breakfly" && HELM.on && BREAKF.gate === 2, gate: BREAKF.gate, x: Math.round(SPACE.ship.at[0]), helm: HELM.on, end: breakIs("end") })`;
-      await back("fly", `breakTry("word"); breakSay("part", "fly"); QUEST.on = true; breakGate(2); factSet("break.gate", 2); B.s(1)`, fly);
-      await back("card", `breakTry("word"); breakSay("part", "fly"); QUEST.on = true; B.s(1); breakGate(6); SPACE.ship.at[0] = BREAKX.open + 5; B.s(90, () => HUD.menu === "end"); `, `B.s(4, () => HUD.menu === "end"); ({ ok: HUD.menu === "end", menu: HUD.menu, done: fact("grand.breakout"), place: PLACE.id })`);
+      await back("steam", `${start} factSet("folk.give.lisk"); breakSay("pin"); B.use("Work the ring", 61.6, -28.2, -1.57); B.s(2)`, seen.replace("WANT", '"eve"').replace("!!T,", "!!T && !ringOn() && BREAKN.out,"));
+      await back("fly", `breakTry("word"); breakSay("part", "fly"); QUEST.on = true; QUEST.step = "breakout"; breakGate(2); factSet("break.gate", 2); B.s(1)`, fly);
+      await back("card", `breakTry("word"); breakSay("part", "fly"); QUEST.on = true; QUEST.step = "breakout"; B.s(1); breakGate(6); SPACE.ship.at[0] = BREAKX.open + 5; B.s(90, () => HUD.menu === "end"); `, `B.s(4, () => HUD.menu === "end"); ({ ok: HUD.menu === "end", menu: HUD.menu, done: fact("grand.breakout"), place: PLACE.id })`);
     }
     if (want("fly")) for (const end of (arg("--ends") || "all,alone").split(",")) { // prettier-ignore
       await fresh();
