@@ -370,6 +370,8 @@ function* pledgeWell(W) {
   for (let i = 0; i < 16; i++) { const a = 11.4 + 3.3 * hash(i * 2.7), b = -14.3 + 2.9 * hash(i * 3.9), w = 0.25 + 0.5 * hash(i); B.box(a, 0, b, Math.min(a + w, 14.4), 0.0035 + i * 0.0002, b + w * 0.6, [0.34, 0.31, 0.28], { solid: false, rim: 0, wear: 1 }); } // prettier-ignore
   const S = W.pawn, kept = fact("pledge.kept") || []; // prettier-ignore
   S.box(9.76, 0, -8.35, 11.34, 0.012, -6.9, [0.36, 0.2, 0.16], { kind: "cloth", solid: false }), S.box(9.8, 0.012, -8.31, 11.3, 0.016, -6.94, [0.42, 0.25, 0.19], { kind: "cloth", solid: false });
+  if (fact("pledge.mirror") === "saved") { const M = (a, b, c, d, e, f, col, o = {}) => S.box(11.55 + a, b, -8.4 + c, 11.55 + d, e, -8.4 + f, col, { wear: 1, solid: false, ...o }); M(0, 0.02, -0.05, 1.5, 0.98, 0, [0.62, 0.42, 0.16]), M(0.08, 0.1, 0, 1.42, 0.9, 0.006, [0.5, 0.6, 0.66], { wet: 1 }); for (let i = 0; i < 9; i++) M(0.18 + i * 0.13, 0.88, 0.006, 0.24 + i * 0.13, 0.94, 0.012, PLEDGEC.wine, { kind: "cloth" }); } // prettier-ignore
+  if (fact("pledge.books") === "kept") for (let i = 0; i < 14; i++) S.box(9.86 + 0.02 * hash(i), 0.016 + i * 0.05, -7.28 + 0.03 * hash(i * 3), 10.14 + 0.03 * hash(i * 5), 0.062 + i * 0.05, -7.04 + 0.02 * hash(i * 7), PLEDGE_CLOTH[(i * 7) % 10], { kind: "cloth", wear: 1, solid: false }); // prettier-ignore
   const lay = [["boots", 0.2], ["kettle", 0.5], ["lamp", 0.3], ["helmet", 0.4], ["clock", 0.4], ...kept.map(k => [k, 0.4])]; // prettier-ignore
   lay.slice(0, 8).forEach(([k, q], i) => {
     if (!PLEDGE_THINGS[k]) return;
@@ -405,7 +407,31 @@ function* pledgeRuin(r, movers, L) {
   yield;
   L.trap = piece(-1, [19.15, Y2, 5.5], 0, m => { rack(m); for (let i = 0; i < 9; i++) m.box(-0.9 + i * 0.14, 0.63, -0.05 + 0.02 * (i % 2), -0.76 + i * 0.14, 0.69, 0.03 + 0.02 * (i % 2), C.iron, soft); }); // prettier-ignore
   L.pin = piece(-1, [0.8, Y1, 4.45], 1, rack);
-  piece(53.5, [18.2, Y2, 10.4], 1, beam(1.8)), piece(58, [19.3, Y3, 17.2], 0, pile(8)), piece(66, [13.2, Y3, 16.1], 0, rack), piece(70, [10.1, Y3, 17.3], 0, bell, { loud: true }), piece(75.5, [5.4, Y3, 16.15], 0, pile(13)), piece(80, [1.9, Y3, 13.6], 1, beam(2.4));
+  // the tall shelf with forty years of ticket books, that comes down across the foot of the last stair; and what comes down after it
+  const books = m => {
+    for (const x of [-1.02, 0.97]) m.box(x, 0, -0.22, x + 0.05, 1.75, 0.22, C.old, o);
+    for (const [y, d] of [[0.06, 0.21], [0.5, 0.21], [0.94, 0.21], [1.38, 0.21], [1.72, 0.22]]) m.box(-1, y, -d, 1, y + 0.035, d, [0.33, 0.23, 0.16], o);
+    m.box(-1, 0.06, 0.18, 1, 1.72, 0.2, [0.2, 0.15, 0.13], o);
+    for (let j = 0; j < 4; j++) for (let i = 0, x = -0.95; x < 0.85; i++) { const k = hash(i * 3.7 + j * 9.1), w = 0.05 + 0.07 * k; if (k > 0.12) m.box(x, 0.095 + j * 0.44, -0.18, x + w - 0.006, 0.31 + j * 0.44 + 0.1 * hash(i + j * 5.3), 0.1, PLEDGE_CLOTH[(i * 7 + j) % 10], { ...soft, kind: "cloth" }), i % 3 || m.box(x + 0.008, 0.2 + j * 0.44, -0.183, x + w - 0.014, 0.25 + j * 0.44, -0.18, C.bone, { ...soft, kind: "cloth" }); x += w; } // prettier-ignore
+  };
+  L.books = piece(51.5, [18.78, Y2, 10.55], 0, books, { high: 5, loud: true });
+  L.stood = piece(-1, [19.7, Y2, 9.6], 1, books); // (the same, on its feet against the wall)
+  L.after = piece(-1, [18.75, Y2, 9.55], 0, pile(12));
+  // what the rail sticks on: the mirror of a whole deck, with a chair and a coat in its cords. It hangs in the river in place of one string
+  const K = (L.knot = new Mover("pknot", r, [0, -40, 0])), kq = { ...soft }; // prettier-ignore
+  K.fx = true;
+  for (let x = -0.55, n = 0; x < 0.54; x += 0.14, n++) K.box(x, n % 2 ? -0.03 : -0.012, n % 2 ? -0.012 : -0.03, x + 0.15, n % 2 ? 0.03 : 0.012, n % 2 ? 0.012 : 0.03, [0.33, 0.3, 0.3], { ...kq, noShadow: true });
+  for (const x of [-0.42, 0.42]) K.box(x - 0.01, -0.5, -0.01, x + 0.01, 0, 0.01, C.brass, kq);
+  for (const b of K.list) b.rail = true;
+  K.box(-0.57, -1.55, -0.035, 0.57, -0.47, 0.03, [0.62, 0.42, 0.16], kq), K.box(-0.49, -1.47, 0.03, 0.49, -0.55, 0.036, [0.5, 0.6, 0.66], { ...kq, wet: 1 }), K.box(-0.51, -1.49, -0.042, 0.51, -0.53, -0.035, [0.24, 0.18, 0.14], kq);
+  for (const x of [-1, 1]) for (const y of [-0.5, -1.52]) K.box(x * 0.54 - 0.06, y - 0.07, -0.045, x * 0.54 + 0.06, y + 0.07, 0.045, C.brass, kq);
+  for (let i = 0; i < 9; i++) K.box(-0.48 + i * 0.12, -0.535, 0.036, -0.42 + i * 0.12, -0.49, 0.042, C.wine, { ...kq, kind: "cloth" }); // (ribbons somebody never took off)
+  const nk = K.list.length;
+  PLEDGE_THINGS.chair((a, b, c, d, e, f, col, q = {}) => K.box(a + 0.5, b - 0.1, c + 0.1, d + 0.5, e - 0.1, f + 0.1, col, { ...kq, ...q, turn: [0, 0.5, 0.35], pivot: [0.5, -0.5, 0.1] }), 0.5, PLEDGE_CLOTH[3]);
+  PLEDGE_THINGS.coat((a, b, c, d, e, f, col, q = {}) => K.box(a - 0.5, b - 0.3, c - 0.24, d - 0.5, e - 0.3, f - 0.24, col, { ...kq, kind: "cloth", ...q, turn: [0, 1.3, -0.2], pivot: [-0.5, -0.4, -0.24] }), 0.6, PLEDGE_CLOTH[5]);
+  for (const b of K.list.slice(nk)) b.tangle = true;
+  (K.mat = matMove(0, -40, 0)), (K.hidden = true), movers.push(K);
+piece(58, [19.3, Y3, 17.2], 0, pile(8)), piece(66, [13.2, Y3, 16.1], 0, rack), piece(70, [10.1, Y3, 17.3], 0, bell, { loud: true }), piece(75.5, [5.4, Y3, 16.15], 0, pile(13)), piece(80, [1.9, Y3, 13.6], 1, beam(2.4));
   yield;
   // the stretches of gallery that go after you have gone over them: the same boxes, as one thing that falls
   L.slabs = [["west", 19.5, [1.2, Y1, 12.7]], ["north", 40.5, [6.2, Y1, 1.2]], ["east", 57, [18.8, Y2, 5.2]], ["south", 73.5, [13.1, Y3, 16.8]]].map(([name, at, mid]) => {
@@ -423,15 +449,21 @@ function* pledgeRuin(r, movers, L) {
   for (const x of [-0.33, 0.33]) m.box(x - 0.008, -0.6, -0.008, x + 0.008, -0.02, 0.008, C.iron, soft);
   for (const [x, i, z] of [[-0.6, 1, 0.1], [0.12, 5, -0.62], [-0.5, 8, -0.42], [0.18, 2, 0.66]]) PLEDGE_THINGS.coat((a, b, c, d, e, f, col, q = {}) => m.box(x + a, b - 0.02, z + c, x + d, e - 0.02, z + f, col, { solid: false, wear: 1, kind: "cloth", noShadow: true, ...q }), 0.9, PLEDGE_CLOTH[i]);
   (m.mat = matMove(0, -40, 0)), (m.hidden = true), movers.push(m);
+  // (and the bare chain with its bar, for hand over hand)
+  const bar = (L.barM = new Mover("pbar", r, [0, -40, 0]));
+  bar.fx = true;
+  bar.list.push(...m.list.slice(0, m.list.findIndex(b => b.kind === "cloth")).map(b => ({ ...b })));
+  (bar.mat = matMove(0, -40, 0)), (bar.hidden = true), movers.push(bar);
+  // (these four go about: built in the middle with a long reach, so that every part of the hall knows them; pledgeReady gives them their real one)
   // the three lamps they bring, and the ropes of light in front of them
   L.torch = [0, 1, 2].map(i => {
     const t = new Mover("ptorch" + i, r, [0, -40, 0]);
     t.fx = true;
     t.box(-0.1, -0.03, -0.03, 0.04, 0.03, 0.03, C.iron, { ...soft, noShadow: true }), t.box(0.04, -0.045, -0.045, 0.07, 0.045, 0.045, [1, 0.9, 0.7], { glow: 0.9, solid: false, lampless: true });
     (t.mat = matMove(0, -40, 0)), (t.hidden = true), movers.push(t);
-    return { m: t, lamp: r.lamp(1 + i, 1.4, 1, { dir: [1, -0.1, 0], power: 42, reach: 14, cone: 46, fill: 0.12, c: [0.9, 0.93, 1], shadow: false, bare: true, first: true, on: 0 }) };
+    return { m: t, lamp: r.lamp(9 + i, 1.4, 9, { dir: [1, -0.1, 0], power: 42, reach: 18, cone: 46, fill: 0.12, c: [0.9, 0.93, 1], shadow: false, bare: true, first: true, on: 0 }) };
   });
-  L.mark = r.lamp(17, 5, 9, { dir: [0, -1, 0.01], power: 9, reach: 3, cone: 175, fill: 0.5, c: [1, 0.76, 0.4], shadow: false, bare: true, first: true, on: 0 });
+  L.mark = r.lamp(10, 5, 9, { dir: [0, -1, 0.01], power: 9, reach: 18, cone: 175, fill: 0.5, c: [1, 0.76, 0.4], shadow: false, bare: true, first: true, on: 0 });
 }
 
 // ---------- the place ----------
@@ -622,6 +654,8 @@ addPlaceSteps("pledge", function* () {
   L.great = r.lamp(19.5, 11.65, 9, { dir: [-1, -0.5, 0], power: 175, reach: 30, cone: 86, fill: 0.2, c: [1, 0.78, 0.5], face: eye, on: 0 });
   L.over = [raidHang(r, 5.6, 7.2, 3.9, H - 0.5, { power: 34, reach: 9, c: [1, 0.66, 0.34], on: 0 }), raidHang(r, 10, 14.6, 3.9, H - 0.5, { power: 26, reach: 9, c: [1, 0.58, 0.28], on: 0 })];
   L.deep = r.lamp(10, -9.5, 9, { dir: [0, 1, 0.01], power: 60, reach: 16, cone: 160, fill: 0.4, c: [0.3, 0.5, 0.85], shadow: false, bare: true });
+  L.side = raidHang(r, 0.95, 7.0, 2.35, Y1 - 0.2, { power: 17, reach: 7.5, cone: 160, fill: 0.5, c: [1, 0.66, 0.34] });
+  L.lv[0].push(L.side);
   L.red = [wallLamp(n, 11.7, 9.6, { size: 2.2, power: 0.01, reach: 12, c: [1, 0.2, 0.07], shadow: false, on: 0 })];
   yield;
   // ---- the drive: wheels in the corners the chain goes round ----
@@ -696,6 +730,16 @@ const PLEDGE_SAY = {
     river2: "I told them all: a year, then I sell. I never sold one down here. I tell upstairs I did.",
     comes: "Look. Under the tin plate, turning. That's her.",
     missed: "Gone by. No matter. Everything comes round here, that's the trouble with it.",
+    jam: "No. No, no. That's the mirror. It catches on the third hanger, every winter.",
+    jam2: "The sixth deck got married in front of that. All of them. They pawned it together, so nobody had to be the one.",
+    jam3: "The lever, all the way over, shakes it off. Down the hole. Or somebody goes out along the chain and lifts it. I was forty when I went.",
+    out: "Hand over hand. If it creaks, hang still. If it doesn't creak, still don't look down.",
+    fell: "...That was a hundred and six weddings.",
+    freed: "Hold on! Now it's coming, and so are you!",
+    teeth: "Two teeth back. Who taught you that? That took me eleven years.",
+    down: "That one goes up tonight. Take the other end. Into the lift.",
+    stood: "Nobody ever went out for one of those. The last time, I didn't either.",
+    went: "It's gone round again. Well. It's used to it.",
     took: "You hold it. I hold it, and I start thinking again.",
     bench: "On the cloth. The slide goes on from the front. Gently, she remembers everything.",
     arm: "That's on the book too. ...No. It isn't. Take it.",

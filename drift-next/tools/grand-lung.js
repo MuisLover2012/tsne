@@ -160,7 +160,14 @@ const TESTS = {
     lungSnapRun(2);
     placeStart("hall" in PLACES ? "hall" : Object.keys(PLACES)[0]), T.run(0.5), saveLoad(), T.run(1);
     if (!LUNG.s.run || LUNG.mode !== "pull" || BODY.x < 90) return "the last breath is forgotten: " + LUNG.mode + " " + T.at();
-    return "ok: in the middle, and in the last breath";
+    // her go, called again, leaves you where you are
+    const x = BODY.x; lungGo(), T.run(1); if (PLACE.id !== "lung" || Math.abs(BODY.x - x) > 3 || !LUNG.s.run) return "the go begins it again: " + T.at(); // prettier-ignore
+    // and with the car's door already shut: the chapter still ends
+    (LUNG.s.home2 = true), saveNow(), delete LEDGER.facts["grand.lung"];
+    placeStart("hall" in PLACES ? "hall" : Object.keys(PLACES)[0]), T.run(0.5), saveLoad(), T.run(1);
+    if (BODY.x < 150) return "not in the car: " + T.at();
+    if (!T.run(22, () => fact("grand.lung"))) return "saved in the car, the chapter never ends";
+    return "ok: in the middle, in the last breath, and in the car";
   },
   // what my own work costs in the great hall, with everybody there
   time: () => {
@@ -172,8 +179,12 @@ const TESTS = {
     T.run(3), (one = 0);
     for (let i = 0; i < 1200; i++) { one = 0; T.tick(); a += one; most = Math.max(most, one); n++; } // prettier-ignore
     const lamps = PLACE.rooms.reduce((s, r) => s + r.lamps.length, 0), boxes = PLACE.rooms.reduce((s, r) => s + r.list.length, 0) + PLACE.movers.reduce((s, m) => s + m.list.length, 0); // prettier-ignore
-    let work = PLACES.lung.steps ? 0 : 0;
-    return `ok: ${(a / n).toFixed(2)} ms a frame of my own (most ${most.toFixed(1)}), lamps ${lamps}, boxes ${boxes}`;
+    // and the warm end, all nineteen about their table: a whole step of the game, with the nine and without
+    LUNG.s.home = true, bodyPlace(18, 4, -2.4, 0), T.run(2);
+    const whole = () => { const t = performance.now(); for (let i = 0; i < 400; i++) T.tick(); return (performance.now() - t) / 400; }, w = whole(); // prettier-ignore
+    LUNG_TABLE.forEach(id => { lungWho(id).hidden = true; });
+    const wo = whole();
+    return `ok: the warm end ${w.toFixed(2)} ms a step, without the nine ${wo.toFixed(2)}; ${(a / n).toFixed(2)} ms a frame of my own (most ${most.toFixed(1)}), lamps ${lamps}, boxes ${boxes}`;
   },
 };
 // the whole second half, for one end
@@ -241,12 +252,14 @@ function WHOLE(end) {
     if (!T.run(26, () => LUNG.s.passed)) return "they don't come by: " + (LUNG.pass && LUNG.pass.n) + " held " + LUNG.held;
   }
   if (!T.go(133, 0, { secs: 9, near: 0.15 }) || !T.go(141, 0, { secs: 16 }) || !T.go(148.6, 0, { secs: 14 }) || !T.go(151.4, 0, { secs: 9 })) return "to the car: " + T.at();
+  const early = worldReady("gather") ? "made before the door shut" : "still being made at the door"; // prettier-ignore
+  if (["oda", "wim", "hild"].some(id => !lungWho(id) || !lungWho(id).hidden)) return "the nine are still there in the last breath";
   if (!T.use("Shut the door")) return "the car's door";
-  if (!T.run(12, () => fact("grand.lung"))) return "the chapter doesn't end";
+  if (!T.run(20, () => fact("grand.lung"))) return "the chapter doesn't end";
   const f = k => fact("lung." + k); // prettier-ignore
   const should = { took: ["took", "out", 19], lost: ["took", "lost", 0], half: ["third", "thin", 0], plant: ["third", "stay", 0], left: ["left", "stay", 0] }[end]; // prettier-ignore
   if (f("end") !== should[0] || f("folk") !== should[1] || f("saved") !== should[2]) return `wrong facts: ${f("end")} ${f("folk")} ${f("saved")}`;
-  return `ok: ${f("end")} ${f("third") || ""} folk ${f("folk")} saved ${f("saved")} mardu ${f("mardu") || "-"}, marks ${FIGHT.hp}`;
+  return `ok: ${f("end")} ${f("third") || ""} folk ${f("folk")} saved ${f("saved")} mardu ${f("mardu") || "-"}, marks ${FIGHT.hp}, her yard ${early}`;
 }
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });

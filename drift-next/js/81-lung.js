@@ -50,7 +50,7 @@ function lungShow(dt) {
   L.glow.on = g, (L.glow2.on = g * 0.9), (L.glow3.on = g * 0.8), (L.valveLight.on = (0.2 + 0.8 * k) * (1 - dead));
   // lamps on their wind wheels
   for (const b of L.breath) {
-    const v = still || (dead > 0.98 && !pull) ? 0 : Math.abs(pull ? LUNG.pull * (0.6 + 0.4 * hash(b.l.at[0])) : lungWave(T - b.late * 0.9)), to = (b.base * (1 - dead) + v * b.amp) * (LUNG.black ? 0 : 1); // prettier-ignore
+    const v = still || (dead > 0.98 && !pull) ? 0 : Math.abs(pull ? LUNG.pull * (0.6 + 0.4 * hash(b.l.at[0])) : lungWave(T - b.late * 0.9)), to = (b.base * (1 - dead) + v * b.amp) * (LUNG.black || (LUNG.film && !LUNG.s.run && b.l.at[0] > 104 && b.l.at[1] > 6) ? 0 : 1); // prettier-ignore
     b.now = b.now === undefined ? to : b.now + (to - b.now) * (1 - Math.exp(-dt * (to > b.now ? 5 : 1.6)));
     b.l.on = b.now;
   }
@@ -87,7 +87,8 @@ function lungDust(dt) {
       d.m.room = room, (d.m.hidden = false);
     }
     d.t += dt, (d.v += (W * (0.7 + 0.5 * d.k) - d.v) * Math.min(1, dt * 1.7)), (d.x += d.v * dt), (d.y += (Math.sin(d.t * 5 + d.k * 9) * 0.5 - (1 - Math.min(1, Math.abs(w) * 1.5)) * 0.9) * dt), (d.z += Math.cos(d.t * 3.1 + d.k * 20) * 0.5 * dt);
-    if (d.t > d.long || Math.abs(d.v) < 0.25) { d.live = false; d.m.hidden = true; continue; } // prettier-ignore
+    const E = LUNG.eye, by = E ? Math.max(Math.abs(d.x - E[0]) * 0.6, Math.abs(d.y - E[1]), Math.abs(d.z - E[2])) : 9; // (a flake in the camera's face is a white picture)
+    if (d.t > d.long || Math.abs(d.v) < 0.25 || by < 1.6) { d.live = false; d.m.hidden = true; continue; } // prettier-ignore
     const M = d.m.mat, a = Math.sin(d.t * 7 + d.k * 30) * 0.5, s = 1 + Math.abs(d.v) * 0.16, q = Math.min(1, d.t * 5, (d.long - d.t) * 5); // prettier-ignore
     (M[0] = Math.cos(a) * s * q), (M[1] = Math.sin(a) * q), (M[4] = -Math.sin(a) * q), (M[5] = Math.cos(a) * q), (M[10] = q), (M[12] = d.m.at[0] = d.x), (M[13] = d.m.at[1] = d.y), (M[14] = d.m.at[2] = d.z);
   }
@@ -454,27 +455,30 @@ function lungAgain() {
 }
 
 // ---------- pictures: three, and no more ----------
-// one: the hall. First with your own eyes, as it starts to draw; then from under the crown, you small on the walk
+// one: the hall. With your own eyes as it starts to draw; then over your shoulder through a long lens, you small and dark before it, for
+// the whole of the breath; and last from under its mouth, as it lets go
 function lungFilmHall() {
   LUNG.film = true;
   LUNG.s.hall = true;
-  LUNG.t = 18.2;
+  LUNG.t = 18.6;
   score("wonder", 1.5);
-  if (BODY.x < 104.5 || BODY.x > 114) bodyPlace(109, -9.4, Math.PI - 0.18, LUNG_G);
+  bodyPlace(106.2, -9.2, Math.PI - 0.18, LUNG_G);
+  const L = lungL(), haze = L.hall.haze; // prettier-ignore
   stagePlay({
     id: "lunghall",
     shots: [
-      { t: 4.4, eyes: true, look: [62, 4.4, -0.6], pull: 2.6 },
-      { t: 5.2, from: [112.4, 8.5, -7.0, 70, 3.0, -1.4, 1.0], to: [109.6, 9.3, -6.0, 68, 3.0, -0.6, 0.92], ease: "soft", you: true, dark: true },
-      { t: 3.6, from: [84, 2.2, 6.4, 58, 3.6, 0, 1.12], to: [86.5, 2.5, 5.8, 58, 3.4, 0, 1.0], ease: "go", dark: true },
+      { t: 3.2, eyes: true, look: [62, 4.4, -0.6], pull: 2.2 },
+      { t: 7.6, from: [110.6, 7.75, -9.1, 58, 3.5, -1.1, 0.42], to: [111.1, 7.8, -9.15, 58, 3.5, -1.1, 0.38], ease: "even", you: true, dark: true, start: () => (L.hall.haze = 0.0007) },
+      { t: 5.4, from: [75.4, 0.2, 3.0, 60, 3.6, 0.3, 1.12], to: [76.4, 0.4, 3.2, 58, 3.4, 0.2, 1.06], ease: "soft", dark: true },
     ],
-    beats: [[0.2, () => sfx("lungDraw", [60, 3, 0], 1)], [1.7, () => (scoreHit("reveal"), stageShake(0.3, 1.4))], [10.6, () => stageTitle("The Old Wind", "She still breathes", 3.4), true]],
+    beats: [[0.1, () => sfx("lungDraw", [60, 3, 0], 1)], [3.2, () => (scoreHit("reveal"), stageShake(0.12, 1.4))], [11.6, () => stageTitle("The Old Wind", "She still breathes", 3.4), true]],
     tick: () => (LUNG.eye = STAGE.c && STAGE.out ? STAGE.c.eye : null),
     back: 0.7,
     done: () => {
       LUNG.film = false;
       LUNG.eye = null;
-      LUNG.t = 11.7;
+      L.hall.haze = haze;
+      if (LUNG.t < 11.7 || LUNG.t > 18) LUNG.t = 11.7; // (skipped)
       hudLine("Get to the warm end. Move when it's still, or let it carry you");
       worldAfter(4.5, () => lungToll("lung.breath"));
       lungSnap(2);
@@ -513,6 +517,9 @@ function lungFilmHome() {
 }
 
 // ---------- what they say ----------
+// the nine without a part in it: at the table and about it. They go the low way first, before you see anybody go
+const LUNG_TABLE = ["oda", "wim", "tass", "koro", "fen", "hild", "sol", "jun", "mika"];
+const lungSupper = () => LUNG_TABLE.forEach(id => { const p = lungWho(id); if (p) p.hidden = !!LUNG.s.run; }); // prettier-ignore
 const lungHeard = () => !!LUNG.s.told.wash; // you know the other ways
 function lungSefaTalk() {
   const S = LUNG.s, first = lungOnce("sefa"); // prettier-ignore
@@ -688,6 +695,7 @@ function lungBreak() {
   doorSet(PLACE.doors.north, true);
   L.bolts.hidden = true;
   doorSet(PLACE.doors.warm, false);
+  lungSupper();
   for (const f of LUNG.foes) f.off || foeAway(f);
   const m = lungFoe("mardu"), dead = S.gone.includes("mardu"), stay = L.stays[0]; // prettier-ignore
   S.hang = !dead;
@@ -764,6 +772,7 @@ function lungRun(dt) {
   if (n !== LUNG.surged && t > 0.2) ((LUNG.surged = n), sfx("lungDraw", null, 0.9), stageShake(0.2, 1.2));
   if (t > 1.6 && t < 3.6) (LUNG.shT = (LUNG.shT || 0) - dt) < 0 && ((LUNG.shT = 0.5), stageShake(0.16 + 0.2 * lungSurge(), 0.6));
   if (LUNG.film) return;
+  if (S.at >= 3 && !fact("grand.lung") && PLACES.gather) worldNear("gather"); // (her yard is made while you still have the hall behind you, a little a frame)
   LUNG.runT = (LUNG.runT || 0) + dt;
   // the walk goes, piece by piece, behind you; and if you stand about, under you
   for (const d of L.decks) {
@@ -834,12 +843,17 @@ function lungHome2() {
   hudLine("");
   score("grief", 3);
   typeof ringCalm === "function" && ringCalm();
-  const end = () => (score("none", 4), typeof grandDone === "function" && grandDone("lung"));
+  lungAway();
   if (L.car && L.car.door) {
     doorSet(L.car.door, false);
     worldAfter(1.8, () => stageTitle("", { out: "Nineteen, by her count", lost: "Behind you it is quiet", thin: "Behind you it breathes, shorter", stay: S.end === "left" ? "Behind you it breathes" : "Behind you something hums" }[S.folk], 3)); // prettier-ignore
-    worldAfter(3.4, end);
-  } else (stageFade(0, 1.6), worldAfter(2, end));
+  } else stageFade(0, 1.6);
+}
+// the car goes; when her yard is there to come home to, the chapter is over (also out of a save made just then)
+function lungAway() {
+  const home = PLACES.gather;
+  if (home) worldNear("gather", true);
+  worldWhen(t => t > 3.4 && (!home || t > 14 || worldReady("gather")), () => (score("none", 4), typeof grandDone === "function" && grandDone("lung"))); // prettier-ignore
 }
 
 // ---------- how the place begins ----------
@@ -888,7 +902,7 @@ function lungReady() {
   lungTalkTo("dan", () => S.home, () => (S.wash && lungIn(7, 9.5, 17, 15.5) ? lungWashTalk() : lungTree({ start: "a", nodes: { a: { by: "dan", say: [lungOnce("dan") ? "This'll be a sail. For the car up in the hall. My uncle rode it. He was going to come back and tell us." : "Is it true there's a dark outside the wall with nothing holding it up?"], opts: [["What's past the hall, do you think?", "b"], ["I'll let you work", ""]] }, b: { by: "dan", say: ["Somebody has to know how it ends. I'd go. I'd want to come back, though. Is that a thing people do?"] } } })));
   lungTalkTo("miri", () => S.home, lungMiriTalk);
   lungTalkTo("ikka", () => S.home, lungIkkaTalk, 2.6);
-  for (const id of ["bo", "nahla", "teo", "pell", "rue", "abe"]) {
+  for (const id of ["bo", "nahla", "teo", "pell", "rue", "abe", ...LUNG_TABLE]) {
     const L2 = FOLK["lung" + id].lines;
     lungUse(() => { const p = lungWho(id); return p && !p.hidden ? [p.pos[0], p.neck.p[1], p.pos[2]] : [0, -9, 0]; }, () => (S.home && !S.end ? "Talk" : ""), () => { const p = lungWho(id); p.ln = ((p.ln ?? -1) + 1) % L2.length; personLook(p, "you"); say(p, L2[p.ln], 3.6); worldAfter(5, () => personLook(p, null)); }, { near: 2.2 }); // prettier-ignore
   }
@@ -996,6 +1010,8 @@ function lungLoad(v) {
   if (S.wash) for (const [id, x, z, y] of [["sefa", 12, 11, 1.57], ["dan", 10.8, 11.4, 0]]) lungWho(id) && lungPut(lungWho(id), x, z, y); // prettier-ignore
   if (S.wash) doorSet(D.wash, true);
   lungCrate(), lungValve();
+  lungSupper();
+  if (S.home2) lungAway();
   if (S.run) {
     LUNG.mode = "pull";
     LUNG.pt = 0;
@@ -1005,10 +1021,10 @@ function lungLoad(v) {
     for (const f of LUNG.foes) f.off || foeAway(f);
     if (S.hang && !S.freed) lungHang2();
     if (S.at > 0) for (const d of L.decks) if (d.x1 < 78) ((d.gone = true), (d.m.hidden = true), d.stops.forEach(f => f(false)));
-    const [y, at] = lungRunBack();
+    const [y, at] = S.home2 ? [0, [151.2, 0, Math.PI]] : lungRunBack(); // prettier-ignore
     bodyPlace(at[0], at[1], at[2], y), vset(MOVE.ok, at[0], y, at[1]), vset(MOVE.ok2, at[0], y, at[1]);
     score("run");
-    hudLine(S.with && !S.passed ? "Hold the clap door for them" : "Get back to the car");
+    hudLine(S.home2 ? "" : S.with && !S.passed ? "Hold the clap door for them" : "Get back to the car");
   } else hudLine(S.end ? "The north door, beside the valve. Its bolts are on this side" : S.home ? "The valve. Take it, leave it, or find another way" : S.hall ? "Get to the warm end. Move when it's still, or let it carry you" : "The clap door opens when it breathes in"); // prettier-ignore
 }
 
@@ -1059,7 +1075,7 @@ function lungWindMake(g) {
 // ---------- coming in ----------
 function lungGo() {
   const begin = () => { hudLine(""); LUNG.clock = 0; }; // prettier-ignore
-  if (lungIs()) return;
+  if (lungIs() || (WORLD.next && WORLD.next.id === "lung" && WORLD.next.wait)) return; // (out of a save made in her, or on the way: lungLoad has put you where you were)
   if (typeof gatherRide === "function" && typeof gatherIn === "function" && gatherIn() && len2(BODY.x - 66.3, BODY.z - 14) < 2.2) return void gatherRide(null, "lung", 150, 0, begin);
   stageFade(0, 0.8);
   worldNear("lung", true);
