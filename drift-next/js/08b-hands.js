@@ -558,9 +558,9 @@ const RESTS = { 1: poseKept(), "-1": poseKept() };
 function handRest(cam, s) {
   const b = BODY,
     o = RESTS[s],
-    run = smooth(clamp((b.pace - 1.15) / 0.6, 0, 1)),
-    walk = Math.min(1, b.pace) * (1 - run),
-    swing = Math.sin(b.step * Math.PI) * s,
+    run = clamp(FEEL.now[FE.RUN], 0, 1), // (66: eased)
+    walk = Math.min(1, b.see.pace) * (1 - run),
+    swing = Math.cos((b.see.step - 0.08) * Math.PI) * s, // (each arm goes ahead with the other leg, a little after it)
     S = SELF.now,
     own = S.mode !== "away",
     yaw = own ? S.yaw : handYaw(cam),
@@ -570,7 +570,7 @@ function handRest(cam, s) {
     sh = handShoulder(cam, s), // (it hangs from there)
     fwd = Math.min(0.065 + swing * 0.15 * walk + run * (0.27 + swing * 0.12), HANDS.room ?? 9),
     side = 0.03 + SELF.fat * 0.09 - run * 0.1 - run * swing * 0.03,
-    down = 0.535 - run * (0.25 + swing * 0.07) - Math.abs(swing) * 0.02 * walk,
+    down = 0.535 - run * (0.25 + swing * 0.07) - swing * swing * 0.02 * walk - FEEL.now[FE.GY] * 0.8,
     p = vecOf(sh[0] + D[0] * down + c * fwd - q * side * s, sh[1] + D[1] * down, sh[2] + D[2] * down + q * fwd + c * side * s),
     bed = Math.max(handBed(), handOver(p[0], p[2])),
     out = 0.18 * run * s,
@@ -696,7 +696,9 @@ function handsPlace(cam) {
     E = handEyeAxes(cam),
     bed = handBed();
   if (typeof gunsPlace === "function") gunsPlace(cam, E, room);
-  HANDS.room = handsAhead(cam); // how far a swinging hand may go before it meets a wall
+  const room0 = handsAhead(cam), dt = clamp(time - (HANDS.roomT ?? time), 0, 0.1); // prettier-ignore
+  HANDS.roomT = time;
+  HANDS.room = lerp(HANDS.room ?? room0, room0, 1 - Math.exp(-(room0 < HANDS.room ? 22 : 7) * dt)); // (how far a swinging hand may go before it meets a wall; one that comes into your way does not make it jump)
   for (let s = -1; s < 2; s += 2) {
     const h = HANDS.arms[s];
     if (!h) continue;

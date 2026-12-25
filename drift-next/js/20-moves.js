@@ -40,6 +40,9 @@ const MOVE = {
   dip: 0,
   dipV: 0,
   lean: 0,
+  leanV: 0,
+  leanTo: 0, // (a wall you run along holds you askew)
+  was: { dip: 0, lean: 0, wide: 0 }, // the step before, to draw in between
   wide: 0,
   fell: 0,
   tap: "",
@@ -305,7 +308,7 @@ function wallKick() {
   M.airLeft = airMost();
   M.dipV += 0.4;
   M.side = -M.nx * Math.sin(b.yaw) + M.nz * Math.cos(b.yaw);
-  M.lean = M.side * 0.8;
+  M.leanV += M.side * 22;
   sfx("land", null, 0.7);
   sfx("leap", null, 0.9);
   FIGHT.kicks = (FIGHT.kicks || 0) + 1;
@@ -324,7 +327,7 @@ function wallRun(dt) {
   M.airLeft = airMost();
   M.wallT = (M.wallT || 0) + dt;
   // (you lean away from it)
-  M.lean += ((M.nx * -Math.sin(b.yaw) + M.nz * Math.cos(b.yaw)) * 2.2 - M.lean) * Math.min(1, 12 * dt);
+  M.leanTo = (M.nx * -Math.sin(b.yaw) + M.nz * Math.cos(b.yaw)) * 1.2;
   if ((M.wallStep = (M.wallStep || 0) + v * dt) > 1.05) ((M.wallStep = 0), sfx("step", null, 1), (M.dipV -= 0.25));
   return true;
 }
@@ -347,9 +350,9 @@ function moveLeap() {
   M.kind = "";
   b.vy = L.up;
   b.y += 0.05;
+  feelHop(0.05);
   b.ground = false;
   M.air = 0.001;
-  M.dipV += 0.35;
   sfx("leap", null, 0.8);
   return true;
 }
@@ -360,7 +363,7 @@ function moveShove(x, y, z) {
   b.vz += z;
   if (y > 1.5 || (!b.ground && y)) {
     b.vy = Math.max(b.vy, 0) + y;
-    if (b.ground) ((b.y += 0.05), (b.ground = false), (MOVE.air = 0.001));
+    if (b.ground) ((b.y += 0.05), feelHop(0.05), (b.ground = false), (MOVE.air = 0.001));
   }
 }
 // ---- one step of your body ----
@@ -368,6 +371,9 @@ function movesStep(dt) {
   const b = BODY,
     M = MOVE,
     S = MOVE_SET;
+  M.was.dip = M.dip;
+  M.was.lean = M.lean;
+  M.was.wide = M.wide;
   if (!FIGHT.on) return;
   if (FIGHT.down) ((INPUT.f = INPUT.s = 0), (INPUT.low = true));
   M.safe = Math.max(0, M.safe - dt);
@@ -380,9 +386,8 @@ function movesStep(dt) {
   const pit = b.y < -0.3;
   if (b.ground) {
     if (M.air > 0.05 && M.kind !== "great") {
-      // your feet are on it: the knees give, as much as you fell
+      // your feet are on it (how your knees give: 66)
       const hard = clamp((-M.vy - 1.5) / 5, 0, 1);
-      M.dipV -= 0.5 + hard * 1.5;
       sfx("land", null, 0.5 + hard * 0.5);
       if (M.kind === "airdodge") M.kind = "";
       if (M.kind === "drop") ((M.kind = ""), dropLand());
@@ -499,9 +504,11 @@ function movesStep(dt) {
   // the head's own spring
   M.dipV += (-M.dip * 260 - M.dipV * 23) * dt;
   M.dip = clamp(M.dip + M.dipV * dt, -0.2, 0.12);
-  const lean = M.kind === "dodge" || M.kind === "airdodge" ? M.side * (1 - M.t / 0.3) : 0;
-  M.lean += (lean - M.lean) * (1 - Math.exp(-14 * dt));
-  M.wide += ((M.kind ? 1 : 0) - M.wide) * (1 - Math.exp(-9 * dt));
+  const tip = M.kind === "dodge" || M.kind === "airdodge" ? M.side * 1.5 * (1 - M.t / 0.34) : M.leanTo;
+  M.leanTo = 0;
+  M.leanV += ((tip - M.lean) * 210 - M.leanV * 21) * dt;
+  M.lean += M.leanV * dt;
+  M.wide += ((M.kind === "charge" ? 2 : M.kind ? 1 : 0) - M.wide) * (1 - Math.exp(-9 * dt));
   // breath comes back
   FIGHT.calm = Math.max(0, (FIGHT.calm || 0) - dt);
   if (!FIGHT.calm) FIGHT.breath = Math.min(FIGHT.most, FIGHT.breath + dt / stageNow().back);
@@ -521,12 +528,12 @@ function movesStep(dt) {
 function movesCam(C) {
   if (!FIGHT.on) return;
   const k = SET.bob,
-    M = MOVE;
-  C.eye[1] += M.dip * (0.35 + 0.65 * k);
+    M = MOVE,
+    t = BODY.fresh ? 1 : clamp(rest / STEP, 0, 1);
+  C.eye[1] += lerp(M.was.dip, M.dip, t) * (0.35 + 0.65 * k);
   peekCam(C);
-  C.roll += M.lean * 0.028 * k + (M.kind === "slide" ? -0.012 * k : 0);
-  if (M.kind === "charge") C.fov += 0.05 * k;
-  C.fov += (M.wide * 0.05 - (1 - PACES.world) * 0.05) * k;
+  C.roll += lerp(M.was.lean, M.lean, t) * 0.028 * k - 0.02 * smooth(clamp(GUN.slide, 0, 1)) * k;
+  C.fov += (lerp(M.was.wide, M.wide, t) * 0.05 - (1 - PACES.world) * 0.05) * k;
   if (M.fell > 0) C.fade = clamp(1 - M.fell * 1.3, 0, 1);
   if (typeof gunsCam === "function") gunsCam(C, k);
   if (FIGHT.down > 0) {
