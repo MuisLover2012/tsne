@@ -399,7 +399,7 @@ function manReveal(done) {
       gun: {
         say: ["Old. Clean. Somebody loved it.", came.say],
         opts: [
-          ["I'd rather you heard it from me", "told", manThinks(2, "story.gunTruth", "told"), { need: () => came.view <= 0 }],
+          ["I'd rather you heard it from me", "told", manThinks(-came.view, "story.gunTruth", "told"), { need: () => came.view <= 0 }],
           ["You said you wouldn't ask", "didsay"],
           ["Does it do?", "does"],
           choiceOpt("thief", "Nobody saw me. That's all it cost", "does", manThinks(0, "story.gunTruth", "told")),

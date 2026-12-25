@@ -354,11 +354,17 @@ const STORY_SHOWS = {
       { at: [20.6, -1.4], r: 3, see: [32, 1.4, -3.15], say: "That door. It goes to the docks.", secs: 3 },
     ].filter(q => q.say),
 };
+// with him beside you, past the pawnshop: if you took it without a sound, this is when Tamo looks at his case (his own words and hands: heist.js)
+function lossTick() {
+  if (PLACE.id !== "well" || !heistGone() || HEIST.mode !== "front" || TALK.on || HUD.bubbles.some(b => !b.gone && b.person === choiceWho("man"))) return;
+  if (len2(BODY.x - (PAWN.door[0] + PAWN.door[1]) / 2, BODY.z - PAWN.z1) < 9 && heistZone() === "hall") HEIST.miss = Math.min(HEIST.miss || 1, 0.2);
+}
 const IDLE_SAY = ["Is this where you think, or where you're lost?", "It ticks faster when we stand still.", "I can wait. I'm only saying that others can't."];
 const WALKED = { still: 0, n: 0, use: null };
 function wayTick(dt) {
   if (!WITH.on || !WITH.up || !["well", "docks"].includes(PLACE.id)) return;
   packOn();
+  lossTick();
   WALKED.still = len2(BODY.vx, BODY.vz) > 0.2 || TALK.on ? 0 : WALKED.still + dt;
   if (WALKED.still > 14 && WALKED.n < IDLE_SAY.length && !HUD.bubbles.length) ((WALKED.still = 0), say(choiceWho("man"), IDLE_SAY[WALKED.n++], 3));
 }
