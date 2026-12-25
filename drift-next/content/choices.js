@@ -336,6 +336,7 @@ function manTest(done) {
 function manEmpty(done) {
   const m = choiceWho("man"),
     k = storyKnown().length,
+    shell = typeof gearHas === "function" && gearHas("tackshell"),
     asks = [
       askOnce("nobody", "Nobody tells me anything", "nobody"),
       askOnce("thirty", "It costs thirty cells", "thirty", null, { need: () => !!fact("story.knows.price") }),
@@ -349,7 +350,7 @@ function manEmpty(done) {
   talkOpen(m, manPart({
     start: "a",
     nodes: {
-      a: { act: "door", say: [k > 2 ? "You know a lot by now. Your hands are still empty." : "You're back. Your hands are empty."], opts: asks },
+      a: { act: "door", say: shell ? ["Put it away. Under the table.", "...It has no hammer. Even I can see that, and I only ever voted on them."] : [k > 2 ? "You know a lot by now. Your hands are still empty." : "You're back. Your hands are empty."], opts: asks },
       nobody: { say: ["Who pours hears everything. Who begs sees everything.", "And who sits near you often talks louder than they think."], opts: asks },
       thirty: { act: "back", say: ["Thirty. I spent that on supper once. ...I can't help you. I would."], opts: asks },
       after: { act: "door", say: ["People I've never met. That's the worst kind. They only know my name."], opts: asks },
@@ -366,6 +367,19 @@ const GUN_CAME = {
   blackmail: { say: "He gave it to you? Tamo gives nothing. ...What do you know about him?", view: 0 },
   own: { say: "This is yours. The grip knows your hand.", view: 1 },
 };
+// what came of it, under the shop (js/72-pledge.js, content/grand/tamo.js): [when, what he sees or has heard, how he takes it]. The first that is true
+const GUN_BELOW = [
+  [() => fact("pledge.sethe") === "dead", "They carried a tall woman past that door just now. Under a coat that wasn't hers. ...Was that for this?", -2],
+  [() => fact("pledge.sethe") === "caught" && fact("tamo.sethe") === "promised", "Two guards went by with a tall one between them. She was saying a number, over and over. She looked in here as if she was looking for somebody.", -2],
+  [() => fact("pledge.sethe") === "caught", "Two guards went by with a tall one between them. She was saying a number, over and over.", -1],
+  [() => fact("pledge.tamo") === "left", "There's dust on you. Somebody under that shop was calling for help, they said at the bar. A long time.", -2],
+  [() => fact("pledge.tamo") === "helped", "The floor shook in here. The cups walked. They say somebody pulled the pawnbroker out by his arms. ...You've dust on both sleeves.", 2],
+  [() => fact("pledge.sethe") === "friend", "There's a number on it, somebody has rubbed it clean. And there's a woman outside who said good evening to me. Because of you, she said.", 1],
+  [() => fact("pledge.sethe") === "gone", "Somebody came through here with cells in her fist. She bought three suppers and ate one. She said a runner had been fair to her.", 1],
+  [() => fact("pledge.sethe") === "beaten", "You've somebody's blood on your cuff. She's walking, they say. Good.", 0],
+  [() => !!fact("pledge.fell"), "The floor shook in here. The cups walked. ...I counted to a hundred, and then you came in.", 0],
+];
+const gunBelow = () => GUN_BELOW.find(r => r[0]());
 // the gun is on the table, and he has looked at it. Now he says it: he comes along, and the package stays with him
 function manReveal(done) {
   const m = choiceWho("man"),
@@ -389,7 +403,7 @@ function manReveal(done) {
       ["Give me a moment", null],
     ];
   PUT_ONCE.clear();
-  if (!fact("story.coming")) factAdd("with.view", came.view);
+  if (!fact("story.coming")) factAdd("with.view", came.view + (gunBelow() ? gunBelow()[2] : 0));
   personLook(m, "you");
   manTurn(true);
   talkOpen(m, manPart({
@@ -397,8 +411,11 @@ function manReveal(done) {
     nodes: {
       again: { act: "door", say: ["Well? It's still ticking, and I'm still coming with you."], opts: asks },
       gun: {
-        say: ["Old. Clean. Somebody loved it.", came.say],
+        say: ["Old. Clean. Somebody loved it.", came.say, ...(gunBelow() ? [gunBelow()[1]] : [])],
         opts: [
+          ["The hammer was somewhere else. It took a while", "hammer", null, { need: () => !!fact("tamo.up") }],
+          ["Nobody was supposed to get hurt", "hurt", null, { need: () => !!gunBelow() && gunBelow()[2] < 0 }],
+          ["It had a number on it. I want it read out one day", "numbered", manThinks(1), { need: () => !!fact("tamo.hers") && fact("pledge.sethe") !== "dead" }],
           ["I'd rather you heard it from me", "told", manThinks(2, "story.gunTruth", "told"), { need: () => came.view <= 0 }],
           ["You said you wouldn't ask", "didsay"],
           ["Does it do?", "does"],
@@ -406,6 +423,9 @@ function manReveal(done) {
           choiceOpt("tinker", "I've cleaned the contact. It won't stick", "tinkered", manThinks(1)),
         ],
       },
+      hammer: { act: "near", say: ["He takes the hammers out? ...Then there's one person down here who has thought about what he sells.", "Take it back. Keep it where I can't see it."], next: "tell" },
+      hurt: { act: "back", say: ["No. Nobody ever is. I've sat in the room where they say that.", "Take it back. I asked you for it. So half of it is mine."], next: "tell" },
+      numbered: { act: "nod", say: ["Four, four, seven, one. ...I'll remember it. I'm good at numbers that belong to somebody.", "Take it back. Keep it where I can't see it."], next: "tell" },
       told: { act: "nod", say: ["...All right. I've heard worse told better.", "Take it back. Keep it where I can't see it."], next: "tell" },
       didsay: { act: "nod", say: ["I did. Take it back. Keep it where I can't see it."], next: "tell" },
       does: { say: ["I hope we never find out. Take it back. Keep it where I can't see it."], next: "tell" },

@@ -25,7 +25,7 @@ const args = process.argv.slice(2),
       if (blind) for (const k of ["bufferData", "bufferSubData", "drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "texSubImage2D", "texSubImage3D", "clear"]) gl[k] = () => {};
       window.T = {
         log: [], frame: [],
-        start: facts => { bigForget(); for (const k in facts || {}) factSet(k, facts[k]); playPart("bigship"); PLAYING = true; HUD.menu = null; T.st(3); for (let i = 0; i < 900 && !BIG.made; i++) T.st(1 / 30); },
+        start: facts => { bigForget(); factSet("arrive.seen", true); /* (the filmed first look into the deck: tools/grand-arrive.js) */ for (const k in facts || {}) factSet(k, facts[k]); playPart("bigship"); PLAYING = true; HUD.menu = null; T.st(3); for (let i = 0; i < 900 && !BIG.made; i++) T.st(1 / 30); },
         st: secs => { for (let i = 0; i < secs * 30; i++) { time += 1 / 30; const t = performance.now(); tick(1 / 30); T.frame.push(performance.now() - t); if (T.god) FIGHT.hp = 5; T.eyes(); if (T.again && FIGHT.down > 0.5) (T.again++, (FIGHT.down = 0), bigAgain()); } },
         // who woke, and where you were
         eyes: () => { for (const f of BIG.foes || []) if (f.awake && !f.seenBot) { f.seenBot = true; console.log(`bot ${f.post.id} woke at ${f.p.x.toFixed(1)},${f.p.z.toFixed(1)} (${f.state}, sees ${!!f.see}): you ${BODY.x.toFixed(1)},${BODY.y.toFixed(1)},${BODY.z.toFixed(1)} low ${BODY.low.toFixed(1)} doors ${Object.keys(PLACE.doors).filter(k => PLACE.doors[k].open > 0.1)}`); } },
@@ -77,6 +77,41 @@ const args = process.argv.slice(2),
           for (let i = 0; i < 12 && TALK.on && !TALK.ready; i++) (talkNext(), T.st(0.1));
           return true;
         },
+        // the long hall back to your ship, as a player runs it: slide under what falls, haul up what has shut you out
+        home: async () => {
+          let n = 0, slides = 0, hauls = 0;
+          while (BODY.x > 10.4 && n++ < 1800 && !FIGHT.down) {
+            const c = PLACE.L.cuts[BIG.run ? BIG.run.next : -1], d = c ? BODY.x - c.x : 99, low = d < 2.6 && d > -0.9 && c.k > 0.25;
+            BODY.yaw += clamp(turnTo(BODY.yaw, Math.atan2(49.9 - BODY.z, -4)) * 6, -4, 4) / 30;
+            KEYS.KeyW = KEYS.ShiftLeft = true;
+            if (low && !KEYS.KeyC) (slides++, moveSlide());
+            KEYS.KeyC = low;
+            if (c && d < 1.4 && d > 0 && c.k > 0.7 && !c.wait) (T.use("Haul the plate up"), hauls++);
+            T.st(1 / 30);
+            if (n % 60 === 0) await T.rest();
+          }
+          KEYS.KeyW = KEYS.ShiftLeft = KEYS.KeyC = false;
+          return { secs: +(n / 30).toFixed(1), slides, hauls, marks: FIGHT.hp };
+        },
+        // the bar, your lock, the helm, along her side, until it is quiet
+        away: async () => {
+          await T.go([[6.4, 47.5]]);
+          if (!PLACE.doors.spine.want) (T.use("Lift the bar"), T.st(1.4));
+          await T.go([[3.6, 47.5], [-1.9, 46.8]]);
+          T.use("Go aboard");
+          for (let i = 0; i < 900 && PLACE.id !== "bigaway"; i++) (T.st(0.1), i % 9 || (await T.rest()));
+          if (PLACE.id !== "bigaway") return T.log.push("your ship never came"), null;
+          T.st(2), handsPlace(bodyCam(1)), helmSit(true);
+          let up = 0;
+          for (let i = 0; i < 1600 && !AWAY.over; i++) {
+            const S = SPACE.ship.at, b = AWAY_BOOMS.find(b => b[0] > S[0] - 5 && b[0] < S[0] + 130 && b[3] > S[2] - 6);
+            up = AWAY.st !== "fly" ? 0 : b ? (S[1] > (b[1] + b[2]) / 2 ? 1 : -1) : Math.sin(AWAY.t * 1.3) > 0 ? 1 : -1;
+            KEYS.KeyE = KEYS.KeyW = up > 0, KEYS.KeyQ = KEYS.KeyS = up < 0;
+            T.st(0.1), i % 9 || (await T.rest());
+          }
+          for (const k of ["KeyE", "KeyW", "KeyQ", "KeyS"]) KEYS[k] = false;
+          return { hits: AWAY.hits, secs: Math.round(AWAY.t), place: PLACE.id, helm: HELM.on, v: Math.round(AWAY.v), card: HUD.menu === "end" };
+        },
         shot: async (n, x, y, z) => { if (x !== undefined) PLAYTEST.look(x, y, z); await save(n, PLAYTEST.draw()); },
         facts: () => Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => k.startsWith("big."))),
       };
@@ -84,6 +119,13 @@ const args = process.argv.slice(2),
     return p;
   };
   const report = (o, name) => (o.log.forEach(l => tell(false, `${name}: ${l}`)), console.log("     " + JSON.stringify(o.facts)));
+  // any piece of play: --try FILE (its text runs in the page, with T), pictures with --pics
+  if (take("--try")) {
+    const p = await open(!pics);
+    console.log(JSON.stringify(await p.evaluate(new Function("return (async () => {" + require("fs").readFileSync(take("--try"), "utf8") + "})()"))));
+    await b.close();
+    process.exit(0);
+  }
   if (only.includes("sneak")) {
     const p = await open(), o = await p.evaluate(async () => {
       T.start();
@@ -122,16 +164,15 @@ const args = process.argv.slice(2),
       T.use("Turn the wheel"), T.st(1.4), await T.go([[50, 45.8], [48, 48.6]], { low: true }), await T.go([[45, 49.9]]);
       T.st(2);
       out.fight = BIG.fight;
-      await T.go([[38, 49.9], [22, 49.9], [9, 49.9], [6.4, 47.5]], { run: true });
+      out.home = await T.home();
       out.mate = Math.hypot(bigWho("man").pos[0] - BODY.x, bigWho("man").pos[2] - BODY.z);
-      T.use("Lift the bar"), T.st(1.4), await T.go([[3.6, 47.5], [-1.9, 46.8]]);
-      T.use("Go aboard"), T.st(6);
+      out.away = await T.away();
       return { ...out, over: BIG.over, sum: bigSum(), log: T.log, facts: T.facts() };
     });
     tell(o.door, "sneak: your door opens by itself"), tell(!o.awake, "sneak: past the watch in the ways"), tell(o.stare < 0.3, `sneak: the coat hides you on the deck (${o.stare})`);
     tell(o.kid === "friend", "sneak: the child shows the way"), tell(Math.abs(o.y - 3) < 0.1, `sneak: in the loft (height ${o.y})`), tell(o.heard && o.vada === "out", `sneak: heard them, she went (${o.vada})`);
     tell(o.down < 0.1 && o.hp > 0, `sneak: down through the roof (${o.down}, ${o.hp} marks left)`), tell(o.man === "with", "sneak: he comes"), tell(o.fight === "jam", `sneak: the child held the gate (${o.fight})`);
-    tell(o.mate < 6, `sneak: he kept up (${o.mate.toFixed(1)} m)`), tell(o.over && o.facts["big.end"] === "out", "sneak: home, two aboard");
+    tell(o.mate < 6, `sneak: he kept up (${o.mate.toFixed(1)} m)`), tell(o.home.secs < 40 && o.facts["big.hall"] === "ran", "sneak: the hall, run " + JSON.stringify(o.home)), tell(o.over && o.facts["big.end"] === "out" && o.away.card, "sneak: away, two aboard " + JSON.stringify(o.away));
     report(o, "sneak"), console.log("     " + JSON.stringify(o.sum));
     await p.close();
   }
@@ -146,15 +187,16 @@ const args = process.argv.slice(2),
       out.bowl = BIG.bowl;
       await T.go([[26, 8.6], [27, 14], [29.4, 19], [29.4, 24], [24.8, 28], [24.6, 34], [26, 38.4], [33, 39], [36, 38.5], [43.4, 38.5], [50.5, 37.6]]);
       out.awake = bigAwake(), out.alarm = !!BIG.alarm;
+      await T.until(() => BIG.vada === "room" && BIG.gather === "over", 170); // (she is at the gathering: 75)
       doorSet(PLACE.doors.hold, true), T.st(1), await T.go([[50.5, 34.8]]), T.st(0.5);
       out.met = BIG.met;
-      T.talk(["What is in that case", "What do you people", "Keep the case", "Say the word"]), T.st(8);
+      T.talk(["What is in that case", "What do you people", "Keep the case", "Say the word"]), T.st(4), await T.until(() => !STAGE.on && !BIG.taking, 40), T.st(1); // (the film of the hearth: you stand in the hall after it)
       out.peace = BIG.peace, out.hearth = BIG.hearth > 0;
-      await T.go([[50.5, 37], [50, 43.6], [50, 45.9], [46, 49.9], [30, 49.9], [9, 49.9], [6.4, 47.5]]);
-      T.use("Lift the bar"), T.st(1.4), await T.go([[3.6, 47.5], [-1.9, 46.8]]), T.use("Go aboard"), T.st(6);
+      await T.go([[35.8, 27.8], [38.4, 28.2], [39.3, 30.4], [39.4, 37.6], [43.4, 38.5], [49.6, 38.6], [50, 43.6], [50, 45.9], [46, 49.9], [30, 49.9], [12, 49.9]]), T.st(2);
+      out.away = await T.away();
       return { ...out, over: BIG.over, sum: bigSum(), log: T.log, facts: T.facts() };
     });
-    tell(o.bowl, "talk: Oda gives the bowl"), tell(!o.awake && !o.alarm, "talk: nobody stops you with it"), tell(o.met, "talk: Vada speaks to you"), tell(o.peace && o.hearth, "talk: a deal, and the hearth is lit"), tell(o.over && o.facts["big.end"] === "deal", "talk: home with a word");
+    tell(o.bowl, "talk: Oda gives the bowl"), tell(!o.awake && !o.alarm, "talk: nobody stops you with it"), tell(o.met, "talk: Vada speaks to you"), tell(o.peace && o.hearth, "talk: a deal, and the hearth is lit"), tell(o.facts["big.hall"] === "walked" && o.facts["big.ren"] === "asleep", "talk: between two rows of people"), tell(o.over && o.facts["big.end"] === "deal" && o.facts["big.guns"] === "silent", "talk: away with a word " + JSON.stringify(o.away));
     report(o, "talk"), console.log("     " + JSON.stringify(o.sum));
     await p.close();
   }
@@ -168,7 +210,7 @@ const args = process.argv.slice(2),
       out.alarm = !!BIG.alarm, out.man = BIG.man;
       const hit = () => { for (const f of FOES.list) if (!f.dead && !f.off && f.kind !== "ren" && Math.hypot(f.p.x - BODY.x, f.p.z - BODY.z) < 9 && f.awake) foeHurt(f, 0.08, [1, 0, 0], [f.p.x, 1.2, f.p.z], false, true); };
       doorSet(PLACE.doors.hold, true);
-      await T.go([[50.5, 37], [50, 43.7]], { shoot: hit }), T.use("Turn the wheel"), T.st(1.4), await T.go([[50, 45.9], [46.6, 49.9]]), T.st(1);
+      await T.go([[50.5, 37], [50, 43.7]], { shoot: hit }), T.use("Turn the wheel"), T.st(1.4), await T.go([[50, 45.9], [50.4, 48]]), await T.until(() => BIG.fight === "on" && BIG.phase === 0 && !stageHolds(), 40), T.st(1);
       out.phase = BIG.phase, out.most = 0, out.falls = 0;
       T.god = false, T.again = 1; // (it gets up again when it falls, as you would)
       const f = bigFoe("ren");
@@ -187,24 +229,29 @@ const args = process.argv.slice(2),
         }
         for (const q of ["KeyA", "KeyD", "KeyS", "KeyW"]) KEYS[q] = false;
         out["part" + k] = { secs: n / 30, hits: FIGHT.stats.hits };
-        if (k < 2) (T.st(3), await T.go([[[38.4, 49.9], [24.6, 49.9]][k]], { run: true }), T.st(4), (out["next" + k] = BIG.phase));
+        // on to the next part: out of the steam; past the window (nobody takes her hand here); the dark
+        if (k < 2) (await T.until(() => BIG.move > 1 && !stageHolds(), 14), BIG.phase === k && (await T.go([[[54, 49.9], [62, 49.9]], [[74, 49.9], [82, 49.9]]][k], { run: true })), T.st(3), (out["next" + k] = BIG.phase));
         console.log(`bot part ${k}: now ${BIG.phase}, move ${BIG.move}, falls ${T.again - 1}, you ${BODY.x.toFixed(1)},${BODY.z.toFixed(1)}, Ren ${f.p.x.toFixed(1)},${f.p.z.toFixed(1)} ${f.state} hp ${f.hp}, plates ${PLACE.L.cuts.map(c => c.k.toFixed(1))}`);
         if (BIG.phase === k && k < 2 && (out.more = (out.more || 0) + 1) < 5) k--; // (it fell on the way: that part again)
       }
-      out.falls = T.again - 1, out.fight = BIG.fight, out.ren = fact("big.ren");
-      await T.go([[9, 49.9], [6.4, 47.5]]), T.use("Lift the bar"), T.st(1.4), await T.go([[3.6, 47.5], [-1.9, 46.8]]), T.use("Go aboard"), T.st(6);
+      out.falls = T.again - 1;
+      await T.until(() => !stageHolds(), 8), T.st(0.5);
+      await T.go([[f.p.x + (f.p.x > 88 ? -2 : 2), f.p.z]]), T.use("Speak to her", 4), T.st(0.6), T.talk(["Get up"]);
+      for (let i = 0; i < 40 && TALK.on; i++) (talkNext(), T.st(0.2));
+      await T.until(() => BIG.run && !stageHolds(), 14), (out.fight = BIG.fight), (out.ren = fact("big.ren"));
+      out.home = await T.home(), (out.away = await T.away());
       return { ...out, over: BIG.over, sum: bigSum(), log: T.log, facts: T.facts() };
     });
     tell(o.alarm && o.man === "with", "fight: she calls, he comes"), tell(o.phase === 0 && o.sees, "fight: Ren stands in the hall"), tell(o.next0 === 1 && o.next1 === 2, `fight: three parts (${o.next0}, ${o.next1})`);
-    tell(o.fight === "over", `fight: Ren is beaten; ${o.falls} falls, most shots at once ${o.most}, ${JSON.stringify([o.part0, o.part1, o.part2])}`), tell(o.over, "fight: home");
+    tell(o.fight === "over", `fight: Ren is beaten; ${o.falls} falls, most shots at once ${o.most}, ${JSON.stringify([o.part0, o.part1, o.part2])}`), tell(o.ren === "spared" && o.home && o.home.secs < 45, "fight: she gets up, and holds the wheel " + JSON.stringify(o.home)), tell(o.over && o.facts["big.guns"] === "held", "fight: the guns are told to stop " + JSON.stringify(o.away));
     report(o, "fight");
     // fall in the first part, and fall again while she goes on to the second: each time she stands there again, and can be beaten
     const again = await p.evaluate(async () => {
       T.log = [], T.start(), T.again = 0;
       bodyPlace(50.5, 34.8, -Math.PI / 2), T.st(0.6), T.talk(["He's coming with me", "Leave my hand"]), T.st(2), doorSet(PLACE.doors.hold, true);
-      T.god = true, await T.go([[50.5, 37], [50, 43.7]]), T.use("Turn the wheel"), T.st(1.4), await T.go([[50, 45.9], [46.6, 49.9]]), T.st(1), T.god = false;
+      T.god = true, await T.go([[50.5, 37], [50, 43.7]]), T.use("Turn the wheel"), T.st(1.4), await T.go([[50, 45.9], [50.4, 48]]), await T.until(() => BIG.phase === 0 && !stageHolds(), 40), T.st(1), T.god = false;
       const f = bigFoe("ren"), out = [], see = w => out.push([w, BIG.fight, BIG.phase, +(BIG.move || 0).toFixed(1), Math.round(f.hp), f.state, f.dead, f.off]);
-      see("start"), foeHurt(f, 5, [1, 0, 0], [f.p.x, 1.2, f.p.z], false), T.st(0.1), see("hit"), FIGHT.down = 0.6, T.st(1), (FIGHT.down = 0), bigAgain(), T.st(3), see("again");
+      see("start"), foeHurt(f, 4, [1, 0, 0], [f.p.x, 1.2, f.p.z], false), T.st(0.1), see("hit"), FIGHT.down = 0.6, T.st(1), (FIGHT.down = 0), bigAgain(), T.st(3), see("again");
       for (let i = 0; i < 12 && !BIG.move; i++) foeHurt(f, 1, [1, 0, 0], [f.p.x, 1.2, f.p.z], false), T.st(0.3), (FIGHT.hp = 5);
       see("part done"), T.st(0.6), (FIGHT.down = 0.6), T.st(0.6), (FIGHT.down = 0), bigAgain(), T.st(3), see("again on the way");
       for (let i = 0; i < 16 && !BIG.move; i++) foeHurt(f, 1, [1, 0, 0], [f.p.x, 1.2, f.p.z], false), T.st(0.3), (FIGHT.hp = 5);
@@ -213,6 +260,30 @@ const args = process.argv.slice(2),
     tell(again[5][3] > 0, "fight: fall, fall again on the way, and go on " + JSON.stringify(again));
     const q = await p.evaluate(async () => { T.log = []; T.start(); bodyPlace(50.5, 34.8, -Math.PI / 2); T.st(0.6); T.talk(["He's coming with me", "Shoot"]); T.st(9); return { man: BIG.man, alarm: BIG.alarm > 0, log: T.log, facts: T.facts() }; });
     tell(q.man === "dead" && q.alarm, "fight: the shot he stands in"), report(q, "shot");
+    // every way it can end with Ren, from the start of the part where it is decided; then the hall and the flight
+    for (const how of ["saved", "watched", "shot", "beaten", "dead"]) {
+      const e = await p.evaluate(async how => {
+        T.log = [], (T.again = 0), T.start(), (T.god = true), (BIG.vada = "out"), (BIG.hlast = true), (BIG.man = "with"), bigFact("man", "with"), bigPut(bigWho("man"), 71, 48, 3.14), mateStart(bigWho("man"));
+        const f = bigFoe("ren"), out = { how }, hit = () => foeHurt(f, 0.8, [1, 0, 0], [f.p.x, 1.2, f.p.z], false), late = how === "beaten" || how === "dead"; // prettier-ignore
+        BIG.fight = "on", (BIG.met2 = BIG.jam = true), (BIG.phase = late ? 2 : 1), bodyPlace(...REN_AT[BIG.phase].you, 3.14), foeBack(f, ...REN_AT[BIG.phase].ren, 0), (f.hp = late ? 9 : 18), renPhase(BIG.phase), T.st(1);
+        for (let i = 0; i < 90 && !stageHolds() && !BIG.win; i++) hit(), T.st(0.2);
+        if (!late) {
+          await T.until(() => BIG.win > 1.6 && !stageHolds(), 9);
+          if (how === "saved") { await T.go([[67.9, 51.9]]), T.use("Take her hand", 4), await T.until(() => TALK.on, 9), T.talk(["You had a hand"]); for (let i = 0; i < 40 && TALK.on; i++) (talkNext(), T.st(0.2)); } // prettier-ignore
+          if (how === "shot") T.st(0.4), hit();
+          if (how === "watched") return await T.until(() => BIG.watched, 12), await T.go([[74, 49.9], [83, 49.9]], { run: true }), T.st(2), { ...out, on: BIG.phase === 2, log: T.log, facts: T.facts() }; // prettier-ignore
+        } else {
+          await T.until(() => BIG.fight === "last" && !stageHolds(), 9), T.st(0.4), T.use("Speak to her", 6), T.st(0.6), T.talk([how === "dead" ? "Let them" : "Stay down"]);
+          for (let i = 0; i < 40 && TALK.on; i++) (talkNext(), T.st(0.2));
+          if (how === "beaten") bodyPlace(89.4, 46.8, -1.57), T.st(0.3), T.use("Turn the wheel");
+        }
+        await T.until(() => BIG.run && !stageHolds(), 16);
+        out.home = await T.home(), (out.away = await T.away());
+        return { ...out, over: BIG.over, sum: bigSum(), log: T.log, facts: T.facts() };
+      }, how);
+      const ren = { saved: "saved", shot: "dead", beaten: "beaten", dead: "dead" }[how];
+      tell(how === "watched" ? e.on : e.over && e.facts["big.ren"] === ren && e.facts["big.guns"] === (how === "saved" ? "held" : "fired"), `ren, ${how}: ${JSON.stringify([e.home, e.away])}`), report(e, how);
+    }
     await p.close();
   }
   if (only.includes("save")) {
@@ -226,12 +297,27 @@ const args = process.argv.slice(2),
       fightHurt(9, null, true), T.st(4), (out.up = !FIGHT.down), (out.back = [BODY.x, BODY.z]);
       return { ...out, log: T.log, facts: T.facts() };
     });
+    const far = await p.evaluate(async () => {
+      // saved in the middle of the way out: in the shut hall, and at your own helm
+      const out = {}, back = () => { const ok = saveLoad(); PLAYING = true, (HUD.menu = null), T.st(2); return ok; };
+      T.log = [], T.start(), (QUEST.on = true), (QUEST.step = "big"), factSet("fall.choice", "after"), (BIG.hlast = true), (BIG.man = "with"), bigFact("man", "with"), bigFact("ren", "beaten"), (BIG.fight = "over"), (BIG.jam = true), bodyPlace(60, 49.9, 3.14), T.st(1), saveNow();
+      out.a = back(), (out.hall = [PLACE.id, BIG.fight, !!BIG.run, Math.round(BODY.x)]), (out.home = await T.home()), (out.away = await T.away()), (out.step = QUEST.step);
+      return out;
+    });
+    tell(far.a && far.hall[2] && far.away && far.step !== "big", "save: in the shut hall, run on from there " + JSON.stringify(far));
+    const helm = await p.evaluate(async () => {
+      const out = {};
+      TAKEN && (TAKEN.k = "over"), T.start(), (QUEST.on = true), (QUEST.step = "big"), factSet("fall.choice", "after"), bigFact("man", "with"), bigFact("out", "fired"), placeStart("bigaway"), T.st(1), saveNow();
+      out.ok = saveLoad(), (PLAYING = true), (HUD.menu = null), T.st(2);
+      return { ...out, place: PLACE.id, step: QUEST.step, st: AWAY.st, line: HUD.line, him: !!AWAY.man };
+    });
+    tell(helm.ok && helm.place === "bigaway" && helm.step === "big" && helm.him, "save: aboard your ship beside her " + JSON.stringify(helm));
     tell(o.ok && o.place === "bigship" && o.coat && o.kid === "friend" && o.vada < 1 && o.step === "big", "save: all is as it was " + JSON.stringify(o)), report(o, "save");
     await p.close();
   }
   // the pictures (only when asked for): --only pics --pics DIR --size 1600x900
-  if (only.includes("pics")) {
-    const p = await open(false), o = await p.evaluate(async () => {
+  if (only.includes("pics") || only.includes("pics2")) {
+    const p = await open(false), o = !only.includes("pics") ? [] : await p.evaluate(async () => { // (pics2: only the second half, from Ren on)
       const at = (x, z, y) => (bodyPlace(x, z, BODY.yaw, y), (BODY.low = 0), T.st(0.7));
       T.start();
       bodyPlace(-1.95, 44.5, 1.57), T.st(0.2), await T.shot("arrive", -1.6, 1.35, 49);
@@ -252,23 +338,37 @@ const args = process.argv.slice(2),
       return T.log;
     });
     o.forEach(l => tell(false, l));
+    // Ren, the hall, the way out, the flight (js/76-bigrun.js)
     const q = await p.evaluate(async () => {
-      const at = (x, z, y = 0) => { bodyPlace(x, z, 0), (BODY.y = y), T.st(0.6); };
-      T.start(), (T.god = true), (BIG.alarm = 0.001), (BIG.man = "with"), (BIG.rise = false);
-      bigPut(bigWho("man"), 53, 53, 3.14), mateStart(bigWho("man"));
-      bodyPlace(47.2, 50.8, 3.14), T.st(2.2);
-      const f = bigFoe("ren");
-      let n = 0;
-      f.castT = 0, (f.K.casts = ["bigRosette"]), (f.castN = -1);
-      while (n++ < 400 && FOES.shots.filter(s => s.on).length < 34) (bodyPlace(44.6, 51.8, BODY.yaw), T.st(1 / 30));
-      await T.shot("boss", f.p.x, 1.6, f.p.z);
-      TALK.on && talkShut();
-      T.start(), (T.god = false);
-      BIG.pack = "them", bigCome(), bigPeace(), bigWake();
-      at(47, 50.2), T.st(6), (BODY.yaw = Math.PI), T.st(0.3), await T.shot("out", 30, 2.2, 51);
-      at(27.6, 22.2), T.st(1), await T.shot("lit", 30, 4.6, 33);
+      const f = () => bigFoe("ren"), aim = () => ((BODY.yaw = Math.atan2(f().p.z - BODY.z, f().p.x - BODY.x)), (BODY.pitch = -0.04)), hit = () => foeHurt(f(), 0.7, [1, 0, 0], [f().p.x, 1.2, f().p.z], false); // prettier-ignore
+      const come = () => { T.start(), (T.god = true), (BIG.vada = "out"), (BIG.gather = "over"), (BIG.hlast = true), (BIG.man = "with"), bigFact("man", "with"), bigPut(bigWho("man"), 51, 46, 1.57), mateStart(bigWho("man")), doorSet(PLACE.doors.gate, true); }; // prettier-ignore
+      come(), bodyPlace(50.4, 48, 2.6), T.st(2.4), await T.shot("ren-1-comes"), T.st(2.1), await T.shot("ren-2-bar"), T.st(3), await T.shot("ren-3-face"), await T.until(() => !stageHolds(), 9);
+      for (let i = 0; i < 99 && !BIG.move; i++) hit(), T.st(0.15);
+      T.st(1.9), aim(), await T.shot("ren-4-steam"), await T.go([[56, 49.4], [62.4, 49.8]], { run: true }), T.st(0.5);
+      for (let i = 0; i < 99 && !stageHolds(); i++) hit(), T.st(0.15);
+      T.st(1.3), await T.shot("ren-5-window"), await T.until(() => !stageHolds(), 6), bodyPlace(67.2, 51.2, 0.9), T.st(0.5), aim(), await T.shot("ren-6-hand"), await T.until(() => BIG.watched, 14), await T.go([[74, 49.9], [83.4, 49.9]], { run: true }), T.st(1);
+      for (let i = 0; i < 99 && !BIG.half; i++) hit(), T.st(0.15);
+      T.st(4), aim(), await T.shot("ren-7-dark");
+      for (let i = 0; i < 99 && !stageHolds(); i++) hit(), T.st(0.15);
+      T.st(0.95), await T.shot("ren-8-bar-falls"), T.st(2.6), await T.shot("ren-9-knees"), await T.until(() => !stageHolds(), 9), T.st(0.3), T.use("Speak to her", 6), T.st(0.6), T.talk(["Get up"]);
+      for (let i = 0; i < 40 && TALK.on; i++) (talkNext(), T.st(0.2));
+      T.st(2.2), await T.shot("run-1-shutters"), await T.until(() => !stageHolds(), 9), (BODY.yaw = 3.14), T.st(1.4), await T.shot("run-2-plate");
+      come(), (BIG.fight = "jam"), bodyPlace(25, 49.9, 3.14), bigPut(bigWho("man"), 26.4, 48.6, 3.14), mateStart(bigWho("man")), runGo("jam"), (BIG.run.t = 1), (KEYS.KeyW = KEYS.ShiftLeft = true);
+      for (let i = 0; i < 99 && BODY.x > 16.6; i++) T.st(0.05);
+      (KEYS.KeyW = KEYS.ShiftLeft = false), await T.until(() => BIG.heldOn, 5), T.st(0.6), bodyPlace(15.6, 50.6, -2.6), T.st(0.3), await T.shot("run-3-held", 13.1, 1.1, 49.2);
+      T.start(), (BIG.hlast = true), (BIG.gather = "over"), (BIG.pack = "them"), (BIG.man = "with"), bigPeace(), (BIG.hearth = 1), (BIG.wave = 60), bodyPlace(41.4, 49.9, 3.14), T.st(2), await T.shot("walk-1", 25, 1.4, 49.9), bodyPlace(14, 50, 3.3), T.st(2), await T.shot("walk-2-ren", 7.4, 1.4, 49);
       return T.log;
     });
+    const w = await p.evaluate(async () => {
+      const A = AWAY, upto = async (f, n = 90) => { for (let i = 0; i < n * 10 && !f(); i++) (T.st(0.1), i % 9 || (await T.rest())); }; // prettier-ignore
+      T.log = [], bigForget();
+      for (const [k, v] of [["man", "with"], ["out", "silent"], ["vada", "word"], ["lit", true]]) bigFact(k, v);
+      playPart("bigaway"), (PLAYING = true), (HUD.menu = null), T.st(1), PLAYTEST.draw(), helmSit(), T.st(4.6), await T.shot("away-1-off");
+      await upto(() => A.lit), T.st(4), await T.shot("away-2-windows"), await upto(() => !stageHolds()), T.st(1), await T.shot("away-3-along"), await upto(() => A.st === "clear"), T.st(1.4), await T.shot("away-4-clear"), await upto(() => A.over), await T.shot("away-6-quiet");
+      bigFact("out", "fired"), bigFact("lit", false), playPart("bigaway"), (PLAYING = true), (HUD.menu = null), (HUD.end = false), T.st(1), PLAYTEST.draw(), helmSit(), await upto(() => A.x > 250), await T.shot("away-5-guns");
+      return T.log;
+    });
+    w.forEach(l => tell(false, l));
     q.forEach(l => tell(false, l));
     await p.close();
   }

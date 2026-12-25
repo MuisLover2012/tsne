@@ -387,6 +387,7 @@
     gap: 5px;
   }
   #trade .cells button {
+    flex: none;
     width: 40px;
     height: 44px;
   }
@@ -401,6 +402,8 @@
   }
   #trade .moves button,
   #trade .leave {
+    flex: none;
+    min-width: 44px;
     min-height: 44px;
     padding: 0 0.7em;
   }

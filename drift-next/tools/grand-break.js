@@ -1,0 +1,214 @@
+// The last night, played by code: node tools/grand-break.js [--only fly,night,save] [--pics DIR] [--size WxH] (NODE_PATH=$(npm root -g))
+const { chromium } = require("playwright"), path = require("path"), fs = require("fs"); // prettier-ignore
+const args = process.argv.slice(2), arg = k => (args.includes(k) ? args[args.indexOf(k) + 1] : ""), only = arg("--only").split(",").filter(Boolean), pics = arg("--pics"), size = (arg("--size") || "640x360").split("x").map(Number); // prettier-ignore
+let bad = 0;
+const say = (ok, words) => (ok || bad++, console.log(`${ok ? "ok  " : "FAIL"} ${words}`)), want = k => !only.length || only.includes(k); // prettier-ignore
+if (pics) fs.mkdirSync(pics, { recursive: true });
+function HANDS() {
+  window.B = {
+    s(secs, until, each) {
+      for (let t = 0; t < secs; t += 1 / 60) {
+        time += 1 / 60;
+        tick(1 / 60);
+        if (each) each();
+        if (until && until()) return true;
+        if (!PLAYING) return until ? false : true;
+      }
+      return !until;
+    },
+    draw() { const c = bodyCam(1); useLook(c); drawNow(); return cv.toDataURL("image/jpeg", 0.9); },
+    // --- the night by hand: `want` is a list of words to choose in a talk, best first ---
+    said: [], want: [],
+    talk(max = 40) {
+      for (let n = 0; TALK.on && n < max; n++) {
+        this.s(0.4);
+        if (!TALK.on) break;
+        if (TALK.ready) {
+          const o = TALK.opts.map(o => o[0]);
+          let i = -1;
+          for (const w of this.want) if (i < 0) i = o.findIndex(x => x.includes(w));
+          this.said.push(`  [${TALK.id}] ${o.map((x, k) => (k === Math.max(0, i) ? "> " : "") + x).join(" | ")}`);
+          talkPick(Math.max(0, i));
+        } else talkNext();
+      }
+    },
+    // one of the uses, by its words: stand there, do it, wait it out
+    use(words, x, z, yaw = 0) {
+      if (x !== undefined) bodyPlace(x, z, yaw);
+      const u = PLACE.uses.find(u => (val(u.say) || "").includes(words));
+      if (!u) return (this.said.push("  no use: " + words + " / " + PLACE.uses.map(u => val(u.say)).filter(Boolean).join(", ")), false);
+      const a = val(u.at), d = len2(a[0] - BODY.x, a[2] - BODY.z);
+      if (d > (u.near || 1.8) + 0.3) this.said.push(`  far: ${words} ${d.toFixed(1)}`);
+      u.go();
+      this.s(8, () => !BREAKN.busy);
+      return true;
+    },
+    // on your own feet, through points
+    walk(points, run = true, secs = 40) {
+      for (const [x, z] of points) {
+        let t = 0;
+        this.s(secs, () => len2(BODY.x - x, BODY.z - z) < 0.6 || stageHolds() || !PLAYING || (t += 1) > secs * 60, () => { BODY.yaw = Math.atan2(z - BODY.z, x - BODY.x); KEYS.KeyW = true; KEYS.ShiftLeft = run; });
+        if (len2(BODY.x - x, BODY.z - z) > 0.8 && !stageHolds()) this.said.push(`  stuck on the way to ${x},${z} at ${BODY.x.toFixed(1)},${BODY.z.toFixed(1)}`);
+      }
+      KEYS.KeyW = KEYS.ShiftLeft = false;
+    },
+    // let a film run, and what is said in it
+    film(id, max = 60) {
+      const was = [];
+      this.s(max, () => !STAGE.on || (id && STAGE.on.id !== id) || TALK.on, () => STAGE.sub && was[was.length - 1] !== STAGE.sub && was.push(STAGE.sub));
+      this.said.push(...was.map(w => "  ~ " + w));
+    },
+    f: () => Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => /^break\.(?!said|ask)|^grand.breakout|folk.hadek|^ring\.(on|off|dead)/.test(k))),
+    // a pilot who sees the hulls round the way: looks along it a little ahead, shifts to where there is room
+    pilot(sharp = 1) {
+      const S = SPACE.ship, x = S.at[0], H = HELM, F = BREAKF, look = x + 60, w = Array.from(breakWay(look)); // prettier-ignore
+      let best = null;
+      const wide = Math.max(8, Math.min(70, breakWide(look) - 6));
+      if (x < BREAKX.clear || x > BREAKX.pull - 60) for (let i = 0; i < 25; i++) {
+        const r = i ? wide * (i > 12 ? 1 : 0.5) : 0, a = i * 0.5236 + (i > 12 ? 0.26 : 0), y = w[0] + Math.sin(a) * r, z = w[1] + Math.cos(a) * r; // prettier-ignore
+        let room = 40;
+        for (let d = 25; d < 190; d += 22) {
+          const c = breakWay(x + d), k = Math.min(1, d / 70), t = d / 38, px = x + d, py = lerp(S.at[1], c[0] + y - w[0], k), pz = lerp(S.at[2], c[1] + z - w[1], k); // prettier-ignore
+          for (const q of F.hulls) { if (Math.abs(q.at[0] - px) > q.reach + 40) continue; const h = q.h, T = q.turn.slice(), A = q.at.slice(); if (h.spin && q.move) for (let j = 0; j < 3; j++) T[j] += h.spin[j] * t; if (h.go) for (let j = 0; j < 3; j++) A[j] += h.go[j] * t; const m = spacePose(B.m ||= new Float32Array(16), ...A, ...T); breakLine((B.l ||= { a: [0, 0, 0], b: [0, 0, 0], r: 0 }), m, h.hit[0], h.hit[1]); B.l.r = h.hit[2]; room = Math.min(room, hullGap(B.l, px, py, pz) + d * 0.02); } // prettier-ignore
+        }
+        const s = Math.min(room, 22) * 2 - r * 0.12 - len2(y - S.at[1], z - S.at[2]) * 0.1;
+        if (!best || s > best.s) best = { s, y, z };
+      } else best = { y: w[0], z: w[1] };
+      const lead = 0.35, dy = best.y - S.at[1] - S.vel[1] * lead, dz = best.z - S.at[2] - S.vel[2] * lead; // prettier-ignore
+      const c = breakWay(x + 90), ty = Math.atan2(c[1] - breakWay(x)[1], 90); // prettier-ignore
+      H.mx += spTurn(ty - H.aim[0]) * 0.05 * sharp;
+      H.my += (Math.atan2(breakWay(x + 90)[0] - breakWay(x)[0], 90) - H.aim[1]) * 0.05 * sharp;
+      const K = KEYS, z1 = 3.5; // prettier-ignore
+      Object.assign(K, { KeyW: true, KeyE: dy > z1, KeyQ: dy < -z1, KeyD: dz > z1, KeyA: dz < -z1, ShiftLeft: (x > BREAKX.slit && x < BREAKX.clear) || (x > BREAKX.pull && x < BREAKX.open) || x - F.wave < 70 ? HELM.en > 15 : false });
+    },
+  };
+}
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  try {
+    const p = await b.newPage({ viewport: { width: size[0], height: size[1] } });
+    p.on("pageerror", e => say(false, e.message));
+    p.on("console", m => m.type() === "error" && say(false, m.text().slice(0, 400)));
+    await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
+    const fresh = async () => (await p.goto("file://" + path.resolve(__dirname, "../index.html"), { timeout: 150000 }), await p.evaluate(HANDS));
+    await fresh();
+    const shot = async name => pics && fs.writeFileSync(path.join(pics, name + ".jpg"), Buffer.from((await p.evaluate(() => B.draw())).split(",")[1], "base64")); // prettier-ignore
+    if (want("look")) {
+      // still pictures of the flight at given spots: --at x,x,x
+      await p.evaluate(e => breakTry(e), arg("--end") || "all");
+      for (const x of (arg("--at") || "0,120,560,900,1400,1700,2200,2700,3300,3800,4100,4400,5100,5500,5900").split(",").map(Number)) {
+        await p.evaluate(x => { const F = BREAKF, S = SPACE.ship; if (x > BREAKX.open) { F.over = 21; F.tell = [[99, null, '']]; F.end = 0; F.live = 1; } F.x = x; S.at[0] = x; const w = breakWay(x), v = Array.from(breakWay(x + 60)); w0 = Array.from(breakWay(x)); S.at[1] = w0[0]; S.at[2] = w0[1]; HELM.aim[0] = Math.atan2(v[1] - w0[1], 60); HELM.aim[1] = Math.atan2(v[0] - w0[0], 60); F.wave = x - 180; HELM.dead = 0; HELM.plates = 5; HELM.mercy = 9; helmBreak(0); breakMiddle(true); B.s(x > 4000 && x < 5000 ? +(window.LOOK || 12) : 0.7); }, x); // prettier-ignore
+        await shot("at" + String(x).padStart(4, "0"));
+      }
+    }
+    // ---- the night: every way, from several pasts ----
+    const PASTS = {
+      friend: { with: { oru: 2, lisk: 2, ammet: 2, nell: 2, jory: 2, quill: 2, bett: 2, hadek: 1 }, facts: { "folk.word": true, "folk.secret.ammet": true, "eye.saw": true } },
+      stranger: { with: {}, facts: {} },
+      guard: { with: { oru: 1, ammet: 1, quill: 1 }, facts: { "folk.hadek": "told" }, as: "guard" },
+      thief: { with: { lisk: 1 }, facts: { "eye.signal": "rack" }, as: "thief" },
+    };
+    const WAYS = {
+      all: ["Three strands", () => {
+        if (!B.use("cutter", 63.4, -19.6, -0.8)) return;
+        B.use("Pull the grate", 65, -8.9, 1.57);
+        B.walk([[65, -8.6]]); KEYS.KeyC = true; B.s(0.5); B.walk([[65, -5.3]], false); KEYS.KeyC = false; B.s(0.5);
+        if (BODY.z < -6) B.said.push("  the crawlway doesn't let me through: " + BODY.z.toFixed(2));
+        for (let n = 0; n < 4 && breakIs("cuts") !== 3; n++) { B.use("strand", 59.7, 0.1, 0); B.s(9, () => TALK.on || STAGE.on || BREAKN.hf, null); if (TALK.on) B.talk(); if (BREAKN.hf) { B.said.push("  he fights"); B.s(1); foeHurt(BREAKN.hf, 30, [1, 0, 0], [60, 1, 0]); B.s(4, () => TALK.on); B.talk(); } B.s(3, () => TALK.on); if (TALK.on) B.talk(); B.s(2); }
+      }],
+      word: ["whole", () => { B.use("Sit down", 49.2, 1.7, 0); B.s(12, () => TALK.on); B.talk(60); B.s(8, () => STAGE.on && STAGE.on.id === "breakpicture"); }],
+      chair: ["her chair", () => { if (!B.use("key", 41.5, 20.9, 1.57) && !B.use("lock", 41.5, 20.9, 1.57)) return; B.use("her chair", 49, 27, 0.6); B.s(20, () => TALK.on); B.talk(); B.s(3, () => STAGE.on && STAGE.on.id === "breakpicture"); }],
+      alone: ["steam", () => { if (!breakIs("pin") && !isFrom("thief")) B.use("pin", 60.4, -18.9, -1.57); if (!B.use("Work the ring", 61.6, -28.2, -1.57)) return; bodyPlace(47, -19.8, 1.57); B.walk([[39, -13], [30, -11.5], [25, -3], [22, -0.4], [14.6, 0.2]], false); if (TALK.on) (B.talk(), B.walk([[22, -0.4], [14.6, 0.2]])); B.s(8, () => STAGE.on); }],
+    };
+    if (want("night")) for (const way of (arg("--ways") || "all,word,chair,alone").split(",")) for (const past of (arg("--pasts") || "friend,stranger").split(",")) { // prettier-ignore
+      const words = (arg("--want") || "").split("+").filter(Boolean), kept = args.includes("--kept"); // prettier-ignore
+      await fresh();
+      await p.evaluate(([P, kept, words]) => {
+        for (const k in LEDGER.facts) if (/^(break|folk|ring|eye|grand)\./.test(k)) delete LEDGER.facts[k];
+        RING.dead = false;
+        factSet("you.from", P.as || "");
+        for (const k in P.facts) factSet(k, P.facts[k]);
+        for (const k in P.with) factSet("folk.with." + k, P.with[k]);
+        B.said.length = 0;
+        B.want = [...words, ...(kept ? ["Not yet", "Everybody up"] : []), "with me", "(look at Hadek)", "Take them off", "(wait)", "Is she whole", "nobody aboard", "Read out", "others", "Wait", "nothing missing", "Which one", "Put them all out", "(lay it", "Hand", "ways again", "How does anybody", "Your hands", "Out. And", "Thank you", "Show me", "come with us", "(take the label)", "Then hold"];
+        grandTry("breakout");
+        B.s(900, () => breakOn() && BREAKN.place === PLACE && STAGE.on);
+        B.s(0.3);
+        stageStop(true);
+        B.s(0.5);
+      }, [PASTS[past], kept, words]); // prettier-ignore
+      const go = async (name, f, a) => { const t = Date.now(), r = await p.evaluate(f, a); if (args.includes("-v")) console.log(`  (${name} ${Date.now() - t} ms)`); return r; }; // prettier-ignore
+      await go("round", () => { for (const id of ["oru", "ammet", "lisk", "quill", "nell", "bett", "jory", "hadek", "toll"]) { const q = breakWho(id); bodyPlace(q.x + Math.cos(q.yaw) * 1.2, q.z + Math.sin(q.yaw) * 1.2, q.yaw + Math.PI); breakAsk(id); B.talk(); B.s(0.3); } }); // prettier-ignore
+      if (pics) await shot(`${way}-${past}-0eve`);
+      await go("way", `(${WAYS[way][1]})()`);
+      const at = await go("where", () => STAGE.on && STAGE.on.id);
+      say(at === "breakpicture", `${way}/${past}: the picture comes (${at})`);
+      if (at === "breakpicture") {
+        for (const [n, secs] of [[1, 1.4], [2, 3.4], [3, 3], [4, 0.7], [5, 3.5], [6, 4]]) { await p.evaluate(s => B.s(s, () => !STAGE.on), secs); if (pics) await shot(`${way}-${past}-1pic${n}`); } // prettier-ignore
+        await go("rest", () => B.film("breakpicture"));
+        if (way !== "alone") {
+          await go("toll", () => { B.s(2); const t = breakWho("toll"); if (t && BREAKN.tollReady) (bodyPlace(t.x + Math.cos(t.yaw) * 1.4, t.z + Math.sin(t.yaw) * 1.4, t.yaw + Math.PI), breakTollNow()); }); // prettier-ignore
+          if (pics) await shot(`${way}-${past}-2toll`);
+          await go("falls", () => (B.talk(), B.s(5)));
+          if (pics) await shot(`${way}-${past}-3bridge`);
+          await go("run", () => { B.film("breakfalls"); B.t = 0; B.walk(BREAKN.way === "chair" ? [[41, 17], [34, 12.4], [29, 6], [27.4, -1.4]] : [...(BREAKN.way === "all" ? [[47, -7.8]] : []), [39.4, -10.8], [31, -7.6], [28.4, -4.6]]); }); // prettier-ignore
+          if (pics) await shot(`${way}-${past}-4run`);
+          await go("lift", past === "friend" ? () => B.use("Lift it") : () => 0);
+          await go("gate", () => { B.s(1); B.walk([[23.2, -0.6]]); KEYS.KeyC = true; B.s(0.4); });
+          if (pics) await shot(`${way}-${past}-5gate`);
+          await go("under", () => { B.walk([[18.9, -0.6]], false); KEYS.KeyC = false; B.s(0.4); if (BODY.x > 20) B.said.push("  the gate doesn't let me under"); }); // prettier-ignore
+          if (past === "friend") await go("pull", () => B.use("Pull "));
+        }
+        await go("lock", () => { B.walk([[10, 0], [2, 0]]); const D = PLACE.doors.tail; doorSet(D, true); B.s(1.2); B.walk([[-0.4, 0]], false); B.use("Into your ship"); B.s(900, () => PLACE.id === "breakfly"); B.s(4); }); // prettier-ignore
+        const r = await p.evaluate(() => ({ place: PLACE.id, up: STAGE.fadeTo, f: B.f(), helm: HELM.on, x: SPACE.ship && SPACE.ship.at[0] }));
+        say(r.place === "breakfly" && r.helm && r.x > 1, `${way}/${past}: at your helm, ${r.place} ${r.helm} ${r.x} ${JSON.stringify(r.f)}`);
+        const card = await p.evaluate(() => breakCard().join("\n").replace(/<br>/g, "\n").replace(/<[^>]+>/g, ""));
+        if (args.includes("-v")) console.log(card);
+      }
+      const log = await p.evaluate(() => B.said);
+      say(!log.some(l => /^ {2}(no use|far|stuck|the (gate|crawl))/.test(l)), `${way}/${past}: nothing in the way`);
+      if (args.includes("-v") || log.some(l => /^ {2}(no use|far|stuck|the)/.test(l))) console.log(log.join("\n"));
+    }
+    // ---- saved and gone back to, in each part ----
+    if (want("save")) {
+      const back = async (name, make, check) => {
+        await fresh();
+        await p.evaluate(make);
+        await p.evaluate(() => { B.s(1.5); QUEST.on = true; if (PLACE.id !== "breakfly" || !HUD.end) saveNow(); });
+        await fresh();
+        const ok = await p.evaluate(() => { const ok = saveLoad(); PLAYING = true; HUD.menu = null; return ok; });
+        const r = await p.evaluate(check);
+        say(ok && r.ok, `save ${name}: ${JSON.stringify(r)}`);
+        if (pics) await shot("save-" + name);
+      };
+      const start = `factSet("folk.with.oru", 2); QUEST.on = true; grandTry("breakout"); B.s(900, () => breakOn() && STAGE.on); B.s(0.3); stageStop(true); B.s(1);`, dark = way => `${start} breakSay("end", "${way}"); breakPicture("${way}"); B.s(3); stageStop(true); B.s(3);`; // prettier-ignore
+      const seen = `B.s(4); const T = breakWho("toll"); ({ ok: breakOn() && BREAKN.part === WANT && !stageHolds() && STAGE.fadeTo === 1 && !!T, part: BREAKN.part, place: PLACE.id, at: [+BODY.x.toFixed(1), +BODY.z.toFixed(1)], ring: ringOn(), toll: T && [+T.x.toFixed(1), +T.z.toFixed(1), !!T.hidden], line: HUD.line, step: QUEST.step })`;
+      await back("eve", start, seen.replace("WANT", '"eve"'));
+      for (const way of ["all", "word", "chair", "alone"]) await back("dark-" + way, dark(way), seen.replace("WANT", '"dark"'));
+      const fly = `B.s(3); ({ ok: PLACE.id === "breakfly" && HELM.on && BREAKF.gate === 2, gate: BREAKF.gate, x: Math.round(SPACE.ship.at[0]), helm: HELM.on, end: breakIs("end") })`;
+      await back("fly", `breakTry("word"); breakSay("part", "fly"); QUEST.on = true; breakGate(2); factSet("break.gate", 2); B.s(1)`, fly);
+      await back("card", `breakTry("word"); breakSay("part", "fly"); QUEST.on = true; B.s(1); breakGate(6); SPACE.ship.at[0] = BREAKX.open + 5; B.s(90, () => HUD.menu === "end"); `, `B.s(4, () => HUD.menu === "end"); ({ ok: HUD.menu === "end", menu: HUD.menu, done: fact("grand.breakout"), place: PLACE.id })`);
+    }
+    if (want("fly")) for (const end of (arg("--ends") || "all,alone").split(",")) { // prettier-ignore
+      await fresh();
+      await p.evaluate(([e, sig, from]) => (sig && factSet("eye.signal", sig), breakTry(e), from && (B.s(2.5), breakGate(from)), (B.t = 0), (B.log = [])), [end, arg("--signal"), +arg("--from")]);
+      let r;
+      for (let n = 0; n < 60; n++) {
+        r = await p.evaluate(() => { B.s(5, () => BREAKF.over > 0 || !PLAYING, () => { B.t += 1 / 60; BREAKF.over ? 0 : B.pilot(); }); return { x: SPACE.ship.at[0], t: B.t, over: BREAKF.over, plates: HELM.plates, hits: BREAKF.hits, tries: BREAKF.tries || 0, on: PLAYING, gap: BREAKF.x - BREAKF.wave }; }); // prettier-ignore
+        if (args.includes("-v")) console.log(JSON.stringify(r));
+        if (pics && n % 2 === 0) await shot(`fly-${end}-${String(n).padStart(2, "0")}`);
+        if (r.over || !r.on) break;
+      }
+      say(r.over > 0 && r.tries < 3, `${end}: out after ${r.t.toFixed(0)} s, ${r.hits} hits, ${r.plates} plates, ${r.tries} times again`);
+      const last = [];
+      for (let n = 0; n < 14; n++) { const q = await p.evaluate(() => (B.s(4, () => !PLAYING), { on: PLAYING, sub: el("ssub") ? el("ssub").innerText : document.getElementById("ssub").innerText })); if (q.sub && !last.includes(q.sub)) last.push(q.sub); if (pics && n % 3 === 0) await shot(`end-${end}-${n}`); if (!q.on) break; } // prettier-ignore
+      if (args.includes("-v")) console.log(last.join("\n"));
+      const card = await p.evaluate(() => (HUD.menu === "end" ? document.getElementById("start").innerText : ""));
+      say(/Free/i.test(card) && /Drift on/.test(card), `${end}: the card`);
+      if (args.includes("-v")) console.log(card);
+    }
+  } finally {
+    await b.close();
+  }
+  process.exit(bad ? 1 : 0);
+})();

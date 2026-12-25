@@ -363,7 +363,7 @@ function* lampSteps() {
             .map(l => {
               const d = Math.hypot(l.at[0] - clamp(l.at[0], a, a + cx), l.at[2] - clamp(l.at[2], b, b + cz)),
                 k = Math.max(0, 1 - d / l.reach);
-              return [((l.power * k * k) / (1 + d * d * 0.55)) * (l.room === r ? 1.4 : 1), l.id];
+              return [((l.power * k * k) / (1 + d * d * 0.55)) * (l.room === r ? 1.4 : 1) * (l.beam || l.first ? 1e4 : 1), l.id]; // (first: always in the list, wherever it goes)
             })
             .filter(v => v[0] > 0)
             .sort((p, q) => q[0] - p[0]);
@@ -496,7 +496,7 @@ function lampWrite(l, d, o) {
   d[o + 12] = l.dir[0];
   d[o + 13] = l.dir[1];
   d[o + 14] = l.dir[2];
-  d[o + 15] = l.cone < 140 ? Math.cos((l.cone * Math.PI) / 360) : 0;
+  d[o + 15] = l.beam ? -1 : l.cone < 140 ? Math.cos((l.cone * Math.PI) / 360) : 0;
   d.set(l.mat, o + 16);
 }
 
@@ -899,7 +899,7 @@ function shadowMap(l, live) {
     gl.uniform1i(p.u.uRoom, 0);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 2, DRAW.noParts);
     for (const c of l.chunks) {
-      const n = bigOnes(c, 0.045);
+      const n = bigOnes(c, l.beam ? 0.09 : 0.045);
       if (!n) continue;
       gl.bindVertexArray(c.vao);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, n);
@@ -910,7 +910,7 @@ function shadowMap(l, live) {
   gl.uniform1i(p.u.uRoom, -1);
   gl.uniform1i(p.u.uWant, live ? 0 : 1);
   for (const g of PLACE.groups) {
-    if (g.eye || !g.casts || !g.any || !g.solid || !lampNear(l, g.ball, 0)) continue;
+    if (g.eye || !g.casts || !g.any || !g.solid || !lampNear(l, g.ball, 0) || (l.beam && !l.beam(g.ball))) continue; // (beam: does a ball touch it)
     const near = shadowNear(l, g, live);
     // (boxes smaller than half a point of the map from there add nothing to a shadow: bodies are full inside)
     if (near < 1e9) DRAW.shades += groupDraw(g, g.solid, (Math.max(near, 0) * l.wide) / DRAW.size);
@@ -944,7 +944,7 @@ function lampsFar(eye) {
       dy = at[1] - eye[1],
       dz = at[2] - eye[2];
     l.near = false;
-    far[l.id] = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    far[l.id] = l.beam ? 0 : Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 }
 // mark the lit lamps that mover m throws a moving shadow from
@@ -977,6 +977,15 @@ function drawShadows(eye, here) {
     l.slot = to;
     age[l.id] = 1e6;
     l.liveStale = true;
+  }
+  // a beam turns all the time, so both its maps are made every frame, before anything else
+  for (const l of lamps) {
+    if (!l.beam || !l.stale || l.map < 0) continue;
+    if (!open) shadowsStart();
+    open = true;
+    shadowMap(l, false);
+    l.stale = false;
+    if (l.slot >= 0 && l.liveStale) (shadowMap(l, true), (l.liveStale = false), (age[l.id] = 0.5));
   }
   let left = DRAW.fresh ? 999 : 2;
   while (left-- > 0) {
@@ -1229,11 +1238,21 @@ function airLamps(here) {
   near.fill(null);
   d.fill(99);
   for (const l of DRAW.lamps)
-    if (l.on > 0.004 && here && l.rooms.includes(here) && (l.map >= 0 || l.room === here)) airLamp(l, near, d, x, z);
+    if (l.on > 0.004 && !l.beam && here && l.rooms.includes(here) && (l.map >= 0 || l.room === here)) airLamp(l, near, d, x, z);
   for (let i = 0; i < 4; i++) {
     AIR.i[i] = near[i] ? near[i].id : -1;
     AIR.k[i] = clamp((d[4] - d[i]) / 1.5, 0, 1);
   }
+}
+
+// tell the air which strong beams there are (lamps with `beam`; `thick`: how much of it the dust shows)
+const BEAMS = { i: new Int32Array(2), k: new Float32Array(2) };
+function beamsAir(p) {
+  let n = 0;
+  BEAMS.i.fill(-1);
+  if (PLACE.beams) for (const l of PLACE.beams) if (l.on > 0.01 && l.map >= 0 && n < 2) ((BEAMS.k[n] = l.thick || 0.05), (BEAMS.i[n++] = l.id));
+  gl.uniform2iv(p.u.uBeam, BEAMS.i);
+  gl.uniform2fv(p.u.uBeamK, BEAMS.k);
 }
 
 // ----- the frame -----
@@ -1336,6 +1355,8 @@ function sceneProg(p, glass) {
   gl.uniform1i(p.u.uTaps, q.taps);
   gl.uniform1i(p.u.uMost, q.most);
   gl.uniform1i(p.u.uGlass, glass);
+  gl.uniform1i(p.u.uRings, RING.lights);
+  if (RING.lights) (gl.uniform4fv(p.u.uRing, RING.lamps), gl.uniform3fv(p.u.uRingC, RING.glow)); // (79-collar)
   glUse(p.u.uStill, 0, DRAW.still.tex, gl.TEXTURE_2D_ARRAY);
   glUse(p.u.uMoving, 1, DRAW.moving.tex, gl.TEXTURE_2D_ARRAY);
   glUse(p.u.uNear, 2, DRAW.near);
@@ -1417,6 +1438,7 @@ function drawFrame(cam, time) {
   gl.uniform3i(p.u.uSteps, q.steps[0], q.steps[1], q.steps[2]);
   gl.uniform1iv(p.u.uAir, AIR.i);
   gl.uniform4fv(p.u.uAirK, AIR.k);
+  beamsAir(p);
   drawFull(air.fb, air.w, air.h);
   gl.useProgram(progBlur.p);
   drawBlur(air, air2, 0.7, 0, 0);

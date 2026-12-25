@@ -679,7 +679,8 @@ function* sceneSteps() {
   SCENES.list = life.scenes;
   keptHook();
   SCENES.keeps = Object.keys(life.keeps || {});
-  for (const name in KEPT) if (KEPT[name].of && KEPT[name].of !== PLACE.id) delete KEPT[name]; // (what the last place kept: its things are gone)
+  const beside = typeof WORLD === "object" && WORLD.next && WORLD.next.id === PLACE.id; // (made beside the place you are still in: that one goes on being saved, and 17 lets it go when you cross over)
+  if (!beside) for (const name in KEPT) if (KEPT[name].of && KEPT[name].of !== PLACE.id) delete KEPT[name]; // (what the last place kept: its things are gone)
   for (const name in life.keeps) saveable(name, life.keeps[name].save, life.keeps[name].load);
   for (const name in life.keeps) KEPT[name].of = PLACE.id;
   for (const id in life.scenes) if (life.scenes[id].auto) sceneStart(id);

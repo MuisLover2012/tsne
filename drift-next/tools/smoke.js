@@ -4,6 +4,7 @@
 //   somebody in the way, times our own code and counts the memory it makes, renders the sounds, and checks that what you see
 //   in a scene is heard in the same moment.
 //   --only boot,perf,walls,doors,sound,scenes,story   --walks N (walls, per frame rate; default 70). Exit 1 on any FAIL.
+require("./fast.js"); // (draws five times faster here)
 const { chromium } = require("playwright");
 const path = require("path");
 const fs = require("fs");

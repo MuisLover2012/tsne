@@ -186,13 +186,14 @@ function tailCards(kit) {
     // how far out: one, two or three pins; something open: a red thread round it
     for (let k = 0; k <= c.reach; k++)
       m.box(-0.2 + k * 0.05, 0.006, 0.16, -0.17 + k * 0.05, 0.04, 0.19, [0.62, 0.46, 0.3], TAIL_PLAIN);
+    if (quotaWants(c)) (m.box(0.19, 0.006, -0.27, 0.235, 0.02, -0.225, [0.95, 0.55, 0.18], { solid: false, glow: 0.12 }), m.box(0.1, 0.006, -0.252, 0.18, 0.012, -0.242, [0.7, 0.66, 0.56], TAIL_SOFT)); // (Toll wants something out of her: 80)
     if (c.tale) m.box(0.12, 0.006, 0.15, 0.2, 0.014, 0.21, c.again ? [0.75, 0.2, 0.12] : [0.68, 0.62, 0.48], TAIL_SOFT);
     PLACE.movers.push(m);
     const u = {
       at: [at[0], at[1] + 0.03, at[2] + 0.05], near: 2.3, chart: i,
-      say: () => (TALK.on || TAILR.stage !== "home" ? "" : TAILR.sel === i ? "Go to her" : "Look at the " + c.ship),
+      say: () => (TALK.on || TAILR.stage !== "home" || quotaWeighs() ? "" : TAILR.sel === i ? "Go to her" : "Look at the " + c.ship),
       go: () => (TAILR.sel === i ? tailPick(i) : tailRead(i)),
-      say2: () => (TALK.on || TAILR.stage !== "home" || TAILR.sel !== i ? "" : "Hear her radio"),
+      say2: () => (TALK.on || TAILR.stage !== "home" || quotaWeighs() || TAILR.sel !== i ? "" : "Hear her radio"),
       go2: () => tailHearRadio(c),
     }; // prettier-ignore
     PLACE.uses.push(u);
@@ -216,7 +217,7 @@ function tailRead(i) {
   TAILR.sel = i;
   sfx("cloth", null, 0.4);
   hudTell(
-    `${c.ship}. ${H.say || ""} ${tr.join(" ")} ${TAIL_REACH[c.reach]} out.${c.again ? " You have been in her before." : ""}${tailHas("dish") ? " " + tailWhoSay(c) : ""}${tailTripSay(c)}`,
+    `${c.ship}. ${H.say || ""} ${tr.join(" ")} ${TAIL_REACH[c.reach]} out.${c.again ? " You have been in her before." : ""}${tailHas("dish") ? " " + tailWhoSay(c) : ""}${tailTripSay(c)}${quotaCardSay(c)}`,
     10,
   );
   tailHearRadio(c);
@@ -301,7 +302,7 @@ function tailChartAhead(dt) {
 }
 // take the card: the run is made, she pushes off, and the hull is built while you stand on the deck
 function tailPick(i) {
-  if (TAILR.stage !== "home" || TALK.on) return;
+  if (TAILR.stage !== "home" || TALK.on || quotaWeighs()) return;
   const c = TAILR.charts[i].c;
   let run;
   try {
@@ -311,7 +312,7 @@ function tailPick(i) {
     console.error("no run: " + e.message);
     return hudTell("The dish loses her again. Try another.");
   }
-  tailSail(run);
+  tailSail(quotaFill(run));
 }
 function tailSail(run) {
   const K = tailKept();
@@ -352,13 +353,15 @@ function tailLockDoors(P, here) {
     u = row(away);
   if (!u) return;
   away.leads = true;
+  const quay = () => here === "tug" && TAILR.stage === "home" && quotaMoored(); // (she lies at the Gather: 80)
   u.say = () =>
-    TAILR.over || TALK.on ? "" : here === "tug" ? (TAILR.stage === "there" ? "Go aboard the " + TAIL.run.ship : "") : "Go home";
+    TAILR.over || TALK.on ? "" : quay() ? "Go out on the quay" : here === "tug" ? (TAILR.stage === "there" ? "Go aboard the " + TAIL.run.ship : "") : "Go home";
   u.say2 = null;
   u.go = () => {
     if (!inside() || TAILR.over) return;
     if (here !== "tug" && FOES.list.some(f => !f.dead && f.awake && len2(f.p.x - BODY.x, f.p.z - BODY.z) < 9)) return hudTell("Not with somebody right behind you.");
     TAILR.over = true;
+    if (quay()) return ((TAILR.over = false), quotaQuay(keep));
     if (here !== "tug") tailGoing();
     doorSet(keep, false);
     const id = here === "tug" ? tailNear(TAIL.run, 0, true) : "tug";
@@ -631,6 +634,7 @@ function tailHome(fell) {
   if (T && !run.end && T.D.leave && Object.keys(run.know || {}).length) T.D.leave(T, fell); // (some tales end by your going)
   tailKnotKeep(run);
   tailLeaveOpen();
+  quotaHome(run, fell); // (under the ring Hadek weighs it first: 80)
   const C = TAIL.company[run.company];
   if (C && C.home) callSafe("company", () => C.home(run, fell));
   const sum = {
@@ -782,7 +786,8 @@ addLife("tug", () => {
   tailKept().guests = [folk[0] ? folk[0].key : null, folk[1] ? folk[1].key : null];
   return {
     people: [
-      { id: "bett", ...FOLK.bett, look: { ...FOLK.bett.look }, x: at[0], z: at[2] - 1.0, yaw: Math.PI / 2 },
+      { id: "bett", ...FOLK.bett, look: { ...FOLK.bett.look, ...(quotaBettRing() && { scarf: undefined }) }, ring: quotaBettRing() && { no: 2 }, x: at[0], z: at[2] - 1.0, yaw: Math.PI / 2 },
+      ...(quotaOn() ? [quotaHadekRow()] : []),
       ...folk.map((g, i) => ({ id: "guest" + i, ...FOLK[g.who], look: { ...FOLK[g.who].look }, name: g.name || FOLK[g.who].name, lines: g.lines, x: G.guests[i].stand[0], z: G.guests[i].stand[1], yaw: G.guests[i].stand[2] })),
     ],
     items: [], furniture: [], scenes: {},
@@ -828,7 +833,7 @@ function tailTugOpen() {
       who: "bett",
       near: 2.4,
       at: () => vset(face, p.neck.p[0], p.neck.p[1] + 0.08, p.neck.p[2]),
-      say: () => (TALK.on ? "" : TAILR.stage === "sail" && TAILR.t < 5 ? "" : "Talk to Bett"),
+      say: () => (TALK.on || quotaWeighs() ? "" : TAILR.stage === "sail" && TAILR.t < 5 ? "" : "Talk to Bett"),
       go: () => tailBettTalk(),
     });
   }
@@ -837,7 +842,8 @@ function tailTugOpen() {
     bunkSay: () => (TAILR.stage === "home" ? "Sleep a while" : ""), bunkGo: tailSleep,
     helmSay: () => "", chartSay: () => "",
   }); // prettier-ignore
-  if (!tailKept().began) worldAfter(1.4, () => PLACE.id === "tug" && !TALK.on && !tailKept().began && tailBettTalk());
+  if (fact("break.end") && !tailKept().after) worldAfter(1.6, () => PLACE.id === "tug" && !TALK.on && !tailKept().after && tailBettTalk());
+  else if (!tailKept().began) worldAfter(1.4, () => PLACE.id === "tug" && !TALK.on && !tailKept().began && tailBettTalk());
 }
 function tailTugTick(dt, kit) {
   TAILR.kit = kit;
@@ -1044,6 +1050,7 @@ const TAIL_MARROW = {
 };
 // how you got here: it depends on what you did when you were adrift, and after it
 function tailFirstTalk() {
+  if (quotaRinged()) return quotaFirstTalk(); // (you both wear a ring: 80)
   const big = fact("big.man"), choice = fact("fall.choice") || fact("adrift.next"), after = choice === "after", died = big === "dead", with_ = big === "with", stays = big === "stays", box = fact("big.package") === "you"; // prettier-ignore
   const none = !big && !choice && !fact("fall.taken");
   const him = died ? ["There was a man.", "hedied"] : with_ ? ["There was a man with me.", "hewent"] : stays ? ["There was a man. He stayed behind.", "hestayed"] : fact("fall.taken") ? ["They took somebody off my ship.", "hetaken"] : ["Was there anybody else?", "alone"]; // prettier-ignore
@@ -1237,6 +1244,7 @@ function tailBettTalk() {
   const K = tailKept(), p = tailWho("bett"); // prettier-ignore
   if (!p || TALK.on) return;
   const open = (tree, done) => (personLook(p, "you"), talkOpen(p, tree, () => (personLook(p, null), done && done())));
+  if (fact("break.end") && !K.after) return ((K.after = K.began = true), open(quotaAfterTalk(), tailSaveNow));
   if (!K.began) return open(tailFirstTalk());
   if (TAILR.stage === "sail")
     return tailBettSay(
@@ -1333,6 +1341,8 @@ function tailBettTalk() {
   open({ start: "a", nodes });
 }
 function tailSmall() {
+  const ring = quotaBettRing() ? (tailKept().smallRing ||= 0) : 99; // (there is iron round both your necks: that comes first)
+  if (QUOTA_SMALL[ring]) return (tailKept().smallRing++, QUOTA_SMALL[ring]);
   const i = tailDeal(
     "small",
     TAIL_SMALL.map((_, k) => String(k)),

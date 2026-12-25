@@ -243,7 +243,7 @@ function questTick(dt) {
   if (s === stepNow() && typeof s.line === "function") hudLine(s.line());
   if (s === stepNow() && s.done && s.done()) questGo(STORY[STORY.indexOf(s) + 1].id);
 }
-const questMark = () => {
+let questMark = () => {
   const s = stepNow();
   return (s && s.mark && s.mark()) || null;
 };

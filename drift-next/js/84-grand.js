@@ -18,6 +18,26 @@ function grandTry(id) {
   Object.assign(QUEST, { on: true, dressed: true, beats: [], seated: false, busy: false });
   for (const [k] of GRAND.slice(GRAND.findIndex(g => g[0] === id))) delete LEDGER.facts[`grand.${k}`];
   for (const [k] of GRAND.slice(0, GRAND.findIndex(g => g[0] === id))) factSet(`grand.${k}`, true);
+  delete LEDGER.facts[`${id}.begun`];
   questGo(id);
   playGo();
+}
+// index.html#grand=lung opens that chapter once everything is loaded
+addEventListener("DOMContentLoaded", () => {
+  const id = (location.hash.match(/^#grand=([\w-]+)/) || [])[1];
+  if (id && GRAND.some(g => g[0] === id)) setTimeout(() => grandTry(id), 0);
+});
+// each chapter by itself in the menu's "Try a part"
+{
+  const rows = [
+    ["Taken: the line in the dark", "taken"],
+    ["The Gather: her yard", "gather"],
+    ["The Old Wind", "lung"],
+    ["Her list, and Bett's tug", "quota"],
+    ["The Long Look", "eye"],
+    ["The last night", "breakout"],
+  ];
+  for (const [name, id] of rows) PARTS.push([name, "grand:" + id, ""]);
+  const part = playPart;
+  playPart = id => (/^grand:/.test(id) ? grandTry(id.slice(6)) : part(id));
 }

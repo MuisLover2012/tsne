@@ -35,30 +35,10 @@ SHAPES.bigTwin = { shots: Array.from({ length: 18 }, (_, k) => [1, -1].flatMap(s
   }
 }
 FOE_KINDS.ren = {
-  hp: 34, poise: 9, pace: 2.1, rush: 3.4, reach: 2.15, tool: "bar", plate: 0.5, rest: [0.45, 0.85], blows: ["sweep", "back"], casts: ["bigCombs", "wheel"],
+  hp: 27, poise: 9, pace: 2.1, rush: 3.4, reach: 2.15, tool: "bar", plate: 0.5, rest: [0.45, 0.85], blows: ["sweep", "back"], casts: ["bigCombs", "wheel"],
   looks: [{ h: 1.93, fat: 0, broad: 1.12, fem: true, build: 2, skin: 12, hair: [0.55, 0.52, 0.48], style: "rows", chin: "square", nose: "broken", wide: 1.04, gaunt: 0.3, top: "coat", long: false, suit: [0.36, 0.13, 0.1], under: [0.4, 0.35, 0.28], patch: [0.52, 0.36, 0.16], dark: [0.14, 0.13, 0.15], side: -1, strap: true, knees: true, glove: "full", wraps: true, scarf: [0.55, 0.38, 0.17] }],
 }; // prettier-ignore
-const REN_PHASES = [
-  { blows: ["sweep", "back"], casts: ["bigCombs", "wheel"], rest: [0.5, 0.9], say: "He came to us. You came to take." },
-  {
-    blows: ["bigSlam", "sweep", "back"],
-    casts: ["bigRosette", "bigBells"],
-    rest: [0.45, 0.8],
-    say: "My mother froze in the hall you are standing in.",
-  },
-  {
-    blows: ["sweep", "bigSlam", "back"],
-    casts: ["bigTwin", "bigCombs", "bigRosette"],
-    rest: [0.35, 0.65],
-    say: "Then in the dark. I know it. You don't.",
-  },
-];
-// where each part of that fight is: the frame that shuts it in to the west, where Ren and you begin it
-const REN_AT = [
-  { ren: [42.4, 49.8], you: [48.6, 49.9] },
-  { ren: [28.6, 49.8], you: [38.4, 49.9] },
-  { ren: [14.8, 49.8], you: [24.6, 49.9] },
-];
+// (what Ren does in each part of the fight, where it is, the way out and the flight: js/76-bigrun.js)
 const BIG_FOES = [
   { id: "w1", kind: "gunner", name: "Watch", x: 3, z: 33, yaw: -Math.PI / 2, way: [[3, 33, -Math.PI / 2, 5], [3, 24.4, 0, 3], [10, 26.4, Math.PI / 2, 8], [3, 24, Math.PI / 2, 1]] },
   { id: "w2", kind: "watchman", name: "Watch", x: 9.4, z: 37.4, yaw: Math.PI / 2, way: [[9.4, 37.4, Math.PI / 2, 5], [9.6, 33, -Math.PI / 2, 5]] },
@@ -100,14 +80,14 @@ function bigNear(all) {
   }
 }
 const bigIn = (b, x = BODY.x, z = BODY.z) => x > b[0] && z > b[1] && x < b[2] && z < b[3];
-const BIG_DECK = [16, 0, 42, 20.2], BIG_SHRINE = [18, 20.2, 42, 44.5], BIG_RING = [42.4, 21.8, 58, 44.5], BIG_HOLD = [47.4, 28.9, 53.6, 35.7], BIG_SPINE = [5.4, 44.9, 60, 54.6]; // prettier-ignore
+const BIG_DECK = [16, 0, 42, 20.2], BIG_SHRINE = [18, 20.2, 42, 44.5], BIG_RING = [42.4, 21.8, 58, 44.5], BIG_HOLD = [47.4, 28.9, 53.6, 35.7], BIG_SPINE = [5.4, 44.9, 99, 54.6]; // prettier-ignore
 const BIG_PIPES = { name: "The pipes", where: "all along the ship", at: [40, 3, 30], voice: "old", id: "vada" };
 const bigFact = (k, v = true) => factSet("big." + k, v);
 const bigCells = n => ((QUEST.cells = Math.max(0, (QUEST.cells || 0) + n)), (QUEST.showCells = 4));
 const bigFood = () => ["ration", "flatbread", "tin", "broth"].find(id => typeof gearHas === "function" && gearHas(id));
 // how much he thinks of you: what you were to him before, and what you know now
 const bigTrust = () =>
-  (fact("with.view") || 0) + (fact("fall.gave") === "ring" ? 2 : 0) + (BIG.heard ? 1 : 0) + (fact("big.asked") ? 1 : 0);
+  (fact("with.view") || 0) + (fact("fall.gave") === "ring" ? 2 : 0) + (BIG.heard ? 1 : 0) + (fact("big.asked") ? 1 : 0) + (BIG.sang || BIG.nilaDone ? 1 : 0) + clamp(Math.trunc((fact("cross.friend") || 0) / 2), -1, 2); // prettier-ignore
 const bigAwake = () => FOES.list.some(f => !f.dead && f.awake);
 // a thing to use. more: near, secs (how long your hands are busy), loud (how far that is heard), touch
 function bigUse(at, say, go, more = {}) {
@@ -178,7 +158,7 @@ function bigReady() {
   QUEST.cells ??= 8;
   P.uses.length = 0;
   while (FOES.shots.length < 110) FOES.shots.push({ on: false, mine: false, x: 0, y: 0, z: 0, vx: 0, vz: 0, h: 0, vy: 0, t: 0 });
-  raidStop(5.5, 0.7, 54.6, 60, 8, 54.8); // (the panes of the long windows)
+  raidStop(5.5, 0.7, 54.6, 99, 8, 54.8); // (the panes of the long windows)
   const st = (n, ...b) => (R.stops[n] = raidStop(...b)); // prettier-ignore
   R.stops = {};
   (st("in", 2.5, 0, 45.2, 3.5, 2.05, 45.3),
@@ -187,7 +167,7 @@ function bigReady() {
     st("deck", 15.7, 0, 15.5, 15.8, 2.05, 16.5));
   (st("ring", 42.2, 0, 38, 42.3, 2.05, 39), st("gate", 49.5, 0, 44.7, 50.5, 2.05, 44.8), st("hold", 50, 0, 35.8, 51, 2.05, 35.9));
   (st("gduct", 11.9, 0, 30, 12, 1.2, 31.2), st("gshrine", 18, 0, 30, 18.1, 1.2, 31.2), st("gvent", 45, 0, 22, 46.2, 1.2, 22.06));
-  L.cuts.forEach((m, i) => (st("cut" + i, m.x - 0.12, 0, 46, m.x + 0.12, 3.4, 53.5), R.stops["cut" + i](false)));
+  L.cuts.forEach((m, i) => (st("cut" + i, m.x - 0.12, 0, 46, m.x + 0.12, 3.4, 53.5), st("top" + i, m.x - 0.12, 1.3, 46, m.x + 0.12, 3.4, 53.5), R.stops["cut" + i](false), R.stops["top" + i](false))); // (top: half way down you still get under it, low)
   for (const k of ["in", "cold", "deck", "ring", "hold"]) doorUse(D[k]);
   // the bar on the spine's door is on its own side; the gate has a wheel
   bigUse(
@@ -233,7 +213,7 @@ function bigReady() {
   // the fuses of the ring: its lamps
   bigUse([42.6, 1.45, 35.6], () => (L.r1.on || L.r3.on ? "Pull the fuses" : ""), () => { for (const l of [L.r1, L.r2, L.r3, L.r5, L.r6]) l.on = 0; sfx("lightsOut", [43, 1.4, 35], 0.6); const f = R.foes.filter(f => !f.dead && !f.awake && bigIn(BIG_RING, f.p.x, f.p.z)).sort((a, b) => len2(a.p.x - 43, a.p.z - 35) - len2(b.p.x - 43, b.p.z - 35))[0]; if (f) foeHears(f, 43.4, 35.6, 0.8); }); // prettier-ignore
   // the case on the table
-  bigUse([48.8, 0.9, 29.85], () => (R.pack || R.vada === "room" ? "" : "Take the case"), () => { R.pack = "you"; L.pack.hidden = true; L.packLamp.on = 0; sfx("pickup", null, 1); hudTell(fact("big.truth") ? "It hums against your ribs, like something thinking." : "Heavier than it looks. It is warm.", 4); }, { near: 2 }); // prettier-ignore
+  bigUse([48.8, 0.9, 29.85], () => (R.pack || R.vada === "room" || R.vada === "hearth" ? "" : "Take the case"), () => { R.pack = "you"; L.pack.hidden = true; L.packLamp.on = 0; sfx("pickup", null, 1); hudTell(fact("big.truth") ? "It hums against your ribs, like something thinking." : "Heavier than it looks. It is warm.", 4); }, { near: 2 }); // prettier-ignore
   // people
   (bigTalkTo("tove", () => true, bigToveTalk),
     bigTalkTo("oda", () => true, bigOdaTalk, 2.5),
@@ -242,8 +222,7 @@ function bigReady() {
     bigTalkTo("ferro", () => true, bigFerroTalk, 2.4));
   (bigTalkTo("man", () => !R.man && R.vada !== "room", bigManTalk, 2.3),
     bigTalkTo("vada", () => R.vada === "room" && !R.man, bigVadaTalk, 2.6));
-  // home
-  bigUse([-1.95, 1.2, 45.4], () => ((R.left || R.man || R.alone || R.pack) && D.mine.open > 0.5 ? "Go aboard your ship" : ""), bigEnd, { near: 2.2 });
+  runUses(); // (Ren, the plates, home: 76)
   hudLine("Find where they keep him");
 }
 // they are made a little a frame while you stand in the lock
@@ -306,146 +285,15 @@ function bigPeace(words) {
   worldAfter(1.6, () => say(BIG_PIPES, words || "Let them pass. All of you. Let them pass.", 3.4));
   (doorSet(PLACE.doors.hold, true), doorSet(PLACE.doors.gate, true));
   hudLine("The gate is open. Go home");
-  const row = [["tove", 44, 47.2], ["oda", 36, 47.4], ["bigq1", 32, 52.4], ["pim", 24.6, 48.9], ["bigkid", 23.4, 52.3], ["yun", 22.2, 52.6], ["ferro", 10.4, 47.4]]; // prettier-ignore
+  // who you know stands in front of the two rows, on the way to your ship
+  const row = [["tove", 39.2, 48.3], ["bigq1", 32.4, 51.5], ["pim", 24.6, 48.4], ["bigkid", 23.5, 48.5], ["yun", 22.2, 51.4], ["oda", 17.6, 48.3], ["ferro", 10.4, 51.4]]; // prettier-ignore
   for (const [id, x, z] of row) { const p = bigWho(id); if (p) (bigPut(p, x, z, z < 50 ? Math.PI / 2 : -Math.PI / 2), personLook(p, "you")); } // prettier-ignore
+  runPeace();
 }
 // the hearth takes: every lamp on the ship comes up
 function bigWake() {
   BIG.hearth = 0.001;
   sfx("lightsOn", null, 1);
-}
-
-// ---------- the last hall ----------
-function bigSpine(dt) {
-  const R = BIG, L = PLACE.L, D = PLACE.doors, f = bigFoe("ren"); // prettier-ignore
-  if (R.peace || !f) return;
-  if (!R.fight) {
-    if (!bigIn(BIG_SPINE) || BODY.z < 45.9) return;
-    R.left = true;
-    if (R.kid === "friend" && !R.alarm && !fact("big.alarm")) {
-      // the child keeps a promise: Ren stands behind a shut gate
-      if (BODY.x > 47.6) return;
-      R.fight = "jam";
-      R.jam = true;
-      doorSet(D.gate, false);
-      const at = [50, 1.4, 44.9], ren = { name: "Ren", where: "behind the gate", at, voice: "low", id: "ren" }; // prettier-ignore
-      worldAfter(
-        0.8,
-        () => (
-          say({ name: "Pim", where: "behind the gate", at, voice: "child", id: "pim" }, "I put the pin in! Go!", 2),
-          sfx("slam", at, 0.8)
-        ),
-      );
-      worldAfter(3.2, () => (sfx("slam", at, 1), say(ren, "Pim! Open this gate! Pim!", 2.6)));
-      worldAfter(6.5, () => sfx("slam", at, 0.9));
-      worldAfter(9, () => say(ren, "...Runner. Look after him, then. If you can.", 3));
-      bigFact("ren", "never");
-      R.dim = 0.001;
-      return;
-    }
-    if (BODY.x > 47.4) return;
-    R.fight = "on";
-    R.phase = -1;
-    renPhase(0);
-    return;
-  }
-  if (R.dim) {
-    // her lamps go out one after the other behind you
-    R.dim += dt;
-    L.p.forEach(l => l.at[0] > BODY.x + 4 && l.on && ((l.on = 0), sfx("lightsOut", l.at, 0.5)));
-  }
-  if (R.fight === "on") renTick(f, dt);
-}
-function renPhase(n) {
-  const R = BIG, L = PLACE.L, f = bigFoe("ren"), A = REN_AT[n], P = REN_PHASES[n]; // prettier-ignore
-  R.phase = n;
-  R.through = false;
-  L.cuts.forEach((m, i) => (m.go = i === n || i === n - 1 ? 1 : 0));
-  if (n) L.cuts[n - 1].go = 0; // (it comes down when both of you are through)
-  if (f.off || f.dead) (foeBack(f, 50, 46.2, Math.PI / 2), (f.hp = FOE_KINDS.ren.hp), doorSet(PLACE.doors.gate, true));
-  f.K = { ...FOE_KINDS.ren, blows: P.blows, casts: P.casts, rest: P.rest };
-  f.blowN = f.castN = 0;
-  f.awake = true;
-  f.lx = BODY.x;
-  f.lz = BODY.z;
-  say(f.p, n ? P.say : "Runner. " + P.say, 3);
-  if (n === 2) for (const l of L.p) ((l.on = 0), sfx("lightsOut", [18, 3, 50], 0.7));
-  if (!n) for (const q of R.foes) if (q !== f && !q.dead && !q.off && !bigIn(BIG_SPINE, q.p.x, q.p.z)) (foeBack(q, q.post.x, q.post.z, q.post.yaw), Object.assign(q, { awake: false, wary: false, state: "idle", wayN: 0, stay: 1.5 })); // prettier-ignore
-  if (!n)
-    (sfx("slam", [40, 3, 50], 1),
-      (FIGHT.hp = Math.min(FIGHT.max, FIGHT.hp + 1)),
-      hudTell("Ren, who keeps the gate. Read the flower, and walk with it.", 4));
-}
-function renTick(f, dt) {
-  const R = BIG, L = PLACE.L, max = FOE_KINDS.ren.hp, n = R.phase; // prettier-ignore
-  if (f.dead) return renDown(f, true);
-  f.wary = true;
-  if (!FIGHT.down && !f.awake) ((f.awake = true), (f.state = "think"), (f.lx = BODY.x), (f.lz = BODY.z));
-  if (R.move) {
-    // between two parts: Ren goes on ahead of you, and nothing hurts either of you
-    R.move += dt;
-    f.hp = Math.max(f.hp, R.hp);
-    const A = REN_AT[n + 1],
-      c = L.cuts[n];
-    f.blow = null;
-    f.charge = 0;
-    if (R.move < 1.3) return void Object.assign(f, { state: "stagger", t: 0, wait: 1 });
-    f.state = "go";
-    f.fast = 5;
-    f.t = 0;
-    f.castT = 3;
-    f.stepT = 9; // prettier-ignore
-    if (!f.ways && len2(f.p.x - A.ren[0], f.p.z - A.ren[1]) > 1) navWay(f, ...A.ren);
-    if (R.move > 7 && f.p.x >= c.x - 1.6) personPlace(f.p, ...A.ren, 0);
-    if (BODY.x < c.x - 1.6 && f.p.x < c.x - 1.6)
-      ((R.move = 0), renPhase(n + 1), (c.go = 1), sfx("slam", c.at, 1), bigMateThrough(c.x));
-    return;
-  }
-  const floor = n < 2 ? (max * (2 - n)) / 3 : 1;
-  if (f.hp > floor) return;
-  if (n < 2) {
-    f.hp = R.hp = floor;
-    R.move = 0.001;
-    L.cuts[n].go = 0;
-    for (const s of FOES.shots) s.on = false;
-    FIGHT.hp = Math.min(FIGHT.max, FIGHT.hp + 2);
-    sfx("lift", L.cuts[n].at, 1);
-    foeStagger(f, [-1, 0, 0], 1);
-    say(f.p, ["Further. I'm not done.", "...Good. You're good. Further."][n], 2.2);
-    hudTell("The plate goes up. After her.", 3);
-  } else renDown(f, false);
-}
-// she is beaten: on her knees, unless your last blow was too much
-function renDown(f, dead) {
-  const R = BIG;
-  R.fight = "over";
-  for (const s of FOES.shots) s.on = false;
-  for (const c of PLACE.L.cuts) c.go = 0;
-  PLACE.L.p.forEach(l => (l.on = 1));
-  bigFact("ren", dead ? "dead" : "beaten");
-  sfx("lift", [12.8, 2, 50], 1);
-  hudLine("Back to your ship");
-  if (dead) return;
-  f.hp = 1;
-  Object.assign(f, { state: "stagger", t: 0, wait: 1e9, blow: null, charge: 0, kickX: 0, kickZ: 0 });
-  R.kneel = f;
-  worldAfter(
-    1.4,
-    () =>
-      R.kneel &&
-      say(
-        f.p,
-        R.man === "dead" ? "He is dead and you won. Look how it looks." : "Enough. ...Enough. Go. Tell them we are still here.",
-        4,
-      ),
-  );
-}
-// whoever walks with you is never shut out by a plate
-function bigMateThrough(x) {
-  const m = MATE.p;
-  if (!MATE.on || !m || m.pos[0] < x - 0.8) return;
-  bigPut(m, x - 1.6, clamp(BODY.z + 1.4, 46.8, 53), Math.PI);
-  mateStart(m);
 }
 
 // ---------- the clock of it ----------
@@ -454,7 +302,7 @@ function bigTick(dt) {
   R.t += dt;
   if (!R.came && R.t > 1.1) ((R.came = true), doorSet(D.mine, true));
   for (const k of ["in", "spine", "cold", "deck", "ring", "gate", "hold"]) R.stops[k](D[k].open < 0.5);
-  L.cuts.forEach((m, i) => { if (m.k !== m.go) ((m.k += clamp(m.go - m.k, -dt * 0.7, dt * 2.2)), (m.at[1] = 3.5 * (1 - m.k)), m.k === 1 && sfx("slam", m.at, 1)); R.stops["cut" + i](m.k > 0.4); }); // prettier-ignore
+  L.cuts.forEach((m, i) => { if (m.k !== m.go) ((m.k += clamp(m.go - m.k, -dt * (m.go ? 9 : 0.7), dt * (m.rate || 2.2))), (m.at[1] = 3.5 * (1 - m.k)), m.k === 1 && (sfx("runplate", m.at, 1), stageShake(clamp(0.6 - Math.abs(BODY.x - m.x) * 0.04, 0, 0.5), 0.4), (m.wait = false))); R.stops["top" + i](m.k > 0.42); R.stops["cut" + i](m.k > 0.66); }); // prettier-ignore
   bigLamps(dt);
   if (FIGHT.place !== P) return;
   if (!R.made) {
@@ -507,21 +355,19 @@ function bigTick(dt) {
     if (hide !== !!R.hid) {
       R.hid = hide;
       m.crouchWant = hide ? 1 : 0;
-      if (hide) (mateStop(), personWalk(m, [[REN_AT[R.phase].you[0] + 3.4, 52.9]], 2.1, Math.PI));
+      if (hide) (mateStop(), personWalk(m, [REN_AT[Math.max(0, R.phase)].man], 2.1, Math.PI));
     }
     if (hide) m.crouch += ((m.path ? 0.3 : 1) - m.crouch) * Math.min(1, dt * 3);
     else if (R.rise || !MATE.on) m.sit > 0 || mateStart(m);
     else mateTick(dt);
     if (MATE.on && len2(m.pos[0] - BODY.x, m.pos[2] - BODY.z) > 11 && BODY.y < 0.5) (bigPut(m, BODY.x - Math.cos(BODY.yaw) * 2, BODY.z - Math.sin(BODY.yaw) * 2, BODY.yaw), clearAt(m.pos[0], m.pos[2], 0.2) ? mateStart(m) : bigPut(m, BODY.x, BODY.z, BODY.yaw), mateStart(m)); // prettier-ignore
   }
-  if (R.kneel) { const p = R.kneel.p; p.crouchWant = 1; p.crouch += (1 - p.crouch) * Math.min(1, dt * 3); p.leanWant = 0.35; if (R.kneel.dead) ((R.kneel = null), bigFact("ren", "dead")); } // prettier-ignore
+  if (R.kneel) { const p = R.kneel.p; p.crouchWant = 1; p.crouch += (1 - p.crouch) * Math.min(1, dt * 3); p.leanWant = 0.35; if (R.kneel.dead) R.kneel = null; } // prettier-ignore
   if (bigIn(BIG_SPINE) && BODY.z > 45.9) R.left = true;
-  if (R.peace && R.left && !R.said && BODY.x < 27)
-    ((R.said = true), bigWho("pim") && say(bigWho("pim"), R.man === "stays" ? "He's staying! Vada said!" : "Bye, runner.", 2.4));
 }
 // lamps: the alarm's red, and the hearth
 function bigLamps(dt) {
-  const R = BIG, L = PLACE.L, red = R.alarm || (R.fight === "on" && R.phase === 2) ? 0.5 + 0.35 * Math.sin(R.t * 3.2) : 0; // prettier-ignore
+  const R = BIG, L = PLACE.L, red = R.alarm || R.redOn || (R.fight === "on" && R.phase === 2) ? 0.5 + 0.35 * Math.sin(R.t * 3.2) : 0; // prettier-ignore
   for (const l of L.red) l.on += (red - l.on) * Math.min(1, dt * 5);
   if (!R.hearth) return;
   R.hearth = Math.min(1, R.hearth + dt / 5);
@@ -559,6 +405,7 @@ function bigShot() {
     const x = m.pos[0] - BODY.x, z = m.pos[2] - BODY.z, v = bigWho("vada"), vx = v.pos[0] - BODY.x, vz = v.pos[2] - BODY.z, off = (a, b) => Math.abs(turnTo(BODY.yaw, Math.atan2(b, a))); // prettier-ignore
     if (off(x, z) < 0.35 || off(vx, vz) < 0.45) return bigKilled();
   }
+  if (bigIn(BIG_SPINE) && R.fight) return; // (that hall is loud already)
   if (!R.alarm && !R.peace) bigIn(BIG_DECK) || bigIn(BIG_HOLD) ? bigShout() : (R.heat += 2);
 }
 function bigKilled() {
@@ -676,7 +523,7 @@ function bigSnap(z) {
 }
 // up again at the last door: who has fallen stays down; against Ren you stand up at the start of the part you were in
 function bigAgain() {
-  const R = BIG, S = R.snap || { z: 0 }, boss = R.fight === "on"; // prettier-ignore
+  const R = BIG, S = R.snap || { z: 0 }, boss = R.fight === "on" && R.phase >= 0, run = R.run; // prettier-ignore
   R.tries++;
   bigNear(true);
   if (GRAB.f) grabEnd();
@@ -703,12 +550,12 @@ function bigAgain() {
     const n = R.phase, A = REN_AT[n], f = bigFoe("ren"); // prettier-ignore
     at = [...A.you, Math.PI];
     y = 0;
-    R.move = 0;
     foeBack(f, ...A.ren, 0);
     f.hp = (FOE_KINDS.ren.hp * (3 - n)) / 3;
-    f.castT = 2;
+    renPhase(n);
+    f.castT = 2.4;
     f.wait = 1.6;
-  }
+  } else if (run) ((at = [Math.min(98, PLACE.L.cuts[Math.max(0, run.next)].x + 6), 49.9, Math.PI]), (y = 0));
   Object.assign(FIGHT, { hp: FIGHT.max, breath: FIGHT.most, down: 0, mercy: 1.4, hurt: 0 });
   for (const id of GUN.have || []) if (GUNS[id] && GUNS[id].load) GUN.load[id] = GUNS[id].load;
   GUN.state = "ready";
@@ -716,16 +563,15 @@ function bigAgain() {
   bodyPlace(at[0], at[1], at[2], y);
   (vset(MOVE.ok, at[0], y, at[1]), vset(MOVE.ok2, at[0], y, at[1]));
   if (boss)
-    (renPhaseAgain(), R.man === "with" && (bigPut(bigWho("man"), at[0] + 1.6, at[1] + 1.2, Math.PI), mateStart(bigWho("man"))));
+    R.man === "with" && (bigPut(bigWho("man"), at[0] + 1.6, at[1] - 1.2, Math.PI), mateStart(bigWho("man")), (R.hid = false));
   if (R.tries === 2 && !boss)
     hudTell("The steam hides you. A coat, a crawlway, a child who knows the ship: there is more than one way in.", 7);
 }
-const renPhaseAgain = () => PLACE.L.cuts.forEach((m, i) => (m.go = i === BIG.phase || i === BIG.phase - 1 ? 1 : 0));
 
 // ---------- what is done with him ----------
 // how: "quiet" "talk" "fight"
 const bigHow = () =>
-  BIG.foes.filter(f => f.dead && !f.off).length > 3 || BIG.man === "dead" || ["beaten", "dead"].includes(fact("big.ren"))
+  BIG.foes.filter(f => f.dead && !f.off).length > 3 || BIG.man === "dead" || ["beaten", "dead", "spared", "saved"].includes(fact("big.ren"))
     ? "fight"
     : BIG.peace || BIG.bowl || BIG.met
       ? "talk"
@@ -746,7 +592,7 @@ function bigStay(faint) {
   R.pack ||= "them";
   R.faint = faint;
   bigFact("man", "stays");
-  worldAfter(3, bigWake);
+  worldAfter(0.6, bigWake);
 }
 // a talk with both of them: a part with `by` is said by that one, and your eyes go to who speaks
 function bigTwo(tree) {
@@ -766,15 +612,16 @@ function bigVadaTalk() {
     ["What is in that case?", "what", null, { need: () => !knows() }],
     ["I heard you both. Through the roof", "heard", null, { need: () => !!R.heard && !R.told }],
     ["What do you people need him for?", "need", null, { need: () => !R.askedNeed }],
+    ["It hums at me. It did it all the way here", "hums", null, { need: () => hearthKnown() && !R.askedHums }],
     ["Ask him what he wants. Nobody has", "asked", () => bigFact("asked"), { need: () => knows() && !fact("big.asked") }],
-    ["Keep the case. He comes with me", "deal", null, { need: knows }],
-    ["Then he stays, and it stays. Light your hearth", "side", null, { need: knows }],
+    ["Keep the case. He comes with me", "deal", null, { need: knows, tag: "He goes, it stays" }],
+    ["Then he stays, and it stays. Light your hearth", "side", null, { need: knows, tag: "You go alone" }],
     ["Your rods are cracked, not dead. Give me a minute with the drawings", "tinker", null, { need: () => isFrom("tinker"), tag: "Tinker" }],
     ["My house put its name under the paper that took your vote", "fallen", null, { need: () => isFrom("fallen"), tag: "Fallen house" }],
     ["The Drift takes who it takes. It never asked for help", "choir", null, { need: () => isFrom("choir"), tag: "Child of the choir" }],
     ["I walked past seven of yours to get here. Count who could be next", "guard", null, { need: () => isFrom("guard") || isFrom("thief"), tag: isFrom("guard") ? "Guard" : "Thief" }],
-    ["He's coming with me. Now", "gun"],
-    ["I shouldn't have come. I'm going", "go"],
+    ["He's coming with me. Now", "gun", null, { tag: "By force" }],
+    ["I shouldn't have come. I'm going", "go", null, { tag: "Leave him" }],
   ]; // prettier-ignore
   return bigTwo({
     start: "start",
@@ -784,7 +631,9 @@ function bigVadaTalk() {
           R.bowl
             ? "Put the bowl down, Oda's girl. ...You are not Oda's girl."
             : "Stand still. ...I know that jacket. You're the runner.",
-          "We left you air. You had a whole dark to go home through. And you came in here.",
+          R.lamp === "you" || R.lamp === "back" || R.lamp === "step"
+            ? "I saw you out there. You held Nila's lamp, and it didn't go out. That's why I'm talking."
+            : "We left you air. You had a whole dark to go home through. And you came in here.",
         ],
         opts: ask,
       },
@@ -797,6 +646,8 @@ function bigVadaTalk() {
         next: "whatHim",
       },
       whatHim: { by: "man", say: ["The last ship that asked it for fire burned. Forty thousand people. I carried it out."], run: () => bigFact("truth"), opts: ask }, // prettier-ignore
+      hums: { say: ["At you?", "Forty hours I've had my hands on it. It has never once hummed at me."], run: () => (R.askedHums = true), next: "humsHim" },
+      humsHim: { by: "man", say: ["It counts whoever carries it. It wants to know if you'll put it down.", "It's a fair thing to want to know."], opts: ask },
       heard: {
         say: ["Then you know more than my own guard.", "You know he put himself in my way on purpose. And you in it with him."],
         run: () => (R.told = true),
@@ -848,7 +699,7 @@ function bigVadaTalk() {
         next: "dealtHim",
       },
       dealtHim: { by: "man", say: ["If it goes wrong you will see it, from wherever you are."], next: "dealt2" },
-      dealt2: { say: ["Go. They'll let you by."], run: () => (bigPeace(), bigCome(), worldAfter(2, bigWake)), next: null },
+      dealt2: { say: ["Come. Both of you. Before I send you home, they should see whose hand it is."], run: () => (bigPeace(), bigCome(), bigWake()), next: null }, // (the hearth is lit: 75)
       side: {
         say: ["...You mean it.", "I had a speech ready for you. I had it since the lock."],
         next: "sideHim",
@@ -885,7 +736,7 @@ function bigVadaTalk() {
         ],
       },
       swear: {
-        say: ["Then you've paid more than they ever did. Take him. The box stays till I hear it said."],
+        say: ["Then you've paid more than they ever did. Take him. He says his word to it first, and then I wait for yours."],
         run: () => ((R.pack = "them"), word("word"), bigFact("swore"), bigFact("end", "deal")),
         next: "freed",
       },
@@ -901,7 +752,7 @@ function bigVadaTalk() {
       guard: { say: ["Seven. ...And you hurt " + (BIG.foes.some(f => f.dead && !f.off) ? "some of them." : "none of them."), BIG.foes.some(f => f.dead && !f.off) ? "Then it was never a talk, was it? Ren!" : "I'd be a fool to call the eighth. Take him. The box is mine. And I will move my watch."], run: () => { if (BIG.foes.some(f => f.dead && !f.off)) return void (R.quarrel = true); R.pack = "them"; word("word"); bigFact("end", "deal"); }, next: BIG.foes.some(f => f.dead && !f.off) ? "ren" : "freed" }, // prettier-ignore
       freed: {
         say: ["Up. You're going home with your runner."],
-        run: () => (bigPeace(), bigCome(), R.faint && worldAfter(2.5, bigWake)),
+        run: () => (bigPeace(), bigCome(), bigWake()),
         next: null,
       },
       gun: {
@@ -946,7 +797,7 @@ function bigManTalk() {
   return {
     start: "start",
     nodes: {
-      start: { say: [R.asked1 ? "Quick. What is it?" : "...Runner. I told them you were dead, so they'd stop looking.", ...(R.asked1 ? [] : [fact("fall.trust") === "yes" || bigTrust() > 1 ? "I hoped I was lying." : "I half believed it."])], run: () => (R.asked1 = true), opts: asks },
+      start: { say: [R.asked1 ? "Quick. What is it?" : "...Runner. I told them you were dead, so they'd stop looking.", ...(R.asked1 ? [] : [(fact("cross.friend") || 0) > 2 ? "They asked me who you were to me. I said nobody. It took me a while to say it." : fact("fall.trust") === "yes" || bigTrust() > 1 ? "I hoped I was lying." : "I half believed it."])], run: () => (R.asked1 = true), opts: asks },
       why: { say: ["Because a gift hangs people, and a robbery doesn't. I needed to be robbed, and I needed a runner nobody would ask about.", "That thing in the case is a mind. It can light their hearth. The last ship it lit burned, all forty thousand.", "I should have told you in the bar. I am telling you now."], run: () => ((R.why = true), bigFact("truth")), opts: asks },
       want: { say: ["Nobody has asked me that since the fire.", "I want to stop carrying it. I don't mind which way, so long as somebody looks me in the eye while I do it."], opts: asks },
       come: bigTrust() >= 0 || fact("big.asked") || fact("big.truth")
@@ -1040,80 +891,6 @@ function bigFerroTalk() {
   }; // prettier-ignore
 }
 
-// ---------- the end ----------
-function bigEnd() {
-  const R = BIG;
-  if (R.over || R.ending) return;
-  R.ending = true;
-  const m = bigWho("man"), man = R.man || "left"; // prettier-ignore
-  bigFact("how", bigHow());
-  if (!R.man) bigFact("man", "left");
-  bigFact("package", R.pack === "you" ? "you" : R.pack === "man" ? "man" : R.pack === "them" || !R.pack ? "them" : R.pack);
-  bigFact("hurt", BIG.foes.filter(f => f.dead && !f.off && !f.yield).length);
-  if (!fact("big.end")) bigFact("end", { with: "out", stays: "stay", dead: "dead", left: "alone" }[man]);
-  if (!fact("big.vada")) bigFact("vada", "alive");
-  hudLine("");
-  const last = {
-    with: fact("big.vada") === "word" ? "I keep looking back. Isn't that strange? I keep thinking I left something." : "You came in there. For me. I don't know what one says to that.",
-    stays: "", dead: "", left: "",
-  }[man]; // prettier-ignore
-  if (last && m) say(m, last, 4);
-  else hudTell({ stays: "You put your hand on the empty seat, and take it away again.", dead: "You sit down across from the empty seat. The case hums. It asks for him, by name.", left: R.pack === "you" ? "The case hums on the empty seat. It is asking for somebody. It isn't you." : "The empty seat is still warm, or you think so." }[man], 5); // prettier-ignore
-  worldAfter(4.6, bigDone);
-}
-// the picture is over: on to the end card, in the story or in the part by itself
-function bigDone() {
-  BIG.over = true;
-  if (!QUEST.on) ((HUD.end = true), playStop("end"));
-}
-// what your choices here did, in plain words
-function bigSum() {
-  const f = k => fact("big." + k), safe = [], not = [], know = [], out = []; // prettier-ignore
-  const man = f("man"),
-    pack = f("package");
-  if (man === "with")
-    safe.push(
-      f("vada") === "word"
-        ? "He came home with you, and nobody was sent after him"
-        : "He came home with you. They will want him back",
-    );
-  else if (man === "stays") safe.push("He stayed. The hearth is lit, and somebody who is afraid of it sits beside it");
-  else if (man === "dead") not.push("He is dead. He stood up between you and her");
-  else not.push("He is still in the red room. The bell has rung by now");
-  if (pack === "you") not.push("The case is with you. It talks at night, to him");
-  else if (pack === "man") safe.push("The case. He has it, and he told you what it is");
-  else if (man === "with" || man === "stays")
-    f("end") === "out"
-      ? not.push("The case is theirs, without his word. They will try it anyway")
-      : safe.push("The case is theirs. It is warm on that ship for the first time in years");
-  else not.push("The case is theirs, without his word");
-  if (f("ren") === "beaten") not.push("Ren. Alive, on her knees, and she knows your face");
-  else if (f("ren") === "dead") not.push("Ren. There will be one more cloth on the hearth");
-  else if (f("ren") === "never") safe.push("Ren. Shut behind a gate by a child");
-  if (f("hurt"))
-    not.push(
-      f("hurt") === 1
-        ? "One of the watch. They will tie a cloth for that too"
-        : `${f("hurt")} of the watch. They will tie cloths for them`,
-    );
-  if (f("kid") === "friend") out.push("You promised a child a seat in your ship");
-  if (f("swore")) out.push("You gave your word to say your house's name out loud");
-  know.push(
-    f("alarm")
-      ? "Eleven thousand people, by the pipes"
-      : f("vada") === "word"
-        ? "Vada. She will not say it"
-        : f("how") === "talk" && man === "left"
-          ? "Vada. She let you walk out, and she will remember that you did"
-        : "Nobody. They found an open grate, and a coat gone",
-  );
-  return [
-    ["Safe", safe],
-    ["Not safe", not],
-    ["Who knows you were there", know],
-    ["Still open", out],
-  ].filter(q => q[1].length);
-}
 const BIG_TITLES = {
   out: "Two aboard",
   deal: "A word for a word",
@@ -1134,13 +911,13 @@ STORY.splice(STORY.findIndex(s => s.id === "end"), 0, {
   id: "big",
   line: "",
   begin: () => {
-    if (bigSkip()) return;
+    if (bigSkip() || PLACE.id === "bigaway" || fact("big.over")) return;
     if (PLACE.id !== "bigship") placeStart("bigship");
     if (!BIG.left) hudLine("Find where they keep him");
   },
-  done: () => bigSkip() || !!BIG.over,
+  done: () => bigSkip() || !!BIG.over || !!fact("big.over"),
 }); // prettier-ignore
-const bigSkip = () => PLACE.id !== "bigship" && (fact("fall.choice") || fact("adrift.next")) !== "after";
+const bigSkip = () => PLACE.id !== "bigship" && PLACE.id !== "bigaway" && (fact("fall.choice") || fact("adrift.next")) !== "after";
 addEventListener("DOMContentLoaded", () => {
   // lying on the grating you see through it, not your own knees and hands
   const place = selfPlace, hands = handsPlace, lies = () => PLACE.id === "bigship" && BODY.y > 2.7 && BODY.low > 0.5 && bigIn([46.4, 28.9, 53.6, 35.6]) && !ACT && !BIG.busy; // prettier-ignore
@@ -1154,9 +931,9 @@ addEventListener("DOMContentLoaded", () => {
   };
   const end = MENUS.end;
   MENUS.end = () =>
-    PLACE.id !== "bigship" ? end() : [
+    !["bigship", "bigaway"].includes(PLACE.id) || QUEST.on ? end() : [
       [BIG_TITLES[fact("big.end")] || "One aboard", bigSum().map(([h, all]) => `<b>${h}</b><br>${all.join(".<br>")}.`).join("<br><br>")],
-      QUEST.on ? [["Stay aboard", () => questStay()], ["Start over", () => playFresh()]] : [["Once more", () => (bigForget(), playPart("bigship"))], ["Back to the start", () => ((HUD.end = false), menuOpen("start"))]],
+      [["Once more", () => (bigForget(), playPart("bigship"))], ["Back to the start", () => ((HUD.end = false), menuOpen("start"))]],
       "",
     ]; // prettier-ignore
 });
@@ -1171,7 +948,7 @@ BEDS.bigship = { tones: [73.4, 110, 146.8], air: 1.1, dark: 260, people: 0.25, l
 // what the save keeps of it (hung in by addLife's `keeps`)
 const bigSave = () => {
   const R = BIG;
-  return { coat: R.coat, bowl: R.bowl, kid: R.kid, kidGo: R.kidGo, oda: R.oda, need: R.need, heard: R.heard, vada: R.vada, met: R.met, man: R.man, pack: R.pack, alone: R.alone, peace: R.peace, hearth: R.hearth ? 1 : 0, faint: R.faint, left: R.left, fight: R.fight === "on" ? "" : R.fight, zone: R.zone, gone: R.foes.filter(f => f.dead && !f.off).map(f => f.post.id).concat(R.gone || []), grates: ["gDuct", "gShrine", "gVent", "lid"].filter(k => PLACE.L[k].aside) }; // prettier-ignore
+  return { coat: R.coat, bowl: R.bowl, kid: R.kid, kidGo: R.kidGo, oda: R.oda, need: R.need, heard: R.heard, vada: R.vada, met: R.met, man: R.man, pack: R.pack, alone: R.alone, peace: R.peace, hearth: R.hearth ? 1 : 0, faint: R.faint, left: R.left, fight: R.fight === "on" ? "" : R.fight === "last" ? "over" : R.fight, zone: R.zone, gone: R.foes.filter(f => f.dead && !f.off).map(f => f.post.id).concat(R.gone || []), grates: ["gDuct", "gShrine", "gVent", "lid"].filter(k => PLACE.L[k].aside), ...hearthSave() }; // prettier-ignore
 };
 function bigLoad(s) {
   const R = BIG, L = PLACE.L, m = bigWho("man"), v = bigWho("vada"); // prettier-ignore
@@ -1205,6 +982,8 @@ addLife("bigship", () => {
       { id: "pim", ...FOLK.pim, x: 32.2, z: 12.9, yaw: Math.PI },
       { id: "yun", ...FOLK.yun, x: 40.8, z: 13.2, yaw: Math.PI },
       { id: "bigkid", ...FOLK.bigkid, x: 39.2, z: 14.7, yaw: 0, seat: { x: 38.78, z: 14.7, h: 0.42, yaw: 0 }, arms: ["lap", "lap"] },
+      { id: "nila", ...FOLK.nila, x: HEARTH_NILA[0], z: HEARTH_NILA[1], yaw: 1.7 },
+      { id: "harl", ...FOLK.harl, x: HEARTH_HARL[0], z: HEARTH_HARL[1], yaw: 2.2 },
       { id: "ferro", ...FOLK.ferro, x: 24.6, z: 25.9, yaw: So, seat: { x: 24.6, z: 25.4, h: 0.45, yaw: So }, arms: ["lap", "lap"], drop: 0.2 },
     ],
     items: [],

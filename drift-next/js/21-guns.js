@@ -842,6 +842,8 @@ function gunsTick(dt, mine) {
   armsTick(dt, mine);
   G.light.on = G.flash > 0.35 ? G.light.on * Math.exp(-mine * 14) : 0;
   G.flash = Math.max(0, G.flash - mine * 13);
+  // (your first gun, out of empty hands)
+  if (!g && G.state === "swap" && G.next) ((G.id = G.next), (G.next = null), (G.up = 0), sfx(GUNS[G.id].up, null, 0.5), armsSaid(G.id));
   if (!g) return;
   G.rest = Math.max(0, G.rest - mine);
   G.blast = Math.max(0, G.blast - mine);

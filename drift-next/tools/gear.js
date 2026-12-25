@@ -15,6 +15,13 @@ const path = require("path");
   // helpers in the page
   await p.evaluate(() => {
     window.S = t => PLAYTEST.step(t);
+    // (his shop as on any other day: the first time you come in is tried by tools/heist.js)
+    const part = playPart;
+    playPart = (...a) => {
+      const r = part(...a);
+      factSet("tamo.shown", true);
+      return r;
+    };
     window.pick = t => {
       for (let i = 0; i < 60 && !(TALK.on && TALK.ready); i++) S(0.2);
       if (!TALK.on) return "no talk";

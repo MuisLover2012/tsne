@@ -53,6 +53,7 @@ addPlaceSteps("lane", function* () {
   const buoy = LANE_MESHES.buoy;
   for (let i = 0; i < 9; i++) { const x = -2350 + i * 245, z = i % 2 ? 46 : -46; S.things.push(spaceThing(buoy, [x, -12, z], [i, 0.1, 0.05], { still: false })); S.lights.push({ at: [x, -7, z], c: [1, 0.5, 0.17], reach: 70, size: 9 }); } // prettier-ignore
   P.bay = { bay, shell, leaves, jaws };
+  yield* crossSteps(P); // (what stands in her for the days in the lane, and the fleet outside: js/73-crossing.js)
   P.tick = dt => {
     departTick(dt);
     tick(dt);
@@ -85,9 +86,10 @@ function departReady(kit) {
 }
 function departTick(dt) {
   const A = HELM.away, H = HELM, S = SPACE.ship; // prettier-ignore
-  if (!A) return void fallLaneTick();
+  if (!A) return (crossFightTick(dt), void fallLaneTick());
   const man = PEOPLE.find(p => p.id === "man"),
     once = (n, f) => A.said < n && ((A.said = n), f());
+  if (A.cross && A.k === "glide") return void (crossGlide(dt, A) && departFight());
   if (man && !man.look_ && A.k !== "glide") personLook(man, [3, 1.4, 0]); // (he looks out ahead)
   if (H.on && H.k >= 1) A.t += dt;
   const t = A.t;
@@ -110,14 +112,16 @@ function departTick(dt) {
   if (A.k === "out" && (H.boosting || H.keys.boostpad || A.t > 9)) ((A.k = "burn"), sfx("shipheavy", null, 0.7), sfx("shipdash", null, 1));
   // half way down the lane she only glides: he sits down beside you (js/39b-fall.js)
   if (A.k === "burn" && S.at[0] > DEPART.glide - 2) ((A.k = "glide"), (A.t = 0), (H.boostOn = false));
-  if (A.k === "glide" && fallGlide(dt, A)) {
-    // there: the ship is hers again, and they come
-    H.away = null;
-    H.boostOn = false;
-    for (const l of PLACE.space.lights) if (l.bay || l.warn) l.on = 0;
-    PLACE.raid = "first";
-    spFightStart("first");
-  }
+  // (in the story that is three watches long: step "cross", js/73-crossing.js. Without it he says his piece, and they come)
+  if (A.k === "glide" && !(QUEST.on && (QUEST.step === "out" || QUEST.step === "cross")) && fallGlide(dt, A)) departFight();
+}
+// there: the ship is yours again, and they come
+function departFight() {
+  HELM.away = null;
+  HELM.boostOn = false;
+  for (const l of PLACE.space.lights) if (l.bay || l.warn) l.on = 0;
+  PLACE.raid = "first";
+  spFightStart("first");
 }
 // a step of flying while she leaves: along the bay, in a narrow lane of its own, then the long run
 function departFly(dt) {

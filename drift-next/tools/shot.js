@@ -1,4 +1,5 @@
 // Pictures of a place, without playing: node drift-next/tools/shot.js OUT "x,z,yaw,pitch[,low]" ... (--open: every unlocked door open; --place ID)
+require("./fast.js"); // (draws five times faster here)
 const { chromium } = require("playwright");
 const path = require("path");
 const args = process.argv.slice(2),

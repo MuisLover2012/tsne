@@ -191,8 +191,23 @@ function TOOLS() {
     J.until("the gun on the counter", 40, () => HEIST.lies);
     J.s(2);
     J.use("Take it", { then: 1.2 });
-    J.until("the story knows it", 6, () => QUEST.step === "show");
+    J.below();
     return true;
+  };
+  // it is empty: hears him out, and comes up again with the whole one. (The Deep Pledge itself is played by tools/grand-pledge.js: here only what it leaves behind)
+  J.below = () => {
+    J.s(3);
+    if (TALK.on) J.talk();
+    if (!gearHas("tackshell")) throw new Error("nothing won: " + fact("tamo.won"));
+    if (QUEST.step === "show") throw new Error("the story takes an empty gun for a whole one");
+    factSet("pledge.tamo", fact("tamo.won") === "stolen" ? "above" : "helped");
+    factSet("pledge.sethe", "friend");
+    PLEDGE.end = "yours";
+    pledgeArrived();
+    J.until("the story knows it", 6, () => QUEST.step === "show");
+    J.s(3);
+    J.note("GUN", `whole, by ${fact("heist.gun")}, he is a ${fact("tamo.end")}`);
+    J.to(11.1, -4.9);
   };
   J.know = (pieces, how) => { wantGun(); move("What you know"); for (const q of pieces) move(q); move(how); J.note("SHOP", `"${TRADE.said}" asks ${TRADE.on ? tradeAsk() : "nothing"}`); J.s(2.6); }; // prettier-ignore
   // through his back room while the kettle is on: a knock on the pipe, in low past the bell, the key, the case
@@ -216,7 +231,7 @@ function TOOLS() {
     if (TALK.on) throw new Error("Tamo caught the thief on the way out (he heard something; it happens now and then, no fault of the game): run it again");
     P.hold();
     J.note("HEIST", `${fact("heist.gun")}, caught ${fact("heist.caught") || 0} times`);
-    if (QUEST.step !== "show") throw new Error("the story does not see the gun: " + QUEST.step);
+    J.below();
   };
   // behind his counter with loud feet: he says it once, then he shouts, the gate falls, the guards come
   J.caught = pick => {

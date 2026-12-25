@@ -96,6 +96,7 @@ function TOOLS() {
         for (let n = 0; Math.hypot(px - BODY.x, pz - BODY.z) > (o.run ? 0.4 : 0.1); n++) {
           if (o.until && o.until()) return (P.hold(), true);
           if (TALK.on && !o.talking) return (P.hold(), "talk");
+          if (STAGE.on && !STAGE.on.free) { P.hold(); J.until("the scene to end", 90, () => !STAGE.on); n = 0; } // prettier-ignore
           BODY.yaw = Math.atan2(pz - BODY.z, px - BODY.x);
           BODY.pitch = 0;
           P.hold("KeyW" + (o.run ? " ShiftLeft" : "") + (o.low ? " KeyC" : ""));

@@ -22,8 +22,8 @@ function viewFar(by) {
 }
 // what you have on, as one word: another word, another figure (coat, cap and gloves: 38-gear)
 const viewWorn = () => (WEARS[HANDS.wear] ? HANDS.wear : "day") + (typeof gearOn === "function" && HANDS.wear !== "night" ? "," + gearOn("head") + "," + gearOn("hands") : "");
-// build your figure, a person of 12 in your own look, taken off the list of people
-function viewFigure() {
+// how your figure looks: your own look, in what you have on
+function viewLook() {
   const wear = WEARS[HANDS.wear] ? HANDS.wear : "day",
     own = typeof whoLook === "function" && fact("you.look") ? whoLook(wear === "night" ? "night" : "day") : { ...WEARS[wear === "night" ? "night" : "day"], skin: "w4", h: 1.76 }, // prettier-ignore
     // (a coat you found or bought, over what you are: 38-gear)
@@ -31,9 +31,14 @@ function viewFigure() {
     [, cap, gloves] = viewWorn().split(",");
   if (cap) Object.assign(look, { hat: "knit", cap: cap === "guardcap" ? [0.15, 0.2, 0.32] : [0.34, 0.24, 0.16], hoodDown: undefined });
   if (gloves) look.glove = "full";
+  return { ...look };
+}
+// build your figure, a person of 12 in your own look, taken off the list of people
+function viewFigure() {
+  const look = viewLook();
   const old = VIEW.p ? viewExtras() : []; // (what the last one held goes with him)
   if (VIEW.p) PLACE.movers = PLACE.movers.filter(m => m.who !== VIEW.p && !old.includes(m));
-  const p = personMake({ id: "you-outside", look: { ...look }, x: BODY.x, y: BODY.y, z: BODY.z, yaw: BODY.yaw, stance: { width: 0.12, free: [0.01, 0.03], toe: 0.12 } }); // prettier-ignore
+  const p = personMake({ id: "you-outside", look, x: BODY.x, y: BODY.y, z: BODY.z, yaw: BODY.yaw, stance: { width: 0.12, free: [0.01, 0.03], toe: 0.12 } }); // prettier-ignore
   PEOPLE.splice(PEOPLE.indexOf(p), 1);
   p.quiet = true;
   Object.assign(VIEW, { p, wear: viewWorn(), arms: [null, null], held: null, heldId: "", gun: null, guns: {}, yaw: BODY.yaw, sit: false });

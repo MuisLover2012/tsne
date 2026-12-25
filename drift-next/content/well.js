@@ -41,6 +41,7 @@ addPlaceSteps("well", function* () {
   // the car first: it stands in the shaft, whose rooms it goes through
   const car = room("car", [56.2, 0.4, 59.1, 3, D - 1, D + 2.7], [0.05, 0.05, 0.07]),
     pawn = room("pawn", [PAWN.x0 - 0.2, PAWN.z0 - 0.2, PAWN.x1 + 0.2, PAWN.z1 + 0.35, -0.5, 2.9], [0.07, 0.055, 0.035]), // (before the plaza, whose bounds go over it)
+    pawnup = typeof TUP === "object" ? room("pawnup", [TUP.x0 - 0.2, TUP.z0 - 0.2, TUP.x1 + 0.2, TUP.z1 + 0.07, TUP.y0 + 0.02, TUP.y1 + 0.2], [0.03, 0.026, 0.03]) : null, // (the dark over the shop: content/grand/tamo.js)
     pawnback = room("pawnback", [PBACK.x0, PBACK.z0 - 0.2, PBACK.x1 + 0.2, PBACK.z1 + 0.1, -0.5, 2.7], [0.055, 0.042, 0.032]), // (content/heist.js)
     crawl = room("crawl", [VENT.x0 - 0.1, PBACK.crawl[0] - 0.1, PBACK.x0, -5.95, -0.3, 1.5], [0.03, 0.026, 0.026]),
     lock = room("lock", LOCK_AT.map((v, i) => v - [LOCK_TO[0], LOCK_TO[1], LOCK_TO[0], LOCK_TO[1], 0, 0][i]), LOCK_AMB),
@@ -67,7 +68,7 @@ addPlaceSteps("well", function* () {
     box: (a, b, c, d, e, f, col, o) => r.box(a, b + y, c, d, e + y, f, col, o && o.pivot ? { ...o, pivot: [o.pivot[0], o.pivot[1] + y, o.pivot[2]] } : o),
     lamp: (x, h, z, o) => r.lamp(x, h + y, z, o),
   });
-  const W = { room, rooms, up, movers, doors, portals, plaza, top, pawn, pawnback, crawl };
+  const W = { room, rooms, up, movers, doors, portals, plaza, top, pawn, pawnup, pawnback, crawl };
   const P = plaza,
     MID = up(mid, M),
     DECK = up(top, D);

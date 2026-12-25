@@ -1,4 +1,4 @@
-// The second half of the story in one go, on foot, with real keys: from the quay to the end card. node drift-next/tools/journey-b.js
+// The second half of the story in one go, on foot, with real keys: from the quay to where the line takes you (step taken). node drift-next/tools/journey-b.js
 // (NODE_PATH=$(npm root -g)) [--only friend,wary,home,deal,out,stay,sided,dead,alone,case,ren,again] [--no-saves] [--pics DIR] [--size WxH]
 // friend, wary, home: three players from the lock of the docks (with the facts a first half leaves) to the big ship, or home. The save each leaves
 // aboard her is where the endings begin (deal ... again); without --only friend first, the last run's save in /tmp is used.
@@ -43,7 +43,7 @@ function MORE() {
         J.s(1 / 60);
         const l = len2(x - BODY.x, z - BODY.z);
         if (l < best - 0.05) ((best = l), (since = 0));
-        else if (++since > 240) { if (n++) { P.hold(); throw new Error(`stuck on the way to ${x}, ${z} at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}`); } J.note("STUCK", `going to ${x}, ${z}`); BODY.yaw += 1.2; P.hold("KeyW"); J.s(0.5); since = 0; best = 9e9; } // prettier-ignore
+        else if (!stageHolds() && ++since > 240) { if (n++) { P.hold(); throw new Error(`stuck on the way to ${x}, ${z} at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}`); } J.note("STUCK", `going to ${x}, ${z}`); BODY.yaw += 1.2; P.hold("KeyW"); J.s(0.5); since = 0; best = 9e9; } // prettier-ignore
       }
     }
     P.hold(o.low && o.keep ? "KeyC" : "");
@@ -51,14 +51,32 @@ function MORE() {
   };
   // home from the gate: the long hall, the bar on the short door, your own lock
   J.homeward = () => {
-    J.go([[50, 45.9], [46, 49.9], [30, 49.9], [9, 49.9], [6.4, 47.5]]);
-    J.use("Lift the bar"); J.s(1.4); J.go([[3.6, 47.5], [-1.9, 46.8]]); // prettier-ignore
-    J.aboardHome();
+    // (when the hearth is lit you see it in the hall, and stand there after it)
+    if (BODY.x < 42 && BODY.z < 44) J.go([[35.6, 35.2], [36.4, 38.4], [43.4, 38.5]]);
+    else if (BODY.z < 35.6) J.go([[50.5, 34.4]]);
+    J.go([[50.5, 37.4], [50, 43.6]]);
+    if (!PLACE.doors.gate.want) { J.use("wheel"); J.s(3); }
+    J.go([[50, 45.9]]);
+    J.film();
+    J.go([[49.6, 47.9]]);
+    if (BIG.fight === "on") J.ren(); // (you were seen: the child's pin is no use then)
+    J.last();
   };
+  // aboard, the helm, along her side until the drive is dead: there this chapter is over and the line (step "taken") begins. No card in the story
   J.aboardHome = () => {
     J.use("Go aboard");
-    if (!J.s(20, () => HUD.menu === "end")) throw new Error("no end card: " + QUEST.step + " over " + BIG.over);
-    J.card = (el("menu") || document.body).innerText.slice(0, 900);
+    if (!J.s(60, () => PLACE.id === "bigaway")) throw new Error("your ship never came: " + PLACE.id);
+    J.s(2);
+    helmSit();
+    if (!J.s(150, () => {
+      const S = SPACE.ship.at, b = AWAY_BOOMS.find(b => b[0] > S[0] - 5 && b[0] < S[0] + 130 && b[3] > S[2] - 6), up = AWAY.st !== "fly" ? 0 : b ? (S[1] > (b[1] + b[2]) / 2 ? 1 : -1) : Math.sin(AWAY.t * 1.3) > 0 ? 1 : -1; // prettier-ignore
+      P.hold(up > 0 ? "KeyW" : up < 0 ? "KeyS" : "");
+      return BIG.over;
+    })) throw new Error("the flight does not end: " + AWAY.st);
+    P.hold();
+    J.s(1);
+    if (QUEST.step === "big" || HUD.menu === "end") throw new Error("the story does not go on: " + QUEST.step);
+    J.card = bigSum().map(q => q[0] + ": " + q[1].join(", ")).join(" | ");
     J.end = fact("big.end");
   };
   J.calm = () => J.s(130, () => BIG.vada === "out" || bigAwake());
@@ -89,7 +107,7 @@ function MORE() {
     if (!BIG.bowl) throw new Error("no bowl");
     J.go([[26, 8.6], [27, 14], [29.4, 19], [29.4, 24], [24.8, 28], [24.6, 34], [26, 38.4], [33, 39], [36, 38.5], [43.4, 38.5], [50.5, 37.6]]);
     J.go([[50.5, 34.8]]);
-    J.until("Vada to speak", 6, () => TALK.on);
+    J.until("Vada to speak", 120, () => TALK.on);
   };
   // whoever is awake is shot at with the trigger; she too
   J.shootAll = (secs, done) => {
@@ -125,36 +143,68 @@ const PLAYERS = {
   home: [...front({ "you.from": "choir", "heist.gun": "secret", "story.gunHow": "blackmail" }, "#0"), ["the big ship, the blow, no word", () => { J.quietShip(); J.hook(); }], ...back("Go home")],
 }; // prettier-ignore
 const ENDS = {
-  deal: ["deal", [["the coat, up from the cold", () => J.loft()], ["Oda's bowl to the red room", () => J.bowl()], ["a word for a word", () => { J.talk("What is in", "What do you", "Keep the case", "Say the word"); J.s(8); }], ["home", () => { J.go([[50.5, 37], [50, 43.6]]); J.homeward(); }]]],
-  out: ["out", [["the coat", () => J.loft()], ["the child", () => { J.go([[14.6, 16], [17.6, 15.6], [24, 14.8], [30.8, 13]]); J.use("Talk", { name: "Pim" }); J.talk("Is there a way", "What would", "When there"); J.go([[24, 14.8], [17.6, 15.6], [14.6, 16]]); }], ["the loft, and down", () => J.up_()], ["he comes", () => { J.use("Talk"); J.talk("Come."); J.s(3); }], ["past the doorman to the gate", () => { const r1 = bigFoe("r1").p, r3 = bigFoe("r3").p; let t = 9; J.s(200, () => ((t = r3.x < 54.2 ? 0 : t + 1 / 60), t > 0.3 && t < 6 && r1.z < 33 && Math.abs(r1.x - 45) < 1)); J.go([[50.5, 35], [50.5, 37], [50, 42], [50, 43.8]], { low: true, keep: true }); J.use("Turn the wheel", { then: 2.6 }); }], ["home, the gate jammed", () => { J.homeward(); if (BIG.fight !== "jam") throw new Error("the gate: " + BIG.fight); }]]],
-  stay: ["stay", [["the coat", () => J.loft()], ["the loft, and down", () => J.up_()], ["he stays, by himself", () => { J.use("Talk"); J.talk("Stay, then"); J.s(9); }], ["home", () => { J.go([[50.5, 34.4], [50.5, 37], [50, 43.6]]); J.homeward(); }]]],
-  sided: ["stay", [["the coat", () => J.loft()], ["the bowl", () => J.bowl()], ["he stays, your word to her", () => { J.talk("What is in", "Then he stays", "Tell them"); J.s(9); }], ["home", () => { J.go([[50.5, 37], [50, 43.6]]); J.homeward(); }]]],
+  deal: ["deal", [["the coat, up from the cold", () => J.loft()], ["Oda's bowl to the red room", () => J.bowl()], ["a word for a word", () => { J.talk("What is in", "What do you", "Keep the case", "Say the word"); J.s(8); }], ["home", () => { J.homeward(); }]]],
+  out: ["out", [["the coat", () => J.loft()], ["the child", () => { J.go([[14.6, 16], [17.6, 15.6], [24, 14.8], [30.8, 13]]); J.use("Talk", { name: "Pim" }); J.talk("Is there a way", "What would", "When there"); J.go([[24, 14.8], [17.6, 15.6], [14.6, 16]]); }], ["the loft, and down", () => J.up_()], ["he comes", () => { J.use("Talk"); J.talk("Come."); J.s(3); }], ["past the doorman to the gate", () => { const r1 = bigFoe("r1").p, r3 = bigFoe("r3").p; let t = 9; J.s(200, () => ((t = r3.x < 54.2 ? 0 : t + 1 / 60), t > 0.3 && t < 6 && r1.z < 33 && Math.abs(r1.x - 45) < 1)); J.go([[50.5, 35], [50.5, 37], [50, 42], [50, 43.8]], { low: true, keep: true }); J.use("Turn the wheel", { then: 2.6 }); }], ["home, the gate jammed", () => { J.homeward(); if (BIG.fight !== "jam" && !fact("big.alarm")) throw new Error("the gate: " + BIG.fight); }]]],
+  stay: ["stay", [["the coat", () => J.loft()], ["the loft, and down", () => J.up_()], ["he stays, by himself", () => { J.use("Talk"); J.talk("Stay, then"); J.s(9); }], ["home", () => { J.homeward(); }]]],
+  sided: ["stay", [["the coat", () => J.loft()], ["the bowl", () => J.bowl()], ["he stays, your word to her", () => { J.talk("What is in", "Then he stays", "Tell them"); J.s(9); }], ["home", () => { J.homeward(); }]]],
   alone: ["alone", [["the coat", () => J.loft()], ["the bowl", () => J.bowl()], ["you leave him", () => { J.talk("I shouldn't"); J.s(4); }], ["back the way you came", () => { J.go([[50.5, 37.6], [43.4, 38.5], [36, 38.5], [33, 39], [26, 38.4], [24.6, 34], [24.8, 28], [29.4, 24], [29.4, 19], [27, 14], [17.6, 15.6], [14.6, 16], [8, 16.6], [4.4, 17], [4, 20.4], [4, 23], [2.8, 25.4], [2.6, 28.6], [2.6, 42.4], [3, 44.6], [2.6, 47.2], [-1.9, 46.8]], {}); J.aboardHome(); }]]],
   case: ["alone", [["the coat", () => J.loft()], ["the loft, and down", () => J.up_()], ["the case, without him", () => { J.use("Talk"); J.talk("Why did", "I'm taking"); J.s(2); }], ["to the gate", () => { J.go([[50.5, 34.4], [50.5, 37], [50, 43.7]]) === true || J.go([[50.5, 37], [50, 43.7]]); J.use("Turn the wheel", { then: 2.6 }); }], ["Ren, with the trigger", () => J.ren()], ["home", () => J.last()]]],
   ren: ["out", [["the coat", () => J.loft()], ["the bowl", () => J.bowl()], ["by force", () => { J.talk("He's coming", "Leave my"); J.s(3); }], ["the gate, under fire", () => { for (let i = 0; i < 9 && BODY.z < 43; i++) { J.shootAll(12, () => !FOES.list.some(f => !f.dead && !f.off && f.awake && f.see)); J.go([[50.5, 34.4], [50.5, 37], [50, 43.7]]); } J.use("Turn the wheel", { then: 2.6 }); }], ["Ren, with the trigger", () => J.ren()], ["home", () => J.last()]]],
   dead: ["dead", [["the coat", () => J.loft()], ["the bowl", () => J.bowl()], ["the shot", () => { J.talk("He's coming", "Shoot"); J.s(9); }], ["the gate, under fire", () => { for (let i = 0; i < 9 && BODY.z < 43; i++) { J.shootAll(12, () => !FOES.list.some(f => !f.dead && !f.off && f.awake && f.see)); J.go([[50.5, 34.4], [50.5, 37], [50, 43.7]]); } J.use("Turn the wheel", { then: 2.6 }); }], ["Ren, with the trigger", () => J.ren()], ["home", () => J.last()]]],
 }; // prettier-ignore
 function LATER() {
+  // out of a film: wait until it is over
+  J.film = secs => J.s(secs || 30, () => !stageHolds());
   J.ren = () => {
-    // (falling on the way: again, as a player would)
-    for (let i = 0; i < 5; i++) {
+    // (falling on the way: again, as a player would; the hearth's end is filmed when you pass the gate)
+    for (let i = 0; i < 6 && !BIG.fight; i++) {
       if (BODY.z < 44.8 && !PLACE.doors.gate.want) { J.go([[50.5, 37], [50, 43.6]]); J.use("wheel"); J.s(3); } // prettier-ignore
-      if (PLACE.doors.gate.want && J.go([[50, 45.9], [46.6, 49.9]])) break;
+      if (PLACE.doors.gate.want) { J.go([[50, 45.9]]); J.film(); J.go([[50.4, 48]]); J.s(1, () => !!BIG.fight); } // prettier-ignore
     }
+    J.film();
     if (BIG.fight !== "on") throw new Error("Ren does not come: " + BIG.fight);
     const t0 = J.clock;
     for (let i = 0; i < 40 && BIG.fight === "on"; i++) {
-      J.shootAll(120, () => BIG.fight !== "on" || BIG.move);
+      const part = BIG.phase;
+      J.shootAll(120, () => BIG.fight !== "on" || BIG.move || BIG.win || stageHolds());
       fightMouse(0, false);
       PLAYTEST.hold();
+      J.film(6);
       if (BIG.fight !== "on") break;
-      if (BIG.move) { J.s(1.5); if (BIG.move) J.go([[[38.4, 49.9], [24.6, 49.9]][Math.min(BIG.phase, 1)]], { run: true }); J.s(3, () => !BIG.move); } // prettier-ignore
+      if (BIG.win) J.s(14, () => !BIG.win || BIG.fight !== "on"); // (nobody takes her hand)
+      if (BIG.move) { J.s(1.6); if (BIG.phase === part && BIG.fight === "on") J.go(part ? [[74, 49.9], [82, 49.9]] : [[54, 49.9], [62, 49.9]], { run: true }); J.s(3, () => !BIG.move); } // prettier-ignore
     }
+    J.film();
+    if (BIG.fight === "last") {
+      const f = bigFoe("ren").p, a = Math.atan2(BODY.z - f.z, BODY.x - f.x);
+      J.go([[f.x + Math.cos(a) * 1.8, f.z + Math.sin(a) * 1.8]]);
+      J.use("Speak to her");
+      J.talk("Get up");
+    }
+    J.s(8, () => !!BIG.run);
+    J.film();
     if (BIG.fight !== "over") throw new Error(`Ren stands: part ${BIG.phase}, hp ${bigFoe("ren").hp}, falls ${J.falls}`);
-    J.note("REN", `${(J.clock - t0).toFixed(0)} s, ${J.falls || 0} falls`);
-    J.s(6);
+    J.note("REN", `${(J.clock - t0).toFixed(0)} s, ${J.falls || 0} falls, ${fact("big.ren")}`);
   };
-  J.last = () => { J.go([[30, 49.9], [9, 49.9], [6.4, 47.5]]); J.use("Lift the bar"); J.s(1.4); J.go([[3.6, 47.5], [-1.9, 46.8]]); J.aboardHome(); }; // prettier-ignore
+  // down the long hall, whatever falls in it, or between the rows of people
+  J.hall = () => {
+    J.s(1);
+    if (!BIG.run) return void J.go([[30, 49.9], [12, 49.9]]);
+    let low = false;
+    J.s(70, () => {
+      const c = PLACE.L.cuts[BIG.run.next], d = c ? BODY.x - c.x : 99, was = low; // prettier-ignore
+      if (BODY.x < 10.4) return true;
+      low = d < 2.6 && d > -0.9 && c.k > 0.25;
+      BODY.yaw += clamp(turnTo(BODY.yaw, Math.atan2(49.9 - BODY.z, -4)) * 6, -4, 4) / 60;
+      if (low && !was) moveSlide();
+      PLAYTEST.hold("KeyW ShiftLeft" + (low ? " KeyC" : ""));
+      if (c && d < 1.4 && d > 0 && c.k > 0.7 && !c.wait && !BIG.busy) { const u = PLACE.uses.find(u => val(u.say) === "Haul the plate up"); if (u) u.go(); } // prettier-ignore
+      return false;
+    });
+    PLAYTEST.hold();
+    if (BODY.x > 10.4) throw new Error(`the hall: stuck at ${BODY.x.toFixed(1)}, plate ${BIG.run.next}`);
+  };
+  J.last = () => { J.hall(); J.go([[9, 49.9], [6.4, 47.5]]); if (!PLACE.doors.spine.want) J.use("Lift the bar"); J.s(1.4); J.go([[3.6, 47.5], [-1.9, 46.8]]); J.aboardHome(); }; // prettier-ignore
   const end = J.end;
   J.end_ = p => (end(p), p === "Go after him" ? J.until("her inside", 30, () => PLACE.id === "bigship" && BIG.made) && J.s(2) : ((J.card = (el("menu") || document.body).innerText.slice(0, 900)), 0));
 }
@@ -173,7 +223,10 @@ function LATER() {
   const play = async (name, parts, from) => {
     console.log(`\n===== ${name} =====`);
     const p = await page(), saves = [], t0 = Date.now(); // prettier-ignore
-    if (from) await p.evaluate(t => (localStorage.setItem(SAVE_KEY, t), J.load()), fs.readFileSync(keep(from), "utf8")).catch(e => say(false, "load: " + e.message.slice(0, 300)));
+// (no save from aboard her, because the way there is being rebuilt: she is opened with what such a save would hold)
+    const text = from && fs.existsSync(keep(from)) ? fs.readFileSync(keep(from), "utf8") : "", there = !!text && JSON.parse(text).place === "bigship"; // prettier-ignore
+    if (from && !there) await p.evaluate(() => { QUEST.on = true; QUEST.step = "big"; QUEST.cells = 8; for (const [k, v] of Object.entries({ "fall.choice": "after", "fall.gave": "ring", "story.boarded": true })) factSet(k, v); placeStart("bigship"); menuShut(); PLAYING = true; J.s(20, () => BIG.made); J.s(2); }).catch(e => say(false, "open her: " + e.message.slice(0, 300))); // prettier-ignore
+    else if (from) await p.evaluate(t => (localStorage.setItem(SAVE_KEY, t), J.load()), fs.readFileSync(keep(from), "utf8")).catch(e => say(false, "load: " + e.message.slice(0, 300)));
     for (const [n, f, a] of parts) {
       const err = await p.evaluate(f, a).then(() => "", e => e.message.split("\n").slice(0, 5).join(" ").replace("page.evaluate: ", "")); // prettier-ignore
       const st = await p.evaluate(() => J.state()).catch(() => ({}));

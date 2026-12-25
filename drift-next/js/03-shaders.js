@@ -89,9 +89,11 @@ float lampSees(int i, vec3 p, float bias, out float r) {
   if (L[i].info.z >= 0. && k > 0.) k *= texture(uMoving, vec4(q.xy, L[i].info.z, q.z));
   return k;
 }
-float lampFade(int i, float d) { float k = clamp(1. - d / L[i].pos.w, 0., 1.); return k * k / (1. + d * d * .55); }
+// (a lamp with beam, dir.w below zero: its light stays together, so it hardly gets weaker, and ends at the edge of its map)
+float lampFade(int i, float d) { float k = clamp(1. - d / L[i].pos.w, 0., 1.); return L[i].dir.w < 0. ? k : k * k / (1. + d * d * .55); }
 // lamp i seen from the way l (from the lamp to the point): a panel shines most straight ahead and nothing sideways, a spot has an edge
 float lampAim(int i, vec3 l) {
+  if (L[i].dir.w < 0.) return 1.;
   float c = dot(l, L[i].dir.xyz);
   return L[i].dir.w > 0. ? smoothstep(L[i].dir.w, mix(L[i].dir.w, 1., .35), c) : smoothstep(-.12, .75, c);
 }
@@ -105,6 +107,7 @@ const SCENE_FS =
   `
 in vec3 vW, vN, vTu, vTv; in vec2 vQ; flat in vec2 vS; flat in vec4 vCol, vMat; flat in float vOn, vRim; in vec3 vP; flat in vec3 vO;
 flat in int vRoom;
+uniform int uRings; uniform vec4 uRing[4]; uniform vec3 uRingC[4]; // the small lamps on the iron rings (79-collar): where and how far, colour
 uniform vec3 uEye; uniform int uTaps, uMost; // uTaps: 4, 2 or 1 looks at each shadow; uMost: the most lamps a point is lit by
 struct RoomL { vec4 amb, cells; ivec4 grid; };
 layout(std140) uniform Rooms { RoomL RL[${ROOMS_ROOM}]; };
@@ -260,6 +263,10 @@ void main() {
     }
     col += L[i].col.rgb * sp * nl * s * f * mix(vec3(.6), c * 5., .5) * (1. - rim); fall += L[i].col.rgb * (nl * s * f + round_);
   }
+  for (int j = 0; j < uRings; j++) {
+    vec3 to = uRing[j].xyz - W; float d = length(to), f = clamp(1. - d / uRing[j].w, 0., 1.);
+    if (f > 0.) fall += uRingC[j] * (max(dot(NR, to / d), 0.) * .88 + .12) * f * f / (.05 + d * d);
+  }
   // bare metal shows by the lamps' light; where they do not reach, an edge is hardly there
   rim *= .06 + .94 * smoothstep(.03, .5, dot(fall, vec3(.4, .5, .1)));
   col = mix(col, bare * uAmb, rim) + fall * mix(c, bare, rim);
@@ -288,6 +295,7 @@ const FULL_VS = `out vec2 vUv; void main() { vUv = vec2(gl_VertexID & 1, gl_Vert
 const AIR_FS =
   `
 in vec2 vUv; uniform sampler2D uDepth, uMain; uniform mat4 uView; uniform vec3 uEye, uFwd, uAcross, uUpward; uniform float uHaze, uPix; uniform vec2 uSize, uLens;
+uniform ivec2 uBeam; uniform vec2 uBeamK; // strong beams in the air (lamps with beam), -1: none; how thick the air is in them
 uniform ivec3 uSteps; uniform int uAir[4]; uniform vec4 uAirK; uniform float uTime; // uSteps: samples for corners, air, mirror
 out vec4 o;
 ` +
@@ -323,6 +331,21 @@ void main() {
         if (f > .002) air += L[i].col.rgb * f * lampSees(i, p, .0004, r); }
     }
     air *= st * uHaze * vec3(1.15, .92, .85);
+  }
+  for (int b = 0; b < 2; b++) { // a beam: only the stretch of the look that is inside it is walked, however long the hall
+    int i = uBeam[b]; if (i < 0) break;
+    vec4 p0 = L[i].mat * vec4(uEye, 1.), p1 = L[i].mat * vec4(dir, 0.); float t0 = 0., t1 = min(dist, 88.), r;
+    for (int k = 0; k < 4; k++) { // the four sides: w - s > 0
+      float s = k < 2 ? 1. : -1.; int a = k & 1; float u = p0.w - s * p0[a], v = p1.w - s * p1[a];
+      if (abs(v) < 1e-6) { if (u < 0.) t1 = -1.; } else if (v > 0.) t0 = max(t0, -u / v); else t1 = min(t1, -u / v);
+    }
+    float u = p0.z + p0.w, v = p1.z + p1.w; // (and not before its map begins)
+    if (v > 1e-6) t0 = max(t0, -u / v); else if (v < -1e-6) t1 = min(t1, -u / v); else if (u < 0.) t1 = -1.;
+    if (t1 <= t0) continue;
+    int m = uSteps.y > 5 ? 16 : 8; float st = (t1 - t0) / float(m), g = 0.;
+    for (int k = 0; k < m; k++) { vec3 p = uEye + dir * (t0 + (float(k) + r0) * st); float s = lampSees(i, p, .0002, r);
+      g += s * smoothstep(1., .72, r) * lampFade(i, length(p - L[i].pos.xyz)) * (.55 + .9 * noise(p.xz * .5 + vec2(uTime * .13, p.y * .7))); }
+    air += L[i].col.rgb * (1. - exp(-g * st * uBeamK[b])) * .5;
   }
   if (uSteps.z > 0 && wet > .05) {
     vec3 rd = normalize(reflect(dir, vec3(0, 1, 0)) + (vec3(noise((P + uEye).xz * 14.), 0., noise((P + uEye).zx * 14.)) - .5) * vec3(.05, 0., .05));

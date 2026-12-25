@@ -58,7 +58,7 @@ function useLook(cam) {
     for (let i = 0; i < U.length; i++) {
       const u = U[i];
       rank[i] = 99;
-      if (u.off && u.off()) continue;
+      if (typeof u.off === "function" && u.off()) continue;
       const at = val(u.at),
         x = at[0] - cam.eye[0],
         y = at[1] - cam.eye[1],

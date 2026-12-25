@@ -274,7 +274,7 @@ function* fallBuild(P, helm, hold, K) {
   P.space.things.push(thing);
   P.eyeRoom = () => (HELM.kit && CAM.eye[2] < -1.9 && CAM.eye[2] > -2.7 && CAM.eye[0] > CRAWL.x0 - 0.5 && CAM.eye[0] < CRAWL.x1 + 0.5 && CAM.eye[1] < 1.1 && !ADR.vac ? HELM.kit.hold : null); // (in the wall)
   F.big = { thing, on: false, lit: 0, eye: 0, beam: 0 };
-  yield;
+  yield* arriveBuild(P, hold); // (what hangs under her, and what the blow does to the cabin: 74)
 }
 // the package is on his back until they have taken him: you see it go (content/story.js draws it on the way here)
 function fallPack() {
@@ -294,7 +294,7 @@ function fallReady() {
   F.big.beam = 0;
   F.big.thing.hidden = true;
   for (const g of F.glass) g.m.hidden = true;
-  PLACE.space.draw = t => (helmDraw(t), fallDraw(t));
+  PLACE.space.draw = t => (helmDraw(t), fallDraw(t), arriveDraw(t));
   if (PLACE.kit.lock) PLACE.kit.lock.door.want = PLACE.kit.lock.door.open = 0;
 }
 
@@ -413,7 +413,7 @@ function fallBigTick(dt) {
   if (t > T.dead) adOnce("dead", () => (sfx("shipalarm", null, 0.3), hudTell(down ? "Something has hold of her nose. She turns." : "The stick does nothing. She turns by herself.", 4), hudLine("")));
   if (t > T.come + 0.8) adOnce("stars", () => (man && (personLook(man, [8, 2.2, 0]), say(man, "Runner. The stars are going out.", 2.6)), adMuffle(1)));
   if (t > T.lamps) adOnce("hush", () => adMuffle(2));
-  if (t > T.lamps + 3.2) adOnce("one", () => man && (adMuffle(1), say(man, "That's one ship. All of that is one ship.", 3)));
+  if (t > T.lamps + 3) adOnce("one", () => (adMuffle(1), arriveTwoShips(man)));
   if (t > T.charge - 1.4) adOnce("come", () => man && say(man, M.big, 3));
   // the picture over the desk: marks where nothing is, then a dark that eats it from the edge, then nothing
   if (t > T.dead - 1.4) {
@@ -471,6 +471,7 @@ function fallDraw(time) {
       const x = lerp(BULK.x1 + 120, BULK.x0 + 40, (i + 0.5) / n), hurt = x > -430 && x < -160; // prettier-ignore
       if (hurt) continue;
       for (const q of [-1, 1]) {
+        if (q < 0 && F.shadow && ARRIVE.u && ARRIVE.u.path && Math.abs(x - ARRIVE_LOCK.x) < 130) continue; // (you hang there now: 74)
         const p = hullAt(x, -72, q * 246, FALLP), c = FALL_LAMP[+(i % 9 === 4)]; // prettier-ignore
         spaceSprite(0, p[0], p[1], p[2], p[0], p[1], p[2], 13, c[0] * on, c[1] * on, c[2] * on);
         spaceSprite(0, p[0], p[1], p[2], p[0], p[1], p[2], 3.2, 2 * on, 1.6 * on, 1.1 * on);
@@ -507,6 +508,7 @@ function fallBoardBegin() {
   const F = FALL, A = ADR, H = HELM, man = adMan("man"), thrown = H.on; // prettier-ignore
   H.plates = 1;
   helmBreak(4);
+  arriveHit(thrown);
   F.wake = null;
   hudTell("", 0.1);
   if (TALK.on) ((TALK.done = null), talkShut());
@@ -537,7 +539,7 @@ const FALL_TALK_PUSH = () => ({
       say: ["That's a torch. We have as long as the door has.", "It's me they want. They don't know there is a you."],
       opts: [
         ["We fight them. I have the gun", "fight"],
-        ["Where do we hide?", "hide"],
+        [arriveKnows() ? "I know the hole in the wall. I've had my hands in it" : "Where do we hide?", arriveKnows() ? "known" : "hide"],
         ["Then go out to them. They'll leave me alone", "cold", () => (typeof withJudge === "function" && withJudge(-1), factSet("adrift.word", "no"))],
         ["Lock teams go in threes. I can take the first", "guard", null, { need: () => isFrom("guard"), tag: "Guard" }],
         ["I could jam that door. Two minutes", "tinker", null, { need: () => isFrom("tinker"), tag: "Tinker" }],
@@ -545,6 +547,7 @@ const FALL_TALK_PUSH = () => ({
     },
     fight: { say: ["Three in the lock. Three hundred behind them.", "Live. That's the harder job. Come here."] },
     hide: { say: ["We don't. You do. Runners always have a hole. This is yours."] },
+    known: { say: [fact("cross.wall") === "rigged" ? "Then you know what happened to the last one who trusted it." : "Then you know who sat in it before you. Sit stiller than he did.", "Come here."] },
     cold: { say: ["I'd got that far myself. But if they see you, they'll ask you things. Come here."] },
     guard: { say: ["And the second takes you. You know the count. Come here."] },
     tinker: { say: ["We have half of one. Come here."] },
@@ -597,7 +600,7 @@ function fallPushTick(dt) {
     sfx("locked", [CRAWL.x, 0.4, -2], 0.8);
     F.s = 0;
     F.push = -1;
-    if (man) ((man.leanWant = 0), personWalk(man, [[-2.6, -0.75]], 1.1, 1.75), personLook(man, [-3.3, 1.5, 1]));
+    if (man) ((man.leanWant = 0), personWalk(man, [[-3.2, -0.75]], 1.1, 1.6), personLook(man, [-3.3, 1.5, 1]));
     F.torch = Math.max(F.torch, 0.84);
     hudTell(adKeys("W: closer to the slit. S: back from it.", "Left stick: closer to the slit, or back.", "Left thumb: closer to the slit, or back."), 5);
   }
@@ -618,6 +621,7 @@ function fallSlitTick(dt) {
     // the last of the line: a kick, and the steps of the door go up with a scream. Cold light, smoke, three shapes
     F.gone = true;
     F.in = s;
+    arriveDoorGoes();
     L.door.want = 1;
     L.door.rate = 2.6;
     doorSet(PLACE.doors.hatch, true);
@@ -629,7 +633,9 @@ function fallSlitTick(dt) {
   if (!F.gone) return void (F.s = Math.min(F.s, 2.5));
   if (!F.t0) F.t0 = s;
   const q = s - F.in, p = q - dt, on = a => q >= a && p < a; // prettier-ignore
-  if (on(0.8)) for (const [m, x, z, x1, z1, wait, y] of [[lead, -3.3, 1.9, -2.75, 0.28, 0, -0.9], [grab, -3.35, 2.0, -3.5, 0.35, 1.3, -1.0], [third, -3.3, 2.0, -3.3, 1.35, 3, -Math.PI / 2]]) if (m) worldAfter(wait, () => ((m.hidden = false), personPlace(m, x, z, -Math.PI / 2), (m.leanWant = 0), personWalk(m, [[-3.3, 0.7], [x1, z1]].slice(z1 > 1 ? 1 : 0), 0.95, y), m === lead && personLook(m, () => man.neck.p))); // prettier-ignore
+  if (on(0.8)) for (const [m, x, z, x1, z1, wait, y] of [[lead, -3.3, 1.75, -2.75, 0.28, 0.9, -0.9], [grab, -3.62, 2.0, -3.5, 0.35, 1.7, -1.0], [third, -3.0, 2.05, -3.3, 1.35, 3, -Math.PI / 2]]) if (m) ((m.hidden = false), personPlace(m, x, z, -Math.PI / 2), worldAfter(wait, () => ((m.hidden = false), personPlace(m, x, z, -Math.PI / 2), (m.leanWant = 0), personWalk(m, [[-3.3, 0.7], [x1, z1]].slice(z1 > 1 ? 1 : 0), 0.95, y), m === lead && personLook(m, () => man.neck.p)))); // prettier-ignore
+  if (q < 4.5 && !want) F.lean += (0.7 - F.lean) * (1 - Math.exp(-2.5 * dt)); // (you can't help it: you look)
+  if (on(5.6)) (personWalk(man, [[-2.6, -0.75]], 0.8, 1.75), personLook(man, () => lead.neck.p)); // (he steps between them and the wall)
   if (on(4.2)) say(lead, fallFact("downed") && M.lost ? M.lost : M.come, 2.8);
   if (on(8.3)) say(man, trust ? "I flew her. There was nobody else would." : "There was a runner. Went out with the glass.", 2.8);
   if (on(11.6)) say(lead, "Look round.", 1.4);
@@ -810,47 +816,15 @@ function fallShadowOpen() {
   const F = FALL, S = SPACE.ship, d = [Math.cos(S.yaw), 0, Math.sin(S.yaw)]; // prettier-ignore
   F.shadow = { t: 0, over: 0, dir: d, side: [-d[2], 0, d[0]], yaw: S.yaw };
   F.wake = { t: 0, k: 0, dir: d, side: [-d[2], 0, d[0]] };
+  const K = PLACE.adrift; // (the wreck lies far behind by now)
+  PLACE.portals = PLACE.portals.filter(p => !p.rooms.includes(K.out));
   worldNear("bigship");
   return F.shadow;
 }
 function fallShadowTick(dt) {
-  const F = FALL, A = ADR, W = F.shadow, S = SPACE.ship, H = HELM; // prettier-ignore
-  W.t += dt;
-  H.kit.sun.on *= 1 - F.eclipse;
-  if (F.docked) return;
-  const t = W.t, near = smooth(clamp((t - 3) / 24, 0, 1)), f = lerp(5200, -120, 1 - (1 - near) ** 1.5), up = lerp(620, 330, near); // prettier-ignore
-  F.wake.t += dt;
-  F.wake.k = clamp(t / 2, 0, 1) * clamp((30 - t) / 6, 0, 1);
-  hullPut(S.at[0] + W.dir[0] * f, S.at[1] + up, S.at[2] + W.dir[2] * f, W.yaw, 1, 0);
-  F.eclipse = smooth(clamp((t - 14) / 9, 0, 1));
-  if (t > 1.5) adOnce("wake", () => hudTell("Her wake. Still warm.", 3));
-  if (t > 9) adOnce("shade", () => hudTell("There she is. She has not seen you. You are smaller than her lamps.", 4));
-  if (t > 15 && !W.asked) {
-    W.asked = true;
-    talkOpen({ name: "Their radio", voice: "tired", id: "radio", at: [2.1, 1.15, 0] }, adMeets().machine ? FALL_RADIO(true) : FALL_RADIO(false), () => (W.over = 0.01)); // prettier-ignore
-  }
-  if (fallFact("shadow") === "dark") A.power = 0.05;
-  if (W.over > 0) W.over += dt;
-  if (W.over > 0 && t > 27) {
-    W.end = (W.end || 0) + dt;
-    if (W.end > 1.5) adOnce("lock", () => (sfx("adtear", null, 0.25), hudTell(fallFact("shadow") === "dark" ? "A freight lock, low on her side. Nobody at it." : "A freight lock, low on her side. Its lamp comes on.", 4)));
-    if (W.end > 4.5) adOnce("dock", () => (sfx("fallclamp", null, 0.8), (A.joltV[1] -= 0.9), (A.joltV[2] += 0.5)));
-    if (W.end > 6) {
-      F.docked = true;
-      H.hold = 0;
-      A.power = 0.45;
-      hullPut(S.at[0] + W.side[0] * 236, S.at[1] + 70, S.at[2] + W.side[2] * 236, W.yaw, 1, 0); // (her side stands before your lock)
-      A.go = "docked";
-      W.over = 0;
-      F.shadowEnd = true;
-      PLACE.kit.lock.door.want = 1;
-      PLACE.kit.lock.door.rate = 0.62;
-      adRise();
-      hudLine("Go into the lock, and shut the door behind you");
-      worldNear("bigship", true);
-      if (QUEST.on) saveNow();
-    }
-  }
+  FALL.wake.t += dt;
+  HELM.kit.sun.on *= 1 - FALL.eclipse;
+  if (!FALL.docked) arriveShadowTick(dt, FALL.shadow); // (js/74-bigarrive.js: under her, her lamps, the mooring)
 }
 const FALL_RADIO = machine => ({
   start: "a",

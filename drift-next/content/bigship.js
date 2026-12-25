@@ -6,12 +6,14 @@
 //   shrine  x 18..42, z 20.5..44.5, 13 high: the hall of the dead reactor. Gallery on the east, from it the loft
 //   ring    x 42.5..58, z 22..44.5: the guards' way round the holding room. Door "ring" from the shrine, door "gate" south to the spine
 //   hold    x 47.4..53.6, z 28.9..35.6: the room with him, a door on its south side; loft over it (floor at 3.0): you lie on its grating and hear them
-//   spine   x 5.5..60, z 45..54.5, 8 high: the way out along her windows, straight back to your ship
+//   spine   x 5.5..99, z 45..54.5, 8 high: the way out along her windows, straight back to your ship (the fight and the run in it: js/76-bigrun.js)
 // What happens there: js/44-boarding.js. Facts: NOTES-4.md, "Boarding"
 const BIGC = { bone: [0.47, 0.41, 0.33], rust: [0.42, 0.24, 0.15], ochre: [0.55, 0.38, 0.17], wine: [0.36, 0.15, 0.14], ash: [0.33, 0.32, 0.34], ink: [0.15, 0.16, 0.2], teal: [0.18, 0.29, 0.3], wall: [0.35, 0.31, 0.3], ice: [0.4, 0.46, 0.5], core: [0.2, 0.19, 0.21], old: [0.33, 0.25, 0.21], red: [0.48, 0.17, 0.11] }; // prettier-ignore
 const BIG_G = 3; // how high the gallery and the loft are
 const BIG_CORE = [30, 32.6]; // the middle of the dead reactor
 
+// the long hall: its end, its five frames (from your ship eastward), the gallery's height and pieces, the pane that breaks, how high the window plates hang
+const BIG_HALL = { x1: 99, cuts: [12.8, 26.6, 40.4, 58.4, 78.4], gallery: 3.9, walks: [[13.2, 26.2], [27, 40], [40.8, 58], [58.8, 78], [78.8, 98.8]], pane: [66.45, 71.05], up: 5.85 }; // prettier-ignore
 var BIGLOCK = [1.35, 0, 43]; // from your ship's lock (39b) to the place it takes here
 
 // ---------- who lives here ----------
@@ -48,6 +50,28 @@ function bigRib(r, ax, at, u0, dir, high, reach, c, o = {}) {
     const turn = ax ? [a, 0, 0] : [0, 0, -a], s = { wear: 1, solid: false, turn }; // prettier-ignore
     box(mu - t / 2, my - l, at - 0.17, mu + t / 2, my + l, at + 0.17, c, s);
     if (i % 2) box(mu - t / 2 - 0.04, my - 0.12, at - 0.22, mu + t / 2 + 0.04, my + 0.12, at + 0.22, 15, s);
+  }
+}
+// the old light-line in that same rib: a dark channel up its inner face, and the pieces the light grows along, one after another (Hearth, 75).
+// out: a list that gets { at, dir: the way it runs, turn, l: how long, n: which piece, rib }
+function bigRibLine(r, movers, out, rib, ax, at, u0, dir, high, reach, o = {}) {
+  const n = 7, t = o.thick || 0.42, w = 0.07, room = r; // prettier-ignore
+  const pt = k => { const a = (k / n) * Math.PI * 0.5; return [u0 + dir * reach * (1 - Math.cos(a)), 2.2 + (high - 2.2) * Math.sin(a)]; }; // prettier-ignore
+  const put = (u, y, l, a, k) => {
+    const turn = ax ? [a, 0, 0] : [0, 0, -a], x = ax ? at : u, z = ax ? u : at, f = dir * t * 0.5; // prettier-ignore
+    const bar = (m, x0, y0, z0, d, ww, y1, c, p) => (ax ? m.box(x0 - ww, y0, z0 + (dir > 0 ? 0 : -d), x0 + ww, y1, z0 + (dir > 0 ? d : 0), c, p) : m.box(x0 + (dir > 0 ? 0 : -d), y0, z0 - ww, x0 + (dir > 0 ? d : 0), y1, z0 + ww, c, p)); // prettier-ignore
+    const fx = ax ? x : x + f, fz = ax ? z + f : z; // (its face, before it is turned about the middle of the piece)
+    bar(r, fx, y - l + 0.03, fz, 0.03, w + 0.035, y + l - 0.03, [0.13, 0.12, 0.14], { wear: 0.4, solid: false, turn, pivot: [x, y, z] });
+    const m = new Mover("rib" + rib + ":" + k, room, [x, y, z]);
+    bar(m, ax ? 0 : f, 0, ax ? f : 0, 0.046, w, 2 * l, [1, 0.56, 0.2], { glow: 0.32, solid: false, lampless: true });
+    Object.assign(m, { hidden: true, bundle: "hearth", mat: matMove(0, -9, 0) });
+    const q = quatTurn(turn);
+    movers.push(m), out.push({ m, q, at: [x, y, z], l, n: k, rib });
+  };
+  put(u0 + dir * t * 0.5, 1.33, 0.9, 0, 0);
+  for (let i = 0; i < n; i++) {
+    const [p, q] = [pt(i), pt(i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) / 2 + 0.02; // prettier-ignore
+    put((p[0] + q[0]) / 2 + dir * t * 0.4, (p[1] + q[1]) / 2, l, Math.atan2(q[0] - p[0], q[1] - p[1]), i + 1);
   }
 }
 // a hanging cloth, its top at y, l long, w wide along x (ax 0) or z (1), its foot ragged
@@ -142,7 +166,7 @@ addPlaceSteps("bigship", function* () {
     loft = room("loft", [42.25, 28.6, 53.9, 36, 2.72, 4.8], [0.11, 0.095, 0.1]),
     hold = room("holding", [47.2, 28.7, 53.8, 35.85, -1, 2.72], [0.13, 0.1, 0.09]),
     ring = room("ring", [42.25, 21.75, 58.3, 44.75, -1, 3.2], warm1),
-    spine = room("spine", [5.25, 44.75, 60.3, 80, -4, 12], [0.12, 0.118, 0.155], { haze: 0.0026, cell: 7, tall: 9 }),
+    spine = room("spine", [5.25, 44.75, BIG_HALL.x1 + 0.3, 80, -4, 12], [0.12, 0.118, 0.155], { haze: 0.0026, cell: 7, tall: 9 }),
     rooms = [shrine, mine, lock, ways, duct, cold, deck, vent, loft, hold, ring, spine]; // (the first: where the shots' lamps are kept)
   const link = (a, b) => (a.sees.push(b), b.sees.push(a));
   link(mine, lock), link(lock, ways), link(lock, spine), link(ways, duct), link(ways, cold), link(cold, deck), link(duct, shrine), link(deck, shrine), link(deck, vent), link(vent, ring), link(shrine, ring), link(shrine, loft), link(loft, hold), link(ring, hold), link(ring, spine);
@@ -175,7 +199,8 @@ addPlaceSteps("bigship", function* () {
   // ---- the outer ways: pipes, ribs, frost; two old machines that cut it into lanes ----
   {
     const r = ways, h = 3.9, W = { c: [0.31, 0.32, 0.36], worn: 0.42, mix: 0.4 }; // prettier-ignore
-    deckAndRoof(r, 1, 22, 12, 45, h, { plate: 1.3, worn: 1, c: [0.24, 0.24, 0.27], gone: [[6, 30], [3, 40]], hang: [[9, 26]], roof: [0.13, 0.13, 0.17] });
+    { const F = { plate: 1.3, worn: 1, c: [0.24, 0.24, 0.27], gone: [[6, 30], [3, 40]], hang: [[9, 26]], roof: [0.13, 0.13, 0.17] }; deckAndRoof(r, 1, 22, 12, 42.6, h, F), deckAndRoof(r, 1, 44.2, 12, 45, h, F), r.box(1, h, 42.6, 12, h + 0.25, 44.2, [0.09, 0.1, 0.17], { wear: 0.2 }); for (let i = 0; i < 8; i++) r.box(1.03 + i * 1.375, h - 0.04, 42.63, 2.345 + i * 1.375, h, 44.17, F.roof, { wear: 0.9, solid: false }); } // prettier-ignore
+    arriveTrench(r, movers, L), arriveNook(r, movers, L); // (bars over the low passage, and somebody's bed on the warm pipe: 74)
     yield;
     const n = hullWall(r, "N", 22, 1, 12, h, [[3.36, 4.64, 2.17]], { ...W, top: 2.21 }), s = hullWall(r, "S", 45, 1, 12, h, [[2.36, 3.64, 2.17]], { ...W, top: 2.21 }), // prettier-ignore
       w = hullWall(r, "W", 1, 22, 45, h, [], W), e = hullWall(r, "E", 12, 22, 45, h, [[30, 31.2, 1.22]], { ...W, plain: [[29, 32.4]] }); // prettier-ignore
@@ -343,6 +368,11 @@ addPlaceSteps("bigship", function* () {
     // the ribs lean in over it from every side
     for (const z of [23.4, 28, 36.6, 42]) (bigRib(r, 0, z, 18, 1, h, 8.4, C.bone, { thick: 0.55 }), bigRib(r, 0, z, 42, -1, h, 8.4, C.bone, { thick: 0.55 }));
     for (const x of [23.6, 36.4]) (bigRib(r, 1, x, 44.5, -1, h, 7, C.bone, { thick: 0.5 }), bigRib(r, 1, x, 20.5, 1, h, 7, C.bone, { thick: 0.5 }));
+    // the light in them, and the lines under the floor plates that lead to them from the core
+    L.lines = [];
+    let rib = 0;
+    for (const z of [23.4, 28, 36.6, 42]) for (const [x, d] of [[18, 1], [42, -1]]) (bigRibLine(r, movers, L.lines, rib++, 0, z, x, d, h, 8.4, { thick: 0.55 }), hearthFloor(r, movers, L.lines, rib - 1, x + d * 0.62, z, X, Z), yield);
+    for (const x of [23.6, 36.4]) for (const [z, d] of [[20.5, 1], [44.5, -1]]) (bigRibLine(r, movers, L.lines, rib++, 1, x, z, d, h, 7, { thick: 0.5 }), hearthFloor(r, movers, L.lines, rib - 1, x, z + d * 0.62, X, Z), yield);
     yield;
     // the core: a drum of black plates on a stepped foot, waisted, its throat open to the dark; rings that once held a fire off its walls
     for (const [R, y0, y1, m] of [[4.3, 0, 0.22, 26], [3.7, 0.22, 0.46, 24], [3.15, 0.46, 0.8, 22]]) {
@@ -368,23 +398,28 @@ addPlaceSteps("bigship", function* () {
     yield;
     // strips of cloth tied to it, one for each who froze; hundreds of small flames on its steps
     for (let i = 0; i < 74; i++) { const a = i * 2.39996, y = 2.3 + 2.1 * hash(i * 1.3), R = 3.94, l = 0.4 + 0.9 * hash(i * 3.1), x = X + Math.cos(a) * R, z = Z + Math.sin(a) * R; r.box(x - 0.05, 4.42 - l, z - 0.012, x + 0.05, 4.42, z + 0.012, [C.wine, C.ochre, C.bone, C.ash, C.teal][i % 5], { kind: "cloth", solid: false, wear: 1, turn: [0, Math.PI / 2 - a, 0] }); } // prettier-ignore
-    for (let i = 0; i < 30; i++) { const a = i * 2.39996, R = [4.05, 3.45, 2.75][i % 3], y = [0.22, 0.46, 0.8][i % 3]; bigFlames(r, X + Math.cos(a) * R, y, Z + Math.sin(a) * R, 4, i * 3.3, 0.24); } // prettier-ignore
+    for (let i = 0; i < 30; i++) { const a = i * 2.39996, R = [4.05, 3.45, 2.75][i % 3], y = [0.22, 0.46, 0.8][i % 3]; if (Math.abs(Math.atan2(Math.sin(a - HEARTH_A), Math.cos(a - HEARTH_A))) < 0.62) continue; bigFlames(r, X + Math.cos(a) * R, y, Z + Math.sin(a) * R, 4, i * 3.3, 0.24); } // prettier-ignore
     yield;
     // long cloths from the roof between the ribs; benches in half rings; a bowl for what people can spare
     for (const [x, z, l, c] of [[21, 25.6, 7, C.wine], [39, 25.6, 6, C.ochre], [21, 39.4, 6.4, C.ochre], [38.6, 40.6, 7, C.wine], [26, 42.4, 6, C.ash], [34, 42.4, 6.6, C.wine]]) (r.box(x - 0.9, h - 1.6, z - 0.03, x + 0.9, h - 1.52, z + 0.03, 15, SOFT), [-0.8, 0.8].forEach(u => r.box(x + u - 0.01, h - 1.52, z - 0.01, x + u + 0.01, h, z + 0.01, BLACK, SOFT)), bigCloth(r, 0, x, h - 1.55, z, 1.6, l, c)); // prettier-ignore
-    for (const [x0, z, x1] of [[21.4, 25.2, 26.2], [33.6, 25.2, 37.8], [21.4, 27.2, 24.6], [35.2, 27.2, 38]]) { r.box(x0, 0.38, z, x1, 0.45, z + 0.36, [0.38, 0.28, 0.2], o); for (let x = x0 + 0.2; x < x1; x += 1.4) r.box(x, 0, z + 0.05, x + 0.1, 0.38, z + 0.31, C.rust, o); } // prettier-ignore
+    for (const [x0, z, x1] of [[21.4, 25.2, 26.2], [32.6, 22.6, 37.8], [21.4, 27.2, 24.6]]) { r.box(x0, 0.38, z, x1, 0.45, z + 0.36, [0.38, 0.28, 0.2], o); for (let x = x0 + 0.2; x < x1; x += 1.4) r.box(x, 0, z + 0.05, x + 0.1, 0.38, z + 0.31, C.rust, o); } // prettier-ignore
     for (const [x, z, ww, d, hh, c] of [[21.4, 34.4, 1.2, 2.4, 1.1, C.old], [23.6, 40.4, 2.4, 1.1, 1.05, C.ash], [35.6, 39.8, 2.2, 1.1, 1.05, C.old], [37.4, 31.6, 1.1, 2.2, 1.1, C.ash], [19.4, 41.6, 1.4, 1.4, 1.9, C.rust]]) raidCrate(r, x, z, ww, d, hh, c); // (cut plates of the old shield, stacked) // prettier-ignore
+    // where the case is set down: a stand before the core's old mouth, between two posts; the hall's own lamps for a crowd
+    hearthStand(r, movers, L, X, Z);
     // the gallery's end, and the stair down from it
     raidWalk(r, 40.1, 20.5, 41.95, 34.2, G, [[40.2, 24.4], [40.2, 29.6], [40.2, 34]]), raidRail(r, 40.15, 20.6, 40.15, 34.1, G), bigStair(r, 40.35, 41.9, 37.86, -1, G);
     bigCloth(r, 1, 40.1, G + 0.99, 26, 1.4, 0.9, C.wine);
     yield;
     // light: it comes from below, from the flames; two cold shafts from high up
-    for (const [a, p] of [[0.9, 19], [2.6, 15], [4.2, 19], [5.6, 15]]) { const x = X + Math.cos(a) * 4.7, z = Z + Math.sin(a) * 4.7; r.lamp(x, 0.75, z, { power: p, reach: 10, cone: 179, fill: 0.5, c: [1, 0.54, 0.22], dir: [0, 1, 0], shadow: a < 1 || (a > 4 && a < 5), bare: true, fail: "dip", failing: 0.25 }); } // prettier-ignore
-    L.heartLamp = r.lamp(X + 2.9, 3.6, Z - 2.9, { power: 60, reach: 22, cone: 179, fill: 0.5, c: [1, 0.74, 0.42], dir: [0.4, 0, -0.9], shadow: false, bare: true, on: 0 });
+    for (const [a, p] of [[0.9, 19], [2.6, 15], [4.2, 19], [5.6, 15]]) { const x = X + Math.cos(a) * 4.7, z = Z + Math.sin(a) * 4.7; (L.hfeet ||= []).push(r.lamp(x, 0.75, z, { power: p, reach: 10, cone: 179, fill: 0.5, c: [1, 0.54, 0.22], dir: [0, 1, 0], shadow: a < 1 || (a > 4 && a < 5), bare: true, fail: "dip", failing: 0.25 })); } // prettier-ignore
+    L.heartLamp = r.lamp(X + Math.cos(HEARTH_A) * 2.75, 2.9, Z + Math.sin(HEARTH_A) * 2.75, { power: 34, reach: 17, cone: 179, fill: 0.5, c: [1, 0.68, 0.34], dir: [Math.cos(HEARTH_A), 0.12, Math.sin(HEARTH_A)], shadow: false, bare: true, on: 0 });
     L.s1 = r.lamp(X - 5, h - 1.2, Z - 5, { power: 46, reach: 17, cone: 60, fill: 0.2, c: [0.55, 0.76, 1], dir: [0.42, -0.85, 0.3] }), (L.s2 = r.lamp(X + 6, h - 1.2, Z + 5, { power: 40, reach: 17, cone: 60, fill: 0.2, c: [0.55, 0.76, 1], dir: [-0.45, -0.85, -0.3], shadow: false }));
     L.s3 = wallLamp(e, 40.2, 2.4, { size: 1.6, power: 9, reach: 7, c: [1, 0.44, 0.17] }), (L.s4 = wallLamp(w, 38.6, 2.4, { size: 1.6, power: 8, reach: 7, c: [1, 0.44, 0.17] })), (L.s5 = wallLamp(e, 27.4, G + 2.1, { size: 1.4, power: 6, reach: 6, c: [1, 0.46, 0.18] }));
     footDirt(r, 29.4, 21, 29.4, 27.4, 0, 8), puddle(r, 20.4, 37.6, 1.4, 1), floorPatch(r, 33.8, 37.8, 35, 39);
     doors.ring = slideDoorZ([r, ring], movers, 42.25, 38.5, { name: "ring", c: [0.5, 0.18, 0.12], bare: 15 });
+    hearthLampMake(r, movers, L);
+    yield* hearthCrowdSteps(r, movers, L); // (the people of the hall: 75)
+    yield* hearthDeckSteps(deck, movers, L); // (and of the deck)
   }
   yield;
   // ---- the ring round the holding room ----
@@ -435,14 +470,14 @@ addPlaceSteps("bigship", function* () {
     // a small shelf with a picture of a ship, whole; a row of names in strokes
     n(50.2, 1.5, 0.045, 51.1, 1.54, 0.2, C.old, soft), bigFlames({ box: (a, b, c, d, e2, f2, col, q) => r.box(a, b, c, d, e2, f2, col, q) }, 50.65, 1.54, 29.05, 3, 5, 0.3);
     for (let i = 0; i < 3; i++) paperSheet(w, 31.4 + i * 0.5, 1.55, 0.34, 0.44, 71 + i * 4);
-    L.him = raidHang(r, 51.8, 32.3, 1.95, h, { power: 11, reach: 6.5, c: [1, 0.66, 0.36], cone: 150 });
+    L.him = raidHang(r, 51.8, 32.3, 1.95, h, { power: 15, reach: 6.5, c: [1, 0.66, 0.36], cone: 150 });
     L.him2 = wallLamp(e, 33.4, 1.9, { size: 1.3, power: 5, reach: 5, c: [1, 0.42, 0.16] });
     // the package: a case of dark plate as big as two hands; a line in it that glows when somebody speaks
     const pack = new Mover("pack", r, [48.8, 0.78, 29.85]);
     pack.box(-0.17, 0, -0.11, 0.17, 0.19, 0.11, [0.14, 0.14, 0.17], o), pack.box(-0.18, 0.02, -0.12, -0.13, 0.17, 0.12, C.ochre, soft), pack.box(0.13, 0.02, -0.12, 0.18, 0.17, 0.12, C.ochre, soft);
     pack.box(-0.12, 0.1, 0.11, 0.12, 0.112, 0.114, [0.55, 0.9, 1], { glow: 0.3, solid: false, lampless: true }), pack.box(-0.06, 0.19, -0.02, 0.06, 0.22, 0.02, WORN, soft);
     movers.push(pack), (L.pack = pack);
-    L.packLamp = r.lamp(48.8, 0.98, 30.15, { power: 0.9, reach: 2.2, cone: 178, c: [0.5, 0.85, 1], shadow: false, bare: true, dir: [0, 0.2, 1] });
+    L.packLamp = r.lamp(48.8, 0.98, 30.15, { power: 2.6, reach: 3.6, cone: 178, c: [0.5, 0.85, 1], shadow: false, bare: true, dir: [0, 0.2, 1] });
     // the loft: low, dusty; a crawlway from the gallery
     const q = loft;
     q.box(42, G - 0.2, 31.9, 47.2, G + 0.012, 33.1, f, { kind: "deck", wear: 1 }), q.box(42, G + 1.23, 31.69, 47.2, G + 1.4, 33.31, f, o);
@@ -455,40 +490,52 @@ addPlaceSteps("bigship", function* () {
     q.lamp(52.9, G + 0.4, 30.6, { power: 0.7, reach: 3, cone: 179, c: [1, 0.55, 0.24], shadow: false, bare: true, dir: [0, 1, 0] });
   }
   yield;
-  // ---- the spine: her longest hall, windows on the dark; your ship is a small light at its end ----
+  // ---- the spine: her longest hall, windows on the dark; your ship is a small light at its west end, her old launch lies dead at the east one ----
   const HP = 8;
   {
-    const r = spine, h = HP, W = { c: [0.31, 0.3, 0.34], worn: 0.35, mix: 0.25, plate: 1.7 }; // prettier-ignore
-    deckAndRoof(r, 5.5, 45, 60, 54.5, h, { plate: 1.8, worn: 1, c: [0.27, 0.26, 0.29], roof: [0.11, 0.11, 0.15] });
-    yield;
-    const n = bigWall(r, "N", 45, 5.5, 60, h, [[49.36, 50.64, 2.17]], [], { ...W, top: 2.21 }, 71); // prettier-ignore
-    yield;
-    const w = bigWall(r, "W", 5.5, 45, 54.5, h, [[46.86, 48.14, 2.17]], [], { ...W, top: 2.21 }, 73), e = bigWall(r, "E", 60, 45, 54.5, h, [], [], W, 79); // prettier-ignore
+    const r = spine, h = HP, E = BIG_HALL.x1, W = { c: [0.31, 0.3, 0.34], worn: 0.35, mix: 0.25, plate: 1.7 }; // prettier-ignore
+    for (const [a, b] of [[5.5, 38], [38, 70], [70, E]]) (deckAndRoof(r, a, 45, b, 54.5, h, { plate: 1.8, worn: 1, c: [0.27, 0.26, 0.29], roof: [0.11, 0.11, 0.15] }), yield); // prettier-ignore
+    for (const [a, b, d] of [[5.5, 33, []], [33, 66, [[49.36, 50.64, 2.17]]], [66, E, []]]) (bigWall(r, "N", 45, a, b, h, d, [], { ...W, top: 2.21 }, 71 + a), yield); // prettier-ignore
+    const n = wallFace(r, "N", 45);
+    const w = bigWall(r, "W", 5.5, 45, 54.5, h, [[46.86, 48.14, 2.17]], [], { ...W, top: 2.21 }, 73), e = bigWall(r, "E", E, 45, 54.5, h, [], [], W, 79); // prettier-ignore
     yield;
     // the windows: tall, between the ribs, a low sill; some are plated over
-    const S = wallFace(r, "S", 54.5), X = [5.5, 11, 16.5, 22, 27.5, 33, 38.5, 44, 49.5, 55, 60];
+    const S = wallFace(r, "S", 54.5), X = Array.from({ length: 18 }, (_, i) => 5.5 + i * 5.5);
+    L.shuts = [];
     for (let i = 0; i + 1 < X.length; i++) {
-      const [a, b] = [X[i] + 0.45, X[i + 1] - 0.45], blind = i === 2 || i === 8; // prettier-ignore
+      const [a, b] = [X[i] + 0.45, X[i + 1] - 0.45], blind = i === 2 || i === 8 || i === 13; // prettier-ignore
       S(X[i], 0, -0.3, X[i + 1], 0.75, 0, DARK, o), S(X[i], 5.9, -0.3, X[i + 1], h, 0, DARK, o);
       PANELS.plate(S, a - 0.2, 0.1, b + 0.2, 0.7, [0.32, 0.3, 0.32]), S(a - 0.1, 0.75, -0.3, b + 0.1, 0.83, 0.16, C.bone, o), S(a - 0.1, 5.82, -0.3, b + 0.1, 5.9, 0.12, C.bone, o);
       if (blind) (S(a, 0.8, -0.2, b, 5.9, -0.05, C.old, o), [1.6, 3.2, 4.8].forEach(v => S(a, v, -0.05, b, v + 0.16, 0.02, C.rust, soft)));
       else ([(a * 2 + b) / 3, (a + b * 2) / 3].forEach(u => S(u - 0.05, 0.8, -0.22, u + 0.05, 5.9, -0.08, 15, soft)), S(a, 3.1, -0.22, b, 3.2, -0.08, 15, soft));
       for (const u of i ? [X[i + 1]] : [X[0], X[1]]) S(u - 0.45, 0, -0.33, u + 0.45, h + 0.01, 0.045, [0.24, 0.22, 0.25], { wear: 1 });
+      if (!blind) {
+        // over every window hangs the plate that shuts it when the hall loses its air
+        const m = new Mover("shut" + i, r, [0, BIG_HALL.up, 0]);
+        m.box(a - 0.06, 0, 54.74, b + 0.06, 5.0, 54.82, [0.24, 0.22, 0.25], soft);
+        for (let v = 0.5; v < 4.9; v += 1.1) m.box(a, v, 54.68, b, v + 0.14, 54.74, C.rust, soft);
+        m.box(a - 0.06, 0, 54.67, b + 0.06, 0.16, 54.83, C.ochre, { wear: 1, kind: "hazard", solid: false });
+        Object.assign(m, { hidden: true, k: 0, go: 0, i, mid: (a + b) / 2 }), movers.push(m), L.shuts.push(m);
+      }
+      if (i % 5 === 4) yield;
     }
     yield;
     for (const x of X.slice(1, -1)) (bigRib(r, 1, x, 54.5, -1, h, 4.4, C.bone, { thick: 0.5 }), bigRib(r, 1, x, 45, 1, h, 4.4, C.bone, { thick: 0.4 }));
-    // out there: the fleet as a web of lights, and near by your own small ship at her collar
-    r.box(-6, -14, 79.6, 72, 24, 79.8, [0.012, 0.014, 0.024], { solid: false, rim: 0, wear: 0, noShadow: true });
-    for (let i = 0; i < 260; i++) { const x = -4 + 74 * hash(i * 1.71), y = -11 + 32 * hash(i * 2.93), k = hash(i * 5.7), s = 0.05 + 0.13 * k * k; r.box(x - s, y - s, 79.4, x + s, y + s, 79.5, k > 0.75 ? [1, 0.72, 0.4] : [0.65, 0.78, 1], { glow: 0.12 + 0.5 * k, solid: false, lampless: true, noShadow: true }); } // prettier-ignore
-    for (const [x, y, l, m] of [[14, 6, 9, 14], [34, 11, 14, 24], [52, 3, 8, 12], [44, -3, 6, 8]]) { r.box(x, y, 78.6, x + l, y + l * 0.09, 79, [0.11, 0.12, 0.17], { solid: false, noShadow: true }); for (let i = 0; i < m; i++) r.box(x + (l * (i + hash(i))) / m, y + l * 0.03, 78.5, x + (l * (i + hash(i))) / m + 0.22, y + l * 0.055, 78.6, [1, 0.62, 0.28], { glow: 0.5, solid: false, lampless: true, noShadow: true }); } // prettier-ignore
+    yield;
+    // out there: the fleet as a web of lights
+    r.box(-6, -14, 79.6, E + 13, 24, 79.8, [0.012, 0.014, 0.024], { solid: false, rim: 0, wear: 0, noShadow: true });
+    for (let i = 0; i < 380; i++) { const x = -4 + (E + 15) * hash(i * 1.71), y = -11 + 32 * hash(i * 2.93), k = hash(i * 5.7), s = 0.05 + 0.13 * k * k; r.box(x - s, y - s, 79.4, x + s, y + s, 79.5, k > 0.75 ? [1, 0.72, 0.4] : [0.65, 0.78, 1], { glow: 0.12 + 0.5 * k, solid: false, lampless: true, noShadow: true }); } // prettier-ignore
+    for (const [x, y, l, m] of [[14, 6, 9, 14], [34, 11, 14, 24], [52, 3, 8, 12], [44, -3, 6, 8], [66, 8, 12, 20], [86, 2, 9, 14], [79, -4, 6, 9]]) { r.box(x, y, 78.6, x + l, y + l * 0.09, 79, [0.11, 0.12, 0.17], { solid: false, noShadow: true }); for (let i = 0; i < m; i++) r.box(x + (l * (i + hash(i))) / m, y + l * 0.03, 78.5, x + (l * (i + hash(i))) / m + 0.22, y + l * 0.055, 78.6, [1, 0.62, 0.28], { glow: 0.5, solid: false, lampless: true, noShadow: true }); } // prettier-ignore
     yield;
     // her old launching rail along the floor; drums, plates and sledges to go between
-    for (const z of [49.2, 50.6]) r.box(6.5, 0, z, 58, 0.05, z + 0.14, [0.4, 0.33, 0.27], soft);
-    for (let x = 7; x < 58; x += 1.5) r.box(x, 0, 49.1, x + 0.24, 0.03, 50.84, [0.21, 0.19, 0.2], soft);
-    for (const [x, z, ww, d, hh, c] of [[46.4, 51.8, 1.6, 1.2, 1.05, C.rust], [42.6, 46.6, 1.2, 1.6, 1.1, C.ash], [36.6, 52, 2, 1.1, 1.05, C.teal], [33.4, 47.2, 1.1, 1.8, 1.05, C.old], [30.2, 51.2, 1.1, 1.6, 1.1, C.ash], [24.2, 47, 2.2, 1.1, 1.05, C.rust], [20.4, 51.6, 1.6, 1.3, 1.1, C.teal], [15.6, 46.8, 1.2, 1.7, 1.05, C.ash], [11.6, 51.4, 1.4, 1.4, 1.05, C.old], [55.4, 50.8, 2.2, 1.4, 2, C.ash], [53.6, 46, 1.3, 1.3, 1.05, C.rust]]) raidCrate(r, x, z, ww, d, hh, c); // prettier-ignore
+    for (const z of [49.2, 50.6]) for (const [a, b] of [[6.5, 38], [38, 70], [70, E - 4]]) r.box(a, 0, z, b, 0.05, z + 0.14, [0.4, 0.33, 0.27], soft); // prettier-ignore
+    for (let x = 7; x < E - 4; x += 1.5) r.box(x, 0, 49.1, x + 0.24, 0.03, 50.84, [0.21, 0.19, 0.2], soft);
+    for (const [x, z, ww, d, hh, c] of [[46.4, 51.8, 1.6, 1.2, 1.05, C.rust], [42.6, 46.6, 1.2, 1.6, 1.1, C.ash], [36.6, 52, 2, 1.1, 1.05, C.teal], [33.4, 47.2, 1.1, 1.8, 1.05, C.old], [30.2, 51.2, 1.1, 1.6, 1.1, C.ash], [24.2, 47, 2.2, 1.1, 1.05, C.rust], [20.4, 51.6, 1.6, 1.3, 1.1, C.teal], [15.6, 46.8, 1.2, 1.7, 1.05, C.ash], [55.4, 51.4, 1.6, 1.4, 1.1, C.ash], [53.6, 46, 1.3, 1.3, 1.05, C.rust],
+      [62.2, 46.8, 1.5, 1.3, 1.1, C.teal], [65.2, 51.7, 1.3, 1.3, 1.05, C.ash], [73.2, 51.6, 1.6, 1.2, 1.1, C.rust], [75, 46.9, 1.2, 1.7, 1.05, C.old], [82.4, 51.6, 1.4, 1.5, 1.05, C.ash], [86.6, 46.7, 1.7, 1.2, 1.1, C.rust]]) raidCrate(r, x, z, ww, d, hh, c); // prettier-ignore
     yield;
-    // three frames across it with a plate in each that can come down behind you
-    L.cuts = [40.4, 26.6, 12.8].map((x, i) => {
+    // five frames across it with a plate in each that can come down
+    L.cuts = [];
+    for (const [i, x] of BIG_HALL.cuts.entries()) {
       for (const [z0, z1] of [[45, 46], [53.5, 54.5]]) r.box(x - 0.3, 0, z0, x + 0.3, h, z1, C.old, o); // prettier-ignore
       r.box(x - 0.34, 3.6, 46, x + 0.34, h, 53.5, C.old, o), r.box(x - 0.36, 3.42, 46, x + 0.36, 3.62, 53.5, C.ochre, { wear: 1, kind: "hazard", solid: false });
       hazardStrip(r, x - 0.5, 46.1, x - 0.3, 53.4), hazardStrip(r, x + 0.3, 46.1, x + 0.5, 53.4);
@@ -496,17 +543,70 @@ addPlaceSteps("bigship", function* () {
       m.box(-0.12, 0, -3.72, 0.12, 3.44, 3.72, [0.36, 0.25, 0.19], o);
       for (let v = 0.3; v < 3.3; v += 0.55) m.box(-0.16, v, -3.7, 0.16, v + 0.13, 3.7, C.old, soft);
       m.box(-0.165, 0, -3.71, 0.165, 0.14, 3.71, C.ochre, { wear: 1, kind: "hazard", solid: false });
-      Object.assign(m, { k: 0, go: 0, x }), movers.push(m);
-      return m;
+      Object.assign(m, { k: 0, go: 0, x }), movers.push(m), L.cuts.push(m);
+      yield;
+    }
+    // the gallery along the north wall: her people come out on it to see. Frames cut it into pieces
+    const G = BIG_HALL.gallery;
+    for (const [a, b] of BIG_HALL.walks) {
+      r.box(a, G - 0.1, 45.02, b, G, 46.42, [0.3, 0.26, 0.26], { kind: "deck", wear: 1, solid: false }), r.box(a, G - 0.24, 46.3, b, G - 0.1, 46.42, C.rust, soft);
+      for (const y of [0.55, 1.05]) r.box(a, G + y, 46.35, b, G + y + 0.04, 46.39, C.bone, soft);
+      for (let x = a + 0.05; x < b; x += 1.53) (r.box(x, G, 46.34, x + 0.05, G + 1.07, 46.4, C.old, soft), r.box(x, G - 0.75, 45, x + 0.08, G - 0.1, 45.1, C.old, soft), r.box(x, G - 0.46, 44.97, x + 0.08, G - 0.38, 46.4, C.old, { ...soft, turn: [0.42, 0, 0] })); // prettier-ignore
+      // things hung over the rail to dry
+      for (let i = 0; i < (b - a) / 6; i++) { const x = a + 2 + (b - a - 4) * hash(a + i * 3.3); bigCloth(r, 0, x, G + 1.1, 46.37, 0.9 + 0.7 * hash(i + a), 0.75, [C.ochre, C.wine, C.ash, C.bone][(i + (a | 0)) % 4], a + i); } // prettier-ignore
+      yield;
+    }
+    // the great steam main under it, with a wheel, in the first part of the fight
+    pipe(r, [41, 2.9, 45.5], [58, 2.9, 45.5], 0.19, C.rust, { joints: 2.2 }), r.box(43.7, 2.62, 45.24, 44.5, 3.18, 45.78, 15, { ...soft });
+    // the pane of the one window that will not hold: whole, then with cracks that grow, then gone
+    const [pa, pb] = BIG_HALL.pane;
+    L.pane = new Mover("pane", r, [0, 0, 0]);
+    L.pane.box(pa, 0.83, 54.6, pb, 5.84, 54.615, [0.2, 0.26, 0.33], { kind: "glass", wear: 0.2, solid: false }), movers.push(L.pane);
+    L.cracks = [0, 1, 2].map(q => {
+      const m = new Mover("crack" + q, r, [0, 0, 0]), at = [[69.6, 1.9], [67.9, 3.6], [68.8, 2.4]][q], R = [1.1, 1.7, 2.9][q]; // prettier-ignore
+      for (let i = 0; i < 9 + q * 3; i++) {
+        let a = ((i + hash(q * 7 + i)) / (9 + q * 3)) * 6.283, x = at[0], y = at[1]; // prettier-ignore
+        for (let k = 0; k < 4; k++) {
+          const l = R * 0.28 * (0.6 + 0.7 * hash(i * 3 + k + q)), X1 = x + Math.cos(a) * l, Y1 = y + Math.sin(a) * l; // prettier-ignore
+          if (X1 < pa || X1 > pb || Y1 < 0.85 || Y1 > 5.8) break;
+          const mx = (x + X1) / 2, my = (y + Y1) / 2; // prettier-ignore
+          m.box(mx - l / 2, my - 0.011, 54.58, mx + l / 2, my + 0.011, 54.595, [0.75, 0.85, 0.95], { glow: 0.05, solid: false, lampless: true, noShadow: true, turn: [0, 0, a] });
+          (x = X1), (y = Y1), (a += (hash(i + k * 5 + q) - 0.5) * 0.9);
+        }
+      }
+      return (m.hidden = true), movers.push(m), m;
     });
     yield;
-    L.p = [52, 45.6, 35.6, 22, 9].map((x, i) => raidHang(r, x, 49.9, 4.6, h, { power: 27, reach: 11, c: i % 2 ? [1, 0.6, 0.28] : [1, 0.54, 0.24], shadow: i !== 0, ...(i === 2 ? { fail: "dip", failing: 0.4 } : {}) }));
-    for (const x of [30, 14.6]) r.lamp(x, 5.2, 56, { power: 20, reach: 12, cone: 110, c: [0.5, 0.68, 1], dir: [0, -0.62, -0.78], shadow: false, fill: 0.1, bare: true }); // (star and lane light)
-    L.red = [50, 31, 17.6].map(x => wallLamp(n, x === 50 ? 47.2 : x, 3.4, { size: 2.4, power: 24, reach: 12, c: [1, 0.2, 0.07], glow: 0.05, shadow: false, on: 0 }));
+    // the stern end: a dead launch on the rail before a door nobody has opened in living memory; the wheel of the hall's plates
+    {
+      const x = E - 8.6, k = [0.4, 0.37, 0.34]; // prettier-ignore
+      for (const z of [48.7, 50.9]) r.box(x + 0.4, 0, z, x + 5.6, 0.34, z + 0.3, C.old, o);
+      r.box(x, 0.34, 48.5, x + 6, 1.9, 51.4, k, o), r.box(x - 1.3, 0.6, 48.9, x, 1.6, 51, k.map(v => v * 0.85), o), r.box(x - 1.32, 1.05, 49.05, x - 1.29, 1.5, 50.85, [0.04, 0.05, 0.07], soft); // prettier-ignore
+      r.box(x + 0.5, 1.9, 48.8, x + 5.2, 2.5, 51.1, [0.42, 0.25, 0.16], o), r.box(x + 1, 2.5, 49.4, x + 4, 2.72, 50.5, k, o); // prettier-ignore
+      for (const q of [48.1, 51.4]) r.box(x + 2.2, 0.8, q, x + 5.4, 1.35, q + 0.4, C.rust, o);
+      for (let i = 0; i < 5; i++) r.box(x + 0.6 + i * 1.1, 0.4, 48.46, x + 0.72 + i * 1.1, 1.86, 48.5, 15, soft);
+      bigFlames(r, x - 0.6, 1.6, 50, 5, 3, 0.4), bigFlames(r, x + 3, 2.72, 50, 6, 9, 0.8);
+      bigCloth(r, 1, x + 0.1, 2.0, 50, 1.6, 0.9, C.wine, 4);
+      e(46.4, 0, 0, 53.2, 6.6, 0.1, [0.2, 0.17, 0.17], o), e(49.7, 0, 0.1, 49.9, 6.6, 0.16, 15, soft), e(46.4, 6.4, 0.08, 53.2, 6.7, 0.2, C.ochre, { ...soft, kind: "hazard" });
+      for (const v of [1.4, 3.1, 4.8]) e(46.6, v, 0.1, 53, v + 0.18, 0.18, C.rust, soft);
+      L.wheel = new Mover("hallwheel", r, [89.6, 1.25, 45.42]);
+      for (let i = 0; i < 8; i++) L.wheel.box(-0.05 + 0.36, -0.17, -0.03, 0.05 + 0.36, 0.17, 0.03, [0.6, 0.2, 0.09], { ...soft, turn: [0, 0, (i / 8) * 6.2832], pivot: [0, 0, 0] });
+      for (let i = 0; i < 2; i++) L.wheel.box(-0.36, -0.025, -0.02, 0.36, 0.025, 0.02, C.old, { ...soft, turn: [0, 0, i * 1.5708] });
+      movers.push(L.wheel), r.box(89.55, 1.2, 45.02, 89.65, 1.3, 45.42, 15, soft), r.box(89.2, 0.7, 45.02, 90, 1.8, 45.12, C.old, o), pipe(r, [89.6, 1.8, 45.1], [89.6, 3.7, 45.1], 0.06, C.rust);
+    }
+    yield;
+    L.p = [52, 45.6, 35.6, 22, 9, 64, 74, 84, 92].map((x, i) => raidHang(r, x, 49.9, 4.6, h, { power: 27, reach: 11, c: i % 2 ? [1, 0.6, 0.28] : [1, 0.54, 0.24], shadow: i !== 0, ...(i === 2 ? { fail: "dip", failing: 0.4 } : {}) }));
+    for (const x of [30, 14.6, 57.4, 68.8, 85]) r.lamp(x, 5.2, 56, { power: 20, reach: 12, cone: 110, c: [0.5, 0.68, 1], dir: [0, -0.62, -0.78], shadow: false, fill: 0.1, bare: true }); // (star and lane light)
+    L.red = [47.2, 31, 17.6, 63, 82, 93.4].map(x => wallLamp(n, x, 3.2, { size: 2.4, power: 24, reach: 12, c: [1, 0.2, 0.07], glow: 0.05, shadow: false, on: 0 }));
+    // the lamps her people bring: one real one to every stretch of the gallery
+    L.folk = BIG_HALL.walks.map(([a, b]) => r.lamp((a + b) / 2, G + 1.25, 46.75, { power: 15, reach: 12, cone: 170, c: [1, 0.62, 0.28], dir: [0, -0.5, 0.86], shadow: false, bare: true, on: 0, fill: 0.3 }));
     L.home = wallLamp(w, 48.9, 2.1, { size: 1.6, power: 6, reach: 6, c: [0.6, 0.84, 1] });
-    puddle(r, 28, 53, 1.8, 0.9), puddle(r, 18, 48, 1.4, 1), tapedCable(r, 8, 46, 26, 46), footDirt(r, 48, 49.9, 10, 49.9, 0.05, 18);
+    puddle(r, 28, 53, 1.8, 0.9), puddle(r, 18, 48, 1.4, 1), puddle(r, 80, 48.6, 2, 1.1), tapedCable(r, 8, 46, 26, 46), footDirt(r, 48, 49.9, 10, 49.9, 0.05, 18), footDirt(r, 52, 49.9, 88, 49.9, 0.05, 16);
+    for (const b of ways.list) if (b.a[2] === 45 && b.b[2] > 45.1 && b.b[0] > 5.6) b.b[2] = 45.004; // (the back of the ways' wall stood in this hall)
+    if (typeof runDress === "function") yield* runDress(r, movers, L); // (loose things for the wind, people on the gallery and in two rows: 76)
   }
   yield;
+  yield* arriveWell(deck, rooms, movers, L); // (thirty more decks over the hole in the deck's roof: 74)
   if (ways.fx) for (const m of ways.fx) movers.includes(m) || movers.push(m);
   const P = {
     name: "The big ship",
@@ -514,9 +614,9 @@ addPlaceSteps("bigship", function* () {
     uses: [],
     spawn: [-1.95, 44.5, Math.PI / 2],
     spots: {},
-    nav: [-4, 2, 60.4, 55],
+    nav: [-4, 2, BIG_HALL.x1 + 0.4, 55],
     shout: 9,
-    ground: (x, z) => 0,
+    ground: (x, z) => hearthGround(x, z), // (only the core's steps in the hall are not flat)
     steams: [{ at: [3, 0.1, 35], r: 1.7 }, { at: [9.8, 0.1, 34.6], r: 1.6 }, { at: [9.9, 0.1, 24.4], r: 1.6 }, { at: [2.6, 0.1, 27.6], r: 1.5 }],
     guns: ["tack"],
     foes: [],

@@ -159,7 +159,7 @@ function shopLink(W, hall, room, box) {
   room.sees.push(hall);
 }
 // the pawn shop on the plaza, behind the north wall: x 8.8..15, z -10.9..-6.2, floor at 0. Yellow light, a cage across it with a hatch
-const PAWN = { x0: 8.8, x1: 15, z0: -10.9, z1: -6.2, door: [10.5, 11.7], window: [12.2, 13.9], cage: -8.6, hatch: 11.7 };
+const PAWN = { x0: 8.8, x1: 15, z0: -10.9, z1: -6.2, door: [10.5, 11.7], window: [12.2, 13.9], cage: -8.6, hatch: 11.7, high: 2.78, up: -9.98 };
 function* wellPawn(W) {
   const S = PAWN,
     r = W.pawn,
@@ -174,7 +174,16 @@ function* wellPawn(W) {
     ],
     h = 2.55;
   r.haze = 0.009;
-  deckAndRoof(r, S.x0, S.z0, S.x1, S.z1, h, { worn: 0.95, c: [0.26, 0.22, 0.19], roof: [0.19, 0.15, 0.13], hang: [[14.4, -7]] });
+  // your side is low; behind the cage the roof is a little higher, and at the back it is gone: there the shop goes up into the dark
+  // (`pawnup` over his back room: content/grand/tamo.js builds what hangs in it)
+  const floor = { worn: 0.95, c: [0.26, 0.22, 0.19], roof: [0.19, 0.15, 0.13] };
+  deckAndRoof(r, S.x0, S.cage, S.x1, S.z1, h, { ...floor, hang: [[14.4, -7]] });
+  deckAndRoof(r, S.x0, S.up, S.x1, S.cage, S.high, floor);
+  r.box(S.x0, -0.3, S.z0, S.x1, -0.012, S.up, 0, { wear: 0.2 });
+  for (let i = 0; i < 5; i++) r.box(S.x0 + i * 1.24 + 0.012, -0.05, S.z0 + 0.012, S.x0 + (i + 1) * 1.24 - 0.012, 0, S.up - 0.012, floor.c.map(v => v * (0.88 + 0.2 * hash(i * 3.7))), { kind: "deck", wear: 0.95 });
+  r.box(S.x0, h - 0.12, S.cage - 0.09, S.x1, S.high + 0.02, S.cage, [0.27, 0.22, 0.2], { wear: 1 });
+  r.box(S.x0, S.high - 0.1, S.up - 0.02, S.x1, S.high + 0.24, S.up + 0.07, [0.34, 0.26, 0.2], { wear: 1 });
+  for (const [a, b] of [[S.x0 - 0.2, S.x0], [S.x1, S.x1 + 0.2]]) r.box(a, h - 0.02, S.z0, b, S.high + 0.3, S.cage, [0.17, 0.14, 0.13], { wear: 0.8 });
   hullWall(
     r,
     "S",
@@ -224,16 +233,16 @@ function* wellPawn(W) {
       wear: 1,
     });
   for (const [a, b] of [
-    [S.x0, S.hatch - 0.45],
-    [S.hatch + 0.45, x1],
+    [S.x0, S.hatch - 0.72],
+    [S.hatch + 0.72, x1],
   ]) {
     for (let x = a + 0.05; x < b; x += 0.1)
-      r.box(x - 0.006, 0.98, c + 0.03, x + 0.006, 2.2, c + 0.042, [0.42, 0.36, 0.28], { solid: false, wear: 1 });
-    for (const v of [1.25, 1.55, 1.85])
-      r.box(a, v, c + 0.026, b, v + 0.014, c + 0.046, [0.42, 0.36, 0.28], { solid: false, wear: 1 });
+      r.box(x - 0.006, 0.98, c + 0.03, x + 0.006, 2.36, c + 0.042, [0.27, 0.23, 0.19], { solid: false, wear: 1, rim: 0.3 });
+    for (const v of [1.25, 1.6, 1.98])
+      r.box(a, v, c + 0.026, b, v + 0.014, c + 0.046, [0.27, 0.23, 0.19], { solid: false, wear: 1, rim: 0.3 });
   }
-  for (const x of [S.hatch - 0.45, S.hatch + 0.4]) r.box(x, 0.98, c, x + 0.05, 2.2, c + 0.07, [0.27, 0.27, 0.3], { wear: 1 });
-  r.box(S.x0, 2.2, c - 0.01, x1, 2.28, c + 0.08, [0.27, 0.27, 0.3], { wear: 1, solid: false });
+  for (const x of [S.hatch - 0.72, S.hatch + 0.67]) r.box(x, 0.98, c, x + 0.05, 2.36, c + 0.07, [0.27, 0.27, 0.3], { wear: 1 });
+  r.box(S.x0, 2.36, c - 0.01, x1, 2.44, c + 0.08, [0.27, 0.27, 0.3], { wear: 1, solid: false });
   r.box(x1, 0, c - 0.06, x1 + 0.08, h - 0.04, c + 0.1, [0.3, 0.28, 0.3], { wear: 1 });
   r.box(x1 + 0.02, 0.88, c - 0.95, x1 + 0.07, 0.93, c - 0.06, [0.46, 0.32, 0.2], { wear: 1, solid: false }); // the flap, folded back
   yield;
@@ -262,11 +271,21 @@ function* wellPawn(W) {
     r.box(x, h - l, -7.5, x + 0.008, h - 0.03, -7.492, BLACK, SOFT);
     r.box(x - 0.06, h - l - 0.16, -7.56, x + 0.07, h - l, -7.44, ODD[i], { solid: false, wear: 1 });
   }
-  shopLamp(r, S.hatch, c + 0.45, 2.14, h, { c: YEL, power: 6, fill: 0.5 });
-  shopLamp(r, S.hatch + 0.1, c - 0.85, 2.1, h, { c: YEL, power: 5, fill: 0.5 });
-  shopLamp(r, 13.4, -6.9, 1.98, h, { c: [1, 0.66, 0.3], power: 3.6, fail: "dip", failing: 0.4 });
+  // (rows, from the door inwards: they come on one after the other when somebody new walks in)
+  const l1 = shopLamp(r, S.hatch, c + 0.45, 2.14, h, { c: YEL, power: 6, fill: 0.5 }),
+    l2 = shopLamp(r, S.hatch + 0.1, c - 0.62, 2.12, S.high, { c: YEL, power: 5, fill: 0.5 }),
+    l0 = shopLamp(r, 13.4, -6.9, 1.98, h, { c: [1, 0.66, 0.3], power: 3.6, fail: "dip", failing: 0.4 });
+  r.rows = [[l0], [l1], [l2]];
+  // behind the head of the cage, looking up at the rail and what goes by on it
+  for (const x of [10.2, 13.2]) {
+    r.box(x - 0.2, 2.6, c - 0.42, x + 0.2, 2.7, c - 0.3, [0.26, 0.24, 0.24], { solid: false, wear: 1 });
+    r.box(x - 0.01, 2.69, c - 0.37, x + 0.01, S.high, c - 0.35, BLACK, SOFT);
+    r.rows[2].push(r.lamp(x, 2.62, c - 0.46, { c: YEL, dir: [0, -0.45, -1], power: 3.4, reach: 4.2, cone: 165, fill: 0.35, shadow: false, face: r.box(x - 0.18, 2.61, c - 0.435, x + 0.18, 2.69, c - 0.42, [1, 0.9, 0.66], { glow: 0.45, solid: false }) }));
+  }
   pipe(r, [S.x0, 2.3, -6.4], [S.x1, 2.3, -6.4], 0.05, [0.36, 0.26, 0.2], { joints: 2.2 });
   void w;
+  yield;
+  if (typeof tamoTower === "function") yield* tamoTower(W);
   shopSill(W.plaza, 0, S.door, S.window, S.z1, S.z1 + 0.4);
   shopLink(W, W.plaza, r, [S.door[0], 0, S.z1 - 0.05, S.window[1], 2.3, S.z1 + 0.45]);
 }
@@ -593,6 +612,7 @@ function shopTalk(id) {
     () => {
       if (shopBarred(id)) return S.out;
       if (owe()) return S.owe(owe());
+      if (id === "tamo" && typeof tamoHello === "function" && tamoHello()) return tamoHello();
       if (fact(shopFact(id, "short"))) return (factSet(shopFact(id, "short"), 0), S.missing);
       return first ? S.hello[from] || S.hello[""] : { warm: "You again. Good.", cold: "What.", angry: "Make it quick.", afraid: "Whatever you want. Just look." }[mindMood(id)] || S.hello[""];
     },
@@ -605,6 +625,7 @@ function shopTalk(id) {
             ["Anything under the counter?", "under", null, { need: () => !!S.under }],
             [id === "hesk" ? "Why do you count them?" : "Whose are those guns?", "small"],
             ["Why do some of these guns shine?", "shine", null, { need: () => id === "tamo" }],
+            ...(id === "tamo" && typeof tamoAsks === "function" ? tamoAsks() : []),
             ["Just looking", null],
           ],
   ); // prettier-ignore
@@ -630,6 +651,7 @@ function shopTalk(id) {
         paid: { say: [S.paid], next: null },
         small: { say: [S.small[0]], next: "hello2" },
         ...SHOP_SHINE,
+        ...(id === "tamo" && typeof tamoAnswers === "function" ? tamoAnswers() : {}),
         hello2: { ...hello, say: ["Well?"], run: () => (hello.run(), (TALK.node.say = ["Well? Buying?"])) },
       },
     },

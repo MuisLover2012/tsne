@@ -32,7 +32,7 @@ const GUN_NOTES = {
     keeper: "Brakka: Tamo, at the pawnshop in the Well, has a pistol hanging in his cage.",
     bench: "The two on the bench were talking about a pistol in Tamo's pawnshop. They didn't see me listening.",
     lane2: "Even the lane guard knows: the pawnshop has a pistol. She told me so I'd know that she knows.",
-    maret: "Maret's man pawned his pistol. It still hangs in Tamo's cage, in the Well.",
+    maret: "Maret's man won a pistol off a guard at cards, and pawned it the same night. It still hangs in Tamo's cage, in the Well.",
     oke: "Kesh lied. The mender only mends. But he cleaned a pistol for Tamo, at the pawnshop.",
     hale: "The old one by the wall used to carry a gun. Tamo has it now. Tamo has everybody's.",
     kesh: "Kesh pawned his spare with Tamo once. There's always one hanging there, he says.",
@@ -47,7 +47,7 @@ const GUN_NOTES = {
     hale: "Tamo tells the lane guards who pawned what. That's how they found Varrok's crew. If the Well knew that...",
   },
 };
-const storyKnown = () => Object.keys(GUN_NOTES).filter(k => k !== "false" && fact("story.knows." + k));
+const storyKnown = () => Object.keys(GUN_NOTES).filter(k => k !== "false" && k !== "empty" && fact("story.knows." + k));
 const noteOf = k => { const N = GUN_NOTES[k]; return N[fact("story.knows." + k)] || N.eyes || Object.values(N)[0]; }; // prettier-ignore
 addJob("hood", {
   name: "The man in the hood",
@@ -179,7 +179,7 @@ function askMaret() {
     a: { say: ["What do you want? If it's about soup, there isn't any."], opts: [["I'm looking for a gun", "why"], bye] },
     why: { say: ["...Who is it for? Don't lie. I've had it with that this week."], opts: [["For me. I'm going out past the lane", "tell"], ["For a man who's frightened", "tell"], ["None of your business", "no"]] },
     no: { say: ["Then look for it by yourself."] },
-    tell: { run: () => (asked("maret")(), storyKnow("pawn", "maret"), storyKnow("paid", "maret")), say: ["He had one. In there, my man. He took it down to Tamo, in the Well. For four cells, and he drank three.", "If you get it, don't bring it past my door."] },
+    tell: { run: () => (asked("maret")(), storyKnow("pawn", "maret"), storyKnow("paid", "maret")), say: ["He had one. For one night, my man. Won it at cards, off a watch leader in a good coat. He took it down to Tamo, in the Well. For four cells, and he drank three.", "If you get it, don't bring it past my door."] },
   }); // prettier-ignore
 }
 change("bar", () => true, () => PLACE.uses.unshift(askRow("drinker", "Ask him about a gun", askDrinker))); // prettier-ignore
@@ -223,7 +223,7 @@ function gunWay() {
   if (PLACE.id === "bar") return withWay();
   return PLACE.id === "berth-row" ? val((spot("lift").call || {}).at) : null;
 }
-const gunTask = () => (fact("story.knows.pawn") ? (fact("story.knows.price") ? "Get the gun from Tamo's pawnshop. He wants thirty cells" : "Get a gun: Tamo's pawnshop has one") : "Find a gun. Somebody will know where"); // prettier-ignore
+const gunTask = () => (fact("tamo.won") && !fact("tamo.up") ? (["stolen", "force"].includes(fact("tamo.won")) ? "The gun is empty. The rest of it is under the pawnshop: the tin shutter in the back" : "The gun is empty. Go down with Tamo, the rest hangs under his shop") : fact("story.knows.pawn") ? (fact("story.knows.price") ? "Get the gun from Tamo's pawnshop. He wants thirty cells" : "Get a gun: Tamo's pawnshop has one") : "Find a gun. Somebody will know where"); // prettier-ignore
 // back to his table
 function manWay() {
   if (PLACE.id === "bar") return val((spot("man").chair || {}).at);
@@ -315,7 +315,7 @@ function manShoulders() {
 const STORY_SHOWS = {
   well: () =>
     [
-      { at: [6.6, 2.4], r: 3, say: { stolen: "That's the pawnshop, over there. Don't look at it.", force: "Somebody is sweeping glass in the pawnshop. ...You did that.", blackmail: "Tamo is watching you go. What did you say to him?" }[fact("story.gunHow")], secs: 3.2 }, // prettier-ignore
+      { at: [6.6, 2.4], r: 3, say: { friend: "He's waving at you. The pawnbroker. He's grey all over, like somebody forgot to dust him.", caught: "There were three of them by that awning when I came down. Now it's two, and they don't talk." }[fact("pledge.tamo") === "helped" ? "friend" : fact("pledge.sethe")] || { stolen: "That's the pawnshop, over there. Don't look at it.", force: "Somebody is sweeping glass in the pawnshop. ...You did that.", blackmail: "Tamo is watching you go. What did you say to him?" }[fact("story.gunHow")], secs: 3.2 }, // prettier-ignore
       { at: [11.5, 1.7], r: 3, say: "I came down here once to give a speech. They'd swept the floor for it.", secs: 3.6 },
       { at: [17.5, 0.2], r: 3, say: fact("story.noorTold") ? "That woman up there is pointing at us. Did you talk to her?" : fact("row.putOut") === "ilse" && !fact("row.ilseHelped") ? "There's an old woman on the floor back there. She knows your name." : "Nobody looks at me. It's very restful.", secs: 3.4 }, // prettier-ignore
       { at: [20.6, -1.4], r: 3, see: [32, 1.4, -3.15], say: "That door. It goes to the docks.", secs: 3 },

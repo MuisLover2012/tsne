@@ -1,9 +1,9 @@
-// The gun at Tamo's, every way to it, and the sums of haggling: node drift-next/tools/heist.js [--only sums,buy,secret,steal,crawl,caught,force,fight,phone] [--pics DIR]
+// The gun at Tamo's (what you win is empty: tamo.won, tackshell; the whole one comes from below), every way to it, and the sums of haggling: node drift-next/tools/heist.js [--only arrive,sethe,down,up,sums,buy,secret,steal,crawl,caught,force,fight,phone] [--pics DIR]
 const { chromium } = require("playwright");
 const path = require("path");
 const args = process.argv.slice(2),
   take = k => (args.includes(k) ? args.splice(args.indexOf(k), 2)[1] : null),
-  only = (take("--only") || "sums,buy,secret,steal,crawl,caught,force,fight,phone").split(","),
+  only = (take("--only") || "arrive,sethe,down,up,sums,buy,secret,steal,crawl,caught,force,fight,phone").split(","),
   dir = take("--pics");
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -20,22 +20,29 @@ const args = process.argv.slice(2),
     await p.evaluate(() => {
       cv.requestPointerLock = null;
       window.S = (t, f = 30) => PLAYTEST.step(t, f);
-      window.fresh = (from = "hauler", cells = 5, know = []) => {
+      window.fresh = (from = "hauler", cells = 5, know = [], o = {}) => {
+        if (STAGE.on) stageStop(true);
         if (TRADE.on) tradeShut(true);
         if (TALK.on) ((TALK.done = null), talkShut());
         ledgerIn({});
         factSet("you.from", from);
+        if (!o.first) factSet("tamo.shown");
+        if (o.first) factSet("story.gunWanted");
         playPart("well");
         QUEST.cells = cells;
         for (const k of know) factSet(k);
+        if (o.first) return void bodyPlace(17, 0.5, Math.PI, 0);
         bodyPlace(11.75, -7.75, -1.57, 0);
         S(1);
       };
+      // carry on in the story as far as the shutter; gives what pledgeGo was called with
+      window.went = "";
+      window.endTalk = () => { for (let i = 0; i < 60 && TALK.on; i++) S(0.4); };
       window.pickT = t => {
-        for (let i = 0; i < 60 && !(TALK.on && TALK.ready); i++) S(0.2);
+        for (let i = 0; i < 160 && !(TALK.on && TALK.ready); i++) S(0.2);
         const i = TALK.on ? TALK.opts.findIndex(o => new RegExp(t).test(o[0])) : -1;
         if (i < 0) return "NOT THERE: " + (TALK.on ? TALK.opts.map(o => o[0]).join(" | ") : "no talk");
-        return (talkPick(i), "");
+        return (talkPick(i), S(0.6), "");
       };
       window.at = name => {
         const u = PLACE.uses.find(q => q.name === name),
@@ -85,6 +92,211 @@ const args = process.argv.slice(2),
   };
   let r;
   await open(1600, 900);
+  if (only.includes("arrive")) {
+    // the first time: gate down and dark; the gate goes up by itself; then the lamps, the coats, the rail, the gun
+    r = await p.evaluate(() => {
+      const out = {},
+        gate = () => heistMover("shopgate").want,
+        lamps = () => TAMO.shop.rows.map(q => +q[0].on.toFixed(1));
+      fresh("hauler", 5, [], { first: true });
+      S(0.5);
+      out.before = [gate(), lamps().join()];
+      SETHE.on = true;
+      bodyPlace(11.1, -4.4, -1.57, 0);
+      S(2);
+      out.gate = [gate(), heistMover("shopgate").open];
+      out.walk = PLAYTEST.walk(11.4, -7.1, "", 4);
+      out.on = !!STAGE.on;
+      S(9);
+      out.rail = TAMO.v;
+      S(13);
+      out.after = [!!STAGE.on, TAMO.on, lamps().join()];
+      S(16);
+      out.end = [HEIST.mode, TAMO.on, +HEIST.gun.at[0].toFixed(2), +HEIST.gun.at[1].toFixed(2), HEIST.lid.to, gate()];
+      tradeOpen("tamo", { want: "tack" });
+      S(0.5);
+      out.trade = !!TRADE.on;
+      tradeShut(true);
+      return out;
+    });
+    say(r.before[0] === 0 && r.before[1] === "0,0,0,0,0" && r.gate[1] > 0.9 && r.on, "dark, gate down; it goes up for you", r);
+    say(r.rail > 0.5 && !r.after[0] && r.after[2] === "1,1,1,1,1" && r.end[0] === "front" && r.end[2] === 12.73 && r.end[3] < 1 && r.trade, "lamps, coats, rail; the gun in its case, he sells", r);
+    r = await p.evaluate(() => {
+      // skipped in the middle; and never seen, because you knocked on his pipe
+      const out = {};
+      for (const t of [0.6, 5, 9.2, 13, 18]) {
+        fresh("thief", 5, [], { first: true });
+        SETHE.on = true;
+        bodyPlace(11.1, -4.4, -1.57, 0);
+        S(2);
+        bodyPlace(11.4, -6.9, -1.57, 0);
+        S(t);
+        const was = !!STAGE.on;
+        if (STAGE.on) stageStop(true);
+        S(17);
+        out[t] = [was, HEIST.mode, HEIST.gun.at[1] < 1, TAMO.shop.rows.every(q => q[0].on === 1), TAMO.v < 0.01].join();
+      }
+      fresh("thief", 5, [], { first: true });
+      SETHE.on = true;
+      bodyPlace(9.6, -5.0, -1.57, 0);
+      S(0.5);
+      at("A pipe into the wall");
+      PLAYTEST.use();
+      S(4);
+      out.knock = [HEIST.mode, TAMO.pend, heistMover("shopgate").want, fact("tamo.shown")].join();
+      return out;
+    });
+    say([0.6, 5, 9.2, 13, 18].every(t => /true,(front|go|kettle),true,true,true/.test(r[t])) && /go,false,1,missed/.test(r.knock), "skipped at any moment, or never seen: everything in its place", r);
+  }
+  if (only.includes("sethe")) {
+    r = await p.evaluate(() => {
+      const out = {};
+      const go = (name, from, know, picks) => {
+        fresh(from, 9, Object.keys(know), { first: true });
+        for (const k in know) factSet(k, know[k]);
+        bodyPlace(11.6, 0.3, -2.0, 0);
+        S(9);
+        out.cutter = fact("tamo.cutter");
+        bodyPlace(11.4, -0.75, -2.0, 0);
+        S(0.3);
+        const p = choiceWho("sethe");
+        PLAYTEST.look(...p.neck.p);
+        S(0.1);
+        out.use ||= USE && val(USE.say);
+        setheTalk();
+        for (const q of picks) out[name + "?"] = pickT(q) || out[name + "?"];
+        endTalk();
+        out[name] = [fact("tamo.sethe"), !!fact("story.knows.back"), !!TALK.on].join();
+      };
+      go("promise", "hauler", {}, ["dropped", "Two cells", "I need a gun", "It was yours", "read the number"]);
+      go("maret", "guard", { "story.knows.paid": "maret" }, ["like a coat", "I need a gun", "It was yours", "on the Row"]);
+      go("names", "thief", { "story.knows.secret": "noor" }, ["look at", "I need a gun", "It was yours", "tenth night"]);
+      go("brush", "choir", {}, ["I need a gun", "It was yours", "ask him", "sorry"]);
+      // you sell her to Tamo: it comes off his price
+      bodyPlace(11.75, -7.75, -1.57, 0);
+      factSet("tamo.shown");
+      tamoSettled();
+      S(1);
+      tradeOpen("tamo", { want: "tack" });
+      S(0.4);
+      const was = tradeAsk();
+      tradeShut(true);
+      S(2);
+      shopTalk("tamo");
+      out.sell = pickT("without a coat");
+      S(3);
+      pickT("Just looking");
+      endTalk();
+      tradeOpen("tamo", { want: "tack" });
+      S(0.4);
+      out.price = [was, tradeAsk(), fact("tamo.sethe")];
+      tradeShut(true);
+      return out;
+    });
+    say(r.cutter === true && r.use === "Talk" && r.promise === "promised,true,false" && /^promised/.test(r.maret) && /^told/.test(r.names) && /^brushed/.test(r.brush), "Sethe Varn by the awning: every answer", r);
+    say(!r.sell && r.price[1] < r.price[0] && r.price[2] === "sold", "told on to Tamo: off the price", r);
+  }
+  if (only.includes("down")) {
+    // every way ends at the shutter, and calls pledgeGo with its name
+    r = await p.evaluate(() => {
+      const out = {},
+        real = typeof pledgeGo === "function" ? pledgeGo : null;
+      window.pledgeGo = how => (went = how);
+      const lead = () => {
+        S(6);
+        const w = [wayTo([[14.45, -7.7], [14.45, -9.4], [13.65, -10.3], [13.65, -11.7], [12.9, -12.7]], "")];
+        for (let i = 0; i < 60 && !went; i++) S(0.5);
+        return w[0];
+      };
+      for (const [way, from, picks] of [["bought", "hauler", ["For half a gun", "Why", "sorry", "still", "the same", "where"]], ["traded", "tinker", ["oiled", "Where"]], ["secret", "guard", ["Empty", "still", "where"]]]) {
+        fresh(from, 9);
+        went = "";
+        factSet("heist.paid", way === "bought" ? 21 : 0);
+        HEIST.lies = way;
+        heistCarry(false);
+        heistYours();
+        S(1.2);
+        const bad = picks.map(pickT).filter(Boolean);
+        endTalk();
+        const save = ledgerOut();
+        const w = lead();
+        out[way] = [went, w, gearHas("tackshell"), !!storyGun(), !!fact("heist.gun"), bad.join()].join();
+        // and from a save made while he is on his way
+        ledgerIn(save);
+        went = "";
+        playPart("well", true);
+        bodyPlace(11.75, -7.75, -1.57, 0);
+        S(1.4);
+        out[way + " again"] = [lead(), went].join();
+      }
+      // a thief: nothing clicks; then the shutter by himself, with key or pick
+      for (const [name, from, key] of [["stolen", "hauler", true], ["stolen, pick", "thief", false]]) {
+        fresh(from, 4);
+        went = "";
+        HEIST.next = 0;
+        HEIST.t = 99;
+        if (key) factSet("heist.key");
+        HEIST.lid.to = 1;
+        heistTake();
+        S(0.5);
+        delete SCENES.actors.tamo;
+        heistMode("busy"); // (he stands still: how he hears and sees you is tried under `steal`)
+        bodyPlace(11.75, -13.55, -1.57, 0);
+        S(7);
+        const use = at("The tin shutter");
+        PLAYTEST.use();
+        S(6);
+        out[name] = [went, use, !!fact("story.knows.empty")].join();
+      }
+      fresh("hauler", 4);
+      went = "";
+      HEIST.lies = "force";
+      heistCarry(false);
+      heistYours();
+      S(1.2);
+      const bad = ["at the roof", "eat it"].map(pickT).filter(Boolean);
+      endTalk();
+      bodyPlace(11.75, -13.55, -1.57, 0);
+      S(0.4);
+      const use = at("The tin shutter");
+      PLAYTEST.use();
+      S(4);
+      out.force = [went, use, fact("tamo.won"), bad.join()].join();
+      if (real) window.pledgeGo = real;
+      return out;
+    });
+    for (const w of ["bought", "traded", "secret"]) say(r[w] === w + ",true,1,false,false," && r[w + " again"] === "true," + w, `${w}: told, led down, also from a save`, [r[w], r[w + " again"]]);
+    say(/^stolen,Open/.test(r.stolen) && /true$/.test(r.stolen) && /^stolen,Pick/.test(r["stolen, pick"]) && /^force,Open.*,force,$/.test(r.force), "thief and robber find the way down by themselves", r);
+  }
+  if (only.includes("up")) {
+    r = await p.evaluate(() => {
+      const out = {};
+      for (const [name, f] of Object.entries({
+        friend: { "tamo.won": "bought", "pledge.gun": "shared", "pledge.sethe": "friend", "pledge.tamo": "helped", "pledge.fell": true },
+        left: { "tamo.won": "secret", "pledge.gun": "fled", "pledge.sethe": "caught", "pledge.tamo": "left", "pledge.fell": true },
+        thief: { "tamo.won": "stolen", "pledge.gun": "fought", "pledge.sethe": "beaten", "pledge.tamo": "above", "pledge.fell": true },
+        robber: { "tamo.won": "force", "pledge.gun": "fought", "pledge.sethe": "dead", "pledge.tamo": "above", "pledge.fell": true },
+      })) {
+        fresh("hauler", 9, ["story.gunWanted", "tamo.met"]);
+        QUEST.on = true;
+        for (const k in f) factSet(k, f[k]);
+        tamoUp();
+        S(3);
+        bodyPlace(11.75, -7.75, -1.57, 0);
+        S(0.5);
+        const heard = [];
+        if (fact("shop.tamo.barred")) heard.push("barred");
+        shopTalk("tamo");
+        for (const q of ["down there", "with the number", "Just looking"]) (pickT(q) && heard.push("no " + q), S(0.4));
+        endTalk();
+        const s = choiceWho("sethe");
+        if (!s.hidden) (setheLater(), pickT("number"), endTalk());
+        out[name] = [fact("heist.gun"), fact("gun.way"), gearHas("tack"), !!storyGun(), fact("tamo.end"), s.hidden ? "away" : s.pos[2] < -5.8 ? "inside" : "outside", HEIST.mode, heard.join()].join();
+      }
+      return out;
+    });
+    say(r.friend === "bought,bought,1,true,friend,inside,front," && r.left === "secret,blackmail,1,true,enemy,away,front," && r.thief === "stolen,stolen,1,true,even,away,front," && r.robber === "force,force,1,true,enemy,away,front,", "up again: the whole gun, and what the shop is like after each end", r);
+  }
   if (only.includes("sums")) {
     r = await p.evaluate(() => {
       const out = {};
@@ -140,7 +352,7 @@ const args = process.argv.slice(2),
       const use = at("The Tack");
       PLAYTEST.use();
       S(2);
-      return { s, mode, use, gun: fact("heist.gun"), has: gearHas("tack"), paid: fact("heist.paid"), left: QUEST.cells, ring: gearHas("ring"), tamo: fact("heist.tamo"), at: HEIST.mode };
+      return { s, mode, use, gun: fact("tamo.won"), has: gearHas("tackshell"), paid: fact("heist.paid"), left: QUEST.cells, ring: gearHas("ring"), tamo: fact("heist.tamo"), at: HEIST.mode };
     });
     say(r.has === 1 && ["bought", "traded"].includes(r.gun) && r.paid > 0 && r.paid < 30 && r.ring === (r.s.mine ? 0 : 1), "bought: he fetches it, you take it", r);
     r = await p.evaluate(() => {
@@ -184,7 +396,7 @@ const args = process.argv.slice(2),
           tradeOffer();
           S(19);
           (at("The Tack"), PLAYTEST.use(), S(1.6));
-          gun = fact("heist.gun");
+          gun = fact("tamo.won");
           if (TRADE.on) tradeShut(true);
         }
         out[name] = { was, now, said, gun, tamo: fact("heist.tamo"), barred: !!fact("shop.tamo.barred") };
@@ -251,13 +463,13 @@ const args = process.argv.slice(2),
       const out = { use: at("The case") };
       PLAYTEST.use();
       S(1.5);
-      out.has = gearHas("tack");
+      out.has = gearHas("tackshell");
       out.shut = at("The case");
       PLAYTEST.use();
       S(1);
       out.walk = wayTo([[14.45, -9.3], [14.45, -7.9], [11.1, -7.2], [11.1, -4.8]], "KeyC");
       out.mode = HEIST.mode;
-      out.gun = fact("heist.gun");
+      out.gun = fact("tamo.won");
       out.caught = fact("heist.caught") || 0;
       bodyPlace(17, -3, 0);
       for (let i = 0; i < 60 && HEIST.mode !== "front"; i++) S(1, 20);
@@ -283,10 +495,11 @@ const args = process.argv.slice(2),
       S(2);
       out.walk = wayTo([[7.75, -12.6], [11.6, -12.6]], "KeyC");
       out.zone = heistZone();
-      HEIST.next = 0;
-      HEIST.t = 99;
       out.corner = wayTo([[11.8, -12.95], [13.25, -12.72], [14.17, -12.92], [14.2, -13.5], [14.5, -13.75]], "KeyC");
       PLAYTEST.hold("KeyC");
+      S(1);
+      HEIST.next = 0; // (you sit there already when he comes: crossing his way as he walks in is another matter)
+      HEIST.t = 99;
       for (let i = 0; i < 130 && HEIST.mode !== "kettle"; i++) S(0.2);
       S(3);
       out.hid = [HEIST.mode, +HEIST.seen.toFixed(2)];
@@ -333,7 +546,7 @@ const args = process.argv.slice(2),
       out.pick = pickT("Take it back. And six");
       S(6);
       for (let i = 0; i < 20 && TALK.on; i++) S(0.5);
-      out.after = [QUEST.cells, gearHas("tack"), fact("heist.gun"), heistMover("shopgate").want, HEIST.mode];
+      out.after = [QUEST.cells, gearHas("tackshell"), fact("tamo.won"), heistMover("shopgate").want, HEIST.mode];
       return out;
     });
     say(r.mode === "shout" && r.gate === 0 && !r.pick && r.after[0] === 1 && !r.after[1] && r.after[3] === 1, "caught with it: gate down; given back and paid: gate up", r);
@@ -358,7 +571,7 @@ const args = process.argv.slice(2),
       out.use = at("The Tack");
       PLAYTEST.use();
       S(1.5);
-      out.gun = [fact("heist.gun"), gearHas("tack"), fact("heist.tamo")];
+      out.gun = [fact("tamo.won"), gearHas("tackshell"), fact("heist.tamo")];
       return out;
     });
     say(r.gun[0] === "force" && r.gun[1] === 1, "with a wrench in your hand he hands it over", r);
@@ -409,7 +622,7 @@ const args = process.argv.slice(2),
         S(1.5);
         const way = wayTo([[14.45, -7.6], [14.45, -9.4], [12.8, -9.95]], 25),
           got = [];
-        for (let i = 0; i < 4 && !gearHas("tack"); i++) {
+        for (let i = 0; i < 4 && !gearHas("tackshell"); i++) {
           PLAYTEST.look(GUNCASE.x, GUNCASE.y + 0.1, GUNCASE.z);
           S(0.2);
           got.push(USE && val(USE.say));
@@ -418,7 +631,7 @@ const args = process.argv.slice(2),
         }
         const out = wayTo([[14.45, -9.4], [14.45, -7.6], [11.1, -7.2]], 25);
         S(3);
-        return { down, way, gun: gearHas("tack"), out, got, you: [BODY.x, BODY.z], him: [q.pos[0], q.pos[2], q.sitting, q.over] };
+        return { down, way, gun: gearHas("tackshell"), out, got, you: [BODY.x, BODY.z], him: [q.pos[0], q.pos[2], q.sitting, q.over] };
       }, [x, z, yx, yz, yaw]);
       say(r.down === "beaten" && r.way && r.gun && r.out, `beaten ${name}: you get by him, take the gun and walk out`, r);
     }
@@ -435,7 +648,7 @@ const args = process.argv.slice(2),
     });
     await shot("phone", () => (tradePut(TRADE.mine.find(m => m.thing === "ring")), (TRADE.on.cells = 5), tradeDraw()));
     r = await p.evaluate(() => {
-      const small = [...document.querySelectorAll("#trade button")].filter(b => b.offsetWidth && (b.offsetHeight < 40 || b.offsetWidth < 40)).map(b => b.textContent),
+      const small = [...document.querySelectorAll("#trade button")].filter(b => b.offsetWidth && (b.offsetHeight < 40 || b.offsetWidth < 40)).map(b => `${b.textContent} ${b.offsetWidth}x${b.offsetHeight}`),
         out = [...document.querySelectorAll("#trade > *")].filter(b => b.getBoundingClientRect().bottom > innerHeight + 1 || b.getBoundingClientRect().right > innerWidth + 1).map(b => b.className);
       return { small, out };
     });

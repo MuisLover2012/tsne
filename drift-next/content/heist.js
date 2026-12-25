@@ -1,4 +1,6 @@
 // ===== heist: a gun in the pawnshop, the room behind the shop, and the ways to come by it =====
+// NEW (GRAND.md, A): what you win here is an empty gun (`tackshell`, no hammer). Then `tamo.won` says how you won it, and the way goes on down, to the
+// Deep Pledge (content/grand/tamo.js, js/72-pledge.js). `heist.gun` and `gun.way` are set when you come up again with the whole one (tamoUp).
 // The gun (the Tack) lies in a locked glass case behind Tamo's hatch. Ways: the shop screen (js/40-trade.js: cells, trade, what you know of
 // him), his back room (his rounds, his ears, the key), or force. Everything he notices, he notices with his eyes and ears: nothing is on a timer
 // but his kettle. Facts: NOTES-4.md, "Heist". Metres; the shop is PAWN in well-shops.js
@@ -36,7 +38,7 @@ function* wellBack(W) {
   r.haze = 0.012;
   deckAndRoof(r, B.x0, B.z0, B.x1, B.z1, B.h, { worn: 1, c: [0.22, 0.19, 0.17], roof: [0.16, 0.13, 0.12] });
   hullWall(r, "S", B.z1, B.x0, B.x1, B.h, [[...B.door, 2.05]], { c: WALL, worn: 0.5, core: 0, plain: [[B.x0, B.x1]] });
-  const n = hullWall(r, "N", B.z0, B.x0, B.x1, B.h, [], { c: WALL, worn: 0.4, plain: [[11.9, 13.4]] }),
+  const n = hullWall(r, "N", B.z0, B.x0, B.x1, B.h, typeof PLEDGE_HOLE === "object" ? [PLEDGE_HOLE] : [], { c: WALL, worn: 0.4, plain: [[11.9, 13.4]] }),
     e = hullWall(r, "E", B.x1, B.z0, B.z1, B.h, [], { c: WALL, worn: 0.4, plain: [[B.z0, B.z1]] }),
     w = hullWall(r, "W", B.x0, B.z0, B.z1, B.h, [[...B.crawl, VENT.top]], { c: WALL, worn: 0.5, core: 0.1, plain: [[-12.2, B.z1]] });
   yield;
@@ -191,7 +193,7 @@ const heistMover = n => PLACE.movers.find(m => m.name === n);
 const inBox = (b, x = BODY.x, z = BODY.z) => x > b[0] && x < b[2] && z > b[1] && z < b[3];
 const heistZone = () =>
   inBox([PAWN.x0, PAWN.cage - 0.05, PAWN.x1, PAWN.z1 + 0.05]) ? "shop" : inBox([PAWN.x0, PAWN.z0 - 0.2, PAWN.x1, PAWN.cage - 0.05]) ? "behind" : inBox([PBACK.x0, PBACK.z0, PBACK.x1, PBACK.z1 + 0.05]) ? "back" : inBox([VENT.x0, PBACK.crawl[0], PBACK.x0, -6]) && BODY.low > 0.5 ? "crawl" : "hall"; // prettier-ignore
-const heistHere = () => !fact("heist.gun") && !fact("heist.lost"); // is the gun still his
+const heistHere = () => !fact("heist.gun") && !fact("tamo.won") && !fact("heist.lost"); // is the gun still his
 const heistWrong = z => z === "behind" || z === "back"; // no place for a customer
 const heistTell = (text, secs = 2.4) => {
   const p = HEIST.p;
@@ -201,6 +203,13 @@ const heistTell = (text, secs = 2.4) => {
   say(near ? p : { name: "Tamo", id: "tamo", voice: p.voice, at: [...p.head()], where: "in the back" }, text, secs);
 };
 const heistWay = way => (factSet("heist.gun", way), factSet("gun.way", { bought: "bought", traded: "bought", secret: "blackmail", stolen: "stolen", force: "force" }[way]));
+// you have what lay in the case: the empty one, and the way goes on down. (Once you have been down there, he does not try that again: it is whole)
+const heistWon = way => {
+  if (fact("tamo.up")) return (heistWay(way), gearGive("tack", 1, way === "stolen" ? { hot: "tamo" } : {}));
+  factSet("tamo.won", way);
+  gearGive("tackshell", 1, way === "stolen" ? { hot: "tamo" } : {});
+};
+const heistHow = () => fact("heist.gun") || fact("tamo.won");
 
 // ---------- what he does: at his hatch, in the back with his kettle, or looking for what he heard ----------
 const HWAY = {
@@ -210,6 +219,7 @@ const HWAY = {
 };
 const HUMS = ["Mm, mm-mm. Hot, hot.", "Eleven tins, two coats, one liar...", "Nobody brings back the good spoons.", "Where did I put... no. There.", "One for me. None for the shelf."];
 function heistRun(steps, then, o = {}) {
+  if (PLACE !== HEIST.place) return; // (you are somewhere else by now: a save was loaded)
   const p = HEIST.p;
   if (SCENES.actors.tamo && !SHOP.held && SCENES.actors.tamo.loop) SHOP.held = SCENES.actors.tamo;
   for (const i of [0, 1]) armRest(p, i, 0.5);
@@ -242,7 +252,7 @@ function heistFront() {
   if (heistGone()) HEIST.miss = HEIST.lidShut ? 200 : 14; // (an open case he sees soon; a shut one much later)
 }
 // is it gone, and he does not know?
-const heistGone = () => fact("heist.gun") === "stolen" && !fact("heist.tamo");
+const heistGone = () => heistHow() === "stolen" && !fact("heist.tamo");
 // he goes to see what that was
 function heistLook(at, words) {
   if (HEIST.mode === "look" && HEIST.t < 2) return;
@@ -283,6 +293,7 @@ function heistTick(dt) {
   if (HEIST.place !== PLACE) heistOpen();
   const p = (HEIST.p = mindBody("tamo"));
   if (!p) return;
+  if (tamoTick(dt)) return; // (what goes on in the front of the shop, and on the way down, comes first: content/grand/tamo.js)
   const H = HEIST,
     near = len2(BODY.x - 12, BODY.z + 9.5) < 15 && BODY.y < 2,
     zone = near ? heistZone() : "hall";
@@ -356,7 +367,7 @@ function heistStuff() {
   show(H.gun, heistHere() && !H.lies);
 }
 function heistOpen() {
-  Object.assign(HEIST, { place: PLACE, mode: "front", t: 0, next: 30, seen: 0, sus: 0, warn: 0, miss: 0, lies: null, his: 3, hp: 3, still: 0, act: null, light: 0.6, warned: 0 });
+  Object.assign(HEIST, { place: PLACE, mode: "front", t: 0, next: 30, seen: 0, sus: 0, warn: 0, miss: 0, lies: null, his: 3, hp: 3, still: 0, act: null, light: 0.6, warned: 0, knocks: 0, bell: 0, loud: 0 });
   const g = (HEIST.gun = gearMake("tack"));
   gearSet(g, [GUNCASE.x - 0.07, GUNCASE.y + 0.014, GUNCASE.z], 0);
   PLACE.movers.push(g);
@@ -364,6 +375,7 @@ function heistOpen() {
   if (heistGone()) HEIST.miss = 60;
   if (fact("heist.tamo") === "beaten") HEIST.mode = "beaten";
   heistRows();
+  tamoOpen();
 }
 // ---------- his eyes ----------
 const HEYE = [0, 0, 0];
@@ -423,7 +435,7 @@ function heistShout(kind, words) {
   if (g) (doorSet(g, false), sfx("rattle", g.at, 1));
   if (kind === "theft" && heistGone()) factSet("heist.tamo", "robbed");
   const at = [BODY.x, BODY.y, BODY.z];
-  if (typeof crimeDone === "function") crimeDone(kind, { of: "tamo", at, seen: true, worth: fact("heist.gun") === "stolen" ? 30 : 0, thing: "tack" });
+  if (typeof crimeDone === "function") crimeDone(kind, { of: "tamo", at, seen: true, worth: heistHow() === "stolen" ? 30 : 0, thing: "tack" });
   else mindDid(kind === "theft" ? "robbed" : "caught", "tamo");
   if (typeof lawGuardsCome === "function") lawGuardsCome([11.1, 0, -5.2], 16);
   heistRun([["look", "you"], ["hold", 1, [-0.1, 0.24, 0.52], [0.05, 0.05, 1], [0, -1, 0], 0.3, 0.7], ["wait", 1.6], ["rest", 1, 0.5], ["wait", 999]], null, { look: true });
@@ -450,7 +462,7 @@ function heistCalm() {
 // you are caught: what now?
 function heistAnswer() {
   const p = HEIST.p,
-    has = fact("heist.gun") === "stolen",
+    has = heistHow() === "stolen",
     fine = has ? 6 : 4,
     // (paid or talked round, he calls it off himself)
     off = () => typeof LAW === "object" && ((LAW.soon = null), LAW.tell && LAW.tell.of === "tamo" && (LAW.tell = null)),
@@ -492,9 +504,11 @@ function heistAnswer() {
 // the gun goes back to him
 function heistGiveBack() {
   gearTake("tack");
-  LEDGER.facts["heist.gun"] = LEDGER.facts["gun.way"] = LEDGER.facts["heist.tamo"] = undefined;
+  gearTake("tackshell");
+  LEDGER.facts["heist.gun"] = LEDGER.facts["gun.way"] = LEDGER.facts["heist.tamo"] = LEDGER.facts["tamo.won"] = undefined;
   factSet("heist.key", false);
   if (HEIST.lid) HEIST.lid.to = 0;
+  if (HEIST.gun) (gearSet(HEIST.gun, [GUNCASE.x - 0.07, GUNCASE.y + 0.014, GUNCASE.z], 0), (HEIST.lies = null));
   factSet("shop.tamo.barred");
   factSet("shop.tamo.met");
 }
@@ -548,9 +562,9 @@ function heistWorkTick(dt) {
 }
 function heistTake() {
   HEIST.gun.hidden = true;
-  heistWay("stolen");
-  gearGive("tack", 1, { hot: "tamo" });
+  heistWon("stolen");
   sfx("pickup", null, 0.7);
+  tamoClick();
 }
 function heistRows() {
   const near = 1.5,
@@ -575,7 +589,7 @@ function heistRows() {
       say2: () => (free() && heistHere() && !heistLid() && heistBar() && (fact("heist.key") || heistPick()) ? "Force the lid" : ""),
       go2: () => heistCaseOpen("force"),
     },
-    { name: "A small key", at: [KEYHOOK[0], KEYHOOK[1], KEYHOOK[2] - 0.03], near: 1.4, touch: { at: [KEYHOOK[0], KEYHOOK[1] - 0.02, KEYHOOK[2] - 0.04], n: [0, 0, -1], form: "take" }, say: () => (free() && !fact("heist.key") && BODY.z < PBACK.z1 ? "Take it off the hook" : ""), go: () => (factSet("heist.key"), sfx("cell", null, 0.25), hudTell("The key of the glass case")) },
+    { name: "A small key", at: [KEYHOOK[0], KEYHOOK[1], KEYHOOK[2] - 0.03], near: 1.4, touch: { at: [KEYHOOK[0], KEYHOOK[1] - 0.02, KEYHOOK[2] - 0.04], n: [0, 0, -1], form: "take" }, say: () => (free() && !fact("heist.key") && BODY.z < PBACK.z1 ? "Take it off the hook" : ""), go: () => (factSet("heist.key"), sfx("cell", null, 0.25), hudTell("The key of the glass case. A long one hangs with it")) },
     { name: "A second book", at: [12.0, 0.8, -11.6], near: 1.5, off: () => BODY.z > PBACK.z1, say: () => (free() ? (fact("heist.book") ? "Read it again" : "Read it") : ""), go: () => heistWork(2.6, "Names, dates, a guard's number beside each", [12, 0.8, -11.6], () => (factSet("heist.book"), hudTell("Everybody who pawned something, and which guard paid to hear it. Your row is in it.", 5), typeof storyKnow === "function" && storyKnow("secret", "his second book"))) },
     { name: "The bell", at: [11.1, 1.95, -6.2], near: 1.5, off: () => BODY.z < -6.6 || BODY.z > -4.9, say: () => (free() && !HEIST.still ? "Hold it still" : ""), touch: { at: [11.1, 2.1, -6.2], n: [0, 0, 1], form: "take", hold: 0.5 }, go: () => ((HEIST.still = 6), hudTell("Quiet. Go in now")) },
     { name: "A pipe into the wall", at: [9.6, 1.25, -5.66], near: 1.7, off: () => BODY.z < -5.8, say: () => (free() ? "Knock on it" : ""), touch: { at: [9.6, 1.25, -5.64], n: [0, 0, 1], form: "fist", raps: 3 }, go: () => heistKnock() },
@@ -599,6 +613,7 @@ function heistRows() {
 const heistVent = () => fact("heist.vent") || heistBar() || heistPick();
 function heistKnock() {
   const H = HEIST;
+  tamoSettle();
   if (H.mode !== "front" || H.p.arms.some(a => a.holding && false)) return heistNoise(PAWN.x0 + 0.4, PBACK.z1, 9, "thing");
   H.knocks++;
   if (H.knocks > 2) return heistTell(H.knocks > 3 ? "I know it's you, whoever you are." : "Very funny. I'm not going again.", 3);
@@ -665,7 +680,7 @@ function heistBought(o) {
   H.how = "";
   heistMode("busy");
   // (first he sweeps your cells in: 1.5 s after they lie there he reaches, and that takes him two)
-  worldAfter(o.cells ? 4 : 1, () => heistRun([["wait", 0.4], ["walk", [[12.72, -10.02]], 0.9, -Math.PI / 2], ["look", [GUNCASE.x, 1, GUNCASE.z]], ["set", "leanWant", 0.12], ["touch", 1, [GUNCASE.x, GUNCASE.y + 0.05, GUNCASE.z + GUNCASE.d], [0, 0, -1], 0.6, 0.5, "palm"], ["sfx", "locked", 0.3], ["call", () => (H.lid.to = 1)], ["wait", 0.9], ["touch", 1, [GUNCASE.x - 0.05, GUNCASE.y + 0.1, GUNCASE.z], [0, -1, 0], 0.6, 0.7, "palm"], ["call", () => heistCarry(true)], ["rest", 1, 0.7], ["set", "leanWant", 0], ["walk", [HWAY.front], 0.9, Math.PI / 2], ["look", [PAWN.hatch + 0.2, 1, PAWN.cage]], ["touch", 1, [PAWN.hatch + 0.12, 1.06, PAWN.cage - 0.02], [0, -1, 0], 0.7, 0.6, "palm"], ["call", () => (heistCarry(false), (H.lies = way), (H.lid.to = 0))], ["rest", 1, 0.6], ["look", "you"], ["say", way === "secret" ? "There. It never lay here." : "There she is. Don't point it at anything you like.", 3], ["wait", 1.6], ["call", () => heistFront()]], null, { look: true })); // prettier-ignore
+  worldAfter(o.cells ? 4 : 1, () => heistRun([["wait", 0.4], ["walk", [[12.72, -10.02]], 0.9, -Math.PI / 2], ["look", [GUNCASE.x, 1, GUNCASE.z]], ["set", "leanWant", 0.12], ["touch", 1, [GUNCASE.x, GUNCASE.y + 0.05, GUNCASE.z + GUNCASE.d], [0, 0, -1], 0.6, 0.5, "palm"], ["sfx", "locked", 0.3], ["call", () => (H.lid.to = 1)], ["wait", 0.9], ["touch", 1, [GUNCASE.x - 0.05, GUNCASE.y + 0.1, GUNCASE.z], [0, -1, 0], 0.6, 0.7, "palm"], ["call", () => heistCarry(true)], ["rest", 1, 0.7], ["set", "leanWant", 0], ["walk", [HWAY.front], 0.9, Math.PI / 2], ["look", [PAWN.hatch + 0.2, 1, PAWN.cage]], ["touch", 1, [PAWN.hatch + 0.12, 1.06, PAWN.cage - 0.02], [0, -1, 0], 0.7, 0.6, "palm"], ["call", () => (heistCarry(false), (H.lies = way), (H.lid.to = 0))], ["rest", 1, 0.6], ["look", "you"], ["say", way === "secret" ? "There. It never lay here." : "There she is. Take her, take her. Don't look at her here.", 3], ["wait", 1.6], ["call", () => heistFront()]], null, { look: true })); // prettier-ignore
 }
 // the gun in his hand, or on the counter
 function heistCarry(on) {
@@ -677,9 +692,9 @@ function heistYours() {
   const way = HEIST.lies;
   HEIST.lies = null;
   HEIST.gun.hidden = true;
-  heistWay(way);
-  gearGive("tack");
+  heistWon(way);
   sfx("pickup", null, 0.7);
+  if (!fact("heist.gun")) worldAfter(0.8, () => tamoEmpty(way));
 }
 
 // ---------- force ----------
@@ -791,7 +806,7 @@ function heistDown() {
   factSet("heist.tamo", "even");
   factSet("shop.tamo.barred");
   factSet("shop.tamo.met");
-  if (gearHas("tack")) heistGiveBack();
+  if (gearHas("tack") || gearHas("tackshell")) heistGiveBack();
   bodyPlace(16.4, -3.4, -2.4);
   heistMode("shout");
   H.asked = true;
