@@ -221,3 +221,108 @@ function foeEmpties(f) {
   q[FF.loadN] = 0;
   q[FF.load] = 0.95;
 }
+
+// ---- what your own gun gives back ----
+// the fire at the mouth of your gun: one shot, one shape, gone after three pictures; then the smoke, and a hot barrel that goes on smoking.
+// k: how much is left of the fire (1 to 0), seed: its shape, heat: how hot the barrel is; p, y, r: your eyes on their springs
+const MUZ = { k: 0, size: 1, seed: 0, kind: null, heat: 0, wisp: 0, eye: new Float64Array(6) };
+// what kind of fire a gun has: how many flames to the side, how far they reach, how long the tongue is, how much it smokes
+const MUZ_KIND = {
+  clerk: [0, 0, 1, 0.8], tack: [3, 0.8, 0.9, 0.8], warrant: [2, 0.9, 1, 1], elder: [2, 1.5, 1.1, 2], sparrow: [4, 0.8, 0.8, 0.5], stitch: [4, 0.9, 1, 0.5], skip: [0, 0, 0.7, 0.8],
+  rasp: [3, 1, 1, 0.6], maul: [5, 1, 1, 0.7], gyre: [5, 0.8, 0.7, 0.7], marcher: [3, 1.1, 1.3, 0.6], dray: [3, 1.2, 1.4, 1.2], broom: [6, 0.9, 1.5, 2.2], thresher: [5, 0.9, 1.3, 1.4], gate: [6, 0.9, 1.3, 2.4],
+  longhand: [2, 1.1, 1.6, 1.2], needle: [0, 0, 1.7, 1], widow: [2, 1.6, 1.6, 1.8], anvil: [2, 2.2, 1.1, 3], lob: [4, 0.6, 0.6, 3], tie: [0, 0, 0.6, 1.4], torch: [5, 0.8, 1.4, 1],
+}; // prettier-ignore
+const MUZ_ANY = [3, 1, 1, 1];
+function muzzleFire(k) {
+  const g = gunNow(), K = MUZ_KIND[GUN.id] || MUZ_ANY, M = MUZ, a = AIMD; // prettier-ignore
+  M.k = 1;
+  M.size = ((g && g.fire) || 1) ** 0.6 * (0.85 + Math.random() * 0.3) * (k > 1.2 ? 1.1 : 1);
+  M.seed = Math.floor(Math.random() * 64) / 64;
+  M.kind = K;
+  M.heat = Math.min(3, M.heat + 0.16 * K[3] + 0.05);
+  muzzleSmoke(K[3], 1);
+  // the few grains that go out with it
+  for (let i = 0; i < 1 + M.size * 2; i++) impactBit(1, GUN.muz[0], GUN.muz[1], GUN.muz[2], a[0] * 7 + BODY.vx + impactWild(3), a[1] * 7 + impactWild(3), a[2] * 7 + BODY.vz + impactWild(3), 0.003, 0.09 + Math.random() * 0.12, SPARK); // prettier-ignore
+}
+// smoke out of the mouth: n how much, v how hard it is thrown
+function muzzleSmoke(n, v) {
+  const m = GUN.muz, a = AIMD; // prettier-ignore
+  for (let i = 0; i < Math.max(1, Math.round(n * 1.4)); i++) {
+    const s = v * (1.2 + i * 0.9);
+    impactBit(6, m[0] + a[0] * 0.05, m[1] + a[1] * 0.05, m[2] + a[2] * 0.05, a[0] * s + BODY.vx * 0.6 + impactWild(0.5 * v), a[1] * s + 0.22 + impactWild(0.3 * v), a[2] * s + BODY.vz * 0.6 + impactWild(0.5 * v), 0.02 + 0.014 * Math.sqrt(n), 0.45 + 0.16 * n * Math.random() + 0.2 * v, SMOKE); // prettier-ignore
+  }
+}
+const SMOKE = [0.4, 0.42, 0.47];
+// the fire into the list of discs (23), with the bits
+function muzzleFlash() {
+  const M = MUZ, m = GUN.muz, K = M.kind, k = M.k, z = M.size * 0.068 * (1 - 0.45 * GUN.aim); // prettier-ignore
+  if (k <= 0 || GUN.away > 0) return;
+  const X = AIMD, hot = 0.5 + 0.7 * k; // prettier-ignore
+  puffAdd(m[0], m[1], m[2], z * 2.6 * k, 0.5 * hot, 0.24 * hot, 0.08 * hot, 0.7 * k, M.seed, 3); // (its glow in the air)
+  for (let i = 0; i < 6; i++) {
+    const s = i / 5, d = z * K[2] * (0.2 + 3 * s) * (1.35 - 0.35 * k); // prettier-ignore
+    puffAdd(m[0] + X[0] * d, m[1] + X[1] * d, m[2] + X[2] * d, z * (0.95 - 0.7 * s) * (0.55 + 0.45 * k), 2.1 * hot, (1.35 - 0.6 * s) * hot, (0.62 - 0.45 * s) * hot, k > 0.5 ? 1 : 0.75, M.seed * 7 + i, 3);
+  }
+  if (K[0]) puffAdd(m[0] + X[0] * z * 0.4, m[1] + X[1] * z * 0.4, m[2] + X[2] * z * 0.4, z * 2.5 * K[1] * (1.25 - 0.25 * k), 1.9 * hot, 1.15 * hot, 0.42 * hot, 0.35 + 0.65 * k, M.seed, 10 + K[0]); // (what goes out to the sides)
+}
+// a shot pushes your eyes up and a little to the side: quick up, softly back
+function feelPunch(n) {
+  const e = MUZ.eye, side = Math.random() < 0.5 ? -1 : 1; // prettier-ignore
+  e[1] += n * 62;
+  e[3] += n * side * (8 + Math.random() * 16);
+  e[5] += n * side * (14 + Math.random() * 16);
+}
+// a round of theirs goes by: your head goes the other way
+function roundWind(s) {
+  const side = Math.cos(BODY.yaw) * (s.z - BODY.z) - Math.sin(BODY.yaw) * (s.x - BODY.x) > 0 ? 1 : -1, e = MUZ.eye; // prettier-ignore
+  impactJolt(0.1);
+  e[3] -= side * 0.22;
+  e[5] -= side * 0.42;
+  e[1] -= 0.1;
+}
+// the heavy long ones leave a thread of vapour where the round went
+function shotThread(far) {
+  const n = Math.min(16, Math.round(far * 1.6)), m = GUN.muz, a = AIMD; // prettier-ignore
+  for (let i = 1; i <= n; i++) {
+    const d = (i / n) ** 1.3 * far;
+    impactBit(6, m[0] + a[0] * d, m[1] + a[1] * d, m[2] + a[2] * d, impactWild(0.12) + a[0] * 0.3, 0.05 + impactWild(0.1), impactWild(0.12) + a[2] * 0.3, 0.014 + 0.004 * d, 0.5 + Math.random() * 0.35, SMOKE); // prettier-ignore
+  }
+}
+// your gun's fire, smoke and your eyes go on
+function gunFeelTick(dt, mine) {
+  const M = MUZ, e = M.eye; // prettier-ignore
+  M.k = Math.max(0, M.k - mine * 19);
+  for (let i = 0; i < 6; i += 2) feelSpring(e, i, 0, 24, 0.72, mine);
+  M.heat = Math.max(0, M.heat - dt * 0.55);
+  if (M.heat > 0.55 && GUN.id && !(GUN.away > 0) && !GUN.firing && GUN.state === "ready" && MUZ_KIND[GUN.id] && (M.wisp -= dt) <= 0) {
+    M.wisp = 0.09;
+    gunAim();
+    impactBit(6, GUN.muz[0], GUN.muz[1], GUN.muz[2], impactWild(0.08) + BODY.vx * 0.5, 0.3 + impactWild(0.08), impactWild(0.08) + BODY.vz * 0.5, 0.008 + 0.006 * M.heat, 0.7 + 0.3 * M.heat, SMOKE); // prettier-ignore
+  }
+}
+{
+  const tick = gunsTick, cam = gunsCam, draw = impactDraw, take = gunTake, open = fightOpen, fire = gunFire, hud = fightHud; // prettier-ignore
+  gunFire = g => {
+    fire(g);
+    const id = GUN.id;
+    if (id === "hush") muzzleSmoke(2.2, 0.9); // (no fire, but you see that it went off)
+    else if (id === "needle" || id === "widow" || id === "anvil") shotThread(Math.min(22, useRay(EYEP, AIMD, 22)));
+    else if (id === "tie") muzzleSmoke(2, 1.1);
+  };
+  // the mark of a hit springs open and closes on the middle; the last one is larger
+  fightHud = () => {
+    hud();
+    if (!FIGHT.on || !FHUD.hit) return;
+    const v = Math.round((0.8 + 0.45 * Math.max(FIGHT.mark || 0, IMPACT.big * 1.6)) * 20) / 20;
+    if (FHUD.hitWas !== v) FHUD.hit.style.transform = `scale(${(FHUD.hitWas = v)})`;
+  };
+  gunsTick = (dt, mine) => (tick(dt, mine), gunFeelTick(dt, mine));
+  gunsCam = (C, k) => {
+    cam(C, k);
+    const e = MUZ.eye;
+    ((C.pitch += e[0] * k), (C.yaw += e[2] * k), (C.roll += e[4] * k));
+  };
+  impactDraw = () => (muzzleFlash(), draw());
+  gunTake = (...a) => ((MUZ.heat = 0), take(...a));
+  fightOpen = () => (open(), (MUZ.k = MUZ.heat = 0), MUZ.eye.fill(0));
+}

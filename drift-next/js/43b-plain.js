@@ -94,7 +94,7 @@ Object.assign(GUNS, {
     name: "Clerk", what: "Small pistol", plain: true, worth: 9, from: "pawnshops, desks, the sleeve of anybody who counts cells", who: "quiet people",
     say: "Small, quick to hand, and not very loud. Right button: aim.", tale: "They make them two streets from here, out of pump parts. Everybody who sits behind a table owns one.",
     fire: 0.75, swap: 0.2, heavy: 0.7, noise: 11, drop: 0, sparks: 2, up: "cellIn", load: 7, gap: 0.12, hurt: 0.8, spread: 0.01, far: 24,
-    kick: { back: 1.3, up: 3, cam: 0.009 }, sound: "clerk", bore: 0.03, muzzle: [0.132, 0.03, 0], ...PLAIN_SIGHT,
+    kick: { back: 1.7, up: 4, cam: 0.011 }, sound: "clerk", bore: 0.03, muzzle: [0.132, 0.03, 0], ...PLAIN_SIGHT,
     hold: { ...PISTOL_HOLD, aim: [0, -0.066, 0.4] }, right: GUN_HOLDS.grip, left: GUN_HOLDS.cup,
     build(part) {
       const m = part("body"), b = part("block"), c = part("cell"); // prettier-ignore
@@ -176,7 +176,7 @@ Object.assign(GUNS, {
     name: "Sparrow", what: "Machine pistol", plain: true, worth: 22, from: "raiders, the back rooms of the Well", who: "people who jump about",
     say: "Hold the trigger and it is empty in a breath. It climbs. Right button: aim.", tale: "Take the stop out of a Warrant and this is what is left. It is forbidden, and any child can do it.",
     fire: 1, swap: 0.3, heavy: 0.95, noise: 22, drop: 0, sparks: 2, up: "cellIn", load: 22, gap: 0.062, hurt: 0.42, spread: 0.036, far: 30, climb: 0.0105, auto: 0.01, quiet: true,
-    kick: { back: 1.1, up: 1.7, cam: 0.006 }, sound: "sparrow", bore: 0.036, muzzle: [0.19, 0.036, 0], ...PLAIN_SIGHT,
+    kick: { back: 1.5, up: 2.1, cam: 0.006 }, sound: "sparrow", bore: 0.036, muzzle: [0.19, 0.036, 0], ...PLAIN_SIGHT,
     hold: { ...PISTOL_HOLD, aim: [0, -0.076, 0.42] }, right: GUN_HOLDS.grip, left: GUN_HOLDS.cup,
     build(part) {
       const m = part("body"), b = part("block"), c = part("cell"); // prettier-ignore
@@ -204,7 +204,7 @@ Object.assign(GUNS, {
     name: "Stitch", what: "Submachine gun", plain: true, worth: 26, from: "raiders, boarding crews", who: "people who never stand still",
     say: "Light and fast, and it hardly climbs. Best from close by. Right button: aim.", tale: "Bent tube, four springs and a pipe bender's patience. One man in the yards makes ten in a week.",
     fire: 1.1, swap: 0.32, heavy: 1, noise: 23, drop: 0, sparks: 2, up: "drumIn", load: 34, gap: 0.072, hurt: 0.46, spread: 0.026, far: 32, climb: 0.0036, auto: 0.01, quiet: true,
-    kick: { back: 0.95, up: 0.7, cam: 0.005 }, sound: "stitch", bore: 0.034, muzzle: [0.36, 0.034, 0], ...PLAIN_SIGHT, sight: 0.26,
+    kick: { back: 1.4, up: 1.1, cam: 0.005 }, sound: "stitch", bore: 0.034, muzzle: [0.36, 0.034, 0], ...PLAIN_SIGHT, sight: 0.26,
     hold: { ...LONG_HOLD, aim: [0, -0.089, 0.29] }, right: GUN_HOLDS.grip, left: ARM_UNDER,
     build(part) {
       const m = part("body"), c = part("cell"); // prettier-ignore

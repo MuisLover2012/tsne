@@ -442,17 +442,6 @@ function gunBuild(id, room) {
     Object.assign(m, { eye: true, hidden: true, mat: matMove(0, -9, 0), frame: frameKept() });
     return (parts[name] = m);
   });
-  // the fire at its mouth: a hot heart and four tongues, two shapes in turn
-  for (const n of [0, 1]) {
-    const m = new Mover("gun:fire" + n, room, [0, 0, 0]),
-      k = GUNS[id].fire;
-    Object.assign(m, { eye: true, hidden: true, mat: matMove(0, -9, 0), frame: frameKept() });
-    const o = { glow: 1, solid: false, lampless: true, noShadow: true };
-    m.box(0, -0.011 * k, -0.011 * k, 0.075 * k, 0.011 * k, 0.011 * k, [1, 0.85, 0.6], o);
-    m.box(0, -0.018 * k, -0.018 * k, 0.03 * k, 0.018 * k, 0.018 * k, [1, 0.75, 0.42], o);
-    for (let i = 0; i < 4; i++) m.box(0.008, 0.01 * k, -0.005 * k, 0.018 * k, (0.036 + 0.014 * hash(i + n * 7)) * k, 0.005 * k, [1, 0.6, 0.26], { ...o, turn: [i * 1.57 + n * 0.7, 0, 0], pivot: [0.01, 0, 0] }); // prettier-ignore
-    parts["fire" + n] = m;
-  }
   return parts;
 }
 // a gun's movers for your hands, built when you first take it in this place
@@ -687,13 +676,13 @@ function gunKick(k, n) {
   GUN.backV += k.back * n;
   GUN.riseV += k.up * n;
   GUN.rollV += (Math.random() - 0.5) * k.up * 1.6 * n;
-  GUN.cam += k.cam * n;
+  feelPunch(k.cam * n); // (your eyes: 67)
 }
 // the fire at the muzzle lights the room, and throws one true shadow
 function gunLight(k) {
   const l = GUN.light;
   GUN.flash = gunNow() && gunNow().dark ? 0.29 : 1;
-  GUN.flashN = (GUN.flashN || 0) ^ 1;
+  if (GUN.flash === 1) muzzleFire(k); // (67)
   l.on = k;
   for (let i = 0; i < 3; i++) ((l.at[i] = GUN.muz[i] + AIMD[i] * 0.12), (l.dir[i] = AIMD[i]));
   l.mat = lampMat(l);
@@ -1037,11 +1026,6 @@ function gunsPlace(cam, E, room) {
     m.hidden = false;
     frameTo(f, G);
     if (at) vecTo(f.p, handPut(G, at[0], at[1], at[2]));
-  }
-  for (const n of [0, 1]) {
-    const m = parts["fire" + n];
-    m.hidden = !(S.flash > 0.3 && S.flashN === n) || S.away > 0;
-    if (!m.hidden) (vecTo(m.frame.p, handPut(G, g.muzzle[0], g.muzzle[1], g.muzzle[2])), gunScale(m.frame, 0.6 + S.flash * 0.7));
   }
   vecTo(S.muz, handPut(G, g.muzzle[0], g.muzzle[1], g.muzzle[2]));
   if (parts.block) {

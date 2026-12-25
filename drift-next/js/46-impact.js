@@ -1,9 +1,9 @@
 // ===== impact: what you do lands. A blink of stopped time, bits that fly, marks that stay, a body that is thrown, a jolt in your eyes and a deeper sound =====
 // Everything here follows from foeHurt, foeFall, fightHurt and a shot that meets a wall; no number of the fight itself is changed. IMPACT.k: 0 off, 1 on.
 const IMPACT = { k: 1, stop: 0, rest: 0, jolt: 0, side: 1, big: 0, n: 0, fi: 0, bits: [], marks: [], mi: 0, lit: [0, 0, 0] };
-for (let i = 0; i < 170; i++) IMPACT.bits.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, t: 0, life: 0, sort: 0, c: [0, 0, 0] });
-for (let i = 0; i < 36; i++) IMPACT.marks.push({ t: 0, x: 0, y: 0, z: 0, r: 0 });
-const RED = [0.24, 0.013, 0.01], DUST = [0.42, 0.36, 0.3]; // prettier-ignore
+for (let i = 0; i < 260; i++) IMPACT.bits.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, t: 0, life: 0, sort: 0, c: [0, 0, 0] });
+for (let i = 0; i < 64; i++) IMPACT.marks.push({ t: 0, x: 0, y: 0, z: 0, r: 0, k: 0, hot: 0, l: 0, u: null, seed: 0 });
+const RED = [0.24, 0.013, 0.01], DUST = [0.42, 0.36, 0.3], SPARK = [1, 0.46, 0.13]; // prettier-ignore
 
 // how much of the time that goes by the world gets: nearly nothing while a blow lands (10-main multiplies by it)
 function impactPace(dt) {
@@ -25,13 +25,13 @@ const impactHold = (f, t) => { if (IMPACT.k && !(f.lagRest > FOES.t)) ((f.lag = 
 const impactLag = (f, dt) => (f.lag > 0 ? ((f.lag -= dt), dt * 0.08) : dt);
 // a jolt in your eyes: n about 0.2 (a hit) to 1 (you are struck hard)
 const impactJolt = n => ((IMPACT.jolt = Math.min(1.2, Math.max(IMPACT.jolt, n * IMPACT.k))), (IMPACT.side = -IMPACT.side));
-// one bit. sort 0: a drop that falls and stays lying for a while, 1: a glowing chip, 2: a breath of dust
+// one bit. sort 0: a drop that falls and stays lying for a while, 1: a glowing chip, 2: a breath of dust, 3: a flash that is gone at once, 4: an empty case, turning over, 6: thin smoke
 function impactBit(sort, x, y, z, vx, vy, vz, r, life, c) {
   const I = IMPACT, b = I.bits[(I.n = (I.n + 1) % I.bits.length)], L = I.lit; // prettier-ignore
-  if (sort !== 1) lightAt(x, y, z, L);
+  if (!(sort & 1)) lightAt(x, y, z, L);
   else L[0] = L[1] = L[2] = 2.4;
   Object.assign(b, { on: true, sort, x, y, z, vx, vy, vz, r, life, t: 0, down: false });
-  for (let i = 0; i < 3; i++) b.c[i] = c[i] * (sort === 1 ? 1 : 0.1 + Math.min(1.1, L[i] * 0.55));
+  for (let i = 0; i < 3; i++) b.c[i] = c[i] * (sort & 1 ? 1 : 0.1 + Math.min(1.1, L[i] * 0.55));
 }
 const impactWild = n => (Math.random() - 0.5) * n;
 // out of the body where it was hit, on along the shot, a little back at you
@@ -41,17 +41,54 @@ function impactSpray(at, dir, n, hard) {
     impactBit(0, at[0], at[1], at[2], dir[0] * v + impactWild(1.8), 0.6 + Math.random() * 1.9 * hard + dir[1] * v, dir[2] * v + impactWild(1.8), 0.007 + Math.random() ** 2 * 0.016 * hard, 5 + Math.random() * 4, RED);
   }
 }
-// a shot into plate or wall: dust, chips, and a spot that glows and cools
+// what a shot meets at `at`, going along dir: the side it faces (n, and which axis k that is), and the crate it is part of (else it is steel)
+const FACE = { n: [0, 0, 0], k: -1, u: null };
+function impactFace(at, dir) {
+  const n = FACE.n, x = at[0] + dir[0] * 0.02, z = at[2] + dir[2] * 0.02, L = stillAt(x, z); // prettier-ignore
+  let near = 0.06;
+  FACE.k = -1;
+  for (let i = 0; i < 3; i++) n[i] = -dir[i];
+  if (L)
+    for (const b of L) {
+      let out = false;
+      for (let i = 0; i < 3; i++) if (at[i] < b[i] - 0.03 || at[i] > b[i + 3] + 0.03) out = true;
+      if (out) continue;
+      for (let i = 0; i < 3; i++) {
+        const d = Math.abs(at[i] - (dir[i] > 0 ? b[i] : b[i + 3]));
+        if (d < near && Math.abs(dir[i]) > 0.02) ((near = d), (FACE.k = i));
+      }
+    }
+  if (FACE.k < 0 && at[1] < 0.06 && dir[1] < 0) FACE.k = 1;
+  if (FACE.k >= 0) for (let i = 0; i < 3; i++) n[i] = i !== FACE.k ? 0 : dir[i] > 0 ? -1 : 1;
+  FACE.u = PLACE.scrap ? crateAt(at[0] + dir[0] * 0.05, at[1] + dir[1] * 0.05, at[2] + dir[2] * 0.05) : null;
+  return FACE;
+}
+// a shot into a wall: steel throws sparks off its face and keeps a bright-edged hole that cools; a crate throws splinters of its own colour and dust
 function impactWall(at, dir, hard = 1) {
-  const x = at[0] - dir[0] * 0.03, y = at[1] - dir[1] * 0.03, z = at[2] - dir[2] * 0.03, m = IMPACT.marks[(IMPACT.mi = (IMPACT.mi + 1) % IMPACT.marks.length)]; // prettier-ignore
-  Object.assign(m, { t: 5, x, y, z, r: 0.03 + 0.02 * hard });
-  for (let i = 0; i < 2; i++) impactBit(2, x, y, z, -dir[0] * 0.7 + impactWild(0.5), 0.35 + impactWild(0.4), -dir[2] * 0.7 + impactWild(0.5), 0.1 * hard, 0.7, DUST);
-  for (let i = 0; i < 2 + 2 * hard; i++) impactBit(1, x, y, z, -dir[0] * 2.4 + impactWild(3), 1 + impactWild(3), -dir[2] * 2.4 + impactWild(3), 0.009, 0.5 + Math.random() * 0.4, [1, 0.42, 0.1]);
+  const F = impactFace(at, dir), n = F.n, u = F.u, x = at[0] + n[0] * 0.012, y = at[1] + n[1] * 0.012, z = at[2] + n[2] * 0.012; // prettier-ignore
+  if (F.k >= 0) {
+    const m = IMPACT.marks[(IMPACT.mi = (IMPACT.mi + 1) % IMPACT.marks.length)], L = IMPACT.lit; // prettier-ignore
+    lightAt(x + n[0] * 0.1, y + n[1] * 0.1, z + n[2] * 0.1, L);
+    Object.assign(m, { t: u ? 14 : 40, x, y, z, r: (0.034 + 0.022 * hard) * (0.85 + Math.random() * 0.35), k: F.k, hot: u ? 0 : 1, l: Math.min(0.5, 0.03 + 0.09 * (L[0] + L[1] + L[2])), u, seed: Math.random() }); // prettier-ignore
+  }
+  // which way it flies: off the face, and on along it
+  const in2 = 2 * (dir[0] * n[0] + dir[1] * n[1] + dir[2] * n[2]), rx = dir[0] - n[0] * in2, ry = dir[1] - n[1] * in2, rz = dir[2] - n[2] * in2; // prettier-ignore
+  const c = u ? u.c : DUST;
+  for (let i = 0; i < 3; i++) impactBit(2, x, y, z, n[0] * (0.7 + i * 0.7) + impactWild(0.4), n[1] * (0.5 + i * 0.5) + 0.2 + impactWild(0.3), n[2] * (0.7 + i * 0.7) + impactWild(0.4), (0.045 + 0.02 * i) * hard, 0.5 + 0.2 * i, i ? DUST : c); // prettier-ignore
+  if (!u && FIGHT.t - (IMPACT.rang ?? -1) > 0.03 !== FIGHT.t < IMPACT.rang) ((IMPACT.rang = FIGHT.t), sfx("hitwall", at, 0.3 + 0.3 * hard));
+  if (u) for (let i = 0; i < 4 + 4 * hard; i++) impactBit(0, x, y, z, n[0] * 2 + impactWild(3), n[1] * 2 + 1 + impactWild(2.4), n[2] * 2 + impactWild(3), 0.006 + Math.random() * 0.01, 3 + Math.random() * 3, c); // prettier-ignore
+  else {
+    impactBit(3, x + n[0] * 0.03, y + n[1] * 0.03, z + n[2] * 0.03, 0, 0, 0, 0.1 + 0.07 * hard, 0.07, SPARK);
+    for (let i = 0; i < 3 + 4 * hard; i++) {
+      const v = 1.5 + Math.random() * 4;
+      impactBit(1, x, y, z, rx * v * 0.6 + n[0] * v * 0.5 + impactWild(2.4), ry * v * 0.6 + n[1] * v * 0.5 + 0.8 + impactWild(2.4), rz * v * 0.6 + n[2] * v * 0.5 + impactWild(2.4), 0.004 + Math.random() * 0.005, 0.25 + Math.random() ** 2 * 0.7, SPARK); // prettier-ignore
+    }
+  }
 }
 function impactTick(dt) {
   const I = IMPACT;
   I.big = Math.max(0, I.big - dt * 3.2);
-  for (const m of I.marks) if (m.t > 0) m.t -= dt;
+  for (const m of I.marks) if (m.t > 0) ((m.t = m.u && m.u.broken ? 0 : m.t - dt), (m.hot *= Math.exp(-2.6 * dt)));
   for (const b of I.bits) {
     if (!b.on) continue;
     if ((b.t += dt) > b.life) {
@@ -59,15 +96,16 @@ function impactTick(dt) {
       continue;
     }
     if (b.down) continue;
-    if (b.sort === 2) {
+    if (b.sort === 3) continue;
+    if (b.sort === 2 || b.sort === 6) {
       const q = Math.exp(-3.5 * dt);
       ((b.vx *= q), (b.vy *= q), (b.vz *= q), (b.r += dt * 0.22));
     } else b.vy -= 9.8 * dt;
     ((b.x += b.vx * dt), (b.y += b.vy * dt), (b.z += b.vz * dt));
-    if (b.sort === 2 || b.y > 0.03 || b.vy > 0) continue;
+    if (b.sort === 2 || b.sort === 6 || b.y > 0.03 || b.vy > 0) continue;
     const floor = PLACE.ground ? PLACE.ground(b.x, b.z) : 0;
     if (b.y > floor + 0.02) continue;
-    if (b.sort === 1 && b.vy < -1) ((b.y = floor + 0.02), (b.vy *= -0.4), (b.vx *= 0.6), (b.vz *= 0.6));
+    if ((b.sort === 1 || b.sort === 4) && b.vy < -1) ((b.y = floor + 0.02), (b.vy *= -0.4), (b.vx *= 0.6), (b.vz *= 0.6));
     else ((b.y = floor + 0.012), (b.down = true), (b.r *= 1.3));
   }
 }
@@ -75,13 +113,22 @@ function impactTick(dt) {
 function impactDraw() {
   for (const m of IMPACT.marks) {
     if (m.t <= 0) continue;
-    const h = Math.max(0, m.t - 3.6) / 1.4;
-    puffAdd(m.x, m.y, m.z, m.r, 0.012 + 1.9 * h * h, 0.011 + 0.6 * h * h * h, 0.012, Math.min(1, m.t) * 0.9, 0, 2);
+    puffAdd(m.x, m.y, m.z, m.r, m.l * 0.75, m.l * 0.7, m.l * 0.68, Math.min(1, m.t * 0.5), m.seed, 4 + m.k);
+    if (m.hot > 0.06) puffAdd(m.x, m.y, m.z, m.r * 0.32, 2.4 * m.hot, 0.75 * m.hot * m.hot, 0.1 * m.hot, m.hot, 0, 2);
   }
   for (const b of IMPACT.bits) {
     if (!b.on) continue;
-    const end = Math.min(1, (b.life - b.t) / (b.sort === 0 ? 1.5 : b.life * 0.7));
-    puffAdd(b.x, b.y, b.z, b.r, b.c[0], b.c[1], b.c[2], b.sort === 2 ? 0.3 * end : end, b.life, b.sort === 2 ? 0 : 2);
+    const end = Math.min(1, (b.life - b.t) / (b.sort === 0 || b.sort === 4 ? 1.5 : b.life * 0.7));
+    if (b.sort === 3) puffAdd(b.x, b.y, b.z, b.r * (0.7 + 0.6 * (b.t / b.life)), b.c[0] * 2, b.c[1] * 2, b.c[2] * 2, end, b.x, 3);
+    else if (b.sort === 6) puffAdd(b.x, b.y, b.z, b.r, b.c[0], b.c[1], b.c[2], 0.2 * end * Math.min(1, b.t * 20), b.life, 0);
+    else if (b.sort === 4) {
+      const a = b.down ? 0 : b.t * 23, u = Math.cos(a) * 0.0045, w = Math.sin(a) * 0.0045, d = b.life * 9; // prettier-ignore
+      for (let i = -1; i < 2; i++) puffAdd(b.x + u * i * Math.cos(d), b.y + w * i, b.z + u * i * Math.sin(d), 0.0036, b.c[0] * (1 + 0.5 * i), b.c[1] * (1 + 0.5 * i), b.c[2] * (1 + 0.5 * i), end, 0, 2);
+    } else if (b.sort === 1 && !b.down) {
+      // (a spark is a short line along the way it goes)
+      const k = Math.max(end, 0.3);
+      for (let i = 0; i < 3; i++) puffAdd(b.x - b.vx * 0.004 * i, b.y - b.vy * 0.004 * i, b.z - b.vz * 0.004 * i, b.r * (1 - 0.22 * i), b.c[0] * k, b.c[1] * k * k, b.c[2] * k * k, end, b.life, 2);
+    } else puffAdd(b.x, b.y, b.z, b.r, b.c[0], b.c[1], b.c[2], b.sort === 2 ? 0.3 * end : end, b.life, b.sort === 2 ? 0 : 2);
   }
 }
 // your eyes, after movesCam (20): "Head movement" in the settings makes it less, or none
@@ -95,6 +142,8 @@ function impactCam(C, k) {
   I.jolt *= Math.exp(-9 * frameDt);
 }
 Object.assign(SFX, {
+  // a round into steel: a dull knock and a short ring, never shrill
+  hitwall: k => (k.nz(0.03, 1900, 700, 0.4, "lowpass", 0.8), k.tone("triangle", 330, 210, 0.05, 0.22), k.tone("sine", 1150, 900, 0.11, 0.05, 0.01)),
   // a shot or a blow that finds a body; one that ends it
   hitbody: k => (k.tone("sine", 128, 44, 0.13, 0.6), k.nz(0.05, 1500, 320, 0.5, "lowpass", 0.8), k.nz(0.09, 620, 260, 0.22, "bandpass", 1.4, 0.015)),
   hithead: k => (k.tone("sine", 210, 60, 0.1, 0.45), k.nz(0.035, 2200, 700, 0.55, "lowpass", 1), k.tone("triangle", 520, 300, 0.07, 0.16)),

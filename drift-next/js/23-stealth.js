@@ -2,13 +2,15 @@
 // ---- soft things in the air: steam and hot shots. One picture for all: discs that face you, blended, drawn after the glass (06 calls puffsDraw) ----
 // A place gives `steams: [{ at: [x, y, z], r }]`: a cloud r metres wide and 2.2 m high. cloudMake adds one of your own
 const STEAM = { all: [], n: 26, high: 2.2, mine: null, rest: 0 };
-const PUFF = { max: 760, n: 0, data: null, prog: null, vao: null, buf: null, light: [0, 0, 0] };
+const PUFF = { max: 1100, n: 0, data: null, prog: null, vao: null, buf: null, light: [0, 0, 0] };
 const PUFF_VS = `
 layout(location=0) in vec4 aAt; layout(location=1) in vec4 aCol; layout(location=2) in vec2 aMore; // where and how big; colour and strength; seed, sort
 uniform mat4 uView; uniform vec3 uRight, uUp, uEye; out vec2 vQ; out vec4 vC; out vec2 vM; out float vY;
 void main() {
-  vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vec3 p = aAt.xyz + (uRight * q.x + uUp * q.y) * aAt.w;
-  float far = length(aAt.xyz - uEye);
+  vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; float far = length(aAt.xyz - uEye);
+  vec3 a = uRight, b = uUp;
+  if (aMore.y > 3.5 && aMore.y < 7.) { a = aMore.y < 4.5 ? vec3(0, 0, 1) : vec3(1, 0, 0); b = aMore.y > 4.5 && aMore.y < 5.5 ? vec3(0, 0, 1) : vec3(0, 1, 0); } // (a mark lies on its wall: 46)
+  vec3 p = aAt.xyz + (a * q.x + b * q.y) * aAt.w; if (aMore.y > 3.5 && aMore.y < 7.) p += (uEye - p) * .004;
   vQ = q; vC = aCol; vM = aMore; vY = p.y; if (aMore.y < .5) vC.a *= smoothstep(.12, .8, far);
   gl_Position = uView * vec4(p, 1.);
 }`;
@@ -18,6 +20,19 @@ float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
 void main() {
   float r = length(vQ); if (r > 1.) discard;
+  if (vM.y > 9.5) { // the side flames of a gun (67): 10 + how many; two stand left and right, more go round about, no two alike
+    int m = int(vM.y - 9.5); float k = 0., w = floor(vM.x * 64. + .5) / 64., x = w * 6.283;
+    for (int i = 0; i < m; i++) {
+      float j = h(vec2(float(i) + 1., w)), a = m == 2 ? float(i) * 3.1416 + (w - .5) * .5 : x + (float(i) + j * .7) * 6.283 / float(m), l = .55 + .45 * j;
+      vec2 d = vec2(cos(a), sin(a)); float u = dot(vQ, d) / l, v = dot(vQ, vec2(-d.y, d.x)) + (n(vec2(u * 5., w * 40. + float(i) * 7.)) - .5) * .16 * u;
+      if (u > 0. && u < 1.) k = max(k, smoothstep(1., .15, abs(v) / (.03 + .15 * sin(min(1., u * 1.5 + .15) * 2.2) * (1. - u))) * smoothstep(1., .45, u));
+    }
+    k = max(k, smoothstep(.34, .1, r)); o = vec4(mix(vC.rgb * vec3(1., .5, .3), vC.rgb * vec3(1.4, 1.5, 1.6), k * smoothstep(.95, .1, r)) * k * vC.a, k * vC.a * .6); return;
+  }
+  if (vM.y > 3.5) { // a hole (46): black, torn, with a scraped edge
+    float t = atan(vQ.y, vQ.x), e = r + (n(vec2(t * 2.2 + vM.x * 31., vM.x * 9.)) - .5) * .34, hole = smoothstep(.5, .36, e), rim = smoothstep(.95, .5, e) * (.45 + .55 * n(vQ * 5. + vM.x * 20.));
+    float k = max(hole, rim * .8) * vC.a; o = vec4(mix(vC.rgb * 1.6, vC.rgb * .06, hole) * k, k); return;
+  }
   if (vM.y > 2.5) { // a tongue of fire (49b): torn at its edge, hotter inside
     vec2 q = vQ * 1.4 + vM.x * 13.; q.y -= uTime * 1.9;
     float v = n(q * 1.6 + vM.x * 5.) * .6 + n(q * 3.7 + 3.) * .4, k = smoothstep(1., .25, r + (v - .45) * .95), hot = smoothstep(.45, 1., k * (.55 + v));

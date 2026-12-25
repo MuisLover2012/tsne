@@ -141,7 +141,7 @@ Object.assign(GUNS, {
     say: "Nobody hears it. Right button: a rattle that calls them somewhere else.",
     fire: 0.1, swap: 0.42, heavy: 1.05, noise: 0, drop: -1, sparks: 1, up: "cloth", dark: true,
     load: 3, gap: 0.62, hurt: 2.2,
-    kick: { back: 0.7, up: 1, cam: 0.004 }, sound: "hush", bore: 0.036, muzzle: [0.318, 0.036, 0],
+    kick: { back: 1.5, up: 2.6, cam: 0.007 }, sound: "hush", bore: 0.036, muzzle: [0.318, 0.036, 0],
     hold: { ready: [0.09, -0.13, 0.44], turn: [0, 0, -0.06], run: [0.1, -0.2, 0.33], runTurn: [-0.55, 0.35, 0.2] },
     right: GUN_HOLDS.grip, left: GUN_HOLDS.cup, trick: () => armRattle(),
     shoot(g) {
@@ -241,7 +241,7 @@ Object.assign(GUNS, {
     say: "You wind it by moving. Stand still and it dies. Right button: all of it into your legs.",
     fire: 2, swap: 0.5, heavy: 1.5, noise: 26, drop: -1, sparks: 3, up: "drumIn",
     load: 40, gap: 0.1, hurt: 0.62, spread: 0.03, own: true, free: true,
-    kick: { back: 0.8, up: 0.6, cam: 0.004 }, sound: "gyre", bore: 0.03, muzzle: [0.44, 0.03, 0],
+    kick: { back: 1.2, up: 0.8, cam: 0.005 }, sound: "gyre", bore: 0.03, muzzle: [0.44, 0.03, 0],
     hold: { ready: [0.17, -0.235, 0.33], turn: [0.02, 0, 0], run: [0.15, -0.28, 0.29], runTurn: [0.2, -0.35, 0.12] },
     right: GUN_HOLDS.grip, left: ARM_UNDER, refill: 24,
     tick: (g, mine) => armGyre(g, mine), trick: () => armGyreGo(),
@@ -301,7 +301,7 @@ Object.assign(GUNS, {
     say: "Two shots, one line: whatever they hit is pulled together. Right button: pull to yourself.",
     fire: 1.2, swap: 0.52, heavy: 1.4, noise: 18, drop: 3, sparks: 2, up: "cellIn",
     load: 2, gap: 0.42, hurt: 0.7,
-    kick: { back: 1.8, up: 2.2, cam: 0.01 }, sound: "tie", bore: 0.036, muzzle: [0.56, 0.036, 0],
+    kick: { back: 2.6, up: 3.2, cam: 0.015 }, sound: "tie", bore: 0.036, muzzle: [0.56, 0.036, 0],
     hold: { ready: [0.14, -0.185, 0.32], turn: [0, 0, 0], run: [0.13, -0.26, 0.27], runTurn: [0.4, -0.5, 0.2] },
     right: GUN_HOLDS.grip, left: ARM_THIN,
     shoot: g => armTie(g), trick: () => armTiePull(),
@@ -451,7 +451,7 @@ Object.assign(GUNS, {
     say: "It leaps from one to the next: the more there are, the worse. Right button: all of it into the floor round you.",
     fire: 1, swap: 0.48, heavy: 1.3, noise: 20, drop: -1, sparks: 0, up: "cellIn", dark: true,
     load: 5, gap: 0.5, hurt: 1, far: 8,
-    kick: { back: 0.9, up: 1.4, cam: 0.006 }, sound: "arc", bore: 0.036, muzzle: [0.45, 0.036, 0],
+    kick: { back: 1.7, up: 2.4, cam: 0.01 }, sound: "arc", bore: 0.036, muzzle: [0.45, 0.036, 0],
     hold: { ready: [0.155, -0.2, 0.31], turn: [0, 0, 0], run: [0.13, -0.27, 0.27], runTurn: [0.4, -0.5, 0.2] },
     right: GUN_HOLDS.grip, left: ARM_UNDER,
     shoot: g => armArc(g), trick: () => armArcRing(),
@@ -812,7 +812,7 @@ Object.assign(GUNS, {
 // a thrown thing is only in the hand while there is one
 function armCanMove(P, G, S) {
   const no = S.load[S.id] < 1 && !(S.state === "reload" && S.t > 0.42);
-  for (const n in P) if (!n.startsWith("fire")) P[n].hidden = no;
+  for (const n in P) P[n].hidden = no;
 }
 const ARM_IDS = Object.keys(GUNS);
 

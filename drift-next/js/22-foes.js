@@ -1037,6 +1037,14 @@ function foeShot(x, y, z, a, v, h, vy = 0) {
 }
 function foeShotEnd(s, spark) {
   s.on = false;
+  if (spark && s.round) {
+    // (a round of theirs bites into what you stand behind)
+    vset(FA, s.vx, s.vy, s.vz);
+    vunit(FA);
+    vset(FB, s.x, s.y, s.z);
+    const d = useRay(FB, FA, 0.5);
+    if (d < 0.49) return (vadd(FB, FB, FA, d), impactWall(FB, FA, 0.6));
+  }
   if (spark) for (let i = 0; i < 3; i++) fxSpark(s.x, s.y, s.z, -s.vx * 0.2, 0.7, -s.vz * 0.2, 2.6, 0.25);
 }
 // one shot goes on for `step` seconds, and meets what is in its way
