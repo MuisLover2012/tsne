@@ -298,7 +298,7 @@ function* hearthCrowdSteps(r, movers, L) {
 
 // from the outer ways you see them only through the crawlway (x 12.25..17.75, its middle at z 30.6): off that line none of them is drawn
 function hearthAway(L) {
-  const x = BODY.x, away = x > -4 && x < 12.25 && BODY.z > 21 && BODY.z < 50 && Math.abs(BODY.z - 30.6) > 1.8 + (12.25 - x) * 0.34 && !hearthFilmed() && !stageHolds(); // prettier-ignore
+  const x = BODY.x, away = x > -4 && x < 12.25 && BODY.z > 21 && BODY.z < 50 && Math.abs(BODY.z - 30.6) > 1.8 + (12.25 - x) * 0.34; // prettier-ignore
   if (away === !!L.crowdAway) return;
   L.crowdAway = away;
   for (const c of L.crowd) ((c.away = away), crowdPlace(c));
@@ -455,22 +455,19 @@ function hearthNearest(most) {
   for (const c of PLACE.L.crowd || []) { if (!c.on || c.left) continue; const l = len2(c.x + c.dx - BODY.x, c.z + c.dz - BODY.z); if (l < d) ((d = l), (best = c)); } // prettier-ignore
   return best;
 }
-// the first look into the hall, by the way you came
-function hearthLook() {
-  const how = hearthYou(), e = [BODY.x, BODY.y + 1.6, BODY.z], [sx, sz] = HEARTH_AT(3); // prettier-ignore
-  const first = how === "over" ? { t: 5.2, blend: 1.2, from: [e[0] - 0.2, e[1] + 0.2, e[2], 30, 2.2, 32.6, 1.1], to: [37.4, 6.6, 24.6, 30, 0.9, 32.4, 1.22] }
-    : BODY.x < 21 ? { t: 5.2, blend: 1.2, from: [19.2, 1.5, 30.4, 30, 2.4, 32.6, 1.1], to: [21.4, 5.6, 28.4, 30.4, 1.2, 32.2, 1.22] }
-    : { t: 5.2, blend: 1.2, from: [29.4, 1.5, 22.2, 30, 2.6, 32.6, 1.1], to: [28.6, 6.0, 22.6, 30.3, 1.0, 32.4, 1.22] }; // prettier-ignore
-  stagePlay({
-    id: "gathering",
-    shots: [first, {
-        // she comes round the corner of the aisle with it in her arms, and every head turns
-        t: 4.4,
-        at: (k, t, c) => { const p = bigWho("vada").pos, [x, z] = [lerp(35.2, 34.3, k), lerp(28.0, 28.7, k)]; vset(c.eye, x, 1.28, z); c.yaw = Math.atan2(p[2] - z, p[0] - x); c.pitch = 0.02; c.fov = 0.86; }, // prettier-ignore
-      }],
-    beats: [[0.2, () => scoreHit("reveal")]],
-    done: () => (BIG.looked = true),
-  }); // prettier-ignore
+// you come in behind them, in a coat like theirs: whoever comes after you takes you along, shoulder to shoulder, to where Nila stands
+function hearthTide() {
+  const R = BIG, L = PLACE.L, to = [30.15, 25.75]; // prettier-ignore
+  scoreHit("reveal");
+  if (!R.coat || BODY.y > 1 || BODY.x < 25 || BODY.x > 34 || BODY.z > 25.6) return;
+  // four of them go with you, two and two
+  R.tide = L.crowd.filter(c => c.on).sort((a, b) => len2(a.x - 29.4, a.z - 23) - len2(b.x - 29.4, b.z - 23)).slice(0, 4);
+  R.tide.forEach((c, i) => (c.tide = [i < 2 ? -0.25 : -0.62, (i % 2 ? 1 : -1) * (i < 2 ? 0.56 : 0.3)]));
+  sfx("hsteps", [BODY.x, 1, BODY.z], 0.4);
+  hearthVoiceBy("In, in. Don't stand in the door. There's room at the front, there's always room.");
+  stageGrip({ why: "the crowd takes you along", slow: 0.45, most: 7, to: () => hearthTo(to, 0.95) });
+  const mine = STAGE.grip;
+  worldWhen(() => STAGE.grip !== mine || len2(BODY.x - to[0], BODY.z - to[1]) < 0.45 || mine.t > 6.5, () => { if (STAGE.grip === mine) stageGrip(null); R.tide.forEach(c => (c.tide = null)); R.tide = null; }); // prettier-ignore
 }
 // what happens, one thing after another. (yield n: so many seconds, 0: look again next time)
 function* hearthRite() {
@@ -489,11 +486,14 @@ function* hearthRite() {
   const say1 = hearthYou();
   bigFact("gather", say1);
   personWalk(v, [[39.35, 30.2], [38.6, 28.2], [36.4, 27.1], ...[4.9, 3.0].map(r => hearthSpot(r, 0)), hearthSpot(2.8, -0.3)], 0.95, HEARTH_A);
-  hearthLook();
-  yield* hearthUntil(() => !stageHolds(), 14);
+  hearthTide();
   hudLine(say1 === "over" ? "Watch from up here, or go on along the pipes" : "They are all looking the other way");
+  // (Nila's hands shake: she has seen that yours don't)
+  yield* hearthUntil(() => !v.path || (R.coat && !R.lamp && len2(n.pos[0] - BODY.x, n.pos[2] - BODY.z) < 2 && !STAGE.grip), 20);
+  if (v.path && !R.lamp && BODY.y < 1) (personLook(n, "you"), say(n, "You. Hold this for me. My hands are going.", 3));
   yield* hearthUntil(() => !v.path, 26);
   if (v.path) ((v.path = null), bigPut(v, ...hearthSpot(2.8, -0.3), HEARTH_A)), (v.base = 0.8);
+  if (say1 === "edge" && hearthYou() === "crowd") bigFact("gather", "crowd");
   // she sets it down
   v.leanWant = 0.3;
   yield 0.7;
@@ -669,7 +669,7 @@ function hearthReady() {
   bigUse(() => [USE_CAM.eye[0] + Math.cos(BODY.yaw) * Math.cos(BODY.pitch), USE_CAM.eye[1] + Math.sin(BODY.pitch), USE_CAM.eye[2] + Math.sin(BODY.yaw) * Math.cos(BODY.pitch)], () => (R.call && !R.call.did && hearthYou() === "crowd" ? (R.lamp === "you" ? "Lift the lamp with them" : "Lift your hand with them") : ""), () => { R.call.did = true; R.mineT = 2.2; R.eyes = Math.max(0, (R.eyes || 0) - 0.2); sfx("cloth", null, 0.4); if (R.lamp !== "you") handTouch(1, { form: "flat", at: () => { const c = Math.cos(USE_CAM.yaw), q = Math.sin(USE_CAM.yaw); return [USE_CAM.eye[0] + c * 0.45 - q * 0.2, USE_CAM.eye[1] - 0.02, USE_CAM.eye[2] + q * 0.45 + c * 0.2]; }, n: () => [Math.cos(USE_CAM.yaw), 0, Math.sin(USE_CAM.yaw)] }, 0.4), worldAfter(2, () => R.lamp !== "you" && handFree(1, 0.4)); }, { near: 3 }); // prettier-ignore
 }
 const hearthIn = () => bigIn([17.9, 20.3, 42.1, 44.6]); // you are in the hall, at any height
-const hearthSeen = () => { const r = PLACE.rooms[0]; return !!(r.seen && r.seen.on); }; // (the hall is the first of the rooms)
+const hearthSeen = () => { if (BODY.y < 2 && (BODY.x > 42.3 || BODY.z > 44.7) && PLACE.doors.ring.open < 0.05) return false; const r = PLACE.rooms[0]; return !!(r.seen && r.seen.on); }; // (the hall is the first of the rooms)
 function hearthTick(dt) {
   const R = BIG, L = PLACE.L; // prettier-ignore
   if (!L.crowd || !R.made) return;
@@ -678,7 +678,7 @@ function hearthTick(dt) {
   if (!R.held0 && bigWho("nila")) ((R.held0 = true), hearthNilaHolds(bigWho("nila")));
   hearthEar();
   // it begins when you come into the hall for the first time, and nothing has gone wrong yet
-  if (R.gather === "wait" && hearthIn() && !TALK.on && !stageHolds()) {
+  if (R.gather === "wait" && hearthIn() && !TALK.on) {
     if (R.alarm || fact("big.alarm")) hearthEmpty();
     else if (R.vada === "room" && !R.met && !R.man) ((R.rite = hearthRite()), (R.riteT = 0));
     else R.gather = "over";
@@ -687,16 +687,18 @@ function hearthTick(dt) {
     if (R.alarm) hearthPanic();
     else if (!TALK.on || R.gather !== "on" || R.riteT > 0) {
       // up in the loft, or behind the red door, you miss the rest of it: she is back soon
-      if (!hearthIn() && roomAt(BODY.x, BODY.y + 1, BODY.z) && ["loft", "ring", "holding"].includes(roomAt(BODY.x, BODY.y + 1, BODY.z).name) && !TALK.on && !stageHolds() && !(BODY.y < 2 && bigIn(BIG_HOLD)) && (R.missed = (R.missed || 0) + dt) > 26) hearthBack();
+      if (!hearthIn() && roomAt(BODY.x, BODY.y + 1, BODY.z) && ["loft", "ring", "holding"].includes(roomAt(BODY.x, BODY.y + 1, BODY.z).name) && !TALK.on && !(BODY.y < 2 && bigIn(BIG_HOLD)) && (R.missed = (R.missed || 0) + dt) > 26) hearthBack();
       else if ((R.riteT -= dt) <= 0) {
         const r = R.rite.next();
         if (r.done) R.rite = null;
         else R.riteT = r.value || 0;
       }
     }
-  } else if (R.alarm && !R.fled) hearthPanic();
+  } else if (R.alarm && !R.fled && !R.show) hearthPanic();
   const v = bigWho("vada");
   if (v && v.carries) hearthCase(v);
+  else if (["man", "vada", "nila"].includes(R.holder)) hearthCase(bigWho(R.holder));
+  else if (R.holder === "you" || R.holder === "mouth") hearthCarry(USE_CAM);
   hearthLamps(dt);
   hearthFolk(dt);
   hearthEyes(dt);
@@ -730,10 +732,10 @@ function hearthLamps(dt) {
   const m = L.hlamp, n = bigWho("nila"), M = m.mat; // prettier-ignore
   R.mineT = Math.max(0, (R.mineT || 0) - dt);
   R.mine = clamp((R.mine || 0) + (R.mineT > 0 ? dt * 2.2 : -dt * 1.6), 0, 1);
-  if (R.lamp === "you") ((m.hidden = hearthFilmed()), vcopy(HEARTH_LAMP.v, hearthLampAt(USE_CAM)));
+  if (R.lamp === "you") ((m.hidden = false), vcopy(HEARTH_LAMP.v, hearthLampAt(USE_CAM)));
   else if (HEARTH_LAMP.at) ((m.hidden = false), vset(HEARTH_LAMP.v, HEARTH_LAMP.at[0], HEARTH_LAMP.at[2], HEARTH_LAMP.at[1]));
   else if (n && !n.hidden && !R.lampOff) {
-    const a = n.arms[0].frame.p, b = n.arms[1].frame.p, s = R.hush || R.song ? 0.002 : 0.004; // prettier-ignore
+    const b = n.arms[1].frame.p, a = R.sleeved ? b : n.arms[0].frame.p, s = R.hush || R.song ? 0.002 : 0.004; // prettier-ignore
     m.hidden = false;
     vset(HEARTH_LAMP.v, (a[0] + b[0]) / 2 + Math.sin(R.t * 31) * s + Math.cos(n.yaw) * 0.04, (a[1] + b[1]) / 2 + 0.03 + Math.sin(R.t * 27) * s, (a[2] + b[2]) / 2 + Math.sin(R.t * 23) * s + Math.sin(n.yaw) * 0.04);
   } else m.hidden = true;
@@ -743,13 +745,19 @@ function hearthLamps(dt) {
   // (it shines at whoever holds it)
   if (R.lamp !== "you" && !HEARTH_LAMP.at && n) vset(L.hlampLight.dir, -Math.cos(n.yaw), 0.25, -Math.sin(n.yaw));
   vset(L.hlampLight.at, HEARTH_LAMP.v[0], HEARTH_LAMP.v[1] + 0.14, HEARTH_LAMP.v[2]);
+  // (out in the dark ring the lamp of the hall does not reach: the nearest dead one shines for hers there)
+  if (R.hers) {
+    const l = R.hers, own = R.lamp !== "you" && !HEARTH_LAMP.at && n; // prettier-ignore
+    vset(l.at, HEARTH_LAMP.v[0] + (own ? Math.cos(n.yaw) * 0.16 : 0), HEARTH_LAMP.v[1] + 0.16, HEARTH_LAMP.v[2] + (own ? Math.sin(n.yaw) * 0.16 : 0));
+    own ? vset(l.dir, -Math.cos(n.yaw), 0.3, -Math.sin(n.yaw)) : vset(l.dir, 0, 1, 0);
+    l.on = !m.hidden && m.room === l.room ? 0.13 + 0.008 * Math.sin(R.t * 9) : 0;
+  }
 }
-const hearthFilmed = () => !!STAGE.on && !!STAGE.cam && !STAGE.cam.eyes;
 // everybody in the hall: half of them each time. They sway while they sing, lift their lamps from the front to the back, look at who goes by, and make room
 const HEARTH_PUSH = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
 function hearthFolk(dt) {
   const R = BIG, L = PLACE.L, all = L.crowd; // prettier-ignore
-  if (!hearthSeen() && !stageHolds()) {
+  if (!hearthSeen()) {
     // nobody sees them: this is when some of them go
     if (R.gather === "over" && !R.thin && !R.hearth) ((R.thin = true), all.forEach(c => hash(c.x * 5 + c.z) > 0.42 && ((c.on = false), crowdPlace(c))));
     if (R.fled && !R.cleared) ((R.cleared = true), all.forEach(c => ((c.down = 0), (c.left = 1), (c.lit = c.seed < 0.55), (c.on = c.lit), crowdPlace(c))));
@@ -757,7 +765,7 @@ function hearthFolk(dt) {
   }
   const v = bigWho("vada"), g = [bigFoe("s1"), bigFoe("s2")]; // prettier-ignore
   const put = (i, x, z, r, on) => ((HEARTH_PUSH[i][0] = x), (HEARTH_PUSH[i][1] = z), (HEARTH_PUSH[i][2] = on ? r : 0)); // prettier-ignore
-  put(0, BODY.x, BODY.z, 0.86, BODY.y < 1.4 && !hearthFilmed()), put(1, v ? v.pos[0] : 0, v ? v.pos[2] : 0, 0.8, v && !v.hidden);
+  put(0, BODY.x, BODY.z, 0.86, BODY.y < 1.4), put(1, v ? v.pos[0] : 0, v ? v.pos[2] : 0, 0.8, v && !v.hidden);
   for (const i of [0, 1]) put(2 + i, g[i] ? g[i].p.x : 0, g[i] ? g[i].p.z : 0, 0.8, g[i] && !g[i].dead && !g[i].off);
   HEARTH.half ^= 1;
   const k = Math.min(1, dt * 2 * 5), W = R.wave, up = R.up || 0, look = !L.hcase.hidden ? L.hcase.mat : null, now = R.t; // prettier-ignore
@@ -783,6 +791,12 @@ function hearthFolk(dt) {
       if (d < p[2]) { const f = (p[2] - d) / (d || 1); ax += x * f, az += z * f; } // prettier-ignore
     }
     const go = Math.min(1, dt * 2 * 6);
+    if (c.tide) {
+      // (with you, step for step)
+      const q = Math.cos(BODY.hip ?? BODY.yaw), w = Math.sin(BODY.hip ?? BODY.yaw); // prettier-ignore
+      ax = BODY.x + q * c.tide[0] - w * c.tide[1] - c.x, az = BODY.z + w * c.tide[0] + q * c.tide[1] - c.z; // prettier-ignore
+      c.tilt += 0.03 * Math.sin(now * 8 + c.seed * 9);
+    }
     c.dx += (ax - c.dx) * go;
     c.dz += (az - c.dz) * go;
     // eyes: on the case, on you if you are odd or close, on the light when it climbs
@@ -802,7 +816,7 @@ function hearthFolk(dt) {
 // what they make of you, when you are among them
 function hearthEyes(dt) {
   const R = BIG;
-  if (R.gather !== "on" || R.alarm || R.peace || TALK.on || stageHolds()) return;
+  if (R.gather !== "on" || R.alarm || R.peace || TALK.on) return;
   const was = R.eyes || 0, near = hearthYou() === "crowd" && BODY.y < 1.4 && !!hearthNearest(2.4); // prettier-ignore
   let up = -0.05;
   if (near) {
@@ -864,6 +878,7 @@ addEventListener("DOMContentLoaded", () => {
   bigReady = () => (r(), hearthReady());
   handsPlace = cam => {
     if (PLACE.id === "bigship" && BIG.lamp === "you") vcopy(HEARTH_LAMP.v, hearthLampAt(cam));
+    if (PLACE.id === "bigship" && (BIG.holder === "you" || BIG.holder === "mouth")) hearthCarry(cam);
     hands(cam);
     if (PLACE.id === "bigship" && BIG.lamp === "you" && PLACE.L.hlamp) for (let i = 0; i < 3; i++) PLACE.L.hlamp.mat[12 + i] = HEARTH_LAMP.v[i];
   };
@@ -879,93 +894,241 @@ function hearthPut(p, at, yaw) {
   bigPut(p, ...at, yaw);
   Object.assign(p, { stairs: true, base: y, hipY: y + BONE.hip * p.k });
 }
-// where they stand for it: you in front, the man and Vada at the stand
-function hearthStage(man) {
-  const R = BIG, L = PLACE.L, v = bigWho("vada"), m = bigWho("man"), n = bigWho("nila"), f = bigWho("ferro"), h = bigWho("harl"); // prettier-ignore
+// the hall for it: everybody back in their rows, each with a lamp (only while you can't see it)
+function hearthGather() {
+  const R = BIG, L = PLACE.L, n = bigWho("nila"), f = bigWho("ferro"), h = bigWho("harl"); // prettier-ignore
   R.rite = null;
-  Object.assign(R, { gather: "over", up: 0, song: 0, hush: 0, call: null, eyes: 0, fled: false, cleared: false, thin: true });
+  Object.assign(R, { gather: "over", up: 0, song: 0, hush: 0, call: null, eyes: 0, fled: true, cleared: true, thin: true });
+  if (hearthSeen()) return;
   for (const c of L.crowd) (Object.assign(c, { on: true, lit: true, down: 0, left: 0, lift: 0, dx: 0, dz: 0, yaw: c.yaw0 }), crowdPlace(c));
-  hearthPut(v, hearthSpot(2.78, -0.34), HEARTH_A + 1.9);
-  personLook(v, () => m.head());
-  // (`film`: nobody else moves him meanwhile)
-  if (man) (mateStop(), (R.manWas = R.man), (R.man = "film"), (R.rise = false), hearthPut(m, hearthSpot(2.78, 0.33), HEARTH_A - 1.9), personLook(m, L.hcaseAt));
-  for (const [p, at] of [[n, hearthSpot(5.7, -0.33)], [f, hearthSpot(5.5, 0.3)], [h, hearthSpot(6.4, 0.42)]]) if (p) { bigPut(p, ...at, HEARTH_A + Math.PI); p.sitting = false; p.lampOff = false; personLook(p, [32, 1.9, 30.6]); } // prettier-ignore
-  if (R.lamp !== "you" && n) hearthNilaHolds(n), R.lamp === "step" || R.lamp === "kept" || (R.lamp = R.lamp || "");
-  L.pack.hidden = true;
-  L.packLamp.on = 0;
-  hearthCase("stand");
+  for (const [p, at] of [[n, hearthSpot(5.7, -0.33)], [f, hearthSpot(5.5, 0.3)], [h, hearthSpot(6.4, 0.42)]]) if (p) { bigPut(p, ...at, HEARTH_A + Math.PI); p.lampOff = false; personLook(p, [32, 1.9, 30.6]); } // prettier-ignore
+  if (n && R.lamp !== "you") hearthNilaHolds(n);
 }
-// it is lit. After the talk in the red room they take you along: you stand in front and see it
+// the way to the core's steps from wherever somebody stands, and up them to `at`
+function hearthRoute(p, at) {
+  const [x, , z] = p.pos, out = []; // prettier-ignore
+  if (x > 47.3 && z < 35.9) out.push([50.5, 34.6], [50.5, 37.3]);
+  if (x > 42.2) out.push([46, 38.5], [41.2, 38.5], [39.4, 37.4]);
+  if (x > 38.3) out.push([39.35, 30.2], [38.6, 28.2], [36.4, 27.1]);
+  else {
+    // round the core, before the first row
+    const a = Math.atan2(z - BIG_CORE[1], x - BIG_CORE[0]) - HEARTH_A, w = Math.atan2(Math.sin(a), Math.cos(a)); // prettier-ignore
+    for (let q = w; Math.abs(q) > 0.3; q -= Math.sign(w) * 0.35) out.push(hearthSpot(4.9, q));
+  }
+  // up on their own side of the posts: the middle is yours
+  const side = Math.sign(Math.sin(Math.atan2(at[1] - BIG_CORE[1], at[0] - BIG_CORE[0]) - HEARTH_A)) || 1;
+  return [...out, hearthSpot(5.0, side * 0.2), hearthSpot(4.4, side * 0.62), hearthSpot(2.85, side * 0.66), at];
+}
+const hearthArms = p => [0, 1].forEach(s => armHold(p, s, [s ? -0.15 : 0.15, 0.2, 0.25], [s ? 0.35 : -0.35, 0, 1], [0, 1, 0], 0.5, 0.3)); // (round the case)
+
+// ----- the case in your own hands -----
+// k 0: before your belly, 1: in the mouth of the hearth. It stands so that its line of light looks at you
+const HEARTH_MOUTH = [...hearthSpot(2.46, 0), 1.73].map((v, i, a) => [a[0], a[2], a[1]][i]);
+const HEARTH_HOLD = { k: 0, at: [0, 0, 0], X: [1, 0, 0], Z: [0, 0, 1] };
+function hearthCarry(cam) {
+  const L = PLACE.L, H = HEARTH_HOLD, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), k = smooth(H.k), w = 0.012 * Math.sin(time * 5.2) * Math.min(1, BODY.pace) + (BIG.tug || 0) * 0.007 * Math.sin(time * 41); // prettier-ignore
+  // (low before you, but you see it: it comes up a little when you look up, and never into your chest)
+  const a = [cam.eye[0] + c * 0.6, cam.eye[1] - 0.33 + clamp(cam.pitch, -0.3, 0.25) * 0.3 + w, cam.eye[2] + s * 0.6];
+  for (let i = 0; i < 3; i++) H.at[i] = lerp(a[i], HEARTH_MOUTH[i], k) + (i === 1 ? 0.06 * Math.sin(k * Math.PI) + w * k : 0);
+  const y = cam.yaw + turnTo(cam.yaw, HEARTH_A + Math.PI) * k, C = Math.cos(y), S = Math.sin(y); // prettier-ignore
+  vset(H.X, -S, 0, C), vset(H.Z, -C, 0, -S);
+  for (const m of [L.hcase, L.hline]) ((m.hidden = false), m.mat.set([...H.X, 0, 0, 1, 0, 0, ...H.Z, 0, ...H.at, 1]), m.at.splice(0, 3, ...H.at));
+}
+// both hands flat on its sides, a little under the middle
+function hearthHands() {
+  const H = HEARTH_HOLD;
+  for (const s of [1, -1]) handTouch(s, { form: "flat", at: () => [0, 1, 2].map(i => H.at[i] - H.X[i] * -s * 0.185 + (i === 1 ? 0.085 : 0) + H.Z[i] * 0.02), n: () => H.X.map(v => v * -s), along: () => [-H.Z[0] * 0.9, 0.35, -H.Z[2] * 0.9] }, 0.45); // prettier-ignore
+}
+function hearthGive(to) {
+  const R = BIG;
+  if (R.holder === "you") (handFree(1, 0.5), handFree(-1, 0.5));
+  for (const id of ["man", "vada"]) if (R.holder === id) for (const i of [0, 1]) armRest(bigWho(id), i, 0.7);
+  R.holder = to;
+  HEARTH_HOLD.k = 0;
+  if (to === "you") {
+    if (R.lamp === "you") ((R.lamp = "back"), bigFact("lamp", "back"));
+    hearthHands();
+  } else if (to === "stand" || !to) hearthCase(to || null);
+  else hearthArms(bigWho(to));
+}
+
+// ----- his word, or Ferro's rods: you carry it up between them, and hold it in the mouth while it pulls -----
 function hearthTake(faint) {
-  const R = BIG, L = PLACE.L; // prettier-ignore
+  const R = BIG;
   if (R.hearth || R.taking) return;
-  R.taking = true;
-  R.faint = !!faint;
-  const m = bigWho("man"), v = bigWho("vada"), n = bigWho("nila"), stays = R.man === "stays"; // prettier-ignore
-  const out = hearthSpot(5.5, -0.1), [cx, cz] = hearthSpot(3.6, -1.15); // prettier-ignore
-  const arrive = () => {
-    hearthStage(true);
-    bodyPlace(out[0], out[1], Math.atan2(L.hcaseAt[2] - out[1], L.hcaseAt[0] - out[0]), 0);
-    BODY.pitch = 0.1;
-    BODY.low = 0;
-    stageFade(1, 1.4);
-    score("none", 2);
-  };
-  const catches = () => {
-    R.hearth = 0.001; // (44: every lamp of the ship comes up)
-    R.wave = 0;
-    R.casing = 0;
-    sfx("lightsOn", null, 1);
-    score(faint ? "warm" : "wonder", 3);
-    bigFact("hearth", faint ? "faint" : "took");
-  };
-  stagePlay({
-    id: "hearth",
-    shots: [
-      { t: 1.9, eyes: true },
-      { t: 4.7, eyes: true, look: () => [L.hcaseAt[0], 1.9, L.hcaseAt[2]], pull: 2 },
-      // the two of them, the case between them, everything else going dark
-      { t: 3.2, from: [34.15, 1.75, 30.55, 31.95, 1.86, 30.75, 0.72], to: [33.75, 1.72, 30.3, 31.9, 1.9, 30.78, 0.66] },
-      // it goes out from the core, under their feet, from face to face, and up the ribs
-      { t: 8.8, at: (k, t, c) => { const a = smooth(clamp((t - 2.6) / 5.0, 0, 1)); vset(c.eye, lerp(cx, cx + 0.5, k), lerp(2.35, 2.7, a), lerp(cz, cz + 0.9, k)); const lx = lerp(28.2, 27.4, k), ly = lerp(1.8, 4.5, a), lz = 20.5; c.yaw = Math.atan2(lz - c.eye[2], lx - c.eye[0]); c.pitch = Math.atan2(ly - c.eye[1], len2(lx - c.eye[0], lz - c.eye[2])); c.fov = lerp(1.2, 1.42, a); } }, // prettier-ignore
-      { t: 4.4, from: [37.6, 9.6, 23.0, 30, 2.6, 32.6, 1.12], to: [36.6, 8.8, 24.4, 30, 2.2, 32.6, 1.12] },
-      { t: 1.9, eyes: true, blend: 0, look: () => n.head(), pull: 3 },
-    ],
-    beats: [
-      [0, () => stageFade(0, 1.1)],
-      [1.6, arrive, true],
-            [2.7, () => { armTouch(m, 1, [L.hcaseAt[0], L.hcaseAt[1] + 0.2, L.hcaseAt[2]], [0, -1, 0], 1.2, 0.25); m.leanWant = 0.16; }], // prettier-ignore
-      [3.6, () => (R.dimTo = 0.16)], // (they hold their breath)
-      [4.2, () => say(faint && !stays ? v : m, faint ? (stays ? "It asks who you are. I told it." : "Ferro's sleeves are on. Turn it. Now.") : "...Good evening. It's me.", 2.4)],
-      [7.0, () => (sfx("hcase", L.hcaseAt, 1), (R.pulse = 1), (R.casing = 0.9))],
-      [8.6, () => sfx("hcatch", [32, 1.8, 31], 1)],
-      [9.8, catches, true],
-      [9.9, () => (stageShake(0.35, 0.9), (R.dimTo = 1))],
-      ...[12.2, 13.0, 13.8, 14.6, 15.4].map((t, i) => [t, () => sfx("hrib", [[23, 6, 21], [37, 6, 21], [19, 7, 28], [41, 7, 28], [30, 11, 30]][i], 1)]),
-      [12.6, () => hearthRoar()],
-      [16.6, () => (R.song = 0.001)],
-      [16.7, () => hearthSong(0.9, 24)],
-    ],
-    done: () => {
-      stageFade(1, 0.6);
-      R.dimTo = R.dimmed = 1;
-      R.wave = 60;
-      R.taking = false;
-      R.hearth = Math.max(R.hearth, 0.6);
-      hearthRun(faint ? 13 : 60);
-      HEARTH.stay = true;
-      for (const i of [0, 1]) (armRest(m, i, 1), armRest(v, i, 1));
-      m.leanWant = 0;
-      R.man = R.manWas;
-      worldAfter(13, () => (R.song = 0));
-      if (typeof R.after === "function") R.after();
-      R.after = null;
-      if (stays) (hearthPut(m, hearthSpot(2.78, 0.33), HEARTH_A), personLook(m, "you"));
-      else (hearthPut(m, hearthSpot(4.75, 0.22), HEARTH_A), bigFree(m), mateStart(m));
-      BODY.yaw = Math.atan2(n.pos[2] - BODY.z, n.pos[0] - BODY.x);
-      hearthAfter(stays, faint);
+  Object.assign(R, { taking: true, faint: !!faint, hold: "", show: hearthWalk(!!faint), showT: 0 });
+}
+function* hearthWalk(faint) {
+  const R = BIG, L = PLACE.L, m = bigWho("man"), v = bigWho("vada"), stays = R.man === "stays", rods = R.pack === "man"; // prettier-ignore
+  const inHall = () => bigIn(BIG_SHRINE) && BODY.y < 2, near = r => inHall() && len2(BODY.x - BIG_CORE[0], BODY.z - BIG_CORE[1]) < r, there = () => bigIn(BIG_HOLD) && BODY.y < 2; // prettier-ignore
+  R.manWas = R.man;
+  R.man = "film"; // (nobody else moves him meanwhile)
+  R.rise = false;
+  mateStop();
+  hearthGather();
+  if (m.sitting) personStand(m);
+  doorSet(PLACE.doors.hold, true), doorSet(PLACE.doors.ring, true);
+  yield* hearthUntil(() => m.sit <= 0.02, 4);
+  bigFree(m), bigFree(v);
+  const go = (p, a, pace) => ((p.stairs = true), personWalk(p, hearthRoute(p, hearthSpot(2.8, a)), pace, HEARTH_A + Math.PI - Math.sign(a) * 1.9 + Math.PI)); // prettier-ignore
+  if (rods) {
+    L.pack.hidden = true;
+    hearthGive("man");
+    say(v, "You found it. You turn it. Come.", 2.4);
+  } else if (!L.pack.hidden && there()) {
+    // it lies on the table, and he looks at his hands
+    personLook(m, HEARTH_CASE);
+    say(m, "My hands are no good any more. You carried it all this way. ...Carry it one more time.", 4);
+    hudLine("Take the case to the hearth");
+    yield 0.4;
+    let took = null;
+    stageAct({ say: "Take the case with both hands", at: HEARTH_CASE, near: 2.7, secs: 0.5, most: 15, done: k => (took = k) });
+    yield* hearthUntil(() => took !== null || !there(), 16);
+    stageActStop();
+    if (!took) {
+      personWalk(m, [HEARTH_SPOT.him, HEARTH_SPOT.table], 1.2, -2);
+      yield* hearthUntil(() => !m.path, 5);
+      m.path = null;
+    }
+    L.pack.hidden = true;
+    L.packLamp.on = 0;
+    hearthGive(took ? "you" : "man");
+    sfx("hcase", HEARTH_CASE, 0.8);
+    R.pulse = 1;
+  } else ((L.pack.hidden = true), (L.packLamp.on = 0), hearthGive("man"));
+  hudLine(R.holder === "you" ? "Carry it to the hearth, with the two of them" : "To the hearth, with the two of them");
+  personLook(v, null), personLook(m, null);
+  go(v, -0.34, 1.3);
+  yield 1.5;
+  go(m, 0.34, 1.22);
+  score("dread", 4);
+  // through the ring and the hall. Whoever stops or goes another way is waited for; it does not wait for ever
+  const stuck = {};
+  let pushed = 0, said = 0; // prettier-ignore
+  for (const t0 = HEARTH.t; HEARTH.t - t0 < 75; ) {
+    const close = near(3.75);
+    // (whoever stands against somebody for four seconds goes another way round)
+    for (const [p, q] of [[m, 0.34], [v, -0.34]]) {
+      const w = (stuck[p.id] ||= { t: HEARTH.t, at: [...p.pos] });
+      if (!p.path || len2(p.pos[0] - w.at[0], p.pos[2] - w.at[2]) > 0.3) ((w.t = HEARTH.t), vcopy(w.at, p.pos));
+      else if (HEARTH.t - w.t > 4) ((w.t = HEARTH.t), hearthSeen() ? go(p, q, 1.22) : hearthPut(p, hearthSpot(2.8, q), HEARTH_A));
+    } // prettier-ignore
+    if (!m.path && !v.path && (close || (R.holder !== "you" && HEARTH.t - t0 > 40))) break;
+    if (inHall() && !said) {
+      said = 1;
+      R.dimTo = 0.4;
+      R.hush = 1;
+      hearthVoiceBy("There it is. ...Let them through. Let them through!");
+    }
+    // the last rows take you by the back and move you along
+    if (inHall() && !pushed && BODY.x > 34.6 && BODY.x < 37.6 && BODY.z < 29.2 && BODY.z > 25.5) {
+      pushed = HEARTH.t;
+      const to = hearthSpot(4.7, 0);
+      stageGrip({ why: "hands on your back", slow: 0.6, most: 2.6, to: () => hearthTo(to, 0.9) });
+      worldAfter(2.5, () => STAGE.grip && STAGE.grip.why === "hands on your back" && stageGrip(null));
+      hearthVoiceBy("Go on. We've got you. Go on.");
+    }
+    // not that way: you set it down, and they fetch it
+    if (R.holder === "you" && ((bigIn(BIG_RING) && BODY.z > 42.6) || (bigIn(BIG_DECK) && BODY.z < 17) || BODY.y > 2.5)) {
+      hearthGive(null);
+      sfx("toolFall", null, 0.5);
+      say(m, "Leave it there, then. ...No. It's all right. I'll carry it.", 3.4);
+      if (!hearthSeen()) hearthPut(m, hearthSpot(2.8, 0.34), HEARTH_A + 1.24);
+      yield 5;
+      hearthGive("man");
+      break;
+    }
+    yield 0.1;
+  }
+  if (R.holder === "you" && !near(3.9)) hearthGive("man"); // (you never came: he took it out of your hands on the way)
+  for (const [p, a] of [[v, -0.34], [m, 0.34]]) if (p.path && !hearthSeen()) hearthPut(p, hearthSpot(2.8, a), HEARTH_A); // prettier-ignore
+  yield* hearthUntil(() => !m.path && !v.path, 25);
+  R.dimTo = 0.16; // (they hold their breath)
+  personLook(m, HEARTH_MOUTH), personLook(v, HEARTH_MOUTH);
+  if (rods) hearthGive(null);
+  // ---- in the mouth ----
+  let end = null, on1 = 0, dropped = 0; // prettier-ignore
+  const own = R.holder === "you", word = faint ? (stays ? [m, "It asks who you are. Tell it. No, don't. Just hold it."] : [bigWho("ferro"), "A quarter turn. She'll bite. Hold her when she bites!"]) : [m, "...Good evening. It's me."]; // prettier-ignore
+  if (near(9)) say(own ? v : m, rods ? "Both arms in. To the shoulder. It's behind the lip." : own ? "Into the mouth with it. Both hands. And don't let go when it pulls." : "Help me hold it. Both hands. It will pull.", 3.4); // prettier-ignore
+  if (!own && !rods) for (const i of [0, 1]) armTouch(m, i, () => [HEARTH_HOLD.at[0] + (i ? 0.02 : -0.02), HEARTH_HOLD.at[1] + 0.2, HEARTH_HOLD.at[2]], [0, -1, 0], 0.8, 0.25); // prettier-ignore
+  if (!own && !rods) ((R.holder = "mouth"), (HEARTH_HOLD.k = 1));
+  const act = {
+    say: rods ? "Turn the rod with both hands" : own ? "Hold it in the mouth of the hearth" : "Put both hands on it and hold",
+    at: HEARTH_MOUTH, near: 2, secs: 6.5, most: own ? 40 : 16,
+    tick: (k, on) => {
+      const H = HEARTH_HOLD;
+      if (on && !on1) ((on1 = 1), own || hearthHands(), sfx("hcase", HEARTH_MOUTH, 1), say(...word, 2.6));
+      if (own) H.k = clamp(H.k + (on ? 0.045 : -0.035), 0, 1);
+      R.casing = k * 1.6;
+      R.tug = on ? 0.25 + k * 1.2 : 0;
+      R.glare = k;
+      if (on && k > 0.06) {
+        if (!STAGE.grip) stageGrip({ why: "the hearth pulls", slow: 0.2, most: 9.5, to: () => hearthTo(hearthSpot(3.2, 0), 0.35 + 1.3 * R.glare) });
+        if (k > 0.45 && on1 < 2) ((on1 = 2), sfx("hcatch", HEARTH_MOUTH, 1), say(v, "It pulls. It pulls! Don't let go!", 2.2));
+        if ((R.tugT = (R.tugT || 0) - 1 / 60) < 0) ((R.tugT = 0.45), stageShake(0.08 + 0.3 * k, 0.5));
+      } else if (!on && STAGE.grip && STAGE.grip.why === "the hearth pulls") {
+        stageGrip(null);
+        if (k > 0.12 && !dropped) ((dropped = 1), say(m, "It let go of you, or you of it. Again. It's more afraid than you are.", 3.4));
+      }
     },
-  }); // prettier-ignore
+    done: k => (end = k),
+  };
+  stageAct(act);
+  yield* hearthUntil(() => end !== null || (own && !near(6)), 42);
+  if (end === null) (stageActStop(), (end = 0));
+  if (STAGE.grip && STAGE.grip.why === "the hearth pulls") stageGrip(null);
+  if (!end) {
+    // you would not, or you are not there: he does it, and he does it alone
+    if (own) hearthGive(null);
+    if (!rods) ((R.holder = "mouth"), (HEARTH_HOLD.k = 1));
+    for (const i of [0, 1]) armTouch(m, i, () => [HEARTH_MOUTH[0], HEARTH_MOUTH[1] + 0.2, HEARTH_MOUTH[2]], [0, -1, 0], 0.7, 0.25);
+    if (near(12)) say(...word, 2.6);
+    for (let k = 0; k < 1; k += 0.05) ((R.casing = k * 1.5), (R.glare = k), yield 0.17);
+    sfx("hcatch", HEARTH_MOUTH, 1);
+    yield 1.2;
+  }
+  R.hold = end ? "you" : "him";
+  bigFact("hold", R.hold);
+  hearthCatches(faint);
+  yield 0.9;
+  hearthGive(rods ? "man" : "stand");
+  if (end) (handFree(1, 0.6), handFree(-1, 0.6));
+  hearthRoar();
+  for (let i = 0; i < 5; i++) (yield 0.75, sfx("hrib", [[23, 6, 21], [37, 6, 21], [19, 7, 28], [41, 7, 28], [30, 11, 30]][i], 1)); // prettier-ignore
+  for (const p of [m, v]) (hearthRest(p), (p.leanWant = 0));
+  R.song = 0.001;
+  hearthSong(0.9, 24);
+  worldAfter(14, () => (R.song = 0));
+  yield 1.5;
+  R.man = R.manWas;
+  if (rods) hearthGive(null);
+  if (stays) personLook(m, "you");
+  else (bigFree(m), mateStart(m));
+  R.taking = false;
+  if (typeof R.after === "function") R.after();
+  R.after = null;
+  hearthAfter(stays, faint);
+}
+// metres a second toward a spot, softer near it
+const hearthTo = ([x, z], v) => { const a = x - BODY.x, b = z - BODY.z, l = len2(a, b) || 1, k = v * Math.min(1, l * 2.5); return [(a / l) * k, (b / l) * k]; }; // prettier-ignore
+// somebody in the rows beside you
+function hearthVoiceBy(text) {
+  const c = hearthNearest(4);
+  if (c) say({ name: "Beside you", id: "near", voice: c.seed > 0.5 ? "woman" : "low", head: () => [c.x + c.dx, 1.62 * c.k, c.z + c.dz] }, text, 2.6);
+}
+// it lights, in the face of whoever holds it
+function hearthCatches(faint) {
+  const R = BIG;
+  Object.assign(R, { hearth: 0.001, wave: 0, casing: 0, tug: 0, glare: 0, hush: 0, dimTo: 1, flash: 1 }); // (44: every lamp of the ship comes up)
+  HEARTH.stay = true;
+  sfx("lightsOn", null, 1);
+  score(faint ? "warm" : "wonder", 3);
+  scoreHit("reveal");
+  bigFact("hearth", faint ? "faint" : "took");
+  const d = len2(BODY.x - BIG_CORE[0], BODY.z - BIG_CORE[1]);
+  if (bigIn(BIG_SHRINE)) stageShake(d < 5 ? 0.6 : 0.25, 1);
+  // and gives you back what it pulled
+  if (d < 3.9 && BODY.y < 2) (stageGrip({ why: "the hearth lets go", slow: 0.2, most: 0.7, to: () => hearthTo(hearthSpot(5, 0), 1.7) }), worldAfter(0.6, () => STAGE.grip && STAGE.grip.why === "the hearth lets go" && stageGrip(null))); // prettier-ignore
 }
 // a hall that has been cold for nineteen years finds its voice
 function hearthRoar() {
@@ -977,76 +1140,179 @@ function hearthAfter(stays, faint) {
   R.vada = "still";
   personLook(v, "you"), personLook(n, "you");
   doorSet(D.ring, true), doorSet(D.hold, true);
-  const after = (t, p, words, secs = 3) => worldAfter(t, () => p && !p.hidden && !TALK.on && PLACE.id === "bigship" && say(p, words, secs)); // prettier-ignore
-  after(1.2, n, R.lamp === "you" ? "Look at your face. No, you can't. ...It's warm, your face. It's warm!" : "Ilo. Ilo, look at it.", 4);
-  after(6, f, faint ? "Half of her. Half of her's awake. That's more than I had this morning." : "Good evening, old girl. ...I'm Ferro. We've met.", 4);
-  after(10.5, v, stays ? "The gate is open, runner. Any time. You hear me? Any time." : "Go now, while they're looking at that and not at him. They'll let you by.", 4.4);
+  const after = (t, p, words, secs = 3) => worldAfter(t, () => p && !p.hidden && !TALK.on && PLACE.id === "bigship" && bigIn(BIG_SHRINE) && say(p, words, secs)); // prettier-ignore
+  after(0.8, n, R.hold === "you" ? "Look at your face. No, you can't. ...It's warm, your face. It's warm!" : "Ilo. Ilo, look at it.", 4);
+  after(5.6, f, faint ? "Half of her. Half of her's awake. That's more than I had this morning." : "Good evening, old girl. ...I'm Ferro. We've met.", 4);
+  after(10, v, stays ? "The gate is open, runner. Any time. You hear me? Any time." : "Go now, while they're looking at that and not at him. They'll let you by.", 4.4);
   hudLine(stays ? "Home: the red door, then the gate" : "Home, both of you: the red door, then the gate");
 }
-// ----- the ends that are not warm: filmed when you go, the moment you pass out of their part of the ship -----
-// Which one: nobody has the case, or nobody is left to speak to it: never. They have it, and not his word: they try
+
+// ----- the ends that are not warm. They come to you where you are: out of the red room, on your way to the gate -----
+// Nobody has the case, or nobody is left to speak to it: never. They have it, and not his word: they try
+const HEARTH_LIGHTS = ["d1", "d2", "d3", "d4", "d5", "d6", "kitchen", "school", "mend", "r1", "r2", "r3", "r4", "r5", "r6"];
 function hearthLast() {
   const R = BIG;
   if (R.hlast || R.hearth || R.taking) return false;
+  const never = R.pack === "you" || R.man === "dead";
   R.hlast = true;
-  const never = R.pack === "you" || R.man === "dead"; // prettier-ignore
-  const back = { x: BODY.x, z: BODY.z, y: BODY.y, yaw: BODY.yaw, pitch: BODY.pitch }, v = bigWho("vada"), n = bigWho("nila"), L = PLACE.L, was = v && { x: v.pos[0], z: v.pos[2], yaw: v.yaw, hidden: v.hidden }, mate = R.man === "with", mood = SCORE.mood; // prettier-ignore
   bigFact("hearth", never ? "never" : "failed");
-  const set = () => {
-    const wasMate = MATE.on;
-    hearthStage(false);
-    if (wasMate) mateStart(bigWho("man"));
-    if (never) hearthCase(null);
-    personLook(v, never ? [32, 1.0, 30.8] : L.hcaseAt);
-    if (never) (bigPut(v, ...hearthSpot(5.0, 0.05), HEARTH_A + Math.PI), (v.base = 0), (v.stairs = false), (v.dropWant = 0.25));
-    R.dimmed = R.dimTo = 1;
-    if (!never) R.wave = null;
-  };
-  // lamps out, the furthest first, hers last
-  const order = never ? L.crowd.map(c => c).sort((a, b) => b.R + b.seed * 2.2 - a.R - a.seed * 2.2) : [];
-  const [nx, nz] = hearthSpot(5.7, -0.33), [cx, cz] = hearthSpot(4.3, -0.27); // prettier-ignore
-  stagePlay({
-    id: never ? "hearthnever" : "hearthfails",
-    shots: never
-      ? [
-          { t: 7.4, from: [36.6, 8.4, 23.6, 30.2, 1.4, 32, 1.12], to: [36.2, 6.6, 24.4, 31.0, 1.3, 31.2, 1.06] },
-          { t: 4.2, from: [cx, 1.5, cz, nx, 1.4, nz, 0.8], to: [lerp(cx, nx, 0.16), 1.47, lerp(cz, nz, 0.16), nx, 1.4, nz, 0.74] },
-        ]
-      : [
-          { t: 3.8, from: [34.5, 1.6, 30.1, 31.95, 1.85, 30.7, 0.8], to: [34.0, 1.6, 30.0, 31.9, 1.9, 30.78, 0.74] },
-          { t: 5.2, from: [32.6, 2.5, 28.9, 28.4, 2.6, 20.5, 1.2], to: [32.8, 2.8, 29.4, 28.2, 5.2, 20.5, 1.24] },
-          { t: 3.4, from: [36.8, 7.6, 24.2, 30.6, 1.6, 31.8, 1.1], to: [37.2, 8.2, 23.8, 30.4, 1.4, 32, 1.12] },
-        ],
-    beats: never
-      ? [[0, set], [0.1, () => score("grief", 1.5)], [0.6, () => hearthSong(0.4, 32)], [7.4, () => (R.last1 = true)], [8.4, () => say(n, R.lamp === "step" || R.lamp === "back" ? "I'll keep it lit. Somebody has to be able to find the door." : "Wait. Leave me mine a minute.", 3)]]
-      : [[0, set], [0.1, () => score("dread", 1)], [0.6, () => armTouch(v, 1, [L.hcaseAt[0], L.hcaseAt[1] + 0.2, L.hcaseAt[2]], [0, -1, 0], 0.7, 0.25)], [1.1, () => say(v, "It's time. All right. ...Please.", 2.2)], [2.7, () => ((R.casing = 0.7), sfx("hcase", L.hcaseAt, 0.8))], [3.4, () => sfx("hcatch", [32, 1.8, 31], 0.8)], [4.0, () => (HEARTH.go = 1)], [6.7, () => ((HEARTH.go = -1), sfx("hdie", [30, 4, 30], 1), (R.casing = 0), scoreHit("death"))], [7.4, () => (R.dimTo = 0.24)], [10.2, () => say(n, "...Again, Vada. Ask it again.", 2.6)]], // prettier-ignore
-    tick: (t, dt) => {
-      FIGHT.mercy = Math.max(FIGHT.mercy || 0, 1);
-      if (never) { const q = clamp((t - 0.8) / 6.2, 0, 1) ** 1.2, k = Math.floor(q * order.length); R.dimTo = R.dimmed = 1 - 0.94 * q; R.lampK = 1 + 1.6 * q; for (let i = 0; i < k; i++) if (order[i].lit) ((order[i].lit = false), crowdPlace(order[i]), hash(i * 3.3) < 0.2 && sfx("hpuff", [order[i].x, 1.3, order[i].z], 0.5)); } // prettier-ignore
-    },
-    done: () => {
-      HEARTH.go = HEARTH.far = 0;
-      R.lampK = 1;
-      R.last1 = false;
-      hearthRun(0);
-      R.dimTo = R.dimmed = never ? 0.1 : 0.24;
-      R.casing = 0;
-      if (never) for (const c of L.crowd) ((c.lit = false), crowdPlace(c));
-      else BIG.dark = true;
-      if (v && was) (bigPut(v, was.x, was.z, was.yaw), (v.base = 0), (v.stairs = false), (v.hidden = was.hidden), (v.dropWant = 0));
-      bodyPlace(back.x, back.z, back.yaw, back.y);
-      BODY.pitch = back.pitch;
-      if (mate) (bigPut(bigWho("man"), back.x - Math.cos(back.yaw) * 1.4, back.z - Math.sin(back.yaw) * 1.4, back.yaw), mateStart(bigWho("man")));
-      score(R.alarm ? "hunt" : mood === "none" ? "none" : mood, 2);
-      FIGHT.mercy = Math.max(FIGHT.mercy || 0, 1.5);
-    },
-  }); // prettier-ignore
+  R.show = hearthDies(never);
+  R.showT = 0;
   return true;
+}
+// all of it that lasts (also when you ran through the gate before it was over)
+function hearthDead(never) {
+  const R = BIG, L = PLACE.L; // prettier-ignore
+  HEARTH.go = HEARTH.far = 0;
+  hearthRun(0);
+  Object.assign(R, { show: null, last1: false, lampK: 1, casing: 0, gold: 0, out: 0, hdone: true, dimTo: never ? 0.1 : 0.24, dimmed: never ? 0.1 : 0.24, dark: true });
+  if (never) for (const c of L.crowd) ((c.lit = false), crowdPlace(c));
+  if (STAGE.grip && STAGE.grip.why === "her hand on your sleeve") stageGrip(null);
+}
+function* hearthDies(never) {
+  const R = BIG, L = PLACE.L, v = bigWho("vada"), n = bigWho("nila"), m = bigWho("man"), D = PLACE.doors, gone = R.man === "dead"; // prettier-ignore
+  const seen = hearthSeen();
+  hearthGather();
+  if (!never) {
+    L.pack.hidden = true;
+    L.packLamp.on = 0;
+    if (v.pos[0] > 42.3 && !gone) {
+      // she has it in her arms and goes past you with it. She does not look at you
+      R.vada = "still";
+      bigFree(v);
+      v.stairs = true;
+      hearthGive("vada");
+      doorSet(D.hold, true);
+      personWalk(v, hearthRoute(v, hearthSpot(2.8, -0.3)), 2.1, HEARTH_A + 1.9);
+      say(v, "Then it goes without his word. Out of my way.", 2.6);
+    } else (seen || hearthPut(v, hearthSpot(2.8, -0.34), HEARTH_A + 1.9), hearthGive("stand"));
+  } else if (!gone && !seen) (bigPut(v, ...hearthSpot(5, 0.05), HEARTH_A + Math.PI), (v.base = 0));
+  // Nila stands in the door to the ring; she sees you go
+  if (!seen && !n.hidden) (bigPut(n, 41.5, 38.5, 0), R.lamp === "you" || hearthNilaHolds(n), personLook(n, "you"));
+  yield 0.6;
+  doorSet(D.ring, true);
+  sfx("hknock", [42.3, 1.6, 38.5], 0.5);
+  if (never) {
+    // no case, or no voice for it: their lamps are for other nights
+    say(BIG_PIPES, gone ? "There is nobody left to ask it. ...Put them out. We'll want the oil." : "It's gone. ...Put them out, all of you. We'll want the oil.", 4);
+    score("grief", 1.5);
+    hearthSong(0.4, 32);
+    if (bigIn(BIG_RING) || bigIn(BIG_SHRINE)) personWalk(n, hearthToYou(n), 0.8);
+    const order = L.crowd.slice().sort((a, b) => b.R + b.seed * 2.2 - a.R - a.seed * 2.2);
+    let i = 0;
+    for (let t = 0; t < 6.4; t += 0.1) {
+      const q = clamp(t / 6.2, 0, 1) ** 1.2;
+      R.dimTo = R.dimmed = 1 - 0.94 * q;
+      R.lampK = 1 + 1.6 * q;
+      R.out = q;
+      for (const k = Math.floor(q * order.length); i < k; i++) if (order[i].lit) ((order[i].lit = false), crowdPlace(order[i]), hash(i * 3.3) < 0.2 && sfx("hpuff", [order[i].x, 1.3, order[i].z], 0.5)); // prettier-ignore
+      yield 0.1;
+    }
+  } else {
+    yield* hearthUntil(() => !v.path, 11);
+    if (R.holder === "vada") {
+      if (v.path && !hearthSeen()) hearthPut(v, hearthSpot(2.8, -0.34), HEARTH_A + 1.9);
+      v.path = null;
+      hearthGive("stand");
+    }
+    armTouch(v, 1, [L.hcaseAt[0], L.hcaseAt[1] + 0.2, L.hcaseAt[2]], [0, -1, 0], 0.7, 0.25);
+    say(bigIn(BIG_SHRINE) ? v : BIG_PIPES, "It's time. All right. ...Please.", 2.4);
+    score("dread", 1);
+    personWalk(n, hearthToYou(n), 0.7);
+    yield 1.6;
+    R.casing = 0.7;
+    sfx("hcase", L.hcaseAt, 0.8);
+    yield 1;
+    sfx("hcatch", [BODY.x, 3, BODY.z], 0.9);
+    yield 1.4;
+    // four breaths of it: gold over your head, wherever you are on her
+    HEARTH.go = 1;
+    R.gold = 0.01;
+    sfx("lightsOn", null, 0.8);
+    stageShake(0.25, 0.8);
+    hearthChant(1, 5);
+    yield 1.5;
+    if (R.man === "with") say(m, "She's asking it nicely. It doesn't know her. ...Oh, it doesn't know her.", 3.2);
+    yield 2.3;
+    HEARTH.go = -1;
+    R.gold = 0;
+    R.casing = 0;
+    R.out = 0.01;
+    sfx("hdie", [BODY.x, 3, BODY.z], 1);
+    scoreHit("death");
+    R.dimTo = 0.2;
+    // the lamps go out, the furthest first, until it is only hers
+    for (; R.out < 1; R.out += 0.045) yield 0.1;
+  }
+  R.out = 1;
+  hearthHers();
+  R.last1 = hearthSeen() && bigIn(BIG_SHRINE);
+  // ---- her hand on your sleeve ----
+  const with1 = () => (bigIn(BIG_RING) || bigIn(BIG_SHRINE)) && BODY.y < 1.5 && !n.hidden; // prettier-ignore
+  let t = 0;
+  for (; t < 9 && with1() && len2(n.pos[0] - BODY.x, n.pos[2] - BODY.z) > 1.05; t += 0.4) (personWalk(n, hearthToYou(n), 1.35), yield 0.4);
+  if (with1() && len2(n.pos[0] - BODY.x, n.pos[2] - BODY.z) < 1.25) yield* hearthSleeve(n, never, gone);
+  yield 0.5;
+  hearthDead(never);
+  hudLine(R.man === "with" ? "Get him out: the gate south of the red room" : "Back to your ship: the gate south of the red room");
+}
+function hearthToYou(n) {
+  const a = Math.atan2(n.pos[2] - BODY.z, n.pos[0] - BODY.x), at = [BODY.x + Math.cos(a) * 0.72, BODY.z + Math.sin(a) * 0.72]; // prettier-ignore
+  return n.pos[0] < 42.4 && BODY.x > 42.4 ? [[41.6, 38.5], [43.3, 38.5], at] : [at];
+}
+// she holds you. You may put your hand on hers, give her what is theirs, or pull loose: walk
+// in the dark ring the lamp nearest to you, dead by now, does the work of Nila's little one
+function hearthHers() {
+  const R = BIG, L = PLACE.L; // prettier-ignore
+  if (!bigIn(BIG_RING)) return;
+  R.hers = [L.r1, L.r2, L.r3, L.r4, L.r5, L.r6].filter(Boolean).sort((a, b) => len2(a.at[0] - BODY.x, a.at[2] - BODY.z) - len2(b.at[0] - BODY.x, b.at[2] - BODY.z))[0]; // prettier-ignore
+  Object.assign(R.hers, { hers: true, map: -1, fill: 0.5 });
+}
+function* hearthSleeve(n, never, gone) {
+  const R = BIG, thief = R.pack === "you"; // prettier-ignore
+  n.path = null;
+  // (the side of you she stands on)
+  const side = -Math.sin(BODY.yaw) * (n.pos[0] - BODY.x) + Math.cos(BODY.yaw) * (n.pos[2] - BODY.z) >= 0 ? 1 : -1;
+  const sleeve = () => { const c = Math.cos(BODY.hip ?? BODY.yaw), s = Math.sin(BODY.hip ?? BODY.yaw); return [BODY.x - s * side * 0.25 + c * 0.12, BODY.y + 1.12, BODY.z + c * side * 0.25 + s * 0.12]; }; // prettier-ignore
+  personLook(n, "you");
+  R.sleeved = true; // (her lamp is in her other hand)
+  armTouch(n, 0, sleeve, [-Math.cos(n.yaw), 0, -Math.sin(n.yaw)], 0.35, 0.6);
+  sfx("cloth", null, 1);
+  stageGrip({ why: "her hand on your sleeve", slow: 0.12, most: 9.5, to: () => hearthTo([n.pos[0], n.pos[2]], len2(n.pos[0] - BODY.x, n.pos[2] - BODY.z) > 0.85 ? 0.5 : 0) });
+  stageNudge(() => n.head(), 0.8);
+  say(n, thief ? "That's ours. You've got it under your coat, it's humming. It's the only warm thing that ever came here." : gone ? "They said he was getting up. ...Was he getting up?" : R.man === "with" ? "It only talks to him. You're walking out with the only one it talks to. ...Please." : "You were in there with him. What did he say? What did he say it wants?", 5); // prettier-ignore
+  let end = null, pull = 0; // prettier-ignore
+  stageAct({ say: thief ? "Give her the case" : "Put your hand on hers", at: () => { const p = n.head(); return [p[0], p[1] - 0.3, p[2]]; }, near: 2, secs: thief ? 1.1 : 0.5, most: 8.4, done: k => (end = k) });
+  yield* hearthUntil(() => {
+    pull = Math.max(0, pull + (["KeyW", "KeyA", "KeyS", "KeyD"].some(k => KEYS[k]) || PLAYWITH.pad.move ? 1 / 60 : -1 / 90));
+    return end !== null || pull > 0.85 || FIGHT.t - (R.shotAt ?? -9) < 0.3;
+  }, 9);
+  const how = end === 1 ? (thief ? "gave" : "held") : pull > 0.85 ? "loose" : "let";
+  stageActStop();
+  bigFact("sleeve", how);
+  if (how === "gave") {
+    R.pack = "them";
+    R.nilaCase = true;
+    sfx("hcase", [BODY.x, 1.2, BODY.z], 0.8);
+    hearthGive("nila");
+    if (R.lamp !== "you") ((R.lamp = "step"), (HEARTH_LAMP.at = [n.pos[0] + 0.35, n.pos[2] + 0.3, 0.07]));
+    say(n, "...It's warm. Feel that. It's warm all by itself.", 3.6);
+  } else if (how === "held") {
+    handTouch(side, { form: "flat", at: () => { const p = n.arms[0].frame.p; return [p[0], p[1] + 0.05, p[2]]; }, n: () => [0, 1, 0] }, 0.4);
+    say(n, thief || gone ? "Your hands are cold too." : "Your hands are cold too. ...Go on, then. Before they count us.", 3.4);
+    yield 1.8;
+    handFree(side, 0.5);
+  } else if (how === "loose") (sfx("cloth", null, 1), say(n, "Go on, then. Run. Everybody who can runs.", 3));
+  else say(n, "...No. I know. I know.", 2.4);
+  stageGrip(null);
+  worldAfter(3.5, () => (R.sleeved = false)); // (it stays down a little)
+  if (how !== "gave") (armRest(n, 0, 0.5), worldAfter(0.7, () => R.lamp !== "you" && !HEARTH_LAMP.at && hearthNilaHolds(n)));
+  yield 1.2;
 }
 // every tick of it
 function hearthEnds(dt) {
   const R = BIG, L = PLACE.L; // prettier-ignore
-  if (R.wake && !TALK.on && !stageHolds() && !FIGHT.down) ((R.wake = false), hearthTake(R.faint));
+  if (R.wake && !TALK.on && !FIGHT.down) ((R.wake = false), hearthTake(R.faint));
   R.dimmed = (R.dimmed ?? 1) + ((R.dimTo ?? 1) - (R.dimmed ?? 1)) * Math.min(1, dt * 1.8);
   if (R.hearth) {
     if (R.wave === null || R.wave === undefined) R.wave = 60; // (loaded: it was lit long ago)
@@ -1058,8 +1324,15 @@ function hearthEnds(dt) {
     L.hribs.forEach((l, i) => (l.on = clamp((R.wave - 9 - i * 0.7) / 5, 0, 1) * (R.faint ? 0.35 : 1) * (0.94 + 0.06 * Math.sin(R.t * 1.6 + i * 2))));
     // (the lamps they hold are nothing beside it now)
     // (and close by it your eyes shut half)
-    const e = hearthFilmed() ? STAGE.c.eye : USE_CAM.eye;
-    L.heartLamp.on = clamp(R.wave / 2.4, 0, 1) * (R.faint ? 0.5 : 1) * lerp(0.36, 1, clamp((len2(e[0] - L.hcaseAt[0], e[2] - L.hcaseAt[2]) - 3) / 9, 0, 1)) * (0.95 + 0.05 * Math.sin(R.t * 2));
+    const e = USE_CAM.eye;
+    R.flash = Math.max(0, (R.flash || 0) - dt / 2.6); // (in the first moment it is all there is)
+    L.heartLamp.on = clamp(R.wave / 2.4, 0, 1) * (R.faint ? 0.5 : 1) * lerp(0.36 + 0.5 * (R.flash || 0), 1, clamp((len2(e[0] - L.hcaseAt[0], e[2] - L.hcaseAt[2]) - 3) / 9, 0, 1)) * (0.95 + 0.05 * Math.sin(R.t * 2));
+  } else if (R.glare > 0) {
+    // it wakes in somebody's hands
+    L.mouth.hidden = R.glare < 0.12;
+    const k = clamp(R.glare * 1.1, 0.05, 1) * (0.93 + 0.07 * Math.sin(R.t * 31)), c = Math.cos(HEARTH_A), q = Math.sin(HEARTH_A), P = L.mouthAt; // prettier-ignore
+    L.mouth.mat.set([-q * k, 0, c * k, 0, 0, k, 0, 0, c, 0, q, 0, P[0], P[1] + 0.65 * (1 - k), P[2], 1]);
+    L.heartLamp.on = 0.22 * R.glare * k;
   } else if (HEARTH.go) {
     const far = (HEARTH.far = clamp((HEARTH.far || 0) + (HEARTH.go > 0 ? dt * 6 : -dt * 13), 0, 17));
     const flick = HEARTH.go > 0 && far > 8 && Math.sin(R.t * 23) > 0.4 ? 0.6 : 0;
@@ -1071,13 +1344,36 @@ function hearthEnds(dt) {
     L.hhigh.on = 0;
     for (const l of L.hribs) l.on = 0;
   }
-  if (R.dark && !R.hearth) for (const l of [L.d1, L.d2, L.d5, L.d6, L.r1, L.r2, L.r3, L.kitchen, L.school]) if (l && l.on > 0.5) l.on = 0.5;
-  // you go: what becomes of them is seen now
-  if (!R.hlast && !R.hearth && !R.taking && !R.peace && !TALK.on && !stageHolds() && !FIGHT.down && (R.man || R.alone || R.pack === "you")) {
-    const gone = (bigIn(BIG_SPINE) && BODY.z > 45.1) || (R.t > 5 && bigIn([-3.5, 45.6, 5, 49.5]) && R.far); // prettier-ignore
-    if (gone) hearthLast();
+  hearthShips(dt);
+  // the procession, or the ends that are not warm: one step after another
+  if (R.show && !(TALK.on && R.showT <= 0) && !FIGHT.down && (R.showT -= dt) <= 0) {
+    const r = R.show.next();
+    if (r.done) R.show = null;
+    else R.showT = r.value || 0;
+  }
+  // you go: what becomes of them comes after you
+  const left = !R.hearth && !R.taking && !R.peace && (R.man || R.alone || R.pack === "you"), out = (bigIn(BIG_SPINE) && BODY.z > 45.1) || (R.far && bigIn([-3.5, 45.6, 5, 49.5])); // prettier-ignore
+  if (left && !R.hlast && !TALK.on && !FIGHT.down && BODY.y < 2.4 && (out || (bigIn(BIG_RING) && !bigIn(BIG_HOLD) && BODY.z > (R.vada === "room" && !R.man && R.pack !== "you" ? 42 : 36.4)) || bigIn(BIG_SHRINE))) hearthLast();
+  // (you were quicker: through the gate you only hear it)
+  if (R.hlast && !R.hdone && out) {
+    const never = fact("big.hearth") === "never";
+    if (R.show) (sfx("hdie", [BODY.x, 3, BODY.z - 4], 0.8), say(BIG_PIPES, never ? "Put them out. We'll want the oil." : "It went out. ...It went out.", 3));
+    hearthDead(never);
   }
   if (BODY.z < 40) R.far = true;
+}
+// the lamps of the ship: gold while it burns, out one after another when it dies, the furthest first, and at half from then on
+function hearthShips(dt) {
+  const R = BIG, L = PLACE.L; // prettier-ignore
+  if (R.hearth || (!R.gold && !R.out && !R.dark)) return;
+  if (R.gold) R.gold = Math.min(1, R.gold + dt * 1.6);
+  for (const k of HEARTH_LIGHTS) {
+    const l = L[k];
+    if (!l || l.hers) continue;
+    if (l.was0 === undefined) l.was0 = l.on; // (a lamp whose fuse you pulled stays dark after it)
+    const far = clamp(len2(l.at[0] - BODY.x, l.at[2] - BODY.z) / 22, 0, 1), want = R.gold ? 1 + 3.4 * R.gold * (0.9 + 0.1 * Math.sin(R.t * 21 + l.at[0])) : R.out ? (R.out > 1 - far * 0.8 ? 0.03 : l.was0 * 0.7) : l.was0 * 0.5; // prettier-ignore
+    l.on += (want - l.on) * Math.min(1, dt * (R.gold ? 5 : R.out ? 14 : 0.6));
+  }
 }
 addEventListener("DOMContentLoaded", () => {
   const load = bigLoad, foes = foesTick, spine = bigSpine, notice = bigNotice, sum = bigSum; // prettier-ignore
@@ -1088,8 +1384,9 @@ addEventListener("DOMContentLoaded", () => {
   // (all who say "wake the hearth" mean this: the talks of 44 and Run's ends)
   bigWake = () => (BIG.wake = true); // (as soon as nobody talks any more: hearthEnds)
   // nobody shoots at you while you see something else
-  foesTick = dt => { if (PLACE.id === "bigship" && STAGE.on && /^(hearth|gathering)/.test(STAGE.on.id || "")) return; foes(dt); }; // prettier-ignore
-  bigSpine = dt => { if (STAGE.on && /^hearth/.test(STAGE.on.id || "")) return; if (!BIG.hlast && !BIG.hearth && !BIG.peace && (BIG.man || BIG.alone || BIG.pack === "you") && bigIn(BIG_SPINE)) return; spine(dt); }; // prettier-ignore
+  // (the watch stand with their faces to the light, and then in the dark, until you shoot)
+  foesTick = dt => { if (PLACE.id === "bigship" && BIG.show && BIG.hlast && FIGHT.t - (BIG.shotAt ?? -99) > 4 && (BIG.gold || BIG.out)) return void (FIGHT.mercy = Math.max(FIGHT.mercy || 0, 0.6)); foes(dt); }; // prettier-ignore
+  bigSpine = dt => { if (!BIG.hdone && !BIG.hlast && !BIG.hearth && !BIG.peace && (BIG.man || BIG.alone || BIG.pack === "you") && bigIn(BIG_SPINE)) return; spine(dt); }; // prettier-ignore
 });
 
 // ---------- 5. the red room: she, the man and the case, and what their hands do while they talk ----------
@@ -1153,8 +1450,6 @@ function hearthRoom(dt) {
   const on = TALK.on && R.vada === "room" && (TALK.person === v || TALK.person === m) && bigIn(BIG_HOLD) && HEARTH_PLAY[TALK.id]; // prettier-ignore
   if (on) {
     if (!R.staged) ((R.staged = true), bigFree(v), delete SCENES.actors.man);
-    // (from the doorway you come in, two steps, while she turns round)
-    if (BODY.z > 34.25 && Math.abs(BODY.x - 50.5) < 1 && TALK.id === "start") BODY.z -= Math.min(0.9 * dt, BODY.z - 34.25);
     if (R.playId !== TALK.id) ((R.playId = TALK.id), (R.playP = -1));
     while (R.playP < TALK.page) { R.playP++; for (const [n, f] of HEARTH_PLAY[TALK.id]) if (n === R.playP) callSafe("red room", f, v, m); } // prettier-ignore
   } else if (R.staged && !TALK.on) {
@@ -1216,7 +1511,7 @@ function hearthDeck(dt) {
     if (f && !f.dead && !f.off && (R.doorT = (R.doorT || 0) + dt) > 3 && (R.doorT > 24 || (bigIn(BIG_HOLD) && PLACE.doors.hold.open < 0.2) || len2(f.p.x - BODY.x, f.p.z - BODY.z) > 9)) foeAway(f); // prettier-ignore
     if (f && !f.dead && !f.off) ((f.way0 = f.post.way = [[45, 38.5, Math.PI, 30]]), (f.stay = Math.min(f.stay || 0, 0.5)));
   }
-  if (!(bigIn(BIG_DECK, BODY.x, BODY.z) || (R.deckT = (R.deckT ?? 0) - dt) < -1) && !stageHolds()) return;
+  if (!(bigIn(BIG_DECK, BODY.x, BODY.z) || (R.deckT = (R.deckT ?? 0) - dt) < -1)) return;
   R.deckT = 0;
   const here = bigIn(BIG_DECK), flee = !!R.alarm && !R.peace; // prettier-ignore
   if (flee !== !!R.deckFled) {
@@ -1239,7 +1534,7 @@ function hearthDeck(dt) {
     crowdPlace(c);
   }
   // one talk at a time, and only while nobody talks to you
-  if (TALK.on || stageHolds()) return void (R.chat = null);
+  if (TALK.on) return void (R.chat = null);
   if (!R.chat) {
     R.said ||= {};
     const n = T.findIndex(([x, z, near], i) => !R.said[i] && len2(x - BODY.x, z - BODY.z) < near);
@@ -1289,7 +1584,7 @@ function hearthDeckReady() {
 // (44 puts this into its own row)
 const hearthSave = () => {
   const R = BIG, film = R.man === "film"; // prettier-ignore
-  return { gather: R.gather === "over" ? "over" : "wait", lamp: R.lamp === "you" ? "back" : R.lamp, sang: R.sang, hlast: R.hlast, dark: R.dark, corro: R.corro, corroWhy: R.corroWhy, corroDoor: R.corroDoor, said: R.said, thin: R.thin, fled: R.fled, vada: R.vada === "hearth" ? "room" : R.vada, man: film ? R.manWas : R.man, hearth: R.hearth || R.taking || R.wake ? 1 : 0 }; // prettier-ignore
+  return { gather: R.gather === "over" ? "over" : "wait", lamp: R.lamp === "you" ? "back" : R.lamp, sang: R.sang, hlast: R.hlast, hdone: R.hlast, dark: R.dark, corro: R.corro, corroWhy: R.corroWhy, corroDoor: R.corroDoor, said: R.said, thin: R.thin, fled: R.fled, vada: R.vada === "hearth" ? "room" : R.vada, man: film ? R.manWas : R.man, hearth: R.hearth || R.taking || R.wake ? 1 : 0 }; // prettier-ignore
 };
 function hearthLoad(s) {
   const R = BIG, L = PLACE.L, v = bigWho("vada"); // prettier-ignore
@@ -1304,6 +1599,7 @@ function hearthLoad(s) {
     return;
   }
   // lit long ago: they are still there, nobody goes to bed on such a day
+  if (!fact("big.hearth")) (bigFact("hearth", s.faint ? "faint" : "took"), bigFact("hold", "him")); // (saved on the way there: they went on without you)
   R.wave = 60;
   L.pack.hidden = s.pack !== "man" || s.man === "with";
   L.packLamp.on = 0;

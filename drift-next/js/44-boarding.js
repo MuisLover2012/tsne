@@ -331,7 +331,7 @@ function bigTick(dt) {
   }
   if (FIGHT.stats.shots !== R.shots) ((R.shots = FIGHT.stats.shots), (R.shotAt = FIGHT.t), bigShot());
   // among people who have not seen you for what you are, the gun stays under the coat until you raise it
-  const calm = !bigAwake() && !R.alarm && R.fight !== "on" && !GUN.held && !GUN.firing && (R.peace || BODY.y > 2.7 && bigIn(BIG_HOLD) || (R.coat && (bigIn(BIG_DECK) || bigIn(BIG_SHRINE)))); // prettier-ignore
+  const calm = R.sleeved ? !GUN.firing : !bigAwake() && !R.alarm && R.fight !== "on" && !GUN.held && !GUN.firing && (R.peace || BODY.y > 2.7 && bigIn(BIG_HOLD) || (R.coat && (bigIn(BIG_DECK) || bigIn(BIG_SHRINE)))); // prettier-ignore
   R.low = clamp((R.low || 0) + (calm ? dt : -dt * 3) / 0.6, 0, 1);
   if (R.low > 0) GUN.up = Math.min(GUN.up, 1 - R.low);
   const up = bigAwake();
