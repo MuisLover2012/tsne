@@ -180,6 +180,7 @@ function viewFeet(p, dt, speed, air, slide, climb) {
         f.fheel = slide ? -0.2 : 0.5;
         f.swing = 1e-3;
         f.free = true;
+        f.stride = false;
         f.dur = 0.24;
       } else f.swing = 0;
     }

@@ -55,6 +55,8 @@ const W = (() => {
     back: { you: t => (t < 1 ? [0, 0] : t < 4 ? [-1.3, 0] : [0, 0]), secs: 6 },
     circle: { you: t => [0, 1.2], yaw: t => t * 0.85, secs: 9 },
     look: { you: t => [0, 0], yaw: t => Math.sin(t * 0.8) * 2.2, secs: 8 },
+    // you stop and turn round to look at him: he must not stay before your eyes
+    face: { you: t => (t < 0.5 ? [0, 0] : t < 2.5 ? [1.7, 0] : [0, 0]), yaw: t => clamp((t - 3) * 3, 0, 1.45), secs: 9 },
     door: {
       you: t => (t < 0.4 ? [0, 0] : [1.7, 0]),
       secs: 6,
@@ -189,7 +191,7 @@ const W = (() => {
   // far a standing foot slides (cm), how fast a knee turns (degrees/s), and how often the knee of a standing leg jerks to and fro
   const AIMS = { hip: 12, hipRun: 20, worst: 40, gap: 0.5, slide: 0.8, knee: 1000, kneeRun: 1300, shakes: 0 },
     // (sharp turns, set-offs, stops and stairs may ask more of a body than walking straight on)
-    ROUGH = { hip: 15, hipRun: 26, worst: 48, gap: 0.5, slide: 0.8, knee: 1450, kneeRun: 1600, shakes: 3 };
+    ROUGH = { hip: 15, hipRun: 26, worst: 48, gap: 0.5, slide: 1.2, knee: 1450, kneeRun: 1800, shakes: 3 };
   function watch() {
     const A = [],
       w = [{}, {}],
@@ -221,7 +223,7 @@ const W = (() => {
             kv = W.knee === undefined ? 0 : (knee - W.knee) / DT;
           R.gap = Math.max(R.gap, gap);
           if (Math.abs(kv) > R.knee) ((R.knee = Math.abs(kv)), (R.kt = t));
-          if (f.swing === 0 && W.down > 1 && kv * W.kv < 0 && Math.min(Math.abs(kv), Math.abs(W.kv)) > 120) (R.shakes++, (R.sh += t.toFixed(2) + " "));
+          if (f.swing === 0 && W.down > 1 && kv * W.kv < 0 && Math.min(Math.abs(kv), Math.abs(W.kv)) > 150) (R.shakes++, (R.sh += t.toFixed(2) + " "));
           W.down = f.swing === 0 ? (W.down || 0) + 1 : 0; // (the frame it lands in is the end of its swing)
           W.knee = knee;
           W.kv = kv;

@@ -63,12 +63,10 @@ const WK = {
   turn: 5,
   yaw: 6,
   roll: 7,
-  rise: 8,
   fwd: 9,
   across: 10,
   len: 11,
   stair: 12,
-  floor: 13,
   // how long a foot stays down (in steps), how far ahead it lands, how fast the cycle goes, how high the hips will be as it lands
   stand: 14,
   land: 15,
@@ -471,7 +469,7 @@ function hipHeight(p, dt) {
           far = len2(hx - f.x - fc * BONE.ball * k * toes, hz - f.z - fs * BONE.ball * k * toes),
           long = legLong(k, 7 * RAD) + toes * 0.14 * k + (f.strike < 0 ? 0.02 : 0),
           most = f.gy - (on ? (w[WK.baseV] * on) / Math.max(0.3, p.v) : 0) + (1 - toes) * BONE.ankle * k + Math.sqrt(Math.max(0.05, long * long - far * far));
-        hold = Math.max(hold, goal - most);
+        hold = Math.max(hold, goal - most, f.over > 0 && w[WK.held] < 0.2 * k ? w[WK.held] + f.over * 2 : 0);
       }
     }
   // (a spring that never swings over)
@@ -538,11 +536,14 @@ function footPlanted(p, f, i) {
     heel = clamp(heel, 0, 1.3) * smooth(clamp((past + 0.03 * k) / (0.09 * k), 0, 1)) * (1 - p.sit * 3);
   } else if (p.sit < 0.3 && w[WK.fwd] < 0 && M > 0.1)
     heel = Math.max(-0.45, (long - now) / ((0.055 * high + 0.085 * Math.abs(past)) / now)) * smooth(clamp((-past - 0.03 * k) / (0.09 * k), 0, 1)) * M; // (going back, the toes come up) // prettier-ignore
+  // (deep down on bent knees no ankle folds that far: the foot behind is on its toes)
+  if (p.crouch > 0.2 && past > 0.05 * k && f.strike >= -0.02) heel = Math.max(heel, Math.min(1, (past / k - 0.05) * 2.9) * smooth(clamp((p.crouch - 0.2) / 0.6, 0, 1)) * M);
   // the foot without the weight stands with its heel a little up, so that knee gives
   const up = f.side !== p.stance.on ? p.stance.heel * (1 - M) * (1 - p.sit) : 0;
   f.lift += clamp(up - f.lift, -0.02, 0.006);
   f.heel = Math.max(heel, f.lift > 1e-4 ? f.lift : -9) + f.strike;
   footAnkle(f.ankle, k, f.x, f.z, f.yaw, f.heel, f.gy);
+  f.over = vdist(f.hip, f.ankle) - legLong(k, 5 * RAD); // (what the leg is still short of: the hips go down for it)
 }
 // the lowest the ankle of a foot in the air may be, tipped this far, so that toes and heel clear the floor by `over`
 const footClear = (k, tip, toe, over) => BONE.ankle * k * Math.cos(tip) + (tip > 0 ? toe : -0.055 * k) * Math.sin(tip) + over;

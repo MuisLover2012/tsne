@@ -4,7 +4,7 @@
 // mateStart(person), mateStop(), mateTo(points, yaw): sent somewhere of his own. mateTick(dt) in the place's tick. Here is decided where he
 // goes and how fast (p.free, a speed of his own that 12 carries out); steps, body and arms are those of 12 and 12b.
 const MATE = {
-  p: null, on: false, side: 1, mode: "", go: false, hx: 1, hz: 0, v: 0, vx: 0, vz: 0, dx: 1, dz: 0, t: 0, idle: 0, since: 0, stuck: 0, run: false, glance: 6, seen: 0, from: [0, 0],
+  p: null, on: false, side: 1, mode: "", go: false, hx: 1, hz: 0, v: 0, vx: 0, vz: 0, dx: 1, dz: 0, t: 0, idle: 0, front: 0, aside: 0, since: 0, stuck: 0, run: false, glance: 6, seen: 0, from: [0, 0],
   path: [[0, 0]], look: new Float64Array(3), show: null, shows: [], ways: new Float64Array(3), hand: new Float64Array(3), goal: new Float64Array(2), near: [], nearT: 0,
   folk: { n: 0, at: new Float64Array(256) }, // where the others on his floor are, x and z, noted once a step
   trail: new Float64Array(120), n: 0, // your own steps, one every quarter metre: x, z
@@ -14,7 +14,7 @@ function mateStart(p, shows = []) {
   const M = MATE,
     c = Math.cos(BODY.yaw),
     s = Math.sin(BODY.yaw);
-  Object.assign(M, { p, on: true, hx: c, hz: s, v: 0, vx: 0, vz: 0, dx: Math.cos(p.yaw), dz: Math.sin(p.yaw), n: 0, show: null, shows, go: false, mode: "", since: 0, stuck: 0, idle: 0, nearT: 0, glance: 5 }); // prettier-ignore
+  Object.assign(M, { p, on: true, hx: c, hz: s, v: 0, vx: 0, vz: 0, dx: Math.cos(p.yaw), dz: Math.sin(p.yaw), n: 0, show: null, shows, go: false, mode: "", since: 0, stuck: 0, idle: 0, front: 0, aside: 0, flee: 0, wide: 0, nearT: 0, glance: 5 }); // prettier-ignore
   M.side = (p.pos[0] - BODY.x) * -s + (p.pos[2] - BODY.z) * c >= 0 ? 1 : -1; // (1: at your right)
   M.from[0] = BODY.x;
   M.from[1] = BODY.z;
@@ -190,7 +190,22 @@ function mateTick(dt) {
     off = Math.max(0, lag);
   }
   // does he go or stand. You set off: he looks, and sets off a moment later; you only shuffle about: he stays, while he is well placed
-  const well = d > 0.7 && d < 1.75 && (px * c + pz * s < 0.8 || d > 1.2);
+  // (before your eyes is no place to stand: a second of that, unless you talk or he shows you something, and he goes to your side)
+  const ahead = px * c + pz * s,
+    inView = ahead > 0.3 && d < 2.3 && Math.abs(-px * s + pz * c) < ahead * 0.8,
+    well = d > 0.7 && d < 1.75 && !inView;
+  M.front = inView && yv < 0.35 && !M.show && !TALK.on ? M.front + dt : 0;
+  if (M.front > 1.1 && !M.go) {
+    M.hx = c;
+    M.hz = s;
+    M.side = -px * s + pz * c >= 0 ? 1 : -1;
+    M.mode = "beside";
+    M.since = 0;
+    // (only where there is room for him; else he stays, and looks again in a while)
+    if (!slot(M.side) && slot(-M.side)) M.side = -M.side;
+    if (slot(M.side)) ((M.go = true), (M.aside = 3), (M.halt = false), (M.dx = Math.cos(p.yaw)), (M.dz = Math.sin(p.yaw)), (M.stuck = 0));
+    else M.front = -2;
+  }
   if (!M.go) {
     const left = len2(B.x - M.from[0], B.z - M.from[1]);
     M.go =
@@ -200,11 +215,12 @@ function mateTick(dt) {
       d < 0.62 ||
       (yv > 0.4 && d < 1.3 && (px * B.vx + pz * B.vz) / yv > 0.1 && Math.abs(px * B.vz - pz * B.vx) / yv < 0.5);
     if (M.go) ((M.dx = Math.cos(p.yaw)), (M.dz = Math.sin(p.yaw)), (M.stuck = 0));
+    M.aside = 0;
   } else if (
     M.v < 0.45 &&
     M.idle > 0.12 &&
     d > 0.7 &&
-    (off < 0.16 || (well && d < 1.6) || (!beside && lag < 0.12)) &&
+    (off < 0.16 || (well && d < 1.6 && (M.aside -= dt) < 0) || (!beside && lag < 0.12)) &&
     !(M.show && M.show.see && off > 0.3)
   )
     M.halt = true;
@@ -245,6 +261,9 @@ function mateTick(dt) {
     if (tl > 0.02 && mateSteer(tx / tl, tz / tl, beside && M.v < 0.3 ? tl : 9)) ((tx = M.ways[0]), (tz = M.ways[1]));
     else ((want = 0), (tx = M.dx), (tz = M.dz));
     urge = want;
+    // (out of your way at once, with a step to the side or back, before he turns)
+    const dodge = M.flee > 0 && yv > 0.3;
+    if (dodge && p.v < 0.3) ((M.dx = tx), (M.dz = tz));
     // the way bends, it does not jump; sharp turns take pace out
     const a = turnTo(Math.atan2(M.dz, M.dx), Math.atan2(tz, tx)),
       by = clamp(a, -dt * (p.v < 0.3 ? 5 : 2.9), dt * (p.v < 0.3 ? 5 : 2.9)),
@@ -255,20 +274,20 @@ function mateTick(dt) {
     M.dx = nx;
     want *= clamp(1.55 - Math.abs(a) * 0.95, 0.12, 1);
     const face = Math.abs(turnTo(p.yaw, Math.atan2(M.dz, M.dx)));
-    want *= clamp(1.7 - face * 1.1, M.flee > 0 ? 0.7 : 0, 1); // (he turns first, then goes)
+    want *= clamp(1.7 - face * 1.1, dodge ? (p.v < 0.7 ? 1 : 0.7) : 0, 1); // (he turns first, then goes)
     // no place to go while you are on the move: he falls in behind you
     M.stuck = want > 0.2 && p.v > 0.15 ? Math.max(0, M.stuck - dt) : M.stuck + dt;
     if (M.stuck > 0.8 && beside) ((M.mode = "behind"), (M.wide = -0.6));
     if (M.stuck > 4 && d > 7) mateCatch();
   }
   // legs gain and lose speed only so fast
-  p.v += clamp(want - p.v, -(M.halt ? 1.5 : 2.2) * dt, (M.run ? 2.6 : p.v < 0.8 ? 2.6 : 1.7) * dt);
+  p.v += clamp(want - p.v, -(along > -0.2 ? 2.8 : M.halt ? 1.5 : 2.2) * dt, (M.flee > 0 ? 3.6 : M.run || p.v < 0.8 ? 2.6 : 1.7) * dt);
   // (what is right before his feet stops him, whatever he wanted)
   if (p.v > 0.05 && !mateClear(p.pos[0] + M.dx * 0.16, p.pos[2] + M.dz * 0.16, 0.17, Math.min(0.5, d - 0.01)))
     p.v = Math.max(0, p.v - 9 * dt);
   M.vx = M.dx * p.v;
   M.vz = M.dz * p.v;
-  p.W[WK.rest] = M.halt ? (p.v * p.v) / 3 : 1e9;
+  p.W[WK.rest] = M.halt ? (p.v * p.v) / (along > -0.2 ? 5.6 : 3) : 1e9;
   if (M.go && p.v < 0.05 && (M.halt || (M.v < 0.2 && M.idle > 0.6 && urge < 0.3))) {
     M.go = M.halt = false;
     p.v = 0;
@@ -282,7 +301,8 @@ function mateTick(dt) {
     p.leg = 0;
     M.path[0][0] = p.x + M.dx * 3;
     M.path[0][1] = p.z + M.dz * 3;
-    if (p.v > 0.12 || want > 0.12 || Math.abs(turnTo(p.yaw, Math.atan2(M.dz, M.dx))) > 0.3) p.face = Math.atan2(M.dz, M.dx);
+    if (M.flee > 0 && yv > 0.3 && p.v < 0.7) p.face = p.yaw;
+    else if (p.v > 0.12 || want > 0.12 || Math.abs(turnTo(p.yaw, Math.atan2(M.dz, M.dx))) > 0.3) p.face = Math.atan2(M.dz, M.dx);
   } else {
     p.path = null;
     p.v = 0;

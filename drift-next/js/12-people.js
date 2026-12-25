@@ -233,7 +233,7 @@ function newArm(side) {
 }
 // one foot: where it stands (x, z, the way it points), or its swing from one place to the next
 function newFoot(side) {
-  return { side, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, swing: 0, dur: 0.4, heel: 0, lift: 0, free: false, land: 0, strike: 0, gy: 0, ty: 0, fx: 0, fy: 0, fz: 0, fyaw: 0, fheel: 0, bend: 0.2, fbend: 0.2, stride: false, spent: false, off: 1.15, vx: 0.5, vz: 0.5, vheel: 0.5, vbend: 0.5, sx: 0.5, sz: 0.5, sheel: 0.5, sbend: 0.5, ankle: v3(), hip: v3(), knee: v3(), end: v3(), frame: newFrame(), thigh: newFrame(), shin: newFrame() }; // prettier-ignore
+  return { side, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, swing: 0, dur: 0.4, heel: 0, lift: 0, free: false, land: 0, strike: 0, gy: 0, ty: 0, fx: 0, fy: 0, fz: 0, fyaw: 0, fheel: 0, bend: 0.2, fbend: 0.2, stride: false, spent: false, over: -0.5, off: 1.15, vx: 0.5, vz: 0.5, vheel: 0.5, vbend: 0.5, sx: 0.5, sz: 0.5, sheel: 0.5, sbend: 0.5, ankle: v3(), hip: v3(), knee: v3(), end: v3(), frame: newFrame(), thigh: newFrame(), shin: newFrame() }; // prettier-ignore
 }
 // the small-box work of the parts just begun (12a), a little at a time; LATER is only set while a part is begun
 function* laterSteps() {
