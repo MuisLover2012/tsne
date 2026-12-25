@@ -153,7 +153,7 @@ const path = require("path");
     S(6);
     return { o, got: QUEST.cells - was, coat: gearHas("coat"), lies: GEAR.laid.some(l => l.id === "coat") };
   });
-  say(r.got > 2 && !r.coat && !r.lies, "a stolen coat sold, for more than he first said", r);
+  say(r.got === 2 && !r.coat && !r.lies, "a stolen coat sold; under five cells he does not bargain", r);
   r = await p.evaluate(() => {
     const o = [at("shard"), usePress(), deal(["praise", "quiet"], { give: "ring" })];
     S(8);

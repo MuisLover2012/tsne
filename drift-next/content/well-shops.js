@@ -349,6 +349,8 @@ const SHOPS = {
   hesk: {
     // how she haggles (js/40-trade.js). falls: what works on her, and what does not. tells: how she names a price, in turn
     trade: {
+      rival: "Tamo",
+      asks: { more: "There's a little left in it. For that I want something back.", thing: "I'll take that with it. Good.", favour: "Next time you don't argue. I'll remember.", name: "Then I say it: this one buys at Hesk's.", aside: "It goes behind the tins. Nobody touches it." },
       falls: { praise: -0.6, fault: 1, other: 0.8, quiet: 0, leave: 0.3 }, tells: ["guess", "shaky", "talky", "hurry", "proud"], least: 0.6,
       open: "Say what you want. I'll say what it costs.", first: "For what? Put something on the counter first.", pay: "For that? #.",
       words: { guess: ["Let me think. #. Say, #.", "It was... #. I think it was #."], shaky: ["#. There's a dent. It's on the other side. #.", "#. The seal is good. Mostly."], talky: ["#, and that's fair, ask anyone, ask my sister, she'd say more, well, she's dead, but #.", "# is nothing, I pay nearly that, not that, but nearly, you see how it is."], hurry: ["#. I want this shelf empty before the count.", "#. Quick, the shift comes down in a minute."], proud: ["#. That one I'd eat myself.", "#. Oldest seal on the shelf. Look at it."] },
@@ -370,6 +372,8 @@ const SHOPS = {
   tamo: {
     // how he haggles. He likes to be told he has an eye, and he can't stand a silence; the shop next door he won't hear about
     trade: {
+      rival: "Hesk",
+      asks: { more: "The last bit costs, friend. Not cells. Something else.", thing: "Now I have something to hold. Good, good.", favour: "Next time you pay what I say. And you smile.", name: "Everybody will know it. Tamo's friend!", aside: "Into the back with it. For you. I swear on something." },
       falls: { praise: 1, fault: 0, other: -0.6, quiet: 0.8, leave: 0.4 }, tells: ["proud", "talky", "hurry", "guess", "shaky"], least: 0.6,
       open: "Look, look. Point. Don't touch.", first: "You are bargaining about air. Put something on the counter.", pay: "For that, #. Don't cry.",
       words: { proud: ["#. I had offers. I kept it. Look at the line of it.", "#. Cleaned it myself, eleven nights."], talky: ["#, a good price, a friend's price, I shouldn't, my wife would kill me, if I had one, #.", "#. And it's cheap, everybody says so, they say Tamo, you're too good, I say I know."], hurry: ["#. I'd like it gone before the lamps change.", "#. Now. Later I may not have it. Later I may not be here."], guess: ["What do I ask for this... #. Yes. #.", "#? It's a number. # is a number."], shaky: ["#. It works. It has worked.", "#. That's not a crack. That's... wear."] },
@@ -405,6 +409,7 @@ const SHOP_KNOWS = {
     [() => shopWanted(), 1.2, "They showed me your face this morning. Standing next to you costs extra."],
     [() => isFrom("fallen"), 1.15, "Upper ring price. You can hear why when you talk."],
     [() => isFrom("thief"), 1.1, "With you I count twice. Counting costs."],
+    [() => fact("shop.tamo.name"), 1.12, "You're Tamo's friend, he says. All day. It's in the price."],
   ],
   tamo: [
     [() => shopWanted(), 1.25, "A face on a list! You need things more than other people do."],
@@ -412,6 +417,7 @@ const SHOP_KNOWS = {
     [() => fact("job.box") === "sold", 0.88, "For the one who sold me Hesk's box? A friend's price."],
     [() => fact("job.debt") === "squeezed", 1.1, "You squeeze people for Kesh. So I ask a bit more. In case."],
     [() => isFrom("guard"), 1.2, "For the coat, a coat's price."],
+    [() => fact("shop.hesk.name"), 1.12, "Hesk's customer! I hear it from everybody. For you, a bit more."],
     [() => isFrom("tinker"), 0.9, "You know what these are. I can't lie to you as much."],
     [() => isFrom("choir"), 1.1, "Your people always want it more than they say."],
   ],
@@ -456,7 +462,8 @@ function shopsOpen() {
   for (const id in SHOPS) {
     const S = SHOPS[id];
     if (S.place !== PLACE.id) continue;
-    for (let i = 0; i < S.wares.length; i++) if (!GEAR.laid.some(L => L.ware && L.ware.shop === id && L.ware.i === i)) shopWare(id, i);
+    for (let i = 0; i < S.wares.length; i++)
+      if (!GEAR.laid.some(L => L.ware && L.ware.shop === id && L.ware.i === i)) shopWare(id, i);
   }
 }
 // ware i of shop `id`, laid on its counter; null if it was sold just now
@@ -512,20 +519,22 @@ function shopPrice(id, thing) {
 }
 // (never more than six parts in ten of what they ask for the same thing: nobody gets rich by carrying one tin to and fro)
 const shopPays = (id, thing, hot) =>
-  Math.max(
-    THINGS[thing].worth ? 1 : 0,
-    Math.min(
-      Math.floor(shopPrice(id, thing) * 0.6),
-      Math.floor(
-        THINGS[thing].worth *
-          SHOPS[id].pays *
-          (hot ? 0.75 : 1) *
-          ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) *
-          clamp(1 / shopNamed(id), 0.75, 1.25) +
-          0.25,
-      ),
-    ),
-  );
+  relicCold(thing) && !THINGS[thing].arm
+    ? 1
+    : Math.max(
+        THINGS[thing].worth ? 1 : 0,
+        Math.min(
+          Math.floor(shopPrice(id, thing) * 0.6),
+          Math.floor(
+            THINGS[thing].worth *
+              SHOPS[id].pays *
+              (hot ? 0.75 : 1) *
+              ({ warm: 1.2, angry: 0.7 }[mindMood(id)] || 1) *
+              clamp(1 / shopNamed(id), 0.75, 1.25) +
+              0.25,
+          ),
+        ),
+      );
 // the keeper stops what they do and turns to you; then goes on with it
 function shopStop(p) {
   if (SCENES.actors[p.id]) ((SHOP.held = SCENES.actors[p.id]), delete SCENES.actors[p.id]);

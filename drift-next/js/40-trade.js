@@ -5,6 +5,8 @@
 // How it is played: every price a keeper names, they name in a certain way, in words and in body: proud of the thing, unsure of it, guessing,
 // in a hurry, or talking too much. Each of those has one answer that works (TELLS). Read it right and the price drops; read it wrong and
 // it costs patience. When their patience is gone, the price stands.
+// Words bring them down to D.stop. The last bit costs something else (tradeAsks): a thing of yours in it, a favour, or your name.
+// Under DEAL_SMALL cells nobody bargains.
 
 // ---------- the sums ----------
 const TELLS = { proud: "praise", shaky: "fault", guess: "other", hurry: "leave", talky: "quiet" };
@@ -31,6 +33,13 @@ function dealNew(d) {
   D.tell = dealTell(D);
   return D;
 }
+const DEAL_STOP = 0.34, DEAL_SMALL = 5; // prettier-ignore
+// is there too little in it to talk about? (only where a last bit is asked for: a real shop)
+const dealSmall = D => !!D.stop && ((s, all) => Math.max(s.his, all) < DEAL_SMALL)(dealSum(D), dealSum(D).mine);
+// has talking brought them as far as talking can?
+const dealAtStop = D => !!D.stop && !D.given && D.k <= D.stop + 0.005;
+// so far down, but not under where words end
+const dealDown = (D, by) => (D.k = Math.max(Math.min(D.k, D.given ? 0 : D.stop || 0), D.k - by));
 // how they name the price this time: their own ways in turn, first those you have not answered yet
 function dealTell(D) {
   const all = D.trade.tells,
@@ -45,17 +54,18 @@ function dealSum(D) {
     room = D.his.reduce((n, r) => n + r.full - r.least, 0) + D.mine.reduce((n, r) => n + r.most - r.base, 0);
   return { his, mine, room, gap: his - mine - D.cells - D.owe }; // gap: what is still missing (under 0: they pay you)
 }
-const dealOne = (D, r) => ("full" in r ? Math.max(r.free ? 0 : 1, Math.round(between(r.least, r.full, D.k))) : Math.round(between(r.most, r.base, D.k)));
+const dealOne = (D, r) =>
+  "full" in r ? Math.max(r.free ? 0 : 1, Math.round(between(r.least, r.full, D.k))) : Math.round(between(r.most, r.base, D.k));
 // you do something to bring them down. Gives { ok, big: it was what they were asking for, left: do they still listen }
 function dealMove(D, move) {
-  if (D.pat <= 0) return { ok: false, shut: true };
+  if (D.pat <= 0 || dealSmall(D)) return { ok: false, shut: true };
   const own = !(move in MOVES),
     right = !own && TELLS[D.tell] === move,
     again = D.used[move] || 0,
     power = own ? (again ? -1 : 2) : (D.trade.falls[move] || 0) + (right ? 1.6 : -0.7) - again * 1.2,
     ok = power >= 0.5;
   D.used[move] = again + 1;
-  if (ok) D.k = Math.max(0, D.k - 0.15 * Math.min(power, 2.6));
+  if (ok) dealDown(D, 0.15 * Math.min(power, 2.6));
   D.pat = Math.max(0, D.pat - (ok ? ((right || own) && D.n < 2 ? 0 : 1) : move === "leave" ? 3 : power < -1 ? 2 : 1));
   D.n++;
   D.tell = dealTell(D);
@@ -67,13 +77,13 @@ function dealOffer(D) {
   if (s.gap <= 0) return { deal: true, back: -s.gap };
   const given = D.cells + s.mine + D.owe,
     want = s.room ? D.k - s.gap / s.room : -1;
-  if (D.pat <= 0) return { deal: false, how: "last" };
+  if (D.pat <= 0 || dealSmall(D)) return { deal: false, how: "last" };
   if (given === D.last) return ((D.pat -= 1), { deal: false, how: "same" });
   D.last = given;
   if (want < -0.25) return ((D.pat = Math.max(0, D.pat - 2)), { deal: false, how: "low" });
   // they come a part of the way: less each time, and never under the least
   const step = s.room ? Math.max(1, s.gap * (D.offers++ ? 0.3 : 0.5)) / s.room : 0;
-  D.k = Math.max(0, D.k - step);
+  dealDown(D, step);
   D.pat = Math.max(0, D.pat - 1);
   const now = dealSum(D);
   return now.gap <= (s.his >= 8 ? 1 : 0) ? { deal: true, came: true, back: 0 } : { deal: false, how: "near" };
@@ -94,7 +104,9 @@ function tradeHis(id) {
   return [
     ...(S.extra ? S.extra().map(o => row(o.thing, o)) : []),
     ...GEAR.laid.filter(L => L.ware && L.ware.shop === id).map(L => row(L.id, { L })),
-    ...(S.under && shopUnder(id) ? S.under.filter(t => !gearHas(t)).map(t => row(t, { note: "Under the counter", got: () => gearGive(t) })) : []),
+    ...(S.under && shopUnder(id)
+      ? S.under.filter(t => !gearHas(t)).map(t => row(t, { note: "Under the counter", got: () => gearGive(t) }))
+      : []),
   ];
 }
 // your goods as rows: one for each kind; what they do not want stands there dimmed, with the reason
@@ -102,14 +114,31 @@ function tradeMine(id) {
   const S = SHOPS[id],
     D = gearData(),
     all = D.have.map(r => ({ id: r.id, hot: r.hot || "", n: r.n }));
-  if (D.hand && !all.some(r => r.id === D.hand.id && r.hot === (D.hand.hot || ""))) all.unshift({ id: D.hand.id, hot: D.hand.hot || "", n: 1, hand: true });
+  if (D.hand && !all.some(r => r.id === D.hand.id && r.hot === (D.hand.hot || "")))
+    all.unshift({ id: D.hand.id, hot: D.hand.hot || "", n: 1, hand: true });
   return all
     .filter(r => THINGS[r.id] && THINGS[r.id].worth > 0 && (!THINGS[r.id].big || THINGS[r.id].arm))
     .map(r => {
       const T = THINGS[r.id],
         base = shopPays(id, r.id, r.hot),
-        no = r.hot === id ? "That is theirs" : !S.wants.includes(T.kind) ? "Not wanted here" : (r.hot || T.kind === "hot") && !S.hot ? "Stolen: not here" : "";
-      return { thing: r.id, name: T.name, hot: r.hot, n: r.n, hand: r.hand, base, most: Math.max(base + (T.worth > 3 ? 1 : 0), Math.round(base * 1.5)), no };
+        no =
+          r.hot === id
+            ? "That is theirs"
+            : !S.wants.includes(T.kind)
+              ? "Not wanted here"
+              : (r.hot || T.kind === "hot") && !S.hot
+                ? "Stolen: not here"
+                : "";
+      return {
+        thing: r.id,
+        name: T.name,
+        hot: r.hot,
+        n: r.n,
+        hand: r.hand,
+        base,
+        most: Math.max(base + (T.worth > 3 ? 1 : 0), Math.round(base * 1.5)),
+        no,
+      };
     });
 }
 // how much they let you owe
@@ -127,19 +156,58 @@ function tradeOpen(id, o = {}) {
   shopStop(p);
   if (TALK.on) ((TALK.done = null), talkShut());
   const kept = ((gearData().deals ||= {})[id] ||= { k: 1, used: {} }),
-    D = dealNew({ id, trade: S.trade, seed: tradeSeed(id + (o.want ? o.want.id || o.want : "")), k: kept.k, used: { ...kept.used }, pat: Math.max(mindOpen(id) ? 1 : 0, Math.min(6, Math.ceil(mindOf(id).pat / 17))) });
-  Object.assign(TRADE, { on: D, id, p, z: o.give ? "mine" : "his", i: 0, press: null, his: tradeHis(id), mine: tradeMine(id), owes: 0, after: null, sig: "", said: "", wait: 0 });
+    D = dealNew({
+      id,
+      trade: S.trade,
+      seed: tradeSeed(id + (o.want ? o.want.id || o.want : "")),
+      k: kept.k,
+      used: { ...kept.used },
+      stop: DEAL_STOP,
+      pat: Math.max(mindOpen(id) ? 1 : 0, Math.min(6, Math.ceil(mindOf(id).pat / 17))),
+    });
+  // (you promised: this time you pay what they say)
+  if (kept.favour) Object.assign(D, { k: 1, pat: 0, favour: true });
+  Object.assign(TRADE, {
+    on: D,
+    id,
+    p,
+    z: o.give ? "mine" : "his",
+    i: 0,
+    press: null,
+    his: tradeHis(id),
+    mine: tradeMine(id),
+    owes: 0,
+    after: null,
+    sig: "",
+    said: "",
+    wait: 0,
+  });
   if (o.want) tradePut(TRADE.his.find(r => r.L === o.want || r.thing === o.want));
   if (o.give) tradePut(TRADE.mine.find(r => r.thing === o.give && !r.no));
-  TRADE.i = Math.max(0, TRADE[TRADE.z].findIndex(r => r.on));
+  TRADE.i = Math.max(
+    0,
+    TRADE[TRADE.z].findIndex(r => r.on),
+  );
   // (you stand still and look at them, as in a talk; the words are ours)
-  Object.assign(TALK, { on: { start: "", nodes: {} }, person: p, done: () => shopGoOn(p), node: { say: [""], opts: [] }, id: "trade", page: 0, ready: true, opts: [] });
+  Object.assign(TALK, {
+    on: { start: "", nodes: {} },
+    person: p,
+    done: () => shopGoOn(p),
+    node: { say: [""], opts: [] },
+    id: "trade",
+    page: 0,
+    ready: true,
+    opts: [],
+  });
   if (!TRADE.e) tradeMake();
   hudShow(TRADE.e, true);
   document.documentElement.classList.add("trading");
   if (document.pointerLockElement) document.exitPointerLock();
   const why = shopWhy(id);
-  tradeSay([why, D.his.length ? tradePriceWords() : D.mine.length ? tradePayWords() : S.trade.open].filter(Boolean).join(" "), D.his.length || D.mine.length ? D.tell : "");
+  tradeSay(
+    [why, D.his.length ? tradePriceWords() : D.mine.length ? tradePayWords() : S.trade.open].filter(Boolean).join(" "),
+    D.his.length || D.mine.length ? D.tell : "",
+  );
   tradeDraw();
 }
 // lay a thing on the scale, or take it off again
@@ -150,6 +218,8 @@ function tradePut(r) {
   r.on = !r.on;
   if (r.on) L.push(r);
   else L.splice(L.indexOf(r), 1);
+  D.stop = D.his.some(h => h.gun) ? 0 : DEAL_STOP; // (the gun of the story has its own ways: content/heist.js)
+  if (D.given === "thing" && !D.mine.length) ((D.given = ""), (D.k = Math.max(D.k, D.stop)));
   D.cells = Math.min(D.cells, tradeMost());
   D.owe = Math.min(D.owe, Math.max(0, dealSum(D).gap + D.owe));
 }
@@ -169,7 +239,9 @@ const tradePriceWords = () => {
   const D = TRADE.on,
     n = tradeAsk(),
     t = SHOPS[TRADE.id].trade.words[D.tell];
-  return D.pat <= 0 ? `${tradeCap(gearCount(n))}. ${SHOPS[TRADE.id].trade.end}` : t[(D.seed + D.n) % t.length].replaceAll("#", tradeCap(gearCount(n)));
+  return D.pat <= 0
+    ? `${tradeCap(gearCount(n))}. ${SHOPS[TRADE.id].trade.end}`
+    : t[(D.seed + D.n) % t.length].replaceAll("#", tradeCap(gearCount(n)));
 };
 const tradePayWords = () => SHOPS[TRADE.id].trade.pay.replace("#", gearCount(dealSum(TRADE.on).mine));
 // they speak, and their body says how they mean it
@@ -213,8 +285,12 @@ function tradeMove(m) {
     TRADE.leave = true;
   } else {
     const say = (r.ok ? T.yes : T.no)[m in MOVES ? m : "own"];
+    if (r.ok && dealAtStop(D) && D.pat > 0 && tradeAsks().length) return (tradeSay(`${say} ${T.asks.more}`, "yes"), tradeDraw());
     TRADE.fell = r.ok ? Math.max(0, down) : 0;
-    tradeSay(`${say} ${r.ok && !down && D.his.length ? "" : D.his.length ? tradePriceWords() : tradePayWords()}`.trim(), D.pat > 0 ? D.tell : r.ok ? "yes" : "no");
+    tradeSay(
+      `${say} ${r.ok && !down && D.his.length ? "" : D.his.length ? tradePriceWords() : tradePayWords()}`.trim(),
+      D.pat > 0 ? D.tell : r.ok ? "yes" : "no",
+    );
   }
   tradeDraw();
 }
@@ -263,7 +339,8 @@ function tradeDone(r) {
     }
     if (back) ((QUEST.cells += back), (QUEST.showCells = 4), sfx("cell", S.yours, 0.9));
   };
-  G.deals[id] = { k: 1 - (1 - D.k) * 0.4, used: {} }; // (they remember that you can do it)
+  G.deals[id] = { k: 1 - (1 - D.k) * 0.4, used: {}, favour: D.given === "favour" }; // (they remember that you can do it)
+  if (D.given === "name") factSet(shopFact(id, "name"));
   TRADE.last = { id, his: his.map(h => h.thing), mine: mine.map(m => m.thing), cells, owe, back, k: D.k };
   tradeSay(won ? S.trade.won : S.trade.done, "yes");
   TRADE.after = () => (cells ? shopPay(id, cells, give) : (give(), worldAfter(0.6, () => shopGoOn(p))));
@@ -296,7 +373,7 @@ function tradeMake() {
   TRADE.e = P.e;
   hudText(
     P.e,
-    `<header><b class="who"></b><div class="meter pat"></div><p class="words"></p></header>
+    `<header><b class="who"></b><div class="patience"><small>Patience</small><div class="meter pat"></div></div><p class="words"></p></header>
     <div class="side his"><h2></h2><div class="tiles"></div></div>
     <div class="mid"><div class="beam"><i></i><div class="pan l"></div><div class="pan r"></div></div><div class="sum"></div>
       <div class="cells"><button data-c="-1">−</button><span></span><button data-c="1">+</button></div><button class="lay" data-lay="1"></button></div>
@@ -329,16 +406,83 @@ function tradeStrip() {
   if (TRADE.press) {
     const any = Object.values(TRADE.press.on).some(Boolean);
     return [
-      ...pieces.map(q => ({ name: q.name, about: q.say, on: TRADE.press.on[q.id], go: () => (TRADE.press.on[q.id] = !TRADE.press.on[q.id]) })),
+      ...pieces.map(q => ({
+        name: q.name,
+        about: q.say,
+        on: TRADE.press.on[q.id],
+        go: () => (TRADE.press.on[q.id] = !TRADE.press.on[q.id]),
+      })),
       { name: "Say it quietly", about: "Close to the hatch. Only the two of you.", off: !any, go: () => any && tradeTell(false) },
       { name: "Say it out loud", about: "So the plaza hears it.", off: !any, go: () => any && tradeTell(true) },
       { name: "Keep it to yourself", about: "You go back to the price.", go: () => (TRADE.press = null) },
     ];
   }
+  // (first a thing, then the talking)
+  if (!D.his.length && !D.mine.length) return [];
+  const aside = tradeAsideRow(), small = dealSmall(D); // prettier-ignore
   return [
-    ...tradeMoves().map(m => ({ name: (MOVES[m] || MOVES_OWN[m]).name, tag: (MOVES_OWN[m] || {}).tag || (skill("face") && D.pat > 0 && TELLS[D.tell] === m && (D.his.length || D.mine.length) ? "In their face" : ""), about: TRADE_ABOUT[m] || "You know this trade. It works once.", off: D.pat <= 0 || D.used[m] > 1, old: D.used[m], go: () => tradeMove(m) })),
-    ...(pieces.length ? [{ name: "What you know", tag: String(pieces.length), about: "Lay down what people told you about them. Think about how much you have.", go: () => tradeMove("know") }] : []),
+    ...(aside
+      ? [
+          {
+            name: "Put it aside for me",
+            tag: aside.paid ? `${aside.paid} paid` : "",
+            about:
+              D.cells < ASIDE_LEAST
+                ? `Lay down ${uiCells(ASIDE_LEAST)} or more. They keep it for you, and it comes off the price.`
+                : `They keep it for you. The ${uiCells(D.cells)} come off the price.`,
+            off: D.cells < ASIDE_LEAST || D.cells >= aside.full,
+            go: tradeAside,
+          },
+        ]
+      : []),
+    ...(small || D.favour
+      ? []
+      : dealAtStop(D) && D.pat > 0
+        ? tradeAsks()
+        : tradeMoves().map(m => ({
+            name: (MOVES[m] || MOVES_OWN[m]).name,
+            tag:
+              (MOVES_OWN[m] || {}).tag ||
+              (skill("face") && D.pat > 0 && TELLS[D.tell] === m && (D.his.length || D.mine.length) ? "In their face" : ""),
+            about: TRADE_ABOUT[m] || "You know this trade. It works once.",
+            off: D.pat <= 0 || D.used[m] > 1,
+            old: D.used[m],
+            go: () => tradeMove(m),
+          }))),
+    ...(pieces.length
+      ? [
+          {
+            name: "What you know",
+            tag: String(pieces.length),
+            about: "Lay down what people told you about them. Think about how much you have.",
+            go: () => tradeMove("know"),
+          },
+        ]
+      : []),
   ];
+}
+// the last bit of the price: what they want for it. Each is something, and none is always the best
+function tradeAsks() {
+  const D = TRADE.on, S = SHOPS[TRADE.id], less = dealSum(D).gap - dealSum({ ...D, k: 0 }).gap, off = `${uiCells(less)} less`; // prettier-ignore
+  if (less <= 0) return []; // (too little left in it to ask anything for)
+  const give = how => () => ((D.given = how), (D.k = 0), tradeSay(S.trade.asks[how] + (D.his.length ? " " + tradePriceWords() : ""), "yes"), sfx("cell", null, 0.4));
+  return [
+    { name: "Something of yours with it", tag: off, about: D.mine.length ? "They like to have a thing in their hand, not only cells." : "Put a thing of yours on the scale first.", off: !D.mine.length, go: give("thing") },
+    { name: "Owe them a favour", tag: off, about: "Next time you pay what they say, and you don't argue.", go: give("favour") },
+    ...(fact(shopFact(TRADE.id, "name")) ? [] : [{ name: "Let them use your name", tag: off, about: `Everybody hears that you buy here. ${S.trade.rival} will charge you for it.`, go: give("name") }]),
+  ];
+} // prettier-ignore
+// ---- a thing they keep for you: some cells now, and it waits ----
+const ASIDE_LEAST = 5;
+const tradeAsideRow = () => (D => (D.his.length === 1 && !D.mine.length && D.his[0].aside ? D.his[0] : null))(TRADE.on);
+function tradeAside() {
+  const D = TRADE.on, r = tradeAsideRow(), id = TRADE.id, n = D.cells; // prettier-ignore
+  if (!r || n < ASIDE_LEAST || n >= r.full) return;
+  factAdd(shopFact(id, "aside"), n);
+  tradeSay(SHOPS[id].trade.asks.aside, "yes");
+  TRADE.after = () => shopPay(id, n, () => {});
+  TRADE.wait = 1.6;
+  tradeDraw();
 }
 const TRADE_ABOUT = {
   praise: "For somebody who is proud of the thing.",
@@ -371,16 +515,38 @@ function tradeDraw() {
   hudText(q(".his h2"), "On the shelf");
   hudText(q(".mine h2"), "What you have");
   // (the tiles are made again only when what is in them changes: their pictures stay)
-  const sig = JSON.stringify([TRADE.his.map(r => [r.thing, r.on, dealOne(D, r)]), TRADE.mine.map(r => [r.thing, r.on, dealOne(D, r), r.no])]);
+  const sig = JSON.stringify([
+    TRADE.his.map(r => [r.thing, r.on, dealOne(D, r)]),
+    TRADE.mine.map(r => [r.thing, r.on, dealOne(D, r), r.no]),
+  ]);
   if (sig !== TRADE.sig) {
     TRADE.sig = sig;
     for (const z of ["his", "mine"]) {
       const box = q(`.${z} .tiles`);
-      hudText(box, TRADE[z].length ? TRADE[z].map((r, i) => tradeTile(r, z, i)).join("") : `<p class="none">${z === "his" ? "The shelf is bare." : "Nothing they would look at."}</p>`);
-      [...box.querySelectorAll("canvas")].forEach((c, i) => ((TRADE[z][i].c = c), (TRADE[z][i].model ||= uiModel(THINGS[TRADE[z][i].thing].make)), uiTurn(c, TRADE[z][i].model, 0.6)));
+      hudText(
+        box,
+        TRADE[z].length
+          ? TRADE[z].map((r, i) => tradeTile(r, z, i)).join("")
+          : `<p class="none">${z === "his" ? "The shelf is bare." : "Nothing they would look at."}</p>`,
+      );
+      [...box.querySelectorAll("canvas")].forEach(
+        (c, i) => (
+          (TRADE[z][i].c = c),
+          (TRADE[z][i].model ||= uiModel(THINGS[TRADE[z][i].thing].make)),
+          uiTurn(c, TRADE[z][i].model, 0.6)
+        ),
+      );
     }
-    for (const [pan, L] of [[".l", D.his], [".r", D.mine]]) {
-      hudText(q(pan), L.slice(0, 5).map(() => `<canvas width="72" height="72"></canvas>`).join("") + (pan === ".r" ? `<div class="stack"></div>` : ""));
+    for (const [pan, L] of [
+      [".l", D.his],
+      [".r", D.mine],
+    ]) {
+      hudText(
+        q(pan),
+        L.slice(0, 5)
+          .map(() => `<canvas width="72" height="72"></canvas>`)
+          .join("") + (pan === ".r" ? `<div class="stack"></div>` : ""),
+      );
       [...q(pan).querySelectorAll("canvas")].forEach((c, i) => ((L[i].d = c), uiTurn(c, L[i].model, 0.6)));
     }
   }
@@ -391,7 +557,13 @@ function tradeDraw() {
   q(".beam").style.setProperty("--drop", (tilt * 100).toFixed(1));
   hudText(
     q(".sum"),
-    s.gap > 0 ? `<b>${s.his}</b> asked · <b>${all}</b> laid down` : s.gap < 0 ? `They pay you <b>${-s.gap}</b>` : s.his ? `<b>${s.his}</b> for <b>${all}</b>: even` : "Nothing on the scale",
+    s.gap > 0
+      ? `<b>${s.his}</b> asked · <b>${all}</b> laid down`
+      : s.gap < 0
+        ? `They pay you <b>${-s.gap}</b>`
+        : s.his
+          ? `<b>${s.his}</b> for <b>${all}</b>: even`
+          : "Nothing on the scale",
   );
   hudText(q(".cells span"), `<b>${D.cells}</b> of ${uiCells(QUEST.cells || 0)}`);
   q(".cells").classList.toggle("on", TRADE.z === "cells");
@@ -399,9 +571,17 @@ function tradeDraw() {
   q(".lay").classList.toggle("even", s.gap <= 0 && D.his.length + D.mine.length > 0);
   hudText(q(".leave"), `${key("Esc", "B")}Leave`);
   TRADE.strip = tradeStrip();
+  if (TRADE.z === "moves" && !TRADE.strip.length) ((TRADE.z = "his"), (TRADE.i = 0));
+  const talks = TRADE.strip.length > 0 && !dealSmall(D);
+  q(".patience").style.visibility = talks ? "" : "hidden";
   hudText(
     q(".moves"),
-    TRADE.strip.map((r, i) => `<button data-z="moves" data-i="${i}" class="${r.on ? "laid" : ""}${r.off ? " off" : ""}${r.old ? " old" : ""}">${keys && i < 9 ? `<b>${i + 1}</b>` : ""}${r.name}${r.tag ? `<em class="tag">${r.tag}</em>` : ""}</button>`).join(""),
+    TRADE.strip
+      .map(
+        (r, i) =>
+          `<button data-z="moves" data-i="${i}" class="${r.on ? "laid" : ""}${r.off ? " off" : ""}${r.old ? " old" : ""}">${keys && i < 9 ? `<b>${i + 1}</b>` : ""}${r.name}${r.tag ? `<em class="tag">${r.tag}</em>` : ""}</button>`,
+      )
+      .join(""),
   );
   q(".moves").classList.toggle("press", !!TRADE.press);
   // on credit: a last row of yours
@@ -423,7 +603,15 @@ function tradeMark() {
     T = r && r.thing && THINGS[r.thing];
   hudText(
     TRADE.q(".about"),
-    !r ? "" : TRADE.z === "cells" ? (TRADE.credit ? `Up and down: how many. Press: owe them the last ${TRADE.credit}.` : "Up and down: how many cells you lay down. Press: as many as it takes.") : T ? `<b>${r.name}</b> ${r.no ? r.no + "." : uiVal(r.say) || T.say}${r.hot && !r.no ? ` <em class="tag">Stolen</em>` : ""}${r.note ? ` <em class="tag">${r.note}</em>` : ""}` : r.about,
+    !r
+      ? ""
+      : TRADE.z === "cells"
+        ? TRADE.credit
+          ? `Up and down: how many. Press: owe them the last ${TRADE.credit}.`
+          : "Up and down: how many cells you lay down. Press: as many as it takes."
+        : T
+          ? `<b>${r.name}</b> ${r.no ? r.no + "." : uiVal(r.say) || T.say}${r.hot && !r.no ? ` <em class="tag">Stolen</em>` : ""}${r.note ? ` <em class="tag">${r.note}</em>` : ""}`
+          : r.about,
   );
   uiHook("trade", TRADE);
 }
@@ -464,7 +652,7 @@ function tradeGo(dx, dy) {
     else if (dy < 0) to("cells");
   } else if (z === "cells") {
     if (dy) {
-      if (dy > 0 && !TRADE.on.cells) to("moves");
+      if (dy > 0 && !TRADE.on.cells && TRADE.strip.length) to("moves");
       else return tradeCells(-dy);
     } else to(dx < 0 ? "his" : "mine", dx < 0 ? 0 : 0);
   } else {
@@ -477,7 +665,7 @@ function tradeGo(dx, dy) {
       else TRADE.i = clamp(i, 0, n - 1);
     } else if (dy) {
       const i = TRADE.i + dy * w;
-      if (i >= n || !n) to("moves");
+      if (i >= n || !n) TRADE.strip.length && to("moves");
       else if (i >= 0) TRADE.i = i;
     }
   }
@@ -485,7 +673,16 @@ function tradeGo(dx, dy) {
   tradeMark();
 }
 function tradeKey(c) {
-  const go = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[c];
+  const go = {
+    ArrowLeft: [-1, 0],
+    KeyA: [-1, 0],
+    ArrowRight: [1, 0],
+    KeyD: [1, 0],
+    ArrowUp: [0, -1],
+    KeyW: [0, -1],
+    ArrowDown: [0, 1],
+    KeyS: [0, 1],
+  }[c];
   if (TRADE.wait > 0) return void (["Enter", "Space", "KeyE", "Escape"].includes(c) && (TRADE.wait = 0.01));
   if (go) tradeGo(...go);
   else if (c === "Escape" || c === "Tab") TRADE.press ? ((TRADE.press = null), tradeDraw()) : tradeShut();

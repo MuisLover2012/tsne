@@ -49,13 +49,63 @@ const TESTS = {
   "a weapon is bought, and is worth less when sold again"() {
     begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
     shelf("tamo");
-    const r = TRADE.his.find(r => r.thing.startsWith("arm.")), id = r.thing; // prettier-ignore
+    const r = TRADE.his.find(r => r.thing.startsWith("arm.") && !r.aside), id = r.thing; // prettier-ignore
     tradePut(r);
     TRADE.on.cells = tradeMost();
     tradeOffer();
     S(6);
     const m = tradeMine("tamo").find(q => q.thing === id);
     return [gearHas(id) === 1 && m && !m.no && m.base < r.full, id, r.full, m && m.base, QUEST.cells];
+  },
+  "each keeper has one gun of their own: put aside for some cells, half the price for a favour"() {
+    begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
+    shelf("tamo");
+    const r = TRADE.his.find(r => r.aside), full = r.full; // prettier-ignore
+    QUEST.cells = 20;
+    tradePut(r);
+    TRADE.on.cells = 12;
+    tradeDraw();
+    TRADE.strip[0].go();
+    S(6);
+    const left = QUEST.cells;
+    tradeOpen("tamo", {});
+    const then = TRADE.his.find(r => r.aside).full;
+    tradeShut(true);
+    factSet("raid.crate", true);
+    tradeOpen("tamo", {});
+    const kind = TRADE.his.find(r => r.aside).full;
+    return [left === 8 && then === full - 12 && kind < then / 1.8, full, left, then, kind];
+  },
+  "words bring a price down so far; the last bit costs a thing, a favour or your name"() {
+    begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
+    shelf("tamo");
+    const D = TRADE.on, none = TRADE.strip.length; // prettier-ignore
+    tradePut(TRADE.his.find(r => r.full > 15 && !r.aside));
+    D.pat = 6;
+    tradeDraw();
+    const talk = TRADE.strip.length;
+    for (let i = 0; i < 9 && D.k > D.stop && D.pat > 0; i++) tradeMove(TELLS[D.tell]);
+    const k = D.k, asks = TRADE.strip.map(r => r.name), was = dealSum(D).his; // prettier-ignore
+    TRADE.strip.find(r => /name/.test(r.name)).go();
+    const now = dealSum(D).his;
+    QUEST.cells = 99;
+    TRADE.on.cells = tradeMost();
+    tradeOffer();
+    S(6);
+    return [
+      !none &&
+        talk >= 5 &&
+        k === DEAL_STOP &&
+        asks.length === 3 &&
+        now < was &&
+        SHOP_KNOWS.hesk.some(r => r[0]() && /friend/.test(r[2])),
+      none,
+      talk,
+      k,
+      asks,
+      was,
+      now,
+    ];
   },
   "a gun the law took before he saw it can be had again"() {
     begin("well", [11.6, -7.6, -1.57], { "story.gunWanted": true, "heist.gun": "stolen" });
@@ -68,7 +118,12 @@ const TESTS = {
     bodyPlace(p.x + Math.cos(p.yaw) * 3, p.z + Math.sin(p.yaw) * 3, p.yaw + Math.PI);
     for (let i = 0; i < 40 && !TALK.on; i++) (S(0.5), HUD.bubbles.forEach(b => b.person === p && b.t > 0 && said.push(b.text)));
     const n = lawFine(), paid = pick("Pay the"); // prettier-ignore
-    return [said.some(t => /Put that away/.test(t)) && paid && gearHas("arm.skip") === 1 && !gearHas("arm.lob") && lawHeat() === 0, [...new Set(said)], n, gearHas("arm.lob")];
+    return [
+      said.some(t => /Put that away/.test(t)) && paid && gearHas("arm.skip") === 1 && !gearHas("arm.lob") && lawHeat() === 0,
+      [...new Set(said)],
+      n,
+      gearHas("arm.lob"),
+    ];
   },
   "put away in time, nothing happens"() {
     begin("well", [25, 0, 0], { "story.gunShown": true });
@@ -87,14 +142,22 @@ const TESTS = {
     QUEST.step = "lift";
     QUEST.t = 0;
     for (let i = 0; i < 90 && !GROW.card; i++) S(0.1);
-    return [GROW.card && /still in you/.test(GROW.el.textContent) && leanOf("endure.low") >= 2, GROW.el && GROW.el.textContent.slice(0, 60), leanOf("endure.low"), !!GROW.card];
+    return [
+      GROW.card && /still in you/.test(GROW.el.textContent) && leanOf("endure.low") >= 2,
+      GROW.el && GROW.el.textContent.slice(0, 60),
+      leanOf("endure.low"),
+      !!GROW.card,
+    ];
   },
   "people say something when you have become somebody, once"() {
     begin("well");
     know("airstep", "ram", "peek", "iron");
     const m = mindBody("tess"), n = () => HUD.bubbles.some(b => b.person === m && STAGE_SAYS.well.includes(b.text)); // prettier-ignore
     let got = false;
-    for (let a = 0; a < 6 && !got; a++) (bodyPlace(m.pos[0] + Math.cos(m.yaw + a) * 1.8, m.pos[2] + Math.sin(m.yaw + a) * 1.8, m.yaw + a + 3.14), S(1.2), (got = n()));
+    for (let a = 0; a < 6 && !got; a++)
+      (bodyPlace(m.pos[0] + Math.cos(m.yaw + a) * 1.8, m.pos[2] + Math.sin(m.yaw + a) * 1.8, m.yaw + a + 3.14),
+        S(1.2),
+        (got = n()));
     return [got && fact("ties.said.well") === 1];
   },
   "a feared one: the guard thinks twice, and steps aside once"() {
@@ -135,7 +198,15 @@ const TESTS = {
     S(0.3);
     usePress();
     S(2);
-    return [near === 1 && Math.max(...on) - Math.min(...on) > 0.4 && gearHas("arm.echo") && fact("arms.echo") === 2 && PLACE.L.echo.on === 0, on, GUN.id];
+    return [
+      near === 1 &&
+        Math.max(...on) - Math.min(...on) > 0.4 &&
+        gearHas("arm.echo") &&
+        fact("arms.echo") === 2 &&
+        PLACE.L.echo.on === 0,
+      on,
+      GUN.id,
+    ];
   },
   "the raid: skills on its real guards"() {
     const out = {}, foe = id => RAID.foes.find(f => f.post.id === id), at = (f, d) => bodyPlace(f.p.x - Math.cos(f.p.yaw) * d, f.p.z - Math.sin(f.p.yaw) * d, f.p.yaw); // prettier-ignore
@@ -163,12 +234,22 @@ const TESTS = {
   "the big ship: her weapons lie on her floor, and Enough stops her people"() {
     begin("bigship");
     S(1);
-    const low = ARMS.lies.filter(e => PLACE.movers.includes(e.m)).map(e => [e.id, +(useRay([e.m.at[0], e.m.at[1] + 0.6, e.m.at[2]], [0, -1, 0], 3) - 0.6).toFixed(2)]);
+    const low = ARMS.lies
+      .filter(e => PLACE.movers.includes(e.m))
+      .map(e => [e.id, +(useRay([e.m.at[0], e.m.at[1] + 0.6, e.m.at[2]], [0, -1, 0], 3) - 0.6).toFixed(2)]);
     know("enough");
     SKILLED.great = "enough";
     const f = BIG.foes.find(f => f.post.id === "r2");
     (bodyPlace(f.p.x - 3, f.p.z, 0), foeWake(f, false), S(0.2), fightKey("KeyT"), S(0.6));
-    return [low.length === 5 && low.every(q => q[1] >= 0 && q[1] < 0.06) && (GREAT.on === "enough" || GREAT.rest > 0) && f.kind === "warden", low, GREAT.on, f.kind];
+    return [
+      low.length === 5 &&
+        low.every(q => q[1] >= 0 && q[1] < 0.06) &&
+        (GREAT.on === "enough" || GREAT.rest > 0) &&
+        f.kind === "warden",
+      low,
+      GREAT.on,
+      f.kind,
+    ];
   },
   "out in the wreck something lies where you can take it"() {
     begin("adrift");
@@ -181,15 +262,21 @@ const TESTS = {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }),
     p = await b.newPage({ viewport: { width: 1000, height: 560 } });
   let bad = 0, n = 0; // prettier-ignore
-  const say = (ok, t, more = "") => (ok || bad++, console.log((ok ? "ok    " : "FAULT ") + t + (more ? " " + JSON.stringify(more) : "")));
+  const say = (ok, t, more = "") => (
+    ok || bad++,
+    console.log((ok ? "ok    " : "FAULT ") + t + (more ? " " + JSON.stringify(more) : ""))
+  );
   p.on("pageerror", e => say(false, "page: " + e.message));
   await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
   await p.goto("file://" + path.resolve(__dirname, "../index.html"));
   await p.evaluate(tools);
   for (const [name, f] of Object.entries(TESTS)) {
-    const r = await p.evaluate(`({ ${JSON.stringify(name)}${String(f).slice(String(f).indexOf("("))} })[${JSON.stringify(name)}]()`).catch(e => [false, e.message.split("\n")[0]]);
+    const r = await p
+      .evaluate(`({ ${JSON.stringify(name)}${String(f).slice(String(f).indexOf("("))} })[${JSON.stringify(name)}]()`)
+      .catch(e => [false, e.message.split("\n")[0]]);
     say(r[0], name, r.slice(1));
-    if (pics) (await p.evaluate(() => void PLAYTEST.draw()), await p.screenshot({ path: `${pics}/ties${++n}.png`, timeout: 120000 }));
+    if (pics)
+      (await p.evaluate(() => void PLAYTEST.draw()), await p.screenshot({ path: `${pics}/ties${++n}.png`, timeout: 120000 }));
   }
   await b.close();
   console.log(bad ? bad + " faults" : "all well");
