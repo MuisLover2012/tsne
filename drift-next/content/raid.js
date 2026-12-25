@@ -449,6 +449,7 @@ addPlaceSteps("raid", function* () {
     rounds: () => RAID_FOES.filter(d => d.way).map(d => { const foe = () => RAID.foes.find(f => f.post === d); return { get p() { return foe() && foe().p; }, route: d.way, off: () => foe().dead || foe().awake }; }), // prettier-ignore
     notice: (f, d) => raidNotice(f, d),
     again: () => raidAgain(),
+    coming: () => RAID.alarm > 0 && RAID.stage < 4,
     ready: () => raidReady(),
     tick: dt => (ticks.forEach(f => f(dt)), raidTick(dt)),
   };
