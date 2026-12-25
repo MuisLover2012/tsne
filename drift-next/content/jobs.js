@@ -140,7 +140,8 @@ if (typeof uiPage === "function")
     tab: "What I know",
     title: "What I know",
     say: "",
-    rows: () => JOURNAL.lines().map(j => ({ name: j.name, note: j.done ? "Over" : "", off: j.done, text: j.text.join("<br><br>") })),
+    // what you are on comes first, in the words of the corner of your view; then everything else you know
+    rows: () => [...(HUD.line ? [{ name: HUD.line, note: "Now", text: "You see the way at the edge of your view after a while.", go: () => playGo() }] : []), ...JOURNAL.lines().map(j => ({ name: j.name, note: j.done ? "Over" : "", off: j.done, text: j.text.join("<br><br>") }))],
     empty: "Nothing yet. Keep your eyes open.",
   });
 // ---------- what you carry for them (js/38-gear.js) ----------
@@ -280,6 +281,8 @@ function vennTalk() {
       ["Did you leave anything in there?", "tin", () => fact("job.shove.tin") || factSet("job.shove.tin", "told")],
     ];
   if (end === "in" || end === "tarnout") return jobTalk("venn", "a", { a: { say: [{ pay: "Four cells. I'll find them. I will.", guard: "He thinks you still wear the coat.", hauler: "I start tomorrow. My back already knows.", gift: "I sleep in a bed that's yours. Tell me if I snore.", choir: "He's humming now. I don't know if that's better.", told: "He stands out there and looks at my door. I sleep fine." }[fact("job.shove.way")] || "He even left me the good end of the bed."] } });
+  if (vennAsks()) return vennAsked();
+  if (end === "lent") return jobTalk("venn", "a", { a: { say: fact("job.shove.thanked") ? ["Quiet up here. I'd forgotten quiet."] : ["You're back. I'm up, I'm up.", "Somebody knocked twice. I said nobody lives here."], opts: [["Stay. I've a ship to sleep on", "stay"], ["Good that you slept", null]], run: () => factSet("job.shove.thanked") }, stay: { say: ["...Then I'll oil your door. It screams."] } });
   if (end === "mine") return jobTalk("venn", "a", { a: { say: ["So it's your door now."], opts: [["It's your bed. Go in", "go", () => (factSet("job.shove", "in"), factSet("job.shove.way", "gift"))], ["The hall is warm enough", "cold", () => mindDid("insulted", "venn")]] }, go: { say: ["...You bought it. To do that?", "You're the worst landlord on this row."] }, cold: { say: ["No. It isn't."] } }, () => jobIs("shove") === "in" && vennIn()); // prettier-ignore
   jobTalk(
     "venn",
@@ -294,6 +297,57 @@ function vennTalk() {
     () => jobIs("shove") === "well" && vennLeaves(),
   );
 }
+// ---- you walked on: he comes after you to the lift and asks you himself ----
+const vennAsks = () => !jobIs("shove") && fact("job.shove.called") === "lift" && ["lift", "car"].includes(QUEST.step);
+// once he is out in the hall with his bag and you are past him, on your way down
+function vennRuns() {
+  const v = jobWho("venn");
+  if (fact("job.shove.called") || fact("job.shove.met") || jobIs("shove") || !v || !v.gone || v.sitting || !["lift", "car"].includes(QUEST.step) || BODY.x < 37 || TALK.on || jobThing("bag").by !== v || v.crouchWant > 0) return;
+  factSet("job.shove.called", "lift");
+  say(v, "Runner! Hold the lift!", 2.4);
+  // (as far as you have got: beside the lift's door, never in it)
+  jobAct("venn", [["set", "dropWant", 0], ["set", "leanWant", 0.12], ["look", null], ["walk", [[36, 2.2], [50.2, 2.2], [54.2, 0.8]], 2.1, 0.6], ["set", "leanWant", 0], ["look", "you"], ["say", "You're thirty-one. You're going down. Is somebody in your bed?", 3.6], ["wait", 9]], false, () => vennAsks() && !TALK.on && vennBack("...No. Of course.")); // prettier-ignore
+}
+// back up the hall: to his place on the deck, to your berth, or to his own door
+function vennBack(words, then) {
+  jobAct("venn", [["look", "you"], ...(words ? [["say", words, 2], ["wait", 1.4]] : []), ["look", null], ["walk", [[50.2, 2.2], [36, 2.2], [29.6, 1.5], [28.3, 0.95]], 1.15, 1.2]], false, then || (() => vennDown())); // prettier-ignore
+}
+function vennDown() {
+  jobAct("venn", [["look", N5.bag], ["set", "crouchWant", 0.9], ["set", "leanWant", 0.35], ["put", 0, "bag", N5.bag, 0.4, 0.9], ["set", "crouchWant", 0], ["set", "leanWant", 0], ["rest", 0, 0.5], ["look", null], ["sit", N5.floor]], false, () => jobAct("venn", vennFloor, true));
+}
+const VENN31 = { x: 15.3, z: 7.0, h: 0.48, yaw: JPI }; // your bed, and where his bag then stands
+function vennAsked() {
+  const mine = !["locked", "given"].includes(fact("row.berth"));
+  let then = () => vennBack("");
+  jobTalk("venn", "a", {
+    a: {
+      say: ["I only need to lie down before the next watch. An hour. Two."],
+      opts: [
+        ["It's empty till I'm back. Go and lie down", "lent", () => (jobEnd("shove", "lent", "bed"), factSet("row.berthLent"), mindDid("helped", "venn"), (then = () => vennBack("", vennHome))), { need: () => mine }],
+        ["I've no bed either, since this morning", "none", null, { need: () => !mine }],
+        ["Whose name is on yours? Hob is up there with the paper", "paper", () => (factSet("job.shove.paper"), jobEnd("shove", "tarnout", "told"), (then = () => vennBack("", hobAtN5)))],
+        ["I'm late. I'm sorry", "late"],
+      ],
+    },
+    lent: { say: ["...You don't know me. You know I snore.", "I'll leave it as I found it."] },
+    none: { say: ["You too? What a morning for this row."] },
+    paper: { say: ["Mine. It's mine!", "He'll hate me for it. Tarn. He'll hate you more."] },
+    late: { say: ["Everybody's late. Go on, it's waiting for you."] },
+  }, () => (factSet("job.shove.called", "asked"), factSet("job.shove.met"), then())); // prettier-ignore
+}
+// into thirty-one, the bag by the bed, and down on it
+function vennHome() {
+  const D = spot("doorCell"), z = D.at[2], s = Math.sign(VENN31.z - z) || 1; // prettier-ignore
+  jobAct("venn", [["walk", [[D.shut, 2.4], [D.shut, z - s * 0.9]], 1.1, (s * JPI) / 2], ["call", () => doorSet(D, true)], ["wait", 0.9], ["walk", [[D.shut, z + s * 0.9], [14.4, 6.2]], 0.9, 0], ["call", () => doorSet(D, false)], ["look", null]], false, vennAbed); // prettier-ignore
+}
+function vennAbed() {
+  jobPut("venn", 0, 0, 0, VENN31);
+  const bag = jobThing("bag");
+  if (bag.by) ((bag.by.arms[bag.arm].holding = null), (bag.by = null));
+  (itemSet(bag, [14.9, 0.34, 7.75], 0.4), (bag.settle = 1), (bag.show = true));
+  jobAct("venn", vennBed31, true);
+}
+const vennBed31 = [["set", "dropWant", 0.35], ["look", null], ["wait", 9], ["set", "dropWant", 0.05], ["look", "you"], ["wait", 3], ["look", null]];
 // Venn takes the bag and walks to the lift
 function vennLeaves() {
   jobAct("venn", [["set", "shut", false], ["set", "dropWant", 0], ["stand"], ["look", N5.bag], ["set", "crouchWant", 0.9], ["set", "leanWant", 0.35], ["wait", 0.4], ["grab", 0, "bag", 0.8], ["set", "crouchWant", 0], ["set", "leanWant", 0], vennBagArm, ["look", "you"], ["hold", 1, [-0.3, 0.46, 0.2], [-0.1, 1, 0.2], [0, 0, 1], 0.4, 0.1], ["wait", 0.8], ["rest", 1, 0.5], ["look", null], ["walk", [[29, 1.5], [36, 2.2], [50.2, 2.2], [55, 1.2]], 1.15, 0]], false, () => jobUnseen([[55, 1.2]], () => (jobHide("venn"), (jobThing("bag").show = false)))); // prettier-ignore
@@ -311,9 +365,10 @@ function tinTake() {
 }
 addJob("shove", {
   name: "The berth at 25",
-  ways: { pay: "pay Tarn four cells", talk: "talk Tarn round", guard: "the rounds are early (guard)", hauler: "work with your old crew (hauler)", choir: "one roof (choir)", bought: "buy the berth yourself", gift: "buy it, and give it to Venn", tin: "get Venn's tin past Tarn", told: "tell Hob whose name is on the door" },
+  ways: { pay: "pay Tarn four cells", talk: "talk Tarn round", guard: "the rounds are early (guard)", hauler: "work with your old crew (hauler)", choir: "one roof (choir)", bought: "buy the berth yourself", gift: "buy it, and give it to Venn", tin: "get Venn's tin past Tarn", told: "tell Hob whose name is on the door", bed: "lend Venn your own bed" },
   ends: {
     in: () => (fact("job.shove.way") === "gift" ? "I bought the berth at 25 and gave Venn the bed. Tarn thinks I am a fool." : "Venn sleeps in a bed again. Tarn sleeps in the same room and does not look happy."),
+    lent: "Venn sleeps in my bed till I am back. Tarn has the berth at 25 to himself.",
     mine: "The berth at 25 is mine. Venn still sleeps on the deck in front of it.",
     well: "Venn took the lift down with a bag and a tin. The bed at 25 is Tarn's now, all of it.",
     tarnout: "Hob read out his own paper, and Tarn went. He stands in the hall and looks at the door.",
@@ -326,8 +381,8 @@ addJob("shove", {
   places: {
     "berth-row": {
       uses: () => [
-        jobFace("tarn", () => (fact("job.shove.seen") && !jobWho("tarn").path && !fact("job.shove") ? (jobWho("venn").gone ? "Talk to Tarn" : "Step in") : jobIs("shove") && !jobWho("tarn").path ? "Talk" : ""), () => (jobIs("shove") ? say(jobWho("tarn"), { in: "One week. I count days.", mine: "Changed your mind? No refunds.", well: "Took his tin. I should have looked in it first.", tarnout: "You read other people's paper. I'll remember that." }[jobIs("shove")], 2.6) : tarnTalk()), 2.9), // prettier-ignore
-        jobFace("venn", () => (jobWho("venn").gone && !jobWho("venn").path && jobIs("shove") !== "well" && (jobIs("shove") || jobWho("venn").sitting) ? (jobWho("venn").shut ? "Wake Venn" : "Talk to Venn") : ""), vennTalk, 2.1),
+        jobFace("tarn", () => (fact("job.shove.seen") && !jobWho("tarn").path && !fact("job.shove") ? (jobWho("venn").gone ? "Talk to Tarn" : "Step in") : jobIs("shove") && !jobWho("tarn").path ? "Talk" : ""), () => (jobIs("shove") ? say(jobWho("tarn"), { in: "One week. I count days.", mine: "Changed your mind? No refunds.", lent: "He sleeps in your bed? Then you feed him.", well: "Took his tin. I should have looked in it first.", tarnout: "You read other people's paper. I'll remember that." }[jobIs("shove")], 2.6) : tarnTalk()), 2.9), // prettier-ignore
+        jobFace("venn", () => (jobWho("venn").gone && !jobWho("venn").path && jobIs("shove") !== "well" && (jobIs("shove") || jobWho("venn").sitting || vennAsks()) ? (jobWho("venn").shut ? "Wake Venn" : "Talk to Venn") : ""), vennTalk, 2.1),
         { at: () => jobThing("venntin").F.p, near: 1.9, name: "Tin", say: () => (jobThing("venntin").show && fact("job.shove.seen") && !fact("job.shove.quick") ? "Take the tin" : ""), touch: jobTouch("venntin"), go: tinTake },
         { at: () => (jobThing("tally") ? jobThing("tally").F.p : [0, -50, 0]), near: 2.1, say: () => (fact("job.shove.paper") && !jobIs("shove") && !["knock", "hob"].includes(QUEST.step) && jobThing("tally").show ? "Ask whose name is on 25" : ""), go: hobTold },
       ],
@@ -343,6 +398,7 @@ addJob("shove", {
         if (bag.by) ((bag.by.arms[bag.arm].holding = null), (bag.by = null));
         const bagTo = at => (itemSet(bag, at, 0.4), (bag.settle = 1), (bag.show = true));
         if (end === "well") (jobHide("venn"), (bag.show = false));
+        else if (end === "lent") vennAbed();
         else if (end === "in" || end === "tarnout") (jobPut("venn", 0, 0, 0, N5.bed), bagTo(N5.bagIn), jobAct("venn", vennBed, true));
         else (jobPut("venn", 0, 0, 0, N5.floor), bagTo(N5.bag), jobAct("venn", vennFloor, true));
         if (end === "mine" || end === "tarnout" || fact("job.shove.way") === "gift") (jobPut("tarn", ...N5.out, JPI / 2), jobAct("tarn", tarnSulks, true));
@@ -351,6 +407,7 @@ addJob("shove", {
       },
       tick() {
         const v = jobWho("venn");
+        vennRuns();
         if (!fact("job.shove.seen") && v && (v.gone || (SCENES.actors.venn && SCENES.actors.venn.i > 2)) && BODY.z > -0.3) factSet("job.shove.seen");
       },
     },
