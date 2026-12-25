@@ -704,7 +704,7 @@ function foeWake(f, call = true) {
 function foesHear(x, z, far) {
   for (const f of FOES.list) {
     if (f.dead || f.state === "held" || len2(f.p.x - x, f.p.z - z) > far) continue;
-    if (f.awake) ((f.lx = x), (f.lz = z));
+    if (f.awake) ((f.lx = x), (f.lz = z), squadHeard(f, x, z));
     else if (f.see || len2(f.p.x - x, f.p.z - z) < far * 0.55) foeWake(f, false);
     else foeHears(f, x, z, 0.8);
   }
@@ -721,7 +721,7 @@ function foeStep(f, dt) {
   if ((f.seeT -= dt) <= 0) {
     f.seeT = 0.12;
     f.line = !(f.blind > 0) && d < 26 && seesYou(p.x, 1.62 * p.k, p.z);
-    f.see = f.line && d < 24 && (typeof bodyHidden !== "function" || !bodyHidden(p.x, p.z));
+    f.see = f.line && d < 24 && !bodyHidden(p.x, p.z) && squadSpots(f, d, to, 0.12);
   }
   if (f.state === "held") return heldStep(f, dt);
   if (f.ball > 0) foeBallTick(f, dt);
@@ -1727,7 +1727,7 @@ function droneStep(f, dt) {
   f.t += dt;
   f.bob += dt;
   if ((f.seeT -= dt) <= 0)
-    ((f.seeT = 0.15), (f.see = f.line = !(f.blind > 0) && d < 22 && seesYou(p.x, p.y, p.z) && !bodyHidden(p.x, p.z)));
+    ((f.seeT = 0.15), (f.line = !(f.blind > 0) && d < 22 && seesYou(p.x, p.y, p.z)), (f.see = f.line && !bodyHidden(p.x, p.z) && squadSpots(f, d, to, 0.15)));
   if ((f.hum = (f.hum || 0) - dt) <= 0) ((f.hum = 0.5), d < 12 && sfx("droneHum", p.pos, 0.5));
   if (FIGHT.down) ((f.awake = false), (f.charge = 0), (f.state = "idle"));
   let wx = 0, wz = 0, high = 2.3; // prettier-ignore
@@ -1739,7 +1739,7 @@ function droneStep(f, dt) {
     else f.seen = Math.max(0, f.seen - dt * 0.3);
   } else {
     if (f.see) ((f.lx = BODY.x), (f.lz = BODY.z), (f.lost = 0));
-    else if ((f.lost += dt) > 7) ((f.awake = false), (f.seen = 0));
+    else if ((f.lost += dt) > 4) ((f.awake = false), (f.seen = 0.4));
     p.yaw += clamp(turnTo(p.yaw, Math.atan2(f.lz - p.z, f.lx - p.x)), -3.4 * dt, 3.4 * dt);
     foeAim(f, dt, 7);
     if (f.state === "stagger") {

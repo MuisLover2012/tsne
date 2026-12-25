@@ -895,7 +895,7 @@ function raidTick(dt) {
   let up = 0, near = false; // prettier-ignore
   for (const f of F) if (!f.dead && f.awake) (up++, (near ||= f.see));
   if (up) R.seen = true;
-  if (up && !R.alarm && !raidSettled() && (R.heat += dt) > 4.5) raidShout();
+  if (near && !R.alarm && !raidSettled() && (R.heat += dt) > 4.5) raidShout(); // (out of their sight in time: no horn)
   if (R.horn && (R.horn -= dt) <= 0) ((R.horn = 0), raidSettled() || raidShout());
   if (R.alarm) raidAlarm(dt, up);
   const red = R.alarm ? 0.45 + 0.4 * Math.sin(R.alarm * 3.2) : 0;
@@ -993,7 +993,7 @@ function raidAlarm(dt, up) {
   if (FIGHT.down) return;
   if ((R.hornT = (R.hornT ?? 3) - dt) < 0) ((R.hornT = 5.5), R.stage < 4 && sfx("raidHorn", null, 0.35));
   R.wait += dt;
-  const send = ids => ids.forEach(id => { const f = by(id); if (!f || !f.off) return; foeBack(f, f.post.x, f.post.z, f.post.yaw); f.hp = f.K.hp; f.lx = BODY.x; f.lz = BODY.z; }); // prettier-ignore
+  const send = ids => ids.forEach(id => { const f = by(id); if (!f || !f.off) return; foeBack(f, f.post.x, f.post.z, f.post.yaw); f.hp = f.K.hp; f.lx = SQ.x; f.lz = SQ.z; }); // prettier-ignore
   const next = (n, words) => ((R.stage = n), (R.wait = 0), words && say(RAID_VOICE, words, 2.6), (FIGHT.hp = Math.min(FIGHT.max, FIGHT.hp + 1)));
   if (R.stage === 0 && R.wait > 3.5) (next(1, "Big door! Open the big door!"), (L.leaf.go = 1), sfx("lift", L.leaf.at, 1));
   else if (R.stage === 1 && R.wait > 1.2) (next(2), send(R.tries > 1 ? ["bay1"] : ["bay1", "bay2"]));
@@ -1011,7 +1011,7 @@ function raidAlarm(dt, up) {
     say(RAID_VOICE, by("leader").dead ? "Hello? ... Anyone?" : "Lost him. Back to your posts. Eyes open.", 3);
   }
   // (who comes knows where you were heard last)
-  if (R.stage >= 1 && R.stage < 4) for (const f of FOES.list) if (!f.dead && !f.awake && !f.off && f.post && f.post.later && f.state === "search" && f.tries <= 0) ((f.lx = BODY.x), (f.lz = BODY.z), (f.tries = 2), navWay(f, BODY.x, BODY.z)); // prettier-ignore
+  if (R.stage >= 1 && R.stage < 4) for (const f of FOES.list) if (!f.dead && !f.awake && !f.off && f.post && f.post.later && f.state === "search" && f.tries <= 0) ((f.lx = SQ.x), (f.lz = SQ.z), (f.tries = 2), squadSearch(f)); // prettier-ignore
 }
 // the mains give way at their joints: clouds to hide in, and whoever stands there is thrown down
 function raidBurst() {

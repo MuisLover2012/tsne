@@ -312,6 +312,7 @@ function foeCalm(f, dt, d, to) {
     if (f.seen >= 1) return (foeWake(f), to);
   } else if (f.state !== "check" && f.state !== "search")
     f.seen = Math.max(f.wary ? 0.12 : 0, f.seen - dt * (f.wary ? 0.06 : 0.13));
+  else if (f.state === "search" && f.seen > 0.3) f.seen -= dt * 0.05;
   foeFinds(f, dt);
   const spot = Math.atan2(f.lz - p.z, f.lx - p.x);
   // what they do about it
@@ -375,8 +376,8 @@ function foeLose(f) {
   f.blow = null;
   f.charge = 0;
   f.state = "search";
-  f.seen = 0.55;
-  f.tries = 3;
+  f.seen = 0.45;
+  f.tries = 2;
   f.stay = 1.2;
   sfx("foeHuh", f.p.pos, 1);
   navWay(f, f.lx, f.lz);

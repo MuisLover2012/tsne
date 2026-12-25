@@ -8,6 +8,7 @@ const SQ = {
   x: 0,
   z: 0,
   seenT: -99,
+  shotT: -99,
   t: 0,
   jobT: 0,
   go: false,
@@ -21,7 +22,8 @@ const SQ = {
   near: 0,
   loading: false,
 };
-const SQN = { dig: 1.1, slip: 3.6, alone: 6.5, team: 9.5, hold: 4.2, stay: 3, tell: 0.7 }; // seconds; stay: how many times he shoots from one cover
+const SQN = { dig: 1.1, slip: 3.2, alone: 6.5, team: 8.5, gone: 3.2, away: 4, hold: 4.2, stay: 3, tell: 0.7 }; // seconds; stay: how many times he shoots from one cover;
+// gone: when you are `away` metres or more from where they last saw you, they give up so much sooner
 const SQ_ALONE = { ren: true }; // (who fights by himself)
 const SQO = v3(), SQD = v3(); // prettier-ignore
 
@@ -86,6 +88,7 @@ function squadOpen() {
   Object.assign(SQ, {
     phase: "calm",
     seenT: -99,
+    shotT: -99,
     t: 0,
     jobT: 0,
     go: false,
@@ -193,6 +196,8 @@ function squadGoal(f) {
   SQG[1] = f.lz;
   if (!SQ.on || !squadIn(f)) return SQG;
   const d = len2(f.p.x - f.lx, f.p.z - f.lz);
+  // (nobody runs into steam after you)
+  if (SQ.slip && d < 4.5) return ((SQG[0] = f.p.x), (SQG[1] = f.p.z), SQG);
   if (SQ.phase === "dig" && f.job === "push" && !SQ.go) {
     // he waits round the corner until the others are ready
     if (d < 5.2) ((SQG[0] = f.p.x), (SQG[1] = f.p.z));
@@ -313,10 +318,31 @@ function squadDigs(L, t) {
     if (P) squadSay(P, "push", true);
   }
 }
+// f has a clear line to you: does he see you there? While somebody has you in sight they all follow you with their eyes. Once you were gone, he must look
+// your way, and it takes him a moment: longer from far, when you are low, and in the dark. So a gap between two crates can be crossed behind their backs
+function squadSpots(f, d, to, dt) {
+  // (who runs and does not shoot is lost sooner: the darker it is round you, the nearer they must be)
+  if (f.awake && SQ.on && FOES.t - SQ.shotT > 2 && d > lerp(6, 17, SNEAK.light) * lerp(1, 0.7, BODY.low) * (SQ_ALONE[f.kind] ? 2 : 1)) return false;
+  if (!f.awake || f.see || !SQ.on || SQ_ALONE[f.kind] || FOES.t - SQ.seenT < 0.6 || d < 1.8) return ((f.spies = 0), true);
+  const off = Math.abs(turnTo(f.p.yaw + (f.p.headYaw || 0) * 0.6, to));
+  if (off > 1.15) return ((f.spies = Math.max(0, (f.spies || 0) - dt)), false);
+  const need = (0.22 + d * 0.055) * lerp(1, 1.7, BODY.low) * lerp(1.7, 1, SNEAK.light) * (off > 0.6 ? 1.6 : 1);
+  return (f.spies = (f.spies || 0) + dt) > need;
+}
+// your gun gives you away: they all know where that was
+function squadHeard(f, x, z) {
+  SQ.shotT = FOES.t;
+  if (!SQ.on || f.K.fly || SQ.phase === "calm") return;
+  SQ.x = x;
+  SQ.z = z;
+  SQ.slip = false;
+  SQ.seenT = Math.max(SQ.seenT, FOES.t - 1.5);
+}
 // has he lost you for good? (22 asks, once he has not seen you for 3.6 s)
 function squadGives(f) {
   if (!SQ.on || !squadIn(f)) return true;
-  return FOES.t - SQ.seenT > (SQ.slip ? SQN.slip : SQF.length > 1 ? SQN.team : SQN.alone);
+  const away = len2(BODY.x - SQ.x, BODY.z - SQ.z) > SQN.away;
+  return FOES.t - SQ.seenT > (SQ.slip ? SQN.slip : away ? SQN.gone : SQF.length > 1 ? SQN.team : SQN.alone);
 }
 
 // ---- searching together: each takes a place nobody has looked at ----
