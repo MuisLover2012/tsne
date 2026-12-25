@@ -44,4 +44,5 @@ guards keep them for good when they stop you for it or lock you up. The rest lie
 
 **8. In front of people** (js/69b-town.js; `tools/law.js --only town`). Point a weapon at somebody in town (F, within 5 m) and it is a threat: by their nerve they stand, put their hands up, step back or run, and tell a guard once it is off them. Those near stop talking and look, step back or run after something bad; Runa drops her shutter.
 You bump into somebody or stare at them: they look round and say so, and remember it. Their first words fit what they know of you; story talks go on after that word. A line of a loop is heard twice, then rests 100 s and longer.
+Sava and Ulm leave their stall now and then for an errand (`TOWN_ERRANDS` in content/well-life.js): then nobody watches what lies on it.
 Only a loop ever waits for this (`townHold`), never a scene of the story, and everybody goes back to their spot.

@@ -2,7 +2,7 @@
 // You bump into somebody, stare at them, point a weapon, or do something bad where others see it: they look, step back, put up their hands or run, by their
 // nerve (26). Their first words to you fit how they feel about you. What is said round you in a loop is heard twice, then rests a long while.
 // Held people: somebody whose daily round waits while they are afraid. Only a loop ever waits, never a scene of the story, and never for long.
-const TOWN = { place: null, clock: 0, held: {}, said: {}, words: {}, bumps: {}, stare: { id: "", t: 0 }, looked: {}, quiet: 0, shut: 0, at: null, k: 0, seen: 0, off: 0, booked: {}, tells: {} };
+const TOWN = { place: null, clock: 0, held: {}, said: {}, words: {}, bumps: {}, stare: { id: "", t: 0 }, looked: {}, quiet: 0, shut: 0, at: null, k: 0, seen: 0, off: 0, booked: {}, tells: {}, go: 45, trip: 0 };
 const townIs = () => !!lawPlace() && !FIGHT.on; // (the four places where people live; not in the middle of a fight)
 const townPick = (list, id, n = 0) => list[(Math.floor(mindNumber(id, "words") * 97) + n) % list.length];
 const townFar = p => len2(p.pos[0] - BODY.x, p.pos[2] - BODY.z);
@@ -100,21 +100,29 @@ function townLet(H) {
 function townHeldTick(dt) {
   for (const id in TOWN.held) {
     const H = TOWN.held[id], p = H.p; // prettier-ignore
+    if (TALK.on && TALK.person === p) {
+      if (H.errand && p.path) ((H.stop = true), (p.path = null)); // (they stand still for you)
+      continue;
+    }
+    if (!SCENES.actors[id] && SHOP.held && SHOP.held.p === p) continue;
     if (SCENES.actors[id] !== H.actor || p.hidden || LAW.men.includes(p) || (LAW.tell && LAW.tell.id === id)) {
       delete TOWN.held[id]; // (somebody else has other work for them)
       p.crouchWant = p.shyX = p.shyZ = 0;
       continue;
     }
-    if (TALK.on && TALK.person === p) continue;
     H.t += dt;
+    if (H.stop) ((H.stop = false), personLook(p, null), H.stage !== "home" && lawWalk(p, H.errand[2], H.errand[3], 1.15, H.errand[4]));
     if (H.stage === "home") {
-      const off = len2(p.x - H.home[0], p.z - H.home[1]) > 0.3;
+      const d = len2(p.x - H.home[0], p.z - H.home[1]), off = d > 0.08; // prettier-ignore
       if (off && H.t > 20 && !jobInView(p.x, p.z) && !jobInView(H.home[0], H.home[1])) (jobPut(p.id, ...H.home), (H.t = 99)); // (you stood in the way all the time, and look elsewhere now)
       else if (p.path && H.t < 90) continue;
-      else if (off && H.t < 90 && lawWalk(p, H.home[0], H.home[1], 0.95, H.home[2])) continue; // (somebody stood in the way: once more)
+      else if (off && d < 1.1 && H.t < 90) {
+        personWalk(p, [[H.home[0], H.home[1]]], 0.8, H.home[2]); // (the last step, off the ground that guards know)
+        continue;
+      } else if (off && H.t < 90 && lawWalk(p, H.home[0], H.home[1], 0.95, H.home[2])) continue; // (somebody stood in the way: once more)
       townLet(H);
-    } else if ((H.left -= dt) <= 0 && !p.path) {
-      if (H.mode === "flee" || len2(p.x - H.home[0], p.z - H.home[1]) > 0.3) {
+    } else if (!(H.errand && p.path) && (H.left -= dt) <= 0 && !p.path) {
+      if (H.mode === "flee" || H.errand || len2(p.x - H.home[0], p.z - H.home[1]) > 0.3) {
         Object.assign(H, { stage: "home", t: 0 });
         for (const i of [0, 1]) if (p.arms[i].kind !== "rest") armRest(p, i, 0.6);
         personLook(p, null);
@@ -123,6 +131,35 @@ function townHeldTick(dt) {
     } else if (H.mode === "flee" && !p.path) p.face = Math.atan2(BODY.z - p.z, BODY.x - p.x); // (from there they look back at you)
   }
 }
+
+// ---------- an errand: now and then a trader leaves the stall for a little while, and it stands empty ----------
+// (who goes where: TOWN_ERRANDS in content/well-life.js)
+function townErrand(dt) {
+  const E = TOWN_ERRANDS[PLACE.id];
+  if (!E || (TOWN.go -= dt) > 0) return;
+  TOWN.go = 5; // (not now: ask again soon)
+  if (TALK.on || LAW.mode || LAW.tell || LAW.soon || TOWN.quiet > 0 || lawWanted()) return;
+  const R = E[TOWN.trip++ % E.length], p = mindBody(R[0]); // prettier-ignore
+  if (!p || p.sitting || TOWN.held[p.id] || !townFree(p) || townFar(p) < 2.6) return;
+  const H = townHold(p, "look", R[1]);
+  for (const i of [0, 1]) armRest(p, i, 0.6);
+  Object.assign(H, { mode: "errand", errand: R });
+  Object.assign(p, { leanWant: 0, twistWant: 0, crouchWant: 0 });
+  personLook(p, null);
+  TOWN.go = 110 + 60 * Math.random();
+  if (!lawWalk(p, R[2], R[3], 1.15, R[4])) return townLet(H);
+  worldWhen(
+    t => TOWN.held[p.id] !== H || t > 60 || (t > 1 && !p.path && !H.stop && len2(p.x - R[2], p.z - R[3]) < 0.5),
+    () => TOWN.held[p.id] === H && H.mode === "errand" && ((H.left = R[1]), say(p, R[5], 2.4)),
+  );
+}
+{
+  const talk = shopTalk, open = tradeOpen; // prettier-ignore
+  shopTalk = id => (townAway(id) ? say(mindBody(id), "At the counter. Give me a moment.", 2.2) : talk(id));
+  tradeOpen = (id, o) => (townAway(id) ? hudTell("Nobody there to ask") : open(id, o));
+}
+// is this one away from the stall? (then nobody sells there)
+const townAway = id => !!(TOWN.held[id] && TOWN.held[id].errand && TOWN.held[id].mode === "errand");
 
 // ---------- a weapon pointed at somebody ----------
 const TOWN_FEAR = {
@@ -391,7 +428,7 @@ function townHeard() {
 // ---------- the clock of it ----------
 function townTick(dt) {
   if (TOWN.place !== PLACE) {
-    Object.assign(TOWN, { place: PLACE, held: {}, said: {}, words: {}, bumps: {}, looked: {}, booked: {}, tells: {}, quiet: 0, shut: 0, at: null, k: 0 });
+    Object.assign(TOWN, { place: PLACE, held: {}, said: {}, words: {}, bumps: {}, looked: {}, booked: {}, tells: {}, quiet: 0, shut: 0, at: null, k: 0, go: 45 });
     if (lawPlace() && lawIs()) (townHeard(), townOwes());
   }
   if (!lawPlace()) return;
@@ -401,7 +438,7 @@ function townTick(dt) {
   townHeldTick(dt);
   if (FIGHT.on) return void (TOWN.at = null);
   townPointTick(dt);
-  if ((TOWN.seen += dt) > 0.2) (townStareTick(TOWN.seen), townTellTick(), (TOWN.seen = 0));
+  if ((TOWN.seen += dt) > 0.2) (townErrand(TOWN.seen), townStareTick(TOWN.seen), townTellTick(), (TOWN.seen = 0));
 }
 {
   const step = sceneTick;
