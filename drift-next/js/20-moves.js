@@ -504,9 +504,9 @@ function movesStep(dt) {
   // the head's own spring
   M.dipV += (-M.dip * 260 - M.dipV * 23) * dt;
   M.dip = clamp(M.dip + M.dipV * dt, -0.2, 0.12);
-  const lean = M.kind === "dodge" || M.kind === "airdodge" ? M.side * 1.5 * (1 - M.t / 0.34) : M.leanTo;
+  const tip = M.kind === "dodge" || M.kind === "airdodge" ? M.side * 1.5 * (1 - M.t / 0.34) : M.leanTo;
   M.leanTo = 0;
-  M.leanV += ((lean - M.lean) * 210 - M.leanV * 21) * dt;
+  M.leanV += ((tip - M.lean) * 210 - M.leanV * 21) * dt;
   M.lean += M.leanV * dt;
   M.wide += ((M.kind === "charge" ? 2 : M.kind ? 1 : 0) - M.wide) * (1 - Math.exp(-9 * dt));
   // breath comes back

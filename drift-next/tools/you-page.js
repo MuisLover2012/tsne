@@ -53,6 +53,7 @@ const Y = (() => {
         T.hold(k[1]);
         inputRead();
         if (k[2] === "J") moveLeap();
+        if (k[2] === "P") bodyPlace(4, 8.2, 0);
         if (k[2] === "Q") moveDodge();
         if (k[2] === "S") moveSlide();
         if (k[2] && k[2].startsWith("look:")) turn = +k[2].slice(5);
@@ -201,5 +202,6 @@ const Y = (() => {
   return { begin, run, take, trace, measure, curve, strip, filmBegin, filmNext };
 })();
 const YOU_FILMS = {
-  tour: Object.assign([10.2, [0.4, "KeyW"], [1.4, ""], [2.1, "KeyW ShiftLeft"], [2.9, "KeyW ShiftLeft", "J"], [3.75, ""], [4.4, "", "look:2.2"], [5.828, "", "look:0"], [6.1, "KeyW ShiftLeft"], [7.5, "KeyW"], [7.9, ""], [8.4, "KeyC"], [9.3, ""]], { pitch: [[0, 0], [0.3, 0], [0.7, 58], [1.7, 58], [2.1, 4], [2.8, 4], [3.6, 10], [4, 62], [5.8, 62], [6.3, 52], [7, 52], [7.5, 0], [8, 0], [8.4, 40], [9.8, 40], [10.2, 0]] }), // prettier-ignore
+  // (P: back to where it began)
+  tour: Object.assign([12.6, [0.4, "KeyW"], [2.2, ""], [3, "", "P"], [3.3, "KeyW ShiftLeft"], [4.5, "", "P"], [4.8, "KeyW ShiftLeft"], [5.5, "KeyW ShiftLeft", "J"], [6.3, ""], [7, "", "P"], [7.4, "", "J"], [8.6, "", "look:2.2"], [10.03, "", "look:0"], [10.5, "KeyC"], [11.5, ""]], { pitch: [[0, 0], [0.8, 0], [1.2, 74], [2.6, 74], [3, 5], [3.6, 5], [3.9, 74], [4.4, 74], [4.5, 10], [5.5, 10], [6, 45], [6.6, 45], [7, 74], [10.2, 74], [10.5, 40], [11.8, 40], [12.4, 0], [12.6, 0]] }), // prettier-ignore
 };
