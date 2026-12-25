@@ -336,10 +336,63 @@ function townTalk(p) {
   };
 }
 
+// ---------- what you did elsewhere, heard of here ----------
+// [is it so, place, who, what they say as you come near, once]. Facts that the raid, the law and the talks of the Row had written down
+const TOWN_HEARD = [
+  [() => fact("raid.booth") === "paid", "docks", "dguard", "Orrin says you're good company. He didn't say what it cost."],
+  [() => fact("raid.booth") === "afraid", "docks", "dguard", "Orrin won't sit in that booth alone any more. Know why?"],
+  [() => fact("raid.steam"), "well", "oke", "Every pipe under the docks went last night. I'll be mending till I'm old."],
+  [() => fact("raid.leader") === "talked", "docks", "dock1", "The leader says there was a new hand below. Good worker, he says. Who was that?"],
+  [() => fact("row.ilseKnows"), "berth-row", "ilse", "You said sorry. Nobody says sorry on this row."],
+  [() => fact("row.gaveBack"), "berth-row", "hob", "The one who gives cells back. I told my sister. She doesn't believe me."],
+  [() => fact("story.guardKnows"), "well", "lane2", "Still looking for pawn shops? Funny thing to ask a guard."],
+  [() => lawNum("law.fights") > 0, "well", "lane2", "My jaw still clicks. I know your walk now."],
+]; // prettier-ignore
+// those who hid you, or spoke for you, want something for it when you come by
+function townOwes() {
+  for (const k in LEDGER.facts) {
+    const id = k.startsWith("law.owes.") && fact(k) ? k.slice(9) : "", p = id && mindBody(id); // prettier-ignore
+    if (!p || p.owes) continue;
+    p.owes = true;
+    PLACE.uses.unshift({
+      at: () => p.head(), near: 1.7,
+      say: () => (fact(k) && !p.hidden && !TALK.on && !LAW.mode && QUEST.cells > 0 && lawHeat() < 2 && !jobNowOf(id) ? "Settle what you owe" : ""),
+      go: () => jobTalk(id, "a", {
+        a: { say: ["They asked me about you. I said you ran the other way."], opts: [
+          ["Two cells. And thank you", "paid", () => (choicePay(2), factSet(k, 0), mindDid("paid", id), factAdd("law.kind." + (lawGroup(id) || "well"), 0.5)), { need: () => QUEST.cells >= 2 }],
+          ["I won't forget it", "later"],
+          ["I never asked you to", "no", () => (factSet(k, 0), mindTake(id, "insulted", id), factAdd("law.sour." + (lawGroup(id) || "well"), 0.8))],
+        ] },
+        paid: { say: ["You remembered. Most don't."] },
+        later: { say: ["I know. That's why I said it."] },
+        no: { say: ["No. You didn't. Next time I'll wait until you ask."] },
+      }),
+    }); // prettier-ignore
+  }
+}
+// (their own business with you comes before that)
+const jobNowOf = id => PLACE.uses.some(u => u.who === id && u.say && u.say() && u.say() !== "Talk");
+function townHeard() {
+  for (const [is, at, id, text] of TOWN_HEARD) {
+    if (PLACE.id !== at || !is() || fact("town.heard." + id + text.length)) continue;
+    const here = PLACE;
+    worldWhen(
+      t => t > 1.5 && (PLACE !== here || (!TALK.on && !LAW.mode && TOWN.quiet <= 0 && mindBody(id) && townFar(mindBody(id)) < 3.6 && !hudSpeaking(mindBody(id)) && useSees(mindBody(id).head(), USE_CAM.eye))),
+      () => {
+        if (PLACE !== here || fact("town.heard." + id + text.length)) return;
+        factSet("town.heard." + id + text.length);
+        mindGlance(mindBody(id), "you", 4);
+        say(mindBody(id), text, 3.8);
+      },
+    );
+  }
+}
+
 // ---------- the clock of it ----------
 function townTick(dt) {
   if (TOWN.place !== PLACE) {
     Object.assign(TOWN, { place: PLACE, held: {}, said: {}, words: {}, bumps: {}, looked: {}, booked: {}, tells: {}, quiet: 0, shut: 0, at: null, k: 0 });
+    if (lawPlace() && lawIs()) (townHeard(), townOwes());
   }
   if (!lawPlace()) return;
   TOWN.clock += dt;
