@@ -880,7 +880,7 @@ function gunnerStep(f, dt, d) {
   if (f.state === "go" && (!f.ways || f.t > (f.job === "flank" ? 8 : 4)))
     ((f.state = "think"), (f.t = 0), (f.wait = Math.min(f.wait, 0.3)), (f.beat = foeRand(0.15, 0.5)));
   if (f.state === "think") {
-    f.wait -= dt;
+    f.wait -= dt * FEELN.wait;
     if (f.see && !f.moved && d < 6.5 && GUN.id === "torch") squadSay(f, "keepoff"); // (nobody stays near a torch)
     if (!f.moved && f.t > (f.beat || 0.12)) {
       f.beat = foeRand(0.1, 0.35); // (he stands for a moment before he goes again, each his own time)
@@ -968,7 +968,7 @@ function haulerStep(f, dt, d) {
     return;
   }
   f.charge = 0;
-  if (f.state === "think" && (f.wait -= dt) <= 0) ((f.state = "go"), (f.t = 9));
+  if (f.state === "think" && (f.wait -= dt * FEELN.wait) <= 0) ((f.state = "go"), (f.t = 9));
   if (f.state !== "go") return;
   if (d < (K.leap || 1.95) && f.see && (!K.leap || navLine(p.x, p.z, BODY.x, BODY.z))) {
     if (foesBusy() < 2 && FOES.turn <= 0) {
@@ -1742,7 +1742,7 @@ function droneStep(f, dt) {
       const want = d < K.near ? -1 : d > K.far ? 1 : 0;
       wx = ((dx / d) * want - (dz / d) * f.side * 0.8) * K.pace;
       wz = ((dz / d) * want + (dx / d) * f.side * 0.8) * K.pace;
-      f.wait -= dt;
+      f.wait -= dt * FEELN.wait;
       if (f.wait <= 0 && f.see && d < 13 && foesBusy() < 2 && FOES.turn <= 0) {
         Object.assign(f, { state: "attack", t: 0, told: 0, shape: SHAPES[K.shapes[f.shape0++ % K.shapes.length]], slow: 1 });
         FOES.turn = 0.5;

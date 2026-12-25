@@ -2,7 +2,7 @@
 // 22 decides what they do; this says how a body does it. Every number here moves on a spring (f.ff), so that nothing changes from one frame to the next.
 // It changes no damage and no chance to hit. Feet and hips are the gait's (12b): it gets where the body goes (p.v, p.yaw) and how low it is (p.crouch)
 const FF = { ax: 0, az: 1, turn: 2, hips: 3, back: 4, lean: 5, leanV: 6, twist: 7, twistV: 8, tilt: 9, tiltV: 10, dip: 11, dipV: 12, kick: 13, kickV: 14, rise: 15, riseV: 16, tuck: 17, lift: 18, load: 19, loadN: 20, low: 21, hitY: 22, hitN: 23, reel: 24, reelT: 25, out: 26, slide: 27, gx: 28, gy: 29, gz: 30, ease: 31, sort: 32, air: 33, keys: 34, fist: 50, fistTo: 52, n: 54 }; // prettier-ignore
-const FEELN = { pull: 7, brake: 11, turn: 4.2, turnBlow: 1.6, turnPull: 34 }; // metres a second, each second; radians a second; radians a second, each second
+const FEELN = { pull: 7, brake: 11, turn: 4.2, turnBlow: 1.6, turnPull: 34, wait: 0.72 }; // metres a second, each second; radians a second; radians a second, each second; how fast they get ready again (the world no longer stops at every hit, which used to hold them up)
 const foeFeelNew = () => new Float64Array(FF.n);
 
 // one number on a spring: w how quick, z how soon it is calm (1: no swing back)
