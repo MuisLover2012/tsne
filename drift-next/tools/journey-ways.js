@@ -503,29 +503,30 @@ module.exports = {
   TOOLS,
   // (from the builder to the ship leaving the docks. What comes after: tools/journey-b.js)
   players: {
-    // asks around, wins at cards, haggles, buys
+    // asks, hears that it is too dear, gets half off, borrows the rest from Kesh, buys (cards: tools/cards-test.js)
     hauler: [
       ...start("hauler", "debt", "hob", ["I carried", "What do you", "I'll go and", "Take them"]),
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["How did they", "What do you want", "I've carried", "Why do we", "No. Where", "I'll get it"]],
       ["asks at the bar: Brakka", () => J.ask("keeper", "Talk to the keeper", "I need a gun", "Nothing")],
-      ["asks at the bar: Kesh", () => J.ask("kesh", "Talk to Kesh", "Where does", "Not tonight")],
-      ["cards at Kesh's table", () => J.cards(31)],
       ["out to the Well", () => J.leave()],
-      ["the pawnshop: haggles, buys", () => {
-        if (QUEST.cells >= 30) return J.deal("Here are thirty");
-        J.hatch("I don't have", "Let me think");
-        // (short of it: another evening at the table, or on tick from Kesh; when he deals to you no more, what he wants instead)
-        for (let i = 0; i < 5 && QUEST.step !== "show"; i++) {
-          J.s(2);
-          J.back();
-          const way = J.keshWay();
-          J.note("SHORT", `${QUEST.cells} cells, owes ${fact("card.debt") || 0}: ${way || "nothing at Kesh's table"}, task "${HUD.line}"`);
-          if (!way) return (J.leave(), J.steal());
-          if (way === "work") { J.workOff(); if (!fact("story.knows.secret")) J.ask("hale", "Ask about Tamo", "What did he do", "Thank you"); J.deal("You tell the guards"); } // prettier-ignore
-          else (J.cards(31, 14, way), J.leave(), QUEST.cells >= 30 && J.deal("Here are thirty"));
-        }
-        if (QUEST.step !== "show") throw new Error("never enough cells");
+      ["the Exchange: too dear, then half", () => {
+        J.at0 = J.clock;
+        J.hatch("I have to free it", "Let me think");
+        if (!/15 cells.*Kesh/.test(HUD.line)) throw new Error("the task does not say how: " + HUD.line);
+      }],
+      ["back to the bar, to borrow", () => J.back()],
+      ["asks at the bar: Kesh, and borrows", () => J.ask("kesh", "Talk to Kesh", "Where does", "Lend me 15", "Give me the fifteen")],
+      ["out to the Well again", () => J.leave()],
+      ["pays Tamo", () => {
+        J.hatch("Here are fifteen");
+        const secs = Math.round(J.clock - J.at0);
+        J.note("PAID", `${secs} s after he first heard the price, ${QUEST.cells} cells left, owes Kesh ${keshOwed()}`);
+        if (secs > 300) throw new Error(`it took ${secs} s to come by the money`);
+        J.until("him on his way", 10, () => TAMO.lead >= 1);
+        J.round();
+        J.until("the way down", 30, () => PWELL.on);
+        J.below();
       }],
       ["back to the bar", () => J.back()],
       ["the gun on his table", a => J.show(a), ["Is that", "Come on, then"]],

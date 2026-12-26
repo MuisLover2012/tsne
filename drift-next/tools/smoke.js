@@ -545,6 +545,45 @@ function playStory(o = {}) {
       if (!fact("row.hob") || !(QUEST.cells >= 0)) throw new Error(`after Hob: ${fact("row.hob")}, ${QUEST.cells} cells`); // (every answer: tools/choices.js)
     }
     if (stop()) return done();
+    const go = (...pts) => {
+      for (const [x, z] of pts) if (PLAYTEST.walk(x, z) !== true && !HUD.end) throw new Error(`stuck in ${PLACE.id} on the way to ${x}, ${z} at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}`); // prettier-ignore
+    };
+    const door = d => () => val(PLACE.uses.find(u => u.door === PLACE.doors[d]).at);
+    // his questions, then "come back with a gun"; the gun on his table, and he comes along (every answer: tools/choices.js)
+    const hear = step => {
+      until("the man to speak", 20, () => TALK.on);
+      for (let i = 0; i < 40 && is(step); i++) {
+        until("the man to go on talking", 30, () => (TALK.on && TALK.ready) || !is(step));
+        const O = TALK.on ? TALK.opts.filter(o => !/^(Get up and|Give me a)/.test(o[0])) : [];
+        if (TALK.on) talkPick(TALK.opts.indexOf(O[Math.min(pick, O.length - 1)]));
+        wait(0.2);
+      }
+    };
+    const toWell = () => {
+        go([3.4, 7.3], [2.2, 7.8]);
+        if (!PLACE.doors.street.want) useAt(door("street"), "the bar's door");
+        wait(1.2);
+        go([2.1, 10.5]);
+        useAt(door("stair"), "the porch's door to the Well");
+        until("the Well", 15, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
+        go([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
+        if (!PLACE.movers.find(m => m.name === "bigA").want) useAt([5.76, 1.2, 1.78], "the big door from inside");
+        wait(2.4);
+        go([8, 1.8]);
+      },
+      toBar = () => {
+        go([7.1, 1.7]);
+        if (!PLACE.movers.find(m => m.name === "bigA").want) useAt([6, 1.2, 1.78], "the big door");
+        wait(2.4);
+        go([4.8, 1.8], [4.8, 12.9], [2.2, 13]);
+        if (!PLACE.doors.stair.want) useAt(door("stair"), "the stair door");
+        wait(1.2);
+        go([2.1, 10.3]);
+        if (!PLACE.doors.street.want) useAt(door("street"), "the porch's other door");
+        until("the bar", 12, () => is("show") && PLACE.id === "bar" && PLACE.doors.street.open > 0.9);
+        go([2.1, 8.2], [4.1, 7.1]);
+      };
+    if (!is("gun")) {
     const lift = spot("lift");
     if (is("lift")) {
       walkTo(...front(lift.call), 0.3, "the lift button");
@@ -560,10 +599,6 @@ function playStory(o = {}) {
     until("the ride down to the Well", 45, () => is("well"));
     const b = spot("bar").at;
     log.push("out of the lift, and down both flights to the bar");
-    const go = (...pts) => {
-      for (const [x, z] of pts) if (PLAYTEST.walk(x, z) !== true && !HUD.end) throw new Error(`stuck in ${PLACE.id} on the way to ${x}, ${z} at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}`); // prettier-ignore
-    };
-    const door = d => () => val(PLACE.uses.find(u => u.door === PLACE.doors[d]).at);
     go([50, 1.7], [31.2, 1.7], [24.4, 0.6], [b[0] + 1.1, b[2]]);
     useAt([6, 1.2, 1.78], "the big door");
     wait(2.4);
@@ -593,25 +628,78 @@ function playStory(o = {}) {
       return done();
     }
     useAt(() => spot("man").chair.at, "the chair");
-    // his questions, then "come back with a gun"; the gun on his table, and he comes along (every answer: tools/choices.js)
-    const hear = step => {
-      until("the man to speak", 20, () => TALK.on);
-      for (let i = 0; i < 40 && is(step); i++) {
-        until("the man to go on talking", 30, () => (TALK.on && TALK.ready) || !is(step));
-        const O = TALK.on ? TALK.opts.filter(o => !/^(Get up and|Give me a)/.test(o[0])) : [];
-        if (TALK.on) talkPick(TALK.opts.indexOf(O[Math.min(pick, O.length - 1)]));
-        wait(0.2);
-      }
-    };
     hear("test");
     until("being sent for a gun", 8, () => is("gun") && !BODY.pose);
-    if (questMark()) throw new Error("there is a marker to the gun, and nobody told you anything");
+    }
     if (stop()) return done();
-    storyKnow("pawn", "keeper");
-    wait(0.3);
-    if (!questMark()) throw new Error("you know where the gun is, and there is no marker");
-    gearGive(Object.keys(THINGS).find(isGunThing), 1); // (getting it is the pawnshop's own test)
-    until("the way back to him", 4, () => is("show"));
+    // the gun (content/grand/tamo.js): the marker goes with what you were told; Brakka, Tamo, the lever, one way down, up with it, and back
+    const said = words => {
+        until(`somebody to talk to about "${words}"`, 25, () => TALK.on);
+        for (let i = 0; i < 40; i++) {
+          until("the next answer", 30, () => TALK.on && TALK.ready);
+          const k = TALK.opts.findIndex(o => o[0].startsWith(words));
+          if (TALK.opts.length > 4) throw new Error("more than three answers and a way out: " + TALK.opts.map(o => o[0]).join(" / "));
+          if (k < 0) throw new Error(`no answer "${words}": ${TALK.opts.map(o => o[0]).join(" / ")}`);
+          return (talkPick(k), wait(0.2));
+        }
+      },
+      row = name => () => val(PLACE.uses.find(u => u.name === name && val(u.say)).at),
+      task = r => r.test(HUD.line) || fail(`the task says "${HUD.line}", not ${r}`),
+      fail = why => {
+        throw new Error(why);
+      };
+    wait(0.5);
+    if (!questMark()) fail("you are to get a gun, and there is no marker");
+    task(/gun/);
+    const K = choiceWho("keeper");
+    walkTo(K.pos[0], K.pos[2], 1.75, "Brakka");
+    wait(0.5);
+    useAt(() => K.neck.p, "Brakka");
+    said("I need a gun");
+    said("Nothing");
+    until("the end of the talk", 6, () => !TALK.on);
+    if (!fact("story.asked.keeper") || !fact("story.knows.pawn")) fail("she told you, and you don't know it");
+    task(/ask Tamo/);
+    toWell();
+    go([11.1, -4.9], [11.7, -7.75]);
+    const mark = questMark();
+    if (!mark || Math.hypot(mark[0] - 11.7, mark[2] + 8.6) > 1.5) fail("the marker is not at Tamo's hatch: " + mark);
+    until("Tamo at his hatch", 60, () => PLACE.uses.some(u => u.name === "Tamo" && val(u.say)));
+    useAt(row("Tamo"), "Tamo");
+    said("I need a gun");
+    until("the lever", 25, () => TAMO.act);
+    task(/lever/);
+    PLAYTEST.look(11.38, 1.3, -8.75);
+    wait(0.5);
+    T.keys(["KeyE"]);
+    until("the chain", 8, () => TAMO.step === "run");
+    T.keys([]);
+    // paid for, at half (coming by the money: tools/journey.js), or with his secret
+    if (pick) storyKnow("secret", "hale");
+    else QUEST.cells = Math.max(QUEST.cells, 15);
+    if (pick) said("You tell the guards");
+    else (said("I have to free it"), said("Here are fifteen"));
+    until("Tamo to lead the way", 12, () => TAMO.lead >= 1);
+    task(/Follow Tamo/);
+    go([14.45, -7.9], [14.45, -9.4], [13.65, -10.2], [13.65, -11.6], [12.6, -12.7]);
+    until("the way down", 30, () => PWELL.on);
+    log.push("down with him");
+    wait(3);
+    if (is("show")) fail("the story thinks you have the gun already");
+    // (what happens below is played by tools/grand-pledge.js: here only what it leaves behind)
+    PWELL.on = false;
+    (factSet("pledge.tamo", "helped"), factSet("pledge.sethe", "friend"), (PLEDGE.end = "yours"));
+    pledgeArrived();
+    wait(1);
+    T.keys(["KeyE"]);
+    until("the shutter up", 20, () => !PWELL.up || PWELL.up.S.up > 0.93);
+    T.keys([]);
+    go([11.75, -13.5]);
+    until("the way back to him", 6, () => is("show"));
+    if (!gearHas("tack") || fact("heist.gun") !== (pick ? "secret" : "bought")) fail(`up again with ${storyGun() || "no gun"}, by ${fact("heist.gun")}`);
+    go([12.6, -12.7], [13.65, -11.6], [13.65, -10.2], [14.45, -9.4], [14.45, -7.9], [11.1, -7.4], [11.1, -4.9]);
+    log.push("up with the gun, and back to the bar");
+    toBar();
     useAt(() => spot("man").chair.at, "the chair, with a gun");
     hear("lay");
     until("both of you up from the table", 12, () => is("docks") && !BODY.pose && WITH.up);
@@ -748,7 +836,7 @@ async function stories(page, ready) {
   }
   await p.close();
   // 2: save in the middle, load the page again, go on
-  for (const at of ["knock", "lift"]) {
+  for (const at of ["knock", "lift", "gun"]) {
     p = await page();
     await ready(p);
     const r = await p.evaluate(at => (clickRow("Start"), playStory({ on: true, until: at })), at);

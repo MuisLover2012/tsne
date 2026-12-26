@@ -11,13 +11,13 @@ module.exports = [
     meant: function* (P) {
       yield* P.press("KeyE"); yield* P.until(() => TALK.on, 3); yield* P.pick("need a gun"); yield* P.until(() => TAMO.act, 12);
       yield* P.look([11.38, 1.42, -8.75]); yield* P.wait(0.3); yield* P.hold("KeyE", () => TAMO.step === "run", 4, [11.38, 1.3, -8.75]);
-      yield* P.until(() => TALK.on, 20); yield* P.pick("don't have"); yield* P.pick("another way"); yield* P.pick("think"); yield* P.talk();
+      yield* P.until(() => TALK.on, 20); yield* P.pick("free it myself"); yield* P.pick("another way"); yield* P.pick("think"); yield* P.talk();
     },
     ends: () => !!fact("tamo.jam") && !TALK.on && !TAMO.step,
     not: { still: "nobody asked him for anything", away: "the same", off: "the same", wild: "the same" },
   }, // prettier-ignore
   {
-    // thirty cells: he takes you to the lift
+    // paid: he takes you to the lift
     id: "buy", most: 70, open: shop("hauler", jam("", 34)), at: him,
     meant: function* (P) { yield* P.press("KeyE"); yield* P.until(() => TALK.on, 3); yield* P.pick("thirty"); yield* P.talk(); yield* P.until(() => TAMO.lead >= 1, 10); yield* round(P); yield* P.until(() => PWELL.on && TAMO.gone, 30); },
     ends: () => PWELL.on && TAMO.gone, check: () => (fact("tamo.won") !== "bought" || QUEST.cells !== 4 ? fact("tamo.won") + " " + QUEST.cells : ""), not: waits,

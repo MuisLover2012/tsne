@@ -163,8 +163,10 @@ const PAWN = { x0: 8.8, x1: 15, z0: -10.9, z1: -6.2, door: [10.5, 11.7], window:
 function* wellPawn(W) {
   const S = PAWN,
     r = W.pawn,
-    YEL = [1, 0.8, 0.4],
+    YEL = [1, 0.74, 0.52],
+    COLD = [0.42, 0.6, 1],
     WALL = [0.34, 0.27, 0.2],
+    BACK = [0.13, 0.17, 0.24], // (behind the counter it is cool and dark: he stands out against it, under one warm lamp)
     ODD = [
       [0.45, 0.2, 0.16],
       [0.5, 0.42, 0.24],
@@ -197,7 +199,7 @@ function* wellPawn(W) {
     ],
     { c: WALL, worn: 0.4, top: 2.38 },
   );
-  const n = hullWall(r, "N", S.z0, S.x0, S.x1, h, [[...PBACK.door, 2.05]], { c: WALL, worn: 0.3, plain: [[S.x0, S.x1]] }),
+  const n = hullWall(r, "N", S.z0, S.x0, S.x1, h, [[...PBACK.door, 2.05]], { c: BACK, worn: 0.3, plain: [[S.x0, S.x1]] }),
     w = hullWall(r, "W", S.x0, S.z0, S.z1, h, [], { c: WALL, worn: 0.45, plain: [[-10.9, -8.7]] }),
     e = hullWall(r, "E", S.x1, S.z0, S.z1, h, [[...EX.gate, 2.3]], { c: WALL, worn: 0.4, plain: [[-8.5, -6.3]] }); // (the way into the Exchange)
   yield;
@@ -225,7 +227,7 @@ function* wellPawn(W) {
   const c = S.cage,
     x1 = 13.9;
   r.box(S.x0, 0, c - 0.02, x1, 0.92, c + 0.06, [0.33, 0.24, 0.18], { wear: 1 });
-  r.box(S.x0, 0.92, c - 0.34, x1, 0.98, c + 0.22, [0.46, 0.32, 0.2], { wear: 1 });
+  r.box(S.x0, 0.92, c - 0.34, x1, 0.98, c + 0.22, [0.27, 0.19, 0.14], { wear: 1 });
   for (let i = 0; i < 5; i++)
     r.box(S.x0 + 0.12 + i, 0.14, c + 0.06, S.x0 + 0.98 + i, 0.84, c + 0.075, i === 2 ? [0.26, 0.28, 0.26] : [0.4, 0.28, 0.19], {
       solid: false,
@@ -257,15 +259,15 @@ function* wellPawn(W) {
     r.box(x - 0.06, h - l - 0.16, -7.56, x + 0.07, h - l, -7.44, ODD[i], { solid: false, wear: 1 });
   }
   // (rows, from the door inwards: they come on one after the other when somebody new walks in)
-  const l1 = shopLamp(r, S.hatch, c + 0.45, 2.14, h, { c: YEL, power: 6, fill: 0.5 }),
-    l2 = shopLamp(r, S.hatch + 0.1, c - 0.62, 2.12, S.high, { c: YEL, power: 5, fill: 0.5 }),
+  const l1 = shopLamp(r, S.hatch, c + 0.45, 2.14, h, { c: YEL, power: 5, fill: 0.35 }),
+    l2 = shopLamp(r, S.hatch + 0.1, c - 0.62, 2.12, S.high, { c: YEL, power: 2.2, fill: 0.25, cone: 120 }),
     l0 = shopLamp(r, 13.4, -6.9, 1.98, h, { c: [1, 0.66, 0.3], power: 3.6, fail: "dip", failing: 0.4 });
   r.rows = [[l0], [l1], [l2]];
   // behind the head of the cage, looking up at the rail and what goes by on it
   for (const x of [10.2, 13.2]) {
     r.box(x - 0.2, 2.6, c - 0.42, x + 0.2, 2.7, c - 0.3, [0.26, 0.24, 0.24], { solid: false, wear: 1 });
     r.box(x - 0.01, 2.69, c - 0.37, x + 0.01, S.high, c - 0.35, BLACK, SOFT);
-    r.rows[2].push(r.lamp(x, 2.62, c - 0.46, { c: YEL, dir: [0, -0.45, -1], power: 3.4, reach: 4.2, cone: 165, fill: 0.35, shadow: false, face: r.box(x - 0.18, 2.61, c - 0.435, x + 0.18, 2.69, c - 0.42, [1, 0.9, 0.66], { glow: 0.45, solid: false }) }));
+    r.rows[2].push(r.lamp(x, 2.62, c - 0.46, { c: COLD, dir: [0, -0.45, -1], power: 2.4, reach: 4.2, cone: 165, fill: 0.35, shadow: false, face: r.box(x - 0.18, 2.61, c - 0.435, x + 0.18, 2.69, c - 0.42, [0.7, 0.85, 1], { glow: 0.45, solid: false }) }));
   }
   pipe(r, [S.x0, 2.3, -6.4], [S.x1, 2.3, -6.4], 0.05, [0.36, 0.26, 0.2], { joints: 2.2 });
   void w;
@@ -628,7 +630,8 @@ function shopTalk(id) {
     () => {
       if (shopBarred(id)) return S.out;
       if (owe()) return S.owe(owe());
-      if (id === "tamo" && typeof tamoHello === "function" && tamoHello()) return tamoHello();
+      const words = id === "tamo" && typeof tamoHello === "function" && tamoHello(); // (asked once: he says it only one time)
+      if (words) return words;
       if (fact(shopFact(id, "short"))) return (factSet(shopFact(id, "short"), 0), S.missing);
       return first ? S.hello[from] || S.hello[""] : { warm: "Good to see you. What do you need?", cold: "What do you want?", angry: "Make it quick.", afraid: "Take a look. Please." }[mindMood(id)] || S.hello[""];
     },

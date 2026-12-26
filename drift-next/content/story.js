@@ -35,13 +35,13 @@ const GUN_NOTES = {
     sethe: "Tamo has a gun, at the Exchange in the Well. It used to be Sethe's.",
     eyes: "Tamo has a gun, at the Exchange in the Well.",
   },
-  price: { eyes: "PAY. Tamo wants thirty cells for the gun. I can sell him things." },
-  poker: { eyes: "PAY. I can win cells at Kesh's card table, in the bar." },
+  price: { eyes: () => (fact("tamo.half") ? "PAY. Tamo wants fifteen cells, because I free the gun myself. I can sell him things." : "PAY. Tamo wants thirty cells for the gun. I can sell him things.") },
+  poker: { eyes: "PAY. Kesh, in the bar, lends cells. I can win some at his card table too." },
   secret: { eyes: "PRESS HIM. Tamo tells the guards who sells him what. He won't want people to hear that." },
   back: { eyes: "SNEAK. When Tamo's kettle sings he goes to the back room. Then nobody watches the counter." },
 };
 const storyKnown = () => Object.keys(GUN_NOTES).filter(k => fact("story.knows." + k));
-const noteOf = k => { const N = GUN_NOTES[k]; return N[fact("story.knows." + k)] || N.eyes || Object.values(N)[0]; }; // prettier-ignore
+const noteOf = k => { const N = GUN_NOTES[k]; return val(N[fact("story.knows." + k)] || N.eyes || Object.values(N)[0]); }; // prettier-ignore
 addJob("hood", {
   name: "The man in the hood",
   notes: [
@@ -57,7 +57,7 @@ addJob("hood", {
 });
 addJob("gun", {
   name: "A gun",
-  notes: [[() => fact("story.gunWanted"), "He won't go without a gun. I have to get one."], [() => !!fact("heist.again") && !fact("story.gunShown"), "The guards took my gun, and sold it to Tamo."], ...Object.keys(GUN_NOTES).map(k => [() => !!fact("story.knows." + k), () => noteOf(k)])],
+  notes: [[() => fact("story.gunWanted"), "He won't go without a gun. I have to get one."], [() => !!fact("heist.again") && !fact("story.gunShown"), () => (fact("heist.again") === "lost" ? "My gun is back at Tamo's." : "The guards took my gun, and sold it to Tamo.")], ...Object.keys(GUN_NOTES).map(k => [() => !!fact("story.knows." + k), () => noteOf(k)])],
   ends: { shown: "It lay on his table. He gave it back." },
   places: {},
 });
@@ -72,7 +72,7 @@ const gunKeeper = back => ({
 }); // prettier-ignore
 // Kesh, at his table
 const gunKesh = no => ({
-  gun: { run: () => (asked("kesh")(), storyKnow("pawn", "kesh"), storyKnow("poker", "kesh")), say: ["Tamo has one, at the Exchange. He wants thirty cells for it.", "You can win thirty cells here. Sit down with me."], opts: [no] },
+  gun: { run: () => (asked("kesh")(), storyKnow("pawn", "kesh"), storyKnow("poker", "kesh")), say: ["Tamo has one, at the Exchange. He wants a lot of cells for it.", "I lend cells. Or win some from me, at cards."], opts: [...keshGunLoan(), no] },
 }); // prettier-ignore
 // Hale, on the floor by the stair in the Well
 function askHale() {
@@ -103,11 +103,11 @@ function gunWay() {
 function gunTask() {
   if (fact("tamo.won") && !fact("tamo.up")) return fact("tamo.won") === "stolen" ? "Take the lift down from Tamo's back room, and free your gun" : "Follow Tamo to his back room";
   const n = `${QUEST.cells || "none"}`;
-  if (fact("tamo.up")) return `Tamo has your gun again. He wants 30 cells, you have ${n}`;
+  if (fact("tamo.up")) return `Tamo has your gun again. He wants ${tamoPrice()} cells, you have ${n}`;
   if (!fact("story.knows.pawn")) return "Get a gun. Ask Brakka in the bar who sells one";
   if (!fact("tamo.asked")) return "Get a gun: ask Tamo, at the Exchange in the Well";
   if (!fact("tamo.jam")) return TAMO.step === "run" ? "The chain brings your gun up. Wait at the counter" : "Pull the lever on Tamo's counter, to bring the gun up";
-  const ways = [`pay Tamo 30 cells (you have ${n})`];
+  const ways = [`pay Tamo ${tamoPrice()} cells (you have ${n}${QUEST.cells < tamoPrice() && fact("tamo.half") && !keshOwed() ? ", and Kesh in the bar lends" : ""})`];
   if (fact("story.knows.secret")) ways.push("tell him you know his secret");
   if (fact("story.knows.back")) ways.push("slip past when his kettle sings");
   if (!fact("story.knows.secret") && fact("tamo.other")) ways.push("ask Hale, by the stair, about him");

@@ -245,28 +245,34 @@ function tamoActStop() {
 const tamoStep = k => ((TAMO.step = k), (TAMO.st = 0));
 
 // ---------- what he says about the gun ----------
-const TPRICE = 30;
+const TPRICE = 30, THALF = 15; // prettier-ignore
+// what he asks now: half, once you have said that you must free it yourself; and half for a gun he bought off the guards
+const tamoPrice = () => (fact("tamo.half") || fact("tamo.up") ? THALF : TPRICE);
+const tamoCells = () => (tamoPrice() === THALF ? "fifteen cells" : "thirty cells");
 const tamoWants = () => typeof gunAsk === "function" && gunAsk(); // you are after a gun
 function tamoTalk() {
   const p = HEIST.p,
     again = !!fact("tamo.up"),
     jam = !!fact("tamo.jam") && !again,
     asked = !!fact("tamo.asked") && !again,
-    can = QUEST.cells >= TPRICE,
     knows = !!fact("story.knows.secret"),
     mad = fact("heist.mad");
   let then = null;
+  // (h: he asks half by now. At most three answers and one to leave)
   const go = f => () => (then = f),
-    pay = ["Here are thirty cells", "pay", go(() => tamoDeal("bought")), { need: () => can }],
+    pay = h => [`Here are ${h ? "fifteen" : "thirty"} cells`, "pay", go(() => tamoDeal("bought")), { need: () => QUEST.cells >= (h ? THALF : TPRICE) }],
     press = ["You tell the guards who sells you what", "press", go(() => tamoDeal("secret")), { need: () => knows }],
-    ways = [
-      pay,
-      askOnce("poor", "I don't have thirty cells", "poor", null, { need: () => !can }),
+    waysAt = h => [
+      pay(h),
+      ...(h ? [] : [["I have to free it myself. Ask less", "half"]]),
       press,
       askOnce("other", "Is there another way?", "other", null, { need: () => !knows }),
-      ["Open up, or I'll hurt you", "threat", go(() => heistShout("threat")), { need: () => !mad }],
+      ["Open up, or I'll hurt you", "threat", go(() => heistShout("threat")), { need: () => !mad && (h || QUEST.cells < TPRICE) }],
       ["Let me think about it", "think"],
-    ];
+    ],
+    half = !!fact("tamo.half"),
+    ways = waysAt(half),
+    waysHalf = waysAt(true);
   PUT_ONCE.clear();
   shopStop(p);
   factSet("shop.tamo.met");
@@ -282,15 +288,15 @@ function tamoTalk() {
         },
         gun: { run: () => (storyKnow("pawn", "eyes"), storyKnow("price", "eyes"), factSet("tamo.asked", true), (then = tamoLever)), say: ["I have one. Thirty cells, and it's yours.", "It hangs in the store below. Pull that lever, and the chain brings it up."], next: null },
         lever: { run: go(tamoLever), say: ["Your gun is still in the store below. Pull the lever, here on the counter."], next: null },
-        jam: { run: () => factSet("tamo.told", true), say: ["The chain has jammed. Your gun is stuck on it, down in the store.", "Give me the thirty cells, and I let you down to free it."], opts: ways },
-        back: { say: [mad ? "I remember what you did. The price is still thirty cells." : "The chain is still stuck. Thirty cells, and I let you down."], opts: ways },
-        poor: { run: () => storyKnow("poker", "tamo"), say: ["Then sell me something. Or win it: Kesh plays cards for cells, in the bar."], opts: ways },
-        other: { run: () => factSet("tamo.other", true), say: ["Not with me. I'm an honest man, ask anybody.", "Well. Don't ask old Hale."], opts: ways },
+        jam: { run: () => factSet("tamo.told", true), say: ["The chain has jammed. Your gun is stuck on it, down in the store.", "Give me the thirty cells, and I let you down to free it yourself."], opts: ways },
+        back: { say: [mad ? "I remember what you did. The price is still " + tamoCells() + "." : `The chain is still stuck. ${half ? "Fifteen" : "Thirty"} cells, and I let you down.`], opts: ways },
+        half: { run: () => (factSet("tamo.half", true), storyKnow("poker", "tamo")), say: ["True. You do the work, so you pay half. Fifteen cells.", ...(QUEST.cells >= THALF ? [] : ["Too much? Kesh lends cells, in the bar. Or sell me something."])], opts: waysHalf },
+        other: { run: () => factSet("tamo.other", true), say: ["Not with me. I'm an honest man, ask anybody.", "Well. Don't ask old Hale."], get opts() { return fact("tamo.half") ? waysHalf : ways; } },
         think: { say: ["Think, then. My kettle will sing in a minute, and I want my tea."], run: go(() => (HEIST.next = HEIST.t + 7)), next: null },
-        pay: { say: ["Thirty. Good. Come round the counter, I'll let you down."], next: null },
+        pay: { say: ["Good. Come round the counter, I'll let you down."], next: null },
         press: { say: ["Quiet! Who told you that?", "Take the gun. Come round the counter. And never say that again."], next: null },
         threat: { say: ["..."], next: null },
-        again: { say: ["The guards took your gun, and I bought it from them.", "Thirty cells, and you have it back."], opts: [pay, press, ["Let me think about it", "think"]] },
+        again: { say: [fact("heist.again") === "lost" ? "Your gun came back to me. Everything does." : "The guards took your gun, and I bought it from them.", "Fifteen cells, and you have it back."], opts: [pay(true), press, ["Let me think about it", "think"]] },
       },
     },
     () => {
@@ -300,7 +306,7 @@ function tamoTalk() {
   ); // prettier-ignore
 }
 // it is a deal: he takes you to the way down. how: "bought" or "secret". (The trade screen may call it too: see TAMO_WARE)
-function tamoDeal(how, paid = how === "bought" ? TPRICE : 0) {
+function tamoDeal(how, paid = how === "bought" ? tamoPrice() : 0) {
   if (fact("tamo.up")) return paid ? shopPay("tamo", paid, () => tamoAgain(how)) : tamoAgain(how);
   factSet("tamo.won", how);
   factSet("heist.paid", paid);

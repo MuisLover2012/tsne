@@ -42,7 +42,7 @@ addPlaceSteps("well", function* () {
     hall = (name, y0, y1, amb) => room(name, [X0 - 0.2, Z0 - 0.2, X1 + 0.18, Z1 + 0.2, y0, y1], amb);
   // the car first: it stands in the shaft, whose rooms it goes through
   const car = room("car", [56.2, 0.4, 59.1, 3, D - 1, D + 2.7], [0.05, 0.05, 0.07]),
-    pawn = room("pawn", [PAWN.x0 - 0.2, PAWN.z0 - 0.2, PAWN.x1 + 0.2, PAWN.z1 + 0.35, -0.5, 2.9], [0.07, 0.055, 0.035]), // (before the plaza, whose bounds go over it)
+    pawn = room("pawn", [PAWN.x0 - 0.2, PAWN.z0 - 0.2, PAWN.x1 + 0.2, PAWN.z1 + 0.35, -0.5, 2.9], [0.03, 0.042, 0.075]), // (before the plaza, whose bounds go over it)
     pawnup = typeof TUP === "object" ? room("pawnup", [TUP.x0 - 0.2, TUP.z0 - 0.2, TUP.x1 + 0.2, TUP.z1 + 0.07, TUP.y0 + 0.02, TUP.y1 + 0.2], [0.03, 0.026, 0.03]) : null, // (the dark over the shop: content/grand/tamo.js)
     pawnback = room("pawnback", [PBACK.x0, PBACK.z0 - 0.2, PBACK.x1 + 0.2, PBACK.z1 + 0.1, -0.5, 2.7], [0.055, 0.042, 0.032]), // (content/heist.js)
     crawl = room("crawl", [VENT.x0 - 0.1, PBACK.crawl[0] - 0.1, PBACK.x0, -5.95, -0.3, 1.5], [0.03, 0.026, 0.026]),

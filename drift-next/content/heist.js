@@ -291,6 +291,8 @@ function heistBell(dt) {
 }
 function heistOpen() {
   Object.assign(HEIST, { place: PLACE, mode: "front", t: 0, next: 12, seen: 0, sus: 0, warn: 0, warned: 0, bell: 0, step: 0, light: 0.6, free: false, down: 0, downTo: 0 });
+  // (your gun is gone without a cell: sold, or left somewhere. It is back with him, once, and as the story's own)
+  if (tamoWants() && !gearHas("tack")) heistAgain("lost");
   // the gun the guards took off you and sold him: it lies on his desk
   const g = (HEIST.gun = gearMake("tack"));
   gearSet(g, HDESK, 0.4);
@@ -378,10 +380,10 @@ function heistSlats(dt) {
   if (H.down === 1) sfx("ironHit", [PAWN.hatch, 1, PAWN.cage], 0.6);
 }
 // the lane guards took it off you, or you left it in their locker: they sell what they take, and he buys
-function heistAgain() {
+function heistAgain(why) {
   if (!fact("heist.gun") || gearHas("tack") || fact("story.gunShown")) return;
   LEDGER.facts["heist.gun"] = LEDGER.facts["gun.way"] = undefined;
-  factSet("heist.again");
+  factSet("heist.again", why || true);
   factSet("tamo.up", true);
   if (/robbed|missing/.test(fact("heist.tamo"))) factSet("heist.tamo", "even");
 }
@@ -413,7 +415,7 @@ function heistRow() {
   }
 }
 // the trade screen (js/40-trade.js): the gun lies among his goods once the chain has jammed, and his secret is something to use on him
-SHOPS.tamo.extra = () => (heistAsked() ? [{ thing: "tack", gun: true, full: TPRICE, least: TPRICE, say: "It hangs on the jammed chain, in the store below. Pay, and he lets you down to free it.", note: "In the store", got: o => worldWhen(() => !TALK.on, () => (tamoDeal("bought", 0), factSet("heist.paid", o.cells))) }] : []); // prettier-ignore
+SHOPS.tamo.extra = () => (heistOften() ? [{ thing: "tack", gun: true, full: tamoPrice(), least: tamoPrice(), say: fact("tamo.up") ? "Your own gun. It came back to him." : "It hangs on the jammed chain, in the store below. Pay, and he lets you down to free it.", note: fact("tamo.up") ? "It came back" : "In the store", got: o => worldWhen(() => !TALK.on, () => (tamoDeal("bought", 0), factSet("heist.paid", o.cells))) }] : []); // prettier-ignore
 TRADE_KNOW.tamo = {
   pieces: () => (heistAsked() && fact("story.knows.secret") ? [{ id: "secret", name: "He tells the guards", say: "He tells the guards who sells him what. Nobody in the Well may know." }] : []),
   press: () => (worldWhen(() => !TALK.on, () => tamoDeal("secret")), { shut: true, ok: true, say: "Quiet! Take the gun. And never say that again." }),

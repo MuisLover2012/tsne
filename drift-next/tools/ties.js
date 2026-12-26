@@ -104,7 +104,8 @@ const TESTS = {
   },
   "a gun the law took before he saw it can be had again"() {
     begin("well", [11.6, -7.6, -1.57], { "story.gunWanted": true, "heist.gun": "stolen" });
-    return [shelf("tamo").includes("tack") && (gearGive("arm.skip"), storyGun()) === "arm.skip", storyGun()];
+    const n = shelf("tamo").filter(t => t === "tack").length, r = TRADE.his.find(r => r.thing === "tack") || {}; // (once, and as his own ware: not as an ordinary one beside it)
+    return [n === 1 && !!r.gun && r.full === 15 && (gearGive("arm.skip"), storyGun()) === "arm.skip", n, r.full, storyGun()];
   },
   "a gun in the hand: a word, then the stop; what is forbidden stays with them"() {
     begin("well", [25, 0, 0], { "story.gunShown": true });

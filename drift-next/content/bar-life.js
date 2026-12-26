@@ -393,13 +393,19 @@ function keeperTalk() {
     if (mood === "calm" || mood === "warm") cup.push(["A cup. I'll pay after", "after", () => barOrder(false)]);
     else cup.push(["A cup. I'll pay after", "no"]);
   }
-  const ask = [["Who is the man in the hood?", "who"], ["What about Kesh's table?", "kesh"], ["I need a gun", "gun", null, { need: () => gunAsk() && !fact("story.asked.keeper") }], ["Nothing", null]];
+  // (at most three answers and one to leave: how you pay for a cup comes after you ask for one, and who he is only until you have met him)
+  const no = ["Nothing", null],
+    gun = ["I need a gun", "gun", null, { need: () => gunAsk() && !fact("story.asked.keeper") }],
+    who = ["Who is the man in the hood?", "who", null, { need: () => !fact("story.gunWanted") }],
+    kesh = ["What about Kesh's table?", "kesh"],
+    drink = cup.length ? [["A cup of something", "cup"]] : [];
   personLook(k, "you");
   k.nod = 1;
   talkOpen(k, {
     start: owes ? "owes" : "hello",
     nodes: {
-      hello: { say: [{ warm: "You. Good. Same again?", calm: "What'll it be?", cold: "Cells first. Then the cup.", angry: "You've some nerve, standing there.", afraid: "Take what you want. Then go." }[mood]], opts: [...cup, ...ask] }, // prettier-ignore
+      hello: { say: [{ warm: "You. Good. Same again?", calm: "What'll it be?", cold: "Cells first. Then the cup.", angry: "You've some nerve, standing there.", afraid: "Take what you want. Then go." }[mood]], opts: [gun, ...drink, who, kesh, no] }, // prettier-ignore
+      cup: { say: ["One cell."], opts: [...cup, no] },
       owes: {
         say: [K.told ? "You walked out on a cup. Folk heard about that." : "That cup's not paid."],
         opts: [
@@ -415,9 +421,9 @@ function keeperTalk() {
       thanks: { say: ["That's how it's done."] },
       later: { say: ["Later gets longer every time I hear it."] },
       what: { say: ["Get off my counter."] },
-      who: { say: barTrust("keeper", 50) ? ["He's been here two days. He's polite, and he's scared.", "He never takes his hand off that case. Be kind to him."] : ["Two days he's been sitting there. He's looking for a runner. More I don't know."], opts: [...cup, ...ask.slice(1)] }, // prettier-ignore
-      ...gunKeeper([...cup, ask[3]]),
-      kesh: { say: barTrust("keeper", 50) ? ["Kesh deals. When he's losing, watch his right hand, not his face.", "You didn't hear that from me."] : ["Kesh deals. People lose. I sell to both."], opts: [...cup, ask[0], ask[2], ask[3]] }, // prettier-ignore
+      who: { say: barTrust("keeper", 50) ? ["He's been here two days. He's polite, and he's scared.", "He never takes his hand off that case. Be kind to him."] : ["Two days he's been sitting there. He's looking for a runner. More I don't know."], opts: [...drink, kesh, no] }, // prettier-ignore
+      ...gunKeeper([...drink, kesh, no]),
+      kesh: { say: barTrust("keeper", 50) ? ["Kesh deals. When he's losing, watch his right hand, not his face.", "You didn't hear that from me."] : ["Kesh deals. People lose. I sell to both."], opts: [gun, ...drink, who, no] }, // prettier-ignore
     },
   }, () => personLook(k, null)); // prettier-ignore
 }
@@ -439,9 +445,11 @@ const KESH_USUAL = { kesh: 120, vash: 90, imre: 90 };
 // what Kesh lends, and what he wants back, in cells. The debt is the fact `card.debt` (cells you owe him, 0 when paid), `card.debtLate` once he has
 // waited too long: then nobody deals to you, he says it for the whole bar to hear, and others may ask you for it (NOTES-4)
 const KESH_LOAN = { gives: 10, wants: 13, more: 3, patience: 600 };
+const GUN_LOAN = { gives: 15, wants: 18, words: "Eighteen" }; // (while you need a gun: enough for it whatever you have, and it goes into your pocket, not on the table)
 const keshOwed = () => fact("card.debt") || 0;
-function keshLend() {
-  factSet("card.debt", KESH_LOAN.wants);
+const keshGunLoan = () => (keshOwed() || mindMood("kesh") === "angry" ? [] : [[`Lend me ${GUN_LOAN.gives} cells`, "gunloan"]]);
+function keshLend(L = KESH_LOAN) {
+  factSet("card.debt", L.wants);
   factAdd("card.loans");
   MINDS.keep.debtAt = MINDS.clock;
 }
@@ -627,18 +635,20 @@ Object.assign(CARD_HOST, {
       ban = (MINDS.keep.ban || 0) > MINDS.clock,
       least = mood === "angry" || mood === "cold" ? 4 : 2,
       buy = n => [`Put in ${n} cells: ${n * CARDS.per} chips`, null, () => (BARS.buy = n)],
-      sums = [...new Set([Math.max(least, 4), 8, Math.min(has, 16)])].filter(n => n <= has && n >= least).sort((a, b) => a - b).slice(-3),
+      sums = [...new Set([Math.max(least, 4), 8, Math.min(has, 16)])].filter(n => n <= has && n >= least).sort((a, b) => a - b).slice(gunAsk() ? -1 : -3),
       no = ["Not tonight", null],
       owe = keshOwed(),
       late = fact("card.debtLate"),
-      lend = !owe && mood !== "angry" && !ban ? [[`Lend me ${KESH_LOAN.gives} cells`, "lend"]] : [],
+      lend = gunAsk() ? keshGunLoan() : !owe && mood !== "angry" && !ban ? [[`Lend me ${KESH_LOAN.gives} cells`, "lend"]] : [],
       pay = owe && has >= owe ? [[`Here is what I owe: ${owe} cells`, "paid"]] : [],
       short = has < least || (late && has < owe),
       work = short && !lend.length && keshHasWork() ? [[owe ? "Then let me work it off" : "Is there work, then?", "work"]] : [], // (content/jobs.js: never a table with no way on)
       rich = Object.values(CARD_HOST.bank()).filter(n => n > 0).length;
     BARS.buy = BARS.lent = 0;
     const gun = ["Where does somebody get a gun?", "gun", null, { need: () => gunAsk() && !fact("story.asked.kesh") }], // (content/story.js)
-      seats = [...pay, ...sums.map(buy), ...lend, ["How does it go?", "how"], gun, no];
+      seats = gunAsk() // (at most three and one to leave)
+        ? [gun, ...pay, ...lend, ...sums.map(buy), ["How does it go?", "how", null, { need: () => !!fact("story.asked.kesh") }], no]
+        : [...pay, ...sums.map(buy), ...lend, ["How does it go?", "how"], no];
     personLook(k, "you");
     talkOpen(k, {
       start: late ? "late" : ban ? "ban" : !rich ? "dry" : has < least ? "poor" : "a",
@@ -649,6 +659,7 @@ Object.assign(CARD_HOST, {
         beats: { say: ["Pair, two pair, three. Straight, flush, full house, four. Ace is the top card."], opts: seats.filter(o => o[1] !== "how") },
         poor: { say: [least > 2 ? "Four cells, from you. Come back when you have them." : "Come back when you've cells."], opts: [...lend, ...work, gun, no] },
         ...keshWork(no),
+        gunloan: { say: [`Fifteen now, for your gun. ${GUN_LOAN.words} back. I do ask for it.`], opts: [["Give me the fifteen", null, () => (keshLend(GUN_LOAN), barPay(-GUN_LOAN.gives))], ["No", null]] },
         lend: { say: [`Ten now. ${KESH_LOAN.wants} back. I do ask for it.`], opts: [["Give me the ten", null, () => (keshLend(), (BARS.buy = Math.min(has, 2)), (BARS.lent = KESH_LOAN.gives))], ["No. My own cells", "again"]] }, // prettier-ignore
         again: { say: ["As you like."], opts: seats.filter(o => o[1] !== "lend") },
         paid: { run: () => (barPay(owe), keshPaid()), say: ["All of it. Good. Then we're friends again."], opts: [no] },

@@ -147,11 +147,11 @@ const say = (ok, what, more = "") => (ok || bad++, console.log((ok ? "ok    " : 
     const r = await run(() => {
       const up = { "tamo.up": true, "tamo.won": "bought", "heist.gun": "bought", "gun.way": "bought", "pledge.gun": "yours" }, out = {}; // prettier-ignore
       const get = f => { fresh(34, up); heistAgain(); tamoAfter(); f(); return [fact("heist.gun"), gearHas("tack"), !!fact("heist.again"), QUEST.cells].join(); }; // prettier-ignore
-      out.pay = get(() => { PLACE.uses.find(u => u.name === "Tamo").go(); out.no = pickT("Here are thirty"); endTalk(); S(4); }); // prettier-ignore
+      out.pay = get(() => { PLACE.uses.find(u => u.name === "Tamo").go(); out.no = pickT("Here are fifteen"); endTalk(); S(4); }); // prettier-ignore
       out.steal = get(() => { bodyPlace(12.5, -12.6, 2.2, 0); out.row = row("Your gun"); out.seen = !HEIST.gun.hidden; PLACE.uses.find(u => u.name === "Your gun").go(); S(1); }); // prettier-ignore
       return out;
     });
-    say(r.pay === "bought,1,false,4" && r.steal === "stolen,1,false,34" && r.row === "Take it back" && r.seen, "the guards took it: he sells it again, or it lies on his desk", r);
+    say(r.pay === "bought,1,false,19" && r.steal === "stolen,1,false,34" && r.row === "Take it back" && r.seen, "the guards took it: he sells it again, or it lies on his desk", r);
   }
   if (want("save")) {
     const r = await run(() => {
