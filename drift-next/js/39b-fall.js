@@ -1,7 +1,7 @@
 // ===== fall: from the quiet lane to the crawl space. He sits and talks; the big ship puts out the stars; one blow; they cut the lock and take him =====
 // Also here: the airlock (hatchDress, lockRoom), the big ship seen from outside (bigHullSteps, BIGHULL), the way up in its shadow (fallShadowOpen).
 // FALL is where it is up to. Steps are those of js/39-adrift.js: "quiet" = the big ship comes, "hook" = boarded. Words: content/meets.js.
-// Facts: fall.taken, gave ("ring" "key"), saw ("face" "boots"), breath ("held" "slipped"), trust, gun (you pushed), hob, bag, choice, shadow ("dark" "lit").
+// Facts: fall.taken, gave ("ring" "key"), saw ("face" "boots"), breath ("held" "slipped"), trust, gun (you pushed), bag, choice, shadow ("dark" "lit").
 const FALL = { eye: null, s: -1, lean: 0, push: -1, panel: 0, panelTo: 0, torch: 0, hit: 0, eclipse: 0, big: null, glass: [], docked: false, wheel: 0, yaw0: 0, look: 0, held: true }; // prettier-ignore
 const fallFact = (k, v) => (v === undefined ? fact("fall." + k) : factSet("fall." + k, v));
 const fallTrusts = () => (fact("with.view") || 0) >= 0 && fact("adrift.word") !== "no" && fact("with.truth") !== "lied" && fact("bar.man") !== "angry";
@@ -265,11 +265,8 @@ function* fallBuild(P, helm, hold, K) {
   // what he gives you
   F.ring = part("ad ring", hold, [0, -9, 0], b => { for (let i = 0; i < 10; i++) b(0.0105, -0.0045, -0.0045, 0.0145, 0.0045, 0.0045, [0.85, 0.62, 0.26], { ...S, turn: [0, 0, (i / 10) * 6.2832], pivot: [0, 0, 0] }); b(-0.007, 0.011, -0.007, 0.007, 0.021, 0.007, [0.3, 0.75, 0.8], { ...S, glow: 0.06 }); }, { hidden: true }); // prettier-ignore
   F.key = part("ad key", hold, [0, -9, 0], b => (b(-0.008, -0.045, -0.003, 0.008, 0.045, 0.003, [0.7, 0.7, 0.74], S), b(-0.02, 0.03, -0.004, 0.02, 0.055, 0.004, [0.18, 0.18, 0.22], S), b(-0.012, -0.04, -0.005, -0.004, -0.02, 0.005, [0.95, 0.6, 0.2], { ...S, glow: 0.1 })), { hidden: true });
-  // his bag, left by the fold-down seat; Hob's mark on the plate beside the helm's way
+  // his bag, left by the fold-down seat
   F.bag = part("ad bag", helm, [0.98, 0, -1.4], b => (b(-0.17, 0, -0.1, 0.17, 0.26, 0.1, [0.26, 0.2, 0.17], { kind: "cloth", solid: false }), b(-0.175, 0.17, -0.105, 0.175, 0.28, 0.105, [0.33, 0.25, 0.2], { kind: "cloth", solid: false }), b(-0.02, 0.14, 0.1, 0.02, 0.2, 0.112, RIM, S), b(-0.15, 0.28, -0.012, 0.15, 0.31, 0.012, [0.2, 0.15, 0.13], S)));
-  hold.box(-0.215, 1.34, -0.93, -0.195, 1.5, -0.68, [0.45, 0.42, 0.4], { ...S, wear: 1 });
-  for (const [z, l, t] of [[-0.86, 0.05, 0.12], [-0.825, 0.055, 0.08], [-0.79, 0.048, 0.14], [-0.755, 0.052, 0.1]]) hold.box(-0.219, 1.42 - l, z - 0.004, -0.214, 1.42 + l, z + 0.004, [0.85, 0.8, 0.7], { ...S, rim: 0, turn: [t, 0, 0] });
-  hold.box(-0.2192, 1.385, -0.875, -0.214, 1.393, -0.725, [0.85, 0.8, 0.7], { ...S, rim: 0 });
   yield;
   const mesh = yield* bigHullSteps(), thing = spaceThing(mesh, [0, -9e4, 0], [0, 0, 0], { still: false, hidden: true, noShade: true });
   P.space.things.push(thing);
@@ -301,35 +298,21 @@ function fallReady() {
 
 // ---------- the lane: he comes forward, sits beside you, and talks ----------
 const FALL_SEAT = { x: 1.42, z: -1.2, yaw: 0.75, h: 0.47 };
-const fallLines = () => {
-  const gun = fact("heist.gun") || fact("story.gunHow");
-  return gun === "bought" ? "You paid Tamo's price for that thing. Nobody pays Tamo's price."
-    : gun === "traded" ? "You haggled him down. I heard he sat there for an hour afterwards."
-    : gun === "stolen" ? "You never paid for that gun. I'm not asking. I just like to know who I sit beside."
-    : gun === "secret" || gun === "blackmail" ? "You frightened that gun out of him. With words. I used to do that for a living."
-    : gun === "force" ? "You took that gun out of his hands. He'll dream of you."
-    : "I haven't sat down since the Well."; // prettier-ignore
-};
+const fallLines = () => (["stolen", "force"].includes(fact("story.gunHow")) ? "I still think about how you got that gun." : "I haven't sat down since the Well.");
 const FALL_TALK = () => ({
   start: "hello",
   nodes: {
     hello: {
-      say: [fallLines(), "Listen to that. Nothing at all. I'd forgotten there was nothing."],
+      say: [fallLines(), "Listen. There's nothing out there at all."],
       opts: [
-        ["What is in the package?", "what"],
-        ["Who are you running from?", "who"],
-        [fact("story.hobShip") || fact("fall.hob") ? "Hob arranged this ship. Did you know?" : "Who paid for this ship? It wasn't me", "ship"],
-        ["The lane guard looked away too easily", "guard", null, { need: () => isFrom("guard"), tag: "Guard" }],
-        ["You talk like the upper rings", "ring", null, { need: () => isFrom("fallen"), tag: "Fallen house" }],
-        ["Her drive has been mended by somebody good. Lately", "drive", null, { need: () => isFrom("tinker"), tag: "Tinker" }],
+        ["Where will you go, when we arrive?", "where"],
+        ["Did you know the others well?", "others"],
+        ["Try to sleep", "sleep"],
       ],
     },
-    what: { say: ["Something old that thinks. I was told not to talk to it.", "I talked to it."], next: "ask" },
-    who: { say: ["I signed papers. That was all of it, signing papers. Then nine rings had no heat.", "I never went to look. So now I'm looking."], next: "ask" },
-    ship: { say: [fact("story.hobShip") ? "I paid him for a runner. I never paid him for a ship." : "It wasn't me either.", "...That should worry us more than it does."], next: "ask" },
-    guard: { say: ["Then you saw it too. Somebody paid for that gap."], next: "ask" },
-    ring: { say: ["So do you, when you're tired. I won't ask which house."], next: "ask" },
-    drive: { say: ["For whom, I wonder. Not for a runner who's behind on the rent."], next: "ask" },
+    where: { say: ["Wherever it goes. I've nobody else to look after."], next: "ask" },
+    others: { say: ["Ten years at one table. I know how each of them took their tea.", "I didn't go to one funeral. I was hiding."], next: "ask" },
+    sleep: { say: ["I'd like to. I listen to it instead."], next: "ask" },
     ask: {
       say: ["If they come for me. Would you give me up?"],
       opts: [
@@ -993,9 +976,8 @@ function fallUses(K, hatch) {
     // the lock, from inside it
     row(LEVER, 1.9, () => (A.step === "suited" || F.docked) && lockInside() && lock().want === 1, "Shut the inner door", () => ((lock().want = 0), (lock().rate = 0.62), sfx("doorShut", lock().at, 1), adOnce("ears", () => worldAfter(1.6, () => (sfx("adhiss", lock().at, 0.35), !F.docked && adMuffle(1))))), { n: [-1, 0, 0], form: "fist", hold: 0.5 }), // prettier-ignore
     row(wheel, 2.0, () => (A.step === "suited" || F.docked) && lockInside() && shutIn() && !hatch.byHand && !A.venting, () => "Turn the wheel", () => { F.warn = 9; hatchTurn(hatch, -1, () => (F.docked ? fallAboard() : adVent(K, hatch))); sfx("adhiss", hatch.at, 0.5); }, { n: [0, 0, -1], form: "grip", hold: 0.05, s: 1 }), // prettier-ignore
-    // his things, and whose ship this is
-    row(() => [0.4, 0.28 + (F.bagUp || 0), -0.8], 1.9, () => adAt() >= 2 && !fallFact("bag") && !HELM.on, "Open his bag", () => { fallFact("bag", true); F.bag.hidden = true; sfx("cloth", F.bag.at, 1); hudTell("A council seal. A list of cold rings, each crossed out by hand. Berth Row is the next one, and it is not crossed out.", 7); }, { n: [0, 1, 0], hold: 0.8, d: 0.55 }), // prettier-ignore
-    row([-0.22, 1.42, -0.81], 1.7, () => adAt() >= 2 && !fallFact("hob"), "Look at the scratches", () => { fallFact("hob", true); if (!fact("story.hobShip")) factSet("story.hobShip", true); hudTell("Four strokes, and a line through them. Hob cuts that into every door that is paid for. This was his ship. He knew your lane, and your hour.", 7); }, { n: [-1, 0, 0], form: "flat", hold: 0.8 }), // prettier-ignore
+    // his things
+    row(() => [0.4, 0.28 + (F.bagUp || 0), -0.8], 1.9, () => adAt() >= 2 && !fallFact("bag") && !HELM.on, "Open his bag", () => { fallFact("bag", true); F.bag.hidden = true; sfx("cloth", F.bag.at, 1); hudTell("Notes and drawings. A list of eleven names, ten of them crossed out by hand. The last one must be his.", 7); }, { n: [0, 1, 0], hold: 0.8, d: 0.55 }), // prettier-ignore
   ];
 }
 // the light on the glass dies with the rest

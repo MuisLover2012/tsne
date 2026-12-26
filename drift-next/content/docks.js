@@ -441,15 +441,14 @@ function docksReady() {
   lockUses(PLACE.doors.dock, PLACE.doors.quay, "well", PLACE.lock, [-LOCK_TO[0], 0, -LOCK_TO[1]]);
   raidDocks();
   doorSet(PLACE.doors.quay, true);
-  hudTell("Berth 4. Walk with him.", 4);
+  hudTell("Your ship: Berth 4", 4);
 }
 // (the people of a place opened by itself are there a tick later)
 function docksMeet(m) {
   DOCKS.met = true;
   mateStart(m, [
-    { at: [-43, 13.4], r: 3, see: [-8, 3, -21], say: "The Holdfast lets its docks rot. The ships still come." },
-    { at: [-22, 12.5], r: 4, see: [-14, 0, -14], say: "They mend them where they hang.", secs: 3 },
-    { at: [-11, 12], r: 4.5, see: [-2, 1.4, 2], say: "Berth 4. That one. She's... old.", secs: 3 },
+    { at: [-43, 13.4], r: 3, say: "It's cold in here. Which one is yours?", secs: 3 },
+    { at: [-11, 12], r: 4.5, see: [-2, 1.4, 2], say: "That one? ...She looks like she's been everywhere.", secs: 3.2 },
   ]);
 }
 function docksTick(dt) {

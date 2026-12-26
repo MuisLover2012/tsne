@@ -6,7 +6,7 @@ const adNamed = () => fact("walk.named") === "man";
 const AD_MEETS = {
   // he was told the truth
   friend: {
-    quiet: "You told me the truth on the quay. So here is one back. I'm glad it's you.",
+    quiet: "You told me the truth on the quay. I'm glad it's you who flies.",
     big: "They don't send that for a package. Whatever happens now, do what I say.",
     come: "One seat warm. One man standing. Who flew her?",
     take: "Straight back. They said he'd stand like that. Bring him, and what he's holding.",
@@ -17,30 +17,20 @@ const AD_MEETS = {
   guards: {
     cast: ["gfront", "gother", "gfront"],
     get quiet() {
-      return adNamed() ? "You gave them my face, back on the lane. I've been wondering when they'd use it." : "You ran from those guards. They wrote you down while you ran.";
+      return adNamed() ? "You gave them my face, at the docks' door. I've been wondering when they'd use it." : "You ran from those guards. They have been looking for us since.";
     },
     big: "Guards don't own a thing like that. Somebody lent it to them.",
     get come() {
       return adNamed() ? "That's the face. Just as it was told to us, on the lane." : "Lane guard. Somebody ran from us today. Which of you was it?";
     },
-    take: "He's on the paper, the thing is on the paper. Nobody else is. Bring him.",
+    take: "He's on the list, and so is the case. Nobody else. Bring him.",
     loose: "Cut her loose. She never made the end of the lane. Write that.",
     them: "the guards, and whoever lends them that ship",
   },
-  // Hob arranged this ship, and somebody asked Hob
-  hob: {
-    cast: ["hfront", "hother", "gfront"],
-    quiet: "Your landlord stood on the quay when we left. He looked at us the way you look at a bill.",
-    big: "That was waiting. It knew the hour. Who knew the hour?",
-    come: "Hob said two would fly. I count one.",
-    take: "Hob's been paid, and he's sorry. He said to say so. Come on, sir.",
-    loose: "Leave the ship. Hob asked that much for the runner. If there's still a runner.",
-    them: "the ones who paid Hob",
-  },
   // you looked into the package, and it calls
   raiders: {
-    quiet: "It's ticking again. Since you opened it. I don't think it ticks for us.",
-    big: "It was calling. All this time, it was calling that.",
+    quiet: "It has been awake since you opened it. I think it's calling somebody.",
+    big: "So that's who it was calling.",
     come: "Hush. Hear it? Under his coat. It's glad to see us.",
     take: "Carefully. It wakes up when you shout. Bring him with it, it's used to him.",
     loose: "Leave the wreck. Nothing in it ticks any more.",
@@ -95,8 +85,7 @@ function adSum() {
   if (fact("walk.wanted")) know.push("The guards");
   if (f("homeAs") === "name") know.push("The quay. By tonight, all of the row");
   if (fact("fall.gave")) open.push(fact("fall.gave") === "ring" ? "His ring, in your pocket. It opens a door on that ship" : "The key to the package, in your pocket. They have the package, and you have the key");
-  if (fact("fall.hob")) open.push("Hob's mark was on the door plate. He bought that ship. For whom?");
-  if (fact("fall.bag")) open.push("A list of cold rings. Berth Row is next on it");
+  if (fact("fall.bag")) open.push("His notes. Eleven names, and every one of them crossed out but his");
   if (f("tin") === "taken") open.push("A dead runner's tin. A picture of three people, and berth 12");
   return [["Safe", safe], ["Not safe", not], ["Who knows you live", know.length ? know : ["Nobody"]], ["Still open", open]].filter(q => q[1].length); // prettier-ignore
 }

@@ -171,14 +171,12 @@ function hobAgain() {
         opts: [
           [`Here's the rent. ${owes} cells`, "paid", pay, { need: () => owes > 0 && QUEST.cells >= owes }],
           [`My share, Hob. ${fact("story.share")} cells`, "share", () => (jobCells(fact("story.share")), factSet("story.share", 0)), { need: () => fact("story.share") > 0 && laterOn() }],
-          ["You had that ship ready for us. You", "ship", null, { need: () => fact("story.hobShip") }],
           ["My door. Open it", "door", null, { need: () => out }],
           ["Give Ilse her berth back. I'll pay hers. Four cells", "ilse", () => (choicePay(4), factSet("row.putOut", ""), factSet("row.ilsePaid", true), mindDid("helped", "ilse")), { need: () => fact("row.putOut") === "ilse" && QUEST.cells >= 4 }],
           ["Mind how you go, Hob", null],
         ],
       },
       share: { say: ["You came back. ...I had it counted out. I'd have kept it, you know. Another week."] },
-      ship: { say: ["Ship? What ship. ...She was cheap. And you'd have walked round that dock all night.", "Half of what he gave me went into her tanks. Don't tell the row."] },
       paid: { say: ["All of it. I'll be damned.", "Thirty-one's yours. I'll even oil the door."] },
       door: { say: [fact("row.berth") === "given" ? "Somebody sleeps there now. Somebody who pays." : "New lock. Old debt."], opts: [["Then I'll sleep on my ship", null], [`Here. ${owes || 5} cells`, "paid", () => (owes ? pay() : (factSet("row.rent", "owed"), pay())), { need: () => QUEST.cells >= (owes || 5) }]] },
       ilse: { say: ["For Ilse? She never even liked you.", "I'll go and tell her."] },
@@ -207,125 +205,66 @@ const MAN_ACTS = {
   nod: [["look", "you"], ["nod"], ["wait", 1]],
 }; // prettier-ignore
 // he turns to you while you talk, and back to the door after
-const manTurn = on => { const m = choiceWho("man"); m.twistWant = on ? 0.45 : 0; m.leanWant = on ? 0.16 : 0.34; }; // prettier-ignore
+const manTurn = on => { const m = choiceWho("man"); m.leanWant = on ? 0.16 : 0.34; }; // prettier-ignore
 const manPart = tree => ({ ...tree, part: id => { const n = tree.nodes[id]; if (n.act) (actorRun("man", MAN_ACTS[n.act]), (choiceWho("man").shut = false)); } }); // prettier-ignore
 const manThinks = (n, key, v) => () => (n && factAdd("with.view", n), key && factSet(key, v));
-// his talk at the table: did Hob send you, two questions of his, and then: are you armed? `done(gun)`: true when you lay one down now
+// ---- the first talk: who he is, what is in the case, where it must go, why he needs you, and that you need a gun ----
+// your answer when he asks for a runner who belongs to nobody. A background has words of its own there, and he an answer to them
+const MAN_OWN = {
+  guard: ["I was a guard once. I know how they search a ship", "Then you know what to hide. Good."],
+  fallen: ["My house is gone. Nobody owns me", "Then we have both lost everybody. I'm sorry."],
+  thief: ["Nobody ever sees me leave", "That's what I need."],
+  choir: ["The Drift raised me. I belong to nobody", "Then nobody will come asking for you."],
+  hauler: ["I've carried freight for nine years. I can carry this", "It's heavier than it looks. I'll carry it."],
+  tinker: ["I mend my ship myself. No dock has touched her", "Then nobody has hidden anything in her. Good."],
+};
+const manOwns = () => [
+  ["My ship is old, but she's mine. Nobody tracks her", "armed", manThinks(1), { need: () => !Object.keys(MAN_OWN).some(isFrom) }],
+  ...Object.entries(MAN_OWN).map(([id, [words]]) => choiceOpt(id, words, "own" + id, manThinks(1))),
+];
+// `done(gun)`: true when you lay one down now
 function manTest(done) {
   const m = choiceWho("man"),
-    a = (id, n) => manThinks(n, "story.answer", id),
     K = MINDS.keep,
     up = ["Get up and leave", null, () => (K.left = true)], // (you can always go; he is still there when you come back)
-    asks = [
-      askOnce("why", "Why? Who's coming?", "why"),
-      askOnce("whereto", "Where would I get one?", "whereto"),
-      askOnce("cells", "With what cells?", "cells"),
-      askOnce("armed", "And you? Are you armed?", "armedyou"),
-      ["I'll find one", "go"],
-      ["Then get somebody else", "else", manThinks(-1)],
+    first = [
+      ["What do you want from me?", "want"],
+      askOnce("died", "How did they die?", "died"),
+      askOnce("mind", "A machine that thinks?", "mind"),
+      up,
+    ],
+    second = [...manOwns(), askOnce("pay", "What do I get?", "pay"), askOnce("after", "Is somebody after you?", "after"), up],
+    third = [
+      ["Yes. Here it is", "yes", () => (BARS.lay = true), { need: () => !!storyGun() }],
+      ["No. Where do I get one?", "gun", null, { need: () => !storyGun() }],
+      askOnce("need", "Why do we need one?", "need"),
+      up,
     ],
     tree = {
-      start: fact("story.gunWanted") ? "send" : K.left ? "again" : "hello",
+      start: K.left ? "again" : "hello",
       nodes: {
-        hello: {
-          act: "door",
-          say: ["Sit, if you're sitting. Don't look at the door. I do that.", "Did Hob send you?"],
-          opts: [
-            ["He did. He said you need a runner", "hob", a("hob", 1), { need: () => fact("row.job") !== "refused" }],
-            ["He did. I owe him rent", "rent", a("rent", 1), { need: () => fact("row.job") !== "refused" }],
-            ["He did. And you paid him well for it", "paidhob", a("paid", 1), { need: () => !!fact("story.hobPaid") }],
-            ["Nobody sends me", "nobody", a("nobody", fact("row.job") === "refused" ? 1 : 0)],
-            ["Who's asking?", "asking", a("who", 0)],
-            ["Hob who?", "hobwho", a("cheek", -1)],
-            choiceOpt("guard", "Back to the wall, eyes on the door. Who are you running from?", "xguard", a("guard", 1)),
-            choiceOpt("fallen", "You hold a cup like somebody else washes it. Upper rings", "xfallen", a("fallen", 0)),
-            choiceOpt("thief", "Your cells are on the left, inside. You touch them when you're afraid", "xthief", a("thief", 0)),
-            choiceOpt("choir", "You're counting under your breath. That's the long singing", "xchoir", a("choir", 1)),
-            choiceOpt("hauler", "You set that box down like it's asleep", "xhauler", a("hauler", 1)),
-            choiceOpt("tinker", "It ticks off the beat. That's no clock", "xtinker", a("tinker", 1)),
-            up,
-          ],
-        },
-        again: { act: "door", say: ["You came back. I counted on it. I had nobody else to count on.", "So. Did Hob send you, or not?"], opts: [["He did", "hob", a("hob", 0)], ["I'm here. Does it matter?", "nobody", a("nobody", 0)], up] },
-        hob: { act: "nod", say: ["He said somebody would come. He wouldn't say who. I liked that."], next: "one" },
-        rent: { act: "nod", say: ["Rent. ...Good. People who owe are on time."], next: "one" },
-        paidhob: { act: "back", say: ["He told you that? No. You asked him. Most people don't ask."], next: "one" },
-        nobody: { say: ["Then you're the first in here who says so out loud."], next: "one" },
-        asking: { act: "back", say: ["Somebody who's been sitting here since the lamps came on, with one cup."], next: "one" },
-        hobwho: { say: ["Big coat. Small pencil. Smells of soup.", "You're not a good liar. That's all right. I've known good ones."], next: "one" },
-        xguard: { act: "back", say: ["...You stand like them. But you came in alone. They never do."], next: "one" },
-        xfallen: { act: "back", say: ["Lower your voice. ...You had a house too, then. How long did it take before nobody knew your name?"], next: "one" },
-        xthief: { act: "back", say: ["And you tell me, instead of taking them. Why?", "...No. Don't answer. I'll take it as a kindness."], next: "one" },
-        xchoir: { act: "box", say: ["I don't sing. It's the only thing I know that's longer than a night."], next: "one" },
-        xhauler: { act: "box", say: ["You've carried things. ...Then you know they can be asleep."], next: "one" },
-        xtinker: { act: "box", say: ["Don't say that word in here. Not that loud.", "...You can hear it from there?"], next: "one" },
-        one: {
-          act: "door",
-          say: ["I'll ask you two things. There's no right answer. There are wrong ones.", "That door opens now, and somebody asks for me. What do you do?"],
-          opts: [
-            ["I've never seen you", "q1a", manThinks(1, "story.test1", "quiet")],
-            ["I get you out past the bar. There's a back door", "q1b", manThinks(1, "story.test1", "out")],
-            ["I hit the first one", "q1c", manThinks(0, "story.test1", "hit")],
-            ["Depends what they pay", "q1d", manThinks(-1, "story.test1", "pay")],
-            choiceOpt("guard", "I ask for their post number. They hate that", "q1e", manThinks(1, "story.test1", "guard")),
-            up,
-          ],
-        },
-        q1a: { act: "nod", say: ["Good. I've never seen you either."], next: "two" },
-        q1b: { act: "near", say: ["Locked. She has the key on her belt. ...But you looked."], next: "two" },
-        q1c: { say: ["And the second one?"], next: "two" },
-        q1d: { act: "back", say: ["At least I'd know the price."], next: "two" },
-        q1e: { act: "nod", say: ["Hah. ...Sorry. It's been some days since I did that."], next: "two" },
-        two: {
-          act: "box",
-          say: ["The other thing. This falls. It's open, and you're alone with it."],
-          opts: [
-            ["I shut it. It isn't mine", "q2a", manThinks(1, "story.test2", "shut")],
-            ["I look. I'd want to know", "q2b", manThinks(0, "story.test2", "look")],
-            ["I see what it would fetch", "q2c", manThinks(-2, "story.test2", "sell")],
-            ["Ask Brakka what I'd do. She knows me", "q2d", manThinks(2, "story.test2", "brakka"), { need: () => !!fact("bar.word") }],
-            ["I have your marker from Kesh. I didn't sell that either", "q2e", manThinks(2, "story.test2", "marker"), { need: () => !!fact("bar.marker") }],
-            ["You haven't slept for days. Let's start there", "q2f", manThinks(1, "story.test2", "sleep")],
-            up,
-          ],
-        },
-        q2a: { act: "nod", say: ["I didn't. I wish I had."], next: "armed" },
-        q2b: { act: "near", say: ["Yes. So did I. That's how I came to be sitting here."], next: "armed" },
-        q2c: { act: "back", say: ["Nothing. It would fetch nothing, and then it would fetch you."], next: "armed" },
-        q2d: { act: "nod", say: ["She threw me out twice. She doesn't lie, then."], next: "armed" },
-        q2e: { act: "back", say: ["He gave you that. For one bad hand. ...Tear it up. Please. Good."], run: () => factSet("bar.marker", undefined), next: "armed" },
-        q2f: { act: "back", say: ["Three watches. You can see that?"], next: "armed" },
-        armed: {
+        hello: { act: "box", say: ["I'm a scientist. I helped build a machine that thinks.", "It's in this case. The others who built it are all dead."], opts: first },
+        died: { act: "back", say: ["One after the other, in one year. I don't know who did it."], opts: first },
+        mind: { act: "box", say: ["Yes. It listens, and it learns. In good hands it could save a lot of people."], opts: first },
+        again: { act: "nod", say: ["You came back. Good. I still need a runner."], next: "want" },
+        want: { act: "near", say: ["I'm taking it to people who will use it well.", "I need somebody with a ship. No house, no tracker, no friends who talk."], opts: second },
+        pay: { act: "nod", say: ["Hob gets your rent from me. That was our deal.", "And there's more for you when we arrive."], opts: second },
+        after: { act: "door", say: ["Yes. I don't know who. I only know they're getting closer."], opts: second },
+        ...Object.fromEntries(Object.entries(MAN_OWN).map(([id, [, his]]) => ["own" + id, { act: "nod", say: [his], next: "armed" }])),
+        armed: { act: "near", say: ["One more thing. I won't go out there unarmed.", "Do you have a gun?"], opts: third },
+        need: { act: "back", say: ["There were two of us left. We went without one.", "Now there's only me."], opts: third },
+        yes: { act: "door", say: ["Lay it on the table. Slowly."] },
+        gun: {
           act: "near",
-          say: ["Last thing. Are you armed?"],
-          opts: [
-            ["Yes. Here", "yes", () => (BARS.lay = true), { need: () => !!storyGun() }],
-            ["Yes, but not where people can see it", "wait", null, { need: () => !!storyGun() }],
-            ["No", "send"],
-            ["I'm quicker without", "quick"],
-            ["Of course I am", "lie", manThinks(-1), { need: () => !storyGun() }],
-            up,
-          ],
+          run: () => (factSet("story.gunWanted", true), storyKnow("pawn", "man")),
+          say: ["The Exchange has one. It's here in the Well. Ask for Tamo.", "Bring it to me, and we leave."],
+          opts: [["I'll get it", "go"], askOnce("cells", "Why don't you buy it?", "cells")],
         },
-        yes: { act: "door", say: ["On the table. Slowly. As if it's a cup."] },
-        wait: { act: "nod", say: ["Good. Then you know this room. ...I still have to see it."], opts: [["Here, then", "yes", () => (BARS.lay = true)]] },
-        lie: { act: "near", say: ["Then lay it here.", "...No. I didn't think so."], next: "send" },
-        quick: { say: ["The last one said that. He was quick. He's still out there somewhere, going the same way as the rest of us."], next: "send" },
-        send: {
-          act: "near",
-          run: () => factSet("story.gunWanted", true),
-          say: ["I don't go into that lane with somebody unarmed. I did it once. There were two of us then.", "Come back with a gun."],
-          opts: asks,
-        },
-        why: { act: "door", say: ["I don't know. If I knew, I'd know which way to look."], opts: asks },
-        whereto: { say: ["If I knew that, I'd have one.", "People down here know things. They won't shout them."], opts: asks },
-        cells: { say: ["I had cells. Hob has them now.", "I'm not proud of it. Beg, win, borrow. I won't ask."], opts: asks },
-        armedyou: { act: "back", say: ["I signed a paper once, against carrying. A good paper. It got nine votes too many."], opts: asks },
-        go: { act: "door", say: ["I'll be here. I'm good at that by now."] },
-        else: { act: "back", say: ["There is nobody else. That's not praise."] },
+        cells: { act: "back", say: ["I gave Hob my last cells. I'm sorry."], opts: [["Then I'll get it", "go"]] },
+        go: { act: "nod", say: ["I'll wait here."] },
       },
       away: () => (K.left = true),
-    };
+    }; // prettier-ignore
   PUT_ONCE.clear();
   BARS.lay = false;
   personLook(m, "you");
@@ -335,13 +274,10 @@ function manTest(done) {
 // you sit down again, and you still have none
 function manEmpty(done) {
   const m = choiceWho("man"),
-    k = storyKnown().length,
-    shell = typeof gearHas === "function" && gearHas("tackshell"),
     asks = [
-      askOnce("nobody", "Nobody tells me anything", "nobody"),
-      askOnce("thirty", "It costs thirty cells", "thirty", null, { need: () => !!fact("story.knows.price") }),
-      askOnce("after", "Who is after you?", "after"),
-      askOnce("drink", "You haven't touched that cup", "drink"),
+      askOnce("where", "Where was it again?", "where"),
+      askOnce("cells", "I can't pay for it", "cells"),
+      askOnce("after", "Is somebody after you?", "after"),
       ["I'll be back", null],
     ];
   PUT_ONCE.clear();
@@ -350,41 +286,29 @@ function manEmpty(done) {
   talkOpen(m, manPart({
     start: "a",
     nodes: {
-      a: { act: "door", say: shell ? ["Put it away. Under the table.", "...It has no hammer. Even I can see that, and I only ever voted on them."] : [k > 2 ? "You know a lot by now. Your hands are still empty." : "You're back. Your hands are empty."], opts: asks },
-      nobody: { say: ["Who pours hears everything. Who begs sees everything.", "And who sits near you often talks louder than they think."], opts: asks },
-      thirty: { act: "back", say: ["Thirty. I spent that on supper once. ...I can't help you. I would."], opts: asks },
-      after: { act: "door", say: ["People I've never met. That's the worst kind. They only know my name."], opts: asks },
-      drink: { say: ["I paid for the chair. The cup came with it."], opts: asks },
+      a: { act: "near", say: ["You're back. Do you have the gun?"], opts: asks },
+      where: { say: ["In the Exchange, here in the Well. Ask for Tamo."], opts: asks },
+      cells: { act: "back", say: ["I have nothing left to give you. Sell something.", "Or ask around. Tamo must have a weak spot."], opts: asks },
+      after: { act: "door", say: ["Yes. I don't know who. I only know they're getting closer."], opts: asks },
     },
   }), () => (manTurn(false), sceneStart("manwait"), done())); // prettier-ignore
 }
-// how you came by it, as he sees it: { say: his words, opts: yours }
-const GUN_CAME = {
-  bought: { say: "You paid for this. All of it? ...Then you want something. Good.", view: 1 },
-  haggled: { say: "He sold it to you. Tamo. For less than he said. I'd like you on my side of a table.", view: 1 },
-  stolen: { say: "There's still his string on the guard. You didn't pay for this.", view: -1 },
-  force: { say: "There's blood on the grip. It isn't old.", view: -2 },
-  blackmail: { say: "He gave it to you? Tamo gives nothing. ...What do you know about him?", view: 0 },
-  own: { say: "This is yours. The grip knows your hand.", view: 1 },
-};
-// what came of it, under the shop (js/72-pledge.js, content/grand/tamo.js): [when, what he sees or has heard, how he takes it]. The first that is true
-const GUN_BELOW = [
-  [() => fact("pledge.sethe") === "dead", "They carried a tall woman past that door just now. Under a coat that wasn't hers. ...Was that for this?", -2],
-  [() => fact("pledge.sethe") === "caught" && fact("tamo.sethe") === "promised", "Two guards went by with a tall one between them. She was saying a number, over and over. She looked in here as if she was looking for somebody.", -2],
-  [() => fact("pledge.sethe") === "caught", "Two guards went by with a tall one between them. She was saying a number, over and over.", -1],
-  [() => fact("pledge.tamo") === "left", "There's dust on you. Somebody under that shop was calling for help, they said at the bar. A long time.", -2],
-  [() => fact("pledge.tamo") === "helped", "The floor shook in here. The cups walked. They say somebody pulled the pawnbroker out by his arms. ...You've dust on both sleeves.", 2],
-  [() => fact("pledge.sethe") === "friend", "There's a number on it, somebody has rubbed it clean. And there's a woman outside who said good evening to me. Because of you, she said.", 1],
-  [() => fact("pledge.sethe") === "gone", "Somebody came through here with cells in her fist. She bought three suppers and ate one. She said a runner had been fair to her.", 1],
-  [() => fact("pledge.sethe") === "beaten", "You've somebody's blood on your cuff. She's walking, they say. Good.", 0],
-  [() => !!fact("pledge.fell"), "The floor shook in here. The cups walked. ...I counted to a hundred, and then you came in.", 0],
+// how you came by it, as he takes it: his words and what he thinks of it. What everybody in the bar talks about goes first: the first that is true
+const GUN_CAME = [
+  [() => fact("pledge.sethe") === "dead", "They say a woman was shot under the Exchange. Was that for this?", -2],
+  [() => fact("pledge.sethe") === "caught", "The guards took three people out of the Exchange. Was that for this?", -1],
+  [() => ["friend", "gone"].includes(fact("pledge.sethe")), "They say there were robbers, and you let them walk away. Good.", 1],
+  [() => fact("story.gunHow") === "stolen", "You didn't pay for this, did you?", -1],
+  [() => fact("story.gunHow") === "force", "Somebody got hurt for this, didn't they?", -2],
+  [() => fact("story.gunHow") === "blackmail", "And Tamo just gave it to you? I won't ask how.", 0],
+  [() => ["bought", "haggled"].includes(fact("story.gunHow")), "And you paid for it yourself. I won't forget that.", 1],
+  [() => true, "Then we have what we need.", 0],
 ];
-const gunBelow = () => GUN_BELOW.find(r => r[0]());
-// the gun is on the table, and he has looked at it. Now he says it: he comes along, and the package stays with him
+const gunCame = () => GUN_CAME.find(r => r[0]());
+// the gun is on the table, and he has looked at it. Now he says it: he comes along, with the case
 function manReveal(done) {
   const m = choiceWho("man"),
-    how = fact("story.gunHow") || "own",
-    came = GUN_CAME[how],
+    came = gunCame(),
     look = () => {
       factSet("bar.opened", true);
       const it = SCENES.items.peek;
@@ -394,67 +318,38 @@ function manReveal(done) {
       worldAfter(3.4, () => (it.show = false));
     },
     asks = [
-      askOnce("hobsaid", "Hob said carry a package. Not a man", "hobsaid"),
-      askOnce("why", "Why not just give it to me?", "why"),
-      askOnce("whatis", "What's in it?", "whatis"),
-      askOnce("who", "Who are you?", "who"),
-      askOnce("alone", "I work alone", "alone", manThinks(-1)),
-      ["All right. Then we walk", "where"],
+      ["Come on, then. My ship is at the docks", "where"],
+      askOnce("open", "Open the case first. I want to see it", "open", null, { need: () => !fact("bar.opened") }),
+      askOnce("safe", "Is that thing dangerous?", "safe"),
       ["Give me a moment", null],
     ];
   PUT_ONCE.clear();
-  if (!fact("story.coming")) factAdd("with.view", came.view + (gunBelow() ? gunBelow()[2] : 0));
+  if (!fact("story.coming")) factAdd("with.view", came[2]);
   personLook(m, "you");
   manTurn(true);
   talkOpen(m, manPart({
     start: fact("story.coming") ? "again" : "gun",
     nodes: {
-      again: { act: "door", say: ["Well? It's still ticking, and I'm still coming with you."], opts: asks },
+      again: { act: "nod", say: ["Are you ready? Then I'm coming with you."], opts: asks },
       gun: {
-        say: ["Old. Clean. Somebody loved it.", came.say, ...(gunBelow() ? [gunBelow()[1]] : [])],
-        opts: [
-          ["The hammer was somewhere else. It took a while", "hammer", null, { need: () => !!fact("tamo.up") }],
-          ["Nobody was supposed to get hurt", "hurt", null, { need: () => !!gunBelow() && gunBelow()[2] < 0 }],
-          ["It had a number on it. I want it read out one day", "numbered", manThinks(1), { need: () => !!fact("tamo.hers") && fact("pledge.sethe") !== "dead" }],
-          ["I'd rather you heard it from me", "told", manThinks(-came.view, "story.gunTruth", "told"), { need: () => came.view <= 0 }],
-          ["You said you wouldn't ask", "didsay"],
-          ["Does it do?", "does"],
-          choiceOpt("thief", "Nobody saw me. That's all it cost", "does", manThinks(0, "story.gunTruth", "told")),
-          choiceOpt("tinker", "I've cleaned the contact. It won't stick", "tinkered", manThinks(1)),
-        ],
+        say: ["It's old, but it works. That will do.", came[1]],
+        ...(came[2] < 0
+          ? { opts: [["Yes. I'm not proud of it", "told", manThinks(-came[2], "story.gunTruth", "told")], ["Does it matter?", "matter"]] }
+          : { next: "tell" }),
       },
-      hammer: { act: "near", say: ["He takes the hammers out? ...Then there's one person down here who has thought about what he sells.", "Take it back. Keep it where I can't see it."], next: "tell" },
-      hurt: { act: "back", say: ["No. Nobody ever is. I've sat in the room where they say that.", "Take it back. I asked you for it. So half of it is mine."], next: "tell" },
-      numbered: { act: "nod", say: ["Four, four, seven, one. ...I'll remember it. I'm good at numbers that belong to somebody.", "Take it back. Keep it where I can't see it."], next: "tell" },
-      told: { act: "nod", say: ["...All right. I've heard worse told better.", "Take it back. Keep it where I can't see it."], next: "tell" },
-      didsay: { act: "nod", say: ["I did. Take it back. Keep it where I can't see it."], next: "tell" },
-      does: { say: ["I hope we never find out. Take it back. Keep it where I can't see it."], next: "tell" },
-      tinkered: { act: "nod", say: ["You can do that? ...We may need that more than the gun. Take it back."], next: "tell" },
+      told: { act: "nod", say: ["Thank you for telling me."], next: "tell" },
+      matter: { act: "back", say: ["Not today. One day it will."], next: "tell" },
       tell: {
         act: "box",
         run: () => (gunBack(), factSet("story.coming", true)),
-        say: ["Now the thing I didn't tell you. You're not carrying this. I am.", "Where it goes, I go. You're not bringing a package. You're bringing me."],
+        say: ["Take it back. Keep it under your coat.", "I'm coming with you. The case stays with me."],
         opts: asks,
       },
-      hobsaid: { act: "back", say: ["Hob knows what I paid him to know. If I'd said a man, he'd have asked which man."], run: () => factSet("story.hobPaid", true), opts: asks },
-      why: {
-        act: "near",
-        say: ["There's a room, a long way from here. Forty people sit in it, and they decide who gets warm.", "They have voted against this thing for years. Not one of them has seen it. I want to put it on their table.", "The rest I'll keep for later. If they catch you, you'll be glad."],
-        run: () => factSet("story.why", true),
-        opts: asks,
-      },
-      whatis: { act: "box", say: ["Old. Older than the laws about it. It ticks when it's quiet, so I sit where it's loud."], opts: [["Open it. I don't travel blind", "open"], ["Then keep it shut", "shut", manThinks(1)]] },
-      shut: { act: "nod", say: ["Gladly."], opts: asks },
-      open: { act: "box", say: ["Don't. ...A finger's width. No more."], run: () => sfx("cloth", null, 0.6), next: "opened" },
-      opened: { run: look, say: ["You see? Nothing. Just a light.", "...It has never followed anybody before."], opts: [["It looked at me", "looked"], ["Shut it", "shut"]] },
-      looked: { act: "back", say: ["Yes. It does that. You get used to it. No. You don't."], opts: asks },
-      who: { act: "door", say: ["Somebody people vote for. Or did.", "If anyone asks, say a wrong name. Not mine."], opts: asks },
-      alone: { act: "back", say: ["So did I. Then it started ticking."], opts: asks },
-      where: {
-        run: manFeels,
-        act: "near",
-        say: ["The docks. Berth 4. That's all my paper says, and I don't know who wrote it.", "There are guards at that door. So we walk. We don't run."],
-      },
+      safe: { act: "box", say: ["I don't know. It has never hurt me. That's all I can say."], opts: asks },
+      open: { act: "box", say: ["A finger's width. No more."], run: () => sfx("cloth", null, 0.6), next: "opened" },
+      opened: { run: look, say: ["Only a light, you see? ...It's looking at you.", "It has never done that before."], next: "shut" },
+      shut: { act: "back", say: ["That's enough. I'm closing it."], opts: asks },
+      where: { run: manFeels, act: "near", say: ["Your own ship. Good. Nobody looks twice at an old ship.", "There are guards at the docks' door. We walk, we don't run."] },
     },
     away: () => factSet("story.coming", true),
   }), () => (manTurn(false), sceneStart("manwait"), done())); // prettier-ignore
@@ -464,12 +359,9 @@ function manReveal(done) {
 function manWalkTalk() {
   const m = choiceWho("man"),
     asks = [
-      askOnce("hob", "Hob sold me to you. How much?", "hob", null, { need: () => !!fact("story.hobPaid") }),
-      askOnce("room", "Those forty people. What do they do when they see it?", "room", null, { need: () => !!fact("story.why") }),
-      askOnce("last", "There were two of you before. What happened?", "last"),
-      askOnce("fear", "Are you afraid?", "fear"),
-      askOnce("me", "What do you think of me?", "me"),
-      askOnce("carry", "Is it heavy?", "carry"),
+      askOnce("whom", "Who are the people we're going to?", "whom"),
+      askOnce("like", "What is it like, that machine?", "like"),
+      askOnce("fear", "Are you all right?", "fear"),
       ["Come on", null],
     ];
   PUT_ONCE.clear();
@@ -477,13 +369,10 @@ function manWalkTalk() {
   talkOpen(m, {
     start: "a",
     nodes: {
-      a: { say: [manView() >= 2 ? "Ask. It's better than listening to it tick." : "Quickly, then."], opts: asks },
-      hob: { say: ["Forty. He asked for fifty. He said you were the best he had.", "Then he said you were the only one he had."], opts: asks },
-      room: { say: ["Half of them will be afraid of it. The other half will want one.", "I don't know yet which half is worse."], opts: asks },
-      last: { say: ["He drove. I sat in the back and read my papers. A small ship came alongside, very politely.", "I was under the bench. He wasn't. ...That's what happened."], run: () => factSet("story.last", true), opts: asks },
-      fear: { say: ["All the time. You stop noticing, like the pumps."], opts: asks },
-      me: { say: [manView() >= 3 ? "I think I'd have voted for you. That's a bad sign, usually." : manView() <= -1 ? "I think you'd do most things for thirty cells. I hope I'm wrong." : "I think you haven't decided yet. That's all right. Nor have I."], opts: asks },
-      carry: { say: [isFrom("hauler") ? "You're looking at the straps. They're wrong, aren't they? ...Thank you. Better." : "It gets heavier when I'm afraid. I know how that sounds."], opts: asks },
+      a: { say: [manView() >= 2 ? "Yes? Ask. I like it better than the quiet." : "Yes? Quickly, then."], opts: asks },
+      whom: { say: ["They're cold and poor, and they asked politely.", "That's all I know. I hope it's enough."], opts: asks },
+      like: { say: ["It listens. It asks good questions.", "I think it's lonely."], opts: asks },
+      fear: { say: ["No. But I can walk."], opts: asks },
     },
   }, () => personLook(m, null)); // prettier-ignore
 }
@@ -508,12 +397,20 @@ function laneDone(way, named = "nobody") {
 }
 // both of them turn to look at a thing, then back
 const laneTurn = at => { for (const id of ["lane1", "lane2"]) personLook(choiceWho(id), at); }; // prettier-ignore
+// what your background says there instead of the lie: [your words, theirs, the way it is written down]
+const LANE_OWN = {
+  guard: ["I stood at this door for six years. Let us through", "...I know you. Go on, then. I didn't see you.", "badge"],
+  choir: ["It's for the long singing. Will you pray with us?", "No. ...No. Go on through.", "choir"],
+  hauler: ["Dock crew. Do you want to carry it for him?", "With my back? No. Go on.", "hauler"],
+  fallen: ["Stand up straight when you talk to me", "...Yes. Sorry. Go on through.", "talk"],
+};
+const laneDressed = () => typeof gearLooks === "function" && gearLooks("guard", true); // (you wear a guard's coat)
+const laneTags = (words, next, run, tag, need) => [words, next, run, { tag, ...(need && { need }) }]; // (behind each answer: what it costs you, or what it risks)
 function laneStop(again) {
   const g = choiceWho("lane1"),
-    known = fact("row.hobTold"),
     cheap = fact("row.hobWarned") ? 2 : 3,
-    name = (who, next) => [{ man: "The hooded one. It's his", hob: "Hob, on Berth Row", kesh: "Kesh. Card table, Dry Cell" }[who], next, () => laneName(who)],
-    pass = way => () => (LANE.how = way);
+    own = Object.keys(LANE_OWN).find(isFrom),
+    lie = () => !own && !laneDressed();
   LANE.asked = true;
   delete SCENES.actors.lane1;
   delete SCENES.actors.lane2;
@@ -527,46 +424,33 @@ function laneStop(again) {
       start: "a",
       nodes: {
         a: {
-          say: [again ? "You two again. Same hood. Same box." : known ? "Berth 31, isn't it? Hob told us about you." : "Stop there. What's that on his back?"],
+          say: [again ? "You two again. What's in the case?" : "Stop. What's in the case on his back?"],
           opts: [
-            ["Stove parts, for Berth 4", known ? "nostove" : "stove", pass("talk")],
-            [`${cheap} cells, and you saw nobody`, "bribe", () => (choicePay(cheap), pass("bribe")(), mindDid("tip", "lane1"), withJudge(0, "Cheap, too.", 3)), { need: () => QUEST.cells >= cheap }],
-            ["Relief. Post four. You're off early", "relief", pass("badge"), { need: () => typeof gearLooks === "function" && gearLooks("guard", true) }],
-            choiceOpt("guard", "Fourth watch, and your collar's open. Who has your post list?", "badge", pass("badge")),
-            choiceOpt("choir", "It is for the long singing. You may ask, or you may be blessed", "bless", pass("choir")),
-            choiceOpt("hauler", "Dock crew. You want to carry it? No? Then shift", "crew", pass("hauler")),
-            choiceOpt("fallen", "You will address me properly, or your captain will hear it", "proper", pass("talk")),
-            ["Push him aside and go", null, laneRun],
+            laneTags(`${cheap} cells, and you never saw us`, "bribe", () => (choicePay(cheap), mindDid("tip", "lane1")), `Costs ${cheap} cells`, () => QUEST.cells >= cheap),
+            laneTags("Stove parts, for my ship", "stove", null, "They'll want a name", lie),
+            ["I'm here to take over. You can go", "relief", null, { need: laneDressed, tag: "Guard's coat" }],
+            ...(own && !laneDressed() ? [choiceOpt(own, LANE_OWN[own][0], "own")] : []),
+            laneTags("Push him aside and run", null, laneRun, "They'll look for you"),
             ["Turn round and walk away", "later"],
           ],
         },
-        stove: { say: ["Stove parts. They all have stove parts today."], next: "name" },
-        nostove: { say: ["He said you'd say something like that. Try harder."], opts: [["Then ask the man who carries it", "name"], ["Push him aside and go", null, laneRun], ["Turn round and walk away", "later"]] },
-        bribe: { say: ["I see a good many nobodies. Slow day for them."], next: "name" },
-        bless: { say: ["...No blessing. My wife goes. She'd ask me about it."], next: "name" },
-        crew: { say: ["I've a bad back."], next: "name" },
-        proper: { say: ["...Yes. Of course. Only the list, then."], next: "name" },
-        badge: { say: ["...Walked off, didn't you? We still tell that one.", "Go. You weren't here. Again."], run: () => laneDone("badge") },
-        relief: { say: ["Early? Nobody's ever early. ...I'm not asking."], run: () => laneDone("badge") },
-        name: {
-          run: () => (TALK.person = choiceWho("lane2")),
-          say: ["One moment. I need a name for the list. Whose is it?"],
+        bribe: { say: ["Saw who? Go on."], run: () => laneDone("bribe") },
+        own: { say: [own ? LANE_OWN[own][1] : ""], run: () => laneDone(LANE_OWN[own][2]) },
+        relief: { say: ["Already? I'm not complaining. Go on in."], run: () => laneDone("badge") },
+        stove: {
+          run: () => ((TALK.person = choiceWho("lane2")), (LANE.how = "talk")),
+          say: ["Then I write down a name. Whose stove is it?"],
           opts: [
-            name("man", "nman"),
-            name("hob", "nhob"),
-            name("kesh", "nkesh"),
-            ["Make one up", "nfalse", () => laneName("false")],
-            ["No name. Two cells for an empty line", "nnone", () => (choicePay(2), laneName("nobody")), { need: () => QUEST.cells >= 2 }],
-            ["You don't need a name", "nstare", () => (laneName("nobody"), factSet("walk.wanted", true))],
+            laneTags("His. Ask him", "nman", () => laneName("man"), "They'll know his face"),
+            laneTags("Hob's, on Berth Row", "nhob", () => laneName("hob"), "They'll go to Hob"),
+            laneTags("Arlen Toss", "nfalse", () => laneName("false"), "A made up name"),
+            ["Turn round and walk away", "later"],
           ],
         },
-        nman: { say: ["You. Hood back. ...Oh. I know that face. Go on, both of you."] },
-        nhob: { say: ["The rent man. Good. We'll go and ask him."] },
-        nkesh: { say: ["Kesh. I've waited years to write that one down."] },
-        nfalse: { say: [isFrom("thief") || isFrom("fallen") ? "Arlen Toss, two s's. Fine. Go." : "Arlen Toss. Hm. We had an Arlen Toss. We'll look him up."] },
-        nnone: { say: ["An empty line. It happens. The ink runs."] },
-        nstare: { say: ["No. I have your face. Go on."] },
-        later: { run: () => (LANE.how = null), say: ["Good. Try it with less luggage."] },
+        nman: { say: ["You. Hood back. ...I'll remember that face. Go on."] },
+        nhob: { say: ["The landlord. We'll go and ask him. Go on."] },
+        nfalse: { say: [isFrom("thief") || isFrom("fallen") ? "Arlen Toss, two s's. Fine. Go on." : "Toss? Never heard of him. I'll look him up. Go on."] },
+        later: { run: () => (LANE.how = null), say: ["Good. Go home."] },
       },
       away: () => (LANE.how = null),
     },
@@ -575,22 +459,22 @@ function laneStop(again) {
       if (fact("walk.named") && !fact("walk.check")) laneDone(LANE.how || "talk");
       sceneStart("lanes");
       LANE.pass = fact("walk.check") ? 0 : 4; // (they let you go before they ask again)
-      if (!fact("walk.check")) worldAfter(1.5, () => laneNow() && say(choiceWho("man"), LANE.tip++ ? "Water goes in all day. Nobody asks water." : "They only look one way at a time. Or give them something to look at.", 3.4));
+      if (!fact("walk.check")) worldAfter(1.5, () => laneNow() && say(choiceWho("man"), LANE.tip++ ? "Those two by the stall are shouting. Could we make it worse?" : "They look at the water stall now and then. We could walk past behind them.", 3.6));
     },
   ); // prettier-ignore
 }
 function laneName(who) {
   factSet("walk.named", who);
   if (who === "false" && !isFrom("thief") && !isFrom("fallen")) factSet("walk.wanted", true);
-  if (who === "man") withJudge(-3, "You gave me to them. Just like that.", 5);
+  if (who === "man") withJudge(-3, "You gave them my face. Why?", 5);
   else if (who === "nobody") withJudge(1);
-  else if (who !== "false") withJudge(-1, "Somebody will pay for that name.", 4.5);
+  else if (who !== "false") withJudge(-1, "Now they go to Hob. That was your friend.", 4.5);
 }
 // you shove past: he staggers, they shout, and they keep your face
 function laneRun() {
   const g = choiceWho("lane1");
   laneDone("run");
-  withJudge(-1, "I said walk!", 7);
+  withJudge(-1, "I said walk, not run!", 7);
   handTouch(1, { at: () => [g.pos[0], 1.32, g.pos[2]], n: () => [Math.cos(BODY.yaw + Math.PI), 0, Math.sin(BODY.yaw + Math.PI)], form: "flat" }, 0.2);
   worldAfter(0.22, () => (sfx("stagger", g.pos, 0.8), actorRun("lane1", [["set", "leanWant", -0.3], ["walk", [[g.pos[0] + 0.1, -1.35]], 1.8, null], ["set", "leanWant", 0], ["look", "you"], ["say", "Hey! I have your face, runner!", 2.6], ["wait", 4]], false, () => sceneStart("lanes")))); // prettier-ignore
   worldAfter(0.55, () => handFree(1));
@@ -652,7 +536,7 @@ function laneDecoy() {
       b: { say: ["She said WHAT?"], run: () => {
         laneDone("decoy");
         LANE.empty = true;
-        withJudge(0, "That was not kind. It was quick.", 6);
+        withJudge(0, "That wasn't kind. But it works. Come.", 6);
         worldAfter(1.6, () => laneSay("issa", "Put that hand down, Dov!", 2.4));
         worldAfter(3, () => laneSay("lane1", "Oi! You two!", 2));
         actorRun("lane1", [["wait", 2.6], ["look", () => d.head_], ["walk", [[24, -1.2], [19.9, 0.7]], 1.25, Math.PI - 0.3], ["wait", 40], ["look", null], ["walk", [[24, -1.2], [28.6, -2.35]], 0.9, Math.PI]], false, () => sceneStart("lanes")); // prettier-ignore
@@ -703,7 +587,7 @@ const laneSees = p => {
 function laneTick(dt) {
   if (PLACE.id !== "well") return void (LANE.chase = null);
   if (LANE.chase) laneChase(dt);
-  if (LANE.jug && BODY.x > 30.9) (laneSetDown(), laneNow() && laneDone("water"), withJudge(1, "...Water. I should have thought of water.", 2.5));
+  if (LANE.jug && BODY.x > 30.9) (laneSetDown(), laneNow() && laneDone("water"), withJudge(1, "Nobody stops a can of water. That was clever.", 2.5));
   if (!laneNow() || BODY.y > 1 || BODY.z > -0.4 || BODY.z < -6) return;
   const g = choiceWho("lane1");
   if (!g || BODY.x < 25.6) return;
@@ -716,7 +600,7 @@ function laneTick(dt) {
     // past them: seen, then you ran; or they never knew
     if (TALK.on && TALK.person && /^lane/.test(TALK.person.id)) ((TALK.done = null), talkShut(), laneTurn(null), laneRun());
     else if (LANE.asked === "seen") laneRun();
-    else (laneDone("sneak"), withJudge(1, "I have voted on laws against people like you.", 2.5));
+    else (laneDone("sneak"), withJudge(1, "They never saw us. You've done that before.", 2.5));
     return;
   }
   if (TALK.on || LANE.pass > 0 || BODY.z < -4.75 || !(laneSees(g) || laneSees(choiceWho("lane2")))) return;
@@ -729,14 +613,14 @@ const TRUTH = { on: false };
 function truthAsk() {
   const m = choiceWho("man"),
     named = fact("walk.named"),
-    what = fact("bar.opened") ? "open" : named && !["nobody", "man"].includes(named) ? "name" : "hob",
+    what = fact("bar.opened") ? "open" : named && !["nobody", "man"].includes(named) ? "name" : "job",
     told = n => () => (factSet("with.truth", "told"), factAdd("with.view", n)),
     lied = () => (factSet("with.truth", "lied"), factAdd("with.view", what === "open" ? -1 : 0)),
     kept = () => factSet("with.truth", "kept"),
     Q = {
-      open: ["When I opened it for you. It looked at you. Were you afraid?", "Yes. I still am", "No. It's a light"],
+      open: ["When I opened the case, it looked at you. Were you afraid?", "Yes. I still am", "No. It's only a light"],
       name: ["Those guards wrote something down. Whose name?", { hob: "Hob's. My landlord", kesh: "Kesh's, from the card table", false: "One I made up" }[named], "Nobody's"],
-      hob: ["Did you know who I was, when you sat down?", "No. I needed the cells", "Of course I did"],
+      job: ["Why did you say yes to me?", "I needed the rent. That's all", "Because you asked"],
     }[what];
   TRUTH.on = true;
   personLook(m, "you");
@@ -745,11 +629,11 @@ function truthAsk() {
     {
       start: "a",
       nodes: {
-        a: { say: ["One thing, before I get on a ship with you.", named === "man" ? "You gave them my face. Why?" : Q[0]], opts: named === "man" ? [["I was scared. I'm sorry", "sorry", told(3)], ["You heard wrong", "lie", lied], ["Get on the ship", "keep", kept]] : [[Q[1], "true", told(2)], [Q[2], "lie", lied], ["That's mine to know", "keep", kept]] },
-        true: { say: [what === "open" ? "It did that to me once. I haven't slept since. ...Thank you." : "...Thank you. I hear that about once a year."] },
-        sorry: { say: ["So was I. Every day of it. ...All right."] },
-        lie: { say: [named === "man" ? "I was standing next to you." : what === "open" ? "Your hands say something else." : "Hm. Good."] },
-        keep: { say: ["Then we both have something."] },
+        a: { say: ["One question, before I get on your ship.", named === "man" ? "You gave those guards my face. Why?" : Q[0]], opts: named === "man" ? [["I was scared. I'm sorry", "sorry", told(3)], ["I didn't. You heard wrong", "lie", lied], ["That's my business", "keep", kept]] : [[Q[1], "true", told(2)], [Q[2], "lie", lied], ["That's my business", "keep", kept]] },
+        true: { say: ["Thank you. I'd rather hear it than guess."] },
+        sorry: { say: ["So was I. All right. Come."] },
+        lie: { say: [named === "man" ? "I was standing next to you." : "Hm. I don't believe you."] },
+        keep: { say: ["Then we both have a secret."] },
       },
       away: kept,
     },
@@ -761,7 +645,6 @@ function afterSet() {
   const F = [
     [fact("with.truth") === "told" && manView() >= 0, "friend", "with.truth"],
     [fact("walk.wanted") || fact("walk.named") === "man", "guards", "walk.named"],
-    [fact("row.hobFeels") === "warm" && fact("walk.named") !== "hob", "hob", "row.hob"],
     [fact("bar.opened"), "raiders", "bar.opened"],
     [true, "nobody", "with.truth"],
   ].find(f => f[0]);
@@ -770,12 +653,11 @@ function afterSet() {
 }
 // what the guard at the docks' bar says: [he asks, you are answered for, he lets you by]
 const docksWords = () =>
-  fact("walk.check") === "run" ? ["You. They called down about you.", "Berth 4. We're late.", "Then be gone before I hear them twice."]
-  : fact("walk.named") === "man" ? ["Berth 4. They said. Hood and all.", "...Yes.", "Safe trip, sir. Everybody knows you're here."]
-  : fact("walk.check") === "water" ? ["Water?", "Berth 4.", "About time. Mind the edge."]
-  : isFrom("hauler") ? ["Wait. You're on the crew list. Which berth?", "Four.", "Go. Slowly. I'm looking at your hands."]
-  : isFrom("guard") ? ["I know you. You put the coat down. Which berth?", "Four.", "Go on, then. I didn't see you. That's twice now."]
-  : ["Which berth?", "Four.", "Mind the edge."]; // prettier-ignore
+  fact("walk.check") === "run" ? ["You two. They called me about you.", "Berth 4. We're leaving.", "Then leave, before they call again."]
+  : fact("walk.named") === "man" ? ["Berth 4? They told me about the hood.", "...Yes. That's me.", "Go on. Everybody knows you're here now."]
+  : isFrom("hauler") ? ["I know you from the low quay. Which berth?", "Four.", "Your own ship? Go on."]
+  : isFrom("guard") ? ["You? I thought you'd left us. Which berth?", "Four.", "Go on, then. I didn't see you."]
+  : ["Which berth?", "Four.", "Go on. Mind the edge."]; // prettier-ignore
 
 // ===== 5. what is different when you come (back) into a place =====
 const laterOn = () => !!fact("bar.way"); // (some hours have gone by)
