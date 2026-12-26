@@ -45,14 +45,12 @@ const noteOf = k => { const N = GUN_NOTES[k]; return N[fact("story.knows." + k)]
 addJob("hood", {
   name: "The man in the hood",
   notes: [
-    [() => !!fact("row.job"), "Hob knows a man who needs a runner nobody would miss. He sits in the corner of the Dry Cell, at the bottom of the Well."],
+    [() => !!fact("row.job"), "Hob knows a man who needs a runner with a ship. He sits in the Dry Cell, the bar at the bottom of the Well. It clears my rent."],
     [() => fact("story.hobPaid"), "He paid Hob to find me. Half before, half when I'm gone."],
     [() => fact("story.share") > 0, "Hob owes me a share of it, when I'm back."],
-    [() => fact("story.gunWanted"), "He won't go into the lane with somebody unarmed. He told me about the one who was with him before me."],
-    [() => fact("story.coming"), "He carries the package himself, and he comes along. I'm not bringing a box. I'm bringing him."],
-    [() => fact("story.why"), "Forty people in a room decide who gets warm. He wants to put that thing on their table."],
-    [() => fact("story.shipPaid"), "The ship at Berth 4 was paid for. Not by him, and not by me."],
-    [() => fact("story.hobShip"), "The mark on the ship's paper was Hob's. He never said a word about it."],
+    [() => fact("story.gunWanted"), "He is a scientist. He helped build a machine that thinks, and it's in his case. Everybody else who built it is dead. He wants to bring it to people who will use it well."],
+    [() => fact("story.gunWanted"), "He won't go out there unarmed. I need a gun first."],
+    [() => fact("story.coming"), "He comes along on my ship, and the case stays with him. She lies at Berth 4, at the docks."],
   ],
   ends: {},
   places: {},
@@ -131,7 +129,7 @@ function seatTick(dt) {
   BODY.yaw += turnTo(BODY.yaw, Math.atan2(z, x)) * k;
   BODY.pitch += (Math.atan2(p[1] - e[1], len2(x, z)) - BODY.pitch) * k;
 }
-const layAt = () => { const t = PLACE.story.man.table; return [t[0] - 0.02, t[1] + 0.02, t[2] + 0.29]; }; // prettier-ignore
+const layAt = () => { const t = PLACE.story.man.table; return [t[0] + 0.12, t[1] + 0.02, t[2] + 0.16]; }; // prettier-ignore
 const layNear = () => { const c = Math.cos(BODY.yaw), s = Math.sin(BODY.yaw), e = USE_CAM.eye; return [e[0] + c * 0.24 - s * 0.2, e[1] - 0.4, e[2] + s * 0.24 + c * 0.2]; }; // prettier-ignore
 // out of your coat, onto the table, his to look at: he takes it, turns it to the light, and lays it back before you
 function gunLay(then) {
@@ -147,6 +145,7 @@ function gunLay(then) {
     it.show = true;
     it.m.hidden = false;
     handsGrab(1, it.m, true);
+    HANDS.hold.off = [0.12, -0.095, -0.01]; // (under your palm, wherever that is on its way by now)
     handTouch(1, { at: vec.add(at, [0, 0.03, 0]), n: [0, 1, 0], form: "take" }, 0.85);
   });
   seatLook(at, 2.1);
@@ -182,7 +181,11 @@ ITEM_SHAPES.hispack = m => {
   for (const x of [-0.1, 0.07]) m.box(x, -0.125, -0.09, x + 0.024, 0.125, 0.0855, b, strap);
   m.box(-0.165, -0.012, -0.09, 0.165, 0.012, 0.0855, b, strap);
   m.box(-0.03, 0.03, -0.1, 0.02, 0.08, -0.089, [0.5, 0.17, 0.12], strap);
+  for (const x of [-0.055, 0.045]) m.box(x, 0.12, -0.012, x + 0.01, 0.152, 0.012, b, strap); // (the loop to lift it by)
+  m.box(-0.055, 0.15, -0.012, 0.055, 0.16, 0.012, b, strap);
 };
+// (in a hand it hangs from the loop on its top)
+HOLDS.hispack = { at: [0, 0.21, 0.01], y: [0, -1, 0], z: [0, 0, 1], curl: 0.8, grip: "fist" };
 const PACK_AT = [0, 0.27, -0.235];
 function packOn() {
   const m = choiceWho("man");
@@ -191,95 +194,91 @@ function packOn() {
   if (!it) it = itemMake({ name: "hispack", kind: "hispack", at: [m.pos[0], 1.2, m.pos[2]] });
   if (it.on !== m) itemWear(it, m, PACK_AT);
 }
+// from his hands onto his back: the same case, lying on another side (its long edge goes across his back, its seal outward)
+function packSling(p) {
+  factSet("story.packed", true);
+  packOn();
+  const m = choiceWho("man"), F = p.F, up = vdot(F.x, m.chest.y) < 0 ? -1 : 1; // prettier-ignore
+  itemSlings(SCENES.items.hispack, { p: [...F.p], y: [...F.x].map(v => v * up), z: [...F.y].map(v => -v) }, 0.85);
+}
+// ---------- aboard: the seat that folds out of the wall beside yours is his. The case comes off his back and stands beside it ----------
+const CASE_BY = [0.9, 0.125, -1.36];
+function manAboard() {
+  const it = SCENES.items.hispack,
+    down = !it || it.on !== choiceWho("man") ? [] : [
+      ["look", () => CASE_BY],
+      ["hold", 1, [-0.2, 0.5, 0.1], [0, 0.3, 1], [0, 0, 1], 0.5, 0.5],
+      ["call", p => itemUnsling(it, p, 1)],
+      ["hold", 1, [-0.12, 0.1, 0.34], [0, 0.3, 1], [0, 0, 1], 0.9, 0.5],
+      ["set", "leanWant", 0.5],
+      ["when", () => !it.on],
+      ["put", 1, "hispack", CASE_BY, 0.12, 0.9],
+      ["set", "leanWant", 0],
+      ["rest", 1, 0.5],
+    ]; // prettier-ignore
+  mateStop();
+  actorRun("man", [["walk", [[-1.5, 0.35], [-0.05, 0.02], [0.32, -0.62], [0.95, -0.76]], 0.9, -1.5], ...down, ["sit", FALL_SEAT], ["lap", 0, 0.7], ["lap", 1, 0.7], ["look", [6, 1.4, 1]]]); // prettier-ignore
+}
+// (in the next piece of the same ship he sits and it stands as they did here)
+function manAboardNow(m) {
+  delete SCENES.actors.man;
+  personSeated(m, FALL_SEAT);
+  const f = seatFront(m, FALL_SEAT);
+  m.pos[0] = f[0];
+  m.pos[2] = f[2];
+  for (const i of [0, 1]) (armLap(m, i, 0.05), (m.arms[i].t = 1));
+  personPose(m, 1 / 60);
+  personLook(m, [6, 1.4, 1]);
+  if (fact("story.packed") || !QUEST.on) itemMake({ name: "hispack", kind: "hispack", at: CASE_BY, yaw: 0.12 });
+}
 // he gets up first, takes it from the table with both hands and has it on his back before you stand; the room sees it
 function manShoulders() {
   const s = PLACE.story.man.seat,
     P = () => SCENES.items.parcel,
     look = id => { const p = choiceWho(id); if (p && !p.hidden && !(CARDS.on && id !== "keeper")) mindGlance(p, choiceWho("man").head_, 5); }; // prettier-ignore
   for (const [t, id] of [[1.6, "keeper"], [2.1, "b2"], [2.5, "b1"], [2.9, "kesh"], [3.2, "imre"], [3.6, "vash"]]) worldAfter(t, () => PLACE.id === "bar" && look(id)); // prettier-ignore
-  worldAfter(5.2, () => PLACE.id === "bar" && choiceWho("keeper") && say(choiceWho("keeper"), "That's the first time I've seen the other side of him.", 3));
-  actorRun("man", [["wait", 0.4], ["set", "leanWant", 0.1], ["all", ["rest", 0, 0.5], ["rest", 1, 0.5]], ["stand"], ["look", () => P().F.p], ["set", "leanWant", 0.4], ["grab", 1, "parcel", 0.8], ["set", "leanWant", 0], ["sfx", "cloth", 0.8], ["hold", 1, [-0.24, 0.42, 0.2], [0.1, 0.6, 0.7], [1, 0, 0], 0.6, 0.3], ["stow", 1, "parcel"], ["call", () => (factSet("story.packed", true), packOn())], ["hold", 1, [-0.12, 0.28, 0.2], [0.5, 0.7, 0.2], [0, 0, -1], 0.5, 0.7], ["sfx", "cloth", 0.6], ["look", [2.1, 1.5, 9]], ["wait", 0.5], ["rest", 1, 0.6], ["look", "you"], ["walk", [[s.x + 0.36, s.z + 0.95]], 0.9, null], ["call", () => withJoin()]]); // prettier-ignore
+  actorRun("man", [["wait", 0.4], ["set", "leanWant", 0.1], ["all", ["rest", 0, 0.5], ["rest", 1, 0.5]], ["stand"], ["look", () => P().F.p], ["set", "leanWant", 0.4], ["grab", 1, "parcel", 0.8], ["set", "leanWant", 0], ["sfx", "cloth", 0.8], ["hold", 1, [-0.24, 0.42, 0.2], [0.1, 0.6, 0.7], [1, 0, 0], 0.6, 0.3], ["call", () => packSling(P())], ["stow", 1, "parcel"], ["hold", 1, [-0.3, 0.56, 0.02], [0.1, 0.9, -0.4], [1, 0, 0], 0.3, 0.3], ["hold", 1, [-0.12, 0.28, 0.2], [0.5, 0.7, 0.2], [0, 0, -1], 0.6, 0.7], ["sfx", "cloth", 0.6], ["look", [2.1, 1.5, 9]], ["wait", 0.5], ["rest", 1, 0.6], ["look", "you"], ["walk", [[s.x + Math.cos(s.yaw) * 0.36 - Math.sin(s.yaw) * 0.95, s.z + Math.sin(s.yaw) * 0.36 + Math.cos(s.yaw) * 0.95]], 0.9, null], ["call", () => withJoin()]]); // prettier-ignore
 }
 
 // ---------- on the way ----------
-// what he says where, by what you did (asked as he comes into the place)
+// what he says where (asked as he comes into the place)
 const STORY_SHOWS = {
-  well: () =>
-    [
-      { at: [6.6, 2.4], r: 3, say: { friend: "He's waving at you. The pawnbroker. He's grey all over, like somebody forgot to dust him.", caught: "There were three of them by that awning when I came down. Now it's two, and they don't talk." }[fact("pledge.tamo") === "helped" ? "friend" : fact("pledge.sethe")] || { stolen: "That's the pawnshop, over there. Don't look at it.", force: "Somebody is sweeping glass in the pawnshop. ...You did that.", blackmail: "Tamo is watching you go. What did you say to him?" }[fact("story.gunHow")], secs: 3.2 }, // prettier-ignore
-      { at: [11.5, 1.7], r: 3, say: "I came down here once to give a speech. They'd swept the floor for it.", secs: 3.6 },
-      { at: [17.5, 0.2], r: 3, say: fact("story.noorTold") ? "That woman up there is pointing at us. Did you talk to her?" : fact("row.putOut") === "ilse" && !fact("row.ilseHelped") ? "There's an old woman on the floor back there. She knows your name." : "Nobody looks at me. It's very restful.", secs: 3.4 }, // prettier-ignore
-      { at: [20.6, -1.4], r: 3, see: [32, 1.4, -3.15], say: "That door. It goes to the docks.", secs: 3 },
-    ].filter(q => q.say),
+  well: () => [
+    { at: [11.5, 1.7], r: 3, say: "Not too fast. I haven't walked this far in weeks.", secs: 3 },
+    { at: [18.6, -1], r: 3, see: [31, 1.4, -3.15], say: "There. Two guards at the docks' door. They'll ask about the case.", secs: 3.8 },
+  ],
 };
-const IDLE_SAY = ["Is this where you think, or where you're lost?", "It ticks faster when we stand still.", "I can wait. I'm only saying that others can't."];
+const IDLE_SAY = ["Let's go on. Your ship, before they shut the docks.", "I don't like to stand still. Come."];
+const IDLE_ABOARD = "Shut the door behind us, please."; // (he is in, and the hatch still stands open)
 const WALKED = { still: 0, n: 0, use: null };
 function wayTick(dt) {
   if (!WITH.on || !WITH.up || !["well", "docks"].includes(PLACE.id)) return;
-  packOn();
+  const inside = PLACE.id === "docks" && DOCKS.step !== "walk"; // (in there it comes off his back: manAboard)
+  if (!inside) packOn();
   WALKED.still = len2(BODY.vx, BODY.vz) > 0.2 || TALK.on ? 0 : WALKED.still + dt;
+  if (inside) return void (choiceWho("man").sitting && WALKED.still > 14 && !WALKED.shut && DOCKS.step === "in" && ((WALKED.shut = true), say(choiceWho("man"), IDLE_ABOARD, 3)));
   if (WALKED.still > 14 && WALKED.n < IDLE_SAY.length && !HUD.bubbles.length) ((WALKED.still = 0), say(choiceWho("man"), IDLE_SAY[WALKED.n++], 3));
 }
 const walkRow = () => ({ at: () => (choiceWho("man") ? choiceWho("man").neck.p : [0, -50, 0]), near: 2, say: () => (WITH.on && WITH.up && !TALK.on && !choiceWho("man").hidden && QUEST.step === "docks" ? "Talk to him" : ""), go: manWalkTalk }); // prettier-ignore
 change("well", () => true, () => PLACE.uses.push(walkRow())); // prettier-ignore
 
-// ---------- Berth 4: the ship is paid for, and neither of you did it ----------
+// ---------- Berth 4: your ship. The woman who looks after the berth knows you ----------
 Object.assign(FOLK, {
-  berthhand: { voice: "woman", name: "Berth hand", look: { h: 1.7, fat: 0.35, broad: 1.02, fem: true, build: 1, skin: 3, hair: [0.4, 0.38, 0.36], style: "bun", chin: "square", nose: "broad", old: true, top: "vest", suit: DYE.teal, under: DYE.ash, patch: DYE.rust, dark: DYE.ink, side: 1, pushed: true, wraps: true, knees: true }, lines: null }, // prettier-ignore
+  berthhand: { voice: "woman", name: "Berth hand", look: { h: 1.7, fat: 0.35, broad: 1.02, fem: true, build: 1, skin: 3, hair: [0.4, 0.38, 0.36], style: "bun", chin: "square", nose: "broad", old: true, top: "vest", suit: DYE.teal, under: DYE.ash, patch: DYE.rust, dark: DYE.ink, side: 1, pushed: true, wraps: true, knees: true }, lines: ["She's old, but she holds. You know that better than I do."] }, // prettier-ignore
 });
 lifeMore("docks", () => ({
   people: [{ id: "berthhand", ...FOLK.berthhand, x: -5.1, z: 9.7, yaw: 2.4, stance: { width: 0.14, toe: 0.15 } }],
   scenes: { berthhand: { auto: true, loop: true, acts: { berthhand: [["look", [-3.3, 1.2, 3]], ["all", ["hold", 0, [0.23, 0, 0.03], [-0.35, -0.5, 0.8], [-1, 0, 0], 0.7, 0.35], ["hold", 1, [-0.23, 0, 0.03], [0.35, -0.5, 0.8], [1, 0, 0], 0.7, 0.35]], ["wait", 5], ["look", [-20, 1.4, 12.6]], ["wait", 4]] } } }, // prettier-ignore
 }));
-function berthTalk() {
-  const m = choiceWho("man"),
-    h = choiceWho("berthhand"),
-    he = () => ((TALK.person = m), bodyGaze(m.head, 2.2, 0, -0.32, 3.2)),
-    her = () => ((TALK.person = h), bodyGaze(h.head, 2.2, 0, -0.32, 3.2)),
-    counts = fact("story.hobPaid") || isFrom("guard") || isFrom("thief"),
-    asks = [
-      askOnce("who", "Paid by who?", "who"),
-      askOnce("mark", "Show me the mark", "mark", null, { need: () => PUT_ONCE.has("who") }),
-      askOnce("holds", "Does she hold air?", "holds"),
-      ["Then we're going aboard", "go"],
-    ];
-  PUT_ONCE.clear();
-  factSet("story.shipPaid", true);
-  delete SCENES.actors.berthhand;
-  for (const i of [0, 1]) armRest(h, i, 0.6);
-  h.face = Math.atan2(BODY.z - h.pos[2], BODY.x - h.pos[0]);
-  personLook(h, "you");
-  personLook(m, h.head_);
-  talkOpen(h, {
-    start: "a",
-    nodes: {
-      a: { say: ["Berth 4? At last. She's fuelled, she's warm, and she's paid for."], next: "him" },
-      him: { run: he, say: ["Paid. ...That was you?"], next: "you" },
-      you: { run: her, say: ["You two should talk more."], opts: [["Not me. I thought it was you", "notme"], ["Of course it was", "lied", () => withJudge(0)], ...asks] },
-      notme: { run: he, say: ["I had a paper with a number on it. No ship. No name.", "I don't like presents."], next: "back" },
-      lied: { run: he, say: ["You can't pay for a cup."], next: "back" },
-      back: { run: her, say: ["Paid is paid. I don't ask cells where they've been."], opts: asks },
-      who: { say: ["No name. Came down before the lamps, all in small cells, counted twice. Left a mark on the sheet."], opts: asks },
-      mark: { say: ["There. Four strokes, and a line through them."], opts: [["That's how Hob counts rent", "hob", () => (factSet("story.hobShip", true), factSet("story.hobPaid", true)), { need: () => counts || !!fact("row.hob") }], ["Means nothing to me", "back2"]] },
-      hob: { run: he, say: ["The rent man bought us a ship? With my cells?", "...Then he wants you back. Or he wants us both a long way off."], next: "back" },
-      back2: { say: ["Nor to me. It's a mark."], opts: asks },
-      holds: { say: ["She did this morning. She's old. She holds what she likes."], opts: asks },
-      go: { say: ["Up the plank. Watch the sill, everybody trips on it once."] },
-    },
-  }, () => (personLook(h, null), personLook(m, null), sceneStart("berthhand"), (BERTH.done = true))); // prettier-ignore
-}
-const BERTH = { done: false, on: false };
-change("docks", () => true, () => {
-  BERTH.on = BERTH.done = false;
-  PLACE.uses.push(walkRow(), { at: () => (choiceWho("berthhand") ? choiceWho("berthhand").neck.p : [0, -50, 0]), near: 2.4, say: () => (TALK.on || QUEST.step !== "docks" ? "" : "Talk"), go: berthTalk });
-}); // prettier-ignore
+const BERTH = { said: false };
+change("docks", () => true, () => ((BERTH.said = false), PLACE.uses.push(walkRow()))); // prettier-ignore
+// she sees you come, and nods at the plank
 function berthTick() {
-  if (PLACE.id !== "docks" || QUEST.step !== "docks" || BERTH.on || TALK.on || !WITH.on || fact("story.shipPaid")) return;
-  const h = choiceWho("berthhand"),
-    m = MATE.p;
-  if (!h || !m || len2(BODY.x - h.pos[0], BODY.z - h.pos[2]) > 2.7 || len2(m.pos[0] - BODY.x, m.pos[2] - BODY.z) > 3) return;
-  BERTH.on = true;
-  berthTalk();
+  if (PLACE.id !== "docks" || QUEST.step !== "docks" || BERTH.said || TALK.on || HUD.bubbles.some(b => !b.gone && b.t > 0.3)) return;
+  const h = choiceWho("berthhand");
+  if (!h || len2(BODY.x - h.pos[0], BODY.z - h.pos[2]) > 4) return;
+  BERTH.said = true;
+  actorRun("berthhand", [["look", "you"], ["say", "There you are. I filled your tanks.", 2.6], ["nod"], ["wait", 1.6], ["look", [-3.3, 1.2, 3]], ["wait", 3]], false, () => sceneStart("berthhand")); // prettier-ignore
 }
 // ---------- every tick of the story ----------
 {

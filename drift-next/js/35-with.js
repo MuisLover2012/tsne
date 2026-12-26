@@ -84,6 +84,11 @@ function withTick(dt) {
   if (!WITH.up) return void mateStep(false);
   if (PLACE.id !== "docks" && PLACE.id !== "lane") mateTick(dt);
 }
+// what you do now: the two at the docks' door have to be got past, one way or another
+const withLine = () =>
+  PLACE.id === "docks" ? "Your ship is at Berth 4. Bring him aboard"
+  : PLACE.id === "well" && !fact("walk.check") && BODY.x > 15 && BODY.y < 1 ? "Get past the two guards: pay, talk, or slip by when they look away"
+  : "Walk with him to your ship: the docks are behind the orange door in the Well"; // prettier-ignore
 // where the way to the ship leads on from here
 const withWay = () => {
   const D = PLACE.doors || {}, at = d => d && [d.at[0], 1.3, d.at[2]]; // prettier-ignore

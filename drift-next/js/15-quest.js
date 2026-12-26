@@ -123,9 +123,8 @@ const STORY = [
   },
   {
     id: "bar",
-    line: "The man in the hood: he sits in the corner",
+    line: "Sit down with the man in the hood",
     mark: () => manWay(),
-    begin: () => PLACE.id === "bar" && !fact("story.gunWanted") && !MINDS.keep.left && questBeats([[2.2, () => QUEST.step === "bar" && !QUEST.seated && hudTell("A hood in the corner. A full cup, and no hand on it", 4)]]),
     done: () => PLACE.id === "bar" && QUEST.seated,
   },
   // he tests you, and sends you off for a gun; or you get up before that
@@ -169,7 +168,7 @@ const STORY = [
   { id: "rise", line: "", back: "docks", begin: () => withRise(), done: () => QUEST.t > 5 && WITH.up && !BODY.pose },
   {
     id: "docks",
-    line: "Walk with him to the docks: the orange door under the terrace",
+    line: () => withLine(),
     mark: () => withWay(),
     begin: () => WITH.on || withHere(),
     done: () => (PLACE.id === "docks" && DOCKS.step === "in") || PLACE.id === "lane",

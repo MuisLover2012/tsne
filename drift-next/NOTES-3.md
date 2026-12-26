@@ -5,11 +5,11 @@
 - `row.hob`: how you dealt with Hob at the door: "honest" "bargain" "threat" "sweet" "silent" "part" "thanks" "hauler" "fallen" "guard" "thief" "choir" "tinker".
 - `row.hobFeels`: "warm" "cold" "afraid" (how he is to you from then on). `row.rent`: "owed" (5) "part" (2) "double" (10) "waived" (paid or let go). `row.ilseHelped`, `row.ilsePaid`: what you did for Ilse. `row.job`: "taken" "refused" (you still can go; you are nobody's runner then).
 - `row.berth`: "yours" "locked" "given" (someone else sleeps there). `row.putOut`: id of the neighbour who was put out instead of you. `row.hobWarned`: he told you of the guards. `row.hobTold`: he told the guards about you.
-- `bar.way`: how you got the package: "talk" "cards" "stolen" "threat" "bought" "sent" "given". `bar.opened`: you looked inside (it looks back; hint only). `bar.word`: Brakka speaks for you. `bar.marker`: you won the man's debt from Kesh. `bar.man`: "trusts" "wary" "afraid" "angry".
+- `bar.way`: how you got the package: "talk" "cards" "stolen" "threat" "bought" "sent" "given". `bar.opened`: you looked inside (it looks back; hint only). `bar.man`: "trusts" "wary" "afraid" "angry".
 - `walk.check`: how you got past the lane guards: "talk" "bribe" "badge" "choir" "hauler" (to their face), "water" "sneak" "decoy" (round them), "run" (you pushed through). `walk.wanted`: true when they look for you.
 - `walk.named`: whose name you gave the guards: "man" "hob" "kesh" "false" "nobody".
 - `with.saw`: he saw you open the package. `with.truth`: what you told your companion: "told" "lied" "kept". `with.view`: number, what he thinks of you (about -5..5; `withJudge(n, line)` changes it).
-- `after.meets`: **for Adrift**, who comes for you after the first fight: "friend" (he was told the truth: he comes back for you) "guards" (they have your face) "hob" (Hob owes you, he sent someone) "raiders" (they let you be: you did not name them/him) "nobody".
+- `after.meets`: **for Adrift**, who comes for you after the first fight: "friend" (he was told the truth: he comes back for you) "guards" (they have your face) "raiders" (they let you be: you did not name them/him) "nobody".
 - `after.why`: the key that made it so (a word for a line of talk). Ask both at the start of your scene.
 **What is different when a place opens**: rows in `CHANGES` (content/choices.js): `change(place, when, now)`; add your own rows from your own file.
 A talk tree may have `away: () => ...`: done when you walk off (over 3.4 m) in the middle; every talk of the story then closes by itself. `withJudge(n, "line")`: your companion's opinion, with a line (sparingly).

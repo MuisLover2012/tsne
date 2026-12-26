@@ -833,7 +833,7 @@ const adYaw = a => Math.atan2(Math.sin(a), Math.cos(a));
 const adHome = () => (ADR.homeYaw ??= Math.atan2(40 - SPACE.ship.at[2], -2790 - SPACE.ship.at[0])); // (the Holdfast lies there)
 // "after" or "home", chosen with the stick; drifted: you touched nothing, and the push they gave you decides
 function adChoose(to, drifted) {
-  const A = ADR, hob = fact("fall.hob") ? "Hob" : "Somebody"; // prettier-ignore
+  const A = ADR;
   if (A.go) return;
   adFact("next", to), factSet("fall.choice", to);
   A.go = "burn";
@@ -841,7 +841,7 @@ function adChoose(to, drifted) {
   sfx("shipheavy", null, 0.7);
   sfx("shipdash", null, 0.9);
   hudLine(to === "after" ? "Follow the big ship" : "Fly home");
-  stageSub(drifted === 1 ? "You touch nothing. The push they gave this ship carries her after them." : drifted ? "Nothing else out here, whichever way you turn. The push they gave this ship carries her after them." : to === "after" ? "One small dead ship. Who would look twice?" : `${hob} bought this ship, and somebody was told where it would fly.`, { name: "", id: "you" }, 4.5); // prettier-ignore
+  stageSub(drifted === 1 ? "You touch nothing. The push they gave this ship carries her after them." : drifted ? "Nothing else out here, whichever way you turn. The push they gave this ship carries her after them." : to === "after" ? "One small dead ship. Who would look twice?" : "Somebody knew where you would fly today.", { name: "", id: "you" }, 4.5); // prettier-ignore
 }
 // the two lights themselves, far out, wherever you look
 function adMarks() {

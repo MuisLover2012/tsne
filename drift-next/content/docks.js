@@ -432,24 +432,24 @@ function matSet(m, x, y, z, s) {
 // ---------- what happens: he walks you to her; the gate; aboard, and the hatch ----------
 const DOCKS = { step: "", asked: false };
 const docksWho = id => PEOPLE.find(p => p.id === id);
-const aboard = (x, z) => x > -6 && x < 0 && z < 1.75 && z > -2;
+const aboard = (x, z) => x > -6 && x < 2.3 && z < 1.75 && z > -2;
 const docksAboard = () => { const m = docksWho("man"); return !m || aboard(m.pos[0], m.pos[2]); }; // prettier-ignore
 function docksReady() {
   Object.assign(DOCKS, { step: "walk", asked: false, met: false });
   mateStop();
   doorUse(PLACE.doors.hatch);
+  helmLit(PLACE.kit); // (js/34-depart.js)
   lockUses(PLACE.doors.dock, PLACE.doors.quay, "well", PLACE.lock, [-LOCK_TO[0], 0, -LOCK_TO[1]]);
   raidDocks();
   doorSet(PLACE.doors.quay, true);
-  hudTell("Berth 4. Walk with him.", 4);
+  hudTell("Your ship: Berth 4", 4);
 }
 // (the people of a place opened by itself are there a tick later)
 function docksMeet(m) {
   DOCKS.met = true;
   mateStart(m, [
-    { at: [-43, 13.4], r: 3, see: [-8, 3, -21], say: "The Holdfast lets its docks rot. The ships still come." },
-    { at: [-22, 12.5], r: 4, see: [-14, 0, -14], say: "They mend them where they hang.", secs: 3 },
-    { at: [-11, 12], r: 4.5, see: [-2, 1.4, 2], say: "Berth 4. That one. She's... old.", secs: 3 },
+    { at: [-43, 13.4], r: 3, say: "It's cold in here. Which one is yours?", secs: 3 },
+    { at: [-11, 12], r: 4.5, see: [-2, 1.4, 2], say: "That one? ...She looks like she's been everywhere.", secs: 3.2 },
   ]);
 }
 function docksTick(dt) {
@@ -471,19 +471,18 @@ function docksTick(dt) {
   const a = smooth(bar.up) * 1.4, c = Math.cos(a), s = Math.sin(a), M = bar.mat; // (it turns about x at its foot) // prettier-ignore
   M[5] = c; M[6] = -s; M[9] = s; M[10] = c; // prettier-ignore
   bar.stop.at[1] = bar.up < 0.5 ? 0 : -30;
-  // aboard: he goes and stands behind the seat; the hatch shuts, and behind it the bay becomes the one you fly out of
+  // aboard: he goes to the seat beside yours and sits; the hatch shuts, and behind it the bay becomes the one you fly out of
   if (D.step === "walk" && aboard(x, BODY.z) && docksAboard()) {
     D.step = "in";
-    if (m) mateTo([[-1.5, 0.35], [-0.72, 0.3]], 0, 0.9); // prettier-ignore
+    if (m) manAboard(); // (content/story.js)
     hudTell("Shut the hatch, then take the helm.", 5);
   }
-  if (D.step === "in" && PLACE.doors.hatch.open === 0 && aboard(x, BODY.z - 0.2) && (!m || !m.path)) { // (you may have stepped to the very sill to reach her edge)
+  if (D.step === "in" && PLACE.doors.hatch.open === 0 && aboard(x, BODY.z - 0.2) && (!m || (m.sitting && m.sit > 0.99 && m.arms[1].t >= 1))) { // (you may have stepped to the very sill to reach her edge)
     D.step = "go";
     PLACE.doors.hatch.locked = true;
     sfx("locked", PLACE.doors.hatch.at);
     worldNear("lane", true);
-    const p = m && [m.pos[0], m.pos[2], m.yaw];
-    worldJoin("lane", { then: () => { const q = docksWho("man"); if (q && p) (personPlace(q, ...p), personPose(q, 1 / 60)); } }); // prettier-ignore
+    worldJoin("lane", { then: () => { const q = docksWho("man"); if (q && m) manAboardNow(q); } }); // prettier-ignore
   }
 }
 FOLK.dguard = { voice: "deep", name: "Guard", look: { h: 1.84, fat: 0.12, broad: 1.1, build: 2, skin: 12, hair: [0.13, 0.1, 0.1], style: "buzz", chin: "square", nose: "broken", wide: 1.06, top: "vest", suit: DYE.ink, under: DYE.slate, patch: DYE.umber, dark: DYE.ink, side: 1, strap: true, knees: true, glove: "open", stubble: 0.4 }, lines: ["Move along."] }; // prettier-ignore

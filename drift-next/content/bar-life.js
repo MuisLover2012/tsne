@@ -43,7 +43,7 @@ Object.assign(FOLK, {
   },
   man: {
     voice: "muffled",
-    name: "Stranger",
+    name: "Man in the hood",
     look: { h: 1.81, fat: -0.9, broad: 0.95, build: 0, skin: 3, hair: [0.2, 0.18, 0.18], style: "short", chin: "long", nose: "hooked", gaunt: 0.6, wide: 1, top: "coat", suit: [0.29, 0.26, 0.24], patch: DYE.ink, under: DYE.mud, dark: DYE.ink, side: 1, hood: true, cap: [0.24, 0.21, 0.2], scarf: [0.44, 0.25, 0.13] },
   },
 }); // prettier-ignore
@@ -268,8 +268,11 @@ addLife("bar", S => {
     hisCup = [man.table[0] + 0.17, TOP + 0.046, man.table[2] - 0.08],
     bothR = [[-0.13, 0.14, 0.27], [0, 0, 1], [1, 0, 0], 0.08], // (a hand flat on each side of it)
     bothL = [[0.13, 0.14, 0.27], [0, 0, 1], [-1, 0, 0], 0.08],
-    front = [man.seat.x + 0.36, man.seat.z],
-    lidR = ["touch", 1, [pkg[0] - 0.02, pkg[1] + 0.0905, pkg[2] + 0.03], down, 0.8, 0.15, "palm", [1, 0, -0.25]],
+    ahead = [Math.cos(man.seat.yaw), Math.sin(man.seat.yaw)],
+    by = (f, r) => [man.seat.x + ahead[0] * f - ahead[1] * r, man.seat.z + ahead[1] * f + ahead[0] * r], // (from his chair: ahead, to his right)
+    front = by(0.36, 0),
+    turned = (f, r) => [ahead[0] * f - ahead[1] * r, 0, ahead[1] * f + ahead[0] * r],
+    lidR = ["touch", 1, [pkg[0] - 0.02, pkg[1] + 0.0905, pkg[2] + 0.03], down, 0.8, 0.15, "palm", turned(1, -0.25)],
     manIn = [
       ["wait", 1],
       ["call", () => doorSet(PLACE.doors.street, true)],
@@ -279,11 +282,11 @@ addLife("bar", S => {
       ["wait", 1.1],
       ["call", () => doorSet(PLACE.doors.street, false)],
       ["look", man.table],
-      ["walk", [[2.7, 6.9], [front[0], man.seat.z + 0.95], front], 0.85, man.seat.yaw],
+      ["walk", [[2.7, 6.9], by(0.36, 0.95), front], 0.85, man.seat.yaw],
       ["set", "leanWant", 0.38],
       ["all",
         ["put", 1, "parcel", pkg, 0, 1.0],
-        ["touch", 0, [pkg[0], pkg[1], pkg[2] - 0.121], [0, 0, 1], 1.0, 0.08, "palm", [1, 0, 0]],
+        ["touch", 0, [pkg[0] + 0.121, pkg[1], pkg[2]], [-1, 0, 0], 1.0, 0.08, "palm", turned(1, 0)],
       ],
       ["sfx", "locker", 0.35, pkg],
       ["wait", 0.35],
@@ -305,8 +308,8 @@ addLife("bar", S => {
       ["wait", 3],
       ["look", "you"],
       ["wait", 2.5],
-      ["touch", 1, [pkg[0] - 0.02, pkg[1] + 0.12, pkg[2] + 0.03], down, 0.14, 0.15, "palm", [1, 0, -0.25]],
-      ["touch", 1, [pkg[0] - 0.02, pkg[1] + 0.0905, pkg[2] + 0.03], down, 0.12, 0.15, "palm", [1, 0, -0.25]],
+      ["touch", 1, [pkg[0] - 0.02, pkg[1] + 0.12, pkg[2] + 0.03], down, 0.14, 0.15, "palm", turned(1, -0.25)],
+      ["touch", 1, [pkg[0] - 0.02, pkg[1] + 0.0905, pkg[2] + 0.03], down, 0.12, 0.15, "palm", turned(1, -0.25)],
       ["wait", 3],
       // now and then he looks at the cup he has not touched
       ["look", hisCup],
@@ -390,7 +393,7 @@ function keeperTalk() {
     if (mood === "calm" || mood === "warm") cup.push(["A cup. I'll pay after", "after", () => barOrder(false)]);
     else cup.push(["A cup. I'll pay after", "no"]);
   }
-  const ask = [["Who is the one with the package?", "who"], ["What about Kesh's table?", "kesh"], ["I need a gun", "gun", null, { need: () => gunAsk() && !fact("story.asked.keeper") }], ["Nothing", null]];
+  const ask = [["Who is the man in the hood?", "who"], ["What about Kesh's table?", "kesh"], ["I need a gun", "gun", null, { need: () => gunAsk() && !fact("story.asked.keeper") }], ["Nothing", null]];
   personLook(k, "you");
   k.nod = 1;
   talkOpen(k, {
@@ -412,7 +415,7 @@ function keeperTalk() {
       thanks: { say: ["That's how it's done."] },
       later: { say: ["Later gets longer every time I hear it."] },
       what: { say: ["Get off my counter."] },
-      who: { say: barTrust("keeper", 50) ? ["He pays in new cells. Nobody down here has new cells.", "Keeps his hand on that thing and his eyes on my door. He's not guarding it. He's scared of it. Go easy.", "Tell him to ask Brakka about you. I'll say you're safe."] : ["A man with a package. Looks like what it is."], run: () => barTrust("keeper", 50) && factSet("bar.word"), opts: [...cup, ...ask.slice(1)] }, // prettier-ignore
+      who: { say: barTrust("keeper", 50) ? ["He's been here two days. He's polite, and he's scared.", "He never takes his hand off that case. Be kind to him."] : ["Two days he's been sitting there. He's looking for a runner. More I don't know."], opts: [...cup, ...ask.slice(1)] }, // prettier-ignore
       ...gunKeeper([...cup, ask[3]]),
       kesh: { say: barTrust("keeper", 50) ? ["Kesh deals. When he's losing, watch his right hand, not his face.", "You didn't hear that from me."] : ["Kesh deals. People lose. I sell to both."], opts: [...cup, ask[0], ask[2], ask[3]] }, // prettier-ignore
     },
@@ -713,10 +716,6 @@ Object.assign(CARD_HOST, {
     const you = barSeat(on, "you");
     for (const id in KESH_USUAL) MINDS.keep.bank[id] = barSeat(on, id).stack;
     if (you.stack > on.start * 1.4 && !on.thrown) for (const id in KESH_USUAL) if (barSeat(on, id).stack < 20) mindTake(id, "beaten", id);
-    if (you.stack >= on.start * 1.4 && !on.thrown && !fact("bar.way") && !fact("bar.marker") && !/marker/.test(fact("story.test2"))) {
-      factSet("bar.marker"); // (what the hooded man lost to Kesh is yours to ask for now)
-      worldAfter(2.2, () => say(barOne("kesh"), "Take the hooded one's marker too. He owes me a favour. Now he owes you.", 4));
-    }
     if (pistolOut()) actorRun("kesh", keshPistol(false));
   },
 });
@@ -738,17 +737,32 @@ function barUses() {
   const U = PLACE.uses,
     head = id => () => barOne(id).neck.p,
     it = n => () => SCENES.items[n].F.p;
-  Object.assign(BARS, { cup: "", away: false, want: false, tabT: 0, place: PLACE });
+  Object.assign(BARS, { cup: "", away: false, want: false, tabT: 0, meetT: 0, place: PLACE });
   U.push({ at: head("keeper"), near: 2.7, say: () => (TALK.on ? "" : MINDS.keep.tab ? "Talk about the cup" : "Talk to the keeper"), go: keeperTalk });
   U.push({ at: it("cup1"), near: 1.8, say: () => (BARS.cup === "full" ? "Drink" : ""), touch: () => ({ at: vec.add(SCENES.items.cup1.F.p, [0, 0.05, 0.03]), n: [0, 1, 0], form: "take", hold: 0.05, s: 1 }), go: barDrink });
   U.push({ at: head("man"), near: 2.3, say: () => (barOne("man").hidden || !barOne("man").sitting || BODY.pose || WITH.on ? "" : "Sit down with him"), go: questSit });
   U.push({ at: head("kesh"), near: 1.9, say: () => (CARDS.on || BODY.pose || barOne("kesh").hidden ? "" : "Talk to Kesh"), go: CARD_HOST.welcome });
   barSettle();
 }
+// you come in to see him: the room is quiet, he lifts his head, and Brakka says who that is before he has said a word
+function barMeet(dt) {
+  if (QUEST.step !== "bar" || MINDS.keep.met || MINDS.keep.left || TALK.on || BODY.pose || BODY.z > 8.75) return;
+  const m = barOne("man"),
+    k = barOne("keeper"),
+    was = BARS.meetT || 0,
+    at = t => BARS.meetT >= t && was < t;
+  BARS.meetT = was + dt;
+  if (at(0.4)) actorRun("man", [["look", "you"], ["set", "leanWant", 0.12], ["wait", 9]], false, () => sceneStart("manwait")); // prettier-ignore
+  if (at(0.9)) (personLook(k, "you"), say(k, "Looking for work? The man in the hood wants a runner.", 3.4));
+  if (at(2.6)) personLook(k, m.head_);
+  if (at(4.4)) armHold(m, 0, [0.28, 0.46, 0.34], [0.1, 1, 0.25], [0, -0.2, 1], 0.7, 0.2); // (he lifts a hand: over here)
+  if (at(6.2)) (armLap(m, 0), personLook(k, null), (MINDS.keep.met = true));
+}
 function barTick(dt) {
   const K = MINDS.keep;
   if (SCENES.place !== PLACE || !SCENES.items.parcel) return; // (its people are not there yet)
   if (BARS.place !== PLACE) barUses();
+  if (QUEST.on) barMeet(dt);
   // what you owe Kesh, too long: he says it for all to hear
   if (keshOwed() && !fact("card.debtLate") && !CARDS.on && !TALK.on && !BODY.pose && MINDS.clock - (K.debtAt || 0) > KESH_LOAN.patience) {
     factSet("card.debtLate");
