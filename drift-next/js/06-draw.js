@@ -11,36 +11,40 @@ const DRAW = {
   lamps: [],
   packs: [],
   lost: false,
+  first: true, // how deep everything is, before it is lit (depthFirst)
   epoch: 0, // how often the card was taken away
 };
 // what each level of cost buys. taps: looks at each shadow (soft edges); most: lamps that light one point; steps: samples for corners, air and
-// mirror; live: maps of moving shadows made in a frame; dust: specks; up: screen pixels added to each picture pixel. The first three look
+// mirror; live: maps of moving shadows made in a frame; dust: specks; up: screen pixels added to each picture pixel (the pixel look); share: of
+// the lines on the screen, those that are drawn (the film look, 06c); touch: steps of the contact shadows. The first three look
 // nearly alike, so going between them does not show; 2 is where a phone starts
 // (a lower level is coarser, never darker: the lit air (steps[1]) and the fourth lamp are much of the light in a big room. tools/levels.js)
 const LEVELS = [
-  { taps: 4, most: 8, steps: [10, 10, 14], live: 3, dust: 260, up: 0 },
-  { taps: 2, most: 8, steps: [8, 6, 10], live: 3, dust: 260, up: 0 },
-  { taps: 2, most: 6, steps: [6, 4, 7], live: 2, dust: 160, up: 0 },
-  { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 0 },
-  { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 1 },
-  { taps: 1, most: 4, steps: [4, 2, 0], live: 1, dust: 0, up: 2 },
+  { taps: 4, most: 8, steps: [10, 10, 16], live: 3, dust: 260, up: 0, share: 1, touch: 10 },
+  { taps: 2, most: 8, steps: [8, 6, 14], live: 3, dust: 260, up: 0, share: 0.8, touch: 8 },
+  { taps: 2, most: 6, steps: [6, 4, 10], live: 2, dust: 160, up: 0, share: 0.67, touch: 6 },
+  { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 0, share: 0.56, touch: 4 },
+  { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 1, share: 0.45, touch: 0 },
+  { taps: 1, most: 4, steps: [4, 2, 0], live: 1, dust: 0, up: 2, share: 0.36, touch: 0 },
 ];
 // a phone: a finger, and a small screen. Its canvas has one pixel for each picture pixel (the browser makes them big), so no work goes into copies
 const PHONE = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
 const LAMP_FLOATS = 32,
-  PART_FLOATS = 28,
+  PART_FLOATS = 40,
   PART_BYTES = PART_ROOM * PART_FLOATS * 4,
   ONE = matMove(0, 0, 0);
-let progScene, progShade, progShadow, progAir, progBlur, progFinish, progDust, shadowFb, emptyVao;
+let progScene, progShade, progShadow, progAir, progFinish, progDust, progDepth, shadowFb, emptyVao;
 function drawInit() {
-  DRAW.level = DRAW.start = PACE.top = PHONE ? 2 : 0;
+  DRAW.level = DRAW.start = PHONE || filmOn() ? 2 : 0; // (the film look begins in the middle, and finds its own level)
+  PACE.top = PHONE ? 2 : 0;
   drawMake();
   addEventListener("resize", drawSize);
   // the card may be taken away (sleep, a driver starting again): wait, then build everything anew
   cv.addEventListener("webglcontextlost", e => (e.preventDefault(), (DRAW.lost = true)));
   cv.addEventListener("webglcontextrestored", () => {
     floatAsk();
-    for (const k of ["main", "air", "air2", "glow", "glow2", "wide", "wide2"]) DRAW[k] = null;
+    for (const k of ["main", "air", "air2", "join", "old0", "old1", "smear", "quick", "quick2", "glow", "pupil", "old"]) DRAW[k] = null;
+    MIRROR.to = MIRROR.p = null;
     DRAW.packs.length = DRAW.groups.length = 0;
     DRAW.epoch++;
     DRAW.still = DRAW.moving = DRAW.near = null;
@@ -51,17 +55,18 @@ function drawInit() {
 }
 // everything on the card that does not depend on the place
 function drawMake() {
-  [progScene, progShade, progShadow, progAir, progBlur, progFinish, progDust] = glPrograms(
+  [progScene, progShade, progShadow, progAir, progFinish, progDust, progDepth] = glPrograms(
     [SCENE_VS, SCENE_FS],
     [SHADE_VS, SHADOW_FS],
     [SHADOW_VS, SHADOW_FS],
     [FULL_VS, AIR_FS],
-    [FULL_VS, BLUR_FS],
     [FULL_VS, FINISH_FS],
     [DUST_VS, DUST_FS],
+    [DEPTH_VS, SHADOW_FS],
   );
-  for (const p of [progScene, progShade, progShadow, progAir, progDust])
-    ["Lamps", "Rooms", "Parts"].forEach((name, k) => {
+  finishMake();
+  for (const p of [progScene, progShade, progShadow, progAir, progDust, progJoin, progDepth])
+    ["Lamps", "Rooms", "Parts", "Probes"].forEach((name, k) => {
       const i = gl.getUniformBlockIndex(p.p, name);
       if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(p.p, i, k);
     });
@@ -70,6 +75,7 @@ function drawMake() {
   gl.bufferData(gl.UNIFORM_BUFFER, PART_BYTES, gl.STATIC_DRAW);
   emptyVao = gl.createVertexArray();
   shadowFb = gl.createFramebuffer();
+  roomlightMake();
   DRAW.lampData = new Float32Array(MAX_LAMPS * LAMP_FLOATS);
   DRAW.lampBuf = gl.createBuffer();
   gl.bindBuffer(gl.UNIFORM_BUFFER, DRAW.lampBuf);
@@ -97,28 +103,31 @@ function drawSize() {
   const dpr = devicePixelRatio || 1,
     sw = innerWidth * dpr,
     sh = innerHeight * dpr,
-    up = Math.max(1, Math.round(sh / DRAW.h)) + LEVELS[DRAW.level].up,
-    w = Math.max(8, Math.ceil(sw / up)),
-    h = Math.max(8, Math.ceil(sh / up));
-  if (DRAW.main && DRAW.main.w === w && DRAW.main.h === h && DRAW.up === up) return;
-  for (const k of ["main", "air", "air2", "glow", "glow2", "wide", "wide2"]) if (DRAW[k]) glFreeTarget(DRAW[k]);
+    film = filmOn(),
+    q = LEVELS[DRAW.level],
+    up = film ? Math.max(1, sh / FILM.lines) : Math.max(1, Math.round(sh / DRAW.h)) + q.up, // (screen pixels for one of the picture that comes out)
+    W = Math.max(8, Math.ceil(sw / up)),
+    H = Math.max(8, Math.ceil(sh / up)),
+    w = film ? Math.max(8, Math.round(W * q.share)) : W,
+    h = film ? Math.max(8, Math.round(H * q.share)) : H;
+  if (DRAW.main && DRAW.main.w === w && DRAW.main.h === h && DRAW.up === up && DRAW.film === film) return;
+  for (const k of ["main", "air", "air2"]) if (DRAW[k]) glFreeTarget(DRAW[k]);
   const hw = w >> 1,
     hh = h >> 1;
   Object.assign(DRAW, {
     up,
-    main: glTarget(w, h, true),
-    air: glTarget(hw, hh),
-    air2: glTarget(hw, hh),
-    glow: glTarget(hw, hh),
-    glow2: glTarget(hw, hh),
-    wide: glTarget(hw >> 1, hh >> 1),
-    wide2: glTarget(hw >> 1, hh >> 1),
+    film,
+    main: glTarget(w, h, true, [gl.RGBA8, gl.RGBA8, gl.RG16F]), // (colours; how it looks and how rough; what it mirrors and its room; how it moves)
+    air: glTarget(hw, hh, false, [gl.RGBA16F]),
+    air2: glTarget(hw, hh, false, [gl.RGBA16F]),
   });
-  DRAW.blow = PHONE ? 1 : up;
-  cv.width = w * DRAW.blow;
-  cv.height = h * DRAW.blow;
-  cv.style.width = (w * up) / dpr + "px";
-  cv.style.height = (h * up) / dpr + "px";
+  finishSize(w, h, W, H);
+  DRAW.blow = PHONE || film ? 1 : up;
+  cv.width = W * DRAW.blow;
+  cv.height = H * DRAW.blow;
+  cv.style.width = (W * up) / dpr + "px";
+  cv.style.height = (H * up) / dpr + "px";
+  cv.style.imageRendering = film ? "auto" : "";
 }
 
 // ----- what is sent to the card -----
@@ -703,8 +712,11 @@ function partWrite(m, r) {
   const g = m.grp,
     d = g.data,
     o = m.slot * PART_FLOATS,
-    t = m.now;
+    t = m.now,
+    jump = (t[12] - d[o + 3]) ** 2 + (t[13] - d[o + 7]) ** 2 + (t[14] - d[o + 11]) ** 2 > 1.5,
+    fresh = jump || d[o + 24] > 1.5 || d[o + 27] !== 1; // (it was not there, or somewhere else altogether: no way it moved)
   g.stale = true;
+  if (!fresh) for (let i = 0; i < 12; i++) d[o + 28 + i] = d[o + i]; // (where it was: for the blur, and the picture over time)
   if (m.gone) {
     d.fill(0, o, o + PART_FLOATS);
     d[o + 24] = 2;
@@ -749,6 +761,8 @@ function partWrite(m, r) {
   d[o + 21] = (b * p - a * q) * k;
   d[o + 22] = (a * f - b * e) * k; // prettier-ignore
   for (let i = o + 12; i < o + 24; i += 4) d[i + 3] = -(d[i] * x + d[i + 1] * y + d[i + 2] * z);
+  if (fresh) for (let i = 0; i < 12; i++) d[o + 28 + i] = d[o + i];
+  d[o + 27] = 1;
   d[o + 24] = m.baked ? 1 : 0;
   d[o + 25] = r ? r.id : 0;
   d[o + 26] = m === HANDS.drawn ? -1 : m.ghost || 0; // (1: only seen in mirrors, 2: only its shadow is there; 08d. -1: held, drawn among your hands)
@@ -851,7 +865,9 @@ function moversLook() {
       m.told = null;
       if (m.casts) lampsStir(m, true);
     }
+    if (moved) m.trail = true;
     if (m.told !== (m.room || NO_LAMPS)) (partWrite(m, m.room), (m.told = m.room || NO_LAMPS));
+    else if (m.trail) (partWrite(m, m.room), (m.trail = false)); // (it stands still again: say so)
   }
   groupsSend();
 }
@@ -1338,7 +1354,7 @@ function drawRooms(p, glass) {
   for (let gI = 0, gL = PLACE.groups; gI < gL.length; gI++) {
     const g = gL[gI];
     const c = glass ? g.glass : g.solid;
-    if (!c || g.eye || !g.any) continue;
+    if (!c || g.eye || !g.any || (ROOMLIGHT.drawing && g.list[0].person)) continue;
     // the room it is seen in (parts in more than one: the whole picture)
     let r = null;
     for (let mI = 0, mL = g.list; mI < mL.length; mI++) {
@@ -1409,13 +1425,6 @@ function drawFull(target, w, h) {
   gl.bindVertexArray(emptyVao);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
-function drawBlur(from, to, x, y, cut) {
-  const p = progBlur;
-  glUse(p.u.uTex, 0, from.tex);
-  gl.uniform2f(p.u.uStep, x / to.w, y / to.h);
-  gl.uniform1f(p.u.uCut, cut);
-  drawFull(to.fb, to.w, to.h);
-}
 // where the camera is and what it sees. cam: { eye, yaw, pitch, roll, fov }; yaw 0 looks east, a quarter turn south
 function camSet(cam) {
   const C = CAM,
@@ -1469,7 +1478,7 @@ function eyesLook(here) {
 }
 // your hands and what they hold: in front of the room, lit where you stand
 // (flipped: as a mirror sees them, among everything else)
-function drawEyes(p, flipped) {
+function drawEyes(p, flipped, solid) {
   gl.uniform1i(p.u.uRoom, -1);
   gl.uniform1i(p.u.uWant, -1);
   gl.uniform1f(p.u.uT, 0.008);
@@ -1478,24 +1487,43 @@ function drawEyes(p, flipped) {
     const g = gL[gI];
     if (!g.eye || !g.any) continue;
     if (g.solid) DRAW.count += groupDraw(g, g.solid, 0);
-    if (!g.glass) continue;
+    if (!g.glass || solid) continue;
     glassOn(true);
     DRAW.count += groupDraw(g, g.glass, 0);
     glassOn(false);
   }
   gl.depthRange(0, 1);
 }
+// how deep everything is, before any of it is lit: your hands too, as nothing behind them will be seen
+function depthFirst() {
+  const p = progDepth,
+    count = DRAW.count;
+  gl.useProgram(p.p);
+  gl.uniformMatrix4fv(p.u.uView, false, viewJit(CAM.vp));
+  gl.uniform3fv(p.u.uEye, CAM.eye);
+  gl.uniform1f(p.u.uThin, CAM.thin);
+  gl.uniform1i(p.u.uGlass, 0);
+  gl.colorMask(false, false, false, false);
+  drawRooms(p, false);
+  drawEyes(p, false, true);
+  gl.colorMask(true, true, true, true);
+  DRAW.count = count;
+}
 // glass lets through what is behind it and hides nothing
 function glassOn(on) {
   if (on) (gl.enable(gl.BLEND), gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE));
   else gl.disable(gl.BLEND);
+  glMarks(!on);
   gl.depthMask(!on);
 }
 // what the scene's program is told once for a picture. glass: 1 while it is the one in a mirror
 function sceneProg(p, glass) {
   const q = LEVELS[DRAW.level];
   gl.useProgram(p.p);
-  gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);
+  gl.uniformMatrix4fv(p.u.uView, false, ROOMLIGHT.drawing ? CAM.vp : viewJit(CAM.vp));
+  finishView(p);
+  gl.uniform1f(p.u.uRoomLight, ROOMLIGHT.on ? 1 : 0);
+  roomlightUse(p, 3);
   gl.uniform3fv(p.u.uEye, CAM.eye);
   gl.uniform1f(p.u.uThin, CAM.thin);
   gl.uniform1f(p.u.uT, 0.025);
@@ -1511,8 +1539,9 @@ function sceneProg(p, glass) {
 function drawFrame(cam, time) {
   if (DRAW.lost || !DRAW.main) return;
   drawPace(cam);
-  const { main, air, air2, glow, glow2, wide, wide2 } = DRAW,
+  const { main, air } = DRAW,
     q = LEVELS[DRAW.level];
+  cardStart();
   camSet(cam);
   const here = (PLACE.eyeRoom && PLACE.eyeRoom()) || roomAt(CAM.eye[0], CAM.eye[1], CAM.eye[2]), // (eyeRoom: in a hole in a wall you still belong to the room before it)
    
@@ -1525,8 +1554,11 @@ function drawFrame(cam, time) {
   drawShadows(CAM.eye, here);
   sendLamps();
   groupsScrap();
+  finishStart(cam, time);
+  roomlightTick(here, cam);
   if (PLACE.mirrors) mirrorDraw(cam, here);
   gl.bindFramebuffer(gl.FRAMEBUFFER, main.fb);
+  glMarks(true);
   gl.viewport(0, 0, main.w, main.h);
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
@@ -1535,9 +1567,12 @@ function drawFrame(cam, time) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   if (PLACE.space) spaceDraw(time); // (what is outside the windows: 30-space)
   const inside = !(PLACE.space && CHASE.out); // (your ship seen from outside: only space is drawn)
+  if (inside && DRAW.first) depthFirst();
   let p = progScene;
   sceneProg(p, 0);
+  if (inside && DRAW.first) gl.depthFunc(gl.LEQUAL);
   if (inside) drawRooms(p, false);
+  gl.depthFunc(gl.LESS);
   if (inside) mirrorShow();
   glassOn(true);
   if (inside) drawRooms(p, true);
@@ -1548,7 +1583,8 @@ function drawFrame(cam, time) {
     p = progDust;
     gl.useProgram(p.p);
     gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
-    gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);
+    gl.uniformMatrix4fv(p.u.uView, false, viewJit(CAM.vp));
+    gl.uniform1f(p.u.uBig, filmOn() ? Math.max(1, main.h / 420) : 1);
     gl.uniform3fv(p.u.uEye, CAM.eye);
     gl.uniform1f(p.u.uTime, now);
     gl.uniform1f(p.u.uDust, haze * 26);
@@ -1562,7 +1598,9 @@ function drawFrame(cam, time) {
   }
   if (inside && typeof puffsDraw === "function") puffsDraw(time % 1000); // (steam and hot shots: 23-stealth)
   glassOn(false);
+  gl.depthFunc(gl.LEQUAL);
   if (inside) drawEyes(progScene);
+  gl.depthFunc(gl.LESS);
   gl.disable(gl.DEPTH_TEST);
   // corners, air, mirror
   p = progAir;
@@ -1571,13 +1609,15 @@ function drawFrame(cam, time) {
   glUse(p.u.uMoving, 1, DRAW.moving.tex, gl.TEXTURE_2D_ARRAY);
   glUse(p.u.uDepth, 2, main.depth);
   glUse(p.u.uMain, 3, main.tex);
-  gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);
+  gl.uniformMatrix4fv(p.u.uView, false, viewJit(CAM.vp));
   gl.uniform3fv(p.u.uEye, CAM.eye);
-  gl.uniform3f(p.u.uFwd, CAM.fwd[0], CAM.fwd[1], CAM.fwd[2]);
-  const kx = 1 / CAM.lens[0],
-    ky = 1 / CAM.lens[5];
-  gl.uniform3f(p.u.uAcross, CAM.right[0] * kx, CAM.right[1] * kx, CAM.right[2] * kx);
-  gl.uniform3f(p.u.uUpward, CAM.up[0] * ky, CAM.up[1] * ky, CAM.up[2] * ky);
+  finishRays(p.u);
+  finishTick(p);
+  glUse(p.u.uNorm, 4, main.more[0]);
+  glUse(p.u.uSpec, 5, main.more[1]);
+  roomlightUse(p, 6);
+  gl.uniform2fv(p.u.uJit, FILM.jit);
+  gl.uniform1i(p.u.uTouch, q.touch);
   gl.uniform2f(p.u.uLens, CAM.lens[10], CAM.lens[14]);
   gl.uniform1f(p.u.uHaze, haze);
   gl.uniform1f(p.u.uPix, CAM.lens[5] / 2);
@@ -1587,33 +1627,16 @@ function drawFrame(cam, time) {
   gl.uniform4fv(p.u.uAirK, AIR.k);
   beamsAir(p);
   drawFull(air.fb, air.w, air.h);
-  gl.useProgram(progBlur.p);
-  drawBlur(air, air2, 0.7, 0, 0);
-  drawBlur(air2, air, 0, 0.7, 0);
-  drawBlur(main, glow, 1, 0, 1.1);
-  drawBlur(glow, glow2, 0, 1, 0);
-  drawBlur(glow2, wide2, 1.5, 0, 0);
-  drawBlur(wide2, wide, 0, 1.5, 0);
-  drawBlur(wide, wide2, 3, 0, 0);
-  drawBlur(wide2, wide, 0, 3, 0);
-  p = progFinish;
-  gl.useProgram(p.p);
-  glUse(p.u.uTex, 0, main.tex);
-  glUse(p.u.uAir, 1, air.tex);
-  glUse(p.u.uGlow, 2, glow2.tex);
-  glUse(p.u.uGlowWide, 3, wide.tex);
-  gl.uniform2f(p.u.uSize, main.w, main.h);
-  gl.uniform1f(p.u.uUp, DRAW.blow);
-  gl.uniform1f(p.u.uFade, cam.fade ?? 1);
-  drawFull(null, cv.width, cv.height);
+  finishDraw(cam, here, haze);
   // let go of the pictures we draw into, so the next frame may write them
-  for (let i = 0; i < 4; i++) (gl.activeTexture(gl.TEXTURE0 + i), gl.bindTexture(gl.TEXTURE_2D, null));
+  for (let i = 0; i < 7; i++) (gl.activeTexture(gl.TEXTURE0 + i), gl.bindTexture(gl.TEXTURE_2D, null));
+  cardEnd();
 }
 // how fast frames come decides the level. In the first seconds it looks at 20 frames at a time, later at 90: more than a quarter of them late,
 // and it goes down one. Behind a menu or a dark screen, and with frames in time, it tries one up, but never where it was too slow before.
 // If the lowest level does not help, the picture was not to blame (a phone that saves power shows 30 frames): back to the start, and leave it.
 // The first three levels look nearly alike and change at once; the others wait until you turn quickly, or cannot see (4 s at most)
-const PACE = { last: 0, n: 0, late: 0, sum: 0, first: 0, all: 0, top: 0, want: -1, wait: 0, most: 4000, since: 0, yaw: 0, done: false };
+const PACE = { last: 0, n: 0, late: 0, sum: 0, first: 0, all: 0, top: 0, want: -1, wait: 0, most: 4000, since: 0, yaw: 0, done: false, card: 0 };
 function drawPace(cam) {
   const P = PACE,
     now = performance.now(),
@@ -1647,5 +1670,6 @@ function drawPace(cam) {
     // (frames twice too long, or worse: one level would not do, so two or three at once)
     if (at < LEVELS.length - 1) P.want = Math.min(LEVELS.length - 1, at + (mid > 70 ? 3 : mid > 36 ? 2 : 1));
     else if (mid > P.first * 0.9) ((P.want = DRAW.start), (P.done = true));
-  } else if (hid && at > P.top) P.want = at - 1;
+  } else if (at > P.top && (hid || (GPUTIME.done > P.card && GPUTIME.ms > 0 && GPUTIME.ms < 6.5))) P.want = at - 1; // (the card has time to spare: one level costs about half as much again)
+  P.card = GPUTIME.done;
 }

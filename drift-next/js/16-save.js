@@ -91,4 +91,5 @@ const saveSettings = () => saveWrite(SET_KEY, SET);
 function settingsLoad() {
   const s = saveRead(SET_KEY) || {};
   for (const k in SET) if (k !== "ui" && typeof s[k] === "number" && isFinite(s[k])) SET[k] = s[k];
+  if (!SET.picNew) ((SET.picNew = 1), PHONE || (SET.pic = 1080)); // (the film look came later than most saves: everybody sees it once, and can go back)
 }

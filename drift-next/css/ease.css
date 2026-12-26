@@ -42,3 +42,7 @@
 .ui13 #start.start #mhead p i { font-style: normal; opacity: 0.72 }
 @media (min-width: 900px) { .ui13 #start.start #mhead p:has(b) { max-width: 38em; font-size: 1em } }
 @media (max-height: 760px) and (min-aspect-ratio: 1/1) { .ui13 #start.start #mhead:has(p b) { padding-bottom: 2vh } .ui13 #start.start #mhead:has(p b) h1 { font-size: min(8vw, 14vh) } }
+/* eleven settings: a little closer together, so the last stands clear of the line at the foot */
+@media (min-width: 700px) and (min-height: 500px) {
+  .ui13 #start.set #mrows button { min-height: 0; height: min(2.5em, 6.4vh) }
+}

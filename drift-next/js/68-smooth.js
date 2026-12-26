@@ -91,6 +91,7 @@ function* cardAhead() {
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, 0, 1, 1);
     p === progScene ? sceneProg(p, 0) : gl.useProgram(p.p);
+    glMarks(p === progScene || p === progSky || p === progSpace);
     if (p === progSpace) glUse(p.u.uSunMap, 0, spaceSunMap.tex);
     if (p === MIRROR.p) glUse(p.u.uTex, 5, DRAW.air2.tex);
     if (blend) (gl.enable(gl.BLEND), gl.blendFuncSeparate(...blend), gl.depthMask(false));
@@ -102,6 +103,7 @@ function* cardAhead() {
     gl.disable(gl.BLEND);
     gl.depthMask(true);
     gl.disable(gl.SCISSOR_TEST);
+    glMarks(true);
     yield;
   }
 }
