@@ -32,7 +32,7 @@ const GUN_NOTES = {
     man: "The Exchange in the Well has a gun. I have to ask for Tamo.",
     keeper: "Brakka: Tamo, at the pawnshop in the Well, has a pistol hanging in his cage.",
     bench: "The two on the bench were talking about a pistol in Tamo's pawnshop. They didn't see me listening.",
-    lane2: "Even the lane guard knows: the pawnshop has a pistol. She told me so I'd know that she knows.",
+    lane2: "Even the guard at the docks' door knows: the pawnshop has a pistol. She told me so I'd know that she knows.",
     maret: "Maret's man won a pistol off a guard at cards, and pawned it the same night. It still hangs in Tamo's cage, in the Well.",
     oke: "Kesh lied. The mender only mends. But he cleaned a pistol for Tamo, at the pawnshop.",
     hale: "The old one by the wall used to carry a gun. Tamo has it now. Tamo has everybody's.",
@@ -44,8 +44,8 @@ const GUN_NOTES = {
   paid: { kesh: "Kesh says Tamo gave four cells for that pistol. He says I should look at him when I say it.", maret: "Tamo gave four cells for it. Four. He should be reminded of that.", oke: "It cost Tamo four cells, and two to have it cleaned." },
   back: { kesh: "Kesh: when Tamo's kettle sings, nobody minds the counter. He never said that.", tess: "When Tamo's kettle is on he goes in the back, and he stays there till it's drunk.", drinker: "Dorrel: Tamo goes in the back for his kettle, and nobody watches the shop.", noor: "Noor has counted: Tamo goes in the back a good many times a day. Then the counter is empty." }, // prettier-ignore
   secret: {
-    noor: "Every tenth night two lane coats stand at Tamo's hatch. He talks, and they write. Then somebody gets taken.",
-    hale: "Tamo tells the lane guards who pawned what. That's how they found Varrok's crew. If the Well knew that...",
+    noor: "Every tenth night two guards stand at Tamo's hatch. He talks, and they write. Then somebody gets taken.",
+    hale: "Tamo tells the guards who pawned what. That's how they found Varrok's crew. If the Well knew that...",
   },
 };
 const storyKnown = () => Object.keys(GUN_NOTES).filter(k => k !== "false" && k !== "empty" && fact("story.knows." + k));
@@ -65,7 +65,7 @@ addJob("hood", {
 });
 addJob("gun", {
   name: "A gun",
-  notes: [[() => fact("story.gunWanted"), "The man in the hood wants to see a gun before we go."], [() => !!fact("heist.again") && !fact("story.gunShown"), "The lane guards have my gun. No. Had. They sell what they take, and Tamo buys. It'll hang in his cage again."], ...Object.keys(GUN_NOTES).map(k => [() => !!fact("story.knows." + k), () => noteOf(k)])],
+  notes: [[() => fact("story.gunWanted"), "The man in the hood wants to see a gun before we go."], [() => !!fact("heist.again") && !fact("story.gunShown"), "The guards have my gun. No. Had. They sell what they take, and Tamo buys. It'll hang in his cage again."], ...Object.keys(GUN_NOTES).map(k => [() => !!fact("story.knows." + k), () => noteOf(k)])],
   ends: { shown: "It lay on his table. He gave it back." },
   places: {},
 });
@@ -86,7 +86,7 @@ const gunKeeper = back => ({
       ["It's for the man in the corner. He won't leave without one", "gunman"],
       ["Two cells for the name of somebody who does", "gunpaid", () => choicePay(2), { need: () => QUEST.cells >= 2 }],
       ["You know me, Brakka", "gunknow", null, { need: () => barTrust("keeper", 50) }],
-      choiceOpt("guard", "Which shop do the coats look away from?", "gunpaid"),
+      choiceOpt("guard", "Which shop do the guards look away from?", "gunpaid"),
       ...back,
     ],
   },
@@ -120,7 +120,7 @@ function askDrinker() {
 function askTess() {
   gunTalk("tess", {
     a: { say: ["I sell water. Ask me about water."], opts: [["Then who drinks the most?", "tea"], ["Who around here has a gun?", "no"], choiceOpt("tinker", "Your pump knocks. It's the second valve. ...Who has a gun?", "tea"), bye] },
-    no: { say: ["The ones in coats. Shall I call them over for you?"], opts: [["No. Who drinks the most water?", "tea"], bye] },
+    no: { say: ["The guards over there. Shall I call them over for you?"], opts: [["No. Who drinks the most water?", "tea"], bye] },
     tea: { run: () => (asked("tess")(), storyKnow("back", "tess")), say: ["Tamo, the pawnshop. Four cans a day, all for his kettle.", "It sings, he runs to the back, and he won't come out till the pot's dry. I've stood at that hatch shouting."] }, // prettier-ignore
   });
 }
@@ -134,7 +134,7 @@ function askHale() {
     ] },
     had: { run: () => storyKnow("pawn", "hale"), say: ["Forty years, under this coat. Tamo has it now. It bought me nine suppers."], opts: [["What else does Tamo have?", "price"], ["Here. One cell. Go on", "tell", () => (choicePay(1), mindDid("helped", "hale")), { need: () => QUEST.cells >= 1 }], bye] },
     price: { say: ["That one costs something. Not much. But I don't give it away, or it's worth nothing."], opts: [["Here. One cell", "tell", () => (choicePay(1), mindDid("helped", "hale")), { need: () => QUEST.cells >= 1 }], ["Stand up. I'll walk you to the warm pipe, and you talk", "tell"], bye] },
-    tell: { run: () => (asked("hale")(), storyKnow("pawn", "hale"), storyKnow("secret", "hale")), say: ["Tamo writes down who brings what. And when the coats ask him, he reads it to them.", "That's how they found Varrok's crew. One pawned a ring. I sat right here.", "If I shout that, I'm a mad old man. If you say it to HIM, quietly... well."] },
+    tell: { run: () => (asked("hale")(), storyKnow("pawn", "hale"), storyKnow("secret", "hale")), say: ["Tamo writes down who brings what. And when the guards ask him, he reads it to them.", "That's how they found Varrok's crew. One pawned a ring. I sat right here.", "If I shout that, I'm a mad old man. If you say it to HIM, quietly... well."] },
   }); // prettier-ignore
 }
 function askNoor() {
@@ -326,7 +326,11 @@ ITEM_SHAPES.hispack = m => {
   for (const x of [-0.1, 0.07]) m.box(x, -0.125, -0.09, x + 0.024, 0.125, 0.0855, b, strap);
   m.box(-0.165, -0.012, -0.09, 0.165, 0.012, 0.0855, b, strap);
   m.box(-0.03, 0.03, -0.1, 0.02, 0.08, -0.089, [0.5, 0.17, 0.12], strap);
+  for (const x of [-0.055, 0.045]) m.box(x, 0.12, -0.012, x + 0.01, 0.152, 0.012, b, strap); // (the loop to lift it by)
+  m.box(-0.055, 0.15, -0.012, 0.055, 0.16, 0.012, b, strap);
 };
+// (in a hand it hangs from the loop on its top)
+HOLDS.hispack = { at: [0, 0.21, 0.01], y: [0, -1, 0], z: [0, 0, 1], curl: 0.8, grip: "fist" };
 const PACK_AT = [0, 0.27, -0.235];
 function packOn() {
   const m = choiceWho("man");
@@ -341,6 +345,36 @@ function packSling(p) {
   packOn();
   const m = choiceWho("man"), F = p.F, up = vdot(F.x, m.chest.y) < 0 ? -1 : 1; // prettier-ignore
   itemSlings(SCENES.items.hispack, { p: [...F.p], y: [...F.x].map(v => v * up), z: [...F.y].map(v => -v) }, 0.85);
+}
+// ---------- aboard: the seat that folds out of the wall beside yours is his. The case comes off his back and stands beside it ----------
+const CASE_BY = [0.9, 0.125, -1.36];
+function manAboard() {
+  mateStop();
+  actorRun("man", [
+    ["walk", [[-1.5, 0.35], [-0.05, 0.02], [0.32, -0.62], [0.95, -0.76]], 0.9, -1.5],
+    ["look", () => CASE_BY],
+    ["hold", 1, [-0.2, 0.5, 0.1], [0, 0.3, 1], [0, 0, 1], 0.5, 0.5],
+    ["call", p => SCENES.items.hispack && SCENES.items.hispack.on === p && itemUnsling(SCENES.items.hispack, p, 1)],
+    ["hold", 1, [-0.12, 0.1, 0.34], [0, 0.3, 1], [0, 0, 1], 0.9, 0.5],
+    ["set", "leanWant", 0.5],
+    ["when", () => !SCENES.items.hispack || !SCENES.items.hispack.on],
+    ["put", 1, "hispack", CASE_BY, 0.12, 0.9],
+    ["set", "leanWant", 0],
+    ["rest", 1, 0.5],
+    ["sit", { ...FALL_SEAT }],
+    ["lap", 0, 0.7],
+    ["lap", 1, 0.7],
+    ["look", [6, 1.4, 1]],
+  ]); // prettier-ignore
+}
+// (in the next piece of the same ship he sits and it stands as they did here)
+function manAboardNow(m) {
+  delete SCENES.actors.man;
+  personSeated(m, FALL_SEAT);
+  for (const i of [0, 1]) (armLap(m, i, 0.05), (m.arms[i].t = 1));
+  personPose(m, 1 / 60);
+  personLook(m, [6, 1.4, 1]);
+  if (fact("story.packed") || !QUEST.on) itemMake({ name: "hispack", kind: "hispack", at: CASE_BY, yaw: 0.12 });
 }
 // he gets up first, takes it from the table with both hands and has it on his back before you stand; the room sees it
 function manShoulders() {
@@ -364,13 +398,16 @@ function lossTick() {
   if (PLACE.id !== "well" || !heistGone() || HEIST.mode !== "front" || TALK.on || HUD.bubbles.some(b => !b.gone && b.person === choiceWho("man"))) return;
   if (len2(BODY.x - (PAWN.door[0] + PAWN.door[1]) / 2, BODY.z - PAWN.z1) < 9 && heistZone() === "hall") HEIST.miss = Math.min(HEIST.miss || 1, 0.2);
 }
-const IDLE_SAY = ["The docks are that way. Shall we go on?", "I don't like to stand still. Come."];
+const IDLE_SAY = ["Let's go on. Your ship, before they shut the docks.", "I don't like to stand still. Come."];
+const IDLE_ABOARD = "Shut the door behind us, please."; // (he is in, and the hatch still stands open)
 const WALKED = { still: 0, n: 0, use: null };
 function wayTick(dt) {
   if (!WITH.on || !WITH.up || !["well", "docks"].includes(PLACE.id)) return;
-  packOn();
+  const inside = PLACE.id === "docks" && DOCKS.step !== "walk"; // (in there it comes off his back: manAboard)
+  if (!inside) packOn();
   lossTick();
   WALKED.still = len2(BODY.vx, BODY.vz) > 0.2 || TALK.on ? 0 : WALKED.still + dt;
+  if (inside) return void (choiceWho("man").sitting && WALKED.still > 14 && !WALKED.shut && DOCKS.step === "in" && ((WALKED.shut = true), say(choiceWho("man"), IDLE_ABOARD, 3)));
   if (WALKED.still > 14 && WALKED.n < IDLE_SAY.length && !HUD.bubbles.length) ((WALKED.still = 0), say(choiceWho("man"), IDLE_SAY[WALKED.n++], 3));
 }
 const walkRow = () => ({ at: () => (choiceWho("man") ? choiceWho("man").neck.p : [0, -50, 0]), near: 2, say: () => (WITH.on && WITH.up && !TALK.on && !choiceWho("man").hidden && QUEST.step === "docks" ? "Talk to him" : ""), go: manWalkTalk }); // prettier-ignore

@@ -125,7 +125,7 @@ const HOB_DOOR = {
     whatever: { act: "soft", say: ["My rent. Yes. ...You don't ask much, do you? He'll like that."], opts: HOB_ASKS() },
     kept: { act: "soft", say: ["...You're a strange one to rent to."], opts: HOB_ASKS() },
     where: { run: () => factSet("row.job", "taken"), say: ["He'll ask if I sent you. Say what you like, but don't waste his time.", "Bottom of the Well, the big door. Lift's at the end of the row."], next: "warn" }, // prettier-ignore
-    warn: { act: "soft", say: ["And watch the docks' door. Two lane guards. They like cells more than questions."], next: "bye" },
+    warn: { act: "soft", say: ["And watch the docks' door. Two guards. They like cells more than questions."], next: "bye" },
     wherecold: { run: () => factSet("row.job", "taken"), scene: "where", say: ["Bottom of the Well, the big door. Lift's that way."], next: "gone" },
     own: { act: "hard", say: ["Your own way. The last one in this berth said that.", "She was a runner too. He'll be sitting there anyway, when you're hungry."], next: "gone" },
     bye: {
@@ -381,8 +381,8 @@ function manWalkTalk() {
 // ===== 3. two lane guards before the docks' door =====
 const LANE = { away: false, asked: false, pass: 0, jug: false, seenAt: 0 };
 Object.assign(FOLK, {
-  lane1: { voice: "low", name: "Lane guard", look: { ...FOLK.dguard.look, h: 1.8, fat: 0.3, skin: 4, stubble: 0.6, side: -1 } },
-  lane2: { voice: "woman", name: "Lane guard", look: { ...FOLK.dguard.look, h: 1.72, fem: true, broad: 0.98, build: 1, skin: 13, stubble: 0, style: "bun", chin: "strong", nose: "straight" } },
+  lane1: { voice: "low", name: "Guard", look: { ...FOLK.dguard.look, h: 1.8, fat: 0.3, skin: 4, stubble: 0.6, side: -1 } },
+  lane2: { voice: "woman", name: "Guard", look: { ...FOLK.dguard.look, h: 1.72, fem: true, broad: 0.98, build: 1, skin: 13, stubble: 0, style: "bun", chin: "strong", nose: "straight" } },
   newone: { voice: "high", name: "Somebody", look: { ...FOLK.buyer.look, h: 1.7, fat: -0.5, build: 0, skin: 12, beard: undefined, style: "short", suit: DYE.teal, patch: DYE.bone }, lines: null },
 });
 addMind("lane1", { greed: 80, pride: 40, nerve: 60, temper: 40, loyal: 30, ties: ["lane2"] });
@@ -668,7 +668,7 @@ const loopSay = (id, text, look = "you") => sceneStart(id) !== undefined && acto
 // ---- Berth Row ----
 change("berth-row", () => laterOn() && fact("walk.named") === "hob", () => {
   choiceGone("hob", ["tally", "stylus", "cells"]);
-  wordsOf("maret", ["They took Hob. Two coats, no noise.", "Somebody gave them his name."]);
+  wordsOf("maret", ["They took Hob. Two guards, no noise.", "Somebody gave them his name."]);
   wordsOf("ketch", ["No Hob, no rent. No Hob, no heat either."]);
 }); // prettier-ignore
 change("berth-row", () => laterOn() && fact("row.putOut") === "ilse", () => {
@@ -770,7 +770,7 @@ const laneLine = () =>
 // ---- the bar ----
 change("bar", () => fact("walk.named") === "kesh", () => {
   choiceGone("kesh");
-  wordsOf("imre", ["They came for Kesh. Two coats. Somebody said his name.", "Nobody deals now. Nobody knows how."]);
+  wordsOf("imre", ["They came for Kesh. Two guards. Somebody said his name.", "Nobody deals now. Nobody knows how."]);
   wordsOf("vash", ["You sit very easy, runner."]);
 }); // prettier-ignore
 // ---- the docks ----

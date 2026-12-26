@@ -67,6 +67,7 @@ function departSet(door, jaw) {
   for (const t of B.leaves) spacePose(t.mat, x + DOCK.x1 + 0.5, y + 1, z + t.q * smooth(door) * 8.2, t.q > 0 ? 0 : Math.PI, 0, 0);
   for (const t of B.jaws) spacePose(t.mat, x + t.x, y, z + t.q * smooth(jaw) * 2.2, t.q > 0 ? 0 : Math.PI, 0, 0);
 }
+const helmLit = kit => (kit.berth.on = 1); // (while she lies still her helm is lit for people on their feet)
 function departReady(kit) {
   // the inner door goes down behind you (your ears feel it), but never while you are still in the lock, or under it
   const down = () => {
@@ -81,6 +82,7 @@ function departReady(kit) {
   for (let i = 0; i < 3; i++) S.at[i] = BAY_AT[i];
   spacePose(S.mat, S.at[0], S.at[1], S.at[2], 0, 0, 0);
   HELM.away = { k: "berth", t: 0, door: 0, jaw: 0, said: 0 };
+  helmLit(kit);
   kit.shutters(1);
   departSet(0, 0);
 }
@@ -93,6 +95,8 @@ function departTick(dt) {
   if (man && !man.look_ && A.k !== "glide") personLook(man, [3, 1.4, 0]); // (he looks out ahead)
   if (H.on && H.k >= 1) A.t += dt;
   const t = A.t;
+  const lamp = PLACE.kit.berth; // (it dims as you take her out)
+  lamp.on = clamp(lamp.on + (A.k === "berth" && t < 0.9 ? dt : -dt * 0.4), A.k === "berth" || A.k === "free" ? 0.35 : 0, 1);
   if (A.k === "berth") {
     if (t > 0.5) once(1, () => (sfx("shipwind", null, 0.5), hudTell("", 0.1)));
     if (t > 0.9) once(2, () => sfx("doorOpen", null, 0.8));

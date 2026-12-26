@@ -8,6 +8,17 @@ const HELM_EYE = [1.2, 1.31, 0], // the pilot's eyes
   GLASS_LEAN = 0.503, // how far the front glass leans back (radians)
   GLASS_FOOT = [2.9, 0.79, 0], // the middle of its lower edge
   RADAR = { at: [2.3, 0.99, 0], r: 0.165, tilt: 0.3 }; // the picture that floats over the desk
+// a small plant in a food tin, its foot at (x, y, z)
+function shipPlant(r, x, y, z) {
+  const o = { solid: false, noShadow: true };
+  r.box(x - 0.045, y, z - 0.045, x + 0.045, y + 0.1, z + 0.045, [0.62, 0.36, 0.2], { ...o, wear: 1 });
+  r.box(x - 0.038, y + 0.1, z - 0.038, x + 0.038, y + 0.104, z + 0.038, [0.16, 0.11, 0.08], o);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4, l = 0.09 + 0.05 * hash(i + 3), c = [0.24 + 0.08 * hash(i), 0.5 + 0.1 * hash(i + 9), 0.22]; // prettier-ignore
+    r.box(x - 0.004, y + 0.1, z - 0.004, x + 0.004, y + 0.1 + l, z + 0.004, c, { ...o, turn: [Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5], pivot: [x, y + 0.1, z] });
+    r.box(x - 0.018, y + 0.09 + l, z - 0.018, x + 0.018, y + 0.1 + l, z + 0.018, c, { ...o, turn: [Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5], pivot: [x, y + 0.1, z] });
+  }
+}
 // a crack in the front glass round (u right of the middle, v up along the glass from its foot), `size` long; hidden until she is hit
 function glassCrack(room, u, v, size, seed) {
   const m = new Mover("crack", room, GLASS_FOOT),
@@ -112,6 +123,13 @@ function* shipSteps(o = {}) {
     r.box(0.64, 0.42, -0.2, 0.75, 1.3, 0.2, [0.28, 0.16, 0.12], { kind: "cloth", turn: [0, 0, 0.1] });
     r.box(0.59, 0.3, -0.21, 0.65, 1.36, 0.21, SLATE, { wear: 1, turn: [0, 0, 0.1] });
     for (const q of [-1, 1]) (r.box(0.62, 0.62, q * 0.225 - 0.022, 0.8, 1.3, q * 0.225 + 0.022, INK, { wear: 1, turn: [0, 0, 0.1] }), line(0.575, 0.6, q * 0.12 - 0.003, 0.586, 1.24, q * 0.12 + 0.003, [1, 0.6, 0.25], 0.035, { turn: [0, 0, 0.1], pivot: [0.62, 0.83, 0] })); // prettier-ignore
+    // your old coat hangs over its back, a sleeve down on each side: the first thing you see of the helm from the hold
+    const coat = { kind: "cloth", solid: false, turn: [0, 0, 0.1] }, wool = [0.2, 0.17, 0.19]; // prettier-ignore
+    r.box(0.555, 0.78, -0.17, 0.586, 1.33, 0.17, wool, coat);
+    r.box(0.56, 1.33, -0.15, 0.6, 1.372, 0.15, wool, coat); // (its collar, over the seat's edge)
+    r.box(0.55, 0.8, -0.004, 0.556, 1.3, 0.004, [0.1, 0.09, 0.11], coat);
+    r.box(0.548, 0.86, 0.05, 0.557, 0.96, 0.13, [0.42, 0.22, 0.12], coat);
+    for (const q of [-1, 1]) r.box(0.55, 0.7, q * 0.2 - 0.035, 0.6, 1.3, q * 0.2 + 0.035, [0.17, 0.145, 0.165], coat);
     // a seat that folds out of the wall beside you, for who comes along
     r.box(1.2, 0.42, -1.44, 1.64, 0.47, -0.98, [0.3, 0.17, 0.12], { kind: "cloth", turn: [0, -0.75, 0], pivot: [1.42, 0.45, -1.2] });
     r.box(1.18, 0.37, -1.46, 1.66, 0.42, -0.96, INK, { wear: 1, turn: [0, -0.75, 0], pivot: [1.42, 0.45, -1.2] });
@@ -129,6 +147,8 @@ function* shipSteps(o = {}) {
   yield;
   // ---- the lights of the helm ----
   const cabin = ceilingLamp(helm, 0.42, 0, 2.15, { w: 0.3, d: 0.1, power: 1.2, reach: 3.6, c: WARM, fill: 0.2, fail: "dip", failing: 0.3 }),
+    // the light she has in her berth, and only there (js/34-depart.js)
+    berth = helm.lamp(0.75, 1.95, 0.1, { bare: true, shadow: false, on: 0, rank: 12, dir: [0.1, -1, 0], power: 4.5, reach: 4.4, cone: 160, c: [1, 0.72, 0.42], fill: 0.4 }),
     // a small warm lamp over the seat beside you
     side = helm.lamp(1.8, 1.9, -0.95, { bare: true, shadow: false, dir: [-0.35, -0.9, -0.25], power: 1.5, reach: 2.2, cone: 110, c: [1, 0.66, 0.36], fill: 0.25 }),
     // out of the desk: warm on your hands from the sides, cold from the bowl between them
@@ -201,6 +221,11 @@ function* shipSteps(o = {}) {
     for (const z of [-1.66]) (r.box(-4.05, 0.42, z + 0.46, -3.02, 0.47, z + 0.475, [0.42, 0.36, 0.22], { kind: "cloth", solid: false })); // prettier-ignore
     modelAt(r, "hooks", -1.0, 1.72, -2.054, "N", { cloth: "moss" });
     modelAt(r, "bin", -0.55, 0, -1.8, "N");
+    // what says whose she is: a mug by the tools, a green thing kept alive in a tin by the one window, a second mug on a hook by the way to the helm
+    modelAt(r, "mug", -0.62, 0.74, 1.78, "S");
+    shipPlant(r, -2.02, 1.235, -1.99);
+    r.box(-0.32, 1.5, 0.78, -0.27, 1.515, 0.79, [0.62, 0.42, 0.2], { wear: 1, solid: false });
+    modelAt(r, "mug", -0.325, 1.405, 0.785, "E");
     modelAt(r, "bucket", -4.55, 0, 1.15, "N", { c: [0.36, 0.33, 0.32] });
     ticks.push(drip([-4.55, 2.33, 1.2], 0.22, r, 4.2));
     floorGrate(r, -5.4, -0.35, -4.5, 0.35);
@@ -290,7 +315,7 @@ function* shipSteps(o = {}) {
   // the storm plates over all her windows, shut while she is berthed: shutters(1) shut, (0) gone up
   const plates2 = o.shutters ? shipShutters(helm, hold, movers) : null;
   yield;
-  const kit = { lock, crawl, shutters: plates2, ticks, helm, hold, stick, lever, plates, shield, power, dish, bowl, right, blips, cracks, flap, sparkL, sparkR, smoke, puffs: helm.fx.filter(m => m.name === "steam"), cabin, desk, sun, red, burst }; // prettier-ignore
+  const kit = { berth, lock, crawl, shutters: plates2, ticks, helm, hold, stick, lever, plates, shield, power, dish, bowl, right, blips, cracks, flap, sparkL, sparkR, smoke, puffs: helm.fx.filter(m => m.name === "steam"), cabin, desk, sun, red, burst }; // prettier-ignore
   return {
     name: "Your ship",
     rooms: [helm, hold],

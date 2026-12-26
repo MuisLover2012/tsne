@@ -333,7 +333,7 @@ function fallGlide(dt, A) {
   if (t > 0.4) once("sit", () => {
     mateStop();
     WITH.on = false;
-    actorRun("man", [["walk", [[-0.05, 0.02], [0.32, -0.62], [0.98, -0.86]], 0.85, 0.3], ["sit", FALL_SEAT], ["lap", 0, 0.8], ["lap", 1, 0.8]]); // prettier-ignore
+    if (!man.sitting) actorRun("man", [["walk", [[-0.05, 0.02], [0.32, -0.62], [0.98, -0.86]], 0.85, 0.3], ["sit", FALL_SEAT], ["lap", 0, 0.8], ["lap", 1, 0.8]]); // prettier-ignore
   });
   const sits = man.sitting && man.sit > 0.95;
   if (sits) once("look", () => personLook(man, [6, 1.4, 1]));

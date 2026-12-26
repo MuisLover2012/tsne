@@ -21,7 +21,7 @@ const AD_MEETS = {
     },
     big: "Guards don't own a thing like that. Somebody lent it to them.",
     get come() {
-      return adNamed() ? "That's the face. Just as it was told to us, on the lane." : "Lane guard. Somebody ran from us today. Which of you was it?";
+      return adNamed() ? "That's the face. Just as it was told to us, on the lane." : "Guards. Somebody ran from us today. Which of you was it?";
     },
     take: "He's on the list, and so is the case. Nobody else. Bring him.",
     loose: "Cut her loose. She never made the end of the lane. Write that.",
