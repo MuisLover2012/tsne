@@ -14,7 +14,7 @@ const EXC = { ink: [0.13, 0.13, 0.19], slate: [0.25, 0.27, 0.34], rust: [0.38, 0
 const EXGOODS = [[0.42, 0.24, 0.17], [0.3, 0.33, 0.38], [0.24, 0.33, 0.34], [0.46, 0.38, 0.24], [0.33, 0.27, 0.22], [0.28, 0.3, 0.24], [0.5, 0.31, 0.16]];
 
 // ---------- the chain's line: up out of the pit, west, down over the hanging counter, across the mouth, round by the racks, and down again ----------
-const EXPATH = [[23.35, -5.4, -18.4], [23.35, 4.4, -18.4], [22.9, 4.85, -18.4], [17.3, 4.85, -18.4], [16.75, 4.8, -17.8], [16.7, 4.5, -13], [16.3, 4.2, -11.6], [16.75, 3.9, -11.3], [18.1, 2.12, -11.3], [20.7, 2.12, -11.3], [21.7, 3.3, -11.3], [22.9, 4.5, -11.3], [29.8, 4.8, -11.3], [30.4, 4.85, -11.9], [30.4, 4.85, -17.8], [29.8, 4.85, -18.4], [25.1, 4.85, -18.4], [24.65, 4.4, -18.4], [24.65, -5.4, -18.4]]; // prettier-ignore
+const EXPATH = [[23.35, -5.4, -18.4], [23.35, 4.4, -18.4], [22.9, 4.85, -18.4], [17.3, 4.85, -18.4], [16.75, 4.8, -17.8], [16.7, 4.5, -13], [16.3, 4.2, -11.6], [16.75, 3.9, -11.3], [18.1, 2.3, -11.3], [20.7, 2.3, -11.3], [21.7, 3.3, -11.3], [22.9, 4.5, -11.3], [29.8, 4.8, -11.3], [30.4, 4.85, -11.9], [30.4, 4.85, -17.8], [29.8, 4.85, -18.4], [25.1, 4.85, -18.4], [24.65, 4.4, -18.4], [24.65, -5.4, -18.4]]; // prettier-ignore
 const EXJOIN = [15.35, 4.14, -11.6]; // where it meets the hole in the wall, and Tamo's rail behind it
 const EXLINE = { at: [], len: 0, gap: 1.5 };
 for (let i = 0; i <= EXPATH.length; i++) {
@@ -72,7 +72,7 @@ function exRack(r, alongX, x, z, n, deep, boards, seed, gap, o = {}) {
 // a counter along x: its top at `y`, its front (s 1 south, -1 north) of old plates
 function exCounter(r, x0, z0, x1, z1, s, y = 0.96) {
   const f = s > 0 ? z1 - 0.07 : z0 + 0.07, b = f - s * 0.06; // prettier-ignore
-  r.box(x0 + 0.03, 0, Math.min(f, b), x1 - 0.03, y - 0.06, Math.max(f, b), EXC.brown, { wear: 1 });
+  r.box(x0 + 0.036, 0, Math.min(f, b), x1 - 0.036, y - 0.06, Math.max(f, b), EXC.brown, { wear: 1 });
   for (const x of [x0 + 0.03, x1 - 0.09]) r.box(x, 0, z0 + 0.06, x + 0.06, y - 0.06, z1 - 0.06, EXC.slate, { wear: 1 });
   r.box(x0, y - 0.06, z0, x1, y, z1, EXC.wood, { wear: 1 });
   r.box(x0 - 0.012, y - 0.066, z0 - 0.012, x1 + 0.012, y - 0.03, z1 + 0.012, EXC.iron, { wear: 1, solid: false });
@@ -96,9 +96,9 @@ function exHigh(r, side, line, a, b, y0, y1, holes = []) {
     for (const [u, v, l, h] of plates) {
       if (v - u < 0.05 || h - l < 0.05) continue;
       put(u, l, -0.2, v, h, 0, EXC.ink.map(c => c * (0.8 + 0.5 * hash(i * 3.3 + line))), { wear: 0.8 });
-      if (v - u > 0.5 && h - l > 0.9) put(u + 0.06, l + 0.08, 0, v - 0.06, h - 0.1, 0.03, [EXC.rust, EXC.brown, EXC.slate, [0.23, 0.2, 0.2]][Math.floor(hash(i * 5.7 + line * 1.3 + l) * 3.99)].map(c => c * 0.72), { wear: 1, solid: false });
+      if (v - u > 0.5 && h - l > 0.9) put(u + 0.06, l + 0.08, 0, v - 0.06, h - 0.1, 0.036, [EXC.rust, EXC.brown, EXC.slate, [0.23, 0.2, 0.2]][Math.floor(hash(i * 5.7 + line * 1.3 + l) * 3.99)].map(c => c * 0.72), { wear: 1, solid: false });
     }
-    if (!H) put(p - 0.07, y0, 0, p + 0.07, y1, 0.11, EXC.slate, { wear: 1, solid: false });
+    if (!H && i) put(p - 0.07, y0, 0, p + 0.07, y1, 0.11, EXC.slate, { wear: 1, solid: false });
   }
 }
 
@@ -123,8 +123,8 @@ function* wellExchange(W) {
   // the low roof under the gallery, its beams; the tall one, lost in the dark
   for (const [x0, z0, x1, z1] of [[X.x0, X.zm, 27, X.zs], [27, X.zm, X.x1, -7.9]]) F.box(x0, X.low, z0, x1, X.low + 0.07, z1, [0.15, 0.13, 0.14], { wear: 0.8 });
   for (let x = 16.6; x < 31; x += 2.4) F.box(x, X.low - 0.17, X.zm, x + 0.16, X.low, x > 26.9 ? -7.9 : X.zs, C.slate, SOFT);
-  F.box(X.x0, X.low - 0.22, X.zm, X.x1, X.low + 0.3, X.zm + 0.2, C.rust, { wear: 1 });
-  H.box(X.x0, X.low + 0.06, X.zm - 0.02, X.x1, X.high, X.zm + 0.1, [0.15, 0.13, 0.14], { wear: 0.8 });
+  F.box(X.x0 - 0.01, X.low - 0.22, X.zm - 0.142, X.x1 + 0.01, X.low + 0.3, X.zm + 0.2, C.rust, { wear: 1 });
+  H.box(X.x0, X.low + 0.06, X.zm - 0.13, X.x1, X.high, X.zm + 0.06, [0.15, 0.13, 0.14], { wear: 0.8 });
   H.box(X.x0, X.high, X.z0, X.x1, X.high + 0.1, X.zm, [0.07, 0.07, 0.1], { wear: 0.3 });
   for (let z = -11.6; z > X.z0; z -= 2.2) (H.box(X.x0, X.high - 0.3, z - 0.1, X.x1, X.high, z + 0.1, [0.17, 0.16, 0.2], { wear: 1, solid: false }), H.box(X.x0, X.high - 0.36, z - 0.16, X.x1, X.high - 0.3, z + 0.16, C.rust, { wear: 1, solid: false }));
   yield;
@@ -132,12 +132,12 @@ function* wellExchange(W) {
   const L = { c: C.brown, worn: 0.45, mix: 0.35, plate: 1.5 };
   hullWall(F, "W", X.x0, X.zm, X.zs, X.low, [[...X.gate, 2.3]], { ...L, core: 0.19 });
   hullWall(F, "E", X.x1, X.zm, -7.9, X.low, [], L);
-  hullWall(F, "S", -7.9, 27, X.x1, X.low, [], L);
-  hullWall(F, "E", 27, -7.9, X.zs, X.low, [], { ...L, core: 0.12 });
+  hullWall(F, "S", -7.9, 27.012, X.x1, X.low, [], L);
+  hullWall(F, "E", 27, -7.912, X.zs, X.low, [], { ...L, core: 0.12 });
   yield;
   // (its face towards the plaza is the plaza's own wall: content/well.js)
-  const fronts = [...X.stalls.map(s => [...s, 2.5, 0.96]), [...X.mouth, 2.56]];
-  const s = hullWall(F, "S", X.zs, X.x0, 27, X.low, fronts, { ...L, worn: 0.3 });
+  const fronts = [...X.stalls.map(s => [...s, 2.5, 0.95]), [...X.mouth, 2.56]];
+  const s = hullWall(F, "S", X.zs, X.x0, 27, X.low, fronts, { ...L, worn: 0.3, core: 0.09 });
   yield;
   for (const [side, line, a, b] of [["W", X.x0, X.z0, X.zm], ["E", X.x1, X.z0, X.zm], ["N", X.z0, X.x0, X.x1]]) (hullWall(H, side, line, a, b, 2.5, [], { ...L, c: side === "N" ? C.slate : C.brown }), yield);
   exHigh(H, "W", X.x0, X.z0, X.zm, 2.5, X.high, [[-12.1, -11.1, 3.62, 4.82]]);
@@ -151,17 +151,17 @@ function* wellExchange(W) {
   for (const z of [X.gate[0] - 0.12, X.gate[1]]) F.box(X.x0, 0, z, X.x0 + 0.1, 2.42, z + 0.12, C.chain, { wear: 1 });
   F.box(X.x0, 2.3, X.gate[0] - 0.16, X.x0 + 0.12, 2.46, X.gate[1] + 0.16, C.chain, { wear: 1, solid: false });
   // the hole high in the west wall: his rail and this chain are one road
-  for (const z of [-12.2, -11.1]) H.box(15.2, 3.52, z, X.x0 + 0.12, 4.92, z + 0.1, C.chain, { wear: 1, solid: false });
-  for (const y of [3.52, 4.82]) H.box(15.2, y, -12.1, X.x0 + 0.12, y + 0.1, -11.1, C.chain, { wear: 1, solid: false });
+  for (const z of [-12.2, -11.112]) H.box(15.19, 3.52, z, X.x0 + 0.12, 4.92, z + 0.112, C.chain, { wear: 1, solid: false });
+  for (const y of [3.52, 4.808]) H.box(15.19, y, -12.088, X.x0 + 0.115, y + 0.112, -11.112, C.chain, { wear: 1, solid: false });
   yield;
 
   // ---------- the pit: a cage of bars round a hole with light in it ----------
   const [px, pz, qx, qz] = pit;
-  for (const [a, b, c, d] of [[px, pz - 0.2, qx, pz], [px, qz, qx, qz + 0.2], [px - 0.2, pz, px, qz], [qx, pz, qx + 0.2, qz]]) H.box(a, -6, b, c, -0.05, d, [0.2, 0.17, 0.16], { wear: 1 });
+  for (const [a, b, c, d] of [[px, pz - 0.2, qx, pz], [px, qz, qx, qz + 0.2], [px - 0.2, pz, px, qz], [qx, pz, qx + 0.2, qz]]) H.box(a, -6, b, c, -0.301, d, [0.2, 0.17, 0.16], { wear: 1 });
   H.box(px, -6.1, pz, qx, -6, qz, [0.1, 0.08, 0.08]);
   for (let y = -5; y < -0.4; y += 1.1) for (const [a, b, c, d] of [[px, pz, qx, pz + 0.05], [px, pz, px + 0.05, qz], [qx - 0.05, pz, qx, qz], [px, qz - 0.05, qx, qz]]) H.box(a, y, b, c, y + 0.12, d, C.rust, SOFT);
   for (const [a, b, c, d] of [[px - 0.14, pz - 0.14, qx + 0.14, pz], [px - 0.14, qz, qx + 0.14, qz + 0.14], [px - 0.14, pz, px, qz], [qx, pz, qx + 0.14, qz]]) (H.box(a, 0, b, c, 0.13, d, C.chain, { kind: "hazard", wear: 1 }), H.box(a, 2.1, b, c, 2.2, d, C.iron, { wear: 1 }));
-  for (const [x, z] of [[px - 0.07, pz - 0.07], [qx + 0.07, pz - 0.07], [px - 0.07, qz + 0.07], [qx + 0.07, qz + 0.07]]) H.box(x - 0.07, 0, z - 0.07, x + 0.07, 2.24, z + 0.07, C.slate, { wear: 1 });
+  for (const [x, z] of [[px - 0.07, pz - 0.07], [qx + 0.07, pz - 0.07], [px - 0.07, qz + 0.07], [qx + 0.07, qz + 0.07]]) H.box(x - 0.078, 0, z - 0.078, x + 0.078, 2.24, z + 0.078, C.slate, { wear: 1 });
   for (let x = px + 0.12; x < qx; x += 0.2) for (const z of [pz - 0.07, qz + 0.07]) H.box(x - 0.012, 0.13, z - 0.012, x + 0.012, 2.1, z + 0.012, C.iron, { wear: 1, solid: false });
   for (let z = pz + 0.12; z < qz; z += 0.2) for (const x of [px - 0.07, qx + 0.07]) H.box(x - 0.012, 0.13, z - 0.012, x + 0.012, 2.1, z + 0.012, C.iron, { wear: 1, solid: false });
   for (const [a, b, c, d] of [[px, pz - 0.09, qx, pz - 0.05], [px, qz + 0.05, qx, qz + 0.09], [px - 0.09, pz, px - 0.05, qz], [qx + 0.05, pz, qx + 0.09, qz]]) H.box(a, 1.1, b, c, 1.16, d, C.iron, { wear: 1 }); // (solid: nobody climbs in)
@@ -201,7 +201,7 @@ function* wellExchange(W) {
   for (let i = 0; i < 5; i++) F.box(18 + i * 0.055, 1.0, -9.45 + 0.05 * (i % 2), 18.035 + i * 0.055, 1.045, -9.33 + 0.05 * (i % 2), i % 2 ? PAL[11] : [0.3, 0.34, 0.42], i % 2 ? { glow: 0.05, solid: false, lampless: true } : SOFT);
   // what has just come in, in heaps between the two counters
   for (const [x, z, w, h, d, k] of [[17.6, -10.7, 0.5, 0.42, 0.42, 0.31], [17.66, -10.66, 0.4, 0.34, 0.36, 0.74]]) exGood(H, x, k > 0.5 ? 0.42 : 0, z, w, h, d, k, { solid: true });
-  for (const [x, w, h, k] of [[17.55, 0.42, 0.3, 0.12], [20.35, 0.4, 0.26, 0.55]]) exGood(H, x, 0.9, -11.42, w, h, 0.4, k);
+  for (const [x, w, h, k] of [[17.5, 0.42, 0.24, 0.12]]) exGood(H, x, 0.9, -11.42, w, h, 0.4, k);
   yield;
 
   // ---------- the great balance ----------
@@ -300,7 +300,7 @@ function* exFront(W) {
     put(u - 0.03, 0, 0.004, v + 0.03, 0.12, 0.2, C.iron, { wear: 1, solid: false });
   }
   for (const [u, v] of X.stalls) {
-    put(u, 0.02, 0.004, v, 0.89, 0.08, C.brown, { wear: 1, solid: false });
+    put(u, 0, 0.004, v, 0.89, 0.08, C.brown, { wear: 1, solid: false });
     for (let i = 0; i < 3; i++) put(lerp(u, v, i / 3) + 0.05, 0.14, 0.08, lerp(u, v, (i + 1) / 3) - 0.05, 0.8, 0.095, [C.rust, [0.26, 0.29, 0.28], C.rust][i], { wear: 1, solid: false });
     // its shutter, rolled up most of the way
     for (let i = 0; i < (u < 18 ? 5 : 2); i++) put(u + 0.01, 2.38 - i * 0.11, -0.12, v - 0.01, 2.48 - i * 0.11, -0.08, [0.36, 0.32, 0.31].map(c => c * (0.85 + 0.25 * hash(i + u))), { wear: 1, solid: false });
@@ -347,8 +347,8 @@ function* exFront(W) {
   let t = 2;
   const set = dt => {
     const w = 0.075 * Math.sin((t += dt) * 0.55) + 0.05;
-    tamoMat(beam, [x, y + 0.1, z + 0.17], 0, 0, w);
-    pans.forEach((m, j) => { const i = j ? 1 : -1; ((m.at[0] = x + i * 2 * Math.cos(w)), (m.at[1] = y + 0.06 + i * 2 * Math.sin(w)), (m.dirty = true)); }); // prettier-ignore
+    exMat(beam, [x, y + 0.1, z + 0.17], 0, 0, w);
+    pans.forEach((m, j) => { const i = j ? 1 : -1; ((m.at[0] = x + i * 2 * Math.cos(w)), (m.at[1] = y + 0.06 + i * 2 * Math.sin(w))); }); // prettier-ignore
   };
   set(0);
   W.movers.push(beam, ...pans);
@@ -444,6 +444,17 @@ function exParcel(box, y) {
   box(-0.174, y - 0.464, -0.014, 0.174, y - 0.226, 0.014, [0.24, 0.2, 0.16], { solid: false });
   box(-0.014, y - 0.464, -0.124, 0.014, y - 0.226, 0.124, [0.24, 0.2, 0.16], { solid: false });
 }
+// put mover m at p, turned (as quatTurn does it). It makes no garbage: sixty hooks ask for it every frame
+function exMat(m, p, yaw, rx = 0, rz = 0) {
+  const a = Math.sin(rx / 2), b = Math.cos(rx / 2), c = Math.sin(yaw / 2), d = Math.cos(yaw / 2), e = Math.sin(rz / 2), f = Math.cos(rz / 2), t = m.mat; // prettier-ignore
+  const x = a * d * f - b * c * e, y = b * c * f + a * d * e, z = b * d * e - a * c * f, w = b * d * f + a * c * e; // prettier-ignore
+  ((t[0] = 1 - 2 * (y * y + z * z)), (t[1] = 2 * (x * y + w * z)), (t[2] = 2 * (x * z - w * y)));
+  ((t[4] = 2 * (x * y - w * z)), (t[5] = 1 - 2 * (x * x + z * z)), (t[6] = 2 * (y * z + w * x)));
+  ((t[8] = 2 * (x * z + w * y)), (t[9] = 2 * (y * z - w * x)), (t[10] = 1 - 2 * (x * x + y * y)));
+  for (let i = 0; i < 3; i++) t[12 + i] = m.at[i] = p[i];
+  t[15] = 1;
+}
+const EXLOWP = [0, 0, 0], EXLOW = p => ((EXLOWP[0] = p[0]), (EXLOWP[1] = p[1] - 0.06), (EXLOWP[2] = p[2]), EXLOWP); // prettier-ignore
 // every hook where the chain has it now, and the balance where it hangs
 function exMove(H, dt) {
   const X = EXCHANGE;
@@ -454,18 +465,18 @@ function exMove(H, dt) {
     if (low) { if (h.load) h.load.hidden = h.off = true; continue; } // prettier-ignore
     if (yaw !== null) h.yaw += turnTo(h.yaw, yaw) * (dt ? Math.min(1, dt * 1.8) : 1);
     const sway = Math.min(1, X.v * 3) * 0.035;
-    tamoMat(h.m, h.p, -h.yaw, sway * Math.sin(X.t * 1.7 + h.i), sway * Math.sin(X.t * 2.1 + h.i * 2.1));
+    exMat(h.m, h.p, -h.yaw, sway * Math.sin(X.t * 1.7 + h.i), sway * Math.sin(X.t * 2.1 + h.i * 2.1));
     if (h.load) {
       h.off = false; // (what went down stays down: they come up empty)
-      if (!h.load.hidden) tamoMat(h.load, [h.p[0], h.p[1] - 0.06, h.p[2]], -h.yaw, sway * Math.sin(X.t * 1.7 + h.i), sway * Math.sin(X.t * 2.1 + h.i * 2.1));
+      if (!h.load.hidden) exMat(h.load, EXLOW(h.p), -h.yaw, sway * Math.sin(X.t * 1.7 + h.i), sway * Math.sin(X.t * 2.1 + h.i * 2.1));
     }
   }
   // (it swings a little past, and comes to rest)
   X.tiltV += ((X.tiltTo - X.tilt) * 5 - X.tiltV * 1.5) * dt;
   X.tilt += X.tiltV * dt;
   const a = H.beamAt;
-  tamoMat(H.beam, a, 0, 0, -X.tilt);
-  H.pans.forEach((m, j) => { const i = j ? 1 : -1; ((m.at[0] = a[0] + i * 1.06 * Math.cos(X.tilt)), (m.at[1] = a[1] - i * 1.06 * Math.sin(X.tilt)), (m.dirty = true)); }); // prettier-ignore
+  exMat(H.beam, a, 0, 0, -X.tilt);
+  H.pans.forEach((m, j) => { const i = j ? 1 : -1; ((m.at[0] = a[0] + i * 1.06 * Math.cos(X.tilt)), (m.at[1] = a[1] - i * 1.06 * Math.sin(X.tilt))); }); // prettier-ignore
 }
 
 // ---------- its people, and what they do. Each loop ends where it began: nothing is picked up that was not put down ----------
@@ -532,7 +543,7 @@ function exHush(p) {
 // a list of steps whose small talk waits for the story
 const exQuiet = steps => steps.map(s => (s[0] === "say" ? ["call", p => exHush(p) || STEPS.say(p, { fresh: true, t: 9 }, s[1], s[2])] : s[0] === "all" ? ["all", ...exQuiet(s.slice(1))] : s));
 const EXPAN = { F: { p: [22.84, 0.66, -13.6], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, m: { room: null } }; // (the pan the weight stands on, as a thing other things can lie on)
-const exHooked = x => EXCHANGE.room && EXCHANGE.room.hooks.find(h => h.load && h.load.hidden && !h.off && h.p[1] < 2.2 && h.p[1] > 1 && Math.abs(h.p[0] - x) < 0.16);
+const exHooked = x => EXCHANGE.room && EXCHANGE.room.hooks.find(h => h.load && h.load.hidden && !h.off && h.p[1] < 2.5 && h.p[1] > 1 && Math.abs(h.p[0] - x) < 0.16);
 function exchangeLife() {
   const N = -Math.PI / 2, So = Math.PI / 2, We = Math.PI, down = [0, -1, 0]; // prettier-ignore
   const person = (id, x, z, yaw, o = {}) => ({ id, ...FOLK[id], x, z, yaw, ...o }),
@@ -547,10 +558,10 @@ function exchangeLife() {
   const L = [19.2, 0.96 + 0.27, -9.24],
     tobb = [
       ["look", face("sunna")], ["wait", 2.2], ["look", L], bend(0.12), ["put", 1, "motherlamp", L, 0, 0.9], ["sfx", "cell", 0.3, L], ["signal", "exlaid"], ["hold", 1, [-0.2, 0.12, 0.3], [0.1, 0, 1], down, 0.4, 0.3], bend(0), ["rest", 1, 0.6],
-      ["look", face("sunna")], ["until", "exback"], ["say", "It still burns.", 1.8], ["wait", 2.2], ["look", L], bend(0.12), ["grab", 1, "motherlamp", 0.9], bend(0), show, ["look", () => SCENES.items.motherlamp.F.p], ["set", "dropWant", 0.2], ["wait", 3.4], ["set", "dropWant", 0],
+      ["look", face("sunna")], ["until", "exback"], ["say", "It still burns.", 1.8], ["wait", 2.2], ["look", L], bend(0.12), ["hold", 1, [-0.24, 0.16, 0.2], [0.1, 0.1, 1], down, 0.4, 0.3], ["grab", 1, "motherlamp", 0.9], bend(0), show, ["look", () => SCENES.items.motherlamp.F.p], ["set", "dropWant", 0.2], ["wait", 3.4], ["set", "dropWant", 0],
     ],
     sunna = [
-      ["look", face("tobb")], ["touch", 0, [19.5, 0.965, -9.5], down, 0.7, 0.15, "palm", [0, 0, 1]], ["until", "exlaid"], ["wait", 0.8], ["look", L], bend(0.24), ["grab", 1, "motherlamp", 0.9], bend(0.02),
+      ["look", face("tobb")], ["touch", 0, [19.5, 0.965, -9.5], down, 0.7, 0.15, "palm", [0, 0, 1]], ["until", "exlaid"], ["wait", 0.8], ["look", L], bend(0.24), ["hold", 1, [-0.24, 0.16, 0.2], [0.1, 0.1, 1], down, 0.4, 0.3], ["grab", 1, "motherlamp", 0.9], bend(0.02),
       ["hold", 1, [-0.05, 0.36, 0.33], [0.2, 0.3, 1], down, 0.8, 0.6], ["look", () => SCENES.items.motherlamp.F.p], ["wait", 1.4], ["set", "tiltWant", 0.1], ["wait", 1.6], ["set", "tiltWant", 0], ["look", face("tobb")], ["say", "One cell. It's old.", 2.2], ["wait", 1.8],
       ["look", L], bend(0.24), ["put", 1, "motherlamp", L, 0, 0.9], ["sfx", "cell", 0.3, L], ["hold", 1, [-0.2, 0.12, 0.26], [0.1, 0, 1], down, 0.4, 0.3], bend(0), ["rest", 1, 0.7], ["signal", "exback"], ["look", face("tobb")], ["wait", 5],
     ],
@@ -577,13 +588,13 @@ function exchangeLife() {
   ];
   const bodo = [["all", ...folded], ["look", needle], ["until", "exeighty"], ["look", face("orsa")], ["wait", 0.7], ["all", ["hold", 0, [0.36, 0.2, 0.26], [0.5, 0.2, 0.8], [0, 1, 0], 0.5, 0.15], ["hold", 1, [-0.36, 0.2, 0.26], [-0.5, 0.2, 0.8], [0, 1, 0], 0.5, 0.15]], ["say", "It was ninety at home.", 2.2], ["wait", 1.6], ["all", ...folded], ["look", [24.96, 0.8, -13.6]], ["wait", 4]];
   // ---------- the cart: a one-way round through the hall, out to the plaza and in again ----------
-  const push = ["all", ["hold", 0, [0.235, -0.105, 0.4], [-0.1, -0.1, 1], [0.05, -1, 0.1], 0.6, 0.75], ["hold", 1, [-0.235, -0.105, 0.4], [0.1, -0.1, 1], [-0.05, -1, 0.1], 0.6, 0.75]], kest = [
+  const push = ["all", ["hold", 0, [0.235, -0.005, 0.38], [-0.1, -0.1, 1], [0.05, -1, 0.1], 0.6, 0.75], ["hold", 1, [-0.235, -0.005, 0.38], [0.1, -0.1, 1], [-0.05, -1, 0.1], 0.6, 0.75]], kest = [
     push, ["look", null], ["walk", [[21.6, -15.7], [23.9, -15.75]], 0.62], ["look", [24, 1.4, -18]], ["wait", 4], ["look", null], ["walk", [[25.95, -15.6], [25.95, -9.6], [24.9, -7], [24.8, -4.5], [23.9, -4.1]], 0.62], ["wait", 5], ["look", "you"], ["wait", 1.5], ["look", null], ["walk", [[22.9, -4.3], [22.9, -7.3], [21.7, -9.7], [21.6, -12.4]], 0.62], ["wait", 1.5],
   ]; // prettier-ignore
   // ---------- the trader and somebody who wants a light ----------
   const V = [27.62, 0.96 + 0.27, -11.75], stretch = ["hold", 1, [-0.1, 0.16, 0.46], [0.1, 0.1, 1], [0, 1, 0], 0.7, 0.2]; // prettier-ignore
   const veya = [
-    ["look", face("ness")], ["wait", 2.5], ["look", V], bend(0.1), ["grab", 1, "salelamp", 0.8], bend(0), ["hold", 1, [-0.05, 0.3, 0.36], [0.2, 0.2, 1], down, 0.7, 0.6], ["look", face("ness")], ["say", "Burns for a month. Four cells.", 2.4], ["signal", "exprice"], ["until", "exoffer"], ["wait", 0.5],
+    ["look", face("ness")], ["wait", 2.5], ["look", V], bend(0.1), ["hold", 1, [-0.24, 0.16, 0.2], [0.1, 0.1, 1], down, 0.4, 0.3], ["grab", 1, "salelamp", 0.8], bend(0), ["hold", 1, [-0.05, 0.3, 0.36], [0.2, 0.2, 1], down, 0.7, 0.6], ["look", face("ness")], ["say", "Burns for a month. Four cells.", 2.4], ["signal", "exprice"], ["until", "exoffer"], ["wait", 0.5],
     ["hold", 1, [-0.16, 0.24, 0.24], [0.2, 0.1, 1], down, 0.6, 0.6], ["set", "tiltWant", -0.1], ["wait", 1.6], ["set", "tiltWant", 0], ["say", "Three. Not less.", 1.8], ["wait", 2.6], ["look", V], bend(0.1), ["put", 1, "salelamp", V, 0, 0.8], ["sfx", "cell", 0.25, V], ["hold", 1, [-0.2, 0.14, 0.22], [0.1, 0, 1], down, 0.4, 0.3], bend(0), ["rest", 1, 0.6], ["look", face("ness")], ["wait", 6],
   ];
   const ness = [["look", () => SCENES.items.salelamp.F.p], ["until", "exprice"], ["wait", 2], stretch, ["say", "Two?", 1.4], ["signal", "exoffer"], ["wait", 1.4], ["rest", 1, 0.8], ["wait", 2], ["look", face("veya")], ["wait", 1.6], ["hold", 1, [-0.03, 0.42, 0.17], [0.6, 0.8, 0.1], [0, 0, -1], 0.8, 0.5], ["wait", 3], ["rest", 1, 0.8], ["wait", 3]];
@@ -638,7 +649,7 @@ function exchangeTick(dt) {
   const was = Math.floor(X.s / 0.5);
   X.s += X.v * dt;
   if (Math.floor(X.s / 0.5) !== was && BODY.z < 2) sfx("tamorail", [clamp(BODY.x, 17, 30), 4.4, clamp(BODY.z, -18, -11.3)], 0.22);
-  exMove(X.room, dt);
+  if (!X.room.seen || X.room.seen.on || (X.unseen = (X.unseen || 0) + 1) % 30 === 0) exMove(X.room, dt); // (nobody looks: now and then is enough)
   const q = X.room.pans[0].at;
   ((EXPAN.F.p[0] = q[0]), (EXPAN.F.p[1] = q[1] - 2.57), (EXPAN.F.p[2] = q[2]), (EXPAN.m.room = X.room));
   exCart(dt);
@@ -653,7 +664,7 @@ function exCart(dt) {
   if (!c || !p) return;
   X.cartYaw = X.cartYaw === null ? p.yaw : X.cartYaw + turnTo(X.cartYaw, p.yaw) * Math.min(1, dt * 14);
   const cx = Math.cos(X.cartYaw), cz = Math.sin(X.cartYaw), x = p.pos[0] + cx * X.reach, z = p.pos[2] + cz * X.reach; // prettier-ignore
-  tamoMat(c, [x, 0, z], -X.cartYaw);
+  exMat(c, [x, 0, z], -X.cartYaw);
   c.room = z > -5.95 ? X.plaza || (X.plaza = PLACE.rooms.find(r => r.name === "plaza")) : z > EX.zm ? X.front : X.room;
   const inWay = (qx, qz, r) => { const u = (qx - x) * cx + (qz - z) * cz, v = Math.abs(-(qx - x) * cz + (qz - z) * cx); return u > -0.1 && u < 1.0 + r + 0.35 && v < 0.33 + r; }; // prettier-ignore
   let stop = BODY.y < 1.5 && inWay(BODY.x, BODY.z, 0.28);
