@@ -27,7 +27,7 @@ const PARTS = {
     ok(till(() => QUEST.step === "cross", 12), "the burn is over: step " + QUEST.step + ", watch " + CROSS.watch);
     helmRise(); st(1); ok(!H.on, "you may get up at once"); helmSit(); st(1);
     ok(till(() => TALK.on, 30), "he sits down beside you and talks: " + man().sitting);
-    talk("What is in", "I don't know"); ok(till(() => fact("cross.talked"), 12), "the talk is over");
+    talk("Where will", "I don't know"); ok(till(() => fact("cross.talked"), 12), "the talk is over");
     await shot("glide");
     helmRise(); st(1); ok(!H.on, "you get up"); const s = [...SPACE.ship.at];
     ok(PLAYTEST.walk(-0.6, 0.1) === true && PLAYTEST.walk(-2.6, -0.2) === true && PLAYTEST.walk(-4.4, -0.2) === true, "you walk to the stern: " + BODY.x.toFixed(1));

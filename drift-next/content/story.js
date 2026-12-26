@@ -349,28 +349,28 @@ function packSling(p) {
 // ---------- aboard: the seat that folds out of the wall beside yours is his. The case comes off his back and stands beside it ----------
 const CASE_BY = [0.9, 0.125, -1.36];
 function manAboard() {
+  const it = SCENES.items.hispack,
+    down = !it || it.on !== choiceWho("man") ? [] : [
+      ["look", () => CASE_BY],
+      ["hold", 1, [-0.2, 0.5, 0.1], [0, 0.3, 1], [0, 0, 1], 0.5, 0.5],
+      ["call", p => itemUnsling(it, p, 1)],
+      ["hold", 1, [-0.12, 0.1, 0.34], [0, 0.3, 1], [0, 0, 1], 0.9, 0.5],
+      ["set", "leanWant", 0.5],
+      ["when", () => !it.on],
+      ["put", 1, "hispack", CASE_BY, 0.12, 0.9],
+      ["set", "leanWant", 0],
+      ["rest", 1, 0.5],
+    ]; // prettier-ignore
   mateStop();
-  actorRun("man", [
-    ["walk", [[-1.5, 0.35], [-0.05, 0.02], [0.32, -0.62], [0.95, -0.76]], 0.9, -1.5],
-    ["look", () => CASE_BY],
-    ["hold", 1, [-0.2, 0.5, 0.1], [0, 0.3, 1], [0, 0, 1], 0.5, 0.5],
-    ["call", p => SCENES.items.hispack && SCENES.items.hispack.on === p && itemUnsling(SCENES.items.hispack, p, 1)],
-    ["hold", 1, [-0.12, 0.1, 0.34], [0, 0.3, 1], [0, 0, 1], 0.9, 0.5],
-    ["set", "leanWant", 0.5],
-    ["when", () => !SCENES.items.hispack || !SCENES.items.hispack.on],
-    ["put", 1, "hispack", CASE_BY, 0.12, 0.9],
-    ["set", "leanWant", 0],
-    ["rest", 1, 0.5],
-    ["sit", { ...FALL_SEAT }],
-    ["lap", 0, 0.7],
-    ["lap", 1, 0.7],
-    ["look", [6, 1.4, 1]],
-  ]); // prettier-ignore
+  actorRun("man", [["walk", [[-1.5, 0.35], [-0.05, 0.02], [0.32, -0.62], [0.95, -0.76]], 0.9, -1.5], ...down, ["sit", FALL_SEAT], ["lap", 0, 0.7], ["lap", 1, 0.7], ["look", [6, 1.4, 1]]]); // prettier-ignore
 }
 // (in the next piece of the same ship he sits and it stands as they did here)
 function manAboardNow(m) {
   delete SCENES.actors.man;
   personSeated(m, FALL_SEAT);
+  const f = seatFront(m, FALL_SEAT);
+  m.pos[0] = f[0];
+  m.pos[2] = f[2];
   for (const i of [0, 1]) (armLap(m, i, 0.05), (m.arms[i].t = 1));
   personPose(m, 1 / 60);
   personLook(m, [6, 1.4, 1]);

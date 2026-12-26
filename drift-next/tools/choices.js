@@ -124,11 +124,10 @@ function tools() {
     return { ...r, facts: CT.facts() + ` cells ${QUEST.cells}` };
   }, [facts, cells, picks, o]); // prettier-ignore
   if (want("bar")) {
-    const G = { ends: "gun" }, E = ["I shut", "No", "I'll find"]; // prettier-ignore
-    for (const [n, f, k, o] of [["sent by Hob", H, ["He did. He said", "I've never", ...E], G], ["owes rent, a way out", H, ["He did. I owe", "I get you", "I look", "No", "Why? Who", "Where would", "With what", "And you", "I'll find"], G], ["paid Hob", { ...H, "story.hobPaid": true }, ["He did. And you", "Depends", "I see what", "Of course", "Then get"], G],
-      ["nobody sends me", { "row.job": "refused" }, ["Nobody", "I hit", "You haven't", "I'm quicker", "I'll find"], G], ["who's asking", H, ["Who's", "I've never", ...E], G], ["Hob who", H, ["Hob who", "I've never", ...E], G], ["Brakka and the marker", { ...H, "bar.word": true, "bar.marker": true }, ["He did. He", "I've never", "I have your marker", "No", "I'll find"], G], ["Brakka", { ...H, "bar.word": true }, ["He did. He", "I've never", "Ask Brakka", "No", "I'll find"], G],
-      ...[["guard", "Back to"], ["fallen", "You hold"], ["thief", "Your cells"], ["choir", "You're counting"], ["hauler", "You set"], ["tinker", "It ticks"]].map(([b, w]) => [b, { ...H, "you.from": b }, [w, b === "guard" ? "I ask" : "I've never", ...E], G]),
-      ["leaves at once", H, ["Get up"], { ends: "bar" }], ["leaves at his question", H, ["He did. He", "Get up"], { ends: "bar" }], ["has a gun already", H, ["He did. He", "I've never", "I shut", "Yes, but", "Here, then"], { ends: "lay", gun: 1, secs: 2 }], ["empty hands", { ...H, "story.gunWanted": true, "story.knows.price": "eyes" }, ["Nobody tells", "It costs", "Who is", "You haven't", "I'll be"], { step: "gun", ends: "gun" }]]) await tell("the man, " + n, await sit(f, 8, k, o), false); // prettier-ignore
+    const G = { ends: "gun" }, F = ["What do you want", "My ship", "No. Where", "I'll get it"]; // prettier-ignore
+    for (const [n, f, k, o] of [["straight on", H, F, G], ["everything asked", H, ["How did they", "A machine", "What do you want", "What do I get", "Is somebody", "My ship", "Why do we", "No. Where", "Why don't", "Then I'll"], G],
+      ...[["guard", "I was a guard"], ["fallen", "My house"], ["thief", "Nobody ever"], ["choir", "The Drift"], ["hauler", "I've carried"], ["tinker", "I mend"]].map(([b, w]) => [b, { ...H, "you.from": b }, ["What do you want", w, "No. Where", "I'll get it"], G]),
+      ["leaves at once", H, ["Get up"], { ends: "bar" }], ["leaves at the second question", H, ["What do you want", "Get up"], { ends: "bar" }], ["has a gun already", H, ["What do you want", "My ship", "Yes. Here"], { ends: "lay", gun: 1, secs: 2 }], ["empty hands", { ...H, "story.gunWanted": true }, ["Where was", "I can't", "Is somebody", "I'll be"], { ends: "gun", step: "gun" }]]) await tell("the man, " + n, await sit(f, 5, k, o), false); // prettier-ignore
   }
   // ---- asking around ----
   if (want("ask")) {
@@ -173,21 +172,22 @@ function tools() {
   }
   // ---- the gun on the table ----
   if (want("table")) {
-    const W = "All right. Then", D = { ends: "docks", step: "show", gun: 1, secs: 14 }, S = { ...H, "story.gunWanted": true }; // prettier-ignore
-    for (const [n, f, k, o] of [["straight on", S, ["Does it", W], D], ["everything asked", S, ["You said", "Hob said", "Why not", "What's in", "Open it", "It looked", "Who are", "I work", W], D], ["stolen, and told", { ...S, "gun.way": "stolen" }, ["I'd rather", "What's in", "Then keep", W], D], ["by force", { ...S, "gun.way": "force" }, ["You said", W], D], ["blackmail", { ...S, "gun.way": "blackmail" }, ["Does it", W], D], ["thief", { ...S, "gun.way": "stolen", "you.from": "thief" }, ["Nobody saw", W], D], ["tinker", { ...S, "gun.way": "bought", "you.from": "tinker" }, ["I've cleaned", W], D],
-      ["leaves in the middle", S, ["Does it", "Give me"], { ...D, ends: "show", secs: 4 }], ["comes back to it", { ...S, "story.gunShown": true, "story.coming": true }, [W], D]]) await tell("the table, " + n, await sit(f, 8, k, o), false); // prettier-ignore
+    const W = "Come on, then", D = { ends: "docks", step: "show", gun: 1, secs: 14 }, S = { ...H, "story.gunWanted": true }; // prettier-ignore
+    for (const [n, f, k, o] of [["straight on", S, [W], D], ["everything asked", S, ["Open the case", "Is that", W], D], ["stolen, and told", { ...S, "gun.way": "stolen" }, ["Yes. I'm not", W], D], ["by force", { ...S, "gun.way": "force" }, ["Does it", W], D], ["blackmail", { ...S, "gun.way": "blackmail" }, [W], D], ["bought", { ...S, "gun.way": "bought" }, [W], D], ["somebody died for it", { ...S, "pledge.sethe": "dead" }, ["Yes. I'm not", W], D],
+      ["leaves in the middle", S, ["Give me"], { ...D, ends: "show", secs: 4 }], ["comes back to it", { ...S, "story.gunShown": true, "story.coming": true }, [W], D]]) await tell("the table, " + n, await sit(f, 8, k, o), false); // prettier-ignore
     const back = await run(() => ({ stuck: MATE.p && SCENES.items.hispack && SCENES.items.hispack.on === MATE.p && !SCENES.items.parcel.show && storyGun() ? "" : "the package is not on his back, or your gun is gone", facts: "" })); // prettier-ignore
     await tell("the package is on his back, and you have your gun", back, false);
   }
   // ---- Berth 4 ----
-  if (want("berth")) for (const [n, f, k] of [["not me", {}, ["Not me", "Then we"]], ["finds out it was Hob", { "story.hobPaid": true, "row.hob": "honest" }, ["Not me", "Paid by", "Show me", "That's how", "Does she", "Then we"]], ["a lie", {}, ["Of course", "Then we"]]]) // prettier-ignore
-    await tell("Berth 4, " + n, await run(([f, k]) => {
-      CT.start("docks", "docks", { "bar.way": "his", "story.packed": true, "walk.check": "talk", "with.truth": "told", ...f }, 8);
-      CT.step(1); bodyPlace(-9, 11.5, 0); CT.step(0.4); withHere(); docksMeet(choiceWho("man")); CT.step(0.4); PLAYTEST.walk(-6.8, 10.9);
-      const r = CT.talk(k); for (const q of [[-3.3, 9.6], [-3.3, 1], [-2.4, -0.3]]) PLAYTEST.walk(...q); CT.step(6);
-      if (!r.stuck && QUEST.step !== "board") r.stuck = "not aboard: " + QUEST.step;
-      return { ...r, facts: CT.facts() };
-    }, [f, k]), false); // prettier-ignore
+  if (want("berth")) await tell("Berth 4, she knows you, and he sits down beside your seat", await run(() => {
+      const said = [], h = say; say = (p, t, q) => (said.push(t), h(p, t, q));
+      CT.start("docks", "docks", { "bar.way": "his", "story.packed": true, "walk.check": "talk", "with.truth": "told" }, 8);
+      CT.step(1); bodyPlace(-9, 11.5, 0); CT.step(0.4); withHere(); docksMeet(choiceWho("man")); CT.step(0.4); PLAYTEST.walk(-6.8, 10.9); CT.step(2);
+      for (const q of [[-3.3, 9.6], [-3.3, 1], [-2.4, -0.3]]) PLAYTEST.walk(...q);
+      CT.step(14); say = h;
+      const m = choiceWho("man"), it = SCENES.items.hispack;
+      return { stuck: TALK.on ? "a talk is open" : QUEST.step !== "board" ? "not aboard: " + QUEST.step : !m.sitting || m.sit < 0.99 ? "he does not sit" : it.on || it.by || it.F.p[1] > 0.2 ? "the case does not stand on the floor" : said.some(t => /filled your tanks/.test(t)) ? "" : "she says nothing: " + said.join(" / "), facts: CT.facts() };
+    }), false); // prettier-ignore
   // ---- the lane ----
   const lane = (facts, picks, how) => run(([facts, picks, how]) => {
     CT.start("well", "docks", { "bar.way": "his", "story.packed": true, "with.view": 2, ...facts }, 8);
@@ -213,8 +213,8 @@ function tools() {
   }, [facts, picks, how]); // prettier-ignore
   if (want("lane")) {
     const few = arg("--few");
-    for (const [n, f, k, h] of [["talk, his name", {}, ["Stove", "The hooded"]], ["talk, Hob's name", { "row.hob": "honest", "row.hobFeels": "warm" }, ["Stove", "Hob"]], ["bribe, Kesh's name", {}, ["3 cells", "Kesh"]], ["cheaper bribe (Hob warned you), empty line", { "row.hobWarned": true }, ["2 cells", "No name"]], ["talk, a made up name", {}, ["Stove", "Make"]], ["no name for free", {}, ["Stove", "You don't"]],
-      ["Hob told on you", { "row.hobTold": true }, ["Stove", "Then ask", "Make"]], ["push through", {}, ["Push"]], ["walk past them", {}, [], "ignore"], ["guard", { "you.from": "guard" }, ["Fourth"]], ["choir", { "you.from": "choir" }, ["It is for", "No name"]], ["hauler", { "you.from": "hauler" }, ["Dock crew", "Make"]], ["fallen", { "you.from": "fallen" }, ["You will", "Make"]],
+    for (const [n, f, k, h] of [["lie, his name", {}, ["Stove", "His"]], ["lie, Hob's name", { "row.hob": "honest", "row.hobFeels": "warm" }, ["Stove", "Hob"]], ["lie, a made up name", {}, ["Stove", "Arlen"]], ["bribe", {}, ["3 cells"]], ["cheaper bribe (Hob warned you)", { "row.hobWarned": true }, ["2 cells"]], ["push through", {}, ["Push"]], ["walk past them", {}, [], "ignore"],
+      ["guard", { "you.from": "guard" }, ["I stood"]], ["choir", { "you.from": "choir" }, ["It's for"]], ["hauler", { "you.from": "hauler" }, ["Dock crew"]], ["fallen", { "you.from": "fallen" }, ["Stand up"]],
       ["send them to the traders", {}, ["She told"], "decoy"], ["carry water in", {}, ["I'll carry"], "water"], ["creep past", {}, [], "sneak"], ["turn round, then push", {}, ["Turn round"], "back"]].filter(r => !few || r[0].match(few))) await tell("the lane, " + n, await lane(f, k, h)); // prettier-ignore
     const at = async (name, f, a) => (await run(f, a), await shot(name));
     await at("lane-stop", () => { CT.start("well", "docks", { "bar.way": "his", "story.packed": true }, 8); bodyPlace(25.6, -3.3, 0); CT.step(0.4); withHere(); for (let i = 0; i < 90 && !TALK.ready; i++) CT.step(0.1); }); // prettier-ignore
@@ -224,9 +224,9 @@ function tools() {
     await at("ilse-out", () => { CT.start("well", "free", { "bar.way": "his", "story.packed": true, "row.putOut": "ilse" }, 8); CT.step(1); bodyPlace(28.4, 6.4, -1.3); BODY.pitch = -0.3; CT.step(0.6); }); // prettier-ignore
   }
   // ---- the question, and who comes ----
-  if (want("truth")) for (const [n, f, k] of [["the truth about the light", { "bar.opened": true, "with.view": 0 }, "Yes"], ["a lie", { "bar.opened": true, "row.hobFeels": "warm" }, "No"], ["keep it, wanted", { "walk.wanted": true, "walk.named": "false" }, "That's mine"], ["you named him, and say sorry", { "walk.named": "man", "with.view": -1 }, "I was"], ["you named him, and lie", { "walk.named": "man", "with.view": -1 }, "You heard"], ["a lie, opened, cold Hob", { "bar.opened": true, "row.hobFeels": "cold" }, "No"], ["say nothing and board", { "story.shipPaid": true }, null]]) // prettier-ignore
+  if (want("truth")) for (const [n, f, k] of [["the truth about the light", { "bar.opened": true, "with.view": 0 }, "Yes"], ["a lie", { "bar.opened": true }, "No"], ["why you came", {}, "I needed"], ["keep it, wanted", { "walk.wanted": true, "walk.named": "false" }, "That's my"], ["you named him, and say sorry", { "walk.named": "man", "with.view": -1 }, "I was"], ["you named him, and lie", { "walk.named": "man", "with.view": -1 }, "I didn't"], ["say nothing and board", {}, null]]) // prettier-ignore
     await tell("his question, " + n, await run(([f, k]) => {
-      CT.start("docks", "docks", { "bar.way": "his", "story.packed": true, "story.shipPaid": true, "with.view": 1, "walk.check": "talk", ...f }, 8);
+      CT.start("docks", "docks", { "bar.way": "his", "story.packed": true, "with.view": 1, "walk.check": "talk", ...f }, 8);
       CT.step(1); bodyPlace(-22, 12.6, 0); CT.step(0.4); withHere(); docksMeet(choiceWho("man")); CT.step(0.4);
       const r = k ? CT.talk([k]) : (CT.step(2), TALK.on ? {} : { stuck: "he never asks" });
       for (const q of [[-8, 11.5], [-3.3, 9.6], [-3.3, 1], [-2.4, -0.3]]) PLAYTEST.walk(...q);

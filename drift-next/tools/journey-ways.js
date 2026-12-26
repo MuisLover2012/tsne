@@ -69,7 +69,7 @@ function TOOLS() {
     J.to(2.1, 8.0);
     J.to(3.4, 7.2);
   };
-  // ---- the new opening: the man's two questions, asking around, the gun, and back to his table ----
+  // ---- the new opening: the man and what he needs, asking around, the gun, and back to his table ----
   J.sit = (picks, step = "gun") => {
     J.to(4.05, 6.9, { tol: 0.3 });
     J.use("Sit down");
@@ -128,7 +128,7 @@ function TOOLS() {
     });
     if (CARDS.on) throw new Error("the evening does not end");
     J.until("up from the cards", 12, () => !BODY.pose);
-    J.note("CARDS", `${c0} -> ${QUEST.cells} cells, marker ${!!fact("bar.marker")}`);
+    J.note("CARDS", `${c0} -> ${QUEST.cells} cells`);
   };
   // what Kesh has for you now: the first words of the answer that seats you, "work" when he wants something else, "" for nothing
   J.keshWay = () => {
@@ -356,11 +356,6 @@ function TOOLS() {
     P.hold();
     KEYS.Mouse0 = false;
   };
-  J.berth = picks => {
-    J.to(-6.6, 10.9, { tol: 0.4 });
-    J.until("the berth hand", 14, () => TALK.on);
-    J.talk(...picks);
-  };
   J.clamps = () => {
     J.to(-1.2, -0.35, { tol: 0.3 });
     J.use("Take the helm");
@@ -529,9 +524,8 @@ const start = (from, why, owes, hob) => [
   ["Hob at the door", a => J.hob(a), hob],
   ["the lift down", () => J.lift()],
 ];
-const end = (berth, truth) => [
+const end = truth => [
   ["the gate, and his question", a => J.gate(a), truth],
-  ["the berth hand", a => J.berth(a), berth],
   ["aboard, hatch shut", () => J.aboard()],
   ["the helm, and out of the docks", () => J.clamps()],
 ]; // prettier-ignore
@@ -543,7 +537,7 @@ module.exports = {
     hauler: [
       ...start("hauler", "debt", "hob", ["I carried", "And what do you get", "You climbed", "Then ten", "I'll go and", "Take them"]),
       ["to the bar", () => J.bar()],
-      ["the man at his table", a => J.sit(a), ["You set that box", "I get you out", "I shut it", "No", "Where would", "I'll find"]],
+      ["the man at his table", a => J.sit(a), ["How did they", "What do you want", "I've carried", "Why do we", "No. Where", "I'll get it"]],
       ["asks at the bar: Brakka", () => J.ask("keeper", "Talk to the keeper", "I need a gun", "It's for", "Nothing")],
       ["asks at the bar: Kesh, who lies", () => J.ask("kesh", "Talk to Kesh", "Where does", "Thanks")],
       ["cards at Kesh's table", () => J.cards(24)],
@@ -567,22 +561,22 @@ module.exports = {
         if (QUEST.step !== "show") throw new Error("never enough cells");
       }],
       ["back to the bar", () => J.back()],
-      ["the gun on his table", a => J.show(a), ["Does it do", "Hob said", "Why not", "Who are", "All right. Then"]],
+      ["the gun on his table", a => J.show(a), ["Is that", "Come on, then"]],
       ["out with him", () => J.out()],
-      ["the lane guards, politely", () => { J.to(26, -3.2); J.talk("Dock crew", "Make one up"); J.lock(); }],
-      ...end(["Not me", "Paid by", "Show me", "That's how", "Then we"], "#0"),
+      ["the lane guards, politely", () => { J.to(26, -3.2); J.talk("Dock crew"); J.lock(); }],
+      ...end("#0"),
     ],
     // hears it from the beggar and the drinker, takes it from the back room
     thief: [
       ...start("thief", "blame", "nobody", ["Feel", "I'll go"]),
       ["to the bar", () => J.bar()],
-      ["the man at his table", a => J.sit(a), ["Your cells", "I've never", "I look", "Of course", "And you", "I'll find"]],
+      ["the man at his table", a => J.sit(a), ["A machine", "What do you want", "Nobody ever", "No. Where", "Why don't", "Then I'll"]],
       ["listens to the bench", () => { J.to(8.4, 6.9, { tol: 0.4 }); J.until("the two on the bench", 30, () => fact("story.knows.pawn")); J.note("KNOW", `bench: "${storyKnown()}", task "${HUD.line}"`); }],
       ["asks the drinker", () => J.ask("drinker", "Ask him about a gun", "Here. One")],
       ["out to the Well", () => J.leave()],
       ["steals it from the back room", () => J.steal()],
       ["back to the bar", () => J.back()],
-      ["the gun on his table", a => J.show(a), ["I'd rather", "What's in", "Then keep", "All right. Then"]],
+      ["the gun on his table", a => J.show(a), ["Yes. I'm not", "Open the case", "Come on, then"]],
       ["out with him", () => J.out()],
       ["the lane guards, unseen", () => {
         J.to(24, -1.1); if (TALK.on) J.talk("Turn round"); // prettier-ignore
@@ -592,23 +586,23 @@ module.exports = {
         if (fact("walk.check") !== "sneak") J.note("LANE", "past them as " + fact("walk.check"));
         J.lock();
       }],
-      ...end(["Of course it was", "Then we"], "#1"),
+      ...end("#1"),
     ],
     // caught behind the counter, sits a night, then says to Tamo what he heard
     guard: [
       ...start("guard", "chosen", "crew", ["I wore", "Nobody would", "I'll go and", "Take them"]),
       ["to the bar", () => J.bar()],
-      ["the man at his table", a => J.sit(a), ["Back to the wall", "I ask", "You haven't", "I'm quicker", "Then get"]],
+      ["the man at his table", a => J.sit(a), ["What do you want", "What do I get", "I was a guard", "No. Where", "I'll get it"]],
       ["out to the Well", () => J.leave()],
       ["asks the beggar", () => J.ask("hale", "Ask about a gun", "Did you ever", "What else", "Stand up")],
       ["behind the counter, caught", a => J.caught(a), "All right. I'll come"],
       ["the cell, a night", () => J.cell()],
       ["the pawnshop: what he heard", () => { J.hatch(); J.know(["He talks", "You read"], "Say it quietly"); J.pay(); }],
       ["back to the bar", () => J.back()],
-      ["sits down again", a => J.show(a), ["You said", "I work alone", "All right. Then"]],
+      ["sits down again", a => J.show(a), ["Come on, then"]],
       ["out with him", () => J.out()],
       ["the lane guards, pushed", () => { J.to(26, -3.2); J.talk("Push"); const c0 = QUEST.cells; J.to(31, -3.15, { run: true }); J.note("LANE", `she is ${len2(choiceWho("lane2").pos[0] - BODY.x, choiceWho("lane2").pos[2] - BODY.z).toFixed(1)} m behind at the door`); J.lock(); J.note("LANE", `cells ${c0} -> ${QUEST.cells}`); }],
-      ...end(["Then we"], "#2"),
+      ...end("#2"),
     ],
   },
 }; // prettier-ignore
