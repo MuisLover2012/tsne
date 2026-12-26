@@ -296,8 +296,11 @@ function pledgeStill(r, x0, z0, x1, z1, y, seed, low = 9) {
 function pledgeBeam(r, L, from, to, step = 0.9, c = PLEDGEC.rust) {
   const a = {}, b = {}; // prettier-ignore
   const get = (s, o) => { const i = Math.round(clamp(s, 0, L.long) * 10) * 6; o.x = L.T[i]; o.y = L.T[i + 1]; o.z = L.T[i + 2]; return o; }; // prettier-ignore
-  for (let s = from; s < to - 0.01; s += step) {
-    (get(s, a), get(Math.min(to, s + step), b));
+  const way = (s, j) => L.T[Math.round(clamp(s, 0, L.long) * 10) * 6 + j];
+  for (let s = from, e; s < to - 0.01; s = e) {
+    // (straight on in long pieces; in a bend a piece ends before it has turned seven degrees)
+    for (e = s + 0.2; e < s + step && way(s, 3) * way(e, 3) + way(s, 4) * way(e, 4) + way(s, 5) * way(e, 5) > 0.9925; ) e += 0.1;
+    (get(s, a), get(Math.min(to, e), b));
     const l = len3(b.x - a.x, b.y - a.y, b.z - a.z) / 2 + 0.03, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 + 0.13, z = (a.z + b.z) / 2; // prettier-ignore
     const yaw = -Math.atan2(b.z - a.z, b.x - a.x), up = Math.asin(clamp((b.y - a.y) / (2 * (l - 0.03)), -1, 1)), t = pledgeTurn(yaw, up); // prettier-ignore
     r.box(x - l, y - 0.05, z - 0.035, x + l, y + 0.09, z + 0.035, c, { wear: 1, solid: false, ...t });
@@ -658,7 +661,7 @@ addPlaceSteps("pledge", function* () {
   L.wheels = [[4.2, 3.0, 7.4], [4.2, 3.0, 3.8], [8.4, 3.0, 3.8], [11.6, 3.0, 14.2], [15.6, 3.0, 14.2]].map(([x, y, z], i) => {
     const m = new Mover("pwheel" + i, r, [x, y, z]), R = 1.44; // prettier-ignore
     m.fx = true;
-    for (let k = 0; k < 16; k++) m.box(R - 0.12, -0.05, -0.3, R, 0.05, 0.3, C.rust, { ...soft, turn: [0, (k / 16) * 6.2832, 0], pivot: [0, 0, 0] });
+    for (let k = 0; k < 28; k++) m.box(R - 0.12, -0.05, -0.165, R, 0.05, 0.165, C.rust, { ...soft, turn: [0, (k / 28) * 6.2832, 0], pivot: [0, 0, 0] });
     for (let k = 0; k < 3; k++) m.box(-R + 0.08, -0.03, -0.06, R - 0.08, 0.03, 0.06, C.old, { ...soft, turn: [0, (k / 3) * 3.1416, 0], pivot: [0, 0, 0] });
     m.box(-0.13, -0.16, -0.13, 0.13, 0.2, 0.13, C.iron, soft);
     (m.mat = matMove(x, y + 0.02, z)), movers.push(m);

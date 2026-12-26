@@ -16,11 +16,12 @@ const EXGOODS = [[0.42, 0.24, 0.17], [0.3, 0.33, 0.38], [0.24, 0.33, 0.34], [0.4
 // ---------- the chain's line: up out of the pit, west, down over the hanging counter, across the mouth, round by the racks, and down again ----------
 const EXPATH = [[23.35, -5.4, -18.4], [23.35, 4.4, -18.4], [22.9, 4.85, -18.4], [17.3, 4.85, -18.4], [16.75, 4.8, -17.8], [16.7, 4.5, -13], [16.3, 4.2, -11.6], [16.75, 3.9, -11.3], [18.1, 2.3, -11.3], [20.7, 2.3, -11.3], [21.7, 3.3, -11.3], [22.9, 4.5, -11.3], [29.8, 4.8, -11.3], [30.4, 4.85, -11.9], [30.4, 4.85, -17.8], [29.8, 4.85, -18.4], [25.1, 4.85, -18.4], [24.65, 4.4, -18.4], [24.65, -5.4, -18.4]]; // prettier-ignore
 const EXJOIN = [15.35, 4.14, -11.6]; // where it meets the hole in the wall, and Tamo's rail behind it
+const EXSOFT = softLine(EXPATH, 0.55); // (as it is bent: no sharp corners)
 const EXLINE = { at: [], len: 0, gap: 1.5 };
-for (let i = 0; i <= EXPATH.length; i++) {
-  const a = EXPATH[i % EXPATH.length], b = EXPATH[(i + 1) % EXPATH.length]; // prettier-ignore
+for (let i = 0; i <= EXSOFT.length; i++) {
+  const a = EXSOFT[i % EXSOFT.length], b = EXSOFT[(i + 1) % EXSOFT.length]; // prettier-ignore
   EXLINE.at.push([EXLINE.len, a]);
-  if (i < EXPATH.length) EXLINE.len += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  if (i < EXSOFT.length) EXLINE.len += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 }
 // the point so many metres along it; `o` gets it, and which way it runs there comes back
 function exAlong(s, o) {
@@ -169,19 +170,24 @@ function* wellExchange(W) {
   yield;
 
   // ---------- the chain: a double bar on rods from the roof, links between ----------
+  // (the two bars keep level beside each other, round the corners too)
+  const beside = i => {
+    const a = EXSOFT[Math.max(0, i - 1)], b = EXSOFT[Math.min(EXSOFT.length - 1, i + 1)], x = b[0] - a[0], z = b[2] - a[2], l = Math.hypot(x, z); // prettier-ignore
+    return l < 0.01 ? [0, 0, b[1] > a[1] ? -1 : 1] : [-z / l, 0, x / l];
+  };
+  for (let i = 0; i < EXSOFT.length - 1; i++) {
+    const a = EXSOFT[i], b = EXSOFT[i + 1], u = beside(i), v = beside(i + 1); // prettier-ignore
+    for (const d of [-0.05, 0.05]) cable(H, a.map((w, j) => w + u[j] * d), b.map((w, j) => w + v[j] * d), 0, C.chain, 0.024);
+  }
   for (let i = 0; i < EXPATH.length - 1; i++) {
     const a = EXPATH[i], b = EXPATH[i + 1]; // prettier-ignore
-    for (const d of [-0.05, 0.05]) {
-      const along = Math.abs(b[0] - a[0]) > Math.abs(b[2] - a[2]), q = along || a[0] === b[0] && a[2] === b[2] ? [0, 0, d] : [d, 0, 0]; // prettier-ignore
-      cable(H, a.map((v, j) => v + q[j]), b.map((v, j) => v + q[j]), 0, C.chain, 0.024);
-    }
     if (a[1] > 0 && b[1] > 0) {
       const n = Math.max(1, Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]) / 2.2));
       for (let j = 0; j < n; j++) { const p = a.map((v, m) => lerp(v, b[m], (j + 0.5) / n)); (H.box(p[0] - 0.016, p[1] + 0.02, p[2] - 0.016, p[0] + 0.016, X.high - 0.3, p[2] + 0.016, C.iron, SOFT), H.box(p[0] - 0.08, p[1] - 0.02, p[2] - 0.08, p[0] + 0.08, p[1] + 0.035, p[2] + 0.08, C.iron, SOFT)); } // prettier-ignore
     }
   }
   // the side track to Tamo, with its points
-  const join = [...EXPATH[6]];
+  const join = [...EXSOFT.mid[6]];
   for (const d of [-0.05, 0.05]) (cable(H, [join[0], join[1], join[2] + d], [EXJOIN[0], EXJOIN[1], EXJOIN[2] + d], 0, C.chain, 0.024), cable(H, [EXJOIN[0], EXJOIN[1], EXJOIN[2] + d], [14.62, 3.96, -11.6 + d], 0, C.chain, 0.024));
   H.box(16.12, 4.24, -11.75, 16.5, 4.32, -11.45, C.iron, { solid: false, wear: 1 });
   yield;

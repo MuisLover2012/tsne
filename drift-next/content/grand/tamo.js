@@ -52,12 +52,13 @@ function tamoThing(room, at, k, l, seed) {
 
 // ---------- the rail: a closed line, from the left along over his counter, then up into the dark and round ----------
 const TPATH = [[9.4, 2.6, -9.85], [14.3, 2.6, -9.85], [14.7, 2.74, -10.2], [14.7, 3.25, -10.75], [14.6, 3.95, -11.6], [14.2, 4.75, -12.7], [13.3, 5.35, -13.5], [11.9, 5.55, -13.72], [10.5, 5.35, -13.5], [9.6, 4.75, -12.7], [9.2, 3.95, -11.6], [9.1, 3.25, -10.75], [9.1, 2.74, -10.2]]; // prettier-ignore
+const TSOFT = softLine(TPATH, 0.6, true); // (the rail as it is bent: nothing turns a sharp corner on it)
 const TRAIL = { len: 0, at: [], gap: 0.56, from: 0 };
-for (let i = 0; i <= TPATH.length; i++) {
-  const a = TPATH[i % TPATH.length],
-    b = TPATH[(i + 1) % TPATH.length];
+for (let i = 0; i <= TSOFT.length; i++) {
+  const a = TSOFT[i % TSOFT.length],
+    b = TSOFT[(i + 1) % TSOFT.length];
   TRAIL.at.push([TRAIL.len, a]);
-  if (i < TPATH.length) TRAIL.len += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  if (i < TSOFT.length) TRAIL.len += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 }
 const TV = [0, 0, 0];
 // the point so many metres along the rail; `o` gets it
@@ -93,11 +94,11 @@ function* tamoTower(W) {
   yield;
   // the rail itself: a bar in short straight lengths, hung from the roof on rods
   const bar = [0.36, 0.3, 0.26];
-  for (let i = 0; i < TPATH.length; i++) cable(TPATH[i][2] > -10 && TPATH[(i + 1) % TPATH.length][2] > -10 ? S : r, TPATH[i], TPATH[(i + 1) % TPATH.length], 0, bar, 0.022);
+  for (let i = 0; i < TSOFT.length; i++) { const a = TSOFT[i], b = TSOFT[(i + 1) % TSOFT.length]; cable(a[2] > -10 && b[2] > -10 ? S : r, a, b, 0, bar, 0.022); } // prettier-ignore
   for (let x = 9.6; x < 14.4; x += 1.16) S.box(x - 0.012, 2.6, -9.86, x + 0.012, PAWN.high, -9.84, bar, SOFT);
   // three thin beams across the open roof: the front of the rail hangs from one, his lamps from the others
   for (const z of [-9.85, PAWN.cage - 0.62, PAWN.cage - 0.36]) r.box(U.x0, PAWN.high - 0.02, z - 0.025, U.x1, PAWN.high + 0.05, z + 0.025, [0.25, 0.2, 0.18], { solid: false, wear: 1 });
-  for (const i of [4, 5, 6, 7, 8, 9, 10]) r.box(TPATH[i][0] - 0.012, TPATH[i][1], TPATH[i][2] - 0.012, TPATH[i][0] + 0.012, U.y1, TPATH[i][2] + 0.012, bar, SOFT);
+  for (const i of [4, 5, 6, 7, 8, 9, 10]) { const q = TSOFT.mid[i]; r.box(q[0] - 0.012, q[1], q[2] - 0.012, q[0] + 0.012, U.y1, q[2] + 0.012, bar, SOFT); } // prettier-ignore
   yield;
   // in the middle of the loop, and at the back: what never comes down any more, on long chains, at all heights
   for (const [z, y, n] of [[-11.05, 5.75, 6], [-11.95, 5.85, 7], [-12.8, 5.75, 6]]) {
