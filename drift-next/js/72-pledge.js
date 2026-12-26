@@ -33,7 +33,7 @@ const PLEDGE_FOOT = [[9.1, 17.0], [10.3, 17.1], [9.6, 16.2]]; // where they step
 const PLEDGE_FOES = [
   { id: "sethe", kind: "pledgesethe", name: "Sethe", x: 9.1, z: 17, yaw: 0, way: [[13.4, 16.9, -1.57, 2], [18.7, 12.8, 3.14, 3], [18.6, 3.4, 2.6, 3], [12.8, 3.4, 1.57, 4], [18.6, 5, 1.57, 1], [18.7, 14.6, 2.6, 2], [9.9, 16.8, -1.57, 4]] },
   { id: "bren", kind: "pledgebren", name: "Bren", x: 10.3, z: 17.1, yaw: 0, way: [[12.6, 15.0, -1.57, 9]] },
-  { id: "mott", kind: "pledgemott", name: "Mott", x: 9.6, z: 16.2, yaw: 0, way: [[3.6, 14.8, -0.7, 2], [1.4, 10.6, -0.6, 3], [1.4, 6.4, 0, 2], [1.5, 2.2, -1.57, 5], [6.4, 3.4, 1.57, 3], [12.8, 1.4, 1.57, 4], [6.4, 3.4, 1.57, 1], [1.4, 5.6, 0, 3], [3.4, 11.4, 0, 3]] },
+  { id: "mott", kind: "pledgemott", name: "Mott", x: 9.6, z: 16.2, yaw: 0, way: [[3.6, 14.8, -0.7, 2], [1.4, 10.6, -0.6, 3], [1.4, 6.4, 0, 2], [2.1, 2.5, -1.57, 5], [6.4, 3.4, 1.57, 3], [12.8, 1.4, 1.57, 4], [6.4, 3.4, 1.57, 1], [1.4, 5.6, 0, 3], [3.4, 11.4, 0, 3]] },
 ]; // prettier-ignore
 function* pledgeMake() {
   for (const d of PLEDGE_FOES) {
@@ -607,7 +607,7 @@ function pledgeSet(id) {
   pledgeLend();
   if (id === "river") (bodyPlace(2.0, 9.2, 0, 0), man(1.6, 10.6, -0.6), pledgeAskLift());
   if (id === "dark") {
-    bodyPlace(1.5, 6.6, 1.2, 0);
+    bodyPlace(2.6, 6.6, 1.0, 0);
     PFLOW.v = PFLOW.to = 0;
     pledgeNight();
     if (T) T.hidden = true;
@@ -883,7 +883,7 @@ function pledgeNotice(f, d) {
   const P = PLEDGE;
   if (P.phase !== "dark" || P.peace || P.grace > 0 || P.hang) return 0; // (on the chain: pledgeSpyTick)
   const thief = isFrom("thief") ? 0.6 : 1;
-  if (P.near && P.near.d < 0.6) return BODY.low > 0.5 || BODY.pace < 0.25 ? (d < 1.4 ? 1 : 0.04) * thief : 0.45 * thief;
+  if (P.near && P.near.d < 0.6) return BODY.low > 0.5 || BODY.pace < 0.25 ? (d < 0.8 ? 0.6 : 0) * thief : 0.45 * thief;
   return thief;
 }
 // on the chain: a lamp that falls on you, or eyes close by. It takes them a moment, you hear it coming, and hanging still helps
@@ -1671,7 +1671,7 @@ function pledgeAgain() {
   FOES.list = [...new Set([...FOES.list, ...P.foes])];
   for (const s of FOES.shots) s.on = false;
   Object.assign(P, { came: false, peace: false, refused: false, dealt: false, loud: false, way: "", alone: 0, raidT: 23, t: 7, cut: 0, cutHard: false, groan: 0, leave: false, spy: 0, spied: false, grab: null, deal: "", grace: 0, said: { raid: true } });
-  bodyPlace(1.5, 6.6, 1.2, 0);
+  bodyPlace(2.6, 6.6, 1.0, 0);
   pledgeNight();
 }
 
