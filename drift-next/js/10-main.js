@@ -46,7 +46,8 @@ function drawNow() {
   const cam = bodyCam(!BODY.fresh ? rest / STEP : 1);
   uiCam(cam, frameDt);
   useLook(cam);
-  if (BODY.pose && BODY.pose.up && (QUEST.seated || CROSS.sat) && !NIGHT.seat && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<span><b>${hudKey()}</b>Get up</span>`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
+  if (BODY.pose && BODY.pose.up && (QUEST.seated || CROSS.sat) && !NIGHT.seat && !TALK.on && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<span><b>${hudKey()}</b>Get up</span>`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
+  if (NIGHT.seat && PLAYING && !HUD.menu) seatAsk(); // (the soup, and all you do at that table: its key, and the way to get up)
   handsPlace(cam);
   callSafe("wrist", wristPlace, cam);
   selfPlace(cam);
@@ -85,7 +86,21 @@ function inputRead() {
   INPUT.s = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + (s ? s.s : 0) + (p.s || 0), -1, 1);
   INPUT.run = !!(k.ShiftLeft || k.ShiftRight || (s && s.run) || p.run);
   INPUT.low = !!k.KeyC || PLAYWITH.low;
-  if (BODY.pose && BODY.pose.up && (INPUT.f || INPUT.s || k.Space)) BODY.pose.up();
+  if (BODY.pose && BODY.pose.up) seatLeave(BODY.pose, !!(INPUT.f || INPUT.s || k.Space));
+}
+// A step gets you up from a seat or a bed. Not the step you came with (the key must have been let go since you sat down), and at the table, where your
+// hands are at work, only one you keep up for half a second
+function seatLeave(p, step) {
+  if (!step) return void ((p.loose = true), (p.stepT = 0));
+  if (!p.loose) return;
+  p.stepT = (p.stepT || 0) + frameDt;
+  if (p.stepT > (NIGHT.seat ? 0.5 : 0)) p.up();
+}
+function seatAsk() {
+  const p = BODY.pose, ready = p && p.t > 2.3 && !TALK.on; // prettier-ignore
+  if (!ready || STAGE.act) return void (NIGHT.asked && ((NIGHT.asked = false), hudAsk(null)));
+  NIGHT.asked = true;
+  hudAsk({ say: () => NIGHT.ask, say2: () => "Get up", at: BODY_AHEAD });
 }
 // turn your head by so many radians
 function lookBy(x, y) {
