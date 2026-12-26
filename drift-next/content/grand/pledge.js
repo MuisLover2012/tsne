@@ -713,7 +713,7 @@ const PLEDGE_SAY = {
     wait: "Take hold here, at the gate. The chain is strong enough.",
     out: "Hand over hand. Slow is fine.",
     freed: "It's running! Hold on!",
-    took: "That's her. Loaded, and she works. She's yours.",
+    took: "There. It's loaded, and it works. It's yours.",
     up: "Come. We go back up.",
   },
   // what hangs there, and only when you look at it: [Tamo, if he is by; what you see]

@@ -737,8 +737,8 @@ function pledgeRaid() {
   score("dread", 1);
   const bang = k => () => { sfx("pledgecrash", top, k); sfx("pledgelever", top, k); stageShake(0.35 * k, 0.5); for (let i = 0; i < 10; i++) fxSpark(-0.8 + Math.random() - 0.5, 2.3, 9 + Math.random() - 0.5, 0.8, -1, 0, 1, 0.8); }; // prettier-ignore
   const out = n => () => (pledgeLamps(n, 0), sfx("lightsOut", [10, PLEDGE_LV[n] + 2, 9], 1 - n * 0.12), stageShake(0.08, 0.3)); // prettier-ignore
-  hudLine("");
-  if (T && with_) actorRun("tamo", [["wait", 1], ["look", [-0.8, 9, 9]], ["say", W.door, 2.6], ["wait", 7.4], ["look", "you"], ["say", W.hide, 3.4], ["wait", 3.6], ["say", W.way, 3.4], ["wait", 3.2], ["walk", [[1.4, 6.6], [1.5, 3.2], [2.4, 1.9], [5.4, 1.1], [13.4, 1.1]], 1.5, 0], ["call", p => (p.hidden = true)]]); // prettier-ignore
+  hudLine("Somebody is breaking in, up there");
+  if (T && with_) actorRun("tamo", [["wait", 1], ["look", [-0.8, 9, 9]], ["say", W.door, 2.6], ["wait", 8.6], ["look", "you"], ["say", W.hide, 3.4], ["wait", 5], ["say", W.way, 3.4], ["wait", 3.2], ["walk", [[1.4, 6.6], [1.5, 3.2], [2.4, 1.9], [5.4, 1.1], [13.4, 1.1]], 1.5, 0], ["call", p => (p.hidden = true)]]); // prettier-ignore
   else worldAfter(1.6, () => hudTell("Somebody is breaking in at the top of the lift shaft", 3.4));
   stagePlay({
     id: "pledgeraid",
@@ -747,9 +747,9 @@ function pledgeRaid() {
       [3.2, () => pledgeFar(...W.open, top)],
       [5.6, () => pledgeFar(...W.fuses, top)],
       [7.6, () => (out(3)(), (L.over[1].on = 0.1), pledgeRun(0, 0.11), sfx("switch", top, 1)), true], [8.3, () => (out(2)(), (L.over[0].on = 0.06)), true], [9.0, () => (out(1)(), (L.great.on = 0.45)), true], [9.7, () => (out(0)(), pledgeNight(), hudLine(PLEDGE_TASK.dark)), true],
-      [15, () => pledgeFar(...W.want, [4, 12, 16.5])], [18.6, () => pledgeFar(...W.food, [12, 12, 16.5])],
-      [22, () => pledgeFar(...W.metal, [18, 8.5, 12])], [25, () => pledgeFar(...W.notthat, [18, 8.5, 6])],
-      [27.5, () => P.phase === "dark" && !P.hang && hudTell("Hide among the coats, talk to them, or fight. The way out is the chain at the gate", 7)],
+      [20.4, () => pledgeFar(...W.want, [4, 12, 16.5])], [23.8, () => pledgeFar(...W.food, [12, 12, 16.5])],
+      [26.6, () => pledgeFar(...W.metal, [18, 8.5, 12])], [29.8, () => pledgeFar(...W.notthat, [18, 8.5, 6])],
+      [33.4, () => P.phase === "dark" && !P.hang && hudTell("Hide among the coats, talk to them, or fight. The way out is the chain at the gate", 7)],
     ],
     done: () => saveNow(),
   }); // prettier-ignore
