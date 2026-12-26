@@ -122,7 +122,7 @@ class Mover extends Boxes {
     super();
     Object.assign(this, { name, room, at: [...at], tick: null });
     // (what most of them get later, in one order, so that the browser reads all of them the same quick way: see Lamp)
-    for (const k of ["mat", "hidden", "person", "eye", "self", "fx", "solo", "ghost", "gpu", "grp", "hard", "dirty", "casts", "now", "shown", "ball", "idle", "baked", "gone", "slot", "told", "by", "look"]) this[k] = undefined; // prettier-ignore
+    for (const k of ["mat", "hidden", "person", "eye", "self", "fx", "solo", "ghost", "gpu", "grp", "hard", "dirty", "casts", "now", "shown", "ball", "idle", "baked", "gone", "slot", "told", "by", "look", "trail"]) this[k] = undefined; // prettier-ignore
   }
 }
 // every solid box near (x, z), in world places: [x0, y0, z0, x1, y1, z1]

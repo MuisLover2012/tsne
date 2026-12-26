@@ -25,7 +25,7 @@ function floatAsk() {
   return ok;
 }
 // how exact the numbers of a shader are: without saying so, a phone may read a depth or a bright light coarsely
-const EXACT = ["float", "int", "sampler2D", "sampler2DShadow", "sampler2DArrayShadow", "usampler2D"]
+const EXACT = ["float", "int", "sampler2D", "sampler2DShadow", "sampler2DArrayShadow", "usampler2D", "sampler2DArray", "samplerCube"]
   .map(t => `precision highp ${t};\n`)
   .join("");
 // programs from pairs of shaders, with their uniforms by name in `u`. All are started before any is asked for, so the card
@@ -56,13 +56,24 @@ function glPrograms(...pairs) {
   });
 }
 // a picture of w x h to draw into: soft colours that may be brighter than white, with depth if asked
-function glTarget(w, h, depth) {
-  const t = { w, h, fb: gl.createFramebuffer(), tex: gl.createTexture() };
+// more: the kinds of further pictures written in the same go (t.more)
+function glTarget(w, h, depth, more = []) {
+  const t = { w, h, fb: gl.createFramebuffer(), tex: gl.createTexture(), more: [], all: [gl.COLOR_ATTACHMENT0], one: [gl.COLOR_ATTACHMENT0] };
   gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
   gl.bindTexture(gl.TEXTURE_2D, t.tex);
   gl.texStorage2D(gl.TEXTURE_2D, 1, FLOAT_OK ? gl.RGBA16F : gl.RGBA8, w, h);
   glSampling(gl.TEXTURE_2D, gl.LINEAR);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
+  more.forEach((kind, i) => {
+    const tex = (t.more[i] = gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, FLOAT_OK ? kind : gl.RGBA8, w, h);
+    glSampling(gl.TEXTURE_2D, kind === gl.RGBA16F ? gl.LINEAR : gl.NEAREST);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1 + i, gl.TEXTURE_2D, tex, 0);
+    t.all.push(gl.COLOR_ATTACHMENT1 + i);
+    t.one.push(gl.NONE);
+  });
+  gl.drawBuffers(t.all);
   if (depth) {
     t.depth = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t.depth);
@@ -81,6 +92,7 @@ function glSampling(kind, how) {
 function glFreeTarget(t) {
   gl.deleteFramebuffer(t.fb);
   gl.deleteTexture(t.tex);
+  for (const tex of t.more) gl.deleteTexture(tex);
   if (t.depth) gl.deleteTexture(t.depth);
 }
 // put texture `tex` on slot `n` for the uniform at `loc`
@@ -89,3 +101,5 @@ function glUse(loc, n, tex, kind = gl.TEXTURE_2D) {
   gl.bindTexture(kind, tex);
   gl.uniform1i(loc, n);
 }
+// from now on draw into all pictures of the target that is bound (surfaces), or only into its colours (glass, dust, steam: what is behind stays marked)
+const glMarks = all => gl.drawBuffers(all ? DRAW.main.all : DRAW.main.one);

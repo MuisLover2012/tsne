@@ -279,7 +279,8 @@ function hudTick(dt) {
 // ---- menus: start, pause, settings, the end card ----
 // what you can set: [name, key in SET, choices [[words, value]]]
 const SETTINGS = [
-  ["Picture", "pic", [["Chunky", 240], ["Normal", 360], ["Fine", 540]]], // prettier-ignore
+  ["Picture", "pic", [["Film", 1080], ["Fine pixels", 540], ["Pixels", 360], ["Chunky", 240]]], // prettier-ignore
+  ["Motion blur", "smear", [["Off", 0], ["Soft", 0.5], ["Full", 1]]], // prettier-ignore
   ["Brightness", "bright", [["Darker", 0.85], ["As made", 1], ["Lighter", 1.2], ["Light", 1.45]]], // prettier-ignore
   ["Sound", "vol", [["Off", 0], ["Low", 0.35], ["Middle", 0.65], ["Full", 1]]], // prettier-ignore
   ["Looking", "look", [["Slow", 0.6], ["Normal", 1], ["Quick", 1.5], ["Fast", 2.2]]], // prettier-ignore
@@ -288,7 +289,7 @@ const SETTINGS = [
   ["Bodies", "gore", [["Come apart", 1], ["Stay whole", 0]]], // prettier-ignore
   ["Head movement", "bob", [["Normal", 1], ["Little", 0.4], ["None", 0]]], // prettier-ignore
 ];
-const SET = { pic: 360, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1, gore: 1, ui: 13 };
+const SET = { pic: PHONE ? 360 : 1080, picNew: 0, smear: 0.5, bright: 1, vol: 0.65, look: 1, flip: 0, text: 1, bob: 1, gore: 1, ui: 13 };
 // make the settings count
 function settingsApply() {
   if (DRAW.h !== SET.pic) ((DRAW.h = SET.pic), gl && DRAW.main && drawSize());
