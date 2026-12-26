@@ -213,7 +213,7 @@ function tries(only) {
       T.step(0.1);
       clear();
       QUEST.cells = 60;
-      tradeOpen("tamo", { want: "elder" });
+      tradeOpen("tamo", { want: "singer" });
       TRADE.on.low = 0;
       const n = TRADE.on.his.length;
       tradeTry(dealLeast(TRADE.on));
