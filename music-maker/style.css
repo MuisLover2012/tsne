@@ -392,6 +392,104 @@ input[type="range"] {
   grid-column: 1/-1 !important;
   height: 18px !important;
 }
+.who .pvol {
+  grid-column: 1 !important;
+  align-self: center;
+}
+.who .more {
+  grid-column: 2/-1;
+  min-height: 32px;
+}
+.who .more[aria-expanded="true"] {
+  background: var(--ivory);
+  color: #171314;
+}
+.who .has {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #e9a9ae;
+}
+.panel {
+  background: #1b1617;
+  z-index: 1;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 10px;
+  position: sticky;
+  left: 0;
+  width: min(100%, calc(100vw - 32px));
+}
+.panel label {
+  color: var(--ivory);
+}
+.panel form > label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.panel form input {
+  flex: 1 1 260px;
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: #171314;
+  background: var(--ivory);
+  border: 0;
+  border-radius: 4px;
+}
+.panel .told {
+  flex: 1 1 180px;
+  color: #e9a9ae;
+}
+.panel h4 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+  color: var(--ivory);
+}
+.panel .chips {
+  margin-top: 10px;
+}
+.panel .amps {
+  margin-top: 0;
+}
+.panel .chips button {
+  background: #2b2425;
+  color: var(--ivory);
+  border-color: transparent;
+}
+.panel .chips button[aria-pressed="true"] {
+  background: var(--felt);
+}
+.knobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 20px;
+}
+.knobs label {
+  font-size: 15px;
+}
+.knobs output {
+  color: #b9aea3;
+}
+.knobs input {
+  display: block;
+  width: 100%;
+  height: 28px;
+}
+.panel > .row {
+  margin-top: 14px;
+}
+.panel .oct select {
+  background: #2b2425;
+  color: var(--ivory);
+  border: 0;
+  border-radius: 4px;
+  height: 36px;
+  padding: 0 8px;
+  font: inherit;
+}
 #head {
   position: absolute;
   top: 0;
@@ -635,6 +733,13 @@ a {
   }
   .who .bin {
     grid-area: 2/8;
+  }
+  .lane .who .more {
+    grid-area: 3/1/4/9;
+    min-height: 42px;
+  }
+  .panel {
+    padding: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

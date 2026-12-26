@@ -1,6 +1,8 @@
 // The composer: turns a song plan (style, chords, sections, players) into notes. No sound here; engine.js plays the notes.
 // Works in a page (window.Composer) and in node (module.exports).
 {
+  const ROCK = typeof module !== "undefined" ? require("./rock.js") : window.RockBook,
+    PLAYERS = typeof module !== "undefined" ? require("./players.js") : window.Players;
   const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
   const QUAL = {
@@ -291,7 +293,9 @@
     },
   };
 
-  // ---- styles. line-up rows: instrument, what it plays, from which energy it joins (0 to 1), volume, extra
+  Object.assign(PROGS, ROCK.PROGS);
+
+  // ---- styles. line-up rows: instrument, what it plays, from which energy it joins (0 to 1), volume, effects, sections (see rock.js)
   const STYLES = {
     fingerpicked: {
       name: "Fingerpicked guitar",
@@ -619,13 +623,13 @@
         [
           ["emily", "arp", 0, 0.65],
           ["clean", "strum", 0.5, 0.55],
-          ["emily", "melody", 0.45, 0.8],
+          ["emily", "melody", 0.45, 0.6, { amp: "crunch", drive: 0.6, tone: 0.45, echo: 0.25 }],
           ["ebass", "drive", 0.3, 0.8],
           ["rock", "rock", 0.35, 0.65],
         ],
         [
           ["steel", "strum", 0, 0.7],
-          ["emily", "melody", 0.45, 0.8],
+          ["emily", "melody", 0.45, 0.6, { amp: "crunch", drive: 0.6, tone: 0.45, echo: 0.25 }],
           ["ebass", "root", 0.3, 0.8],
           ["rock", "half", 0.35, 0.65],
           ["organ", "pad", 0.6, 0.3],
@@ -641,9 +645,9 @@
       busy: 0.65,
       sets: [
         [
-          ["emily", "power", 0, 0.7],
+          ["emily", "power", 0, 0.62, { amp: "dist", drive: 0.4, tone: 0.5, double: true }],
           ["clean", "strum", 0.5, 0.5],
-          ["emily", "melody", 0.5, 0.8],
+          ["emily", "melody", 0.5, 0.6, { amp: "dist", drive: 0.5, tone: 0.45, echo: 0.25 }],
           ["ebass", "drive", 0.2, 0.85],
           ["rock", "rock", 0.25, 0.7],
         ],
@@ -663,7 +667,7 @@
           ["ebass", "root", 0.4, 0.75],
           ["rock", "build", 0.5, 0.6],
           ["violins", "pad", 0.6, 0.4],
-          ["emily", "power", 0.82, 0.5],
+          ["emily", "wall", 0.82, 0.5, { amp: "dist", drive: 0.45, tone: 0.45, double: true, space: 0.4 }],
         ],
         [
           ["grand", "pulse", 0, 0.55],
@@ -1059,6 +1063,7 @@
       ],
     },
   };
+  Object.assign(STYLES, ROCK.STYLES);
   const MOODS = {
     calm: { name: "Calm", tempo: 0.94, mode: "major", e: -0.1, busy: -0.15 },
     lonely: { name: "Lonely", tempo: 0.88, mode: "minor", e: -0.18, busy: -0.25, room: 0.15 },
@@ -1107,6 +1112,7 @@
     double: ["Doubles the tune", "m"],
     sprinkle: ["Sprinkled notes", "m"],
   };
+  Object.assign(ROLES, ROCK.ROLES);
   const GROOVES = {
     soft: "Soft beat",
     rock: "Rock beat",
@@ -1126,6 +1132,7 @@
     heart: "Slow heartbeat",
     march: "March",
     epic: "Big film drums",
+    ...ROCK.GROOVES,
   };
 
   // ---- plan: choose everything that was not asked for
@@ -1142,13 +1149,14 @@
       const ok = S.modes || (S.mode ? [S.mode] : null);
       mode = ok ? (M && ok.includes(M.mode) ? M.mode : r.pick(ok)) : M ? M.mode : r.pick(["major", "minor"]);
     }
-    const key = want.key ?? r.pick([0, 2, 4, 5, 7, 9, 10]),
+    const key = want.key ?? r.pick(S.keys || [0, 2, 4, 5, 7, 9, 10]),
       bpm = clamp(Math.round(want.bpm || r.range(...S.bpm) * (M ? M.tempo : 1)), 40, 200);
-    const base = clamp(0.55 + (M ? M.e : 0) + ((want.energy ?? 0.5) - 0.5) * 0.7, 0.15, 0.95),
+    const base = clamp(0.55 + (S.push || 0) + (M ? M.e : 0) + ((want.energy ?? 0.5) - 0.5) * 0.7, 0.15, 0.95),
       secs = clamp(want.seconds || 90, 15, 360),
       loop = want.loop ?? false;
-    let parts = r.pick(S.sets).map(p => ({ inst: p[0], role: p[1], from: p[2], vol: p[3] }));
+    let parts = r.pick(S.sets).map(p => ({ inst: p[0], role: p[1], from: p[2], vol: p[3], fx: p[4], in: p[5] }));
     parts = fitPlayers(parts, want, cat, r);
+    const where = parts.map(p => p.in);
     const busy = clamp((S.busy ?? 0.45) + (M ? M.busy : 0) + ((want.energy ?? 0.5) - 0.5) * 0.3, 0.05, 0.95);
     parts = parts.map((p, i) => mkPart(p, i, seed, busy, cat));
     const song = {
@@ -1170,8 +1178,20 @@
       room: clamp((S.room ?? 0.35) + (M?.room || 0), 0, 1),
       warm: clamp((S.warm ?? 0.15) + (M?.warm || 0), 0, 1),
       wear: clamp((S.wear ?? 0) + (M?.wear || 0), 0, 1),
+      loud: S.loud || 0,
     };
     song.sections = planSections(song, S, base, secs, r);
+    // players that belong to one kind of section only; a track without that section lets them in everywhere
+    song.parts.forEach((p, i) => {
+      if (!where[i]) return;
+      if (!song.sections.some(s => where[i].includes(letterOf(s.name)))) return;
+      for (const s of song.sections) {
+        const L = letterOf(s.name);
+        (s.on ??= {})[p.id] = L
+          ? where[i].includes(L) && (s.energy >= p.from || where[i].length === 1)
+          : s.name === "Intro" && where[i].includes("A");
+      }
+    });
     return song;
   }
   let nextId = 1;
@@ -1188,6 +1208,7 @@
       pan: p.pan ?? (low || p.role === "melody" || c?.kit ? (p.role === "melody" ? 0.06 : 0) : side),
       busy: p.busy ?? busy,
       seed: p.seed ?? hash(seed, i, p.inst),
+      fx: PLAYERS.cleanFx(p.fx),
       mute: false,
       solo: false,
     };
@@ -1208,7 +1229,9 @@
     if (!cat) return parts;
     const out = id => (want.no || []).some(n => n === id || n === cat[id]?.fam);
     parts = parts.filter(p => cat[p.inst] && !out(p.inst));
-    const ask = (want.inst || []).filter(i => cat[i]);
+    const heavy = STYLES[want.style]?.heavy,
+      // in a rock band "guitar", "bass" and "drums" mean the ones already on stage
+      ask = (want.inst || []).filter(i => cat[i] && !(heavy && ["steel", "clean", "emily", "kit"].includes(i)));
     if (want.only && ask.length) {
       parts = ask.map((id, i) => ({
         inst: id,
@@ -1231,8 +1254,12 @@
     }
     for (const id of ask) {
       if (parts.some(p => p.inst === id)) continue;
-      const c = cat[id],
-        same = parts.findIndex(p => cat[p.inst].fam === c.fam && !ask.includes(p.inst));
+      const c = cat[id];
+      if (heavy && !["Basses", "Drums"].includes(c.fam)) {
+        parts.push({ inst: id, role: ["Wind", "Brass"].includes(c.fam) ? "counter" : DEFROLE[c.fam], from: 0.3, vol: 0.5 });
+        continue;
+      }
+      const same = parts.findIndex(p => cat[p.inst].fam === c.fam && !ask.includes(p.inst));
       if (same >= 0) {
         const old = parts[same].inst;
         parts.forEach(p => {
@@ -1279,7 +1306,8 @@
     let total = Math.max(4, Math.round((secs * song.bpm) / 60 / barBeats(song)));
     const list = [],
       add = (name, bars, e, prog) => list.push({ name, bars, energy: clamp(e, 0.05, 1), chords: fill(prog, bars, song.key) });
-    const quietEnds = !song.loop && total >= 12;
+    const quietEnds = !song.loop && total >= 12,
+      gap = S.gap || 0;
     let body = quietEnds ? total - 8 : total,
       n = Math.max(1, Math.round(body / size));
     const len = n === 1 && body < size ? Math.max(4, Math.round(body / 4) * 4) : size;
@@ -1289,7 +1317,9 @@
     for (let i = 0; i < n; i++) {
       const L = n === 1 ? "A" : shape[i % shape.length],
         x = n > 1 ? i / (n - 1) : 0.5;
-      const e = build ? base - 0.28 + x * 0.55 : base + { A: -0.08, B: 0.14, C: -0.2 }[L] + (i === 0 ? -0.05 : 0) + x * 0.06;
+      const e = build
+        ? base - 0.28 + x * 0.55
+        : base + { A: -0.08 - gap * 1.6, B: 0.14 + gap, C: (S.heavy ? -0.02 : -0.2) - gap }[L] + (i === 0 ? -0.05 : 0) + x * 0.06;
       add({ A: "Verse", B: "Chorus", C: "Bridge" }[L], len, e, { A, B, C }[L]);
     }
     if (quietEnds) add("Ending", 4, base - 0.3, A);
@@ -1581,6 +1611,8 @@
     bowedvibes: 74,
     ubass: 43,
     ebass: 43,
+    growl: 43,
+    estac: 62,
     dbass: 43,
     pizz: 74,
     pizzlow: 57,
@@ -1661,6 +1693,7 @@
   };
   // Chord notes a tune can rest on. The root is left out of major-seventh chords, where it would grate against the seventh.
   const tones = ch => (ch.iv.includes(11) ? ch.pcs.slice(1) : ch.pcs);
+  const wild = c => ["emily", "clean", "estac"].includes(c); // electric guitars, which can bend and shake a note
   const letterOf = n =>
     /chorus|hook|main/i.test(n) ? "B" : /bridge|break|middle/i.test(n) ? "C" : /intro|ending|outro|opening/i.test(n) ? null : "A";
   const chordAt = (s, beat, B) => {
@@ -1692,6 +1725,79 @@
   };
   const cut = (s, B) => (B === 4 ? s[0] : B === 3 ? s[1] : s[0] + s[0].slice(0, Math.round(s[0].length / 4) * (B - 4)));
   const vel = (x, a) => clamp((0.3 + x.e * 0.42) * a + x.r.range(-0.035, 0.035), 0.08, 1);
+  // One stroke on a low string or strings. how: p power chord, m muted with the palm, c the whole chord, b bent up into the note.
+  function stroke(x, o, t, d, semi, how, loud) {
+    if (t >= x.len - 0.01) return;
+    const bass = x.c.fam === "Basses",
+      root = x.root ?? x.ch.root,
+      base = bass
+        ? BASS.low(x) + (x.root != null ? mod(root - x.ch.bass, 12) : 0)
+        : x.c.lo + mod(root - x.c.lo, 12) + (x.c.lo < 34 ? 12 : 0),
+      muted = how.includes("m"),
+      ex = {
+        ...(muted && !bass ? { q: 1, ...(wild(x.part.inst) ? { i: "estac" } : {}) } : {}),
+        ...(how.includes("b") ? { b: -2 } : {}),
+      },
+      notes = bass
+        ? [semi]
+        : how.includes("c")
+          ? voice(x).map(m => m - base + semi)
+          : how.includes("p")
+            ? [semi, semi + 7, semi + 12]
+            : [semi];
+    notes.forEach((k, i) => {
+      const m = i ? base + k : fit(base + k, x.c);
+      if (m <= x.c.hi && m >= x.c.lo) o(t + i * 0.005, muted ? Math.min(d, 0.3) : d, m, vel(x, loud * (muted ? 0.92 : 1)), ex);
+    });
+  }
+  // A written line, played bar after bar over the chords. line: {bars, follow, notes: [[beat, length, half steps, how]]}
+  function playLine(x, o, line) {
+    const at = (x.bar % line.bars) * x.B + x.t,
+      y = line.follow === "key" ? { ...x, root: x.song.key } : x;
+    for (const [t, d, semi, how] of line.notes)
+      if (t >= at - 0.01 && t < at + x.len - 0.01)
+        stroke(
+          y,
+          o,
+          Math.max(0, t - at),
+          Math.min(d, line.follow === "key" ? d : at + x.len - t),
+          semi,
+          how,
+          mod(t, 1) ? 0.9 : 1.02,
+        );
+  }
+  const riffBook = {};
+  // Reads a riff from the rock book into a line; the same song and section always gives the same riff, so guitars and bass agree.
+  function theRiff(song, L) {
+    const book = ROCK.RIFFS[STYLES[song.style]?.riffs] || ROCK.RIFFS.hard,
+      no = hash(song.seed, "riff", L === "C" ? "C" : "A") % book.length,
+      src = book[song.riff != null ? mod(song.riff + (L === "C"), book.length) : no];
+    return (riffBook[src] ??= {
+      bars: 2,
+      follow: "chord",
+      notes: src.split("|").flatMap((bar, b) => {
+        const k = bar.trim().split(/\s+/),
+          st = 4 / k.length,
+          out = [];
+        k.forEach((q, i) => {
+          const m = /^(-?\d+)([pmb]*)$/.exec(q);
+          if (!m) return;
+          let n = 1;
+          while (k[i + n] === ".") n++;
+          out.push([b * 4 + i * st, n * st * (n > 1 ? 0.96 : 0.9), +m[1], m[2]]);
+        });
+        return out;
+      }),
+    });
+  }
+  function playRiff(x, o) {
+    const l = theRiff(x.song, x.L);
+    if (x.B === 4) return playLine(x, o, l);
+    playLine(x, o, {
+      ...l,
+      notes: l.notes.map(([t, ...n]) => [Math.floor(t / 4) * x.B + mod(t, 4), ...n]).filter(n => n[0] < x.B * 2),
+    }); // odd bars take the front of the riff
+  }
   const H = {
     chords(x, o) {
       const v = voice(x),
@@ -1892,10 +1998,64 @@
       o(0, x.len, v[0], vel(x, 0.9));
     },
     power(x, o) {
-      const r0 = fit(40 + mod(x.ch.root - 40, 12), x.c),
+      const n = Math.round(x.len * 2);
+      for (let i = 0; i < n; i++) stroke(x, o, i * 0.5, i % 4 === 3 ? 0.3 : 0.48, 0, "p", i % 2 ? 0.8 : 1);
+    },
+    riff(x, o) {
+      // the riff in verses and bridges, open power chords in the chorus
+      const verses = x.song.sections.some(s => letterOf(s.name) !== "B" && joins(x.part, s)); // a riff that only lives in the chorus stays a riff
+      if (x.L === "B" && verses) return H[x.part.busy > 0.62 ? "slam" : "wall"](x, o);
+      playRiff(x, o);
+    },
+    chug(x, o) {
+      const pat = (x.st.pat ??= x.r.pick(["Xmmmxmmm", "XmmxmmXm", "X.mmX.mm", "XmmmXmXm"])),
+        fast = x.song.bpm < 125 && x.part.busy > 0.5,
+        step = fast ? 0.25 : 0.5;
+      for (let i = 0; i * step < x.len - 0.01; i++) {
+        const k = pat[Math.floor(x.t / step + i) % 8];
+        if (k === "m") stroke(x, o, i * step, step * 0.8, 0, x.L === "B" ? "pm" : "m", 0.85);
+        else if (k !== ".")
+          stroke(x, o, i * step, step * (pat[(i + 1) % 8] === "." ? 1.9 : 0.95), 0, "p", k === "X" ? 1.05 : 0.95);
+      }
+    },
+    slam(x, o) {
+      // a loose arm: big strokes, choked scratches in between
+      const pat = (x.st.pat ??= x.r.pick(["X--Xx-mmX-X-x-m-", "X---X-m-m-X-X-m-", "X-mX--X-m-X-X---", "X--m--X-X--mX-m-"]));
+      const at = Math.round(x.t * 4),
+        n = Math.round(x.len * 4);
+      for (let i = 0; i < n; i++) {
+        const k = pat[(at + i) % 16];
+        if (k === "-") continue;
+        let d = 1;
+        while (i + d < n && pat[(at + i + d) % 16] === "-") d++;
+        if (k === "m") stroke(x, o, i * 0.25, 0.18, 0, "pm", 0.7);
+        else stroke(x, o, i * 0.25, d * 0.25 * 0.97, 0, "p", k === "X" ? 1.05 : 0.88);
+      }
+    },
+    wall(x, o) {
+      stroke(x, o, 0, x.len * 0.99, 0, "p", 1.05);
+      if (x.len > 2 && x.part.busy > 0.4 && x.bar % 2) stroke(x, o, x.len - 0.5, 0.48, 0, "p", 0.85);
+    },
+    octaves(x, o) {
+      const sc = scaleOver(x.song, x.ch),
         n = Math.round(x.len * 2);
-      for (let i = 0; i < n; i++)
-        [0, 7, 12].forEach((k, q) => o(i * 0.5 + q * 0.006, i % 4 === 3 ? 0.3 : 0.48, r0 + k, vel(x, i % 2 ? 0.66 : 0.88)));
+      let m = x.st.m ?? 57;
+      for (let i = 0; i < n; i++) {
+        if (i % 4 === 0) m = near(clamp(m + x.r.pick([-3, -2, 0, 2, 3, 4]), 52, 66), i ? sc : x.ch.pcs);
+        for (const k of [0, 12]) if (m + k <= x.c.hi) o(i * 0.5, 0.46, m + k, vel(x, i % 2 ? 0.8 : 1));
+      }
+      x.st.m = m;
+    },
+    shred(x, o) {
+      const sc = scaleOver(x.song, x.ch),
+        n = Math.round(x.len * 4),
+        c = (CENTRE[x.part.inst] ?? 69) + 3;
+      let m = near(x.st.m ?? c, x.ch.pcs);
+      for (let i = 0; i < n; i++) {
+        if (i && i % 4 === 0) m = near(clamp(m + x.r.pick([-3, -2, 0, 2, 3]), c - 8, c + 8), sc);
+        o(i * 0.25, 0.23, fit(m, x.c), vel(x, i % 4 ? 0.8 : 0.98));
+      }
+      x.st.m = m;
     },
     sparse(x, o) {
       const v = voice(x);
@@ -2022,6 +2182,10 @@
         ),
       );
     },
+    riffbass(x, o) {
+      if (x.L === "B") return BASS.drive(x, o);
+      playRiff(x, o);
+    },
     drone(x, o) {
       if (x.bar % 2 === 0 || !x.st.d) {
         x.st.d = 1;
@@ -2100,6 +2264,72 @@
       } else o(0, x.len * 1.02, m, vel(x, 0.74));
     },
   };
+
+  // A guitar solo: short phrases from the five-note scale, runs and bends, each one ending on a long shaken note of the chord.
+  function solo(song, part, c, secs) {
+    const out = [],
+      B = barBeats(song),
+      minor = isMinor(song.mode) || song.mode === "blues" || song.mode === "mixolydian",
+      pent = (minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map(i => (i + song.key) % 12),
+      mid = clamp((CENTRE[part.inst] ?? 70) + 3, c.lo + 8, c.hi - 8),
+      notes = [];
+    for (let m = Math.max(c.lo, mid - 10); m <= Math.min(c.hi - 1, mid + 13); m++) if (pent.includes(m % 12)) notes.push(m);
+    const RUNS = [
+      [0.5, 0.5, 0.5, 0.5, 1],
+      [1.5, 0.5, 0.5, 0.5],
+      [0.5, 0.5, 1, 0.5, 0.5],
+      [0.25, 0.25, 0.25, 0.25, 0.5, 0.5, 1],
+      [1 / 3, 1 / 3, 1 / 3, 1 / 3, 1 / 3, 1 / 3, 1],
+      [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.5, 0.5],
+    ];
+    for (const s of secs) {
+      if (!s.on) continue;
+      const r = rng(hash(song.seed, part.seed, "solo", s.i));
+      let at = Math.floor(notes.length / 2);
+      for (let b = 0; b < s.bars; b += 2) {
+        const bars = Math.min(2, s.bars - b),
+          rise = b / Math.max(1, s.bars - 2),
+          stop = bars * B - (bars > 1 ? 2 : 1);
+        let t = r.pick([0, 0, 0.5]),
+          dir = r.chance(0.6) ? 1 : -1;
+        const v = () => clamp(0.55 + s.energy * 0.25 + rise * 0.12 + r.range(-0.05, 0.05), 0.3, 0.98);
+        while (t < stop - 0.01) {
+          const lvl = clamp(Math.floor(part.busy * 4 + rise * 2 + r.range(-1.5, 1.2)), 0, RUNS.length - 1);
+          for (const d of RUNS[lvl]) {
+            if (t >= stop - 0.01) break;
+            if (r.chance(0.22)) dir = -dir;
+            if (at <= 1) dir = 1;
+            if (at >= notes.length - 2) dir = -1;
+            at = clamp(at + dir * (r.chance(0.15) ? 2 : 1), 0, notes.length - 1);
+            const big = d >= 1;
+            out.push({
+              t: s.t0 + b * B + t,
+              d: d * 0.98,
+              m: notes[at],
+              v: v(),
+              ...(big ? { b: -2, w: 0.7 } : r.chance(0.1) ? { b: -1 } : {}),
+            });
+            t += d;
+          }
+        }
+        // the last note leans into the chord underneath and is left to sing
+        const end = Math.min(stop + 0.0, bars * B - 0.5),
+          ch = chordAt(s, b * B + end, B),
+          good = [...ch.pcs, ...(ch.iv.length < 3 ? pent : [])],
+          m = clamp(near(notes[at], good), c.lo, c.hi);
+        at = notes.reduce((q, n, i) => (Math.abs(n - m) < Math.abs(notes[q] - m) ? i : q), 0);
+        out.push({
+          t: s.t0 + b * B + Math.max(t, end),
+          d: Math.max(0.5, bars * B - Math.max(t, end) - 0.2),
+          m,
+          v: v(),
+          b: r.chance(0.6) ? -2 : 0,
+          w: 1,
+        });
+      }
+    }
+    return out.filter((n, i, a) => !i || n.t > a[i - 1].t);
+  }
 
   // ---- drums, 16 steps a bar (12 in three): X loud, x normal, o soft
   const G = {
@@ -2190,6 +2420,7 @@
       tomlo: ["x---x-x-x---x-x-", "x---x-x-x-x-"],
       snare: ["----------o-o-oo", "------o-o-oo"],
     },
+    ...ROCK.BEATS,
   };
   const PIECES = {
     hand: { rim: "slap", ride: "hat", hatfoot: "hat", stir: "hat", crash: "hatopen" },
@@ -2208,24 +2439,29 @@
     secs.forEach((s, si) => {
       if (!s.on) return;
       const quiet = s.energy < 0.42,
-        r = rng(hash(song.seed, part.seed, s.name));
+        r = rng(hash(song.seed, part.seed, s.name)),
+        L = letterOf(s.name),
+        own = part.beat && (!part.beat.in || part.beat.in.includes(L)) ? part.beat : null,
+        beat = g.loud && L === "B" && s.energy > 0.6 ? { ...g, ...g.loud } : g,
+        hard = !!g.loud || ["stoner", "stomp", "machine"].includes(part.role);
       for (let b = 0; b < s.bars; b++) {
         const t0 = s.t0 + b * B,
           lastBar = b === s.bars - 1,
           fillBar = lastBar && secs[si + 1] && s.energy > 0.45 && !["heart", "brush", "sneak", "march"].includes(part.role);
         if (b === 0 && s.energy > 0.62 && si && has("crash") && part.role !== "heart")
           out.push({ t: t0, d: 4, p: has("crash"), v: 0.35 + s.energy * 0.3 });
-        for (const [pc, pats] of Object.entries(g)) {
-          const p = has(pc);
+        for (const [pc, pats] of Object.entries(own || beat)) {
+          const p = pc !== "loud" && pc !== "in" && pats && has(pc);
           if (!p) continue;
-          const str = cut(pats, B);
+          const bar = B * 4,
+            str = own ? pats.slice((b * bar) % pats.length, ((b * bar) % pats.length) + bar) : cut(pats, B);
           [...str].forEach((k, i) => {
             if (k === "-") return;
             if (fillBar && i >= str.length - 6 && !["kick"].includes(pc)) return;
             if (quiet && k === "o" && pc !== "snare" && r.chance(0.6)) return;
             if (quiet && pc === "snare" && part.role === "rock" && has("rim"))
               return out.push({ t: t0 + i * 0.25, d: 1, p: has("rim"), v: 0.45 });
-            if (part.busy < 0.3 && k === "o" && r.chance(0.7)) return;
+            if (part.busy < 0.3 && k === "o" && !own && r.chance(0.7)) return;
             out.push({
               t: t0 + i * 0.25,
               d: 1,
@@ -2234,17 +2470,31 @@
             });
           });
         }
-        if (part.busy > 0.55 && r.chance(0.25) && has("snare") && !fillBar && !["heart", "sneak"].includes(part.role))
+        if (
+          !own &&
+          !hard &&
+          part.busy > 0.55 &&
+          r.chance(0.25) &&
+          has("snare") &&
+          !fillBar &&
+          !["heart", "sneak"].includes(part.role)
+        )
           out.push({ t: t0 + r.pick([1.75, 2.25, 3.25].filter(q => q < B)), d: 1, p: has("snare"), v: 0.22 });
         if (fillBar) {
           const seq = r.pick([
+            ...(hard
+              ? [
+                  ["snare", "snare", "snare", "tomhi", "tomhi", "tomlo"],
+                  ["snare", "tomhi", "tomlo", "snare", "tomhi", "tomlo"],
+                ]
+              : []),
             ["snare", "snare", "tomhi", "tomhi", "tomlo", "tomlo"],
             ["-", "tomhi", "-", "tomlo", "tomlo", "tomlo"],
             ["-", "-", "snare", "-", "snare", "snare"],
           ]);
           seq.forEach((q, i) => {
             const p = q !== "-" && has(q);
-            if (p) out.push({ t: t0 + B - 1.5 + i * 0.25, d: 1, p, v: 0.4 + i * 0.05 + s.energy * 0.15 });
+            if (p) out.push({ t: t0 + B - 1.5 + i * 0.25, d: 1, p, v: (hard ? 0.55 : 0.4) + i * 0.05 + s.energy * 0.15 });
           });
         }
         if (lastBar && secs[si + 1]?.energy > s.energy + 0.05 && has("swell") && s.bars * B * spb > 5)
@@ -2290,9 +2540,13 @@
       }
       const secs = base.map(s => ({ ...s, on: joins(part, s) }));
       let notes = [];
+      const mine = s => part.line && (!part.line.in || part.line.in.includes(letterOf(s.name))); // sections with a line written for this player
       if (c.kit) notes = drums(song, part, c, secs);
+      else if (part.role === "solo") notes = solo(song, part, c, secs);
       else if (part.role === "melody") {
         notes = tune(song, part, c, secs, cat);
+        if (part.fx?.amp && wild(part.inst))
+          for (const n of notes) if (n.d > 1.2) Object.assign(n, { w: 0.7, b: hash(song.seed, n.t) % 3 ? 0 : -2 });
         leadNotes ??= notes;
       } else if (part.role === "double")
         notes = (leadNotes || [])
@@ -2304,12 +2558,15 @@
             while (m < ctr - 9) m += 12;
             return { ...n, m: fit(m, c), v: n.v * 0.85 };
           });
-      else {
+      const tunes = c.kit || ["solo", "melody", "double"].includes(part.role);
+      if (tunes && part.line && !c.kit)
+        notes = notes.filter(n => !secs.some(s => mine(s) && n.t >= s.t0 - 0.2 && n.t < s.t0 + s.bars * B - 0.2));
+      if (!tunes || (part.line && !c.kit)) {
         const fn = H[part.role] || BASS[part.role] || PAD[part.role] || EXTRA[part.role] || H.arp,
           mem = {};
         for (const s of secs) {
           const st = (mem[letterOf(s.name) || "A"] ??= {});
-          if (!s.on) continue;
+          if (!s.on || (tunes && !mine(s))) continue;
           for (let b = 0; b < s.bars; b++) {
             const cs = s.ch[b],
               len = B / cs.length;
@@ -2325,6 +2582,8 @@
                 i,
                 bar: b,
                 half: i > 0,
+                t: i * len,
+                L: letterOf(s.name),
                 B,
                 e: s.energy,
                 r: rng(hash(song.seed, part.seed, s.i, b, i)),
@@ -2334,8 +2593,11 @@
                 st,
                 last: final,
               };
-              const o = (t, d, m, v) => notes.push({ t: t0 + t, d, m: Math.round(m), v });
-              if (final && !BASS[part.role] && !PAD[part.role]) {
+              const o = (t, d, m, v, ex) => notes.push({ t: t0 + t, d, m: Math.round(m), v, ...ex });
+              if (mine(s) && !final) playLine(x, o, part.line);
+              else if (final && ["riff", "chug", "slam", "wall", "power"].includes(part.role)) {
+                if (i === 0) stroke({ ...x, len: len * cs.length * 2 }, o, 0, len * cs.length * 1.6, 0, "p", 1.05);
+              } else if (final && !BASS[part.role] && !PAD[part.role]) {
                 if (i === 0) {
                   const v = EXTRA[part.role] ? lead(ch, clamp(CENTRE[part.inst] ?? 70, c.lo + 11, c.hi - 6), 1) : voice(x);
                   v.forEach((m, k) => o(k * 0.05, len * cs.length * 1.6, fit(m, c), vel(x, 0.7)));
@@ -2350,6 +2612,7 @@
       }
       const h = rng(hash(song.seed, part.seed, "feel")),
         late = c.kit ? 0 : 0.008;
+      if (part.oct && !c.kit) for (const n of notes) n.m = fit(n.m + part.oct * 12, c);
       parts[part.id] = notes
         .filter(n => n.t < beats + 0.01)
         .map(n => ({
@@ -2398,8 +2661,9 @@
       saloon: "saloon ragtime honky|honky tonk|honky-tonk western bar",
       tango: "tango",
       lofi: "lofi lo-fi|chill beat|study beat|hip hop|hiphop",
-      rock: "rock grunge|rock ballad",
-      drivingrock: "hard rock|fast rock|punk|driving rock|metal",
+      rock: "rock|slow rock",
+      drivingrock: "fast rock|driving rock|driving",
+      ...ROCK.WORDS,
       postrock: "post-rock|post rock|slow build|building up|crescendo",
       soul: "soul rnb|r&b|gospel",
       funk: "funk funky groove",
@@ -2447,6 +2711,7 @@
       emily: "rock guitar|lead guitar",
       strumstick: "banjo strumstick mandolin ukulele dulcimer",
       ubass: "upright bass|double bass|contrabas|standup bass|acoustic bass",
+      growl: "growling bass|growly bass|dirty bass|metal bass",
       ebass: "bass guitar|electric bass|basgitaar",
       cello: "cello cellos",
       viola: "viola altviool",
@@ -2507,6 +2772,7 @@
       for (const [k, str] of Object.entries(tab)) {
         let n = 0;
         for (const w of terms(str)) if (has(w)) n += 1 + w.split(" ").length * 0.6 + w.length * 0.02;
+        if (tab[k] === ROCK.WORDS[k]) n *= 1.6; // naming a kind of rock says more than naming a guitar
         if (n && (!best || n > best.n)) best = { k, n };
       }
       return best?.k;
@@ -2519,6 +2785,13 @@
     });
     if (no.length) want.no = no;
     want.style = score(WORDS.style);
+    // loud guitars without the name of a style
+    if (
+      /\b(heavy|loud|big|distorted) guitars?\b/.test(cleaned)
+        ? !STYLES[want.style]?.heavy
+        : /\b(distort\w*|riffs?|vervorm\w*)\b/.test(cleaned) && [undefined, "rock", "drivingrock"].includes(want.style)
+    )
+      want.style = "hardrock";
     want.mood = score(WORDS.mood);
     const found = [];
     let rest = cleaned;
@@ -2534,7 +2807,12 @@
       }
     }
     if (found.length) want.inst = [...new Set(found.sort((a, b) => a[0] - b[0]).map(f => f[1]))];
-    if (want.inst && /\b(only|just|solo|alone|alleen|nothing but)\b/.test(s)) want.only = true;
+    if (
+      want.inst &&
+      /\b(only|just|solo|alone|alleen|nothing but)\b/.test(s) &&
+      !(STYLES[want.style]?.heavy && !/\b(only|just|alone|alleen)\b/.test(s))
+    )
+      want.only = true;
     if (!want.style && want.inst) {
       const f = want.inst[0];
       want.style =
@@ -2589,7 +2867,11 @@
       const S = STYLES[w.style] || STYLES.quietpiano;
       w.bpm = Math.round(((S.bpm[0] + S.bpm[1]) / 2) * w.speed * (MOODS[w.mood] ? (1 + MOODS[w.mood].tempo) / 2 : 1));
     }
-    return plan(w, cat);
+    const song = plan(w, cat);
+    if (cat) PLAYERS.direct(song, text, cat, api);
+    const lead = song.parts.find(p => p.role === "melody" && p.fx.amp);
+    if (/\bsolos?\b/i.test(text) && lead && !song.parts.some(p => p.role === "solo")) lead.role = "solo";
+    return song;
   }
 
   // Checks a song plan that came from outside (Claude, a file) and repairs what it can. Throws when there is no usable music in it.
@@ -2625,7 +2907,9 @@
       room: num(raw.room, 0, 1, S.room ?? 0.35),
       warm: num(raw.warm, 0, 1, S.warm ?? 0.15),
       wear: num(raw.wear, 0, 1, S.wear ?? 0),
+      loud: num(raw.loud, 0, 1, S.loud ?? 0),
     };
+    if (Number.isFinite(raw.riff)) song.riff = Math.abs(Math.round(raw.riff));
     for (const s of (Array.isArray(raw.sections) ? raw.sections : []).slice(0, 24)) {
       const list = (Array.isArray(s.chords) ? s.chords : String(s.chords || "").split(/\s*\|\s*|\s+(?![^_]*_)/))
         .map(b =>
@@ -2668,6 +2952,7 @@
             busy: num(p.busy, 0, 1, 0.45),
             pan: p.pan == null ? undefined : num(p.pan, -1, 1, 0),
             seed: p.seed == null ? undefined : num(p.seed, 0, 2 ** 32, 1),
+            fx: p.fx,
             id: /^[\w-]{1,24}$/.test(p.id || "") ? p.id : undefined,
           },
           i,
@@ -2677,6 +2962,17 @@
         );
       q.mute = !!p.mute;
       q.solo = !!p.solo;
+      if (Math.round(+p.oct) && !c.kit) q.oct = clamp(Math.round(+p.oct), -2, 2);
+      const line = !c.kit && PLAYERS.cleanLine(p.line, barBeats(song)),
+        beat = c.kit && PLAYERS.cleanBeat(p.beat, barBeats(song));
+      if (line) q.line = line;
+      if (beat) q.beat = beat;
+      const where = PLAYERS.letters(p.in);
+      if (where)
+        for (const s of song.sections) {
+          const L = letterOf(s.name);
+          if (L) (s.on ??= {})[q.id] ??= where.includes(L);
+        }
       song.parts.push(q);
     }
     if (!song.parts.length) throw Error("The answer had no instruments in it.");

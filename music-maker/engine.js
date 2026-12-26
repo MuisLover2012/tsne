@@ -45,6 +45,20 @@
   };
   const TRIM = { Basses: 0.66, dbass: 0.7, violin: 0.85, organ: 0.8 }; // instruments whose recordings come out stronger than their share
   const TAIL = 5;
+  // Guitar amps. tight: cut before the tubes; push: mids driven harder; twice: a second tube stage; mid: shape after; top: where the speaker stops; even: how much to turn down as the drive goes up.
+  const AMPS = {
+    crunch: { gain: 3.2, curve: "tube", tight: 90, push: [750, 4], mid: [500, 1], top: 5600, out: 0.25, even: 1.3 },
+    dist: { gain: 7, curve: "tube", twice: 2, tight: 110, push: [820, 7], mid: [600, 1], top: 5200, out: 0.17, even: 0.25 },
+    fuzz: { gain: 14, curve: "fuzz", tight: 60, push: [500, 2], mid: [750, -4], top: 4300, out: 0.185, even: 0.1 },
+    heavy: { gain: 13, curve: "tube", twice: 3, tight: 150, push: [1000, 8], mid: [520, -4.5], top: 5600, out: 0.2, even: 0.1 },
+  };
+  const curveOf = f => Float32Array.from({ length: 4097 }, (_, i) => f(i / 2048 - 1));
+  const CURVES = {
+    tube: curveOf(x => (x > 0 ? Math.tanh(x * 3) : Math.tanh(x * 2.6) * 0.96)), // softly squashed, a little lopsided like a real tube
+    fuzz: curveOf(x => clamp(x * 9 + 0.08, -0.82, 1) - 0.05), // chopped flat
+  };
+  const SOFT = curveOf(x => (Math.abs(x) < 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((Math.abs(x) - 0.7) / 0.28))));
+  const shaper = (ctx, curve, oversample = "4x") => Object.assign(ctx.createWaveShaper(), { curve: CURVES[curve], oversample });
 
   class MusicEngine {
     constructor(base) {
@@ -94,12 +108,25 @@
         rate: 2 ** ((n.m - row[0] - row[3] / 100) / 12),
       };
     }
+    // The strokes behind one written note: a doubled player strikes it twice, an octave effect adds the note below.
+    strokes(p, n, i) {
+      const c = this.cat[p.inst],
+        fx = p.fx || {},
+        inst = n.i && this.cat[n.i] ? n.i : p.inst;
+      if (c.kit) return [{ inst, n, i, side: 0 }];
+      return (fx.double ? [0, 1] : [0]).flatMap(side => [
+        { inst, n, i: i + side, side },
+        ...(fx.octave && n.m - 12 >= c.lo - 5 ? [{ inst, n: { ...n, m: n.m - 12, v: n.v * fx.octave }, i: i + side, side }] : []),
+      ]);
+    }
     wanted(comp, song) {
       const w = new Map();
       for (const p of song.parts)
         (comp.parts[p.id] || []).forEach((n, i) => {
-          const s = this.pick(p.inst, n, i);
-          if (!this.bufs.has(s.key)) w.set(s.key, { inst: p.inst, ...s });
+          for (const k of this.strokes(p, n, i)) {
+            const s = this.pick(k.inst, k.n, k.i);
+            if (!this.bufs.has(s.key)) w.set(s.key, { inst: k.inst, ...s });
+          }
         });
       return w;
     }
@@ -182,9 +209,10 @@
       for (const p of song.parts) {
         const c = this.cat[p.inst];
         if (!p.mute)
-          for (const n of comp.parts[p.id] || []) e += (p.vol * n.v ** 1.5) ** 2 * Math.min(n.d, 2) * (c.kit ? 0.5 : 1);
+          for (const n of comp.parts[p.id] || [])
+            e += (p.vol * (AMPS[p.fx?.amp] ? 0.6 : n.v ** 1.5)) ** 2 * Math.min(n.d, 2) * (c.kit ? 0.5 : 1);
       }
-      return clamp(0.62 / Math.sqrt(e / comp.beats + 0.002), 0.8, 3.4);
+      return clamp(0.62 / Math.sqrt(e / comp.beats + 0.002), 0.5, 3.4);
     }
     desk(ctx, comp, song, stem) {
       const N = (t, o) => Object.assign(ctx["create" + t](), o),
@@ -193,7 +221,7 @@
         conv = N("Convolver", { buffer: this.room(ctx, song.room) }),
         out = ctx.createGain();
       let end = inp;
-      inp.gain.value = this.level(comp, song);
+      inp.gain.value = this.level(comp, song) * (1 + (song.loud || 0) * 0.35);
       const chain = n => {
         end.connect(n);
         end = n;
@@ -251,29 +279,202 @@
       }
       chain(out);
       out.connect(ctx.destination);
-      const solo = song.parts.some(p => p.solo),
-        strips = {};
-      for (const p of song.parts) {
-        const g = ctx.createGain(),
-          pan = ctx.createStereoPanner?.() ?? ctx.createGain(),
-          send = ctx.createGain();
-        g.gain.value = stem ? (p.id === stem ? p.vol : 0) : p.mute || (solo && !p.solo) ? 0 : p.vol;
-        if (pan.pan) pan.pan.value = p.pan;
-        send.gain.value = SEND[this.cat[p.inst].fam] ?? 0.8;
-        g.connect(pan);
-        pan.connect(inp);
-        pan.connect(send);
-        send.connect(wetIn);
-        strips[p.id] = g;
+      const lim = N("WaveShaper", { curve: SOFT }), // keeps loud live playing from crackling
+        solo = song.parts.some(p => p.solo),
+        strips = {},
+        sways = [];
+      if (!stem) {
+        out.disconnect();
+        out.connect(lim);
+        lim.connect(ctx.destination);
       }
-      return { out, strips };
+      for (const p of song.parts) {
+        const vol = ctx.createGain(),
+          fx = p.fx || {},
+          twin = fx.double && !this.cat[p.inst].kit,
+          ins = [];
+        vol.gain.value = stem ? (p.id === stem ? p.vol : 0) : p.mute || (solo && !p.solo) ? 0 : p.vol;
+        vol.channelCountMode = "explicit";
+        vol.channelCount = 2;
+        const send = ctx.createGain();
+        send.gain.value = (SEND[this.cat[p.inst].fam] ?? 0.8) * (AMPS[fx.amp] ? 0.45 : 1) * (1 + (fx.space || 0) * 3);
+        vol.connect(inp);
+        vol.connect(send);
+        send.connect(wetIn);
+        for (const side of twin ? [-0.85, 0.85] : [p.pan]) {
+          const pan = ctx.createStereoPanner?.() ?? ctx.createGain(),
+            head = ctx.createGain();
+          if (pan.pan) pan.pan.value = side;
+          const even = ctx.createGain();
+          even.gain.value = (twin ? 0.75 : 1) * (AMPS[fx.amp] && this.cat[p.inst].fam === "Basses" ? 0.65 : 1);
+          if (AMPS[fx.amp] && !this.cat[p.inst].kit) {
+            head.channelCountMode = "explicit";
+            head.channelCount = 1; // one amp, one speaker
+          }
+          this.effects(ctx, head, fx, song, side > 0 ? 1 : 0, sways).connect(even);
+          even.connect(pan);
+          pan.connect(vol);
+          ins.push(head);
+        }
+        strips[p.id] = { gain: vol.gain, ins };
+      }
+      return { out, strips, sways };
+    }
+    // One player's effects, in the order a guitarist would chain them: wah, amp, radio, phaser, chorus, tremolo, echo.
+    effects(ctx, from, fx, song, side, sways) {
+      let end = from;
+      const to = n => {
+          end.connect(n);
+          return (end = n);
+        },
+        filter = (type, f, gain = 0, q = 0.7) => {
+          const b = ctx.createBiquadFilter();
+          b.type = type;
+          b.frequency.value = f;
+          b.gain.value = gain;
+          b.Q.value = q;
+          return b;
+        },
+        gain = v => {
+          const g = ctx.createGain();
+          g.gain.value = v;
+          return g;
+        },
+        sway = (hz, depth, param) => {
+          const o = ctx.createOscillator(),
+            g = gain(depth);
+          o.frequency.value = hz;
+          o.connect(g);
+          g.connect(param);
+          o.start();
+          sways.push(o);
+        },
+        beside = (amount, make) => {
+          // keeps the plain sound and lays the effect next to it
+          const src = end,
+            sum = gain(1);
+          src.connect(sum);
+          const wet = gain(amount);
+          make(src).connect(wet);
+          wet.connect(sum);
+          end = sum;
+        };
+      const beat = song.bpm / 60;
+      if (fx.wah) {
+        const w = filter("bandpass", 950, 0, 3.2),
+          dry = gain(1 - fx.wah * 0.85),
+          wet = gain(fx.wah * 2.4),
+          sum = gain(1);
+        sway(beat / 2, 620 * Math.min(1, 0.5 + fx.wah / 2), w.frequency);
+        end.connect(dry);
+        end.connect(w);
+        w.connect(wet);
+        dry.connect(sum);
+        wet.connect(sum);
+        end = sum;
+      }
+      const A = AMPS[fx.amp];
+      if (A) {
+        const drive = fx.drive ?? 0.5,
+          tone = fx.tone ?? 0.5;
+        to(filter("highpass", A.tight));
+        to(filter("peaking", A.push[0], A.push[1], 0.8)); // the mids that go into the tubes hardest
+        to(gain(A.gain * 6 ** (drive * 2 - 1)));
+        to(shaper(ctx, A.curve));
+        if (A.twice) {
+          to(filter("highpass", 70));
+          to(gain(A.twice));
+          to(shaper(ctx, "tube", "2x"));
+        }
+        // the speaker box: thump at the bottom, bite around 2.5 kHz, nothing fizzy above
+        to(filter("highpass", 72));
+        to(filter("peaking", 115, 3.5, 1.1));
+        to(filter("peaking", A.mid[0], A.mid[1], 0.9));
+        to(filter("peaking", 2500, 1 + tone * 6, 1.2));
+        to(filter("lowpass", A.top * (0.62 + tone * 0.76), 0, 0.8));
+        to(filter("lowpass", A.top * (0.8 + tone * 0.8), 0, 0.6));
+        to(gain(A.out * (1 + (0.55 - drive) * A.even)));
+      }
+      if (fx.radio) {
+        to(filter("highpass", 250 + fx.radio * 350));
+        to(filter("lowpass", 5200 - fx.radio * 2700));
+        to(gain(1 + fx.radio * 3));
+        to(shaper(ctx, "tube"));
+        to(gain(1 / (1 + fx.radio * 1.4)));
+      }
+      if (fx.phaser)
+        beside(fx.phaser * 0.9, src => {
+          let e = src;
+          for (const f of [350, 700, 1400, 2800]) {
+            const p = filter("allpass", f, 0, 0.6);
+            sway(0.37, f * 0.6, p.frequency);
+            e.connect(p);
+            e = p;
+          }
+          return e;
+        });
+      if (fx.chorus)
+        beside(fx.chorus * 0.8, src => {
+          const d = ctx.createDelay(0.1);
+          d.delayTime.value = 0.017 + side * 0.006;
+          sway(0.9 + side * 0.23, 0.0008 + fx.chorus * 0.0022, d.delayTime);
+          src.connect(d);
+          return d;
+        });
+      if (fx.trem) {
+        const g = to(gain(1 - fx.trem * 0.45));
+        sway(beat * (song.bpm > 110 ? 2 : 4), fx.trem * 0.45, g.gain);
+      }
+      if (fx.echo)
+        beside(fx.echo * 0.7, src => {
+          const d = ctx.createDelay(2),
+            back = gain(0.2 + fx.echo * 0.35),
+            dark = filter("lowpass", 3200);
+          d.delayTime.value = Math.min(1.9, 0.75 / beat);
+          src.connect(d);
+          d.connect(dark);
+          dark.connect(back);
+          back.connect(d);
+          return dark;
+        });
+      return end;
+    }
+    strike(ctx, desk, e, i, at) {
+      const { ins } = desk.strips[e.p.id];
+      // the second hand is never quite on time with the first
+      return this.strokes(e.p, e.n, i).flatMap(k =>
+        this.note(ctx, ins[k.side], k.inst, k.n, k.i, at + (k.side ? 0.007 + ((i * 7) % 11) * 0.0011 : 0), e.d),
+      );
+    }
+    // The same recording with a palm resting on the strings: dull, and gone quickly. Made once per recording.
+    dull(key, buf) {
+      const have = (this.dulls ??= new Map());
+      if (have.has(key)) return have.get(key);
+      const rate = buf.sampleRate,
+        n = Math.min(buf.length, Math.floor(rate * 0.6)),
+        out = new AudioBuffer({ numberOfChannels: 1, length: n, sampleRate: rate }),
+        d = out.getChannelData(0),
+        L = buf.getChannelData(0),
+        R = buf.getChannelData(buf.numberOfChannels - 1);
+      let a = 0,
+        b = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / rate,
+          k = 1 - Math.exp((-6.283 * (420 + 2600 * Math.exp(-t * 22))) / rate);
+        a += k * ((L[i] + R[i]) * 0.5 - a);
+        b += k * (a - b);
+        d[i] = b * 1.9 * Math.exp(-t * 7) * Math.min(1, (n - i) / 800);
+      }
+      have.set(key, out);
+      return out;
     }
     // One note: the recording, bent to pitch, shaped to its length. Long bowed or blown notes change bow or breath when the recording runs out.
     note(ctx, dest, inst, n, i, when, secs) {
       const c = this.cat[inst],
         s = this.pick(inst, n, i),
-        buf = this.bufs.get(s.key);
-      if (!buf) return [];
+        raw = this.bufs.get(s.key);
+      if (!raw) return [];
+      const buf = n.q ? this.dull(s.key, raw) : raw;
       const nodes = [];
       const hit = (at, from, len, vol, inT, outT) => {
         const src = ctx.createBufferSource(),
@@ -281,6 +482,19 @@
         src.buffer = buf;
         src.playbackRate.value = s.rate;
         at = Math.max(at, ctx.currentTime);
+        if (n.b || n.w) {
+          // a string bend into the note, and a finger shaking a long one
+          const N = 90,
+            span = Math.max(0.15, len),
+            cv = new Float32Array(N);
+          for (let q = 0; q < N; q++) {
+            const t = (q / (N - 1)) * span,
+              bend = n.b ? n.b * (1 - Math.min(1, t / 0.16)) ** 2 : 0,
+              shake = n.w && t > 0.35 ? Math.sin((t - 0.35) * 34) * 0.28 * n.w * Math.min(1, (t - 0.35) * 2.5) : 0;
+            cv[q] = s.rate * 2 ** ((bend + shake) / 12);
+          }
+          src.playbackRate.setValueCurveAtTime(cv, at, span);
+        }
         g.gain.setValueAtTime(inT ? 0 : vol, at);
         if (inT) g.gain.linearRampToValueAtTime(vol, at + inT);
         const off = Math.max(at + inT, at + len);
@@ -377,7 +591,7 @@
             at = L.t0 + L.lap * clock.total + e.t;
           if (at > now + 0.7) return;
           if (at > now - 0.05)
-            for (const s of this.note(ctx, L.desk.strips[e.p.id], e.p.inst, e.n, e.i + L.lap, at, e.d)) {
+            for (const s of this.strike(ctx, L.desk, e, e.i + L.lap, at)) {
               L.nodes.add(s);
               s.addEventListener("ended", () => L.nodes.delete(s));
             }
@@ -397,7 +611,7 @@
       g.setValueAtTime(g.value, t);
       g.linearRampToValueAtTime(0, t + 0.06);
       setTimeout(() => {
-        for (const s of L.nodes)
+        for (const s of [...L.nodes, ...L.desk.sways])
           try {
             s.stop();
           } catch {}
@@ -427,8 +641,7 @@
         body = Math.round(clock.total * rate),
         ctx = new OfflineAudioContext(2, body + TAIL * rate, rate),
         desk = this.desk(ctx, comp, song, stem);
-      for (const e of this.events(comp, song, clock))
-        if (!stem || e.p.id === stem) this.note(ctx, desk.strips[e.p.id], e.p.inst, e.n, e.i, e.t + (song.loop ? 0 : 0), e.d);
+      for (const e of this.events(comp, song, clock)) if (!stem || e.p.id === stem) this.strike(ctx, desk, e, e.i, e.t);
       const b = await ctx.startRendering(),
         ch = [b.getChannelData(0), b.getChannelData(1)];
       let out;
@@ -437,7 +650,8 @@
           const o = c.slice(0, body);
           for (let i = body; i < c.length; i++) o[(i - body) % body] += c[i];
           return o;
-        }); // the ringing tail folds onto the start, so the repeat has no gap
+        });
+      // the ringing tail folds onto the start, so the repeat has no gap
       else {
         let end = b.length;
         while (end > body && Math.abs(ch[0][end - 1]) < 0.0006 && Math.abs(ch[1][end - 1]) < 0.0006) end--;
@@ -448,11 +662,11 @@
           return o;
         });
       }
-      if (!stem) MusicEngine.finish(out);
+      if (!stem) MusicEngine.finish(out, song.loud || 0);
       return { rate, ch: out, loop: song.loop };
     }
     // Brings a track to an even loudness and keeps peaks under the ceiling.
-    static finish(ch) {
+    static finish(ch, push = 0) {
       const n = ch[0].length,
         k = 4410 * 4;
       const w = [];
@@ -465,7 +679,7 @@
       const top = Math.max(...w),
         loud = w.filter(x => x > top * 0.05),
         rms = Math.sqrt(loud.reduce((a, b) => a + b, 0) / loud.length),
-        g = clamp(db(-17.5) / (rms + 1e-9), 0.2, 12),
+        g = clamp(db(-17.5 + push * 5) / (rms + 1e-9), 0.2, 12),
         knee = 0.72,
         ceil = 0.94;
       for (const c of ch)
@@ -545,7 +759,9 @@
           nylon: 24,
           steel: 25,
           clean: 27,
-          emily: 26,
+          emily: 30,
+          estac: 28,
+          growl: 34,
           strumstick: 105,
           ubass: 32,
           ebass: 33,
