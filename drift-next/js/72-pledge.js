@@ -18,7 +18,7 @@ const pledgeMan = () => PEOPLE.find(p => p.id === "tamo");
 const pledgeFoe = id => PLEDGE.foes.find(f => f.post.id === id);
 const pledgeSay = (who, text, secs = 2.6) => { const p = who === "tamo" ? pledgeMan() : (pledgeFoe(who) || {}).p; if (!p) return; say(p, text, secs); const b = HUD.bubbles[HUD.bubbles.length - 1]; for (const o of HUD.bubbles) if (o !== b) o.t = Math.min(o.t, b.wait + 0.15); }; // prettier-ignore
 // (one voice at a time: when the next one begins, the last line goes)
-const pledgeFar = (who, text, at) => stageSub(text, { name: { tamo: "Tamo", sethe: "Sethe", bren: "Bren", mott: "Mott" }[who], voice: (who === "tamo" ? FOLK.tamo : pledgeLooks(who)).voice, id: who, at: at || null }); // (somebody you hear but don't see) // prettier-ignore
+const pledgeFar = (who, text, at) => (HUD.bubbles.forEach(b => (b.t = Math.min(b.t, 0.15))), stageSub(text, { name: { tamo: "Tamo", sethe: "Sethe", bren: "Bren", mott: "Mott" }[who], voice: (who === "tamo" ? FOLK.tamo : pledgeLooks(who)).voice, id: who, at: at || null })); // (somebody you hear but don't see) // prettier-ignore
 const pledgeLooks = id => ((typeof PLEDGE_LOOKS === "object" && PLEDGE_LOOKS[id]) || FOLK[id] || FOLK.lane2 || FOLK.tamo);
 const pledgeIn = (x, z, b) => x > b[0] && z > b[1] && x < b[2] && z < b[3];
 
@@ -309,7 +309,8 @@ function pledgeHangTick(dt) {
     H.s = clamp(H.s + H.v * dt * (1 + 0.3 * Math.sin(Math.PI * H.k)), lo, hi);
   }
   // your hands are on the links before your face, whichever way you look along it; looking across it, one to each side of you. One hand at a time, each past the other
-  if (H.k >= 1 && !P.grab && H.t > PHANG.up) {
+  if (H.k >= 1 && !P.grab && H.t > PHANG.up && (BODY.pitch > -0.8 || Math.abs(H.v) > 0.05)) {
+    // (a look straight down past your boots leaves the hands where they hold)
     const mid = H.s + along * PHANG.reach, go = Math.abs(H.v) > 0.05 ? H.way : 0; // prettier-ignore
     let best = 0, who = 0, to = 0; // prettier-ignore
     for (const s of [-1, 1]) {
@@ -336,7 +337,7 @@ function pledgeHangTick(dt) {
   pledgeOn_(H.s, H.p);
   const k = smooth(Math.min(1, H.t / PHANG.up)), sway = 0.025 * Math.sin(H.t * 1.9), arm = PHANG.arm; // prettier-ignore
   BODY.x = lerp(H.x, H.p[0] - Math.cos(H.yaw) * arm - M[8] * sway, k);
-  BODY.z = lerp(H.z, H.p[2] - Math.sin(H.yaw) * arm - M[10] * sway + PHANG.aside, k);
+  BODY.z = lerp(H.z, H.p[2] - Math.sin(H.yaw) * arm - M[10] * sway + PHANG.aside + 0.15 * smooth(clamp((H.s - 19.2) / 0.9, 0, 1)), k); // (by the gate the chain bends: further from it)
   BODY.y = lerp(H.y, H.p[1] - PHANG.under - WALK.eye - H.dip - 0.018 * (1 - Math.cos(2 * Math.PI * H.k)), k);
   BODY.vx = BODY.vy = BODY.vz = BODY.pace = 0;
   BODY.ground = false; // (what you go over must not lift you)
@@ -1050,8 +1051,11 @@ function pledgeKickLands() {
   P.grab = null;
   m.hurtT = 5;
   for (const i of [0, 1]) armRest(p, i, 0.35);
-  pledgeSay("mott", PLEDGE_SAY.night.ow, 2);
+  for (const b of HUD.bubbles) b.t = 0; // (a cry waits for nobody)
+  pledgeSay("mott", PLEDGE_SAY.night.ow, 1.6);
   personWalk(p, [[2.3, 9.4]], 1.4, 0); // (he staggers back)
+  // (and your eyes go back up along the chain, where you have to go)
+  worldAfter(0.6, () => P.hang && !P.grab && stageNudge(() => [BODY.x + 4, BODY.y + WALK.eye + 0.2, BODY.z], 1.2));
   worldAfter(3, () => m.asMan && P.phase === "dark" && !P.leave && personWalk(p, [[3.3, 9.0]], 1.8, 0));
 }
 function pledgePeace() {
