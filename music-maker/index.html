@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drift music maker</title>
+<meta name="claude:search" content="A music maker that plays real recorded instruments. Type what you want to hear or choose a style, mood, tempo and players, then change every part and save the track as WAV, MP3, separate parts or MIDI. Felt-red header over a black arrangement view with ivory note blocks. Also: soundtrack generator, song builder, game music composer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band felt">
+  <h1>Drift music maker</h1>
+  <form id="ask">
+    <label for="prompt">What should it sound like?</label>
+    <textarea id="prompt" rows="2" maxlength="1500" placeholder="A tired piano in an empty bar, long after closing"></textarea>
+    <div class="row"><button class="key" id="make">Make a new track</button><button type="button" class="ghost" id="change">Change this track</button><span id="how" role="status"></span></div>
+  </form>
+  <div class="ideas scroll" id="ideas" aria-label="Ideas to start from"></div>
+</header>
+
+<main>
+<section class="band stage" aria-label="Your track">
+  <div class="top">
+    <button id="play" class="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" d="M7 4l13 8-13 8z"/></svg></button>
+    <div class="name"><input id="title" aria-label="Track name" maxlength="80"><p id="facts"></p></div>
+    <div class="tools"><button class="ghost" id="undo">Undo</button><button class="ghost" id="redo">Redo</button><label class="vol">Volume <input type="range" id="volume" min="0" max="1" step=".01" value="1"></label></div>
+  </div>
+  <div id="load" class="load" hidden><i></i><span></span></div>
+  <div class="scroll tracks"><div id="tracks"></div></div>
+  <div class="row under"><button class="ghost" id="addpart">Add a player</button><button class="ghost" id="newtune">New tune</button><button class="ghost" id="newall">New backing</button><p class="hint">Click a block to switch a player off or on in that section. Click the top bar to jump there.</p></div>
+</section>
+
+<section class="band" aria-label="Choose it yourself">
+  <h2>Choose it yourself</h2>
+  <div class="styles" id="styles"></div>
+  <h3 id="moodh">Mood</h3>
+  <div class="chips" id="moods" role="group" aria-labelledby="moodh"></div>
+  <div class="fields">
+    <label>Length <output id="o-length"></output><input type="range" id="w-length" min="15" max="300" step="5" value="90"></label>
+    <label>Energy <output id="o-energy"></output><input type="range" id="w-energy" min="0" max="1" step=".05" value=".5"></label>
+    <label>Lead instrument<select id="w-inst"></select></label>
+    <label class="tick"><input type="checkbox" id="w-loop"> Loops without a gap</label>
+    <button class="key" id="build">Make it</button>
+  </div>
+</section>
+
+<section class="band tint" aria-label="Fine-tune this track">
+  <h2>Fine-tune this track</h2>
+  <div class="fields">
+    <label>Tempo <output id="o-bpm"></output><input type="range" id="s-bpm" min="40" max="200" step="1"></label>
+    <label>Key<select id="s-key"></select></label>
+    <label>Scale for the tune<select id="s-mode"></select></label>
+    <label>Beats in a bar<select id="s-meter"><option value="4">4</option><option value="3">3, like a waltz</option><option value="5">5</option><option value="6">6, like a jig</option></select></label>
+    <label>Swing <output id="o-swing"></output><input type="range" id="s-swing" min=".5" max=".7" step=".01"></label>
+    <label>Size of the room <output id="o-room"></output><input type="range" id="s-room" min="0" max="1" step=".01"></label>
+    <label>Warmth <output id="o-warm"></output><input type="range" id="s-warm" min="0" max="1" step=".01"></label>
+    <label>Worn tape <output id="o-wear"></output><input type="range" id="s-wear" min="0" max="1" step=".01"></label>
+    <label class="tick"><input type="checkbox" id="s-loop"> Loops without a gap</label>
+  </div>
+  <h3>Sections</h3>
+  <div id="sections"></div>
+  <button class="ghost" id="addsec">Add a section</button>
+  <p class="hint">Chords: one per bar, with spaces between. Put two in a bar with an underscore, like Dm7_G7. Sections with the same kind of name share a tune: Verse, Chorus, Bridge.</p>
+</section>
+
+<section class="band" aria-label="Save">
+  <h2>Save it</h2>
+  <div class="row" id="saves">
+    <button class="key" id="x-wav">WAV</button><button class="key" id="x-mp3">MP3</button><button class="ghost" id="x-stems">Each player separately</button><button class="ghost" id="x-midi">MIDI notes</button><button class="ghost" id="x-file">Track file</button>
+    <label class="ghost file">Open a track file<input type="file" id="open" accept=".json,application/json"></label><span id="saving" role="status"></span>
+  </div>
+  <p class="hint">For looping music in a game, use WAV. MP3 adds a tiny silence at the join.</p>
+  <h3>My tracks</h3>
+  <div class="row"><button class="ghost" id="keep">Keep this track here</button><span id="kept" role="status"></span></div>
+  <div id="library"></div>
+</section>
+
+<section class="band tint" aria-label="Where the sounds come from">
+  <h2>Yours to sell</h2>
+  <p>Every note is a recording of a real instrument, released by its makers under CC0. That puts it in the public domain: you can use it in a commercial game, without paying and without naming anyone.</p>
+  <div class="scroll"><table><thead><tr><th>Recordings</th><th>Instruments</th></tr></thead><tbody id="sources"></tbody></table></div>
+</section>
+</main>
+<script src="composer.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
