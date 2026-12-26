@@ -1,4 +1,4 @@
-// The Deep Pledge, played by code: node tools/grand-pledge.js [--only chain,edge,sneak,caught,talk,fight,down,stairs,save,lead,well,cost] [--pics DIR] [--size WxH] [-v] (NODE_PATH=$(npm root -g))
+// The Deep Pledge, played by code: node tools/grand-pledge.js [--only chain,edge,sneak,caught,talk,fight,down,stairs,save,well,cost] [--pics DIR] [--size WxH] [-v] (NODE_PATH=$(npm root -g))
 // Every way through and every end, one line each; `save`: from a save in the middle; `well`: down from Tamo's back room and up again, nothing loading.
 require("./fast.js");
 const { chromium } = require("playwright"), path = require("path"), fs = require("fs"); // prettier-ignore
@@ -167,9 +167,20 @@ function HANDS() {
         V.s(1); pledgeSpotted(pledgeFoe("mott"));
         if (!V.s(20, () => PLEDGE.grab)) return "he never gets there";
         if (!kick) return V.s(8, () => !PLEDGE.hang) ? "ok" : "he only holds on";
-        V.s(0.6); moveLeap(); V.s(0.5); moveLeap(); V.s(0.2);
+        V.s(0.6); const f0 = [SELF.feet[0].x, SELF.feet[0].z]; let far = 0;
+        moveLeap(); V.s(0.5, null, () => (drawNow(), far = Math.max(far, len2(SELF.feet[0].x - f0[0], SELF.feet[0].z - f0[1])))); moveLeap(); V.s(0.2);
+        if (far < 0.25) return "your leg does not kick: " + far.toFixed(2);
         if (PLEDGE.grab) return "he will not let go";
-        KEYS.KeyW = true; const ok = V.s(40, () => PLEDGE.landed, () => (BODY.yaw = 0)); V.halt();
+        // (and as you climb, looking level, your hands are on the chain before you, both of them)
+        let n = 0, lost = 0; V.s(1.4);
+        KEYS.KeyW = true; const ok = V.s(40, () => PLEDGE.landed, () => {
+          BODY.yaw = 0; BODY.pitch = 0;
+          if (!PLEDGE.hang || PLEDGE.hang.land || PLEDGE.hang.s > 18) return;
+          n++;
+          const see = s => { const p = PGRIP[s].p, x = p[0] - BODY.x; return x > 0.15 && Math.abs(p[2] - BODY.z) < x && Math.abs(p[1] - BODY.y - WALK.eye) < 0.75 * x; };
+          if (!see(-1) || !see(1)) lost++;
+        }); V.halt();
+        if (lost > n * 0.05) return `your hands are out of view in ${lost} of ${n} steps`;
         return ok ? "ok" : "not away: " + (PLEDGE.hang && PLEDGE.hang.s);
       }, kick);
       say(r === "ok", `he has your foot, ${kick ? "you kick" : "you do nothing"}: ${r}`);
@@ -242,34 +253,7 @@ function HANDS() {
       say(r.ok && r.place === "pledge" && r.phase === phase && r.how === "secret" && r.line && (phase !== "run" || (r.at[1] > 3 && r.best >= 30)) && (phase !== "dark" || r.gun === "tack") && r.tamo === (phase !== "dark"), `a save in "${phase}" comes back there: ${r.line}`);
       if (loud) console.log(JSON.stringify(r));
     }
-    // from his own scene: he comes round his counter, you go after him through the coats, he runs the shutter up
-    if (want("lead")) for (const how of ["bought", "traded", "secret", "stolen", "force"]) {
-      const r = await run(how => {
-        V.halt(); if (TALK.on) ((TALK.done = null), talkShut());
-        ledgerIn({}); factSet("you.from", "hauler"); factSet("tamo.shown"); playPart("well"); QUEST.cells = 9; bodyPlace(11.75, -7.75, -1.57, 0); drawNow(); V.s(1);
-        const no = [], alone = ["stolen", "force"].includes(how);
-        if (!alone) {
-          factSet("heist.paid", how === "bought" ? 21 : 0); HEIST.lies = how; heistCarry(false); heistYours(); V.s(1.2);
-          for (let i = 0; i < 40 && TALK.on; i++) { V.s(0.5); if (TALK.on) TALK.ready ? talkPick(TALK.opts.length - 1) : talkNext(); }
-          if (fact("tamo.won") !== how) return "won: " + fact("tamo.won");
-          V.s(6);
-          if (!V.path([[14.45, -7.7], [14.45, -9.4], [13.65, -10.3], [13.65, -11.7], [12.9, -12.7]], 12)) return "no way round the counter " + [BODY.x, BODY.z];
-        } else { factSet("tamo.won", how); factSet("heist.key"); gearGive("tackshell", 1, { quiet: true }); if (how === "force") factSet("heist.tamo", "robbed"); if (HEIST.p) HEIST.p.hidden = true; bodyPlace(11.75, -13.5, -1.57, 0); V.s(1); if (!V.use("long key")) return "no lock"; }
-        const t0 = V.t;
-        if (!V.s(60, () => PWELL.on)) return "he never opens it, lead " + TAMO.lead;
-        if (!V.s(45, () => PWELL.step === "open" && PWELL.L.shut.up > 0.95)) return "shut: " + PWELL.step;
-        const wait = V.t - t0;
-        if (!V.go(11.7, -13.6, 8, 0.4) || !V.go(11.7, -15.4, 8, 0.4)) return "no way in " + [BODY.x, BODY.z];
-        if (!V.use("Pull the chain")) return "no chain";
-        if (!V.s(60, () => PLACE.id === "pledge")) return "never down";
-        V.s(8.5);
-        if (PLEDGE.how !== how || fact("pledge.how") !== how) no.push("how " + PLEDGE.how);
-        const m = pledgeMan(); if (!!(m && !m.hidden) === alone) no.push("Tamo here: " + !!(m && !m.hidden));
-        if (!V.go(1.2, 9, 5, 0.5)) no.push("cannot step out");
-        return no.length ? no.join(" | ") : `ok, the lift is yours after ${wait.toFixed(0)} s, line "${HUD.line}"`;
-      }, how);
-      say(r.startsWith("ok"), `his own door (${how}): ${r}`);
-    }
+    // (how you win it from him, up to his lift: tools/heist.js and `lived tamo`)
     if (want("well")) for (const how of ["bought", "traded", "secret", "stolen", "force"]) {
       const r = await run(how => {
         V.halt(); for (const k of ["gun", "sethe", "tamo", "fell", "deal", "how"]) factSet("pledge." + k, false);
