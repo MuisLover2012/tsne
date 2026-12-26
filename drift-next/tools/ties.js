@@ -33,7 +33,7 @@ function tools() {
 }
 const TESTS = {
   "before the gun has done its work nobody sells one"() {
-    begin("well", [11.6, -7.6, -1.57], { "story.gunWanted": true });
+    begin("well", [11.6, -7.6, -1.57], { "story.gunWanted": true, "tamo.jam": true });
     const L = shelf("tamo");
     return [L.includes("tack") && !L.some(t => t.startsWith("arm.")), L];
   },

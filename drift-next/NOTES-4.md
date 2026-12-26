@@ -57,6 +57,7 @@ Also set, for later: `big.heard` / `big.asked` / `big.swore`. `bigShout(why)` = 
 **Facts I own**: `law.heat`, `law.fine`, `law.last` (kind of the last crime they know of), `law.cell` (how often you sat), `law.out` how you left the last time: "served" "paid" "friend" "pick" "grate" "trick" "deal", `law.told` who you informed on, `law.blamed` who carries your blame, `law.nights` nights gone by in the cell, `law.seen.KIND`, `law.did.KIND` (numbers), `law.gun` (true: the guards have your gun), `law.kind.GROUP`, `law.sour.GROUP`.
 
 ## Heist (js/40-trade.js, content/heist.js, content/well-shops.js): the gun at Tamo's, and the shop screen
+**The gun's part of this is old (26 Dec): GRAND-NOTES.md, "Tamo", goes over it.**
 **The gun is a thing**: `gearHas("tack")` (pocket, bag or hand; Story: that is how the cloaked man sees you have one; Weapons: from then on you own the Tack).
 **Facts I own**
 - `heist.gun`: how you got it: "bought" (cells) "traded" (goods in it, or a debt) "secret" (blackmail) "stolen" (nobody saw) "force". Undefined: not yet. `onFact("heist.gun", ...)` tells you when.
