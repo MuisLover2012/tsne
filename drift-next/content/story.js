@@ -290,6 +290,7 @@ function gunLay(then) {
     it.show = true;
     it.m.hidden = false;
     handsGrab(1, it.m, true);
+    HANDS.hold.off = [0.12, -0.095, -0.01]; // (under your palm, wherever that is on its way by now)
     handTouch(1, { at: vec.add(at, [0, 0.03, 0]), n: [0, 1, 0], form: "take" }, 0.85);
   });
   seatLook(at, 2.1);
@@ -334,13 +335,20 @@ function packOn() {
   if (!it) it = itemMake({ name: "hispack", kind: "hispack", at: [m.pos[0], 1.2, m.pos[2]] });
   if (it.on !== m) itemWear(it, m, PACK_AT);
 }
+// from his hands onto his back: the same case, lying on another side (its long edge goes across his back, its seal outward)
+function packSling(p) {
+  factSet("story.packed", true);
+  packOn();
+  const m = choiceWho("man"), F = p.F, up = vdot(F.x, m.chest.y) < 0 ? -1 : 1; // prettier-ignore
+  itemSlings(SCENES.items.hispack, { p: [...F.p], y: [...F.x].map(v => v * up), z: [...F.y].map(v => -v) }, 0.85);
+}
 // he gets up first, takes it from the table with both hands and has it on his back before you stand; the room sees it
 function manShoulders() {
   const s = PLACE.story.man.seat,
     P = () => SCENES.items.parcel,
     look = id => { const p = choiceWho(id); if (p && !p.hidden && !(CARDS.on && id !== "keeper")) mindGlance(p, choiceWho("man").head_, 5); }; // prettier-ignore
   for (const [t, id] of [[1.6, "keeper"], [2.1, "b2"], [2.5, "b1"], [2.9, "kesh"], [3.2, "imre"], [3.6, "vash"]]) worldAfter(t, () => PLACE.id === "bar" && look(id)); // prettier-ignore
-  actorRun("man", [["wait", 0.4], ["set", "leanWant", 0.1], ["all", ["rest", 0, 0.5], ["rest", 1, 0.5]], ["stand"], ["look", () => P().F.p], ["set", "leanWant", 0.4], ["grab", 1, "parcel", 0.8], ["set", "leanWant", 0], ["sfx", "cloth", 0.8], ["hold", 1, [-0.24, 0.42, 0.2], [0.1, 0.6, 0.7], [1, 0, 0], 0.6, 0.3], ["stow", 1, "parcel"], ["call", () => (factSet("story.packed", true), packOn())], ["hold", 1, [-0.12, 0.28, 0.2], [0.5, 0.7, 0.2], [0, 0, -1], 0.5, 0.7], ["sfx", "cloth", 0.6], ["look", [2.1, 1.5, 9]], ["wait", 0.5], ["rest", 1, 0.6], ["look", "you"], ["walk", [[s.x + Math.cos(s.yaw) * 0.36 - Math.sin(s.yaw) * 0.95, s.z + Math.sin(s.yaw) * 0.36 + Math.cos(s.yaw) * 0.95]], 0.9, null], ["call", () => withJoin()]]); // prettier-ignore
+  actorRun("man", [["wait", 0.4], ["set", "leanWant", 0.1], ["all", ["rest", 0, 0.5], ["rest", 1, 0.5]], ["stand"], ["look", () => P().F.p], ["set", "leanWant", 0.4], ["grab", 1, "parcel", 0.8], ["set", "leanWant", 0], ["sfx", "cloth", 0.8], ["hold", 1, [-0.24, 0.42, 0.2], [0.1, 0.6, 0.7], [1, 0, 0], 0.6, 0.3], ["call", () => packSling(P())], ["stow", 1, "parcel"], ["hold", 1, [-0.3, 0.56, 0.02], [0.1, 0.9, -0.4], [1, 0, 0], 0.3, 0.3], ["hold", 1, [-0.12, 0.28, 0.2], [0.5, 0.7, 0.2], [0, 0, -1], 0.6, 0.7], ["sfx", "cloth", 0.6], ["look", [2.1, 1.5, 9]], ["wait", 0.5], ["rest", 1, 0.6], ["look", "you"], ["walk", [[s.x + Math.cos(s.yaw) * 0.36 - Math.sin(s.yaw) * 0.95, s.z + Math.sin(s.yaw) * 0.36 + Math.cos(s.yaw) * 0.95]], 0.9, null], ["call", () => withJoin()]]); // prettier-ignore
 }
 
 // ---------- on the way ----------

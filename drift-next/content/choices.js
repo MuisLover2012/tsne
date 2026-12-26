@@ -314,6 +314,7 @@ function manReveal(done) {
       const it = SCENES.items.peek;
       if (!it) return;
       it.show = true;
+      seatLook(it.F.p, 3);
       sfx("hum", null, 0.3);
       worldAfter(3.4, () => (it.show = false));
     },

@@ -295,6 +295,18 @@ function itemWear(it, p, off) {
   it.by = null;
   vcopy(it.off, off);
 }
+// it goes onto their back from where it is now ({ p, y, z }), in an arc over the shoulder on their right, `secs` long: no jump
+const itemSlings = (it, from, secs = 0.7) => (it.sling = { ...from, t: 0, secs });
+function itemSling(it, dt) {
+  const S = it.sling, F = it.F, C = it.on.chest, t = smooth((S.t = Math.min(1, S.t + dt / S.secs))), over = Math.sin(t * Math.PI); // prettier-ignore
+  for (let i = 0; i < 3; i++) F.p[i] = lerp(S.p[i], F.p[i], t) + (C.y[i] * 0.26 - C.x[i] * 0.2) * over;
+  vunit(vmix(F.y, S.y, F.y, t));
+  vunit(vmix(F.z, S.z, F.z, t));
+  vcross(F.x, F.y, F.z);
+  vunit(F.x);
+  vcross(F.z, F.x, F.y);
+  if (S.t >= 1) it.sling = null;
+}
 // a thing lies in (or on) another and goes where that goes: `off` in the other's frame
 function itemIn(it, other, off) {
   it.of = other;
@@ -324,6 +336,7 @@ function itemsStep(dt) {
         k = it.on.k;
       toWorld(F.p, C, it.off[0] * k * it.on.w, it.off[1] * k, it.off[2] * k);
       (vcopy(F.x, C.x), vcopy(F.y, C.y), vcopy(F.z, C.z));
+      if (it.sling) itemSling(it, dt);
     } else if (it.of) {
       const P = it.of.F;
       toWorld(F.p, P, it.off[0], it.off[1], it.off[2]);
