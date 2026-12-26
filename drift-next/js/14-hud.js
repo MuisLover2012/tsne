@@ -343,6 +343,7 @@ const MENUS = {
             ["Go on", () => playGo()],
             ["Again from the start", () => playPart(PLACE.id)],
             ["Try another part", () => menuOpen("parts")],
+            ["Start over", () => menuOpen("sure")],
             ["Settings", () => menuOpen("set")],
           ],
           PLAYWITH.now === "touch" ? "" : (PARTS.find(p => p[1] === PLACE.id) || [])[2] || "",
@@ -353,7 +354,7 @@ const MENUS = {
           PLAYWITH.now === "touch" ? "" : "WASD walk · mouse look · E use · F knock · Shift run · C crouch",
         ],
   sure: () => [
-    ["Start over?", "You wake up in your bunk again."],
+    ["Start over?", "You make your character again, and the story begins from the start."],
     [["Keep playing", () => playGo()], ["Start over", () => whoBegin()]], // prettier-ignore
     "",
   ],
