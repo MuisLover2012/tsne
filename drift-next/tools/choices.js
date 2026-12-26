@@ -89,7 +89,7 @@ function tools() {
   };
   // ---- Hob ----
   const hob = (from, picks) => run(([from, picks]) => {
-    CT.start("berth-row", "hob", from === "OWES" ? { "you.owes": "hob" } : from ? { "you.from": from } : {});
+    CT.start("berth-row", "hob", from === "OWES" ? { "you.owes": "hob" } : from ? { "you.from": from } : {}, from === "thief" ? 5 : 3);
     const d = spot("doorCell"); Object.assign(d, { want: 1, open: 1 }); d.tick(0);
     bodyPlace(13.2, 4.5, -Math.PI / 2);
     const r = CT.talk(picks); CT.step(6);
@@ -98,14 +98,15 @@ function tools() {
   }, [from, picks]); // prettier-ignore
   if (want("hob")) {
     const J = ["I'll go and", "Take them"];
-    for (const [n, from, k] of [["honest, asks everything", "", ["I haven't", "Nobody would", "Why today", "And what", "You climbed", "Then ten", "I'll go and", "Keep them"]], ["part of it", "", ["Take three", ...J]], ["bargain", "", ["One more", ...J]], ["thanks", "OWES", ["You let my", ...J]], ["sweet", "", ["You look", ...J]], ["threat, and half of it", "", ["Knock here", "And what", "You've oiled", "Half", "I'll go"]], ["cold, asks a share", "", ["One more", "And what", "You climbed", "Then ten", ...J]], ["sold me", "", ["One more", "And what", "You climbed", "You sold", ...J]], ["believes him", "", ["One more", "And what", "Fine", ...J]],
-      ["silent", "", ["Say nothing", "Say nothing", "I'm not"]], ["silent, then for Ilse", "", ["Say nothing", "Leave her", ...J]], ["own way", "", ["I haven't", "I'm not"]], ["hauler", "hauler", ["I carried", ...J]], ["fallen", "fallen", ["Thirty", "I'll go"]],
-      ["guard", "guard", ["I wore", ...J]], ["thief", "thief", ["Feel", "I'll go"]], ["choir", "choir", ["Who is", ...J]], ["tinker", "tinker", ["Your heater", ...J]]]) await tell("Hob, " + n, await hob(from, k)); // prettier-ignore
-    // (what a threat looks like in his body, and what you find later)
+    for (const [n, from, k] of [["honest, asks everything, gives it back", "", ["I don't have", "Why me", "What do you", "I'll go and", "Keep them"]], ["part of it", "", ["Here are", ...J]], ["your first month was free", "OWES", ["I don't have", ...J]], ["not now, still goes", "", ["Not now", ...J]], ["not now, and no", "", ["Not now", "No."]], ["paid some, and no", "", ["Here are", "No."]],
+      ["hauler", "hauler", ["I carried", ...J]], ["fallen", "fallen", ["You hide", ...J]], ["guard", "guard", ["I was a", ...J]], ["thief", "thief", ["Five cells", ...J]], ["choir", "choir", ["The choir", ...J]], ["tinker", "tinker", ["Your heater", ...J]]]) await tell("Hob, " + n, await hob(from, k)); // prettier-ignore
+    const many = await run(() => { const L = Object.entries(HOB_DOOR.nodes).map(([id, n]) => { if (!n.opts) return 0; let most = 0; for (const from of Object.keys(BACKGROUNDS)) for (const cells of [1, 5]) { factSet("you.from", from); factSet("row.rent", "owed"); QUEST.cells = cells; PUT_ONCE.clear(); most = Math.max(most, n.opts.filter(o => !o[3] || !o[3].need || o[3].need()).length); } return most; }); return { stuck: Math.max(...L) > 4 ? "more than three answers and a way to leave: " + L : "", facts: "most answers at once: " + Math.max(...L) }; }); // prettier-ignore
+    await tell("Hob, how many answers", many, false);
+    // (what a no looks like in his body, and what you find later)
     await run(() => { CT.start("berth-row", "hob", { "you.from": "hauler" }); const d = spot("doorCell"); factSet("you.owes", "hob"); Object.assign(d, { want: 1, open: 1 }); d.tick(0); bodyPlace(13.2, 4.6, -Math.PI / 2); for (let i = 0; i < 90 && !TALK.ready; i++) (CT.step(0.1), TALK.on && (TALK.t = Math.min(TALK.t, 0.1))); CT.step(1); }); // prettier-ignore
     await shot("hob-answers");
-    await run(() => { talkPick(TALK.opts.findIndex(o => o[0].startsWith("Knock here"))); CT.step(1); }); // prettier-ignore
-    await shot("hob-threat");
+    await run(() => { talkPick(TALK.opts.findIndex(o => o[0].startsWith("Not now"))); CT.step(1); }); // prettier-ignore
+    await shot("hob-notnow");
     const walk = await run(() => { CT.start("berth-row", "hob"); const d = spot("doorCell"); Object.assign(d, { want: 1, open: 1 }); d.tick(0); bodyPlace(13.2, 4.6, -Math.PI / 2); CT.step(2); bodyPlace(17.4, 1.7, 0); CT.step(3); return { stuck: QUEST.step === "lift" && !TALK.on ? "" : "still at " + QUEST.step, facts: CT.facts() }; }); // prettier-ignore
     await tell("Hob, walk out on him", walk, false);
     await run(() => { CT.start("berth-row", "free", { "row.hob": "threat", "row.berth": "given", "row.putOut": "ilse", "walk.wanted": true, "bar.way": "threat", "row.hobFeels": "afraid", "row.rent": "waived" }, 8); CT.step(1); bodyPlace(12.7, 1.2, 1.75); BODY.pitch = -0.05; CT.step(0.5); }); // prettier-ignore

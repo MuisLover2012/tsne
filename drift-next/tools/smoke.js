@@ -510,21 +510,10 @@ function playStory(o = {}) {
   try {
     if (!o.on) playFresh();
     wait(1);
-    if (is("wake")) {
-      wait(9);
-      PLAYTEST.use();
-      until("getting out of bed", 8, () => is("dress"));
-    }
-    if (stop()) return done();
-    if (is("dress")) {
-      const L = spot("locker");
-      walkTo(...front(L), 0.3, "the locker");
-      if (L.door) {
-        useAt(val(L.at), "the locker");
-        until("the locker door", 4, () => L.door.open > 0.9);
-      }
-      useAt(val(L.hang) || val(L.at), "your clothes");
-      until("being dressed", 9, () => is("knock") || is("hob"));
+    if (is("mirror")) {
+      useAt(() => val(spot("basin").tap), "the tap");
+      until("the water, and quiet", 12, () => is("knock"));
+      walkTo(12.9, 8.2, 0.3, "the washroom's door");
     }
     if (stop()) return done();
     if (is("knock") || is("hob")) {

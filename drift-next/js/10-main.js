@@ -44,18 +44,13 @@ function tick(dt) {
 function drawNow() {
   if (WHO.on) return whoDraw(); // (you stand before the mirror)
   const cam = bodyCam(!BODY.fresh ? rest / STEP : 1);
-  if (BODY.pose && BODY.pose.hold) {
-    // a sleeper's breath, and the first blinks
-    cam.eye[1] += Math.sin(time * 1.5) * 0.004;
-    if (PLAYING) cam.fade = clamp(0.35 + QUEST.t * 0.45 - 0.3 * Math.max(0, 1 - Math.abs(QUEST.t - 1.3) * 6), 0.3, 1);
-  }
   uiCam(cam, frameDt);
   useLook(cam);
-  if (BODY.pose && (BODY.pose.hold || (BODY.pose.up && (QUEST.seated || CROSS.sat) && !NIGHT.seat)) && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<span><b>${hudKey()}</b>Get up</span>`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
+  if (BODY.pose && BODY.pose.up && (QUEST.seated || CROSS.sat) && !NIGHT.seat && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<span><b>${hudKey()}</b>Get up</span>`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
   handsPlace(cam);
   callSafe("wrist", wristPlace, cam);
   selfPlace(cam);
-  if (HUD.menu && !UI.playing) (uiHook("first", cam), useLook(cam)); // (you lie in your bunk; the look may show another place)
+  if (HUD.menu && !UI.playing) (uiHook("first", cam), useLook(cam)); // (the look may show another place)
   drawFrame(cam, time);
 }
 function frame(now) {
@@ -90,8 +85,7 @@ function inputRead() {
   INPUT.s = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + (s ? s.s : 0) + (p.s || 0), -1, 1);
   INPUT.run = !!(k.ShiftLeft || k.ShiftRight || (s && s.run) || p.run);
   INPUT.low = !!k.KeyC || PLAYWITH.low;
-  if (BODY.pose && BODY.pose.hold && (INPUT.f > 0.5 || k.Space)) questRise();
-  else if (BODY.pose && BODY.pose.up && (INPUT.f || INPUT.s || k.Space)) BODY.pose.up();
+  if (BODY.pose && BODY.pose.up && (INPUT.f || INPUT.s || k.Space)) BODY.pose.up();
 }
 // turn your head by so many radians
 function lookBy(x, y) {
@@ -103,7 +97,7 @@ function lookBy(x, y) {
 function pressUse(second) {
   if (HUD.menu) return;
   if (TALK.on) return talkPick(HUD.sel); // (first: at the card table you sit, which is a pose, and still choose)
-  if (BODY.pose) return BODY.pose.up ? BODY.pose.up() : questRise();
+  if (BODY.pose) return void (BODY.pose.up && BODY.pose.up());
   usePress(second);
 }
 // ---- starting, pausing, going on ----
@@ -146,6 +140,7 @@ function playGo() {
   if (GEAR.place !== PLACE && !GEAR.hand) gearOpen();
   if (PLACE !== FIGHT.place) (fightOpen(), fightHud());
   PLAYING = UI.playing = true;
+  BOOT.pure = null;
   if (back) ((HUD.line = ""), hudLine(back)); // (you come back: what you are on comes up bright once more)
   $("hud").classList.add("live");
   callSafe("soundStart", soundStart);
@@ -155,7 +150,6 @@ function playGo() {
   const p = cv.requestPointerLock();
   if (p && p.catch) p.catch(() => {}); // (no lock, as in some frames of a page: then you look by dragging)
 }
-// from the top: a clean place, in your bunk
 // step into one part by itself, with no story running (and so nothing saved over it)
 function playPart(id) {
   if (TALK.on) ((TALK.done = null), talkShut());
@@ -391,10 +385,10 @@ const BOOT = {
       const only = (location.hash.match(/^#place-([\w-]+)/) || [])[1]; // a place in the making: index.html#place-well
       BOOT.only = !!PLACES[only];
       if (BOOT.only || !saveHas() || !(BOOT.saved = saveLoad())) placeStart(BOOT.only ? only : "berth-row");
+      if (!BOOT.saved) BOOT.pure = PLACE; // (nobody has walked in it: a new story may begin in it)
       settingsApply();
     }],
     ["Waking its people", () => {
-      if (!BOOT.only && !BOOT.saved && (saveHas() || spot("bunk").at)) questLie();
       if (PLACE !== SCENES.place) sceneOpen(); // (now, and not after the click)
       menuOpen("start");
       requestAnimationFrame(frame);
