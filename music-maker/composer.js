@@ -2,7 +2,8 @@
 // Works in a page (window.Composer) and in node (module.exports).
 {
   const ROCK = typeof module !== "undefined" ? require("./rock.js") : window.RockBook,
-    PLAYERS = typeof module !== "undefined" ? require("./players.js") : window.Players;
+    PLAYERS = typeof module !== "undefined" ? require("./players.js") : window.Players,
+    SINGER = typeof module !== "undefined" ? require("./singer.js") : window.Singer;
   const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
   const QUAL = {
@@ -1112,7 +1113,11 @@
     double: ["Doubles the tune", "m"],
     sprinkle: ["Sprinkled notes", "m"],
   };
-  Object.assign(ROLES, ROCK.ROLES);
+  Object.assign(ROLES, ROCK.ROLES, {
+    sing: ["Sings the words", "v"],
+    harmony: ["Sings along, a third higher", "v"],
+    oohs: ["Long oohs and aahs", "v"],
+  });
   const GROOVES = {
     soft: "Soft beat",
     rock: "Rock beat",
@@ -1205,7 +1210,7 @@
       role: p.role,
       from: p.from ?? 0,
       vol: p.vol ?? 0.6,
-      pan: p.pan ?? (low || p.role === "melody" || c?.kit ? (p.role === "melody" ? 0.06 : 0) : side),
+      pan: p.pan ?? (low || p.role === "melody" || p.role === "sing" || c?.kit ? (p.role === "melody" ? 0.06 : 0) : side),
       busy: p.busy ?? busy,
       seed: p.seed ?? hash(seed, i, p.inst),
       fx: PLAYERS.cleanFx(p.fx),
@@ -1223,6 +1228,7 @@
     Brass: "melody",
     "Bells and bars": "sprinkle",
     Drums: "soft",
+    Singers: "sing",
   };
   // Make the line-up match the instruments that were asked for or ruled out.
   function fitPlayers(parts, want, cat, r) {
@@ -2331,6 +2337,123 @@
     return out.filter((n, i, a) => !i || n.t > a[i - 1].t);
   }
 
+  // What a singer sings: the words of this kind of section on the tune of this kind of section. Notes of one line share a number, ph.
+  function vocals(song, part, c, secs) {
+    const out = [],
+      B = barBeats(song),
+      at = SINGER.VOICES[part.inst].at,
+      hold = (t, d, m, v, ph, from, extra) =>
+        out.push({ t, d, m: fit(m, c), v, ph, from, to: from, on: -1, big: true, w: 0, ...extra });
+    if (part.role === "oohs") {
+      let was = null;
+      for (const s of secs) {
+        if (!s.on) continue;
+        const loud = letterOf(s.name) === "B";
+        s.ch.forEach((cs, b) =>
+          cs.forEach((ch, i) => {
+            was = lead(ch, clamp(at + 4, c.lo + 6, c.hi - 8), 3, was);
+            const len = B / cs.length;
+            was.forEach((m, k) =>
+              hold(
+                s.t0 + b * B + i * len,
+                len * 0.96,
+                m,
+                clamp(0.35 + s.energy * 0.35, 0.2, 0.9),
+                `${s.i}.${b}.${i}.${k}`,
+                loud ? "ah" : "oo",
+              ),
+            );
+          }),
+        );
+      }
+      return out;
+    }
+    const text = SINGER.read(song.lyrics || SINGER.words(rng(hash(song.seed, "words")))),
+      first = song.parts.find(p => p.role === "sing") || part, // everybody sings the tune of the first singer
+      seen = {},
+      scale = MODES[song.mode],
+      tonic = at - 2 - mod(at - 2 - song.key, 12);
+    for (const s of secs) {
+      const L = letterOf(s.name),
+        blocks = L && text[L];
+      if (!blocks?.length) continue;
+      const nth = (seen[L] = (seen[L] ?? -1) + 1);
+      if (!s.on) continue;
+      const given = song.themes?.[L],
+        th = given?.notes?.length ? given : makeTheme(song, L, 0.4, rng(hash(song.seed, "theme", L, first.seed))),
+        round = th.bars * B,
+        mean = th.notes.reduce((a, q) => a + q[2], 0) / th.notes.length,
+        lift = !given && L === "B" && mean < 4 ? 2 : 0; // a chorus opens up
+      SINGER.fit(blocks[nth % blocks.length], s.bars, B, song.bpm).forEach((l, k) => {
+        const r = rng(hash(song.seed, first.seed, L, k, "sing"));
+        let last = null,
+          same = 0;
+        l.notes.forEach((n, i) => {
+          const here = mod(n.t, round),
+            deg = th.notes.reduce((a, q) => (q[0] <= here + 0.01 ? q : a), th.notes[0])[2],
+            ch = chordAt(s, n.t, B),
+            sc = scaleOver(song, ch),
+            // over a power chord a singer may choose the third, which the guitars leave out
+            good = ch.iv.length < 3 ? [...ch.pcs, sc.find(q => [3, 4].includes(mod(q - ch.root, 12))) ?? ch.root] : tones(ch),
+            end = i === l.notes.length - 1;
+          let m = degNote(scale, tonic, deg + lift + (part.role === "harmony" ? 2 : 0));
+          m =
+            end || (n.big && n.d >= 1)
+              ? near(m, good)
+              : n.big && mod(n.t, 1) < 0.01
+                ? (near(m, good, 2) ?? near(m, sc))
+                : near(m, sc);
+          // no big jumps inside a line, and never too long on one note
+          if (last != null && Math.abs(m - last) > 7) m += m > last ? -12 : 12;
+          while (m > c.hi) m -= 12;
+          while (m < c.lo) m += 12;
+          same = m === last ? same + 1 : 0;
+          if (!end && (same > 1 || (same && r.chance(0.6))))
+            m = near(m + (m > tonic + 9 || (m > tonic - 2 && r.chance(0.5)) ? -2 : 2), sc);
+          last = m;
+          const v = clamp(0.36 + s.energy * 0.42 + (n.big ? 0.06 : -0.03) + r.range(-0.03, 0.03), 0.2, 0.95);
+          out.push({ ...n, t: s.t0 + n.t, m, v, ph: s.i + "." + k, ...(i ? {} : { words: l.words }) });
+        });
+      });
+    }
+    return out;
+  }
+  // Puts a singer in front of the band. The instrument that had the tune makes room: it answers, or waits for the part without words.
+  function addSinger(song, cat, o = {}) {
+    const S = STYLES[song.style],
+      r = rng(hash(song.seed, "singer")),
+      wild = ["metal", "punk", "industrial"].includes(song.style),
+      quiet = !S.heavy || song.style === "unplugged",
+      inst = SINGER.VOICES[o.inst]
+        ? o.inst
+        : wild
+          ? "vrough"
+          : S.heavy && !quiet
+            ? r.pick(["vrough", "vworn"])
+            : r.pick(["vworn", "vbright", "vlow"]),
+      way = SINGER.WAYS[o.way] ? o.way : wild ? "shout" : quiet ? r.pick(["tale", "hush", "lilt"]) : "full",
+      fx = wild
+        ? { amp: "crunch", drive: 0.2, tone: 0.55, space: 0.2, echo: 0.2 }
+        : quiet
+          ? { space: 0.3 }
+          : { space: 0.25, echo: 0.2, double: true };
+    song.lyrics =
+      o.lyrics || song.lyrics || SINGER.words(rng(hash(song.seed, "words")), !song.sections.some(s => letterOf(s.name) === "A"));
+    const text = SINGER.read(song.lyrics),
+      sung = s => !!text[letterOf(s.name)]?.length,
+      free = song.sections.some(s => letterOf(s.name) && !sung(s));
+    for (const p of song.parts) {
+      if (p.role !== "melody" || cat[p.inst].voice) continue;
+      if (free) for (const s of song.sections) (s.on ??= {})[p.id] = !sung(s) && joins(p, s);
+      else Object.assign(p, { role: "counter", vol: p.vol * 0.6 });
+    }
+    const p = mkPart({ inst, role: "sing", from: 0, vol: quiet ? 0.42 : 0.8, fx }, song.parts.length, song.seed, 0.45, cat);
+    p.pan = 0;
+    p.way = way;
+    song.parts.unshift(p);
+    return p;
+  }
+
   // ---- drums, 16 steps a bar (12 in three): X loud, x normal, o soft
   const G = {
     soft: {
@@ -2540,8 +2663,10 @@
       }
       const secs = base.map(s => ({ ...s, on: joins(part, s) }));
       let notes = [];
+      if (c.voice) notes = vocals(song, part, c, secs);
       const mine = s => part.line && (!part.line.in || part.line.in.includes(letterOf(s.name))); // sections with a line written for this player
-      if (c.kit) notes = drums(song, part, c, secs);
+      if (c.voice) {
+      } else if (c.kit) notes = drums(song, part, c, secs);
       else if (part.role === "solo") notes = solo(song, part, c, secs);
       else if (part.role === "melody") {
         notes = tune(song, part, c, secs, cat);
@@ -2558,7 +2683,7 @@
             while (m < ctr - 9) m += 12;
             return { ...n, m: fit(m, c), v: n.v * 0.85 };
           });
-      const tunes = c.kit || ["solo", "melody", "double"].includes(part.role);
+      const tunes = c.kit || c.voice || ["solo", "melody", "double"].includes(part.role);
       if (tunes && part.line && !c.kit)
         notes = notes.filter(n => !secs.some(s => mine(s) && n.t >= s.t0 - 0.2 && n.t < s.t0 + s.bars * B - 0.2));
       if (!tunes || (part.line && !c.kit)) {
@@ -2650,38 +2775,38 @@
     style: {
       fingerpicked: "fingerpick finger-pick fingerstyle folk guitar tokkel",
       sologuitar: "solo guitar|lone guitar|just a guitar|only guitar|one guitar|alleen gitaar",
-      quietpiano: "quiet piano|soft piano|felt piano|sad piano|piano ballad|solo piano|only piano|piano rustig",
+      quietpiano: "quiet piano|soft piano|felt piano|sad piano|piano ballad|solo piano|only piano|rustige piano",
       folk: "campfire folk strum kampvuur country bluegrass",
-      lullaby: "lullaby music box|music-box sleep slaapliedje baby",
+      lullaby: "lullaby|music box|music-box|sleep|slaapliedje|baby",
       waltz: "waltz wals 3/4",
       latebar: "bar|late night|smoky|noir|lounge|jazz ballad|kroeg|cafe|closing time",
-      swing: "swing bebop|jazz trio|upbeat jazz|big band",
-      bossa: "bossa samba latin elevator|elevator music",
+      swing: "swing|bebop|jazz|jazz trio|upbeat jazz|big band",
+      bossa: "bossa|samba|latin|elevator|elevator music",
       blues: "blues bluesy",
-      saloon: "saloon ragtime honky|honky tonk|honky-tonk western bar",
+      saloon: "saloon|ragtime|honky|honky tonk|honky-tonk|western bar",
       tango: "tango",
       lofi: "lofi lo-fi|chill beat|study beat|hip hop|hiphop",
       rock: "rock|slow rock",
       drivingrock: "fast rock|driving rock|driving",
       ...ROCK.WORDS,
       postrock: "post-rock|post rock|slow build|building up|crescendo",
-      soul: "soul rnb|r&b|gospel",
+      soul: "soul|rnb|r&b|gospel",
       funk: "funk funky groove",
       dub: "reggae dub ska",
-      strings: "strings orchestral|slow strings|adagio strijkers mournful funeral",
-      bigfilm: "epic cinematic film trailer heroic boss|big orchestra|orchestra",
-      ambient: "ambient drifting drift space floating|empty space|void stillness|ruimte|zweven",
+      strings: "strings|orchestral|slow strings|adagio|strijkers|mournful|funeral",
+      bigfilm: "epic|cinematic|film|trailer|heroic|boss|big orchestra|orchestra",
+      ambient: "ambient|drifting|drift|space|floating|empty space|void|stillness|ruimte|zweven",
       stealth: "stealth sneak sneaking sneaky heist sluipen infiltrat tiptoe",
-      dread: "horror creepy dread scary|something is wrong|unsettling|uneasy|ominous eng griezelig",
+      dread: "horror|creepy|dread|scary|something is wrong|unsettling|uneasy|ominous|eng|griezelig",
       chase: "chase combat fight action battle pursuit achtervolging gevecht escape",
-      minimal: "minimal minimalist patterns|repeating|clockwork machinery factory working work|routine",
-      frontier: "western frontier desert wasteland cowboy woestijn dusty road|wide open",
+      minimal: "minimal|minimalist|patterns|repeating|clockwork|machinery|factory|working|work|routine",
+      frontier: "western|frontier|desert|wasteland|cowboy|woestijn|dusty|road|wide open",
       market: "market bazaar markt crowded trader merchant shop",
       thumbpiano: "kalimba|thumb piano|mbira",
       chapel: "church chapel hymn organ kerk sacred",
-      parlour: "baroque renaissance classical klassiek|chamber music|court harpsichord",
-      jig: "jig shanty tavern|sea shanty|celtic|irish dance|pirate",
-      march: "march military parade mars|brass band",
+      parlour: "baroque|renaissance|classical|klassiek|chamber music|court|harpsichord",
+      jig: "jig|shanty|tavern|sea shanty|celtic|irish dance|pirate",
+      march: "march|military|parade|mars|brass band",
     },
     mood: {
       lonely: "lonely alone lonesome eenzaam isolated empty nobody",
@@ -2858,6 +2983,37 @@
     if (/\b(3\/4|waltz|wals)\b/.test(s)) want.meter = 3;
     else if (/\b6\/8\b/.test(s)) want.meter = 6;
     else if (/\b5\/4\b/.test(s)) want.meter = 5;
+    const VOX =
+      "(?:sing|sings|singer|singers|singing|sung|vocals?|vocalists?|voices?|lyrics|whispering|humming|mumbling|zanger|zangers|zangeres|zang|zingt|zingen|gezongen|stem|stemmen|songtekst)";
+    if (new RegExp("\\b(?:no|without|without any|without a|zonder|geen) " + VOX + "\\b|\\binstrumental\\b").test(s))
+      want.sing = false;
+    else if (new RegExp("\\b" + VOX + "\\b").test(s)) {
+      const is = w => new RegExp("\\b(?:" + w + ")\\b").test(s);
+      want.sing = {
+        inst: is("choir|crowd|everyone|everybody|together|sing along|neighbours|neighbors|gang|koor|samen")
+          ? "vcrowd"
+          : is("rough|raspy|hoarse|gravelly|scream|screaming|screams|shout|shouting|rauw|hees|schreeuw\\w*")
+            ? "vrough"
+            : is("child|kid|young|small|kind")
+              ? "vsmall"
+              : is("woman|female|girl|high|bright|vrouw|hoge?")
+                ? "vbright"
+                : is("deep|low|bass singer|diepe?|lage?")
+                  ? "vlow"
+                  : is("worn|old|tired|oude?|moe")
+                    ? "vworn"
+                    : undefined,
+        way: is("scream|screaming|screams|shout|shouting|shouted|angry|schreeuw\\w*")
+          ? "shout"
+          : is("hum|hums|humming|neuri\\w*")
+            ? "hum"
+            : is("whisper|whispers|whispering|whispered|hushed|soft|softly|fluister\\w*")
+              ? "hush"
+              : is("talking|spoken|half talking|mumble|mumbling|mumbled|pratend")
+                ? "tale"
+                : undefined,
+      };
+    }
     for (const k in want) if (want[k] === undefined) delete want[k];
     return want;
   }
@@ -2869,6 +3025,7 @@
     }
     const song = plan(w, cat);
     if (cat) PLAYERS.direct(song, text, cat, api);
+    if (w.sing && cat) addSinger(song, cat, { ...w.sing, lyrics: extra.lyrics });
     const lead = song.parts.find(p => p.role === "melody" && p.fx.amp);
     if (/\bsolos?\b/i.test(text) && lead && !song.parts.some(p => p.role === "solo")) lead.role = "solo";
     return song;
@@ -2909,6 +3066,7 @@
       wear: num(raw.wear, 0, 1, S.wear ?? 0),
       loud: num(raw.loud, 0, 1, S.loud ?? 0),
     };
+    if (typeof raw.lyrics === "string" && raw.lyrics.trim()) song.lyrics = raw.lyrics.slice(0, 4000);
     if (Number.isFinite(raw.riff)) song.riff = Math.abs(Math.round(raw.riff));
     for (const s of (Array.isArray(raw.sections) ? raw.sections : []).slice(0, 24)) {
       const list = (Array.isArray(s.chords) ? s.chords : String(s.chords || "").split(/\s*\|\s*|\s+(?![^_]*_)/))
@@ -2942,7 +3100,17 @@
     for (const [i, p] of (Array.isArray(raw.parts) ? raw.parts : []).slice(0, 10).entries()) {
       const c = cat[p.inst];
       if (!c) continue;
-      const role = c.kit ? (GROOVES[p.role] ? p.role : grooveFor(style)) : ROLES[p.role] ? p.role : DEFROLE[c.fam],
+      const role = c.voice
+          ? ROLES[p.role]?.[1] === "v"
+            ? p.role
+            : "sing"
+          : c.kit
+            ? GROOVES[p.role]
+              ? p.role
+              : grooveFor(style)
+            : ROLES[p.role] && ROLES[p.role][1] !== "v"
+              ? p.role
+              : DEFROLE[c.fam],
         q = mkPart(
           {
             inst: p.inst,
@@ -2963,7 +3131,8 @@
       q.mute = !!p.mute;
       q.solo = !!p.solo;
       if (Math.round(+p.oct) && !c.kit) q.oct = clamp(Math.round(+p.oct), -2, 2);
-      const line = !c.kit && PLAYERS.cleanLine(p.line, barBeats(song)),
+      if (c.voice) q.way = SINGER.WAYS[p.way] ? p.way : "full";
+      const line = !c.kit && !c.voice && PLAYERS.cleanLine(p.line, barBeats(song)),
         beat = c.kit && PLAYERS.cleanBeat(p.beat, barBeats(song));
       if (line) q.line = line;
       if (beat) q.beat = beat;
@@ -3018,6 +3187,7 @@
     PROGS,
     CENTRE,
     plan,
+    addSinger,
     fromText,
     understand,
     compose,

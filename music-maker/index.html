@@ -26,9 +26,22 @@
     <div class="name"><input id="title" aria-label="Track name" maxlength="80"><p id="facts"></p></div>
     <div class="tools"><button class="ghost" id="undo">Undo</button><button class="ghost" id="redo">Redo</button><label class="vol">Volume <input type="range" id="volume" min="0" max="1" step=".01" value="1"></label></div>
   </div>
+  <p id="nowsung" class="nowsung" hidden></p>
   <div id="load" class="load" hidden><i></i><span></span></div>
   <div class="scroll tracks"><div id="tracks"></div></div>
-  <div class="row under"><button class="ghost" id="addpart">Add a player</button><button class="ghost" id="newtune">New tune</button><button class="ghost" id="newall">New backing</button><p class="hint">Click a block to switch a player off or on in that section. Click the top bar to jump there.</p></div>
+  <div class="row under"><button class="ghost" id="addpart">Add a player</button><button class="ghost" id="addsinger">Add a singer</button><button class="ghost" id="newtune">New tune</button><button class="ghost" id="newall">New backing</button><p class="hint">Click a block to switch a player off or on in that section. Click the top bar to jump there.</p></div>
+</section>
+
+<section class="band" id="words" aria-label="Words" hidden>
+  <h2>Words</h2>
+  <div class="wordbox">
+    <textarea id="lyrics" rows="14" maxlength="4000" spellcheck="false" aria-label="The words of the song"></textarea>
+    <div>
+      <form id="wordask"><label for="about">What should the song be about?</label><div class="row"><input id="about" maxlength="300" autocomplete="off" placeholder="Waiting for someone who is late"><button class="key" id="newwords">Write new words</button></div><p id="worded" role="status"></p></form>
+      <p class="hint">Change the words and click outside the box: the singer sings what is there. Put [Verse], [Chorus] or [Bridge] above each part. A second [Verse] is sung the second time the verse comes.</p>
+      <p class="hint">The singer sounds like people talking in Drift. You hear the vowels, the rhythm and the tune of the words, but never real words.</p>
+    </div>
+  </div>
 </section>
 
 <section class="band" aria-label="Choose it yourself">
@@ -40,6 +53,7 @@
     <label>Length <output id="o-length"></output><input type="range" id="w-length" min="15" max="300" step="5" value="90"></label>
     <label>Energy <output id="o-energy"></output><input type="range" id="w-energy" min="0" max="1" step=".05" value=".5"></label>
     <label>Lead instrument<select id="w-inst"></select></label>
+    <label class="tick"><input type="checkbox" id="w-sing"> With a singer</label>
     <label class="tick"><input type="checkbox" id="w-loop"> Loops without a gap</label>
     <button class="key" id="build">Make it</button>
   </div>
@@ -78,12 +92,13 @@
 
 <section class="band tint" aria-label="Where the sounds come from">
   <h2>Yours to sell</h2>
-  <p>Every note is a recording of a real instrument, released by its makers under CC0. That puts it in the public domain: you can use it in a commercial game, without paying and without naming anyone.</p>
+  <p>Every instrument is a recording of a real one, released by its makers under CC0. That puts it in the public domain: you can use it in a commercial game, without paying and without naming anyone. The singer is the only sound that is not a recording: it is the voice made for Drift itself, so it is yours too.</p>
   <div class="scroll"><table><thead><tr><th>Recordings</th><th>Instruments</th></tr></thead><tbody id="sources"></tbody></table></div>
 </section>
 </main>
 <script src="rock.js"></script>
 <script src="players.js"></script>
+<script src="singer.js"></script>
 <script src="composer.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>

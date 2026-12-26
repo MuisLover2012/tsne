@@ -2,6 +2,7 @@
 {
   const C = window.Composer,
     P = window.Players,
+    V = window.Singer,
     $ = id => document.getElementById(id),
     E = new MusicEngine("samples/web/"),
     mk = (t, o = {}, ...kids) => {
@@ -24,6 +25,9 @@
     open = null, // the player whose prompt and effects are showing
     told = {}; // what the last request to each player did
   const IDEAS = [
+    "Grunge with a rough, tired singer",
+    "One guitar and someone humming in the kitchen",
+    "Punk with the neighbours singing along, shouting",
     "Hard rock with heavy distortion and a guitar solo",
     "Slow grunge, quiet verses and a loud chorus",
     "Fuzzy desert rock with wah on the guitar",
@@ -81,6 +85,7 @@
     song = next;
     comp = C.compose(song, cat);
     clock = C.clock(song, comp.beats);
+    sung = lines();
     show();
     remember();
     if (at != null) {
@@ -154,10 +159,39 @@
         strip = document.querySelector(".strip");
       if (strip) {
         h.style.visibility = t == null ? "hidden" : "";
+        follow(t);
         if (t != null) h.style.transform = `translateX(${(clock.back(t) / comp.beats) * strip.clientWidth}px)`;
       }
     }
     requestAnimationFrame(frame);
+  }
+
+  // ---- the words that are being sung, lighting up one by one
+  let sung = [],
+    shown = "";
+  const singer = s => s?.parts.find(p => cat[p.inst].voice);
+  function lines() {
+    const p = song.parts.find(q => q.role === "sing" && cat[q.inst].voice),
+      out = new Map();
+    for (const n of (p && comp.parts[p.id]) || []) {
+      if (n.words) out.set(n.ph, { words: n.words, at: [], t: clock.at(n.t) });
+      const l = out.get(n.ph);
+      if (!l) continue;
+      l.at[n.w] ??= clock.at(n.t);
+      l.end = clock.at(n.t + n.d);
+    }
+    return [...out.values()];
+  }
+  function follow(t) {
+    const box = $("nowsung"),
+      l = t == null ? null : (sung.findLast(q => q.t - 0.6 <= t && t < q.end + 0.8) ?? null),
+      n = l ? l.at.filter(a => a <= t + 0.03).length : 0,
+      key = l ? l.t + ":" + n : "";
+    if (key === shown) return;
+    shown = key;
+    box.replaceChildren(
+      ...(l ? [mk("b", { textContent: l.words.slice(0, n).join(" ") }), (n ? " " : "") + l.words.slice(n).join(" ")] : []),
+    );
   }
 
   // ---- the arrangement view
@@ -169,12 +203,12 @@
     for (const [f, l] of Object.entries(fams)) s.append(mk("optgroup", { label: f }, ...opts(l, on)));
     return s;
   }
-  const FAMROLE = { h: "Chords", b: "Bass", p: "Background", m: "Tune" };
+  const FAMROLE = { h: "Chords", b: "Bass", p: "Background", m: "Tune", v: "Singing" };
   function roleSelect(p) {
     const s = mk("select", { className: "role" });
     if (cat[p.inst].kit) s.append(...opts(Object.entries(C.GROOVES), p.role));
     else
-      for (const [f, label] of Object.entries(FAMROLE))
+      for (const [f, label] of Object.entries(FAMROLE).filter(([k]) => (k === "v") === !!cat[p.inst].voice))
         s.append(
           mk(
             "optgroup",
@@ -251,7 +285,11 @@
           q.inst = inst.value;
           delete q[now.kit ? "line" : "beat"];
           if (now.kit && !was.kit) q.role = C.grooveFor(s.style);
-          else if (was.kit && !now.kit) q.role = C.DEFROLE[now.fam];
+          else if ((was.kit && !now.kit) || !!was.voice !== !!now.voice) q.role = C.DEFROLE[now.fam];
+          if (now.voice) {
+            q.way ??= "full";
+            s.lyrics ||= V.words(Math.random);
+          }
         });
       role.onchange = () =>
         edit(s => {
@@ -295,7 +333,7 @@
           delete q.line;
           delete q.beat;
           if (["riff", "riffbass"].includes(q.role)) s.riff = Math.floor(Math.random() * 60);
-          if (q.role === "melody") s.themes = {};
+          if (["melody", "sing"].includes(q.role)) s.themes = {};
         });
       bin.onclick = () =>
         edit(s => {
@@ -335,6 +373,10 @@
       cv.player = p;
     }
     root.append(mk("div", { id: "head" }));
+    const vox = !!singer(song);
+    $("words").hidden = $("nowsung").hidden = !vox;
+    $("addsinger").hidden = vox;
+    if (document.activeElement !== $("lyrics")) $("lyrics").value = song.lyrics || "";
     if (focus) root.querySelector(`[data-f="${focus}"]`)?.focus({ preventScroll: true });
     draw();
     controls();
@@ -353,6 +395,15 @@
   const QUICK = {
     Guitars: ["More distortion", "Palm-muted riff", "Add wah", "Play a solo", "Only in the chorus", "Clean with chorus"],
     Basses: ["Fuzz", "Follow the guitar riff", "Long notes", "Louder", "Clean"],
+    Singers: [
+      "Shouting",
+      "Hushed",
+      "Humming",
+      "Half talking",
+      "Everyone sings along",
+      "Only oohs in the background",
+      "Distorted",
+    ],
     Drums: ["Double kick", "Half time", "Stomping toms", "Simpler", "Dirty", "Not in the verse"],
     other: ["Louder", "Add echo", "Old radio", "Distorted", "Only a few notes", "Only in the chorus"],
   };
@@ -364,7 +415,11 @@
         id: "say-" + p.id,
         maxLength: 500,
         autocomplete: "off",
-        placeholder: c.kit ? "Slow, heavy beat with lots of toms" : "Dirty riff that only plays in the chorus",
+        placeholder: c.voice
+          ? "Whisper the verses, like you just woke up"
+          : c.kit
+            ? "Slow, heavy beat with lots of toms"
+            : "Dirty riff that only plays in the chorus",
       }),
       go = mk("button", { className: "key", textContent: "Change it", disabled: !!told[p.id]?.busy }),
       form = mk(
@@ -389,6 +444,15 @@
     const quick = mk("div", { className: "chips" });
     for (const t of QUICK[c.fam] || QUICK.other)
       quick.append(mk("button", { type: "button", textContent: t, onclick: () => askPlayer(p.id, t, true) }));
+    const ways = mk("div", { className: "chips amps", role: "group" });
+    ways.setAttribute("aria-label", "Way of singing");
+    if (c.voice)
+      for (const [k, w] of Object.entries(V.WAYS)) {
+        const b = mk("button", { type: "button", textContent: w.name, onclick: () => change(q => (q.way = k)) });
+        b.dataset.f = p.id + "way" + k;
+        b.setAttribute("aria-pressed", p.way === k);
+        ways.append(b);
+      }
     const amps = mk("div", { className: "chips amps", role: "group" });
     amps.setAttribute("aria-label", "Amp");
     for (const [k, [label, sound]] of Object.entries(P.SOUNDS)) {
@@ -452,6 +516,7 @@
       { className: "panel" },
       form,
       quick,
+      ...(c.voice ? [mk("h4", { textContent: "Way of singing" }), ways] : []),
       mk("h4", { textContent: "Amp" }),
       amps,
       mk("h4", { textContent: "Effects" }),
@@ -473,7 +538,7 @@
       const g = cv.getContext("2d");
       g.scale(dpr, dpr);
       const x = t => (t / comp.beats) * w;
-      const tune = ["melody", "counter", "double", "solo"].includes(cv.player.role),
+      const tune = ["melody", "counter", "double", "solo", "sing", "harmony", "oohs"].includes(cv.player.role),
         rows = c.kit ? Object.keys(c.p) : null;
       let lo = Infinity,
         hi = -Infinity;
@@ -645,6 +710,7 @@
       if (m) m.inst = i;
       else s.parts.push(C.mkPart({ inst: i, role: "melody", from: 0.2, vol: 0.7 }, 5, s.seed, 0.4, cat));
     }
+    if ($("w-sing").checked) C.addSinger(s, cat);
     say("how", "");
     asks++;
     idle();
@@ -655,9 +721,10 @@
   // ---- asking for music in words. Claude writes the plan when it can; the built-in composer does it otherwise
   function brief(text, now) {
     const inst = Object.entries(cat)
+      .filter(([, c]) => !c.voice)
       .map(([k, c]) => `${k} (${c.name}${c.kit ? ", drums" : ""})`)
       .join(", ");
-    return `You are a skilled composer and arranger writing instrumental music for a computer game called Drift. Its world is people living quiet, ordinary lives far from anywhere, while everything slowly wears out. The request below decides the music; only lean on that world when the request leaves room.
+    return `You are a skilled composer and arranger writing music for a computer game called Drift. Its world is people living quiet, ordinary lives far from anywhere, while everything slowly wears out. The request below decides the music; only lean on that world when the request leaves room.
 A program plays your plan with real recorded instruments. Answer with one JSON object and nothing else.
 
 REQUEST: ${JSON.stringify(text)}
@@ -667,29 +734,53 @@ FORMAT
 "sections": [{"name": "Intro|Verse|Chorus|Bridge|Ending", "bars": 2-16, "energy": 0.05-1, "chords": ["Am9","Fmaj7","C/E","Dm7_G7"]}],
 "parts": [{"inst": id, "role": id, "from": 0-1, "vol": 0-1, "busy": 0-1, "fx": {...}, "in": "B", "line": {...}, "beat": {...}}],
 "loud": 0 normal, 0.8 for rock and metal,
+"lyrics": only with a singer, the words,
 "themes": {"A": [[beat, length, step], ...], "B": [...], "C": [...]}}
 
 RULES
 - chords: one string per bar, as absolute chord names; join two chords in one bar with _. Allowed endings: m 7 maj7 m7 6 m6 9 maj9 m9 add9 madd9 sus2 sus4 7sus4 13 7b9 7#9 dim dim7 m7b5 aug 5, with /bass if wanted. If chords are fewer than bars they repeat.
 - instruments: ${inst}.
 - roles: ${Object.entries(C.ROLES)
+      .filter(([, r]) => r[1] !== "v")
       .map(([k, r]) => k + " (" + r[0].toLowerCase() + ")")
       .join(", ")}. Drums use instead: ${Object.keys(C.GROOVES).join(", ")}.
 ${FXTEXT}
+${SINGTEXT}
 - Hard rock, grunge, metal, punk: use emily for electric guitars and ${"rock"} for drums, keep section energy 0.5-1, use power chords (C5, Eb5) for the low guitars, and give guitars an amp. One riff guitar (role riff or a line you write, dist/fuzz/heavy, double true), one lead, a bass (role riffbass follows the same built-in riff; if you write your own riff, give the bass the same line) and a drum beat of the same style. Grunge: clean guitar with chorus in the verse (in "AC"), distorted in the chorus (in "B").
-- A part plays in a section when section energy >= its "from". Use that so players join and leave. 2 to 6 parts. Exactly one part has role melody unless the request wants no tune or has a riff or solo instead. A solo piano or guitar needs two parts with the same instrument: one backing, one melody. vol: tune about 0.6-0.9, backing 0.5-0.75, held background 0.3-0.5, drums 0.45-0.65.
+- A part plays in a section when section energy >= its "from". Use that so players join and leave. 2 to 6 parts. Exactly one part has role melody unless the request wants no tune or has a riff, solo or singer instead. A solo piano or guitar needs two parts with the same instrument: one backing, one melody. vol: tune about 0.6-0.9, backing 0.5-0.75, held background 0.3-0.5, drums 0.45-0.65.
 - themes are the tunes: A plays in verses, B in choruses, C in bridges. Times in quarter notes from the start of the theme; make each 4 bars (${"meter 4: beats 0-16, meter 3 or 6: 0-12, meter 5: 0-20"}). step counts scale steps from the key note (0 = key note, 2 = third, 4 = fifth, 7 = octave, negative = below); in blues mode the scale has six notes. Write a real melody: one clear short idea, repeated and answered, mostly small steps, a few leaps, breathing space, a high point, and long notes that belong to the chord of that moment. Match the rhythm to the tempo.
 - Total length: ${/\d/.test(text) ? "what the request says, otherwise " : ""}about ${mmss(+$("w-length").value)} minutes. Seconds = bars x beats per bar x 60 / bpm.`;
   }
+  const SINGTEXT = `- Singers: ${Object.entries(V.VOICES)
+    .map(([k, v]) => `${k} (${v.name.toLowerCase()})`)
+    .join(
+      ", ",
+    )}. Only when the request asks for singing, a voice, vocals or lyrics; otherwise leave them out. Their roles: sing (the words on the tune), harmony (same words a third higher), oohs (long background vowels). They also have "way": ${Object.entries(
+    V.WAYS,
+  )
+    .map(([k, w]) => `${k} (${w.name.toLowerCase()})`)
+    .join(
+      ", ",
+    )}. A singer takes the place of the role melody in every section with words; other tune instruments then only play where nobody sings.
+- "lyrics": one string with a line break after every line and [Verse], [Chorus], [Bridge] above the parts. Second verses get their own [Verse]. The listener hears a dreamlike murmur with the vowels and rhythm of the words and reads the words along. For 8 bars write 4 lines of 5 to 9 syllables (slow songs) or up to 11 (fast ones). Plain, concrete, ordinary words with something unsaid under them; not clever, no big statements, few rhymes are fine. The people live on old ships far from anywhere and have never seen a planet: no sky, sun, rain, rivers, ground, roads, trees, birds or seasons.`;
   const FXTEXT = `- fx, all optional: "amp": crunch | dist | fuzz | heavy (leave out for a clean sound), with "drive" 0-1 and "tone" 0-1 (dark to bright); "double": true (two takes, left and right, for rhythm guitars); and 0-1 amounts for "wah", "chorus", "phaser", "trem", "echo", "space" (more room), "octave" (adds the octave below), "radio" (small broken speaker). Any instrument can have them, drums too. Use only what the request needs.
 - "in": sections the part plays in, by letter: A verse, B chorus, C bridge, for example "AC". Leave out to play by energy.
 - "line" (optional, not for drums): a part you write yourself instead of the role. {"bars": 1-4, "follow": "chord" (moves with the chords) or "key" (stays put), "in": letters or leave out for everywhere, "notes": [[beat, length, half steps above the low root, how], ...]}. how: "" single note, "p" power chord, "m" palm-muted note, "pm" palm-muted power chord, "c" the whole chord, "b" bent up into the note. Beats are quarter notes from the start of the line. Minor pentatonic is 0 3 5 7 10 12; -2 and 6 and 1 add dirt. Leave holes: a good riff is rhythm first.
 - "beat" (optional, only for drums): your own pattern, 16 characters a bar in 4/4 (12 in 3/4 and 6/8, 20 in 5/4), 1-4 bars: {"kick": "X-----X-X-------", "snare": "----X-------X---", "hat": "x-x-x-x-x-x-x-x-"}. X loud, x normal, o soft, - silent. Pieces: kick snare rim hat hatopen ride crash tomhi tomlo.`;
+  // The request to Claude for words only.
+  function briefWords(about) {
+    const parts = song.sections.map(s => `${s.name} (${s.bars} bars)`).join(", ");
+    return `Write the words of a song for a computer game. Answer with one JSON object and nothing else: {"lyrics": "..."}.
+ABOUT: ${about ? JSON.stringify(about) : "choose something small and ordinary"}
+THE TRACK: "${song.title}", ${C.STYLES[song.style].name}${song.mood ? ", " + C.MOODS[song.mood].name.toLowerCase() : ""}, ${song.bpm} bpm. Its sections: ${parts}. Write one [Verse] for each verse, one [Chorus], and a [Bridge] only if there is one and singing suits it.
+THE WORDS NOW, write different ones: ${JSON.stringify((song.lyrics || "").slice(0, 600))}
+${SINGTEXT}`;
+  }
   // The request to Claude for one player only.
   function briefPlayer(text, p) {
     const c = cat[p.inst],
       { seed, id, mute, solo, ...now } = p,
-      table = c.kit ? Object.entries(C.GROOVES).map(([k, n]) => `${k} (${n.toLowerCase()})`) : Object.entries(C.ROLES).map(([k, r]) => `${k} (${r[0].toLowerCase()})`); // prettier-ignore
+      table = c.kit ? Object.entries(C.GROOVES).map(([k, n]) => `${k} (${n.toLowerCase()})`) : Object.entries(C.ROLES).filter(([, r]) => (r[1] === "v") === !!c.voice).map(([k, r]) => `${k} (${r[0].toLowerCase()})`); // prettier-ignore
     return `You are a skilled ${c.kit ? "drummer" : "player and arranger"} in a band recording music for a computer game. A program plays the band with real recorded instruments. Change ONE player the way the request says, and keep everything it does not mention. Answer with one JSON object and nothing else.
 
 THE TRACK: ${C.STYLES[song.style].name}, ${C.NAMES[song.key]} ${song.mode}, ${song.bpm} bpm, ${song.meter === 6 ? "6/8" : song.meter + "/4"}. Sections: ${song.sections.map(s => `${s.name} (energy ${s.energy.toFixed(2)}): ${s.chords.slice(0, 8).join(" ")}`).join("; ")}.
@@ -705,14 +796,14 @@ THE OTHERS: ${
 THIS PLAYER: ${c.name}, now ${JSON.stringify(now)}
 REQUEST: ${JSON.stringify(text)}
 
-FORMAT, leave out every field that stays the same: {"inst": id, "role": id, "vol": 0-1, "busy": 0-1, "from": 0-1 (joins at this section energy), "in": letters or "ABC" for everywhere, "oct": -2 to 2, "fx": {the full new set of effects}, "line": {...} or null to drop it, "beat": {...} or null to drop it, "said": "what you changed, in at most eight simple words"}
+FORMAT, leave out every field that stays the same: {"inst": id, "role": id, "vol": 0-1, "busy": 0-1, "from": 0-1 (joins at this section energy), "in": letters or "ABC" for everywhere, "oct": -2 to 2, "fx": {the full new set of effects}, ${c.voice ? '"way": way of singing, "lyrics": "the full new words, only if the request changes them", ' : ""}"line": {...} or null to drop it, "beat": {...} or null to drop it, "said": "what you changed, in at most eight simple words"}
 - instruments: ${Object.entries(cat)
-      .filter(([, q]) => !!q.kit === !!c.kit)
+      .filter(([, q]) => !!q.kit === !!c.kit && !!q.voice === !!c.voice)
       .map(([k, q]) => `${k} (${q.name})`)
       .join(", ")}. Change it only if the request asks.
 - roles: ${table.join(", ")}.
 ${FXTEXT}
-- If the request describes a rhythm, a riff or notes, write a line or beat. If a role already does it, use the role.`;
+${c.voice ? SINGTEXT + "\nThe words now:\n" + (song.lyrics || "none") + "\n" : ""}- If the request describes a rhythm, a riff or notes, write a line or beat. If a role already does it, use the role.`;
   }
   // Asks one player for something. Claude answers when it can; otherwise, and for the quick buttons, the words are read here.
   async function askPlayer(id, text, quick) {
@@ -761,7 +852,8 @@ ${FXTEXT}
     const s = copy(song),
       p = s.parts.find(q => q.id === id),
       kit = cat[p.inst].kit;
-    if (raw.inst && cat[raw.inst] && !!cat[raw.inst].kit === !!kit) p.inst = raw.inst;
+    if (raw.inst && cat[raw.inst] && !!cat[raw.inst].kit === !!kit && !!cat[raw.inst].voice === !!cat[p.inst].voice)
+      p.inst = raw.inst;
     for (const k of ["vol", "busy", "from", "oct"]) if (Number.isFinite(raw[k])) p[k] = raw[k];
     if (raw.role && raw.role !== p.role && (kit ? C.GROOVES : C.ROLES)[raw.role]) {
       p.role = raw.role;
@@ -769,6 +861,8 @@ ${FXTEXT}
       delete p.beat;
     }
     if (raw.fx && typeof raw.fx === "object") p.fx = raw.fx;
+    if (V.WAYS[raw.way]) p.way = raw.way;
+    if (cat[p.inst].voice && typeof raw.lyrics === "string" && raw.lyrics.trim()) s.lyrics = raw.lyrics;
     for (const k of ["line", "beat"])
       if (raw[k]) p[k] = raw[k];
       else if (raw[k] === null) delete p[k];
@@ -848,6 +942,14 @@ ${FXTEXT}
     const did = () => {
       hit = true;
     };
+    if (w.sing === false && singer(s) && s.parts.length > 1) {
+      s.parts = s.parts.filter(p => !cat[p.inst].voice);
+      return s;
+    }
+    if (w.sing && !singer(s)) {
+      C.addSinger(s, cat, w.sing);
+      return s;
+    }
     // words about one kind of instrument, or about effects, change those players and leave the rest alone
     if (P.direct(s, text, cat, C).length) return s;
     if (/\b(more|less|add|no|without|remove|extra|meer|minder|geen)\b/i.test(text) && !w.inst && !w.no) {
@@ -1256,10 +1358,49 @@ ${FXTEXT}
         ),
       );
     });
+  $("addsinger").onclick = () => {
+    edit(s => C.addSinger(s, cat));
+    if (!playing) start(0);
+  };
+  $("lyrics").onchange = () => {
+    const t = $("lyrics").value;
+    edit(s => {
+      s.lyrics = t.trim() ? t.slice(0, 4000) : V.words(Math.random);
+    });
+    $("lyrics").value = song.lyrics;
+  };
+  $("wordask").onsubmit = async e => {
+    e.preventDefault();
+    const about = $("about").value.trim(),
+      btn = $("newwords");
+    let words = null;
+    say("worded", "");
+    if (sampler) {
+      btn.disabled = true;
+      say("worded", "Writing…");
+      const ac = new AbortController(),
+        t = setTimeout(() => ac.abort(), 60000);
+      try {
+        const raw = await sampler.json(briefWords(about), { signal: ac.signal, cache: false });
+        if (typeof raw?.lyrics === "string" && Object.values(V.read(raw.lyrics)).some(l => l.length))
+          words = raw.lyrics.slice(0, 4000);
+      } catch {}
+      clearTimeout(t);
+      btn.disabled = false;
+    }
+    say(
+      "worded",
+      words ? "" : about ? "Claude isn't available right now, so these are words I had ready. They are not about that." : "",
+    );
+    edit(s => {
+      s.lyrics = words || V.words(Math.random);
+    });
+    $("lyrics").value = song.lyrics;
+  };
   $("newtune").onclick = () =>
     edit(s => {
       s.themes = {};
-      for (const p of s.parts) if (C.ROLES[p.role]?.[1] === "m") p.seed = Math.floor(Math.random() * 1e9);
+      for (const p of s.parts) if (["m", "v"].includes(C.ROLES[p.role]?.[1])) p.seed = Math.floor(Math.random() * 1e9);
     });
   $("newall").onclick = () =>
     edit(s => {

@@ -7,6 +7,7 @@ A page that writes music and plays it with real recorded instruments. Published 
 | `composer.js` | Styles, moods, chords, tunes, backing patterns, drum beats, and reading a typed request. Turns a track plan into notes. No sound. Also runs in node. |
 | `rock.js` | Data for the loud styles: chord runs, riffs, drum beats, line-ups with their effects, and the words that ask for them. |
 | `players.js` | One player at a time: the list of effects, checks on lines and beats written for a player, and typed requests for a single instrument (`tweak`) or a family (`direct`). |
+| `singer.js` | The singer: spelling words into vowels, reading lyrics, putting words on beats, and the voice itself. |
 | `engine.js` | `MusicEngine`: loads the recordings, plays live, renders to WAV, MIDI and zip. |
 | `app.js`, `index.html`, `style.css` | The page. Typed requests go to Claude when it is available, otherwise to `Composer.fromText`. |
 | `lame.min.js` | lamejs 1.2.1 (LGPL), used only to make MP3 files. |
@@ -19,6 +20,14 @@ project files, `drift/music/samples/`.
 Every recording is CC0 (public domain), checked in each source's own licence file: VCSL, VSCO 2 CE, FreePats Spanish Classical Guitar, Karoryfer's
 Shinyguitar, Black And Green Guitars, Emilyguitar, Growlybass, Meatbass, Black And Blue Basses, Swirly Drums and Big Rusty Drums, and Virtuosity Drums.
 Do not add the Salamander piano or jRhodes3d: those need credit (CC-BY).
+
+## The singer
+The only sound that is not a recording. It is the game's own sing-song voice (branch `claude/project-thread-7g7sf7`, `drift-next/js/07e-babble.js` and
+`07f-sing.js`), made to hold notes and stay in tune. It sings the vowels and soft beginnings of the words, not real words.
+- `song.lyrics` is plain text with `[Verse]`, `[Chorus]`, `[Bridge]`. `Singer.fit` puts a line on beats; `vocals()` in `composer.js` gives it the tune of the section.
+- A singer is a part with an instrument from `Singer.VOICES`, a role `sing`, `harmony` or `oohs`, and `part.way` from `Singer.WAYS`.
+- The engine sings a whole line at once (`sing()`), so notes slide into each other. Each line is worked out once and kept.
+- Words must fit the world: no planets, so no sky, rain, rivers, ground, roads or seasons.
 
 ## Adding things
 - A style is one row in `STYLES`; a player row is `[instrument, what it plays, energy at which it joins, volume]`.

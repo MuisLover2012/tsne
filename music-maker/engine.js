@@ -32,6 +32,7 @@
     Keys: 0.8,
     Guitars: 0.75,
     Plucked: 0.9,
+    Singers: 0.6,
   };
   const RELEASE = {
     Keys: 0.28,
@@ -44,7 +45,8 @@
     Brass: 0.18,
   };
   const TRIM = { Basses: 0.66, dbass: 0.7, violin: 0.85, organ: 0.8 }; // instruments whose recordings come out stronger than their share
-  const TAIL = 5;
+  const TAIL = 5,
+    VOICE = 0.6; // how loud a singer comes out next to the instruments
   // Guitar amps. tight: cut before the tubes; push: mids driven harder; twice: a second tube stage; mid: shape after; top: where the speaker stops; even: how much to turn down as the drive goes up.
   const AMPS = {
     crunch: { gain: 3.2, curve: "tube", tight: 90, push: [750, 4], mid: [500, 1], top: 5600, out: 0.25, even: 1.3 },
@@ -71,7 +73,7 @@
     async load() {
       const r = await fetch(this.base + "samples.json");
       if (!r.ok) throw Error("The instrument list didn't load.");
-      return (this.cat = await r.json());
+      return (this.cat = { ...(await r.json()), ...Singer.CAT });
     }
     // ---- choosing and loading recordings
     // The recording that fits a note best: right loudness layer, nearest pitch, and a different take each time where there are several.
@@ -122,12 +124,13 @@
     wanted(comp, song) {
       const w = new Map();
       for (const p of song.parts)
-        (comp.parts[p.id] || []).forEach((n, i) => {
-          for (const k of this.strokes(p, n, i)) {
-            const s = this.pick(k.inst, k.n, k.i);
-            if (!this.bufs.has(s.key)) w.set(s.key, { inst: k.inst, ...s });
-          }
-        });
+        if (!this.cat[p.inst].voice)
+          (comp.parts[p.id] || []).forEach((n, i) => {
+            for (const k of this.strokes(p, n, i)) {
+              const s = this.pick(k.inst, k.n, k.i);
+              if (!this.bufs.has(s.key)) w.set(s.key, { inst: k.inst, ...s });
+            }
+          });
       return w;
     }
     async pack(inst, tell) {
@@ -301,7 +304,7 @@
         vol.connect(inp);
         vol.connect(send);
         send.connect(wetIn);
-        for (const side of twin ? [-0.85, 0.85] : [p.pan]) {
+        for (const side of twin ? (this.cat[p.inst].voice ? [-0.35, 0.35] : [-0.85, 0.85]) : [p.pan]) {
           const pan = ctx.createStereoPanner?.() ?? ctx.createGain(),
             head = ctx.createGain();
           if (pan.pan) pan.pan.value = side;
@@ -441,10 +444,57 @@
     }
     strike(ctx, desk, e, i, at) {
       const { ins } = desk.strips[e.p.id];
+      if (e.sung) return this.sing(ctx, ins, e, at);
       // the second hand is never quite on time with the first
       return this.strokes(e.p, e.n, i).flatMap(k =>
         this.note(ctx, ins[k.side], k.inst, k.n, k.i, at + (k.side ? 0.007 + ((i * 7) % 11) * 0.0011 : 0), e.d),
       );
+    }
+    // One line of a song. The voice is worked out once per line and kept.
+    sing(ctx, ins, e, at) {
+      const fx = e.p.fx || {},
+        way = Singer.WAYS[e.p.way] || Singer.WAYS.full,
+        have = (this.lines ??= new Map()),
+        nodes = [];
+      for (const [side, down] of [[0, 0], ...(fx.double ? [[1, 0]] : []), ...(fx.octave ? [[0, 12]] : [])]) {
+        const list = down ? e.sung.map(n => ({ ...n, m: n.m - 12, v: n.v })) : e.sung,
+          seed = e.p.seed + side * 7919 + e.i * 31,
+          key = JSON.stringify([e.p.inst, e.p.way, seed, list]);
+        let buf = have.get(key);
+        if (!buf) {
+          const r = Singer.phrase(list, e.p.inst, e.p.way, seed);
+          buf = new AudioBuffer({ numberOfChannels: 1, length: r.data.length, sampleRate: r.rate });
+          buf.copyToChannel(r.data, 0);
+          if (have.size > 400) have.clear();
+          have.set(key, buf);
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        let end = src;
+        for (const [type, hz, q, gain] of [
+          ["lowpass", way.top, 0.5, 0],
+          ["peaking", 1700, 0.55, way.clear], // the ring that tells one vowel from another, brought forward
+          ["highpass", 90, 0.5, 0],
+        ]) {
+          const b = ctx.createBiquadFilter();
+          b.type = type;
+          b.frequency.value = hz;
+          b.Q.value = q;
+          b.gain.value = gain;
+          end.connect(b);
+          end = b;
+        }
+        const g = ctx.createGain();
+        g.gain.value = VOICE * (down ? fx.octave : 1);
+        end.connect(g);
+        g.connect(ins[side]);
+        const from = at - 0.09 + side * 0.013,
+          late = Math.max(0, ctx.currentTime - from);
+        src.start(from + late, late);
+        src.onended = () => g.disconnect();
+        nodes.push(src);
+      }
+      return nodes;
     }
     // The same recording with a palm resting on the strings: dull, and gone quickly. Made once per recording.
     dull(key, buf) {
@@ -545,11 +595,32 @@
     }
     events(comp, song, clock) {
       const ev = [];
-      for (const p of song.parts)
+      for (const p of song.parts) {
+        if (this.cat[p.inst].voice) {
+          // a singer sings whole lines, not single notes
+          const lines = new Map();
+          for (const n of comp.parts[p.id] || []) lines.set(n.ph, [...(lines.get(n.ph) || []), n]);
+          [...lines.values()].forEach((l, i) => {
+            const t = clock.at(l[0].t),
+              sung = l.map(n => ({
+                t: +(clock.at(n.t) - t).toFixed(4),
+                d: +(clock.at(n.t + n.d) - clock.at(n.t)).toFixed(4),
+                m: n.m,
+                v: n.v,
+                from: n.from,
+                to: n.to,
+                on: n.on,
+                big: n.big, // prettier-ignore
+              }));
+            ev.push({ t, d: sung.at(-1).t + sung.at(-1).d, sung, i, p });
+          });
+          continue;
+        }
         (comp.parts[p.id] || []).forEach((n, i) => {
           const t = clock.at(n.t);
           ev.push({ t, d: clock.at(n.t + n.d) - t, n, i, p });
         });
+      }
       return ev.sort((a, b) => a.t - b.t);
     }
     // ---- live playing
@@ -571,6 +642,13 @@
       this.live = L;
       L.desk.out.gain.value = this.volume;
       while (L.k < L.ev.length && L.ev[L.k].t < from - 0.001) L.k++;
+      const sound = (e, i, at) => {
+        for (const s of this.strike(ctx, L.desk, e, i, at)) {
+          L.nodes.add(s);
+          s.addEventListener("ended", () => L.nodes.delete(s));
+        }
+      };
+      for (const e of L.ev.slice(0, L.k)) if (e.sung && e.t + e.d > from + 0.1) sound(e, e.i, L.t0 + e.t); // halfway through a line
       const tick = () => {
         if (this.live !== L) return;
         const now = ctx.currentTime;
@@ -590,11 +668,7 @@
           const e = L.ev[L.k],
             at = L.t0 + L.lap * clock.total + e.t;
           if (at > now + 0.7) return;
-          if (at > now - 0.05)
-            for (const s of this.strike(ctx, L.desk, e, e.i + L.lap, at)) {
-              L.nodes.add(s);
-              s.addEventListener("ended", () => L.nodes.delete(s));
-            }
+          if (at > now - 0.05) sound(e, e.i + L.lap, at);
           L.k++;
         }
       };
@@ -828,7 +902,7 @@
         if (!c.kit) chn++;
         const nm = [...c.name].map(q => q.charCodeAt(0) & 127),
           ev = [[0, [255, 3, nm.length, ...nm], 0]];
-        if (!c.kit) ev.push([0, [192 | ch, GM[p.inst] ?? 0], 0]);
+        if (!c.kit) ev.push([0, [192 | ch, c.voice ? 53 : (GM[p.inst] ?? 0)], 0]);
         for (const n of comp.parts[p.id] || []) {
           const k = c.kit ? (DR[n.p] ?? 38) : n.m,
             t = Math.round(n.t * Q);

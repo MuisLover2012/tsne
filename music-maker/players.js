@@ -162,6 +162,19 @@
     ["drone", "drone|one note"],
     ["two", "two-step|country"],
   ];
+  const VOICEPLAY = [
+    ["oohs", "ooh|oohs|aah|aahs|backing|background|achtergrond|choir pad"],
+    ["harmony", "harmony|harmonies|second voice|tweede stem"],
+    ["sing", "sing the words|lyrics|words|lead|songtekst"],
+  ];
+  const WAY = [
+    ["shout", "shout|shouts|shouting|shouted|scream|screams|screaming|yell|yelling|angry|angrier|schreeuw|schreeuwen|boos"],
+    ["hush", "whisper|whispers|whispering|whispered|hushed|softly|breathy|intimate|fluister|fluisteren|fluisterend"],
+    ["hum", "hum|hums|humming|mouth closed|neurie|neurien"],
+    ["tale", "talk|talks|talking|spoken|speaking|speak|mumble|mumbling|half talking|storyteller|praten|pratend"],
+    ["lilt", "playful|light|lilting|cheerful|happy|vrolijk|speels"],
+    ["full", "full voice|full|normal|belt|belting|powerful|strong|krachtig"],
+  ];
   const BEATPLAY = [
     ["metal", "double kick|double bass|metal|blast"],
     ["punk", "punk|fast beat"],
@@ -233,13 +246,36 @@
       fx = (p.fx = { ...p.fx }),
       was = fx.amp;
     // another instrument
-    const want = C.understand(s).inst?.filter(i => i !== p.inst && !!cat[i]?.kit === !!c.kit);
+    const want = C.understand(s).inst?.filter(i => i !== p.inst && !c.voice && !!cat[i]?.kit === !!c.kit);
     if (
       want?.length &&
       /(?:replace|swap|change|switch|make it|use|turn|instead|become|play it on|vervang|verander|maak)/.test(s)
     ) {
       p.inst = want[0];
       did.push(cat[p.inst].name.toLowerCase());
+    }
+    if (c.voice) {
+      const way = WAY.find(([, w]) => re(w).test(s));
+      if (way) {
+        p.way = way[0];
+        did.push(
+          {
+            shout: "shouting",
+            hush: "hushed",
+            hum: "humming",
+            tale: "half talking",
+            lilt: "light and playful",
+            full: "full voice",
+          }[way[0]],
+        );
+        s = s.replace(re(way[1]), " ");
+      }
+      const who = [["vcrowd", "crowd|choir|everyone|everybody|neighbours|koor"], ["vrough", "rough|raspy|hoarse|gravelly|rauw|hees"], ["vworn", "worn|old|tired|oud|moe"], ["vsmall", "child|kid|young|small"], ["vbright", "woman|female|bright|vrouw"], ["vlow", "deep|deeper|man|diep"]].find(([, w]) => re(w).test(s)); // prettier-ignore
+      if (who && who[0] !== p.inst) {
+        p.inst = who[0];
+        did.push(cat[p.inst].name.toLowerCase());
+        s = s.replace(re(who[1]), " ");
+      }
     }
     // the amp
     const drive = (words, amp) => {
@@ -332,7 +368,7 @@
     else if (re("centre|center|midden").test(s)) ((p.pan = 0), did.push("in the centre"));
     // what it plays
     const now = cat[p.inst],
-      table = now.kit ? BEATPLAY : now.fam === "Basses" ? BASSPLAY : PLAY,
+      table = now.voice ? VOICEPLAY : now.kit ? BEATPLAY : now.fam === "Basses" ? BASSPLAY : PLAY,
       hit = table.find(([, w]) => re(w).test(s) && !new RegExp(NO + " (?:" + w + ")(?![a-z])").test(s));
     if (hit && hit[0] !== p.role && !(now.kit && hit[0] === "soft" && did.includes("simpler"))) {
       p.role = hit[0];
@@ -365,6 +401,7 @@
   const WHO = [
     ["Guitars", "guitar|guitars|gitaar|gitaren"],
     ["Basses", "bass|bas"],
+    ["Singers", "singer|singers|vocals|vocal|vocalist|voice|voices|zanger|zang|stem"],
     ["Drums", "drums|drum|drummer|beat|drumstel"],
     ["Keys", "piano|organ|keys|orgel"],
     ["Strings", "strings|violin|violins|cello|viola|strijkers|viool"],
