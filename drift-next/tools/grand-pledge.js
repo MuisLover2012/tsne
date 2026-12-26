@@ -218,7 +218,7 @@ function HANDS() {
     }
     if (want("down")) {
       await night({ "pledge.how": "bought" });
-      const r = await run(() => { foeWake(PLEDGE.foes[1], true); foeHurt(PLEDGE.foes[2], 9, [1, 0, 0], [0, 1, 0]); if (!V.s(60, () => FIGHT.down > 0)) return "never down"; V.s(4); if (FIGHT.down) fightAgain(); V.s(1); const a = [PLACE.id, PLEDGE.phase, FIGHT.hp === FIGHT.max, GUN.id === "tack", BODY.z < 8]; V.s(60, () => PLEDGE.came); a.push(PLEDGE.foes.filter(f => (!f.off || f.asMan) && !f.dead).length); return JSON.stringify(a); });
+      const r = await run(() => { foeWake(PLEDGE.foes[1], true); foeHurt(PLEDGE.foes[2], 9, [1, 0, 0], [0, 1, 0]); if (!V.s(60, () => FIGHT.down > 0)) return "never down"; V.s(4); if (FIGHT.down) fightAgain(); V.s(1); const a = [PLACE.id, PLEDGE.phase, FIGHT.hp === FIGHT.max, GUN.id === "tack", BODY.z < 8]; V.s(60, () => PLEDGE.came); a.push(PLEDGE.foes.filter(f => f.asMan || (!f.off && !f.dead)).length); return JSON.stringify(a); });
       say(r === '["pledge","dark",true,true,true,3]', "beaten in the dark: again from the coats " + r);
     }
     // up the stairs on your own feet, behind their backs: it breaks there too

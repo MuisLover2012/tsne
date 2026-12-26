@@ -800,6 +800,7 @@ function pledgeCutter() {
   const P = PLEDGE, f = pledgeFoe("bren"); // prettier-ignore
   if (!f || f.dead && !f.asMan || f.knee || f.cutting) return;
   f.cutting = true;
+  f.hpKeep = f.dead ? f.K.hp : f.hp;
   const p = f.p, pts = []; // prettier-ignore
   if (navWay(f, PCUT[0], PCUT[2] + 0.72)) for (let i = 0; i < f.ways; i++) pts.push([f.way[i * 2], f.way[i * 2 + 1]]);
   else pts.push([PCUT[0], PCUT[2] + 0.72]);
@@ -1074,9 +1075,10 @@ function pledgeDark(dt) {
   // nearly up (or up by the stairs, unseen): then it gives
   if ((P.hang && P.hang.s < 6.9) || P.landed || (BODY.y > 6 && !P.hang)) return pledgeBreak();
   if (!P.came || P.dealt) return;
+  pledgeCutterWakes(dt);
   const up = P.foes.some(f => f.awake && !f.dead);
   if (up && !P.loud) ((P.loud = true), score("fight", 1.2), P.refused || hudLine(PLEDGE_TASK.fight));
-  if (!up && P.loud && !P.peace) ((P.loud = false), score("hunt", 3), P.spied || hudLine(PLEDGE_TASK.dark));
+  if (!up && P.loud && !P.peace) ((P.loud = false), pledgeCutter(), score("hunt", 3), P.spied || hudLine(PLEDGE_TASK.dark));
   if (P.foes.some(f => f.dead && !f.asMan && !f.off) || P.foes.some(f => !f.off && f.hp < f.K.hp)) P.way = "fight";
   // they are after you and you take to the chain
   if (P.hang && (up || P.spied)) pledgeSpotted();
@@ -1089,6 +1091,19 @@ function pledgeDark(dt) {
   }
   // (you don't know how to go on? after a while the gate is said again)
   if (!P.hang && !up && (P.idle += dt) > 40) ((P.idle = 0), hudTell("At the gate you can take hold of the chain. It goes up to the gallery with the last stair", 5));
+}
+
+// the one who cuts lets go of it when a shot falls, or when you come right up to him. The cutter stays in the link, and burns on
+function pledgeCutterWakes(dt) {
+  const P = PLEDGE, f = pledgeFoe("bren"), n = GUN.id && GUN.load ? GUN.load[GUN.id] || 0 : 0, shot = GUN.id && GUN.id === P.gunId && n < P.gunN; // prettier-ignore
+  (P.gunId = GUN.id), (P.gunN = n);
+  if (!f || !f.cutting || !f.asMan || f.p.base > 0.5 || P.peace || P.hang) return void (f && (f.close = 0));
+  f.close = P.grace > 0 || len2(f.p.x - BODY.x, f.p.z - BODY.z) > 1.7 ? 0 : (f.close || 0) + dt;
+  if (!shot && f.close < 0.7) return;
+  f.cutting = false;
+  P.cut = P.cut || 0.001;
+  pledgeAsFoe(f, true);
+  f.hp = f.hpKeep || f.hp;
 }
 
 // ---------- 5. it breaks ----------
@@ -1533,6 +1548,7 @@ function pledgeGo(how = "bought") {
   worldNear("pledge");
   if (PWELL.step === "open") return void hudLine("Get in the lift, and pull the chain");
   // it carries one: he goes first
+  hudLine("Wait till Tamo is down, then take the lift");
   heistRun([["look", "you"], ["wait", 0.7], ["say", PLEDGE_SAY.shop.one, 3], ["walk", [[11.75, -13.7], [11.7, -15.2]], 0.8, Math.PI / 2], ["look", "you"], ["touch", 1, () => [11.23, 1.2, -15.9], [-1, 0, 0], 0.6, 0.6], ["call", () => (PWELL.step = "shut")], ["wait", 99]], null, { look: true }); // prettier-ignore
 }
 // straight into it, wherever you are (a test, a part by itself)
@@ -1553,7 +1569,7 @@ function pledgeWellTick(dt) {
   else if (W.step === "gone" && L.shut.up === 0) {
     if (!W.went) ((W.went = true), (W.t = 0), sfx("lift", [11.7, 0, -15.5], 0.9), p && ((p.hidden = true), delete SCENES.actors.tamo));
     if (W.t > 2.6) ((W.step = "open"), (W.went = false), (L.shut.to = 1), sfx("liftStop", [11.7, 0, -15.5], 0.8), sfx("pledgeshut", [11.7, 1, -14.8], 0.9), hudLine("Get in the lift, and pull the chain"));
-  } else if (W.step === "open" && inside && W.pull) ((W.step = "ride"), (W.pull = false), (W.t = 0), (L.shut.to = 0), hudLine(""), sfx("pledgeshut", [11.7, 1, -14.8], 0.9), worldNear("pledge", true));
+  } else if (W.step === "open" && inside && W.pull) ((W.step = "ride"), (W.pull = false), (W.t = 0), (L.shut.to = 0), hudLine("Down to the store under the shop"), sfx("pledgeshut", [11.7, 1, -14.8], 0.9), worldNear("pledge", true));
   else if (W.step === "ride") {
     if (!inside && L.shut.up > 0.3) return void ((W.step = "open"), (L.shut.to = 1));
     if (L.shut.up === 0 && !L.v) ((L.v = 0.3), sfx("lift", [11.7, 0, -15.5], 1), (W.t = 0));
