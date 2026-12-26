@@ -757,7 +757,7 @@ const PLEDGE_SAY = {
     crack: "Sethe? It's cracking by itself now.",
     out: "Leave it! Everybody out! Up the stairs!",
     oops: "Sethe... I cut too deep. It's breaking!",
-    together: "Up, all of you! Take the chain, it's quicker. We take the stairs!",
+    together: "Everybody up! You take the chain, we take the stairs!",
     enough: "Enough. ...Enough. Keep it.",
     burning: "The cutter! It's still burning, in the chain!",
     going: ["bren", "It's going! Run!"],
@@ -778,7 +778,7 @@ function pledgeTalk() {
     start: "start",
     nodes: {
       start: {
-        say: fact("tamo.met") ? ["You. You know what I came for.", "That gun was stolen from me. They said I lost it, and threw me out."] : ["I'm Sethe. I was a guard, till that gun was stolen from me.", "They said I lost it, and threw me out. I want it back."],
+        say: fact("tamo.met") ? ["You. You know what I came for.", "It was stolen from me, and they threw me out for it."] : ["I'm Sethe. That gun was mine, till somebody stole it.", "They threw me out for that. I want it back."],
         opts: [
           guard ? ["I was a guard too. I'll stand next to you when you tell them", "job", null, { tag: "Guard" }] : ["I'll tell the guards it was stolen. You didn't lose it", "job"],
           ["Eight cells, so the three of you can eat. I keep the gun", "cells", null, { need: rich }],

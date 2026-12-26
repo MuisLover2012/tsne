@@ -1037,7 +1037,7 @@ function pledgeDeal() {
   P.way = "talk";
   P.cut = P.cut || 0.001;
   factSet("pledge.told", true);
-  hudLine("");
+  hudLine("Now get out, up the chain");
   worldAfter(1.4, () => { sfx("pledgestrain", PCUT, 0.8); sfx("pledgecreak", PCUT, 1); stageShake(0.4, 1.4); PFLOW.jolt = 0.9; pledgeSay("bren", S.oops, 2.6); }); // prettier-ignore
   worldAfter(4.2, () => pledgeSay("sethe", S.together, 3.6));
   worldAfter(5.4, () => { P.leave = true; hudLine(PLEDGE_TASK.cut); const m = pledgeFoe("mott"); if (m && pledgeSeen(m)) pledgeStairs(m, 30, 2.6, () => pledgeOff(m)); }); // prettier-ignore
