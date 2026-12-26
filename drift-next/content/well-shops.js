@@ -351,80 +351,97 @@ function* wellLane(W, holes) {
 // wares: [thing, x, y, z, yaw] on the counter. takes(id): do they want it. pays: which part of its worth. yours: where your thing is put
 const SHOPS = {
   hesk: {
-    // how she haggles (js/40-trade.js). falls: what works on her, and what does not. tells: how she names a price, in turn
     trade: {
-      rival: "Tamo",
-      asks: { more: "There's a little left in it. For that I want something back.", thing: "I'll take that with it. Good.", favour: "Next time you don't argue. I'll remember.", name: "Then I say it: this one buys at Hesk's.", aside: "It goes behind the tins. Nobody touches it." },
-      falls: { praise: -0.6, fault: 1, other: 0.8, quiet: 0, leave: 0.3 }, tells: ["guess", "shaky", "talky", "hurry", "proud"], least: 0.6,
-      open: "Say what you want. I'll say what it costs.", first: "For what? Put something on the counter first.", pay: "For that? #.",
-      words: { guess: ["Let me think. #. Say, #.", "It was... #. I think it was #."], shaky: ["#. There's a dent. It's on the other side. #.", "#. The seal is good. Mostly."], talky: ["#, and that's fair, ask anyone, ask my sister, she'd say more, well, she's dead, but #.", "# is nothing, I pay nearly that, not that, but nearly, you see how it is."], hurry: ["#. I want this shelf empty before the count.", "#. Quick, the shift comes down in a minute."], proud: ["#. That one I'd eat myself.", "#. Oldest seal on the shelf. Look at it."] },
-      yes: { praise: "Hm. You looked properly, at least.", fault: "...You saw that. Yes. It comes off the price.", other: "Who? No, don't say. Fine.", quiet: "...What. All right, stop looking at me like that.", leave: "Wait. Wait. Come back.", own: "Well. That's worth something to me." },
-      no: { praise: "It's a tin. Don't sing to it.", fault: "There is nothing wrong with it. I count them and I wash them.", other: "Then buy it there.", quiet: "I can stand here as long as you.", leave: "Mind the plank.", own: "Once was enough." },
-      low: "Put that away before somebody sees it.", same: "I heard you the first time.", near: "A bit more. We are nearly there.", last: "No. That's the price, and that's the end.", end: "I've said it. I won't say it again.", go: "Go, then. The plank is loose.", won: "You're worse than my mother. Take it.", done: "Good. Written.",
+      // (# is the number. Why yes, why no: js/40-trade.js puts their price behind it)
+      least: 0.6, open: "What do you need?", price: "That is #.", pay: "I can give you # for that.", even: "Then we are even.",
+      near: ["Nearly. I have to earn something on it.", "Almost. A little more."], low: ["No. I paid more for it myself.", "No. I have to eat too."], rude: ["Don't make fun of me.", "Then keep walking."], fixed: "That is my last word.",
+      poor: "You don't have #.", help: "That helps me. Thank you.", done: "Good. It is yours.", sold: "Good. I can use that.", aside: "I keep it for you. Come back with the rest.",
     },
-    place: "well", name: "Hesk", inside: [46.8, 18.1, 53.2, 23], pays: 0.5, hot: false,
+    place: "well", name: "Hesk", their: "her", inside: [46.8, 18.1, 53.2, 23], pays: 0.5, hot: false,
     get yours() { return [49.72, WELL.deck + 0.93, 20.6]; },
     wares: [["tin", 48.98, 0, 20.58, 0.4], ["tin", 49.12, 0, 20.72, 1.2], ["ration", 49.28, 0, 20.56, 0.2], ["water", 49.24, 0, 20.77, 0], ["bandage", 50.0, 0, 20.55, 0.5], ["tape", 50.16, 0, 20.62, 0], ["fuse", 50.32, 0, 20.55, 0], ["gloves", 50.5, 0, 20.66, 1.4]],
     wants: ["food", "care", "tools", "parts", "clothes"],
-    hello: { hauler: "Freight hands. Mind the plank.", thief: "I know your kind of quiet. Hands where I can count them.", tinker: "If it's about the lamp, yes, it still flickers.", choir: "You people pay late and thank early.", guard: "No trouble here, officer. Oh. It's not officer now.", fallen: "Don't pull that face. It's clean.", "": "Buy or go. I'm counting." },
-    caught: ["Put it back. I count. I always count.", "Twenty-one there were. Give."], // prettier-ignore
-    no: "Not for my shelf.", mark: "That has somebody's mark on it. Not in here.", out: "Out. You steal, you don't shop.",
-    tick: "Pay me when you're back. I write it in my head, and my head is good.", noTick: "On the tick? No. I know your face, not your cells.",
-    owe: n => `You owe me ${gearCount(n)}.`, paid: "Good. That's how it should be.", missing: "There's one short on this counter. Funny. You were here.",
-    small: ["Forty years I've counted these. Never once more than the day before.", "When the tins go, the Row goes. So I count."],
+    hello: { hauler: "Freight hands. Good. What do you need?", thief: "I count everything here. Just so you know. What do you need?", tinker: "If you can mend a lamp, you are welcome here.", choir: "Good day. What do you need?", guard: "A guard? Not any more, I hear. What do you need?", fallen: "It is clean, whatever you think. What do you need?", "": "Food, bandages, tools. What do you need?" },
+    caught: ["Put that back. I saw you.", "Give it back. Now."], // prettier-ignore
+    no: "I don't buy that. I sell food and tools.", mark: "That is stolen. I don't want it here.", out: "Out. You steal, so you don't buy here.",
+    owe: n => `You owe me ${gearCount(n)}.`, paid: "Good. That's how it should be.", missing: "Something is gone from my counter. You were here.",
+    asks: "Why do you count them?", small: ["Because when these are gone, people here don't eat. So I count them every day."],
   },
   tamo: {
-    // how he haggles. He likes to be told he has an eye, and he can't stand a silence; the shop next door he won't hear about
     trade: {
-      rival: "Hesk",
-      asks: { more: "The last bit costs, friend. Not cells. Something else.", thing: "Now I have something to hold. Good, good.", favour: "Next time you pay what I say. And you smile.", name: "Everybody will know it. Tamo's friend!", aside: "Into the back with it. For you. I swear on something." },
-      falls: { praise: 1, fault: 0, other: -0.6, quiet: 0.8, leave: 0.4 }, tells: ["proud", "talky", "hurry", "guess", "shaky"], least: 0.6,
-      open: "Look, look. Point. Don't touch.", first: "You are bargaining about air. Put something on the counter.", pay: "For that, #. Don't cry.",
-      words: { proud: ["#. I had offers. I kept it. Look at the line of it.", "#. Cleaned it myself, eleven nights."], talky: ["#, a good price, a friend's price, I shouldn't, my wife would kill me, if I had one, #.", "#. And it's cheap, everybody says so, they say Tamo, you're too good, I say I know."], hurry: ["#. I'd like it gone before the lamps change.", "#. Now. Later I may not have it. Later I may not be here."], guess: ["What do I ask for this... #. Yes. #.", "#? It's a number. # is a number."], shaky: ["#. It works. It has worked.", "#. That's not a crack. That's... wear."] },
-      yes: { praise: "You have eyes. Nobody has eyes any more.", fault: "...That was there when I got it. Fine. Less.", other: "Him? He's a thief. I'm the honest one. Less, then.", quiet: "...All right! Say something, at least. Less.", leave: "Ah, ah, ah. Who said go? Come here.", own: "Ha. That's a trade I like." },
-      no: { praise: "Yes, yes. That costs extra, to hear me agree.", fault: "That's not a fault. That's its life.", other: "Then go to him. He sells soup.", quiet: "...You are asleep? The price is awake.", leave: "Go, go. It waits for somebody with cells.", own: "That works one time, friend." },
-      low: "For that I let you smell it.", same: "Louder doesn't make it more.", near: "Warmer. Warmer.", last: "No more. The hatch is open, my hand is shut.", end: "That is the price. I am tired.", go: "Off you go. It will still be here. Or it won't.", won: "I have been robbed, and I was awake for it. Take it, take it.", done: "Lovely. No papers.",
+      least: 0.6, open: "Look around. What do you want?", price: "# for that one.", pay: "I give you # for that.", even: "One for the other. Fine by me.",
+      near: ["Close, my friend. A bit more.", "Nearly. Don't stop now."], low: ["No. I gave more for it than that.", "No. It cost me more to clean it."], rude: ["Do you want to insult me?", "For that I keep it."], fixed: "No more talking. That is the price.",
+      poor: "You don't have #. Sell me something first.", help: "Ha! That is worth something to me.", done: "A good choice. Take it.", sold: "Good. That goes on the chain.", aside: "It goes in the back, with your name on it.",
     },
-    place: "well", name: "Tamo", inside: [8.8, -10.9, 15, -6.2], pays: 0.55, hot: true,
+    place: "well", name: "Tamo", their: "his", inside: [8.8, -10.9, 15, -6.2], pays: 0.55, hot: true,
     yours: [11.98, 0.99, -8.47],
     wares: [["shard", 11.36, 0, -8.5, 0.5], ["coil", 11.52, 0, -8.46, 0], ["wrench", 12.36, 0, -8.46, 0.1], ["cap", 12.62, 0, -8.46, 1.57], ["singer", 10.98, 0, -8.46, 1.2], ["lampstick", 10.72, 0, -8.46, 0.2], ["dockcoat", 10.4, 0, -8.46, 0]],
     wants: ["tools", "parts", "keep", "relic", "hot", "clothes", "care"],
-    hello: { hauler: "Half the docks is on my shelves. Tell nobody.", thief: "Ah. A colleague. I still watch your hands.", tinker: "You. Can you make the little singer sing?", choir: "Old things, for a child of old things. Look, don't pray.", guard: "I have papers for everything. Somewhere.", fallen: "I've bought from your sort. They cry, then they sell.", "": "You sell or you buy. Looking is extra." },
-    caught: ["Ah ah. In here I'm the thief.", "Down. On the counter. Slowly."], // prettier-ignore
-    no: "I don't sell soup. I don't buy it either.", mark: "", out: "The hatch is shut. For you.",
-    tick: "All right. But I know where everybody's things are. Yours too.", noTick: "Tick is for friends. I have two.",
-    owe: n => `${n} you owe. I don't forget, I own things.`, paid: "Lovely. Friends again.", missing: "A gap on my shelf. I like a gap when somebody paid for it.",
-    // what does not lie on the counter: for who he trusts, has bought from him or sold him something; not for a guard. [thing, ...], and his words
-    under: ["guardcoat", "guardcap"], underSay: "A lane guard's coat, and the cap. He left them here for a drink. In the lanes they look at the coat first, up close at the cap.", underNo: "Under it? Dust, and my knees. Sell me something first. Then we know each other.",
-    small: ["The guns? Nobody came back for them. Think about that.", "Found it. Didn't ask where."],
+    hello: { hauler: "You carry things for a living. I sell them. What do you want?", thief: "I know your kind. I like you, but I watch your hands.", tinker: "You can mend things. Then you know what mine are worth.", choir: "Old things, for somebody who loves old things. Look around.", guard: "I have papers for everything. Somewhere. What do you want?", fallen: "Your family sold to me too. No shame in it. What do you want?", "": "Everything on this ship passes my counter. Do you buy or sell?" },
+    caught: ["Hands off. I saw that.", "On the counter with it. Slowly."], // prettier-ignore
+    no: "I don't buy food. Try Hesk, up on the deck.", mark: "", out: "Closed. For you.",
+    owe: n => `You still owe me ${gearCount(n)}.`, paid: "Good. Friends again.", missing: "Something is gone from my counter. You were here.",
+    // what does not lie on the counter: it stands on the trade screen for who he trusts, has bought from him or sold him something; not for a guard
+    under: ["guardcoat", "guardcap"],
+    asks: "Whose guns are those?", small: ["People who needed cells more than a gun. Most of them never came back."],
+  },
+  // the two counters of the Exchange (content/grand/exchange.js): one takes in whatever you bring, one sells what nobody came back for
+  sunna: {
+    trade: {
+      least: 0.6, open: "What do you want to sell?", price: "# for that.", pay: "It weighs well. #.", even: "Then we are even.",
+      near: ["Nearly. I may go up a little.", "Almost. The Exchange has to earn something too."], low: ["No. It isn't worth that.", "No. Look at the scale."], rude: ["Please. There are people waiting."], fixed: "That is what we pay.",
+      poor: "You don't have #.", help: "Good. That helps us.", done: "Good. It is yours.", sold: "Good. It goes on the chain.", aside: "We keep it for you.",
+    },
+    place: "well", name: "Taking-in clerk", who: "The clerk", their: "her", inside: [17.7, -9, 20.7, -7.2], pays: 0.55, hot: false,
+    yours: [18.5, 0.97, -9.3], wares: [], wants: ["food", "care", "tools", "parts", "keep", "relic", "clothes"],
+    hello: { "": "We buy everything here. Lay it down, I weigh it, and you get cells for it." },
+    caught: ["Leave that where it is."], no: "We can't sell that on.", mark: "That is stolen. I can't take it in. Tamo might.", out: "Not you. Go.",
+    owe: n => `You still owe us ${gearCount(n)}.`, paid: "Good. Thank you.", missing: "Something is gone from my counter.",
+    asks: "Where does it all go?", small: ["On the chain. Round to the racks, or down to the store. Everything on this ship comes past here once."],
+  },
+  veya: {
+    trade: {
+      least: 0.6, open: "What nobody fetched, I sell. Look.", price: "# for that.", pay: "I give you #.", even: "Fine. One for the other.",
+      near: ["Nearly. Come on, a bit more.", "Almost there."], low: ["No. Then I burn it myself.", "No. That is too little."], rude: ["Ha. No."], fixed: "That is the price now.",
+      poor: "You don't have #.", help: "Oh. Thank you, that helps.", done: "It is yours.", sold: "I can sell that. Thanks.", aside: "I keep it for you.",
+    },
+    place: "well", name: "Trader", who: "The trader", their: "her", inside: [25.4, -13.2, 27.3, -10.3], pays: 0.45, hot: false,
+    yours: [27.66, 0.97, -11.2], wares: [["tape", 27.58, 0, -12.52, 0], ["lampstick", 27.6, 0, -11.02, 1.4], ["gloves", 27.62, 0, -10.84, 1.2], ["fuse", 27.8, 0, -10.66, 0]],
+    wants: ["tools", "parts", "clothes"],
+    hello: { "": "People leave things here and never come back. I sell those. What do you need?" },
+    caught: ["Hey! Put that back.", "Give it back."], no: "I can't sell that.", mark: "That is stolen. Not here.", out: "Not you. You steal.",
+    owe: n => `You owe me ${gearCount(n)}.`, paid: "Good.", missing: "Something is gone from my counter. You were here.",
+    asks: "Do you sell guns?", small: ["No. Only Tamo does. Through the gate next to the taking-in counter."],
   },
 }; // prettier-ignore
+addMind("sunna", { greed: 45, pride: 40, nerve: 55, temper: 30, loyal: 60, trust: 45 });
+addMind("veya", { greed: 55, pride: 40, nerve: 60, temper: 35, loyal: 45, trust: 45 });
 addMind("tamo", { greed: 78, pride: 34, nerve: 48, temper: 40, loyal: 28, trust: 45 });
 // what you did, and what you were, on the price: [when, times, what they say with the price]. The first line that is new to you is said, once
 const SHOP_KNOWS = {
   hesk: [
-    [() => fact("job.box") === "straight", 0.75, "You brought a box down and didn't look. That's worth a cell to me."],
-    [() => ["cheat", "bolt", "sold"].includes(fact("job.box")), 1.35, "I sent a box once. For what came out of it, you pay a little every time."],
-    [() => !!fact("job.box.seen") && !fact("job.box"), 1.15, "Pell says you knelt down with my box. Pell says a lot. You pay more."],
-    [() => fact("row.ilseHelped"), 0.88, "Ilse told me what you did about her heat."],
-    [() => ["in", "well"].includes(fact("job.shove")), 0.92, "I heard about Venn. Good."],
-    [() => fact("job.heat") === "told", 1.12, "Somebody lost a berth over a heater. I hear who talked."],
-    [() => !!fact("row.putOut"), 1.15, "You sleep warm, and somebody else doesn't. It's in the price."],
-    [() => shopWanted(), 1.2, "They showed me your face this morning. Standing next to you costs extra."],
-    [() => isFrom("fallen"), 1.15, "Upper ring price. You can hear why when you talk."],
-    [() => isFrom("thief"), 1.1, "With you I count twice. Counting costs."],
-    [() => fact("shop.tamo.name"), 1.12, "You're Tamo's friend, he says. All day. It's in the price."],
+    [() => fact("job.box") === "straight", 0.75, "You brought my box and didn't look inside. You pay less here."],
+    [() => ["cheat", "bolt", "sold"].includes(fact("job.box")), 1.35, "You stole from a box of mine. You pay that back, a bit each time."],
+    [() => !!fact("job.box.seen") && !fact("job.box"), 1.15, "Pell saw you open my box. You pay more."],
+    [() => fact("row.ilseHelped"), 0.88, "Ilse told me you helped her. You pay less here."],
+    [() => ["in", "well"].includes(fact("job.shove")), 0.92, "I heard what you did about Venn. Good."],
+    [() => fact("job.heat") === "told", 1.12, "Somebody lost their home over a heater. I heard you told on them."],
+    [() => !!fact("row.putOut"), 1.15, "You sleep warm because somebody else doesn't. You pay more."],
+    [() => shopWanted(), 1.2, "The guards are looking for you. Selling to you is a risk, so you pay more."],
+    [() => isFrom("fallen"), 1.15, "You come from a rich house. You pay more."],
+    [() => isFrom("thief"), 1.1, "I have to watch you, and that costs a little."],
   ],
   tamo: [
-    [() => shopWanted(), 1.25, "A face on a list! You need things more than other people do."],
-    [() => fact("raid.crate") || fact("raid.key"), 0.85, "Somebody went through the lane's hold. No, no. I say nothing. I like them."],
-    [() => fact("job.box") === "sold", 0.88, "For the one who sold me Hesk's box? A friend's price."],
-    [() => fact("job.debt") === "squeezed", 1.1, "You squeeze people for Kesh. So I ask a bit more. In case."],
-    [() => isFrom("guard"), 1.2, "For the coat, a coat's price."],
-    [() => fact("shop.hesk.name"), 1.12, "Hesk's customer! I hear it from everybody. For you, a bit more."],
-    [() => isFrom("tinker"), 0.9, "You know what these are. I can't lie to you as much."],
-    [() => isFrom("choir"), 1.1, "Your people always want it more than they say."],
+    [() => shopWanted(), 1.25, "The guards are looking for you. So you pay more."],
+    [() => fact("raid.crate") || fact("raid.key"), 0.85, "You robbed the guards' store. I like that. You pay less."],
+    [() => fact("job.box") === "sold", 0.88, "You sold me Hesk's box. For you, a friend's price."],
+    [() => fact("job.debt") === "squeezed", 1.1, "You collect money for Kesh. So I ask a bit more."],
+    [() => isFrom("guard"), 1.2, "You were a guard. Guards pay more here."],
+    [() => isFrom("tinker"), 0.9, "You know what these things are worth. I won't try to cheat you."],
+    [() => isFrom("choir"), 1.1, "Your people love old things. So they pay a bit more."],
   ],
+  sunna: [[() => shopWanted(), 1.2, "The guards are looking for you. That costs you something here."]],
+  veya: [[() => shopWanted(), 1.2, "The guards are looking for you. That costs you something here."]],
 }; // prettier-ignore
 const shopKnows = id => SHOP_KNOWS[id].filter(r => r[0]());
 // what you did, as one number: 1 is nothing. It never more than halves or doubles a price
@@ -442,23 +459,6 @@ function shopWhy(id) {
   return row ? row[2] : "";
 }
 const SHOP = { held: null, next: 4 };
-// where the guns come from: what people make, what ships had, and what nobody understands
-const SHOP_SHINE = {
-  shine: {
-    say: ["Most don't. Powder, brass, lead. A bang and a hole. People make those, two streets from here.", "If it only bangs, you're safe. From the gun."],
-    opts: [["And the torch? The arc?", "tools"], ["And the ones that do more?", "old"], ["Enough", null]],
-  },
-  tools: {
-    say: ["Tools! For cutting hull, for charging a dead line, for hanging a cable between two ships. A yard hand gets hungry, a tool gets a grip.", "That fire is fire. Those sparks are sparks. Nothing holy about it."],
-    opts: [["And the ones that do more?", "old"], ["Good to know", null]],
-  },
-  old: {
-    say: ["Three, I've seen. The Echo. The Swap. The Still. They're from before. When people still knew how the ships think.", "That light isn't fire and it isn't a lamp. No screws in them. I looked.", "Whoever sells one sells it once, and quickly. I slept badly with it in the house."],
-    opts: [["What do they do to you?", "harm"], ["You're scared of them", "scared"], ["Enough", null]],
-  },
-  harm: { say: ["To you? Nothing. That's what I don't like.", "Everything that strong wants something for it. It just hasn't asked yet."], next: null },
-  scared: { say: ["I'm careful. Scared is when you don't sell it."], next: null },
-}; // prettier-ignore
 const shopOf = id => SHOPS[id] && SHOPS[id].place === PLACE.id && SHOPS[id];
 const shopFact = (id, k) => `shop.${id}.${k}`;
 // what lies on the counters today: what was sold comes back after six minutes of your time
@@ -630,31 +630,18 @@ function shopTalk(id) {
       if (owe()) return S.owe(owe());
       if (id === "tamo" && typeof tamoHello === "function" && tamoHello()) return tamoHello();
       if (fact(shopFact(id, "short"))) return (factSet(shopFact(id, "short"), 0), S.missing);
-      return first ? S.hello[from] || S.hello[""] : { warm: "You again. Good.", cold: "What.", angry: "Make it quick.", afraid: "Whatever you want. Just look." }[mindMood(id)] || S.hello[""];
+      return first ? S.hello[from] || S.hello[""] : { warm: "Good to see you. What do you need?", cold: "What do you want?", angry: "Make it quick.", afraid: "Take a look. Please." }[mindMood(id)] || S.hello[""];
     },
     () =>
       shopBarred(id)
-        ? [[`Pay ${gearCount(fine)} for the trouble`, "paid", () => (factSet(shopFact(id, "barred"), false), factSet("gear.caught." + id, 0), mindFeel(id, { anger: -40, trust: 6 }), (then = () => shopPay(id, fine, () => {}))), { need: () => QUEST.cells >= fine }], ["Go", null]]
+        ? [[`Pay ${gearCount(fine)} for the trouble`, "paid", () => (factSet(shopFact(id, "barred"), false), factSet("gear.caught." + id, 0), mindFeel(id, { anger: -40, trust: 6 }), (then = () => shopPay(id, fine, () => {}))), { need: () => QUEST.cells >= fine }], ["Leave", null]]
         : [
             [`Pay the ${gearCount(owe())} you owe`, "paid", () => settle(owe()), { need: () => owe() > 0 && QUEST.cells >= owe() }],
-            ["Let me see what you have", null, () => (then = () => tradeOpen(id, GEAR.hand ? { give: GEAR.hand.id } : {}))],
-            ["Anything under the counter?", "under", null, { need: () => !!S.under }],
-            [id === "hesk" ? "Why do you count them?" : "Whose are those guns?", "small"],
-            ["Why do some of these guns shine?", "shine", null, { need: () => id === "tamo" }],
+            [S.wares.length ? "Buy or sell" : "Sell something", null, () => (then = () => tradeOpen(id, GEAR.hand ? { give: GEAR.hand.id } : {}))],
             ...(id === "tamo" && typeof tamoAsks === "function" ? tamoAsks() : []),
-            ["Just looking", null],
+            [S.asks, "small", null, { need: () => !fact(shopFact(id, "small")) }],
+            ["Leave", null],
           ],
-  ); // prettier-ignore
-  // under the counter: he names a thing and its price, and it goes straight into your pockets
-  const under = shopNode(
-    () => (shopUnder(id) ? [S.underSay] : [isFrom("guard") ? "You wore one. Go and ask for yours back." : S.underNo]),
-    () =>
-      shopUnder(id)
-        ? [
-            ...S.under.filter(t => !gearHas(t)).map(t => [`${THINGS[t].name}: ${gearCount(shopPrice(id, t))}`, "got", () => ((n => (then = () => shopPay(id, n, () => gearGive(t))))(shopPrice(id, t)), mindDid("paid", id)), { need: () => QUEST.cells >= shopPrice(id, t) }]),
-            ["Not today", null],
-          ]
-        : [["Fine", null]],
   ); // prettier-ignore
   talkOpen(
     p,
@@ -662,13 +649,10 @@ function shopTalk(id) {
       start: "hello",
       nodes: {
         hello,
-        under,
-        got: { say: ["You never saw me. I never saw you."], next: null },
         paid: { say: [S.paid], next: null },
-        small: { say: [S.small[0]], next: "hello2" },
-        ...SHOP_SHINE,
+        small: { say: [S.small[0]], next: "hello2", run: () => factSet(shopFact(id, "small")) },
         ...(id === "tamo" && typeof tamoAnswers === "function" ? tamoAnswers() : {}),
-        hello2: { ...hello, say: ["Well?"], run: () => (hello.run(), (TALK.node.say = ["Well? Buying?"])) },
+        hello2: { ...hello, say: ["Well?"], run: () => (hello.run(), (TALK.node.say = ["Anything else?"])) },
       },
     },
     () => then(),

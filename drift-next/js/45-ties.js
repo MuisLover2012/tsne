@@ -188,13 +188,13 @@ function stageTick() {
 
 // ---------- the Talker's skills at the shop screen and before the law ----------
 {
-  const move = dealMove,
+  const offer = dealOffer,
     crime = crimeDone;
   // Never mind that: the first wrong word is forgotten here as well
-  dealMove = (D, m) => {
+  dealOffer = (D, n) => {
     const pat = D.pat,
-      r = move(D, m);
-    if (r.ok || r.shut || !skill("again") || !D.id || MINDS.keep["again." + D.id]) return r;
+      r = offer(D, n);
+    if (r.ok || r.how === "fixed" || !skill("again") || !D.id || MINDS.keep["again." + D.id]) return r;
     MINDS.keep["again." + D.id] = 1;
     D.pat = pat;
     hudTell("Never mind that. They still listen.", 3);

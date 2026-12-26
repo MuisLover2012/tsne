@@ -242,7 +242,7 @@ function* wellExchange(W) {
   for (const z of [T[1] + 0.02, T[3] - 0.08]) H.box(T[2] - 0.08, 0.96, z, T[2] - 0.02, 2.5, z + 0.06, C.slate, { wear: 1 });
   H.box(T[2] - 0.08, 2.44, T[1] + 0.08, T[2] - 0.02, 2.5, T[3] - 0.08, C.slate, SOFT);
   for (let i = 0; i < 6; i++) if (typeof tamoThing === "function") tamoThing(H, [T[2] - 0.05, 2.44, T[1] + 0.35 + i * 0.37], [2, 8, 11, 3, 9, 6][i], 0.06 + 0.08 * hash(i * 3.1), i * 2.7 + 1);
-  for (let i = 0; i < 5; i++) if (i !== 2) exGood(H, T[0] + 0.12, 0.96, T[1] + 0.12 + i * 0.49, 0.3, 0.08 + 0.12 * hash(i * 1.7), 0.24, hash(i * 9.1 + 4));
+  for (let i = 0; i < 5; i++) if (i !== 2 && i !== 4) exGood(H, T[0] + 0.12, 0.96, T[1] + 0.12 + i * 0.49, 0.3, 0.08 + 0.12 * hash(i * 1.7), 0.24, hash(i * 9.1 + 4));
   yield;
 
   // ---------- the mender's bench, where he can see the whole hall ----------

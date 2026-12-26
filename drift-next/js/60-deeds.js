@@ -51,7 +51,7 @@ const GREAT_DEEDS = {
   spared: { craft: "talking", say: "He could have fallen. He put it down", on: "yield", is: () => true },
   // ---- dealing ----
   low: { craft: "dealing", say: "Far under what they asked", on: "deal", is: e => e.bought && e.k < 0.35 },
-  callback: { craft: "dealing", say: "You turned to go, and they called you back", on: "move", is: e => e.move === "leave" && e.ok },
+  callback: { craft: "dealing", say: "Your first offer, and they said yes", on: "move", is: e => e.first && e.ok },
   cheat: { craft: "dealing", say: "You saw his hand go to his sleeve", on: "mind", is: e => e.kind === "called" },
   bluff: { craft: "dealing", say: "A pot, with nothing in your hand", on: "pot", is: e => e.you && e.n >= 10 && e.poor },
   sellback: { craft: "dealing", say: "You sold them their own thing", on: "deal", is: e => e.own },
@@ -198,7 +198,7 @@ function deedHere() {
 
 // ---- the hooks ----
 {
-  const hurt = foeHurt, fall = foeFall, take = grabTake, held = heldHit, slow = slowStart, dodge = moveDodge, load = gunReload, struck = fightHurt, fire = gunFire, crack = crateBreak, lamp = lampBreak, fling = armFling, lose = foeLose, wake = foeWake, tick = foesTick, open = fightOpen, by = roundBy, calm = lean, dares = dare, iron = ironHurt, push = mindPush, did = mindDid, crime = crimeDone, haggle = dealMove, sale = tradeDone, charge = helmCharge, rock = helmHit, heavy = helmHeavy, down = raiderHurt, sky = spFightTick, start = spFightStart, back = foeBack; // prettier-ignore
+  const hurt = foeHurt, fall = foeFall, take = grabTake, held = heldHit, slow = slowStart, dodge = moveDodge, load = gunReload, struck = fightHurt, fire = gunFire, crack = crateBreak, lamp = lampBreak, fling = armFling, lose = foeLose, wake = foeWake, tick = foesTick, open = fightOpen, by = roundBy, calm = lean, dares = dare, iron = ironHurt, push = mindPush, did = mindDid, crime = crimeDone, haggle = dealOffer, sale = tradeDone, charge = helmCharge, rock = helmHit, heavy = helmHeavy, down = raiderHurt, sky = spFightTick, start = spFightStart, back = foeBack; // prettier-ignore
   foeBallTick = deedBy("ball", foeBallTick);
   // (these two run many times a frame: no lists made for them)
   const step = foeShotStep, grab = grabTick; // prettier-ignore
@@ -322,9 +322,9 @@ function deedHere() {
   };
   mindDid = (kind, of, o) => (deedNote("mind", { kind, of }), did(kind, of, o));
   crimeDone = (kind, o) => (deedNote("crime", { kind }), crime(kind, o));
-  dealMove = (D, move) => {
-    const r = haggle(D, move);
-    deedNote("move", { move, ok: r.ok });
+  dealOffer = (D, n) => {
+    const r = haggle(D, n);
+    deedNote("move", { ok: r.ok, how: r.how, first: r.first });
     return r;
   };
   tradeDone = r => {
