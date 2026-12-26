@@ -23,7 +23,7 @@ function MORE() {
     PLAYING = true;
     J.s(1);
   };
-  J.quay = truth => { J.gate(truth); J.to(-6.4, 11.4, { tol: 0.5 }); J.s(4, () => TALK.on); if (TALK.on) J.talk("Not me", "Paid by", "Show me", "Means", "Then we"); else J.note("BERTH", "the berth hand says nothing"); }; // prettier-ignore
+  J.quay = truth => { J.gate(truth); J.to(-6.4, 11.4, { tol: 0.5 }); J.s(1); if (TALK.on) J.note("BERTH", "a talk is open"); }; // prettier-ignore
   J.load = () => { J.loading = true; if (!saveLoad()) throw new Error("the save does not open"); menuShut(); PLAYING = true; J.s(20, () => PLACE.id !== "bigship" || BIG.made); J.s(1); J.loading = false; }; // prettier-ignore
   // to a number of spots, one after the other, by hand through every door
   J.go = (pts, o = {}) => {

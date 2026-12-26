@@ -167,11 +167,11 @@ const watchGo = (steps, loop) => { delete SCENES.actors.man; const m = crossMan(
 
 // ---------- 1. the knock ----------
 const WATCH_TAPE = [
-  ["Day one. They came through the lock three abreast. I'm in the wall. They walk past my face.", 1.2],
-  ["Day four. They've found out about walls. They go along and knock, three knocks, and then they stand and listen.", 1.4],
-  ["The pipe in here knocks back. Whatever hits the hull, it gives three. I hold it in my hand so it can't.", 1.4],
-  ["Day eleven. No boots since yesterday. I'm so thirsty I've been licking the frost off her.", 1.4],
-  ["I think they've gone. I think I can let go of the pipe.", 2.4],
+  ["Day one. The guards came aboard. I'm hiding in the wall. They walk right past me.", 1.2],
+  ["Day four. They knock on the walls now. Three knocks, and then they listen.", 1.4],
+  ["There's a loose pipe in here. It knocks back. I have to hold it still.", 1.4],
+  ["Day eleven. I haven't heard them since yesterday. I'm so thirsty.", 1.4],
+  ["I think they're gone. I think I can let go of the pipe.", 2.4],
 ];
 const watchKnock = (vol = 1) => (sfx("crossknock", [-1.7, 0.6, -2.2], vol), (WATCH.crawl.shiver = 1.2));
 const watchIn = J => {
@@ -182,14 +182,14 @@ const watchIn = J => {
     Object.assign(CROSS, { eye: [Q.x, Q.y, Q.z], yaw0: Math.PI / 2, turn: 1.72 });
     J.d.s = "in";
     J.d.in = 0;
-    crossSeq(J, [[0.7, () => watchSay("I'll shut it. I want to see what they saw.", 2)], [2.6, () => ((WATCH.panelTo = 0), sfx("doorShut", [Q.x, 0.4, -2], 0.5), watchAcross())], [3.6, () => ((J.d.shut = true), hudTell("Eleven strokes, cut from this side. A tin with one light on it, by your head.", 5))]]); // prettier-ignore
+    crossSeq(J, [[0.7, () => watchSay("I'll shut it a moment. I want to see if it shows.", 2)], [2.6, () => ((WATCH.panelTo = 0), sfx("doorShut", [Q.x, 0.4, -2], 0.5), watchAcross())], [3.6, () => ((J.d.shut = true), hudTell("Somebody hid in here for eleven days. There is a small recorder by your head.", 5))]]); // prettier-ignore
   }); // prettier-ignore
   BODY.pose.legs = [[0, e[0], 0.93, e[2], e[0], SELF.ankle, e[2], 0], [0.7, Q.x, 0.7, -1.2, Q.x, SELF.ankle, -0.9, 0], [1.4, Q.x + 0.05, 0.4, -1.5, Q.x + 0.2, 0.1, -1.1, 0.5], [2.1, Q.x + 0.3, 0.25, -2.0, Q.x + 0.5, 0.14, -1.6, 1], [2.8, Q.x + 0.5, 0.25, -2.38, Q.x + 0.9, 0.15, -2.4, 1]]; // prettier-ignore
 };
 // the panel: you hook your fingers behind its edge and pull; it comes as far as you pull it, and creeps back when you let go
 const watchLow = () => USE_CAM.pitch < -0.4;
 function watchPanel(J) {
-  const at = [-1.5, 0.53, -2.05], d = J.d, open = () => { d.open = true; handFree(1, 0.4); WATCH.panelTo = 1; sfx("locker", [CRAWL.x, 0.5, -2.1], 0.7); sfx("adhiss", [CRAWL.x, 0.5, -2.1], 0.2); crossSeq(J, [[0.7, () => watchSay("A hole. Runners always have one. Whose was it?", 2.6)], [0.9, () => (d.hole = true)]]); }; // prettier-ignore
+  const at = [-1.5, 0.53, -2.05], d = J.d, open = () => { d.open = true; handFree(1, 0.4); WATCH.panelTo = 1; sfx("locker", [CRAWL.x, 0.5, -2.1], 0.7); sfx("adhiss", [CRAWL.x, 0.5, -2.1], 0.2); crossSeq(J, [[0.7, () => watchSay("A hiding place. Somebody had this ship before you.", 2.6)], [0.9, () => (d.hole = true)]]); }; // prettier-ignore
   stageAct({ say: "Pull at the panel", at: () => (watchLow() ? at : [0, -9, 0]), near: 1.9, secs: 1.1, done: k => k && CROSS.job === J && open(), tick: (k, on) => { if (on && !d.hook) handTouch(1, { at: () => [CRAWL.x - 0.18 + 0.86 * smooth(WATCH.panel), 0.53, -2.05], n: [0, 0, 1], form: "hook" }, 0.3); if (!on && d.hook) handFree(1, 0.4); if (on && Math.random() < 0.06) sfx("rattle", at, 0.3); d.hook = on; if (!d.open) WATCH.panelTo = k * 0.3; } }); // prettier-ignore
 }
 // he sits down on the deck across from the slot, the lamp in his lap: through it you see his face, listening
@@ -224,33 +224,32 @@ const watchWallTalk = J => ({
   start: "a",
   nodes: {
     a: {
-      say: ["I heard him. Through the wall. Eleven days.", "A search like that has a paper under it. Somebody signs."],
+      say: ["I heard him, through the wall. Eleven days.", "We made something for the guards, once. It finds people behind walls."],
       opts: [
-        ["You signed it?", "sign"],
-        ["He should have held on to the pipe", "pipe"],
-        ["I've done that knocking. Three men, four minutes a ship", "guard", () => (J.d.friend = 1), { need: () => isFrom("guard"), tag: "Guard" }],
-        ["My house had men who went along the walls", "ring", () => (J.d.friend = 1), { need: () => isFrom("fallen"), tag: "Fallen house" }],
-        ["Leave it. He's gone", "gone"],
+        ["So you helped them find him", "kill", () => (J.d.friend = -1)],
+        ["You couldn't have known", "soft"],
+        ["Now you know. Ask, next time", "know", () => (J.d.friend = 1), { need: () => !isFrom("guard") && !isFrom("fallen") }],
+        ["I was a guard. I did that knocking", "guard", () => (J.d.friend = 1), { need: () => isFrom("guard"), tag: "Guard" }],
+        ["My family paid for searches like that", "ring", () => (J.d.friend = 1), { need: () => isFrom("fallen"), tag: "Fallen house" }],
+        ["(Say nothing)", "gone"],
       ],
     },
-    sign: { say: ["I signed four hundred. They came in a tray, with my cup.", "Nobody ever wrote on the back how long it took."], opts: [["You're in the wall now. You know how long", "know", () => (J.d.friend = 1)], ["So it was you who killed him", "kill", () => (J.d.friend = -1)], ["You couldn't have known", "soft"]] },
-    pipe: { say: ["You try it. Eleven days, with your hand shut."] },
-    guard: { say: ["Then we did it together, you and I. I sat, and you walked.", "...Show me later how it's done. I'd like to know what I signed."] },
-    ring: { say: ["I know. I had them from your house, some years.", "They were very good at it."] },
-    gone: { say: ["Yes. That's what the paper says too."] },
-    know: { say: ["Yes. That's a fair thing to say to me."] },
+    guard: { say: ["Then we did it together. I built it, and you carried it."] },
+    ring: { say: ["Then we both slept well, back then."] },
+    gone: { say: ["...I never asked what it was for."] },
+    know: { say: ["Yes. That's fair."] },
     kill: { say: ["...Yes."] },
-    soft: { say: ["I could have asked. It's the smallest thing there is, asking."] },
+    soft: { say: ["I could have asked. It's one question."] },
   },
 }); // prettier-ignore
 addCrossJob("knock", {
   watch: 1, order: 2, gap: 24, wait: 75,
-  line: J => (J.st === "sign" ? (J.t > 4 ? "Something knocked in the hull" : "") : J.d.s === "knock" ? "It answers. Look behind the wall" : ""),
+  line: J => (J.st === "sign" ? (J.t > 4 ? "Something knocked in the wall. Knock back" : "") : J.d.s === "knock" ? "Something answers. Pull the panel off the wall" : ""),
   mark: J => (J.st === "sign" || J.d.s === "knock" ? [-1.32, 0.8, -2.06] : null),
   sign: J => {
     J.d.s = "sign";
     watchKnock();
-    crossSeq(J, [[1.6, () => { crossManDo(null); const m = crossMan(); m && personLook(m, [-1.32, 0.9, -2.1]); watchSay("That wasn't us.", 1.8); }], [5, () => HELM.on && hudTell("Three knocks, behind you, in the hull.", 3)], [14, () => watchKnock(0.9)], [17, () => watchSay("Three again. I counted.", 2)], [32, () => watchKnock(0.9)], [50, () => watchKnock(0.7)]]); // prettier-ignore
+    crossSeq(J, [[1.6, () => { crossManDo(null); const m = crossMan(); m && personLook(m, [-1.32, 0.9, -2.1]); watchSay("That wasn't us.", 1.8); }], [5, () => HELM.on && hudTell("Three knocks, in the wall behind you.", 3)], [14, () => watchKnock(0.9)], [17, () => watchSay("There it is again.", 2)], [32, () => watchKnock(0.9)], [50, () => watchKnock(0.7)]]); // prettier-ignore
   },
   start: J => {
     J.d.n = 0;
@@ -282,22 +281,22 @@ addCrossJob("knock", {
     W.shiver = 1;
     if (typeof score === "function") score("none", 0.5);
     const wall = voiceAt("Him", "through the wall", [CRAWL.x, 1.2, -1.7], "man"); // prettier-ignore
-    crossSeq(J, [[0.95, () => (mute ? sfx("adheart", null, 0.7) : watchKnock(1))], [2.6, () => say({ ...wall, voice: (crossMan() || {}).voice }, mute ? "...Nothing. I knocked and there's nobody. Are you in there?" : "It's me. It's only me. I'm sorry.", 2)], [5.4, () => (say({ ...wall, voice: (crossMan() || {}).voice }, mute ? "You held it. You'd have lived. He let go." : "I knocked, and it knocked back. That's how they had him.", 2.6), (d.shade = 1), watchToWall(false))], [8, () => (stageActStop(), handFree(1, 0.5), (d.s = "choose"), hudTell("The pipe by your feet gives every knock back. His blanket lies under it.", 5))]]); // prettier-ignore
+    crossSeq(J, [[0.95, () => (mute ? sfx("adheart", null, 0.7) : watchKnock(1))], [2.6, () => say({ ...wall, voice: (crossMan() || {}).voice }, mute ? "Are you in there? I knocked, and I heard nothing." : "It's only me. I'm sorry.", 2)], [5.4, () => (say({ ...wall, voice: (crossMan() || {}).voice }, mute ? "You held the pipe. He let it go." : "I knocked, and the pipe knocked back. That's how they found him.", 2.6), (d.shade = 1), watchToWall(false))], [8, () => (stageActStop(), handFree(1, 0.5), (d.s = "choose"), hudTell("The loose pipe by your feet knocks back. Wrap the blanket round it, and this is a good hiding place.", 5))]]); // prettier-ignore
   },
   uses: [
     { at: [-1.2, 1.18, -2.05], near: 2.1, say: J => (J.st === "sign" || (J.d.s === "knock" && !J.d.open && !(J.d.can && watchLow())) ? "Knock back" : ""), touch: { at: [-1.2, 1.18, -2.05], n: [0, 0, 1], form: "fist", raps: 2, d: 0.6 }, // prettier-ignore
-      go: J => { J.take(); const n = (J.d.n = (J.d.n || 0) + 1); crossSeq(J, [[0.95, () => watchKnock()], [2.7, () => watchSay(n === 1 ? "Don't. ...It answered you." : n === 2 ? "Two, you gave it. It says three. It always says three." : "It isn't counting. It only knows the one thing.", 2.6)], [4.5, () => (J.d.can || watchPanel(J), (J.d.can = true))]]); } }, // prettier-ignore
+      go: J => { J.take(); const n = (J.d.n = (J.d.n || 0) + 1); crossSeq(J, [[0.95, () => watchKnock()], [2.7, () => watchSay(n === 1 ? "...It answered you." : n === 2 ? "It always knocks three times." : "Open it. I'll hold the light.", 2.6)], [4.5, () => (J.d.can || watchPanel(J), (J.d.can = true))]]); } }, // prettier-ignore
     { at: [-1.34, 0.4, -2.18], near: 2.0, say: J => (J.d.hole && J.d.s === "knock" ? "Crawl in" : ""), go: J => watchIn(J) },
-    { at: [-0.62, 0.36, -2.42], near: 1.2, say: J => (J.d.s === "in" && J.d.shut && !J.d.played ? "Press the light" : ""), touch: { at: [-0.595, 0.37, -2.44], n: [0, 1, 0], form: "press", hold: 0.3, s: -1, stand: [CRAWL.x, CRAWL.z] }, // prettier-ignore
+    { at: [-0.62, 0.36, -2.42], near: 1.2, say: J => (J.d.s === "in" && J.d.shut && !J.d.played ? "Play the recording" : ""), touch: { at: [-0.595, 0.37, -2.44], n: [0, 1, 0], form: "press", hold: 0.3, s: -1, stand: [CRAWL.x, CRAWL.z] }, // prettier-ignore
       go: J => { J.d.played = J.d.tape = true; J.d.line = 0; J.d.wait = 1; sfx("switch", WATCH_STRIP.at, 0.6); } }, // prettier-ignore
-    { at: [-1.9, 0.5, -2.3], near: 1.3, say: J => (J.d.s === "choose" ? "Wrap his blanket round the pipe" : ""), touch: { at: [-1.75, 0.58, -2.4], n: [0, 1, 0], form: "take", hold: 0.8, s: 1, stand: [CRAWL.x, CRAWL.z] }, // prettier-ignore
-      go: J => { J.d.s = "wrap"; J.d.wall = "packed"; WATCH.crawl.wrapped = true; sfx("cloth", [-1.9, 0.6, -2.4], 1); crossSeq(J, [[1.3, () => sfx("knocks", [CRAWL.x, 0.9, -2.0], 0.7)], [3, () => watchSay("Nothing. Now it's a wall.", 2)], [3.6, () => watchOut(J, () => watchAfter(J))]]); }, // prettier-ignore
-      say2: J => (J.d.s === "choose" && isFrom("tinker") ? "Lead its end off to the stern (Tinker)" : ""), go2: J => { J.d.s = "wrap"; J.d.wall = "rigged"; sfx("rattle", [-1.9, 0.6, -2.4], 0.7); crossSeq(J, [[1.6, () => sfx("knocks", [CRAWL.x, 0.9, -2.0], 0.7)], [2.8, () => sfx("crossknock", [-6, 0.5, 0.9], 1)], [4.6, () => watchSay("It came from the drive! ...They'd take the drive apart.", 2.6)], [5.4, () => watchOut(J, () => watchAfter(J))]]); } }, // prettier-ignore
+    { at: [-1.9, 0.5, -2.3], near: 1.3, say: J => (J.d.s === "choose" ? "Wrap the blanket round the pipe" : ""), touch: { at: [-1.75, 0.58, -2.4], n: [0, 1, 0], form: "take", hold: 0.8, s: 1, stand: [CRAWL.x, CRAWL.z] }, // prettier-ignore
+      go: J => { J.d.s = "wrap"; J.d.wall = "packed"; WATCH.crawl.wrapped = true; sfx("cloth", [-1.9, 0.6, -2.4], 1); crossSeq(J, [[1.3, () => sfx("knocks", [CRAWL.x, 0.9, -2.0], 0.7)], [3, () => watchSay("I hear nothing now. It's a good hiding place.", 2)], [3.6, () => watchOut(J, () => watchAfter(J))]]); }, // prettier-ignore
+      say2: J => (J.d.s === "choose" && isFrom("tinker") ? "Make it knock at the other end of the ship (Tinker)" : ""), go2: J => { J.d.s = "wrap"; J.d.wall = "rigged"; sfx("rattle", [-1.9, 0.6, -2.4], 0.7); crossSeq(J, [[1.6, () => sfx("knocks", [CRAWL.x, 0.9, -2.0], 0.7)], [2.8, () => sfx("crossknock", [-6, 0.5, 0.9], 1)], [4.6, () => watchSay("That came from the engine! ...They'd look there first.", 2.6)], [5.4, () => watchOut(J, () => watchAfter(J))]]); } }, // prettier-ignore
     { at: [CRAWL.x, 0.47, -2.1], near: 1.0, say: J => (J.d.s === "choose" ? "Leave it as it was. Get out" : J.d.s === "in" && J.d.shut ? "Get out" : ""), go: J => { J.d.wall = "left"; watchOut(J, () => watchAfter(J)); } }, // prettier-ignore
   ],
   ends: {
     packed: { facts: { "cross.wall": "packed" } }, rigged: { facts: { "cross.wall": "rigged" } }, left: { facts: { "cross.wall": "left" } },
-    passed: { say: ["It stopped. I don't like that better.", 2.4] },
+    passed: { say: ["It stopped.", 2.4] },
   },
   stop: J => { stageActStop(); crossFace(0); WATCH.panelTo = 0; CROSS.eye = null; WATCH.crawl.lamp.on = WATCH.crawl.slit.on = 0; for (const l of WATCH.crawl.ends) l.on = 0; watchLamp(false); crossFriend(J.d.friend); if (typeof score === "function") score("wonder", 6); }, // prettier-ignore
 }); // prettier-ignore
@@ -326,20 +325,20 @@ const watchSoot = (at, n = 26) => WATCH.air.soot.slice(0, n).forEach((s, i) => {
 const watchCartAt = (at, tilt = 0) => { const A = WATCH.air; for (const m of [A.cart, A.clean]) (spacePose(m.mat, at[0], at[1], at[2], 0, tilt, 0), (m.at[0] = at[0]), (m.at[1] = at[1]), (m.at[2] = at[2])); }; // prettier-ignore
 addCrossJob("air", {
   watch: 2, order: 2, gap: 30, wait: 55,
-  line: J => (J.st === "sign" ? (J.t > 7 ? "The air has gone stale. The fan by the bunk" : "") : { dark: "Heat, or the forward guns", pull: "Pull out the cartridge", soot: "Knock the soot out of it", home: "Put it back, clean side out", go: "Start the fan" }[J.d.s] || ""),
+  line: J => (J.st === "sign" ? (J.t > 7 ? "The air is bad. Look at the fan by your bed" : "") : { lid: "Look at the air filter", dark: "Switch something off: the heat, or the front guns", wait: "Pull out the filter", pull: "Pull out the filter", soot: "Knock the filter clean", home: "Put the filter back", go: "Start the fan" }[J.d.s] || ""),
   mark: J => (J.st === "sign" || J.d.s === "lid" ? [SCRUB.x, 1.1, SCRUB.z] : null),
   sign: J => {
     J.d.air = 1;
     WATCH.fan = 0;
     crossLight(0.6, 4);
     sfx("lightsOut", WATCH.air.fan.at, 0.4);
-    crossSeq(J, [[3.5, () => sfx("adgrunt", (crossMan() || {}).pos, 0.4)], [5.2, () => watchSay("Do you taste that? Like a coin on your tongue.", 2.6)], [18, () => HELM.on && hudTell("Something behind you has stopped turning. The air is thick.", 4)], [30, () => watchSay("The fan's stopped. That's her lung, isn't it?", 2.6)]]); // prettier-ignore
+    crossSeq(J, [[3.5, () => sfx("adgrunt", (crossMan() || {}).pos, 0.4)], [5.2, () => watchSay("The air tastes strange. Do you taste it?", 2.6)], [18, () => HELM.on && hudTell("The air is bad. The fan behind you has stopped.", 4)], [30, () => watchSay("The fan stopped. That's our air, isn't it?", 2.6)]]); // prettier-ignore
   },
   // you let it be: he does it by himself, by hand, and gives up the heat
   pass: J => {
     J.d.s = "his";
     watchGo([["walk", crossWay(crossMan(), SCRUB.stand[0], SCRUB.stand[1]), 1.1, Math.PI], ["touch", 1, [-5.9, 1.0, -0.4], [-1, 0, 0], 0.6]]);
-    crossSeq(J, [[1, () => watchSay("Then I will.", 1.4)], [9, () => (factSet("cross.heat", "off"), sfx("locked", SCRUB.cart, 1))], [12, () => sfx("adgrunt", SCRUB.cart, 1)], [13, () => watchSay("It's hot. Why is it hot!", 2)], [18, () => ((WATCH.fan = 1), crossLight(1, 2))], [21, () => J.end("passed")]]); // prettier-ignore
+    crossSeq(J, [[1, () => watchSay("Then I will.", 1.4)], [9, () => (factSet("cross.heat", "off"), sfx("locked", SCRUB.cart, 1))], [12, () => sfx("adgrunt", SCRUB.cart, 1)], [13, () => watchSay("It's hot! It burned my hands.", 2)], [18, () => ((WATCH.fan = 1), crossLight(1, 2))], [21, () => J.end("passed")]]); // prettier-ignore
   },
   start: J => {
     const d = J.d;
@@ -348,7 +347,7 @@ addCrossJob("air", {
     sfx("locker", WATCH.air.lid.at, 0.8);
     if (typeof score === "function") score("dread", 3);
     watchGo([["walk", crossWay(crossMan(), SCRUB.he[0], SCRUB.he[1]), 1.15, SCRUB.he[2]], ["call", () => watchLamp(true, [-5.95, 1.05, -0.45])], ["look", [-5.95, 1.0, -0.45]]]);
-    crossSeq(J, [[2.6, () => watchSay("Choked black. When did anybody last look in here?", 2.4)], [6.4, () => ((d.s = "dark"), watchSay("She can't pull a clean one through on what she has left. Something goes dark. The heat, or the forward guns.", 4.4))]]); // prettier-ignore
+    crossSeq(J, [[2.6, () => watchSay("The filter is black. That's why we can't breathe.", 2.4)], [6.4, () => ((d.s = "dark"), watchSay("The fan needs more power to start. You have to switch something off.", 3.6))]]); // prettier-ignore
   },
   tick: (dt, J) => {
     const d = J.d, A = WATCH.air, man = crossMan(); // prettier-ignore
@@ -367,11 +366,11 @@ addCrossJob("air", {
     if (!d.sank && ["soot", "home"].includes(d.s) && d.air < 0.8 && man) {
       d.sank = 1;
       crossFace(1.5, [-0.5, 0.12, -0.3]);
-      watchSay("I'm only... sitting down.", 2);
+      watchSay("I'm just... sitting down a moment.", 2);
       man.crouchWant = 1;
       man.dropWant = 0.5;
       const it = SCENES.items.watchlamp;
-      crossSeq(J, [[1.1, () => { if (it) (itemPut(it, [-5.2, 0.075, 0.42], 0), (it.by = null), (man.arms[1].holding = null)); WATCH.lampTo = [-5.95, 0.75, -0.3]; armRest(man, 1, 0.6); sfx("clank", man.pos, 0.6); }], [2.6, () => hudTell("He's going under. There is one mask, on the hook.", 4)]]); // prettier-ignore
+      crossSeq(J, [[1.1, () => { if (it) (itemPut(it, [-5.2, 0.075, 0.42], 0), (it.by = null), (man.arms[1].holding = null)); WATCH.lampTo = [-5.95, 0.75, -0.3]; armRest(man, 1, 0.6); sfx("clank", man.pos, 0.6); }], [2.6, () => hudTell("He can't breathe. There is one mask, on the hook.", 4)]]); // prettier-ignore
     }
     if (d.air <= 0 && !d.out) {
       // you go down as well; the rest is his
@@ -381,25 +380,25 @@ addCrossJob("air", {
       d.s = "over";
       sfx("bodyFall", null, 0.9);
       stageFade(0, 0.8);
-      crossSeq(J, [[2.4, () => sfx("clank", null, 0.4)], [3.6, () => sfx("adgrunt", null, 0.7)], [5, () => { WATCH.fan = 1; crossLight(1, 0.1); watchCartAt(SCRUB.cart); A.clean.hidden = false; d.lid = 0; if (!fact("cross.heat") && !fact("cross.guns")) factSet("cross.heat", "off"); A.mask.hidden = true; watchLamp(false); if (man) (delete SCENES.actors.man, (man.crouchWant = 0.8), (man.dropWant = 0), personPlace(man, -4.2, -0.1, Math.PI + 0.4), personLook(man, "you")); if (HANDS.hold) HANDS.hold = null; CROSS.dim = CROSS.dimTo = 1; const e = -0.42; bodyPose([[0, -5.0, 0.34, e, 0.1, 0.3, 1.1], [1.3, -5.0, 0.4, e, 0.15, 0.25, 0.8], [2.2, -5.0, 0.9, e, 0.2, 0.1, 0.1], [2.9, -5.0, WALK.eye - 0.028, e, 0.2, 0, 0]], null); BODY.pose.legs = [[0, -4.6, 0.2, -0.45, -4.2, 0.1, -0.5, 1], [1.3, -4.6, 0.2, -0.45, -4.2, 0.1, -0.5, 1], [2.2, -4.95, 0.45, -0.45, -4.7, 0.1, -0.45, 0], [2.9, -5, 0.93, -0.42, -5, SELF.ankle, -0.42, 0]]; stageFade(1, 1.6); }], [7, () => watchSay("There you are. Breathe. No, slower. I did the rest.", 3)], [11, () => J.end("carried")]]); // prettier-ignore
+      crossSeq(J, [[2.4, () => sfx("clank", null, 0.4)], [3.6, () => sfx("adgrunt", null, 0.7)], [5, () => { WATCH.fan = 1; crossLight(1, 0.1); watchCartAt(SCRUB.cart); A.clean.hidden = false; d.lid = 0; if (!fact("cross.heat") && !fact("cross.guns")) factSet("cross.heat", "off"); A.mask.hidden = true; watchLamp(false); if (man) (delete SCENES.actors.man, (man.crouchWant = 0.8), (man.dropWant = 0), personPlace(man, -4.2, -0.1, Math.PI + 0.4), personLook(man, "you")); if (HANDS.hold) HANDS.hold = null; CROSS.dim = CROSS.dimTo = 1; const e = -0.42; bodyPose([[0, -5.0, 0.34, e, 0.1, 0.3, 1.1], [1.3, -5.0, 0.4, e, 0.15, 0.25, 0.8], [2.2, -5.0, 0.9, e, 0.2, 0.1, 0.1], [2.9, -5.0, WALK.eye - 0.028, e, 0.2, 0, 0]], null); BODY.pose.legs = [[0, -4.6, 0.2, -0.45, -4.2, 0.1, -0.5, 1], [1.3, -4.6, 0.2, -0.45, -4.2, 0.1, -0.5, 1], [2.2, -4.95, 0.45, -0.45, -4.7, 0.1, -0.45, 0], [2.9, -5, 0.93, -0.42, -5, SELF.ankle, -0.42, 0]]; stageFade(1, 1.6); }], [7, () => watchSay("There you are. Breathe. Slowly. I did the rest.", 3)], [11, () => J.end("carried")]]); // prettier-ignore
     }
   },
   uses: () => {
-    const dark = (what, z) => ({ at: [-6.0, 1.82, z], near: 1.95, say: J => (J.d.s === "dark" ? (what === "heat" ? "Pull the heat" : what === "guns" ? "Pull the forward guns" : "") : ""), touch: { at: () => [-5.95, 1.86, z], n: [1, 0, 0], form: "grip", hold: 0.5, d: 0.62 }, go: J => watchDark(J, what) }); // prettier-ignore
+    const dark = (what, z) => ({ at: [-6.0, 1.82, z], near: 1.95, say: J => (J.d.s === "dark" ? (what === "heat" ? "Switch off the heat" : what === "guns" ? "Switch off the front guns" : "") : ""), touch: { at: () => [-5.95, 1.86, z], n: [1, 0, 0], form: "grip", hold: 0.5, d: 0.62 }, go: J => watchDark(J, what) }); // prettier-ignore
     return [
-      { at: [SCRUB.x, 1.0, SCRUB.z], near: 2.0, say: J => (J.st === "sign" && J.t > 5 && !J.passing ? "Open her lung" : ""), touch: { at: [SCRUB.x + 0.03, 0.92, -0.4], n: [1, 0, 0], form: "hook", hold: 0.5 }, go: J => J.take() },
+      { at: [SCRUB.x, 1.0, SCRUB.z], near: 2.0, say: J => (J.st === "sign" && J.t > 5 && !J.passing ? "Open the air filter" : ""), touch: { at: [SCRUB.x + 0.03, 0.92, -0.4], n: [1, 0, 0], form: "hook", hold: 0.5 }, go: J => J.take() },
       dark("heat", -0.72), dark("guns", -0.4),
-      { at: [-6.0, 1.2, 0.0], near: 1.9, say: J => (J.d.s === "dark" && isFrom("tinker") ? "Take a little from everything (Tinker)" : ""), touch: { at: [-6.0, 1.3, 0.02], n: [1, 0, 0], form: "take", hold: 0.9 }, go: J => watchDark(J, "bridge") }, // prettier-ignore
+      { at: [-6.0, 1.2, 0.0], near: 1.9, say: J => (J.d.s === "dark" && isFrom("tinker") ? "Take a little power from everything (Tinker)" : ""), touch: { at: [-6.0, 1.3, 0.02], n: [1, 0, 0], form: "take", hold: 0.9 }, go: J => watchDark(J, "bridge") }, // prettier-ignore
       { at: SCRUB.cart, near: 1.9, say: J => (J.d.s === "pull" ? "Pull it out" : ""), touch: { at: [-5.86, 0.93, -0.55], n: [1, 0, 0], form: "take", hold: 0.35, s: 1 }, go: J => { J.d.s = "soot"; sfx("adtear", SCRUB.cart, 0.35); handsGrab(1, WATCH.air.cart, true); watchSoot([-5.8, 0.9, -0.55], 12); } }, // prettier-ignore
-      { at: [-5.3, 0.12, -0.45], near: 2.0, say: J => (J.d.s === "soot" && !BODY.pose ? (J.d.bangs ? "Again" : "Knock it on the deck") : ""), go: J => watchBang(J) },
-      { at: [-5.95, 0.93, -0.5], near: 1.9, say: J => (J.d.s === "home" ? "Push it home" : ""), touch: { at: [-5.84, 0.93, -0.55], n: [1, 0, 0], form: "take", hold: 0.3, s: 1 }, go: J => { HANDS.hold = null; WATCH.air.clean.hidden = false; watchCartAt(SCRUB.cart); J.d.s = "go"; sfx("doorShut", SCRUB.cart, 0.5); } }, // prettier-ignore
-      { at: [-5.92, 1.12, 0.28], near: 1.9, say: J => (J.d.s === "go" ? "Start it" : ""), touch: { at: [-5.92, 1.05, 0.28], n: [1, 0, 0], form: "grip", hold: 0.5 }, go: J => watchStart(J) }, // prettier-ignore
-      { at: [-6.0, 1.42, 0.44], near: 2.0, say: J => (J.d.sank && !J.d.mask && !J.d.out ? "Take the mask" : ""), touch: { at: [-5.97, 1.4, 0.44], n: [1, 0, 0], form: "take", hold: 0.3, s: -1 }, go: J => { J.d.mask = "held"; WATCH.air.mask.hidden = true; sfx("pickup", null, 0.7); hudTell("One mask.", 2); } }, // prettier-ignore
+      { at: [-5.3, 0.12, -0.45], near: 2.0, say: J => (J.d.s === "soot" && !BODY.pose ? (J.d.bangs ? "Again" : "Knock it on the floor") : ""), go: J => watchBang(J) },
+      { at: [-5.95, 0.93, -0.5], near: 1.9, say: J => (J.d.s === "home" ? "Push it back in" : ""), touch: { at: [-5.84, 0.93, -0.55], n: [1, 0, 0], form: "take", hold: 0.3, s: 1 }, go: J => { HANDS.hold = null; WATCH.air.clean.hidden = false; watchCartAt(SCRUB.cart); J.d.s = "go"; sfx("doorShut", SCRUB.cart, 0.5); } }, // prettier-ignore
+      { at: [-5.92, 1.12, 0.28], near: 1.9, say: J => (J.d.s === "go" ? "Start the fan" : ""), touch: { at: [-5.92, 1.05, 0.28], n: [1, 0, 0], form: "grip", hold: 0.5 }, go: J => watchStart(J) }, // prettier-ignore
+      { at: [-6.0, 1.42, 0.44], near: 2.0, say: J => (J.d.sank && !J.d.mask && !J.d.out ? "Take the mask" : ""), touch: { at: [-5.97, 1.4, 0.44], n: [1, 0, 0], form: "take", hold: 0.3, s: -1 }, go: J => { J.d.mask = "held"; WATCH.air.mask.hidden = true; sfx("pickup", null, 0.7); hudTell("Put it on him, or wear it yourself.", 2); } }, // prettier-ignore
       { at: () => { const m = crossMan(); return m ? [m.pos[0], m.neck.p[1], m.pos[2]] : [0, -9, 0]; }, near: 2.1, say: J => (J.d.mask === "held" ? "Put it on him" : ""), say2: J => (J.d.mask === "held" ? "Wear it yourself" : ""), go: J => watchMask(J, "man"), go2: J => watchMask(J, "you") }, // prettier-ignore
     ];
   },
   ends: {
-    mended: { friend: 2 }, quick: { friend: 0, say: ["You were quick. I was... somewhere else.", 2.6] }, alone: { friend: -1 },
+    mended: { friend: 2 }, quick: { friend: 0, say: ["You were quick. I was nearly gone.", 2.6] }, alone: { friend: -1 },
     carried: { friend: 1, facts: { "cross.burnt": true } }, passed: { friend: -1, facts: { "cross.burnt": true }, say: ["It's done. Don't get up.", 2.4] }, // prettier-ignore
   },
   stop: () => { const A = WATCH.air, m = crossMan(); crossFace(0); WATCH.fan = 1; CROSS.dimTo = 1; crossLight(1, 2); watchLamp(false); A.lid.at[1] = A.lid.mat[13] = 0.94; A.mask.hidden = false; A.mask.mat.set(matMove(-6.03, 1.4, 0.44)); if (m) ((m.crouchWant = 0), (m.dropWant = 0)); if (typeof score === "function") score("wonder", 8); }, // prettier-ignore
@@ -410,7 +409,7 @@ function watchDark(J, what) {
   if (what === "bridge") (factSet("cross.bridge", true), crossLight(0.45, 1.5), sfx("spark", [-6, 1.2, 0], 1));
   else factSet(what === "heat" ? "cross.heat" : "cross.guns", what === "heat" ? "off" : "dark");
   if (what === "heat") sfx("lightsOut", [-6, 1, 1], 0.8);
-  const words = { heat: "There goes the warm. Well. I've been colder in better rooms.", guns: "Then let's not meet anybody.", bridge: "...You just asked every lamp in her for a little. I never thought of asking." }[what];
+  const words = { heat: "It will get cold. But we can breathe.", guns: "Then let's hope we meet nobody.", bridge: "...A little from everything. That's clever." }[what];
   crossSeq(J, [[0.8, () => watchSay(words, 2.8)], [1.2, () => ((J.d.s = "pull"), WATCH.lampTo = [-5.95, 0.95, -0.5])]]); // prettier-ignore
 }
 // down with it, one hard blow on the grating, and up: each blow is yours. Three do it
@@ -426,7 +425,7 @@ function watchMask(J, who) {
   J.d.mask = "on";
   J.d.worn = who;
   sfx("adhiss", null, 0.4);
-  if (who === "you") return void (hudTell("The rubber tastes of somebody else. You can breathe.", 3.4), man && ((man.dropWant = 0.8), (man.shut = true)));
+  if (who === "you") return void (hudTell("You can breathe. He can't.", 3.4), man && ((man.dropWant = 0.8), (man.shut = true)));
   if (!man) return;
   WATCH.air.mask.hidden = false;
   man.dropWant = 0;
@@ -451,7 +450,7 @@ function watchStart(J) {
   crossLight(fact("cross.bridge") ? 0.8 : 1.15, 2.5);
   CROSS.dimTo = 1;
   const man = crossMan(), how = d.worn === "man" ? "mended" : d.worn === "you" ? "alone" : d.sank ? "quick" : "quick"; // prettier-ignore
-  crossSeq(J, [[1.6, () => { d.face = false; WATCH.air.mask.hidden = true; if (man) ((man.crouchWant = 0), (man.shut = false), (man.dropWant = 0), personLook(man, "you")); }], [3.4, () => { if (!man || how === "quick") return J.end(how); talkOpen(man, how === "mended" ? { start: "a", nodes: { a: { say: ["There was one mask.", "I sat at a table with eleven people who would all have kept it."], opts: [["You were holding the lamp", "b"], ["I needed you awake", "c"], ["Don't make it more than it was", "d"]] }, b: { say: ["Yes. That's what I'll tell people. I held the lamp."] }, c: { say: ["That's what I told myself about people, too. It isn't always a lie."] }, d: { say: ["No. All right. ...Thank you."] } } } : { start: "a", nodes: { a: { say: ["There was one mask, wasn't there.", "I heard you put it on."], opts: [["Somebody had to stay awake", "b"], ["You'd have done the same", "c"], ["Yes", "d"]] }, b: { say: ["That's true. I'd have written it down just like that."] }, c: { say: ["A month ago. Yes."] }, d: { say: ["Good. Don't explain it. It's better when nobody explains it."] } } }, () => J.end(how)); }]]); // prettier-ignore
+  crossSeq(J, [[1.6, () => { d.face = false; WATCH.air.mask.hidden = true; if (man) ((man.crouchWant = 0), (man.shut = false), (man.dropWant = 0), personLook(man, "you")); }], [3.4, () => { if (!man || how === "quick") return J.end(how); talkOpen(man, how === "mended" ? { start: "a", nodes: { a: { say: ["There was one mask. You gave it to me."], opts: [["You needed it more", "b"], ["I can't lose you now", "c"], ["(Say nothing)", "d"]] }, b: { say: ["Nobody I worked with would have done that."] }, c: { say: ["No. Not before we arrive. ...Thank you, still."] }, d: { say: ["...Thank you."] } } } : { start: "a", nodes: { a: { say: ["There was one mask. I heard you put it on."], opts: [["Somebody had to stay awake", "b"], ["You'd have done the same", "c"], ["(Say nothing)", "d"]] }, b: { say: ["That's true. I'd have said that too."] }, c: { say: ["Once. Yes."] }, d: { say: ["...At least you don't lie about it."] } } }, () => J.end(how)); }]]); // prettier-ignore
 }
 
 // ---------- 3. the sweep ----------
@@ -505,7 +504,7 @@ function watchCup(J, d, dt) {
   if (go && !d.cupAct) d.cupAct = stageAct({ say: "Hold the cup", at, near: 1.5, secs: 1e6, most: SWEEP.hold * 0.62, tick: (k, on) => { if (on && !d.cupHeld) handTouch(1, { at, n: [0, 0.3, 1], form: "round" }, 0.3); if (!on && d.cupHeld) handFree(1, 0.4); d.cupHeld = on; }, done: () => (handFree(1, 0.4), (d.cupHeld = false), (d.cupAct = null), (d.cupDone = true)) }); // prettier-ignore
   if (!go || d.cupHeld || d.cupDone) return;
   d.cup = (d.cup || 0) + dt / 6.5;
-  if ((d.cupT = (d.cupT || 0) - dt) < 0) ((d.cupT = 0.7), sfx("rattle", at(), 0.25), d.cup > 0.3 && !d.cupSaid && ((d.cupSaid = true), watchSay("The cup.", 1.2)));
+  if ((d.cupT = (d.cupT || 0) - dt) < 0) ((d.cupT = 0.7), sfx("rattle", at(), 0.25), d.cup > 0.3 && !d.cupSaid && ((d.cupSaid = true), watchSay("The cup! Hold it.", 1.2)));
   if (d.cup < 1) return;
   WATCH.cupDown = d.fell = true;
   stageActStop();
@@ -517,7 +516,7 @@ function watchCup(J, d, dt) {
 const watchHail = (t, secs) => stageSub(t, WATCH_CUTTER, secs);
 addCrossJob("sweep", {
   watch: 3, order: 2, gap: 22, wait: 1e9,
-  line: J => { if (J.d.s === "ask") return "They want an answer. The grille by the helm"; const d = J.d, n = Math.max(0, Math.ceil(SWEEP.look - (d.t || 0))); return d.s !== "come" || (d.t || 0) < 7 ? (d.s === "beam" ? (d.dead ? "Don't move while it is on you" : "") : "") : d.dead ? `Get down, out of its way. ${n}` : `Its light is here in ${n}`; }, // prettier-ignore
+  line: J => { if (J.d.s === "ask") return "The patrol wants an answer. The radio by the helm"; const d = J.d, n = Math.max(0, Math.ceil(SWEEP.look - (d.t || 0))); return d.s !== "come" || (d.t || 0) < 7 ? (d.s === "beam" ? (d.dead ? "Don't move while the light is on you" : "Wait till the light has gone by") : "") : d.dead ? `Get out of the light's way. ${n}` : d.hid ? `He is hidden. The light comes in ${n}` : `Hide him, or answer the patrol. ${n}`; }, // prettier-ignore
   mark: J => (J.d.s === "ask" && !HELM.on ? [0.34, 1.4, -1.5] : J.d.s === "come" && !J.d.hid && !J.d.dead && fact("cross.wall") ? [CRAWL.x, 0.5, -2.06] : null),
   sign: J => {
     Object.assign(J.d, { s: "come", t: 0, pass: 1, moved: 0, warm: fact("cross.heat") !== "off" });
@@ -525,7 +524,7 @@ addCrossJob("sweep", {
     WATCH.dead = false;
     sfx("shipalarm", null, 0.4);
     if (typeof score === "function") score("dread", 2);
-    crossSeq(J, [[1.6, () => watchHail("Small craft on the lane. Hold as you are. We are going to look at you.")], [2.2, () => { crossManDo(null); const m = crossMan(); if (m) (watchGo([["walk", crossWay(m, -1.5, -0.35), 1.2, -2.2]]), personLook(m, "you")); }], [6.6, () => watchSay(HELM.on ? "Patrol. If they count two, somebody sells it. Get up, or talk to them." : "Patrol. If they count two of us, somebody will sell that.", 3.4)], [11, () => hudTell(fact("cross.wall") ? "Its light sees what it falls on. Put him in the wall, shut the slot, kill her lamps by the bunk, or talk to them at the helm." : "Its light sees what it falls on. Hide him, shut the slot, kill her lamps by the bunk, or talk to them at the helm.", 6)]]); // prettier-ignore
+    crossSeq(J, [[1.6, () => watchHail("Small ship. This is a patrol. Stop, and let us look at you.")], [2.2, () => { crossManDo(null); const m = crossMan(); if (m) (watchGo([["walk", crossWay(m, -1.5, -0.35), 1.2, -2.2]]), personLook(m, "you")); }], [6.6, () => watchSay("They mustn't see me. Whoever hunts me pays them.", 3.4)], [11, () => hudTell(fact("cross.wall") ? "Hide him in the wall. Or switch everything off, by your bed. Or talk to them, at the helm." : "Hide him behind the cargo. Or switch everything off, by your bed. Or talk to them, at the helm.", 6)]]); // prettier-ignore
   },
   tick: (dt, J) => {
     const d = J.d, man = crossMan(), B = WATCH.beam; // prettier-ignore
@@ -544,7 +543,7 @@ addCrossJob("sweep", {
       if (d.dead) watchCup(J, d, dt);
       // he breathes, down there, when it is on him
       if (d.dead && man && !man.hidden && !d.hush && d.b > SWEEP.hold * 0.45) ((d.hush = true), man.shut = true, sfx("adbreath", man.pos, 0.25)); // prettier-ignore
-      if (d.dead && d.moved > 0.35 && !d.caught) { d.caught = true; d.s = "back"; d.b2 = 0; B.lamps[0].on = B.lamps[1].on = 0; crossSeq(J, [[0.5, () => watchHail("There. Something moved in there. Put your lamps on.")], [4.4, () => watchTalk(J)]]); return; } // prettier-ignore
+      if (d.dead && d.moved > 0.35 && !d.caught) { d.caught = true; d.s = "back"; d.b2 = 0; B.lamps[0].on = B.lamps[1].on = 0; crossSeq(J, [[0.5, () => watchHail("Something moved in there. Put your lights on.")], [4.4, () => watchTalk(J)]]); return; } // prettier-ignore
       if (!on) watchJudge(J);
     }
   },
@@ -559,11 +558,11 @@ addCrossJob("sweep", {
     if (d.s === "beam") for (let i = 1; i < 7; i++) { const u = i / 7; spaceSprite(0, lerp(x, S[0], u), lerp(y, S[1], u), lerp(z, S[2], u), lerp(x, S[0], u), lerp(y, S[1], u), lerp(z, S[2], u), 4 + 5 * u, 0.1, 0.12, 0.14, 1); } // prettier-ignore
   },
   uses: () => [
-    { at: [CRAWL.x, 0.62, -2.05], near: 2.1, say: J => (J.d.s === "come" && !J.d.hid && fact("cross.wall") ? "Put him in the wall" : ""), go: J => watchHide(J, "wall") },
-    { at: () => { const m = crossMan(); return m ? [m.pos[0], m.neck.p[1], m.pos[2]] : [0, -9, 0]; }, near: 2.0, say: J => (J.d.s === "come" && !J.d.hid && !J.d.dead ? (fact("cross.wall") ? "Into the wall with you" : "Behind the cargo with you") : ""), go: J => watchHide(J, fact("cross.wall") ? "wall" : "cargo") }, // prettier-ignore
-    { at: [-6.0, 1.84, 0.12], near: 2.0, say: J => (J.d.s === "come" && !J.d.dead ? "Kill everything that burns" : ""), touch: { at: [-5.95, 1.86, 0.12], n: [1, 0, 0], form: "grip", hold: 0.4 }, go: J => watchKill(J) }, // prettier-ignore
+    { at: [CRAWL.x, 0.62, -2.05], near: 2.1, say: J => (J.d.s === "come" && !J.d.hid && fact("cross.wall") ? "Hide him in the wall" : ""), go: J => watchHide(J, "wall") },
+    { at: () => { const m = crossMan(); return m ? [m.pos[0], m.neck.p[1], m.pos[2]] : [0, -9, 0]; }, near: 2.0, say: J => (J.d.s === "come" && !J.d.hid && !J.d.dead ? (fact("cross.wall") ? "Hide in the wall" : "Hide behind the cargo") : ""), go: J => watchHide(J, fact("cross.wall") ? "wall" : "cargo") }, // prettier-ignore
+    { at: [-6.0, 1.84, 0.12], near: 2.0, say: J => (J.d.s === "come" && !J.d.dead ? "Switch everything off" : ""), touch: { at: [-5.95, 1.86, 0.12], n: [1, 0, 0], form: "grip", hold: 0.4 }, go: J => watchKill(J) }, // prettier-ignore
     { at: [0.34, 1.4, -1.5], near: 1.9, say: J => (J.d.s === "ask" ? "Answer them" : J.d.s === "come" && !J.d.dead && J.d.t > 5 ? "Talk to them" : ""), touch: { at: [0.415, 1.475, -1.49], n: [0, 0, 1], form: "press", hold: 0.3 }, go: J => watchAnswer(J) }, // prettier-ignore
-    { at: [-2.35, 1.74, -2.05], near: 1.9, say: J => (J.d.s === "come" ? (WATCH.shutTo ? "Open the slot" : "Shut the slot") : ""), touch: { at: [-2.35, 1.72, -2.03], n: [0, 0, 1], form: "hook", hold: 0.5 }, go: () => ((WATCH.shutTo = WATCH.shutTo ? 0 : 1), sfx("rattle", [-2.35, 1.6, -2], 0.8), WATCH.shutTo && worldAfter(0.7, () => sfx("locker", [-2.35, 1.2, -2], 0.4))) }, // prettier-ignore
+    { at: [-2.35, 1.74, -2.05], near: 1.9, say: J => (J.d.s === "come" ? (WATCH.shutTo ? "Open the shutter" : "Shut the shutter") : ""), touch: { at: [-2.35, 1.72, -2.03], n: [0, 0, 1], form: "hook", hold: 0.5 }, go: () => ((WATCH.shutTo = WATCH.shutTo ? 0 : 1), sfx("rattle", [-2.35, 1.6, -2], 0.8), WATCH.shutTo && worldAfter(0.7, () => sfx("locker", [-2.35, 1.2, -2], 0.4))) }, // prettier-ignore
   ],
   ends: {
     dead: { friend: 1, facts: { "cross.seen": 0 } }, hid: { friend: 1, facts: { "cross.seen": 1 } }, word: { facts: { "cross.seen": 1 } }, rank: { facts: { "cross.seen": 2 } },
@@ -589,10 +588,10 @@ function watchHide(J, where) {
     const near = Math.abs(BODY.z + 1.62) < 0.75 && Math.abs(BODY.x - CRAWL.x) < 0.75, side = near ? BODY.x + (BODY.x > CRAWL.x ? -0.72 : 0.72) : CRAWL.x; // (you stand at the panel yourself: he comes beside you)
     WATCH.panelTo = 1;
     sfx("locker", [CRAWL.x, 0.5, -2.1], 0.6);
-    watchSay("Eleven days, he said. Come and get me sooner.", 2.2);
+    watchSay("Don't leave me in there.", 2.2);
     watchGo([["walk", crossWay(m, side, -1.62), 1.5, -Math.PI / 2], ["set", "crouchWant", 1], ["set", "leanWant", 0.6], ["wait", 0.9], ["call", () => watchInWall(m, 1)], ["wait", 0.5], ["call", () => ((WATCH.panelTo = 0), sfx("doorShut", [CRAWL.x, 0.4, -2], 0.5))]]); // prettier-ignore
   } else {
-    watchSay("I'm too old to be cargo.", 1.8);
+    watchSay("I'll be quiet.", 1.8);
     watchGo([["walk", crossWay(m, -4.36, -0.9), 1.5, 0.3], ["walk", [[-4.36, -1.35]], 0.7, 0.4], ["set", "crouchWant", 1], ["set", "dropWant", 0.4]]);
   }
 }
@@ -606,9 +605,9 @@ function watchKill(J) {
   HELM.kit.desk.on = 0.12;
   sfx("lightsOut", null, 0.8);
   sfx("locked", [-6, 1.8, 0.1], 1);
-  hudTell(d.warm ? "Dark. But she is still warm, and that shows from outside. It may come back a second time." : "Dark. And cold already. From outside she has been dead for years.", 5);
+  hudTell(d.warm ? "All dark. But the ship is still warm. They may look twice." : "All dark, and cold. From outside this is a dead ship.", 5);
   if (!m || d.hid) return;
-  watchSay("Then lie down and be dead. I'll show you, I've had practice.", 2.6);
+  watchSay("Now don't move.", 2.6);
   const f = seatFront(m, WATCH_NOOK);
   watchGo([["walk", crossWay(m, f[0], f[2]), 1.4, WATCH_NOOK.yaw], ["sit", WATCH_NOOK], ["lap", 0, 0.7], ["lap", 1, 0.7], ["look", [-2.35, 1.5, -4]], ["set", "dropWant", 0.25]]);
 }
@@ -617,15 +616,15 @@ function watchJudge(J) {
   const d = J.d;
   WATCH.beam.lamps[0].on = WATCH.beam.lamps[1].on = 0;
   if (d.dead) {
-    if ((d.warm || d.fell) && d.pass === 1) { d.pass = 2; d.s = "again"; d.moved = Math.min(d.moved, 0.1); return crossSeq(J, [[1, () => watchHail(d.fell ? "Something fell, in there. Go over her again." : "No lamps. No drive. But she's warm. Go over her again.")], [4.6, () => ((d.s = "beam"), (d.b = 0), (d.hush = false), sfx("shiplock", null, 0.5))]]); } // prettier-ignore
+    if ((d.warm || d.fell) && d.pass === 1) { d.pass = 2; d.s = "again"; d.moved = Math.min(d.moved, 0.1); return crossSeq(J, [[1, () => watchHail(d.fell ? "Something fell in there. Look again." : "No lights. But it's still warm. Look again.")], [4.6, () => ((d.s = "beam"), (d.b = 0), (d.hush = false), sfx("shiplock", null, 0.5))]]); } // prettier-ignore
     d.s = "leaving";
-    return crossSeq(J, [[1.2, () => watchHail(d.warm ? "Nothing. She'll be cold by the bell. Mark her for the tugs." : "Cold right through. She's been dead a long time. Mark her for the tugs.")], [5, () => (d.leave = true)], [6, () => watchSay("...Don't move yet.", 1.6)], [9.5, () => { crossLight(1, 3); WATCH.dead = false; WATCH.fan = 1; sfx("hum", null, 0.6); }], [11.5, () => watchSay("Somebody has just written us down as dead. I slept better in the wall of my own house.", 3.4)], [12, () => J.end("dead")]]); // prettier-ignore
+    return crossSeq(J, [[1.2, () => watchHail(d.warm ? "Nothing. Nobody on board." : "Cold. Nobody has been on that ship for years.")], [5, () => (d.leave = true)], [6, () => watchSay("...Don't move yet.", 1.6)], [9.5, () => { crossLight(1, 3); WATCH.dead = false; WATCH.fan = 1; sfx("hum", null, 0.6); }], [11.5, () => watchSay("They think we're dead. ...I like that.", 3.4)], [12, () => J.end("dead")]]); // prettier-ignore
   }
   watchTalk(J);
 }
 // how many they can count: before the light has been in, what you say; after it, what it fell on
 const watchTwo = d => d.caught || (!d.hid && (d.early || d.sawMan > 0.3));
-const watchAsk = d => (d.caught ? "We've got lamps again, look at that. Two of you, playing dead. Who's the other?" : d.early ? "Somebody's home. How many aboard?" : watchTwo(d) ? "I count two. The paper from the docks says one. Who's the other?" : d.hid === "cargo" ? "I count one, and something warm behind your cargo. What's that?" : d.lit > 0.3 ? "I count one. Is that right?" : "I count nobody, and your lamps are lit. How many aboard?"); // prettier-ignore
+const watchAsk = d => (d.caught ? "So there are two of you, hiding in the dark. Who's the other one?" : d.early ? "How many are you on board?" : watchTwo(d) ? "I see two of you. The docks told us one. Who's the other one?" : d.hid === "cargo" ? "I see one, and something warm behind your cargo. What is it?" : d.lit > 0.3 ? "I see one. Is that right?" : "I see nobody, but your lights are on. How many are you?"); // prettier-ignore
 function watchAnswer(J) {
   const d = J.d;
   J.take();
@@ -637,7 +636,7 @@ function watchAnswer(J) {
 function watchSilent(J) {
   const d = J.d, two = watchTwo(d); // prettier-ignore
   d.s = "leaving";
-  watchHail(two ? "Two, and neither of them talks. Two, then. On your way." : "One, and doesn't talk. Scrap. On your way.");
+  watchHail(two ? "Two of them, and they won't talk. I'll report that. Fly on." : "One, and they won't talk. Fly on.");
   crossSeq(J, [[2.6, () => (d.leave = true)], [5, () => watchBack(d)], [10, () => J.end(two ? "seen" : "hid")]]);
 }
 function watchTalk(J, now) {
@@ -658,34 +657,32 @@ function watchTalk(J, now) {
   const m = crossMan(), pay = Math.min(6, Math.max(4, Math.floor((QUEST.cells || 0) / 3))), bye = how => () => (d.how = how); // prettier-ignore
   const opts = two
     ? [
-        ["My brother. He doesn't talk", "brother"],
-        [`${pay} cells say you counted one`, "pay", () => ((QUEST.cells -= pay), (QUEST.showCells = 4), sfx("cell", null, 0.8)), { need: () => (QUEST.cells || 0) >= pay }],
-        ["Six years in that coat. You're four minutes over on a small craft. Write it down short", "coat", null, { need: () => isFrom("guard"), tag: "Guard" }],
-        ["Put that lamp down. Do you know whose glass you are shining into?", "rank", null, { need: () => isFrom("fallen"), tag: "Fallen house" }],
-        ["Somebody you don't want to have met", "threat"],
+        ["My brother. He helps me fly", "brother"],
+        [`I'll pay you ${pay} cells to forget him`, "pay", () => ((QUEST.cells -= pay), (QUEST.showCells = 4), sfx("cell", null, 0.8)), { need: () => (QUEST.cells || 0) >= pay }],
+        ["I was a guard too. Let us go", "coat", null, { need: () => isFrom("guard"), tag: "Guard" }],
+        ["Do you know who my family is?", "rank", null, { need: () => isFrom("fallen"), tag: "Fallen house" }],
+        ["None of your business", "threat", null, { need: () => !isFrom("guard") && !isFrom("fallen") }],
       ]
     : [
-        ["One. Me, and scrap for the tugs", "one"],
-        ["Come in and look, if you like the smell", "smell"],
-        ["Six years in that coat. You're four minutes over on a small craft. Write it down short", "coat", null, { need: () => isFrom("guard"), tag: "Guard" }],
+        ["One. Only me", "one"],
+        ["I was a guard too. Let me go", "coat", null, { need: () => isFrom("guard"), tag: "Guard" }],
+        ["Come in and look, if you want", "smell", null, { need: () => !isFrom("guard") }],
       ]; // prettier-ignore
   const ask = watchAsk(d);
   talkOpen(T, { start: "a", nodes: {
     a: { say: [ask], opts },
-    brother: { say: ["Has he got a name?"], opts: [["Mott. He carries, I fly", "named"], ["He'd tell you himself, if he could", "mute"]] },
-    named: { say: ["Mott. There's a Mott on every second ship. All right. Two. I'm writing two."], run: bye("lied") },
-    mute: { say: ["Then he can't complain either. Two, then. On you go."], run: bye("lied") },
-    pay: { say: ["...One. I must be tired.", "Send it over in the lock tin. Go on."], run: bye("paid") },
-    coat: { say: ["Who's that? ...Never mind who that is. I didn't ask.", "One craft, nothing seen, on her way."], run: bye("word") },
-    rank: { say: ["...Beg pardon. Lamp down! Put the lamp down!", "Two aboard. I have to write two, you understand. I'll write it small."], run: bye("rank") },
-    threat: { say: ["Is that so."], run: bye("holed") },
-    one: { say: [d.early ? "We'll see what we see." : "One. Scrap. Nobody steals scrap. On your way."], run: bye("hid") },
-    smell: { say: ["No. I've smelt runners. On your way."], run: bye("hid") },
+    brother: { say: ["He's a lot older than you. ...All right. I'll report two. Fly on."], run: bye("lied") },
+    pay: { say: ["...One, then. I must be tired. Fly on."], run: bye("paid") },
+    coat: { say: ["You were? ...Go on, then. I saw nothing."], run: bye("word") },
+    rank: { say: ["...I'm sorry. Take that light away!", "I still have to report two. Fly on."], run: bye("rank") },
+    threat: { say: ["Is that so?"], run: bye("holed") },
+    one: { say: [d.early ? "We'll have a look." : "One. All right. Fly on."], run: bye("hid") },
+    smell: { say: ["No, thank you. Fly on."], run: bye("hid") },
   } }, () => { // prettier-ignore
     const how = d.how || "seen";
     d.s = "leaving";
     if (d.early && how === "hid") { d.early = false; if (d.hid !== "wall") d.hid = "cargo"; d.s = "beam"; d.b = 0; if (d.t < SWEEP.look) d.t = SWEEP.look; return; } // prettier-ignore
-    if (how === "holed") crossSeq(J, [[1.1, () => { stageShake(1, 1.1); sfx("hullhit", null, 1); sfx("shipheavy", null, 0.6); WATCH.beam.bounce[1].on = 1; crossLight(0.2, 0.05); HELM.lit = 1.4; }], [1.5, () => ((WATCH.beam.bounce[1].on = 0), crossLight(1, 2))], [2.4, () => watchHail("That one was for your manners. Good watch to you.")], [6, () => (d.leave = true)], [8, () => (watchSay("One plate. You sold one plate for a good line.", 2.8), J.end(how))]]); // prettier-ignore
+    if (how === "holed") crossSeq(J, [[1.1, () => { stageShake(1, 1.1); sfx("hullhit", null, 1); sfx("shipheavy", null, 0.6); WATCH.beam.bounce[1].on = 1; crossLight(0.2, 0.05); HELM.lit = 1.4; }], [1.5, () => ((WATCH.beam.bounce[1].on = 0), crossLight(1, 2))], [2.4, () => watchHail("That was for your big mouth. Fly on.")], [6, () => (d.leave = true)], [8, () => (watchSay("They shot a hole in us. Was that worth it?", 2.8), J.end(how))]]); // prettier-ignore
     else crossSeq(J, [[0.8, () => (d.leave = true)], [3, () => watchBack(d)], [8, () => J.end(how)]]);
   });
 }
@@ -696,6 +693,6 @@ function watchBack(d) {
   if (d.hid === "wall") {
     WATCH.panelTo = 1;
     sfx("locker", [CRAWL.x, 0.5, -2.1], 0.6);
-    worldAfter(0.7, () => { personPlace(m, CRAWL.x, -1.45, Math.PI / 2); m.hidden = false; m.crouch = m.crouchWant = 1; const it = SCENES.items.hispack; if (it) it.show = true; worldAfter(0.8, () => ((m.crouchWant = 0), (WATCH.panelTo = 0), watchSay("You can hear everything in there. You did that well.", 2.6))); }); // prettier-ignore
-  } else ((m.crouchWant = 0), watchSay(d.how === "paid" ? "That's what I cost now. I'm glad I know." : "They'll have it in a book by the bell. Two aboard.", 2.6));
+    worldAfter(0.7, () => { personPlace(m, CRAWL.x, -1.45, Math.PI / 2); m.hidden = false; m.crouch = m.crouchWant = 1; const it = SCENES.items.hispack; if (it) it.show = true; worldAfter(0.8, () => ((m.crouchWant = 0), (WATCH.panelTo = 0), watchSay("I could hear everything in there. You did that well.", 2.6))); }); // prettier-ignore
+  } else ((m.crouchWant = 0), watchSay(d.how === "paid" ? "You paid for me. I won't forget it." : "They'll report it. Two on board.", 2.6));
 }

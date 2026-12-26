@@ -67,7 +67,7 @@ function glassDraw(time) {
   const c = lost > 3 ? GL_RED : lost > 1 ? GL_AM : GL_CY, q = z * 0.05, s1 = Math.sin(S.ship.roll), c1 = Math.cos(S.ship.roll); // prettier-ignore
   for (let i = -1; i < 2; i += 2) (glassLine(-X, Y + q, -X + i * q * 0.35, Y - q * 0.7, c, 0.9), glassLine(-X + i * q * 0.35, Y - q * 0.2, -X + i * q, Y - q * 0.55, c, 0.9), glassLine(-X + i * q, Y - q * 0.9, -X + i * q, Y - q * 0.15, c, 0.9)); // prettier-ignore
   // ---- to the right: how hot her drive runs (all you ask of her heats it), and how fast she goes ----
-  const heat = 1 - H.en / 100, v = len3(S.ship.vel[0], S.ship.vel[1], S.ship.vel[2]), sick = !out && lost > 1 && Math.sin(time * 23) + Math.sin(time * 7.1) > 1.2; // prettier-ignore
+  const heat = 1 - H.en / 100, v = crossSpeed() || len3(S.ship.vel[0], S.ship.vel[1], S.ship.vel[2]), sick = !out && lost > 1 && Math.sin(time * 23) + Math.sin(time * 7.1) > 1.2; // prettier-ignore
   G.heat += (heat - G.heat) * 0.3;
   if (!sick) {
     for (let i = 0; i < 14; i++) {

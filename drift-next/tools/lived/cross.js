@@ -46,7 +46,7 @@ module.exports = [
   }, // prettier-ignore
   {
     id: "sweep-talk", seat, most: 200, open: at("sweep", 'factSet("cross.wall", "left");'), at: () => [-2.35, 1.48, -4],
-    meant: function* (P) { yield* P.wait(5); yield* P.go(() => crossMan().pos[0] - 0.7, () => crossMan().pos[2] + 0.2, "", 5, 0.4); yield* P.look(() => crossMan().head()); yield* P.press(); yield* P.wait(4); yield* P.go(-2.4, -1.0, "", 6, 0.4); yield* P.look([-2.35, 1.74, -2.05]); yield* P.press(); yield* P.wait(1); yield* P.go(-0.7, 0); yield* P.go(0.5, -0.6); yield* P.until(() => CROSS.job.d.s === "ask", 60); yield* P.look([0.34, 1.4, -1.5]); yield* P.press(); yield* P.pick("One. Me"); },
+    meant: function* (P) { yield* P.wait(5); yield* P.go(() => crossMan().pos[0] - 0.7, () => crossMan().pos[2] + 0.2, "", 5, 0.4); yield* P.look(() => crossMan().head()); yield* P.press(); yield* P.wait(4); yield* P.go(-2.4, -1.0, "", 6, 0.4); yield* P.look([-2.35, 1.74, -2.05]); yield* P.press(); yield* P.wait(1); yield* P.go(-0.7, 0); yield* P.go(0.5, -0.6); yield* P.until(() => CROSS.job.d.s === "ask", 60); yield* P.look([0.34, 1.4, -1.5]); yield* P.press(); yield* P.pick("One. Only me"); },
     ends: over("sweep"), check: who => (who === "meant" && fact("cross.seen") !== 1 ? "seen: " + fact("cross.seen") + " " + fact("cross.job.sweep") : ""),
   }, // prettier-ignore
 ];

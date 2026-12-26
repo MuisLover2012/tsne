@@ -12,7 +12,7 @@ const HELP = `
     live = () => PLACE.uses.filter(q => !(q.off && q.off()) && q.say),
     use = (w, second) => { const u = live().find(q => ((second ? q.say2 && q.say2() : q.say()) || "").includes(w)); if (!u) { ok(false, "no use '" + w + "' among: " + live().map(q => q.say() + (q.say2 ? " / " + q.say2() : "")).filter(Boolean).join(" | ")); return false; } (second ? u.go2 : u.go)(); return true; },
     till = (f, most = 60, fps = 20) => { for (let t = 0; t < most; t += 0.25) { if (f()) return true; st(0.25, fps); } return !!f(); },
-    talk = (...words) => { for (const w of words) { till(() => !TALK.on || TALK.ready, 30); if (!TALK.on) return ok(false, "the talk was over before '" + w + "'"); const i = TALK.opts.findIndex(o => o[0].includes(w)); if (i < 0) return ok(false, "no answer '" + w + "' among " + TALK.opts.map(o => o[0]).join(" | ")); talkPick(i); } till(() => !TALK.on, 30); },
+    talk = (...words) => { for (const w of words) { till(() => !TALK.on || TALK.ready, 30); if (!TALK.on) return ok(false, "the talk was over before '" + w + "'"); if (TALK.opts.length > 4) ok(false, "more than three answers and a way out: " + TALK.opts.map(o => o[0]).join(" | ")); const i = TALK.opts.findIndex(o => o[0].includes(w)); if (i < 0) return ok(false, "no answer '" + w + "' among " + TALK.opts.map(o => o[0]).join(" | ")); talkPick(i); } till(() => !TALK.on, 30); },
     act = (w, most = 12) => { if (!till(() => STAGE.act && val(STAGE.act.say).includes(w), 12)) return ok(false, "nothing to do: '" + w + "' but " + (STAGE.act ? val(STAGE.act.say) : "none")); const a = STAGE.act; if (a.at) { const p = stageSpot(a.at, [0, 0, 0]); if (p[1] > -5) PLAYTEST.look(...p); } KEYS.KeyE = false; st(0.1); KEYS.KeyE = true; const did = till(() => STAGE.act !== a, most, 30); KEYS.KeyE = false; st(0.05); return did; },
     sleep = async () => { crossSleep(); if (!till(() => CROSS.lying && CROSS.lying.act, 8)) return ok(false, "no sleep"); await shot("bunk-lie" + CROSS.watch); act("Shut your"); till(() => !CROSS.sleeping && STAGE.fade > 0.95, 12); ok(BODY.pose && !PLACE.crossSlept.over.hidden, "you wake where you lay, a blanket over you"); st(1.5); await shot("bunk-wake" + CROSS.watch); PLAYTEST.look(-4.6, 0.5, -1.5); await shot("bunk-blanket" + CROSS.watch); crossGetUp(); till(() => !BODY.pose, 6); },
     shot = async n => { if (!PICS) return; for (let i = 0; i < 24; i++) { st(0.004); useLook(bodyCam(1)); drawNow(); } await save(n, cv.toDataURL("image/jpeg", 0.93)); };
@@ -27,7 +27,7 @@ const PARTS = {
     ok(till(() => QUEST.step === "cross", 12), "the burn is over: step " + QUEST.step + ", watch " + CROSS.watch);
     helmRise(); st(1); ok(!H.on, "you may get up at once"); helmSit(); st(1);
     ok(till(() => TALK.on, 30), "he sits down beside you and talks: " + man().sitting);
-    talk("What is in", "I don't know"); ok(till(() => fact("cross.talked"), 12), "the talk is over");
+    talk("Where will", "I don't know"); ok(till(() => fact("cross.talked"), 12), "the talk is over");
     await shot("glide");
     helmRise(); st(1); ok(!H.on, "you get up"); const s = [...SPACE.ship.at];
     ok(PLAYTEST.walk(-0.6, 0.1) === true && PLAYTEST.walk(-2.6, -0.2) === true && PLAYTEST.walk(-4.4, -0.2) === true, "you walk to the stern: " + BODY.x.toFixed(1));
@@ -49,9 +49,9 @@ const PARTS = {
       crossTry("knock"); st(2);
       if (how === "passed") { ok(till(() => fact("cross.job.knock"), 100) && fact("cross.job.knock") === "passed" && !fact("cross.wall"), "knock: you let it be: passed"); continue; }
       bodyPlace(-1.25, -1, -1.6); use("Knock back"); st(5.5); await shot("knock-wall"); st(1); PLAYTEST.look(-1.5, 0.53, -2.05); act("Pull at"); st(2); use("Crawl in"); ok(till(() => J().d.shut, 12), "knock: in the wall"); await shot("knock-in");
-      ok(BODY.x === CRAWL.x && !!CROSS.eye, "knock: your head is there"); use("Press the light"); ok(till(() => J().d.s === "choose", 90), "knock: the strip, and who knocks");
-      how === "packed" ? use("Wrap") : how === "rigged" ? use("Lead", true) : use("Leave it");
-      ok(till(() => TALK.on, 20), "knock: he says what he signed"); talk("You signed", how === "left" ? "killed him" : "You're in the wall");
+      ok(BODY.x === CRAWL.x && !!CROSS.eye, "knock: your head is there"); use("Play the rec"); ok(till(() => J().d.s === "choose", 90), "knock: the strip, and who knocks");
+      how === "packed" ? use("Wrap") : how === "rigged" ? use("Make it knock", true) : use("Leave it");
+      ok(till(() => TALK.on, 20), "knock: he says what he made"); talk(how === "left" ? "helped them" : "Ask, next time");
       st(1); ok(fact("cross.job.knock") === how && fact("cross.wall") === how && !J() && !CROSS.eye && !BODY.pose, "knock: " + how + ", friend " + fact("cross.friend"));
     }`,
   air: `
@@ -59,29 +59,29 @@ const PARTS = {
       LEDGER.facts = {}; if (how === "bridge") factSet("you.from", "tinker");
       crossTry("air"); st(7);
       if (how === "passed") { ok(till(() => fact("cross.job.air"), 90) && fact("cross.heat") === "off" && fact("cross.burnt"), "air: you let it be: he burns his hands, the heat is off"); continue; }
-      bodyPlace(-4.9, -0.5, 3); use("Open her lung"); ok(till(() => J().d.s === "dark", 12), "air: one of two goes dark");
-      await shot("air"); use(how === "bridge" ? "Take a little" : how === "alone" || how === "carried" ? "Pull the forward guns" : "Pull the heat"); st(2);
+      bodyPlace(-4.9, -0.5, 3); use("Open the air"); ok(till(() => J().d.s === "dark", 12), "air: one of two goes dark");
+      await shot("air"); use(how === "bridge" ? "Take a little" : how === "alone" || how === "carried" ? "Switch off the front" : "Switch off the heat"); st(2);
       if (how === "carried") { ok(till(() => fact("cross.job.air"), 120), "air: you wait too long"); ok(fact("cross.job.air") === "carried" && fact("cross.guns") === "dark" && !BODY.pose && STAGE.fade > 0.9 && CROSS.dim > 0.9, "air: he carries you out of it"); continue; }
-      use("Pull it out"); st(0.5); use("Knock it"); st(1.6); use("Again"); st(1.6); use("Again"); st(1.6); ok(J().d.s === "home", "air: the soot is out");
+      use("Pull it out"); st(0.5); use("Knock it on"); st(1.6); use("Again"); st(1.6); use("Again"); st(1.6); ok(J().d.s === "home", "air: the soot is out");
       if (how === "mended" || how === "alone") { ok(till(() => J().d.sank && J().d.air < 0.75, 40), "air: he sinks down"); st(2); await shot("air-sinks"); use("Take the mask"); use(how === "alone" ? "Wear it" : "Put it on him", how === "alone"); st(3); }
-      use("Push it home"); st(0.5); use("Start it"); st(5);
-      if (how === "mended" || how === "alone") talk(how === "alone" ? "Yes" : "You were holding");
+      use("Push it back"); st(0.5); use("Start the fan"); st(5);
+      if (how === "mended" || how === "alone") talk(how === "alone" ? "Say nothing" : "You needed it");
       st(2); const w = how === "bridge" ? "quick" : how; ok(fact("cross.job.air") === w && WATCH.fan === 1 && !J() && !SCENES.items.watchlamp.show && !HANDS.hold, "air: " + w + ", heat " + fact("cross.heat") + ", guns " + fact("cross.guns") + ", friend " + fact("cross.friend"));
     }`,
   sweep: `
     for (const how of ["dead", "cold", "caught", "hid", "early", "paid", "word", "rank", "lied", "holed", "helm", "slot", "silent", "cup"]) {
       LEDGER.facts = {}; factSet("cross.wall", "left"); if (how === "cold") factSet("cross.heat", "off"); if (how === "word") factSet("you.from", "guard"); if (how === "rank") factSet("you.from", "fallen"); QUEST.cells = 9;
       crossTry("sweep"); st(6); const dead = ["dead", "cold", "caught", "cup"].includes(how);
-      if (dead) { bodyPlace(-4.9, -0.2, 3); use("Kill everything"); st(6); bodyPlace(-1.0, -0.9, 2.4); }
-      if (how === "hid") { use("Put him in the wall"); st(8); ok(man().hidden && WATCH.panel < 0.05, "sweep: he is in the wall"); }
-      if (how === "hid") for (const [x, z] of [[-0.8, 0.3], [-1.32, -1.55]]) { crossTry("sweep"); st(3); bodyPlace(x, z, 0); st(3); use("Put him in the wall"); ok(till(() => man().hidden && WATCH.panel < 0.05, 12), "sweep: and with you in his way at " + x + ", " + z); }
-      if (how === "early") { use("wall"); st(8); use("Talk to them"); talk("One. Me"); }
-      if (how === "helm") helmSit(true); if (how === "slot") { use("Shut the slot"); st(3); ok(WATCH.shut === 1, "sweep: the slats are down"); PLAYTEST.look(-2.35, 1.3, -2.1); await shot("sweep-slats"); }
+      if (dead) { bodyPlace(-4.9, -0.2, 3); use("Switch everything"); st(6); bodyPlace(-1.0, -0.9, 2.4); }
+      if (how === "hid") { use("Hide him in the wall"); st(8); ok(man().hidden && WATCH.panel < 0.05, "sweep: he is in the wall"); }
+      if (how === "hid") for (const [x, z] of [[-0.8, 0.3], [-1.32, -1.55]]) { crossTry("sweep"); st(3); bodyPlace(x, z, 0); st(3); use("Hide him in the wall"); ok(till(() => man().hidden && WATCH.panel < 0.05, 12), "sweep: and with you in his way at " + x + ", " + z); }
+      if (how === "early") { use("wall"); st(8); use("Talk to them"); talk("One. Only me"); }
+      if (how === "helm") helmSit(true); if (how === "slot") { use("Shut the shutter"); st(3); ok(WATCH.shut === 1, "sweep: the slats are down"); PLAYTEST.look(-2.35, 1.3, -2.1); await shot("sweep-slats"); }
       ok(till(() => J().d.s === "beam", 40), "sweep: the light comes");
       if (how === "caught") { ok(till(() => { if (WATCH.beam.lamps[0].on > 0.6) { BODY.x = -2.35; BODY.z = -0.9; BODY.vx = 0.6; const w = J().d; KEYS.KeyW = !KEYS.KeyW; } return J().d.caught; }, 40), "sweep: you move in the light, they see it"); KEYS.KeyW = false; }
       else if (how === "cup") { bodyPlace(-1.95, -1.0, -1.57); PLAYTEST.look(-1.97, 0.79, -1.93); await shot("sweep-cup"); act("Hold the cup", 14); ok(!WATCH.cupDown && (J().d.cup || 0) < 0.9, "sweep: the cup stays on the table: " + (J().d.cup || 0).toFixed(2)); }
       else { st(7); await shot("sweep-" + how); }
-      if (!dead || how === "caught") { ok(till(() => J().d.s === "ask", 60), "sweep: they ask"); if (how === "silent") { ok(till(() => fact("cross.job.sweep"), 60) && fact("cross.job.sweep") === "seen" && fact("cross.seen") === 2, "sweep: nobody answers: " + fact("cross.job.sweep")); continue; } await shot("sweep-ask-" + how); H.on ? act("Answer") : use("Answer them"); ok(till(() => TALK.on, 4), "sweep: they talk"); if (how !== "early") talk(...{ caught: ["My brother", "Mott"], hid: ["One. Me"], paid: ["cells say"], word: ["Six years"], rank: ["Put that lamp"], lied: ["My brother", "He'd tell"], holed: ["Somebody you"], helm: ["My brother", "Mott"], slot: ["One. Me"] }[how]); else talk("One. Me"); }
+      if (!dead || how === "caught") { ok(till(() => J().d.s === "ask", 60), "sweep: they ask"); if (how === "silent") { ok(till(() => fact("cross.job.sweep"), 60) && fact("cross.job.sweep") === "seen" && fact("cross.seen") === 2, "sweep: nobody answers: " + fact("cross.job.sweep")); continue; } await shot("sweep-ask-" + how); H.on ? act("Answer") : use("Answer them"); ok(till(() => TALK.on, 4), "sweep: they talk"); if (how !== "early") talk(...{ caught: ["My brother"], hid: ["One. Only me"], paid: ["I'll pay you"], word: ["a guard too"], rank: ["my family"], lied: ["My brother"], holed: ["None of your"], helm: ["My brother"], slot: ["One. Only me"] }[how]); else talk("One. Only me"); }
       ok(till(() => fact("cross.job.sweep"), 80), "sweep: over");
       st(3); const w = { dead: "dead", cold: "dead", caught: "lied", early: "hid", helm: "lied", slot: "hid", cup: "dead" }[how] || how;
       ok(fact("cross.job.sweep") === w && !man().hidden && WATCH.beam.lamps.every(l => l.on === 0) && WATCH.beam.thing.hidden && CROSS.lightTo === 1, "sweep: " + how + ": " + fact("cross.job.sweep") + ", they counted " + fact("cross.seen") + (fact("cross.hole") ? ", a hole" : ""));

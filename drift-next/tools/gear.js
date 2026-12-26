@@ -31,19 +31,19 @@ const path = require("path");
       talkPick(i);
       return all;
     };
-    // on the shop screen: do these moves, lay down cells, shake on it
+    // on the shop screen: offer less until they say yes or have heard enough, put something with it, pay
     cv.requestPointerLock = null; // (a shop opened and shut in one step would leave the pause menu open)
     window.why = () => `${PLAYING ? "playing" : "NOT playing"}, ${ACT ? "hand busy: " + ACT.stage : "hand free"}, ${HUD.menu || "no menu"}`;
-    window.deal = (moves = [], o = {}) => {
+    window.deal = (less, o = {}) => {
       if (!TRADE.on) return `no screen (${why()}, ${HEIST.mode}, ${TALK.on ? "in talk: " + TALK.id + " " + (TALK.node ? [].concat(TALK.node.say).join(" ") : "") : "no talk"}, ${USE ? "at something" : "at nothing"}, ${[BODY.x, BODY.z].map(v => v.toFixed(1))})`;
-      const from = dealSum(TRADE.on);
-      for (const m of moves) TRADE.on && tradeMove(m);
-      if (o.owe) TRADE.on.owe = dealSum(TRADE.on).gap;
+      const from = tradeAsk(), D = TRADE.on;
       if (o.give) tradePut(TRADE.mine.find(r => r.thing === o.give));
-      TRADE.on.cells = tradeMost();
-      const to = dealSum(TRADE.on);
-      tradeOffer();
-      return { from, to, said: TRADE.said };
+      const with_ = tradeAsk();
+      let least = dealLeast(D);
+      if (o.owe) D.owe = Math.max(0, tradeAsk() - QUEST.cells);
+      if (less && least < tradeAsk()) (tradeTry(least - 1), TRADE.after || tradeTry((least = dealLeast(D))));
+      if (!TRADE.after) tradePay();
+      return { from, with: with_, least, paid: TRADE.last && TRADE.last.cells, said: TRADE.said };
     };
     window.at = (id, up = 0.04) => {
       const L = GEAR.laid.find(l => l.id === id);
@@ -134,7 +134,7 @@ const path = require("path");
   say(r.seen > 0.1 && r.seen < 0.8, "she looks at you some of the time", r.seen);
   say(r.stole[0] === 1 && r.stole[1], "stolen while she looks down", r.stole);
   say(r.caught === 1 && r.mood !== "calm", "caught while she looks at you", r);
-  r = await p.evaluate(() => (delete MINDS.st.hesk, S(1), at("gloves") || at("fuse"), usePress(), [deal(["other"]), 0, 0, S(6), gearHas("gloves") + gearHas("fuse"), QUEST.cells, !!SCENES.actors.hesk]));
+  r = await p.evaluate(() => (delete MINDS.st.hesk, S(1), at("gloves") || at("fuse"), usePress(), [deal(true), 0, 0, S(6), gearHas("gloves") + gearHas("fuse"), QUEST.cells, !!SCENES.actors.hesk]));
   say(r[4] && r[5] < 9 && r[6], "talked down, and bought", r);
   await shot("counter");
   // ---- Tamo ----
@@ -156,13 +156,13 @@ const path = require("path");
   await shot("sell");
   r = await p.evaluate(() => {
     const was = QUEST.cells,
-      o = [deal(["praise", "quiet"])];
+      o = [deal(true)];
     S(6);
     return { o, got: QUEST.cells - was, coat: gearHas("coat"), lies: GEAR.laid.some(l => l.id === "coat") };
   });
-  say(r.got === 2 && !r.coat && !r.lies, "a stolen coat sold; under five cells he does not bargain", r);
+  say(r.got === 3 && !r.coat && !r.lies, "a stolen coat sold, for a cell more than he said first", r);
   r = await p.evaluate(() => {
-    const o = [at("shard"), usePress(), deal(["praise", "quiet"], { give: "ring" })];
+    const o = [at("shard"), usePress(), deal(true, { give: "ring" })];
     S(8);
     return { o, held: gearHas("shard") ? "shard" : "", ring: gearHas("ring") };
   });
@@ -170,7 +170,7 @@ const path = require("path");
   r = await p.evaluate(() => {
     gearPocket(true);
     QUEST.cells = 1;
-    const o = [at("coil"), usePress(), deal([], { owe: true })];
+    const o = [at("coil"), usePress(), deal(false, { owe: true })];
     S(4);
     return { o, held: gearHas("coil") ? "coil" : "", debt: gearData().debt };
   });
@@ -273,7 +273,7 @@ const path = require("path");
     S(1);
     return out;
   });
-  say(r.barred && /Out/.test(r.said) && /Go$/.test(r.said) && !r.after[0] && r.after[1] === 5 && r.after[2] && r.open === "hesk", "twice caught: out; four cells open it again", r);
+  say(r.barred && /Out/.test(r.said) && /Leave$/.test(r.said) && !r.after[0] && r.after[1] === 5 && r.after[2] && r.open === "hesk", "twice caught: out; four cells open it again", r);
   // ---- what you owe ----
   r = await p.evaluate(() => {
     const D = gearData(),
@@ -285,7 +285,7 @@ const path = require("path");
     bodyPlace(11.8, -7.75, -1.57, 0);
     S(0.5);
     shopTalk("tamo");
-    out.ask = pick("Just looking");
+    out.ask = pick("Leave");
     S(1);
     const trust = mindOf("tamo").trust;
     D.clock += 601;
@@ -323,14 +323,14 @@ const path = require("path");
     factSet("walk.wanted", false);
     factSet("shop.tamo.sold", 1);
     QUEST.cells = 40;
-    shopTalk("tamo");
-    pick("under the counter");
-    out.under = pick("Lane|coat");
-    S(5);
+    tradeOpen("tamo", { want: "guardcoat" });
+    out.under = [TRADE.stage, tradeAsk()];
+    tradePay();
+    S(6);
     out.coat = gearHas("guardcoat");
     return out;
   });
-  say(r.straight[0] < r.plain[0] && r.bolt[0] > r.plain[0] && r.wanted[1] > r.plain[1] && r.wanted[2] <= r.plain[2] && /list/.test(r.said), "prices follow what you did, and they say so", r);
+  say(r.straight[0] < r.plain[0] && r.bolt[0] > r.plain[0] && r.wanted[1] > r.plain[1] && r.wanted[2] <= r.plain[2] && /guards are looking/.test(r.said), "prices follow what you did, and they say so", r);
   say(r.coat === 1, "the guard's coat from under Tamo's counter", r.under);
   // ---- relics ----
   r = await p.evaluate(() => {

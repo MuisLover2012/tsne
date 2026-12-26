@@ -380,6 +380,24 @@ function pipeRun(room, pts, r, c, o = {}) {
     room.box(p[0] - k, p[1] - k, p[2] - k, p[0] + k, p[1] + k, p[2] + k, i && i < pts.length - 1 ? c || STEEL : 15, SOFT);
   });
 }
+// a line of points with its corners rounded off: each corner gives way `cut` metres before and after it (never more than half a side).
+// shut: the last point runs on to the first. .mid: where the line now passes each of the old points
+function softLine(pts, cut, shut = false, steps = 6) {
+  const out = [], n = pts.length;
+  out.mid = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    if (!shut && (!i || i === n - 1)) { out.push([...p]), out.mid.push([...p]); continue; } // prettier-ignore
+    const side = q => { const d = q.map((v, k) => v - p[k]), l = Math.hypot(...d); return d.map((v, k) => p[k] + v * Math.min(cut / l, 0.5)); }; // prettier-ignore
+    const a = side(pts[(i + n - 1) % n]), b = side(pts[(i + 1) % n]), at = t => p.map((v, k) => a[k] * (1 - t) * (1 - t) + 2 * v * t * (1 - t) + b[k] * t * t); // prettier-ignore
+    for (let k = 0; k <= steps; k++) {
+      const q = at(k / steps), w = out[out.length - 1];
+      if (!w || Math.hypot(q[0] - w[0], q[1] - w[1], q[2] - w[2]) > 1e-3) out.push(q);
+    }
+    out.mid.push(at(0.5));
+  }
+  return out;
+}
 // a cable from a to b, hanging `sag` lower in the middle, in a few straight pieces end to end
 function cable(room, a, b, sag = 0, c = BLACK, r = 0.012) {
   const n = sag > 0.004 ? clamp(Math.ceil(sag * 40), 4, 12) : 1,

@@ -296,7 +296,7 @@ const TAKEN_LAST = () => ({
     name: { say: ["What you don't know they can't make you say.", "Ask me again when there's a door between us and them. I'd like to be asked again."] },
     nobody: { say: ["I've been practising that. I'm nearly good at it."] },
     fear: { say: ["Thirty years I was afraid of a knock at the door. And now it has us by the roof.", "It's almost quiet, once it's happened."] },
-    house: { say: ["Struck off the count. I've signed two of those.", "I never asked where they went."] },
+    house: { say: ["Struck off the count. I did the sums for two of those.", "It was only numbers to me. I never asked where they went."] },
     breath: { say: ["Four. And six.", "...Who taught you that? No. Later. Tell me later."] },
   },
 }); // prettier-ignore

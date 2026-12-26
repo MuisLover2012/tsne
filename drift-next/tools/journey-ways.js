@@ -24,16 +24,12 @@ function TOOLS() {
     if (WHO.on || !PLAYING) throw new Error("the builder does not end");
     if (fact("you.from") !== from) throw new Error("you are " + fact("you.from"));
   };
-  J.dress = () => {
-    J.s(10);
-    pressUse();
-    J.until("getting up", 8, () => QUEST.step === "dress");
-    const L = spot("locker");
-    J.to(...front(L), { tol: 0.3 });
-    J.use("Open the locker");
-    J.until("the locker's door", 4, () => L.door.open > 0.9);
-    J.use("Put your clothes on");
-    J.until("being dressed", 9, () => QUEST.step === "knock" || QUEST.step === "hob");
+  J.wash = () => {
+    if (QUEST.step !== "mirror") throw new Error("you begin in " + QUEST.step);
+    J.to(...spot("basin").stand, { tol: 0.3 });
+    J.use("Wash your hands");
+    J.until("the quiet after it", 14, () => QUEST.step === "knock");
+    J.to(12.9, 8.2, { tol: 0.3 });
   };
   J.hob = picks => {
     J.s(2);
@@ -69,7 +65,7 @@ function TOOLS() {
     J.to(2.1, 8.0);
     J.to(3.4, 7.2);
   };
-  // ---- the new opening: the man's two questions, asking around, the gun, and back to his table ----
+  // ---- the new opening: the man and what he needs, asking around, the gun, and back to his table ----
   J.sit = (picks, step = "gun") => {
     J.to(4.05, 6.9, { tol: 0.3 });
     J.use("Sit down");
@@ -128,7 +124,7 @@ function TOOLS() {
     });
     if (CARDS.on) throw new Error("the evening does not end");
     J.until("up from the cards", 12, () => !BODY.pose);
-    J.note("CARDS", `${c0} -> ${QUEST.cells} cells, marker ${!!fact("bar.marker")}`);
+    J.note("CARDS", `${c0} -> ${QUEST.cells} cells`);
   };
   // what Kesh has for you now: the first words of the answer that seats you, "work" when he wants something else, "" for nothing
   J.keshWay = () => {
@@ -149,7 +145,7 @@ function TOOLS() {
     J.to(9.4, 6.4, { tol: 1.2 });
     J.use("Talk to Kesh");
     J.talk("About Dorrel", "Four cells");
-    if (keshOwed() || !fact("story.knows.paid")) throw new Error(`the errand is done, and you owe ${keshOwed()}, know ${storyKnown()}`);
+    if (keshOwed()) throw new Error(`the errand is done, and you owe ${keshOwed()}, know ${storyKnown()}`);
     J.leave();
   };
   // out of the bar into the Well by yourself, and back in
@@ -177,51 +173,37 @@ function TOOLS() {
     J.to(2.1, 8.0);
     J.to(3.4, 7.2);
   };
-  // Tamo's hatch, and the shop screen by its own buttons
-  J.hatch = () => {
+  // Tamo's hatch: the first time you ask for a gun, pull the lever, and see the chain jam; then what you say to him, and with him to the lift
+  J.hatch = (...picks) => {
     J.to(11.1, -4.9);
     J.to(11.7, -7.75, { tol: 0.3 });
-    if (!J.s(60, () => HEIST.mode === "front" && PLACE.uses.some(u => u.name === "Tamo" && val(u.say)))) throw new Error("Tamo never comes to his hatch: " + HEIST.mode);
+    J.until("Tamo at his hatch", 90, () => PLACE.uses.some(u => u.name === "Tamo" && val(u.say)));
     J.use("Talk", { who: undefined });
-    J.talk("Let me see");
-    J.until("the shop", 4, () => TRADE.on);
-    tradeDraw();
-  };
-  const move = n => { tradeDraw(); const i = TRADE.strip.findIndex(r => r.name.startsWith(n)); if (i < 0) throw new Error(`the shop has no "${n}": ${TRADE.strip.map(r => r.name)}`); ((TRADE.z = "moves"), (TRADE.i = i), tradePress()); J.s(0.5); }; // prettier-ignore
-  const wantGun = () => { const i = TRADE.his.findIndex(r => r.gun); if (i < 0) throw new Error("the gun is not on his shelf"); if (!TRADE.his[i].on) ((TRADE.z = "his"), (TRADE.i = i), tradePress()); J.s(0.5); }; // prettier-ignore
-  // read how he names it, answer that, then lay down what it costs: cells, and things of yours when they do not reach
-  J.haggle = () => {
-    wantGun();
-    const log = [tradeAsk()];
-    for (let i = 0; i < 8 && TRADE.on && TRADE.on.pat > 1 && TRADE.on.k > 0.02; i++) {
-      const m = TELLS[TRADE.on.tell];
-      if (TRADE.on.used[m]) break;
-      move(MOVES[m].name);
-      if (!TRADE.on || TRADE.wait > 0) break;
-      log.push(tradeAsk());
+    if (!fact("tamo.jam")) {
+      J.talk("I need a gun");
+      J.until("the lever", 6, () => TAMO.act);
+      PLAYTEST.look(11.38, 1.3, -8.75);
+      J.s(1); P.hold("KeyE"); J.until("the chain", 8, () => TAMO.step === "run"); P.hold(); // prettier-ignore
+      J.until("his price", 20, () => TALK.on);
     }
-    J.note("SHOP", `asked ${log.join(" > ")}, you have ${QUEST.cells} cells`);
-    return log;
+    J.talk(...picks);
+    J.note("SHOP", `${QUEST.cells} cells, won ${fact("tamo.won")}, task "${HUD.line}"`);
   };
-  J.pay = () => {
-    TRADE.z = "cells";
-    tradePress();
-    for (let i = 0; i < TRADE.mine.length && dealSum(TRADE.on).gap > 0; i++) if (!TRADE.mine[i].no && !TRADE.mine[i].on) ((TRADE.z = "mine"), (TRADE.i = i), tradePress());
-    const s = dealSum(TRADE.on);
-    if (s.gap > 0) return (J.note("SHOP", `${s.gap} short`), tradeShut(), J.s(1), false);
-    tradeOffer();
-    J.until("the gun on the counter", 40, () => HEIST.lies);
-    J.s(2);
-    J.use("Take it", { then: 1.2 });
+  J.round = low => { for (const [x, z] of [[14.45, -7.9], [14.45, -9.4], [13.65, -10.2], [13.65, -11.6], [12.6, -12.7]]) J.to(x, z, { low, tol: 0.2 }); }; // prettier-ignore
+  J.deal = (...picks) => {
+    J.hatch(...picks);
+    J.until("him on his way", 10, () => TAMO.lead >= 1);
+    J.round();
+    J.until("the way down", 30, () => PWELL.on);
     J.below();
-    return true;
   };
-  // it is empty: hears him out, and comes up again with the whole one. (The Deep Pledge itself is played by tools/grand-pledge.js: here only what it leaves behind)
+  // comes up again with the gun. (The Deep Pledge itself is played by tools/grand-pledge.js: here only what it leaves behind)
   J.below = () => {
     J.s(3);
     if (TALK.on) J.talk();
-    if (!gearHas("tackshell")) throw new Error("nothing won: " + fact("tamo.won"));
-    if (QUEST.step === "show") throw new Error("the story takes an empty gun for a whole one");
+    if (!fact("tamo.won")) throw new Error("nothing won");
+    if (QUEST.step === "show") throw new Error("the story thinks you have it already");
+    PWELL.on = false;
     factSet("pledge.tamo", fact("tamo.won") === "stolen" ? "above" : "helped");
     factSet("pledge.sethe", "friend");
     PLEDGE.end = "yours";
@@ -234,38 +216,26 @@ function TOOLS() {
     J.note("GUN", `whole, by ${fact("heist.gun")}, he is a ${fact("tamo.end")}`);
     J.to(11.1, -4.9);
   };
-  J.know = (pieces, how) => { wantGun(); move("What you know"); for (const q of pieces) move(q); move(how); J.note("SHOP", `"${TRADE.said}" asks ${TRADE.on ? tradeAsk() : "nothing"}`); J.s(2.6); }; // prettier-ignore
-  // through his back room while the kettle is on: a knock on the pipe, in low past the bell, the key, the case
+  // past him while he is at his kettle, on quiet feet, and the shutter up
   J.steal = () => {
-    const mark = w => J.note("HEIST", `${w}: he ${HEIST.mode} ${HEIST.t.toFixed(0)} s, seen ${HEIST.seen.toFixed(2)}, sus ${HEIST.sus.toFixed(2)}`); // prettier-ignore
-    J.to(9.6, -4.9, { tol: 0.2 });
-    J.use("Knock");
-    J.s(4);
-    const low = { low: true, tol: 0.16 };
-    J.to(11.1, -5.3, low); J.to(11.1, -7.2, low); J.to(13.3, -7.6, low); // prettier-ignore
-    P.hold("KeyC");
-    J.until("him at his kettle", 20, () => HEIST.mode === "kettle");
-    J.to(14.5, -7.9, low); J.to(14.4, -9.4, low); J.to(13.98, -10.3, low); J.to(13.95, -10.9, low); J.to(14.12, -11.95, low); // prettier-ignore
-    mark("in the back");
-    P.hold("KeyC"); J.use("Take it off", { still: true, then: 1 }); // prettier-ignore
-    mark("the key");
-    J.to(13.72, -11.0, low); J.to(13.0, -9.98, low); // prettier-ignore
-    P.hold("KeyC"); J.use("Open it with", { still: true, then: 2.2 }); P.hold("KeyC"); J.use("Take the gun", { still: true, then: 1.4 }); P.hold("KeyC"); J.use("Shut the lid", { still: true, then: 0.8 }); // prettier-ignore
-    mark("the gun");
-    J.to(14.45, -9.3, low); J.to(14.45, -7.9, low); J.to(11.1, -7.2, low); if (!TALK.on) J.to(11.1, -4.8, low); // prettier-ignore
-    if (TALK.on) throw new Error("Tamo caught the thief on the way out (he heard something; it happens now and then, no fault of the game): run it again");
-    P.hold();
-    J.note("HEIST", `${fact("heist.gun")}, caught ${fact("heist.caught") || 0} times`);
+    if (!fact("tamo.jam")) J.hatch("Let me think");
+    J.to(13.4, -7.7, { tol: 0.3 });
+    J.until("him at his kettle", 60, () => HEIST.mode === "kettle");
+    J.round(true);
+    J.to(11.75, -13.7, { low: true, tol: 0.2 });
+    PLAYTEST.look(11.7, 1.0, -14.75);
+    J.until("the shutter", 5, () => TAMO.act);
+    J.s(0.5); P.hold("KeyE"); J.until("the way down", 8, () => PWELL.on); P.hold(); // prettier-ignore
+    J.note("HEIST", `${fact("tamo.won")}, caught ${fact("heist.caught") || 0} times`);
     J.below();
   };
-  // behind his counter with loud feet: he says it once, then he shouts, the gate falls, the guards come
+  // behind his counter with loud feet: he says it once, then he shouts, his shutter falls, the guards come
   J.caught = pick => {
-    J.to(11.1, -4.9);
+    if (!fact("tamo.jam")) J.hatch("Let me think");
     J.to(14.45, -7.9);
     J.to(14.45, -9.2, { until: () => HEIST.mode === "shout" });
     J.to(13.6, -9.6, { until: () => HEIST.mode === "shout" });
     J.until("him to shout", 25, () => HEIST.mode === "shout" || TALK.on);
-    J.talk("Say nothing");
     J.until("the guards", 70, () => LAW.mode === "stop" && TALK.on);
     J.talk(pick);
   };
@@ -355,11 +325,6 @@ function TOOLS() {
     });
     P.hold();
     KEYS.Mouse0 = false;
-  };
-  J.berth = picks => {
-    J.to(-6.6, 10.9, { tol: 0.4 });
-    J.until("the berth hand", 14, () => TALK.on);
-    J.talk(...picks);
   };
   J.clamps = () => {
     J.to(-1.2, -0.35, { tol: 0.3 });
@@ -525,13 +490,12 @@ function TOOLS() {
 }
 const start = (from, why, owes, hob) => [
   ["the mirror", a => J.mirror(a), [from, why, owes]],
-  ["out of bed, dressed", () => J.dress()],
+  ["at the basin", () => J.wash()],
   ["Hob at the door", a => J.hob(a), hob],
   ["the lift down", () => J.lift()],
 ];
-const end = (berth, truth) => [
+const end = truth => [
   ["the gate, and his question", a => J.gate(a), truth],
-  ["the berth hand", a => J.berth(a), berth],
   ["aboard, hatch shut", () => J.aboard()],
   ["the helm, and out of the docks", () => J.clamps()],
 ]; // prettier-ignore
@@ -539,50 +503,46 @@ module.exports = {
   TOOLS,
   // (from the builder to the ship leaving the docks. What comes after: tools/journey-b.js)
   players: {
-    // asks around, wins at cards, haggles, buys
+    // asks, hears that it is too dear, gets half off, borrows the rest from Kesh, buys (cards: tools/cards-test.js)
     hauler: [
-      ...start("hauler", "debt", "hob", ["I carried", "And what do you get", "You climbed", "Then ten", "I'll go and", "Take them"]),
+      ...start("hauler", "debt", "hob", ["I carried", "What do you", "I'll go and", "Take them"]),
       ["to the bar", () => J.bar()],
-      ["the man at his table", a => J.sit(a), ["You set that box", "I get you out", "I shut it", "No", "Where would", "I'll find"]],
-      ["asks at the bar: Brakka", () => J.ask("keeper", "Talk to the keeper", "I need a gun", "It's for", "Nothing")],
-      ["asks at the bar: Kesh, who lies", () => J.ask("kesh", "Talk to Kesh", "Where does", "Thanks")],
-      ["cards at Kesh's table", () => J.cards(24)],
+      ["the man at his table", a => J.sit(a), ["How did they", "What do you want", "I've carried", "Why do we", "No. Where", "I'll get it"]],
+      ["asks at the bar: Brakka", () => J.ask("keeper", "Talk to the keeper", "I need a gun", "Nothing")],
       ["out to the Well", () => J.leave()],
-      ["asks the mender", () => J.ask("oke", "Ask about a gun", "There's only")],
-      ["the pawnshop: haggles, buys", () => {
-        J.hatch();
-        J.haggle();
-        if (TRADE.on && J.pay()) return;
-        // (short of it: another evening at the table, or on tick from Kesh; when he deals to you no more, what he wants instead)
-        for (let i = 0; i < 5 && QUEST.step !== "show"; i++) {
-          J.s(2);
-          J.back();
-          const way = J.keshWay();
-          J.note("SHORT", `${QUEST.cells} cells, owes ${fact("card.debt") || 0}: ${way || "nothing at Kesh's table"}, task "${HUD.line}"`);
-          if (!way) return (J.leave(), J.steal());
-          if (way === "work") { J.workOff(); if (!fact("story.knows.secret")) J.ask("hale", "Ask about a gun", "Did you ever", "What else", "Stand up"); J.hatch(); J.know(["He talks", "What he gave"], "Say it quietly"); if (TRADE.on) J.haggle(); } // prettier-ignore
-          else (J.cards(24, 14, way), J.leave(), J.hatch(), J.haggle());
-          if (TRADE.on) J.pay();
-        }
-        if (QUEST.step !== "show") throw new Error("never enough cells");
+      ["the Exchange: too dear, then half", () => {
+        J.at0 = J.clock;
+        J.hatch("I have to free it", "Let me think");
+        if (!/15 cells.*Kesh/.test(HUD.line)) throw new Error("the task does not say how: " + HUD.line);
+      }],
+      ["back to the bar, to borrow", () => J.back()],
+      ["asks at the bar: Kesh, and borrows", () => J.ask("kesh", "Talk to Kesh", "Where does", "Lend me 15", "Give me the fifteen")],
+      ["out to the Well again", () => J.leave()],
+      ["pays Tamo", () => {
+        J.hatch("Here are fifteen");
+        const secs = Math.round(J.clock - J.at0);
+        J.note("PAID", `${secs} s after he first heard the price, ${QUEST.cells} cells left, owes Kesh ${keshOwed()}`);
+        if (secs > 300) throw new Error(`it took ${secs} s to come by the money`);
+        J.until("him on his way", 10, () => TAMO.lead >= 1);
+        J.round();
+        J.until("the way down", 30, () => PWELL.on);
+        J.below();
       }],
       ["back to the bar", () => J.back()],
-      ["the gun on his table", a => J.show(a), ["Does it do", "Hob said", "Why not", "Who are", "All right. Then"]],
+      ["the gun on his table", a => J.show(a), ["Is that", "Come on, then"]],
       ["out with him", () => J.out()],
-      ["the lane guards, politely", () => { J.to(26, -3.2); J.talk("Dock crew", "Make one up"); J.lock(); }],
-      ...end(["Not me", "Paid by", "Show me", "That's how", "Then we"], "#0"),
+      ["the lane guards, politely", () => { J.to(26, -3.2); J.talk("Dock crew"); J.lock(); }],
+      ...end("#0"),
     ],
     // hears it from the beggar and the drinker, takes it from the back room
     thief: [
-      ...start("thief", "blame", "nobody", ["Feel", "I'll go"]),
+      ...start("thief", "blame", "nobody", ["Five cells", "I'll go and", "Take them"]),
       ["to the bar", () => J.bar()],
-      ["the man at his table", a => J.sit(a), ["Your cells", "I've never", "I look", "Of course", "And you", "I'll find"]],
-      ["listens to the bench", () => { J.to(8.4, 6.9, { tol: 0.4 }); J.until("the two on the bench", 30, () => fact("story.knows.pawn")); J.note("KNOW", `bench: "${storyKnown()}", task "${HUD.line}"`); }],
-      ["asks the drinker", () => J.ask("drinker", "Ask him about a gun", "Here. One")],
+      ["the man at his table", a => J.sit(a), ["A machine", "What do you want", "Nobody ever", "No. Where", "Why don't", "Then I'll"]],
       ["out to the Well", () => J.leave()],
       ["steals it from the back room", () => J.steal()],
       ["back to the bar", () => J.back()],
-      ["the gun on his table", a => J.show(a), ["I'd rather", "What's in", "Then keep", "All right. Then"]],
+      ["the gun on his table", a => J.show(a), ["Open the case", "Come on, then"]],
       ["out with him", () => J.out()],
       ["the lane guards, unseen", () => {
         J.to(24, -1.1); if (TALK.on) J.talk("Turn round"); // prettier-ignore
@@ -592,23 +552,23 @@ module.exports = {
         if (fact("walk.check") !== "sneak") J.note("LANE", "past them as " + fact("walk.check"));
         J.lock();
       }],
-      ...end(["Of course it was", "Then we"], "#1"),
+      ...end("#1"),
     ],
     // caught behind the counter, sits a night, then says to Tamo what he heard
     guard: [
-      ...start("guard", "chosen", "crew", ["I wore", "Nobody would", "I'll go and", "Take them"]),
+      ...start("guard", "chosen", "crew", ["I was a", "Why me", "I'll go and", "Take them"]),
       ["to the bar", () => J.bar()],
-      ["the man at his table", a => J.sit(a), ["Back to the wall", "I ask", "You haven't", "I'm quicker", "Then get"]],
+      ["the man at his table", a => J.sit(a), ["What do you want", "What do I get", "I was a guard", "No. Where", "I'll get it"]],
       ["out to the Well", () => J.leave()],
-      ["asks the beggar", () => J.ask("hale", "Ask about a gun", "Did you ever", "What else", "Stand up")],
+      ["asks the beggar", () => J.ask("hale", "Ask about Tamo", "What did he do", "Thank you")],
       ["behind the counter, caught", a => J.caught(a), "All right. I'll come"],
       ["the cell, a night", () => J.cell()],
-      ["the pawnshop: what he heard", () => { J.hatch(); J.know(["He talks", "You read"], "Say it quietly"); J.pay(); }],
+      ["the Exchange: what he heard", () => J.deal("You tell the guards")],
       ["back to the bar", () => J.back()],
-      ["sits down again", a => J.show(a), ["You said", "I work alone", "All right. Then"]],
+      ["sits down again", a => J.show(a), ["Come on, then"]],
       ["out with him", () => J.out()],
       ["the lane guards, pushed", () => { J.to(26, -3.2); J.talk("Push"); const c0 = QUEST.cells; J.to(31, -3.15, { run: true }); J.note("LANE", `she is ${len2(choiceWho("lane2").pos[0] - BODY.x, choiceWho("lane2").pos[2] - BODY.z).toFixed(1)} m behind at the door`); J.lock(); J.note("LANE", `cells ${c0} -> ${QUEST.cells}`); }],
-      ...end(["Then we"], "#2"),
+      ...end("#2"),
     ],
   },
 }; // prettier-ignore

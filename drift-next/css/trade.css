@@ -1,420 +1,123 @@
-/* the shop screen (js/40-trade.js): the keeper stands above it, in the world; under them the shelf, the scale and your things */
+/* the shop screen (js/40-trade.js): the keeper stands above it, in the world. Under them what they say, and then one of:
+   the shelf (data-stage "pick"), the thing with its three buttons ("deal"), your number ("offer"), what you can use ("use"), or nothing ("done") */
 #trade {
+  --side: max(3vw, var(--m, 0px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --low: max(3.4vh, env(safe-area-inset-bottom));
   display: grid;
-  grid-template: 47vh minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(300px, 27vw) minmax(0, 1fr);
-  grid-template-areas: "head head head" "his mid mine" "about about about" "moves moves moves";
-  gap: 0 2vw;
-  padding: 0 max(3vw, env(safe-area-inset-right)) max(2.4vh, env(safe-area-inset-bottom)) max(3vw, env(safe-area-inset-left));
-  background: linear-gradient(rgb(var(--bg) / 0) 34vh, rgb(var(--bg) / 0.86) 50vh, rgb(var(--bg) / 0.94));
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  padding: 0 var(--side) var(--low);
+  background: linear-gradient(transparent 30vh, rgb(var(--bg) / 0.66) 54vh, rgb(var(--bg) / 0.9) 70vh);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+  transition: opacity 0.2s ease-out, display 0.2s allow-discrete;
 }
-#trade[hidden] {
-  display: none;
+#trade[hidden] { display: none }
+#trade > h1, #trade > .body, #trade > .foot, .trading #hud > * { display: none !important }
+#trade button { cursor: pointer; border-radius: 4px }
+#trade u { text-decoration: none }
+#trade s { text-decoration: none; opacity: 0.7; font-size: 0.8em }
+/* what they say */
+#trade header { grid-row: 2; justify-self: center; text-align: center; max-width: 40em; padding-bottom: 2.4vh }
+#trade .who { font-weight: 600; color: rgb(var(--on)) }
+#trade .words { font-size: 1.4em; line-height: 1.3; margin-top: 0.15em; text-wrap: balance }
+/* (each part is there only at its own stage) */
+#trade :is(.shelf, .deal) { grid-row: 3; display: none }
+#trade[data-stage="pick"] .shelf { display: grid }
+#trade:is([data-stage="deal"], [data-stage="offer"], [data-stage="use"]) .deal { display: grid }
+#trade:not([data-stage="offer"]) .less { display: none }
+#trade[data-stage="offer"] .thing p { display: none }
+#trade[data-stage="done"] :is(.leave, .purse) { visibility: hidden }
+/* the shelf */
+#trade .shelf { grid-template: auto auto / 1fr 1fr; gap: 0 4vw }
+#trade h2 { color: rgb(var(--dim)); font-size: 0.9em; margin-bottom: 0.6em }
+#trade .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; height: 30vh; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; align-content: start; padding: 2px }
+#trade .tiles button { position: relative; display: grid; justify-items: center; align-content: start; text-align: center; height: 112px; padding: 6px 4px; background: rgb(var(--ink) / 0.06); box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.07) }
+#trade .tiles canvas { width: 66px; height: 66px }
+#trade .tiles span { font-size: 0.76em; line-height: 1.2; color: rgb(var(--ink) / 0.86) }
+#trade .tiles em { position: absolute; right: 8px; top: 6px; font-style: normal; font-weight: 620; font-size: 0.95em }
+#trade .tiles .x { font-style: normal; opacity: 0.6; margin-left: 0.4em }
+#trade .none { grid-column: 1 / -1; color: rgb(var(--dim)); font-size: 0.95em }
+#trade .about { grid-column: 1 / 3; text-align: center; min-height: 3em; padding-top: 1.6vh; color: rgb(var(--dim)); font-size: 0.95em }
+#trade .about b { color: rgb(var(--ink)); font-weight: 600; margin-right: 0.3em }
+#trade .about em, #trade .thing em { font-style: normal; color: rgb(var(--on)) }
+#trade.sells .his { display: none }
+#trade.sells .mine { grid-column: 1 / 3; justify-self: center; width: min(100%, 44em) }
+/* the one that is chosen */
+#trade button.on { background: linear-gradient(rgb(var(--on) / 0.1), rgb(var(--on) / 0.26)); box-shadow: inset 0 0 0 1.5px rgb(var(--on)) }
+#trade .off { opacity: 0.45 }
+/* the thing it is about, and what you can do */
+#trade .deal { grid-template-columns: minmax(0, 22em) minmax(0, 27em); gap: 0 3.4em; justify-content: center; align-items: center; min-height: 34vh }
+#trade .thing { display: flex; align-items: center; gap: 1.2em }
+#trade .thing canvas { width: 130px; height: 130px; flex: none }
+#trade .thing b { font-size: 1.25em; font-weight: 600 }
+#trade .thing p { color: rgb(var(--dim)); font-size: 0.95em; line-height: 1.35; margin: 0.25em 0 }
+#trade .acts { display: grid; gap: 7px; max-height: 38vh; overflow-y: auto; scrollbar-width: none; padding: 2px; grid-column: 2 }
+#trade .acts button { display: flex; align-items: center; gap: 0.9em; width: 100%; min-height: 58px; padding: 0.5em 1em; text-align: left; background: rgb(var(--ink) / 0.08) }
+#trade .acts button.on { background: rgb(var(--on) / 0.22) }
+#trade .acts button > b { flex: none; font-weight: 600; font-size: 0.85em; opacity: 0.65 }
+#trade .acts span { flex: 1; font-weight: 600; font-size: 1.08em; line-height: 1.2 }
+#trade .acts small { display: block; font-weight: 400; font-size: 0.8em; line-height: 1.3; margin-top: 0.15em; color: rgb(var(--ink) / 0.72) }
+#trade .acts em { flex: none; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--on)) }
+#trade .acts .main em { font-size: 1.5em }
+#trade .acts .off { opacity: 1; background: rgb(var(--ink) / 0.04) }
+#trade .acts .off :is(b, span) { color: rgb(var(--ink) / 0.5) }
+#trade .acts .off small { color: rgb(var(--on) / 0.9) }
+#trade .acts .off em { color: rgb(var(--ink) / 0.45) }
+#trade .acts .back { min-height: 44px; background: none }
+#trade .acts .back:not(.on) { box-shadow: none }
+#trade .acts .back span { font-weight: 400; font-size: 1em; opacity: 0.75 }
+/* your number: how near it is stands in colour, in length and in words */
+#trade .less { grid-column: 2; text-align: center; padding-bottom: 1.4vh; --how: 120 200 130 }
+#trade .less[data-how="near"] { --how: 240 196 92 }
+#trade .less[data-how="low"] { --how: 236 132 62 }
+#trade .less[data-how="rude"] { --how: 226 78 58 }
+#trade[data-stage="offer"] .thing { grid-row: 1 / 3 }
+#trade .less small { color: rgb(var(--dim)); font-size: 0.92em }
+#trade .less small u { margin-left: 0.6em; opacity: 0.7 }
+#trade .count { display: flex; justify-content: center; align-items: center; gap: 1.1em }
+#trade .count b { font-size: 3.1em; line-height: 1.1; font-weight: 580; min-width: 2.2ch; font-variant-numeric: tabular-nums; color: rgb(var(--how)) }
+#trade .count button { width: 54px; height: 50px; font-size: 1.6em; text-align: center; background: rgb(var(--ink) / 0.1) }
+#trade .bar { height: 4px; margin: 0.4em auto 0.7em; max-width: 19em; background: rgb(var(--ink) / 0.16); border-radius: 2px }
+#trade .bar i { display: block; height: 100%; border-radius: 2px; background: rgb(var(--how)); transform-origin: 0 50%; transform: scaleX(var(--at, 0)); transition: transform 0.2s, background 0.2s }
+#trade .feel { min-height: 1.4em; color: rgb(var(--how)); line-height: 1.35 }
+/* out, and what you have */
+#trade .leave { position: absolute; left: var(--side); top: max(2.4vh, var(--t, 0px)); min-height: 44px; padding: 0 1em; background: rgb(var(--bg) / 0.55) }
+#trade .leave b { margin-right: 0.6em; opacity: 0.65; font-size: 0.85em }
+#trade .purse { position: absolute; right: var(--side); top: max(2.4vh, var(--t, 0px)); line-height: 44px }
+/* a tall phone: the thing over the buttons */
+@media (max-aspect-ratio: 1/1) {
+  #trade { background: linear-gradient(transparent 22vh, rgb(var(--bg) / 0.7) 42vh, rgb(var(--bg) / 0.92) 56vh) }
+  #trade .words { font-size: 1.2em }
+  #trade .shelf { gap: 0 14px }
+  #trade .tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); height: 34vh }
+  #trade .deal { grid-template-columns: minmax(0, 1fr); gap: 1.2vh 0 }
+  #trade :is(.acts, .less) { grid-column: 1 }
+  #trade[data-stage="offer"] .thing { grid-row: auto }
+  #trade .thing canvas { width: 84px; height: 84px }
+  #trade .acts { max-height: 44vh }
 }
-#trade > h1,
-#trade > .body,
-#trade > .foot,
-.trading #hud > * {
-  display: none !important;
-}
-#trade header {
-  grid-area: head;
-  align-self: end;
-  justify-self: center;
-  text-align: center;
-  max-width: 60ch;
-  padding-bottom: 1.6vh;
-}
-#trade .who {
-  font-weight: 600;
-  color: rgb(var(--on));
-}
-#trade .words {
-  font-size: 1.3em;
-  line-height: 1.25;
-  min-height: 2.5em;
-  display: grid;
-  align-content: end;
-  text-wrap: balance;
-}
-/* their patience */
-#trade .pat {
-  display: inline-flex;
-  gap: 4px;
-  margin-left: 0.8em;
-  vertical-align: middle;
-}
-#trade .pat i {
-  width: 18px;
-  height: 7px;
-  background: rgb(var(--ink) / 0.2);
-  border: 0;
-  clip-path: none;
-}
-#trade .pat b {
-  height: 100%;
-  background: rgb(var(--on));
-}
-#trade h2 {
-  color: rgb(var(--dim));
-  font-size: 0.86em;
-  margin-bottom: 0.5em;
-}
-#trade .side {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-#trade .his {
-  grid-area: his;
-}
-#trade .mine {
-  grid-area: mine;
-}
-#trade .tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 8px;
-  overflow-y: auto;
-  scrollbar-width: none;
-  touch-action: pan-y;
-  align-content: start;
-  padding: 2px;
-}
-#trade .tiles button {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  text-align: center;
-  height: 112px;
-  padding: 2px 4px;
-  background: rgb(var(--ink) / 0.05);
-  border-bottom: 2px solid rgb(var(--ink) / 0.12);
-}
-#trade .tiles canvas {
-  width: 72px;
-  height: 72px;
-}
-#trade .tiles span {
-  font-size: 0.72em;
-  line-height: 1.12;
-  color: rgb(var(--ink) / 0.85);
-}
-#trade .tiles em {
-  position: absolute;
-  right: 6px;
-  top: 3px;
-  font-weight: 600;
-  color: rgb(var(--on));
-}
-#trade button.on {
-  background: rgb(var(--ink) / 0.17);
-}
-#trade .tiles button.on {
-  border-color: rgb(var(--on));
-}
-#trade .tiles .laid canvas {
-  opacity: 0.22;
-}
-#trade .tiles .laid {
-  background: rgb(var(--on) / 0.1);
-}
-#trade .off {
-  opacity: 0.4;
-}
-#trade .old {
-  color: rgb(var(--dim));
-}
-/* the scale */
-#trade .mid {
-  grid-area: mid;
-  display: grid;
-  grid-template: minmax(0, 1fr) auto auto auto / 1fr;
-  justify-items: center;
-  gap: 0.35em;
-  min-height: 0;
-}
-#trade .beam {
-  position: relative;
-  width: 100%;
-  min-height: 90px;
-  align-self: stretch;
-}
-#trade .beam > i {
-  position: absolute;
-  left: 20%;
-  right: 20%;
-  bottom: 16px;
-  height: 6px;
-  background: #8a6f4c;
-  rotate: calc(var(--tilt, 0deg) * -1);
-  transition: rotate 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-#trade .beam::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  margin-left: -12px;
-  width: 24px;
-  height: 18px;
-  background: #5d4a36;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-/* the pans stand on the beam's ends */
-#trade .pan {
-  position: absolute;
-  bottom: 34px;
-  width: 42%;
-  min-height: 52px;
-  display: flex;
-  flex-wrap: wrap-reverse;
-  justify-content: center;
-  align-items: flex-end;
-  align-content: flex-start;
-  border-bottom: 4px solid #b08a5a;
-  transition: translate 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-#trade .pan::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  margin: 4px 0 0 -2px;
-  width: 4px;
-  height: 14px;
-  background: #8a6f4c;
-}
-#trade .pan.l {
-  left: 0;
-  translate: 0 calc(var(--drop, 0) * -0.15px);
-}
-#trade .pan.r {
-  right: 0;
-  translate: 0 calc(var(--drop, 0) * 0.15px);
-}
-#trade .pan canvas {
-  width: 62px;
-  height: 62px;
-  margin: 0 -5px;
-}
-#trade .stack {
-  display: flex;
-  flex-wrap: wrap-reverse;
-  justify-content: center;
-  max-width: 116px;
-  gap: 2px;
-  padding: 0 4px 2px;
-}
-#trade .stack i {
-  width: 12px;
-  height: 7px;
-  background: linear-gradient(90deg, #4a4238 0 3px, rgb(var(--on)) 3px 9px, #4a4238 9px);
-}
-#trade .stack u {
-  font-size: 0.72em;
-  color: rgb(var(--dim));
-}
-#trade .cells {
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
-}
-#trade .cells button {
-  width: 44px;
-  height: 40px;
-  text-align: center;
-  background: rgb(var(--ink) / 0.1);
-}
-#trade .cells.on button {
-  background: rgb(var(--ink) / 0.24);
-}
-#trade .cells i {
-  display: none;
-}
-#trade .lay {
-  min-height: 44px;
-  padding: 0 1.4em;
-  background: rgb(var(--ink) / 0.14);
-}
-#trade .lay.even {
-  background: rgb(var(--on));
-  color: #140c06;
-  text-shadow: none;
-}
-#trade button > b {
-  margin-right: 0.55em;
-  font-weight: 600;
-  opacity: 0.6;
-  font-size: 0.85em;
-}
-#trade .about {
-  grid-area: about;
-  text-align: center;
-  color: rgb(var(--dim));
-  min-height: 1.5em;
-  padding: 0.7vh 0;
-  font-size: 0.92em;
-}
-#trade .about b {
-  color: rgb(var(--ink));
-  font-weight: 600;
-  margin-right: 0.3em;
-}
-#trade .moves {
-  grid-area: moves;
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  touch-action: pan-x;
-}
-#trade .moves button,
-#trade .leave {
-  flex: none;
-  min-height: 46px;
-  padding: 0 0.95em;
-  background: rgb(var(--ink) / 0.08);
-  font-size: 0.92em;
-}
-#trade .moves .laid {
-  box-shadow: inset 0 -3px rgb(var(--on));
-}
-#trade .moves.press button {
-  background: rgb(var(--on) / 0.12);
-}
-#trade .leave {
-  position: absolute;
-  right: max(3vw, env(safe-area-inset-right));
-  top: 2.4vh;
-  background: rgb(var(--bg) / 0.6);
-}
-#trade .tag {
-  margin-left: 0.5em;
-  font-size: 0.8em;
-  color: rgb(var(--on));
-}
-.ui1 #trade .tiles span,
-.ui1 #trade .about,
-.ui1 #trade .moves button,
-.ui1 #trade .leave,
-.ui1 #trade h2,
-.ui1 #trade .words {
-  font-size: 1em;
-}
+/* a phone on its side */
 @media (max-height: 500px) {
-  #trade {
-    grid-template: 35vh minmax(0, 1fr) auto / minmax(0, 1fr) minmax(232px, 30vw) minmax(0, 1fr);
-    grid-template-areas: "head head head" "his mid mine" "moves moves moves";
-    gap: 0 12px;
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-    background: linear-gradient(rgb(var(--bg) / 0) 18vh, rgb(var(--bg) / 0.84) 40vh, rgb(var(--bg) / 0.94));
-  }
-  #trade header {
-    padding-bottom: 4px;
-    max-width: 72ch;
-    font-size: 14px;
-  }
-  #trade .words {
-    font-size: 15px;
-    min-height: 1.25em;
-  }
-  #trade .who {
-    position: absolute;
-    left: max(3vw, env(safe-area-inset-left));
-    top: 10px;
-    font-size: 16px;
-  }
-  #trade .pat {
-    position: absolute;
-    left: max(3vw, env(safe-area-inset-left));
-    top: 38px;
-    margin: 0;
-  }
-  #trade .about {
-    display: none;
-  }
-  #trade h2 {
-    font-size: 12px;
-    margin-bottom: 2px;
-  }
-  #trade .tiles {
-    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-    gap: 5px;
-  }
-  #trade .tiles button {
-    height: 74px;
-    font-size: 13px;
-  }
-  #trade .tiles canvas {
-    width: 46px;
-    height: 46px;
-  }
-  #trade .tiles span {
-    font-size: 10.5px;
-  }
-  #trade .beam {
-    min-height: 60px;
-  }
-  #trade .pan canvas {
-    width: 40px;
-    height: 40px;
-  }
-  #trade .pan {
-    min-height: 34px;
-  }
-  #trade .sum,
-  #trade .cells,
-  #trade .lay,
-  #trade .moves button,
-  #trade .leave {
-    font-size: 13px;
-  }
-  #trade .mid {
-    grid-template: minmax(0, 1fr) auto auto / 1fr 1fr;
-    gap: 2px 6px;
-    padding-bottom: 6px;
-  }
-  #trade .beam,
-  #trade .sum {
-    grid-column: 1 / 3;
-  }
-  #trade .lay {
-    padding: 0 0.6em;
-  }
-  #trade .cells {
-    gap: 5px;
-  }
-  #trade .cells button {
-    flex: none;
-    width: 40px;
-    height: 44px;
-  }
-  #trade .cells span {
-    white-space: nowrap;
-  }
-  #trade .cells s {
-    display: none;
-  }
-  #trade .moves {
-    padding-top: 2px;
-  }
-  #trade .moves button,
-  #trade .leave {
-    flex: none;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 0.7em;
-  }
-}
-/* how long they still listen, by its name */
-#trade .patience { display: flex; align-items: center; gap: 0.7em }
-#trade .patience small { font-size: 0.82em; opacity: 0.62; flex: none; margin-right: 0.4em }
-/* thumbs: nothing narrower than a fingertip */
-@media (pointer: coarse) {
-  #trade .cells button,
-  #trade .leave {
-    min-width: 44px !important;
-  }
+  #trade { --low: max(8px, env(safe-area-inset-bottom)); font-size: 14px; background: linear-gradient(transparent 14vh, rgb(var(--bg) / 0.7) 38vh, rgb(var(--bg) / 0.92) 52vh) }
+  #trade header { padding-bottom: 6px }
+  #trade .who { display: none }
+  #trade .words { font-size: 15.5px; line-height: 1.2 }
+  #trade h2 { margin-bottom: 3px; font-size: 12px }
+  #trade .tiles { height: 40vh; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 5px }
+  #trade .tiles button { height: 80px; padding: 3px }
+  #trade .tiles canvas { width: 46px; height: 46px }
+  #trade .tiles span { font-size: 11px }
+  #trade .about { min-height: 1.4em; padding-top: 4px; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  #trade .deal { min-height: 50vh; gap: 0 1.6em; grid-template-columns: minmax(0, 17em) minmax(0, 28em) }
+  #trade .thing { gap: 0.6em }
+  #trade .thing canvas { width: 84px; height: 84px }
+  #trade .thing p { font-size: 12.5px }
+  #trade .acts { gap: 5px; max-height: 56vh }
+  #trade .acts button { min-height: 48px; padding: 3px 12px }
+  #trade .acts .main em { font-size: 1.25em }
+  #trade .count b { font-size: 2.1em }
+  #trade .count button { height: 44px }
+  #trade .less { padding-bottom: 4px }
+  #trade .bar { margin: 0.2em auto 0.3em }
+  #trade[data-stage="offer"] .acts { grid-template-columns: 1fr auto }
+  #trade[data-stage="offer"] .acts .back { width: auto }
 }
