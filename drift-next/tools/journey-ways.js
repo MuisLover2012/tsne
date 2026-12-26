@@ -576,7 +576,7 @@ module.exports = {
       ["out to the Well", () => J.leave()],
       ["steals it from the back room", () => J.steal()],
       ["back to the bar", () => J.back()],
-      ["the gun on his table", a => J.show(a), ["Yes. I'm not", "Open the case", "Come on, then"]],
+      ["the gun on his table", a => J.show(a), ["Open the case", "Come on, then"]],
       ["out with him", () => J.out()],
       ["the lane guards, unseen", () => {
         J.to(24, -1.1); if (TALK.on) J.talk("Turn round"); // prettier-ignore
