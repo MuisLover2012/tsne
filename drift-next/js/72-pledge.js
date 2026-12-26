@@ -910,8 +910,8 @@ function pledgeSetheClimbs() {
 }
 
 // ---------- 4. three people in the dark, looking for you ----------
-// their lamps: where each stands, and what they look at. Up at the chain too
-const pledgeLampAt = (f, o) => { const p = f.p, a = p.yaw, c = Math.cos(a), s = Math.sin(a); return vset(o, p.pos[0] + c * 0.2, (p.base || 0) + 1.3 * p.k, p.pos[2] + s * 0.2); }; // prettier-ignore
+// their lamps, on the chest (and down with it when she kneels): where each stands, and what they look at. Up at the chain too
+const pledgeLampAt = (f, o) => { const p = f.p, a = p.yaw, c = Math.cos(a), s = Math.sin(a); const h = p.crouch > 0.02 && p.chest ? smooth(Math.min(1, p.crouch * 2)) : 0; return vset(o, lerp(p.pos[0], p.chest.p[0], h) + c * 0.2, lerp((p.base || 0) + 1.3 * p.k, p.chest.p[1] + 0.17 * p.k, h), lerp(p.pos[2], p.chest.p[2], h) + s * 0.2); }; // prettier-ignore
 function pledgeTorches(dt) {
   const P = PLEDGE, L = PLACE.L; // prettier-ignore
   L.torch.forEach((q, i) => {
