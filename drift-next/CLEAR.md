@@ -1,0 +1,64 @@
+# Clear: the opening made understandable (26 Dec). This goes over STORY.md, GRAND.md and LIVED.md wherever they differ
+
+sem played it and said: the graphics, the mood, the places and the long silent drift are great. But the talk, the animations and the set pieces
+"feel very thrown together": nobody says who they are or what they want, too many answers, jargon, riddles, events without a cause, glitchy
+animations, places where you get stuck.
+
+> "Hob is a good acquaintance, he used to be a runner, now he's a landlord on an almost dead runners' ship. You don't wake up: you are standing in the
+> bathroom making your character, when you finish you hear Hob knocking. The masked man is one of the scientists in the project who developed the AI,
+> they all perished, and the cloaked man is trying to get this AI into what he thinks are useful hands. So he ends up on this ship looking for an
+> unconnected runner that can get him from A to B in his own ship, without any trackers or alliances that he knows of."
+> "The pawn shop needs to become a much bigger enterprise, it needs to be a source of trade on the ship, it's too small right now. The ways of getting the
+> gun need to be more clear for the player to understand. Right now I just press X a few times to punch him and this glitchy animation of him sitting down
+> plays. Cut it down to something simple. 3 choices: yes. Keep the pace slow. Fix all these glitchy animations and create a human-focused way of gameplay
+> where events make sense in a game designer way."
+
+## The rules (a scene that breaks one is rewritten or cut)
+**Talk.** 1. A new person's first lines say who they are, what they want from you, what you get. 2. **At most three answers plus one way to leave.** A background's answer
+REPLACES a normal one. 3. Every answer does something different; same result = cut one. 4. Nobody mentions what the player has not just seen or heard (no pockets, hair, hands).
+5. At most two lines before you can answer, about 12 words a line, plain words. Mood comes from silence and from what people do. 6. No jargon unexplained: "cells" are money (say so once,
+naturally), "coats" are "guards", "the lane" is "the route between ships" the first time. 7. One voice at a time: background chatter is silent while a story person talks or is about to.
+**Big moments.** 8. Something causes it; you can say "this happened because". 9. The player knows the goal before it starts and sees when it is over. 10. Danger is real: whoever hunts you looks for you, sees you, acts.
+11. One new thing at a time.
+**Never stuck.** 12. The task line is never empty. 13. A key that does nothing says why. 14. You can always get up and walk off, and the screen shows how. 15. After about 10 s of nothing, a light, a person or a hint points the way.
+**Bodies.** 16. No pops, slides, limbs through things, people sitting on air, snapping turns. Every scene is looked at frame by frame. An animation that can't be made right is cut or made simpler. 17. The pace is slow; quiet is allowed. Short is better than clever.
+The test after each scene: who was that, what do they want, what do I do now?
+LIVED.md's main rule stays: no cutscenes, your own eyes, your own legs. World: no planets, sky, aliens, magic, real places, made-up writing. No dashes in spoken lines.
+
+## The story now
+| # | scene | what happens | the player understands |
+|---|---|---|---|
+| 1 | The mirror | You stand in your washroom making your character. When you are done you are standing there, dressed or with the clothes within reach. A quiet moment. Hob knocks. **No waking up in bed.** | I live here |
+| 2 | Hob | A good acquaintance: he flew as a runner himself until his ship was done for; now he is landlord on this almost dead runners' ship. Warm, tired. You are behind with the rent; he doesn't like asking. He has work: a man in the bar needs a runner who belongs to nobody, with a ship of his own. It clears the rent. | friend, debt, job, where |
+| 3 | The bar | The man in the hood says it straight: he helped build a thinking machine; everybody else who worked on it is dead; it is in this case; he wants to bring it to people who will use it well. He needs somebody without a house, tracker or friends in the wrong places. He won't go unarmed: get a gun, the Exchange in the Well has one. What stays a mystery: how the others died, who is after him, whether those hands are the right ones. | who, what, why, next step |
+| 4 | Tamo's Exchange | Not a small shop: THE place where the ship trades. Halls of goods, counters, porters, people selling and buying, everything moved by one long moving chain that comes up from the store below. | everybody trades here; my gun is in there |
+| 5 | Three ways | Told plainly by Tamo and by the task page: **pay** (30 cells; sell things or win at cards), **press him** (somebody told you his secret: he reports people to the guards), **sneak** (he goes to the back when his kettle sings). You ask, he throws the lever (you do it with him), the chain brings things up, and it **jams**: the gun is on it, below. All three ways lead down. **No beating Tamo up**: hit him and his shutter falls and the guards come. | why I go down |
+| 6 | Below | The store under the Exchange. Goal on screen: free the chain, take your gun. You climb out along the chain because that is where it is stuck. The gun is whole: **the missing hammer is gone from the story.** | cause, goal, done |
+| 7 | The robbers | Three hungry people led by Sethe, a guard who was thrown out for losing this very gun. You HEAR them break in and say what they want. They hunt: lamps, they see you on the chain too, they come for you. Hide, talk or fight. The climb up the chain is the way out. | who, why, what can I do |
+| 8 | Back | He sees the gun. He comes along with the case. You walk to the docks, to **your own old ship**. | the plan |
+| 9 | The drift | Long, quiet, awkward, mundane. She flies herself. The soup: cut, stir, share, eat. | just us, and nothing out there |
+| 10 | on | the fight, the boarding, adrift and all chapters after stay as they are, but the man is a scientist everywhere, never a politician | |
+
+Facts that change everywhere: the man was a **scientist**, not somebody people voted for (no votes, laws, signed papers, "forty people in a room"). The ship is **yours**, not one Hob or a stranger paid for. Hob may get a finder's fee and says so when asked.
+
+## Who does what: five, each in a worktree of their own
+Only touch your own files. Need something elsewhere: make the smallest possible edit there and list it in your report.
+| who | files | job |
+|---|---|---|
+| **1 Start** | `js/36-who.js`, `js/15-quest.js`, section 1 (Hob) of `content/choices.js`, `content/berth-row.js`, `content/berth-row-life.js`, `content/backgrounds.js`, `js/90-preview.js`; and the drift: `content/grand/nights.js`, `content/grand/watches.js`, `js/73-crossing.js` | scenes 1, 2 and 9. The soup down to four clear steps; the man's lines there as a scientist |
+| **2 The man** | `content/choices.js` from section 2 on, `content/bar.js`, `content/bar-life.js`, `content/docks.js`, `js/33-mate.js`, `js/34-depart.js`, `js/35-with.js`, `js/39b-fall.js`, the hood's parts of `content/story.js` (journal, laying down the gun), and his words in `js/44-boarding.js`, `js/74-77`, `content/grand/folk.js`, `content/meets.js`, `content/bigship.js` | scenes 3, 8, 10; the walk, the guards at the docks' door (three answers), your own ship |
+| **3 The Exchange** | `content/well.js`, `content/well-shops.js`, `content/well-life.js`, `js/40-trade.js` + its css, new `content/grand/exchange.js` | scene 4: the place, its people and their trade; trading with three buttons: pay, offer less, use something |
+| **4 The gun** | `content/heist.js`, `content/grand/tamo.js`, the asking-around parts of `content/story.js` | scene 5: Tamo, the lever, the jam, three ways, three people to ask (Brakka: where; Kesh: cards; Hale: his secret; the kettle Tamo's shop shows by itself) |
+| **5 Below** | `js/72-pledge.js`, `content/grand/pledge.js` | scenes 6 and 7: the chain, the climb without glitches, robbers who really hunt |
+
+**Fixed between you.** Tamo's counter zone keeps its coordinates (`PAWN` cage, hatch, door; `PBACK`, `GUNCASE`, `VENT`, `TUP`, `TPATH`): the Exchange grows round it (the ground floor under the north gallery, x 15 to 31, is the obvious room).
+4 calls `pledgeGo(how)` with how = `"bought" | "secret" | "stolen"` when you are to go down; 5 ends with `pledgeUp()` and the whole gun `tack` in your bag, facts `pledge.gun`, `pledge.sethe`, `pledge.tamo` as now. Nobody gives or needs `tackshell` any more.
+The gun counts as on its way in `gunTask()` (4). Knowing it: `storyKnow("pawn", who)`, `"secret"`, `"back"`, `"poker"` stay the keys.
+Old saves must open: a step or fact that is gone maps to the nearest one that exists.
+
+## How we work
+- `export NODE_PATH=$(npm root -g)`. Look with `tools/film.js` (sheets of pictures), `tools/shot.js`; play with `tools/lived.js` (write or update your rows). Never read whole files: grep, then `sed -n`. Notes per area: GRAND-NOTES.md, NOTES-*.md (grep your names).
+- Four processor cores for all five: one browser at a time each, nothing over about two minutes.
+- Update the tools and tests your change breaks (`tools/choices.js`, `heist.js`, `grand-*.js`, your part of `journey-ways.js`), don't switch checks off.
+- Commit on your own branch in small steps, end commit messages with the two attribution lines you were given. Don't push, don't publish, don't start agents of your own.
+- Finish with a report of at most 40 lines: what the player now goes through, what you cut, what you touched outside your files, what you saw with your own eyes and what is still not good, and three or four picture paths.

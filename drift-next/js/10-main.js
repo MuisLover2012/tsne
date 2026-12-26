@@ -51,7 +51,7 @@ function drawNow() {
   }
   uiCam(cam, frameDt);
   useLook(cam);
-  if (BODY.pose && (BODY.pose.hold || (BODY.pose.up && QUEST.seated)) && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<span><b>${hudKey()}</b>Get up</span>`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
+  if (BODY.pose && (BODY.pose.hold || (BODY.pose.up && (QUEST.seated || CROSS.sat) && !NIGHT.seat)) && PLAYING) (hudShow(el("ask"), PLAYWITH.now !== "touch"), hudText(el("ask"), `<span><b>${hudKey()}</b>Get up</span>`), hudShow(el("tuse"), PLAYWITH.now === "touch"), hudText(el("tuse"), "Get up")); // prettier-ignore
   handsPlace(cam);
   callSafe("wrist", wristPlace, cam);
   selfPlace(cam);

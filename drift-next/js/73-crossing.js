@@ -135,9 +135,18 @@ const crossLine = () => {
   const C = CROSS, J = C.job; // prettier-ignore
   if (!C.on) return "";
   if (C.watch > 3) return HELM.on ? "" : "Marks on the glass. Take the helm";
-  if (J && J.def.line) return (typeof J.def.line === "function" ? J.def.line(J) : J.def.line) || "";
-  return "";
+  const own = J && J.def.line && (typeof J.def.line === "function" ? J.def.line(J) : J.def.line);
+  return own || crossQuiet();
 };
+// what there is to do while nothing asks for you: never an empty line, and never a helm that does nothing without a word
+const crossQuiet = () => {
+  if (NIGHT.fly || CROSS.sleeping) return "";
+  if (HELM.on) return crossKeys("She flies herself now. F: get up", "She flies herself now. {VIEW}: get up", "She flies herself now. You can get up");
+  if (CROSS.lying || CROSS.sat || BODY.pose) return "Take a step to get up";
+  return "On the way. Look around, or talk to him";
+};
+// how fast she goes, for the dial: while she glides she lies still in the numbers and the fleet goes by (crossGlide)
+const crossSpeed = () => (crossHere() && HELM.away.k === "glide" && !NIGHT.fly ? CROSS.speed : 0);
 const crossMark = () => {
   const J = CROSS.job;
   if (CROSS.watch > 3) return HELM.on ? null : [0.9, 1.2, 0];

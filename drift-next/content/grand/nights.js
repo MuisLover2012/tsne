@@ -817,7 +817,7 @@ function nightSit() {
 const nightPotJob = {
   watch: 1,
   order: 5,
-  line: "He has set the table",
+  line: () => (NIGHT.seat ? "Eat with him. Take a step to get up" : "He has set the table"),
   wait: 75,
   sign: J => ((J.d = { place: PLACE }), nightGo(J, "call")),
   mark: () => [NT.c[0], 1, NT.c[2]],
