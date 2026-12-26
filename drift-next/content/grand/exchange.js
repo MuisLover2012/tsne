@@ -661,7 +661,7 @@ function exLookUp() {
 // the cart goes before its man; it waits when you, or anybody, stand in its way
 function exCart(dt) {
   const X = EXCHANGE, c = X.room.cart, p = PEOPLE.find(r => r.id === "kest"); // prettier-ignore
-  if (!c || !p) return;
+  if (!c || !p || !p.pos) return;
   X.cartYaw = X.cartYaw === null ? p.yaw : X.cartYaw + turnTo(X.cartYaw, p.yaw) * Math.min(1, dt * 14);
   const cx = Math.cos(X.cartYaw), cz = Math.sin(X.cartYaw), x = p.pos[0] + cx * X.reach, z = p.pos[2] + cz * X.reach; // prettier-ignore
   exMat(c, [x, 0, z], -X.cartYaw);
@@ -670,7 +670,7 @@ function exCart(dt) {
   let stop = BODY.y < 1.5 && inWay(BODY.x, BODY.z, 0.28);
   if (stop && !X.minded) ((X.minded = 9), exHush(p) || say(p, "Mind the wheels.", 1.8));
   X.minded = Math.max(0, (X.minded || 0) - dt);
-  for (const r of PEOPLE) if (r !== p && !r.hidden && !stop && Math.abs(r.pos[0] - x) < 2 && Math.abs(r.pos[2] - z) < 2) stop = inWay(r.pos[0], r.pos[2], 0.24);
+  for (const r of PEOPLE) if (r !== p && r.pos && !r.hidden && !stop && Math.abs(r.pos[0] - x) < 2 && Math.abs(r.pos[2] - z) < 2) stop = inWay(r.pos[0], r.pos[2], 0.24);
   if (p.path) p.pace = stop ? 0 : 0.62;
 }
 EXCHANGE.reach = 0.42;
