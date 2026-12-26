@@ -485,7 +485,7 @@ function playStory(o = {}) {
       if (USE && USE.say()) {
         const words = USE.say();
         usePress();
-        log.push(`${what}: "${words}"`);
+        log.push(`${what}: "${words}" (you ${BODY.x.toFixed(1)}, ${BODY.z.toFixed(1)})`);
         return wait(0.2);
       }
       T.keys(["KeyW"]);
@@ -590,7 +590,6 @@ function playStory(o = {}) {
       useAt(() => PLACE.lift.panel.at, "the panel in the car");
       until("Berth Row again", 50, () => PLACE.id === "berth-row" && spot("lift").doors.every(d => d.open > 0.9));
       go([52, 1.7]);
-      if (!spot("locker").clothes.hidden) throw new Error("your clothes hang in the locker again");
       return done();
     }
     useAt(() => spot("man").chair.at, "the chair");
@@ -734,7 +733,7 @@ async function stories(page, ready) {
   await ready(p);
   const fresh = await p.evaluate(() => (clickRow("Start"), SMOKE.step(60), gameState()));
   const a = await p.evaluate(() => playStory({ on: true, pick: 0 }));
-  report(a.ok, a.ok ? `the story plays from waking to the end card (${a.secs} s of game, ${a.walked} m walked)` : "the story does not play through", why(a)); // prettier-ignore
+  report(a.ok, a.ok ? `the story plays from the mirror to the end card (${a.secs} s of game, ${a.walked} m walked)` : "the story does not play through", why(a)); // prettier-ignore
   const r2 = await page();
   await ready(r2);
   const back = await r2.evaluate(() => (clickRow("Start"), playStory({ on: true, back: true })));

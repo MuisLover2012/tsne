@@ -4,7 +4,7 @@ FOLK.sill = {
   voice: "old",
   name: "Sill",
   look: { h: 1.7, fat: -0.2, broad: 0.92, build: 0, skin: 12, hair: [0.55, 0.52, 0.48], style: "short", chin: "round", nose: "broad", wide: 1.02, gaunt: 0.35, old: true, beard: "short", top: "apron", suit: DYE.moss, patch: DYE.sand, dark: DYE.ink, side: 1, pushed: true, tools: true, hat: "knit", cap: DYE.umber },
-  lines: ["Dead ones weigh the same.", "Leave me to it."],
+  lines: ["Batteries weigh the same when they're empty.", "Leave me to it."],
 }; // prettier-ignore
 // the rest of the row: the two at N5, two who trade, the patcher, and Odd with the broom
 Object.assign(FOLK, {
@@ -13,7 +13,7 @@ Object.assign(FOLK, {
   seller: { voice: "woman", name: "Runner", look: { h: 1.67, fat: 0, broad: 0.92, fem: true, skin: 3, hair: [0.13, 0.1, 0.1], style: "bob", chin: "pointed", nose: "small", top: "coat", suit: DYE.plum, patch: DYE.ash, dark: DYE.ink, side: -1, hat: "knit", cap: DYE.teal }, lines: ["Not here to talk."] },
   buyer: { voice: "mid", name: "Runner", look: { h: 1.8, fat: 0.15, broad: 1.04, skin: 2, hair: [0.17, 0.13, 0.12], style: "short", chin: "strong", nose: "broad", beard: "short", top: "wrap", suit: DYE.moss, patch: DYE.umber, under: DYE.bone, dark: DYE.mud, side: 1 }, lines: ["Walk on."] },
   patch: { voice: "mid", name: "Runner", look: { h: 1.7, fat: 0.05, broad: 1.02, fem: true, skin: 4, hair: [0.3, 0.2, 0.12], style: "ponytail", chin: "strong", nose: "straight", top: "overall", suit: DYE.rust, patch: DYE.slate, dark: DYE.ink, side: 1, goggles: true, knees: true, tools: true, pushed: true }, lines: ["Stand clear of the sparks."] },
-  odd: { voice: "old", name: "Odd", look: { h: 1.66, fat: -0.6, broad: 0.88, build: 0, skin: 4, hair: [0.55, 0.52, 0.48], style: "bald", chin: "long", nose: "broad", old: true, stubble: 0.6, gaunt: 0.5, top: "overall", suit: DYE.ash, patch: DYE.moss, dark: DYE.mud, side: -1 }, lines: ["Every watch. Same dirt.", "Something to do with my hands."] },
+  odd: { voice: "old", name: "Odd", look: { h: 1.66, fat: -0.6, broad: 0.88, build: 0, skin: 4, hair: [0.55, 0.52, 0.48], style: "bald", chin: "long", nose: "broad", old: true, stubble: 0.6, gaunt: 0.5, top: "overall", suit: DYE.ash, patch: DYE.moss, dark: DYE.mud, side: -1 }, lines: ["Every day the same dirt.", "Something to do with my hands."] },
 }); // prettier-ignore
 // how each of them stands or carries their back (12-people: STANCE says what the words mean)
 const STANCES = {
@@ -150,7 +150,7 @@ addLife("berth-row", S => {
         ["hold", 0, [0.16, 0.2, 0.34], [-1, 0, 0.1], [0, 0, -1], 0.9, 0.55],
         ["hold", 1, [-0.3, 0.4, 0.2], [0.2, 0.2, 1], [0.7, -0.6, 0], 0.9, 0.6],
       ],
-      ["say", "Ninth sole this month.", 2.4],
+      ["say", "The ninth pair this month.", 2.4],
       ["wait", 2.4],
       grip,
       ...sew(0.03, 0.09),
@@ -219,7 +219,7 @@ addLife("berth-row", S => {
       ...rap,
       ["look", inside],
       ["set", "twistWant", 0.35],
-      ["say", "Some of us have a shift.", 2.2],
+      ["say", "Hurry up. I have to work.", 2.2],
       ["set", "leanWant", 0.18],
       ["set", "tiltWant", -0.1],
       ["rest", 1, 0.5],
@@ -530,7 +530,7 @@ addLife("berth-row", S => {
       ["set", "leanWant", 0.06],
       ["hold", 0, [0.08, 0.22, 0.36], [-0.6, 0, 0.8], [0, 1, 0], 0.9, 0.35],
       ["wait", 0.5],
-      ["say", "Cell's cracked.", 1.8],
+      ["say", "Your battery is cracked.", 1.8],
       ["wait", 0.7],
       ["look", atSill],
       ["signal", "vos1"],
@@ -886,7 +886,7 @@ addLife("berth-row", S => {
       ["look", atTarn],
       ["when", nearN5, 0.3],
       ["hold", 1, [-0.2, 0.14, 0.24], [0, 0.6, 0.8], [0, -0.2, -1], 0.6, 0.15],
-      ["say", "One more watch. That's all.", 2],
+      ["say", "Give me one more day. Please.", 2],
       ["wait", 1.8],
       ["signal", "venn1"],
       ["until", "shoved"],
@@ -921,7 +921,7 @@ addLife("berth-row", S => {
     tarnSteps = [
       ["look", atVenn],
       ["until", "venn1"],
-      ["say", "No more watches. Out.", 2],
+      ["say", "No more days. Out.", 2],
       ["wait", 0.7],
       ["set", "leanWant", 0.2],
       ["all", ["touch", 0, backOf(0.11), [0, 0, 1], 0.35, 0.1, "palm", [0, 1, 0]], ["touch", 1, backOf(-0.11), [0, 0, 1], 0.35, 0.1, "palm", [0, 1, 0]]],
@@ -1059,7 +1059,7 @@ addLife("berth-row", S => {
       ["set", "twistWant", 0],
       ["look", "you"],
       ["wait", 1],
-      ["say", "Every watch. Same dirt.", 2.2],
+      ["say", "Every day the same dirt.", 2.2],
       ["wait", 2],
       ["set", "leanWant", 0.18],
       ["look", [54, 0, 2.4]],

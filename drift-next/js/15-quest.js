@@ -258,6 +258,7 @@ function questMirror() {
   const M = spot("mirror");
   if (!M.at) return;
   const far = M.at[0] - Math.cos(M.yaw) * 1.42;
+  if (WHO.left && len2(WHO.left.x - M.at[0], WHO.left.z - M.at[2]) > 2) WHO.left = null; // (shut before you ever stood there)
   WHO.left ? bodyPlace(WHO.left.x, WHO.left.z, WHO.left.yaw) : bodyPlace(far, M.at[2], M.yaw);
   if (WHO.left) ((BODY.pitch = WHO.left.pitch), (WHO.ease = 1), stageNudge([M.at[0], M.at[1] + 0.24, M.at[2]], 2));
   M.lamp.on = 1;

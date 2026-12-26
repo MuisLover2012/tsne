@@ -462,7 +462,7 @@ function whoPage() {
       <div class="rows">${WHO_TABS[WHO.tab][2].map(whoRowHtml).join("")}</div>
       <div class="foot">${WHO.again ? `<button data-do="skip" class="go">Done</button>` : `<button data-do="any">Surprise me</button><button data-do="skip">Start as you are</button><button data-do="next" class="go">${WHO.tab < WHO_TABS.length - 1 ? WHO_TABS[WHO.tab + 1][0] : "Your past"} ›</button>`}</div></div><p class="turn">Drag to turn</p>`;
   else if (WHO.page === "from")
-    e.innerHTML = `<div class="cards"><h2>What were you, before you ran for others?</h2><div class="six">${Object.entries(BACKGROUNDS)
+    e.innerHTML = `<div class="cards"><h2>What were you before you became a runner?</h2><div class="six">${Object.entries(BACKGROUNDS)
       .map(
         ([id, b]) =>
           `<button data-from="${id}" class="${id === WHO.from ? "on" : ""}"><img src="content/pics/${id}.jpg" alt=""><h3>${b.name}</h3><p>${b.line}</p><p class="can">${b.can}</p><p class="cost">${b.cost}</p></button>`,

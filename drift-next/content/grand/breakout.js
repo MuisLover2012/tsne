@@ -743,7 +743,7 @@ function* breakSet(P) {
 const breakAsked = id => fact("break.ask." + id) || "";
 const breakYes = id => breakSay("ask." + id, "yes");
 const breakTrust = id => Math.max(breakWith(id), breakAsked(id) === "yes" ? 2 : 0);
-const breakFor = (id, words, next, run) => [words, next, run, { need: () => isFrom(id), tag: { guard: "Guard", tinker: "Tinker", thief: "Row thief", hauler: "Dock hauler", fallen: "Fallen house", choir: "Child of the choir" }[id] }]; // prettier-ignore
+const breakFor = (id, words, next, run) => [words, next, run, { need: () => isFrom(id), tag: { guard: "Guard", tinker: "Tinker", thief: "Thief", hauler: "Dock hauler", fallen: "Fallen house", choir: "Child of the choir" }[id] }]; // prettier-ignore
 const breakIf = (need, words, next, run) => [words, next, run, { need }];
 // you wrote on the wall of the Gather with the light of the Long Look: they have all read it, and they stand ready (eye.signal "rack")
 const BREAK_RACK = {
