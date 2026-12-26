@@ -16,7 +16,8 @@ const pledgeWith = () => ["bought", "traded", "secret"].includes(PLEDGE.how);
 const pledgeHidesTamo = () => pledgeOn() && pledgeWith();
 const pledgeMan = () => PEOPLE.find(p => p.id === "tamo");
 const pledgeFoe = id => PLEDGE.foes.find(f => f.post.id === id);
-const pledgeSay = (who, text, secs = 2.6) => { const p = who === "tamo" ? pledgeMan() : (pledgeFoe(who) || {}).p; if (p) say(p, text, secs); }; // prettier-ignore
+const pledgeSay = (who, text, secs = 2.6) => { const p = who === "tamo" ? pledgeMan() : (pledgeFoe(who) || {}).p; if (!p) return; say(p, text, secs); const b = HUD.bubbles[HUD.bubbles.length - 1]; for (const o of HUD.bubbles) if (o !== b) o.t = Math.min(o.t, b.wait + 0.15); }; // prettier-ignore
+// (one voice at a time: when the next one begins, the last line goes)
 const pledgeFar = (who, text, at) => stageSub(text, { name: { tamo: "Tamo", sethe: "Sethe", bren: "Bren", mott: "Mott" }[who], voice: (who === "tamo" ? FOLK.tamo : pledgeLooks(who)).voice, id: who, at: at || null }); // (somebody you hear but don't see) // prettier-ignore
 const pledgeLooks = id => ((typeof PLEDGE_LOOKS === "object" && PLEDGE_LOOKS[id]) || FOLK[id] || FOLK.lane2 || FOLK.tamo);
 const pledgeIn = (x, z, b) => x > b[0] && z > b[1] && x < b[2] && z < b[3];
@@ -919,8 +920,8 @@ function pledgeSpotted(who) {
   if (m && pledgeSeen(m) && !m.after) {
     m.after = true;
     const pts = [], p = m.p; // prettier-ignore
-    if (navWay(m, 3.85, 9.0)) for (let i = 0; i < m.ways; i++) pts.push([m.way[i * 2], m.way[i * 2 + 1]]);
-    else pts.push([3.85, 9.0]);
+    if (navWay(m, 3.3, 9.0)) for (let i = 0; i < m.ways; i++) pts.push([m.way[i * 2], m.way[i * 2 + 1]]);
+    else pts.push([3.3, 9.0]);
     pledgeAsMan(m);
     personWalk(p, pts, 3.2, 0);
     m.climb = null;
@@ -935,7 +936,7 @@ function pledgeGrabTick(dt) {
   m.hurtT = Math.max(0, (m.hurtT || 0) - dt);
   if (P.grab) {
     P.grab.t += dt;
-    if (H) (H.dip = Math.max(H.dip, 0.1 + 0.05 * Math.sin(P.grab.t * 9)));
+    if (H) (H.dip += (0.12 + 0.04 * Math.sin(P.grab.t * 6) - H.dip) * Math.min(1, dt * 5));
     if (!H) P.grab = null;
     else if (P.grab.t > 3.6) {
       // he has you down. You are on your feet, he sits: a moment to do something with
@@ -946,7 +947,7 @@ function pledgeGrabTick(dt) {
     }
     return;
   }
-  if (H && !H.land && H.s > 18.95 && H.t > 0.5 && !m.hurtT && len2(p.x - 3.85, p.z - 9) < 0.7 && p.v < 0.6) {
+  if (H && !H.land && H.s > 18.95 && H.t > 0.5 && !m.hurtT && len2(p.x - 3.3, p.z - 9) < 0.7 && p.v < 0.6) {
     P.grab = { t: 0, kicks: 0 };
     p.path = null;
     p.face = Math.atan2(BODY.z - p.z, BODY.x - p.x);
@@ -955,7 +956,7 @@ function pledgeGrabTick(dt) {
     sfx("cloth", p.pos, 1);
     return;
   }
-  if (H && H.s < 18.6 && len2(p.x - 3.85, p.z - 9) < 1.2) pledgeOnce("reach", () => (pledgeSay("mott", S.high, 2), [0, 1].forEach(i => armRest(p, i, 0.6))));
+  if (H && H.s < 18.6 && len2(p.x - 3.3, p.z - 9) < 1.2) pledgeOnce("reach", () => (pledgeSay("mott", S.high, 2), [0, 1].forEach(i => armRest(p, i, 0.6))));
   // you are down again: he comes for you on foot
   if (!H && !m.hurtT && !P.stride && BODY.y < 1.2 && !P.leave) ((m.after = false), pledgeAsFoe(m, true));
 }
@@ -971,8 +972,8 @@ function pledgeKick() {
   m.hurtT = 5;
   for (const i of [0, 1]) armRest(p, i, 0.35);
   pledgeSay("mott", PLEDGE_SAY.night.ow, 2);
-  personWalk(p, [[2.7, 9.5]], 1.4, 0); // (he staggers back)
-  worldAfter(3, () => m.asMan && P.phase === "dark" && !P.leave && personWalk(p, [[3.85, 9.0]], 1.8, 0));
+  personWalk(p, [[2.3, 9.4]], 1.4, 0); // (he staggers back)
+  worldAfter(3, () => m.asMan && P.phase === "dark" && !P.leave && personWalk(p, [[3.3, 9.0]], 1.8, 0));
 }
 function pledgePeace() {
   const P = PLEDGE;
@@ -1426,7 +1427,7 @@ function pledgeLeave() {
   P.climb.where = (s, out) => { const h = PLEDGE_LV[3] + 0.267, y = P.climb.h + PLEDGE_LV[3] + 1.62, o = s > 0 ? 0.3 : 0, n = 0.6 * Math.round((y - h - o) / 0.6) + o; return vset(out, PLADDER[0], h + n, PLADDER[1] - 0.13 * s); }; // prettier-ignore
   pledgeGripTake(P.climb.where, PLEDGE_RUNG, 0.3);
   stageNudge([PLADDER[0], BODY.y + 1.75, PLADDER[1]], 0.6);
-  hudLine("");
+  hudLine("Up the ladder, and out");
 }
 function pledgeClimbTick(dt) {
   const P = PLEDGE, C = P.climb, L = PLACE.L; // prettier-ignore
@@ -1483,6 +1484,7 @@ function pledgeArrived() {
   score("none", 8);
   stageSub("");
   const r = PLACE.rooms.find(q => q.name === "pawnback"), out = () => { // prettier-ignore
+    hudLine("");
     hudTell("You have your gun. Under the floor things are still falling", 5);
     if (typeof tamoUp === "function" && fact("tamo.won")) callSafe("tamoUp", tamoUp);
     saveNow();
@@ -1494,6 +1496,7 @@ function pledgeArrived() {
   S.up = S.to = 0;
   S.at[1] = r.lift.d[1];
   stageNudge(at, 1.2);
+  hudLine("Push the shutter up, and get out");
   const push = () => pledgeHold(at, "Push the shutter up", 1.5, () => ((S.to = 1), sfx("pledgeshut", [11.7, 1, -14.8], 0.9)), { near: 2.2, k: S.up, tick: (k, on) => (S.to = Math.max(0.02, k)), hands: [-1, 1].map(s => [s, { at: () => { const a = at(); return [a[0] + 0.17 * s * (Math.sin(BODY.yaw) > 0 ? -1 : 1), a[1], a[2] - 0.02]; }, n: [0, 0, -1], form: "flat" }]) }); // prettier-ignore
   Object.assign(PWELL, { on: false, up: { t: 0, S, L: r.lift, out, push } });
   push();
