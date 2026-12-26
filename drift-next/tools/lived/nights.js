@@ -7,15 +7,10 @@ module.exports = [
   {
     id: "pot", seat, most: 330, open: at("pot"), at: () => crossMan(),
     meant: function* (P) {
-      const d = () => NIGHT.J.d, step = s => () => !NIGHT.J || NIGHT.J.d.step === s, act = w => () => STAGE.act && val(STAGE.act.say).includes(w); // prettier-ignore
-      yield* P.until(() => d().P && d().P.puffs && d().t > 4, 20); yield* P.go(-2.5, -0.6); yield* P.look([-2.4, 0.86, -1.7]); yield* P.press();
-      yield* P.until(step("cut"), 30); while (d().step === "cut") { yield* P.press(); yield* P.wait(0.8); }
-      yield* P.until(act("Tip"), 8); yield* P.hold("KeyE", step("tip"), 4); yield* P.until(act("Stir"), 12); yield* P.hold("KeyE", step("try"), 30); yield* P.until(act("Taste"), 4); yield* P.hold("KeyE", step("taste"), 3);
-      yield* P.until(() => TALK.on, 10); yield* P.talk(); yield* P.until(act("salt"), 30); yield* P.hold("KeyE", 1.7); yield* P.until(() => TALK.on, 40); yield* P.pick("Whose"); yield* P.talk();
-      yield* P.until(step("fill"), 10); yield* P.wait(1); while (d().step === "fill") { yield* P.press(d().his < d().mine ? "KeyF" : "KeyE"); yield* P.wait(1.3); }
-      yield* P.until(act("Hand"), 6); yield* P.hold("KeyE", step("eat"), 5); yield* P.until(act("Eat"), 6); yield* P.hold("KeyE", step("talk"), 25); yield* P.until(() => TALK.on, 8); yield* P.talk();
-      yield* P.until(step("tin"), 6); while (d().step === "tin") { yield* P.press(); yield* P.wait(0.5); }
-      yield* P.until(() => TALK.on, 25); yield* P.talk(); yield* P.until(act("Take it"), 12); yield* P.hold("KeyE", () => d().took, 5, () => SCENES.items.ntwist.F.p);
+      const d = () => (NIGHT.J ? NIGHT.J.d : {}); // prettier-ignore
+      yield* P.until(() => d().ready, 24); yield* P.go(-2.5, -0.6); yield* P.look([-2.4, 0.86, -1.7]); yield* P.press();
+      yield* P.until(() => NIGHT.seat, 5);
+      while (NIGHT.J) { if (TALK.on) yield* P.pick("Say nothing"); else if (NIGHT.ask) yield* P.press(); yield* P.wait(0.8); }
     },
     ends: over("pot"), check: who => (who === "meant" && !["shared", "quiet"].includes(fact("cross.job.pot")) ? "pot: " + fact("cross.job.pot") : ""),
   }, // prettier-ignore

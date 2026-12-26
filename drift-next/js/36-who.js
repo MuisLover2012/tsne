@@ -208,6 +208,15 @@ const whoSpeak = () => typeof voiceSay === "function" && voiceSay("Thirty-one. T
 // from the menu: make your character, then the story begins
 function whoBegin() {
   callSafe("soundStart", soundStart);
+  // a clean place, and nothing left of an older story but you: the story then begins right here, in front of the glass
+  if (PLACE !== BOOT.pure) {
+    if (QUEST.on) (saveNow(), (WHO.back = true));
+    if (TALK.on) ((TALK.done = null), talkShut());
+    HUD.end = QUEST.on = WITH.on = false;
+    WORLD.mem = {};
+    ledgerIn(Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => k.startsWith("you."))));
+    placeStart("berth-row");
+  }
   whoOpen(() => playFresh());
 }
 // again: later in the game you look in the mirror once more: only hair and clothes, and nothing begins
@@ -327,9 +336,16 @@ function whoShut(go = true) {
     HANDS.wear = W.wear;
     return;
   }
-  Object.assign(BODY, { x: W.x, y: W.y, z: W.z, yaw: W.yaw, hip: W.yaw, pose: W.pose, gaze: W.gaze, old: [W.x, W.y, W.z], fresh: true });
-  HANDS.wear = W.wear;
-  if (!go) return (ownLook(), menuOpen(QUEST.on ? "pause" : "start"));
+  if (!go) {
+    Object.assign(BODY, { x: W.x, y: W.y, z: W.z, yaw: W.yaw, hip: W.yaw, pose: W.pose, gaze: W.gaze, old: [W.x, W.y, W.z], fresh: true });
+    HANDS.wear = W.wear;
+    const back = WHO.back && saveLoad(); // (you were in the middle of a story: back to it)
+    WHO.back = false;
+    return (back || ownLook(), menuOpen(back ? "pause" : "start"));
+  }
+  WHO.back = false;
+  // you stay where you stand: 15-quest puts you just there (questMirror)
+  WHO.left = { x: BODY.x, z: BODY.z, yaw: WHO_CAM.yaw, pitch: WHO_CAM.pitch };
   whoArms();
   WHO.done && WHO.done();
   QUEST.cells = BACKGROUNDS[fact("you.from")].cells ?? QUEST.cells;
@@ -408,6 +424,7 @@ function whoDraw() {
 }
 // later in the game: the tube over the mirror burns while you stand before it
 function whoLamp(dt) {
+  if (WHO.ease > 0) WHO.ease = Math.max(0, WHO.ease - dt / 1.6);
   const M = PLACE.id === "berth-row" && PLACE.story && PLACE.story.mirror;
   if (!M || !M.lamp) return;
   const x = BODY.x - M.at[0],
@@ -445,7 +462,7 @@ function whoPage() {
       <div class="rows">${WHO_TABS[WHO.tab][2].map(whoRowHtml).join("")}</div>
       <div class="foot">${WHO.again ? `<button data-do="skip" class="go">Done</button>` : `<button data-do="any">Surprise me</button><button data-do="skip">Start as you are</button><button data-do="next" class="go">${WHO.tab < WHO_TABS.length - 1 ? WHO_TABS[WHO.tab + 1][0] : "Your past"} ›</button>`}</div></div><p class="turn">Drag to turn</p>`;
   else if (WHO.page === "from")
-    e.innerHTML = `<div class="cards"><h2>What were you, before you ran for others?</h2><div class="six">${Object.entries(BACKGROUNDS)
+    e.innerHTML = `<div class="cards"><h2>What were you before you became a runner?</h2><div class="six">${Object.entries(BACKGROUNDS)
       .map(
         ([id, b]) =>
           `<button data-from="${id}" class="${id === WHO.from ? "on" : ""}"><img src="content/pics/${id}.jpg" alt=""><h3>${b.name}</h3><p>${b.line}</p><p class="can">${b.can}</p><p class="cost">${b.cost}</p></button>`,
@@ -803,7 +820,7 @@ function whoTick(dt) {
     if (PLACE.id === "berth-row") {
       whoRow31();
       const M = spot("mirror");
-      PLACE.uses.push({ at: [M.at[0], 1.5, M.at[2]], near: 1.5, say: () => (HANDS.wear === "night" || TALK.on || FIGHT.on ? "" : "Fix your hair and clothes"), go: () => whoOpen(null, true) });
+      PLACE.uses.push({ at: [M.at[0], 1.5, M.at[2]], near: 1.5, say: () => (["mirror", "knock"].includes(QUEST.on && QUEST.step) || TALK.on || FIGHT.on ? "" : "Fix your hair and clothes"), go: () => whoOpen(null, true) });
     }
     whoPeople();
     if (PLACE.rounds) whoRounds(val(PLACE.rounds)); // (a place may say itself who walks where)

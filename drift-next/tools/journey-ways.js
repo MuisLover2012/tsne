@@ -24,16 +24,12 @@ function TOOLS() {
     if (WHO.on || !PLAYING) throw new Error("the builder does not end");
     if (fact("you.from") !== from) throw new Error("you are " + fact("you.from"));
   };
-  J.dress = () => {
-    J.s(10);
-    pressUse();
-    J.until("getting up", 8, () => QUEST.step === "dress");
-    const L = spot("locker");
-    J.to(...front(L), { tol: 0.3 });
-    J.use("Open the locker");
-    J.until("the locker's door", 4, () => L.door.open > 0.9);
-    J.use("Put your clothes on");
-    J.until("being dressed", 9, () => QUEST.step === "knock" || QUEST.step === "hob");
+  J.wash = () => {
+    if (QUEST.step !== "mirror") throw new Error("you begin in " + QUEST.step);
+    J.to(...spot("basin").stand, { tol: 0.3 });
+    J.use("Wash your hands");
+    J.until("the quiet after it", 14, () => QUEST.step === "knock");
+    J.to(12.9, 8.2, { tol: 0.3 });
   };
   J.hob = picks => {
     J.s(2);
@@ -494,7 +490,7 @@ function TOOLS() {
 }
 const start = (from, why, owes, hob) => [
   ["the mirror", a => J.mirror(a), [from, why, owes]],
-  ["out of bed, dressed", () => J.dress()],
+  ["at the basin", () => J.wash()],
   ["Hob at the door", a => J.hob(a), hob],
   ["the lift down", () => J.lift()],
 ];
@@ -509,7 +505,7 @@ module.exports = {
   players: {
     // asks around, wins at cards, haggles, buys
     hauler: [
-      ...start("hauler", "debt", "hob", ["I carried", "And what do you get", "You climbed", "Then ten", "I'll go and", "Take them"]),
+      ...start("hauler", "debt", "hob", ["I carried", "What do you", "I'll go and", "Take them"]),
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["How did they", "What do you want", "I've carried", "Why do we", "No. Where", "I'll get it"]],
       ["asks at the bar: Brakka", () => J.ask("keeper", "Talk to the keeper", "I need a gun", "Nothing")],
@@ -539,7 +535,7 @@ module.exports = {
     ],
     // hears it from the beggar and the drinker, takes it from the back room
     thief: [
-      ...start("thief", "blame", "nobody", ["Feel", "I'll go"]),
+      ...start("thief", "blame", "nobody", ["Five cells", "I'll go and", "Take them"]),
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["A machine", "What do you want", "Nobody ever", "No. Where", "Why don't", "Then I'll"]],
       ["out to the Well", () => J.leave()],
@@ -559,7 +555,7 @@ module.exports = {
     ],
     // caught behind the counter, sits a night, then says to Tamo what he heard
     guard: [
-      ...start("guard", "chosen", "crew", ["I wore", "Nobody would", "I'll go and", "Take them"]),
+      ...start("guard", "chosen", "crew", ["I was a", "Why me", "I'll go and", "Take them"]),
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["What do you want", "What do I get", "I was a guard", "No. Where", "I'll get it"]],
       ["out to the Well", () => J.leave()],

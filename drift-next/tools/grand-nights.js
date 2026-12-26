@@ -5,32 +5,33 @@ const args = process.argv.slice(2), take = k => (args.includes(k) ? args.splice(
 const only = take("--only"), pics = take("--pics"), at = (take("--at") || "").split(",").filter(Boolean), size = (take("--size") || "640x360").split("x").map(Number), more = JSON.parse(take("--from") || "{}"), halt = args.includes("stop") && args.splice(args.indexOf("stop"), 1); // prettier-ignore
 // each run: job, facts before, the words to choose (first that matches), how to play it, how it must end
 const RUNS = {
-  "pot shared": { job: "pot", facts: { "you.from": "hauler", "you.why": "blame" }, salt: 9, pick: ["tastes of warm", "Whose is", "always was", "They wrote my", "The tin", "whole tin"], end: "shared", want: { "cross.salt": true, "cross.third": true } },
-  "pot quiet": { job: "pot", facts: { "you.from": "choir" }, salt: 1.4, pick: ["described a root", "Say nothing", "Eat your", "The tin", "Say nothing"], end: "quiet", want: { "cross.salt": true }, his: true, skip: ["Take it"] },
-  "pot idle": { job: "pot", skip: ["Tip", "Stir", "Taste", "Let the salt", "Hand him", "Eat", "Take it"], idle: true, pick: ["Say nothing"], end: "quiet", want: { "cross.salt": true } },
+  "pot shared": { job: "pot", facts: { "you.from": "hauler", "you.why": "blame" }, pick: ["others like", "they blamed me", "Say nothing"], end: "shared", want: { "cross.third": true, "cross.friend": 3 } },
+  "pot quiet": { job: "pot", facts: { "you.from": "choir" }, pick: ["Say nothing"], end: "quiet", want: { "cross.friend": 3 } },
+  "pot idle": { job: "pot", idle: true, pick: ["Say nothing"], end: "quiet" },
+  "pot mashes": { job: "pot", mash: true, pick: ["Say nothing"], end: "quiet" },
   "pot walks": { job: "pot", rise: "stir", end: "left" },
-  "pot back": { job: "pot", rise: "stir", back: 6, salt: 9, pick: ["tastes of", "There's two", "The tin"], end: "shared" },
-  "pot late": { job: "pot", rise: "tin", salt: 9, pick: ["tastes of", "There's two", "The tin"], end: "shared" },
+  ...Object.fromEntries(["cut", "tip", "stir", "bowls", "fill", "eat", "talk"].map(k => ["pot back " + k, { job: "pot", rise: k, back: 6, pick: ["Say nothing"], end: k === "talk" ? "shared" : "quiet" }])),
+  "pot late": { job: "pot", rise: "lights", pick: ["others like", "Say nothing"], end: "shared" },
   "pot left": { job: "pot", away: true, end: "left" },
   "hums open": { job: "hums", facts: { "story.gunHow": "stolen", "you.from": "thief", "you.why": "debt", "you.owes": "hob" }, pick: ["What did you hear", "What are you", "Say nothing more", "It said my name"], hum: "lid", end: "open" },
-  "hums lid at once": { job: "hums", stand: "lid", pick: ["What is it"], end: "open" },
-  "hums answer": { job: "hums", facts: { "story.gunHow": "bought", "you.from": "choir", "cross.salt": true, "cross.lighter": true }, pick: ["Say nothing", "What do you want", "Does he know", "Ask me", "I'm afraid"], end: "answer", want: { "cross.warned": true, "cross.told": "afraid" } },
-  "hums wake": { job: "hums", stand: "wake", pick: ["To be put down", "And after"], end: "wake", want: { "cross.friend": 3 } },
-  "hums cover": { job: "hums", pick: ["What did you", "Ask me", "That's not", "Say nothing more"], hum: "cover", end: "cover" },
+  "hums lid at once": { job: "hums", stand: "lid", pick: ["that light"], end: "open" },
+  "hums answer": { job: "hums", facts: { "story.gunHow": "bought", "you.from": "choir", "cross.lighter": true }, pick: ["Say nothing", "What do you want", "Does he know", "want to ask me", "It frightens me"], end: "answer", want: { "cross.warned": true, "cross.told": "afraid" } },
+  "hums wake": { job: "hums", stand: "wake", pick: ["can wait", "What did it ask"], end: "wake", want: { "cross.friend": 3 } },
+  "hums cover": { job: "hums", pick: ["What did you", "want to ask me", "I won't tell", "Say nothing more"], hum: "cover", end: "cover" },
   "hums still": { job: "hums", pick: ["What did you", "Say nothing more"], end: "left" },
   "hums left": { job: "hums", away: true, end: "left" },
-  "voice in truth": { job: "voice", facts: { "you.from": "guard" }, pick: ["Who are you", "Lane guard", "I'm coming", "Let him answer", "He's going back", "What do I owe"], near: "look", end: "in", want: { "cross.lighter": true, "cross.ikka": "truth", "cross.voiceWas": "real" } },
-  "voice in lied": { job: "voice", pick: ["What can you see", "I'm coming", "He's the cook", "Say nothing"], near: "round", fight: true, end: "in", want: { "cross.ikka": "lied" } },
+  "voice in truth": { job: "voice", facts: { "you.from": "guard" }, pick: ["Who are you", "I was a guard", "I'm coming", "Let him answer", "put it right", "your boat"], near: "look", end: "in", want: { "cross.lighter": true, "cross.ikka": "truth", "cross.voiceWas": "real" } },
+  "voice in lied": { job: "voice", pick: ["Who are you", "What can you see", "I'm coming", "my cook", "take you"], near: "round", fight: true, end: "in", want: { "cross.ikka": "lied" } },
   "voice his": { job: "voice", pick: ["I'm coming", "Let him", "Say nothing"], near: "idle", winch: "idle", end: "in" },
   "voice cut": { job: "voice", pick: ["I'm coming"], near: "line", winch: "cut", end: "left" },
-  "voice called": { job: "voice", pick: ["You've said", "open band"], end: "called", want: { "cross.lighter": false } },
+  "voice called": { job: "voice", pick: ["Who are you", "other ships"], end: "called", want: { "cross.lighter": false } },
   "voice off": { job: "voice", pick: ["Say nothing"], end: "left" },
   "voice left": { job: "voice", pick: ["I'm coming"], near: "back", end: "left" },
   "voice no helm": { job: "voice", pick: ["I'm coming"], nohelm: true, end: "left" },
   "voice passed": { job: "voice", away: true, end: "left" },
-  "voice caught": { job: "voice", facts: { "walk.named": "hob", "you.from": "tinker" }, pick: ["Listen to the noise", "I'm coming"], near: "line", end: "caught", want: { "cross.lighter": false, "cross.voiceWas": "bait" } },
+  "voice caught": { job: "voice", facts: { "walk.named": "hob", "you.from": "tinker" }, pick: ["Who are you", "Listen to the noise", "I'm coming"], near: "line", end: "caught", want: { "cross.lighter": false, "cross.voiceWas": "bait" } },
   "voice idle bait": { job: "voice", facts: { "walk.named": "hob" }, pick: ["I'm coming"], near: "idle", lazy: true, end: "caught" },
-  "voice sprung": { job: "voice", facts: { "walk.named": "man" }, pick: ["You've said", "I'm coming"], near: "wreck", found: "fire", end: "sprung", want: { "cross.lighter": true } },
+  "voice sprung": { job: "voice", facts: { "walk.named": "man" }, pick: ["Who are you", "What can you see", "I'm coming"], near: "wreck", found: "fire", end: "sprung", want: { "cross.lighter": true } },
   "voice slipped": { job: "voice", facts: { "story.noorTold": true }, pick: ["I'm coming"], near: "round", found: "leave", end: "slipped" },
 }; // prettier-ignore
 function tools() {
@@ -55,6 +56,7 @@ function tools() {
       if (stop && d && stop[0] !== d.step && R.log.some(l => l.startsWith(stop[0] + "@"))) return "past";
       if (r.away) continue;
       if (TALK.on && TALK.ready) {
+        if (TALK.opts.length > 4) R.log.push("TOO MANY ANSWERS: " + TALK.opts.map(o => o[0]).join(" | "));
         const say = R.picks.findIndex(p => TALK.opts.some(o => o[0].includes(p))), n = say < 0 ? 0 : TALK.opts.findIndex(o => o[0].includes(R.picks[say])); // prettier-ignore
         if (say >= 0) R.picks.splice(say, 1);
         R.log.push(`> ${TALK.opts[n][0]}`);
@@ -70,14 +72,11 @@ function tools() {
     const go = (x, z, p) => (PLAYTEST.walk(x, z), PLAYTEST.look(...p), PLAYTEST.step(0.1), pressUse()), act = NIGHT.act && STAGE.act === NIGHT.act ? STAGE.act : null, say = act ? val(act.say) : ""; // prettier-ignore
     KEYS.KeyE = false;
     if (TALK.on) return;
-    if (r.rise && d.step === r.rise && d.t > 3 && !R.rose && BODY.pose) { R.rose = R.t; nightRise(); return; } // prettier-ignore
+    if (r.rise && d.step === r.rise && d.t > (r.rise === "talk" ? 0.5 : 1.5) && !R.rose && BODY.pose) { R.rose = R.t; nightRise(); return; } // prettier-ignore
     if (r.back && d.rose > r.back) { R.back = 1; go(-2.6, -0.6, [-2.3, 0.86, -1.75]); return; } // prettier-ignore
     if (d.rose !== undefined) return;
-    if (J.st === "sign" && r.job === "pot" && d.step === "call" && d.t > 5) return go(-2.6, -0.6, [-2.45, 0.86, -1.7]);
-    if (d.step === "cut" && NIGHT.press && !d.chop && d.at0 - d.k > 0.02) NIGHT.press();
-    if (d.step === "fill" && NIGHT.press && !r.idle) NIGHT.press(!!r.his || d.mine > d.his);
-    if (d.step === "tin" && NIGHT.press && !r.idle) NIGHT.press();
-    if (act && r.job === "pot" && !(r.skip || []).some(w => say.includes(w)) && !(say.includes("Let the salt") && d.gone * 3 > r.salt)) KEYS.KeyE = !(R.t % 3 < 0.1);
+    if (J.st === "sign" && r.job === "pot" && d.step === "call" && d.ready) return go(-2.6, -0.6, [-2.45, 0.86, -1.7]);
+    if (r.job === "pot" && NIGHT.seat && NIGHT.ask && !r.idle && (r.mash || Math.floor(R.t * 10) % 9 === 0)) pressUse();
     if (r.job === "hums") {
       const stand = [-2.6, -0.6];
       if (d.step === "call" && d.t > 17 && d.cloth && !d.carry && !r.stand) return go(...stand, [-2.375, 1.15, -1.7]);
@@ -147,6 +146,7 @@ function tools() {
       const o = await p.evaluate(() => (PLAYTEST.step(4), { how: fact("cross.job." + R.r.job), t: R.t, log: R.log, facts: Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => /^cross/.test(k))), left: (nightLingerDrop(), PLACE.movers.filter(m => /^(night |thing:n)/.test(m.name)).length), pose: !!BODY.pose, helm: HELM.on, J: !!NIGHT.J, people: PEOPLE.map(p => p.id) }));
       const wrong = [];
       if (got !== "end") wrong.push("stuck in " + (o.log.filter(l => l[0] !== ">").pop() || "?"));
+      wrong.push(...o.log.filter(l => l.startsWith("TOO MANY")));
       if (r.end && o.how !== r.end) wrong.push(`ended ${o.how}, not ${r.end}`);
       for (const k in r.want || {}) if (o.facts[k] !== r.want[k]) wrong.push(`${k} is ${o.facts[k]}`);
       if (o.left || o.J || o.people.length !== 1) wrong.push(`left behind: ${o.left} things, ${o.people}`);
@@ -156,7 +156,7 @@ function tools() {
       if (process.env.LOG) console.log("   " + o.log.join(" | "));
     }
     // a save made in the middle of each job: it opens clean, and the job comes again and can be played to its end
-    if (!at.length) for (const [name, step, sec] of [["pot shared", "cut", 3], ["pot quiet", "white", 6], ["voice in truth", "fly", 4], ["voice in truth", "winch", 5], ["voice in lied", "ikka", 6], ["voice in truth", "off9", 11], ["hums open", "open", 3]]) {
+    if (!at.length) for (const [name, step, sec] of [["pot shared", "cut", 3], ["pot quiet", "eat", 6], ["voice in truth", "fly", 4], ["voice in truth", "winch", 5], ["voice in lied", "ikka", 6], ["voice in truth", "off9", 11], ["hums open", "open", 3]]) {
       if ((only && !name.includes(only)) || (args.length && !args.includes(RUNS[name].job))) continue;
       errs.length = 0;
       await p.evaluate(([r, name]) => nightPlay(r, name), [{ ...RUNS[name] }, name]);

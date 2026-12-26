@@ -35,30 +35,20 @@ function hobDeal(how, feels, rent, more = {}) {
   for (const k in more) factSet("row." + k, more[k]);
   mindFeel("hob", { warm: { trust: 25 }, cold: { trust: -18, anger: 14 }, afraid: { fear: 70, trust: -25 } }[feels]);
 }
-// your share of what the man in the hood pays him: he gives it when he likes you or is afraid of you; half only out of fear
-function hobShare(n) {
-  const f = fact("row.hobFeels"),
-    yes = f === "afraid" || (n <= 10 && f === "warm");
-  factSet("story.share", yes ? n : 0);
-  mindFeel("hob", yes ? { trust: -4 } : { anger: 10 });
+// what you can ask before you go: each once. Two questions, yes, and no
+const HOB_ASKS = () => [
+  askOnce("me", "Why me?", "me"),
+  askOnce("gets", "What do you get out of it?", "gets", () => factSet("story.hobPaid", true)),
+  ["I'll go and see him", "where", () => factSet("row.job", "taken")],
+  ["No. Find somebody else", "own", hobRefused],
+];
+// you turn the work down: then your room has to earn its money another way (unless you paid something). You can still go and see the man
+function hobRefused() {
+  factSet("row.job", "refused");
+  if (fact("row.rent") === "owed") factSet("row.berth", "given");
 }
-// what you can ask before you go: each once
-const HOB_ASKS = way => [
-  askOnce("miss", "Nobody would miss?", "miss", () => way && (HOB_DOOR.way = way)),
-  askOnce("gets", "And what do you get out of it?", "gets", () => way && (HOB_DOOR.way = way)),
-  askOnce("today", "Why today?", "today", () => way && (HOB_DOOR.way = way)),
-  ["I'll go and see him", "where", null, { need: () => (way || HOB_DOOR.way) !== "jobcold" }],
-  ["I'll go", "wherecold", null, { need: () => (way || HOB_DOOR.way) === "jobcold" }],
-  ["I'm not your runner", "own", () => factSet("row.job", "refused")],
-];
-// you don't believe him
-const HOB_PRESS = [
-  ["You climbed nine decks for one month's rent?", "slip"],
-  ["You've oiled your hair, Hob. How much?", "slip"],
-  choiceOpt("guard", "I took statements for six years. Try again", "slip"),
-  choiceOpt("thief", "Your right pocket hangs lower than your left. That's not rent", "slip"),
-  ["Fine. Your rent", "whatever"],
-];
+// The talk at the door. He is a friend, he used to fly himself, he needs the rent, he has work. At most three answers and one way to leave; what your
+// background can say stands in the third place. Every answer ends another way: see the facts in hobDeal.
 const HOB_DOOR = {
   start: "hello",
   part: id => {
@@ -68,79 +58,53 @@ const HOB_DOOR = {
   },
   nodes: {
     hello: {
-      run: () => (PUT_ONCE.clear(), (HOB_DOOR.way = "")),
-      say: ["Rent. You're late again.", "I like you, kid. But I can't have everyone know I keep a freeloader."],
+      run: () => PUT_ONCE.clear(),
+      say: ["Morning, kid. I don't like asking.", () => (fact("you.owes") === "hob" ? "Your first month was a gift. This month is five cells." : "But you owe me five cells for the room. I need the money.")],
       opts: [
-        ["I haven't got it. That's the truth", "honest", () => hobDeal("honest", "warm", "owed", { hobWarned: true })],
-        ["Take three cells now. The rest after", "part", () => (choicePay(3), hobDeal("part", "warm", "part")), { need: () => QUEST.cells >= 3 }],
-        ["One more day, and I pay double", "bargain", () => hobDeal("bargain", "cold", "double")],
-        ["You look worn out, Hob. Have they fed you?", "sweet", () => hobDeal("sweet", "warm", "owed", { hobWarned: true })],
-        ["Knock here again and I break that hand", "threat", () => hobDeal("threat", "afraid", "waived", { hobTold: true, berth: "given", putOut: "ilse" })],
-        ["You let my first month go. I haven't forgotten", "thanks", () => hobDeal("thanks", "warm", "owed", { hobWarned: true }), { need: () => fact("you.owes") === "hob" }],
-        ["Say nothing", "silent", () => hobDeal("silent", "cold", "owed", { putOut: "ilse" })],
-        choiceOpt("hauler", "I carried your stove up nine decks. For nothing", "hauler", () => hobDeal("hauler", "warm", "waived")),
-        choiceOpt("fallen", "Thirty berths. You report twenty-eight. I can count", "fallen", () => hobDeal("fallen", "afraid", "waived", { hobTold: true })),
-        choiceOpt("guard", "I wore the coat, Hob. I know who you pay up there", "guard", () => hobDeal("guard", "afraid", "waived", { hobWarned: true })),
-        choiceOpt("thief", "Feel in your left pocket. Those cells are yours", "thief", () => hobDeal("thief", "cold", "waived", { berth: "locked" })),
-        choiceOpt("choir", "Who is carried, carries. You sang that once", "choir", () => hobDeal("choir", "warm", "owed", { hobWarned: true })),
-        choiceOpt("tinker", "Your heater died in the last dark. I can wake it", "tinker", () => hobDeal("tinker", "warm", "waived")),
+        ["I don't have it. I'm sorry", "honest", () => hobDeal("honest", "warm", "owed", { hobWarned: true })],
+        ["Here are three cells. The rest later", "part", () => (choicePay(3), hobDeal("part", "warm", "part")), { need: () => QUEST.cells >= 3 }],
+        ["You look tired, Hob. Are you all right?", "sweet", () => hobDeal("sweet", "warm", "owed", { hobWarned: true }), { need: () => QUEST.cells < 3 }],
+        choiceOpt("hauler", "I carried your stove up here, Hob. Alone", "hauler", () => hobDeal("hauler", "warm", "waived")),
+        choiceOpt("fallen", "You hide two rooms from the guards. I noticed", "fallen", () => hobDeal("fallen", "afraid", "waived", { hobTold: true })),
+        choiceOpt("guard", "I was a guard. I can keep them off your row", "guard", () => hobDeal("guard", "warm", "waived", { hobWarned: true })),
+        choiceOpt("thief", "Five cells. I stole them from you last week", "thief", () => (choicePay(5), hobDeal("thief", "cold", "waived"))),
+        choiceOpt("choir", "The choir would sing for your mother, if I ask", "choir", () => hobDeal("choir", "warm", "part", { hobWarned: true })),
+        choiceOpt("tinker", "Your heater is broken. I can fix it tonight", "tinker", () => hobDeal("tinker", "warm", "waived")),
+        ["Not now, Hob", "later", () => hobDeal("silent", "cold", "owed", { putOut: "ilse" })],
       ],
     },
-    honest: { act: "soft", say: ["...First one today who just says it."], next: "job" },
-    thanks: { act: "soft", say: ["Not so loud. They'll all want one."], next: "job" },
-    part: { act: "soft", say: ["Three. Better than a story. I'll write it down as half."], next: "job" },
-    bargain: { act: "hard", say: ["Double. You heard yourself say that? Good. I did too."], next: "job" },
-    sweet: { act: "laugh", say: ["Hah. Don't butter me, there's too much of me already.", "...Nobody asks that. Fine."], next: "job" },
-    threat: { act: "back", say: ["All right. All right! Keep it.", "Somebody pays, though. If it's not you, it's Ilse."], next: "jobcold" },
-    silent: { act: "away", say: ["Nothing. You just stand there.", "Then I ask Ilse. She's old, she won't stand there long."], opts: [["Leave her out of it. I'll take your job", "job", () => (factSet("row.putOut", ""), factSet("row.hob", "honest"))], ["Say nothing", "jobcold"]] }, // prettier-ignore
-    hauler: { act: "laugh", say: ["And I still can't lift it. No. That's fair. We're even."], next: "job" },
-    fallen: { act: "back", say: ["...Not so loud. Your rent's paid. It was always paid."], next: "jobcold" },
-    guard: { act: "back", say: ["That was a long time ago. For both of us.", "Your word up there is still worth a month, I suppose."], next: "job" },
-    thief: { act: "hard", say: ["You little... These are MINE.", "Out by tonight. I'm changing the lock."], next: "jobcold" },
-    choir: { act: "soft", say: ["Don't. My mother sang that.", "...Go on, then. After the job."], next: "job" },
-    tinker: { act: "soft", say: ["Quiet! You want the whole row to hear?", "...Tonight. When they sleep. And we say no more about rent."], next: "job" },
-    // he says the first reason; the second only slips out when you press him
+    honest: { act: "soft", say: ["Thanks for just saying it.", "I was a runner for twenty years. I know what broke is."], next: "job" },
+    part: { act: "soft", say: ["Three. That helps, kid. Thank you.", "I was a runner for twenty years. I know what that costs you."], next: "job" },
+    sweet: { act: "laugh", say: ["Hah. Nobody asks that.", "I flew for twenty years. I slept better then than I do as a landlord."], next: "job" },
+    hauler: { act: "laugh", say: ["And I still can't lift it. All right. We're even.", "But I came with something else too."], next: "job" },
+    fallen: { act: "back", say: ["Keep your voice down! Fine. Your rent is paid.", "I came with something else too."], next: "job" },
+    guard: { act: "soft", say: ["They'd listen to you, too. Good. Then we're even.", "But I came with something else too."], next: "job" },
+    thief: { act: "hard", say: ["That was you? I looked for those for days.", "Well. You brought them back. I also came with work."], next: "job" },
+    choir: { act: "soft", say: ["You'd do that? She would have liked that.", "Then two cells is enough. And I have work for you."], next: "job" },
+    tinker: { act: "soft", say: ["Would you? I've slept in my coat all month. We're even.", "But I came with something else too."], next: "job" },
+    later: { act: "away", say: ["Then I have to ask old Ilse. She has even less.", "Hear me out first. I have work for you."], next: "job" },
     job: {
-      say: ["Now listen. There's a way to clear the slate, and it's today.", "Man in a hood, corner of the Dry Cell. He wants a runner nobody would miss."],
-      opts: HOB_ASKS("job"),
+      say: ["There's a man in the bar downstairs. He needs a runner.", () => (fact("row.rent") === "waived" ? "Good money. More than I ever made." : "It would pay your rent, and more.")],
+      opts: HOB_ASKS(),
     },
-    jobcold: { scene: "job", say: ["You want to be rid of me? Then earn.", "Man in a hood, corner of the Dry Cell. He wants a runner nobody would miss. I thought of you at once."], opts: HOB_ASKS("jobcold") }, // prettier-ignore
-    miss: { act: "away", say: ["No crew. No house. Nobody who comes asking if you don't come home.", "He said those words. I said, I've got one of those in thirty-one."], opts: HOB_ASKS() }, // prettier-ignore
-    today: { say: ["He's sat there since the lamps came on. Won't take the hood off. Won't sleep.", "A man like that doesn't sit for two days. Somebody comes for him, or he goes."], opts: HOB_ASKS() }, // prettier-ignore
-    gets: { act: "soft", say: ["Me? My rent. What else would I get."], opts: HOB_PRESS },
-    slip: {
-      act: "back",
-      run: () => factSet("story.hobPaid", true),
-      say: ["...All right. All right! He paid me. To find somebody.", "Half in my hand, half when you're gone. It's a lot. It's more than this whole row pays in a month."],
-      opts: [
-        ["Then ten of it is mine", "share", () => hobShare(10)],
-        ["Half. Or you carry his package yourself", "half", () => hobShare(20)],
-        ["You sold me", "sold"],
-        ["Keep it. Just say it next time", "kept", () => (factSet("story.share", 0), mindFeel("hob", { trust: 20 }))],
-      ],
-    },
-    share: { act: "hard", say: [() => (fact("story.share") ? "Ten. ...Ten! When you're back. If you're back." : "Yours? You owe me and you want change? No.")], opts: HOB_ASKS() }, // prettier-ignore
-    half: { act: "back", say: [() => (fact("story.share") ? "Half?! ...Keep your voice down. Half. When you're back. I'll want to see you walk in here." : "Half. Hah! Then I go and knock on somebody else. Thirty berths, kid. You get nothing.")], opts: HOB_ASKS() }, // prettier-ignore
-    sold: { act: "away", say: ["I found you work. It's the same thing with a nicer coat on.", "...I asked him if you'd come back from it. He said he hoped so."], opts: HOB_ASKS() }, // prettier-ignore
-    whatever: { act: "soft", say: ["My rent. Yes. ...You don't ask much, do you? He'll like that."], opts: HOB_ASKS() },
-    kept: { act: "soft", say: ["...You're a strange one to rent to."], opts: HOB_ASKS() },
-    where: { run: () => factSet("row.job", "taken"), say: ["He'll ask if I sent you. Say what you like, but don't waste his time.", "Bottom of the Well, the big door. Lift's at the end of the row."], next: "warn" }, // prettier-ignore
-    warn: { act: "soft", say: ["And watch the docks' door. Two guards. They like cells more than questions."], next: "bye" },
-    wherecold: { run: () => factSet("row.job", "taken"), scene: "where", say: ["Bottom of the Well, the big door. Lift's that way."], next: "gone" },
-    own: { act: "hard", say: ["Your own way. The last one in this berth said that.", "She was a runner too. He'll be sitting there anyway, when you're hungry."], next: "gone" },
+    me: { act: "soft", say: ["He wants somebody with a ship of their own.", "Somebody who works for nobody. That's you, kid."], opts: HOB_ASKS() },
+    gets: { act: "back", say: ["Ten cells for finding you. I won't lie about it.", "And I keep a neighbour I like."], opts: HOB_ASKS() },
+    where: { say: ["The lift is at the end of the row. Ride it down.", "He sits in the corner of the bar, with his hood up."], next: "bye" },
+    own: { act: "away", say: [() => (fact("row.berth") === "given" ? "Then I have to rent your room to somebody who pays." : "Fair enough. It's your life."), "If you change your mind, he's in the bar. The man in the hood."], next: "gone" },
     bye: {
-      say: ["Here. Five cells. For some grog."],
-      opts: [["Take them", null, () => questTake()], ["Keep them. Take it off the rent", "offrent", () => (factSet("row.rent", fact("row.rent") === "waived" ? "waived" : "part"), factSet("row.gaveBack", true))]],
+      say: ["He left five cells for you, just for coming to listen."],
+      opts: [["Take them", null, () => questTake()], ["Keep them, for the rent", "offrent", () => (factSet("row.rent", "waived"), factSet("row.gaveBack", true), factSet("row.hobWarned", true)), { need: () => fact("row.rent") !== "waived" }]],
     },
-    offrent: { act: "hobkeep", say: ["...Well. Look at you."], next: "gone" },
-    gone: { act: "leave", say: ["Shut your door. It lets the warm out."] },
+    offrent: { act: "hobkeep", say: ["Then we're even. You're a good one, kid.", "The guards at the docks take money. Two cells is enough."], next: "gone" },
+    gone: { act: "leave", say: ["Look after yourself, kid."] },
   },
 }; // prettier-ignore
 HOB_ACTS.hobkeep = [["hold", 1, [-0.24, 0.06, 0.26], [1, -0.2, 0], [0, 0, -1], 0.7, 0.5], ["stow", 1, "cells"], ["nod"], ["rest", 1, 0.6]];
 HOB_ACTS.leave = [["look", "you"], ["wait", 0.5]];
 // the talk is over, or you walked out of it: he goes on with his day
 function hobDone() {
-  if (!fact("row.hob")) (hobDeal("silent", "cold", "owed", { putOut: "ilse" }), choiceWho("hob") && say(choiceWho("hob"), "Fine. I'll ask Ilse, then.", 2.6));
+  if (!fact("row.hob")) hobDeal("silent", "cold", "owed", { putOut: "ilse" });
+  if (!fact("row.job")) (factSet("row.job", "taken"), choiceWho("hob") && say(choiceWho("hob"), "There's work for you in the bar, kid. The man in the hood!", 3.4));
   if (QUEST.busy === "take") return;
   QUEST.busy = false;
 }
@@ -167,19 +131,21 @@ function hobAgain() {
     start: "a",
     nodes: {
       a: {
-        say: [fact("walk.named") === "nobody" && fact("row.hobTold") ? "They came back and asked again. You gave them nothing. ...Huh." : { warm: "There you are, kid. Still in one piece.", cold: "You. I still have a list.", afraid: "I don't want trouble. I'm only walking." }[feels]],
+        say: [fact("walk.named") === "nobody" && fact("row.hobTold") ? "The guards asked about me, and you said nothing. Thank you." : { warm: "There you are, kid. Still in one piece.", cold: "You. We still have something to settle.", afraid: "I don't want trouble. I'm only walking." }[feels]],
+        // (the three that matter most now)
         opts: [
           [`Here's the rent. ${owes} cells`, "paid", pay, { need: () => owes > 0 && QUEST.cells >= owes }],
-          [`My share, Hob. ${fact("story.share")} cells`, "share", () => (jobCells(fact("story.share")), factSet("story.share", 0)), { need: () => fact("story.share") > 0 && laterOn() }],
-          ["My door. Open it", "door", null, { need: () => out }],
-          ["Give Ilse her berth back. I'll pay hers. Four cells", "ilse", () => (choicePay(4), factSet("row.putOut", ""), factSet("row.ilsePaid", true), mindDid("helped", "ilse")), { need: () => fact("row.putOut") === "ilse" && QUEST.cells >= 4 }],
-          ["Mind how you go, Hob", null],
-        ],
+          [`You promised me a share. ${fact("story.share")} cells`, "share", () => (jobCells(fact("story.share")), factSet("story.share", 0)), { need: () => fact("story.share") > 0 && laterOn() }],
+          ["I want my room back", "door", null, { need: () => out }],
+          ["Let Ilse back in. I'll pay her four cells", "ilse", () => (choicePay(4), factSet("row.putOut", ""), factSet("row.ilsePaid", true), mindDid("helped", "ilse")), { need: () => fact("row.putOut") === "ilse" && QUEST.cells >= 4 }],
+          ["How is the row?", "row", null, { need: () => !out }],
+        ].filter(o => !o[3].need || o[3].need()).slice(0, 3).concat([["See you, Hob", null]]),
       },
-      share: { say: ["You came back. ...I had it counted out. I'd have kept it, you know. Another week."] },
-      paid: { say: ["All of it. I'll be damned.", "Thirty-one's yours. I'll even oil the door."] },
-      door: { say: [fact("row.berth") === "given" ? "Somebody sleeps there now. Somebody who pays." : "New lock. Old debt."], opts: [["Then I'll sleep on my ship", null], [`Here. ${owes || 5} cells`, "paid", () => (owes ? pay() : (factSet("row.rent", "owed"), pay())), { need: () => QUEST.cells >= (owes || 5) }]] },
-      ilse: { say: ["For Ilse? She never even liked you.", "I'll go and tell her."] },
+      row: { say: [fact("row.putOut") === "ilse" ? "Quiet, without Ilse's hammer. I don't sleep well." : "Half empty. It was full when I flew. But it's home."] },
+      share: { say: ["You came back! I had it counted out for you."] },
+      paid: { say: ["All of it. Thank you, kid.", "Thirty-one is yours again. I'll even oil the door."] },
+      door: { say: [fact("row.berth") === "given" ? "Somebody sleeps there now. I told you I'd have to." : "Pay me, and it's open."], opts: [["Then I'll sleep on my ship", null], [`Here. ${owes || 5} cells`, "paid", () => (owes ? pay() : (factSet("row.rent", "owed"), pay())), { need: () => QUEST.cells >= (owes || 5) }]] },
+      ilse: { say: ["For Ilse? You have a good heart, kid.", "I'll go and tell her myself."] },
     },
   }, () => personLook(p, null)); // prettier-ignore
 }
