@@ -92,6 +92,7 @@ function departTick(dt) {
   const man = PEOPLE.find(p => p.id === "man"),
     once = (n, f) => A.said < n && ((A.said = n), f());
   if (A.cross && A.k === "glide") return void (crossGlide(dt, A) && departFight());
+  if (man && A.k === "berth" && !man.sitting && !SCENES.actors.man && !WORLD.next) manAboardNow(man); // (opened from a save: he is in his seat, content/story.js)
   if (man && !man.look_ && A.k !== "glide") personLook(man, [3, 1.4, 0]); // (he looks out ahead)
   if (H.on && H.k >= 1) A.t += dt;
   const t = A.t;
