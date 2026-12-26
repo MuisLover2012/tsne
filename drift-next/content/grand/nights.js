@@ -441,7 +441,7 @@ const NIGHT_POT_ROW = {
     d.a += d.w * dt;
     if (Math.floor((d.turned + d.w * dt) / 3.1) !== Math.floor(d.turned / 3.1)) sfx("nightstir", d.P.pot.at, 0.9);
     d.turned += d.w * dt;
-    if (d.turned > 5) once("w1", () => nightSay(m, "Nine of us built the machine. We ate like this every night.", 3.4));
+    if (d.turned > 5) once("w1", () => nightSay(m, "There were eleven of us. We ate like this every night.", 3.4));
     if (d.turned > 26) once("w2", () => nightSay(m, "I never learned to cook. Somebody else always did.", 3));
     if (d.turned > 48) nightGo(J, "bowls");
   },
