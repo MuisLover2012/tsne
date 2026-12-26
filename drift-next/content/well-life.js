@@ -83,26 +83,6 @@ addLife("well", () => {
       ["nod"],
       ["wait", 4],
     ];
-  // ---------- the mender beats a plate flat on the counter: up, down, up, down, then holds still and looks ----------
-  const strike = [
-      ["hold", 1, [-0.2, 0.42, 0.22], [0, 0.8, 0.6], [1, 0, 0], 0.32, 1],
-      ["wait", 0.08],
-      ["touch", 1, [21.45, 1.07, -5.84], down, 0.13, 1, "fist", [0, 0, 1]],
-      ["sfx", "rattle", 0.8, [21.45, 1, -5.84]],
-      ["wait", 0.12],
-    ],
-    oke = [
-      ["look", [21.5, 1, -5.8]],
-      bend(0.16),
-      ["touch", 0, [21.81, 0.985, -5.88], down, 0.6, 0.1, "palm", [0, 0, 1]],
-      ...strike, ...strike, ...strike, ...strike, ...strike,
-      bend(0.3),
-      ["wait", 1.6],
-      off,
-      bend(0.05),
-      ["rest", 1, 0.5],
-      ["wait", 1.5],
-    ]; // prettier-ignore
   // ---------- the galley: the cook stirs a big pot, a runner eats standing ----------
   const pot = i => ["hold", 1, [-0.12 + 0.07 * Math.cos(i * 1.57), 0.13, 0.36 + 0.07 * Math.sin(i * 1.57)], [0.2, -0.75, 0.6], [1, 0, 0], 0.34, 0.8],
     runa = [["look", [32.1, 1.05, 6.4]], bend(0.14), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(pot), ["look", face("pell")], bend(0), ["wait", 1.4], ["say", "Eat. It gets worse cold.", 2.2], ["wait", 1.2]],
@@ -177,13 +157,6 @@ addLife("well", () => {
     wick = [bend(0.16), ["all", ...railHands(44.07, -3.2, D, false, 1)], ["look", [18, 0.5, 1]], ["wait", 8], bend(0), ["all", ...free], ["look", "you"], ["wait", 3], ["look", [30, 12, 2]], ["wait", 3]];
   // ---------- the porter by the lift has nodded off sitting up; his head sinks, and comes up with a start ----------
   const joss = [["set", "shut", true], ["set", "dropWant", 0.2], ["wait", 2], ["set", "dropWant", 0.55], bend(0.12), ["wait", 5], bend(-0.04), ["set", "dropWant", 0], ["set", "shut", false], ["look", "you"], ["wait", 1.6], ["look", null], ["wait", 1.5], bend(0)];
-  // ---------- a carrier goes round and round the plaza, a pack held before her ----------
-  const tamsin = [
-    ["hold", 0, [0.15, 0.1, 0.3], [-0.2, 0, 1], [-0.2, 1, 0], 0.5, 0.3],
-    ["hold", 1, [-0.15, 0.1, 0.3], [0.2, 0, 1], [0.2, 1, 0], 0.5, 0.3],
-    ["walk", [[23.4, -0.5], [9.6, -0.4], [8.8, 3.4], [23.2, 3.7]], 1.0],
-    ["wait", 1.2],
-  ]; // prettier-ignore
   // ---------- the stall keeper calls people over with a wide wave and holds his goods up ----------
   const wave = [["hold", 1, [-0.34, 0.5, 0.18], [-0.1, 0.9, 0.3], [0.2, 0, 1], 0.3, 0.1], ["hold", 1, [-0.2, 0.46, 0.3], [0.5, 0.6, 0.4], [0.2, 0, 1], 0.3, 0.4]],
     ulm = [["look", "you"], ...wave, ...wave, ["say", "Over here! Fresh! Nearly!", 2.4], ...wave, ["rest", 1, 0.6], ["wait", 2], ["look", [20.2, 1, -2]], bend(0.2), ["touch", 1, [19.98, 1.03, -1.97], down, 0.6, 0.4, "palm", [0, 0, 1]], ["wait", 1], ["touch", 1, [20.16, 1.03, -1.95], down, 0.5, 0.4, "palm", [0, 0, 1]], ["wait", 1], bend(0), ["rest", 1, 0.6], ["wait", 3]];
@@ -247,13 +220,13 @@ addLife("well", () => {
       ["wait", 2.4],
     ]; // prettier-ignore
 
-  const loop = (id, steps) => [id, { auto: true, loop: true, acts: { [id]: steps } }];
+  const loop = (id, steps) => [id, { auto: true, loop: true, acts: { [id]: exQuiet(steps) } }], // (their small talk waits for the story: exHush)
+    X = exchangeLife(); // (the Exchange: content/grand/exchange.js)
   return {
     people: [
       { id: "man", ...FOLK.man, x: 2.1, z: 12.9, yaw: 0, hidden: true }, // (he comes with you from the bar: js/35-with.js)
       person("tess", 28.6, -6.43, So),
       person("bram", 28.7, -5.16, N, { stance: { shift: 0.045, free: [0.03, 0.06], heel: 0.2 } }),
-      person("oke", 21.6, -6.42, So, { stance: { width: 0.14 } }),
       person("runa", 32.66, 6.4, W),
       person("pell", 31.3, 6.6, 0, { stance: { on: -1, shift: 0.05, free: [0.02, 0.05], heel: 0.2 } }),
       person("gorm", 7.0, 4.3, 0, { stance: { width: 0.17, toe: 0.2, stoop: -0.05 } }),
@@ -263,19 +236,19 @@ addLife("well", () => {
       person("noor", 26.3, -6.22, So, { y: M }),
       person("wick", 44.43, -3.2, W, { y: D, stance: { shift: 0.05, free: [0.03, 0.06], heel: 0.24 } }),
       person("joss", 55.2, -2.6, W, { y: D, seat: { x: 55.55, z: -2.6, h: D + 0.46, yaw: W } }),
-      person("tamsin", 23.2, 3.7, N),
       person("ulm", 20.2, -2.46, So),
       person("sava", 13.4, 6.14, N),
       person("hesk", hx - 0.12, hz + 0.49, N, { y: D }),
       person("tamo", PAWN.hatch, PAWN.cage - 0.62, So, { stance: { width: 0.13 } }),
+      ...X.people,
     ],
     items: [
       { name: "bowl", kind: "cup", at: [31.6, 1, 6.6], yaw: 0, held: ["pell", 0], pose: [[0.09, 0.2, 0.26], [-0.6, 0.1, 0.8], [0, 1, 0]] },
       ...[0, 1, 2].map(i => ({ name: "can" + i, kind: "can", at: canAt(-1, i), yaw: 0 })),
       { name: "odd", kind: "trinket", at: oddAt, yaw: 0 },
-      { name: "load", kind: "pack", at: [23.2, 1, 3.7], yaw: 0, held: ["tamsin", 1], pose: [[-0.15, 0.1, 0.3], [0.2, 0, 1], [0.2, 1, 0]] },
+      ...X.items,
     ],
-    scenes: Object.fromEntries([loop("tess", tess), loop("bram", bram), loop("oke", oke), loop("runa", runa), loop("pell", pell), loop("gorm", gorm), loop("hale", hale), loop("dov", dov), loop("issa", issa), loop("noor", noor), loop("wick", wick), loop("joss", joss), loop("tamsin", tamsin), loop("ulm", ulm), loop("sava", sava), loop("hesk", hesk), loop("tamo", tamo)]), // prettier-ignore
+    scenes: { ...X.scenes, ...Object.fromEntries([loop("tess", tess), loop("bram", bram), loop("runa", runa), loop("pell", pell), loop("gorm", gorm), loop("hale", hale), loop("dov", dov), loop("issa", issa), loop("noor", noor), loop("wick", wick), loop("joss", joss), loop("ulm", ulm), loop("sava", sava), loop("hesk", hesk), loop("tamo", tamo)]) }, // prettier-ignore
   };
 });
 // errands (js/69b-town.js): now and then one of them leaves the stall, and what lies on it is watched by nobody

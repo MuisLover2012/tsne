@@ -86,7 +86,7 @@ function* tamoTower(W) {
   r.box(U.x0, U.y0 - 0.06, U.z0, U.x1, U.y0, PAWN.z0 - 0.02, [0.19, 0.16, 0.15], { wear: 1 });
   r.box(U.x0 - 0.2, U.y0 - 0.22, PAWN.z0 - 0.2, U.x1 + 0.2, U.y0 + 0.03, PAWN.z0, [0.3, 0.23, 0.18], { wear: 1 });
   r.box(U.x0, U.y1, U.z0, U.x1, U.y1 + 0.08, -10.02, [0.08, 0.075, 0.085], { wear: 0.3 });
-  for (const [side, line, a, b] of [["N", U.z0, U.x0, U.x1], ["E", U.x1, U.z0, -10.02], ["W", U.x0, U.z0, -10.02]]) (hullWall(up, side, line, a, b, h, [], { c: WALL, worn: 0.8, core: 0.02, plate: 1.55 }), yield);
+  for (const [side, line, a, b] of [["N", U.z0, U.x0, U.x1], ["E", U.x1, U.z0, -10.02], ["W", U.x0, U.z0, -10.02]]) (hullWall(up, side, line, a, b, h, side === "E" ? [[-12.1, -11.1, 4.82 - U.y0, 3.62 - U.y0]] : [], { c: WALL, worn: 0.8, core: 0.02, plate: 1.55 }), yield); // (the hole in the east wall: the Exchange's chain meets his rail there)
   // the front of it, over his counter: where the plaza's upper walk also runs (y 3.3). You see one or the other, never both, so this part is there only for who stands in the shop
   const front = (r.front = new Mover("tamofront", r, [0, 0, 0])), dark = (...q) => front.box(...q, { solid: false, noShadow: true, wear: 0.8 }); // prettier-ignore
   dark(U.x0, U.y1, -10.04, U.x1, U.y1 + 0.08, U.z1, [0.08, 0.075, 0.085]);

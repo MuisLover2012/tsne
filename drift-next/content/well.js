@@ -5,6 +5,7 @@
 //   terrace       y 3.3   x 32..44, z -9.8..13.2, under the deck's edge; flight A comes down to it (x 44 to 38, z -0.5..3.9)
 //   mid galleries y 3.3   z -9.8..-5.8 and 9.2..13.2, x 6..32
 //   plaza         y 0     x 6..32, z -5.8..9.2; flight B comes down to it (x 32 to 26, z -0.5..3.9)
+//   the Exchange y 0     x 15.4..31.4, z -20.4..-6.1, behind the plaza's north wall, under and behind the gallery (content/grand/exchange.js)
 // Shops are bays 1.3 m deep in the walls (SHOPS). Over 10 m nobody walks: ledges, lit windows, dead bridges. The shaft goes on up to 63.
 const WELL = { deck: 6.6, mid: 3.3, roof: 28, top: 60, x0: 6, x1: 56, z0: -14.3, z1: 17.7, axis: 1.7 };
 // how high the floor is at (x, z): of two floors over each other the lower one, but the galleries at the sides are up
@@ -13,6 +14,7 @@ WELL.ground = (x, z) => {
   const v = Math.abs(z - WELL.axis),
     steps = (from, base) => base + Math.ceil((x - from) / 0.3 - 1e-6) * 0.165;
   if (z < -5.8 && x > 7.2 && x < 15.2) return 0; // (in the pawn shop, the room behind it and the crawl way: heist.js. The gallery over them has its stairs)
+  if (z < -5.8 && x > 15 && x < EX.x1 + 0.1 && z > EX.z0 - 0.1) return 0; // (in the Exchange)
   if (x > 32 && x < 37.6 && z > -4.8 && z < -1.5) return 0; // (the lock to the docks and its doorway, under the terrace)
   if (x > 44 || v > 11.5) return WELL.deck;
   if (x > 38 && v < 2.2) return Math.min(WELL.deck, steps(38, WELL.mid));
@@ -44,6 +46,8 @@ addPlaceSteps("well", function* () {
     pawnup = typeof TUP === "object" ? room("pawnup", [TUP.x0 - 0.2, TUP.z0 - 0.2, TUP.x1 + 0.2, TUP.z1 + 0.07, TUP.y0 + 0.02, TUP.y1 + 0.2], [0.03, 0.026, 0.03]) : null, // (the dark over the shop: content/grand/tamo.js)
     pawnback = room("pawnback", [PBACK.x0, PBACK.z0 - 0.2, PBACK.x1 + 0.2, PBACK.z1 + 0.1, -0.5, 2.7], [0.055, 0.042, 0.032]), // (content/heist.js)
     crawl = room("crawl", [VENT.x0 - 0.1, PBACK.crawl[0] - 0.1, PBACK.x0, -5.95, -0.3, 1.5], [0.03, 0.026, 0.026]),
+    exfront = room("exfront", [15.1, EX.zm, EX.x1 + 0.2, -5.95, -0.5, 3.05], [0.05, 0.043, 0.05]),
+    exhall = room("exhall", [15.2, EX.z0 - 0.2, EX.x1 + 0.2, EX.zm, -6.3, 6.15], [0.034, 0.034, 0.055]),
     lock = room("lock", LOCK_AT.map((v, i) => v - [LOCK_TO[0], LOCK_TO[1], LOCK_TO[0], LOCK_TO[1], 0, 0][i]), LOCK_AMB),
     plaza = hall("plaza", -2, M - 0.2, [0.05, 0.044, 0.06]),
     mid = hall("mid", M - 0.2, D - 0.2, [0.046, 0.042, 0.06]),
@@ -68,7 +72,7 @@ addPlaceSteps("well", function* () {
     box: (a, b, c, d, e, f, col, o) => r.box(a, b + y, c, d, e + y, f, col, o && o.pivot ? { ...o, pivot: [o.pivot[0], o.pivot[1] + y, o.pivot[2]] } : o),
     lamp: (x, h, z, o) => r.lamp(x, h + y, z, o),
   });
-  const W = { room, rooms, up, movers, doors, portals, plaza, top, pawn, pawnup, pawnback, crawl };
+  const W = { room, rooms, up, movers, doors, portals, plaza, top, pawn, pawnup, pawnback, crawl, exfront, exhall, ticks };
   const P = plaza,
     MID = up(mid, M),
     DECK = up(top, D);
@@ -212,7 +216,6 @@ addPlaceSteps("well", function* () {
   // side, line: the wall; y: its floor; u: the bay's middle; w: how wide; c: its light; goods: the colours on its shelves
   const SHOPS = [
     { id: "water", r: P, side: "N", line: -5.8, y: 0, u: 28.6, w: 2.6, c: [0.62, 0.86, 1], power: 10, cold: true, goods: [[0.2, 0.42, 0.46], [0.3, 0.5, 0.52], [0.5, 0.52, 0.5]], tall: true },
-    { id: "repair", r: P, side: "N", line: -5.8, y: 0, u: 21.6, w: 3.4, c: LAMP, goods: [[0.4, 0.4, 0.45], RUST, [0.5, 0.34, 0.16]] },
     { id: "parts", shut: "mesh", r: P, side: "S", line: 9.2, y: 0, u: 23.4, w: 3.4, c: LAMP, goods: [SLATE, [0.42, 0.42, 0.46], [0.24, 0.36, 0.38]] },
     { id: "suits", shut: "shutter", r: P, side: "S", line: 9.2, y: 0, u: 13.6, w: 3, c: WARM, goods: [[0.45, 0.28, 0.18], [0.3, 0.32, 0.25], [0.4, 0.38, 0.34]], cloth: true },
     { id: "galley", r: P, side: "E", line: 32, y: 0, u: 6.6, w: 3.6, c: WARM, goods: [[0.5, 0.42, 0.3], [0.42, 0.22, 0.14], [0.46, 0.46, 0.48]] },
@@ -281,7 +284,7 @@ addPlaceSteps("well", function* () {
   const wall = (r, side, line, a, b, h, holes = [], o = {}) => hullWall(r, side, line, a, b, h, [...shopHoles(side, line).filter(q => q[0] >= a && q[1] <= b), ...holes], { c: BROWN, worn: 0.34, mix: 0.4, plate: 1.6, ...o });
   const h1 = M - 0.36,
     h2 = D - M - 0.36;
-  wall(P, "N", -5.8, X0, 32, h1, [[VENT.x0, VENT.x1, VENT.top]], { c: RUST });
+  wall(P, "N", -5.8, X0, 32, h1, [[VENT.x0, VENT.x1, VENT.top], ...EX.stalls.map(s => [...s, 2.5, 0.89]), [...EX.mouth, 2.56]], { c: RUST });
   yield;
   wall(P, "S", 9.2, X0, 32, h1);
   wall(P, "E", 32, -5.8, -0.5, h1, [[-3.79, -2.51, 2.17]]);
@@ -321,6 +324,9 @@ addPlaceSteps("well", function* () {
   yield;
   yield* wellBack(W);
   yield;
+  P.box(15.05, 0, 5.05, 15.8, 0.7, 5.6, RUST, { wear: 1 }); // (where the carrier from the Exchange sets things down for the red stall)
+  yield* wellExchange(W);
+  yield;
   // their fronts: a frame round door and window, a hood of plate, a lamp under it in the shop's own colour
   for (const [r, side, line, q, c] of [[P, "N", -5.8, PAWN, [1, 0.78, 0.36]], [DECK, "S", Z1, STORE, [0.5, 0.88, 0.95]]]) {
     const put = wallFace(r, side, line),
@@ -352,7 +358,6 @@ addPlaceSteps("well", function* () {
   };
   [[9, 12], [15, 13], [25.4, 14], [34, 15], [40, 16]].forEach(([u, n], i) => (deadDoor(DECK, "N", Z0, u, n, i % 2), deadDoor(DECK, "S", Z1, u + 0.7, n + 10, (i + 1) % 2)));
   [[10.6, 31], [17, 32], [21, 33], [35, 34], [41, 35]].forEach(([u, n], i) => (deadDoor(MID, "S", 13.2, u, n, i % 2), i === 2 || deadDoor(MID, "N", -9.8, u + 0.6, n + 10, i === 3)));
-  deadDoor(P, "N", -5.8, 16.4, 51, 0);
   deadDoor(P, "S", 9.2, 28.6, 52, 1);
   yield;
 
@@ -498,7 +503,7 @@ addPlaceSteps("well", function* () {
   P2(top, [X0, 9.9, Z1 - 0.32], [X1, 9.9, Z1 - 0.32], 0.16, [0.3, 0.27, 0.27]);
   P2(mid, [X0, 5.95, -9.5], [44, 5.95, -9.5], 0.13, [0.33, 0.25, 0.2]);
   P2(mid, [X0, 5.95, 12.9], [44, 5.95, 12.9], 0.13, TEAL);
-  P2(P, [X0, 2.62, -5.6], [32, 2.62, -5.6], 0.07, RUST);
+  for (const [a, b] of [[X0, 15.4], [27, 32]]) P2(P, [a, 2.62, -5.6], [b, 2.62, -5.6], 0.07, RUST);
   for (const [x, z] of [[X0 + 0.5, Z0 + 0.5], [X0 + 0.5, Z1 - 0.5], [X1 - 0.55, Z0 + 0.6], [X1 - 0.55, Z1 - 0.6]]) (P2(high, [x, 10.4, z], [x, R, z], 0.36, [0.32, 0.25, 0.22]), P2(top, [x, D, z], [x, 10.4, z], 0.36, [0.32, 0.25, 0.22]));
 
   // ---------- light: rings of lamps on chains over the plaza and the terrace, posts, lamps under the ledges ----------
@@ -538,11 +543,8 @@ addPlaceSteps("well", function* () {
   for (const [x, o] of [[11.6, {}], [21, { fail: "start", failing: 0.5 }], [31, {}], [38, { dead: true }]]) (hood(DECK, "N", Z0, x, o), hood(DECK, "S", Z1, x - (x === 21 ? 0.5 : 1.4), x === 21 ? {} : o));
   for (const x of [11.6, 24.4, 38.4]) (hood(MID, "S", 13.2, x, x > 30 ? { fail: "dip", failing: 0.4 } : {}), hood(MID, "N", -9.8, x - 0.8, x < 15 ? { dead: true } : {}));
   hood(DECK, "E", X1, -4.6);
-  hood(DECK, "E", X1, -10.4, { fail: "start", failing: 0.5 });
-  hood(DECK, "E", X1, 9.6);
-  hood(P, "W", X0, -4.2, { power: 3, reach: 4.5 });
   // far up: a few big lamps on the walls, so the hall can be read to its roof
-  for (const [side, line, u, y] of [["N", Z0, 20.6, 16.4], ["S", Z1, 14, 19.6], ["S", Z1, 36.4, 23], ["N", Z0, 46, 13], ["W", X0, -4, 22.8], ["N", Z0, 31, 23.2]]) wallLamp(wallFace(high, side, line), u, y, { size: 2.6, c: DEEP, power: 40, reach: 24, fill: 0.4, glow: 0.45 });
+  for (const [side, line, u, y] of [["N", Z0, 20.6, 16.4], ["S", Z1, 14, 19.6], ["S", Z1, 36.4, 23], ["N", Z0, 46, 13], ["W", X0, -4, 22.8]] ) wallLamp(wallFace(high, side, line), u, y, { size: 2.6, c: DEEP, power: 40, reach: 24, fill: 0.4, glow: 0.45 });
   yield;
 
   // ---------- the market on the plaza: four stalls, crates, litter ----------
@@ -581,10 +583,7 @@ addPlaceSteps("well", function* () {
   yield;
   const N0 = -5.74,
     S0 = 9.14;
-  modelAt(P, "crateStack", 25.2, 0, N0, "N", { scale: 1.1 });
-  modelAt(P, "trashPile", 18.5, 0, N0, "N", { solid: false });
   modelAt(P, "jugs", 30.8, 0, N0, "N", { scale: 0.8 });
-  modelAt(P, "jugs", 26.6, 0, -5.2, "N", { scale: 0.7 });
   modelAt(P, "scrapHeap", 19.4, 0, S0, "S", { scale: 0.9 });
   modelAt(P, "cargoBox", 17, 0, S0, "S", { scale: 0.7 });
   modelAt(P, "tarp", 10.4, 0, S0, "S", { scale: 1.1 });
@@ -645,7 +644,7 @@ addPlaceSteps("well", function* () {
   footDirt(MID, 34, -7.6, 10, -7.6, 0, 26);
   footDirt(MID, 33, 11.2, 10, 11.2, 0, 22);
   heightMarks(wallFace(MID, "S", 13.2), 35.9, 0.05);
-  for (const [r, side, line, u] of [[MID, "S", 13.2, 35.7], [MID, "N", -9.8, 17.6], [P, "N", -5.8, 16.9]]) handDirt(wallFace(r, side, line), u - 0.32, 1.1, 0.34, 0.6, 0.0885, u);
+  for (const [r, side, line, u] of [[MID, "S", 13.2, 35.7], [MID, "N", -9.8, 17.6]]) handDirt(wallFace(r, side, line), u - 0.32, 1.1, 0.34, 0.6, 0.0885, u);
   // the plaza's south side: a lamp over the shut shops, washing between two posts, a stove people sit round
   hood(P, "S", 9.2, 16.2, { power: 9, shadow: false, v: 2.3, fail: "dip", failing: 0.2 });
   modelAt(P, "potStove", 15.4, 0, 8.7, "S", { scale: 1.1 });
@@ -656,7 +655,6 @@ addPlaceSteps("well", function* () {
   handDirt(wallFace(P, "W", X0), 3.75, 1.2, 0.5, 0.8, 0.047);
   handDirt(wallFace(P, "W", X0), -0.35, 1.2, 0.5, 0.8, 0.047);
   pipeTape(P, 12.6, 2.62, -5.6, 0.07, 0.5);
-  pipeTape(P, 24.1, 2.62, -5.6, 0.07, 0.4);
   pipeTape(mid, 27.2, 5.95, 12.9, 0.13, 0.6);
   for (const [x, z] of [[15, 3.4], [22.5, 3.2]]) floorGrate(P, x - 1, z - 0.6, x + 1, z + 0.6);
   for (const [x, z] of [[36, 1.7], [34.6, -7]]) floorGrate(MID, x - 0.8, z - 0.5, x + 0.8, z + 0.5);
@@ -893,7 +891,7 @@ addPlaceSteps("well", function* () {
     ground: WELL.ground,
     story: { lift: { ...lift, panel: null, call: null }, bar: { at: [X0 + 0.1, 1.5, AX] }, people: {} },
     // where people can stand, all to be walked to from the lift
-    spots: { car: [57.8, 1.7], deck: [50, 1.7], rail: [44.7, -5], terrace: [41, -4.6], dock: [31, -3.15], stairFoot: [25, 1.7], plaza: [17, 0.4], bar: [8, 1.7], lane: [4.8, 7], stair: [2.1, 13], porch: [2.1, 10.4], pawn: [11.6, -7.4], pawnBack: [12.6, -9.6], store: [48.9, 19.4], hesk: [49.9, 21.7], midNorth: [20, -8], topSouth: [30, 15.4] },
+    spots: { car: [57.8, 1.7], deck: [50, 1.7], rail: [44.7, -5], terrace: [41, -4.6], dock: [31, -3.15], stairFoot: [25, 1.7], plaza: [17, 0.4], bar: [8, 1.7], lane: [4.8, 7], stair: [2.1, 13], porch: [2.1, 10.4], pawn: [11.6, -7.4], pawnBack: [12.6, -9.6], store: [48.9, 19.4], hesk: [49.9, 21.7], midNorth: [33.6, -7.6], exFront: [23.6, -7.8], exSell: [19.2, -8.2], exScale: [23.9, -11.9], exPit: [24, -16.4], exRacks: [30.3, -13], exNorth: [27.6, -18.9], exWest: [17.2, -13.8], topSouth: [30, 15.4] },
     room: n => rooms[n],
     spawn: [57.8, 1.7, Math.PI],
     lift: L,
@@ -901,6 +899,7 @@ addPlaceSteps("well", function* () {
     arrived: () => !RIDE.on && lift.doors.every(d => d.open > 0.9),
     tick: dt => {
       for (const t of ticks) t(dt);
+      exchangeTick(dt);
     },
   };
 });

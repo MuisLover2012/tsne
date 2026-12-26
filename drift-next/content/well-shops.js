@@ -199,11 +199,10 @@ function* wellPawn(W) {
   );
   const n = hullWall(r, "N", S.z0, S.x0, S.x1, h, [[...PBACK.door, 2.05]], { c: WALL, worn: 0.3, plain: [[S.x0, S.x1]] }),
     w = hullWall(r, "W", S.x0, S.z0, S.z1, h, [], { c: WALL, worn: 0.45, plain: [[-10.9, -8.7]] }),
-    e = hullWall(r, "E", S.x1, S.z0, S.z1, h, [], { c: WALL, worn: 0.4, plain: [[-8.5, -6.3]] });
+    e = hullWall(r, "E", S.x1, S.z0, S.z1, h, [[...EX.gate, 2.3]], { c: WALL, worn: 0.4, plain: [[-8.5, -6.3]] }); // (the way into the Exchange)
   yield;
   goodsRack(n, 9.0, 10.9, 3.7, ODD, { from: 0.06, gap: 0.3 });
   goodsRack(e, -10.6, -9.6, 8.1, ODD, { from: 0.06, gap: 0.25 });
-  goodsRack(e, -8.3, -6.6, 6.6, ODD, { from: 0.06, cloth: true, gap: 0.35 });
   // tags on strings from the shelves' things
   for (let i = 0; i < 7; i++) {
     const x = 9.15 + i * 0.26;
@@ -250,20 +249,6 @@ function* wellPawn(W) {
   modelAt(r, "crateStack", 9.4, 0, -6.75, "S", { scale: 0.95 });
   modelAt(r, "packCrate", 9.1, 0, -10.4, "W");
   modelAt(r, "bin", 9.15, 0, -8.15, "W");
-  // a suit on a stand by the window: an empty hull suit, its tag on it
-  r.box(14.0, 0, -6.95, 14.4, 0.05, -6.55, 15, { wear: 1 });
-  r.box(14.18, 0.05, -6.77, 14.22, 1.5, -6.73, 15, { wear: 1 });
-  for (const [a, b, q, d, k, f, col] of [
-    [13.98, 0.88, -6.88, 14.42, 1.48, -6.62, [0.44, 0.4, 0.32]],
-    [13.86, 0.84, -6.82, 13.97, 1.42, -6.68, [0.4, 0.36, 0.29]],
-    [14.43, 0.84, -6.82, 14.54, 1.42, -6.68, [0.4, 0.36, 0.29]],
-    [14.0, 0.2, -6.85, 14.18, 0.87, -6.66, [0.4, 0.36, 0.29]],
-    [14.22, 0.2, -6.85, 14.4, 0.87, -6.66, [0.38, 0.34, 0.28]],
-    [14.07, 1.5, -6.88, 14.33, 1.78, -6.62, [0.46, 0.42, 0.34]],
-  ])
-    r.box(a, b, q, d, k, f, col, { kind: "cloth", wear: 1 });
-  r.box(14.1, 1.57, -6.9, 14.3, 1.7, -6.881, [0.06, 0.08, 0.1], { kind: "rubber", solid: false });
-  r.box(14.0, 1.12, -6.9, 14.42, 1.17, -6.881, [0.55, 0.26, 0.13], SOFT);
   // goods on cords over your head
   for (let i = 0; i < 5; i++) {
     const x = 12.3 + i * 0.36,
