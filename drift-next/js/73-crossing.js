@@ -211,8 +211,8 @@ function crossGlide(dt, A) {
     factSet("cross.talked", true);
     C.doing = "sit";
     C.doT = 14;
-    stageTitle("The crossing", "Three watches", 4.5);
-    hudTell(crossKeys("F: get up. She keeps the lane by herself.", "{VIEW}: get up. She keeps the lane by herself.", "Get up when you like. She keeps the lane by herself."), 6);
+    stageTitle("The crossing", "Three days", 4.5);
+    hudTell(crossKeys("F: get up. The ship flies herself.", "{VIEW}: get up. The ship flies herself.", "Get up when you like. The ship flies herself."), 6);
     saveNow();
   }
   C.t += dt;
@@ -282,7 +282,7 @@ function crossTurn() {
   factSet("cross.watch", C.watch);
   if (C.watch > 3) return crossMarksBegin(man);
   sfx("crossbell", [-0.4, 1.9, 0.9], 0.7);
-  if (!C.sleeping) hudTell(C.watch === 2 ? "The bell. The second watch." : "The bell. The third watch.", 3);
+  if (!C.sleeping) hudTell(C.watch === 2 ? "The second day." : "The third day.", 3);
   if (typeof score === "function") score(C.watch === 2 ? "none" : "dread", 8);
   saveNow();
 }
@@ -569,18 +569,18 @@ function crossSitUp(then) {
 }
 // what he says when you speak to him, by the watch. Each once, then he shakes his head at you
 const CROSS_WORDS = {
-  1: ["My mother sewed for the hull crews. This patch is hers. I never learned to do it as small.", "You sleep in that? I've seen drawers with more room in them.", "I counted lamps once, as a boy. Somebody told me how many there were. I stopped the same day.", "She pulls to the left. Did you know she pulls to the left?"],
-  2: ["Every lamp out there is a door somebody shut behind them.", "They told me there'd be nights when I'd miss my desk. I miss the chair.", "Eat something. You look like a man who's been told to.", "Do you ever wave? I waved just now. Nobody can see it. I waved all the same."],
-  3: ["If I talk in my sleep, don't answer.", "It's the third watch when people tell the truth. That's why I sleep through it.", "Ask me tomorrow.", "Not long now. I can't tell you how I know. You get a feeling for the ends of things."],
+  1: ["Have you lived on this ship long?", "Is that your bed? It's very small.", "I worked in one room for ten years. It had no window.", "The ship pulls to the left. Did you know that?"],
+  2: ["People live behind every light out there. I forget that.", "I miss my old chair. That's a silly thing to miss.", "You should eat something.", "Do you ever wave at them? I waved just now. Nobody waved back."],
+  3: ["If I talk in my sleep, don't answer.", "I dream about the others. They're always at work.", "I'm too tired to talk. Tomorrow.", "We're nearly there. I think I'd rather stay here."],
 }; // prettier-ignore
-const CROSS_COLD = ["I can't feel the ends of my fingers. It makes it hard to be clever.", "My breath's got here before me."];
+const CROSS_COLD = ["I can't feel my fingers.", "It's cold. Are you cold?"];
 function crossTalk() {
   const C = CROSS, man = crossMan(), n = (C.said ||= {})[C.watch] || 0, W = [...(C.cold > 0.5 ? CROSS_COLD : []), ...CROSS_WORDS[Math.min(3, C.watch)]]; // prettier-ignore
   C.said[C.watch] = n + 1;
   man.look_ = "you";
   worldAfter(4, () => man.look_ === "you" && personLook(man, null));
   if (n >= W.length) return void ((man.nod = 1), say(man, "Mm.", 1));
-  say(man, W[n].replace("a man who's", fact("you.they") === "she" ? "a woman who's" : fact("you.they") === "he" ? "a man who's" : "somebody who's"), 2.6);
+  say(man, W[n], 2.6);
 }
 function crossUses() {
   if (PLACE.crossUses) return;
@@ -603,7 +603,7 @@ function crossMarksBegin(man) {
   crossLight(1, 0.4);
   if (typeof score === "function") score("hunt", 3);
   sfx("shipalarm", null, 0.8);
-  if (man) (crossManDo("sit"), (C.doT = 999), say(man, HELM.on ? "There. On the glass. Tell me those are buoys." : "Get up here. Now. There's something on the glass.", 3));
+  if (man) (crossManDo("sit"), (C.doT = 999), say(man, HELM.on ? "There. On the glass. What are those?" : "Come here! There's something on the glass.", 3));
   saveNow();
 }
 function crossMarks(dt, man) {
@@ -651,7 +651,7 @@ function crossFetch(man) {
 const CROSS_WAVES = SPFIGHTS.first.map(w => ({ ...w, kinds: [...w.kinds] }));
 function crossFight() {
   const C = CROSS, W = CROSS_WAVES.map(w => ({ ...w, kinds: [...w.kinds] })), l = fact("cross.lighter"); // prettier-ignore
-  if (l === true) Object.assign(W[1], { kinds: ["hook"], say: "One more. There should be two. Somebody stayed at home." });
+  if (l === true) Object.assign(W[1], { kinds: ["hook"], say: fact("cross.ikka") ? "Only one more. Ikka switched off the other." : "Only one more. You already got the other." });
   if (l === false) Object.assign(W[1], { kinds: ["hook", "kite", "scout"], say: "Three! They knew we were coming." });
   SPFIGHTS.first = W;
   C.dark = fact("cross.guns") === "dark" ? 24 : 0;

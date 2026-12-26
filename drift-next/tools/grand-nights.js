@@ -14,24 +14,24 @@ const RUNS = {
   "pot late": { job: "pot", rise: "lights", pick: ["others like", "Say nothing"], end: "shared" },
   "pot left": { job: "pot", away: true, end: "left" },
   "hums open": { job: "hums", facts: { "story.gunHow": "stolen", "you.from": "thief", "you.why": "debt", "you.owes": "hob" }, pick: ["What did you hear", "What are you", "Say nothing more", "It said my name"], hum: "lid", end: "open" },
-  "hums lid at once": { job: "hums", stand: "lid", pick: ["What is it"], end: "open" },
-  "hums answer": { job: "hums", facts: { "story.gunHow": "bought", "you.from": "choir", "cross.lighter": true }, pick: ["Say nothing", "What do you want", "Does he know", "Ask me", "I'm afraid"], end: "answer", want: { "cross.warned": true, "cross.told": "afraid" } },
-  "hums wake": { job: "hums", stand: "wake", pick: ["To be put down", "And after"], end: "wake", want: { "cross.friend": 3 } },
-  "hums cover": { job: "hums", pick: ["What did you", "Ask me", "That's not", "Say nothing more"], hum: "cover", end: "cover" },
+  "hums lid at once": { job: "hums", stand: "lid", pick: ["that light"], end: "open" },
+  "hums answer": { job: "hums", facts: { "story.gunHow": "bought", "you.from": "choir", "cross.lighter": true }, pick: ["Say nothing", "What do you want", "Does he know", "want to ask me", "It frightens me"], end: "answer", want: { "cross.warned": true, "cross.told": "afraid" } },
+  "hums wake": { job: "hums", stand: "wake", pick: ["can wait", "What did it ask"], end: "wake", want: { "cross.friend": 3 } },
+  "hums cover": { job: "hums", pick: ["What did you", "want to ask me", "I won't tell", "Say nothing more"], hum: "cover", end: "cover" },
   "hums still": { job: "hums", pick: ["What did you", "Say nothing more"], end: "left" },
   "hums left": { job: "hums", away: true, end: "left" },
-  "voice in truth": { job: "voice", facts: { "you.from": "guard" }, pick: ["Who are you", "Lane guard", "I'm coming", "Let him answer", "He's going back", "What do I owe"], near: "look", end: "in", want: { "cross.lighter": true, "cross.ikka": "truth", "cross.voiceWas": "real" } },
-  "voice in lied": { job: "voice", pick: ["What can you see", "I'm coming", "He's the cook", "Say nothing"], near: "round", fight: true, end: "in", want: { "cross.ikka": "lied" } },
+  "voice in truth": { job: "voice", facts: { "you.from": "guard" }, pick: ["Who are you", "I was a guard", "I'm coming", "Let him answer", "put it right", "your boat"], near: "look", end: "in", want: { "cross.lighter": true, "cross.ikka": "truth", "cross.voiceWas": "real" } },
+  "voice in lied": { job: "voice", pick: ["Who are you", "What can you see", "I'm coming", "my cook", "take you"], near: "round", fight: true, end: "in", want: { "cross.ikka": "lied" } },
   "voice his": { job: "voice", pick: ["I'm coming", "Let him", "Say nothing"], near: "idle", winch: "idle", end: "in" },
   "voice cut": { job: "voice", pick: ["I'm coming"], near: "line", winch: "cut", end: "left" },
-  "voice called": { job: "voice", pick: ["You've said", "open band"], end: "called", want: { "cross.lighter": false } },
+  "voice called": { job: "voice", pick: ["Who are you", "other ships"], end: "called", want: { "cross.lighter": false } },
   "voice off": { job: "voice", pick: ["Say nothing"], end: "left" },
   "voice left": { job: "voice", pick: ["I'm coming"], near: "back", end: "left" },
   "voice no helm": { job: "voice", pick: ["I'm coming"], nohelm: true, end: "left" },
   "voice passed": { job: "voice", away: true, end: "left" },
-  "voice caught": { job: "voice", facts: { "walk.named": "hob", "you.from": "tinker" }, pick: ["Listen to the noise", "I'm coming"], near: "line", end: "caught", want: { "cross.lighter": false, "cross.voiceWas": "bait" } },
+  "voice caught": { job: "voice", facts: { "walk.named": "hob", "you.from": "tinker" }, pick: ["Who are you", "Listen to the noise", "I'm coming"], near: "line", end: "caught", want: { "cross.lighter": false, "cross.voiceWas": "bait" } },
   "voice idle bait": { job: "voice", facts: { "walk.named": "hob" }, pick: ["I'm coming"], near: "idle", lazy: true, end: "caught" },
-  "voice sprung": { job: "voice", facts: { "walk.named": "man" }, pick: ["You've said", "I'm coming"], near: "wreck", found: "fire", end: "sprung", want: { "cross.lighter": true } },
+  "voice sprung": { job: "voice", facts: { "walk.named": "man" }, pick: ["Who are you", "What can you see", "I'm coming"], near: "wreck", found: "fire", end: "sprung", want: { "cross.lighter": true } },
   "voice slipped": { job: "voice", facts: { "story.noorTold": true }, pick: ["I'm coming"], near: "round", found: "leave", end: "slipped" },
 }; // prettier-ignore
 function tools() {
@@ -56,6 +56,7 @@ function tools() {
       if (stop && d && stop[0] !== d.step && R.log.some(l => l.startsWith(stop[0] + "@"))) return "past";
       if (r.away) continue;
       if (TALK.on && TALK.ready) {
+        if (TALK.opts.length > 4) R.log.push("TOO MANY ANSWERS: " + TALK.opts.map(o => o[0]).join(" | "));
         const say = R.picks.findIndex(p => TALK.opts.some(o => o[0].includes(p))), n = say < 0 ? 0 : TALK.opts.findIndex(o => o[0].includes(R.picks[say])); // prettier-ignore
         if (say >= 0) R.picks.splice(say, 1);
         R.log.push(`> ${TALK.opts[n][0]}`);
@@ -145,6 +146,7 @@ function tools() {
       const o = await p.evaluate(() => (PLAYTEST.step(4), { how: fact("cross.job." + R.r.job), t: R.t, log: R.log, facts: Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => /^cross/.test(k))), left: (nightLingerDrop(), PLACE.movers.filter(m => /^(night |thing:n)/.test(m.name)).length), pose: !!BODY.pose, helm: HELM.on, J: !!NIGHT.J, people: PEOPLE.map(p => p.id) }));
       const wrong = [];
       if (got !== "end") wrong.push("stuck in " + (o.log.filter(l => l[0] !== ">").pop() || "?"));
+      wrong.push(...o.log.filter(l => l.startsWith("TOO MANY")));
       if (r.end && o.how !== r.end) wrong.push(`ended ${o.how}, not ${r.end}`);
       for (const k in r.want || {}) if (o.facts[k] !== r.want[k]) wrong.push(`${k} is ${o.facts[k]}`);
       if (o.left || o.J || o.people.length !== 1) wrong.push(`left behind: ${o.left} things, ${o.people}`);
