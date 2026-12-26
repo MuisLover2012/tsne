@@ -33,7 +33,7 @@ const PLEDGE_FOOT = [[9.1, 17.0], [10.3, 17.1], [9.6, 16.2]]; // where they step
 const PLEDGE_FOES = [
   { id: "sethe", kind: "pledgesethe", name: "Sethe", x: 9.1, z: 17, yaw: 0, way: [[13.4, 16.9, -1.57, 2], [18.7, 12.8, 3.14, 3], [18.6, 3.4, 2.6, 3], [12.8, 3.4, 1.57, 4], [18.6, 5, 1.57, 1], [18.7, 14.6, 2.6, 2], [9.9, 16.8, -1.57, 4]] },
   { id: "bren", kind: "pledgebren", name: "Bren", x: 10.3, z: 17.1, yaw: 0, way: [[12.6, 15.0, -1.57, 9]] },
-  { id: "mott", kind: "pledgemott", name: "Mott", x: 9.6, z: 16.2, yaw: 0, way: [[3.6, 14.8, -0.7, 2], [1.4, 10.6, -0.6, 3], [1.4, 6.4, 0, 2], [2.1, 2.5, -1.57, 5], [6.4, 3.4, 1.57, 3], [12.8, 1.4, 1.57, 4], [6.4, 3.4, 1.57, 1], [1.4, 5.6, 0, 3], [3.4, 11.4, 0, 3]] },
+  { id: "mott", kind: "pledgemott", name: "Mott", x: 9.6, z: 16.2, yaw: 0, way: [[3.6, 14.8, -0.7, 2], [1.4, 10.6, -0.6, 3], [1.4, 6.4, 0, 2], [2.1, 2.5, -1.57, 5], [6.4, 3.4, 1.57, 3], [12.8, 1.4, 1.57, 4], [6.4, 3.4, 1.57, 1], [1.2, 5.4, 0, 3], [1.2, 9.8, 0, 3], [3.2, 13.2, 0, 2]] },
 ]; // prettier-ignore
 function* pledgeMake() {
   for (const d of PLEDGE_FOES) {
@@ -549,7 +549,7 @@ function pledgeReady() {
   if (PLACE !== SCENES.place) sceneOpen();
   const how = P.how || fact("pledge.how") || "bought";
   pledgeLong = PLEDGE_WAY.long + PLEDGE_HIDE;
-  Object.assign(P, { on: true, phase: "", t: 0, how, foes: [], work: null, made: false, rain: false, peace: false, way: "", took: false, busy: null, amb: 1, said: {}, best: 0, freed: false, pinned: false, killed: false, over: false, kept: [], lift: 0, deal: "", came: false, refused: false, dealt: false, loud: false, callT: 0, alone: 0, end: "", hits: 0, near: null, jam: "stuck", hang: null, grab: null, drop: null, cock: 0.5, climb: null, stride: null, cut: 0, cutK: 0, spy: 0, spied: false, raidT: 0, landed: false, idle: 0, quietT: 0, sethUp: false, gunOff: null, shove: null, lends: null, after: false, grace: 0 }); // prettier-ignore
+  Object.assign(P, { on: true, phase: "", t: 0, how, foes: [], work: null, made: false, rain: false, peace: false, way: "", took: false, busy: null, amb: 1, said: {}, best: 0, freed: false, pinned: false, killed: false, over: false, kept: [], lift: 0, deal: "", came: false, refused: false, dealt: false, loud: false, callT: 0, alone: 0, end: "", hits: 0, near: null, jam: "stuck", hang: null, grab: null, drop: null, cock: 0.5, climb: null, stride: null, cut: 0, cutK: 0, spy: 0, spied: false, raidT: 0, landed: false, idle: 0, quietT: 0, sethUp: false, cutHard: false, dimmed: false, groan: 0, leave: false, meet: null, rainT: 0, cutN: 0, gunOff: null, shove: null, lends: null, after: false, grace: 0 }); // prettier-ignore
   Object.assign(PFLOW, { s: 22.1, v: 0, to: 0, t: 0, link: 0, set: false, jolt: 0, br: 0, slow: 0.8 });
   PLACE.uses.length = 0;
   pledgeStops();
@@ -824,6 +824,8 @@ function pledgeCutTick(dt) {
   P.cut += dt;
   if (Math.random() < 0.75) for (let i = 0; i < (P.cutHard ? 3 : 1); i++) fxSpark(PCUT[0], PCUT[1], PCUT[2] + 0.05, (Math.random() - 0.5) * 2.4, 1.6 * Math.random(), 0.6 + Math.random(), 1.1, 0.7);
   if (Math.floor(P.cut / 1.3) !== P.cutN) ((P.cutN = Math.floor(P.cut / 1.3)), sfx("pledgecut", PCUT, 0.5));
+  // (you hide and hide: in the end the link cracks by itself, and they run. It holds till you are up)
+  if (P.phase === "dark" && !P.hang && !P.leave && !P.peace && !P.loud && P.cut > 75) pledgeEverybodyOut();
   // it groans the more the higher you are: you know what is coming
   const deep = P.hang ? clamp((19 - P.hang.s) / 13, 0, 1) : 0, n = Math.floor(deep * 4); // prettier-ignore
   if (n > (P.groan || 0)) {
@@ -846,6 +848,14 @@ function pledgeEverybodyOut() {
   worldAfter(0.5, () => pledgeSetheClimbs());
   const m = pledgeFoe("mott");
   if (m && pledgeSeen(m) && m.p.base < 1 && !P.grab) pledgeStairs(m, 30, 2.8, () => pledgeOff(m));
+  worldAfter(1.2, pledgeBrenRuns);
+}
+// (he lets go of it at last, and runs after the others)
+function pledgeBrenRuns() {
+  const f = pledgeFoe("bren");
+  if (!f || !f.asMan || f.p.hidden || PLEDGE.phase !== "dark" || f.p.base > 0.5) return;
+  f.cutting = false;
+  pledgeStairs(f, 26, 2.5, () => pledgeOff(f));
 }
 function pledgeSetheClimbs() {
   const P = PLEDGE, s = pledgeFoe("sethe"); // prettier-ignore
@@ -1041,7 +1051,7 @@ function pledgeDeal() {
   hudLine("Now get out, up the chain");
   worldAfter(1.4, () => { sfx("pledgestrain", PCUT, 0.8); sfx("pledgecreak", PCUT, 1); stageShake(0.4, 1.4); PFLOW.jolt = 0.9; pledgeSay("bren", S.oops, 2.6); }); // prettier-ignore
   worldAfter(4.2, () => pledgeSay("sethe", S.together, 3.6));
-  worldAfter(5.4, () => { P.leave = true; hudLine(PLEDGE_TASK.cut); const m = pledgeFoe("mott"); if (m && pledgeSeen(m)) pledgeStairs(m, 30, 2.6, () => pledgeOff(m)); }); // prettier-ignore
+  worldAfter(5.4, () => { P.leave = true; hudLine(PLEDGE_TASK.cut); const m = pledgeFoe("mott"); if (m && pledgeSeen(m)) pledgeStairs(m, 30, 2.6, () => pledgeOff(m)); worldAfter(1.5, pledgeBrenRuns); }); // prettier-ignore
   worldAfter(7.6, () => pledgeSetheClimbs());
 }
 function pledgeKneel(f) {

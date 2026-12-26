@@ -1,61 +1,59 @@
-// The Deep Pledge, as five players: the river wakes, the rail sticks, the lamps go on your walk, she wants to see the number, over the drop with the coats, it all comes down, up the ladder.
+// The store under Tamo's shop, as five players: the mirror out of the chain and your gun, they break in, hide and climb, the talk, the grab at your foot, it comes down, up the ladder.
 // (node tools/lived.js pledge)
-const here = (phase, more = "") => `for (const k in LEDGER.facts) if (/^pledge|^tamo/.test(k)) delete LEDGER.facts[k]; factSet("pledge.how", "bought"); PLEDGE.how = "bought"; PLEDGE.kept = []; PLEDGE.keepBest = 0; PLEDGE.keepWhole = false; PLEDGE.back = "${phase}"; placeStart("pledge"); LIVED.run(1.5); ${more}`;
-const dark = here("dark", `PLEDGE.torchT = 17; LIVED.run(1);`);
+const here = (phase, more = "") => `for (const k in LEDGER.facts) if (/^pledge|^tamo/.test(k)) delete LEDGER.facts[k]; factSet("pledge.how", "bought"); PLEDGE.how = "bought"; PLEDGE.kept = []; PLEDGE.keepBest = 0; PLEDGE.back = "${phase}"; placeStart("pledge"); LIVED.run(1.5); ${more}`;
+const dark = here("dark", `LIVED.run(12);`);
+const waits = { still: "nothing presses down here: it waits for you, and says how", away: "as still", off: "as still", wild: "as still" }; // prettier-ignore
 module.exports = [
   {
-    // you throw it: deck after deck, and then it walks
-    id: "river", most: 150, open: here("", `LIVED.run(8);`), at: [10, 5, 9],
+    // out along the chain, the mirror loose, back with it, and your gun
+    id: "mirror", most: 90, open: here("quiet"), at: () => PLACE.L.knot.at, not: waits,
     meant: function* (P) {
-      yield* P.go(1, 9.6); yield* P.go(1, 11.4); yield* P.until(() => PLEDGE.lever, 45); yield* P.go(0.8, 12.5);
-      yield* grab(P, [0.85, 1.2, 13.4], () => PLEDGE.phase === "river"); yield* P.go(1, 11.5); yield* P.go(3.3, 10.9); yield* P.look([10, 5, 9]); yield* P.until(() => PLEDGE.running, 30); yield* P.wait(8);
+      yield* P.go(3.3, 9); yield* P.look([4.2, 2.3, 9]); yield* P.wait(0.3); yield* P.press("KeyE"); yield* P.until(() => PLEDGE.hang && PLEDGE.hang.t > 1, 4);
+      yield* P.look([12, 6, 9]); yield* P.keys("KeyW", () => !PLEDGE.hang || PLEDGE.hang.s < PHANG.knot + 0.2, 14);
+      yield* grab(P, () => { const k = PLACE.L.knot.at; return [k[0], k[1] - 0.55, k[2]]; }, () => PLEDGE.jam === "gone");
+      yield* P.until(() => !PLEDGE.hang, 16); yield* P.until(() => PFLOW.v < 0.02, 12); yield* P.wait(1);
+      for (let i = 0; i < 4 && !PLEDGE.took; i++) { yield* P.look(() => PLACE.uses.find(u => u.say && u.say() === "Take your gun")?.at() || [4.2, 1.4, 9]); yield* P.wait(0.2); yield* P.press("KeyE"); yield* P.wait(0.6); }
     },
-    ends: () => PLEDGE.running && PFLOW.v > 0.5, check: () => (PLEDGE.phase === "river" && PLACE.L.lv.flat().some(l => l.on < 0.5) ? "decks still dark" : ""),
+    ends: () => PLEDGE.took, check: w => (w === "meant" && GUN.id !== "tack" ? "no gun in your hand" : ""),
   }, // prettier-ignore
   {
-    // out along the chain, lift her free, ride in with her, carry her in. Who does nothing hears her fall
-    id: "mirror", most: 190, open: here("river", `PFLOW.s = 7 * 1.1 + 11; LIVED.run(0.3);`), at: () => PLACE.L.knot,
+    // back at the lift: they break in, the lamps go out floor by floor, three lights come down
+    id: "raid", most: 100, open: here("river"), at: [12, 8, 9],
+    meant: function* (P) { yield* P.go(-0.8, 8.9); yield* P.look([-1.42, 1.2, 8.6]); yield* P.wait(0.2); yield* P.press("KeyE"); yield* P.until(() => PLEDGE.phase === "dark", 45); yield* P.wait(8); yield* P.go(1.3, 8.8); yield* P.go(2.6, 6.6); yield* P.until(() => PLEDGE.came, 60); },
+    ends: () => PLEDGE.phase !== "river" && PLEDGE.came, check: () => (HUD.line ? "" : "no task"),
+  }, // prettier-ignore
+  {
+    // still among the coats till they are past, then up along the chain, and it breaks. Who only hides hears it crack in the end
+    id: "climb", most: 130, open: dark, at: [12.6, 1.2, 14.4],
     meant: function* (P) {
-      yield* P.until(() => PLEDGE.jam === "stuck", 12);
-      yield* P.go(3.5, 8.8, "", 12); yield* P.look([4.2, 1.9, 8.75]); yield* P.wait(0.2); yield* P.press("KeyE"); yield* P.until(() => PLEDGE.hang && PLEDGE.hang.t > 1, 4);
-      yield* P.look([12, 3.5, 9]);
-      for (let k = 0; k < 40 && PLEDGE.hang && PLEDGE.hang.s > 16.1; k++) { yield* P.until(() => !PLEDGE.hang.warn, 3); yield* P.keys("KeyW", () => !PLEDGE.hang || PLEDGE.hang.warn > 0 || PLEDGE.hang.s < 16.05, 4); }
-      yield* grab(P, () => { const k = PLACE.L.knot.at; return [k[0], k[1] - 1, k[2]]; }, () => PLEDGE.jam === "free");
-      yield* P.until(() => !PLEDGE.hang, 14); yield* P.until(() => pledgeKnotS() > 22.6, 20);
-      yield* P.go(1.6, () => PLACE.L.knot.at[2], "", 5); const at = () => pledgeFrame(0); yield* P.look(at); yield* P.wait(0.1); yield* P.press("KeyE");
-      for (let k = 0; k < 8 && PLEDGE.jam !== "down"; k++) { yield* P.hold("KeyE", 0.9, 0.9, at); const a = at(); if (len2(a[0] - BODY.x, a[2] - BODY.z) > 1.1) yield* P.keys("KeyW", 0.6); }
+      yield* P.wait(6); yield* P.go(3.3, 9); yield* P.look([4.2, 2.3, 9]); yield* P.wait(0.3); yield* P.press("KeyE"); yield* P.until(() => PLEDGE.hang && PLEDGE.hang.t > 0.8, 4);
+      yield* P.look([17, 9, 9]); yield* P.keys("KeyW", () => !PLEDGE.hang, 40);
     },
-    ends: () => ["down", "gone"].includes(PLEDGE.jam), check: w => (w === "meant" && fact("pledge.mirror") !== "saved" ? "mirror: " + fact("pledge.mirror") + " " + PLEDGE.jam : ""),
+    ends: () => ["break", "run"].includes(PLEDGE.phase) || (PLEDGE.leave && !PLEDGE.hang) || FIGHT.down > 0, check: w => (w === "meant" && !["break", "run"].includes(PLEDGE.phase) ? "not up: " + (PLEDGE.hang && PLEDGE.hang.s) : ""),
   }, // prettier-ignore
   {
-    // the number in your hand, and on the way the lamps go; three lights come round
-    id: "lamps", most: 60, open: here("bench", `bodyPlace(1.5, 7.4, -1.6);`), at: [12, 8, 9],
-    meant: function* (P) { yield* P.go(1.4, 5); yield* P.go(1.3, 2.4); yield* grab(P, [1.14, 0.95, 0.94], () => PLEDGE.whole, 12); yield* P.until(() => PLEDGE.came, 30); },
-    ends: () => PLEDGE.phase === "dark" && PLEDGE.came, check: w => (w === "meant" && !PLEDGE.whole ? "not fitted" : ""),
+    // he has your foot: kick, or he pulls you down
+    id: "foot", most: 40, open: dark + `bodyPlace(3.3, 9, 0, 0); LIVED.run(0.3); pledgeOut(); LIVED.run(1); pledgeSpotted(pledgeFoe("mott"));`, at: () => pledgeFoe("mott").p.head(),
+    meant: function* (P) { yield* P.until(() => PLEDGE.grab, 20); for (let i = 0; i < 4 && PLEDGE.grab; i++) { yield* P.press("Space"); yield* P.wait(0.5); } },
+    ends: () => !PLEDGE.hang || ((window.footed ||= !!PLEDGE.grab) && !PLEDGE.grab), check: w => (window.footed = 0, w === "meant" && !PLEDGE.hang ? "he pulled you down" : ""),
   }, // prettier-ignore
   {
-    id: "meet", most: 110, open: dark + `for (const f of PLEDGE.foes) f.stay = 99; const f = pledgeFoe("sethe"); bodyPlace(f.p.x - 2.2, 15.2, 0.8); LIVED.run(0.3); pledgeCall();`, at: () => pledgeFoe("sethe").p.head(), legs: 20,
-    meant: function* (P) { const at = () => { const p = pledgeFoe("sethe").p; return [p.pos[0], p.neck.p[1] - 0.25, p.pos[2]]; }; yield* P.wait(4); yield* grab(P, at, () => PLEDGE.meet && PLEDGE.meet.step === "read"); yield* P.wait(5); yield* grab(P, at, () => PLEDGE.dealt); },
-    ends: () => ["break", "run"].includes(PLEDGE.phase) || PLEDGE.refused, check: w => (w === "meant" && PLEDGE.deal !== "gun" ? "deal: " + PLEDGE.deal : ""),
+    // three answers; who says nothing and walks off is looked for again
+    id: "meet", most: 60, open: dark + `const f = pledgeFoe("sethe"); bodyPlace(f.p.x - 2.6, 15.4, 0.4); LIVED.run(0.2); pledgeCall();`, at: () => pledgeFoe("sethe").p.head(), legs: 20,
+    meant: function* (P) { yield* P.until(() => TALK.on, 10); yield* P.pick("I'll tell the guards"); yield* P.talk(); yield* P.until(() => PLEDGE.leave, 14); },
+    ends: () => PLEDGE.leave || PLEDGE.refused || PLEDGE.grace > 0 || (TALK.on && TALK.ready), check: w => (w === "meant" && PLEDGE.deal !== "job" ? "deal: " + PLEDGE.deal : ""),
   }, // prettier-ignore
   {
-    // over the drop between two coats: round the boiler, the bell and the winch. Who only hangs there bumps, and falls, and gets up on the near side
-    id: "ride", most: 50, open: dark + `for (const f of PLEDGE.foes) f.stay = 99; bodyPlace(9.6, 3.2, 1.57); LIVED.run(0.4); pledgeRide();`, at: [10, 1.5, 9],
-    meant: function* (P) { yield* P.look([10, 1.8, 14]); yield* P.keys("KeyD", () => BODY.z > 7.6 || !PLEDGE.ride, 8); yield* P.keys("KeyA", () => BODY.z > 10.6 || !PLEDGE.ride, 8); yield* P.keys("KeyD", () => BODY.z > 12.9 || !PLEDGE.ride, 8); yield* P.until(() => !pledgeOverVoid() && BODY.z > 14.2, 6); yield* P.press("KeyE"); yield* P.wait(1); },
-    ends: () => !PLEDGE.ride || BODY.z > 14.3, check: w => (w === "meant" && (PLEDGE.ride || BODY.z < 13.9) ? `at ${BODY.x.toFixed(1)}, ${BODY.z.toFixed(1)}, hit ${PLEDGE.ride && PLEDGE.ride.hits}` : ""),
-  }, // prettier-ignore
-  {
-    // the chain goes; up while the galleries give way under you. Who lies there is dragged on, stair by stair
-    id: "fall", most: 420, open: dark + `PLEDGE.way = "quiet"; pledgePeace(); bodyPlace(6, 16.8, 3); pledgeBreak();`, at: [19, 10, 9],
+    // the chain goes: her arm, up the stair, his legs, the ladder. Who lies there is dragged on
+    id: "fall", most: 300, open: dark + `PLEDGE.way = "quiet"; pledgePeace(); bodyPlace(18.3, 9, 1.57, 7.2); pledgeBreak();`, at: [19, 10, 9],
+    not: { still: "it waits: they call, and the way is marked", away: "as still", off: "as still", wild: "as still" },
     meant: function* (P) {
       const run = "ShiftLeft"; // prettier-ignore
-      yield* P.look([19, 10, 9]); yield* P.until(() => PLEDGE.phase === "run", 12);
-      yield* P.go(9.6, 17.1, run); yield* P.go(3.4, 17.1, run, 9); yield* P.go(1.5, 16.2, run); yield* P.go(1.4, 9.2, run, 14); yield* P.go(1.5, 5.1, run, 9);
-      yield* grab(P, [0.85, 4.3, 4.0], () => PLEDGE.pinned);
-      yield* P.go(1.5, 1.4, run); yield* P.go(8, 1, run, 14); yield* P.go(12.6, 1, run); yield* P.go(18.2, 1.3, run); yield* P.go(18.4, 4, run);
-      yield* grab(P, [19.1, 8.0, 5.2], () => PLEDGE.freed);
-      yield* P.go(18.2, 9.2, run); yield* P.go(18.6, 9.7, "", 4); yield* P.look([18.7, 8.3, 10.3]); yield* P.wait(0.2); yield* P.press("KeyF"); yield* P.wait(1.5);
-      yield* P.go(19.1, 11, run); yield* P.go(19.1, 15.9, run); yield* P.go(18.6, 16.8, run); yield* P.go(8, 16.8, run, 18); yield* P.go(1.2, 16.8, run, 12); yield* P.go(1.2, 9.1, run, 12); yield* P.go(-0.6, 9, "", 5);
+      yield* P.until(() => PLEDGE.phase === "run", 12);
+      yield* P.go(18.3, 6.4); yield* grab(P, [19.1, 8.0, 5.2], () => PLEDGE.freed); yield* P.wait(2.5);
+      yield* P.go(18.2, 9.2, run); yield* P.go(19.1, 11, run); yield* P.go(19.1, 15.9, run); yield* P.go(18.6, 16.8, run); yield* P.go(8, 16.8, run, 18); yield* P.go(1.6, 16.8, run, 12); yield* P.go(1.35, 12.3, run, 12);
+      yield* grab(P, [1.0, 11.6, 11.3], () => PLEDGE.pinned); yield* P.wait(1.5);
+      yield* P.go(1.8, 10.4); yield* P.go(1.3, 9.1); yield* P.go(-0.6, 9, "", 5);
       yield* P.look([-1.5, 12.2, 9]); yield* P.wait(0.2); yield* P.press("KeyE"); yield* P.keys("KeyW", () => PLEDGE.over, 9);
     },
     ends: () => PLEDGE.over, check: w => (w === "meant" && (!PLEDGE.pinned || !PLEDGE.freed) ? "nobody helped" : ""),
