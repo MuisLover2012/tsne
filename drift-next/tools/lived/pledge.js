@@ -35,7 +35,7 @@ module.exports = [
     // he has your foot: kick, or he pulls you down
     id: "foot", most: 40, open: dark + `bodyPlace(3.3, 9, 0, 0); LIVED.run(0.3); pledgeOut(); LIVED.run(1); pledgeSpotted(pledgeFoe("mott"));`, at: () => pledgeFoe("mott").p.head(),
     meant: function* (P) { yield* P.until(() => PLEDGE.grab, 20); for (let i = 0; i < 4 && PLEDGE.grab; i++) { yield* P.press("Space"); yield* P.wait(0.5); } },
-    ends: () => !PLEDGE.hang || ((window.footed ||= !!PLEDGE.grab) && !PLEDGE.grab), check: w => (window.footed = 0, w === "meant" && !PLEDGE.hang ? "he pulled you down" : ""),
+    ends: () => !PLEDGE.hang || PLEDGE.hang.s < 17.5 /* (climbed out of his reach) */ || ((window.footed ||= !!PLEDGE.grab) && !PLEDGE.grab), check: w => (window.footed = 0, w === "meant" && !PLEDGE.hang ? "he pulled you down" : ""),
   }, // prettier-ignore
   {
     // three answers; who says nothing and walks off is looked for again

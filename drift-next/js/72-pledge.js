@@ -289,6 +289,8 @@ function pledgeHangTick(dt) {
   pledgeStowTick(dt);
   // (your body turns after your eyes, not with them: a quick look round never throws you about)
   H.yaw += turnTo(H.yaw, BODY.yaw) * (1 - Math.exp(-dt * 4.5));
+  // (to look down past your arms you let yourself hang lower: they go up out of the picture)
+  H.deep = (H.deep || 0) + (smooth(clamp((-0.18 - BODY.pitch) / 0.35, 0, 1)) - (H.deep || 0)) * (1 - Math.exp(-dt * 5));
   pledgeOn_(H.s, H.p ||= [0, 0, 0]);
   const M = PAT.mat, along = Math.cos(BODY.yaw) * M[0] + Math.sin(BODY.yaw) * M[2]; // prettier-ignore
   // where you look is forward. (M runs down the chain.) Looking across it, forward stays what it was
@@ -311,7 +313,7 @@ function pledgeHangTick(dt) {
   // your hands are on the links before your face, whichever way you look along it; looking across it, one to each side of you. One hand at a time, each past the other
   if (H.k >= 1 && !P.grab && H.t > PHANG.up && (BODY.pitch > -0.8 || Math.abs(H.v) > 0.05)) {
     // (a look straight down past your boots leaves the hands where they hold)
-    const mid = H.s + along * PHANG.reach, go = Math.abs(H.v) > 0.05 ? H.way : 0; // prettier-ignore
+    const mid = H.s + along * PHANG.reach * (1 - 0.25 * H.deep), go = Math.abs(H.v) > 0.05 ? H.way : 0; // prettier-ignore
     let best = 0, who = 0, to = 0; // prettier-ignore
     for (const s of [-1, 1]) {
       const ahead = go ? go : (H.q[s] >= H.q[-s] ? 1 : -1), goal = mid + ahead * (go ? PHANG.step * 0.75 + 0.12 : PHANG.step * 0.5), off = go && (H.q[s] - H.q[-s]) * go > 0 ? 0 : Math.abs(goal - H.q[s]); // prettier-ignore
@@ -338,7 +340,7 @@ function pledgeHangTick(dt) {
   const k = smooth(Math.min(1, H.t / PHANG.up)), sway = 0.025 * Math.sin(H.t * 1.9), arm = PHANG.arm; // prettier-ignore
   BODY.x = lerp(H.x, H.p[0] - Math.cos(H.yaw) * arm - M[8] * sway, k);
   BODY.z = lerp(H.z, H.p[2] - Math.sin(H.yaw) * arm - M[10] * sway + PHANG.aside + 0.15 * smooth(clamp((H.s - 19.2) / 0.9, 0, 1)), k); // (by the gate the chain bends: further from it)
-  BODY.y = lerp(H.y, H.p[1] - PHANG.under - WALK.eye - H.dip - 0.018 * (1 - Math.cos(2 * Math.PI * H.k)), k);
+  BODY.y = lerp(H.y, H.p[1] - PHANG.under - 0.26 * H.deep - WALK.eye - H.dip - 0.018 * (1 - Math.cos(2 * Math.PI * H.k)), k);
   BODY.vx = BODY.vy = BODY.vz = BODY.pace = 0;
   BODY.ground = false; // (what you go over must not lift you)
   BODY.low = 0;
@@ -359,7 +361,8 @@ function pledgeHangTick(dt) {
     const ok = at(o, s), H = PLEDGE.hang; // prettier-ignore
     if (!ok || !H || PLACE.id !== "pledge") return ok;
     const k = smooth(Math.min(1, H.t / PHANG.up)), c = Math.cos(BODY.yaw), q = Math.sin(BODY.yaw); // prettier-ignore
-    (o[0] += (-q * s * 0.12 - c * 0.12) * k), (o[1] -= 0.12 * k), (o[2] += (c * s * 0.12 - q * 0.12) * k);
+    const w = 0.12 + 0.06 * (H.deep || 0); // prettier-ignore
+    (o[0] += (-q * s * w - c * w) * k), (o[1] += (0.36 * (H.deep || 0) - 0.12) * k), (o[2] += (c * s * w - q * w) * k);
     return ok;
   };
 }
@@ -1032,8 +1035,8 @@ function pledgeKick() {
     hang(f, S, dt, slide);
     if (!P.kick || f.s > 0 || !P.hang) return;
     P.kick += dt;
-    const t = P.kick, m = pledgeFoe("mott").p, a = Math.atan2(m.z - BODY.z, m.x - BODY.x), pull = smooth(clamp(t / 0.12, 0, 1)) * (1 - smooth(clamp((t - 0.12) / 0.08, 0, 1))), out = smooth(clamp((t - 0.11) / 0.08, 0, 1)) * (1 - smooth(clamp((t - 0.27) / 0.22, 0, 1))); // prettier-ignore
-    const d = 0.12 * pull + 0.46 * out, c = Math.cos(a), q = Math.sin(a); // prettier-ignore
+    const t = P.kick, m = pledgeFoe("mott").p.head(), a = Math.atan2(m[2] - f.z, m[0] - f.x), pull = smooth(clamp(t / 0.12, 0, 1)) * (1 - smooth(clamp((t - 0.12) / 0.08, 0, 1))), out = smooth(clamp((t - 0.11) / 0.08, 0, 1)) * (1 - smooth(clamp((t - 0.27) / 0.22, 0, 1))); // prettier-ignore
+    const d = 0.12 * pull + 0.58 * out, c = Math.cos(a), q = Math.sin(a); // prettier-ignore
     f.x += c * d, f.z += q * d; // prettier-ignore
     const u = 0.3 * pull + 0.16 * out;
     (f.up += u), (f.pitch -= 0.7 * out);

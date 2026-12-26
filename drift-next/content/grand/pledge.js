@@ -759,7 +759,7 @@ const PLEDGE_SAY = {
     drop: "I'll cut it! Then it comes down!",
     nodrop: "No! Bren, everything comes down!",
     foot: "Got your foot!",
-    ow: "Ow! My nose!",
+    ow: "Ow! My arm!",
     high: "Too high! I can't reach!",
     stop: "Stop there. That gun is mine.",
     come: "Hands where I can see them. Nobody has to get hurt.",

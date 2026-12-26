@@ -88,12 +88,13 @@ The machine was at a load of 45 because every page compiled all shaders anew (40
 - **As it plays now** (CLEAR.md, scenes 6 and 7; the big lever, the ticket, the hammer, the bench, the ride with the coats and the shelf of books are gone):
   - *quiet*: the chain that brings things up stands still, a mirror is stuck in it, your gun (whole) hangs behind it. At the gap in the railing you take hold of the chain (`PLEDGE.hang`, W and S), out to the mirror, E held, and the chain carries you back. You take the gun off it. `PLEDGE.jam` "stuck" "gone".
   - *river*: back to the lift. Its chain, or 40 s: they break in (`pledgeRaid`). Bangs, voices, the lamps go floor by floor.
+  - *on the chain* (`PHANG`): your eyes hang beside it, hands before your face on the links; look down and you hang lower (`hang.deep`), so that the arms leave the picture. In the dark what hung between gate and top has fallen off (`pledgeShed`); the bare chain is `L.links`. `L.arms` lights your arms. Mott at your foot: eyes go to him, Space kicks (`pledgeKick`, left leg), eyes go back up.
   - *dark*: Sethe, Bren and Mott come down the galleries with lamps. Still among the coats nobody finds you. Bren cuts the chain that holds the floors (`PCUT`): red light, sparks, you see it coming. Hide, talk (three answers and walking away: job, cells, no) or fight. The way out is the same chain, up to the second gallery. On it a lamp that rests on you, or eyes close by, finds you after a moment (`pledgeSpyTick`); Mott runs under you and takes your foot (Space twice, or he pulls you down). A shot makes Bren let go of his cutter. After 75 s of cutting they all run by themselves.
   - *break, run*: near the top the link goes. Sethe lies with her arm under a rack (second gallery), Tamo with his legs (third). E held frees them; a freed Sethe runs ahead with her lamp and helps with Tamo. Ladder, shutter.
   - A fall over the edge: the pipes under it catch you. `pledge.deal` is "job" or "cells" now. `pledge.mirror`, `pledge.books`, `pledge.kept`, `pledge.rode`, `pledge.hammer` are only read from old saves. An old save in "bench" goes on in "dark".
   - While both hands are busy the gun is put away (`pledgeStow`, `pledgeGunBack`).
   - `node tools/lived.js pledge` plays seven of these as five kinds of player.
-- `node tools/grand-pledge.js [--only chain,edge,sneak,caught,talk,fight,down,stairs,save,lead,well,cost] [--pics DIR]`
+- `node tools/grand-pledge.js [--only chain,edge,sneak,caught,talk,fight,down,stairs,save,well,cost] [--pics DIR]`
 
 ## Yard (place `gather`: js/78-gather.js, content/grand/gather.js)
 **Plan** (metres; yaw 0 looks along +x, PI/2 along +z; the lock at the tug is the same as in the tug, so moving between them is `move: [0, 0, 0]`)
