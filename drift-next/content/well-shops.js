@@ -392,7 +392,7 @@ const SHOPS = {
       near: ["Nearly. I may go up a little.", "Almost. The Exchange has to earn something too."], low: ["No. It isn't worth that.", "No. Look at the scale."], rude: ["Please. There are people waiting."], fixed: "That is what we pay.",
       poor: "You don't have #.", help: "Good. That helps us.", done: "Good. It is yours.", sold: "Good. It goes on the chain.", aside: "We keep it for you.",
     },
-    place: "well", name: "Taking-in clerk", who: "The clerk", their: "her", inside: [17.7, -9, 20.7, -7.2], pays: 0.55, hot: false,
+    place: "well", name: "Taking-in clerk", who: "The clerk", near: 2.15, their: "her", inside: [17.7, -9, 20.7, -7.2], pays: 0.55, hot: false,
     yours: [18.5, 0.97, -9.3], wares: [], wants: ["food", "care", "tools", "parts", "keep", "relic", "clothes"],
     hello: { "": "We buy everything here. Lay it down, I weigh it, and you get cells for it." },
     caught: ["Leave that where it is."], no: "We can't sell that on.", mark: "That is stolen. I can't take it in. Tamo might.", out: "Not you. Go.",
@@ -405,8 +405,8 @@ const SHOPS = {
       near: ["Nearly. Come on, a bit more.", "Almost there."], low: ["No. Then I burn it myself.", "No. That is too little."], rude: ["Ha. No."], fixed: "That is the price now.",
       poor: "You don't have #.", help: "Oh. Thank you, that helps.", done: "It is yours.", sold: "I can sell that. Thanks.", aside: "I keep it for you.",
     },
-    place: "well", name: "Trader", who: "The trader", their: "her", inside: [25.4, -13.2, 27.3, -10.3], pays: 0.45, hot: false,
-    yours: [27.66, 0.97, -11.2], wares: [["tape", 27.58, 0, -12.52, 0], ["lampstick", 27.6, 0, -11.02, 1.4], ["gloves", 27.62, 0, -10.84, 1.2], ["fuse", 27.8, 0, -10.66, 0]],
+    place: "well", name: "Trader", who: "The trader", near: 2.15, their: "her", inside: [25.4, -13.2, 27.3, -10.3], pays: 0.45, hot: false,
+    yours: [27.5, 0.97, -11.2], wares: [["tape", 27.58, 0, -12.52, 0], ["lampstick", 27.6, 0, -11.02, 1.4], ["gloves", 27.62, 0, -10.84, 1.2], ["fuse", 27.8, 0, -10.66, 0]],
     wants: ["tools", "parts", "clothes"],
     hello: { "": "People leave things here and never come back. I sell those. What do you need?" },
     caught: ["Hey! Put that back.", "Give it back."], no: "I can't sell that.", mark: "That is stolen. Not here.", out: "Not you. You steal.",
@@ -560,7 +560,7 @@ function shopPay(id, n, then) {
     m = new Mover("gear:coins", PLACE.rooms[0], at);
   QUEST.cells -= n;
   QUEST.showCells = 4;
-  useTouch({ at: [at[0], at[1] + 0.03, at[2]], n: [0, 1, 0], form: "take", hold: 0.12, time: 0.38 }, () => {
+  useTouch({ at: [at[0], at[1] + 0.03, at[2]], n: [0, 1, 0], form: "take", hold: 0.12, time: 0.38, look: [at[0], at[1] - 0.07, at[2]], lookFor: 0.3, within: 0.3 }, () => {
     for (let i = 0; i < Math.min(n, 8); i++) {
       const x = (i % 4) * 0.028 - 0.042,
         z = i > 3 ? 0.045 : -0.02;
@@ -680,7 +680,7 @@ function shopUses() {
     p.lines = null;
     PLACE.uses.push({
       name: p.name,
-      near: 2,
+      near: SHOPS[id].near || 2,
       at: () => vset(p.useAt || (p.useAt = v3()), p.pos[0], p.neck.p[1], p.pos[2]),
       say: () => (p.hidden ? "" : "Talk"),
       go: () => shopTalk(id),

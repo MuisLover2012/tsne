@@ -6,7 +6,7 @@
 // the chain, the chain takes it round to the racks, down into the store, or over the wall to Tamo.
 // THE CHAIN: one closed line (EXPATH) with a hook every metre and a half. It touches Tamo's own rail at EXJOIN, through a hole in the wall between them.
 //   exchangeJam(true | false | null): it stands still (and everybody looks up), runs, or does what the story says: it stands from the moment
-//   the gun is yours to fetch (`tamo.won`) until you are back up (`tamo.up`).
+//   your gun jams it (`tamo.jam`, or an old save's `tamo.won`) until you are back up (`tamo.up`).
 // Its people and what they do: the second half of this file.
 const EX = { x0: 15.4, x1: 31.4, zs: -6.1, zm: -9.9, z0: -20.4, low: 2.75, high: 6, gate: [-8.25, -7.05], mouth: [22, 26.2], stalls: [[16, 18.6], [19.2, 21.4]], pit: [22.8, -19.5, 25.2, -17.3] };
 const EXCHANGE = { s: 0, v: 0.34, jam: null, still: 0, hooks: [], room: null, len: 0, tilt: 0.16, tiltTo: 0.16, tiltV: 0, place: null, talk: 0 };
@@ -626,7 +626,7 @@ function exchangeLife() {
 
 // ---------- every tick ----------
 const exchangeJam = on => (EXCHANGE.jam = on);
-const exJammed = () => EXCHANGE.jam ?? (!!fact("tamo.won") && !fact("tamo.up"));
+const exJammed = () => EXCHANGE.jam ?? (!!(fact("tamo.jam") || fact("tamo.won")) && !fact("tamo.up"));
 function exchangeTick(dt) {
   const X = EXCHANGE, near = BODY.x > 4 && BODY.x < 46 && BODY.z < 14; // prettier-ignore
   if (X.place !== PLACE) {

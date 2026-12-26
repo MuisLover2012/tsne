@@ -316,6 +316,7 @@ function tradeShut(quiet) {
   uiHook("tradeOff");
   document.documentElement.classList.remove("trading");
   Object.assign(p, { leanWant: 0, tiltWant: 0, look_: "you" });
+  if (TRADE.k > 0.5 && TRADE.yaw !== undefined) ((BODY.yaw = TRADE.yaw), (BODY.pitch = TRADE.pitch)); // (you go on looking where you looked: the picture does not swing back)
   if (after) TALK.done = null;
   talkShut();
   if (after) after();
@@ -588,6 +589,7 @@ addEventListener("load", () => {
   // your eyes: on the keeper, so that their face stands in the upper part, over the scale
   uiCam = (cam, dt) => {
     TRADE.k = clamp(TRADE.k + (TRADE.on ? dt : -dt) * 2.2, 0, 1);
+    if (TRADE.on) UI.zoom = Math.max(0, UI.zoom - dt * 1.7); // (a talk before it leans your eyes aside: that goes out while you trade, so nothing swings when you are done)
     cam0(cam, TRADE.on ? 0 : dt);
     if (!TRADE.k || !TRADE.p || !TRADE.p.head) return;
     const k = smooth(TRADE.k),
@@ -599,8 +601,11 @@ addEventListener("load", () => {
       fov = low ? 0.78 : tall ? 1.05 : 0.8,
       up = Math.atan2(h[1] - 0.05 - cam.eye[1], len2(x, z)) - Math.atan((low ? 0.76 : tall ? 0.82 : 0.68) * Math.tan(fov / 2));
     cam.fov = lerp(cam.fov, fov, k);
+    if (!TRADE.on) return; // (it is over: your eyes are your own again at once)
     cam.yaw += turnTo(cam.yaw, Math.atan2(z, x)) * k;
     cam.pitch = lerp(cam.pitch, up, k);
+    TRADE.yaw = cam.yaw;
+    TRADE.pitch = cam.pitch;
     cam.roll = 0;
   };
   sceneTick = dt => {
