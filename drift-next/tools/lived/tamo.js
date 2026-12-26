@@ -1,52 +1,58 @@
-// The gun at Tamo's, as five players: the dark shop and his lever, the empty gun in your hands, the rail that runs away, the shutter, the robber, the thief.
+// The gun at Tamo's (CLEAR.md, scene 5), as five players: you ask him, the lever, the jam; pay him, press him, slip past him; threaten him; Sethe by the awning.
 // (node tools/lived.js tamo)
-const shop = (from, more) => `if (TRADE.on) ((gearData().deals ||= {}), tradeShut(true)); if (TALK.on) ((TALK.done = null), talkShut()); for (const k in LEDGER.facts) if (/^tamo|^heist|^pledge|^shop.tamo/.test(k)) delete LEDGER.facts[k]; gearTake("tackshell"); factSet("you.from", "${from}"); factSet("story.gunWanted"); ${more}`;
-const won = way => `factSet("tamo.shown"); playPart("well"); QUEST.cells = 5; bodyPlace(11.75, -7.95, -1.57, -0.1); LIVED.run(1); factSet("heist.paid", 21); HEIST.lies = "${way}"; heistCarry(false); heistYours(); LIVED.run(1);`;
-const tin = [11.7, 1.0, -14.75];
+const shop = (from, more) => `if (TRADE.on) ((gearData().deals ||= {}), tradeShut(true)); if (TALK.on) ((TALK.done = null), talkShut()); for (const k in LEDGER.facts) if (/^tamo|^heist|^pledge|^shop.tamo|^story|^law/.test(k)) delete LEDGER.facts[k]; gearTake("tack"); factSet("you.from", "${from}"); factSet("story.gunWanted"); ${more}`;
+const jam = (more, cells = 5) => `playPart("well"); QUEST.cells = ${cells}; QUEST.on = true; QUEST.step = "gun"; factSet("tamo.asked", true); factSet("tamo.jam", true); factSet("tamo.told", true); bodyPlace(11.75, -7.7, -1.57, 0); ${more || ""} LIVED.run(1);`;
+const him = () => HEIST.p.head(); // prettier-ignore
+const waits = { still: "he waits for you, and says where: nothing is lost", away: "the same", off: "the same", wild: "the same" };
 module.exports = [
   {
-    // his lamps come on, he comes through his coats; you throw the lever, the river of things starts, the kettle slips, you lay a hand on the gun
-    id: "arrive", most: 100, open: shop("hauler", `playPart("well"); SETHE.on = true; bodyPlace(11.1, -4.4, -1.57, 0); LIVED.run(2); bodyPlace(11.4, -6.85, -1.57, 0); LIVED.run(0.3);`), at: [11.7, 1.5, -9],
+    // who he is, that you want a gun, the lever, the chain, the jam, and his price
+    id: "ask", most: 60, open: shop("hauler", `playPart("well"); QUEST.cells = 5; bodyPlace(11.6, -7.6, -1.57, 0); LIVED.run(1);`), at: him,
     meant: function* (P) {
-      yield* P.go(11.7, -8); yield* P.look([11.38, 1.42, -8.75]); yield* P.until(() => TAMO.step === "lever", 14); yield* P.wait(0.3);
-      yield* P.hold("KeyE", () => TAMO.step === "run", 5); yield* P.look([11.6, 3.6, -12]); yield* P.until(() => TAMO.kettle.asked, 8);
-      const k = () => [TAMO.kettle.p[0], TAMO.kettle.p[1] - 0.2, TAMO.kettle.p[2]];
-      yield* P.look(k); yield* P.wait(0.2); yield* P.hold("KeyE", () => TAMO.kettle.st === "held", 3); yield* P.wait(1);
-      yield* P.look([12.24, 1.12, -8.64]); yield* P.wait(0.2); yield* P.hold("KeyE", () => fact("tamo.kettle"), 3); yield* P.until(() => TAMO.step === "offer", 22);
-      yield* P.look(() => HEIST.gun.at); yield* P.wait(0.2); yield* P.hold("KeyE", () => TAMO.step !== "offer", 3);
+      yield* P.press("KeyE"); yield* P.until(() => TALK.on, 3); yield* P.pick("need a gun"); yield* P.until(() => TAMO.act, 12);
+      yield* P.look([11.38, 1.42, -8.75]); yield* P.wait(0.3); yield* P.hold("KeyE", () => TAMO.step === "run", 4, [11.38, 1.3, -8.75]);
+      yield* P.until(() => TALK.on, 20); yield* P.pick("free it myself"); yield* P.pick("another way"); yield* P.pick("think"); yield* P.talk();
     },
-    ends: () => fact("tamo.shown") && !TAMO.step && ["front", "go", "come", "kettle", "shout"].includes(HEIST.mode) && HEIST.gun.at[1] < 1,
-    check: who => (who === "meant" && (TAMO.who !== "you" || fact("tamo.kettle") !== "caught" || !fact("tamo.felt")) ? `lever ${TAMO.who}, kettle ${fact("tamo.kettle")}, felt ${fact("tamo.felt")}` : TAMO.shop.rows.some(r => r[0].on < 0.9) ? "a lamp stays dark" : ""),
+    ends: () => !!fact("tamo.jam") && !TALK.on && !TAMO.step,
+    not: { still: "nobody asked him for anything", away: "the same", off: "the same", wild: "the same" },
   }, // prettier-ignore
   {
-    // light in your hand; you slide her open; he tells why; the thing below slips, and the lever fights you
-    id: "empty", most: 150, open: shop("hauler", won("bought")), at: () => HEIST.p.head(),
-    meant: function* (P) { yield* P.wait(1); yield* P.hold("KeyE", () => TAMO.find && TAMO.find.step === "seen", 5); yield* P.until(() => TALK.on, 5); yield* P.pick("half a gun"); yield* P.pick("Why"); yield* P.pick("sorry"); yield* P.talk(); yield* P.look([11.38, 1.42, -8.75]); yield* P.until(() => TAMO.quake && TAMO.quake.act, 5); yield* P.wait(0.2); yield* P.hold("KeyE", () => !TAMO.quake || TAMO.quake.over, 6); },
-    ends: () => TAMO.lead >= 1 && !!fact("story.knows.empty"), check: who => (who === "meant" && fact("tamo.lever") !== "you" ? "lever: " + fact("tamo.lever") : ""),
+    // paid: he takes you to the lift
+    id: "buy", most: 70, open: shop("hauler", jam("", 34)), at: him,
+    meant: function* (P) { yield* P.press("KeyE"); yield* P.until(() => TALK.on, 3); yield* P.pick("thirty"); yield* P.talk(); yield* P.until(() => TAMO.lead >= 1, 10); yield* round(P); yield* P.until(() => PWELL.on && TAMO.gone, 30); },
+    ends: () => PWELL.on && TAMO.gone, check: () => (fact("tamo.won") !== "bought" || QUEST.cells !== 4 ? fact("tamo.won") + " " + QUEST.cells : ""), not: waits,
   }, // prettier-ignore
   {
-    // after him through the coats, and the shutter up, both of you
-    id: "shutter", most: 110, open: shop("hauler", won("traded") + `tamoFindEnd(); TAMO.lead = 1; tamoLead("traded"); LIVED.run(1);`), at: () => HEIST.p.head(),
-    meant: function* (P) { yield* P.go(14.45, -7.7); yield* P.go(14.45, -9.4); yield* P.go(13.65, -10.2); yield* P.go(13.65, -11.7); yield* P.go(12.6, -12.5); yield* P.until(() => TAMO.heave, 25); yield* P.go(11.45, -13.9, "", 5); yield* P.look([11.7, 1.0, -14.75]); yield* P.wait(0.2); yield* P.hold("KeyE", () => PWELL.on, 6, [11.7, 1.0, -14.75]); },
-    ends: () => PWELL.on && TAMO.gone,
-    not: { still: "he waits for you by the shutter and calls: nothing is lost", away: "the same", off: "the same", wild: "the same" },
+    // what Hale told you
+    id: "press", most: 70, open: shop("hauler", jam(`factSet("story.knows.secret", "hale");`)), at: him,
+    meant: function* (P) { yield* P.press("KeyE"); yield* P.until(() => TALK.on, 3); yield* P.pick("tell the guards"); yield* P.talk(); yield* P.until(() => TAMO.lead >= 1, 10); yield* round(P); yield* P.until(() => PWELL.on && TAMO.gone, 30); },
+    ends: () => PWELL.on && TAMO.gone, check: () => (fact("tamo.won") !== "secret" || QUEST.cells !== 5 ? fact("tamo.won") + " " + QUEST.cells : ""), not: waits,
   }, // prettier-ignore
   {
-    // the shutter with him, you there already: help, or watch him do it
-    id: "lift", most: 60, open: shop("hauler", won("traded") + `tamoFindEnd(); bodyPlace(11.45, -13.7, -1.57, 0); TAMO.lead = 1; tamoLead("traded"); LIVED.run(1);`), at: tin,
-    meant: function* (P) { yield* P.until(() => TAMO.heave && TAMO.heave.act, 40); yield* P.look([11.7, 1.0, -14.75]); yield* P.wait(0.2); yield* P.hold("KeyE", () => PWELL.on, 6, [11.7, 1.0, -14.75]); },
-    ends: () => PWELL.on && TAMO.gone,
+    // his kettle sings: past him, and the shutter up, quietly
+    id: "sneak", most: 90, open: shop("thief", jam()), at: him,
+    meant: function* (P) { yield* P.go(13.9, -7.7); yield* P.until(() => HEIST.mode === "kettle", 40); yield* round(P); yield* P.go(11.7, -13.7); yield* P.until(() => TAMO.act, 4); yield* P.look([11.7, 1.0, -14.75]); yield* P.hold("KeyE", () => PWELL.on && TAMO.gone, 5, [11.7, 1.0, -14.75]); },
+    ends: () => PWELL.on && TAMO.gone, check: () => (fact("tamo.won") !== "stolen" || fact("heist.caught") ? `${fact("tamo.won")}, caught ${fact("heist.caught")}` : ""), not: { ...waits, still: "nobody makes you" },
   }, // prettier-ignore
   {
-    // a robber: he puts up his hands and wants you to pull it
-    id: "rob", most: 60, open: shop("choir", won("force")), at: () => HEIST.p.head(),
-    meant: function* (P) { yield* P.wait(1.2); yield* P.hold("KeyE", () => TAMO.find && TAMO.find.step === "seen", 4); yield* P.until(() => TALK.on, 6); yield* P.pick("eat it"); yield* P.talk(); },
-    ends: () => !TAMO.find && fact("story.knows.empty") === "grin",
+    // you threaten him: the shutter, the guards
+    id: "threat", most: 60, open: shop("hauler", jam()), at: him,
+    meant: function* (P) { yield* P.press("KeyE"); yield* P.until(() => TALK.on, 3); yield* P.pick("hurt you"); yield* P.talk(); yield* P.wait(6); yield* P.go(11.1, -4); yield* P.wait(3); },
+    ends: () => HEIST.downTo === 1 && !!(LAW.mode || LAW.soon), not: waits,
   }, // prettier-ignore
   {
-    // a thief: out of there first, and then your thumb finds the hole
-    id: "steal", most: 70, open: shop("thief", `factSet("tamo.shown"); playPart("well"); bodyPlace(12.8, -9.95, -1.57, 0); LIVED.run(0.5); heistMode("busy"); HEIST.lid.to = 1; heistTake(); LIVED.run(0.5);`), at: [12.8, 1, -10.6],
-    meant: function* (P) { yield* P.go(14.4, -9.4); yield* P.go(14.45, -7.7); yield* P.go(11.1, -7.2); yield* P.go(11.1, -4.5); yield* P.until(() => TAMO.act, 6); yield* P.hold("KeyE", () => !TAMO.act, 4); yield* P.wait(9); },
-    ends: () => fact("story.knows.empty") === "ticket",
+    // you walk into his back room under his eyes: words first, then the guards
+    id: "seen", most: 60, open: shop("hauler", jam()), at: him,
+    meant: function* (P) { yield* P.go(14.45, -7.7); yield* P.go(14.45, -9.2); yield* P.go(13.2, -9.4); yield* P.wait(12); },
+    ends: () => HEIST.mode === "shout" && fact("heist.caught") >= 1, not: waits,
+  }, // prettier-ignore
+  {
+    id: "sethe", most: 40, open: shop("hauler", `playPart("well"); bodyPlace(10.95, -3.7, 1.7, 0); LIVED.run(1);`), at: () => choiceWho("sethe").head(),
+    meant: function* (P) { yield* P.look(() => choiceWho("sethe").head()); yield* P.wait(0.3); yield* P.press("KeyE"); yield* P.until(() => TALK.on, 3); yield* P.pick("buy it back"); yield* P.pick("get it"); yield* P.pick("that gun too"); yield* P.pick("talk first"); yield* P.talk(); },
+    ends: () => fact("tamo.sethe") === "promised" && !TALK.on, not: waits,
   }, // prettier-ignore
 ];
+// round his counter, through the coats, into the back room
+module.exports.page = () => {
+  window.round = function* (P) { for (const [x, z] of [[14.45, -7.7], [14.45, -9.4], [13.65, -10.2], [13.65, -11.6], [12.6, -12.6]]) yield* P.go(x, z); };
+}; // prettier-ignore

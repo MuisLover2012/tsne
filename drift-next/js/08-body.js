@@ -328,6 +328,7 @@ function bodyCam(t) {
     C = CAMERA,
     e = C.eye;
   C.fov = innerWidth < innerHeight ? 1.35 : 1.12;
+  if (WHO.ease > 0) C.fov = lerp(C.fov, WHO_CAM.fov, smooth(WHO.ease)); // (just now you stood before the mirror: 36-who)
   C.yaw = b.yaw;
   C.pitch = b.pitch;
   C.fade = 1;

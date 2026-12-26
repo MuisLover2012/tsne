@@ -201,7 +201,7 @@ onDeed(id =>
 
 // ---- the hooks ----
 {
-  const dodge = moveDodge, leap = moveLeap, step = dodgeStep, fire = gunFire, hear = foesHear, hurt = foeHurt, fall = foeFall, take = grabTake, struck = fightHurt, lose = foeLose, tick = foesTick, open = fightOpen, by = roundBy, fling = armFling, end = greatEnd, scene = sceneTick, make = dealNew, move = dealMove, sky = spFightTick; // prettier-ignore
+  const dodge = moveDodge, leap = moveLeap, step = dodgeStep, fire = gunFire, hear = foesHear, hurt = foeHurt, fall = foeFall, take = grabTake, struck = fightHurt, lose = foeLose, tick = foesTick, open = fightOpen, by = roundBy, fling = armFling, end = greatEnd, scene = sceneTick, make = dealNew, move = dealOffer, sky = spFightTick; // prettier-ignore
   moveDodge = () => {
     const air = !BODY.ground && MOVE.air > 0.12, slow = FIGHT.stats.slow; // prettier-ignore
     // (trying it counts, even while you cannot do it yet: that is how it begins)
@@ -413,8 +413,8 @@ onDeed(id =>
   };
   // No need to argue
   dealNew = d => make(skill("bargain") ? { ...d, k: Math.min(d.k ?? 1, 0.35) } : d);
-  dealMove = (D, m) => {
-    const r = move(D, m);
+  dealOffer = (D, n) => {
+    const r = move(D, n);
     if (r.ok) lean("speak.lies", 0.5);
     return r;
   };

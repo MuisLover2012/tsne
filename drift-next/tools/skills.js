@@ -770,7 +770,7 @@ function tries({ only, part }) {
     },
     bargain() {
       set([], 4, 8.2, 0, ["bargain"]);
-      return [dealNew({ trade: { tells: ["a"] }, seed: 0, k: 1 }).k <= 0.35, "their first price is near their last"];
+      return [dealNew({ seed: 0, k: 1 }).k <= 0.35, "their first price is near their last"];
     },
     lastbreath() {
       const go = got => { const [f] = set([[0, 9, 8.2, PI]], 4, 8.2, 0, got); foeWake(f); f.wait = 99; T.step(0.05); fightHurt(9, null); const a = [FIGHT.down > 0, FIGHT.hp]; T.step(2.6); fightHurt(9, null); a.push(FIGHT.down > 0); return a; }; // prettier-ignore

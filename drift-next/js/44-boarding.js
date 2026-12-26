@@ -473,8 +473,8 @@ function bigDeck(dt) {
 // ---------- over their heads ----------
 const BIG_HEAR = [
   ["vada", "You have eaten nothing since they brought you.", 3], ["man", "I saw the queue for it.", 2.4], ["vada", "Then you saw why you're here. Say the word to it. It wakes, and it lights the hearth.", 4.6],
-  ["man", "It is not a lamp, Vada. It is a mind. The last ship that asked it for fire burned. Forty thousand people.", 5.2], ["vada", "That's what the Upper Rings told you.", 2.6], ["man", "I was there. I carried it out.", 2.8],
-  ["vada", "And then you carried it past my door. With one runner, and no guard.", 3.8], ["man", "...So that you could take it from me. If I give it, they hang everyone who knows my name. If I'm robbed, they don't.", 5.6],
+  ["man", "It is not a lamp, Vada. It is a mind. The last ship that asked it for fire burned. Forty thousand people.", 5.2], ["vada", "That's what the Upper Rings told you.", 2.6], ["man", "I built it, Vada. I was there. I carried it out.", 2.8],
+  ["vada", "And then you carried it past my door. With one runner, and no guard.", 3.8], ["man", "...So that you could take it from me. If I give it to you, the ones who hunt me come here. If you rob me, it's only a robbery.", 5.6],
   ["vada", "So you meant us to have it.", 2.2], ["man", "Until I saw you have children here.", 3], ["vada", "And your runner? Did your runner know?", 2.6], ["man", "No. That one is on me.", 2.8],
   ["vada", "I ask you once more at the next bell. Then I open it without you. Ren sits at the gate, and Ren doesn't sleep.", 5],
 ]; // prettier-ignore
@@ -653,7 +653,7 @@ function bigVadaTalk() {
         ],
         next: "whatHim",
       },
-      whatHim: { by: "man", say: ["The last ship that asked it for fire burned. Forty thousand people. I carried it out."], run: () => bigFact("truth"), opts: ask }, // prettier-ignore
+      whatHim: { by: "man", say: ["The last ship that asked it for fire burned. Forty thousand people. I helped build it, and I carried it out."], run: () => bigFact("truth"), opts: ask }, // prettier-ignore
       hums: { say: ["At you?", "Forty hours I've had my hands on it. It has never once hummed at me."], run: () => (R.askedHums = true), next: "humsHim" },
       humsHim: { by: "man", say: ["It counts whoever carries it. It wants to know if you'll put it down.", "It's a fair thing to want to know."], opts: ask },
       heard: {
@@ -806,7 +806,7 @@ function bigManTalk() {
     start: "start",
     nodes: {
       start: { say: [R.asked1 ? "Quick. What is it?" : "...Runner. I told them you were dead, so they'd stop looking.", ...(R.asked1 ? [] : [(fact("cross.friend") || 0) > 2 ? "They asked me who you were to me. I said nobody. It took me a while to say it." : fact("fall.trust") === "yes" || bigTrust() > 1 ? "I hoped I was lying." : "I half believed it."])], run: () => (R.asked1 = true), opts: asks },
-      why: { say: ["Because a gift hangs people, and a robbery doesn't. I needed to be robbed, and I needed a runner nobody would ask about.", "That thing in the case is a mind. It can light their hearth. The last ship it lit burned, all forty thousand.", "I should have told you in the bar. I am telling you now."], run: () => ((R.why = true), bigFact("truth")), opts: asks },
+      why: { say: ["If I give it to them, whoever hunts me comes for them too. If they rob me, it's only a robbery. So I needed a runner nobody would ask about.", "That thing in the case is a mind. It can light their hearth. The last ship it lit burned, all forty thousand.", "I should have told you in the bar. I am telling you now."], run: () => ((R.why = true), bigFact("truth")), opts: asks },
       want: { say: ["Nobody has asked me that since the fire.", "I want to stop carrying it. I don't mind which way, so long as somebody looks me in the eye while I do it."], opts: asks },
       come: bigTrust() >= 0 || fact("big.asked") || fact("big.truth")
         ? { say: [fact("big.truth") ? "You know what I did to you, and you came down through a roof. ...All right." : "You don't even know what I did to you. ...All right. I'll tell you on the way."], run: bigCome, next: null }

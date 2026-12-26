@@ -481,7 +481,7 @@ FOLK_TALKS.lisk = () => {
     ["Listen to that. That's your night off", "thanks", null, folkIf(() => folkJob("lisk") === "have")],
     folkOnce("lisk.secret", "You don't hate her", "secret", () => factSet("folk.secret.lisk"), folkIf(() => folkWith("lisk") >= 1)),
     folkOnce("lisk.last", "Could you sing so that nobody hears an order?", "last", () => (factSet("folk.give.lisk"), folkTrust("lisk", 2)), folkIf(() => folkWith("lisk") === 2 && !folkGives("lisk"))),
-    folkOnce("lisk.thief", "Best cover I ever worked under", "thief", () => folkTrust("lisk", 1), folkFrom("thief", "Row thief")),
+    folkOnce("lisk.thief", "Best cover I ever worked under", "thief", () => folkTrust("lisk", 1), folkFrom("thief", "Thief")),
     folkOnce("lisk.choir", "Your second verse goes down, not up", "choir", () => folkTrust("lisk", 1), folkFrom("choir", "Child of the choir")),
     folkBye("lisk", "I'll get quieter"),
   ];
@@ -520,7 +520,7 @@ FOLK_TALKS.nell = () => {
     ["Give me the bowl. I'll take it", "take", null, folkIf(() => folkJob("nell") === "asked")],
     ["He ate. He says there wasn't any salt", "ate", null, folkIf(() => folkJob("nell") === "have")],
     folkOnce("nell.lost", "It got cold. I'm sorry", "lost", () => factSet("folk.job.nell", "asked"), folkIf(() => folkJob("nell") === "lost")),
-    folkOnce("nell.thief", "You took a spoon off Hadek's belt just now. I saw it", "thief", () => folkTrust("nell", 1), folkFrom("thief", "Row thief")),
+    folkOnce("nell.thief", "You took a spoon off Hadek's belt just now. I saw it", "thief", () => folkTrust("nell", 1), folkFrom("thief", "Thief")),
     folkOnce("nell.house", "I never learned to wash a bowl. Show me", "house", () => folkTrust("nell", 1), folkFrom("fallen", "Fallen house")),
     folkBye("nell", "Thank you for the bowl"),
   ];
@@ -557,7 +557,7 @@ FOLK_TALKS.quill = () => {
     ["What does yours say?", "yours", null, folkIf(() => !folkJob("quill"))],
     ["Where does she keep them?", "where", null, folkIf(() => folkJob("quill") === "asked")],
     ["I read it", "read", null, folkIf(() => folkJob("quill") === "have")],
-    folkOnce("quill.thief", "I can teach you to open that drawer yourself", "thief", () => folkTrust("quill", 1), { ...folkFrom("thief", "Row thief"), need: () => isFrom("thief") && !folkJob("quill") }), // prettier-ignore
+    folkOnce("quill.thief", "I can teach you to open that drawer yourself", "thief", () => folkTrust("quill", 1), { ...folkFrom("thief", "Thief"), need: () => isFrom("thief") && !folkJob("quill") }), // prettier-ignore
     folkOnce("quill.keys", "She trusts you with her room", "keys", () => factSet("folk.give.quill"), folkIf(() => folkWith("quill") === 2 && !folkGives("quill"))),
     folkBye("quill", "Careful, you've ink on your ear"),
   ];

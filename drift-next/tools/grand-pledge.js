@@ -1,4 +1,4 @@
-// The Deep Pledge, played by code: node tools/grand-pledge.js [--only ways,save,well,fight] [--pics DIR] [--size WxH] [-v] (NODE_PATH=$(npm root -g))
+// The Deep Pledge, played by code: node tools/grand-pledge.js [--only chain,edge,sneak,caught,talk,fight,down,stairs,save,well,cost] [--pics DIR] [--size WxH] [-v] (NODE_PATH=$(npm root -g))
 // Every way through and every end, one line each; `save`: from a save in the middle; `well`: down from Tamo's back room and up again, nothing loading.
 require("./fast.js");
 const { chromium } = require("playwright"), path = require("path"), fs = require("fs"); // prettier-ignore
@@ -77,89 +77,62 @@ function HANDS() {
     const run = (f, a) => p.evaluate(f, a), shot = async name => pics && fs.writeFileSync(path.join(pics, name + ".jpg"), Buffer.from((await run(() => V.draw())).split(",")[1], "base64")); // prettier-ignore
     const see = async n => { if (pics && (!arg("--see") || n.startsWith(arg("--see")))) await shot(n); if (loud) console.log(n, JSON.stringify(await run(() => ({ t: +V.t.toFixed(1), ph: PLEDGE.phase, at: [BODY.x, BODY.y, BODY.z].map(v => +v.toFixed(2)), s: +PFLOW.s.toFixed(1), line: HUD.line, hp: FIGHT.hp, log: V.log.splice(0) })))); }; // prettier-ignore
     const open = (phase, facts = {}, more = {}) => run(([phase, facts, more]) => { V.halt(); V.log.length = 0; for (const k in facts) factSet(k, facts[k]); PLEDGE.how = facts["pledge.how"] || "bought"; for (const k of ["gun", "sethe", "tamo", "fell", "deal", "mirror", "books"]) factSet("pledge." + k, false); factSet("tamo.up", false); PLEDGE.back = ""; playPart("pledge"); if (phase !== "quiet") pledgeSet(phase); Object.assign(PLEDGE, more); V.s(0.2); drawNow(); V.s(0.8); }, [phase, facts, more]); // prettier-ignore
-    if (want("river")) {
+    // down, out along the chain, the mirror, back with it, the gun, and then they break in
+    if (want("chain")) for (const how of ["bought", "stolen"]) { // prettier-ignore
+      await open("quiet", { "pledge.how": how });
+      const r = await run(() => {
+        const t0 = V.t, no = [];
+        if (!/chain/.test(HUD.line || "")) V.s(1), /chain/.test(HUD.line || "") || no.push("no task: " + HUD.line);
+        V.s(3); V.go(3.3, 9, 8, 0.25); BODY.yaw = 0; BODY.pitch = 0.2; V.s(0.3);
+        if (!V.use("Take hold of the chain")) return "nothing to take hold of";
+        if (!V.s(40, () => PLEDGE.hang.s < PHANG.knot + 0.3, () => { BODY.yaw = 0; KEYS.KeyW = true; })) return "never at the mirror " + PLEDGE.hang.s;
+        V.halt();
+        const e = V.hold("Pull the mirror loose", 8); if (e) return e;
+        if (!V.s(20, () => !PLEDGE.hang)) return "not carried back";
+        V.s(1);
+        if (BODY.y > 0.1) no.push("hangs in the air");
+        if (!V.s(20, () => V.use("Take your gun"))) return "no gun";
+        V.s(2);
+        if (GUN.id !== "tack" || !GUN.have.includes("tack")) no.push("not in your hand: " + GUN.id);
+        const took = V.t - t0;
+        V.go(1.2, 9, 8, 0.4); V.go(-0.9, 8.9, 8, 0.4);
+        if (!V.s(45, () => PLEDGE.phase === "dark" || (V.use("Pull the chain"), PLEDGE.phase === "dark"))) return "nobody breaks in";
+        if (!V.s(60, () => PLEDGE.came)) return "they never come down";
+        if (!V.s(20, () => PLEDGE.foes.filter(f => !f.off || f.asMan).length === 3)) no.push("not three of them");
+        return no.length ? no.join(" | ") : `ok, gun after ${took.toFixed(0)} s, they are down after ${(V.t - t0).toFixed(0)} s`;
+      });
+      say(r.startsWith("ok"), `the chain (${how}): ${r}`); await see("10-chain-" + how);
+    }
+    if (want("edge")) {
       await open("quiet");
-      await run(() => { V.s(8); V.path([[1.0, 9.6], [1.0, 11.2]]); V.s(30, () => PLEDGE.lever); V.s(3); V.go(0.7, 12.6); });
-      say(await run(() => !V.hold("Throw")), "down, past the shelves, to the lever, " + (await run(() => V.t.toFixed(0))) + " s");
-      let i = 0;
-      await run(() => { V.path([[0.95, 11.7], [3.3, 10.8]]); BODY.yaw = -0.35; BODY.pitch = 0.25; });
-      for (const t of [0.6, 1, 1, 1, 1.6, 2.4, 2]) { await run(t => V.s(t), t); await see("1" + i++ + "-wakes"); } // prettier-ignore
-      await run(() => { V.s(3); V.path([[1.3, 10.0]]); BODY.yaw = -0.2; V.s(8); }); await see("20-river");
-      say(await run(() => V.s(70, () => PLEDGE.jam === "stuck")), "the rail sticks");
-      await run(() => V.s(2)); await see("20a-stuck");
-      say(await run(() => (V.go(3.6, 8.8, 9, 0.4), V.use("Take the chain"))), "out along the chain");
-      await run(() => { BODY.yaw = 0; BODY.pitch = 0.1; KEYS.KeyW = true; V.s(4, () => PLEDGE.hang.s < 18.4); }); await see("20b-out");
-      const h = await run(() => { V.s(40, () => PLEDGE.hang.s < 16.1, () => { BODY.yaw = 0; KEYS.KeyW = !PLEDGE.hang.warn; }); V.halt(); BODY.pitch = 0.15; V.s(0.3); return [PLEDGE.hang.s, PLEDGE.slips]; });
-      await see("20c-at-the-mirror");
-      say(h[0] < 16.2 && !h[1], "still when it creaks: no slip " + h);
-      say(await run(() => !V.hold("Work the hooks")), "hands on the hooks");
-      await run(() => { V.s(6, () => PLEDGE.jam === "free"); BODY.yaw = 2.6; BODY.pitch = 0; V.s(1.4); }); await see("20d-riding-in");
-      await run(() => V.s(9, () => !PLEDGE.hang)); await run(() => { V.s(20, () => pledgeKnotS() > 22.4); const k = PLACE.L.knot.at; V.go(1.5, k[2], 4, 0.4); BODY.yaw = 0; });
-      say(await run(() => (V.s(4, () => V.use("Lift the mirror")), (KEYS.KeyE = true), V.s(12, () => PLEDGE.jam === "down", () => { const a = PLEDGE.busy && val(PLEDGE.busy.at); if (!a) return; BODY.yaw = Math.atan2(a[2] - BODY.z, a[0] - BODY.x); KEYS.KeyW = len2(a[0] - BODY.x, a[2] - BODY.z) > 1; }), V.halt(), (KEYS.KeyE = false), V.s(1), PLEDGE.jam === "down" && fact("pledge.mirror") === "saved" && BODY.y < 0.1)), "the mirror is in the lift " + (await run(() => [PLEDGE.jam, fact("pledge.mirror"), PCARRY.on, PCARRY.k, BODY.x, BODY.y, BODY.z, pledgeKnotS()].join(" "))));
-      await run(() => { bodyPlace(1.2, 9.2, 3.1, 0); BODY.pitch = -0.1; V.s(0.2); }); await see("20e-in-the-lift");
-      await run(() => { V.s(60, () => pledgeCradle().s > 21.5); const m = pledgeCradle(); V.go(1.5, m.at[2] - 0.6, 3); BODY.yaw = Math.atan2(m.at[2] - BODY.z, m.at[0] - BODY.x); }); await see("21-cradle");
-      say(await run(() => V.s(6, () => V.use("Take 2291"))), "2291 off its hook");
-      say(await run(() => (V.s(2), !PLACE.L.held.hidden && V.path([[1.3, 6], [1.3, 2.5]]))), "with it in your hand towards the bench"); await see("22-bench");
-      say(await run(() => V.s(14, () => PLEDGE.phase === "dark")), "and on the way the lamps go");
-      say(await run(() => !V.hold("Lay it")), "fitted by feel before they are down");
-      await run(() => V.s(30, () => PLEDGE.came)); await see("23-dark");
-      say(await run(() => PLEDGE.came && PLEDGE.foes.filter(f => !f.off).length === 3), "the lamps go, three come down");
+      const r = await run(() => { V.s(2); const hp = FIGHT.hp; bodyPlace(6, 9, 0, 0); BODY.y = 0.5; if (!V.s(5, () => /caught you/.test(document.getElementById("tell").innerText))) return "falls for ever " + BODY.y; V.s(0.5); return BODY.y > -0.1 && FIGHT.hp >= hp - 1.01 && !FIGHT.down ? "ok" : "hurt " + [hp, FIGHT.hp, BODY.y]; });
+      say(r === "ok", "over the edge: the pipes catch you: " + r);
     }
-    // the other two ways to get the rail loose, and slipping
-    if (want("jam")) for (const [how, from] of [["drop", "hauler"], ["teeth", "tinker"], ["slip", "thief"]]) { // prettier-ignore
-      await open("river", { "you.from": from, "pledge.mirror": false });
-      const r = await run(how => {
-        PFLOW.s = 7 * 1.1 + 13.5;
-        if (!V.s(12, () => PLEDGE.jam === "stuck")) return "it does not stick";
-        if (how === "slip") { V.go(3.6, 8.8, 9, 0.4); if (!V.use("Take the chain")) return "no chain"; KEYS.KeyW = true; V.s(16, () => PLEDGE.slips > 1, () => (BODY.yaw = 0)); V.halt(); return PLEDGE.slips > 1 && PLEDGE.hang ? "ok" : "no slip"; }
-        V.path([[1.3, 11.4], [0.7, 11.9], [0.7, 12.6]]);
-        if (how === "drop" ? V.hold("Throw it all") : !V.use("Back it off", true)) return "no such lever";
-        V.s(14, () => (how === "drop" ? PLEDGE.jam === "gone" && !PLEDGE.drop : pledgeKnotS() > 22));
-        if (how === "drop") return fact("pledge.mirror") === "dropped" && PFLOW.v > 0.5 ? "ok" : "it hangs still " + PFLOW.v;
-        V.s(60, () => PLEDGE.jam === "gone");
-        return fact("pledge.mirror") === "lost" ? "ok" : "it did not go round " + fact("pledge.mirror");
-      }, how);
-      say(r === "ok", `the stuck rail, ${how}: ${r}`); await see("25-" + how);
-    }
-    if (want("lamps")) {
-      await open("bench");
-      await run(() => { V.go(1.3, 2.1); pledgeLights(); V.s(1.2); }); await see("30-lamps");
-      for (const i of [1, 2, 3, 4]) { await run(() => V.s(2)); await see("3" + i + "-lamps"); } // prettier-ignore
-      await run(() => V.s(12, () => PLEDGE.came)); await run(() => { V.s(2); BODY.yaw = 0.95; BODY.pitch = 0; V.s(0.3); }); await see("36-dark");
-    }
-    // from the moment they step off the stair
-    const night = async (facts, more) => { await open("dark", facts, more); await run(() => V.s(90, () => PLEDGE.came && PLEDGE.foes.every(f => !f.off))); };
-    // the film, and up. help: who you stop for
+    const night = async (facts, more) => { await open("dark", facts, more); await run(() => V.s(90, () => PLEDGE.came && PLEDGE.foes.every(f => !f.off || f.asMan))); };
+    // along the chain to the top gallery. kick: he may get hold of you
+    const climb = () => run(() => {
+      bodyPlace(3.3, 9, 0, 0); BODY.pitch = 0.2; V.s(0.4);
+      if (!V.s(3, () => V.use("Climb up the chain"))) return "nothing to climb";
+      let held = 0;
+      const ok = V.s(60, () => PLEDGE.landed || PLEDGE.phase === "run", () => { BODY.yaw = 0; KEYS.KeyW = true; if (PLEDGE.grab) (held++, held % 30 === 0 && moveLeap()); });
+      V.halt(); V.held = held;
+      return ok ? "" : "never at the top: " + (PLEDGE.hang ? PLEDGE.hang.s : "fell off");
+    });
+    // the run up. help: whom you stop for
     const up = help => run(help => {
-      if (!V.s(30, () => PLEDGE.phase === "run")) return "it did not break (" + PLEDGE.phase + ")";
-      if (help.includes("short")) { PLEDGE.freed = PLEDGE.pinned = true; factSet("pledge.tamo", "helped"); PLEDGE.best = PLEDGE_UPS[11] - 1; bodyPlace(1.2, 10, -1.5, PLEDGE_LV[3]); V.s(0.5); }
-      const t0 = V.t, hp = FIGHT.hp; V.fast = true;
-      if (BODY.y < 1 && BODY.x < 4.4) { V.go(1.3, 11.4, 9, 0.6); V.go(3.3, 14.9, 9, 0.6); }
-      for (let i = 0; i < PLEDGE_UP.length; i++) {
+      if (!V.s(30, () => PLEDGE.phase === "run" && !PLEDGE.stride && !PLEDGE.hang)) return "it did not break (" + PLEDGE.phase + ")";
+      if (Math.abs(BODY.y - PLEDGE_LV[2]) > 0.3) return "not on the second gallery: " + BODY.y;
+      const t0 = V.t; V.fast = true;
+      if (help.includes("sethe")) { V.go(18.3, 6.3, 9, 0.4); const e = V.hold("Pull the rack"); if (e) return e; if (!PLEDGE.freed) return "Sethe still lies there"; V.s(2); }
+      for (let i = 7; i < PLEDGE_UP.length; i++) {
         const q = PLEDGE_UP[i];
-        if (q === PLEDGE_UP[0] && BODY.y > 1) continue;
-        if (PLEDGE_UPS[i] < PLEDGE.best - 0.5) continue;
-        if (i === 7 && !PLEDGE.books) {
-          V.go(18.6, 9.7, 9, 0.5); V.s(3, () => PLACE.L.books.k >= 1); V.go(18.6, 9.7, 3, 0.4);
-          if (help.includes("books")) for (let n = 0; n < 5 && !PLEDGE.books; n++) {
-            if (!V.s(2, () => V.use("ift"))) return "no shelf to lift";
-            KEYS.KeyE = true;
-            const f = PLACE.L.after, low = () => f.k === 0 && f.warn < 0.9;
-            V.s(7, () => !PLEDGE.busy || low(), () => { const a = PLEDGE.busy && val(PLEDGE.busy.at); if (a) ((BODY.yaw = Math.atan2(a[2] - BODY.z, a[0] - BODY.x)), (BODY.pitch = -0.3)); });
-            KEYS.KeyE = false;
-            if (low()) (V.go(18.2, 8.3, 2), V.s(1.6), V.go(18.6, 9.7, 5, 0.4));
-          }
-          else V.use("Push it over", true);
-          if (!PLEDGE.books) return "the shelf still lies there";
-          V.s(1.6);
-        }
+        if (i === 11 && help.includes("tamo") && pledgeWith()) { V.go(1.35, 12.2, 9, 0.4); const e = V.hold("Lift the rack"); if (e) return e; if (!PLEDGE.pinned) return "Tamo still lies there"; V.s(1); V.go(1.75, 10.6, 5, 0.4); }
         if (!V.go(q[0], q[2], 16, 0.6)) return `stuck on the way to ${q} at ${[BODY.x, BODY.y, BODY.z].map(v => v.toFixed(1))}`;
         if (FIGHT.down) return "down on the way up";
         if (Math.abs(BODY.y - q[1]) > 0.8) return `fell before ${q}: ${[BODY.x, BODY.y, BODY.z].map(v => v.toFixed(1))}`;
-        if (i === 2 && help.includes("tamo") && pledgeWith()) { V.go(1.5, 4.9, 9, 0.5); { const e = V.hold("Lift the rack"); if (e) return e; } if (!PLEDGE.pinned) return "Tamo still lies there"; V.s(3); }
-        if (i === 6 && help.includes("sethe")) { V.go(18.6, 4.2, 9, 0.5); { const e = V.hold("Get the chain"); if (e) return e; } if (!PLEDGE.freed) return "Sethe still hangs there"; V.s(3.5); }
       }
       V.fast = false; V.took = V.t - t0;
+      BODY.yaw = Math.PI; BODY.pitch = 0;
       if (!V.use("Climb")) return "no ladder at " + [BODY.x, BODY.y, BODY.z].map(v => v.toFixed(1));
       KEYS.KeyW = true;
       if (!V.s(150, () => PLACE.id === "well")) return "never up the ladder";
@@ -168,114 +141,109 @@ function HANDS() {
       V.s(1); V.go(11.8, -13.5, 6); V.s(2);
       return "";
     }, help); // prettier-ignore
-    const top = async (name, want2, help = "tamo sethe books") => {
+    const top = async (name, want2, help = "tamo sethe") => {
       const e = await up(help);
       if (!e) await run(() => V.s(150, () => PLACE.id === "well" && !PLEDGE.on));
-      const r = await run(() => ({ place: PLACE.id, gun: fact("pledge.gun"), sethe: fact("pledge.sethe"), tamo: fact("pledge.tamo"), books: fact("pledge.books"), deal: fact("pledge.deal"), has: gearHas("tack"), shell: gearHas("tackshell"), over: pledgeOver(), hp: FIGHT.hp, took: V.took, log: V.log.splice(0), at: [BODY.x, BODY.z] })); // prettier-ignore
-      const ok = !e && r.place === "well" && r.has && !r.shell && r.over && Object.entries(want2).every(([k, v]) => r[k] === v);
-      say(ok, `${name}: ${e || `up in ${r.took.toFixed(0)} s; gun ${r.gun}, Sethe ${r.sethe}, Tamo ${r.tamo}, books ${r.books}${r.deal ? ", deal " + r.deal : ""}`}`);
+      const r = await run(() => ({ place: PLACE.id, gun: fact("pledge.gun"), sethe: fact("pledge.sethe"), tamo: fact("pledge.tamo"), deal: fact("pledge.deal"), fell: fact("pledge.fell"), has: gearHas("tack"), took: V.took || 0, over: PLEDGE.over, hand: GUN.id, log: V.log.slice(-12) }));
+      const ok = !e && r.place === "well" && r.has && r.over && r.fell && Object.entries(want2).every(([k, v]) => r[k] === v);
+      say(ok, `${name}: ${e || `up in ${r.took.toFixed(0)} s; gun ${r.gun}, Sethe ${r.sethe}, Tamo ${r.tamo}${r.deal ? ", deal " + r.deal : ""}`}`);
       if (loud || !ok) console.log(JSON.stringify(r));
     };
-    if (want("sneak")) for (const [help, sethe, tamo, gun] of [["tamo sethe books", "friend", "helped", "yours"], ["", "caught", "left", "fled"]]) { // prettier-ignore
-      await night({ "pledge.how": "bought" });
-      const e = await run(() => {
-        V.go(1.5, 2.4, 6);
-        if (!V.s(8, () => V.use("Hang on"))) return "nothing to hang on to";
-        let seen = 0;
-        V.s(60, () => !PLEDGE.ride || (BODY.z > 14.6 && !pledgeOverVoid()), () => { if (PLEDGE.foes.some(f => f.awake)) seen++; });
-        if (!PLEDGE.ride) return "fell off at " + [BODY.x, BODY.z];
-        const by = PLEDGE.foes.some(f => f.awake);
-        if (!V.use("Let go")) return "cannot let go";
-        KEYS.ShiftLeft = false;
-        V.go(9.4, 17.1, 10); V.s(10, () => PLEDGE.phase !== "dark", () => { BODY.yaw = Math.PI; KEYS.KeyW = true; }); V.halt(); if (!["break", "run"].includes(PLEDGE.phase)) return "not up the stair " + [BODY.x, BODY.y, BODY.z];
-        return by ? "seen while riding" : "";
-      });
-      say(!e, "over with the coats, unseen " + e);
-      await top(help ? "quiet, both helped" : "quiet, nobody helped", { sethe, tamo, gun }, help);
+    if (want("sneak")) for (const [how, help, sethe, tamo, gun] of [["bought", "tamo sethe", "friend", "helped", "yours"], ["bought", "", "caught", "left", "fled"], ["stolen", "sethe", "friend", "above", "yours"]]) { // prettier-ignore
+      await night({ "pledge.how": how });
+      // (among the coats they walk past you)
+      const hid = await run(() => { bodyPlace(2.6, 6.6, 1, 0); let n = 0; V.s(12, null, () => PLEDGE.foes.some(f => f.awake) && n++); return n; });
+      say(!hid, "still among the coats: nobody sees you");
+      const e = await climb();
+      if (e) { say(false, e); continue; }
+      await top(`up the chain (${how}), ${help || "nobody"} helped`, { sethe, tamo, gun }, help);
     }
-    if (want("talk")) for (const [name, facts, picks, acts, want2] of [
-      ["the plate", {}, ["You came down", "Look at it"], ["Hold the number", "Let her take"], { deal: "gun", sethe: "friend", gun: "shared" }],
-      ["stand next to her", { "tamo.sethe": "promised" }, ["Look at it"], ["Hold the number", "F", "I'll stand"], { deal: "job", sethe: "friend" }],
-      ["the ninth gate", { "you.from": "guard" }, ["Look at it"], ["Hold the number", "F", "What gate"], { deal: "job", sethe: "friend" }],
-      ["eight cells", { "tamo.sethe": "sold" }, ["Eight cells"], [], { deal: "cells", sethe: "gone" }],
-      ["let me by", {}, ["Look at it"], ["Hold the number", "F", "Now let me by"], { deal: "gun", sethe: "friend" }],
+    // seen on the chain: he runs under you and holds your foot; two kicks and you are off. Who does nothing is pulled down
+    if (want("caught")) for (const kick of [true, false]) { // prettier-ignore
+      await night({ "pledge.how": "stolen" });
+      const r = await run(kick => {
+        bodyPlace(3.3, 9, 0, 0); BODY.pitch = 0.2; V.s(0.4);
+        if (!V.s(3, () => V.use("Climb up the chain"))) return "nothing to climb";
+        V.s(1); pledgeSpotted(pledgeFoe("mott"));
+        if (!V.s(20, () => PLEDGE.grab)) return "he never gets there";
+        if (!kick) return V.s(8, () => !PLEDGE.hang) ? "ok" : "he only holds on";
+        V.s(0.6); const f0 = [SELF.feet[0].x, SELF.feet[0].z]; let far = 0;
+        moveLeap(); V.s(0.5, null, () => (drawNow(), far = Math.max(far, len2(SELF.feet[0].x - f0[0], SELF.feet[0].z - f0[1])))); moveLeap(); V.s(0.2);
+        if (far < 0.25) return "your leg does not kick: " + far.toFixed(2);
+        if (PLEDGE.grab) return "he will not let go";
+        // (and as you climb, looking level, your hands are on the chain before you, both of them)
+        let n = 0, lost = 0; V.s(1.4);
+        KEYS.KeyW = true; const ok = V.s(40, () => PLEDGE.landed, () => {
+          BODY.yaw = 0; BODY.pitch = 0;
+          if (!PLEDGE.hang || PLEDGE.hang.land || PLEDGE.hang.s > 18) return;
+          n++;
+          const see = s => { const p = PGRIP[s].p, x = p[0] - BODY.x; return x > 0.15 && Math.abs(p[2] - BODY.z) < x && Math.abs(p[1] - BODY.y - WALK.eye) < 0.75 * x; };
+          if (!see(-1) || !see(1)) lost++;
+        }); V.halt();
+        if (lost > n * 0.05) return `your hands are out of view in ${lost} of ${n} steps`;
+        return ok ? "ok" : "not away: " + (PLEDGE.hang && PLEDGE.hang.s);
+      }, kick);
+      say(r === "ok", `he has your foot, ${kick ? "you kick" : "you do nothing"}: ${r}`);
+    }
+    if (want("talk")) for (const [name, facts, pick, want2] of [
+      ["her word for the guards", {}, "I'll tell the guards", { deal: "job", sethe: "friend", gun: "shared" }],
+      ["a guard beside her", { "you.from": "guard" }, "I was a guard too", { deal: "job", sethe: "friend", gun: "shared" }],
+      ["eight cells", {}, "Eight cells", { deal: "cells", sethe: "gone", gun: "shared" }],
     ]) { // prettier-ignore
-      await run(() => { QUEST.cells = 12; factSet("tamo.sethe", false); });
+      await run(() => { QUEST.cells = 12; });
       await night({ "pledge.how": "traded", "you.from": "hauler", ...facts });
-      const e = await run(([picks, acts]) => {
+      const e = await run(pick => {
         const f = pledgeFoe("sethe");
         for (let i = 0; i < 40 && !V.use("Step out"); i++) { bodyPlace(f.p.x + 2, f.p.z - 1.6 < 14 ? 15 : f.p.z - 1.6, 2, 0); V.s(0.3); }
         if (!PLEDGE.peace) return "she does not listen " + f.p.pos[0] + " " + f.p.pos[2];
-        V.s(4);
-        const ask = (...w) => (V.use("Say something", true) ? V.talk(...w) : "she won't be asked");
-        let e = ask(...picks);
-        for (let i = 0; !e && i < acts.length; i++) { V.s(3, () => !TALK.on); V.s(1); if (acts[i] === "F") (V.s(5), (e = ask(acts[++i]))); else (V.s(acts[i].startsWith("Let") ? 5 : 0.1), (e = V.hold(acts[i]))); }
-        return e;
-      }, [picks, acts]);
+        if (!V.s(20, () => TALK.on && TALK.ready)) return "she says nothing";
+        if (TALK.opts.length > 4) return TALK.opts.length + " answers";
+        const e = V.talk(pick); if (e) return e;
+        V.s(20, () => !TALK.on, () => TALK.on && !TALK.ready && Math.random() < 0.02 && talkNext());
+        return V.s(20, () => PLEDGE.leave) ? "" : "nobody runs";
+      }, pick);
       if (e) { say(false, name + ": " + e); continue; }
-      await top("talk, " + name, want2, name === "the plate" ? undefined : "short");
+      const c = await climb(); if (c) { say(false, name + ": " + c); continue; }
+      await top("talk, " + name, want2);
     }
     if (want("fight")) for (const [name, help, want2] of [["and freed", "tamo sethe", { sethe: "beaten", gun: "fought" }], ["and left", "tamo", { sethe: "dead", gun: "fought" }]]) { // prettier-ignore
-      await run(() => { QUEST.cells = 12; });
       await night({ "pledge.how": "force", "you.from": "tinker" });
       const e = await run(() => {
-        V.go(1.3, 2.4, 8, 0.4);
-        if (V.hold("Lay it")) return "nothing to fit";
-        V.s(1);
-        if (!PLEDGE.whole || GUN.id !== "tack") return "the gun is not in your hand " + GUN.id;
+        if (GUN.id !== "tack") return "the gun is not in your hand " + GUN.id;
         let t = 0;
         V.go(1.2, 5.2, 6, 0.5);
         foeWake(PLEDGE.foes[1], true);
-        const ok = V.s(70, () => PLEDGE.phase === "break", () => {
+        const ok = V.s(70, () => pledgeFoe("sethe").knee, () => {
           const f = PLEDGE.foes.filter(f => !f.dead && !f.off && !f.knee && f.line).sort((a, b) => len2(a.p.x - BODY.x, a.p.z - BODY.z) - len2(b.p.x - BODY.x, b.p.z - BODY.z))[0];
           FIGHT.hp = FIGHT.max; if (f) { BODY.yaw = Math.atan2(f.p.z - BODY.z, f.p.x - BODY.x); BODY.pitch = Math.atan2(f.p.chest.p[1] - BODY.y - 1.62, len2(f.p.x - BODY.x, f.p.z - BODY.z)); }
           if (GUN.load[GUN.id] === 0) gunReload();
           if (f && (t += 1) % 14 === 0) GUN.asked = 0.1;
         });
-        return ok ? "" : "nobody wins: " + PLEDGE.foes.map(f => [f.post.id, f.hp.toFixed(1), f.dead, f.awake, f.state, f.p.x.toFixed(1), f.p.z.toFixed(1)].join(" ")).join("; ") + " way " + PLEDGE.way + PLEDGE.phase;
+        if (!ok) return "nobody wins: " + PLEDGE.foes.map(f => [f.post.id, f.hp.toFixed(1), f.dead, f.awake, f.state, f.p.x.toFixed(1), f.p.z.toFixed(1)].join(" ")).join("; ") + " way " + PLEDGE.way + PLEDGE.phase;
+        V.s(6);
+        return /cut the chain/.test(HUD.line) ? "" : "she gave up, and nothing says what now: " + HUD.line;
       });
-      say(!e, "a fight with the Tack fitted in the dark " + e);
-      if (!e) await top("fight, " + name, want2, help);
+      say(!e, "a fight in the dark " + e);
+      const c = e ? "" : await climb(); if (c) say(false, c);
+      if (!e && !c) await top("fight, " + name, want2, help);
     }
     if (want("down")) {
       await night({ "pledge.how": "bought" });
-      const r = await run(() => { PLEDGE.whole = true; pledgeLend(); V.s(1); foeWake(PLEDGE.foes[1], true); foeHurt(PLEDGE.foes[2], 9, [1, 0, 0], [0, 1, 0]); if (!V.s(60, () => FIGHT.down > 0)) return "never down"; V.s(4); if (FIGHT.down) fightAgain(); V.s(1); const a = [PLACE.id, PLEDGE.phase, FIGHT.hp === FIGHT.max, GUN.have.includes("tack")]; V.s(30, () => PLEDGE.came); V.s(2); return JSON.stringify([...a, PLEDGE.came, PLEDGE.foes.filter(f => !f.dead && !f.off && FOES.list.includes(f)).length]); }); // prettier-ignore
-      say(r === '["pledge","dark",true,true,true,3]', "beaten in the dark: again from the bench " + r);
+      const r = await run(() => { foeWake(PLEDGE.foes[1], true); foeHurt(PLEDGE.foes[2], 9, [1, 0, 0], [0, 1, 0]); if (!V.s(60, () => FIGHT.down > 0)) return "never down"; V.s(4); if (FIGHT.down) fightAgain(); V.s(1); const a = [PLACE.id, PLEDGE.phase, FIGHT.hp === FIGHT.max, GUN.id === "tack", BODY.z < 8]; V.s(60, () => PLEDGE.came); a.push(PLEDGE.foes.filter(f => f.asMan || (!f.off && !f.dead)).length); return JSON.stringify(a); });
+      say(r === '["pledge","dark",true,true,true,3]', "beaten in the dark: again from the coats " + r);
     }
-    if (want("break")) {
-      await open("dark");
-      await run(() => { V.s(90, () => PLEDGE.came); bodyPlace(5.4, 17.1, 3.1, 1.6); V.s(0.6); }); await see("60-snap");
-      let i = 1;
-      for (const t of [1.2, 0.9, 1, 1, 1.2, 1.4]) { await run(t => V.s(t), t); await see("6" + i++ + "-break"); } // prettier-ignore
-      await run(() => { V.s(6, () => PLEDGE.phase === "run"); bodyPlace(9.6, 17.1, 3.1, 0); V.fast = true; V.go(3.4, 17.1, 8, 0.5); V.go(1.5, 16.4, 8, 0.5); BODY.yaw = -0.9; BODY.pitch = 0.05; V.s(0.1); }); await see("70-run");
-      await run(() => { V.go(1.5, 7.4, 12, 0.5); BODY.yaw = -1.7; BODY.pitch = -0.25; V.s(0.1); }); await see("71-pinned");
-      await run(() => { V.go(1.5, 4.9, 9, 0.5); V.hold("Lift the rack"); V.s(3); }); await see("72-helped");
-      await run(() => { V.go(1.5, 1.3, 9, 0.5); V.go(7.6, 1, 12, 0.5); V.go(12.6, 1, 12, 0.5); V.go(18.2, 1.3, 12, 0.5); BODY.yaw = 1.35; BODY.pitch = -0.2; V.s(0.1); }); await see("73-sethe");
-      await run(() => { V.go(18.4, 3.9, 9, 0.4); BODY.yaw = 1.1; BODY.pitch = -0.35; V.s(0.3); }); await see("74-arm");
-      await run(() => { V.hold("Get the chain"); V.s(4.5); V.go(18.2, 10.8, 12, 0.5); V.go(19.1, 15.9, 12, 0.5); BODY.yaw = -2.3; BODY.pitch = -0.4; V.s(0.1); }); await see("75-down");
-      await run(() => { V.go(18.6, 16.8, 9, 0.5); BODY.yaw = Math.PI; V.s(1); BODY.pitch = -0.1; V.s(0.1); }); await see("76-top");
+    // up the stairs on your own feet, behind their backs: it breaks there too
+    if (want("stairs")) {
+      await night({ "pledge.how": "stolen" });
+      const r = await run(() => { PLEDGE.grace = 99; bodyPlace(9.4, 17.1, 3.1, 0); V.fast = true; for (let i = 1; i < 6; i++) if (!V.go(PLEDGE_UP[i][0], PLEDGE_UP[i][2], 14, 0.6)) return "stuck before " + PLEDGE_UP[i]; V.fast = false; return V.s(12, () => PLEDGE.phase === "run") ? "ok" : PLEDGE.phase; });
+      say(r === "ok", "by the stairs, unseen: " + r);
     }
-    if (want("pictures")) { // the good ones: --pics DIR --size 960x540
-      await open("river", { "you.from": "hauler" });
-      await run(() => { document.getElementById("tell").hidden = true; V.s(70, () => PLEDGE.jam === "stuck"); V.go(3.6, 8.8, 9, 0.4); V.use("Take the chain"); V.s(40, () => PLEDGE.hang.s < 16.1, () => { BODY.yaw = 0; KEYS.KeyW = !PLEDGE.hang.warn; }); V.halt(); BODY.pitch = 0.15; V.s(0.3); }); await see("2-out-to-the-mirror");
-      await run(() => { pledgeUnjam("hand"); V.s(12, () => !PLEDGE.hang); PLEDGE.jam = "gone"; });
-      await run(() => { document.getElementById("tell").hidden = true; const m = pledgeCradle(); PFLOW.s = 9 * 1.1 + 24; V.s(0.8); bodyPlace(m.at[0] - 1.25, m.at[2] - 0.35, 0, 0); BODY.yaw = Math.atan2(m.at[2] - BODY.z, m.at[0] - BODY.x) + 0.15; BODY.pitch = 0.04; V.s(0.05); }); await see("3-number-2291-comes");
-      await run(() => { bodyPlace(1.5, 10.2, -0.35, 0); BODY.pitch = 0.16; V.s(0.1); }); await see("1-the-river");
-      await open("dark");
-      await run(() => { V.s(90, () => PLEDGE.came); V.s(4); bodyPlace(3.4, 14.9, 0.25, 0); BODY.yaw = Math.atan2(PLEDGE.foes[0].p.z - 14.9, PLEDGE.foes[0].p.x - 3.4); V.s(0.1); }); await see("4-three-lamps-in-the-dark");
-      await run(() => { for (const f of PLEDGE.foes) f.stay = 99; bodyPlace(10, 2.9, 1.57, 0); V.s(9, () => V.use("Hang on")); V.s(3.6); BODY.yaw = 1.1; BODY.pitch = -0.1; V.s(0.1); }); await see("5-over-the-drop-with-the-coats");
-      await run(() => { V.s(30, () => !PLEDGE.ride, () => { KEYS.KeyA = time % 2 < 1; }); V.halt(); }); await open("dark");
-      await run(() => { V.s(40, () => PLEDGE.came); V.s(8); for (const f of PLEDGE.foes) f.stay = 99; bodyPlace(9.6, 15.7, -1.5, 0); PLEDGE.way = "quiet"; pledgeBreak(); V.s(5.5); BODY.yaw = -1.5; BODY.pitch = 0.15; V.s(0.1); }); await see("6-the-chain-is-down");
-      await run(() => { V.s(12, () => PLEDGE.phase === "run"); bodyPlace(9.6, 17.1, 3.1, 0); V.fast = true; V.go(3.4, 17.1, 8, 0.5); V.go(1.5, 16.4, 8, 0.5); BODY.yaw = -0.8; BODY.pitch = 0.02; V.s(0.1); }); await see("7-up-while-it-falls");
-      await open("run"); await run(() => { V.s(1); bodyPlace(18.3, 3.2, 1.5, PLEDGE_LV[2]); V.s(0.6); BODY.yaw = 1.5; BODY.pitch = -0.2; V.s(0.1); }); await see("8-sethe-in-the-chain");
-      await run(() => { factSet("pledge.fell", true); factSet("pledge.gun", "yours"); factSet("tamo.won", "bought"); factSet("tamo.up", true); PLEDGE.kept = ["doll"]; factSet("pledge.kept", ["doll"]); factSet("pledge.mirror", "saved"); factSet("pledge.books", "kept"); playPart("well"); drawNow(); V.s(1); bodyPlace(11.6, -5.6, -1.65, 0); BODY.pitch = -0.45; V.s(0.5); }); await see("9-what-came-up");
-    }
-    if (want("save")) for (const phase of ["quiet", "river", "bench", "dark", "run"]) {
+    if (want("save")) for (const phase of ["quiet", "river", "dark", "run"]) {
       await open(phase, { "pledge.how": "secret" });
       const r = await run(phase => {
         V.s(3); QUEST.on = true; QUEST.step = "gun"; factSet("tamo.won", "secret");
         if (phase === "run") PLEDGE.best = 30;
-        if (phase === "dark") { V.s(3); PLEDGE.whole = true; }
+        if (phase === "dark") { V.s(3); }
         saveNow(); const s = JSON.stringify(saveRead(SAVE_KEY).parts.pledge);
         LEDGER.facts = {}; placeStart("lane"); V.s(0.5);
         const ok = saveLoad(); PLAYING = true; drawNow(); V.s(2);
@@ -285,34 +253,7 @@ function HANDS() {
       say(r.ok && r.place === "pledge" && r.phase === phase && r.how === "secret" && r.line && (phase !== "run" || (r.at[1] > 3 && r.best >= 30)) && (phase !== "dark" || r.gun === "tack") && r.tamo === (phase !== "dark"), `a save in "${phase}" comes back there: ${r.line}`);
       if (loud) console.log(JSON.stringify(r));
     }
-    // from his own scene: he comes round his counter, you go after him through the coats, he runs the shutter up
-    if (want("lead")) for (const how of ["bought", "traded", "secret", "stolen", "force"]) {
-      const r = await run(how => {
-        V.halt(); if (TALK.on) ((TALK.done = null), talkShut());
-        ledgerIn({}); factSet("you.from", "hauler"); factSet("tamo.shown"); playPart("well"); QUEST.cells = 9; bodyPlace(11.75, -7.75, -1.57, 0); drawNow(); V.s(1);
-        const no = [], alone = ["stolen", "force"].includes(how);
-        if (!alone) {
-          factSet("heist.paid", how === "bought" ? 21 : 0); HEIST.lies = how; heistCarry(false); heistYours(); V.s(1.2);
-          for (let i = 0; i < 40 && TALK.on; i++) { V.s(0.5); if (TALK.on) TALK.ready ? talkPick(TALK.opts.length - 1) : talkNext(); }
-          if (fact("tamo.won") !== how) return "won: " + fact("tamo.won");
-          V.s(6);
-          if (!V.path([[14.45, -7.7], [14.45, -9.4], [13.65, -10.3], [13.65, -11.7], [12.9, -12.7]], 12)) return "no way round the counter " + [BODY.x, BODY.z];
-        } else { factSet("tamo.won", how); factSet("heist.key"); gearGive("tackshell", 1, { quiet: true }); if (how === "force") factSet("heist.tamo", "robbed"); if (HEIST.p) HEIST.p.hidden = true; bodyPlace(11.75, -13.5, -1.57, 0); V.s(1); if (!V.use("long key")) return "no lock"; }
-        const t0 = V.t;
-        if (!V.s(60, () => PWELL.on)) return "he never opens it, lead " + TAMO.lead;
-        if (!V.s(45, () => PWELL.step === "open" && PWELL.L.shut.up > 0.95)) return "shut: " + PWELL.step;
-        const wait = V.t - t0;
-        if (!V.go(11.7, -13.6, 8, 0.4) || !V.go(11.7, -15.4, 8, 0.4)) return "no way in " + [BODY.x, BODY.z];
-        if (!V.use("Pull the chain")) return "no chain";
-        if (!V.s(60, () => PLACE.id === "pledge")) return "never down";
-        V.s(8.5);
-        if (PLEDGE.how !== how || fact("pledge.how") !== how) no.push("how " + PLEDGE.how);
-        const m = pledgeMan(); if (!!(m && !m.hidden) === alone) no.push("Tamo here: " + !!(m && !m.hidden));
-        if (!V.go(1.2, 9, 5, 0.5)) no.push("cannot step out");
-        return no.length ? no.join(" | ") : `ok, the lift is yours after ${wait.toFixed(0)} s, line "${HUD.line}"`;
-      }, how);
-      say(r.startsWith("ok"), `his own door (${how}): ${r}`);
-    }
+    // (how you win it from him, up to his lift: tools/heist.js and `lived tamo`)
     if (want("well")) for (const how of ["bought", "traded", "secret", "stolen", "force"]) {
       const r = await run(how => {
         V.halt(); for (const k of ["gun", "sethe", "tamo", "fell", "deal", "how"]) factSet("pledge." + k, false);

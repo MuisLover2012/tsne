@@ -176,7 +176,7 @@ const PARTS = {
   back() {
     const out = [], p = () => { menuOpen("start"); return document.querySelector("#mhead p").innerText.replace(/\n+/g, " | "); }; // prettier-ignore
     saveWrite(SAVE_KEY, null);
-    out.push([/Wake in Berth 31/.test(p()), "a new game: " + p()]);
+    out.push([/behind with the rent/.test(p()), "a new game: " + p()]);
     placeStart("berth-row");
     questStart();
     BODY.pose = null;

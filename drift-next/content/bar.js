@@ -2,7 +2,7 @@
 // PLAN (x east 0..13, z south 0..9, 2.5 high):
 //   north wall   the counter x 2.4..7.2 (front z 2.25), the keeper's aisle and the bottles behind it; the back room's door at x 10.2
 //   east half    Kesh's card table, middle (10.2, 5.5), a low lamp over it. You sit east, looking west over the whole room
-//   west half    the round table at (4.6, 5.4) where the man with the package sits; the dead machine on the south wall
+//   west half    the round table at (4.6, 5.4) where the man with the case sits, his face to the door; the dead machine on the south wall
 //   south wall   the door to the stair at x 2.1, with a small porch behind it; the patched bench x 5.9..8.5 and its table (7.2, 7.72)
 // Who is there and what they do: content/bar-life.js. The card game: js/25-cards.js (it reads `cards` below).
 addPlaceSteps("bar", function* () {
@@ -170,8 +170,8 @@ addPlaceSteps("bar", function* () {
   {
     const [x, z] = [4.6, 5.4];
     modelAt(bar, "roundTable", x, 0, z, "N");
-    modelAt(bar, "chair", x - 1.12, 0, z, "W", { c: [0.3, 0.2, 0.15] }); // (his: far enough out to get in between)
-    modelAt(bar, "chair", x + 0.1, 0, z + 0.86, "S", { c: HIDE });
+    modelAt(bar, "chair", x, 0, z - 1.12, "N", { c: [0.3, 0.2, 0.15] }); // (his: he looks at the door, so whoever comes in sees his face; far enough out to get in between)
+    modelAt(bar, "chair", x, 0, z + 0.9, "S", { c: HIDE });
     hangLamp(bar, x, z, 1.7, H, { power: 4.8, reach: 6, fill: 0.5 });
   }
   yield;
@@ -291,7 +291,7 @@ addPlaceSteps("bar", function* () {
     room: k => rooms[k],
     // the card table: the middle of its top, and who sits which way from it ("you" east). What the cards need to know (js/25-cards.js)
     cards: { at: [CT[0], TOP, CT[1]], you: 0, seats: [["vash", PI / 2], ["kesh", PI], ["imre", -PI / 2]] }, // prettier-ignore
-    story: { man: { table: [4.6, TOP, 5.4], seat: { x: 3.7, z: 5.4, h: 0.45, yaw: 0 }, chair: { at: [4.7, 0.8, 6.3], seat: [4.68, 6.1], yaw: -PI / 2 - 0.35, out: [4.05, 6.75] } } },
+    story: { man: { table: [4.6, TOP, 5.4], seat: { x: 4.6, z: 4.5, h: 0.45, yaw: PI / 2 }, chair: { at: [4.6, 0.8, 6.3], seat: [4.6, 6.14], yaw: -PI / 2, out: [3.95, 6.7] } } },
     spots: { door: [2.1, 8.1], counter: [5.2, 3.2], card: [11.8, 6.6], man: [3.3, 6.3], bench: [8.9, 7.6], back: [10.2, -1.6], porch: [2.1, 10.4], keeper: [2.1, 1.1] }, // prettier-ignore
     spawn: [2.1, 8.0, -0.95],
     uses: [],

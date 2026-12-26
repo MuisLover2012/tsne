@@ -69,7 +69,7 @@ const root = path.resolve(__dirname, "..");
         return { q, facts: LEDGER.facts, cells: QUEST.cells, step: QUEST.step, on: WHO.on, menu: HUD.menu, playing: PLAYING, n, all: SELF.all.length, they: youThey("their"), left: PLACE.movers.filter(m => /^you\d/.test(m.name)).length };
       });
       console.log(JSON.stringify(r));
-      await p.evaluate(() => (questRise(), PLAYTEST.step(5), (HANDS.wear = "day"), (BODY.pitch = -0.9), PLAYTEST.step(0.2), handTouch(1, { at: () => vec.add(USE_CAM.eye, [Math.cos(BODY.yaw) * 0.5, -0.2, Math.sin(BODY.yaw) * 0.5]), n: [0, 1, 0], form: "loose" }, 0.3), PLAYTEST.step(1)));
+      await p.evaluate(() => (PLAYTEST.step(1), (BODY.pitch = -0.9), PLAYTEST.step(0.2), handTouch(1, { at: () => vec.add(USE_CAM.eye, [Math.cos(BODY.yaw) * 0.5, -0.2, Math.sin(BODY.yaw) * 0.5]), n: [0, 1, 0], form: "loose" }, 0.3), PLAYTEST.step(1)));
       fs.writeFileSync(OUT + "hands.png", Buffer.from((await p.evaluate(() => PLAYTEST.draw())).split(",")[1], "base64"));
     }
     await p.close();

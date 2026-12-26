@@ -58,28 +58,11 @@ function shopOnly(id) {
   const full = Math.max(0, ask - paid), least = Math.max(0, Math.round(ask * SHOPS[id].trade.least) - paid); // prettier-ignore
   return [{ thing, full, least, free: least < 1, aside: true, paid, say: `${GUNS[O.arm].say} ${O.say}${half ? "" : " " + O.asks}`, note: paid ? `Yours for the rest: ${paid} paid` : half ? "Half the price, for you" : "Nowhere else", got: () => (factSet(shopFact(id, "aside"), 0), armGive(O.arm, 1)) }]; // prettier-ignore
 }
-// the gun of the story was taken from you before you could show it: it is back where such things go
-const gunCameBack = () => QUEST.on && !!fact("heist.gun") && !!fact("story.gunWanted") && !fact("story.gunShown") && !storyGun();
-function gunAgain() {
-  const K = fact("law.locker");
-  if (K) factSet("law.locker", { ...K, have: K.have.filter(r => r.id !== "tack") });
-  gearGive("tack");
-}
 for (const id in SHOP_ARMS) {
   const S = SHOPS[id],
     was = S.extra;
   S.extra = () => [
     ...(was ? was() : []),
-    ...(id === "tamo" && gunCameBack()
-      ? [
-          {
-            thing: "tack",
-            say: "The same one. Somebody from the cells sold it to him, for a drink.",
-            note: "It came back",
-            got: gunAgain,
-          },
-        ]
-      : []),
     ...(shopArmsOpen() ? shopArms(id) : []),
   ];
 }
@@ -188,13 +171,13 @@ function stageTick() {
 
 // ---------- the Talker's skills at the shop screen and before the law ----------
 {
-  const move = dealMove,
+  const offer = dealOffer,
     crime = crimeDone;
   // Never mind that: the first wrong word is forgotten here as well
-  dealMove = (D, m) => {
+  dealOffer = (D, n) => {
     const pat = D.pat,
-      r = move(D, m);
-    if (r.ok || r.shut || !skill("again") || !D.id || MINDS.keep["again." + D.id]) return r;
+      r = offer(D, n);
+    if (r.ok || r.how === "fixed" || !skill("again") || !D.id || MINDS.keep["again." + D.id]) return r;
     MINDS.keep["again." + D.id] = 1;
     D.pat = pat;
     hudTell("Never mind that. They still listen.", 3);

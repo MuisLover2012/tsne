@@ -335,26 +335,7 @@ addPlaceSteps("berth-row", function* () {
       inside = r.lamp(12.385, 1.575, 4.6, { power: 1.6, reach: 2.2, cone: 170, dir: [-0.45, -0.89, 0], c: [1, 0.84, 0.62], face: strip, on: 0, shadow: true, fill: 0.3 }); // prettier-ignore
     ticks.push(() => (inside.on = clamp((leaf.open || 0) * 5, 0, 1)));
     modelAt(r, "boots", 12.02, 0.09, 4.62, "W", { fixed: true }); // (behind the locker's door)
-    // a tall mirror somebody carried off from a better place: a steel frame with one new side, screwed to the wall, a tube over it.
-    // The glass is a real one (08d); the tube burns while you stand before it (36-who)
-    const MX = 11.98,
-      MZ = 5.66,
-      MY = 1.3;
-    r.box(11.93, MY - 0.72, MZ - 0.46, MX - 0.004, MY + 0.72, MZ + 0.46, [0.16, 0.16, 0.19], { wear: 0.8, solid: false });
-    for (const s of [-1, 1]) {
-      r.box(11.94, MY - 0.73, MZ + s * 0.45 - 0.032, MX + 0.022, MY + 0.73, MZ + s * 0.45 + 0.032, s < 0 ? [0.34, 0.36, 0.42] : [0.4, 0.25, 0.16], { wear: 1, solid: false });
-      r.box(11.94, MY + s * 0.7 - 0.03, MZ - 0.45, MX + 0.018, MY + s * 0.7 + 0.03, MZ + 0.45, [0.3, 0.32, 0.38], { wear: 1, solid: false });
-      for (const t of [-0.62, 0.05, 0.6]) r.box(MX + 0.022, MY + t, MZ + s * 0.45 - 0.01, MX + 0.028, MY + t + 0.02, MZ + s * 0.45 + 0.01, RIM, SOFT);
-    }
-    r.box(MX, MY - 0.655, MZ - 0.41, MX + 0.03, MY - 0.64, MZ - 0.2, [0.62, 0.52, 0.32], SOFT); // tape over its lower corner
-    r.box(11.94, 2.17, MZ - 0.32, 12.02, 2.24, MZ + 0.32, 15, SOFT); // the tube's holder and hood
-    r.box(11.94, 2.24, MZ - 0.34, 12.12, 2.26, MZ + 0.34, [0.27, 0.29, 0.34], { wear: 1, solid: false });
-    const tube = r.box(12.02, 2.18, MZ - 0.29, 12.06, 2.22, MZ + 0.29, [1, 0.88, 0.7], { glow: 0.02, solid: false });
-    story.mirror = {
-      at: [MX, MY, MZ], stand: [13.4, MZ], yaw: PI,
-      lamp: r.lamp(12.12, 2.16, MZ, { power: 2.9, reach: 5, cone: 150, dir: [0.8, -0.6, 0], c: [0.98, 0.9, 0.8], face: tube, on: 0, fill: 0.24 }),
-    }; // prettier-ignore
-    (story.mirrors ||= []).push({ at: story.mirror.at, n: [1, 0, 0], w: 0.84, h: 1.34, room: r, steam: 0.12, crack: true });
+    paperSheet(b.face.west, 5.62, 1.55, 0.44, 0.6, 9, { c: [0.52, 0.44, 0.36] });
     b.toFront("hooks", 3.62, 1.72, { cloth: "moss" });
     b.toWest("shelf", 3.05, 1.5, { seed: 4, loose: true });
     paperSheet(b.face.west, 6.42, 1.62, 0.3, 0.4, 5, { c: [0.6, 0.46, 0.34] });
@@ -403,40 +384,64 @@ addPlaceSteps("berth-row", function* () {
     // what you own under the bed
     modelAt(r, "packCrate", 15.45, 0, 6.95, "W", { scale: 0.6 });
     modelAt(r, "boots", 14.92, 0, 7.55, "W", { c: [0.3, 0.2, 0.15], off: 0.12 });
-    // its washroom, tiled
-    const w = room("bath", [11.9, 8.6, 13.9, 10.9], [0.04, 0.055, 0.07]);
+    // its washroom, tiled: the tall mirror on the west wall, the basin across from it, the shower in the far corner
+    const w = room("bath", [11.9, 8.6, 14.5, 11.5], [0.04, 0.055, 0.07]);
     doors.bath = slideDoor([r, w], movers, 12.9, 8.6, { name: "bath", slide: -1, c: [0.27, 0.36, 0.42] });
     link("S2", "bath", [12.4, 0, 8.4, 13.4, 2.05, 8.8], doors.bath);
-    tiledRoom(w, 11.9, 8.8, 13.9, 10.9, 2.35, { N: [hole(12.9)] }, [0.24, 0.4, 0.4]);
-    ceilingLamp(w, 12.9, 9.7, 2.35, { w: 0.5, d: 0.22, power: 2.6, reach: 4.5, c: [0.75, 1, 0.88] });
-    modelAt(w, "basin", 13.89, 0, 9.55, "E");
-    modelAt(w, "mirror", 13.89, 1.25, 9.55, "E");
-    (story.mirrors ||= []).push({ at: [13.7595, 1.525, 9.55], n: [-1, 0, 0], w: 0.45, h: 0.55, room: w, steam: 0.7 });
+    tiledRoom(w, 11.9, 8.8, 14.5, 11.5, 2.35, { N: [hole(12.9)] }, [0.24, 0.4, 0.4]);
+    ceilingLamp(w, 13.2, 10.0, 2.35, { w: 0.5, d: 0.22, power: 2.6, reach: 4.5, c: [0.75, 1, 0.88] });
+    modelAt(w, "basin", 14.49, 0, 9.55, "E");
+    modelAt(w, "mirror", 14.49, 1.25, 9.55, "E");
+    (story.mirrors ||= []).push({ at: [14.3595, 1.525, 9.55], n: [-1, 0, 0], w: 0.45, h: 0.55, room: w, steam: 1 });
     // a small bulb over it, so you see who you wash
-    w.box(13.84, 1.93, 9.5, 13.9, 1.97, 9.6, 15, SOFT);
-    const wash = w.box(13.78, 1.93, 9.52, 13.84, 1.97, 9.58, [0.9, 1, 0.92], { glow: 0.3, solid: false });
-    w.lamp(13.7, 1.95, 9.55, { power: 1.5, reach: 2.4, cone: 140, dir: [-0.75, -0.66, 0], c: [0.85, 1, 0.9], face: wash, fill: 0.2 });
-    modelAt(w, "mug", 13.62, 0.86, 9.32, "E", { c: [0.35, 0.45, 0.45], scale: 0.8 });
-    modelAt(w, "toilet", 12.3, 0, 10.89, "S");
-    modelAt(w, "towel", 11.91, 1.3, 9.5, "W");
+    // the water, while the tap runs
+    const water = new Mover("tapwater", w, [14.27, 0.86, 9.55]);
+    water.box(-0.008, 0, -0.008, 0.008, 0.1, 0.008, [0.6, 0.78, 0.8], { glow: 0.12, solid: false });
+    water.hidden = true;
+    movers.push(water);
+    w.box(14.44, 1.93, 9.5, 14.5, 1.97, 9.6, 15, SOFT);
+    const wash = w.box(14.38, 1.93, 9.52, 14.44, 1.97, 9.58, [0.9, 1, 0.92], { glow: 0.3, solid: false });
+    w.lamp(14.3, 1.95, 9.55, { power: 1.5, reach: 2.4, cone: 140, dir: [-0.75, -0.66, 0], c: [0.85, 1, 0.9], face: wash, fill: 0.2 });
+    modelAt(w, "toilet", 12.4, 0, 11.49, "S");
+    modelAt(w, "towel", 11.91, 1.3, 10.85, "W");
+    // a tall mirror somebody carried off from a better place: a steel frame with one new side, screwed to the wall, a tube over it.
+    // The glass is a real one (08d). Here you make your character, and here the story begins; the tube burns while you stand before it (36-who)
+    const MX = 11.98,
+      MZ = 9.86,
+      MY = 1.3;
+    w.box(11.93, MY - 0.72, MZ - 0.46, MX - 0.004, MY + 0.72, MZ + 0.46, [0.16, 0.16, 0.19], { wear: 0.8, solid: false });
+    for (const s of [-1, 1]) {
+      w.box(11.94, MY - 0.73, MZ + s * 0.45 - 0.032, MX + 0.022, MY + 0.73, MZ + s * 0.45 + 0.032, s < 0 ? [0.34, 0.36, 0.42] : [0.4, 0.25, 0.16], { wear: 1, solid: false });
+      w.box(11.94, MY + s * 0.7 - 0.03, MZ - 0.45, MX + 0.018, MY + s * 0.7 + 0.03, MZ + 0.45, [0.3, 0.32, 0.38], { wear: 1, solid: false });
+      for (const t of [-0.62, 0.05, 0.6]) w.box(MX + 0.022, MY + t, MZ + s * 0.45 - 0.01, MX + 0.028, MY + t + 0.02, MZ + s * 0.45 + 0.01, RIM, SOFT);
+    }
+    w.box(MX, MY - 0.655, MZ - 0.41, MX + 0.03, MY - 0.64, MZ - 0.2, [0.62, 0.52, 0.32], SOFT); // tape over its lower corner
+    w.box(11.94, 2.17, MZ - 0.32, 12.02, 2.24, MZ + 0.32, 15, SOFT); // the tube's holder and hood
+    w.box(11.94, 2.24, MZ - 0.34, 12.12, 2.26, MZ + 0.34, [0.27, 0.29, 0.34], { wear: 1, solid: false });
+    const tube = w.box(12.02, 2.18, MZ - 0.29, 12.06, 2.22, MZ + 0.29, [1, 0.88, 0.7], { glow: 0.02, solid: false });
+    story.mirror = {
+      at: [MX, MY, MZ], stand: [13.4, MZ], yaw: PI,
+      lamp: w.lamp(12.12, 2.16, MZ, { power: 2.9, reach: 5, cone: 150, dir: [0.8, -0.6, 0], c: [0.98, 0.9, 0.8], face: tube, on: 0, fill: 0.24 }),
+    }; // prettier-ignore
+    (story.mirrors ||= []).push({ at: story.mirror.at, n: [1, 0, 0], w: 0.84, h: 1.34, room: w, steam: 0.12, crack: true });
     // the shower corner: a pipe up the wall, a rose, a drain, a rail with half a curtain
-    pipe(w, [13.62, 1, 10.86], [13.62, 2.1, 10.86], 0.018, TINNY);
-    pipe(w, [13.62, 2.1, 10.86], [13.62, 2.1, 10.6], 0.0165, TINNY);
-    w.box(13.55, 2.04, 10.53, 13.69, 2.09, 10.67, 13, SOFT);
-    for (const x of [13.57, 13.67]) w.box(x - 0.025, 1.0, 10.82, x + 0.025, 1.05, 10.88, 15, SOFT);
-    pipe(w, [13.07, 2.02, 10.12], [13.89, 2.02, 10.12], 0.012, 13);
-    pipe(w, [13.07, 2.02, 10.12], [13.07, 2.02, 10.89], 0.012, 13);
-    w.box(13.055, 2.02, 10.105, 13.085, 2.31, 10.135, 13, SOFT);
+    pipe(w, [14.22, 1, 11.46], [14.22, 2.1, 11.46], 0.018, TINNY);
+    pipe(w, [14.22, 2.1, 11.46], [14.22, 2.1, 11.2], 0.0165, TINNY);
+    w.box(14.15, 2.04, 11.13, 14.29, 2.09, 11.27, 13, SOFT);
+    for (const x of [14.17, 14.27]) w.box(x - 0.025, 1.0, 11.42, x + 0.025, 1.05, 11.48, 15, SOFT);
+    pipe(w, [13.67, 2.02, 10.72], [14.49, 2.02, 10.72], 0.012, 13);
+    pipe(w, [13.67, 2.02, 10.72], [13.67, 2.02, 11.49], 0.012, 13);
+    w.box(13.655, 2.02, 10.705, 13.685, 2.31, 10.735, 13, SOFT);
     for (let i = 0; i < 7; i++)
-      w.box(13.06, 0.18, 10.5 + i * 0.055, 13.06 + (i % 2 ? 0.03 : 0.05), 2.0, 10.555 + i * 0.055, [0.42, 0.4, 0.34], LCLOTH);
-    w.box(13.3, 0, 10.35, 13.55, 0.008, 10.6, 15, SOFT);
-    for (let i = 0; i < 4; i++) w.box(13.33 + i * 0.055, 0.008, 10.38, 13.355 + i * 0.055, 0.01, 10.57, BLACK, SOFT);
+      w.box(13.66, 0.18, 11.1 + i * 0.055, 13.66 + (i % 2 ? 0.03 : 0.05), 2.0, 11.155 + i * 0.055, [0.42, 0.4, 0.34], LCLOTH);
+    w.box(13.9, 0, 10.95, 14.15, 0.008, 11.2, 15, SOFT);
+    for (let i = 0; i < 4; i++) w.box(13.93 + i * 0.055, 0.008, 10.98, 13.955 + i * 0.055, 0.01, 11.17, BLACK, SOFT);
     Object.assign(story, {
       bunk: { at: [15.6, 0.48, 7.35], head: PI / 2, out: PI },
       wake: [14.45, 6.9, PI],
       locker: { at: [12.514, 1.05, 4.39], n: [1, 0, 0], door: leaf, clothes, hang: [12.25, 1.15, 4.6], stand: [13.1, 4.6, PI] },
       chairMine: { at: [14.45, 0.45, 7.15], yaw: PI / 2, desk: 0.74 },
-      basin: { at: [13.5, 0.86, 9.55], stand: [13.15, 9.55, 0], tap: [13.72, 0.98, 9.55], mirror: [13.762, 1.55, 9.55] },
+      basin: { at: [14.1, 0.86, 9.55], stand: [13.75, 9.55, 0], tap: [14.32, 0.98, 9.55], mirror: [14.362, 1.55, 9.55], water },
       notice: { at: [14.95, 1.5, 3.85], n: [0, 0, 1] },
       // the wall opposite your door stays calm, so Hob stands out before it: Maret pounds one door on, and he knocks there on his round
       people: {
@@ -1102,8 +1107,8 @@ addPlaceSteps("berth-row", function* () {
       locker: [13.1, 4.6],
       notice: [14.8, 4.4],
       desk: [13.9, 7.2],
-      basin: [13.15, 9.55],
-      toilet: [12.7, 10],
+      basin: [13.7, 9.55],
+      toilet: [12.9, 10.6],
       knock: [13.2, 2.95], // prettier-ignore
       board: [21.1, 1],
       line1: [18.8, 2.75],

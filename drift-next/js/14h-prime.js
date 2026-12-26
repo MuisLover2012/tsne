@@ -62,14 +62,6 @@ function prmMark() {
     s.classList.add("swap");
   }
 }
-// ---------- the shop: how near you are to the price, and sums that count up ----------
-function prmTrade(T) {
-  if (!T.on) return;
-  const D = T.on, s = dealSum(D), all = D.cells + s.mine + D.owe, e = T.e, near = s.his ? clamp(all / s.his, 0, 1) : all ? 1 : 0; // prettier-ignore
-  e.style.setProperty("--near", near.toFixed(3));
-  e.classList.toggle("even", s.gap <= 0 && D.his.length + D.mine.length > 0);
-  e.classList.toggle("thin", D.pat <= 2);
-}
 // ---------- where the mouse is: the far layers move a little less than the near ones ----------
 addEventListener("pointermove", e => {
   if (UI.look !== 13 || e.pointerType !== "mouse" || document.pointerLockElement) return;
@@ -711,6 +703,5 @@ UI_LOOKS[13] = {
   menu: prmMenu,
   mark: prmMark,
   menuOff: () => (PRM.menu = ""),
-  trade: prmTrade,
   turn: prmTurn,
 };

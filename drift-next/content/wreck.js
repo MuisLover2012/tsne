@@ -314,8 +314,6 @@ FOLK.gone = { voice: "mid", name: "A runner", look: { h: 1.72, fat: -0.6, broad:
 // the lane guard, and Hob's two: who comes instead of the raiders (content/meets.js)
 FOLK.gfront = { ...FOLK.dguard, name: "The lane guard" };
 FOLK.gother = { ...FOLK.dguard, voice: "young", name: "The young guard", look: { ...FOLK.dguard.look, h: 1.74, fat: -0.3, broad: 0.96, skin: 4, style: "short", nose: "straight", chin: "pointed", stubble: 0 } };
-FOLK.hfront = { ...FOLK.dock2, name: "Hob's friend" };
-FOLK.hother = { ...FOLK.dock1, name: "The loader" };
 const adriftLife = () => ({
   people: [
     { id: "man", ...FOLK.man, x: -0.72, z: 0.3, yaw: 0 },

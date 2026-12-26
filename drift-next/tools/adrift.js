@@ -92,7 +92,7 @@ const HELP = () => {
     return [HELM.away.k, PLACE.kit.lock.door.open, !!adMan("man").sitting];
   }, ["glide", 0, true]); // prettier-ignore
   await shot("cabin-talk");
-  await go("and the raiders come only after it", () => { const w = T.talk("What is in", "No. You came"), was = HELM.raid; T.s(20, () => HELM.raid); return [w, was, HELM.raid]; }, [true, null, "first"]); // prettier-ignore
+  await go("and the raiders come only after it", () => { const w = T.talk("Where will", "No. You came"), was = HELM.raid; T.s(20, () => HELM.raid); return [w, was, HELM.raid]; }, [true, null, "first"]); // prettier-ignore
   if (pics) { await run(() => { T.s(4); T.s(60, () => { const e = RAIDERS.find(q => q.on && q.wind > 0 && q.d < 110); HELM.mercy = 1; if (!e) { const f = RAIDERS.find(q => q.on); if (f) ((HELM.aim[0] += spTurn(Math.atan2(f.z - SPACE.ship.at[2], f.x - SPACE.ship.at[0]) - HELM.aim[0]) * 0.1), (HELM.aim[1] = Math.asin((f.y - SPACE.ship.at[1]) / f.d) - 0.05)); return false; } T.near = e; return true; }); T.s(1.3); }); await shot("waves"); } // prettier-ignore
   // ---- the blow ----
   await go("nothing answers, and she comes across the light", () => { T.fresh("adrift", { "after.meets": "nobody" }); PLAYTEST.hold("KeyW"); T.s(5); const v = Math.hypot(...SPACE.ship.vel) < 50; T.s(13.6); PLAYTEST.hold(); return [v, FALL.eclipse, HELM.on, FALL.big.on]; }, [true, 1, true, true]); // prettier-ignore
@@ -116,7 +116,7 @@ const HELP = () => {
   await go("no answer: he pushes you in all the same; no trust: a key", () => { T.fresh("adrift", { "with.view": -3 }); T.blow(); T.s(60, () => FALL.s > 0); return [fact("fall.gave"), fact("fall.trust")]; }, ["key", "no"]); // prettier-ignore
   // ---- the dark ----
   await run(() => { T.fresh(); T.blow(); T.slit(); T.s(60, () => ADR.step === "dark"); T.s(4); }); // prettier-ignore
-  await go("his bag, and Hob's mark", () => (T.fly(-0.9, 1.4, 0), T.fly(0.2, 1.4, 0), [T.use([0.4, 0.88, -0.8], "bag"), (T.fly(0.3, 1.4, 0), T.fly(-0.9, 1.4, 0), T.fly(-1.1, 1.5, -0.7), T.use([-0.22, 1.42, -0.81], "scratches")), fact("fall.bag"), fact("fall.hob")]), [true, true, true, true]);
+  await go("his bag", () => (T.fly(-0.9, 1.4, 0), T.fly(0.2, 1.4, 0), [T.use([0.4, 0.88, -0.8], "bag"), (T.fly(0.3, 1.4, 0), T.fly(-0.9, 1.4, 0), true), fact("fall.bag")]), [true, true, true]);
   await go("the burnt cell comes out", () => (T.fly(-1.1, 1.5, 0.9), T.use(PLACE.adrift.burnt.at, "burnt cell")));
   await go("it floats where you let go of it, and the good one is there to find", () => (T.s(1), [PLACE.adrift.burnt.hidden, PLACE.adrift.fresh.hidden]), [false, false]);
   await go("a slow computer shows the red lamp too", () => {
@@ -176,7 +176,7 @@ const HELP = () => {
   await go("home", () => { T.fresh(); for (const [f, v] of [["man", "taken"], ["parcel", "gone"], ["fuse", 3], ["pump", 2], ["dead", true], ["seated", true]]) adFact(f, v); adGo("where"); T.s(2); PLAYTEST.at(-1, 0); PLAYTEST.walk(0.3, 0.85); const u = T.use([0.65, 1.41, 0], "helm"); T.s(4); const w = u === true ? (adChoose("home"), true) : u; T.s(14, () => TALK.on); T.talk("Nobody. Scrap"); T.s(14, () => !PLAYING); return [u, w, HUD.menu, fact("fall.choice"), adSum().length > 2]; }, [true, true, "end", "home", true]); // prettier-ignore
   if (args.includes("--quick")) return done();
   // ---- who comes, by what you did (content/meets.js): the same scene, other people, other words ----
-  for (const id of ["friend", "guards", "hob", "raiders", "nobody"]) say((await p.evaluate(id => { T.fresh("adrift", { "after.meets": id, "walk.named": "man" }); T.blow(); T.slit(); T.at(5); const b = HUD.bubbles.some(b => b.text === adMeets().come), n = adMan("lead").name; T.s(60, () => ADR.step === "dark"); return b ? T.end() : "said nothing: " + n; }, id)) === "dark taken gone hide", "who comes: " + id); // prettier-ignore
+  for (const id of ["friend", "guards", "raiders", "nobody"]) say((await p.evaluate(id => { T.fresh("adrift", { "after.meets": id, "walk.named": "man" }); T.blow(); T.slit(); T.at(5); const b = HUD.bubbles.some(b => b.text === adMeets().come), n = adMan("lead").name; T.s(60, () => ADR.step === "dark"); return b ? T.end() : "said nothing: " + n; }, id)) === "dark taken gone hide", "who comes: " + id); // prettier-ignore
   await go("the choir's words for the dead runner", () => { T.fresh("outside", { "you.from": "choir" }); T.fly(-3.4, 0.7, 14.5); T.fly(-3.4, 0.6, 19.2); T.fly(-0.6, 0.1, 19.7); T.fly(2.3, 0.6, 20.5); return [T.use(PLACE.adrift.tin.at, "old words", 1.4, true), fact("adrift.tin")]; }, [true, "left"]); // prettier-ignore
   // ---- a save in each step comes back to it ----
   await go("saves", () => ADSTEPS.slice(1).map(id => { T.fresh("adrift"); QUEST.on = true; for (const [f, v, n] of [["man", "taken", 2], ["parcel", "gone", 2], ["fuse", 3, 3], ["pump", 2, 3], ["dead", true, 3]]) if (ADSTEPS.indexOf(id) >= n) adFact(f, v); questGo("ad-" + id); T.s(2); BODY.pose = null; stageGrip(null); saveNow(); LEDGER.facts = {}; QUEST.on = false; const ok = saveLoad(); PLAYING = true; T.s(2); return ok && ADR.step === id && (id === "back" ? adHas(PLACE.adrift.spark) : true); }), [true, true, true, true, true, true, true]); // prettier-ignore

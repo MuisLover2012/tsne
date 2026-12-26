@@ -273,6 +273,8 @@ function gearLeave(id, at, yaw = 0, owner = "", hot = "") {
   (gearData().lay[PLACE.id] ||= []).push(row);
   return gearLie(row, "");
 }
+// a ware for sale says nothing while its keeper leads you down to your gun
+const wareRests = L => !!L.ware && !!fact("tamo.won") && !fact("tamo.up");
 // one row, as a thing you can take
 function gearLie(row, key) {
   const [id, x, y, z, yaw = 0, owner = "", hot = ""] = row;
@@ -294,8 +296,8 @@ function gearLie(row, key) {
       name: L.T.name,
       at: () => ((mid[0] = L.at[0]), (mid[1] = L.at[1] + S.h * 0.6), (mid[2] = L.at[2]), mid),
       near: 2.15,
-      say: () => (GEAR.hand || L.flying ? "" : L.ware ? "Ask the price" : owner ? "Steal it" : L.T.big ? "Lift it" : "Take it"),
-      say2: () => (GEAR.hand || L.flying || L.T.big ? "" : L.ware ? "Slip it in your pocket" : owner ? "" : "Pocket it"),
+      say: () => (GEAR.hand || L.flying || wareRests(L) ? "" : L.ware ? "Ask the price" : owner ? "Steal it" : L.T.big ? "Lift it" : "Take it"),
+      say2: () => (GEAR.hand || L.flying || L.T.big || wareRests(L) ? "" : L.ware ? "Slip it in your pocket" : owner ? "" : "Pocket it"),
       go: () => (L.ware ? shopAsk(L) : gearGrab(L)),
       go2: () => gearGrab(L, true),
     };

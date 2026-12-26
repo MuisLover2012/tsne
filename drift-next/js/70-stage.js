@@ -17,6 +17,9 @@ const STAGE = { on: null, t: 0, i: 0, st: 0, bars: 0, barsTo: 0, fade: 1, fadeTo
   const b = box.querySelector("#sskip"), key = on => e => (e.preventDefault(), e.stopPropagation(), (STAGE.key = on)); // prettier-ignore
   b.addEventListener("pointerdown", key(true));
   for (const n of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(n, key(false));
+  // the button on a touch screen is held for what asks to be held (its click still does what is a press)
+  const use = document.getElementById("tuse");
+  if (use) (use.addEventListener("pointerdown", () => (STAGE.key = true)), ["pointerup", "pointercancel"].forEach(n => addEventListener(n, () => (STAGE.key = false))));
 }
 const stageEl = id => document.getElementById(id);
 // is a scene playing that holds you?
@@ -62,7 +65,7 @@ function stageAct(o) {
 function stageActStop() {
   if (STAGE.act) (hudAsk(null), (STAGE.act = null));
 }
-const stageActKey = () => !!(STAGE.key || KEYS.KeyE || (PLAYWITH.pad.down && PLAYWITH.pad.down[2]));
+const stageActKey = () => !!(STAGE.key || KEYS.KeyE || padHeld(2) || (!FIGHT.on && padHeld(0))); // (with thumbs: the button on the screen, held; a controller: X, or A where nobody fights)
 const stageActHere = a => !a.at || (len3(...stageSpot(a.at, STAGE_PUT).map((v, i) => v - USE_CAM.eye[i])) < (a.near ?? 2) && stageSeen(a.at, 0.6));
 function stageActTick(dt) {
   const a = STAGE.act;
@@ -501,7 +504,7 @@ addEventListener("DOMContentLoaded", () => {
     const a = STAGE.act;
     if (!a || TALK.on || !stageActHere(a)) return void (STAGE.asked && ((STAGE.asked = false), stageStyle(el("ask"), "--held", "0"), USE || hudAsk(null)));
     ((USE = null), (STAGE.asked = true));
-    hudAsk({ say: () => val(a.say), at: a.at ? () => stageSpot(a.at, STAGE_PUT) : () => BODY_AHEAD() });
+    hudAsk({ say: () => val(a.say), say2: () => (NIGHT.seat && BODY.pose ? "Get up" : ""), at: a.at ? () => stageSpot(a.at, STAGE_PUT) : () => BODY_AHEAD() });
     stageStyle(el("ask"), "--held", a.k.toFixed(2)); // (css/stage.css: a line under the words fills up)
   };
   handsPlace = cam => { hands(cam); if (outside() || (stageHolds() && STAGE.cam && STAGE.cam.hands === false)) for (const m of PLACE.movers) if (m.eye && !m.hidden) m.hidden = true; if (outside()) for (const s of [-1, 1]) for (const m of HANDS.arms[s].list) m.hidden = true; }; // prettier-ignore

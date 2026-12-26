@@ -33,7 +33,7 @@ function tools() {
 }
 const TESTS = {
   "before the gun has done its work nobody sells one"() {
-    begin("well", [11.6, -7.6, -1.57], { "story.gunWanted": true });
+    begin("well", [11.6, -7.6, -1.57], { "story.gunWanted": true, "tamo.jam": true });
     const L = shelf("tamo");
     return [L.includes("tack") && !L.some(t => t.startsWith("arm.")), L];
   },
@@ -63,9 +63,8 @@ const TESTS = {
     const r = TRADE.his.find(r => r.aside), full = r.full; // prettier-ignore
     QUEST.cells = 20;
     tradePut(r);
-    TRADE.on.cells = 12;
-    tradeDraw();
-    TRADE.strip[0].go();
+    QUEST.cells = 12;
+    tradeUses().find(r => r.name === "Pay a part now").go();
     S(6);
     const left = QUEST.cells;
     tradeOpen("tamo", {});
@@ -74,42 +73,39 @@ const TESTS = {
     factSet("raid.crate", true);
     tradeOpen("tamo", {});
     const kind = TRADE.his.find(r => r.aside).full;
-    return [left === 8 && then === full - 12 && kind < then / 1.8, full, left, then, kind];
+    return [left === 0 && then === full - 12 && kind < then / 1.8, full, left, then, kind];
   },
-  "words bring a price down so far; the last bit costs a thing, a favour or your name"() {
-    begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
+  "three buttons: pay, offer less, use something; after three tries the price stands"() {
+    begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought", "you.from": "hauler" });
+    gearGive("ring", 1, { quiet: true });
     shelf("tamo");
-    const D = TRADE.on, none = TRADE.strip.length; // prettier-ignore
-    tradePut(TRADE.his.find(r => r.full > 15 && !r.aside));
-    D.pat = 6;
+    const D = TRADE.on, r = TRADE.his.find(r => r.full > 15 && !r.aside), names = () => TRADE.strip.map(r => r.name + (r.off ? " (off)" : "")).join(); // prettier-ignore
+    tradePut(r);
     tradeDraw();
-    const talk = TRADE.strip.length;
-    for (let i = 0; i < 9 && D.k > D.stop && D.pat > 0; i++) tradeMove(TELLS[D.tell]);
-    const k = D.k, asks = TRADE.strip.map(r => r.name), was = dealSum(D).his; // prettier-ignore
-    TRADE.strip.find(r => /name/.test(r.name)).go();
-    const now = dealSum(D).his;
+    const three = names(), from = tradeAsk(), least = dealLeast(D), prices = [from]; // prettier-ignore
+    for (let i = 0; i < 3; i++) (tradeTry(dealLeast(D) - 1), prices.push(tradeAsk()));
+    tradeDraw();
+    const shut = names(), said = TRADE.said; // prettier-ignore
+    tradeUses().find(r => /Give: House ring/.test(r.name)).go();
+    const ring = tradeAsk();
+    tradeUses().find(r => /crates/.test(r.name)).go();
+    const help = tradeAsk(), again = tradeUses().some(r => /crates/.test(r.name)); // prettier-ignore
+    tradePut(TRADE.mine.find(r => r.on));
+    tradeShut(true);
+    tradeOpen("tamo", { want: r.thing });
+    const back = [TRADE.on.pat, tradeAsk()];
     QUEST.cells = 99;
-    TRADE.on.cells = tradeMost();
-    tradeOffer();
+    tradePay();
     S(6);
     return [
-      !none &&
-        talk >= 5 &&
-        k === DEAL_STOP &&
-        asks.length === 3 &&
-        now < was &&
-        SHOP_KNOWS.hesk.some(r => r[0]() && /friend/.test(r[2])),
-      none,
-      talk,
-      k,
-      asks,
-      was,
-      now,
-    ];
+      three === "Pay the price,Offer less,Use something" && prices[3] < from && prices[3] >= least && /Offer less \(off\)/.test(shut) && ring < prices[3] && help < ring && !again && back[0] === 0 && back[1] === prices[3] && gearHas(r.thing) === 1 && QUEST.cells === 99 - prices[3],
+      three, prices, least, shut, said, ring, help, again, back, QUEST.cells,
+    ]; // prettier-ignore
   },
   "a gun the law took before he saw it can be had again"() {
     begin("well", [11.6, -7.6, -1.57], { "story.gunWanted": true, "heist.gun": "stolen" });
-    return [shelf("tamo").includes("tack") && (gearGive("arm.skip"), storyGun()) === "arm.skip", storyGun()];
+    const n = shelf("tamo").filter(t => t === "tack").length, r = TRADE.his.find(r => r.thing === "tack") || {}; // (once, and as his own ware: not as an ordinary one beside it)
+    return [n === 1 && !!r.gun && r.full === 15 && (gearGive("arm.skip"), storyGun()) === "arm.skip", n, r.full, storyGun()];
   },
   "a gun in the hand: a word, then the stop; what is forbidden stays with them"() {
     begin("well", [25, 0, 0], { "story.gunShown": true });
@@ -177,11 +173,11 @@ const TESTS = {
     shelf("hesk");
     tradePut(TRADE.his[0]);
     tradeDraw();
-    const hint = TRADE.strip.filter(r => r.tag === "In their face").length, wrong = Object.keys(MOVES).find(m => TELLS[TRADE.on.tell] !== m && (SHOPS.hesk.trade.falls[m] || 0) <= 0 && m !== "leave"), pat = TRADE.on.pat; // prettier-ignore
-    tradeMove(wrong);
-    const once = TRADE.on.pat;
-    tradeMove(wrong);
-    return [hint === 1 && once === pat && TRADE.on.pat < pat, hint, pat, once, TRADE.on.pat];
+    const D = TRADE.on, least = (dealFixed(D) && Object.assign(TRADE.his[0], { full: 20, least: 10 }), dealLeast(D)), sees = [tradeFeel(least), tradeFeel(least - 1)], pat = D.pat; // prettier-ignore
+    tradeTry(least - 1);
+    const once = D.pat;
+    tradeTry(dealLeast(D) - 1);
+    return [sees[0] === "yes" && sees[1] !== "yes" && once === pat && D.pat < pat, sees, pat, once, D.pat];
   },
   "Up your sleeve: seen with a hand in a pocket, and nobody has anything to tell"() {
     begin("well", [25, 0, 0]);

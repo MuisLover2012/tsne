@@ -906,7 +906,7 @@ function keshWork(no) {
   return {
     work: {
       run: () => (factSet("card.after"), owe && (factSet("card.debtLate", false), (MINDS.keep.debtAt = MINDS.clock + 3600)), gunAsk() && storyKnow("back", "kesh")),
-      say: [spared ? "Nothing in his boots, I hear. You've a soft hand, runner." : "Dorrel was all the work I had.", ...(owe ? ["Then after your run. Somebody pays you, and you pay me."] : []), ...(gunAsk() ? ["And the pawnshop: when Tamo's kettle sings, nobody minds the counter. I never said that."] : ["Come back with cells."])],
+      say: [spared ? "Nothing in his boots, I hear. You've a soft hand, runner." : "Dorrel was all the work I had.", ...(owe ? ["Then after your run. Somebody pays you, and you pay me."] : []), ...(gunAsk() ? ["And Tamo, at the Exchange: when his kettle sings, nobody minds the counter."] : ["Come back with cells."])],
       opts: [no],
     },
   };
@@ -927,7 +927,7 @@ function orrinTalk() {
     boots: { say: ["Four cells. It's the lift, home. I've had them in there since the cold watches.", "...Here. Tell him it's a start."], run: () => (factSet("job.debt.plan", "boots"), jobCells(4)) },
     go: { say: ["Three cells for a deck bunk? On a ship?", "I loaded ships before you had teeth. ...I'm going. Now. Before I sit down again."] },
     crew: { say: ["The loaders? Old Bay Two?", "I taught half of them to tie a strap. ...I'm going. Now."] },
-    spared: { say: ["He sent you, and you say so. ...You're a good whatever you are.", "I sleep behind the pawnshop. When Tamo's kettle goes, he goes in the back with it. Nobody in the shop. Nobody!"] },
+    spared: { say: ["He sent you, and you say so. ...You're a good whatever you are.", "I sleep behind the Exchange. When Tamo's kettle sings, he goes to the back. Nobody watches the counter then."] },
     later: { say: ["When you're out of the door, and he's looking at you. That's not stupid.", "If I'm not on this stool when you come back, drink something for me."] },
   }, () => ["now", "crew"].includes(fact("job.debt.plan")) && !jobIs("debt") && orrinGoes()); // prettier-ignore
 }
@@ -953,7 +953,7 @@ function orrinGoes() {
 // you did what he asked: you owe him nothing, and he tells you something about the pistol
 function keshEven() {
   if (keshOwed()) keshPaid();
-  if (gunAsk()) (storyKnow("pawn", "kesh"), storyKnow("paid", "kesh"));
+  if (gunAsk()) storyKnow("pawn", "kesh");
 }
 function keshDebt() {
   const holds = ["held", "called"].some(k => mindKnows("kesh", k)),
@@ -973,7 +973,7 @@ function keshDebt() {
       ],
     },
     boots: { say: ["Well? Boots?"], opts: [["Four cells. Here", "four", () => (jobCells(-2), mindDid("paid", "kesh"), jobEnd("debt", "squeezed", "boots"), work && keshEven()), { need: () => QUEST.cells >= 4 }], ["There was nothing in them", "none", () => (mindFeel("kesh", { trust: -10 }), jobEnd("debt", "squeezed", "kept"))]] },
-    four: { say: work ? ["Two for you, two for me. And everybody saw him pull them off. That's worth more to me than cells.", "We're even. Your chair's free.", ...(gunAsk() ? ["Tamo gave four for that pistol of his. Say it to his face, and look at him."] : [])] : ["Two for you, two for me. See? Easy.", "He can drink somewhere cheaper now."] },
+    four: { say: work ? ["Two for you, two for me. And everybody saw him pull them off. That's worth more to me than cells.", "We're even. Your chair's free.", ...(gunAsk() ? ["And Tamo has a gun, at the Exchange. Thirty cells. Win it here."] : [])] : ["Two for you, two for me. See? Easy.", "He can drink somewhere cheaper now."] },
     none: { say: ["Nothing? Then he has nothing to sit here with either."] },
     play: { say: ["Hah! Sit. Get up with ten chips of ours, and he's clean.", "Get up with less, and I'll still like your cells."] },
     pay: { say: ["Eight? For him? ...Your cells. He's clean."] },

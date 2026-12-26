@@ -326,7 +326,7 @@ const MENUS = {
     "",
   ],
   start: () => [
-    ["DRIFT", (saveHas() && saveSays()) || "Wake in Berth 31, see Hob about the rent, and go down to the Well."],
+    ["DRIFT", (saveHas() && saveSays()) || "You are behind with the rent. Hob, your landlord, knows a job that pays it."],
     saveHas()
       ? [["Go on", () => playGo()], ["Start over", () => whoBegin()], ["Try a part", () => menuOpen("parts")], ["Settings", () => menuOpen("set")]] // prettier-ignore
       : [["Start", () => whoBegin()], ["Try a part", () => menuOpen("parts")], ["Settings", () => menuOpen("set")]], // prettier-ignore

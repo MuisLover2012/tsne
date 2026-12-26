@@ -30,6 +30,7 @@
 .ui13 :is(#hud, #hud button) {
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.7), 0 0 14px rgb(0 0 0 / 0.45);
 }
+
 /* names: small, wide, spaced */
 .ui13 :is(#said i, #trade .who, #trade h2, #mtabs button, #vgun s, #tree h4, .tag, .keys, #ask strong) {
   font-stretch: 118%;
@@ -37,6 +38,7 @@
   letter-spacing: 0.05em;
   font-size: 0.78em;
 }
+
 /* a key: a small cap */
 .ui13 :is(#ask span b, #macts b:not(:empty), .keys b, #trade button > b, #tree .acts b, #tree .key b) {
   display: inline-grid;
@@ -509,199 +511,6 @@
 @keyframes p-side { from { opacity: 0; transform: translateX(-14px) } }
 @keyframes p-up { from { opacity: 0; translate: 0 10px } }
 @keyframes p-thing { from { opacity: 0; scale: 0.9 } }
-/* ================= the shop: he stands above, the counter lies below ================= */
-.ui13 #trade {
-  grid-template: 50vh minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(290px, 25vw) minmax(0, 1fr);
-  grid-template-areas: "head head head" "his mid mine" "about about about" "moves moves moves";
-  gap: 0 3vw;
-  padding: 0 var(--m) max(3.4vh, env(safe-area-inset-bottom));
-  background: linear-gradient(transparent 26vh, rgb(var(--bg) / 0.72) 49vh, rgb(var(--bg) / 0.9) 62vh);
-  animation: p-in 0.35s both;
-}
-.ui13 #trade header {
-  justify-self: start;
-  text-align: left;
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: start;
-  align-items: center;
-  gap: 0.35em 1.2em;
-  max-width: 36em;
-  padding: 0 0 4.2vh;
-}
-.ui13 #trade .words {
-  grid-column: 1 / 3;
-  min-height: 0;
-  font-size: 1.32em;
-  line-height: 1.32;
-  text-wrap: pretty;
-}
-.ui13 #trade .pat {
-  margin: 0;
-  gap: 3px;
-}
-.ui13 #trade .pat i {
-  width: 17px;
-  height: 3px;
-  box-shadow: none;
-  background: rgb(var(--ink) / 0.2);
-}
-.ui13 #trade .pat b {
-  background: rgb(var(--ink));
-}
-.ui13 #trade.thin .pat b {
-  background: rgb(240 82 52);
-}
-.ui13 #trade h2 {
-  color: rgb(var(--dim));
-  margin-bottom: 0.9em;
-}
-.ui13 #trade .mine h2 {
-  text-align: right;
-}
-.ui13 #trade .tiles {
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: 6px;
-}
-.ui13 #trade .mine .tiles {
-  direction: rtl;
-}
-.ui13 #trade .mine .tiles > * {
-  direction: ltr;
-}
-.ui13 #trade .tiles button {
-  height: 108px;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: 4px;
-  background: rgb(var(--ink) / 0.055);
-  box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.07);
-  transition: background 0.15s, box-shadow 0.15s;
-}
-.ui13 #trade .tiles canvas {
-  width: 66px;
-  height: 66px;
-  margin-top: 4px;
-  transition: scale 0.2s var(--soft), opacity 0.2s;
-}
-.ui13 #trade .tiles span {
-  font-size: 0.7em;
-  color: rgb(var(--ink) / 0.72);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: 1.3;
-  margin-top: 5px;
-}
-.ui13 #trade .tiles em {
-  right: 8px;
-  top: 6px;
-  font-size: 0.86em;
-  font-weight: 620;
-  color: rgb(var(--ink));
-}
-.ui13 #trade .tiles button.on {
-  background: linear-gradient(rgb(var(--on) / 0.05), rgb(var(--on) / 0.26));
-  box-shadow: inset 0 0 0 1.5px rgb(var(--on));
-}
-.ui13 #trade .tiles button.on canvas {
-  scale: 1.12;
-}
-.ui13 #trade .tiles button.on span {
-  color: #fff;
-}
-.ui13 #trade .tiles .laid:not(.on) {
-  background: none;
-}
-/* the deal: what you take, what you give, and how near that is */
-.ui13 #trade .mid {
-  grid-template: minmax(0, 1fr) auto auto auto / 1fr;
-  gap: 0;
-}
-.ui13 #trade .beam {
-  min-height: 88px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  align-self: center;
-}
-.ui13 #trade .beam::after {
-  left: 0;
-  bottom: -13px;
-  margin: 0;
-  width: 100%;
-  height: 3px;
-  clip-path: none;
-  background: rgb(var(--on));
-  transform-origin: 0 50%;
-  transform: scaleX(var(--near, 0));
-  transition: transform 0.45s var(--soft);
-}
-.ui13 #trade .beam > i {
-  left: 0;
-  right: 0;
-  bottom: -13px;
-  height: 3px;
-  rotate: none;
-  background: rgb(var(--ink) / 0.16);
-}
-.ui13 #trade .pan {
-  position: static;
-  width: auto;
-  min-height: 88px;
-  translate: none;
-  align-content: center;
-  align-items: center;
-  border: 0;
-  border-radius: 4px;
-  background: rgb(var(--ink) / 0.055);
-}
-.ui13 #trade .pan::after {
-  content: none;
-}
-.ui13 #trade .pan canvas {
-  width: 68px;
-  height: 68px;
-  margin: 0 -6px;
-}
-.ui13 #trade .stack {
-  gap: 3px;
-  max-width: 74px;
-}
-.ui13 #trade .stack i {
-  width: 5px;
-  height: 14px;
-  border-radius: 1px;
-  background: linear-gradient(rgb(var(--ink) / 0.5) 0 2px, transparent 2px 3px, rgb(var(--on)) 3px);
-}
-.ui13 #trade .sum {
-  margin-top: 26px;
-  color: rgb(var(--dim));
-}
-.ui13 #trade .sum b {
-  font-size: 2em;
-  line-height: 1;
-  font-weight: 580;
-  font-variant-numeric: tabular-nums;
-  color: rgb(var(--ink));
-}
-.ui13 #trade .cells {
-  gap: 0.4em;
-}
-.ui13 #trade .cells button {
-  background: none;
-  font-size: 1.3em;
-  color: rgb(var(--ink) / 0.75);
-}
-.ui13 #trade .cells.on {
-  color: #fff;
-}
-.ui13 #trade .cells:is(.on, :hover) button {
-  color: rgb(var(--on));
-  background: none;
-}
-.ui13 #trade .lay,
 .ui13 #tree .acts button.main {
   min-height: 46px;
   border: 0;
@@ -712,55 +521,14 @@
   text-align: center;
   transition: background 0.2s, color 0.2s;
 }
-.ui13 #trade .lay {
-  width: 100%;
-  margin-top: 4px;
-}
-.ui13 #trade .lay:hover {
-  background: rgb(var(--ink) / 0.24);
-}
-.ui13 #trade .lay.even,
 .ui13 #tree .acts button.main {
   background: rgb(var(--on));
   color: #1a0e04;
   text-shadow: none;
 }
-.ui13 #trade .lay.even > b,
 .ui13 #tree .acts button.main b {
   background: rgb(26 14 4 / 0.85);
   color: rgb(var(--on));
-}
-.ui13 #trade .about {
-  padding: 2.2vh 0 1.6vh;
-  color: rgb(var(--dim));
-}
-.ui13 #trade .moves {
-  justify-content: safe center;
-  gap: 6px;
-}
-.ui13 #trade .moves button {
-  min-height: 44px;
-  padding: 0 1.05em;
-  border-radius: 4px;
-  background: rgb(var(--ink) / 0.055);
-  font-size: 0.92em;
-  transition: background 0.15s;
-}
-.ui13 #trade .moves button.on {
-  background: rgb(var(--on) / 0.24);
-  box-shadow: inset 0 0 0 1.5px rgb(var(--on));
-}
-.ui13 #trade .moves button > b {
-  background: none;
-  color: rgb(var(--ink) / 0.5);
-  min-width: 0;
-  padding: 0;
-}
-.ui13 #trade .leave {
-  right: var(--m);
-  top: var(--t);
-  padding: 0;
-  background: none;
 }
 /* ================= the skills ================= */
 .ui13 #tree {
@@ -851,27 +619,6 @@
   }
 }
 /* a low window */
-@media (min-height: 501px) and (max-height: 700px) {
-  .ui13 #trade {
-    grid-template-rows: 42vh minmax(0, 1fr) auto auto;
-  }
-  .ui13 #trade header {
-    padding-bottom: 14px;
-  }
-  .ui13 #trade :is(.beam, .pan) {
-    min-height: 62px;
-  }
-  .ui13 #trade .pan canvas {
-    width: 54px;
-    height: 54px;
-  }
-  .ui13 #trade .sum {
-    margin-top: 20px;
-  }
-  .ui13 #trade .about {
-    padding: 8px 0;
-  }
-}
 /* ================= a phone on its side ================= */
 @media (max-height: 500px) {
   .ui13 {
@@ -938,79 +685,6 @@
   }
   .ui13 .keys {
     display: none !important;
-  }
-  .ui13 #trade {
-    grid-template: 30vh minmax(0, 1fr) auto / minmax(0, 1fr) minmax(200px, 25vw) minmax(0, 1fr);
-    grid-template-areas: "head head head" "his mid mine" "moves moves moves";
-    gap: 0 16px;
-    padding-bottom: var(--b);
-    background: linear-gradient(90deg, rgb(var(--bg) / 0.78), transparent 48%) 0 0 / 100% 34vh no-repeat, linear-gradient(transparent 18vh, rgb(var(--bg) / 0.82) 36vh, rgb(var(--bg) / 0.92));
-  }
-  .ui13 #trade header {
-    max-width: 44vw;
-    align-self: start;
-    padding: 8px 0 0;
-    gap: 2px 12px;
-  }
-  .ui13 #trade :is(.who, .pat) {
-    position: static;
-    font-size: 12px;
-  }
-  .ui13 #trade .words {
-    font-size: 15px;
-    line-height: 1.25;
-  }
-  .ui13 #trade h2 {
-    font-size: 11px;
-    margin-bottom: 3px;
-  }
-  .ui13 #trade .tiles {
-    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-    gap: 4px;
-  }
-  .ui13 #trade .tiles button {
-    height: 76px;
-    padding: 2px;
-  }
-  .ui13 #trade .tiles canvas {
-    width: 46px;
-    height: 46px;
-  }
-  .ui13 #trade .tiles span {
-    font-size: 11px;
-    margin-top: 2px;
-  }
-  .ui13 #trade .mid {
-    grid-template: minmax(0, 1fr) auto auto / auto 1fr;
-    align-items: center;
-    padding-bottom: 4px;
-  }
-  .ui13 #trade :is(.beam, .pan) {
-    min-height: 50px;
-  }
-  .ui13 #trade .pan canvas {
-    width: 44px;
-    height: 44px;
-  }
-  .ui13 #trade .beam::after,
-  .ui13 #trade .beam > i {
-    bottom: -7px;
-  }
-  .ui13 #trade .sum {
-    margin-top: 12px;
-  }
-  .ui13 #trade .sum b {
-    font-size: 1.5em;
-  }
-  .ui13 #trade .lay {
-    min-height: 44px;
-    margin: 0;
-  }
-  .ui13 #trade .cells button {
-    width: 40px;
-  }
-  .ui13 #trade .moves {
-    justify-content: safe start;
   }
   .ui13 #start.tree #mbox {
     padding-top: var(--t);
@@ -1126,55 +800,6 @@
   .ui13 #start.start {
     background: linear-gradient(rgb(var(--bg) / 0.1) 30%, rgb(var(--bg) / 0.85) 75%);
   }
-  .ui13 #trade {
-    grid-template: 34vh auto minmax(0, 1fr) auto auto / 1fr 1fr;
-    grid-template-areas: "head head" "mid mid" "his mine" "about about" "moves moves";
-    gap: 0 12px;
-    padding-inline: 14px;
-    background: linear-gradient(transparent 15vh, rgb(var(--bg) / 0.78) 33vh, rgb(var(--bg) / 0.93));
-  }
-  .ui13 #trade header {
-    padding-bottom: 14px;
-  }
-  .ui13 #trade .words {
-    font-size: 1.1em;
-    line-height: 1.28;
-  }
-  .ui13 #trade .mid {
-    grid-template: auto auto auto / auto 1fr;
-    align-items: center;
-    padding-bottom: 16px;
-  }
-  .ui13 #trade :is(.beam, .sum) {
-    grid-column: 1 / 3;
-  }
-  .ui13 #trade :is(.beam, .pan) {
-    min-height: 66px;
-  }
-  .ui13 #trade .sum {
-    margin: 22px 0 6px;
-  }
-  .ui13 #trade h2 {
-    margin-bottom: 6px;
-  }
-  .ui13 #trade .tiles {
-    grid-template-columns: 1fr 1fr;
-  }
-  .ui13 #trade .tiles button {
-    height: 98px;
-  }
-  .ui13 #trade .tiles canvas {
-    width: 58px;
-    height: 58px;
-  }
-  .ui13 #trade .about {
-    padding: 8px 0;
-    min-height: 3.4em;
-    font-size: 0.86em;
-  }
-  .ui13 #trade .moves {
-    justify-content: safe start;
-  }
   .ui13 #start.tree #mback {
     right: 14px;
     left: auto;
@@ -1213,13 +838,5 @@
   .ui13 #vgun {
     left: var(--l);
     bottom: calc(var(--b) + 22px);
-  }
-}
-@media (min-height: 501px) and (max-height: 700px) {
-  .ui13 #trade header {
-    max-width: 38vw;
-  }
-  .ui13 #trade .words {
-    font-size: 1.1em;
   }
 }

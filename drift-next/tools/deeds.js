@@ -213,28 +213,13 @@ function tries(only) {
       T.step(0.1);
       clear();
       QUEST.cells = 60;
-      tradeOpen("tamo", { want: "tack" });
-      TRADE.on.k = 0.1;
-      const s = dealSum(TRADE.on);
-      TRADE.on.cells = Math.max(0, TRADE.on.cells + s.gap);
+      tradeOpen("tamo", { want: "singer" });
+      TRADE.on.low = 0;
       const n = TRADE.on.his.length;
-      tradeOffer();
+      tradeTry(dealLeast(TRADE.on));
       return `${n} thing bought`;
     },
-    callback: () => {
-      const D = {
-        his: [],
-        mine: [],
-        pat: 5,
-        n: 0,
-        used: {},
-        k: 1,
-        tell: "hurry",
-        seed: 1,
-        trade: { falls: { leave: 1 }, tells: ["hurry", "proud"] },
-      };
-      dealMove(D, "leave");
-    },
+    callback: () => dealOffer(dealNew({ low: 0.2, his: [{ full: 20, least: 10 }] }), 14),
     cheat: () => mindDid("called", "kesh"),
     bluff: () => deedNote("pot", { you: true, n: 12, poor: cardsPoor([{ r: 2, s: 0 }, { r: 7, s: 1 }, { r: 9, s: 2 }, { r: 11, s: 3 }, { r: 13, s: 0 }]) }), // prettier-ignore
     sellback: () => {

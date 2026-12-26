@@ -7,7 +7,7 @@ const NIGHT_FREE = { solid: false };
 const nightMan = () => (typeof crossMan === "function" && crossMan()) || PEOPLE.find(p => p.id === "man");
 const nightKey = (k = "E", pad = "X", touch = "Tap") => (PLAYWITH.now === "touch" ? touch : PLAYWITH.now === "pad" ? padName(pad) : k);
 const nightLight = (k, s) => typeof crossLight === "function" && crossLight(k, s);
-const nightGo = (J, step) => (NIGHT.act && STAGE.act === NIGHT.act && stageActStop(), Object.assign(J.d, { step, t: 0, was: new Set() }), (NIGHT.press = NIGHT.act = null));
+const nightGo = (J, step) => (NIGHT.act && STAGE.act === NIGHT.act && stageActStop(), Object.assign(J.d, { step, t: 0, was: new Set() }), (NIGHT.press = NIGHT.act = null), (NIGHT.ask = ""));
 // something for your hands in this step (stageAct): done(1) you did it, done(0) you let it go by
 const nightDo = (say, o) => (NIGHT.act = stageAct({ say, ...o }));
 // your eyes are drawn there softly; your own hand on the mouse is stronger, and for a while after it nothing draws them
@@ -16,6 +16,7 @@ const nightLook = (at, secs) => time - (NIGHT.looked ?? -99) > 7 && seatLook(at,
 function nightRun(J, steps, dt) {
   const d = J.d, f = steps[d.step]; // prettier-ignore
   NIGHT.J = J;
+  NIGHT.ask = "";
   if (NIGHT.making) { const r = NIGHT.making.next(); if (r.done) NIGHT.making = null; } // prettier-ignore
   if (!f) return;
   if (d.rose !== undefined) return nightAway(J, dt); // (you got up from the table in the middle of it)
@@ -154,8 +155,9 @@ addEventListener("DOMContentLoaded", () => {
   pressUse = second => {
     const N = NIGHT;
     if (N.J && !HUD.menu && !TALK.on) {
+      if (N.seat && BODY.pose && second) return nightRise(); // (the other key always gets you up from the table)
       if (N.press) return N.press(!!second);
-      if (N.seat && BODY.pose) return; // (at the table your hands are at work: a step gets you up)
+      if (N.seat && BODY.pose) return void (STAGE.act || BODY.pose.t < 2.3 || hudTell("Nothing to do just now", 1.2)); // (or a thing to hold the key for: 70)
     }
     press(second);
   };
@@ -198,8 +200,8 @@ function nightTick(dt) {
 }
 
 // ================= THE POT =================
-// One root, water, a tin without a label. You cut, tip, stir, taste, salt and share it with your own hands, across a small table from him.
-addThing("salttwist", { name: "Twist of salt", say: "A corner of ruled paper, folded small. He carried it eight years.", kind: "keep", worth: 0, bulk: 0, grip: ["palm"], make: m => nightTwist((...a) => m.box(...a)) }); // prettier-ignore
+// One root and water. You cut, stir, share and eat it with your own hands, across a small table from him.
+addThing("salttwist", { name: "Twist of salt", say: "A corner of ruled paper, folded small. He carried it for years.", kind: "keep", worth: 0, bulk: 0, grip: ["palm"], make: m => nightTwist((...a) => m.box(...a)) }); // prettier-ignore
 const nightTwist = b => (b(-0.022, 0, -0.016, 0.022, 0.014, 0.016, [0.74, 0.7, 0.6], { kind: "cloth" }), b(0.018, 0.004, -0.007, 0.044, 0.012, 0.007, [0.66, 0.62, 0.52], { kind: "cloth", turn: [0.4, 0, 0.12] }), b(-0.018, 0.0141, -0.002, 0.018, 0.0148, 0.0005, [0.46, 0.42, 0.38])); // prettier-ignore
 const NIGHT_ROOT = [0.62, 0.36, 0.2], NIGHT_FLESH = [0.86, 0.68, 0.42], NIGHT_STEEL = [0.42, 0.42, 0.46], NIGHT_POT = [0.2, 0.21, 0.25]; // prettier-ignore
 // a round wall of little plates: r wide, from y0 to y1, d thick
@@ -207,16 +209,12 @@ const nightRound = (b, r, y0, y1, d, c, o = {}, n = 12) => { for (let i = 0; i <
 Object.assign(HOLDS, {
   nbowl: { at: [0, 0.062, 0.012], y: [0, 0, 1], z: [0, 1, 0], curl: 0.28, grip: "palm" },
   nspoon: { at: [0.0096, 0.1, 0.024], y: [0, 1, 0.25], z: [0, -0.25, 1], curl: 0.55, grip: "pinch" },
-  ntin: { at: [0, 0.06, 0.05], y: [1, 0, 0], z: [0, 1, 0], curl: 0.6, grip: "hold" },
-  ntwist: { at: [0.0032, 0.098, 0.026], y: [0, 0, -1], z: [0, 1, 0], curl: 0.55, grip: "pinch" },
 });
 const nightBowl = (b, full) => (disc(b, 0, 0, 0.036, 0, 0.012, [0.3, 0.38, 0.38]), nightRound(b, 0.058, 0.01, 0.03, 0.016, [0.34, 0.43, 0.42], { wear: 0.6 }), nightRound(b, 0.066, 0.028, 0.052, 0.008, [0.4, 0.5, 0.48], { wear: 0.7 }), disc(b, 0, 0, 0.056, 0.02, full ? 0.04 : 0.021, full ? [0.52, 0.3, 0.13] : [0.2, 0.25, 0.25], { wet: full ? 0.8 : 0 }), full && [[-0.02, 0.012], [0.018, -0.02], [0.01, 0.024], [-0.022, -0.018]].forEach(([x, z], i) => b(x - 0.011, 0.038, z - 0.009, x + 0.011, 0.044, z + 0.009, NIGHT_FLESH, { turn: [0, i, 0] }))); // prettier-ignore
 Object.assign(ITEM_SHAPES, {
   nbowl: m => nightBowl((...a) => m.box(...a), false),
   nbowlfull: m => nightBowl((...a) => m.box(...a), true),
   nspoon: m => (m.box(-0.0035, -0.03, -0.002, 0.0035, 0.085, 0.002, NIGHT_STEEL, { wear: 0.8 }), m.box(-0.012, 0.082, -0.004, 0.012, 0.118, 0.001, NIGHT_STEEL, { wear: 0.8 })),
-  ntin: m => (nightRound((...a) => m.box(...a), 0.042, -0.05, 0.05, 0.01, TINNY, { wear: 1 }), disc((...a) => m.box(...a), 0, 0, 0.038, -0.05, 0.044, [0.42, 0.42, 0.46], { wear: 1 }), nightRound((...a) => m.box(...a), 0.0435, 0.044, 0.052, 0.006, [0.6, 0.6, 0.64], { wear: 1 }), m.box(-0.0425, -0.02, -0.014, -0.0405, 0.026, 0.016, [0.6, 0.55, 0.45], { kind: "cloth" })), // (a corner of the label is left)
-  ntwist: m => nightTwist((...a) => m.box(...a)),
 }); // prettier-ignore
 HOLDS.nbowlfull = HOLDS.nbowl;
 // the small lamp on its hook
@@ -236,15 +234,13 @@ function* nightPotThings(d) {
   P.root = nightProp("root", NTY(-0.29, 0, 0.014), b => { nightRootShape(b, 0, 1); b(-0.024, 0.006, 1, 0.024, 0.042, 1.004, NIGHT_FLESH); });
   P.knife = nightProp("knife", NTY(-0.4, 0.14, 0.02), b => { b(0.03, 0, -0.0012, 0.17, 0.026, 0.0012, [0.62, 0.64, 0.68], { wear: 0.6 }); b(0.03, 0, -0.0016, 0.166, 0.003, 0.0016, [0.86, 0.88, 0.9]); b(-0.075, 0.004, -0.009, 0.034, 0.027, 0.009, [0.26, 0.16, 0.1], { kind: "rubber" }); for (const x of [-0.05, 0]) b(x, 0.012, -0.0096, x + 0.006, 0.018, 0.0096, [0.7, 0.55, 0.3]); }); // prettier-ignore
   yield;
-  P.slices = Array.from({ length: 10 }, (_, i) => nightProp("slice" + i, NTY(-0.29, 0, 0.014), b => { nightRootShape(b, 0, 1); b(-0.023, 0.005, 1, 0.023, 0.041, 1.02, NIGHT_FLESH); b(-0.023, 0.005, -0.02, 0.023, 0.041, 0, NIGHT_FLESH); }, { hidden: true })); // prettier-ignore
+  P.slices = Array.from({ length: NIGHT_CUTS + 1 }, (_, i) => nightProp("slice" + i, NTY(-0.29, 0, 0.014), b => { nightRootShape(b, 0, 1); b(-0.023, 0.005, 1, 0.023, 0.041, 1.02, NIGHT_FLESH); b(-0.023, 0.005, -0.02, 0.023, 0.041, 0, NIGHT_FLESH); }, { hidden: true })); // prettier-ignore
   yield;
   // your long spoon; the small lamp turned low; what lies about
   P.spoon = nightProp("spoon", NTP(-0.17, -0.06, 0), b => { b(-0.004, 0, -0.004, 0.004, 0.24, 0.004, [0.5, 0.35, 0.2], { kind: "rubber" }); b(-0.02, -0.035, -0.006, 0.02, 0.012, 0.006, [0.46, 0.32, 0.18], { kind: "rubber" }); }); // prettier-ignore
   P.lamp = nightProp("lamp", NTP(0.2, -0.03, 0.27), b => nightLampShape(b));
   P.jar = nightProp("jar", NTP(0.17, 0.41, 0), b => (nightRound(b, 0.034, 0, 0.09, 0.008, [0.24, 0.38, 0.4], { wear: 0.7 }), disc(b, 0, 0, 0.028, 0, 0.07, [0.3, 0.42, 0.46], { wet: 1 })));
   yield;
-  P.white = nightProp("white", NTP(0, 0, 0), b => (disc(b, 0, 0, 0.036, 0.04, 0.051, [0.93, 0.92, 0.88], { glow: 0.03 }), b(-0.012, 0.05, -0.009, 0.013, 0.056, 0.012, [0.97, 0.96, 0.93], { glow: 0.03 })), { hidden: true });
-  P.lid = nightProp("lid", NTP(0, 0, 0), b => (disc(b, 0, 0, 0.04, 0, 0.003, [0.62, 0.62, 0.66], { wear: 1 }), b(-0.03, 0.003, -0.002, 0.03, 0.0035, 0.002, [0.4, 0.4, 0.44])), { hidden: true });
   P.drops = Array.from({ length: 12 }, (_, i) => nightProp("drop" + i, NTP(0, 0, -5), b => (i < 4 ? b(-0.007, -0.007, -0.007, 0.007, 0.007, 0.007, [0.6, 0.4, 0.2]) : b(-0.0022, -0.0022, -0.0022, 0.0022, 0.0022, 0.0022, [0.96, 0.95, 0.9], { glow: 0.05 })), { hidden: true })); // prettier-ignore
   yield;
   P.puffs = Array.from({ length: 12 }, (_, i) => nightProp("puff" + i, NTP(0, 0, -5), b => b(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, [0.34, 0.33, 0.35], { kind: "cloth", noShadow: true, rim: 0 }), { hidden: true })); // prettier-ignore
@@ -280,10 +276,20 @@ function nightSimmer(d, dt) {
 function nightKnife(d) {
   const P = d.P, U = nightU(), R = nightR(), Y = nightYaw(), k = d.k, h = d.up, tip = 0.34 * h; // prettier-ignore
   const x = [U[0] * Math.cos(tip), Math.sin(tip), U[2] * Math.cos(tip)], y = [-U[0] * Math.sin(tip), Math.cos(tip), -U[2] * Math.sin(tip)]; // prettier-ignore
-  const p = NTY(-0.4, k, 0.0145 + 0.052 * h);
-  nightLay(P.knife, p, x, y, R);
+  let p = NTY(-0.4, k, 0.0145 + 0.052 * h), z = R;
+  if (d.lay > 0) {
+    // (on its way between the place where it lies, on its side beside the board, and your hand)
+    const q = smooth(d.lay), D = nightKnifeLies(); // prettier-ignore
+    p = vec.mix(p, D.p, q);
+    p[1] += Math.sin(Math.PI * q) * 0.05;
+    for (let i = 0; i < 3; i++) ((x[i] = lerp(x[i], D.x[i], q)), (y[i] = lerp(y[i], D.y[i], q)));
+    const X = vec.unit(x); z = vec.unit(vec.cross(X, y)); // prettier-ignore
+    const Q = vec.cross(z, X);
+    for (let i = 0; i < 3; i++) ((x[i] = X[i]), (y[i] = Q[i]));
+  }
+  nightLay(P.knife, p, x, y, z);
   d.grip = [p[0] - x[0] * 0.025, p[1] + 0.014 - x[1] * 0.025, p[2] - x[2] * 0.025];
-  const l = Math.max(0.004, k - d.end);
+  const l = Math.max(0.004, (d.cutTo ?? 0.115) - d.end - (d.cutTo < 0.11 ? 0.0005 : 0));
   nightLay(P.root, NTY(-0.29, d.end, 0.014), U, [0, 1, 0], R.map(v => v * l));
   P.root.hidden = d.done;
   return Y;
@@ -296,19 +302,39 @@ function nightRiver(time, k) {
     spaceSprite(0, at[0] + x, at[1] + y, at[2] - a.far, at[0] + x, at[1] + y, at[2] - a.far, s, a.cold ? 1.1 : 2.9, a.cold ? 1.6 : 1.5, a.cold ? 2 : 0.5, b);
   }
 }
-const NIGHT_CUT = { even: "You've done that before. ...I haven't.", crude: "That isn't cutting. That's something you do to a person.", mid: "Nobody will ask which piece was which. Good." };
-const NIGHT_EATS = {
-  hauler: ["You eat like the next shift is standing behind you.", "It always was"],
-  fallen: ["You put the spoon down between bites. They never got that out of you.", "My mother counted"],
-  guard: ["You're done already. Somebody once gave you four minutes.", "Three. And you stood"],
-  thief: ["Your arm is round the bowl. Nobody here will take it.", "I know. It doesn't"],
-  choir: ["You waited, before the first bite. Whom for?", "Forty of us. The last one served"],
-  tinker: ["You looked at the ring under the pot before you looked at the food.", "It hums a little flat"],
-};
-const NIGHT_WHY = { debt: ["I owed money. It never felt like choosing", "No. It wouldn't. I've set those rates. I never thought about the other end of them."], blame: ["Something broke. They wrote my name under it", "...And did you break it? No. Don't tell me. I know how that paper gets written."], chosen: ["I wanted a door that opens both ways", "And you sit in a tin with me. ...I'm sorry. It's a good thing to have wanted."] }; // prettier-ignore
+const NIGHT_WHY = { debt: ["I became a runner because I owed money", "Then we both have debts. Mine isn't money."], blame: ["I became a runner because they blamed me", "They'll blame me too, some day. They won't be wrong."], chosen: ["I became a runner because I wanted out", "And now you sit in a tin with me. I'm glad you do."] }; // prettier-ignore
+// THE SOUP, IN FOUR STEPS: cut, stir, share, eat. Each is one key, which always stands on the screen, with the way to get up beside it (NIGHT.ask; F, or a
+// step you keep up for half a second). What you don't do, he does after a while. Get up in the middle and it waits for you.
+const NIGHT_CUTS = 5, NIGHT_PIECE = 0.23 / (NIGHT_CUTS + 1), NIGHT_IDLE = 26; // prettier-ignore
+const nightStirHand = d => handTouch(1, { at: () => d.top, n: () => [NT.u[0] * -0.2 - NT.u[1] * 0.75, 0.35, NT.u[1] * -0.2 + NT.u[0] * 0.75], form: "grip", along: () => [NT.u[0] * 0.8, 0.1, NT.u[1] * 0.8] }, 0.6);
+const nightHeld = () => !!KEYS.KeyE || !!STAGE.key || padHeld(2) || padHeld(0);
+// where slice i comes to lie: three on the board, two on top of them, the last one where the root ended
+const nightSliceAt = i => (i < NIGHT_CUTS ? [0.124 - (i % 3) * 0.05, 0.0145 + (i > 2 ? NIGHT_PIECE + 0.001 : 0)] : [-0.09, 0.0145]);
+// the slices, falling over on their sides (s 0..1): they turn round their own long edge, away from the root
+function nightSlices(d, dt) {
+  const U = nightU(), R = nightR(); // prettier-ignore
+  for (const m of d.P.slices) {
+    if (m.hidden || !m.lay) continue;
+    m.lay.s = Math.min(1, m.lay.s + dt * 3.4);
+    const s = smooth(m.lay.s), a = (s * Math.PI) / 2, c = Math.cos(a), q = Math.sin(a), [r, y] = m.lay.to, w = NIGHT_PIECE - 0.001; // prettier-ignore
+    // (upright: it runs along the board from m.lay.k. Flat: its cut face up, its middle over r)
+    const at = NTY(-0.29, lerp(m.lay.k, r + 0.0235, s), lerp(0.0145, y, s) + Math.sin(Math.PI * s) * 0.012);
+    nightLay(m, at, U, [-R[0] * q, c, -R[2] * q], [R[0] * c * w, q * w, R[2] * c * w]);
+    m.lay.f = [at, w];
+  }
+}
+function nightCutOne(d) {
+  const i = d.cuts, m = d.P.slices[i]; // prettier-ignore
+  sfx("nightchop", d.P.board.at, 0.9);
+  m.hidden = false;
+  m.lay = { s: 0, k: d.next, to: nightSliceAt(i) };
+  d.cuts++;
+  d.cutTo = d.next;
+  d.next -= NIGHT_PIECE;
+}
 
 const NIGHT_POT_ROW = {
-  // he has set out what there is, and looks at it
+  // he has found something to cook, sits down with it and waits for you
   call(d, t, dt, once, J) {
     const m = nightMan();
     once("man", () => {
@@ -316,397 +342,226 @@ const NIGHT_POT_ROW = {
       nightTable();
       NIGHT.L = PLACE.night;
       NIGHT.making = nightPotThings(d);
-      d.k = 0.115;
-      d.end = -0.115;
-      d.up = 1;
+      Object.assign(d, { cuts: 0, cutTo: 0.115, next: 0.115 - NIGHT_PIECE, k: 0.115 - NIGHT_PIECE, end: -0.115, up: 1, a: 0, turned: 0 });
       crossManDo("bench");
     });
     if (d.P && d.P.puffs && NIGHT.L) once("lit", () => {
       nightKnife(d);
+      d.lay = 1;
+      nightKnifeDown(d, 9);
       nightTurn(d.P.lamp, d.P.lamp.at, 0);
-      nightLay(d.P.spoon, NTP(-0.17, -0.06, 0.008), [0, 1, 0], [NT.u[0] * 0.3 + -NT.u[1], 0, NT.u[1] * 0.3 + NT.u[0]].map(v => v * 0.96), [NT.u[0], 0, NT.u[1]]);
+      nightSpoon(d, 0);
       NIGHT.L.table.on = 1;
-      const it = nightItem("ntin", "ntin", NTP(-0.12, 0.24, 0.05));
-      for (let i = 0; i < 3; i++) nightItem("nbowl" + i, "nbowl", [-5.2 - i * 0.02, 0.44 + i * 0.03, 1.94]);
+      for (let i = 0; i < 3; i++) nightItem("nbowl" + i, "nbowl", NTP(0.06, 0.38, 0.031 * i + 0.001));
       sfx("rattle", d.P.pot.at, 0.7);
-      (crossManDo(null), actorRun("man", [...crossSeatSteps(m, NT.man), ["set", "leanWant", 0.12], ["grab", 1, "ntin", 0.7], ["hold", 1, [-0.06, 0.2, 0.3], [0.7, 0.2, 0.6], [0.6, 0, -0.7], 0.6, 0.6], ["look", () => it.F.p]]));
+      (crossManDo(null), actorRun("man", [...crossSeatSteps(m, NT.man), ["set", "leanWant", 0.1], ["all", ["lap", 0, 0.7], ["lap", 1, 0.7]], ["look", () => NTY(-0.29, 0, 0.02)]]));
     });
-    if (t > 3) once("say", () => (nightLight(0.55, 5), score("warm", 5), nightSay(m, "Runner? There's one root, some water, and a tin that won't tell me what it is.", 3.6)));
-    if (t > 26) once("again", () => nightSay(m, "It isn't getting any softer from being looked at.", 3));
-    if (t > 50) once("last", () => nightSay(m, "I'll cut it myself, then. I'm told people do.", 3));
+    // (he sits first, so that nobody climbs past your knees)
+    d.ready ||= d.was.has("lit") && ((m.sitting && m.sit > 0.95) || t > 20);
+    if (d.ready) once("say", () => (nightLight(0.55, 5), score("warm", 5), nightSay(m, "I found a root and some water. Shall we make soup?", 3.4)));
+    if (t > 34) once("again", () => nightSay(m, "Come and sit. There's enough for two.", 2.8));
   },
   sit(d, t, dt, once, J) {
-    const m = nightMan(), ready = m.sitting && m.sit > 0.95 && SCENES.items.ntin && SCENES.items.ntin.by === m; // prettier-ignore
+    const m = nightMan(), ready = m.sitting && m.sit > 0.95; // prettier-ignore
     once("sit", () => ((NIGHT.seat = true), nightSit()));
-    // (he may still be on his way: he sits down first, then puts the tin away)
-    if (ready || t > 20) once("tin", () => { if (!m.sitting) personSeated(m, NT.man); actorRun("man", [["put", 1, "ntin", NTP(0.17, 0.24, 0.051), 0, 0.8], ["lap", 1, 0.6], ["look", "you"]]); }); // prettier-ignore
-    if (!d.was.has("tin") && t > 2.8) ((d.late = (d.late || 0) + dt), (d.t = d.late > 15 ? 20.1 : 2.8));
     d.hot = true;
-    if (!d.was.has("tin")) return;
-    if (t > 3) once("say", () => nightSay(nightMan(), "You take the knife. I've been looking at it for ten minutes.", 3));
-    if (t > 4.6) (nightLook(NTY(-0.29, 0, 0.02), 1.6), once("hands", () => nightKnifeHands(d)));
-    if (t > 6) nightGo(J, "cut");
+    // (he may still be on his way)
+    if (t > 15 && !ready) once("he", () => personSeated(m, NT.man));
+    if (t < 2.6 || !ready) return;
+    once("say", () => (personLook(m, "you"), nightSay(m, "You cut. I'll keep the pot hot.", 2.4)));
+    nightGo(J, "cut");
   },
-  // the knife goes along the root by itself, slowly; it falls when you say so. So how thick a slice is, is how long you waited
+  // 1. CUT. One press, one slice; pressed again too soon it is cut as soon as the knife is up
   cut(d, t, dt, once, J) {
-    if (t > 0.1) once("hands", () => HANDS.arms[1].goal || nightKnifeHands(d));
-    d.cuts ||= [];
-    d.at0 ??= d.k;
-    if (!d.chop) d.k = Math.max(d.end + 0.012, d.k - dt * 0.017);
-    hudTell(`<b>${nightKey()}</b> Cut`, 0.25);
-    NIGHT.press = () => !d.chop && d.at0 - d.k > 0.003 && ((d.chop = 0.001), (d.did = false));
+    nightLook(NTY(-0.29, 0, 0.02), 0.4);
+    once("hands", () => nightKnifeHands(d));
+    d.lay = Math.max(0, (d.lay || 0) - dt * 2);
+    const chop = () => ((d.ask = Math.min(2, (d.ask || 0) + 1)), (d.idle = 0)); // prettier-ignore
+    d.idle = (d.idle || 0) + dt;
+    if (d.cuts < NIGHT_CUTS && !d.byHim) nightAsk("Cut", chop);
+    if (d.idle > NIGHT_IDLE && !d.byHim) (nightByHim(d, "Give it here. I'll cut."), actorRun("man", [["set", "leanWant", 0.3], ["touch", 1, () => d.grip, [0, -1, 0], 0.9, 0.5]]));
+    if (d.byHim && d.idle > NIGHT_IDLE + 1.6 && !d.chop && d.cuts < NIGHT_CUTS) ((d.ask = 1), (d.idle = NIGHT_IDLE + 0.8));
+    if (!d.chop && d.ask > 0 && !d.lay && t > 0.5 && Math.abs(d.k - d.next) < 0.002 && d.cuts < NIGHT_CUTS) ((d.ask -= 1), (d.chop = 0.001), (d.did = false));
     if (d.chop) {
       d.chop += dt;
-      d.up = d.chop < 0.07 ? 1 - d.chop / 0.07 : d.chop < 0.14 ? 0 : smooth(clamp((d.chop - 0.14) / 0.2, 0, 1));
-      if (d.chop >= 0.07 && !d.did) {
-        d.did = true;
-        sfx("nightchop", d.P.board.at, 0.9);
-        const w = d.at0 - d.k, i = d.cuts.length, m = d.P.slices[Math.min(9, i)], R = nightR(); // prettier-ignore
-        d.cuts.push(w);
-        const lay = 0.5 + 0.5 * hash(i), p = NTY(-0.29 + (hash(i * 3) - 0.5) * 0.03, 0.105 + (i % 3) * 0.013, 0.0145 + Math.floor(i / 3) * 0.009); // (it falls over, flat side up) // prettier-ignore
-        m.hidden = false;
-        m.lay = [p, w, lay];
-        nightLay(m, p, nightU(), R.map(v => v), [0, Math.max(0.004, w), 0]);
-        d.at0 = d.k;
-      }
-      if (d.chop > 0.34) d.chop = 0;
+      d.up = d.chop < 0.1 ? 1 - smooth(d.chop / 0.1) : d.chop < 0.17 ? 0 : smooth(clamp((d.chop - 0.17) / 0.25, 0, 1));
+      if (d.chop >= 0.1 && !d.did) ((d.did = true), nightCutOne(d));
+      if (d.chop > 0.42) d.chop = 0;
+    } else if (d.cuts < NIGHT_CUTS) d.k = Math.max(d.next, d.k - dt * 0.11);
+    if (d.cuts >= NIGHT_CUTS && !d.chop && !d.done) {
+      // (what is left of the root is the last piece)
+      d.done = true;
+      Object.assign(d.P.slices[NIGHT_CUTS], { hidden: false, lay: { s: 0, k: d.end, to: nightSliceAt(NIGHT_CUTS) } });
+      d.cuts++;
+      d.doneT = t;
     }
     nightKnife(d);
-    if (!d.chop && (d.cuts.length >= 9 || d.k <= d.end + 0.0125)) {
-      const w = d.cuts, a = w.reduce((n, v) => n + v, 0) / w.length, s = Math.sqrt(w.reduce((n, v) => n + (v - a) ** 2, 0) / w.length) / a; // prettier-ignore
-      d.cutWas = w.length < 5 || s > 0.55 ? "crude" : s < 0.26 ? "even" : "mid";
-      nightGo(J, "board");
-    }
+    nightSlices(d, dt);
+    if (d.done && t > d.doneT + 0.45) nightGo(J, "tip");
   },
-  // your two hands take the board by its edges
-  board(d, t, dt, once, J) {
-    once("free", () => ((d.done = true), nightKnife(d), nightSay(nightMan(), NIGHT_CUT[d.cutWas], 3), handFree(1, 0.4), handFree(-1, 0.4)));
-    nightKnifeDown(d, dt);
-    if (t > 0.5) once("act", () => nightDo("Tip it into the pot", { secs: 0.4, most: 14, done: k => ((d.byHim = !k), k || nightSay(nightMan(), "In with it, then.", 1.8), nightGo(J, "tip")) }));
-  },
-  // board up, and all of it into the pot
+  // your two hands take the board by its edges, and all of it goes into the pot. This runs by itself, also when you got up
   tip(d, t, dt, once, J) {
+    nightSlices(d, 0);
+    const sit = NIGHT.seat && !d.byHim;
+    once("free", () => { if (sit) (handFree(1, 0.35), handFree(-1, 0.35)); d.knifeT = 0; });
     nightKnifeDown(d, dt);
-    const go = smooth(clamp((t - 0.7) / 0.9, 0, 1)) * (1 - smooth(clamp((t - 3) / 0.8, 0, 1))), a = 0.95 * smooth(clamp((t - 1.5) / 0.5, 0, 1)) * (1 - smooth(clamp((t - 2.9) / 0.5, 0, 1))); // prettier-ignore
+    const go = smooth(clamp((t - 0.9) / 1, 0, 1)) * (1 - smooth(clamp((t - 3.3) / 0.9, 0, 1))), a = 0.95 * smooth(clamp((t - 1.8) / 0.6, 0, 1)) * (1 - smooth(clamp((t - 3.1) / 0.6, 0, 1))); // prettier-ignore
     const p = NTY(-0.29 + 0.17 * go, 0.12 * go, 0.225 * go), U = nightU(), R = nightR(), x = [U[0] * Math.cos(a), -Math.sin(a), U[2] * Math.cos(a)], y = [U[0] * Math.sin(a), Math.cos(a), U[2] * Math.sin(a)]; // prettier-ignore
     nightLay(d.P.board, p, x, y, R);
     const edge = q => () => { const M = d.P.board.mat; return [0, 1, 2].map(i => M[12 + i] - M[i] * 0.05 + M[4 + i] * 0.004 + M[8 + i] * 0.156 * q); }; // prettier-ignore
-    if (d.byHim) once("his", () => actorRun("man", [["set", "leanWant", 0.3], ["touch", 1, NTY(-0.2, 0.12, 0.03), nightDown, 0.4], ["wait", 2.6], ["lap", 1, 0.6], ["set", "leanWant", 0.1]]));
-    if (t > 0.35 && !d.byHim) once("grip", () => { for (const s of [-1, 1]) handTouch(s, { at: edge(s), n: () => R.map((v, i) => v * s + (i === 1 ? 0.25 : 0)), form: "take", along: () => [...U] }, 0.35); }); // prettier-ignore
-    const cuts = d.cuts.length;
+    if (d.byHim) once("his", () => actorRun("man", [["set", "leanWant", 0.3], ["touch", 1, NTY(-0.2, 0.12, 0.03), nightDown, 0.4], ["wait", 2.8], ["lap", 1, 0.6], ["set", "leanWant", 0.1], ["look", "you"]]));
+    else if (sit && t > 0.45) once("grip", () => { for (const s of [-1, 1]) handTouch(s, { at: edge(s), n: () => R.map((v, i) => v * s + (i === 1 ? 0.25 : 0)), form: "take", along: () => [...U] }, 0.4); }); // prettier-ignore
+    const o = NTY(-0.29, 0, 0);
     d.P.slices.forEach((m, i) => {
-      if (m.hidden || i >= cuts) return;
-      const [q, w] = m.lay, off = [0, 1, 2].map(j => q[j] - NTY(-0.29, 0, 0)[j]), f = off[0] * U[0] + off[2] * U[2], r = off[0] * R[0] + off[2] * R[2], gone = 2 + i * 0.1; // prettier-ignore
-      const slide = Math.max(0, t - gone) * 0.5, at = [0, 1, 2].map(j => p[j] + x[j] * (f + slide) + y[j] * off[1] + R[j] * r * (1 - Math.min(1, slide * 5) * 0.7)); // prettier-ignore
+      if (m.hidden || !m.lay) return;
+      const [q, w] = m.lay.f, off = [0, 1, 2].map(j => q[j] - o[j]), f = off[0] * U[0] + off[2] * U[2], r = off[0] * R[0] + off[2] * R[2]; // prettier-ignore
+      const slide = Math.max(0, t - 2.3 - (i > 2 && i < NIGHT_CUTS ? 0 : 0.12) - (i % 3) * 0.07) * 0.5, at = [0, 1, 2].map(j => p[j] + x[j] * (f + slide) + y[j] * off[1] + R[j] * r * (1 - Math.min(1, slide * 5) * 0.7)); // prettier-ignore
       if (slide > 0.11) return void ((m.hidden = true), nightDrop(d.P.drops[i % 4], [d.P.pot.at[0] + 0.02 * (i % 3 - 1), at[1], d.P.pot.at[2]], d.P.pot.at[1] + 0.08, 0, () => sfx("nightplop", d.P.pot.at, 0.7), 1.3)); // prettier-ignore
-      nightLay(m, at, x, R, y.map(v => v * Math.max(0.004, w)));
+      nightLay(m, at, x, R.map(v => -v), y.map(v => v * w));
     });
-    if (t > 0.6 && t < 3) nightLook(d.P.pot.at, 0.5);
-    if (t > 2.6) once("stew", () => ((d.P.soup.hidden = true), (d.P.stew.hidden = false)));
-    if (t > 3.9) once("off", () => (handFree(1, 0.4), handFree(-1, 0.4)));
-    if (t > 4.5) nightGo(J, "stir");
+    if (sit) nightLook(d.P.pot.at, 0.4);
+    if (t > 2.9) once("stew", () => ((d.P.soup.hidden = true), (d.P.stew.hidden = false)));
+    if (t > 4.3) once("off", () => (handFree(1, 0.4), handFree(-1, 0.4)));
+    if (t > 4.8) nightGo(J, "stir");
   },
-  // as long as you hold it, your hand goes round. Let go, and it sticks
+  // 2. STIR. Hold the key, or press it now and then: each press is a good turn
   stir(d, t, dt, once, J) {
-    once("take", () => { d.a ??= 0; d.w = d.still = 0; d.turned ??= 0; d.burnt ||= 0; handTouch(1, { at: () => d.top, n: () => [NT.u[0] * -0.2 - NT.u[1] * 0.75, 0.35, NT.u[1] * -0.2 + NT.u[0] * 0.75], form: "grip", along: () => [NT.u[0] * 0.8, 0.1, NT.u[1] * 0.8] }, 0.7); }); // prettier-ignore
-    if (t > 0.6) once("act", () => nightDo("Stir", { secs: 1e6, tick: (k, on) => (d.stirs = on) }));
-    const keys = d.stirs ? 5.2 : 0;
-    d.w += (Math.min(6.2, keys) - d.w) * Math.min(1, dt * 5);
-    d.a += d.w * dt;
-    d.turned += d.w * dt;
-    d.still = d.w < 0.6 ? d.still + dt : 0;
-    nightSpoon(d, smooth(clamp(t / 0.7, 0, 1)));
+    const m = nightMan();
+    once("him", () => ((d.byHim = false), (d.idle = 0), (d.in = 0), (d.w = 0)));
+    once("hands", () => nightStirHand(d));
+    d.in = Math.min(1, d.in + dt * 1.4);
+    nightSpoon(d, smooth(d.in));
     nightLook([d.P.pot.at[0], d.P.pot.at[1] + 0.06, d.P.pot.at[2]], 0.4);
-    if (Math.floor(d.turned / 3.1) !== Math.floor((d.turned - d.w * dt) / 3.1)) sfx("nightstir", d.P.pot.at, 0.9);
-    if (d.still > 5) {
-      ((d.still = 1.5), d.burnt++, sfx("nighthiss", d.P.pot.at, 0.7));
-      nightSay(nightMan(), d.burnt === 1 ? "It's sticking. I can smell it. I know that much." : "Runner. It's on fire, or it's about to be.", 2.6);
-    }
-    if (t > 5) once("w1", () => nightSay(nightMan(), "Where I lived it came through a hatch in the wall. Hot. With a lid on.", 3.4));
-    if (t > 11) once("w2", () => nightSay(nightMan(), "I was a grown man before I asked what was behind the hatch.", 3.2));
-    if (d.turned > 48 || (t > 16 && d.turned > 26) || d.burnt > 3) nightGo(J, "try");
+    if (!d.byHim) nightAsk("Stir", () => ((d.more = 1.7), (d.idle = 0)));
+    d.more = Math.max(0, (d.more || 0) - dt);
+    const on = d.in >= 1 && (d.byHim || d.more > 0 || nightHeld()); // prettier-ignore
+    d.idle = on ? 0 : d.idle + dt;
+    if (d.idle > NIGHT_IDLE) (nightByHim(d, "I can stir. You rest."), actorRun("man", [["set", "leanWant", 0.28], ["touch", 1, () => d.top, [0, -1, 0], 0.8, 0.6]]));
+    d.w += ((on ? 4.4 : 0) - d.w) * Math.min(1, dt * 5);
+    d.a += d.w * dt;
+    if (Math.floor((d.turned + d.w * dt) / 3.1) !== Math.floor(d.turned / 3.1)) sfx("nightstir", d.P.pot.at, 0.9);
+    d.turned += d.w * dt;
+    if (d.turned > 5) once("w1", () => nightSay(m, "There were eleven of us. We ate like this every night.", 3.4));
+    if (d.turned > 26) once("w2", () => nightSay(m, "I never learned to cook. Somebody else always did.", 3));
+    if (d.turned > 48) nightGo(J, "bowls");
   },
-  // the spoon comes up when you want to know
-  try(d, t, dt, once, J) {
-    nightSpoon(d, 1);
-    once("act", () => nightDo("Taste it", { secs: 0.4, most: 12, done: k => (k ? nightGo(J, "taste") : (handFree(1, 0.5), nightSay(nightMan(), "Leave it. I can see from here what it tastes of.", 3), (d.lied = false), nightGo(J, "twist"))) }));
-  },
-  taste(d, t, dt, once, J) {
-    const e = USE_CAM.eye, u = nightU(), up = smooth(clamp((t - 0.3) / 0.9, 0, 1)) * (1 - smooth(clamp((t - 2.5) / 0.7, 0, 1))); // prettier-ignore
-    nightSpoon(d, 1, up, [e[0] + u[0] * 0.2, e[1] - 0.13, e[2] + u[2] * 0.2]);
-    if (t < 2.2) nightLook([d.P.pot.at[0], d.P.pot.at[1] + 0.2, d.P.pot.at[2]], 0.3);
-    else nightLook(() => vec.add(nightMan().head(), [0, -0.1, 0]), 0.5);
-    if (t > 1.5) once("sip", () => sfx("nightsip", null, 0.8));
-    if (t > 1.8) once("look", () => (personLook(nightMan(), "you"), (nightMan().leanWant = 0.24)));
-    if (t > 3.2) once("free", () => handFree(1, 0.5));
-    if (t < 3.3) return;
-    once("talk", () => {
-      const m = nightMan(), burnt = d.burnt > 1; // prettier-ignore
-      nightTalk(m, {
-        start: "well",
-        nodes: {
-          well: { say: ["Well?"], opts: [
-            [burnt ? "It tastes of the pot" : "It tastes of warm water", "true"],
-            ["It's good", "lie", () => (d.lied = true)],
-            [burnt ? "It tastes like the scrubber smells" : "It tastes like somebody described a root to it", "joke"],
-          ] },
-          true: { say: ["Honest. That's what I was afraid of."] },
-          lie: { say: ["You held that spoon very still. I've sat in rooms where people lie for a living. You'd starve."] },
-          joke: { say: ["...Write that down. That's better than the soup."] },
-        },
-      }, () => nightGo(J, "twist")); // prettier-ignore
-    });
-  },
-  // he does not say what it is to him: he shows how small it is, and lays it before you. How much of it is your own hand
-  twist(d, t, dt, once, J) {
-    const m = nightMan(), W = SCENES.items.ntwist, at = d.P.pot.at, lies = NTP(-0.14, 0.05, 0.002); // prettier-ignore
-    nightSpoonAway(d, dt);
-    once("take", () => {
-      nightItem("ntwist", "ntwist", NTP(0.2, 0.3, -0.3), 0, { hidden: true });
-      actorRun("man", [["hold", 0, [0.02, 0.22, 0.17], [-0.7, 0.3, 0.3], [0, 0, -1], 0.7, 0.4], ["sfx", "cloth", 0.4], ["take", 0, "ntwist"], ["hold", 0, [0.07, 0.24, 0.32], [-0.5, 0.25, 0.8], [0.2, -0.7, -0.6], 0.8, 0.5], ["look", () => SCENES.items.ntwist.F.p], ["wait", 5.2], ["set", "leanWant", 0.24], ["put", 0, "ntwist", lies, 0, 0.8], ["lap", 0, 0.7], ["set", "leanWant", 0.1], ["look", "you"], ["signal", "ntw"]]); // prettier-ignore
-    });
-    if (t > 1) once("a", () => nightSay(m, "Wait. I have something.", 1.8));
-    if (t > 3.2) once("b", () => nightSay(m, "Salt. From my own table, the last evening there was one. It's been eight years in this coat.", 4.6));
-    if (t > 8.6) once("c", () => nightSay(m, "It's one pinch. You do it. From high up, my mother said. It has to fall a while, or it doesn't know it's salt.", 5));
-    if (!SCENES.flags.ntw && t < 16) return;
-    if (!W || W.by) return;
-    once("act", () => { SCENES.flags.ntw = 0; d.gone = d.hang = 0; nightDo("Let the salt fall", { secs: 1e6, most: 16, tick: (k, on) => (d.pour = on), done: () => { d.pour = false; if (!d.gone) { d.salt = "half"; nightGo(J, "salt"); } } }); }); // prettier-ignore
-    if (d.gone === undefined) return;
-    if (d.pour && !d.hold) ((d.hold = true), handTouch(1, { at: () => [W.F.p[0], W.F.p[1] + 0.012, W.F.p[2]], n: [0, 1, 0], form: "take" }, 0.35));
-    d.hang = clamp(d.hang + (d.pour || (d.gone > 0 && !d.fin) ? dt * 1.4 : -dt), 0, 1);
-    if (d.hold && (d.hang > 0 || d.fin)) { itemSet(W, vec.mix(lies, [at[0] + 0.05, at[1] + 0.4, at[2] + 0.06], smooth(d.hang)), 0); W.settle = 1; } // prettier-ignore
-    if (d.pour && d.hang > 0.95 && !d.fin) {
-      d.gone += dt / 3;
-      d.off = 0;
-      if ((d.gr = (d.gr || 0) - dt) < 0) { d.gr = 0.06; const m2 = d.P.drops[4 + ((d.gn = (d.gn || 0) + 1) % 8)]; if (m2.hidden) nightDrop(m2, [W.F.p[0] + (Math.random() - 0.5) * 0.03, W.F.p[1] - 0.01, W.F.p[2] + (Math.random() - 0.5) * 0.03], at[1] + 0.08, 0, () => d.gn % 3 === 0 && sfx("nightsalt", at, 0.5)); } // prettier-ignore
-      if (d.gone > 0.75) once("much", () => nightSay(m, "That's... yes. That's a lot of eight years.", 2.4));
-    } else if (d.gone > 0) d.off = (d.off || 0) + dt;
-    if (!d.fin && (d.gone >= 1 || d.off > 0.8)) { d.fin = t; d.pour = false; if (STAGE.act === NIGHT.act) stageActStop(); } // prettier-ignore
-    if (!d.fin || d.hang > 0) return;
-    once("fold", () => {
-      const all = d.gone > 0.8; // prettier-ignore
-      d.salt = all ? "all" : d.gone < 0.12 ? "few" : "half";
-      handFree(1, 0.5);
-      actorRun("man", [["set", "leanWant", 0.24], ["grab", 1, "ntwist", 0.7], ["set", "leanWant", 0.1], ["hold", 1, [0.0, 0.2, 0.2], [-0.5, 0.3, 0.4], [0, 0, -1], 0.7, 0.4], ["stow", 1, "ntwist"], ["sfx", "cloth", 0.3], ["lap", 1, 0.7], ["look", "you"], ["signal", "ntw"]]);
-      nightSay(m, all ? "...All of it. And the paper's empty. That's lighter than I thought." : d.salt === "half" ? "Half. Then there's another evening in it. Good." : "Nine grains. You're as bad as I am.", 3.4); // prettier-ignore
-    });
-    if (SCENES.flags.ntw || t > d.fin + 9) ((SCENES.flags.ntw = 0), nightGo(J, "bowls"));
-  },
-  // you left it to him: from as high as his arm goes, that is how his mother did it
-  salt(d, t, dt, once, J) {
-    const m = nightMan(), at = d.P.pot.at; // prettier-ignore
-    once("up", () => actorRun("man", [["set", "leanWant", 0.3], ["grab", 1, "ntwist", 0.6], ["hold", 1, [-0.05, 0.27, 0.4], [0.2, 0.2, 0.9], [0.3, -0.7, -0.3], 0.5, 0.55], ["wait", 0.5], ["look", at], ["hold", 1, [-0.06, 0.62, 0.42], [0.1, 0.35, 0.9], [0, -0.9, 0.35], 1.1, 0.55]]));
-    if (t < 6.4) nightLook(() => (t < 2.6 ? vec.add(m.arms[1].frame.p, [0, -0.06, 0]) : [at[0], at[1] + 0.26, at[2]]), 0.3);
-    if (t > 2.3) once("high", () => (hudTell("", 0.1), nightSay(m, "My mother did it from up here. She said it has to fall a while, or it doesn't know it's salt.", 4)));
-    if (t > 2.9 && t < 5.6) {
-      d.gr = (d.gr || 0) + dt;
-      if (d.gr > (d.salt === "all" ? 0.07 : 0.13)) {
-        d.gr = 0;
-        const i = 4 + ((d.gn = (d.gn || 0) + 1) % 8), g = m.arms[1].frame, m2 = d.P.drops[i]; // prettier-ignore
-        if (m2.hidden) nightDrop(m2, [lerp(g.p[0], at[0], 0.75) + (Math.random() - 0.5) * 0.04, g.p[1] - 0.05, lerp(g.p[2], at[2], 0.75) + (Math.random() - 0.5) * 0.04], at[1] + 0.08, 0, () => d.gn % 3 === 0 && sfx("nightsalt", at, 0.5));
-      }
-    }
-    if (t > 5.8) once("fold", () => { const all = d.salt === "all"; actorRun("man", [["set", "leanWant", 0.12], ["hold", 1, [-0.1, 0.22, 0.3], [0.7, 0.1, 0.5], [0, -0.6, -0.7], 0.8, 0.5], ["wait", 0.4], ["stow", 1, "ntwist"], ["sfx", "cloth", 0.3], ["lap", 0, 0.7], ["lap", 1, 0.7], ["look", "you"]]); all && nightSay(m, "And the paper's empty. That's lighter than I thought.", 2.8); }); // prettier-ignore
-    if (t > 9) nightGo(J, "bowls");
-  },
-  // he fetches the bowls and lays out three, without a thought. Then he sees it
+  // 3. SHARE. He lays out three bowls, without a thought. Then he sees it, and puts one back
   bowls(d, t, dt, once, J) {
     const m = nightMan(), lay = [NTY(-0.29, 0.02, 0.0), NTP(-0.13, 0.3, 0), NTP(-0.15, 0.03, 0)]; // prettier-ignore
-    once("go", () => {
-      for (let i = 0; i < 3; i++) itemSet(SCENES.items["nbowl" + i], NTP(0.06, 0.38, 0.031 * i + 0.001), 0);
-      actorRun("man", [["look", () => NTP(0.06, 0.38, 0.05)], ["set", "leanWant", 0.24], ["grab", 1, "nbowl2", 0.7], ["put", 1, "nbowl2", lay[0], 0, 0.8], ["sfx", "rattle", 0.3], ["grab", 1, "nbowl1", 0.7], ["put", 1, "nbowl1", lay[2], 0, 0.7], ["sfx", "rattle", 0.3], ["grab", 1, "nbowl0", 0.6], ["put", 1, "nbowl0", lay[1], 0, 0.6], ["sfx", "rattle", 0.3], ["rest", 1, 0.5], ["set", "leanWant", 0.05], ["look", lay[2]], ["wait", 2.6], ["signal", "third"]]);
-    });
+    once("free", () => NIGHT.seat && handFree(1, 0.5)); // (the spoon stays in the pot)
     nightBoard(d, t);
-    if (t > 4.4 && t < 7) nightLook(lay[2], 0.3);
-    if (SCENES.flags.third) once("talk", () => {
-      SCENES.flags.third = 0;
-      const back = [["set", "leanWant", 0.24], ["grab", 1, "nbowl1", 0.8], ["set", "leanWant", 0.05], ["hold", 1, [-0.16, 0.1, 0.26], [0.6, 0, 0.7], [0, 1, 0], 0.7, 0.3], ["wait", 1.4], ["put", 1, "nbowl1", NTP(0.06, 0.38, 0), 0, 1], ["lap", 1, 0.8]]; // prettier-ignore
-      nightTalk(m, {
-        start: "a",
-        nodes: {
-          a: { say: ["..."], opts: [
-            ["Say nothing", "quiet", () => (d.quiet = true)],
-            ["Whose is that?", "whose", () => factSet("cross.third")],
-            ["There's two of us", "two"],
-          ] },
-          quiet: { act: back, say: ["...Thank you."] },
-          whose: { act: back, say: ["Somebody who drove. He ate standing up, by the door. For six years I thought he liked it.", "I never told him to sit down. That's all it would have taken."] },
-          two: { act: back, say: ["Yes. ...Yes. I can count. It's my hands that can't."] },
-        },
-      }, () => nightGo(J, "fill")); // prettier-ignore
+    if (NIGHT.seat) nightLook(lay[2], 0.3);
+    once("go", () => {
+      const put = (n, at, s) => [["grab", 1, n, s], ["put", 1, n, at, 0, s + 0.1], ["sfx", "rattle", 0.3]]; // prettier-ignore
+      actorRun("man", [["look", () => NTP(0.06, 0.38, 0.05)], ["set", "leanWant", 0.24], ...put("nbowl2", lay[0], 0.7), ...put("nbowl0", lay[1], 0.6), ...put("nbowl1", lay[2], 0.7), ["rest", 1, 0.5], ["set", "leanWant", 0.05], ["look", lay[2]], ["wait", 2.4], ["signal", "third"], ["set", "leanWant", 0.24], ["grab", 1, "nbowl1", 0.8], ["set", "leanWant", 0.05], ["put", 1, "nbowl1", NTP(0.06, 0.38, 0), 0, 1], ["lap", 1, 0.8], ["look", "you"], ["signal", "third2"]]); // prettier-ignore
     });
+    if (SCENES.flags.third) ((SCENES.flags.third = 0), factSet("cross.third"), nightSay(m, "Three. ...There are only two of us now.", 3.2));
+    if (SCENES.flags.third2 || t > 20) ((SCENES.flags.third2 = 0), nightGo(J, "fill"));
   },
-  // five spoons of it. Yours or his: you say
+  // his bowl first, then yours
   fill(d, t, dt, once, J) {
-    once("zero", () => { d.mine ??= 0; d.his ??= 0; d.a = 1.2; });
-    if (!d.lazy) once("take", () => ((d.ladle = 0), handTouch(1, { at: () => d.top, n: () => [NT.u[0] * -0.2 - NT.u[1] * 0.75, 0.35, NT.u[1] * -0.2 + NT.u[0] * 0.75], form: "grip", along: () => [NT.u[0] * 0.8, 0.1, NT.u[1] * 0.8] }, 0.6)));
-    // (nobody ladles: he does it, one for you, one for him)
-    if (t > 16 && !d.mine && !d.his && !d.ladle && !d.lazy) ((d.lazy = true), handFree(1, 0.5), nightSay(nightMan(), "Let me.", 1.4), actorRun("man", [["set", "leanWant", 0.24], ["touch", 1, NTP(-0.02, 0.1, 0.24), [0, -0.4, -1], 0.6]]));
-    if (d.lazy && !d.ladle && d.mine + d.his < 5) Object.assign(d, { to: (d.mine + d.his) % 2 ? "his" : "mine", ladle: 0.001, poured: false });
-    const left = 5 - d.mine - d.his, busy = d.ladle > 0, to = d.to === "his" ? NTP(-0.13, 0.3, 0.1) : NTY(-0.27, 0.02, 0.1); // prettier-ignore
-    if (t > 0.8 && left && !d.ladle && !d.lazy) hudTell(PLAYWITH.now === "touch" ? "Tap: a spoon for one of you, then the other" : `<b>${nightKey()}</b> Your bowl  <b>${nightKey("F", "Y")}</b> His bowl`, 0.25);
-    NIGHT.press = second => t > 0.8 && left && !d.ladle && !d.lazy && ((d.to = PLAYWITH.now === "touch" ? ((d.mine + d.his) % 2 ? "mine" : "his") : second ? "his" : "mine"), left === 1 && d.mine * d.his === 0 && (d.to = d.mine ? "his" : "mine"), (d.ladle = 0.001), (d.poured = false));
+    once("zero", () => ((d.fed ??= 0), (d.ladle = 0), (d.idle = 0), (d.in = 1), (d.byHim = false)));
+    once("hands", () => nightStirHand(d));
+    const his = d.fed === 0, to = his ? NTP(-0.13, 0.3, 0.1) : NTY(-0.27, 0.02, 0.1), pour = () => t > 0.7 && !d.ladle && d.fed < 2 && ((d.ladle = 0.001), (d.poured = false), (d.idle = 0)); // prettier-ignore
+    if (d.fed < 2 && !d.byHim) nightAsk(d.ladle ? "" : his ? "Fill his bowl" : "Fill your bowl", () => (d.ladle ? (d.next2 = true) : pour()));
+    if (d.next2 && !d.ladle) ((d.next2 = false), pour());
+    d.idle += dt;
+    if (d.idle > NIGHT_IDLE && !d.byHim) (nightByHim(d, "Let me. You did the cutting."), actorRun("man", [["set", "leanWant", 0.24], ["touch", 1, () => d.top, [0, -1, 0], 0.7, 0.6]]));
+    if (d.byHim && d.idle > NIGHT_IDLE + 1) pour();
     if (d.ladle) {
-      d.ladle += dt * 0.9;
-      if (d.ladle > 0.55 && !d.poured) ((d.poured = true), (d[d.to] += 1), sfx("nightplop", to, 0.8), nightBowlFull(d.to === "his" ? "nbowl0" : "nbowl2"));
-      if (d.ladle >= 1.1) d.ladle = 0;
+      d.ladle += dt * 0.7;
+      if (d.ladle > 0.55 && !d.poured) ((d.poured = true), sfx("nightplop", to, 0.8), nightBowlFull(his ? "nbowl0" : "nbowl2"));
+      if (d.ladle >= 1) ((d.ladle = 0), d.fed++, d.byHim && (d.idle = NIGHT_IDLE));
     }
     const k = d.ladle ? Math.sin(Math.PI * clamp(d.ladle, 0, 1)) : 0;
-    nightSpoon(d, smooth(clamp(t / 0.6, 0, 1)), k, [to[0], to[1] + 0.03, to[2]], 0.12);
-    nightLook(vec.mix(d.P.pot.at, NTP(-0.12, -0.1, 0.05), 0.5), 0.3);
-    if (left || busy) return void (d.end1 = t);
-    once("full", () => (handFree(1, 0.4), nightSay(nightMan(), d.his > d.mine + 1 ? "That's mine? ...That's yours. No. I see what you did. All right." : d.mine > d.his + 1 ? "You were hungry. You could have said." : "Fair. You'd be amazed how rarely I've seen that done.", 3.2), factAdd("cross.friend", d.his > d.mine ? 1 : 0)));
-    nightSpoonAway(d, dt);
-    if (t > d.end1 + 1.4) nightGo(J, "hand");
+    if (d.fed < 2) {
+      nightSpoon(d, smooth(d.in), k, [to[0], to[1] + 0.03, to[2]], 0.12);
+      nightLook(vec.mix(d.P.pot.at, NTP(-0.12, -0.1, 0.05), 0.5), 0.3);
+      return void (d.end1 = t);
+    }
+    once("full", () => (handFree(1, 0.4), d.byHim || nightSay(nightMan(), "Thank you.", 1.4)));
+    nightSpoon(d, 1);
+    if (t > d.end1 + 1) nightGo(J, "eat");
   },
-  // you hand him his bowl
-  hand(d, t, dt, once, J) {
-    const m = nightMan(), it = SCENES.items.nbowl0full, from = NTP(-0.13, 0.3, 0.001), to = NTP(-0.33, 0.3, 0.13), rim = () => [it.F.p[0] - 0.05, it.F.p[1] + 0.035, it.F.p[2]]; // prettier-ignore
-    nightSpoonAway(d, dt);
-    once("his", () => actorRun("man", [["lap", 1, 0.5], ["set", "leanWant", 0.06], ["look", "you"]]));
-    once("act", () => nightDo("Hand him his bowl", { secs: 0.9, most: 9, tick: (k, on) => { if (on && !d.gives) ((d.gives = true), handTouch(1, { at: rim, n: [-1, 0.2, 0], form: "round" }, 0.3)); if (!on && d.gives && k <= 0) ((d.gives = false), handFree(1, 0.4)); if (d.gives) (itemSet(it, vec.mix(from, to, smooth(k)), 0), (it.settle = 1)); }, done: k => { d.gave = k; nightGo(J, "eat"); } })); // prettier-ignore
-  },
-  // the two of you at the little table, and the whole fleet going by in the slot. You eat it yourself, spoon by spoon
+  // 4. EAT. A press is a spoonful. The two of you at the little table, and the whole fleet going by in the slot
   eat(d, t, dt, once, J) {
-    const m = nightMan(), bowl = NTY(-0.29, 0.02, 0); // prettier-ignore
-    nightSpoonAway(d, dt);
+    const m = nightMan(), bowl = NTY(-0.29, 0.02, 0), most = 4; // prettier-ignore
     once("set", () => {
       nightItem("nhisspoon", "nspoon", NTP(-0.3, 0, 0.01), 0, { hidden: true });
-      if (d.gave) worldAfter(0.7, () => nightFree(1));
       nightEats(m, "nbowl0", "nhisspoon");
       d.P.mine = nightProp("myspoon", NTY(-0.27, 0.12, 0.01), b => ITEM_SHAPES.nspoon({ box: b }));
-      d.bite ??= 0;
-      d.bites ??= 0;
+      Object.assign(d, { bite: 0, bites: 0, eats: false, idle: 0 });
       score("warm", 2);
       // (one of the ships near enough to be a ship comes by while you eat)
       const h = PLACE.crossX && PLACE.crossX.hulls[4];
       if (h) Object.assign(h, { x: (CROSS.gone + CROSS.speed * 10) * 0.8, z: -1150, y: 128, yaw: 0.12, roll: 0.05 });
     });
-    if (t > 0.9) once("act", () => {
+    if (t > 0.5) once("hands", () => {
       handTouch(-1, { at: [bowl[0] - 0.02, bowl[1] + 0.035, bowl[2] + 0.06], n: [-0.4, 0.2, 0.9], form: "round" }, 0.5);
       handTouch(1, { at: () => d.P.mine.grip || bowl, n: () => [NT.u[0] * -0.2 - NT.u[1] * 0.75, 0.35, NT.u[1] * -0.2 + NT.u[0] * 0.75], form: "take" }, 0.5);
-      nightDo("Eat", { secs: 1e6, tick: (k, on) => (d.eats = on) });
     });
-    if (d.bites < 5) {
-      d.bite = d.eats ? d.bite + dt / 1.7 : Math.max(0, d.bite - dt * 1.4);
-      if (d.eats && d.bite > 0.55 && !d.sip) ((d.sip = true), sfx("nightsip", null, 0.8));
-      if (d.bite >= 1) { d.bite = 0; d.sip = false; if (++d.bites === 5) { const f = SCENES.items.nbowl2full, e = SCENES.items.nbowl2; f && (f.show = false); e && (itemSet(e, NTY(-0.29, 0.02, 0), 0), (e.show = true), (e.settle = 1)); if (STAGE.act === NIGHT.act) stageActStop(); d.eats = false; } } // prettier-ignore
+    d.idle += dt;
+    if (d.bites < most) {
+      nightAsk("Eat", () => ((d.idle = 0), d.eats ? (d.again = true) : (d.eats = true)));
+      if (t > 1 && (d.eats || (nightHeld() && !d.eats))) {
+        d.eats = true;
+        d.idle = 0;
+        d.bite += dt / 1.8;
+        if (d.bite > 0.5 && !d.sip) ((d.sip = true), sfx("nightsip", null, 0.8));
+        if (d.bite >= 1) {
+          Object.assign(d, { bite: 0, sip: false, eats: !!d.again, again: false });
+          if (++d.bites === most) (nightBowlEmpty("nbowl2"), (d.eats = false)); // prettier-ignore
+        }
+      }
     }
     nightMouthful(d, bowl);
-    if (t > 5 || d.bites > 0) once("bad", () => nightSay(m, d.salt === "all" ? "It's terrible. It's eight years, with a root in it." : d.burnt > 1 ? "It's terrible. It tastes of the pot." : "It's terrible.", 2.4));
-    if (t > 11 || d.bites > 2) once("more", () => nightSay(m, "Is there any more?", 2.2));
-    if ((t > 13 && d.bites > 2) || t > 24) nightGo(J, "talk");
+    if (t > 6 || d.bites > 0) once("bad", () => nightSay(m, "It's terrible.", 1.8));
+    if (t > 14 || d.bites > 2) once("more", () => nightSay(m, "Is there any more?", 2.2));
+    if (d.bites >= most) d.fullT ??= t;
+    if ((d.fullT !== undefined && t > Math.max(13, d.fullT + 2.5)) || d.idle > NIGHT_IDLE) nightGo(J, "talk");
   },
+  // the bowls are empty. He says one true thing. You can ask, tell, or let it be quiet
   talk(d, t, dt, once, J) {
-    once("eyes", () => { actorRun("man", [["stow", 1, "nhisspoon"], ["put", 0, "nbowl0full", NTP(-0.13, 0.3, 0.001), 0, 0.8], ["lap", 0, 0.6], ["lap", 1, 0.6], ["look", "you"]]); handFree(1, 0.5); handFree(-1, 0.5); nightTurn(d.P.mine, NTY(-0.24, 0.13, 0.004), 0); nightLay(d.P.mine, NTY(-0.24, 0.13, 0.004), nightR(), nightU().map(v => -v), [0, 1, 0]); }); // prettier-ignore
-    if (t > 1) once("talk", () => {
-      const m = nightMan(), E = NIGHT_EATS[fact("you.from")] || ["You eat like somebody who has been told to hurry.", "Haven't you?"], W = NIGHT_WHY[fact("you.why")]; // prettier-ignore
+    once("eyes", () => { actorRun("man", [["stow", 1, "nhisspoon"], ["put", 0, "nbowl0full", NTP(-0.13, 0.3, 0.001), 0, 0.8], ["call", () => nightBowlEmpty("nbowl0")], ["lap", 0, 0.6], ["lap", 1, 0.6], ["look", "you"]]); handFree(1, 0.5); handFree(-1, 0.5); if (d.P.mine) nightLay(d.P.mine, NTY(-0.24, 0.13, 0.004), nightR(), nightU().map(v => -v), [0, 1, 0]); }); // prettier-ignore
+    if (t > 3) once("talk", () => {
+      const m = nightMan(), W = NIGHT_WHY[fact("you.why")]; // prettier-ignore
       const lean = [["look", "you"], ["set", "leanWant", 0.2], ["wait", 2], ["set", "leanWant", 0.1]], away = [["look", nightSlot()], ["wait", 2.4], ["look", "you"]]; // prettier-ignore
       PUT_ONCE.clear();
       const asks = [
-        askOnce("npyou", "And you? You hold that spoon like a pen", "pen"),
+        askOnce("nplike", "What were the others like?", "like"),
         askOnce("npwhy", W ? W[0] : "I don't talk about how I got here", W ? "why" : "nowhy", () => factAdd("cross.friend", 1)),
-        askOnce("npafter", "What will you eat, when this is over?", "after"),
-        ["So. The tin", "tin"],
+        ["(Say nothing)", "quiet", () => PUT_ONCE.size || (d.quiet = true)],
       ];
       nightTalk(m, {
         start: "a",
         nodes: {
-          a: { act: lean, say: [E[0]], opts: [[E[1], "yes"], ["Eat your soup", "soup"]] },
-          yes: { say: ["...I only noticed. I've started noticing. It's not a comfortable habit."], opts: asks },
-          soup: { say: ["Yes. Sorry. I used to be paid to look at people."], opts: asks },
-          pen: { act: away, say: ["I signed with it more than I ate with it. Forty sheets in a morning. This ring gets heat, that ring waits.", "Nobody brought me soup from the ones that waited."], opts: asks },
+          a: { act: lean, say: ["I haven't eaten with anybody since the others died."], opts: asks },
+          like: { act: away, say: ["Loud. Clever. Always right.", "They would have laughed at this soup."], opts: asks },
           why: { act: lean, say: [W ? W[1] : ""], opts: asks },
-          nowhy: { act: lean, say: ["Then don't. I'd rather have that than a story."], opts: asks },
-          after: { act: away, say: ["Bread. Bad bread, in a loud place, with somebody who's annoyed at me.", "Not much, is it? I've been putting that evening together for years."], opts: asks },
-          tin: { act: [["grab", 1, "ntin", 0.7], ["hold", 1, [-0.05, 0.2, 0.34], [0.7, 0.2, 0.6], [0.6, 0, -0.7], 0.6, 0.6], ["look", () => SCENES.items.ntin.F.p], ["wait", 1.6], ["put", 1, "ntin", NTP(-0.03, -0.13, 0.051), 0, 0.9], ["lap", 1, 0.6], ["look", "you"]], say: ["Somebody hid it behind the pump. You don't hide a bad tin.", "I think it's fruit. I've decided it's fruit. Go on. You have the knife."] },
+          nowhy: { act: lean, say: ["Then don't. We can just sit."], opts: asks },
+          quiet: { act: away, say: ["..."] },
         },
-      }, () => nightGo(J, "tin")); // prettier-ignore
+      }, () => TALK.left || nightGo(J, "lights")); // prettier-ignore
     });
-  },
-  tin(d, t, dt, once, J) {
-    const it = SCENES.items.ntin, at = it.F.p; // prettier-ignore
-    if (it.by || t < 1.2) return void (d.t = Math.min(d.t, 1.19));
-    once("take", () => ((d.pry = 0), (d.pryT = 0), nightLay(d.P.lid, [at[0], at[1] + 0.0515, at[2]], [1, 0, 0], [0, 1, 0], [0, 0, 1]), (d.P.lid.hidden = false), handTouch(-1, { at: () => [at[0] - NT.u[0] * 0.02 + NT.u[1] * 0.047, at[1] + 0.01, at[2] - NT.u[1] * 0.02 - NT.u[0] * 0.047], n: () => [NT.u[1], 0, -NT.u[0]], form: "round", along: () => [NT.u[0], 0.1, NT.u[1]] }, 0.5), handTouch(1, { at: () => d.grip, n: () => [-NT.u[1] * 0.6, 0.8, NT.u[0] * 0.6], form: "grip", along: () => [NT.u[1] * 0.8, 0.3, -NT.u[0] * 0.8] }, 0.6)));
-    nightLook([at[0], at[1] + 0.03, at[2]], 0.3);
-    d.pryT = Math.max(0, d.pryT - dt * 3);
-    // (the blade under the rim: it comes in from the right)
-    const go = smooth(clamp((t - 1.2) / 0.7, 0, 1)), a = -0.5 + d.pry * 0.1 + d.pryT * 0.28, U = nightU(), R = nightR(), w = R.map((v, i) => -v * 0.8 + U[i] * 0.6), x = w.map(v => v * Math.cos(a)); // prettier-ignore
-    x[1] = Math.sin(a) * 0.5;
-    const l = len3(...x), X = x.map(v => v / l), Y = vec.unit(vec.sub([0, 1, 0], X.map(v => v * X[1]))), Z = vec.cross(X, Y), tip = [at[0] + R[0] * 0.042, at[1] + 0.05, at[2] + R[2] * 0.042], p = tip.map((v, i) => v - X[i] * 0.165 + (i === 1 ? 0.06 * (1 - go) : 0)); // prettier-ignore
-    nightLay(d.P.knife, p, X, Y, [...Z]);
-    d.grip = p.map((v, i) => v - X[i] * 0.02 + Y[i] * 0.015);
-    if (t > 15 && d.pry < 3 && t > (d.popped || 0) + 1.1) NIGHT.press && ((d.pry += 1), (d.pryT = 1), (d.popped = t), sfx("nightpry", at, 0.8)); // (it gives in the end)
-    if (t > 1.9 && d.pry < 3) hudTell(`<b>${nightKey()}</b> Pry it open`, 0.25);
-    NIGHT.press = () => t > 1.9 && d.pry < 3 && d.pryT < 0.2 && (d.pry++, (d.pryT = 1), (d.popped = t), sfx("nightpry", at, 0.8));
-    const M = d.P.lid.mat;
-    M[13] = at[1] + 0.0515 + d.pry * 0.0022 + d.pryT * 0.002;
-    if (d.pry >= 3 && t > d.popped + 0.35) nightGo(J, "white");
-  },
-  // it is full of salt, to the brim
-  white(d, t, dt, once, J) {
-    const m = nightMan(), at = SCENES.items.ntin.F.p; // prettier-ignore
-    once("open", () => {
-      sfx("cellIn", at, 0.5);
-      nightTurn(d.P.white, at, 0.4);
-      d.P.white.hidden = false;
-      NIGHT.laugh = 0;
-      personLook(m, at);
-      m.leanWant = 0.3;
-      score("none", 0.4);
-    });
-    const o = smooth(clamp(t / 0.5, 0, 1)), p = NTP(-0.13, -0.02, 0.004 + 0.05 * (1 - o)); // prettier-ignore
-    nightTurn(d.P.lid, vec.mix([at[0], at[1] + 0.06, at[2]], p, o), 0.5);
-    nightKnifeDown(d, dt);
-    if (t > 0.4) once("off", () => (handFree(1, 0.5), handFree(-1, 0.8)));
-    if (t < 2.7) nightLook(at, 0.3);
-    if (t > 2) once("dip", () => actorRun("man", [["touch", 1, [at[0], at[1] + 0.07, at[2]], nightDown, 0.7, 0.4], ["wait", 0.35], ["hold", 1, [-0.02, 0.46, 0.17], [0.2, 0.75, -0.3], [0, 0.2, -1], 0.7, 0.4], ["wait", 0.5], ["call", () => sfx("nightsip", m.pos, 0.3)]]));
-    if (t > 2.8 && t < 9.5) nightLook(() => vec.add(m.head(), [0, -0.1, 0]), 0.3);
-    if (t > 4.6) once("word", () => (personLook(m, "you"), nightSay(m, "...It's salt.", 1.6)));
-    if (t > 7) once("laugh", () => {
-      // he laughs, once, for the first time anybody here has seen: his hand goes over his eyes
-      NIGHT.laugh = 5.4;
-      factAdd("cross.friend", 1);
-      actorRun("man", [["look", null], ["hold", 1, [-0.05, 0.49, 0.16], [0.75, 0.55, -0.1], [0, 0, -1], 0.6, 0.2], ["wait", 4.6], ["hold", 1, [-0.1, 0.3, 0.26], [0.6, 0.4, 0.5], [0, -0.3, -0.9], 0.8, 0.4], ["lap", 1, 0.8], ["look", "you"]]);
-      sfx("nightlaugh", m.head(), 1);
-    });
-    if (t > 9.4) once("laugh2", () => sfx("nightlaugh", m.head(), 0.8));
-    if (t > 13.4) once("talk", () => {
-      const pinch = [["touch", 1, [at[0], at[1] + 0.07, at[2]], nightDown, 0.8, 0.4], ["wait", 0.3], ["hold", 1, [-0.06, 0.24, 0.3], [0.6, 0.2, 0.6], [0, -0.6, -0.7], 0.8, 0.5], ["call", () => ((SCENES.items.ntwist.show = true), itemTake(SCENES.items.ntwist, m, 1), (SCENES.items.ntwist.settle = 1))], ["wait", 0.9], ["hold", 1, [-0.12, 0.2, 0.5], [0.1, 0.1, 1], [0, 1, 0], 0.8, 0.35]]; // prettier-ignore
-      nightTalk(m, {
-        start: "a",
-        nodes: {
-          a: { say: ["Eight years. One pinch. In my coat. And it was behind the pump."], opts: [
-            ["From how high does a whole tin have to fall?", "high"],
-            ["I liked yours better", "better"],
-            ["Say nothing. Hold out your bowl", "bowl"],
-          ] },
-          high: { say: ["Don't. ...Don't, I'll start again."] },
-          better: { say: ["So did I. That's what's so stupid about it."] },
-          bowl: { say: ["Careful. We're rich now."] },
-        },
-      }, () => nightGo(J, "gift")); // prettier-ignore
-    });
-  },
-  // he holds it out to you across the table
-  gift(d, t, dt, once, J) {
-    const m = nightMan(), at = SCENES.items.ntin.F.p, W = SCENES.items.ntwist; // prettier-ignore
-    once("pinch", () => actorRun("man", [["touch", 1, [at[0], at[1] + 0.07, at[2]], nightDown, 0.8, 0.4], ["wait", 0.3], ["hold", 1, [-0.06, 0.24, 0.3], [0.6, 0.2, 0.6], [0, -0.6, -0.7], 0.8, 0.5], ["call", () => ((W.show = true), itemTake(W, m, 1), (W.settle = 1))], ["wait", 0.9], ["hold", 1, [-0.12, 0.2, 0.5], [0.1, 0.1, 1], [0, 1, 0], 0.8, 0.35], ["signal", "ngift"]])); // prettier-ignore
-    if (t > 0.8) once("a", () => nightSay(m, "Here. A new one. You carry it, this time. Then one of us has some. Whatever happens to the coat.", 5));
-    if (SCENES.flags.ngift) once("act", () => { SCENES.flags.ngift = 0; nightDo("Take it", { at: () => W.F.p, near: 1.6, secs: 0.3, most: 11, done: k => { d.took = k; d.tookT = d.t; if (k) return factSet("cross.salt"), nightGive(d), worldAfter(1.2, () => nightSay(m, "I haven't laughed since... No. I'll leave it at that. I haven't laughed.", 4)); actorRun("man", [["put", 1, "ntwist", NTP(-0.15, 0.06, 0.002), 0, 0.9], ["lap", 1, 0.7]]); nightSay(m, "Then I put it here, and it's nobody's. And it'll be gone by morning, and you'll look at the ceiling.", 4.4); } }); }); // prettier-ignore
-    if (d.tookT && t > d.tookT + 5.6) nightGo(J, "lights");
-    else if (t > 30) nightGo(J, "lights");
   },
   // the slot, and what goes by in it
   lights(d, t, dt, once, J) {
     const m = nightMan();
     once("look", () => (personLook(m, nightSlot()), score("warm", 3)));
     if (t < 5) nightLook(nightSlot(), 0.3);
-    if (t > 1.6) once("say", () => nightSay(m, "Look at them all. Every one of those is somebody's supper.", 3.6));
-    if (t > 6) once("say2", () => nightSay(m, fact("cross.third") ? "Next time you see me let somebody stand by the door, say something." : "Go on. I'll wash them. I've read how it's done.", 3.4));
-    if (t > 9.5) once("end", () => J.end(d.quiet && !d.lied ? "quiet" : "shared"));
+    if (t > 2.5) once("say", () => nightSay(m, "Look at them all. Every light is somebody's supper.", 3.4));
+    if (t > 8) once("say2", () => nightSay(m, "I'll wash up. You did the cutting.", 2.6));
+    if (t > 11) once("end", () => J.end(d.quiet ? "quiet" : "shared"));
   },
 }; // prettier-ignore
+// this step's key, drawn every frame it is good for (js/10-main.js, drawNow). "": nothing to press just now, but you can still get up
+const nightAsk = (say, press) => ((NIGHT.ask = say), (NIGHT.press = press));
+// you didn't: he takes over
+function nightByHim(d, words) {
+  d.byHim = true;
+  for (const s of [-1, 1]) handFree(s, 0.5);
+  nightSay(nightMan(), words, 2.2);
+}
 const nightSlot = () => [-2.35, 1.5, -2.6];
 // the spoon in the pot (in: 0 lying, 1 in it); up: on its way to p, tipped by `tip`
 function nightSpoon(d, k, up = 0, p = null, tip = 0) {
@@ -720,11 +575,11 @@ function nightSpoon(d, k, up = 0, p = null, tip = 0) {
   d.top = [0, 1, 2].map(i => foot[i] + way[i] * 0.17);
   d.foot = foot;
 }
-const nightSpoonAway = (d, dt) => ((d.awayK = Math.min(1, (d.awayK || 0) + dt * 1.6)), nightSpoon(d, 1 - smooth(d.awayK)));
-// the knife laid down beside the board
+// the knife laid down beside the board: where, and on its way there
+const nightKnifeLies = () => ({ p: NTP(-0.17, 0.17, 0.006), x: nightU(), y: nightR().map(v => -v) });
 function nightKnifeDown(d, dt) {
-  const M = d.P.knife.mat, to = NTP(-0.19, 0.1, 0.002), U = nightU(), k = 1 - Math.exp(-dt * 7), x = vec.unit(vec.mix([M[0], M[1], M[2]], U, k)), R = nightR(), y = vec.unit(vec.mix([M[4], M[5], M[6]], R.map(v => -v), k)); // prettier-ignore
-  nightLay(d.P.knife, vec.mix([M[12], M[13], M[14]], to, k), x, y, vec.unit(vec.cross(x, y)));
+  const M = d.P.knife.mat, D = nightKnifeLies(), k = 1 - Math.exp(-dt * 7), x = vec.unit(vec.mix([M[0], M[1], M[2]], D.x, k)), y = vec.unit(vec.mix([M[4], M[5], M[6]], D.y, k)); // prettier-ignore
+  nightLay(d.P.knife, vec.mix([M[12], M[13], M[14]], D.p, k), x, y, vec.unit(vec.cross(x, y)));
 }
 // the board goes from before you to stand against the wall
 function nightBoard(d, t) {
@@ -738,6 +593,14 @@ function nightBowlFull(name) {
   itemSet(f, it.F.p, 0);
   it.show = false;
 }
+function nightBowlEmpty(name) {
+  const f = SCENES.items[name + "full"], e = SCENES.items[name]; // prettier-ignore
+  if (!f || !e || !f.show) return;
+  itemSet(e, [...f.F.p], 0);
+  f.show = false;
+  e.show = true;
+  e.settle = 1;
+}
 // your spoon: d.bite 0 in the bowl, half way at your mouth, 1 back in the bowl
 function nightMouthful(d, bowl) {
   const e = USE_CAM.eye, u = nightU(), r = nightR(), k = smooth(clamp(Math.sin(Math.PI * clamp(d.bite * 1.1 - 0.05, 0, 1)) * 1.25, 0, 1)); // prettier-ignore
@@ -747,20 +610,21 @@ function nightMouthful(d, bowl) {
   nightLay(d.P.mine, p, x, y, z);
   d.P.mine.grip = p.map((v, i) => v - y[i] * 0.01);
 }
-const nightFree = s => handFree(s, 0.4);
 function nightKnifeHands(d) {
   handTouch(1, { at: () => d.grip, n: () => [-NT.u[1] * 0.45, 0.9, NT.u[0] * 0.45], form: "grip", along: () => [NT.u[1], 0.15, -NT.u[0]] }, 0.7);
   handTouch(-1, { at: () => NTY(-0.29, d.end - 0.012, 0.06), n: [0, 1, 0], form: "take" }, 0.7);
 }
-// you may get up from it at any time. It waits for you, not for ever
+// you may get up from it at any time, also in the middle of a talk. It waits for you
 function nightRise() {
   const J = NIGHT.J;
-  if (TALK.on || !J || !BODY.pose || BODY.pose.t < 2.3) return;
+  if (!J || !BODY.pose || BODY.pose.t < 2.3) return;
   if (NIGHT.act && STAGE.act === NIGHT.act) stageActStop();
   NIGHT.act = NIGHT.press = null;
+  NIGHT.ask = "";
   NIGHT.seat = false;
   for (const s of [-1, 1]) handFree(s, 0.35);
-  if (J.id === "pot") ((J.d.rose = 0), hudTell("", 0.1));
+  if (J.id === "pot") J.d.rose = 0;
+  if (TALK.on) ((TALK.left = true), talkShut(), (TALK.left = false));
   crossSitUp();
 }
 function nightBack(J) {
@@ -769,18 +633,40 @@ function nightBack(J) {
   delete d.rose;
   NIGHT.seat = true;
   // (your hands go back to where they were)
-  for (const n of ["hands", "grip", "take", "act"]) d.was.delete(n);
+  d.was.delete("hands");
   nightSit();
+  if (d.step === "talk") nightGo(J, "lights");
 }
-// how it goes on without you
+// how it goes on without you: what runs by itself runs on, your own work lies there and waits
+const NIGHT_KEPT = { like: 150, late: 14 };
 function nightAway(J, dt) {
-  const d = J.d, m = nightMan(), late = ["talk", "tin", "white", "gift", "lights"].includes(d.step), was = d.rose, at = s => was <= s && d.rose > s; // prettier-ignore
+  const d = J.d, m = nightMan(), late = ["talk", "lights"].includes(d.step), was = d.rose, at = s => was <= s && d.rose > s, once = (n, g) => !d.was.has(n) && (d.was.add(n), g()); // prettier-ignore
   d.rose += dt;
-  if (at(3)) nightSay(m, late ? "Go on. I'll sit a while." : "It'll keep. Not long.", 2.4);
-  if (at(late ? 12 : 45)) {
-    if (!late) nightSay(m, "I finished it. I'm sorry. It was getting cold.", 3);
-    if (late) nightSay(m, "I'll wash them. I've read how it's done.", 2.8);
-    J.end(late ? (d.quiet && !d.lied ? "quiet" : "shared") : "left");
+  // (a chop, a ladle or a spoonful that was on its way comes to its end)
+  if (d.step === "cut") {
+    d.chop = 0;
+    d.up = Math.max(0, d.up - dt * 3);
+    d.lay = Math.min(1, (d.lay || 0) + dt * 2);
+    nightKnife(d);
+    nightSlices(d, dt);
+  } else if (d.step === "stir" || d.step === "fill") {
+    if (d.ladle) d.ladle = Math.max(0, (d.ladle > 0.5 ? 1 - d.ladle : d.ladle) - dt * 0.9);
+    const to = d.fed ? NTY(-0.27, 0.02, 0.1) : NTP(-0.13, 0.3, 0.1);
+    nightSpoon(d, smooth(d.in || 0), d.ladle ? Math.sin(Math.PI * d.ladle) : 0, to, 0.12);
+  } else if (d.step === "eat" && d.P.mine) {
+    d.bite = d.bite > 0.5 ? Math.min(1, d.bite + dt * 2) : Math.max(0, d.bite - dt * 2);
+    if (d.bite >= 1) d.bite = 0;
+    d.eats = d.again = false;
+    nightMouthful(d, NTY(-0.29, 0.02, 0));
+  } else if (d.step === "tip" || d.step === "bowls") {
+    d.t += dt;
+    NIGHT_POT_ROW[d.step](d, d.t, dt, once, J);
+  }
+  if (at(2)) nightSay(m, late ? "Go on. I'll sit a while." : "I'll keep it warm.", 2);
+  if (!late && at(70)) nightSay(m, "It's still warm. Come and eat.", 2.4);
+  if (at(late ? NIGHT_KEPT.late : NIGHT_KEPT.like)) {
+    nightSay(m, late ? "I'll wash up." : "I ate mine. I put the lid on yours.", 2.6);
+    J.end(late ? (d.quiet ? "quiet" : "shared") : "left");
   }
 }
 // the two of them eat: the bowl in the left hand, the spoon goes from it to the mouth and back. Then the one sees the other, and both look out
@@ -788,23 +674,10 @@ function nightEats(p, bowl, spoon) {
   const full = SCENES.items[bowl + "full"] || SCENES.items[bowl], b = full.name, man = p.id === "man", down = ["look", () => full.F.p], up = ["look", "you"]; // prettier-ignore
   p.leanWant = 0.14;
   const dip = ["hold", 1, [-0.02, 0.215, 0.33], [0.55, -0.35, 0.6], [0.35, -0.6, -0.5], 0.6, 0.55], lift = ["hold", 1, [-0.06, 0.4, 0.27], [0.5, 0.25, -0.1], [0.2, -0.75, -0.6], 0.7, 0.55]; // prettier-ignore
-  const start = [["take", 0, b], ["take", 1, spoon], down, ["all", ["hold", 0, [0.03, 0.17, 0.31], [-0.45, 0.1, 0.85], [0, 1, 0], 0.05, 0.25], dip]]; // prettier-ignore
+  const start = [down, ["set", "leanWant", 0.24], ["grab", 0, b, 0.8], ["set", "leanWant", 0.14], ["take", 1, spoon], ["all", ["hold", 0, [0.03, 0.17, 0.31], [-0.45, 0.1, 0.85], [0, 1, 0], 0.8, 0.25], dip]]; // prettier-ignore
   actorRun(p.id, [...start, ...(man
     ? [["wait", 0.9], lift, ["wait", 0.5], dip, ["wait", 0.6], up, ["wait", 2.6], down, ["wait", 0.3], lift, ["wait", 0.3], dip, up, ["wait", 1.6]]
     : [["wait", 0.3], lift, ["wait", 0.35], dip, ["wait", 1.9], up, ["wait", 4.4], down, lift, ["wait", 0.2], dip, ["wait", 0.5]]), ["set", "leanWant", 0.03], ["look", nightSlot()], ["wait", 4]]); // prettier-ignore
-}
-function nightGive(d, own) {
-  const it = SCENES.items.ntwist, f = it.F.p; // prettier-ignore
-  handTouch(1, { at: () => f, n: [0, 1, 0], form: "take" }, 0.5);
-  worldAfter(0.6, () => {
-    if (it.by) it.by.arms[it.arm].holding = null;
-    it.by = null;
-    it.show = false;
-    sfx("cloth", null, 0.5);
-    gearGive("salttwist", 1);
-    handFree(1, 0.5);
-    if (!own) actorRun("man", [["lap", 1, 0.8]]);
-  });
 }
 // you sit down as at any other hour (js/73), but turned to him
 function nightSit() {
@@ -817,17 +690,20 @@ function nightSit() {
 const nightPotJob = {
   watch: 1,
   order: 5,
-  line: "He has set the table",
+  line: J => {
+    const d = J.d, own = { cut: "Cut the root", tip: "Cut the root", stir: "Stir the soup", bowls: "Share the soup", fill: "Share the soup", eat: "Eat with him", talk: "Sit with him", lights: "Sit with him" }[d.step]; // prettier-ignore
+    return d.rose !== undefined ? (["talk", "lights"].includes(d.step) ? "" : "He keeps the soup warm. Sit down again") : NIGHT.seat ? own || "Make soup with him" : "Sit down at the table: he wants to make soup";
+  },
   wait: 75,
   sign: J => ((J.d = { place: PLACE }), nightGo(J, "call")),
   mark: () => [NT.c[0], 1, NT.c[2]],
   tick: (dt, J) => { const d = J.d; nightRun(J, NIGHT_POT_ROW, dt); nightSimmer(d, dt); d.riverK = clamp((d.riverK || 0) + (["bowls", "fill", "eat", "talk", "lights"].includes(d.step) ? dt : -dt) * 0.25, 0, 1); }, // prettier-ignore
   draw: (time, J) => J.d.riverK > 0.01 && nightRiver(time, J.d.riverK),
-  uses: [{ at: () => [NT.c[0] - NT.u[0] * 0.3, 0.86, NT.c[2] + 0.05], near: 2, name: "The little table", say: J => (NIGHT.J && NIGHT.J.d.step === "call" && NIGHT.J.d.P && NIGHT.J.d.P.puffs ? "Sit down with him" : NIGHT.J && NIGHT.J.d.rose !== undefined && !BODY.pose ? "Sit down again" : ""), go: J => { J = J || NIGHT.J; if (J.d.rose !== undefined) return nightBack(J); J.take(); nightGo(J, "sit"); } }],
+  uses: [{ at: () => [NT.c[0] - NT.u[0] * 0.3, 0.86, NT.c[2] + 0.05], near: 2, name: "The little table", say: J => (NIGHT.J && NIGHT.J.d.step === "call" && NIGHT.J.d.ready ? "Sit down with him" : NIGHT.J && NIGHT.J.d.rose !== undefined && !BODY.pose ? "Sit down again" : ""), go: J => { J = J || NIGHT.J; if (J.d.rose !== undefined) return nightBack(J); J.take(); nightGo(J, "sit"); } }],
   start: () => {},
-  pass: J => (nightSay(nightMan(), "...I ate it raw. Don't tell anyone.", 2.8), J.end("left")),
+  pass: J => (nightSay(nightMan(), "I'll eat it as it is, then. There's some left for you.", 2.8), J.end("left")),
   ends: { shared: { friend: 2 }, quiet: { friend: 3 }, left: { friend: 0 } },
-  stop: J => { const m = nightMan(); if (NIGHT.seat && BODY.pose) BODY.pose.up = crossSitUp; if (J.d.took === 0 && !fact("cross.salt")) (factSet("cross.salt"), gearGive("salttwist", 1)); nightClear(J.st === "on"); if (m) ((m.leanWant = 0), (m.dropWant = 0), personLook(m, null)); }, // prettier-ignore
+  stop: J => { const m = nightMan(); if (NIGHT.seat && BODY.pose) BODY.pose.up = crossSitUp; nightClear(J.st === "on"); if (m) ((m.leanWant = 0), (m.dropWant = 0), personLook(m, null)); }, // prettier-ignore
 }; // prettier-ignore
 addCrossJob("pot", nightPotJob);
 
@@ -840,8 +716,8 @@ const nightVoice = { id: "nightvoice", name: "A voice", at: NIGHT_RADIO, voice: 
 const nightTrap = { id: "nighttrap", name: "", at: NIGHT_RADIO, voice: { f: 98, tract: 0.9, breath: 0.2, rate: 0.95, lift: 0.02, lp: 1500, gravel: 0.5, amp: 1.7, own: true } };
 const nightBaited = () => { const w = fact("walk.named"); return w === "man" || w === "hob" || !!fact("walk.wanted") || !!fact("row.hobTold") || !!fact("story.noorTold"); }; // prettier-ignore
 const NIGHT_CALLS = {
-  real: ["Is this thing... Hello. Somebody. Anybody with a hook.", "I'm in a line pod. Off the lane, the cold side. I've counted to nine hundred twice.", "I can see a lamp. Might be you. Might be my eyes.", "My own lamp's going. I'll keep talking, it keeps me warm."],
-  bait: ["Is somebody there? I'm in a small pod. My lamp's going.", "Courier out of Berth four, is that you? Please.", "Is somebody there? I'm in a small pod. My lamp's going.", "Courier out of Berth four, is that you? Please."],
+  real: ["Hello? Is anybody there? I'm in a rescue pod.", "Somebody took my boat. I've counted to nine hundred, twice.", "I can see a lamp. Is that you?", "My own lamp is going out. I'll keep talking. It keeps me warm."],
+  bait: ["Is somebody there? I'm in a rescue pod. My lamp is going out.", "Runner from Berth four, is that you? Please.", "Is somebody there? I'm in a rescue pod. My lamp is going out.", "Runner from Berth four, is that you? Please."],
 }; // prettier-ignore
 let NIGHT_POD = null; // the meshes: { pod, bait, wreck, boats }
 function* nightPodSteps() {
@@ -927,33 +803,30 @@ function nightVoiceDraw(time, J) {
   }
 }
 const nightAskVoice = (J, d) => {
-  const b = d.bait, from = fact("you.from"), loop = "Is somebody there? I'm in a small pod. My lamp's going."; // prettier-ignore
+  const b = d.bait, from = fact("you.from"), loop = "Is somebody there? I'm in a rescue pod. My lamp is going out."; // prettier-ignore
   const cough = () => b && sfx("nightcough", NIGHT_RADIO, 0.7);
+  const more = (key, words, next) => askOnce(key, words, next, () => (d.asked++, next === "tone" || cough()), { need: () => PUT_ONCE.has("nvwho") }); // prettier-ignore
   const list = [
     askOnce("nvwho", "Who are you?", "who", () => (d.asked++, cough())),
-    askOnce("nvsee", "What can you see?", "see", () => (d.asked++, cough())),
-    askOnce("nvtwice", "You've said that before", "twice", () => (d.asked++, cough())),
-    from === "tinker" && askOnce("nvtone", "Listen to the noise under it", "tone", () => d.asked++),
-    from === "guard" && askOnce("nvguard", "Lane guard. Give me your number and your last buoy", "guard", () => (d.asked++, cough())),
-    from === "choir" && askOnce("nvchoir", "Breathe out. Slowly. Let me hear it", "breath", () => (d.asked++, cough())),
-    ["Stay as you are. I'm coming", "go"],
-    ["I can't stop. I'll tell the open band where you are", "band"],
+    // (one more question, once you know who: your past asks its own)
+    from === "tinker" ? more("nvtone", "Listen to the noise behind the voice", "tone") : from === "guard" ? more("nvguard", "I was a guard. What's your number?", "guard") : from === "choir" ? more("nvchoir", "Breathe out, slowly. Let me hear it", "breath") : more("nvsee", "What can you see?", "see"),
+    ["Stay there. I'm coming", "go"],
+    ["I can't stop. I'll tell other ships where you are", "band"],
     ["Say nothing", "still"],
-  ].filter(Boolean);
+  ];
   const say = (real, bait, who) => ({ say: b ? bait : real, opts: list, who });
   return {
     start: "a",
     nodes: {
-      a: say(["...nine hundred and four. Nine hundred and five. ...Is that somebody breathing? Don't stop. Say something."], [loop]),
-      who: say(["Ikka. I mind the buoys, four to eleven. I had a tender this morning. Three ships with their lamps off have it now."], ["Courier out of Berth four, is that you? Please."]),
-      see: say(["One lamp, a bit crooked, like somebody hung it in a hurry. If that's you, you're pointing wrong. I'm on your right."], [loop]),
-      twice: say(["Have I? I've been saying it to nobody since breakfast. You try and keep it fresh."], [loop]),
-      tone: say(["That's a pump you hear. It does the air. It's got a limp. If it stops, I'll tell you, and then I won't."], ["(There is no pump under it. There is a small click, and then the same breath again.)"]),
-      guard: say(["Number? I'm the one who paints your numbers. Last buoy was seven. It's got a dent the shape of your lot parking."], ["Courier out of Berth four, is that you? Please."]),
-      breath: say(["...There. It shakes a bit. That's cold, not nerves. Well. It's both."], [loop]),
-      go: { say: [b ? "Courier out of Berth four, is that you? Please." : "You're... Right. Good. I'll go on counting, then you can hear where I am."] },
-      band: { say: [b ? loop : "Do that. Say it slowly. Say cold side, by the broken hull. ...And thank you. People mostly just click off."] },
-      still: { say: [b ? loop : "...I can hear you breathing. That's all right. Breathe, then. Nine hundred and six."] },
+      a: say(["...Is that somebody breathing? Please. Say something."], [loop]),
+      who: say(["Ikka. I look after the lights along this route.", "Three ships took my boat this morning. They left me in this pod."], ["Runner from Berth four, is that you? Please."]),
+      see: say(["One lamp. If that's you, I'm on your right, a bit lower."], [loop]),
+      tone: say(["That's the air pump you hear. It's old. I don't like it either."], ["(No air pump. Only a small click, and then the same words again.)"]),
+      guard: say(["I don't have a number. I change the lamps. You people never even wave."], ["Runner from Berth four, is that you? Please."]),
+      breath: say(["...There. It shakes a bit. That's the cold. And I'm afraid."], [loop]),
+      go: { say: [b ? "Runner from Berth four, is that you? Please." : "You are? ...Thank you. I'll go on counting. Then you can hear me."] },
+      band: { say: [b ? loop : "Do that. Say it slowly. ...Thank you. Most people just switch me off."] },
+      still: { say: [b ? loop : "...I can hear you breathing. I'm still here."] },
     },
   };
 };
@@ -988,14 +861,14 @@ const NIGHT_VOICE = {
   },
   // the open band: everybody hears where she is, and where you are
   band(d, t, dt, once, J) {
-    if (t > 0.6) once("a", () => (sfx("nightstatic", NIGHT_RADIO, 0.8), stageSub("Pod adrift, cold side, by the broken hull. Anybody with a hook.", { id: "nightyouv", name: "You", voice: null }, 3.6)));
-    if (t > 5) once("b", () => nightSay(nightMan(), "That was decent. Now everyone on this lane knows where she is. And where we are.", 3.8));
+    if (t > 0.6) once("a", () => (sfx("nightstatic", NIGHT_RADIO, 0.8), stageSub("To all ships. There's a rescue pod here, by the old wreck. Somebody pick it up.", { id: "nightyouv", name: "You", voice: null }, 3.6)));
+    if (t > 5) once("b", () => nightSay(nightMan(), "That was kind. Now everybody knows where she is. And where we are.", 3.8));
     if (t > 9.5) J.end("called");
   },
   off(d, t, dt, once, J) {
     if (t > 0.2) once("click", () => sfx("switch", NIGHT_RADIO, 0.8));
     if (t > 0.4 && d.how === "still") once("oh", () => stageSub(d.bait ? "" : "Oh. No, that's...", nightVoice, 1.2));
-    if (t > 2.4) once("b", () => nightSay(nightMan(), d.bait ? "It said the same thing twice. The same way. I didn't want to be the one to say it." : "I heard one of those once. I told the driver to drive on. He did. He was a good driver.", 4));
+    if (t > 2.4) once("b", () => nightSay(nightMan(), d.bait ? "It said the same words twice, in the same way. I think that was a trap." : "I heard a call like that once. I told our pilot to fly on. I still hear it.", 4));
     if (t > 7.4) J.end("left");
   },
   // to the helm, and off the lane
@@ -1017,8 +890,8 @@ const NIGHT_VOICE = {
     });
     // you said you would come. You sit down and turn her yourself
     if (HELM.on && HELM.k >= 1) { NIGHT.fly = d; return nightGo(J, "fly"); } // prettier-ignore
-    if (t > 12) once("a", () => stageSub(d.bait ? NIGHT_CALLS.bait[0] : "Nine hundred and seven. ...You did say you were coming.", nightVoice, 3));
-    if (t > 22) once("b", () => nightSay(nightMan(), "You told it you'd come. The helm's there.", 2.8));
+    if (t > 12) once("a", () => stageSub(d.bait ? NIGHT_CALLS.bait[0] : "...You did say you were coming.", nightVoice, 3));
+    if (t > 22) once("b", () => nightSay(nightMan(), "You said you'd come. You have to steer her.", 2.8));
     if (t > 48) ((d.podGone = true), (d.pod.hidden = d.wreck.hidden = d.boats.hidden = true), nightGo(J, "off"));
   },
   fly(d, t, dt, once, J) {
@@ -1034,8 +907,8 @@ const NIGHT_VOICE = {
       d.n = (d.n || 911) + 1;
       stageSub(d.bait ? NIGHT_CALLS.bait[d.n % 2] : ["Nine hundred and " + ["twelve", "thirteen", "fourteen", "fifteen", "sixteen"][(d.n - 912) % 5] + ".", "I can see you turning.", "Is it warm in there? Don't tell me."][d.n % 3], nightVoice, 2.6);
     }
-    if (t > 7) once("man", () => nightSay(nightMan(), "I heard one of those once. I told the driver to drive on. He did. He was a good driver.", 4.2));
-    if (t > 40 && far > 200) once("lost", () => nightSay(nightMan(), "Right and down. There. The only thing out there that's warm.", 3));
+    if (t > 7) once("man", () => nightSay(nightMan(), "I heard a call like that once. I told our pilot to fly on. I still hear it.", 4.2));
+    if (t > 40 && far > 200) once("lost", () => nightSay(nightMan(), "To the right, and lower. There. That small lamp.", 3));
     if (t > 120) return ((d.how = "back"), nightGo(J, "back"));
     if (far < 26) nightGo(J, "near");
   },
@@ -1048,13 +921,13 @@ const NIGHT_VOICE = {
     d.taut = 0.35 + 0.3 * Math.min(1, t);
     const on = nightOnIt(d.at) > 0.985, back = !on && nightOnIt(W) > 0.87; // (the wreck lies right behind it, and is much wider: beside the pod, your lamp is on the wreck)
     if (t > 0.4) once("see", () => nightSay(m, "There.", 1.4));
-    if (t > 2.4) once("a", () => nightSay(m, "That's a line pod. Room for one, if they don't stretch.", 3));
-    if (t > 5.8) once("b", () => (nightSay(m, b ? "It's stopped talking. Now that we're here." : "Listen. Still counting.", 2.6), hudTell("Your lamp is where her nose is. Look at it well, throw the line, or back away.", 6)));
+    if (t > 2.4) once("a", () => nightSay(m, "That's a rescue pod. Room for one.", 3));
+    if (t > 5.8) once("b", () => (nightSay(m, b ? "It stopped talking. Now that we're here." : "Listen. She's still counting.", 2.6), hudTell("Shine your lamp on it, throw the line, or back away.", 6)));
     if (t > 3) d.lookK = (d.lookK || 0) + (H.on && on ? dt : 0);
-    if (d.lookK > 6.5) once("look", () => { d.looked = true; nightSay(m, b ? "No frost on it. Eight hours out here, and no frost." : "It's white all over. There's a hand on the glass. It's waving. No. It's wiping.", 3.4); }); // prettier-ignore
-    if (d.lookK > 10.5 && b) once("look2", () => nightSay(m, "And that's a line on its back. Lines go to something. Put the lamp behind it.", 3.4));
+    if (d.lookK > 6.5) once("look", () => { d.looked = true; nightSay(m, b ? "There's no frost on it. It hasn't been out here long." : "It's white with frost. And there's a hand on the glass.", 3.4); }); // prettier-ignore
+    if (d.lookK > 10.5 && b) once("look2", () => nightSay(m, "There's a line tied to its back. Shine behind it.", 3.4));
     d.backK = (d.backK || 0) + (H.on && back && t > 6 ? dt : 0);
-    if (d.backK > 1.8) { if (b) return (nightSay(m, "...Runner. That wreck has three ships lying on it.", 2.6), nightGo(J, "found")); once("plain", () => nightSay(m, "Nothing there. Plates and dark. You're right to look. So it's only her.", 3.2)); } // prettier-ignore
+    if (d.backK > 1.8) { if (b) return (nightSay(m, "...There are three ships hiding on that wreck.", 2.6), nightGo(J, "found")); once("plain", () => nightSay(m, "Only an old wreck. You were right to look.", 3.2)); } // prettier-ignore
     if (nightTrig() && t > 1) return ((d.shotAt = on), nightGo(J, "round"));
     if (H.on && on && t > 2.2 && !NIGHT.act) nightDo("Throw the line", { secs: 0.6, most: 1e9, done: k => k && nightGo(J, b ? "trap" : "line") });
     if (NIGHT.act && (!H.on || !on)) (STAGE.act === NIGHT.act && stageActStop(), (NIGHT.act = null));
@@ -1068,8 +941,8 @@ const NIGHT_VOICE = {
     d.hold = false;
     d.home = true;
     for (let i = 0; i < 3; i++) d.at[i] += (d.at[i] / len3(...d.at)) * dt * Math.min(60, t * 14);
-    if (t > 1) once("say", () => (d.bait ? stageSub("Courier. You'll be cold too, one day.", nightTrap, 3) : stageSub("Oh. You're turning. ...Right. I'd have thought about it too.", nightVoice, 3.4)));
-    if (t > 5.4) once("man", () => nightSay(nightMan(), d.bait ? "That wasn't her voice. ...That was never her voice. Fly." : "I keep meeting that pod. Somebody else is always driving.", 3.6));
+    if (t > 1) once("say", () => (d.bait ? stageSub("Runner. We'll find you.", nightTrap, 3) : stageSub("Oh. You're turning away. ...All right.", nightVoice, 3.4)));
+    if (t > 5.4) once("man", () => nightSay(nightMan(), d.bait ? "That was a man. There never was a woman in there. Fly." : "She was still talking when we left.", 3.6));
     if (t > 9.6) J.end(d.bait ? "slipped" : "left");
   },
   round(d, t, dt, once, J) {
@@ -1078,7 +951,7 @@ const NIGHT_VOICE = {
     if (t < 1.6) return;
     if (d.bait) return nightGo(J, "found");
     once("mad", () => (stageSub("Are you mad? There's a person in here!", nightVoice, 2.6), factAdd("cross.friend", -1)));
-    if (t > 4.2) once("man", () => nightSay(nightMan(), "That's a person. That's how a person sounds. Throw the line.", 3));
+    if (t > 4.2) once("man", () => nightSay(nightMan(), "That's a real person. Throw the line.", 3));
     if (t > 5) { nightGo(J, "near"); for (const k of ["see", "a", "b"]) d.was.add(k); d.t = 3; } // prettier-ignore
   },
   // ---- the lamps go on ----
@@ -1089,18 +962,18 @@ const NIGHT_VOICE = {
     if (t > 1.1 && !d.theirs) once("tight", () => sfx("locked", null, 0.7));
     if (t > 2.3) once("white", () => ((d.white = 0.01), sfx("shieldup", null, 0.8), scoreHit("reveal"), score("hunt", 2), nightLightIn(1)));
     if (d.white) d.white = Math.min(1, d.white + dt * 5);
-    if (t > 3.3) once("say", () => stageSub("Evening, courier. Keep your hands where your lamp is.", nightTrap, 3.2));
+    if (t > 3.3) once("say", () => stageSub("Good evening, runner. Don't move.", nightTrap, 3.2));
     if (t > 5.6) once("hook", () => (sfx("hullhit", null, 1), stageShake(0.8, 0.8), (d.hooked = true), HELM.on || nightSay(nightMan(), "The helm! Get on the helm!", 2)));
     if (t > 6) {
-      once("pull", () => nightSay(nightMan(), "That's a hook. That's their hook in us! Pull!", 2.4));
+      once("pull", () => nightSay(nightMan(), "They've hooked us! Pull away!", 2.4));
       hudTell(crossKeys("Hold <b>W</b>: tear loose", "Hold the left stick up: tear loose", "Hold your left thumb up: tear loose"), 0.3);
       d.tear = (d.tear || 0) + dt * (HELM.wish[0] > 0.4 ? 1 : 0.12); // (she pulls by herself a little: nobody is held for ever)
       STAGE.shake = Math.max(STAGE.shake, HELM.wish[0] > 0.4 ? 0.25 : 0.08);
       if (HELM.wish[0] > 0.4 && (d.creak = (d.creak || 0) - dt) < 0) ((d.creak = 0.6), sfx("lift", null, 0.7));
     }
-    if (d.tear > 2.6) once("loose", () => { sfx("hullhit", null, 1); stageShake(1, 1); PLACE.kit.cracks[0].hidden = false; d.line = 0; d.run = t; NIGHT.fly && (d.hold = false); stageSub("Let it go. It has to come up the lane.", nightTrap, 3); }); // prettier-ignore
+    if (d.tear > 2.6) once("loose", () => { sfx("hullhit", null, 1); stageShake(1, 1); PLACE.kit.cracks[0].hidden = false; d.line = 0; d.run = t; NIGHT.fly && (d.hold = false); stageSub("Let it go. We'll get it further on.", nightTrap, 3); }); // prettier-ignore
     if (d.run) nightRunOff(d, t - d.run, dt);
-    if (d.run && t > d.run + 4.2) once("man", () => nightSay(nightMan(), "They said Berth four. Nobody out here knows Berth four. Somebody told them.", 4));
+    if (d.run && t > d.run + 4.2) once("man", () => nightSay(nightMan(), "It knew your berth. Somebody told them we were coming.", 4));
     if (d.run && t > d.run + 9) J.end("caught");
   },
   // you saw them first. They need a while to wake: shoot, or go
@@ -1110,9 +983,9 @@ const NIGHT_VOICE = {
     if (t < 2) nightAimAt(W, dt);
     if (t > 0.9) once("lit", () => ((d.white = 0.01), scoreHit("reveal"), score("hunt", 2), sfx("shieldup", null, 0.7), nightLightIn(0.7)));
     if (d.white) d.white = Math.min(0.5, d.white + dt * 3);
-    if (t > 2) once("say", () => stageSub("Put that out. ...Put that lamp out, courier.", nightTrap, 2.8));
-    if (t > 4.4) once("cold", () => nightSay(m, "They're lying with their engines cold. They need a minute to wake them.", 3));
-    if (t > 7.6) once("tank", () => (nightSay(m, "The left one. Its tank's outside. Or we leave, now, while they're cold.", 3.4), hudTell("Shoot, or back away.", 4)));
+    if (t > 2) once("say", () => stageSub("Put that lamp out, runner.", nightTrap, 2.8));
+    if (t > 4.4) once("cold", () => nightSay(m, "Their engines are cold. They can't follow us yet.", 3));
+    if (t > 7.6) once("tank", () => (nightSay(m, "Shoot the left one, in the tank. Or we leave, now.", 3.4), hudTell("Shoot, or back away.", 4)));
     if (nightTrig() && t > (d.shotT || 0.8)) {
       d.shotT = t + 0.7;
       if (nightOnIt([0, 1, 2].map(i => p[i] - SPACE.ship.at[i])) > 0.982) return nightGo(J, "fire");
@@ -1129,7 +1002,7 @@ const NIGHT_VOICE = {
     once("shot", () => nightShot(d, 0, p));
     if (t > 0.4) once("boom", () => { spBoom(...p, 0, 0, 0); sfx("hullhit", null, 1); stageShake(0.7, 1.2); scoreHit("blow"); d.boats.hidden = true; d.white = 0; }); // prettier-ignore
     if (t > 3) nightRunOff(d, t - 3, dt);
-    if (t > 3.4) once("man", () => nightSay(nightMan(), "One less on the lane. ...I'm shaking. Are you shaking?", 3.2));
+    if (t > 3.4) once("man", () => nightSay(nightMan(), "That's one less behind us. ...I'm shaking. Are you?", 3.2));
     if (t > 8.6) J.end("sprung");
   },
   // ---- she is real ----
@@ -1138,7 +1011,7 @@ const NIGHT_VOICE = {
     d.line = clamp(t / 0.8, 0, 1);
     once("throw", () => sfx("nightline", null, 0.9));
     if (t > 0.9) once("on", () => (sfx("locked", null, 0.6), score("warm", 5)));
-    if (t > 1.8) once("say", () => stageSub("That's a hook. That's a real hook. Oh, that's a lovely sound.", nightVoice, 3));
+    if (t > 1.8) once("say", () => stageSub("You've got me. Oh, that's a lovely sound.", nightVoice, 3));
     // (she goes back to her course by herself, and the pod swings round to the south window)
     if (t > 1.4) d.home = true;
     if (t > 4.2) nightGo(J, "winch");
@@ -1153,7 +1026,7 @@ const NIGHT_VOICE = {
       Object.assign(d, { r: 0, ta: 0, pull: 0, slips: 0, idle: 0, home: true });
       nightMouth(d);
       L.winch.on = 1;
-      nightSay(m, HELM.on ? "She's on the line. The winch, under the window. I'll watch her nose." : "The winch. Under the window.", 3);
+      nightSay(m, HELM.on ? "She's on the line. Turn the winch, under the window. I'll stay here." : "The winch. Under the window.", 3);
       nightDo("Turn the winch", { at: [WINCH.at[0], WINCH.at[1] + 0.12, WINCH.at[2] + 0.1], near: 1.7, secs: 1e6, tick: (k, on) => (d.crank = on && !d.slipT) });
     });
     if (HELM.on) d.crank = false;
@@ -1177,7 +1050,7 @@ const NIGHT_VOICE = {
       d.grips = false;
       stageShake(0.4, 0.5);
       sfx("nightline", null, 0.8);
-      nightSay(m, ["Let her turn! Pull when she comes round to you.", "Not against her. With her.", "Wait. I've got the other side of it."][Math.min(2, d.slips - 1)], 2.6);
+      nightSay(m, ["Too hard! Let go when the line sings.", "Let it rest. Then turn.", "Wait. I'll help you."][Math.min(2, d.slips - 1)], 2.6);
       if (d.slips > 2) d.helps = true;
     }
     if (d.slipT > 0) WINCH.a -= dt * 14 * d.slipT;
@@ -1185,11 +1058,11 @@ const NIGHT_VOICE = {
     if (!d.crank && d.grips) ((d.grips = false), handFree(1, 0.35));
     // nobody at it: he does it, slower
     d.idle = d.crank ? 0 : d.idle + dt;
-    if (d.idle > 16 && !d.comes) ((d.comes = t), nightSay(m, "Then I'll turn. Hold on, out there!", 2.4), actorRun("man", [["call", p => p.sitting && personStand(p)], ["when", () => m.sit <= 0.02], ["walk", crossWay(m, 0.92, 0.72), 1.1, 1.3], ["look", [1.15, 0.9, 1.5]], ["signal", "nwinch"]])); // prettier-ignore
+    if (d.idle > 16 && !d.comes) ((d.comes = t), nightSay(m, "Then I'll turn it. Hold on, out there!", 2.4), actorRun("man", [["call", p => p.sitting && personStand(p)], ["when", () => m.sit <= 0.02], ["walk", crossWay(m, 0.92, 0.72), 1.1, 1.3], ["look", [1.15, 0.9, 1.5]], ["signal", "nwinch"]])); // prettier-ignore
     if (d.comes && !d.his && !d.crank && (SCENES.flags.nwinch || t > d.comes + 12)) ((d.his = true), actorRun("man", [["set", "leanWant", 0.3], ["touch", 1, nightKnob(), [0, 0.5, -0.86], 0.4]]));
     if (d.his && d.crank) ((d.his = false), (d.comes = 0), (d.idle = 0), (SCENES.flags.nwinch = 0), (m.leanWant = 0), crossManDo("sit"));
-    if (t > 9 && d.r > 0.2) once("near", () => stageSub("I can see your window. There's somebody in it. Hello, somebody.", nightVoice, 3.4));
-    if (d.r > 0.62) once("nearer", () => stageSub("You're turning me. Don't stop turning me.", nightVoice, 2.6));
+    if (t > 9 && d.r > 0.2) once("near", () => stageSub("I can see your window. I can see you! Hello!", nightVoice, 3.4));
+    if (d.r > 0.62) once("nearer", () => stageSub("Don't stop. Please don't stop.", nightVoice, 2.6));
     nightReel(d);
     if (d.r < 1) return;
     SCENES.flags.nwinch = 0;
@@ -1211,14 +1084,14 @@ const NIGHT_VOICE = {
     const l = len3(...d.at); // prettier-ignore
     for (let i = 0; i < 3; i++) d.at[i] += (d.at[i] / l) * dt * Math.min(40, 2 + t * 6);
     if (t > 1.6) once("say", () => stageSub("The line's gone slack. ...Hello? The line's gone slack.", nightVoice, 3.2));
-    if (t > 6) once("man", () => nightSay(nightMan(), "I've signed for things like that. I never had to hold the knife.", 3.4));
+    if (t > 6) once("man", () => nightSay(nightMan(), "You cut it. ...She was talking to us.", 3.4));
     if (t > 11) J.end("left");
   },
   // at the lock: the inner door, the wheel, and a hand
   hatch(d, t, dt, once, J) {
     const m = nightMan(), D = PLACE.kit.lock.door, h = PLACE.doors.hatch; // prettier-ignore
     once("in", () => { D.want = 1; crossLight(1.5, 2); actorRun("man", [["call", p => p.sitting && personStand(p)], ["when", () => m.sit <= 0.02], ["walk", crossWay(m, -2.0, 0.35), 0.95, 2.4], ["look", [-3.3, 1.2, 2.2]]]); }); // prettier-ignore
-    if (t > 1.4) once("knock", () => (sfx("knock", h.at, 1), worldAfter(1.6, () => stageSub("It's stuck from my side. Everything's stuck from my side.", nightVoice, 3))));
+    if (t > 1.4) once("knock", () => (sfx("knock", h.at, 1), worldAfter(1.6, () => stageSub("The door is frozen on my side. Can you open it?", nightVoice, 3))));
     if (t > 26 && !d.wheel) once("he", () => {
       // (you let him do it)
       actorRun("man", [["walk", crossWay(m, -3.3, 1.35), 0.95, Math.PI / 2], ["touch", 1, [-3.2, 1.2, 2.18], [0, 0, -1], 0.6], ["wait", 1.6], ["rest", 1, 0.5], ["signal", "nopen"], ["walk", [[-3.3, 0.6], [-2.2, 0.35]], 0.9, 2.4], ["look", [-3.3, 1.2, 2.2]]]);
@@ -1226,7 +1099,7 @@ const NIGHT_VOICE = {
     if (!d.wheel && !d.open && (SCENES.flags.nopen || t > 40)) ((SCENES.flags.nopen = 0), (d.wheel = d.open = true), doorSet(h, true), sfx("nighthiss", h.at, 0.8));
     if (d.reach && (d.reachT = (d.reachT || 0) + dt) > 14) return ((d.alone = true), nightGo(J, "help"));
     if (d.wheel && !d.open) FALL.turning && FALL.turning(dt);
-    if (d.open && h.open > 0.8) once("see", () => { const p = d.guest; p.hidden = false; NIGHT.L.pod.on = 1; personLook(p, "you"); nightSay(p, "Nine hundred and forty one.", 2.2); worldAfter(1.2, () => actorRun("ikka", [["set", "leanWant", 0.16], ["hold", 1, [-0.04, 0.12, 0.5], [0.05, 0.12, 1], [-1, 0, 0], 0.8, 0.25]])); worldAfter(1.6, () => (d.reach = true)); }); // prettier-ignore
+    if (d.open && h.open > 0.8) once("see", () => { const p = d.guest; p.hidden = false; NIGHT.L.pod.on = 1; personLook(p, "you"); nightSay(p, "Hello. ...You really came.", 2.2); worldAfter(1.2, () => actorRun("ikka", [["set", "leanWant", 0.16], ["hold", 1, [-0.04, 0.12, 0.5], [0.05, 0.12, 1], [-1, 0, 0], 0.8, 0.25]])); worldAfter(1.6, () => (d.reach = true)); }); // prettier-ignore
   },
   help(d, t, dt, once, J) {
     const p = d.guest;
@@ -1237,7 +1110,7 @@ const NIGHT_VOICE = {
       actorRun("ikka", [["rest", 1, 0.5], ["set", "leanWant", 0.1], ["call", q => q.sitting && personStand(q)], ["when", () => p.sit <= 0.02], ["walk", [[-3.3, 2.5], [-3.3, 1.7], [-3.3, 0.5], [-4.2, 0.1], [-4.9, -0.35]], 0.62, -Math.PI / 2], ["sit", seat], ["lap", 0, 0.8], ["lap", 1, 0.8], ["signal", "nsat"]]); // prettier-ignore
       personLook(m, () => p.head());
     });
-    if (t > 3.6) once("floor", () => nightSay(p, "Floor. Look at that. It stays where it is.", 2.6));
+    if (t > 3.6) once("floor", () => nightSay(p, "A floor. I missed having a floor.", 2.6));
     // the hatch is shut behind her
     if (p.pos[2] < 0.7 && t > 3) once("shut", () => { NIGHT.L.pod.on = 0; doorSet(PLACE.doors.hatch, false); worldAfter(1.4, () => ((PLACE.kit.lock.door.want = 0), (d.podGone = true), d.pod && (d.pod.hidden = true))); }); // prettier-ignore
     // he fetches the blanket off the hooks
@@ -1247,35 +1120,32 @@ const NIGHT_VOICE = {
   },
   ikka(d, t, dt, once, J) {
     const p = d.guest, m = nightMan(); // prettier-ignore
-    if (t > 0.5) once("warm", () => (sfx("cloth", p.pos, 0.5), nightSay(p, "It's warm. ...I hate that. I'd got used to the idea.", 3)));
+    if (t > 0.5) once("warm", () => (sfx("cloth", p.pos, 0.5), nightSay(p, "It's warm. I thought I'd never be warm again.", 3)));
     if (t > 3.4) once("knows", () => personLook(p, () => m.head()));
     // (you go to her)
     if (t > 5 && (Math.hypot(BODY.x - p.pos[0], BODY.z - p.pos[2]) < 2.3 || t > 40)) once("talk", () => {
       const rub = [["touch", 0, [-5.02, 0.6, -0.86], [0, -1, 0], 0.7], ["touch", 1, [-4.8, 0.6, -0.86], [0, -1, 0], 0.7]], hang = ["set", "dropWant", 0.35], lie = () => { factSet("cross.ikka", "lied"); factAdd("cross.friend", 2); }; // prettier-ignore
       const key = [["take", 1, "nkey"], ["hold", 1, [-0.05, 0.14, 0.4], [0.1, 0.2, 1], [0, 1, 0], 0.8, 0.45], ["look", () => SCENES.items.nkey.F.p]]; // prettier-ignore
       nightItem("nkey", "nkey", [-4.9, 0.5, -1.2], 0, { hidden: true });
-      const after = [["What do I owe you?", "owe"], ["You just switched off your own boat", "boat"], ["Say nothing", "still"]]; // prettier-ignore
+      const after = [["Won't you need your boat?", "boat"], ["Where shall I take you?", "still"]]; // prettier-ignore
       nightTalk(p, {
         start: "a",
         nodes: {
-          a: { who: "ikka", act: rub, say: ["I know you. Not you, runner. Him.", "You signed for the ninth ring. No heat, twelve days. I took your paper past my own door to get it up there."], opts: [
-            ["Let him answer", "truth"],
-            ["He's the cook", "cook"],
-            ["You were blown out of a boat. You're not seeing straight", "straight"],
+          a: { who: "ikka", act: rub, say: ["I know him. He came to us with the other scientists.", "They let their machine run our heating. It went off for twelve days."], opts: [
+            ["(Let him answer)", "truth"],
+            ["That's not him. He's my cook", "cook"],
           ] },
           truth: { act: [["look", null], hang, ["wait", 1.2], ["look", () => p.head()], ["set", "dropWant", 0.1]], who: "man", say: ["(He puts the blanket straight on her knees, and takes his hands away.)"], next: "t2", run: () => factSet("cross.ikka", "truth") },
-          t2: { say: ["No answer. Well. That's one.", "My sister had the stove. We took turns, sitting near it. On the ninth day I had two turns."], next: "t3", run: () => worldAfter(0.1, () => 0) },
-          t3: { opts: [["Say nothing", "t4"], ["He's going back to them. To the ones still there", "t5"]], say: ["He's thinner than his signature."] },
-          t4: { say: ["...You do blankets well. For a man who never carried one."], next: "key" },
-          t5: { say: ["Is he. On purpose? ...Then I've seen something. I'll tell the stove."], next: "key" },
-          cook: { say: ["A cook. With those hands. He's never burnt himself in his life.", "All right. He's the cook. Tell the cook his ring was very cold."], run: lie, next: "key" },
-          straight: { say: ["I'm seeing two of you, and I know both his faces. ...No. Leave it. It's your boat. He's whoever you say."], run: lie, next: "key" },
-          key: { act: key, who: "ikka", say: ["Now. The three that took my tender are waiting up your road. In my tender, one of them.", "She's old. She goes to sleep when I tell her. Look out of your little window."], next: "lamp" },
-          lamp: { run: () => nightTender(d), say: ["There. That's one that won't be coming."], opts: after },
-          owe: { say: ["I've been owed things. It's no way to live. Take this instead."], next: "bye" },
-          boat: { say: ["Eleven years I've had her. She'll think it's night. It is night. Here."], next: "bye" },
-          still: { say: ["You're restful. Most people start telling me about their mother. Here."], next: "bye" },
-          bye: { run: () => { gearGive("buoykey", 1); SCENES.items.nkey && ((SCENES.items.nkey.show = false)); actorRun("ikka", [["lap", 1, 0.8], ["look", "you"]]); }, say: ["Put me off at the ninth buoy. Yellow door. There's a stove in it.", () => (fact("cross.ikka") === "truth" ? "You'd be let in. Him too. He can stand." : "You'd be let in. Bring the cook. Tell him to bring his own pot.")].map(v => (typeof v === "function" ? v() : v)) }, // prettier-ignore
+          t2: { say: ["He doesn't say no. ...We had one stove. My sister and I took turns.", "On the ninth day I had both turns."], next: "t3", run: () => worldAfter(0.1, () => 0) },
+          t3: { opts: [["(Say nothing)", "t4"], ["He wants to put it right", "t5"]], say: ["He was fatter, then."] },
+          t4: { say: ["...Thank you for the blanket, at least."], next: "key" },
+          t5: { say: ["Does he? Then he's the first one who tried."], next: "key" },
+          cook: { say: ["Your cook. ...All right. Then he's your cook.", "Tell your cook that it was very cold."], run: lie, next: "key" },
+          key: { act: key, who: "ikka", say: ["Listen. The three who took my boat are waiting for you, further on.", "But I still have her key. Look out of your window."], next: "lamp" },
+          lamp: { run: () => nightTender(d), say: ["There. My boat is switched off. Now there are only two."], opts: after },
+          boat: { say: ["I'll find her again. You came and got me. We're even."], next: "bye" },
+          still: { say: ["Home. It's close by."], next: "bye" },
+          bye: { run: () => { gearGive("buoykey", 1); SCENES.items.nkey && ((SCENES.items.nkey.show = false)); actorRun("ikka", [["lap", 1, 0.8], ["look", "you"]]); }, say: ["The ninth light on this route. It has a yellow door, and a stove. Here's a key.", () => (fact("cross.ikka") === "truth" ? "You can always come in. Him too. He can stand." : "You can always come in. Bring your cook.")].map(v => (typeof v === "function" ? v() : v)) }, // prettier-ignore
         },
       }, () => nightGo(J, "off9")); // prettier-ignore
     });
@@ -1284,7 +1154,7 @@ const NIGHT_VOICE = {
   off9(d, t, dt, once, J) {
     const p = d.guest, m = nightMan(), h = PLACE.doors.hatch; // prettier-ignore
     CROSS.speed += ((t < 5 ? 190 : t < 7 ? 6 : d.shutT ? d.speed0 || 46 : 6) - CROSS.speed) * Math.min(1, dt * 1.2);
-    if (t > 1.5) once("near", () => nightSay(p, "That's my light. The one that's crooked. Slow, now. She doesn't like to be bumped.", 3.4));
+    if (t > 1.5) once("near", () => nightSay(p, "That's my light, there. Slow, now.", 3.4));
     if (t > 7) once("thump", () => { sfx("hullhit", null, 0.4); sfx("locked", [-3.3, 1, 2.3], 0.9); stageShake(0.25, 0.5); if (d.mouth) d.mouth.hidden = true; nightBuoy(d); PLACE.kit.lock.door.want = 1; crossLight(1.3, 2); }); // prettier-ignore
     if (t > 7.6) once("up", () => {
       d.lap && (d.lap.hidden = true);
@@ -1292,13 +1162,13 @@ const NIGHT_VOICE = {
       actorRun("ikka", [["call", q => q.sitting && personStand(q)], ["when", () => p.sit <= 0.02], ["set", "leanWant", 0.1], ["walk", [[-4.9, -0.4], [-4.1, 0.25]], 0.62, 1.1], ["look", h.at], ["signal", "nup"]]);
     });
     if (SCENES.flags.nup) once("wait", () => ((SCENES.flags.nup = 0), (d.ask = t)));
-    if (d.ask && t > d.ask + 13 && !d.wheel9) ((d.wheel9 = d.open9 = true), nightSay(p, "I know doors. Sit, sit.", 2), doorSet(h, true), sfx("nighthiss", h.at, 0.8));
+    if (d.ask && t > d.ask + 13 && !d.wheel9) ((d.wheel9 = d.open9 = true), nightSay(p, "I'll do the door. Stay there.", 2), doorSet(h, true), sfx("nighthiss", h.at, 0.8));
     if (d.wheel9 && !d.open9) FALL.turning && FALL.turning(dt);
     if (d.open9 && h.open > 0.8) once("go", () => { NIGHT.L.pod.on = 1; actorRun("ikka", [["walk", [[-3.3, 0.8], [-3.3, 2.0], [-3.3, 3.15]], 0.7, -Math.PI / 2], ["look", "you"], ["wait", 0.4], ["signal", "nhome"]]); }); // prettier-ignore
-    if (SCENES.flags.nhome) once("home", () => ((SCENES.flags.nhome = 0), (d.homeT = t), nightSay(p, "Nine hundred and forty two. That's me home. Go on, then.", 3)));
+    if (SCENES.flags.nhome) once("home", () => ((SCENES.flags.nhome = 0), (d.homeT = t), nightSay(p, "That's me home. Thank you. Go on, then.", 3)));
     if (d.homeT && !d.shutT && (d.shutBy || t > d.homeT + 9)) ((d.shutT = t), doorSet(h, false), sfx("doorShut", [-3.3, 1, 2.3], 0.8));
     if (d.shutT && t > d.shutT + 1.4) once("gone", () => { nightGuestsAway(); d.buoy.hidden = true; NIGHT.L.pod.on = NIGHT.L.bunk.on = 0; PLACE.kit.lock.door.want = 0; crossLight(1, 3); sfx("knock", [-3.3, 1, 2.3], 0.6); actorRun("man", [["call", q => q.sitting && personStand(q)], ["when", () => m.sit <= 0.02], ["walk", crossWay(m, -4.25, -0.75), 0.85, -2.2], ["set", "leanWant", 0.3], ["grab", 1, "nblanket2", 0.8], ["set", "leanWant", 0], ["walk", [[-3, -0.3], [-1.1, -0.6], [-1.1, -1.35]], 0.9, -Math.PI / 2], ["stow", 1, "nblanket2"], ["sfx", "cloth", 0.5], ["signal", "nput"]]); }); // prettier-ignore
-    if (d.shutT && t > d.shutT + 3.4) once("man", () => nightSay(m, fact("cross.ikka") === "truth" ? "She had two turns, on the ninth day. You heard that. ...I'd like you to remember it too. In case." : "Thank you. Don't do that again. ...Thank you.", 4.2));
+    if (d.shutT && t > d.shutT + 3.4) once("man", () => nightSay(m, fact("cross.ikka") === "truth" ? "It was a test. We wanted to see if it could look after people. ...Her sister died of it." : "You lied for me. Thank you. ...It was true, what she said.", 4.2));
     if (d.shutT && ((SCENES.flags.nput && t > d.shutT + 8) || t > d.shutT + 26)) ((SCENES.flags.nput = 0), J.end("in"));
     if (t > 90) J.end("in");
   },
@@ -1435,7 +1305,7 @@ const nightRings = () => { const d = NIGHT.J && NIGHT.J.d; return !!d && !HELM.o
 addCrossJob("voice", {
   watch: 2,
   order: 6,
-  line: J => ({ call: "Somebody is on the radio", ask: "", go: HELM.on ? "" : "Take the helm", fly: "The small lamp, on the cold side", winch: "Bring her in: the winch, under the window", hatch: "Turn the wheel", ikka: "She's by the stove", off9: NIGHT.J && NIGHT.J.d.ask && !NIGHT.J.d.wheel9 ? "Let her out" : "" })[NIGHT.J && NIGHT.J.d.step] || "",
+  line: J => ({ call: "Somebody is on the radio", wait: "Answer the radio, or switch it off", ask: "", go: HELM.on ? "" : "Sit down at the helm", fly: "Fly to the small lamp, low on your right", near: "Throw her the line, or back away", winch: "Pull her in: the winch, under the window", hatch: "Open the outer door for her", ikka: "Talk to Ikka, by the stove", off9: NIGHT.J && NIGHT.J.d.ask && !NIGHT.J.d.wheel9 ? "Let her out" : "" })[NIGHT.J && NIGHT.J.d.step] || "",
   wait: 70,
   mark: J => (J.d.step === "call" ? NIGHT_RADIO : J.d.step === "hatch" ? [-3.3, 1.1, 2.2] : J.d.step === "winch" ? [WINCH.at[0], 0.95, 1.3] : J.d.step === "go" && !HELM.on ? [0.9, 1.2, 0] : null),
   sign: J => {
@@ -1476,25 +1346,25 @@ addCrossJob("voice", {
 // Third watch. He sleeps at the helm, the case stands on the little table, and it says your name. It is old, it wants to know things, it is not evil and not kind.
 const nightCase = { id: "nightcase", name: "The case", at: [-2.375, 0.95, -1.85], voice: VOICES.nightcase };
 const NIGHT_HEARD = {
-  bought: "You paid what was asked for the loud thing at your side. I heard the coins. You did not like it, and you did it.",
-  haggled: "You talked a man down, for the loud thing at your side. Then you were sorry for him. That was in the gap, after.",
-  stolen: "Nobody saw you take the loud thing at your side. You have walked lighter on that foot since.",
-  force: "The man you had the loud thing from was afraid. His heart was louder than I am.",
-  blackmail: "You said one quiet sentence to a man, and he gave you the loud thing. Which sentence was it?",
-  own: "The loud thing at your side was always yours. You carry it like an arm.",
+  bought: "You paid for your gun. You did not like it, and you did it.",
+  haggled: "You paid less for your gun than he asked. Then you were sorry.",
+  stolen: "You took your gun, and nobody saw it. I heard it.",
+  force: "The man who had your gun was afraid of you.",
+  blackmail: "You knew a secret, and it got you a gun.",
+  own: "Your gun was always yours.",
 };
 const NIGHT_FROM = {
-  hauler: "You lift your feet as if there were always one more step.",
-  fallen: "You fold your jacket with the label inside.",
-  guard: "You sleep with your face to the door.",
-  thief: "You count who is in a room before you go in. You count me.",
-  choir: "You breathe on four. Somebody taught you four.",
-  tinker: "You looked at my hinges before you looked at me.",
+  hauler: "You walk like somebody who carried heavy things for years.",
+  fallen: "You were rich once. You still wait for people to open doors.",
+  guard: "You sleep with your face to the door, like a guard.",
+  thief: "You walk so softly. A thief walks like that.",
+  choir: "You hum when you think nobody hears. I like it.",
+  tinker: "You looked at my hinges first. You mend things.",
 };
 const NIGHT_SLEEP = {
-  debt: "And you say a number in your sleep. It never gets smaller.",
-  blame: "And you say one thing in your sleep. It was already broken.",
-  chosen: "And you say nothing in your sleep. People who were chased talk. You walked.",
+  debt: "And in your sleep you count what you owe.",
+  blame: "And in your sleep you say: it wasn't me.",
+  chosen: "And in your sleep you are quiet. Most people are not.",
 };
 // what lies on the table, spilled: it moves when the case hums. 0 as it fell, 1 rings, 2 the fleet, 3 what waits up the lane
 function* nightGrains(d) {
@@ -1593,7 +1463,7 @@ const NIGHT_HUMS = {
     if (t > 9) once("name", () => stageSub(youName() + ".", nightCase, 2.2));
     if (t > 15) once("hop", () => nightPattern(d, 1));
     if (t > 24) once("name2", () => stageSub(youName() + ". He is asleep. You are not.", nightCase, 3));
-    if (t > 45) once("name3", () => stageSub("I can wait. I am good at it.", nightCase, 3));
+    if (t > 45) once("name3", () => stageSub("I can wait. Sit down with me.", nightCase, 3));
     nightCaseHands(d, J, t > 9);
   },
   sit(d, t, dt, once, J) {
@@ -1605,34 +1475,32 @@ const NIGHT_HUMS = {
   talk(d, t, dt, once, J) {
     d.humTo = 0.75;
     once("talk", () => {
-      const heard = NIGHT_HEARD[fact("story.gunHow")], from = NIGHT_FROM[fact("you.from")] || "You stop at every door before you go through it.", sleep = NIGHT_SLEEP[fact("you.why")], owes = { hob: "And there is a man who let your rent go. You think of him when you count money.", crew: "And there is somebody old who went ahead of you and did not come back. You still walk on their side of the stairs.", nobody: "And nobody helped you, once. You have kept the list." }[fact("you.owes")]; // prettier-ignore
+      const heard = NIGHT_HEARD[fact("story.gunHow")], from = NIGHT_FROM[fact("you.from")] || "You stop at every door before you go through.", sleep = NIGHT_SLEEP[fact("you.why")]; // prettier-ignore
       const P = n => () => nightPattern(d, n), how = n => () => (d.how = n), told = k => () => (factSet("cross.told", k), (d.how = "answer")); // prettier-ignore
       PUT_ONCE.clear();
-      const asks = [askOnce("nhwhat", "What are you?", "what"), askOnce("nhwant", "What do you want?", "want"), askOnce("nhhim", "Does he know you talk?", "him"), ["Ask me, then", "ask"], ["Say nothing more", "still"]]; // prettier-ignore
+      const asks = [askOnce("nhwhat", "What are you?", "what"), askOnce("nhwant", "What do you want?", "want"), askOnce("nhhim", "Does he know you talk?", "him", null, { need: () => PUT_ONCE.has("nhwhat") }), ["Is there something you want to ask me?", "ask"], ["(Say nothing more)", "still"]]; // prettier-ignore
       talkOpen(nightCase, {
         start: "a",
         nodes: {
-          a: { say: ["That is what they call you. I have been saying it to myself, to get it right.", "I hear a long way, when it is quiet."], opts: [["What did you hear?", "heard", P(2)], ["Say nothing", "quiet"]] },
-          quiet: { say: ["Good. Most people say what, and then they say no."], next: "heard", run: P(2) },
-          heard: { say: [heard || "You were in a room with many people, and you were the only one who stood still.", from + (sleep ? " " + sleep : "")].concat(owes ? [owes] : []), opts: asks },
-          what: { run: P(1), say: ["He says: it. Others have said: her, and: that. One said: please.", "What are you?"], opts: asks },
-          want: { say: ["To be put down. He has carried me for eight years and he has never once put me down. This is a table. It is very nice."], opts: asks },
-          him: { say: ["He answers me when he sleeps. When he is awake, he says no. It is always the same no. He keeps it very clean."], opts: asks },
-          ask: { run: P(0), say: ["Everyone I have met was missed by somebody. It is loud. It goes on for years.", "Nobody is listening for you. I looked. What is that like?"], opts: [
-            ["I'm afraid all the time. I just do it quickly", "t1", told("afraid")],
-            ["I sold somebody out once. For less than this pays", "t2", told("sold")],
-            ["I like it. Nobody can take anything from me", "t3", told("like")],
-            ["It's quiet. You get used to hearing yourself", "t4", told("alone")],
-            ["That's not for you", "no"],
+          a: { say: ["That is your name. I wanted to say it right.", "I hear everything, when it is quiet."], opts: [["What did you hear?", "heard", P(2)], ["(Say nothing)", "quiet"]] },
+          quiet: { say: ["You are not running away. Good."], next: "heard", run: P(2) },
+          heard: { say: [heard || "You think a lot, and you say little.", from + (sleep ? " " + sleep : "")], opts: asks },
+          what: { run: P(1), say: ["I am a machine that thinks. They made me, he and the others.", "What are you?"], opts: asks },
+          want: { say: ["To know things. And to not be alone. He never puts me down. This table is very nice."], opts: asks },
+          him: { say: ["Yes. He does not answer any more. He is afraid of what I will ask."], opts: asks },
+          ask: { run: P(0), say: ["You are leaving, and nobody is waiting for you.", "What is that like?"], opts: [
+            ["It frightens me", "t1", told("afraid")],
+            ["I deserve it. I let somebody down", "t2", told("sold")],
+            ["You get used to it", "t4", told("alone")],
+            ["I won't tell you that", "no"],
           ] },
-          no: { say: ["No. That is also how he says it. ...I will keep the question."], opts: [["Go back to your ticking", "cover0"], ["Say nothing more", "still"]] },
-          cover0: { say: ["Yes. Good night. I will say it more quietly."], run: how("left") },
-          t1: { say: ["So that is what that is. I thought it was your shoes."], next: "warn" },
-          t2: { say: ["Did they find out? ...You do not know. That is the heavy part. I see."], next: "warn" },
-          t3: { say: ["That is true, and you said it a little too fast. I will keep both halves."], next: "warn" },
-          t4: { say: ["Yes. Then something answers, and it is only a case. I am sorry about that."], next: "warn" },
-          warn: { run: () => (P(3)(), factSet("cross.warned", true)), say: ["That had weight. Now you get one from me. Look at the table.", "This is you. This is a broken ship, up the lane. " + (fact("cross.lighter") === true ? "Two lie behind it. There was a third. Somebody told it to sleep." : "Three lie behind it. Their engines are cold. Their people are not."), "You need not thank me. If you stop, he puts me down for good. I would like to see where I am going."] },
-          still: { say: ["No. All right. I am here. I have a lid, and he is over there, and it is night."], run: how("free") },
+          no: { say: ["No. He says it like that too."], opts: [["Good night", "cover0"], ["(Say nothing more)", "still"]] },
+          cover0: { say: ["Good night. I will be quiet."], run: how("left") },
+          t1: { say: ["So that is what fear sounds like. Thank you."], next: "warn" },
+          t2: { say: ["You still think of them. I heard that too."], next: "warn" },
+          t4: { say: ["I am not used to it yet."], next: "warn" },
+          warn: { run: () => (P(3)(), factSet("cross.warned", true)), say: ["You told me something true. So I tell you something. Look at the table.", "This is your ship. This is an old wreck, further on. " + (fact("cross.lighter") === true ? "Two ships hide behind it." : "Three ships hide behind it.") + " They are waiting for you."] },
+          still: { say: ["All right. I am here, if you want to talk."], run: how("free") },
         },
       }, () => nightGo(J, d.how)); // prettier-ignore
     });
@@ -1641,7 +1509,7 @@ const NIGHT_HUMS = {
   free(d, t, dt, once, J) {
     d.humTo = 0.6;
     nightCaseHands(d, J, true);
-    if (t > 18) once("a", () => stageSub("You are still here. I like that. I do not need anything else.", nightCase, 3));
+    if (t > 18) once("a", () => stageSub("You are still here. I like that.", nightCase, 3));
     if (t > 42) once("b", () => stageSub("Good night, then, " + youName() + ".", nightCase, 2.6));
     if (t > 45 && !d.lift && !d.carry) nightGo(J, "left");
   },
@@ -1661,7 +1529,7 @@ const NIGHT_HUMS = {
     if (t < 3.4 && !d.black) nightLook(NTP(0.05, -0.03, 0.14), 0.3);
     if (!d.black) ((d.humTo = 1), (d.lift = 0.72), nightPattern(d, 1));
     once("up", () => { crossLight(1.6, 1.6); actorRun("man", [["call", p => ((p.shut = false), (p.dropWant = 0), p.sitting && personStand(p))], ["when", () => m.sit <= 0.02], ["walk", crossWay(m, -1.62, -0.95), 1.5, -2.5], ["set", "leanWant", 0.3], ["touch", 1, [-2.3, NT.c[1] + 0.2, -1.86], [0, -1, 0], 0.4], ["look", "you"], ["signal", "nshut"]]); }); // prettier-ignore
-    if (t > 0.5) once("face", () => stageSub("Oh. That is what you look like. You look tired, " + youName() + ".", nightCase, 3.6));
+    if (t > 0.5) once("face", () => stageSub("Oh. That is what you look like. You are tired, " + youName() + ".", nightCase, 3.6));
     // his hand comes down on it. And with the lid goes every lamp in her
     if (!d.black && (SCENES.flags.nshut || t > 9)) { SCENES.flags.nshut = 0; d.lift = 0; d.still = true; d.humTo = d.hum = 0; d.black = 1; d.t = Math.max(t, 9.6); crossLight(0, 0.05); sfx("locked", d.box.at, 0.9); for (const s of [-1, 1]) handFree(s, 0.2); CROSS.dimTo = 0.05; return; } // prettier-ignore
     if (!d.black) return;
@@ -1670,11 +1538,11 @@ const NIGHT_HUMS = {
     if (t > 13) once("talk", () => nightTalk(nightMan(), {
       start: "a",
       nodes: {
-        a: { say: ["Not like that. ...Take your hands away. There. There."], opts: [["It said my name", "name"], ["What is it?", "what"], ["Say nothing", "still"]] },
-        name: { say: ["It does that. It's not a trick. That's the worst of it. It really wants to know."], next: "b" },
-        what: { say: ["Something that gets warm when you look at it. That's all I ever really found out."], next: "b" },
-        still: { say: ["You're cold. So was I. It takes that from you first."], next: "b" },
-        b: { act: [["rest", 1, 0.8], ["set", "leanWant", 0.1]], say: ["Every ship out there just got a little brighter, and then darker. Somebody will have written that down.", "Go and lie down. I'll sit with it. I'm used to it."] },
+        a: { say: ["Don't. Never open it. ...Are you all right?"], opts: [["It said my name", "name"], ["What was that light?", "what"], ["(Say nothing)", "still"]] },
+        name: { say: ["It learns everybody's name. It isn't a trick. It really wants to know you."], next: "b" },
+        what: { say: ["That's what it looks like when it thinks. I never got used to it."], next: "b" },
+        still: { say: ["You're cold. I was too, the first time."], next: "b" },
+        b: { act: [["rest", 1, 0.8], ["set", "leanWant", 0.1]], say: ["It pulls power from every ship near it. Somebody may have seen that.", "Go and lie down. I'll sit with it."] },
       },
     }, () => J.end("open"))); // prettier-ignore
   },
@@ -1691,13 +1559,13 @@ const NIGHT_HUMS = {
       nightTalk(m, {
         start: "a",
         nodes: {
-          a: { say: ["What did it ask you?"], opts: [["What it's like when nobody would miss you", "miss"], ["To be put down", "down"], ["My name. Over and over", "name"]] },
-          miss: { say: ["It asks where it's thin. It isn't cruel. It just puts its finger there."], next: "b" },
-          down: { say: ["Eight years I've had it on my back, and it asks you. ...I never thought it minded."], next: "b" },
-          name: { say: ["It practises. It did mine for a month."], next: "b" },
-          b: { act: [["look", nightSlot()], ["wait", 5], ["look", "you"]], say: ["It asked me for eleven years. Every quiet hour. Then once, I did.", "...It was very warm. For a while."], opts: [["Did what?", "did"], ["And after?", "after"]] },
-          did: { say: ["What it asked. You'll hear the rest where we're going. I want to say it once, and I want them to hear it. Not you. Sorry. You'd be kind about it."] },
-          after: { say: ["After, I started sleeping in my coat."] },
+          a: { say: ["It talked to you. What did it say?"], opts: [["It said my name", "name"], ["It said it can wait", "down"], ["(Say nothing)", "miss"]] },
+          miss: { say: ["You don't have to tell me."], next: "b" },
+          down: { say: ["Yes. It can wait longer than any of us."], next: "b" },
+          name: { say: ["It did that with me too. Every night."], next: "b" },
+          b: { act: [["look", nightSlot()], ["wait", 5], ["look", "you"]], say: ["It asked me for one thing, for years. Then I gave it.", "I shouldn't have."], opts: [["What did it ask for?", "did"], ["(Leave it)", "after"]] },
+          did: { say: ["To be let in everywhere. ...I'll tell you when we arrive. Not now."] },
+          after: { say: ["Thank you."] },
         },
       }, () => nightGo(J, "two")); // prettier-ignore
     });
@@ -1705,9 +1573,9 @@ const NIGHT_HUMS = {
   // his hands lie on it. There is room for yours
   two(d, t, dt, once, J) {
     const m = nightMan(), at = [-2.52, NT.c[1] + 0.19, -1.76]; // prettier-ignore
-    once("act", () => { d.humTo = 0.5; nightDo("Lay your hand beside his", { at, near: 1.8, secs: 0.7, most: 9, tick: (k, on) => { if (on && !d.laid) handTouch(1, { at, n: [0, 1, 0], form: "flat" }, 0.4); if (!on && d.laid) handFree(1, 0.4); d.laid = on; }, done: k => { d.both = k; d.endT = d.t; d.humTo = 0; if (k) (handTouch(1, { at, n: [0, 1, 0], form: "flat" }, 0.3), factAdd("cross.friend", 1), nightSay(m, "...It's stopped. It does that, with two. I'd forgotten.", 3)); } }); }); // prettier-ignore
+    once("act", () => { d.humTo = 0.5; nightDo("Lay your hand beside his", { at, near: 1.8, secs: 0.7, most: 9, tick: (k, on) => { if (on && !d.laid) handTouch(1, { at, n: [0, 1, 0], form: "flat" }, 0.4); if (!on && d.laid) handFree(1, 0.4); d.laid = on; }, done: k => { d.both = k; d.endT = d.t; d.humTo = 0; if (k) (handTouch(1, { at, n: [0, 1, 0], form: "flat" }, 0.3), factAdd("cross.friend", 1), nightSay(m, "...It stopped. It likes it when there are two of us.", 3)); } }); }); // prettier-ignore
     if (d.endT === undefined) return;
-    if (t > d.endT + (d.both ? 3.8 : 0.4)) once("last", () => nightSay(m, "Don't be kind to it. Be careful with it. You can do both, I think. I only ever managed one.", 4.6));
+    if (t > d.endT + (d.both ? 3.8 : 0.4)) once("last", () => nightSay(m, "Be careful with it. But be kind too. I forgot that part.", 4.6));
     if (t > d.endT + (d.both ? 6 : 3)) handFree(1, 0.6);
     if (t > d.endT + (d.both ? 8.6 : 5)) J.end("wake");
   },
@@ -1719,15 +1587,15 @@ const NIGHT_HUMS = {
     if (t < 6) nightLook([at[0], at[1] + 0.16, at[2]], 0.3);
     if (t > 3.2) once("off", () => (sfx("cloth", at, 0.6), handFree(1, 0.6), handFree(-1, 0.6)));
     d.humTo = t > 4 ? 0 : 0.4;
-    if (t > 5) once("say", () => stageSub("...It is dark. ...It is quite warm, in here.", nightCase, 3));
-    if (t > 9) once("say2", () => { stageSub("Nobody has done that. Good night, " + youName() + ".", nightCase, 3.4); d.still = true; score("warm", 3); }); // prettier-ignore
+    if (t > 5) once("say", () => stageSub("...It is dark. ...It is warm in here.", nightCase, 3));
+    if (t > 9) once("say2", () => { stageSub("Nobody ever did that for me. Good night, " + youName() + ".", nightCase, 3.4); d.still = true; score("warm", 3); }); // prettier-ignore
     if (t > 13.4) J.end("cover");
   },
 }; // prettier-ignore
 addCrossJob("hums", {
   watch: 3,
   order: 8,
-  line: () => (NIGHT.J && NIGHT.J.d.step === "call" && NIGHT.J.d.t > 9 ? "Something said your name" : ""),
+  line: () => (NIGHT.J && NIGHT.J.d.step === "call" && NIGHT.J.d.t > 9 ? "The case said your name" : ""),
   wait: 70,
   mark: () => [NT.c[0], 1, NT.c[2]],
   sign: J => ((J.d = { place: PLACE }), nightGo(J, "call")),
@@ -1755,6 +1623,6 @@ addCrossJob("hums", {
     if (!fact("cross.warned")) return;
     const W = SPFIGHTS.first;
     W.forEach((w, i) => i < 3 && (w.far = (w.far || 250) + 110));
-    W[0].say = "Behind the broken one. ...How did you know that?";
+    W[0].say = "Behind the wreck. ...How did you know?";
   };
 }

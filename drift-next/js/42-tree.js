@@ -725,7 +725,7 @@ function teachTree(t) {
 }
 // (in a talk that is there already, it is one more thing to ask)
 function teachOption(all) {
-  const t = QUEST.on && TALK.person && TEACHERS.find(q => q.id === TALK.person.id && teachLeft(q));
+  const t = QUEST.on && TALK.person && TEACHERS.find(q => q.id === TALK.person.id && teachLeft(q) && !(q.id === "kesh" && gunAsk())); // (Kesh: first the gun, one thing at a time)
   if (!t || TALK.on.teach || !all.length || TALK.id !== TALK.on.start) return all;
   const p = TALK.person;
   return [
