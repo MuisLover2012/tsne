@@ -639,7 +639,7 @@ function shopTalk(id) {
             [`Pay the ${gearCount(owe())} you owe`, "paid", () => settle(owe()), { need: () => owe() > 0 && QUEST.cells >= owe() }],
             [S.wares.length ? "Buy or sell" : "Sell something", null, () => (then = () => tradeOpen(id, GEAR.hand ? { give: GEAR.hand.id } : {}))],
             ...(id === "tamo" && typeof tamoAsks === "function" ? tamoAsks() : []),
-            [S.asks, "small", null, { need: () => !fact(shopFact(id, "small")) }],
+            [S.asks, "small", null, { need: () => !owe() && !fact(shopFact(id, "small")) }],
             ["Leave", null],
           ],
   ); // prettier-ignore
