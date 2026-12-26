@@ -209,12 +209,18 @@ function pledgeString(room, i, long, seed, o = {}) {
     if (!o.lite || !cloth) b(-0.008, -0.17, -0.008, 0.008, -0.03, 0.008, PLEDGEC.iron);
     PLEDGE_THINGS[kind](b, k, c);
   };
-  // the chain itself, link by link
-  for (let x = -long / 2, n = 0; x < long / 2 - 0.02; x += o.lite ? 0.3 : 0.14, n++) m.box(x, n % 2 ? -0.03 : -0.012, n % 2 ? -0.012 : -0.03, x + (o.lite ? 0.24 : 0.15), n % 2 ? 0.03 : 0.012, n % 2 ? 0.012 : 0.03, [0.33, 0.3, 0.3], { solid: false, wear: 1, ...shade });
+  // (between the gate and what is stuck the chain is bare: you see your gun from the lift; and beside it hangs nothing)
+  const bare = !o.lite && ((i >= 2 && i <= 6) || i === 9), open = bare || o.only;
+  // the chain itself, link by link. Where you climb, with your eyes beside it, each link is a real ring you can see through
+  for (let x = -long / 2, n = 0; x < long / 2 - 0.02; x += o.lite ? 0.3 : 0.14, n++) {
+    const q = { solid: false, wear: 1, ...shade }, c = open ? [0.25, 0.23, 0.22] : [0.33, 0.3, 0.3], e = x + (o.lite ? 0.24 : 0.15); // prettier-ignore
+    const put = (x0, u0, x1, u1, w) => m.box(x0, n % 2 ? u0 : -w, n % 2 ? -w : u0, x1, n % 2 ? u1 : w, n % 2 ? w : u1, c, q); // prettier-ignore
+    if (!open) put(x, -0.03, e, 0.03, 0.012);
+    else (put(x - 0.004, -0.032, e + 0.004, -0.018, 0.008), put(x - 0.004, 0.018, e + 0.004, 0.032, 0.008), put(x - 0.012, -0.018, x + 0.004, 0.018, 0.008), put(e - 0.004, -0.018, e + 0.012, 0.018, 0.008)); // prettier-ignore
+  }
   m.kinds = [];
-  // (between the gate and what is stuck only empty hooks: you see your gun from the lift; and beside it hangs nothing)
-  const bare = !o.lite && ((i >= 2 && i <= 6) || i === 9);
-  if (bare) for (const u of [-0.36, 0, 0.36]) (m.box(u - 0.007, -0.24, -0.007, u + 0.007, -0.02, 0.007, PLEDGEC.iron, { solid: false, ...shade }), m.box(u - 0.007, -0.255, -0.05, u + 0.007, -0.238, 0.007, PLEDGEC.iron, { solid: false, ...shade }), m.box(u - 0.007, -0.255, -0.064, u + 0.007, -0.18, -0.05, PLEDGEC.iron, { solid: false, ...shade })); // prettier-ignore
+  m.links = m.list.length;
+  if (o.only) return m;
   let x = bare ? long : S && S[0] === "gun" ? -0.2 : -long / 2 + 0.1, n = 0; // prettier-ignore
   while (x < long / 2 - 0.12 && m.special !== "gun") {
     const r = hash(seed * 3.7 + i * 7.13 + n * 2.71), k = hash(seed + i * 3.3 + n * 5.9), mid = S && x + 0.25 > 0 && !m.special; // prettier-ignore
@@ -445,6 +451,8 @@ piece(58, [19.3, Y3, 17.2], 0, pile(8)), piece(66, [13.2, Y3, 16.1], 0, rack), p
   L.red = r.lamp(12.6, 1.3, 14.75, { dir: [0, 0.2, -1], power: 26, reach: 11, cone: 178, fill: 0.5, c: [1, 0.72, 0.42], shadow: false, bare: true, on: 0 });
   // (these four go about: built in the middle with a long reach, so that every part of the hall knows them; pledgeReady gives them their real one)
   // the three lamps they bring, and the ropes of light in front of them
+  // (a little light at your own eyes while you hang: your sleeves and hands are seen in any dark)
+  L.arms = r.lamp(9, 1.4, 9, { dir: [1, 0, 0], power: 2.6, reach: 20, cone: 160, fill: 0.5, c: [1, 0.82, 0.62], shadow: false, bare: true, first: true, on: 0 });
   L.torch = [0, 1, 2].map(i => {
     const t = new Mover("ptorch" + i, r, [0, -40, 0]);
     t.fx = true;
@@ -661,6 +669,8 @@ addPlaceSteps("pledge", function* () {
   });
   // ---- the river itself ----
   L.river = [];
+  // (only chain: what is left where the things have fallen off it)
+  L.links = Array.from({ length: 17 }, (_, i) => { const m = pledgeString(hall, i, PLEDGE_STEP, 0, { name: "rlink", only: true, cast: true }); (m.mat = matMove(0, -40, 0)), (m.hidden = true), movers.push(m); return m; }); // prettier-ignore
   const count = Math.floor((way.long + PLEDGE_HIDE) / PLEDGE_STEP);
   for (let i = 0; i < count; i++) {
     const m = pledgeString(r, i, PLEDGE_STEP, 5, { cast: false });
