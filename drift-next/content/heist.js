@@ -42,7 +42,7 @@ function* wellBack(W) {
   r.box(12.17 + X, 0.82, B.z0 + 0.065, 13.03 + X, 0.86, B.z0 + 0.58, 15, { wear: 1 });
   r.box(12.28 + X, 0.3, B.z0 + 0.55, 12.62 + X, 0.6, B.z0 + 0.565, BLACK, SOFT);
   const fire = r.box(12.32 + X, 0.34, B.z0 + 0.553, 12.58 + X, 0.42, B.z0 + 0.57, [1, 0.42, 0.12], { glow: 0.5, solid: false });
-  r.lamp(12.45 + X, 0.42, B.z0 + 0.7, { c: [1, 0.45, 0.16], dir: [0, -0.2, 1], power: 3.4, reach: 3.4, cone: 165, fill: 0.5, face: fire, shadow: false });
+  r.lamp(12.45 + X, 0.42, B.z0 + 0.7, { c: [1, 0.45, 0.16], dir: [0, -0.2, 1], power: 7, reach: 4, cone: 170, fill: 0.7, face: fire, shadow: false });
   pipe(r, [12.85 + X, 0.86, B.z0 + 0.2], [12.85 + X, B.h, B.z0 + 0.2], 0.06, [0.22, 0.2, 0.2], { joints: 0.8 });
   shopLamp(r, 12.05, -13.35, 1.92, B.h, { c: [1, 0.74, 0.4], power: 4.6, fill: 0.45 });
   yield;
@@ -239,6 +239,7 @@ function heistTick(dt) {
   if (HEIST.place !== PLACE) heistOpen();
   const p = (HEIST.p = mindBody("tamo"));
   heistSlats(dt);
+  heistRow();
   if (!p) return;
   if (tamoTick(dt)) return; // (the chain, and the way down with him, come first: content/grand/tamo.js)
   const H = HEIST,
@@ -249,6 +250,7 @@ function heistTick(dt) {
   if (zone === "hall") H.free = false;
   heistBell(dt);
   if (TALK.on) return;
+  if (H.mode === "warn" || H.mode === "shout") ((p.lookBack = 0), (p.look_ = "you")); // (a glance from before would end in nothing, and his head would wander off)
   if (H.mode === "shout") return heistShouting(zone);
   if (H.mode === "busy") return;
   if (near) (heistSteps(dt, zone), heistEyes(dt, zone));
@@ -275,7 +277,7 @@ function heistSteps(dt, zone) {
   const low = BODY.low > 0.5,
     run = BODY.pace > 1.35 && !low,
     soft = typeof skill === "function" && skill("silent");
-  heistNoise(BODY.x, BODY.z, low ? 0.9 : run ? 9.5 : soft ? 1.4 : 2.9, "step"); // (his kettle sings over a quiet walk; not over somebody who runs, or passes close behind him)
+  heistNoise(BODY.x, BODY.z, low ? 0.9 : run ? 9.5 : soft ? 1.2 : 1.95, "step"); // (his kettle sings over a quiet walk; not over somebody who runs, or passes close behind him)
 }
 // the bell on its cord over the door: it rings when you walk in
 function heistBell(dt) {
@@ -318,7 +320,7 @@ function heistEyes(dt, zone) {
     const r = 2.4 * lerp(1, Math.min(1, 0.6 + BODY.pace * 0.4), BODY.low) * (1 - Math.min(d, 8) / 9) * lerp(0.12, 1, H.light) * lerp(1, 0.32, BODY.low) * lerp(1, 0.35, smooth(clamp((off - 0.35) / 0.8, 0, 1))); // prettier-ignore
     H.seen += dt * (d < 1.6 ? Math.max(2.2, r) : r);
   } else H.seen = Math.max(0, H.seen - dt * 0.25);
-  if (H.seen > 0.3 && !p.lookBack) mindGlance(p, [BODY.x, 1.2, BODY.z], 1.2);
+  if (H.seen > 0.3 && !(p.lookBack > 0)) mindGlance(p, [BODY.x, 1.2, BODY.z], 1.2);
   if (H.seen >= 1) heistSeen(zone);
 }
 // he sees you where you should not be: once he says so, and waits; then he calls the guards
@@ -333,7 +335,7 @@ function heistSeen() {
   mindFeel("tamo", { trust: -10, anger: 12 });
   heistMode("warn");
   heistTell("Not back here! Out, or I call the guards.", 3.4);
-  heistRun([["look", "you"], ["wait", 0.4], ["face", () => Math.atan2(BODY.z - H.p.z, BODY.x - H.p.x)], ["wait", 6], ["call", () => (heistWrong(heistZone()) ? heistShout("trespass") : heistReturn("Good. Customers stand in front."))]], null, { look: true }); // prettier-ignore
+  heistRun([["look", "you"], ["wait", 0.4], ["call", () => (H.p.face = Math.atan2(BODY.z - H.p.z, BODY.x - H.p.x))], ["wait", 6], ["call", () => (heistWrong(heistZone()) ? heistShout("trespass") : heistReturn("Good. Customers stand in front."))]], null, { look: true }); // prettier-ignore
 }
 // ---------- he calls the guards, and his shutter comes down over the hatch ----------
 function heistShout(kind) {
@@ -351,7 +353,7 @@ function heistShout(kind) {
   H.booked = false;
   if (typeof lawGuardsCome === "function") lawGuardsCome([11.1, 0, -5.2], 16);
   const wrong = heistWrong(heistZone());
-  worldAfter(3.2, () => HEIST.mode === "shout" && hudTell(wrong ? "Tamo has called the guards. Get out of his back room" : "Tamo has called the guards. Walk away, or wait for them", 4.5));
+  worldAfter(4.6, () => HEIST.mode === "shout" && hudTell(wrong ? "Tamo has called the guards. Get out of his back room" : "Tamo has called the guards. Walk away, or wait for them", 4.5));
   heistRun([["look", "you"], ["wait", 999]], null, { look: true });
 }
 // while it is down: he keeps his face to you. When nobody is after you any more it goes up again
@@ -386,8 +388,7 @@ function heistAgain() {
 // ---------- what you can do there ----------
 const heistAway = () => ["go", "kettle", "come", "look"].includes(HEIST.mode);
 function heistRows() {
-  const free = () => !TALK.on && !TAMO.act,
-    row = PLACE.uses.find(u => u.name === "Tamo"); // (his own: content/well-shops.js)
+  const free = () => !TALK.on && !TAMO.act;
   PLACE.uses.push(
     { name: "His book", at: [12.0, 0.8, -11.6], near: 1.5, off: () => BODY.z > PBACK.z1, say: () => (free() && !(heistDesk() && !HEIST.gun.hidden) ? "Read it" : ""), go: () => (factSet("heist.book"), storyKnow("secret", "book"), hudTell("Names, and beside each the guard who paid Tamo to hear it", 5)) },
     { name: "Your gun", at: () => [HDESK[0], HDESK[1] + 0.06, HDESK[2]], near: 1.5, off: () => BODY.z > PBACK.z1, say: () => (free() && heistDesk() ? "Take it back" : ""), touch: { at: [HDESK[0], HDESK[1] + 0.03, HDESK[2]], n: [0, 1, 0], form: "take" }, go: () => (tamoAgain("stolen"), sfx("pickup", null, 0.7)) },
@@ -395,7 +396,12 @@ function heistRows() {
     // (his hatch when he is not at it: a key that does nothing says why)
     { name: "Tamo's hatch", at: [PAWN.hatch, 1.25, PAWN.cage], near: 1.9, off: () => BODY.z < PAWN.cage, say: () => (!free() || !HEIST.p ? "" : HEIST.mode === "shout" ? "Knock" : heistAway() ? "Call Tamo" : ""), go: () => (HEIST.mode === "shout" ? (sfx("rattle", [PAWN.hatch, 1.4, PAWN.cage], 0.4), heistTell("Closed! Tell it to the guards.")) : HEIST.mode === "come" || HEIST.mode === "look" ? hudTell("He is coming") : heistReturn("Coming, coming.")) },
   ); // prettier-ignore
-  if (row) {
+}
+// his own row (content/well-shops.js puts it there, sometimes after we have opened): wrapped as soon as it is there
+function heistRow() {
+  const row = PLACE.uses.find(u => u.name === "Tamo");
+  if (row && !row.gun) {
+    row.gun = true;
     // (while you are after the gun he talks about that: tamoTalk. F: his trade)
     const say0 = row.say,
       go0 = row.go,
@@ -406,6 +412,12 @@ function heistRows() {
     row.go2 = () => go0();
   }
 }
+// the trade screen (js/40-trade.js): the gun lies among his goods once the chain has jammed, and his secret is something to use on him
+SHOPS.tamo.extra = () => (heistAsked() ? [{ thing: "tack", gun: true, full: TPRICE, least: TPRICE, say: "It hangs on the jammed chain, in the store below. Pay, and he lets you down to free it.", note: "In the store", got: o => worldWhen(() => !TALK.on, () => (tamoDeal("bought", 0), factSet("heist.paid", o.cells))) }] : []); // prettier-ignore
+TRADE_KNOW.tamo = {
+  pieces: () => (heistAsked() && fact("story.knows.secret") ? [{ id: "secret", name: "He tells the guards", say: "He tells the guards who sells him what. Nobody in the Well may know." }] : []),
+  press: () => (worldWhen(() => !TALK.on, () => tamoDeal("secret")), { shut: true, ok: true, say: "Quiet! Take the gun. And never say that again." }),
+}; // prettier-ignore
 // ---------- hung into the game ----------
 addEventListener("load", () => {
   const tick0 = sceneTick,
@@ -428,9 +440,10 @@ addEventListener("load", () => {
   // a weapon pointed at him, or worse, by whatever road: his shutter comes down
   const crime0 = crimeDone;
   crimeDone = (kind, o = {}) => {
-    crime0(kind, o);
-    if (o.of !== "tamo" || !["threat", "assault", "robbery"].includes(kind) || PLACE.id !== "well" || HEIST.mode === "shout" || !HEIST.p) return;
+    const eyes = crime0(kind, o);
+    if (o.of !== "tamo" || !["threat", "assault", "robbery"].includes(kind) || PLACE.id !== "well" || HEIST.mode === "shout" || !HEIST.p) return eyes;
     HEIST.booked = true;
     worldAfter(0.1, () => HEIST.mode !== "shout" && heistShout(kind));
+    return eyes;
   };
 });

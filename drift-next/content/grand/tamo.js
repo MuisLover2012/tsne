@@ -321,13 +321,6 @@ function tamoAgain(how) {
   factSet("heist.tamo", { bought: "even", secret: "squeezed", stolen: "missing" }[how]);
   gearGive("tack", 1, how === "stolen" ? { hot: "tamo" } : {});
 }
-// the trade screen (js/40-trade.js): the gun lies among his goods once the chain has jammed, and his secret is something to use on him
-SHOPS.tamo.extra = () => (heistAsked() ? [{ thing: "tack", gun: true, full: TPRICE, least: TPRICE, say: "It hangs on the jammed chain, in the store below. Pay, and he lets you down to free it.", note: "In the store", got: o => worldWhen(() => !TALK.on, () => (tamoDeal("bought", 0), factSet("heist.paid", o.cells))) }] : []); // prettier-ignore
-TRADE_KNOW.tamo = {
-  pieces: () => (heistAsked() && fact("story.knows.secret") ? [{ id: "secret", name: "He tells the guards", say: "He tells the guards who sells him what. Nobody in the Well may know." }] : []),
-  press: () => (worldWhen(() => !TALK.on, () => tamoDeal("secret")), { shut: true, ok: true, say: "Quiet! Take the gun. And never say that again." }),
-}; // prettier-ignore
-
 const tamoSpeaks = () => PLACE.id === "well" && HEIST.place === PLACE && heistNear() && (!!TAMO.step || TAMO.on === "lead" || (typeof pledgeOn === "function" && pledgeOn()) || (tamoWants() && !TAMO.gone && heistZone() !== "hall"));
 
 // ---------- the lever, the chain, and the jam ----------
@@ -626,6 +619,7 @@ function setheTalk() {
       ["Good luck", null],
     ];
   PUT_ONCE.clear();
+  delete SCENES.actors.sethe; // (she looks at you, not at his door)
   personLook(p, "you");
   factSet("tamo.met", true);
   factSet("tamo.hers", true);

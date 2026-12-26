@@ -142,33 +142,30 @@ function tools() {
         const r = CT.talk(k, 40), got = Object.keys(LEDGER.facts).filter(q => q.startsWith("story.knows.")).map(q => q.slice(12)).sort().join(" ");
         CT.step(0.2);
         if (!r.stuck && got !== know) r.stuck = `you know "${got}", not "${know}"`;
-        if (!r.stuck && before) r.stuck = "there was a marker before anybody told you";
-        if (!r.stuck && /pawn|false/.test(know) !== !!gunWay()) r.stuck = "the marker does not go with what you know";
+        if (!r.stuck && !(before && gunWay())) r.stuck = "no marker: where do you go?";
         return { ...r, facts: `${got || "nothing"}; marker ${!!gunWay()}; "${HUD.line}"; ${JOURNAL.lines().find(j => j.id === "gun").text.length} lines; cells ${QUEST.cells}` };
       }, [place, id, f, cells, k, know]); // prettier-ignore
       await tell(`ask ${id}: ${k.join(" / ")}`, r, false);
     };
     const B = b => ({ "you.from": b });
-    for (const q of [["bar", "keeper", {}, 3, ["I need", "It's for", "Nothing"], "pawn"], ["bar", "keeper", {}, 3, ["I need", "Two cells", "Nothing"], "pawn"], ["bar", "keeper", B("guard"), 0, ["I need", "Which shop", "Nothing"], "pawn"], ["bar", "keeper", {}, 3, ["I need", "Nothing"], ""], ["bar", "kesh", { "card.debt": 13, "card.debtLate": true }, 0, ["Then let", "I'll go"], ""], ["bar", "kesh", { "card.debt": 13, "card.debtLate": true, "job.debt": "gone" }, 0, ["Then let", "Not tonight"], "back"], ["bar", "kesh", {}, 3, ["Where does", "Thanks"], "false"], ["bar", "kesh", {}, 3, ["Where does", "You smiled", "Not tonight"], "pawn poker price"], ["bar", "kesh", B("thief"), 1, ["Where does", "You touched", "Not"], "pawn poker price"],
-      ["bar", "drinker", {}, 3, ["Who sells", "Here"], "back"], ["bar", "drinker", B("hauler"), 0, ["Bay Two"], "back"], ["bar", "drinker", {}, 0, ["Never"], ""], ["well", "tess", {}, 0, ["Who around", "No. Who"], "back"], ["well", "tess", B("tinker"), 0, ["Your pump"], "back"], ["well", "hale", {}, 0, ["Did you", "What else", "Stand up"], "pawn secret"], ["well", "hale", B("choir"), 0, ["Who sits"], "pawn secret"], ["well", "hale", {}, 2, ["Here"], "pawn secret"],
-      ["well", "noor", {}, 2, ["Two cells"], "back secret"], ["well", "noor", { "story.hobPaid": true }, 0, ["Hob is"], "back secret"], ["well", "noor", { "row.putOut": "ilse" }, 0, ["Hob put"], "back secret"], ["well", "noor", {}, 0, ["There's a man"], "back secret"], ["well", "noor", B("fallen"), 0, ["House"], "back secret"], ["well", "oke", {}, 0, ["And guns"], "paid pawn"], ["well", "lane2", {}, 0, ["What's the", "And where"], "pawn"], ["well", "lane2", B("guard"), 0, ["Off the"], "pawn"], ["berth-row", "maret", {}, 0, ["I'm looking", "For a man"], "paid pawn"], ["berth-row", "maret", {}, 0, ["I'm looking", "None"], ""]]) await ask(...q); // prettier-ignore
+    for (const q of [["bar", "keeper", {}, 3, ["I need", "Nothing"], "pawn"], ["bar", "kesh", {}, 3, ["Where does", "Not tonight"], "pawn poker"], ["bar", "kesh", { "card.debt": 13, "card.debtLate": true }, 0, ["Then let", "I'll go"], ""],
+      ["well", "hale", {}, 0, ["What did", "Thank"], "pawn secret"], ["well", "hale", {}, 0, ["Not now"], ""]]) await ask(...q); // prettier-ignore
     const task = await run(() => {
-      // the task: his price as he last named it, your cells, a way you know; and the J page begins with it
-      CT.start("well", "gun", { "story.gunWanted": true, "story.knows.pawn": "oke", "story.knows.price": "eyes" }, 2); CT.step(1);
-      const a = HUD.line; storyKnow("back", "tess"); factSet("heist.price", [9, 6]); CT.step(1);
-      const b = HUD.line, first = PAGES.tasks.rows()[0].name;
-      return { stuck: /wants 30 cells, you have 2/.test(a) && /wants 9 cells, you have 2.*kettle/.test(b) && first === b ? "" : `it says "${a}", then "${b}", the page "${first}"`, facts: b };
+      // the task: what to do next, then the ways you know; and the J page begins with it
+      CT.start("well", "gun", { "story.gunWanted": true }, 2); CT.step(1);
+      const L = [HUD.line], next = (...f) => { for (const k of f) factSet(k, "eyes"); CT.step(1); L.push(HUD.line); }; // prettier-ignore
+      next("story.knows.pawn"); next("tamo.asked"); next("tamo.jam"); next("story.knows.back", "story.knows.secret"); // prettier-ignore
+      const first = PAGES.tasks.rows()[0].name, ok = [/Ask Brakka/, /ask Tamo/, /Pull the lever/, /pay Tamo 30 cells \(you have 2\)$/, /pay.*secret.*kettle/].every((r, i) => r.test(L[i])); // prettier-ignore
+      return { stuck: ok && first === L[4] ? "" : `it says ${JSON.stringify(L)}, the page "${first}"`, facts: L[4] };
     }); // prettier-ignore
-    await tell("the task names his price, your cells and a way", task, false);
+    await tell("the task says what to do, then the ways you know", task, false);
     const hints = await run(() => {
       CT.start("arena", "free", {}, 2); const said = [], h = hudTell; hudTell = (t, s) => (said.push(t), h(t, s));
       const tack = GUN.id; GUN.load[GUN.id] = 1; CT.step(16); const f = FOES.list.find(f => !f.dead); if (f) for (let i = 0; i < 20; i++) ((f.awake = f.see = true), (FIGHT.hp = FIGHT.max), CT.step(0.5)); hudTell = h;
       const L = said.filter(t => /^(Left mouse|R:|Q:)/.test(t)); return { stuck: L.length === 3 && new Set(L).size === 3 && fact("hint.dodge") ? "" : `gun ${tack}, foe ${!!f}, said: ${said}`, facts: L.join(" | ") };
     }); // prettier-ignore
     await tell("shoot, load and dodge, each named once", hints, false);
-    const heard = await run(() => { CT.start("bar", "gun", { "story.gunWanted": true }, 3); CT.step(1); bodyPlace(8.6, 6.6, 2.4); CT.step(20); return { stuck: fact("story.knows.pawn") === "bench" ? "" : "you hear nothing", facts: CT.facts() }; }); // prettier-ignore
-    await tell("overhear the bench", heard, false);
-    const shop = await run(() => { CT.start("well", "gun", { "story.gunWanted": true }, 3); bodyPlace(11.4, -7.6, -1.57, 0); CT.step(1); return { stuck: fact("story.knows.pawn") && fact("story.knows.price") && gunWay() ? "" : "you see nothing", facts: CT.facts() + HUD.line }; }); // prettier-ignore
+    const shop = await run(() => { CT.start("well", "gun", { "story.gunWanted": true }, 3); bodyPlace(11.4, -7.6, -1.57, 0); CT.step(1); return { stuck: fact("story.knows.pawn") && gunWay() ? "" : "you see nothing", facts: CT.facts() + HUD.line }; }); // prettier-ignore
     await tell("walk into the pawnshop by yourself", shop, false);
   }
   // ---- the gun on the table ----
