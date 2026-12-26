@@ -185,38 +185,19 @@ const PLEDGE_THINGS = {
     for (const z of [-1, 1]) (b(-0.11, -0.47, z > 0 ? 0.05 : -0.054, 0.11, -0.29, z > 0 ? 0.054 : -0.05, PLEDGEC.bone), b(-0.006, -0.4, z > 0 ? 0.054 : -0.058, 0.006, -0.31, z > 0 ? 0.058 : -0.054, BLACK), b(-0.006, -0.39, z > 0 ? 0.054 : -0.058, 0.06, -0.375, z > 0 ? 0.058 : -0.054, BLACK));
   },
   // ---- the few that matter ----
-  // a wire cradle under a ticket: hammer and slide, held as they sat in the gun; from a few steps off it is a pistol with nothing in it
-  cradle(put) {
-    // (a little larger than it is in your hand, and wiped: it has to be known from the lift)
-    const b = (x0, y0, z0, x1, y1, z1, c, q) => put(x0 * 1.4, -1.1 + (y0 + 1.1) * 1.4, z0 * 1.5, x1 * 1.4, y1 > -0.1 ? y1 : -1.1 + (y1 + 1.1) * 1.4, z1 * 1.5, c, q);
-    const w = [0.78, 0.62, 0.38], g = [0.5, 0.52, 0.6]; // prettier-ignore
-    b(-0.012, -0.95, -0.012, 0.012, -0.08, 0.012, PLEDGEC.iron);
-    for (const x of [-0.17, 0.17]) for (const z of [-0.06, 0.06]) b(x - 0.004, -1.42, z - 0.004, x + 0.004, -0.98, z + 0.004, w);
-    for (const y of [-1.42, -0.98]) for (const z of [-0.06, 0.06]) b(-0.17, y - 0.004, z - 0.004, 0.17, y + 0.004, z + 0.004, w);
-    for (const y of [-1.42, -0.98]) for (const x of [-0.17, 0, 0.17]) b(x - 0.004, y - 0.0045, -0.06, x + 0.004, y + 0.0045, 0.06, w);
-    b(-0.012, -1.0, -0.06, 0.012, -0.94, 0.06, w);
-    // (the slide, its worn edge, the hammer at the back, the bent wire that stands in for the grip)
-    b(-0.13, -1.19, -0.018, 0.15, -1.125, 0.018, g, { wear: 1 }), b(-0.13, -1.125, -0.012, 0.15, -1.115, 0.012, [0.5, 0.42, 0.28], { wear: 1 }), b(0.15, -1.175, -0.011, 0.19, -1.145, 0.011, [0.34, 0.33, 0.36], { wear: 1 });
-    b(-0.165, -1.165, -0.008, -0.125, -1.09, 0.008, PLEDGEC.brass, { wear: 1 }), b(-0.08, -1.215, -0.013, 0.1, -1.19, 0.013, g), b(-0.12, -1.36, -0.006, -0.108, -1.19, 0.006, w), b(-0.075, -1.36, -0.006, -0.063, -1.21, 0.006, w), b(-0.12, -1.364, -0.0065, -0.063, -1.352, 0.0065, w);
-    for (const x of [-0.05, 0.07]) b(x - 0.003, -1.12, -0.003, x + 0.003, -0.985, 0.003, w);
-  },
-  clerk(b) { // a small pistol in an open tin
-    b(-0.006, -1.0, -0.006, 0.006, -0.08, 0.006, BLACK), b(-0.14, -1.1, -0.09, 0.14, -1.085, 0.09, PLEDGEC.teal);
-    for (const s of [-1, 1]) (b(-0.14, -1.09, s * 0.09 - 0.005, 0.14, -1.03, s * 0.09 + 0.005, PLEDGEC.teal), b(s * 0.14 - 0.005, -1.03, -0.09, s * 0.14 + 0.005, -0.99, 0.09, BLACK), b(-0.01, -1.0, s * 0.045 - 0.045, 0.01, -0.985, s * 0.045 + 0.045, BLACK));
-    b(-0.06, -1.085, -0.03, 0.09, -1.055, 0.0, [0.42, 0.4, 0.4]), b(-0.06, -1.085, 0.0, -0.02, -1.06, 0.07, PLEDGEC.bone);
-  },
-  hammer(b) { // a wrecker's hammer
-    b(-0.02, -1.25, -0.02, 0.02, -0.14, 0.02, [0.45, 0.31, 0.18]), b(-0.045, -1.4, -0.12, 0.045, -1.24, 0.12, [0.3, 0.3, 0.34]), b(-0.05, -1.4, -0.125, 0.05, -1.24, -0.09, [0.5, 0.42, 0.3]), b(-0.024, -0.3, -0.024, 0.024, -0.14, 0.024, PLEDGEC.wine, { kind: "cloth" });
-  },
-  baton(b) { // a guard's stick on its belt
-    b(-0.012, -0.9, -0.14, 0.012, -0.12, -0.11, [0.2, 0.14, 0.1], { kind: "rubber" }), b(-0.012, -0.9, 0.11, 0.012, -0.12, 0.14, [0.2, 0.14, 0.1], { kind: "rubber" }), b(-0.013, -0.95, -0.14, 0.013, -0.89, 0.14, [0.2, 0.14, 0.1], { kind: "rubber" });
-    b(-0.022, -1.3, -0.022, 0.022, -0.86, 0.022, [0.2, 0.22, 0.28]), b(-0.028, -1.36, -0.028, 0.028, -1.3, 0.028, PLEDGEC.brass), b(0.012, -0.94, -0.03, 0.02, -0.89, 0.03, PLEDGEC.brass);
+  // your gun, whole, on two wires under a tin ticket: larger than in the hand, and wiped, so that you know it from the lift
+  gun(put) {
+    const w = [0.78, 0.62, 0.38];
+    for (const x of [-0.13, 0.13]) put(x - 0.005, -1.36, -0.005, x + 0.005, -0.08, 0.005, w);
+    put(-0.03, -0.62, -0.006, 0.07, -0.5, 0.006, [0.74, 0.7, 0.58]);
+    const k = 1.75, box = (x0, y0, z0, x1, y1, z1, c, q = {}) => put(-z1 * k, -1.42 + y0 * k, x0 * k, -z0 * k, -1.42 + y1 * k, x1 * k, c.map ? c.map(v => Math.min(1, v * 1.5 + 0.06)) : c, { wear: 1, ...(q.kind ? { kind: q.kind } : {}) }); // (its muzzle along the chain)
+    GUNS.tack.build(() => ({ box }));
   },
 }; // prettier-ignore
 const PLEDGE_MIX = ["coat", "coat", "tool", "coat", "smock", "helmet", "coat", "arm", "kettle", "coat", "lamp", "smock", "boots", "coat", "lute", "case", "coat", "bell", "leg", "coat", "cart", "pans", "coat", "horn", "smock", "crutch", "coat", "saw", "doll", "coat", "clock", "drum", "mirror", "chair", "coat", "cot"]; // prettier-ignore
-const PLEDGE_WIDE = { cot: 0.68, chair: 0.5, case: 0.6, drum: 0.5, mirror: 0.42, pans: 0.42, horn: 0.32, cradle: 0.5, clerk: 0.36, helmet: 0.32, bell: 0.42, clock: 0.38, cart: 0.32, kettle: 0.38, coat: 0.25, smock: 0.2 }; // prettier-ignore
+const PLEDGE_WIDE = { cot: 0.68, chair: 0.5, case: 0.6, drum: 0.5, mirror: 0.42, pans: 0.42, horn: 0.32, gun: 0.5, helmet: 0.32, bell: 0.42, clock: 0.38, cart: 0.32, kettle: 0.38, coat: 0.25, smock: 0.2 }; // prettier-ignore
 // the numbers on the strings that come before and after yours, and what the special ones carry (js/72 has their words)
-const PLEDGE_SPECIAL = { 9: ["cradle"], 4: ["clerk"], 12: ["hammer"], 15: ["baton"], 6: ["bell"], 2: ["cot"], 18: ["lute"], 21: ["arm"], 24: ["doll"], 27: ["horn"], 31: ["case"], 35: ["helmet"], 39: ["clock"] }; // prettier-ignore
+const PLEDGE_SPECIAL = { 8: ["gun"], 1: ["bell"], 12: ["cot"], 18: ["lute"], 21: ["arm"], 24: ["doll"], 27: ["horn"], 31: ["case"], 35: ["helmet"], 39: ["clock"] }; // prettier-ignore
 // one string of the river: number i, `long` metres of chain. o.lite: seen from far only. Returns the mover
 function pledgeString(room, i, long, seed, o = {}) {
   const m = new Mover((o.name || "river") + i, room, [0, -30, 0]), S = o.lite ? null : PLEDGE_SPECIAL[i], shade = o.cast ? {} : { noShadow: true }; // prettier-ignore
@@ -231,8 +212,11 @@ function pledgeString(room, i, long, seed, o = {}) {
   // the chain itself, link by link
   for (let x = -long / 2, n = 0; x < long / 2 - 0.02; x += o.lite ? 0.3 : 0.14, n++) m.box(x, n % 2 ? -0.03 : -0.012, n % 2 ? -0.012 : -0.03, x + (o.lite ? 0.24 : 0.15), n % 2 ? 0.03 : 0.012, n % 2 ? 0.012 : 0.03, [0.33, 0.3, 0.3], { solid: false, wear: 1, ...shade });
   m.kinds = [];
-  let x = -long / 2 + 0.1, n = 0; // prettier-ignore
-  while (x < long / 2 - 0.12) {
+  // (between the gate and what is stuck only empty hooks: you see your gun from the lift; and beside it hangs nothing)
+  const bare = !o.lite && ((i >= 2 && i <= 6) || i === 9);
+  if (bare) for (const u of [-0.36, 0, 0.36]) (m.box(u - 0.007, -0.24, -0.007, u + 0.007, -0.02, 0.007, PLEDGEC.iron, { solid: false, ...shade }), m.box(u - 0.007, -0.255, -0.05, u + 0.007, -0.238, 0.007, PLEDGEC.iron, { solid: false, ...shade }), m.box(u - 0.007, -0.255, -0.064, u + 0.007, -0.18, -0.05, PLEDGEC.iron, { solid: false, ...shade })); // prettier-ignore
+  let x = bare ? long : S && S[0] === "gun" ? -0.2 : -long / 2 + 0.1, n = 0; // prettier-ignore
+  while (x < long / 2 - 0.12 && m.special !== "gun") {
     const r = hash(seed * 3.7 + i * 7.13 + n * 2.71), k = hash(seed + i * 3.3 + n * 5.9), mid = S && x + 0.25 > 0 && !m.special; // prettier-ignore
     let kind = mid ? S[0] : PLEDGE_MIX[Math.floor(r * 0.9999 * PLEDGE_MIX.length)];
     if (S && !mid && !["coat", "smock"].includes(kind)) kind = "coat"; // (beside a special one only coats, thinly, so that you see it)
@@ -253,12 +237,12 @@ function pledgeString(room, i, long, seed, o = {}) {
   }
   if (S || (!o.lite && i % 3 === 0)) {
     // its ticket: a tin plate with the number, both ways
-    const y = S ? -0.72 : -0.4, X = S && S[0] !== "cradle" ? 0.2 : 0.02, q = { solid: false, wear: 0.6, ...shade }, W = S && S[0] === "cradle" ? 0.15 : 0.1; // prettier-ignore
+    const y = S ? -0.72 : -0.4, X = S && S[0] !== "gun" ? 0.2 : 0.02, q = { solid: false, wear: 0.6, ...shade }, W = S && S[0] === "gun" ? 0.15 : 0.1; // prettier-ignore
     if (S) q.own = true;
-    if (S && S[0] !== "cradle") m.box(X - 0.004, y + 0.1, -0.004, X + 0.004, -0.02, 0.004, PLEDGEC.iron, q);
+    if (S && S[0] !== "gun") m.box(X - 0.004, y + 0.1, -0.004, X + 0.004, -0.02, 0.004, PLEDGEC.iron, q);
     if (S) {
       m.box(X - W, y - W * 0.42, -0.014, X + W, y + W * 0.5, 0.014, [0.66, 0.56, 0.38], q);
-      for (const s of [-1, 1]) digits((u0, v0, d0, u1, v1, d1, c, z) => m.box(u0, v0, s * d0, u1, v1, s * d1, c, { ...z, ...q }), PLEDGE_NO + i - 9, X, y - W * 0.22, 0.0145, W * 0.5, [0.09, 0.06, 0.05], s); // prettier-ignore
+      for (const s of [-1, 1]) digits((u0, v0, d0, u1, v1, d1, c, z) => m.box(u0, v0, s * d0, u1, v1, s * d1, c, { ...z, ...q }), PLEDGE_NO + i - 8, X, y - W * 0.22, 0.0145, W * 0.5, [0.09, 0.06, 0.05], s); // prettier-ignore
     } else m.box(0.03, y - 0.05, -0.27, 0.15, y + 0.03, -0.265, [0.6, 0.52, 0.37], q);
   }
   return m;
@@ -407,16 +391,6 @@ function* pledgeRuin(r, movers, L) {
   yield;
   L.trap = piece(-1, [19.15, Y2, 5.5], 0, m => { rack(m); for (let i = 0; i < 9; i++) m.box(-0.9 + i * 0.14, 0.63, -0.05 + 0.02 * (i % 2), -0.76 + i * 0.14, 0.69, 0.03 + 0.02 * (i % 2), C.iron, soft); }); // prettier-ignore
   L.pin = piece(-1, [0.8, Y1, 4.45], 1, rack);
-  // the tall shelf with forty years of ticket books, that comes down across the foot of the last stair; and what comes down after it
-  const books = m => {
-    for (const x of [-1.02, 0.97]) m.box(x, 0, -0.22, x + 0.05, 1.75, 0.22, C.old, o);
-    for (const [y, d] of [[0.06, 0.21], [0.5, 0.21], [0.94, 0.21], [1.38, 0.21], [1.72, 0.22]]) m.box(-1, y, -d, 1, y + 0.035, d, [0.33, 0.23, 0.16], o);
-    m.box(-1, 0.06, 0.18, 1, 1.72, 0.2, [0.2, 0.15, 0.13], o);
-    for (let j = 0; j < 4; j++) for (let i = 0, x = -0.95; x < 0.85; i++) { const k = hash(i * 3.7 + j * 9.1), w = 0.05 + 0.07 * k; if (k > 0.12) m.box(x, 0.095 + j * 0.44, -0.18, x + w - 0.006, 0.31 + j * 0.44 + 0.1 * hash(i + j * 5.3), 0.1, PLEDGE_CLOTH[(i * 7 + j) % 10], { ...soft, kind: "cloth" }), i % 3 || m.box(x + 0.008, 0.2 + j * 0.44, -0.183, x + w - 0.014, 0.25 + j * 0.44, -0.18, C.bone, { ...soft, kind: "cloth" }); x += w; } // prettier-ignore
-  };
-  L.books = piece(51.5, [18.78, Y2, 10.55], 0, books, { high: 5, loud: true });
-  L.stood = piece(-1, [19.7, Y2, 9.6], 1, books); // (the same, on its feet against the wall)
-  L.after = piece(-1, [18.75, Y2, 9.55], 0, pile(12));
   // what the rail sticks on: the mirror of a whole deck, with a chair and a coat in its cords. It hangs in the river in place of one string
   const K = (L.knot = new Mover("pknot", r, [0, -40, 0])), kq = { ...soft }; // prettier-ignore
   K.fx = true;
@@ -433,13 +407,11 @@ function* pledgeRuin(r, movers, L) {
   (K.mat = matMove(0, -40, 0)), (K.hidden = true), movers.push(K);
 piece(58, [19.3, Y3, 17.2], 0, pile(8)), piece(66, [13.2, Y3, 16.1], 0, rack), piece(70, [10.1, Y3, 17.3], 0, bell, { loud: true }), piece(75.5, [5.4, Y3, 16.15], 0, pile(13)), piece(80, [1.9, Y3, 13.6], 1, beam(2.4));
   yield;
-  // the stretches of gallery that give way under you (js/72 pledgeSlabTick): the same boxes as one thing. `on`: how far on your way up the first crack comes, `warn` how long it holds then,
+  // the stretches of gallery that fall behind you (js/72 pledgeSlabTick): the same boxes as one thing. `warn`: how long it cracks first,
   // `hinge` the end that holds on, `e` which way the rest lies from there, `long`, `most` how far it swings down, `range` its stretch of the way up
   L.slabs = [
-    { part: "west", on: 10.9, warn: 2.4, hinge: [1.2, Y1, 9.8], e: [0, 1], long: 5.8, most: 0.225, range: [9.9, 15.9], rests: true },
-    { part: "north", on: 28, warn: 1.9, hinge: [8, Y1, 1.2], e: [-1, 0], long: 3.6, most: 0.8, range: [27.2, 30.8] },
-    { part: "east", on: 44, warn: 1.1, hinge: [18.8, Y2, 8], e: [0, -1], long: 5.6, most: 0.85, range: [43.2, 48.9] },
-    { part: "south", on: 61.5, warn: 3.3, hinge: [8.6, Y3, 16.8], e: [1, 0], long: 9, most: 0.48, range: [59.9, 69.2] },
+    { part: "east", warn: 2.2, hinge: [18.8, Y2, 8], e: [0, -1], long: 5.6, most: 0.85, range: [43.2, 48.9] },
+    { part: "south", warn: 1.0, hinge: [8.6, Y3, 16.8], e: [1, 0], long: 9, most: 0.48, range: [59.9, 69.2] },
   ].map(d => {
     const m = new Mover("pslab" + d.part, r, [...d.hinge]), rel = v => v.map((u, i) => u - d.hinge[i]); // prettier-ignore
     for (const b of L.parts[d.part]) m.box(...rel(b.a), ...rel(b.b), b.c, { kind: b.kind, wear: b.wear, solid: false, ...(b.turn ? { turn: b.turn, pivot: b.pivot ? rel(b.pivot) : null } : {}) });
@@ -447,17 +419,7 @@ piece(58, [19.3, Y3, 17.2], 0, pile(8)), piece(66, [13.2, Y3, 16.1], 0, rack), p
     return m;
   }); // prettier-ignore
   yield;
-  // the string you ride with: two coats and a bar between them
-  const m = (L.rideM = new Mover("pride", r, [0, -40, 0]));
-  m.fx = true;
-  for (let x = -0.55, n = 0; x < 0.54; x += 0.14, n++) m.box(x, n % 2 ? -0.03 : -0.012, n % 2 ? -0.012 : -0.03, x + 0.15, n % 2 ? 0.03 : 0.012, n % 2 ? 0.012 : 0.03, [0.33, 0.3, 0.3], { ...soft, noShadow: true });
-  m.box(-0.016, -0.916, -0.33, 0.016, -0.884, 0.33, [0.5, 0.36, 0.22], soft);
-  for (const z of [-0.32, 0.32]) m.box(-0.008, -0.9, z - 0.008, 0.008, -0.03, z + 0.008, C.iron, soft);
-  m.box(-0.012, -0.04, -0.33, 0.012, -0.016, 0.33, C.rust, soft);
-  for (const [x, i, z] of [[0.05, 5, -0.8], [0.1, 2, 0.8]]) PLEDGE_THINGS.coat((a, b, c, d, e, f, col, q = {}) => m.box(x + a, b - 0.02, z + c, x + d, e - 0.02, z + f, col, { solid: false, wear: 1, kind: "cloth", noShadow: true, ...q }), 0.9, PLEDGE_CLOTH[i]);
-  (m.mat = matMove(0, -40, 0)), (m.hidden = true), movers.push(m);
-  // three great things that never fitted on a hook, on their own chains from the roof: they hang right beside the way of the coats over the drop, now on this side, now on that
-  // (x: the middle; the inner edge is 12 cm off the line. pledgeHungTick, js/72)
+  // three great things that never fitted on a hook, on their own chains from the roof, by the river's way over the drop
   L.hung = [[10.62, 6.9, 1, "boiler"], [9.36, 10.1, -1, "bell"], [10.6, 12.2, 1, "winch"]].map(([x, z, side, name]) => {
     const h = new Mover("phung" + name, r, [x, PLEDGE_H - 0.5, z]), q = (a, b0, c, d, e, f, col, k = {}) => h.box(a, b0 - PLEDGE_H + 0.5, c, d, e - PLEDGE_H + 0.5, f, col, { ...soft, ...k }); // prettier-ignore
     for (let y = 2.5, i = 0; y < PLEDGE_H - 0.55; y += 0.32, i++) i % 2 ? q(-0.035, y, -0.014, 0.035, y + 0.34, 0.014, C.iron, { noShadow: true }) : q(-0.014, y, -0.035, 0.014, y + 0.34, 0.035, C.rust, { noShadow: true });
@@ -469,21 +431,18 @@ piece(58, [19.3, Y3, 17.2], 0, pile(8)), piece(66, [13.2, Y3, 16.1], 0, rack), p
     return h;
   });
   yield;
-  // after the break: a chain that runs up past the galleries, with the weight of everything that falls at its other end
-  const whip = (L.whip = new Mover("pwhip", r, [2.86, -40, 14.2]));
-  whip.fx = true;
-  for (let y = 0, i = 0; y < 11.4; y += 0.16, i++) i % 2 ? whip.box(-0.035, y, -0.012, 0.035, y + 0.18, 0.012, C.iron, { ...soft, noShadow: true }) : whip.box(-0.012, y, -0.035, 0.012, y + 0.18, 0.035, WORN, { ...soft, noShadow: true });
-  whip.box(-0.02, -0.3, -0.02, 0.02, 0, 0.02, C.brass, soft), whip.box(-0.02, -0.34, -0.14, 0.02, -0.3, 0.02, C.brass, soft), whip.box(-0.02, -0.3, -0.14, 0.02, -0.16, -0.1, C.brass, soft);
-  movers.push(whip);
-  // what you carry from the rail to the bench: the hammer and the slide in their wire, the tin plate on it
-  const held = (L.held = new Mover("pheld", r, [0, -40, 0]));
-  held.fx = true;
-  for (const z of [-0.035, 0.035]) (held.box(-0.12, -0.02, z - 0.003, 0.12, -0.014, z + 0.003, C.iron, soft), held.box(-0.12, 0.034, z - 0.003, 0.12, 0.04, z + 0.003, C.iron, soft)); // prettier-ignore
-  for (const x of [-0.12, 0, 0.117]) (held.box(x, -0.02, -0.036, x + 0.005, 0.04, -0.031, C.iron, soft), held.box(x, -0.02, 0.031, x + 0.005, 0.04, 0.036, C.iron, soft), held.box(x, -0.02, -0.036, x + 0.005, -0.015, 0.036, C.iron, soft)); // prettier-ignore
-  held.box(-0.105, -0.01, -0.02, 0.1, 0.02, 0.016, [0.34, 0.35, 0.38], soft), held.box(-0.08, 0.02, -0.014, 0.075, 0.03, 0.01, [0.44, 0.45, 0.48], soft), held.box(-0.09, 0.0, 0.017, -0.06, 0.03, 0.03, C.brass, soft);
-  held.box(0.03, 0.041, -0.03, 0.115, 0.044, 0.024, [0.74, 0.7, 0.58], soft);
-  for (let i = 0; i < 4; i++) held.box(0.04 + i * 0.018, 0.044, -0.016, 0.052 + i * 0.018, 0.0455, 0.01, [0.16, 0.14, 0.14], soft);
-  (held.mat = matMove(0, -40, 0)), (held.hidden = true), movers.push(held);
+  // what holds the rail down: a chain as thick as a leg from the wheel to a foot in the floor, one link in it painted red. When this goes, everything goes (js/72 pledgeCutTick)
+  const an = (L.anchor = new Mover("panchor", r, [12.6, 0, 14.35])), big = [0.4, 0.34, 0.33]; // prettier-ignore
+  an.fx = true;
+  for (let y = 0.2, i = 0; y < 3.0; y += 0.24, i++) { const c = i === 4 ? [0.72, 0.16, 0.1] : big, a = i % 2 ? 0.095 : 0.03, b = i % 2 ? 0.03 : 0.095, t = 0.032; if (i % 2) for (const s of [-1, 1]) an.box(s * a - t, y - 0.05, -b, s * a + t, y + 0.29, b, c, soft); else for (const s of [-1, 1]) an.box(-a, y - 0.05, s * b - t, a, y + 0.29, s * b + t, c, soft); an.box(-(i % 2 ? 0.11 : 0.032), y - 0.06, -(i % 2 ? 0.032 : 0.11), i % 2 ? 0.11 : 0.032, y - 0.005, i % 2 ? 0.032 : 0.11, c, soft); } // prettier-ignore
+  an.mat = matMove(12.6, 0, 14.35), movers.push(an);
+  r.box(12.35, 0, 14.12, 12.85, 0.1, 14.58, C.rust, o), r.box(12.42, 0.1, 14.2, 12.78, 0.26, 14.5, C.old, o), r.box(12.5, 2.98, 14.2, 12.7, 3.3, 14.5, C.rust, soft), r.box(11.5, 3.12, 14.24, 12.6, 3.24, 14.4, C.old, soft), hazardStrip(r, 12.0, 14.62, 13.2, 14.72);
+  // the cutter the big one brings, and its light
+  const tg = (L.torchG = new Mover("pcutter", r, [12.6, 1.22, 14.35]));
+  tg.fx = true;
+  tg.box(-0.02, -0.02, 0.1, 0.02, 0.02, 0.42, C.brass, { ...soft, noShadow: true }), tg.box(-0.03, -0.12, 0.3, 0.03, -0.02, 0.36, C.iron, { ...soft, noShadow: true }), tg.box(-0.008, -0.008, 0.02, 0.008, 0.008, 0.1, [0.6, 0.85, 1], { glow: 1, solid: false, lampless: true });
+  tg.mat = matMove(12.6, 1.22, 14.35), (tg.hidden = true), movers.push(tg);
+  L.red = r.lamp(12.6, 1.3, 14.75, { dir: [0, 0.2, -1], power: 26, reach: 11, cone: 178, fill: 0.5, c: [1, 0.72, 0.42], shadow: false, bare: true, on: 0 });
   // (these four go about: built in the middle with a long reach, so that every part of the hall knows them; pledgeReady gives them their real one)
   // the three lamps they bring, and the ropes of light in front of them
   L.torch = [0, 1, 2].map(i => {
@@ -531,9 +490,9 @@ addPlaceSteps("pledge", function* () {
   for (const [y, x, z, w] of [[Y2, 17.6, 8.2, 1], [Y2, 17.6, 13, 1], [Y3, 2.4, 11, -1], [Y1, 2.4, 5.2, -1], [Y1, 2.4, 10, -1]]) for (let i = 0; i < 5; i++) { const u = w > 0 ? x + i * 0.48 : x - i * 0.48; r.box(Math.min(u, u + w * 0.5), y - 0.3 - i * 0.24 - 0.16, z - 0.06, Math.max(u, u + w * 0.5), y - 0.2 - i * 0.24, z + 0.06, C.old, soft); } // prettier-ignore
   for (const [y, z, x] of [[Y3, 15.6, 3.4], [Y3, 15.6, 8.4], [Y2, 2.4, 15], [Y1, 2.4, 4.3]]) for (let i = 0; i < 5; i++) { const s = z > 9 ? 1 : -1, u = z + s * i * 0.48; r.box(x - 0.06, y - 0.36 - i * 0.24, Math.min(u, u + s * 0.5), x + 0.06, y - 0.2 - i * 0.24, Math.max(u, u + s * 0.5), C.old, soft); } // prettier-ignore
   yield;
-  // ---- railings: open where the river goes over the edge ----
+  // ---- railings: what hangs in the river goes over them ----
   const rail = (x0, z0, x1, z1, y) => raidRail(r, x0, z0, x1, z1, y);
-  (rail(4.36, 4.2, 4.36, 7.9, 0), rail(4.36, 10.1, 4.36, 13.84, 0), rail(4.4, 4.16, 9, 4.16, 0), rail(11, 4.16, 15.6, 4.16, 0), rail(4.4, 13.84, 9, 13.84, 0), rail(11, 13.84, 15.6, 13.84, 0), rail(15.64, 4.2, 15.64, 13.8, 0));
+  (rail(4.36, 4.2, 4.36, 8.1, 0), rail(4.36, 9.9, 4.36, 13.84, 0), r.box(4.32, 0.44, 8.1, 4.4, 0.52, 9.9, [0.72, 0.42, 0.14], o), rail(4.4, 4.16, 15.6, 4.16, 0), rail(4.4, 13.84, 15.6, 13.84, 0), rail(15.64, 4.2, 15.64, 13.8, 0));
   (rail(2.36, 2.5, 2.36, 9.7, Y1), rail(2.5, 2.36, 4.3, 2.36, Y1), rail(2.5, 15.64, 3.6, 15.64, Y1), rail(12.45, 2.36, 17.5, 2.36, Y2), rail(17.64, 10, 17.64, 15.5, Y2));
   part("west", () => rail(2.36, 9.9, 2.36, 15.5, Y1)), part("north", () => rail(4.5, 2.36, 7.9, 2.36, Y1)), part("east", () => rail(17.64, 2.5, 17.64, 7.9, Y2)), part("south", () => rail(8.7, 15.64, 17.6, 15.64, Y3));
   (rail(2.5, 15.64, 8.5, 15.64, Y3), rail(2.36, 8, 2.36, 15.5, Y3), rail(0.05, 8.04, 2.3, 8.04, Y3), rail(18.34, 11.2, 18.34, 15.5, Y2), rail(18.3, 11.24, 18.3, 11.24, Y2));
@@ -557,6 +516,9 @@ addPlaceSteps("pledge", function* () {
   // the two mouths: short dark ways the river comes out of and goes into, with thick lips
   r.box(20.2, 7.1, 7.8, 22.8, 7.35, 10.2, BLACK, soft), r.box(20.2, 10.75, 7.8, 22.8, 11, 10.2, BLACK, soft), r.box(20.2, 7.1, 7.75, 22.8, 11, 8, BLACK, soft), r.box(20.2, 7.1, 10, 22.8, 11, 10.25, BLACK, soft), r.box(22.7, 7.1, 7.8, 22.9, 11, 10.2, [0.02, 0.02, 0.03], soft);
   for (const [a, b, c, d] of [[7.8, 10.7, 10.2, 11.1], [7.8, 7.05, 10.2, 7.36], [7.62, 7.05, 8.0, 11.1], [10, 7.05, 10.38, 11.1]]) e(a, b, 0, c, d, 0.24, C.rust, soft);
+  // (a low fence in the top mouth: nobody walks in there; what hangs goes over it)
+  for (let i = 0; i < 7; i++) r.box(20.06, 7.34, 8.02 + i * 0.32, 20.1, 8.4, 8.06 + i * 0.32, C.iron, o);
+  r.box(20.04, 8.38, 8, 20.12, 8.44, 10, C.rust, o);
   r.box(16.2, -0.1, -2.4, 18.2, 0, -0.2, [0.1, 0.1, 0.13], soft), r.box(16.2, 3.55, -2.4, 18.2, 3.8, -0.2, BLACK, soft), r.box(16.2, 0, -2.4, 16.4, 3.6, -0.2, BLACK, o), r.box(18, 0, -2.4, 18.2, 3.6, -0.2, BLACK, o), r.box(16.2, 0, -2.5, 18.2, 3.8, -2.4, [0.02, 0.02, 0.03], o);
   for (const [a, b, c, d] of [[16.15, 3.5, 18.25, 3.85], [16.15, 0, 16.42, 3.55], [17.98, 0, 18.25, 3.55]]) n(a, b, 0, c, d, 0.2, C.rust, o);
   for (let i = 0; i < 5; i++) n(16.52 + i * 0.32, 0, 0.02, 16.55 + i * 0.32, 0.75, 0.05, C.iron, o); // (a low fence: nobody walks in there)
@@ -629,19 +591,12 @@ addPlaceSteps("pledge", function* () {
     r.box(x0 + 0.06, 0.3, z0 + 0.03, x1 - 0.06, 0.34, z1 - 0.04, wd, o);
     raidCrate(r, x0 + 0.15, z0 + 0.06, 0.5, 0.42, 0.3, C.wine, 0.34), raidCrate(r, x0 + 0.95, z0 + 0.08, 0.4, 0.38, 0.24, C.teal, 0.34);
     r.box(1.72, 0.86, 0.8, 1.86, 1.0, 1.0, C.iron, soft), r.box(1.68, 0.96, 0.82, 1.9, 1.04, 0.87, C.iron, soft), r.box(1.68, 0.96, 0.93, 1.9, 1.04, 0.98, C.iron, soft), r.box(1.77, 0.9, 0.98, 1.8, 0.93, 1.2, WORN, soft); // (the vice)
-    r.box(0.86, 0.86, 0.72, 1.42, 0.868, 1.16, [0.2, 0.09, 0.09], { kind: "cloth", solid: false }); // (dark cloth: here the gun is put together)
+    r.box(0.86, 0.86, 0.72, 1.42, 0.868, 1.16, [0.2, 0.09, 0.09], { kind: "cloth", solid: false }); // (dark cloth)
     for (let i = 0; i < 6; i++) r.box(0.5 + (i % 3) * 0.1, 0.86, 0.7 + Math.floor(i / 3) * 0.13, 0.58 + (i % 3) * 0.1, 0.9 + 0.03 * hash(i), 0.8 + Math.floor(i / 3) * 0.13, [C.brass, C.iron, C.ochre][i % 3], soft);
     for (let i = 0; i < 9; i++) n(0.45 + i * 0.17, 1.22, 0.05, 0.47 + i * 0.17, 1.26, 0.09, C.iron, SOFT), i % 4 !== 2 && n(0.42 + i * 0.17, 1.22 - 0.1 - 0.12 * hash(i * 3), 0.055, 0.5 + i * 0.17, 1.22, 0.075, [C.iron, C.rust, WORN][i % 3], SOFT);
     for (let i = 0; i < 14; i++) paperSheet(w, 0.52 + (i % 5) * 0.15, 1.32 + Math.floor(i / 5) * 0.2, 0.11, 0.15, 100 + i, { d: 0.05 });
     modelAt(r, "stool", 1.15, 0, 1.75, "N");
     L.bench = raidHang(r, 1.12, 1.0, 1.85, Y1 - 0.2, { power: 16, reach: 6.5, cone: 150, fill: 0.4, c: [1, 0.68, 0.36] });
-    L.gunAt = [1.14, 0.87, 0.94];
-    // (what you lay on the cloth: the gun, on its side)
-    const G = (L.gunM = new Mover("pledgegun", r, [...L.gunAt]));
-    GUNS.tack.build(() => G);
-    G.mat = new Float32Array([Math.cos(0.4), 0, Math.sin(0.4), 0, -Math.sin(0.4), 0, Math.cos(0.4), 0, 0, -1, 0, 0, 1.1, 0.9, 0.9, 1]);
-    G.hidden = true;
-    movers.push(G);
   }
   yield;
   // ---- the switch house: three walls of glass and iron at the edge, a lever as long as an arm ----
@@ -690,7 +645,6 @@ addPlaceSteps("pledge", function* () {
   L.deep = r.lamp(10, -9.5, 9, { dir: [0, 1, 0.01], power: 60, reach: 16, cone: 160, fill: 0.4, c: [0.3, 0.5, 0.85], shadow: false, bare: true });
   L.side = raidHang(r, 0.95, 7.0, 2.35, Y1 - 0.2, { power: 17, reach: 7.5, cone: 160, fill: 0.5, c: [1, 0.66, 0.34] });
   L.lv[0].push(L.side);
-  L.red = [wallLamp(n, 11.7, 9.6, { size: 2.2, power: 0.01, reach: 12, c: [1, 0.2, 0.07], shadow: false, on: 0 })];
   yield;
   // ---- the drive: wheels in the corners the chain goes round ----
   L.wheels = [[4.2, 3.0, 7.4], [4.2, 3.0, 3.8], [8.4, 3.0, 3.8], [11.6, 3.0, 14.2], [15.6, 3.0, 14.2]].map(([x, y, z], i) => {
@@ -750,114 +704,91 @@ addLife("pledge", () => ({
 }
 // ---------- what is said ----------
 const PLEDGE_SAY = {
-  shop: { one: "It carries one. I go first, it knows me. When it comes back up: chain on the left." },
+  shop: { one: "The lift carries one. I go first. Then you." },
   walk: {
-    first: "Careful at the edge. It goes down further than you do.",
-    squeezed: "You know what I am, then. Good. Now you can see what I've kept.",
-    shelf: "Forty years. What the Well pawned and couldn't buy back.",
-    coats: "They come in the same order, always. The spoons. The tools. And last the coat.",
-    lever: "The big one. You do it. My shoulder counts the winters.", // (cold watches)
-    wait: "It doesn't bite. It only wakes the rest.",
-    rail: "To the rail with you. It goes over your head there. Let it.",
-    evening: "...You said it. Good. It's heard worse from me.",
-    self: "My shoulder, then. Stand away.",
-    jamself: "No. I can't stand and look at it hang. Forgive me, sixth deck.",
-    self2: "I've got her. My arm's old, but it knows this one. Here. Hold her.",
-    wakes: "There. It wakes up angry, and after that it's the calmest thing in the lane.",
-    number: "Twenty-two ninety-one. Tin ticket. Stand here and let it come to you.",
-    river: "I say good evening to it. Don't tell anybody. You can't throw a thing out when you've said good evening to it.",
-    river2: "I told them all: a year, then I sell. I never sold one down here. I tell upstairs I did.",
-    comes: "Look. Under the tin plate, turning. That's her.",
-    missed: "Gone by. No matter. Everything comes round here, that's the trouble with it.",
-    jam: "No. No, no. That's the mirror. It catches on the third hanger, every winter.",
-    jam2: "The sixth deck got married in front of that. All of them. They pawned it together, so nobody had to be the one.",
-    jam3: "The lever, all the way over, shakes it off. Down the hole. Or somebody goes out along the chain and lifts it. I was forty when I went.",
-    out: "Hand over hand. If it creaks, hang still. If it doesn't creak, still don't look down.",
-    fell: "...That was a hundred and six weddings.",
-    freed: "Hold on! Now it's coming, and so are you!",
-    teeth: "Two teeth back. Who taught you that? That took me eleven years.",
-    down: "That one goes up tonight. Into the lift with her. Mind her corners.",
-    stood: "Nobody ever went out for one of those. The last time, I didn't either.",
-    went: "It's gone round again. Well. It's used to it.",
-    took: "You hold it. I hold it, and I start thinking again.",
-    bench: "On the cloth. The slide goes on from the front. Gently, she remembers everything.",
-    arm: "That's on the book too. ...No. It isn't. Take it.",
-    keep: "Who for? ...Good. Somebody should.",
+    first: "Mind the edge. ...There. Your gun, behind that mirror.",
+    squeezed: "You keep my secret, I keep my word. There's your gun, behind that mirror.",
+    stuck: "The mirror is stuck in the chain. Nothing moves until it's out.",
+    how: "I'm too old for it. Climb out along the chain and pull it loose.",
+    wait: "Take hold here, at the gate. The chain is strong enough.",
+    out: "Hand over hand. Slow is fine.",
+    freed: "It's running! Hold on!",
+    took: "There. It's loaded, and it works. It's yours.",
+    up: "Come. We go back up.",
   },
+  // what hangs there, and only when you look at it: [Tamo, if he is by; what you see]
   things: {
-    bell: ["A ship's bell. The ship was struck off the count. The cook brought me that, and then he asked if he could ring it once.", "A ship's bell. The name has been polished away by hands"],
-    cot: ["Don't stop that one. They had two of everything, and then they needed one of everything.", "A cot. The ticket has a date for coming back. It has another date under it, and another"],
-    lute: ["She played it, so I'd hear that it worked. All of it, to the end. And then she gave it to me.", "Three strings. The wood is worn pale where a thumb went"],
-    arm: ["A dockhand's. He pawned the arm to feed the other one.", "An arm, for the left side. Somebody has cut small lines in it, one for each day, and stopped"],
-    doll: ["That one's waiting for somebody who's thirty by now.", "A doll with a new face sewn on over an older one"],
-    horn: ["The shift horn from the ninth deck. When they shut the deck he blew it once more, in my shop. We both waited.", "A shift horn. The mouth of it is worn thin on one side"],
-    case: ["He said, don't open it. So I didn't. You leave it one year, and after that it isn't yours to open.", "A case, tied shut twice. Something in it slides when you touch it"],
-    helmet: ["The helmet came back. He asked me what I'd give him for only the helmet.", "A hull helmet. Inside, where the brow goes, a name in thread"],
-    clock: ["It runs. It has never been wound here. I don't look at it for long.", "A clock. It runs, and it's right"],
+    bell: ["The bell of a ship that never came back. The cook brought it.", "A ship's bell. The name is worn away"],
+    cot: ["A child's bed. They said they'd come back for it.", "A child's bed. The ticket is eleven years old"],
+    lute: ["She played it once more, and then she sold it to me.", "Three strings. The wood is worn where a thumb went"],
+    arm: ["A dock worker's arm. He needed the money more.", "An arm made of steel, for the left side"],
+    doll: ["Somebody will want that one back. They always do.", "A doll. Somebody sewed on a new face"],
+    horn: ["The horn of the ninth deck. Then they closed the deck.", "A work horn. It called people to their shift"],
+    case: ["He said: don't open it. So I never did.", "A case, tied shut twice"],
+    helmet: ["He fixed the hull for thirty years. That was his.", "A helmet for work outside. A name is sewn in it"],
+    clock: ["Still right. Nobody winds it.", "A clock. It still runs"],
   },
   night: {
-    lamps: "...That's the top lamps. Who's at my lamps?",
-    key: "Nobody has that key. Nobody but me and... no.",
-    coats: "In among the coats! They go over to the stair. I know a hole. Go!",
-    over: ["mott", "It's dark. Why's it dark?"],
-    over2: ["bren", "You put it out."],
-    over3: ["sethe", "Quiet. There's somebody down there."],
-    come: ["Hands. ...Good. You came out by yourself. Nobody does that.", "Hands. ...It's you. You said I'd get to read it, and I came down here with a cutter. I'm sorry.", "You. You told him about me. He had his gate down before I'd turned round."],
-    show: "Sethe Varn. Fourth watch. What you've got there was on my belt. Show me the side of it.",
-    wait: "Well? Hold it up. I only want to see the number.",
-    self: "...Then I'll look for myself. Keep still.",
-    one: "Two. Two. Nine.",
-    one2: "...One. So I didn't. I didn't lose it. Mott, I didn't lose it.",
-    plate: "That's all it ever was. The gun can go to hell in your pocket.",
-    by: "Go on. You showed it to me. That's more than the book did.",
-    off: "No. Not with that in your hand. Bren. Mott. I'm sorry about this.",
-    call: "Runner! I'm not here for you. I'm not here for him.",
-    promised: "Runner! It's me. You said I could read it. I couldn't wait upstairs. I tried.",
-    number: "There's a gun down here with two two nine one cut in it. I read it every morning for eleven years.",
-    move: "Watch? The coats are moving.",
-    always: "They always move, Mott. Look at what's between them.",
-    bread: "There's tins on the shelf here. ...I only say it.",
-    last: "I can wait. Waiting is the job. They never took me off that.",
-    see: "I can't see through all this! Do I cut it?",
-    stop: "Bren. Stop that rail before it takes somebody along.",
-    enough: "Enough. ...Enough. That's my gun, and I'd have missed you with it too.",
-    leave: "Don't! Leave her! She never even wanted to shoot it!",
-    cut: ["bren", "I can't see a thing through it, watch. I'm cutting the chain."],
-    brake: ["bren", "The brake's stuck. It's forty years stuck. It... stand back. Stand back!"],
-    cutter: ["mott", "The cutter! It's still burning! It's in the chain!"],
+    door: "That's my door. Somebody's breaking in!",
+    hide: "Hide between the coats. Stand still and they won't see you.",
+    way: "The lift's dead. Climb the chain, up to the ladder. I know another way.",
+    open: ["mott", "It's open! Sethe, it's open!"],
+    fuses: ["sethe", "Bren, pull the fuses. Nobody uses that lift."],
+    want: ["sethe", "My gun is down here. We find it, and we go."],
+    food: ["mott", "And food. If there's food."],
+    metal: ["bren", "And metal. I can sell metal. That chain, say."],
+    notthat: ["sethe", "Not the big chain. It holds up the floors."],
+    call: "Spread out. Look behind everything.",
+    promised: "Runner? If you're here, it's Sethe. I couldn't wait.",
+    nocut: "Bren! I said not that chain!",
+    onelink: "Just the one link. We have to eat, Sethe.",
+    coats: "It's all coats. Who needs this many coats?",
+    move: "Did that chain move?",
+    there: "There! On the chain!",
+    mine: "That's my gun! I'll take the stairs!",
+    drop: "I'll cut it! Then it comes down!",
+    nodrop: "No! Bren, everything comes down!",
+    foot: "Got your foot!",
+    ow: "Ow! My nose!",
+    high: "Too high! I can't reach!",
+    stop: "Stop there. That gun is mine.",
+    come: "Hands where I can see them. Nobody has to get hurt.",
+    away: "Then hide well. We're still looking for it.",
+    crack: "Sethe? It's cracking by itself now.",
+    out: "Leave it! Everybody out! Up the stairs!",
+    oops: "Sethe... I cut too deep. It's breaking!",
+    together: "Everybody up! You take the chain, we take the stairs!",
+    enough: "Enough. ...Enough. Keep it.",
+    burning: "The cutter! It's still burning, in the chain!",
+    going: ["bren", "It's going! Run!"],
   },
   up: {
-    past: "Is that you? Going up? ...Good. Go. I know everybody in here.",
-    pinned: "Runner! My legs. ...No. Go. Go on, I know everybody in here.",
-    thanks: "It's only things. I've said it forty years, and today I hear it.",
-    arm: ["It's got my arm. The chain. I can't... I had hold of your deal, and it had hold of me.", "You! It's got my arm. You needn't. I know what I came for.", "It's got my arm. You've won already. You can walk on."],
-    free: ["Then I owe you a morning. Go! I'm behind you.", "Why? ...Go. Ask me somewhere else.", "I'd have walked on. I want you to know that. I'd have walked on."],
+    arm: "My arm! I'm stuck. Please!",
+    free: "You came back for me. Go, up!",
+    freeTalk: "Thank you. Now up, quick!",
+    pinned: "Runner! My legs. I can't lift it!",
+    thanks: "They're only things. Go, go! I'll follow.",
   },
-  top: { whole: "The ladder shakes. Under you a deck full of people who aren't there comes down, one hook at a time.", fit: "On the ladder, in the dark, by feel, you push the slide home. The hammer clicks.", last: "The last thing you hear is a bell." },
 }; // prettier-ignore
-// Sethe, by her lamp. What your hands do (hold the number up, let her take the plate) is no line to pick: js/72 pledgeMeetTick. Here is only what is said, `read`: she has read it
-function pledgeTalk(read) {
-  const P = PLEDGE, N = fact("tamo.sethe"), deal = (k, more) => () => ((P.deal = k), factSet("pledge.told", true), more && more()); // prettier-ignore
-  const cells = ["Eight cells. For all three of you, and you go", "cells", null, { need: () => (QUEST.cells || 0) >= 8 }];
-  const ways = [["You came down here with two hungry people for a number?", "number", null, { need: () => !P.said.number }], cells, ["I paid for it. It's mine", "no"], ["Look at it, then", null]];
+// Sethe, by her lamp: who she is, what she wants, and three answers
+function pledgeTalk() {
+  const P = PLEDGE, deal = (k, more) => () => ((P.deal = k), factSet("pledge.told", true), more && more()), rich = () => (QUEST.cells || 0) >= 8; // prettier-ignore
+  const guard = isFrom("guard");
   return {
-    start: read ? "read" : N === "sold" ? "sold" : "start",
+    start: "start",
     nodes: {
-      start: { say: ["Say it, then. My arm gets tired, and Mott's gets nervous."], opts: ways },
-      sold: { say: ["Say something good now."], opts: [["He'd have shut it for anybody. I was wrong about you", "wrong"], ...ways.slice(1)] },
-      wrong: { say: ["...That's the first time anybody said that to me with their mouth.", "Go on, then."], opts: ways },
-      number: { run: () => ((P.said.number = true), factSet("pledge.told", true)), say: ["My watch leader drank it. He sold it upstairs, and in the book he wrote: lost by S. Varn. One line.", "After that line there's no coat, no berth and no ration. I've started to think I did lose it. That's what I came for. I need to see that number."], opts: ways.slice(1) },
-      read: { say: ["What."], opts: [
-        ["I'll stand next to you when you read it to them", "job"],
-        ["What gate did you have? I had the ninth", "guard", null, { need: () => isFrom("guard"), tag: "Guard" }],
-        ["Now let me by", "no2"],
-        ["Nothing", null],
-      ] }, // prettier-ignore
-      job: { run: deal("job"), say: ["Next to me. With your face showing.", "People say that sort of thing in the dark. Say it again upstairs."], next: null },
-      guard: { run: deal("job"), say: ["The ninth. It leaks.", "...It does. Over the bench. Then you know what a line in that book does. Keep the gun, ninth. Come and say it with me."], next: null },
-      cells: { run: deal("cells", () => ((QUEST.cells = Math.max(0, (QUEST.cells || 0) - 8)), (QUEST.showCells = 4))), say: ["Eight.", "...Mott, take it. Don't look at me, take it. It's food.", "I hope it shoots straight for you. It never did for me."], next: null },
-      no2: { run: deal("gun"), say: ["I let you by. You showed it to me. That's more than the book did."], next: null },
-      no: { run: () => pledgeWar(), say: ["It isn't. He sold you something that was never his.", "Bren. Mott. I'm sorry about this."], next: null },
+      start: {
+        say: fact("tamo.met") ? ["You. You know what I came for.", "It was stolen from me, and they threw me out for it."] : ["I'm Sethe. That gun was mine, till somebody stole it.", "They threw me out for that. I want it back."],
+        opts: [
+          guard ? ["I was a guard too. I'll stand next to you when you tell them", "job", null, { tag: "Guard" }] : ["I'll tell the guards it was stolen. You didn't lose it", "job"],
+          ["Eight cells, so the three of you can eat. I keep the gun", "cells", null, { need: rich }],
+          ["It's mine now. Get out of my way", "no"],
+          ["Say nothing, and walk away", null],
+        ],
+      },
+      job: { run: deal("job"), say: ["You'd do that? ...Nobody has offered me that.", "Then keep the gun. I only want my name back."], next: null },
+      cells: { run: deal("cells", () => ((QUEST.cells = Math.max(0, (QUEST.cells || 0) - 8)), (QUEST.showCells = 4))), say: ["Eight. That's a week of food.", "Mott, take it. ...Keep the gun. We never saw you."], next: null },
+      no: { run: () => (P.refused = true), say: ["Then we take it.", "Bren! Mott!"], next: null },
     },
   }; // prettier-ignore
 }
