@@ -201,7 +201,7 @@ function puffsDraw(t) {
   gl.bindBuffer(gl.ARRAY_BUFFER, PUFF.buf);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, PUFF.data, 0, PUFF.n * 10);
   glassOn(true);
-  gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);
+  gl.uniformMatrix4fv(p.u.uView, false, viewJit(CAM.vp));
   gl.uniform3fv(p.u.uEye, CAM.eye);
   gl.uniform3fv(p.u.uRight, CAM.right);
   gl.uniform3fv(p.u.uUp, CAM.up);

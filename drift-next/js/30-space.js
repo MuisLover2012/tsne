@@ -8,6 +8,7 @@ const SPACE = {
   ship: { at: new Float64Array(3), yaw: 0, pitch: 0, roll: 0, mat: new Float32Array(16), back: new Float32Array(16), vel: new Float64Array(3) },
   seat: [0, 0, 0], // the spot of the cabin that is the ship's middle (the pilot's eyes)
   view: new Float32Array(16), vp: new Float32Array(16), lens: new Float32Array(16), vpm: new Float32Array(16), tmp: new Float32Array(16),
+  vpj: new Float32Array(16), was: new Float32Array(16), eyeWas: new Float64Array(3), wasOn: null, cut: true, // (for the picture over time: 06c)
   eye: new Float64Array(3), right: new Float64Array(3), up: new Float64Array(3), fwd: new Float64Array(3),
   sun: new Float64Array([0.62, 0.16, -0.77]),
   far: 14000, near: 0.6,
@@ -36,11 +37,12 @@ vec3 sky(vec3 d) {
   return c;
 }`;
 const SKY_FS =
-  `in vec2 vUv; uniform vec3 uFwd, uAcross, uUpward; out vec4 o;` +
+  `in vec2 vUv; uniform vec3 uFwd, uAcross, uUpward, uEye, uEyeWas;` +
+  MARKS_GLSL +
   SPACE_SKY_GLSL +
   `
 void main() { vec2 n = vUv * 2. - 1.; vec3 d = normalize(uFwd + uAcross * n.x + uUpward * n.y); float s = max(dot(d, uSun), 0.);
-  o = vec4(sky(d) + vec3(1., .72, .42) * (smoothstep(.99985, .99996, s) * 9. + pow(s, 2600.) * 1.1), 0.); }`;
+  o = vec4(sky(d) + vec3(1., .72, .42) * (smoothstep(.99985, .99996, s) * 9. + pow(s, 2600.) * 1.1), 0.); marks(-d, 1., vec3(0.), -1, uEye + d * 9000., uEyeWas + d * 9000.); }`;
 const STAR_VS = `
 uniform mat4 uView; uniform vec3 uEye; out vec3 vC; float h1(float n) { return fract(sin(n * 91.345) * 47453.545); }
 void main() { float n = float(gl_VertexID), z = h1(n + .3) * 2. - 1., a = h1(n + .7) * 6.2832, r = sqrt(1. - z * z), k = h1(n + .9);
@@ -57,16 +59,18 @@ const LIT_FS = `in vec3 vC; out vec4 o; void main() { o = vec4(vC, 0.); }`;
 const SPACE_VS =
   BOX_VS +
   `
-out vec3 vW, vN, vTu, vTv; out vec2 vQ; flat out vec2 vS; flat out vec4 vCol, vMat; flat out float vRim;
+out vec3 vW, vN, vTu, vTv; out vec2 vQ; flat out vec2 vS; flat out vec4 vCol, vMat; flat out float vRim; uniform mat4 uModelWas; out vec3 vWas;
 void main() {` +
   BOX_CORNER +
   `
-  mat3 m = mat3(uModel); vW = w.xyz; vN = m * turn(qt, n); vTu = m * turn(qt, tu); vTv = m * turn(qt, tv); vS = vec2(dot(d, tu), dot(d, tv)); vQ = q * vS;
+  vWas = (uModelWas * vec4(mid + turn(qt, dd * (c - .5)), 1.)).xyz; mat3 m = mat3(uModel); vW = w.xyz; vN = m * turn(qt, n); vTu = m * turn(qt, tu); vTv = m * turn(qt, tv); vS = vec2(dot(d, tu), dot(d, tv)); vQ = q * vS;
   vCol = aCol; vMat = vec4(float(bits & 15), aMat.yzw); vRim = float((bits >> 4) & 7) / 7.; gl_Position = gone ? vec4(2., 2., 2., 1.) : uView * w; }`;
 const SPACE_FS =
   `
 in vec3 vW, vN, vTu, vTv; in vec2 vQ; flat in vec2 vS; flat in vec4 vCol, vMat; flat in float vRim;
-uniform vec3 uEye, uFwd; uniform mat4 uSunMat; uniform highp sampler2DShadow uSunMap; uniform float uT, uFlash, uLampOn, uIn; uniform vec4 uAt[8]; uniform vec3 uLit[8]; out vec4 o;` +
+uniform vec3 uEye, uFwd; uniform mat4 uSunMat; uniform highp sampler2DShadow uSunMap; uniform float uT, uFlash, uLampOn, uIn; uniform vec4 uAt[8]; uniform vec3 uLit[8]; uniform sampler2DArray uMats; in vec3 vWas;` +
+  MARKS_GLSL +
+  GLOSS_GLSL +
   SPACE_SKY_GLSL +
   `
 void main() {
@@ -74,7 +78,11 @@ void main() {
   vec2 ft = max(fwidth(vQ), vec2(1e-5)); float foot = max(ft.x, ft.y), T = uT, fine = clamp(log2(T / (foot * 2.)), 0., 6.), T1 = T * exp2(-floor(fine)), near = clamp(1.7 - foot / T * .7, 0., 1.);
   vec2 tq = (floor(vQ / T1) + .5) * T1; float seed = vMat.z * 255., wear = vMat.w, kind = vMat.x;
   float mist = .62 * (1. - exp(-pow(dist / 4200., 1.2))); vec3 far = min(sky(dir), vec3(.05)) * 1.1;
+  marks(N, 1., vec3(0.), -1, vW, vWas);
   if (vMat.y > 0.) { o = vec4(mix(base * (.4 + vMat.w * 7.), far, mist * .7), 0.); return; }
+  // the plate's own map (03b), as big as its pixels: it leans, it is worn smooth here and there
+  vec4 map = texture(uMats, vec3(vQ / (uT * 26.) + vec2(seed * .377, seed * .619), 0.)), map2 = texture(uMats, vec3(vQ / (uT * 90.) + seed * .21, 0.)); vec2 lean = (map.xy + map2.xy * 1.4 - 1.2) * .45 * smoothstep(.0, .5, abs(dot(N, dir))) * mix(.3, 1., smoothstep(3., 12., dist)); vec3 Ng = N; N = normalize(N + vTu * lean.x + vTv * lean.y);
+  float rough = max(clamp(.52 + (map.z + map2.z - 1.) * .55, .2, 1.), mix(.62, .2, smoothstep(3., 12., dist))), nv = max(dot(N, -dir), .03);
   float big = noise(tq * .06 / uT + seed) - .5, mid = noise(tq * .31 / uT + seed * 3.) - .5, grain = (h2(floor(vQ / T1) + seed * 17.) - .5) * near;
   vec3 c = base * (1. + big * .7 * wear + mid * .4 * wear + grain * .16), add = vec3(0);
   if (kind < .5) { // hull plate: smaller plates let into it, their seams, rust that runs from them, soot
@@ -90,13 +98,14 @@ void main() {
   } else if (kind > 3.5 && kind < 4.5) c = mix(vec3(.012, .012, .02), base, step(.5, fract((tq.x + tq.y) / uT * .09)));
   // the edges, rubbed bare; only light brings them out
   vec2 wide = max(vec2(uT * .55), ft), e = min(vQ, vS - vQ), on2 = step(e, wide) * smoothstep(3., 9., vS / ft); float rim = max(on2.x, on2.y) * vRim * .6 * smoothstep(.25, .6, noise(vQ * .2 / uT + seed)) * clamp(uT * 3. / foot, .25, 1.);
-  vec3 bare = vec3(.62, .37, .17), light = vec3(0); float nl = uIn > .5 ? -.2 : dot(N, uSun); // (uIn: in a hall, where no far light comes)
-  if (nl > 0.) { vec4 s = uSunMat * vec4(vW + N * (1.2 + dist * .0012), 1.); vec3 q = s.xyz * .5 + .5; float k = 1.;
+  vec3 bare = vec3(.62, .37, .17), light = vec3(0); float flat_ = dot(Ng, uSun), nl = uIn > .5 ? -.2 : flat_ <= 0. ? min(flat_, dot(N, uSun)) : dot(N, uSun) * smoothstep(0., .15, flat_); // (uIn: in a hall, where no far light comes)
+  if (nl > 0.) { vec4 s = uSunMat * vec4(vW + Ng * (1.2 + dist * .0012), 1.); vec3 q = s.xyz * .5 + .5; float k = 1.;
     if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1. && q.z < 1.) k = texture(uSunMap, vec3(q.xy, q.z - .0008));
-    light += vec3(2.15, 1.42, .84) * nl * k; vec3 h = normalize(uSun - dir); add += vec3(1., .6, .3) * pow(max(dot(N, h), 0.), 24.) * .16 * k * (c + .04); }
+    light += vec3(2.15, 1.42, .84) * nl * k; vec3 h = normalize(uSun - dir); add += vec3(2.15, 1.42, .84) * gloss(mix(vec3(.05), c * 1.4 + .04, .35), rough * rough, nl, nv, max(dot(N, h), 0.), max(dot(-dir, h), 0.)) * nl * k * map.w; }
   vec3 amb = vec3(.011, .017, .036) * (1. + .5 * N.y) + vec3(.02, .022, .035) * max(-nl, 0.) * .7;
   float spot = smoothstep(.93, .985, dot(dir, uFwd)) * uLampOn / (1. + dist * dist * .0011) * max(dot(N, -dir), 0.); light += vec3(.75, .85, 1.) * spot * 1.5;
   for (int i = 0; i < 8; i++) { if (uAt[i].w <= 0.) break; vec3 to = uAt[i].xyz - vW; float d = length(to), k = max(0., 1. - d / uAt[i].w); light += uLit[i] * k * k * (.25 + .75 * max(dot(N, to / d), 0.)); }
+  if (uIn < .5) { vec3 r = reflect(dir, N); add += (sky(r) + vec3(.010, .013, .024) * (.6 + .4 * r.y)) * glossAll(vec3(.10), rough, nv) * 2. * map.w; } // (what the dark itself gives back)
   rim *= .05 + .95 * smoothstep(.02, .5, dot(light, vec3(.4, .5, .1)));
   vec3 col = mix(c, bare, rim) * (light + amb) + add; col = mix(col, vec3(1., .85, .7) * 2.2, uFlash);
   o = vec4(mix(col, far, mist), 0.); }`;
@@ -304,6 +313,8 @@ function spaceMesh(p, t) {
   const e = SPACE_BACK;
   gl.uniform3f(p.u.uFrom, e[0], e[1], e[2]);
   gl.uniformMatrix4fv(p.u.uModel, false, t.mat);
+  gl.uniformMatrix4fv(p.u.uModelWas, false, t.was && !S.cut ? t.was : t.mat);
+  t.was ||= new Float32Array(16);
   gl.uniform1f(p.u.uFlash, t.flash || 0);
   gl.uniform1f(p.u.uIn, t.indoor ? 1 : 0);
   gl.uniform1f(p.u.uT, t.mesh.pixel || 0.5);
@@ -344,26 +355,35 @@ function spaceDraw(time) {
     ky = 1 / CAM.lens[5];
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
+  const vpj = viewJit(S.vp, S.vpj);
+  if (FILM.cut || S.wasOn !== P || len3(S.eye[0] - S.eyeWas[0], S.eye[1] - S.eyeWas[1], S.eye[2] - S.eyeWas[2]) > 60) (S.was.set(S.vp), S.eyeWas.set(S.eye), (S.wasOn = P), (S.cut = true)); // (nothing to go by: a cut)
   let p = progSky;
   gl.useProgram(p.p);
+  finishView(p, S.vp, S.was);
+  gl.uniform3f(p.u.uEye, S.eye[0], S.eye[1], S.eye[2]);
+  gl.uniform3f(p.u.uEyeWas, S.eyeWas[0], S.eyeWas[1], S.eyeWas[2]);
   gl.uniform3f(p.u.uSun, S.sun[0], S.sun[1], S.sun[2]);
   gl.uniform3f(p.u.uFwd, S.fwd[0], S.fwd[1], S.fwd[2]);
   gl.uniform3f(p.u.uAcross, S.right[0] * kx, S.right[1] * kx, S.right[2] * kx);
   gl.uniform3f(p.u.uUpward, S.up[0] * ky, S.up[1] * ky, S.up[2] * ky);
   gl.bindVertexArray(emptyVao);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  glMarks(false);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
   p = progStar;
   gl.useProgram(p.p);
-  gl.uniformMatrix4fv(p.u.uView, false, S.vp);
+  gl.uniformMatrix4fv(p.u.uView, false, vpj);
   gl.uniform3f(p.u.uEye, S.eye[0], S.eye[1], S.eye[2]);
   gl.drawArrays(gl.POINTS, 0, 1500);
   gl.disable(gl.BLEND);
   gl.enable(gl.DEPTH_TEST);
+  glMarks(true);
   p = progSpace;
   gl.useProgram(p.p);
-  gl.uniformMatrix4fv(p.u.uView, false, S.vp);
+  finishView(p, S.vp, S.was);
+  glUse(p.u.uMats, 1, ROOMLIGHT.mats, gl.TEXTURE_2D_ARRAY);
+  gl.uniformMatrix4fv(p.u.uView, false, vpj);
   gl.uniform3f(p.u.uEye, S.eye[0], S.eye[1], S.eye[2]);
   gl.uniform3f(p.u.uFwd, S.ship.mat[0], S.ship.mat[1], S.ship.mat[2]);
   gl.uniform3f(p.u.uSun, S.sun[0], S.sun[1], S.sun[2]);
@@ -376,14 +396,17 @@ function spaceDraw(time) {
   for (let tI = 0, tL = P.things; tI < tL.length; tI++) {
     const t = tL[tI];
     if (!t.hidden) spaceMesh(p, t);
+    if (t.was) t.was.set(t.mat);
   }
+  S.cut = false;
+  glMarks(false);
   gl.enable(gl.BLEND);
   gl.depthMask(false);
   // dust, then the sprites
   gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
   p = progDrift;
   gl.useProgram(p.p);
-  gl.uniformMatrix4fv(p.u.uView, false, S.vp);
+  gl.uniformMatrix4fv(p.u.uView, false, vpj);
   gl.uniform3f(p.u.uEye, S.eye[0], S.eye[1], S.eye[2]);
   const v = S.ship.vel, l = len3(v[0], v[1], v[2]), k = l > 3 ? S.streak : (0.1 / Math.max(l, 0.1)) * 0.6; // prettier-ignore
   l > 0.05 ? gl.uniform3f(p.u.uVel, v[0] * k, v[1] * k, v[2] * k) : gl.uniform3f(p.u.uVel, 0.05, 0, 0);
@@ -393,7 +416,7 @@ function spaceDraw(time) {
     p = progSprite;
     gl.useProgram(p.p);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    gl.uniformMatrix4fv(p.u.uView, false, S.vp);
+    gl.uniformMatrix4fv(p.u.uView, false, vpj);
     gl.uniform3f(p.u.uEye, S.eye[0], S.eye[1], S.eye[2]);
     gl.uniform3f(p.u.uRight, S.right[0], S.right[1], S.right[2]);
     gl.uniform3f(p.u.uUp, S.up[0], S.up[1], S.up[2]);
@@ -405,6 +428,9 @@ function spaceDraw(time) {
   }
   gl.disable(gl.BLEND);
   gl.depthMask(true);
+  glMarks(true);
+  S.was.set(S.vp);
+  S.eyeWas.set(S.eye);
   gl.clear(gl.DEPTH_BUFFER_BIT);
 }
 

@@ -124,7 +124,8 @@ function mirrorShow() {
   const p = mirrorProg(),
     x = M.w / 2;
   gl.useProgram(p.p);
-  gl.uniformMatrix4fv(p.u.uView, false, CAM.vp);
+  glMarks(false);
+  gl.uniformMatrix4fv(p.u.uView, false, viewJit(CAM.vp));
   gl.uniform3f(p.u.uAt, M.at[0], M.at[1], M.at[2]);
   gl.uniform3f(p.u.uX, -M.n[2] * x, 0, M.n[0] * x);
   gl.uniform3f(p.u.uY, 0, M.h / 2, 0);
@@ -142,5 +143,6 @@ function mirrorShow() {
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.activeTexture(gl.TEXTURE5);
   gl.bindTexture(gl.TEXTURE_2D, null);
+  glMarks(true);
   gl.useProgram(progScene.p);
 }
