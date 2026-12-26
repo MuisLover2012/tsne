@@ -764,8 +764,8 @@ const PLEDGE_SAY = {
   },
   up: {
     arm: "My arm! I'm stuck. Please!",
-    free: "You came back for me. ...Go! I'm behind you.",
-    freeTalk: "Thank you. Go! I'm right behind you.",
+    free: "You came back for me. Go, up!",
+    freeTalk: "Thank you. Now up, quick!",
     pinned: "Runner! My legs. I can't lift it!",
     thanks: "They're only things. Go, go! I'll follow.",
   },
