@@ -490,7 +490,7 @@ function growTick(dt) {
   growShow(id, stage === "stage");
 }
 // the card: what changed, and what it does now. It stops nothing
-function growShow(id, stage, why) {
+function growShow(id, stage, why, words) {
   const k = SKILL_AT[id], G = GROW, key = skillKey(k), was = stage ? `<u>They would call you ${stageNow().name.toLowerCase()} now</u>` : ""; // prettier-ignore
   G.el ||= Object.assign(document.createElement("div"), { id: "grew" });
   if (!G.el.parentNode) $("hud").append(G.el);
@@ -503,7 +503,7 @@ function growShow(id, stage, why) {
           ? "It goes on changing"
           : "Something in you has changed";
   const see = { keys: "K: look at it, or let it go", pad: padSay("{VIEW}: look at it, or let it go"), touch: "Pause, Skills: look at it, or let it go" }[PLAYWITH.now]; // prettier-ignore
-  G.el.innerHTML = `<i>${why}: ${skillMoves(k)}</i><b>${k.name}</b><p>${k.say}</p>${key ? `<s>${key}</s>` : ""}${was}${SKILLED.told < 3 ? `<em>${see}</em>` : ""}`;
+  G.el.innerHTML = `<i>${why}${words ? "" : ": " + skillMoves(k)}</i><b>${k.name}</b><p>${words || k.say}</p>${key ? `<s>${key}</s>` : ""}${was}${SKILLED.told < 3 ? `<em>${see}</em>` : ""}`;
   SKILLED.told = Math.min(3, SKILLED.told + 1);
   skillsKeep();
   G.card = { id, t: 0, len: 9 };

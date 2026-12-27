@@ -388,6 +388,7 @@ addPlaceSteps("well", function* () {
   bar(AX - 2.1, 2.92, 0.007, AX + 2.1, 2.98, 0.95, RUST, { wear: 1, solid: false });
   const barFaces = [-1.2, 0, 1.2].map(q => bar(AX + q - 0.3, 2.66, 0.35, AX + q + 0.3, 2.72, 0.55, [1, 0.8, 0.55], { glow: 0.45, solid: false }));
   P.lamp(X0 + 0.5, 2.6, AX, { dir: [0.45, -0.9, 0], c: DEEP, power: 9, reach: 8, cone: 160, fill: 0.3, face: barFaces[0], faces: barFaces.slice(1) });
+  glassSign(wallFace(P, "W", X0 + 0.58), AX, 3.12, 1.05);
   const bigTouch = () => {
     const out = BODY.x > X0 - 0.1 ? 1 : -1;
     return { at: [X0 - 0.115 + out * 0.115, 1.15, AX + 0.08], n: [out, 0, 0], form: "hook", hold: 0.3 };
@@ -399,6 +400,11 @@ addPlaceSteps("well", function* () {
     say: () => (leaves[0].want ? "Close" : "Open"),
     touch: () => (leaves[0].want ? null : bigTouch()),
     go: () => leaves.forEach(d => doorSet(d, !d.want)),
+  });
+  // (out of the passage into the hall they open for you as you walk up: from the inside two lit windows don't look like a door)
+  ticks.push(() => {
+    const { x, z } = BODY;
+    if (!leaves[0].want && x > X0 - 2 && x < X0 - 0.2 && Math.abs(z - AX) < 1.5 && Math.cos(BODY.yaw) > 0.5 && BODY.pace > 0.3) leaves.forEach(d => doorSet(d, true));
   });
 
   // ---------- piers: ribbed columns from the mid galleries to the roof ----------
@@ -891,7 +897,17 @@ addPlaceSteps("well", function* () {
     ground: WELL.ground,
     flight: { low: (x, z) => (z < -20.6 ? 1 : x > 22.4 && len2(x - SPIRAL.x, z - SPIRAL.z) < SPIRAL.r + 0.3 ? 0.5 : 0), down: STAIRDOWN }, // (the round stair, for the law and whoever runs: 41)
     deep: (x, z) => { const y = z < -16.6 && x > 15 ? underGround(x, z) : null; return y === null || y > -0.01 ? null : [y, y < UNDER.y + 0.01 ? 0.14 : 0.75]; }, // (for whoever finds their way: 22)
-    story: { lift: { ...lift, panel: null, call: null }, bar: { at: [X0 + 0.1, 1.5, AX] }, people: {} },
+    story: { lift: { ...lift, panel: null, call: null }, bar: { at: [2.1, 1.4, 9.3] }, people: {} },
+    // the next thing on the way to `at`: down from the deck, the big doors, the passage's corner, the door under the glass
+    toward: at => {
+      const { x, y, z } = BODY, lane = (a, b, c) => a < 5.8 && b < 2.5 && c > -0.4, t = lane(at[0], at[1], at[2]), h = lane(x, y, z); // prettier-ignore
+      if (h) {
+        if (x > 3.7) return t ? (z < 11.4 ? [4.8, 1.4, 12.8] : [2.1, 1.5, 11.9]) : [5.9, 1.4, AX];
+        return z > 11.8 ? (t ? [2.1, 1.5, 11.9] : [4.8, 1.4, 12.8]) : t ? at : [2.1, 1.5, 11.7];
+      }
+      if (y > 3 && at[1] < 3 && x > 38 && Math.abs(z - AX) > 2.2) return [43, D + 1.2, AX]; // (the head of the stairs)
+      return t ? [X0 + 0.1, 1.5, AX] : at;
+    },
     // where people can stand, all to be walked to from the lift
     spots: { car: [57.8, 1.7], deck: [50, 1.7], rail: [44.7, -5], terrace: [41, -4.6], dock: [31, -3.15], stairFoot: [25, 1.7], plaza: [17, 0.4], bar: [8, 1.7], lane: [4.8, 7], stair: [2.1, 13], porch: [2.1, 10.4], pawn: [11.6, -7.4], tamo: [24, -10.4], under: [24.6, -22.4], store: [48.9, 19.4], hesk: [49.9, 21.7], midNorth: [33.6, -7.6], exFront: [23.6, -7.8], exSell: [19.2, -8.2], exScale: [23.9, -11.9], exPit: [21.2, -16.9], exRacks: [30.3, -13], exNorth: [27.6, -18.9], exWest: [17.2, -13.8], topSouth: [30, 15.4] },
     room: n => rooms[n],

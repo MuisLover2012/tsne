@@ -482,7 +482,7 @@ const KESH_USUAL = { kesh: 120, vash: 90, imre: 90 };
 // what Kesh lends, and what he wants back, in cells. The debt is the fact `card.debt` (cells you owe him, 0 when paid), `card.debtLate` once he has
 // waited too long: then nobody deals to you, he says it for the whole bar to hear, and others may ask you for it (NOTES-4)
 const KESH_LOAN = { gives: 10, wants: 13, more: 3, patience: 600 };
-const GUN_LOAN = { gives: 15, wants: 18, words: "Eighteen" }; // (while you need a gun: enough for it whatever you have, and it goes into your pocket, not on the table)
+const GUN_LOAN = { gives: 15, wants: 18 }; // (while you need a gun: enough for it whatever you have, and it goes into your pocket, not on the table)
 const keshOwed = () => fact("card.debt") || 0;
 const keshGunLoan = () => (keshOwed() || mindMood("kesh") === "angry" ? [] : [[`Lend me ${GUN_LOAN.gives} cells`, "gunloan"]]);
 function keshLend(L = KESH_LOAN) {
@@ -696,8 +696,8 @@ Object.assign(CARD_HOST, {
         beats: { say: ["Pair, two pair, three. Straight, flush, full house, four. Ace is the top card."], opts: seats.filter(o => o[1] !== "how") },
         poor: { say: [least > 2 ? "Four cells, from you. Come back when you have them." : "Come back when you've cells."], opts: [...lend, ...work, gun, no] },
         ...keshWork(no),
-        gunloan: { say: [`Fifteen now, for your gun. ${GUN_LOAN.words} back. I do ask for it.`], opts: [["Give me the fifteen", null, () => (keshLend(GUN_LOAN), barPay(-GUN_LOAN.gives))], ["No", null]] },
-        lend: { say: [`Ten now. ${KESH_LOAN.wants} back. I do ask for it.`], opts: [["Give me the ten", null, () => (keshLend(), (BARS.buy = Math.min(has, 2)), (BARS.lent = KESH_LOAN.gives))], ["No. My own cells", "again"]] }, // prettier-ignore
+        gunloan: { say: [`Fifteen cells now, for your gun. You bring me eighteen back. I do ask for it.`], opts: [["Give me the fifteen", null, () => (keshLend(GUN_LOAN), barPay(-GUN_LOAN.gives))], ["No", null]] },
+        lend: { say: [`Ten cells now. You bring me ${KESH_LOAN.wants} back. I do ask for it.`], opts: [["Give me the ten", null, () => (keshLend(), (BARS.buy = Math.min(has, 2)), (BARS.lent = KESH_LOAN.gives))], ["No. My own cells", "again"]] }, // prettier-ignore
         again: { say: ["As you like."], opts: seats.filter(o => o[1] !== "lend") },
         paid: { run: () => (barPay(owe), keshPaid()), say: ["All of it. Good. Then we're friends again."], opts: [no] },
         late: { say: [`You sit when I've seen my ${owe} cells. Not before.`], opts: [...pay, ...work, gun, ["You'll get them", null]] },
@@ -732,7 +732,7 @@ Object.assign(CARD_HOST, {
       lent = () => ((k.stack = Math.max(k.stack, ten)), (on.next = () => cardsGive("kesh", "you", ten)));
     if (owe) return you.stack >= n + CARDS.blinds[1] ? [[`Pay Kesh back: ${n} chips`, null, () => (on.next = () => keshTakes(owe))]] : [];
     if (you.stack >= 5 * CARDS.per || QUEST.cells > 4 || mindMood("kesh") === "angry") return [];
-    return [[`Borrow ${KESH_LOAN.gives} cells from Kesh`, null, () => (on.next = () => tableTalk("kesh", { a: { say: [`Ten now, ${KESH_LOAN.wants} back.`], opts: [["Done", null, () => (keshLend(), lent())], ["No", null]] } }))]]; // prettier-ignore
+    return [[`Borrow ${KESH_LOAN.gives} cells from Kesh`, null, () => (on.next = () => tableTalk("kesh", { a: { say: [`Ten cells now. You bring me ${KESH_LOAN.wants} back.`], opts: [["Done", null, () => (keshLend(), lent())], ["No", null]] } }))]]; // prettier-ignore
   },
   // while you think, from the open cards on
   trick(on, G) {

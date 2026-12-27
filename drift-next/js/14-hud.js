@@ -76,7 +76,7 @@ function hudOwn(text) {
 }
 function hudTodo() {
   const own = HUD.own ? `<em>${HUD.own}</em>` : "";
-  HUD.idle = 0;
+  if (HUD.idleOf !== QUEST.step) ((HUD.idleOf = QUEST.step), (HUD.idle = 0)); // (the mark waits only when there is something new to do, not when the words change)
   hudText(el("todo"), (HUD.line || "") + own);
   hudShow(el("todo"), !!(HUD.line || own));
   el("todo").classList.remove("new");
@@ -163,7 +163,8 @@ function hudBubbles(dt) {
       hudShow(b.e, !!seen);
       // (never over the edge of the screen; its size is measured once, when it is first seen)
       if (seen && !b.w) ((b.w = b.e.offsetWidth), (b.h = b.e.offsetHeight));
-      if (seen) b.e.style.transform = `translate(${Math.round(clamp(s[0], b.w / 2 + 8, innerWidth - b.w / 2 - 8))}px, ${Math.round(Math.max(s[1], b.h + 8))}px) translate(-50%, -100%)`;
+      const top = seen && !el("todo").hidden && s[0] - b.w / 2 < innerWidth * 0.5 ? innerHeight * 0.13 : 8; // (not over the line of what to do)
+      if (seen) b.e.style.transform = `translate(${Math.round(clamp(s[0], b.w / 2 + 8, innerWidth - b.w / 2 - 8))}px, ${Math.round(Math.max(s[1], b.h + top))}px) translate(-50%, -100%)`;
       else if (wall || (clear && far < 5) || (b.loud && far < 20 && !(low && low.where !== undefined))) low = b; // (talk from behind a wall that is not yours to hear is only heard, not read)
     }
   }
@@ -266,7 +267,7 @@ function hudTick(dt) {
   hudShow(el("cells"), QUEST.cells !== undefined && QUEST.showCells > 0);
   if (QUEST.showCells > 0) ((QUEST.showCells -= dt), hudText(el("cells"), `<i></i>${uiCells(QUEST.cells)}`));
   uiTick(dt);
-  const at = HUD.idle > 14 && !TALK.on && !HUD.end && questMark(); // only when you have been looking for a while
+  const at = HUD.idle > 5 && !TALK.on && !HUD.end && questMark(); // only when you have been looking for a while
   let s = at && hudSpot(at);
   if (at && !s) {
     const x = (at[0] - USE_CAM.eye[0]) * EYE.x[0] + (at[2] - USE_CAM.eye[2]) * EYE.x[2];

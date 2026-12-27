@@ -212,7 +212,8 @@ function foeMake(d, nth = 0, made) {
   if (K.fly) return droneMake(d, K);
   const p = made || personMake(foeWho(d, nth));
   PEOPLE.splice(PEOPLE.indexOf(p), 1); // (the scenes don't move or pose this one; only a stand-in keeps others out)
-  const body = { id: p.id, at: [d.x, 0, d.z], r: 0.27 };
+  if (PLACE.deep) p.base = fightFloor(d.x, d.z);
+  const body = { id: p.id, at: [d.x, p.base || 0, d.z], r: 0.27 };
   PEOPLE.push(body);
   const f = {
     p, K, kind: d.kind, body, hp: K.hp, hurt: 0, state: "idle", t: 0, wait: 0, vx: 0, vz: 0, way: new Float32Array(128), ways: 0, wayI: 0, goal: [[0, 0]], seen: 0, awake: false, shape: null, shape0: Math.floor(Math.random() * 5), told: 0,
@@ -731,7 +732,7 @@ function foeStep(f, dt) {
   f.hurt = Math.max(0, f.hurt - dt * 0.9);
   if ((f.seeT -= dt) <= 0) {
     f.seeT = 0.12;
-    f.line = !(f.blind > 0) && d < 26 && seesYou(p.x, 1.62 * p.k, p.z);
+    f.line = !(f.blind > 0) && d < 26 && seesYou(p.x, (p.base || 0) + 1.62 * p.k, p.z);
     f.see = f.line && d < 24 && !bodyHidden(p.x, p.z) && squadSpots(f, d, to, 0.12);
   }
   if (f.state === "held") return heldStep(f, dt);
@@ -815,7 +816,8 @@ function foeStep(f, dt) {
   p.face = face;
   foeOff(f, dt);
   foeTurn(f, dt, face);
-  vset(p.pos, p.x, 0, p.z);
+  if (PLACE.deep) p.base = fightFloor(p.x, p.z);
+  vset(p.pos, p.x, p.base || 0, p.z);
   if (f.K.leap) foeLeaps(f, dt); // (67)
   stepFeet(p, dt, v ? f.vx / v : 0, v ? f.vz / v : 0);
   f.aim += (aim - f.aim) * (1 - Math.exp(-9 * dt));
@@ -930,7 +932,7 @@ function gunnerStep(f, dt, d) {
           z = f.lz + Math.sin(a) * r;
         if (!navOk(x, z)) continue;
         const go = len2(x - p.x, z - p.z),
-          s = (seesYou(x, 1.5, z) ? 5 : 0) - Math.abs(go - 3.2) * 0.8 + Math.random();
+          s = (seesYou(x, fightFloor(x, z) + 1.5, z) ? 5 : 0) - Math.abs(go - 3.2) * 0.8 + Math.random();
         if (s > best) ((best = s), (bx = x), (bz = z));
       }
       if (best > -9 && N && navWay(f, bx, bz)) return ((f.state = "go"), (f.t = 0), 0.35);
@@ -977,7 +979,7 @@ function haulerStep(f, dt, d) {
       f.hitDone = f.sprung = true;
       if (d < K.reach + 0.5 && armsParry(f)) return;
       const off = Math.abs(turnTo(f.lock, Math.atan2(BODY.z - p.z, BODY.x - p.x))),
-        top = BODY.y + lerp(1.7, 1.12, BODY.low);
+        high = BODY.y - (p.base || 0), top = high + lerp(1.7, 1.12, BODY.low); // prettier-ignore
       if (B.ring) {
         sfx("slam", p.pos, 1);
         MOVE.dipV -= clamp(1.4 - d * 0.2, 0, 1);
@@ -987,7 +989,7 @@ function haulerStep(f, dt, d) {
         const n = B.n || 13; // (how many shots the slam throws along the deck, and how far apart)
         for (let i = 0; i < n; i++) foeShot(x, 0.2, z, f.lock + (i - (n - 1) / 2) * (B.gap || 0.2), 5.2, 0.2);
         if (off * d < 0.55 && off < 1 && d < K.reach) fightHurt(2, p.pos);
-      } else if (!B.cast && d < K.reach && off < 1.35 && top > B.over && BODY.y < 1.3) {
+      } else if (!B.cast && d < K.reach && off < 1.35 && top > B.over && high < 1.3 && high > -1.3) {
         if (fightHurt(B.one || (B.sort === "zap" ? 1 : 2), p.pos))
           (moveShove(Math.cos(f.lock) * 4, 1.8, Math.sin(f.lock) * 4),
             B.sort === "zap" && (sfx("zap", null, 0.8), (FIGHT.breath = Math.max(0, FIGHT.breath - 1))));
@@ -1107,7 +1109,7 @@ function foeShotStep(s) {
   s.y += s.h >= 0 ? (s.h - s.y) * Math.min(1, 7 * dt) : s.vy * dt;
   if (s.lost > 0) s.lost -= dt;
   const L = stillAt(s.x, s.z);
-  let hit = s.t > 5 || !L || s.y < 0.03;
+  let hit = s.t > 5 || !L || s.y < fightFloor(s.x, s.z) + 0.03;
   if (L) for (const q of L) if (s.x > q[0] - 0.03 && s.x < q[3] + 0.03 && s.z > q[2] - 0.03 && s.z < q[5] + 0.03 && s.y > q[1] - 0.03 && s.y < q[4] + 0.03 && s.t > (s.round ? 0.004 : 0.03)) ((hit = true), (s.x -= s.vx * dt), (s.z -= s.vz * dt)); // prettier-ignore
   if (hit) return foeShotEnd(s, s.t < 5);
   const x = s.x - b.x, z = s.z - b.z, d2 = x * x + z * z; // prettier-ignore
@@ -1355,7 +1357,7 @@ function foeBallTick(f, dt) {
     if (g === f || g.dead || g.state === "held" || len2(g.p.x - x, g.p.z - z) > 0.85) continue;
     f.ball = 0;
     vset(FA, f.ballX, 0, f.ballZ);
-    vset(FB, g.p.x, 1.1, g.p.z);
+    vset(FB, g.p.x, (g.p.base || 0) + 1.1, g.p.z);
     foeStagger(g, FA, 2.8);
     foeHurt(g, 3, FA, FB, false);
     if (!f.dead) foeHurt(f, 2, FA, FB, false);
@@ -1368,10 +1370,10 @@ function foesBlown(o, d, far, wide) {
   foesSweep(o, d, far * 1.7, 0.6);
   for (const f of FOES.list) {
     if (f.dead || f.state === "held") continue;
-    const x = f.p.x - o[0], y = 1.1 - o[1], z = f.p.z - o[2], l = len3(x, y, z); // prettier-ignore
-    if (l > far || x * d[0] + y * d[1] + z * d[2] < l * wide || !seesYou(f.p.x, 1.2, f.p.z)) continue;
+    const x = f.p.x - o[0], y = (f.p.base || 0) + 1.1 - o[1], z = f.p.z - o[2], l = len3(x, y, z); // prettier-ignore
+    if (l > far || x * d[0] + y * d[1] + z * d[2] < l * wide || !seesYou(f.p.x, (f.p.base || 0) + 1.2, f.p.z)) continue;
     vset(FA, x / l, 0, z / l);
-    vset(FB, f.p.x, 1.1, f.p.z);
+    vset(FB, f.p.x, (f.p.base || 0) + 1.1, f.p.z);
     n++;
     foeStagger(f, FA, 3.4);
     foeHurt(f, 1.5, FA, FB, false);

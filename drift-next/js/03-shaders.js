@@ -290,6 +290,8 @@ void main() {
     }
     fall += L[i].col.rgb * (nl * s * f + round_ * mix(1., .72, uRoomLight));
   }
+  // (right under a lamp a face stays a face: what is over a good light on skin is held in, softly)
+  if (kind > 7.5) { float most = max(fall.r, max(fall.g, fall.b)), over = max(most - 1.1, 0.); fall *= (most - over + over / (1. + over * .9)) / max(most, .001); }
   for (int j = 0; j < uRings; j++) {
     vec3 to = uRing[j].xyz - W; float d = length(to), f = clamp(1. - d / uRing[j].w, 0., 1.);
     if (f > 0.) fall += uRingC[j] * (max(dot(NR, to / d), 0.) * .88 + .12) * f * f / (.05 + d * d);

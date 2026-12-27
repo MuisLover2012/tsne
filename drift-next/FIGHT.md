@@ -30,7 +30,7 @@ A dodge or leap pressed up to 0.15 s too early still counts; a gun or a load ask
 1.9), run 5.0 (3.7) and start and stop three times as hard. Everywhere else you walk as calmly as before. `BODY.pace` counts it out, so hands, eyes and ears see a walk.
 
 ## People who are no enemies (`js/69d-folk.js`), test `tools/law.js --only folk`
-Where people live, 1, 2 or 3 (or a click with a weapon in your hand) draws what you own, the same key puts it away; a talk or a guard who stops you does too. Shots and blows
+Where people live, 1, 2 or 3 (or a click, with a weapon in your hand or nothing there to use) draws what you own, the same key puts it away; a talk or a guard who stops you does too. Shots and blows
 hit everybody in every place, never a child. `personReact(p, why, o)` asks their temper (26) what they do: freeze, shout, tell, flee or fight (`folkFight`: the same person with a
 bar). Two hits, three for the brave, or one to the head: down. They breathe, and are back a minute later, or at once when the story needs them. Guards shot at fight.
 **Guns are rare**: of the watch on the big ship two have one, the rest batons (`watchbat`, 44); town guards come with bars, a gun only when they want you most.
@@ -73,7 +73,7 @@ Who carries them: watchman, trooper, sprayer, sweeper, marksman (one round after
 A hit holds only the one who is hit for a blink (`impactHold`); the world stops (30 to 60 ms, `impactStop`) for a heavy last hit, a very heavy one, or a blow on you. It throws bits, moves who is hit, jolts your eyes (less with "Head movement") and sounds deeper. A shot into steel gives sparks and a hole that cools, into a crate splinters of its colour; rounds of theirs do the same (`impactWall`).
 How a fighter's body does what 22 decides (setting off, braking, turning, leaning, flinching, loading) and what your own gun gives back (`muzzleFire`, `feelPunch`, one line for each gun in `MUZ_KIND`) is in js/67-fightfeel.js. To see and measure it: `tools/fightlook.js`.
 It hangs in `foeHurt`, `foeFall`, `fightHurt`; the fight's own numbers are as they were. New weapons get it by calling `foeHurt`.
-"Test the fighting" on the start menu: `TRY_WHO` (who), `TRY_SET` (the rows). Test: `node tools/testroom.js`. Not there yet, and in the old game: crates and lamps that break, guards who take cover and call for help.
+"Try the skills" beside it: see SKILLS.md. "Test the fighting" on the start menu: `TRY_WHO` (who), `TRY_SET` (the rows). Test: `node tools/testroom.js`. Not there yet, and in the old game: crates and lamps that break, guards who take cover and call for help.
 
 ## Things that break (`js/48-break.js`, test `tools/break.js`)
 - **Crates.** `raidCrate` (raid, big ship, wrecks) and the arena's crates end with `breakable(room, from, [x0, y0, z0, x1, y1, z1], colour)`: all boxes made since `from` are one unit. They stay part of the room and cost nothing while whole. A hit knocks the nearest strip off; at nothing left the crate is gone: its boxes get `gone` (`boxAgain` in 06 writes that on the card, `boxGone` takes it out of what is solid), the ways and shadows are looked at again, and frame and plates fly from where they were.

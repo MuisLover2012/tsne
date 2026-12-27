@@ -408,7 +408,7 @@ addJob("shove", {
       tick() {
         const v = jobWho("venn");
         vennRuns();
-        if (!fact("job.shove.seen") && v && (v.gone || (SCENES.actors.venn && SCENES.actors.venn.i > 2)) && BODY.z > -0.3) factSet("job.shove.seen");
+        if (!fact("job.shove.seen") && v && (v.gone || (SCENES.actors.venn && SCENES.actors.venn.i > 2)) && BODY.z > -0.3 && v.pos && len2(v.pos[0] - BODY.x, v.pos[2] - BODY.z) < 8 && useSees(USE_CAM.eye, v.head())) factSet("job.shove.seen"); // (you know of it when you have seen it)
       },
     },
   },
@@ -1031,7 +1031,7 @@ addJob("debt", {
     [() => keshWaits() && fact("job.debt.plan") !== "boots", "Kesh wants what Dorrel keeps in his boots. Then I can sit at his table again."],
     [() => fact("job.debt.plan") === "spared", "Dorrel still has his boots, and Kesh knows why."],
     [() => fact("card.after") && fact("card.debt") > 0, "Kesh waits for his cells till after the run."],
-    [() => fact("job.debt.plan") === "boots" && !jobIs("debt"), "I have what was in his boots. Kesh is waiting for it."],
+    [() => fact("job.debt.plan") === "boots" && !jobIs("debt"), "I have what was in his boots, four cells. Kesh waits for them."],
     [() => fact("job.debt.plan") === "stake" && !jobIs("debt"), "If I get up from Kesh's table with ten chips more than I sat down with, Dorrel is clean."],
     [() => fact("job.debt.plan") === "later" && !jobIs("debt"), "Dorrel leaves for the docks as soon as I am out of the bar."],
     [() => fact("job.debt.keshknows"), "Kesh saw him go, and saw who paid for it."],

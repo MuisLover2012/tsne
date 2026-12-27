@@ -124,14 +124,16 @@ function useLook(cam) {
         // (typed lists and plain ones read apart: at one spot that meets too many kinds every number read is put on the heap)
         typed = at.BYTES_PER_ELEMENT !== undefined,
         x = (typed ? at[0] : at[0]) - cam.eye[0],
-        y = (typed ? at[1] : at[1]) - cam.eye[1],
         z = (typed ? at[2] : at[2]) - cam.eye[2],
+        top = (typed ? at[1] : at[1]) - cam.eye[1],
+        // (somebody behind a counter is more than a face: looking at their chest is looking at them)
+        y = u.tall ? clamp(Math.tan(cam.pitch) * len2(x, z), top - u.tall, top) : top,
         l = len3(x, y, z) || 1;
       if (RANK.of[i] !== u) ((RANK.of[i] = u), (RANK.near[i] = u.near || 1.9));
       if (l >= RANK.near[i]) continue;
       const c = (x * dx + y * dy + z * dz) / l;
       // near things may be further from the middle of your view; what lies nearest to the middle wins
-      if (c > (u.tight && u.tight() ? 0.965 : lerp(0.72, 0.93, clamp(l / 2, 0, 1)))) rank[i] = Math.acos(Math.min(1, c)) * l + l * 0.05;
+      if (c > (u.tight && u.tight() ? 0.965 : lerp(0.76, 0.95, clamp(l / 2, 0, 1)))) rank[i] = Math.acos(Math.min(1, c)) * l + l * 0.05;
     }
     for (let n = 0; n < 4 && !USE; n++) {
       let at = -1,
@@ -212,7 +214,7 @@ function useTick(dt) {
   const far = a.stage === "reach" ? useStep() : (INPUT.to = null, 0); // (once it is there, your feet are yours again)
   if (a.stage === "reach") {
     if (h.k >= 1 && far < 0.03 && (a.off < 0.06 || a.t > 0.9)) ((a.stage = "on"), (a.t = 0));
-    else if (a.t > 1.6) return (a.touch.lean && hudTell("You can't reach it from here"), useStop()); // (something is in the way: the hand comes back, nothing happens)
+    else if (a.t > 1.6) return (hudTell("You can't reach it from here"), useStop()); // (something is in the way: the hand comes back, nothing happens)
     else return;
     if (!a.touch.raps) a.go();
   }

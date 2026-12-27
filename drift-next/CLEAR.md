@@ -61,3 +61,12 @@ Old saves must open: a step or fact that is gone maps to the nearest one that ex
 - Update the tools and tests your change breaks (`tools/choices.js`, `heist.js`, `grand-*.js`, your part of `journey-ways.js`), don't switch checks off.
 - Commit on your own branch in small steps, end commit messages with the two attribution lines you were given. Don't push, don't publish, don't start agents of your own.
 - Finish with a report of at most 40 lines: what the player now goes through, what you cut, what you touched outside your files, what you saw with your own eyes and what is still not good, and three or four picture paths.
+
+## Played by strangers (27 Dec): what 14 simulated players who knew nothing ran into, and the rules that came out of it
+Tool: `tools/blind.js` (a player who sees only the screen). Asked by sem for the big ship only, up to your own ship at the docks.
+- **The way to a place is shown door by door.** A place gives `toward(at)`: the mark stands on the next door, never behind a wall. The mark waits 5 s when there is something new to do, not when only the words of the task change (`hudTodo`).
+- **Between two places the door ahead opens by itself** (`lockWalk`, `js/17-world.js`), and so do the big doors of the bar's passage from the inside. In a room that small you only see wall.
+- **The mark follows what you can do**: too dear for you and no other way known, it points at Hale; behind Tamo's counter at the low gate, till he sends you off (`gunWay`, `content/story.js`).
+- **Who stands behind a counter is more than a face** (`tall` on a use, `js/09-use.js`): looking at their chest is looking at them, not at the goods before them.
+- **What is shut says so on the screen too**, not only from a mouth behind you (the gate of the round stair).
+- A first pop-up about skills waits until you have something to do with it. A sign is a picture (the lit glass), since nobody can read made-up writing.

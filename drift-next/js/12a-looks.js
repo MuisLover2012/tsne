@@ -435,6 +435,7 @@ function buildChest(m, o, C, k, w) {
       ax = Math.abs(x);
     const co = collar(x, y, z, a);
     if (co) return co;
+    if (o.nape && y > 0.325) return null; // (a neck of its own stands in the collar: buildNape)
     if (y > (o.bib ? 0.3 : 0.27) && oval(x, z + 0.008, neck, neck * 1.05, 2)) return y > 0.325 ? (M ? "deep" : "dim") : Math.abs(a) < 0.5 && ax > 0.012 ? "skin2" : "skin";
     // the shoulders slope up into the neck
     const slope = M ? 0.334 - Math.max(0, ax - 0.06) * 0.1 - Math.max(0, ax - 0.11) * 0.12 - Math.max(0, ax - 0.15) * 0.45 + fat * (0.014 - Math.max(0, ax - 0.09) * 0.2) + (o.cape !== undefined ? 0.014 + clamp(ax - 0.08, 0, 0.12) * 0.34 : o.top === "coat" ? 0.012 : 0) : 0.35 - Math.max(0, ax - 0.045) * 0.27 - Math.max(0, ax - 0.16) * 0.35 + (o.cape !== undefined || o.top === "coat" ? 0.008 : 0),
@@ -692,6 +693,7 @@ function buildHead(m, o, C, k) {
     }
     // under the skull, the top of the neck goes with the head
     if (fat > 0.25 && y < 0.03 && y > -0.028 && !skull(x, y, z, 0) && oval(x, z - 0.012, 0.05 + fat * 0.022, 0.052 + fat * 0.022, 2.3)) return y > 0.004 ? "dim" : "skin2"; // a second chin
+    if (o.nape && y < 0.05 && !skull(x, y, z, 0)) return null; // (its neck is a part of its own: buildNape)
     if (y < 0.05 && !skull(x, y, z, 0)) return M ? (oval(x, z + 0.012, 0.054, 0.056, 2) ? "deep" : null) : oval(x, z + 0.012, 0.044, 0.046, 2) ? "dim" : null;
     if (capped) {
       // a knitted cap, its edge turned up; or a cloth bound round the head
@@ -804,6 +806,14 @@ function buildHead(m, o, C, k) {
       bit(m, x * k, 0.122 * k, -0.008 * k, 0.012 * big * k, 0.046 * big * k, 0.026 * big * k, C.skin2, [0.18, 0.35 * e, 0.08 * e]);
       bit(m, (x + 0.0045 * e) * k, 0.121 * k, -0.005 * k, 0.008 * big * k, 0.026 * big * k, 0.013 * big * k, C.dim, [0.18, 0.35 * e, 0.08 * e]);
     }
+}
+// a neck of its own, for a look with `nape` (how much longer than a heavy make's it is: you from outside, 37): from inside the skull (y 0) down
+// into the collar. It leans with the head, so neither the chin nor the hair ever leaves it
+function buildNape(m, o, C, k) {
+  const s = makeOf(o).body * 0.8 * k,
+    r = (0.049 + fatOf(o) * 0.014) * k,
+    g = wholes(0.075 * k, s);
+  voxels(m, s, -g, -wholes((0.13 + o.nape) * k, s), -g, g, 0, g, (x, y, z) => (oval(x, z, r, r * 1.04, 2) ? (z > 0.02 * k && Math.abs(x) > 0.016 * k ? "skin2" : "skin") : null), C, roundOf(k, 0, -0.2, 0, 0, 0, 0)); // prettier-ignore
 }
 // the mouth: a thin dark line of its own, so it can open while they speak, between the lips of the head
 function buildMouth(m, o, C, k) {

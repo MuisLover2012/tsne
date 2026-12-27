@@ -11,7 +11,7 @@ It goes by: time (slowly), paying, another coat (only from a few steps off), a f
 **3. A guard stops you.** Pay (price by deed), talk (his temper; what you know; where you come from), a bribe, give it back, name another, a friend's word, the cloaked man's purse once, go along, run, or hit him.
 Running: they are nearly as fast as you. You are gone when you stand in steam, among people, with another coat, or ducked beside somebody who likes you. Fighting: two of them, trained. Early on you lose. Losing is the cell, not the end.
 
-Told of a deed, they walk to where it happened, look round there one each way, and only then give up. A shout is enough when they stand within 15 m. Are you upstairs, they wait below for a good while.
+Told of a deed, they walk to where it happened (run, when they know it was bad: `LAW.hunt`), look round there one each way, search a few spots, and only then give up. Run from them and they run too, a little faster than you: for a moment they still hear where you went, then they run to where they last had you and search round there for some 13 s (`lawGuardTick`, mode `run`). A door does not shake them off: in the next place they come in 4 s later. Steal or hurt somebody in sight, and the bravest within 7 m comes at you while the loudest calls the guards (`folkWitness`, js/69d). A shout is enough when they stand within 15 m. Are you upstairs, they wait below for a good while.
 
 **4. The holding cell**, beside the Well. Three cages, a lamp that fails, your things in a locker where you can see them. Ways out, and what comes of each:
 | way | how | later |

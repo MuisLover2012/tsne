@@ -20,7 +20,7 @@ const args = process.argv.slice(2),
     const url = await p.evaluate(
       ([v, open, place]) => {
         if (place && PLACE.id !== place) (placeOpen(place), PLACE.ready && PLACE.ready());
-        for (const m of PLACE.movers) if (open && m.want !== undefined && !m.locked) ((m.want = m.open = 1), m.tick(0));
+        for (const m of PLACE.movers) if (open && m.tick && m.want !== undefined && !m.locked) ((m.want = m.open = 1), m.tick(0));
         bodyPlace(v[0], v[1], v[2]);
         BODY.pitch = v[3] || 0;
         BODY.low = v[4] || 0;

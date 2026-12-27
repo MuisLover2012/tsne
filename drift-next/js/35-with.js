@@ -93,6 +93,8 @@ const withLine = () =>
 const withWay = () => {
   const D = PLACE.doors || {}, at = d => d && [d.at[0], 1.3, d.at[2]]; // prettier-ignore
   if (PLACE.id === "bar") return at(BODY.z > 9.2 ? D.stair : D.street);
+  const lock = PLACE.id === "well" && roomAt(BODY.x, BODY.y + 1, BODY.z); // prettier-ignore
+  if (lock && lock.name === "lock") return at(D.quay); // (between the two doors: the far one)
   if (PLACE.id === "well") return BODY.z > 9 && BODY.x < 5.8 ? [5.8, 1.4, 1.7] : at(D.dock);
   return PLACE.id === "docks" ? [-3.3, 1.2, 2.3] : null;
 };

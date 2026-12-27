@@ -514,6 +514,7 @@ function bagDrag(e) {
   d.x = e.clientX;
   d.y = e.clientY;
   if (!d.on && Math.hypot(d.x - d.x0, d.y - d.y0) < 6) return;
+  d.t0 ||= performance.now();
   if (!d.on) ((d.on = true), bagDraw());
   const S = bagShape(d.it.id), w = bagW(d.it), h = bagH(d.it), c = BAG.c; // prettier-ignore
   if (!d.ghost) {
@@ -560,7 +561,8 @@ function bagUp(e) {
   const A = bagGrid(d.G), half = d.all ? d.it.n : Math.ceil(d.it.n / 2); // prettier-ignore
   let ok = false;
   if (d.to) ok = d.ok && bagMove(A, d.it, bagGrid(d.to.g), d.to.x, d.to.y, half);
-  else if (d.G !== "box") ok = (bagDrop(A, d.it), true);
+  // (out of the bag is out of your hands: only when you really carried it there, not when a click slipped)
+  else if (d.G !== "box" && performance.now() - d.t0 > 180) ok = (bagDrop(A, d.it), true);
   if (!ok) ((d.it.r = d.r), sfx("switch", null, 0.15));
   else
     (d.to && sfx("cloth", null, 0.5), d.to && Object.assign(BAG.at, { g: d.to.g, x: d.to.x || 0, y: d.to.y || 0, over: null }));
@@ -593,7 +595,7 @@ function bagDraw() {
     clamp(
       tall
         ? Math.min(wide / 9, (H * 0.5) / (G.h * BAG_LIE + (B ? B.h * BAG_LIE + 3.4 : 1.9)))
-        : Math.min(wide / (G.w + side), (H - (low ? 128 : 270)) / (Math.max(G.h, B ? B.h : 5) * BAG_LIE + (B ? 1.62 : 0.45))),
+        : Math.min(wide / (G.w + side), B ? 99 : (W - 2 * m - 448) / (G.w + 1), (H - (low ? 128 : 270)) / (Math.max(G.h, B ? B.h : 5) * BAG_LIE + (B ? 1.62 : 0.45))),
       22,
       78,
     ),
@@ -608,7 +610,7 @@ function bagDraw() {
     B
       ? head(uiEsc(BAG.box.name), BAG.box.owner ? `<em class="own">Not yours</em>` : "") +
           bagGridHtml(B, g === undefined ? null : g && g.key === "box" ? sel : null) +
-          `<footer>${BAG.box.cells ? `<button data-do="cells" class="cells"><i></i><b>${BAG.box.cells}</b> cells</button>` : ""}<button data-do="all"${B.items.length || BAG.box.cells ? "" : " disabled"}>${touch ? "" : "<b>Q</b>"}Take everything</button></footer>`
+          `<footer>${BAG.box.cells ? `<button data-do="cells" class="cells"><i></i><b>${BAG.box.cells}</b> ${BAG.box.cells === 1 ? "cell" : "cells"}</button>` : ""}<button data-do="all"${B.items.length || BAG.box.cells ? "" : " disabled"}>${touch ? "" : "<b>Q</b>"}Take everything</button></footer>`
       : `<div class="slots">${BAG_SLOTS.map(([k, name]) => { const S = bagGrid(k), it = S.items[0]; return `<div class="slot${BAG.at.g === k ? " on" : ""}" data-g="${k}"><div class="well">${it ? bagThing(S, it, 0, BAG.at.g === k) : ""}</div><span>${name}<small>${it ? THINGS[it.id].name : "Nothing"}</small></span></div>`; }).join("")}</div>`, // prettier-ignore
   );
   hudText(
