@@ -109,6 +109,33 @@ const say = (ok, what, more = "") => (ok || bad++, console.log((ok ? "ok    " : 
     });
     say(!r.gate && r.gun === "stolen" && r.has && r.step === "show" && !r.caught && !r.law && !r.out, "in an apron with a box: down, the locker, up, and nobody knows", r);
   }
+  if (want("crate")) {
+    const r = await run(async () => {
+      const o = {};
+      fresh(5, {}, [21.3, -17.1, 3.3]);
+      o.row = row("The big crate"); o.go = go("The big crate"); // prettier-ignore
+      o.ride = wait(25, () => HEIST.ride && HEIST.ride.stage === "carry"); o.hid = bodyHidden(24, -18); await pic("carried"); // prettier-ignore
+      PLAYING = true;
+      const kept = JSON.stringify(localStorage); saveNow(); o.nosave = JSON.stringify(localStorage) === kept; // prettier-ignore
+      o.there = wait(45, () => HEIST.ride && HEIST.ride.stage === "there"); S(9); o.waits = !!(HEIST.ride && BODY.pose && BODY.pose.up); await pic("there"); // (you choose when) // prettier-ignore
+      pressUse(); o.out = wait(8, () => !HEIST.ride); S(0.5); // prettier-ignore
+      o.y = BODY.y; o.low = BODY.low; o.pose = !!BODY.pose; o.again = row("The big crate"); await pic("out"); // prettier-ignore
+      away(...STORE_CREW);
+      S(30);
+      o.men = ["dag", "kest"].map(id => !!(SCENES.actors[id] && SCENES.actors[id].loop)); o.mode = HEIST.mode; o.caught = fact("heist.caught"); o.cart = !!(HEIST.carting && HEIST.carting.cart); // prettier-ignore
+      // one of the two goes down on the way: you are put out beside it
+      fresh(5, {}, [21.3, -17.1, 3.3]);
+      go("The big crate"); wait(25, () => HEIST.ride.stage === "carry"); PEOPLE.find(q => q.id === "dag").hidden = true; o.hurt = wait(8, () => !HEIST.ride); S(0.5); o.hurtAt = [BODY.y, !!BODY.pose]; PEOPLE.find(q => q.id === "dag").hidden = false; // prettier-ignore
+      // the alarm while they carry you: they set it down and run, you climb out
+      fresh(5, {}, [21.3, -17.1, 3.3]);
+      go("The big crate"); wait(25, () => HEIST.ride.stage === "carry"); heistAlarm(null); o.down = wait(30, () => HEIST.ride && HEIST.ride.stage === "there"); S(2); pressUse(); o.out2 = wait(8, () => !HEIST.ride); o.at2 = [BODY.x, BODY.y, BODY.z]; // prettier-ignore
+      // a save from before, loaded in the middle of the ride
+      fresh(5, {}, [21.3, -17.1, 3.3]);
+      saveNow(); go("The big crate"); wait(25, () => HEIST.ride.stage === "carry"); o.load = saveLoad(); S(2); o.loaded = [!HEIST.ride, !BODY.pose, BODY.y, row("The big crate")]; o.kest = !!(SCENES.actors.kest && SCENES.actors.kest.loop); // prettier-ignore
+      return o;
+    });
+    say(r.row === "Climb in" && !r.go && r.ride && r.hid && r.nosave && r.there && r.waits && r.out && Math.abs(r.y + 3.6) < 0.05 && r.low > 0.9 && !r.pose && !r.again && r.men.every(Boolean) && r.mode === "front" && !r.caught && !r.cart && r.hurt && !r.hurtAt[1] && r.down && r.out2 && r.load && r.loaded[0] && r.loaded[1] && Math.abs(r.loaded[2]) < 0.05 && r.loaded[3] === "Climb in" && r.kest, "in the big crate: carried down, you climb out when you choose, and nothing leaves you stuck", r);
+  }
   if (want("bodo")) {
     const r = await run(async () => {
       const o = {};

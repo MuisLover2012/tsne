@@ -177,14 +177,14 @@ function tools() {
     };
     const B = b => ({ "you.from": b });
     for (const q of [["bar", "keeper", {}, 3, ["I need", "Nothing"], "pawn"], ["bar", "kesh", {}, 3, ["Where does", "Not tonight"], "pawn poker"], ["bar", "kesh", { "card.debt": 13, "card.debtLate": true }, 0, ["Then let", "I'll go"], ""],
-      ["well", "hale", {}, 0, ["What did", "Thank"], "pawn secret"], ["well", "hale", {}, 0, ["Not now"], ""]]) await ask(...q); // prettier-ignore
+      ["well", "hale", {}, 0, ["What did you", "Where are", "Thank"], "pawn secret"], ["well", "hale", {}, 0, ["Not now"], ""]]) await ask(...q); // prettier-ignore
     const task = await run(() => {
       // the task: what to do next, then the ways you know; and the J page begins with it
       CT.start("well", "gun", { "story.gunWanted": true }, 2); CT.step(1);
       const L = [HUD.line], next = (...f) => { for (const k of f) factSet(k, "eyes"); CT.step(1); L.push(HUD.line); }; // prettier-ignore
-      next("story.knows.pawn"); next("tamo.asked"); next("tamo.jam"); next("story.knows.back", "story.knows.secret"); // prettier-ignore
-      const first = PAGES.tasks.rows()[0].name, ok = [/Ask Brakka/, /ask Tamo/, /Pull the lever/, /pay Tamo 30 cells \(you have 2\)$/, /pay.*secret.*kettle/].every((r, i) => r.test(L[i])); // prettier-ignore
-      return { stuck: ok && first === L[4] ? "" : `it says ${JSON.stringify(L)}, the page "${first}"`, facts: L[4] };
+      next("story.knows.pawn"); next("tamo.asked"); next("story.knows.back", "story.knows.secret"); // prettier-ignore
+      const first = PAGES.tasks.rows()[0].name, ok = [/Ask Brakka/, /ask Tamo/, /pay Tamo 30 cells.*ask around/, /pay.*letter.*locker/].every((r, i) => r.test(L[i])); // prettier-ignore
+      return { stuck: ok && first === L[3] ? "" : `it says ${JSON.stringify(L)}, the page "${first}"`, facts: L[3] };
     }); // prettier-ignore
     await tell("the task says what to do, then the ways you know", task, false);
     const hints = await run(() => {

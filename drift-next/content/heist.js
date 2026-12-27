@@ -319,35 +319,114 @@ function heistApron(on) {
   sfx("cloth", null, 1);
   for (const m of H.aprons) m.hidden = on && m === (H.took ||= m);
   if (!on) H.took = null;
-  handTouch(1, { at: () => vecOf(BODY.x + Math.cos(BODY.yaw) * 0.3, BODY.y + 1.05, BODY.z + Math.sin(BODY.yaw) * 0.3), n: [0, 0.3, 1], form: "flat" }, 0.3);
-  worldAfter(0.6, () => HANDS.arms[1].goal && handFree(1));
   if (on) hudTell("From a distance you look like one of them. Up close they see your face", 4.5);
+  if (H.box || H.ride || !H.bib) return void (H.wear = null); // (your hands are busy)
+  H.wear = { t: 0, on };
+  for (const s of [-1, 1]) handTouch(s, { at: () => { const w = heistBibAt(), c = Math.cos(BODY.yaw), q = Math.sin(BODY.yaw); return vecOf(w[0] - q * 0.15 * s, w[1] + 0.005, w[2] + c * 0.15 * s); }, n: [0, 1, 0], along: () => vecOf(Math.cos(BODY.yaw), 0.1, Math.sin(BODY.yaw)), form: "flat" }, 0.22); // prettier-ignore
 }
-// the box before your chest, a hand on each side
-const HBOX = { off: 0.43, low: 0.52 };
-const heistBoxAt = () => { const c = Math.cos(BODY.yaw), s = Math.sin(BODY.yaw), e = USE_CAM.eye; return [e[0] + c * HBOX.off, e[1] - HBOX.low - 0.29 + 0.012 * Math.sin(BODY.step * Math.PI * 2), e[2] + s * HBOX.off]; }; // prettier-ignore
+// where the top edge of the apron is while you put it on (or take it off): up from below into the picture, over your head's way, and down to your chest
+const WEAR = 0.85;
+const BIBWAY = [[0, 0.34, -0.62], [0.22, 0.46, -0.3], [0.45, 0.4, -0.14], [0.66, 0.25, -0.34], [WEAR, 0.13, -0.66]]; // [time, ahead, under your eyes]
+function heistBibAt() {
+  const H = HEIST, w = H.wear, t = w ? (w.on ? w.t : WEAR - w.t) : 0, S = BODY.see; // prettier-ignore
+  const off = bodyPoseAt(BIBWAY, t, 1), drop = bodyPoseAt(BIBWAY, t, 2); // prettier-ignore
+  return [S.x + Math.cos(BODY.yaw) * off, S.y + BODY.lift + lerp(WALK.eye, WALK.eyeLow, S.low) + drop, S.z + Math.sin(BODY.yaw) * off]; // prettier-ignore
+}
+// the box before your belly, a hand flat on each side of it; it goes where your body goes, not where your eyes look
+const HBOX = { off: 0.44, top: 0.215, high: 0.29, half: 0.207, up: 0.75, down: 0.7 };
+const PILEBOX = [19.98, 0.3, -15.6];
+function heistBoxHeld() {
+  const S = BODY.see, c = Math.cos(BODY.yaw), s = Math.sin(BODY.yaw); // prettier-ignore
+  const eye = S.y + BODY.lift + lerp(WALK.eye, WALK.eyeLow, S.low), bob = 0.011 * Math.sin(S.step * Math.PI * 2) * Math.min(1, S.pace); // prettier-ignore
+  return [S.x + c * HBOX.off, eye - HBOX.top - HBOX.high + bob, S.z + s * HBOX.off];
+}
+// where the box is now, and which way it is turned: in your hands, or on its way up or down
+function heistBoxAt() {
+  const H = HEIST, m = H.boxMove, held = heistBoxHeld(); // prettier-ignore
+  if (!m) return { p: held, yaw: BODY.yaw };
+  const k = smooth(clamp(m.t / m.secs, 0, 1)), a = m.up ? m.at : held, b = m.up ? held : m.at; // prettier-ignore
+  const ya = m.up ? m.yaw : BODY.yaw, yb = m.up ? BODY.yaw : m.yaw;
+  const p = [0, 1, 2].map(i => lerp(a[i], b[i], k));
+  p[1] += Math.sin(Math.PI * k) * 0.12;
+  return { p, yaw: ya + turnTo(ya, yb) * k };
+}
+// (the pile's own top box goes when you first lift one off it)
+function heistPileTake() {
+  for (const r of PLACE.rooms)
+    for (const b of r.list) if (!b.gone && b.a[1] > 0.29 && b.b[1] < 0.6 && Math.abs((b.a[0] + b.b[0]) / 2 - PILEBOX[0]) < 0.03 && Math.abs((b.a[2] + b.b[2]) / 2 - PILEBOX[2]) < 0.03) boxGone(b, r); // prettier-ignore
+}
 function heistBoxUp() {
   const H = HEIST, it = SCENES.items.stairbox; // prettier-ignore
+  if (H.box) return;
   if (GEAR.hand) gearPocket(true);
+  H.wear = null;
+  // (from where you left it, if that is in reach; else off the pile)
+  const near = it.show && len2(it.F.p[0] - BODY.x, it.F.p[2] - BODY.z) < 1.5 && Math.abs(it.F.p[1] - BODY.y) < 1.2;
+  if (!near) heistPileTake();
+  H.boxMove = { up: true, t: 0, secs: HBOX.up, at: near ? [...it.F.p] : [...PILEBOX], yaw: near ? Math.atan2(it.F.z[2], it.F.z[0]) : Math.PI / 2 };
+  // (it looks the same from behind: turn it the short way, or your hands would cross)
+  if (Math.abs(turnTo(BODY.yaw, H.boxMove.yaw)) > Math.PI / 2) H.boxMove.yaw += Math.PI;
   H.box = it;
   it.show = true;
-  sfx("crate", [19.98, 0.4, -15.6], 0.4);
-  for (const s of [-1, 1]) handTouch(s, { at: () => { const p = heistBoxAt(); return vecOf(p[0] - Math.sin(BODY.yaw) * 0.2 * s, p[1] + 0.09, p[2] + Math.cos(BODY.yaw) * 0.2 * s); }, n: () => vecOf(-Math.sin(BODY.yaw) * s, 0, Math.cos(BODY.yaw) * s), form: "flat" }, 0.35); // prettier-ignore
+  sfx("crate", H.boxMove.at, 0.4);
+  for (const s of [-1, 1]) handTouch(s, { at: () => { const { p, yaw } = heistBoxAt(), c = Math.cos(yaw), q = Math.sin(yaw); return vecOf(p[0] + c * 0.055 - q * HBOX.half * s, p[1] + HBOX.high - 0.032, p[2] + q * 0.055 + c * HBOX.half * s); }, n: () => vecOf(-Math.sin(heistBoxAt().yaw) * s, 0, Math.cos(heistBoxAt().yaw) * s), along: () => vecOf(Math.cos(heistBoxAt().yaw), 0.12, Math.sin(heistBoxAt().yaw)), form: "flat" }, 0.3); // prettier-ignore
+  heistPlace();
 }
+// down: onto `at` (a table) with both hands, or dropped before your feet when something else wants you
 function heistBoxDown(at) {
   const H = HEIST, it = H.box; // prettier-ignore
   if (!it) return;
-  H.box = null;
-  for (const s of [-1, 1]) handFree(s);
+  if (at) return void (H.boxMove && !H.boxMove.up) || void (H.boxMove = { up: false, t: 0, secs: HBOX.down, at: [...at], yaw: BODY.yaw });
   const c = Math.cos(BODY.yaw), s = Math.sin(BODY.yaw); // prettier-ignore
-  itemSet(it, at || [BODY.x + c * 0.55, BODY.y, BODY.z + s * 0.55], at ? 0 : -BODY.yaw + Math.PI / 2);
+  heistBoxLeft([BODY.x + c * 0.55, BODY.y, BODY.z + s * 0.55], BODY.yaw);
+}
+function heistBoxLeft(at, yaw) {
+  const H = HEIST, it = H.box; // prettier-ignore
+  H.box = H.boxMove = null;
+  heistStepTo();
+  for (const s of [-1, 1]) handFree(s);
+  itemSet(it, at, yaw);
+  frameMat(it.m, it.F);
   sfx("crate", it.F.p, 0.45);
 }
-function heistBoxTick() {
+// lifting it off the low pile, or setting it down, you bend to it: your eyes (and shoulders) go down and come up again
+const heistDip = () => { const m = HEIST.boxMove; return m ? (HEIST.boxMove.up ? 0.42 : 0.16) * Math.sin(Math.PI * clamp(m.t / m.secs, 0, 1)) * clamp(1.6 - m.at[1] + BODY.y, 0.3, 1) : 0; }; // prettier-ignore
+// and you step up to it, so that your arms need not stretch
+function heistStepTo() {
+  const H = HEIST, m = H.boxMove, dx = m ? m.at[0] - BODY.x : 0, dz = m ? m.at[2] - BODY.z : 0, d = len2(dx, dz); // prettier-ignore
+  if (m && d > 0.62 && m.t < m.secs * (m.up ? 0.45 : 0.85)) INPUT.to = H.stepTo = [(dx / d) * 1.3, (dz / d) * 1.3];
+  else if (H.stepTo) {
+    if (INPUT.to === H.stepTo) INPUT.to = null;
+    H.stepTo = null;
+  }
+}
+// put the box and the apron where they are in this picture (called again for every frame drawn, so that they never lag behind your eyes)
+function heistPlace() {
   const H = HEIST;
-  if (!H.box) return;
-  if (TALK.on && HANDS.arms[1].goal === null) return;
-  itemSet(H.box, heistBoxAt(), BODY.yaw + Math.PI / 2);
+  if (H.place !== PLACE) return;
+  if (H.box) {
+    const { p, yaw } = heistBoxAt();
+    itemSet(H.box, p, yaw);
+    frameMat(H.box.m, H.box.F);
+  }
+  if (H.bib) {
+    H.bib.hidden = !H.wear;
+    if (H.wear) (tamoMat(H.bib, heistBibAt(), Math.PI / 2 - BODY.yaw), (H.bib.room = roomAt(BODY.x, BODY.y + 1, BODY.z) || H.bib.room));
+  }
+}
+function heistBoxTick(dt) {
+  const H = HEIST;
+  if (H.wear && (H.wear.t += dt) >= WEAR) {
+    H.wear = null;
+    if (!H.box) for (const s of [-1, 1]) handFree(s, 0.2);
+  }
+  if (!H.box) return void (H.wear && heistPlace());
+  const m = H.boxMove;
+  if (m) m.t += dt;
+  heistStepTo();
+  if (m && !m.up && m.t >= m.secs) return heistBoxLeft(m.at, m.yaw);
+  if (m && m.up && m.t >= m.secs) H.boxMove = null;
+  heistPlace();
   if (BODY.pose || BODY.low > 0.6) heistBoxDown();
 }
 
@@ -451,7 +530,7 @@ function heistTick(dt) {
   if (HEIST.place !== PLACE) heistOpen();
   const H = HEIST, p = (H.p = mindBody("tamo")); // prettier-ignore
   heistRow();
-  if (!p) return;
+  if (!p) return void (H.ride && H.ride.tick(dt)); // (a ride must always end)
   H.t += dt;
   H.huh = Math.max(0, (H.huh || 0) - dt);
   const zone = heistZone();
@@ -459,7 +538,7 @@ function heistTick(dt) {
     if (H.apron) heistApron(false);
     if (H.box) heistBoxDown();
   }
-  heistBoxTick();
+  heistBoxTick(dt);
   if (H.ride && H.ride.tick) return H.ride.tick(dt);
   if (LAW.mode || LAW.soon) for (const q of LAW.men) if (q.z < -12) heistFeet(q);
   if (H.mode === "shout") heistShouting();
@@ -474,7 +553,7 @@ function heistTick(dt) {
 }
 function heistOpen() {
   const crew = Object.fromEntries(STORE_CREW.map(id => [id, PEOPLE.find(q => q.id === id)]));
-  Object.assign(HEIST, { place: PLACE, mode: "front", t: 0, crew, eyes: {}, quiet: {}, said: {}, apron: false, box: null, took: null, ride: null, act: null, actHand: false, step: 0, light: 0.6, lightT: 0, open: 0, peek: 6, peeks: 0, huh: 0, gate: heistMover("stairgate"), under: PLACE.rooms.find(r => r.name === "under") }); // prettier-ignore
+  Object.assign(HEIST, { place: PLACE, mode: "front", t: 0, crew, eyes: {}, quiet: {}, said: {}, apron: false, box: null, took: null, ride: null, act: null, actHand: false, wear: null, boxMove: null, stepTo: null, rode: false, step: 0, light: 0.6, lightT: 0, open: 0, peek: 6, peeks: 0, huh: 0, gate: heistMover("stairgate"), under: PLACE.rooms.find(r => r.name === "under") }); // prettier-ignore
   // (your gun is gone without a cell: sold, or left somewhere. It is back with him, once, and as the story's own)
   if (tamoWants() && !gearHas("tack")) heistAgain("lost");
   // what you paid for and did not take yet lies ready
@@ -495,6 +574,14 @@ function heistOpen() {
     PLACE.movers.push(m);
     return m;
   });
+  // the one you tie on yourself, seen only while you do it (heistApron)
+  const bib = (HEIST.bib = new Mover("apronon", PLACE.rooms.find(r => r.name === "pawn"), [0, -5, 0]));
+  bib.box(-0.14, -0.05, -0.008, 0.14, 0.012, 0.008, DYE.sand.map(v => v * 0.75), { kind: "cloth", solid: false });
+  bib.box(-0.14, -0.2, -0.007, 0.14, -0.04, 0.006, DYE.sand, { kind: "cloth", solid: false, wear: 1 });
+  bib.box(-0.19, -0.56, -0.006, 0.19, -0.19, 0.005, DYE.sand, { kind: "cloth", solid: false, wear: 1 });
+  for (const s of [-0.13, 0.11]) bib.box(s, 0.01, -0.006, s + 0.02, 0.07, 0.006, DYE.umber, { kind: "cloth", solid: false });
+  Object.assign(bib, { mat: new Float32Array(16), hidden: true });
+  PLACE.movers.push(bib);
   heistRows();
 }
 // the lane guards took it off you, or you left it in their locker: they sell what they take, and he buys
@@ -511,14 +598,14 @@ function heistRows() {
   PLACE.uses.push(
     { name: "Aprons", at: [13.5, 1.4, -10.74], near: 1.9, say: () => (free() ? dressed() : ""), go: () => heistApron(!H.apron) },
     { name: "An apron", at: [23.3, U.y + 1.4, -21.06], near: 1.8, off: () => BODY.y > -2, say: () => (free() ? dressed() : ""), go: () => heistApron(!H.apron) },
-    { name: "Boxes for the store", at: [19.98, 0.4, -15.5], near: 1.9, say: () => (free() && !H.box ? "Pick one up" : ""), go: () => (H.apron ? heistBoxUp() : (say(choiceWho("orsa"), "Those go down to the store. Leave them.", 2.4), storyKnow("back", "eyes"))) },
-    { name: "The table", at: [28.4, U.y + 0.85, -21.6], near: 2, off: () => BODY.y > -2, say: () => (free() && H.box ? "Put the box down" : ""), go: () => heistBoxDown([28.4, U.y + 0.78, -21.6]) },
+    { name: "Boxes for the store", at: [19.98, 0.64, -15.6], near: 1.9, say: () => (free() && !H.box ? "Pick one up" : ""), go: () => (H.apron ? heistBoxUp() : (say(choiceWho("orsa"), "Those go down to the store. Leave them.", 2.4), storyKnow("back", "eyes"))) },
+    { name: "The table", at: [28.4, U.y + 0.85, -21.6], near: 2, off: () => BODY.y > -2, say: () => (free() && H.box && !H.boxMove ? "Put the box down" : ""), go: () => heistBoxDown([28.4, U.y + 0.78, -21.6]) },
     { name: "The gate", at: () => vecOf(22.25, 0.8, -19.2), near: 1.8, off: () => BODY.y < -0.5 || (H.gate && H.gate.want), say: () => (free() ? "Open" : ""), go: heistGate },
     { name: "Bodo", at: () => (choiceWho("bodo") ? choiceWho("bodo").neck.p : [0, -50, 0]), near: 2.2, say: () => (free() && H.mode === "front" && len2(choiceWho("bodo").x - 24.98, choiceWho("bodo").z + 14.36) < 0.6 ? "Talk" : ""), go: bodoTalk },
     { name: "A red coat", at: [17.1, U.y + 1.45, U.coats[2]], near: 1.7, off: () => BODY.y > -2, say: () => (free() && !fact("heist.letterRead") && !fact("heist.letterGiven") ? "Go through its pockets" : ""), touch: { at: [17.1, U.y + 1.2, U.coats[2] + 0.08], n: [0, 0, 1], form: "take" }, go: letterTake },
     { name: "Your gun", at: [27.62, U.y + 1.1, -36.45], near: 1.7, off: () => !H.under.locker.to || H.gun.hidden, say: () => (free() ? "Take it" : ""), touch: { at: [27.62, U.y + 1.05, -36.46], n: [0, 1, 0.2], form: "take" }, go: () => (factSet("heist.took", true), (H.gun.hidden = true), gunGot("stolen"), hudTell("Now get out without being seen", 3.4)) },
     { name: "Your gun", at: () => vset((H.tgun ||= [0, 0, 0]), TGUN()[0], 1.02, TGUN()[2]), near: 2, off: () => !it() || !it().show || !!it().by || !fact("tamo.won") || !tamoWants(), say: () => (free() ? "Take it" : ""), touch: { at: () => TGUN().map((v, i) => v + (i === 1 ? 0.03 : 0)), n: [0, 1, 0], form: "take" }, go: () => ((it().show = false), gunGot(fact("tamo.won"))) },
-    { name: "The big crate", at: [20.3, 0.7, -17.35], near: 1.9, say: () => (free() && !H.box && tamoWants() && typeof crateRide === "function" && ["front", "away"].includes(H.mode) ? "Climb in" : ""), go: () => crateRide() },
+    { name: "The big crate", at: [20.35, 0.86, -17.35], near: 1.9, say: () => (free() && !H.box && !H.rode && tamoWants() && typeof crateRide === "function" && ["front", "away"].includes(H.mode) ? "Climb in" : ""), go: () => crateRide() },
   ); // prettier-ignore
 }
 // his own row (content/well-shops.js puts it there, sometimes after we have opened): wrapped as soon as it is there
@@ -542,6 +629,10 @@ TRADE_KNOW.tamo = {
 }; // prettier-ignore
 // ---------- hung into the game ----------
 addEventListener("load", () => {
+  const hands0 = handsPlace;
+  handsPlace = cam => ((HEIST.box || HEIST.wear) && heistPlace(), hands0(cam));
+  const cam0 = bodyCam;
+  bodyCam = t => { const C = cam0(t); if (HEIST.boxMove && HEIST.place === PLACE) C.eye[1] -= heistDip(); return C; }; // prettier-ignore
   const tick0 = sceneTick, noise0 = gearNoise, read0 = saveRead, hid0 = bodyHidden; // prettier-ignore
   sceneTick = dt => (tick0(dt), callSafe("heist", heistTick, dt));
   gearNoise = (at, far = 8) => (noise0(at, far), heistNoise(at[0], at[2], far));
