@@ -735,7 +735,7 @@ function holdfastTown(B) {
   for (const [z, x0, x1] of [[-52, -1060, -380], [47, -560, 160], [-44, 60, 720]]) box(5, z, (x0 + x1) / 2, [2.4, 2.4, (x1 - x0) / 2], r.pick(CONCORD_PATCH), { rim: 1 }); // prettier-ignore
 }
 // ---- the lane: the stretch of dark where the first fight is. A torn giant to the south, one that hangs over it, the living Holdfast
-// far to the north, the Concord a day away with the light at its back ----
+// far to the north, the Concord three days away with the light at its back ----
 let LANE_MESHES = null;
 const spaceLane = () => runAll(laneSteps());
 function* laneSteps() {
@@ -793,8 +793,9 @@ function* laneSteps() {
       spaceThing(M.tanker, [560, 165, -120], [2.2, -0.28, 2.6]),
       spaceThing(M.scrap, [0, 0, 0]),
       spaceThing(M.holdfast, [-2790, 70, 40], [Math.PI / 2, 0, 0.0], { noShade: true }),
-      // (her rings turned three-quarter to where you begin, and less of the dark's haze over her: she is what you fly toward)
-      spaceThing(M.concord, her, [-1.1 - Math.atan2(-s[0], -s[2]), 0.06, 0.08], { noShade: true, mist: 0.35 }),
+      // (her rings turned three-quarter to where you begin, and less of the dark's haze over her: she is what you fly toward. Small: she is three days
+      // off, and nothing can stand farther out than the dark lets you see)
+      openingSize(spaceThing(M.concord, her, [-1.1 - Math.atan2(-s[0], -s[2]), 0.06, 0.08], { noShade: true, mist: 0.35 }), 0.36),
     ],
     lights = [];
   for (let i = 0; i < 9; i++) {

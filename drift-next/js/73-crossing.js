@@ -77,11 +77,12 @@ function* crossSteps(P) {
   X.lane = S.things.map(t => ({ t, x: t.mat[12] }));
   X.lights = S.lights.map(l => ({ l, x: l.at[0] }));
   yield* crossFleetSteps();
-  // the ones that pass near enough to be ships
+  // the ones that pass near enough to be ships, no two alike (content/fleet-ships.js) and none of them close
+  const kinds = [...Object.keys(FLEET_KINDS), "old"];
   X.hulls = [];
-  for (let i = 0; i < 9; i++) {
-    const h = k => hash(i * 7.7 + k), north = i % 3 !== 2, far = 420 + 210 * i * (0.7 + 0.5 * h(1)); // prettier-ignore
-    const t = spaceThing(CROSS_MESH[i % 2 ? "long" : "broad"], [0, 0, 0], [0, 0, 0], { still: false, noShade: true, hidden: true });
+  for (let i = 0; i < kinds.length; i++) {
+    const h = k => hash(i * 7.7 + k), north = i % 3 !== 2, far = 800 + 260 * i * (0.7 + 0.5 * h(1)); // prettier-ignore
+    const t = spaceThing(kinds[i] === "old" ? CROSS_MESH : fleetMesh(kinds[i]), [0, 0, 0], [0, 0, 0], { still: false, noShade: true, hidden: true, mist: 0.5 });
     X.hulls.push({ t, x: i * 640 + 300 * h(2), y: (h(3) - 0.42) * far * 0.34, z: (north ? -1 : 1) * far, yaw: (h(4) - 0.5) * 0.5 + (h(5) < 0.3 ? Math.PI : 0), roll: (h(6) - 0.5) * 0.9 });
     S.things.push(t);
   }
@@ -92,18 +93,14 @@ const CROSS_LIGHTS = { n: 3000, d: null, long: 9000 };
 SPRITES.max = Math.max(SPRITES.max, 4200); // (the whole fleet in one window: js/30-space.js makes the list as large as this)
 function* crossFleetSteps() {
   if (CROSS_MESH) return;
-  const a = new Boxes(), b = new Boxes(); // prettier-ignore
+  const a = new Boxes();
   oldHull(a, { x0: -210, x1: 200, R: 26, seed: 41, step: 34, lit: 0.85, tint: [0.36, 0.33, 0.35], at: x => (x > 150 ? 0.7 : x < -170 ? 0.6 : 1) }); // prettier-ignore
   oldTower(a, -120, 24, 0, 1, 43, 0.9);
   a.pixel = 0.8;
   a.cell = 200;
   yield;
-  oldHull(b, { x0: -130, x1: 130, R: 48, seed: 57, step: 32, lit: 0.8, tint: [0.4, 0.32, 0.29], at: x => (Math.abs(x) > 90 ? 0.7 : 1) }); // prettier-ignore
-  oldTower(b, 40, 46, 0, 1.3, 61, 0.9);
-  b.pixel = 0.8;
-  b.cell = 200;
-  yield;
-  CROSS_MESH = { long: a, broad: b };
+  for (const id of Object.keys(FLEET_KINDS)) (fleetMesh(id), yield);
+  CROSS_MESH = a;
   // the rest are lamps: every ship a short row of them, the ships in long loose threads, one thread behind another
   const L = CROSS_LIGHTS, d = (L.d = new Float32Array(L.n * 7)); // prettier-ignore
   let n = 0;

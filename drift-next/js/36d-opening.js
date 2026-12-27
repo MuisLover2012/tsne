@@ -2,9 +2,11 @@
 // deck, down Berth Row to the door of your own berth; then whoBegin() (36). openingBegin(done) starts it, any key, click, tap or pad button ends it.
 // The ships and the deck are made in 36e =====
 // One clock (OPENING.t, from the game's `time`). Outside: only space is drawn (STAGE.sp, 70), in a space that lies on berth-row for the while.
-// Inside: the real hall through drawFrame with a camera of our own, and the world goes on. Metres; the Concord at 0, every ship bows +x.
+// Inside: the real hall through drawFrame with a camera of our own, and the world goes on. Metres; the Holdfast near 0, the Concord at OPEN_CONCORD, 88 km off: three days, for a ship like yours.
 const OPENING = { on: false, off: false, t: 0, last: 0, M: null, work: null, ready: false, saved: null, skip: -1, el: null, packs: [], lamps: [], side: 0, pad: null };
 const OPEN_IN = 32.6, OPEN_END = 46.4, OPEN_HDECK = [-5800, -900, -4300]; // prettier-ignore
+// the Concord's place: seen from the Holdfast's flank she hangs small over her back, far down the fleet
+const OPEN_CONCORD = [OPEN_HDECK[0] + 43750, OPEN_HDECK[1] + 9200, OPEN_HDECK[2] - 75800];
 // the Holdfast's own place; the window you go in by, in the middle of her runners' deck, on the flank that looks toward the Concord
 const OPEN_WIN = [OPEN_HDECK[0] + 14, OPEN_HDECK[1] - 2.4, OPEN_HDECK[2] + 156.6];
 const OPEN_FLANK = [OPEN_HDECK[0] - 420, OPEN_HDECK[1] + 10, OPEN_HDECK[2] + 150];
@@ -14,16 +16,18 @@ const OPEN_WORDS = [
   [6.8, 11.4, "They left four thousand years ago. Nobody alive will see the end of the trip."],
   [11.9, 17.2, "In the middle is the Concord. Only that ship still makes power."],
   [17.8, 22.8, "The others pay for it, or go dark."],
-  [23.5, 28.7, "This is the Holdfast. Runners live here. They carry things from ship to ship."],
+  [23.3, 26.4, "This is the Holdfast. The Concord is three days away."],
+  [27, 31.6, "Runners live here. They carry things from ship to ship."],
   [33.9, 40.6, "Most of the rooms are empty now. The people who stay pay for heat, air and light."],
   [41.6, 45.8, "This is your room. And today the rent is due."],
 ];
 // the Concord in the film: her rings 2600 m, turned to stand three-quarter as you come by her; her middle (rings above, bay below) to look at
-const OPEN_BIG = 2600 / 1500, OPEN_TURN = -1.12, OPEN_HER = [0, -1450, 0]; // prettier-ignore
+const OPEN_BIG = 2600 / 1500, OPEN_TURN = -1.12, OPEN_HER = OPEN_CONCORD.map((v, i) => v - (i === 1 ? 700 : 0)); // prettier-ignore
 // the ship that goes dark: where she lies (the camera comes round to her), and how much bigger than her mesh
-const OPEN_DARK = [-10200, -400, 1200], OPEN_DARKBIG = 2; // prettier-ignore
+// (on the way out to the Holdfast, 40 km from the Concord, which is still to be seen behind her)
+const OPEN_DARK = [OPEN_CONCORD[0] - 23500, OPEN_CONCORD[1] - 3600, OPEN_CONCORD[2] + 32200], OPEN_DARKBIG = 2; // prettier-ignore
 // the way of the camera outside: [second, how far from what it looks at, round (rad, from +z to +x), up (rad)]
-const OPEN_WAY = [[0, 66000, 0.5, 0.2], [3, 52000, 0.4, 0.18], [6, 39000, 0.28, 0.14], [9, 23000, 0.14, 0.09], [11.8, 15800, 0.02, 0.05], [14.5, 14000, -0.14, 0.03], [17.2, 14400, -0.32, 0.05], [19.8, 1850, -0.45, 0.08], [21.8, 1750, -0.55, 0.1], [23, 3400, -0.62, 0.3], [24.4, 2300, -0.68, 0.11], [26, 900, -0.55, 0.075], [28.6, 260, -0.36, -0.03], [30.4, 72, -0.24, -0.15], [31.7, 9, -0.05, -0.02], [32.8, 0.75, 0, 0]]; // prettier-ignore
+const OPEN_WAY = [[0, 190000, 0.5, 0.2], [3, 150000, 0.4, 0.18], [6, 96000, 0.28, 0.14], [9, 42000, 0.14, 0.09], [11.8, 17500, 0.02, 0.05], [14.5, 14000, -0.14, 0.03], [17.2, 14400, -0.32, 0.05], [19.8, 1850, -0.45, 0.08], [21.8, 1750, -0.55, 0.1], [23, 3400, -0.62, 0.3], [24.4, 2300, -0.68, 0.11], [26, 900, -0.55, 0.075], [28.6, 260, -0.36, -0.03], [30.4, 72, -0.24, -0.15], [31.7, 9, -0.05, -0.02], [32.8, 0.75, 0, 0]]; // prettier-ignore
 const OPEN_EYE = [0, 0, 0], OPEN_TO = [0, 0, 0], OPEN_CAM = { eye: [13, 1.6, 5], yaw: 0, pitch: 0, roll: 0, fov: 0.8, fade: 1 }; // prettier-ignore
 
 // ---------- the sums ----------
@@ -62,13 +66,13 @@ function openingEye(t, eye = OPEN_EYE, to = OPEN_TO) {
 function openingSpace() {
   const M = OPENING.M, L = LANE_MESHES, C = CHASE_MESHES; // prettier-ignore
   const things = [], put = (mesh, p, turn = [0, 0, 0], o = {}) => { const t = spaceThing(mesh, p, turn, { noShade: true, ...o }); things.push(t); return t; }; // prettier-ignore
-  put(M.fleet, [0, 0, 0]);
+  put(M.fleet, OPEN_CONCORD);
   // the Concord, the great station (ship.js), in parts so that her rings can turn; less of the dark's haze over her than over the rest
-  const her = Object.fromEntries(Object.entries(L.concordParts).map(([k, m]) => [k, put(m, [0, 0, 0], [0, 0, 0], { still: false, mist: 0.3 })]));
+  const her = Object.fromEntries(Object.entries(L.concordParts).map(([k, m]) => [k, put(m, OPEN_CONCORD, [0, 0, 0], { still: false, mist: 0.3 })]));
   openingHer(her, 0);
   put(L.holdfast, OPEN_HDECK);
   put(M.keel, OPEN_HDECK);
-  for (const q of M.passers) put(M.near[q.m], q.p);
+  for (const q of M.passers) openingSize(put(typeof q.m === "string" ? fleetMesh(q.m) : M.near[q.m], q.p, q.turn, { mist: 0.35 }), q.k);
   const rows = [M.darkHull, ...M.darkRows].map(m => openingSize(put(m, M.dark), OPEN_DARKBIG));
   rows.shift();
   const D = [OPEN_HDECK[0], OPEN_HDECK[1], OPEN_HDECK[2] + 154];
@@ -86,14 +90,16 @@ function openingSpace() {
   // beams of power from the great station to the near ones
   const beams = [OPEN_HDECK.map((v, i) => v + [-500, 190, 40][i]), M.dark.map((v, i) => v + [0, 70, 0][i])];
   for (let i = 0; i < M.seated.length; i += 3) beams.push(M.seated[i].p);
-  for (const i of [0, 2, 4, 5]) beams.push(M.passers[i].p);
+  const her0 = v => v.map((c, i) => c + OPEN_CONCORD[i]);
   const lights = [
-    { at: [0, 0, 0], c: [1.5, 0.8, 0.3], reach: 1500, size: 0.01 }, // the warm light at her core
-    { at: [-7000, 5000, 6000], c: [0.9, 0.98, 1.12], reach: 23000, size: 0.01 }, // and the pale light she stands in
-    { at: [5000, -1500, 8000], c: [0.25, 0.34, 0.55], reach: 20000, size: 0.01 },
+    { at: OPEN_CONCORD, c: [1.5, 0.8, 0.3], reach: 1500, size: 0.01 }, // the warm light at her core
+    { at: her0([-7000, 5000, 6000]), c: [0.9, 0.98, 1.12], reach: 23000, size: 0.01 }, // and the pale light she stands in
+    { at: her0([5000, -1500, 8000]), c: [0.25, 0.34, 0.55], reach: 20000, size: 0.01 },
     { at: [OPEN_WIN[0] + 1, OPEN_WIN[1], OPEN_WIN[2] + 2], c: [1.3, 0.7, 0.3], reach: 16, size: 0.01 },
     { at: D.map((v, i) => v + M.worker[i]), c: [1.5, 1, 0.5], reach: 14, size: 0.01 },
   ];
+  // (out here nothing lights a ship but her neighbours: a pale light on the side you see, for each you pass)
+  for (const q of M.passers.slice(5)) lights.push({ at: q.p.map((v, i) => v + [-700, 900, 1300][i]), c: [1.15, 1.1, 1.05], reach: 3600, size: 0.01 });
   for (const [x, y, z, c] of M.deckLamps) lights.push({ at: [D[0] + x, D[1] + y, D[2] + z + 1.5], c: c.map(v => v * (z > 8 ? 0.9 : 0.55)), reach: z > 8 ? 30 : 16, size: 0.01 });
   const S = spaceMake({ things, lights, sun: vec.unit([0.66, 0.72, 0.16]), middle: OPEN_WIN, reach: 180 });
   S.draw = () => openingGlows(S, rows, beams, her);
@@ -108,7 +114,7 @@ function openingSize(t, k) {
 }
 // the great station at second t: her two rings turning slowly, each about its own axle
 function openingHer(her, t) {
-  for (const k of ["body", "swarm"]) openingSize((spacePose(her[k].mat, 0, 0, 0, OPEN_TURN, 0, 0), her[k]), OPEN_BIG);
+  for (const k of ["body", "swarm"]) openingSize((spacePose(her[k].mat, ...OPEN_CONCORD, OPEN_TURN, 0, 0), her[k]), OPEN_BIG);
   for (const k of ["ringA", "ringB"]) concordSpin(her[k].mat, her.body.mat, CONCORD_RINGS[k].axle, CONCORD_RINGS[k].spin * t);
 }
 // every frame outside: the station turns, the far lamps, her tiny ships' lamps, the beams, the ship that goes dark
@@ -117,7 +123,7 @@ function openingGlows(S, rows, beams, her) {
   const far = p => len3(p[0] - E[0], p[1] - E[1], p[2] - E[2]);
   const spot = (p, c, w, k) => spaceSprite(0, p[0], p[1], p[2], p[0], p[1], p[2], w, c[0] * k, c[1] * k, c[2] * k, 1);
   openingHer(her, t);
-  const d0 = far([0, 0, 0]);
+  const d0 = far(OPEN_CONCORD);
   const gone = 1 - openingPart(t, 19, 24); // (her own light is not on the rest as you leave her)
   for (const i of [1, 2]) S.lights[i].c = S.lights[i].was ? S.lights[i].was.map(v => v * gone) : (S.lights[i].was = S.lights[i].c);
   rows.forEach((m, k) => (m.hidden = t > openingOut(k) + (t > openingOut(k) - 0.18 && Math.sin(t * 90 + k) > 0.2 ? -0.1 : 0)));
@@ -135,16 +141,16 @@ function openingGlows(S, rows, beams, her) {
   if (d0 > 2500)
     for (const k of ["ringA", "ringB", "body"])
       for (const q of her[k].mesh.lamps) {
-        const m = her[k].mat, p = [0, 1, 2].map(j => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2]); // prettier-ignore
-        spot(p, q[3], far(p) * px * 2.2, q[4] * clamp((d0 - 2500) / 3000, 0, 1));
+        const m = her[k].mat, p = [0, 1, 2].map(j => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j]); // prettier-ignore
+        spot(p, q[3], far(p) * px * 2.2, q[4] * clamp((d0 - 2500) / 3000, 0, 1) * clamp(24000 / d0, 0.16, 1));
       }
   // the haze of her own light round her, and the lamps of the little ships that crowd before her open bay
   const d = d0, B = her.body.mat; // prettier-ignore
-  spot(E.map(v => (v / d) * 1250), [1, 0.6, 0.3], 2700, 0.1 * clamp((d - 3000) / 4000, 0, 1));
+  spot(E.map((v, i) => OPEN_CONCORD[i] + ((v - OPEN_CONCORD[i]) / d) * 1250), [1, 0.6, 0.3], 2700, 0.1 * clamp((d - 3000) / 4000, 0, 1));
   if (d < 40000)
     for (const [i, [x, y, z, s, k]] of concordFlock(44).entries()) {
       const q = i % 3 ? 0 : 1, u = x + q * 620 + 40 * Math.sin(t * 0.31 + i), v = y + q * 620 + 24 * Math.sin(t * 0.23 + i * 2), w = z + q * 220 + 70 * Math.sin(t * 0.17 + i * 3); // (a third of them on their way across her) // prettier-ignore
-      const p = [0, 1, 2].map(j => (B[j] * u + B[4 + j] * v + B[8 + j] * w) * CONCORD_UNIT);
+      const p = [0, 1, 2].map(j => OPEN_CONCORD[j] + (B[j] * u + B[4 + j] * v + B[8 + j] * w) * CONCORD_UNIT);
       spot(p, k < 0.6 ? OPEN_WARM : OPEN_PALE, Math.max(s * 4, far(p) * px * 2.4), 1.1);
     }
   // power, thin and faint, with a slow knot of brightness going out along it
@@ -153,13 +159,13 @@ function openingGlows(S, rows, beams, her) {
     if (i === 1) on = t < 19 ? 1 : t > 19.5 ? 0 : Math.sin(t * 70) > 0 ? 0.8 : 0.15;
     if (!on) return;
     const lead = i === 0 ? 1 + 1.6 * openingPart(t, 20.5, 22.5) * (1 - openingPart(t, 26, 28)) : 1; // (the Holdfast's own: the line you follow to her)
-    const a = vec.unit(b).map(v => v * 900), w = 1, k = lead * on * (i < 2 ? 1 : 0.6) * clamp(far(b) / 1500, 0.35, 1); // prettier-ignore
+    const a = vec.unit(b.map((v, j) => v - OPEN_CONCORD[j])).map((v, j) => OPEN_CONCORD[j] + v * 900), w = 1, k = lead * on * (i < 2 ? 1 : 0.6) * clamp(far(b) / 1500, 0.35, 1); // prettier-ignore
     // (in pieces: a line is as wide as its first end's distance says, and one piece of it all would be a fat rod near by)
-    for (let n = 0; n < 8; n++) {
-      const p = a.map((v, j) => lerp(b[j], v, n / 8)), q = a.map((v, j) => lerp(b[j], v, (n + 1) / 8)); // prettier-ignore
+    for (let n = 0, N = i ? 8 : 60; n < N; n++) {
+      const p = a.map((v, j) => lerp(b[j], v, n / N)), q = a.map((v, j) => lerp(b[j], v, (n + 1) / N)); // prettier-ignore
       spaceSprite(6, p[0], p[1], p[2], q[0], q[1], q[2], w, 0.05 * k, 0.03 * k, 0.013 * k, 0);
     }
-    const u = (t * 0.11 + i * 0.37) % 1, p = a.map((v, j) => lerp(v, b[j], u)), q = a.map((v, j) => lerp(v, b[j], Math.min(1, u + 0.07))); // prettier-ignore
+    const u = (t * 0.11 + i * 0.37) % 1, p = a.map((v, j) => lerp(v, b[j], u)), q = a.map((v, j) => lerp(v, b[j], Math.min(1, u + (i ? 0.05 : 0.008)))); // prettier-ignore
     spaceSprite(0, p[0], p[1], p[2], q[0], q[1], q[2], Math.max(5, far(p) * px * 2), 0.16 * k, 0.095 * k, 0.04 * k, 1);
   });
   // the deck's lamps, the worker's, and the light of your window
@@ -269,7 +275,7 @@ function* openingReady() {
       yield;
     }
   PLACE.space = S;
-  Object.assign(SPACE, { far: 170000, lamp: 0, jump: 1e9, sunK: 0.36, seat: [0, 0, 0] });
+  Object.assign(SPACE, { far: 420000, lamp: 0, jump: 1e9, sunK: 0.36, seat: [0, 0, 0] });
   SPACE.ship.at.fill(0);
   SPACE.ship.vel.fill(0);
   Object.assign(SPACE.ship, { yaw: 0, pitch: 0, roll: 0 });

@@ -3,96 +3,63 @@
 // ---------- the ships ----------
 // one lamp to be seen from far off (a sprite): where, its colour, how big, how strong
 const openingLamp = (p, c, size, k, o = {}) => OPENING.lamps.push({ p, c, size, k, ...o });
-// a plain old hull of length 2l and thickness w at p: a spine, lengths of other ships' plate, a bow, a stern, things on her back, rows of lit windows
-function openingShip(B, r, p, l, w, lit, o = {}) {
-  const box = (x0, y0, z0, x1, y1, z1, c, q = {}) => B.box(p[0] + x0, p[1] + y0, p[2] + z0, p[0] + x1, p[1] + y1, p[2] + z1, c, { wear: 0.8, rim: 0.6, ...q }); // prettier-ignore
-  const C = [[0.36, 0.35, 0.39], [0.44, 0.27, 0.19], [0.27, 0.32, 0.38], [0.4, 0.37, 0.33], [0.3, 0.28, 0.3], [0.46, 0.33, 0.22]]; // prettier-ignore
-  const main = r.pick(C), m = r.int(3, 6), ring = r() < 0.12; // prettier-ignore
-  box(-l, -w * 0.25, -w * 0.25, l, w * 0.25, w * 0.25, [0.14, 0.13, 0.16]);
-  for (let j = 0; j < m; j++) {
-    const x = -l * 0.86 + (j / m) * l * 1.62, e = ((l * 1.62) / m) * (0.86 + 0.1 * r()), h = w * (0.55 + 0.5 * r()), z = w * (0.5 + 0.45 * r()), c = (r() < 0.3 ? r.pick(C) : main).map(v => v * (0.75 + 0.4 * r())); // prettier-ignore
-    if (r() < 0.1) continue;
-    box(x, -h, -z, x + e, h, z, c);
-    box(x + e * 0.08, h, -z * 0.5, x + e * (0.3 + 0.5 * r()), h + w * 0.14, z * 0.5, c.map(v => v * 1.15));
-    for (const q of [-1, 1])
-      for (let row = 0; row < (o.rows || 2); row++) {
-        if (r() > 0.75) continue;
-        const y = h * (row ? -0.35 : 0.3) * (o.rows > 2 && row > 1 ? -2.1 : 1), step = Math.max(9, e / 9); // prettier-ignore
-        for (let u = x + 3; u < x + e - 5; u += step)
-          if (r() < lit) box(u, y, q * z, u + step * 0.55, y + Math.max(2.2, w * 0.06), q * (z + 0.7), r() < 0.85 ? OPEN_WARM : OPEN_PALE, { glow: (o.glow || 0.16) * (0.4 + r()), rim: 0 });
-      }
-  }
-  box(l * 0.76, -w * 0.45, -w * 0.45, l, w * 0.4, w * 0.45, main.map(v => v * 0.9));
-  box(-l, -w * 0.7, -w * 0.7, -l * 0.86, w * 0.7, w * 0.7, [0.24, 0.21, 0.22]);
-  for (const q of [-1, 1]) box(-l * 1.06, q * w * 0.35 - w * 0.2, -w * 0.3, -l, q * w * 0.35 + w * 0.2, w * 0.3, [0.16, 0.15, 0.18]);
-  const tx = -l * 0.5 + r() * l * 0.9;
-  box(tx, w * 0.5, -w * 0.3, tx + l * 0.14, w * (1.3 + 0.8 * r()), w * 0.3, main);
-  box(tx + l * 0.05, w * 1.3, -w * 0.03, tx + l * 0.05 + w * 0.07, w * (2 + 1.6 * r()), w * 0.03, [0.3, 0.28, 0.3]);
-  if (r() < 0.5) box(-l * 0.4, -w * 1.5, -w * 0.08, -l * 0.4 + w * 0.2, 0, w * 0.08, [0.3, 0.25, 0.24]);
-  if (r() < 0.35) box(-l * 0.55, -w * 0.3, -w * 2, -l * 0.55 + w * 0.5, w * 0.1, w * 2, [0.32, 0.27, 0.25]);
-  if (ring) for (let k = 0, n = 14, R = w * 3.2, x = l * (r() - 0.5); k < n; k++) if (r() > 0.1) B.box(p[0] + x - w * 0.22, p[1] + R - w * 0.25, p[2] - (R * 3.3) / n, p[0] + x + w * 0.22, p[1] + R + w * 0.25, p[2] + (R * 3.3) / n, main, { wear: 0.8, rim: 0.5, turn: [(k / n) * 6.283, 0, 0], pivot: [p[0] + x, p[1], p[2]] }); // prettier-ignore
-}
 // is this spot clear of the camera's way, of the Holdfast, and of everything already placed?
 function openingClear(way, taken, p, l) {
   const d = (a, b) => len3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  if (way.some(e => d(e, p) < l + 550)) return false;
-  if (Math.hypot(Math.max(0, Math.abs(p[0] - OPEN_HDECK[0]) - 1300), p[1] - OPEN_HDECK[1], p[2] - OPEN_HDECK[2]) < l + 900) return false;
+  if (way.some(e => d(e, p) < l * 3 + 2600)) return false;
+  if (Math.hypot(Math.max(0, Math.abs(p[0] - OPEN_HDECK[0]) - 1300), p[1] - OPEN_HDECK[1], p[2] - OPEN_HDECK[2]) < l + 6000) return false;
   // (nothing stands between you and the great station while she is looked at)
   if (way.some((e, i) => {
     if (i < 20 || i > 48) return false;
     const h = OPEN_HER.map((v, j) => v - e[j]), q = p.map((v, j) => v - e[j]), dh = len3(...h), dq = len3(...q); // prettier-ignore
     return dq < dh && Math.acos(clamp((h[0] * q[0] + h[1] * q[1] + h[2] * q[2]) / dh / dq, -1, 1)) < Math.asin(Math.min(1, 3600 / dh)) + l / dq;
   })) return false;
-  return !taken.some(q => Math.abs(q[0] - p[0]) < q[3] + l + 80 && Math.abs(q[1] - p[1]) < 260 && Math.abs(q[2] - p[2]) < 320);
+  return !taken.some(q => d(q, p) < 1500 + 4 * (q[3] + l)); // (nobody here is anybody's neighbour)
 }
-// all the hundreds round the Concord: about forty seated ships near her, well lit, and the poor ones far out, in one mesh
+// all the hundreds, of every kind, in one mesh round the Concord (0 of the mesh): a few dozen well lit ones within a day of her, the poor ones farther and
+// farther out, thickest along the way to the Holdfast. Every one is alone: the next is always many times her own length away
 function* openingFleet(M) {
-  const B = new Boxes(), r = tailRnd(4117), taken = [[...OPEN_DARK, 1300]], way = []; // prettier-ignore
+  const B = new Boxes(), r = tailRnd(4117), taken = [[...OPEN_DARK, 340]], way = [], ids = Object.keys(FLEET_FAR); // prettier-ignore
   for (let t = 6; t <= 33; t += 0.25) (openingEye(t), way.push([...OPEN_EYE]));
   M.seated = [];
-  const put = (n, lo, hi, make) => {
+  let turn = 0;
+  const put = (n, spot, half, lit, make) => {
     for (let i = 0, tries = 0; i < n && tries < n * 30; tries++) {
-      const u = r() * 2 - 1, a = r() * 6.283, d = lerp(lo, hi, r() ** 1.15), h = Math.sqrt(1 - u * u * 0.3), p = [Math.cos(a) * d * h * 1.15, u * d * 0.46, Math.sin(a) * d * h]; // prettier-ignore
-      const s = make(p);
-      if (!openingClear(way, taken, p, s.l)) continue;
-      taken.push([...p, s.l]);
-      s.go();
+      const q = spot(), p = q.map((v, k) => v + OPEN_CONCORD[k]), l = half(); // prettier-ignore
+      if (!openingClear(way, taken, p, l)) continue;
+      taken.push([...p, l]);
+      fleetFar(B, r, q, l, ids[(turn += r.int(1, 5)) % ids.length], lit());
+      make(p, l);
       i++;
     }
   };
-  put(42, 4300, 9000, p => {
-    const l = 170 + 260 * r() ** 2, w = l * (0.13 + 0.05 * r()); // prettier-ignore
-    return { l, go: () => {
-      openingShip(B, r, p, l, w, 0.8, { rows: 3, glow: 0.3 });
-      M.seated.push({ p, l, w });
-      for (let k = 0; k < 5; k++) openingLamp([p[0] + l * (k / 2.5 - 0.9), p[1] + w * (r() - 0.3) * 1.6, p[2] + (k % 2 ? 1 : -1) * w * 1.15], r() < 0.8 ? OPEN_WARM : OPEN_PALE, 6, 0.35 + 0.6 * r() ** 2);
-    } }; // prettier-ignore
-  });
+  const ring = (lo, hi, flat) => () => { const u = r() * 2 - 1, a = r() * 6.283, d = lerp(lo, hi, r() ** 1.3), h = Math.sqrt(1 - u * u * 0.3); return [Math.cos(a) * d * h * 1.15, u * d * flat, Math.sin(a) * d * h]; }; // prettier-ignore
+  const road = () => { const k = 0.12 + 1.25 * r(), w = 26000 * (0.3 + r()), a = r() * 6.283; return [0, 1, 2].map(i => (OPEN_HDECK[i] - OPEN_CONCORD[i]) * k + [Math.cos(a), Math.sin(a) * 0.55, Math.sin(a * 1.7)][i] * w); }; // prettier-ignore
+  put(30, ring(9000, 30000, 0.4), () => 130 + 330 * r() ** 2, () => 0.8, (p, l) => {
+    M.seated.push({ p, l });
+    for (let k = 0; k < 4; k++) openingLamp([p[0] + l * (k / 2 - 0.75), p[1] + l * 0.2 * (r() - 0.4), p[2] + (k % 2 ? 1 : -1) * l * 0.2], r() < 0.8 ? OPEN_WARM : OPEN_PALE, 6, 0.3 + 0.6 * r() ** 2);
+  }); // prettier-ignore
   yield;
   for (let part = 0; part < 6; part++) {
-    put(105, 8000, part < 4 ? 24000 : 34000, p => {
-      const l = 60 + 200 * r() ** 2.2, w = l * (0.11 + 0.07 * r()), dark = r() < 0.2; // prettier-ignore
-      return { l, go: () => {
-        openingShip(B, r, p, l, w, dark ? 0 : 0.04 + 0.25 * r() ** 2);
-        const n = dark ? 0 : r() < 0.55 ? 1 : r() < 0.7 ? 2 : 3;
-        for (let k = 0; k < n; k++) openingLamp([p[0] + l * (r() * 1.8 - 0.9), p[1] + w * (r() * 1.6 - 0.5), p[2] + w * (r() < 0.5 ? -1.2 : 1.2)], r() < 0.85 ? OPEN_WARM : OPEN_PALE, 4, 0.07 + 0.6 * r() ** 3);
-      } }; // prettier-ignore
-    });
+    put(100, part % 2 ? road : ring(26000, part < 3 ? 90000 : 130000, 0.4), () => 60 + 260 * r() ** 2.2, () => (r() < 0.2 ? 0 : 0.2 + 0.6 * r() ** 2), (p, l) => {
+      const n = r() < 0.2 ? 0 : r() < 0.55 ? 1 : r() < 0.7 ? 2 : 3; // prettier-ignore
+      for (let k = 0; k < n; k++) openingLamp([p[0] + l * (r() * 1.8 - 0.9), p[1] + l * 0.1 * (r() - 0.5), p[2] + l * 0.2 * (r() < 0.5 ? -1 : 1)], r() < 0.82 ? OPEN_WARM : OPEN_PALE, 4, 0.07 + 0.6 * r() ** 3);
+    }); // prettier-ignore
     yield;
   }
-  Object.assign(B, { pixel: 2.5, cell: 4500 });
+  Object.assign(B, { pixel: 2.5, cell: 12000 });
   M.fleet = B;
   // faint clusters far out past the rest
   for (let c = 0; c < 9; c++) {
-    const a = c * 2.4 + r(), d = 33000 + 22000 * r(), at = [Math.cos(a) * d, (r() - 0.5) * 17000, Math.sin(a) * d]; // prettier-ignore
-    for (let k = 0; k < 20; k++) openingLamp(at.map((v, i) => v + (r() + r() - 1) * [3600, 1300, 3600][i]), r() < 0.8 ? OPEN_WARM : OPEN_PALE, 5, 0.06 + 0.22 * r() ** 2);
+    const a = c * 2.4 + r(), d = 110000 + 60000 * r(), at = [Math.cos(a) * d, (r() - 0.5) * 60000, Math.sin(a) * d].map((v, i) => v + OPEN_CONCORD[i]); // prettier-ignore
+    for (let k = 0; k < 20; k++) openingLamp(at.map((v, i) => v + (r() + r() - 1) * [11000, 4000, 11000][i]), r() < 0.8 ? OPEN_WARM : OPEN_PALE, 5, 0.06 + 0.22 * r() ** 2);
   }
   // and nearer to you than any of them, specks of lamps you pass in the first seconds: dim, bigger, sliding by faster than the far ones
   const eye = [0, 0, 0], to = [0, 0, 0]; // prettier-ignore
   for (let i = 0; i < 200; i++) {
     openingEye(r() * 7, eye, to);
-    const f = vec.unit(to.map((v, k) => v - eye[k])), s = vec.unit([-f[2], 0, f[0]]), d = 2500 + 17000 * r(), x = (r() * 2 - 1) * d * 0.75, y = (r() * 2 - 1) * d * 0.42; // prettier-ignore
-    openingLamp(eye.map((v, k) => v + f[k] * d + s[k] * x + (k === 1 ? y : 0)), r() < 0.75 ? OPEN_WARM : OPEN_PALE, 16 + 40 * r() ** 2, 0.07 + 0.3 * r() ** 3, { near: 2.6 + 2.4 * r() });
+    const f = vec.unit(to.map((v, k) => v - eye[k])), s = vec.unit([-f[2], 0, f[0]]), d = 7000 + 50000 * r(), x = (r() * 2 - 1) * d * 0.75, y = (r() * 2 - 1) * d * 0.42; // prettier-ignore
+    openingLamp(eye.map((v, k) => v + f[k] * d + s[k] * x + (k === 1 ? y : 0)), r() < 0.75 ? OPEN_WARM : OPEN_PALE, 30 + 90 * r() ** 2, 0.07 + 0.3 * r() ** 3, { near: 2.6 + 2.4 * r() });
   }
 }
 // an old ship seen close: a patched hull of one of the dead with her own towers, truss, tanks and plates stuck on from others
@@ -121,10 +88,20 @@ function* openingPassers(M) {
     const f = vec.unit(to.map((v, i) => v - eye[i])), s = vec.unit([-f[2], 0, f[0]]); // prettier-ignore
     return eye.map((v, i) => v + f[i] * ahead + s[i] * side + (i === 1 ? up : 0));
   };
-  M.near = [openingNear(31, 330, 56, 0.45), openingNear(58, 250, 44, 0.25), openingNear(74, 420, 72, 0.6), openingNear(90, 220, 40, 0)];
+  M.near = [openingNear(31, 330, 56, 0.45), openingNear(74, 420, 72, 0.6)];
   yield;
-  // [which, second, ahead, side, up]
-  M.passers = [[3, 20.8, 1900, -900, 560], [3, 18.0, 800, -330, -170], [2, 19.4, 1700, 800, 230], [1, 21.6, 900, 420, -200], [0, 23.4, 1500, -620, 280], [3, 25.2, 800, 360, -170]].map(([m, ...w]) => ({ m, p: at(...w) })); // prettier-ignore
+  for (const id of Object.keys(FLEET_KINDS)) (fleetMesh(id), yield);
+  // [which: a kind of the fleet, or one of the old hulls; second, ahead, side, up; how big; yaw, pitch, roll]
+  M.passers = [
+    // by the Concord: a few, each of another kind, small against her
+    ["garden", 13, 5600, -2600, 1100, 1.6, 0.5, 0.05, 0.3], ["whale", 14.5, 5200, 2350, 1150, 1.5, 2.7, -0.08, -0.2], ["spire", 16, 6400, -3000, -500, 1.7, 0.2, 0.1, 0.12],
+    ["hauler", 15.5, 4600, 1900, -1150, 1.3, -2.6, 0.04, 0.1], ["wheel", 12, 6200, 3000, -500, 1.6, 0.9, 0.1, 0],
+    // on the long way out they come in at the edge one after another, near, and fall away behind you
+    ["guard", 18.2, 1500, 620, 210, 1, 2.75, 0.03, 0.06], ["raft", 18.7, 1100, -480, -190, 1, 0.5, -0.25, 0.2], ["tanker", 19.1, 1900, 850, -330, 1.1, 0.3, 0.12, 0.3], [0, 21.4, 3600, -1500, 780, 1, 0.3, 0, 0.1],
+    ["wheel", 22.1, 1500, -560, 170, 1, 0.75, 0.1, 0.2], ["hauler", 22.6, 1500, 560, -230, 1, 0.45, 0.06, 0.2], ["garden", 23, 1700, -620, -260, 1, -0.4, -0.08, 0.2], ["whale", 23.4, 1500, 600, 180, 1, 0.5, 0.05, 0], ["tanker", 22.3, 2300, 300, -640, 1, 0.5, -0.1, 0.4], ["guard", 23.2, 2600, 200, 560, 1, 0.3, 0.05, 0.1], ["raft", 23.8, 2300, -250, -560, 1, 0.4, -0.2, 0.2],
+    // and round the Holdfast
+    ["spire", 24.8, 5400, 2100, 700, 1.2, 0, 0.06, -0.1], ["raft", 25.4, 4600, -1700, -900, 1.2, -0.5, 0.1, 0.1], [1, 25.4, 8800, 3300, 1500, 1, 0.2, 0, -0.1], ["guard", 25.2, 5600, -2500, 1500, 1.2, 0.3, 0, 0.1],
+  ].map(([m, t, ahead, side, up, k, ...turn]) => ({ m, k, turn, p: at(t, ahead, side, up) })); // prettier-ignore
   M.dark = OPEN_DARK;
   const hull = openingNear(47, 340, 52, 0);
   // (a long house of patched plate on her, flat, so that her windows can stand in rows)
