@@ -39,3 +39,11 @@ body:not(.filmed) #stage:has(#ssub:not(:empty)) #stitle { bottom: 33vh }
   transform: scaleX(var(--held, 0));
   transform-origin: left;
 }
+/* are you crouched, and who sees you (js/69e-seen.js) */
+#sign { position: absolute; left: 50%; top: var(--t, 5vh); transform: translateX(-50%); display: flex; align-items: center; gap: 0.6em; padding: 0.35em 0.9em 0.35em 0.7em; border-radius: 2em; background: rgb(10 8 12 / 0.5); color: rgb(var(--dim, 172 165 156)); font-size: 0.86em; white-space: nowrap; pointer-events: none }
+#sign[hidden] { display: none }
+#sign svg { width: 28px; height: 16px; overflow: visible }
+#sign path { fill: none; stroke: currentColor; stroke-width: 1.8 }
+#sign circle { fill: currentColor; transform-origin: 16px 9px; transform: scale(calc(0.25 + 0.75 * var(--k, 0))) }
+#sign.seen { color: rgb(var(--on, 255 176 92)) }
+#sign.hot { color: rgb(255 104 74) }

@@ -68,13 +68,14 @@ function tamoTalk() {
   const p = HEIST.p, again = !!fact("tamo.up"), n = tamoPrice(), mad = fact("heist.mad"); // prettier-ignore
   let then = null;
   const go = f => () => (then = f);
-  // (at most three answers and one to leave)
+  // (at most three answers, a threat, and one to leave)
   const ways = [
     [`Here are ${tamoCells().toLowerCase()}`, "pay", go(() => tamoDeal("bought")), { need: () => QUEST.cells >= n }],
     ["I found this letter in a red coat", "press", go(() => tamoDeal("secret")), { need: hasLetter }],
     askOnce("rumour", "I heard you hide letters", "rumour", null, { need: () => !!fact("story.knows.secret") && !hasLetter() }),
     askOnce("less", "I don't have that much", "less", null, { need: () => QUEST.cells < n && !again }),
     askOnce("see", "Can I go down and look at it?", "see", null, { need: () => !hasLetter() && !again && QUEST.cells < n }),
+    askOnce("fist", "Give me the gun, or I break your fingers", "fist", go(() => crimeDone("threat", { of: "tamo", seen: true }))),
     ["Let me think about it", "think"],
   ];
   PUT_ONCE.clear();
@@ -94,6 +95,7 @@ function tamoTalk() {
         less: { run: () => storyKnow("poker", "tamo"), say: ["Then sell me something. Or win cells at cards, in the bar.", "Kesh lends them too. No cells, no gun."], opts: ways },
         see: { run: () => storyKnow("back", "tamo"), say: ["No. Only my own people go down there. You know them by the apron."], opts: ways },
         rumour: { say: ["Letters? What letters?", "Show me one, or be quiet about it."], opts: ways },
+        fist: { say: ["You? In front of all these people?"], next: null },
         think: { say: ["Take your time. It isn't going anywhere."], next: null },
         pay: { say: ["Good. Duna! Bring the gun up!"], next: null },
         press: { say: ["Not so loud! My wife is standing right there.", "Take the gun. And give me that letter."], next: null },

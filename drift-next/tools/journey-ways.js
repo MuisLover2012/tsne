@@ -232,8 +232,9 @@ function TOOLS() {
     if (!fact("tamo.asked")) J.hatch("Let me think");
     bodyPlace(26.4, -24.2, 0, 0);
     J.until("one of them to tell", 60, () => HEIST.mode === "shout" || (TALK.on && J.talk("No")));
-    J.until("the guards", 90, () => LAW.mode === "stop" && TALK.on);
-    J.talk(pick);
+    // (they may beat you down there before the guards ask you anything: the cell either way)
+    J.until("the guards", 90, () => PLACE.id === "cell" || (LAW.mode === "stop" && TALK.on));
+    if (PLACE.id !== "cell" && !LAW.fade) J.talk(pick);
   };
   J.cell = () => {
     J.until("the cell", 15, () => PLACE.id === "cell" && PLAYING && !LAW.fade);
