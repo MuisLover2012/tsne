@@ -46,3 +46,6 @@ guards keep them for good when they stop you for it or lock you up. The rest lie
 You bump into somebody or stare at them: they look round and say so, and remember it. Their first words fit what they know of you; story talks go on after that word. A line of a loop is heard twice, then rests 100 s and longer.
 Sava and Ulm leave their stall now and then for an errand (`TOWN_ERRANDS` in content/well-life.js): then nobody watches what lies on it.
 Only a loop ever waits for this (`townHold`), never a scene of the story, and everybody goes back to their spot.
+
+**A gun among people** (`js/69d-folk.js`): firing one costs 4 cells and 1.3 of the mark, hitting somebody 14 and 3.2, and the guards come to look. A guard who is shot at
+fights at once. Lose, to him or to somebody who hits back, and you wake in the cell.

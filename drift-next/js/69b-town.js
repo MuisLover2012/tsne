@@ -3,7 +3,7 @@
 // nerve (26). Their first words to you fit how they feel about you. What is said round you in a loop is heard twice, then rests a long while.
 // Held people: somebody whose daily round waits while they are afraid. Only a loop ever waits, never a scene of the story, and never for long.
 const TOWN = { place: null, clock: 0, held: {}, said: {}, words: {}, bumps: {}, stare: { id: "", t: 0 }, looked: {}, quiet: 0, shut: 0, at: null, k: 0, seen: 0, off: 0, booked: {}, tells: {}, go: 45, trip: 0 };
-const townIs = () => !!lawPlace() && !FIGHT.on; // (the four places where people live; not in the middle of a fight)
+const townIs = () => !!lawPlace() && (!FIGHT.on || (typeof TOWNGUN === "object" && TOWNGUN.on)); // (the four places where people live; not in the middle of a fight)
 const townPick = (list, id, n = 0) => list[(Math.floor(mindNumber(id, "words") * 97) + n) % list.length];
 const townFar = p => len2(p.pos[0] - BODY.x, p.pos[2] - BODY.z);
 // may this one be pulled out of what they do? Not guards, not who walks with you, nobody in a scene of the story, nobody on their way somewhere for the law
@@ -187,7 +187,7 @@ function townAimed(far = 5) {
   }
   return who;
 }
-const townGun = () => !!lawArmed() && townIs() && !!GEAR.hand && GEAR.hand.stage === "carry" && !TALK.on && !BODY.pose && !LAW.mode;
+const townGun = () => !!lawArmed() && townIs() && (TOWNGUN.on ? GUN.ads : !!GEAR.hand && GEAR.hand.stage === "carry") && !TALK.on && !BODY.pose && !LAW.mode;
 // 38 asks how far the weapon is up, 0 to 1
 const townRaise = () => TOWN.k;
 function townPoint(p) {
@@ -436,7 +436,7 @@ function townTick(dt) {
   TOWN.quiet = Math.max(0, TOWN.quiet - dt);
   TOWN.shut = Math.max(0, TOWN.shut - dt);
   townHeldTick(dt);
-  if (FIGHT.on) return void (TOWN.at = null);
+  if (!townIs()) return void (TOWN.at = null);
   townPointTick(dt);
   if ((TOWN.seen += dt) > 0.2) (townErrand(TOWN.seen), townStareTick(TOWN.seen), townTellTick(), (TOWN.seen = 0));
 }

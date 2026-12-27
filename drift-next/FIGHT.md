@@ -19,12 +19,21 @@ second each), and **what is in the gun** (you see it on the gun).
 ## Moves everybody has (weak at first)
 | move | key | what it does | in the end |
 |---|---|---|---|
-| dodge | Q, or double-tap a side | 1.6 m; for its first part nothing touches you | twice in a row, in the air, through people |
+| dodge | Q, or double-tap a side | 1.9 m in a quarter of a second; for its first part nothing touches you | twice in a row, in the air, through people |
 | slide | C while running | under chest-high shots, keeps your speed | knocks legs away, never has to end |
 | leap | Space | over gaps, crates and shin-high shots | off walls, twice |
 | the slow moment | dodge at the last instant | the world runs at a fifth, you do not | longer, and shots you brush past come along with you |
 
 A dodge or leap pressed up to 0.15 s too early still counts; a gun or a load asked for while you take another gun comes after it (js/66b-asked.js; `tools/feel.js`).
+
+**Your legs in a fight** (`QUICK_LEGS` in 08, `fightLegs` in 20): while somebody is after you, or your gun is up or was fired in the last 4 s, you walk 2.9 m/s (else
+1.9), run 5.0 (3.7) and start and stop three times as hard. Everywhere else you walk as calmly as before. `BODY.pace` counts it out, so hands, eyes and ears see a walk.
+
+## People who are no enemies (`js/69d-folk.js`), test `tools/law.js --only folk`
+Where people live, 1, 2 or 3 (or a click with a weapon in your hand) draws what you own, the same key puts it away; a talk or a guard who stops you does too. Shots and blows
+hit everybody in every place, never a child. `personReact(p, why, o)` asks their temper (26) what they do: freeze, shout, tell, flee or fight (`folkFight`: the same person with a
+bar). Two hits, three for the brave, or one to the head: down. They breathe, and are back a minute later, or at once when the story needs them. Guards shot at fight.
+**Guns are rare**: of the watch on the big ship two have one, the rest batons (`watchbat`, 44); town guards come with bars, a gun only when they want you most.
 
 ## Six ways to play
 (How the guns are meant. The skills no longer follow these six: they follow your moves, see `SKILLS.md`.)

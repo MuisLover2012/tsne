@@ -74,7 +74,7 @@ function frame(now) {
   if (!$("fps").hidden && FRAMES.length % 20 === 0) {
     const g = FRAMES.map(f => f[0]).sort((a, b) => a - b);
     $("fps").textContent =
-      `${(1000 / g[g.length >> 1]).toFixed(0)} fps\nslowest ${g[g.length - 1].toFixed(1)} ms\nour work ${Math.max(...FRAMES.map(f => f[1])).toFixed(1)} ms`;
+      `${(1000 / g[g.length >> 1]).toFixed(0)} fps\nslowest ${g[g.length - 1].toFixed(1)} ms\nour work ${Math.max(...FRAMES.map(f => f[1])).toFixed(1)} ms\npicture ${LEVELS.length - DRAW.level} of ${LEVELS.length}, ${DRAW.main.h} lines${GPUTIME.ms ? `\ncard ${GPUTIME.ms.toFixed(1)} ms` : ""}`;
   }
 }
 // ---- what you ask of your body ----

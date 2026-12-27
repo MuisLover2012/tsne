@@ -167,7 +167,8 @@ function finishDraw(cam, here, haze) {
     drawFull(now.fb, now.w, now.h);
     out = now;
     // where it moves
-    if (SET.smear > 0 && !F.cut) {
+    if (SET.smear > 0 && !F.cut && !PACE.loud) {
+      // (never in a fight: there you need to see where they are, and the card has enough to do)
       u = finishProg(progQuick);
       glUse(u.uTex, 0, main.more[2]);
       gl.uniform2f(u.uStep, 0.25 / D.quick.w, 0.25 / D.quick.h);

@@ -31,7 +31,7 @@ const PARTS = {
   early() {
     const out = [], n = [], up = []; // prettier-ignore
     for (const g of [2, 8, 13, 17, 20, 24]) (arena(), tap("KeyQ"), S(g), tap("KeyQ"), S(30), n.push(FIGHT.stats.dodges));
-    out.push([n.join("") === "112222", `a second dodge pressed 2, 8, 13, 17, 20, 24 frames after the first: ${n.join(" ")} dodges`]);
+    out.push([n.join("") === "122222", `a second dodge pressed 2, 8, 13, 17, 20, 24 frames after the first: ${n.join(" ")} dodges`]);
     arena();
     tap("Space");
     let air = 0;
@@ -50,7 +50,7 @@ const PARTS = {
     (arena(), tap("Digit2"), S(6), tap("Digit1"), S(90), out.push([GUN.id === "tack", "another gun chosen while you take one: you get the last you chose"]));
     (arena(), (GUN.load.maul = 1), tap("Digit2"), S(6), tap("KeyR"), S(40), out.push([GUN.id === "maul" && GUN.state === "reload", "load pressed while you take a gun: it loads"]));
     (arena(), tap("Digit2"), S(6), tap("Digit1"), playStop(), playGo(), S(90), out.push([GUN.id === "maul", "a menu forgets what you asked for"]));
-    (arena(), tap("KeyQ"), S(17), tap("KeyQ"), (TALK.on = {}), askTick(0.01), (TALK.on = null), S(30), out.push([FIGHT.stats.dodges === 1, "so does a talk"]));
+    (arena(), tap("KeyQ"), S(9), tap("KeyQ"), (TALK.on = {}), askTick(0.01), (TALK.on = null), S(30), out.push([FIGHT.stats.dodges === 1, "so does a talk"]));
     (arena(), tap("KeyQ"), S(17), tap("KeyQ"), placeStart("berth-row"), S(20), out.push([!EARLY.body && !MOVE.kind, "so does another place"]));
     (arena(), (FIGHT.breath = 1), (FIGHT.calm = 9), tap("KeyQ"), S(17), tap("KeyQ"), S(30), out.push([FIGHT.stats.dodges === 1, "no breath is no, not later"]));
     return out;
