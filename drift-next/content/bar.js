@@ -335,7 +335,7 @@ function barPorch(movers, doors, { bar, lane }) {
   hullWall(r, "S", 11.6, 0.8, 3.4, h, way, { worn: 0.4, top: 2.21 });
   const pw = hullWall(r, "W", 0.8, 9.4, 11.6, h, [], { worn: 0.4, top: 2.21, plain: [[9.8, 11.4]] });
   hullWall(r, "E", 3.4, 9.4, 11.6, h, [], { worn: 0.5, top: 2.21 });
-  tubeLamp(pw, 10.5, 1.95, 0.9, { c: [1, 0.72, 0.42], power: 3.4, reach: 4, fill: 0.4 });
+  tubeLamp(pw, 10.5, 1.95, 0.9, { c: [1, 0.72, 0.42], power: 5, reach: 4.6, fill: 0.6 });
   modelAt(r, "trashPile", 3.1, 0, 11.3, "S", { scale: 0.7 });
   hazardStrip(r, 1.5, 11.2, 2.7, 11.3);
   doors.street = slideDoor(bar ? [bar, r] : [r], movers, 2.1, 9.2, { name: "street", c: [0.78, 0.36, 0.17], bare: 14, slide: 1 });

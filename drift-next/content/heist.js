@@ -357,6 +357,7 @@ function heistGate() {
   if (H.apron) return heistTell("Don't go down with empty hands. Take one of those boxes.", 3);
   heistTell(["Not there. Only the people who work for me go down.", "I said no.", "Do you want me to call the guards?"][Math.min(2, H.said.no || 0)], 2.8);
   H.said.no = (H.said.no || 0) + 1;
+  hudTell("The gate stays shut. Only his own people go down, and what they carry.", 3.6); // (you may stand with your back to him)
 }
 
 // ---------- dressed as one of them: an apron, and a box ----------

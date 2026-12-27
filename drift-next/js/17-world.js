@@ -168,6 +168,7 @@ function worldTick(dt = 0) {
     if (l.place !== PLACE) WORLD.later.splice(i, 1);
     else if ((l.t += dt) && l.when(l.t)) (WORLD.later.splice(i, 1), l.then());
   }
+  lockWalk();
   if (DRAW.lost) return void (WORLD.next = null);
   const t0 = performance.now();
   if (WORLD.next && WORLD.next.from !== PLACE) worldDrop(); // (another place was opened meanwhile)
@@ -224,6 +225,15 @@ function lockUses(d, other, id, room, move) {
       },
     );
   };
+  d.through = () => inside() && u.go();
+}
+// between two places the door ahead opens by itself as you walk at it: in so small a room you would only stare at a wall
+function lockWalk() {
+  if (LOCK.on || BODY.pace < 0.3 || BODY.pose || TALK.on || ACT) return;
+  for (const k in PLACE.doors) {
+    const d = PLACE.doors[k], ax = d.axis || 0, off = d.through ? d.at[2 - ax] - (ax ? BODY.x : BODY.z) : 9; // prettier-ignore
+    if (Math.abs(off) < 1.7 && (ax ? Math.cos(BODY.yaw) : Math.sin(BODY.yaw)) * Math.sign(off) > 0.6) d.through();
+  }
 }
 
 // ---------- the lift: a car that is the same in every place it stops, so you can be moved from one to the next inside it ----------

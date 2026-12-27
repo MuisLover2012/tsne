@@ -67,7 +67,7 @@ function TOOLS() {
     J.on_([4.8, 1.8], [4.8, 12.9], [2.2, 13]);
     door("stair", 2.2, 13);
     J.on_([2.1, 10.3]);
-    lookUse(at("street"), "Open");
+    if (!LOCK.on) lookUse(at("street"), "Open"); // (it opens by itself when you walk at it)
     J.until("the bar", 15, () => PLACE.id === "bar" && PLACE.doors.street.open > 0.9);
     J.to(2.1, 8.0);
     J.to(3.4, 7.2);
@@ -162,10 +162,10 @@ function TOOLS() {
     if (!PLACE.doors.street.want) lookUse(at("street"), "Open");
     J.s(1.2);
     J.on_([2.1, 10.5]);
-    lookUse(at("stair"), "Open");
+    if (!LOCK.on) lookUse(at("stair"), "Open"); // (it opens by itself when you walk at it)
     J.until("the Well", 20, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
     J.on_([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
-    if (!PLACE.movers.find(m => m.name === "bigA").want) lookUse(() => [5.76, 1.2, 1.78], "Open");
+    J.on_([5.0, 1.78]); // (the big doors open by themselves from this side)
     J.s(2.4);
     J.on_([8, 1.8]);
   };
@@ -176,7 +176,7 @@ function TOOLS() {
     J.on_([4.8, 1.8], [4.8, 12.9], [2.2, 13]);
     door("stair", 2.2, 13);
     J.on_([2.1, 10.3]);
-    lookUse(at("street"), "Open");
+    if (!LOCK.on) lookUse(at("street"), "Open"); // (it opens by itself when you walk at it)
     J.until("the bar", 15, () => PLACE.id === "bar" && PLACE.doors.street.open > 0.9);
     J.to(2.1, 8.0);
     J.to(3.4, 7.2);
@@ -187,7 +187,7 @@ function TOOLS() {
     J.on_(...HALL);
     J.to(23.6, -10.8, { tol: 0.3 });
     J.until("Tamo at his counter", 90, () => PLACE.uses.some(u => u.name === "Tamo" && val(u.say)));
-    J.use("Talk", { who: undefined });
+    J.use("Talk", { name: "Tamo" });
     J.talk(...(fact("tamo.asked") ? [] : ["I need a gun"]), ...picks);
     J.note("SHOP", `${QUEST.cells} cells, won ${fact("tamo.won")}, task "${HUD.line}"`);
   };
@@ -257,10 +257,10 @@ function TOOLS() {
     if (!PLACE.doors.street.want) lookUse(at("street"), "Open");
     J.s(1.2);
     J.on_([2.1, 10.5]);
-    lookUse(at("stair"), "Open");
+    if (!LOCK.on) lookUse(at("stair"), "Open"); // (it opens by itself when you walk at it)
     J.until("the Well with him", 20, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
     J.on_([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
-    if (!PLACE.movers.find(m => m.name === "bigA").want) lookUse(() => [5.76, 1.2, 1.78], "Open");
+    J.on_([5.0, 1.78]); // (the big doors open by themselves from this side)
     J.s(2.4);
     J.on_([8, 1.8]);
   };
@@ -270,7 +270,7 @@ function TOOLS() {
     lookUse(at("dock"), "Open");
     J.s(1.2);
     J.on_([36.3, -3.15]);
-    lookUse(at("quay"), "Open");
+    if (!LOCK.on && PLACE.id === "well") lookUse(at("quay"), "Open");
     if (!J.s(25, () => PLACE.id === "docks" && PLACE.doors.quay.open > 0.9)) {
       const m = MATE.p;
       throw new Error("the lock never opens: " + JSON.stringify({ place: PLACE.id, lock: LOCK.on, ready: worldReady("docks"), door: [PLACE.doors.dock.open, PLACE.doors.dock.want], you: [BODY.x, BODY.z], him: m && [m.pos[0], m.pos[2], m.base], mode: MATE.mode, go: MATE.go }));
@@ -554,7 +554,7 @@ module.exports = {
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["I was a guard", "I'm in", "No. Where", "I'll get it"]],
       ["out to the Well", () => J.leave()],
-      ["asks the beggar", () => J.ask("hale", "Ask about Tamo", "What did he do", "Thank you")],
+      ["asks the beggar", () => J.ask("hale", "Ask about Tamo", "What did you know", "Thank you")],
       ["down in the store, caught", a => J.caught(a), "All right. I'll come"],
       ["the cell, a night", () => J.cell()],
       ["the Exchange: what he heard", () => (factSet("heist.letter", true), J.deal("I found this letter"))],
