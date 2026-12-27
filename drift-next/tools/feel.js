@@ -165,10 +165,39 @@ const PARTS = {
     PLAYTEST.hold();
     bodyPlace(0.6, 8, 0);
     S(90);
-    out.push([VIEW.over > 0.4 && VIEW.back, `back to the wall: the eye ${VIEW.d.toFixed(2)} m behind you, ${VIEW.over.toFixed(2)} m over your head`]);
+    out.push([VIEW.near === 1 && !VIEW.live, `back to the wall: in your own eyes (the outside eye had ${VIEW.d.toFixed(2)} m behind you, ${VIEW.over.toFixed(2)} m over your head)`]);
     const e = BODY.see.eye, c = VIEW.cam, hit = [0, 0, 0].map((_, i) => c.eye[i] + [Math.cos(c.yaw) * Math.cos(c.pitch), Math.sin(c.pitch), Math.sin(c.yaw) * Math.cos(c.pitch)][i] / VIEW.dot); // prettier-ignore
     out.push([Math.abs(Math.atan2(hit[1] - e[1], hit[0] - e[0])) < 0.05 && Math.abs(hit[2] - e[2]) < 0.15, `its middle is still where your shots go (${(hit[1] - e[1]).toFixed(2)}, ${(hit[2] - e[2]).toFixed(2)} m off)`]);
     [SET.third, SET.far] = was;
+    S(40);
+    return out;
+  },
+  // you sit down while you see yourself from outside: hips on the seat, feet on the deck, and on your feet again after; and a chin off its collar
+  sit: () => {
+    const out = [],
+      was = SET.third,
+      C = {};
+    playPart("bar");
+    Object.assign(SET, { third: 1 });
+    HANDS.wear = "day";
+    BODY.pose = null;
+    const c = spot("man").chair;
+    bodyPlace(c.out[0], c.out[1], c.yaw);
+    S(60);
+    questSit();
+    S(240);
+    const p = VIEW.p, hip = p.pelvis.p[1] - BODY.y, foot = Math.max(...p.feet.map(f => f.ankle[1])) - BODY.y; // prettier-ignore
+    out.push([Math.abs(hip - 0.53) < 0.02 && foot < 0.12 && len2(p.pelvis.p[0] - c.seat[0], p.pelvis.p[2] - c.seat[1]) < 0.2, `sat down seen from outside: hips ${hip.toFixed(2)} m up, on the seat, ankles ${foot.toFixed(2)}`]);
+    BODY.pose = null;
+    bodyPlace(c.out[0], c.out[1], c.yaw);
+    BODY.pitch = -1.2;
+    S(90);
+    C.up = p.hipY - BODY.y;
+    out.push([C.up > 0.85 && p.sit === 0, `up again: hips ${C.up.toFixed(2)} m`]);
+    const N = p.neck, chin = N.p[1] + N.y[1] * 0.02 + N.z[1] * 0.075 - (p.chest.p[1] + 0.3 * p.k * p.chest.y[1]); // prettier-ignore
+    out.push([chin > -0.01, `looking all the way down your chin is ${(chin * 100).toFixed(1)} cm over your collar`]);
+    BODY.pitch = 0;
+    SET.third = was;
     S(40);
     return out;
   },
