@@ -14,7 +14,7 @@ const GAT_N0 = -Math.PI / 2, GAT_S0 = Math.PI / 2; // looking north, looking sou
 const GAT_AT = {
   "table.toll": [19.7, 26.7, GAT_S0], "table.you": [19.6, 29, 0], "gallery.toll": [29.4, 26, Math.PI], "desk.toll": [50.1, 26.6, GAT_S0], "whole.toll": [38.2, 10.4, GAT_N0], "crane.toll": [31.4, 5.8, -0.6],
   "quay.hadek": [16.1, -3.0, GAT_N0], "scales.you": [13, 0, Math.PI], "hall.hadek": [41.4, 10.3, GAT_S0], "ammet.ammet": [61.6, -19.1, GAT_N0], "mess.stove": [23.3, -31.5, Math.PI], "still.a": [60.9, -28.7, 0], "still.b": [63.4, -28.4, Math.PI],
-  "hall.oru": [22.9, -8.6, 0], "hall.lisk": [29, 18.5, GAT_N0], "line.a": [30.2, -4.4, 0], "line.b": [47.6, -5, Math.PI], "quay.bett": [2.2, 1.6, 0], "tug.door": [0.9, 0, Math.PI], "mast.door": [55.9, 0, 0], "bridge.gate": [23.6, 0, 0, 5], "car.you": [66.3, 14, Math.PI], "lines.quill": [58.2, 17.3, Math.PI],
+  "hall.oru": [22.9, -7.9, 0], "hall.lisk": [29, 18.5, GAT_N0], "line.a": [30.2, -4.4, 0], "line.b": [47.6, -5, Math.PI], "quay.bett": [2.2, 1.6, 0], "tug.door": [0.9, 0, Math.PI], "mast.door": [55.9, 0, 0], "bridge.gate": [23.6, 0, 0, 5], "car.you": [66.3, 14, Math.PI], "lines.quill": [58.2, 17.3, Math.PI],
 }; // prettier-ignore
 for (let i = 0; i < 10; i++) {
   GAT_AT["mess." + (i + 1)] = i < 5 ? [25 + i * 2, -30.6, GAT_S0] : [25 + (i - 5) * 2, -27.3, GAT_N0]; // (seats 1..5 north of the table, 6..10 south of it; yours is 9)

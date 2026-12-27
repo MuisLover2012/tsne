@@ -527,6 +527,7 @@ function poseFeet(p, dt) {
       z = f.ankle[2],
       heel = f.heel,
       bend = f.bend;
+    if (Math.abs(f.gy - p.base) > 1.2) f.gy = f.ty = p.base; // (put on another floor: the feet come along)
     if (f.swing === 0) footPlanted(p, f, i);
     else if (f.stride) footStride(p, f, p.feet[1 - i]);
     else footStep(p, f, p.feet[1 - i]);

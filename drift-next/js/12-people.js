@@ -258,6 +258,7 @@ const personMake = d => runAll(personSteps(d));
 function* personSteps(d, trial) {
   const o = d.look;
   o.make ??= 2; // (everybody is built at make 2 unless their look says so)
+  o.nape ??= 0.036; // (and everybody has a neck you can see: buildNape)
   const k = (o.h || 1.74) / 1.75,
     w = [0.9, 1, 1.13][o.build ?? 1],
     C = lookColours(o),
@@ -275,7 +276,7 @@ function* personSteps(d, trial) {
     gait: gaitOf(o, d.name), W: gaitNew(), ph: 0, stairs: false, t: Math.random() * 20, breath: 0, sway: 0, hipY: BONE.hip * k + (d.y || 0), moving: 0, lastFoot: 1, gap: 0,
     root: newFrame(), pelvis: newFrame(), chest: newFrame(), neck: newFrame(), eyes: newFrame(), mouth: newFrame(), talk: 0, talkNode: null, talkPage: -1,
     stance: { ...STANCE, ...d.stance }, turnIn: 0, leanIn: 0, prep: 0, prepSide: 0, readied: false, G: Float64Array.of(0, 2 + Math.random() * 3, 0, 0, 0, 0, 0, 0, 0, 0), seen: 0,
-    hang: (BONE.shoulderX * w * sx + (M ? 0.02 : 0.005) + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.018 : 0) + (M ? fat * 0.105 : (o.belly || 0) * 0.004)) * k,
+    hip: 0.2, lapUp: 0.1, stretch: 0, bent: 0, hang: (BONE.shoulderX * w * sx + (M ? 0.02 : 0.005) + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.018 : 0) + (M ? fat * 0.105 : (o.belly || 0) * 0.004)) * k,
     armBones: Float64Array.of(BONE.upper * k, BONE.fore * k), legBones: Float64Array.of(BONE.thigh * k, BONE.shin * k),
     arms: [newArm(1), newArm(-1)], feet: [newFoot(1), newFoot(-1)], parts: {}, head_: v3(), head: null, skirt: null, cloak: null, cloakV: 0.5, lines: undefined, voice: undefined, give: undefined, late: 0.5, useAt: null, endYaw: undefined, fromX: 0.5, fromZ: 0.5, // (all there from the start: see Lamp in 04)
   }; // prettier-ignore
@@ -323,10 +324,28 @@ function* personSteps(d, trial) {
   P.foot = [1, -1].map(s => partMover(p, "foot" + s, m => buildFoot(m, C, k)));
   yield* laterSteps();
   LATER = null;
+  bodyWide(p);
   if (trial) return p;
   personPlace(p, d.x, d.z, d.yaw || 0);
   PEOPLE.push(p);
   return p;
+}
+// how wide someone is where the hands hang and how thick the thigh is where they lie, measured on the body as it was built: whatever a look
+// adds (wide hips, a coat, thick trousers), arms hang beside it and hands lie on top of it
+function bodyWide(p) {
+  const k = p.k,
+    L = BONE.thigh * k;
+  let hip = 0,
+    up = 0;
+  for (const b of p.parts.pelvis.list) hip = Math.max(hip, Math.abs(b.a[0]), Math.abs(b.b[0]));
+  for (const b of p.parts.thigh[0].list) {
+    const y = -(b.a[1] + b.b[1]) / 2;
+    if (y < L * 0.4) hip = Math.max(hip, BONE.hipX * k + Math.max(b.a[0], b.b[0]));
+    if (y > L * 0.35 && y < L * 0.75) up = Math.max(up, b.a[2], b.b[2]);
+  }
+  p.hip = hip;
+  p.lapUp = up;
+  p.hang = Math.max(p.hang, hip + 0.034 * k);
 }
 // while the menu stands there: carve the bodies of everybody who can come, a little in every frame, so no place has to wait for them
 const READY = { work: null, done: 0, all: 0 };
@@ -866,7 +885,10 @@ function poseTrunk(p, dt) {
     // a reach starts in the back: that shoulder forward, the other back; and the trunk is never quite square to the hips
     toArm = (ar.fwd - al.fwd) * 0.24 + (Math.sin(p.t * 0.21) * 0.05 + p.stance.on * 0.07) * (1 - p.moving);
   p.turnIn += (toArm - p.turnIn) * Math.min(1, 5 * dt);
-  p.leanIn += ((al.fwd + ar.fwd) * 0.05 - p.leanIn) * Math.min(1, 4 * dt);
+  // (what was still short of a thing to touch is made up by bending to it, a little more each moment until the hand is there)
+  p.bent = clamp(p.bent + (p.stretch > 0 ? p.stretch * 5 : -0.12) * dt * (al.kind === "world" || ar.kind === "world" ? 1 : 5), 0, 0.42);
+  p.stretch = 0;
+  p.leanIn += ((al.fwd + ar.fwd) * 0.05 + p.bent - p.leanIn) * Math.min(1, 4 * dt);
   IN[3] = bend * 0.45 + p.lean * 0.3 + stoop * 0.25 - (p.seat && p.seat.h - p.base < 0.2 ? 0.2 * S : 0);
   IN[4] = turn + p.twist * 0.3 + p.turnIn * 0.25;
   IN[5] = roll + p.sway * (1 - p.moving) * 1.5;
@@ -1208,7 +1230,7 @@ function armGoal(p, i) {
   atIn(a.sh, C);
   if (a.kind === "rest") {
     // a hanging arm: the elbow goes back, not out
-    IN[0] = side * 0.2;
+    IN[0] = side * (0.2 + Math.max(0, p.hip - 0.2 * k) * 9); // (out as well, past wide hips)
     IN[1] = -0.2;
     IN[2] = -1;
   } else {
@@ -1237,6 +1259,12 @@ function armGoal(p, i) {
     IN[1] = 0;
     IN[2] = -0.22;
     alongIn(SN, R);
+    // (the hips may stand out to this side: the hand hangs beside them, not in them)
+    const P = p.pelvis.p,
+      by = p.hip + 0.034 * k - side * ((SW[0] - P[0]) * R.x[0] + (SW[2] - P[2]) * R.x[2]);
+    if (by > 0) vadd(SW, SW, R.x, side * by);
+    // (sitting on the ground the hand lies on it)
+    SW[1] = Math.max(SW[1], p.base + 0.055 * k);
     if (a.spot) restOn(p, a);
     offTrunk(p);
   } else if (a.kind === "local") {
@@ -1247,9 +1275,10 @@ function armGoal(p, i) {
   } else {
     if (a.kind === "lap") {
       vmix(a.pos, f.hip, f.knee, p.sit > 0.5 ? 0.62 : 0.4);
-      a.pos[1] += (p.look.long ? 0.105 : 0.072) * k; // (a long coat lies over the lap)
-      vset(a.n, 0, -1, 0);
-      vunit(vset(SF, f.knee[0] - f.hip[0], (f.knee[1] - f.hip[1]) * 0.5, f.knee[2] - f.hip[2]));
+      // (off the front of the thigh, whichever way that looks: up on a chair, ahead on a high bed. A long coat lies over the lap)
+      vadd(a.pos, a.pos, f.thigh.z, Math.max(p.lapUp, (p.look.long ? 0.105 : 0.072) * k));
+      vset(a.n, -f.thigh.z[0], -f.thigh.z[1], -f.thigh.z[2]);
+      vset(SF, -f.thigh.y[0], -f.thigh.y[1], -f.thigh.y[2]);
     } else {
       if (a.at) a.at(a.pos);
       if (a.hasF) vcopy(SF, a.f);
@@ -1266,6 +1295,28 @@ function armGoal(p, i) {
     vunit(SF);
     vadd(SW, vadd(SW, a.pos, SF, -G[0] * k), SN, -G[1] * k);
   }
+}
+// how deep the forearm lies in the hips or in the thighs (metres, 0: clear of them), measured at three places along it
+function foreInLegs(p, a) {
+  const P = p.pelvis,
+    k = p.k;
+  let deep = 0;
+  for (let n = 1; n < 4; n++) {
+    const u = n * 0.28;
+    for (let j = 0; j < 3; j++) T2[j] = a.el[j] + (a.wr[j] - a.el[j]) * u - P.p[j];
+    seenBy(T3, P, T2);
+    if (T3[1] > -0.08 * k && T3[1] < 0.16 * k && T3[2] > -0.12 * k && T3[2] < 0.12 * k) deep = Math.max(deep, p.hip * 0.94 + 0.035 * k - Math.abs(T3[0]));
+    for (let i = 0; i < 2; i++) {
+      // (nearest to the thigh's bone; it gets thinner towards the knee)
+      const f = p.feet[i],
+        B = f.thigh;
+      for (let j = 0; j < 3; j++) T2[j] = a.el[j] + (a.wr[j] - a.el[j]) * u - f.hip[j];
+      seenBy(T3, B, T2);
+      const y = -T3[1] / p.legBones[0];
+      if (y > 0 && y < 1) deep = Math.max(deep, p.lapUp * (1.12 - y * 0.3) + 0.03 * k - Math.sqrt(T3[0] * T3[0] + T3[2] * T3[2]));
+    }
+  }
+  IN[5] = deep;
 }
 // how deep the forearm lies in the trunk, for a body of 1.75 m (0: clear of it), measured at three places along it; written into IN[5]
 function foreInTrunk(p, a) {
@@ -1328,6 +1379,7 @@ function armBlend(p, i, dt) {
   if (a.kind === "rest") a.cur.curl = lerp(a.cur.curl, 0.9, p.W[WK.run] * p.moving); // (running, loose fists)
   a.h = clamp(a.h + (p.moving < 0.15 && p.sit < 0.05 && !p.path && !p.aside ? 1.6 : -3) * dt, 0, 1);
 }
+const WRIST_MOST = -0.035; // the cosine of the most a hand bends from its forearm: 92 degrees
 // bend the arm to reach the wrist, and set the hand on the end of it
 function armBones(p, i) {
   const a = p.arms[i],
@@ -1347,6 +1399,28 @@ function armBones(p, i) {
       for (let j = 0; j < 3; j++) POLE[j] += C.x[j] * side * IN[5] * 16 + C.z[j] * IN[5] * 14;
       reach2(a.sh, SW, p.armBones, POLE, a.el, a.wr);
     }
+  // and one that would lie in the hips or a thigh: the elbow comes up and out (hands in a lap, a hand on a knee)
+  if (p.sit > 0.3 || p.crouch > 0.3)
+    for (let n = 0; n < 4; n++) {
+      foreInLegs(p, a);
+      if (IN[5] < 0.006) break;
+      for (let j = 0; j < 3; j++) POLE[j] += C.x[j] * side * IN[5] * 14 + C.y[j] * IN[5] * 9;
+      reach2(a.sh, SW, p.armBones, POLE, a.el, a.wr);
+    }
+  // what is just out of reach takes the back along (poseTrunk)
+  if (a.kind === "world" && !p.path) p.stretch = Math.max(p.stretch, vdist(a.sh, SW) - p.armBones[0] - p.armBones[1] + 0.004);
+  // a wrist bends as far as a wrist can: past that the hand gives way towards the line of the forearm
+  for (let j = 0; j < 3; j++) T1[j] = a.wr[j] - a.el[j];
+  vunit(T1);
+  const straight = vdot(SF, T1);
+  if (straight < WRIST_MOST) {
+    // (SF taken apart along the forearm and across it, and put together again at the most it may be)
+    vunit(vadd(T2, SF, T1, -straight));
+    const across = Math.sqrt(1 - WRIST_MOST * WRIST_MOST);
+    for (let j = 0; j < 3; j++) SF[j] = T1[j] * WRIST_MOST + T2[j] * across;
+    vadd(SN, SN, SF, -vdot(SN, SF));
+    vunit(SN);
+  }
   // remember this pose in the chest's frame
   for (let j = 0; j < 3; j++) T2[j] = a.wr[j] - C.p[j];
   seenBy(a.cur.w, C, T2);
