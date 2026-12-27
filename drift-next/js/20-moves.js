@@ -390,7 +390,7 @@ function movesStep(dt) {
   weightStep(dt);
   if (GREAT.heavy > 0 || GREAT.on === "mine") INPUT.run = false; // (what Meteor costs; and The room is mine)
   let own = false;
-  const pit = b.y < -0.3;
+  const pit = b.y < fightFloor(b.x, b.z) - 0.3;
   if (b.ground) {
     if (M.air > 0.05 && M.kind !== "great") {
       // your feet are on it (how your knees give: 66)
@@ -522,7 +522,7 @@ function movesStep(dt) {
   // over the edge: it hurts, and you are back where you last stood
   // (on the bottom too: a hand that was taking you to a thing can walk you in, and lets go down there)
   if (pit && (!b.ground || b.y < -2.4) && !b.falling) b.falling = 0.001;
-  if (b.falling && (b.falling += dt) > 0.05 && (b.y < -2.4 || (b.ground && pit))) {
+  if (b.falling && (b.falling += dt) > 0.05 && ((pit && b.y < -2.4) || (b.ground && pit))) {
     fightHurt(1, null, true);
     const yaw = b.yaw,
       p = b.pitch;
@@ -808,6 +808,11 @@ function aimHelp(dt) {
   if (off * HELP.mine >= 0) b.yaw += clamp(off, -k, k);
   if (Math.abs(pitch - b.pitch) < 0.3) b.pitch += clamp(pitch - b.pitch, -k * 0.7, k * 0.7);
   HELP.yaw = b.yaw;
+}
+// how high the floor is at (x, z): 0, unless the place has a lower one there (`deep`, 22)
+function fightFloor(x, z) {
+  const d = PLACE.deep && PLACE.deep(x, z);
+  return d ? d[0] : 0;
 }
 // a fight's place has been opened (or left)
 function fightOpen() {

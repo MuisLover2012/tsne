@@ -1,8 +1,8 @@
 // ===== folk: your gun among people who are no enemies. Loaded after 69b and 69c =====
-// In the four places where people live (lawPlace) you can draw what you own: 1, 2 or 3, or a click with a weapon in your hand; the same key puts it
-// away. Shots and blows meet everybody, everywhere: they cry out, run or fight back (personReact: their temper decides), and go down after two hits or one to the head. Nobody dies of it: a minute later
+// In the four places where people live (lawPlace) you can draw what you own: 1, 2 or 3, or a click with nothing there to use; the same key puts it
+// away. Take a gun that is yours to keep, and it is up at once (folkTook). Shots and blows meet everybody, everywhere: they cry out, run or fight back (personReact: their temper decides), and go down after two hits or one to the head. Nobody dies of it: a minute later
 // they are back at their spot, and afraid of you. Who is in a scene of the story, or walks with you, only flinches. What it costs: CRIMES.shot and .fire (41).
-const TOWNGUN = { on: false, place: null, load: null, live: false, hurt: {}, down: [], foes: [], stood: new Map(), aim: 0, noiseT: -99, told: 0 };
+const TOWNGUN = { on: false, place: null, load: null, live: false, hurt: {}, down: [], foes: [], stood: new Map(), aim: 0, noiseT: -99, told: 0, busy: -9 }; // busy: when a talk or a menu last had your clicks
 Object.assign(CRIMES, {
   shot: { fine: 14, mark: 3.2, name: "shooting at people", mind: "hurt" },
   fire: { fine: 4, mark: 1.3, name: "firing a gun among people", mind: "" },
@@ -42,6 +42,20 @@ function folkHolster() {
   P.fight = false;
   if (P === PLACE && FIGHT.place === P) (lawFightOff(), sfx("cloth", null, 0.5));
 }
+// the gun you would draw first, or your hand weapon
+function folkFirst() {
+  const own = folkOwn().filter(id => GUNS[id].slot !== "throw"), last = own.includes(GUN.id) && GUN.id; // prettier-ignore
+  return last || own.find(id => GUNS[id].slot !== "hand") || own[0] || "";
+}
+// you took a gun of your own just now: it is up and loaded as soon as your hands are free (hide: it stays under your coat until you click)
+function folkTook(id, hide) {
+  if (hide) return hudTell(PLAYWITH.now === "keys" ? "Under your apron. Click, and it is in your hand" : "Under your apron, out of sight", 4.5);
+  const here = PLACE;
+  worldWhen(t => t > 6 || PLACE !== here || FIGHT.on || gunFolkFree(), () => {
+    if (PLACE !== here || !gearHas(armThing(id)) || !(FIGHT.on ? GUN.id === id : folkDraw(id))) return;
+    hudTell(PLAYWITH.now === "keys" ? "Click to shoot. 1 puts it away, a click draws it again" : "It is in your hand", 4.5);
+  });
+}
 // a number key where people live: the weapon of that number comes out, and pressed again it goes away
 function folkKey(code) {
   const n = ["Digit1", "Digit2", "Digit3"].indexOf(code);
@@ -59,10 +73,17 @@ function folkKey(code) {
 {
   const key = fightKey, mouse = fightMouse, stop = lawStop, fight = lawFight; // prettier-ignore
   fightKey = code => (PLAYING && folkKey(code)) || key(code);
-  // (a click with a weapon in your hand, and nothing there to use: it comes up)
+  // (a click: the weapon in your hand comes up, whatever is near; or your own from under your coat, when there is nothing to use.
+  // Are they after you, then the same press shoots as well)
   fightMouse = (button, down) => {
-    const id = !FIGHT.on && down && button !== 1 && GEAR.hand && GEAR.hand.stage === "carry" && lawArmed();
-    if (id && GUNS[id] && (!USE || USE === TOWN_ROW) && folkDraw(id)) return true;
+    if (!FIGHT.on && down && button !== 1 && time - TOWNGUN.busy > 0.5) {
+      const held = GEAR.hand && GEAR.hand.stage === "carry" && lawArmed(), id = GUNS[held] ? held : (!USE || USE === TOWN_ROW) && !GEAR.hand && folkFirst(); // prettier-ignore
+      if (id && folkDraw(id)) {
+        if (LAW.mode) return mouse(button, down);
+        if (!fact("folk.away")) (factSet("folk.away"), hudTell("Put it away with 1", 3.5));
+        return true;
+      }
+    }
     return mouse(button, down);
   };
   lawStop = (...a) => (folkHolster(), stop(...a));
@@ -156,7 +177,7 @@ function folkNoise(loud) {
 // Anybody can be asked: personReact(p, why, o) picks by nerve, temper, loyalty and how they feel about you now, does it, and says what it was:
 //   "freeze" hands up, or down on the deck   "shout" calls for the guards   "tell" runs to fetch them   "flee" gets away   "fight" comes at you
 // why: "shot", "saw" (something you may not do), "threat". o.not: ["fight"] what they may not do here; o.to: [x, z] where the guards are, in a place
-// without law of its own; o.alarm(p, how): called once the guards know (there it is yours to say what comes). personWould says it without doing it
+// without law of its own; o.brave: it is their own place, so nerve alone is enough to fight; o.alarm(p, how): called once the guards know (there it is yours to say what comes). personWould says it without doing it
 const REACT_SAYS = {
   freeze: ["I can't move. Why can't I move.", "Don't look at me. I'm not here.", "I saw nothing. I see nothing."],
   shout: ["GUARDS! Over here! GUARDS!", "Somebody! Here! Quick!", "Here! That one! HERE!"],
@@ -168,7 +189,7 @@ function personWould(p, why = "saw", o = {}) {
   const T = mindTemper(p.id), s = mindOf(p.id), not = o.not || []; // prettier-ignore
   const nerve = T.nerve + s.anger * 0.25 - s.fear * 0.3 - (why === "saw" ? 0 : 6), hot = T.temper * 0.6 + T.pride * 0.4 + s.anger * 0.25, duty = T.loyal + (s.trust < 30 ? 12 : s.trust > 65 ? -30 : 0); // prettier-ignore
   const can = {
-    fight: nerve > 58 && hot > 54 && !p.sitting && Math.abs((p.base || 0) - BODY.y) < 0.6,
+    fight: (o.brave ? nerve > 50 : nerve > 58 && hot > 54) && !p.sitting && Math.abs((p.base || 0) - BODY.y) < 0.6,
     shout: nerve > 46 && !SILENT.includes(p.id),
     tell: nerve > 30 && duty > 48 && !p.sitting && !SILENT.includes(p.id),
     flee: nerve > 22 && !p.sitting,
@@ -216,17 +237,35 @@ function personRun(p, x, z) {
 // somebody picks up a bar and comes at you: the same person, as a foe (22). Two at most
 FOE_KINDS.folkbar = { hp: 4, poise: 1.3, pace: 2.1, rush: 3.3, reach: 1.95, tool: "bar", rest: [0.6, 1.2], blows: ["sweep", "back"], looks: [{}] };
 function folkFight(p) {
-  if (!p.feet || p.lies || LAW.mode || TOWNGUN.foes.length > 1 || p.id === "man" || (lawPlace() && !folkFalls(p))) return false;
+  if (!p.feet || p.lies || ["stop", "fight"].includes(LAW.mode) || TOWNGUN.foes.length > 1 || p.id === "man" || (lawPlace() && !folkFalls(p))) return false;
   if (!FIGHT.on && !folkDraw()) return false;
   const actor = SCENES.actors[p.id] || null, H = TOWN.held[p.id], home = H ? H.home : [p.x, p.z, p.face]; // prettier-ignore
   delete TOWN.held[p.id];
   if (TOWN.at === p) TOWN.at = null;
   Object.assign(p, { path: null, look_: null, crouchWant: 0, leanWant: 0, twistWant: 0, shyX: 0, shyZ: 0 });
   const f = foeMake({ kind: "folkbar", name: p.name, x: p.x, z: p.z, yaw: p.yaw }, 0, p);
+  // (whoever asks for them by name meanwhile finds the stand-in: it is where they are)
+  Object.defineProperties(f.body, { x: { get: () => p.x }, z: { get: () => p.z }, neck: { get: () => p.neck }, base: { get: () => p.base } });
+  Object.assign(f.body, { name: p.name, voice: p.voice, head: () => p.head() });
   f.hp = Math.max(1, f.K.hp - (TOWNGUN.hurt[p.id] || 0));
   TOWNGUN.foes.push({ p, f, actor, home: [...home], seat: null, t: 0, lost: 0, place: PLACE });
   foeWake(f, false);
   return true;
+}
+// you were seen at it: the bravest near you comes at you, and whoever has the voice for it calls the guards
+function folkWitness({ kind, of, eyes }) {
+  if (!["pocket", "theft", "robbery", "assault"].includes(kind) || !lawIs() || !lawPlace() || TALK.on || STAGE.on || WITNESS.t > time) return;
+  const near = eyes.map(mindBody).filter(p => p && p.feet && !p.hidden && !p.lies && p.k > 0.78 && lawGroup(p.id) !== "guard" && mindMood(p.id) !== "warm" && townFar(p) < 7 && Math.abs((p.base || 0) - BODY.y) < 0.6); // prettier-ignore
+  const would = way => near.find(p => folkFalls(p) && personWould(p, "saw", { brave: p.id === of }) === way), hot = would("fight"), loud = would("shout"); // prettier-ignore
+  if (!hot && !loud) return;
+  WITNESS.t = time + 20;
+  if (hot) worldAfter(0.6, () => !hot.lies && !hot.hidden && !TALK.on && personReact(hot, "saw", { brave: true }));
+  if (loud) worldAfter(1.1, () => !loud.lies && !loud.hidden && !TALK.on && personReact(loud, "saw", { not: ["fight"] }));
+}
+const WITNESS = { t: -9 };
+{
+  const book = lawBook;
+  lawBook = (kind, of, eyes, o) => (book(kind, of, eyes, o), callSafe("folkWitness", folkWitness, { kind, of, eyes: eyes || [] }));
 }
 // it is over between you: a person again, where they stand or lie
 function folkCalm(D) {
@@ -326,6 +365,7 @@ function folkUp(D) {
 const folkWanted = D => STAGE.on || (TALK.on && TALK.person === D.p) || (SCENES.actors[D.p.id] || null) !== D.actor;
 function gunFolkTick(dt) {
   const L = TOWNGUN;
+  if (TALK.on || HUD.menu) L.busy = time;
   if (L.seen !== PLACE) {
     if (L.on && L.place !== PLACE) ((L.load = { ...GUN.load }), (L.place.fight = false), Object.assign(L, { on: false, place: null }));
     for (const D of [...L.foes]) if (D.place !== PLACE) folkCalm(D);

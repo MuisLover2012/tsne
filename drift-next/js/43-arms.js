@@ -896,7 +896,7 @@ function armReach(far, wide, run, most = 9) {
   for (const f of FOES.list) {
     if (f.dead || f.off || f.state === "held" || n >= most) continue;
     const d = len2(f.p.x - BODY.x, f.p.z - BODY.z);
-    if (d > far || (d > 0.4 && armOff(f.p.x, f.p.z) > wide) || !seesYou(f.p.x, f.K.fly ? f.p.neck.p[1] : 1.3, f.p.z)) continue;
+    if (d > far || (d > 0.4 && armOff(f.p.x, f.p.z) > wide) || !seesYou(f.p.x, f.K.fly ? f.p.neck.p[1] : 1.3 + (f.p.base || 0), f.p.z)) continue;
     n++;
     vset(AR, (f.p.x - BODY.x) / (d || 1), 0, (f.p.z - BODY.z) / (d || 1));
     vset(AS, f.p.x - AR[0] * 0.15, f.K.fly ? f.p.neck.p[1] : 1.25, f.p.z - AR[2] * 0.15);
@@ -1467,7 +1467,7 @@ function armArc(g) {
   for (const f of FOES.list) {
     if (f.dead || f.off || f.state === "held") continue;
     const d = len2(f.p.x - BODY.x, f.p.z - BODY.z), a = armOff(f.p.x, f.p.z); // prettier-ignore
-    if (d < g.far && a < best && seesYou(f.p.x, f.K.fly ? f.p.neck.p[1] : 1.3, f.p.z)) ((best = a), (from = f));
+    if (d < g.far && a < best && seesYou(f.p.x, f.K.fly ? f.p.neck.p[1] : 1.3 + (f.p.base || 0), f.p.z)) ((best = a), (from = f));
   }
   vcopy(AS, GUN.muz);
   if (!from) {

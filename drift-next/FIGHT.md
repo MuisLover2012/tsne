@@ -30,7 +30,7 @@ A dodge or leap pressed up to 0.15 s too early still counts; a gun or a load ask
 1.9), run 5.0 (3.7) and start and stop three times as hard. Everywhere else you walk as calmly as before. `BODY.pace` counts it out, so hands, eyes and ears see a walk.
 
 ## People who are no enemies (`js/69d-folk.js`), test `tools/law.js --only folk`
-Where people live, 1, 2 or 3 (or a click with a weapon in your hand) draws what you own, the same key puts it away; a talk or a guard who stops you does too. Shots and blows
+Where people live, 1, 2 or 3 (or a click, with a weapon in your hand or nothing there to use) draws what you own, the same key puts it away; a talk or a guard who stops you does too. Shots and blows
 hit everybody in every place, never a child. `personReact(p, why, o)` asks their temper (26) what they do: freeze, shout, tell, flee or fight (`folkFight`: the same person with a
 bar). Two hits, three for the brave, or one to the head: down. They breathe, and are back a minute later, or at once when the story needs them. Guards shot at fight.
 **Guns are rare**: of the watch on the big ship two have one, the rest batons (`watchbat`, 44); town guards come with bars, a gun only when they want you most.
