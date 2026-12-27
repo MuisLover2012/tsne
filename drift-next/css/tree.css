@@ -60,3 +60,14 @@
 /* a long life: the list scrolls, the words above it stay */
 #tree .soon { color: rgb(var(--on)) }
 @media (min-height: 501px) and (orientation: landscape) { #tree .ways { max-height: calc(100vh - 340px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / .3) transparent } }
+/* Try the skills (js/47b-tryskills.js): the scene over the words, and what you try at the side while you play */
+#start.trypick #mside { grid-template: "thing" auto "text" auto "acts" auto / minmax(0, 1fr); align-content: center; justify-items: start }
+#start.trypick #mthing { width: min(34vh, 60%); justify-self: start } #start.trypick #mtext { align-self: start; max-width: 34em }
+@media (min-height: 501px) and (orientation: landscape) { .ui13 #start:is(.tryskills, .trypick):not(.bagged, .tree, .start) #mrows { max-height: calc(100% - 13vh) } }
+#start.trypick #mrows .tag { margin-left: .7em }
+.trydemo { display: block; width: min(100%, 60vh); aspect-ratio: 160 / 84; margin: 0 0 1em; border: 1px solid rgb(var(--ink) / .16); background: #0c0c14 }
+#mtext .price { color: rgb(238 142 110) } .trykey { display: inline-block; margin-top: .7em; padding: 0 .6em; font-weight: 500; border: 1px solid rgb(var(--ink) / .45); border-radius: 3px }
+#trying { right: max(3.2vmin, var(--r, 0px)); top: 14vh; width: min(20em, 36vw); padding: .8em 1em; color: rgb(243 238 230); background: linear-gradient(90deg, rgb(12 10 12 / .4), rgb(12 10 12 / .7)); border-left: 3px solid rgb(255 176 92); pointer-events: none; line-height: 1.35; font-size: .92em }
+#trying i { display: block; font-style: normal; font-size: .84em; color: rgb(255 176 92) } #trying b { display: block; font-size: 1.3em; font-weight: 560; line-height: 1.2; margin: .05em 0 .2em } #trying p { margin: 0 } #trying .tip { margin-top: .3em; color: rgb(255 176 92) }
+#trying s { display: inline-block; margin-top: .5em; padding: 0 .5em; text-decoration: none; border: 1px solid rgb(243 238 230 / .45); border-radius: 3px; font-size: .9em } #trying em { display: block; margin-top: .5em; font-style: normal; font-size: .84em; color: rgb(243 238 230 / .66) }
+@media (max-height: 500px), (orientation: portrait) { .trydemo { width: min(100%, 38vh) } #trying { font-size: .74em; width: min(19em, 46vw); padding: .5em .8em } #start.trypick #mthing { width: min(26vh, 40%) } #start.trypick #mside { overflow-y: auto; align-content: start } }
