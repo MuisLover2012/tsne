@@ -593,7 +593,7 @@ function bagDraw() {
     clamp(
       tall
         ? Math.min(wide / 9, (H * 0.5) / (G.h * BAG_LIE + (B ? B.h * BAG_LIE + 3.4 : 1.9)))
-        : Math.min(wide / (G.w + side), (H - (low ? 128 : 270)) / (Math.max(G.h, B ? B.h : 5) * BAG_LIE + (B ? 1.62 : 0.45))),
+        : Math.min(wide / (G.w + side), B ? 99 : (W - 2 * m - 448) / (G.w + 1), (H - (low ? 128 : 270)) / (Math.max(G.h, B ? B.h : 5) * BAG_LIE + (B ? 1.62 : 0.45))),
       22,
       78,
     ),

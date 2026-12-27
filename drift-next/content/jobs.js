@@ -408,7 +408,7 @@ addJob("shove", {
       tick() {
         const v = jobWho("venn");
         vennRuns();
-        if (!fact("job.shove.seen") && v && (v.gone || (SCENES.actors.venn && SCENES.actors.venn.i > 2)) && BODY.z > -0.3) factSet("job.shove.seen");
+        if (!fact("job.shove.seen") && v && (v.gone || (SCENES.actors.venn && SCENES.actors.venn.i > 2)) && BODY.z > -0.3 && v.pos && len2(v.pos[0] - BODY.x, v.pos[2] - BODY.z) < 8 && useSees(USE_CAM.eye, v.head())) factSet("job.shove.seen"); // (you know of it when you have seen it)
       },
     },
   },

@@ -307,6 +307,24 @@ addPlaceSteps("bar", function* () {
 });
 // the porch between the bar (`bar`, north of it) and the Well's passage (`lane`, south of it): the closed spot where one place is changed for the
 // other (lockUses in js/17-world.js), so it must be the same to the box in both. Gives the room; its doors `street` and `stair` go into `doors`
+// the bar's sign: a glass with a drink in it, made of light, on a dark plate. No words: you see what it is. (u, v) the middle of its foot, h how high.
+// With `lamp` it lights what is before it
+function glassSign(put, u, v, h, lamp) {
+  const w = h * 0.36, t = h * 0.075, d = 0.06, LIT = [1, 0.62, 0.24], DRINK = [1, 0.36, 0.06]; // prettier-ignore
+  put(u - w - t * 2.2, v - t * 2, 0.004, u + w + t * 2.2, v + h + t * 2, d, [0.07, 0.065, 0.09], { wear: 1, solid: false });
+  const glow = (a, b, c, e, col, g) => put(u + a, v + b, d, u + c, v + e, d + 0.03, col, { glow: g, solid: false, lampless: true });
+  // (wider at its rim than at its foot: in four steps)
+  for (let i = 0; i < 4; i++) {
+    const x = w * (0.72 + i * 0.093), a = (h * i) / 4, b = (h * (i + 1)) / 4; // prettier-ignore
+    for (const s of [-1, 1]) glow(s < 0 ? -x : x - t, a, s < 0 ? -x + t : x, b, LIT, 0.3);
+    if (i < 3) glow(-x + t * 1.7, a + (i ? 0 : t * 1.7), x - t * 1.7, i === 2 ? b - h * 0.08 : b, DRINK, 0.16);
+  }
+  const face = glow(-w * 0.72, 0, w * 0.72, t, LIT, 0.3);
+  if (!lamp) return face;
+  const out = { N: [0, 0, 1], S: [0, 0, -1], W: [1, 0, 0], E: [-1, 0, 0] }[put.side], alongX = put.side === "N" || put.side === "S"; // prettier-ignore
+  put.room.lamp(alongX ? u : put.line + out[0] * 0.4, v + h * 0.4, alongX ? put.line + out[2] * 0.4 : u, { c: [1, 0.66, 0.3], dir: [out[0] * 0.7, -0.7, out[2] * 0.7], power: 4, reach: 5, cone: 165, fill: 0.5, face, ...lamp });
+  return face;
+}
 function barPorch(movers, doors, { bar, lane }) {
   const r = new Room("porch", [0.6, 9.2, 3.6, 12, -1, 3], [0.05, 0.06, 0.09]),
     h = 2.4,
@@ -317,7 +335,7 @@ function barPorch(movers, doors, { bar, lane }) {
   hullWall(r, "S", 11.6, 0.8, 3.4, h, way, { worn: 0.4, top: 2.21 });
   const pw = hullWall(r, "W", 0.8, 9.4, 11.6, h, [], { worn: 0.4, top: 2.21, plain: [[9.8, 11.4]] });
   hullWall(r, "E", 3.4, 9.4, 11.6, h, [], { worn: 0.5, top: 2.21 });
-  tubeLamp(pw, 10.5, 1.95, 0.9, { c: [0.55, 0.7, 0.95], power: 2.4, reach: 4, fill: 0.3, fail: "stutter", failing: 0.4 });
+  tubeLamp(pw, 10.5, 1.95, 0.9, { c: [1, 0.72, 0.42], power: 3.4, reach: 4, fill: 0.4 });
   modelAt(r, "trashPile", 3.1, 0, 11.3, "S", { scale: 0.7 });
   hazardStrip(r, 1.5, 11.2, 2.7, 11.3);
   doors.street = slideDoor(bar ? [bar, r] : [r], movers, 2.1, 9.2, { name: "street", c: [0.78, 0.36, 0.17], bare: 14, slide: 1 });

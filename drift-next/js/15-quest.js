@@ -37,7 +37,7 @@ const STORY = [
       const far = dx => questHall(dx);
       questBeats([
         [6, () => QUEST.step === "dress" && sfx("knocks", far(-7), 0.5)],
-        [7.4, () => QUEST.step === "dress" && say(voiceAt("Hob", "down the hall", far(-7), HOB_VOICE), "Morning, Dena. It's rent day.", 2.4)],
+        [7.4, () => QUEST.step === "dress" && say(voiceAt("Hob", "down the hall", far(-7), HOB_VOICE), "Morning, Ketch. It's rent day.", 2.4)],
         [11.5, () => QUEST.step === "dress" && sfx("doorShut", far(-7.4), 0.5)],
       ]);
     },
@@ -45,7 +45,7 @@ const STORY = [
   },
   {
     id: "knock",
-    line: () => (QUEST.calls ? "Hob is at your door: open it" : "A quiet morning in your room"),
+    line: () => (QUEST.calls ? "Hob is at your door: open it" : "Hob is on his round. He comes to your door"),
     mark: () => QUEST.calls && vec.add(spot("doorCell").at, [0, 1.3, 0]),
     begin: () => {
       QUEST.next = 0;
@@ -94,7 +94,7 @@ const STORY = [
   },
   {
     id: "car",
-    line: "Press the panel",
+    line: "Press the lit panel on the lift's wall",
     back: "lift",
     mark: () => val((spot("lift").panel || {}).at),
     tick: () => !questInLift(-0.2) && questGo("lift"),
@@ -113,8 +113,16 @@ const STORY = [
   { id: "down", line: "", back: "well", done: () => PLACE.id !== "well" || PLACE.arrived() },
   {
     id: "well",
-    line: "Find the bar, and wait there for the man Hob told you about",
+    // (which way, and in the passage the last bit of it: ten playtesters looked for a bar and stood in its passage)
+    line: () => (BODY.x < 5.9 && BODY.y < 2 ? "The bar is down this passage: the door under the lit glass" : fact("row.job") === "refused" ? "You have no work. There's a bar at the far end of the Well: the big doors under the lit glass" : "Wait for Hob's man in the bar: the big doors under the lit glass, at the far end of the Well"),
     mark: () => val(spot("bar").at),
+    tick: () => {
+      const g = !QUEST.toldBar && PLACE.id === "well" && PEOPLE.find(p => p.id === "gorm");
+      if (!g || g.hidden || TALK.on || len2(g.pos[0] - BODY.x, g.pos[2] - BODY.z) > 4.6 || BODY.y > 2) return;
+      QUEST.toldBar = true;
+      personLook(g, "you");
+      say(g, "Want the bar? In here, down the passage, last door on the right.", 4);
+    },
     done: () => PLACE.id === "bar",
   },
   // he isn't there yet: sit down and wait, or play a few hands; then he walks in (content/bar-life.js, barWait)
@@ -249,9 +257,10 @@ function questTick(dt) {
   if (s === stepNow() && typeof s.line === "function") hudLine(s.line());
   if (s === stepNow() && s.done && s.done()) questGo(STORY[STORY.indexOf(s) + 1].id);
 }
+// (a place that knows its ways says where to go first: `toward`, so the mark stands on the next door and not behind a wall)
 let questMark = () => {
-  const s = stepNow();
-  return (s && s.mark && s.mark()) || null;
+  const s = stepNow(), at = (s && s.mark && s.mark()) || null; // prettier-ignore
+  return at && PLACE.toward ? PLACE.toward(at) : at;
 };
 // things the player did that a step may want to know (doors opened, doors knocked on)
 function questEvent(what, d) {
@@ -403,6 +412,7 @@ function questUses() {
   U.push({
     at: lift.call.at,
     near: 1.9,
+    near: 2.5,
     say: () => (open() ? "" : "Call the lift"),
     touch: { ...lift.call, form: "press", hold: 0.22 },
     go: () => {
@@ -413,6 +423,7 @@ function questUses() {
   U.push({
     at: lift.panel.at,
     near: 1.9,
+    near: 2.6,
     say: () => (!open() || !questInLift(-0.1) ? "" : "Down to the Well"),
     touch: { ...lift.panel, form: "press", hold: 0.22 },
     go: () => {

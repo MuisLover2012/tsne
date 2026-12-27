@@ -43,7 +43,7 @@ const GUN_NOTES = {
 const storyKnown = () => Object.keys(GUN_NOTES).filter(k => fact("story.knows." + k));
 const noteOf = k => { const N = GUN_NOTES[k]; return val(N[fact("story.knows." + k)] || N.eyes || Object.values(N)[0]); }; // prettier-ignore
 addJob("hood", {
-  name: "The man in the hood",
+  get name() { return fact("bar.manIn") || fact("story.gunWanted") ? "The man in the hood" : "Hob's man, in the bar"; }, // (you have not seen him yet)
   notes: [
     [() => !!fact("row.job"), "A man came aboard yesterday, looking for a runner who flies alone. Hob gave him my name. He pays well, but it's risky. We meet in the Dry Cell, the bar at the bottom of the Well."],
     [() => fact("story.hobPaid"), "He paid Hob ten cells to find me."],

@@ -131,7 +131,7 @@ function useLook(cam) {
       if (l >= RANK.near[i]) continue;
       const c = (x * dx + y * dy + z * dz) / l;
       // near things may be further from the middle of your view; what lies nearest to the middle wins
-      if (c > (u.tight && u.tight() ? 0.965 : lerp(0.72, 0.93, clamp(l / 2, 0, 1)))) rank[i] = Math.acos(Math.min(1, c)) * l + l * 0.05;
+      if (c > (u.tight && u.tight() ? 0.965 : lerp(0.76, 0.95, clamp(l / 2, 0, 1)))) rank[i] = Math.acos(Math.min(1, c)) * l + l * 0.05;
     }
     for (let n = 0; n < 4 && !USE; n++) {
       let at = -1,
@@ -212,7 +212,7 @@ function useTick(dt) {
   const far = a.stage === "reach" ? useStep() : (INPUT.to = null, 0); // (once it is there, your feet are yours again)
   if (a.stage === "reach") {
     if (h.k >= 1 && far < 0.03 && (a.off < 0.06 || a.t > 0.9)) ((a.stage = "on"), (a.t = 0));
-    else if (a.t > 1.6) return (a.touch.lean && hudTell("You can't reach it from here"), useStop()); // (something is in the way: the hand comes back, nothing happens)
+    else if (a.t > 1.6) return (hudTell("You can't reach it from here"), useStop()); // (something is in the way: the hand comes back, nothing happens)
     else return;
     if (!a.touch.raps) a.go();
   }

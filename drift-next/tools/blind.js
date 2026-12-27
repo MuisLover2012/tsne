@@ -172,6 +172,7 @@ async function serve() {
   await p.evaluate(PLAYER);
   await p.evaluate(() => { delete cv.requestPointerLock; B.run(1); }); // prettier-ignore
   let n = 0;
+  if (process.env.BLIND_PEEK) fs.watchFile(path.join(DIR, "peek.js"), { interval: 200 }, async () => fs.writeFileSync(path.join(DIR, "peek.txt"), String(JSON.stringify(await p.evaluate(fs.readFileSync(path.join(DIR, "peek.js"), "utf8")).catch(e => e.message))))); // (for whoever mends it)
   const code = k => ({ e: "KeyE", shift: "ShiftLeft", ctrl: "ControlLeft", space: "Space", esc: "Escape", tab: "Tab", enter: "Enter", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" })[k.toLowerCase()] || (/^[a-z]$/i.test(k) ? "Key" + k.toUpperCase() : /^\d$/.test(k) ? "Digit" + k : k); // prettier-ignore
   const run = s => p.evaluate(s => void B.run(s), s), num = (v, d) => (Number.isFinite(+v) && v !== "" && v !== undefined ? +v : d); // prettier-ignore
   const held = async (keys, secs) => { for (const k of keys) await p.keyboard.down(code(k)); await run(secs); for (const k of keys) await p.keyboard.up(code(k)); }; // prettier-ignore
