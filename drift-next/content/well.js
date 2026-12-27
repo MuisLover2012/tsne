@@ -5,7 +5,8 @@
 //   terrace       y 3.3   x 32..44, z -9.8..13.2, under the deck's edge; flight A comes down to it (x 44 to 38, z -0.5..3.9)
 //   mid galleries y 3.3   z -9.8..-5.8 and 9.2..13.2, x 6..32
 //   plaza         y 0     x 6..32, z -5.8..9.2; flight B comes down to it (x 32 to 26, z -0.5..3.9)
-//   the Exchange y 0     x 15.4..31.4, z -20.4..-6.1, behind the plaza's north wall, under and behind the gallery (content/grand/exchange.js)
+//   the store    y -3.6  x 15.4..31.4, z -37..-20.9, down the round stair in the Exchange (content/grand/store.js)
+//   the Exchange y 0     x 8.8..31.4, z -20.4..-6.1, behind the plaza's north wall, under and behind the gallery (content/grand/exchange.js)
 // Shops are bays 1.3 m deep in the walls (SHOPS). Over 10 m nobody walks: ledges, lit windows, dead bridges. The shaft goes on up to 63.
 const WELL = { deck: 6.6, mid: 3.3, roof: 28, top: 60, x0: 6, x1: 56, z0: -14.3, z1: 17.7, axis: 1.7 };
 // how high the floor is at (x, z): of two floors over each other the lower one, but the galleries at the sides are up
@@ -13,7 +14,9 @@ WELL.ground = (x, z) => {
   if (x < WELL.x0 - 0.15) return 0; // (the passage to the bar)
   const v = Math.abs(z - WELL.axis),
     steps = (from, base) => base + Math.ceil((x - from) / 0.3 - 1e-6) * 0.165;
-  if (z < -5.8 && x > 7.2 && x < 15.2) return 0; // (in the pawn shop, the room behind it and the crawl way: heist.js. The gallery over them has its stairs)
+  if (z < -5.8 && z > -11.1 && x > 8.6 && x < 15.2) return 0; // (in the low side of the Exchange)
+  const under = z < -16.6 && x > 15 ? underGround(x, z) : null; // (the round stair and the store: content/grand/store.js)
+  if (under !== null) return under;
   if (z < -5.8 && x > 15 && x < EX.x1 + 0.1 && z > EX.z0 - 0.1) return 0; // (in the Exchange)
   if (x > 32 && x < 37.6 && z > -4.8 && z < -1.5) return 0; // (the lock to the docks and its doorway, under the terrace)
   if (x > 44 || v > 11.5) return WELL.deck;
@@ -43,9 +46,7 @@ addPlaceSteps("well", function* () {
   // the car first: it stands in the shaft, whose rooms it goes through
   const car = room("car", [56.2, 0.4, 59.1, 3, D - 1, D + 2.7], [0.05, 0.05, 0.07]),
     pawn = room("pawn", [PAWN.x0 - 0.2, PAWN.z0 - 0.2, PAWN.x1 + 0.2, PAWN.z1 + 0.35, -0.5, 2.9], [0.03, 0.042, 0.075]), // (before the plaza, whose bounds go over it)
-    pawnup = typeof TUP === "object" ? room("pawnup", [TUP.x0 - 0.2, TUP.z0 - 0.2, TUP.x1 + 0.2, TUP.z1 + 0.07, TUP.y0 + 0.02, TUP.y1 + 0.2], [0.03, 0.026, 0.03]) : null, // (the dark over the shop: content/grand/tamo.js)
-    pawnback = room("pawnback", [PBACK.x0, PBACK.z0 - 0.2, PBACK.x1 + 0.2, PBACK.z1 + 0.1, -0.5, 2.7], [0.055, 0.042, 0.032]), // (content/heist.js)
-    crawl = room("crawl", [VENT.x0 - 0.1, PBACK.crawl[0] - 0.1, PBACK.x0, -5.95, -0.3, 1.5], [0.03, 0.026, 0.026]),
+    under = room("under", [UNDER.x0 - 0.2, UNDER.z0 - 0.2, UNDER.x1 + 0.2, -20.62, UNDER.y - 0.6, UNDER.y + UNDER.high + 0.3], [0.055, 0.052, 0.075]), // (Tamo's store: content/grand/store.js)
     exfront = room("exfront", [15.1, EX.zm, EX.x1 + 0.2, -5.95, -0.5, 3.05], [0.05, 0.043, 0.05]),
     exhall = room("exhall", [15.2, EX.z0 - 0.2, EX.x1 + 0.2, EX.zm, -6.3, 6.15], [0.034, 0.034, 0.055]),
     lock = room("lock", LOCK_AT.map((v, i) => v - [LOCK_TO[0], LOCK_TO[1], LOCK_TO[0], LOCK_TO[1], 0, 0][i]), LOCK_AMB),
@@ -72,7 +73,7 @@ addPlaceSteps("well", function* () {
     box: (a, b, c, d, e, f, col, o) => r.box(a, b + y, c, d, e + y, f, col, o && o.pivot ? { ...o, pivot: [o.pivot[0], o.pivot[1] + y, o.pivot[2]] } : o),
     lamp: (x, h, z, o) => r.lamp(x, h + y, z, o),
   });
-  const W = { room, rooms, up, movers, doors, portals, plaza, top, pawn, pawnup, pawnback, crawl, exfront, exhall, ticks };
+  const W = { room, rooms, up, movers, doors, portals, plaza, top, pawn, under, exfront, exhall, ticks };
   const P = plaza,
     MID = up(mid, M),
     DECK = up(top, D);
@@ -284,7 +285,7 @@ addPlaceSteps("well", function* () {
   const wall = (r, side, line, a, b, h, holes = [], o = {}) => hullWall(r, side, line, a, b, h, [...shopHoles(side, line).filter(q => q[0] >= a && q[1] <= b), ...holes], { c: BROWN, worn: 0.34, mix: 0.4, plate: 1.6, ...o });
   const h1 = M - 0.36,
     h2 = D - M - 0.36;
-  wall(P, "N", -5.8, X0, 32, h1, [[VENT.x0, VENT.x1, VENT.top], ...EX.stalls.map(s => [...s, 2.5, 0.89]), [...EX.mouth, 2.56]], { c: RUST });
+  wall(P, "N", -5.8, X0, 32, h1, [...EX.stalls.map(s => [...s, 2.5, 0.89]), [...EX.mouth, 2.56]], { c: RUST });
   yield;
   wall(P, "S", 9.2, X0, 32, h1);
   wall(P, "E", 32, -5.8, -0.5, h1, [[-3.79, -2.51, 2.17]]);
@@ -322,10 +323,9 @@ addPlaceSteps("well", function* () {
   yield;
   yield* wellPawn(W);
   yield;
-  yield* wellBack(W);
-  yield;
   P.box(15.05, 0, 5.05, 15.8, 0.7, 5.6, RUST, { wear: 1 }); // (where the carrier from the Exchange sets things down for the red stall)
   yield* wellExchange(W);
+  yield* storeBuild(W);
   yield;
   // their fronts: a frame round door and window, a hood of plate, a lamp under it in the shop's own colour
   for (const [r, side, line, q, c] of [[P, "N", -5.8, PAWN, [1, 0.78, 0.36]], [DECK, "S", Z1, STORE, [0.5, 0.88, 0.95]]]) {
@@ -889,9 +889,11 @@ addPlaceSteps("well", function* () {
       lockUses(doors.quay, doors.dock, "docks", rooms.lock, [LOCK_TO[0], 0, LOCK_TO[1]]);
     },
     ground: WELL.ground,
+    flight: { low: (x, z) => (z < -20.6 ? 1 : x > 22.4 && len2(x - SPIRAL.x, z - SPIRAL.z) < SPIRAL.r + 0.3 ? 0.5 : 0), down: STAIRDOWN }, // (the round stair, for the law and whoever runs: 41)
+    deep: (x, z) => { const y = z < -16.6 && x > 15 ? underGround(x, z) : null; return y === null || y > -0.01 ? null : [y, y < UNDER.y + 0.01 ? 0.14 : 0.75]; }, // (for whoever finds their way: 22)
     story: { lift: { ...lift, panel: null, call: null }, bar: { at: [X0 + 0.1, 1.5, AX] }, people: {} },
     // where people can stand, all to be walked to from the lift
-    spots: { car: [57.8, 1.7], deck: [50, 1.7], rail: [44.7, -5], terrace: [41, -4.6], dock: [31, -3.15], stairFoot: [25, 1.7], plaza: [17, 0.4], bar: [8, 1.7], lane: [4.8, 7], stair: [2.1, 13], porch: [2.1, 10.4], pawn: [11.6, -7.4], pawnBack: [12.6, -9.6], store: [48.9, 19.4], hesk: [49.9, 21.7], midNorth: [33.6, -7.6], exFront: [23.6, -7.8], exSell: [19.2, -8.2], exScale: [23.9, -11.9], exPit: [24, -16.4], exRacks: [30.3, -13], exNorth: [27.6, -18.9], exWest: [17.2, -13.8], topSouth: [30, 15.4] },
+    spots: { car: [57.8, 1.7], deck: [50, 1.7], rail: [44.7, -5], terrace: [41, -4.6], dock: [31, -3.15], stairFoot: [25, 1.7], plaza: [17, 0.4], bar: [8, 1.7], lane: [4.8, 7], stair: [2.1, 13], porch: [2.1, 10.4], pawn: [11.6, -7.4], tamo: [24, -10.4], under: [24.6, -22.4], store: [48.9, 19.4], hesk: [49.9, 21.7], midNorth: [33.6, -7.6], exFront: [23.6, -7.8], exSell: [19.2, -8.2], exScale: [23.9, -11.9], exPit: [21.2, -16.9], exRacks: [30.3, -13], exNorth: [27.6, -18.9], exWest: [17.2, -13.8], topSouth: [30, 15.4] },
     room: n => rooms[n],
     spawn: [57.8, 1.7, Math.PI],
     lift: L,

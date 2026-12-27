@@ -1,21 +1,20 @@
-// ===== the Exchange (CLEAR.md, scene 4): the ship's centre of trade, grown round Tamo's counter. Metres, the Well's; built with the hall (content/well.js calls these) =====
-// PLAN. Two rooms behind the plaza's north wall, under and behind the gallery:
-//   exfront  x 15.4..31.4, z -9.9..-6.1, low (2.75): open to the plaza by one wide mouth and two counters; in its west wall a gate to Tamo's counter
-//   exhall   x 15.4..31.4, z -20.4..-9.9, 6 m high: racks to the roof, the great balance in the middle, and the pit where the chain comes up from the store below
-// How trade goes here, from left to right as you see it: you wait, you lay it on the taking-in counter, she weighs it and names a price, a man hangs it on
-// the chain, the chain takes it round to the racks, down into the store, or over the wall to Tamo.
-// THE CHAIN: one closed line (EXPATH) with a hook every metre and a half. It touches Tamo's own rail at EXJOIN, through a hole in the wall between them.
-//   exchangeJam(true | false | null): it stands still (and everybody looks up), runs, or does what the story says: it stands from the moment
-//   your gun jams it (`tamo.jam`, or an old save's `tamo.won`) until you are back up (`tamo.up`).
+// ===== the Exchange (CLEAR.md, scene 4): the ship's centre of trade, one big shop with Tamo in the middle. Metres, the Well's; built with the hall (content/well.js calls these) =====
+// PLAN. Three rooms that are one hall, behind the plaza's north wall, under and behind the gallery:
+//   exfront  x 15.4..31.4, z -9.9..-6.1, low (2.75): open to the plaza by one wide mouth and two counters
+//   exhall   x 15.4..31.4, z -20.4..-9.9, 6 m high: Tamo's counter in the middle (PAWN, content/well-shops.js), the great balance behind him, behind that the round
+//            stair down to his store (content/grand/store.js), racks to the roof on both sides
+//   pawn     x 8.8..15, the low west side: coats, tools and what else hangs there; open to the rest over its whole width, and to the plaza by its own door
+// How trade goes here: you wait, you lay it on the taking-in counter, she weighs it and names a price, a man hangs it on the chain, and the chain takes it
+// round to the racks, or through the north wall and down into the store. What people buy is carried up the stair again by hand.
+// THE CHAIN: one closed line (EXPATH) with a hook every metre and a half. exchangeJam(true | false): it stands still (and everybody looks up), or runs.
 // Its people and what they do: the second half of this file.
-const EX = { x0: 15.4, x1: 31.4, zs: -6.1, zm: -9.9, z0: -20.4, low: 2.75, high: 6, gate: [-8.25, -7.05], mouth: [22, 26.2], stalls: [[16, 18.6], [19.2, 21.4]], pit: [22.8, -19.5, 25.2, -17.3] };
+const EX = { x0: 15.4, x1: 31.4, zs: -6.1, zm: -9.9, z0: -20.4, low: 2.75, high: 6, gate: [-9.6, -6.6], mouth: [22, 26.2], stalls: [[16, 18.6], [19.2, 21.4]], pit: [22.3, -20.3, 25.9, -16.7] };
 const EXCHANGE = { s: 0, v: 0.34, jam: null, still: 0, hooks: [], room: null, len: 0, tilt: 0.16, tiltTo: 0.16, tiltV: 0, place: null, talk: 0 };
 const EXC = { ink: [0.13, 0.13, 0.19], slate: [0.25, 0.27, 0.34], rust: [0.38, 0.26, 0.2], brown: [0.36, 0.29, 0.24], wood: [0.42, 0.3, 0.19], iron: [0.3, 0.29, 0.32], chain: [0.6, 0.36, 0.17], lamp: [1, 0.66, 0.32], deep: [1, 0.5, 0.18], cold: [0.4, 0.55, 1] };
 const EXGOODS = [[0.42, 0.24, 0.17], [0.3, 0.33, 0.38], [0.24, 0.33, 0.34], [0.46, 0.38, 0.24], [0.33, 0.27, 0.22], [0.28, 0.3, 0.24], [0.5, 0.31, 0.16]];
 
-// ---------- the chain's line: up out of the pit, west, down over the hanging counter, across the mouth, round by the racks, and down again ----------
-const EXPATH = [[23.35, -5.4, -18.4], [23.35, 4.4, -18.4], [22.9, 4.85, -18.4], [17.3, 4.85, -18.4], [16.75, 4.8, -17.8], [16.7, 4.5, -13], [16.3, 4.2, -11.6], [16.75, 3.9, -11.3], [18.1, 2.3, -11.3], [20.7, 2.3, -11.3], [21.7, 3.3, -11.3], [22.9, 4.5, -11.3], [29.8, 4.8, -11.3], [30.4, 4.85, -11.9], [30.4, 4.85, -17.8], [29.8, 4.85, -18.4], [25.1, 4.85, -18.4], [24.65, 4.4, -18.4], [24.65, -5.4, -18.4]]; // prettier-ignore
-const EXJOIN = [15.35, 4.14, -11.6]; // where it meets the hole in the wall, and Tamo's rail behind it
+// ---------- the chain's line: up out of the store, west, down over the hanging counter, across the mouth, round by the racks, and down again ----------
+const EXPATH = [[23.4, -0.4, -32.2], [23.4, -0.4, -27], [23.4, 4.5, -22.6], [23.4, 4.85, -19.4], [22.6, 4.85, -18.4], [17.3, 4.85, -18.4], [16.75, 4.8, -17.8], [16.7, 4.5, -13], [16.3, 4.2, -11.6], [16.75, 3.9, -11.3], [18.1, 2.3, -11.3], [20.7, 2.3, -11.3], [21.7, 3.3, -11.3], [22.9, 4.5, -11.3], [29.8, 4.8, -11.3], [30.4, 4.85, -11.9], [30.4, 4.85, -17.8], [29.8, 4.85, -18.4], [25.6, 4.85, -18.4], [24.8, 4.85, -19.4], [24.8, 4.5, -22.6], [24.8, -0.4, -27], [24.8, -0.4, -32.2], [23.43, -0.4, -32.23]]; // prettier-ignore
 const EXSOFT = softLine(EXPATH, 0.55); // (as it is bent: no sharp corners)
 const EXLINE = { at: [], len: 0, gap: 1.5 };
 for (let i = 0; i <= EXSOFT.length; i++) {
@@ -103,6 +102,12 @@ function exHigh(r, side, line, a, b, y0, y1, holes = []) {
   }
 }
 
+// a box for the store: small enough for two hands, a blue strip round it. Its foot at (x, y, z), its middle there
+function stairBox(r, x, y, z, o = {}) {
+  r.box(x - 0.2, y, z - 0.15, x + 0.2, y + 0.29, z + 0.15, [0.4, 0.3, 0.2], { wear: 1, ...o });
+  r.box(x - 0.205, y + 0.11, z - 0.155, x + 0.205, y + 0.18, z + 0.155, [0.2, 0.32, 0.46], { ...o, wear: 1, solid: false });
+}
+
 // ---------- the building ----------
 function* wellExchange(W) {
   const P = W.plaza, F = W.exfront, H = W.exhall, X = EX, C = EXC, pit = X.pit; // prettier-ignore
@@ -131,7 +136,7 @@ function* wellExchange(W) {
   yield;
   // walls
   const L = { c: C.brown, worn: 0.45, mix: 0.35, plate: 1.5 };
-  hullWall(F, "W", X.x0, X.zm, X.zs, X.low, [[...X.gate, 2.3]], { ...L, core: 0.19 });
+  hullWall(F, "W", X.x0, X.zm, X.zs, X.low, [[...X.gate, 2.4]], { ...L, core: 0.19 });
   hullWall(F, "E", X.x1, X.zm, -7.9, X.low, [], L);
   hullWall(F, "S", -7.9, 27.012, X.x1, X.low, [], L);
   hullWall(F, "E", 27, -7.912, X.zs, X.low, [], { ...L, core: 0.12 });
@@ -141,55 +146,38 @@ function* wellExchange(W) {
   const s = hullWall(F, "S", X.zs, X.x0, 27, X.low, fronts, { ...L, worn: 0.3, core: 0.09 });
   yield;
   for (const [side, line, a, b] of [["W", X.x0, X.z0, X.zm], ["E", X.x1, X.z0, X.zm], ["N", X.z0, X.x0, X.x1]]) (hullWall(H, side, line, a, b, 2.5, [], { ...L, c: side === "N" ? C.slate : C.brown }), yield);
-  exHigh(H, "W", X.x0, X.z0, X.zm, 2.5, X.high, [[-12.1, -11.1, 3.62, 4.82]]);
+  exHigh(H, "W", X.x0, X.z0, X.zm, 2.5, X.high);
   exHigh(H, "E", X.x1, X.z0, X.zm, 2.5, X.high);
   exHigh(H, "N", X.z0, X.x0, X.x1, 2.5, X.high);
   yield;
   // sills and thresholds between the two walls
   F.box(X.mouth[0], -0.05, X.zs, X.mouth[1], 0.003, -5.8, 15, { kind: "deck" });
   for (const [a, b] of X.stalls) F.box(a, 0.9, X.zs - 0.42, b, 0.96, -5.55, C.wood, { wear: 1 });
-  F.box(15, -0.05, X.gate[0], X.x0, 0.003, X.gate[1], 15, { kind: "deck" });
-  for (const z of [X.gate[0] - 0.12, X.gate[1]]) F.box(X.x0, 0, z, X.x0 + 0.1, 2.42, z + 0.12, C.chain, { wear: 1 });
-  F.box(X.x0, 2.3, X.gate[0] - 0.16, X.x0 + 0.12, 2.46, X.gate[1] + 0.16, C.chain, { wear: 1, solid: false });
-  // the hole high in the west wall: his rail and this chain are one road
-  for (const z of [-12.2, -11.112]) H.box(15.19, 3.52, z, X.x0 + 0.12, 4.92, z + 0.112, C.chain, { wear: 1, solid: false });
-  for (const y of [3.52, 4.808]) H.box(15.19, y, -12.088, X.x0 + 0.115, y + 0.112, -11.112, C.chain, { wear: 1, solid: false });
+  F.box(15, -0.05, X.gate[0], X.x0, 0.003, X.gate[1], [0.28, 0.25, 0.25], { kind: "deck", wear: 1 });
+  for (const z of [X.gate[0] - 0.12, X.gate[1]]) F.box(X.x0, 0, z, X.x0 + 0.1, 2.52, z + 0.12, C.chain, { wear: 1 });
+  F.box(X.x0, 2.4, X.gate[0] - 0.16, X.x0 + 0.12, 2.56, X.gate[1] + 0.16, C.chain, { wear: 1, solid: false });
   yield;
 
-  // ---------- the pit: a cage of bars round a hole with light in it ----------
-  const [px, pz, qx, qz] = pit;
-  for (const [a, b, c, d] of [[px, pz - 0.2, qx, pz], [px, qz, qx, qz + 0.2], [px - 0.2, pz, px, qz], [qx, pz, qx + 0.2, qz]]) H.box(a, -6, b, c, -0.301, d, [0.2, 0.17, 0.16], { wear: 1 });
-  H.box(px, -6.1, pz, qx, -6, qz, [0.1, 0.08, 0.08]);
-  for (let y = -5; y < -0.4; y += 1.1) for (const [a, b, c, d] of [[px, pz, qx, pz + 0.05], [px, pz, px + 0.05, qz], [qx - 0.05, pz, qx, qz], [px, qz - 0.05, qx, qz]]) H.box(a, y, b, c, y + 0.12, d, C.rust, SOFT);
-  for (const [a, b, c, d] of [[px - 0.14, pz - 0.14, qx + 0.14, pz], [px - 0.14, qz, qx + 0.14, qz + 0.14], [px - 0.14, pz, px, qz], [qx, pz, qx + 0.14, qz]]) (H.box(a, 0, b, c, 0.13, d, C.chain, { kind: "hazard", wear: 1 }), H.box(a, 2.1, b, c, 2.2, d, C.iron, { wear: 1 }));
-  for (const [x, z] of [[px - 0.07, pz - 0.07], [qx + 0.07, pz - 0.07], [px - 0.07, qz + 0.07], [qx + 0.07, qz + 0.07]]) H.box(x - 0.078, 0, z - 0.078, x + 0.078, 2.24, z + 0.078, C.slate, { wear: 1 });
-  for (let x = px + 0.12; x < qx; x += 0.2) for (const z of [pz - 0.07, qz + 0.07]) H.box(x - 0.012, 0.13, z - 0.012, x + 0.012, 2.1, z + 0.012, C.iron, { wear: 1, solid: false });
-  for (let z = pz + 0.12; z < qz; z += 0.2) for (const x of [px - 0.07, qx + 0.07]) H.box(x - 0.012, 0.13, z - 0.012, x + 0.012, 2.1, z + 0.012, C.iron, { wear: 1, solid: false });
-  for (const [a, b, c, d] of [[px, pz - 0.09, qx, pz - 0.05], [px, qz + 0.05, qx, qz + 0.09], [px - 0.09, pz, px - 0.05, qz], [qx + 0.05, pz, qx + 0.09, qz]]) H.box(a, 1.1, b, c, 1.16, d, C.iron, { wear: 1 }); // (solid: nobody climbs in)
-  H.lamp(24, -3.6, -17.75, { c: C.deep, dir: [0, 1, -0.1], power: 26, reach: 11, cone: 120, fill: 0.4, face: H.box(23.5, -3.8, -17.42, 24.5, -3.62, -17.3, [1, 0.7, 0.35], { glow: 0.6, solid: false }) });
-  yield;
+  yield* spiralBuild(W); // (the round stair behind Tamo: content/grand/store.js)
 
   // ---------- the chain: a double bar on rods from the roof, links between ----------
   // (the two bars keep level beside each other, round the corners too)
+  const exIn = z => (z < -20.5 ? W.under : H);
   const beside = i => {
     const a = EXSOFT[Math.max(0, i - 1)], b = EXSOFT[Math.min(EXSOFT.length - 1, i + 1)], x = b[0] - a[0], z = b[2] - a[2], l = Math.hypot(x, z); // prettier-ignore
     return l < 0.01 ? [0, 0, b[1] > a[1] ? -1 : 1] : [-z / l, 0, x / l];
   };
   for (let i = 0; i < EXSOFT.length - 1; i++) {
     const a = EXSOFT[i], b = EXSOFT[i + 1], u = beside(i), v = beside(i + 1); // prettier-ignore
-    for (const d of [-0.05, 0.05]) cable(H, a.map((w, j) => w + u[j] * d), b.map((w, j) => w + v[j] * d), 0, C.chain, 0.024);
+    for (const d of [-0.05, 0.05]) cable(exIn(a[2]), a.map((w, j) => w + u[j] * d), b.map((w, j) => w + v[j] * d), 0, C.chain, 0.024);
   }
   for (let i = 0; i < EXPATH.length - 1; i++) {
     const a = EXPATH[i], b = EXPATH[i + 1]; // prettier-ignore
-    if (a[1] > 0 && b[1] > 0) {
+    if (a[2] > -20 && b[2] > -20) {
       const n = Math.max(1, Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]) / 2.2));
       for (let j = 0; j < n; j++) { const p = a.map((v, m) => lerp(v, b[m], (j + 0.5) / n)); (H.box(p[0] - 0.016, p[1] + 0.02, p[2] - 0.016, p[0] + 0.016, X.high - 0.3, p[2] + 0.016, C.iron, SOFT), H.box(p[0] - 0.08, p[1] - 0.02, p[2] - 0.08, p[0] + 0.08, p[1] + 0.035, p[2] + 0.08, C.iron, SOFT)); } // prettier-ignore
     }
   }
-  // the side track to Tamo, with its points
-  const join = [...EXSOFT.mid[6]];
-  for (const d of [-0.05, 0.05]) (cable(H, [join[0], join[1], join[2] + d], [EXJOIN[0], EXJOIN[1], EXJOIN[2] + d], 0, C.chain, 0.024), cable(H, [EXJOIN[0], EXJOIN[1], EXJOIN[2] + d], [14.62, 3.96, -11.6 + d], 0, C.chain, 0.024));
-  H.box(16.12, 4.24, -11.75, 16.5, 4.32, -11.45, C.iron, { solid: false, wear: 1 });
   yield;
   yield* exHooks(W);
 
@@ -221,11 +209,21 @@ function* wellExchange(W) {
   H.box(21.98, 0, -14.42, 22.3, 0.5, -14.0, C.wood, { wear: 1 }); // (the block she takes the big one from)
   yield;
 
+  // ---------- Tamo's counter, in the middle of it all ----------
+  const S = PAWN;
+  exCounter(H, S.hatch - 1.55, S.cage - 0.34, S.hatch + 1.5, S.cage + 0.22, 1, 0.98);
+  exLamp(H, S.hatch - 0.1, 2.35, S.cage + 0.1, X.high, { power: 8, reach: 6, fill: 0.5, c: [1, 0.76, 0.46] });
+  H.box(S.hatch - 1.5, 0.98, S.cage - 0.28, S.hatch - 1.2, 1.12, S.cage - 0.08, [0.3, 0.33, 0.3], { wear: 1 }); // (his cash box)
+  H.box(S.hatch - 1.51, 1.1, S.cage - 0.29, S.hatch - 1.19, 1.13, S.cage - 0.07, 15, SOFT);
+  // ---------- what has to go down: small boxes with a blue strip, and one big crate, its lid loose ----------
+  for (const [x, y, z] of [[19.75, 0, -15.6], [20.2, 0, -15.62], [19.98, 0.3, -15.6]]) stairBox(H, x, y, z);
+  yield;
+
   // ---------- racks ----------
   const HI = [0.12, 1.02, 1.92, 2.82, 3.7];
-  exRack(H, true, 15.75, -20.3, 5, 0.62, HI, 3.1, 0.38, { bay: 1.36, over: 0.7 });
+  exRack(H, true, 15.75, -20.3, 4, 0.62, HI, 3.1, 0.38, { bay: 1.36, over: 0.7 });
   yield;
-  exRack(H, true, 25.7, -20.3, 4, 0.62, HI, 8.7, 0.45, { bay: 1.36, over: 0.7 });
+  exRack(H, true, 26.9, -20.3, 3, 0.62, HI, 8.7, 0.45, { bay: 1.36, over: 0.7 });
   yield;
   exRack(H, false, 18.35, -18.1, 3, 0.85, HI, 5.3, 0.34);
   yield;
@@ -264,8 +262,6 @@ function* wellExchange(W) {
   F.box(16.05, 0.42, -6.86, 18.5, 0.47, -6.5, C.wood, { wear: 1 });
   for (const x of [16.2, 17.3, 18.3]) F.box(x, 0, -6.8, x + 0.07, 0.42, -6.56, C.slate, { wear: 1 });
   for (const [x, z, w, h, d, k] of [[20.76, -9.5, 0.46, 0.55, 0.5, 0.22], [20.8, -9.46, 0.38, 0.34, 0.4, 0.63], [26.45, -7.6, 0.5, 0.6, 0.6, 0.44], [19.3, -6.6, 0.55, 0.5, 0.4, 0.05]]) exGood(F, x, k === 0.63 ? 0.55 : 0, z, w, h, d, k, { solid: true });
-  H.box(26, 0, -19.3, 26.9, 0.72, -18.75, C.rust, { wear: 1 }); // (where Tamsin sets down what she brings)
-  for (const y of [0.1, 0.56]) H.box(25.99, y, -19.31, 26.91, y + 0.05, -18.74, C.iron, { solid: false, wear: 1 });
   yield;
 
   // ---------- light: amber pools, and two cold lamps far up ----------
@@ -282,7 +278,7 @@ function* wellExchange(W) {
   // what many feet and hands have done to it
   footDirt(F, 24, -6, 24, -9.8, 0, 9);
   footDirt(F, 23, -7.6, 16, -7.7, 0, 12);
-  footDirt(H, 21.8, -10.4, 21.6, -16.6, 0, 10);
+  footDirt(H, 21.8, -10.4, 21.6, -19.0, 0, 12);
   footDirt(H, 26.3, -16.6, 26.3, -10.2, 0, 10);
   pipe(H, [X.x0 + 0.3, 5.5, -20.15], [X.x1 - 0.2, 5.5, -20.15], 0.12, C.rust, { joints: 2.6 });
   pipe(F, [X.x0 + 0.1, 2.44, -6.32], [26.9, 2.44, -6.32], 0.05, [0.3, 0.24, 0.2], { joints: 2.2 });
@@ -293,8 +289,8 @@ function* wellExchange(W) {
   const way = (a, b, box) => (W.portals.push({ rooms: [a, b], box }), a.sees.includes(b) || a.sees.push(b), b.sees.includes(a) || b.sees.push(a));
   way(P, F, [16, 0, -6.15, 26.2, 2.56, -5.75]);
   way(F, H, [X.x0, 0, X.zm - 0.05, X.x1, X.low, X.zm + 0.05]);
-  way(F, W.pawn, [14.95, 0, X.gate[0], 15.45, 2.3, X.gate[1]]);
-  if (W.pawnup) way(H, W.pawnup, [14.95, 3.62, -12.1, 15.45, 4.82, -11.1]);
+  way(F, W.pawn, [14.95, 0, X.gate[0], 15.45, 2.4, X.gate[1]]);
+  way(H, W.pawn, [14.95, 0, X.gate[0], 15.45, 2.4, X.gate[1]]);
   yield* exFront(W);
 }
 // the face it shows the plaza: one long hood with a row of lamps, posts painted like the chain, shutters half down, and over it the great scales
@@ -389,7 +385,7 @@ function* exHooks(W) {
       exParcel((...v) => q.box(...v), 0);
       q.mat = new Float32Array(16);
       q.solo = true;
-      q.hidden = h.s < 34;
+      q.hidden = h.s < 30;
       W.movers.push(q);
     }
     H.hooks.push(h);
@@ -415,14 +411,6 @@ function* exHooks(W) {
   // (two dumb blocks, so that nobody walks through the pans)
   for (const i of [-1, 1]) H.box(at[0] + i * 1.06 - 0.3, 0, at[2] - 0.3, at[0] + i * 1.06 + 0.3, 0.09, at[2] + 0.3, [0.2, 0.18, 0.18], { wear: 1 });
   yield;
-  // the gate to Tamo's counter on this side: it does what the one in his door does
-  const g = new Mover("exgate", W.exfront, [15.32, 0, (EX.gate[0] + EX.gate[1]) / 2]);
-  for (let z = -0.6; z < 0.6; z += 0.1) g.box(-0.012, 0.02, z, 0.012, 2.28, z + 0.022, [0.42, 0.36, 0.3], { wear: 1 });
-  for (const y of [0.02, 0.75, 1.5, 2.22]) g.box(-0.018, y, -0.6, 0.018, y + 0.05, 0.6, [0.34, 0.3, 0.3], { wear: 1, solid: false });
-  Object.assign(g, { shut: g.at[2], axis: 2, wide: 1.22, half: 0.8, rate: 2.6, open: 1, want: 1 });
-  g.at[2] = g.shut + g.wide;
-  g.tick = dt => (g.open !== g.want || g.speed) && doorTick(g, dt);
-  W.movers.push(g);
   // the hand cart: its handle is at 0, the front ahead (x); it goes where its man goes
   const cart = (H.cart = new Mover("excart", H, [22, 0, -16]));
   cart.box(0.12, 0.2, -0.29, 1.0, 0.25, 0.29, EXC.wood, { wear: 1, solid: false });
@@ -466,14 +454,15 @@ function exMove(H, dt) {
   const X = EXCHANGE;
   X.t = (X.t || 0) + dt;
   for (const h of H.hooks) {
-    const yaw = exAlong(X.s + h.s, h.p), low = h.p[1] < -1.6; // prettier-ignore
-    h.m.hidden = low;
-    if (low) { if (h.load) h.load.hidden = h.off = true; continue; } // prettier-ignore
+    const yaw = exAlong(X.s + h.s, h.p), low = h.p[2] < -20.5; // prettier-ignore
+    h.m.room = low ? X.under : H;
+    if (h.load) h.load.room = h.m.room;
+    if (h.load && h.p[2] < -30) h.load.hidden = h.off = true; // (at the end of the store they take it off)
     if (yaw !== null) h.yaw += turnTo(h.yaw, yaw) * (dt ? Math.min(1, dt * 1.8) : 1);
     const sway = Math.min(1, X.v * 3) * 0.035;
     exMat(h.m, h.p, -h.yaw, sway * Math.sin(X.t * 1.7 + h.i), sway * Math.sin(X.t * 2.1 + h.i * 2.1));
     if (h.load) {
-      h.off = false; // (what went down stays down: they come up empty)
+      h.off = low; // (what went down stays down: they come up empty)
       if (!h.load.hidden) exMat(h.load, EXLOW(h.p), -h.yaw, sway * Math.sin(X.t * 1.7 + h.i), sway * Math.sin(X.t * 2.1 + h.i * 2.1));
     }
   }
@@ -540,7 +529,7 @@ Object.assign(FOLK, {
 const EXSTORY = ["tamo", "man", "sethe", "bren", "mott", "hale"];
 function exHush(p) {
   if (TALK.on || TRADE.on || EXCHANGE.talk > 0 || hudSpeaking(p, 9)) return true;
-  if (typeof TAMO === "object" && TAMO.shop && (TAMO.on || TAMO.step || TAMO.find || TAMO.quake) && len2(BODY.x - 12, BODY.z + 8) < 9) return true;
+  if (["busy", "warn", "shout"].includes(HEIST.mode)) return true; // (something goes on between Tamo and you: content/heist.js)
   if (HUD.bubbles.some(b => !b.gone && EXSTORY.includes(b.person.id))) return true;
   if (EXSTORY.some(id => { const q = PEOPLE.find(r => r.id === id); return q && q !== p && !q.hidden && id !== "tamo" && len2(q.pos[0] - BODY.x, q.pos[2] - BODY.z) < 3.4; })) return true; // prettier-ignore
   EXCHANGE.talk = 7;
@@ -604,12 +593,12 @@ function exchangeLife() {
     ["hold", 1, [-0.16, 0.24, 0.24], [0.2, 0.1, 1], down, 0.6, 0.6], ["set", "tiltWant", -0.1], ["wait", 1.6], ["set", "tiltWant", 0], ["say", "Three. Not less.", 1.8], ["wait", 2.6], ["look", V], bend(0.1), ["put", 1, "salelamp", V, 0, 0.8], ["sfx", "cell", 0.25, V], ["hold", 1, [-0.2, 0.14, 0.22], [0.1, 0, 1], down, 0.4, 0.3], bend(0), ["rest", 1, 0.6], ["look", face("ness")], ["wait", 6],
   ];
   const ness = [["look", () => SCENES.items.salelamp.F.p], ["until", "exprice"], ["wait", 2], stretch, ["say", "Two?", 1.4], ["signal", "exoffer"], ["wait", 1.4], ["rest", 1, 0.8], ["wait", 2], ["look", face("veya")], ["wait", 1.6], ["hold", 1, [-0.03, 0.42, 0.17], [0.6, 0.8, 0.1], [0, 0, -1], 0.8, 0.5], ["wait", 3], ["rest", 1, 0.8], ["wait", 3]];
-  // ---------- the carrier: a box in, a tray out, from the racks to the red stall and back ----------
+  // ---------- the carrier: a box up, a tray down, from the table in the store (content/grand/store.js) to the red stall and back ----------
   const two = ["all", ["hold", 1, [-0.12, 0.05, 0.33], [0.2, 0, 1], [0, 1, 0], 0.5, 0.25], ["hold", 0, [0.15, 0.06, 0.33], [-0.2, 0, 1], [0, 1, 0], 0.5, 0.25]], side = ["hold", 0, [0.17, 0.02, 0.36], [-0.1, -0.2, 1], [-0.7, 0.5, 0], 0.7, 0.3]; // prettier-ignore
-  const racks = i => [26.24 + i * 0.42, 0.74, -18.98], stall = i => [15.2 + i * 0.42, 0.72, 5.32], // (two places at each end: one for what comes, one for what goes)
-    toStall = [[26.5, -17.2], [25.95, -15.6], [25.95, -9.6], [24.7, -7], [24.3, -4.4], [22.4, -0.5], [16, -0.5], [14.2, 1.2], [14.3, 3.4], [15.4, 4.62]], toRacks = [[14.4, 3.2], [14.2, 1.2], [16, -0.5], [22, -0.5], [22.9, -4.4], [22.7, -7.3], [21.65, -9.8], [21.6, -15.3], [24, -15.9], [26, -16.6], [26.45, -18.08]]; // prettier-ignore
+  const racks = i => [28.35 + i * 0.6, UNDER.y + 0.78, -21.6], stall = i => [15.2 + i * 0.42, 0.72, 5.32], // (two places at each end: one for what comes, one for what goes)
+    toStall = [[27.2, -22.7], [25.2, -22.6], ...STAIRUP, [21.2, -16.2], [21.6, -9.8], [22.9, -7], [24.3, -4.4], [22.4, -0.5], [16, -0.5], [14.2, 1.2], [14.3, 3.4], [15.4, 4.62]], toRacks = [[14.4, 3.2], [14.2, 1.2], [16, -0.5], [22, -0.5], [22.9, -4.4], [22.7, -7.3], [21.65, -9.8], [21.2, -16.2], ...STAIRDOWN, [25.2, -22.6], [27.2, -22.8], [28.45, -22.5]]; // prettier-ignore
   const carry = (item, from, to, way, yaw) => [["look", from], bend(0.16), side, ["grab", 1, item, 0.8], bend(0), two, ["look", null], ["walk", way, 1, yaw], ["look", to], bend(0.16), ["put", 1, item, to, 0, 0.8], ["sfx", "rattle", 0.3, to], bend(0.05), rest(0.7), bend(0), ["wait", 1]];
-  const tamsin = [...carry("crateA", racks(0), stall(0), toStall, So), ...carry("trayA", stall(1), racks(1), toRacks, N), ["wait", 3], ...carry("trayA", racks(1), stall(1), toStall, So), ...carry("crateA", stall(0), racks(0), toRacks, N), ["wait", 3]];
+  const tamsin = [...carry("crateA", racks(0), stall(0), toStall, So), ...carry("trayA", stall(1), racks(1), toRacks, So), ["wait", 3], ...carry("trayA", racks(1), stall(1), toStall, So), ...carry("crateA", stall(0), racks(0), toRacks, So), ["wait", 3]];
   // ---------- the mender, at his bench in here: up, down, up, down, then he looks ----------
   const strike = [["hold", 1, [-0.2, 0.42, 0.22], [0, 0.8, 0.6], [1, 0, 0], 0.32, 1], ["wait", 0.08], ["touch", 1, [29.55, 1.05, -8.94], down, 0.13, 1, "fist", [0, 0, -1]], ["sfx", "rattle", 0.7, [29.5, 1, -8.94]], ["wait", 0.12]];
   const oke = [["look", [29.5, 1, -9]], bend(0.16), ["touch", 0, [29.24, 0.965, -8.9], down, 0.6, 0.1, "palm", [0, 0, -1]], ...strike, ...strike, ...strike, ...strike, ...strike, bend(0.3), ["wait", 1.6], ["hold", 1, [-0.24, 0.16, 0.16], [0, 0.1, 1], down, 0.4, 0.4], bend(0.05), ["rest", 1, 0.5], ["wait", 2.5]];
@@ -618,7 +607,7 @@ function exchangeLife() {
     people: [
       person("sunna", 19.2, -10.02, So), person("tobb", 19.2, -8.56, N, { stance: { on: -1, shift: 0.04, free: [0.03, 0.05] } }), person("edda", 19.15, -7.62, N), person("lorn", 17.3, -6.95, N, { arms: ["lap", "lap"], seat: { x: 17.3, z: -6.64, h: 0.47, yaw: N } }),
       person("dag", 19.45, -12.0, So, { stance: { width: 0.17 } }), person("orsa", 22.78, -14.32, So, { stance: { width: 0.15 } }), person("bodo", 24.98, -14.36, So), person("kest", 21.6, -12.4, N),
-      person("veya", 28.4, -11.75, We), person("ness", 26.88, -11.72, 0, { stance: { shift: 0.045, free: [0.03, 0.06] } }), person("tamsin", 26.45, -18.08, N), person("oke", 29.4, -8.36, N, { stance: { width: 0.14 } }),
+      person("veya", 28.4, -11.75, We), person("ness", 26.88, -11.72, 0, { stance: { shift: 0.045, free: [0.03, 0.06] } }), person("tamsin", 28.45, -22.5, So), person("oke", 29.4, -8.36, N, { stance: { width: 0.14 } }),
     ],
     items: [
       { name: "motherlamp", kind: "exlamp", at: [19.2, 1.2, -8.9], yaw: 0, held: ["tobb", 1], pose: [[-0.06, 0.2, 0.36], [0.2, 0, 1], down] },
@@ -632,30 +621,23 @@ function exchangeLife() {
 
 // ---------- every tick ----------
 const exchangeJam = on => (EXCHANGE.jam = on);
-const exJammed = () => EXCHANGE.jam ?? (!!(fact("tamo.jam") || fact("tamo.won")) && !fact("tamo.up"));
+const exJammed = () => !!EXCHANGE.jam;
 function exchangeTick(dt) {
   const X = EXCHANGE, near = BODY.x > 4 && BODY.x < 46 && BODY.z < 14; // prettier-ignore
   if (X.place !== PLACE) {
-    Object.assign(X, { place: PLACE, room: PLACE.rooms.find(r => r.name === "exhall"), front: PLACE.rooms.find(r => r.name === "exfront"), gate: PLACE.movers.find(m => m.name === "exgate"), shop: PLACE.movers.find(m => m.name === "shopgate"), tilt: 0.16, tiltTo: 0.16, tiltV: 0, mine: null, cartYaw: null, clank: 0 });
+    Object.assign(X, { place: PLACE, room: PLACE.rooms.find(r => r.name === "exhall"), front: PLACE.rooms.find(r => r.name === "exfront"), under: PLACE.rooms.find(r => r.name === "under"), tilt: 0.16, tiltTo: 0.16, tiltV: 0, mine: null, cartYaw: null, clank: 0 });
     X.v = exJammed() ? 0 : 0.34;
-    if (X.gate && X.shop) ((X.gate.open = X.gate.want = X.shop.want), (X.gate.at[2] = X.gate.shut + X.gate.wide * X.gate.open));
   }
   X.talk = Math.max(0, X.talk - dt);
-  // his gate on this side does what the one in his door does; and coming from this side opens it as well (content/grand/tamo.js does it for the door)
-  const g = X.gate, G = X.shop; // prettier-ignore
-  if (g && G) {
-    if (g.want !== G.want) doorSet(g, !!G.want);
-    if (typeof TAMO === "object" && TAMO.pend && !G.want && BODY.y < 1.2 && len2(BODY.x - 15.6, BODY.z + 7.65) < 2.6) (doorSet(G, true), sfx("rattle", g.at, 1), (TAMO.walk = true));
-  }
   if (!near || !X.room) return;
   // the chain. When it jams it stops hard, and everything on it swings
   const go = exJammed() ? 0 : 0.34; // prettier-ignore
-  if (go < X.v - 0.2 && X.v > 0.3) (sfx("tamoquake" in SFX ? "tamoquake" : "rattle", [19, 3, -12], 0.8), exLookUp());
+  if (go < X.v - 0.2 && X.v > 0.3) (sfx("rattle", [19, 3, -12], 0.8), exLookUp());
   X.v += clamp(go - X.v, -dt * 1.5, dt * 0.25);
   const was = Math.floor(X.s / 0.5);
   X.s += X.v * dt;
   if (Math.floor(X.s / 0.5) !== was && BODY.z < 2) sfx("tamorail", [clamp(BODY.x, 17, 30), 4.4, clamp(BODY.z, -18, -11.3)], 0.22);
-  if (!X.room.seen || X.room.seen.on || (X.unseen = (X.unseen || 0) + 1) % 30 === 0) exMove(X.room, dt); // (nobody looks: now and then is enough)
+  if (!X.room.seen || X.room.seen.on || (X.under.seen && X.under.seen.on) || (X.unseen = (X.unseen || 0) + 1) % 30 === 0) exMove(X.room, dt); // (nobody looks: now and then is enough)
   const q = X.room.pans[0].at;
   ((EXPAN.F.p[0] = q[0]), (EXPAN.F.p[1] = q[1] - 2.57), (EXPAN.F.p[2] = q[2]), (EXPAN.m.room = X.room));
   exCart(dt);

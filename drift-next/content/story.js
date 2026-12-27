@@ -35,10 +35,10 @@ const GUN_NOTES = {
     sethe: "Tamo has a gun, at the Exchange in the Well. It used to be Sethe's.",
     eyes: "Tamo has a gun, at the Exchange in the Well.",
   },
-  price: { eyes: () => (fact("tamo.half") ? "PAY. Tamo wants fifteen cells, because I free the gun myself. I can sell him things." : "PAY. Tamo wants thirty cells for the gun. I can sell him things.") },
+  price: { eyes: () => `PAY. Tamo wants ${tamoCells().toLowerCase()} for the gun. I can sell him things.` },
   poker: { eyes: "PAY. Kesh, in the bar, lends cells. I can win some at his card table too." },
-  secret: { eyes: "PRESS HIM. Tamo tells the guards who sells him what. He won't want people to hear that." },
-  back: { eyes: "SNEAK. When Tamo's kettle sings he goes to the back room. Then nobody watches the counter." },
+  secret: { eyes: () => (hasLetter() ? "PRESS HIM. I have a letter from another woman to Tamo. His wife mustn't see it." : "PRESS HIM. Tamo hides letters from another woman. They are in the pocket of a red coat, down in his store.") },
+  back: { eyes: "SNEAK. The gun is in a locker, down the round stair behind Tamo. Only the people who work for him go there.", sethe: "SNEAK. The gun is in a locker, down the round stair behind Tamo. With an apron and a box I look like one of his people. Or Tamo has to leave his counter." },
 };
 const storyKnown = () => Object.keys(GUN_NOTES).filter(k => fact("story.knows." + k));
 const noteOf = k => { const N = GUN_NOTES[k]; return val(N[fact("story.knows." + k)] || N.eyes || Object.values(N)[0]); }; // prettier-ignore
@@ -62,7 +62,7 @@ addJob("gun", {
   places: {},
 });
 
-// ---------- asking around: three people, one short talk each. Brakka says where, Kesh how to win the money, Hale what Tamo doesn't want known ----------
+// ---------- asking around: three people, one short talk each. Brakka says where, Kesh how to win the money, Hale what Tamo hides from his wife ----------
 // are you looking for one?
 const gunAsk = () => !!fact("story.gunWanted") && !fact("story.gunShown") && !storyGun();
 const asked = id => () => factSet("story.asked." + id, true);
@@ -77,41 +77,40 @@ const gunKesh = no => ({
 // Hale, on the floor by the stair in the Well
 function askHale() {
   const them = [
-    ["What did he do to you?", "why", null, { need: () => !fact("story.asked.hale") }],
+    ["Where are they?", "where"],
     ["Thank you", null],
   ];
   jobTalk("hale", "a", {
-    a: { say: ["I'm Hale. I flew with a good crew once. Tamo finished us."], opts: [["What did he do?", "why"], ["Not now", null]] },
-    why: { run: () => (asked("hale")(), storyKnow("pawn", "hale"), storyKnow("secret", "hale")), say: ["We sold him some things. He told the guards who we were.", "He still does that, with everybody. Tell him you know. He'll be afraid."], opts: them },
+    a: { say: ["I'm Hale. I worked in Tamo's store, until I knew too much."], opts: [["What did you know?", "why"], ["Not now", null]] },
+    why: { run: () => (asked("hale")(), storyKnow("pawn", "hale"), storyKnow("secret", "hale")), say: ["He has another woman. She writes him letters.", "His wife works in the same shop. He'd give you anything to keep her from reading one."], opts: them },
+    where: { say: ["Down in his store, in the last row of coats. A red one. He thinks nobody looks in the pockets."], opts: [["Thank you", null]] },
   }); // prettier-ignore
 }
 change("well", () => true, () => PLACE.uses.unshift({ name: "Hale", at: () => (choiceWho("hale") ? choiceWho("hale").neck.p : [0, -50, 0]), near: 2.3, say: () => (!gunAsk() || fact("story.asked.hale") || TALK.on || BODY.pose || !choiceWho("hale") || choiceWho("hale").hidden ? "" : "Ask about Tamo"), go: askHale })); // prettier-ignore
 
 // ---------- or your own eyes: you walk into the shop ----------
 function pawnTick() {
-  if (PLACE.id === "well" && gunAsk() && !fact("story.knows.pawn") && !TALK.on && HEIST.place === PLACE && heistZone() === "shop") storyKnow("pawn", "eyes");
+  if (PLACE.id === "well" && gunAsk() && !fact("story.knows.pawn") && !TALK.on && HEIST.place === PLACE && ["hall", "west"].includes(heistZone())) storyKnow("pawn", "eyes");
 }
-// where it is: Tamo's hatch; when the way down is yours, the shutter in his back room
+// where it is: at Tamo's counter
 function gunWay() {
   if (PLACE.id === "bar") return fact("story.knows.pawn") ? withWay() : choiceWho("keeper") ? choiceWho("keeper").neck.p : withWay();
   if (PLACE.id === "berth-row") return val((spot("lift").call || {}).at);
   if (PLACE.id !== "well") return null;
-  if (fact("tamo.won") && !fact("tamo.up")) return [11.7, 1.3, -14.6];
   return [PAWN.hatch, 1.4, PAWN.cage];
 }
-// the task, in plain words: what to do next, and after the chain has jammed the ways you know
+// the task, in plain words: what to do next, and once he has told you his price the ways you know
 function gunTask() {
-  if (fact("tamo.won") && !fact("tamo.up")) return fact("tamo.won") === "stolen" ? "Take the lift down from Tamo's back room, and free your gun" : "Follow Tamo to his back room";
+  if (fact("tamo.won") && !fact("tamo.up")) return "Wait at Tamo's counter. Your gun is coming up";
   const n = `${QUEST.cells || "none"}`;
   if (fact("tamo.up")) return `Tamo has your gun again. He wants ${tamoPrice()} cells, you have ${n}`;
   if (!fact("story.knows.pawn")) return "Get a gun. Ask Brakka in the bar who sells one";
   if (!fact("tamo.asked")) return "Get a gun: ask Tamo, at the Exchange in the Well";
-  if (!fact("tamo.jam")) return TAMO.step === "run" ? "The chain brings your gun up. Wait at the counter" : "Pull the lever on Tamo's counter, to bring the gun up";
-  const ways = [`pay Tamo ${tamoPrice()} cells (you have ${n}${QUEST.cells < tamoPrice() && fact("tamo.half") && !keshOwed() ? ", and Kesh in the bar lends" : ""})`];
-  if (fact("story.knows.secret")) ways.push("tell him you know his secret");
-  if (fact("story.knows.back")) ways.push("slip past when his kettle sings");
-  if (!fact("story.knows.secret") && fact("tamo.other")) ways.push("ask Hale, by the stair, about him");
-  return `Get down to the gun: ${ways.length > 1 ? ways.slice(0, -1).join(", ") + ", or " + ways.at(-1) : ways[0]}`;
+  const ways = [`pay Tamo ${tamoPrice()} cells (you have ${n}${QUEST.cells < tamoPrice() && !keshOwed() ? ", and Kesh in the bar lends" : ""})`];
+  if (fact("story.knows.secret")) ways.push(hasLetter() ? "show him the letter" : "find a letter in the red coat, down in his store");
+  if (fact("story.knows.back")) ways.push("take it from the locker in his store");
+  if (ways.length < 2) ways.push("ask around: Hale by the big stair and Sethe outside know his shop");
+  return `Get the gun: ${ways.length > 1 ? ways.slice(0, -1).join(", ") + ", or " + ways.at(-1) : ways[0]}`;
 }
 // back to his table
 function manWay() {

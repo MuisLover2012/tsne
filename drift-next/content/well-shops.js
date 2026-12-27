@@ -158,121 +158,41 @@ function shopLink(W, hall, room, box) {
   hall.sees.push(room);
   room.sees.push(hall);
 }
-// the pawn shop on the plaza, behind the north wall: x 8.8..15, z -10.9..-6.2, floor at 0. Yellow light, a cage across it with a hatch
-const PAWN = { x0: 8.8, x1: 15, z0: -10.9, z1: -6.2, door: [10.5, 11.7], window: [12.2, 13.9], cage: -8.6, hatch: 11.7, high: 2.78, up: -9.98 };
+// the low west side of the Exchange: x 8.8..15, z -10.9..-6.2, floor at 0, with a door and a window of its own to the plaza. Coats, tools, small things.
+// `hatch`, `cage`: Tamo's counter, in the middle of the hall (built in content/grand/exchange.js): its middle along x, and its back edge. He stands north of it
+const PAWN = { x0: 8.8, x1: 15, z0: -10.9, z1: -6.2, door: [10.5, 11.7], window: [12.2, 13.9], cage: -11.75, hatch: 24, high: 2.78, pegs: [13.1, -10.86] };
 function* wellPawn(W) {
-  const S = PAWN,
-    r = W.pawn,
-    YEL = [1, 0.74, 0.52],
-    COLD = [0.42, 0.6, 1],
-    WALL = [0.34, 0.27, 0.2],
-    BACK = [0.13, 0.17, 0.24], // (behind the counter it is cool and dark: he stands out against it, under one warm lamp)
-    ODD = [
-      [0.45, 0.2, 0.16],
-      [0.5, 0.42, 0.24],
-      [0.27, 0.29, 0.36],
-      [0.2, 0.32, 0.33],
-      [0.5, 0.36, 0.2],
-    ],
-    h = 2.55;
-  r.haze = 0.009;
-  // your side is low; behind the cage the roof is a little higher, and at the back it is gone: there the shop goes up into the dark
-  // (`pawnup` over his back room: content/grand/tamo.js builds what hangs in it)
-  const floor = { worn: 0.95, c: [0.26, 0.22, 0.19], roof: [0.19, 0.15, 0.13] };
-  deckAndRoof(r, S.x0, S.cage, S.x1, S.z1, h, { ...floor, hang: [[14.4, -7]] });
-  deckAndRoof(r, S.x0, S.up, S.x1, S.cage, S.high, floor);
-  r.box(S.x0, -0.3, S.z0, S.x1, -0.012, S.up, 0, { wear: 0.2 });
-  for (let i = 0; i < 5; i++) r.box(S.x0 + i * 1.24 + 0.012, -0.05, S.z0 + 0.012, S.x0 + (i + 1) * 1.24 - 0.012, 0, S.up - 0.012, floor.c.map(v => v * (0.88 + 0.2 * hash(i * 3.7))), { kind: "deck", wear: 0.95 });
-  r.box(S.x0, h - 0.12, S.cage - 0.09, S.x1, S.high + 0.02, S.cage, [0.27, 0.22, 0.2], { wear: 1 });
-  r.box(S.x0, S.high - 0.1, S.up - 0.02, S.x1, S.high + 0.24, S.up + 0.07, [0.34, 0.26, 0.2], { wear: 1 });
-  for (const [a, b] of [[S.x0 - 0.2, S.x0], [S.x1, S.x1 + 0.2]]) r.box(a, h - 0.02, S.z0, b, S.high + 0.3, S.cage, [0.17, 0.14, 0.13], { wear: 0.8 });
-  hullWall(
-    r,
-    "S",
-    S.z1,
-    S.x0,
-    S.x1,
-    h,
-    [
-      [...S.door, 2.3],
-      [...S.window, 2.3, 0.95],
-    ],
-    { c: WALL, worn: 0.4, top: 2.38 },
-  );
-  const n = hullWall(r, "N", S.z0, S.x0, S.x1, h, [[...PBACK.door, 2.05]], { c: BACK, worn: 0.3, plain: [[S.x0, S.x1]] }),
-    w = hullWall(r, "W", S.x0, S.z0, S.z1, h, [], { c: WALL, worn: 0.45, plain: [[-10.9, -8.7]] }),
-    e = hullWall(r, "E", S.x1, S.z0, S.z1, h, [[...EX.gate, 2.3]], { c: WALL, worn: 0.4, plain: [[-8.5, -6.3]] }); // (the way into the Exchange)
+  const S = PAWN, r = W.pawn, YEL = [1, 0.74, 0.5], WALL = [0.34, 0.27, 0.2], h = S.high; // prettier-ignore
+  const ODD = [[0.45, 0.2, 0.16], [0.5, 0.42, 0.24], [0.27, 0.29, 0.36], [0.2, 0.32, 0.33], [0.5, 0.36, 0.2]]; // prettier-ignore
+  r.haze = 0.006;
+  deckAndRoof(r, S.x0, S.z0, S.x1, S.z1, h, { worn: 0.95, c: [0.26, 0.22, 0.19], roof: [0.19, 0.15, 0.13], hang: [[14.4, -7]] });
+  hullWall(r, "S", S.z1, S.x0, S.x1, h, [[...S.door, 2.3], [...S.window, 2.3, 0.95]], { c: WALL, worn: 0.4, top: 2.38 });
+  const n = hullWall(r, "N", S.z0, S.x0, S.x1, h, [], { c: WALL, worn: 0.4, plain: [[S.x0, 12.6]] }), w = hullWall(r, "W", S.x0, S.z0, S.z1, h, [], { c: WALL, worn: 0.45, plain: [[-10.9, -7]] }); // prettier-ignore
+  hullWall(r, "E", S.x1, S.z0, S.z1, h, [[...EX.gate, 2.4]], { c: WALL, worn: 0.4 }); // (open to the hall, nearly from wall to wall)
   yield;
-  goodsRack(n, 9.0, 10.9, 3.7, ODD, { from: 0.06, gap: 0.3 });
-  goodsRack(e, -10.6, -9.6, 8.1, ODD, { from: 0.06, gap: 0.25 });
-  // tags on strings from the shelves' things
-  for (let i = 0; i < 7; i++) {
-    const x = 9.15 + i * 0.26;
-    n(x, 1.02 + 0.03 * hash(i), 0.43, x + 0.045, 1.137, 0.44, [0.62, 0.55, 0.4], { solid: false, kind: "cloth", rim: 0 });
+  goodsRack(n, 9.0, 12.5, 3.7, ODD, { from: 0.06, gap: 0.3 });
+  goodsRack(w, -10.4, -7.2, 8.1, ODD, { from: 0.06, gap: 0.25 });
+  yield;
+  // two rails of coats in the middle, a table of small things between them and the window
+  for (const [z, k] of [[-9.1, 1], [-7.75, 5]]) {
+    r.box(10.2, 1.98, z - 0.015, 13.3, 2.02, z + 0.015, EXC.chain, { solid: false, wear: 1 });
+    for (const x of [10.2, 13.3]) (r.box(x - 0.025, 0, z - 0.025, x + 0.025, 2.03, z + 0.025, EXC.slate, { wear: 1 }), r.box(x - 0.04, 0, z - 0.3, x + 0.04, 0.05, z + 0.3, EXC.slate, { wear: 1, solid: false }));
+    for (let i = 0; i < 9; i++) tamoThing(r, [10.42 + i * 0.335, 1.98, z], 0, 0.03, i * 1.9 + k);
+    (r.blocks ||= []).push([10.3, 0, z - 0.12, 13.2, 1.8, z + 0.12]);
   }
   yield;
-  // the rack of guns nobody came back for, on the wall between the shelves: five long shapes on hooks
-  n(11.05, 0.95, 0.06, 12.55, 2.02, 0.09, [0.2, 0.16, 0.14], { solid: false, wear: 1 });
-  for (let i = 0; i < 5; i++) {
-    const v = 1.86 - i * 0.2,
-      a = 11.18 + 0.1 * hash(i * 3.3),
-      l = i === 3 ? 0 : 0.6 + 0.5 * hash(i * 1.9);
-    for (const q of [11.3, 11.62]) n(q, v - 0.05, 0.09, q + 0.02, v - 0.03, 0.16, 13, SOFT);
-    if (!l) continue; // (one is gone)
-    n(a, v - 0.03, 0.1, a + l, v + 0.03, 0.15, [0.3, 0.31, 0.36], { solid: false, wear: 1 });
-    n(a + 0.06, v - 0.13, 0.105, a + 0.13, v - 0.03, 0.145, [0.4, 0.26, 0.16], { solid: false, wear: 1 });
-    n(a + l * 0.45, v + 0.03, 0.11, a + l * 0.45 + 0.12, v + 0.06, 0.14, 15, SOFT);
-  }
-  // the cage: a counter across the room, wire over it, the hatch in the middle; at the east end the flap stands open
-  const c = S.cage,
-    x1 = 13.9;
-  r.box(S.x0, 0, c - 0.02, x1, 0.92, c + 0.06, [0.33, 0.24, 0.18], { wear: 1 });
-  r.box(S.x0, 0.92, c - 0.34, x1, 0.98, c + 0.22, [0.27, 0.19, 0.14], { wear: 1 });
-  for (let i = 0; i < 5; i++)
-    r.box(S.x0 + 0.12 + i, 0.14, c + 0.06, S.x0 + 0.98 + i, 0.84, c + 0.075, i === 2 ? [0.26, 0.28, 0.26] : [0.4, 0.28, 0.19], {
-      solid: false,
-      wear: 1,
-    });
-  for (const [a, b] of [
-    [S.x0, S.hatch - 0.72],
-    [S.hatch + 0.72, x1],
-  ]) {
-    for (let x = a + 0.05; x < b; x += 0.1)
-      r.box(x - 0.006, 0.98, c + 0.03, x + 0.006, 2.36, c + 0.042, [0.27, 0.23, 0.19], { solid: false, wear: 1, rim: 0.3 });
-    for (const v of [1.25, 1.6, 1.98])
-      r.box(a, v, c + 0.026, b, v + 0.014, c + 0.046, [0.27, 0.23, 0.19], { solid: false, wear: 1, rim: 0.3 });
-  }
-  for (const x of [S.hatch - 0.72, S.hatch + 0.67]) r.box(x, 0.98, c, x + 0.05, 2.36, c + 0.07, [0.27, 0.27, 0.3], { wear: 1 });
-  r.box(S.x0, 2.36, c - 0.01, x1, 2.44, c + 0.08, [0.27, 0.27, 0.3], { wear: 1, solid: false });
-  r.box(x1, 0, c - 0.06, x1 + 0.08, h - 0.04, c + 0.1, [0.3, 0.28, 0.3], { wear: 1 });
-  r.box(x1 + 0.02, 0.88, c - 0.95, x1 + 0.07, 0.93, c - 0.06, [0.46, 0.32, 0.2], { wear: 1, solid: false }); // the flap, folded back
-  yield;
-  // your side: what nobody came back for
   modelAt(r, "crateStack", 9.4, 0, -6.75, "S", { scale: 0.95 });
-  modelAt(r, "packCrate", 9.1, 0, -10.4, "W");
-  modelAt(r, "bin", 9.15, 0, -8.15, "W");
+  // by the way into the hall: the pegs where who works here hangs an apron (content/heist.js has the aprons)
+  const [px, pz] = S.pegs;
+  n(px - 0.2, 1.66, 0.03, px + 1.3, 1.78, 0.07, EXC.wood, { solid: false, wear: 1 });
+  for (let i = 0; i < 4; i++) n(px + i * 0.36, 1.68, 0.07, px + 0.03 + i * 0.36, 1.71, 0.15, EXC.iron, SOFT);
+  void pz;
   // goods on cords over your head
-  for (let i = 0; i < 5; i++) {
-    const x = 12.3 + i * 0.36,
-      l = 0.3 + 0.3 * hash(i * 2.7);
-    r.box(x, h - l, -7.5, x + 0.008, h - 0.03, -7.492, BLACK, SOFT);
-    r.box(x - 0.06, h - l - 0.16, -7.56, x + 0.07, h - l, -7.44, ODD[i], { solid: false, wear: 1 });
-  }
-  // (rows, from the door inwards: they come on one after the other when somebody new walks in)
-  const l1 = shopLamp(r, S.hatch, c + 0.45, 2.14, h, { c: YEL, power: 5, fill: 0.35 }),
-    l2 = shopLamp(r, S.hatch + 0.1, c - 0.62, 2.12, S.high, { c: YEL, power: 2.2, fill: 0.25, cone: 120 }),
-    l0 = shopLamp(r, 13.4, -6.9, 1.98, h, { c: [1, 0.66, 0.3], power: 3.6, fail: "dip", failing: 0.4 });
-  r.rows = [[l0], [l1], [l2]];
-  // behind the head of the cage, looking up at the rail and what goes by on it
-  for (const x of [10.2, 13.2]) {
-    r.box(x - 0.2, 2.6, c - 0.42, x + 0.2, 2.7, c - 0.3, [0.26, 0.24, 0.24], { solid: false, wear: 1 });
-    r.box(x - 0.01, 2.69, c - 0.37, x + 0.01, S.high, c - 0.35, BLACK, SOFT);
-    r.rows[2].push(r.lamp(x, 2.62, c - 0.46, { c: COLD, dir: [0, -0.45, -1], power: 2.4, reach: 4.2, cone: 165, fill: 0.35, shadow: false, face: r.box(x - 0.18, 2.61, c - 0.435, x + 0.18, 2.69, c - 0.42, [0.7, 0.85, 1], { glow: 0.45, solid: false }) }));
-  }
-  pipe(r, [S.x0, 2.3, -6.4], [S.x1, 2.3, -6.4], 0.05, [0.36, 0.26, 0.2], { joints: 2.2 });
-  void w;
+  for (let i = 0; i < 8; i++) if (i !== 3) tamoThing(r, [9.6 + i * 0.68, h - 0.02, -6.9 - 0.25 * (i % 2)], [2, 3, 9, 0, 7, 4, 10, 6][i], 0.12 + 0.1 * hash(i * 2.7), i * 1.7);
+  const l1 = shopLamp(r, 11.7, -8.4, 2.3, h, { c: YEL, power: 6, fill: 0.45 }), l0 = shopLamp(r, 13.9, -9.6, 2.25, h, { c: [1, 0.66, 0.3], power: 4.2, fill: 0.4 }); // prettier-ignore
+  r.rows = [[l0], [l1]];
+  pipe(r, [S.x0, 2.5, -6.4], [S.x1, 2.5, -6.4], 0.05, [0.36, 0.26, 0.2], { joints: 2.2 });
   yield;
-  if (typeof tamoTower === "function") yield* tamoTower(W);
   shopSill(W.plaza, 0, S.door, S.window, S.z1, S.z1 + 0.4);
   shopLink(W, W.plaza, r, [S.door[0], 0, S.z1 - 0.05, S.window[1], 2.3, S.z1 + 0.45]);
 }
@@ -375,9 +295,9 @@ const SHOPS = {
       near: ["Close, my friend. A bit more.", "Nearly. Don't stop now."], low: ["No. I gave more for it than that.", "No. It cost me more to clean it."], rude: ["Do you want to insult me?", "For that I keep it."], fixed: "No more talking. That is the price.",
       poor: "You don't have #. Sell me something first.", help: "Ha! That is worth something to me.", done: "A good choice. Take it.", sold: "Good. That goes on the chain.", aside: "It goes in the back, with your name on it.",
     },
-    place: "well", name: "Tamo", their: "his", inside: [8.8, -10.9, 15, -6.2], pays: 0.55, hot: true,
-    yours: [11.98, 0.99, -8.47],
-    wares: [["shard", 11.36, 0, -8.5, 0.5], ["coil", 11.52, 0, -8.46, 0], ["wrench", 12.36, 0, -8.46, 0.1], ["cap", 12.62, 0, -8.46, 1.57], ["singer", 10.98, 0, -8.46, 1.2], ["lampstick", 10.72, 0, -8.46, 0.2], ["dockcoat", 10.4, 0, -8.46, 0]],
+    place: "well", name: "Tamo", their: "his", inside: [21.6, -11.6, 26.4, -9], pays: 0.55, hot: true,
+    yours: [24.3, 0.99, -11.62],
+    wares: [["shard", 23.66, 0, -11.65, 0.5], ["coil", 23.82, 0, -11.61, 0], ["wrench", 24.66, 0, -11.61, 0.1], ["cap", 24.92, 0, -11.61, 1.57], ["singer", 23.28, 0, -11.61, 1.2], ["lampstick", 23.02, 0, -11.61, 0.2], ["dockcoat", 22.70, 0, -11.61, 0]],
     wants: ["tools", "parts", "keep", "relic", "hot", "clothes", "care"],
     hello: { hauler: "You carry things for a living. I sell them. What do you want?", thief: "I know your kind. I like you, but I watch your hands.", tinker: "You can mend things. Then you know what mine are worth.", choir: "Old things, for somebody who loves old things. Look around.", guard: "I have papers for everything. Somewhere. What do you want?", fallen: "Your family sold to me too. No shame in it. What do you want?", "": "Everything on this ship passes my counter. Do you buy or sell?" },
     caught: ["Hands off. I saw that.", "On the counter with it. Slowly."], // prettier-ignore
@@ -413,7 +333,7 @@ const SHOPS = {
     hello: { "": "People leave things here and never come back. I sell those. What do you need?" },
     caught: ["Hey! Put that back.", "Give it back."], no: "I can't sell that.", mark: "That is stolen. Not here.", out: "Not you. You steal.",
     owe: n => `You owe me ${gearCount(n)}.`, paid: "Good.", missing: "Something is gone from my counter. You were here.",
-    asks: "Do you sell guns?", small: ["No. Only Tamo does. Through the gate next to the taking-in counter."],
+    asks: "Do you sell guns?", small: ["No. Only Tamo does. In the middle, under the scale."],
   },
 }; // prettier-ignore
 addMind("sunna", { greed: 45, pride: 40, nerve: 55, temper: 30, loyal: 60, trust: 45 });

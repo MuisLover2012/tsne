@@ -253,7 +253,6 @@ function folkFalls(p) {
 }
 function folkHurt(p, n, dir, at, head) {
   if (!folkThere(p)) return;
-  if (PLACE.id === "pledge" || typeof pledgeHere === "function" && pledgeHere()) if (folkRobber(p, n, dir, at, head)) return; // prettier-ignore
   const id = p.id, all = (TOWNGUN.hurt[id] = (TOWNGUN.hurt[id] || 0) + n * (head ? 1.5 : 1)), first = all <= n * 1.5 + 1e-6, l = len2(dir[0], dir[2]) || 1; // prettier-ignore
   FIGHT.mark = 1;
   sfx("thud", at, 1);
@@ -286,15 +285,6 @@ function folkGuard(p, n, dir, at, head) {
   lawFight();
   const f = FOES.list[0];
   if (LAW.mode === "fight" && f) foeHurt(f, n * (head ? 1.5 : 1), [...dir], [...at], false);
-}
-// at the exchange a robber who walks about is no foe for the clock (72). Shot at, he is one
-function folkRobber(p, n, dir, at, head) {
-  const f = PLEDGE.foes && PLEDGE.foes.find(q => q.p === p && q.asMan);
-  if (!f || PLEDGE.phase !== "dark" || p.base > 0.8 || f.climbing) return false;
-  pledgeWar();
-  if (f.asMan) pledgeAsFoe(f, true);
-  foeHurt(f, n, [...dir], [...at], head);
-  return true;
 }
 // they were on their way to tell somebody: not any more. Gives the spot they left
 function folkUntell(p) {

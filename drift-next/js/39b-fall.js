@@ -791,7 +791,7 @@ function fallBreath() {
   stageAct({ say: "Hold your breath", secs: 4.2, most: 7, tick: (k, on) => { if (on && !F.inhale) ((F.inhale = true), sfx("adbreath", null, 0.35)); if (!on) F.inhale = false; F.breathT = on ? F.breathT + frameDt : Math.max(0, F.breathT - frameDt * 2); }, done: ok => { if (!ok) return; F.breathed = true; worldAfter(3, () => sfx("adbreath", null, 0.5)); } }); // prettier-ignore
 }
 // your gun lies under you. To get at it you must move; it fits the slit, once
-const fallHasGun = () => !!(fact("heist.gun") || fact("tamo.won") || fact("pledge.gun") || (typeof gunNow === "function" && FIGHT.on && gunNow()));
+const fallHasGun = () => !!(fact("heist.gun") || fact("tamo.won") || (typeof gunNow === "function" && FIGHT.on && gunNow()));
 function fallGunHand(dt) {
   const F = FALL, q = F.s - F.in; // prettier-ignore
   if (F.flashT > 0) ((F.flashT -= dt), (F.torch2.on = clamp(F.flashT * 14, 0, 6)));

@@ -1,170 +1,195 @@
-// The gun at Tamo's (CLEAR.md, scene 5): what tools/lived.js tamo does not play. Every way ends in pledgeGo(how), and what comes of it when you are up again;
-// the trade screen's ways in; his kettle, his ears and eyes, the shutter and the guards; the gun the guards took; a save from before.
-//   node drift-next/tools/heist.js [--only up,trade,kettle,hear,crawl,shout,again,save]
+// The gun at Tamo's (CLEAR.md, scene 5): every way to get it, played with real steps and keys, and what comes of being seen.
+//   node drift-next/tools/heist.js [--only stairs,crew,buy,letter,apron,bodo,crate,ilo,grell,duna,tamsin,shout,again,save] [--pics DIR]
 require("./fast.js");
-const { chromium } = require("playwright"), path = require("path"); // prettier-ignore
-const args = process.argv.slice(2), i = args.indexOf("--only"), only = i < 0 ? null : args[i + 1].split(","); // prettier-ignore
+const { chromium } = require("playwright"), path = require("path"), fs = require("fs"); // prettier-ignore
+const args = process.argv.slice(2), arg = k => (args.includes(k) ? args[args.indexOf(k) + 1] : null), only = arg("--only") && arg("--only").split(","), pics = arg("--pics"); // prettier-ignore
 let bad = 0;
-const say = (ok, what, more = "") => (ok || bad++, console.log((ok ? "ok    " : "FAULT ") + what, ok || more === "" ? "" : JSON.stringify(more)));
+const say = (ok, what, more = "") => (ok || bad++, console.log((ok ? "ok    " : "FAULT ") + what, (ok && !args.includes("--all")) || more === "" ? "" : JSON.stringify(more)));
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }),
-    p = await b.newPage({ viewport: { width: 640, height: 360 } });
-  p.on("pageerror", e => say(false, "page: " + e.message));
+    p = await b.newPage({ viewport: { width: 960, height: 540 } });
+  p.on("pageerror", e => say(false, "page: " + e.message + (e.stack || "").slice(0, 300)));
   p.on("console", m => ["error", "warning"].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && say(false, m.text().slice(0, 400)));
+  let shots = 0;
+  await p.exposeFunction("keep", (n, url) => pics && fs.writeFileSync(path.join(pics, String(shots++).padStart(2, "0") + "-" + n + ".jpg"), Buffer.from(url.split(",")[1], "base64")));
   await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
   await p.goto("file://" + path.resolve(__dirname, "../index.html"));
-  await p.evaluate(() => {
+  await p.evaluate(pics => {
     cv.requestPointerLock = null;
     window.S = (t, f = 30) => PLAYTEST.step(t, f);
-    // in the shop, after the chain has jammed (o.jam === false: before)
-    window.fresh = (cells = 5, facts = {}, o = {}) => {
+    window.fresh = (cells = 5, facts = {}, at = [23.6, -10.75, -1.57]) => {
       if (TRADE.on) tradeShut(true);
       if (TALK.on) ((TALK.done = null), talkShut());
-      PWELL.on = PLEDGE.on = false;
-      ledgerIn({ "you.from": "hauler", "story.gunWanted": true, ...(o.jam === false ? {} : { "tamo.asked": true, "tamo.jam": true, "tamo.told": true }), ...facts });
+      ledgerIn({ "you.from": "hauler", "story.gunWanted": true, "tamo.asked": true, "story.knows.pawn": "eyes", ...facts });
       MINDS.st = {};
       Object.assign(LAW, { mode: "", soon: null, tell: null });
       playPart("well");
       QUEST.on = true; QUEST.step = "gun"; // prettier-ignore
       QUEST.cells = cells;
-      bodyPlace(11.75, -7.75, -1.57, 0);
+      bodyPlace(at[0], at[1], at[2], 0);
       S(1);
     };
     window.wait = (most, f) => { for (let i = 0; i < most * 5; i++) { if (f()) return true; S(0.2); } return !!f(); }; // prettier-ignore
     window.pickT = t => { wait(20, () => TALK.on && TALK.ready); const i = TALK.on ? TALK.opts.findIndex(o => o[0].includes(t)) : -1; if (i < 0) return "NOT THERE: " + (TALK.on ? TALK.opts.map(o => o[0]).join(" | ") : "no talk"); return (talkPick(i), S(0.5), ""); }; // prettier-ignore
     window.endTalk = () => wait(20, () => !TALK.on);
-    window.row = n => { const u = PLACE.uses.find(u => u.name === n); return u && !(u.off && u.off()) ? val(u.say) || "" : ""; }; // prettier-ignore
-  });
-  const run = (f, a) => p.evaluate(f, a),
-    want = k => !only || only.includes(k);
-  if (want("up"))
-    for (const [how, tamo, end, him] of [["bought", "helped", "friend", "friend"], ["bought", "left", "enemy", "robbed"], ["secret", "above", "even", "squeezed"], ["stolen", "above", "even", "missing"]]) {
-      const r = await run(([how, tamo]) => {
-        fresh();
-        factSet("tamo.won", how);
-        TAMO.gone = true;
-        factSet("pledge.tamo", tamo); factSet("pledge.sethe", "friend"); PLEDGE.end = "yours"; // prettier-ignore
-        pledgeArrived();
-        PWELL.up && (PWELL.up.S.to = 1);
-        S(2); bodyPlace(12.4, -13.2, 0, 0); S(3); // prettier-ignore
-        const told = HEIST.mode; // (he does not shout at you for coming out of there)
-        bodyPlace(11.75, -7.75, -1.57, 0); S(1); // prettier-ignore
-        const s = choiceWho("sethe");
-        return { end: fact("tamo.end"), him: fact("heist.tamo"), gun: fact("heist.gun"), way: fact("gun.way"), has: gearHas("tack"), told, mode: HEIST.mode, row: row("Tamo"), step: QUEST.step, sethe: !s.hidden && s.pos[2] < -6 };
-      }, [how, tamo]); // prettier-ignore
-      say(r.end === end && r.him === him && r.gun === how && r.has && r.told === "front" && r.row === "Talk" && r.step === "show" && r.sethe === (end !== "enemy"), `up again: ${how}, ${tamo}`, r);
-    }
-  if (want("trade")) {
-    const r = await run(() => {
-      const out = {};
-      fresh(5, {}, { jam: false });
-      out.early = SHOPS.tamo.extra().some(r => r.gun);
+    window.use = n => PLACE.uses.find(u => u.name === n && !(u.off && u.off()) && val(u.say) && len2(val(u.at)[0] - BODY.x, val(u.at)[2] - BODY.z) < u.near + 0.2);
+    window.row = n => { const u = use(n); return u ? val(u.say) : ""; }; // prettier-ignore
+    window.go = n => { const u = use(n); if (!u) return "no " + n; u.go(); S(0.3); return ""; }; // prettier-ignore
+    window.walk = (pts, keys = "", most = 9) => { for (const [x, z] of pts) if (PLAYTEST.walk(x, z, keys, most) !== true) return `stuck at ${BODY.x.toFixed(2)},${BODY.y.toFixed(2)},${BODY.z.toFixed(2)} on the way to ${x},${z}`; return ""; }; // prettier-ignore
+    window.pic = async (n, yaw, pitch = 0) => { if (!pics) return; if (yaw !== undefined) (BODY.yaw = yaw), (BODY.pitch = pitch); const cam = bodyCam(1); useLook(cam); drawFrame(cam, 0); await keep(n, cv.toDataURL("image/jpeg", 0.85)); }; // prettier-ignore
+    window.GODOWN = [[21.4, -19.2], [22.9, -19.25], ...STAIRDOWN.slice(2)]; window.GOUP = [...STAIRDOWN].reverse(); // prettier-ignore
+    window.crew = () => STORE_CREW.map(id => { const q = HEIST.crew[id]; return `${id} ${q.x.toFixed(1)},${(q.base || 0).toFixed(1)},${q.z.toFixed(1)}`; }); // prettier-ignore
+    window.away = (...ids) => ids.forEach(id => (HEIST.quiet[id] = true)); // (this one looks the other way: for the test of another)
+  }, !!pics); // prettier-ignore
+  const run = (f, a) => p.evaluate(f, a), want = k => !only || only.includes(k); // prettier-ignore
+  if (want("stairs")) {
+    const r = await run(async () => {
+      const o = {};
+      fresh();
+      away(...STORE_CREW);
+      HEIST.mode = "busy";
+      bodyPlace(21.4, -19.2, 0, 0);
+      S(0.3);
+      o.gate = go("The gate");
+      o.down = walk(GODOWN); o.y = BODY.y; S(1.5); o.shut = HEIST.gate.open; await pic("foot", -1.9); // prettier-ignore
+      walk([[24.7, -21.8]]); o.up = walk(GOUP.slice(0, -2)); o.gate2 = go("The gate"); S(0.8); o.out = walk([[21.2, -19.2]]); o.y2 = BODY.y; // prettier-ignore
+      return o;
+    });
+    say(!r.gate && !r.down && Math.abs(r.y + 3.6) < 0.05 && r.shut < 0.05 && !r.up && !r.out && Math.abs(r.y2) < 0.05, "down the round stair and up again", r);
+  }
+  if (want("crew")) {
+    const r = await run(async () => {
+      fresh(5, {}, [26.4, -12.6, -1.9]);
+      const far = {}, floor = {}, stuck = {}, last = {}; // prettier-ignore
+      for (let t = 0; t < 200; t++) {
+        S(1);
+        if (t % 20 === 0) await pic("crew" + t);
+        for (const id of STORE_CREW) {
+          const q = HEIST.crew[id];
+          far[id] = Math.max(far[id] || 0, len2(q.x - (last[id] ||= [q.x, q.z])[0], q.z - last[id][1]));
+          const g = PLACE.ground(q.x, q.z);
+          floor[id] = Math.max(floor[id] || 0, Math.abs((q.base || 0) - g));
+        }
+      }
+      return { far, floor, now: crew() };
+    });
+    say(r.far.ilo > 2 && r.far.grell > 3 && r.far.duna > 5 && r.far.tamsin > 20 && Object.values(r.floor).every(v => v < 0.3), "the four of them go about their work, up and down the stair", r);
+  }
+  const got = how => `fact("heist.gun") === "${how}" && gearHas("tack") && QUEST.step === "show"`;
+  if (want("buy")) {
+    const r = await run(async () => {
       fresh(34);
-      tradeOpen("tamo", { want: "tack" });
-      out.asks = tradeAsk();
-      tradePut(TRADE.his.find(r => r.gun)); // (off, and on again)
-      tradePut(TRADE.his.find(r => r.gun));
-      TRADE.on.cells = tradeMost();
-      tradeOffer();
-      out.lead = wait(20, () => TAMO.lead >= 1);
-      out.won = fact("tamo.won"); out.left = QUEST.cells; // prettier-ignore
-      fresh(2, { "story.knows.secret": "hale" });
-      out.piece = TRADE_KNOW.tamo.pieces().map(q => q.id).join();
-      tradeOpen("tamo", { want: "tack" });
-      TRADE.press = { on: { secret: true } };
-      tradeTell(false);
-      out.lead2 = wait(20, () => TAMO.lead >= 1);
-      out.won2 = fact("tamo.won"); // prettier-ignore
-      return out;
+      const o = { row: row("Tamo") };
+      go("Tamo"); o.no = pickT("Here are thirty"); endTalk(); // prettier-ignore
+      let t = 0;
+      while (!row("Your gun") && t++ < 60) (S(1), t % 6 === 0 && (await pic("fetch" + t, -1.57, -0.15)));
+      o.t = t; await pic("laid", -1.7, -0.4); S(4); o.no2 = go("Your gun"); S(2); // prettier-ignore
+      return { ...o, gun: fact("heist.gun"), has: gearHas("tack"), step: QUEST.step, cells: QUEST.cells, end: fact("tamo.end"), mode: HEIST.mode, way: fact("gun.way") };
     });
-    say(!r.early && r.asks === 30 && r.lead && r.won === "bought" && r.left === 4 && r.piece === "secret" && r.lead2 && r.won2 === "secret", "the trade screen: buy it there, or use the secret there", r);
+    say(r.gun === "bought" && r.has && r.step === "show" && r.cells === 4 && r.end === "friend" && r.t > 8 && r.t < 39, "paid: Duna brings it up, he lays it before you", r);
   }
-  if (want("kettle")) {
-    const r = await run(() => {
-      const out = {};
-      fresh(5, {}, { jam: false });
-      out.before = !wait(50, () => HEIST.mode !== "front");
-      fresh();
-      out.sings = wait(40, () => HEIST.mode === "kettle");
-      out.knows = fact("story.knows.back");
-      out.call = row("Tamo's hatch");
-      PLACE.uses.find(u => u.name === "Tamo's hatch").go();
-      out.back = wait(15, () => HEIST.mode === "front");
-      out.again = wait(60, () => HEIST.mode === "kettle");
-      out.self = wait(60, () => HEIST.mode === "front");
-      return out;
+  if (want("apron")) {
+    const r = await run(async () => {
+      const o = {};
+      fresh(5, {}, [13.3, -9.3, -1.57]);
+      await pic("pegs", -1.57, 0);
+      o.apron = go("Aprons");
+      walk([[13.6, -8.2], [16, -7.6], [21.7, -8.2], [21.5, -14.6], [20.3, -14.9]]); // prettier-ignore
+      o.box = go("Boxes for the store"); S(1); await pic("box", 1.2, -0.25); // prettier-ignore
+      o.way = walk([[21.3, -16.5], [21.3, -19.2]]); await pic("gate", 0, -0.2); wait(9, () => row("The gate")); o.gate = go("The gate"); S(0.7); // prettier-ignore
+      o.down = walk(GODOWN); await pic("in", -1.9); // prettier-ignore
+      o.across = walk([[25.4, -23.3], [28.2, -22.6]]); o.put = go("The table"); await pic("put", 1.57, -0.4); // prettier-ignore
+      o.eyes = JSON.stringify(HEIST.eyes);
+      o.on = walk([[29.4, -23.6], [29.6, -27]]); await pic("corner", -1.3); o.duna = wait(70, () => HEIST.crew.duna.z > -28.5 && HEIST.crew.duna.x < 25); o.on2 = walk([[29.8, -31.4], [29.85, -34.4], [27.9, -35.5]]); // prettier-ignore
+      o.mode = HEIST.mode; o.quiet = Object.keys(HEIST.quiet).join(); await pic("locker", -1.57, -0.1); // prettier-ignore
+      BODY.yaw = -1.57; BODY.pitch = -0.2; PLAYTEST.hold("KeyE"); o.open = wait(9, () => HEIST.under.locker.open > 0.95); PLAYTEST.hold(); await pic("open", -1.57, -0.15); // prettier-ignore
+      o.take = go("Your gun"); S(1); // prettier-ignore
+      o.back = walk([[29.85, -34.4], [29.8, -31.4], [29.4, -23.6], [25.2, -23], [24.7, -21.8]]); o.up = walk(GOUP.slice(0, -2)); go("The gate"); S(0.8); o.out = walk([[21.2, -19.2], [21.7, -10.5]]); // prettier-ignore
+      return { ...o, caught: fact("heist.caught"), gun: fact("heist.gun"), has: gearHas("tack"), step: QUEST.step, mode2: HEIST.mode, law: LAW.mode, crew: crew(), quiet2: Object.keys(HEIST.quiet).join(), seenBy: fact("heist.seenBy") };
     });
-    say(r.before && r.sings && r.knows && r.call === "Call Tamo" && r.back && r.again && r.self, "his kettle: only once you need it, he can be called, and he comes back", r);
+    say(!r.gate && r.gun === "stolen" && r.has && r.step === "show" && !r.caught && !r.law && !r.out, "in an apron with a box: down, the locker, up, and nobody knows", r);
   }
-  if (want("hear")) {
-    const r = await run(() => {
-      const go = low => {
-        fresh();
-        wait(40, () => HEIST.mode === "kettle");
-        const L = [[14.45, -7.9], [14.45, -9.4], [13.65, -10.2], [13.65, -11.6], [12.6, -12.7], [11.75, -13.6]]; // prettier-ignore
-        for (const [x, z] of L) for (let i = 0; i < 60 && len2(BODY.x - x, BODY.z - z) > 0.2; i++) (PLAYTEST.look(x, 1.4, z), PLAYTEST.hold("KeyW" + (low === "run" ? " ShiftLeft" : "")), S(0.1));
-        PLAYTEST.hold();
-        S(2);
-        return [HEIST.mode, !!TAMO.act, +HEIST.sus.toFixed(2), +HEIST.seen.toFixed(2)].join(" ");
-      };
-      return { walk: go("walk"), run: go("run") };
+  if (want("bodo")) {
+    const r = await run(async () => {
+      const o = {};
+      fresh(5, {}, [25.6, -15.6, 2]);
+      o.talk = go("Bodo"); o.no = pickT("Make him weigh"); endTalk(); // prettier-ignore
+      o.away = wait(30, () => HEIST.mode === "away"); await pic("away", 1.9); // prettier-ignore
+      walk([[26.2, -16.4], [21.5, -16.4], [21.4, -19.2]]); o.gate = go("The gate"); S(0.7); o.t0 = HEIST.t; o.down = walk(GODOWN); // prettier-ignore
+      o.mode = HEIST.mode; o.back = wait(70, () => HEIST.mode === "front"); o.tamo = [HEIST.p.x, HEIST.p.z]; S(12); o.bodo = [choiceWho("bodo").x, choiceWho("bodo").z]; // prettier-ignore
+      return o;
     });
-    say(/^kettle true/.test(r.walk) && !/^kettle/.test(r.run), "he does not hear you walk past his kettle, and he hears you run", r);
+    say(!r.no && r.away && !r.gate && !r.down && r.back && Math.abs(r.tamo[0] - 24) < 0.3 && Math.abs(r.bodo[0] - 24.98) < 0.3, "Bodo and the scale: Tamo leaves his counter, and comes back", r);
   }
-  if (want("crawl")) {
-    const r = await run(() => {
-      fresh();
-      bodyPlace(7.75, -4.9, -1.57, 0); S(0.5); // prettier-ignore
-      const say = row("A loose plate");
-      PLACE.uses.find(u => u.name === "A loose plate").go();
-      S(1.5);
-      bodyPlace(10.9, -12.6, 0, 0, 0); BODY.low = 1; PLAYTEST.look(11.7, 0.8, -12.7); // prettier-ignore
-      PLAYTEST.hold("KeyC KeyW"); S(3); PLAYTEST.hold(); // prettier-ignore
-      return { say, open: heistMover("vent").open, zone: heistZone(), mode: HEIST.mode };
+  if (want("letter")) {
+    const r = await run(async () => {
+      const o = {};
+      fresh(5, { "story.knows.secret": "hale" }, [22.9, -28.2, 3.14]);
+      away(...STORE_CREW);
+      o.way = walk([[17.2, -28.4]]); BODY.yaw = -1.57; S(0.3); await pic("coat", -1.57, 0); o.take = go("A red coat"); S(1.5); await pic("letter"); // prettier-ignore
+      o.no = pickT("Put it in"); endTalk(); o.again = row("A red coat"); // prettier-ignore
+      bodyPlace(23.6, -10.75, -1.57, 0); HEIST.quiet = {}; S(1); go("Tamo"); o.no2 = pickT("I found this letter"); endTalk(); // prettier-ignore
+      o.laid = wait(45, () => row("Your gun")); S(4); go("Your gun"); S(1); // prettier-ignore
+      return { ...o, gun: fact("heist.gun"), way: fact("gun.way"), has: gearHas("tack"), cells: QUEST.cells, end: fact("tamo.end") };
     });
-    say(r.say === "Slide it open" && r.open > 0.9 && r.zone === "back" && ["front", "go"].includes(r.mode), "the crawl way, from the Well into his back room", r);
+    say(!r.take && !r.no && !r.no2 && r.laid && r.gun === "secret" && r.has && r.cells === 5 && r.end === "enemy", "the letter from the red coat: he gives you the gun for it", r);
+  }
+  for (const [id, x, z, yaw] of [["ilo", 19.6, -32.9, -2.4], ["grell", 25.4, -28, 0.8], ["duna", 29.9, -32.9, 2.6], ["tamsin", 27.6, -23.6, 0.8]]) if (want(id)) {
+    const r = await run(async ([id, x, z, yaw]) => {
+      const o = {};
+      fresh(12, {}, [x, z, yaw]);
+      away(...STORE_CREW.filter(q => q !== id));
+      const q = HEIST.crew[id];
+      q.yaw = q.face = Math.atan2(BODY.z - q.z, BODY.x - q.x); // (they happen to turn round)
+      o.seen = wait(12, () => HEIST.quiet[id]); await pic(id, Math.atan2(q.z - BODY.z, q.x - BODY.x), 0); // prettier-ignore
+      if (id === "grell") { o.no = pickT("Here are five"); endTalk(); S(3); return { ...o, cells: QUEST.cells, mode: HEIST.mode }; } // prettier-ignore
+      S(1.5); await pic(id + "2", Math.atan2(q.z - BODY.z, q.x - BODY.x), 0); // prettier-ignore
+      o.shout = wait(35, () => HEIST.mode === "shout"); o.at = [q.x.toFixed(1), (q.base || 0).toFixed(1), q.z.toFixed(1)]; // prettier-ignore
+      o.law = wait(12, () => LAW.mode || LAW.soon); o.down = wait(40, () => LAW.men.some(m => m.base < -3)); await pic(id + "3"); // prettier-ignore
+      return { ...o, caught: fact("heist.caught"), mad: fact("heist.mad") };
+    }, [id, x, z, yaw]); // prettier-ignore
+    if (id === "ilo") say(r.seen && !r.shout && !r.caught, "Ilo sees you: he is frightened, and says nothing", r);
+    else if (id === "grell") say(r.seen && !r.no && r.cells === 7 && r.mode === "front", "Grell sees you: five cells, and he saw nobody", r);
+    else say(r.seen && r.shout && r.caught === 1 && r.law && r.down, `${id} sees you: Tamo hears of it, and the guards come down the stair`, r);
   }
   if (want("shout")) {
-    const r = await run(() => {
-      const out = {};
-      fresh();
-      crimeDone("threat", { of: "tamo", seen: true }); // (a weapon pointed at him: js/69b-town.js)
-      S(2);
-      out.down = HEIST.down; out.mode = HEIST.mode; out.knock = row("Tamo's hatch"); out.law = !!(LAW.soon || LAW.mode); // prettier-ignore
-      Object.assign(LAW, { mode: "", soon: null, tell: null });
-      bodyPlace(17, 0.5, 0, 0);
-      out.up = wait(100, () => HEIST.mode === "front" && !(LAW.soon || LAW.mode)); out.down2 = (S(3), HEIST.down); // prettier-ignore
-      bodyPlace(11.75, -7.75, -1.57, 0); S(1); // prettier-ignore
-      wait(60, () => row("Tamo"));
-      PLACE.uses.find(u => u.name === "Tamo").go();
-      wait(10, () => TALK.ready);
-      out.words = TALK.node.say[0]; out.opts = TALK.opts.map(o => o[0]); // prettier-ignore
-      return out;
+    const r = await run(async () => {
+      const o = {};
+      fresh(5, {}, [24.7, -23, 2]);
+      heistAlarm(null);
+      S(8);
+      // the way out: past them, or in the coats until they give up
+      o.hide = walk([[22.5, -23], [19, -25.5]]) || walk([[18.8, -26.8]], "", 4); BODY.yaw = 0; await pic("hide", 0.3); // prettier-ignore
+      o.hid = bodyHidden(24, -24); o.gone = wait(90, () => !LAW.mode && !LAW.soon); o.stopped = TALK.on; // prettier-ignore
+      o.out = walk([[19, -25.5], [22.5, -23], [24.7, -21.8]]) || walk(GOUP.slice(0, -2)); go("The gate"); S(0.8); o.out2 = walk([[21.2, -19.2], [21.4, -8]]); o.front = wait(30, () => HEIST.mode === "front"); // prettier-ignore
+      bodyPlace(23.6, -10.75, -1.57, 0); S(1); go("Tamo"); wait(9, () => TALK.ready); o.words = TALK.node && TALK.node.say[0]; // prettier-ignore
+      return o;
     });
-    say(r.down === 1 && r.mode === "shout" && r.knock === "Knock" && r.law && r.up && r.down2 === 0 && /remember/.test(r.words) && r.opts.length <= 4, "threatened: the shutter, the guards; later it is up again and the price is the same", r);
+    say(r.hid && r.gone && !r.out && !r.out2 && r.front && /Forty/i.test(r.words || ""), "caught: the coats hide you, they give up, and his price is up", r);
   }
   if (want("again")) {
     const r = await run(() => {
-      const up = { "tamo.up": true, "tamo.won": "bought", "heist.gun": "bought", "gun.way": "bought", "pledge.gun": "yours" }, out = {}; // prettier-ignore
-      const get = f => { fresh(34, up); heistAgain(); tamoAfter(); f(); return [fact("heist.gun"), gearHas("tack"), !!fact("heist.again"), QUEST.cells].join(); }; // prettier-ignore
-      out.pay = get(() => { PLACE.uses.find(u => u.name === "Tamo").go(); out.no = pickT("Here are fifteen"); endTalk(); S(4); }); // prettier-ignore
-      out.steal = get(() => { bodyPlace(12.5, -12.6, 2.2, 0); out.row = row("Your gun"); out.seen = !HEIST.gun.hidden; PLACE.uses.find(u => u.name === "Your gun").go(); S(1); }); // prettier-ignore
-      return out;
+      const up = { "tamo.up": true, "tamo.won": "bought", "heist.gun": "bought", "gun.way": "bought" }, o = {}; // prettier-ignore
+      fresh(34, up); o.lost = fact("heist.again"); go("Tamo"); o.no = pickT("Here are fifteen"); endTalk(); o.laid = wait(45, () => row("Your gun")); S(4); go("Your gun"); S(1); // prettier-ignore
+      return { ...o, gun: fact("heist.gun"), has: gearHas("tack"), cells: QUEST.cells };
     });
-    say(r.pay === "bought,1,false,19" && r.steal === "stolen,1,false,34" && r.row === "Take it back" && r.seen, "the guards took it: he sells it again, or it lies on his desk", r);
+    say(r.lost && !r.no && r.laid && r.gun === "bought" && r.has && r.cells === 19, "the gun was lost: he has it again, for half", r);
   }
-  if (want("save")) {
-    const r = await run(() => {
-      fresh(5, { "tamo.won": "force", "heist.tamo": "beaten", "tamo.shown": true });
-      gearData().have.push({ id: "tackshell", n: 1, hot: "" });
-      PLAYING = true;
-      saveNow();
-      const ok = saveLoad();
-      bodyPlace(11.75, -13.6, -1.57, 0); S(2); // prettier-ignore
-      return { ok, won: fact("tamo.won"), him: fact("heist.tamo"), bag: gearData().have.map(r => r.id).join(), act: !!TAMO.act, task: gunTask() };
-    });
-    say(r.ok && r.won === "stolen" && r.him === "even" && !/tackshell/.test(r.bag) && r.act && /lift/.test(r.task), "a save from before opens, and the way down is there", r);
-  }
+  if (want("save"))
+    for (const [name, facts, place, at] of [["in the pledge", { "tamo.won": "force", "heist.tamo": "beaten", "tamo.jam": true }, "pledge", [5, 5, 0, 0, 0]], ["in his old back room", { "tamo.jam": true, "tamo.half": true }, "well", [12, -13.5, 0, 0, 0]], ["paid, not taken", { "tamo.won": "bought" }, "well", [11.7, -7.7, 0, 0, 0]]]) {
+      const r = await run(([facts, place, at]) => {
+        fresh(5, facts);
+        gearData().have.push({ id: "tackshell", n: 1, hot: "" });
+        PLAYING = true;
+        saveNow();
+        const key = Object.keys(localStorage).find(k => { try { return JSON.parse(localStorage[k]).ledger; } catch { return 0; } }), s = key && JSON.parse(localStorage[key]); // prettier-ignore
+        if (s) ((s.place = place), (s.at = at), (localStorage[key] = JSON.stringify(s)));
+        const ok = saveLoad();
+        S(3);
+        return { key, ok, id: PLACE.id, x: BODY.x, y: BODY.y, z: BODY.z, won: fact("tamo.won"), him: fact("heist.tamo"), bag: gearData().have.map(r => r.id).join(), task: gunTask(), gun: !!row("Your gun") || !!SCENES.items.tackgun.show };
+      }, [facts, place, at]); // prettier-ignore
+      say(r.key && r.ok && r.id === "well" && Math.abs(r.y) < 0.1 && !/tackshell/.test(r.bag) && (name[0] === "p" ? r.gun : !r.won), "a save from before, " + name, r);
+    }
   console.log(bad ? bad + " faults" : "all well");
   await b.close();
   process.exit(bad ? 1 : 0);

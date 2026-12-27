@@ -137,19 +137,24 @@ function runAll(it) {
 function* solidSteps() {
   SOLID.still.clear();
   let n = 0;
-  for (const r of PLACE.rooms)
+  const put = s => {
+    const k = SOLID.cell;
+    for (let i = Math.floor(s[0] / k); i <= Math.floor(s[3] / k); i++)
+      for (let j = Math.floor(s[2] / k); j <= Math.floor(s[5] / k); j++) {
+        const key = i * 4096 + j;
+        SOLID.still.has(key) ? SOLID.still.get(key).push(s) : SOLID.still.set(key, [s]);
+      }
+  };
+  for (const r of PLACE.rooms) {
+    // (what is solid and not drawn: the ground under open steps, a net you can't walk through)
+    for (const s of r.blocks || []) put([...s, 0]);
     for (const b of r.list) {
       if (!(++n % 200)) yield;
       if (!b.solid || b.gone) continue;
-      const t = boxTurn(b),
-        s = [...t.lo, ...t.hi, 0], // (the last: which call saw it, so none comes twice)
-        k = SOLID.cell;
-      for (let i = Math.floor(s[0] / k); i <= Math.floor(s[3] / k); i++)
-        for (let j = Math.floor(s[2] / k); j <= Math.floor(s[5] / k); j++) {
-          const key = i * 4096 + j;
-          SOLID.still.has(key) ? SOLID.still.get(key).push(s) : SOLID.still.set(key, [s]);
-        }
+      const t = boxTurn(b);
+      put([...t.lo, ...t.hi, 0]); // (the last: which call saw it, so none comes twice)
     }
+  }
 }
 // the solid boxes of a mover, round its own zero (o: x0 y0 z0 x1 y1 z1), each with a place to write where it is now (s)
 function moverHard(m) {

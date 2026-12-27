@@ -275,9 +275,6 @@ function manEmpty(done) {
 }
 // how you came by it, as he takes it: his words and what he thinks of it. What everybody in the bar talks about goes first: the first that is true
 const GUN_CAME = [
-  [() => fact("pledge.sethe") === "dead", "They say a woman was shot under the Exchange. Was that for this?", -2],
-  [() => fact("pledge.sethe") === "caught", "The guards took three people out of the Exchange. Was that for this?", -1],
-  [() => ["friend", "gone"].includes(fact("pledge.sethe")), "They say there were robbers, and you let them walk away. Good.", 1],
   [() => fact("story.gunHow") === "stolen", "You didn't pay for this, did you?", -1],
   [() => fact("story.gunHow") === "force", "Somebody got hurt for this, didn't they?", -2],
   [() => fact("story.gunHow") === "blackmail", "And Tamo just gave it to you? I won't ask how.", 0],
