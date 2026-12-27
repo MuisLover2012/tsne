@@ -663,7 +663,7 @@ function selfPlace(cam) {
     low = clamp(b.see.low, 0, 1),
     reach = (SELF.thigh + SELF.shin) * 0.992;
   SELF.t2 = time;
-  if (b.pose || (WHO.on && !b.stepping)) (bodySee(1), (SELF.lost = true)); // (you were put here: your feet are under you)
+  if (b.pose || WHO.on) (bodySee(1), (SELF.lost = true)); // (you were put here: your feet are under you)
   selfFeet(S, dt);
   for (const f of SELF.feet) {
     const s = f.s, sx = -q * SELF.wide * s, sz = c * SELF.wide * s, a = f.ankle; // prettier-ignore

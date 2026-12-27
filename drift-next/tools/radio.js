@@ -1,4 +1,4 @@
-// Pictures and checks of the opening at the sink: node drift-next/tools/radio.js [wide] [phone] [checks] [play] (NODE_PATH=$(npm root -g)); out: /tmp/radio
+// Pictures and checks of the opening at the sink: node drift-next/tools/radio.js [wide] [phone] [strip] [measure] [checks] [play] (NODE_PATH=$(npm root -g)); out: /tmp/radio
 require("./fast.js");
 const { chromium } = require("playwright"),
   path = require("path"),
@@ -84,60 +84,204 @@ const check = (ok, what, more = "") => (console.log((ok ? "ok   " : "FAIL ") + w
   const shot = async (p, name) => (await p.screenshot({ path: OUT + name + ".png", timeout: 110000 }), console.log("     " + OUT + name + ".png"));
   // press, and look at the moment at so many seconds after it
   const at = (p, t) => p.evaluate(t => go(t - WHO.morning.since), t);
-  const contact = (p, name) =>
-    p.evaluate(() => {
-      morningPress();
-      for (let i = 0; i < 60 && !RADIO.on; i++) go(0.02);
-      const h = HANDS.arms[1],
-        v = HAND_SPOT.press1,
-        f = h.last.f,
-        a = h.goal.at(),
-        q = [0, 1, 2].map(i => f.p[i] + f.x[i] * v[0] + f.y[i] * v[1] + f.z[i] * v[2]);
-      return { on: !!RADIO.on, d: Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]), short: h.short, t: WHO.morning.since, left: HANDS.arms[-1].short };
-    }).then(c => check(c.on && c.d < 0.015 && c.short < 0.01 && c.left < 0.01, name + ": right finger on the key, left hand stays", (c.d * 100).toFixed(2) + " cm after " + c.t.toFixed(2) + " s")); // prettier-ignore
+  // the frame you play with, as a picture
+  const play = async (p, name) => (fs.writeFileSync(OUT + name + ".png", Buffer.from((await p.evaluate(() => PLAYTEST.draw())).split(",")[1], "base64")), console.log("     " + OUT + name + ".png"));
+  // dressing at your locker: open it, put your clothes on. Pictures on the way
+  const dress = async (p, name) => {
+    const use = look =>
+      p.evaluate(look => {
+        const L = spot("locker");
+        bodyPlace(L.stand[0], L.stand[1], L.stand[2]);
+        PLAYTEST.step(0.3);
+        PLAYTEST.look(...(look ? L.hang : L.at));
+        PLAYTEST.step(0.3);
+        const said = USE ? String(val(USE.say)) : "";
+        usePress();
+        for (let i = 0; i < 60 && ACT && ACT.stage === "reach"; i++) PLAYTEST.step(0.05);
+        return said;
+      }, look);
+    const a = await use(0);
+    await p.evaluate(() => PLAYTEST.step(1.5));
+    const b = await use(1);
+    await p.evaluate(() => PLAYTEST.step(0.7));
+    await play(p, name + "-dressing");
+    await p.evaluate(() => PLAYTEST.step(3.5));
+    await play(p, name + "-dressed");
+    check(a === "Open the locker" && b === "Put your clothes on" && (await p.evaluate(() => QUEST.dressed && QUEST.step === "knock" && HANDS.wear === "day" && spot("locker").clothes.hidden)), name + ": dressed, then Hob", a + " / " + b);
+  };
   if (on("wide")) {
     const p = await open({ viewport: { width: 1600, height: 900 } });
-    await p.evaluate(() => (whoBegin(), go(1.2)));
-    await shot(p, "wide-1-rest");
-    for (const [n, x, y] of [
-      ["2-left", -3, 0],
-      ["3-right", 3, 0],
-      ["4-down", 0, 3],
-      ["5-up", 0, -3],
-    ]) {
-      await p.evaluate(([x, y]) => turn(x, y), [x, y]);
-      await shot(p, "wide-" + n);
-    }
-    await p.evaluate(() => turn(0, 0));
-    await contact(p, "wide");
-    await shot(p, "wide-6-contact");
+    await p.evaluate(() => (whoBegin(), go(0.3)));
+    await shot(p, "wide-01-head-down");
+    await p.evaluate(() => go(2.2));
+    await shot(p, "wide-02-looked-up");
+    await p.evaluate(() => morningPress());
     for (const [t, n] of [
-      [3.6, "7-clear"],
-      [4.45, "7b-letting-go"],
-      [4.9, "8-turning"],
-      [6.4, "9-maker"],
+      [0.78, "03-contact"],
+      [1.55, "04-wipe-start"],
+      [1.97, "05-wipe-half"],
+      [2.45, "06-wipe-end"],
+      [3.3, "07-back-on-rim"],
     ]) {
-      await at(p, t).catch(() => p.evaluate(() => go(1.5)));
+      await at(p, t);
       await shot(p, "wide-" + n);
     }
-    check(
-      await p.evaluate(
-        () => WHO.page === "look" && !WHO.morning && !BODY.lean && RADIO.on && !spot("radio").glass.mist && !document.pointerLockElement,
-      ),
-      "wide: ends in the maker, radio on, mouse free",
-    );
+    await p.evaluate(() => go(2.6));
+    await shot(p, "wide-08-body");
+    for (const [i, n] of [
+      [1, "09-face"],
+      [2, "10-hair"],
+      [4, "11-name"],
+    ]) {
+      await p.evaluate(i => (whoTab(i), go(2.5)), i);
+      await shot(p, "wide-" + n);
+    }
+    await p.evaluate(() => (whoTab(1), (WHO.held = {}), (WHO.turn = 1.3), go(1.5)));
+    await shot(p, "wide-12-turned");
+    await p.evaluate(() => ((WHO.held = null), go(2), whoDoes("cheek"), go(0.9)));
+    await shot(p, "wide-13-gesture");
+    await p.evaluate(() => (go(2), whoGo("from"), go(1.5)));
+    await shot(p, "wide-14-backgrounds");
+    await p.evaluate(() => (whoGo("why"), go(0.5)));
+    await shot(p, "wide-15-why");
+    await p.evaluate(() => (whoGo("owes"), go(0.5), document.querySelector("#who [data-answer]").click(), go(0.75)));
+    await shot(p, "wide-16-straightening");
+    await p.evaluate(() => {
+      for (let i = 0; i < 60 && WHO.on; i++) go(0.05);
+      PLAYTEST.step(1 / 60);
+    });
+    await play(p, "wide-17-first-play");
+    check(await p.evaluate(() => !WHO.on && PLAYING && QUEST.step === "dress" && HANDS.wear === "night" && !QUEST.dressed && !BODY.lean && RADIO.on), "wide: in your night clothes, at the sink, radio on");
+    const no = await p.evaluate(() => {
+      const D = spot("doorCell"),
+        u = PLACE.uses.find(q => q.door === D);
+      u.go();
+      PLAYTEST.step(1);
+      return { open: D.want, said: HUD.bubbles.map(b => b.text).join(" | ") };
+    });
+    check(!no.open && no.said.includes("pajamas"), "the front door stays shut in your pajamas", no.said);
+    const sv = await p.evaluate(() => {
+      const q = questSave();
+      questLoad(q);
+      const night = [QUEST.step, QUEST.dressed, HANDS.wear];
+      questLoad({ step: "mirror", dressed: true });
+      PLAYTEST.step(0.1);
+      const day = [QUEST.step, QUEST.dressed, HANDS.wear];
+      questLoad(q);
+      return { night, day };
+    });
+    check(String(sv.night) === "dress,false,night" && String(sv.day) === "knock,true,day", "saves: undressed stays so, others dressed", JSON.stringify(sv));
+    await dress(p, "wide-18");
     await p.close();
   }
   if (on("phone")) {
     const p = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    await p.evaluate(() => (whoBegin(), go(1.2)));
+    await p.evaluate(() => (whoBegin(), go(2.5)));
     await shot(p, "phone-1-rest");
-    await contact(p, "phone");
-    await shot(p, "phone-2-contact");
-    await at(p, 3.6);
-    await shot(p, "phone-3-clear");
-    await at(p, 4.9);
-    await shot(p, "phone-4-turning");
+    await p.evaluate(() => morningPress());
+    await at(p, 1.97);
+    await shot(p, "phone-2-wipe");
+    await at(p, 4.4);
+    await p.evaluate(() => go(2.6));
+    await shot(p, "phone-3-maker");
+    await p.evaluate(() => (whoTab(1), go(2.5)));
+    await shot(p, "phone-4-face");
+    await p.close();
+  }
+  if (on("strip")) {
+    const p = await open({ viewport: { width: 480, height: 270 } });
+    await p.evaluate(() => (whoBegin(true), go(3), (document.querySelector("#who").style.display = "none"), RADIO.on || radioPlay(), (WHO.morning.wiped = true)));
+    for (let i = 0; i < 8; i++) {
+      await p.evaluate(() => go(0.8));
+      await p.screenshot({ path: OUT + "strip-" + i + ".png" });
+    }
+    await p.close();
+  }
+  if (on("measure")) {
+    const p = await open({ viewport: { width: 960, height: 540 } });
+    const r = await p.evaluate(() => {
+      const d = drawFrame;
+      const out = { jump: 0, turn: 0, where: "", gap: 0, through: 9, short: 0, wipes: 0, rimOff: 0, rimDeep: 0 };
+      let eye = null,
+        way = null,
+        tag = "";
+      const see = C => {
+        const w = [Math.cos(C.yaw) * Math.cos(C.pitch), Math.sin(C.pitch), Math.sin(C.yaw) * Math.cos(C.pitch)];
+        if (eye) {
+          const j = Math.hypot(...[0, 1, 2].map(i => C.eye[i] - eye[i])),
+            a = Math.acos(clamp(vec.dot(w, way), -1, 1)) * 57.3;
+          if (j > out.jump) ((out.jump = j), (out.jat = tag + " " + (WHO.morning ? [WHO.morning.since, WHO.morning.up].map(v => v.toFixed(3)) : "")));
+          if (a > out.turn) ((out.turn = a), (out.where = tag + " " + time.toFixed(2)));
+        }
+        eye = [...C.eye];
+        way = w;
+      };
+      // every bone of both hands: how near it comes to the glass
+      const glass = () => {
+        for (const s of [-1, 1]) {
+          const h = HANDS.arms[s];
+          if (!h.goal) continue;
+          out.short = Math.max(out.short, h.short);
+          for (const n of ["palm", ...F4.flat(), "t0", "t1", "t2"]) {
+            const F = h.frames[n];
+            const q = F.p[0] - 0.009 - 11.966;
+            if (q < out.through) ((out.through = q), (out.who = s + " " + n + " " + (WHO.morning ? WHO.morning.since.toFixed(2) : "") + " k" + h.k.toFixed(2)));
+          }
+        }
+      };
+      const frame = () => {
+        time += 1 / 60;
+        if (WHO.on) (whoDraw(), WHO.on && (see(WHO_CAM), glass()));
+      };
+      const run = (s, f = () => {}) => {
+        for (let i = 0; i < s * 60 && WHO.on; i++) (frame(), f());
+      };
+      drawFrame = () => {};
+      whoBegin();
+      tag = "wake";
+      run(3);
+      tag = "press";
+      morningPress();
+      run(5, () => {
+        const h = HANDS.arms[1],
+          m = WHO.morning;
+        if (!m || !m.up2 || m.back || m.wv <= 0 || h.k < 1) return;
+        const v = HAND_SPOT.flat1,
+          f = h.last.f,
+          q = [0, 1, 2].map(i => f.p[i] + f.x[i] * v[0] + f.y[i] * v[1] + f.z[i] * v[2]);
+        out.gap = Math.max(out.gap, Math.abs(q[0] - 11.966));
+        out.wipes++;
+      });
+      tag = "maker";
+      for (const i of [0, 1, 2, 4]) (whoTab(i), run(2.5));
+      // twenty quiet seconds: the hands stay on the rim
+      tag = "idle";
+      run(20, () => {
+        const q = rim();
+        out.rimOff = Math.max(out.rimOff, q.off);
+        out.rimDeep = Math.max(out.rimDeep, q.deep);
+      });
+      tag = "gesture";
+      for (const g of ["hair", "chin", "cheek", "brow"]) (whoDoes(g), run(2.6));
+      for (const g of ["from", "why", "owes"]) (whoGo(g), run(1));
+      tag = "up";
+      whoLeave();
+      run(3);
+      drawFrame = d;
+      out.last = [...eye, way[1]];
+      tag = "play";
+      for (let i = 0; i < 90; i++) {
+        PLAYTEST.step(1 / 60);
+        see(bodyCam(1));
+        if (!i) out.first = [...bodyCam(1).eye, bodyCam(1).pitch, bodyCam(1).yaw, BODY.x, BODY.z];
+      }
+      return out;
+    });
+    console.log(JSON.stringify(r));
+    check(r.jump < 0.015 && r.turn < 1.5, "no eye jump from the start into play", (r.jump * 100).toFixed(2) + " cm, " + r.turn.toFixed(2) + " deg (" + r.where + ")");
+    check(r.wipes > 30 && r.gap < 0.01 && r.through > -0.01, "the hand lies on the glass, nothing through it", "off " + (r.gap * 100).toFixed(2) + " cm, nearest " + (r.through * 100).toFixed(2) + " cm");
+    check(r.short < 0.01, "arms never stretched", (r.short * 100).toFixed(2) + " cm short");
+    check(r.rimOff < 0.015 && r.rimDeep <= 0.0101, "hands stay on the rim for 20 s", "off " + (r.rimOff * 100).toFixed(2) + " cm, into it " + (r.rimDeep * 100).toFixed(2) + " cm");
     await p.close();
   }
   if (on("checks")) {
@@ -246,11 +390,11 @@ const check = (ok, what, more = "") => (console.log((ok ? "ok   " : "FAIL ") + w
       whoShut(false);
       whoBegin(true);
       go(0.3);
-      const skip = WHO.page === "look" && !BODY.lean && !document.pointerLockElement && !spot("radio").glass.mist;
+      const skip = WHO.page === "look" && !!BODY.lean && !document.pointerLockElement && spot("radio").glass.clear > 0.9 && HANDS.wear === "night";
       return { since, one, free, out, again, two: t, skip };
     });
     check(s.since === 0, "a click with the mouse held plays it");
-    check(s.one > 5 && s.one < 6.1 && s.free, "press to panel, mouse free", s.one.toFixed(2) + " s");
+    check(s.one > 4.3 && s.one < 4.8 && s.free, "press to panel, mouse free", s.one.toFixed(2) + " s");
     check(s.out, "Escape in the maker turns the radio off");
     check(s.again, "start over resets");
     check(s.two < 2.8, "a second press hurries", s.two.toFixed(2) + " s");
@@ -287,7 +431,7 @@ const check = (ok, what, more = "") => (console.log((ok ? "ok   " : "FAIL ") + w
     await p.evaluate(() => PLAYTEST.step(3));
     check(wash === "Wash your hands" && (await p.evaluate(() => QUEST.washed > 0 && !QUEST.busy)), "washing hands");
     await p.evaluate(() => whoOpen(null, true));
-    check(await p.evaluate(() => (go(1), WHO.page === "look" && !WHO.morning && !BODY.lean && !!RADIO.on)), "fix your hair and clothes");
+    check(await p.evaluate(() => (go(1), WHO.page === "look" && !WHO.morning && !BODY.lean && HANDS.wear === "day" && !!RADIO.on)), "fix your hair and clothes");
     await p.close();
   }
   console.log(bad ? bad + " FAILED" : "all ok");

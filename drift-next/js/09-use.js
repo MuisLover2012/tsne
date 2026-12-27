@@ -301,7 +301,7 @@ function doorUse(d) {
     touch: () => doorTouch(d, d.press ? "press" : d.open > 0.4 ? "flat" : "hook", d.locked ? 0.5 : 0.3),
     go: () => {
       const no = d.guard && !d.want && d.guard();
-      if (no) hudTell(no);
+      if (no) d.aloud ? say(youVoice(), no, 2.2) : hudTell(no);
       if (no || d.locked) return ((d.shake = 0.45), sfx("locked", d.at));
       d.want = d.want ? 0 : 1;
       sfx(d.want ? "doorOpen" : "doorShut", d.at);

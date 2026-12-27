@@ -28,21 +28,20 @@ const HOB_CALLS = [
 // The steps, in order. line: what to do now; mark: where; begin: once, as it starts; tick: every frame; done: then the next begins.
 // back: the step to start from when you come back to a save made in this one
 const STORY = [
-  // you stand before the mirror where you just made yourself (36-who), dressed. A quiet moment; down the hall Hob is on his round
+  // you straighten up from your sink where you made yourself (36c), still in your night clothes. A quiet moment; down the hall Hob is on his round
   {
-    id: "mirror",
-    line: () => (QUEST.washed || QUEST.busy === "wash" ? "A quiet morning in your room" : "A quiet morning. Wash your hands"),
-    mark: () => !QUEST.washed && spot("basin").tap,
+    id: "dress",
+    line: "Put your clothes on: they hang in your locker",
+    mark: () => val(spot("locker").at),
     begin: () => {
-      questMirror();
       const far = dx => questHall(dx);
       questBeats([
-        [6, () => QUEST.step === "mirror" && sfx("knocks", far(-7), 0.5)],
-        [7.4, () => QUEST.step === "mirror" && say(voiceAt("Hob", "down the hall", far(-7), HOB_VOICE), "Morning, Dena. It's rent day.", 2.4)],
-        [11.5, () => QUEST.step === "mirror" && sfx("doorShut", far(-7.4), 0.5)],
+        [6, () => QUEST.step === "dress" && sfx("knocks", far(-7), 0.5)],
+        [7.4, () => QUEST.step === "dress" && say(voiceAt("Hob", "down the hall", far(-7), HOB_VOICE), "Morning, Dena. It's rent day.", 2.4)],
+        [11.5, () => QUEST.step === "dress" && sfx("doorShut", far(-7.4), 0.5)],
       ]);
     },
-    done: () => (QUEST.washed ? QUEST.t > QUEST.washed + 3.5 : QUEST.t > 26),
+    done: () => QUEST.dressed && !ACT && !QUEST.busy,
   },
   {
     id: "knock",
@@ -183,7 +182,7 @@ const STORY = [
   { id: "free", line: "", begin: () => questStand() },
 ];
 // steps of older saves that are gone, and the one that stands for each now
-const STEP_WAS = { wake: "mirror", dress: "mirror" };
+const STEP_WAS = { wake: "dress", mirror: "dress" };
 let STEP_NOW = null;
 const stepNow = () => (STEP_NOW && STEP_NOW.id === QUEST.step ? STEP_NOW : (STEP_NOW = STORY.find(s => s.id === QUEST.step)));
 // begin a step
@@ -252,15 +251,10 @@ function questEvent(what, d) {
 }
 const KNOCKED = ["Not in.", "Go away. I pay tomorrow.", "...", "Wrong door, runner.", "Is that you, Hob? I'm asleep."];
 // ---- the hands-on parts of the story ----
-// stand before the tall mirror, as the builder left you (its camera eases into your own: 36-who)
-function questMirror() {
-  const M = spot("mirror");
-  if (!M.at) return;
-  const far = M.at[0] - Math.cos(M.yaw) * 1.42;
-  if (WHO.left && len2(WHO.left.x - M.at[0], WHO.left.z - M.at[2]) > 2) WHO.left = null; // (shut before you ever stood there)
-  WHO.left ? bodyPlace(WHO.left.x, WHO.left.z, WHO.left.yaw) : bodyPlace(far, M.at[2], M.yaw);
-  if (WHO.left) ((BODY.pitch = WHO.left.pitch), (WHO.ease = 1), stageNudge([M.at[0], M.at[1] + 0.24, M.at[2]], 2));
-  M.lamp.on = 1;
+// stand at your sink, as the builder left you (36c)
+function questStood() {
+  const to = WHO.left || (spot("basin").at && morningStood());
+  if (to) (bodyPlace(to.x, to.z, to.yaw), (BODY.pitch = to.pitch), (WHO.ease = 0));
   const D = PLACE.doors && PLACE.doors.bath;
   if (D) (Object.assign(D, { want: 1, open: 1 }), D.tick(0)); // (your washroom's door stands open)
   WHO.left = null;
@@ -285,6 +279,55 @@ function questWash() {
     [3.0, () => sfx("drip", at, 0.5)],
     [3.3, () => ((QUEST.busy = false), (QUEST.washed = QUEST.t))],
   ]);
+}
+// take the clothes off their hook and put them on: the hand on the cloth, the cloth comes to you, arms into the sleeves, a pull at the cuff
+function questDress() {
+  const L = spot("locker"),
+    m = L.clothes,
+    s = HANDS.arms[1].goal ? 1 : -1;
+  QUEST.busy = true;
+  sfx("cloth", null, 1);
+  if (m) handsGrab(s, m, true); // the clothes come along, hanging as they hung
+  questBeats([
+    [0.55, () => ((HANDS.hold = null), m && (m.hidden = true), (HANDS.wear = "day"), sfx("cloth", null, 0.8))],
+    [1.0, () => questCuff()],
+    [1.2, () => (QUEST.dressed = true)],
+    [2.7, () => ((QUEST.busy = false), L.door && L.door.want && ((L.door.want = 0), sfx("locked", L.door.at, 0.3)))], // prettier-ignore
+  ]);
+}
+// one arm across in front of you, and the other hand pulls its cuff straight
+function questCuff() {
+  const view = (f, r, u) => {
+      const c = Math.cos(USE_CAM.yaw),
+        q = Math.sin(USE_CAM.yaw);
+      return [c * f - q * r, u, q * f + c * r];
+    },
+    arm = () => HANDS.arms[-1].parts["fore:day"].frame,
+    cuff = () => handOut(arm(), [CUFF.at, CUFF.top, 0]); // the top of the left cuff, from the arm as it is drawn
+  // your eyes go off to the lit wall beside the locker: the dark sleeves show against it
+  const L = spot("locker");
+  bodyGaze([L.at[0] - L.n[0] * 0.5 + L.n[2] * 0.85, 1.28, L.hang[2] - L.n[0] * 0.85 - L.n[2] * 0.5], 1.4);
+  handTouch(-1, { at: () => vec.add(USE_CAM.eye, view(0.5, 0.05, -0.2)), n: [0, 1, 0], form: "loose", still: [0.3, 0.9, 0.12] }, 0.5);
+  questBeats([
+    [0.4, () => handTouch(1, { at: cuff, n: () => arm().y, form: "take", along: () => view(0.75, -0.55, 0) }, 0.42)],
+    [1.0, () => sfx("cloth", null, 0.6)],
+    [1.3, () => handFree(1, 0.42)],
+    [1.4, () => handFree(-1, 0.5)],
+  ]);
+}
+// the point on the front of a hanging thing at height y (n: the way it looks out), measured on its boxes
+function questFront(m, hang, n, y) {
+  const ax = Math.abs(n[0]) > 0.5 ? 0 : 2,
+    az = 2 - ax,
+    out = Math.sign(n[ax]),
+    p = [...hang];
+  let far = -9;
+  p[1] = y;
+  p[az] += 0.07; // (beside its opening)
+  for (const b of m ? m.list : [])
+    if (b.a[1] + m.at[1] < y && b.b[1] + m.at[1] > y && b.a[az] + m.at[az] < p[az] && b.b[az] + m.at[az] > p[az]) far = Math.max(far, out * ((out > 0 ? b.b : b.a)[ax] + m.at[ax]));
+  if (far > -9) p[ax] = out * far;
+  return p;
 }
 // where the cells lie in Hob's open hand, and what they are (a thing of 13), if he has them
 function questCells() {
@@ -336,8 +379,9 @@ function questUses() {
     U = PLACE.uses,
     can = f => () => (QUEST.on ? f() : ""); // prettier-ignore
   if (L.at) {
-    // square before the locker, so far off its face
-    const standAt = (p, d) => [L.hang[0] * Math.abs(L.n[2]) + (p[0] + L.n[0] * d) * Math.abs(L.n[0]), L.hang[2] * Math.abs(L.n[0]) + (p[2] + L.n[2] * d) * Math.abs(L.n[2])];
+    // square before the locker, so far off its face; and the front of the clothes at chest height, where your hand goes
+    const standAt = (p, d) => [L.hang[0] * Math.abs(L.n[2]) + (p[0] + L.n[0] * d) * Math.abs(L.n[0]), L.hang[2] * Math.abs(L.n[0]) + (p[2] + L.n[2] * d) * Math.abs(L.n[2])],
+      front = questFront(L.clothes, L.hang, L.n, 1.33);
     if (L.door)
       U.push({
         at: L.at,
@@ -346,7 +390,16 @@ function questUses() {
         touch: { at: handRide(L.door, L.at), n: handRide(L.door, L.n, 0), form: "hook", hold: 0.3, stand: standAt(L.at, 0.74), look: [L.hang[0], 1.3, L.hang[2]], lookFor: 1.8 },
         go: () => ((L.door.want = 1), sfx("locker", L.door.at, 0.6), sfx("cloth", L.door.at, 0.2)),
       });
+    U.push({
+      at: () => val(L.hang) || val(L.at),
+      near: 1.9,
+      say: can(() => (QUEST.busy || QUEST.dressed || (L.door && L.door.open < 0.7) ? "" : "Put your clothes on")),
+      touch: () => ({ at: front, n: L.n, form: "take", hold: 0.65, s: 1, stand: standAt(front, 0.8), look: [front[0], 1.32, front[2]], lookFor: 3.4 }),
+      go: questDress,
+    });
   }
+  if (L.clothes && PLACE.id === "berth-row") L.clothes.hidden = QUEST.on && QUEST.dressed; // (you wear them)
+  if (spot("doorCell").at) Object.assign(spot("doorCell"), { guard: () => (QUEST.on && !QUEST.dressed ? "Not in my pajamas." : ""), aloud: true });
   const basin = spot("basin");
   if (basin.water)
     U.push({
@@ -390,18 +443,23 @@ function questUses() {
 }
 // start the story from the top (the place has just been made)
 function questStart() {
-  Object.assign(QUEST, { on: true, step: "", dressed: true, washed: 0, cells: 3, showCells: 0, beats: [], calls: 0, said: 0, busy: false, pressed: false, seated: false, next: 0 }); // prettier-ignore
+  Object.assign(QUEST, { on: true, step: "", dressed: false, washed: 0, cells: 3, showCells: 0, beats: [], calls: 0, said: 0, busy: false, pressed: false, seated: false, next: 0 }); // prettier-ignore
   ledgerIn(Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => k.startsWith("you.")))); // (a new story, but still you)
   WORLD.mem = {};
   WITH.on = false;
-  HANDS.wear = "day"; // (in the clothes you chose before the mirror)
-  questGo("mirror");
+  HANDS.wear = "night"; // (you have just got up)
+  if (spot("locker").clothes) spot("locker").clothes.hidden = false;
+  questStood();
+  questGo("dress");
 }
 const questSave = () => ({ step: QUEST.step, dressed: QUEST.dressed, cells: QUEST.cells, calls: QUEST.calls });
 function questLoad(q) {
-  Object.assign(QUEST, { on: true, dressed: true, washed: 0, cells: q.cells ?? 3, showCells: 0, beats: [], calls: q.calls || 0, said: 0, busy: false, pressed: false, seated: false }); // prettier-ignore
+  // (only a save made before you were dressed puts you back in your night clothes)
+  const dressed = !((q.step === "dress" || q.step === "wake") && q.dressed === false);
+  Object.assign(QUEST, { on: true, dressed, washed: 0, cells: q.cells ?? 3, showCells: 0, beats: [], calls: q.calls || 0, said: 0, busy: false, pressed: false, seated: false }); // prettier-ignore
   WITH.on = false;
-  HANDS.wear = "day";
+  HANDS.wear = dressed ? "day" : "night";
+  if (spot("locker").clothes) spot("locker").clothes.hidden = dressed;
   const s = STORY.find(k => k.id === (STEP_WAS[q.step] || q.step)) || STORY[0];
   questGo(s.back || s.id);
 }

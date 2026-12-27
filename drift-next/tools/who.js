@@ -64,6 +64,7 @@ const root = path.resolve(__dirname, "..");
         document.querySelectorAll("[data-answer]")[1].click();
         const q = WHO.page;
         document.querySelectorAll("[data-answer]")[2].click();
+        for (let i = 0; i < 60 && WHO.on; i++) ((time += 0.05), whoQuiet()); // (you straighten up)
         const n = PLACE.movers.filter(m => m.self).length;
         PLAYTEST.step(1);
         return { q, facts: LEDGER.facts, cells: QUEST.cells, step: QUEST.step, on: WHO.on, menu: HUD.menu, playing: PLAYING, n, all: SELF.all.length, they: youThey("their"), left: PLACE.movers.filter(m => /^you\d/.test(m.name)).length };

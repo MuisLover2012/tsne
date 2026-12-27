@@ -404,7 +404,7 @@ addPlaceSteps("berth-row", function* () {
     w.box(11.91, 1.9, 10.81, 11.99, 1.93, 10.91, 15, SOFT);
     const wash = w.box(11.99, 1.885, 10.82, 12.06, 1.93, 10.9, [0.9, 1, 0.92], { glow: 0.45, solid: false });
     const bulbOver = w.lamp(12.2, 1.95, 10.86, { power: 1.2, reach: 2.6, cone: 95, dir: [0.58, -0.815, 0], c: [1, 0.94, 0.8], face: wash, fill: 0.08 });
-    modelAt(w, "toilet", 13.1, 0, 11.49, "S");
+    modelAt(w, "toilet", 13.6, 0, 11.49, "S"); // (clear of where your feet are at the sink)
     modelAt(w, "towel", 14.49, 1.3, 9.55, "E");
     // the old radio on the basin's shelf, its front to the room: its key, its needle and its dial's small warm lamp (36c-morning moves them)
     {
@@ -1132,7 +1132,7 @@ addPlaceSteps("berth-row", function* () {
       notice: [14.8, 4.4],
       desk: [13.9, 7.2],
       basin: [12.66, 10.86],
-      toilet: [13.1, 10.6],
+      toilet: [13.6, 10.6],
       knock: [13.2, 2.95], // prettier-ignore
       board: [21.1, 1],
       line1: [18.8, 2.75],

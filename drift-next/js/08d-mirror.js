@@ -5,7 +5,7 @@ const MIRROR = { far: 6, p: null, vao: null, to: [null, null], rect: [new Float3
 const MIRROR_VS = `uniform mat4 uView; uniform vec3 uAt, uX, uY; out vec2 vP;
 void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vP = q; gl_Position = uView * vec4(uAt + uX * q.x + uY * q.y, 1.); }`;
 const MIRROR_FS =
-  `in vec2 vP; uniform sampler2D uTex; uniform vec2 uSize, uHalf; uniform float uSteam, uCrack, uMist, uClear; uniform vec3 uBreath; out vec4 o;` +
+  `in vec2 vP; uniform sampler2D uTex; uniform vec2 uSize, uHalf; uniform float uSteam, uCrack, uMist, uClear; uniform vec3 uBreath; uniform vec4 uWipe, uHand; out vec4 o;` +
   NOISE_GLSL +
   `
 void main() {
@@ -38,13 +38,23 @@ void main() {
   s = mix(s, grey * .75 + vec3(.012, .013, .013), fog);
   if (uMist > 0.) { // a glass full of steam, that clears from its middle outward (36c): you are a soft shape in it
     float far = length(p / uHalf * vec2(.8, .62)) + (noise(c * 7. + seed) - .5) * .34 + (dirt - .5) * .12, r = uClear * 1.75 - .35;
-    float m = floor(smoothstep(r, r + .35, far) * uMist * 7. + .5) / 7.;
+    float m = floor(smoothstep(r, r + .35, far) * uMist * 7. + .5) / 7., drop = 0.;
+    if (uWipe.w > 0.) { // where your hand has been (from uWipe.xy across to uWipe.z, so far: uWipe.w; uHand: the arc, half the hand's width and height)
+      float v = clamp((c.x - uWipe.x) / (uWipe.z - uWipe.x), 0., uWipe.w);
+      vec2 d = abs(c + .004 - vec2(mix(uWipe.x, uWipe.z, v), uWipe.y + uHand.x * sin(3.14159 * v))) - uHand.yz + .035;
+      float sd = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - .035 + (h2(floor(p / .008) + seed + 3.) - .5) * .014;
+      if (sd < 0.) m = min(m, floor((h2(vec2(floor(c.y / .024), seed)) > .66 ? 2. : 1.) * uMist * (1. - uClear) + .5) / 7.); // a haze and thin streaks left in it
+      // a few drops at its lower edge, each with a short run under it; they dry as the steam thins
+      float col = floor(p.x / .008), low = uWipe.y - uHand.z + uHand.x * sin(3.14159 * v), under = low - p.y, run = .008 + .026 * h2(vec2(col, seed + 7.));
+      if (h2(vec2(col, seed + 5.)) > .72 && abs(c.x - mix(uWipe.x, uWipe.z, v)) < uHand.y && under > 0. && under < run) drop = uMist * (1. - uClear) * (under > run - .008 ? 1. : .4);
+    }
     if (m > 0.) {
       vec3 soft = vec3(0.);
       for (int i = 0; i < 12; i++) { float a = float(i) * 2.4, l = .004 + .0021 * float(i); soft += textureLod(uTex, at + vec2(cos(a), sin(a)) * l * vec2(uSize.y / uSize.x, 1.), 0.).rgb; }
       vec3 milk = mix(soft / 12. * 1.35, vec3(.13, .16, .165), .24) * (.93 + .14 * h2(floor(p / .008) + seed)) * (.9 + .2 * noise(c * 5. + seed));
       s = mix(s, milk, m * .93);
     }
+    if (drop > 0.) s = mix(s, grey * .8 + vec3(.14, .17, .18), drop * .8);
   }
   s = mix(s, vec3(.02), crack * .8);
   o = vec4(s, 0.);
@@ -156,6 +166,9 @@ function mirrorGlass(i) {
   gl.uniform1f(p.u.uCrack, M.crack ? 1 : 0);
   gl.uniform1f(p.u.uMist, M.mist || 0);
   gl.uniform1f(p.u.uClear, M.clear || 0);
+  const W = M.mist && M.wipe;
+  gl.uniform4f(p.u.uWipe, W ? W[0] : 0, W ? W[1] : 0, W ? W[2] : 1, W ? W[3] : 0);
+  gl.uniform4f(p.u.uHand, W ? W[4] : 0, W ? W[5] : 0, W ? W[6] : 0, 0);
   // your breath on it, when you stand near
   const e = CAM.eye,
     near = clamp(1.6 - len2(e[0] - M.at[0], e[2] - M.at[2]) * 1.9, 0, 1),

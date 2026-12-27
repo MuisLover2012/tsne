@@ -119,8 +119,6 @@ async function mirrors(b) {
     await shot("-hair");
     await p.evaluate("go(60); whoTab(1); whoTurn(0, 1); go(20)");
     await shot("-chin");
-    await p.evaluate("go(60); whoTab(3); whoTurn(4, 1); go(26)");
-    await shot("-collar");
     await p.evaluate("go(60); whoTab(1); WHO.held = {}; WHO.turn = 0.9; go(30)");
     await shot("-turned");
     await p.evaluate("WHO.held = null; WHO.turn = 0; WHO.me.fat = .8; WHO.me.curved = 1; WHO.me.h = 1.6; whoTab(0); whoChanged(); go(60)");

@@ -510,10 +510,16 @@ function playStory(o = {}) {
   try {
     if (!o.on) playFresh();
     wait(1);
-    if (is("mirror")) {
-      useAt(() => val(spot("basin").tap), "the tap");
-      until("the water, and quiet", 12, () => is("knock"));
+    if (is("dress")) {
+      // you are up in your pajamas: the front door waits, your clothes hang in the locker
+      if (HANDS.wear !== "night" || QUEST.dressed) throw new Error("you do not begin in your night clothes");
       walkTo(12.9, 8.2, 0.3, "the washroom's door");
+      walkTo(spot("locker").stand[0], spot("locker").stand[1], 0.3, "the locker");
+      useAt(() => val(spot("locker").at), "the locker's door");
+      wait(1.5);
+      useAt(() => val(spot("locker").hang), "your clothes");
+      until("you are dressed", 12, () => is("knock"));
+      if (HANDS.wear !== "day") throw new Error("dressed, and still in night clothes");
     }
     if (stop()) return done();
     if (is("knock") || is("hob")) {
