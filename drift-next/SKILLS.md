@@ -172,6 +172,12 @@ A weapon you use a lot changes in your hands. Each has its own count (`arms.tack
 
 A page with all of it, made from the tables: `node tools/overview.js OUT.html`.
 
+## Trying them (js/47b-tryskills.js)
+"Try the skills" on the start menu, and K in the test room: every skill in a list by move, mix and kind of weapon. **Try it now** begins at once with that skill, what it grew from,
+the weapon and the people it needs (`TRY_HOW`; a skill that is not in it gets one shooter, a weapon's three who stand still). N and B: the next and the one before. Or switch on any set and
+begin with those. The ship's are tried in the space fight, those of talk in the Well. All of it is lent (`tryLend`, `tryGiveBack`): your own skills and the save are never touched. A new skill comes in
+the list by itself; give it a line in `TRY_HOW` if it needs something round it. Test: `node tools/tryskills.js` (`--part 1|2|3` side by side).
+
 ## In the world (js/45-ties.js)
 - The first card comes when you have said yes to Hob: what your past made of you.
 - People notice your stage and say so. Words weigh more, a threat most of all. Feared: a guard steps aside once, and the last of a crew lays the gun down.

@@ -256,12 +256,17 @@ function* wellLane(W, holes) {
   wallLamp(w, 3.0, 1.9, { size: 1.4, c: [1, 0.58, 0.26], power: 4, reach: 6, fill: 0.35, fail: "dip", failing: 0.3 });
   wallLamp(w, 9.2, 1.9, { size: 1.4, c: [1, 0.5, 0.2], power: 3.6, reach: 6, fill: 0.35 });
   wallLamp(n, 3.2, 1.9, { size: 1.3, c: [1, 0.62, 0.3], power: 3, reach: 4.5, fill: 0.35 });
+  // the way in: a lit glass at the end of the passage, and one over the door itself
+  glassSign(s, 4.8, 1.25, 0.8, { power: 6, reach: 6.5, fill: 0.6 });
+  glassSign(n, 2.1, 2.24, 0.42);
+  // (what you see as the big doors open: the glass again, and an arrow of light down the passage)
+  glassSign(w, 1.35, 1.3, 0.62);
+  for (const [a, b, v0, v1] of [[1.78, 2.3, 1.56, 1.64], [2.3, 2.37, 1.46, 1.74], [2.37, 2.44, 1.51, 1.69], [2.44, 2.51, 1.56, 1.64]]) w(a, v0, 0.02, b, v1, 0.07, [1, 0.62, 0.24], { glow: 0.3, solid: false, lampless: true });
   streaks(w, 6.2, 2.1, 0.7, 1.3, 0.05);
   modelAt(lane, "trashPile", 5.3, 0, 6.3, "E", { solid: false, scale: 0.7 });
   modelAt(lane, "crateStack", 5.1, 0, 13.75, "S", { scale: 0.8 });
   floorPatch(lane, 4.2, 9.6, 5.2, 10.6);
   hoseCase(e, 10.6, 1.2);
-  void s;
   const porch = (W.rooms.porch = barPorch(W.movers, W.doors, { lane }));
   W.portals.push({ rooms: [lane, porch], box: [1.6, 0, 11.6, 2.6, 2.05, 12], door: W.doors.stair });
   lane.sees.push(porch, W.plaza);

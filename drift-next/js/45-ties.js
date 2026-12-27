@@ -205,7 +205,16 @@ function firstSpark() {
   dare("job");
   // (what your past made of you: the first card, so you know that this is how it goes)
   const id = Object.keys(SKILLED.free)[0];
-  if (id && !GROW.card) growShow(id, false, "What you were is still in you");
+  if (id) factSet("ties.card", 1);
+}
+// the first card, so you know that this is how it goes: not at your own door, but when you are sent for a gun and may need it, and in plain words
+const FIRST_SAY = { ram: "Slide into somebody and they fall.", iron: "You have a hook on a line. Throw it at people; it comes back to you." };
+function firstCard() {
+  const id = Object.keys(SKILLED.free)[0];
+  if (fact("ties.card") !== 1 || !id || GROW.card || TALK.on || BODY.pose || HUD.told > 0) return;
+  if (QUEST.step !== "gun" || QUEST.t < 6 || PLACE.id !== "well") return;
+  factSet("ties.card", 2);
+  growShow(id, false, `You learned this as a ${BACKGROUNDS[fact("you.from")].name.toLowerCase()}`, FIRST_SAY[id]);
 }
 // a kindness is worth as much as a pocket: being decent is a way to get somewhere, too
 onFact("*", (v, was, key) => key.startsWith("law.kind.") && v >= 1 && !(was >= 1) && dare("kind"));
@@ -249,6 +258,7 @@ function tiesTick(dt) {
   if ((TIES.t -= dt) > 0) return;
   TIES.t = 1;
   if (!TIES.first) firstSpark();
+  firstCard();
   lawArmedTick();
   stageTick();
 }
