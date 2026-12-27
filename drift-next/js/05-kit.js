@@ -470,6 +470,11 @@ function slideDoor(rooms, movers, x, z, o = {}) {
       b((q * w) / 2, 0, 0.03, q * (w / 2 + 0.14), top + 0.12, 0.05, BLACK);
       b(q * (w / 2 + 0.03), 0.1, 0.29, q * (w / 2 + 0.11), top, 0.305, [0.5, 0.48, 0.5], { wear: 1, solid: false });
       for (const y of [0.3, 1, 1.7]) b(q * (w / 2 + 0.05), y, 0.305, q * (w / 2 + 0.09), y + 0.04, 0.317, RIM, SOFT);
+      // the inside of the frame, which you have before your nose when you stand in the doorway: three worn plates, a rail to hold, a small light
+      const inside = (y0, z0, y1, z1, t, c, p) => b(q * (w / 2 - t), y0, z0, q * (w / 2 + 0.002), y1, z1, c, { solid: false, ...p });
+      for (const [y0, y1] of [[0.14, 0.7], [0.76, 1.32], [1.38, 1.94]]) inside(y0, 0.085, y1, 0.262, 0.005, [0.47, 0.43, 0.43], { wear: 1 }); // prettier-ignore
+      inside(1.0, 0.105, 1.08, 0.242, 0.013, RIM, { wear: 1 });
+      inside(1.59, 0.152, 1.7, 0.168, 0.011, [1, 0.6, 0.26], { glow: 0.16, lampless: true });
     }
     b(-w / 2, top, 0.03, w / 2, top + 0.12, 0.29, 14, { wear: 0.8 });
     b(-w / 2 - 0.14, top + 0.12, 0.05, w / 2 + 0.14, top + 0.15, 0.3, RIM, { wear: 1 });

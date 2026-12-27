@@ -11,7 +11,7 @@ function goodsRack(put, a, b, seed, cols, o = {}) {
     from = o.from || 0.02;
   for (const q of [a, b - 0.05]) put(q, 0, from, q + 0.05, 1.98, from + deep, [0.27, 0.29, 0.36], { wear: 1 });
   for (const h of o.boards || [0.12, 0.62, 1.12, 1.6]) {
-    put(a + 0.05, h, from + 0.004, b - 0.05, h + 0.03, from + deep - 0.004, [0.36, 0.25, 0.17], { solid: false, wear: 1 });
+    put(a + 0.05, h, from + 0.004, b - 0.05, h + 0.03, from + deep - 0.004, [0.36, 0.25, 0.17], { solid: h > 0.5 && h < 1.4, wear: 1 }); // (its middle boards stop you: nobody walks in among the goods)
     for (let q = a + 0.09, i = 0; q < b - 0.2; i++) {
       const k = hash(seed + i * 3.1 + h * 5),
         w = o.tall ? 0.1 : 0.09 + 0.2 * k,
