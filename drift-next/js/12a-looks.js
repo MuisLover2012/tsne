@@ -436,7 +436,7 @@ function buildChest(m, o, C, k, w) {
     const co = collar(x, y, z, a);
     if (co) return co;
     if (o.nape && y > 0.325) return null; // (a neck of its own stands in the collar: buildNape)
-    if (y > (o.bib ? 0.3 : 0.27) && oval(x, z + 0.008, neck, neck * 1.05, 2)) return y > 0.325 ? (M ? "deep" : "dim") : Math.abs(a) < 0.5 && ax > 0.012 ? "skin2" : "skin";
+    if (y > (o.bib ? 0.3 : 0.27) && oval(x, z + 0.008, neck, neck * 1.05, 2)) return (o.nape ? o.make === "own" && y > 0.312 && oval(x, z + 0.008, neck - 0.013, neck - 0.013, 2) : y > 0.325) ? (M ? "deep" : "dim") : Math.abs(a) < 0.5 && ax > 0.012 ? "skin2" : "skin";
     // the shoulders slope up into the neck
     const slope = M ? 0.334 - Math.max(0, ax - 0.06) * 0.1 - Math.max(0, ax - 0.11) * 0.12 - Math.max(0, ax - 0.15) * 0.45 + fat * (0.014 - Math.max(0, ax - 0.09) * 0.2) + (o.cape !== undefined ? 0.014 + clamp(ax - 0.08, 0, 0.12) * 0.34 : o.top === "coat" ? 0.012 : 0) : 0.35 - Math.max(0, ax - 0.045) * 0.27 - Math.max(0, ax - 0.16) * 0.35 + (o.cape !== undefined || o.top === "coat" ? 0.008 : 0),
       half = H(y),
@@ -692,7 +692,7 @@ function buildHead(m, o, C, k) {
       if (y > end && z > (y < 0.012 ? 0.035 : -0.028) && skull(x, clamp(y, 0.03, 0.1), z, y < 0.05 && ax < 0.05 ? 0.021 : 0.0165)) if (!(ax < 0.031 && y > 0.036 && y < 0.071)) return y > 0.071 && ax < 0.05 && ax > 0.03 ? null : (strand(x, z) * 5) % 3 === 0 ? "hairD" : "hair"; // prettier-ignore
     }
     // under the skull, the top of the neck goes with the head
-    if (fat > 0.25 && y < 0.03 && y > -0.028 && !skull(x, y, z, 0) && oval(x, z - 0.012, 0.05 + fat * 0.022, 0.052 + fat * 0.022, 2.3)) return y > 0.004 ? "dim" : "skin2"; // a second chin
+    if (fat > 0.25 && !o.nape && y < 0.03 && y > -0.028 && !skull(x, y, z, 0) && oval(x, z - 0.012, 0.05 + fat * 0.022, 0.052 + fat * 0.022, 2.3)) return y > 0.004 ? "dim" : "skin2"; // a second chin
     if (o.nape && y < 0.05 && !skull(x, y, z, 0)) return null; // (its neck is a part of its own: buildNape)
     if (y < 0.05 && !skull(x, y, z, 0)) return M ? (oval(x, z + 0.012, 0.054, 0.056, 2) ? "deep" : null) : oval(x, z + 0.012, 0.044, 0.046, 2) ? "dim" : null;
     if (capped) {

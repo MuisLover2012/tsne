@@ -15,6 +15,7 @@ function selfLook(w) {
     own = typeof whoLook !== "function" ? {} : WHO.on ? whoLookOf(WHO.me, night ? "night" : "day") : whoLook(night ? "night" : "day"),
     o = w === "" || night || w === "day" ? { ...own, skin: "you", bare: night } : { ...own, ...WEARS[w], fat: own.fat };
   o.make = "own";
+  o.nape = 0.036; // (your neck is a part of its own, as in 37: it leans from your collar to your skull)
   if (o.top === "coat") o.scarf = undefined;
   return o;
 }
@@ -52,6 +53,7 @@ function selfBuild(room) {
   skull("eyes", (m, o, C, k) => (buildEyes(m, C, k), (m.list = m.list.filter(b => !iris(C, b)))));
   skull("iris", (m, o, C, k) => (buildEyes(m, C, k), (m.list = m.list.filter(b => iris(C, b)))));
   skull("mouth", buildMouth);
+  add("nape", "", "nape", 0, (m, C) => ((m.ghost = 1), buildNape(m, selfLook(""), C, SELF.k)));
   for (const w in WEARS) {
     const part = f => (m, C) => f(m, selfLook(w), C); // (read again at every build: your look may have changed)
     add("chest", w, "chest", BONE.waist * k - 0.03, part((m, o, C) => buildChest(m, o, C, SELF.k, SELF.w)));
@@ -61,8 +63,8 @@ function selfBuild(room) {
       add("thigh" + s, w, "thigh" + -s, 0, part((m, o, C) => buildThigh(m, o, C, SELF.k, SELF.w, -s)));
       add("shin" + s, w, "shin" + -s, 0, part((m, o, C) => buildShin(m, o, C, SELF.k, SELF.w)));
       add("foot" + s, w, "foot" + -s, 0, (m, C) => buildFoot(m, C, SELF.k));
-      // the arms as a shadow only (you see the ones of 08b, which are drawn before your eyes)
-      add("arm" + s, w, "upperarm" + -s, 0, part((m, o, C) => ((m.ghost = 2), buildUpper(m, o, C, SELF.k, SELF.w, -s))));
+      // the arms for mirrors and shadows (you see the ones of 08b, which are drawn before your eyes; in a mirror their forearms go on from these)
+      add("arm" + s, w, "upperarm" + -s, 0, part((m, o, C) => ((m.ghost = 1), buildUpper(m, o, C, SELF.k, SELF.w, -s))));
       add("fore" + s, w, "forearm" + -s, 0, (m, C) => {
         m.ghost = 2;
         bit(m, 0, -0.12, 0, 0.09, 0.26, 0.09, C.top);
@@ -165,10 +167,11 @@ function selfArms(M, room) {
     Z = SELF.sh[2],
     f = (SELF.cf ||= { t: 0, s: { 1: [0, 0, 0], "-1": [0, 0, 0] } });
   f.t = time;
+  const inn = BODY.lean ? (0.022 + Math.max(0, X - 0.26) * 0.45) * BODY.lean.w : 0; // (leaning on your hands draws the shoulders in, broad ones more)
   for (let s = -1; s < 2; s += 2) {
     const h = HANDS.arms[s],
       S = f.s[s];
-    for (let i = 0; i < 3; i++) S[i] = M[12 + i] - M[i] * X * s + M[4 + i] * Y + M[8 + i] * Z;
+    for (let i = 0; i < 3; i++) S[i] = M[12 + i] - M[i] * (X - inn) * s + M[4 + i] * Y + M[8 + i] * Z;
     const up = ARM_OF[s > 0 ? 1 : 0];
     if (!h || !SELF.parts[up]) continue;
     const E = h.frames.fore,
@@ -601,6 +604,12 @@ function selfHead(cam, lying, room) {
     e = cam.eye,
     H = HEAD_AT;
   (vset(H.x, sy, 0, -cy), vset(H.y, -cy * sp, cp, -sy * sp), vset(H.z, cy * cp, sp, sy * cp), vset(H.p, e[0], e[1], e[2]));
+  if (SELF.look) {
+    // (looking another way than the picture: it still turns on your neck, not round the picture's eyes)
+    const N = SELF.now.N,
+      far = len2(e[0] - N[0], e[2] - N[2]);
+    ((H.p[0] = N[0] + cy * far), (H.p[2] = N[2] + sy * far));
+  }
   if (time > SELF.blink + 0.13 || time < SELF.blink - 9) SELF.blink = time + 1.6 + Math.random() * 3.6;
   const shut = time > SELF.blink ? 0.16 : 1;
   headIn(0, -0.124 * k, -0.093 * k);
@@ -614,6 +623,31 @@ function selfHead(cam, lying, room) {
   headIn(0, 0, 0.07 * k);
   headPut("head", 1, lying, room);
   for (const m of SELF.parts.head) m.ghost = 1;
+  selfNape(lying, room);
+}
+// your neck: from the middle of the skull's underside down into the collar, however the two stand to each other
+function selfNape(lying, room) {
+  const S = SELF.parts.skull[0].mat,
+    M = SELF.parts.chest[0].mat,
+    k = SELF.k,
+    a = 0.05 * SELF.hk,
+    b = -0.02 * SELF.hk,
+    x = S[12] + S[4] * a + S[8] * b,
+    y = S[13] + S[5] * a + S[9] * b,
+    z = S[14] + S[6] * a + S[10] * b,
+    dx = x - M[12] - (M[4] * 0.27 - M[8] * 0.012) * k,
+    dy = y - M[13] - (M[5] * 0.27 - M[9] * 0.012) * k,
+    dz = z - M[14] - (M[6] * 0.27 - M[10] * 0.012) * k;
+  putAt(x, y, z);
+  putUp(dx, dy, dz);
+  putAhead(M[8] + S[8], M[9] + S[9], M[10] + S[10]);
+  selfPutIn("nape", room);
+  const long = clamp(len3(dx, dy, dz) / (0.166 * k), 0.8, 1.3);
+  for (let mI = 0, mL = SELF.parts.nape; mI < mL.length; mI++) {
+    const m = mL[mI];
+    for (let i = 4; i < 7; i++) m.mat[i] *= long;
+    if (lying) m.hidden = true;
+  }
 }
 const ZERO3 = [0, 0, 0];
 // your shoulder (s: 1 right, -1 left) this frame, written into o; false if nobody has said where you are

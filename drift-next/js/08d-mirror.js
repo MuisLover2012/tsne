@@ -25,13 +25,13 @@ void main() {
   s *= vec3(.86, .93, .9) * mix(.8, 1., smoothstep(.0, .12, edge + dirt * .05));
   s = mix(s, vec3(.02, .02, .024), step(edge + .045 * (noise(c * 24. + seed) - .5) + .012 * spots, .006)); // the silver has gone along the edge
   s = mix(s, s * .55, step(.9975, spots));
-  vec2 q = floor(p / .004) * .004; // scratches: long thin ones askew, broken off here and there
+  vec2 q = floor(p / .004) * .004; // scratches: a few short thin ones askew, faint, so that they never cut through you
   float line = 0.;
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < 5; i++) {
     float f = float(i), t = h2(vec2(f, seed)) * 1.6 - .3, l = abs(q.x * cos(t) + q.y * sin(t) - (h2(vec2(seed, f)) - .5) * uHalf.x * 1.7 + .006 * sin(q.y * 9. + f));
-    line += step(l, .0021) * step(.56, noise(q * 6. + f * 7.));
+    line += step(l, .0021) * step(.7, noise(q * 6. + f * 7.));
   }
-  s += min(line, 1.) * (.012 + dot(s, vec3(.1)));
+  s += min(line, 1.) * (.006 + dot(s, vec3(.045)));
   vec3 grey = (textureLod(uTex, at + vec2(.012, .006), 0.).rgb + textureLod(uTex, at - vec2(.012, .004), 0.).rgb + textureLod(uTex, at + vec2(-.005, .014), 0.).rgb) / 3.; // what steam or grime makes of it
   float fog = clamp(uSteam * (1.25 - (p.y / uHalf.y * .5 + .5) * 1.5) + (dirt - .72) * .9 + smoothstep(.13, .0, edge) * .5 + uBreath.z * smoothstep(.1, .02, length((p - uBreath.xy) * vec2(1., 1.25)) + dirt * .02), 0., .85);
   fog = floor(fog * 7.) / 7.;

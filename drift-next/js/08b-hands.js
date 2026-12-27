@@ -378,7 +378,7 @@ function handsBuild(room) {
       },
       frames = {};
     for (const n of ["up", "fore", "palm", "t0", "t1", "t2", ...F4.flat()]) frames[n] = frameKept();
-    for (const w in WEARS) for (const n of ["up", "fore"]) Object.assign(add(n + ":" + w), { frame: frames[n], wear: w });
+    for (const w in WEARS) for (const n of ["up", "fore"]) Object.assign(add(n + ":" + w), { frame: frames[n], wear: w, ghost: n === "up" ? -2 : 0 }); // (in a mirror your upper arms are those of 08c, that sit in your shoulders)
     Object.assign(add("wrist"), { frame: frames.fore, wear: "" });
     for (const n in CARVED) if (CARVED[n][0] !== -s) Object.assign(add(n), { frame: CARVED[n][0] ? GUN.G : frames.palm, wear: "", shape: n }); // prettier-ignore
     handsShape(parts, s);

@@ -46,7 +46,7 @@ void partLook() {
   int k = int(aFlatPart.w * 255. + .5); vec4 e = vec4(uEye, 1.), is = PT[k].is;
   uModel = transpose(mat4(PT[k].r0, PT[k].r1, PT[k].r2, vec4(0., 0., 0., 1.))); uModelWas = transpose(mat4(PT[k].w0, PT[k].w1, PT[k].w2, vec4(0., 0., 0., 1.)));
   uFrom = vec3(dot(PT[k].i0, e), dot(PT[k].i1, e), dot(PT[k].i2, e));
-  inRoom = int(is.y); ghost = is.z > 1.5 || (uGlass == 0 && is.z > .5); held = is.z < -.5 && uGlass == 0; away = is.x > 1.5 || (uWant >= 0 && int(is.x) != uWant);
+  inRoom = int(is.y); ghost = is.z > 1.5 || (uGlass == 0 && is.z > .5) || (uGlass == 1 && is.z < -1.5); held = is.z < -.5 && is.z > -1.5 && uGlass == 0; away = is.x > 1.5 || (uWant >= 0 && int(is.x) != uWant);
 }
 `;
 // only how deep everything is (06 draws this first, so that no point of a wall is lit that something stands before). The places must come out to the last
