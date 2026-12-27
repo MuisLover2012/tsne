@@ -375,7 +375,7 @@ addPlace("flight", () => shipPlace({ raid: "first", ready: () => (helmReady(PLAC
 // the old game's units, crossing like a gyroscope; a round core with amber lights and cyan reactor light; six spokes; the loading bay on struts under
 // her. Built CONCORD_UNIT times that size (rings of 1500 m here). M.concord is all of it; M.concordParts { body, ringA, ringB, swarm } lets them move =====
 const CONCORD_UNIT = 1500 / 900, CONCORD_BAY = [-680, -1150, 300]; // prettier-ignore
-const CONCORD_PALE = [0.54, 0.64, 0.73], CONCORD_MID = [0.33, 0.42, 0.53], CONCORD_DEEP = [0.2, 0.24, 0.34], CONCORD_RIB = [0.78, 0.82, 0.84], CONCORD_RUST = [0.48, 0.27, 0.18]; // prettier-ignore
+const CONCORD_PALE = [0.62, 0.65, 0.69], CONCORD_MID = [0.38, 0.42, 0.48], CONCORD_DEEP = [0.22, 0.24, 0.3], CONCORD_RIB = [0.78, 0.82, 0.84], CONCORD_RUST = [0.48, 0.27, 0.18]; // prettier-ignore
 const CONCORD_LAMP = [[1, 0.72, 0.34], [0.45, 0.93, 0.97], [0.95, 0.3, 0.2], [0.93, 0.95, 0.96]]; // prettier-ignore (amber, cyan, red, white)
 // two turns, one after the other (b first)
 const concordTurn = (a, b) => [

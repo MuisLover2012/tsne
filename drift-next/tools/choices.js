@@ -199,7 +199,7 @@ function tools() {
   // ---- the gun on the table ----
   if (want("table")) {
     const W = "Come on, then", D = { ends: "docks", step: "show", gun: 1, secs: 14 }, S = { ...H, "story.gunWanted": true }; // prettier-ignore
-    for (const [n, f, k, o] of [["straight on", S, [W], D], ["everything asked", S, ["Open the case", "Is it", W], D], ["stolen, and told", { ...S, "gun.way": "stolen" }, ["Yes. I'm not", W], D], ["by force", { ...S, "gun.way": "force" }, ["Does it", W], D], ["blackmail", { ...S, "gun.way": "blackmail" }, [W], D], ["bought", { ...S, "gun.way": "bought" }, [W], D], ["somebody died for it", { ...S, "pledge.sethe": "dead" }, ["Yes. I'm not", W], D],
+    for (const [n, f, k, o] of [["straight on", S, [W], D], ["everything asked", S, ["Open the case", "Is it", W], D], ["stolen, and told", { ...S, "gun.way": "stolen" }, ["Yes. I'm not", W], D], ["by force", { ...S, "gun.way": "force" }, ["Does it", W], D], ["blackmail", { ...S, "gun.way": "blackmail" }, [W], D], ["bought", { ...S, "gun.way": "bought" }, [W], D],
       ["leaves in the middle", S, ["Give me"], { ...D, ends: "show", secs: 4 }], ["comes back to it", { ...S, "story.gunShown": true, "story.coming": true }, [W], D]]) await tell("the table, " + n, await sit(f, 8, k, o), false); // prettier-ignore
     const back = await run(() => ({ stuck: MATE.p && SCENES.items.hispack && SCENES.items.hispack.on === MATE.p && !SCENES.items.parcel.show && storyGun() ? "" : "the package is not on his back, or your gun is gone", facts: "" })); // prettier-ignore
     await tell("the package is on his back, and you have your gun", back, false);

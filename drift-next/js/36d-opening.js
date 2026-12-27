@@ -89,7 +89,7 @@ function openingSpace() {
   for (const i of [0, 2, 4, 5]) beams.push(M.passers[i].p);
   const lights = [
     { at: [0, 0, 0], c: [1.5, 0.8, 0.3], reach: 1500, size: 0.01 }, // the warm light at her core
-    { at: [-7000, 5000, 6000], c: [0.75, 0.95, 1.35], reach: 23000, size: 0.01 }, // and the pale light she stands in
+    { at: [-7000, 5000, 6000], c: [0.9, 0.98, 1.12], reach: 23000, size: 0.01 }, // and the pale light she stands in
     { at: [5000, -1500, 8000], c: [0.25, 0.34, 0.55], reach: 20000, size: 0.01 },
     { at: [OPEN_WIN[0] + 1, OPEN_WIN[1], OPEN_WIN[2] + 2], c: [1.3, 0.7, 0.3], reach: 16, size: 0.01 },
     { at: D.map((v, i) => v + M.worker[i]), c: [1.5, 1, 0.5], reach: 14, size: 0.01 },

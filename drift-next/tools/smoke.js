@@ -603,9 +603,8 @@ function playStory(o = {}) {
     walkTo(...front(lift.panel, 0.55), 0.3, "the lift panel");
     useAt(val(lift.panel.at), "the panel");
     until("the ride down to the Well", 45, () => is("well"));
-    const b = spot("bar").at;
     log.push("out of the lift, and down both flights to the bar");
-    go([50, 1.7], [31.2, 1.7], [24.4, 0.6], [b[0] + 1.1, b[2]]);
+    go([50, 1.7], [31.2, 1.7], [24.4, 0.6], [7.1, 1.7]);
     useAt([6, 1.2, 1.78], "the big door");
     wait(2.4);
     log.push("through the passage to the porch, and into the bar");
@@ -828,6 +827,22 @@ async function stories(page, ready) {
     report(!d.length && b.ok, "start over from the end card: all as new, and it plays through again", [...d, ...why(b)]);
   }
   await p.close();
+  // the film before a new game: its words come, one key ends it, and nothing of it stays; "Start over" has it too
+  const f = await page();
+  await ready(f);
+  const film = await f.evaluate(() => {
+    const press = () => (dispatchEvent(new KeyboardEvent("keydown", { code: "Space" })), dispatchEvent(new KeyboardEvent("keyup", { code: "Space" })));
+    clickRow("Start");
+    for (let i = 0; i < 80 && OPENING.t < 3; i++) SMOKE.step(3);
+    const on = OPENING.on, t = OPENING.t; // prettier-ignore
+    press();
+    for (let i = 0; i < 40 && OPENING.on; i++) SMOKE.step(3);
+    SMOKE.step(10);
+    return { on, t, over: !OPENING.on, who: WHO.on, page: WHO.page, since: WHO.morning && WHO.morning.since, space: !!PLACE.space, out: !!STAGE.sp.on };
+  });
+  const good = film.on && film.t > 2 && film.over && film.who && film.page === "radio" && film.since < 0 && !film.space && !film.out;
+  report(good, "the opening film plays, one key skips it, and the washroom begins clean", good ? [] : [JSON.stringify(film)]);
+  await f.close();
   // 2: save in the middle, load the page again, go on
   for (const at of ["knock", "lift", "gun"]) {
     p = await page();
