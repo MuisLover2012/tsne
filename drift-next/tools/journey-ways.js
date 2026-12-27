@@ -231,8 +231,9 @@ function TOOLS() {
     if (!fact("tamo.asked")) J.hatch("Let me think");
     bodyPlace(26.4, -24.2, 0, 0);
     J.until("one of them to tell", 60, () => HEIST.mode === "shout" || (TALK.on && J.talk("No")));
-    J.until("the guards", 90, () => LAW.mode === "stop" && TALK.on);
-    J.talk(pick);
+    // (they may beat you down there before the guards ask you anything: the cell either way)
+    J.until("the guards", 90, () => PLACE.id === "cell" || (LAW.mode === "stop" && TALK.on));
+    if (PLACE.id !== "cell" && !LAW.fade) J.talk(pick);
   };
   J.cell = () => {
     J.until("the cell", 15, () => PLACE.id === "cell" && PLAYING && !LAW.fade);
@@ -553,7 +554,7 @@ module.exports = {
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["I was a guard", "I'm in", "No. Where", "I'll get it"]],
       ["out to the Well", () => J.leave()],
-      ["asks the beggar", () => J.ask("hale", "Ask about Tamo", "What did he do", "Thank you")],
+      ["asks the beggar", () => J.ask("hale", "Ask about Tamo", "What did you know", "Thank you")],
       ["down in the store, caught", a => J.caught(a), "All right. I'll come"],
       ["the cell, a night", () => J.cell()],
       ["the Exchange: what he heard", () => (factSet("heist.letter", true), J.deal("I found this letter"))],
