@@ -41,19 +41,19 @@ const STORY = [
         [11.5, () => QUEST.step === "dress" && sfx("doorShut", far(-7.4), 0.5)],
       ]);
     },
-    done: () => QUEST.dressed && !ACT && !QUEST.busy,
+    done: () => QUEST.dressed, // (while you still pull your cuff straight: his knock comes as you finish)
   },
   {
     id: "knock",
     line: () => (QUEST.calls ? "Hob is at your door: open it" : "A quiet morning in your room"),
     mark: () => QUEST.calls && vec.add(spot("doorCell").at, [0, 1.3, 0]),
     begin: () => {
-      QUEST.next = 0.6;
+      QUEST.next = 0;
       QUEST.calls = 0;
-      // (he comes from the last door he knocked at, not from the far end of the hall)
+      // (you are dressed and he is there: behind your shut door nobody sees him come)
       const h = hobMan(),
         k = spot("knock");
-      if (h && !spot("doorCell").want && len2(h.at[0] - k[0], h.at[2] - k[1]) > 6) personPlace(h, k[0] - 4.5, 1.7, 0);
+      if (h && !spot("doorCell").want && len2(h.at[0] - k[0], h.at[2] - k[1]) > 0.4) personPlace(h, k[0], k[1], k[2] ?? Math.PI / 2);
     },
     tick: dt => {
       // he comes to your door, knocks, calls, and tries again when you let him wait
