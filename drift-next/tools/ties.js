@@ -132,17 +132,23 @@ const TESTS = {
     S(9);
     return [was > 0 && !TALK.on && !lawHeat() && gearHas("arm.skip") === 1 && !gearHeld(), was, lawHeat(), gearHeld()];
   },
-  "the first card, about what your past made of you, comes when you have said yes to Hob"() {
+  "the first card, about what your past made of you, waits until you are sent for a gun and are in the Well"() {
+    const mine = { "skills.mine": { got: ["ram"], free: ["ram"] } };
     begin("berth-row", [14, 7, 1]);
-    LEDGER.facts = { ...LEDGER.facts, "skills.mine": { got: ["ram"], free: ["ram"] } };
+    LEDGER.facts = { ...LEDGER.facts, ...mine };
     QUEST.step = "lift";
     QUEST.t = 0;
-    for (let i = 0; i < 90 && !GROW.card; i++) S(0.1);
+    S(9);
+    const early = !!GROW.card || fact("ties.card") !== 1;
+    begin("well");
+    LEDGER.facts = { ...LEDGER.facts, ...mine, "ties.card": 1, "you.from": "hauler" };
+    QUEST.step = "gun";
+    QUEST.t = 0;
+    for (let i = 0; i < 120 && !GROW.card; i++) S(0.1);
     return [
-      GROW.card && /still in you/.test(GROW.el.textContent) && leanOf("endure.low") >= 2,
+      !early && GROW.card && /Slide into somebody/.test(GROW.el.textContent),
       GROW.el && GROW.el.textContent.slice(0, 60),
-      leanOf("endure.low"),
-      !!GROW.card,
+      [early, !!GROW.card],
     ];
   },
   "people say something when you have become somebody, once"() {

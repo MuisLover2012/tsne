@@ -180,6 +180,7 @@ Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `
 
 - **Your figure has a neck** (27 Dec): `nape` in a look (37's `viewLook` gives it, 0.036) makes the neck that much longer, a part of its own (`buildNape`, 12a) that leans with the head; the head then nods from the top of it and the chin stays off the collar. Nobody else has one.
 - **Little room** (a lift, a wall at your back): looking down, the outside eye goes up only as far as the roof lets it and stays behind you (`VIEW.rise`); close behind you it is also closer beside you. Only when you would be out of its picture (`viewHolds`: back right against a wall, looking ahead) it goes into your own eyes (`VIEW.near`, 0 to 1). Your own hands and headless body are drawn only when the eye is really in your head.
+- **Close up** (27 Dec, from the playtest): light on skin has a soft ceiling (03-shaders, after the lamps), so a face right under a lamp stays a face. The middle boards of a `goodsRack` are solid: your eyes cannot go in among the goods. The inside of a `slideDoor` frame has worn plates and a small light, for when you stand against it.
 - **Sitting** is read from the set movement every frame (`viewSits`: 0 to 1 down, the seat is the key where the hips are lowest), so it does not matter when you go outside. Your figure sits clear of the back rest (`viewSeatClear`). Heights are in the world. Test: `tools/feel.js --only sit,lift,outside`.
 
 ### Three new looks, the shop and the tree (UI thread, 24 Dec)

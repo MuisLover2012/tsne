@@ -555,6 +555,12 @@ function playStory(o = {}) {
       for (const [x, z] of pts) if (PLAYTEST.walk(x, z) !== true && !HUD.end) throw new Error(`stuck in ${PLACE.id} on the way to ${x}, ${z} at ${BODY.x.toFixed(1)}, ${BODY.y.toFixed(1)}, ${BODY.z.toFixed(1)}`); // prettier-ignore
     };
     const door = d => () => val(PLACE.uses.find(u => u.door === PLACE.doors[d]).at);
+    // a door of the small rooms: it opens by itself as you walk up to it, or else by hand
+    const through = (d, what) => {
+      wait(0.5);
+      if (!PLACE.doors[d].want) (PLAYTEST.look(...door(d)()), wait(0.5));
+      if (!PLACE.doors[d].want) useAt(door(d), what);
+    };
     // his questions, then "come back with a gun"; the gun on his table, and he comes along (every answer: tools/choices.js)
     const hear = step => {
       until("the man to speak", 75, () => TALK.on);
@@ -567,25 +573,29 @@ function playStory(o = {}) {
     };
     const toWell = () => {
         go([3.4, 7.3], [2.2, 7.8]);
-        if (!LOCK.on && !PLACE.doors.street.want) useAt(door("street"), "the bar's door");
+        through("street", "the bar's door");
         wait(1.2);
         go([2.1, 10.5]);
-        if (!LOCK.on && !PLACE.doors.stair.want) useAt(door("stair"), "the porch's door to the Well");
+        through("stair", "the porch's door to the Well");
         until("the Well", 15, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
         go([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
         if (!PLACE.movers.find(m => m.name === "bigA").want) useAt([5.76, 1.2, 1.78], "the big door from inside");
         wait(2.4);
         go([8, 1.8]);
       },
-      toBar = () => {
+      // (the doors of the small rooms open by themselves as you walk up)
+      toPorch = () => {
         go([7.1, 1.7]);
         if (!PLACE.movers.find(m => m.name === "bigA").want) useAt([6, 1.2, 1.78], "the big door");
         wait(2.4);
         go([4.8, 1.8], [4.8, 12.9], [2.2, 13]);
-        if (!LOCK.on && !PLACE.doors.stair.want) useAt(door("stair"), "the stair door");
+        through("stair", "the stair door");
         wait(1.2);
         go([2.1, 10.3]);
-        if (!LOCK.on && !PLACE.doors.street.want) useAt(door("street"), "the porch's other door");
+        through("street", "the porch's other door");
+      },
+      toBar = () => {
+        toPorch();
         until("the bar", 12, () => is("show") && PLACE.id === "bar" && PLACE.doors.street.open > 0.9);
         go([2.1, 8.2], [4.1, 7.1]);
       };
@@ -604,24 +614,18 @@ function playStory(o = {}) {
     useAt(val(lift.panel.at), "the panel");
     until("the ride down to the Well", 45, () => is("well"));
     log.push("out of the lift, and down both flights to the bar");
-    go([50, 1.7], [31.2, 1.7], [24.4, 0.6], [7.1, 1.7]);
-    useAt([6, 1.2, 1.78], "the big door");
-    wait(2.4);
+    go([50, 1.7], [31.2, 1.7], [24.4, 0.6]);
     log.push("through the passage to the porch, and into the bar");
-    go([4.8, 1.8], [4.8, 12.9], [2.2, 13]);
-    if (!LOCK.on && !PLACE.doors.stair.want) useAt(door("stair"), "the stair door");
-    wait(1.2);
-    go([2.1, 10.3]);
-    if (!LOCK.on && !PLACE.doors.street.want) useAt(door("street"), "the porch's other door");
+    toPorch();
     until("the bar", 12, () => (is("wait") || is("bar")) && PLACE.doors.street.open > 0.9);
     go([2.1, 8.2], [4.1, 7.1]);
     if (o.back) {
       // turn round, and all the way back to Berth Row
       go([2.2, 7.8]);
-      if (!LOCK.on && !PLACE.doors.street.want) useAt(door("street"), "the bar's door");
+      through("street", "the bar's door");
       wait(1.2);
       go([2.1, 10.4]);
-      if (!LOCK.on && !PLACE.doors.stair.want) useAt(door("stair"), "the porch's door to the Well");
+      through("stair", "the porch's door to the Well");
       until("the Well", 12, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
       go([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
       if (!PLACE.movers.find(m => m.name === "bigA").want) useAt([5.76, 1.2, 1.78], "the big door from inside");
@@ -698,7 +702,7 @@ function playStory(o = {}) {
     // he walks with you: measured every tick from here on (he is never before you while you walk, never jumps, keeps up)
     const M = (o.man = { n: 0, front: 0, far: 0, jump: 0 }),
       old = mateTick;
-    let was = null, turned = 0, yaw = 0; // prettier-ignore
+    let was = null, turned = 0, yaw = 0, place = PLACE.id; // prettier-ignore
     mateTick = dt => {
       old(dt);
       const m = MATE.p,
@@ -711,16 +715,18 @@ function playStory(o = {}) {
       if (Math.hypot(BODY.vx, BODY.vz) > 0.5 && Math.abs(turnTo(BODY.yaw, Math.atan2(z, x))) < 0.6 && d < 4 && turned < 0) M.front++;
       M.far = Math.max(M.far, d);
       // (from one place to the next your own spot moves on as well: he is measured from you)
-      const j = was ? Math.hypot(x - was[0], z - was[1]) : 0;
+      // (and as the places change he waits a few ticks while you walk on: up to 0.1 m)
+      const j = (was ? Math.hypot(x - was[0], z - was[1]) : 0) - (PLACE.id === place ? 0 : 0.1);
+      place = PLACE.id;
       if (j > M.jump) ((M.jump = j), (M.where = `${PLACE.id} ${BODY.x.toFixed(1)}, ${BODY.z.toFixed(1)}`));
       was = [x, z];
     };
     log.push("back through the porch and the passage with him, and over the plaza to the docks' door");
     go([3.4, 7.3], [2.2, 7.8]);
-    if (!LOCK.on && !PLACE.doors.street.want) useAt(door("street"), "the bar's door");
+    through("street", "the bar's door");
     wait(1.2);
     go([2.1, 10.5]);
-    if (!LOCK.on && !PLACE.doors.stair.want) useAt(door("stair"), "the porch's door to the Well");
+    through("stair", "the porch's door to the Well");
     until("the Well with him", 15, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
     go([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
     if (!PLACE.movers.find(m => m.name === "bigA").want) useAt([5.76, 1.2, 1.78], "the big door from inside");
@@ -729,7 +735,7 @@ function playStory(o = {}) {
     if (!LOCK.on && !PLACE.doors.dock.want) useAt(door("dock"), "the door to the docks");
     wait(1.2);
     go([36.4, -3.15]);
-    if (!LOCK.on && PLACE.id === "well" && !PLACE.doors.quay.want) useAt(door("quay"), "the lock's other door");
+    through("quay", "the lock's other door");
     until("the docks", 20, () => PLACE.id === "docks" && PLACE.doors.quay.open > 0.9);
     log.push("over the quay, past the gate, aboard");
     go([-45, 13.5], [-33.2, 13.2]);
