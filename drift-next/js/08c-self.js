@@ -475,7 +475,7 @@ function selfHeld(cam) {
   return null;
 }
 // neck under your eyes, trunk from there to where the hips are held
-function selfHang(S, h, ex, ey, ez, cam) {
+function selfHeldTrunk(S, h, ex, ey, ez, cam) {
   const back = NECK.ahead + NECK.back * 0.6 * smooth(clamp((-cam.pitch - 0.3) / 0.75, 0, 1));
   S.flat = 0;
   S.yaw = S.hipYaw = h.yaw;
@@ -507,7 +507,7 @@ function selfStand(cam) {
   S.done = true;
   S.held = held;
   S.mode = held ? "held" : b.pose && b.pose.legs ? "keys" : "walk";
-  if (held) return selfHang(S, held, ex, ey, ez, cam);
+  if (held) return selfHeldTrunk(S, held, ex, ey, ez, cam);
   const busy = (FIGHT.on && typeof gunNow === "function" && GUN.id && gunNow()) || (HANDS.arms[1] && (HANDS.arms[1].goal || HANDS.arms[-1].goal));
   // your hips follow your eyes: at once as you walk; standing, only when you have turned well away, with small steps
   const turn = turnTo(b.hip ?? b.yaw, b.yaw),
