@@ -156,22 +156,129 @@ const RIG = (() => {
       for (const a in parts) for (const b in Q) { const u = between(parts[a], Q[b]); if (u.d > MOST.in) note(p.id, `${a} in ${q.id}'s ${b}`, u.d * 100, u.at, MOST.in * 100); } // prettier-ignore
     }
   }
+  // nothing jumps: a hand, a foot or a head that goes further in one frame than a body can (and the body itself did not)
+  const last = new Map();
+  function jumps() {
+    for (const p of PEOPLE) {
+      if (!whole(p)) continue;
+      const spots = [p.arms[0].wr, p.arms[1].wr, p.feet[0].ankle, p.feet[1].ankle, p.neck.p, p.arms[0].el, p.arms[1].el], old = last.get(p); // prettier-ignore
+      if (old && Math.hypot(p.pos[0] - old[21], p.pos[2] - old[22]) < 0.1 && old[23] === p.base)
+        for (let i = 0; i < 7; i++) { const d = Math.hypot(spots[i][0] - old[i * 3], spots[i][1] - old[i * 3 + 1], spots[i][2] - old[i * 3 + 2]); if (d > (i < 2 ? 0.28 : 0.2)) note(p.id, `${["left hand", "right hand", "left foot", "right foot", "head", "left elbow", "right elbow"][i]} jumps`, d * 100, spots[i], 10); } // prettier-ignore
+      last.set(p, [...spots.flatMap(v => [v[0], v[1], v[2]]), p.pos[0], p.pos[2], p.base]);
+    }
+  }
   // everybody of a place for some seconds, looked at `rate` times a second
   function place(id, secs = 12, rate = 2) {
+    const talks = id.startsWith("talk:"); // (with everybody of the place in turn: you before them, and what they do as they speak)
     where = id;
     PLAYTEST.hold();
-    placeStart(id);
+    id.startsWith("grand:") ? grandTry(id.slice(6)) : placeStart(id.replace("talk:", ""));
     PLAYING = true;
     HUD.menu = null;
     now = 0;
+    if (talks) {
+      const T = { start: "a", nodes: { a: { say: ["One line, and a longer one after it, to have something to do with the hands."], opts: [["Yes", "b"], ["No", "b"]] }, b: { say: ["Good. That was all of it."] } } };
+      run(0.5);
+      for (const p of PEOPLE.filter(whole)) {
+        const y = p.yaw, x = p.pos[0] + Math.cos(y) * 1.1, z = p.pos[2] + Math.sin(y) * 1.1; // prettier-ignore
+        if (TALK.on) ((TALK.done = null), talkShut());
+        bodyPlace(x, z, y + Math.PI);
+        BODY.y = p.base;
+        talkOpen(p, T);
+        for (let i = 0; i < 150; i++) {
+          tick(1 / 60);
+          if (i === 90) talkPick(0);
+          now = i / 60;
+          if (i > 1) jumps();
+          if (i % 20 === 10 && whole(p)) person(p);
+        }
+      }
+      if (TALK.on) ((TALK.done = null), talkShut());
+      return PEOPLE.filter(whole).length;
+    }
     const every = Math.round(60 / rate);
     for (let i = 0; i < secs * 60; i++) {
       tick(1 / 60);
       now = i / 60;
+      if (i > 30) jumps();
       if (i > 30 && i % every === 0) for (const p of PEOPLE) if (whole(p)) person(p);
     }
     return PEOPLE.filter(whole).length;
   }
+  // ---- you ----
+  // your own parts as they are this frame, by the names a person's have (left is 1 there)
+  function yours() {
+    const o = {}, put = (n, l) => { const m = l && l.find(m => !m.hidden && m.list.length); m && (o[n] = m); }; // prettier-ignore
+    put("head", SELF.parts.skull);
+    for (const n of ["nape", "chest"]) put(n, SELF.parts[n]);
+    put("pelvis", SELF.parts.hips);
+    for (const s of [-1, 1]) {
+      for (const n of ["thigh", "shin", "foot"]) put(n + -s, SELF.parts[n + s]);
+      put("upperarm" + -s, SELF.parts["arm" + s]);
+      const h = HANDS.arms[s];
+      for (const [n, m] of [["forearm" + -s, h.parts["fore:" + HANDS.wear]], ["hand" + -s, h.parts[h.shape]]]) {
+        if (!m || m.hidden || !m.list.length) continue;
+        // (they are drawn as seen from your eye: here is where they are in the room)
+        const w = { list: m.list, name: m.name, wear: m.wear, shape: m.shape, mat: new Float32Array(16) }, F = m.frame; // prettier-ignore
+        for (let i = 0; i < 3; i++) ((w.mat[i] = F.x[i]), (w.mat[4 + i] = F.y[i]), (w.mat[8 + i] = F.z[i]), (w.mat[12 + i] = F.p[i]));
+        o[n] = w;
+      }
+    }
+    return o;
+  }
+  // you as you see yourself (and mirrors do), then you from outside
+  function you(what) {
+    if (SET.third) return void (VIEW.live && VIEW.p && !VIEW.p.hidden && person(VIEW.p));
+    const at = "you, " + what, keep = shots; // prettier-ignore
+    shots = false;
+    body(at, yours(), { arms: false });
+    for (const s of [-1, 1]) {
+      const h = HANDS.arms[s], n = s > 0 ? "R" : "L", b = bend(h.frames.fore.x, h.last.f.x); // prettier-ignore
+      if (b > MOST.wrist) note(at, `wrist ${n} bent`, b, h.last.f.p, MOST.wrist, "deg");
+      if (h.goal && h.k >= 1 && h.short > MOST.hand) note(at, `hand ${n} off what it holds`, h.short * 100, h.last.f.p, MOST.hand * 100);
+    }
+    shots = keep;
+  }
+  // everything you do with your body, from inside and from outside. Each: [place, name, what is pressed, looking up or down, seconds, first]
+  const DO = [
+    ["berth-row", "standing", "", 0, 1.5], ["berth-row", "looking down", "", -1.2, 1.5], ["berth-row", "looking up", "", 1, 1.5], ["berth-row", "walking", "KeyW", -0.5, 2], ["berth-row", "backwards", "KeyS", -0.5, 1.5], ["berth-row", "sideways", "KeyA", -0.5, 1.2],
+    ["berth-row", "running", "KeyW ShiftLeft", -0.4, 2], ["berth-row", "low", "KeyC", -0.6, 1.5], ["berth-row", "low and walking", "KeyC KeyW", -0.6, 2], ["arena", "with a gun", "", -0.2, 2], ["arena", "walking with a gun", "KeyW", -0.4, 1.5], ["arena", "low with a gun", "KeyC", -0.4, 1.5],
+    ["ship", "at the helm", "", -0.3, 3, "helm"], ["bar", "at the card table", "", -0.5, 3, "Sit"], ["gather", "at her table", "", -0.4, 4, "Sit"], ["outside", "in the suit", "", -0.6, 3], ["adrift", "strapped in", "", -0.5, 3],
+  ]; // prettier-ignore
+  function own(from) {
+    where = "you";
+    let had = ""; // prettier-ignore
+    for (const [pl, name, keys, pitch, secs, first] of DO.slice(from[0], from[1])) {
+      for (const out of [false, true]) {
+        if (pl !== had || first) (PLAYTEST.hold(), placeStart(pl), (PLAYING = true), (HUD.menu = null), run(0.5));
+        had = first ? "" : pl;
+        if (first) {
+          let u;
+          for (let n = 0; n < 12 && !u; n++) (n && run(0.5), (u = PLACE.uses.find(u => new RegExp(first, "i").test(String(val(u.say) || ""))))); // (a table may have to be laid first)
+          u ? (u.go || u.use || u.act)() : note(name, "nothing to sit on", 99, null, 1);
+        }
+        SET.third = out;
+        PLAYTEST.hold(keys);
+        BODY.pitch = pitch;
+        now = 0;
+        for (let i = 0; i < secs * 60; i++) {
+          tick(1 / 60);
+          now = i / 60;
+          if (first && TALK.on) break;
+          time += 1 / 60;
+          const c = bodyCam(1);
+          (useLook(c), handsPlace(c), selfPlace(c));
+          if (out) viewPlace(c);
+          if (i % 8 === 0) you(name, c);
+        }
+        PLAYTEST.hold();
+        SET.third = false;
+        for (const k in worst) if (k.startsWith(VIEW.p ? VIEW.p.id + " |" : "?")) ((worst["you from outside, " + name + k.slice(VIEW.p.id.length)] = worst[k]), delete worst[k]);
+      }
+    }
+    return 1;
+  }
+  const run = s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }; // prettier-ignore
   // what was found since last time, worst first, the pictures on one sheet
   function told() {
     const rows = Object.entries(worst).filter(r => r[1].n > 1 || r[1].v > r[1].most * 2).sort((a, b) => b[1].v / b[1].most - a[1].v / a[1].most), pics = rows.filter(r => r[1].pic).slice(0, 40), out = document.createElement("canvas"), cols = 5; // prettier-ignore
@@ -190,5 +297,5 @@ const RIG = (() => {
     for (const k in worst) delete worst[k];
     return { rows: rows.map(([k, w]) => `${k}: ${w.v.toFixed(1)} ${w.unit} at ${w.t} s, ${w.n}x`), pic: pics.length ? out.toDataURL("image/jpeg", 0.85) : "" };
   }
-  return { MOST, fieldOf, deep, between, body, person, place, told, note, worst, partsOf, shots: v => (shots = v), at: s => (now = s), in: s => (where = s) };
+  return { own, yours, DO, MOST, fieldOf, deep, between, body, person, place, told, note, worst, partsOf, shots: v => (shots = v), at: s => (now = s), in: s => (where = s) };
 })();

@@ -1343,12 +1343,14 @@ const HELM_BODY = { yaw: 0, hip: [0.98, 0.655, 0], knee: [0.35, 1, 0], spread: 0
 SELF_HOLDERS.push(() => {
   const H = HELM, B = HELM_BODY, k = smooth(clamp(H.k * 1.15, 0, 1)); // prettier-ignore
   if (!H.on) return null;
-  // (from where you stood into the seat: your boots come off the deck one after the other)
+  // (from where you stood you walk to the seat, and there your boots come off the deck one after the other)
+  const gx = 0.98 - H.from[0], gz = -H.from[2], far = len2(gx, gz), go = 1 - smooth(clamp(H.k * 2 - 0.9, 0, 1)); // prettier-ignore
   for (let s = -1; s < 2; s += 2) {
-    const f = B.feet[s], q = smooth(clamp(H.k * 1.7 - (s > 0 ? 0.1 : 0.55), 0, 1)), push = H.sway[1] * 0.022 * s; // prettier-ignore
-    f[0] = lerp(H.from[0], 1.79 + push, q);
-    f[1] = lerp(SELF.ankle, 0.17, q) + Math.sin(Math.PI * q) * 0.16;
-    f[2] = lerp(H.from[2] + 0.1 * s, 0.15 * s, q);
+    const f = B.feet[s], q = smooth(clamp(H.k * 2.6 - (s > 0 ? 1 : 1.35), 0, 1)), push = H.sway[1] * 0.022 * s; // prettier-ignore
+    const at = ((far * k) / 0.7) * Math.PI + (s > 0 ? 0 : Math.PI), step = (Math.cos(at) * 0.26 * Math.min(1, far) * go) / Math.max(far, 0.1); // prettier-ignore
+    f[0] = lerp(H.from[0] + gx * k + gx * step, 1.79 + push, q);
+    f[1] = lerp(SELF.ankle + Math.max(0, -Math.sin(at)) * 0.08 * go, 0.17, q) + Math.sin(Math.PI * q) * 0.16;
+    f[2] = lerp(H.from[2] + gz * k + gz * step + 0.1 * s, 0.15 * s, q);
     f[3] = -0.5 * q;
   }
   B.hip[0] = lerp(H.from[0] - 0.05, 0.98, k);

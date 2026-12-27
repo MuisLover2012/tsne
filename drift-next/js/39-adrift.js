@@ -402,6 +402,7 @@ function adClear() {
   };
 }
 // without weight: hips behind and under your eyes, knees a little bent, boots trailing the way you came from (08c holds the rest together)
+const AD_DOWN = [0, -1, 0];
 const AD_BODY = { yaw: 0, hip: [0, 0, 0], knee: [1, 0.2, 0], spread: 0.15, feet: { 1: [0, 0, 0, 0.5], "-1": [0, 0, 0, 0.5] } };
 SELF_HOLDERS.push(cam => {
   if (!adHere() || !ADR.float || BODY.pose) return null;
@@ -413,10 +414,12 @@ SELF_HOLDERS.push(cam => {
   vset(B.knee, c, 0.2, q);
   const hx = e[0] - c * 0.2 - T[0] * 0.5, hy = e[1] - 0.78 - T[1] * 0.3, hz = e[2] - q * 0.2 - T[2] * 0.5; // prettier-ignore
   vset(B.hip, hx, hy, hz);
+  // (with a floor under you, your legs are drawn up off it)
+  const under = hy - useRay(B.hip, AD_DOWN, 0.95) + 0.13; // prettier-ignore
   for (let s = -1; s < 2; s += 2) {
     const o = 0.1 * s, w = Math.sin(time * 0.7 + s) * 0.05, f = B.feet[s]; // prettier-ignore
     f[0] = hx - q * o - c * (0.2 - w * s) - T[0] * 1.4;
-    f[1] = hy - 0.74 + w - T[1];
+    f[1] = Math.max(hy - 0.74 + w - T[1], under);
     f[2] = hz + c * o - q * (0.2 - w * s) - T[2] * 1.4;
   }
   return B;

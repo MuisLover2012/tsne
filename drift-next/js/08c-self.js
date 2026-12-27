@@ -489,8 +489,10 @@ function selfHeldTrunk(S, h, ex, ey, ez, cam) {
 function selfHeldLegs(S, h, room) {
   const c = Math.cos(S.hipYaw), q = Math.sin(S.hipYaw), K = h.knee, w = h.spread || 0; // prettier-ignore
   for (let s = -1; s < 2; s += 2) {
-    const f = h.feet[s], sx = -q * SELF.wide * s, sz = c * SELF.wide * s; // prettier-ignore
-    selfLeg(s, S.H[0] + sx, S.H[1], S.H[2] + sz, f[0], f[1], f[2], K[0] - q * s * w, K[1], K[2] + c * s * w, c, q, f[3], room);
+    const f = h.feet[s], sx = -q * SELF.wide * s, sz = c * SELF.wide * s, hx = S.H[0] + sx, hy = S.H[1], hz = S.H[2] + sz; // prettier-ignore
+    // (a leg does not get longer: a foot that is asked too far away comes as near as it reaches)
+    const dx = f[0] - hx, dy = f[1] - hy, dz = f[2] - hz, r = Math.min(1, ((SELF.thigh + SELF.shin) * 0.992) / len3(dx, dy, dz)); // prettier-ignore
+    selfLeg(s, hx, hy, hz, hx + dx * r, hy + dy * r, hz + dz * r, K[0] - q * s * w, K[1], K[2] + c * s * w, c, q, f[3], room);
   }
 }
 // where your neck, trunk and hips are this frame, before the arms are placed (08b calls it, selfPlace goes on from it)

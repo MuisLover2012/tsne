@@ -238,7 +238,7 @@ function fractions(o) {
 }
 // one arm: where it is asked to be (goal), where it was when asked (from), where it is now (cur, in the chest's own frame)
 function newArm(side) {
-  return fractions({ side, kind: "rest", pos: v3(), n: v3(), f: v3(), hasF: false, grip: GRIP.palm, curl: 0.35, t: 1, dur: 0.4, from: { w: v3(), f: v3(0, -1, 0), n: v3(-side, 0, 0), curl: 0.35 }, cur: { w: v3(side * 0.26, -0.22, 0.02), f: v3(0, -1, 0), n: v3(-side, 0, 0), curl: 0.35 }, sh: v3(), el: v3(), wr: v3(), touch: v3(), want: v3(), frame: newFrame(), fore: newFrame(), upper: newFrame(), err: 0, bulge: 0, spot: null, h: 0, fwd: 0, up: 0 }); // prettier-ignore
+  return fractions({ side, bend: v3(0, 0, -1), bent: false, kind: "rest", pos: v3(), n: v3(), f: v3(), hasF: false, grip: GRIP.palm, curl: 0.35, t: 1, dur: 0.4, from: { w: v3(), f: v3(0, -1, 0), n: v3(-side, 0, 0), curl: 0.35 }, cur: { w: v3(side * 0.26, -0.22, 0.02), f: v3(0, -1, 0), n: v3(-side, 0, 0), curl: 0.35 }, sh: v3(), el: v3(), wr: v3(), touch: v3(), want: v3(), frame: newFrame(), fore: newFrame(), upper: newFrame(), err: 0, bulge: 0, spot: null, h: 0, fwd: 0, up: 0 }); // prettier-ignore
 }
 // one foot: where it stands (x, z, the way it points), or its swing from one place to the next
 function newFoot(side) {
@@ -276,7 +276,7 @@ function* personSteps(d, trial) {
     gait: gaitOf(o, d.name), W: gaitNew(), ph: 0, stairs: false, t: Math.random() * 20, breath: 0, sway: 0, hipY: BONE.hip * k + (d.y || 0), moving: 0, lastFoot: 1, gap: 0,
     root: newFrame(), pelvis: newFrame(), chest: newFrame(), neck: newFrame(), eyes: newFrame(), mouth: newFrame(), talk: 0, talkNode: null, talkPage: -1,
     stance: { ...STANCE, ...d.stance }, turnIn: 0, leanIn: 0, prep: 0, prepSide: 0, readied: false, G: Float64Array.of(0, 2 + Math.random() * 3, 0, 0, 0, 0, 0, 0, 0, 0), seen: 0,
-    hip: 0.2, lapUp: 0.1, stretch: 0, bent: 0, hang: (BONE.shoulderX * w * sx + (M ? 0.02 : 0.005) + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.018 : 0) + (M ? fat * 0.105 : (o.belly || 0) * 0.004)) * k,
+    hip: 0.2, legOut: 0.1, lapUp: 0.1, stretch: 0, bent: 0, hang: (BONE.shoulderX * w * sx + (M ? 0.02 : 0.005) + (o.long ? 0.032 : o.top === "coat" || o.top === "wrap" ? 0.018 : 0) + (M ? fat * 0.105 : (o.belly || 0) * 0.004)) * k,
     armBones: Float64Array.of(BONE.upper * k, BONE.fore * k), legBones: Float64Array.of(BONE.thigh * k, BONE.shin * k),
     arms: [newArm(1), newArm(-1)], feet: [newFoot(1), newFoot(-1)], parts: {}, head_: v3(), head: null, skirt: null, cloak: null, cloakV: 0.5, lines: undefined, voice: undefined, give: undefined, late: 0.5, useAt: null, endYaw: undefined, fromX: 0.5, fromZ: 0.5, // (all there from the start: see Lamp in 04)
   }; // prettier-ignore
@@ -336,16 +336,19 @@ function bodyWide(p) {
   const k = p.k,
     L = BONE.thigh * k;
   let hip = 0,
+    leg = 0,
     up = 0;
   for (const b of p.parts.pelvis.list) hip = Math.max(hip, Math.abs(b.a[0]), Math.abs(b.b[0]));
   for (const b of p.parts.thigh[0].list) {
     const y = -(b.a[1] + b.b[1]) / 2;
     if (y < L * 0.4) hip = Math.max(hip, BONE.hipX * k + Math.max(b.a[0], b.b[0]));
+    if (y > L * 0.3 && y < L * 0.85) leg = Math.max(leg, b.a[0], b.b[0]);
     if (y > L * 0.35 && y < L * 0.75) up = Math.max(up, b.a[2], b.b[2]);
   }
-  p.hip = hip;
+  p.hip = hip + Math.max(0, hip - 0.21 * k); // (a wide body holds its arms further out than it is wide: its elbows have to come past the belly as well)
+  p.legOut = leg;
   p.lapUp = up;
-  p.hang = Math.max(p.hang, hip + 0.034 * k);
+  p.hang = Math.max(p.hang, p.hip + 0.034 * k);
 }
 // while the menu stands there: carve the bodies of everybody who can come, a little in every frame, so no place has to wait for them
 const READY = { work: null, done: 0, all: 0 };
@@ -379,7 +382,7 @@ function restSpot(p, f, x, z, yaw) {
   const st = p.stance,
     still = !p.sitting && !p.path,
     free = still && f.side !== st.on,
-    w = ((p.sitting ? 0.13 : still ? st.width + p.fat * 0.03 : 0.108 + p.fat * 0.03) + (free ? st.free[0] : 0)) * p.k * f.side,
+    w = ((p.sitting ? (p.seat && p.seat.feet) || 0.13 : still ? st.width + p.fat * 0.03 : 0.108 + p.fat * 0.03) + (free ? st.free[0] : 0)) * p.k * f.side,
     fwd = (p.sitting ? 0 : (f.side > 0 ? 0.01 : -0.01) + (still ? st.feet + (free ? st.free[1] : 0) : 0)) * p.k;
   f.tx = x + Math.sin(yaw) * w + Math.cos(yaw) * fwd;
   f.tz = z - Math.cos(yaw) * w + Math.sin(yaw) * fwd;
@@ -1213,7 +1216,7 @@ function offTrunk(p) {
 function poseArm(p, i, dt) {
   armGoal(p, i);
   armBlend(p, i, dt);
-  armBones(p, i);
+  armBones(p, i, dt);
 }
 // the goal: wrist (SW), fingers (SF) and palm (SN), in the world
 function armGoal(p, i) {
@@ -1259,9 +1262,12 @@ function armGoal(p, i) {
     IN[1] = 0;
     IN[2] = -0.22;
     alongIn(SN, R);
-    // (the hips may stand out to this side: the hand hangs beside them, not in them)
+    // (the hips may stand out to this side, or the leg: the hand hangs beside them, not in them)
     const P = p.pelvis.p,
-      by = p.hip + 0.034 * k - side * ((SW[0] - P[0]) * R.x[0] + (SW[2] - P[2]) * R.x[2]);
+      out = side * (SW[0] * R.x[0] + SW[2] * R.x[2]),
+      hips = side * (P[0] * R.x[0] + P[2] * R.x[2]) + p.hip,
+      leg = (side * ((f.hip[0] + f.knee[0]) * R.x[0] + (f.hip[2] + f.knee[2]) * R.x[2])) / 2 + p.legOut,
+      by = Math.max(hips, leg) + 0.034 * k - out;
     if (by > 0) vadd(SW, SW, R.x, side * by);
     // (sitting on the ground the hand lies on it)
     SW[1] = Math.max(SW[1], p.base + 0.055 * k);
@@ -1274,7 +1280,7 @@ function armGoal(p, i) {
     offTrunk(p);
   } else {
     if (a.kind === "lap") {
-      vmix(a.pos, f.hip, f.knee, p.sit > 0.5 ? 0.62 : 0.4);
+      vmix(a.pos, f.hip, f.knee, p.sit > 0.5 ? (p.seat && p.seat.h - p.base < 0.2 ? 0.86 : 0.62) : 0.4); // (on the ground: on the knees that stand up)
       // (off the front of the thigh, whichever way that looks: up on a chair, ahead on a high bed. A long coat lies over the lap)
       vadd(a.pos, a.pos, f.thigh.z, Math.max(p.lapUp, (p.look.long ? 0.105 : 0.072) * k));
       vset(a.n, -f.thigh.z[0], -f.thigh.z[1], -f.thigh.z[2]);
@@ -1305,7 +1311,7 @@ function foreInLegs(p, a) {
     const u = n * 0.28;
     for (let j = 0; j < 3; j++) T2[j] = a.el[j] + (a.wr[j] - a.el[j]) * u - P.p[j];
     seenBy(T3, P, T2);
-    if (T3[1] > -0.08 * k && T3[1] < 0.16 * k && T3[2] > -0.12 * k && T3[2] < 0.12 * k) deep = Math.max(deep, p.hip * 0.94 + 0.035 * k - Math.abs(T3[0]));
+    if (T3[1] > -0.08 * k && T3[1] < 0.16 * k && T3[2] > -0.12 * k && T3[2] < 0.12 * k) deep = Math.max(deep, p.hip * 0.9 + 0.035 * k - Math.abs(T3[0]));
     for (let i = 0; i < 2; i++) {
       // (nearest to the thigh's bone; it gets thinner towards the knee)
       const f = p.feet[i],
@@ -1381,7 +1387,7 @@ function armBlend(p, i, dt) {
 }
 const WRIST_MOST = -0.035; // the cosine of the most a hand bends from its forearm: 92 degrees
 // bend the arm to reach the wrist, and set the hand on the end of it
-function armBones(p, i) {
+function armBones(p, i, dt) {
   const a = p.arms[i],
     k = p.k,
     C = p.chest,
@@ -1407,8 +1413,25 @@ function armBones(p, i) {
       for (let j = 0; j < 3; j++) POLE[j] += C.x[j] * side * IN[5] * 14 + C.y[j] * IN[5] * 9;
       reach2(a.sh, SW, p.armBones, POLE, a.el, a.wr);
     }
+  // the elbow goes over to its new side, it is never there from one frame to the next (kept as seen from the chest)
+  for (let j = 0; j < 3; j++) T2[j] = a.wr[j] - a.sh[j];
+  vunit(T2);
+  for (let j = 0; j < 3; j++) T1[j] = a.el[j] - a.sh[j];
+  vunit(vadd(T1, T1, T2, -vdot(T1, T2)));
+  seenBy(T3, C, T1);
+  if (!a.bent) (vcopy(a.bend, T3), (a.bent = true));
+  else if (vdist(a.bend, T3) > 0.02) {
+    vunit(vmix(a.bend, a.bend, T3, 1 - Math.exp(-13 * dt)));
+    turnOf(POLE, C, a.bend);
+    reach2(a.sh, SW, p.armBones, POLE, a.el, a.wr);
+  }
   // what is just out of reach takes the back along (poseTrunk)
-  if (a.kind === "world" && !p.path) p.stretch = Math.max(p.stretch, vdist(a.sh, SW) - p.armBones[0] - p.armBones[1] + 0.004);
+  if (a.kind === "world" && !p.path) {
+    const short = vdist(a.sh, SW) - p.armBones[0] - p.armBones[1] + 0.004;
+    p.stretch = Math.max(p.stretch, short);
+    // (turned away from it, to you: then the hand lets go, and does not point at the thing from afar)
+    if (short > 0.1 && a.t >= 1 && (p.bent > 0.41 || (TALK.on && TALK.person === p))) armRest(p, i, 0.7);
+  }
   // a wrist bends as far as a wrist can: past that the hand gives way towards the line of the forearm
   for (let j = 0; j < 3; j++) T1[j] = a.wr[j] - a.el[j];
   vunit(T1);

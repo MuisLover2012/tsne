@@ -633,7 +633,7 @@ function handRest(cam, s) {
     D = handDown(yaw),
     sh = handShoulder(cam, s), // (it hangs from there)
     fwd = Math.min(0.065 + swing * 0.15 * walk + run * (0.27 + swing * 0.12), HANDS.room ?? 9),
-    side = 0.03 + SELF.fat * 0.09 - run * 0.1 - run * swing * 0.03,
+    side = 0.03 + b.see.low * 0.09 + SELF.fat * 0.09 - run * 0.1 - run * swing * 0.03,
     down = 0.535 - run * (0.25 + swing * 0.07) - swing * swing * 0.02 * walk - FEEL.now[FE.GY] * 0.8,
     p = vecOf(sh[0] + D[0] * down + c * fwd - q * side * s, sh[1] + D[1] * down, sh[2] + D[2] * down + q * fwd + c * side * s),
     bed = Math.max(handBed(), handOver(p[0], p[2])),

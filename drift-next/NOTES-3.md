@@ -84,6 +84,7 @@ Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `
 - (Voice) made in `39-adrift.js`: `SFX_TRIM.adhook` 0.7 to 0.5 (it peaked over the 0.6 limit); its other sounds are darkened in `SFX_DARK`.
 
 ## Hands (js/08b-hands.js, js/08c-self.js, tools/hands.js)
+- **How bodies move, sit and hold, and the check that has to pass: `BODIES.md`.**
 - Each hand is carved whole from small voxels round soft lines, one shape for each hold (`CARVED`): no joints that open, no slivers. A shape is a list of parts (back, fingers, thumb), each some round bars; `carvedShape` cuts them.
 - **Held things you look at for long**: give the goal `carved: "name"` and the hand carved for it shows once it arrived (guns: `grip`, `cup`, `bar`, `under`, `underN`, in the gun's own axes; rods and bottles: `carvedFor(thickness)`).
   Without `carved`, the carved form of `FORMS` nearest to the pose is shown. So a new hold needs a row in `FORMS` only if none there fits.
