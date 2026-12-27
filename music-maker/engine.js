@@ -254,7 +254,9 @@
         ]) {
           const o = ctx.createOscillator(),
             g = ctx.createGain();
-          o.frequency.value = f;
+          o.frequency.value = song.loop
+            ? Math.max(1, Math.round((f * comp.beats * 60) / song.bpm)) / ((comp.beats * 60) / song.bpm)
+            : f;
           g.gain.value = a * song.wear;
           o.connect(g);
           g.connect(dl.delayTime);
@@ -285,7 +287,10 @@
       const lim = N("WaveShaper", { curve: SOFT }), // keeps loud live playing from crackling
         solo = song.parts.some(p => p.solo),
         strips = {},
-        sways = [];
+        sways = [],
+        round = (comp.beats * 60) / song.bpm;
+      // in a loop every slow movement fits a whole number of times, so it is back where it began at the join
+      sways.fit = hz => (song.loop ? Math.max(1, Math.round(hz * round)) / round : hz);
       if (!stem) {
         out.disconnect();
         out.connect(lim);
@@ -346,7 +351,7 @@
         sway = (hz, depth, param) => {
           const o = ctx.createOscillator(),
             g = gain(depth);
-          o.frequency.value = hz;
+          o.frequency.value = sways.fit(hz);
           o.connect(g);
           g.connect(param);
           o.start();
@@ -710,22 +715,27 @@
       if (this.live) this.live.desk.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03);
     }
     // ---- to a file
-    async render(comp, song, clock, { stem } = {}) {
+    // A looping track is recorded in the middle of its own repeats: the end of the lap before runs into the start, so echoes, effects and the
+    // compressor are already where they will be when it comes round again. "over" records some seconds past the end, to test the join.
+    async render(comp, song, clock, { stem, over = 0 } = {}) {
       const rate = 44100,
-        body = Math.round(clock.total * rate),
-        ctx = new OfflineAudioContext(2, body + TAIL * rate, rate),
-        desk = this.desk(ctx, comp, song, stem);
-      for (const e of this.events(comp, song, clock)) if (!stem || e.p.id === stem) this.strike(ctx, desk, e, e.i, e.t);
+        // the browser moves bent notes in blocks of 128 samples, so a loop is a whole number of blocks (at most 1.5 ms longer or shorter)
+        body = song.loop ? Math.round((clock.total * rate) / 128) * 128 : Math.round(clock.total * rate),
+        ev = this.events(comp, song, clock).filter(e => !stem || e.p.id === stem),
+        lap = body / rate,
+        before = song.loop ? Math.ceil(Math.max(8, ...ev.map(e => e.d + 5))) : 0,
+        ctx = new OfflineAudioContext(2, before * rate + body + (song.loop ? over : TAIL) * rate, rate),
+        desk = this.desk(ctx, comp, song, stem),
+        last = song.loop && over ? 1 : 0;
+      for (let k = -Math.ceil(before / lap); k <= last; k++)
+        for (const e of ev) {
+          const at = before + k * lap + (song.loop ? (e.t * lap) / clock.total : e.t);
+          if (at >= 0) this.strike(ctx, desk, e, e.i, at);
+        }
       const b = await ctx.startRendering(),
         ch = [b.getChannelData(0), b.getChannelData(1)];
       let out;
-      if (song.loop)
-        out = ch.map(c => {
-          const o = c.slice(0, body);
-          for (let i = body; i < c.length; i++) o[(i - body) % body] += c[i];
-          return o;
-        });
-      // the ringing tail folds onto the start, so the repeat has no gap
+      if (song.loop) out = ch.map(c => c.slice(before * rate));
       else {
         let end = b.length;
         while (end > body && Math.abs(ch[0][end - 1]) < 0.0006 && Math.abs(ch[1][end - 1]) < 0.0006) end--;

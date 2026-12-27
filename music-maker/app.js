@@ -572,6 +572,7 @@
     ["warm", pct],
     ["wear", pct],
   ];
+  const edge = s => /intro|opening|ending|outro/i.test(s.name); // sections that only make sense once
   function controls() {
     for (const [k, f] of SET) {
       $("s-" + k).value = song[k];
@@ -581,6 +582,9 @@
     $("s-mode").value = song.mode;
     $("s-meter").value = song.meter;
     $("s-loop").checked = song.loop;
+    say("looper", song.loop ? "Stop looping" : "Make it loop");
+    $("join").hidden = !song.loop;
+    $("trim").hidden = !song.loop || !song.sections.some(q => edge(q)) || song.sections.every(q => edge(q));
     const box = $("sections");
     if (
       box.contains(document.activeElement) &&
@@ -878,10 +882,35 @@ ${c.voice ? SINGTEXT + "\nThe words now:\n" + (song.lyrics || "none") + "\n" : "
   claude$.then(s => {
     sampler = s;
   });
+  // Looping keeps the song as it is: only the slowing down and the last chord at the very end go, so the end runs into the start.
+  const looping = on =>
+    edit(s => {
+      s.loop = on;
+    });
   async function ask(text, change) {
     text = text.trim();
     if (!text) {
       $("prompt").focus();
+      return;
+    }
+    // "make it loop" is a switch, not a rewrite: every note stays
+    const plain =
+      change &&
+      text
+        .toLowerCase()
+        .replace(/[^a-z\s]/g, "")
+        .trim();
+    if (
+      plain &&
+      /^(please |can you |could you |maak |laat )*((make|let|have) )?((it|this|the|song|track|music|dit|het|nummer|liedje) )*(loop|loops|looping|loopen)( (it|this|the|song|track|music|perfectly|seamlessly|forever|please|without a gap|perfect))*$/.test(
+        plain,
+      )
+    ) {
+      asks++;
+      idle();
+      if (!song.loop) looping(true);
+      say("how", "It loops now. Every section and player stayed the same.");
+      $("prompt").value = "";
       return;
     }
     const no = ++asks;
@@ -1430,10 +1459,13 @@ ${c.voice ? SINGTEXT + "\nThe words now:\n" + (song.lyrics || "none") + "\n" : "
       s.meter = +$("s-meter").value;
       s.themes = {};
     });
-  $("s-loop").onchange = () =>
+  $("s-loop").onchange = () => looping($("s-loop").checked);
+  $("looper").onclick = () => looping(!song.loop);
+  $("trim").onclick = () =>
     edit(s => {
-      s.loop = $("s-loop").checked;
+      s.sections = s.sections.filter(q => !edge(q));
     });
+  $("join").onclick = () => start(Math.max(0, clock.total - 5));
   $("addsec").onclick = () =>
     edit(s => {
       const l = s.sections,

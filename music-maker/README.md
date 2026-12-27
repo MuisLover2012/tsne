@@ -29,6 +29,13 @@ The only sound that is not a recording. It is the game's own sing-song voice (br
 - The engine sings a whole line at once (`sing()`), so notes slide into each other. Each line is worked out once and kept.
 - Words must fit the world: no planets, so no sky, rain, rivers, ground, roads or seasons.
 
+## Loops
+
+"Make it loop" (or typing it) keeps every note before the last bar; only the slowing down and the final chord go, and the last bar leads into the
+first. `render` records a loop in the middle of its own repeats and keeps one lap, so echo, room, amps and compressor are in the same state at both
+ends. Slow movements (tape wear, phaser, chorus) are rounded to whole turns per lap, and a lap is a whole number of 128-sample blocks. To test it,
+render with `{ over: 2 }` and compare those two extra seconds with the first two: the difference should be 35 dB or more below the music.
+
 ## Adding things
 - A style is one row in `STYLES`; a player row is `[instrument, what it plays, energy at which it joins, volume]`.
 - An instrument is one row in `P` (or `D` for drums) in `tools/build_samples.py`, plus its middle note in `CENTRE` in `composer.js`.

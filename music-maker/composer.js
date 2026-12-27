@@ -2570,8 +2570,9 @@
       for (let b = 0; b < s.bars; b++) {
         const t0 = s.t0 + b * B,
           lastBar = b === s.bars - 1,
-          fillBar = lastBar && secs[si + 1] && s.energy > 0.45 && !["heart", "brush", "sneak", "march"].includes(part.role);
-        if (b === 0 && s.energy > 0.62 && si && has("crash") && part.role !== "heart")
+          after = secs[si + 1] ?? (song.loop ? secs[0] : null), // a loop goes on with its own beginning
+          fillBar = lastBar && after && s.energy > 0.45 && !["heart", "brush", "sneak", "march"].includes(part.role);
+        if (b === 0 && s.energy > 0.62 && (si || song.loop) && has("crash") && part.role !== "heart")
           out.push({ t: t0, d: 4, p: has("crash"), v: 0.35 + s.energy * 0.3 });
         for (const [pc, pats] of Object.entries(own || beat)) {
           const p = pc !== "loud" && pc !== "in" && pats && has(pc);
@@ -2620,8 +2621,8 @@
             if (p) out.push({ t: t0 + B - 1.5 + i * 0.25, d: 1, p, v: (hard ? 0.55 : 0.4) + i * 0.05 + s.energy * 0.15 });
           });
         }
-        if (lastBar && secs[si + 1]?.energy > s.energy + 0.05 && has("swell") && s.bars * B * spb > 5)
-          out.push({ t: t0 + B - 4 / spb, d: 9, p: "swell", v: 0.3 + secs[si + 1].energy * 0.35 });
+        if (lastBar && after?.energy > s.energy + 0.05 && has("swell") && s.bars * B * spb > 5)
+          out.push({ t: t0 + B - 4 / spb, d: 9, p: "swell", v: 0.3 + after.energy * 0.35 });
       }
     });
     return out;
@@ -2696,7 +2697,7 @@
             const cs = s.ch[b],
               len = B / cs.length;
             cs.forEach((ch, i) => {
-              const next = cs[i + 1] ?? s.ch[b + 1]?.[0] ?? secs[s.i + 1]?.ch[0][0],
+              const next = cs[i + 1] ?? s.ch[b + 1]?.[0] ?? (secs[s.i + 1] ?? (song.loop ? secs[0] : null))?.ch[0][0],
                 t0 = s.t0 + b * B + i * len,
                 final = s.i === secs.length - 1 && b === s.bars - 1 && !song.loop;
               const x = {
