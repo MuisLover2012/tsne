@@ -1263,26 +1263,30 @@ function helmCam(C) {
   BODY.z = e[2];
   return C;
 }
-// your body in the seat: hips on it, boots on the pedals
-function helmSelf(cam) {
-  if (!SELF.all) return;
-  if (SELF.among !== PLACE.movers) {
-    if (!PLACE.movers.includes(SELF.all[0])) PLACE.movers.push(...SELF.all);
-    SELF.among = PLACE.movers;
+// your body in the seat: hips on it, boots on the pedals (08c holds the rest together)
+const HELM_BODY = { yaw: 0, hip: [0.98, 0.655, 0], knee: [0.35, 1, 0], spread: 0.3, feet: { 1: [0, 0, 0, 0], "-1": [0, 0, 0, 0] } };
+SELF_HOLDERS.push(() => {
+  const H = HELM, B = HELM_BODY, k = smooth(clamp(H.k * 1.15, 0, 1)); // prettier-ignore
+  if (!H.on) return null;
+  // (from where you stood into the seat: your boots come off the deck one after the other)
+  for (let s = -1; s < 2; s += 2) {
+    const f = B.feet[s], q = smooth(clamp(H.k * 1.7 - (s > 0 ? 0.1 : 0.55), 0, 1)), push = H.sway[1] * 0.022 * s; // prettier-ignore
+    f[0] = lerp(H.from[0], 1.79 + push, q);
+    f[1] = lerp(SELF.ankle, 0.17, q) + Math.sin(Math.PI * q) * 0.16;
+    f[2] = lerp(H.from[2] + 0.1 * s, 0.15 * s, q);
+    f[3] = -0.5 * q;
   }
-  SELF.on = true;
-  const r = HELM.kit.helm, hx = 0.98, hy = 0.565, push = HELM.sway[1] * 0.02; // prettier-ignore
-  selfPut("hips", hx, hy, 0, -0.1, 0.5, 0, 1, 0, 0, r);
-  selfPut("chest", hx, hy + 0.03, 0, cam.eye[0] - 0.17 - hx, cam.eye[1] - 0.24 - hy, cam.eye[2], 1, 0, 0, r);
-  selfPut("head", cam.eye[0], cam.eye[1], cam.eye[2], 0, 1, 0, 1, 0, 0, r);
-  for (let s = -1; s < 2; s += 2) selfLeg(s, hx, hy, 0.095 * s, 1.83 + push * s, 0.15, 0.15 * s, 0.3, 1, 0.12 * s, 1, 0.05 * s, -0.45, r);
-}
+  B.hip[0] = lerp(H.from[0] - 0.05, 0.98, k);
+  B.hip[1] = lerp(0.95, 0.655, k);
+  B.hip[2] = lerp(H.from[2], 0, k);
+  B.yaw = lerp(H.from[3], 0, k);
+  return B;
+});
 // (while you sit, these stand in for the walker's own; they are plain functions of 08, 08c and 10, and are called through)
 {
-  const step = bodyStep, cam = bodyCam, self = selfPlace; // prettier-ignore
+  const step = bodyStep, cam = bodyCam; // prettier-ignore
   bodyStep = dt => (HELM.on ? undefined : step(dt));
   bodyCam = t => (HELM.on ? helmCam(CAMERA) : cam(t));
-  selfPlace = c => (HELM.on && HELM.k > 0.5 ? helmSelf(c) : self(c));
   // 10-main comes later in the page: its lookBy is caught once the page stands
   addEventListener("DOMContentLoaded", () => {
     const l = lookBy;

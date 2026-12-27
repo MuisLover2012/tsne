@@ -601,8 +601,7 @@ function handRest(cam, s) {
     walk = Math.min(1, b.see.pace) * (1 - run),
     swing = Math.cos((b.see.step - 0.08) * Math.PI) * s, // (each arm goes ahead with the other leg, a little after it)
     S = SELF.now,
-    own = S.mode !== "away",
-    yaw = own ? S.yaw : handYaw(cam),
+    yaw = S.done ? S.yaw : handYaw(cam),
     c = Math.cos(yaw),
     q = Math.sin(yaw),
     D = handDown(yaw),
@@ -803,7 +802,7 @@ function handsPlace(cam) {
   poolShut();
   // hanging arms may go behind your belly; hands at work are always before everything
   const A = HANDS.arms;
-  HANDS.deep = !!(A[1] && !A[1].goal && !A[-1].goal && !HANDS.hold && !(FIGHT.on && gunNow()) && !(typeof GEAR === "object" && GEAR.hand) && SELF.now.mode !== "away");
+  HANDS.deep = !!(A[1] && !A[1].goal && !A[-1].goal && !HANDS.hold && !(FIGHT.on && gunNow()) && !(typeof GEAR === "object" && GEAR.hand) && SELF.now.mode !== "held");
   if (HANDS.hold) handsCarry();
   const held = HANDS.hold ? HANDS.hold.mover : null;
   if (held !== HANDS.drawn) {

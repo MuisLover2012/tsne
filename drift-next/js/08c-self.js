@@ -462,6 +462,37 @@ function selfHang(f, S, dt, slide) {
   f.yaw += turnTo(f.yaw, S.hipYaw + f.s * 0.08) * (1 - Math.exp(-k * dt));
   f.on = -1;
 }
+// ---- a body that something else holds: a seat, no weight, a harness ----
+// Whoever holds you adds a function to SELF_HOLDERS that gives, while it does, { yaw: the way your chest looks, hip: [x, y, z] where your hips want to be,
+// feet: { 1: [x, y, z, dip], "-1": ... } your ankles, knee: [x, y, z] the way your knees go, spread: how far apart they do }, and otherwise null. Neck, trunk,
+// shoulders, arms, head and legs then hang together as they do when you walk. Never place parts of your own body by hand (tools/rig.js finds it)
+const SELF_HOLDERS = [];
+function selfHeld(cam) {
+  for (const f of SELF_HOLDERS) {
+    const h = f(cam);
+    if (h) return h;
+  }
+  return null;
+}
+// neck under your eyes, trunk from there to where the hips are held
+function selfHang(S, h, ex, ey, ez, cam) {
+  const back = NECK.ahead + NECK.back * 0.6 * smooth(clamp((-cam.pitch - 0.3) / 0.75, 0, 1));
+  S.flat = 0;
+  S.yaw = S.hipYaw = h.yaw;
+  S.floor = ey - WALK.eye;
+  vset(S.N, ex - Math.cos(h.yaw) * back, ey - NECK.up, ez - Math.sin(h.yaw) * back);
+  vset(S.U, S.N[0] - h.hip[0], S.N[1] - h.hip[1], S.N[2] - h.hip[2]);
+  const l = len3(S.U[0], S.U[1], S.U[2]) || 1, long = TRUNK_LONG(); // prettier-ignore
+  for (let i = 0; i < 3; i++) ((S.U[i] /= l), (S.H[i] = S.N[i] - S.U[i] * long));
+  return S;
+}
+function selfHeldLegs(S, h, room) {
+  const c = Math.cos(S.hipYaw), q = Math.sin(S.hipYaw), K = h.knee, w = h.spread || 0; // prettier-ignore
+  for (let s = -1; s < 2; s += 2) {
+    const f = h.feet[s], sx = -q * SELF.wide * s, sz = c * SELF.wide * s; // prettier-ignore
+    selfLeg(s, S.H[0] + sx, S.H[1], S.H[2] + sz, f[0], f[1], f[2], K[0] - q * s * w, K[1], K[2] + c * s * w, c, q, f[3], room);
+  }
+}
 // where your neck, trunk and hips are this frame, before the arms are placed (08b calls it, selfPlace goes on from it)
 function selfStand(cam) {
   const S = SELF.now,
@@ -471,11 +502,12 @@ function selfStand(cam) {
     ey = cam.eye[1] - n[1],
     ez = cam.eye[2] - n[2],
     dt = clamp(time - (SELF.t || time), 0, 0.1),
-    away = (typeof HELM === "object" && HELM.on) || (typeof ADR === "object" && ADR.float && typeof adHere === "function" && adHere() && !b.pose);
+    held = selfHeld(cam);
   SELF.t = time;
   S.done = true;
-  S.mode = away ? "away" : b.pose && b.pose.legs ? "keys" : "walk";
-  if (away) return S;
+  S.held = held;
+  S.mode = held ? "held" : b.pose && b.pose.legs ? "keys" : "walk";
+  if (held) return selfHang(S, held, ex, ey, ez, cam);
   const busy = (FIGHT.on && typeof gunNow === "function" && GUN.id && gunNow()) || (HANDS.arms[1] && (HANDS.arms[1].goal || HANDS.arms[-1].goal));
   // your hips follow your eyes: at once as you walk; standing, only when you have turned well away, with small steps
   const turn = turnTo(b.hip ?? b.yaw, b.yaw),
@@ -656,7 +688,7 @@ function selfShoulder(o, s) {
     X = SELF.sh[0],
     Y = SELF.sh[1],
     Z = SELF.sh[2];
-  if (S.mode === "away" || !S.done) {
+  if (!S.done) {
     if (!SELF.cf || Math.abs(time - SELF.cf.t) > 0.3) return false;
     return vecTo(o, SELF.cf.s[s]);
   }
@@ -691,6 +723,7 @@ function selfPlace(cam) {
   PUT_BY[5] = q * (1 - f);
   selfTrunk(S.N, S.U, room);
   selfHead(cam, f > 0.3, room);
+  if (S.mode === "held") return selfHeldLegs(S, S.held, room);
   if (S.mode === "keys") return selfKeys(c, q, f, room);
   const dt = clamp(time - (SELF.t2 || time), 0, 0.1),
     H = S.H,

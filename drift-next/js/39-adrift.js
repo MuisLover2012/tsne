@@ -385,7 +385,7 @@ function adClear() {
 }
 // your body stands or floats; your eyes; your legs trailing after you
 {
-  const step = bodyStep, cam = bodyCam, self = selfPlace, clear = bodyStep; // prettier-ignore
+  const step = bodyStep, cam = bodyCam; // prettier-ignore
   bodyStep = dt => (adHere() && ADR.float && !BODY.pose ? adFloat(dt) : step(dt));
   bodyCam = t => {
     const C = cam(t);
@@ -400,29 +400,27 @@ function adClear() {
     C.fade = Math.min(C.fade, A.black);
     return C;
   };
-  selfPlace = c => (adHere() && ADR.float && !BODY.pose ? adSelf(c) : self(c));
 }
-// without weight: hips behind and under your eyes, knees a little bent, boots trailing the way you came from
-function adSelf(cam) {
-  if (!SELF.all) return;
-  if (SELF.among !== PLACE.movers) {
-    if (!PLACE.movers.includes(SELF.all[0])) PLACE.movers.push(...SELF.all);
-    SELF.among = PLACE.movers;
-  }
-  SELF.on = true;
-  const A = ADR, e = cam.eye, room = roomAt(e[0], e[1], e[2]) || PLACE.rooms[0], y = BODY.yaw, c = Math.cos(y), q = Math.sin(y); // prettier-ignore
+// without weight: hips behind and under your eyes, knees a little bent, boots trailing the way you came from (08c holds the rest together)
+const AD_BODY = { yaw: 0, hip: [0, 0, 0], knee: [1, 0.2, 0], spread: 0.15, feet: { 1: [0, 0, 0, 0.5], "-1": [0, 0, 0, 0.5] } };
+SELF_HOLDERS.push(cam => {
+  if (!adHere() || !ADR.float || BODY.pose) return null;
+  const A = ADR, B = AD_BODY, e = cam.eye, y = BODY.yaw, c = Math.cos(y), q = Math.sin(y); // prettier-ignore
   const T = (A.trail ||= [0, 0, 0]), dt = clamp(time - (A.trailT || time), 0, 0.1); // prettier-ignore
   A.trailT = time;
   for (let i = 0; i < 3; i++) T[i] += (A.v[i] * 0.16 - T[i]) * (1 - Math.exp(-2.2 * dt));
+  B.yaw = y;
+  vset(B.knee, c, 0.2, q);
   const hx = e[0] - c * 0.2 - T[0] * 0.5, hy = e[1] - 0.78 - T[1] * 0.3, hz = e[2] - q * 0.2 - T[2] * 0.5; // prettier-ignore
-  selfPut("hips", hx, hy, hz, e[0] - hx - c * 0.12, 0.7, e[2] - hz - q * 0.12, c, 0, q, room);
-  selfPut("chest", hx, hy + 0.03, hz, e[0] - c * 0.16 - hx, e[1] - 0.22 - hy, e[2] - q * 0.16 - hz, c, 0, q, room);
-  selfPut("head", e[0], e[1], e[2], 0, 1, 0, c, 0, q, room);
+  vset(B.hip, hx, hy, hz);
   for (let s = -1; s < 2; s += 2) {
-    const o = 0.1 * s, w = Math.sin(time * 0.7 + s) * 0.05, x = hx - q * o, z = hz + c * o; // prettier-ignore
-    selfLeg(s, x, hy, z, x - c * (0.2 - w * s) - T[0] * 1.4, hy - 0.74 + w - T[1], z - q * (0.2 - w * s) - T[2] * 1.4, c, 0.2, q, c, q, 0.5, room);
+    const o = 0.1 * s, w = Math.sin(time * 0.7 + s) * 0.05, f = B.feet[s]; // prettier-ignore
+    f[0] = hx - q * o - c * (0.2 - w * s) - T[0] * 1.4;
+    f[1] = hy - 0.74 + w - T[1];
+    f[2] = hz + c * o - q * (0.2 - w * s) - T[2] * 1.4;
   }
-}
+  return B;
+});
 
 // ----- the line you hang on: a soft rope of points -----
 function adRope() {
