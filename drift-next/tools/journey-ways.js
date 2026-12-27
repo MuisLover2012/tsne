@@ -66,7 +66,7 @@ function TOOLS() {
     J.on_([4.8, 1.8], [4.8, 12.9], [2.2, 13]);
     door("stair", 2.2, 13);
     J.on_([2.1, 10.3]);
-    lookUse(at("street"), "Open");
+    if (!LOCK.on) lookUse(at("street"), "Open"); // (it opens by itself when you walk at it)
     J.until("the bar", 15, () => PLACE.id === "bar" && PLACE.doors.street.open > 0.9);
     J.to(2.1, 8.0);
     J.to(3.4, 7.2);
@@ -161,10 +161,10 @@ function TOOLS() {
     if (!PLACE.doors.street.want) lookUse(at("street"), "Open");
     J.s(1.2);
     J.on_([2.1, 10.5]);
-    lookUse(at("stair"), "Open");
+    if (!LOCK.on) lookUse(at("stair"), "Open"); // (it opens by itself when you walk at it)
     J.until("the Well", 20, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
     J.on_([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
-    if (!PLACE.movers.find(m => m.name === "bigA").want) lookUse(() => [5.76, 1.2, 1.78], "Open");
+    J.on_([5.0, 1.78]); // (the big doors open by themselves from this side)
     J.s(2.4);
     J.on_([8, 1.8]);
   };
@@ -175,7 +175,7 @@ function TOOLS() {
     J.on_([4.8, 1.8], [4.8, 12.9], [2.2, 13]);
     door("stair", 2.2, 13);
     J.on_([2.1, 10.3]);
-    lookUse(at("street"), "Open");
+    if (!LOCK.on) lookUse(at("street"), "Open"); // (it opens by itself when you walk at it)
     J.until("the bar", 15, () => PLACE.id === "bar" && PLACE.doors.street.open > 0.9);
     J.to(2.1, 8.0);
     J.to(3.4, 7.2);
@@ -256,10 +256,10 @@ function TOOLS() {
     if (!PLACE.doors.street.want) lookUse(at("street"), "Open");
     J.s(1.2);
     J.on_([2.1, 10.5]);
-    lookUse(at("stair"), "Open");
+    if (!LOCK.on) lookUse(at("stair"), "Open"); // (it opens by itself when you walk at it)
     J.until("the Well with him", 20, () => PLACE.id === "well" && PLACE.doors.stair.open > 0.9);
     J.on_([2.1, 13], [4.8, 12.9], [4.8, 1.8]);
-    if (!PLACE.movers.find(m => m.name === "bigA").want) lookUse(() => [5.76, 1.2, 1.78], "Open");
+    J.on_([5.0, 1.78]); // (the big doors open by themselves from this side)
     J.s(2.4);
     J.on_([8, 1.8]);
   };
