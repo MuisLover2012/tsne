@@ -163,14 +163,47 @@ const PARTS = {
     }
     out.push([worst < -2, `at a sprint your feet are ${-worst.toFixed(0)} degrees inside the lower edge`]);
     PLAYTEST.hold();
-    bodyPlace(0.6, 8, 0);
+    bodyPlace(0.35, 8, 0);
     S(90);
-    out.push([VIEW.near === 1 && !VIEW.live, `back to the wall: in your own eyes (the outside eye had ${VIEW.d.toFixed(2)} m behind you, ${VIEW.over.toFixed(2)} m over your head)`]);
+    out.push([VIEW.near === 1 && !VIEW.live, `back right against the wall, looking ahead: in your own eyes (the outside eye had ${VIEW.d.toFixed(2)} m behind you)`]);
+    BODY.pitch = -1.2;
+    S(90);
+    out.push([VIEW.near === 0 && !VIEW.p.hidden, "there, looking down: you see yourself"]);
+    BODY.pitch = 0;
+    bodyPlace(0.8, 8, 0);
+    S(90);
     const e = BODY.see.eye, c = VIEW.cam, hit = [0, 0, 0].map((_, i) => c.eye[i] + [Math.cos(c.yaw) * Math.cos(c.pitch), Math.sin(c.pitch), Math.sin(c.yaw) * Math.cos(c.pitch)][i] / VIEW.dot); // prettier-ignore
     out.push([Math.abs(Math.atan2(hit[1] - e[1], hit[0] - e[0])) < 0.05 && Math.abs(hit[2] - e[2]) < 0.15, `its middle is still where your shots go (${(hit[1] - e[1]).toFixed(2)}, ${(hit[2] - e[2]).toFixed(2)} m off)`]);
     [SET.third, SET.far] = was;
     S(40);
     return out;
+  },
+  // in the lift, its roof just over you: from every spot, whichever way and however far down you look, you see yourself, or it is wholly your own eyes
+  lift: () => {
+    const was = SET.third, n = { own: 0, out: 0, down: 0, bad: 0 }; // prettier-ignore
+    playPart("berth-row");
+    SET.third = 1;
+    HANDS.wear = "day";
+    BODY.pose = null;
+    for (const x of [57, 57.8, 58.6])
+      for (const z of [0.9, 1.7, 2.5])
+        for (let y = 0; y < 8; y++)
+          for (const p of [-1.4, -0.8, -0.3, 0, 0.5]) {
+            bodyPlace(x, z, (y * Math.PI) / 4);
+            BODY.pitch = p;
+            PLAYTEST.step(0.9, 20);
+            const own = PLACE.movers.some(m => (m.eye || m.self) && !m.hidden), out = !VIEW.p.hidden; // prettier-ignore
+            n[own ? "own" : "out"]++;
+            if (own === out || own === VIEW.live) n.bad++;
+            if (p < -0.2 && !out) n.down++;
+          }
+    BODY.pitch = 0;
+    SET.third = was;
+    PLAYTEST.step(0.6);
+    return [
+      [!n.bad, `the lift: ${n.out} times you from outside, ${n.own} times your own eyes, ${n.bad} times something in between`],
+      [!n.down, `looking down there you always see yourself (${n.down} times not)`],
+    ];
   },
   // you sit down while you see yourself from outside: hips on the seat, feet on the deck, and on your feet again after; and a chin off its collar
   sit: () => {
@@ -187,7 +220,7 @@ const PARTS = {
     questSit();
     S(240);
     const p = VIEW.p, hip = p.pelvis.p[1] - BODY.y, foot = Math.max(...p.feet.map(f => f.ankle[1])) - BODY.y; // prettier-ignore
-    out.push([Math.abs(hip - 0.53) < 0.02 && foot < 0.12 && len2(p.pelvis.p[0] - c.seat[0], p.pelvis.p[2] - c.seat[1]) < 0.2, `sat down seen from outside: hips ${hip.toFixed(2)} m up, on the seat, ankles ${foot.toFixed(2)}`]);
+    out.push([Math.abs(hip - 0.53) < 0.02 && foot < 0.12 && len2(p.pelvis.p[0] - c.seat[0], p.pelvis.p[2] - c.seat[1]) < 0.12 && viewSeatClear({ x: p.pelvis.p[0], z: p.pelvis.p[2], h: 0.45 + BODY.y, yaw: c.yaw }, p) < 0.01, `sat down seen from outside: hips ${hip.toFixed(2)} m up, on the seat, back clear of its rest, ankles ${foot.toFixed(2)}`]);
     BODY.pose = null;
     bodyPlace(c.out[0], c.out[1], c.yaw);
     BODY.pitch = -1.2;

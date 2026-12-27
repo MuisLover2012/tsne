@@ -4,7 +4,7 @@
 if (SET.third === undefined) SET.third = 0;
 if (SET.far === undefined) SET.far = 1.9;
 const VIEW = {
-  k: 0, near: 0, tight: false, p: null, key: "", wear: "", live: false, out: false, d: 0, t: 0, yaw: 0, v: 0, talk: 0, sit: false, sat: null, pinch: 0,
+  k: 0, near: 0, tight: false, rise: 9, p: null, key: "", wear: "", live: false, out: false, d: 0, t: 0, yaw: 0, v: 0, talk: 0, sit: false, sat: null, pinch: 0,
   boxes: [], at: [1e9, 0, 0], place: null, hid: [], guns: {}, gun: null, held: null, heldId: "", arms: [null, null],
   cam: { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 1.12, fade: 1 },
   at0: [0, 0, 0], atV: [0, 0, 0], over: 0, back: false, side: 0, dot: 0.2, // the camera's own: the spot it follows, and how far over your shoulder; 1 over how far off the dot is
@@ -135,6 +135,14 @@ function viewFollow(cam, k, dt) {
   return VO2;
 }
 const VO2 = v3();
+// is your head, or what is `low` under it, in the picture of the outside eye C? (at: your eyes; edge: how much of the picture counts, 1 all of it)
+function viewHolds(C, at, low, edge) {
+  const cp = Math.cos(C.pitch), sp = Math.sin(C.pitch), cy = Math.cos(C.yaw), sy = Math.sin(C.yaw), x = at[0] - C.eye[0], y = at[1] - low - C.eye[1], z = at[2] - C.eye[2], // prettier-ignore
+    on = (x * cy + z * sy) * cp + y * sp,
+    high = Math.tan(C.fov / 2) * edge,
+    up = y * cp - (x * cy + z * sy) * sp;
+  return on > 0.08 && Math.abs(z * cy - x * sy) < on * high * (innerWidth / innerHeight) && Math.abs(up) < on * high;
+}
 // where the outside eye is: behind and over your right shoulder, its middle on the very spot your own eyes are on
 function viewCam(cam, dt) {
   const C = VIEW.cam,
@@ -163,17 +171,30 @@ function viewCam(cam, dt) {
     side = lerp(0.46, 0.55, talk),
     up = lerp(0.12 - 0.2 * run, 0.02, talk);
   // first out to the side as far as there is room, then back from there: a wall at your shoulder leaves the way behind open
-  const beside = side * k > 1e-3 ? Math.min(side * k, viewRay(O, VR, side * k, 0.27)) : 0,
+  // (close behind you it is close beside you as well, or it would look past you)
+  const wide = side * lerp(0.5, 1, clamp((VIEW.d - 0.3) / 0.8, 0, 1)) * k,
+    beside = wide > 1e-3 ? Math.min(wide, viewRay(O, VR, wide, 0.27)) : 0,
     s = (VIEW.side = k < 1 ? beside : beside < VIEW.side ? Math.min(beside + 0.06, lerp(VIEW.side, beside, 1 - Math.exp(-22 * dt))) : lerp(VIEW.side, beside, 1 - Math.exp(-6 * dt)));
   for (let j = 0; j < 3; j++) VO[j] = O[j] + VR[j] * s + (j === 1 ? up * k : 0);
   for (let j = 0; j < 3; j++) VA[j] = -VF[j];
+  // looking down it goes up over you, but under a low roof (a lift's) only as far as the roof lets it: it stays behind you there, as far off as ever,
+  // and looks down at the same spot from where it is
+  if (VA[1] > 0.05) {
+    const free = Math.max(0.02, viewRay(VO, VUP, back + 0.2, 0.12) - 0.03);
+    VIEW.rise = free < VIEW.rise ? lerp(VIEW.rise, free, 1 - Math.exp(-20 * dt)) : lerp(VIEW.rise, free, 1 - Math.exp(-6 * dt));
+    const sin = VIEW.rise / Math.max(0.1, back * k);
+    if (sin < VA[1]) {
+      const cos = Math.sqrt(1 - sin * sin);
+      vset(VA, -Math.cos(cam.yaw) * cos, sin, -Math.sin(cam.yaw) * cos);
+    }
+  } else VIEW.rise = back + 0.2;
   const room = back * k > 1e-3 ? viewRay(VO, VA, back * k, 0.12) : 0;
   // in quickly, never nearer to the wall than a hand's breadth; out softly
   VIEW.d = room < VIEW.d ? Math.min(room + 0.09, lerp(VIEW.d, room, 1 - Math.exp(-20 * dt))) : lerp(VIEW.d, room, 1 - Math.exp(-6 * dt));
   if (k < 1) VIEW.d = Math.min(VIEW.d, back * k); // (going back into your own eyes it is there in time)
   for (let j = 0; j < 3; j++) C.eye[j] = VO[j] + VA[j] * VIEW.d;
   // no room behind you: over your head instead of in it, as far as the ceiling allows
-  const over = (VIEW.tight ? 0 : 1) * clamp((1.25 - VIEW.d) / 0.6, 0, 1) * 0.5 * smooth(clamp(k * 2 - 1, 0, 1)) * (1 - talk) * (1 - b.low * 0.3);
+  const over = clamp((1.25 - VIEW.d) / 0.6, 0, 1) * 0.16 * smooth(clamp(k * 2 - 1, 0, 1)) * (1 - talk) * (1 - b.low * 0.3);
   VIEW.over += ((over > 0.01 ? Math.min(over, viewRay(C.eye, VUP, over, 0.12)) : 0) - VIEW.over) * (1 - Math.exp(-14 * dt));
   C.eye[1] += VIEW.over;
   if (VIEW.d < 0.05 && s < 0.05 && VIEW.over < 0.05) {
@@ -186,9 +207,11 @@ function viewCam(cam, dt) {
     C.yaw = Math.atan2(z, x);
     C.pitch = Math.atan2(y, len2(x, z));
   }
+  C.fov = cam.fov;
   C.roll = cam.roll * (1 - 0.8 * k);
-  // no room to see yourself from (your back to the wall of a lift): all the way back into your own eyes, till there is room again
-  VIEW.tight = k > 0.6 && VIEW.d < (VIEW.tight ? 0.8 : 0.55);
+  // your back right against a wall and looking ahead, the outside eye would look past you: then all the way back into your own eyes, till you are
+  // in its picture again
+  VIEW.tight = k > 0.6 && VIEW.d < (VIEW.tight ? 0.72 : 0.6) && !viewHolds(C, cam.eye, 0, VIEW.tight ? 0.8 : 1) && !viewHolds(C, cam.eye, 0.4, VIEW.tight ? 0.8 : 1);
   VIEW.near = clamp(VIEW.near + (VIEW.tight ? dt : -dt) / 0.2, 0, 1);
   if (VIEW.near > 0) {
     const n = smooth(VIEW.near);
@@ -197,7 +220,6 @@ function viewCam(cam, dt) {
     C.pitch = lerp(C.pitch, cam.pitch, n);
     C.roll = lerp(C.roll, cam.roll, n);
   }
-  C.fov = cam.fov;
   C.fade = cam.fade;
 }
 
@@ -535,12 +557,39 @@ function viewSits(cam) {
     // (the key where your hips are lowest is the seat)
     S.of = P;
     S.low = P.legs.reduce((a, l) => (l[7] < 0.3 && (!a || l[2] < a[2]) ? l : a), null);
-    if (S.low && S.low[2] - b.y < 0.72) Object.assign(S, { x: S.low[1], z: S.low[3], h: S.low[2] - 0.082 * VIEW.p.k, yaw: bodyPoseAt(P.keys, Math.min(S.low[0], P.keys[P.keys.length - 1][0]), 4), foot: S.at });
+    if (S.low && S.low[2] - b.y < 0.72) Object.assign(S, { x: S.low[1], z: S.low[3], h: S.low[2] - 0.082 * VIEW.p.k, on: 0, yaw: bodyPoseAt(P.keys, Math.min(S.low[0], P.keys[P.keys.length - 1][0]), 4), foot: S.at });
+    // (the movement is made for your eyes, and has your hips in the back rest: your figure sits as far ahead of it as its own back is thick)
+    if (S.foot) {
+      viewBoxes();
+      const on = viewSeatClear(S, VIEW.p);
+      S.on = on;
+      S.x += Math.cos(S.yaw) * on;
+      S.z += Math.sin(S.yaw) * on;
+    }
   }
   if (!S.low || S.low[2] - b.y >= 0.72) return 0;
-  S.at[0] = bodyPoseAt(P.legs, P.t, 4);
-  S.at[1] = bodyPoseAt(P.legs, P.t, 6);
+  S.at[0] = bodyPoseAt(P.legs, P.t, 4) + Math.cos(S.yaw) * S.on;
+  S.at[1] = bodyPoseAt(P.legs, P.t, 6) + Math.sin(S.yaw) * S.on;
   return clamp((b.y + 0.9 - bodyPoseAt(P.legs, P.t, 2)) / (b.y + 0.9 - S.low[2]), 0, 1);
+}
+// how far ahead of the hips' own spot on seat S figure p has to sit for its back to be clear of the back rest (or a wall) behind it
+function viewSeatClear(S, p) {
+  const B = VIEW.boxes, c = Math.cos(S.yaw), q = Math.sin(S.yaw), thick = (0.165 + p.fat * 0.05) * p.k; // prettier-ignore
+  let on = 0;
+  for (let i = 0; i < B.length; i += 2) {
+    const b = B[i],
+      m = B[i + 1];
+    if (b.b[1] + m[1] < S.h + 0.12 || b.a[1] + m[1] > S.h + 0.5) continue;
+    let ahead = -9, l0 = 9, l1 = -9; // prettier-ignore
+    for (let j = 0; j < 4; j++) {
+      const x = (j & 1 ? b.a[0] : b.b[0]) + m[0] - S.x, z = (j & 2 ? b.a[2] : b.b[2]) + m[2] - S.z, l = z * c - x * q; // prettier-ignore
+      ahead = Math.max(ahead, x * c + z * q);
+      l0 = Math.min(l0, l);
+      l1 = Math.max(l1, l);
+    }
+    if (ahead < 0.15 && l0 < 0.17 && l1 > -0.17) on = Math.max(on, ahead + thick);
+  }
+  return Math.min(on, 0.3);
 }
 // one of the springs of how your figure holds itself (VIEW.body), without a bounce; how far it is
 function viewSpring(i, to, w, dt) {
@@ -666,7 +715,7 @@ function viewPlace(cam) {
   if (VIEW.near >= 1) VIEW.live = false; // (in your own eyes again, with all that is yours before them)
   if (!VIEW.live) return viewShow(false);
   // on the way out or in, too near to see yourself from: neither the figure nor your own hands and the body without a head, seen from beside it
-  VIEW.back = VIEW.near < 0.4 && (VIEW.d > (VIEW.back ? 0.5 : 0.6) || VIEW.over > (VIEW.back ? 0.3 : 0.36)); // (at the very edge of it, no flicker)
+  VIEW.back = VIEW.near < 0.4 && len3(VIEW.cam.eye[0] - cam.eye[0], VIEW.cam.eye[1] - cam.eye[1], VIEW.cam.eye[2] - cam.eye[2]) > (VIEW.back ? 0.27 : 0.31); // (at the very edge of it, no flicker)
   if (VIEW.back) viewBody(cam, dt);
   else viewShow(false);
   viewHideOwn();

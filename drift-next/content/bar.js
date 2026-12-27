@@ -291,7 +291,7 @@ addPlaceSteps("bar", function* () {
     room: k => rooms[k],
     // the card table: the middle of its top, and who sits which way from it ("you" east). What the cards need to know (js/25-cards.js)
     cards: { at: [CT[0], TOP, CT[1]], you: 0, seats: [["vash", PI / 2], ["kesh", PI], ["imre", -PI / 2]] }, // prettier-ignore
-    story: { man: { table: [4.6, TOP, 5.4], seat: { x: 4.6, z: 4.5, h: 0.45, yaw: PI / 2 }, chair: { at: [4.6, 0.8, 6.3], seat: [4.6, 6.14], yaw: -PI / 2, out: [3.95, 6.7] } } },
+    story: { man: { table: [4.6, TOP, 5.4], seat: { x: 4.6, z: 4.5, h: 0.45, yaw: PI / 2 }, chair: { at: [4.6, 0.8, 6.3], seat: [4.6, 6.14], yaw: -PI / 2, out: [4.02, 6.12] } } },
     spots: { door: [2.1, 8.1], counter: [5.2, 3.2], card: [11.8, 6.6], man: [3.3, 6.3], bench: [8.9, 7.6], back: [10.2, -1.6], porch: [2.1, 10.4], keeper: [2.1, 1.1] }, // prettier-ignore
     spawn: [2.1, 8.0, -0.95],
     uses: [],
