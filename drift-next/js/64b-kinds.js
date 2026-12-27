@@ -16,7 +16,7 @@ function kindNear(wide, far) {
   let best = null, bw = wide; // prettier-ignore
   foesRound(BODY.x, BODY.z, far, f => {
     const a = armOff(f.p.x, f.p.z);
-    if (a < bw && seesYou(f.p.x, f.K.fly ? f.p.neck.p[1] : 1.3, f.p.z)) ((bw = a), (best = f));
+    if (a < bw && seesYou(f.p.x, f.K.fly ? f.p.neck.p[1] : 1.3 + (f.p.base || 0), f.p.z)) ((bw = a), (best = f));
   });
   return best;
 }

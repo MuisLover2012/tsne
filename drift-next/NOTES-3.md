@@ -178,6 +178,10 @@ Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `
 - **The iron (melee) had V on foot: it is on H now.** 37 takes both keys before anyone else. For Fight: the skills text in 24 (`iron`, `pull`) still says V.
 - The figure is a person of 12 taken off `PEOPLE`; 37 wraps `selfPlace` (move and pose it) and `drawFrame` (outside camera). `VIEW.k > 0` means you are seen from outside.
 
+- **Your figure has a neck** (27 Dec): `nape` in a look (37's `viewLook` gives it, 0.036) makes the neck that much longer, a part of its own (`buildNape`, 12a) that leans with the head; the head then nods from the top of it and the chin stays off the collar. Nobody else has one.
+- **No room behind you** (a lift, a wall at your back): under 0.55 m the outside eye goes all the way back into your own (`VIEW.near`, 0 to 1; out again from 0.8 m). Your own hands and headless body are drawn only when the eye is really in your head, never from beside it.
+- **Sitting** is read from the set movement every frame (`viewSits`: 0 to 1 down, the seat is the key where the hips are lowest), so it does not matter when you go outside. Heights are in the world. Test: `tools/feel.js --only sit,outside`.
+
 ### Three new looks, the shop and the tree (UI thread, 24 Dec)
 - Looks 4 "Hull paint", 5 "Runner's log", 6 "Dealt cards": each its own `css/uiN.css` and `js/14d|e|f-*.js`, hung in `UI_LOOKS[n]` (hooks: top of 14b-ui). Setting "Screen", or `#ui=4..6`. When one wins, delete the other files and looks 1 to 3.
 - `js/14c-bargain.js`: `shopOpen({ id, name, mood, patience, cells, says, goods, ways, yours, buy(good, n), end(S) })` and `treeSet(ways, got, points)`; a step with two skills is a fork. The rules there are a first proposal; `js/90-preview.js` has sample data only (not saved, not linked to SHOPS or WAYS).

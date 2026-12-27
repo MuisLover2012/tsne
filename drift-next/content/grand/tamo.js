@@ -125,6 +125,7 @@ function gunGot(how) {
   factSet("heist.tamo", { bought: "even", secret: "squeezed", stolen: "missing" }[how] || "even");
   factSet("tamo.end", how === "bought" ? "friend" : how === "secret" || HEIST.mode === "shout" ? "enemy" : "even");
   gearGive("tack", 1, how === "stolen" ? { hot: "tamo" } : {});
+  folkTook("tack", HEIST.apron);
   sfx("pickup", null, 0.8);
   const step = stepNow();
   hudLine((step && val(step.line)) || "");

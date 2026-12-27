@@ -1,7 +1,7 @@
 // ===== law: what you did, who saw it, who is told, being looked for, being stopped, running. The design is in LAW.md; the cell is content/cell.js =====
 // Nothing here is a bar on the screen. crimeDone (or mindDid, by itself) books a deed; a witness walks off to tell; guards come; lawStop is the talk.
 // Facts: law.mark (0..6, how much they want you; lawHeat() makes 0..3 of it), law.fine, law.last, law.look (what you wore), law.cell, law.out ...
-const LAW = { mode: "", t: 0, at: [0, 0, 0], men: [], tell: null, next: 0, place: null, clock: 0, soon: null, look: 0, nav: null, lost: 0, near: 0, near2: 0, crowd: 0, friend: 0, swapT: 0, quiet: 0 };
+const LAW = { mode: "", t: 0, at: [0, 0, 0], men: [], tell: null, next: 0, place: null, clock: 0, soon: null, look: 0, nav: null, lost: 0, near: 0, blind: 0, looks: 0, hunt: false, crowd: 0, friend: 0, swapT: 0, quiet: 0 };
 // each kind: what it costs, how much more they want you, what they call it, and what the one it is done to makes of it (26)
 const CRIMES = {
   trespass: { fine: 2, mark: 0.6, name: "going where you may not", mind: "trespassed" },
@@ -129,7 +129,7 @@ function lawTeller(ids, what) {
   const T = (LAW.tell = { ...what, id: p ? p.id : ids[0], t: 0, walk: !!p, left: p ? 26 : 15, said: false });
   // (guards in earshot need no fetching)
   if (!p && lawEar()) ((T.left = 3.4), (T.near = true));
-  if (!p) return void (mindBody(T.id) && worldAfter(1.2, () => say(mindBody(T.id), "Guards! Somebody get the guards!", 2.4)));
+  if (!p) return void (mindBody(T.id) && worldAfter(1.2, () => mindBody(T.id) && say(mindBody(T.id), "Guards! Somebody get the guards!", 2.4)));
   T.was = SCENES.actors[p.id];
   T.home = [p.x, p.z, p.yaw];
   delete SCENES.actors[p.id];
@@ -268,8 +268,12 @@ function lawWalk(p, x, z, pace = 1.2, yaw = null) {
     // (whoever is on it already goes on from the step they are on)
     let i = down ? 0 : n;
     if (a % 1) for (let k = 0; k <= n; k++) if (len2(D[k][0] - p.x, D[k][1] - p.z) < len2(D[i][0] - p.x, D[i][1] - p.z)) i = k;
+    // (never back to a point they are past already)
+    const past = k => k >= 0 && k <= n && len2(D[k][0] - p.x, D[k][1] - p.z) < len2(D[k][0] - D[i][0], D[k][1] - D[i][1]) + 0.25, next = i + (down ? 1 : -1); // prettier-ignore
+    const skip = past(next); // prettier-ignore
+    if (skip) i = next;
     if (b % 1) ((x = D[0][0]), (z = D[0][1])); // (nobody stops on a step)
-    const on = down ? D.slice(i) : D.slice(0, i + 1).reverse(), to = a % 1 ? [] : lawLeg(p.x, p.z, ...on[0]), end = on.at(-1), off = b % 1 ? [] : lawLeg(...end, x, z); // prettier-ignore
+    const on = down ? D.slice(i) : D.slice(0, i + 1).reverse(), to = a % 1 || skip ? [] : lawLeg(p.x, p.z, ...on[0]), end = on.at(-1), off = b % 1 ? [] : lawLeg(...end, x, z); // prettier-ignore
     pts = to && off && [...to, ...on, ...off];
   }
   if (!pts) return false;
@@ -282,9 +286,10 @@ function lawWalk(p, x, z, pace = 1.2, yaw = null) {
 // ---------- the guards ----------
 const lawMen = () => ["lane1", "lane2"].map(id => PEOPLE.find(p => p.id === id && p.feet)).filter(Boolean);
 // two guards come within some seconds, go to `at`, look, and stop you if you are there
-function lawGuardsCome(at, secs = 6) {
+// (hunt: they know what you did, and come running)
+function lawGuardsCome(at, secs = 6, hunt = lawHeat() > 1) {
   if (!lawPlace() || LAW.mode || LAW.soon || typeof laneNow === "function" && laneNow()) return false; // prettier-ignore
-  LAW.soon = { at: [...(at || [BODY.x, 0, BODY.z])], t: secs };
+  LAW.soon = { at: [...(at || [BODY.x, 0, BODY.z])], t: secs, hunt };
   if (secs > 4) lawWarn(secs);
   return true;
 }
@@ -307,8 +312,8 @@ function lawEnter() {
     if (p.hidden && !S.after) (jobPut(p.id, ...P.in[i]), personPose(p, 1 / 60));
   });
   if (P.door && PLACE.doors[P.door]) doorSet(PLACE.doors[P.door], true);
-  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0, up: 0, again: 0, turned: -1, seen: false, said: false, shown: false });
-  men.forEach((p, i) => worldAfter(P.door ? 0.7 + i * 0.6 : i * 0.5, () => LAW.mode === "come" && lawWalk(p, S.at[0] + i * 0.8, S.at[2] + i * 0.5, 1.5)));
+  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0, up: 0, again: 0, turned: -1, seen: false, said: false, shown: false, hunt: !!S.hunt, blind: 0 });
+  men.forEach((p, i) => worldAfter(P.door ? 0.7 + i * 0.6 : i * 0.5, () => LAW.mode === "come" && lawWalk(p, S.at[0] + i * 0.8, S.at[2] + i * 0.5, S.hunt ? 3 : 1.6)));
 }
 // these guards come straight at you
 function lawAfter(men, secs = 0.5) {
@@ -317,7 +322,7 @@ function lawAfter(men, secs = 0.5) {
   LAW.at = [BODY.x, 0, BODY.z];
   men = [...men, ...all];
   for (const p of men) (delete SCENES.actors[p.id], armRest(p, 0, 0.5), armRest(p, 1, 0.5), personLook(p, "you"));
-  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0, up: 0, again: 0, turned: -1, seen: true, next: secs });
+  Object.assign(LAW, { mode: "come", men, t: 0, near: 0, lost: 0, up: 0, again: 0, turned: -1, seen: true, next: secs, hunt: lawHeat() > 1, blind: 0 });
   worldAfter(secs * 0.6, () => LAW.mode === "come" && LAW.men === men && lawGoLook(men));
 }
 // to where it happened, by legs: as near as the ground they know lets them come
@@ -329,9 +334,19 @@ function lawGoLook(men) {
     if (len2(p.x - x, p.z - z) < 1.3) return;
     const taken = men.slice(0, i).map(q => (q.path ? q.path[q.path.length - 1] : [q.x, q.z]));
     for (const r of [0.9, 1.5, 2.2, 3.2, 4.4])
-      for (const a of [0, 0.7, -0.7, 1.5, -1.5]) if (lawWalk(p, x + Math.cos(a0 + a) * r, z + Math.sin(a0 + a) * r, 1.6) && !taken.some(q => len2(q[0] - p.path[p.path.length - 1][0], q[1] - p.path[p.path.length - 1][1]) < 0.7)) return; // prettier-ignore
+      for (const a of [0, 0.7, -0.7, 1.5, -1.5]) if (lawWalk(p, x + Math.cos(a0 + a) * r, z + Math.sin(a0 + a) * r, LAW.hunt ? 2.8 : 1.6) && !taken.some(q => len2(q[0] - p.path[p.path.length - 1][0], q[1] - p.path[p.path.length - 1][1]) < 0.7)) return; // prettier-ignore
   });
 }
+// looking for you: to some spot near where they last had you
+function lawSearch(p, pace = 1.9) {
+  for (let i = 0; i < 6; i++) {
+    const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 4.5; // prettier-ignore
+    if (lawWalk(p, LAW.at[0] + Math.cos(a) * r, LAW.at[2] + Math.sin(a) * r, pace)) return true;
+  }
+  return false;
+}
+// how far this guard is from you: somebody on another floor is far
+const lawFar = p => len2(p.x - BODY.x, p.z - BODY.z) + (Math.abs((p.base || 0) - BODY.y) > 1.3 ? 9 : 0);
 // can this guard see you, and does he know you?
 function lawSees(p, far = 11) {
   const d = len2(p.x - BODY.x, p.z - BODY.z);
@@ -371,7 +386,7 @@ function lawGuardTick(dt) {
   if (PLACE !== L.place) return;
   L.t += dt;
   const men = L.men.filter(p => !p.hidden),
-    d = Math.min(...men.map(p => len2(p.x - BODY.x, p.z - BODY.z)));
+    d = Math.min(...men.map(lawFar));
   if (!men.length) return void (L.mode = "");
   if (!lawReach()) {
     // you are upstairs: they come and stand below, look up, and wait a good while
@@ -381,7 +396,7 @@ function lawGuardTick(dt) {
     return;
   }
   if (L.up) Object.assign(L, { up: 0, lost: 0, turned: -1 });
-  const see = men.some(p => lawSees(p, L.mode === "run" ? 14 : 11));
+  const see = men.some(p => lawSees(p, L.mode === "run" ? 18 : 12));
   if ((L.next -= dt) > 0) return;
   if (L.mode === "come") {
     L.next = 0.35;
@@ -391,49 +406,57 @@ function lawGuardTick(dt) {
       men.forEach((p, i) => {
         personLook(p, "you");
         const e = i ? 1.1 : 0.85, a = Math.atan2(p.z - BODY.z, p.x - BODY.x) + i * 0.7; // prettier-ignore
-        if (len2(p.x - BODY.x, p.z - BODY.z) > e + 0.35) lawWalk(p, BODY.x + Math.cos(a) * e, BODY.z + Math.sin(a) * e, lawHeat() > 1 ? 1.9 : 1.4);
+        if (len2(p.x - BODY.x, p.z - BODY.z) > e + 0.35) lawWalk(p, BODY.x + Math.cos(a) * e, BODY.z + Math.sin(a) * e, L.hunt ? 3.2 : lawHeat() > 1 ? 2.2 : 1.6);
         else p.path = null;
       });
       L.at = [BODY.x, 0, BODY.z];
-      if (d < 5 && !L.said) ((L.said = true), lawSay(lawHeat() > 1 ? "You. Stay where you are." : "Hold on a moment.", 2.2));
+      if (d < 6 && !L.said) ((L.said = true), lawSay(lawHeat() > 1 ? "You. Stay where you are." : "Hold on a moment.", 2.2));
       // (a counter between you: they stop you over it)
       L.over = d < 3.2 && BODY.pace < 0.4 && men.every(p => p.v < 0.15) ? (L.over || 0) + 0.35 : 0;
       if ((d < 1.45 || L.over > 1.2) && !TALK.on && !BODY.pose) return ((L.over = 0), void lawStop(men[0]));
-      if (BODY.pace > 1.3 && d > 2.2 && L.said) return void lawRun(); // (you did not wait)
+      // (you run, and not to them: they run too)
+      const m = men[0], off = (BODY.x - m.x) * BODY.vx + (BODY.z - m.z) * BODY.vz; // prettier-ignore
+      if (BODY.pace > 1.3 && off > 0 && (L.said || L.hunt || d < 7)) return void lawRun();
     } else if (L.again < 5 && !men.some(p => p.path) && men.some(p => len2(p.x - L.at[0], p.z - L.at[2]) > 4.6)) (L.again++, lawGoLook(men)); // (a long way is walked in pieces)
     else if (L.lost > 0.3 && L.lost < 5 && !men.some(p => p.path) && Math.floor(L.lost / 1.4) !== L.turned) {
       // (they are where it was: one looks one way, the other the other)
       L.turned = Math.floor(L.lost / 1.4);
-      men.forEach((p, i) => (p.face += (i ? -1 : 1) * [1.7, 1.9, -1.4, 1.6][L.turned % 4]));
+      men.forEach((p, i) => ((L.turned + i) % 2 && lawSearch(p)) || (p.face += (i ? -1 : 1) * [1.7, 1.9, -1.4, 1.6][L.turned % 4]));
       L.lost += 0.35;
     } else if (L.lost > 0.6 && !L.shown && PLACE.id === "well" && HEIST.mode === "shout" && heistWrong(heistZone())) {
       // (you are down in his store: he points at the stair, and they come down)
       L.shown = true;
       L.lost = 0;
       heistTell("Down there! In my store! Look!", 2.4);
-      men.forEach((p, i) => lawWalk(p, 23.2 + i * 2.6, -24 - i * 3.4, 1.6));
+      men.forEach((p, i) => lawWalk(p, 23.2 + i * 2.6, -24 - i * 3.4, 3));
     } else if ((L.lost += men.some(p => p.path) ? 0 : 0.35) > 5.5) (lawSay(fact("law.mark") ? "Not here. Somebody will talk." : "Nothing. As always.", 2.6), lawGone());
     return;
   }
-  // running
+  // running. For a moment they still hear where you went; then they run to where they last had you, and look for you round there
   L.next = 0.25;
-  const gone = (bodyHidden(men[0].x, men[0].z) && "steam") || (!see && L.near2 > 0.6 && "corner") || (lawCrowd() && d > 3.2 && L.crowd > 1.2 && "people");
+  const hid = bodyHidden(men[0].x, men[0].z);
   L.crowd = lawCrowd() ? L.crowd + 0.25 : 0;
-  L.near2 = see ? 0 : L.near2 + 0.25;
+  L.blind = see ? 0 : L.blind + 0.25;
+  const gone = (hid && "steam") || (!see && L.blind > 0.6 && "corner") || (lawCrowd() && d > 3.2 && L.crowd > 1.2 && "people");
   const friend = lawDuck();
   L.friend = friend && !see || (friend && d > 3) ? L.friend + 0.25 : 0; // prettier-ignore
   if (L.friend > 0.6) return lawHid(friend);
   if (gone) L.lost += 0.25;
-  else ((L.lost = Math.max(0, L.lost - 0.5)), (L.at = [BODY.x, 0, BODY.z]));
+  else L.lost = L.looks = 0;
+  if (!gone || (gone === "corner" && L.blind < (BODY.pace > 1.3 ? 2.6 : 1.4))) L.at = [BODY.x, 0, BODY.z];
+  // (a little faster than you: a straight run does not shake them off)
+  const pace = clamp(len2(BODY.vx, BODY.vz) * 1.03, 3.6, 4.7);
   men.forEach((p, i) => {
     personLook(p, gone ? null : "you");
-    lawWalk(p, L.at[0] + (i ? 0.7 : 0), L.at[2] + (i ? 0.4 : 0), gone ? 1.9 : 3.15 - i * 0.25);
-    if (!gone && p.v < 1.5) p.v = Math.min(2.4, p.v + 0.7);
+    if (gone && L.looks) return void (p.path || lawSearch(p, 2.2));
+    lawWalk(p, L.at[0] + (i ? 0.7 : 0), L.at[2] + (i ? 0.4 : 0), pace - i * 0.3);
+    if (p.v < 1.5) p.v = Math.min(2.4, p.v + 0.7);
   });
+  if (gone && !L.looks && L.blind > 2 && len2(men[0].x - L.at[0], men[0].z - L.at[2]) < 1.6) ((L.looks = 1), lawSay(["Where did they go? Look everywhere!", "Close. They're close. Look behind things."][Math.floor(L.clock) % 2], 2.4)); // prettier-ignore
   if (d < 0.95) L.near += 0.25;
   else L.near = 0;
   if (L.near > 0.3 && !TALK.on) return ((L.caught = true), (BODY.vx *= 0.1), (BODY.vz *= 0.1), sfx("cloth", null, 1), lawStop(men[0]));
-  if (L.lost > 5.5) {
+  if (L.lost > (gone === "corner" ? 13 : 8)) {
     lawSay(["Where... Did you see?", "Lost them. In that lot. Lost them."][Math.floor(L.clock) % 2], 2.8);
     factSet("law.ran", { steam: "steam", corner: "corner", people: "people" }[gone] || "corner");
     lawMark(-0.25);
@@ -443,12 +466,12 @@ function lawGuardTick(dt) {
 // you run: they come after you, at your pace nearly
 function lawRun() {
   if (!lawReach() || !LAW.men.length) return;
-  Object.assign(LAW, { mode: "run", t: 0, next: 0.7, near: 0, near2: 0, lost: 0, crowd: 0, friend: 0, caught: false, said: true });
+  Object.assign(LAW, { mode: "run", t: 0, next: 0.7, near: 0, blind: 0, looks: 0, lost: 0, crowd: 0, friend: 0, caught: false, said: true });
   lawMark(0.5, fact("law.last") || "trespass");
   factAdd("law.runs");
   lawSay("Stop! Stop that one!", 2);
   sfx("foeCall", LAW.men[0].pos, 1);
-  if (!fact("law.toldRun")) (factSet("law.toldRun"), hudTell("Steam, people round you, a friend to duck beside, or a door", 5));
+  if (!fact("law.toldRun")) (factSet("law.toldRun"), hudTell("Steam, people round you, a friend to duck beside, or a corner they do not look round", 5));
 }
 // a friend sends them the wrong way
 function lawHid(p) {
@@ -636,10 +659,11 @@ function lawFightTick(dt) {
     hudTell("They breathe. Be somewhere else when they stand up", 4.5);
     return;
   }
-  // you got away from them
-  if (up.every(f => !f.awake && f.state !== "held")) {
-    if ((L.lost += dt) < 5) return;
-    const men = L.men;
+  // you got away from them (up or down a stair, or out of their sight for a while)
+  const over = up.every(f => f.state !== "held" && Math.abs((f.p.base || 0) - BODY.y) > 1.5);
+  if (over || up.every(f => !f.awake && f.state !== "held")) {
+    if ((L.lost += dt) < (over ? 0.8 : 3)) return;
+    const men = L.men, gun = GUN.id; // prettier-ignore
     up.forEach((f, i) => {
       const p = men[i];
       if (!p) return;
@@ -649,7 +673,11 @@ function lawFightTick(dt) {
     lawFightOff();
     L.men = men.filter(p => !p.hidden);
     lawMark(1, "assault");
-    lawGone();
+    // (they lost you in the fight: they look for you, and your gun stays in your hand)
+    L.mode = "come";
+    L.at = [BODY.x, 0, BODY.z];
+    lawRun();
+    if (gun) worldAfter(0.05, () => folkDraw(gun));
   } else L.lost = 0;
 }
 
@@ -873,10 +901,12 @@ function lawMissed() {
 }
 // a place has opened (or you came over)
 function lawArrive() {
+  const after = LAW.mode === "run" && !!lawPlace() && LAW.place && LAW.place !== PLACE; // (they were right behind you)
   Object.assign(LAW, { place: PLACE, mode: "", men: [], tell: null, soon: null, seen: false, said: false, nav: null, near: 0, lost: 0, quiet: 3, next: 0 });
   for (const b of HUD.bubbles) if (b.person.feet && !PEOPLE.includes(b.person) && b.t > 0) b.t = 0; // (no words left over from the last place)
   const P = lawPlace();
   if (P && !P.post) for (const p of lawMen()) p.hidden = true;
+  if (after) lawGuardsCome([BODY.x, 0, BODY.z], 4, true);
   lawShow();
   if (PLACE.lawFace && !PLACE.lawFace.use) {
     const F = PLACE.lawFace;

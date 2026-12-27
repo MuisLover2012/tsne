@@ -4,7 +4,7 @@
 if (SET.third === undefined) SET.third = 0;
 if (SET.far === undefined) SET.far = 1.9;
 const VIEW = {
-  k: 0, p: null, key: "", wear: "", live: false, out: false, d: 0, t: 0, yaw: 0, v: 0, talk: 0, sit: false, sat: null, pinch: 0,
+  k: 0, near: 0, tight: false, p: null, key: "", wear: "", live: false, out: false, d: 0, t: 0, yaw: 0, v: 0, talk: 0, sit: false, sat: null, pinch: 0,
   boxes: [], at: [1e9, 0, 0], place: null, hid: [], guns: {}, gun: null, held: null, heldId: "", arms: [null, null],
   cam: { eye: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, fov: 1.12, fade: 1 },
   at0: [0, 0, 0], atV: [0, 0, 0], over: 0, back: false, side: 0, dot: 0.2, // the camera's own: the spot it follows, and how far over your shoulder; 1 over how far off the dot is
@@ -34,7 +34,7 @@ function viewLook() {
     [, cap, gloves] = viewWorn().split(",");
   if (cap) Object.assign(look, { hat: "knit", cap: cap === "guardcap" ? [0.15, 0.2, 0.32] : [0.34, 0.24, 0.16], hoodDown: undefined });
   if (gloves) look.glove = "full";
-  return { ...look };
+  return { ...look, nape: 0.036 };
 }
 // build your figure, a person of 12 in your own look, taken off the list of people
 function viewFigure() {
@@ -173,7 +173,7 @@ function viewCam(cam, dt) {
   if (k < 1) VIEW.d = Math.min(VIEW.d, back * k); // (going back into your own eyes it is there in time)
   for (let j = 0; j < 3; j++) C.eye[j] = VO[j] + VA[j] * VIEW.d;
   // no room behind you: over your head instead of in it, as far as the ceiling allows
-  const over = clamp((1.25 - VIEW.d) / 0.6, 0, 1) * 0.5 * smooth(clamp(k * 2 - 1, 0, 1)) * (1 - talk) * (1 - b.low * 0.3);
+  const over = (VIEW.tight ? 0 : 1) * clamp((1.25 - VIEW.d) / 0.6, 0, 1) * 0.5 * smooth(clamp(k * 2 - 1, 0, 1)) * (1 - talk) * (1 - b.low * 0.3);
   VIEW.over += ((over > 0.01 ? Math.min(over, viewRay(C.eye, VUP, over, 0.12)) : 0) - VIEW.over) * (1 - Math.exp(-14 * dt));
   C.eye[1] += VIEW.over;
   if (VIEW.d < 0.05 && s < 0.05 && VIEW.over < 0.05) {
@@ -187,6 +187,16 @@ function viewCam(cam, dt) {
     C.pitch = Math.atan2(y, len2(x, z));
   }
   C.roll = cam.roll * (1 - 0.8 * k);
+  // no room to see yourself from (your back to the wall of a lift): all the way back into your own eyes, till there is room again
+  VIEW.tight = k > 0.6 && VIEW.d < (VIEW.tight ? 0.8 : 0.55);
+  VIEW.near = clamp(VIEW.near + (VIEW.tight ? dt : -dt) / 0.2, 0, 1);
+  if (VIEW.near > 0) {
+    const n = smooth(VIEW.near);
+    for (let j = 0; j < 3; j++) C.eye[j] = lerp(C.eye[j], cam.eye[j], n);
+    C.yaw += turnTo(C.yaw, cam.yaw) * n;
+    C.pitch = lerp(C.pitch, cam.pitch, n);
+    C.roll = lerp(C.roll, cam.roll, n);
+  }
   C.fov = cam.fov;
   C.fade = cam.fade;
 }
@@ -507,11 +517,30 @@ function viewHands(p, room) {
 }
 // lying in bed (your own eyes are the only way to see that): the legs' keys say how flat you are
 const viewLies = () => !!(BODY.pose && BODY.pose.legs) && bodyPoseAt(BODY.pose.legs, BODY.pose.t, 7) > 0.3;
-// sitting: a set movement that has your hips low, or your eyes low
+// sitting: how far you are down on a seat, 0 to 1, by the height of your hips in the set movement (or of your eyes, where it has no legs); where the
+// seat and your feet are, into VIEW.sat: { x, z, h (its height in the world), yaw, foot: [x, z] or null }. Read again every frame, so that going
+// outside halfway, or on a floor that is not at 0, is the same as sitting down before your eyes
 function viewSits(cam) {
-  const P = BODY.pose;
-  if (!P || viewLies()) return false;
-  return P.legs ? bodyPoseAt(P.legs, P.t, 2) - BODY.y < 0.72 : cam.eye[1] - BODY.y < 1.4;
+  const P = BODY.pose,
+    b = BODY;
+  if (!P || viewLies()) return 0;
+  const S = (VIEW.sat ||= { x: 0, z: 0, h: 0, yaw: 0, foot: null, at: [0, 0], of: null, low: null });
+  if (!P.legs) {
+    if (cam.eye[1] - b.y >= 1.4) return 0;
+    if (S.of !== P) Object.assign(S, { of: P, yaw: cam.yaw });
+    Object.assign(S, { x: b.pose ? cam.eye[0] - Math.cos(cam.yaw) * 0.06 : b.x, z: cam.eye[2] - Math.sin(cam.yaw) * 0.06, h: Math.max(0.36, cam.eye[1] - b.y - 0.72) + b.y, foot: null });
+    return 1;
+  }
+  if (S.of !== P) {
+    // (the key where your hips are lowest is the seat)
+    S.of = P;
+    S.low = P.legs.reduce((a, l) => (l[7] < 0.3 && (!a || l[2] < a[2]) ? l : a), null);
+    if (S.low && S.low[2] - b.y < 0.72) Object.assign(S, { x: S.low[1], z: S.low[3], h: S.low[2] - 0.082 * VIEW.p.k, yaw: bodyPoseAt(P.keys, Math.min(S.low[0], P.keys[P.keys.length - 1][0]), 4), foot: S.at });
+  }
+  if (!S.low || S.low[2] - b.y >= 0.72) return 0;
+  S.at[0] = bodyPoseAt(P.legs, P.t, 4);
+  S.at[1] = bodyPoseAt(P.legs, P.t, 6);
+  return clamp((b.y + 0.9 - bodyPoseAt(P.legs, P.t, 2)) / (b.y + 0.9 - S.low[2]), 0, 1);
 }
 // one of the springs of how your figure holds itself (VIEW.body), without a bounce; how far it is
 function viewSpring(i, to, w, dt) {
@@ -526,7 +555,8 @@ function viewBody(cam, dt) {
     speed = len2(b.vx, b.vz),
     air = FIGHT.on && !b.ground && (M.air > 0.02 || b.vy > 1),
     slide = M.kind === "slide",
-    seated = viewSits(cam),
+    down = viewSits(cam),
+    seated = down > 0,
     legs = b.pose && b.pose.legs;
   const room = roomAt(cam.eye[0], cam.eye[1], cam.eye[2]) || PLACE.rooms[0];
   p.hidden = false;
@@ -548,20 +578,23 @@ function viewBody(cam, dt) {
   else if (b.pose) ((p.x = cam.eye[0] - Math.cos(cam.yaw) * 0.06), (p.z = cam.eye[2] - Math.sin(cam.yaw) * 0.06));
   vset(p.pos, p.x, 0, p.z);
   if (seated !== VIEW.sit) {
-    VIEW.sit = seated;
-    if (seated) {
-      const h = legs ? bodyPoseAt(legs, b.pose.t, 2) - b.y - 0.08 : cam.eye[1] - b.y - 0.72;
-      VIEW.sat = { x: p.x, z: p.z, h: Math.max(0.36, h), yaw: cam.yaw };
-      p.seat = VIEW.sat;
-      for (let i = 0; i < 2; i++) (armLap(p, i, 0.8), (VIEW.arms[i].on = false));
-      for (const f of p.feet) {
-        f.x = p.x + Math.cos(cam.yaw) * 0.4 + Math.sin(cam.yaw) * 0.13 * f.side;
-        f.z = p.z + Math.sin(cam.yaw) * 0.4 - Math.cos(cam.yaw) * 0.13 * f.side;
-        f.yaw = cam.yaw;
-        f.swing = 0;
-      }
-    } else for (let i = 0; i < 2; i++) armRest(p, i, 0.6);
-    p.sitting = seated;
+    VIEW.sit = p.sitting = seated;
+    p.seat = VIEW.sat;
+    for (let i = 0; i < 2; i++) seated ? (armLap(p, i, 0.8), (VIEW.arms[i].on = false)) : armRest(p, i, 0.6);
+    if (!seated) p.sit = 0;
+  }
+  if (seated) {
+    p.sit = 0.5 - Math.sin(Math.asin(1 - 2 * down) / 3); // (12 eases it: this is how far it has to be for that to come out as `down`)
+    p.crouch = p.crouchWant = p.moving = 0;
+    const S = VIEW.sat, c = Math.cos(S.yaw), q = Math.sin(S.yaw), fx = S.foot ? S.foot[0] : S.x + c * 0.42, fz = S.foot ? S.foot[1] : S.z + q * 0.42; // prettier-ignore
+    for (const f of p.feet) {
+      f.x = f.tx = fx + q * 0.12 * f.side;
+      f.z = f.tz = fz - c * 0.12 * f.side;
+      f.yaw = f.tyaw = S.yaw;
+      f.gy = f.ty = p.base;
+      f.swing = f.land = f.strike = f.hung = 0;
+      f.free = f.stride = false;
+    }
   }
   const moving = speed > 0.25 && !air;
   p.v = speed;
@@ -589,7 +622,7 @@ function viewBody(cam, dt) {
   );
   p.leanV = 0;
   p.tilt = p.tiltWant = viewSpring(2, clamp((dodge ? across * 0.22 : spin * -0.012) + across * 0.02 + (slide ? 0.16 : 0), -0.4, 0.4), 12, dt);
-  p.twist = p.twistWant = viewSpring(3, armed ? 0.22 : 0, 9, dt) + askew * 0.6;
+  p.twist = p.twistWant = viewSpring(3, (armed ? 0.22 : 0) - (seated ? 0 : clamp(turnTo(VIEW.yaw, b.yaw), -1, 1) * 0.4), 9, dt) + askew * 0.6;
   // the head looks where you look, or at whoever you talk with
   const q = TALK.on && TALK.person;
   if (q && q.head) vcopy(p.lookAt, q.head());
@@ -600,7 +633,7 @@ function viewBody(cam, dt) {
   p.look_ = p.lookAt;
   p.G[GZ.rested] = 9;
   p.talk = 0;
-  if (!p.sitting && p.sit === 0 && air) p.hipY = b.see.y + BONE.hip * p.k - p.crouch * 0.34 * p.k;
+  if (!p.sitting && air) p.hipY = b.see.y + BONE.hip * p.k - p.crouch * 0.34 * p.k;
   if (!p.sitting) viewHands(p, room);
   personPose(p, dt);
   if (dt > 1e-4) for (let i = 0; i < 2; i++) if (!p.feet[i].hung) viewHung(p, p.feet[i], VIEW.hang[i], dt);
@@ -621,7 +654,8 @@ function viewPlace(cam) {
   VIEW.k = clamp(VIEW.k + (want ? dt : -dt) / 0.45, 0, 1);
   VIEW.talk = clamp(VIEW.talk + (TALK.on && TALK.person ? dt : -dt) / 0.6, 0, 1);
   if (VIEW.k <= 0) {
-    VIEW.d = VIEW.over = 0;
+    VIEW.d = VIEW.over = VIEW.near = 0;
+    VIEW.tight = false;
     viewShow(false);
     return;
   }
@@ -629,10 +663,12 @@ function viewPlace(cam) {
   viewEnter();
   viewCam(cam, dt);
   VIEW.live = true;
-  // too near to see yourself from: your own hands stay, the figure does not
-  VIEW.back = VIEW.d > (VIEW.back ? 0.5 : 0.6) || VIEW.over > (VIEW.back ? 0.3 : 0.36); // (at the very edge of it, no flicker)
-  if (!VIEW.back) return viewShow(false);
-  viewBody(cam, dt);
+  if (VIEW.near >= 1) VIEW.live = false; // (in your own eyes again, with all that is yours before them)
+  if (!VIEW.live) return viewShow(false);
+  // on the way out or in, too near to see yourself from: neither the figure nor your own hands and the body without a head, seen from beside it
+  VIEW.back = VIEW.near < 0.4 && (VIEW.d > (VIEW.back ? 0.5 : 0.6) || VIEW.over > (VIEW.back ? 0.3 : 0.36)); // (at the very edge of it, no flicker)
+  if (VIEW.back) viewBody(cam, dt);
+  else viewShow(false);
   viewHideOwn();
 }
 const selfPlaceOwn = selfPlace;

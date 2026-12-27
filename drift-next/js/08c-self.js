@@ -197,7 +197,7 @@ function selfArms(M, room) {
 // your eyes tip round the neck as you look down; how far they went stays in C.nod
 function selfNod(C, k = 1) {
   const n = (C.nod ||= [0, 0, 0]);
-  if (typeof VIEW === "object") k *= 1 - VIEW.k;
+  if (typeof VIEW === "object") k *= 1 - VIEW.k * (1 - VIEW.near);
   const a = 1 - Math.cos(Math.min(0, C.pitch)), // (hardly anything until you really look down)
     f = NECK.fwd * a * k,
     u = -NECK.drop * a * k;

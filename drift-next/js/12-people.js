@@ -266,7 +266,7 @@ function* personSteps(d, trial) {
     sx = (M ? M.sx : 1) * (o.broad ?? 1),
     fat = M ? Math.max(0, fatOf(o)) : 0;
   const p = {
-    hk, sx, fat, sink: M ? M.sink : 0, key: JSON.stringify(o) + "/", trial,
+    hk, sx, fat, sink: M ? M.sink : 0, nape: o.nape || 0, key: JSON.stringify(o) + "/", trial,
     id: d.id, name: d.name || d.id, look: o, k, w,
     x: d.x, z: d.z, ox: 0, oz: 0, aside: false, asideX: 0, asideZ: 0, shyX: 0, shyZ: 0, held: 0, letting: false, letX: 0, letZ: 0, letIdle: 0, yaw: d.yaw || 0, face: d.yaw || 0, v: 0, speed: 0, path: null, leg: 0, legAt: 0, pace: 0.95, blocked: 0, waited: 0,
     base: d.y || 0, at: [d.x, d.y || 0, d.z], spot: [d.x, d.y || 0, d.z], pos: v3(d.x, d.y || 0, d.z), r: 0.26 + fat * 0.05, room: roomAt(d.x, 1 + (d.y || 0), d.z) || PLACE.rooms[0], movers: [], hidden: !!d.hidden,
@@ -293,6 +293,7 @@ function* personSteps(d, trial) {
   P.chest = partMover(p, "chest", m => buildChest(m, o, C, k, w));
   yield* laterSteps();
   P.head = partMover(p, "head", m => buildHead(m, o, C, hk));
+  if (o.nape) P.nape = partMover(p, "nape", m => buildNape(m, o, C, k));
   const iris = b => b.c === C.iris[0] || b.c === C.glint[0];
   yield* laterSteps();
   P.eyes = partMover(p, "eyes", m => (buildEyes(m, C, hk), (m.list = m.list.filter(b => !iris(b)))));
@@ -1026,6 +1027,15 @@ function poseWrite(p) {
   frameMat(M.pelvis, P);
   frameMat(M.chest, C);
   frameMat(M.head, N);
+  if (M.nape) {
+    // from the middle of the skull's underside down into the collar
+    ((IN[0] = 0), (IN[1] = 0.05 * p.hk), (IN[2] = -0.02 * p.hk));
+    atIn(T2, N);
+    ((IN[1] = 0.27 * k), (IN[2] = -0.012 * k));
+    atIn(T3, C);
+    frameBone(p.eyes, T2, T3, C.z);
+    frameMat(M.nape, p.eyes);
+  }
   const shut = p.shut ? 0.16 : p.blink < 0.12 ? 0.18 : 1;
   IN[0] = 0;
   IN[1] = 0.124 * p.hk;
@@ -1120,7 +1130,7 @@ function gazeWant(p) {
   seenBy(T3, C, T2);
   p.G[GZ.wantY] = Math.atan2(T3[0], T3[2]) - p.W[WK.yaw] * 0.85; // (the step's own turn of the chest is left out)
   p.G[GZ.wantP] = Math.atan2(-T3[1], len2(T3[0], T3[2]));
-  if (Math.abs(p.G[GZ.wantY]) > 2.2) ((p.G[GZ.wantY] = p.G[GZ.idleY]), (p.G[GZ.wantP] = p.G[GZ.idleP]));
+  if (Math.abs(p.G[GZ.wantY]) > 2.2 && !p.nape) ((p.G[GZ.wantY] = p.G[GZ.idleY]), (p.G[GZ.wantP] = p.G[GZ.idleP]));
   return which;
 }
 // the eyes go to a thing at once; the head follows a moment later, as far as a neck goes
@@ -1140,7 +1150,7 @@ function poseHead(p, dt) {
   if (p.G[GZ.headWait] <= 0) {
     const part = which === 0 ? (Math.abs(p.G[GZ.wantY]) > 0.4 ? 0.75 : 0.15) : p.G[GZ.noticed] > 0 && p.look_ && p.look_ !== "you" ? 0.55 : 1;
     yaw = clamp(p.G[GZ.wantY] * part - (which === 0 ? p.stance.on * 0.12 : 0), -1.2, 1.2);
-    pitch = clamp(which === 0 ? p.G[GZ.wantP] * 0.5 - p.stance.stoop * 0.6 : p.G[GZ.wantP], -0.45, 0.75);
+    pitch = clamp(which === 0 ? p.G[GZ.wantP] * 0.5 - p.stance.stoop * 0.6 : p.G[GZ.wantP], -0.45, p.nape ? 0.55 : 0.75);
   }
   p.headVY = (p.headVY + (yaw - p.headYaw) * 40 * dt) * Math.max(0, 1 - 12.5 * dt);
   p.headYaw += p.headVY * dt;
@@ -1151,8 +1161,10 @@ function poseHead(p, dt) {
   p.blink -= dt;
   if (p.blink < 0) p.blink = 2.5 + hash(p.t) * 4;
   IN[0] = 0;
-  IN[1] = (BONE.neck - BONE.waist - p.sink) * k;
+  IN[1] = (BONE.neck - BONE.waist - p.sink + p.nape) * k;
   IN[2] = p.drop * 0.02 + Math.max(0, p.stance.stoop) * 0.09;
+  // (a head on a neck you can see nods from the top of it: down it goes ahead as well, so the chin stays off the collar)
+  if (p.nape) IN[2] += (0.01 + (p.headPitch > 0 ? 0.06 : 0.03) * p.headPitch) * k;
   IN[3] = p.headPitch * 0.9 + p.drop + p.moving * (p.gait.drop - p.gait.stoop * 0.8) + Math.sin(p.nod * 14) * p.nod * 0.16;
   IN[4] = p.headYaw + p.W[WK.yaw] * 0.85;
   IN[5] = p.drop * 0.25 + p.stance.on * 0.045 * (1 - p.moving) - p.turnIn * 0.2 + p.W[WK.roll] * 0.1 + p.gait.tip * p.sway * 13 * p.moving;

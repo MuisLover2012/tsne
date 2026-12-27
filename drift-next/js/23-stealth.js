@@ -434,7 +434,7 @@ function grabCan(f) {
     dx = p.x - BODY.x,
     dz = p.z - BODY.z,
     d = len2(dx, dz);
-  if (d > HOLD.reach || Math.abs(BODY.y) > 0.5 || Math.abs(turnTo(BODY.yaw, Math.atan2(dz, dx))) > 0.75) return false;
+  if (d > HOLD.reach || Math.abs(BODY.y - (p.base || 0)) > 0.5 || Math.abs(turnTo(BODY.yaw, Math.atan2(dz, dx))) > 0.75) return false;
   if (f.K.tool === "bar" && !skill("big")) return false;
   const behind = Math.abs(turnTo(p.yaw, Math.atan2(-dz, -dx))) > 1.6;
   return f.state === "stagger" || (skill("front") && f.awake && !f.blow) || (behind && (!f.awake || !f.see || skill("big")));
@@ -538,7 +538,7 @@ function heldStep(f, dt) {
   p.v = v;
   p.path = v > 0.15 ? f.goal : null;
   if (p.path) ((f.goal[0][0] = p.x + (vx / v) * 3), (f.goal[0][1] = p.z + (vz / v) * 3));
-  vset(p.pos, p.x, 0, p.z);
+  vset(p.pos, p.x, p.base || 0, p.z);
   stepFeet(p, dt, v > 0.01 ? vx / v : 0, v > 0.01 ? vz / v : 0);
   // pulled back off their balance, knees soft; choked they fight it, then sink
   const w = G.choke ? clamp(G.choke / G.long, 0, 1) : 0,

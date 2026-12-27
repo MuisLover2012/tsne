@@ -4,7 +4,7 @@
 //   scale), or behind somebody who goes down; or they carry you down themselves, in the big crate (crateRide).
 // WHAT THEY SEE. heistEyes: each of them has a meter (HEIST.eyes). In an apron they take you for one of them, until you are close, or run, or creep about.
 //   Coats and stacks hide you. Nobody sees you: nothing is remembered.
-// WHEN ONE SEES YOU. heistSeen: their temper decides (personReact, js/69d-folk.js); Grell wants cells. Is it told, then heistAlarm: Tamo calls the guards, and you
+// WHEN ONE SEES YOU. heistSeen, heistTurn: their temper decides (personReact, js/69d-folk.js); Grell wants cells first. Is it told, then heistAlarm: Tamo calls the guards, and you
 //   have to get out. He remembers it: his price goes up.
 // Facts: GRAND-NOTES.md, "Tamo".
 const HEIST = { mode: "front", t: 0, p: null, place: null, apron: false, box: null, eyes: {}, quiet: {}, said: {}, ride: null };
@@ -160,7 +160,7 @@ function heistSees(p) {
   if (!useSees(e, HEYE)) return 0;
   // in an apron, walking like everybody: only your face gives you away, and only close by
   if (heistDressed()) return d > (HEIST.box ? 1.15 : 1.9) || off > 0.9 ? 0 : 0.7;
-  const r = 1.9 * lerp(1, Math.min(1, 0.6 + BODY.pace * 0.4), BODY.low) * (1 - Math.min(d, 10) / 11) * lerp(0.25, 1, HEIST.light) * lerp(1, 0.4, BODY.low) * lerp(1, 0.4, smooth(clamp((off - 0.35) / 0.8, 0, 1))); // prettier-ignore
+  const r = 2.6 * lerp(1, Math.min(1, 0.6 + BODY.pace * 0.4), BODY.low) * (1 - Math.min(d, 10) / 11) * lerp(0.25, 1, HEIST.light) * lerp(1, 0.4, BODY.low) * lerp(1, 0.4, smooth(clamp((off - 0.35) / 0.8, 0, 1))); // prettier-ignore
   return d < 1.6 ? Math.max(2.2, r) : r;
 }
 const HUHS = ["Hm?", "Is somebody there?", "What was that?"];
@@ -171,7 +171,7 @@ function heistEyes(dt, zone) {
   for (const id of STORE_CREW) {
     const p = H.crew[id];
     if (!p || p.hidden || p.lies || !(p.base < -2) || H.quiet[id]) continue;
-    const was = H.eyes[id] || 0, r = heistSees(p), now = (H.eyes[id] = clamp(was + (r ? r : -0.3) * dt, 0, 1)); // prettier-ignore
+    const was = H.eyes[id] || 0, r = heistSees(p), now = (H.eyes[id] = clamp(was + (r ? r : -0.16) * dt, 0, 1)); // prettier-ignore
     if (now > 0.32 && was <= 0.32) (mindGlance(p, [BODY.x, BODY.y + 1.2, BODY.z], 1.6), sfx("cloth", p.head(), 0.4), H.huh > 0 || ((H.huh = 9), say(p, heistDressed() ? "Who are you?" : HUHS[(H.huhs = ((H.huhs ?? -1) + 1) % 3)], 1.8))); // prettier-ignore
     else if (now > 0.32 && r && !(p.lookBack > 0)) mindGlance(p, [BODY.x, BODY.y + 1.2, BODY.z], 0.8);
     if (now >= 1) return heistSeen(p);
@@ -205,11 +205,52 @@ function heistSeen(p) {
   if (H.quiet[p.id] || H.mode === "shout" || TALK.on) return;
   H.quiet[p.id] = true;
   factSet("heist.seenBy", p.id);
-  if (p.id === "grell") return grellTalk();
-  const how = personReact(p, "saw", { to: HSTAND(), not: ["fight"], alarm: () => heistAlarm(p) });
-  // (who only stands there says nothing afterwards either. Who runs away runs to the shop, and Tamo asks why)
-  if (how === "freeze") mindFeel(p.id, { fear: 30 });
-  if (how === "flee") worldAfter(9, () => !p.lies && heistAlarm(p));
+  if (p.id === "grell" && !TOWNGUN.on) return grellTalk();
+  heistTurn(p);
+}
+// this one turns on you: runs to tell, shouts, or picks up a bar. Whatever they do, Tamo hears of it, unless they are down before that
+function heistTurn(p, not = []) {
+  p.hushed = false;
+  const how = personReact(p, "saw", { to: HSTAND(), brave: true, not, alarm: () => p.hushed || heistAlarm(p) }), secs = { freeze: 4, flee: 5, fight: 3.5 }[how]; // prettier-ignore
+  sfx("foeCall", p.pos, 0.8);
+  if (!fact("heist.toldSeen")) (factSet("heist.toldSeen"), hudTell(how === "tell" ? `Seen. Stop ${p.name} before Tamo hears it` : folkOwn().length ? "Seen. Quiet them, or run" : "Seen. Run, or hide in the coats", 4));
+  if (how === "tell") heistStopRow(p);
+  if (!secs) return;
+  mindFeel(p.id, how === "fight" ? { anger: 20 } : { fear: 30 });
+  worldAfter(secs, () => {
+    if (p.lies || p.hidden || HEIST.mode === "shout" || (how === "fight" && !TOWNGUN.foes.some(D => D.p === p && !D.f.dead))) return;
+    if (how === "freeze") say(p, "Tamo... TAMO! Somebody's here!", 2.6);
+    heistAlarm(p);
+  });
+}
+// this one runs to tell Tamo: catch up, and you can talk them out of it
+function heistStopRow(p) {
+  const here = PLACE, U = { name: p.name, at: () => p.neck.p, near: 2.2, say: () => (HEIST.mode !== "shout" && !p.lies && !TALK.on ? "Stop them" : ""), go: () => heistStop(p, U) }; // prettier-ignore
+  PLACE.uses.push(U);
+  worldWhen(t => PLACE !== here || t > 24 || p.lies || HEIST.mode === "shout", () => (here.uses = here.uses.filter(u => u !== U)));
+}
+function heistStop(p, U) {
+  const n = 4; // prettier-ignore
+  let ok = false;
+  p.path = null;
+  personLook(p, "you");
+  const end = () => ((ok = p.hushed = true), (PLACE.uses = PLACE.uses.filter(u => u !== U)));
+  jobTalk(p.id, "a", {
+    a: {
+      say: ["Let me by. Tamo has to know."],
+      opts: [
+        [`${n} cells, and you saw nobody`, "paid", () => (choicePay(n), mindDid("tip", p.id), end()), { need: () => QUEST.cells >= n }],
+        ["He took something of mine. I'm only taking it back", "talk", () => mindPush(p.id, "duty", { hard: 30 }) && end()],
+        ["One word, and I know where you sleep", "scare", () => mindPush(p.id, "threat") && end()],
+      ],
+    },
+    paid: { say: ["...Then be gone before I count to a hundred."] },
+    talk: { get say() { return [ok ? "...That sounds like him. Quick, then." : "Everybody says that."]; } },
+    scare: { get say() { return [ok ? "...I saw nobody. Nobody." : "TAMO!"]; } },
+  }, () => {
+    if (ok) return void (personLook(p, null), TOWN.held[p.id] ? (TOWN.held[p.id].left = 0) : sceneStart(p.id));
+    if (HEIST.mode !== "shout" && !p.lies) (personRun(p, ...HSTAND()), sfx("foeCall", p.pos, 0.8));
+  }); // prettier-ignore
 }
 // he wants cells for it
 function grellTalk() {
@@ -232,12 +273,12 @@ function grellTalk() {
           opts: [
             ["Here are five cells", "paid", () => ((QUEST.cells -= n), (QUEST.showCells = 4), sfx("cell", null, 0.6), factSet("heist.grell", "paid"), mindDid("tip", "grell")), { need: () => QUEST.cells >= n }],
             ["You'd lose your job too. I say you let me in", "press", () => factSet("heist.grell", "pressed")],
-            ["No", "no", () => (then = () => personReact(p, "saw", { to: HSTAND(), not: ["fight", "freeze"], alarm: () => heistAlarm(p) }))],
+            ["No", "no", () => (then = () => heistTurn(p, ["freeze"]))],
           ],
         },
         paid: { say: ["Nice doing business. The locker sticks. Pull it hard."], next: null },
         press: { say: ["...You would, too. Go. Be quick."], next: null },
-        no: { say: ["Then I tell Tamo."], next: null },
+        no: { say: ["Then you don't walk out of here."], next: null },
       },
     },
     () => (personLook(p, null), was && (was.A = { t: 0, fresh: true }) && (SCENES.actors.grell = was), then && then()),
@@ -257,8 +298,15 @@ function heistAlarm(by, kind = heistCarry() ? "theft" : "trespass") {
   crimeDone(kind, { of: "tamo", at: [BODY.x, BODY.y, BODY.z], seen: true });
   heistRun([["look", [24, 0.5, -18.5]], ["face", -Math.PI / 2], ["wait", 999]], null, { look: true });
   heistTell(by && by.id === "tamo" ? "Out of there! Guards! GUARDS!" : "Somebody is in my store! Guards! GUARDS!", 3);
-  if (typeof lawGuardsCome === "function") lawGuardsCome([BODY.x, 0, BODY.z], 7);
-  worldAfter(3, () => HEIST.mode === "shout" && heistWrong(heistZone()) && hudTell("They have called the guards. Get out, or hide in the coats", 4.5));
+  if (typeof lawGuardsCome === "function") lawGuardsCome([BODY.x, 0, BODY.z], 4.5, true);
+  worldAfter(2.2, () => HEIST.mode === "shout" && heistWrong(heistZone()) && hudTell("The guards are coming. Get out, or hide in the coats", 4.5));
+  // (and everybody down there knows it now: who dares comes at you, the others get away from you)
+  STORE_CREW.forEach((id, i) => {
+    const q = H.crew[id];
+    if (!q || q === by || H.quiet[id] || !(q.base < -2)) return;
+    H.quiet[id] = true;
+    worldAfter(0.8 + i * 0.6, () => HEIST.mode === "shout" && !q.lies && !q.hidden && !["stop", "fight"].includes(LAW.mode) && personReact(q, "saw", { brave: true, alarm: () => 0, to: HSTAND(), not: BODY.y < -2 ? [] : ["fight"] }));
+  });
 }
 function heistShouting() {
   const H = HEIST, busy = LAW.mode || LAW.soon, out = !heistWrong(heistZone()); // prettier-ignore
@@ -603,7 +651,7 @@ function heistRows() {
     { name: "The gate", at: () => vecOf(22.25, 0.8, -19.2), near: 1.8, off: () => BODY.y < -0.5 || (H.gate && H.gate.want), say: () => (free() ? "Open" : ""), go: heistGate },
     { name: "Bodo", at: () => (choiceWho("bodo") ? choiceWho("bodo").neck.p : [0, -50, 0]), near: 2.2, say: () => (free() && H.mode === "front" && len2(choiceWho("bodo").x - 24.98, choiceWho("bodo").z + 14.36) < 0.6 ? "Talk" : ""), go: bodoTalk },
     { name: "A red coat", at: [17.1, U.y + 1.45, U.coats[2]], near: 1.7, off: () => BODY.y > -2, say: () => (free() && !fact("heist.letterRead") && !fact("heist.letterGiven") ? "Go through its pockets" : ""), touch: { at: [17.1, U.y + 1.2, U.coats[2] + 0.08], n: [0, 0, 1], form: "take" }, go: letterTake },
-    { name: "Your gun", at: [27.62, U.y + 1.1, -36.45], near: 1.7, off: () => !H.under.locker.to || H.gun.hidden, say: () => (free() ? "Take it" : ""), touch: { at: [27.62, U.y + 1.05, -36.46], n: [0, 1, 0.2], form: "take" }, go: () => (factSet("heist.took", true), (H.gun.hidden = true), gunGot("stolen"), hudTell("Now get out without being seen", 3.4)) },
+    { name: "Your gun", at: [27.62, U.y + 1.1, -36.45], near: 1.7, off: () => !H.under.locker.to || H.gun.hidden, say: () => (free() ? "Take it" : ""), touch: { at: [27.62, U.y + 1.05, -36.46], n: [0, 1, 0.2], form: "take" }, go: () => (factSet("heist.took", true), (H.gun.hidden = true), gunGot("stolen")) },
     { name: "Your gun", at: () => vset((H.tgun ||= [0, 0, 0]), TGUN()[0], 1.02, TGUN()[2]), near: 2, off: () => !it() || !it().show || !!it().by || !fact("tamo.won") || !tamoWants(), say: () => (free() ? "Take it" : ""), touch: { at: () => TGUN().map((v, i) => v + (i === 1 ? 0.03 : 0)), n: [0, 1, 0], form: "take" }, go: () => ((it().show = false), gunGot(fact("tamo.won"))) },
     { name: "The big crate", at: [20.35, 0.86, -17.35], near: 1.9, say: () => (free() && !H.box && !H.rode && tamoWants() && typeof crateRide === "function" && ["front", "away"].includes(H.mode) ? "Climb in" : ""), go: () => crateRide() },
   ); // prettier-ignore

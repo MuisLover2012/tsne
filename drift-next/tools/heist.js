@@ -1,5 +1,5 @@
 // The gun at Tamo's (CLEAR.md, scene 5): every way to get it, played with real steps and keys, and what comes of being seen.
-//   node drift-next/tools/heist.js [--only stairs,crew,buy,letter,apron,bodo,crate,ilo,grell,duna,tamsin,shout,again,save] [--pics DIR]
+//   node drift-next/tools/heist.js [--only stairs,crew,buy,letter,apron,bodo,crate,ilo,grell,duna,tamsin,stop,grab,run,shout,again,save] [--pics DIR]
 require("./fast.js");
 const { chromium } = require("playwright"), path = require("path"), fs = require("fs"); // prettier-ignore
 const args = process.argv.slice(2), arg = k => (args.includes(k) ? args[args.indexOf(k) + 1] : null), only = arg("--only") && arg("--only").split(","), pics = arg("--pics"); // prettier-ignore
@@ -170,14 +170,52 @@ const say = (ok, what, more = "") => (ok || bad++, console.log((ok ? "ok    " : 
       q.yaw = q.face = Math.atan2(BODY.z - q.z, BODY.x - q.x); // (they happen to turn round)
       o.seen = wait(12, () => HEIST.quiet[id]); await pic(id, Math.atan2(q.z - BODY.z, q.x - BODY.x), 0); // prettier-ignore
       if (id === "grell") { o.no = pickT("Here are five"); endTalk(); S(3); return { ...o, cells: QUEST.cells, mode: HEIST.mode }; } // prettier-ignore
-      S(1.5); await pic(id + "2", Math.atan2(q.z - BODY.z, q.x - BODY.x), 0); // prettier-ignore
+      S(1.5); o.fought = TOWNGUN.foes.some(D => D.p.id === id); await pic(id + "2", Math.atan2(q.z - BODY.z, q.x - BODY.x), 0); // prettier-ignore
       o.shout = wait(35, () => HEIST.mode === "shout"); o.at = [q.x.toFixed(1), (q.base || 0).toFixed(1), q.z.toFixed(1)]; // prettier-ignore
       o.law = wait(12, () => LAW.mode || LAW.soon); o.down = wait(40, () => LAW.men.some(m => m.base < -3)); await pic(id + "3"); // prettier-ignore
       return { ...o, caught: fact("heist.caught"), mad: fact("heist.mad") };
     }, [id, x, z, yaw]); // prettier-ignore
-    if (id === "ilo") say(r.seen && !r.shout && !r.caught, "Ilo sees you: he is frightened, and says nothing", r);
+    if (id === "ilo") say(r.seen && r.shout && r.caught === 1 && r.law, "Ilo sees you: he freezes, and then he screams for Tamo", r);
     else if (id === "grell") say(r.seen && !r.no && r.cells === 7 && r.mode === "front", "Grell sees you: five cells, and he saw nobody", r);
+    else if (id === "tamsin") say(r.seen && r.shout && r.caught === 1 && r.law && r.fought, "Tamsin sees you: she comes at you with a bar, and Tamo hears of it", r);
     else say(r.seen && r.shout && r.caught === 1 && r.law && r.down, `${id} sees you: Tamo hears of it, and the guards come down the stair`, r);
+  }
+  if (want("stop")) {
+    const r = await run(() => {
+      const o = {}, q = (fresh(5, {}, [29.9, -32.9, 2.6]), HEIST.crew.duna); // prettier-ignore
+      away("ilo", "grell", "tamsin");
+      q.yaw = q.face = Math.atan2(BODY.z - q.z, BODY.x - q.x);
+      wait(9, () => q.reacts === "tell" && q.path); bodyPlace(q.x + 0.9, q.z, 3.1); S(0.2); o.go = go("Duna"); o.no = pickT("4 cells"); endTalk(); S(28); // prettier-ignore
+      return { ...o, mode: HEIST.mode, cells: QUEST.cells, caught: fact("heist.caught") };
+    });
+    say(!r.go && !r.no && r.mode === "front" && r.cells === 1 && !r.caught, "Duna runs to tell: caught up with, and talked out of it", r);
+  }
+  if (want("grab")) {
+    const r = await run(() => {
+      const o = {};
+      fresh(5, {}, [27.6, -35.3, -1.57]);
+      away(...STORE_CREW);
+      HEIST.under.locker.to = 1; S(1); o.take = go("Your gun"); S(0.2); o.up = [FIGHT.on, GUN.id, GUN.up]; // prettier-ignore
+      const n = GUN.load.tack; fightMouse(0, true); S(0.1); fightMouse(0, false); S(0.4); o.shot = n - GUN.load.tack; S(2); o.fell = FIGHT.down || FIGHT.hp < FIGHT.max; // prettier-ignore
+      fightKey("Digit1"); S(0.5); o.away = !FIGHT.on; fightMouse(0, true); fightMouse(0, false); S(0.3); o.again = FIGHT.on && GUN.id; // prettier-ignore
+      return o;
+    });
+    say(!r.take && r.up[0] && r.up[1] === "tack" && r.up[2] === 1 && r.shot === 1 && !r.fell && r.away && r.again === "tack", "the gun is up the moment you take it, it shoots, and a click draws it again", r);
+  }
+  if (want("run")) {
+    const r = await run(() => {
+      const o = { near: 99 }, dist = () => Math.min(...LAW.men.map(m => len2(m.x - BODY.x, m.z - BODY.z))); // prettier-ignore
+      fresh(5, {}, [20, -3, 3]);
+      lawKnow("theft", 5); lawGuardsCome(null, 1, true); S(1.6); o.first = dist(); // prettier-ignore
+      for (const [x, z] of [[12, 4], [8, 8], [8, -5]]) (PLAYTEST.walk(x, z, "ShiftLeft", 6), (o.ran ||= LAW.mode === "run"), (o.near = Math.min(o.near, dist())));
+      o.end = wait(12, () => LAW.mode === "stop");
+      // a fight down in the store: up the stair, and they come after you
+      fresh(5, {}, [24.7, -23, 2]); gearGive("tack", 1); away(...STORE_CREW); // prettier-ignore
+      LAW.men = lawMen(); LAW.men.forEach((m, i) => (delete SCENES.actors[m.id], Object.assign(m, { stairs: true, x: 26 + i, z: -27, base: UNDER.y, path: null }))); LAW.mode = "come"; folkDraw("tack"); S(0.1); lawFight(); S(0.3); // prettier-ignore
+      o.deep = FOES.list.every(f => Math.abs(f.p.base - UNDER.y) < 0.01); walk(GOUP, "ShiftLeft", 3); o.up = wait(15, () => LAW.men.some(m => m.base > -1)); // prettier-ignore
+      return o;
+    });
+    say(r.ran && r.near < r.first - 2 && r.end && r.deep && r.up, "you run: the guards run after you, and up the stair", r);
   }
   if (want("shout")) {
     const r = await run(async () => {
