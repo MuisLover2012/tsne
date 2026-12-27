@@ -22,6 +22,10 @@ You never place an arm, a leg or a neck. You say what a body wants, and the same
 - **What is a little too far is reached by bending to it**, up to 24 degrees. What is still too far when they turn to you is let go.
 - **On the ground a hand lies on the ground**, and someone put on another floor takes their feet along.
 
+- **On stairs your body is one thing and its feet are another** (08e). `BODY.y` is the step your body stands on and changes at once: draw nothing at it.
+  Hips, eyes and the camera go by `BODY.see.base` (the slope of the steps), a foot by the step it came down on (`treadAt`, `treadStand`, `treadFoot`).
+  Nothing to do for new stairs: solid boxes of at most 32 cm a step are stairs, for you. Other people need `PLACE.ground` and `p.stairs`.
+
 ## What you still have to do
 - **Stand near enough.** Shoulder to thing at most 60 cm, table edge about 20 cm before the belly. Out of reach: move the person, not the hand.
 - **Seats**: `h` is the top of the cushion. Sit at its front half: from `x, z` the calves have to clear the edge (about 34 cm ahead).
@@ -42,7 +46,8 @@ It measures the bodies as they are drawn:
 | a hand off what it holds | 3 cm |
 | a wrist, a neck | 94, 62 degrees |
 | a foot, elbow or head from one frame to the next | 20 cm (a hand 28: a hammer blow) |
+| you on stairs: eyes 12, hips 13, the camera 25; a foot that stands leaves its step | 3 cm |
 
 `--pics` gives a sheet with a picture of each fault. What was looked at and left is in `tools/rig-known.json`, with the reason.
-A new thing that you do with your body: a row in `DO` (tools/rig-page.js). A new place or chapter is taken along by itself.
+A new thing that you do with your body: a row in `DO` (tools/rig-page.js). A new kind of stairs: a row in `STAIRS` there (`--only stairs`: five flights, down and up, at a walk, running and low, from inside and outside). A new place or chapter is taken along by itself.
 Hands close by: `tools/hands.js`. Feet that slide: `tools/walk.js`, `tools/people.js check`.

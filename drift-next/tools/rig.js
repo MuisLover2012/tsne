@@ -16,14 +16,14 @@ const FLAGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swi
     await p.addScriptTag({ path: path.join(__dirname, "rig-page.js") });
     return p;
   };
-  const first = await page(), all = await first.evaluate(() => Object.keys(PLACES).filter(id => !/test|^ship$|flight|breakfly/.test(id)).concat(["you 0 6", "you 6 12", "you 12 14", "you 14 17"], ["berth-row", "well", "bar", "docks", "lung", "gather"].map(id => "talk:" + id), PARTS.map(q => q[1]).filter(id => id.startsWith("grand:")))), jobs = all.filter(id => !only.length || only.some(o => id === o || id.split(/[ :]/)[0] === o)); // prettier-ignore
+  const first = await page(), all = await first.evaluate(() => Object.keys(PLACES).filter(id => !/test|^ship$|flight|breakfly/.test(id)).concat(["you 0 6", "you 6 12", "you 12 14", "you 14 17", "stairs 0", "stairs 1", "stairs 2", "stairs 3", "stairs 4"], ["berth-row", "well", "bar", "docks", "lung", "gather"].map(id => "talk:" + id), PARTS.map(q => q[1]).filter(id => id.startsWith("grand:")))), jobs = all.filter(id => !only.length || only.some(o => id === o || id.split(/[ :]/)[0] === o)); // prettier-ignore
   jobs.sort((x, y) => /well|berth|lung/.test(y) - /well|berth|lung/.test(x)); // (the full ones first)
   const work = async p => {
     for (let id; (id = jobs.shift()); ) {
       const t0 = Date.now();
-      const n = await p.evaluate(([id, s]) => (id.startsWith("you") ? RIG.own(id.split(" ").slice(1)) : RIG.place(id, s)), [id, secs]).catch(e => (bad++, "FAIL " + e.message.slice(0, 300)));
+      const n = await p.evaluate(([id, s]) => (id.startsWith("you") ? RIG.own(id.split(" ").slice(1)) : id.startsWith("stairs") ? RIG.stairs(+id.slice(7)) : RIG.place(id, s)), [id, secs]).catch(e => (bad++, "FAIL " + e.message.slice(0, 300)));
       const r = await p.evaluate(() => RIG.told());
-      r.rows = r.rows.filter(l => !Object.entries(KNOWN).some(([k, v]) => k && l.includes(k) && +l.split(": ").pop().split(" ")[0] <= v[0]));
+      r.rows = r.rows.filter(l => !Object.entries(KNOWN).some(([k, v]) => k && k.split(" + ").every(q => l.includes(q)) && +l.split(": ").pop().split(" ")[0] <= v[0]));
       bad += r.rows.length;
       console.log(`${id}: ${n} people, ${r.rows.length} faults (${((Date.now() - t0) / 1000).toFixed(0)} s)` + r.rows.map(l => "\n   " + l).join(""));
       if (pics && r.pic) fs.writeFileSync(path.join(pics, `rig-${id.replace(/[ :]/g, "-")}.jpg`), Buffer.from(r.pic.split(",")[1], "base64"));

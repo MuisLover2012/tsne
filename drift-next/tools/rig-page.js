@@ -273,9 +273,81 @@ const RIG = (() => {
         }
         PLAYTEST.hold();
         SET.third = false;
-        for (const k in worst) if (k.startsWith(VIEW.p ? VIEW.p.id + " |" : "?")) ((worst["you from outside, " + name + k.slice(VIEW.p.id.length)] = worst[k]), delete worst[k]);
+        outside(name);
       }
     }
+    return 1;
+  }
+  // ---- you on every kind of stairs, down and up, at a walk, running and low, from inside and from outside. Each: [place, name, the way down, y at its top] ----
+  const STAIRS = () => [
+    ["well", "the wide stairs of the Well", [[45, 1.7], [37, 1.7]], 6.6], ["well", "the round stair", STAIRDOWN.slice(1), 0], ["arena", "the arena's stairs", [[4.6, 0.9], [0.9, 0.9]], 2.4],
+    ["raid", "the raid's stairs", [[10.35, 16.2], [10.35, 19.9]], 2.8], ["gather", "the stairs of the great hall", [[24, 10.2], [24, 19]], 5],
+  ]; // prettier-ignore
+  // one flight: nothing of you may jump from frame to frame, and a foot that stands is on its step and stays there
+  function flight(name, way, y, keys, out) {
+    const at = `you ${out ? "from outside, " : ""}${name}`, was = {}, feet = () => (out ? VIEW.p.feet : SELF.feet), up = f => (out ? f.swing > 0 : f.on !== 0); // prettier-ignore
+    const leap = (what, v, most) => { if (was[what] !== undefined && Math.abs(v - was[what]) > most) note(at, what, Math.abs(v - was[what]) * 100, null, most * 100); was[what] = v; }; // prettier-ignore
+    PLAYTEST.hold();
+    SET.third = out;
+    bodyPlace(way[0][0], way[0][1], Math.atan2(way[1][1] - way[0][1], way[1][0] - way[0][0]), y);
+    SELF.lost = true;
+    BODY.pitch = out ? -0.2 : -0.9;
+    for (let i = 0, n = 1, still = 0, back = 40; i < 1200 && still < 30; i++) {
+      now = i / 60;
+      if (n < way.length) {
+        const x = way[n][0] - BODY.x, z = way[n][1] - BODY.z; // prettier-ignore
+        if (Math.hypot(x, z) < 0.35) { n++; continue; } // prettier-ignore
+        BODY.yaw += turnTo(BODY.yaw, Math.atan2(z, x)) * 0.25;
+        PLAYTEST.hold("KeyW " + keys);
+      } else (PLAYTEST.hold(), still++);
+      if (i === 1199) note(at, "does not get to the end", 99, null, 1);
+      tick(1 / 60);
+      time += 1 / 60;
+      const c = bodyCam(1);
+      (useLook(c), handsPlace(c), selfPlace(c));
+      if (out) viewPlace(c);
+      if ((out && (VIEW.p.hidden || !VIEW.live)) || c.eye[1] < BODY.see.base + 0.8) back = Math.max(back, i + 15);
+      if (i < back) { for (const k in was) delete was[k]; continue; } // (setting off, just back out of your own eyes, or a guard of the store has you on the floor)
+      leap("eyes jump", c.eye[1], 0.12);
+      leap("hips jump", out ? VIEW.p.hipY : SELF.now.H[1], 0.13);
+      if (out && i > 75) leap("the camera jumps", VIEW.cam.eye[1], 0.25);
+      feet().forEach((f, j) => {
+        const n = (j ? "right" : "left") + " foot";
+        leap(n + " jumps", f.ankle[1], 0.42);
+        if (up(f)) return void delete was[n + " leaves its step"];
+        leap(n + " leaves its step", f.gy, 0.03);
+        treadsNow();
+        const off = Math.abs(treadUnder(f.x, f.z, f.gy + 0.06) - f.gy);
+        if (off > 0.05 && off < TREAD.drop) note(at, n + " is not on a step", off * 100, null, 5);
+        if (!out && f.short > 0.15) note(at, n + " hangs over its step", f.short * 100, null, 15);
+      });
+      if (i % 10 === 0) you(name, c);
+    }
+    PLAYTEST.hold();
+    SET.third = false;
+    outside(name);
+  }
+  // what was found on you from outside, by the name of what you were doing
+  function outside(name) {
+    for (const k in worst) if (VIEW.p && k.startsWith(VIEW.p.id + " |")) ((worst["you from outside, " + name + k.slice(VIEW.p.id.length)] = worst[k]), delete worst[k]);
+  }
+  function stairs(which) {
+    where = "you";
+    const [pl, name, down, y] = STAIRS()[which];
+    placeStart(pl);
+    PLAYING = true;
+    HUD.menu = null;
+    if (typeof FOES === "object") { FOES.noWaves = true; for (const f of FOES.list) foeAway(f); } // prettier-ignore
+    run(0.5);
+    const law = [heistAlarm, lawFade, lawStop];
+    heistAlarm = lawFade = lawStop = () => {}; // (nobody takes you to the cell for being in the store)
+    for (const out of [false, true])
+      for (const keys of ["", "ShiftLeft", "KeyC"]) {
+        const how = keys === "KeyC" ? ", low" : keys ? ", running" : ""; // prettier-ignore
+        flight(name + ", down" + how, down, y, keys, out);
+        flight(name + ", up" + how, [...down].reverse(), PLACE.ground ? PLACE.ground(...down[down.length - 1]) : 0, keys, out);
+      }
+    [heistAlarm, lawFade, lawStop] = law;
     return 1;
   }
   const run = s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }; // prettier-ignore
@@ -297,5 +369,5 @@ const RIG = (() => {
     for (const k in worst) delete worst[k];
     return { rows: rows.map(([k, w]) => `${k}: ${w.v.toFixed(1)} ${w.unit} at ${w.t} s, ${w.n}x`), pic: pics.length ? out.toDataURL("image/jpeg", 0.85) : "" };
   }
-  return { own, yours, DO, MOST, fieldOf, deep, between, body, person, place, told, note, worst, partsOf, shots: v => (shots = v), at: s => (now = s), in: s => (where = s) };
+  return { own, stairs, yours, DO, MOST, fieldOf, deep, between, body, person, place, told, note, worst, partsOf, shots: v => (shots = v), at: s => (now = s), in: s => (where = s) };
 })();

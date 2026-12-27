@@ -284,7 +284,7 @@ function selfLeg(s, hx, hy, hz, x, y, z, kx, ky, kz, fx, fz, dip, room) {
 // (a leap, a slide, a dodge); vx, vz, vu, vp: how fast all that goes, seen from your body; op, ou: what is left of the pitch and height it had when its
 // way was changed (mix), let go little by little; dur: seconds its way takes, or 0 when it goes with your steps; from: its pitch as it left
 const SELF_STAND = 1.12, SELF_LAND = 0.38; // a foot stands this many of two steps, and lands this much of one ahead of you
-const selfFoot = s => ({ s, x: 0, z: 0, yaw: 0, pitch: 0, up: 0, on: 0, dur: 0, from: 0, high: 0, rate: 3, near: false, vx: 0, vz: 0, vu: 0, vp: 0, op: 0, ou: 0, mix: false, tx: 0, tz: 0, tyaw: 0, ankle: [0, 0, 0] });
+const selfFoot = s => ({ s, x: 0, z: 0, yaw: 0, pitch: 0, up: 0, on: 0, dur: 0, from: 0, high: 0, rate: 3, near: false, vx: 0, vz: 0, vu: 0, vp: 0, op: 0, ou: 0, mix: false, tx: 0, tz: 0, tyaw: 0, gy: 0, ty: 0, short: 0, over: 0, ankle: [0, 0, 0] });
 SELF.feet = [selfFoot(-1), selfFoot(1)];
 const SELF_GO = { x: 0, y: 0, z: 0, gy: 0, step: 0, dx: 1, dz: 0, v: 0, fore: 1, side: 0, on: false, run: 0, L: 0.74, px: 0, pz: 0, gx: 0, gz: 0 }; // this frame, for both feet
 // where a foot should come down, `ahead`: so far on from here; into tx, tz, tyaw
@@ -293,10 +293,16 @@ function selfAim(f, ahead, S) {
     wide = SELF.wide * lerp(G.on ? 1.12 - G.run * 0.4 : 1.12, 1.5, low) * f.s,
     // (standing, one foot is a little ahead; crouched more so; stepping to the side one goes before the other)
     st = (G.on ? 0 : f.s > 0 ? 0.035 : -0.02) + low * 0.13 * f.s * (G.on ? 0.3 : 1) + f.s * G.side * 0.09,
-    on = G.on ? ahead + lerp(SELF_LAND, 0.5, BODY.odd) * G.L * lerp(1, 0.5, G.run) : 0;
+    on = G.on ? ahead + lerp(SELF_LAND, 0.5, BODY.odd) * G.L * lerp(1, 0.5, G.run) * (1 - 0.6 * TREAD.down) : 0; // (down stairs right under you: a leg has to reach down as well)
   f.tx = G.px - hq * wide + hc * st + G.dx * on;
   f.tz = G.pz + hc * wide + hq * st + G.dz * on;
   f.tyaw = S.hipYaw + f.s * lerp(0.1, 0.32, low);
+  f.ty = BODY.y;
+  if (!TREAD.uneven) return;
+  treadFoot(treadAt, f.tx, f.tz, BODY.wayX, BODY.wayZ, Math.cos(f.tyaw), Math.sin(f.tyaw));
+  f.tx = TREAD.x;
+  f.tz = TREAD.z;
+  f.ty = TREAD.y;
 }
 // how far a standing foot is from where it should stand
 const selfOff = f => len2(f.tx - f.x, f.tz - f.z) + Math.abs(turnTo(f.yaw, f.tyaw)) * 0.2;
@@ -335,9 +341,11 @@ function selfFeet(S, dt) {
   // (your feet are under your neck, however your hips lean)
   G.px = see.x - Math.cos(b.yaw) * NECK.ahead * 0.8;
   G.pz = see.z - Math.sin(b.yaw) * NECK.ahead * 0.8;
+  treadsNow();
   if (jump)
     for (const f of SELF.feet) {
       selfAim(f, 0, S);
+      f.gy = f.ty;
       f.x = f.tx;
       f.z = f.tz;
       f.yaw = f.tyaw;
@@ -368,7 +376,7 @@ function selfStep(f, o, u, du, stand, S, dt) {
     if (G.on) {
       // (the first step from standing leaves it further behind than the others: then it goes a little sooner)
       const late = (G.px - f.x) * G.dx + (G.pz - f.z) * G.dz > (stand - lerp(SELF_LAND, 0.5, b.odd) * lerp(1, 0.5, G.run)) * G.L + 0.02;
-      if (u >= (late ? Math.min(stand, 0.9) : stand) && u < 1.72 && (o.on === 0 || G.run > 0.15 || o.on > 0.8)) selfLift(f, 0);
+      if ((u >= (late ? Math.min(stand, 0.9) : stand) || (b.stairs > 0.3 && f.short > 0.02 && u > 0.65)) && u < 1.72 && (o.on === 0 || G.run > 0.15 || o.on > 0.8)) selfLift(f, 0);
       else if (off > 0.72 && (o.on === 0 || off > 0.95)) selfLift(f, 0.2); // (left behind by a sudden turn)
     } else if (o.on === 0) {
       selfAim(o, 0, S);
@@ -394,6 +402,10 @@ function selfStep(f, o, u, du, stand, S, dt) {
     f.x += (f.tx - f.x) * k;
     f.z += (f.tz - f.z) * k;
     f.yaw += turnTo(f.yaw, f.tyaw) * k;
+    // (from one step to another: up it is there before the edge, down it is past the edge first)
+    if (f.near) f.ty = treadAt(f.x, f.z);
+    const higher = f.ty - f.gy, way = t => (higher > 0 ? smooth(Math.min(1, t * 1.6)) : smooth(clamp((t - 0.25) / 0.75, 0, 1))), w0 = way(was); // prettier-ignore
+    f.gy += higher * (to === 1 || w0 > 0.999 ? 1 : (way(to) - w0) / (1 - w0));
     // how high it goes: hardly over the deck in a walk, up behind you in a run
     const want = f.near ? 0 : G.on ? lerp(0.05, 0.2, G.run) : 0.045;
     f.high = f.high ? f.high + (want - f.high) * (1 - Math.exp(-12 * dt)) : want;
@@ -403,8 +415,14 @@ function selfStep(f, o, u, du, stand, S, dt) {
     f.op *= Math.exp(-14 * dt);
     f.pitch = pitch + f.op;
     f.up = up + f.ou * (1 - to);
+    // (over the edges on its way: as high as the highest step under it and just before it)
+    if (TREAD.uneven) {
+      const c = Math.cos(f.yaw), s = Math.sin(f.yaw), top = f.gy + 0.6, hi = Math.max(treadUnder(f.x - c * 0.09, f.z - s * 0.09, top), treadUnder(f.x + c * 0.17, f.z + s * 0.17, top), to < 0.8 ? treadUnder(f.x + c * 0.27, f.z + s * 0.27, top) : -99); // prettier-ignore
+      f.over += (clamp(hi + 0.015 - f.gy - f.up, 0, 0.35) * smooth(clamp((1 - to) * 4, 0, 1)) - f.over) * (1 - Math.exp(-30 * dt));
+      f.up += f.over;
+    } else f.over = 0;
     f.on = to;
-    if (to === 1) f.on = f.up = f.ou = f.op = 0;
+    if (to === 1) f.on = f.over = f.up = f.ou = f.op = 0;
     return;
   }
   // it stands: flat soon after it landed, and its heel comes up as you leave it behind; crouched, the one behind stands on its toes
@@ -412,6 +430,7 @@ function selfStep(f, o, u, du, stand, S, dt) {
     want = Math.max(smooth(clamp((back - 0.14) / 0.5, 0, 1)) * 1.15 * clamp(see.pace * 2, 0, 1), selfHeel(f, S, back), f.s < 0 ? clamp(see.low, 0, 1) * 0.62 : 0);
   f.pitch += (want - f.pitch) * (1 - Math.exp(-(want > f.pitch ? 30 : 20) * dt));
   f.up = 0;
+  f.gy = treadStand(f.x, f.z, f.gy);
   // (it cannot stay turned away from your hips by more than an ankle turns: it slips round on its ball)
   const askew = turnTo(f.tyaw, f.yaw);
   if (Math.abs(askew) > 1) f.yaw -= (askew - Math.sign(askew)) * (1 - Math.exp(-20 * dt));
@@ -422,7 +441,7 @@ function selfHeel(f, S, back) {
   const hx = S.H[0] - Math.sin(S.hipYaw) * SELF.wide * f.s, hz = S.H[2] + Math.cos(S.hipYaw) * SELF.wide * f.s, reach = (SELF.thigh + SELF.shin) * 0.985; // prettier-ignore
   let was = 0;
   for (let a = 0; a < 1.15; a += 0.08) {
-    footAnkle(f.ankle, SELF.k, f.x, f.z, f.yaw, a, S.floor);
+    footAnkle(f.ankle, SELF.k, f.x, f.z, f.yaw, a, f.gy);
     const d = len3(f.ankle[0] - hx, f.ankle[1] - S.H[1], f.ankle[2] - hz) - reach;
     if (d < 0) return a ? a - (0.08 * -d) / (was - d) : 0; // (in between the two tries)
     was = d;
@@ -452,6 +471,8 @@ function selfHang(f, S, dt, slide) {
   if (f.on === 0) ((f.vx = -b.vx), (f.vz = -b.vz));
   f.x += G.gx;
   f.z += G.gz;
+  f.up += f.gy - BODY.see.y; // (off the deck it goes with you)
+  f.gy = BODY.see.y;
   // (leaping off, a foot is the last of you to leave the deck: the leg stretches, then comes after you)
   if (!b.ground) f.up -= G.gy * clamp(b.vy / 2.2, 0, 1);
   const x = (S.H[0] + G.px) / 2 - hq * wide + dx * ahead, z = (S.H[2] + G.pz) / 2 + hc * wide + dz * ahead; // prettier-ignore
@@ -461,6 +482,7 @@ function selfHang(f, S, dt, slide) {
   springTo(f, "pitch", f, "vp", pitch, k, dt);
   f.yaw += turnTo(f.yaw, S.hipYaw + f.s * 0.08) * (1 - Math.exp(-k * dt));
   f.on = -1;
+  f.over = 0;
 }
 // ---- a body that something else holds: a seat, no weight, a harness ----
 // Whoever holds you adds a function to SELF_HOLDERS that gives, while it does, { yaw: the way your chest looks, hip: [x, y, z] where your hips want to be,
@@ -569,7 +591,7 @@ function selfStand(cam) {
       long = TRUNK_LONG(),
       N = S.N;
     // (the deck is where your body stands; whatever your eyes do over it, your knees make up for it)
-    S.floor = put ? ey - lerp(WALK.eye, WALK.eyeLow, low) - b.lift : b.see.y;
+    S.floor = put ? ey - lerp(WALK.eye, WALK.eyeLow, low) - b.lift : b.see.base;
     // (looking down you draw your chest and belly in and back, so that you see your feet: the eyes stay where they are)
     const back = NECK.ahead + NECK.back * smooth(clamp((-cam.pitch - 0.45) / 0.75, 0, 1)) * (1 - clamp(low, 0, 1));
     N[0] = ex - c * back;
@@ -581,7 +603,7 @@ function selfStand(cam) {
       y = clamp(Math.min(Math.sqrt(long * long - bend * bend), N[1] - S.floor - 0.3), 0.2, long),
       over = (y < long * 0.77 ? Math.sqrt(long * long - y * y) * (1 - 2 * slide) : bend) + run * 0.09 + pace * 0.02;
     // (your hips go up and down with your steps more than your head does: down to the foot that lands, up over the one that stands)
-    S.give = pace * lerp(0.006 + b.odd * 0.03 + 0.05 * (0.5 + 0.5 * Math.cos(2 * Math.PI * (b.see.step - 0.02))), 0.06, run) * (1 - low);
+    S.give = pace * lerp(0.006 + b.odd * 0.03 + 0.05 * (0.5 + 0.5 * Math.cos(2 * Math.PI * (b.see.step - 0.02))), 0.06, run) * (1 - low) + b.stairs * 0.045 * Math.min(1, pace * 1.5) * (1 - low);
     S.U[0] = (hc * over) / long;
     S.U[1] = y / long;
     S.U[2] = (hq * over) / long;
@@ -736,9 +758,10 @@ function selfPlace(cam) {
   selfFeet(S, dt);
   for (const f of SELF.feet) {
     const s = f.s, sx = -q * SELF.wide * s, sz = c * SELF.wide * s, a = f.ankle; // prettier-ignore
-    footAnkle(a, SELF.k, f.x, f.z, f.yaw, f.pitch, S.floor + f.up);
+    footAnkle(a, SELF.k, f.x, f.z, f.yaw, f.pitch, f.gy + f.up);
     // what is still out of reach comes nearer, straight to the hip: the leg does not get longer
-    const dx = a[0] - H[0] - sx, dy = a[1] - H[1], dz = a[2] - H[2] - sz, k = Math.min(1, reach / len3(dx, dy, dz)); // prettier-ignore
+    const dx = a[0] - H[0] - sx, dy = a[1] - H[1], dz = a[2] - H[2] - sz, l = len3(dx, dy, dz), k = Math.min(1, reach / l); // prettier-ignore
+    f.short = l - reach; // (on stairs it is time to lift it)
     a[0] = H[0] + sx + dx * k;
     a[1] = H[1] + dy * k;
     a[2] = H[2] + sz + dz * k;
