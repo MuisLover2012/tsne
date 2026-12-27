@@ -12,6 +12,7 @@ function TOOLS() {
   // the menu, the mirror, who you were
   J.mirror = ([from, why, owes]) => {
     const row = [...document.querySelectorAll("#mrows button")].find(b => b.textContent.startsWith("Start"));
+    OPENING.off = true; // (the film has its own check)
     row.click();
     if (!WHO.on) throw new Error("the builder does not open");
     go();
@@ -500,7 +501,7 @@ module.exports = {
   players: {
     // asks, hears that it is too dear, gets half off, borrows the rest from Kesh, buys (cards: tools/cards-test.js)
     hauler: [
-      ...start("hauler", "debt", "hob", ["I carried", "What's the job", "What do you", "All right. I'll talk"]),
+      ...start("hauler", "debt", "hob", ["I carried", "What does he", "What do you", "All right. Where"]),
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["I've carried", "Slow down", "Where are", "That's enough", "I'm in", "Why do we", "No. Where", "I'll get it"]],
       ["asks at the bar: Brakka", () => J.ask("keeper", "Talk to the keeper", "I need a gun", "Nothing")],
@@ -529,7 +530,7 @@ module.exports = {
     ],
     // hears it from the beggar and the drinker, takes it from the back room
     thief: [
-      ...start("thief", "blame", "nobody", ["Five cells", "All right. I'll talk"]),
+      ...start("thief", "blame", "nobody", ["Five cells", "All right. Where"]),
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["Nobody ever", "Slow down", "What's in", "That's enough", "I'm in", "No. Where", "Why don't", "Then I'll"]],
       ["out to the Well", () => J.leave()],
@@ -549,7 +550,7 @@ module.exports = {
     ],
     // caught behind the counter, sits a night, then says to Tamo what he heard
     guard: [
-      ...start("guard", "chosen", "crew", ["I was a", "Why me", "All right. I'll talk"]),
+      ...start("guard", "chosen", "crew", ["I was a", "Why me", "All right. Where"]),
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["I was a guard", "I'm in", "No. Where", "I'll get it"]],
       ["out to the Well", () => J.leave()],

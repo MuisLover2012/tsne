@@ -97,8 +97,8 @@ function tools() {
     return { ...r, facts: CT.facts() + ` cells ${QUEST.cells}` };
   }, [from, picks]); // prettier-ignore
   if (want("hob")) {
-    const J = ["All right. I'll talk"];
-    for (const [n, from, k] of [["honest, asks everything", "", ["I don't have", "What's the job", "Why me", "What do you", ...J]], ["part of it", "", ["Here are", ...J]], ["your first month was free", "OWES", ["I don't have", ...J]], ["not now, still goes", "", ["Not now", ...J]], ["not now, and no", "", ["Not now", "No."]], ["paid some, and no", "", ["Here are", "No."]],
+    const J = ["All right. Where"];
+    for (const [n, from, k] of [["honest, asks everything", "", ["What happens", "I don't have", "What does he", "Why me", "What do you", ...J]], ["part of it", "", ["Here are", ...J]], ["your first month was free", "OWES", ["I don't have", ...J]], ["not now, still goes", "", ["What happens", "Not now", ...J]], ["not now, and no", "", ["What happens", "Not now", "No."]], ["paid some, and no", "", ["Here are", "No."]],
       ["hauler", "hauler", ["I carried", ...J]], ["fallen", "fallen", ["You hide", ...J]], ["guard", "guard", ["I was a", ...J]], ["thief", "thief", ["Five cells", ...J]], ["choir", "choir", ["The choir", ...J]], ["tinker", "tinker", ["Your heater", ...J]]]) await tell("Hob, " + n, await hob(from, k)); // prettier-ignore
     const many = await run(() => { const L = Object.entries(HOB_DOOR.nodes).map(([id, n]) => { if (!n.opts) return 0; let most = 0; for (const from of Object.keys(BACKGROUNDS)) for (const cells of [1, 5]) { factSet("you.from", from); factSet("row.rent", "owed"); QUEST.cells = cells; PUT_ONCE.clear(); most = Math.max(most, n.opts.filter(o => !o[3] || !o[3].need || o[3].need()).length); } return most; }); return { stuck: Math.max(...L) > 4 ? "more than three answers and a way to leave: " + L : "", facts: "most answers at once: " + Math.max(...L) }; }); // prettier-ignore
     await tell("Hob, how many answers", many, false);

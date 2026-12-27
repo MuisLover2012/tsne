@@ -207,19 +207,21 @@ const whoTabs = () => (WHO.again ? [2, 3] : [0, 1, 2, 4]);
 const whoSpeak = () => typeof voiceSay === "function" && voiceSay("Thirty-one. That's me.", null, WHO.voice, "you");
 
 // ---------- opening and leaving ----------
+// a clean place, and nothing left of an older story but you: the story then begins right here, in front of the glass (the film before it, 36d, asks this first)
+function whoClean() {
+  if (PLACE === BOOT.pure) return;
+  if (QUEST.on) (saveNow(), (WHO.back = true));
+  if (TALK.on) ((TALK.done = null), talkShut());
+  HUD.end = QUEST.on = WITH.on = false;
+  WORLD.mem = {};
+  ledgerIn(Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => k.startsWith("you."))));
+  placeStart("berth-row");
+}
 // from the menu: the radio on your sink (36c), then make your character, then the story begins. skip: straight to the glass (tools)
 function whoBegin(skip) {
   radioStop();
   callSafe("soundStart", soundStart);
-  // a clean place, and nothing left of an older story but you: the story then begins right here, in front of the glass
-  if (PLACE !== BOOT.pure) {
-    if (QUEST.on) (saveNow(), (WHO.back = true));
-    if (TALK.on) ((TALK.done = null), talkShut());
-    HUD.end = QUEST.on = WITH.on = false;
-    WORLD.mem = {};
-    ledgerIn(Object.fromEntries(Object.entries(LEDGER.facts).filter(([k]) => k.startsWith("you."))));
-    placeStart("berth-row");
-  }
+  whoClean();
   whoOpen(() => playFresh());
   morningBegin();
   if (skip) morningSkip();

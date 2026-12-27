@@ -371,6 +371,144 @@ function shipShutters(helm, hold, movers) {
 addPlace("ship", () => shipPlace());
 addPlace("flight", () => shipPlace({ raid: "first", ready: () => (helmReady(PLACE.kit), helmSit(true)) }));
 
+// ----- the Concord: the great station, the same ship as in the old game (drift-fp/reference/concord). Two thick city rings, radius 900 and tube 95 in
+// the old game's units, crossing like a gyroscope; a round core with amber lights and cyan reactor light; six spokes; the loading bay on struts under
+// her. Built CONCORD_UNIT times that size (rings of 1500 m here). M.concord is all of it; M.concordParts { body, ringA, ringB, swarm } lets them move =====
+const CONCORD_UNIT = 1500 / 900, CONCORD_BAY = [-680, -1150, 300]; // prettier-ignore
+const CONCORD_PALE = [0.54, 0.64, 0.73], CONCORD_MID = [0.33, 0.42, 0.53], CONCORD_DEEP = [0.2, 0.24, 0.34], CONCORD_RIB = [0.78, 0.82, 0.84], CONCORD_RUST = [0.48, 0.27, 0.18]; // prettier-ignore
+const CONCORD_LAMP = [[1, 0.72, 0.34], [0.45, 0.93, 0.97], [0.95, 0.3, 0.2], [0.93, 0.95, 0.96]]; // prettier-ignore (amber, cyan, red, white)
+// two turns, one after the other (b first)
+const concordTurn = (a, b) => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+];
+// one box of hers: middle c, half sizes h (old units), turned by q
+function concordBox(B, c, h, q, col, o = {}) {
+  const s = CONCORD_UNIT, at = c.map(v => v * s), half = h.map(v => v * s); // prettier-ignore
+  const b = B.box(at[0] - half[0], at[1] - half[1], at[2] - half[2], at[0] + half[0], at[1] + half[1], at[2] + half[2], col, { wear: 0.3, rim: 0.55, ...o }); // prettier-ignore
+  if (!q) return b;
+  const ax = [0, 1, 2].map(i => quatPut(q, [0, 1, 2].map(k => (k === i ? half[i] : 0)))), out = [0, 1, 2].map(k => Math.abs(ax[0][k]) + Math.abs(ax[1][k]) + Math.abs(ax[2][k])); // prettier-ignore
+  b.quat = q;
+  b.lo = at.map((v, i) => v - out[i]);
+  b.hi = at.map((v, i) => v + out[i]);
+  return b;
+}
+// a window of hers
+const concordLit = (B, c, h, q, r) => {
+  const k = r(), col = CONCORD_LAMP[k < 0.55 ? 0 : k < 0.82 ? 1 : k < 0.9 ? 2 : 3]; // prettier-ignore
+  concordBox(B, c, h, q, col, { glow: 0.12 + 0.3 * r(), rim: 0, wear: 0 });
+};
+// one of the city rings: A stands across her (in x, y), B along her (in z, y). Plates in a checker, seams, patches, rust, rows of windows, bright ribs
+function* concordRing(B, side, seed) {
+  const R = 900, T = 95, N = 72, r = tailRnd(seed); // prettier-ignore
+  const run = [];
+  for (let j = 0; j < N; j++) {
+    const a = ((j + 0.5) / N) * 6.2832, ca = Math.cos(a), sa = Math.sin(a), rib = j % 9 === 0; // prettier-ignore
+    for (let i = 0; i < 8; i++) {
+      const f = ((i + 0.5) / 8) * 6.2832, cf = Math.cos(f), sf = Math.sin(f), wide = T * 0.4142, long = (3.1416 * (R + T * cf)) / N; // prettier-ignore
+      // a point of this face: `up` over the plate, `u` across it, `v` along the ring
+      const at = (up, u, v) => {
+        const rad = R + (T + up) * cf - u * sf, ax = (T + up) * sf + u * cf;
+        return side ? [ax, rad * ca - v * sa, rad * sa + v * ca] : [rad * ca - v * sa, rad * sa + v * ca, ax];
+      };
+      const q = side ? concordTurn(quatTurn([a, 0, 0]), quatTurn([0, 0, -f])) : quatTurn([0, -f, a]);
+      // (half sizes: how thick, how far along, how far across)
+      const hs = (t, v, u) => (side ? [u, t, v] : [t, v, u]);
+      const base = (i + j) % 2 ? CONCORD_PALE : CONCORD_MID, shade = 0.86 + 0.24 * r(), col = r() < 0.045 ? CONCORD_RUST : base.map(v => v * shade); // prettier-ignore
+      concordBox(B, at(-8, 0, 0), hs(8, long + 0.6, wide + 0.6), q, col);
+      if (r() < 0.45) concordBox(B, at(0.5, (r() - 0.5) * wide, (r() - 0.5) * long), hs(1.5, long * (0.2 + 0.35 * r()), wide * (0.15 + 0.3 * r())), q, col.map(v => v * (r() < 0.5 ? 0.72 : 1.18))); // prettier-ignore
+      for (const [k, u] of [-18, 17].entries()) {
+        const n = i * 2 + k;
+        if (r() < 0.16) run[n] = !run[n];
+        if (run[n] && r() < 0.8) for (const v of [-long * 0.48, long * 0.34]) if (r() < 0.75) concordLit(B, at(2, u, v), hs(1.5, 6, 3.6), q, r);
+      }
+      if (rib) concordBox(B, at(1, 0, 0), hs(6, 6.5, wide + 3), q, CONCORD_RIB, { rim: 0.8 });
+      if (r() < 0.012) concordBox(B, at(14, 0, 0), hs(14, 4, 3), q, CONCORD_DEEP);
+    }
+    if (j % 12 === 11) yield;
+  }
+}
+// a straight bar from p to e, w thick, its plates in turn pale and darker, a collar at each joint
+function concordBar(B, p, e, w, step, r) {
+  const d = e.map((v, i) => v - p[i]), l = len3(...d), u = d.map(v => v / l); // prettier-ignore
+  const ax = vec.unit([u[2], 0, -u[0]]), half = Math.acos(clamp(u[1], -1, 1)) / 2; // prettier-ignore
+  const q = Math.abs(u[1]) > 0.999 ? (u[1] > 0 ? [0, 0, 0, 1] : [1, 0, 0, 0]) : [...ax.map(v => v * Math.sin(half)), Math.cos(half)];
+  const n = Math.ceil(l / step);
+  for (let k = 0; k < n; k++) {
+    const at = m => p.map((v, i) => v + d[i] * m);
+    concordBox(B, at((k + 0.5) / n), [w, l / n / 2, w], q, k % 2 ? CONCORD_PALE : CONCORD_MID);
+    if (k) concordBox(B, at(k / n), [w * 1.35, 5, w * 1.35], q, CONCORD_RIB);
+    for (const s of [-1, 1]) if (r() < 0.6) concordLit(B, at((k + r()) / n).map((v, i) => v + (i === 2 ? s * w * 1.1 : 0)), [3, 4.5, 1.5], q, r);
+  }
+}
+// the core and the spokes
+function concordCore(B, r) {
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * 6.2832, q = quatTurn([0, 0, a]), at = (rad, z) => [Math.cos(a) * rad, Math.sin(a) * rad, z]; // prettier-ignore
+    concordBox(B, at(150, 0), [22, 21, 25], q, k % 2 ? CONCORD_PALE : CONCORD_MID);
+    concordBox(B, at(174, 0), [3, 9, 9], q, CONCORD_LAMP[k % 3 ? 0 : 3], { glow: 0.45, rim: 0 });
+    for (const z of [-27, 27]) if (k % 2 === 0 || r() < 0.4) concordBox(B, at(150, z), [8, 8, 2], q, CONCORD_LAMP[k % 4 === 1 ? 1 : 0], { glow: 0.35, rim: 0 });
+    if (k % 3 === 0) {
+      concordBox(B, at(48, 0), [5, 5, 26], q, CONCORD_LAMP[1], { glow: 0.9, rim: 0 });
+      concordBox(B, at(98, 0), [48, 7, 8], q, CONCORD_DEEP);
+    }
+    if (k % 2 === 0) concordBox(B, at(112, 0), [4, 16, 12], q, CONCORD_DEEP);
+  }
+  concordBox(B, [0, 0, 0], [35, 35, 30], null, CONCORD_DEEP);
+  for (const s of [-1, 1]) concordBox(B, [0, 0, s * 32], [19, 19, 3], null, CONCORD_LAMP[1], { glow: 0.7, rim: 0 });
+  for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) concordBar(B, [x * 168, y * 168, z * 168], [x * 815, y * 815, z * 815], 15, 108, r); // prettier-ignore
+}
+// the loading bay under her: a great box, ribbed, rows of landing lights on its roof, its mouth open and lit toward +z; struts up to the rings
+function concordBay(B, r) {
+  const [X, Y, Z] = CONCORD_BAY, at = (x, y, z) => [X + x, Y + y, Z + z]; // prettier-ignore
+  const plate = () => (r() < 0.06 ? CONCORD_RUST : (r() < 0.5 ? CONCORD_PALE : CONCORD_MID).map(v => v * (0.82 + 0.25 * r())));
+  for (let z = -200; z < 200; z += 50)
+    for (let x = -260; x < 260; x += 65) {
+      concordBox(B, at(x + 32.5, 90, z + 25), [32, 10, 24.6], null, plate());
+      concordBox(B, at(x + 32.5, -90, z + 25), [32, 10, 24.6], null, plate());
+    }
+  for (let z = -200; z < 200; z += 50)
+    for (let y = -80; y < 80; y += 40)
+      for (const s of [-1, 1]) {
+        concordBox(B, at(s * 250, y + 20, z + 25), [10, 19.6, 24.6], null, plate());
+        if (r() < 0.25) concordLit(B, at(s * 261, y + 20, z + 25), [1.5, 4, 9], null, r);
+      }
+  for (let x = -240; x < 240; x += 80) for (let y = -80; y < 80; y += 53) concordBox(B, at(x + 40, y + 26.5, -192), [39.6, 26, 8], null, plate());
+  for (let z = -198; z <= 140; z += 67) for (const [x, y, w, h] of [[0, 101, 264, 4], [0, -101, 264, 4], [261, 0, 4, 104], [-261, 0, 4, 104]]) concordBox(B, at(x, y, z), [w, h, 6], null, CONCORD_DEEP); // prettier-ignore
+  // the landing lights on the roof, in rows
+  for (let z = -175; z < 190; z += 40) for (const x of [-170, -60, 60, 170]) concordBox(B, at(x, 103, z), [9, 3, 6], null, CONCORD_LAMP[0], { glow: 0.55, rim: 0 }); // prettier-ignore
+  // inside: a warm back wall, pads with their lights, the lit frame of the mouth
+  concordBox(B, at(0, 0, -120), [240, 80, 3], null, [0.34, 0.22, 0.14], { glow: 0.04 });
+  for (let x = -200; x <= 200; x += 50) for (const y of [-40, 20]) if (r() < 0.7) concordBox(B, at(x, y, -115), [13, 5, 2], null, CONCORD_LAMP[r() < 0.7 ? 0 : 1], { glow: 0.3, rim: 0 }); // prettier-ignore
+  for (let x = -165; x <= 165; x += 110) for (let z = -60; z <= 180; z += 80) concordBox(B, at(x, -78, z), [5, 2, 5], null, CONCORD_LAMP[z > 100 ? 0 : 3], { glow: 0.6, rim: 0 }); // prettier-ignore
+  for (const [x, y, w, h] of [[0, 92, 250, 9], [0, -92, 250, 9], [248, 0, 12, 100], [-248, 0, 12, 100]]) concordBox(B, at(x, y, 202), [w, h, 6], null, CONCORD_RIB);
+  for (const [x, y, w, h] of [[0, 78, 228, 2.5], [0, -78, 228, 2.5], [228, 0, 2.5, 78], [-228, 0, 2.5, 78]]) concordBox(B, at(x, y, 206), [w, h, 2], null, [0.4, 0.72, 0.46], { glow: 0.06, rim: 0 }); // prettier-ignore
+  const up = (R, x) => -Math.sqrt(R * R - x * x) + 60;
+  for (const [p, e] of [[at(180, 100, -150), [0, -840, 0]], [at(-180, 100, -150), [-640, up(900, 640), 0]], [at(180, 100, 150), [0, up(900, 300), 300]]]) concordBar(B, p, e, 13, 120, r); // prettier-ignore
+}
+// the tiny ships that crowd in front of the open mouth: where each is (old units) and how big
+const concordFlock = (n = 90) => {
+  const r = tailRnd(73), [X, Y, Z] = CONCORD_BAY; // prettier-ignore
+  return [...Array(n)].map(() => [X + (r() - 0.5) * 700, Y + (r() - 0.5) * 320, Z + 240 + r() * 900, 4 + r() * 7, r()]);
+};
+function* concordSteps(M) {
+  const P = (M.concordParts = { body: new Boxes(), ringA: new Boxes(), ringB: new Boxes(), swarm: new Boxes() }), r = tailRnd(900); // prettier-ignore
+  yield* concordRing(P.ringA, 0, 11);
+  yield* concordRing(P.ringB, 1, 23);
+  concordCore(P.body, r);
+  yield;
+  concordBay(P.body, r);
+  for (const [x, y, z, s, k] of concordFlock()) {
+    concordBox(P.swarm, [x, y, z], [s * 0.45, s * 0.3, s], null, k < 0.5 ? CONCORD_MID : CONCORD_PALE);
+    concordBox(P.swarm, [x, y, z - s * 1.15], [s * 0.22, s * 0.18, 1.4], null, CONCORD_LAMP[k < 0.7 ? 0 : k < 0.9 ? 1 : 2], { glow: 0.5, rim: 0 });
+  }
+  for (const B of Object.values(P)) Object.assign(B, { pixel: 5, cell: 0 });
+  M.concord = Object.assign(new Boxes(), { pixel: 5, cell: 0 });
+  M.concord.list = Object.values(P).flatMap(B => B.list);
+  yield;
+}
 // ---- the lane: the stretch of dark where the first fight is. A torn giant to the south, one that hangs over it, the living Holdfast
 // far to the north, the Concord a day away with the light at its back ----
 let LANE_MESHES = null;
@@ -418,22 +556,19 @@ function* laneSteps() {
     e.pixel = 2;
     e.cell = 400;
     yield;
-    // the Concord: two loose rings round a sphere, all of it one dark shape before its own light
-    const f = (M.concord = new Boxes());
-    for (const [R, x, w, n] of [[1500, -380, 90, 44], [1180, 330, 70, 36]]) for (let k = 0; k < n; k++) { const t = (k / n) * 6.2832; f.box(x - w, R - w * 0.8, -((R * Math.PI) / n) * 1.04, x + w, R + w * 0.8, ((R * Math.PI) / n) * 1.04, [0.3, 0.27, 0.28], { turn: [t, 0, 0], pivot: [x, 0, 0] }); if (k % 4 === 0) f.box(x - w * 0.3, 380, -22, x + w * 0.3, R, 22, [0.3, 0.27, 0.28], { turn: [t, 0, 0], pivot: [x, 0, 0] }); f.box(x - w * 1.02, R - w * 0.3, -((R * Math.PI) / n) * 0.9, x - w, R + w * 0.3, ((R * Math.PI) / n) * 0.9, [0.2, 0.2, 0.25], { turn: [t, 0, 0], pivot: [x, 0, 0], kind: "screen", wear: 0.9 }); } // prettier-ignore
-    for (let k = 0; k < 6; k++) for (let j = -2; j < 3; j++) { const r = Math.cos(j * 0.5) * 430; f.box(-Math.cos(j * 0.5) * 60 + j * 180 - 95, -r * 0.55, -r, j * 180 + 95, r * 0.55, r, [0.26, 0.24, 0.26], { turn: [(k / 6) * Math.PI, 0, 0], pivot: [0, 0, 0] }); } // prettier-ignore
-    f.pixel = 8;
-    f.cell = 0;
+    yield* concordSteps(M); // (the Concord: below)
   }
   const M = LANE_MESHES,
     s = SPACE.sun,
     l = len3(...s),
+    her = [(s[0] / l) * 9800 + 400, (s[1] / l) * 9800, (s[2] / l) * 9800], // (where the Concord stands: before the great lamp)
     things = [
       spaceThing(M.wreck, [330, -70, 235], [0.32, 0.06, 0.35]),
       spaceThing(M.tanker, [560, 165, -120], [2.2, -0.28, 2.6]),
       spaceThing(M.scrap, [0, 0, 0]),
       spaceThing(M.holdfast, [-2790, 70, 40], [Math.PI / 2, 0, 0.0], { noShade: true }),
-      spaceThing(M.concord, [(s[0] / l) * 9800 + 400, (s[1] / l) * 9800, (s[2] / l) * 9800], [0.55, 0.14, 0.2], { noShade: true }), // prettier-ignore
+      // (her rings turned three-quarter to where you begin, and less of the dark's haze over her: she is what you fly toward)
+      spaceThing(M.concord, her, [-1.1 - Math.atan2(-s[0], -s[2]), 0.06, 0.08], { noShade: true, mist: 0.35 }),
     ],
     lights = [];
   for (let i = 0; i < 9; i++) {
@@ -445,6 +580,8 @@ function* laneSteps() {
   }
   // work lamps still burning on the wrecks, on their last cells
   lights.push({ at: [120, -4, 172], c: [1, 0.42, 0.13], reach: 110, size: 12, fail: 0.4 }, { at: [470, 6, 215], c: [0.55, 0.75, 1], reach: 120, size: 11 }, { at: [590, 118, -98], c: [1, 0.45, 0.15], reach: 90, size: 10, fail: 0.7 }, { at: [250, -30, 170], c: [1, 0.35, 0.1], reach: 130, size: 14 }); // prettier-ignore
+  // the pale light the Concord stands in, on the side of her that you see (the great lamp is behind her)
+  for (const [side, up, c] of [[-3000, 2600, [2.1, 2.7, 3.8]], [3600, -900, [0.7, 0.95, 1.5]]]) lights.push({ at: her.map((v, i) => v - (s[i] / l) * 3800 + (i === 1 ? up : i === 0 ? side : 0)), c, reach: 9500, size: 0.01 });
   things.push(...chaseThings()); // (herself, seen from outside: 31b)
   return spaceMake({
     things,

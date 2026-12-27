@@ -54,7 +54,7 @@ addEventListener("DOMContentLoaded", () => {
   MENUS.end = () =>
     !adHere() || adFact("next") === "after" && typeof bigGo === "function" ? end() : [
       [adFact("next") === "after" ? "Behind them" : "Home, almost", adSum().map(([h, all]) => `<b>${h}</b><br>${all.join(".<br>")}.`).join("<br><br>")],
-      [["Stay aboard", () => (adHere() && (ADR.go = ""), questStay())], ["Start over", () => whoBegin()]],
+      [["Stay aboard", () => (adHere() && (ADR.go = ""), questStay())], ["Start over", () => openingBegin()]],
       "",
     ]; // prettier-ignore
 });

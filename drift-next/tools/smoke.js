@@ -812,15 +812,15 @@ async function stories(page, ready) {
   // 1: the whole way, first choices; then start over from the end card and go again, last choices
   let p = await page();
   await ready(p);
-  const fresh = await p.evaluate(() => (clickRow("Start"), SMOKE.step(60), gameState()));
+  const fresh = await p.evaluate(() => ((OPENING.off = true), clickRow("Start"), SMOKE.step(60), gameState()));
   const a = await p.evaluate(() => playStory({ on: true, pick: 0 }));
   report(a.ok, a.ok ? `the story plays from the mirror to the end card (${a.secs} s of game, ${a.walked} m walked)` : "the story does not play through", why(a)); // prettier-ignore
   const r2 = await page();
   await ready(r2);
-  const back = await r2.evaluate(() => (clickRow("Start"), playStory({ on: true, back: true })));
+  const back = await r2.evaluate(() => ((OPENING.off = true), clickRow("Start"), playStory({ on: true, back: true })));
   report(back.ok, "from the bar back through the Well and up to Berth Row", why(back));
   await r2.close();
-  const again = await p.evaluate(() => (clickRow("Start over") ? (SMOKE.step(60), gameState()) : null));
+  const again = await p.evaluate(() => ((OPENING.off = true) && clickRow("Start over") ? (SMOKE.step(60), gameState()) : null));
   if (!again) report(false, 'the end card has no working "Start over"');
   else {
     const b = await p.evaluate(() => playStory({ on: true, pick: 1 }));
@@ -832,7 +832,7 @@ async function stories(page, ready) {
   for (const at of ["knock", "lift", "gun"]) {
     p = await page();
     await ready(p);
-    const r = await p.evaluate(at => (clickRow("Start"), playStory({ on: true, until: at })), at);
+    const r = await p.evaluate(at => ((OPENING.off = true), clickRow("Start"), playStory({ on: true, until: at })), at);
     if (!r.ok) {
       report(false, `save at "${at}": never got there`, why(r));
       continue;
@@ -859,7 +859,7 @@ async function stories(page, ready) {
     }),
   );
   await ready(p);
-  const r = await p.evaluate(() => (clickRow("Start"), playStory({ on: true })));
+  const r = await p.evaluate(() => ((OPENING.off = true), clickRow("Start"), playStory({ on: true })));
   report(r.ok, "with storage refused the game starts and plays to the end", why(r));
   await p.close();
 }
