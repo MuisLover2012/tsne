@@ -76,7 +76,7 @@ function hudOwn(text) {
 }
 function hudTodo() {
   const own = HUD.own ? `<em>${HUD.own}</em>` : "";
-  HUD.idle = 0;
+  if (HUD.idleOf !== QUEST.step) ((HUD.idleOf = QUEST.step), (HUD.idle = 0)); // (the mark waits only when there is something new to do, not when the words change)
   hudText(el("todo"), (HUD.line || "") + own);
   hudShow(el("todo"), !!(HUD.line || own));
   el("todo").classList.remove("new");

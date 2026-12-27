@@ -124,8 +124,10 @@ function useLook(cam) {
         // (typed lists and plain ones read apart: at one spot that meets too many kinds every number read is put on the heap)
         typed = at.BYTES_PER_ELEMENT !== undefined,
         x = (typed ? at[0] : at[0]) - cam.eye[0],
-        y = (typed ? at[1] : at[1]) - cam.eye[1],
         z = (typed ? at[2] : at[2]) - cam.eye[2],
+        top = (typed ? at[1] : at[1]) - cam.eye[1],
+        // (somebody behind a counter is more than a face: looking at their chest is looking at them)
+        y = u.tall ? clamp(Math.tan(cam.pitch) * len2(x, z), top - u.tall, top) : top,
         l = len3(x, y, z) || 1;
       if (RANK.of[i] !== u) ((RANK.of[i] = u), (RANK.near[i] = u.near || 1.9));
       if (l >= RANK.near[i]) continue;
