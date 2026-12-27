@@ -411,7 +411,6 @@ function questUses() {
   const open = () => lift.doors.some(d => d.want);
   U.push({
     at: lift.call.at,
-    near: 1.9,
     near: 2.5,
     say: () => (open() ? "" : "Call the lift"),
     touch: { ...lift.call, form: "press", hold: 0.22 },
@@ -422,7 +421,6 @@ function questUses() {
   });
   U.push({
     at: lift.panel.at,
-    near: 1.9,
     near: 2.6,
     say: () => (!open() || !questInLift(-0.1) ? "" : "Down to the Well"),
     touch: { ...lift.panel, form: "press", hold: 0.22 },

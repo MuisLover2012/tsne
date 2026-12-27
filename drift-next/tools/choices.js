@@ -183,7 +183,7 @@ function tools() {
       CT.start("well", "gun", { "story.gunWanted": true }, 2); CT.step(1);
       const L = [HUD.line], next = (...f) => { for (const k of f) factSet(k, "eyes"); CT.step(1); L.push(HUD.line); }; // prettier-ignore
       next("story.knows.pawn"); next("tamo.asked"); next("story.knows.back", "story.knows.secret"); // prettier-ignore
-      const first = PAGES.tasks.rows()[0].name, ok = [/Ask Brakka/, /ask Tamo/, /pay Tamo 30 cells.*ask around/, /pay.*letter.*locker/].every((r, i) => r.test(L[i])); // prettier-ignore
+      const first = PAGES.tasks.rows()[0].name, ok = [/Ask Brakka/, /ask Tamo/, /pay Tamo 30 cells.*ask old Hale/, /pay.*letter.*locker/].every((r, i) => r.test(L[i])); // prettier-ignore
       return { stuck: ok && first === L[3] ? "" : `it says ${JSON.stringify(L)}, the page "${first}"`, facts: L[3] };
     }); // prettier-ignore
     await tell("the task says what to do, then the ways you know", task, false);

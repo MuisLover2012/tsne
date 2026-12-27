@@ -216,7 +216,6 @@ function manTest(done) {
     offer = [
       ["I'm in", "armed", () => factSet("story.manNo", false)],
       ["Slow down. I want some details first", "ask", manThinks(1), { need: () => !PUT_ONCE.has("asked") }],
-      ["Tell me again what I should know", "ask", null, { need: () => PUT_ONCE.has("asked") && ["where", "after", "case"].some(k => !PUT_ONCE.has(k)) }],
       no,
     ],
     asks = [

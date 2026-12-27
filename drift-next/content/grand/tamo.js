@@ -69,15 +69,14 @@ function tamoTalk() {
   let then = null;
   const go = f => () => (then = f);
   // (at most three answers, a threat, and one to leave)
-  const ways = [
+  const ways = [...firstFew(3, [
     [`Here are ${tamoCells().toLowerCase()}`, "pay", go(() => tamoDeal("bought")), { need: () => QUEST.cells >= n }],
     ["I found this letter in a red coat", "press", go(() => tamoDeal("secret")), { need: hasLetter }],
     askOnce("rumour", "I heard you hide letters", "rumour", null, { need: () => !!fact("story.knows.secret") && !hasLetter() }),
     askOnce("less", "I don't have that much", "less", null, { need: () => QUEST.cells < n && !again }),
-    askOnce("see", "Can I go down and look at it?", "see", null, { need: () => !hasLetter() && !again && QUEST.cells < n }),
     askOnce("fist", "Give me the gun, or I break your fingers", "fist", go(() => crimeDone("threat", { of: "tamo", seen: true }))),
-    ["Let me think about it", "think"],
-  ];
+    askOnce("see", "Can I go down and look at it?", "see", null, { need: () => !hasLetter() && !again && QUEST.cells < n }),
+  ]), ["Let me think about it", "think"]]; // prettier-ignore
   PUT_ONCE.clear();
   shopStop(p);
   factSet("shop.tamo.met");
