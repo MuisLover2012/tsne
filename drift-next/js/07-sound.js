@@ -981,11 +981,35 @@ function soundStart() {
     if (PLACE) for (const r of PLACE.rooms) soundEcho(SOUND.g, r);
     SOUND.timer = setInterval(soundTick, 90);
   }
-  AC.resume();
+  soundWake();
+  if (!SET.vol) hudTell("The sound is off. You can turn it on in Settings", 5);
 }
-// the volume of everything, 0 to 1
+// The browser or the computer can put the sound to sleep: another device is plugged in, a call comes, the click did not count. Every click and key
+// wakes it; when its clock stands still although it says it runs, it is stopped and started again. If it stays asleep, you are told
+const WAKE = { t: -1, at: 0, busy: false, told: false };
+function soundWake() {
+  if (!AC || WAKE.busy || AC.state === "closed") return;
+  const now = performance.now(), stuck = AC.state === "running" && WAKE.t === AC.currentTime && now - WAKE.at > 500; // prettier-ignore
+  if (AC.state === "running" && !stuck) {
+    if (WAKE.t !== AC.currentTime) ((WAKE.t = AC.currentTime), (WAKE.at = now));
+    return void (WAKE.told = false);
+  }
+  WAKE.busy = true;
+  setTimeout(() => (WAKE.busy = false), 1000); // (a promise of a sleeping device may never come back)
+  (stuck ? AC.suspend().then(() => AC.resume()) : AC.resume()).catch(() => {});
+  setTimeout(() => {
+    if (AC.state === "running" || WAKE.told || !PLAYING) return;
+    WAKE.told = true;
+    hudTell("Your browser keeps the sound off. Click in the game, and check that this tab is not muted", 6);
+  }, 2500);
+}
+for (const e of ["pointerdown", "pointerup", "keydown", "touchend"]) addEventListener(e, soundWake, { capture: true, passive: true });
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", () => setTimeout(soundWake, 800));
+// the volume of everything, 0 to 1. When you change it, you hear how loud it is now
 function soundVolume(v) {
+  const other = SOUND.g && AC.state === "running" && HUD.menu === "set" && Math.abs(v - SOUND.vol) > 0.01;
   SOUND.vol = clamp(v, 0, 1);
+  if (other && v) setTimeout(() => sfx("knock", null, 0.8), 120);
   if (SOUND.g) SOUND.g.master.gain.setTargetAtTime(SOUND.vol, AC.currentTime, 0.03);
 }
 // how loud the voices' own way out is: their volume and the setting "Voices"
