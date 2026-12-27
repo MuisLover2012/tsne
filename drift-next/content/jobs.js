@@ -1031,7 +1031,7 @@ addJob("debt", {
     [() => keshWaits() && fact("job.debt.plan") !== "boots", "Kesh wants what Dorrel keeps in his boots. Then I can sit at his table again."],
     [() => fact("job.debt.plan") === "spared", "Dorrel still has his boots, and Kesh knows why."],
     [() => fact("card.after") && fact("card.debt") > 0, "Kesh waits for his cells till after the run."],
-    [() => fact("job.debt.plan") === "boots" && !jobIs("debt"), "I have what was in his boots. Kesh is waiting for it."],
+    [() => fact("job.debt.plan") === "boots" && !jobIs("debt"), "I have what was in his boots, four cells. Kesh waits for them."],
     [() => fact("job.debt.plan") === "stake" && !jobIs("debt"), "If I get up from Kesh's table with ten chips more than I sat down with, Dorrel is clean."],
     [() => fact("job.debt.plan") === "later" && !jobIs("debt"), "Dorrel leaves for the docks as soon as I am out of the bar."],
     [() => fact("job.debt.keshknows"), "Kesh saw him go, and saw who paid for it."],

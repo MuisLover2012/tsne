@@ -401,6 +401,11 @@ addPlaceSteps("well", function* () {
     touch: () => (leaves[0].want ? null : bigTouch()),
     go: () => leaves.forEach(d => doorSet(d, !d.want)),
   });
+  // (out of the passage into the hall they open for you as you walk up: from the inside two lit windows don't look like a door)
+  ticks.push(() => {
+    const { x, z } = BODY;
+    if (!leaves[0].want && x > X0 - 2 && x < X0 - 0.2 && Math.abs(z - AX) < 1.5 && Math.cos(BODY.yaw) > 0.5 && BODY.pace > 0.3) leaves.forEach(d => doorSet(d, true));
+  });
 
   // ---------- piers: ribbed columns from the mid galleries to the roof ----------
   for (const x of [8.4, 15, 24.4, 32, 44])
@@ -913,6 +918,7 @@ addPlaceSteps("well", function* () {
     tick: dt => {
       for (const t of ticks) t(dt);
       exchangeTick(dt);
+      porchTick(doors.street);
     },
   };
 });

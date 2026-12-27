@@ -224,6 +224,7 @@ function lockUses(d, other, id, room, move) {
       },
     );
   };
+  d.through = u.go; // (for a door that opens by itself: porchTick, content/bar.js)
 }
 
 // ---------- the lift: a car that is the same in every place it stops, so you can be moved from one to the next inside it ----------

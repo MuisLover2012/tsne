@@ -54,3 +54,8 @@
   #cardline .ct { top: auto; bottom: var(--b); left: 57%; max-width: min(34vw, 30em); }
   #cardline .hint { text-wrap: balance; }
 }
+/* (a narrower one: both keep to their own part, so that neither lies over the other) */
+@media (orientation: landscape) and (max-width: 1500px) {
+  #hud.cards #opts { max-width: 24vw; }
+  #cardline .ct { left: 52%; max-width: 24vw; }
+}

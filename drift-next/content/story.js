@@ -97,7 +97,12 @@ function gunWay() {
   if (PLACE.id === "bar") return fact("story.knows.pawn") ? withWay() : choiceWho("keeper") ? choiceWho("keeper").neck.p : withWay();
   if (PLACE.id === "berth-row") return val((spot("lift").call || {}).at);
   if (PLACE.id !== "well") return null;
-  return [PAWN.hatch, 1.4, PAWN.cage];
+  // behind his counter, once you know what is down there: the low gate of the round stair
+  if (BODY.y < -0.5) return null;
+  if ((fact("story.knows.back") || fact("story.knows.secret")) && BODY.z < -14 && BODY.x > 17) return [22.3, 1, -19.2];
+  // himself, wherever he stands
+  const p = choiceWho("tamo");
+  return p && !p.hidden ? p.neck.p : [PAWN.hatch, 1.4, PAWN.cage];
 }
 // the task, in plain words: what to do next, and once he has told you his price the ways you know
 function gunTask() {
@@ -105,11 +110,11 @@ function gunTask() {
   const n = `${QUEST.cells || "none"}`;
   if (fact("tamo.up")) return `Tamo has your gun again. He wants ${tamoPrice()} cells, you have ${n}`;
   if (!fact("story.knows.pawn")) return "Get a gun. Ask Brakka in the bar who sells one";
-  if (!fact("tamo.asked")) return "Get a gun: ask Tamo, at the Exchange in the Well";
-  const ways = [`pay Tamo ${tamoPrice()} cells (you have ${n}${QUEST.cells < tamoPrice() && !keshOwed() ? ", and Kesh in the bar lends" : ""})`];
+  if (!fact("tamo.asked")) return PLACE.id === "bar" ? "Get a gun: leave the bar, and ask Tamo at the Exchange in the Well" : "Get a gun: ask Tamo, at the Exchange in the Well";
+  const ways = [`pay Tamo ${tamoPrice()} cells (you have ${n}${QUEST.cells < tamoPrice() && !keshOwed() ? `, Kesh in the bar lends ${GUN_LOAN.gives}` : ""})`];
   if (fact("story.knows.secret")) ways.push(hasLetter() ? "show him the letter" : "find a letter in the red coat, down in his store");
   if (fact("story.knows.back")) ways.push("take it from the locker in his store");
-  if (ways.length < 2) ways.push("ask around: Hale by the big stair and Sethe outside know his shop");
+  if (ways.length < 3 && !fact("story.knows.secret")) ways.push("ask old Hale, who sits by the big stair, what Tamo hides");
   return `Get the gun: ${ways.length > 1 ? ways.slice(0, -1).join(", ") + ", or " + ways.at(-1) : ways[0]}`;
 }
 // back to his table

@@ -302,11 +302,17 @@ addPlaceSteps("bar", function* () {
       for (const t of ticks) t(dt);
       cardsTick(dt);
       barTick(dt);
+      porchTick(doors.stair);
     },
   };
 });
 // the porch between the bar (`bar`, north of it) and the Well's passage (`lane`, south of it): the closed spot where one place is changed for the
 // other (lockUses in js/17-world.js), so it must be the same to the box in both. Gives the room; its doors `street` and `stair` go into `doors`
+// in the porch the second door opens by itself as you walk on toward it (d: the one that leads out of this place)
+function porchTick(d) {
+  const { x, z } = BODY, on = Math.sign(d.at[2] - z); // prettier-ignore
+  if (d.through && Math.abs(x - 2.1) < 1.3 && z > 9.4 && z < 11.6 && Math.abs(d.at[2] - z) < 1.5 && Math.sin(BODY.yaw) * on > 0.6 && BODY.pace > 0.3 && !BODY.pose && !TALK.on) d.through();
+}
 // the bar's sign: a glass with a drink in it, made of light, on a dark plate. No words: you see what it is. (u, v) the middle of its foot, h how high.
 // With `lamp` it lights what is before it
 function glassSign(put, u, v, h, lamp) {
@@ -335,7 +341,7 @@ function barPorch(movers, doors, { bar, lane }) {
   hullWall(r, "S", 11.6, 0.8, 3.4, h, way, { worn: 0.4, top: 2.21 });
   const pw = hullWall(r, "W", 0.8, 9.4, 11.6, h, [], { worn: 0.4, top: 2.21, plain: [[9.8, 11.4]] });
   hullWall(r, "E", 3.4, 9.4, 11.6, h, [], { worn: 0.5, top: 2.21 });
-  tubeLamp(pw, 10.5, 1.95, 0.9, { c: [1, 0.72, 0.42], power: 3.4, reach: 4, fill: 0.4 });
+  tubeLamp(pw, 10.5, 1.95, 0.9, { c: [1, 0.72, 0.42], power: 5, reach: 4.6, fill: 0.6 });
   modelAt(r, "trashPile", 3.1, 0, 11.3, "S", { scale: 0.7 });
   hazardStrip(r, 1.5, 11.2, 2.7, 11.3);
   doors.street = slideDoor(bar ? [bar, r] : [r], movers, 2.1, 9.2, { name: "street", c: [0.78, 0.36, 0.17], bare: 14, slide: 1 });
