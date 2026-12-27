@@ -417,7 +417,7 @@ function ringSeat(cam) {
   const C = SELF.parts.chest && SELF.parts.chest[0], M = C && C.mat, k = SELF.k, S = RING_SEAT, flat = SELF.now.flat || 0; // prettier-ignore
   if (!M) return null;
   // the neck's joint, out of the chest's own place
-  const up = NECK_UP * k + C.up - 0.046 * k, down = (typeof VIEW === "object" ? 1 - VIEW.k : 1) * clamp((-cam.pitch - 0.45) / 0.7, 0, 1), ah = 0.014 + 0.04 * down * (1 - flat), t = 0.16 + 0.42 * flat; // prettier-ignore
+  const up = NECK_UP * k + C.up - 0.046 * k, down = (typeof VIEW === "object" ? 1 - VIEW.k * (1 - VIEW.near) : 1) * clamp((-cam.pitch - 0.45) / 0.7, 0, 1), ah = 0.014 + 0.04 * down * (1 - flat), t = 0.16 + 0.42 * flat; // prettier-ignore
   for (let i = 0; i < 3; i++) {
     S.p[i] = M[12 + i] + M[4 + i] * (up - 0.075 * Math.max(down, flat)) + M[8 + i] * ah;
     S.y[i] = M[4 + i] + M[8 + i] * t;
