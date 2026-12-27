@@ -20,6 +20,7 @@ older look with whole square pixels, with the same light and materials but no sm
 - A shader that draws surfaces writes four pictures: use `MARKS_GLSL` and call `marks(...)`. One that draws light, glass or smoke writes one: call `glMarks(false)` before it and `glMarks(true)` after (`glassOn` does it).
 - Send `viewJit(CAM.vp)` as `uView`, never `CAM.vp`; for places on the screen (HUD) use `CAM.vp`, or the words tremble.
 - A mover tells where it was a frame ago by itself (`partWrite`); a thing in space too (`t.was`).
+- `LEVELS`: `out` is the part of the finished picture's lines it keeps (finishing costs as much as drawing). A fight has a level of its own (`paceLoud`): one lighter from its first moment, no motion blur, quicker to go down, and back when it is quiet. F3 shows the level.
 - `LEVELS`: `share` is the part of the lines that is drawn in the film look. It begins at 2; `drawPace` goes down when frames are late, and up when the card says it is under 6.5 ms (`GPUTIME`, only where the browser tells: Chrome).
 - `ROOMLIGHT.on = false`, `DRAW.first = false`, `SET.smear = 0`, `DRAW.h = 360; drawSize()` turn parts off, to compare.
 - No real graphics card has measured this yet. On the software card here a point costs about 1.5 times what it did.

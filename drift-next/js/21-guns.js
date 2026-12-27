@@ -425,6 +425,7 @@ const GUNS = {
     },
   },
 };
+const GUN_DOWN = 0.12; // seconds it takes to lower the one before you take the next
 const GUN = {
   belt: [null, null], have: [], arm: null, bag: null, // (what you wear: before the first fight nobody has asked yet, and things that lie about do)
   id: null, next: null, kits: {}, load: {}, state: "ready", t: 0, rest: 0, wheel: 0, spin: 0, firing: false, up: 0, out: false, told: 0,
@@ -844,8 +845,8 @@ function gunsTick(dt, mine) {
   G.asked = Math.max(0, (G.asked || 0) - mine);
   if (G.state === "swap") {
     G.t += mine;
-    if (G.next && G.t > 0.2) ((G.id = G.next), (G.next = null), (G.up = 0), sfx(GUNS[G.id].up, null, 0.5), armsSaid(G.id));
-    if (!G.next && G.t > GUNS[G.id].swap) G.state = "ready";
+    if (G.next && G.t > GUN_DOWN) ((G.id = G.next), (G.next = null), (G.up = 0), sfx(GUNS[G.id].up, null, 0.5), armsSaid(G.id));
+    if (!G.next && G.t > GUNS[G.id].swap * 0.75) G.state = "ready";
   } else if (G.state === "reload") {
     const R = g.reload;
     G.t += (mine / R.time) * loadPace();
@@ -866,7 +867,7 @@ function gunsTick(dt, mine) {
       else ((G.state = "ready"), (G.t = 0), g.slip && ((G.rest = Math.max(G.rest, g.gap * 0.95)), (PLAIN.pump = 0.2)));
     }
   }
-  G.up = clamp(G.up + (TALK.on && !FOES.list.some(f => f.awake && !f.dead) ? -mine / 0.4 : mine / 0.3), 0, 1); // (down while you talk with somebody)
+  G.up = clamp(G.up + (TALK.on && !FOES.list.some(f => f.awake && !f.dead) ? -mine / 0.4 : mine / 0.2), 0, 1); // (down while you talk with somebody)
   if (g.tick) g.tick(g, mine, dt);
   const can = G.state === "ready" && G.rest <= 0 && !FIGHT.down && !ACT;
   if (g.own) {
@@ -884,7 +885,7 @@ function gunsTick(dt, mine) {
     ((FIGHT.breath = 0), breathHold(false));
   if (!g.sight || FIGHT.down) G.ads = false;
   if (G.wall > 0 && g.sweep) ((G.wall -= mine), gunAim(), foesSweep(EYEP, AIMD, g.sweep.far, g.sweep.wide)); // (rounds that come after it meet it too)
-  G.aim += ((G.held || (G.ads && G.state === "ready") ? 1 : 0) - G.aim) * (1 - Math.exp(-14 * mine));
+  G.aim += ((G.held || (G.ads && G.state === "ready") ? 1 : 0) - G.aim) * (1 - Math.exp(-21 * mine));
   // springs: the kick, and the weight that comes after your look
   const h = Math.min(mine, 0.033),
     n = 3,
@@ -967,7 +968,7 @@ function gunsPlace(cam, E, room) {
     parts = S.kits[S.id] || gunKit(S.id),
     W = armsPose(g), // (43: a swing, a throw, a thing taken from the belt: [right, up, ahead, muzzle up, right, over])
     r = smooth(S.run) * (0.75 + 0.25 * SET.bob),
-    away = S.state === "swap" && S.next ? smooth(clamp(S.t / 0.2, 0, 1)) : 1 - smooth(S.up),
+    away = S.state === "swap" && S.next ? smooth(clamp(S.t / GUN_DOWN, 0, 1)) : 1 - smooth(S.up),
     // (66-feel: it goes from side to side with your steps and dips a moment after each foot lands; it comes after your look, and after your body)
     F = FEEL.now,
     loose = 1 - 0.75 * smooth(S.aim),

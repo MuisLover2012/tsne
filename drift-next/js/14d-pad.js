@@ -188,7 +188,7 @@ const CONTROLS = {
   ],
   keys: [
     ["Everywhere", [["W A S D", "Walk"], ["Shift", "Run"], ["Mouse", "Look"], ["V", "See yourself from outside"], ["E", "Use, talk, take"], ["F", "The second thing you can do"], ["C", "Crouch"], ["T", "Throw what you hold"], ["Tab", "Your things"], ["K", "Skills"], ["Esc", "Pause"]]],
-    ["In a fight", [["Left mouse", "Shoot, hit"], ["Right mouse", "Aim, or the weapon's trick"], ["Space", "Jump"], ["C", "Crouch"], ["Shift, C", "Slide"], ["Q", "Dodge"], ["E", "Grab, use"], ["R", "Reload"], ["1 to 4", "Weapons"], ["H", "Iron, once you know it"], ["G", "Cloud of steam"], ["X", "Voice"], ["T", "Great skill"]]],
+    ["In a fight", [["Left mouse", "Shoot, hit"], ["Right mouse", "Aim, or the weapon's trick"], ["Space", "Jump"], ["C", "Crouch"], ["Shift, C", "Slide"], ["Q", "Dodge"], ["E", "Grab, use"], ["R", "Reload"], ["1 to 4", "Weapons. 1 to 3 draw them among people too"], ["H", "Iron, once you know it"], ["G", "Cloud of steam"], ["X", "Voice"], ["T", "Great skill"]]],
     ["Flying", [["W A S D", "Move her"], ["Mouse", "Turn her"], ["E Q", "Up and down"], ["Left mouse", "Guns"], ["Right mouse", "Heavy shot"], ["Space", "Dash"], ["C", "Turn round"], ["R", "Catch, once you know it"], ["X, Tab", "Hold on to a raider, next"], ["Z B", "Roll"], ["Shift", "Boost"], ["V", "From inside, from outside"], ["F", "Get up"]]],
   ],
 }; // prettier-ignore

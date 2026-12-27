@@ -80,6 +80,27 @@ function tools() {
     USE.go2();
     return p;
   };
+  // a round at the chest of somebody, or the head
+  T.shoot = (id, head) => {
+    const p = mindBody(id);
+    if (len2(p.pos[0] - BODY.x, p.pos[2] - BODY.z) > 3 || head) T.before(id, 1.6);
+    // (from a side where nobody stands between)
+    for (let i = 0; i < 16; i++) {
+      const h = p.head(), a = i * 0.4, x = p.pos[0] + Math.cos(a) * 1.6, z = p.pos[2] + Math.sin(a) * 1.6, y = h[1] - (head ? 0.14 : 0.45), d = vunit([h[0] - x, y - 1.6, h[2] - z]); // prettier-ignore
+      TOWNGUN.live = true;
+      const hit = clearAt(x, z, 0.3) && useRay([x, 1.6, z], d, 3) > 1.4 && foesRay([x, 1.6, z], d, 3);
+      TOWNGUN.live = false;
+      if (hit && hit.foe.p === p) { bodyPlace(x, z, a + Math.PI); break; } // prettier-ignore
+    }
+    const h = p.head();
+    PLAYTEST.look(h[0], head ? h[1] - 0.14 : h[1] - 0.45, h[2]);
+    BODY.gaze = null;
+    T.step(0.1);
+    fightMouse(0, true);
+    T.step(0.06);
+    fightMouse(0, false);
+    T.step(0.1);
+  };
   T.say = () => HUD.bubbles.filter(b => b.t > 0).map(b => b.person.id + ": " + b.text);
 }
 const CASES = {
@@ -126,6 +147,16 @@ const CASES = {
     ["a crowd", () => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), JT.before("issa"), JT.step(0.5), (LAW.quiet = 60), crimeDone("assault", { of: "issa", seen: true }), JT.step(1.2), ((n, far) => [n, JT.must(n > 1, "they turn to it"), JT.must(TOWN.quiet > 5, "it goes quiet"), JT.must(JT.till(() => TOWN.quiet <= 0, 40) && JT.till(() => !Object.keys(TOWN.held).length || LAW.mode, 60), "and it passes")])(Object.keys(TOWN.held).length))],
     ["an errand, and back to the stall", () => (JT.begin("hauler", 5, {}, "well", [15.4, 2.4, 1.57]), (TOWN.trip = 0), (TOWN.go = 1), JT.must(JT.till(() => townAway("sava"), 8), "off she goes"), JT.must(JT.till(() => mindBody("sava").x > 30, 40), "to the cook"), JT.must(JT.till(() => !TOWN.held.sava, 60) && len2(mindBody("sava").x - 13.4, mindBody("sava").z - 6.14) < 0.15, "and home"))],
     ["bumped, stared at, heard twice", () => (JT.begin("hauler", 5, {}, "docks"), JT.before("dock2", 1.6), PLAYTEST.hold("KeyW ShiftLeft"), JT.step(1.2), PLAYTEST.hold(""), JT.must(TOWN.bumps.dock2 && mindOf("dock2").anger > 0, "a bump is minded"), JT.begin("hauler", 5, {}, "docks"), JT.before("dock2", 1.6), JT.step(9), JT.must(TOWN.looked.dock2, "a stare is noticed"), (TOWN.quiet = 0), [1, 2, 3].map(() => townHush(mindBody("dock2"), "x")).join() === "false,false,true" || JT.must(false, "twice, then rest"))],
+  ],
+  // your gun among people who are no enemies (js/69d-folk.js)
+  folk: [
+    ["draw, shoot once, and again", () => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), armGive("tack"), JT.step(0.5), ((t0, ok) => [Math.round(performance.now() - t0) + " ms to draw", JT.must(ok && TOWNGUN.on && GUN.id, "a gun in your hand")])(performance.now(), folkKey("Digit1")), JT.step(0.6), JT.shoot("issa"), JT.must(lawNum("law.did.shot") === 1, "booked"), JT.must(!mindBody("issa").lies && mindBody("issa").reacts, "hurt, and does something"), mindBody("issa").reacts, JT.step(0.4), JT.shoot("issa"), JT.must(mindBody("issa").lies, "down"), JT.step(1.5), [mindBody("issa").neck.p[1].toFixed(2), JT.must(mindBody("issa").neck.p[1] < 0.6, "on the deck")], JT.must(LAW.soon || LAW.mode || LAW.tell || lawHeat() > 1, "the guards know"), (LAW.quiet = 0), JT.till(() => LAW.mode === "stop", 60), JT.must(!TOWNGUN.on, "put away as they stop you"), lawFine())],
+    ["and up again", () => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), armGive("tack"), folkKey("Digit1"), JT.step(0.6), JT.shoot("issa", true), JT.must(mindBody("issa").lies, "a head: down at once"), folkKey("Digit1"), JT.must(!TOWNGUN.on && !FIGHT.on, "away"), ((x, z) => [bodyPlace(9.5, 7, 0), JT.must(JT.till(() => (LAW.mode === "stop" && ((TALK.done = null), talkShut(), (LAW.mode = "")), !mindBody("issa").lies), 110), "back on their feet"), JT.step(1), JT.must(!!SCENES.actors.issa && mindBody("issa").neck.p[1] > 1.1, "and at it again"), len2(mindBody("issa").x - x, mindBody("issa").z - z).toFixed(2), mindMood("issa")])(mindBody("issa").x, mindBody("issa").z))],
+    ["a guard", () => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), armGive("tack"), folkKey("Digit1"), JT.step(0.6), JT.shoot("lane1"), JT.must(LAW.mode === "fight" && FOES.list.length === 2 && GUN.id, "a fight, with the gun out"), [FOES.list.length, FOES.list[0].hp < FOES.list[0].K.hp])],
+    ["each by their temper", () => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), PEOPLE.filter(p => p.feet && p.id !== "man").map(p => p.id + " " + personWould(p, "saw")).join(", "))],
+    ["somebody hits back", () => (JT.begin("hauler", 5, {}, "docks"), armGive("tack"), addMind("dock2", { nerve: 95, temper: 95, pride: 90 }), folkKey("Digit1"), JT.step(0.6), JT.shoot("dock2"), JT.must(TOWNGUN.foes.length === 1 && FOES.list.length === 1, "comes at you"), JT.step(1.5), ((f, p) => [foeHurt(f, 9, [1, 0, 0], [...f.p.neck.p], false), JT.step(2.5), JT.must(p.lies && !FOES.list.length, "down, a person again"), folkKey("Digit1"), JT.must(!FIGHT.on, "gun away"), JT.step(1), p.neck.p[1].toFixed(2), folkUp(TOWNGUN.down[0]), JT.step(1), JT.must(mindBody("dock2") === p && p.neck.p[1] > 1 && SCENES.actors.dock2, "and up")])(FOES.list[0], FOES.list[0].p))],
+    ["leave with it out, and a talk", () => (JT.begin("hauler", 5, {}, "docks"), armGive("tack"), folkKey("Digit1"), JT.step(0.3), placeStart("bar"), JT.step(0.5), JT.must(!FIGHT.on && !TOWNGUN.on, "away in the next place"), folkKey("Digit1"), JT.step(0.3), talkOpen(PEOPLE.find(p => p.feet && !p.hidden), { start: "a", nodes: { a: { say: ["x"], opts: [["y", null]] } } }), JT.step(0.2), JT.must(!TOWNGUN.on && TALK.on, "a talk puts it away"), PLACE.id)],
+    ["who walks with you", () => (JT.begin("hauler", 5, {}, "well", [20, 0, 0]), armGive("tack"), folkKey("Digit1"), JT.step(0.5), ((p, id) => ((p.id = "man"), folkHurt(p, 5, [1, 0, 0], p.head_, true), (p.id = id), JT.must(!p.lies, "never goes down")))(mindBody("issa"), "issa"))],
   ],
   says: [["page", () => (JT.begin("choir", 5, { "job.box": "straight", "row.ilsePaid": true, "row.believer": true }, "well", [25, -3, 0]), Object.keys(GROUPS).map(g => g + " " + lawStand(g)).concat(lawPage().length, MENUS.says()[1].length))]],
 }; // prettier-ignore

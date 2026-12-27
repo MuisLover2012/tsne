@@ -15,11 +15,11 @@ const FIGHT = {
   stats: { hits: 0, shots: 0, dodges: 0, slow: 0 },
 };
 const MOVE_SET = {
-  dodge: { speed: 7.6, time: 0.27, safe: 0.23, rest: 0.09 },
+  dodge: { speed: 9.1, time: 0.22, safe: 0.23, rest: 0.05 },
   slide: { speed: 6.1, time: 0.78, end: 2.4 },
   leap: { up: 4.35, far: 4.4 },
   air: { speed: 7, time: 0.22, lift: 1.3, steer: 5 },
-  slow: { world: 0.2, you: 0.78, rest: 2.6, gap: 0.42, soon: 0.24 }, // gap: how near a shot must pass, soon: within how many seconds; how long it lasts: STAGES (24)
+  slow: { world: 0.2, you: 1, rest: 2.6, gap: 0.42, soon: 0.24 }, // gap: how near a shot must pass, soon: within how many seconds; how long it lasts: STAGES (24)
   charge: { speed: 9.2, time: 0.42 },
   drop: { speed: 12, far: 3.2 },
   breath: { wait: 0.45 }, // (how soon a mark comes back: STAGES in 24)
@@ -49,6 +49,13 @@ const MOVE = {
   tapAt: 0,
   vy: 0,
 };
+// are your legs those of a fight? Somebody awake is after you, or your gun is up or was fired just now; walking about stays as calm as ever (08)
+function fightLegs() {
+  if (!FIGHT.on || FIGHT.down) return false;
+  if (GUN.ads || GUN.firing) FIGHT.legsT = FIGHT.t;
+  for (let i = 0, L = FOES.list; i < L.length; i++) if (L[i].awake && !L[i].dead && !L[i].off) return true;
+  return FIGHT.t - (FIGHT.legsT ?? -9) < 4 && FIGHT.t >= FIGHT.legsT;
+}
 // how fast time goes, for the world and for you; `slow` seconds of it are left
 const PACES = { world: 1, you: 1, slow: 0, rest: 0, hold: false }; // hold: you hold your breath behind the Needle (21)
 // called once a frame with the real time gone by: moves both paces on, gives yours back
@@ -60,8 +67,8 @@ function fightPace(dt) {
   P.rest = Math.max(0, P.rest - dt);
   // (in at once, out softly)
   const deep = GREATS[GREAT.on] && GREATS[GREAT.on].world; // (Storm, The world stops: nearly nothing moves but you)
-  P.world += ((deep || (on ? S.world : 1)) - P.world) * (1 - Math.exp(-(on || deep ? 26 : 6) * dt));
-  P.you += ((on && !deep ? S.you : 1) - P.you) * (1 - Math.exp(-(on ? 20 : 6) * dt));
+  P.world += ((deep || (on ? S.world : 1)) - P.world) * (1 - Math.exp(-(on || deep ? 26 : 12) * dt));
+  P.you += ((on && !deep ? S.you : 1) - P.you) * (1 - Math.exp(-(on ? 20 : 12) * dt));
   if (!on && !deep && P.world > 0.985) P.world = P.you = 1;
   return P.you;
 }
@@ -128,7 +135,7 @@ function moveSlide() {
     v = len2(b.vx, b.vz);
   if (!FIGHT.on || FIGHT.down || b.pose || GRAB.f) return false;
   if (!b.ground) return moveDrop();
-  if (M.kind === "slide" || v < 2.7) return false;
+  if (M.kind === "slide" || v < 2.7 * lerp(1, 1.3, b.legs || 0)) return false; // (faster than you walk)
   if (!skill("longslide") && !breathTake(0.5)) return false;
   M.kind = "slide";
   M.t = 0;

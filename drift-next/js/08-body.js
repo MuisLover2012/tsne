@@ -159,6 +159,8 @@ function bodyRoof(solids) {
   }
   return y;
 }
+// legs in a fight: how much faster you walk, run and creep, and how hard you push off. BODY.legs goes to 1 while somebody is after you or your gun is up
+const QUICK_LEGS = { walk: 1.55, run: 1.36, crouch: 1.35, ads: 0.72, start: 27, stop: 32, sharp: 28 };
 // one step of 1/120 s
 function bodyStep(dt) {
   const b = BODY;
@@ -177,15 +179,17 @@ function bodyStep(dt) {
     n = Math.max(1, len2(INPUT.f, INPUT.s)),
     run = INPUT.run && INPUT.f > 0.3 && b.low < 0.3 && !GUN.ads && !BAG.over,
     creep = INPUT.run && b.low > 0.7 && !GUN.ads && !BAG.over && skill("silent") ? 2.05 : 1, // (a bag that is too full: 49-bag; nobody runs with an eye along a gun)
-    v = (GUN.ads ? 0.72 : 1) * lerp(run ? WALK.run : WALK.speed * (INPUT.f < -0.3 ? 0.8 : 1), WALK.crouch * creep, b.low),
+    legs = (b.legs = clamp((b.legs || 0) + (typeof fightLegs === "function" && fightLegs() ? dt / 0.2 : -dt / 0.8), 0, 1)),
+    quick = lerp(1, lerp(run ? QUICK_LEGS.run : QUICK_LEGS.walk, QUICK_LEGS.crouch, b.low), legs),
+    v = quick * (GUN.ads ? lerp(0.72, QUICK_LEGS.ads, legs) : 1) * lerp(run ? WALK.run : WALK.speed * (INPUT.f < -0.3 ? 0.8 : 1), WALK.crouch * creep, b.low),
     c = Math.cos(b.yaw),
     q = Math.sin(b.yaw),
     to = INPUT.to,
     dx = (to ? to[0] : ((c * INPUT.f - q * INPUT.s) / n) * v) - b.vx,
     dz = (to ? to[1] : ((q * INPUT.f + c * INPUT.s) / n) * v) - b.vz,
     d = len2(dx, dz),
-    push = (INPUT.f || INPUT.s || to ? WALK.start : WALK.stop) * dt, // legs push only so hard: weight in starts, stops and turns
-    k = d > 1e-9 ? Math.min(1 - Math.exp(-16 * dt), push / d) : 0;
+    push = (INPUT.f || INPUT.s || to ? WALK.start * lerp(1, QUICK_LEGS.start / 9.5, legs) : WALK.stop * lerp(1, QUICK_LEGS.stop / 13, legs)) * dt, // legs push only so hard: weight in starts, stops and turns
+    k = d > 1e-9 ? Math.min(1 - Math.exp(-lerp(16, QUICK_LEGS.sharp, legs) * dt), push / d) : 0;
   if (b.still && (INPUT.f || INPUT.s) && !to && b.ground) feelStart();
   b.vx += dx * k;
   b.vz += dz * k;
@@ -236,7 +240,7 @@ function bodyStep(dt) {
   b.lift += b.liftV * dt;
   const went = len2(b.x - b.old[0], b.z - b.old[2]),
     was = Math.floor(b.step),
-    pace = went / dt / WALK.speed;
+    pace = went / dt / WALK.speed / quick; // (a quicker walk is still a walk: for your hands, your eyes and who hears you)
   b.pace += (pace - b.pace) * (1 - Math.exp(-9 * dt));
   if (went > 0.002) {
     const fore = ((b.x - b.old[0]) * c + (b.z - b.old[2]) * q) / went;
@@ -244,7 +248,7 @@ function bodyStep(dt) {
   }
   // (off the deck your next foot goes ahead, so that it is the one that lands)
   if (b.glide && !b.ground) b.step += Math.max(0, Math.floor(b.step) + 0.96 - b.step) * (1 - Math.exp(-7 * dt));
-  if (!b.glide) b.step += went / bodyStride(b.pace, b.low);
+  if (!b.glide) b.step += went / bodyStride(b.pace, b.low) / Math.sqrt(quick);
   if (b.ground && !b.glide && b.pace < 0.08 && !INPUT.f && !INPUT.s) b.still = true;
   if (Math.floor(b.step) !== was && b.ground && b.pace > 0.15) sfx(b.low > 0.5 ? "stepSoft" : "step", null, pace > 1.3 ? 1 : 0.6);
   feelStep(dt); // (what your head and hands make of it: 66)

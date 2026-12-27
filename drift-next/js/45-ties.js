@@ -69,11 +69,11 @@ for (const id in SHOP_ARMS) {
 
 // ---------- a weapon in your hand, where guards can see it ----------
 const ARM_TOOLS = ["iron", "hammer"]; // (half the docks walks about with these)
-const lawArmed = () => ((T => (T && (T.gun || (T.arm && !ARM_TOOLS.includes(T.arm))) ? T.arm || T.gun : ""))(THINGS[gearHeld()])); // prettier-ignore
+const lawArmed = () => (typeof TOWNGUN === "object" && TOWNGUN.on ? GUN.id || "" : ((T => (T && (T.gun || (T.arm && !ARM_TOOLS.includes(T.arm))) ? T.arm || T.gun : ""))(THINGS[gearHeld()]))); // prettier-ignore
 const TIES = { t: 0, open: 0, place: null, hum: 0, first: false, lamp: 0 };
 function lawArmedTick() {
   const id = lawArmed();
-  if (!id || LAW.mode || LAW.soon || LAW.quiet > 36 || TALK.on || BODY.pose || FIGHT.on || !lawPlace())
+  if (!id || LAW.mode || LAW.soon || LAW.quiet > 36 || TALK.on || BODY.pose || (FIGHT.on && !TOWNGUN.on) || !lawPlace())
     return void (TIES.open = 0);
   const p = PEOPLE.find(
     q => q.feet && !q.hidden && lawGroup(q.id) === "guard" && Math.abs((q.base || 0) - BODY.y) < 1 && lawSees(q, 9),

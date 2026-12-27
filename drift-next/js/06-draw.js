@@ -19,13 +19,14 @@ const DRAW = {
 // the lines on the screen, those that are drawn (the film look, 06c); touch: steps of the contact shadows. The first three look
 // nearly alike, so going between them does not show; 2 is where a phone starts
 // (a lower level is coarser, never darker: the lit air (steps[1]) and the fourth lamp are much of the light in a big room. tools/levels.js)
+// (out: how much of its lines the finished picture of the film look keeps, never under 600. Finishing it costs as much as drawing it)
 const LEVELS = [
-  { taps: 4, most: 8, steps: [10, 10, 16], live: 3, dust: 260, up: 0, share: 1, touch: 10 },
-  { taps: 2, most: 8, steps: [8, 6, 14], live: 3, dust: 260, up: 0, share: 0.8, touch: 8 },
-  { taps: 2, most: 6, steps: [6, 4, 10], live: 2, dust: 160, up: 0, share: 0.67, touch: 6 },
-  { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 0, share: 0.56, touch: 4 },
-  { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 1, share: 0.45, touch: 0 },
-  { taps: 1, most: 4, steps: [4, 2, 0], live: 1, dust: 0, up: 2, share: 0.36, touch: 0 },
+  { taps: 4, most: 8, steps: [10, 10, 16], live: 3, dust: 260, up: 0, share: 1, out: 1, touch: 10 },
+  { taps: 2, most: 8, steps: [8, 6, 14], live: 3, dust: 260, up: 0, share: 0.8, out: 1, touch: 8 },
+  { taps: 2, most: 6, steps: [6, 4, 10], live: 2, dust: 160, up: 0, share: 0.67, out: 1, touch: 6 },
+  { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 0, share: 0.67, out: 0.83, touch: 4 },
+  { taps: 1, most: 4, steps: [5, 3, 0], live: 1, dust: 120, up: 1, share: 0.62, out: 0.72, touch: 0 },
+  { taps: 1, most: 4, steps: [4, 2, 0], live: 1, dust: 0, up: 2, share: 0.6, out: 0.6, touch: 0 },
 ];
 // a phone: a finger, and a small screen. Its canvas has one pixel for each picture pixel (the browser makes them big), so no work goes into copies
 const PHONE = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
@@ -105,7 +106,8 @@ function drawSize() {
     sh = innerHeight * dpr,
     film = filmOn(),
     q = LEVELS[DRAW.level],
-    up = film ? Math.max(1, sh / FILM.lines) : Math.max(1, Math.round(sh / DRAW.h)) + q.up, // (screen pixels for one of the picture that comes out)
+    all = Math.min(FILM.lines, sh),
+    up = film ? sh / Math.max(all * q.out, Math.min(all, 600)) : Math.max(1, Math.round(sh / DRAW.h)) + q.up, // (screen pixels for one of the picture that comes out)
     W = Math.max(8, Math.ceil(sw / up)),
     H = Math.max(8, Math.ceil(sh / up)),
     w = film ? Math.max(8, Math.round(W * q.share)) : W,
@@ -1634,9 +1636,22 @@ function drawFrame(cam, time) {
 }
 // how fast frames come decides the level. In the first seconds it looks at 20 frames at a time, later at 90: more than a quarter of them late,
 // and it goes down one. Behind a menu or a dark screen, and with frames in time, it tries one up, but never where it was too slow before.
-// If the lowest level does not help, the picture was not to blame (a phone that saves power shows 30 frames): back to the start, and leave it.
+// If the lowest level still gives exactly 30, the picture was not to blame (a phone that saves power): back to the start, and leave it. Any other
+// slow number stays at the lowest level. A fight has a level of its own (paceLoud): one lighter from its first moment, and back when it is quiet.
 // The first three levels look nearly alike and change at once; the others wait until you turn quickly, or cannot see (4 s at most)
-const PACE = { last: 0, n: 0, late: 0, sum: 0, first: 0, all: 0, top: 0, want: -1, wait: 0, most: 4000, since: 0, yaw: 0, done: false, card: 0 };
+const PACE = { last: 0, n: 0, late: 0, sum: 0, first: 0, all: 0, top: 0, want: -1, wait: 0, most: 4000, since: 0, yaw: 0, done: false, card: 0, loud: false, loudT: -1e9, kept: {} };
+// is somebody after you? Then every frame counts more than the last bit of sharpness
+function paceLoud(now) {
+  const P = PACE;
+  if (typeof FIGHT !== "undefined" && FIGHT.on) for (let i = 0, L = FOES.list; i < L.length; i++) if (L[i].awake && !L[i].dead && !L[i].off) { P.loudT = now; break; } // prettier-ignore
+  const loud = now - P.loudT < 4000;
+  if (loud === P.loud) return;
+  const at = P.want >= 0 ? P.want : DRAW.level, K = P.kept; // prettier-ignore
+  K[P.loud] = { at, top: P.top };
+  const to = K[loud] || { at: Math.min(LEVELS.length - 1, at + 1), top: 0 };
+  Object.assign(P, { loud, top: to.top, want: loud ? Math.max(at, to.at) : to.at, wait: 0, most: loud ? 0 : 4000, n: 0, late: 0, sum: 0, first: 0 });
+  if (P.want === DRAW.level) P.want = -1;
+}
 function drawPace(cam) {
   const P = PACE,
     now = performance.now(),
@@ -1645,6 +1660,7 @@ function drawPace(cam) {
     hid = (cam.fade ?? 1) < 0.3 || (typeof PLAYING !== "undefined" && !PLAYING);
   P.last = now;
   P.yaw = cam.yaw;
+  if (DRAW.auto) paceLoud(now);
   if (!DRAW.auto || gap > 1200 || gap < 1) return; // (longer: the page was hidden)
   if (P.want >= 0) {
     if (hid || turn > 0.05 || (P.want < 3 && DRAW.level < 3) || (P.wait += gap) > P.most)
@@ -1657,7 +1673,7 @@ function drawPace(cam) {
   P.n++;
   P.sum += gap;
   if (gap > 21) P.late++;
-  if (P.n < (P.all < 400 ? 20 : 90) && !(P.sum > 1000 && P.n > 5)) return; // (a very slow one is known after a second)
+  if (P.n < (P.all < 400 ? 20 : P.loud ? 30 : 90) && !(P.sum > 1000 && P.n > 5)) return; // (a very slow one is known after a second)
   const mid = P.sum / P.n,
     late = P.late / P.n > 0.25,
     at = DRAW.level;
@@ -1665,11 +1681,11 @@ function drawPace(cam) {
   if (P.all < 25 && (P.since += mid * 20) < 2000) return; // (the very first frames are always slow)
   if (late) {
     P.first ||= mid;
-    P.most = mid > 36 ? 0 : 4000; // (ms it may wait for you to turn; below 28 frames a second it doesn't wait: that shows more than the change)
+    P.most = mid > 36 || P.loud ? 0 : 4000; // (ms it may wait for you to turn; below 28 frames a second it doesn't wait: that shows more than the change)
     P.top = Math.max(P.top, at + 1);
     // (frames twice too long, or worse: one level would not do, so two or three at once)
     if (at < LEVELS.length - 1) P.want = Math.min(LEVELS.length - 1, at + (mid > 70 ? 3 : mid > 36 ? 2 : 1));
-    else if (mid > P.first * 0.9) ((P.want = DRAW.start), (P.done = true));
+    else if (Math.abs(mid - 33.4) < 1.5 && Math.abs(P.first - 33.4) < 1.5) ((P.want = DRAW.start), (P.done = true)); // (30 a second to the hair, before and after)
   } else if (at > P.top && (hid || (GPUTIME.done > P.card && GPUTIME.ms > 0 && GPUTIME.ms < 6.5))) P.want = at - 1; // (the card has time to spare: one level costs about half as much again)
   P.card = GPUTIME.done;
 }

@@ -39,11 +39,13 @@ FOE_KINDS.ren = {
   looks: [{ h: 1.93, fat: 0, broad: 1.12, fem: true, build: 2, skin: 12, hair: [0.55, 0.52, 0.48], style: "rows", chin: "square", nose: "broken", wide: 1.04, gaunt: 0.3, top: "coat", long: false, suit: [0.36, 0.13, 0.1], under: [0.4, 0.35, 0.28], patch: [0.52, 0.36, 0.16], dark: [0.14, 0.13, 0.15], side: -1, strap: true, knees: true, glove: "full", wraps: true, scarf: [0.55, 0.38, 0.17] }],
 }; // prettier-ignore
 // (what Ren does in each part of the fight, where it is, the way out and the flight: js/76-bigrun.js)
+// guns are rare: two of the watch have one, the rest carry batons. (Quick on their feet, no plate)
+FOE_KINDS.watchbat = { hp: 6, poise: 2, pace: 2.2, rush: 3.7, reach: 1.8, tool: "baton", drops: "baton", rest: [0.4, 0.8], blows: ["jab", "swat", "jab"], looks: [...FOE_KINDS.watchman.looks, ...FOE_KINDS.trooper.looks] };
 const BIG_FOES = [
   { id: "w1", kind: "gunner", name: "Watch", x: 3, z: 33, yaw: -Math.PI / 2, way: [[3, 33, -Math.PI / 2, 5], [3, 24.4, 0, 3], [10, 26.4, Math.PI / 2, 8], [3, 24, Math.PI / 2, 1]] },
-  { id: "w2", kind: "watchman", name: "Watch", x: 9.4, z: 37.4, yaw: Math.PI / 2, way: [[9.4, 37.4, Math.PI / 2, 5], [9.6, 33, -Math.PI / 2, 5]] },
-  { id: "s1", kind: "trooper", name: "Watch", x: 23, z: 37.6, yaw: 0, way: [[23, 37.6, -0.4, 4], [23, 29, 0, 4], [27, 26.4, Math.PI / 2, 4], [23, 29, Math.PI, 1]] },
-  { id: "s2", kind: "drummer", name: "Watch", x: 39.4, z: 39.6, yaw: Math.PI, way: [[39.4, 39.4, Math.PI, 6], [33.6, 41.6, Math.PI, 3], [27.4, 41, -Math.PI / 2, 3]] },
+  { id: "w2", kind: "watchbat", name: "Watch", x: 9.4, z: 37.4, yaw: Math.PI / 2, way: [[9.4, 37.4, Math.PI / 2, 5], [9.6, 33, -Math.PI / 2, 5]] },
+  { id: "s1", kind: "watchbat", name: "Watch", x: 23, z: 37.6, yaw: 0, way: [[23, 37.6, -0.4, 4], [23, 29, 0, 4], [27, 26.4, Math.PI / 2, 4], [23, 29, Math.PI, 1]] },
+  { id: "s2", kind: "watchbat", name: "Watch", x: 39.4, z: 39.6, yaw: Math.PI, way: [[39.4, 39.4, Math.PI, 6], [33.6, 41.6, Math.PI, 3], [27.4, 41, -Math.PI / 2, 3]] },
   { id: "r1", kind: "sweeper", name: "Watch", x: 45, z: 26, yaw: Math.PI / 2, way: [[45, 26, Math.PI / 2, 3], [45, 37.4, 0, 3], [52, 38, Math.PI / 2, 4], [45, 38, -Math.PI / 2, 1]] },
   { id: "r2", kind: "warden", name: "Watch", x: 56, z: 31, yaw: Math.PI / 2, way: [[56, 31.4, Math.PI / 2, 4], [55.6, 26.8, Math.PI, 4], [48.4, 26.8, Math.PI, 5], [55.6, 26.8, 0, 1]] },
   { id: "r3", kind: "hauler", name: "Doorman", x: 51.9, z: 37.2, yaw: Math.PI / 2, way: [[51.9, 37.2, Math.PI / 2, 9], [54.6, 42.6, 0, 16]] },

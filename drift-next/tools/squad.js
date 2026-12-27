@@ -177,7 +177,7 @@ const tests = {
     fightMouse(2, false);
     T.step(0.5);
     return [
-      eye < hip * 0.3 && up > 0.95 && GUN.aim < 0.05 && v < 1.6,
+      eye < hip * 0.3 && up > 0.95 && GUN.aim < 0.05 && v < 2.3,
       `it strays ${(eye * 1000).toFixed(0)} instead of ${(hip * 1000).toFixed(0)} mm a metre, you walk ${v.toFixed(1)} m a second`,
     ];
   },

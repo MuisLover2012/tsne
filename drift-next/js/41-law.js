@@ -474,7 +474,7 @@ function lawStop(who, o = {}) {
   worldAfter(1.5, () => armRest(g, 1, 0.8));
   const lines = {
       trespass: "You were where you may not be.", pocket: "Hands out. Somebody misses what was in his pocket.", theft: "Something is gone, and somebody says it went with you.", threat: "You've been scaring people. They don't sleep, and then I don't.",
-      robbery: "Taking by fear. That one we don't laugh about.", assault: "You hit somebody. Hands where I see them.", kill: "Somebody is dead. Don't move at all.", coat: "That coat. I know who wore it, and it wasn't you.", goods: "Open the coat. Slowly.", breakout: "Look at that. The one who walked out.",
+      robbery: "Taking by fear. That one we don't laugh about.", assault: "You hit somebody. Hands where I see them.", kill: "Somebody is dead. Don't move at all.", shot: "Gun on the deck. People are bleeding, and they all point at you.", fire: "A gun, in here? With people standing round? Hands.", coat: "That coat. I know who wore it, and it wasn't you.", goods: "Open the coat. Slowly.", breakout: "Look at that. The one who walked out.",
     }, // prettier-ignore
     ok = (line, run) => ({ run: () => (run && run(), (T.end = T.end || "free")), say: [].concat(line) }),
     settle = () => lawClean(),
