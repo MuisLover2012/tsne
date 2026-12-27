@@ -15,21 +15,27 @@ function TOOLS() {
     row.click();
     if (!WHO.on) throw new Error("the builder does not open");
     go();
+    morningPress();
+    for (let i = 0; i < 9; i++) go();
+    if (WHO.page !== "look") throw new Error("the radio does not lead to the builder");
     press('[data-do="any"]');
-    for (let i = 0; i < WHO_TABS.length; i++) press('[data-do="next"]');
+    for (let i = 0, n = whoTabs().length; i < n; i++) press('[data-do="next"]');
     press(`[data-from="${from}"]`);
     press('[data-do="next"]');
     press(`[data-answer="${why}"]`);
     press(`[data-answer="${owes}"]`);
+    go(), go(); // (you straighten up)
     if (WHO.on || !PLAYING) throw new Error("the builder does not end");
     if (fact("you.from") !== from) throw new Error("you are " + fact("you.from"));
   };
-  J.wash = () => {
-    if (QUEST.step !== "mirror") throw new Error("you begin in " + QUEST.step);
-    J.to(...spot("basin").stand, { tol: 0.3 });
-    J.use("Wash your hands");
-    J.until("the quiet after it", 14, () => QUEST.step === "knock");
+  J.dress = () => {
+    if (QUEST.step !== "dress") throw new Error("you begin in " + QUEST.step);
     J.to(12.9, 8.2, { tol: 0.3 });
+    J.to(spot("locker").stand[0], spot("locker").stand[1], { tol: 0.3 });
+    J.use("Open the locker");
+    J.s(1.5);
+    J.use("Put your clothes on");
+    J.until("you are dressed", 14, () => QUEST.step === "knock");
   };
   J.hob = picks => {
     J.s(2);
@@ -490,7 +496,7 @@ function TOOLS() {
 }
 const start = (from, why, owes, hob) => [
   ["the mirror", a => J.mirror(a), [from, why, owes]],
-  ["at the basin", () => J.wash()],
+  ["at the locker", () => J.dress()],
   ["Hob at the door", a => J.hob(a), hob],
   ["the lift down", () => J.lift()],
 ];

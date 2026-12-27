@@ -23,6 +23,7 @@ const FORMS = {
   take: { curl: [[0.72, 0.5], [0.7, 0.55], [0.78, 0.6], [0.88, 0.66]], thumb: [0.42, 0.3, 1.0], on: "pad" }, // prettier-ignore
   offer: { curl: [[0.22, 0.26], [0.2, 0.28], [0.24, 0.32], [0.32, 0.36]], thumb: [0.75, 0.2, 0.2], on: "palm" }, // prettier-ignore
   grip: { curl: [[0.75, 1.0], [0.95, 1.15], [1.0, 1.2], [1.05, 1.2]], thumb: [0.15, 0.55, 0.9], on: "palm" }, // (round a stick) prettier-ignore
+  rim: { curl: [[0.82, 0.75], [0.86, 0.78], [0.86, 0.78], [0.84, 0.74]], thumb: [0.3, 1.3, 1.2], on: "palm" }, // (over a ledge, the thumb down outside it: 36c) prettier-ignore
   drum: { curl: [[0.38, 0.5], [0.4, 0.5], [0.42, 0.52], [0.46, 0.55]], thumb: [0.7, 0.2, 0.55], on: "palm" }, // (on something big and round) prettier-ignore
   round: { curl: [[0.62, 0.72], [0.66, 0.74], [0.7, 0.78], [0.78, 0.8]], thumb: [0.42, 0.42, 1.25], on: "palm" }, // (round a cup) prettier-ignore
 };
@@ -302,6 +303,7 @@ function formNear(o, was) {
   let best = "rest",
     d = 99;
   for (const n in FORMS) {
+    if (n === "rim") continue; // (only where it is asked for)
     const F = FORMS[n];
     let e = n === was ? -0.25 : 0;
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) e += Math.abs(F.curl[i][j] - o.curl[i][j]);
@@ -778,7 +780,7 @@ function handsPlace(cam) {
     h.short = Math.max(0, reach - handsReach());
     if (h.short > 0) vecTo(pose.f.p, vec.add(sh, d, (handsReach() * 0.999) / l)); // arms never stretch
     const wide = lerp(lerp(0.3, 0.75, busy), 1, bed), // (elbows down, out to the side when they reach, more so in bed)
-      pole = vecOf(-c * 0.35 - q * s * wide, lerp(-1, 0.25, bed), -q * 0.35 + c * s * wide),
+      pole = BODY.lean ? vecOf(0.35, -1, -s * 0.3) : vecOf(-c * 0.35 - q * s * wide, lerp(-1, 0.25, bed), -q * 0.35 + c * s * wide),
       el = handElbow(sh, pose.f.p, vec.add(pole, handStraight(sh, pose.f), 1.6 * (1 - bed)));
     // no wrist bends further than a real one does at ease: past that the elbow gives way, and the shoulder, which you never see, with it
     handEase(el, pose.f, cam.eye[1] - 0.17, 1 - bed);

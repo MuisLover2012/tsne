@@ -39,7 +39,7 @@ const root = path.resolve(__dirname, "..");
   };
   if (on("builder") || on("cards") || on("flow")) {
     const p = await open();
-    await p.evaluate(() => whoBegin());
+    await p.evaluate(() => whoBegin(true));
     if (on("builder")) {
       await shot(p, "builder");
       await p.click('[data-tab="1"]');
@@ -56,7 +56,7 @@ const root = path.resolve(__dirname, "..");
       await shot(p, "question");
     }
     if (on("flow")) {
-      console.log("escape", JSON.stringify(await p.evaluate(() => { WHO.page = "look"; dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" })); const a = [WHO.on, HUD.menu, PLACE.movers.some(m => m.who && m.who.name === "you")]; whoBegin(); return a; })));
+      console.log("escape", JSON.stringify(await p.evaluate(() => { WHO.page = "look"; dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" })); const a = [WHO.on, HUD.menu, PLACE.movers.some(m => m.who && m.who.name === "you")]; whoBegin(true); return a; })));
       const r = await p.evaluate(() => {
         WHO.me = { ...WHO_PLAIN, skin: 1, jacket: "rust", h: 1.8 };
         WHO.from = "thief";
@@ -64,6 +64,7 @@ const root = path.resolve(__dirname, "..");
         document.querySelectorAll("[data-answer]")[1].click();
         const q = WHO.page;
         document.querySelectorAll("[data-answer]")[2].click();
+        for (let i = 0; i < 60 && WHO.on; i++) ((time += 0.05), whoQuiet()); // (you straighten up)
         const n = PLACE.movers.filter(m => m.self).length;
         PLAYTEST.step(1);
         return { q, facts: LEDGER.facts, cells: QUEST.cells, step: QUEST.step, on: WHO.on, menu: HUD.menu, playing: PLAYING, n, all: SELF.all.length, they: youThey("their"), left: PLACE.movers.filter(m => /^you\d/.test(m.name)).length };
@@ -77,7 +78,7 @@ const root = path.resolve(__dirname, "..");
   if (on("faces")) {
     const p = await open();
     const url = await p.evaluate(() => {
-      whoBegin();
+      whoBegin(true);
       const big = document.createElement("canvas"),
         g = big.getContext("2d");
       big.width = 1600;
@@ -109,7 +110,7 @@ const root = path.resolve(__dirname, "..");
   }
   if (on("phone")) {
     const p = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
-    await p.evaluate(() => whoBegin());
+    await p.evaluate(() => whoBegin(true));
     await shot(p, "phone");
     await p.evaluate(() => whoTab(1));
     await shot(p, "phone-face");

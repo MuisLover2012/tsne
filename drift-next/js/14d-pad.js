@@ -68,7 +68,7 @@ function padRead(dt) {
   if (hit(10)) (PADS.run = !PADS.run || (PLAYWITH.low && !skill("silent"))) && !skill("silent") && lowSet(false);
   if (len2(lx, ly) < 0.4 || (GUN.ads && down[6])) PADS.run = false;
   Object.assign(P, { f: -ly, s: lx, run: PADS.run });
-  if (WHO.on) return whoPad(hit, rx, dt);
+  if (WHO.on) return whoPad(hit, rx, dt, ry);
   if (TRADE.on && !HUD.menu) return tradePad(hit);
   if (HUD.menu) return padMenu(hit);
   if (!PLAYING) return;

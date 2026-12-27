@@ -44,7 +44,7 @@ function drawInit() {
   cv.addEventListener("webglcontextrestored", () => {
     floatAsk();
     for (const k of ["main", "air", "air2", "join", "old0", "old1", "smear", "quick", "quick2", "glow", "pupil", "old"]) DRAW[k] = null;
-    MIRROR.to = MIRROR.p = null;
+    MIRROR.to = [(MIRROR.p = null), null];
     DRAW.packs.length = DRAW.groups.length = 0;
     DRAW.epoch++;
     DRAW.still = DRAW.moving = DRAW.near = null;

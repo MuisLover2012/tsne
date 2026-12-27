@@ -164,3 +164,10 @@ A plain wreck gets one **tie**: a person you may meet on several wrecks (`addKno
 
 ### What it costs
 Laying down the dead was the one slow thing in 56 (35 ms in one step for a body that has fallen). It goes in slices now: `tailLay` is a generator, `tailLayTick` gives it 1.6 ms of a frame. The plan of a ship (`tailRunMake`, 10 to 50 ms a try, up to 12 tries) is drawn ahead on the tug, one try every half second and only while you stand still (`tailAhead`); the click at the table takes 1 to 4 ms.
+
+## The radio in the morning (27 Dec)
+"Start" and "Start over" first show you leaning on your sink, both hands on its rim, before the small mirror full of steam. You may look round (not walk). Play the old radio on the ledge: your hand wipes the glass and the maker opens right there (`js/36c-morning.js`, WHO.page "radio"; `whoBegin(true)` skips the radio, for tools). You are in your night clothes and pick none; after the last question you straighten up and play goes on where you stand. First step: put your clothes on, at your locker (step `dress`, 15-quest); your door stays shut until then. Picking clothes is for later, at the tall mirror ("Fix your hair and clothes").
+- **The song** is the one recording in the game: `content/music/kitchen-hum.mp3` (sem's), made to sound like a small old set by `tools/radio-song.sh` (`kitchen-hum-radio.mp3`, the one the game loads), played by `js/36b-radio.js`. It goes round without a join (one exact lap, `RADIO_LAP`; how: `tools/radio-song.sh`) until you put the radio out or leave Berth Row; clear in your own rooms and at your open door, soft under voices, faint down the hall.
+- A page opened from a folder may not read its own files: the song is then played by a plain Audio element.
+- Two mirrors can be on the screen at once now (08d). `BODY.lean` bends your trunk; the hand shape `rim` holds an edge.
+- The sink moved to the west wall, beside the tall mirror; the toilet and the towel made room. `tools/radio.js` takes the pictures and checks it.

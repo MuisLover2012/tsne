@@ -160,6 +160,10 @@ function playGo() {
   $("hud").classList.add("live");
   callSafe("soundStart", soundStart);
   settingsApply();
+  lockTake();
+}
+// take the mouse, where you play with one (playGo, and the glass before it: 36c)
+function lockTake() {
   PLAYWITH.lockAt = performance.now();
   if (PLAYWITH.now !== "keys" || !cv.requestPointerLock) return;
   const p = cv.requestPointerLock();

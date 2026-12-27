@@ -1,11 +1,11 @@
 // ===== mirrors: real ones. The room is drawn once more as the glass sees it, only where the glass is on the screen, only when you are near =====
-// A place's mirrors: PLACE.mirrors = [{ at: [x, y, z] (the middle of the glass), n: [x, 0, z] (the way it looks), w, h, room, steam: 0 to 1, crack }].
+// A place's mirrors: PLACE.mirrors = [{ at: [x, y, z] (the middle of the glass), n: [x, 0, z] (the way it looks), w, h, room, steam: 0 to 1, crack }]. mist and clear (0 to 1): full of steam, and how far that has cleared from the middle.
 // In it you see yourself: the body of 08c with its own head and your own hands (a mover's `ghost`: 1 only in mirrors, 2 nowhere; both cast shadows)
-const MIRROR = { far: 6, p: null, vao: null, to: null, rect: new Float32Array(4), v: [0, 0, 0], on: null };
+const MIRROR = { far: 6, p: null, vao: null, to: [null, null], rect: [new Float32Array(4), new Float32Array(4)], v: [0, 0, 0], on: [null, null], far2: [0, 0] }; // (two at once: the two nearest)
 const MIRROR_VS = `uniform mat4 uView; uniform vec3 uAt, uX, uY; out vec2 vP;
 void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vP = q; gl_Position = uView * vec4(uAt + uX * q.x + uY * q.y, 1.); }`;
 const MIRROR_FS =
-  `in vec2 vP; uniform sampler2D uTex; uniform vec2 uSize, uHalf; uniform float uSteam, uCrack; uniform vec3 uBreath; out vec4 o;` +
+  `in vec2 vP; uniform sampler2D uTex; uniform vec2 uSize, uHalf; uniform float uSteam, uCrack, uMist, uClear; uniform vec3 uBreath; uniform vec4 uWipe, uHand; out vec4 o;` +
   NOISE_GLSL +
   `
 void main() {
@@ -36,26 +36,49 @@ void main() {
   float fog = clamp(uSteam * (1.25 - (p.y / uHalf.y * .5 + .5) * 1.5) + (dirt - .72) * .9 + smoothstep(.13, .0, edge) * .5 + uBreath.z * smoothstep(.1, .02, length((p - uBreath.xy) * vec2(1., 1.25)) + dirt * .02), 0., .85);
   fog = floor(fog * 7.) / 7.;
   s = mix(s, grey * .75 + vec3(.012, .013, .013), fog);
+  if (uMist > 0.) { // a glass full of steam, that clears from its middle outward (36c): you are a soft shape in it
+    float far = length(p / uHalf * vec2(.8, .62)) + (noise(c * 7. + seed) - .5) * .34 + (dirt - .5) * .12, r = uClear * 1.75 - .35;
+    float m = floor(smoothstep(r, r + .35, far) * uMist * 7. + .5) / 7., drop = 0.;
+    if (uWipe.w > 0.) { // where your hand has been (from uWipe.xy across to uWipe.z, so far: uWipe.w; uHand: the arc, half the hand's width and height)
+      float v = clamp((c.x - uWipe.x) / (uWipe.z - uWipe.x), 0., uWipe.w);
+      vec2 d = abs(c + .004 - vec2(mix(uWipe.x, uWipe.z, v), uWipe.y + uHand.x * sin(3.14159 * v))) - uHand.yz + .035;
+      float sd = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - .035 + (h2(floor(p / .008) + seed + 3.) - .5) * .014;
+      if (sd < 0.) m = min(m, floor((h2(vec2(floor(c.y / .024), seed)) > .66 ? 2. : 1.) * uMist * (1. - uClear) + .5) / 7.); // a haze and thin streaks left in it
+      // a few drops at its lower edge, each with a short run under it; they dry as the steam thins
+      float col = floor(p.x / .008), low = uWipe.y - uHand.z + uHand.x * sin(3.14159 * v), under = low - p.y, run = .008 + .026 * h2(vec2(col, seed + 7.));
+      if (h2(vec2(col, seed + 5.)) > .72 && abs(c.x - mix(uWipe.x, uWipe.z, v)) < uHand.y && under > 0. && under < run) drop = uMist * (1. - uClear) * (under > run - .008 ? 1. : .4);
+    }
+    if (m > 0.) {
+      vec3 soft = vec3(0.);
+      for (int i = 0; i < 12; i++) { float a = float(i) * 2.4, l = .004 + .0021 * float(i); soft += textureLod(uTex, at + vec2(cos(a), sin(a)) * l * vec2(uSize.y / uSize.x, 1.), 0.).rgb; }
+      vec3 milk = mix(soft / 12. * 1.35, vec3(.13, .16, .165), .24) * (.93 + .14 * h2(floor(p / .008) + seed)) * (.9 + .2 * noise(c * 5. + seed));
+      s = mix(s, milk, m * .93);
+    }
+    if (drop > 0.) s = mix(s, grey * .8 + vec3(.14, .17, .18), drop * .8);
+  }
   s = mix(s, vec3(.02), crack * .8);
   o = vec4(s, 0.);
 }`;
-// the mirror to draw this frame: the nearest one before you whose glass is on the screen. Its rectangle goes into MIRROR.rect
+// the mirrors to draw this frame: the two nearest before you whose glass is on the screen. Their rectangles go into MIRROR.rect
 function mirrorSeen() {
-  MIRROR.on = null;
-  let best = MIRROR.far;
+  const on = MIRROR.on,
+    at = MIRROR.far2;
+  on[0] = on[1] = null;
+  at[0] = at[1] = MIRROR.far;
   for (const M of PLACE.mirrors || []) {
     const e = CAM.eye,
       d = (e[0] - M.at[0]) * M.n[0] + (e[2] - M.at[2]) * M.n[2],
       far = len3(e[0] - M.at[0], e[1] - M.at[1], e[2] - M.at[2]);
-    if (d < 0.05 || far > best || !M.room.seen.on) continue;
+    if (d < 0.05 || far > at[1] || !M.room.seen.on) continue;
     const x = Math.abs(M.n[2]) * M.w * 0.5,
       z = Math.abs(M.n[0]) * M.w * 0.5;
     if (!boxOnScreen([M.at[0] - x, M.at[1] - M.h / 2, M.at[2] - z, M.at[0] + x, M.at[1] + M.h / 2, M.at[2] + z], M.room.seen.box)) continue;
-    best = far;
-    MIRROR.on = M;
-    MIRROR.rect.set(RECT);
+    const i = far > at[0] ? 1 : 0;
+    if (!i) ((at[1] = at[0]), (on[1] = on[0]), MIRROR.rect[1].set(MIRROR.rect[0]));
+    at[i] = far;
+    on[i] = M;
+    MIRROR.rect[i].set(RECT);
   }
-  return MIRROR.on;
 }
 // a way or a point turned over in the glass of M, in place
 function mirrorFlip(v, M, point) {
@@ -65,12 +88,17 @@ function mirrorFlip(v, M, point) {
 }
 // draw what is in the glass, into a picture of its own; the camera is put back after (camSet)
 function mirrorDraw(cam, here) {
-  const M = mirrorSeen(),
+  mirrorSeen();
+  for (let i = 0; i < 2; i++) if (MIRROR.on[i]) mirrorOne(i, cam, here);
+}
+// one of them, into its own picture
+function mirrorOne(i, cam, here) {
+  const M = MIRROR.on[i],
     main = DRAW.main;
-  if (!M) return;
-  if (!MIRROR.to || MIRROR.to.w !== main.w || MIRROR.to.h !== main.h) {
-    if (MIRROR.to) glFreeTarget(MIRROR.to);
-    MIRROR.to = glTarget(main.w, main.h, true);
+  let to = MIRROR.to[i];
+  if (!to || to.w !== main.w || to.h !== main.h) {
+    if (to) glFreeTarget(to);
+    to = MIRROR.to[i] = glTarget(main.w, main.h, true);
   }
   // the same eye, turned over: it stands behind the glass, and what lies between is cut away (the near plane lies in the glass)
   const C = CAM,
@@ -86,7 +114,7 @@ function mirrorDraw(cam, here) {
     k = 2 / ((n[0] * Math.sign(n[0])) / P[0] + (n[1] * Math.sign(n[1])) / P[5] - n[2] + (w * (1 + P[10])) / P[14]);
   matMul(P, V, C.vp);
   // (rooms are looked for with the plain lens, then the near plane is laid into the glass)
-  const rect = MIRROR.rect;
+  const rect = MIRROR.rect[i];
   FULL.set(rect);
   roomsLook(M.room);
   FULL.set([-1, -1, 1, 1]);
@@ -95,8 +123,8 @@ function mirrorDraw(cam, here) {
   P[10] = n[2] * k + 1;
   P[14] = w * k;
   matMul(P, V, C.vp);
-  DRAW.main = MIRROR.to;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, MIRROR.to.fb);
+  DRAW.main = to;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb);
   gl.viewport(0, 0, main.w, main.h);
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
@@ -119,9 +147,12 @@ function mirrorDraw(cam, here) {
 const mirrorProg = () => (MIRROR.p ||= glPrograms([MIRROR_VS, MIRROR_FS])[0]);
 // the glass itself, in the room, with the picture on it
 function mirrorShow() {
-  const M = MIRROR.on;
-  if (!M) return;
-  const p = mirrorProg(),
+  for (let i = 0; i < 2; i++) if (MIRROR.on[i]) mirrorGlass(i);
+}
+// one glass with its picture
+function mirrorGlass(i) {
+  const M = MIRROR.on[i],
+    p = mirrorProg(),
     x = M.w / 2;
   gl.useProgram(p.p);
   glMarks(false);
@@ -133,12 +164,17 @@ function mirrorShow() {
   gl.uniform2f(p.u.uHalf, x, M.h / 2);
   gl.uniform1f(p.u.uSteam, M.steam || 0);
   gl.uniform1f(p.u.uCrack, M.crack ? 1 : 0);
+  gl.uniform1f(p.u.uMist, M.mist || 0);
+  gl.uniform1f(p.u.uClear, M.clear || 0);
+  const W = M.mist && M.wipe;
+  gl.uniform4f(p.u.uWipe, W ? W[0] : 0, W ? W[1] : 0, W ? W[2] : 1, W ? W[3] : 0);
+  gl.uniform4f(p.u.uHand, W ? W[4] : 0, W ? W[5] : 0, W ? W[6] : 0, 0);
   // your breath on it, when you stand near
   const e = CAM.eye,
     near = clamp(1.6 - len2(e[0] - M.at[0], e[2] - M.at[2]) * 1.9, 0, 1),
     out = Math.max(0, Math.sin(time * 1.35 + 2));
   gl.uniform3f(p.u.uBreath, (e[0] - M.at[0]) * -M.n[2] + (e[2] - M.at[2]) * M.n[0], e[1] - M.at[1] - 0.13, near * (0.12 + 0.5 * out * out));
-  glUse(p.u.uTex, 5, MIRROR.to.tex);
+  glUse(p.u.uTex, 5, MIRROR.to[i].tex);
   gl.bindVertexArray(emptyVao);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.activeTexture(gl.TEXTURE5);

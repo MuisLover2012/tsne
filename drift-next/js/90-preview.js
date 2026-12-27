@@ -150,7 +150,7 @@ const PREVIEW = {
   },
 };
 // a lock on the mouse that comes when a menu is open already: let go
-document.addEventListener("pointerlockchange", () => document.pointerLockElement && !PLAYING && document.exitPointerLock());
+document.addEventListener("pointerlockchange", () => document.pointerLockElement && !PLAYING && !(WHO.on && WHO.page === "radio") && document.exitPointerLock()); // (before the glass you look round with it: 36c)
 if (window.parent !== window) {
   // (a page inside a page may not be allowed to ask for gamepads: then there are none)
   const pads = navigator.getGamepads && navigator.getGamepads.bind(navigator);
@@ -161,7 +161,6 @@ if (window.parent !== window) {
       return [];
     }
   };
-  window.saveNow = () => {}; // (looking round here saves no story)
   addEventListener("message", e => {
     const m = e.data;
     if (e.source !== window.parent || !m || m.drift !== 1) return;
@@ -170,6 +169,7 @@ if (window.parent !== window) {
       settingsApply();
     }
     if (typeof m.show !== "string" || !Object.hasOwn(PREVIEW.show, m.show)) return;
+    window.saveNow = () => {}; // (looking round from that page saves no story. Only then: the game itself may well be played inside a page, and there it must save)
     const loud = SET.vol,
       lock = cv.requestPointerLock;
     cv.requestPointerLock = null; // (the mouse stays free for the bar on top, until you click in the game)
