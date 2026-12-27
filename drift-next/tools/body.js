@@ -110,7 +110,7 @@ async function mirrors(b) {
     p.on("pageerror", e => console.log("ERR", e.message));
     await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
     await p.goto("file://" + page);
-    await p.evaluate(`window.go = ${go}; whoBegin(); go(40)`);
+    await p.evaluate(`window.go = ${go}; whoBegin(true); go(40)`);
     await shot("");
     await p.evaluate("whoTab(1); go(50)");
     await shot("-face");

@@ -1,11 +1,11 @@
 // ===== mirrors: real ones. The room is drawn once more as the glass sees it, only where the glass is on the screen, only when you are near =====
-// A place's mirrors: PLACE.mirrors = [{ at: [x, y, z] (the middle of the glass), n: [x, 0, z] (the way it looks), w, h, room, steam: 0 to 1, crack }].
+// A place's mirrors: PLACE.mirrors = [{ at: [x, y, z] (the middle of the glass), n: [x, 0, z] (the way it looks), w, h, room, steam: 0 to 1, crack }]. mist and clear (0 to 1): full of steam, and how far that has cleared from the middle.
 // In it you see yourself: the body of 08c with its own head and your own hands (a mover's `ghost`: 1 only in mirrors, 2 nowhere; both cast shadows)
 const MIRROR = { far: 6, p: null, vao: null, to: null, rect: new Float32Array(4), v: [0, 0, 0], on: null };
 const MIRROR_VS = `uniform mat4 uView; uniform vec3 uAt, uX, uY; out vec2 vP;
 void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vP = q; gl_Position = uView * vec4(uAt + uX * q.x + uY * q.y, 1.); }`;
 const MIRROR_FS =
-  `in vec2 vP; uniform sampler2D uTex; uniform vec2 uSize, uHalf; uniform float uSteam, uCrack; uniform vec3 uBreath; out vec4 o;` +
+  `in vec2 vP; uniform sampler2D uTex; uniform vec2 uSize, uHalf; uniform float uSteam, uCrack, uMist, uClear; uniform vec3 uBreath; out vec4 o;` +
   NOISE_GLSL +
   `
 void main() {
@@ -36,6 +36,16 @@ void main() {
   float fog = clamp(uSteam * (1.25 - (p.y / uHalf.y * .5 + .5) * 1.5) + (dirt - .72) * .9 + smoothstep(.13, .0, edge) * .5 + uBreath.z * smoothstep(.1, .02, length((p - uBreath.xy) * vec2(1., 1.25)) + dirt * .02), 0., .85);
   fog = floor(fog * 7.) / 7.;
   s = mix(s, grey * .75 + vec3(.012, .013, .013), fog);
+  if (uMist > 0.) { // a glass full of steam, that clears from its middle outward (36c): you are a soft shape in it
+    float far = length(p / uHalf * vec2(.8, .62)) + (noise(c * 7. + seed) - .5) * .34 + (dirt - .5) * .12, r = uClear * 1.75 - .35;
+    float m = floor(smoothstep(r, r + .35, far) * uMist * 7. + .5) / 7.;
+    if (m > 0.) {
+      vec3 soft = vec3(0.);
+      for (int i = 0; i < 12; i++) { float a = float(i) * 2.4, l = .004 + .0021 * float(i); soft += textureLod(uTex, at + vec2(cos(a), sin(a)) * l * vec2(uSize.y / uSize.x, 1.), 0.).rgb; }
+      vec3 milk = mix(soft / 12. * 1.35, vec3(.13, .16, .165), .24) * (.93 + .14 * h2(floor(p / .008) + seed)) * (.9 + .2 * noise(c * 5. + seed));
+      s = mix(s, milk, m * .93);
+    }
+  }
   s = mix(s, vec3(.02), crack * .8);
   o = vec4(s, 0.);
 }`;
@@ -133,6 +143,8 @@ function mirrorShow() {
   gl.uniform2f(p.u.uHalf, x, M.h / 2);
   gl.uniform1f(p.u.uSteam, M.steam || 0);
   gl.uniform1f(p.u.uCrack, M.crack ? 1 : 0);
+  gl.uniform1f(p.u.uMist, M.mist || 0);
+  gl.uniform1f(p.u.uClear, M.clear || 0);
   // your breath on it, when you stand near
   const e = CAM.eye,
     near = clamp(1.6 - len2(e[0] - M.at[0], e[2] - M.at[2]) * 1.9, 0, 1),

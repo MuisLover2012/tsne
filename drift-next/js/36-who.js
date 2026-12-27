@@ -205,8 +205,9 @@ const WHO_TABS = [
 const whoSpeak = () => typeof voiceSay === "function" && voiceSay("Thirty-one. That's me.", null, WHO.voice, "you");
 
 // ---------- opening and leaving ----------
-// from the menu: make your character, then the story begins
-function whoBegin() {
+// from the menu: the radio on your sink (36c), then make your character, then the story begins. skip: straight to the glass (tools)
+function whoBegin(skip) {
+  radioStop();
   callSafe("soundStart", soundStart);
   // a clean place, and nothing left of an older story but you: the story then begins right here, in front of the glass
   if (PLACE !== BOOT.pure) {
@@ -218,6 +219,7 @@ function whoBegin() {
     placeStart("berth-row");
   }
   whoOpen(() => playFresh());
+  skip ? morningDress(1) : morningBegin();
 }
 // again: later in the game you look in the mirror once more: only hair and clothes, and nothing begins
 function whoOpen(done, again = false) {
@@ -225,7 +227,7 @@ function whoOpen(done, again = false) {
   if (SCENES.place !== PLACE) sceneOpen();
   if (!again) menuShut();
   const M = spot("mirror");
-  Object.assign(WHO, { on: true, done, again, page: "look", tab: again ? 2 : 0, row: 0, t: 0, near: 0, turn: 0, spin: 0, px: 0, py: 0, hx: 0, hy: 0, act: null, last: 0, side: undefined, me: { ...WHO_PLAIN, ...(fact("you.look") || {}) } });
+  Object.assign(WHO, { on: true, done, again, morning: null, page: "look", tab: again ? 2 : 0, row: 0, t: 0, near: 0, turn: 0, spin: 0, px: 0, py: 0, hx: 0, hy: 0, act: null, last: 0, side: undefined, me: { ...WHO_PLAIN, ...(fact("you.look") || {}) } });
   for (const k of ["name", "they", "voice", "from", "why", "owes"]) WHO[k] = fact("you." + k) || WHO[k];
   // your body comes to the mirror; where it was, it goes back to if you leave without a choice
   WHO.was = { x: BODY.x, y: BODY.y, z: BODY.z, yaw: BODY.yaw, wear: HANDS.wear, pose: BODY.pose, gaze: BODY.gaze };
@@ -321,6 +323,8 @@ function whoDoes(what) {
 function whoShut(go = true) {
   const W = WHO.was;
   if (WHO.work) whoWork(1e9);
+  if (!go && !WHO.again) radioStop(0.4);
+  morningEnd();
   Object.assign(WHO, { on: false, work: null, act: null });
   SELF.look = null;
   SELF.gaze[0] = SELF.gaze[1] = 0;
@@ -405,22 +409,25 @@ function whoDraw() {
   L.pitch = WHO.hy * 0.24 + Math.sin(time * 0.61) * 0.006;
   SELF.gaze[0] = clamp((turn + WHO.hx * 0.42) * 2.4, -1, 1);
   SELF.gaze[1] = clamp(-WHO.hy * 1.2, -1, 1);
+  const step = WHO.morning ? morningFrame(C, dt, M) : dt; // (before and just after the radio: 36c)
   const A = WHO.act;
   if (A && (A.t += dt) > 1.7) {
     for (const s of A.s) handFree(s, 0.55);
     WHO.act = null;
   }
-  handsTick(dt);
+  handsTick(step);
   const third = SET.third;
   SET.third = 0; // (you are in your own eyes here)
   VIEW.k = 0;
-  M.lamp.on = lerp(M.lamp.on, 1, ease(6));
+  if (!WHO.morning) M.lamp.on = lerp(M.lamp.on, 1, ease(6));
   M.lamp.face && (M.lamp.face.glow = 0.4 * M.lamp.on);
   handsPlace(C);
   for (const m of WRIST.list) m.hidden = true;
   selfPlace(C);
   SET.third = third;
+  radioDress(dt);
   drawFrame(C, time);
+  if (WHO.page === "radio") morningPrompt();
 }
 // later in the game: the tube over the mirror burns while you stand before it
 function whoLamp(dt) {
@@ -457,7 +464,8 @@ function whoPage() {
   }
   e.hidden = false;
   e.className = WHO.page;
-  if (WHO.page === "look")
+  if (WHO.page === "radio") morningPage(e);
+  else if (WHO.page === "look")
     e.innerHTML = `<div class="side"><h2>${WHO.again ? "Your own face" : "Who looks back at you?"}</h2><nav>${WHO_TABS.map((t, i) => (WHO.again && i !== 2 && i !== 3 ? "" : `<button data-tab="${i}" class="${i === WHO.tab ? "on" : ""}">${t[0]}</button>`)).join("")}</nav>
       <div class="rows">${WHO_TABS[WHO.tab][2].map(whoRowHtml).join("")}</div>
       <div class="foot">${WHO.again ? `<button data-do="skip" class="go">Done</button>` : `<button data-do="any">Surprise me</button><button data-do="skip">Start as you are</button><button data-do="next" class="go">${WHO.tab < WHO_TABS.length - 1 ? WHO_TABS[WHO.tab + 1][0] : "Your past"} ›</button>`}</div></div><p class="turn">Drag to turn</p>`;
@@ -529,6 +537,7 @@ function whoAnswer(id) {
 // mouse and finger
 function whoHands(e) {
   e.addEventListener("click", ev => {
+    if (WHO.page === "radio") return morningClick(ev);
     const b = ev.target.closest("button"),
       row = ev.target.closest(".row");
     if (row) whoMark(+row.dataset.i);
@@ -563,7 +572,7 @@ function whoHands(e) {
   });
   // a drag on the mirror turns you
   e.addEventListener("pointerdown", ev => {
-    if (ev.target !== e && !ev.target.classList.contains("turn")) return;
+    if (WHO.page === "radio" || (ev.target !== e && !ev.target.classList.contains("turn"))) return;
     WHO.held = { id: ev.pointerId, x: ev.clientX };
     e.setPointerCapture(ev.pointerId);
     e.classList.add("held");
@@ -587,7 +596,7 @@ addEventListener(
     const c = ev.code,
       typing = document.activeElement && document.activeElement.id === "whoname",
       L = WHO.page === "from" ? Object.keys(BACKGROUNDS) : null;
-    if (c === "Escape") return typing ? document.activeElement.blur() : WHO.page === "look" ? whoShut(false) : whoDo("back");
+    if (c === "Escape") return typing ? document.activeElement.blur() : WHO.page === "look" || WHO.page === "radio" ? whoShut(false) : whoDo("back");
     if (typing && c !== "Enter" && c !== "Tab" && c !== "ArrowUp" && c !== "ArrowDown") return;
     const x = c === "ArrowRight" || c === "KeyD" ? 1 : c === "ArrowLeft" || c === "KeyA" ? -1 : 0,
       y = c === "ArrowDown" || c === "KeyS" ? 1 : c === "ArrowUp" || c === "KeyW" ? -1 : 0;
@@ -599,7 +608,9 @@ addEventListener(
 );
 // one step with keys or a pad: across, down, a tab, yes
 function whoKey(x, y, tab, yes) {
-  if (WHO.page === "look") {
+  if (WHO.page === "radio") {
+    if (yes) morningPress();
+  } else if (WHO.page === "look") {
     const n = WHO_TABS[WHO.tab][2].length;
     if (tab) return whoTab((WHO.tab + tab + WHO_TABS.length) % WHO_TABS.length);
     if (y) whoMark((WHO.row + y + n) % n);
@@ -620,7 +631,8 @@ function whoPad(hit, rx, dt) {
   WHO.turn += rx * 2.5 * dt;
   whoKey(hit(15) ? 1 : hit(14) ? -1 : 0, hit(13) ? 1 : hit(12) ? -1 : 0, hit(5) ? 1 : hit(4) ? -1 : 0, hit(0));
   if (WHO.on && hit(2) && WHO.page === "look") whoDo("any");
-  if (WHO.on && hit(1)) WHO.page === "look" ? whoShut(false) : whoDo("back");
+  else if (WHO.on && hit(2) && WHO.page === "radio") morningPress();
+  if (WHO.on && hit(1)) WHO.page === "look" || WHO.page === "radio" ? whoShut(false) : whoDo("back");
 }
 
 // ---------- what your background can do: canDo("lift") and ready-made rows for PLACE.uses ----------
@@ -814,6 +826,7 @@ Object.assign(WHO, { jobs: [], place: null });
 // from 10-main, every frame while you play
 function whoTick(dt) {
   whoLamp(dt);
+  radioDress(dt);
   if (WHO.place !== PLACE && SCENES.place === PLACE) {
     WHO.place = PLACE;
     WHO.jobs.length = 0;
@@ -821,6 +834,7 @@ function whoTick(dt) {
       whoRow31();
       const M = spot("mirror");
       PLACE.uses.push({ at: [M.at[0], 1.5, M.at[2]], near: 1.5, say: () => (["mirror", "knock"].includes(QUEST.on && QUEST.step) || TALK.on || FIGHT.on ? "" : "Fix your hair and clothes"), go: () => whoOpen(null, true) });
+      radioUse();
     }
     whoPeople();
     if (PLACE.rounds) whoRounds(val(PLACE.rounds)); // (a place may say itself who walks where)

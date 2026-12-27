@@ -365,8 +365,17 @@ const MODELS = {
     m(0.13, 0.18, 0.02, 0.136, 0.5, 0.026, 13, LOOSE);
   },
   // a wall basin: a steel bowl on two brackets, its rim at 0.86, a tap, its drain going into the wall. 0.52 wide, 0.4 deep
+  // o.ledge: a steel shelf so long at the rim's height, out of its +x side
   basin(m, o) {
     const c = [0.5, 0.53, 0.56];
+    if (o.ledge) {
+      const x = 0.26 + o.ledge;
+      m(0.26, 0.835, 0, x, 0.86, 0.19, c, { wear: 0.7 });
+      m(0.26, 0.86, 0, x, 0.875, 0.008, c, LOOSE);
+      m(x - 0.04, 0.68, 0, x - 0.02, 0.835, 0.025, 15, LOOSE);
+      m(x - 0.04, 0.815, 0.025, x - 0.02, 0.835, 0.16, 15, LOOSE);
+      m(x - 0.04, 0.76, 0.02, x - 0.02, 0.8, 0.08, 15, LOOSE);
+    }
     m(-0.26, 0.68, 0, 0.26, 0.7, 0.4, c);
     m(-0.26, 0.7, 0, 0.26, 0.86, 0.06, c, { wear: 0.8 });
     m(-0.26, 0.7, 0.37, 0.26, 0.86, 0.4, c, { wear: 0.8 });
@@ -386,6 +395,42 @@ const MODELS = {
     m(-0.025, 0.46, 0.18, 0.025, 0.68, 0.23, TINNY, LOOSE); // the trap
     m(-0.035, 0.42, 0.17, 0.035, 0.48, 0.24, TINNY, LOOSE);
     m(-0.025, 0.43, 0, 0.025, 0.47, 0.18, TINNY, LOOSE);
+  },
+  // the old radio on your sink: worn wood with a stepped round top, a cloth grille behind thin slats, an amber dial, two brass knobs, tiny feet.
+  // 0.24 wide, 0.19 high, 0.11 deep, its front to +z. o.dial: the list its dial glass goes into (the lamp's face). Its key and needle move by themselves
+  radioOld(m, o) {
+    const wood = [0.46, 0.26, 0.13],
+      dark = [0.3, 0.16, 0.08],
+      brass = [0.78, 0.6, 0.28],
+      B = { solid: false, wear: 1, rim: 0.3 },
+      S = { solid: false, wear: 0.3, rim: 0 };
+    for (const x of [-0.1, 0.082]) for (const z of [0.01, 0.075]) m(x, 0, z, x + 0.018, 0.012, z + 0.018, brass, S);
+    m(-0.12, 0.012, 0, 0.12, 0.15, 0.1, wood, B);
+    for (const [w, a, b] of [[0.11, 0.15, 0.17], [0.095, 0.17, 0.182], [0.068, 0.182, 0.19]]) m(-w, a, 0, w, b, 0.1, wood, B); // prettier-ignore
+    m(-0.121, 0.012, -0.001, 0.121, 0.019, 0.102, dark, S);
+    m(-0.108, 0.052, 0.1, 0.012, 0.158, 0.1025, [0.55, 0.45, 0.3], { kind: "cloth", solid: false, rim: 0 }); // the grille
+    for (let i = 0; i < 6; i++) m(-0.0975 + i * 0.019, 0.052, 0.1025, -0.0915 + i * 0.019, 0.158, 0.108, wood, S);
+    for (const y of [0.046, 0.158]) m(-0.113, y, 0.1, 0.017, y + 0.006, 0.11, dark, S);
+    for (const x of [-0.113, 0.011]) m(x, 0.052, 0.1, x + 0.006, 0.158, 0.11, dark, S);
+    for (const [w, h] of [[0.043, 0.027], [0.036, 0.036], [0.027, 0.043]]) m(0.065 - w, 0.116 - h, 0.1, 0.065 + w, 0.116 + h, 0.105 - (h - 0.027) * 0.075, brass, S); // prettier-ignore
+    for (const [w, h] of [[0.036, 0.021], [0.03, 0.03], [0.021, 0.036]]) {
+      const g = m(0.065 - w, 0.116 - h, 0.102, 0.065 + w, 0.116 + h, 0.108 + (h - 0.021) * 0.14, [0.7, 0.45, 0.16], { solid: false, rim: 0, wear: 0, glow: 0.3 }); // prettier-ignore
+      o.dial && o.dial.push(g);
+    }
+    for (let i = -2; i < 3; i++) m(0.0642 + i * 0.012, 0.138 - Math.abs(i) * 0.004, 0.108, 0.0658 + i * 0.012, 0.146 - Math.abs(i) * 0.004, 0.1118, dark, S); // its marks
+    for (const x of [0.04, 0.09]) {
+      m(x - 0.014, 0.032, 0.1, x + 0.014, 0.06, 0.108, brass, S);
+      m(x - 0.009, 0.037, 0.108, x + 0.009, 0.055, 0.118, brass, S);
+      m(x - 0.0015, 0.047, 0.118, x + 0.0015, 0.055, 0.119, dark, S);
+    }
+  },
+  // its play key, round its own zero on the case's front: chunky ivory, a small play triangle cut into it
+  radioKey(m) {
+    const ivory = [0.86, 0.8, 0.63],
+      S = { solid: false, wear: 0.3 };
+    m(-0.033, -0.015, 0, 0.033, 0.015, 0.018, ivory, S);
+    m(-0.029, -0.012, 0.018, 0.029, 0.012, 0.022, ivory, S);
+    for (let i = 0; i < 4; i++) m(-0.009 + i * 0.0045, -0.009 + i * 0.0024, 0.022, -0.0045 + i * 0.0045, 0.009 - i * 0.0024, 0.0224, [0.2, 0.13, 0.08], { solid: false, rim: 0, wear: 0 }); // prettier-ignore
   },
   // a mirror cabinet: hang it with its foot at 1.25; 0.5 wide, 0.6 high; the glass faces +z at 0.128
   mirror(m, o) {

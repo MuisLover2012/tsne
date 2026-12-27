@@ -164,3 +164,9 @@ A plain wreck gets one **tie**: a person you may meet on several wrecks (`addKno
 
 ### What it costs
 Laying down the dead was the one slow thing in 56 (35 ms in one step for a body that has fallen). It goes in slices now: `tailLay` is a generator, `tailLayTick` gives it 1.6 ms of a frame. The plan of a ship (`tailRunMake`, 10 to 50 ms a try, up to 12 tries) is drawn ahead on the tug, one try every half second and only while you stand still (`tailAhead`); the click at the table takes 1 to 4 ms.
+
+## The radio in the morning (27 Dec)
+"Start" and "Start over" first show you at your sink: the tall mirror full of steam and an old radio on the ledge of the sink. Play it, and the steam clears and the maker opens (`js/36c-morning.js`, WHO.page "radio"; `whoBegin(true)` skips it, for tools).
+- **The song** is the one recording in the game: `content/music/kitchen-hum.mp3` (sem's), played by `js/36b-radio.js`. It goes round until you put the radio out or leave Berth Row; clear in your own rooms and at your open door, soft under voices, faint down the hall.
+- A page opened from a folder may not read its own files: the song is then played by a plain Audio element.
+- The sink moved to the west wall, beside the tall mirror; the toilet and the towel made room. `tools/radio.js` takes the pictures and checks it.

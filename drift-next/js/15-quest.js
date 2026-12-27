@@ -269,13 +269,16 @@ function questMirror() {
 function questWash() {
   const B = spot("basin"),
     at = B.tap,
-    f = B.at;
+    f = B.at,
+    n = B.n, // (out from the basin's wall)
+    r = [n[2], 0, -n[0]], // (your right hand's way, facing it)
+    put = (out, up, side) => [f[0] + n[0] * out + r[0] * side, f[1] + up, f[2] + n[2] * out + r[2] * side];
   QUEST.busy = "wash";
   B.water.hidden = false;
   for (let i = 0; i < 5; i++) worldAfter(i * 0.42, () => sfx("drip", at, 0.7));
   sfx("adhiss", at, 0.16);
-  const cup = s => ({ at: () => [f[0] + 0.13 + Math.sin(time * 5) * 0.012, f[1] + 0.05, f[2] + s * 0.055 + Math.sin(time * 5 + s) * 0.008], n: [-0.25, 1, 0], along: () => [1, 0.1, -s * 0.25], form: "loose" });
-  bodyGaze([f[0] + 0.05, f[1], f[2]], 3);
+  const cup = s => ({ at: () => put(-0.13 - Math.sin(time * 5) * 0.012, 0.05, s * 0.055 + Math.sin(time * 5 + s) * 0.008), n: [n[0] * 0.25, 1, n[2] * 0.25], along: () => [-n[0] - r[0] * s * 0.25, 0.1, -n[2] - r[2] * s * 0.25], form: "loose" });
+  bodyGaze(put(-0.05, 0, 0), 3);
   questBeats([
     [0.5, () => (handTouch(1, cup(1), 0.5), handTouch(-1, cup(-1), 0.5))],
     [2.7, () => ((B.water.hidden = true), sfx("clank", at, 0.12), handFree(1, 0.6), handFree(-1, 0.6))],
@@ -350,7 +353,7 @@ function questUses() {
       at: basin.tap,
       near: 1.7,
       say: () => (QUEST.busy || ACT || (QUEST.on && QUEST.washed) ? "" : "Wash your hands"),
-      touch: { at: basin.tap, n: [-0.4, 1, 0], form: "take", hold: 0.3, s: 1, stand: basin.stand, look: basin.at, lookFor: 1.2 },
+      touch: { at: basin.tap, n: [basin.n[0] * 0.4, 1, basin.n[2] * 0.4], form: "take", hold: 0.3, s: 1, stand: basin.stand, look: basin.at, lookFor: 1.2 },
       go: questWash,
     });
   const chair = spot("man").chair;
