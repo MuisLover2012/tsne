@@ -3,7 +3,7 @@
 // code (07). It is heard from where the radio stands (soundPlaceAt):
 // clear beside it, dull through the wall. radioPlay() and radioStop(secs); RADIO.on. Where it stands and what you see of it: spot("radio")
 const RADIO = { on: false, bytes: null, tape: null, node: null, src: null, el: null, timer: 0, t0: 0 };
-const RADIO_SONG = "content/music/kitchen-hum-radio.mp3", RADIO_LOUD = 0.26; // prettier-ignore
+const RADIO_SONG = "content/music/kitchen-hum-radio.mp3", RADIO_LOUD = 0.26, RADIO_LAP = [1, 4032000 / 44100]; // prettier-ignore
 // fetch the song ahead, behind the first menu
 function radioFetch() {
   if (location.protocol === "file:") return Promise.resolve(null); // (such a page may not read files: radioPlain)
@@ -78,9 +78,11 @@ function radioPlay() {
     if (tape) {
       const s = (RADIO.src = C.createBufferSource());
       s.buffer = tape;
-      s.loop = true; // (it dies away by itself at its end, and begins again)
+      s.loop = true; // (one exact lap, inside a file with a little more on both sides: no join to hear)
+      s.loopStart = RADIO_LAP[0];
+      s.loopEnd = RADIO_LAP[0] + RADIO_LAP[1];
       s.connect(N.into);
-      s.start(from);
+      s.start(from, RADIO_LAP[0]);
     } else radioPlain();
     loud.gain.setTargetAtTime(0, from, 0.35);
     hiss.stop(from + 3);
