@@ -918,7 +918,6 @@ addPlaceSteps("well", function* () {
     tick: dt => {
       for (const t of ticks) t(dt);
       exchangeTick(dt);
-      porchTick(doors.street);
     },
   };
 });

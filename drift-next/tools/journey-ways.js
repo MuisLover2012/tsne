@@ -186,7 +186,7 @@ function TOOLS() {
     J.on_(...HALL);
     J.to(23.6, -10.8, { tol: 0.3 });
     J.until("Tamo at his counter", 90, () => PLACE.uses.some(u => u.name === "Tamo" && val(u.say)));
-    J.use("Talk", { who: undefined });
+    J.use("Talk", { name: "Tamo" });
     J.talk(...(fact("tamo.asked") ? [] : ["I need a gun"]), ...picks);
     J.note("SHOP", `${QUEST.cells} cells, won ${fact("tamo.won")}, task "${HUD.line}"`);
   };
@@ -269,7 +269,7 @@ function TOOLS() {
     lookUse(at("dock"), "Open");
     J.s(1.2);
     J.on_([36.3, -3.15]);
-    lookUse(at("quay"), "Open");
+    if (!LOCK.on && PLACE.id === "well") lookUse(at("quay"), "Open");
     if (!J.s(25, () => PLACE.id === "docks" && PLACE.doors.quay.open > 0.9)) {
       const m = MATE.p;
       throw new Error("the lock never opens: " + JSON.stringify({ place: PLACE.id, lock: LOCK.on, ready: worldReady("docks"), door: [PLACE.doors.dock.open, PLACE.doors.dock.want], you: [BODY.x, BODY.z], him: m && [m.pos[0], m.pos[2], m.base], mode: MATE.mode, go: MATE.go }));
@@ -553,7 +553,7 @@ module.exports = {
       ["to the bar", () => J.bar()],
       ["the man at his table", a => J.sit(a), ["I was a guard", "I'm in", "No. Where", "I'll get it"]],
       ["out to the Well", () => J.leave()],
-      ["asks the beggar", () => J.ask("hale", "Ask about Tamo", "What did he do", "Thank you")],
+      ["asks the beggar", () => J.ask("hale", "Ask about Tamo", "What did you know", "Thank you")],
       ["down in the store, caught", a => J.caught(a), "All right. I'll come"],
       ["the cell, a night", () => J.cell()],
       ["the Exchange: what he heard", () => (factSet("heist.letter", true), J.deal("I found this letter"))],

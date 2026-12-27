@@ -99,7 +99,10 @@ function gunWay() {
   if (PLACE.id !== "well") return null;
   // behind his counter, once you know what is down there: the low gate of the round stair
   if (BODY.y < -0.5) return null;
-  if ((fact("story.knows.back") || fact("story.knows.secret")) && BODY.z < -14 && BODY.x > 17) return [22.3, 1, -19.2];
+  // too dear, and you know no other way yet: the old man who knows him
+  const hale = fact("tamo.asked") && !fact("tamo.won") && QUEST.cells < tamoPrice() && !fact("story.knows.secret") && choiceWho("hale");
+  if (hale && !hale.hidden) return hale.neck.p;
+  if (!HEIST.said.no && (fact("story.knows.back") || fact("story.knows.secret")) && BODY.z < -14 && BODY.x > 17) return [22.3, 1, -19.2];
   // himself, wherever he stands
   const p = choiceWho("tamo");
   return p && !p.hidden ? p.neck.p : [PAWN.hatch, 1.4, PAWN.cage];

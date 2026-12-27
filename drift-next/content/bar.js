@@ -302,17 +302,11 @@ addPlaceSteps("bar", function* () {
       for (const t of ticks) t(dt);
       cardsTick(dt);
       barTick(dt);
-      porchTick(doors.stair);
     },
   };
 });
 // the porch between the bar (`bar`, north of it) and the Well's passage (`lane`, south of it): the closed spot where one place is changed for the
 // other (lockUses in js/17-world.js), so it must be the same to the box in both. Gives the room; its doors `street` and `stair` go into `doors`
-// in the porch the second door opens by itself as you walk on toward it (d: the one that leads out of this place)
-function porchTick(d) {
-  const { x, z } = BODY, on = Math.sign(d.at[2] - z); // prettier-ignore
-  if (d.through && Math.abs(x - 2.1) < 1.3 && z > 9.4 && z < 11.6 && Math.abs(d.at[2] - z) < 1.5 && Math.sin(BODY.yaw) * on > 0.6 && BODY.pace > 0.3 && !BODY.pose && !TALK.on) d.through();
-}
 // the bar's sign: a glass with a drink in it, made of light, on a dark plate. No words: you see what it is. (u, v) the middle of its foot, h how high.
 // With `lamp` it lights what is before it
 function glassSign(put, u, v, h, lamp) {

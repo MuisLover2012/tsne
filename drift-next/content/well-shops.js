@@ -608,7 +608,8 @@ function shopUses() {
     p.lines = null;
     PLACE.uses.push({
       name: p.name,
-      near: SHOPS[id].near || 2,
+      near: SHOPS[id].near || 3, // (over the counter, past what lies on it)
+      tall: 0.55,
       at: () => vset(p.useAt || (p.useAt = v3()), p.pos[0], p.neck.p[1], p.pos[2]),
       say: () => (p.hidden ? "" : "Talk"),
       go: () => shopTalk(id),

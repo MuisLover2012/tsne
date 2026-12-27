@@ -1251,7 +1251,8 @@ function cardsBetween() {
   for (const s of CARDS.T.seats) cardsLamp(s, 0);
   if (!on.hand) return void (CARDS.T.ready && cardsNewHand());
   if (!CARDS.T.tidy) cardsGather(); // (the hand was broken off)
-  if (!on.skipped) CARDS.seen = "";
+  if (!on.skipped) CARDS.seen = on.won || ""; // (who won and with what stays to be read)
+  on.won = "";
   if (you.stack <= 0) return (cardsLine("You have no chips left", CARDS.seen), cardsChoose([...more, up]));
   if (left < 2) return (cardsLine(`You have every chip on the table: ${you.stack}${cells}`, ""), cardsChoose([up]));
   cardsLine(`You have ${you.stack} chips${cells}`, CARDS.seen);
@@ -1484,11 +1485,16 @@ function cardsPlay(e) {
         if (!it.raise) cardGo(it, { p: it.p, face: 1, dur: 0.25, raise: 0.012, lift: 0 });
         thingAt(m, vset(CARD_UP, it.p[0], it.p[1] + 0.012, it.p[2]));
       });
+      const won = `${who} ${verb("wins", "win")} ${e.n} with ${cardsWords(e.v)}`;
+      on.won = `${on.won ? on.won + ". " : ""}${won}`;
       cardsLine(
-        `${who} ${verb("wins", "win")} ${e.n} with ${cardsWords(e.v)}`,
+        won,
         e.split ? "The pot is shared" : e.side ? "A pot on the side" : "",
       );
-    } else if (!e.quick) cardsLine(`${who} ${verb("wins", "win")} ${e.n}`, "Everybody else folded");
+    } else if (!e.quick) {
+      on.won = `${who} ${verb("wins", "win")} ${e.n}: everybody else folded`;
+      cardsLine(`${who} ${verb("wins", "win")} ${e.n}`, "Everybody else folded");
+    }
     for (const o of T.seats) if (o.p) (personLook(o.p, o === s ? T.pot.F.p : cardsEyes(s.id)), (o.p.leanWant = o === s ? 0.25 : -0.06), o === s && (o.p.nod = 1)); // prettier-ignore
     on.busy++;
     yoursLater(e.v && !e.quick ? (cardsOut() && G.seats[0].folded ? 1.2 : 2.1) : 0.35, () => {
