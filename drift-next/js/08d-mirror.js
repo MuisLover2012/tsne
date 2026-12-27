@@ -1,7 +1,7 @@
 // ===== mirrors: real ones. The room is drawn once more as the glass sees it, only where the glass is on the screen, only when you are near =====
 // A place's mirrors: PLACE.mirrors = [{ at: [x, y, z] (the middle of the glass), n: [x, 0, z] (the way it looks), w, h, room, steam: 0 to 1, crack }]. mist and clear (0 to 1): full of steam, and how far that has cleared from the middle.
 // In it you see yourself: the body of 08c with its own head and your own hands (a mover's `ghost`: 1 only in mirrors, 2 nowhere; both cast shadows)
-const MIRROR = { far: 6, p: null, vao: null, to: null, rect: new Float32Array(4), v: [0, 0, 0], on: null };
+const MIRROR = { far: 6, p: null, vao: null, to: [null, null], rect: [new Float32Array(4), new Float32Array(4)], v: [0, 0, 0], on: [null, null], far2: [0, 0] }; // (two at once: the two nearest)
 const MIRROR_VS = `uniform mat4 uView; uniform vec3 uAt, uX, uY; out vec2 vP;
 void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vP = q; gl_Position = uView * vec4(uAt + uX * q.x + uY * q.y, 1.); }`;
 const MIRROR_FS =
@@ -49,23 +49,26 @@ void main() {
   s = mix(s, vec3(.02), crack * .8);
   o = vec4(s, 0.);
 }`;
-// the mirror to draw this frame: the nearest one before you whose glass is on the screen. Its rectangle goes into MIRROR.rect
+// the mirrors to draw this frame: the two nearest before you whose glass is on the screen. Their rectangles go into MIRROR.rect
 function mirrorSeen() {
-  MIRROR.on = null;
-  let best = MIRROR.far;
+  const on = MIRROR.on,
+    at = MIRROR.far2;
+  on[0] = on[1] = null;
+  at[0] = at[1] = MIRROR.far;
   for (const M of PLACE.mirrors || []) {
     const e = CAM.eye,
       d = (e[0] - M.at[0]) * M.n[0] + (e[2] - M.at[2]) * M.n[2],
       far = len3(e[0] - M.at[0], e[1] - M.at[1], e[2] - M.at[2]);
-    if (d < 0.05 || far > best || !M.room.seen.on) continue;
+    if (d < 0.05 || far > at[1] || !M.room.seen.on) continue;
     const x = Math.abs(M.n[2]) * M.w * 0.5,
       z = Math.abs(M.n[0]) * M.w * 0.5;
     if (!boxOnScreen([M.at[0] - x, M.at[1] - M.h / 2, M.at[2] - z, M.at[0] + x, M.at[1] + M.h / 2, M.at[2] + z], M.room.seen.box)) continue;
-    best = far;
-    MIRROR.on = M;
-    MIRROR.rect.set(RECT);
+    const i = far > at[0] ? 1 : 0;
+    if (!i) ((at[1] = at[0]), (on[1] = on[0]), MIRROR.rect[1].set(MIRROR.rect[0]));
+    at[i] = far;
+    on[i] = M;
+    MIRROR.rect[i].set(RECT);
   }
-  return MIRROR.on;
 }
 // a way or a point turned over in the glass of M, in place
 function mirrorFlip(v, M, point) {
@@ -75,12 +78,17 @@ function mirrorFlip(v, M, point) {
 }
 // draw what is in the glass, into a picture of its own; the camera is put back after (camSet)
 function mirrorDraw(cam, here) {
-  const M = mirrorSeen(),
+  mirrorSeen();
+  for (let i = 0; i < 2; i++) if (MIRROR.on[i]) mirrorOne(i, cam, here);
+}
+// one of them, into its own picture
+function mirrorOne(i, cam, here) {
+  const M = MIRROR.on[i],
     main = DRAW.main;
-  if (!M) return;
-  if (!MIRROR.to || MIRROR.to.w !== main.w || MIRROR.to.h !== main.h) {
-    if (MIRROR.to) glFreeTarget(MIRROR.to);
-    MIRROR.to = glTarget(main.w, main.h, true);
+  let to = MIRROR.to[i];
+  if (!to || to.w !== main.w || to.h !== main.h) {
+    if (to) glFreeTarget(to);
+    to = MIRROR.to[i] = glTarget(main.w, main.h, true);
   }
   // the same eye, turned over: it stands behind the glass, and what lies between is cut away (the near plane lies in the glass)
   const C = CAM,
@@ -96,7 +104,7 @@ function mirrorDraw(cam, here) {
     k = 2 / ((n[0] * Math.sign(n[0])) / P[0] + (n[1] * Math.sign(n[1])) / P[5] - n[2] + (w * (1 + P[10])) / P[14]);
   matMul(P, V, C.vp);
   // (rooms are looked for with the plain lens, then the near plane is laid into the glass)
-  const rect = MIRROR.rect;
+  const rect = MIRROR.rect[i];
   FULL.set(rect);
   roomsLook(M.room);
   FULL.set([-1, -1, 1, 1]);
@@ -105,8 +113,8 @@ function mirrorDraw(cam, here) {
   P[10] = n[2] * k + 1;
   P[14] = w * k;
   matMul(P, V, C.vp);
-  DRAW.main = MIRROR.to;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, MIRROR.to.fb);
+  DRAW.main = to;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb);
   gl.viewport(0, 0, main.w, main.h);
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
@@ -129,9 +137,12 @@ function mirrorDraw(cam, here) {
 const mirrorProg = () => (MIRROR.p ||= glPrograms([MIRROR_VS, MIRROR_FS])[0]);
 // the glass itself, in the room, with the picture on it
 function mirrorShow() {
-  const M = MIRROR.on;
-  if (!M) return;
-  const p = mirrorProg(),
+  for (let i = 0; i < 2; i++) if (MIRROR.on[i]) mirrorGlass(i);
+}
+// one glass with its picture
+function mirrorGlass(i) {
+  const M = MIRROR.on[i],
+    p = mirrorProg(),
     x = M.w / 2;
   gl.useProgram(p.p);
   glMarks(false);
@@ -150,7 +161,7 @@ function mirrorShow() {
     near = clamp(1.6 - len2(e[0] - M.at[0], e[2] - M.at[2]) * 1.9, 0, 1),
     out = Math.max(0, Math.sin(time * 1.35 + 2));
   gl.uniform3f(p.u.uBreath, (e[0] - M.at[0]) * -M.n[2] + (e[2] - M.at[2]) * M.n[0], e[1] - M.at[1] - 0.13, near * (0.12 + 0.5 * out * out));
-  glUse(p.u.uTex, 5, MIRROR.to.tex);
+  glUse(p.u.uTex, 5, MIRROR.to[i].tex);
   gl.bindVertexArray(emptyVao);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.activeTexture(gl.TEXTURE5);

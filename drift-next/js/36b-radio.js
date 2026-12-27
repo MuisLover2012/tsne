@@ -1,8 +1,9 @@
 // ===== radio: the old radio on your sink, and the song it plays while you make yourself and until you go out of your door =====
-// One recording, content/music/kitchen-hum.mp3: everything else you hear is made in code (07). It is heard from where the radio stands (soundPlaceAt):
+// One recording, content/music/kitchen-hum-radio.mp3 (made to sound like a small old set by tools/radio-song.sh); all else you hear is made in
+// code (07). It is heard from where the radio stands (soundPlaceAt):
 // clear beside it, dull through the wall. radioPlay() and radioStop(secs); RADIO.on. Where it stands and what you see of it: spot("radio")
 const RADIO = { on: false, bytes: null, tape: null, node: null, src: null, el: null, timer: 0, t0: 0 };
-const RADIO_SONG = "content/music/kitchen-hum.mp3", RADIO_LOUD = 0.72; // prettier-ignore
+const RADIO_SONG = "content/music/kitchen-hum-radio.mp3", RADIO_LOUD = 0.26; // prettier-ignore
 // fetch the song ahead, behind the first menu
 function radioFetch() {
   if (location.protocol === "file:") return Promise.resolve(null); // (such a page may not read files: radioPlain)

@@ -14,8 +14,9 @@ function TOOLS() {
     const row = [...document.querySelectorAll("#mrows button")].find(b => b.textContent.startsWith("Start"));
     row.click();
     if (!WHO.on) throw new Error("the builder does not open");
+    go();
     morningPress();
-    for (let i = 0; i < 6; i++) go();
+    for (let i = 0; i < 9; i++) go();
     if (WHO.page !== "look") throw new Error("the radio does not lead to the builder");
     press('[data-do="any"]');
     for (let i = 0; i < WHO_TABS.length; i++) press('[data-do="next"]');

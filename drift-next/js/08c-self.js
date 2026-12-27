@@ -550,6 +550,17 @@ function selfStand(cam) {
     S.U[2] = (hq * over) / long;
     const l = len3(S.U[0], S.U[1], S.U[2]);
     for (let i = 0; i < 3; i++) S.U[i] /= l;
+    // (leaning on a thing: BODY.lean { N, U, yaw, w } says where your neck is and how your back lies, w of the way: 36c)
+    const L = b.lean;
+    if (L && L.w > 0) {
+      for (let i = 0; i < 3; i++) ((N[i] = lerp(N[i], L.N[i], L.w)), (S.U[i] = lerp(S.U[i], L.U[i], L.w)));
+      const m = len3(S.U[0], S.U[1], S.U[2]);
+      for (let i = 0; i < 3; i++) S.U[i] /= m;
+      S.yaw += turnTo(S.yaw, L.yaw) * L.w;
+      S.hipYaw += turnTo(S.hipYaw, Math.atan2(-L.U[2], -L.U[0])) * L.w;
+      S.floor = lerp(S.floor, b.y, L.w);
+      S.give *= 1 - L.w;
+    }
   }
   for (let i = 0; i < 3; i++) S.H[i] = S.N[i] - S.U[i] * TRUNK_LONG();
   if (S.mode === "walk") S.H[1] -= S.give;
@@ -652,7 +663,7 @@ function selfPlace(cam) {
     low = clamp(b.see.low, 0, 1),
     reach = (SELF.thigh + SELF.shin) * 0.992;
   SELF.t2 = time;
-  if (b.pose || WHO.on) (bodySee(1), (SELF.lost = true)); // (you were put here: your feet are under you)
+  if (b.pose || (WHO.on && !b.stepping)) (bodySee(1), (SELF.lost = true)); // (you were put here: your feet are under you)
   selfFeet(S, dt);
   for (const f of SELF.feet) {
     const s = f.s, sx = -q * SELF.wide * s, sz = c * SELF.wide * s, a = f.ankle; // prettier-ignore

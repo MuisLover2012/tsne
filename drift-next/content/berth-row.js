@@ -391,19 +391,21 @@ addPlaceSteps("berth-row", function* () {
     tiledRoom(w, 11.9, 8.8, 14.5, 11.5, 2.35, { N: [hole(12.9)] }, [0.24, 0.4, 0.4]);
     const roof = ceilingLamp(w, 13.2, 10.0, 2.35, { w: 0.5, d: 0.22, power: 2.6, reach: 4.5, c: [0.75, 1, 0.88] });
     modelAt(w, "basin", 11.91, 0, 10.86, "W", { ledge: 0.24 }); // on the mirror's wall, left of it, with a shelf for the radio
-    modelAt(w, "mirror", 14.49, 1.25, 9.55, "E");
-    (story.mirrors ||= []).push({ at: [14.3595, 1.525, 9.55], n: [-1, 0, 0], w: 0.45, h: 0.55, room: w, steam: 1 });
+    // over it, the small mirror you wash before: real glass, steamed (36c)
+    modelAt(w, "mirror", 11.91, 1.1, 10.86, "W", { glass: [0.56, 0.66] });
+    const small = { at: [11.966, 1.43, 10.86], n: [1, 0, 0], w: 0.56, h: 0.66, room: w, steam: 0.3 };
+    (story.mirrors ||= []).push(small);
     // a small bulb over it, so you see who you wash
     // the water, while the tap runs
     const water = new Mover("tapwater", w, [12.13, 0.86, 10.86]);
     water.box(-0.008, 0, -0.008, 0.008, 0.1, 0.008, [0.6, 0.78, 0.8], { glow: 0.12, solid: false });
     water.hidden = true;
     movers.push(water);
-    w.box(14.44, 1.93, 9.5, 14.5, 1.97, 9.6, 15, SOFT);
-    const wash = w.box(14.38, 1.93, 9.52, 14.44, 1.97, 9.58, [0.9, 1, 0.92], { glow: 0.3, solid: false });
-    const bulbOver = w.lamp(14.3, 1.95, 9.55, { power: 1.5, reach: 2.4, cone: 140, dir: [-0.75, -0.66, 0], c: [0.85, 1, 0.9], face: wash, fill: 0.2 });
+    w.box(11.91, 1.9, 10.81, 11.99, 1.93, 10.91, 15, SOFT);
+    const wash = w.box(11.99, 1.885, 10.82, 12.06, 1.93, 10.9, [0.9, 1, 0.92], { glow: 0.45, solid: false });
+    const bulbOver = w.lamp(12.2, 1.95, 10.86, { power: 1.2, reach: 2.6, cone: 95, dir: [0.58, -0.815, 0], c: [1, 0.94, 0.8], face: wash, fill: 0.08 });
     modelAt(w, "toilet", 13.1, 0, 11.49, "S");
-    modelAt(w, "towel", 14.49, 1.1, 9.55, "E");
+    modelAt(w, "towel", 14.49, 1.3, 9.55, "E");
     // the old radio on the basin's shelf, its front to the room: its key, its needle and its dial's small warm lamp (36c-morning moves them)
     {
       const RX = 11.945,
@@ -419,8 +421,10 @@ addPlaceSteps("berth-row", function* () {
       story.radio = {
         at: [RX + 0.11, RY + 0.1, RZ + 0.01], key: [RX + 0.1224, RY + 0.031, RZ + 0.046], n: [1, 0, 0], stand: [12.62, 10.44],
         keyMover, needle, home: keyMover.at[0],
-        lamp: w.lamp(RX + 0.19, RY + 0.12, RZ - 0.065, { power: 0.5, reach: 1.2, cone: 150, dir: [-0.6, -0.4, 0], c: [1, 0.66, 0.3], face: glass[0], faces: glass.slice(1), on: 0.04, fill: 0.1 }),
-        dim: [roof, bulbOver],
+        lamp: w.lamp(RX + 0.19, RY + 0.12, RZ - 0.065, { power: 0.5, reach: 1.2, cone: 150, dir: [-0.6, -0.4, 0], c: [1, 0.66, 0.3], face: glass[0], faces: glass.slice(1), on: 0.13, fill: 0.1 }),
+        dim: [roof],
+        bulb: bulbOver,
+        glass: small,
         rooms: [r, w], // (in these rooms it is the background to all you do)
       }; // prettier-ignore
     }
@@ -461,7 +465,7 @@ addPlaceSteps("berth-row", function* () {
       wake: [14.45, 6.9, PI],
       locker: { at: [12.514, 1.05, 4.39], n: [1, 0, 0], door: leaf, clothes, hang: [12.25, 1.15, 4.6], stand: [13.1, 4.6, PI] },
       chairMine: { at: [14.45, 0.45, 7.15], yaw: PI / 2, desk: 0.74 },
-      basin: { at: [12.3, 0.86, 10.86], stand: [12.66, 10.86, PI], tap: [12.08, 0.98, 10.86], mirror: [14.362, 1.55, 9.55], n: [1, 0, 0], water }, // (n: out from its wall)
+      basin: { at: [12.3, 0.86, 10.86], stand: [12.66, 10.86, PI], tap: [12.08, 0.98, 10.86], mirror: small.at, n: [1, 0, 0], water }, // (n: out from its wall)
       notice: { at: [14.95, 1.5, 3.85], n: [0, 0, 1] },
       // the wall opposite your door stays calm, so Hob stands out before it: Maret pounds one door on, and he knocks there on his round
       people: {

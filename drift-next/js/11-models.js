@@ -434,6 +434,19 @@ const MODELS = {
   },
   // a mirror cabinet: hang it with its foot at 1.25; 0.5 wide, 0.6 high; the glass faces +z at 0.128
   mirror(m, o) {
+    if (o.glass) {
+      // only a steel frame round real glass of so wide and high (08d), which hangs 0.053 out
+      const [w, h] = o.glass,
+        x = w / 2,
+        c = [0.31, 0.33, 0.39],
+        S = { solid: false, wear: 0.9 };
+      m(-x - 0.028, -0.028, 0, x + 0.028, h + 0.028, 0.05, [0.14, 0.14, 0.17], S);
+      m(-x - 0.03, -0.03, 0.05, x + 0.03, 0.004, 0.072, c, S);
+      m(-x - 0.03, h - 0.004, 0.05, x + 0.03, h + 0.03, 0.072, c, S);
+      m(-x - 0.03, 0.004, 0.05, -x + 0.004, h - 0.004, 0.071, c, S);
+      m(x - 0.004, 0.004, 0.05, x + 0.03, h - 0.004, 0.071, c, S);
+      return;
+    }
     m(-0.25, 0, 0, 0.25, 0.6, 0.12, [0.33, 0.36, 0.42], { solid: false, wear: 0.9 });
     m(-0.225, 0.025, 0.12, 0.225, 0.575, 0.128, [0.5, 0.62, 0.68], { solid: false, rim: 0, wear: 0.15, wet: 0.5 });
     for (const [x, w] of [[-0.09, 0.03], [-0.03, 0.012], [0.12, 0.04]]) m(x - w, 0.03, 0.128, x + w, 0.57, 0.129, [0.62, 0.74, 0.8], { solid: false, rim: 0, wear: 0 }); // prettier-ignore

@@ -377,7 +377,10 @@
 }
 /* before the glass: the one thing to do, over the radio (36c-morning) */
 #who.radio {
-  cursor: default;
+  cursor: grab;
+}
+#who .press.away {
+  visibility: hidden;
 }
 #who .press {
   position: absolute;

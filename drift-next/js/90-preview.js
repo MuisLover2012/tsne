@@ -150,7 +150,7 @@ const PREVIEW = {
   },
 };
 // a lock on the mouse that comes when a menu is open already: let go
-document.addEventListener("pointerlockchange", () => document.pointerLockElement && !PLAYING && document.exitPointerLock());
+document.addEventListener("pointerlockchange", () => document.pointerLockElement && !PLAYING && !(WHO.on && WHO.page === "radio") && document.exitPointerLock()); // (before the glass you look round with it: 36c)
 if (window.parent !== window) {
   // (a page inside a page may not be allowed to ask for gamepads: then there are none)
   const pads = navigator.getGamepads && navigator.getGamepads.bind(navigator);

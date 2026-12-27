@@ -537,7 +537,7 @@ function whoAnswer(id) {
 // mouse and finger
 function whoHands(e) {
   e.addEventListener("click", ev => {
-    if (WHO.page === "radio") return morningClick(ev);
+    if (WHO.page === "radio") return; // (36c hears the pointer itself: the mouse may be locked)
     const b = ev.target.closest("button"),
       row = ev.target.closest(".row");
     if (row) whoMark(+row.dataset.i);
@@ -596,6 +596,7 @@ addEventListener(
     const c = ev.code,
       typing = document.activeElement && document.activeElement.id === "whoname",
       L = WHO.page === "from" ? Object.keys(BACKGROUNDS) : null;
+    if (c === "Escape" && WHO.page === "radio" && morningFree()) return;
     if (c === "Escape") return typing ? document.activeElement.blur() : WHO.page === "look" || WHO.page === "radio" ? whoShut(false) : whoDo("back");
     if (typing && c !== "Enter" && c !== "Tab" && c !== "ArrowUp" && c !== "ArrowDown") return;
     const x = c === "ArrowRight" || c === "KeyD" ? 1 : c === "ArrowLeft" || c === "KeyA" ? -1 : 0,
@@ -627,8 +628,9 @@ function whoKey(x, y, tab, yes) {
   }
 }
 // a pad: cross to choose, A yes, B back, shoulders the tabs, X by chance, the right stick turns you
-function whoPad(hit, rx, dt) {
-  WHO.turn += rx * 2.5 * dt;
+function whoPad(hit, rx, dt, ry) {
+  if (WHO.page === "radio") morningLook(rx * Math.abs(rx) * 2.9 * dt * SET.look, ry * Math.abs(ry) * 2.1 * dt * SET.look);
+  else WHO.turn += rx * 2.5 * dt;
   whoKey(hit(15) ? 1 : hit(14) ? -1 : 0, hit(13) ? 1 : hit(12) ? -1 : 0, hit(5) ? 1 : hit(4) ? -1 : 0, hit(0));
   if (WHO.on && hit(2) && WHO.page === "look") whoDo("any");
   else if (WHO.on && hit(2) && WHO.page === "radio") morningPress();
