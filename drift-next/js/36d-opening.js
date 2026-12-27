@@ -106,9 +106,10 @@ function openingSize(t, k) {
   for (let j = 0; j < 11; j++) if (j % 4 !== 3) t.mat[j] *= k;
   return t;
 }
-// the great station at second t: her two rings turning slowly, each in its own plane, as in the old game
+// the great station at second t: her two rings turning slowly, each about its own axle
 function openingHer(her, t) {
-  for (const [k, pitch, roll] of [['body', 0, 0], ['ringA', 0.022 * t, 0], ['ringB', 0, -0.017 * t], ['swarm', 0, 0]]) openingSize((spacePose(her[k].mat, 0, 0, 0, OPEN_TURN, pitch, roll), her[k]), OPEN_BIG);
+  for (const k of ["body", "swarm"]) openingSize((spacePose(her[k].mat, 0, 0, 0, OPEN_TURN, 0, 0), her[k]), OPEN_BIG);
+  for (const k of ["ringA", "ringB"]) concordSpin(her[k].mat, her.body.mat, CONCORD_RINGS[k].axle, CONCORD_RINGS[k].spin * t);
 }
 // every frame outside: the station turns, the far lamps, her tiny ships' lamps, the beams, the ship that goes dark
 function openingGlows(S, rows, beams, her) {
@@ -116,6 +117,7 @@ function openingGlows(S, rows, beams, her) {
   const far = p => len3(p[0] - E[0], p[1] - E[1], p[2] - E[2]);
   const spot = (p, c, w, k) => spaceSprite(0, p[0], p[1], p[2], p[0], p[1], p[2], w, c[0] * k, c[1] * k, c[2] * k, 1);
   openingHer(her, t);
+  const d0 = far([0, 0, 0]);
   const gone = 1 - openingPart(t, 19, 24); // (her own light is not on the rest as you leave her)
   for (const i of [1, 2]) S.lights[i].c = S.lights[i].was ? S.lights[i].was.map(v => v * gone) : (S.lights[i].was = S.lights[i].c);
   rows.forEach((m, k) => (m.hidden = t > openingOut(k) + (t > openingOut(k) - 0.18 && Math.sin(t * 90 + k) > 0.2 ? -0.1 : 0)));
@@ -129,9 +131,16 @@ function openingGlows(S, rows, beams, her) {
   // the lamps of the dark one, from far off (close by you see her windows themselves)
   const dd = far(M.dark);
   if (dd > 3500) for (let k = 0; k < 10; k++) if (!rows[k].hidden) spot([M.dark[0] - 560 + k * 110, M.dark[1], M.dark[2] + 140], OPEN_WARM, dd * px * 2, 0.5 * clamp((dd - 3500) / 3000, 0, 1));
-  // the warm light at her core, and the lamps of the little ships that crowd before her open bay
-  const d = far([0, 0, 0]), B = her.body.mat; // prettier-ignore
-  spot([0, 0, 0], [1, 0.62, 0.28], Math.max(330, d * px * 4), 0.55);
+  // her lit rooms from far off, where a window is less than a pixel
+  if (d0 > 2500)
+    for (const k of ["ringA", "ringB", "body"])
+      for (const q of her[k].mesh.lamps) {
+        const m = her[k].mat, p = [0, 1, 2].map(j => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2]); // prettier-ignore
+        spot(p, q[3], far(p) * px * 2.2, q[4] * clamp((d0 - 2500) / 3000, 0, 1));
+      }
+  // the haze of her own light round her, and the lamps of the little ships that crowd before her open bay
+  const d = d0, B = her.body.mat; // prettier-ignore
+  spot(E.map(v => (v / d) * 1250), [1, 0.6, 0.3], 2700, 0.1 * clamp((d - 3000) / 4000, 0, 1));
   if (d < 40000)
     for (const [i, [x, y, z, s, k]] of concordFlock(44).entries()) {
       const q = i % 3 ? 0 : 1, u = x + q * 620 + 40 * Math.sin(t * 0.31 + i), v = y + q * 620 + 24 * Math.sin(t * 0.23 + i * 2), w = z + q * 220 + 70 * Math.sin(t * 0.17 + i * 3); // (a third of them on their way across her) // prettier-ignore
