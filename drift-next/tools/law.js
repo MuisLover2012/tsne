@@ -111,7 +111,7 @@ const CASES = {
     ["blame", () => (JT.begin("choir", 2, {}, "well", [25, -3, 0]), lawKnow("theft", 4), lawStop("lane1"), [JT.pick("It was Wick"), JT.till(() => !TALK.on, 8), fact("law.blamed"), lawHeat(), JT.jail("choir", 0, { "law.blamed": "wick" }), !!mindBody("wick"), JT.use("Talk to Wick"), JT.pick("It was me"), JT.pick("Brask"), fact("law.blamed")])],
     ["row, guards come by the lift", () => (JT.begin("guard", 2, {}, "berth-row", [38, 1.7, 0]), lawKnow("theft", 4), lawGuardsCome(null, 1), [JT.till(() => TALK.on, 40), JT.pick("Fourth watch"), JT.till(() => !TALK.on, 8), lawHeat(), JT.till(() => mindBody("lane1") === undefined, 60)])],
     ["bar, by the door", () => (JT.begin("thief", 2, {}, "bar", [6, 4.2, 0]), lawKnow("theft", 4), lawGuardsCome(null, 1), [JT.till(() => TALK.on, 30), JT.pick("Lift the cells"), lawHeat(), TALK.on && TALK.node.say])],
-    ["in Tamo's shop", () => (JT.begin("hauler", 2, {}, "well", [11.4, -7.3, -1.5]), crimeDone("theft", { of: "tamo", seen: true, worth: 20 }), [LAW.tell && LAW.tell.id, JT.till(() => TALK.on, 60), TALK.person && TALK.person.id, LAW.mode, LAW.men.map(p => [p.id, p.x, p.z]), lawFine()])],
+    ["in Tamo's shop", () => (JT.begin("hauler", 2, {}, "well", [23.6, -10.8, -1.57]), crimeDone("theft", { of: "tamo", seen: true, worth: 20 }), [LAW.tell && LAW.tell.id, JT.till(() => TALK.on, 60), TALK.person && TALK.person.id, LAW.mode, LAW.men.map(p => [p.id, p.x, p.z]), lawFine()])],
     ["docks", () => (JT.begin("thief", 2, {}, "docks", [-38, 13.5, 0]), lawKnow("theft", 4), lawGuardsCome(null, 1), [JT.till(() => TALK.on, 40), LAW.men.map(p => p.id)])],
   ],
   tell: [

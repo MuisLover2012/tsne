@@ -19,7 +19,7 @@ boxHolds("berth-row:locker:33", { holds: [["wrench"], ["fuse", 2], ["coil"]], lo
 boxHolds("berth-row:locker:35", { holds: [["grog", 2], ["cap"]], cells: 2 });
 
 // ---------- the Well ----------
-addBox("well", { id: "tamo", kind: "case", at: [13.68, 0, -13.2], side: "E", name: "Tamo's strongbox", owner: "tamo", lock: true, cells: 14, holds: [["dust", 2], ["eye"], ["pass"]] });
+addBox("well", { id: "tamo", kind: "case", at: [30.9, -3.6, -34.1], side: "E", name: "Tamo's strongbox", owner: "tamo", lock: true, cells: 14, holds: [["dust", 2], ["eye"], ["pass"]] });
 addBox("well", { id: "steps", kind: "crate", at: [6.03, 0, 6.9], side: "W", holds: [["scrap", 3], ["tape"], ["valve"]] });
 addBox("well", { id: "lock", kind: "locker", at: [33.35, 0, -4.6], side: "N", n: 7, holds: [["gloves"], ["lampstick", 2], ["bandage"]], cells: 2 });
 addBox("well", { id: "porch", kind: "drawers", at: [3.94, 0, 0.95], side: "W", holds: [["book2"], ["fuse"], ["ration", 2]], cells: 1 });

@@ -1,4 +1,4 @@
-// Every answer the story takes, and what comes of it. node tools/choices.js [--pics DIR] [--only hob,bar,ask,table,lane,berth,truth]   NODE_PATH=$(npm root -g)
+// Every answer the story takes, and what comes of it. node tools/choices.js [--pics DIR] [--only hob,bar,wait,ask,table,lane,berth,truth]   NODE_PATH=$(npm root -g)
 // Each part is played in the real loop without drawing; prints the facts of each branch and what is different in the places afterwards.
 const { chromium } = require("playwright"), path = require("path"), fs = require("fs");
 const args = process.argv.slice(2), arg = k => (args.includes(k) ? args[args.indexOf(k) + 1] : ""), pics = arg("--pics"), only = arg("--only"), want = k => !only || only.split(",").includes(k); // prettier-ignore
@@ -97,8 +97,8 @@ function tools() {
     return { ...r, facts: CT.facts() + ` cells ${QUEST.cells}` };
   }, [from, picks]); // prettier-ignore
   if (want("hob")) {
-    const J = ["I'll go and", "Take them"];
-    for (const [n, from, k] of [["honest, asks everything, gives it back", "", ["I don't have", "Why me", "What do you", "I'll go and", "Keep them"]], ["part of it", "", ["Here are", ...J]], ["your first month was free", "OWES", ["I don't have", ...J]], ["not now, still goes", "", ["Not now", ...J]], ["not now, and no", "", ["Not now", "No."]], ["paid some, and no", "", ["Here are", "No."]],
+    const J = ["All right. I'll talk"];
+    for (const [n, from, k] of [["honest, asks everything", "", ["I don't have", "What's the job", "Why me", "What do you", ...J]], ["part of it", "", ["Here are", ...J]], ["your first month was free", "OWES", ["I don't have", ...J]], ["not now, still goes", "", ["Not now", ...J]], ["not now, and no", "", ["Not now", "No."]], ["paid some, and no", "", ["Here are", "No."]],
       ["hauler", "hauler", ["I carried", ...J]], ["fallen", "fallen", ["You hide", ...J]], ["guard", "guard", ["I was a", ...J]], ["thief", "thief", ["Five cells", ...J]], ["choir", "choir", ["The choir", ...J]], ["tinker", "tinker", ["Your heater", ...J]]]) await tell("Hob, " + n, await hob(from, k)); // prettier-ignore
     const many = await run(() => { const L = Object.entries(HOB_DOOR.nodes).map(([id, n]) => { if (!n.opts) return 0; let most = 0; for (const from of Object.keys(BACKGROUNDS)) for (const cells of [1, 5]) { factSet("you.from", from); factSet("row.rent", "owed"); QUEST.cells = cells; PUT_ONCE.clear(); most = Math.max(most, n.opts.filter(o => !o[3] || !o[3].need || o[3].need()).length); } return most; }); return { stuck: Math.max(...L) > 4 ? "more than three answers and a way to leave: " + L : "", facts: "most answers at once: " + Math.max(...L) }; }); // prettier-ignore
     await tell("Hob, how many answers", many, false);
@@ -125,10 +125,38 @@ function tools() {
     return { ...r, facts: CT.facts() + ` cells ${QUEST.cells}` };
   }, [facts, cells, picks, o]); // prettier-ignore
   if (want("bar")) {
-    const G = { ends: "gun" }, F = ["What do you want", "My ship", "No. Where", "I'll get it"]; // prettier-ignore
-    for (const [n, f, k, o] of [["straight on", H, F, G], ["everything asked", H, ["How did they", "A machine", "What do you want", "What do I get", "Is somebody", "My ship", "Why do we", "No. Where", "Why don't", "Then I'll"], G],
-      ...[["guard", "I was a guard"], ["fallen", "My house"], ["thief", "Nobody ever"], ["choir", "The Drift"], ["hauler", "I've carried"], ["tinker", "I mend"]].map(([b, w]) => [b, { ...H, "you.from": b }, ["What do you want", w, "No. Where", "I'll get it"], G]),
-      ["leaves at once", H, ["Get up"], { ends: "bar" }], ["leaves at the second question", H, ["What do you want", "Get up"], { ends: "bar" }], ["has a gun already", H, ["What do you want", "My ship", "Yes. Here"], { ends: "lay", gun: 1, secs: 2 }], ["empty hands", { ...H, "story.gunWanted": true }, ["Where was", "I can't", "Is somebody", "I'll be"], { ends: "gun", step: "gun" }]]) await tell("the man, " + n, await sit(f, 5, k, o), false); // prettier-ignore
+    const G = { ends: "gun" }, F = ["Yes. She's old", "I'm in", "No. Where", "I'll get it"]; // prettier-ignore
+    for (const [n, f, k, o] of [["straight on", H, F, G], ["everything asked", H, ["Who's asking", "Slow down", "Where are", "Is somebody", "What's in", "That's enough", "I'm in", "Why do we", "No. Where", "Why don't", "Then I'll"], G],
+      ...[["guard", "I was a guard"], ["fallen", "My house"], ["thief", "Nobody ever"], ["choir", "The Drift"], ["hauler", "I've carried"], ["tinker", "I mend"]].map(([b, w]) => [b, { ...H, "you.from": b }, [w, "I'm in", "No. Where", "I'll get it"], G]),
+      ["leaves at once", H, ["Get up"], { ends: "bar" }], ["says no", H, ["Yes. She's old", "No. Find"], { ends: "bar" }], ["says no after asking", H, ["Yes. She's old", "Slow down", "What's in", "That's enough", "No. Find"], { ends: "bar" }], ["has a gun already", H, ["Yes. She's old", "I'm in", "Yes. Here"], { ends: "lay", gun: 1, secs: 2 }], ["empty hands", { ...H, "story.gunWanted": true }, ["Where was", "I can't", "Is somebody", "I'll be"], { ends: "gun", step: "gun" }]]) await tell("the man, " + n, await sit(f, 5, k, o), false); // prettier-ignore
+  }
+  // ---- you wait for him: at his table, at the cards, on your feet; a save made while he walks in; and what a no does to the task ----
+  if (want("wait")) {
+    for (const how of ["table", "cards", "feet", "saved"]) await tell("waiting for him, " + how, await run(how => {
+      CT.start("well", "well", { "row.hob": "honest", "row.job": "taken" }, 5);
+      (placeStart("bar"), (BODY.pose = null)); bodyPlace(2.1, 7.4, -Math.PI / 2); CT.step(0.5);
+      const m = () => choiceWho("man"), P = PLAYTEST; // prettier-ignore
+      if (QUEST.step !== "wait") return { stuck: "the story is at " + QUEST.step };
+      if (!m().hidden || SCENES.items.parcel.show) return { stuck: "he is there already" };
+      const c = spot("man").chair;
+      CT.step(2);
+      if (how === "table") { bodyPlace(...c.out, c.yaw); questSit(); }
+      if (how === "cards") cardsSit(2);
+      let t = 0, came = 0, asked = 0, worst = 0, was = null; // prettier-ignore
+      for (; t < 240 && !(how === "table" ? TALK.on && TALK.person.id === "man" : QUEST.step === "bar"); t += 0.1) {
+        CT.step(0.1);
+        if (how === "cards" && CARDS.on && TALK.on && TALK.ready) (asked++, talkPick(0));
+        else if (how === "cards" && CARDS.on && CARDS.on.opts) (asked++, cardsChoose && document.querySelector("#opts button") && document.querySelector("#opts button").click());
+        if (fact("bar.manIn") && !came) came = t;
+        if (was && !m().hidden) worst = Math.max(worst, Math.hypot(m().pos[0] - was[0], m().pos[2] - was[2]));
+        was = m().hidden ? null : [...m().pos];
+        if (how === "saved" && came && t > came + 4) { const F = { ...LEDGER.facts }; CT.start("bar", "wait", F, 5); CT.step(1); how = "loaded"; }
+      }
+      if (t >= 240) return { stuck: `he never came (${came}); step ${QUEST.step}, hand ${CARDS.on && CARDS.on.hand}, asked ${asked}` };
+      if (!m().sitting || m().hidden || !SCENES.items.parcel.show) return { stuck: "he does not sit there with his case" };
+      if (how !== "loaded" && worst > 0.2) return { stuck: "he jumps " + worst.toFixed(2) + " m" };
+      return { facts: `in at ${came.toFixed(0)} s, ready at ${t.toFixed(0)} s, hand ${CARDS.on ? CARDS.on.hand : 0}; task "${HUD.line}"` };
+    }, how), false); // prettier-ignore
   }
   // ---- asking around ----
   if (want("ask")) {
@@ -149,14 +177,14 @@ function tools() {
     };
     const B = b => ({ "you.from": b });
     for (const q of [["bar", "keeper", {}, 3, ["I need", "Nothing"], "pawn"], ["bar", "kesh", {}, 3, ["Where does", "Not tonight"], "pawn poker"], ["bar", "kesh", { "card.debt": 13, "card.debtLate": true }, 0, ["Then let", "I'll go"], ""],
-      ["well", "hale", {}, 0, ["What did", "Thank"], "pawn secret"], ["well", "hale", {}, 0, ["Not now"], ""]]) await ask(...q); // prettier-ignore
+      ["well", "hale", {}, 0, ["What did you", "Where are", "Thank"], "pawn secret"], ["well", "hale", {}, 0, ["Not now"], ""]]) await ask(...q); // prettier-ignore
     const task = await run(() => {
       // the task: what to do next, then the ways you know; and the J page begins with it
       CT.start("well", "gun", { "story.gunWanted": true }, 2); CT.step(1);
       const L = [HUD.line], next = (...f) => { for (const k of f) factSet(k, "eyes"); CT.step(1); L.push(HUD.line); }; // prettier-ignore
-      next("story.knows.pawn"); next("tamo.asked"); next("tamo.jam"); next("story.knows.back", "story.knows.secret"); // prettier-ignore
-      const first = PAGES.tasks.rows()[0].name, ok = [/Ask Brakka/, /ask Tamo/, /Pull the lever/, /pay Tamo 30 cells \(you have 2\)$/, /pay.*secret.*kettle/].every((r, i) => r.test(L[i])); // prettier-ignore
-      return { stuck: ok && first === L[4] ? "" : `it says ${JSON.stringify(L)}, the page "${first}"`, facts: L[4] };
+      next("story.knows.pawn"); next("tamo.asked"); next("story.knows.back", "story.knows.secret"); // prettier-ignore
+      const first = PAGES.tasks.rows()[0].name, ok = [/Ask Brakka/, /ask Tamo/, /pay Tamo 30 cells.*ask around/, /pay.*letter.*locker/].every((r, i) => r.test(L[i])); // prettier-ignore
+      return { stuck: ok && first === L[3] ? "" : `it says ${JSON.stringify(L)}, the page "${first}"`, facts: L[3] };
     }); // prettier-ignore
     await tell("the task says what to do, then the ways you know", task, false);
     const hints = await run(() => {
@@ -171,7 +199,7 @@ function tools() {
   // ---- the gun on the table ----
   if (want("table")) {
     const W = "Come on, then", D = { ends: "docks", step: "show", gun: 1, secs: 14 }, S = { ...H, "story.gunWanted": true }; // prettier-ignore
-    for (const [n, f, k, o] of [["straight on", S, [W], D], ["everything asked", S, ["Open the case", "Is that", W], D], ["stolen, and told", { ...S, "gun.way": "stolen" }, ["Yes. I'm not", W], D], ["by force", { ...S, "gun.way": "force" }, ["Does it", W], D], ["blackmail", { ...S, "gun.way": "blackmail" }, [W], D], ["bought", { ...S, "gun.way": "bought" }, [W], D], ["somebody died for it", { ...S, "pledge.sethe": "dead" }, ["Yes. I'm not", W], D],
+    for (const [n, f, k, o] of [["straight on", S, [W], D], ["everything asked", S, ["Open the case", "Is it", W], D], ["stolen, and told", { ...S, "gun.way": "stolen" }, ["Yes. I'm not", W], D], ["by force", { ...S, "gun.way": "force" }, ["Does it", W], D], ["blackmail", { ...S, "gun.way": "blackmail" }, [W], D], ["bought", { ...S, "gun.way": "bought" }, [W], D], ["somebody died for it", { ...S, "pledge.sethe": "dead" }, ["Yes. I'm not", W], D],
       ["leaves in the middle", S, ["Give me"], { ...D, ends: "show", secs: 4 }], ["comes back to it", { ...S, "story.gunShown": true, "story.coming": true }, [W], D]]) await tell("the table, " + n, await sit(f, 8, k, o), false); // prettier-ignore
     const back = await run(() => ({ stuck: MATE.p && SCENES.items.hispack && SCENES.items.hispack.on === MATE.p && !SCENES.items.parcel.show && storyGun() ? "" : "the package is not on his back, or your gun is gone", facts: "" })); // prettier-ignore
     await tell("the package is on his back, and you have your gun", back, false);
@@ -222,7 +250,7 @@ function tools() {
     await at("ilse-out", () => { CT.start("well", "free", { "bar.way": "his", "story.packed": true, "row.putOut": "ilse" }, 8); CT.step(1); bodyPlace(28.4, 6.4, -1.3); BODY.pitch = -0.3; CT.step(0.6); }); // prettier-ignore
   }
   // ---- the question, and who comes ----
-  if (want("truth")) for (const [n, f, k] of [["the truth about the light", { "bar.opened": true, "with.view": 0 }, "Yes"], ["a lie", { "bar.opened": true }, "No"], ["why you came", {}, "I needed"], ["keep it, wanted", { "walk.wanted": true, "walk.named": "false" }, "That's my"], ["you named him, and say sorry", { "walk.named": "man", "with.view": -1 }, "I was"], ["you named him, and lie", { "walk.named": "man", "with.view": -1 }, "I didn't"], ["say nothing and board", {}, null]]) // prettier-ignore
+  if (want("truth")) for (const [n, f, k] of [["why you came", {}, "I needed"], ["keep it, wanted", { "walk.wanted": true, "walk.named": "false" }, "That's my"], ["you named him, and say sorry", { "walk.named": "man", "with.view": -1 }, "I was"], ["you named him, and lie", { "walk.named": "man", "with.view": -1 }, "I didn't"], ["say nothing and board", {}, null]]) // prettier-ignore
     await tell("his question, " + n, await run(([f, k]) => {
       CT.start("docks", "docks", { "bar.way": "his", "story.packed": true, "with.view": 1, "walk.check": "talk", ...f }, 8);
       CT.step(1); bodyPlace(-22, 12.6, 0); CT.step(0.4); withHere(); docksMeet(choiceWho("man")); CT.step(0.4);

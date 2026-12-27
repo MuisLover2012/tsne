@@ -487,15 +487,17 @@ const NAV_S = 0.4;
 const stillAt = (x, z) => SOLID.still.get(Math.floor(x / SOLID.cell) * 4096 + Math.floor(z / SOLID.cell));
 // can someone stand at (x, z) on the deck: floor under, nothing at knee to head height within r
 function standAt(x, z, r) {
+  // (a place with a lower floor says so: `deep` gives how far down it is there, and how much its floor may go up and down round you)
+  const d = PLACE.deep && PLACE.deep(x, z), y = d ? d[0] : 0, step = d ? d[1] : 0.14; // prettier-ignore
   let floor = false;
   for (let i = -1; i < 2; i++)
     for (let j = -1; j < 2; j++) {
       const L = stillAt(x + i * r, z + j * r);
       if (!L) continue;
       for (const s of L) {
-        if (!i && !j && s[4] > -0.06 && s[4] < 0.06 && x > s[0] - 0.02 && x < s[3] + 0.02 && z > s[2] - 0.02 && z < s[5] + 0.02)
+        if (!i && !j && s[4] > y - 0.06 && s[4] < y + 0.06 && x > s[0] - 0.02 && x < s[3] + 0.02 && z > s[2] - 0.02 && z < s[5] + 0.02)
           floor = true;
-        if (s[4] > 0.14 && s[1] < 1.7 && len2(x - clamp(x, s[0], s[3]), z - clamp(z, s[2], s[5])) < r) return false;
+        if (s[4] > y + step && s[1] < y + 1.7 && len2(x - clamp(x, s[0], s[3]), z - clamp(z, s[2], s[5])) < r) return false;
       }
     }
   return floor;

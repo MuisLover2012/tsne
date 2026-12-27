@@ -465,7 +465,6 @@ function breakSum() {
     know.push("Sethe Varn. She tells people the number on that gun, and who carries it");
   else if (s === "dead") not.push("Sethe Varn, over a gun that was hers");
   if (f("tamo.end") === "enemy") open.push("Tamo wants a door paid for");
-  else if (f("pledge.fell")) open.push("Forty years of other people's lives lie on Tamo's floor. Some of them are being fetched");
   // who knows
   know.push(
     {

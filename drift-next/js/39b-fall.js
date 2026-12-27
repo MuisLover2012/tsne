@@ -310,9 +310,9 @@ const FALL_TALK = () => ({
         ["Try to sleep", "sleep"],
       ],
     },
-    where: { say: ["Wherever it goes. I've nobody else to look after."], next: "ask" },
+    where: { say: ["Wherever this case goes. I've nobody else to look after."], next: "ask" },
     others: { say: ["Ten years at one table. I know how each of them took their tea.", "I didn't go to one funeral. I was hiding."], next: "ask" },
-    sleep: { say: ["I'd like to. I listen to it instead."], next: "ask" },
+    sleep: { say: ["I'd like to. I listen for ships instead."], next: "ask" },
     ask: {
       say: ["If they come for me. Would you give me up?"],
       opts: [
@@ -791,7 +791,7 @@ function fallBreath() {
   stageAct({ say: "Hold your breath", secs: 4.2, most: 7, tick: (k, on) => { if (on && !F.inhale) ((F.inhale = true), sfx("adbreath", null, 0.35)); if (!on) F.inhale = false; F.breathT = on ? F.breathT + frameDt : Math.max(0, F.breathT - frameDt * 2); }, done: ok => { if (!ok) return; F.breathed = true; worldAfter(3, () => sfx("adbreath", null, 0.5)); } }); // prettier-ignore
 }
 // your gun lies under you. To get at it you must move; it fits the slit, once
-const fallHasGun = () => !!(fact("heist.gun") || fact("tamo.won") || fact("pledge.gun") || (typeof gunNow === "function" && FIGHT.on && gunNow()));
+const fallHasGun = () => !!(fact("heist.gun") || fact("tamo.won") || (typeof gunNow === "function" && FIGHT.on && gunNow()));
 function fallGunHand(dt) {
   const F = FALL, q = F.s - F.in; // prettier-ignore
   if (F.flashT > 0) ((F.flashT -= dt), (F.torch2.on = clamp(F.flashT * 14, 0, 6)));

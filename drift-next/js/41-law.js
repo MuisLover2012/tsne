@@ -218,13 +218,13 @@ function lawTellTick(dt) {
 // ---------- where guards can walk, and where they come in ----------
 // in: where they stand when they come in; nav: the ground they know; door: one to open for them
 const LAWPLACES = {
-  well: { nav: [6.2, -10.9, 31.95, 9.1], in: [[28.6, -2.35, Math.PI], [28.6, -4.2, Math.PI]], post: true }, // (they always stand there)
+  well: { nav: [6.2, -36.9, 31.95, 9.1], in: [[28.6, -2.35, Math.PI], [28.6, -4.2, Math.PI]], post: true }, // (they always stand there)
   "berth-row": { nav: [0, -1.2, 56, 4.6], in: [[55.2, 1.9, Math.PI], [55.4, 0.9, Math.PI]] },
   bar: { nav: [0, 0, 13, 11.6], in: [[2.1, 10.3, -Math.PI / 2], [2.1, 11.0, -Math.PI / 2]], door: "street" },
   docks: { nav: [-52, 8, 44, 22], in: [[-48.2, 13.3, 0], [-49.2, 13.8, 0]], door: "quay" },
 }; // prettier-ignore
 const lawPlace = () => LAWPLACES[PLACE.id];
-const lawReach = () => !!lawPlace() && Math.abs(BODY.y) < 0.7; // (they come to you on the ground floor only)
+const lawReach = () => !!lawPlace() && (Math.abs(BODY.y) < 0.7 || (PLACE.id === "well" && BODY.y < 0 && BODY.y > -4)); // (they come to you on the ground floor, and down into Tamo's store)
 const LAWWAY = { p: null, way: new Float32Array(128), ways: 0, wayI: 0 };
 // the ground guards know in this place (built once), and then something to ask of it
 function lawNavAll(then) {
@@ -237,18 +237,15 @@ function lawNavAll(then) {
   }
   return then && then();
 }
-// send p to (x, z) round what stands there. False when there is no way
-function lawWalk(p, x, z, pace = 1.2, yaw = null) {
-  const P = lawPlace();
-  if (!P) return false;
-  lawNavAll();
-  const W = Object.assign(LAWWAY, { p });
-  if (!navWay(W, x, z)) return false;
-  // (only the corners of it)
+// the corners of the way from (ax, az) to (x, z) round what stands there, or null
+const LAWFROM = { x: 0, z: 0 };
+function lawLeg(ax, az, x, z) {
+  const W = Object.assign(LAWWAY, { p: LAWFROM });
+  LAWFROM.x = ax;
+  LAWFROM.z = az;
+  if (!navWay(W, x, z)) return null;
   const pts = [];
-  let ax = p.x,
-    az = p.z,
-    i = 0;
+  let i = 0;
   while (i < W.ways) {
     let j = i;
     while (j + 1 < W.ways && navLine(ax, az, W.way[j * 2 + 2], W.way[j * 2 + 3])) j++;
@@ -256,6 +253,26 @@ function lawWalk(p, x, z, pace = 1.2, yaw = null) {
     pts.push([ax, az]);
     i = j + 1;
   }
+  return pts;
+}
+// send p to (x, z) round what stands there. False when there is no way
+// (a stair too tight for the nav's squares says so itself: PLACE.flight = { low(x, z): 1 below, 0 above, between on it; down: its points })
+function lawWalk(p, x, z, pace = 1.2, yaw = null) {
+  if (!lawPlace()) return false;
+  lawNavAll();
+  const F = PLACE.flight, a = F ? F.low(p.x, p.z) : 0, b = F ? F.low(x, z) : 0; // prettier-ignore
+  let pts = null;
+  if (a === b && a % 1 === 0) pts = lawLeg(p.x, p.z, x, z);
+  else {
+    const D = F.down, n = D.length - 1, down = b > a; // prettier-ignore
+    // (whoever is on it already goes on from the step they are on)
+    let i = down ? 0 : n;
+    if (a % 1) for (let k = 0; k <= n; k++) if (len2(D[k][0] - p.x, D[k][1] - p.z) < len2(D[i][0] - p.x, D[i][1] - p.z)) i = k;
+    if (b % 1) ((x = D[0][0]), (z = D[0][1])); // (nobody stops on a step)
+    const on = down ? D.slice(i) : D.slice(0, i + 1).reverse(), to = a % 1 ? [] : lawLeg(p.x, p.z, ...on[0]), end = on.at(-1), off = b % 1 ? [] : lawLeg(...end, x, z); // prettier-ignore
+    pts = to && off && [...to, ...on, ...off];
+  }
+  if (!pts) return false;
   const v = p.v;
   personWalk(p, pts, pace, yaw);
   if (v > 0.3) p.prep = 0;
@@ -368,8 +385,6 @@ function lawGuardTick(dt) {
   if ((L.next -= dt) > 0) return;
   if (L.mode === "come") {
     L.next = 0.35;
-    // Tamo has let the gate of his door fall: they have it opened (content/heist.js)
-    if (PLACE.id === "well" && BODY.z < -6 && typeof heistGate === "function" && men.some(p => len2(p.x - 11.1, p.z + 5) < 1.6)) callSafe("heistGate", heistGate, true);
     if (see) {
       L.seen = true;
       L.lost = 0;
@@ -391,12 +406,12 @@ function lawGuardTick(dt) {
       L.turned = Math.floor(L.lost / 1.4);
       men.forEach((p, i) => (p.face += (i ? -1 : 1) * [1.7, 1.9, -1.4, 1.6][L.turned % 4]));
       L.lost += 0.35;
-    } else if (L.lost > 0.6 && !L.shown && PLACE.id === "well" && HEIST.mode === "shout" && heistZone() !== "hall") {
-      // (you duck behind his counter: he points, and they come in)
+    } else if (L.lost > 0.6 && !L.shown && PLACE.id === "well" && HEIST.mode === "shout" && heistWrong(heistZone())) {
+      // (you are down in his store: he points at the stair, and they come down)
       L.shown = true;
       L.lost = 0;
-      heistTell("In here! Behind there! Look!", 2.4);
-      men.forEach((p, i) => lawWalk(p, BODY.x + i * 0.5, BODY.z + 0.75, 1.6) || lawWalk(p, 12.2 + i * 0.7, PAWN.cage + 0.75, 1.6));
+      heistTell("Down there! In my store! Look!", 2.4);
+      men.forEach((p, i) => lawWalk(p, 23.2 + i * 2.6, -24 - i * 3.4, 1.6));
     } else if ((L.lost += men.some(p => p.path) ? 0 : 0.35) > 5.5) (lawSay(fact("law.mark") ? "Not here. Somebody will talk." : "Nothing. As always.", 2.6), lawGone());
     return;
   }
@@ -551,7 +566,6 @@ function lawGiveBack() {
     D.have.splice(D.have.indexOf(r), 1);
   }
   callSafe("heistAgain", heistAgain);
-  if (HEIST.place === PLACE && HEIST.lid) HEIST.lid.to = 0;
   lawMark(-0.8);
   factAdd("law.fine", -3);
   sfx("cloth", null, 0.8);

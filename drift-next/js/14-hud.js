@@ -172,7 +172,7 @@ function hudBubbles(dt) {
   hudShow(el("said"), !!low);
   if (low) hudText(el("said"), low.loud ? `<i>${hudSide(low.person.head())}</i>${low.text}` : `<i>${low.person.name || ""}${low.person.where ? ", " + low.person.where : ""}</i>${low.text}`);
 }
-// ---- talks: { start, nodes: { id: { say: [lines], opts: [[words, next]], next, part, run } } }. Choices stand small at the bottom ----
+// ---- talks: { start, nodes: { id: { say: [lines], opts: [[words, next]], next, part, run, quiet: seconds before the first line } } }. Choices stand small at the bottom ----
 function talkOpen(person, tree, done) {
   Object.assign(TALK, { on: tree, person, done });
   for (const b of HUD.bubbles) if (b.person !== person) b.t = 0; // (who spoke round you stops: now it is you two)
@@ -187,6 +187,7 @@ function talkGo(id) {
   Object.assign(TALK, { node: n, id, page: -1, ready: false });
   if (TALK.on.part) TALK.on.part(n.part || id);
   if (n.run) n.run();
+  if (n.quiet) return void ((TALK.t = n.quiet), hudShow(el("said"), false)); // (nobody says anything for a moment)
   talkNext();
 }
 // the next line, or the choices when he has said it all

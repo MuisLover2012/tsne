@@ -87,7 +87,7 @@ const STORY = [
   },
   {
     id: "lift",
-    line: "Go down to the bar: the lift is at the end of the row",
+    line: () => (fact("row.job") === "refused" ? "You owe rent and you have no work. The lift down is at the end of the row" : "Go down to the bar: the lift is at the end of the row"),
     mark: () => val((spot("lift").call || {}).at),
     begin: () => fact("row.hob") && questScene("hobleave"),
     done: () => questInLift(0.3),
@@ -113,13 +113,21 @@ const STORY = [
   { id: "down", line: "", back: "well", done: () => PLACE.id !== "well" || PLACE.arrived() },
   {
     id: "well",
-    line: "Find the bar: a man in a hood wants a runner",
+    line: "Find the bar, and wait there for the man Hob told you about",
     mark: () => val(spot("bar").at),
     done: () => PLACE.id === "bar",
   },
+  // he isn't there yet: sit down and wait, or play a few hands; then he walks in (content/bar-life.js, barWait)
+  {
+    id: "wait",
+    line: () => (fact("bar.manIn") ? "The man in the hood has come in" : CARDS.on ? "Play a few hands: he will come" : BODY.pose ? "Wait for the man Hob told you about" : "Wait for the man: sit down at his table, or play a hand of cards"),
+    mark: () => (BODY.pose || CARDS.on || PLACE.id !== "bar" ? null : manWay()),
+    done: () => PLACE.id === "bar" && barCame(),
+  },
   {
     id: "bar",
-    line: "Sit down with the man in the hood",
+    line: () => (fact("story.manNo") ? "You're broke, and stuck on this ship. The man in the bar still needs a runner" : "Sit down with the man in the hood"),
+    begin: () => BODY.pose && QUEST.seated && delete BODY.pose.up, // (you sat waiting at his table: he begins)
     mark: () => manWay(),
     done: () => PLACE.id === "bar" && QUEST.seated,
   },
@@ -210,7 +218,7 @@ function questSit() {
   handFree(1);
   bodyPose([[0, e[0], e[1], e[2], BODY.yaw, BODY.pitch, 0], [1.0, c.out[0], f + 1.6, c.out[1], turn, -0.25, 0], [1.9, x, f + 1.38, z, turn, -0.3, 0], [2.5, x, f + 1.27, z, turn, -0.08, 0], [1e6, x, f + 1.27, z, turn, -0.08, 0]], null); // prettier-ignore
   BODY.pose.legs = [leg(0, [e[0], e[2]], 0.93, [e[0], e[2]]), leg(1.0, c.out, 0.92, c.out), leg(1.9, back, 0.56, foot), leg(2.5, back, 0.53, foot), leg(1e6, back, 0.53, foot)];
-  if (!QUEST.on) BODY.pose.up = questStand; // (no story to get you up again: you do it yourself)
+  if (!QUEST.on || QUEST.step === "wait") BODY.pose.up = questStand; // (no story to get you up again: you do it yourself)
   sfx("cloth", null, 0.7);
   worldAfter(2.6, () => (QUEST.seated = true));
 }
@@ -329,32 +337,6 @@ function questFront(m, hang, n, y) {
   if (far > -9) p[ax] = out * far;
   return p;
 }
-// where the cells lie in Hob's open hand, and what they are (a thing of 13), if he has them
-function questCells() {
-  const it = typeof SCENES !== "undefined" && SCENES.items && SCENES.items.cells;
-  return it && it.F && it.by ? it : null;
-}
-// take the cells out of Hob's open hand: your fingers close on them from above, and they come along in yours
-function questTake() {
-  const hob = hobMan(),
-    had = QUEST.cells,
-    it = questCells(),
-    top = it ? Math.max(...it.m.list.map(b => b.b[1])) : 0,
-    lies = it ? vec.add(it.F.p, it.F.y, top) : vec.add(hob ? hob.at : [BODY.x, 0, BODY.z], [0, 1.05, 0]); // (his hand sways: yours goes to where it is now)
-  bodyGaze(lies, 0.9);
-  QUEST.busy = "take";
-  useTouch({ at: lies, n: [0, 1, 0], form: "take", hold: 0.3, s: 1, time: 0.55 }, () => {
-    QUEST.cells += 5;
-    QUEST.showCells = 5;
-    sfx("pickup", null, 0.8);
-    if (it) (itemPut(it, [...it.F.p], 0), handsGrab(1, it.m));
-    questBeats([
-      [0.7, () => ((QUEST.busy = false), hob && say(hob, "Come back in one piece, kid.", 2.4))],
-      [0.75, () => ((HANDS.hold = null), it && (it.show = false))],
-    ]);
-  });
-  questBeats([[3, () => QUEST.busy && ((QUEST.busy = false), QUEST.cells < had + 5 && (QUEST.cells = had + 5))]]); // (whatever happens, he goes on)
-}
 // the lift goes down: a jolt, and in that moment you are in the Well's own car, high up its shaft (js/17-world.js)
 function questDown() {
   sfx("lift", null, 1);
@@ -410,7 +392,7 @@ function questUses() {
       go: questWash,
     });
   const chair = spot("man").chair;
-  if (chair) U.push({ at: chair.at, near: 1.8, say: () => (BODY.pose || WITH.on || manGone() ? "" : "Sit down with him"), go: questSit });
+  if (chair) U.push({ at: chair.at, near: 1.8, say: () => (BODY.pose || WITH.on || manGone() ? "" : barWaits() ? "Sit down and wait" : barCame() ? "Sit down with him" : ""), go: questSit });
   if (!lift.call) return;
   // its doors wait for people like every other door, only slower; they are shut until you call it
   for (const d of lift.doors) {

@@ -19,7 +19,7 @@ const path = require("path");
     const part = playPart;
     playPart = (...a) => {
       const r = part(...a);
-      factSet("tamo.shown", true);
+      factSet("tamo.asked", true);
       return r;
     };
     window.pick = t => {
@@ -140,12 +140,11 @@ const path = require("path");
   // ---- Tamo ----
   r = await p.evaluate(() => {
     // (he goes to his kettle now and then: here he stays at his hatch)
-    for (let i = 0; i < 300 && HEIST.mode !== "front"; i++) ((HEIST.stay = 0), S(0.2));
-    HEIST.next = 1e9;
+    for (let i = 0; i < 300 && HEIST.mode !== "front"; i++) S(0.2);
     gearPocket(true);
     gearGive("ring");
     gearGive("coat", 1, { hot: "hesk" });
-    bodyPlace(11.8, -7.75, -1.57, 0);
+    bodyPlace(23.6, -10.8, -1.57, 0);
     S(0.5);
     gearShow("coat");
     S(0.6);
@@ -199,7 +198,7 @@ const path = require("path");
   say(r, "kept in the save");
   r = await p.evaluate(() => {
     gearShow("shard") || gearGive("tin");
-    bodyPlace(11.8, -7.75, -1.57, 0);
+    bodyPlace(23.6, -10.8, -1.57, 0);
     BODY.pitch = -0.7;
     S(1);
     const t = performance.now();
@@ -282,7 +281,7 @@ const path = require("path");
     D.debt.tamo = 4;
     D.since = D.clock;
     QUEST.cells = 6;
-    bodyPlace(11.8, -7.75, -1.57, 0);
+    bodyPlace(23.6, -10.8, -1.57, 0);
     S(0.5);
     shopTalk("tamo");
     out.ask = pick("Leave");
@@ -313,7 +312,7 @@ const path = require("path");
     for (const b of Object.keys(BACKGROUNDS)) out[b] = of("you.from", b);
     factSet("you.from", from);
     factSet("walk.wanted", true);
-    bodyPlace(11.8, -7.75, -1.57, 0);
+    bodyPlace(23.6, -10.8, -1.57, 0);
     S(0.5);
     at("singer");
     usePress();

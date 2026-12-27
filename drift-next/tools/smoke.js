@@ -557,10 +557,10 @@ function playStory(o = {}) {
     const door = d => () => val(PLACE.uses.find(u => u.door === PLACE.doors[d]).at);
     // his questions, then "come back with a gun"; the gun on his table, and he comes along (every answer: tools/choices.js)
     const hear = step => {
-      until("the man to speak", 20, () => TALK.on);
+      until("the man to speak", 75, () => TALK.on);
       for (let i = 0; i < 40 && is(step); i++) {
         until("the man to go on talking", 30, () => (TALK.on && TALK.ready) || !is(step));
-        const O = TALK.on ? TALK.opts.filter(o => !/^(Get up and|Give me a)/.test(o[0])) : [];
+        const O = TALK.on ? TALK.opts.filter(o => !/^(Get up and|Give me a|No\. Find)/.test(o[0])) : [];
         if (TALK.on) talkPick(TALK.opts.indexOf(O[Math.min(pick, O.length - 1)]));
         wait(0.2);
       }
@@ -614,7 +614,7 @@ function playStory(o = {}) {
     wait(1.2);
     go([2.1, 10.3]);
     useAt(door("street"), "the porch's other door");
-    until("the bar", 12, () => is("bar") && PLACE.doors.street.open > 0.9);
+    until("the bar", 12, () => (is("wait") || is("bar")) && PLACE.doors.street.open > 0.9);
     go([2.1, 8.2], [4.1, 7.1]);
     if (o.back) {
       // turn round, and all the way back to Berth Row
@@ -667,44 +667,31 @@ function playStory(o = {}) {
     if (!fact("story.asked.keeper") || !fact("story.knows.pawn")) fail("she told you, and you don't know it");
     task(/ask Tamo/);
     toWell();
-    go([11.1, -4.9], [11.7, -7.75]);
+    go([11.1, -4.9], [11.1, -6.9], [14.2, -7.0], [16.2, -7.6], [21.7, -8.4], [23.6, -10.8]);
     const mark = questMark();
-    if (!mark || Math.hypot(mark[0] - 11.7, mark[2] + 8.6) > 1.5) fail("the marker is not at Tamo's hatch: " + mark);
-    until("Tamo at his hatch", 60, () => PLACE.uses.some(u => u.name === "Tamo" && val(u.say)));
+    if (!mark || Math.hypot(mark[0] - 24, mark[2] + 11.75) > 1.5) fail("the marker is not at Tamo's counter: " + mark);
+    until("Tamo at his counter", 60, () => PLACE.uses.some(u => u.name === "Tamo" && val(u.say)));
     useAt(row("Tamo"), "Tamo");
     said("I need a gun");
-    until("the lever", 25, () => TAMO.act);
-    task(/lever/);
-    PLAYTEST.look(11.38, 1.3, -8.75);
-    wait(0.5);
-    T.keys(["KeyE"]);
-    until("the chain", 8, () => TAMO.step === "run");
-    T.keys([]);
-    // paid for, at half (coming by the money: tools/journey.js), or with his secret
-    if (pick) storyKnow("secret", "hale");
-    else QUEST.cells = Math.max(QUEST.cells, 15);
-    if (pick) said("You tell the guards");
-    else (said("I have to free it"), said("Here are fifteen"));
-    until("Tamo to lead the way", 12, () => TAMO.lead >= 1);
-    task(/Follow Tamo/);
-    go([14.45, -7.9], [14.45, -9.4], [13.65, -10.2], [13.65, -11.6], [12.6, -12.7]);
-    until("the way down", 30, () => PWELL.on);
-    log.push("down with him");
-    wait(3);
+    // paid for (coming by the money: tools/journey.js), or with the letter from his store (tools/heist.js plays the ways down there)
+    if (pick) factSet("heist.letter", true);
+    else QUEST.cells = Math.max(QUEST.cells, 30);
+    said("Let me think");
+    until("the end of that talk", 9, () => !TALK.on);
+    task(/Get the gun/);
+    useAt(row("Tamo"), "Tamo, again");
+    said(pick ? "I found this letter" : "Here are thirty");
+    until("the deal", 9, () => fact("tamo.won"));
+    wait(0.2);
+    task(/coming up/);
     if (is("show")) fail("the story thinks you have the gun already");
-    // (what happens below is played by tools/grand-pledge.js: here only what it leaves behind)
-    PWELL.on = false;
-    (factSet("pledge.tamo", "helped"), factSet("pledge.sethe", "friend"), (PLEDGE.end = "yours"));
-    pledgeArrived();
+    until("the gun on the counter", 60, () => SCENES.items.tackgun.show && !SCENES.items.tackgun.by);
     wait(1);
-    T.keys(["KeyE"]);
-    until("the shutter up", 20, () => !PWELL.up || PWELL.up.S.up > 0.93);
-    T.keys([]);
-    go([11.75, -13.5]);
+    useAt(() => [23.14, 1.02, -11.81], "your gun");
     until("the way back to him", 6, () => is("show"));
-    if (!gearHas("tack") || fact("heist.gun") !== (pick ? "secret" : "bought")) fail(`up again with ${storyGun() || "no gun"}, by ${fact("heist.gun")}`);
-    go([12.6, -12.7], [13.65, -11.6], [13.65, -10.2], [14.45, -9.4], [14.45, -7.9], [11.1, -7.4], [11.1, -4.9]);
-    log.push("up with the gun, and back to the bar");
+    if (!gearHas("tack") || fact("heist.gun") !== (pick ? "secret" : "bought")) fail(`you have ${storyGun() || "no gun"}, by ${fact("heist.gun")}`);
+    go([21.7, -8.4], [16.2, -7.6], [14.2, -7.0], [11.1, -6.9], [11.1, -4.9]);
+    log.push("the gun, and back to the bar");
     toBar();
     useAt(() => spot("man").chair.at, "the chair, with a gun");
     hear("lay");

@@ -33,21 +33,21 @@ function tools() {
 }
 const TESTS = {
   "before the gun has done its work nobody sells one"() {
-    begin("well", [11.6, -7.6, -1.57], { "story.gunWanted": true, "tamo.jam": true });
+    begin("well", [23.6, -10.8, -1.57], { "story.gunWanted": true, "tamo.asked": true });
     const L = shelf("tamo");
     return [L.includes("tack") && !L.some(t => t.startsWith("arm.")), L];
   },
   "afterwards Tamo and Hesk do; forbidden ones only for who he trusts"() {
-    begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
+    begin("well", [23.6, -10.8, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
     const bad = L => L.some(t => ARM_BANNED.includes((THINGS[t] || {}).arm)), a = shelf("tamo"); // prettier-ignore
-    begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought", "raid.crate": true });
+    begin("well", [23.6, -10.8, -1.57], { "story.gunShown": true, "heist.gun": "bought", "raid.crate": true });
     const b = shelf("tamo");
     begin("well", [49.2, 19.8, 1.57], { "story.gunShown": true });
     const c = shelf("hesk");
     return [a.some(t => t.startsWith("arm.")) && !bad(a) && bad(b) && c.some(t => t.startsWith("arm.")) && !bad(c), a, b, c];
   },
   "a weapon is bought, and is worth less when sold again"() {
-    begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
+    begin("well", [23.6, -10.8, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
     shelf("tamo");
     const r = TRADE.his.find(r => r.thing.startsWith("arm.") && !r.aside), id = r.thing; // prettier-ignore
     tradePut(r);
@@ -58,7 +58,7 @@ const TESTS = {
     return [gearHas(id) === 1 && m && !m.no && m.base < r.full, id, r.full, m && m.base, QUEST.cells];
   },
   "each keeper has one gun of their own: put aside for some cells, half the price for a favour"() {
-    begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
+    begin("well", [23.6, -10.8, -1.57], { "story.gunShown": true, "heist.gun": "bought" });
     shelf("tamo");
     const r = TRADE.his.find(r => r.aside), full = r.full; // prettier-ignore
     QUEST.cells = 20;
@@ -76,7 +76,7 @@ const TESTS = {
     return [left === 0 && then === full - 12 && kind < then / 1.8, full, left, then, kind];
   },
   "three buttons: pay, offer less, use something; after three tries the price stands"() {
-    begin("well", [11.6, -7.6, -1.57], { "story.gunShown": true, "heist.gun": "bought", "you.from": "hauler" });
+    begin("well", [23.6, -10.8, -1.57], { "story.gunShown": true, "heist.gun": "bought", "you.from": "hauler" });
     gearGive("ring", 1, { quiet: true });
     shelf("tamo");
     const D = TRADE.on, r = TRADE.his.find(r => r.full > 15 && !r.aside), names = () => TRADE.strip.map(r => r.name + (r.off ? " (off)" : "")).join(); // prettier-ignore
@@ -103,7 +103,7 @@ const TESTS = {
     ]; // prettier-ignore
   },
   "a gun the law took before he saw it can be had again"() {
-    begin("well", [11.6, -7.6, -1.57], { "story.gunWanted": true, "heist.gun": "stolen" });
+    begin("well", [23.6, -10.8, -1.57], { "story.gunWanted": true, "tamo.asked": true, "heist.gun": "stolen" });
     const n = shelf("tamo").filter(t => t === "tack").length, r = TRADE.his.find(r => r.thing === "tack") || {}; // (once, and as his own ware: not as an ordinary one beside it)
     return [n === 1 && !!r.gun && r.full === 15 && (gearGive("arm.skip"), storyGun()) === "arm.skip", n, r.full, storyGun()];
   },

@@ -27,15 +27,6 @@ const AD_MEETS = {
     loose: "Cut her loose. She never made the end of the lane. Write that.",
     them: "the guards, and whoever lends them that ship",
   },
-  // you looked into the package, and it calls
-  raiders: {
-    quiet: "It has been awake since you opened it. I think it's calling somebody.",
-    big: "So that's who it was calling.",
-    come: "Hush. Hear it? Under his coat. It's glad to see us.",
-    take: "Carefully. It wakes up when you shout. Bring him with it, it's used to him.",
-    loose: "Leave the wreck. Nothing in it ticks any more.",
-    them: "the ones who heard it",
-  },
   // nobody named you, nobody named him
   nobody: {
     cast: ["gfront", "lead", "grab"],
