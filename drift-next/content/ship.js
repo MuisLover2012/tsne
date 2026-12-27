@@ -1,10 +1,13 @@
 // ===== your ship: an old courier, forty years of repairs. The helm in front, the hold where you live behind it. Bow to the east. Metres =====
 //   x -6.2 .. -0.2  the hold (z -2.1..2.1, 2.4 high): bunk in the stern, stove and table to the south, the side hatch (z 2.2), a slot of window north
-//   x 0 .. 2.9      the helm (z -1.6..1.6, 2.15 high): the seat at (1.02, 0), sticks at (1.8, 0.25) and (1.8, -0.25), one wide window all round
+//   x 0 .. 2.9      the helm (z -1.6..1.6, 2.15 high): the seat at (1.02, 0), stick and throttle at (1.75, +-0.31), one wide window all round
 // Space stands behind the glass (js/30-space.js). The same ship is the place "ship" (you walk) and "flight" (you sit, and they come).
 const HELM_EYE = [1.2, 1.31, 0], // the pilot's eyes
-  HELM_STICK = [1.8, 0.75, 0.25],
-  HELM_LEVER = [1.8, 0.75, -0.25],
+  HELM_STICK = [1.78, 0.913, 0.332], // where the flight stick pivots, and the throttle (their grips are HELM_ARM above, leaned)
+  HELM_LEVER = [1.763, 0.911, -0.324],
+  HELM_ARM = 0.18, // from a pivot up to the middle of its grip
+  // how each rests: turned in, raked toward you, leaned to the middle
+  HELM_REST = { stick: { at: HELM_STICK, yaw: -0.12, pitch: 0.17, roll: 0.12 }, lever: { at: HELM_LEVER, yaw: 0.08, pitch: 0.07, roll: -0.08 } }, // prettier-ignore
   GLASS_LEAN = 0.503, // how far the front glass leans back (radians)
   GLASS_FOOT = [2.9, 0.79, 0], // the middle of its lower edge
   RADAR = { at: [2.3, 0.99, 0], r: 0.165, tilt: 0.3 }; // the picture that floats over the desk
@@ -108,14 +111,10 @@ function* shipSteps(o = {}) {
     r.box(2.3, 0, -1.55, 2.86, 0.645, 1.55, INK, { wear: 0.5 });
     r.box(2.24, 0, -1.5, 2.3, 0.09, 1.5, BRASS, { wear: 1 });
     for (const z of [-1.12, -0.56, 0, 0.56, 1.12]) r.box(2.285, 0.12, z - 0.004, 2.302, 0.58, z + 0.004, BRASS, { wear: 1, solid: false });
-    // your controls grow out of two thin arms; pedals; the seat
-    for (const p of [HELM_STICK, HELM_LEVER]) {
-      r.box(p[0] - 0.02, 0.665, p[2] - 0.02, 2.36, 0.69, p[2] + 0.02, INK, { wear: 1 });
-      r.box(p[0] + 0.02, 0.6905, p[2] - 0.002, 2.24, 0.693, p[2] + 0.002, [0.35, 0.85, 0.95], { glow: 0.03, solid: false, lampless: true });
-      r.box(p[0] - 0.034, 0.66, p[2] - 0.034, p[0] + 0.034, 0.7, p[2] + 0.034, BRASS, { wear: 1, solid: false });
-      r.box(p[0] - 0.02, 0.7, p[2] - 0.02, p[0] + 0.02, 0.75, p[2] + 0.02, BLACK, { kind: "rubber", solid: false });
-      r.box(1.9, 0.02, p[2] * 0.6 - 0.06, 1.93, 0.24, p[2] * 0.6 + 0.06, [0.4, 0.38, 0.38], { turn: [0, 0, -0.5], wear: 1, solid: false }); // prettier-ignore
-      r.box(1.9, 0, p[2] * 0.6 - 0.015, 2.3, 0.05, p[2] * 0.6 + 0.015, 15, S);
+    // pedals; the seat (your controls, and the thin arms they grow out of, are movers: below)
+    for (const q of [-0.15, 0.15]) {
+      r.box(1.9, 0.02, q - 0.06, 1.93, 0.24, q + 0.06, [0.4, 0.38, 0.38], { turn: [0, 0, -0.5], wear: 1, solid: false }); // prettier-ignore
+      r.box(1.9, 0, q - 0.015, 2.3, 0.05, q + 0.015, 15, S);
     }
     r.box(0.86, 0, -0.1, 1.12, 0.43, 0.1, INK, { wear: 0.9 });
     r.box(0.62, 0.43, -0.245, 1.26, 0.49, 0.245, SLATE, { wear: 0.9 });
@@ -244,13 +243,75 @@ function* shipSteps(o = {}) {
     glow = (m, x0, y0, z0, x1, y1, z1, c, g = 0.045) => m.box(x0, y0, z0, x1, y1, z1, c, { glow: g, solid: false, lampless: true }),
     stick = part("stick", HELM_STICK),
     lever = part("lever", HELM_LEVER);
-  for (const m of [stick, lever]) {
-    m.box(-0.011, 0, -0.011, 0.011, 0.13, 0.011, [0.62, 0.42, 0.2], S);
-    m.box(-0.022, 0.12, -0.018, 0.02, 0.25, 0.018, [0.08, 0.085, 0.12], { kind: "rubber", solid: false });
-    m.box(-0.018, 0.12, -0.022, 0.016, 0.25, 0.022, [0.08, 0.085, 0.12], { kind: "rubber", solid: false });
-    m.box(-0.024, 0.25, -0.022, 0.024, 0.262, 0.022, [0.62, 0.42, 0.2], { solid: false, wear: 1 });
-    glow(m, -0.012, 0.262, -0.012, 0.012, 0.285, 0.012, m === stick ? [1, 0.42, 0.15] : [0.35, 0.85, 0.95], 0.09);
-  }
+  // the two thin arms your controls grow out of, and what stands on them (movers: on a narrow screen they draw together, 31-flight)
+  const posts = [HELM_STICK, HELM_LEVER].map(p => {
+    const m = part("post", [0, 0, 0]),
+      [x, y, z] = p,
+      o = { wear: 1, solid: false },
+      rubber = { kind: "rubber", solid: false },
+      BRASS = [0.62, 0.42, 0.2],
+      INK = [0.15, 0.16, 0.22];
+    m.box(x - 0.02, 0.665, z - 0.02, 2.36, 0.69, z + 0.02, INK, o);
+    glow(m, x + 0.035, 0.6905, z - 0.002, 2.24, 0.693, z + 0.002, [0.35, 0.85, 0.95], 0.03);
+    m.box(x - 0.036, 0.66, z - 0.036, x + 0.036, 0.705, z + 0.036, BRASS, o);
+    m.box(x - 0.024, 0.7, z - 0.024, x + 0.024, y - 0.045, z + 0.024, INK, o);
+    m.box(x - 0.028, 0.74, z - 0.028, x + 0.028, 0.756, z + 0.028, BRASS, o);
+    if (p === HELM_STICK) {
+      // a brass cup and a rubber boot round the foot of the stick
+      m.box(x - 0.032, y - 0.05, z - 0.032, x + 0.032, y - 0.03, z + 0.032, BRASS, o);
+      m.box(x - 0.026, y - 0.03, z - 0.026, x + 0.026, y - 0.016, z + 0.026, BLACK, rubber);
+      m.box(x - 0.021, y - 0.016, z - 0.021, x + 0.021, y - 0.004, z + 0.021, BLACK, rubber);
+    } else {
+      // the slotted brass block the throttle runs in
+      m.box(x - 0.062, y - 0.05, z - 0.03, x + 0.062, y - 0.034, z + 0.03, INK, o);
+      for (const s of [-1, 1]) {
+        m.box(x - 0.062, y - 0.034, z + s * 0.012, x + 0.062, y - 0.008, z + s * 0.03, BRASS, o);
+        m.box(x + s * 0.05, y - 0.034, z - 0.012, x + s * 0.062, y - 0.008, z + 0.012, BRASS, o);
+        m.box(x + s * 0.053 - 0.003, y - 0.008, z - 0.022, x + s * 0.053 + 0.003, y - 0.006, z - 0.016, BLACK, { solid: false });
+      }
+      m.box(x - 0.05, y - 0.034, z - 0.012, x + 0.05, y - 0.031, z + 0.012, BLACK, { solid: false });
+    }
+    return m;
+  });
+  // the grips, each about its own middle (x ahead, y up it, z right), its pivot HELM_ARM below. The trigger and the thumbs' buttons move
+  const trigger = part("trigger", HELM_STICK),
+    stickTop = part("button", HELM_STICK),
+    leverTop = part("button", HELM_LEVER),
+    BR = [0.62, 0.42, 0.2],
+    RUB = [0.075, 0.078, 0.11],
+    DK = [0.15, 0.16, 0.22],
+    P = HELM_ARM,
+    // a round-ish length: two crossed boxes, r thick (ahead) and q (across), x0 ahead of the middle
+    rod = (m, y0, y1, r, q, c, o = { kind: "rubber" }, x0 = 0) => {
+      m.box(x0 - r, y0, -q * 0.7, x0 + r, y1, q * 0.7, c, { solid: false, ...o });
+      m.box(x0 - r * 0.7, y0, -q, x0 + r * 0.7, y1, q, c, { solid: false, ...o });
+    },
+    brass = { wear: 1 };
+  // the flight stick: ball, neck, brass collar, a rest flared under your little finger, a ribbed rubber grip, a brass-bound head
+  rod(stick, -P - 0.01, -P + 0.012, 0.018, 0.018, BR, brass);
+  rod(stick, -P, -0.07, 0.012, 0.012, DK, { wear: 1 });
+  rod(stick, -0.092, -0.064, 0.02, 0.02, BR, brass);
+  rod(stick, -0.064, -0.055, 0.028, 0.027, BR, brass, 0.002);
+  rod(stick, -0.055, -0.0465, 0.035, 0.031, RUB, undefined, 0.004);
+  rod(stick, -0.047, 0.045, 0.019, 0.019, RUB);
+  for (const y of [-0.04, -0.022, -0.004]) stick.box(-0.0205, y, -0.008, -0.018, y + 0.006, 0.008, DK, { solid: false });
+  rod(stick, 0.043, 0.05, 0.022, 0.021, BR, brass, -0.002);
+  rod(stick, 0.05, 0.058, 0.02, 0.019, DK, { wear: 1 }, -0.004);
+  stick.box(0.016, 0.04, -0.006, 0.024, 0.047, 0.006, DK, { solid: false }); // (what the trigger hangs from)
+  trigger.box(0.0215, 0.016, -0.0045, 0.029, 0.042, 0.0045, BR, { solid: false, wear: 1 });
+  trigger.box(0.0245, 0.012, -0.0045, 0.033, 0.019, 0.0045, BR, { solid: false, wear: 1 });
+  glow(stickTop, -0.012, 0.056, -0.009, 0.008, 0.064, 0.009, [1, 0.42, 0.15], 0.09);
+  // the throttle: a flat brass shaft through the slot, a thicker grip with two brass bands, a lit top
+  stick.held = lever.held = false;
+  lever.box(-0.014, -P - 0.012, -0.0065, 0.014, -0.068, 0.0065, BR, { solid: false, wear: 1 });
+  rod(lever, -0.082, -0.062, 0.022, 0.022, DK, { wear: 1 });
+  rod(lever, -0.062, -0.0465, 0.033, 0.032, BR, brass);
+  rod(lever, -0.047, 0.045, 0.0235, 0.0235, RUB);
+  for (const y of [-0.046, 0.04]) rod(lever, y, y + 0.006, 0.0247, 0.0247, BR, brass);
+  rod(lever, 0.046, 0.058, 0.024, 0.023, DK, { wear: 1 }, -0.002);
+  glow(lever, 0.012, 0.05, -0.016, 0.0225, 0.0585, 0.016, [0.35, 0.85, 0.95], 0.05);
+  glow(leverTop, -0.013, 0.056, -0.01, 0.009, 0.064, 0.01, [0.35, 0.85, 0.95], 0.09);
+  helmControls({ stick, lever, trigger, stickTop, leverTop, posts });
   // the desk's three leaves. Each lies in its own frame: x up its slope, z across it, y out of the glass
   const leaf = (x, y, z, yaw, tilt, w) => {
       const m = part("leaf", [x, y, z]);
@@ -315,7 +376,7 @@ function* shipSteps(o = {}) {
   // the storm plates over all her windows, shut while she is berthed: shutters(1) shut, (0) gone up
   const plates2 = o.shutters ? shipShutters(helm, hold, movers) : null;
   yield;
-  const kit = { berth, lock, crawl, shutters: plates2, ticks, helm, hold, stick, lever, plates, shield, power, dish, bowl, right, blips, cracks, flap, sparkL, sparkR, smoke, puffs: helm.fx.filter(m => m.name === "steam"), cabin, desk, sun, red, burst }; // prettier-ignore
+  const kit = { berth, lock, crawl, shutters: plates2, ticks, helm, hold, stick, lever, trigger, stickTop, leverTop, posts, plates, shield, power, dish, bowl, right, blips, cracks, flap, sparkL, sparkR, smoke, puffs: helm.fx.filter(m => m.name === "steam"), cabin, desk, sun, red, burst }; // prettier-ignore
   return {
     name: "Your ship",
     rooms: [helm, hold],

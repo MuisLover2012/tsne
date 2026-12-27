@@ -284,6 +284,32 @@ function carvedUnder(x, w, W, y) {
     carvedFinger([[x + 0.004, y - 0.02, -W - 0.012], [x + 0.045, y - 0.001, -W - 0.012], [x + 0.092, y + 0.006, -W - 0.0098]], 0.0122, 0.009), // prettier-ignore
   ];
 }
+// the pilot's two grips (content/ship.js builds them): which hand, how thick, and whether the forefinger has a trigger to pull
+const HELM_GRIPS = { stick: { s: 1, r: 0.019, trigger: true }, lever: { s: -1, r: 0.0235, trigger: false } };
+// where the wrist of a hand on a grip r thick is, from the grip's middle: [ahead, up the grip, out to the hand's own side]
+const helmWrist = r => [-0.078, -0.012, 0.021 + r];
+// the hand round a pilot's grip: thumb on top, forefinger in front, three fingers round it. Parts are given as (ahead, up, out) from the
+// grip's middle and turned into the palm's own axes (x ahead, y out, z down the grip for the right hand, up it for the left).
+// pull: the trigger is squeezed; press: the thumb's button is down
+function carvedGrip({ s, r, trigger }, pull, press) {
+  const w = helmWrist(r), k = r - 0.019, d = r + 0.0093, // prettier-ignore
+    P = (x, y, o) => [x - w[0], o - w[2], -s * (y - w[1])],
+    Q = (x, y, o) => P(x, y, o + k),
+    ring = (a, y, q = d) => P(q * Math.cos((a * Math.PI) / 180), y, q * Math.sin((a * Math.PI) / 180)),
+    at = [0, 0, 0],
+    Y = [0.0065, -0.0145, -0.0355],
+    knuckles = [0.029, ...Y].map(y => ring(70, y, d + 0.003)),
+    front = trigger ? r + 0.0195 - pull * 0.006 : r + 0.0088;
+  return [
+    { ...carvedBack(at, knuckles, 0.019, [[at, Q(-0.048, 0, 0.036), 0.018, 0.017], [Q(-0.048, 0, 0.036), Q(-0.006, -0.006, 0.035), 0.017, 0.014], [Q(-0.05, 0.022, 0.03), Q(-0.008, 0.028, 0.032), 0.015, 0.012], [at, Q(-0.042, -0.028, 0.024), 0.018, 0.018], [Q(-0.042, -0.028, 0.024), Q(-0.01, -0.036, 0.03), 0.016, 0.012]]), band: s < 0 ? 0.04 : 0 }, // prettier-ignore
+    carvedFinger([knuckles[0], P(r + 0.012, 0.031, r), P(front, 0.029, 0.004), P(front - (trigger ? 0.004 : 0.003), 0.028, -0.012)]),
+    ...Y.map((y, i) => carvedFinger([knuckles[i + 1], ring(28, y), ring(-22, y), ring(-70, y), ...(i < 2 ? [ring(-105, y)] : [])])),
+    { ...carvedFinger([Q(-0.052, 0.024, 0.03), Q(-0.036, 0.055, 0.022), P(-0.02, 0.071 - press * 0.004, 0.008), P(-0.002, 0.0725 - press * 0.0045, -0.001)], 0.0125, 0.0092), root: null, nail: [0.3, 0, -s * 0.95] }, // prettier-ignore
+  ];
+}
+// (one shape for each way the fingers of a grip can be: its name, then 0 or 1 for the trigger and for the thumb)
+for (const [n, G] of Object.entries(HELM_GRIPS))
+  for (let pull = 0; pull < (G.trigger ? 2 : 1); pull++) for (let press = 0; press < 2; press++) CARVED[n + pull + press] = [G.s, () => carvedGrip(G, pull, press), true]; // prettier-ignore
 // a hand held in one of the FORMS, in the palm's own axes: every way your hand is shown when it is not round one of the things above
 for (const n in FORMS) CARVED[n] = [0, s => carvedForm(FORMS[n], s)];
 function carvedForm(F, s) {
@@ -380,7 +406,7 @@ function handsBuild(room) {
     for (const n of ["up", "fore", "palm", "t0", "t1", "t2", ...F4.flat()]) frames[n] = frameKept();
     for (const w in WEARS) for (const n of ["up", "fore"]) Object.assign(add(n + ":" + w), { frame: frames[n], wear: w, ghost: n === "up" ? -2 : 0 }); // (in a mirror your upper arms are those of 08c, that sit in your shoulders)
     Object.assign(add("wrist"), { frame: frames.fore, wear: "" });
-    for (const n in CARVED) if (CARVED[n][0] !== -s) Object.assign(add(n), { frame: CARVED[n][0] ? GUN.G : frames.palm, wear: "", shape: n }); // prettier-ignore
+    for (const n in CARVED) if (CARVED[n][0] !== -s) Object.assign(add(n), { frame: CARVED[n][0] && !CARVED[n][2] ? GUN.G : frames.palm, wear: "", shape: n }); // prettier-ignore
     handsShape(parts, s);
     HANDS.arms[s] = { s, shape: "", parts, list: Object.values(parts), frames, k: 0, speed: 0, goal: null, from: null, last: poseKept(), has: false, short: 0 };
   }
@@ -791,7 +817,7 @@ function handsPlace(cam) {
     for (let i = 0; i < 3; i++) ((F.up.p[i] = el[i] + F.up.y[i] * ARM.up * long), (F.up.y[i] *= long));
     frameTo(F.fore, handFrame(el, vec.sub(pose.f.p, el), pose.f.y));
     handParts(F, pose.f, s, pose.curl, pose.thumb);
-    h.shape = (h.goal && h.goal.form === "grip" && h.k > 0.8 && carvedFor(h.goal.rod || GRIP_ROD)) || (h.goal && h.k >= 1 && h.goal.carved) || formNear(pose, h.shape); // a hand carved round its thing, or the nearest form
+    h.shape = (h.goal && h.goal.form === "grip" && h.k > 0.8 && carvedFor(h.goal.rod || GRIP_ROD)) || (h.goal && h.k >= (h.goal.soon || 1) && h.goal.carved) || formNear(pose, h.shape); // a hand carved round its thing, or the nearest form
     for (let i = 0; i < h.list.length; i++) {
       const m = h.list[i];
       m.room = room;

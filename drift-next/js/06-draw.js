@@ -767,7 +767,7 @@ function partWrite(m, r) {
   d[o + 27] = 1;
   d[o + 24] = m.baked ? 1 : 0;
   d[o + 25] = r ? r.id : 0;
-  d[o + 26] = m === HANDS.drawn ? -1 : m.ghost || 0; // (1: only seen in mirrors, 2: only its shadow is there; -2: never in mirrors; 08d. -1: held, drawn among your hands)
+  d[o + 26] = m === HANDS.drawn || m.held ? -1 : m.ghost || 0; // (1: only seen in mirrors, 2: only its shadow is there; -2: never in mirrors; 08d. -1: held, drawn among your hands)
 }
 // send the lists that changed to the card, before anything is drawn with them, and put a ball round each group
 function groupsSend() {

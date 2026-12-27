@@ -88,6 +88,7 @@ Every row can be used by hand: `PLACE.uses.push(whoTake(p, {...}))`. In talks: `
 - **Held things you look at for long**: give the goal `carved: "name"` and the hand carved for it shows once it arrived (guns: `grip`, `cup`, `bar`, `under`, `underN`, in the gun's own axes; rods and bottles: `carvedFor(thickness)`).
   Without `carved`, the carved form of `FORMS` nearest to the pose is shown. So a new hold needs a row in `FORMS` only if none there fits.
 - `FINGERS` is [x, z, three lengths] now.
+- **The pilot's grips** (flight stick, throttle): their hands are `carvedGrip` with the `HELM_GRIPS` table (one shape for each trigger and thumb state); `helmControls` (31-flight) poses the movers from `HELM.ctl` and writes each hand's pose from its control. A mover with `held = true` is drawn among your hands, so fingers go round it.
 - **Your look (for Who)**: `ownLook({ skin, sleeve, cuff, glove, open, build, dirt, mark })` changes hands, sleeves and body at once, in play. `skin`: a name in `SKINS`, "rrggbb" or
   [r, g, b]; `glove`: null or a colour, `open: true` leaves the fingertips bare; `build`: 0.9 to 1.15, how thick hands and arms are; `mark`: "band", "scar" or null. Now: `OWN`.
   `ownLook({...}, false)` leaves the body for later (quick: for a slider while it moves).
