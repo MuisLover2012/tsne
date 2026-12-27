@@ -224,7 +224,7 @@ const watchWallTalk = J => ({
   start: "a",
   nodes: {
     a: {
-      say: ["I heard him, through the wall. Eleven days.", "We made something for the guards, once. It finds people behind walls."],
+      say: ["I heard him, through the wall. Eleven days.", "I worked for the guards, once. I made it easier to find people behind walls."],
       opts: [
         ["So you helped them find him", "kill", () => (J.d.friend = -1)],
         ["You couldn't have known", "soft"],

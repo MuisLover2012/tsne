@@ -38,7 +38,7 @@ const over = setTimeout(() => (console.log("film: too long, stopped"), b && b.cl
     await p.evaluate(
       ([scene, place, as, hold, FINE]) => {
         const E = eval; // (what the page's own names mean)
-        window.FILM = { t: 0, shot: "", said: [], scene: null, n: 0 };
+        window.FILMING = { t: 0, shot: "", said: [], scene: null, n: 0 };
         if (as && typeof whoFrom === "function") factSet("you.from", as);
         document.getElementById("start").hidden = true;
         if (place) (playPart(place), PLACE.id !== place && console.error("no place " + place));
@@ -50,7 +50,7 @@ const over = setTimeout(() => (console.log("film: too long, stopped"), b && b.cl
         }
         if (!PLAYING) playGo();
         const keys = hold.split(" ").filter(Boolean).map(k => (k.length === 1 ? "Key" + k.toUpperCase() : k)); // prettier-ignore
-        FILM.go = secs => {
+        FILMING.go = secs => {
           for (let t = 0; t < secs - 1e-6; t += FINE) {
             const dt = Math.min(FINE, secs - t);
             if (!PLAYING) playGo(); // (a page in the back goes to its menu)
@@ -58,27 +58,27 @@ const over = setTimeout(() => (console.log("film: too long, stopped"), b && b.cl
             time += dt;
             frameDt = dt;
             tick(dt);
-            FILM.t += dt;
+            FILMING.t += dt;
             // (hands, prompts and the figure go with every step, as when they are drawn)
             const cam = bodyCam(1);
             useLook(cam);
             handsPlace(cam);
             selfPlace(cam);
             const S = STAGE.on, id = S ? (S.id || "scene") + " shot " + STAGE.i : ""; // prettier-ignore
-            if (id !== FILM.shot) {
+            if (id !== FILMING.shot) {
               const c = S && (S.shots || [])[STAGE.i];
-              FILM.said.push(`${FILM.t.toFixed(1)} s  ${id ? `${id}${c ? ` (${c.t} s${c.eyes ? ", your own eyes" : ""})` : ""} in ${PLACE.id}` : "your own eyes again"}`);
-              FILM.shot = id;
-              if (S) FILM.n++;
+              FILMING.said.push(`${FILMING.t.toFixed(1)} s  ${id ? `${id}${c ? ` (${c.t} s${c.eyes ? ", your own eyes" : ""})` : ""} in ${PLACE.id}` : "your own eyes again"}`);
+              FILMING.shot = id;
+              if (S) FILMING.n++;
             }
           }
-          return FILM.said.splice(0);
+          return FILMING.said.splice(0);
         };
-        FILM.draw = lab => {
+        FILMING.draw = lab => {
           drawNow();
           let e = document.getElementById("filmlab");
           if (!e) ((e = document.body.appendChild(document.createElement("div"))), (e.id = "filmlab"), (e.style = "position:fixed;right:6px;top:4px;font:12px monospace;color:#fff;text-shadow:0 0 3px #000;z-index:99"));
-          e.textContent = lab ? `${FILM.t.toFixed(1)} s ${FILM.shot}` : "";
+          e.textContent = lab ? `${FILMING.t.toFixed(1)} s ${FILMING.shot}` : "";
         };
       },
       [scene, place, as, hold, mp4 || fine ? 1 / 60 : 1 / 30],
@@ -87,7 +87,7 @@ const over = setTimeout(() => (console.log("film: too long, stopped"), b && b.cl
     await p.evaluate(css => {
       const out = document.createElement("canvas"), c = out.getContext("2d"); // prettier-ignore
       // the 3D, and over it all that stands on the page, as a picture inside a picture (nothing waits for the screen that way)
-      FILM.paint = async words => {
+      FILMING.paint = async words => {
         ((out.width = innerWidth), (out.height = innerHeight), (c.imageSmoothingEnabled = false));
         drawNow();
         const r = cv.getBoundingClientRect();
@@ -109,7 +109,7 @@ const over = setTimeout(() => (console.log("film: too long, stopped"), b && b.cl
     const go = async to => {
       while (t < to - 1e-6) {
         const next = does.length && does[0][0] <= to ? Math.max(t, does[0][0]) : to, n = Math.min(next, t + 2); // prettier-ignore
-        if (n > t) for (const l of await p.evaluate(s => FILM.go(s), n - t)) console.log(l);
+        if (n > t) for (const l of await p.evaluate(s => FILMING.go(s), n - t)) console.log(l);
         t = n;
         while (does.length && does[0][0] <= t + 1e-6) await p.evaluate(x => void (0, eval)(x), does.shift()[1]);
       }
@@ -137,12 +137,12 @@ const over = setTimeout(() => (console.log("film: too long, stopped"), b && b.cl
     for (let i = 0; i < n; i++) {
       await go(start + (i + (mp4 ? 0 : 0.5)) * step);
       if (only) continue;
-      await p.evaluate(l => FILM.draw(l), !mp4);
+      await p.evaluate(l => FILMING.draw(l), !mp4);
       const file = path.join(dir, String(shots++).padStart(5, "0") + ".jpg");
-      fs.writeFileSync(file, real ? await shoot() : Buffer.from((await p.evaluate(w => FILM.paint(w), !cut)).split(",")[1], "base64"));
+      fs.writeFileSync(file, real ? await shoot() : Buffer.from((await p.evaluate(w => FILMING.paint(w), !cut)).split(",")[1], "base64"));
     }
     await go(start + most);
-    console.log(await p.evaluate(() => `end: ${FILM.t.toFixed(1)} s, place ${PLACE.id}, you at ${[BODY.x, BODY.y, BODY.z].map(n => n.toFixed(2))}, scene ${STAGE.on ? "still on: " + (STAGE.on.id || "") : "over"}, ${FILM.n} shots, music ${typeof SCORE === "object" ? SCORE.mood : ""}`));
+    console.log(await p.evaluate(() => `end: ${FILMING.t.toFixed(1)} s, place ${PLACE.id}, you at ${[BODY.x, BODY.y, BODY.z].map(n => n.toFixed(2))}, scene ${STAGE.on ? "still on: " + (STAGE.on.id || "") : "over"}, ${FILMING.n} shots, music ${typeof SCORE === "object" ? SCORE.mood : ""}`));
     if (only) return;
     if (frames) (fs.mkdirSync(frames, { recursive: true }), fs.readdirSync(dir).forEach(f => fs.copyFileSync(path.join(dir, f), path.join(frames, f))));
     const ff = a => execFileSync("/usr/bin/ffmpeg", ["-y", "-loglevel", "error", ...a]);

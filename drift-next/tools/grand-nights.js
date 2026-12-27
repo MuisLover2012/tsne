@@ -156,7 +156,7 @@ function tools() {
       if (process.env.LOG) console.log("   " + o.log.join(" | "));
     }
     // a save made in the middle of each job: it opens clean, and the job comes again and can be played to its end
-    if (!at.length) for (const [name, step, sec] of [["pot shared", "cut", 3], ["pot quiet", "eat", 6], ["voice in truth", "fly", 4], ["voice in truth", "winch", 5], ["voice in lied", "ikka", 6], ["voice in truth", "off9", 11], ["hums open", "open", 3]]) {
+    if (!at.length) for (const [name, step, sec] of [["pot shared", "cut", 3], ["pot quiet", "eat", 6], ["voice in truth", "fly", 4], ["voice in truth", "winch", 5], ["voice in lied", "ikka", 6], ["voice in truth", "off9", 11]]) {
       if ((only && !name.includes(only)) || (args.length && !args.includes(RUNS[name].job))) continue;
       errs.length = 0;
       await p.evaluate(([r, name]) => nightPlay(r, name), [{ ...RUNS[name] }, name]);

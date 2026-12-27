@@ -310,9 +310,9 @@ const FALL_TALK = () => ({
         ["Try to sleep", "sleep"],
       ],
     },
-    where: { say: ["Wherever it goes. I've nobody else to look after."], next: "ask" },
+    where: { say: ["Wherever this case goes. I've nobody else to look after."], next: "ask" },
     others: { say: ["Ten years at one table. I know how each of them took their tea.", "I didn't go to one funeral. I was hiding."], next: "ask" },
-    sleep: { say: ["I'd like to. I listen to it instead."], next: "ask" },
+    sleep: { say: ["I'd like to. I listen for ships instead."], next: "ask" },
     ask: {
       say: ["If they come for me. Would you give me up?"],
       opts: [

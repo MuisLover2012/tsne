@@ -45,10 +45,10 @@ const noteOf = k => { const N = GUN_NOTES[k]; return val(N[fact("story.knows." +
 addJob("hood", {
   name: "The man in the hood",
   notes: [
-    [() => !!fact("row.job"), "Hob knows a man who needs a runner with a ship. He sits in the Dry Cell, the bar at the bottom of the Well. It clears my rent."],
-    [() => fact("story.hobPaid"), "He paid Hob to find me. Half before, half when I'm gone."],
+    [() => !!fact("row.job"), "A man came aboard yesterday, looking for a runner who flies alone. Hob gave him my name. He pays well, but it's risky. We meet in the Dry Cell, the bar at the bottom of the Well."],
+    [() => fact("story.hobPaid"), "He paid Hob ten cells to find me."],
     [() => fact("story.share") > 0, "Hob owes me a share of it, when I'm back."],
-    [() => fact("story.gunWanted"), "He is a scientist. He helped build a machine that thinks, and it's in his case. Everybody else who built it is dead. He wants to bring it to people who will use it well."],
+    [() => fact("story.gunWanted"), "He needs to get to another ship, quietly, with a case. 200 cells when we arrive. He won't say what is in the case, or who is after him."],
     [() => fact("story.gunWanted"), "He won't go out there unarmed. I need a gun first."],
     [() => fact("story.coming"), "He comes along on my ship, and the case stays with him. She lies at Berth 4, at the docks."],
   ],

@@ -846,23 +846,11 @@ addLife("berth-row", S => {
             ["wait", 1.2],
             ["all", ...tally],
           ],
-          bye: [
-            ["look", "you"],
-            // the stylus goes into his coat, and the cells come out of it
-            ["hold", 1, [-0.24, 0.06, 0.26], [1, -0.2, 0], [0, 0, -1], 0.8, 0.5],
-            ["stow", 1, "stylus"],
-            ["take", 1, "cells"],
-            ["wait", 0.2],
-            ["hold", 1, [-0.215, 0.05, 0.38], [0.1, -0.05, 1], [0, 1, 0], 1.3, 0.2],
-          ],
         },
       },
       hobleave: {
         acts: {
           hob: [
-            ["hold", 1, [-0.24, 0.06, 0.26], [1, -0.2, 0], [0, 0, -1], 0.7, 0.5],
-            ["stow", 1, "cells"],
-            ["take", 1, "stylus"],
             ["nod"],
             ["all", ...tally],
             // out from your door into the middle of the hall, so you can get by

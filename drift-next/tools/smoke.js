@@ -557,10 +557,10 @@ function playStory(o = {}) {
     const door = d => () => val(PLACE.uses.find(u => u.door === PLACE.doors[d]).at);
     // his questions, then "come back with a gun"; the gun on his table, and he comes along (every answer: tools/choices.js)
     const hear = step => {
-      until("the man to speak", 20, () => TALK.on);
+      until("the man to speak", 75, () => TALK.on);
       for (let i = 0; i < 40 && is(step); i++) {
         until("the man to go on talking", 30, () => (TALK.on && TALK.ready) || !is(step));
-        const O = TALK.on ? TALK.opts.filter(o => !/^(Get up and|Give me a)/.test(o[0])) : [];
+        const O = TALK.on ? TALK.opts.filter(o => !/^(Get up and|Give me a|No\. Find)/.test(o[0])) : [];
         if (TALK.on) talkPick(TALK.opts.indexOf(O[Math.min(pick, O.length - 1)]));
         wait(0.2);
       }
@@ -614,7 +614,7 @@ function playStory(o = {}) {
     wait(1.2);
     go([2.1, 10.3]);
     useAt(door("street"), "the porch's other door");
-    until("the bar", 12, () => is("bar") && PLACE.doors.street.open > 0.9);
+    until("the bar", 12, () => (is("wait") || is("bar")) && PLACE.doors.street.open > 0.9);
     go([2.1, 8.2], [4.1, 7.1]);
     if (o.back) {
       // turn round, and all the way back to Berth Row

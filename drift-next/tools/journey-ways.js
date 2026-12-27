@@ -74,7 +74,8 @@ function TOOLS() {
   // ---- the new opening: the man and what he needs, asking around, the gun, and back to his table ----
   J.sit = (picks, step = "gun") => {
     J.to(4.05, 6.9, { tol: 0.3 });
-    J.use("Sit down");
+    J.use("Sit down"); // (and wait: he walks in, and sits down across from you)
+    J.until("the man", 70, () => TALK.on);
     J.talk(...picks);
     J.until("you up from his table", 15, () => QUEST.step === step && !BODY.pose);
   };
@@ -511,9 +512,9 @@ module.exports = {
   players: {
     // asks, hears that it is too dear, gets half off, borrows the rest from Kesh, buys (cards: tools/cards-test.js)
     hauler: [
-      ...start("hauler", "debt", "hob", ["I carried", "What do you", "I'll go and", "Take them"]),
+      ...start("hauler", "debt", "hob", ["I carried", "What's the job", "What do you", "All right. I'll talk"]),
       ["to the bar", () => J.bar()],
-      ["the man at his table", a => J.sit(a), ["How did they", "What do you want", "I've carried", "Why do we", "No. Where", "I'll get it"]],
+      ["the man at his table", a => J.sit(a), ["I've carried", "Slow down", "Where are", "That's enough", "I'm in", "Why do we", "No. Where", "I'll get it"]],
       ["asks at the bar: Brakka", () => J.ask("keeper", "Talk to the keeper", "I need a gun", "Nothing")],
       ["out to the Well", () => J.leave()],
       ["the Exchange: too dear, then half", () => {
@@ -535,16 +536,16 @@ module.exports = {
         J.below();
       }],
       ["back to the bar", () => J.back()],
-      ["the gun on his table", a => J.show(a), ["Is that", "Come on, then"]],
+      ["the gun on his table", a => J.show(a), ["Is it", "Come on, then"]],
       ["out with him", () => J.out()],
       ["the lane guards, politely", () => { J.to(26, -3.2); J.talk("Dock crew"); J.lock(); }],
       ...end("#0"),
     ],
     // hears it from the beggar and the drinker, takes it from the back room
     thief: [
-      ...start("thief", "blame", "nobody", ["Five cells", "I'll go and", "Take them"]),
+      ...start("thief", "blame", "nobody", ["Five cells", "All right. I'll talk"]),
       ["to the bar", () => J.bar()],
-      ["the man at his table", a => J.sit(a), ["A machine", "What do you want", "Nobody ever", "No. Where", "Why don't", "Then I'll"]],
+      ["the man at his table", a => J.sit(a), ["Nobody ever", "Slow down", "What's in", "That's enough", "I'm in", "No. Where", "Why don't", "Then I'll"]],
       ["out to the Well", () => J.leave()],
       ["steals it from the back room", () => J.steal()],
       ["back to the bar", () => J.back()],
@@ -562,9 +563,9 @@ module.exports = {
     ],
     // caught behind the counter, sits a night, then says to Tamo what he heard
     guard: [
-      ...start("guard", "chosen", "crew", ["I was a", "Why me", "I'll go and", "Take them"]),
+      ...start("guard", "chosen", "crew", ["I was a", "Why me", "All right. I'll talk"]),
       ["to the bar", () => J.bar()],
-      ["the man at his table", a => J.sit(a), ["What do you want", "What do I get", "I was a guard", "No. Where", "I'll get it"]],
+      ["the man at his table", a => J.sit(a), ["I was a guard", "I'm in", "No. Where", "I'll get it"]],
       ["out to the Well", () => J.leave()],
       ["asks the beggar", () => J.ask("hale", "Ask about Tamo", "What did he do", "Thank you")],
       ["behind the counter, caught", a => J.caught(a), "All right. I'll come"],

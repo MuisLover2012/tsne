@@ -1131,7 +1131,7 @@ const NIGHT_VOICE = {
       nightTalk(p, {
         start: "a",
         nodes: {
-          a: { who: "ikka", act: rub, say: ["I know him. He came to us with the other scientists.", "They let their machine run our heating. It went off for twelve days."], opts: [
+          a: { who: "ikka", act: rub, say: ["I know him. He came to our ship once, with his friends.", "They wanted to help with our heating. It went off for twelve days."], opts: [
             ["(Let him answer)", "truth"],
             ["That's not him. He's my cook", "cook"],
           ] },
@@ -1168,7 +1168,7 @@ const NIGHT_VOICE = {
     if (SCENES.flags.nhome) once("home", () => ((SCENES.flags.nhome = 0), (d.homeT = t), nightSay(p, "That's me home. Thank you. Go on, then.", 3)));
     if (d.homeT && !d.shutT && (d.shutBy || t > d.homeT + 9)) ((d.shutT = t), doorSet(h, false), sfx("doorShut", [-3.3, 1, 2.3], 0.8));
     if (d.shutT && t > d.shutT + 1.4) once("gone", () => { nightGuestsAway(); d.buoy.hidden = true; NIGHT.L.pod.on = NIGHT.L.bunk.on = 0; PLACE.kit.lock.door.want = 0; crossLight(1, 3); sfx("knock", [-3.3, 1, 2.3], 0.6); actorRun("man", [["call", q => q.sitting && personStand(q)], ["when", () => m.sit <= 0.02], ["walk", crossWay(m, -4.25, -0.75), 0.85, -2.2], ["set", "leanWant", 0.3], ["grab", 1, "nblanket2", 0.8], ["set", "leanWant", 0], ["walk", [[-3, -0.3], [-1.1, -0.6], [-1.1, -1.35]], 0.9, -Math.PI / 2], ["stow", 1, "nblanket2"], ["sfx", "cloth", 0.5], ["signal", "nput"]]); }); // prettier-ignore
-    if (d.shutT && t > d.shutT + 3.4) once("man", () => nightSay(m, fact("cross.ikka") === "truth" ? "It was a test. We wanted to see if it could look after people. ...Her sister died of it." : "You lied for me. Thank you. ...It was true, what she said.", 4.2));
+    if (d.shutT && t > d.shutT + 3.4) once("man", () => nightSay(m, fact("cross.ikka") === "truth" ? "We thought we were helping. ...Her sister died of it. Please don't ask me more." : "You lied for me. Thank you. ...It was true, what she said.", 4.2));
     if (d.shutT && ((SCENES.flags.nput && t > d.shutT + 8) || t > d.shutT + 26)) ((SCENES.flags.nput = 0), J.end("in"));
     if (t > 90) J.end("in");
   },
@@ -1593,6 +1593,7 @@ const NIGHT_HUMS = {
   },
 }; // prettier-ignore
 addCrossJob("hums", {
+  may: () => false, // (sem, 27 Dec: the case never wakes by itself, and what is in it you learn much later. Kept for then)
   watch: 3,
   order: 8,
   line: () => (NIGHT.J && NIGHT.J.d.step === "call" && NIGHT.J.d.t > 9 ? "The case said your name" : ""),
