@@ -385,7 +385,7 @@ function scorePump(S, now, until) {
 function scoreTick() {
   const g = SOUND.g;
   if (!g || g.C.state !== "running") return;
-  const S = (SCORE.on ||= scoreGraph(g)), t = S.C.currentTime, still = !PLAYING; // prettier-ignore
+  const S = (SCORE.on ||= scoreGraph(g)), t = S.C.currentTime, still = !PLAYING && !(typeof OPENING === "object" && OPENING.on); // prettier-ignore (the film before a new game, 36d, has its music)
   if (SCORE.asked) (scoreSet(S, ...SCORE.asked), (SCORE.asked = null));
   if (still !== SCORE.still) ((SCORE.still = still), S.out.gain.cancelScheduledValues(t), S.out.gain.setTargetAtTime(still ? 0 : 1, t, still ? 0.12 : 0.5));
   if (still && t > (SCORE.stillAt ||= t) + 1) return; // (nothing is written while you are away)

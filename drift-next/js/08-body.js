@@ -15,6 +15,9 @@ const BODY = {
   pace: 0, // how much of a walk you are in, eased (1 walking, about 1.9 running)
   lift: 0, // how far your eyes still trail behind a step up or down, and how fast they come after it
   liftV: 0,
+  stairs: 0, // how much of your way is stairs, eased, and the way you last went (08e)
+  wayX: 1,
+  wayZ: 0,
   ground: true,
   old: [0, 0, 0],
   was: { low: 0, step: 0, pace: 0, lift: 0, poseT: 0 }, // the numbers of the step before, to draw in between
@@ -25,10 +28,13 @@ const BODY = {
   odd: 0, // how much of your way is sideways or backwards, eased
   still: true, // you stood: the next step begins with one foot leaving the deck (feelStart, 66)
   // what is drawn: the numbers above in between two steps, and where your eyes would be without steps, dips and lag (`eye`)
-  see: { x: 0, y: 0, z: 0, low: 0, step: 0, pace: 0, eye: [0, 0, 0] },
+  // (base: the floor as your hips take it, a slope over stairs)
+  see: { x: 0, y: 0, z: 0, low: 0, step: 0, pace: 0, base: 0, eye: [0, 0, 0] },
 };
 // how far one step goes at this pace, so low, and going so far askew (1: sideways or backwards, with shorter steps)
-const bodyStride = (pace, low) => lerp(WALK.stride, WALK.runStride, clamp(pace - 1, 0, 1)) * lerp(1, 0.8, clamp(low, 0, 1)) * (1 - 0.24 * BODY.odd);
+// (on stairs it is two treads, three in a run)
+const bodyStride = (pace, low) =>
+  lerp(lerp(WALK.stride, WALK.runStride, clamp(pace - 1, 0, 1)) * lerp(1, 0.8, clamp(low, 0, 1)) * (1 - 0.24 * BODY.odd), lerp(0.6, 0.88, clamp(pace - 1, 0, 1)), BODY.stairs);
 const WALK = { speed: 1.9, run: 3.7, crouch: 0.95, start: 9.5, stop: 13, stepUp: 0.32, eye: 1.66, eyeLow: 1.02, bob: 0.014, stride: 0.74, runStride: 1.12 }; // prettier-ignore
 // what you ask of your body, from keys, pad or thumb (10-main fills it in every frame): forward and right from -1 to 1
 const KEYS = {},
@@ -49,6 +55,9 @@ function bodyPlace(x, z, yaw, y = PLACE && PLACE.ground ? PLACE.ground(x, z) : 0
     pace: 0,
     lift: 0,
     liftV: 0,
+    stairs: 0,
+    wayX: Math.cos(yaw),
+    wayZ: Math.sin(yaw),
     pose: null,
     old: [x, y, z],
     jam: 0,
@@ -227,16 +236,16 @@ function bodyStep(dt) {
     const most = bodyRoof(solids) - (bodyTop() - b.y) - 0.01;
     if (y > most) ((y = Math.min(b.y, most)), (b.vy = 0));
   }
-  b.ground = y <= floor + 0.03 || (b.ground && b.vy < 0 && b.y - floor < WALK.stepUp); // (down a step you stay on your feet)
+  b.ground = y <= floor + 0.03 || (b.ground && b.vy < 0 && b.y - floor < lerp(WALK.stepUp, 0.6, b.stairs)); // (down a step you stay on your feet, down stairs two at a time as well)
   if (b.ground) {
-    if (Math.abs(floor - b.y) > 0.004) b.lift = clamp(b.lift + b.y - floor, -0.4, 0.4); // your feet are on it at once, your eyes follow
+    if (Math.abs(floor - b.y) > 0.004) b.lift = clamp(b.lift + b.y - floor, -0.6, 0.6); // your feet are on it at once, your eyes follow
     y = floor;
     b.vy = 0;
   }
   if (floor < -5) ((y = b.y), (b.vy = 0)); // never fall out of the world
   b.y = y;
-  // (a spring without a bounce: your eyes set off softly and come to rest softly)
-  b.liftV += (-b.lift * 400 - b.liftV * 40) * dt;
+  // (a spring without a bounce: your eyes set off softly and come to rest softly; over stairs they go down the slope of them: 08e)
+  b.liftV += (((b.ground ? treadSlope(dt) - b.y : 0) - b.lift) * 400 - b.liftV * 40) * dt;
   b.lift += b.liftV * dt;
   const went = len2(b.x - b.old[0], b.z - b.old[2]),
     was = Math.floor(b.step),
@@ -320,6 +329,7 @@ function bodySee(t) {
   if (b.fresh) t = 1;
   S.x = lerp(b.old[0], b.x, t);
   S.y = lerp(b.old[1], b.y, t);
+  S.base = S.y + lerp(w.lift, b.lift, t);
   S.z = lerp(b.old[2], b.z, t);
   S.step = lerp(w.step, b.step, t);
   S.pace = lerp(w.pace, b.pace, t);
@@ -350,7 +360,7 @@ function bodyCam(t) {
     return C;
   }
   e[0] = S.x;
-  e[1] = S.y + lerp(w.lift, b.lift, t) + lerp(WALK.eye, WALK.eyeLow, S.low);
+  e[1] = S.base + lerp(WALK.eye, WALK.eyeLow, S.low);
   e[2] = S.z;
   vecTo(S.eye, e);
   C.roll = 0;

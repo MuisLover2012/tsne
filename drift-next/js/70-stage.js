@@ -346,7 +346,7 @@ function stageCam(cam) {
   const S = STAGE, C = S.c, dt = clamp(time - (S.camT ?? time), 0, 0.1); // prettier-ignore
   let s = S.cam;
   S.camT = time;
-  S.sp.on = false;
+  S.sp.on = !!S.sp.held; // (held: the film before a new game keeps the camera out there itself, 36d)
   if (!s || s.eyes) {
     // the way back into your own eyes
     if (S.back > 0) return (stageMix(S.was, cam, smooth(1 - S.back / S.backS)), (S.out = true));

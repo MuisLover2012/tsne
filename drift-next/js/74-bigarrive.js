@@ -609,7 +609,7 @@ function arriveNook(r, movers, L) {
   // a stool with her bowl under a cloth; her shoes, side by side
   r.box(1.5, 0.5, 29.28, 1.94, 0.55, 29.72, [0.4, 0.29, 0.2], o);
   for (const [a, b] of [[1.52, 29.3], [1.88, 29.3], [1.52, 29.66], [1.88, 29.66]]) r.box(a, 0, b, a + 0.04, 0.5, b + 0.04, 15, soft);
-  for (const q of [30.7, 30.86]) (r.box(2.02, 0, q, 2.28, 0.08, q + 0.1, [0.2, 0.15, 0.12], cloth), r.box(2.02, 0.08, q, 2.14, 0.15, q + 0.1, [0.2, 0.15, 0.12], cloth));
+  for (const q of [31.42, 31.58]) (r.box(2.02, 0, q, 2.28, 0.08, q + 0.1, [0.2, 0.15, 0.12], cloth), r.box(2.02, 0.08, q, 2.14, 0.15, q + 0.1, [0.2, 0.15, 0.12], cloth));
   const bowl = (L.bowl = new Mover("ar bowl", r, B.bowl)); // prettier-ignore
   for (const [w, y] of [[0.07, 0], [0.095, 0.02], [0.105, 0.045]]) for (const t of [0, 0.785]) bowl.box(-w, y, -w, w, y + 0.03, w, [0.52, 0.45, 0.34], { ...soft, turn: [0, t, 0] });
   L.bowlCloth = new Mover("ar cloth", r, B.bowl);
@@ -714,7 +714,7 @@ Object.assign(FOLK, {
       { id: "arlow1", voice: "deep", name: "Below", look: look("watchman", 0), x: 11, y: ARRIVE_PIT.y, z: mid, yaw: Math.PI },
       { id: "arlow2", voice: "low", name: "Below", look: look("watchman", 1), x: 11, y: ARRIVE_PIT.y, z: mid, yaw: Math.PI },
       { id: "arbell", ...FOLK.arbell, x: 23.55, y: BIG_G, z: 5.25, yaw: 0.5 },
-      { id: "sella", ...FOLK.sella, x: 1.62, z: 30.9, yaw: 0, seat: { x: 1.42, z: 30.9, h: ARRIVE_BED.y + 0.07, yaw: 0 }, arms: ["lap", "lap"], drop: 0.55 },
+      { id: "sella", ...FOLK.sella, x: 2.02, z: 30.9, yaw: 0, seat: { x: 1.8, z: 30.9, h: ARRIVE_BED.y + 0.07, yaw: 0 }, arms: ["lap", "lap"], drop: 0.55 },
     );
     return l;
   };

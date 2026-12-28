@@ -218,6 +218,24 @@ function morningTaps(m) {
   if (m.t > m.glanceAt) ((m.glance = (Math.random() < 0.5 ? -1 : 1) * 0.45), (m.glanceEnd = m.t + 0.35 + Math.random() * 0.4), (m.glanceAt = m.t + 3 + Math.random() * 5));
   if (m.t > m.glanceEnd) m.glance = 0;
 }
+// before the maker you stand as near as your arms are long: neck and hips go to the rim until both shoulders reach their hands
+const LEAN_REACH = 0.585;
+function morningNear(m, L) {
+  if (m.k <= 0) return;
+  const d = (NECK_UP * SELF.k - SELF.sh[1]) * L.U[1],
+    c = Math.cos(L.yaw),
+    q = Math.sin(L.yaw);
+  let need = 0;
+  for (let s = -1; s < 2; s += 2) {
+    const h = MORNING.hands[s],
+      x = L.N[0] - L.U[0] * (NECK_UP * SELF.k - SELF.sh[1]) - q * SELF.sh[0] * s - h[0],
+      y = L.N[1] - d - h[1],
+      z = L.N[2] + c * SELF.sh[0] * s - h[2],
+      flat = LEAN_REACH ** 2 - y * y - z * z;
+    need = Math.max(need, x - Math.sqrt(Math.max(0.01, flat)));
+  }
+  L.N[0] -= need * m.k;
+}
 // one frame at the sink: your body, your eyes (the camera C) and the room. Returns the time your hands go on by
 function morningFrame(C, dt) {
   const m = WHO.morning,
@@ -248,7 +266,7 @@ function morningFrame(C, dt) {
     breath = Math.sin(time * 1.35),
     down = (1 - morningPart(m.t, 1.0, 2.1)) * (1 - smooth(clamp(m.woke, 0, 1))), // (your head still hangs)
     trunk = TRUNK_LONG(),
-    tilt = lerp(T.tilt, lerp(0.55, 0.79, m.near), m.k) + reach * 0.34 + down * 0.04 + breath * 0.006,
+    tilt = lerp(T.tilt, lerp(0.38, 0.7, m.near), m.k) + reach * 0.34 + down * 0.04 + breath * 0.006,
     hipX = T.neck[0] + Math.sin(T.tilt) * trunk - reach * 0.06,
     hipY = T.neck[1] - Math.cos(T.tilt) * trunk + (WALK.eye - 1.66) * 0.4,
     N = L.N;
@@ -257,12 +275,13 @@ function morningFrame(C, dt) {
   N[0] = hipX + L.U[0] * trunk - reach * 0.02;
   N[1] = hipY + L.U[1] * trunk + breath * 0.004 - dip * 0.016;
   N[2] = T.neck[2] + m.ws - dip * 0.02;
+  morningNear(m, L);
   // drag to turn: your head, and a little of your shoulders; it comes back by itself
   WHO.turn = clamp(WHO.turn, -1.3, 1.3);
   if (!WHO.held) ((WHO.spin *= Math.exp(-6 * dt)), (WHO.turn *= Math.exp(-2.2 * dt)));
   WHO.hx = lerp(WHO.hx, look ? WHO.px : 0, soft(5));
   WHO.hy = lerp(WHO.hy, look ? WHO.py : 0, soft(5));
-  L.yaw = Math.PI + WHO.turn * 0.22 + clamp(m.x * 0.15, -0.22, 0.22) * (1 - morningPart(t, 0, 0.8)) - reach * 0.14 + m.ws * 0.6;
+  L.yaw = Math.PI + WHO.turn * 0.16 + clamp(m.x * 0.15, -0.22, 0.22) * (1 - morningPart(t, 0, 0.8)) - reach * 0.14 + m.ws * 0.6;
   // your eyes: they lead, the head after them and the hand last (they overshoot a little and settle)
   const radio = m.since >= 0 && t < 0.95,
     atGlass = m.since >= 0.95 && t < T.maker[0],

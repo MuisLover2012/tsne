@@ -49,3 +49,5 @@ Only a loop ever waits for this (`townHold`), never a scene of the story, and ev
 
 **A gun among people** (`js/69d-folk.js`): firing one costs 4 cells and 1.3 of the mark, hitting somebody 14 and 3.2, and the guards come to look. A guard who is shot at
 fights at once. Lose, to him or to somebody who hits back, and you wake in the cell.
+
+**The sign, counters, fists** (`js/69e-seen.js`; `tools/law.js --only town`). At the top of the picture an eye says whether you are crouched and who sees you (`signNow`): in Tamo's store it fills as they notice you, at a thing of somebody else's it says whether they see your hands, and it is red when guards or people are after you. Stand close behind Tamo, Veya or the bar's keeper (`COUNTERS`) and they say so; after 5 s it is trespass and they shout for the guards. Take something in sight and somebody says so; reach for it twice in front of the owner and it is theft. F at somebody with empty hands threatens them (`fistThreat`): the timid hand over 1 to 3 cells, once; the others shout, run or fight. Tamo has it as an answer in his talk.

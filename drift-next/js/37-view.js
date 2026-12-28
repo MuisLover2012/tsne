@@ -189,8 +189,17 @@ function viewCam(cam, dt) {
     }
   } else VIEW.rise = back + 0.2;
   const room = back * k > 1e-3 ? viewRay(VO, VA, back * k, 0.12) : 0;
+  // (what will be in its way in a moment, the edge of the deck you come down from or the wall beside a stair: it begins to give way before it is there)
+  let soon = room;
+  if (back * k > 1e-3 && len2(b.vx, b.vz) > 0.5) {
+    for (let i = 1; i < 3; i++) {
+      vset(VS, VO[0] + b.vx * 0.12 * i, VO[1] + clamp(VIEW.atV[1], -3, 3) * 0.12 * i, VO[2] + b.vz * 0.12 * i);
+      soon = Math.min(soon, viewRay(VS, VA, back * k, 0.12));
+    }
+    soon = Math.max(soon, room * 0.45);
+  }
   // in quickly, never nearer to the wall than a hand's breadth; out softly
-  VIEW.d = room < VIEW.d ? Math.min(room + 0.09, lerp(VIEW.d, room, 1 - Math.exp(-20 * dt))) : lerp(VIEW.d, room, 1 - Math.exp(-6 * dt));
+  VIEW.d = soon < VIEW.d ? Math.min(room + 0.09, lerp(VIEW.d, soon, 1 - Math.exp(-(room < VIEW.d ? 20 : 11) * dt))) : lerp(VIEW.d, soon, 1 - Math.exp(-6 * dt));
   if (k < 1) VIEW.d = Math.min(VIEW.d, back * k); // (going back into your own eyes it is there in time)
   for (let j = 0; j < 3; j++) C.eye[j] = VO[j] + VA[j] * VIEW.d;
   // no room behind you: over your head instead of in it, as far as the ceiling allows
@@ -255,7 +264,8 @@ function viewHang(p, f, H, dt, air, slide, climb) {
   f.stride = false;
   f.dur = 0.16;
 }
-const VIEW_TO = [0, 0, 0, 0];
+const VIEW_TO = [0, 0, 0, 0],
+  VS = v3();
 // where a foot is from your body and how fast it goes, kept while you walk: off the deck it goes on from that
 function viewHung(p, f, H, dt) {
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw), x = f.ankle[0] - p.x, z = f.ankle[2] - p.z; // prettier-ignore
@@ -304,11 +314,11 @@ function viewFeet(p, dt, speed, air, slide, climb) {
     }
     // (left far behind by a jump of place, a dodge or a sudden turn: it is put down under you. In the air: where it is, not where it stood)
     const up = f.swing > 0;
-    if (len2((up ? f.ankle[0] : f.x) - p.x, (up ? f.ankle[2] : f.z) - p.z) > 1.25 || Math.abs(f.gy - p.base) > 0.7) {
+    if (len2((up ? f.ankle[0] : f.x) - p.x, (up ? f.ankle[2] : f.z) - p.z) > 1.25 || Math.min(Math.abs(f.gy - p.base), up ? Math.abs(f.ty - p.base) : 9) > (p.stairs ? 1.15 : 0.7)) {
       f.x = f.tx = p.x + s * 0.11 * q;
       f.z = f.tz = p.z - c * 0.11 * q;
       f.yaw = f.tyaw = p.yaw;
-      f.gy = f.ty = p.base;
+      f.gy = f.ty = footFloor(p, f.x, f.z);
       f.land = f.strike = 0;
       f.swing = 0;
       f.free = f.stride = false;
@@ -609,8 +619,10 @@ function viewBody(cam, dt) {
     legs = b.pose && b.pose.legs;
   const room = roomAt(cam.eye[0], cam.eye[1], cam.eye[2]) || PLACE.rooms[0];
   p.hidden = false;
-  p.stairs = !!PLACE.ground && b.ground && Math.abs(PLACE.ground(b.x, b.z) - b.y) < 0.02;
-  if (!p.stairs || Math.abs(p.base - b.y) > 0.6) p.base = b.see.y;
+  // (over steps each foot has a floor of its own and your hips take the slope: 08e)
+  p.stairs = treadsNow() && b.ground && !b.pose && !seated;
+  p.deck = p.stairs ? treadAt : null;
+  if (!p.stairs || Math.abs(p.base - b.see.base) > 0.6) p.base = b.see.base;
   // hips turn to the way you look at once when you aim or move, else as your own do (08c)
   const armed = typeof GUN === "object" && FIGHT.on && GUN.id,
     want = seated && VIEW.sit ? p.seat.yaw : armed || speed > 0.3 || TALK.on ? b.yaw : (b.hip ?? b.yaw),
@@ -662,7 +674,7 @@ function viewBody(cam, dt) {
   // (all of it on springs of your own weight: 12 is too calm for a body in a fight; a landing goes through the knees as it does for your own eyes: 66)
   const give = clamp(-FEEL.now[FE.Y], -0.02, 0.17) * 2.4, rising = clamp(b.vy / 4, -1, 1), // prettier-ignore
     spin = (turn / Math.max(dt, 1e-3)) * speed;
-  p.crouch = p.crouchWant = viewSpring(0, FIGHT.down ? 1 : slide ? 1.95 : Math.max(b.see.low, dodge ? 0.45 : 0) + (b.ground ? give : give * 0.5), 20, dt);
+  p.crouch = p.crouchWant = viewSpring(0, FIGHT.down ? 1 : slide ? 1.95 : Math.max(b.see.low * (1 - 0.3 * b.stairs), dodge ? 0.45 : 0) + (b.ground ? give : give * 0.5), 20, dt);
   p.lean = p.leanWant = viewSpring(
     1,
     VIEW.climb ? 0.3 : slide ? -0.62 : dodge ? clamp(ahead * 0.25, -0.35, 0.4) : clamp(ahead * 0.14, -0.1, 0.22) + b.low * 0.25 - hurt * 0.3 + (FIGHT.down ? 0.7 : 0) + (air ? 0.08 + rising * 0.12 : give * 0.35),
@@ -682,7 +694,7 @@ function viewBody(cam, dt) {
   p.look_ = p.lookAt;
   p.G[GZ.rested] = 9;
   p.talk = 0;
-  if (!p.sitting && air) p.hipY = b.see.y + BONE.hip * p.k - p.crouch * 0.34 * p.k;
+  if (!p.sitting && air) p.hipY = b.see.base + BONE.hip * p.k - p.crouch * 0.34 * p.k;
   if (!p.sitting) viewHands(p, room);
   personPose(p, dt);
   if (dt > 1e-4) for (let i = 0; i < 2; i++) if (!p.feet[i].hung) viewHung(p, p.feet[i], VIEW.hang[i], dt);

@@ -331,8 +331,8 @@ const MENUS = {
   start: () => [
     ["DRIFT", (saveHas() && saveSays()) || "You are behind with the rent. Hob, your landlord, knows a job that pays it."],
     saveHas()
-      ? [["Go on", () => playGo()], ["Start over", () => whoBegin()], ["Try a part", () => menuOpen("parts")], ["Settings", () => menuOpen("set")]] // prettier-ignore
-      : [["Start", () => whoBegin()], ["Try a part", () => menuOpen("parts")], ["Settings", () => menuOpen("set")]], // prettier-ignore
+      ? [["Go on", () => playGo()], ["Start over", () => openingBegin()], ["Try a part", () => menuOpen("parts")], ["Settings", () => menuOpen("set")]] // prettier-ignore
+      : [["Start", () => openingBegin()], ["Try a part", () => menuOpen("parts")], ["Settings", () => menuOpen("set")]], // prettier-ignore
     PLAYWITH.now === "touch"
       ? "Left thumb walks, right thumb looks."
       : "WASD walk · mouse look · E use · F knock · Shift run · C crouch · Esc pause",
@@ -357,12 +357,12 @@ const MENUS = {
         ],
   sure: () => [
     ["Start over?", "You make your character again, and the story begins from the start."],
-    [["Keep playing", () => playGo()], ["Start over", () => whoBegin()]], // prettier-ignore
+    [["Keep playing", () => playGo()], ["Start over", () => openingBegin()]], // prettier-ignore
     "",
   ],
   end: () => [
     ["To be continued", "The Well is below. The lift goes no further for now."],
-    [["Walk round the row", () => questStay()], ["Start over", () => whoBegin()]], // prettier-ignore
+    [["Walk round the row", () => questStay()], ["Start over", () => openingBegin()]], // prettier-ignore
     "",
   ],
   set: () => [

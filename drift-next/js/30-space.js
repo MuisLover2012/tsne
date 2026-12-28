@@ -19,7 +19,7 @@ const SPACE = {
   streak: 0.03, // seconds of travel a speck of dust is drawn long
   count: 0,
 }; // prettier-ignore
-const SPRITES = { max: 1500, n: 0, d: null }; // 12 numbers each: a, b, width, kind, colour, solid
+const SPRITES = { max: 2000, n: 0, d: null }; // 12 numbers each: a, b, width, kind, colour, solid
 const SPR = { glow: 0, orb: 1, ring: 2, smoke: 3, beam: 4, mark: 5, line: 6 };
 let progSpace, progSky, progStar, progDrift, progSprite, spaceSunMap, spriteBuf, spriteVao;
 
@@ -68,7 +68,7 @@ void main() {` +
 const SPACE_FS =
   `
 in vec3 vW, vN, vTu, vTv; in vec2 vQ; flat in vec2 vS; flat in vec4 vCol, vMat; flat in float vRim;
-uniform vec3 uEye, uFwd; uniform mat4 uSunMat; uniform highp sampler2DShadow uSunMap; uniform float uT, uFlash, uLampOn, uIn; uniform vec4 uAt[8]; uniform vec3 uLit[8]; uniform sampler2DArray uMats; in vec3 vWas;` +
+uniform vec3 uEye, uFwd; uniform mat4 uSunMat; uniform highp sampler2DShadow uSunMap; uniform float uT, uFlash, uLampOn, uIn, uSunK, uMist; uniform vec4 uAt[8]; uniform vec3 uLit[8]; uniform sampler2DArray uMats; in vec3 vWas;` +
   MARKS_GLSL +
   GLOSS_GLSL +
   SPACE_SKY_GLSL +
@@ -77,7 +77,7 @@ void main() {
   vec3 N = normalize(vN), base = vCol.rgb * vCol.rgb, away = vW - uEye; float dist = length(away); vec3 dir = away / dist;
   vec2 ft = max(fwidth(vQ), vec2(1e-5)); float foot = max(ft.x, ft.y), T = uT, fine = clamp(log2(T / (foot * 2.)), 0., 6.), T1 = T * exp2(-floor(fine)), near = clamp(1.7 - foot / T * .7, 0., 1.);
   vec2 tq = (floor(vQ / T1) + .5) * T1; float seed = vMat.z * 255., wear = vMat.w, kind = vMat.x;
-  float mist = .62 * (1. - exp(-pow(dist / 4200., 1.2))); vec3 far = min(sky(dir), vec3(.05)) * 1.1;
+  float mist = .62 * uMist * (1. - exp(-pow(dist / 4200., 1.2))); vec3 far = min(sky(dir), vec3(.05)) * 1.1;
   marks(N, 1., vec3(0.), -1, vW, vWas);
   if (vMat.y > 0.) { o = vec4(mix(base * (.4 + vMat.w * 7.), far, mist * .7), 0.); return; }
   // the plate's own map (03b), as big as its pixels: it leans, it is worn smooth here and there
@@ -101,7 +101,7 @@ void main() {
   vec3 bare = vec3(.62, .37, .17), light = vec3(0); float flat_ = dot(Ng, uSun), nl = uIn > .5 ? -.2 : flat_ <= 0. ? min(flat_, dot(N, uSun)) : dot(N, uSun) * smoothstep(0., .15, flat_); // (uIn: in a hall, where no far light comes)
   if (nl > 0.) { vec4 s = uSunMat * vec4(vW + Ng * (1.2 + dist * .0012), 1.); vec3 q = s.xyz * .5 + .5; float k = 1.;
     if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1. && q.z < 1.) k = texture(uSunMap, vec3(q.xy, q.z - .0008));
-    light += vec3(2.15, 1.42, .84) * nl * k; vec3 h = normalize(uSun - dir); add += vec3(2.15, 1.42, .84) * gloss(mix(vec3(.05), c * 1.4 + .04, .35), rough * rough, nl, nv, max(dot(N, h), 0.), max(dot(-dir, h), 0.)) * nl * k * map.w; }
+    light += vec3(2.15, 1.42, .84) * uSunK * nl * k; vec3 h = normalize(uSun - dir); add += vec3(2.15, 1.42, .84) * uSunK * gloss(mix(vec3(.05), c * 1.4 + .04, .35), rough * rough, nl, nv, max(dot(N, h), 0.), max(dot(-dir, h), 0.)) * nl * k * map.w; }
   vec3 amb = vec3(.011, .017, .036) * (1. + .5 * N.y) + vec3(.02, .022, .035) * max(-nl, 0.) * .7;
   float spot = smoothstep(.93, .985, dot(dir, uFwd)) * uLampOn / (1. + dist * dist * .0011) * max(dot(N, -dir), 0.); light += vec3(.75, .85, 1.) * spot * 1.5;
   for (int i = 0; i < 8; i++) { if (uAt[i].w <= 0.) break; vec3 to = uAt[i].xyz - vW; float d = length(to), k = max(0., 1. - d / uAt[i].w); light += uLit[i] * k * k * (.25 + .75 * max(dot(N, to / d), 0.)); }
@@ -317,6 +317,7 @@ function spaceMesh(p, t) {
   t.was ||= new Float32Array(16);
   gl.uniform1f(p.u.uFlash, t.flash || 0);
   gl.uniform1f(p.u.uIn, t.indoor ? 1 : 0);
+  gl.uniform1f(p.u.uMist, t.mist ?? 1);
   gl.uniform1f(p.u.uT, t.mesh.pixel || 0.5);
   for (const c of m.chunks) {
     if (!boxInView(c.lo, c.hi)) continue;
@@ -356,7 +357,7 @@ function spaceDraw(time) {
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
   const vpj = viewJit(S.vp, S.vpj);
-  if (FILM.cut || S.wasOn !== P || len3(S.eye[0] - S.eyeWas[0], S.eye[1] - S.eyeWas[1], S.eye[2] - S.eyeWas[2]) > 60) (S.was.set(S.vp), S.eyeWas.set(S.eye), (S.wasOn = P), (S.cut = true)); // (nothing to go by: a cut)
+  if (FILM.cut || S.wasOn !== P || len3(S.eye[0] - S.eyeWas[0], S.eye[1] - S.eyeWas[1], S.eye[2] - S.eyeWas[2]) > (S.jump || 60)) (S.was.set(S.vp), S.eyeWas.set(S.eye), (S.wasOn = P), (S.cut = true)); // (nothing to go by: a cut)
   let p = progSky;
   gl.useProgram(p.p);
   finishView(p, S.vp, S.was);
@@ -388,6 +389,7 @@ function spaceDraw(time) {
   gl.uniform3f(p.u.uFwd, S.ship.mat[0], S.ship.mat[1], S.ship.mat[2]);
   gl.uniform3f(p.u.uSun, S.sun[0], S.sun[1], S.sun[2]);
   gl.uniform1f(p.u.uThin, CAM.thin);
+  gl.uniform1f(p.u.uSunK, S.sunK ?? 1); // (how strong the far light is: the film before a new game turns it down, 36d)
   gl.uniform1f(p.u.uLampOn, CHASE.out ? S.lamp * 0.35 : S.lamp);
   gl.uniformMatrix4fv(p.u.uSunMat, false, spaceSunMap.mat);
   gl.uniform4fv(p.u.uAt, SPLIT.at);

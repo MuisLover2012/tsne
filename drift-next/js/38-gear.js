@@ -1109,8 +1109,8 @@ function gearWho() {
   selfBuild = room => (build(room), gearBody(room));
   if (typeof whoWear === "function") {
     const wear = whoWear;
-    whoWear = () => {
-      wear();
+    whoWear = me => {
+      wear(me); // (me: a look you are still choosing, 36-who)
       for (const w of ["coat", "docker", "guard"]) if (WEARS[w]) for (const k of ["skin", "fat", "hair", "dark", "acc", "knees"]) if (k in WEARS.day) WEARS[w][k] = WEARS.day[k];
     };
   }

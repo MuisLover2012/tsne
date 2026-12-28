@@ -1,4 +1,4 @@
-// Pictures and checks of the character builder: node drift-next/tools/who.js [builder] [faces] [cards] [phone] [flow] [pics] (NODE_PATH=$(npm root -g)); out: /tmp/who
+// Pictures and checks of the character builder: node drift-next/tools/who.js [builder] [body] [faces] [cards] [phone] [flow] [pics] (NODE_PATH=$(npm root -g)); out: /tmp/who
 const { chromium } = require("playwright"),
   path = require("path"),
   fs = require("fs");
@@ -73,6 +73,34 @@ const root = path.resolve(__dirname, "..");
       await p.evaluate(() => (PLAYTEST.step(1), (BODY.pitch = -0.9), PLAYTEST.step(0.2), handTouch(1, { at: () => vec.add(USE_CAM.eye, [Math.cos(BODY.yaw) * 0.5, -0.2, Math.sin(BODY.yaw) * 0.5]), n: [0, 1, 0], form: "loose" }, 0.3), PLAYTEST.step(1)));
       fs.writeFileSync(OUT + "hands.png", Buffer.from((await p.evaluate(() => PLAYTEST.draw())).split(",")[1], "base64"));
     }
+    await p.close();
+  }
+  if (on("body")) {
+    // before the glass every body hangs together: your arms start in your shoulders, your head sits on your neck, and what you choose shows
+    const p = await open();
+    const bad = await p.evaluate(() => {
+      const bad = [], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), quiet = n => { for (let i = 0; i < n; i++) ((time += 0.05), whoQuiet()); }; // prettier-ignore
+      whoBegin(true);
+      quiet(20);
+      for (const h of [1.55, 1.75, 1.96])
+        for (const broad of [0.86, 1.16])
+          for (const turn of [-1.3, 0, 1.3]) {
+            Object.assign(WHO.me, { h, broad });
+            whoMake(true);
+            for (let i = 0; i < 25; i++) ((WHO.held = true), (WHO.turn = turn), (WHO.spin = 0), quiet(1));
+            const say = `${h} m, shoulders ${broad}, turned ${turn}: `,
+              N = SELF.now.N,
+              S = SELF.parts.skull[0].mat;
+            for (const s of [-1, 1]) {
+              const k = far(SELF.cf.s[s], HANDS.arms[s].frames.fore.p) / (BONE.upper * SELF.k);
+              if (k > 1.22) bad.push(say + "an upper arm of " + k.toFixed(2) + " times its length");
+            }
+            if (Math.hypot(S[12] - N[0], S[14] - N[2]) > 0.05) bad.push(say + "the head beside the neck");
+            if (Math.abs(WALK.eye - (1.66 + clamp((h - 1.75) * 0.5, -0.1, 0.1))) > 0.001) bad.push(say + "the height does not show");
+          }
+      return bad;
+    });
+    console.log(bad.length ? "FAIL the body before the glass\n" + bad.join("\n") : "the body before the glass hangs together");
     await p.close();
   }
   if (on("faces")) {

@@ -513,7 +513,7 @@ const BREAK_SEATS = { oru: [1, 0], lisk: [1, 1], quill: [1, 2], ammet: [1, 3], j
 const BREAK_EVE = {
   toll: [47.2, 5.6, Math.PI, [["look", [39, 14, 0]], ["wait", 6], ["touch", 1, [46.9, 1.2, 5.6], [1, 0, 0], 0.6, 0.3, "palm"], ["wait", 1.5], ["rest", 1, 0.8], ["look", [51, 1, 2]], ["wait", 5]]],
   hadek: [51.1, 7.95, -Math.PI / 2, [["look", [39, 9, 6]], ["wait", 4], FOLK_POSE.neck, ["wait", 1.4], FOLK_POSE.low, ["look", [55, 2, 7]], ["wait", 5]]],
-  oru: [22.9, -8.6, 0, [["look", [39, 14, 0]], ["wait", 6], FOLK_POSE.holdR, FOLK_POSE.holdL, ["wait", 1.2], FOLK_POSE.low, ["wait", 5]]],
+  oru: [22.9, -7.9, 0, [["look", [39, 14, 0]], ["wait", 6], FOLK_POSE.holdR, FOLK_POSE.holdL, ["wait", 1.2], FOLK_POSE.low, ["wait", 5]]],
   ammet: [61.6, -18.68, -Math.PI / 2, [["look", [62.8, 1.2, -20]], ["touch", 1, [61.8, 0.95, -19.86], [0, -1, 0], 0.6, 0.6, "pinch"], ["wait", 6], ["rest", 1, 0.6], ["wait", 4]], { x: 61.6, z: -18.68, h: 0.45, yaw: -Math.PI / 2 }],
   lisk: [29, 18.5, -Math.PI / 2, [["touch", 0, [28.8, 0.96, 19], [0, -1, 0], 0.8, 0.5, "palm"], ["look", [39, 22, 6]], ["wait", 9], FOLK_POSE.neck, ["wait", 2], FOLK_POSE.low, ["wait", 5]]],
   nell: [53.2, 4.4, Math.PI, [["touch", 1, [52.0, 0.82, 4.2], [0, -1, 0], 0.7, 0.4, "palm"], ["wait", 1.4], ["rest", 1, 0.6], ["look", [51, 0.8, 6]], ["wait", 2], ["walk", [[53.2, 2.4]], 0.7, Math.PI], ["touch", 0, [52.0, 0.82, 2.6], [0, -1, 0], 0.7, 0.4, "palm"], ["wait", 1.4], ["rest", 0, 0.6], ["walk", [[53.2, 4.4]], 0.7, Math.PI]]],

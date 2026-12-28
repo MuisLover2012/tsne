@@ -68,15 +68,15 @@ function tamoTalk() {
   const p = HEIST.p, again = !!fact("tamo.up"), n = tamoPrice(), mad = fact("heist.mad"); // prettier-ignore
   let then = null;
   const go = f => () => (then = f);
-  // (at most three answers and one to leave)
-  const ways = [
+  // (at most three answers, a threat, and one to leave)
+  const ways = [...firstFew(3, [
     [`Here are ${tamoCells().toLowerCase()}`, "pay", go(() => tamoDeal("bought")), { need: () => QUEST.cells >= n }],
     ["I found this letter in a red coat", "press", go(() => tamoDeal("secret")), { need: hasLetter }],
     askOnce("rumour", "I heard you hide letters", "rumour", null, { need: () => !!fact("story.knows.secret") && !hasLetter() }),
-    askOnce("less", "Can it be less?", "less", null, { need: () => QUEST.cells < n && !again }),
+    askOnce("less", "I don't have that much", "less", null, { need: () => QUEST.cells < n && !again }),
+    askOnce("fist", "Give me the gun, or I break your fingers", "fist", go(() => crimeDone("threat", { of: "tamo", seen: true }))),
     askOnce("see", "Can I go down and look at it?", "see", null, { need: () => !hasLetter() && !again && QUEST.cells < n }),
-    ["Let me think about it", "think"],
-  ];
+  ]), ["Let me think about it", "think"]]; // prettier-ignore
   PUT_ONCE.clear();
   shopStop(p);
   factSet("shop.tamo.met");
@@ -91,9 +91,10 @@ function tamoTalk() {
         },
         gun: { run: () => (storyKnow("pawn", "eyes"), storyKnow("price", "eyes"), factSet("tamo.asked", true)), say: ["I have one. It's in the locker, down in my store.", "Thirty cells, and it's yours."], opts: ways },
         back: { say: [mad ? `You were in my store. For you it's ${tamoCells().toLowerCase()} now.` : `The gun is still here. ${tamoCells()}.`], opts: ways },
-        less: { run: () => storyKnow("poker", "tamo"), say: ["No. Everybody asks me that.", "Kesh lends cells, in the bar. Or win some from him at cards."], opts: ways },
-        see: { run: () => storyKnow("back", "tamo"), say: ["No. Only the people who work for me go down there."], opts: ways },
+        less: { run: () => storyKnow("poker", "tamo"), say: ["Then sell me something. Or win cells at cards, in the bar.", "Kesh lends them too. No cells, no gun."], opts: ways },
+        see: { run: () => storyKnow("back", "tamo"), say: ["No. Only my own people go down there. You know them by the apron."], opts: ways },
         rumour: { say: ["Letters? What letters?", "Show me one, or be quiet about it."], opts: ways },
+        fist: { say: ["You? In front of all these people?"], next: null },
         think: { say: ["Take your time. It isn't going anywhere."], next: null },
         pay: { say: ["Good. Duna! Bring the gun up!"], next: null },
         press: { say: ["Not so loud! My wife is standing right there.", "Take the gun. And give me that letter."], next: null },

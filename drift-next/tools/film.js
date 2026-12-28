@@ -48,12 +48,13 @@ const over = setTimeout(() => (console.log("film: too long, stopped"), b && b.cl
           if (!place && !PLAYING) playGo();
           E(scene);
         }
-        if (!PLAYING) playGo();
+        const film = () => typeof OPENING === "object" && OPENING.on; // (the film before a new game runs behind no menu and is not play)
+        if (!PLAYING && !film()) playGo();
         const keys = hold.split(" ").filter(Boolean).map(k => (k.length === 1 ? "Key" + k.toUpperCase() : k)); // prettier-ignore
         FILMING.go = secs => {
           for (let t = 0; t < secs - 1e-6; t += FINE) {
             const dt = Math.min(FINE, secs - t);
-            if (!PLAYING) playGo(); // (a page in the back goes to its menu)
+            if (!PLAYING && !film()) playGo(); // (a page in the back goes to its menu)
             for (const k of keys) KEYS[k] = true;
             time += dt;
             frameDt = dt;

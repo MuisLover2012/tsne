@@ -14,7 +14,7 @@ const GAT_N0 = -Math.PI / 2, GAT_S0 = Math.PI / 2; // looking north, looking sou
 const GAT_AT = {
   "table.toll": [19.7, 26.7, GAT_S0], "table.you": [19.6, 29, 0], "gallery.toll": [29.4, 26, Math.PI], "desk.toll": [50.1, 26.6, GAT_S0], "whole.toll": [38.2, 10.4, GAT_N0], "crane.toll": [31.4, 5.8, -0.6],
   "quay.hadek": [16.1, -3.0, GAT_N0], "scales.you": [13, 0, Math.PI], "hall.hadek": [41.4, 10.3, GAT_S0], "ammet.ammet": [61.6, -19.1, GAT_N0], "mess.stove": [23.3, -31.5, Math.PI], "still.a": [60.9, -28.7, 0], "still.b": [63.4, -28.4, Math.PI],
-  "hall.oru": [22.9, -8.6, 0], "hall.lisk": [29, 18.5, GAT_N0], "line.a": [30.2, -4.4, 0], "line.b": [47.6, -5, Math.PI], "quay.bett": [2.2, 1.6, 0], "tug.door": [0.9, 0, Math.PI], "mast.door": [55.9, 0, 0], "bridge.gate": [23.6, 0, 0, 5], "car.you": [66.3, 14, Math.PI], "lines.quill": [58.2, 17.3, Math.PI],
+  "hall.oru": [22.9, -7.9, 0], "hall.lisk": [29, 18.5, GAT_N0], "line.a": [30.2, -4.4, 0], "line.b": [47.6, -5, Math.PI], "quay.bett": [2.2, 1.6, 0], "tug.door": [0.9, 0, Math.PI], "mast.door": [55.9, 0, 0], "bridge.gate": [23.6, 0, 0, 5], "car.you": [66.3, 14, Math.PI], "lines.quill": [58.2, 17.3, Math.PI],
 }; // prettier-ignore
 for (let i = 0; i < 10; i++) {
   GAT_AT["mess." + (i + 1)] = i < 5 ? [25 + i * 2, -30.6, GAT_S0] : [25 + (i - 5) * 2, -27.3, GAT_N0]; // (seats 1..5 north of the table, 6..10 south of it; yours is 9)
@@ -91,7 +91,7 @@ const GAT_DAY = {
     night: () => ({ at: [39, 10, 0], walk: true, do: [["walk", [[46.1, 7.1], [49, 0]], 0.62, 0], ["wait", 5], ["walk", [[46.1, -7.1], [47, -19.6]], 0.62, GAT_N0], ["wait", 7], ["walk", [[46.1, -7.1], [39, -10], [31.9, -7.1]], 0.62, 2.6], ["wait", 5], ["walk", [[29, 0], [31.9, 7.1], [39, 10]], 0.62, GAT_S0], ["wait", 6]] }), // prettier-ignore
   },
   oru: {
-    work: () => ({ sit: { x: 21.95, z: -8.6, h: 0.5, yaw: 0 }, do: [["look", [39, 14, 0]], ["wait", 7], ["touch", 0, [22.1, 0.86, -8.3], GAT_DOWN, 0.8, 0.4, "palm"], ["wait", 2], ["rest", 0, 0.7], ["look", [30, 1.4, -4]], ["wait", 5]] }),
+    work: () => ({ sit: { x: 22.2, z: -8.22, h: 0.5, yaw: 0 }, do: [["look", [39, 14, 0]], ["wait", 7], ["touch", 0, [22.35, 0.86, -7.92], GAT_DOWN, 0.8, 0.4, "palm"], ["wait", 2], ["rest", 0, 0.7], ["look", [30, 1.4, -4]], ["wait", 5]] }),
     meal: () => GAT_EAT(2, 1),
     eve: () => ({ at: [22.1, -10.2, Math.PI], do: [["touch", 1, [20.62, 1.36, -10.1], [-1, 0, 0], 0.9, 0.4, "pinch", [0, 1, 0]], ["look", [20.6, 1.4, -10.1]], ["wait", 2.5], ["call", p => sfx("gatscratch", p.pos, 0.5)], ["wait", 2], ["rest", 1, 0.8], ["wait", 6]] }),
     night: () => ({ at: "still.a", do: [["look", [63.4, 1.6, -28.4]], ["wait", 6], ["look", [66.6, 1.5, -29.6]], ["wait", 5]] }),

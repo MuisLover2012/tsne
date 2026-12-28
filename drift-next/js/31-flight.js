@@ -27,7 +27,7 @@ const HELM = {
   trig: false, heavy: false, cd: 0, side: 1, windT: 0, hcd: 0,
   shield: 1, plates: 5, mercy: 0, calm: 9, hold: 0, jolt: new Float64Array(3), joltV: new Float64Array(3), flash: 0, blue: 0,
   lock: null, near: null, dead: 0, won: 0, t: 0, wave: 0, dodged: 0, hits: 0, seed: 1, lit: 0, raid: null, keys: {}, pad: [],
-  charge: 0, full: 0, sight: new Float64Array(3), sightAt: 150, sling: 0, fair: [9, 0, 9], acc: new Float64Array(3), sway: new Float64Array(3), drive: null,
+  charge: 0, full: 0, sight: new Float64Array(3), sightAt: 150, sling: 0, fair: [9, 0, 9], acc: new Float64Array(3), sway: new Float64Array(3), ctl: new Float64Array(6), dashHeld: 0, grips: {}, drive: null,
 }; // prettier-ignore
 // the fight's own dice, so a test is the same every time
 const spDice = () => (HELM.seed = (HELM.seed * 16807) % 2147483647) / 2147483647;
@@ -898,6 +898,56 @@ function helmBreak(n) {
   K.desk.on = n >= 3 ? 0.35 : 1;
   K.cabin.on = n >= 4 ? 0 : 1;
 }
+// what your hands are doing, eased so that it feels heavy. ctl: the stick's pitch and roll from rest, the throttle (-1 back .. 1 all
+// the way), the trigger, the right thumb and the left one (0..1)
+function helmControlsTick(dt) {
+  const H = HELM,
+    C = H.ctl,
+    w = H.wish,
+    on = H.on && !H.dead,
+    heavy = 1 - Math.exp(-9 * dt),
+    quick = 1 - Math.exp(-28 * dt);
+  H.dashHeld = H.dashT >= 0 ? 0.22 : Math.max(0, H.dashHeld - dt); // (a dash is over before you see a thumb move)
+  C[0] += ((on ? clamp(H.my * 2 + H.keyY * 0.1 - H.sway[0] * 0.03, -0.12, 0.12) : 0) - C[0]) * heavy;
+  C[1] += ((on ? clamp(H.sway[1] * 0.14 + H.sway[2] * 0.11, -0.157, 0.157) : 0) - C[1]) * heavy;
+  C[2] += ((!on ? 0 : H.boosting ? 1 : w[0] > 0 ? w[0] * 0.55 : w[0] * 0.93) - C[2]) * heavy;
+  C[3] += ((on && H.fire ? 1 : 0) - C[3]) * quick;
+  C[4] += ((on && (H.heavy || H.windT > 0) ? 1 : 0) - C[4]) * quick;
+  C[5] += ((on && H.dashHeld > 0 ? 1 : 0) - C[5]) * quick;
+}
+// how far each control comes toward the middle, so that your hands stay in the picture on a screen taller than it is wide
+const helmNarrow = () => clamp((1 - innerWidth / innerHeight) * 2, 0, 1) * 0.145;
+// a control's matrix: leaned (yaw, pitch, roll) about its pivot, slid `slide` ahead, the middle of its grip HELM_ARM up it
+function helmLean(m, R, pitch, roll, slide) {
+  spacePose(m, R.at[0], R.at[1], R.at[2], R.yaw, pitch, roll);
+  for (let i = 0; i < 3; i++) m[12 + i] += m[4 + i] * HELM_ARM;
+  m[12] += slide;
+  m[14] -= Math.sign(R.at[2]) * helmNarrow();
+}
+// a small part of a control: where the control is, moved x ahead and y up it
+function helmPart(m, of, x, y) {
+  m.set(of);
+  for (let i = 0; i < 3; i++) m[12 + i] += of[i] * x + of[4 + i] * y;
+}
+// put the two controls, their trigger and buttons where ctl says, and your hands' goals with them
+function helmControls(K) {
+  const H = HELM,
+    C = H.ctl,
+    S = HELM_REST.stick,
+    T = HELM_REST.lever,
+    off = C[2] * 0.03, // (how far the throttle's grip is from the middle: half of it by leaning, half by sliding)
+    held = H.on && !(CHASE.k > 0);
+  helmLean(K.stick.mat, S, S.pitch + C[0], S.roll - C[1], 0);
+  helmLean(K.lever.mat, T, T.pitch - (off * 0.5) / HELM_ARM, T.roll, off * 0.5);
+  K.posts[0].mat[14] = -helmNarrow();
+  K.posts[1].mat[14] = helmNarrow();
+  helmPart(K.trigger.mat, K.stick.mat, -0.006 * C[3], 0);
+  helmPart(K.stickTop.mat, K.stick.mat, 0, -0.004 * C[4]);
+  helmPart(K.leverTop.mat, K.lever.mat, 0, -0.004 * C[5]);
+  // (held, they are drawn among your hands, so that fingers go round them)
+  if (K.stick.held !== held) for (const m of [K.stick, K.lever, K.trigger, K.stickTop, K.leverTop]) ((m.held = held), (m.told = null));
+  for (let s = -1; s < 2; s += 2) if (H.grips[s]) helmGripSet(H.grips[s], s > 0 ? K.stick : K.lever, s);
+}
 // the cabin, every frame: what swings, sparks, glows and hangs
 const SPRIG = new Float32Array(16);
 function helmCabin(dt) {
@@ -911,8 +961,8 @@ function helmCabin(dt) {
   H.sway[0] += ((H.on ? w[0] + (H.boosting ? 0.4 : 0) : 0) - H.sway[0]) * ease;
   H.sway[1] += ((H.on ? w[1] : 0) - H.sway[1]) * ease;
   H.sway[2] += ((H.on ? clamp(H.turned * 0.4, -1, 1) : 0) - H.sway[2]) * ease;
-  spacePose(K.lever.mat, ...HELM_LEVER, 0, -H.sway[0] * 0.2, 0);
-  spacePose(K.stick.mat, ...HELM_STICK, 0, H.aim ? clamp(H.my * 2, -0.12, 0.12) - H.sway[0] * 0.04 : 0, -(H.sway[1] * 0.16 + H.sway[2] * 0.12));
+  helmControlsTick(dt);
+  helmControls(K);
   // the faces
   K.shield.hidden = H.shield < 1 && !(H.calm > FLY.shield - 1.4 && Math.floor(H.t * 5) % 2);
   K.power.hidden = K.power.dead ? Math.floor(H.t * 3.1) % 5 > 0 : false;
@@ -1235,11 +1285,36 @@ function helmRise() {
   $("dot").style.visibility = "";
   helmThumbs();
 }
-// a hand round a grip: it goes where the grip goes
+// a hand round a grip: it goes where the grip goes. The goal carries its own pose, set again whenever the controls move
 function helmGrip(m, s) {
-  const at = [0, 0, 0], n = [0, 0, 0], along = [0, 0, 0], axis = [0, 0, 0], M = m.mat; // prettier-ignore
-  const turn = (o, x, y, z, w) => { for (let i = 0; i < 3; i++) o[i] = M[i] * x + M[4 + i] * y + M[8 + i] * z + w * M[12 + i]; return o; }; // prettier-ignore
-  return { form: "grip", rod: 0.022, mid: true, at: () => turn(at, -0.001, 0.186, 0, 1), axis: () => turn(axis, 0, 1, 0, 0), n: () => turn(n, -0.5, 0, 0.86 * s, 0), along: () => turn(along, 0.86, 0.1, 0.5 * s, 0) };
+  const G = HELM_GRIPS[s > 0 ? "stick" : "lever"],
+    pose = poseKept(),
+    F = FORMS.grip,
+    wrap = gearWrap(G.r).curl;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) pose.curl[i][j] = wrap[i][j];
+  for (let j = 0; j < 3; j++) pose.thumb[j] = F.thumb[j];
+  Object.assign(pose, { at: [0, 0, 0], n: pose.f.y });
+  const goal = (HELM.grips[s] = { form: "helm", pose, at: pose.at, n: pose.n, soon: 0.75, carved: "" });
+  helmGripSet(goal, m, s);
+  return goal;
+}
+// write a hand's pose from where its control is (08b: the palm's own axes on a grip), and pick the shape its fingers have now
+function helmGripSet(goal, m, s) {
+  const G = HELM_GRIPS[s > 0 ? "stick" : "lever"],
+    { pose } = goal,
+    f = pose.f,
+    M = m.mat,
+    C = HELM.ctl,
+    w = helmWrist(G.r);
+  for (let i = 0; i < 3; i++) {
+    pose.at[i] = M[12 + i];
+    f.p[i] = M[12 + i] + M[i] * w[0] + M[4 + i] * w[1] + M[8 + i] * w[2] * s;
+    f.x[i] = M[i];
+    f.y[i] = M[8 + i] * s;
+    f.z[i] = -M[4 + i] * s;
+  }
+  if (s > 0) goal.carved = C[3] > 0.5 ? (C[4] > 0.5 ? "stick11" : "stick10") : C[4] > 0.5 ? "stick01" : "stick00";
+  else goal.carved = C[5] > 0.5 ? "lever01" : "lever00";
 }
 // your eyes in the seat
 const FLYCAM = { fov: 1.2 };
@@ -1263,26 +1338,32 @@ function helmCam(C) {
   BODY.z = e[2];
   return C;
 }
-// your body in the seat: hips on it, boots on the pedals
-function helmSelf(cam) {
-  if (!SELF.all) return;
-  if (SELF.among !== PLACE.movers) {
-    if (!PLACE.movers.includes(SELF.all[0])) PLACE.movers.push(...SELF.all);
-    SELF.among = PLACE.movers;
+// your body in the seat: hips on it, boots on the pedals (08c holds the rest together)
+const HELM_BODY = { yaw: 0, hip: [0.98, 0.655, 0], knee: [0.35, 1, 0], spread: 0.3, feet: { 1: [0, 0, 0, 0], "-1": [0, 0, 0, 0] } };
+SELF_HOLDERS.push(() => {
+  const H = HELM, B = HELM_BODY, k = smooth(clamp(H.k * 1.15, 0, 1)); // prettier-ignore
+  if (!H.on) return null;
+  // (from where you stood you walk to the seat, and there your boots come off the deck one after the other)
+  const gx = 0.98 - H.from[0], gz = -H.from[2], far = len2(gx, gz), go = 1 - smooth(clamp(H.k * 2 - 0.9, 0, 1)); // prettier-ignore
+  for (let s = -1; s < 2; s += 2) {
+    const f = B.feet[s], q = smooth(clamp(H.k * 2.6 - (s > 0 ? 1 : 1.35), 0, 1)), push = H.sway[1] * 0.022 * s; // prettier-ignore
+    const at = ((far * k) / 0.7) * Math.PI + (s > 0 ? 0 : Math.PI), step = (Math.cos(at) * 0.26 * Math.min(1, far) * go) / Math.max(far, 0.1); // prettier-ignore
+    f[0] = lerp(H.from[0] + gx * k + gx * step, 1.79 + push, q);
+    f[1] = lerp(SELF.ankle + Math.max(0, -Math.sin(at)) * 0.08 * go, 0.17, q) + Math.sin(Math.PI * q) * 0.16;
+    f[2] = lerp(H.from[2] + gz * k + gz * step + 0.1 * s, 0.15 * s, q);
+    f[3] = -0.5 * q;
   }
-  SELF.on = true;
-  const r = HELM.kit.helm, hx = 0.98, hy = 0.565, push = HELM.sway[1] * 0.02; // prettier-ignore
-  selfPut("hips", hx, hy, 0, -0.1, 0.5, 0, 1, 0, 0, r);
-  selfPut("chest", hx, hy + 0.03, 0, cam.eye[0] - 0.17 - hx, cam.eye[1] - 0.24 - hy, cam.eye[2], 1, 0, 0, r);
-  selfPut("head", cam.eye[0], cam.eye[1], cam.eye[2], 0, 1, 0, 1, 0, 0, r);
-  for (let s = -1; s < 2; s += 2) selfLeg(s, hx, hy, 0.095 * s, 1.83 + push * s, 0.15, 0.15 * s, 0.3, 1, 0.12 * s, 1, 0.05 * s, -0.45, r);
-}
+  B.hip[0] = lerp(H.from[0] - 0.05, 0.98, k);
+  B.hip[1] = lerp(0.95, 0.655, k);
+  B.hip[2] = lerp(H.from[2], 0, k);
+  B.yaw = lerp(H.from[3], 0, k);
+  return B;
+});
 // (while you sit, these stand in for the walker's own; they are plain functions of 08, 08c and 10, and are called through)
 {
-  const step = bodyStep, cam = bodyCam, self = selfPlace; // prettier-ignore
+  const step = bodyStep, cam = bodyCam; // prettier-ignore
   bodyStep = dt => (HELM.on ? undefined : step(dt));
   bodyCam = t => (HELM.on ? helmCam(CAMERA) : cam(t));
-  selfPlace = c => (HELM.on && HELM.k > 0.5 ? helmSelf(c) : self(c));
   // 10-main comes later in the page: its lookBy is caught once the page stands
   addEventListener("DOMContentLoaded", () => {
     const l = lookBy;

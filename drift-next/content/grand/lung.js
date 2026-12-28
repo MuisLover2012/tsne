@@ -793,18 +793,18 @@ addLife("lung", () => {
   const S = Math.PI / 2, N = -S, W = Math.PI, down = [0, -1, 0], at = (id, x, z, yaw, more = {}) => ({ id, ...FOLK[id], x, z, yaw, ...more }), sit = (x, z, yaw, h = 0.45) => ({ seat: { x, z, h, yaw }, arms: ["lap", "lap"], drop: 0.12 }); // prettier-ignore
   return {
     people: [
-      at("lungmiri", 32.4, 1.6, 0), at("lungsefa", 16.8, 1.7, 0), at("lungdan", 3.7, 3.6, W, sit(3.45, 3.6, W)), at("lungikka", 18.75, 2.95, 0), at("lungbo", 13.5, -15.2, W), at("lungnahla", 10.1, -1.7, S, sit(10.1, -1.24, S)),
-      at("lungteo", 4.6, -3.2, W), at("lungpell", 12.6, 1.7, N, sit(12.6, 1.24, N)), at("lungrue", 13.1, 12.9, S), at("lungabe", 9.3, 1.7, N, sit(9.3, 1.24, N)), 
+      at("lungmiri", 32.4, 1.6, 0), at("lungsefa", 16.8, 1.7, 0), at("lungdan", 3.7, 3.6, W, sit(3.45, 3.6, W)), at("lungikka", 18.88, 2.95, 0), at("lungbo", 13.5, -15.2, W), at("lungnahla", 10.1, -1.7, S, sit(10.1, -1.24, S)),
+      at("lungteo", 4.6, -3.2, W), at("lungpell", 12.6, 1.7, N, sit(12.6, 1.24, N)), at("lungrue", 13.1, 13.3, S), at("lungabe", 9.3, 1.7, N, sit(9.3, 1.24, N)), 
       at("lungoda", 8.5, -1.7, S, sit(8.5, -1.24, S)), at("lungwim", 11.7, -1.7, S, sit(11.7, -1.24, S)), at("lungtass", 13.3, -1.7, S, sit(13.3, -1.24, S)), at("lungkoro", 10.9, 1.7, N, sit(10.9, 1.24, N)), at("lungfen", 14.1, 1.7, N, sit(14.1, 1.24, N)), at("lungsol", 14.9, -1.7, S, sit(14.9, -1.24, S)),
-      at("lunghild", 19.2, -6.9, 0), at("lungjun", 7.6, -6.2, 2.4), at("lungmika", 3.3, -2.9, 0),
+      at("lunghild", 19.36, -6.9, 0), at("lungjun", 7.6, -6.2, 2.4), at("lungmika", 3.3, -2.9, 0),
       { ...at("lungmardu", 94.6, -10.3, 0), hidden: true }, { ...at("lunglenn", 60.7, -10.3, 0), hidden: true },
     ],
     items: [], furniture: [],
     keeps: { lung: { save: lungSave, load: lungLoad } },
     scenes: {
-      lungstove: { auto: true, loop: true, acts: { lungikka: [["touch", 0, [19.75, 1.42, 2.9], down, 0.8, 0.8, "palm", [1, 0, 0]], ["look", [20.1, 1.2, 2.9]], ["wait", 5], ["rest", 0, 0.7], ["look", [12, 1, 0]], ["wait", 4]] } },
-      lungsew: { auto: true, loop: true, acts: { lungdan: [["look", [2, 0.9, 3.4]], ["touch", 1, [2.36, 0.9, 3.5], down, 0.7, 0.5, "pinch", [-1, 0, 0]], ["wait", 2.2], ["rest", 1, 0.9], ["wait", 1.2]] } },
-      lungrows: { auto: true, loop: true, acts: { lungbo: [["walk", [[13.5, -15.4]], 0.7, W], ["touch", 1, [12.75, 0.95, -15.7], down, 0.8, 0.4, "pinch", [-1, 0, 0]], ["wait", 4], ["rest", 1, 0.7], ["walk", [[13.5, -17.6]], 0.7, 0], ["wait", 5]] } },
+      lungstove: { auto: true, loop: true, acts: { lungikka: [["touch", 0, [19.5, 1.42, 2.9], down, 0.8, 0.8, "palm", [1, 0, 0]], ["look", [20.1, 1.2, 2.9]], ["wait", 5], ["rest", 0, 0.7], ["look", [12, 1, 0]], ["wait", 4]] } },
+      lungsew: { auto: true, loop: true, acts: { lungdan: [["look", [2, 0.9, 3.4]], ["touch", 1, [2.66, 0.9, 3.5], down, 0.7, 0.5, "pinch", [-1, 0, 0]], ["wait", 2.2], ["rest", 1, 0.9], ["wait", 1.2]] } },
+      lungrows: { auto: true, loop: true, acts: { lungbo: [["walk", [[13.5, -15.4]], 0.7, W], ["touch", 1, [12.85, 0.95, -15.7], down, 0.8, 0.4, "pinch", [-1, 0, 0]], ["wait", 4], ["rest", 1, 0.7], ["walk", [[13.5, -17.6]], 0.7, 0], ["wait", 5]] } },
       lungtalk: { auto: true, loop: true, acts: { lungnahla: [["look", [12.6, 1.3, 1.2]], ["wait", 6], ["look", [4.6, 1, -3.4]], ["wait", 4]] } },
       lungold: { auto: true, loop: true, acts: { lungpell: [["look", [10.1, 1.3, -1.2]], ["wait", 5], ["look", [12, 0.9, 0]], ["wait", 6]] } },
       lungabet: { auto: true, loop: true, acts: { lungabe: [["look", [9.3, 0.8, 0.2]], ["wait", 7], ["look", [12, 2.5, 0]], ["wait", 3]] } },

@@ -435,13 +435,23 @@ function keeperTalk() {
     gun = ["I need a gun", "gun", null, { need: () => gunAsk() && !fact("story.asked.keeper") }],
     who = ["Who is the man in the hood?", "who", null, { need: () => !fact("story.gunWanted") && !barWaits() }],
     kesh = ["What about Kesh's table?", "kesh"],
+    // what kind of place this is, and who to watch out for: while you wait for him, before anything else
+    fresh = o => ({ ...o, need: () => !PUT_ONCE.has(o.key) && !gunAsk() }),
+    place = ["What is this place?", "place", () => PUT_ONCE.add("place"), fresh({ key: "place" })],
+    watch = ["Who should I watch out for?", "watch", () => PUT_ONCE.add("watch"), fresh({ key: "watch" })],
+    met = K.met,
     drink = cup.length ? [["A cup of something", "cup"]] : [];
+  const all = () => [...firstFew(3, [gun, who, place, watch, ...drink, kesh]), no];
+  PUT_ONCE.clear();
+  K.met = true;
   personLook(k, "you");
   k.nod = 1;
   talkOpen(k, {
     start: owes ? "owes" : "hello",
     nodes: {
-      hello: { say: [{ warm: "You. Good. Same again?", calm: "What'll it be?", cold: "Cells first. Then the cup.", angry: "You've some nerve, standing there.", afraid: "Take what you want. Then go." }[mood]], opts: [gun, ...drink, who, kesh, no] }, // prettier-ignore
+      hello: { say: !met && mood === "calm" ? ["I'm Brakka. This is my bar.", "What'll it be?"] : [{ warm: "You. Good. Same again?", calm: "What'll it be?", cold: "Cells first. Then the cup.", angry: "You've some nerve, standing there.", afraid: "Take what you want. Then go." }[mood]], opts: all() }, // prettier-ignore
+      place: { say: ["The bottom of the ship. Everybody comes down here to trade.", "And when the power runs short, it goes dark here first."], opts: all() },
+      watch: { say: ["The guards. They stop who they want, and they search everything.", "And Kesh, at the card table. He lends cells, and he wants more back."], opts: all() },
       cup: { say: ["One cell."], opts: [...cup, no] },
       owes: {
         say: [K.told ? "You walked out on a cup. Folk heard about that." : "That cup's not paid."],
@@ -458,9 +468,9 @@ function keeperTalk() {
       thanks: { say: ["That's how it's done."] },
       later: { say: ["Later gets longer every time I hear it."] },
       what: { say: ["Get off my counter."] },
-      who: { say: barTrust("keeper", 50) ? ["He came aboard yesterday. He's polite, and he's scared.", "He never takes his hand off that case. Be kind to him."] : ["He came aboard yesterday. He's looking for a runner. More I don't know."], opts: [...drink, kesh, no] }, // prettier-ignore
+      who: { say: barTrust("keeper", 50) ? ["He came aboard yesterday. He's polite, and he's scared.", "He never takes his hand off that case. Be kind to him."] : ["He came aboard yesterday. He's looking for a runner. More I don't know."], opts: [...firstFew(3, [place, watch, ...drink, kesh]), no] }, // prettier-ignore
       ...gunKeeper([...drink, kesh, no]),
-      kesh: { say: barTrust("keeper", 50) ? ["Kesh deals. When he's losing, watch his right hand, not his face.", "You didn't hear that from me."] : ["Kesh deals. People lose. I sell to both."], opts: [gun, ...drink, who, no] }, // prettier-ignore
+      kesh: { say: barTrust("keeper", 50) ? ["Kesh deals. When he's losing, watch his right hand, not his face.", "You didn't hear that from me."] : ["Kesh deals. People lose. I sell to both."], opts: [...firstFew(3, [gun, who, place, watch, ...drink]), no] }, // prettier-ignore
     },
   }, () => personLook(k, null)); // prettier-ignore
 }

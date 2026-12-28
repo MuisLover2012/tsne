@@ -504,7 +504,7 @@ addEventListener("DOMContentLoaded", () => {
   MENUS.end = () =>
     PLACE.id !== "breakfly" || !breakIs("end") ? end() : [
       breakCard(),
-      [["Drift on", () => (stageFade(1, 0.1), tailBegin())], ...(QUEST.on ? [["Start over", () => (stageFade(1, 0.1), whoBegin())]] : [["Once more", () => (stageFade(1, 0.1), breakTry(breakIs("end")))], ["Back to the start", () => ((HUD.end = false), stageFade(1, 0.1), menuOpen("start"))]])],
+      [["Drift on", () => (stageFade(1, 0.1), tailBegin())], ...(QUEST.on ? [["Start over", () => (stageFade(1, 0.1), openingBegin())]] : [["Once more", () => (stageFade(1, 0.1), breakTry(breakIs("end")))], ["Back to the start", () => ((HUD.end = false), stageFade(1, 0.1), menuOpen("start"))]])],
       "",
     ]; // prettier-ignore
 });
